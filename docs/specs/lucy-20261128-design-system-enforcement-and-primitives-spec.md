@@ -3,13 +3,13 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | WebUI 设计系统强制落地与受限原语库 Spec |
-| 文档类型 / 版本 | Spec（前端设计系统治理与基础体验升级）／**v0.1 草案** |
-| 日期 / 目标版本 | 2026-11-28／产品线 `0.35.0`（`lucy-v0.35`）；目标版本待入池定 |
-| 建议需求编号 / 优先级 | 建议 **`REQ-0123`**（待入 [`docs/backlog/README.md`](../backlog/README.md)）／建议 **P1**（不入核心问数分母） |
-| 阶段 | S1 |
-| 状态 | S1｜**v0.1 草案**（基于 [UI/UE 交互评审报告 v1.1](../reviews/2026-11-28-webui-ui-ue-interaction-review.md) 起草，基线 commit `8057bf76`）。**未入需求池；未终稿确权；未获开发授权**；测试台 NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
-| 授权边界 | **草案 ≠ 入池 ≠ 终稿确权 ≠ 开发授权**。未获委托人明示开发授权前禁止修改任何运行代码、脚本或 `package.json`。本 Spec 不涉及主导航 IA 变更（不改 `navigation.ts`） |
-| 关联评审与既有条目 | [UI/UE 评审报告 v1.1](../reviews/2026-11-28-webui-ui-ue-interaction-review.md) · 与既有 `REQ-030-044`（文档收敛）/`REQ-030-045`（逐页存量整改）的关系见 §1.2 |
+| 文档类型 / 版本 | Spec（前端设计系统治理与基础体验升级）／**v0.2** |
+| 日期 / 目标版本 | 2026-11-28／产品线 `0.35.0`（`lucy-v0.35`）；目标版本 `v0.35.0` |
+| 需求编号 / 优先级 | **`REQ-0123`**（[`docs/backlog/README.md`](../backlog/README.md) · [正文](../backlog/entries/REQ-0123-design-system-enforcement.md)）／**P1**（不入核心问数分母） |
+| 阶段 | S3 |
+| 状态 | S3｜**v0.2**。基于 [UI/UE 交互评审报告 v1.1](../reviews/2026-11-28-webui-ui-ue-interaction-review.md)（基线 `8057bf76`）。**已入池**；**Batch A 终稿确权**（委托人 2026-11-28）；**开发授权已获得（仅 Batch A，2026-11-28）**；Batch A 实现已落工作树（门禁／蓝图／`<Button>`／`<ConfirmDialog>`），待提交与浏览器抽检。Batch B–D 未授权。测试台 NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 授权边界 | **入池 ≠ 终稿确权 ≠ 开发授权**。本轮仅授权 Batch A（门禁 + 蓝图 + `<Button>` / `<ConfirmDialog>`）；禁止借 Batch A 改 Batch B–D 存量清零范围。本 Spec 不涉及主导航 IA 变更（不改 `navigation.ts`） |
+| 关联评审与既有条目 | [UI/UE 评审报告 v1.1](../reviews/2026-11-28-webui-ui-ue-interaction-review.md) · 与既有 `REQ-030-044`／`REQ-030-045` 的关系见 §1.2（OQ-2 已裁：新建 REQ-0123 承接） |
 | 实施主体 | Lucy WebUI（`webui/src/`、`webui/scripts/`、`webui/docs/design-system/`）；不改 KTX、不改后端业务接口 |
 | 输出位置 | `docs/specs/lucy-20261128-design-system-enforcement-and-primitives-spec.md` |
 
@@ -18,6 +18,7 @@
 | 版本 | 变更 |
 |---|---|
 | v0.1 | 2026-11-28 初稿：基于 `8057bf76` 源码评审与交叉审阅修订版，提出「受限原语库 + `lint:design-system` 存量只减不增门禁 + 新页蓝图 + `app.css` 分层」四层根治方案，不碰运行代码 |
+| v0.2 | 2026-11-28 委托人明示：入池新建 `REQ-0123`、批准 Batch A、**仅授权 Batch A**；闭合 OQ-1／OQ-2；OQ-3 延至 Batch C；Batch B 裸表合同收窄为「视觉接入 `.pl-data-grid`」（排序／吸顶／分页属 Batch C）；DS-R5 补按钮态白名单 |
 
 ---
 
@@ -149,7 +150,7 @@ This feature follows [`webui/docs/00-product-terminology-standard.md`](../../web
 | **DS-R2** | 浏览器原生 `window.confirm(`、`window.alert(`、裸 `confirm(` | `src/{app,pages,components,lib}` | 无豁免（存量进入 baseline，Phase 1 清零） |
 | **DS-R3** | 未接入 `.pl-data-grid` 或 `<DataGrid>` 的裸 `<table` 标签 | `src/{pages,components}` | 仅豁免 `src/components/MarkdownPreview.tsx`（`.pl-markdown-table`） |
 | **DS-R4** | 硬编码层级 `z-[\d+]`、`z-index:\s*51` 及页面内手写非原语 `fixed inset-0` 遮罩 | `src/{pages,components}`、`app.css` 业务段 | 仅原语样式层 `primitives.css` 允许声明浮层定位 |
-| **DS-R5** | 页面内手写裸 `加载中` 占位节点（绕过 `AsyncRegion`） | `src/pages/` | 按钮提交态文案（如 `保存中…`、`启动中…`）不触发，仅拦整区占位 `加载中` |
+| **DS-R5** | 页面内手写裸 `加载中` 占位节点（绕过 `AsyncRegion`） | `src/pages/` | **白名单**：按钮／动作进行时文案（匹配「保存／提交／启动／删除／撤销／发布／上传／同步／重建／连接／写入／导出／导入／重试／确认」+「中」）不触发；`正在加载…`（`AsyncRegion` 口径）不触发；仅拦整区占位裸 `加载中` |
 
 **只减不增 Baseline 机制（`webui/scripts/design-system-baseline.json`）**：
 
@@ -181,10 +182,12 @@ This feature follows [`webui/docs/00-product-terminology-standard.md`](../../web
 
 | 批次 | 定位 | 核心交付物 | 预计工作量 | 依赖与前置 |
 |---|---|---|---|---|
-| **Batch A（先建防线）** | 门禁 + 蓝图 + 最小原语 | `lint-design-system.mjs` + baseline 文件、`25-new-page-blueprint.md`、`AGENTS.md` 指针、`<Button>` + `<ConfirmDialog>` | 3–5 天 | 终稿确权 + 开发授权；立即可止住“新页自由发挥” |
-| **Batch B（Phase 1 止血）** | 存量高危与退化清零 | 替换 19 处非 Token 调色板 + 22 处 `border-border` + 1 处 `bg-bg`；迁移 8 张裸业务表；替换全部 14 处 `window.confirm`；修 `.pl-btn--xs` 外溢与 `.pl-btn--danger` hover | 1–2 周 | 依赖 Batch A 的 `<Button>` / `<ConfirmDialog>` |
-| **Batch C（Phase 2 体验升级）** | 网格 + 异步 + 提示词 | `<DataGrid>`（吸顶 + 列排序 + 对齐）落地 5 个高频页；`AsyncRegion` 替换 25 处 `加载中…`；`<EmptyState>` 补 Next-Step；过 G3 术语登记后统一 Placeholder | 2–3 周 | 术语改动前先过 `00-product-terminology-standard.md`（G3） |
-| **Batch D（Phase 3 架构收口）** | 样式解体与浮层/徽章收口 | `<StatusPill>` 收敛 12+ 套 Badge；`<SideDrawer>`/`<ModalDialog>` 收敛 9 套浮层并清除 `z-[70]`/`z-[60]`；拆分 `app.css`；`CommandPalette` + `/` 快捷键增强 | 2 周 | 可按子模块分 PR 滚动合入 |
+| **Batch A（先建防线）** | 门禁 + 蓝图 + 最小原语 | `lint-design-system.mjs` + baseline 文件、`25-new-page-blueprint.md`、`AGENTS.md` 指针、`<Button>` + `<ConfirmDialog>` | 3–5 天 | **已授权（2026-11-28）**；立即可止住“新页自由发挥” |
+| **Batch B（Phase 1 止血）** | 存量高危与退化清零 | 替换 19 处非 Token 调色板 + 22 处 `border-border` + 1 处 `bg-bg`；**8 张裸业务表视觉迁入 `.pl-data-grid`（不含列排序／吸顶／分页合同）**；替换全部 14 处 `window.confirm`；修 `.pl-btn--xs` 外溢与 `.pl-btn--danger` hover | 1–2 周 | **未授权**；依赖 Batch A 的 `<Button>` / `<ConfirmDialog>` |
+| **Batch C（Phase 2 体验升级）** | 网格 + 异步 + 提示词 | `<DataGrid>`（吸顶 + 列排序 + 对齐 + 分页）落地 5 个高频页；`AsyncRegion` 替换 25 处 `加载中…`；`<EmptyState>` 补 Next-Step；过 G3 术语登记后统一 Placeholder | 2–3 周 | **未授权**；术语改动前先过 `00-product-terminology-standard.md`（G3／OQ-3） |
+| **Batch D（Phase 3 架构收口）** | 样式解体与浮层/徽章收口 | `<StatusPill>` 收敛 12+ 套 Badge；`<SideDrawer>`/`<ModalDialog>` 收敛 9 套浮层并清除 `z-[70]`/`z-[60]`；拆分 `app.css`；`CommandPalette` + `/` 快捷键增强 | 2 周 | **未授权**；可按子模块分 PR 滚动合入 |
+
+**Batch A 授权范围（本轮唯一可改运行代码／脚本）**：`lint-design-system.mjs` + baseline、`25-new-page-blueprint.md`、`AGENTS.md` 指针、`<Button>` + `<ConfirmDialog>`（及支撑其契约的最小 CSS，如 `.pl-btn--danger-ghost`／danger hover 可见反馈）、对应单测；**不得**批量替换 14 处 `confirm`、迁裸表或清色板存量（属 Batch B）。
 
 ---
 
@@ -215,16 +218,14 @@ This feature follows [`webui/docs/00-product-terminology-standard.md`](../../web
 - 不在本 Spec 中改动任何侧栏菜单或二级页 Tab（如需调整须另走 IA 独立确认）。
 - 不在本 Spec 中做 Dark Mode 主题切换（但 `tokens.css` 与零裸色板门禁会为未来主题化打好地基）。
 
-### 5.2 待委托人确认的开放问题（OQ）
+### 5.2 开放问题（OQ）裁决
 
-| ID | 议题 | 建议方案 |
+| ID | 议题 | 裁决（委托人 2026-11-28） |
 |---|---|---|
-| **OQ-1** | 是否优先只授权 **Batch A（门禁 + 蓝图 + `<Button>`/`<ConfirmDialog>`）** 先行落地，最快锁住后续所有新页面的规范底线？ | **建议是**：3–5 天即可形成“新代码零违规”的硬护栏，Batch B–D 再按排期滚动清零存量 |
-| **OQ-2** | 既有 `REQ-030-044` / `REQ-030-045` 与本方案（建议 `REQ-0123`）是否合并或标注承接关系？ | 建议新增 `REQ-0123` 承载原语库＋静态门禁＋蓝图，并将 `REQ-030-044` / `REQ-030-045` 标注为由本方案分批承接或后续归档 |
-| **OQ-3** | `eval/` 模块的 `Domain` 标签中文主术语如何定稿（避免与 Skill 域 Protected term `domain` 冲突）？ | 建议在 Batch C 启动前由术语标准明确「评测域（Domain）」或沿用「Domain」的统一口径 |
+| **OQ-1** | 是否优先只授权 Batch A？ | **是**。仅授权 Batch A；Batch B–D 另行授权 |
+| **OQ-2** | 与 `REQ-030-044`／`REQ-030-045` 关系？ | **新建 `REQ-0123`**；044／045 在需求池标注由本方案分批承接 |
+| **OQ-3** | `eval/` `Domain` 中文主术语？ | **未裁**；延至 Batch C 启动前由术语标准登记（G3） |
 
-### 5.3 建议登记到 `docs/backlog/README.md` 的需求台条目草案（待确认入池）
+### 5.3 需求台条目
 
-```markdown
-| REQ-0123 | — | 需求 | P1 | WebUI 设计系统强制落地：受限 UI 原语库、`lint:design-system` 门禁与新建页面蓝图 | S1｜ | — | [Spec](../specs/lucy-20261128-design-system-enforcement-and-primitives-spec.md) · [UI/UE 评审](../reviews/2026-11-28-webui-ui-ue-interaction-review.md) |
-```
+已入池：[`REQ-0123`](../backlog/entries/REQ-0123-design-system-enforcement.md)（见 [`docs/backlog/README.md`](../backlog/README.md)）。

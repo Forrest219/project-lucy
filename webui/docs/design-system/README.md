@@ -28,6 +28,7 @@
 - `15-components-overlay.md`：浮层规范（Drawer / Dialog 选型、统一 Radix 基座与类名族、可达性；存量迁移目标见 §2）
 - `20-patterns-page-layout.md`：页面布局模式骨架（列表页/概览页/配置页；含 AsyncRegion、发布工作台三栏、侧栏账户菜单）
 - `16-patterns-states.md`：空状态、加载态、错误态
+- `25-new-page-blueprint.md`：新建／改版页蓝图（三类骨架、路由同步清单、提示词规范；`REQ-0123`）
 - `30-pr-compliance-template.md`：PR 的 Design System Compliance 模板
 - `99-governance.md`：规范变更流程与执行要求
 

@@ -686,13 +686,16 @@
   .pl-btn--primary { @apply bg-primary text-primary-fg hover:bg-primary-hover border border-transparent; }
   .pl-btn--secondary { @apply border border-border-default bg-bg-surface hover:bg-bg-muted text-fg-default; }
   .pl-btn--ghost { @apply text-fg-default hover:bg-bg-muted; }
-  .pl-btn--danger { @apply border border-danger-strong bg-danger-soft text-danger-strong hover:bg-danger-soft; }
-  .pl-btn--sm { @apply px-2 py-0.5 text-xs; }
+  .pl-btn--danger { @apply border border-danger-strong bg-danger-soft text-danger-strong hover:bg-danger hover:text-fg-inverse; }
+  .pl-btn--danger-ghost { @apply border border-transparent bg-transparent text-danger-strong hover:bg-danger-soft; }
+  .pl-btn--sm { @apply h-7 px-2.5 text-xs; }
+  .pl-btn--lg { @apply h-10 px-4 text-sm; }
   /* M39 polish v2: 32px tall button used by the MCP 接入 section. The
      `min-w-[7.5rem]` (120px) forces "复制 MCP 配置" (~113px) and
      "查看配置" (~74px) to share a single, predictable width so the two
      actions line up vertically and visually feel like one button group
-     instead of two unrelated components. */
+     instead of two unrelated components.
+     REQ-0123 Batch B will peel min-w into `.pl-mcp-actions .pl-btn--xs`. */
   .pl-btn--xs { @apply h-8 min-w-[7.5rem] px-3 text-xs font-medium; }
   .pl-btn:disabled { @apply opacity-50 cursor-not-allowed; }
   /* A button blocked by a precondition stays focusable (it must be able to

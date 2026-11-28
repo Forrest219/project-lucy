@@ -12,6 +12,8 @@
 
 **导航 IA 变更（强制）**：增删改一级分组、二级菜单项或二级页内分页 Tab，必须获得委托人针对当次清单的**独立明示确认**；终稿确权／开发授权／功能合同收口均不代替。Spec／Plan 可提案，未确认前不得改运行导航。正文只在 DEVELOPMENT「导航信息架构变更：委托人独立确认」，本文件不另写第二套。
 
+**WebUI 新建／改版页（强制入口）**：必须遵循 [`webui/docs/design-system/25-new-page-blueprint.md`](webui/docs/design-system/25-new-page-blueprint.md)，优先复用 [`webui/src/components/ui/`](webui/src/components/ui/) 原语，并通过 `npm run lint:design-system`（`REQ-0123`／Batch A）。规范正文在 design-system 目录；本文件不复述。
+
 **产品线 `0.35.0` / 分支 `lucy-v0.35`**：**需求台（常青需求池 SOT）**＝[`docs/backlog/README.md`](docs/backlog/README.md)（归档见 [`docs/backlog/archive.md`](docs/backlog/archive.md)；本版本范围视图见 [`docs/releases/v0.35.0-scope.md`](docs/releases/v0.35.0-scope.md)；原 0.30 清单池与需求池已只读冻结）；**开发台**＝各 Spec 头部「阶段／状态」；**测试台**＝[`docs/qa/uat/INDEX.md`](docs/qa/uat/INDEX.md)；勾连／基准线追评＝[`docs/governance/e2e-ledger.md`](docs/governance/e2e-ledger.md)。方向见 [`docs/plans/lucy-20261107-lucy-0-30-core-direction.md`](docs/plans/lucy-20261107-lucy-0-30-core-direction.md)。**先入需求池再动手／再叙事**；主张 UAT 须挂测试台。**功能合同收口 ≠ UAT PASS ≠ 可上线**。中间态出口或 `user-facing` 定稿前做差集补录（见 DEVELOPMENT）。**P0 立项 ≠ 开发授权**。**终稿确权**＝Codex CLI 终审，或无 Codex 时委托人明示确权。未授权条目禁止改运行代码。
 
 功能的现行状态只以 Spec 头部「状态」行为准；常青需求池「阶段」列是其**阶段码同码镜像**（`lint:inventory-stage`），不再要求在总账中抄写整句现状。改状态时按 DEVELOPMENT 改完现值镜像。历史变更行、复核快照和实施笔记不是现值。已作废的「未执行且不排期」和「不可交付 UAT」不得抄回。机器检查是 `lint:spec-docs` 的 `stale-status`；三台勾连可选 `node scripts/uat/check-e2e-ledger.mjs`。

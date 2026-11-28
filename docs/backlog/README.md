@@ -22,6 +22,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0123 | — | 需求 | P1 | WebUI 设计系统强制落地：受限 UI 原语库、`lint:design-system` 门禁与新建页面蓝图 | S3｜ | v0.35.0 | [正文](entries/REQ-0123-design-system-enforcement.md) · [Spec](../specs/lucy-20261128-design-system-enforcement-and-primitives-spec.md) · [UI/UE 评审](../reviews/2026-11-28-webui-ui-ue-interaction-review.md) |
 | REQ-0122 | — | 需求 | P0 | 问询预算面向分析师高频工作流与慢数仓（hive-jd）体验修订 | S4｜ | — | [正文](entries/REQ-0122-question-budget-analyst-workflow-ux.md) · [Spec](../specs/lucy-20261126-question-budget-analyst-workflow-revision-spec.md) · [Plan](../plans/lucy-20261127-question-budget-analyst-workflow-revision-plan.md) · [UAT](../qa/uat/suites/budget-analyst-ux/suite.md) |
 | REQ-0121 | — | 需求 | P1 | 语义地图（只读 Canvas）：多连接／多 Schema／近三千表的表级语义宏观定位 | S2｜ | — | [正文](entries/REQ-0121-semantic-map-canvas.md) · [Spec](../specs/lucy-20261127-semantic-map-canvas-spec.md) · [Plan](../plans/lucy-20261127-semantic-map-canvas-plan.md) · [UAT](../qa/uat/suites/semantic-map/suite.md) · [设计](../design/design-2026-11-27-semantic-map-canvas.md) · [设计评审](../reviews/2026-11-27-semantic-map-canvas-adversarial-review.md) · [Plan／UAT 评审](../reviews/2026-11-27-semantic-map-plan-uat-adversarial-review.md) |
 | REQ-0119 | — | 需求 | P1 | 系统间 MCP 查数容量保留、大明细背压与开发者水位 | S2｜ | v0.35.0 | [正文](entries/REQ-0119-integration-mcp-capacity-backpressure.md) · [Spec](../specs/lucy-20261127-integration-mcp-capacity-backpressure-spec.md) · [Plan](../plans/lucy-20261127-integration-mcp-capacity-backpressure-plan.md) · [设计](../design/design-2026-11-27-integration-mcp-capacity-backpressure.md) · [UAT](../qa/uat/suites/integration-mcp-capacity/suite.md) |
@@ -117,8 +118,8 @@
 | REQ-030-075 | P1-54 | 需求 | P0 | MCP 升级兼容多场景题库＋CompatConfigProfile（业务／Ops／配置前置） | S5｜ | — | [Spec](../specs/lucy-20261118-mcp-upgrade-question-bank-spec.md) · [Plan](../plans/lucy-20261118-mcp-upgrade-question-bank-plan.md) |
 | REQ-030-051 | P1-30 | 需求 | P1 | Wiki／Skill 真读真用＋ACL UAT（测试台合同；防假通） | X_REL｜ | — | [Plan](../plans/lucy-20261115-uat-context-content-landing-plan.md) |
 | REQ-030-043 | P1-22 | 需求 | P1 | Doris／SelectDB 多版本对比环境 | S1｜ | — | — |
-| REQ-030-044 | P1-23 | 需求 | P1 | UI/UX 标准收敛并与 DEVELOPMENT 绑定 | S1｜ | — | [核对报告](../../inbox/20261114-0130-uiux-standard-audit.md) |
-| REQ-030-045 | P1-24 | 需求 | P1 | WebUI 存量 UI/UX 整改（逐页；UXR-01–09，批次 B1–B4） | S1｜ | — | [Spec](../specs/lucy-20261114-webui-uiux-remediation-spec.md) |
+| REQ-030-044 | P1-23 | 需求 | P1 | UI/UX 标准收敛并与 DEVELOPMENT 绑定（由 REQ-0123 承接文档↔门禁绑定） | S1｜ | — | [核对报告](../../inbox/20261114-0130-uiux-standard-audit.md) · 承接 [REQ-0123](entries/REQ-0123-design-system-enforcement.md) |
+| REQ-030-045 | P1-24 | 需求 | P1 | WebUI 存量 UI/UX 整改（逐页；UXR-01–09；存量清零由 REQ-0123 Batch B–D 承接） | S1｜ | — | [Spec](../specs/lucy-20261114-webui-uiux-remediation-spec.md) · 承接 [REQ-0123](entries/REQ-0123-design-system-enforcement.md) |
 | REQ-030-046 | P1-25 | 需求 | P1 | 行权限能力评审（100 用户／30–40 人行级受限目标） | S1｜ | — | [评审报告](../reviews/2026-11-14-row-policy-capability-assessment.md) |
 | REQ-030-049 | P1-28 | 需求 | P1 | 行级隔离场景（十几人 × 一批表 × 不同行范围） | S5｜ | — | [`UAT-SUITE-R](../qa/uat/suites/row-policy-finance-scenario/suite.md) |
 | REQ-030-001 | P2-1 | 需求 | P2 | 发布工作台分文件勾选发布 | S1｜ | — | [Spec](../specs/lucy-20261107-publish-workbench-per-file-selection-spec.md) · [Plan](../plans/lucy-20261107-publish-workbench-per-file-selection-plan.md) |

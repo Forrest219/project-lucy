@@ -7,7 +7,7 @@
 | 评审范围 | `webui/src/app/navigation.ts`（7 个一级分组 / 27 个二级菜单）、`webui/src/app/app.css`（3,156 行）、`webui/src/pages/`（42 个页面）、`webui/src/components/`、`webui/src/lib/` 与 `webui/scripts/lint-*.mjs`（5 项静态门禁） |
 | 统计口径 | 源码静态扫描统一排除 `__tests__/` 与测试文件；类名与调用计数按行命中统计并标注涉及文件数；所有行号基于 commit `8057bf76` |
 | 评审性质 | **只读审计与优化建议（非开发授权）**。文中 P0 / P1 / P2 表示问题严重度；进入开发前须按治理流程先入 `docs/backlog` 需求池并挂 Spec / 验收编号 |
-| 同步修复状态 | 已修改 `webui/server/admin/ui-usage.ts`（`/admin/accounts` 映射 + `/admin/admins` 入重定向集）、`webui/server/__tests__/admin-ui-usage.test.ts`（实测 11/11 通过）与 `webui/docs/06-navigation-ia.md`（§3/§4 文档对齐，不触碰 `navigation.ts`）。**当前处于未提交状态，待按 `docs/governance/DEVELOPMENT.md`「产品侧修复收口」流程提交并登记验收** |
+| 同步修复状态 | G4 导航统计路由漂移修复已合入 commit `4c6ad452`：`webui/server/admin/ui-usage.ts`（`/admin/accounts` 映射 + `/admin/admins` 入重定向集）、`webui/server/__tests__/admin-ui-usage.test.ts`、`webui/docs/06-navigation-ia.md`（不触碰 `navigation.ts`）。委托人 2026-11-28 批准收口该修复；自动化证据＝`admin-ui-usage` 单测。后续 UI 改造见 `REQ-0123`，不与本修复混包 |
 
 ---
 
