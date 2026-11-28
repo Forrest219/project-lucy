@@ -2,13 +2,13 @@
 
 | 元数据 | 内容 |
 |---|---|
-| Suite ID / 版本 | `UAT-SUITE-INTEGRATION-MCP-CAP` / **v1.0-r4** |
-| 日期 | 2026-11-27（r4＝REQ-0122 §10.3 同步：IMC-03 轻／重混合臂） |
+| Suite ID / 版本 | `UAT-SUITE-INTEGRATION-MCP-CAP` / **v1.0-r5** |
+| 日期 | 2026-11-28（r5＝高压收口门禁 `UAT-IMC-HP-*`；闭合 F1–F5） |
 | 总账 / 合同 | **REQ-0119** · [Spec](../../../../specs/lucy-20261127-integration-mcp-capacity-backpressure-spec.md) SC-01–SC-13 · [Plan](../../../../plans/lucy-20261127-integration-mcp-capacity-backpressure-plan.md) |
 | 目标 | 证明 integration 不可侵占 interactive 保留槽；SC-06 流式背压阻止整包大明细拖死 MCP；混压下员工 interactive 小查询在预注册通过线下仍可用；开发者指引诚实（非官方 SDK） |
-| 运行环境 | 本机隔离 Docker demo／scale＋真实 KTX／只读数据连接＋多 Agent 纯 MCP（interactive＋integration）＋`stability-sentinel`；**本轮无浏览器臂**（IMC-09=N/A） |
+| 运行环境 | 本机隔离 Docker demo／scale＋真实 KTX／只读数据连接＋多 Agent 纯 MCP（interactive＋integration）＋`stability-sentinel`；**高压臂另需慢源／大包夹具**（见 fixtures）；**本轮无浏览器臂**（IMC-09=N/A） |
 | 剧本 | [用例](cases.md) · [夹具](fixtures.md) · [跑次槽](runs/README.md) |
-| 判定 | [INDEX](../../INDEX.md) 为唯一结果事实源。当前 **NOT RUN**（Spec／Plan／套件已定稿；**开发未授权**、实现未落地；正式跑次须开发授权后执行。≠ 功能合同收口；≠ UAT PASS；≠ 可上线） |
+| 判定 | [INDEX](../../INDEX.md) 为唯一结果事实源。当前 **PASS**（[冒烟](runs/2026-11-28-integration-mcp-capacity.md)；[高压](runs/2026-11-28-imc-hp.md)：HP-R0／01／02／03／04／05 **全绿**，闭合冒烟 F1–F5；HP-F2＝观察）。功能合同已收口（S5，[收口记录](../../../../reviews/2026-11-29-req0119-s5-closure-record.md)）；≠ 可上线 |
 
 ## 来源与定位
 
@@ -19,24 +19,34 @@
 | `UAT-SUITE-MCP-DATA-PLANE-HA`（P1-82） | 四层容量与跨 Agent；SC-06／UAT-MCPHA-05 **改由本套件验收** |
 | `UAT-SUITE-MCP-INQUIRY-PERF`（P1-78） | 问询性能基线；本套件只做容量／背压／混压可用性 |
 | `UAT-SUITE-QUESTION-BUDGET` 等 | 预算语义（`interactive` 身份）；**`integration` 豁免与影子计数由本套件验收**（SC-07／OQ-3 修订）；容量拒绝不冒充预算耗尽仍在本套件 |
-| `UAT-SUITE-BUDGET-ANALYST-UX`（REQ-0122） | 分析师 interactive 预算／元数据池；**IMC-03 轻／重混合臂**同时作为其 SC-03 跨 Spec 组合证据（元数据池不得绕过 `borrowMax`） |
+| `UAT-SUITE-BUDGET-ANALYST-UX`（REQ-0122） | 分析师 interactive 预算／元数据池；**IMC-03／HP-01 轻／重混合臂**同时作为其 SC-03 跨 Spec 组合证据（元数据池不得绕过 `borrowMax`） |
+
+## 两档跑法
+
+| 档 | 覆盖 | 何时 | 判定上限 |
+|---|---|---|---|
+| **冒烟／合同形状** | `UAT-IMC-R0`、01–11、13（可 PARTIAL／Findings） | 开发落地后首轮正式跑 | 最高 **PASS WITH FINDINGS** |
+| **高压收口门禁** | `UAT-IMC-HP-R0`、01–05（闭合 F1–F5；覆盖 T2／T3／T4／T5 实机） | 主张功能合同收口（S5）或 INDEX 翻无 Findings 的 PASS **之前** | 须 **全绿**；缺夹具＝`BLOCKED` |
+
+委托人 2026-11-28 确认：先做好眼下冒烟／Findings 收口准备，**同时起草高压用例**；最终收口必须走高压档。
 
 ## 全真性
 
 - 真实 Lucy／KTX／DB／Agent Token；禁止桩上游、假并发计数、客户端截断冒充服务端 SC-06。
 - integration 与 interactive 必须是**不同 Agent**；integration 显式 `workloadClass=integration`。
 - 大响应必须真正超过服务端 per-response 上限；未命中记 `BLOCKED`。
-- T4 必须等待 ≥ `CANCEL_HOLD_MS`＋5s 后再判回落。
+- T4／HP-04 必须等待 ≥ `CANCEL_HOLD_MS`＋5s 后再判回落。
 - OQ-A3 通过线必须在跑前冻结（见 fixtures／Task 0），禁止事后改阈值。
+- 高压臂禁止用 `holdN < borrowMax`、短突发、<60s 窗或纯单测冒充 PASS。
 
 ## 必做／可选
 
-| 必做 | 可选 |
-|---|---|
-| UAT-IMC-R0、01–11、13 | UAT-IMC-12（延长 soak）；拆进程对照（另场，不入判定） |
+| 冒烟必做 | 高压收口必做 | 可选 |
+|---|---|---|
+| UAT-IMC-R0、01–11、13 | UAT-IMC-HP-R0、01–05 | 冒烟档的 UAT-IMC-12；拆进程对照（另场，不入判定） |
 
 ## 当前边界
 
 - 单实例同进程；不证明进程拆分 HA。
 - HEALTHCHECK 假红记录但不单独构成本套件 FAIL（Spec OQ-HEALTHCHECK）。
-- INDEX：**NOT RUN**。
+- 高压门禁未跑前，不得主张功能合同收口／可上线。

@@ -5,9 +5,20 @@ import { admitMcpProcessWork, mcpReloadAdmissionError, onMcpWorkSettled, trackMc
 import {
   getMcpExecutionCapacity,
   getMcpMetaExecutionCapacity,
+  resolveBorrowMax,
   resolveCapacityLimits,
   resolveMetaCapacityLimits
 } from "../runtime/mcp-execution-capacity.js";
+import {
+  getUpstreamBodyBudget,
+  resolveUpstreamBodyCaps,
+  UpstreamBodyLimitError
+} from "./upstream-body-limit.js";
+import {
+  integrationQuestionBudgetExemptEnabled,
+  resolveWorkloadClass
+} from "../runtime/workload-class.js";
+import { getMcpAgentUsageTracker } from "../runtime/mcp-agent-usage.js";
 import { markUpstreamToolCallResponded } from "../runtime/upstream-liveness.js";
 import { getProcessLifecyclePhase, SERVICE_DRAINING, SERVICE_DRAINING_MESSAGE } from "../runtime/process-drain.js";
 import path from "node:path";
@@ -456,14 +467,37 @@ function resolveOutboundSession(identity: Identity, headers: IncomingMessage["he
   return upstreamSessionKeepaliveEnabled() ? getUpstreamSession(owner) : undefined;
 }
 
-function readUpstreamBody(upstream: IncomingMessage): Promise<string> {
-  return (async () => {
-    const chunks: Buffer[] = [];
-    for await (const chunk of upstream as AsyncIterable<Buffer>) {
-      chunks.push(chunk);
-    }
-    return Buffer.concat(chunks).toString();
-  })();
+function toolBucketForSc06(toolName: string | undefined): "heavy" | "meta" | "other" {
+  if (toolName === "lucy_read_source" || toolName === "sl_read_source") return "meta";
+  if (
+    toolName === "lucy_query" ||
+    toolName === "sl_query" ||
+    toolName === "lucy_certified_route" ||
+    toolName === "lucy_report_template"
+  ) {
+    return "heavy";
+  }
+  return "other";
+}
+
+/** REQ-0119 SC-06：所有上游响应体读取走字节闸（替换无界整包缓冲）。 */
+function readUpstreamBody(
+  upstream: IncomingMessage,
+  opts: { toolName?: string; agentId?: string; workloadClass?: "interactive" | "integration" } = {}
+): Promise<string> {
+  const toolBucket = toolBucketForSc06(opts.toolName);
+  return getUpstreamBodyBudget()
+    .readLimited(upstream, { toolBucket })
+    .catch((err: unknown) => {
+      if (err instanceof UpstreamBodyLimitError && opts.agentId) {
+        getMcpAgentUsageTracker().noteSc06Trip(
+          opts.agentId,
+          toolBucket,
+          opts.workloadClass === "integration" ? "integration" : "interactive"
+        );
+      }
+      throw err;
+    });
 }
 
 /**
@@ -578,7 +612,8 @@ async function forwardToKtxWithSession(
   url: string,
   incomingHeaders: IncomingMessage["headers"],
   body: Buffer | undefined,
-  onRequest?: (request: ClientRequest) => void
+  onRequest?: (request: ClientRequest) => void,
+  readOpts?: { toolName?: string }
 ): Promise<SessionAwareUpstream> {
   const keepalive = upstreamSessionKeepaliveEnabled();
   const clientSessionId = normalizeHeader(incomingHeaders["mcp-session-id"]);
@@ -588,9 +623,14 @@ async function forwardToKtxWithSession(
   // handshake only runs once KTX actually refuses the request.
   const sessionId = resolveOutboundSession(identity, incomingHeaders);
   session.gatewaySupplied = Boolean(sessionId) && sessionId !== clientSessionId;
+  const bodyReadOpts = {
+    toolName: readOpts?.toolName,
+    agentId: identity.userId,
+    workloadClass: resolveWorkloadClass(identity.workloadClass)
+  };
 
   let upstream = await withUpstreamSpan("upstream_call", () => forwardToKtx(method, url, headersWithOwnedSession(identity, incomingHeaders), body, sessionId, onRequest));
-  let upstreamBody = await readUpstreamBody(upstream);
+  let upstreamBody = await readUpstreamBody(upstream, bodyReadOpts);
   if (!keepalive) return { upstream, body: upstreamBody, session };
 
   const refused = isSessionRequiredFailure(
@@ -619,7 +659,7 @@ async function forwardToKtxWithSession(
     if (key.toLowerCase() === "mcp-session-id") delete retryHeaders[key];
   }
   upstream = await withUpstreamSpan("upstream_call", () => forwardToKtx(method, url, retryHeaders, body, freshSession, onRequest), { attrs: { retry_count: 1 } });
-  upstreamBody = await readUpstreamBody(upstream);
+  upstreamBody = await readUpstreamBody(upstream, bodyReadOpts);
   const stillRefused = isSessionRequiredFailure(
     upstream.statusCode,
     String(upstream.headers["content-type"] ?? ""),
@@ -1142,13 +1182,56 @@ function responseAuditMeta(
   return meta;
 }
 
-function pipeResponse(upstream: IncomingMessage, res: ServerResponse): void {
+/**
+ * REQ-0119 SC-06：禁止无界 pipe。经计量 Transform 转发；触顶则中止并写机读失败（若尚未 headers）。
+ */
+function pipeResponse(
+  upstream: IncomingMessage,
+  res: ServerResponse,
+  opts: { toolName?: string; agentId?: string; workloadClass?: "interactive" | "integration" } = {}
+): void {
   const headers: Record<string, string | string[] | number> = {};
   for (const [k, v] of Object.entries(upstream.headers)) {
     if (v !== undefined) headers[k] = v;
   }
-  res.writeHead(upstream.statusCode ?? 200, headers);
-  upstream.pipe(res);
+  const toolBucket = toolBucketForSc06(opts.toolName);
+  const meter = getUpstreamBodyBudget().createMeterTransform({ toolBucket });
+  let headersSent = false;
+  const sendHead = () => {
+    if (headersSent || res.headersSent) return;
+    headersSent = true;
+    res.writeHead(upstream.statusCode ?? 200, headers);
+  };
+  meter.on("error", (err: Error) => {
+    upstream.destroy();
+    if (err instanceof UpstreamBodyLimitError && opts.agentId) {
+      getMcpAgentUsageTracker().noteSc06Trip(
+        opts.agentId,
+        toolBucket,
+        opts.workloadClass === "integration" ? "integration" : "interactive"
+      );
+    }
+    if (!res.headersSent) {
+      const reason = err instanceof UpstreamBodyLimitError ? err.reason : "response_too_large";
+      const body = JSON.stringify({
+        jsonrpc: "2.0",
+        error: {
+          code: -32000,
+          message: reason,
+          data: {
+            reason,
+            retryable: false
+          }
+        }
+      });
+      res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(body) });
+      res.end(body);
+      return;
+    }
+    res.destroy(err);
+  });
+  sendHead();
+  upstream.pipe(meter).pipe(res);
 }
 
 function kxCatalogTool() {
@@ -6498,7 +6581,30 @@ async function buildDenialRepairPayload(
       return;
     }
     // Count before local handlers return as well as before upstream dispatch.
-    if (rpcMethod === "tools/call" && toolName && isQuestionDataTool(toolName) && questionBudgetEnabled()) {
+    // REQ-0119 OQ-3：integration 身份默认豁免对话式问询预算（影子计数）；interactive 100% 不变。
+    const integrationBudgetExempt =
+      resolveWorkloadClass(identity.workloadClass) === "integration" &&
+      integrationQuestionBudgetExemptEnabled();
+    if (
+      rpcMethod === "tools/call" &&
+      toolName &&
+      isQuestionDataTool(toolName) &&
+      questionBudgetEnabled() &&
+      integrationBudgetExempt
+    ) {
+      // 影子：按「若未豁免将被 calls 上限拦住」累计（不拦截、不扣真实预算账本）。
+      const shadowKey = budgetScopeKey(
+        budgetIdentityKey(identity.userId, identity.tokenHashPrefix ?? ""),
+        requestMeta.lucySessionId
+      );
+      const shadowCalls = ((globalThis as { __lucyIntegrationShadowCalls?: Map<string, number> }).__lucyIntegrationShadowCalls ??=
+        new Map<string, number>());
+      const next = (shadowCalls.get(shadowKey) ?? 0) + 1;
+      shadowCalls.set(shadowKey, next);
+      if (next > QUESTION_BUDGET_MAX_CALLS) {
+        getMcpExecutionCapacity().noteBudgetShadowRejected();
+      }
+    } else if (rpcMethod === "tools/call" && toolName && isQuestionDataTool(toolName) && questionBudgetEnabled() && !integrationBudgetExempt) {
       // B16 / B24：持久化预算 + 无 turnId 时按凭证 / 会话级上限兜底。
       // 兜底作用域键取凭证指纹 + 会话，**不因重连或省略 begin_question 而重置**。
       const budgetScope = `${identity.tokenHashPrefix ?? "no-token"}:${requestMeta.lucySessionId ?? "no-session"}`;
@@ -8162,18 +8268,66 @@ async function buildDenialRepairPayload(
   }
 
   // P1-82／REQ-0122 D2：上游语义工具走容量舱壁；lucy_read_source 走独立元数据池（仍留在 UPSTREAM_SEMANTIC_TOOLS）。
+  // REQ-0119：integration 全工具类（含轻元数据）计入 borrowMax；元数据池不构成绕过。
   if (rpcMethod === "tools/call" && typeof toolName === "string" && requestWouldHitUpstreamSemanticExecution(toolName)) {
     const argsRecord = toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs) ? toolArgs as Record<string, unknown> : {};
     const useMetaPool = toolName === "lucy_read_source";
+    const workloadClass = resolveWorkloadClass(identity.workloadClass);
+    const workloadGate = useMetaPool
+      ? getMcpExecutionCapacity().tryAcquireIntegrationBorrow({ agentId: identity.userId, workloadClass })
+      : null;
+    if (workloadGate && !workloadGate.allowed) {
+      getMcpAgentUsageTracker().noteCapacityReject(identity.userId, workloadClass);
+      const reason = "query_concurrency_exceeded";
+      const capacityDetail = `scope=${workloadGate.scope}; retry_after_ms=${workloadGate.retryAfterMs}`;
+      if (questionBudgetEnabled() && isQuestionDataTool(toolName)) {
+        await questionBudget
+          .refundMetaAdmission(
+            budgetScopeKey(budgetIdentityKey(identity.userId, identity.tokenHashPrefix ?? ""), requestMeta.lucySessionId)
+          )
+          .catch(() => undefined);
+      }
+      const responseBody = JSON.stringify({
+        jsonrpc: "2.0",
+        id: requestId,
+        result: {
+          isError: true,
+          content: [{
+            type: "text",
+            text: `Access denied: ${reason}; active=${workloadGate.active}; max=${workloadGate.max}; ${capacityDetail}`
+          }],
+          data: {
+            reason,
+            retryable: true,
+            retryAfterMs: workloadGate.retryAfterMs,
+            next_step: { action: "reduce_concurrency_and_retry", max_inflight: workloadGate.max }
+          },
+          _meta: {
+            lucy: {
+              capacityScope: workloadGate.scope,
+              retryAfterMs: workloadGate.retryAfterMs,
+              retryable: true,
+              next_step: { action: "reduce_concurrency_and_retry", max_inflight: workloadGate.max }
+            }
+          }
+        }
+      });
+      res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+      res.end(responseBody);
+      return;
+    }
     const slot = useMetaPool
       ? getMcpMetaExecutionCapacity().tryAcquire({ tokenKey: identity.tokenHashPrefix })
       : getMcpExecutionCapacity().tryAcquire({
           agentId: identity.userId,
           tokenKey: identity.tokenHashPrefix,
           connectionId: typeof argsRecord.connectionId === "string" ? argsRecord.connectionId.trim() : "",
-          enforceToken: true
+          enforceToken: true,
+          workloadClass
         });
     if (!slot.allowed) {
+      if (workloadGate?.allowed) workloadGate.lease.release();
+      getMcpAgentUsageTracker().noteCapacityReject(identity.userId, workloadClass);
       // REQ-0122／UAT F3：query 池拒绝 reason 与 Spec D2／D7 指引统一为
       // question_budget_concurrency_exceeded（meta 池保留专名，SC-03 对其只要求
       // 「同等可执行重试信号」）。信封语义不变。
@@ -8265,7 +8419,13 @@ async function buildDenialRepairPayload(
     // 租约在真实上游工作结束、响应提交完成后才归还；下游连接提前关闭不会提前腾出容量（Spec D6）。
     // 客户端在拿到回答前离开时，Lucy 会取消上游 socket，但 KTX 不会取消已发出的数据库语句（Docker 实测：断连后
     // 语句仍运行约 8 秒）。上游 close 因此不是「真实结束」；名额再保留一段有限时间，防止「发起—断开—再发起」绕过容量。
-    const releaseLease = slot.lease.release;
+    // REQ-0119：meta 路径的 workload borrow 租约与四层／meta 租约同时点释放。
+    getMcpAgentUsageTracker().noteStart(identity.userId, workloadClass);
+    const releaseLease = () => {
+      slot.lease.release();
+      if (workloadGate?.allowed) workloadGate.lease.release();
+      getMcpAgentUsageTracker().noteEnd(identity.userId, Date.now() - start, workloadClass);
+    };
     const settleLease = (info: { upstreamStarted: boolean }) => {
       if (info.upstreamStarted && !res.writableFinished && CANCEL_UNCONFIRMED_HOLD_MS > 0) {
         const timer = setTimeout(releaseLease, CANCEL_UNCONFIRMED_HOLD_MS);
@@ -8348,7 +8508,10 @@ async function buildDenialRepairPayload(
     if (rpcMethod === "initialize") {
       // `initialize` is what establishes the session; never inject one into it.
       upstream = await withUpstreamSpan("upstream_handshake", () => forwardToKtx(req.method ?? "POST", MCP_UPSTREAM_PATH, headersWithOwnedSession(identity, req.headers), outboundBody, undefined, captureUpstreamRequest));
-      upstreamBody = await readUpstreamBody(upstream);
+      upstreamBody = await readUpstreamBody(upstream, {
+        agentId: identity.userId,
+        workloadClass: resolveWorkloadClass(identity.workloadClass)
+      });
     } else if (bufferedUpstream) {
       const forwarded = await forwardToKtxWithSession(
         identity,
@@ -8356,7 +8519,8 @@ async function buildDenialRepairPayload(
         MCP_UPSTREAM_PATH,
         req.headers,
         outboundBody,
-        captureUpstreamRequest
+        captureUpstreamRequest,
+        { toolName: typeof toolName === "string" ? toolName : undefined }
       );
       upstream = forwarded.upstream;
       upstreamBody = forwarded.body;
@@ -8372,6 +8536,22 @@ async function buildDenialRepairPayload(
       ));
     }
   } catch (err) {
+    if (err instanceof UpstreamBodyLimitError) {
+      const reason = err.reason;
+      const responseBody = JSON.stringify({
+        jsonrpc: "2.0",
+        id: requestId,
+        result: {
+          isError: true,
+          content: [{ type: "text", text: `Access denied: ${reason}` }],
+          data: { reason, retryable: false },
+          _meta: { lucy: { reason, retryable: false } }
+        }
+      });
+      res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+      res.end(responseBody);
+      return;
+    }
     if (rpcMethod === "initialize") {
       // The client gets a 200 but KTX holds no session, so anything cached for
       // this Token is stale; drop it and let the next data call re-handshake.
@@ -8556,10 +8736,22 @@ async function buildDenialRepairPayload(
   }
 
   if (rpcMethod === "initialize" && instructionsInjectionEnabled()) {
-    // P1-75 §2.2：上游握手按既有协议完成后，动态指引在 1 秒（自 ingress）内决策；到点／失败／容量满走基础指引。
-    const decision = await decideInitializeInstructions(identity, requestMeta.lucySessionId, {
-      ingressMonoMs: readWait.ingressMonoMs, clientSignal: readWait.signal
-    });
+    // REQ-0119 OQ-7／SC-13：integration 走进程内静态极简指引，不进 decideInitializeInstructions、不占 instructionsWork 槽。
+    const integrationStatic =
+      resolveWorkloadClass(identity.workloadClass) === "integration";
+    let decision: InstructionsDecision;
+    if (integrationStatic) {
+      decision = {
+        kind: "basic",
+        text: buildBasicInstructions(),
+        reason: "protocol_fallback"
+      };
+    } else {
+      // P1-75 §2.2：上游握手按既有协议完成后，动态指引在 1 秒（自 ingress）内决策；到点／失败／容量满走基础指引。
+      decision = await decideInitializeInstructions(identity, requestMeta.lucySessionId, {
+        ingressMonoMs: readWait.ingressMonoMs, clientSignal: readWait.signal
+      });
+    }
     if (decision.kind === "disconnected" || decision.kind === "revoked") {
       const settled = settleInitializeWithoutInstructions(decision, res);
       recordRequestAudit({
@@ -8593,7 +8785,9 @@ async function buildDenialRepairPayload(
       }),
       errorDetail: initResult.injectionFailed
         ? initResult.errorDetail
-        : decision.kind === "basic" ? `instructions_basic:${decision.reason}` : undefined,
+        : decision.kind === "basic"
+          ? (integrationStatic ? "instructions_basic:integration_static" : `instructions_basic:${decision.reason}`)
+          : undefined,
       durationMs: Date.now() - start,
       responseBytes: initResult.responseBytes,
       requestId,
@@ -8958,7 +9152,11 @@ async function buildDenialRepairPayload(
       res.writeHead(upstream.statusCode ?? 200, headers);
       res.end(upstreamBody);
     } else {
-      pipeResponse(upstream, res);
+      pipeResponse(upstream, res, {
+        toolName: typeof toolName === "string" ? toolName : undefined,
+        agentId: identity.userId,
+        workloadClass: resolveWorkloadClass(identity.workloadClass)
+      });
     }
     if (rpcMethod) {
       recordRequestAudit({
@@ -8991,7 +9189,10 @@ async function handlePassthrough(req: IncomingMessage, res: ServerResponse, admi
     undefined,
     heldSession
   );
-  pipeResponse(upstream, res);
+  pipeResponse(upstream, res, {
+    agentId: identity.userId,
+    workloadClass: resolveWorkloadClass(identity.workloadClass)
+  });
 }
 
 /**
@@ -9005,7 +9206,7 @@ async function handlePassthrough(req: IncomingMessage, res: ServerResponse, admi
  * To be revisited: if skills need trace evidence or ACL, fold them in here.
  */
 async function handleSkillsPassthrough(req: IncomingMessage, res: ServerResponse, admitted: AdmittedRequest): Promise<void> {
-  const { body } = admitted;
+  const { body, identity } = admitted;
   const upstream = await forwardToUpstream(
     { host: LUCY_SKILLS_HOST, port: LUCY_SKILLS_PORT },
     req.method ?? "GET",
@@ -9014,7 +9215,11 @@ async function handleSkillsPassthrough(req: IncomingMessage, res: ServerResponse
     body.byteLength > 0 ? body : undefined,
     "lucy-skills"
   );
-  pipeResponse(upstream, res);
+  pipeResponse(upstream, res, {
+    toolName: "lucy_skill_read",
+    agentId: identity.userId,
+    workloadClass: resolveWorkloadClass(identity.workloadClass)
+  });
 }
 
 function normalizeHeader(v: string | string[] | undefined): string | undefined {
@@ -9258,8 +9463,14 @@ async function handleSourceAmbiguityHostConfirm(
 export function buildProxy(options: BuildProxyOptions = {}) {
   assertSkillsPassthroughPolicy();
   // P1-82／REQ-0122 D2：重查询主池＋轻元数据独立池按本次启动环境装配。
-  getMcpExecutionCapacity().configure(resolveCapacityLimits().limits);
+  // REQ-0119：borrowMax 与 SC-06 字节顶一并装配。
+  const capacityResolved = resolveCapacityLimits();
+  getMcpExecutionCapacity().configure(
+    capacityResolved.limits,
+    resolveBorrowMax(process.env, capacityResolved.limits.global)
+  );
   getMcpMetaExecutionCapacity().configure(resolveMetaCapacityLimits());
+  getUpstreamBodyBudget().configure(resolveUpstreamBodyCaps());
   buildBasicInstructions(); // 预热进程级基础指引：降级路径只同步取值。
   const ledger = options.ledger ?? new ReleaseLedger();
   const skillsPassthroughEnabled = skillsPassthroughRequested();

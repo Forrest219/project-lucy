@@ -7,8 +7,8 @@
 | 日期 / 目标版本 | 2026-11-27／产品线 `0.35.0` 候选（待挑入 [`v0.35.0-scope.md`](../releases/v0.35.0-scope.md)） |
 | 功能编号 / 优先级 | **REQ-0119**／**P1**。**不入核心分母** |
 | 台账号 | 无。挂常青需求池 `REQ-0119` |
-| 阶段 | S2 |
-| 状态 | S2｜v1.0-r4。**终稿已确权并经 r3 重新确权**（委托人 2026-11-27 明示「授权 spec定稿」，同日明示「批准」OQ-3 修订／OQ-6／OQ-7 及配套吸收项）；**r4（2026-11-27，委托人授权）与 [REQ-0122](lucy-20261126-question-budget-analyst-workflow-revision-spec.md) 完成跨 Spec 冲突消解**（两 Spec 同日终稿互不引用所致）：C1 采案 A（四层默认改随 REQ-0122 D2、OQ-global 冻结解除）、borrowMax 与 global×0.5 解耦（OQ-R）、CANCEL_HOLD 接受全局 5s、口径锚定与排期（REQ-0122 P0 先落地）见 Changelog v1.0-r4；设计对抗 R1 已吸收；Plan／UAT 对抗 R1→R2（Kimi）**PASS WITH FIXES** 且 N-01～N-05 已吸收；**开发未授权**；实现未落地；测试台 [`UAT-SUITE-INTEGRATION-MCP-CAP`](../qa/uat/suites/integration-mcp-capacity/suite.md) **NOT RUN**；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 阶段 | S5 |
+| 状态 | S5｜v1.0-r6。**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-req0119-s5-closure-record.md)：SC-01–SC-13 关闭）；终稿已确权（2026-11-27）；开发授权已获得（2026-11-28；Auth HEAD `38ad1c19`）；实现已落地（Tasks 0–5）；测试台 [`UAT-SUITE-INTEGRATION-MCP-CAP`](../qa/uat/suites/integration-mcp-capacity/suite.md) **v1.0-r5** **PASS**（[冒烟](../qa/uat/suites/integration-mcp-capacity/runs/2026-11-28-integration-mcp-capacity.md)；[高压](../qa/uat/suites/integration-mcp-capacity/runs/2026-11-28-imc-hp.md) HP-R0／01／02／03／04／05 全绿，闭合 F1–F5；HP-F2＝观察）；不入核心分母；≠ 可上线 |
 | 需求来源 | 委托人：Python／Java **系统间** MCP 查数（非对话 Agent 宿主），担心大明细堵死 MCP 致员工不可用。[设计稿](../design/design-2026-11-27-integration-mcp-capacity-backpressure.md)；[R1 对抗](../reviews/2026-11-27-req-0119-integration-mcp-adversarial-review.md)（原 `inbox/20261127-req-0119-adversarial-r1.md` 已按 inbox tmp 属性清除，归档以评审文件为准） |
 | 实施主体 | Lucy MCP Proxy／容量协调器／Agent 管控面；不改 KTX 源码；本轮不拆 WebUI↔MCP 进程 |
 | 配对计划 | [`docs/plans/lucy-20261127-integration-mcp-capacity-backpressure-plan.md`](../plans/lucy-20261127-integration-mcp-capacity-backpressure-plan.md) |
@@ -23,7 +23,9 @@
 | v1.0-r1 | 2026-11-27 Plan／UAT 对抗 R1（Kimi）处置：OQ-global **维持 24** 书面裁定；SC-06／OQ-5 显式覆盖 `pipeResponse` 裸管道；SC-10 补 interactive 代理告警；WebUI 枚举本轮不做（IMC-09=N/A）；SC-07 要求 UAT 核 SC-06 预算结算。开发未授权。 |
 | v1.0-r2 | 2026-11-27 Plan／UAT 对抗 R2 **PASS WITH FIXES**；吸收 N-01～N-05（无浏览器臂措辞、SSE 普查、IMC-06 证据挂链、Task 3 Files、版本标签对齐）。开发未授权。 |
 | v1.0-r3 | 2026-11-27 吸收委托人补充评审（对照 `20261126` 客户端与 `mcp-proxy.ts` 现行实现）：**OQ-3 修订**（integration 豁免问询预算＋影子计数＋env 止血开关；速率护栏分期不做，残余风险登记 §7）；新增 **OQ-6／OQ-7／OQ-8／OQ-RATE／OQ-CAPS**；SC-02 补 Token 发放硬检查点、SC-07 语义化改写、SC-10 增强（agentId Top-N＋每 agent 用量聚合＋影子计数）、SC-11 最低契约、新增 **SC-13**（integration 握手轻量路径）；事实表补 F-01～F-03（F-04 客户端侧断言锚点待补，见脚注）；§7 补 health 重启循环残余风险。委托人明示「批准」，r3 重新确权完成。开发未授权。 |
-| v1.0-r4 | 2026-11-27 **跨 Spec 冲突消解**（委托人授权，对照 [REQ-0122](lucy-20261126-question-budget-analyst-workflow-revision-spec.md) v1.0——两 Spec 同日终稿互不引用，经评估存在 1 硬冲突＋1 锚点矛盾＋5 组合缝隙）：① **C1 采案 A**——OQ-global 冻结解除，四层容量默认改随 REQ-0122 D2（`token 8 / agent 16 / connection 32 / global 48`），本条不再独立冻结四层档位；② **OQ-R 修订**——`borrowMax` 与 `global×0.5` 显式解耦，独立待校准初始假设 **borrowMax=12**（global=48 时对应 reserveR=36，integration 可借槽包络维持原风险水位、不随 global 上调放大），最终值仍由 Task 0／T2 压测冻结；③ **OQ-hold／§7**——接受 REQ-0122 D5 全局 5s 冻结（不分流），§7 补短冻结残余风险；④ **OQ-3 口径锚定**——interactive 基线改锚「REQ-0122 落地后口径」；`budgetShadowRejected` 降为下界参考（OQ-RATE 定阈值须结合 SC-10 用量聚合）；SC-10 补 SC-06 触顶按轻重工具分桶；⑤ **OQ-7 定性**——integration 静态极简指引不随 REQ-0122 D7 对话式文案更新，契约以 SC-11 开发者指引为准；⑥ **排期**——REQ-0122（P0）先落地，本条 Task 0／T1–T5 在其落地后基线上校准。开发未授权。 |
+| v1.0-r4 | 2026-11-27 **跨 Spec 冲突消解**（委托人授权，对照 [REQ-0122](lucy-20261126-question-budget-analyst-workflow-revision-spec.md) v1.0——两 Spec 同日终稿互不引用，经评估存在 1 硬冲突＋1 锚点矛盾＋5 组合缝隙）：① **C1 采案 A**——OQ-global 冻结解除，四层容量默认改随 REQ-0122 D2（`token 8 / agent 16 / connection 32 / global 48`），本条不再独立冻结四层档位；② **OQ-R 修订**——`borrowMax` 与 `global×0.5` 显式解耦，独立待校准初始假设 **borrowMax=12**（global=48 时对应 reserveR=36，integration 可借槽包络维持原风险水位、不随 global 上调放大），最终值仍由 Task 0／T2 压测冻结；③ **OQ-hold／§7**——接受 REQ-0122 D5 全局 5s 冻结（不分流），§7 补短冻结残余风险；④ **OQ-3 口径锚定**——interactive 基线改锚「REQ-0122 落地后口径」；`budgetShadowRejected` 降为下界参考（OQ-RATE 定样本量须结合 SC-10 用量聚合）；SC-10 补 SC-06 触顶按轻重工具分桶；⑤ **OQ-7 定性**——integration 静态极简指引不随 REQ-0122 D7 对话式文案更新，契约以 SC-11 开发者指引为准；⑥ **排期**——REQ-0122（P0）先落地，本条 Task 0／T1–T5 在其落地后基线上校准。开发未授权。 |
+| v1.0-r5 | 2026-11-28 **开发授权已获得**（委托人明示「授权开发，推进落地，并完成 uat」；Auth HEAD `38ad1c19`）。实现 Tasks 0–5；F-04 客户端指引锚点 → [`docs/user-guide/integration-mcp-python-java.md`](../user-guide/integration-mcp-python-java.md)。 |
+| v1.0-r6 | 2026-11-29 **功能合同已收口（S5）**。高压门禁全绿；[收口记录](../reviews/2026-11-29-req0119-s5-closure-record.md)。≠ 可上线。 |
 
 ## 闭口层级
 
@@ -252,6 +254,8 @@ handleInitialize(req):
 | T4 | 停压＋hold 宽限后恢复 |
 | T5 | sentinel 全程 |
 
+**高压收口门禁（UAT）**：T2–T5 实机证据挂测试台 `UAT-IMC-HP-R0`／`01`–`05`（闭合冒烟 Findings F1–F5）。冒烟 `PASS WITH FINDINGS` 不构成功能合同收口；主张 S5 前高压门禁须全绿（见 [suite v1.0-r5](../qa/uat/suites/integration-mcp-capacity/suite.md)）。
+
 ## 7. 风险与非目标
 
 - 漏打标 integration 占用 interactive 权利：残余运维风险（OQ-2），由 SC-02 硬检查点＋SC-10 脱敏 Top-N 定位承担。
@@ -264,5 +268,5 @@ handleInitialize(req):
 ## 8. 授权边界
 
 - **终稿已确权并 r3 重新确权**（2026-11-27：spec 定稿授权＋OQ-3 修订／OQ-6／OQ-7 及配套吸收项「批准」）。  
-- **开发未授权**：未获委托人另行开发授权前禁止改运行代码。  
-- 设计／Plan／UAT 对抗过程 ≠ 开发授权 ≠ UAT PASS ≠ 可上线。
+- **开发授权已获得**（委托人 2026-11-28 明示「授权开发，推进落地，并完成 uat」；Auth HEAD `38ad1c19fe92883082d802cd02d77751744d3666`）。  
+- 设计／Plan／UAT 对抗过程 ≠ UAT PASS ≠ 可上线；本条收口仍须另走 S5。

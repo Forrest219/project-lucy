@@ -531,6 +531,34 @@ describe("P1-58 agent roster and statistics partitions", () => {
   });
 });
 
+describe("REQ-0119 workloadClass Admin API", () => {
+  it("defaults missing workloadClass to interactive; persists integration; rejects invalid", async () => {
+    const app = buildServer();
+    await app.ready();
+    await request(app.server)
+      .post("/api/admin/agents")
+      .send({ dryRun: false, agent: { id: "wc-default", name: "wc-default", roles: ["analyst"] } })
+      .expect(200);
+    const created = await request(app.server).get("/api/admin/agents/wc-default").expect(200);
+    expect(created.body.data.agent.workloadClass).toBe("interactive");
+
+    const bad = await request(app.server)
+      .patch("/api/admin/agents/wc-default")
+      .send({ dryRun: false, patch: { workloadClass: "batch" } })
+      .expect(400);
+    expect(bad.body.error.code).toBe("INVALID_WORKLOAD_CLASS");
+
+    const patched = await request(app.server)
+      .patch("/api/admin/agents/wc-default")
+      .send({ dryRun: false, patch: { workloadClass: "integration" } })
+      .expect(200);
+    expect(patched.body.data.agent.workloadClass).toBe("integration");
+    const yaml = await readFile(path.join(projectRoot, "webui/config/access.yaml"), "utf8");
+    expect(yaml).toMatch(/id:\s*wc-default[\s\S]*?workloadClass:\s*integration/);
+    await app.close();
+  });
+});
+
 describe("POST /api/admin/agents", () => {
   it("P1-58 SC-07: a failed audit worker preserves the compatible full roster with unavailable metrics", async () => {
     agentStatisticsDisplayTestState.setReader(async () => { throw new Error("real read unavailable"); });

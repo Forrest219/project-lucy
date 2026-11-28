@@ -83,6 +83,8 @@ interface UserConfig {
   delegated_from?: string;
   /** Spec 100 — Agent Constraints (compiled in acl; Role must not have this field). */
   constraints?: unknown;
+  /** REQ-0119 — MCP workload identity; omit → interactive. */
+  workloadClass?: "interactive" | "integration";
 }
 
 interface Defaults {
@@ -110,6 +112,8 @@ export interface Identity {
   actorKind?: ActorKind;
   /** Spec 162 / SC-16 — Token's explicit `eval_mark`. Never inferred. */
   evalMark?: boolean;
+  /** REQ-0119 — resolved from Agent config on each admission (hot-read). */
+  workloadClass?: "interactive" | "integration";
 }
 
 export type IdentifyFailureReason =
@@ -346,7 +350,8 @@ export async function identifyRequestDetailed(
           deviceName: t.device_name ?? undefined,
           actorId: actor.actorId,
           actorKind: actor.actorKind,
-          evalMark: evalMarkFromToken(t) || undefined
+          evalMark: evalMarkFromToken(t) || undefined,
+          workloadClass: user.workloadClass === "integration" ? "integration" : "interactive"
         }
       };
     }

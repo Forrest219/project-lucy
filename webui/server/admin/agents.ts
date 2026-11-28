@@ -37,6 +37,11 @@ import { resolveProjectRoot } from "../project.js";
 import { previewDiff } from "../diff.js";
 import { getAuditDb, type ConfigAuditActorType } from "./audit.js";
 import {
+  parseWorkloadClassInput,
+  resolveWorkloadClass,
+  workloadClassForYaml
+} from "../runtime/workload-class.js";
+import {
   build7dWindow,
   buildAgentStatsWindow,
   parseAgentStatsRange,
@@ -201,6 +206,8 @@ export interface YamlUser {
   delegated_from?: string;
   /** Spec 100 Agent Constraints; validated at EffectivePolicy compile. */
   constraints?: unknown;
+  /** REQ-0119 — MCP workload identity; omit / missing → interactive. */
+  workloadClass?: "interactive" | "integration";
 }
 
 /**
@@ -631,6 +638,7 @@ function userToAgent(
     } : undefined,
     // Spec 100 — expose Agent Constraints for Admin editor (Role path forbids this field).
     ...(user.constraints !== undefined ? { constraints: user.constraints } : {}),
+    workloadClass: resolveWorkloadClass(user.workloadClass),
     createdAt: timeline?.createdAt,
     configUpdatedAt: timeline?.configUpdatedAt,
     stats
@@ -1689,6 +1697,8 @@ export function registerAgentRoutes(app: FastifyInstance) {
         allow?: unknown;
         /** L25-16 — 委托人（`admins.yaml` 中的管理员 id）。 */
         delegated_from?: string;
+        /** REQ-0119 — MCP workload identity. */
+        workloadClass?: "interactive" | "integration";
       }
     };
   }>("/api/admin/agents", async (request, reply) => {
@@ -1744,6 +1754,16 @@ export function registerAgentRoutes(app: FastifyInstance) {
       if (!(await requireOwnerForOps(request, reply, "仅所有者可为 Agent 建立委托或授予控制面能力"))) return;
     }
 
+    const parsedWorkload = parseWorkloadClassInput(
+      bodyHasOwn(agentInput, "workloadClass") ? agentInput.workloadClass : undefined
+    );
+    if (!parsedWorkload.ok) {
+      return reply.status(400).send({ ok: false, error: { code: parsedWorkload.code, message: parsedWorkload.message } });
+    }
+    const createWorkload = workloadClassForYaml(
+      parsedWorkload.touched ? parsedWorkload.value : undefined
+    );
+
     const newUser: YamlUser = {
       object_generation: randomUUID(),
       id: agentInput.id,
@@ -1752,7 +1772,8 @@ export function registerAgentRoutes(app: FastifyInstance) {
       enabled: true,
       tokens: [],
       roles: validatedRoles.ids,
-      ...(delegatedFrom.value ? { delegated_from: delegatedFrom.value } : {})
+      ...(delegatedFrom.value ? { delegated_from: delegatedFrom.value } : {}),
+      ...(createWorkload ? { workloadClass: createWorkload } : {})
     };
     const newConfig: YamlAccessConfig = {
       ...config,
@@ -1922,6 +1943,8 @@ export function registerAgentRoutes(app: FastifyInstance) {
         constraints?: unknown;
         /** L25-16 — set / change / revoke the delegation principal. `null` revokes. */
         delegated_from?: string | null;
+        /** REQ-0119 — MCP workload identity. */
+        workloadClass?: "interactive" | "integration";
       };
     };
   }>("/api/admin/agents/:userId", async (request, reply) => {
@@ -2060,6 +2083,16 @@ export function registerAgentRoutes(app: FastifyInstance) {
         }
         updatedUser.constraints = patch.constraints;
       }
+    }
+
+    if (bodyHasOwn(patch, "workloadClass")) {
+      const parsedWorkload = parseWorkloadClassInput(patch.workloadClass);
+      if (!parsedWorkload.ok) {
+        return reply.status(400).send({ ok: false, error: { code: parsedWorkload.code, message: parsedWorkload.message } });
+      }
+      const nextWorkload = workloadClassForYaml(parsedWorkload.value);
+      if (nextWorkload) updatedUser.workloadClass = nextWorkload;
+      else delete updatedUser.workloadClass;
     }
 
     const newUsers = [...config.users];
@@ -2246,7 +2279,8 @@ export function registerAgentRoutes(app: FastifyInstance) {
         role: summaryRole(updatedUser),
         roles: updatedUser.roles,
         hasLegacyAllow: Boolean(updatedUser.allow),
-        hasConstraints: updatedUser.constraints !== undefined
+        hasConstraints: updatedUser.constraints !== undefined,
+        workloadClass: resolveWorkloadClass(updatedUser.workloadClass)
       };
 
       if (racsOp.kind === "racs") {
@@ -2304,7 +2338,8 @@ export function registerAgentRoutes(app: FastifyInstance) {
             role: summaryRole(freshExisting),
             roles: freshExisting.roles,
             hasLegacyAllow: Boolean(freshExisting.allow),
-            hasConstraints: freshExisting.constraints !== undefined
+            hasConstraints: freshExisting.constraints !== undefined,
+            workloadClass: resolveWorkloadClass(freshExisting.workloadClass)
           },
           newSummary: newSummaryPayload,
           diff: freshDiff,

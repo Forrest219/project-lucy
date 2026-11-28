@@ -6,9 +6,9 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划 / **v1.0-r3** |
 | 日期 / 功能编号 | 2026-11-27／**REQ-0119** |
-| 状态 | S2｜v1.0-r3。与 Spec 同句：终稿已确权并 r3 重新确权（委托人 2026-11-27：spec 定稿授权＋OQ-3 修订／OQ-6／OQ-7「批准」）；Plan／UAT 对抗 R1 BLOCK→处置、R2 **PASS WITH FIXES**（N-01～N-05 已吸收）；**开发未授权**；实现未落地；测试台 NOT RUN；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
-| 授权边界 | Spec 终稿已确权。**禁止**在开发授权前改 `webui/server/**` 运行代码。本 Plan／UAT 定稿不构成开发授权。 |
-| 验收 | Spec SC-01–SC-13；`UAT-IMC-R0`／`01`–`11`／`13` 必做 |
+| 状态 | S5｜v1.0-r5。与 Spec 同句：**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-req0119-s5-closure-record.md)）；Tasks 0–5 已落地；测试台 **PASS**；≠ 可上线 |
+| 授权边界 | Spec 终稿已确权。**开发授权已获得**（委托人 2026-11-28）。 |
+| 验收 | Spec SC-01–SC-13；冒烟 `UAT-IMC-R0`／`01`–`11`／`13`；**功能合同收口另须高压 `UAT-IMC-HP-R0`／`01`–`05` 全绿** |
 | 关联 | [Spec](../specs/lucy-20261127-integration-mcp-capacity-backpressure-spec.md) · [UAT](../qa/uat/suites/integration-mcp-capacity/suite.md) · [设计](../design/design-2026-11-27-integration-mcp-capacity-backpressure.md) · [需求](../backlog/entries/REQ-0119-integration-mcp-capacity-backpressure.md) |
 
 ## 目标

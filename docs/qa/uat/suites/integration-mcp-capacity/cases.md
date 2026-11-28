@@ -14,8 +14,16 @@
 | UAT-IMC-09 | Agent 编辑枚举 | 是（N/A） | SC-01 | **本轮裁定不做 WebUI 枚举** → 固定 **N/A**，以 IMC-01 OpenAPI 为据 |
 | UAT-IMC-10 | T4 hold 宽限后回落 | 是 | SC-09 | wait≥hold+5s；capacity 回落 |
 | UAT-IMC-11 | 观测＋指引诚实性 | 是 | SC-10／11／12 | health 聚合＋agentId Top-N＋用量聚合＋影子计数；指引含非官方声明与最低契约；sentinel 持续越线定义 |
-| UAT-IMC-12 | 延长 soak | 否 | 稳健 | 不改必做判定 |
+| UAT-IMC-12 | 延长 soak | 否* | 稳健 | 冒烟可选；**高压收口门禁强制并入 HP-05** |
 | UAT-IMC-13 | integration 握手轻量路径 | 是 | SC-13 | 静态指引；不占 instructionsWork 槽位；`tools/list` 同构 |
+| **UAT-IMC-HP-R0** | **高压收口前置** | **收口必做** | SC-03–05／08／09／12 | 慢源／大包／T1 基线／sentinel 可命中；未命中 → HP 全组 `BLOCKED` |
+| **UAT-IMC-HP-01** | **borrowMax 全量保活＋轻／重混合** | **收口必做** | SC-03／04 | 闭合 F1；`integrationActive=borrowMax` 实机；interactive 正臂 |
+| **UAT-IMC-HP-02** | **SC-06 实机大包触顶** | **收口必做** | SC-05／06 | 闭合 F2；服务端中止＋interactive 成交 |
+| **UAT-IMC-HP-03** | **T2 混压主档／加压＋OQ-A3** | **收口必做** | SC-08 | 闭合 F3；主档 10＋加压 20；窗 ≥60s；对照冻结通过线 |
+| **UAT-IMC-HP-04** | **T4 hold＋5s 回落** | **收口必做** | SC-09 | 闭合 F4；停压后 wait≥`CANCEL_HOLD_MS`+5s |
+| **UAT-IMC-HP-05** | **sentinel 全程＋持续越线** | **收口必做** | SC-12（＋IMC-11 载荷） | 闭合 F5；连续 3 窗越线＝FAIL；IMC-12 soak 并入本臂 |
+
+> **门禁口径（委托人 2026-11-28 确认）**：冒烟／首轮正式跑次可停在 `PASS WITH FINDINGS`；**主张功能合同收口（S5）或 INDEX 翻无 Findings 的 PASS 前，`UAT-IMC-HP-*` 须全绿**。缺夹具记 `BLOCKED`，不得用单元／短查询假绿。
 
 ---
 
@@ -209,3 +217,111 @@
 - Agent-I 不占用动态构建槽位（批量建连时 instructionsWork 并发不为 integration 打满）；
 - **两条路径 `tools/list` 可见集同构**——可见集不一致 → **FAIL**（SC-13 不变量）；
 - Agent-E 握手行为变化 → **FAIL**。
+
+---
+
+# 高压收口门禁（UAT-IMC-HP-*）
+
+闭合 [2026-11-28 跑次](runs/2026-11-28-integration-mcp-capacity.md) Findings **F1–F5**。入口：`node scripts/uat/integration-mcp-capacity-run.mjs --profile high-pressure …`（见 fixtures）。
+
+## UAT-IMC-HP-R0 — 高压收口前置
+
+### 步骤
+
+1. 确认环境档与镜像／gitSha；health 读出 `borrowMax`／limits／SC-06 caps／`CANCEL_HOLD_MS` 与 Task 0 冻结表一致。
+2. **慢源命中**：复用 REQ-0122／QDS 同形夹具（`slow-mysql`＋`slow_gauge.v_sleep_*`，首字节 ≥45s，或等价真实 `SLEEP`）；≥2 个 integration Agent 可同时保活在途查询；PROCESSLIST／审计证明在途。
+3. **大包命中**：可构造超过 per-response 上限的上游体（受控超限夹具或临时调低 caps 的隔离臂）；证明服务端可读到触顶，非客户端截断。
+4. **T1 基线**：仅 Agent-E 小查询采样窗（与 T2 同硬件档）；回填 T1_success／T1_p95 至当次跑次（公式仍按 Task 0 冻结，禁止改阈值）。
+5. **sentinel**：进程可启动；采样窗／阈值与 fixtures 一致（p99=250ms／连续 3／max=1000ms）。
+
+### 期望
+
+- 任一项未命中 → 本臂与全部 `UAT-IMC-HP-01`–`05` 记 **`BLOCKED`**，不得进入高压判定。
+- 短查询／单测代数／health 形状冒充慢源保活或大包触顶 → **FAIL**。
+
+---
+
+## UAT-IMC-HP-01 — borrowMax 全量保活＋轻／重混合（闭合 F1）
+
+### 步骤
+
+1. 记录开压前 `integrationActive`／`rejectedByScope.workload`／上游在途。
+2. ≥2 个 integration Agent（I1／I2）用慢源重查询**合计占满 `borrowMax`**（默认 12；不得缩成 4 路冒充全量）。
+3. 第 `borrowMax+1` 路 integration 重查询：期望立即拒绝，`capacityScope=workload`（或等价机读）；上游在途不增。
+4. **轻／重混合**：饱和或逼近饱和时混合 `lucy_read_source`（轻）与重查询；轻工具计入 `integrationActive`；触顶后再发轻或重均拒且无新上游。
+5. **interactive 正臂**（可与 HP-01 同窗取证 IMC-04）：Agent-E 元数据／小查询成交；独立 SQL 核对。
+
+### 期望
+
+- 实机 `integrationActive` 触达 `borrowMax`；拒绝 scope＝workload；无新上游。
+- 轻工具不得绕过 borrowMax。
+- Agent-E 成交；仅单 Agent 墙拦住、多 Agent 穿透 → **FAIL**。
+
+### 反例
+
+- `holdN < borrowMax` 的有界冒烟臂不得记本用例 PASS。
+- 单元 `mcp-execution-capacity.test.ts` 单独绿不得替代本臂。
+
+---
+
+## UAT-IMC-HP-02 — SC-06 实机大包触顶（闭合 F2）
+
+### 步骤
+
+1. integration 发起超过 per-response（默认 64MiB）的读取／查询，或隔离臂临时下调 caps 后用可控体量触发同一代码路径。
+2. 记录机读错误（如 `response_too_large`／等价）、中止时点、RSS／event-loop（sentinel）。
+3. 同窗 Agent-E 小查询成交。
+4. 确认无完整大包常驻；health／用量聚合可见 SC-06 触顶计数（按轻重分桶若已暴露）。
+
+### 期望
+
+- 服务端流式中止有证据；E 成交。
+- 客户端截断、仅 health caps 形状、仅单测 pipe 触顶 → **不得**单独主张本臂 PASS（单测可挂链佐证，不可替代实机）。
+
+---
+
+## UAT-IMC-HP-03 — T2 混压主档／加压＋OQ-A3（闭合 F3）
+
+### 步骤
+
+1. **主档**：integration 并发 **10**，持续 **≥60s**；全程 Agent-E 探针；sentinel 开。
+2. 计算 interactive 成功率与 p95；对照 OQ-A3：成功率 ≥ max(95%, T1_success−2pp)；p95 ≤ 1.5×T1_p95。
+3. **加压档**：integration 并发 **20**，同样 ≥60s＋探针；记录是否仍过线或按 Spec 归因（CPU 挤压 vs 内存触顶）；加压失败不得事后改冻结阈值。
+4. HEALTHCHECK 假红只记备注（OQ-HEALTHCHECK），不单独构成本臂 FAIL。
+
+### 期望
+
+- 主档通过冻结线 → 本臂可 PASS；加压档结果须写入跑次（过线或诚实 FAIL／归因）。
+- 无 T1 回填、窗 <60s、或只用短突发冒充混压 → **FAIL**／`BLOCKED`。
+
+---
+
+## UAT-IMC-HP-04 — T4 hold＋5s 回落（闭合 F4）
+
+### 步骤
+
+1. 在 HP-01 或 HP-03 停压点切断 integration 负载（勿在 hold 窗内主张恢复成功）。
+2. 等待 **≥ `CANCEL_HOLD_MS`＋5s**（冻结默认 5000＋5s）。
+3. 读 capacity：`integrationActive`／借槽占用回落；Agent-E／I 小查询恢复成交。
+
+### 期望
+
+- 宽限后仍不回落或小查询失败 → **FAIL**。
+- hold 窗内「立刻重试成功」不得作为通过证据。
+
+---
+
+## UAT-IMC-HP-05 — sentinel 全程＋持续越线（闭合 F5）
+
+### 步骤
+
+1. 自 HP-R0 至 HP-04 结束，**全程**挂 `stability-sentinel`（不得仅尾窗补挂）。
+2. 核对 payloads：p99ThresholdMs=250、p99Consecutive=3、maxEventLoopMs=1000。
+3. **持续越线**＝连续 **3** 个哨兵采样窗越线 → 本门禁 **FAIL**（SC-12）。
+4. 可选：将原 IMC-12 延长 soak（≥合同稳健窗）并入本臂取证；未跑延长 soak 不阻本臂，但须在跑次注明。
+5. 顺带核对 IMC-11 health 在高压后仍含 workload 拒绝聚合、agentId Top-N、用量聚合、影子计数（无 Token／查询正文）。
+
+### 期望
+
+- sentinel 摘要入跑次；持续越线 → **FAIL**。
+- 无 sentinel 或仅事后抽样 → **FAIL**／`BLOCKED`。

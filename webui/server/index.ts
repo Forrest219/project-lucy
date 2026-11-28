@@ -259,6 +259,8 @@ import { INFERRED_TURN_REBUILD_LOOKBACK_HOURS, rebuildInferredTurns } from "./pr
 import { eventLoopDelaySnapshot } from "./runtime/event-loop-delay.js";
 import { isWebuiReady, markWebuiWarmupComplete } from "./runtime/readiness.js";
 import { getMcpExecutionCapacity } from "./runtime/mcp-execution-capacity.js";
+import { getUpstreamBodyBudget } from "./proxy/upstream-body-limit.js";
+import { getMcpAgentUsageTracker } from "./runtime/mcp-agent-usage.js";
 import { isSelfHealNotReady, selfHealSnapshot, startSelfHeal, stopSelfHeal } from "./runtime/self-heal.js";
 import {
   configureProcessDrainIpc,
@@ -1153,7 +1155,12 @@ export function buildServer() {
         eventLoop: eventLoopDelaySnapshot(),
         displayBusy: displayBusySummary(),
         selfHeal: selfHealSnapshot(),
-        mcpCapacity: getMcpExecutionCapacity().publicSummary(),
+        mcpCapacity: {
+          ...getMcpExecutionCapacity().publicSummary(),
+          upstreamBody: getUpstreamBodyBudget().snapshot(),
+          agentUsageTopN: getMcpAgentUsageTracker().usageSummary(),
+          misTagProxyTopN: getMcpAgentUsageTracker().topNSuspicious()
+        },
         publicEntryHeavyWork: publicEntryHeavyWorkCounters()
       },
       diagnostics

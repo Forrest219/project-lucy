@@ -76,6 +76,8 @@ export interface YamlUser {
    * 只用于 owner-only 操作的委托校验与审计归因，不放大 `allow.ops` 的域与连接范围。
    */
   delegated_from?: string;
+  /** REQ-0119 — MCP workload identity; omit / missing → interactive. */
+  workloadClass?: "interactive" | "integration";
 }
 
 /** Spec 98 §7 — Role generation; Admin writes always persist `2`. */

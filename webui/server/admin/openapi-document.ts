@@ -265,7 +265,12 @@ export function buildAdminOpenApiDocument(): Record<string, unknown> {
                   note: { type: "string" },
                   role: { type: "string" },
                   roles: { type: "array", items: { type: "string" } },
-                  delegated_from: { type: "string", description: "委托人。设置时需要所有者。" }
+                  delegated_from: { type: "string", description: "委托人。设置时需要所有者。" },
+                  workloadClass: {
+                    type: "string",
+                    enum: ["interactive", "integration"],
+                    description: "MCP workload identity. Defaults to interactive when omitted. (REQ-0119)"
+                  }
                 }
               }
             }
@@ -304,7 +309,12 @@ export function buildAdminOpenApiDocument(): Record<string, unknown> {
                   enabled: { type: "boolean" },
                   role: { type: "string" },
                   roles: { type: "array", items: { type: "string" } },
-                  delegated_from: { type: "string", nullable: true }
+                  delegated_from: { type: "string", nullable: true },
+                  workloadClass: {
+                    type: "string",
+                    enum: ["interactive", "integration"],
+                    description: "MCP workload identity. Defaults to interactive when omitted. (REQ-0119)"
+                  }
                 }
               }
             }
