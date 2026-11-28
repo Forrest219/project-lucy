@@ -5,7 +5,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { MarkdownPreview } from "../../components/MarkdownPreview";
 import { ObjectAclField } from "../../components/ObjectAclField";
 import { PageHeader } from "../../components/PageHeader";
-import { requestConfirm } from "../../components/ui";
+import { EmptyState, requestConfirm } from "../../components/ui";
 import { queryKeys } from "../../lib/queryKeys";
 import { ensureUniqueHeadingId, slugifyHeading } from "../../lib/wiki";
 import {
@@ -273,7 +273,76 @@ function SkillOverview({ skills, domain, statusFilter, onStatusFilter, validatio
           <label>校验状态<select className="pl-input" value={validationFilter} onChange={(event) => onValidationFilter(event.target.value as ValidationFilter)}><option value="all">全部</option><option value="valid">校验通过</option><option value="invalid">校验未通过</option></select></label>
         </div>
       </header>
-      {visible.length === 0 ? <p className="pl-notice" data-testid="skills-empty">当前范围没有匹配的 Skill。</p> : <div className="overflow-x-auto"><table className="pl-data-grid pl-data-table" data-testid="skills-table"><thead><tr><th scope="col">名称</th><th scope="col">域</th><th scope="col">状态</th><th scope="col">版本</th><th scope="col">负责人</th><th scope="col">校验结果</th></tr></thead><tbody>{visible.map((skill) => <tr data-testid="skills-row" data-status={skill.status} key={skill.uri}><td><button className="pl-row-action-link" data-testid="skills-open-detail" type="button" onClick={() => onOpenSkill(skill)}><span className="notranslate" translate="no">{skill.name}</span></button>{skill.title !== skill.name ? <div className="text-xs text-fg-muted">{skill.title}</div> : null}</td><td><span className="notranslate" translate="no">{skill.domain}</span></td><td><span className={skillStatusBadgeClass(skill.status)} data-status={skill.status} data-testid="skill-status">{SKILL_STATUS_LABELS[skill.status]}</span></td><td><span className="notranslate" translate="no">{skill.version}</span></td><td data-testid="skill-owner">{skill.owner_invalid ? <span className="pl-status-badge pl-status-partial">声明无效</span> : (skill.owner || "未指定")}</td><td><ValidationCell skill={skill} /></td></tr>)}</tbody></table></div>}
+      {visible.length === 0 ? (
+        <EmptyState
+          kind={statusFilter !== "all" || validationFilter !== "all" || Boolean(domain) ? "no-match" : "no-data"}
+          title="当前范围没有匹配的 Skill"
+          description={
+            statusFilter !== "all" || validationFilter !== "all"
+              ? "可调整状态或校验筛选后再看。"
+              : "当前治理范围内还没有 Skill，可在左侧新建。"
+          }
+          action={
+            statusFilter !== "all" || validationFilter !== "all" ? (
+              <button
+                type="button"
+                className="pl-btn pl-btn--secondary text-sm"
+                onClick={() => {
+                  onStatusFilter("all");
+                  onValidationFilter("all");
+                }}
+              >
+                清除全部筛选
+              </button>
+            ) : undefined
+          }
+          data-testid="skills-empty"
+        />
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="pl-data-grid pl-data-table" data-testid="skills-table">
+            <thead>
+              <tr>
+                <th scope="col">名称</th>
+                <th scope="col">域</th>
+                <th scope="col">状态</th>
+                <th scope="col">版本</th>
+                <th scope="col">负责人</th>
+                <th scope="col">校验结果</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((skill) => (
+                <tr data-testid="skills-row" data-status={skill.status} key={skill.uri}>
+                  <td>
+                    <button className="pl-row-action-link" data-testid="skills-open-detail" type="button" onClick={() => onOpenSkill(skill)}>
+                      <span className="notranslate" translate="no">{skill.name}</span>
+                    </button>
+                    {skill.title !== skill.name ? <div className="text-xs text-fg-muted">{skill.title}</div> : null}
+                  </td>
+                  <td>
+                    <span className="notranslate" translate="no">{skill.domain}</span>
+                  </td>
+                  <td>
+                    <span className={skillStatusBadgeClass(skill.status)} data-status={skill.status} data-testid="skill-status">
+                      {SKILL_STATUS_LABELS[skill.status]}
+                    </span>
+                  </td>
+                  <td>
+                    <span className="notranslate" translate="no">{skill.version}</span>
+                  </td>
+                  <td data-testid="skill-owner">
+                    {skill.owner_invalid ? <span className="pl-status-badge pl-status-partial">声明无效</span> : skill.owner || "未指定"}
+                  </td>
+                  <td>
+                    <ValidationCell skill={skill} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       <footer className="pl-skill-pagination"><span>显示 {filtered.length === 0 ? 0 : (safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, filtered.length)} / {filtered.length}</span><div><button className="pl-btn pl-btn--ghost text-xs" disabled={safePage <= 1} type="button" onClick={() => setPage((value) => value - 1)}>上一页</button><button className="pl-btn pl-btn--ghost text-xs" disabled={safePage >= pageCount} type="button" onClick={() => setPage((value) => value + 1)}>下一页</button></div></footer>
     </section>
   );

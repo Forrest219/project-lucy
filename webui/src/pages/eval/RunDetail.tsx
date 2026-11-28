@@ -5,6 +5,7 @@ import { apiGet } from "../../lib/apiClient";
 import type { EvalRun, EvalRunCompare, EvalRunWithResults } from "../../lib/types";
 import { PageHeader } from "../../components/PageHeader";
 import { ApiDownloadLink } from "../../components/ApiDownloadLink";
+import { AsyncRegion, asyncStatus, EmptyState } from "../../components/ui";
 
 const STATUS_CLASS: Record<string, string> = {
   queued: "pl-status-partial",
@@ -73,11 +74,12 @@ export function RunDetail() {
   const [compareWith, setCompareWith] = useState("");
   const eventSourceRef = useRef<EventSource | null>(null);
 
-  const { data: runData, isLoading, refetch } = useQuery({
+  const runQuery = useQuery({
     queryKey: ["eval", "run", runId],
     queryFn: () => apiGet<EvalRunWithResults>(`/api/eval/runs/${runId}`),
     refetchInterval: sseFinished ? false : undefined
   });
+  const { data: runData, refetch } = runQuery;
 
   const run = runData;
 
@@ -128,8 +130,18 @@ export function RunDetail() {
     };
   }, [runId, run?.status]);
 
-  if (isLoading || !run) {
-    return <div className="pl-notice">{isLoading ? "加载中…" : "Run 不存在"}</div>;
+  if (!run) {
+    return (
+      <AsyncRegion
+        status={asyncStatus(runQuery)}
+        label="评测运行详情"
+        error={runQuery.error}
+        onRetry={() => void refetch()}
+        minHeight={320}
+      >
+        <EmptyState kind="no-data" title="Run 不存在" description="找不到该评测运行，可能已被删除或 ID 无效。" />
+      </AsyncRegion>
+    );
   }
 
   const results = run.results ?? [];

@@ -119,7 +119,7 @@ describe("Catalog density (M- Catalog table refactor)", () => {
     renderCatalog([makeSummary()]);
 
     await screen.findByTestId("catalog-table");
-    const searchInput = screen.getByPlaceholderText("搜索表名或字段名...");
+    const searchInput = screen.getByPlaceholderText("搜索表名或字段名…");
     const tree = screen.getByTestId("catalog-scope-tree");
     expect(tree.compareDocumentPosition(searchInput) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByLabelText("连接筛选")).not.toBeInTheDocument();
@@ -214,7 +214,7 @@ describe("Catalog density (M- Catalog table refactor)", () => {
     renderCatalog([makeSummary()]);
 
     await screen.findByTestId("catalog-table");
-    fireEvent.change(screen.getByPlaceholderText("搜索表名或字段名..."), {
+    fireEvent.change(screen.getByPlaceholderText("搜索表名或字段名…"), {
       target: { value: "missing_table" }
     });
 
@@ -427,7 +427,7 @@ describe("Catalog Connection → Schema scope tree (Spec 152)", () => {
     expect(screen.getByTestId("catalog-tree-schema-0-0")).toHaveTextContent("schema-a1 张表");
     expect(screen.getByTestId("catalog-tree-schema-0-1")).toHaveTextContent("schema-b0 张表");
 
-    fireEvent.change(screen.getByPlaceholderText("搜索表名或字段名..."), {
+    fireEvent.change(screen.getByPlaceholderText("搜索表名或字段名…"), {
       target: { value: "no_match" }
     });
     expect(screen.getByTestId("catalog-tree-root")).toHaveTextContent("0 张表");
@@ -513,7 +513,7 @@ describe("Catalog Connection → Schema scope tree (Spec 152)", () => {
     fireEvent.click(screen.getByTestId("catalog-tree-toggle-0"));
     fireEvent.click(screen.getByTestId("catalog-tree-connection-0"));
     fireEvent.click(screen.getByTestId("catalog-tree-schema-0-0"));
-    fireEvent.change(screen.getByPlaceholderText("搜索表名或字段名..."), {
+    fireEvent.change(screen.getByPlaceholderText("搜索表名或字段名…"), {
       target: { value: "order_id" }
     });
     await new Promise((resolve) => window.setTimeout(resolve, 550));
@@ -597,7 +597,7 @@ describe("Catalog batch selection (L25-11 §3.1)", () => {
     fireEvent.click(screen.getByTestId("catalog-row-select-orders"));
     expect(screen.getByTestId("catalog-selected-count")).toHaveTextContent("已选择 1 张表");
 
-    fireEvent.change(screen.getByPlaceholderText("搜索表名或字段名..."), {
+    fireEvent.change(screen.getByPlaceholderText("搜索表名或字段名…"), {
       target: { value: "orders" }
     });
 
@@ -618,7 +618,7 @@ describe("Catalog batch selection (L25-11 §3.1)", () => {
     );
     await screen.findByTestId("catalog-table");
 
-    fireEvent.change(screen.getByPlaceholderText("搜索表名或字段名..."), {
+    fireEvent.change(screen.getByPlaceholderText("搜索表名或字段名…"), {
       target: { value: "orders" }
     });
     await waitFor(() => {

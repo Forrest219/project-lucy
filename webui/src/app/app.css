@@ -648,6 +648,9 @@
   .pl-metric-card--danger { @apply border-danger-strong bg-danger-soft; }
   .pl-metric-card--danger strong { @apply text-danger-strong; }
   .pl-empty-state { @apply rounded-lg bg-bg-subtle p-4 text-sm text-fg-muted; }
+  .pl-empty-state__title { @apply text-sm font-medium text-fg-default; }
+  .pl-empty-state__description { @apply mt-1 text-sm text-fg-muted; }
+  .pl-empty-state__action { @apply mt-3; }
 
   .pl-panel :where(
     .pl-empty-state,
@@ -822,6 +825,37 @@
   }
   .pl-data-grid-scroll:focus-visible {
     @apply outline-none ring-2 ring-primary ring-offset-2;
+  }
+  /* REQ-0123 Batch C: sticky thead for ordinary data grids (mirrors audit scroll). */
+  .pl-data-grid-scroll--sticky {
+    max-height: clamp(20rem, calc(100vh - 16rem), 44rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .pl-data-grid-scroll--sticky .pl-data-grid thead {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+  .pl-data-grid-scroll--sticky .pl-data-grid thead th {
+    @apply bg-bg-base;
+  }
+  .pl-data-grid-th--numeric,
+  .pl-data-grid-td--numeric {
+    @apply text-right tabular-nums;
+  }
+  .pl-data-grid-sort-btn {
+    @apply inline-flex max-w-full items-center gap-1 rounded-sm text-left text-xs font-semibold tracking-wide text-fg-muted hover:text-fg-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30;
+  }
+  .pl-data-grid-sort-btn::after {
+    content: "↕";
+    @apply shrink-0 text-[10px] font-normal text-fg-muted;
+  }
+  th[aria-sort="ascending"] .pl-data-grid-sort-btn::after { content: "↑"; }
+  th[aria-sort="descending"] .pl-data-grid-sort-btn::after { content: "↓"; }
+  .pl-data-grid-sort-label { @apply min-w-0; }
+  .pl-data-grid-pagination {
+    @apply mt-3 flex items-center justify-end gap-2;
   }
   .pl-audit-grid-scroll {
     max-height: clamp(20rem, calc(100vh - 20rem), 44rem);

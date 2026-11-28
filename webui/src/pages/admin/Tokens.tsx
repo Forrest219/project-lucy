@@ -8,8 +8,17 @@ import type { TokensResponse, TokenInventoryItem } from "../../lib/types";
 import { PageHeader } from "../../components/PageHeader";
 import { MetricCard } from "../../components/MetricCard";
 import { RenewTokenDialog } from "../../components/admin/RenewTokenDialog";
+import {
+  AsyncRegion,
+  asyncStatus,
+  DataGridShell,
+  EmptyState,
+  SortableTh,
+  sortByDataGridState,
+  useDataGridSortState
+} from "../../components/ui";
 import { formatLastSeen } from "./AgentList";
-import { Key, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { queryKeys } from "../../lib/queryKeys";
 
 export function Tokens() {
@@ -40,7 +49,7 @@ export function Tokens() {
   const [revokingToken, setRevokingToken] = useState<{ userId: string; label: string } | null>(null);
   const [renewingToken, setRenewingToken] = useState<{ userId: string; label: string } | null>(null);
 
-  const { data, isLoading, error } = useQuery({
+  const tokensQuery = useQuery({
     queryKey: ["admin", "tokens", { search, agent: filterAgent, status: filterStatus }],
     queryFn: () => {
       const params = new URLSearchParams();
@@ -51,6 +60,7 @@ export function Tokens() {
       return apiGet<TokensResponse>(`/api/admin/tokens${qs ? `?${qs}` : ""}`);
     }
   });
+  const { data, error } = tokensQuery;
 
   const revokeMutation = useMutation({
     mutationFn: ({ userId, label }: { userId: string; label: string }) =>
@@ -89,6 +99,18 @@ export function Tokens() {
     expiringSoonTokens: 0,
     expiredTokens: 0
   };
+
+  const [sortState, setSortState] = useDataGridSortState();
+  const sortedTokens = useMemo(
+    () =>
+      sortByDataGridState(tokens, sortState, (token, columnId) => {
+        if (columnId === "label") return token.label;
+        if (columnId === "last_business_use") return token.last_business_use ?? null;
+        if (columnId === "expires_at") return token.expires_at ?? null;
+        return null;
+      }),
+    [tokens, sortState]
+  );
 
   const agentOptions = useMemo(() => {
     const map = new Map<string, string>();
@@ -229,53 +251,72 @@ export function Tokens() {
         </div>
 
         {/* High Density Token Inventory Table */}
-        <section className="pl-data-grid-frame" data-testid="tokens-grid-frame">
-          <div
-            className="pl-data-grid-scroll"
-            data-testid="tokens-grid-scroll"
-            role="region"
-            aria-label="凭据表格，可横向滚动"
-            tabIndex={0}
-          >
+        <AsyncRegion
+          status={asyncStatus(tokensQuery)}
+          label="Token 凭据"
+          error={error}
+          onRetry={() => void tokensQuery.refetch()}
+          minHeight={280}
+        >
+        {sortedTokens.length === 0 ? (
+          <EmptyState
+            kind={search || filterAgent !== "all" || filterStatus !== "all" ? "no-match" : "no-data"}
+            title={
+              <>
+                暂无匹配的 <span className="notranslate" translate="no">Token</span> 凭据
+              </>
+            }
+            description={
+              <>
+                您可以为 <span className="notranslate" translate="no">Agent</span> 签发新的访问{" "}
+                <span className="notranslate" translate="no">Token</span>
+                ，用于各类 <span className="notranslate" translate="no">MCP</span> 客户端连接。
+              </>
+            }
+            action={
+              <Link to="/admin/tokens/new" className="pl-btn pl-btn--primary text-sm">
+                签发 Token
+              </Link>
+            }
+            data-testid="tokens-empty"
+          />
+        ) : (
+        <DataGridShell
+          stickyHeader
+          data-testid="tokens-grid-frame"
+          scrollTestId="tokens-grid-scroll"
+          aria-label="凭据表格，可滚动"
+        >
           <table className="pl-data-grid pl-data-table w-full" data-testid="tokens-table">
             <thead>
               <tr>
-                <th><span className="notranslate" translate="no">Token</span> 标签 / 备注</th>
-                <th>所属 <span className="notranslate" translate="no">Agent</span></th>
-                <th><span className="notranslate" translate="no">Token</span> 核对提示</th>
-                <th>生效角色</th>
-                <th>最近业务使用</th>
-                <th>过期时间</th>
-                <th className="text-right">操作</th>
+                <SortableTh columnId="label" sortState={sortState} onSortChange={setSortState}>
+                  <span className="notranslate" translate="no">Token</span> 标签 / 备注
+                </SortableTh>
+                <th scope="col">所属 <span className="notranslate" translate="no">Agent</span></th>
+                <th scope="col"><span className="notranslate" translate="no">Token</span> 核对提示</th>
+                <th scope="col">生效角色</th>
+                <SortableTh
+                  columnId="last_business_use"
+                  sortState={sortState}
+                  onSortChange={setSortState}
+                  numeric
+                >
+                  最近业务使用
+                </SortableTh>
+                <SortableTh
+                  columnId="expires_at"
+                  sortState={sortState}
+                  onSortChange={setSortState}
+                  numeric
+                >
+                  过期时间
+                </SortableTh>
+                <th scope="col" className="text-right">操作</th>
               </tr>
             </thead>
             <tbody>
-              {isLoading ? (
-                <tr>
-                  <td colSpan={7} className="py-8 text-center text-fg-muted text-sm">
-                    加载中…
-                  </td>
-                </tr>
-              ) : error ? (
-                <tr>
-                  <td colSpan={7} className="py-8 text-center text-danger text-sm">
-                    加载失败：{error instanceof Error ? error.message : "未知错误"}
-                  </td>
-                </tr>
-              ) : tokens.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-12 text-center text-fg-muted">
-                    <div className="grid gap-2 justify-center">
-                      <Key className="size-8 mx-auto text-fg-muted/60" />
-                      <p className="text-sm font-medium">暂无匹配的 <span className="notranslate" translate="no">Token</span> 凭据</p>
-                      <p className="text-xs text-fg-muted">
-                        您可以为 <span className="notranslate" translate="no">Agent</span> 签发新的访问 <span className="notranslate" translate="no">Token</span>，用于各类 <span className="notranslate" translate="no">MCP</span> 客户端连接。
-                      </p>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                tokens.map((token) => {
+              {sortedTokens.map((token) => {
                   // Spec 189 §6 — the list's main time is 最近业务使用
                   // (Default Usage Call). 最近 MCP 访问 stays as the
                   // technical context line underneath.
@@ -446,12 +487,12 @@ export function Tokens() {
                       </td>
                     </tr>
                   );
-                })
-              )}
+                })}
             </tbody>
           </table>
-          </div>
-        </section>
+        </DataGridShell>
+        )}
+        </AsyncRegion>
       </div>
 
       {/* Revoke Confirmation Modal */}

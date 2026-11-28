@@ -3,6 +3,12 @@ import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { PageHeader } from "../../components/PageHeader";
 import { RestoreReleaseDrawer } from "../../components/semantic-assets/RestoreReleaseDrawer";
+import {
+  DataGridShell,
+  SortableTh,
+  sortByDataGridState,
+  useDataGridSortState
+} from "../../components/ui";
 import { apiGet } from "../../lib/apiClient";
 import { useUrlMirroredField } from "../../lib/useUrlMirroredField";
 import {
@@ -464,6 +470,16 @@ export function PublishHistory() {
   });
 
   const records = releasesQuery.data?.records ?? [];
+  const [sortState, setSortState] = useDataGridSortState();
+  const sortedRecords = useMemo(
+    () =>
+      sortByDataGridState(records, sortState, (record, columnId) => {
+        if (columnId === "createdAt") return record.createdAt;
+        if (columnId === "actor") return record.actor || "unknown";
+        return null;
+      }),
+    [records, sortState]
+  );
   const total = releasesQuery.data?.total ?? 0;
   const totalPages = Math.ceil(total / PUBLISH_HISTORY_PAGE_SIZE) || 1;
 
@@ -597,7 +613,14 @@ export function PublishHistory() {
                   )}
               </p>
             ) : (
-              <div className="overflow-x-auto">
+              <DataGridShell
+                framed={false}
+                stickyHeader
+                scrollClassName="overflow-x-auto"
+                data-testid="publish-history-grid"
+                scrollTestId="publish-history-grid-scroll"
+                aria-label="发布历史表格，可滚动"
+              >
                 <table
                   className="pl-data-grid pl-data-table pl-publish-history-table"
                   data-testid="publish-history-table"
@@ -607,9 +630,18 @@ export function PublishHistory() {
                       <th scope="col" className="w-14 whitespace-nowrap">
                         序号
                       </th>
-                      <th scope="col">发布时间</th>
+                      <SortableTh
+                        columnId="createdAt"
+                        sortState={sortState}
+                        onSortChange={setSortState}
+                        numeric
+                      >
+                        发布时间
+                      </SortableTh>
                       <th scope="col">触发方式</th>
-                      <th scope="col">操作人</th>
+                      <SortableTh columnId="actor" sortState={sortState} onSortChange={setSortState}>
+                        操作人
+                      </SortableTh>
                       <th scope="col">变更范围</th>
                       <th scope="col">规模</th>
                       <th scope="col">重建索引状态</th>
@@ -617,7 +649,7 @@ export function PublishHistory() {
                     </tr>
                   </thead>
                   <tbody>
-                    {records.map((record, index) => {
+                    {sortedRecords.map((record, index) => {
                       const triggerLabel = triggerLabelFor(record);
                       const reindex = reindexLabelFor(record);
                       const isDiffOpen = expandedDiffId === record.id;
@@ -707,7 +739,7 @@ export function PublishHistory() {
                     })}
                   </tbody>
                 </table>
-              </div>
+              </DataGridShell>
             )}
 
             {total > 0 ? (

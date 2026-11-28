@@ -4,7 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { requestConfirm } from "../../components/ui";
+import {
+  DataGridShell,
+  SortableTh,
+  requestConfirm,
+  sortByDataGridState,
+  useDataGridSortState
+} from "../../components/ui";
 import { classifyRolesAgentWriteError, MSG_PUBLISH_BUSY, buildRacsWriteBody, extractRacsPreviewBinding, newRolesAgentOperationId, pollAccessWriteStatusBounded, type DryRunRacsFields, type AccessWriteStatusResult } from "../../lib/rolesAgentAccessWrite";
 import { apiGet, apiPost } from "../../lib/apiClient";
 import type {
@@ -734,6 +740,18 @@ export function AgentList() {
     return matchSearch && matchEnabled && matchRole && matchActivity;
   });
 
+  const [sortState, setSortState] = useDataGridSortState();
+  const sortedFiltered = useMemo(
+    () =>
+      sortByDataGridState(filtered, sortState, (agent, columnId) => {
+        if (columnId === "name") return agent.name;
+        if (columnId === "usageCallsLast7d") return agent.stats?.usageCallsLast7d ?? null;
+        if (columnId === "lastBusinessSeen") return agent.stats?.lastBusinessSeen ?? null;
+        return null;
+      }),
+    [filtered, sortState]
+  );
+
   if (!rosterData && rosterQuery.isPending) {
     return (
       <div className="pl-page-stack">
@@ -845,8 +863,8 @@ export function AgentList() {
       <DisplayRefreshNotice query={rosterQuery} className="mt-4" />
 
       {statisticsState === "loading" ? (
-        <div className="pl-notice" role="status" data-testid="agent-statistics-loading">
-          统计加载中…
+        <div data-testid="agent-statistics-loading">
+          <AsyncRegion status="pending" label="统计" minHeight={32} />
         </div>
       ) : null}
       {statisticsState === "unavailable" ? (
@@ -974,7 +992,7 @@ export function AgentList() {
                 }
                 aria-label={`${rangeLabel}活跃`}
                 disabled={!statsFiltersUsable}
-                title={!statsFiltersUsable ? "统计不可用或加载中时，活跃筛选仅保留「全部」" : undefined}
+                title={!statsFiltersUsable ? "统计不可用或尚未就绪时，活跃筛选仅保留「全部」" : undefined}
                 data-testid="agent-activity-filter"
               >
                 <option value="all">全部</option>
@@ -1017,27 +1035,44 @@ export function AgentList() {
           )}
         </div>
       ) : (
-        <section
-          className="pl-data-grid-frame"
+        <DataGridShell
+          stickyHeader
           data-testid="agent-list-section"
+          scrollTestId="agent-list-grid-scroll"
+          aria-label="名册列表，可滚动"
         >
-          <div className="pl-data-grid-scroll" data-testid="agent-list-grid-scroll">
             <table
               className="pl-data-grid pl-data-table pl-agent-list-table"
               data-testid="agent-list-table"
             >
               <thead>
                 <tr>
-                  <th scope="col">显示名/用户 ID</th>
+                  <SortableTh columnId="name" sortState={sortState} onSortChange={setSortState}>
+                    显示名/用户 ID
+                  </SortableTh>
                   <th scope="col">角色</th>
                   <th scope="col" className="notranslate" translate="no">Token</th>
-                  <th scope="col">{`${rangeLabel}业务调用量`}</th>
-                  <th scope="col">最近业务使用</th>
+                  <SortableTh
+                    columnId="usageCallsLast7d"
+                    sortState={sortState}
+                    onSortChange={setSortState}
+                    numeric
+                  >
+                    {`${rangeLabel}业务调用量`}
+                  </SortableTh>
+                  <SortableTh
+                    columnId="lastBusinessSeen"
+                    sortState={sortState}
+                    onSortChange={setSortState}
+                    numeric
+                  >
+                    最近业务使用
+                  </SortableTh>
                   <th scope="col">操作</th>
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((agent) => {
+                {sortedFiltered.map((agent) => {
                   const legacyWildcard =
                     agent.legacyWildcard;
                   const metricsUnavailable = agent.stats?.metricsState === "unavailable";
@@ -1169,8 +1204,7 @@ export function AgentList() {
                 })}
               </tbody>
             </table>
-          </div>
-        </section>
+        </DataGridShell>
       )}
 
       {showNew && (

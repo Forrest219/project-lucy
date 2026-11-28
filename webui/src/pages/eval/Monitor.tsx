@@ -7,6 +7,7 @@ import type { EvalDomainInfo, EvalDriftDistribution, EvalTrendPoint, MonitorConf
 import { PageHeader } from "../../components/PageHeader";
 import { MetricCard, type MetricCardTone } from "../../components/MetricCard";
 import { EVAL_MONITOR_EMPTY_ACTIONS } from "../../lib/opsDashboard";
+import { AsyncRegion, asyncStatus } from "../../components/ui";
 
 type DomainsResponse = { domains: EvalDomainInfo[] };
 type TrendResponse = { points: EvalTrendPoint[]; thresholds: { yellow: number; red: number } };
@@ -220,7 +221,7 @@ export function Monitor() {
 
   const activeDomain = domain || domains[0]?.domain || "";
 
-  const { data: trendData, isLoading: loadingTrend } = useQuery({
+  const trendQuery = useQuery({
     queryKey: ["eval", "monitor", "trend", activeDomain, days],
     queryFn: () => apiGet<TrendResponse>(`/api/eval/monitor/trend?domain=${activeDomain}&days=${days}`),
     enabled: Boolean(activeDomain)
@@ -264,6 +265,7 @@ export function Monitor() {
     onError: (err) => toast.error(`保存失败：${(err as Error).message}`)
   });
 
+  const trendData = trendQuery.data;
   const points = useMemo(() => [...(trendData?.points ?? [])].sort((a, b) => a.date.localeCompare(b.date)), [trendData?.points]);
   const activeDomainConfig = activeDomain ? currentConfig.domains[activeDomain] : undefined;
   const thresholds = activeDomainConfig
@@ -380,58 +382,65 @@ export function Monitor() {
               ) : null}
             </div>
           </div>
-          {loadingTrend ? (
-            <div className="pl-notice mt-2">加载中...</div>
-          ) : points.length === 0 ? (
-            <div
-              className="mt-3 grid gap-3 rounded-md border border-dashed border-border-default bg-bg-subtle p-4"
-              data-testid="monitor-trend-empty"
-            >
-              <div className="grid gap-1">
-                <strong>暂无趋势数据</strong>
-                <p className="text-xs text-fg-muted">
-                  你可以选择下面任一动作建立质量基线。
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2" data-testid="monitor-trend-empty-actions">
-                {EVAL_MONITOR_EMPTY_ACTIONS.map((action) => (
-                  <a
-                    key={action}
-                    href={emptyActionHref(action, activeDomain)}
-                    className="pl-btn pl-btn--secondary text-sm notranslate"
-                    translate="no"
-                    data-testid={`monitor-empty-action-${action}`}
-                  >
-                    {action}
-                  </a>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <>
-              <TrendChart points={points} thresholds={thresholds} />
-              {points.some((point) => typeof point.passRate === "number" && point.passRate < thresholds.red) ? (
-                <div
-                  className="mt-3 rounded-md border border-danger-strong bg-danger-soft p-3 text-sm text-danger-strong"
-                  data-testid="monitor-below-red-callout"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span>
-                      {points.filter((point) => typeof point.passRate === "number" && point.passRate < thresholds.red).length} 个点跌破红线，请查看相关运行。
-                    </span>
-                    <Link
-                      to={belowRedDeepLinkHref(points, thresholds.red, activeDomain)}
+          <AsyncRegion
+            status={asyncStatus(trendQuery)}
+            label="趋势"
+            error={trendQuery.error}
+            onRetry={() => void trendQuery.refetch()}
+            minHeight={200}
+            className="mt-2"
+          >
+            {points.length === 0 ? (
+              <div
+                className="mt-3 grid gap-3 rounded-md border border-dashed border-border-default bg-bg-subtle p-4"
+                data-testid="monitor-trend-empty"
+              >
+                <div className="grid gap-1">
+                  <strong>暂无趋势数据</strong>
+                  <p className="text-xs text-fg-muted">
+                    你可以选择下面任一动作建立质量基线。
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2" data-testid="monitor-trend-empty-actions">
+                  {EVAL_MONITOR_EMPTY_ACTIONS.map((action) => (
+                    <a
+                      key={action}
+                      href={emptyActionHref(action, activeDomain)}
                       className="pl-btn pl-btn--secondary text-sm notranslate"
                       translate="no"
-                      data-testid="monitor-below-red-drilldown"
+                      data-testid={`monitor-empty-action-${action}`}
                     >
-                      查看相关运行 →
-                    </Link>
-                  </div>
+                      {action}
+                    </a>
+                  ))}
                 </div>
-              ) : null}
-            </>
-          )}
+              </div>
+            ) : (
+              <>
+                <TrendChart points={points} thresholds={thresholds} />
+                {points.some((point) => typeof point.passRate === "number" && point.passRate < thresholds.red) ? (
+                  <div
+                    className="mt-3 rounded-md border border-danger-strong bg-danger-soft p-3 text-sm text-danger-strong"
+                    data-testid="monitor-below-red-callout"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span>
+                        {points.filter((point) => typeof point.passRate === "number" && point.passRate < thresholds.red).length} 个点跌破红线，请查看相关运行。
+                      </span>
+                      <Link
+                        to={belowRedDeepLinkHref(points, thresholds.red, activeDomain)}
+                        className="pl-btn pl-btn--secondary text-sm notranslate"
+                        translate="no"
+                        data-testid="monitor-below-red-drilldown"
+                      >
+                        查看相关运行 →
+                      </Link>
+                    </div>
+                  </div>
+                ) : null}
+              </>
+            )}
+          </AsyncRegion>
         </section>
 
         <section className="pl-panel">

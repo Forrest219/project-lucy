@@ -911,7 +911,7 @@ export function TableWhitelist() {
                 <span>搜索</span>
                 <input
                   className="pl-input pl-whitelist-search-input"
-                  placeholder="搜索表名/描述..."
+                  placeholder="搜索表名/描述…"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />

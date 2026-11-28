@@ -20,6 +20,7 @@ import type {
 } from "../../lib/types";
 import { callMonitorWindow } from "../../lib/callMonitorWindow";
 import { PageHeader } from "../../components/PageHeader";
+import { AsyncRegion, asyncStatus } from "../../components/ui";
 import { DecisionReasonCell } from "../../components/DecisionReasonCell";
 import {
   AssociationRevisionTimeline,
@@ -444,7 +445,9 @@ export function TraceLink({ traceId }: { traceId: string }) {
             </header>
 
             {query.isLoading ? (
-              <div className="pl-notice" data-testid="trace-detail-loading">加载中…</div>
+              <div data-testid="trace-detail-loading">
+                <AsyncRegion status="pending" label="Trace 详情" minHeight={160} />
+              </div>
             ) : null}
             {query.error ? (
               <div className="pl-notice pl-status-validation_failed" data-testid="trace-detail-error">
@@ -838,7 +841,7 @@ function TurnDetailDrawer({
                     <span className="notranslate" translate="no">{formatAgentLabel(detail.userId, agentNameById)}</span>
                     {detail.source ? <> · <TurnSourceBadge source={detail.source} /></> : null}
                   </>
-                ) : "加载中…"}
+                ) : "正在加载…"}
               </Dialog.Description>
             </div>
             <Dialog.Close asChild>
@@ -848,9 +851,14 @@ function TurnDetailDrawer({
             </Dialog.Close>
           </header>
 
-          {query.isLoading ? <div className="pl-notice">加载中…</div> : null}
-          {query.error ? (
-            <div className="pl-notice pl-status-validation_failed">{(query.error as Error).message}</div>
+          {!detail ? (
+            <AsyncRegion
+              status={asyncStatus(query)}
+              label="问询详情"
+              error={query.error}
+              onRetry={() => void query.refetch()}
+              minHeight={160}
+            />
           ) : null}
 
           {detail ? (
@@ -2599,11 +2607,14 @@ export function Audit() {
         </div>
       ) : null}
 
-      {tab === "turns" && (turnsQuery.isLoading ? (
-        <div className="pl-notice">加载中…</div>
-      ) : turnsQuery.error ? (
-        <div className="pl-notice">加载失败：{(turnsQuery.error as Error).message}</div>
-      ) : (
+      {tab === "turns" && (
+        <AsyncRegion
+          status={asyncStatus(turnsQuery)}
+          label="问询记录"
+          error={turnsQuery.error}
+          onRetry={() => void turnsQuery.refetch()}
+          minHeight={280}
+        >
         <>
           <div className="space-y-1">
             <div className="text-sm text-fg-muted">
@@ -2730,13 +2741,17 @@ export function Audit() {
             </div>
           </section>
         </>
-      ))}
+        </AsyncRegion>
+      )}
 
-      {tab === "calls" && (callsQuery.isLoading ? (
-        <div className="pl-notice">加载中…</div>
-      ) : callsQuery.error ? (
-        <div className="pl-notice">加载失败：{(callsQuery.error as Error).message}</div>
-      ) : (
+      {tab === "calls" && (
+        <AsyncRegion
+          status={asyncStatus(callsQuery)}
+          label="调用流水"
+          error={callsQuery.error}
+          onRetry={() => void callsQuery.refetch()}
+          minHeight={280}
+        >
         <>
           <div className="text-sm text-fg-muted" data-testid="audit-calls-summary">
             {isCallsSlowFiltered
@@ -2818,7 +2833,8 @@ export function Audit() {
             </div>
           </section>
         </>
-      ))}
+        </AsyncRegion>
+      )}
 
       <div className="flex justify-between items-center">
         <button type="button" className="pl-btn pl-btn--ghost text-sm" disabled={page === 0} onClick={() => setPage(page - 1)}>

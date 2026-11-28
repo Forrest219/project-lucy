@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ApiError, apiGet } from "../../lib/apiClient";
 import { copyTextWithToast } from "../../lib/clipboard";
 import { PageHeader } from "../../components/PageHeader";
+import { AsyncRegion, asyncStatus } from "../../components/ui";
 import {
   RECONCILIATION_DIFFERENCE_LABELS,
   RECONCILIATION_DIFFERENCE_ORDER,
@@ -196,11 +197,14 @@ export function AuditReconciliation() {
         ) : null}
       </div>
 
-      {usageQuery.isLoading ? <div className="pl-notice">加载中…</div> : null}
-      {usageQuery.error ? (
-        <div className="pl-notice pl-status-validation_failed" data-testid="reconciliation-error">
-          {(usageQuery.error as Error).message}
-        </div>
+      {!usageQuery.data ? (
+        <AsyncRegion
+          status={asyncStatus(usageQuery)}
+          label="使用对账"
+          error={usageQuery.error}
+          onRetry={() => void usageQuery.refetch()}
+          minHeight={160}
+        />
       ) : null}
 
       {usageQuery.data && !usageQuery.data.asOfProof?.ok ? (
@@ -428,20 +432,24 @@ export function AuditReconciliation() {
             data-testid="reconciliation-inquiry-input"
           />
         </div>
-        {inquiryQuery.isLoading ? <div className="pl-notice">加载中…</div> : null}
-        {inquiryQuery.error ? (
-          <div className="pl-notice pl-status-validation_failed" data-testid="reconciliation-inquiry-error">
-            {(inquiryQuery.error as Error).message}
-          </div>
-        ) : null}
-        {inquiryQuery.data ? (
-          <pre
-            className="pl-code-block overflow-auto text-xs notranslate"
-            translate="no"
-            data-testid="reconciliation-inquiry-detail"
+        {inquiryQuery.isFetching || inquiryQuery.isError || inquiryQuery.data ? (
+          <AsyncRegion
+            status={asyncStatus(inquiryQuery)}
+            label="问询对账"
+            error={inquiryQuery.error}
+            onRetry={() => void inquiryQuery.refetch()}
+            minHeight={120}
           >
-            {JSON.stringify(inquiryQuery.data.inquiry, null, 2)}
-          </pre>
+            {inquiryQuery.data ? (
+              <pre
+                className="pl-code-block overflow-auto text-xs notranslate"
+                translate="no"
+                data-testid="reconciliation-inquiry-detail"
+              >
+                {JSON.stringify(inquiryQuery.data.inquiry, null, 2)}
+              </pre>
+            ) : null}
+          </AsyncRegion>
         ) : null}
       </section>
     </div>

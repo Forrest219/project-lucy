@@ -515,7 +515,7 @@ export function AccessMap() {
             id="access-map-agent-filter"
             className="pl-input w-40 notranslate"
             translate="no"
-            placeholder="写入 agent="
+            placeholder="输入 Agent 标识"
             aria-label="按 Agent 筛选行为轨迹"
             data-testid="access-map-agent-filter"
             value={agentMirror.value}
@@ -531,7 +531,7 @@ export function AccessMap() {
             id="access-map-connection-filter"
             className="pl-input w-40 notranslate"
             translate="no"
-            placeholder="写入 connection="
+            placeholder="输入连接标识"
             aria-label="按连接筛选"
             data-testid="access-map-connection-filter"
             value={connectionMirror.value}

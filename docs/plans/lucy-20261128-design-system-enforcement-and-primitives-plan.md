@@ -4,9 +4,9 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划／**v0.1** |
 | 日期 / 功能编号 | 2026-11-28／**REQ-0123** |
-| 状态 | S3｜v0.2。配对 Spec v0.3；**开发授权已获得（Batch A＋Batch B，2026-11-28）**；Batch B 实现已落工作树；浏览器抽检 PASS WITH GAP；≠ 功能合同收口；≠ 可上线 |
-| 授权边界 | Batch A（含浏览器抽检）＋ Batch B（色板／裸表／confirm／btn-xs）；禁止借本 Plan 扩权 Batch C–D |
-| 验收 | Spec SC-01–SC-12；本轮以 Batch A 抽检＋ Batch B 静态清零（R1／R2／R3＋btn-xs）为准 |
+| 状态 | S3｜v0.3。配对 Spec v0.4；**开发授权已获得（Batch A＋B＋C，2026-11-28）**；Batch C 实现已落工作树；浏览器抽检 PASS WITH GAP；OQ-3 未裁；≠ 功能合同收口；≠ 可上线 |
+| 授权边界 | Batch A＋B＋C；禁止借本 Plan 扩权 Batch D；评测 Domain 文案冻结至 OQ-3 |
+| 验收 | Spec SC-01–SC-12；本轮加 SC-06／SC-07 与非 Domain 的 SC-08 |
 | 关联 | [Spec](../specs/lucy-20261128-design-system-enforcement-and-primitives-spec.md) |
 
 ## 目标
@@ -31,20 +31,31 @@
 1. 清非 Token 色板 + 失效 `border-border`/`bg-bg`；裸表迁 `.pl-data-grid`；剥 `.pl-btn--xs` min-w。
 2. 14 处 `window.confirm` → `<ConfirmDialog>`（含 `useRolesAgentDraftGuard`）；下调 baseline；DS-R2→0。
 
-### Task A-UAT：Batch A 浏览器抽检（已授权）
+### Task A-UAT：Batch A／B 浏览器抽检（已完成）
 
-见下节。
+见 [A／B 抽检](../reviews/2026-11-28-req-0123-batch-a-b-browser-spotcheck.md)。
+
+### Task C：Batch C 体验升级（已授权并实现）
+
+1. `<DataGrid>`／`SortableTh` 落地 Catalog／Tokens／AgentList／RunList／PublishHistory。
+2. `AsyncRegion` 清零 DS-R5；`<EmptyState>` 补空态 Next-Step。
+3. 非 Domain Placeholder（AccessMap 等）；Domain 文案待 OQ-3。
+
+### Task C-UAT：Batch C 浏览器抽检
+
+- 状态：**PASS WITH GAP**
+- 证据：[docs/reviews/2026-11-28-req-0123-batch-c-browser-spotcheck.md](../reviews/2026-11-28-req-0123-batch-c-browser-spotcheck.md)
 
 ## 验收
 
-- SC-01–SC-05／SC-09 相关静态项；Batch A 浏览器抽检记录。
+- SC-01–SC-07 与非 Domain 的 SC-08；Batch C 抽检记录。
 
 ## 浏览器验证
 
-- 路由：`/login`（danger／ghost 抽检可在任意页）、管理页抽检 `ConfirmDialog` 可达性；本机 demo `http://127.0.0.1:55176`
-- 视口：1440×900
-- 状态：E1–E6 **PASS WITH GAP**
-- 证据：[docs/reviews/2026-11-28-req-0123-batch-a-b-browser-spotcheck.md](../reviews/2026-11-28-req-0123-batch-a-b-browser-spotcheck.md)
+- 路由：`/catalog`、`/admin/tokens`；本机 demo `http://127.0.0.1:55176`
+- 视口：桌面自动化默认
+- 状态：Batch C **PASS WITH GAP**
+- 证据：见 Task C-UAT
 
 ## 完成定义
 

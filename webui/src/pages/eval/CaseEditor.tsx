@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { apiGet, apiPut, apiPost } from "../../lib/apiClient";
 import type { EvalCase, EvalDomainInfo } from "../../lib/types";
 import { PageHeader } from "../../components/PageHeader";
+import { AsyncRegion } from "../../components/ui";
 
 type DomainsResponse = { domains: EvalDomainInfo[] };
 
@@ -142,7 +143,9 @@ export function CaseEditor() {
     setForm((prev) => ({ ...prev, [key]: e.target.value }));
   };
 
-  if ((!isNew && isLoading) || loadingCopySource) return <div className="pl-notice">加载中…</div>;
+  if ((!isNew && isLoading) || loadingCopySource) {
+    return <AsyncRegion status="pending" label="评测用例" minHeight={320} />;
+  }
 
   const tabs = [
     { key: "meta", label: "元数据" },

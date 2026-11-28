@@ -8,7 +8,7 @@ import { RenewTokenDialog } from "../../components/admin/RenewTokenDialog";
 import { DiffViewer } from "../../components/DiffViewer";
 import { PageHeader } from "../../components/PageHeader";
 import { PolicyDegradeNotice } from "../../components/PolicyDegradeBanner";
-import { requestConfirm } from "../../components/ui";
+import { AsyncRegion, requestConfirm } from "../../components/ui";
 import { apiGet, apiPatch, apiDelete, ApiError, userFacingApiErrorMessage } from "../../lib/apiClient";
 import { copyTextWithToast } from "../../lib/clipboard";
 import type {
@@ -944,7 +944,13 @@ export function AgentDetail() {
     return validateConstraintsForm(rows, grants.groups);
   }
 
-  if (isLoading) return <div className="pl-notice" role="status" data-testid="agent-detail-read-loading">加载中…</div>;
+  if (isLoading) {
+    return (
+      <div data-testid="agent-detail-read-loading">
+        <AsyncRegion status="pending" label="Agent 详情" minHeight={320} />
+      </div>
+    );
+  }
   if (error || !agent) {
     const notFound = error instanceof ApiError && error.httpStatus === 404 && error.code === "AGENT_NOT_FOUND";
     return <section className="pl-notice" role="alert" data-testid={notFound ? "agent-detail-not-found" : "agent-detail-read-error"}>

@@ -6,6 +6,7 @@ import { adminRolesQueryOptions, DISPLAY_REGION_PATHS, formatListLoadError } fro
 import { DisplayDegradedNotice, displayRefreshing } from "../../components/DisplayDegradedNotice";
 import type { Role } from "../../lib/types";
 import { PageHeader } from "../../components/PageHeader";
+import { AsyncRegion, asyncStatus } from "../../components/ui";
 import { MetricCard } from "../../components/MetricCard";
 import { RoleDeleteBlockedNotice } from "../../components/RoleDeleteBlockedNotice";
 import { buildObjectDetailSearch } from "../../lib/objectDetail";
@@ -171,9 +172,10 @@ export function RoleList() {
   const [tableFilter, setTableFilter] = useState("");
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
-  const { data, isLoading, isFetching, failureCount, error, refetch } = useQuery({
+  const rolesQuery = useQuery({
     ...adminRolesQueryOptions<RolesResponse>()
   });
+  const { data, isFetching, failureCount, error, refetch } = rolesQuery;
 
   const roles = data?.roles ?? [];
   const summary = useMemo(() => summarizeRoles(roles), [roles]);
@@ -256,29 +258,18 @@ export function RoleList() {
     />
   );
 
-  if (isLoading) {
-    return (
-      <>
-        {degradedNotice}
-        <div className="pl-notice">加载中…</div>
-      </>
-    );
-  }
-  if (error) {
+  if (!data) {
     return (
       <div className="pl-page-stack">
         <PageHeader title="角色权限" description="管理角色、连接授权与工具边界。" />
-        <div className="pl-async-region pl-async-region--error" role="alert" data-testid="role-list-load-error">
-          <p className="pl-error">角色列表加载失败：{formatListLoadError(error)}</p>
-          <button
-            type="button"
-            className="pl-btn pl-btn--secondary pl-btn--xs"
-            onClick={() => void refetch()}
-            data-testid="role-list-load-retry"
-          >
-            重试
-          </button>
-        </div>
+        {degradedNotice}
+        <AsyncRegion
+          status={asyncStatus(rolesQuery)}
+          label="角色列表"
+          error={error ? new Error(formatListLoadError(error)) : undefined}
+          onRetry={() => void refetch()}
+          minHeight={320}
+        />
       </div>
     );
   }

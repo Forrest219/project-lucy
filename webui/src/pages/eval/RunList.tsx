@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -6,6 +6,15 @@ import { apiGet, apiPost } from "../../lib/apiClient";
 import { buildObjectDetailSearch } from "../../lib/objectDetail";
 import type { EvalCase, EvalRun, EvalDomainInfo } from "../../lib/types";
 import { PageHeader } from "../../components/PageHeader";
+import {
+  AsyncRegion,
+  asyncStatus,
+  DataGridShell,
+  EmptyState,
+  SortableTh,
+  sortByDataGridState,
+  useDataGridSortState
+} from "../../components/ui";
 
 type DomainsResponse = { domains: EvalDomainInfo[] };
 type RunsResponse = { total: number; runs: EvalRun[] };
@@ -40,6 +49,7 @@ export function RunList() {
     ktxMcpUrl: "http://localhost:7878/mcp",
     triggerReason: ""
   });
+  const [sortState, setSortState] = useDataGridSortState();
 
   const { data: domainsData } = useQuery({
     queryKey: ["eval", "domains"],
@@ -47,10 +57,11 @@ export function RunList() {
   });
   const domains = domainsData?.domains ?? [];
 
-  const { data: runsData, isLoading } = useQuery({
+  const runsQuery = useQuery({
     queryKey: ["eval", "runs", domain],
     queryFn: () => apiGet<RunsResponse>(`/api/eval/runs${domain ? `?domain=${domain}` : ""}`)
   });
+  const { data: runsData } = runsQuery;
 
   const { data: triggerCasesData } = useQuery({
     queryKey: ["eval", "cases", triggerForm.domain],
@@ -93,6 +104,16 @@ export function RunList() {
   });
 
   const runs = runsData?.runs ?? [];
+  const sortedRuns = useMemo(
+    () =>
+      sortByDataGridState(runs, sortState, (run, columnId) => {
+        if (columnId === "id") return run.id;
+        if (columnId === "passRate") return run.passRate ?? null;
+        if (columnId === "startedAt") return run.startedAt;
+        return null;
+      }),
+    [runs, sortState]
+  );
 
   return (
     <div className="pl-page-stack">
@@ -197,26 +218,60 @@ export function RunList() {
       </div>
 
       {/* Runs table */}
-      {isLoading ? (
-        <div className="pl-notice">加载中…</div>
-      ) : runs.length === 0 ? (
-        <div className="pl-notice">暂无 run 记录</div>
-      ) : (
-        <section className="pl-data-grid-frame" data-testid="eval-runs-grid-frame">
-          <div className="pl-data-grid-scroll" data-testid="eval-runs-grid-scroll">
+      <AsyncRegion
+        status={asyncStatus(runsQuery)}
+        label="评测运行"
+        error={runsQuery.error}
+        onRetry={() => void runsQuery.refetch()}
+        minHeight={240}
+      >
+        {runs.length === 0 ? (
+          <EmptyState
+            kind={domain ? "no-match" : "no-data"}
+            title="暂无 run 记录"
+            description={
+              domain
+                ? "当前 domain 筛选下没有运行记录。可清除筛选或启动一次评测。"
+                : "还没有评测运行记录。可点击「启动评测」开始一次运行。"
+            }
+            data-testid="eval-runs-empty"
+          />
+        ) : (
+          <DataGridShell
+            stickyHeader
+            data-testid="eval-runs-grid-frame"
+            scrollTestId="eval-runs-grid-scroll"
+            aria-label="评测运行表格，可滚动"
+          >
             <table className="pl-data-grid pl-data-table w-full" data-testid="eval-runs-table">
               <thead>
                 <tr>
-                  <th>Run ID</th>
-                  <th>Domain</th>
-                  <th>状态</th>
-                  <th>通过率</th>
-                  <th>开始时间</th>
-                  <th>触发原因</th>
+                  <SortableTh columnId="id" sortState={sortState} onSortChange={setSortState} numeric>
+                    Run ID
+                  </SortableTh>
+                  <th scope="col">Domain</th>
+                  <th scope="col">状态</th>
+                  <SortableTh
+                    columnId="passRate"
+                    sortState={sortState}
+                    onSortChange={setSortState}
+                    numeric
+                  >
+                    通过率
+                  </SortableTh>
+                  <SortableTh
+                    columnId="startedAt"
+                    sortState={sortState}
+                    onSortChange={setSortState}
+                    numeric
+                  >
+                    开始时间
+                  </SortableTh>
+                  <th scope="col">触发原因</th>
                 </tr>
               </thead>
               <tbody>
-                {runs.map((run) => (
+                {sortedRuns.map((run) => (
                   <tr
                     key={run.id}
                     className="cursor-pointer"
@@ -243,12 +298,12 @@ export function RunList() {
                         {STATUS_LABELS[run.status] ?? run.status}
                       </span>
                     </td>
-                    <td className="tabular-nums">
+                    <td className="tabular-nums pl-data-grid-td--numeric">
                       {run.totalCases > 0
                         ? `${run.passCount}/${run.totalCases} (${Math.round((run.passRate ?? 0) * 100)}%)`
                         : "—"}
                     </td>
-                    <td className="text-xs text-fg-muted whitespace-nowrap">
+                    <td className="text-xs text-fg-muted whitespace-nowrap pl-data-grid-td--numeric">
                       {new Date(run.startedAt).toLocaleString("zh-CN")}
                     </td>
                     <td className="text-xs text-fg-muted max-w-xs truncate">
@@ -258,9 +313,9 @@ export function RunList() {
                 ))}
               </tbody>
             </table>
-          </div>
-        </section>
-      )}
+          </DataGridShell>
+        )}
+      </AsyncRegion>
     </div>
   );
 }

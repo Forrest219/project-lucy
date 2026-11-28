@@ -2,7 +2,18 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Button, ConfirmDialog, ConfirmDialogHost, requestConfirm } from "../components/ui";
+import {
+  Button,
+  ConfirmDialog,
+  ConfirmDialogHost,
+  DataGrid,
+  EmptyState,
+  SortableTh,
+  requestConfirm,
+  toggleDataGridSort,
+  type DataGridSortState
+} from "../components/ui";
+import { useState } from "react";
 
 afterEach(() => {
   cleanup();
@@ -70,6 +81,96 @@ describe("ConfirmDialog", () => {
     expect(confirm).toBeDisabled();
     fireEvent.change(screen.getByTestId("confirm-dialog-match-input"), { target: { value: "DELETE" } });
     expect(confirm).not.toBeDisabled();
+  });
+});
+
+describe("EmptyState", () => {
+  it("renders no-data and no-match kinds with optional action", () => {
+    const { rerender } = render(
+      <EmptyState kind="no-data" title="暂无数据" description="还没有记录" />
+    );
+    expect(screen.getByTestId("empty-state")).toHaveAttribute("data-kind", "no-data");
+    expect(screen.getByText("暂无数据")).toBeInTheDocument();
+
+    rerender(
+      <EmptyState
+        kind="no-match"
+        title="无命中"
+        action={<button type="button">清除筛选</button>}
+      />
+    );
+    expect(screen.getByTestId("empty-state")).toHaveAttribute("data-kind", "no-match");
+    expect(screen.getByRole("button", { name: "清除筛选" })).toBeInTheDocument();
+  });
+});
+
+describe("DataGrid sort / aria-sort", () => {
+  it("cycles aria-sort via SortableTh and toggleDataGridSort", () => {
+    expect(toggleDataGridSort(null, "name")).toEqual({ columnId: "name", direction: "asc" });
+    expect(toggleDataGridSort({ columnId: "name", direction: "asc" }, "name")).toEqual({
+      columnId: "name",
+      direction: "desc"
+    });
+    expect(toggleDataGridSort({ columnId: "name", direction: "desc" }, "name")).toBeNull();
+    expect(toggleDataGridSort({ columnId: "name", direction: "asc" }, "updatedAt")).toEqual({
+      columnId: "updatedAt",
+      direction: "asc"
+    });
+
+    function Harness() {
+      const [sortState, setSortState] = useState<DataGridSortState>(null);
+      return (
+        <table>
+          <thead>
+            <tr>
+              <SortableTh columnId="name" sortState={sortState} onSortChange={setSortState}>
+                名称
+              </SortableTh>
+            </tr>
+          </thead>
+        </table>
+      );
+    }
+
+    render(<Harness />);
+    const th = screen.getByRole("columnheader");
+    expect(th).toHaveAttribute("aria-sort", "none");
+    fireEvent.click(screen.getByTestId("data-grid-sort-name"));
+    expect(th).toHaveAttribute("aria-sort", "ascending");
+    fireEvent.click(screen.getByTestId("data-grid-sort-name"));
+    expect(th).toHaveAttribute("aria-sort", "descending");
+    fireEvent.click(screen.getByTestId("data-grid-sort-name"));
+    expect(th).toHaveAttribute("aria-sort", "none");
+  });
+
+  it("sorts declarative DataGrid rows and marks numeric columns", () => {
+    render(
+      <DataGrid
+        data-testid="demo-grid"
+        rows={[
+          { id: "b", name: "Beta", score: 2 },
+          { id: "a", name: "Alpha", score: 10 }
+        ]}
+        getRowKey={(row) => row.id}
+        columns={[
+          { id: "name", header: "名称", sortable: true },
+          { id: "score", header: "分数", sortable: true, numeric: true }
+        ]}
+      />
+    );
+
+    fireEvent.click(screen.getByTestId("data-grid-sort-name"));
+    const rowsAsc = screen.getAllByTestId("data-grid-row");
+    expect(rowsAsc[0]).toHaveTextContent("Alpha");
+    expect(rowsAsc[1]).toHaveTextContent("Beta");
+
+    fireEvent.click(screen.getByTestId("data-grid-sort-score"));
+    const scoreHeader = screen.getByTestId("data-grid-sort-score").closest("th");
+    expect(scoreHeader).toHaveAttribute("aria-sort", "ascending");
+    expect(scoreHeader).toHaveClass("pl-data-grid-th--numeric");
+    const rowsByScore = screen.getAllByTestId("data-grid-row");
+    expect(rowsByScore[0]).toHaveTextContent("Beta");
+    expect(rowsByScore[1]).toHaveTextContent("Alpha");
   });
 });
 

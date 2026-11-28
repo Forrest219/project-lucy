@@ -231,7 +231,7 @@ function catalogRunState(
       label: "正在读取刷新状态...",
       detail: "",
       tone: "muted",
-      badgeLabel: "加载中",
+      badgeLabel: "正在加载",
       tableCount: run?.tables ?? 0,
       warningCount: run?.warnings.length ?? 0
     };
@@ -416,7 +416,7 @@ function liveTableCountCell(
   queryFailed: boolean
 ): { text: string; title?: string; state: "loading" | "ok" | "missing" | "error" } {
   if (isLoading || (isFetching && !live)) {
-    return { text: "加载中", state: "loading" };
+    return { text: "正在加载", state: "loading" };
   }
   if (queryFailed || !live) {
     return {

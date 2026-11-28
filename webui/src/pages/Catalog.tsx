@@ -10,6 +10,12 @@ import { SelectField } from "../components/SelectField";
 import { StatusBadge } from "../components/StatusBadge";
 import { PageHeader } from "../components/PageHeader";
 import { AsyncRegion, asyncStatus } from "../components/AsyncRegion";
+import {
+  DataGridShell,
+  SortableTh,
+  sortByDataGridState,
+  useDataGridSortState
+} from "../components/ui";
 import { DisplayDegradedNotice, displayRefreshing } from "../components/DisplayDegradedNotice";
 import { DisplayRefreshNotice } from "../components/DisplayRefreshNotice";
 import { RowMoreMenu } from "../components/RowMoreMenu";
@@ -408,9 +414,20 @@ export function Catalog() {
     });
   }, [baseFiltered, connection, schema]);
 
+  const [sortState, setSortState] = useDataGridSortState();
+  const sortedFiltered = useMemo(
+    () =>
+      sortByDataGridState(filtered, sortState, (table, columnId) => {
+        if (columnId === "table") return table.table;
+        if (columnId === "semanticUpdatedAt") return table.semanticUpdatedAt;
+        return null;
+      }),
+    [filtered, sortState]
+  );
+
   const groupedTables = useMemo(() => {
     const groups = new Map<string, { conn: string; schema: string; rows: SourceSummary[] }>();
-    for (const table of filtered) {
+    for (const table of sortedFiltered) {
       const key = `${table.conn}/${table.schema}`;
       const group = groups.get(key);
       if (group) {
@@ -420,7 +437,7 @@ export function Catalog() {
       }
     }
     return Array.from(groups.values());
-  }, [filtered]);
+  }, [sortedFiltered]);
 
   // ── Lucy v0.25 / L25-11 §3.1: the selection helpers ─────────────────────
   const filteredKeys = useMemo(() => filtered.map(catalogIdentityKey), [filtered]);
@@ -523,7 +540,7 @@ export function Catalog() {
                   if (raw !== searchMirror.value) clearSelection("筛选条件变化");
                   searchMirror.onChange(raw);
                 }}
-                placeholder="搜索表名或字段名..."
+                placeholder="搜索表名或字段名…"
               />
             </label>
             <label className="grid gap-1.5 text-sm">
@@ -651,7 +668,15 @@ export function Catalog() {
             <p>{empty.detail}</p>
           </div>
         ) : (
-        <div className="pl-catalog-table-wrap mt-4" data-testid="catalog-table">
+        <DataGridShell
+          framed={false}
+          stickyHeader
+          className="pl-catalog-table-wrap mt-4"
+          scrollClassName="pl-catalog-table-wrap"
+          data-testid="catalog-table"
+          scrollTestId="catalog-table-scroll"
+          aria-label="语义资产表格，可滚动"
+        >
           <table className="pl-data-grid pl-catalog-table">
             <thead>
               <tr>
@@ -669,11 +694,20 @@ export function Catalog() {
                     data-testid="catalog-select-all"
                   />
                 </th>
-                <th scope="col">表名</th>
+                <SortableTh columnId="table" sortState={sortState} onSortChange={setSortState}>
+                  表名
+                </SortableTh>
                 <th scope="col">语义状态</th>
                 <th scope="col">结构</th>
                 <th scope="col"><span className="notranslate" translate="no">Agent 引用</span></th>
-                <th scope="col">语义更新时间</th>
+                <SortableTh
+                  columnId="semanticUpdatedAt"
+                  sortState={sortState}
+                  onSortChange={setSortState}
+                  numeric
+                >
+                  语义更新时间
+                </SortableTh>
                 <th scope="col" className="pl-catalog-table-actions-col">操作</th>
               </tr>
             </thead>
@@ -779,7 +813,7 @@ export function Catalog() {
               </tbody>
             ))}
           </table>
-        </div>
+        </DataGridShell>
           )}
         </div>
       </section>

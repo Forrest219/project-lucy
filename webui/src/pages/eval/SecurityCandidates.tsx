@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiGet, apiPost } from "../../lib/apiClient";
 import { PageHeader } from "../../components/PageHeader";
+import { AsyncRegion, asyncStatus, EmptyState } from "../../components/ui";
 
 type SecurityCandidate = {
   id: string;
@@ -51,10 +52,11 @@ export function SecurityCandidates() {
   const [reviewer, setReviewer] = useState("local-admin");
   const [preview, setPreview] = useState<PreviewResponse | null>(null);
 
-  const { data, isLoading } = useQuery({
+  const candidatesQuery = useQuery({
     queryKey: ["eval", "security-candidates"],
     queryFn: () => apiGet<{ candidates: SecurityCandidate[] }>("/api/eval/security-candidates")
   });
+  const { data } = candidatesQuery;
   const candidates = data?.candidates ?? [];
 
   const extractMutation = useMutation({
@@ -113,37 +115,51 @@ export function SecurityCandidates() {
       />
 
       <div className="mt-6 grid gap-4 grid-cols-[minmax(0,1fr)_360px]">
-        <section className="rounded-md border border-border-default bg-bg-surface">
-          <div className="border-b border-border-default px-4 py-3 text-sm text-fg-muted">
-            {isLoading ? "加载中" : `${candidates.length} 个候选`}
-          </div>
-          <div className="divide-y divide-border-default">
-            {candidates.map((candidate) => (
-              <button
-                className="block w-full px-4 py-3 text-left hover:bg-bg-muted"
-                key={candidate.id}
-                type="button"
-                onClick={() => {
-                  setSelected(candidate);
-                  setPreview(null);
-                }}
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <span className="pl-status-badge pl-status-validation_failed">{candidate.riskTier}</span>
-                    <span className={`pl-status-badge ${statusClass(candidate.status)}`}>{statusLabel(candidate.status)}</span>
+        <AsyncRegion
+          status={asyncStatus(candidatesQuery)}
+          label="安全评测候选"
+          error={candidatesQuery.error}
+          onRetry={() => void candidatesQuery.refetch()}
+          minHeight={320}
+        >
+          <section className="rounded-md border border-border-default bg-bg-surface">
+            <div className="border-b border-border-default px-4 py-3 text-sm text-fg-muted">
+              {candidates.length} 个候选
+            </div>
+            <div className="divide-y divide-border-default">
+              {candidates.map((candidate) => (
+                <button
+                  className="block w-full px-4 py-3 text-left hover:bg-bg-muted"
+                  key={candidate.id}
+                  type="button"
+                  onClick={() => {
+                    setSelected(candidate);
+                    setPreview(null);
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <span className="pl-status-badge pl-status-validation_failed">{candidate.riskTier}</span>
+                      <span className={`pl-status-badge ${statusClass(candidate.status)}`}>{statusLabel(candidate.status)}</span>
+                    </div>
+                    <span className="text-xs text-fg-muted notranslate" translate="no">{candidate.tool ?? "unknown_tool"}</span>
                   </div>
-                  <span className="text-xs text-fg-muted notranslate" translate="no">{candidate.tool ?? "unknown_tool"}</span>
-                </div>
-                <div className="mt-2 line-clamp-2 text-sm text-fg-body">{candidate.normalizedEvent}</div>
-                <div className="mt-1 text-xs text-fg-muted notranslate" translate="no">{candidate.decisionReason}</div>
-              </button>
-            ))}
-            {candidates.length === 0 ? (
-              <div className="px-4 py-10 text-center text-sm text-fg-muted">暂无安全评测候选</div>
-            ) : null}
-          </div>
-        </section>
+                  <div className="mt-2 line-clamp-2 text-sm text-fg-body">{candidate.normalizedEvent}</div>
+                  <div className="mt-1 text-xs text-fg-muted notranslate" translate="no">{candidate.decisionReason}</div>
+                </button>
+              ))}
+              {candidates.length === 0 ? (
+                <EmptyState
+                  kind="no-data"
+                  className="m-4"
+                  title="暂无安全评测候选"
+                  description="可点击「抽取候选」从访问拒绝日志中提取权限与数据隔离场景。"
+                  data-testid="security-candidates-empty"
+                />
+              ) : null}
+            </div>
+          </section>
+        </AsyncRegion>
 
         <aside className="rounded-md border border-border-default bg-bg-surface p-4">
           {selected ? (

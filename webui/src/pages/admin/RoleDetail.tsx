@@ -14,6 +14,7 @@ import type {
   RoleSelector,
 } from "../../lib/types";
 import { PageHeader } from "../../components/PageHeader";
+import { AsyncRegion } from "../../components/ui";
 import { AuthorizationSummarySection } from "../../components/admin/AuthorizationSummarySection";
 import { RoleDeleteBlockedNotice } from "../../components/RoleDeleteBlockedNotice";
 import { PolicyDegradeRepairText } from "../../components/PolicyDegradeBanner";
@@ -1041,7 +1042,9 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
     clearWriteRecovery();
   }
 
-  if (needsDetail && detailQuery.isLoading) return <div className="pl-notice">加载中…</div>;
+  if (needsDetail && detailQuery.isLoading) {
+    return <AsyncRegion status="pending" label="角色详情" minHeight={320} />;
+  }
   if (needsDetail && (detailQuery.error || !detail)) {
     return <div className="pl-notice">加载失败：{detailQuery.error instanceof Error ? detailQuery.error.message : "Role 不存在"}<div className="mt-3"><Link to="/admin/roles" className="pl-btn pl-btn--ghost text-sm">‹ 返回角色权限</Link></div></div>;
   }
