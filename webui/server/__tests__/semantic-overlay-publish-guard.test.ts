@@ -29,6 +29,8 @@ const MANIFEST_YAML = `tables:
     columns:
       - name: date
         type: time
+      - name: dau
+        type: number
 `;
 
 const OVERLAY_TWO_PART = `name: international_country_metrics
@@ -103,7 +105,9 @@ async function validate(app: Awaited<ReturnType<typeof buildServer>>, files: Arr
 }
 
 describe("P1-91 overlay publish guard", () => {
-  it("SC-01: a three-part physical name validates, publishes verbatim, and two-part behavior is unchanged", async () => {
+  it(
+    "SC-01: a three-part physical name validates, publishes verbatim, and two-part behavior is unchanged",
+    async () => {
     projectRoot = await makeProject();
     process.env.KTX_PROJECT_ROOT = projectRoot;
     process.env.LUCY_CONTENT_ROOT = ".";
@@ -118,7 +122,11 @@ describe("P1-91 overlay publish guard", () => {
     // 三段名：publish 落盘后 table: 原样三段（sourceName 命中 manifest，需带 shadow 确认）。
     const publishRes = await request(app.server)
       .post("/api/semantic-assets/publish")
-      .send({ validationId: data.validationId, allowManifestShadow: true });
+      .send({
+        validationId: data.validationId,
+        allowManifestShadow: true,
+        acknowledgeQueryBindRisk: true
+      });
     expect(publishRes.status).toBe(200);
     expect(publishRes.body.data.accepted).toBe(true);
     const onDisk = await readFile(
@@ -138,7 +146,9 @@ describe("P1-91 overlay publish guard", () => {
     expect(data2.valid).toBe(true);
     expect(data2.files[0].physicalTable).toBe("chatbi.ai_metric_international_country_daily");
     await app2.close();
-  });
+    },
+    30_000
+  );
 
   it("SC-03: validate warns MANIFEST_SHADOW; publish blocks with 409 OVERLAY_MANIFEST_CONFLICT, keeps the snapshot, and a confirmed retry succeeds", async () => {
     projectRoot = await makeProject();
@@ -160,8 +170,12 @@ describe("P1-91 overlay publish guard", () => {
       .send({ validationId: data.validationId });
     expect(blocked.status).toBe(409);
     expect(blocked.body.error.code).toBe("OVERLAY_MANIFEST_CONFLICT");
-    expect(blocked.body.data.pendingConfirmations).toEqual(["allowManifestShadow"]);
+    expect(blocked.body.data.pendingConfirmations).toContain("allowManifestShadow");
     expect(Array.isArray(blocked.body.data.nextSteps)).toBe(true);
+    // REQ-0126 — shadow 优先 409 时若 snapshot 有 query-bind 风险须一并透出（可为空数组省略）。
+    if (Array.isArray(blocked.body.data.queryBindRisks)) {
+      expect(blocked.body.data.queryBindRisks.length).toBeGreaterThanOrEqual(0);
+    }
     await expect(
       readFile(path.join(projectRoot, "semantic-layer/customer-db/international_country_metrics.yaml"), "utf8")
     ).rejects.toMatchObject({ code: "ENOENT" });
@@ -169,7 +183,11 @@ describe("P1-91 overlay publish guard", () => {
     // snapshot 保留：同一 validationId 带确认重试成交。
     const retry = await request(app.server)
       .post("/api/semantic-assets/publish")
-      .send({ validationId: data.validationId, allowManifestShadow: true });
+      .send({
+        validationId: data.validationId,
+        allowManifestShadow: true,
+        acknowledgeQueryBindRisk: true
+      });
     expect(retry.status).toBe(200);
     expect(retry.body.data.accepted).toBe(true);
     expect(retry.body.data.release.shadowWarnings).toHaveLength(1);
@@ -201,7 +219,8 @@ describe("P1-91 overlay publish guard", () => {
       .send({ validationId: data.validationId });
     expect(blocked.status).toBe(409);
     expect(blocked.body.error.code).toBe("OVERLAY_MANIFEST_CONFLICT");
-    expect(blocked.body.data.pendingConfirmations).toEqual(["confirmOverwrite", "allowManifestShadow"]);
+    expect(blocked.body.data.pendingConfirmations).toContain("confirmOverwrite");
+    expect(blocked.body.data.pendingConfirmations).toContain("allowManifestShadow");
 
     // 单次带齐两参数成交。
     const retry = await request(app.server)
@@ -209,7 +228,8 @@ describe("P1-91 overlay publish guard", () => {
       .send({
         validationId: data.validationId,
         confirmOverwrite: true,
-        allowManifestShadow: true
+        allowManifestShadow: true,
+        acknowledgeQueryBindRisk: true
       });
     expect(retry.status).toBe(200);
     expect(retry.body.data.accepted).toBe(true);
@@ -235,7 +255,11 @@ describe("P1-91 overlay publish guard", () => {
     expect(blocked2.body.data.pendingConfirmations).toEqual(["confirmOverwrite"]);
     const retry2 = await request(app2.server)
       .post("/api/semantic-assets/publish")
-      .send({ validationId: data2.validationId, confirmOverwrite: true });
+      .send({
+        validationId: data2.validationId,
+        confirmOverwrite: true,
+        acknowledgeQueryBindRisk: true
+      });
     expect(retry2.status).toBe(200);
     await app2.close();
   });

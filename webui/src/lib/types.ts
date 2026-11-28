@@ -2553,7 +2553,25 @@ export type SemanticAssetWarningCode =
   | "TABLE_SCHEMA_MISMATCH"
   | "UNKNOWN_MANIFEST_SHAPE"
   | "PUBLISH_LOCKED"
-  | "STRIPPED_MANIFEST_COLUMN_KEYS";
+  | "STRIPPED_MANIFEST_COLUMN_KEYS"
+  /** P1-91 D2 — semanticSource 的 sourceName 命中既有 Schema Manifest 表键。 */
+  | "MANIFEST_SHADOW"
+  | "QUERY_BIND_REF_UNKNOWN"
+  | "QUERY_BIND_MANIFEST_EXPR"
+  | "QUERY_BIND_DIALECT_HINT"
+  | "QUERY_BIND_IMPORT_DROPPED"
+  | "QUERY_BIND_TABLE_MISSING"
+  | "QUERY_BIND_COLUMN_MISSING";
+
+/** REQ-0126 — structured query-bind exposure on validate / publish snapshot。 */
+export type QueryBindRisk = {
+  code: SemanticAssetWarningCode;
+  message: string;
+  connectionId: string;
+  sourceName: string;
+  schema?: string;
+  physicalTable?: string;
+};
 
 export type SemanticAssetErrorCode =
   | "UNKNOWN_CONNECTION"
@@ -2570,6 +2588,13 @@ export type SemanticAssetErrorCode =
   | "PATH_NOT_ALLOWED"
   | "VALIDATION_SNAPSHOT_NOT_FOUND"
   | "VALIDATION_GATE_FAILED"
+  /**
+   * P1-91 D2 — semanticSource 的 sourceName 与 Schema Manifest 表同名：
+   * 落盘将整体替换 manifest 定义（standalone shadow），未带 allowManifestShadow 确认时阻断。
+   */
+  | "OVERLAY_MANIFEST_CONFLICT"
+  /** REQ-0126 D4 — query-bind 风险未确认。 */
+  | "QUERY_BIND_ACK_REQUIRED"
   | "PUBLISH_IN_PROGRESS";
 
 export type SemanticAssetWarning = {
@@ -2620,6 +2645,9 @@ export type SemanticAssetValidateResponse = {
   diff: string;
   warnings: SemanticAssetWarning[];
   errors: SemanticAssetError[];
+  /** REQ-0126 — machine-readable query-bind 摘要（与 warning 同族，可单独消费）。 */
+  queryBindRisks?: QueryBindRisk[];
+  riskDigest?: string;
 };
 
 export type SemanticAssetReleaseStatus =
@@ -2744,6 +2772,10 @@ export type SemanticAssetPublishRequest = {
   overwriteTargets?: string[];
   /** The client idempotency key. */
   idempotencyKey?: string;
+  /** REQ-0126 D4 — 治理方确认承担 query-bind 风险（确认 ≠ 已验证可查）。 */
+  acknowledgeQueryBindRisk?: boolean;
+  /** P1-91 D2 — 同名 standalone shadow 覆盖确认。 */
+  allowManifestShadow?: boolean;
 };
 
 export type SemanticAssetPublishResponse = {
@@ -2886,6 +2918,8 @@ export type SemanticBatchPlanResponse = {
    * confirm side panel explains both with one set of rules.
    */
   impact?: PublishImpact;
+  queryBindRisks?: QueryBindRisk[];
+  riskDigest?: string;
 };
 
 /** The staged state of an imported maintenance package (L25-11 §5 / §7.2). */
@@ -2907,6 +2941,8 @@ export type SemanticBatchStaging = {  valid: boolean;
   diff: string;
   warnings: SemanticAssetWarning[];
   errors: SemanticAssetError[];
+  queryBindRisks?: QueryBindRisk[];
+  riskDigest?: string;
 };
 
 export type SemanticAssetManualReindexResponse = {

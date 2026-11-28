@@ -82,7 +82,7 @@ import {
 } from "./semantic-scopes.js";
 import { computeBatchPlanDigestInput } from "./semantic-batch-service.js";
 import { SEMANTIC_BATCH_LIMITS } from "./semantic-limits.js";
-import { buildSemanticModelIndex } from "./semantic-identity.js";
+import { buildSemanticModelIndex, semanticIdentityKey } from "./semantic-identity.js";
 import {
   advancePublishBaseline,
   capturePublishConsumption,
@@ -96,6 +96,13 @@ import {
   type PublishAttempt,
   type PublishConsumptionSnapshot
 } from "./publish-workbench-state.js";
+import {
+  collectQueryBindRisks,
+  isQueryBindReason,
+  queryBindRiskDigest,
+  rollupQueryBindRisks,
+  type QueryBindRisk
+} from "./semantic-query-bind.js";
 import { runSemanticTableCheck } from "./semantic-checks.js";
 import { changedFiles } from "./diff.js";
 import { ForbiddenPathError } from "./fs-safe";
@@ -147,7 +154,13 @@ export type SemanticAssetWarningCode =
   | "PUBLISH_LOCKED"
   | "STRIPPED_MANIFEST_COLUMN_KEYS"
   /** P1-91 D2（OQ-5）— semanticSource 的 sourceName 命中既有 Schema Manifest 表键。 */
-  | "MANIFEST_SHADOW";
+  | "MANIFEST_SHADOW"
+  | "QUERY_BIND_REF_UNKNOWN"
+  | "QUERY_BIND_MANIFEST_EXPR"
+  | "QUERY_BIND_DIALECT_HINT"
+  | "QUERY_BIND_IMPORT_DROPPED"
+  | "QUERY_BIND_TABLE_MISSING"
+  | "QUERY_BIND_COLUMN_MISSING";
 
 export type SemanticAssetErrorCode =
   | "UNKNOWN_CONNECTION"
@@ -169,6 +182,8 @@ export type SemanticAssetErrorCode =
    * 落盘将整体替换 manifest 定义（standalone shadow），未带 allowManifestShadow 确认时阻断。
    */
   | "OVERLAY_MANIFEST_CONFLICT"
+  /** REQ-0126 D4 — query-bind 风险未确认。 */
+  | "QUERY_BIND_ACK_REQUIRED"
   /**
    * P1-91 D3 — snapshot 存在但来自普通校验（非维护包），无批量计划可预览。
    */
@@ -265,6 +280,9 @@ export type SemanticAssetValidateResponse = {
   diff: string;
   warnings: SemanticAssetWarning[];
   errors: SemanticAssetError[];
+  /** REQ-0126 — 机器可读 query-bind 风险摘要。 */
+  queryBindRisks?: QueryBindRisk[];
+  riskDigest?: string;
 };
 
 export type SemanticAssetReleaseStatus =
@@ -346,6 +364,9 @@ export type SemanticAssetReleaseRecord = {
    * 含删除端点清理指引。
    */
   shadowWarnings?: SemanticAssetWarning[];
+  /** REQ-0126 — 发布时是否已确认 query-bind 风险。 */
+  queryBindAcknowledged?: boolean;
+  queryBindRiskDigest?: string;
   /** The batch this release came from (L25-11 §5). */
   batchId?: string;
   /** The scope snapshot this release came from (L25-11 §4.2). */
@@ -432,6 +453,8 @@ export type SemanticAssetPublishRequest = {
    * standalone shadow 覆盖。未确认时 publish 返回 409 OVERLAY_MANIFEST_CONFLICT。
    */
   allowManifestShadow?: boolean;
+  /** REQ-0126 D4 — 显式确认 validate 阶段报告的 query-bind 风险。 */
+  acknowledgeQueryBindRisk?: boolean;
   /**
    * Lucy v0.25 / L25-11 §7.2 (D14) — the digest of the COMPLETE plan the
    * operator confirmed. It covers the candidates, the exact target set, every
@@ -1272,6 +1295,9 @@ type ValidationSnapshot = {
   diff: string;
   /** Present only for a maintenance-package import (L25-11 §5). */
   batch?: SemanticBatchSnapshotState;
+  /** REQ-0126 — frozen at validate time for publish TOCTOU. */
+  queryBindRisks?: QueryBindRisk[];
+  riskDigest?: string;
 };
 
 function snapshotPath(projectRoot: string, validationId: string): string {
@@ -1342,11 +1368,27 @@ export async function persistSemanticBatchSnapshot(
     diff: string;
     now?: () => Date;
   }
-): Promise<void> {
+): Promise<{ queryBindRisks: QueryBindRisk[]; riskDigest: string }> {
   const createdAt = (input.now ?? (() => new Date()))().toISOString();
+  const index = await buildSemanticModelIndex(projectRoot);
+  const aggregatedRisks: QueryBindRisk[] = [];
+  for (const candidate of input.candidates) {
+    const check = await runSemanticTableCheck({
+      projectRoot,
+      index,
+      identity: candidate.identity,
+      candidateOverlay: candidate.content,
+      skipQueryBindL2: true
+    });
+    aggregatedRisks.push(...collectQueryBindRisks(check.reasons, candidate.identity));
+  }
+  const rolled = rollupQueryBindRisks(aggregatedRisks);
   const snapshot: ValidationSnapshot = {
     validationId: input.validationId,
     createdAt,
+    ...(rolled.queryBindRisks.length > 0
+      ? { queryBindRisks: rolled.queryBindRisks, riskDigest: rolled.riskDigest }
+      : {}),
     files: input.candidates.map((candidate) => ({
       originalFilename: `${candidate.identity.connectionId}/${candidate.identity.table}.yaml`,
       content: candidate.content,
@@ -1375,6 +1417,7 @@ export async function persistSemanticBatchSnapshot(
     }
   };
   await writeSnapshot(projectRoot, snapshot);
+  return rolled;
 }
 
 // ─── Release sidecar (no YAML content) ───────────────────────────────────
@@ -2959,6 +3002,8 @@ export async function validateSemanticAssets(
   const changedSourceKeys = new Set<string>();
   const stagedContents: string[] = [];
   const diffParts: string[] = [];
+  const aggregatedQueryBindRisks: QueryBindRisk[] = [];
+  const modelIndex = await buildSemanticModelIndex(projectRoot).catch(() => null);
   const inputFiles = expandValidateInput(request, errors);
   const totalInputBytes = inputFiles.reduce((sum, file) => sum + Buffer.byteLength(file.content, "utf8"), 0);
 
@@ -3273,6 +3318,42 @@ export async function validateSemanticAssets(
           filePath: targetPath
         });
       }
+      const resolvedSchema =
+        schemaCandidates.find((candidate) => candidate && conn.schemas.has(candidate)) ??
+        schemaCandidates[0] ??
+        "";
+      if (modelIndex && resolvedSchema) {
+        const identity = {
+          connectionId: conn.id,
+          schema: resolvedSchema,
+          table: classification.sourceName
+        };
+        if (modelIndex.byKey.has(semanticIdentityKey(identity))) {
+          const check = await runSemanticTableCheck({
+            projectRoot,
+            index: modelIndex,
+            identity,
+            candidateOverlay: effectiveContent,
+            skipQueryBindL2:
+              process.env.LUCY_VALIDATION_SKIP_QUERY_BIND_L2 === "1" ||
+              (process.env.VITEST === "true" &&
+                process.env.LUCY_VALIDATION_ENABLE_QUERY_BIND_L2 !== "1")
+          });
+          for (const reason of check.reasons) {
+            if (!isQueryBindReason(reason.code)) continue;
+            fileWarnings.push({
+              code: reason.code as SemanticAssetWarningCode,
+              message: reason.message,
+              filePath: targetPath
+            });
+          }
+          aggregatedQueryBindRisks.push(
+            ...collectQueryBindRisks(check.reasons, identity, {
+              physicalTable: classification.physicalTable
+            })
+          );
+        }
+      }
       const preview: SemanticAssetFilePreview = {
         originalFilename: filename,
         kind: "semanticSource",
@@ -3303,6 +3384,7 @@ export async function validateSemanticAssets(
 
   const valid = errors.length === 0;
   const validationId = newValidationId();
+  const rolledQueryBind = rollupQueryBindRisks(aggregatedQueryBindRisks);
 
   // Persist the snapshot only when we have at least one file preview — the
   // publish flow needs content + target paths to re-run the gate.
@@ -3310,6 +3392,12 @@ export async function validateSemanticAssets(
     const snapshot: ValidationSnapshot = {
       validationId,
       createdAt: new Date().toISOString(),
+      ...(rolledQueryBind.queryBindRisks.length > 0
+        ? {
+            queryBindRisks: rolledQueryBind.queryBindRisks,
+            riskDigest: rolledQueryBind.riskDigest
+          }
+        : {}),
       files: filePreviews.map((p, index) => ({
         originalFilename: p.originalFilename,
         content: stagedContents[index] ?? "",
@@ -3334,8 +3422,60 @@ export async function validateSemanticAssets(
     changedSources,
     diff: diffParts.join("\n"),
     warnings,
-    errors
+    errors,
+    ...(rolledQueryBind.queryBindRisks.length > 0
+      ? {
+          queryBindRisks: rolledQueryBind.queryBindRisks,
+          riskDigest: rolledQueryBind.riskDigest
+        }
+      : {})
   };
+}
+
+/**
+ * REQ-0126 OQ-2 — block PUT/import formal writes when query-bind risks exist
+ * and the operator has not acknowledged them.
+ */
+export async function assertQueryBindAckForSourceWrite(
+  projectRoot: string,
+  identity: { connectionId: string; schema: string; table: string },
+  candidateOverlay: string,
+  acknowledgeQueryBindRisk: boolean,
+  importDroppedKeys?: string[]
+): Promise<void> {
+  const index = await buildSemanticModelIndex(projectRoot);
+  if (!index.byKey.has(semanticIdentityKey(identity))) return;
+  const check = await runSemanticTableCheck({
+    projectRoot,
+    index,
+    identity,
+    candidateOverlay,
+    importDroppedKeys
+  });
+  const risks = collectQueryBindRisks(check.reasons, identity);
+  if (risks.length === 0) return;
+  if (acknowledgeQueryBindRisk) return;
+  const digest = queryBindRiskDigest(risks);
+  throw new SemanticAssetValidationError(
+    "QUERY_BIND_ACK_REQUIRED",
+    "存在 query-bind 风险，正式写盘前须确认 acknowledgeQueryBindRisk。",
+    [
+      {
+        code: "QUERY_BIND_ACK_REQUIRED",
+        message: risks.map((risk) => risk.message).slice(0, 5).join("；")
+      }
+    ],
+    409,
+    undefined,
+    {
+      pendingConfirmations: ["acknowledgeQueryBindRisk"],
+      queryBindRisks: risks,
+      riskDigest: digest,
+      nextSteps: [
+        "PUT/POST with { ..., acknowledgeQueryBindRisk: true } or POST /api/semantic-assets/validate"
+      ]
+    }
+  );
 }
 
 // ─── Public publish entry ───────────────────────────────────────────────
@@ -3601,6 +3741,14 @@ export async function publishSemanticAssets(
   if (!snapshot.batch && shadowFiles.length > 0 && request.allowManifestShadow !== true) {
     pendingConfirmations.push("allowManifestShadow");
   }
+  const snapshotQueryBindRisks = snapshot.queryBindRisks ?? [];
+  if (
+    !snapshot.batch &&
+    snapshotQueryBindRisks.length > 0 &&
+    request.acknowledgeQueryBindRisk !== true
+  ) {
+    pendingConfirmations.push("acknowledgeQueryBindRisk");
+  }
   if (pendingConfirmations.length > 0) {
     const record: SemanticAssetReleaseRecord = {
       id: releaseId,
@@ -3635,6 +3783,11 @@ export async function publishSemanticAssets(
         `DELETE /api/semantic-assets/overlay/<conn>/<sourceName>（清理同名 standalone）`
       );
     }
+    if (pendingConfirmations.includes("acknowledgeQueryBindRisk")) {
+      nextSteps.push(
+        "POST /api/semantic-assets/publish with { validationId, acknowledgeQueryBindRisk: true }"
+      );
+    }
     if (pendingConfirmations.includes("allowManifestShadow")) {
       throw new SemanticAssetValidationError(
         "OVERLAY_MANIFEST_CONFLICT",
@@ -3647,22 +3800,65 @@ export async function publishSemanticAssets(
         ],
         409,
         record,
-        { pendingConfirmations, nextSteps }
+        {
+          pendingConfirmations,
+          nextSteps,
+          // REQ-0126 — shadow 门禁优先抛错时仍须透出 query-bind 风险，否则 WebUI 确认面无勾选项。
+          ...(snapshotQueryBindRisks.length > 0
+            ? { queryBindRisks: snapshotQueryBindRisks, riskDigest: snapshot.riskDigest }
+            : {})
+        }
+      );
+    }
+    if (pendingConfirmations.includes("confirmOverwrite")) {
+      throw new SemanticAssetValidationError(
+        "VALIDATION_GATE_FAILED",
+        "存在已存在的目标文件，需先确认覆盖。",
+        [
+          {
+            code: "VALIDATION_GATE_FAILED",
+            message: `需要覆盖：${Array.from(overwriteSet).join(", ")}`
+          }
+        ],
+        409,
+        record,
+        { pendingConfirmations, nextSteps, queryBindRisks: snapshotQueryBindRisks }
       );
     }
     throw new SemanticAssetValidationError(
-      "VALIDATION_GATE_FAILED",
-      "存在已存在的目标文件，需先确认覆盖。",
+      "QUERY_BIND_ACK_REQUIRED",
+      "存在 query-bind 风险，发布前须确认 acknowledgeQueryBindRisk。",
       [
         {
-          code: "VALIDATION_GATE_FAILED",
-          message: `需要覆盖：${Array.from(overwriteSet).join(", ")}`
+          code: "QUERY_BIND_ACK_REQUIRED",
+          message: snapshotQueryBindRisks
+            .map((risk) => risk.message)
+            .slice(0, 5)
+            .join("；")
         }
       ],
       409,
       record,
-      { pendingConfirmations, nextSteps }
+      {
+        pendingConfirmations,
+        nextSteps,
+        queryBindRisks: snapshotQueryBindRisks,
+        riskDigest: snapshot.riskDigest
+      }
     );
+  }
+
+  if (snapshotQueryBindRisks.length > 0 && snapshot.riskDigest) {
+    const rebound = queryBindRiskDigest(snapshotQueryBindRisks);
+    if (rebound !== snapshot.riskDigest) {
+      await releasePublishLock(projectRoot);
+      throw new SemanticAssetValidationError(
+        "VALIDATION_SNAPSHOT_NOT_FOUND",
+        "query-bind 风险摘要已变化，请重新 validate 后再发布。",
+        [],
+        409
+      );
+    }
   }
 
   // Re-run the gate (TOCTOU defense; never trust the client-only validation).
@@ -4052,6 +4248,12 @@ export async function publishSemanticAssets(
             message: `已确认覆盖同名 Manifest 表 ${f.connectionId}/${f.sourceName}（standalone shadow）；如需回落 manifest 定义，可走 DELETE /api/semantic-assets/overlay/${f.connectionId}/${f.sourceName}`,
             filePath: f.targetPath
           }))
+        }
+      : {}),
+    ...(snapshotQueryBindRisks.length > 0 && request.acknowledgeQueryBindRisk
+      ? {
+          queryBindAcknowledged: true,
+          queryBindRiskDigest: snapshot.riskDigest
         }
       : {})
   });
@@ -4542,6 +4744,9 @@ export type SemanticBatchPlanResponse = {
   dependencies: Array<{ connectionId: string; schema: string; table: string }>;
   /** The read-only dependencies that travel with the batch. */
   readonlyDependencies: Array<{ connectionId: string; schema: string; table: string }>;
+  /** REQ-0126 SC-19 — batch 计划摘要中的 query-bind 风险（无单独 409）。 */
+  queryBindRisks?: QueryBindRisk[];
+  riskDigest?: string;
 };
 
 export async function describeSemanticBatchPlan(
@@ -4633,7 +4838,13 @@ export async function describeSemanticBatchPlan(
       ])
     ).sort(),
     dependencies: batch.dependencies,
-    readonlyDependencies: batch.dependencies
+    readonlyDependencies: batch.dependencies,
+    ...(snapshot.queryBindRisks && snapshot.queryBindRisks.length > 0
+      ? {
+          queryBindRisks: snapshot.queryBindRisks,
+          riskDigest: snapshot.riskDigest
+        }
+      : {})
   };
 }
 

@@ -518,6 +518,8 @@ curl -s -X POST http://127.0.0.1:5174/api/catalog/reload \
 > 向既有 Schema 新增表：走 `POST /api/schema-manifests/:conn/:schema/tables`（create-only 按表追加，默认 dryRun）；更新既有表走 `POST /api/sources/:conn/:schema/:table/import`；整文件替换走 `POST /api/catalog/assets/upload`。详见 [`webui/docs/03-api-spec.md`](../webui/docs/03-api-spec.md)「Schema Manifest 按表追加」。
 
 > 语义资产发布（`POST /api/semantic-assets/publish`）的 overlay 通道＝**发布独立命名 source**，**不是新表接收入口**。误发的 standalone overlay 可经 `GET /api/semantic-assets/overlays?conn=` 盘点、`DELETE /api/semantic-assets/overlay/:conn/:sourceName` 清理，删除后该表读取回落 Schema Manifest 定义。详见 [`webui/docs/03-api-spec.md`](../webui/docs/03-api-spec.md)「per-table overlay 盘点与受控删除」。
+>
+> **query-bind（REQ-0126）：** validate／publish 会对「语义引用 vs 物理表／列」给出预警与 `acknowledgeQueryBindRisk` 确认链；确认≠已验证可查。API 合同见 [`webui/docs/03-api-spec.md`](../webui/docs/03-api-spec.md)「query-bind 护栏」；场景套件 [`UAT-SUITE-QUERY-BIND-BLAST`](qa/uat/suites/query-bind-blast/suite.md)。
 
 连接信息来自 `ktx.yaml`。WebUI 只暴露 `passwordSource`，不会读取或返回 `password: file:` 指向的密码文件内容。
 

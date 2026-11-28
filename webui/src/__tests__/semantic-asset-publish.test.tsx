@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SemanticAssetPublishButton } from "../components/semantic-assets/SemanticAssetPublishButton";
 import { SemanticAssetPublishDrawer } from "../components/semantic-assets/SemanticAssetPublishDrawer";
 import type {
+  QueryBindRisk,
   SemanticAssetExportResponse,
   SemanticAssetPublishResponse,
   SemanticAssetReleaseRecord,
@@ -397,6 +398,55 @@ describe("SemanticAssetPublishButton + SemanticAssetPublishDrawer", () => {
     await new Promise((resolve) => setTimeout(resolve, 3500));
     expect(statusCalls).toBe(callsAtTerminal);
   }, 20000);
+
+  it("requires acknowledgeQueryBindRisk when validate reports query-bind risks", async () => {
+    const queryBindRisks: QueryBindRisk[] = [
+      {
+        code: "QUERY_BIND_REF_UNKNOWN",
+        message: "measure 引用未知列 fake_metric",
+        connectionId: "customer-db",
+        sourceName: "international_country_metrics",
+        physicalTable: "chatbi.ai_metric_international_country_daily"
+      }
+    ];
+    const handlers: HandlerMap = {
+      "POST /api/semantic-assets/validate": () =>
+        new Response(
+          JSON.stringify({
+            ok: true,
+            data: makeValidateResponse({
+              warnings: [
+                {
+                  code: "QUERY_BIND_REF_UNKNOWN",
+                  message: "measure 引用未知列 fake_metric"
+                }
+              ],
+              queryBindRisks
+            })
+          })
+        )
+    };
+    stubFetch(handlers);
+    const { Wrapper } = makeWrapper();
+    render(
+      <Wrapper>
+        <SemanticAssetPublishDrawer open onClose={() => undefined} />
+      </Wrapper>
+    );
+    const textarea = await screen.findByTestId("semantic-asset-publish-paste");
+    fireEvent.paste(textarea, {
+      clipboardData: {
+        getData: () => "name: international_country_metrics\ntable: chatbi.ai_metric_international_country_daily\n"
+      }
+    });
+    await waitFor(() => screen.getByTestId("semantic-asset-query-bind-risks"));
+
+    const submit = screen.getByTestId("semantic-asset-publish-submit") as HTMLButtonElement;
+    expect(submit).toBeDisabled();
+
+    fireEvent.click(screen.getByTestId("semantic-asset-publish-ack-query-bind"));
+    await waitFor(() => expect(submit).not.toBeDisabled());
+  });
 
   it("shows the blocked banner when the publish returns 422 VALIDATION_GATE_FAILED", async () => {
     const handlers: HandlerMap = {

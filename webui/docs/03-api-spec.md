@@ -748,15 +748,18 @@ create-only 按表追加端点（P1-90／REQ-030-111）。合同回链：[`docs/
 
 | 场景 | 错误码 | `pendingConfirmations` |
 |---|---|---|
-| 同时命中覆盖门禁与同名冲突 | `409 OVERLAY_MANIFEST_CONFLICT`（优先） | `["confirmOverwrite", "allowManifestShadow"]` |
-| 仅覆盖门禁 | `409 VALIDATION_GATE_FAILED` | `["confirmOverwrite"]` |
-| 仅同名冲突 | `409 OVERLAY_MANIFEST_CONFLICT` | `["allowManifestShadow"]` |
+| 同时命中覆盖门禁与同名冲突 | `409 OVERLAY_MANIFEST_CONFLICT`（优先） | `["confirmOverwrite", "allowManifestShadow"]`（若另有 query-bind 风险则追加 `acknowledgeQueryBindRisk`） |
+| 仅覆盖门禁 | `409 VALIDATION_GATE_FAILED` | `["confirmOverwrite"]`（同上可追加 query-bind） |
+| 仅同名冲突 | `409 OVERLAY_MANIFEST_CONFLICT` | `["allowManifestShadow"]`（同上可追加 query-bind） |
+| 仅 query-bind 风险未确认 | `409 QUERY_BIND_ACK_REQUIRED` | `["acknowledgeQueryBindRisk"]` |
 
-同命中时 `data.nextSteps` 数组含追加端点（`POST /api/schema-manifests/<conn>/<schema>/tables`）、import（`POST /api/sources/<conn>/<schema>/<table>/import`）、组合确认重试与删除清理指引；调用方可**一次带齐确认布尔值**（`confirmOverwrite:true` ＋ `allowManifestShadow:true`）重试成交，避免连撞两次 409。publish 请求体新增可选布尔 `allowManifestShadow`。batch（维护包）通道不硬阻断（validate 已报 warnings）。放行落盘后成功响应的 release 含 `shadowWarnings`：
+同命中时 `data.nextSteps` 数组含追加端点（`POST /api/schema-manifests/<conn>/<schema>/tables`）、import（`POST /api/sources/<conn>/<schema>/<table>/import`）、组合确认重试与删除清理指引；调用方可**一次带齐确认布尔值**（`confirmOverwrite:true` ＋ `allowManifestShadow:true` ＋ 如需 `acknowledgeQueryBindRisk:true`）重试成交，避免连撞多次 409。publish 请求体新增可选布尔 `allowManifestShadow`／`acknowledgeQueryBindRisk`。batch（维护包）通道不硬阻断（validate 已报 warnings）。放行落盘后成功响应的 release 含 `shadowWarnings`：
 
 ```jsonc
 { "code": "MANIFEST_SHADOW", "message": "已确认覆盖同名 Manifest 表 ...；如需回落 manifest 定义，可走 DELETE /api/semantic-assets/overlay/<conn>/<sourceName>", "filePath": "semantic-layer/<conn>/<sourceName>.yaml" }
 ```
+
+**query-bind 护栏（REQ-0126）：** `POST /api/semantic-assets/validate`（及单表 PUT／import／Catalog 上传共用的 `runSemanticTableCheck`）在既有 blocking 之外产出 **warnings** 与机器可读 `queryBindRisks`／`riskDigest`（如 `QUERY_BIND_REF_UNKNOWN`、`QUERY_BIND_TABLE_MISSING`、`QUERY_BIND_COLUMN_MISSING`、`QUERY_BIND_MANIFEST_EXPR`、`QUERY_BIND_DIALECT_HINT`、`QUERY_BIND_IMPORT_DROPPED`）。**不**因 query-bind 单独置 `valid:false`。非 batch `publish` 在 snapshot 含风险且未带 `acknowledgeQueryBindRisk:true` 时，把 `acknowledgeQueryBindRisk` 并入 `pendingConfirmations`；shadow 优先抛 `OVERLAY_MANIFEST_CONFLICT` 时 **仍须**在 `data.queryBindRisks` 透出风险摘要。确认成交后 release 审计含 `queryBindAcknowledged`／`queryBindRiskDigest`。文案与 WebUI 确认面不得暗示「已验证可查」。batch／计划摘要须可见 `queryBindRisks`，但 **不**因 query-bind 单独 409（OQ-1）。合同与 UAT：[`docs/specs/lucy-20261128-semantic-query-bind-guard-spec.md`](../../docs/specs/lucy-20261128-semantic-query-bind-guard-spec.md)、[`UAT-SUITE-QUERY-BIND-BLAST`](../../docs/qa/uat/suites/query-bind-blast/suite.md)。
 
 > 分工（P1-90 交叉引用）：`POST /api/semantic-assets/publish` 的 overlay 通道＝**发布独立命名 source**（per-table overlay / standalone），**不是新表接收入口**；向既有 Schema 新增表走 `POST /api/schema-manifests/:conn/:schema/tables`（见「Schema Manifest 按表追加」节）。
 

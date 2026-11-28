@@ -173,6 +173,12 @@ const REQUIRED = [
     suiteId: "UAT-SUITE-BUDGET-ESCAPE",
     suiteDir: "docs/qa/uat/suites/budget-escape"
     // NOT RUN — no latestRun until first full-truth baseline
+  },
+  {
+    poolId: "REQ-0126",
+    suiteId: "UAT-SUITE-QUERY-BIND-BLAST",
+    suiteDir: "docs/qa/uat/suites/query-bind-blast"
+    // NOT RUN — no latestRun until development authorized + first full-truth baseline
   }
 ];
 

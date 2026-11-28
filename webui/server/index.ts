@@ -176,6 +176,7 @@ import {
   productionPrimaryStatusPort
 } from "./admin/reconciliation-ports.js";
 import { registerRowPolicyRoutes } from "./admin/row-policy-routes.js";
+import { registerRowPolicySetupWizardRoutes } from "./admin/row-policy-setup-wizard.js";
 // Lucy v0.25 / L25-14 R1 — 行策略模板与按表反查（P1-1）。
 import { registerRowPolicyTemplateRoutes } from "./admin/routes/row-policy.js";
 // Lucy v0.25 / L25-01 — Agent 与角色授权摘要（P1-2）。
@@ -308,6 +309,7 @@ import {
   reconcilePublishWorkbenchAttempts,
   SemanticAssetValidationError,
   validateSemanticAssets,
+  assertQueryBindAckForSourceWrite,
   type SemanticAssetPublishRequest,
   type SemanticAssetReleaseListQuery,
   type SemanticAssetReleaseTrigger,
@@ -1190,12 +1192,17 @@ export function buildServer() {
 
   app.put<{
     Params: { conn: string; schema: string; table: string };
-    Body: { patch?: TablePatch; dryRun?: boolean; restoredFromVersionId?: string };
+    Body: {
+      patch?: TablePatch;
+      dryRun?: boolean;
+      restoredFromVersionId?: string;
+      acknowledgeQueryBindRisk?: boolean;
+    };
   }>("/api/sources/:conn/:schema/:table", async (request, reply) => {
     // P1-89 D2/D8 — 合同外顶层字段显式 400，不再静默忽略。
     assertAllowedKeys(
       request.body,
-      ["patch", "dryRun", "restoredFromVersionId"],
+      ["patch", "dryRun", "restoredFromVersionId", "acknowledgeQueryBindRisk"],
       "INVALID_SOURCE_PATCH_BODY",
       "修改表描述请用 patch.tableDescription，列描述请用 patch.columns[].description，详见 03-api-spec.md PUT 小节",
       ["PUT /api/sources/<conn>/<schema>/<table> with { patch: { tableDescription }, dryRun }"]
@@ -1226,6 +1233,29 @@ export function buildServer() {
       });
     }
 
+    const overlayCandidate = pending.files.find((file) =>
+      file.filePath.endsWith(`/${table}.yaml`)
+    )?.proposedYaml;
+    if (overlayCandidate) {
+      try {
+        await assertQueryBindAckForSourceWrite(
+          projectRoot,
+          { connectionId: conn, schema, table },
+          overlayCandidate,
+          request.body?.acknowledgeQueryBindRisk === true
+        );
+      } catch (error) {
+        if (error instanceof SemanticAssetValidationError) {
+          reply.status(error.statusCode);
+          return reply.send({
+            ok: false,
+            error: { code: error.code, message: error.message },
+            data: { ...(error.data ?? {}), errors: error.errors }
+          });
+        }
+        throw error;
+      }
+    }
     const preview = await writeSourcePatch(
       projectRoot,
       conn,
@@ -1272,12 +1302,18 @@ export function buildServer() {
 
   app.post<{
     Params: { conn: string; schema: string; table: string };
-    Body: { yaml?: string; dryRun?: boolean; sourceFileName?: string; restoredFromVersionId?: string };
+    Body: {
+      yaml?: string;
+      dryRun?: boolean;
+      sourceFileName?: string;
+      restoredFromVersionId?: string;
+      acknowledgeQueryBindRisk?: boolean;
+    };
   }>("/api/sources/:conn/:schema/:table/import", async (request, reply) => {
     // P1-89 D2/D8 — 合同外顶层字段显式 400，不再静默忽略。
     assertAllowedKeys(
       request.body,
-      ["yaml", "dryRun", "sourceFileName", "restoredFromVersionId"],
+      ["yaml", "dryRun", "sourceFileName", "restoredFromVersionId", "acknowledgeQueryBindRisk"],
       "INVALID_SOURCE_PATCH_BODY",
       "导入表 YAML 请传 yaml 字段（单表片段或含 tables.<table> 的 Schema YAML），详见 03-api-spec.md import 小节",
       ["POST /api/sources/<conn>/<schema>/<table>/import with { yaml: \"<table yaml>\", dryRun }"]
@@ -1324,6 +1360,34 @@ export function buildServer() {
       });
     }
 
+    const overlayCandidate = pending.files.find((file) =>
+      file.filePath.endsWith(`/${table}.yaml`)
+    )?.proposedYaml;
+    const droppedKeys =
+      pending.warnings
+        ?.filter((warning) => warning.code === "IMPORT_SCHEMA_KEYS_IGNORED")
+        .flatMap((warning) => warning.keys ?? []) ?? [];
+    if (overlayCandidate) {
+      try {
+        await assertQueryBindAckForSourceWrite(
+          projectRoot,
+          { connectionId: conn, schema, table },
+          overlayCandidate,
+          request.body?.acknowledgeQueryBindRisk === true,
+          droppedKeys
+        );
+      } catch (error) {
+        if (error instanceof SemanticAssetValidationError) {
+          reply.status(error.statusCode);
+          return reply.send({
+            ok: false,
+            error: { code: error.code, message: error.message },
+            data: { ...(error.data ?? {}), errors: error.errors }
+          });
+        }
+        throw error;
+      }
+    }
     const preview = await writeSourceYamlImport(projectRoot, conn, schema, table, yaml, trustedActorFromRequest(request));
     for (const file of preview.files) {
       writtenFiles.push({ filePath: file.filePath });
@@ -3014,8 +3078,9 @@ export function buildServer() {
         });        // ★ L25-11 §3.2: the import only writes the CONTROLLED STAGING. The
         // formal files and the index stay untouched until the publish
         // workbench confirms the complete plan.
+        let batchQueryBind = { queryBindRisks: [] as Array<Record<string, unknown>>, riskDigest: "" };
         if (staged.status === "staged") {
-          await persistSemanticBatchSnapshot(projectRoot, {
+          batchQueryBind = await persistSemanticBatchSnapshot(projectRoot, {
             validationId: staged.validationId,
             batchId: staged.batchId,
             scopeId: staged.scopeId,
@@ -3087,7 +3152,13 @@ export function buildServer() {
             changedSources: staged.changedSources,
             diff: staged.diff,
             warnings: [],
-            errors: []
+            errors: [],
+            ...(batchQueryBind.queryBindRisks.length > 0
+              ? {
+                  queryBindRisks: batchQueryBind.queryBindRisks,
+                  riskDigest: batchQueryBind.riskDigest
+                }
+              : {})
           }
         });
       } catch (error) {
@@ -3126,6 +3197,7 @@ export function buildServer() {
           validationId,
           confirmOverwrite: body.confirmOverwrite === true,
           allowManifestShadow: body.allowManifestShadow === true,
+          acknowledgeQueryBindRisk: body.acknowledgeQueryBindRisk === true,
           ...(typeof body.planDigest === "string" ? { planDigest: body.planDigest } : {}),
           ...(Array.isArray(body.overwriteTargets)
             ? { overwriteTargets: body.overwriteTargets.filter((t): t is string => typeof t === "string") }
@@ -3768,6 +3840,8 @@ export function buildServer() {
   });
   // Lucy v0.25 / L25-14 R2 — 行级策略预览（只读，不进入发布协调器）。
   registerRowPolicyRoutes(app);
+  // REQ-0125 — 行权限配置任务向导编排。
+  registerRowPolicySetupWizardRoutes(app);
   // Lucy v0.25 / L25-14 R1 — 行策略模板管理 + 按表反查（模板写入口走共享协调器）。
   registerRowPolicyTemplateRoutes(app);
   // Lucy v0.25 / L25-01 — Agent 与角色授权摘要（只读）。
