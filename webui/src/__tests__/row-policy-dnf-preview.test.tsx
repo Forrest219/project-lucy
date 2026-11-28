@@ -271,6 +271,94 @@ describe("RowPolicyDnfPreview — 可选 prop（呈现修订 Spec §5.4）", () 
   });
 });
 
+describe("RowPolicyDnfPreview — Phase 0 A／B（REQ-0129）", () => {
+  it("SC-01：本角色有模板或内联条件时可见「本角色对该表的行条件」", () => {
+    render(
+      <RowPolicyDnfPreview
+        effectiveRowGrant={{ kind: "scoped", orArms: [[{ field: "region", op: "eq", value: "East" }]] }}
+        thisRoleHasRowConditions
+        thisRoleTemplateName="by_region"
+        thisRoleInlinePredicates={[{ field: "region", op: "eq", value: "East" }]}
+      />
+    );
+    expect(screen.getByTestId("row-policy-dnf-this-role-section")).toHaveTextContent(
+      "本角色对该表的行条件"
+    );
+    expect(screen.getByTestId("row-policy-dnf-this-role-template")).toHaveTextContent("by_region");
+    expect(screen.getByTestId("row-policy-dnf-this-role-predicates")).toHaveTextContent(
+      "region 等于 East"
+    );
+  });
+
+  it("SC-02：本角色有行条件且并集为全部行时可见放宽警示", () => {
+    render(
+      <RowPolicyDnfPreview
+        effectiveRowGrant={{ kind: "all" }}
+        thisRoleHasRowConditions
+        thisRoleTemplateName="by_region"
+      />
+    );
+    const warning = screen.getByTestId("row-policy-dnf-union-widened");
+    expect(warning).toHaveTextContent("放宽为全部行");
+    expect(warning).toHaveTextContent("仅绑定本角色");
+  });
+
+  it("SC-03：本角色无行条件时不显示放宽警示", () => {
+    render(
+      <RowPolicyDnfPreview
+        effectiveRowGrant={{ kind: "all" }}
+        thisRoleHasRowConditions={false}
+      />
+    );
+    expect(screen.queryByTestId("row-policy-dnf-union-widened")).not.toBeInTheDocument();
+    expect(screen.getByTestId("row-policy-dnf-this-role-all")).toHaveTextContent(
+      "全部行（本角色未加行条件）"
+    );
+  });
+
+  it("SC-04：hideAllRowAgents 混排时默认不渲染全部行 Agent 逐条行", () => {
+    render(
+      <RowPolicyDnfPreview
+        hideAllRowAgents
+        finalRowsByAgent={[
+          { agentId: "agent_all", finalRows: { kind: "all" } },
+          {
+            agentId: "agent_scoped",
+            finalRows: {
+              kind: "scoped",
+              orArms: [[{ field: "region", op: "eq", value: "East" }]]
+            }
+          }
+        ]}
+      />
+    );
+    expect(screen.queryByTestId("row-policy-dnf-agent-agent_all")).not.toBeInTheDocument();
+    expect(screen.getByTestId("row-policy-dnf-agent-agent_scoped")).toBeInTheDocument();
+  });
+
+  it("SC-05／SC-06：隐藏计数与显示全部行 Agent", () => {
+    render(
+      <RowPolicyDnfPreview
+        hideAllRowAgents
+        finalRowsByAgent={[
+          { agentId: "agent_all", finalRows: { kind: "all" } },
+          {
+            agentId: "agent_scoped",
+            finalRows: {
+              kind: "scoped",
+              orArms: [[{ field: "region", op: "eq", value: "East" }]]
+            }
+          }
+        ]}
+      />
+    );
+    expect(screen.getByTestId("row-policy-dnf-agents-hidden")).toHaveTextContent("已隐藏 1 个");
+    fireEvent.click(screen.getByTestId("row-policy-dnf-agents-show-all-rows"));
+    expect(screen.getByTestId("row-policy-dnf-agent-agent_all")).toBeInTheDocument();
+    expect(screen.getByTestId("row-policy-dnf-agent-agent_scoped")).toBeInTheDocument();
+  });
+});
+
 describe("RoleRowPolicyPanel — the third state", () => {
   function renderPanel(previewBody: unknown) {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
@@ -329,8 +417,8 @@ describe("RoleRowPolicyPanel — the third state", () => {
     expect(screen.getByTestId("row-policy-preview-unavailable-warehouse/fin/fin_ledger")).toHaveTextContent(
       "清单不可用"
     );
-    // 「全部行」 must not mask the operations-side fault.
-    expect(screen.queryByText("全部行")).not.toBeInTheDocument();
+    // Union must not claim 「行权限：全部行」 when the catalog failed.
+    expect(screen.queryByTestId("row-policy-dnf-union-all")).not.toBeInTheDocument();
   });
 
   it("shows 全部行 only when the preview succeeded with an all-rows union", async () => {

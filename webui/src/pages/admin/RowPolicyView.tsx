@@ -8,9 +8,8 @@
  *   §5.1（答案优先双栏骨架）, §5.2（URL）, §5.3（清单授予列）, §5.4（详情）;
  *   D1–D10; SC-01 … SC-23.
  *
- * This page is READ-ONLY. It offers no editing control of any kind: the row
- * conditions of a table are changed through the Role editor and the template
- * management, never from here (P1-D5).
+ * This page does not edit row conditions inline (P1-D5). Writes go through the
+ * Role editor, template management, or the REQ-0130 setup wizard entry below.
  *
  * Three rules the rendering obeys:
  *  1. 「全部行」is shown ONLY when the compiled branch really is `all`. Two
@@ -40,12 +39,14 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
+import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PageHeader } from "../../components/PageHeader";
 import { apiGet } from "../../lib/apiClient";
 import { copyTextWithToast } from "../../lib/clipboard";
 import { useUrlMirroredField } from "../../lib/useUrlMirroredField";
 import { RowPolicyDnfPreview, type RowPolicyDnfGrant } from "../../components/admin/RowPolicyDnfPreview";
+import { RowPolicySetupWizard } from "../../components/admin/RowPolicySetupWizard";
 import {
   RowPolicySnapshotBadge,
   RowPolicyStateBadge,
@@ -218,6 +219,7 @@ const ROLE_GROUPS: Array<{
 
 export function RowPolicyView() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const [setupWizardOpen, setSetupWizardOpen] = useState(false);
 
   // ── 当前表（深链三参数） ────────────────────────────────────────────────
   const connectionId = searchParams.get("connectionId") ?? "";
@@ -416,9 +418,33 @@ export function RowPolicyView() {
           listQuery.data ? <RowPolicySnapshotBadge identity={listQuery.data.snapshot.identity} /> : undefined
         }
         actions={
-          <Link className="pl-btn pl-btn--secondary text-sm" to="/admin/row-policy-templates">
-            行策略模板
-          </Link>
+          <div className="flex flex-wrap items-center gap-2" data-testid="row-policy-view-header-actions">
+            <button
+              type="button"
+              className="pl-btn pl-btn--primary text-sm"
+              data-testid="row-policy-setup-wizard-cta"
+              onClick={() => setSetupWizardOpen(true)}
+            >
+              配置行权限
+            </button>
+            <Link className="pl-btn pl-btn--secondary text-sm" to="/admin/row-policy-templates">
+              行策略模板
+            </Link>
+          </div>
+        }
+      />
+
+      <RowPolicySetupWizard
+        open={setupWizardOpen}
+        onClose={() => setSetupWizardOpen(false)}
+        prefill={
+          detailConnectionId && detailSchema && detailSourceName
+            ? {
+                connectionId: detailConnectionId,
+                schema: detailSchema,
+                sourceName: detailSourceName
+              }
+            : undefined
         }
       />
 
@@ -811,6 +837,7 @@ export function RowPolicyView() {
                   boundaryPlacement="footnote"
                   predicateLayout="stacked"
                   collapseUniformAllRows
+                  hideAllRowAgents
                   subjectRowLayout="columns"
                   unionHeading="有效行授予"
                   agentsHeading="各 Agent 最终行约束"

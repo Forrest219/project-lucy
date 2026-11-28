@@ -240,6 +240,13 @@ export function RoleRowPolicyPanel({
     }
     return !catalogOnlyQuery.isPending && !catalogOnlyQuery.isError;
   };
+  const templateListLoadingAt = (index: number): boolean => {
+    const identity = tableIdentities[index] ?? null;
+    if (identity && isCompleteIdentity(identity)) {
+      return Boolean(templateQueries[index]?.isPending);
+    }
+    return Boolean(catalogOnlyQuery.isPending);
+  };
 
   function setTableTemplate(table: TableGrant, templateName: string | undefined) {
     // 只改模板引用，**不动内联谓词**：切到「直接写条件」不丢已写的内容，
@@ -385,6 +392,7 @@ export function RoleRowPolicyPanel({
                 value={templateName}
                 onChange={(name) => setTableTemplate(table, name)}
                 disabled={disabled || templateQueryFailed}
+                loading={templateListLoadingAt(tableIndex)}
                 id={`row-policy-template-${key}`}
               />
               {unavailableReason ? (
@@ -400,6 +408,9 @@ export function RoleRowPolicyPanel({
                     roleIds={entry?.preview?.roleIds}
                     finalRowsByAgent={entry?.preview?.finalRowsByAgent}
                     unavailableReason={unavailableReason}
+                    thisRoleHasRowConditions={hasPolicy}
+                    thisRoleTemplateName={templateName}
+                    thisRoleInlinePredicates={table.predicates}
                     footer={
                       entry?.preview ? (
                         <p className="text-xs text-fg-muted notranslate" translate="no">

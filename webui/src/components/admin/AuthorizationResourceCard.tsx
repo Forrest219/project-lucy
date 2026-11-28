@@ -24,6 +24,16 @@ function rowGrantKindLabel(grant: AuthorizationRowGrantPreview | undefined): str
   return "受限行";
 }
 
+/** Phase 0 D — tools that refuse on scoped / protected sources without a wrapped query path. */
+const UNWRAPPED_SCOPED_TOOLS = new Set(["lucy_read_source", "lucy_freshness"]);
+
+export const AUTHORIZATION_UNWRAPPED_SCOPED_NOTE = "受保护源上不能取数（需包装查询工具）";
+
+function needsUnwrappedScopedNote(capability: AuthorizationResourceTable["capabilities"][number]): boolean {
+  if (!UNWRAPPED_SCOPED_TOOLS.has(capability.tool)) return false;
+  return capability.rowGrant?.kind === "scoped";
+}
+
 function toolCells(table: AuthorizationResourceTable) {
   return table.capabilities.map((capability) => (
     <li key={capability.tool} className="flex flex-wrap gap-2 text-[13px]">
@@ -36,6 +46,11 @@ function toolCells(table: AuthorizationResourceTable) {
       {capability.finalRows ? (
         <span className="text-fg-muted">
           {`最终行约束：${rowGrantKindLabel(capability.finalRows)}`}
+        </span>
+      ) : null}
+      {needsUnwrappedScopedNote(capability) ? (
+        <span className="text-warning-strong" data-testid="authorization-unwrapped-scoped-note">
+          {AUTHORIZATION_UNWRAPPED_SCOPED_NOTE}
         </span>
       ) : null}
     </li>
