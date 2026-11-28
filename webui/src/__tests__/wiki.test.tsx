@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MarkdownPreview } from "../components/MarkdownPreview";
+import { confirmApi } from "../components/ui";
 import { WikiEditor } from "../pages/WikiEditor";
 import { nextNewNoteKey } from "../lib/slRef";
 import type { WikiAccessListEntry, WikiAclState, WikiDirectorySummary } from "../lib/types";
@@ -1257,7 +1258,10 @@ describe("WikiEditor Edit Mode (P0)", () => {
 
   it("prompts before cancelling dirty edit mode and then restores the saved body", async () => {
     vi.stubGlobal("fetch", buildFetchMock());
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const confirmSpy = vi
+      .spyOn(confirmApi, "requestConfirm")
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true);
     renderWiki("/wiki?key=global%2Fsuperstore-analysis-playbook.md");
 
     fireEvent.click(await screen.findByTestId("wiki-edit-button"));
@@ -1265,7 +1269,7 @@ describe("WikiEditor Edit Mode (P0)", () => {
     fireEvent.change(textarea, { target: { value: "# Unsaved\n\nDraft" } });
 
     fireEvent.click(await screen.findByTestId("wiki-back-to-read"));
-    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(confirmSpy).toHaveBeenCalledTimes(1));
     expect(screen.getByTestId("wiki-layout")).toHaveAttribute("data-mode", "edit");
 
     fireEvent.click(await screen.findByTestId("wiki-back-to-read"));
@@ -1279,7 +1283,10 @@ describe("WikiEditor Edit Mode (P0)", () => {
   it("prompts before navigating away from a dirty document", async () => {
     const fetchMock = buildFetchMock();
     vi.stubGlobal("fetch", fetchMock);
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const confirmSpy = vi
+      .spyOn(confirmApi, "requestConfirm")
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true);
     renderWiki("/wiki?key=global%2Fsuperstore-analysis-playbook.md");
 
     fireEvent.click(await screen.findByTestId("wiki-edit-button"));
@@ -1293,7 +1300,7 @@ describe("WikiEditor Edit Mode (P0)", () => {
       target: { value: "Financial playbook" }
     });
     fireEvent.click(tree.getByRole("button", { name: /Financial playbook/ }));
-    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(confirmSpy).toHaveBeenCalledTimes(1));
     expect(screen.getByTestId("wiki-layout")).toHaveAttribute(
       "data-key",
       "global/superstore-analysis-playbook.md"
@@ -1309,8 +1316,8 @@ describe("WikiEditor Edit Mode (P0)", () => {
         "data-key",
         "kx/financial-analysis-playbook.md"
       );
+      expect(screen.getByTestId("wiki-layout")).toHaveAttribute("data-mode", "read");
     });
-    expect(screen.getByTestId("wiki-layout")).toHaveAttribute("data-mode", "read");
   });
 });
 

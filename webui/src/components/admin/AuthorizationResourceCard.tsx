@@ -74,89 +74,83 @@ export function AuthorizationResourceCard({ summary }: { summary: AuthorizationS
                   {schema.schema}
                 </span>
               </h5>
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-[13px]">
-                  <caption className="sr-only notranslate" translate="no">
-                    该连接与 Schema 下的表授权
-                  </caption>
-                  <thead>
-                    <tr className="border-b text-left">
-                      <th scope="col" className="py-1 pr-3">
-                        表
-                      </th>
-                      <th scope="col" className="py-1 pr-3">
-                        角色来源
-                      </th>
-                      <th scope="col" className="py-1 pr-3">
-                        数据能力
-                      </th>
-                      <th scope="col" className="py-1">
-                        操作
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {schema.tables.map((table) => (
-                      <tr
-                        key={table.sourceKey}
-                        className="border-b align-top"
-                        data-testid="authorization-resource-row"
-                        data-source-key={table.sourceKey}
-                      >
-                        <td className="py-1 pr-3">
-                          <div className="notranslate font-mono" translate="no">
-                            {table.sourceName}
-                          </div>
-                          <div className="notranslate text-[12px] text-fg-muted" translate="no">
-                            {table.physicalTable}
-                          </div>
-                        </td>
-                        <td className="py-1 pr-3">
-                          {table.roleIds.length > 0 ? (
-                            <ul className="grid gap-0.5">
-                              {table.roleIds.map((roleId) => (
-                                <li key={roleId}>
-                                  <span className="notranslate font-mono" translate="no">
-                                    {roleId}
-                                  </span>
-                                </li>
-                              ))}
-                            </ul>
-                          ) : (
-                            <span className="text-fg-muted">旧 ACL（无角色来源）</span>
-                          )}
-                        </td>
-                        <td className="py-1 pr-3">
-                          <ul className="grid gap-0.5">{toolCells(table)}</ul>
-                          <p
-                            className="text-[12px] text-fg-muted"
-                            data-testid="authorization-row-summary"
-                          >
-                            {table.rowSummary.constraintSummary}
-                          </p>
-                        </td>
-                        <td className="py-1">
-                          {table.playgroundUrl ? (
-                            <a
-                              className="underline"
-                              href={table.playgroundUrl}
-                              data-testid="authorization-playground-link"
-                            >
-                              {"在 "}
-                              <span className="notranslate" translate="no">
-                                MCP
-                              </span>
-                              {" 调试台预览"}
-                            </a>
-                          ) : (
-                            <span className="text-fg-muted">—</span>
-                          )}
-                        </td>
+              <section className="pl-data-grid-frame">
+                <div className="pl-data-grid-scroll">
+                  <table className="pl-data-grid pl-data-table w-full">
+                    <caption className="sr-only notranslate" translate="no">
+                      该连接与 Schema 下的表授权
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">表</th>
+                        <th scope="col">角色来源</th>
+                        <th scope="col">数据能力</th>
+                        <th scope="col">操作</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {schema.tables.map((table) => (
+                        <tr
+                          key={table.sourceKey}
+                          className="align-top"
+                          data-testid="authorization-resource-row"
+                          data-source-key={table.sourceKey}
+                        >
+                          <td>
+                            <div className="notranslate font-mono" translate="no">
+                              {table.sourceName}
+                            </div>
+                            <div className="notranslate text-[12px] text-fg-muted" translate="no">
+                              {table.physicalTable}
+                            </div>
+                          </td>
+                          <td>
+                            {table.roleIds.length > 0 ? (
+                              <ul className="grid gap-0.5">
+                                {table.roleIds.map((roleId) => (
+                                  <li key={roleId}>
+                                    <span className="notranslate font-mono" translate="no">
+                                      {roleId}
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : (
+                              <span className="text-fg-muted">旧 ACL（无角色来源）</span>
+                            )}
+                          </td>
+                          <td>
+                            <ul className="grid gap-0.5">{toolCells(table)}</ul>
+                            <p
+                              className="text-[12px] text-fg-muted"
+                              data-testid="authorization-row-summary"
+                            >
+                              {table.rowSummary.constraintSummary}
+                            </p>
+                          </td>
+                          <td>
+                            {table.playgroundUrl ? (
+                              <a
+                                className="underline"
+                                href={table.playgroundUrl}
+                                data-testid="authorization-playground-link"
+                              >
+                                {"在 "}
+                                <span className="notranslate" translate="no">
+                                  MCP
+                                </span>
+                                {" 调试台预览"}
+                              </a>
+                            ) : (
+                              <span className="text-fg-muted">—</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
             </div>
           ))}
         </div>

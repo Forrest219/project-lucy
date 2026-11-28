@@ -288,7 +288,7 @@ export function SchemaStructurePrep({
     <section className="pl-drawer-body" aria-label={showAddedStatus ? "完成" : "准备表结构"}>
       {showAddedStatus ? (
         <p
-          className="text-sm font-semibold text-green-700 notranslate"
+          className="text-sm font-semibold text-success-strong notranslate"
           translate="no"
           data-testid="add-schema-success-message"
         >

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { PageHeader } from "../../components/PageHeader";
+import { requestConfirm } from "../../components/ui";
 import { apiDelete, apiGet, apiPatch, apiPost, ApiError } from "../../lib/apiClient";
 import { useAuth } from "../../lib/auth";
 import {
@@ -902,13 +903,18 @@ function AccountDrawer({
                   type="button"
                   className="pl-btn pl-btn--ghost"
                   onClick={() => {
-                    if (
-                      window.confirm(
-                        `确定移除登录账户 ${row.id} 的本地密码？该账户之后使用单点登录登录。`
-                      )
-                    ) {
-                      onPatch({ removeLocalPassword: true });
-                    }
+                    void requestConfirm({
+                      title: "确认移除本地密码",
+                      description: `确定移除登录账户 ${row.id} 的本地密码？该账户之后使用单点登录登录。`,
+                      impactItems: [
+                        `将移除登录账户 ${row.id} 的本地密码`,
+                        "该账户之后使用单点登录登录"
+                      ],
+                      confirmLabel: "确认移除本地密码",
+                      tone: "danger"
+                    }).then((ok) => {
+                      if (ok) onPatch({ removeLocalPassword: true });
+                    });
                   }}
                   data-testid={`oidc-password-remove-${row.id}`}
                 >

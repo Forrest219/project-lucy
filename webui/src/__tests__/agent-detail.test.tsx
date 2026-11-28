@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { confirmApi } from "../components/ui";
 import { AgentDetail, constraintsFromAgent, serializeConstraints } from "../pages/admin/AgentDetail";
 import {
   LUCY_ADMIN_WARNING_PRIMARY,
@@ -399,7 +400,7 @@ describe("AgentDetail", () => {
       return new Response(JSON.stringify({ ok: false, error: { code: "NOT_FOUND", message: url } }), { status: 404 });
     });
     vi.stubGlobal("fetch", fetchMock);
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+    vi.spyOn(confirmApi, "requestConfirm").mockResolvedValue(true);
 
     renderAgentDetail();
     fireEvent.click(await screen.findByRole("tab", { name: "Token" }));

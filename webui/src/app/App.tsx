@@ -17,6 +17,7 @@ import {
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { LoginPage } from "../pages/Login";
 import { AuthProvider, useAuth, useAuthOptional } from "../lib/auth";
+import { ConfirmDialogHost } from "../components/ui";
 import { useUiPageViewBeacon } from "./ui-usage-beacon";
 import { BrandMark } from "../components/BrandMark";
 import { useBranding } from "../lib/useBranding";
@@ -711,6 +712,7 @@ export function App() {
             />
           </Routes>
           <Toaster richColors position="bottom-right" />
+          <ConfirmDialogHost />
         </AuthProvider>
       </BrowserRouter>
     </QueryClientProvider>

@@ -55,30 +55,34 @@ export function FieldQuestions() {
       {isLoading ? <div className="pl-notice">加载中…</div> : null}
       {!isLoading && questions.length === 0 ? <div className="pl-empty-state">暂无现场提问</div> : null}
       {questions.length > 0 && (
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-border text-left text-fg-muted">
-              <th className="px-3 py-2">摘要</th>
-              <th className="px-3 py-2">次数</th>
-              <th className="px-3 py-2">语义版本</th>
-              <th className="px-3 py-2" />
-            </tr>
-          </thead>
-          <tbody>
-            {questions.map((item) => (
-              <tr key={item.id} className="border-b border-border">
-                <td className="px-3 py-2">{item.summary}</td>
-                <td className="px-3 py-2">{item.hit_count}</td>
-                <td className="px-3 py-2"><span translate="no">{item.source_map_version}</span></td>
-                <td className="px-3 py-2 text-right">
-                  <button type="button" className="pl-btn pl-btn--ghost text-sm" onClick={() => promote.mutate(item.id)}>
-                    收成用例
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <section className="pl-data-grid-frame" data-testid="field-questions-grid-frame">
+          <div className="pl-data-grid-scroll" data-testid="field-questions-grid-scroll">
+            <table className="pl-data-grid pl-data-table w-full" data-testid="field-questions-table">
+              <thead>
+                <tr>
+                  <th>摘要</th>
+                  <th>次数</th>
+                  <th>语义版本</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {questions.map((item) => (
+                  <tr key={item.id}>
+                    <td>{item.summary}</td>
+                    <td className="tabular-nums">{item.hit_count}</td>
+                    <td><span translate="no">{item.source_map_version}</span></td>
+                    <td className="text-right">
+                      <button type="button" className="pl-btn pl-btn--ghost text-sm" onClick={() => promote.mutate(item.id)}>
+                        收成用例
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
       {draft && (
         <section className="pl-panel">

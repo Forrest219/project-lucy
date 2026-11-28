@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Button, ConfirmDialog } from "../components/ui";
+import { Button, ConfirmDialog, ConfirmDialogHost, requestConfirm } from "../components/ui";
 
 afterEach(() => {
   cleanup();
@@ -70,5 +70,43 @@ describe("ConfirmDialog", () => {
     expect(confirm).toBeDisabled();
     fireEvent.change(screen.getByTestId("confirm-dialog-match-input"), { target: { value: "DELETE" } });
     expect(confirm).not.toBeDisabled();
+  });
+});
+
+describe("requestConfirm bridge", () => {
+  it("resolves false when host is not mounted", async () => {
+    await expect(
+      requestConfirm({
+        title: "确认",
+        description: "无宿主",
+        confirmLabel: "确认"
+      })
+    ).resolves.toBe(false);
+  });
+
+  it("opens ConfirmDialogHost and resolves on confirm / cancel", async () => {
+    render(<ConfirmDialogHost />);
+
+    const pending = requestConfirm({
+      title: "确认离开",
+      description: "有未保存修改",
+      confirmLabel: "确认离开",
+      tone: "warning"
+    });
+    expect(await screen.findByTestId("confirm-dialog")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("confirm-dialog-confirm"));
+    await expect(pending).resolves.toBe(true);
+
+    const cancelled = requestConfirm({
+      title: "确认删除",
+      description: "危险",
+      confirmLabel: "确认删除"
+    });
+    await screen.findByTestId("confirm-dialog");
+    fireEvent.click(screen.getByTestId("confirm-dialog-cancel"));
+    await expect(cancelled).resolves.toBe(false);
+    await waitFor(() => {
+      expect(screen.queryByTestId("confirm-dialog")).not.toBeInTheDocument();
+    });
   });
 });

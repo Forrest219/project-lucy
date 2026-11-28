@@ -36,6 +36,10 @@
   --token-color-danger-strong: #b42318;
   --token-color-diff-added-bg: #dcfce7;
   --token-color-diff-removed-bg: #fee2e2;
+  /* Terminal / raw-log surface (connection test logs, etc.) */
+  --token-color-terminal-bg: #020617;
+  --token-color-terminal-fg: #f1f5f9;
+  --token-color-terminal-muted: #94a3b8;
   --token-radius-xs: 2px;
   --token-radius-sm: 5px;
   --token-radius-md: 8px;
@@ -79,6 +83,9 @@
   --color-success-strong: var(--token-color-success-strong);
   --color-danger-soft: var(--token-color-danger-soft);
   --color-danger-strong: var(--token-color-danger-strong);
+  --color-terminal-bg: var(--token-color-terminal-bg);
+  --color-terminal-fg: var(--token-color-terminal-fg);
+  --color-terminal-muted: var(--token-color-terminal-muted);
 
   --radius-xs: var(--token-radius-xs);
   --radius-sm: var(--token-radius-sm);
@@ -252,7 +259,7 @@
     display: block;
     width: max-content;
     font-size: 0.75rem;
-    color: var(--token-color-fg-muted, #6b7280);
+    color: var(--token-color-fg-muted);
     letter-spacing: 0.01em;
     font-variant-numeric: tabular-nums;
     margin-top: 1px;
@@ -690,13 +697,10 @@
   .pl-btn--danger-ghost { @apply border border-transparent bg-transparent text-danger-strong hover:bg-danger-soft; }
   .pl-btn--sm { @apply h-7 px-2.5 text-xs; }
   .pl-btn--lg { @apply h-10 px-4 text-sm; }
-  /* M39 polish v2: 32px tall button used by the MCP 接入 section. The
-     `min-w-[7.5rem]` (120px) forces "复制 MCP 配置" (~113px) and
-     "查看配置" (~74px) to share a single, predictable width so the two
-     actions line up vertically and visually feel like one button group
-     instead of two unrelated components.
-     REQ-0123 Batch B will peel min-w into `.pl-mcp-actions .pl-btn--xs`. */
-  .pl-btn--xs { @apply h-8 min-w-[7.5rem] px-3 text-xs font-medium; }
+  /* M39 polish v2: 32px tall button used by the MCP 接入 section.
+     Global xs stays compact; MCP action group keeps aligned min-width. */
+  .pl-btn--xs { @apply h-8 px-3 text-xs font-medium; }
+  .pl-mcp-actions .pl-btn--xs { @apply min-w-[7.5rem]; }
   .pl-btn:disabled { @apply opacity-50 cursor-not-allowed; }
   /* A button blocked by a precondition stays focusable (it must be able to
      show the reason on hover and on focus), so it cannot use the native
@@ -1564,11 +1568,11 @@
   .pl-raw-log-toolbar { @apply flex flex-wrap items-center justify-between gap-2 rounded-md border border-border-default bg-bg-base px-3 py-2; }
   .pl-raw-log-toolbar code { @apply overflow-auto whitespace-pre-wrap font-mono text-xs text-fg-default; }
   .pl-raw-log-actions { @apply flex flex-wrap items-center gap-2; }
-  .pl-raw-log-frame { @apply h-72 overflow-auto rounded-md border border-border-strong bg-slate-950 p-3 font-mono text-xs text-slate-100; }
+  .pl-raw-log-frame { @apply h-72 overflow-auto rounded-md border border-border-strong bg-terminal-bg p-3 font-mono text-xs text-terminal-fg; }
   .pl-raw-log-frame pre { @apply mb-3 border-0 bg-transparent p-0 whitespace-pre-wrap; }
   .pl-raw-log-frame pre:last-child { @apply mb-0; }
-  .pl-raw-log-frame pre span { @apply mb-1 block font-sans text-[11px] font-semibold uppercase tracking-wider text-slate-400; }
-  .pl-raw-log-placeholder { @apply text-slate-300; }
+  .pl-raw-log-frame pre span { @apply mb-1 block font-sans text-[11px] font-semibold uppercase tracking-wider text-terminal-muted; }
+  .pl-raw-log-placeholder { @apply text-terminal-muted; }
 
   /* 通知 */
   .pl-notice { @apply text-sm text-fg-muted; }
@@ -3150,7 +3154,7 @@
     align-items: center;
     justify-content: center;
     padding: 16px;
-    background-color: #f4f5f7;
+    background-color: var(--token-color-bg-muted);
     background-image:
       radial-gradient(circle at 1px 1px, rgba(24, 30, 37, 0.08) 1px, transparent 0),
       radial-gradient(80% 60% at 50% 100%, rgba(255, 90, 61, 0.14), transparent 70%);

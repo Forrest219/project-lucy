@@ -201,7 +201,7 @@ export function CaseEditor() {
 
       {/* Diff preview */}
       {diffPreview && (
-        <div className="border border-border rounded p-4 grid gap-3">
+        <div className="border border-border-default rounded p-4 grid gap-3">
           <div className="flex items-center justify-between">
             <span className="font-medium text-sm">变更预览</span>
             <div className="flex gap-2">
@@ -228,7 +228,7 @@ export function CaseEditor() {
       )}
 
       {/* Tabs */}
-      <div className="flex gap-1 border-b border-border">
+      <div className="flex gap-1 border-b border-border-default">
         {tabs.map((t) => (
           <button
             key={t.key}
@@ -251,7 +251,7 @@ export function CaseEditor() {
         {activeTab === "meta" && (
           <div className="grid gap-4 max-w-lg">
             <div className="grid gap-1">
-              <label className="text-sm font-medium">Case ID {isNew && <span className="text-red-500">*</span>}</label>
+              <label className="text-sm font-medium">Case ID {isNew && <span className="text-danger-strong">*</span>}</label>
               <input className="pl-input" value={form.id} onChange={field("id")} placeholder="superstore-discount-001" readOnly={!isNew} />
             </div>
             <div className="grid gap-1">
@@ -303,7 +303,7 @@ export function CaseEditor() {
         {activeTab === "question" && (
           <div className="grid gap-4 max-w-lg">
             <div className="grid gap-1">
-              <label className="text-sm font-medium">question <span className="text-red-500">*</span></label>
+              <label className="text-sm font-medium">question <span className="text-danger-strong">*</span></label>
               <textarea className="pl-input min-h-[80px]" value={form.question ?? ""} onChange={field("question")} />
             </div>
             <div className="grid gap-1">
@@ -475,12 +475,12 @@ export function CaseEditor() {
           <div className="grid gap-4">
             <p className="text-sm text-fg-muted">SQL 断言列表（type / value / reason）</p>
             {(form.sql_assertions ?? []).map((assertion, idx) => (
-              <div key={idx} className="border border-border rounded p-4 grid gap-3">
+              <div key={idx} className="border border-border-default rounded p-4 grid gap-3">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-medium">断言 #{idx + 1}</span>
                   <button
                     type="button"
-                    className="pl-btn pl-btn--ghost text-xs text-red-500"
+                    className="pl-btn pl-btn--danger-ghost text-xs"
                     onClick={() => setForm((p) => ({ ...p, sql_assertions: (p.sql_assertions ?? []).filter((_, i) => i !== idx) }))}
                   >
                     删除
@@ -561,12 +561,12 @@ export function CaseEditor() {
           <div className="grid gap-4">
             <p className="text-sm text-fg-muted">结果断言列表</p>
             {(form.result_assertions ?? []).map((assertion, idx) => (
-              <div key={idx} className="border border-border rounded p-4 grid gap-3">
+              <div key={idx} className="border border-border-default rounded p-4 grid gap-3">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-medium">断言 #{idx + 1}</span>
                   <button
                     type="button"
-                    className="pl-btn pl-btn--ghost text-xs text-red-500"
+                    className="pl-btn pl-btn--danger-ghost text-xs"
                     onClick={() => setForm((p) => ({ ...p, result_assertions: (p.result_assertions ?? []).filter((_, i) => i !== idx) }))}
                   >
                     删除
@@ -709,7 +709,7 @@ export function CaseEditor() {
         {activeTab === "raw" && (
           <div className="grid gap-2">
             <p className="text-sm text-fg-muted">编辑完整 EvalCase JSON；用于保留或修改表单尚未建模的字段。</p>
-            {rawError && <div className="text-sm text-red-500">{rawError}</div>}
+            {rawError && <div className="text-sm text-danger-strong">{rawError}</div>}
             <textarea
               className="pl-input font-mono text-xs min-h-[420px]"
               value={rawText}

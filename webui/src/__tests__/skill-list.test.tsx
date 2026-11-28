@@ -5,6 +5,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { confirmApi } from "../components/ui";
 import { SkillList } from "../pages/skills/SkillList";
 import type { SkillAsset, SkillWritePreview } from "../lib/skills";
 
@@ -137,7 +138,7 @@ describe("unified Skill workbench", () => {
 
   it("locks identity, protects dirty edits, and only writes after a successful preflight", async () => {
     const fetchMock = stubApis();
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const confirm = vi.spyOn(confirmApi, "requestConfirm").mockResolvedValue(false);
     renderPage();
     fireEvent.click(await screen.findByTestId("skill-edit"));
     expect(screen.getByTestId("skill-metadata-toggle")).toHaveAttribute("aria-expanded", "false");
@@ -148,7 +149,7 @@ describe("unified Skill workbench", () => {
     expect(screen.getByTestId("skill-dirty")).toHaveTextContent("有未保存修改");
 
     fireEvent.click(screen.getByTestId("skill-cancel-edit"));
-    expect(confirm).toHaveBeenCalled();
+    await waitFor(() => expect(confirm).toHaveBeenCalled());
     expect(screen.getByTestId("skill-editor-form")).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId("skill-save"));

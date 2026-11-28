@@ -38,7 +38,7 @@ export function AuthorizationHeadline({ summary }: { summary: AuthorizationSumma
     <div className="grid gap-2" data-testid="authorization-headline">
       {summaryContext.candidateOnly ? (
         <p
-          className="rounded border border-amber-300 bg-amber-50 px-2 py-1 text-[13px] text-amber-900"
+          className="rounded border border-warning-strong bg-warning-soft px-2 py-1 text-[13px] text-warning-strong"
           data-testid="authorization-candidate-notice"
         >
           候选预览，尚未生效。该摘要来自内存中的草稿，未写入配置。
@@ -87,7 +87,7 @@ export function AuthorizationHeadline({ summary }: { summary: AuthorizationSumma
 
       {partial ? (
         <div
-          className="rounded border border-amber-300 bg-amber-50 px-2 py-1 text-[13px] text-amber-900"
+          className="rounded border border-warning-strong bg-warning-soft px-2 py-1 text-[13px] text-warning-strong"
           data-testid="authorization-partial-notice"
         >
           <p>部分角色解析失败，以下是已解析集合，不等于完整授权。</p>

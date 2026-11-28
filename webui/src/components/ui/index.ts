@@ -9,6 +9,12 @@ export {
   type ConfirmDialogProps,
   type ConfirmDialogTone
 } from "./ConfirmDialog";
+export {
+  ConfirmDialogHost,
+  confirmApi,
+  requestConfirm,
+  type RequestConfirmOptions
+} from "./confirmBridge";
 
 export { PageHeader, type PageHeaderProps } from "../PageHeader";
 export { AsyncRegion, asyncStatus, useDelayedFlag, ASYNC_REGION_HINT_DELAY_MS, type AsyncRegionStatus } from "../AsyncRegion";

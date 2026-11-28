@@ -168,7 +168,7 @@ export function RunDetail() {
       />
 
       {/* Summary */}
-      <div className="border border-border rounded p-4 grid gap-2 text-sm">
+      <div className="border border-border-default rounded p-4 grid gap-2 text-sm">
         <div className="flex flex-wrap gap-4">
           <span><span className="text-fg-muted">Domain：</span>{run.domain}</span>
           <span><span className="text-fg-muted">开始：</span>{new Date(run.startedAt).toLocaleString("zh-CN")}</span>
@@ -199,7 +199,7 @@ export function RunDetail() {
         {totalCases > 0 && (
           <div className="w-full bg-bg-muted rounded-full h-2 mt-1">
             <div
-              className="bg-green-500 h-2 rounded-full"
+              className="bg-success h-2 rounded-full"
               style={{ width: `${passRate}%` }}
             />
           </div>
@@ -208,7 +208,7 @@ export function RunDetail() {
 
       {/* Live progress indicator */}
       {(run.status === "running" || run.status === "queued") && sseProgress && (
-        <div className="border border-border rounded p-3 text-sm bg-bg-muted/30">
+        <div className="border border-border-default rounded p-3 text-sm bg-bg-muted/30">
           <span className="text-fg-muted">正在运行：</span>
           <span className="font-mono">{sseProgress.caseId}</span>
           <span className="text-fg-muted ml-2">
@@ -217,7 +217,7 @@ export function RunDetail() {
         </div>
       )}
 
-      <div className="border border-border rounded p-4 grid gap-3">
+      <div className="border border-border-default rounded p-4 grid gap-3">
         <div className="flex items-center justify-between gap-3">
           <p className="font-medium text-sm mb-0">Run 对比</p>
           <select
@@ -240,28 +240,30 @@ export function RunDetail() {
               <span>已修复 {compareData.summary.fixed}</span>
               <span>无变化 {compareData.summary.unchanged}</span>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="border-b border-border text-left text-fg-muted">
-                    <th className="px-3 py-2">Case ID</th>
-                    <th className="px-3 py-2">对比 Run</th>
-                    <th className="px-3 py-2">当前 Run</th>
-                    <th className="px-3 py-2">变化</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {compareData.byCase.map((item) => (
-                    <tr key={item.caseId} className="border-b border-border">
-                      <td className="px-3 py-2 font-mono">{item.caseId}</td>
-                      <td className="px-3 py-2">{item.left ?? "—"}</td>
-                      <td className="px-3 py-2">{item.right ?? "—"}</td>
-                      <td className="px-3 py-2">{DELTA_LABELS[item.delta] ?? item.delta}</td>
+            <section className="pl-data-grid-frame" data-testid="run-compare-grid-frame">
+              <div className="pl-data-grid-scroll" data-testid="run-compare-grid-scroll">
+                <table className="pl-data-grid pl-data-table w-full" data-testid="run-compare-table">
+                  <thead>
+                    <tr>
+                      <th>Case ID</th>
+                      <th>对比 Run</th>
+                      <th>当前 Run</th>
+                      <th>变化</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {compareData.byCase.map((item) => (
+                      <tr key={item.caseId}>
+                        <td className="font-mono">{item.caseId}</td>
+                        <td>{item.left ?? "—"}</td>
+                        <td>{item.right ?? "—"}</td>
+                        <td>{DELTA_LABELS[item.delta] ?? item.delta}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
           </div>
         ) : (
           <div className="text-xs text-fg-muted">选择一个历史 run 后查看 regressed / fixed / unchanged。</div>
@@ -272,13 +274,15 @@ export function RunDetail() {
       {results.length > 0 && (
         <div>
           <p className="font-medium mb-3">Case 明细</p>
-          <table className="w-full text-sm">
+          <section className="pl-data-grid-frame" data-testid="run-cases-grid-frame">
+            <div className="pl-data-grid-scroll" data-testid="run-cases-grid-scroll">
+          <table className="pl-data-grid pl-data-table w-full" data-testid="run-cases-table">
             <thead>
-              <tr className="border-b border-border text-left text-xs text-fg-muted">
-                <th className="px-3 py-2">Case ID</th>
-                <th className="px-3 py-2">结果</th>
-                <th className="px-3 py-2">语句</th>
-                <th className="px-3 py-2">耗时</th>
+              <tr>
+                <th>Case ID</th>
+                <th>结果</th>
+                <th>语句</th>
+                <th>耗时</th>
               </tr>
             </thead>
             <tbody>
@@ -291,24 +295,24 @@ export function RunDetail() {
                 return (
                   <Fragment key={c.caseId}>
                     <tr
-                      className="border-b border-border hover:bg-bg-muted/50 cursor-pointer"
+                      className="cursor-pointer"
                       onClick={() => setExpandedCase(expandedCase === c.caseId ? null : c.caseId)}
                     >
-                      <td className="px-3 py-2 font-mono text-xs">{c.caseId}</td>
-                      <td className="px-3 py-2">
+                      <td className="font-mono text-xs">{c.caseId}</td>
+                      <td>
                         <span className={`pl-status-badge ${isUnanswered ? "pl-status-partial" : isPassed ? "pl-status-done" : "pl-status-validation_failed"}`}>
                           {outcomeLabel}
                         </span>
                       </td>
-                      <td className="px-3 py-2 text-xs text-fg-muted">
+                      <td className="text-xs text-fg-muted">
                         {c.policyStatus === "noncompliant" ? "语句不合规" : c.policyStatus === "compliant" ? "语句合规" : "—"}
                       </td>
-                      <td className="px-3 py-2 text-xs text-fg-muted">
+                      <td className="text-xs text-fg-muted tabular-nums">
                         {c.durationMs ? `${(c.durationMs / 1000).toFixed(1)}s` : "—"}
                       </td>
                     </tr>
                     {expandedCase === c.caseId && (
-                      <tr className="border-b border-border bg-bg-muted/20">
+                      <tr className="bg-bg-muted/20">
                         <td colSpan={4} className="px-4 py-3">
                           <div className="grid gap-3 text-xs">
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -331,7 +335,7 @@ export function RunDetail() {
                             </div>
                             {c.errorMessage && (
                               <div>
-                                <span className="font-medium text-red-500">错误：</span>
+                                <span className="font-medium text-danger-strong">错误：</span>
                                 <span className="text-fg-muted ml-1">{c.errorMessage}</span>
                               </div>
                             )}
@@ -381,6 +385,8 @@ export function RunDetail() {
               })}
             </tbody>
           </table>
+            </div>
+          </section>
         </div>
       )}
 

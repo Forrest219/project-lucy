@@ -495,24 +495,28 @@ export function Monitor() {
         {fieldData?.bound === false ? (
           <p className="text-sm text-fg-muted mt-2">{fieldData.message}</p>
         ) : (
-          <table className="w-full text-sm mt-2">
-            <thead>
-              <tr className="text-left text-fg-muted">
-                <th>客户端</th>
-                <th>调用</th>
-                <th>错误率</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(fieldData?.rows ?? []).map((row) => (
-                <tr key={row.family}>
-                  <td>{row.family}</td>
-                  <td>{row.calls}</td>
-                  <td>{pct(row.errorRate)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <section className="pl-data-grid-frame mt-2" data-testid="monitor-field-grid-frame">
+            <div className="pl-data-grid-scroll" data-testid="monitor-field-grid-scroll">
+              <table className="pl-data-grid pl-data-table w-full" data-testid="monitor-field-table">
+                <thead>
+                  <tr>
+                    <th>客户端</th>
+                    <th>调用</th>
+                    <th>错误率</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(fieldData?.rows ?? []).map((row) => (
+                    <tr key={row.family}>
+                      <td>{row.family}</td>
+                      <td className="tabular-nums">{row.calls}</td>
+                      <td className="tabular-nums">{pct(row.errorRate)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
         )}
       </section>
 

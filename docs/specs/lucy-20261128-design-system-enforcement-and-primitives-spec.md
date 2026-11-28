@@ -3,15 +3,16 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | WebUI 设计系统强制落地与受限原语库 Spec |
-| 文档类型 / 版本 | Spec（前端设计系统治理与基础体验升级）／**v0.2** |
+| 文档类型 / 版本 | Spec（前端设计系统治理与基础体验升级）／**v0.3** |
 | 日期 / 目标版本 | 2026-11-28／产品线 `0.35.0`（`lucy-v0.35`）；目标版本 `v0.35.0` |
 | 需求编号 / 优先级 | **`REQ-0123`**（[`docs/backlog/README.md`](../backlog/README.md) · [正文](../backlog/entries/REQ-0123-design-system-enforcement.md)）／**P1**（不入核心问数分母） |
 | 阶段 | S3 |
-| 状态 | S3｜**v0.2**。基于 [UI/UE 交互评审报告 v1.1](../reviews/2026-11-28-webui-ui-ue-interaction-review.md)（基线 `8057bf76`）。**已入池**；**Batch A 终稿确权**（委托人 2026-11-28）；**开发授权已获得（仅 Batch A，2026-11-28）**；Batch A 实现已落工作树（门禁／蓝图／`<Button>`／`<ConfirmDialog>`），待提交与浏览器抽检。Batch B–D 未授权。测试台 NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
-| 授权边界 | **入池 ≠ 终稿确权 ≠ 开发授权**。本轮仅授权 Batch A（门禁 + 蓝图 + `<Button>` / `<ConfirmDialog>`）；禁止借 Batch A 改 Batch B–D 存量清零范围。本 Spec 不涉及主导航 IA 变更（不改 `navigation.ts`） |
+| 状态 | S3｜**v0.3**。基于 [UI/UE 交互评审报告 v1.1](../reviews/2026-11-28-webui-ui-ue-interaction-review.md)（基线 `8057bf76`）。**已入池**；**开发授权已获得（Batch A＋Batch B，2026-11-28）**；Batch A 已入库（`0447b97c`）；Batch B 止血已落工作树（R1／R2／R3＝0）；浏览器抽检 **PASS WITH GAP**（[笔记](../reviews/2026-11-28-req-0123-batch-a-b-browser-spotcheck.md)）。Batch C–D 未授权。测试台 NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 授权边界 | **入池 ≠ 终稿确权 ≠ 开发授权**。本轮授权 Batch A（含浏览器抽检）＋ Batch B（色板／裸表／confirm／btn-xs）；禁止借本授权扩到 Batch C–D。本 Spec 不涉及主导航 IA 变更（不改 `navigation.ts`） |
 | 关联评审与既有条目 | [UI/UE 评审报告 v1.1](../reviews/2026-11-28-webui-ui-ue-interaction-review.md) · 与既有 `REQ-030-044`／`REQ-030-045` 的关系见 §1.2（OQ-2 已裁：新建 REQ-0123 承接） |
 | 实施主体 | Lucy WebUI（`webui/src/`、`webui/scripts/`、`webui/docs/design-system/`）；不改 KTX、不改后端业务接口 |
 | 输出位置 | `docs/specs/lucy-20261128-design-system-enforcement-and-primitives-spec.md` |
+| 配对计划 | [Plan](../plans/lucy-20261128-design-system-enforcement-and-primitives-plan.md) |
 
 ### Changelog
 
@@ -19,16 +20,17 @@
 |---|---|
 | v0.1 | 2026-11-28 初稿：基于 `8057bf76` 源码评审与交叉审阅修订版，提出「受限原语库 + `lint:design-system` 存量只减不增门禁 + 新页蓝图 + `app.css` 分层」四层根治方案，不碰运行代码 |
 | v0.2 | 2026-11-28 委托人明示：入池新建 `REQ-0123`、批准 Batch A、**仅授权 Batch A**；闭合 OQ-1／OQ-2；OQ-3 延至 Batch C；Batch B 裸表合同收窄为「视觉接入 `.pl-data-grid`」（排序／吸顶／分页属 Batch C）；DS-R5 补按钮态白名单 |
+| v0.3 | 2026-11-28 委托人明示「B+A」：追加 **Batch B 开发授权** + Batch A 浏览器抽检 |
 
 ---
 
 ## 闭口层级
 
-- **层级**：功能合同 ＋ 前端工程治理门禁
-- **本条承诺**：通过沉淀薄封装 UI 原语库（`webui/src/components/ui/`）、上线 `lint:design-system` 静态门禁（存量基线只减不增）、建立新建页面蓝图（`25-new-page-blueprint.md`）并完成 Phase 1–3 存量清零，使新建与改版 WebUI 页面**天然遵循统一视觉与交互规范**，不再依赖人工自觉翻查 15 篇文档或事后应急返工。
-- **本条出口**：SC-01–SC-12 全部有可复现证据，其中所有用户可见面改动均须通过 `docs/qa/uat/CONVENTIONS.md` 规定的**真实前台浏览器 UAT ＋ 即时计时（与 API 耗时分列）**。
-- **不在本条出口**：引入重型第三方组件库（如 Ant Design / MUI）；改写后端业务逻辑或 MCP 协议；暗色主题（Dark Mode）切换；移动窄屏适配；主导航 IA 增删改（任何菜单变动仍须独立 IA 确认）。
-- **上线关系**：本条收口不表示可上线。
+- 层级：功能合同
+- 本条承诺：通过薄封装 UI 原语库、`lint:design-system` 存量只减不增门禁、新建页面蓝图与 Phase 1–3 存量清零，使新建与改版 WebUI 页面遵循统一视觉与交互规范（含前端工程治理门禁落地）。
+- 本条出口：SC-01–SC-12 全部有可复现证据；用户可见面改动须真实前台浏览器 UAT ＋ 即时计时（与 API 耗时分列）。
+- 不在本条出口：引入重型第三方组件库（如 Ant Design / MUI）；改写后端业务逻辑或 MCP 协议；暗色主题切换；移动窄屏适配；主导航 IA 增删改（仍须独立 IA 确认）。
+- 上线关系：本条收口不表示可上线。
 
 ---
 
@@ -36,11 +38,44 @@
 
 This feature follows [`webui/docs/00-product-terminology-standard.md`](../../webui/docs/00-product-terminology-standard.md).
 
+New terms:
+
+- None. `<Button>`、`<StatusPill>`、`<DataGrid>`、`<EmptyState>`、`<ConfirmDialog>`、`<SideDrawer>` / `<ModalDialog>` 均为内部前端组件名，不进入用户可见产品术语表。
+
 - **既有术语沿用**：`Schema Manifest`、`overlay`、`Agent`、`Token`、`Role`、`Skill`、`Catalog` 等全部沿用术语标准；DOM 节点继续按 `lint:terminology` 添加 `translate="no"` 与 `notranslate`。
 - **G3 前置硬约束**：`domain` 已在 `webui/docs/00-product-terminology-standard.md:958` 登记为 Skill 域的 Protected term。本方案 Phase 2 涉及 `eval/` 模块「`Domain` / `question`」等标签与 Placeholder 文案规范化时，**必须先在术语标准中登记或由委托人裁决中文主术语**，再修改 UI 文案与测试断言，禁止跳过术语登记直接替换。
-- **无新增产品概念**：本 Spec 新增的 `<Button>`、`<StatusPill>`、`<DataGrid>`、`<EmptyState>`、`<ConfirmDialog>`、`<SideDrawer>` / `<ModalDialog>` 均为内部前端组件名，不进入用户可见产品术语表。
 
----
+> 伪代码豁免：本条为前端原语与静态门禁治理，无独立业务算法主流程；组件行为由设计系统章节与实现承载。
+
+## 交互合同
+
+- 路由：/admin/tokens
+- 基准页：新模式：webui/docs/design-system/10-components-button.md
+- 一件事：Batch A 用受限原语 `<Button>`／`<ConfirmDialog>` 统一危险确认与主按钮形态，避免裸 HTML 按钮与临时对话框分叉。
+- 状态：首访：页内可见原有 Token 清单与主操作；空：不适用：本条 Batch A 不新造空列表合同；加载：清单加载中不伪装成无 Token；错误：读取失败可重试；0 条：不适用：空列表仍走既有页合同；成功：主按钮与确认框符合原语；部分：不适用：本条不引入分页部分态
+- 主动作：吊销／危险确认至多一个 primary；关闭与取消不做 primary
+- 决定信息：确认框写明后果；主按钮态可区分默认／危险／禁用。
+- 术语：已登记；组件名为内部实现名。
+- 台账：无新台账
+- 状态维度：按钮态与对话框开闭标明，同一状态维度不得互相否定。
+
+## 元素清单
+
+- E1｜/admin/tokens｜首访｜工具条｜主操作使用原语 Button
+- E2｜/admin/tokens｜加载｜清单区｜加载中不伪装成无 Token
+- E3｜/admin/tokens｜错误｜清单区｜读取失败可重试
+- E4｜/admin/tokens｜成功｜确认框｜危险操作经 ConfirmDialog
+- E5｜/admin/tokens｜主动作｜工具条｜危险确认至多一个 primary；取消非 primary
+- E6｜/admin/tokens｜决定信息｜确认框｜写明不可逆后果
+
+## 交互评审
+
+- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：通过
+- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：通过
+- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：通过
+- Q4 决定信息是否足够；截断或隐藏时能否看见原因：通过
+- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：通过
+- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：通过
 
 ## Design System Compliance
 
@@ -183,7 +218,7 @@ This feature follows [`webui/docs/00-product-terminology-standard.md`](../../web
 | 批次 | 定位 | 核心交付物 | 预计工作量 | 依赖与前置 |
 |---|---|---|---|---|
 | **Batch A（先建防线）** | 门禁 + 蓝图 + 最小原语 | `lint-design-system.mjs` + baseline 文件、`25-new-page-blueprint.md`、`AGENTS.md` 指针、`<Button>` + `<ConfirmDialog>` | 3–5 天 | **已授权（2026-11-28）**；立即可止住“新页自由发挥” |
-| **Batch B（Phase 1 止血）** | 存量高危与退化清零 | 替换 19 处非 Token 调色板 + 22 处 `border-border` + 1 处 `bg-bg`；**8 张裸业务表视觉迁入 `.pl-data-grid`（不含列排序／吸顶／分页合同）**；替换全部 14 处 `window.confirm`；修 `.pl-btn--xs` 外溢与 `.pl-btn--danger` hover | 1–2 周 | **未授权**；依赖 Batch A 的 `<Button>` / `<ConfirmDialog>` |
+| **Batch B（Phase 1 止血）** | 存量高危与退化清零 | 替换 19 处非 Token 调色板 + 22 处 `border-border` + 1 处 `bg-bg`；**8 张裸业务表视觉迁入 `.pl-data-grid`（不含列排序／吸顶／分页合同）**；替换全部 14 处 `window.confirm`；修 `.pl-btn--xs` 外溢与 `.pl-btn--danger` hover | 1–2 周 | **已授权并实现（2026-11-28）**；静态 R1／R2／R3＝0 |
 | **Batch C（Phase 2 体验升级）** | 网格 + 异步 + 提示词 | `<DataGrid>`（吸顶 + 列排序 + 对齐 + 分页）落地 5 个高频页；`AsyncRegion` 替换 25 处 `加载中…`；`<EmptyState>` 补 Next-Step；过 G3 术语登记后统一 Placeholder | 2–3 周 | **未授权**；术语改动前先过 `00-product-terminology-standard.md`（G3／OQ-3） |
 | **Batch D（Phase 3 架构收口）** | 样式解体与浮层/徽章收口 | `<StatusPill>` 收敛 12+ 套 Badge；`<SideDrawer>`/`<ModalDialog>` 收敛 9 套浮层并清除 `z-[70]`/`z-[60]`；拆分 `app.css`；`CommandPalette` + `/` 快捷键增强 | 2 周 | **未授权**；可按子模块分 PR 滚动合入 |
 

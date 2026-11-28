@@ -8,6 +8,7 @@ import { RenewTokenDialog } from "../../components/admin/RenewTokenDialog";
 import { DiffViewer } from "../../components/DiffViewer";
 import { PageHeader } from "../../components/PageHeader";
 import { PolicyDegradeNotice } from "../../components/PolicyDegradeBanner";
+import { requestConfirm } from "../../components/ui";
 import { apiGet, apiPatch, apiDelete, ApiError, userFacingApiErrorMessage } from "../../lib/apiClient";
 import { copyTextWithToast } from "../../lib/clipboard";
 import type {
@@ -709,7 +710,6 @@ export function AgentDetail() {
   const deleteMutation = useMutation({
     mutationFn: async () => {
       const preview = await apiDelete<{ baseObjectVersion?: string; previewToken?: string; compileInputsDigest?: string }>(`/api/admin/agents/${userId}`, { dryRun: true });
-      if (!window.confirm(`确认删除 Agent ${userId}？其凭据将被撤销。`)) return null;
       const binding = extractRacsPreviewBinding(preview);
       const operationId = binding ? newRolesAgentOperationId() : undefined;
       if (operationId) { writeInflightOperationIdRef.current = operationId; writeKindRef.current = "delete"; }
@@ -752,18 +752,41 @@ export function AgentDetail() {
     onError: (err: Error) => toast.error(err.message)
   });
 
-  function handleDelete() {
+  async function handleDelete() {
+    const ok = await requestConfirm({
+      title: "确认删除 Agent",
+      description: `确认删除 Agent ${userId}？其凭据将被撤销。`,
+      impactItems: [`将删除 Agent ${userId}`, "其凭据将被撤销"],
+      confirmLabel: `确认删除 ${userId}`,
+      tone: "danger"
+    });
+    if (!ok) return;
     deleteMutation.mutate();
   }
 
-  function handleRevokeToken(label: string) {
-    if (!confirm(`确定要撤销 token "${label}" 吗？`)) return;
+  async function handleRevokeToken(label: string) {
+    const ok = await requestConfirm({
+      title: "确认撤销 Token",
+      description: `确定要撤销 token "${label}" 吗？`,
+      impactItems: [`将撤销 Token「${label}」`, "新请求将立即拒绝"],
+      confirmLabel: `确认撤销 ${label}`,
+      tone: "danger"
+    });
+    if (!ok) return;
     revokeTokenMutation.mutate(label);
   }
 
-  function handleBulkRevoke() {
+  async function handleBulkRevoke() {
     if (selectedTokenLabels.length === 0) return;
-    if (!confirm(`确定要撤销选中的 ${selectedTokenLabels.length} 个 Token 吗？`)) return;
+    const count = selectedTokenLabels.length;
+    const ok = await requestConfirm({
+      title: "确认批量撤销 Token",
+      description: `确定要撤销选中的 ${count} 个 Token 吗？`,
+      impactItems: [`将撤销 ${count} 个 Token`, "新请求将立即拒绝"],
+      confirmLabel: `确认撤销 ${count} 个 Token`,
+      tone: "danger"
+    });
+    if (!ok) return;
     bulkRevokeMutation.mutate(selectedTokenLabels);
   }
 
@@ -1217,7 +1240,7 @@ export function AgentDetail() {
                       : names;
                     const groupKey = group ? `${group.connectionId}\0${group.schema}` : "";
                     return (
-                    <li key={idx} className="grid gap-2 rounded-md border border-border p-3">
+                    <li key={idx} className="grid gap-2 rounded-md border border-border-default p-3">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-sm font-medium">行限制 {idx + 1}</span>
                         <button

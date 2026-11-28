@@ -302,7 +302,7 @@ export function RemoveSchemaDrawer({ connection, schema, open, onClose }: Remove
 
         {step === "success" && (
           <section className="pl-drawer-body" aria-label="完成">
-            <p className="text-sm font-semibold text-green-700 notranslate" translate="no" data-testid="remove-schema-success-message">
+            <p className="text-sm font-semibold text-success-strong notranslate" translate="no" data-testid="remove-schema-success-message">
               ✓ 已移除 Schema：<code className="notranslate" translate="no">{schema}</code>
             </p>
             <p className="text-sm notranslate" translate="no">

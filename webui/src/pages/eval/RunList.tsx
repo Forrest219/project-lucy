@@ -115,10 +115,10 @@ export function RunList() {
 
       {/* Trigger dialog */}
       {showTrigger && (
-        <div className="border border-border rounded p-5 grid gap-4 max-w-lg bg-bg-muted/30">
+        <div className="border border-border-default rounded p-5 grid gap-4 max-w-lg bg-bg-muted/30">
           <h2 className="font-medium">触发一次 <span className="notranslate" translate="no">Eval Run</span></h2>
           <div className="grid gap-1">
-            <label className="text-sm font-medium">Domain <span className="text-red-500">*</span></label>
+            <label className="text-sm font-medium">Domain <span className="text-danger-strong">*</span></label>
             <select
               className="pl-input"
               value={triggerForm.domain}
@@ -142,7 +142,7 @@ export function RunList() {
           </div>
           {triggerForm.caseSelectionMode === "ids" && (
             <div className="grid gap-1">
-              <label className="text-sm font-medium">Case ID <span className="text-red-500">*</span></label>
+              <label className="text-sm font-medium">Case ID <span className="text-danger-strong">*</span></label>
               <select
                 className="pl-input"
                 value={triggerForm.selectedCaseId}
@@ -202,62 +202,64 @@ export function RunList() {
       ) : runs.length === 0 ? (
         <div className="pl-notice">暂无 run 记录</div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border text-left text-xs text-fg-muted">
-                <th className="px-3 py-2">Run ID</th>
-                <th className="px-3 py-2">Domain</th>
-                <th className="px-3 py-2">状态</th>
-                <th className="px-3 py-2">通过率</th>
-                <th className="px-3 py-2">开始时间</th>
-                <th className="px-3 py-2">触发原因</th>
-              </tr>
-            </thead>
-            <tbody>
-              {runs.map((run) => (
-                <tr
-                  key={run.id}
-                  className="border-b border-border hover:bg-bg-muted/50 cursor-pointer"
-                  onClick={() => navigate(`/eval/runs/${run.id}`)}
-                >
-                  <td className="px-3 py-2 font-mono text-xs">
-                    <div className="flex items-center gap-2">
-                      <span>#{run.id}</span>
-                      <a
-                        href={buildObjectDetailSearch({ kind: "evalRun", runId: run.id })}
-                        className="pl-inline-link notranslate"
-                        translate="no"
-                        aria-label={`查看 Run #${run.id} 的对象详情`}
-                        data-testid={`run-row-detail-${run.id}`}
-                        onClick={(event) => event.stopPropagation()}
-                      >
-                        查看详情
-                      </a>
-                    </div>
-                  </td>
-                  <td className="px-3 py-2">{run.domain}</td>
-                  <td className="px-3 py-2">
-                    <span className={`pl-status-badge ${STATUS_CLASS[run.status] ?? "pl-status-partial"}`}>
-                      {STATUS_LABELS[run.status] ?? run.status}
-                    </span>
-                  </td>
-                  <td className="px-3 py-2">
-                    {run.totalCases > 0
-                      ? `${run.passCount}/${run.totalCases} (${Math.round((run.passRate ?? 0) * 100)}%)`
-                      : "—"}
-                  </td>
-                  <td className="px-3 py-2 text-xs text-fg-muted whitespace-nowrap">
-                    {new Date(run.startedAt).toLocaleString("zh-CN")}
-                  </td>
-                  <td className="px-3 py-2 text-xs text-fg-muted max-w-xs truncate">
-                    {run.triggerReason ?? "—"}
-                  </td>
+        <section className="pl-data-grid-frame" data-testid="eval-runs-grid-frame">
+          <div className="pl-data-grid-scroll" data-testid="eval-runs-grid-scroll">
+            <table className="pl-data-grid pl-data-table w-full" data-testid="eval-runs-table">
+              <thead>
+                <tr>
+                  <th>Run ID</th>
+                  <th>Domain</th>
+                  <th>状态</th>
+                  <th>通过率</th>
+                  <th>开始时间</th>
+                  <th>触发原因</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {runs.map((run) => (
+                  <tr
+                    key={run.id}
+                    className="cursor-pointer"
+                    onClick={() => navigate(`/eval/runs/${run.id}`)}
+                  >
+                    <td className="font-mono text-xs">
+                      <div className="flex items-center gap-2">
+                        <span className="tabular-nums">#{run.id}</span>
+                        <a
+                          href={buildObjectDetailSearch({ kind: "evalRun", runId: run.id })}
+                          className="pl-inline-link notranslate"
+                          translate="no"
+                          aria-label={`查看 Run #${run.id} 的对象详情`}
+                          data-testid={`run-row-detail-${run.id}`}
+                          onClick={(event) => event.stopPropagation()}
+                        >
+                          查看详情
+                        </a>
+                      </div>
+                    </td>
+                    <td>{run.domain}</td>
+                    <td>
+                      <span className={`pl-status-badge ${STATUS_CLASS[run.status] ?? "pl-status-partial"}`}>
+                        {STATUS_LABELS[run.status] ?? run.status}
+                      </span>
+                    </td>
+                    <td className="tabular-nums">
+                      {run.totalCases > 0
+                        ? `${run.passCount}/${run.totalCases} (${Math.round((run.passRate ?? 0) * 100)}%)`
+                        : "—"}
+                    </td>
+                    <td className="text-xs text-fg-muted whitespace-nowrap">
+                      {new Date(run.startedAt).toLocaleString("zh-CN")}
+                    </td>
+                    <td className="text-xs text-fg-muted max-w-xs truncate">
+                      {run.triggerReason ?? "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
     </div>
   );

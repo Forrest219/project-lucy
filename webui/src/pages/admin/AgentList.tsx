@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { requestConfirm } from "../../components/ui";
 import { classifyRolesAgentWriteError, MSG_PUBLISH_BUSY, buildRacsWriteBody, extractRacsPreviewBinding, newRolesAgentOperationId, pollAccessWriteStatusBounded, type DryRunRacsFields, type AccessWriteStatusResult } from "../../lib/rolesAgentAccessWrite";
 import { apiGet, apiPost } from "../../lib/apiClient";
 import type {
@@ -370,8 +371,20 @@ function NewAgentModal({
   const [pendingOperation, setPendingOperation] = useState<{ operationId: string; status?: AccessWriteStatusResult; checking?: boolean } | null>(null);
   const hasDraft = Boolean(id || name || note || selectedRoles.length || pendingOperation);
   useRolesAgentDraftGuard(hasDraft, Boolean(pendingOperation));
-  function closeCreation() {
-    if (!hasDraft || window.confirm(pendingOperation ? "保存结果仍待确认，离开后请使用请求编号继续核对。确认离开？" : "您有未保存的修改，离开后将丢失。确认离开？")) onClose();
+  async function closeCreation() {
+    if (!hasDraft) {
+      onClose();
+      return;
+    }
+    const ok = await requestConfirm({
+      title: "确认离开",
+      description: pendingOperation
+        ? "保存结果仍待确认，离开后请使用请求编号继续核对。确认离开？"
+        : "您有未保存的修改，离开后将丢失。确认离开？",
+      confirmLabel: "确认离开",
+      tone: "warning"
+    });
+    if (ok) onClose();
   }
   async function recheckCreation(operationId: string) {
     setPendingOperation({ operationId, checking: true });

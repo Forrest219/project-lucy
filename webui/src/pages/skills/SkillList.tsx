@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { MarkdownPreview } from "../../components/MarkdownPreview";
 import { ObjectAclField } from "../../components/ObjectAclField";
 import { PageHeader } from "../../components/PageHeader";
+import { requestConfirm } from "../../components/ui";
 import { queryKeys } from "../../lib/queryKeys";
 import { ensureUniqueHeadingId, slugifyHeading } from "../../lib/wiki";
 import {
@@ -332,6 +333,7 @@ function PreflightDialog({ open, onOpenChange, preview, canConfirm, confirming, 
 
 export function SkillList() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigateRouter = useNavigate();
   const queryClient = useQueryClient();
   const selectorText = searchParams.get("skill");
   const selector = parseSkillSelector(selectorText);
@@ -391,16 +393,27 @@ export function SkillList() {
     if (!dirty) return;
     const onBeforeUnload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
     const onClick = (event: MouseEvent) => {
+      if (event.button !== 0 || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const anchor = (event.target as Element).closest("a[href]") as HTMLAnchorElement | null;
-      if (!anchor) return;
+      if (!anchor || anchor.target === "_blank") return;
       const url = new URL(anchor.href, window.location.href);
       if (url.pathname === window.location.pathname && url.search === window.location.search) return;
-      if (!window.confirm("当前编辑未保存。离开会放弃未保存内容，是否继续？")) { event.preventDefault(); event.stopPropagation(); }
+      event.preventDefault();
+      event.stopPropagation();
+      const href = `${url.pathname}${url.search}${url.hash}`;
+      void requestConfirm({
+        title: "确认离开",
+        description: "当前编辑未保存。离开会放弃未保存内容，是否继续？",
+        confirmLabel: "确认离开",
+        tone: "warning"
+      }).then((ok) => {
+        if (ok) navigateRouter(href);
+      });
     };
     window.addEventListener("beforeunload", onBeforeUnload);
     document.addEventListener("click", onClick, true);
     return () => { window.removeEventListener("beforeunload", onBeforeUnload); document.removeEventListener("click", onClick, true); };
-  }, [dirty]);
+  }, [dirty, navigateRouter]);
 
   useEffect(() => {
     if (previewDraftVersion && previewDraftVersion !== currentDraftVersion) {
@@ -410,8 +423,22 @@ export function SkillList() {
     }
   }, [currentDraftVersion, previewDraftVersion]);
 
-  const confirmDiscard = (message: string) => !dirty || window.confirm(message);
-  const navigate = (next: URLSearchParams, message: string) => { if (!confirmDiscard(message)) return; sourceRef.current = ""; setPreflightOpen(false); setMode(next.get("new") === "1" ? "create" : "view"); setSearchParams(next); };
+  const confirmDiscard = async (message: string) => {
+    if (!dirty) return true;
+    return requestConfirm({
+      title: "确认放弃未保存内容",
+      description: message,
+      confirmLabel: "确认离开",
+      tone: "warning"
+    });
+  };
+  const navigate = async (next: URLSearchParams, message: string) => {
+    if (!(await confirmDiscard(message))) return;
+    sourceRef.current = "";
+    setPreflightOpen(false);
+    setMode(next.get("new") === "1" ? "create" : "view");
+    setSearchParams(next);
+  };
   const openAll = () => navigate(new URLSearchParams(), "当前编辑未保存。返回全部 Skill 会放弃未保存内容，是否继续？");
   const openDomain = (domain: string) => { const next = new URLSearchParams(); next.set("domain", domain); navigate(next, "当前编辑未保存。切换领域会放弃未保存内容，是否继续？"); };
   const openSkill = (skill: SkillSummary) => { const next = new URLSearchParams(); next.set("skill", `${skill.domain}/${skill.name}`); navigate(next, "当前编辑未保存。切换 Skill 会放弃未保存内容，是否继续？"); };
@@ -439,7 +466,7 @@ export function SkillList() {
       <PageHeader title="业务 Skill" breadcrumbs={["业务上下文", "业务 Skill"]} description="统一查看、编辑和预检受治理的业务 Skill 资产。" actions={<button className="pl-btn pl-btn--primary text-sm" data-testid="skills-create" type="button" onClick={openCreate}>新建 Skill</button>} />
       {summariesQuery.isLoading ? <p className="pl-notice">正在加载业务 Skill…</p> : null}
       {summariesQuery.error ? <p className="pl-error" data-testid="skills-error">业务 Skill 加载失败：{summariesQuery.error instanceof Error ? summariesQuery.error.message : "未知错误"}</p> : null}
-      {!summariesQuery.isLoading && !summariesQuery.error ? <div className="pl-editor-layout pl-skill-workbench" data-testid="skills-workbench"><SkillExplorer skills={skills} onSearch={setSearch} onSelectAll={openAll} onSelectDomain={openDomain} onSelectSkill={openSkill} search={search} selectedDomain={activeDomain} selectedSelector={selectorText} /><main className="pl-skill-main">{formError ? <p className="pl-error" data-testid="skill-form-error">{formError}</p> : null}{!creating && !selector ? <SkillOverview domain={domainParam} onOpenSkill={openSkill} onStatusFilter={setStatusFilter} onValidationFilter={setValidationFilter} skills={searchedSkills} statusFilter={statusFilter} validationFilter={validationFilter} /> : null}{selector && detailQuery.isLoading ? <p className="pl-notice">正在加载 Skill 详情…</p> : null}{selector && detailQuery.error ? <p className="pl-error">Skill 详情加载失败：{detailQuery.error instanceof Error ? detailQuery.error.message : "未知错误"}</p> : null}{selector && selectedSkill && mode === "view" ? <SkillReadView confirmDelete={confirmDelete} deleting={deleteMutation.isPending} onArmDelete={() => setConfirmDelete(true)} onBack={backToDomain} onDelete={() => deleteMutation.mutate()} onEdit={() => { const next = draftFromSkill(selectedSkill); setDraft(next); setBaselineVersion(draftVersion(next)); setMetadataOpen(false); setMode("edit"); setFormError(null); }} skill={selectedSkill} /> : null}{editorActive ? <section className="pl-skill-main-card pl-skill-edit-shell"><header className="pl-skill-edit-header"><div><span className="pl-eyebrow">{mode === "create" ? "新建业务 Skill" : "编辑业务 Skill"}</span><h2>{mode === "create" ? "新建 Skill" : selectedSkill?.title || selectedSkill?.name}</h2>{dirty ? <span className="pl-status-badge pl-status-partial" data-testid="skill-dirty">有未保存修改</span> : null}</div><div><button className="pl-btn pl-btn--ghost text-sm" data-testid="skill-cancel-edit" type="button" onClick={() => { if (!confirmDiscard("当前编辑未保存。取消编辑会放弃未保存内容，是否继续？")) return; if (mode === "create") { const next = new URLSearchParams(); if (domainParam) next.set("domain", domainParam); sourceRef.current = ""; setMode("view"); setSearchParams(next); } else if (selectedSkill) { const nextDraft = draftFromSkill(selectedSkill); setDraft(nextDraft); setBaselineVersion(draftVersion(nextDraft)); setMode("view"); } }}>取消</button><button ref={saveButtonRef} className="pl-btn pl-btn--primary text-sm" data-testid="skill-save" disabled={previewMutation.isPending} type="button" onClick={startPreflight}>{previewMutation.isPending ? "正在预检…" : "保存并预检"}</button></div></header><SkillEditor draft={draft} identityLocked={mode === "edit"} metadataOpen={metadataOpen} onChange={setDraft} onMetadataOpen={setMetadataOpen} /></section> : null}</main></div> : null}
+      {!summariesQuery.isLoading && !summariesQuery.error ? <div className="pl-editor-layout pl-skill-workbench" data-testid="skills-workbench"><SkillExplorer skills={skills} onSearch={setSearch} onSelectAll={openAll} onSelectDomain={openDomain} onSelectSkill={openSkill} search={search} selectedDomain={activeDomain} selectedSelector={selectorText} /><main className="pl-skill-main">{formError ? <p className="pl-error" data-testid="skill-form-error">{formError}</p> : null}{!creating && !selector ? <SkillOverview domain={domainParam} onOpenSkill={openSkill} onStatusFilter={setStatusFilter} onValidationFilter={setValidationFilter} skills={searchedSkills} statusFilter={statusFilter} validationFilter={validationFilter} /> : null}{selector && detailQuery.isLoading ? <p className="pl-notice">正在加载 Skill 详情…</p> : null}{selector && detailQuery.error ? <p className="pl-error">Skill 详情加载失败：{detailQuery.error instanceof Error ? detailQuery.error.message : "未知错误"}</p> : null}{selector && selectedSkill && mode === "view" ? <SkillReadView confirmDelete={confirmDelete} deleting={deleteMutation.isPending} onArmDelete={() => setConfirmDelete(true)} onBack={backToDomain} onDelete={() => deleteMutation.mutate()} onEdit={() => { const next = draftFromSkill(selectedSkill); setDraft(next); setBaselineVersion(draftVersion(next)); setMetadataOpen(false); setMode("edit"); setFormError(null); }} skill={selectedSkill} /> : null}{editorActive ? <section className="pl-skill-main-card pl-skill-edit-shell"><header className="pl-skill-edit-header"><div><span className="pl-eyebrow">{mode === "create" ? "新建业务 Skill" : "编辑业务 Skill"}</span><h2>{mode === "create" ? "新建 Skill" : selectedSkill?.title || selectedSkill?.name}</h2>{dirty ? <span className="pl-status-badge pl-status-partial" data-testid="skill-dirty">有未保存修改</span> : null}</div><div><button className="pl-btn pl-btn--ghost text-sm" data-testid="skill-cancel-edit" type="button" onClick={() => { void (async () => { if (!(await confirmDiscard("当前编辑未保存。取消编辑会放弃未保存内容，是否继续？"))) return; if (mode === "create") { const next = new URLSearchParams(); if (domainParam) next.set("domain", domainParam); sourceRef.current = ""; setMode("view"); setSearchParams(next); } else if (selectedSkill) { const nextDraft = draftFromSkill(selectedSkill); setDraft(nextDraft); setBaselineVersion(draftVersion(nextDraft)); setMode("view"); } })(); }}>取消</button><button ref={saveButtonRef} className="pl-btn pl-btn--primary text-sm" data-testid="skill-save" disabled={previewMutation.isPending} type="button" onClick={startPreflight}>{previewMutation.isPending ? "正在预检…" : "保存并预检"}</button></div></header><SkillEditor draft={draft} identityLocked={mode === "edit"} metadataOpen={metadataOpen} onChange={setDraft} onMetadataOpen={setMetadataOpen} /></section> : null}</main></div> : null}
       <PreflightDialog canConfirm={Boolean(preview) && previewDraftVersion === currentDraftVersion} confirming={saveMutation.isPending} onConfirm={() => saveMutation.mutate()} onOpenChange={(open) => { setPreflightOpen(open); if (!open) window.setTimeout(() => saveButtonRef.current?.focus(), 0); }} open={preflightOpen} preview={preview} />
     </div>
   );

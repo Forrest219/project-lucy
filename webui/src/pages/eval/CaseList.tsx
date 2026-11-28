@@ -6,6 +6,7 @@ import { ApiError, apiGet, apiDelete, apiPost } from "../../lib/apiClient";
 import type { EvalDomainInfo, EvalCase, EvalRun, EvalRunWithResults } from "../../lib/types";
 import { PageHeader } from "../../components/PageHeader";
 import { MetricCard } from "../../components/MetricCard";
+import { requestConfirm } from "../../components/ui";
 
 type DomainsResponse = { domains: EvalDomainInfo[] };
 type CasesResponse = { cases: EvalCase[] };
@@ -246,7 +247,7 @@ export function CaseList() {
               评测套件 <span className="notranslate" translate="no">(YAML)</span> ▾
             </button>
             {suiteMenuOpen && (
-              <div className="absolute right-0 top-10 z-10 min-w-56 rounded border border-border bg-bg p-2 shadow-lg grid gap-1">
+              <div className="absolute right-0 top-10 z-10 min-w-56 rounded border border-border-default bg-bg-elevated p-2 shadow-lg grid gap-1">
                 <button type="button" className="pl-btn pl-btn--ghost text-sm justify-start" onClick={() => { setSuitePanel("import"); setSuiteMenuOpen(false); }}>
                   上传 <span className="notranslate" translate="no">Eval YAML</span>
                 </button>
@@ -270,7 +271,7 @@ export function CaseList() {
       </div>
 
       {suitePanel === "command" && (
-        <div className="border border-border rounded p-4 grid gap-3">
+        <div className="border border-border-default rounded p-4 grid gap-3">
           <div className="flex justify-between gap-3">
             <h2 className="font-medium">本地运行命令</h2>
             <button type="button" className="pl-btn pl-btn--ghost text-xs" onClick={() => setSuitePanel(null)}>关闭</button>
@@ -283,7 +284,7 @@ export function CaseList() {
       )}
 
       {suitePanel === "import" && (
-        <div className="border border-border rounded p-4 grid gap-3">
+        <div className="border border-border-default rounded p-4 grid gap-3">
           <div className="flex justify-between gap-3">
             <h2 className="font-medium">上传 <span className="notranslate" translate="no">Eval YAML</span></h2>
             <button type="button" className="pl-btn pl-btn--ghost text-xs" onClick={() => setSuitePanel(null)}>关闭</button>
@@ -313,7 +314,7 @@ export function CaseList() {
       )}
 
       {suitePanel === "result" && (
-        <div className="border border-border rounded p-4 grid gap-3">
+        <div className="border border-border-default rounded p-4 grid gap-3">
           <div className="flex justify-between gap-3">
             <h2 className="font-medium">上传运行结果</h2>
             <button type="button" className="pl-btn pl-btn--ghost text-xs" onClick={() => setSuitePanel(null)}>关闭</button>
@@ -514,11 +515,17 @@ export function CaseList() {
                       </button>
                       <button
                         type="button"
-                        className="pl-btn pl-btn--ghost text-xs text-red-500"
+                        className="pl-btn pl-btn--danger-ghost text-xs"
                         onClick={() => {
-                          if (confirm(`确认删除 ${c.id}？`)) {
-                            deleteMutation.mutate(c.id);
-                          }
+                          void requestConfirm({
+                            title: "确认删除 Case",
+                            description: `确认删除 ${c.id}？`,
+                            impactItems: [`将删除 Case ${c.id}`],
+                            confirmLabel: `确认删除 ${c.id}`,
+                            tone: "danger"
+                          }).then((ok) => {
+                            if (ok) deleteMutation.mutate(c.id);
+                          });
                         }}
                       >
                         删除

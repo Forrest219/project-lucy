@@ -439,7 +439,7 @@ export function DeleteConnectionDrawer({ connection, open, onClose }: DeleteConn
         {step === "success" && (
           <section className="pl-drawer-body" aria-label="完成">
             <p
-              className="text-sm font-semibold text-green-700 notranslate"
+              className="text-sm font-semibold text-success-strong notranslate"
               translate="no"
               data-testid="delete-connection-success-message"
             >
