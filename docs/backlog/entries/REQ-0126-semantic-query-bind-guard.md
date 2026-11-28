@@ -37,4 +37,5 @@
 - Plan：[docs/plans/lucy-20261128-semantic-query-bind-guard-plan.md](../../plans/lucy-20261128-semantic-query-bind-guard-plan.md)
 - UAT：[docs/qa/uat/suites/query-bind-blast/suite.md](../../qa/uat/suites/query-bind-blast/suite.md) · 跑次 [2026-11-28-cursor-qb-wave12](../../qa/uat/suites/query-bind-blast/runs/2026-11-28-cursor-qb-wave12.md)
 - 相邻：REQ-030-112（P1-91）、REQ-030-110（P1-89）、REQ-030-111（P1-90）；Spec 190 live discovery
+- 续作（问询期失败同码追溯，仅方向登记）：[REQ-0126](REQ-0128-query-bind-runtime-failure-trace.md)
 - 常青需求池：[docs/backlog/README.md](../README.md)

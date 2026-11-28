@@ -37,3 +37,4 @@
 - **≠ 可上线**；发布取证／客户环境不在本条出口。
 - 观察：Schema Manifest append 在 demo 多镜像根（config／SL／runtime）不一致时易 `MIRROR_SYNC_FAILED`；UAT 夹具已用恢复日志还原，产品侧镜像同步属既有语义写通道，不单开本 REQ。
 - 跑中修复：`OVERLAY_MANIFEST_CONFLICT` 优先 409 须透出 `queryBindRisks`（已合入实现）。
+- 续作已入池（非本条出口）：问询期失败同码追溯 → [REQ-0126](../backlog/entries/REQ-0128-query-bind-runtime-failure-trace.md)／[Spec 草案](../specs/lucy-20261128-query-bind-runtime-failure-trace-spec.md)（S1；不做详细设计）。

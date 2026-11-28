@@ -29,7 +29,7 @@
 - 层级：功能合同
 - 本条承诺：维护期 query-bind 预警＋方案 B 确认；仓侧漂移爆炸半径；Wave 1＝lint＋hook／CI＋确认链（含 WebUI）；Wave 2＝L2＋真实 MCP 压测。
 - 本条出口：SC-01–SC-19；UAT-R0／UAT-QB-01–09。
-- 不在本条出口：改 KTX；Wave 3 smoke 硬门禁；改 IP 自动 L2；完整度硬拦；导航 IA；默认硬拦库差。
+- 不在本条出口：改 KTX；Wave 3 smoke 硬门禁；改 IP 自动 L2；完整度硬拦；导航 IA；默认硬拦库差；问询期 MCP 失败与 `QUERY_BIND_*`／digest 同码追溯（另立 [REQ-0126](lucy-20261128-query-bind-runtime-failure-trace-spec.md)）。
 - 上线关系：本条收口不表示可上线。
 
 ## Terminology Compliance
