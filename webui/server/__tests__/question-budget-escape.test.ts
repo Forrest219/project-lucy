@@ -551,6 +551,7 @@ defaults:
   let previousContentRoot: string | undefined;
   let previousAuditDb: string | undefined;
   let previousInternalToken: string | undefined;
+  let previousBudgetAutoEscape: string | undefined;
 
   beforeEach(async () => {
     vi.resetModules();
@@ -568,10 +569,13 @@ defaults:
     previousContentRoot = process.env.LUCY_CONTENT_ROOT;
     previousAuditDb = process.env.LUCY_AUDIT_DB;
     previousInternalToken = process.env.KTX_INTERNAL_TOKEN;
+    previousBudgetAutoEscape = process.env.LUCY_BUDGET_AUTO_ESCAPE;
     process.env.KTX_PROJECT_ROOT = projectRoot;
     process.env.LUCY_CONTENT_ROOT = ".";
     process.env.LUCY_AUDIT_DB = path.join(projectRoot, "audit.sqlite");
     process.env.KTX_INTERNAL_TOKEN = "internal-budget-escape-token";
+    // REQ-0125 默认自动续窗；本块断言 P1-74 显式软信封，须回退显式-only。
+    process.env.LUCY_BUDGET_AUTO_ESCAPE = "0";
   });
 
   afterEach(async () => {
@@ -583,6 +587,8 @@ defaults:
     else process.env.LUCY_AUDIT_DB = previousAuditDb;
     if (previousInternalToken === undefined) delete process.env.KTX_INTERNAL_TOKEN;
     else process.env.KTX_INTERNAL_TOKEN = previousInternalToken;
+    if (previousBudgetAutoEscape === undefined) delete process.env.LUCY_BUDGET_AUTO_ESCAPE;
+    else process.env.LUCY_BUDGET_AUTO_ESCAPE = previousBudgetAutoEscape;
     await rm(projectRoot, { recursive: true, force: true });
   });
 

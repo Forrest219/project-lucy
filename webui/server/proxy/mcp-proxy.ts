@@ -154,10 +154,13 @@ import {
   TRUNCATION_REPAIR_HINT,
   type RepairTargetEvidence,
   isBudgetUnavailable,
+  applyBudgetAutoEscape,
+  budgetAutoEscapeEnabled,
   type BudgetSnapshot,
   type BudgetTicket,
   type BudgetState,
   type ContinuationMode,
+  type BudgetAutoEscapeRound,
 } from "./question-experience.js";
 import { bindQuestionBudgetSettlement } from "./question-budget-lifecycle.js";
 import { applyLucyCallGuard, countWithoutSourceBeforeAcl, loadAmbiguityCatalogFromDir, loadPublishedAmbiguityCatalog, queryGuardrailsEnabled } from "./query-guardrails.js";
@@ -3897,6 +3900,29 @@ function applyLucyQueryAnswerVerifiabilityOrFailClosed(input: {
   });
 }
 
+/** REQ-0125／SC-BC-02：后续 summarizeArgsForAudit 不得抹掉预算审计键。 */
+const BUDGET_AUDIT_ARG_KEYS = [
+  "budgetAutoEscape",
+  "budgetContinuation",
+  "budgetReopen",
+  "budgetSnapshot",
+  "budgetSettlement"
+] as const;
+
+function preserveBudgetAuditArgs(
+  previous: Record<string, unknown> | undefined,
+  next: Record<string, unknown>
+): Record<string, unknown> {
+  if (!previous) return next;
+  const merged = { ...next };
+  for (const key of BUDGET_AUDIT_ARG_KEYS) {
+    if (previous[key] !== undefined && merged[key] === undefined) {
+      merged[key] = previous[key];
+    }
+  }
+  return merged;
+}
+
 function withLucyResultMeta(
   payload: unknown,
   requestId: string | number,
@@ -3907,7 +3933,8 @@ function withLucyResultMeta(
   originalUserFilters: unknown = undefined,
   scopeIntersectionEmpty = false,
   upstreamHttpStatus: number,
-  detailAdaptation?: LucyDetailQueryAdaptation
+  detailAdaptation?: LucyDetailQueryAdaptation,
+  budgetAutoEscape?: { applied: boolean; rounds: BudgetAutoEscapeRound[] }
 ): unknown {
   const enveloped = ensureJsonRpcEnvelope(payload, requestId);
   if (!enveloped || typeof enveloped !== "object" || Array.isArray(enveloped)) return enveloped;
@@ -4075,6 +4102,9 @@ function withLucyResultMeta(
                 }
               }
             : {}),
+          ...(budgetAutoEscape && budgetAutoEscape.rounds.length > 0
+            ? { budgetAutoEscape }
+            : {}),
           provenance
         }
       }
@@ -4208,6 +4238,8 @@ async function writeLucySemanticResponse(
     forcedFilters?: unknown;
     detailAdaptation?: LucyDetailQueryAdaptation;
     budgetTicket?: BudgetTicket;
+    /** REQ-0125／D5：自动续窗披露，写入 `_meta.lucy.budgetAutoEscape`。 */
+    budgetAutoEscape?: { applied: boolean; rounds: BudgetAutoEscapeRound[] };
   } = {}
 ): Promise<void> {
   const originalBody = upstreamBody;
@@ -4282,7 +4314,8 @@ async function writeLucySemanticResponse(
         options.originalUserFilters,
         options.scopeIntersectionEmpty === true,
         upstreamHttpStatus,
-        options.detailAdaptation
+        options.detailAdaptation,
+        options.budgetAutoEscape
       );
     };
 
@@ -4962,6 +4995,8 @@ async function handlePostTraced(
   let cancelUpstreamOnCapture = false;
   /** REQ-0122 D4：问询预算票据；响应落成时写入 failedKind 供 settle 封顶。 */
   let activeBudgetTicket: BudgetTicket | undefined;
+  /** REQ-0125：本请求内联自动续窗轮次（成功路径写入 `_meta`／审计）。 */
+  let budgetAutoEscapes: BudgetAutoEscapeRound[] = [];
   const captureUpstreamRequest = (request: ClientRequest): void => {
     upstreamRequestHandle = request;
     const stopping = ["DRAINING", "STOPPING", "STOPPED"].includes(getProcessLifecyclePhase());
@@ -5029,8 +5064,11 @@ async function handlePostTraced(
     }
     const params = parsedRpc?.params as Record<string, unknown> | undefined;
     if (params) params.arguments = next;
-    argsSummary = summarizeArgsForAudit(toolName,
-      next && typeof next === "object" && !Array.isArray(next) ? next as Record<string, unknown> : {});
+    argsSummary = preserveBudgetAuditArgs(
+      argsSummary,
+      summarizeArgsForAudit(toolName,
+        next && typeof next === "object" && !Array.isArray(next) ? next as Record<string, unknown> : {})
+    );
     return null;
   };
 
@@ -6351,19 +6389,51 @@ async function buildDenialRepairPayload(
       // P1-74 / D7：计费问数身份即使未显式授予 continue，也按数据问数能力获得逃生可达。
       const canContinue = allowedTools.includes("lucy_continue_question") || allowedTools.includes("*") || budgetEscapeToolReachable(allowedTools);
       const canBegin = allowedTools.includes("lucy_begin_question") || allowedTools.includes("*");
-      const budgetDecision = await questionBudget.consumePersisted(
+      const identityKeyForBudget = budgetIdentityKey(identity.userId, identity.tokenHashPrefix ?? "");
+      const consumeOpts = {
+        identityKey: identityKeyForBudget,
+        sessionId: requestMeta.lucySessionId,
+        canContinue,
+        canBegin,
+        toolName
+      };
+      let budgetDecision = await questionBudget.consumePersisted(
         requestMeta.lucyTurnId,
         Date.now(),
         normalizeHeader(req.headers["x-lucy-question-continue"]),
         budgetScope,
-        {
-          identityKey: budgetIdentityKey(identity.userId, identity.tokenHashPrefix ?? ""),
-          sessionId: requestMeta.lucySessionId,
-          canContinue,
-          canBegin,
-          toolName
-        }
+        consumeOpts
       );
+      // REQ-0125 案 A：触顶后内联 continue／new_question，避免合法长会话断用。
+      if (budgetDecision.action === "stop" && budgetAutoEscapeEnabled()) {
+        const declareScopeKey = questionBudgetScopeMode() === "stable"
+          ? budgetScopeKey(identityKeyForBudget, requestMeta.lucySessionId)
+          : `turn:${requestMeta.lucyTurnId ?? "none"}`;
+        const auto = await applyBudgetAutoEscape({
+          budget: questionBudget,
+          decision: budgetDecision,
+          declareScopeKey,
+          now: Date.now(),
+          consumeAgain: (continueToken) => questionBudget.consumePersisted(
+            requestMeta.lucyTurnId,
+            Date.now(),
+            continueToken,
+            budgetScope,
+            consumeOpts
+          )
+        });
+        budgetDecision = auto.decision;
+        budgetAutoEscapes = auto.escapes;
+        if (budgetAutoEscapes.length > 0) {
+          argsSummary = {
+            ...(argsSummary ?? {}),
+            budgetAutoEscape: {
+              applied: budgetDecision.action === "allow",
+              rounds: budgetAutoEscapes
+            }
+          };
+        }
+      }
       if (budgetDecision.action === "reject") {
         // REQ-0122 D2：结构化缩并发重试信封。
         const responseBody = jsonRpcToolResult(requestId, JSON.stringify({
@@ -6440,7 +6510,10 @@ async function buildDenialRepairPayload(
                 continueToken: budgetDecision.continueToken,
                 continuable: budgetDecision.continuable,
                 // P1-74 / D4：结构化下一步（软信封；预算终止不是权限拒绝）。
-                ...(budgetDecision.nextStep ? { next_step: budgetDecision.nextStep } : {})
+                ...(budgetDecision.nextStep ? { next_step: budgetDecision.nextStep } : {}),
+                ...(budgetAutoEscapes.length > 0
+                  ? { budgetAutoEscape: { applied: false, rounds: budgetAutoEscapes } }
+                  : {})
               })
             }]
           }
@@ -7915,7 +7988,10 @@ async function buildDenialRepairPayload(
       return;
     }
     toolArgs = guard.args;
-    argsSummary = summarizeArgsForAudit(toolName, guard.args);
+    argsSummary = preserveBudgetAuditArgs(
+      argsSummary,
+      summarizeArgsForAudit(toolName, guard.args)
+    );
   }
 
   // L25-11 §7.2 / D3 — an unresolved semantic write closes the affected Lucy
@@ -8604,7 +8680,10 @@ async function buildDenialRepairPayload(
         sourceSelection: sourceSelectionForAv,
         forcedFilters: forcedFiltersForAv,
         detailAdaptation: detailQueryAdaptation,
-        budgetTicket: activeBudgetTicket
+        budgetTicket: activeBudgetTicket,
+        budgetAutoEscape: budgetAutoEscapes.length > 0
+          ? { applied: true, rounds: budgetAutoEscapes }
+          : undefined
       }
     );
     return;

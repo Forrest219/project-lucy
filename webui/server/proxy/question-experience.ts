@@ -87,6 +87,77 @@ export function questionBudgetBypassEnabled(): boolean {
   return process.env.LUCY_QUESTION_BUDGET_BYPASS !== "off";
 }
 
+/**
+ * REQ-0125／案 A：默认开启。触顶后 Proxy 可内联 continue／new_question。
+ * `LUCY_BUDGET_AUTO_ESCAPE=0|false|off|no` 回退 P1-74 显式-only。
+ */
+export function budgetAutoEscapeEnabled(): boolean {
+  const raw = String(process.env.LUCY_BUDGET_AUTO_ESCAPE ?? "1").trim().toLowerCase();
+  return !(raw === "0" || raw === "false" || raw === "off" || raw === "no");
+}
+
+export type BudgetAutoEscapeRound = {
+  mode: "continue" | "new_question";
+  ok: boolean;
+  reason?: string;
+};
+
+/**
+ * REQ-0125：对 `question_budget_exhausted` 停机决策尝试内联声明＋再消费。
+ * 不处理 `lucy_begin_question` 硬停（仍须调用方 begin）；不突破续档上界。
+ */
+export async function applyBudgetAutoEscape(input: {
+  budget: QuestionBudget;
+  decision: BudgetDecision;
+  declareScopeKey: string;
+  now?: number;
+  maxRounds?: number;
+  consumeAgain: (continueToken: string) => Promise<BudgetDecision>;
+}): Promise<{ decision: BudgetDecision; escapes: BudgetAutoEscapeRound[] }> {
+  const escapes: BudgetAutoEscapeRound[] = [];
+  if (!budgetAutoEscapeEnabled()) {
+    return { decision: input.decision, escapes };
+  }
+  let decision = input.decision;
+  const maxRounds = Math.max(1, Math.min(16, input.maxRounds ?? 8));
+  const now = input.now ?? Date.now();
+  while (
+    escapes.length < maxRounds
+    && decision.action === "stop"
+    && decision.reason === "question_budget_exhausted"
+  ) {
+    const token = typeof decision.continueToken === "string" ? decision.continueToken : "";
+    if (!token) break;
+
+    let mode: ContinuationMode | null = null;
+    if (decision.continuable === true) {
+      mode = "continue";
+    } else if (
+      decision.nextStep
+      && decision.nextStep.action === "lucy_continue_question"
+      && decision.nextStep.mode === "new_question"
+    ) {
+      mode = "new_question";
+    } else {
+      break;
+    }
+
+    const declared = await input.budget.declareContinuation(
+      input.declareScopeKey,
+      token,
+      now,
+      mode
+    );
+    if (!declared.ok) {
+      escapes.push({ mode, ok: false, reason: declared.reason });
+      break;
+    }
+    escapes.push({ mode, ok: true });
+    decision = await input.consumeAgain(token);
+  }
+  return { decision, escapes };
+}
+
 /** 与 Spec §6.1 一致：`userId|tokenHashPrefix`。字段同 turn 归属身份，分隔符用 `|` 以便从作用域键还原。 */
 export function budgetIdentityKey(userId: string, tokenHashPrefix: string): string {
   return `${userId}|${tokenHashPrefix}`;
