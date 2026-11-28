@@ -14,10 +14,7 @@
       "files": {}
     },
     "DS-R4": {
-      "files": {
-        "src/app/app.css": 1,
-        "src/pages/admin/AgentDetail.tsx": 2
-      }
+      "files": {}
     },
     "DS-R5": {
       "files": {}

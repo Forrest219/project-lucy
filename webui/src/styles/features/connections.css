@@ -1,0 +1,366 @@
+/* Feature: Connection overview, whitelist, ingest diagnostics.
+   REQ-0123 Batch D / SC-10. */
+
+/* Connection overview, whitelist, ingest diagnostics */
+@layer components {
+/* Spec 174 PERF-09: the unknown "—" (fallback-font glyph) must not change the value line box when the count arrives. */
+.pl-connection-metric-value { @apply inline-block h-7 align-top leading-7; }
+
+  .pl-connection-row { @apply overflow-hidden rounded-lg border border-border-default bg-bg-surface; }
+
+/* An open row menu is absolutely positioned and otherwise clipped by the card. */
+.pl-connection-row:has(.pl-row-action-more[open]) { @apply relative z-30 overflow-visible; }
+
+  .pl-connection-card-header { @apply grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 border-b border-border-default bg-bg-subtle px-4 py-3; }
+
+  .pl-connection-card-title { @apply flex min-w-0 items-center gap-3; }
+
+  .pl-connection-card-title strong { @apply text-base font-semibold leading-5 text-fg-default; }
+
+  .pl-connection-title-copy { @apply flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5; }
+
+  .pl-connection-engine-icon {
+      @apply flex h-9 w-9 flex-none items-center justify-center rounded-md border border-border-default bg-bg-surface text-fg-muted;
+    }
+
+  .pl-connection-engine-icon[data-engine="mysql"] { @apply border-primary/30 bg-primary/10 text-primary; }
+
+  .pl-connection-engine-icon[data-engine="starrocks"] { @apply border-accent/30 bg-accent/10 text-accent; }
+
+  .pl-connection-engine-icon[data-engine="doris"] { @apply border-success-strong/30 bg-success-soft text-success-strong; }
+
+  .pl-connection-engine-icon[data-engine="postgres"] { @apply border-border-strong bg-bg-surface text-fg-default; }
+
+  .pl-connection-engine-icon-svg { @apply h-5 w-5; }
+
+  .pl-connection-card-badges { @apply hidden; }
+
+  .pl-connection-card-meta { @apply col-start-2 row-start-1 flex flex-wrap items-center justify-end justify-self-end gap-x-3 gap-y-1 text-xs text-fg-muted; }
+
+/* Spec 108: compact connectivity health. Resting chip + chevron so the
+     control reads as the entry to ConnectionTestDrawer, not plain meta text. */
+.pl-connection-health {
+    @apply inline-flex max-w-full cursor-pointer flex-wrap items-center gap-x-1 rounded-md border px-2 py-0.5 text-left text-xs font-medium transition-colors;
+  }
+
+  .pl-connection-health:focus-visible {
+      @apply outline outline-2 outline-offset-1 outline-primary;
+    }
+
+  .pl-connection-health--success {
+      @apply border-success-strong/30 bg-success-soft text-success-strong hover:border-success-strong/60;
+    }
+
+  .pl-connection-health--warning {
+      @apply border-warning-strong/35 bg-warning-soft text-warning-strong hover:border-warning-strong/70;
+    }
+
+  .pl-connection-health--danger {
+      @apply border-danger-strong/30 bg-danger-soft text-danger-strong hover:border-danger-strong/60;
+    }
+
+  .pl-connection-health--muted {
+      @apply border-border-default bg-bg-surface text-fg-muted hover:border-border-strong hover:bg-bg-muted;
+    }
+
+  .pl-connection-health-latency,
+    .pl-connection-health-time { @apply font-normal text-fg-muted; }
+
+  .pl-connection-health--success .pl-connection-health-latency,
+    .pl-connection-health--warning .pl-connection-health-latency,
+    .pl-connection-health--danger .pl-connection-health-latency {
+      @apply text-inherit opacity-90;
+    }
+
+  .pl-connection-health-chevron { @apply size-3 shrink-0 opacity-80; }
+
+  .pl-connection-meta-tag { @apply inline-flex items-center text-xs font-medium text-fg-muted; }
+
+  .pl-connection-meta-tag--warning { @apply text-fg-muted; }
+
+  .pl-connection-progress {
+      @apply inline-flex cursor-pointer items-center border-0 bg-transparent p-0 text-xs font-medium text-fg-muted underline-offset-2 hover:text-primary hover:underline;
+    }
+
+  .pl-connection-progress:focus-visible {
+      @apply outline outline-2 outline-offset-1 outline-primary;
+    }
+
+/* M44: downgraded to a quiet text reminder; no pill border / background. */
+.pl-connection-readonly-status {
+    @apply inline-flex items-center text-xs font-normal text-fg-muted;
+  }
+
+  .pl-connection-readonly-status--safe { @apply text-fg-muted; }
+
+  .pl-connection-readonly-status--risk { @apply text-warning-strong; }
+
+/* Header-right local catalog reload timestamp from `/api/catalog/reloads`. */
+.pl-connection-last-reload {
+    @apply inline-flex items-baseline gap-1 text-xs text-fg-muted;
+  }
+
+  .pl-connection-last-reload--danger { @apply text-danger-strong; }
+
+  .pl-connection-card-identity { @apply hidden; }
+
+  .pl-connection-card-header-actions { @apply hidden; }
+
+  .pl-connection-card-body { @apply grid gap-3 px-4 py-4; }
+
+  .pl-connection-schema-toolbar { @apply flex items-center justify-between gap-3; }
+
+  .pl-connection-schema-toolbar-title { @apply text-sm font-semibold text-fg-default; }
+
+/* M46: Host / Database use the same column rhythm as the Schema asset table:
+     Host starts at Schema, Database starts at Manifest 状态. */
+.pl-connection-kv-grid {
+    @apply grid min-w-0 grid-cols-1 gap-x-0 gap-y-2 text-xs md:col-span-2;
+  }
+
+  .pl-connection-kv-grid--compact { @apply gap-y-1.5; }
+
+  .pl-connection-kv {
+      @apply flex min-w-0 items-center gap-1.5 px-3;
+    }
+
+  @media (min-width: 640px) {
+      .pl-connection-kv-grid {
+        grid-template-columns: 20% 20% 18% 18% 24%;
+      }
+      .pl-connection-kv-grid .pl-connection-kv:first-child { grid-column: 1 / 2; }
+      .pl-connection-kv-grid .pl-connection-kv:nth-child(2) { grid-column: 2 / 5; }
+    }
+
+  .pl-connection-kv dt {
+      @apply flex flex-none items-center gap-1 whitespace-nowrap text-[12px] font-normal text-fg-muted;
+    }
+
+  .pl-connection-kv dd {
+      @apply flex min-w-0 flex-1 items-center text-xs text-fg-default;
+    }
+
+  .pl-connection-kv-icon { @apply h-3.5 w-3.5 flex-none self-center text-fg-muted; }
+
+  .pl-connection-kv dd code {
+      @apply block min-w-0 max-w-full truncate whitespace-nowrap font-mono text-xs text-fg-default;
+    }
+
+/* Long Host values: explicit overflow rules so the row never overflows the
+     card on narrow widths. Title still carries the full value. */
+.pl-connection-kv-host {
+    @apply block min-w-0 max-w-full truncate whitespace-nowrap font-mono text-xs text-fg-default;
+  }
+
+/* M44: in-card amber banner for Connection 尚未读取本地目录.
+     Lightweight fill + soft warning border; never uses danger red. */
+.pl-connection-refresh-warning {
+    @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-md border border-warning-soft bg-warning-soft/60 px-3 py-2 text-sm text-warning-strong;
+  }
+
+  .pl-connection-refresh-warning-text {
+      @apply grid gap-0.5 text-warning-strong;
+    }
+
+  .pl-connection-card-footer { @apply flex flex-wrap items-center justify-between gap-3 border-t border-border-default bg-bg-subtle px-4 py-3; }
+
+  .pl-connection-card-actions { @apply flex flex-wrap items-center justify-end gap-2; }
+
+  .pl-connection-card-schema-actions { @apply flex flex-wrap items-center justify-end gap-2; }
+
+  .pl-schema-row { @apply flex flex-wrap items-center justify-between gap-2 rounded-md border-0 bg-bg-subtle px-2 py-1; }
+
+  .pl-schema-row code { @apply font-mono text-xs text-fg-default; }
+
+  .pl-connection-more-menu { @apply min-w-64; }
+
+  .pl-connection-card-meta .pl-row-action-more > summary { @apply text-xs font-medium text-fg-default; }
+
+  .pl-connection-more-entry { @apply grid gap-0.5 text-left; }
+
+  .pl-connection-more-hint { @apply text-xs font-normal text-fg-muted; }
+
+  .pl-connection-more-action { @apply justify-start text-left text-xs font-medium text-fg-default; }
+
+  .pl-connection-more-separator { @apply border-t border-border-default; }
+
+  .pl-connection-more-menu .pl-row-action-link--danger { @apply text-danger-strong hover:text-danger-strong; }
+
+  .pl-connection-discovery-notice { @apply text-danger-strong; }
+
+/* M13: per-card "last ingest" badge + connection-level trigger button. */
+.pl-ingest-last-run { @apply inline-flex items-center gap-1 rounded-md border border-border-default bg-bg-muted px-2 py-0.5 text-xs text-fg-muted; }
+
+  .pl-ingest-last-run--success { @apply border-success bg-success-soft text-success-strong; }
+
+  .pl-ingest-last-run--failed { @apply border-danger-strong bg-danger-soft text-danger-strong; }
+
+  .pl-ingest-last-run--running { @apply border-warning bg-warning-soft text-warning-strong; }
+
+  .pl-ingest-last-run--never { @apply border-border-default bg-bg-muted text-fg-muted; }
+
+/* M13: when a schema request still executes connection-scoped ingest. */
+.pl-ingest-unsupported-hint { @apply text-xs text-fg-muted; }
+
+  .pl-ingest-unsupported-hint code { @apply mx-0.5 font-mono; }
+
+/* M13: full diagnostics drawer layout. */
+.pl-ingest-diagnostics { @apply grid gap-3; }
+
+  .pl-ingest-diagnostics-conn { @apply text-sm font-normal text-fg-muted; }
+
+  .pl-ingest-diagnostics-grid { @apply grid gap-3 sm:grid-cols-3; }
+
+  .pl-ingest-diagnostics-grid > div { @apply grid gap-0.5; }
+
+  .pl-ingest-diagnostics-grid span { @apply text-xs text-fg-muted; }
+
+  .pl-ingest-diagnostics-grid strong { @apply text-sm font-medium text-fg-default; }
+
+  .pl-ingest-diagnostics-hint { @apply rounded-md border border-warning bg-warning-soft px-3 py-2 text-sm text-warning-strong; }
+
+  .pl-ingest-diagnostics [aria-pressed="true"] { @apply bg-primary text-primary-fg; }
+
+/* 启用表范围 (M8) */
+/* M46: toolbar owns local filtering and direct bulk selection actions.
+     Catalog reload belongs to the connection overview. */
+.pl-whitelist-toolbar {
+    @apply flex flex-wrap items-end justify-between gap-x-4 gap-y-3 rounded-md border border-border-default bg-bg-surface p-3;
+  }
+
+  .pl-whitelist-toolbar label { @apply grid gap-1.5 text-sm; }
+
+  .pl-whitelist-filter-area {
+      @apply flex flex-wrap items-end gap-3;
+    }
+
+  .pl-whitelist-toolbar-actions {
+      @apply ml-auto flex flex-wrap items-center gap-3;
+    }
+
+  .pl-whitelist-selection-summary {
+      @apply whitespace-nowrap text-sm text-fg-muted;
+    }
+
+/* Search input grew from ~182px to ~360px on desktop widths so users can
+     scan long connection/schema tables without losing query context. */
+.pl-whitelist-search { @apply w-full sm:w-auto; }
+
+  .pl-whitelist-search-input {
+      @apply w-full sm:w-auto;
+      min-width: 16rem;
+    }
+
+  @media (min-width: 1024px) {
+      .pl-whitelist-search-input {
+        width: 22.5rem;
+        max-width: 22.5rem;
+      }
+    }
+
+  .pl-whitelist-batch-actions {
+      @apply inline-flex flex-wrap items-center gap-2;
+    }
+
+  .pl-whitelist-missing-summary {
+      @apply mt-4 flex flex-wrap items-center gap-x-3 gap-y-2;
+    }
+
+  .pl-whitelist-group-toggle {
+      @apply flex w-full cursor-pointer items-baseline border-0 bg-transparent p-0 text-left text-xs font-medium tracking-wider text-fg-muted;
+      font-family: inherit;
+    }
+
+  .pl-whitelist-group-toggle:hover { @apply text-fg-default; }
+
+  .pl-whitelist-group-toggle-action {
+      @apply ml-auto pl-1 text-[11px] font-normal text-fg-muted;
+    }
+
+  .pl-whitelist-large-list-notice { @apply mt-4 text-sm text-fg-muted; }
+
+  .pl-whitelist-pagination {
+      @apply flex items-center justify-between gap-3 text-xs text-fg-muted;
+    }
+
+  .pl-whitelist-pagination div { @apply flex gap-1; }
+
+/* Enabled-tables density: fixed colgroup + numeric field-count + stable status/action
+     (aligned with schema-asset / catalog grid conventions). */
+.pl-whitelist-table { table-layout: fixed; }
+
+  .pl-whitelist-col-select { width: 6%; }
+
+  .pl-whitelist-col-table { width: 42%; }
+
+  .pl-whitelist-col-columns { width: 10%; }
+
+  .pl-whitelist-col-status { width: 24%; }
+
+  .pl-whitelist-col-action { width: 18%; }
+
+  .pl-whitelist-table-name { @apply block min-w-0 truncate; }
+
+  .pl-whitelist-table th.pl-whitelist-table-num-head { @apply text-left; }
+
+  .pl-whitelist-table-num { @apply text-left font-normal tabular-nums whitespace-nowrap text-fg-body; }
+
+  .pl-whitelist-table .pl-status-badge { @apply min-w-[64px] justify-center whitespace-nowrap; }
+
+  .pl-whitelist-table-action { @apply whitespace-nowrap; }
+
+/* 新建连接：两列 Field 共享标签 / 控件 / 说明行轨，避免一侧 hint 把另一侧 input 拉高。 */
+.pl-connection-field-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto auto;
+    column-gap: 0.75rem; /* gap-3 */
+    row-gap: 0.375rem;   /* gap-1.5 */
+  }
+
+  .pl-connection-field {
+      display: grid;
+      gap: 0.375rem;
+      font-size: 0.875rem;
+    }
+
+  .pl-connection-field--pair {
+      display: grid;
+      grid-template-rows: subgrid;
+      grid-row: span 3;
+      gap: 0; /* 行距由 pair 的 row-gap 统一，避免双计 */
+      min-width: 0;
+    }
+
+  .pl-connection-field-control {
+      display: flex;
+      min-height: 38px;
+      align-items: center;
+    }
+
+  .pl-connection-field-control > * {
+      width: 100%;
+      min-width: 0;
+    }
+
+  .pl-connection-field-control .pl-input,
+    .pl-connection-field-control select.pl-input {
+      height: 38px;
+      min-height: 38px;
+    }
+
+  .pl-connection-field-message {
+      min-height: 1rem;
+      font-size: 0.75rem;
+    }
+
+  .pl-connection-status { @apply inline-flex w-fit items-center rounded-pill px-2 py-0.5 text-xs font-medium; }
+
+  .pl-connection-status--unknown { @apply bg-bg-muted text-fg-muted; }
+
+  .pl-connection-status--testing { @apply bg-warning-soft text-warning-strong; }
+
+  .pl-connection-status--connected { @apply bg-success-soft text-success-strong; }
+
+  .pl-connection-status--disconnected { @apply bg-danger-soft text-danger-strong; }
+}

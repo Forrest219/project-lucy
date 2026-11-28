@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import {
   DataGridShell,
   SortableTh,
+  StatusPill,
   requestConfirm,
   sortByDataGridState,
   useDataGridSortState
@@ -43,6 +44,7 @@ import {
 } from "../../lib/displayQueryOptions";
 import { rosterConfigurationSummary, rosterStatisticsSummary } from "../../lib/agentRosterSummary";
 import { queryKeys } from "../../lib/queryKeys";
+import { SearchSlashHint, useSlashFocusSearch } from "../../lib/slashFocusSearch";
 import {
   AGENT_STATS_RANGE_HOURS,
   AGENT_STATS_RANGES,
@@ -580,13 +582,24 @@ export function AgentList() {
   const [searchParams, setSearchParams] = useSearchParams();
   const range = parseAgentStatsRange(searchParams.get("range"));
   const rangeLabel = agentStatsRangeLabel(range);
-  const [showNew, setShowNew] = useState(false);
+  const [showNew, setShowNew] = useState(() => searchParams.get("new") === "1");
   const [search, setSearch] = useState("");
   const [filterEnabled, setFilterEnabled] = useState<"all" | "enabled" | "disabled">("all");
   const [filterRole, setFilterRole] = useState<"all" | "unbound" | string>("all");
   const [filterActivity, setFilterActivity] = useState<
     "all" | "business" | "connect_only" | "idle"
   >("all");
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  useSlashFocusSearch(searchInputRef);
+
+  // REQ-0123 Batch D: CommandPalette "新建 Agent" lands on ?new=1.
+  useEffect(() => {
+    if (searchParams.get("new") !== "1") return;
+    setShowNew(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete("new");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   const statsRefreshRef = useRef(false);
   const [joinRevision,setJoinRevision]=useState(0);
@@ -944,13 +957,18 @@ export function AgentList() {
           <div className="pl-whitelist-filter-area">
             <label className="grid gap-1.5 text-sm pl-whitelist-search">
               <span>搜索</span>
-              <input
-                className="pl-input pl-whitelist-search-input"
-                placeholder="搜索显示名或用户 ID"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                aria-label="搜索显示名或用户 ID"
-              />
+              <span className="pl-search-with-slash-hint">
+                <input
+                  ref={searchInputRef}
+                  className="pl-input pl-whitelist-search-input"
+                  data-testid="agents-search-input"
+                  placeholder="搜索显示名或用户 ID"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  aria-label="搜索显示名或用户 ID"
+                />
+                <SearchSlashHint />
+              </span>
             </label>
             <label className="grid gap-1.5 text-sm">
               <span>当前状态</span>
@@ -1099,7 +1117,9 @@ export function AgentList() {
                             </Link>
                             {/* Agent 名册 Spec D4 —— 已启用不放任何状态标记；未启用只标「已禁用」。 */}
                             {!agent.enabled ? (
-                              <span className="pl-status-badge pl-status-not_started">已禁用</span>
+                              <StatusPill tone="neutral" variant="soft" size="sm">
+                                已禁用
+                              </StatusPill>
                             ) : null}
                           </div>
                           <span className="pl-agent-list-table-meta notranslate" translate="no">

@@ -1,0 +1,122 @@
+/* Design tokens: private :root values + Tailwind @theme bridge + z ladder.
+   REQ-0123 Batch D / SC-10. Theme or tenant overrides edit :root only. */
+
+:root {
+  --token-color-bg-base: #ffffff;
+  --token-color-bg-surface: #ffffff;
+  --token-color-bg-elevated: #ffffff;
+  --token-color-bg-muted: #f3f4f6;
+  --token-color-bg-subtle: #f9fafb;
+  --token-color-bg-selected: #f2f3f5;
+  --token-color-fg-default: #030711;
+  --token-color-fg-body: #18181b;
+  --token-color-fg-strong: #181e25;
+  --token-color-fg-muted: #6b7280;
+  --token-color-fg-subtle: #86909c;
+  --token-color-fg-inverse: #ffffff;
+  --token-color-border-default: #e5e7eb;
+  --token-color-border-muted: rgba(229, 231, 235, 0.6);
+  --token-color-border-strong: #cfd5dd;
+  --token-color-primary: #181e25;
+  --token-color-primary-hover: #030711;
+  --token-color-primary-fg: #ffffff;
+  --token-color-accent: #3c83f6;
+  --token-color-brand: #ff5a3d;
+  --token-color-brand-soft: #fff0ec;
+  --token-color-nav-active-bg: #fff0ec;
+  --token-color-nav-active-marker: #ff5a3d;
+  --token-color-danger: #ef4444;
+  --token-color-warning: #ff8f1f;
+  --token-color-warning-soft: #fff7ed;
+  --token-color-warning-strong: #92400e;
+  --token-color-success: #16a34a;
+  --token-color-success-soft: #dcfce7;
+  --token-color-success-strong: #166534;
+  --token-color-danger-soft: #fee2e2;
+  --token-color-danger-strong: #b42318;
+  --token-color-diff-added-bg: #dcfce7;
+  --token-color-diff-removed-bg: #fee2e2;
+  /* Terminal / raw-log surface (connection test logs, etc.) */
+  --token-color-terminal-bg: #020617;
+  --token-color-terminal-fg: #f1f5f9;
+  --token-color-terminal-muted: #94a3b8;
+  --token-radius-xs: 2px;
+  --token-radius-sm: 5px;
+  --token-radius-md: 8px;
+  --token-radius-lg: 10px;
+  --token-radius-xl: 12px;
+  --token-radius-pill: 9999px;
+  --token-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
+  /* Design System 02: desktop min readable width. Shell locks here;
+     below-threshold viewports scroll horizontally instead of compressing. */
+  --layout-min-readable-width: 1200px;
+  /* Status / info semantic (StatusPill tone=info) */
+  --token-color-info: #3c83f6;
+  --token-color-info-soft: #eff6ff;
+  --token-color-info-strong: #1e40af;
+  /* Overlay / stacking ladder (REQ-0123 Batch D) */
+  --z-sticky: 10;
+  --z-dropdown: 20;
+  --z-dock: 30;
+  --z-overlay: 40;
+  --z-drawer: 50;
+  --z-modal: 60;
+  --z-popover: 70;
+  --z-toast: 80;
+}
+
+/* @theme: expose tokens to Tailwind utilities and BEM classes. */
+@theme {
+  --color-bg-base: var(--token-color-bg-base);
+  --color-bg-surface: var(--token-color-bg-surface);
+  --color-bg-elevated: var(--token-color-bg-elevated);
+  --color-bg-muted: var(--token-color-bg-muted);
+  --color-bg-subtle: var(--token-color-bg-subtle);
+  --color-bg-selected: var(--token-color-bg-selected);
+  --color-fg-default: var(--token-color-fg-default);
+  --color-fg-body: var(--token-color-fg-body);
+  --color-fg-strong: var(--token-color-fg-strong);
+  --color-fg-muted: var(--token-color-fg-muted);
+  --color-fg-subtle: var(--token-color-fg-subtle);
+  --color-fg-inverse: var(--token-color-fg-inverse);
+  --color-border-default: var(--token-color-border-default);
+  --color-border-muted: var(--token-color-border-muted);
+  --color-border-strong: var(--token-color-border-strong);
+  --color-primary: var(--token-color-primary);
+  --color-primary-hover: var(--token-color-primary-hover);
+  --color-primary-fg: var(--token-color-primary-fg);
+  --color-accent: var(--token-color-accent);
+  --color-brand: var(--token-color-brand);
+  --color-danger: var(--token-color-danger);
+  --color-warning: var(--token-color-warning);
+  --color-success: var(--token-color-success);
+  --color-warning-soft: var(--token-color-warning-soft);
+  --color-warning-strong: var(--token-color-warning-strong);
+  --color-success-soft: var(--token-color-success-soft);
+  --color-success-strong: var(--token-color-success-strong);
+  --color-danger-soft: var(--token-color-danger-soft);
+  --color-danger-strong: var(--token-color-danger-strong);
+  --color-info: var(--token-color-info);
+  --color-info-soft: var(--token-color-info-soft);
+  --color-info-strong: var(--token-color-info-strong);
+  --color-terminal-bg: var(--token-color-terminal-bg);
+  --color-terminal-fg: var(--token-color-terminal-fg);
+  --color-terminal-muted: var(--token-color-terminal-muted);
+
+  --radius-xs: var(--token-radius-xs);
+  --radius-sm: var(--token-radius-sm);
+  --radius-md: var(--token-radius-md);
+  --radius-lg: var(--token-radius-lg);
+  --radius-xl: var(--token-radius-xl);
+  --radius-pill: var(--token-radius-pill);
+  --shadow-card: var(--token-shadow-card);
+
+  --color-brand-soft: var(--token-color-brand-soft);
+  --color-nav-active-bg: var(--token-color-nav-active-bg);
+  --color-nav-active-marker: var(--token-color-nav-active-marker);
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas,
+    monospace;
+}

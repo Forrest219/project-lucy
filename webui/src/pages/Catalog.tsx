@@ -34,6 +34,7 @@ import type { CompletionStatus, SourceSummary, SemanticBatchStaging } from "../l
 import { DISPLAY_REGION_PATHS, sourcesQueryOptions, useDisplayFactsPending } from "../lib/displayQueryOptions";
 import { queryKeys } from "../lib/queryKeys";
 import { apiPost } from "../lib/apiClient";
+import { SearchSlashHint, useSlashFocusSearch } from "../lib/slashFocusSearch";
 import { toast } from "sonner";
 
 /** A disabled fact-dependent link has no href, including for keyboard/new-tab activation. */
@@ -194,6 +195,8 @@ export function Catalog() {
   const visitStartedRef = useRef(false);
   const outcomeRecordedRef = useRef(false);
   const lastCommittedSearchRef = useRef(search.trim());
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  useSlashFocusSearch(searchInputRef);
 
   // ── 局部状态镜像（Spec §5.2／§5.3）──────────────────────────────────────
   // 搜索框的 `value` 由本地 state 驱动，URL 作为下游事实源跟随。
@@ -529,19 +532,24 @@ export function Catalog() {
           <div className="pl-whitelist-filter-area">
             <label className="grid gap-1.5 text-sm pl-whitelist-search">
               <span>搜索</span>
-              <input
-                className="pl-input pl-whitelist-search-input notranslate"
-                translate="no"
-                value={searchMirror.value}
-                onChange={(event) => {
-                  const raw = event.target.value;
-                  // ★ L25-11 §3.1: 搜索条件变化同样清空选择——操作员不得对
-                  // 「已经看不见的对象」执行操作。镜像不得改变树形筛选的 URL。
-                  if (raw !== searchMirror.value) clearSelection("筛选条件变化");
-                  searchMirror.onChange(raw);
-                }}
-                placeholder="搜索表名或字段名…"
-              />
+              <span className="pl-search-with-slash-hint">
+                <input
+                  ref={searchInputRef}
+                  className="pl-input pl-whitelist-search-input notranslate"
+                  translate="no"
+                  data-testid="catalog-search-input"
+                  value={searchMirror.value}
+                  onChange={(event) => {
+                    const raw = event.target.value;
+                    // ★ L25-11 §3.1: 搜索条件变化同样清空选择——操作员不得对
+                    // 「已经看不见的对象」执行操作。镜像不得改变树形筛选的 URL。
+                    if (raw !== searchMirror.value) clearSelection("筛选条件变化");
+                    searchMirror.onChange(raw);
+                  }}
+                  placeholder="搜索表名或字段名…"
+                />
+                <SearchSlashHint />
+              </span>
             </label>
             <label className="grid gap-1.5 text-sm">
               <span>启用范围</span>

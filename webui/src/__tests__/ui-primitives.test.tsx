@@ -8,12 +8,20 @@ import {
   ConfirmDialogHost,
   DataGrid,
   EmptyState,
+  ModalDialog,
+  SideDrawer,
   SortableTh,
+  StatusPill,
   requestConfirm,
   toggleDataGridSort,
   type DataGridSortState
 } from "../components/ui";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { useState } from "react";
+
+const webuiSrc = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 afterEach(() => {
   cleanup();
@@ -81,6 +89,60 @@ describe("ConfirmDialog", () => {
     expect(confirm).toBeDisabled();
     fireEvent.change(screen.getByTestId("confirm-dialog-match-input"), { target: { value: "DELETE" } });
     expect(confirm).not.toBeDisabled();
+  });
+});
+
+describe("StatusPill", () => {
+  it("maps soft / outline tones and sizes to semantic classes", () => {
+    const { rerender } = render(
+      <StatusPill tone="warning" variant="soft" size="xs" data-testid="pill">
+        待保存
+      </StatusPill>
+    );
+    const soft = screen.getByTestId("pill");
+    expect(soft).toHaveClass("rounded-pill");
+    expect(soft).toHaveClass("bg-warning-soft");
+    expect(soft).toHaveClass("text-warning-strong");
+    expect(soft).toHaveClass("text-[10px]");
+
+    rerender(
+      <StatusPill tone="info" variant="outline" size="sm" data-testid="pill">
+        meta
+      </StatusPill>
+    );
+    const outline = screen.getByTestId("pill");
+    expect(outline).toHaveClass("rounded-sm");
+    expect(outline).toHaveClass("font-mono");
+    expect(outline).toHaveClass("border-info-strong");
+    expect(outline).toHaveClass("text-info-strong");
+    expect(outline).toHaveClass("text-xs");
+  });
+});
+
+describe("SideDrawer / ModalDialog smoke", () => {
+  it("renders drawer and modal primitives when open", () => {
+    render(
+      <>
+        <SideDrawer open title="侧栏" onClose={() => {}} data-testid="drawer-demo">
+          内容
+        </SideDrawer>
+        <ModalDialog open title="对话框" onClose={() => {}} size="lg" data-testid="modal-demo">
+          主体
+        </ModalDialog>
+      </>
+    );
+    expect(screen.getByTestId("drawer-demo")).toHaveAttribute("data-size", "md");
+    expect(screen.getByTestId("modal-demo")).toHaveAttribute("data-size", "lg");
+    expect(screen.getByText("内容")).toBeInTheDocument();
+    expect(screen.getByText("主体")).toBeInTheDocument();
+  });
+});
+
+describe("AgentDetail DS-R4 clearance", () => {
+  it("no longer hardcodes z-[60] / z-[70] overlay classes", () => {
+    const source = readFileSync(path.join(webuiSrc, "pages/admin/AgentDetail.tsx"), "utf8");
+    expect(source).not.toMatch(/z-\[60\]/);
+    expect(source).not.toMatch(/z-\[70\]/);
   });
 });
 

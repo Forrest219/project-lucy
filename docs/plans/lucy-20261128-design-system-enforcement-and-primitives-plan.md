@@ -4,9 +4,9 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划／**v0.1** |
 | 日期 / 功能编号 | 2026-11-28／**REQ-0123** |
-| 状态 | S3｜v0.3。配对 Spec v0.4；**开发授权已获得（Batch A＋B＋C，2026-11-28）**；Batch C 实现已落工作树；浏览器抽检 PASS WITH GAP；OQ-3 未裁；≠ 功能合同收口；≠ 可上线 |
-| 授权边界 | Batch A＋B＋C；禁止借本 Plan 扩权 Batch D；评测 Domain 文案冻结至 OQ-3 |
-| 验收 | Spec SC-01–SC-12；本轮加 SC-06／SC-07 与非 Domain 的 SC-08 |
+| 状态 | S3｜v0.4。配对 Spec v0.5；**开发授权已获得（Batch A–D，2026-11-28）**；A–C 已入库；Batch D 已落工作树（R1–R5＝0）；OQ-3 未裁；≠ 功能合同收口；≠ 可上线 |
+| 授权边界 | Batch A–D；评测 Domain 文案冻结至 OQ-3 |
+| 验收 | Spec SC-01–SC-12（OQ-3 相关 SC-08 子集除外） |
 | 关联 | [Spec](../specs/lucy-20261128-design-system-enforcement-and-primitives-spec.md) |
 
 ## 目标

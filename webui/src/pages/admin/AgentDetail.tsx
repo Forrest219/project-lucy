@@ -8,7 +8,14 @@ import { RenewTokenDialog } from "../../components/admin/RenewTokenDialog";
 import { DiffViewer } from "../../components/DiffViewer";
 import { PageHeader } from "../../components/PageHeader";
 import { PolicyDegradeNotice } from "../../components/PolicyDegradeBanner";
-import { AsyncRegion, requestConfirm } from "../../components/ui";
+import {
+  AsyncRegion,
+  Button,
+  ConfirmDialog,
+  ModalDialog,
+  requestConfirm,
+  StatusPill
+} from "../../components/ui";
 import { apiGet, apiPatch, apiDelete, ApiError, userFacingApiErrorMessage } from "../../lib/apiClient";
 import { copyTextWithToast } from "../../lib/clipboard";
 import type {
@@ -1083,9 +1090,9 @@ export function AgentDetail() {
           >
             {tab.label}
             {tab.key === "diff" && diffPreview && (
-              <span className="ml-2 inline-flex items-center rounded-pill bg-warning-soft px-1.5 py-0.5 text-[10px] font-semibold text-warning-strong">
+              <StatusPill tone="warning" variant="soft" size="xs" className="ml-2">
                 待保存
-              </span>
+              </StatusPill>
             )}
           </button>
         ))}
@@ -1909,90 +1916,89 @@ export function AgentDetail() {
         </div>
       )}
 
-      {leaveConfirmVisible && (
-        <div className="pl-modal-backdrop z-[70]" data-testid="agent-leave-confirm-modal">
-          <div className="pl-modal-panel max-w-sm">
-            <h2 className="text-lg font-semibold mb-2">确认离开</h2>
-            <p className="text-sm text-fg-muted mb-4">{pendingOperation ? "保存结果仍待确认，离开后请使用请求编号继续核对。" : "您有未保存的修改，离开后将丢失。"}</p>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                className="pl-btn pl-btn--ghost"
-                onClick={() => {
-                  setLeaveConfirmVisible(false);
-                  setPendingNavTarget(null);
-                }}
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                className="pl-btn pl-btn--danger"
-                onClick={() => {
-                  const target = pendingNavTarget;
-                  setLeaveConfirmVisible(false);
-                  setPendingNavTarget(null);
-                  if (target) navigate(target);
-                }}
-              >
-                确认离开
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={leaveConfirmVisible}
+        tone="danger"
+        title="确认离开"
+        description={
+          pendingOperation
+            ? "保存结果仍待确认，离开后请使用请求编号继续核对。"
+            : "您有未保存的修改，离开后将丢失。"
+        }
+        confirmLabel="确认离开"
+        onConfirm={() => {
+          const target = pendingNavTarget;
+          setLeaveConfirmVisible(false);
+          setPendingNavTarget(null);
+          if (target) navigate(target);
+        }}
+        onOpenChange={(open) => {
+          if (!open) {
+            setLeaveConfirmVisible(false);
+            setPendingNavTarget(null);
+          }
+        }}
+        data-testid="agent-leave-confirm-modal"
+      />
 
-      {confirmSave && (
-        <div className="pl-modal-backdrop z-[60]" data-testid="agent-save-confirm-modal">
-          <div className="pl-modal-panel max-w-2xl max-h-[90vh] flex flex-col">
-            <h2 className="text-lg font-semibold mb-2 shrink-0">
-              {confirmSave.patch.constraints !== undefined ? "确认个人行限制变更" : "确认角色变更"}
-            </h2>
-            <p className="text-sm text-fg-muted mb-4 shrink-0 notranslate" translate="no">以下改动将写入 access.yaml，确认后才会落盘。</p>
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              <DiffViewer diff={confirmSave.diff} />
-              {confirmSave.effectivePermissions?.capabilities
-                && confirmSave.effectivePermissions.capabilities.length > 0 && (
-                <div className="mt-3 grid gap-1" data-testid="confirm-finalrows-preview">
-                  <div className="text-xs text-fg-muted">
-                    编译态
-                    <span className="mx-1 font-mono notranslate" translate="no">FinalRows</span>
-                    （不表示行级取数已生效）
-                  </div>
-                  <ul className="grid gap-1 font-mono text-xs">
-                    {confirmSave.effectivePermissions.capabilities.map((cap) => (
-                      <li key={`c:${cap.tool}:${cap.sourceKey}`} className="notranslate" translate="no">
-                        {cap.sourceKey}
-                        {" · FinalRows="}
-                        {formatFinalRowsPreviewLabel(cap.finalRows, cap.rowGrant)}
-                        {cap.protected ? " · protected" : ""}
-                      </li>
-                    ))}
-                  </ul>
+      <ModalDialog
+        open={Boolean(confirmSave)}
+        onClose={() => setConfirmSave(null)}
+        size="lg"
+        title={
+          confirmSave?.patch.constraints !== undefined ? "确认个人行限制变更" : "确认角色变更"
+        }
+        description={
+          <span className="notranslate" translate="no">
+            以下改动将写入 access.yaml，确认后才会落盘。
+          </span>
+        }
+        data-testid="agent-save-confirm-modal"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirmSave(null)}>
+              取消
+            </Button>
+            <Button
+              variant="primary"
+              data-testid="agent-save-confirm-submit"
+              onClick={() => {
+                if (confirmSave) commitAgentSave(confirmSave);
+              }}
+              disabled={saveMutation.isPending}
+              loading={saveMutation.isPending}
+            >
+              {saveMutation.isPending ? "保存中…" : "确认保存"}
+            </Button>
+          </>
+        }
+      >
+        {confirmSave ? (
+          <>
+            <DiffViewer diff={confirmSave.diff} />
+            {confirmSave.effectivePermissions?.capabilities
+              && confirmSave.effectivePermissions.capabilities.length > 0 && (
+              <div className="mt-3 grid gap-1" data-testid="confirm-finalrows-preview">
+                <div className="text-xs text-fg-muted">
+                  编译态
+                  <span className="mx-1 font-mono notranslate" translate="no">FinalRows</span>
+                  （不表示行级取数已生效）
                 </div>
-              )}
-            </div>
-            <div className="flex justify-end gap-2 mt-4 shrink-0">
-              <button
-                type="button"
-                className="pl-btn pl-btn--ghost"
-                onClick={() => setConfirmSave(null)}
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                className="pl-btn pl-btn--primary"
-                data-testid="agent-save-confirm-submit"
-                onClick={() => commitAgentSave(confirmSave)}
-                disabled={saveMutation.isPending}
-              >
-                {saveMutation.isPending ? "保存中…" : "确认保存"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+                <ul className="grid gap-1 font-mono text-xs">
+                  {confirmSave.effectivePermissions.capabilities.map((cap) => (
+                    <li key={`c:${cap.tool}:${cap.sourceKey}`} className="notranslate" translate="no">
+                      {cap.sourceKey}
+                      {" · FinalRows="}
+                      {formatFinalRowsPreviewLabel(cap.finalRows, cap.rowGrant)}
+                      {cap.protected ? " · protected" : ""}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </>
+        ) : null}
+      </ModalDialog>
     </div>
   );
 }

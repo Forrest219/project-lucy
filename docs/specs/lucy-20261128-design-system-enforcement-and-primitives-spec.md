@@ -3,12 +3,12 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | WebUI 设计系统强制落地与受限原语库 Spec |
-| 文档类型 / 版本 | Spec（前端设计系统治理与基础体验升级）／**v0.4** |
+| 文档类型 / 版本 | Spec（前端设计系统治理与基础体验升级）／**v0.5** |
 | 日期 / 目标版本 | 2026-11-28／产品线 `0.35.0`（`lucy-v0.35`）；目标版本 `v0.35.0` |
 | 需求编号 / 优先级 | **`REQ-0123`**（[`docs/backlog/README.md`](../backlog/README.md) · [正文](../backlog/entries/REQ-0123-design-system-enforcement.md)）／**P1**（不入核心问数分母） |
 | 阶段 | S3 |
-| 状态 | S3｜**v0.4**。基于 [UI/UE 交互评审报告 v1.1](../reviews/2026-11-28-webui-ui-ue-interaction-review.md)（基线 `8057bf76`）。**已入池**；**开发授权已获得（Batch A＋B＋C，2026-11-28）**；A／B 已入库（`0447b97c`／`84320909`）；Batch C 实现已落工作树（DataGrid 五页／AsyncRegion／EmptyState／非 Domain Placeholder；静态 R1–R3／R5＝0）。**OQ-3 未裁**（评测 Domain 文案冻结）。Batch D 未授权（R4＝3）。测试台 NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
-| 授权边界 | **入池 ≠ 终稿确权 ≠ 开发授权**。本轮授权 Batch A＋B＋C；禁止借本授权扩到 Batch D。Batch C 的 SC-08 中 `domain`／评测 Domain 文案须 OQ-3 后再改。本 Spec 不涉及主导航 IA 变更（不改 `navigation.ts`） |
+| 状态 | S3｜**v0.5**。基于 [UI/UE 交互评审报告 v1.1](../reviews/2026-11-28-webui-ui-ue-interaction-review.md)（基线 `8057bf76`）。**已入池**；**开发授权已获得（Batch A–D，2026-11-28）**；A／B／C 已入库；Batch D 实现已落工作树（StatusPill／浮层原语／`app.css` 分层／CommandPalette＋`/`；静态 **R1–R5＝0**）。**OQ-3 未裁**。测试台 NOT RUN；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 授权边界 | **入池 ≠ 终稿确权 ≠ 开发授权**。本轮授权 Batch A–D（委托人 2026-11-28「提交，继续推进」）。评测 Domain 文案仍须 OQ-3。本 Spec 不涉及主导航 IA 变更（不改 `navigation.ts`） |
 | 关联评审与既有条目 | [UI/UE 评审报告 v1.1](../reviews/2026-11-28-webui-ui-ue-interaction-review.md) · 与既有 `REQ-030-044`／`REQ-030-045` 的关系见 §1.2（OQ-2 已裁：新建 REQ-0123 承接） |
 | 实施主体 | Lucy WebUI（`webui/src/`、`webui/scripts/`、`webui/docs/design-system/`）；不改 KTX、不改后端业务接口 |
 | 输出位置 | `docs/specs/lucy-20261128-design-system-enforcement-and-primitives-spec.md` |
@@ -22,6 +22,7 @@
 | v0.2 | 2026-11-28 委托人明示：入池新建 `REQ-0123`、批准 Batch A、**仅授权 Batch A**；闭合 OQ-1／OQ-2；OQ-3 延至 Batch C；Batch B 裸表合同收窄为「视觉接入 `.pl-data-grid`」（排序／吸顶／分页属 Batch C）；DS-R5 补按钮态白名单 |
 | v0.3 | 2026-11-28 委托人明示「B+A」：追加 **Batch B 开发授权** + Batch A 浏览器抽检 |
 | v0.4 | 2026-11-28 委托人明示「授权 C」：追加 **Batch C 开发授权**；OQ-3 仍未裁，Domain 文案冻结 |
+| v0.5 | 2026-11-28 委托人明示「提交，继续推进」：Batch C 入库后追加 **Batch D 开发授权** |
 
 ---
 
@@ -221,7 +222,7 @@ New terms:
 | **Batch A（先建防线）** | 门禁 + 蓝图 + 最小原语 | `lint-design-system.mjs` + baseline 文件、`25-new-page-blueprint.md`、`AGENTS.md` 指针、`<Button>` + `<ConfirmDialog>` | 3–5 天 | **已授权（2026-11-28）**；立即可止住“新页自由发挥” |
 | **Batch B（Phase 1 止血）** | 存量高危与退化清零 | 替换 19 处非 Token 调色板 + 22 处 `border-border` + 1 处 `bg-bg`；**8 张裸业务表视觉迁入 `.pl-data-grid`（不含列排序／吸顶／分页合同）**；替换全部 14 处 `window.confirm`；修 `.pl-btn--xs` 外溢与 `.pl-btn--danger` hover | 1–2 周 | **已授权并实现（2026-11-28）**；静态 R1／R2／R3＝0 |
 | **Batch C（Phase 2 体验升级）** | 网格 + 异步 + 提示词 | `<DataGrid>`（吸顶 + 列排序 + 对齐 + 分页）落地 5 个高频页；`AsyncRegion` 替换 25 处 `加载中…`；`<EmptyState>` 补 Next-Step；非 Domain Placeholder 收口（AccessMap 等）；Domain 文案待 OQ-3 | 2–3 周 | **已授权并实现（2026-11-28）**；静态 R5＝0；抽检 PASS WITH GAP；OQ-3 未裁 |
-| **Batch D（Phase 3 架构收口）** | 样式解体与浮层/徽章收口 | `<StatusPill>` 收敛 12+ 套 Badge；`<SideDrawer>`/`<ModalDialog>` 收敛 9 套浮层并清除 `z-[70]`/`z-[60]`；拆分 `app.css`；`CommandPalette` + `/` 快捷键增强 | 2 周 | **未授权**；可按子模块分 PR 滚动合入 |
+| **Batch D（Phase 3 架构收口）** | 样式解体与浮层/徽章收口 | `<StatusPill>` 收敛 12+ 套 Badge；`<SideDrawer>`/`<ModalDialog>` 收敛 9 套浮层并清除 `z-[70]`/`z-[60]`；拆分 `app.css`；`CommandPalette` + `/` 快捷键增强 | 2 周 | **已授权并实现（2026-11-28）**；静态 R4＝0；全规则 R1–R5＝0 |
 
 **Batch A 授权范围（本轮唯一可改运行代码／脚本）**：`lint-design-system.mjs` + baseline、`25-new-page-blueprint.md`、`AGENTS.md` 指针、`<Button>` + `<ConfirmDialog>`（及支撑其契约的最小 CSS，如 `.pl-btn--danger-ghost`／danger hover 可见反馈）、对应单测；**不得**批量替换 14 处 `confirm`、迁裸表或清色板存量（属 Batch B）。
 

@@ -1,9 +1,10 @@
-import { useState, useMemo } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiGet, apiDelete } from "../../lib/apiClient";
 import { useUrlMirroredField } from "../../lib/useUrlMirroredField";
+import { SearchSlashHint, useSlashFocusSearch } from "../../lib/slashFocusSearch";
 import type { TokensResponse, TokenInventoryItem } from "../../lib/types";
 import { PageHeader } from "../../components/PageHeader";
 import { MetricCard } from "../../components/MetricCard";
@@ -45,6 +46,9 @@ export function Tokens() {
     },
     history: "push"
   });
+
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  useSlashFocusSearch(searchInputRef);
 
   const [revokingToken, setRevokingToken] = useState<{ userId: string; label: string } | null>(null);
   const [renewingToken, setRenewingToken] = useState<{ userId: string; label: string } | null>(null);
@@ -207,15 +211,20 @@ export function Tokens() {
       <div className="pl-card grid gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
-            <input
-              type="search"
-              className="pl-input max-w-xs text-sm notranslate"
-              translate="no"
-              placeholder="搜索 Token 标签、备注、Agent、客户端…"
-              value={searchMirror.value}
-              onChange={(e) => searchMirror.onChange(e.target.value)}
-              aria-label="搜索 Token"
-            />
+            <span className="pl-search-with-slash-hint">
+              <input
+                ref={searchInputRef}
+                type="search"
+                className="pl-input max-w-xs text-sm notranslate"
+                translate="no"
+                data-testid="tokens-search-input"
+                placeholder="搜索 Token 标签、备注、Agent、客户端…"
+                value={searchMirror.value}
+                onChange={(e) => searchMirror.onChange(e.target.value)}
+                aria-label="搜索 Token"
+              />
+              <SearchSlashHint />
+            </span>
             {agentOptions.length > 0 && (
               <select
                 className="pl-input max-w-[180px] text-sm notranslate"

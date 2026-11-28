@@ -1495,8 +1495,9 @@ describe("Agent 名册 Spec —— 名册呈现（SC-03～SC-09、SC-11、SC-14�
 
     const disabledRow = screen.getByTestId("agent-row-off");
     const badge = within(disabledRow).getByText("已禁用");
-    expect(badge).toHaveClass("pl-status-badge");
-    expect(badge).toHaveClass("pl-status-not_started");
+    expect(badge).toHaveAttribute("data-tone", "neutral");
+    expect(badge).toHaveClass("rounded-pill");
+    expect(badge).toHaveClass("bg-bg-muted");
   });
 
   it("SC-04 Token 格按可用数与配置数写主行与次行", async () => {

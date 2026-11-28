@@ -1,0 +1,51 @@
+/* Feature: Onboarding / delivery progress.
+   REQ-0123 Batch D / SC-10. */
+
+/* Onboarding / delivery progress */
+@layer components {
+/* Onboarding */
+.pl-onboarding-list { @apply grid gap-3; }
+
+  .pl-onboarding-step { @apply grid items-start gap-4 rounded-md border border-border-default bg-bg-surface p-5 lg:grid-cols-[40px_minmax(0,1fr)_auto]; }
+
+  .pl-onboarding-step-index { @apply flex size-10 items-center justify-center rounded-md bg-bg-muted text-sm font-semibold text-fg-muted; }
+
+  .pl-onboarding-step-action { @apply flex justify-end self-start; }
+
+  .pl-onboarding-facts { @apply flex flex-wrap items-center gap-2 text-xs text-fg-muted; }
+
+  .pl-onboarding-facts span { @apply rounded-pill border border-border-default bg-bg-muted px-2 py-0.5; }
+
+/* Onboarding delivery banner + progress */
+.pl-delivery-banner { @apply flex flex-wrap items-center justify-between gap-3 rounded-md border border-border-default bg-bg-surface p-4; }
+
+  .pl-delivery-banner > div { @apply grid gap-1; }
+
+  .pl-delivery-banner strong { @apply text-sm font-semibold; }
+
+  .pl-delivery-banner span { @apply text-sm text-fg-muted; }
+
+  .pl-delivery-banner--ready { @apply border-success-strong bg-success-soft; }
+
+  .pl-delivery-banner--ready > div span { @apply text-success-strong; }
+
+/* M39 polish v2: "Endpoint" 之前是 span 上的灰底 pill（M39 把 label
+   * 包成 tag 用），但视觉上只有 label 被覆盖，"：" 与 URL 落在白底
+   * 上看起来像两块。这里把整段统一为同一个灰底块，让用户一眼把
+   * "Endpoint: http://..." 当成一个完整信息条读；同时去掉 span 自
+   * 身的边框/底色，避免在容器内再次叠加产生双层效果。
+   *
+   * 列向 gap 收敛为 0，让 label 与冒号紧贴；冒号 span 自带 mr-1 (4px)
+   * 撑出 ":" 与 URL 之间的自然间距，最终视觉为 "Endpoint: url"。 */
+.pl-onboarding-facts--endpoint {
+    @apply gap-x-0 rounded-md border border-border-default bg-bg-muted px-2 py-0.5;
+  }
+
+  .pl-onboarding-facts--endpoint span {
+      @apply rounded-none border-transparent bg-transparent px-0 py-0;
+    }
+
+  .pl-onboarding-facts--endpoint span[aria-hidden="true"] {
+      @apply mr-1;
+    }
+}

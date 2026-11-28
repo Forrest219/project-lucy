@@ -86,6 +86,52 @@ type CommandEntry = {
   breadcrumb: string[];
 };
 
+/**
+ * REQ-0123 Batch D / P2-02: palette extras outside the sidebar IA —
+ * `/help` plus high-frequency create routes. Do not add sidebar items here.
+ */
+const ACTION_GROUP = "快捷操作";
+const HELP_GROUP = "系统";
+
+const EXTRA_ENTRIES: CommandEntry[] = [
+  {
+    id: "help-center",
+    groupTitle: HELP_GROUP,
+    label: "系统手册",
+    to: "/help",
+    description: "打开内置系统手册与操作说明",
+    keywords: ["help", "手册", "帮助", "/help"],
+    breadcrumb: [BRAND_LABEL, HELP_GROUP]
+  },
+  {
+    id: "action-new-token",
+    groupTitle: ACTION_GROUP,
+    label: "新建 Token",
+    to: "/admin/tokens/new",
+    description: "为 Agent 签发新的 MCP 访问 Token",
+    keywords: ["token", "新建", "创建", "签发"],
+    breadcrumb: [BRAND_LABEL, ACTION_GROUP]
+  },
+  {
+    id: "action-new-agent",
+    groupTitle: ACTION_GROUP,
+    label: "新建 Agent",
+    to: "/admin/agents?new=1",
+    description: "打开 Agent 列表并进入新建流程",
+    keywords: ["agent", "新建", "创建", "用户"],
+    breadcrumb: [BRAND_LABEL, ACTION_GROUP]
+  },
+  {
+    id: "action-new-role",
+    groupTitle: ACTION_GROUP,
+    label: "新建角色",
+    to: "/admin/roles/new",
+    description: "创建新的访问控制角色",
+    keywords: ["role", "角色", "新建", "创建", "ACL"],
+    breadcrumb: [BRAND_LABEL, ACTION_GROUP]
+  }
+];
+
 type TextSegment = {
   text: string;
   match: boolean;
@@ -111,6 +157,8 @@ function flattenEntries(): CommandEntry[] {
       entries.push(toEntry(item, group.title, [BRAND_LABEL, group.title]));
     }
   }
+  // Extras after IA entries so ties keep sidebar order first, then actions.
+  entries.push(...EXTRA_ENTRIES);
   return entries;
 }
 

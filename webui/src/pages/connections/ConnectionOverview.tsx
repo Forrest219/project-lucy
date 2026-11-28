@@ -55,6 +55,7 @@ import {
 } from "../../components/connections/SchemaDiscoveryCells";
 import { PageHeader } from "../../components/PageHeader";
 import { AsyncRegion, asyncStatus } from "../../components/AsyncRegion";
+import { StatusPill, type StatusPillTone } from "../../components/ui";
 import { MetricCard } from "./MetricCard";
 import { catalogReloadsQueryOptions, mcpRuntimeStatusQueryOptions, projectQueryOptions, sourcesQueryOptions, useDisplayFactsPending } from "../../lib/displayQueryOptions";
 
@@ -1359,13 +1360,20 @@ export function ConnectionOverview() {
                               >
                                 <td><code className="notranslate" translate="no" dir="ltr">{schema}</code></td>
                                 <td>
-                                  <span
-                                    className={`pl-schema-asset-status pl-schema-asset-status--${sourcesReady ? assetState.tone : "muted"} notranslate`}
+                                  <StatusPill
+                                    tone={
+                                      !sourcesReady || assetState.tone === "muted"
+                                        ? "neutral"
+                                        : (assetState.tone as StatusPillTone)
+                                    }
+                                    variant="soft"
+                                    size="sm"
+                                    className="notranslate"
                                     data-testid={`schema-asset-status-${conn.id}-${schema}`}
                                     translate="no"
                                   >
                                     {sourcesReady ? assetState.label : "—"}
-                                  </span>
+                                  </StatusPill>
                                 </td>
                                 <td className="pl-schema-asset-table-num">
                                   <span

@@ -1879,7 +1879,8 @@ describe("ConnectionOverview", () => {
 
     const financeStatus = await screen.findByTestId("schema-asset-status-starrocks-r1-demo_finance");
     expect(financeStatus).toHaveTextContent("缺失 Manifest");
-    expect(financeStatus).toHaveClass("pl-schema-asset-status--warning");
+    expect(financeStatus).toHaveAttribute("data-tone", "warning");
+    expect(financeStatus).toHaveClass("bg-warning-soft");
     expect(screen.getByTestId("schema-row-starrocks-r1-demo_finance")).toHaveAttribute("data-tone", "warning");
     expectReadStructureRow("starrocks-r1", "demo_finance");
 
@@ -2013,7 +2014,7 @@ describe("ConnectionOverview grid visual consistency (M72)", () => {
   });
 
   it("keeps schema asset table typography and action-column width aligned with shared grid tokens", () => {
-    const css = readFileSync("src/app/app.css", "utf8");
+    const css = readFileSync("src/styles/primitives.css", "utf8");
     const tableRule = css.match(/\.pl-schema-asset-table td\s*\{[^}]*\}/);
     expect(tableRule).not.toBeNull();
     expect(tableRule![0]).toMatch(/py-1\.5/);

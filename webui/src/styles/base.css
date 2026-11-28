@@ -1,0 +1,645 @@
+/* Global base + application chrome.
+   REQ-0123 Batch D / SC-10. */
+
+@layer base {
+  /* Outer scroll carrier for --layout-min-readable-width (Design System 02).
+     Keep overflow-x on `html` (not an intermediate wrapper) so
+     `.pl-sidebar { position: sticky }` still sticks to the viewport. */
+  html {
+    overflow-x: auto;
+  }
+  body {
+    background: var(--color-bg-base);
+    color: var(--color-fg-body);
+    font-family: var(--font-sans);
+  }
+}
+
+/* Shell / chrome (sidebar, nav, page header, command palette, help) */
+@layer components {
+/* shell + 主布局 */
+/* M60 Sidebar Brand Navigation Polish: widen sidebar from 216px → 248px so
+     the brand mark, search entry and chinese group titles have breathing
+     room. The shell grid keeps `[sidebar main]` so PageHeader + body
+     layouts are not touched.
+     Design System 02 / Viewport Policy: lock desktop layout width; do not
+     keep compressing the shell below --layout-min-readable-width. */
+.pl-app-shell {
+    @apply grid min-h-screen grid-cols-[248px_minmax(0,1fr)] bg-bg-base text-fg-body;
+    min-width: var(--layout-min-readable-width);
+  }
+
+  .pl-sidebar { @apply sticky top-0 flex h-screen flex-col overflow-hidden border-r border-border-default bg-bg-surface px-3 py-4; }
+
+/* M-Next sidebar scrollbar: 让 .pl-nav 在分组全展开、内容超过 viewport
+   * 而 nav 可滚动时,滚动条本身始终可见,避免用户把"nav 可滚"误读为
+   * "内容被截断/footer 遮挡" (UX-OVERVIEW-007)。
+   * scrollbar-width / scrollbar-color 覆盖 Firefox + 现代 Chromium;
+   * ::-webkit-scrollbar 兜底 Chrome / Safari。thumb 用 border-default,
+   * hover 时升级到 fg-muted,与现有 sidebar 配色节奏保持一致。
+   * track 透明,避免在 px-3 容器内出现额外的"第二条边"。 */
+.pl-nav { @apply grid min-h-0 flex-1 content-start gap-2 overflow-x-hidden overflow-y-auto pb-3; scrollbar-width: thin; scrollbar-color: var(--color-border-default) transparent; }
+
+  .pl-nav::-webkit-scrollbar { width: 6px; height: 6px; }
+
+  .pl-nav::-webkit-scrollbar-track { background: transparent; }
+
+  .pl-nav::-webkit-scrollbar-thumb { background-color: var(--color-border-default); border-radius: var(--token-radius-pill); }
+
+  .pl-nav:hover::-webkit-scrollbar-thumb { background-color: var(--color-fg-muted); }
+
+  .pl-nav-section { @apply mb-3; }
+
+  .pl-nav-section--top { @apply border-b border-border-default pb-3; }
+
+/* M60: group title is now a button (collapsible). Inherit font weight
+     from the previous heading variant but strip default <h2> margins and
+     make sure focus rings render in line with the button itself.
+     M61: drop `uppercase tracking-wider` (it never belonged to Chinese
+     titles) and align the font size with the second-level items so the
+     sidebar reads as a single 14px rhythm; hierarchy now comes from
+     color, hover bg, and indentation, not from size jumps. */
+.pl-nav-section-title-button {
+    @apply mb-0.5 flex w-full items-center gap-2.5 rounded-md px-3 py-[7px] text-left text-sm font-semibold text-fg-muted transition-colors;
+  }
+
+  .pl-nav-section-title-button:hover { @apply bg-bg-muted text-fg-default; }
+
+  .pl-nav-section-title-button:focus-visible {
+      @apply outline-none ring-2 ring-primary;
+    }
+
+/* M60: chevron rotates to express the open / closed state of a group.
+     M61: size now matches the second-level items (16px) so the rhythm
+     stays consistent. */
+.pl-nav-section-chevron {
+    @apply ml-auto text-fg-subtle transition-transform;
+  }
+
+  .pl-nav-section-chevron[data-open="true"] {
+      transform: rotate(90deg);
+    }
+
+/* UX-GLOBAL-SHELL-006: children sit on an inset rail so the parent /
+     child relationship is visible through geometry, not only weight. The
+     child text starts about 18px to the right of group title text on the
+     248px sidebar. */
+.pl-nav-group-items {
+    @apply grid gap-0.5 pl-4;
+  }
+
+/* M60: nav link gets a left brand marker reserved for the active state.
+     M61: text-sm (14px) matches the group title above so the sidebar
+     rhythm is uniform; the active marker + slight indent still convey
+     "this is the focused row".
+     UX-SHELL: marker sits at left:0 (inside the row) so top-level items
+     are not clipped by `.pl-nav { overflow-x: hidden }`; icon–label gap
+     is 10px for breathing room. */
+.pl-nav-link { @apply relative flex min-h-9 items-center gap-2.5 rounded-md py-0 pl-4 pr-3 text-sm font-normal text-fg-body no-underline transition-colors; }
+
+  .pl-nav-link--child {
+      @apply pl-3 pr-2;
+    }
+
+  .pl-nav-link:hover { @apply bg-bg-muted text-fg-default; }
+
+/* Unified 1.5px stroke so dense glyphs (e.g. Share2) and sparse ones
+     (e.g. Bot) share the same visual weight. */
+.pl-nav svg,
+  .pl-sidebar-help-link svg {
+    stroke-width: 1.5;
+  }
+
+/* M61: active link keeps the soft brand background + 3px brand marker
+     on the leading edge (spec §4.3). font weight 500 keeps the label
+     readable without fighting the marker. */
+.pl-nav-link--active {
+    @apply bg-nav-active-bg font-medium text-fg-default;
+  }
+
+  .pl-nav-link--active::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 6px;
+      bottom: 6px;
+      width: 3px;
+      border-radius: 999px;
+      background: var(--token-color-nav-active-marker, var(--token-color-brand));
+    }
+
+  .pl-nav-link:focus-visible {
+      @apply outline-none ring-2 ring-primary;
+    }
+
+/* M60: brand block now leads with a logo mark + wordmark; the tagline
+     stays a single, non-translating line so the wider sidebar can carry it
+     without ellipsis.
+     M61: brand block is a clickable link to /overview.
+     Brand mb pushes the search trigger down so its top edge lines up with
+     the PageHeader border-b under title+description (workspace p-8 + 24 +
+     6 + 20 + 12 ≈ 94px). Keep this in sync if PageHeader rhythm changes. */
+.pl-brand-block {
+    @apply mb-[30px] grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 rounded-md px-3 py-1.5 no-underline transition-colors;
+  }
+
+  .pl-brand-block:hover {
+      @apply bg-bg-muted;
+    }
+
+  .pl-brand-block:focus-visible {
+      @apply outline-none ring-2 ring-primary;
+    }
+
+  .pl-brand-mark {
+      @apply flex h-9 w-9 items-center justify-center rounded-md bg-nav-active-bg text-base font-semibold text-brand;
+      line-height: 1;
+      letter-spacing: -0.02em;
+    }
+
+  .pl-brand-mark--image {
+      @apply object-contain p-0.5;
+      background: transparent;
+    }
+
+/* Single-column brand text: the short `可信 Agent 数据层` tagline sizes the
+     track; 16px `Lucy WebUI` uses mild letter-spacing so both lines share the
+     same left/right edges without splitting the wordmark. */
+.pl-brand-text.pl-brand-text {
+    display: grid;
+    width: max-content;
+    gap: 0.125rem;
+  }
+
+  .pl-brand-title,
+    .pl-brand-block .pl-brand-tagline {
+      grid-column: 1;
+      white-space: nowrap;
+    }
+
+  .pl-brand-title {
+      @apply text-[16px] font-semibold leading-none text-fg-default;
+      letter-spacing: 0.03em;
+    }
+
+  .pl-brand-block .pl-brand-tagline {
+      display: block;
+      width: max-content;
+      font-size: 0.75rem;
+      color: var(--token-color-fg-muted);
+      letter-spacing: 0.01em;
+      font-variant-numeric: tabular-nums;
+      margin-top: 1px;
+    }
+
+/* M60: search / command entry sits under the brand block and exposes the
+     ⌘ K shortcut on the right.
+     M65: switch default background to transparent so the trigger sits flush
+     with the sidebar surface instead of reading as a floating card. Hover and
+     focus remain the affordance surface (muted bg + stronger border), and
+     focus keeps the primary ring for keyboard a11y. Token names reuse the
+     existing `--color-border-default` / `--color-border-strong` / `bg-bg-muted`
+     trio; no new custom variables introduced. */
+.pl-sidebar-search {
+    @apply mb-3 px-3;
+  }
+
+  .pl-sidebar-search-button {
+      @apply flex w-full items-center gap-2 rounded-md border border-border-default bg-transparent px-2.5 py-1.5 text-left text-xs text-fg-muted transition-colors;
+    }
+
+  .pl-sidebar-search-button:hover { @apply border-border-strong bg-bg-muted text-fg-default; }
+
+  .pl-sidebar-search-button:focus-visible {
+      @apply border-border-strong bg-bg-muted text-fg-default outline-none ring-2 ring-primary;
+    }
+
+  .pl-sidebar-search-shortcut {
+      @apply ml-auto inline-flex items-center gap-1 rounded-sm border border-border-default bg-bg-muted px-1.5 py-0.5 font-mono text-[10px] text-fg-muted;
+    }
+
+  /* REQ-0123 Batch D / P2-02: quiet `/` hint beside primary list search. */
+  .pl-search-slash-hint {
+    @apply inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-sm border border-border-default bg-bg-muted px-1 font-mono text-[10px] font-medium text-fg-muted;
+  }
+
+  .pl-search-with-slash-hint {
+    @apply relative inline-grid w-full max-w-xs;
+  }
+
+  .pl-search-with-slash-hint > .pl-input {
+    @apply w-full pr-8;
+  }
+
+  .pl-search-with-slash-hint > .pl-search-slash-hint {
+    @apply pointer-events-none absolute right-2 top-1/2 -translate-y-1/2;
+  }
+
+/* M61: command palette — search-style dialog with a quiet default state.
+     Overlay is soft (no full blackout) and lightly blurred so the workspace
+     stays visible behind. Content is wider and more rounded than M60 to
+     mirror the system search box shown in the design reference. */
+.pl-command-palette-overlay {
+    @apply fixed inset-0 z-50 bg-black/20 backdrop-blur-sm;
+  }
+
+  .pl-command-palette-content {
+      @apply fixed left-1/2 top-[12%] z-50 grid w-[min(760px,calc(100vw-32px))] -translate-x-1/2 gap-2 rounded-2xl border border-border-default bg-bg-elevated p-2 shadow-card;
+    }
+
+/* M61: input row carries the search glyph on the left and the ESC
+     keycap on the right; the input itself is borderless so the row
+     reads as a single search surface rather than a form field. */
+.pl-command-palette-search {
+    @apply flex items-center gap-2 rounded-xl border border-border-default bg-bg-surface px-3 py-2.5;
+  }
+
+  .pl-command-palette-input {
+      @apply w-full border-0 bg-transparent text-[14px] text-fg-default outline-none;
+      /* Keep the focus halo inside the search row only — no second ring. */
+      box-shadow: none;
+    }
+
+  .pl-command-palette-input::placeholder {
+      @apply text-fg-muted;
+    }
+
+  .pl-command-palette-input:focus-visible {
+      @apply outline-none;
+    }
+
+  .pl-command-palette-esc-keycap {
+      @apply inline-flex h-6 items-center rounded-md border border-border-default bg-bg-muted px-1.5 font-mono text-[10px] font-medium tracking-wider text-fg-muted;
+    }
+
+  .pl-command-palette-list {
+      /* Max height + scroll from M61; top border separator from M70 so the
+         rounded-xl search row above stays a single visual element. */
+      @apply grid max-h-[55vh] gap-1 overflow-y-auto border-t border-border-default px-1 pb-1 pt-1;
+      gap: 2px;
+    }
+
+  .pl-command-palette-hint {
+      @apply rounded-md px-3 py-6 text-center text-sm text-fg-muted;
+    }
+
+  .pl-command-palette-group-title {
+      @apply px-3 pt-2 pb-1 text-[11px] font-medium text-fg-muted;
+    }
+
+/* M70 command palette result context: page-search-result layout.
+     Each result is a small card with breadcrumb / title / description.
+     The active background now covers the whole row (not just the label),
+     and the input + result regions read as one continuous search surface.
+     The pre-M70 two-line layout (`grid-cols-[minmax(0,1fr)_auto]` +
+     right-side group meta span) is replaced below; the legacy
+     `.pl-command-palette-item-meta` selector was removed entirely because
+     the route hint is now a single shared muted monospace span rather than
+     a per-item group label. */
+.pl-command-palette-item[data-active="true"] {
+    @apply bg-bg-selected;
+  }
+
+  .pl-command-palette-empty {
+      @apply grid gap-1 rounded-md px-3 py-6 text-center text-sm text-fg-muted;
+    }
+
+  .pl-command-palette-item {
+      /* Three-line layout: breadcrumb / title row (label + route hint) /
+         description. The label is still the dominant line; breadcrumb and
+         description sit above and below it. Active state fills the whole row. */
+      @apply grid w-full grid-cols-1 items-start gap-0.5 rounded-md px-3 py-2 text-left transition-colors;
+      min-height: 72px;
+    }
+
+  .pl-command-palette-breadcrumb {
+      @apply flex flex-wrap items-center gap-1 text-[11px] leading-tight text-fg-muted;
+    }
+
+  .pl-command-palette-breadcrumb-sep {
+      @apply text-fg-muted/70;
+    }
+
+  .pl-command-palette-breadcrumb-crumb {
+      @apply inline-flex items-center;
+    }
+
+  .pl-command-palette-title-row {
+      @apply flex min-w-0 items-center justify-between gap-3;
+    }
+
+  .pl-command-palette-item-label {
+      @apply truncate text-[14px] font-semibold leading-tight text-fg-default;
+    }
+
+  .pl-command-palette-title-meta {
+      @apply flex shrink-0 items-center gap-2;
+    }
+
+  .pl-command-palette-route-hint {
+      @apply shrink-0 font-mono text-[11px] leading-tight text-fg-muted;
+    }
+
+  .pl-command-palette-enter-hint {
+      @apply inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-border-default bg-bg-muted px-1 font-mono text-[11px] font-medium leading-none text-fg-muted;
+    }
+
+  .pl-command-palette-item-description {
+      @apply truncate text-[12px] leading-snug text-fg-muted;
+    }
+
+  .pl-command-palette-footer {
+      @apply border-t border-border-default px-3 py-1.5 text-[11px] text-fg-muted;
+    }
+
+/* M70: highlight uses brand text color + medium weight so the match is
+     obvious without disrupting row height or pulling focus with a heavy
+     background block. */
+.pl-command-palette-highlight {
+    @apply rounded-sm bg-transparent px-0.5 font-semibold text-fg-default;
+    /* Slight underline so the hit reads as "this substring matched".
+       No background fill — the goal is to call out, not to paint. */
+    box-shadow: inset 0 -1px 0 0 currentColor;
+  }
+
+  .pl-command-palette-empty-suggestion {
+      @apply text-[12px] text-fg-muted/80;
+    }
+
+  .pl-sidebar-footer { @apply relative z-10 mt-4 shrink-0 border-t border-border-default bg-bg-surface px-3 pt-3; }
+
+  .pl-sidebar-utility { @apply flex items-center; }
+
+  .pl-sidebar-help-link {
+      @apply flex min-h-9 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md px-3 text-sm font-medium text-fg-body no-underline transition-colors;
+    }
+
+  .pl-sidebar-help-link:hover { @apply bg-bg-muted text-fg-default; }
+
+/* Spec 188: one quiet account row; portal escapes sidebar overflow clipping. */
+.pl-account { @apply min-w-0 w-full; }
+
+  .pl-account-trigger { @apply flex min-h-10 w-full min-w-0 items-center gap-2 rounded-md px-3 text-left text-sm font-medium text-fg-body transition-colors; }
+
+  .pl-account-trigger:hover,
+    .pl-account-trigger[aria-expanded="true"] { @apply bg-bg-muted text-fg-default; }
+
+  .pl-account-trigger:active { @apply bg-bg-subtle; }
+
+  .pl-account-trigger:disabled { @apply cursor-wait opacity-60; }
+
+  .pl-account-name { @apply min-w-0 flex-1 truncate; }
+
+  .pl-account-chevron { @apply text-fg-muted transition-transform; }
+
+  .pl-account-chevron--open { @apply rotate-180; }
+
+  .pl-account-popover { @apply fixed z-50 overflow-y-auto overscroll-contain rounded-md border border-border-default bg-bg-surface p-1 shadow-card; }
+
+  .pl-account-summary { @apply flex flex-col gap-1 border-b border-border-default px-3 py-3 text-xs text-fg-muted; overflow-wrap: anywhere; }
+
+  .pl-account-summary strong { @apply text-sm font-medium text-fg-default; }
+
+  .pl-account-item { @apply flex min-h-9 w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm font-normal text-fg-body no-underline transition-colors; }
+
+  .pl-account-item:hover,
+    .pl-account-item:focus { @apply bg-bg-muted text-fg-default; }
+
+  .pl-account-item:active { @apply bg-bg-subtle; }
+
+  .pl-account-trigger:focus-visible,
+    .pl-account-item:focus-visible { @apply outline outline-2 outline-offset-[-2px] outline-primary; }
+
+  .pl-account-separator { @apply my-1 border-t border-border-default; }
+
+  .pl-help-button {
+      @apply inline-flex h-9 w-9 items-center justify-center rounded-sm border border-border-default bg-bg-surface text-sm font-semibold text-fg-default no-underline shadow-card transition-colors;
+    }
+
+  .pl-help-button:hover { @apply bg-bg-muted; }
+
+  .pl-tooltip-content {
+      @apply z-50 rounded-sm border border-border-default bg-bg-elevated px-2 py-1 text-xs text-fg-default shadow-card;
+    }
+
+  .pl-tooltip-arrow { fill: var(--token-color-bg-elevated); }
+
+  .pl-workspace { @apply flex min-h-screen min-w-0 flex-col bg-bg-base; }
+
+  .pl-workspace-body { @apply p-8; }
+
+  .pl-page-stack { @apply grid gap-4; }
+
+  .pl-help-page { @apply mx-auto grid w-full max-w-[1500px] gap-4; }
+
+  .pl-help-layout {
+      @apply grid items-start gap-4;
+      grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+    }
+
+  .pl-help-toc {
+      @apply sticky top-6 max-h-[calc(100vh-48px)] overflow-auto rounded-lg border border-border-default bg-bg-surface p-3 shadow-card;
+    }
+
+  .pl-help-search { @apply mb-3; }
+
+  .pl-help-search-input {
+      @apply h-[38px] w-full rounded-sm border border-border-default bg-bg-base px-3 text-sm text-fg-default outline-none;
+    }
+
+  .pl-help-search-input:focus {
+      @apply border-primary ring-2 ring-primary;
+    }
+
+  .pl-help-toc-title { @apply mb-2 px-2 text-xs font-semibold uppercase tracking-wider text-fg-muted; }
+
+  .pl-help-toc-link {
+      @apply relative block rounded-sm px-2 py-1.5 text-xs text-fg-body no-underline hover:bg-bg-muted;
+      line-height: 1.35;
+    }
+
+  .pl-help-toc-link[aria-current="location"] {
+      @apply relative bg-bg-selected font-medium text-fg-default;
+    }
+
+  .pl-help-toc-link[aria-current="location"]::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 8px;
+      bottom: 8px;
+      width: 3px;
+      border-radius: 999px;
+      background: var(--token-color-accent, var(--token-color-primary, currentColor));
+    }
+
+  .pl-help-toc-link--level-3 { @apply pl-5 text-fg-muted; }
+
+  .pl-help-toc-link--level-4 { @apply pl-8 text-fg-muted; }
+
+  .pl-help-content {
+      @apply min-w-0 max-w-[1120px] rounded-lg border border-border-default bg-bg-surface p-5 shadow-card;
+    }
+
+  .pl-help-section {
+      @apply scroll-mt-24 border-b border-border-muted py-4 first:pt-0 last:border-b-0 last:pb-0;
+    }
+
+  .pl-help-search-results { @apply grid gap-3; }
+
+  .pl-help-search-results-header {
+      @apply flex flex-wrap items-center gap-3 rounded-lg border border-border-default bg-bg-surface px-4 py-3;
+    }
+
+  .pl-help-search-results-title { @apply m-0 text-base font-semibold text-fg-default; }
+
+  .pl-help-search-results-meta { @apply m-0 flex-1 text-sm text-fg-muted; }
+
+  .pl-help-search-result-list { @apply m-0 grid list-none gap-2 p-0; }
+
+  .pl-help-search-result-item { @apply m-0; }
+
+  .pl-help-search-result-link {
+      @apply grid gap-1 rounded-lg border border-border-default bg-bg-surface px-4 py-3 no-underline transition-colors hover:border-primary hover:bg-bg-muted;
+    }
+
+  .pl-help-search-result-title { @apply text-sm font-semibold text-fg-default; }
+
+  .pl-help-search-result-snippet { @apply text-xs leading-5 text-fg-muted; }
+
+  .pl-help-search-highlight {
+      @apply rounded-sm bg-bg-selected px-0.5 text-fg-default;
+    }
+
+  .pl-help-section .pl-markdown-preview { @apply gap-3; }
+
+  .pl-help-section .pl-markdown-preview h1 { @apply text-lg; }
+
+  .pl-help-section .pl-markdown-preview h2 { @apply text-base; }
+
+  .pl-help-section .pl-markdown-preview h4,
+    .pl-help-section .pl-markdown-preview h5,
+    .pl-help-section .pl-markdown-preview h6 { @apply text-sm font-semibold; }
+
+  .pl-help-section .pl-markdown-preview pre { @apply max-w-full overflow-auto; }
+
+/* Help keeps desktop shell + TOC | content. Narrow viewports rely on
+     --layout-min-readable-width horizontal scroll (Design System 02). */
+/* 统一 PageHeader (M40)：自然顶部 + 稳定两栏网格，消除全站 H1/分类名重复 */
+.pl-page-header {
+    @apply mb-4 border-b border-border-default pb-3;
+  }
+
+  .pl-page-header-grid {
+      @apply grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2;
+    }
+
+  .pl-page-header-cell {
+      @apply min-w-0;
+    }
+
+  .pl-page-header-cell--primary {
+      @apply flex min-w-0 flex-col gap-1.5;
+    }
+
+  .pl-page-header-cell--aside {
+      @apply flex min-w-0 flex-col items-end gap-2;
+    }
+
+  .pl-page-header-back-wrap {
+      @apply flex items-center;
+    }
+
+  .pl-page-header-back {
+      @apply inline-flex items-center gap-1 text-xs text-fg-muted hover:text-fg-default;
+    }
+
+  .pl-page-header-breadcrumbs-nav {
+      @apply block;
+    }
+
+  .pl-page-header-breadcrumbs {
+      @apply flex flex-wrap items-center gap-1.5 text-xs text-fg-muted list-none p-0 m-0;
+    }
+
+  .pl-page-header-breadcrumb-item {
+      @apply inline-flex items-center gap-1.5;
+    }
+
+  .pl-page-header-breadcrumb-sep {
+      @apply text-fg-muted/60;
+    }
+
+  .pl-page-header-badges {
+      @apply flex flex-wrap items-center justify-end gap-2;
+      max-width: 100%;
+    }
+
+  .pl-page-header-badges > * {
+      @apply inline-flex items-center gap-1 rounded-pill border border-border-default bg-bg-muted px-2 py-0.5 text-xs text-fg-muted;
+    }
+
+  .pl-page-header-badges > *:empty {
+      @apply hidden;
+    }
+
+  .pl-page-header-badges code {
+      overflow-wrap: anywhere;
+    }
+
+  .pl-page-header-title {
+      @apply text-[16px] font-semibold leading-6 text-fg-default;
+    }
+
+/* 仅当 PageHeader 接收 string title 时由组件加上 data-truncate；ReactNode title 不动 */
+.pl-page-header-title[data-truncate="true"] {
+    @apply block min-w-0 truncate;
+  }
+
+  .pl-page-header-title-text {
+      @apply block min-w-0 truncate;
+    }
+
+  .pl-page-header-description {
+      @apply text-[13px] leading-5 text-fg-muted;
+    }
+
+/* M44: unframed, in-description context line for the project root.
+     Sits beneath the main description copy without competing with the
+     state badges / actions on the right. */
+.pl-page-header-context-stack {
+    @apply grid gap-1;
+  }
+
+  .pl-page-header-context-line {
+      @apply flex flex-wrap items-baseline gap-x-1.5 text-[13px] text-fg-muted;
+    }
+
+  .pl-page-header-context-line code {
+      @apply font-mono text-fg-default;
+    }
+
+  .pl-page-header-context-path {
+      @apply font-mono text-[12px] text-fg-default;
+    }
+
+  .pl-page-header-actions {
+      @apply flex flex-wrap items-center justify-end gap-2;
+    }
+
+/* Onboarding.tsx stacks its actions into a flex column so the refresh
+     button never floats in the middle of an empty badge area. */
+.pl-page-header-actions--stacked {
+    @apply flex flex-col items-end gap-1.5;
+  }
+
+  .pl-page-intro { @apply mb-4 text-sm text-fg-muted; }
+
+  .pl-page-stack--safe-bottom {
+      /* Reserve room for the floating dock so the last table row never sits
+         under it. Tuned for two-line summary + 3 buttons; safe-area-inset for
+         notched mobile browsers. */
+      padding-bottom: calc(160px + env(safe-area-inset-bottom));
+      transition: padding-bottom 180ms ease-out;
+    }
+}
