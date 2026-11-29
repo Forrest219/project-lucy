@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划 / **v1.1** |
 | 日期 / 功能编号 | 2026-11-25／**P1-90**／REQ-030-111 |
-| 状态 | S4｜v1.1。**终稿已确权**（委托人 2026-11-26 明示「逐项拍板，完成终稿确权（S1 → S2）」；OQ-1–OQ-3 已裁；见 [确权材料](../reviews/2026-11-26-p1-89-90-91-ratification-brief.md)）；**开发授权已获得**（2026-11-26）；**实现已落地，待验收**（单测绿；code review PASS WITH WARN；UAT 待跑）；测试台 registered（[UAT-SUITE-SCHEMA-TABLE-APPEND](../qa/uat/suites/schema-table-append/suite.md)／UAT-STA-01–07）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 状态 | S5｜v1.2。**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-p190-s5-closure-record.md)）；测试台 PASS；≠ 可上线 |
 | 授权边界 | **终稿已确权**；开发授权已获得（2026-11-26），可修改 `webui/server/` 运行代码 |
 | 验收 | Spec SC-01–SC-08；测试台套件 [UAT-SUITE-SCHEMA-TABLE-APPEND](../qa/uat/suites/schema-table-append/suite.md)（`UAT-STA-01`–`07`） |
 | 关联 | [Spec](../specs/lucy-20261125-schema-manifest-table-append-spec.md) · [客户 Bug 报告](../../inbox/Lucy语义层新表接入_覆盖门禁死锁_Bug报告.md) · [P1-89 Spec](../specs/lucy-20261125-source-write-api-honesty-spec.md) · [P1-91 Spec](../specs/lucy-20261125-overlay-publish-guard-spec.md) |

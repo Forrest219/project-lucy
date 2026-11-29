@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划 / **v1.0** |
 | 日期 / 功能编号 | 2026-11-26／**REQ-0117**（P1，产品线 `0.35.0` 候选，待委托人挑入范围单） |
-| 状态 | S4｜v1.0。终稿已确权（委托人 2026-11-26）；开发授权已获得（2026-11-26，含 acl.ts／permission-display.ts／agents.ts 有限扩权）；**实现已落地，UAT 跑次中断于前台浏览器阶段（AWW-08），待验收**；测试台 `UAT-SUITE-ACCESS-WRITE-WINDOW`；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 状态 | S5｜v1.1。**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-req0117-s5-closure-record.md)）；测试台 PASS（含 AWW-08）；≠ 可上线 |
 | 授权边界 | 终稿已确权（2026-11-26）；开发授权已获得（2026-11-26）；委托人 2026-11-26 两次追加有限扩权（acl.ts 增量重编译；permission-display.ts／agents.ts 展示重建缩面） |
 | 验收 | Spec `SC-01`–`SC-10`；计划新建测试台套件 `UAT-SUITE-ACCESS-WRITE-WINDOW` |
 | 关联 | [Spec](../specs/lucy-20261126-access-write-window-resilience-spec.md) · [REQ-0117 正文](../backlog/entries/REQ-0117-create-2000-table-roles-webui-503.md) · [错题本](../lessons/2026-11-26-large-catalog-role-write-blocks-display-reads.md) |

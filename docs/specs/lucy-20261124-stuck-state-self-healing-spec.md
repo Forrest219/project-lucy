@@ -7,8 +7,9 @@
 | 日期 / 目标版本 | 2026-11-24／产品线 `0.30.0`（`lucy-v0.30`） |
 | 功能编号 / 优先级 | **P1-81**／REQ-030-102／**P1（事故修复）**。**不入核心分母** |
 | 台账号 | 无。挂现行 `0.30` 执行总账 |
-| 阶段 | S4 |
-| 状态 | S4｜v0.2。终稿已确权（委托人 2026-11-24 明示）；开发授权已获得（2026-11-24）；实现已落地（进程内看门狗＋有序排空退出 75＋探针转红＋compose `restart: on-failure`），单测与本机 Docker 故障注入已验证；待验收；测试台 NOT RUN（无正式 UAT 跑次）；不入核心分母；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 阶段 | S5 |
+| 状态 | S5｜v0.3。**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-p181-s5-closure-record.md)）：SC-01–07 关闭；测试台 **PASS**（[formal](../qa/uat/suites/self-healing/runs/2026-11-24-cursor-p181-formal.md)＋[gap-close](../qa/uat/suites/self-healing/runs/2026-11-24-cursor-p181-gap-close.md)）。终稿确权＋开发授权（2026-11-24）；不入核心分母；≠ 可上线 |
+| 收口范围 | 功能合同（SC-01–SC-07）；本机 Docker 单实例；不含 K8s／多副本（见 REQ-030-104） |
 | 撰写人 / 委托人 | Cursor Agent／xingchen |
 | 需求来源 | [P1-75 增量压力跑次 `f5e4b14d`](../qa/uat/suites/interactive-read-resilience/runs/2026-11-24-codex-f5e4b14d-pressure.md)：停压后同实例继续观察约 134 秒，展示读仍有 80 条 503、10 条超时，`readyz` 30/30 为 200，业务查询仍到 30 秒截止，仅重启后恢复 |
 | 实施主体 | Lucy。已落点：`webui/server/runtime/readiness.ts`、`scripts/runtime/docker-healthcheck.sh`、`deploy/compose/docker-compose.demo.yml`、进程内自检。本条**不预设**实现，见 OQ-1 |

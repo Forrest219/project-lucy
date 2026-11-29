@@ -7,8 +7,9 @@
 | 日期 / 目标版本 | 2026-11-25／产品线 `0.35.0`（`lucy-v0.35`；总账与需求池暂挂 `0.30` 池） |
 | 功能编号 / 优先级 | **P1-90**／REQ-030-111／**P1（治理主路径可用性）**。**不入核心分母** |
 | 台账号 | 无。挂现行 `0.30` 执行总账（P1-90） |
-| 阶段 | S4 |
-| 状态 | S4｜v1.1。**终稿已确权**（委托人 2026-11-26 明示「对剩余开放裁定项逐项拍板，完成终稿确权（S1 → S2）」；OQ-1–OQ-3 已裁；见 [确权材料](../reviews/2026-11-26-p1-89-90-91-ratification-brief.md)；无 Codex CLI 复审，额度恢复后可补审）；**开发授权已获得**（2026-11-26）；**实现已落地，待验收**（单测/类型检查绿，code review PASS WITH WARN；UAT 待跑）；测试台 registered（[UAT-SUITE-SCHEMA-TABLE-APPEND](../qa/uat/suites/schema-table-append/suite.md)／UAT-STA-01–07）；不入核心分母；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 阶段 | S5 |
+| 状态 | S5｜v1.2。**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-p190-s5-closure-record.md)）：SC-01–08 关闭；测试台 **PASS**（[2026-11-27-claude-closure](../qa/uat/suites/schema-table-append/runs/2026-11-27-claude-closure.md)；GAP-STA-02-DISCOVER 已关）。终稿确权＋开发授权（2026-11-26）；不入核心分母；≠ 可上线 |
+| 收口范围 | 功能合同（SC-01–SC-08）；纯 API＋MCP；不含浏览器面 |
 | 需求来源 | 2026-11-25 客户现场 Bug 报告 [`inbox/Lucy语义层新表接入_覆盖门禁死锁_Bug报告.md`](../../inbox/Lucy语义层新表接入_覆盖门禁死锁_Bug报告.md)（平台 v0.25.0 实测：向已有 100 表的 `BIDW` Schema 新增 1 表，四条 API 路径全部走不通，只能 SSH 改服务器文件）＋ 本仓库 v0.25.0 tag 与 `lucy-v0.35` 工作树代码核查 |
 | 实施主体 | Lucy 服务端（`webui/server/semantic-layer.ts`、新增 `webui/server/schema-manifest-append.ts`、`webui/server/index.ts`）；**不再触碰 `webui/server/semantic-assets.ts` 与 `semantic-batch-routes.ts`**（覆盖门禁与 plans 改动已整体归口 P1-91）；不改 KTX 源码；不改 WebUI 运行导航 |
 | 配对计划 | [`docs/plans/lucy-20261125-schema-manifest-table-append-plan.md`](../plans/lucy-20261125-schema-manifest-table-append-plan.md) |

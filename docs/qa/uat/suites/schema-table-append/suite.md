@@ -7,7 +7,7 @@
 | 目标 | 验证：`POST /api/schema-manifests/:conn/:schema/tables`（create-only 按表追加）的 dryRun／正式写、create-only 拒绝、请求体与内容校验、三段物理表名兼容、反向 standalone shadow 告警、写管线与审计，以及 `resolveSchemaManifestPath` 四路径 schema 名大小写归一化与 import `SOURCE_NOT_FOUND` 追加指引 |
 | 合同回链 | Spec [`lucy-20261125-schema-manifest-table-append-spec.md`](../../../../specs/lucy-20261125-schema-manifest-table-append-spec.md) · Plan [`lucy-20261125-schema-manifest-table-append-plan.md`](../../../../plans/lucy-20261125-schema-manifest-table-append-plan.md) |
 | cases | [cases.md](cases.md) |
-| runs | [runs/](runs/)（尚无跑次；**NOT RUN**） |
+| runs | [runs/](runs/)（**PASS**：[2026-11-27-claude-closure](runs/2026-11-27-claude-closure.md)；功能合同收口见 [2026-11-29-p190](../../../../reviews/2026-11-29-p190-s5-closure-record.md)） |
 
 ## 必做／可选
 
