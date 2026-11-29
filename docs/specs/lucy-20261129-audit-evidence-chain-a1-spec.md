@@ -7,8 +7,8 @@
 | 日期 / 目标版本 | 2026-11-29／`—`（可调；未挂发版列车） |
 | 功能编号 / 优先级 | **REQ-0127**／**P1**。**不入核心分母** |
 | 台账号 | 无。挂常青需求池 `REQ-0127` |
-| 阶段 | S3 |
-| 状态 | S3｜v1.0。**终稿已确权**＋**开发授权已获得**（委托人 2026-11-29 明示「开发授权 REQ-0127」）。测试台 NOT RUN；实现进行中；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 阶段 | S5 |
+| 状态 | S5｜**v1.0；功能合同已收口（2026-11-29）**，[收口记录](../reviews/2026-11-29-req0127-s5-closure-record.md)。出口＝SC-A1-01–06（测试台 `UAT-SUITE-AUDIT-EVIDENCE-A1` **PASS**：wave2＋gapclose；F-8 等价守卫＋钩子单测全绿）。**≠ 可上线**；A2／B／C 另立 |
 | 需求来源 | 委托人 2026-11-28～29；设计稿 [design-2026-11-29-audit-evidence-chain-a1.md](../design/design-2026-11-29-audit-evidence-chain-a1.md)；对抗 [reviews/2026-11-29-req0127-audit-evidence-chain-a1-adversarial-review.md](../reviews/2026-11-29-req0127-audit-evidence-chain-a1-adversarial-review.md) |
 | 实施主体 | Lucy WebUI／Proxy 审计导出与投影披露；**不改 KTX**；**不改导航 IA** |
 | 配对计划 | [lucy-20261129-audit-evidence-chain-a1-plan.md](../plans/lucy-20261129-audit-evidence-chain-a1-plan.md) |
@@ -24,6 +24,7 @@
 | v0.1-r2 | 2026-11-29 Kimi R2：闭合 B7／B8；钉滞后注入／夹具可达／empty_scope；补 Follow-up／元素清单／交互评审；吸收 N1–N8 |
 | v0.1-r3 | 2026-11-29 Kimi R3：闭合 B9——F-8 下任何加列均须委托人批准＋goldenRevision bump；钉死钩子 (a)；用例镜像至 AEC-08 |
 | v1.0 | 2026-11-29 **终稿确权（S1→S2）**：委托人明示「终稿确权」；对抗记录见 reviews；同日 **开发授权（S2→S3）**「开发授权 REQ-0127」 |
+| v1.0（收口） | 2026-11-29 **功能合同收口（S3→S5）**：测试台 PASS（wave2＋gapclose；AEC-02 钩子臂闭合）；[收口记录](../reviews/2026-11-29-req0127-s5-closure-record.md) |
 
 ## 闭口层级
 

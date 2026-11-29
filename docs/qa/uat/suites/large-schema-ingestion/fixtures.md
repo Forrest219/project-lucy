@@ -15,6 +15,7 @@
 | 登录凭据 | 文件路径 `LUCY_E2E_WEBUI_LOGIN_FILE`（默认 `config_for_agents/lucy-docker-login.txt`）。文件可以是「标签：值」或按行位置两种格式；管理员 id 与文件里的「姓名」不一致时用 `LUCY_E2E_WEBUI_ADMIN_ID` 指定。**禁写口令内容** |
 | 构建标识 | 不在此写提交号；每个跑次记 `git rev-parse HEAD`＋是否脏＋`/api/health` 的 `gitSha`／`gitDirty` |
 | 夹具口令 | 夹具库账号是一次性实验口令，写在 seed 脚本默认值里，仅限本机；不得复用到任何真实环境 |
+| **UAT-SCALE-13** | 隔离栈 **`target-3m`**（§1.3）：≥12 连接／≥40 Schema／≥3,200 启用表＋`2C/2Gi`；缺 `--profile target-3m`／手核失败＝**`BLOCKED`** |
 
 ## 自动化入口
 

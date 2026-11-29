@@ -2,7 +2,7 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 状态 | S4｜**v0.1；A／B／C／D 已落地；SC-01–SC-10 组件测通过（2026-11-28）** |
+| 状态 | S5｜**v0.1；功能合同已收口（2026-11-29）**；[收口记录](../reviews/2026-11-29-req0129-s5-closure-record.md) |
 | 主 Spec | [`docs/specs/lucy-20261128-row-policy-config-ux-phase0-spec.md`](../specs/lucy-20261128-row-policy-config-ux-phase0-spec.md) |
 | 授权边界 | 仅 Phase 0 呈现／空态；**不**改 ACL／导航／任务向导 |
 | 验收 | Spec SC-01–SC-10 |

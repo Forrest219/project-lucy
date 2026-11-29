@@ -2,7 +2,7 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 状态 | S3｜**v1.0；终稿已确权**（Kimi 三轮；R3＝Approve with nits）＋**开发授权已获得（2026-11-28 Phase 1）** |
+| 状态 | S5｜**v1.0；功能合同已收口（2026-11-29）**；[收口记录](../reviews/2026-11-29-req0130-s5-closure-record.md) |
 | 主 Spec | [`docs/specs/lucy-20261128-row-policy-setup-wizard-spec.md`](../specs/lucy-20261128-row-policy-setup-wizard-spec.md) |
 | 设计 | [`docs/design/design-2026-11-28-row-policy-setup-wizard.md`](../design/design-2026-11-28-row-policy-setup-wizard.md) |
 | 授权边界 | 编排写入 + 页内向导；**不**改导航 IA；**不**改 FinalRows 代数 |

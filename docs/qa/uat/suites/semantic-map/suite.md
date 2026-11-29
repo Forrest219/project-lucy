@@ -35,9 +35,9 @@
 |---|---|---|
 | `UAT-SM-11` | SC-04 | 夹具制造 Manifest／overlay `on` 冲突：并列冲突标注可见 |
 | `UAT-SM-12` | SC-06／SC-07 | 跨连接引用角标或未判定字样（需多连接夹具） |
-| `UAT-SM-13` | SC-11／SC-14 | scale／customer-stability：筛选不突破 150 表点散点；总览可交互计时 |
+| `UAT-SM-13` | SC-11／SC-14 × **`target-3m`** | **规模收口必做（2026-11-30 升级）**：须在 `target-3m` 档位（≥3,200 启用表 / 12+ 连接 / 40+ Schema，`CPU ≤ 2 核 / RAM ≤ 2Gi`）实测——筛选不突破 150 表点散点、总览可交互 ≤1000ms、Long Task Max ≤200ms、无 503 与事件循环越线 |
 
-**规模证据规则**：SM-13 须 scale 档且 `uat:scale-baseline` 退出 0（或 customer-stability profile）；lean 记 `SKIPPED`／`BLOCKED` 并写明原因，不得记 PASS。
+**规模证据规则**：SM-13 须在 `target-3m`（或至少 `customer-stability` ≥3,500 发现表 + `2C/2Gi`）档位执行；lean 档记 `BLOCKED`，**不得**在 lean 主张规模 PASS，且本项通过前不得主张大规模承载收口。
 
 ## 边界
 

@@ -3,6 +3,9 @@
   "purpose": "验收面登记表（CONVENTIONS.md「升级验收底线（强制）」机检 SOT）。faces＝该套件主张收口必须覆盖的验证面：webui（真实前台浏览器）、mcp（MCP 面，PASS 时须 mip 关联或显式豁免）、api。tier＝strict（0.35 起新套件，违规即 FAIL）／legacy（0.30 及以前存量套件，违规只告警，待整改翻 strict）。维护规则：新套件登记 INDEX 时必须同步登记本表；faces 升级（如补浏览器臂）后同步改本表并把 tier 定为 strict。",
   "owner": "docs/qa/uat/CONVENTIONS.md「升级验收底线（强制）」",
   "suites": {
+    "UAT-SUITE-AUDIT-EVIDENCE-A1": {"dir": "audit-evidence-chain-a1", "faces": ["api", "webui"], "tier": "strict"},
+    "UAT-SUITE-WRITE-WINDOW-ZERO-503": {"dir": "write-window-zero-503", "faces": ["api", "webui", "mcp"], "tier": "strict", "mip": {"status": "exempt", "reason": "写窗展示 SWR 与鉴权对照语义；问询热路径时延归 UAT-MIP"}},
+    "UAT-SUITE-COLD-START-CATALOG-TRACE-PURGE": {"dir": "cold-start-catalog-trace-purge", "faces": ["api", "mcp"], "tier": "strict", "mip": {"status": "linked"}},
     "UAT-SUITE-ACCESS-WRITE-WINDOW": {"dir": "access-write-window", "faces": ["webui", "mcp"], "tier": "strict", "mip": {"status": "exempt", "reason": "大目录写窗韧性与展示读恢复语义，非问询热路径；性能归 UAT-MIP 专属档判定"}},
     "UAT-SUITE-OVERLAY-PUBLISH-GUARD": {"dir": "overlay-publish-guard", "faces": ["api", "mcp"], "tier": "strict", "mip": {"status": "exempt", "reason": "纯写路径与发布护栏语义，未触 MCP 读热路径；待 P1-78 主档建立后重新评估"}},
     "UAT-SUITE-SCHEMA-TABLE-APPEND": {"dir": "schema-table-append", "faces": ["api", "mcp"], "tier": "strict", "mip": {"status": "exempt", "reason": "Schema Manifest 写路径与追加语义，未触 MCP 读热路径；待 P1-78 主档建立后重新评估"}},
@@ -44,7 +47,7 @@
     "UAT-SUITE-CATALOG-SCAN": {"dir": "catalog-scan-read-path", "faces": ["webui", "api"], "tier": "legacy"},
     "UAT-SUITE-ACCESS-MAP": {"dir": "access-map-sankey-empty", "faces": ["webui", "mcp"], "tier": "legacy"},
     "UAT-SUITE-ROLES-AGENT-PERF": {"dir": "roles-agent-page-perf", "faces": ["webui"], "tier": "legacy"},
-    "UAT-SUITE-PAGE-DOM-SCALE": {"dir": "page-dom-scale", "faces": ["webui"], "tier": "legacy"},
+    "UAT-SUITE-PAGE-DOM-SCALE": {"dir": "page-dom-scale", "faces": ["webui"], "tier": "strict"},
     "UAT-SUITE-EVENT-LOOP-RELIEF": {"dir": "event-loop-relief", "faces": ["webui", "api"], "tier": "legacy"},
     "UAT-SUITE-COLD-START-SLOW-DISK": {"dir": "cold-start-slow-disk", "faces": ["api"], "tier": "legacy"},
     "UAT-SUITE-COPY-FAKE-SUCCESS": {"dir": "copy-fake-success", "faces": ["webui"], "tier": "legacy"},

@@ -63,6 +63,30 @@
 
 连接概览、语义资产、业务 Wiki、业务 Skill、AdminAccounts、ConfigAudit、GovernanceOverview、使用概况、发布工作台、评测用例、趋势监控。不造数，只记录现状固定开销；consoleErrors>0 记观察。
 
+## UAT-PDS-08 — Role 详情页与行权限面板（`/admin/roles/:roleId`，2,500–3,000 表，承接 `REQ-0131` v1.0）
+
+对齐 Spec **v1.0** SC-01–SC-06。缺 `target-3m` 造数／断言（`REQ-0138`）或开发未落地 → **`BLOCKED`**，禁止 lean／<2,000 表夹具冒充 PASS。
+
+- **前置**：隔离栈 `target-3m` + `CPU ≤ 2 核 / RAM ≤ 2Gi`；目录 ≥3,200 启用表、≥200 RLS；目标 Role 显式授权 **2,500–3,000** 表（其中 ≥100 张已配置行权限）。另备：`catalog_bound` Role；10–50 表小 Role。
+- **步骤**：
+  1. 前台 Chrome 1920×1080（`visibilityState=visible`）布防网络捕获与 `PerformanceObserver(longtask)`，导航打开目标 Role 详情并切换行权限面板；记录导航→主工作区可交互计时，与 API **分列**。
+  2. 统计加载期 `/api/admin/row-policy/templates*`（含 `…/templates/batch`）请求次数；**另账**其它管理读（Role 本体、候选表摘要等）与页面总并发 HTTP——后者**仅观测，不作硬失败**。
+  3. 1920×1080 下记录首屏稳定态及「展开已选表」态主工作区容器（不含外层侧栏壳）DOM 节点数与 Long Task Max。
+  4. 在候选表中搜索过滤，连续勾选/取消 10 张表，记录每次勾选→UI 反馈耗时；断言草稿授权集合与 UI 勾选态一致。
+  5. 仅展开 1 张已配置行权限的表，核对预览请求仅针对当前展开表。
+  6. **`catalog_bound` 门控**：打开 `catalogBound === true` 的 Role，断言加载／切换期间 **`templates*` 请求 = 0**，并见既有「启用目录绑定不支持行级策略」提示。
+  7. **SC-06 保存入口**：在 2,500–3,000 表草稿上点保存——请求体授权集合与草稿 **100% 一致**，入口可达；若服务端返回写窗 503／协调器忙，须走既有恢复提示且**不丢草稿**（写窗零 503 本身归 REQ-0132／0134，本条不冒充）。
+  8. 打开 10–50 表小 Role：既有编辑与 REQ-0129／0130 向导零回归（SC-05）。
+- **硬门禁（越线即 FAIL）**：
+  - `templates*` 请求数 **≤ 5**（SC-01；单批 ≤600 → ⌈3000/600⌉=5）；
+  - 主工作区 DOM **≤ 1,500**；Long Task Max **≤ 200ms**（SC-02）；
+  - 单次勾选反馈 **≤ 100ms**；草稿与 UI 一致（SC-03）；
+  - 按需预览／`catalog_bound` 0 次 `templates*`／batch↔单表 GET 语义等价（失败键 `status: "error"`，不得伪装 `no_template`）（SC-04）；
+  - 小 Role／向导零回归（SC-05）；
+  - 保存体与草稿一致、入口可达、写窗 503 不丢草稿（SC-06）。
+- **观测项（记入跑次，不作本条硬失败）**：页面总并发 HTTP（含非 templates*）；写窗后端是否仍返回 503（外挂 0132／0134）。
+- **清理**：恢复或删除临时测试 Role，核对基线 Role 计数还原。
+
 ## 判定与清理
 
-每选择器、每档位分别记录 PASS／FAIL-OBSERVE／BLOCKED；参照线超线即 FAIL-OBSERVE，建议立项但本套件不判功能缺陷。测后逐批按 [fixtures §5](fixtures.md#5-清理) 清理并核对。不可删数据（审计/run/release）如实记录为观测样本。
+每选择器、每档位分别记录 PASS／FAIL-OBSERVE／BLOCKED；参照线超线即 FAIL-OBSERVE，建议立项但本套件不判功能缺陷——**例外：`UAT-PDS-08` 为 `REQ-0131` 正式功能合同收口门禁，硬门禁越线即 FAIL**。测后逐批按 [fixtures §5](fixtures.md#5-清理) 清理并核对。不可删数据（审计/run/release）如实记录为观测样本。

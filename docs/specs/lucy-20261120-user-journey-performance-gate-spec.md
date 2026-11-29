@@ -49,6 +49,7 @@
 - 范围：治理方与问数方高频读路径——`/api/admin/roles`、`/api/admin/agents`（完整/roster/statistics）、`/api/connections/*/enabled-tables`、`/api/admin/tokens`、catalog/wiki 列表、MCP 只读调用。
 - 指标：热态 p50/p95/p99、冷读 max、payload 字节数上限（agents 全量响应设字节预算，防 4.8 MB 类回归）。
 - 预算真源：新 fixtures 文件（`docs/qa/uat/suites/user-journey-perf/fixtures.md`），首版数值从 RACS fixtures §5 与实测基线冻结，**标注为设计值非已测能力**。
+- **水位对齐（2026-11-30）**：后续建立 `UAT-SUITE-USER-JOURNEY-PERF` 时，API 旅程与 WebUI 交互的规模回归档须直接对齐 [scale-baseline.md §1.3](../qa/uat/scale-baseline.md#13-未来-3-个月目标生产规模档target-3m归属-req-0138)（`target-3m`：≥3,200 启用表 / 500 Agent / 200 Role / ≥1,500 Token / `2C/2Gi` 门禁档），不得仅用 `ci-small` 小夹具替代大规模性能回归。
 
 ### 3.2 WebUI 交互
 

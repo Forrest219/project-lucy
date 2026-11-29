@@ -128,7 +128,7 @@ export function PublishSnapshotConfirmPanel(props: PublishSnapshotConfirmPanelPr
             onChange={(event) => setAllowManifestShadow(event.target.checked)}
             data-testid="semantic-asset-publish-ack-manifest-shadow"
           />
-          <span>确认以 standalone shadow 覆盖与 Schema Manifest 同名的 source 定义。</span>
+          <span>确认以 standalone shadow 覆盖与 <span className="notranslate" translate="no">Schema Manifest</span> 同名的 source 定义。</span>
         </label>
       ) : null}
 

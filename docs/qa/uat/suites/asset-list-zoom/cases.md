@@ -16,6 +16,7 @@
 | `UAT-ALZ-11` | 零命中空态 | 必做 | 引导改关键词 |
 | `UAT-ALZ-12` | 浏览器计时纪律 | 必做 | 各 WebUI 用例计时分列 |
 | `UAT-ALZ-13` | Agent 预览分页 | 可选 | 表名行 >50 分页 |
+| `UAT-ALZ-14` | Target-3m 规模收口 | 规模必做 | `target-3m`＋`2C/2Gi` 复验启用表／Catalog／连接概览／Role；lean＝`BLOCKED` |
 
 ## UAT-ALZ-R0
 
@@ -115,3 +116,23 @@
 ### 步骤
 
 打开 Agent 权限预览；若表名行 >50，断言分页或等价有界；搜索可用。
+
+## UAT-ALZ-14 — Target-3m 规模收口（必做增量）
+
+### 前置
+
+- 隔离栈 **`target-3m`**（[scale-baseline.md §1.3](../../scale-baseline.md#13-未来-3-个月目标生产规模档target-3m归属-req-0138)）：≥3,200 启用表／12+ 连接／40+ Schema／200 Role／500 Agent；容器 `CPU ≤ 2C / RAM ≤ 2Gi`。
+- 优先 `check-uat-scale-baseline.mjs --profile target-3m`；未落地则手核 COUNT。lean／§1.2 档＝本条 **`BLOCKED`**，不得主张规模 PASS。
+- 开发未落地＝`BLOCKED`（实现未授权／未落地）。
+
+### 步骤
+
+1. 前台 Chrome 1920×1080，在 `target-3m` 水位复验：`/connections/enabled-tables`、`/catalog`、`/connections`、`/admin/roles/:roleId`（表授权）——各页保留 ALZ-01–12 的有界曝光／单组／搜索优先合同。
+2. 每页记录导航→主内容可交互计时（与 API 分列）、稳定态主工作区 DOM、Long Task Max。
+3. 全程可伴随 `stability-sentinel.mjs --mode=gate`（可选但推荐）。
+
+### 期望
+
+- 有界曝光合同在 `target-3m` 下仍成立（多 Schema 不整表挂载；组内默认 ≤5 等与 lean 合同同码）。
+- 主工作区 DOM **≤ 1,500**；Long Task Max **≤ 200ms**；首屏可交互 **≤ 1000ms**（与 PDS 参照线同口径）。
+- 缺水位／缺浏览器臂／缺计时 → **`BLOCKED`**，禁止缩夹具凑绿。

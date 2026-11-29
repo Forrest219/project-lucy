@@ -5,7 +5,7 @@
 | 项 | 要求 |
 |---|---|
 | 候选身份 | 记录完整源码 SHA、`gitDirty`、Lucy／数据库镜像 digest、KTX 版本、测程 hash；改前与改后只允许合同内差异 |
-| 全局规模 | 全维度继承 [`scale-baseline.md`](../../scale-baseline.md) §1，不在本文件复制第二套数字；开跑先执行 `npm run uat:scale-baseline`，不达标维度对应必做用例记 `BLOCKED` |
+| 全局规模 | 全维度继承 [`scale-baseline.md`](../../scale-baseline.md) §1；历史 formal 跑次按当时 §1.2。**下期／MCPHA-10 补跑**须 §1.3 `target-3m`（≥3,200 启用表／≥200 RLS／500 Agent＋`2C/2Gi`）；优先 `--profile target-3m`，缺水位＝`BLOCKED` |
 | Agent／Token | 使用基线已有 Agent 与其全部 Token。A、B、C 为不同 Agent，各自使用独立 Role 与真实 Token；A 另开多个独立 downstream Session，禁止通过共用身份冒充跨 Agent |
 | 数据连接 | 至少两个彼此独立的只读合成 MySQL 连接，分别提供合法 Source 和独立 SQL 核对值；核对 `COUNT(*)`／聚合结果，不写死未经当次 SQL 验证的答案 |
 | 卷与网络 | 独立 Compose project、容器、网络和原生卷；只绑定环回随机端口，不修改共享 demo 或客户数据 |

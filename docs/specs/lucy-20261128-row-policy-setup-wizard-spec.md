@@ -5,8 +5,8 @@
 | 文档类型 / 版本 | 功能 Spec / **v1.0** |
 | 日期 / 目标版本 | 2026-11-28 / 不绑定产品版本号 |
 | 功能编号 / 优先级 | REQ-0130 / **P1** |
-| 阶段 | S3 |
-| 状态 | S3｜**v1.0；终稿已确权**（委托人 2026-11-28 授权 Kimi Code 三轮对抗定稿；R3＝Approve with nits）＋**开发授权已获得**（「开 phase1」）。配对 [Plan](../plans/lucy-20261128-row-policy-setup-wizard-plan.md) · [设计](../design/design-2026-11-28-row-policy-setup-wizard.md) · [对抗](../reviews/2026-11-28-req0130-row-policy-setup-wizard-adversarial-review.md)。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 阶段 | S5 |
+| 状态 | S5｜**v1.0；功能合同已收口（2026-11-29）**，[收口记录](../reviews/2026-11-29-req0130-s5-closure-record.md)。出口＝SC-01–SC-18（组件／接口测全绿＋SC-12 `lint:terminology` 本条改动范围 0 命中）。本条出口无浏览器 UAT；**≠ 浏览器 UAT PASS；≠ 可上线** |
 | 决策来源 | [2026-11-28 审阅](../reviews/2026-11-28-row-policy-ux-functional-review.md) §3.4.1；对话锁定：完整向导／视图 CTA／替换角色／已有 Agent／distinct 可回退／编排 API |
 | 实施主体 | WebUI：`RowPolicyView` CTA＋向导 UI；服务端 `POST /api/admin/row-policy/setup-wizard` 与 value-candidates。复用现有 Role／Agent 写入与行策略预览能力。不改 KTX；不改 Proxy FinalRows 代数 |
 | 落位依据 | [`docs/governance/DEVELOPMENT.md`](../governance/DEVELOPMENT.md)「Spec 落位规则」 |

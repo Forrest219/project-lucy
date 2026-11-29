@@ -5,8 +5,8 @@
 | 文档类型 / 版本 | 呈现修订 / **v0.1** |
 | 日期 / 目标版本 | 2026-11-28 / 不绑定产品版本号 |
 | 功能编号 / 优先级 | REQ-0129 / **P1** |
-| 阶段 | S4 |
-| 状态 | S4｜**v0.1；A／B／C／D 已落地；SC-01–SC-10 组件测通过（2026-11-28）**。配对 [Plan](../plans/lucy-20261128-row-policy-config-ux-phase0-plan.md)。≠ 功能合同收口（未写收口记录）；≠ UAT PASS；≠ 可上线 |
+| 阶段 | S5 |
+| 状态 | S5｜**v0.1；功能合同已收口（2026-11-29）**，[收口记录](../reviews/2026-11-29-req0129-s5-closure-record.md)。出口＝SC-01–SC-10 组件测全绿＋`lint:terminology` 本条改动范围 0 命中。本条出口无浏览器 UAT；**≠ 浏览器 UAT PASS；≠ 可上线** |
 | 决策来源 | [2026-11-28 审阅](../reviews/2026-11-28-row-policy-ux-functional-review.md)；Phase 0＝A／B／C／D |
 | 实施主体 | WebUI：`RoleRowPolicyPanel`、`RowPolicyTemplatePicker`、`RowPolicyDnfPreview`、`RowPolicyView`、`AuthorizationResourceCard` 及相关组件测试。不改 KTX；不改 Proxy 行权限语义 |
 | 落位依据 | [`docs/governance/DEVELOPMENT.md`](../governance/DEVELOPMENT.md)「Spec 落位规则」 |

@@ -83,6 +83,21 @@
 - **双模式复用**：`scripts/uat/stability-sentinel.mjs` 同时支持 `--mode=observe`（线上 30s 观测，输出 JSONL 与单行告警）与 `--mode=gate`（UAT 15s 伴随门禁，输出 `summary.json` 并按红线返回退出码 0/1），消除线上拨测与 UAT 门禁的观测割裂。
 - **压测叠加动作**：在 `customer-stability` 稳定性 Soak 期间，需叠加「多连接并发刷新 + 问数并发」，以复现并拦截连接刷新与事件循环阻塞叠加触发 P1-81 看门狗摘流/重启的退化。
 
+### 1.3 未来 3 个月目标生产规模档（`target-3m`，归属 `REQ-0138`）
+
+> 登记于 2026-11-30（委托人批准 UAT 分层方案，将未来 3 个月生产水位前置为规模敏感型 Spec 的收口防线）。本档位叠加于 §1／§1.1／§1.2 之上，**不降低**任何既有下限；对应机器断言扩展（`scripts/uat/check-uat-scale-baseline.mjs --profile target-3m`）归 `REQ-0138`，未获测试基建开发授权前依赖该自动断言的用例须手核计数或记 `BLOCKED`。
+
+| 维度 | `target-3m` 下限 | 计数口径与核验方式 |
+|---|---:|---|
+| 数据连接数 / Schema 数 | **≥ 12 连接 / ≥ 40 Schema** | `ktx.yaml` `connections` 键数与 `semantic-layer/<conn>/_schema/*.yaml` 文件数 |
+| 启用表数（跨源合计） | **≥ 3,200** | `enabled_tables` 全集（含 MySQL / Hive / 宽表）；至少 1 个测试 Role 显式关联 **2,500–3,000 张表** |
+| 行权限（RLS）受保护表 | **≥ 200** | 覆盖 ≥ 60 个 Role 的多条件 DNF 与模板组合，用于验证策略编译与查询形态拦截 |
+| 正式角色 / 配置 Agent / 凭据 | **≥ 200 Role / ≥ 500 Agent / ≥ 1,500 Token** | 沿用 §1 口径；权限呈长尾分布（5% 宽权限 1,500–3,000 表 / 25% 中等 / 70% 窄权限） |
+| Wiki / Skill | **≥ 500 Wiki / ≥ 120 Skill** | 沿用 §1 与 §1.1 实读核验口径 |
+| 审计与追踪存量 | **≥ 1,000,000 审计行** + **≥ 550,000 追踪行**（`trace_events`+`evidence_events`） | 逼近并越过 `TRACE_MAX_ROWS=500,000` 临界点，含 `reviewer_override`/`promoted` 保护行 |
+| 资源双档解耦 | **门禁档（必做）**：`CPU ≤ 2 核 / RAM ≤ 2Gi`；**测量档（容量摸高）**：`4 核 / 8Gi / 50Gi PVC` | 回归与功能合同收口**强制在 `2C/2Gi` 门禁档通过**；`4C/8Gi` 仅用于摸清单 Pod 天花板与 `REQ-0139` 触发决策 |
+| 伴随哨兵门禁 | **`stability-sentinel.mjs --mode=gate` 退出码 0** | 沿用 §1.2 全部红线（0 非预期 502/503、readyz 100% 200、无连续 3 轮 `p99Ms > 250ms` 或单次 `maxMs > 1000ms`） |
+
 ## 2. 表分布口径（合计 ≥2000）
 
 | 夹具库 | 下限 | 结构 |

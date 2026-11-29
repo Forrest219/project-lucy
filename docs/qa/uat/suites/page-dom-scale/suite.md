@@ -16,9 +16,15 @@
 ## 边界与判定
 
 - 遵守 [CONVENTIONS](../../CONVENTIONS.md)：全真；前台浏览器＋即时计时与 API 耗时分列（AGENTS.md 浏览器测试约束）；禁止只验后端 HTTP 却主张页面通过。
-- **不在本套件出口**：页面功能正确性（各功能套件负责）；roles/agents 页（已收口结论，见 RACS 套件）；移动窄屏；后端 API 压力。
-- **预算参照（观测口径，不新立合同）**：primaryReady 参照 [fixtures §1](fixtures.md#1-参照线观测口径不新立合同) 的 ≤1000 ms；longtask>200 ms 记观察；consoleErrors>0 记观察。超线页面判 FAIL 观察并建议立项；阈值变更须具名评审。
-- 每页结果回链对应功能套件（audit→trace-ledger、catalog→catalog-scan、eval→eval 套件、access-map→sankey 套件），本套件只做横向规模风险，不重复功能合同验收。
+- **不在本套件出口**：页面功能正确性（各功能套件负责）；移动窄屏；后端 API 压力（Role 详情页大目录渲染与 N+1 消除自 2026-11-30 起由 **`UAT-PDS-08`** 正式纳入本套件，承接 **`REQ-0131`**）。
+- **预算参照（观测口径，不新立合同）**：primaryReady 参照 [fixtures §1](fixtures.md#1-参照线观测口径不新立合同) 的 ≤1000 ms；longtask>200 ms 记观察；consoleErrors>0 记观察。`UAT-PDS-08`（`REQ-0131` **v1.0** SC-01–SC-06）硬门禁与 `target-3m` 扩档见 `cases.md`／`fixtures.md §4.1`——**`templates*` ≤5 为硬门禁；总并发 HTTP 仅观测**。
+- 每页结果回链对应功能套件（audit→trace-ledger、catalog→catalog-scan、eval→eval 套件、access-map→sankey 套件、Role 详情页→`REQ-0131`）。
+
+## 2026-11-30 Target-3M 扩档增量（承接 `REQ-0131`／`REQ-0138`）
+
+- 保留 2026-11-20／11-22 历史基线与跑次记录不回改。
+- 必做用例 **`UAT-PDS-08`**：对齐 Spec v1.0（含 SC-06 草稿一致性、`catalog_bound` 0 次 `templates*`、总并发 HTTP 观测化）；当前 **NOT RUN**（终稿已确权、**未获开发授权**；缺 `target-3m` 断言时 `BLOCKED`）。
+- **`target-3m` 扩档水位**（[scale-baseline.md §1.3](../../scale-baseline.md#13-未来-3-个月目标生产规模档target-3m归属-req-0138)／`fixtures.md §4.1`）：Token ≥1,500、审计 ≥50 万行、启用表 ≥3,200、Agent ≥500、Role 显式授权 2,500–3,000 表，归 **`REQ-0138`**。
 
 ## 方法
 

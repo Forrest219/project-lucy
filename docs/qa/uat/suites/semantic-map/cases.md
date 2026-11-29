@@ -17,7 +17,25 @@
 | UAT-SM-10 | SM-01 后 | 1. 打开 Catalog 2. MCP `lucy_catalog` 3. MCP `lucy_query`（demo-mysql／superstore 只读度量，如 `superstore_orders` 订单计数类） | Catalog 可用；catalog 列表成功；**lucy_query 成交**（问数主路径冒烟） | 截图＋MCP 摘要 |
 | UAT-SM-11 | 冲突夹具 | 1. 按 fixtures 造冲突 2. 打开地图侧栏 | 可见来源冲突标注或双列 `on` | 截图 |
 | UAT-SM-12 | 多连接夹具 | 1. 用 `demo-mysql`＋`lucy-ops`（或第二连接）构造跨连接 `to` 2. 观察角标／未判定 | 不画跨连接边；外部引用或「未判定」 | 截图 |
-| UAT-SM-13 | scale 前置 | 1. scale／customer-stability 达标 2. 大 Schema 筛选／总览计时 | 表点不突破合同上限；总览可交互计时；lean 不得 PASS | 计时＋档位证明 |
+| UAT-SM-13 | **`target-3m` 前置** | 见下方专节 | 筛选不破 150 表点；总览 ≤1000ms；Long Task ≤200ms；无 503／事件循环越线；lean＝`BLOCKED` | 计时＋档位证明＋哨兵 |
+
+## UAT-SM-13 — Target-3m 规模收口（必做增量）
+
+### 前置
+
+- 隔离栈 **`target-3m`**（[scale-baseline.md §1.3](../../scale-baseline.md#13-未来-3-个月目标生产规模档target-3m归属-req-0138)）：≥3,200 启用表／12+ 连接／40+ Schema；`CPU ≤ 2C / RAM ≤ 2Gi`。优先 `--profile target-3m`；未落地手核。lean／仅 §1.2＝**`BLOCKED`**。
+- 最低可接受替代：`customer-stability` ≥3,500 发现表 + `2C/2Gi`（跑次须写明档位）；仍不得用 lean 冒充。
+
+### 步骤
+
+1. 前台 Chrome 1920×1080 打开 `/semantic-map`，选大连接／大 Schema；记录导航→总览可交互计时（与投影 API 分列）。
+2. 施加筛选／钻取，断言表点散点不突破合同上限（**≤150** 表点／SC-11／SC-14）。
+3. 记录 Long Task Max；可选伴随 `stability-sentinel.mjs --mode=gate`，核对无非预期 503、无事件循环越线。
+
+### 期望
+
+- 总览可交互 **≤ 1000ms**；Long Task Max **≤ 200ms**；散点有界；哨兵退出 0（若启用）。
+- 本项未 PASS 前不得主张大规模语义地图承载收口。
 
 ## 自动化指针
 

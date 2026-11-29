@@ -21,7 +21,7 @@
 | UAT-AEC-03 | **PASS** | list `entries=1` ↔ diagnostic pack `calls-v2` 1 行；`primary_status` 列存在；list 7ms／pack ~1.4s |
 | UAT-AEC-04 | **PASS** | diagnostic 窗内 `turns.csv` 含 `uat-aec-a1-complete-turn`；`calls-v2` 经 `effective_turn_id` 与 `confirmed` 串到锚点 |
 | UAT-AEC-05 | **PASS** | 主链 CSV 无 ops／eval 通道行；`out_of_scope` 长度 5 |
-| UAT-AEC-06 | **PASS** | 浏览器 **1920×1080**；导航~113ms／整段~669ms；诊断导出 title 无「正式保全」「SOX」 |
+| UAT-AEC-06 | **PASS** | 真实前台浏览器 **1920×1080**；导航~113ms／整段~669ms；诊断导出 title 无「正式保全」「SOX」 |
 | UAT-AEC-07 | **PASS** | `tool=lucy_query` 超集筛选；披露「下列筛选不进入证据包」；~3.5s |
 | UAT-AEC-08 | **PASS** | 空窗 complete **409**；diagnostic 含 **`empty_scope`**（另有 as-of／revisions 不足项）；API ~1.0s |
 

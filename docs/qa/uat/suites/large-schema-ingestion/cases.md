@@ -17,6 +17,7 @@
 | UAT-SCALE-10 | 校验 600×30 列的 Manifest | API | `POST /api/catalog/assets/validate`（只校验，不写入） | 200 且 `valid=true`，≤ 20 秒（B6） |
 | UAT-SCALE-11 | Manifest 写入与热重载（可选） | API，隔离环境 | `…/assets/upload` 与 `/api/catalog/reload` | 600×30 列写入成功，重载后可见；记下耗时作基线（O3）。只在 `demo:upgrade --fresh` 之后的隔离 compose project 跑 |
 | UAT-SCALE-12 | MySQL 12000 张表的表清单（可选） | API | `UAT_SCALE_XL=1` 夹具 | 全部列出，不报「超过一次可读取的上限」，≤ 5 秒 |
+| UAT-SCALE-13 | Target-3m 跨源启用表看守（可选扩展） | API／环境 | §1.3 隔离栈 | ≥12 连接／≥40 Schema／≥3,200 启用表＋`2C/2Gi`；准备表结构／Catalog 路径无超时假死；缺水位＝`BLOCKED` |
 
 判定细则：
 
@@ -196,3 +197,25 @@ runner 结束时删除两条临时连接（`finally`）。
 ### 清理
 
 `DROP DATABASE uat_scale_mysql_xl`（夹具库，可重造）。
+
+---
+
+## UAT-SCALE-13 — Target-3m 跨源启用表看守（可选扩展）
+
+> 2026-11-30 对齐 §1.3。不回改既有 UAT-SCALE-01…12 历史结论；发版前兜底／大 Schema 迭代建议覆盖。
+
+### 前置
+
+- 隔离栈 `target-3m`：≥12 连接、≥40 Schema、跨源 ≥3,200 **启用**表；容器 `CPU ≤ 2C / RAM ≤ 2Gi`。
+- 优先 `check-uat-scale-baseline.mjs --profile target-3m`；未落地手核。缺水位＝**`BLOCKED`**，不得缩夹具记 PASS。
+
+### 步骤
+
+1. 在 Target-3m 水位下对至少 1 个多表 Schema 跑「准备表结构」／表清单／批量字段读取（复用 01／04 量级或既有 runner 扩展）。
+2. 核对 WebUI／API 无整页假死、无无界超时；记录墙钟与资源档位。
+3. 可选：伴随哨兵，核对 readyz 与事件循环不越线。
+
+### 期望
+
+- 规模数字达到 §1.3 下限；准备／读取路径可完成且可诊断失败。
+- 本条未执行不得主张「Target-3m 大 Schema 看守已 PASS」。

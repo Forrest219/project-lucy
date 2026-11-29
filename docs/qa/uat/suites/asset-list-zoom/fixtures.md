@@ -11,6 +11,7 @@
 | Catalog | 同一连接多 Schema 语义表；`schema=all` 可测单组约束 |
 | 凭据 | 管理员账号不入库；跑次只写「已登录管理员」 |
 | 禁止 | Ctrl+F 冒充产品搜索；CR／仅 API 主张 WebUI PASS；未授权实现时记 PASS |
+| **UAT-ALZ-14** | 强制 **`target-3m`**＋`2C/2Gi`（§1.3）；缺水位／缺 `--profile target-3m` 手核失败＝**`BLOCKED`**；lean 不得主张本条 PASS |
 
 ## 最小造数建议（实现后跑次）
 
@@ -21,6 +22,7 @@
 | ALZ-05／06 | Catalog 可见 ≥2 `conn/schema` 组 |
 | ALZ-07 | ≥21 Schema 摘要（可只测 cap 文案路径；若 lean 不足则 BLOCKED 写明或临时造数） |
 | ALZ-09／10 | 角色 names 候选 ≥51 表 |
+| ALZ-14 | `target-3m` 全目录水位（≥3,200 启用表等）；复用 ALZ-01–12 页面合同 |
 
 ## 造数与降级规则
 
