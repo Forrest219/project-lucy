@@ -139,14 +139,18 @@ export function RunList() {
         <div className="border border-border-default rounded p-5 grid gap-4 max-w-lg bg-bg-muted/30">
           <h2 className="font-medium">触发一次 <span className="notranslate" translate="no">Eval Run</span></h2>
           <div className="grid gap-1">
-            <label className="text-sm font-medium">Domain <span className="text-danger-strong">*</span></label>
+            <label className="text-sm font-medium">评测域 <span className="text-danger-strong">*</span></label>
             <select
               className="pl-input"
               value={triggerForm.domain}
               onChange={(e) => setTriggerForm((p) => ({ ...p, domain: e.target.value, selectedCaseId: "" }))}
             >
-              <option value="">— 选择 domain —</option>
-              {domains.map((d) => <option key={d.domain} value={d.domain}>{d.domain}</option>)}
+              <option value="">— 选择评测域 —</option>
+              {domains.map((d) => (
+                <option key={d.domain} value={d.domain} className="notranslate" translate="no">
+                  {d.domain}
+                </option>
+              ))}
             </select>
           </div>
           <div className="grid gap-1">
@@ -211,9 +215,13 @@ export function RunList() {
 
       {/* Filter */}
       <div className="flex gap-3">
-        <select className="pl-input w-40" value={domain} onChange={(e) => setDomain(e.target.value)}>
-          <option value="">全部 domain</option>
-          {domains.map((d) => <option key={d.domain} value={d.domain}>{d.domain}</option>)}
+        <select className="pl-input w-40" value={domain} onChange={(e) => setDomain(e.target.value)} aria-label="评测域">
+          <option value="">全部评测域</option>
+          {domains.map((d) => (
+            <option key={d.domain} value={d.domain} className="notranslate" translate="no">
+              {d.domain}
+            </option>
+          ))}
         </select>
       </div>
 
@@ -231,7 +239,7 @@ export function RunList() {
             title="暂无 run 记录"
             description={
               domain
-                ? "当前 domain 筛选下没有运行记录。可清除筛选或启动一次评测。"
+                ? "当前评测域筛选下没有运行记录。可清除筛选或启动一次评测。"
                 : "还没有评测运行记录。可点击「启动评测」开始一次运行。"
             }
             data-testid="eval-runs-empty"
@@ -249,7 +257,7 @@ export function RunList() {
                   <SortableTh columnId="id" sortState={sortState} onSortChange={setSortState} numeric>
                     Run ID
                   </SortableTh>
-                  <th scope="col">Domain</th>
+                  <th scope="col">评测域</th>
                   <th scope="col">状态</th>
                   <SortableTh
                     columnId="passRate"
@@ -292,7 +300,7 @@ export function RunList() {
                         </a>
                       </div>
                     </td>
-                    <td>{run.domain}</td>
+                    <td className="notranslate" translate="no">{run.domain}</td>
                     <td>
                       <span className={`pl-status-badge ${STATUS_CLASS[run.status] ?? "pl-status-partial"}`}>
                         {STATUS_LABELS[run.status] ?? run.status}

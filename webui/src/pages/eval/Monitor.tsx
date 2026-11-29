@@ -296,9 +296,13 @@ export function Monitor() {
         actions={
           <>
             <label className="flex items-center gap-2 text-sm">
-              <span className="text-fg-muted">Domain</span>
-              <select className="pl-input" value={activeDomain} onChange={(e) => setDomain(e.target.value)}>
-                {domains.map((d) => <option key={d.domain} value={d.domain}>{d.domain}</option>)}
+              <span className="text-fg-muted">评测域</span>
+              <select className="pl-input" value={activeDomain} onChange={(e) => setDomain(e.target.value)} aria-label="评测域">
+                {domains.map((d) => (
+                  <option key={d.domain} value={d.domain} className="notranslate" translate="no">
+                    {d.domain}
+                  </option>
+                ))}
               </select>
             </label>
             <div className="pl-segmented-control" role="tablist" aria-label="时间窗口">
@@ -532,7 +536,7 @@ export function Monitor() {
       <section className="pl-panel">
         <p className="pl-panel-title">告警阈值配置</p>
         {domains.length === 0 ? (
-          <div className="pl-empty-state">无 domain</div>
+          <div className="pl-empty-state">无评测域</div>
         ) : (
           <div className="grid gap-3">
             <section className="pl-data-grid-frame" data-testid="monitor-thresholds-grid-frame">
@@ -540,7 +544,7 @@ export function Monitor() {
             <table className="pl-data-grid pl-data-table w-full" data-testid="monitor-thresholds-table">
               <thead>
                 <tr>
-                  <th>Domain</th>
+                  <th>评测域</th>
                   <th>黄线（%）</th>
                   <th>红线（%）</th>
                   <th>连续失败告警次数</th>
@@ -552,7 +556,7 @@ export function Monitor() {
                   const dc = currentConfig.domains[d.domain] ?? { passRateYellow: 0.9, passRateRed: 0.8, consecutiveFailThreshold: 3 };
                   return (
                     <tr key={d.domain}>
-                      <td className="font-medium">{d.domain}</td>
+                      <td className="font-medium notranslate" translate="no">{d.domain}</td>
                       <td>
                         <input
                           className="pl-input w-20 text-sm"

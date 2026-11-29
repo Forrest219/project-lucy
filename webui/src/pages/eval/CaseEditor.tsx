@@ -265,8 +265,8 @@ export function CaseEditor() {
               </select>
             </div>
             <div className="grid gap-1">
-              <label className="text-sm font-medium">domain (只读)</label>
-              <input className="pl-input opacity-60" value={domain} readOnly />
+              <label className="text-sm font-medium">评测域（只读）</label>
+              <input className="pl-input opacity-60 notranslate" translate="no" value={domain} readOnly />
             </div>
             <div className="grid gap-1">
               <label className="text-sm font-medium">skill_version</label>

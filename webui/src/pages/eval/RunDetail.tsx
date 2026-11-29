@@ -182,7 +182,7 @@ export function RunDetail() {
       {/* Summary */}
       <div className="border border-border-default rounded p-4 grid gap-2 text-sm">
         <div className="flex flex-wrap gap-4">
-          <span><span className="text-fg-muted">Domain：</span>{run.domain}</span>
+          <span><span className="text-fg-muted">评测域：</span><span className="notranslate" translate="no">{run.domain}</span></span>
           <span><span className="text-fg-muted">开始：</span>{new Date(run.startedAt).toLocaleString("zh-CN")}</span>
           {run.finishedAt && (
             <span><span className="text-fg-muted">结束：</span>{new Date(run.finishedAt).toLocaleString("zh-CN")}</span>

@@ -4,9 +4,9 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划／**v0.1** |
 | 日期 / 功能编号 | 2026-11-28／**REQ-0123** |
-| 状态 | S3｜v0.5。配对 Spec v0.5；**开发授权已获得（Batch A–D，2026-11-28）**；A–D 已入库；Batch D 浏览器抽检 PASS WITH GAP（[笔记](../reviews/2026-11-28-req-0123-batch-d-browser-spotcheck.md)；R1–R5＝0）；OQ-3 未裁；≠ 功能合同收口；≠ 可上线 |
-| 授权边界 | Batch A–D；评测 Domain 文案冻结至 OQ-3 |
-| 验收 | Spec SC-01–SC-12（OQ-3 相关 SC-08 子集除外） |
+| 状态 | S3｜v0.6。配对 Spec v0.6；**开发授权已获得（Batch A–D，2026-11-28）**；A–D 已入库；Batch D 浏览器抽检 PASS WITH GAP（[笔记](../reviews/2026-11-28-req-0123-batch-d-browser-spotcheck.md)；R1–R5＝0）；**OQ-3 已裁＝评测域**；**文案已落地（2026-11-30）**；≠ 功能合同收口；≠ 可上线 |
+| 授权边界 | Batch A–D 已完成；OQ-3 术语已登记；2026-11-30 授权并将 eval 裸 Domain 标签改为「评测域」 |
+| 验收 | Spec SC-01–SC-12（含 OQ-3 相关 SC-08 子集：文案已落地，浏览器抽检／测试台仍待） |
 | 关联 | [Spec](../specs/lucy-20261128-design-system-enforcement-and-primitives-spec.md) |
 
 ## 目标
@@ -69,8 +69,8 @@
 
 ## 完成定义
 
-- A–D 抽检有计时记录；R1–R5＝0；门禁绿；OQ-3 仍开放。≠ 功能合同收口。
+- A–D 抽检有计时记录；R1–R5＝0；门禁绿；**OQ-3 已裁＝评测域**；文案已落地。≠ 功能合同收口。
 
 ## 风险
 
-- 未授权越界改 IA／Domain 文案；OQ-3 未裁前不得改评测 Domain 文案。
+- 未授权越界改 IA；功能合同收口仍须补测试台／SC 证据与委托人收口授权。

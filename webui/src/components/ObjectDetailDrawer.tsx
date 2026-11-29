@@ -477,7 +477,7 @@ function EvalRunDetailBody({ target }: { target: EvalRunTarget }) {
   const failed = (runQuery.data?.results ?? []).filter((r) => r.status === "FAIL").slice(0, 5);
   return (
     <div className="grid gap-3" data-testid="object-detail-run-body">
-      <DetailRow label="Domain" value={run.domain} notranslate />
+      <DetailRow label="评测域" value={run.domain} notranslate />
       <DetailRow label="状态" value={run.status} />
       <DetailRow label="通过率" value={`${run.passCount}/${run.totalCases}`} />
       <DetailRow label="触发原因" value={run.triggerReason ?? "—"} />

@@ -546,6 +546,7 @@ Connection (连接)
 |---|---|---|---|
 | Evaluation Case | 评测用例 / 评测集 | Case 管理、案例管理 | 单条测试问题或评测样例 |
 | Evaluation Run | 评测运行 | 评价运行 | 一次批量评测执行 |
+| Eval Domain | 评测域 | 业务域、评测集（与 Evaluation Case 混淆）、裸 Domain 作中文标签、质量域 | 评测用例／运行／监控的命名空间（路径 `evals/<domain>/…`、API `:domain`）。**UI 控件与列头**用「评测域」；**取值**（如 `kx_financial`）仍为 Protected，DOM 须 `translate="no"` + `notranslate`。与 Skill 路径段 `domain`（§4.10 Protected）同形不同义：Skill 保持技术 protected term，评测模块用户可见标签统一「评测域」。REQ-0123 OQ-3（2026-11-30） |
 | Trend Monitoring | 趋势监控 | 趋势监管 | 质量指标随时间变化 |
 | Security Evaluation Candidate | 安全评测候选 | 安全候选（含义不完整） | 从访问拒绝日志提取、待人工审定并转为安全评测用例的权限与数据隔离场景 |
 | Pass Rate | 通过率 | 成功率混用 | 评测通过比例。Spec 161 起，新运行的通过率只算答对了 /（答对了 + 答错了） |

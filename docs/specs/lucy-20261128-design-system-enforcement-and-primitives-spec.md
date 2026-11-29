@@ -3,12 +3,12 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | WebUI 设计系统强制落地与受限原语库 Spec |
-| 文档类型 / 版本 | Spec（前端设计系统治理与基础体验升级）／**v0.5** |
+| 文档类型 / 版本 | Spec（前端设计系统治理与基础体验升级）／**v0.6** |
 | 日期 / 目标版本 | 2026-11-28／产品线 `0.35.0`（`lucy-v0.35`）；目标版本 `v0.35.0` |
 | 需求编号 / 优先级 | **`REQ-0123`**（[`docs/backlog/README.md`](../backlog/README.md) · [正文](../backlog/entries/REQ-0123-design-system-enforcement.md)）／**P1**（不入核心问数分母） |
 | 阶段 | S3 |
-| 状态 | S3｜**v0.5**。基于 [UI/UE 交互评审报告 v1.1](../reviews/2026-11-28-webui-ui-ue-interaction-review.md)（基线 `8057bf76`）。**已入池**；**开发授权已获得（Batch A–D，2026-11-28）**；A／B／C／D 已入库；Batch D 浏览器抽检 **PASS WITH GAP**（[笔记](../reviews/2026-11-28-req-0123-batch-d-browser-spotcheck.md)；静态 **R1–R5＝0**）。**OQ-3 未裁**。测试台 NOT RUN；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
-| 授权边界 | **入池 ≠ 终稿确权 ≠ 开发授权**。本轮授权 Batch A–D（委托人 2026-11-28「提交，继续推进」）。评测 Domain 文案仍须 OQ-3。本 Spec 不涉及主导航 IA 变更（不改 `navigation.ts`） |
+| 状态 | S3｜**v0.6**。基于 [UI/UE 交互评审报告 v1.1](../reviews/2026-11-28-webui-ui-ue-interaction-review.md)（基线 `8057bf76`）。**已入池**；**开发授权已获得（Batch A–D，2026-11-28）**；A／B／C／D 已入库；Batch D 浏览器抽检 **PASS WITH GAP**（[笔记](../reviews/2026-11-28-req-0123-batch-d-browser-spotcheck.md)；静态 **R1–R5＝0**）。**OQ-3 已裁（2026-11-30）**＝**评测域**；**委托人 2026-11-30 授权文案落地**（eval UI／相关 API 用户可见文案已换「评测域」）。测试台 NOT RUN；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 授权边界 | **入池 ≠ 终稿确权 ≠ 开发授权**。本轮授权 Batch A–D（委托人 2026-11-28「提交，继续推进」）。**OQ-3 已裁**；**2026-11-30 授权将 eval 裸 Domain 标签改为「评测域」**（已实施）。本 Spec 不涉及主导航 IA 变更（不改 `navigation.ts`） |
 | 关联评审与既有条目 | [UI/UE 评审报告 v1.1](../reviews/2026-11-28-webui-ui-ue-interaction-review.md) · 与既有 `REQ-030-044`／`REQ-030-045` 的关系见 §1.2（OQ-2 已裁：新建 REQ-0123 承接） |
 | 实施主体 | Lucy WebUI（`webui/src/`、`webui/scripts/`、`webui/docs/design-system/`）；不改 KTX、不改后端业务接口 |
 | 输出位置 | `docs/specs/lucy-20261128-design-system-enforcement-and-primitives-spec.md` |
@@ -23,6 +23,7 @@
 | v0.3 | 2026-11-28 委托人明示「B+A」：追加 **Batch B 开发授权** + Batch A 浏览器抽检 |
 | v0.4 | 2026-11-28 委托人明示「授权 C」：追加 **Batch C 开发授权**；OQ-3 仍未裁，Domain 文案冻结 |
 | v0.5 | 2026-11-28 委托人明示「提交，继续推进」：Batch C 入库后追加 **Batch D 开发授权** |
+| v0.6 | 2026-11-30 **OQ-3 裁决**：Eval Domain 中文主术语＝**评测域**；已写入术语标准 §4.4；同日委托人授权文案落地（eval UI／API 用户可见文案已换） |
 
 ---
 
@@ -45,7 +46,7 @@ New terms:
 - None. `<Button>`、`<StatusPill>`、`<DataGrid>`、`<EmptyState>`、`<ConfirmDialog>`、`<SideDrawer>` / `<ModalDialog>` 均为内部前端组件名，不进入用户可见产品术语表。
 
 - **既有术语沿用**：`Schema Manifest`、`overlay`、`Agent`、`Token`、`Role`、`Skill`、`Catalog` 等全部沿用术语标准；DOM 节点继续按 `lint:terminology` 添加 `translate="no"` 与 `notranslate`。
-- **G3 前置硬约束**：`domain` 已在 `webui/docs/00-product-terminology-standard.md:958` 登记为 Skill 域的 Protected term。本方案 Phase 2 涉及 `eval/` 模块「`Domain` / `question`」等标签与 Placeholder 文案规范化时，**必须先在术语标准中登记或由委托人裁决中文主术语**，再修改 UI 文案与测试断言，禁止跳过术语登记直接替换。
+- **G3／OQ-3（已裁）**：Skill 路径段 `domain` 仍为 Protected（术语标准 §4.10）。评测模块 **Eval Domain** 中文主术语＝**评测域**（§4.4，OQ-3／2026-11-30）。UI 控件与列头用「评测域」；domain id 取值仍 `notranslate`。禁止业务域／评测集／裸 Domain 作中文标签。
 
 > 伪代码豁免：本条为前端原语与静态门禁治理，无独立业务算法主流程；组件行为由设计系统章节与实现承载。
 
@@ -221,7 +222,7 @@ New terms:
 |---|---|---|---|---|
 | **Batch A（先建防线）** | 门禁 + 蓝图 + 最小原语 | `lint-design-system.mjs` + baseline 文件、`25-new-page-blueprint.md`、`AGENTS.md` 指针、`<Button>` + `<ConfirmDialog>` | 3–5 天 | **已授权（2026-11-28）**；立即可止住“新页自由发挥” |
 | **Batch B（Phase 1 止血）** | 存量高危与退化清零 | 替换 19 处非 Token 调色板 + 22 处 `border-border` + 1 处 `bg-bg`；**8 张裸业务表视觉迁入 `.pl-data-grid`（不含列排序／吸顶／分页合同）**；替换全部 14 处 `window.confirm`；修 `.pl-btn--xs` 外溢与 `.pl-btn--danger` hover | 1–2 周 | **已授权并实现（2026-11-28）**；静态 R1／R2／R3＝0 |
-| **Batch C（Phase 2 体验升级）** | 网格 + 异步 + 提示词 | `<DataGrid>`（吸顶 + 列排序 + 对齐 + 分页）落地 5 个高频页；`AsyncRegion` 替换 25 处 `加载中…`；`<EmptyState>` 补 Next-Step；非 Domain Placeholder 收口（AccessMap 等）；Domain 文案待 OQ-3 | 2–3 周 | **已授权并实现（2026-11-28）**；静态 R5＝0；抽检 PASS WITH GAP；OQ-3 未裁 |
+| **Batch C（Phase 2 体验升级）** | 网格 + 异步 + 提示词 | `<DataGrid>`（吸顶 + 列排序 + 对齐 + 分页）落地 5 个高频页；`AsyncRegion` 替换 25 处 `加载中…`；`<EmptyState>` 补 Next-Step；非 Domain Placeholder 收口（AccessMap 等）；Domain 文案→「评测域」（OQ-3 已裁并落地） | 2–3 周 | **已授权并实现（2026-11-28）**；静态 R5＝0；抽检 PASS WITH GAP；**OQ-3 已裁＝评测域**；文案 2026-11-30 落地 |
 | **Batch D（Phase 3 架构收口）** | 样式解体与浮层/徽章收口 | `<StatusPill>` 收敛 12+ 套 Badge；`<SideDrawer>`/`<ModalDialog>` 收敛 9 套浮层并清除 `z-[70]`/`z-[60]`；拆分 `app.css`；`CommandPalette` + `/` 快捷键增强 | 2 周 | **已授权并实现（2026-11-28）**；静态 R1–R5＝0；浏览器抽检 **PASS WITH GAP**（[笔记](../reviews/2026-11-28-req-0123-batch-d-browser-spotcheck.md)） |
 
 **Batch A 授权范围（本轮唯一可改运行代码／脚本）**：`lint-design-system.mjs` + baseline、`25-new-page-blueprint.md`、`AGENTS.md` 指针、`<Button>` + `<ConfirmDialog>`（及支撑其契约的最小 CSS，如 `.pl-btn--danger-ghost`／danger hover 可见反馈）、对应单测；**不得**批量替换 14 处 `confirm`、迁裸表或清色板存量（属 Batch B）。
@@ -261,7 +262,7 @@ New terms:
 |---|---|---|
 | **OQ-1** | 是否优先只授权 Batch A？ | **是**。仅授权 Batch A；Batch B–D 另行授权 |
 | **OQ-2** | 与 `REQ-030-044`／`REQ-030-045` 关系？ | **新建 `REQ-0123`**；044／045 在需求池标注由本方案分批承接 |
-| **OQ-3** | `eval/` `Domain` 中文主术语？ | **未裁**；延至 Batch C 启动前由术语标准登记（G3） |
+| **OQ-3** | `eval/` `Domain` 中文主术语？ | **已裁并落地（2026-11-30）**：**评测域**（Canonical＝Eval Domain）。术语入 §4.4；委托人授权后 eval UI／相关 API 用户可见文案已换「评测域」（取值仍 `notranslate`） |
 
 ### 5.3 需求台条目
 

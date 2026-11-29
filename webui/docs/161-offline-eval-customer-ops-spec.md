@@ -135,7 +135,7 @@ v1 用例没有 `executable` 时，不得进入离线跑批；上传旧结果的
 
 跑批必须走客户环境里与 `lucy_query` 同一条语义执行路径：Lucy 侧只做鉴权与转发，编译和执行在 KTX。入口可以是进程内子命令，也可以是随镜像交付的独立命令。脚本里不得另写编译器。
 
-每次跑批选定一个 `role_id`，且该角色属于该 domain 已绑定的角色。查询以这个角色进入与 `lucy_query` 相同的 ACL。未选定角色，或角色不在绑定列表中，整批拒绝执行。角色无权访问时，该条记没答出来，不使用绕过 ACL 的服务身份换一套更宽的结果。
+每次跑批选定一个 `role_id`，且该角色属于该评测域已绑定的角色。查询以这个角色进入与 `lucy_query` 相同的 ACL。未选定角色，或角色不在绑定列表中，整批拒绝执行。角色无权访问时，该条记没答出来，不使用绕过 ACL 的服务身份换一套更宽的结果。
 
 ```text
 function runCase(case, asOf, roleId):
@@ -238,7 +238,7 @@ function extract(pack):
 function fieldPanel(domain, window):
   roles = monitorConfig[domain].roleIds
   if roles is empty:
-    return "尚未为该 domain 绑定角色"
+    return "尚未为该评测域绑定角色"
 
   rows = access_log where role in roles and time in window
   for family in {脚本客户端, 对话客户端, 其他}:
