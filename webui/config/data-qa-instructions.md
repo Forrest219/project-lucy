@@ -83,7 +83,7 @@
 
 ## `lucy_query` 参数形态
 
-- **拉数 vs 指标分析**：只要拿到表／维度数据，传 `dimensions` 和／或 `filters`／`segments` 即可，**不必**先编造业务 `measures`。Proxy 可能注入技术性 `count(source.field)`（名 `_lucy_detail_count`）并在 `_meta.lucy.detailMode` 披露——这不是业务口径。做指标分析时再传真实业务 `measures`。
+- **拉数 vs 指标分析**：只要拿到表／维度数据，传 `dimensions` 和／或 `filters`／`segments` 即可，**不必**先编造业务 `measures`。Proxy 会把 source **grain** 并入 dimensions，并注入技术性 `_lucy_detail_count`，使结果保持行粒度（`detailMode.mode=grain_row_projection`）——这不是业务口径，也不是按用户维聚合的伪明细。仅当运维打开 `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1` 时才回退旧聚合投影。做指标分析时再传真实业务 `measures`。
 - 回退旧门禁（强制非空业务 measures）：环境变量 `LUCY_QUERY_REQUIRE_BUSINESS_MEASURES=1`。
 - `measures`（分析路径）使用 source-qualified 字符串，例如 `source.measure`；也可用 `{expr,name}` 临时聚合。
 - `dimensions` / `order_by` 使用对象数组，例如 `[{ "field": "source.field" }]`，不要传字符串数组。

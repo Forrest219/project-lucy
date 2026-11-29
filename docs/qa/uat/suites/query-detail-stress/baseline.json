@@ -9,7 +9,7 @@
     "howToAddScenario": "Append to scenarios[] with new id; keep retired scenarios in retiredScenarios[]; cases.md only references ids.",
     "compat": "Runners MUST load this file; hard-coded quotas in scripts are FAIL."
   },
-  "baselineRevision": 2,
+  "baselineRevision": 5,
   "environment": {
     "profile": "scale",
     "requireScaleBaselineExit0": true,
@@ -27,7 +27,7 @@
     "holdExtraSec": 5
   },
   "concurrency": {
-    "targetInFlight": 16,
+    "targetInFlight": 15,
     "slotPlan": {
       "mysqlFastMorphMix": 4,
       "analysis": 2,
@@ -35,7 +35,7 @@
       "shortSession": 2,
       "longSession": 2,
       "slowCoPressure": 2,
-      "hiveMeta": 1,
+      "hiveMeta": 0,
       "interactiveProbe": 1
     }
   },
@@ -59,8 +59,8 @@
     "minSharePerActiveScenario": 0.05
   },
   "passLines": {
-    "ST-01": "detail morphologies M1/M2/M3 measures_required rate == 0; detailMode sample ok",
-    "ST-02": "cumulative detail rows >= volumes.detailArmCumulativeRowsMin",
+    "ST-01": "detail morphologies M1/M2/M3 measures_required rate == 0; detailMode.mode=grain_row_projection (REQ-0124); technical_projection only if LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1",
+    "ST-02": "cumulative detail rows >= volumes.detailArmCumulativeRowsMin (row-grain semantics after REQ-0124; not region-aggregate pseudo-detail)",
     "ST-03": "probe success >= 0.95; p95 <= 1.5x warmup p95 under slow-arm co-pressure",
     "ST-04": "analysis M5/M6 success >= 0.95",
     "ST-05": "slow-arm co-pressure: >=10 in-flight samples first-byte >= 3s (r2: slow_gauge v_sleep via lucy_query; real Hive arm deferred, see coPressure.note)",
@@ -172,7 +172,7 @@
       "tool": "chain",
       "shape": "hive_catalog_or_read_source",
       "intent": "hive_meta",
-      "active": true,
+      "active": false,
       "connectionClass": "hive"
     }
   ],
@@ -181,6 +181,11 @@
       "id": "H1",
       "retiredAtRevision": 2,
       "reason": "真 Hive MCP 慢臂不可行：Lucy 无真实 HS2 JDBC worker（仅 synthetic/unconfigured；数据库支持状态 planned），scale Hive 夹具 metadata-only 无数据文件。慢臂语义由 coPressure.S1（slow_gauge v_sleep）承载（委托人降级授权 2026-11-28）。恢复条件：Hive JDBC worker 立项落地。"
+    },
+    {
+      "id": "H2",
+      "retiredAtRevision": 3,
+      "reason": "demo ktx 无 Hive 连接；scale Hive 仅为 HS2 元数据水位（check-uat-scale-baseline），MCP catalog／read_source 无可用 Hive 源。元数据探索由 M8／M9（MySQL）承载。恢复条件：demo／隔离栈登记可用 Hive 连接并过 MCP 读源。"
     }
   ]
 }

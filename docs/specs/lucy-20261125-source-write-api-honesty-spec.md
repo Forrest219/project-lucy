@@ -7,17 +7,21 @@
 | 日期 / 目标版本 | 2026-11-25／产品线 `0.35.0`（`lucy-v0.35`；总账与需求池暂挂 `0.30` 池） |
 | 功能编号 / 优先级 | **P1-89**／REQ-030-110／**P1（API 主路径诚实性／事故修复）**。**不入核心分母**。增量：查数／拉数 API 不得强制业务 measures |
 | 台账号 | 无。挂现行 `0.30` 执行总账（P1-89） |
-| 阶段 | S4（写诚实子集）｜增量 **S4**（UAT PASS；功能合同收口未做） |
-| 状态 | **写诚实子集**保持 S4｜v1.3 出口不重开。**增量 v1.4-r5（2026-11-27）**：形状 [`UAT-QDE`](../qa/uat/suites/query-detail-escape/suite.md) **PASS**；压力基准 [`UAT-SUITE-QUERY-DETAIL-STRESS`](../qa/uat/suites/query-detail-stress/suite.md)（**QDE-STRESS-B**，`baseline.json` 可演进）已登记／**NOT RUN**。OQ-3 仍待重裁；SC-09／10 证据缺口仍在；不入核心分母；**形状 UAT PASS ≠ 压力已验 ≠ 功能合同收口**；≠ 可上线 |
+| 阶段 | S5 |
+| 状态 | S5｜v1.4-r9。**功能合同已收口**（2026-11-28，[收口记录](../reviews/2026-11-28-p189-s5-closure-record.md)：写诚实 SC-01–10＋增量 SC-11–14）；**OQ-3＝案 A**。**明细主路径终态已移交 [REQ-0124](lucy-20261128-true-detail-query-no-groupby-padding-spec.md)**（D9／OQ-4 技术投影不再作为真明细终态；写诚实与「不得强制业务 measures」逃生史实不回滚）。压力 QDS 另账；≠ 可上线 |
 | 需求来源 | （写诚实）2026-11-25 用户反馈报告 [`inbox/Lucy语义层source描述无法通过API修改_问题反馈.md`](../../inbox/Lucy语义层source描述无法通过API修改_问题反馈.md)。（增量）2026-11-27 委托人：系统／脚本调查数接口是为**拿到表数据**，不是 Agent 式指标分析；`lucy_query` 强制非空 `measures` 导致接口频繁报错，属严重主路径误伤；指示在**本 API Spec** 增量优化，不另开 Spec |
 | 实施主体 | （写诚实）Lucy 服务端写路径、WebUI 表编辑器、`03-api-spec.md`、Spec 114。（增量）Lucy MCP Proxy 查数形状（`webui/server/proxy/mcp-proxy.ts` 的 `lucy_query` 门禁／改写）＋开发者／API 文档；**不改 KTX 源码** |
-| 配对计划 | [`docs/plans/lucy-20261125-source-write-api-honesty-plan.md`](../plans/lucy-20261125-source-write-api-honesty-plan.md) |
-| 测试台 | **写诚实 PASS**（[UAT-SUITE-SOURCE-WRITE-HONESTY](../qa/uat/suites/source-write-honesty/suite.md)）。**增量形状 PASS**（[UAT-SUITE-QUERY-DETAIL-ESCAPE](../qa/uat/suites/query-detail-escape/suite.md)／[2026-11-27-cursor-qde-lean](../qa/uat/suites/query-detail-escape/runs/2026-11-27-cursor-qde-lean.md)）。**增量压力基准 NOT RUN**（[UAT-SUITE-QUERY-DETAIL-STRESS](../qa/uat/suites/query-detail-stress/suite.md)／**QDE-STRESS-B**／[`baseline.json`](../qa/uat/suites/query-detail-stress/baseline.json) 可演进） |
+| 配对计划 | [实施 Plan](../plans/lucy-20261125-source-write-api-honesty-plan.md) · [分时收口 Plan](../plans/lucy-20261128-p184-p189-shared-image-timed-closure-plan.md) |
+| 测试台 | **写诚实 PASS**（[UAT-SUITE-SOURCE-WRITE-HONESTY](../qa/uat/suites/source-write-honesty/suite.md)）。**增量形状 PASS**（[UAT-SUITE-QUERY-DETAIL-ESCAPE](../qa/uat/suites/query-detail-escape/suite.md)／[2026-11-27-cursor-qde-lean](../qa/uat/suites/query-detail-escape/runs/2026-11-27-cursor-qde-lean.md)）。**增量压力基准** r1 **FAIL**（[2026-11-27-cursor-qds-r1-fail](../qa/uat/suites/query-detail-stress/runs/2026-11-27-cursor-qds-r1-fail.md)）；r2 未跑（[`baseline.json`](../qa/uat/suites/query-detail-stress/baseline.json) `baselineRevision=2`） |
 
 ### Changelog
 
 | 版本 | 变更 |
 |---|---|
+| v1.4-r9 | 2026-11-28 指针：D9／OQ-4 `technical_projection` **不再**作为明细主路径终态；真明细改挂 [REQ-0124](lucy-20261128-true-detail-query-no-groupby-padding-spec.md)。写诚实 S5 与 QDE lean「逃生曾成交」史实不回滚 |
+| v1.4-r8 | 2026-11-28 **功能合同收口**（[收口记录](../reviews/2026-11-28-p189-s5-closure-record.md)）：SC-09／10 证据补齐；写诚实＋增量双段 S5；QDS 另账；≠ 可上线 |
+| v1.4-r7 | 2026-11-28 委托人裁定 **OQ-3＝案 A**（D8 缩窄至已采纳端点）并批准分时收口执行；不重开 PUT／import／WebUI UAT |
+| v1.4-r6 | 2026-11-28 挂 [分时收口 Plan](../plans/lucy-20261128-p184-p189-shared-image-timed-closure-plan.md)；测试台行对齐 INDEX（QDS r1 FAIL；r2 未跑）；阶段仍双段 S4；≠ 功能合同收口 |
 | v1.4-r5 | 2026-11-27 委托人：案 B 升格为可复用压力 UAT 基准线 `UAT-SUITE-QUERY-DETAIL-STRESS`（QDE-STRESS-B；scale＋Hive＋多形态；`baseline.json` 演进）；INDEX NOT RUN。写诚实／形状出口不重开。 |
 | v1.4-r4 | 2026-11-27 委托人明示「授权跑真实的 UAT」：增量 `UAT-QDE` lean 全真 PASS（R0／01–04）；阶段增量 S3→S4；≠ 功能合同收口。写诚实出口不重开。 |
 | v1.4-r3 | 2026-11-27 委托人明示「授权推进」：增量测试台登记 `UAT-SUITE-QUERY-DETAIL-ESCAPE`（SC-11–14）；INDEX／e2e-ledger／suite-faces 已挂；仍 NOT RUN。写诚实出口不重开。 |
@@ -34,13 +38,11 @@
 
 ## 闭口层级
 
-- 层级：功能合同（**两段出口，不得混收**）
-- **写诚实承诺（已落地子集）**：语义层既有单表 source 写接口（`PUT /api/sources/:conn/:schema/:table` 与 `POST .../import`）的响应诚实反映实际写入——零文件写入时不得返回 `written: true` 且不得产生版本快照等副作用，请求体含合同外字段时不得静默忽略，导入被分流规则丢弃的 schema 键必须显式告警；同时确立语义层写接口统一响应信封与引导惯例供 P1-90／P1-91 复用。
-- **写诚实出口**：SC-01–SC-10；测试台 `UAT-SWH-*` 已 PASS；功能合同收口仍须以 §4 完整证据链判断（含 SC-09／10 缺口）。
-- **增量承诺（v1.4，终稿已确权）**：面向系统／脚本／集成方的查数拉数主路径，**不得**把「必须提供业务 measures」当作拿到表数据的前置条件；合法拉数请求应成交或得到可执行下一步，而不是反复 `measures_required`（D9–D12＝(a)）。
-- **增量出口**：SC-11–SC-14 → [`UAT-SUITE-QUERY-DETAIL-ESCAPE`](../qa/uat/suites/query-detail-escape/suite.md) **PASS**（[2026-11-27-cursor-qde-lean](../qa/uat/suites/query-detail-escape/runs/2026-11-27-cursor-qde-lean.md)；**禁止**用 `UAT-SWH-*` 冒充）。
-- 不在本条出口：整库旅程；改 KTX 源码；REQ-0119 容量／背压实现；REQ-0122 问询预算默认档；`POST /api/schema-manifests/...`（P1-90）；`POST /api/semantic-assets/*`（P1-91）；客户现场验证（归发布取证）；原生无限分页／无界明细（仍受 `limit` 与容量 Spec 约束）。
-- 上线关系：任一段收口都不表示可上线。
+- 层级：功能合同
+- 本条承诺：两段出口不得混收——（1）写诚实：单表 source 写接口（`PUT`／`import`）响应诚实反映实际写入，零写入不得假成功且确立 D8 写信封；（2）增量：查数拉数不得强制业务 measures，成形拉数须成交或给出可执行下一步（D9–D12＝(a)）。
+- 本条出口：写诚实 SC-01–SC-10（`UAT-SWH-*`）；增量 SC-11–SC-14（`UAT-QDE-*`）。压力基准 `UAT-QDS` 另账，默认不挡增量出口。
+- 不在本条出口：整库旅程；改 KTX 源码；REQ-0119 容量／背压实现；REQ-0122 问询预算默认档；`POST /api/schema-manifests/...`（P1-90）；未采纳 D8 的广义 `POST /api/semantic-assets/*` 行为（OQ-3＝案 A）；客户现场验证（归发布取证）；原生无限分页／无界明细（仍受 `limit` 与容量 Spec 约束）。
+- 上线关系：本条收口不表示可上线。
 
 ## Terminology Compliance
 
@@ -281,8 +283,8 @@ function planImport(yaml, table):
 | SC | 现有证据 | 当前判定 |
 |---|---|---|
 | SC-01–08 | [`UAT-SUITE-SOURCE-WRITE-HONESTY` PASS 跑次](../qa/uat/suites/source-write-honesty/runs/2026-11-26-claude-p19x-isolated.md)（SWH-01–06；真实 API／落盘／浏览器三态＋计时） | 已有持久证据；不重跑 |
-| SC-09 | `webui/docs/03-api-spec.md` PUT／import／D8 信封与 `changedFiles` 注记、`webui/docs/114-table-editor-overlay-safe-yaml-import-spec.md` Changelog 已静态复核；2026-11-27 `npm run lint:spec-docs` 尚未因下列 SC-10 环境缺依赖而执行到该步 | 文档内容已对齐；须在收口证据中补一次成功 lint 输出 |
-| SC-10 | 2026-11-27 过程评审重放指定三套件：`table-editor` 31 tests PASS；`api.save`／`api.source-import` 在测试收集阶段因本机缺少未安装依赖 `mysql2` 而失败，未形成行为反例 | **证据缺口**；不得把环境失败写成实现失败，也不得据此声称 SC-10 已绿；补齐依赖环境后重放相关套件即可，无需重跑已 PASS 的 UAT |
+| SC-09 | 文档静态对齐维持；2026-11-28 `npm run lint:spec-docs` **PASS**（[`inbox/p184-p189-sc09-lint-spec-docs.txt`](../../inbox/p184-p189-sc09-lint-spec-docs.txt)） | 已有持久证据 |
+| SC-10 | 2026-11-28 vitest `api.save`／`api.source-import`／`table-editor`：**3 files／63 tests PASS**（[`inbox/p184-p189-sc10-vitest.txt`](../../inbox/p184-p189-sc10-vitest.txt)） | 已有持久证据 |
 
 ## 5. 风险与已闭合裁定
 
@@ -292,8 +294,8 @@ function planImport(yaml, table):
 | R2 | D3a（表级 descriptions 豁免合并）改变 2026-08-25 P0 裁定边界 | **已裁 D3a**；P0 对 `columns`／`joins` 的保护不在本条动摇 |
 | OQ-1 | `GET /api/sources/:conn/:schema/:table` 的 `?format=manifest` 查询参数（反馈报告中出现）当前服务端未消费、静默忽略，是否一并纳入 D2 式显式化 | **已裁：仅文档注明未消费，不报错**（GET 幂等只读） |
 | OQ-2 | 用户期望 3（`semantic-assets/validate → publish` 用于单表描述）是否需要文档级示例 | **已裁：随 D6 在 `03-api-spec.md` 补交叉引用关闭**；不新增接口 |
-| OQ-3 | D8 的“语义层全部写/删接口”究竟是立即覆盖所有既有端点（含本条非目标的 `POST /api/semantic-assets/*`），还是仅约束明确采纳 D8 的端点？ | **待委托人重裁**。现行 P1-89 仅证明 PUT／import；不得用其 UAT 或 SC-09 lint 推定 publish 等端点已实现未知字段 400。若维持广义范围，须另由 P1-91／新需求补实现与验收；若缩窄范围，属于修改已冻结 D8，亦须委托人明示。两案都不重开 P1-89 已 PASS 的 PUT／import／WebUI 出口 |
-| OQ-4 | D9(a) 技术性投影／占位的具体形状及披露字段名 | **已锁死（PRE-Q1，KTX 0.16.0，2026-11-27）**：缺／空 measures 上游均 `-32602`（expected array／Too small >=1）。成形拉数注入 `{expr:"count(<source>.<anchor>)",name:"_lucy_detail_count"}`，`anchor`＝首个 dimensions／filters／segments 的 source-qualified 字段；响应 `_meta.lucy.detailMode` 披露。证据：`inbox/2026-11-27-pre-q1-ktx-measures.txt`。不得回退为 D9(b)/(c) |
+| OQ-3 | D8 的“语义层全部写/删接口”究竟是立即覆盖所有既有端点（含本条非目标的 `POST /api/semantic-assets/*`），还是仅约束明确采纳 D8 的端点？ | **已裁＝案 A 缩窄（委托人 2026-11-28）**：D8 仅约束明确采纳统一信封／`assertAllowedKeys` 的端点（本条证明范围为 PUT／import；P1-90／P1-91 已复用处按其自身 Spec／UAT）。**不得**用本条 UAT 或 SC-09 lint 推定未采纳端点（含广义 `POST /api/semantic-assets/*` 中未明示采纳者）已实现未知字段 400。不重开已 PASS 的 PUT／import／WebUI 出口 |
+| OQ-4 | D9(a) 技术性投影／占位的具体形状及披露字段名 | **史实锁死（PRE-Q1，2026-11-27）＋终态移交 REQ-0124（2026-11-28）**：KTX 仍硬要非空 measures。过渡适配曾用 `count(<source>.<anchor>)`＋`technical_projection`。**现行默认**＝grain 行投影（见 [REQ-0124](lucy-20261128-true-detail-query-no-groupby-padding-spec.md)）；旧投影仅 `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1`。不得回退为 D9(b)/(c) |
 
 ## 6. 增量伪代码（查数拉数 · 示意）
 
@@ -317,5 +319,5 @@ function onLucyQuery(args):
 ## 7. 授权边界（强制）
 
 - 写诚实子集：既有实现与 UAT PASS 有效；**不**因 v1.4 增量重跑 `UAT-SWH-01–06`。
-- §2.4 增量：D9–D12 已确权；开发授权已获得；PRE-Q1／OQ-4 已锁死；实现已落地；测试台 **PASS**（v1.4-r4）；**功能合同收口未做**。
-- 开发授权 ≠ 功能合同收口 ≠ 可上线；两段 UAT PASS 仍可分收。
+- §2.4 增量：D9–D12 已确权；实现已落地；测试台 **PASS**；**功能合同已收口（2026-11-28）**。
+- 功能合同收口 ≠ QDS PASS ≠ 可上线。

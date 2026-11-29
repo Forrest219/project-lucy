@@ -75,6 +75,11 @@ beforeEach(async () => {
   await writeFile(path.join(projectRoot, "ktx.yaml"), "connections: {}\n", "utf8");
   await writeFile(path.join(projectRoot, "webui", "config", "access.yaml"), ACCESS_YAML, "utf8");
   await writeFile(path.join(projectRoot, "semantic-layer", "mysql-aliyun", "_schema", "dataforai.yaml"), SCHEMA_YAML, "utf8");
+  await writeFile(
+    path.join(projectRoot, "semantic-layer", "mysql-aliyun", "superstore_orders.yaml"),
+    "name: superstore_orders\ngrain:\n  - row_id\n",
+    "utf8"
+  );
   auditDbPath = path.join(projectRoot, "audit.sqlite");
   for (const key of ENV_KEYS) saved[key] = process.env[key];
   process.env.KTX_PROJECT_ROOT = projectRoot;
@@ -82,6 +87,8 @@ beforeEach(async () => {
   process.env.KTX_INTERNAL_TOKEN = INTERNAL_TOKEN;
   process.env.LUCY_CONTENT_ROOT = ".";
   process.env.LUCY_REJECTION_FINGERPRINT_KEY = FINGERPRINT_KEY;
+  delete process.env.LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION;
+  delete process.env.LUCY_QUERY_REQUIRE_BUSINESS_MEASURES;
 });
 
 afterEach(async () => {
@@ -89,6 +96,8 @@ afterEach(async () => {
     if (saved[key] === undefined) delete process.env[key];
     else process.env[key] = saved[key];
   }
+  delete process.env.LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION;
+  delete process.env.LUCY_QUERY_REQUIRE_BUSINESS_MEASURES;
   await rm(projectRoot, { recursive: true, force: true });
 });
 
@@ -211,7 +220,7 @@ describe("SC-05 必然被拒的形状在转发前返回", () => {
     }
   });
 
-  it("P1-89 拉数逃生：dims-only／空 measures+dims 注入技术性 count 后转发上游", async () => {
+  it("REQ-0124 真明细：dims-only／空 measures+dims 走 grain 行投影后转发上游", async () => {
     const seen: Seen[] = [];
     const proxy = await startProxy(seen);
     try {
@@ -222,17 +231,68 @@ describe("SC-05 必然被拒的形状在转发前返回", () => {
       for (const [id, args] of shapes) {
         const out = await call(proxy.port, TOKEN_A, `s05-detail-${id}`, "lucy_query", args);
         expect(out.text).not.toContain("measures_required");
+        expect(out.text).not.toContain("detail_true_rows_unavailable");
         expect(out.text).not.toContain("Invalid arguments");
       }
       const upstream = seen.filter((s) => s.toolName === "sl_query");
       expect(upstream.length).toBe(2);
       for (const callSeen of upstream) {
-        const measures = (callSeen.args as { measures?: unknown[] } | undefined)?.measures;
+        const args = callSeen.args as { measures?: unknown[]; dimensions?: Array<{ field?: string }> } | undefined;
+        const measures = args?.measures;
         expect(Array.isArray(measures) && measures.length).toBeTruthy();
         const first = measures![0] as { expr?: string; name?: string };
         expect(first.name).toBe("_lucy_detail_count");
-        expect(String(first.expr)).toContain("count(superstore_orders.region)");
+        expect(String(first.expr)).toContain("count(superstore_orders.row_id)");
+        const dimFields = (args?.dimensions ?? []).map((d) => d.field);
+        expect(dimFields).toContain("superstore_orders.row_id");
+        expect(dimFields).toContain("superstore_orders.region");
       }
+    } finally {
+      await proxy.close();
+    }
+  });
+
+  it("REQ-0124 D5：兼容开关打开时恢复按用户维 technical_projection", async () => {
+    process.env.LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION = "1";
+    const seen: Seen[] = [];
+    const proxy = await startProxy(seen);
+    try {
+      const out = await call(
+        proxy.port,
+        TOKEN_A,
+        "s05-detail-legacy",
+        "lucy_query",
+        { connectionId: "mysql-aliyun", dimensions: [{ field: "superstore_orders.region" }] }
+      );
+      expect(out.text).not.toContain("measures_required");
+      const upstream = seen.filter((s) => s.toolName === "sl_query");
+      expect(upstream.length).toBe(1);
+      const measures = (upstream[0]!.args as { measures?: unknown[] }).measures;
+      const first = measures![0] as { expr?: string; name?: string };
+      expect(first.name).toBe("_lucy_detail_count");
+      expect(String(first.expr)).toContain("count(superstore_orders.region)");
+    } finally {
+      await proxy.close();
+      delete process.env.LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION;
+    }
+  });
+
+  it("REQ-0124 SC-TD-05：无 grain 时 fail-closed，禁止静默伪明细", async () => {
+    await rm(path.join(projectRoot, "semantic-layer", "mysql-aliyun", "superstore_orders.yaml"), { force: true });
+    const seen: Seen[] = [];
+    const proxy = await startProxy(seen);
+    try {
+      const out = await call(
+        proxy.port,
+        TOKEN_A,
+        "s05-detail-no-grain",
+        "lucy_query",
+        { connectionId: "mysql-aliyun", dimensions: [{ field: "superstore_orders.region" }] }
+      );
+      expect(out.text).toContain("detail_true_rows_unavailable");
+      expect(seen.filter((s) => s.toolName === "sl_query")).toHaveLength(0);
+      const row = await auditRow("s05-detail-no-grain");
+      expect(row.error_category).toBe("client_schema_failure");
     } finally {
       await proxy.close();
     }

@@ -8,6 +8,9 @@
 |---:|---|---|
 | 1 | 2026-11-27 | 初版：案 B 升格为可复用基准线；含 Hive 慢臂＋形态 M1–M12／H1–H2 |
 | 2 | 2026-11-28 | **降级授权（委托人 2026-11-28 明示）**：H1 真 Hive MCP 慢臂退役（Lucy 无真实 HS2 JDBC worker，`webui/server/hive/jdbc-worker.ts` 仅 synthetic／unconfigured，数据库支持状态 planned；scale Hive 夹具 metadata-only 无数据文件）；慢臂改 `coPressure.S1`＝MySQL `slow_gauge`（`v_sleep` 45s 首字节，复用 budget-analyst-ux 夹具与 `slow-mysql` 连接）经 `lucy_query` 真实占用 MCP 执行面；ST-05 改读慢臂在途样本；slotPlan `hiveSlow`→`slowCoPressure`。真 Hive 臂待 JDBC worker 立项后恢复 |
+| 3 | 2026-11-28 | H2 退役（demo ktx 无 Hive 连接；scale Hive 仅 HS2 水位）；`hiveMeta` 槽＝0；`targetInFlight`＝15；元数据探索由 M8／M9 承载 |
+| 4 | 2026-11-28 | **REQ-0124**：ST-01／ST-02 改挂真明细（默认 `grain_row_projection`；累计行按 grain 行语义，不再接受按用户维聚合伪明细）；配额数字未改 |
+| 5 | 2026-11-29 | **ST-08 对齐 passLines**：连续 unhealthy／MCP down **>60s** 才 FAIL（不再「任一次非 ok」）；health 样本带时间戳入证据 |
 
 ## 环境构造
 

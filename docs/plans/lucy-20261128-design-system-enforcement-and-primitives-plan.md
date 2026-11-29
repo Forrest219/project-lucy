@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划／**v0.1** |
 | 日期 / 功能编号 | 2026-11-28／**REQ-0123** |
-| 状态 | S3｜v0.4。配对 Spec v0.5；**开发授权已获得（Batch A–D，2026-11-28）**；A–C 已入库；Batch D 已落工作树（R1–R5＝0）；OQ-3 未裁；≠ 功能合同收口；≠ 可上线 |
+| 状态 | S3｜v0.5。配对 Spec v0.5；**开发授权已获得（Batch A–D，2026-11-28）**；A–D 已入库；Batch D 浏览器抽检 PASS WITH GAP（[笔记](../reviews/2026-11-28-req-0123-batch-d-browser-spotcheck.md)；R1–R5＝0）；OQ-3 未裁；≠ 功能合同收口；≠ 可上线 |
 | 授权边界 | Batch A–D；评测 Domain 文案冻结至 OQ-3 |
 | 验收 | Spec SC-01–SC-12（OQ-3 相关 SC-08 子集除外） |
 | 关联 | [Spec](../specs/lucy-20261128-design-system-enforcement-and-primitives-spec.md) |
@@ -43,24 +43,34 @@
 
 ### Task C-UAT：Batch C 浏览器抽检
 
-- 状态：**PASS WITH GAP**
+- 状态：**PASS WITH GAP**（含 2026-11-29 AgentList／PublishHistory 排序补验；RunList 空态未点排序）
 - 证据：[docs/reviews/2026-11-28-req-0123-batch-c-browser-spotcheck.md](../reviews/2026-11-28-req-0123-batch-c-browser-spotcheck.md)
+
+### Task D：Batch D 架构收口（已入库 `00b2b04e`）
+
+1. StatusPill／SideDrawer／ModalDialog；`app.css` 分层；CommandPalette＋`/`。
+2. 静态 R1–R5＝0。
+
+### Task D-UAT：Batch D 浏览器抽检
+
+- 状态：**PASS WITH GAP**
+- 证据：[docs/reviews/2026-11-28-req-0123-batch-d-browser-spotcheck.md](../reviews/2026-11-28-req-0123-batch-d-browser-spotcheck.md)
 
 ## 验收
 
-- SC-01–SC-07 与非 Domain 的 SC-08；Batch C 抽检记录。
+- SC-01–SC-07 与非 Domain 的 SC-08；A–D 抽检记录（均 PASS WITH GAP）。
 
 ## 浏览器验证
 
-- 路由：`/catalog`、`/admin/tokens`；本机 demo `http://127.0.0.1:55176`
+- 路由：`/catalog`、`/admin/tokens`、`/connections`、命令面板、ConfirmDialog；本机 demo `http://127.0.0.1:55176`
 - 视口：桌面自动化默认
-- 状态：Batch C **PASS WITH GAP**
-- 证据：见 Task C-UAT
+- 状态：Batch C／D **PASS WITH GAP**
+- 证据：见 Task C-UAT／D-UAT
 
 ## 完成定义
 
-- Batch A 抽检有计时记录；Batch B R1／R2／R3 基线归零（R4／R5 属 C／D）；门禁绿。
+- A–D 抽检有计时记录；R1–R5＝0；门禁绿；OQ-3 仍开放。≠ 功能合同收口。
 
 ## 风险
 
-- 借本授权做 Batch C–D → 授权越界；本 Plan 明确禁止。
+- 未授权越界改 IA／Domain 文案；OQ-3 未裁前不得改评测 Domain 文案。

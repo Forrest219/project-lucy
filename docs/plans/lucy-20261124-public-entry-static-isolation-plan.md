@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划 / **v1.0** |
 | 日期 / 功能编号 | 2026-11-24／**P1-84**／REQ-030-105 |
-| 状态 | S4｜v1.0。与 Spec 同句：**终稿已确权**（委托人明示「按这个处置，并定稿，暂不开发」；无 Codex CLI 复审，按委托人明示确权先例）；诊断 Gate 已完成；OQ-2＝A；OQ-1／OQ-7 已冻结；**开发授权已获得（2026-11-26）且 Task 1–5 已实施（`bcb768d8`；H1 切片清单为空）**；Task 6 测试台 **FAIL（单一未决项：事件循环臂完整 ≥3 min 窗预算；02–08 PASS／PASS WITH GAP）**；不入核心分母；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 状态 | S5｜v1.0。**功能合同已收口**（2026-11-28，[收口记录](../reviews/2026-11-28-p184-s5-closure-record.md)）；测试台 PASS；差集 D-1 外挂；≠ 可上线 |
 | 授权边界 | 终稿确权已获委托人明示；**开发授权须委托人另发**，在此之前禁止改产品运行代码、禁止建 runner 脚本 |
 | 验收 | Spec SC-01–SC-08；`UAT-PES-R0／01–08`（含 04b；06b 条件触发）；SC-09 随 OQ-6 延期 |
 | 关联 | [Spec](../specs/lucy-20261124-public-entry-static-isolation-spec.md) · [UAT](../qa/uat/suites/public-entry-static/suite.md) · [对抗评审](../reviews/2026-11-24-p1-84-public-entry-static-isolation-adversarial-review.md) · [INDEX](../qa/uat/INDEX.md) |

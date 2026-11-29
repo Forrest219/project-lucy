@@ -154,8 +154,18 @@ function settle(scenario, { res, err }, started, phase) {
   if (parsed.ok && !parsed.isError && !reason) {
     const body = parsed.parsed;
     const rows = Array.isArray(body?.rows) ? body.rows.length : Number(body?.totalRows ?? 0);
-    const detailMode = res.json?.result?._meta?.lucy?.detailMode?.adapted === true;
-    calls.push({ scenario, ok: true, ms, rows: Number.isFinite(rows) ? rows : 0, detailMode, phase });
+    const detailMeta = res.json?.result?._meta?.lucy?.detailMode;
+    const detailMode = detailMeta?.adapted === true;
+    const detailModeMode = typeof detailMeta?.mode === "string" ? detailMeta.mode : null;
+    calls.push({
+      scenario,
+      ok: true,
+      ms,
+      rows: Number.isFinite(rows) ? rows : 0,
+      detailMode,
+      detailModeMode,
+      phase
+    });
     return { ok: true, payload: body };
   }
   const bucket = bucketOf(null, res, parsed);
@@ -324,15 +334,43 @@ async function probeLoop(ctx, token) {
 
 async function healthLoop(ctx) {
   while (!ctx.stop.all) {
+    const at = Date.now();
     try {
       const r = await fetch(`${WEBUI_URL}/api/health`, { signal: AbortSignal.timeout(5000) });
       const j = await r.json().catch(() => null);
-      healthSamples.push({ ok: r.status === 200 && j?.data?.status === "ok", status: r.status });
+      const statusText = String(j?.data?.status ?? "");
+      const ktxReady = j?.data?.ktxRuntime?.ready === true || j?.data?.ktxRuntime?.status === "ready";
+      // ST-08 口径＝不健康／MCP 掉线持续 >60s；短暂 degraded 且 ktx 仍 ready 不算 down。
+      const down = r.status !== 200 || !ktxReady || statusText === "unhealthy" || statusText === "";
+      healthSamples.push({
+        at,
+        ok: !down,
+        httpStatus: r.status,
+        statusText,
+        ktxReady,
+        down
+      });
     } catch {
-      healthSamples.push({ ok: false, status: 0 });
+      healthSamples.push({ at, ok: false, httpStatus: 0, statusText: "fetch_failed", ktxReady: false, down: true });
     }
     await sleep(15_000);
   }
+}
+
+/** baseline ST-08：no unhealthy / MCP down > 60s（连续 down 窗，不是任一次采样毛刺）。 */
+function maxContinuousDownMs(samples) {
+  let maxMs = 0;
+  let streakStart = null;
+  for (const sample of samples) {
+    if (sample.down) {
+      if (streakStart == null) streakStart = sample.at;
+      maxMs = Math.max(maxMs, sample.at - streakStart);
+    } else {
+      streakStart = null;
+    }
+  }
+  // 若最后仍处于 down，用末样本时刻延伸（采样间隔内已覆盖）。
+  return maxMs;
 }
 
 // ── R0 门禁 ─────────────────────────────────────────────────────────────────
@@ -445,12 +483,19 @@ function computeVerdict(tokens) {
   const detailRows = ["M1", "M2", "M3", "M7"].reduce((a, id) => a + (byScenario[id]?.rows ?? 0), 0);
   const measuresRequired = steady.filter((c) => ["M1", "M2", "M3"].includes(c.scenario) && c.errBucket === "measures_required").length;
   const detailModeSamples = steady.filter((c) => ["M1", "M2", "M3"].includes(c.scenario) && c.detailMode).length;
+  const grainProjectionSamples = steady.filter(
+    (c) => ["M1", "M2", "M3"].includes(c.scenario) && c.detailModeMode === "grain_row_projection"
+  ).length;
+  const techProjectionSamples = steady.filter(
+    (c) => ["M1", "M2", "M3"].includes(c.scenario) && c.detailModeMode === "technical_projection"
+  ).length;
   const m5 = byScenario.M5 ?? { ok: 0, calls: 0, buckets: {} };
   const m6 = byScenario.M6 ?? { ok: 0, calls: 0, buckets: {} };
   const analysisOk = m5.ok + m6.ok;
   const analysisAll = m5.calls + m6.calls;
   const slowSamples = calls.filter((c) => c.scenario === "S1" && c.ok && c.firstByteMs >= 3000).length;
-  const healthBad = healthSamples.filter((h) => !h.ok).length;
+  const healthDown = healthSamples.filter((h) => h.down).length;
+  const healthMaxDownMs = maxContinuousDownMs(healthSamples);
   const m10 = steady.filter((c) => c.scenario === "M10");
 
   const activeIds = B.scenarios.filter((s) => s.active && !(s.skipIfNoSegment && !process.env.QDS_HAS_SEGMENT)).map((s) => s.id);
@@ -464,8 +509,14 @@ function computeVerdict(tokens) {
   });
 
   const gates = {
-    "ST-01": { pass: measuresRequired === 0 && detailModeSamples >= 5, note: `measures_required=${measuresRequired}；detailMode 样本=${detailModeSamples}` },
-    "ST-02": { pass: detailRows >= B.volumes.detailArmCumulativeRowsMin, note: `累计明细行=${detailRows}（门限 ${B.volumes.detailArmCumulativeRowsMin}）` },
+    "ST-01": {
+      pass: measuresRequired === 0 && grainProjectionSamples >= 5 && techProjectionSamples === 0,
+      note: `measures_required=${measuresRequired}；grain_row_projection=${grainProjectionSamples}；technical_projection=${techProjectionSamples}；detailMode 样本=${detailModeSamples}`
+    },
+    "ST-02": {
+      pass: detailRows >= B.volumes.detailArmCumulativeRowsMin,
+      note: `累计明细行=${detailRows}（门限 ${B.volumes.detailArmCumulativeRowsMin}；REQ-0124 行语义）`
+    },
     "ST-03": {
       pass: successRate(steadyProbe) >= 0.95 && steadyProbeP95 <= 1.5 * warmProbeP95,
       note: `成功率=${successRate(steadyProbe).toFixed(3)}；steady p95=${steadyProbeP95}ms vs 预算 ${Math.round(1.5 * warmProbeP95)}ms（warmup p95=${warmProbeP95}ms；cooldown p95=${cooldownProbeP95}ms）`,
@@ -477,7 +528,10 @@ function computeVerdict(tokens) {
     "ST-05": { pass: slowSamples >= 10, note: `慢臂 ≥3s 首字节样本=${slowSamples}（coPressure.S1 slow_gauge）` },
     "ST-06": { pass: coverage.every((c) => c.minCallsOk && c.shareOk) && maxShare < B.volumes.maxSingleMorphologyShare, note: `覆盖=${JSON.stringify(coverage)}；最大份额=${maxShare.toFixed(3)}（<${B.volumes.maxSingleMorphologyShare}）` },
     "ST-07": { pass: m10.length > 0 && successRate(m10) >= 0.95, note: `M10=${m10.filter((c) => c.ok).length}/${m10.length}` },
-    "ST-08": { pass: healthBad === 0, note: `health 异常=${healthBad}/${healthSamples.length}` },
+    "ST-08": {
+      pass: healthMaxDownMs <= 60_000,
+      note: `连续 down 最长=${healthMaxDownMs}ms（门限 60000）；down 采样=${healthDown}/${healthSamples.length}`
+    },
     "ST-09": { pass: true, note: `预算/容量触顶事件=${budgetEvents.length}（机读 evidence.budgetEvents）；仅预算逃生重试，无盲重试` },
   };
   const failed = Object.entries(gates).filter(([, g]) => !g.pass).map(([id]) => id);
@@ -491,7 +545,11 @@ function computeVerdict(tokens) {
       windows: B.timing, slotPlan: B.concurrency.slotPlan,
       scenarioStats: byScenario,
       probe: { warmupP95: warmProbeP95, steadyP95: steadyProbeP95, cooldownP95: cooldownProbeP95, steadySuccess: +successRate(steadyProbe).toFixed(4), samples: probeSamples.length },
-      budgetEvents, healthSampleCount: healthSamples.length, healthBad,
+      budgetEvents,
+      healthSampleCount: healthSamples.length,
+      healthDown,
+      healthMaxDownMs,
+      healthSamples,
       calls,
     },
   };

@@ -23,8 +23,10 @@
 | C2 | Catalog 点击「表名」后 `aria-sort=ascending` | PASS |
 | C3 | `/admin/tokens`：sticky + 3 列可排序 | PASS |
 | C4 | 静态门禁 `DS-R5=0`（AsyncRegion 收口） | PASS（脚本） |
-| GAP | AgentList／RunList／PublishHistory 未在本轮浏览器逐页点验 | GAP |
-| GAP | 空态 EmptyState／慢网重试未做专门探针 | GAP |
+| C5 | AgentList：sticky + 3 列 `aria-sort`；点「显示名/用户 ID」→ `ascending`；`/` 聚焦搜索 | PASS（2026-11-29 补验） |
+| C6 | PublishHistory（`window=all`）：sticky +「发布时间」「操作人」可排序；点「发布时间」→ `ascending` | PASS（2026-11-29 补验） |
+| C7 | RunList：空态「暂无 run 记录」可见；本环境无行故**未**点验排序表头 | GAP／空态 |
+| GAP | 空态 EmptyState／慢网重试未做专门探针（RunList 仅见文案空态） | GAP |
 | GAP | OQ-3：评测 Domain 文案未改 | 冻结 |
 
 ## 静态

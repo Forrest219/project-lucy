@@ -70,6 +70,7 @@ import { isControlPlaneTool } from "../ops/control-plane.js";
 import { invokeOpsTool, opsToolDescriptors } from "../ops/ops-tools.js";
 import { listSources } from "../semantic-layer.js";
 import { detectStandaloneOverlayConflicts } from "../semantic-overlay-lifecycle.js";
+import { readCatalogYaml } from "../catalog-yaml-cache.js";
 import { caliberBindingsPath, loadContentPaths } from "../paths.js";
 import {
   firstConnectionIdFromArgs,
@@ -1804,21 +1805,32 @@ const LUCY_QUERY_MEASURES_HINT =
   "lucy_query requires a non-empty \"measures\" array, for example {\"connectionId\":\"<connection>\",\"measures\":[\"<source>.<measure>\"],\"dimensions\":[{\"field\":\"<source>.<dimension>\"}]}";
 
 const LUCY_QUERY_DETAIL_OR_MEASURES_HINT =
-  "For metric analysis, pass non-empty business \"measures\". For row/detail retrieval, pass dimensions and/or filters/segments (business measures optional; Lucy may inject a technical count projection). Example detail: {\"connectionId\":\"<connection>\",\"dimensions\":[{\"field\":\"<source>.<dimension>\"}],\"limit\":100}";
+  "For metric analysis, pass non-empty business \"measures\". For row/detail retrieval, pass dimensions and/or filters/segments (business measures optional). Lucy expands source grain into dimensions for true row semantics (REQ-0124); set LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1 only to restore the legacy aggregate technical projection. Example detail: {\"connectionId\":\"<connection>\",\"dimensions\":[{\"field\":\"<source>.<dimension>\"}],\"limit\":100}";
+
+const LUCY_QUERY_DETAIL_TRUE_ROWS_HINT =
+  "True detail retrieval requires a governed source grain (overlay grain). Declare grain on the source, or pass business measures for analysis. Legacy aggregate technical projection is available only with LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1.";
 
 const LUCY_DETAIL_COUNT_MEASURE_NAME = "_lucy_detail_count";
 
 type LucyDetailQueryAdaptation = {
-  mode: "technical_projection";
+  mode: "grain_row_projection" | "technical_projection";
   injectedMeasure: { expr: string; name: string };
   anchorField: string;
   reason: "ktx_requires_non_empty_measures";
+  grainFields?: string[];
+  expandedDimensions?: string[];
 };
 
 /** D11：`LUCY_QUERY_REQUIRE_BUSINESS_MEASURES=1|true|on` 回退到强制业务 measures 旧门禁。默认关闭＝拉数逃生开启。 */
 function lucyDetailQueryEscapeEnabled(): boolean {
   const raw = String(process.env.LUCY_QUERY_REQUIRE_BUSINESS_MEASURES ?? "").trim().toLowerCase();
   return !(raw === "1" || raw === "true" || raw === "on" || raw === "yes");
+}
+
+/** REQ-0124 D5：仅兼容开关打开时允许旧 technical_projection（按用户维 GROUP BY）。默认关。 */
+function lucyDetailTechnicalProjectionEnabled(): boolean {
+  const raw = String(process.env.LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION ?? "").trim().toLowerCase();
+  return raw === "1" || raw === "true" || raw === "on" || raw === "yes";
 }
 
 function hasNonEmptyLucyMeasures(args: unknown): boolean {
@@ -1867,12 +1879,43 @@ function firstDetailAnchorField(record: Record<string, unknown>): string | null 
   return null;
 }
 
+function collectDetailProjectionFields(record: Record<string, unknown>, source: string): string[] {
+  const fields: string[] = [];
+  const seen = new Set<string>();
+  const push = (raw: string) => {
+    const trimmed = raw.trim();
+    const parts = semanticFieldRefParts(trimmed);
+    if (!parts || parts.source !== source) return;
+    const qualified = `${parts.source}.${parts.column}`;
+    if (seen.has(qualified)) return;
+    seen.add(qualified);
+    fields.push(qualified);
+  };
+  if (Array.isArray(record.dimensions)) {
+    for (const item of record.dimensions) {
+      if (isPlainRecord(item) && hasNonEmptyStringValue(item.field)) push(String(item.field));
+    }
+  }
+  if (record.filters !== undefined) {
+    const items = Array.isArray(record.filters) ? record.filters : [record.filters];
+    for (const item of items) {
+      if (isPlainRecord(item) && hasNonEmptyStringValue(item.field)) push(String(item.field));
+    }
+  }
+  return fields;
+}
+
 /**
- * P1-89 §2.4 D9(a)／PRE-Q1（KTX 0.16.0）：上游 `sl_query` 仍硬要非空 measures。
- * 成形拉数（dimensions／filters／segments）在无业务 measures 时注入技术性
- * `count(source.anchor)`，名 `_lucy_detail_count`，并披露 detailMode。
+ * P1-89 §2.4 D9(a)／PRE-Q1（KTX 0.16.0）＋ REQ-0124：
+ * 上游 `sl_query` 仍硬要非空 measures。成形拉数默认走 **grain 行投影**
+ *（把 overlay grain 并入 dimensions，再注入 count(grain)），禁止默认按用户维
+ * GROUP BY 的 technical_projection 冒充明细。无 grain 时 fail-closed；
+ * `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1` 可恢复旧投影。
  */
-function prepareLucyQueryForUpstream(args: unknown): {
+function prepareLucyQueryForUpstream(
+  args: unknown,
+  options?: { grainColumnNames?: string[] | null }
+): {
   args: unknown;
   adaptation?: LucyDetailQueryAdaptation;
   denyReason?: string;
@@ -1912,22 +1955,90 @@ function prepareLucyQueryForUpstream(args: unknown): {
       hint: LUCY_QUERY_DETAIL_OR_MEASURES_HINT
     };
   }
+
+  // REQ-0124 D5：显式兼容开关才允许旧「按用户维 count」伪明细。
+  if (lucyDetailTechnicalProjectionEnabled()) {
+    const injectedMeasure = {
+      expr: `count(${parts.source}.${parts.column})`,
+      name: LUCY_DETAIL_COUNT_MEASURE_NAME
+    };
+    return {
+      args: {
+        ...record,
+        measures: [injectedMeasure]
+      },
+      adaptation: {
+        mode: "technical_projection",
+        injectedMeasure,
+        anchorField: `${parts.source}.${parts.column}`,
+        reason: "ktx_requires_non_empty_measures"
+      }
+    };
+  }
+
+  const grainColumns = (options?.grainColumnNames ?? [])
+    .map((name) => String(name ?? "").trim())
+    .filter((name) => Boolean(name) && !name.includes("."));
+  if (grainColumns.length === 0) {
+    return {
+      args,
+      denyReason: "invalid_arguments:lucy_query:detail_true_rows_unavailable",
+      hint: LUCY_QUERY_DETAIL_TRUE_ROWS_HINT
+    };
+  }
+
+  const grainFields = grainColumns.map((column) => `${parts.source}.${column}`);
+  const projectionFields = collectDetailProjectionFields(record, parts.source);
+  const expandedDimensions: string[] = [];
+  const seenDim = new Set<string>();
+  for (const field of [...grainFields, ...projectionFields]) {
+    if (seenDim.has(field)) continue;
+    seenDim.add(field);
+    expandedDimensions.push(field);
+  }
+  const grainAnchor = grainFields[0]!;
   const injectedMeasure = {
-    expr: `count(${parts.source}.${parts.column})`,
+    expr: `count(${grainAnchor})`,
     name: LUCY_DETAIL_COUNT_MEASURE_NAME
   };
   return {
     args: {
       ...record,
+      dimensions: expandedDimensions.map((field) => ({ field })),
       measures: [injectedMeasure]
     },
     adaptation: {
-      mode: "technical_projection",
+      mode: "grain_row_projection",
       injectedMeasure,
-      anchorField: `${parts.source}.${parts.column}`,
-      reason: "ktx_requires_non_empty_measures"
+      anchorField: grainAnchor,
+      reason: "ktx_requires_non_empty_measures",
+      grainFields,
+      expandedDimensions
     }
   };
+}
+
+async function resolveDetailGrainColumnNames(args: unknown): Promise<string[] | null> {
+  if (!args || typeof args !== "object" || Array.isArray(args)) return null;
+  const record = args as Record<string, unknown>;
+  const connectionId = typeof record.connectionId === "string" ? record.connectionId.trim() : "";
+  const anchor = firstDetailAnchorField(record);
+  const parts = anchor ? semanticFieldRefParts(anchor) : null;
+  if (!connectionId || !parts?.source) return null;
+  try {
+    const projectRoot = await resolveProjectRoot();
+    const overlayPath = path.join(projectRoot, "semantic-layer", connectionId, `${parts.source}.yaml`);
+    const parsed = await readCatalogYaml(overlayPath);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const grain = (parsed as Record<string, unknown>).grain;
+    if (!Array.isArray(grain)) return null;
+    const columns = grain
+      .map((item) => (typeof item === "string" ? item.trim() : ""))
+      .filter((item) => Boolean(item) && !item.includes("."));
+    return columns.length > 0 ? columns : null;
+  } catch {
+    return null;
+  }
 }
 
 /** @deprecated Prefer prepareLucyQueryForUpstream — kept for narrow call sites／测试别名。 */
@@ -2412,7 +2523,7 @@ export function staticCoreRuleLines(options: {
     "- Partial evidence still requires a final response. Give each subquestion an ok, no_data, unavailable, or partial status, plus period, batch/version, scenario, failure impact, and provenance.",
     "- When rows are missing, fields are NULL, a tool failed, or a value is inferred, qualify the answer with phrases such as 基于当前可查询数据 or 按累计差额推算; do not claim the data is complete or fully reconciled.",
     "- For `lucy_query`, use source-qualified semantic keys such as `source.measure`, `source.dimension`, and `source.segment`. Do not shorten them after an error; unqualified keys may be rejected by ACL before reaching the semantic layer.",
-    "- For detail/row retrieval, `lucy_query` may omit business measures when `dimensions` and/or `filters`/`segments` are present; Lucy may inject a technical `count(source.field)` named `_lucy_detail_count` and disclose `_meta.lucy.detailMode` (not a business caliber). For metric analysis, pass real business measures.",
+    "- For detail/row retrieval, `lucy_query` may omit business measures when `dimensions` and/or `filters`/`segments` are present; Lucy expands the source grain into dimensions and injects a technical `_lucy_detail_count` so results stay at row grain (REQ-0124). `_meta.lucy.detailMode.mode=grain_row_projection` discloses the adaptation (not a business caliber). Legacy aggregate technical projection requires `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1`. For metric analysis, pass real business measures.",
     "- In `lucy_query.measures`, use string semantic measure keys when the measure exists. Use `{expr,name}` objects only for ad hoc aggregate expressions.",
     "- In `lucy_query.dimensions` and `lucy_query.order_by`, use object entries such as `{field:\"source.field\"}`; do not use bare string arrays.",
     "- `lucy_query.filters` supports string filters and structured filters such as `{field:\"source.field\",op:\"contains\",value:\"<entity keyword>\"}`. Prefer semantic segments such as `source.segment` for common filters when available.",
@@ -4098,7 +4209,14 @@ function withLucyResultMeta(
                   reason: detailAdaptation.reason,
                   anchorField: detailAdaptation.anchorField,
                   injectedMeasure: detailAdaptation.injectedMeasure,
-                  note: "Technical projection for detail retrieval; not a business measure."
+                  ...(detailAdaptation.grainFields ? { grainFields: detailAdaptation.grainFields } : {}),
+                  ...(detailAdaptation.expandedDimensions
+                    ? { expandedDimensions: detailAdaptation.expandedDimensions }
+                    : {}),
+                  note:
+                    detailAdaptation.mode === "grain_row_projection"
+                      ? "Grain-expanded row projection for detail retrieval; technical count is not a business measure."
+                      : "Legacy technical projection for detail retrieval; not a business measure. Prefer grain_row_projection."
                 }
               }
             : {}),
@@ -8184,10 +8302,15 @@ async function buildDenialRepairPayload(
     if (hiveHandled) return;
   }
 
-  // P1-89 §2.4 D9(a)／PRE-Q1：KTX `sl_query` 仍硬要非空 measures。成形拉数（无业务 measures）
-  // 由 Proxy 注入技术性 count 投影；非成形请求仍以 Lucy 工具名拒绝，避免泄露 `sl_query`。
+  // P1-89 §2.4 D9(a)／PRE-Q1＋REQ-0124：KTX `sl_query` 仍硬要非空 measures。
+  // 成形拉数默认 grain 行投影；兼容开关才恢复旧 technical_projection。
+  // 非成形请求仍以 Lucy 工具名拒绝，避免泄露 `sl_query`。
   if (rpcMethod === "tools/call" && toolName === "lucy_query") {
-    const prepared = prepareLucyQueryForUpstream(toolArgs);
+    const grainColumnNames =
+      hasNonEmptyLucyMeasures(toolArgs) || !lucyDetailQueryEscapeEnabled() || lucyDetailTechnicalProjectionEnabled()
+        ? null
+        : await resolveDetailGrainColumnNames(toolArgs);
+    const prepared = prepareLucyQueryForUpstream(toolArgs, { grainColumnNames });
     if (prepared.denyReason) {
       await respondInvalidArguments(prepared.denyReason, prepared.hint ?? LUCY_QUERY_MEASURES_HINT);
       return;

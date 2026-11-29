@@ -3,7 +3,7 @@
 | 元数据 | 内容 |
 |---|---|
 | Suite ID | `UAT-SUITE-QUERY-DETAIL-STRESS` |
-| 总账 ID | **P1-89**／REQ-030-110（增量压力基准；与形状套件分家） |
+| 总账 ID | **P1-89**／REQ-030-110＋**REQ-0124**（增量压力基准；与形状套件分家） |
 | 基准线 ID | **QDE-STRESS-B**（机读 SOT：[`baseline.json`](baseline.json)） |
 | 目标 | 在 **scale＋Hive** 下，用**可版本演进**的数据量与**多形态 API 调用矩阵**，持续验证：P1-89 拉数逃生在并行／慢查询混压下仍可用；interactive 探针不被饿死；形态不会退化成单一调法 |
 | 合同回链 | Spec [`lucy-20261125-source-write-api-honesty-spec.md`](../../../../specs/lucy-20261125-source-write-api-honesty-spec.md) §2.4 · 形状姊妹套件 [`query-detail-escape`](../query-detail-escape/suite.md) · 容量全套（不替代）[`integration-mcp-capacity`](../integration-mcp-capacity/suite.md) |

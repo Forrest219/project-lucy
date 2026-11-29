@@ -4,7 +4,7 @@ This directory stores repository-level implementation plans that are not scoped 
 
 | Plan | Purpose |
 |---|---|
-| [WebUI 设计系统强制落地与受限原语库 Plan](lucy-20261128-design-system-enforcement-and-primitives-plan.md) | REQ-0123。S3｜v0.5。**开发授权已获得（Batch A–D）**；A–C 已入库；Batch D 已落（R1–R5＝0）；OQ-3 未裁；≠ 功能合同收口；≠ 可上线。配对 [Spec](../specs/lucy-20261128-design-system-enforcement-and-primitives-spec.md)。 |
+| [WebUI 设计系统强制落地与受限原语库 Plan](lucy-20261128-design-system-enforcement-and-primitives-plan.md) | REQ-0123。S3｜v0.5。**开发授权已获得（Batch A–D）**；A–D 已入库；Batch D 浏览器抽检 PASS WITH GAP（R1–R5＝0）；OQ-3 未裁；≠ 功能合同收口；≠ 可上线。配对 [Spec](../specs/lucy-20261128-design-system-enforcement-and-primitives-spec.md)。 |
 | [问询预算触顶不断用（自动续窗）Plan](lucy-20261128-question-budget-continuity-auto-escape-plan.md) | REQ-0125（P0）。S5｜v1.1。**功能合同已收口**（2026-11-28，[收口记录](../reviews/2026-11-28-req0125-s5-closure-record.md)）；测试台 PASS；≠ 可上线；REQ-0124／QDS ST-03 另账。配对 [Spec](../specs/lucy-20261128-question-budget-continuity-agent-context-spec.md) · [UAT](../qa/uat/suites/budget-continuity/suite.md)。 |
 | [问询预算分析师工作流修订 Plan](lucy-20261127-question-budget-analyst-workflow-revision-plan.md) | REQ-0122（P0）。S3｜v0.1。**开发授权已获得（2026-11-27）**；实现进行中；UAT v1.1 NOT RUN；≠ 功能合同收口；≠ UAT PASS；≠ 可上线。配对 [Spec](../specs/lucy-20261126-question-budget-analyst-workflow-revision-spec.md) · [UAT](../qa/uat/suites/budget-analyst-ux/suite.md)。 |
 | [资产列表 Zoom 交互 Plan](lucy-20261127-asset-list-zoom-ux-plan.md) | REQ-0120（P1，计划纳入 `v0.35.0`）。S2｜v1.0。Spec 终稿已确权；Plan／UAT 设计定稿；未获开发授权；浏览器验证未执行；测试台 NOT RUN；≠ 功能合同收口；≠ UAT PASS；≠ 可上线。配对 [Spec](../specs/lucy-20261127-asset-list-zoom-ux-spec.md) · [UAT](../qa/uat/suites/asset-list-zoom/suite.md)。 |
