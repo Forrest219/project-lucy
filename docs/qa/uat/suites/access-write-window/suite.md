@@ -6,8 +6,9 @@
 | 总账／需求 | **REQ-0117**（P1，不入核心分母） |
 | 授权 | 委托人 2026-11-26 明示开发授权（含 Task 0 只读测试基建先行，P1-78 同型口径）；acl.ts 有限扩权（仅 `commitEffectivePolicyUnlocked` 缩小重编译面）同日批准 |
 | 修复合同 | [Spec](../../../../specs/lucy-20261126-access-write-window-resilience-spec.md)／[Plan](../../../../plans/lucy-20261126-access-write-window-resilience-plan.md) SC-01–SC-10 |
-| 目标 | 隔离 compose 栈（2000 启用表＋500 Agent 规模水位＋宽角色 Agent）验证：写窗时长基线、重叠写有界等待与诚实拒绝、同对象 409、写窗内展示读恢复、读己之写、纯 MCP 不回归、前台浏览器 E1–E18 |
-| 范围 | 隔离栈 `lucy-req0117-uat`（`scripts/uat/access-write-window-stack.mjs`）；不改共享 demo 状态 |
+| 目标 | **scale 对齐档（隔离栈）**（≥2000 启用表／≥500 Agent，对齐 [`scale-baseline.md`](../../scale-baseline.md) §1 下限语义；另含宽角色 Agent）验证：写窗时长基线、重叠写有界等待与诚实拒绝、同对象 409、写窗内展示读恢复、读己之写、纯 MCP 不回归、前台浏览器 E1–E18 |
+| 范围 | 隔离栈 `lucy-req0117-uat`（`scripts/uat/access-write-window-stack.mjs`）；不改共享 demo 状态；**≠** `target-3m`；零 503／I-O 缓解归 **REQ-0132**，不在本套件出口 |
+| 压力档 | **scale 对齐档（隔离栈）** — 对齐全局 `scale` 下限语义（≥2000 启用表／≥500 Agent）；**≠** 共享 demo 卷上的全局 `scale` ensure 主张；**≠** `target-3m` |
 | cases | [cases.md](cases.md) |
 | fixtures | [fixtures.md](fixtures.md) |
 | runs | [runs/](runs/) |
@@ -16,7 +17,7 @@
 
 | ID | 对应 Spec | 要点 |
 |---|---|---|
-| `UAT-AWW-R0` | 环境 | 隔离栈 healthy；管理员登录；夹具就绪（2000 表＋水位）；规模口径见 fixtures |
+| `UAT-AWW-R0` | 环境 | 隔离栈 healthy；管理员登录；**scale 对齐**夹具就绪（≥2000 表／≥500 Agent）；规模口径见 fixtures；零 503／I-O ≠ 本套件出口（→ REQ-0132） |
 | `UAT-AWW-01` | SC-01 | 修复前红基线存档（两症状），复跑于当前镜像仅作规模锚点 |
 | `UAT-AWW-02` | SC-02／SC-08 | 无冲突重叠写经有界等待成交（200）；写窗总时长／pending 子窗口达标（OQ-3 冻结值） |
 | `UAT-AWW-03` | SC-03 | 等待超限/超队诚实拒绝：503＋`Retry-After`＋持有者信息（`wait:false` 或超队注入） |
@@ -33,3 +34,5 @@
 - 隔离栈专用卷；`clean` 后共享 demo 不受影响；禁改共享 demo 常驻状态。
 - 浏览器验证必须真实前台＋即时计时（CONVENTIONS「WebUI：浏览器＋计时强制」）。
 - 功能合同收口 ≠ UAT PASS ≠ 可上线。
+- 零 503／展示读 I-O 缓解属 **REQ-0132**／`UAT-SUITE-WRITE-WINDOW-ZERO-503`，本套件 PASS **不**主张该出口。
+- 本套件 **≠** `target-3m` 门禁。

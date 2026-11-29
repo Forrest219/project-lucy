@@ -6,9 +6,10 @@
 | 日期 | 2026-11-27（v1.0 建套；v1.1＝Spec §10.3 六项同步） |
 | 总账 / 合同 | **REQ-0122** · [Spec](../../../../specs/lucy-20261126-question-budget-analyst-workflow-revision-spec.md) **v1.0-r6＋** SC-01–SC-12＋SC-02b＋SC-07b |
 | 目标 | 证明在保留 runaway 防火墙的前提下，Claude Code 并行探索、轻工具批量读表、慢数仓（`hive-jd` 类）多轮下钻、Esc 中断重问、长会话静默逃生在纯 MCP 下端到端成交；同时验「防火墙仍拦得住 runaway」与「合法高频工作流成交」双覆盖（含 OQ-4／OQ-6 敌对臂） |
-| 运行环境 | 本机 demo Docker＋真实 KTX／只读数据连接＋真实 Claude Code 纯 MCP＋慢源夹具（`v_sleep` 视图，45–90s 首字节可调）＋多 Token／多 Agent 身份；**无浏览器臂**（非 WebUI，Spec §8 豁免）；`hive-jd` 实况可在客户环境补跑，本机以 MySQL 慢源夹具等价模拟慢引擎 |
+| 运行环境 | **专项压力臂**：本机 demo Docker＋真实 KTX／只读数据连接＋真实 Claude Code 纯 MCP＋慢源夹具（`v_sleep` 视图，45–90s 首字节可调）＋多 Token／多 Agent 身份；勾连 IMC-03；**无浏览器臂**（非 WebUI，Spec §8 豁免）；`hive-jd` 实况可在客户环境补跑，本机以 MySQL 慢源夹具等价模拟慢引擎 |
+| 压力档 | **专项压力臂**（慢源 45–90s＋多 Token／多 Agent＋真实 Claude Code；IMC-03 钩）；**≠** 全局 `scale` 表水位门禁；**≠** `target-3m` |
 | 剧本 | [用例](cases.md) · [夹具](fixtures.md) · [跑次槽](runs/README.md) |
-| 判定 | [INDEX](../../INDEX.md) 为唯一结果事实源。当前 **PASS WITH FINDINGS**（2026-11-28 [跑次](runs/2026-11-28-kscc-budget-analyst-ux.md)：15 臂全 PASS＋并发补充臂 PARTIAL；F1／F2／F3 均已修复并回归验证关闭（SC-03 预算层闸、不扣 calls、reason 命名三子点闭合）；mcp-proxy-smoke 3 个 P1-82 失败为存量（基线一致）。≠ 功能合同收口；≠ 可上线） |
+| 判定 | [INDEX](../../INDEX.md) 为唯一结果事实源。当前 **PASS**（S5 复跑见 INDEX；前跑 2026-11-28 [跑次](runs/2026-11-28-kscc-budget-analyst-ux.md)：15 臂全 PASS＋并发补充臂 PARTIAL）。功能合同已收口（S5）；≠ 可上线；≠ 全局 `scale`／`target-3m`） |
 
 ## 来源与定位
 
@@ -65,3 +66,4 @@
 - G3 已接受权衡：快源上真挂起查询多等 60s 才报超时；BA 用例不得将该权衡记为缺陷。
 - per-connection 超时配置（OQ-1）不在本套件范围。
 - PRE-01 现场抓包不在本套件执行链；R0 只引用 [`inbox/pre01-2026-11-27/PRE-01-EVIDENCE.md`](../../../../../inbox/pre01-2026-11-27/PRE-01-EVIDENCE.md)。
+- 本套件为 **专项压力臂**，**≠** 全局 `scale` 表水位门禁，**≠** `target-3m`。

@@ -8,11 +8,11 @@
 | 功能编号 / 优先级 | **P1-89**／REQ-030-110／**P1（API 主路径诚实性／事故修复）**。**不入核心分母**。增量：查数／拉数 API 不得强制业务 measures |
 | 台账号 | 无。挂现行 `0.30` 执行总账（P1-89） |
 | 阶段 | S5 |
-| 状态 | S5｜v1.4-r9。**功能合同已收口**（2026-11-28，[收口记录](../reviews/2026-11-28-p189-s5-closure-record.md)：写诚实 SC-01–10＋增量 SC-11–14）；**OQ-3＝案 A**。**明细主路径终态已移交 [REQ-0124](lucy-20261128-true-detail-query-no-groupby-padding-spec.md)**（D9／OQ-4 技术投影不再作为真明细终态；写诚实与「不得强制业务 measures」逃生史实不回滚）。压力 QDS 另账；≠ 可上线 |
+| 状态 | S5｜v1.4-r9。**功能合同已收口**（2026-11-28，[收口记录](../reviews/2026-11-28-p189-s5-closure-record.md)）。一眼分家：**写诚实出口**（SC-01–10）｜**真明细终态移交 [REQ-0124](lucy-20261128-true-detail-query-no-groupby-padding-spec.md)**（D9／OQ-4 技术投影不再作为真明细终态；写诚实与「不得强制业务 measures」逃生史实不回滚）｜**压力 QDS 另账，不挡写诚实 S5**。**OQ-3＝案 A**。≠ 可上线 |
 | 需求来源 | （写诚实）2026-11-25 用户反馈报告 [`inbox/Lucy语义层source描述无法通过API修改_问题反馈.md`](../../inbox/Lucy语义层source描述无法通过API修改_问题反馈.md)。（增量）2026-11-27 委托人：系统／脚本调查数接口是为**拿到表数据**，不是 Agent 式指标分析；`lucy_query` 强制非空 `measures` 导致接口频繁报错，属严重主路径误伤；指示在**本 API Spec** 增量优化，不另开 Spec |
 | 实施主体 | （写诚实）Lucy 服务端写路径、WebUI 表编辑器、`03-api-spec.md`、Spec 114。（增量）Lucy MCP Proxy 查数形状（`webui/server/proxy/mcp-proxy.ts` 的 `lucy_query` 门禁／改写）＋开发者／API 文档；**不改 KTX 源码** |
 | 配对计划 | [实施 Plan](../plans/lucy-20261125-source-write-api-honesty-plan.md) · [分时收口 Plan](../plans/lucy-20261128-p184-p189-shared-image-timed-closure-plan.md) |
-| 测试台 | **写诚实 PASS**（[UAT-SUITE-SOURCE-WRITE-HONESTY](../qa/uat/suites/source-write-honesty/suite.md)）。**增量形状 PASS**（[UAT-SUITE-QUERY-DETAIL-ESCAPE](../qa/uat/suites/query-detail-escape/suite.md)／[2026-11-27-cursor-qde-lean](../qa/uat/suites/query-detail-escape/runs/2026-11-27-cursor-qde-lean.md)）。**增量压力基准** r1 **FAIL**（[2026-11-27-cursor-qds-r1-fail](../qa/uat/suites/query-detail-stress/runs/2026-11-27-cursor-qds-r1-fail.md)）；r2 未跑（[`baseline.json`](../qa/uat/suites/query-detail-stress/baseline.json) `baselineRevision=2`） |
+| 测试台 | **写诚实 PASS**（[UAT-SUITE-SOURCE-WRITE-HONESTY](../qa/uat/suites/source-write-honesty/suite.md)）。**增量形状 PASS**（[UAT-SUITE-QUERY-DETAIL-ESCAPE](../qa/uat/suites/query-detail-escape/suite.md)／[2026-11-27-cursor-qde-lean](../qa/uat/suites/query-detail-escape/runs/2026-11-27-cursor-qde-lean.md)）。**压力 QDS 另账**（兄弟压力账；不挡写诚实 S5）：INDEX 现值 [`UAT-SUITE-QUERY-DETAIL-STRESS` r5 PASS](../qa/uat/suites/query-detail-stress/runs/2026-11-29-cursor-qds-r5-st08-pass.md)（前史含 r1 FAIL 等；见 INDEX） |
 
 ### Changelog
 
@@ -40,8 +40,8 @@
 
 - 层级：功能合同
 - 本条承诺：两段出口不得混收——（1）写诚实：单表 source 写接口（`PUT`／`import`）响应诚实反映实际写入，零写入不得假成功且确立 D8 写信封；（2）增量：查数拉数不得强制业务 measures，成形拉数须成交或给出可执行下一步（D9–D12＝(a)）。
-- 本条出口：写诚实 SC-01–SC-10（`UAT-SWH-*`）；增量 SC-11–SC-14（`UAT-QDE-*`）。压力基准 `UAT-QDS` 另账，默认不挡增量出口。
-- 不在本条出口：整库旅程；改 KTX 源码；REQ-0119 容量／背压实现；REQ-0122 问询预算默认档；`POST /api/schema-manifests/...`（P1-90）；未采纳 D8 的广义 `POST /api/semantic-assets/*` 行为（OQ-3＝案 A）；客户现场验证（归发布取证）；原生无限分页／无界明细（仍受 `limit` 与容量 Spec 约束）。
+- 本条出口：写诚实 SC-01–SC-10（`UAT-SWH-*`）；增量形状 SC-11–SC-14（`UAT-QDE-*`）。**真明细终态＝REQ-0124**（不在本条重开）。**压力基准 `UAT-QDS` 另账，不挡写诚实 S5**。
+- 不在本条出口：整库旅程；改 KTX 源码；REQ-0119 容量／背压实现；REQ-0122 问询预算默认档；`POST /api/schema-manifests/...`（P1-90）；未采纳 D8 的广义 `POST /api/semantic-assets/*` 行为（OQ-3＝案 A）；客户现场验证（归发布取证）；原生无限分页／无界明细（仍受 `limit` 与容量 Spec 约束）；QDS 压力套件门禁（另账）。
 - 上线关系：本条收口不表示可上线。
 
 ## Terminology Compliance

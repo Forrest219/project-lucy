@@ -6,7 +6,7 @@
 | 日期 / 目标版本 | 2026-11-28 / 不绑定产品版本号 |
 | 功能编号 / 优先级 | REQ-0130 / **P1** |
 | 阶段 | S5 |
-| 状态 | S5｜**v1.0；功能合同已收口（2026-11-29）**，[收口记录](../reviews/2026-11-29-req0130-s5-closure-record.md)。出口＝SC-01–SC-18（组件／接口测全绿＋SC-12 `lint:terminology` 本条改动范围 0 命中）。本条出口无浏览器 UAT；**≠ 浏览器 UAT PASS；≠ 可上线** |
+| 状态 | S5｜**v1.0；功能合同已收口（2026-11-29）**，[收口记录](../reviews/2026-11-29-req0130-s5-closure-record.md)。出口＝SC-01–SC-18（组件／接口测全绿＋SC-12 `lint:terminology` 本条改动范围 0 命中）。本条出口无浏览器 UAT；**≠ 浏览器 UAT PASS；≠ 用户场景 UAT PASS；≠ 可上线** |
 | 决策来源 | [2026-11-28 审阅](../reviews/2026-11-28-row-policy-ux-functional-review.md) §3.4.1；对话锁定：完整向导／视图 CTA／替换角色／已有 Agent／distinct 可回退／编排 API |
 | 实施主体 | WebUI：`RowPolicyView` CTA＋向导 UI；服务端 `POST /api/admin/row-policy/setup-wizard` 与 value-candidates。复用现有 Role／Agent 写入与行策略预览能力。不改 KTX；不改 Proxy FinalRows 代数 |
 | 落位依据 | [`docs/governance/DEVELOPMENT.md`](../governance/DEVELOPMENT.md)「Spec 落位规则」 |
@@ -17,7 +17,7 @@
 - 层级：功能合同
 - 本条承诺：治理方可通过行权限视图 CTA 完成「谁→表→取值」并向导一键落库（专用 Role + 替换 Agent 角色）；dryRun-first；半成功可诊断。
 - 本条出口：SC-01–SC-18（组件／接口测）；`lint:terminology` 无新增禁用词；`navigation.ts` 无新增侧栏项。
-- 不在本条出口：浏览器 UAT 套件、客户部署、P1-29 硬存在性、新建 Agent、多表、侧栏新菜单。
+- 不在本条出口：浏览器 UAT 套件、客户部署、P1-29 硬存在性、新建 Agent、多表、侧栏新菜单。用户场景浏览器冒烟（另案登记，不挡本条已收口史实；**不重开本条 S5**）。大目录向导流畅度归 [REQ-0131](../backlog/entries/REQ-0131-large-catalog-role-config-ui-perf.md)／`UAT-PDS-08`，**不回写本条必做压力档**。
 - 上线关系：本条收口不表示可上线
 
 ## Terminology Compliance

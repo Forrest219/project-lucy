@@ -6,7 +6,7 @@
 | 日期 / 目标版本 | 2026-11-28 / 不绑定产品版本号 |
 | 功能编号 / 优先级 | REQ-0129 / **P1** |
 | 阶段 | S5 |
-| 状态 | S5｜**v0.1；功能合同已收口（2026-11-29）**，[收口记录](../reviews/2026-11-29-req0129-s5-closure-record.md)。出口＝SC-01–SC-10 组件测全绿＋`lint:terminology` 本条改动范围 0 命中。本条出口无浏览器 UAT；**≠ 浏览器 UAT PASS；≠ 可上线** |
+| 状态 | S5｜**v0.1；功能合同已收口（2026-11-29）**，[收口记录](../reviews/2026-11-29-req0129-s5-closure-record.md)。出口＝SC-01–SC-10 组件测全绿＋`lint:terminology` 本条改动范围 0 命中。本条出口无浏览器 UAT；**≠ 浏览器 UAT PASS；≠ 用户场景 UAT PASS；≠ 可上线** |
 | 决策来源 | [2026-11-28 审阅](../reviews/2026-11-28-row-policy-ux-functional-review.md)；Phase 0＝A／B／C／D |
 | 实施主体 | WebUI：`RoleRowPolicyPanel`、`RowPolicyTemplatePicker`、`RowPolicyDnfPreview`、`RowPolicyView`、`AuthorizationResourceCard` 及相关组件测试。不改 KTX；不改 Proxy 行权限语义 |
 | 落位依据 | [`docs/governance/DEVELOPMENT.md`](../governance/DEVELOPMENT.md)「Spec 落位规则」 |
@@ -17,7 +17,7 @@
 - 层级：功能合同
 - 本条承诺：Phase 0 四项呈现／空态诚实（见 §4）；不改拦截代数。
 - 本条出口：SC-01–SC-10（组件测试）；`lint:terminology` 无新增禁用词。
-- 不在本条出口：任务向导、导航 IA、取值存在性、浏览器 E2E、客户部署。
+- 不在本条出口：任务向导、导航 IA、取值存在性、浏览器 E2E、客户部署。用户场景浏览器冒烟（另案登记，不挡本条已收口史实；**不重开本条 S5**）。
 - 上线关系：本条收口不表示可上线
 
 ## Terminology Compliance

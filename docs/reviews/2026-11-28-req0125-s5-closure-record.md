@@ -38,6 +38,11 @@
 
 ## 四、边界
 
-- **≠ 可上线**；**≠ 发布取证**；**≠ QDS ST-03 整套 PASS**（另账；本条闭合其预算断用根因合同）。
+- **≠ 可上线**；**≠ 发布取证**；**≠ QDS／`UAT-SUITE-QUERY-DETAIL-STRESS` ST-03 整套 PASS**（另账；本条闭合其预算断用根因合同）；**≠ `scale`／`target-3m` 表水位门禁**（档位 **lean**）。
 - **REQ-0124** 真明细禁止 group-by：**本进程不开**。
 - 显式 `lucy_continue_question` 仍保留；自动续窗默认开，可用 `LUCY_BUDGET_AUTO_ESCAPE=0` 回退。
+- **`UAT-BC-07`**：宿主有 `claude` 二进制时必做；缺二进制＝该臂 `SKIPPED` 且跑次须明示，**不得**主张「Agent 臂已验」。脚本臂 R0／BC-01／02 仍为无条件必做。
+
+## 五、2026-11-30 表述修订
+
+仅钉死 BC-07 条件必做／缺二进制 SKIPPED 披露、以及 ≠ QDS ST-03／≠ scale／target-3m 边界；**阶段仍为 S5**。最新跑次披露见 [`docs/qa/uat/INDEX.md`](../qa/uat/INDEX.md) 行 `UAT-SUITE-BUDGET-CONTINUITY`（含 2026-11-29 复跑 BC-07 NOT RUN 披露）。不重开 SC、不增压力门。
