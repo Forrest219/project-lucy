@@ -361,10 +361,23 @@ describe("RowPolicyDnfPreview — Phase 0 A／B（REQ-0129）", () => {
 
 describe("RoleRowPolicyPanel — the third state", () => {
   function renderPanel(previewBody: unknown) {
+    const tableKey = "warehouse/fin/fin_ledger";
+    const templatesSummary = {
+      snapshot: { identity: { configVersion: "c", policyVersion: "p", sourceMapVersion: "s", capabilityDigest: "d" }, state: "ok", problem: null, failures: [] },
+      state: "ok",
+      templates: [],
+      issues: [],
+    };
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url === "/api/admin/roles/preview-row-policy") {
         return new Response(JSON.stringify(previewBody));
+      }
+      if (url === "/api/admin/row-policy/templates/batch") {
+        return new Response(JSON.stringify({
+          ok: true,
+          data: { items: { [tableKey]: { status: "ok", summary: templatesSummary } }, missingCount: 0 },
+        }));
       }
       return new Response(JSON.stringify({ ok: false, error: { code: "NOT_FOUND", message: url } }), {
         status: 404
@@ -411,6 +424,7 @@ describe("RoleRowPolicyPanel — the third state", () => {
       }
     });
 
+    fireEvent.change(screen.getByTestId("row-policy-panel-search"), { target: { value: "fin_ledger" } });
     await waitFor(() =>
       expect(screen.getByTestId("row-policy-preview-unavailable-warehouse/fin/fin_ledger")).toBeInTheDocument()
     );
@@ -444,6 +458,7 @@ describe("RoleRowPolicyPanel — the third state", () => {
       }
     });
 
+    fireEvent.change(screen.getByTestId("row-policy-panel-search"), { target: { value: "fin_ledger" } });
     await waitFor(() => expect(screen.getByText("全部行")).toBeInTheDocument());
     expect(screen.queryByTestId("row-policy-preview-unavailable-warehouse/fin/fin_ledger")).not.toBeInTheDocument();
   });

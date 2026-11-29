@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { expansionNotice, permissionTableKey, type RolePermissionDraft, type TableGrant } from "../lib/rolePermissionDraft";
+import { VirtualWindow } from "./ui/VirtualWindow";
 
 export interface ConnectionSchema {
   id: string;
@@ -13,13 +14,37 @@ export interface RoleTableGrantsProps {
   candidatesLoaded: boolean;
   onChange: (next: RolePermissionDraft["scope"]) => void;
   disabled?: boolean;
-  /** lucy_admin covers every connection, including ones added later. */
   grantAllConnections?: boolean;
 }
 
-function hasTable(tables: TableGrant[], connection: string, schema: string, name: string): boolean {
-  return tables.some((table) => table.connection === connection && table.schema === schema && table.name === name);
-}
+const TABLE_ROW_HEIGHT = 28;
+const VIRTUALIZE_THRESHOLD = 40;
+const SEARCH_DEBOUNCE_MS = 175;
+
+const TableCheckboxRow = memo(function TableCheckboxRow({
+  name,
+  checked,
+  disabled,
+  onToggle,
+}: {
+  name: string;
+  checked: boolean;
+  disabled?: boolean;
+  onToggle: (checked: boolean) => void;
+}) {
+  return (
+    <label className="flex items-center gap-2 text-sm" style={{ height: TABLE_ROW_HEIGHT }}>
+      <input
+        type="checkbox"
+        aria-label={name}
+        checked={checked}
+        onChange={(event) => onToggle(event.target.checked)}
+        disabled={disabled}
+      />
+      <span className="notranslate" translate="no">{name}</span>
+    </label>
+  );
+});
 
 function enabledTableCountForConnection(
   connection: ConnectionSchema,
@@ -32,6 +57,64 @@ function enabledTableCountForConnection(
   return total;
 }
 
+function VirtualizedTableNames({
+  names,
+  connectionId,
+  schema,
+  selectedKeys,
+  disabled,
+  onToggle,
+  "data-testid": dataTestId,
+}: {
+  names: string[];
+  connectionId: string;
+  schema: string;
+  selectedKeys: Set<string>;
+  disabled?: boolean;
+  onToggle: (connection: string, schema: string, name: string, checked: boolean) => void;
+  "data-testid"?: string;
+}) {
+  if (names.length === 0) {
+    return <p className="text-xs text-fg-muted">没有匹配的表</p>;
+  }
+  if (names.length <= VIRTUALIZE_THRESHOLD) {
+    return (
+      <div className="grid gap-1 sm:grid-cols-2" data-testid={dataTestId}>
+        {names.map((name) => (
+          <TableCheckboxRow
+            key={name}
+            name={name}
+            checked={selectedKeys.has(`${connectionId}/${schema}/${name}`)}
+            disabled={disabled}
+            onToggle={(checked) => onToggle(connectionId, schema, name, checked)}
+          />
+        ))}
+      </div>
+    );
+  }
+  return (
+    <VirtualWindow
+      itemCount={names.length}
+      rowHeight={TABLE_ROW_HEIGHT}
+      className="sm:max-w-full"
+      data-testid={dataTestId}
+      renderRow={(index, style) => {
+        const name = names[index]!;
+        return (
+          <div style={style}>
+            <TableCheckboxRow
+              name={name}
+              checked={selectedKeys.has(`${connectionId}/${schema}/${name}`)}
+              disabled={disabled}
+              onToggle={(checked) => onToggle(connectionId, schema, name, checked)}
+            />
+          </div>
+        );
+      }}
+    />
+  );
+}
+
 export function RoleTableGrants({
   value,
   connections,
@@ -41,11 +124,17 @@ export function RoleTableGrants({
   disabled = false,
   grantAllConnections = false,
 }: RoleTableGrantsProps) {
+  const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [confirmMode, setConfirmMode] = useState<"enable" | "disable" | null>(null);
   const [pendingSeedConnection, setPendingSeedConnection] = useState<string | null>(null);
   const tables = value.mode === "names" ? value.tables : [];
   const selectedKeys = useMemo(() => new Set(tables.map(permissionTableKey)), [tables]);
+
+  useEffect(() => {
+    const handle = window.setTimeout(() => setSearch(searchInput), SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(handle);
+  }, [searchInput]);
 
   function replaceTables(nextTables: TableGrant[]) {
     onChange({ mode: "names", tables: nextTables });
@@ -53,13 +142,14 @@ export function RoleTableGrants({
 
   function toggleTable(connection: string, schema: string, name: string, checked: boolean) {
     if (disabled || value.mode !== "names") return;
+    const key = `${connection}/${schema}/${name}`;
     if (checked) {
-      if (!hasTable(tables, connection, schema, name)) {
-        replaceTables([...tables, { connection, schema, name }]);
-      }
+      if (selectedKeys.has(key)) return;
+      replaceTables([...tables, { connection, schema, name }]);
       return;
     }
-    replaceTables(tables.filter((table) => permissionTableKey(table) !== `${connection}/${schema}/${name}`));
+    if (!selectedKeys.has(key)) return;
+    replaceTables(tables.filter((table) => permissionTableKey(table) !== key));
   }
 
   function setSchema(connection: string, schema: string, names: string[], selected: boolean) {
@@ -174,8 +264,8 @@ export function RoleTableGrants({
             aria-label="搜索可访问的表"
             className="pl-input notranslate max-w-xs"
             translate="no"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
             placeholder="搜索连接、Schema 或表名"
             disabled={disabled}
           />
@@ -255,14 +345,20 @@ export function RoleTableGrants({
                             <button type="button" className="pl-btn pl-btn--ghost text-xs" onClick={() => setSchema(connection.id, schema, allCandidates, false)} disabled={disabled || !allCandidates.some((name) => selectedKeys.has(`${connection.id}/${schema}/${name}`))}>清除</button>
                           </div>
                         </div>
-                        <div className="mt-2 grid gap-1 sm:grid-cols-2">
-                          {candidates.map((name) => (
-                            <label key={name} className="flex items-center gap-2 text-sm">
-                              <input type="checkbox" aria-label={name} checked={selectedKeys.has(`${connection.id}/${schema}/${name}`)} onChange={(event) => toggleTable(connection.id, schema, name, event.target.checked)} disabled={disabled} />
-                              <span className="notranslate" translate="no">{name}</span>
-                            </label>
-                          ))}
-                          {candidates.length === 0 ? <p className="text-xs text-fg-muted">{candidatesLoaded ? "没有匹配的表" : "候选表加载中…"}</p> : null}
+                        <div className="mt-2">
+                          {candidates.length === 0 ? (
+                            <p className="text-xs text-fg-muted">{candidatesLoaded ? "没有匹配的表" : "候选表加载中…"}</p>
+                          ) : (
+                            <VirtualizedTableNames
+                              names={candidates}
+                              connectionId={connection.id}
+                              schema={schema}
+                              selectedKeys={selectedKeys}
+                              disabled={disabled}
+                              onToggle={toggleTable}
+                              data-testid={`table-grants-virtual-${connection.id}-${schema}`}
+                            />
+                          )}
                         </div>
                       </div>
                     );
@@ -296,59 +392,122 @@ export function RoleTableGrants({
           <p className="mt-1 text-xs text-warning-strong notranslate" translate="no">
             这些路径已不在当前可授权候选中（连接已删除、Schema 已变更或表已停用），保存前请移除。行级策略会随该条授权一起删除。
           </p>
-          <ul className="mt-2 grid gap-1">
-            {staleTables.map((table) => {
-              const key = permissionTableKey(table);
-              return (
-                <li key={key} className="flex items-center justify-between gap-2 text-xs">
-                  <span className="notranslate" translate="no">
-                    {key}
-                    {table.predicates?.length ? ` · ${table.predicates.length} 条行级策略条件` : ""}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={`移除失效授权 ${key}`}
-                    className="pl-btn pl-btn--ghost text-xs"
-                    disabled={disabled}
-                    onClick={() => removeTable(table.connection, table.schema, table.name)}
-                  >
-                    移除
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          {staleTables.length > VIRTUALIZE_THRESHOLD ? (
+            <VirtualWindow
+              itemCount={staleTables.length}
+              rowHeight={32}
+              className="mt-2"
+              data-testid="stale-table-grants-virtual"
+              renderRow={(index, style) => {
+                const table = staleTables[index]!;
+                const key = permissionTableKey(table);
+                return (
+                  <div key={key} style={style} className="flex items-center justify-between gap-2 text-xs">
+                    <span className="notranslate" translate="no">
+                      {key}
+                      {table.predicates?.length ? ` · ${table.predicates.length} 条行级策略条件` : ""}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`移除失效授权 ${key}`}
+                      className="pl-btn pl-btn--ghost text-xs"
+                      disabled={disabled}
+                      onClick={() => removeTable(table.connection, table.schema, table.name)}
+                    >
+                      移除
+                    </button>
+                  </div>
+                );
+              }}
+            />
+          ) : (
+            <ul className="mt-2 grid gap-1">
+              {staleTables.map((table) => {
+                const key = permissionTableKey(table);
+                return (
+                  <li key={key} className="flex items-center justify-between gap-2 text-xs">
+                    <span className="notranslate" translate="no">
+                      {key}
+                      {table.predicates?.length ? ` · ${table.predicates.length} 条行级策略条件` : ""}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`移除失效授权 ${key}`}
+                      className="pl-btn pl-btn--ghost text-xs"
+                      disabled={disabled}
+                      onClick={() => removeTable(table.connection, table.schema, table.name)}
+                    >
+                      移除
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </section>
       ) : null}
 
       {value.mode === "names" && tables.length > 0 ? (
         <details>
           <summary className="cursor-pointer text-sm font-medium">查看已选表</summary>
-          <ul className="mt-2 grid gap-1 text-xs text-fg-muted">
-            {tables.map((table) => {
-              const key = permissionTableKey(table);
-              const stale = staleKeys.has(key);
-              return (
-                <li key={key} className="flex items-center justify-between gap-2">
-                  <span className="notranslate" translate="no">
-                    {key}
-                    {stale ? " · 失效" : ""}
-                    {table.predicates?.length ? ` · ${table.predicates.length} 条行级策略条件` : ""}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={`移除 ${key}`}
-                    className="pl-btn pl-btn--ghost text-xs"
-                    data-testid={`selected-table-remove-${key}`}
-                    disabled={disabled}
-                    onClick={() => removeTable(table.connection, table.schema, table.name)}
-                  >
-                    移除
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          {tables.length > VIRTUALIZE_THRESHOLD ? (
+            <VirtualWindow
+              itemCount={tables.length}
+              rowHeight={32}
+              className="mt-2"
+              data-testid="selected-table-grants-virtual"
+              renderRow={(index, style) => {
+                const table = tables[index]!;
+                const key = permissionTableKey(table);
+                const stale = staleKeys.has(key);
+                return (
+                  <div key={key} style={style} className="flex items-center justify-between gap-2 text-xs text-fg-muted">
+                    <span className="notranslate" translate="no">
+                      {key}
+                      {stale ? " · 失效" : ""}
+                      {table.predicates?.length ? ` · ${table.predicates.length} 条行级策略条件` : ""}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`移除 ${key}`}
+                      className="pl-btn pl-btn--ghost text-xs"
+                      data-testid={`selected-table-remove-${key}`}
+                      disabled={disabled}
+                      onClick={() => removeTable(table.connection, table.schema, table.name)}
+                    >
+                      移除
+                    </button>
+                  </div>
+                );
+              }}
+            />
+          ) : (
+            <ul className="mt-2 grid gap-1 text-xs text-fg-muted">
+              {tables.map((table) => {
+                const key = permissionTableKey(table);
+                const stale = staleKeys.has(key);
+                return (
+                  <li key={key} className="flex items-center justify-between gap-2">
+                    <span className="notranslate" translate="no">
+                      {key}
+                      {stale ? " · 失效" : ""}
+                      {table.predicates?.length ? ` · ${table.predicates.length} 条行级策略条件` : ""}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`移除 ${key}`}
+                      className="pl-btn pl-btn--ghost text-xs"
+                      data-testid={`selected-table-remove-${key}`}
+                      disabled={disabled}
+                      onClick={() => removeTable(table.connection, table.schema, table.name)}
+                    >
+                      移除
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </details>
       ) : null}
 

@@ -676,6 +676,10 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
    */
   const rowPolicyPreviewRole = useMemo(() => serializeDraft(draft), [draft]);
   const tables = draft.scope.mode === "names" ? draft.scope.tables : [];
+  const rowPolicyPreviewTables = useMemo(
+    () => tables.filter((table) => Boolean(table.rowPolicyTemplate) || (table.predicates?.length ?? 0) > 0),
+    [tables]
+  );
   /**
    * Spec §14.2.1 — the final-row preview.
    *
@@ -685,7 +689,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   const rowPolicyPreview = useRowPolicyPreview({
     roleId: draft.roleId,
     previewRole: rowPolicyPreviewRole,
-    tables
+    tables: rowPolicyPreviewTables,
   });
   const rowPolicyConfirmation: RowPolicyPreviewConfirmation | null =
     rowPolicyPreview.data?.confirmation ?? null;
