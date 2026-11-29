@@ -2,6 +2,10 @@
 
 实际跑次按 `YYYY-MM-DD-<agent>-<short>.md` 命名，分别标记改前定向诊断、改前基线、改后功能复验或既有发布取证入口接纳的组合跑次。
 
+- [2026-11-29 096-uat 09-A／09-B（共享 demo）](2026-11-29-cursor-096-uat-09ab.md)：09-A **FAIL**；09-B **PASS WITH GAP**；≠ SC-09／X6 全绿。
+
+- [2026-11-29 096-uat 09-A／09-B（共享 demo）](2026-11-29-cursor-096-uat-09ab.md)：09-A FAIL；09-B PASS WITH GAP；≠ X6／SC-09 全绿。
+
 应急交付缩窗选择器见 [`../emergency-smoke.md`](../emergency-smoke.md)；对应证据包落在仓库 `inbox/emergency-release-<gitSha>/`。该选择器 PASS **不得**代替本套件 INDEX 功能合同判定。
 
 - [2026-11-23 KSCC Docker 全局规模定向基线](2026-11-23-kscc-global-baseline.md)。规模断言通过，配置写入同窗复现名册 503，握手未复现现场长尾。

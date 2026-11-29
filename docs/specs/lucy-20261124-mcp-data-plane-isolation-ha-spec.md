@@ -7,8 +7,9 @@
 | 日期 / 目标版本 | 2026-11-24／产品线 `0.30.0`（`lucy-v0.30`） |
 | 功能编号 / 优先级 | **P1-82**／REQ-030-103／**P1（事故修复／可用性）**。**不入核心分母** |
 | 台账号 | 无。挂现行 `0.30` 执行总账 |
-| 阶段 | S4 |
-| 状态 | S4｜v0.3。终稿已确权（委托人 2026-11-24 明示）；开发授权已获得（2026-11-24）；实现已落地（四层容量协调器覆盖全部上游语义工具、真实结束后释放、聚合观测、热点扫描合并），单测与本机 Docker 前后对照已验证；**SC-06（流式体积上限／内存背压）未在本条实现**；委托人 2026-11-24 曾裁定移下期；**委托人 2026-11-27 裁定改由 [REQ-0119](lucy-20261127-integration-mcp-capacity-backpressure-spec.md) 实现并验收**（UAT-MCPHA-05 → `UAT-SUITE-INTEGRATION-MCP-CAP`）；本期出口仍＝SC-01–05／SC-07／SC-08 与 UAT-MCPHA-R0／01–04／06／08；测试台 PASS WITH GAP；不入核心分母；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 阶段 | S5 |
+| 收口范围 | 功能合同；出口＝SC-01–05／SC-07／SC-08；SC-06 移交 REQ-0119 |
+| 状态 | S5｜v0.3。**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-p182-s5-closure-record.md)）；测试台 PASS；SC-06／UAT-MCPHA-05 移交 [REQ-0119](lucy-20261127-integration-mcp-capacity-backpressure-spec.md)；不入核心分母；≠ 可上线 |
 | 需求来源 | [P1-75 增量压力跑次 `f5e4b14d`](../qa/uat/suites/interactive-read-resilience/runs/2026-11-24-codex-f5e4b14d-pressure.md)；当前 `webui/server/index.ts`、`webui/server/proxy/mcp-proxy.ts`、`webui/server/security/store.ts` 架构探查 |
 | 实施主体 | Lucy。首阶段不改 KTX 源码，不改变 Agent／Role／Token 的数据权限语义 |
 | 配对计划 | [`docs/plans/lucy-20261124-mcp-data-plane-isolation-ha-plan.md`](../plans/lucy-20261124-mcp-data-plane-isolation-ha-plan.md) |
@@ -18,6 +19,7 @@
 
 | 版本 | 变更 |
 |---|---|
+| v0.3-r4 | 2026-11-29 功能合同收口（S5）：委托人 C1-B 授权下 MCPHA-03 规模栈构建扣留补跑 PASS（A 类 `pending` 200＋双 MCP 重叠＋恢复）；GAP-UAT-P1-82 关闭；测试台 PASS。SC-06 仍归 REQ-0119；HEALTHCHECK 按 C1-H1 外挂 |
 | v0.3-r3 | 2026-11-27 指针：SC-06／UAT-MCPHA-05 改由 [REQ-0119](lucy-20261127-integration-mcp-capacity-backpressure-spec.md)／`UAT-SUITE-INTEGRATION-MCP-CAP` 实现并验收（委托人 Spec 定稿授权）。本条已实现出口与四层容量合同不变 |
 | v0.3-r2 | 2026-11-24 指针：公共首页／静态公开接口在混压下不被饿死的同进程合同，已另立 [P1-84／REQ-030-105](lucy-20261124-public-entry-static-isolation-spec.md)（承接 §9 B1 控制面入口差集；**不分进程**）。本条范围、状态与出口不变 |
 | v0.3 | 2026-11-24 范围裁定（委托人明示）：**SC-06（流式体积上限／全局内存背压）移出本期出口，授权下期实现**；`UAT-MCPHA-05` 移出本期必做，随下期 SC-06 验收。本期出口相应修订（§闭口层级）；§2.1 第 5 条与 SC 表同步标注。不改运行代码；状态行与总账镜像同步 |

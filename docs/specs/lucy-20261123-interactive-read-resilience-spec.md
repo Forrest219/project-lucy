@@ -244,8 +244,7 @@ initialize(request):
 | `question_budget_unavailable` | 问数预算持久化（`question-experience.ts`） | C | 持久化存储不可读写时失败关闭，不得记为预算终止凭据；压力窗为 0 |
 | `KTX_CLI_ERROR`（读取路径） | KTX 适配 | C | 真实上游故障 |
 | `KTX_CLI_ERROR`（用户主动测试、验证、重建动作） | KTX 适配 | D | 动作反馈 |
-| `BOOTSTRAP_NOT_PROVISIONED`、`OIDC_NOT_AVAILABLE`、`MCP_ENDPOINT_UNAVAILABLE`、`NOTIFICATION_UNAVAILABLE`、`NOTIFICATION_QUEUE_UNAVAILABLE` | 引导、认证、通知 | D | 用户主动动作或可选能力 |
-| MCP 调试台 `unavailable` | MCP 调试台 | D | 须在 X0 补稳定原因码；无稳定码前按未登记判失败 |
+| `BOOTSTRAP_NOT_PROVISIONED`、`OIDC_NOT_AVAILABLE`、`MCP_ENDPOINT_UNAVAILABLE`、`NOTIFICATION_UNAVAILABLE`、`NOTIFICATION_QUEUE_UNAVAILABLE` | 引导、认证、通知；MCP 调试台 `live-smoke` 本机 Endpoint 缺失／无效（同码） | D | 用户主动动作或可选能力；调试台受控试调与 Token 签发共用 `MCP_ENDPOINT_UNAVAILABLE` |
 | 网关层 HTML 502／503 | 部署网关 | D | 不归 Lucy；UAT 记为环境事件并单独报告 |
 
 ## 受影响画像

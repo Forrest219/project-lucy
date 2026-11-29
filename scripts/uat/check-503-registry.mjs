@@ -20,6 +20,25 @@ const WINDOW_LINES = 6;
 const CODE_LITERAL = /["'`]([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)["'`]/g;
 /** 与 503 同窗出现但不是原因码的常量（HTTP 头、枚举名等）。 */
 const IGNORED = new Set(["Retry-After"]);
+/**
+ * 与 503 同窗出现、但自身**不是** 503 响应体原因码的字面量（人工甄别 2026-11-29／X0 D-07）。
+ * 典型：同 catch／同 helper 分支里 400／401／409／413／429／500 的错误码，或仅用于判定状态映射的枚举。
+ * 真 503 出口已用附录 A 已登记码（如 `RECONCILIATION_SECURITY_STORE_UNAVAILABLE`、`STORE_UNAVAILABLE`、`AUTH_STATE_UNAVAILABLE`）。
+ */
+export const NEAR_503_NOISE = new Set([
+  "RECONCILIATION_READ_FAILED", // 同分支 reply.code(500)
+  "RECONCILIATION_EXPORT_FAILED", // 同分支 reply.code(500)
+  "EVENTS_TOO_MANY", // reply.code(413)
+  "ACTOR_UNRESOLVED", // reply.code(401)
+  "ROLE_ID_RETIRED", // status 409
+  "SECURITY_CONFLICT", // 映射为 401，不进 503 体
+  "ADMINS_ALREADY_CONFIGURED", // 409
+  "BOOTSTRAP_CONSUMED", // 409
+  "BOOTSTRAP_TOKEN_INVALID", // 401
+  "ADMIN_ID_INVALID", // 400
+  "AUTH_RATE_LIMITED", // 429
+  "AUTH_BOOTSTRAP_REQUIRED" // 400
+]);
 
 /** 附录 A 全文里反引号包裹的标识符（原因码、busy reason、readyz 状态）。 */
 export function registeredCodes(specText) {
@@ -64,7 +83,9 @@ export function reconcile({ specText, files }) {
   for (const { file, source } of files) {
     for (const hit of find503Windows(source)) {
       windows += 1;
-      const missing = hit.codes.filter((code) => !registered.has(code));
+      const missing = hit.codes.filter(
+        (code) => !registered.has(code) && !NEAR_503_NOISE.has(code) && !IGNORED.has(code)
+      );
       if (missing.length) unregistered.push({ file, line: hit.line, codes: missing });
     }
   }

@@ -167,15 +167,15 @@ python3 scripts/uat/core-availability-uat.py preflight \
 
 ## 2026-11-24 扩容：全页面无 503（设计定稿，开发授权已获得 2026-11-24）
 
-对应 Spec v1.4 §2.5／附录 A／SC-09／SC-10 与 `UAT-READ-RES-09／10`。**开发授权已获得（2026-11-24）**；X0 矩阵草稿已落盘（[矩阵](../qa/uat/suites/interactive-read-resilience/x0-page-tab-api-503-matrix.md)，待非作者复核者对账），X3／X5 前置文档已落盘（[交互合同](../specs/lucy-20261124-p175-degraded-read-ui-contract-spec.md)、[术语 §4.6.1](../../webui/docs/00-product-terminology-standard.md)）。
+对应 Spec v1.4 §2.5／附录 A／SC-09／SC-10 与 `UAT-READ-RES-09／10`。**开发授权已获得（2026-11-24）**；体量原则推进授权见 [`2026-11-29-c-d-scale-uat-authorization.md`](../reviews/2026-11-29-c-d-scale-uat-authorization.md)（D3-A）。X0 矩阵已非作者对账（[矩阵](../qa/uat/suites/interactive-read-resilience/x0-page-tab-api-503-matrix.md) v0.2-review：**存在差集，阻断分母封存**）；X2 报告已入库（[根因单变量对照](../reviews/2026-11-29-p175-x2-root-cause-single-variable.md)）；X3／X5 前置文档已落盘（[交互合同](../specs/lucy-20261124-p175-degraded-read-ui-contract-spec.md)、[术语 §4.6.1](../../webui/docs/00-product-terminology-standard.md)）。
 
-**X0–X5 进展勾选（2026-11-24，文档登记）**：`[x]` X0 矩阵草稿落盘（待非作者复核）；`[x]` X1 判定器最小升级（`interactive-read-resilience.mjs`＋`check-503-registry.mjs`）；`[ ]` X2 根因单变量对照报告；`[x]` X3 只读展示降级（服务端）；`[x]` X4 无视图 `pending`（服务端）；`[x]` X5 页面 banner／`pending`（主路径页）；`[ ]` X6 全矩阵混压 UAT。
+**X0–X5 进展勾选（2026-11-29 文档登记；同日 096-x0-fix 更新）**：`[x]` X0 矩阵 **v1.0-sealed**（差集已清；可作为 09 分母封存；见 [`x0-page-tab-api-503-matrix.md`](../qa/uat/suites/interactive-read-resilience/x0-page-tab-api-503-matrix.md)／[`p175-x0-gap-clearance`](../reviews/2026-11-29-p175-x0-gap-clearance.md)）；`[x]` X1 判定器最小升级（`interactive-read-resilience.mjs`＋`check-503-registry.mjs`；`--strict` 噪声白名单已甄别）；`[x]` X2 根因单变量对照报告（A3 唯一结论已评审入库；09-A／09-B 实测仍待 096-uat）；`[x]` X3 只读展示降级（服务端）；`[x]` X4 无视图 `pending`（服务端）；`[x]` X5 页面 banner／`pending`（主路径页）；`[ ]` X6 全矩阵混压 UAT（09-F 改前臂须按 [`09f-prechange-arm-rerun.md`](../qa/uat/suites/interactive-read-resilience/09f-prechange-arm-rerun.md) 重跑）。
 
 **开工前置。**
 
 1. ~~委托人另发 X0–X6 的开发授权，总账同步。~~ 已完成（2026-11-24，总账 v2.68）。
 2. 门槛：X3 实现与 X5 UI 之前，降级提示的交互合同和术语标准登记必须先完成（Spec OQ-3 决议）；导航不改。
-3. 非作者复核者对账 X0 矩阵后才可进入 X1。
+3. ~~非作者复核者对账 X0 矩阵后才可进入 X1。~~ 对账已于 2026-11-29 签收（存在差集）；X1 实现已先行。**差集清零前不得开 X6／不得主张 09 分母冻结**。
 4. P1-81 运行代码（`stuck-watchdog.ts` 与展示读探针）按新失败定义对齐并验证，是 X3 的前置；该对齐已含在 2026-11-24 开发授权内（仅对齐增量，不重开 P1-81 范围），**不是仅文档前置**。
 5. 09 的宿主隔离条件（前台 Chrome 与诊断负载和压测宿主隔离或量化争用）在 X6 开跑前核对。
 

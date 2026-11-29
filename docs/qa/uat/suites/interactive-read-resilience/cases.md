@@ -110,7 +110,7 @@ SC-08 必做多页面回归。采用 [G1 八连接大 Manifest 对照](fixtures.
 
 ## UAT-READ-RES-09
 
-SC-09 必做全页面无 503 矩阵（v1.3，**NOT RUN**，开发授权已获得 2026-11-24）。矩阵源是 `webui/src/app/navigation.ts`、[`06-navigation-ia.md`](../../../../../webui/docs/06-navigation-ia.md) 与 [`UAT-SUITE-PAGE-OPEN`](../page-open-exceptions/suite.md) 的 PO-01／PO-02 范围，由 Plan X0 冻结为「页面 × 二级 tab × 首读接口 × 可能的 503 原因」清单，补入带真实 id 的详情页并取消页签个数上限，经非作者复核者对账后随候选封存。导航不改，缺格或未解释的多余格判 `BLOCKED`。判定口径见 Spec §2.5 与附录 A：A 类必须为零，B、C 类单独记账，登记表外 503 判失败。
+SC-09 必做全页面无 503 矩阵（v1.3，开发授权已获得 2026-11-24）。矩阵源是 `webui/src/app/navigation.ts`、[`06-navigation-ia.md`](../../../../../webui/docs/06-navigation-ia.md) 与 [`UAT-SUITE-PAGE-OPEN`](../page-open-exceptions/suite.md) 的 PO-01／PO-02 范围，由 Plan X0 冻结为「页面 × 二级 tab × 首读接口 × 可能的 503 原因」清单（**v1.0-sealed**）。**2026-11-29 096-uat**：09-A **FAIL**、09-B **PASS WITH GAP**（[跑次](runs/2026-11-29-cursor-096-uat-09ab.md)）；09-C…F **NOT RUN**；≠ SC-09／X6 全绿。导航不改，缺格或未解释的多余格判 `BLOCKED`。判定口径见 Spec §2.5 与附录 A：A 类必须为零，B、C 类单独记账，登记表外 503 判失败。
 
 **宿主隔离（关闭清单 A2）。** 09-C／F 预检须让前台 Chrome 与诊断负载和压测宿主隔离，或记录宿主 CPU、内存和浏览器开销并量化争用占比，另做对照证明结果不依赖该争用；缺记录判 `BLOCKED`。
 
