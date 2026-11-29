@@ -3414,6 +3414,19 @@ function runAuditExportHeavy<T>(
   });
 }
 
+/**
+ * REQ-0127 UAT-AEC-02：仅实验室档（`LUCY_WEBUI_TEST_PROFILE=1`）接受
+ * `x-lucy-uat-projection-lag`，把 complete 导出打成未追平。生产默认忽略该头。
+ */
+export function forcedUatProjectionLag(headers: { [key: string]: string | string[] | undefined }): number {
+  if (process.env.LUCY_WEBUI_TEST_PROFILE !== "1") return 0;
+  const raw = headers["x-lucy-uat-projection-lag"];
+  const text = Array.isArray(raw) ? raw[0] : raw;
+  const n = Number(text);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.min(Math.floor(n), 60);
+}
+
 export function registerAuditRoutes(app: FastifyInstance) {
   app.get<{
     Querystring: {
@@ -5022,6 +5035,9 @@ export function registerAuditRoutes(app: FastifyInstance) {
         const database = await getAuditDb();
         // N26: waitForProjectionCatchUp returns { caughtUp, lag } relative to S.
         const catchUp = await waitForProjectionCatchUp(database, upperSeq.value, deadlineMs, catchUpStartedAt);
+        const forcedLag = forcedUatProjectionLag(request.headers);
+        const projectionLag = Math.max(catchUp.lag, forcedLag);
+        const caughtUp = catchUp.caughtUp && forcedLag === 0;
 
         try {
           const result = await performExportV2({
@@ -5033,7 +5049,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
               userId: query.userId
             },
             fixedZone: "UTC",
-            projectionLag: catchUp.lag,
+            projectionLag,
             auditStoreAvailable: true,
             securityStoreAvailable: true,
             backupOk: true,
@@ -5051,7 +5067,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
             },
             prevExportId: query.prevExportId ?? null
           });
-          if (mode === "complete" && !catchUp.caughtUp) {
+          if (mode === "complete" && !caughtUp) {
             reply.code(409);
             return {
               ok: false,
@@ -5114,6 +5130,19 @@ export function registerAuditRoutes(app: FastifyInstance) {
         const database = await getAuditDb();
         // N26: waitForProjectionCatchUp returns { caughtUp, lag } relative to S.
         const catchUp = await waitForProjectionCatchUp(database, upperSeq.value, deadlineMs, catchUpStartedAt);
+        const forcedLag = forcedUatProjectionLag(request.headers);
+        const projectionLag = Math.max(catchUp.lag, forcedLag);
+        const caughtUp = catchUp.caughtUp && forcedLag === 0;
+        // REQ-0127 UAT-AEC-02：强制 lag 的 complete 在进入导出构造前直接闭包为
+        // PROJECTION_NOT_CAUGHT_UP；performExportV2/buildExportPackV2 对 lag>0
+        // 会先抛 projection_lag_exceeded，若不提前返回钉死错误码不可达。
+        if (mode === "complete" && forcedLag > 0) {
+          reply.code(409);
+          return {
+            ok: false,
+            error: { code: "PROJECTION_NOT_CAUGHT_UP", message: "projection did not reach the captured ledger watermark" }
+          };
+        }
 
         try {
           const pack = await buildExportPackV2({
@@ -5121,7 +5150,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
             confirmDiagnostic: query.confirmDiagnostic === "true",
             fixedFilter: { from: query.from, until: query.until, userId: query.userId },
             fixedZone: "UTC",
-            projectionLag: catchUp.lag,
+            projectionLag,
             auditStoreAvailable: true,
             securityStoreAvailable: true,
             backupOk: true,
@@ -5139,7 +5168,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
             },
             prevExportId: query.prevExportId ?? null
           });
-          if (mode === "complete" && !catchUp.caughtUp) {
+          if (mode === "complete" && !caughtUp) {
             reply.code(409);
             return {
               ok: false,

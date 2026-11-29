@@ -108,11 +108,14 @@ GET /api/admin/audit/export-pack-v2
 
 Spec §8 **钉死 (a) 测试专用钩子**制造 `projection.lag > 0`，使 `mode=complete` 在 lag 未追平前失败闭包（非假完整 zip）。
 
-**截至 Seed-A1 交付：** 运行时代码中**尚无**对外 UAT 钩子（无 env／管理 API 可重复注入 lag）。`UAT-AEC-02` 须标 **`BLOCKED: projection_lag_hook_pending`**，**不得**主张 PASS，直至 BE Task 3 交付钩子并在本文件补「触发步骤」。
+**触发步骤（2026-11-29 已落地）：** 仅当进程 `LUCY_WEBUI_TEST_PROFILE=1`（demo health 含 `insecureTestProfile:true`）时，请求头 `x-lucy-uat-projection-lag: 1` 把 `export-pack-v2` 的 `mode=complete` 打成未追平：HTTP **409**，`error.code=PROJECTION_NOT_CAUGHT_UP`，**不**返回宣称完整的 zip。未开测试档时该头被忽略。生产默认路径不读此头。
 
-单测侧可继续用 `audit-export-n26.test.ts` 内 mock `catchUpProjectionStatus` 作开发回归；**不等价**于 UAT-Run。
+```text
+GET /api/admin/audit/export-pack-v2?mode=complete
+  Header: x-lucy-uat-projection-lag: 1
+```
 
-BE 钩子就绪后在本节补写，例如：环境变量名、HTTP 探针或仅测试 profile 下的 freeze 步骤（须不污染生产默认路径）。
+单测：`webui/server/__tests__/audit-a1-projection-lag-hook.test.ts`。`audit-export-n26.test.ts` 的 mock **不等价**于本 UAT 臂。
 
 ## 用例 ID 对齐
 
