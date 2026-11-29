@@ -282,6 +282,11 @@ describe("T08b.1 manifest v2 schema conformance", () => {
     // + 版本链 / 规则版本 / 文件清单 + 追平时限 + P1-36 spanCoverage / spans。
     const expectedKeys = [
       "schemaVersion",
+      "exportMode",
+      "asOf",
+      "chainKeys",
+      "out_of_scope",
+      "diagnosticIncomplete",
       "classificationVersion",
       "digestVersion",
       "ledgerUpperSeq",

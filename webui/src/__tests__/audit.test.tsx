@@ -229,13 +229,23 @@ describe("Audit", () => {
     expect(screen.getByTestId("audit-export-current")).toHaveTextContent("导出");
     expect(screen.getByTestId("audit-export-current")).toHaveClass("pl-btn--secondary");
     expect(screen.getByTestId("audit-export-current").className).not.toMatch(/pl-btn--primary/);
-    expect(screen.getByTestId("audit-export-pack")).toHaveAttribute(
-      "href",
-      expect.stringContaining("tokenHashPrefix=sha256%3Aaaaa0000")
+    const packDiagnostic = screen.getByTestId("audit-export-pack");
+    expect(packDiagnostic.getAttribute("href")).toContain("/api/admin/audit/export-pack-v2");
+    expect(packDiagnostic.getAttribute("href")).toContain("mode=diagnostic");
+    expect(packDiagnostic.getAttribute("href")).toContain("confirmDiagnostic=true");
+    expect(packDiagnostic.getAttribute("href")).toContain("userId=analyst_zhang");
+    expect(packDiagnostic.getAttribute("href")).not.toContain("tokenHashPrefix=");
+    expect(packDiagnostic).toHaveTextContent("导出审计证据包");
+    expect(packDiagnostic).toHaveClass("pl-inline-link");
+    expect(packDiagnostic.className).not.toMatch(/pl-btn/);
+    expect(screen.getByTestId("audit-export-pack-superset-notice")).toHaveTextContent(
+      "下列筛选不进入证据包"
     );
-    expect(screen.getByTestId("audit-export-pack")).toHaveTextContent("导出审计证据包");
-    expect(screen.getByTestId("audit-export-pack")).toHaveClass("pl-inline-link");
-    expect(screen.getByTestId("audit-export-pack").className).not.toMatch(/pl-btn/);
+    const packComplete = screen.getByTestId("audit-export-pack-complete");
+    expect(packComplete.getAttribute("href")).toContain("/api/admin/audit/export-pack-v2");
+    expect(packComplete.getAttribute("href")).toContain("mode=complete");
+    expect(packComplete.getAttribute("href")).not.toContain("confirmDiagnostic=");
+    expect(packComplete.getAttribute("href")).not.toContain("tokenHashPrefix=");
     expect(screen.queryByTestId("audit-export-related")).not.toBeInTheDocument();
     expect(screen.queryByTestId("audit-export-inquiry-pack")).not.toBeInTheDocument();
 
@@ -419,6 +429,44 @@ describe("Audit", () => {
       expect(callUrl).toContain("accessGrade=all");
       expect(callUrl).toContain("user=hehe");
     });
+  });
+
+  it("maps evidence pack v2 URLs to from/until/userId with diagnostic default", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/admin/agents")) {
+        return new Response(JSON.stringify({ ok: true, data: { agents: [] } }));
+      }
+      if (url.startsWith("/api/admin/audit")) {
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            data: {
+              total: 0,
+              entries: [],
+              summary: { businessCalls: 0, protocolCalls: 0, deniedCalls: 0, dataBearingCalls: 0 }
+            }
+          })
+        );
+      }
+      return new Response(JSON.stringify({ ok: false }), { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderAudit("/admin/audit?view=calls&range=7d&user=hehe");
+    await waitFor(() => {
+      expect(fetchMock.mock.calls.some((c) => String(c[0]).startsWith("/api/admin/audit?"))).toBe(true);
+    });
+    const diagnosticHref = screen.getByTestId("audit-export-pack").getAttribute("href") ?? "";
+    expect(diagnosticHref).toContain("export-pack-v2");
+    expect(diagnosticHref).toContain("mode=diagnostic");
+    expect(diagnosticHref).toContain("confirmDiagnostic=true");
+    expect(diagnosticHref).toContain("userId=hehe");
+    expect(diagnosticHref).not.toContain("user=hehe");
+    expect(diagnosticHref).not.toContain("since=");
+    expect(screen.queryByTestId("audit-export-pack-superset-notice")).not.toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent("SOX");
+    expect(document.body).not.toHaveTextContent("正式保全");
   });
 
   it("renders auth_failure rows without crashing the calls view", async () => {

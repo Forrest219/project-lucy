@@ -1170,6 +1170,22 @@ function buildQuery(params: Record<string, string | undefined | number | boolean
   return q.toString() ? `?${q.toString()}` : "";
 }
 
+/** REQ-0127 A1: v2 pack only accepts from／until／userId (+ mode). */
+function buildPackV2ExportQuery(params: {
+  mode: "diagnostic" | "complete";
+  from?: string;
+  until?: string;
+  userId?: string;
+}): string {
+  return buildQuery({
+    mode: params.mode,
+    ...(params.mode === "diagnostic" ? { confirmDiagnostic: "true" } : {}),
+    from: params.from,
+    until: params.until,
+    userId: params.userId
+  });
+}
+
 function redactValue(value: unknown): unknown {
   if (Array.isArray(value)) {
     return value.map(redactValue);
@@ -2220,7 +2236,42 @@ export function Audit() {
   });
   const turnExportUrl = `/api/admin/audit/turns/export${turnExportFilterQuery}`;
   const callExportUrl = `/api/admin/audit/export${callExportFilterQuery}`;
-  const exportPackUrl = `/api/admin/audit/export-pack${callExportFilterQuery}`;
+  const packV2From = localDateTimeValueToIso(since) || undefined;
+  const packV2Until = localDateTimeValueToIso(until) || undefined;
+  const packV2UserId = resolvedUserFilter || user || undefined;
+  const exportPackUrl = `/api/admin/audit/export-pack-v2${buildPackV2ExportQuery({
+    mode: "diagnostic",
+    from: packV2From,
+    until: packV2Until,
+    userId: packV2UserId
+  })}`;
+  const exportPackCompleteUrl = `/api/admin/audit/export-pack-v2${buildPackV2ExportQuery({
+    mode: "complete",
+    from: packV2From,
+    until: packV2Until,
+    userId: packV2UserId
+  })}`;
+  const packV2SupersetFiltersActive = Boolean(
+    tokenHashPrefix
+      || tool
+      || outcome
+      || tableSearch.trim()
+      || sessionId
+      || clientIp
+      || deviceNameFilter
+      || keySearch.trim()
+      || eventId.trim()
+      || platform
+      || callSource
+      || (accessGrade && accessGrade !== "exclude_connect")
+      || includeProtocol
+      || slowOnly
+      || (tab === "turns"
+        && (turnSource === "inferred"
+          || turnSource === "reported"
+          || turnSearch.trim()
+          || (inquiryKind && inquiryKind !== "management")))
+  );
   const metadataUrl = `/api/admin/audit/export-metadata?kind=${tab === "turns" ? "turns" : "calls"}`;
   const currentExport = tab === "turns"
     ? {
@@ -2282,15 +2333,34 @@ export function Audit() {
             >
               导出
             </ApiDownloadLink>
+            {packV2SupersetFiltersActive ? (
+              <span
+                className="text-sm text-muted-foreground"
+                data-testid="audit-export-pack-superset-notice"
+                title="证据包 v2 合同窗仅含时间范围与 Agent"
+              >
+                下列筛选不进入证据包
+              </span>
+            ) : null}
             <ApiDownloadLink
               href={exportPackUrl}
               fallbackFilename="audit-pack.zip"
               failurePrefix="导出失败"
               className="pl-inline-link"
               data-testid="audit-export-pack"
-              title="下载审计证据包"
+              title="下载诊断性审计证据包（会标注不足项，非默认正式完整）"
             >
               导出审计证据包
+            </ApiDownloadLink>
+            <ApiDownloadLink
+              href={exportPackCompleteUrl}
+              fallbackFilename="audit-pack.zip"
+              failurePrefix="导出失败"
+              className="pl-inline-link text-sm"
+              data-testid="audit-export-pack-complete"
+              title="下载正式完整审计证据包（投影未追平或范围不可证时可能失败）"
+            >
+              正式完整导出
             </ApiDownloadLink>
           </div>
         }

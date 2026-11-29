@@ -682,7 +682,7 @@ Protected terms（DOM 需 `translate="no"` + `notranslate`）：`Agent`、`Token
 | Access Call Log CSV Export | 导出调用流水 | 调用流水 CSV | 审计证据导出（指单文件 CSV）、作顶栏按钮文案 | 文件与接口名。调用流水页的「导出」指向 `GET /api/admin/audit/export`；内部排障流水 |
 | Audit CSV Field Metadata | 字段说明 | CSV 字段说明、字段元数据 | 字段字典（作 UI 主称）、数据字典（与业务数据字典混淆） | Spec 141：`GET /api/admin/audit/export-metadata?kind=calls\|turns`；解释列含义、格式和触发条件 |
 | Local Audit Timestamp | 本地时间 | Excel 友好时间 | 中文时间、北京时间（无时区说明） | Spec 141：`Asia/Shanghai`、`YYYY-MM-DD HH:mm:ss`；与 UTC 原始字段并存 |
-| Audit Evidence Pack | 导出审计证据包 | 证据包 zip | 把单 CSV 称为审计证据包、把 SHA 自检称为防篡改签名、按钮上写 Manifest | Spec 137：顶栏文字按钮，`GET /api/admin/audit/export-pack`；Manifest 在 zip 内；仅当 Manifest `complete=true` 才用于正式审计验收 |
+| Audit Evidence Pack | 导出审计证据包 | 证据包 zip | 把单 CSV 称为审计证据包、把 SHA 自检称为防篡改签名、按钮上写 Manifest、把 v1 legacy 包称为正式验收包、用户可见面写 SOX 作验收标签 | **REQ-0127／A1**：合同载体＝`GET /api/admin/audit/export-pack-v2`；Manifest 在 zip 内；仅当 `exportMode=complete` 且事实完整键为真时用于正式审计验收。`GET /api/admin/audit/export-pack`（v1）为旧版证据包，不得用于正式审计验收。Spec 137 历史口径由本行覆盖 |
 | Export Manifest | Manifest | — | 将 Manifest 翻译成中文主标签 | Spec 137：`manifest.json`；DOM `translate="no"` |
 | Turn / Question cluster | 问询 | 问询摘要 | 问题簇 | 列表行对象；Drawer 标题 |
 | Turn ID | 问询 ID | — | turn id（裸露作主标签）、问题簇 ID、把 Agent／平台写进 ID | L1 身份列；本实例审计库内单调正整数；可复制；与调用流水对齐。旧 `lucy_<uuid>`／`inf_<userId>_<id>` 改称关联键。见 `docs/specs/lucy-20261102-audit-inquiry-kind-spec.md` |

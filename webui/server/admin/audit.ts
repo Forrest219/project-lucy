@@ -2846,6 +2846,167 @@ function turnSourceLabel(source: TurnEntry["source"]): string {
   return source === "reported" ? "用户原始问询" : "系统推断问询";
 }
 
+/** REQ-0127 A1 — v1 `export-pack` must not be read as A1 formal evidence. */
+/** REQ-0127 A1：v1 包不得作正式审计验收（SC-A1-06）。保留既有 completeness.complete 语义供非 A1 消费者。 */
+export const V1_EXPORT_PACK_A1_LEGACY = {
+  legacyExport: true as const,
+  a1FormalComplete: false as const
+};
+
+/** REQ-0127 A1 — turns for v2 pack: only turns tied to selected calls (not turn-ts-only window). */
+export async function buildTurnCsvForPackExport(
+  database: Database.Database,
+  selectedAccessLogIds: readonly number[]
+): Promise<{ csv: string; rowCount: number }> {
+  const headerOnly = () => {
+    const header = TURN_CSV_HEADERS.join(",");
+    return { csv: `${header}\n`, rowCount: 0 };
+  };
+  if (selectedAccessLogIds.length === 0) return headerOnly();
+
+  const rawCallRows = rowsByJsonEach<QueryRow>(
+    database,
+    `SELECT * FROM access_log WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id ASC`,
+    [...selectedAccessLogIds]
+  );
+  const selectedSet = new Set(selectedAccessLogIds);
+  const turnIds = new Set<string>();
+  for (const row of rawCallRows) {
+    if (row.lucy_turn_id) turnIds.add(row.lucy_turn_id);
+    const record = row as QueryRow & { effective_turn_id?: string | null; original_turn_id?: string | null };
+    if (record.effective_turn_id) turnIds.add(record.effective_turn_id);
+    if (record.original_turn_id) turnIds.add(record.original_turn_id);
+  }
+  try {
+    const links = rowsByJsonEach<{ inferred_turn_id: string }>(
+      database,
+      `SELECT DISTINCT inferred_turn_id FROM inferred_turn_access_logs
+       WHERE access_log_id IN (SELECT value FROM json_each(?))`,
+      [...selectedAccessLogIds]
+    );
+    for (const link of links) {
+      if (link.inferred_turn_id) turnIds.add(link.inferred_turn_id);
+    }
+  } catch {
+    // inferred join table optional on minimal audit fixtures
+  }
+  if (turnIds.size === 0) return headerOnly();
+
+  const turnIdList = [...turnIds];
+  ensureInquirySerialSchema(database);
+
+  let inferredRows: Array<{
+    inferred_turn_id: string;
+    user_id: string;
+    client: string | null;
+    session_id: string | null;
+    started_at: string;
+    ended_at: string;
+    business_call_count: number;
+    tool_summary: string;
+    source_summary: string;
+    question_summary: string | null;
+    confidence: string;
+    inquiry_no: number | null;
+  }> = [];
+  let reportedRows: Array<{
+    turn_id: string;
+    session_id: string | null;
+    user_id: string;
+    client: string | null;
+    created_at: string;
+    question_summary: string | null;
+    question_preview: string | null;
+    question_source: string | null;
+    inquiry_no: number | null;
+  }> = [];
+  try {
+    inferredRows = database
+      .prepare(`SELECT * FROM inferred_turns WHERE inferred_turn_id IN (SELECT value FROM json_each(?)) ORDER BY started_at ASC`)
+      .all(JSON.stringify(turnIdList)) as typeof inferredRows;
+  } catch {
+    inferredRows = [];
+  }
+  try {
+    reportedRows = database
+      .prepare(`SELECT * FROM conversation_turns WHERE turn_id IN (SELECT value FROM json_each(?)) ORDER BY created_at ASC`)
+      .all(JSON.stringify(turnIdList)) as typeof reportedRows;
+  } catch {
+    reportedRows = [];
+  }
+
+  const bundle = loadTurnFactBundle(
+    database,
+    inferredRows.map((r) => r.inferred_turn_id),
+    reportedRows.map((r) => r.turn_id)
+  );
+  const filterFacts = (facts: AccessFact[]) => facts.filter((f) => selectedSet.has(f.id));
+  const built: TurnEntry[] = [];
+
+  for (const row of inferredRows) {
+    const facts = filterFacts(bundle.inferred.get(row.inferred_turn_id) ?? []);
+    if (facts.length === 0) continue;
+    built.push(
+      enrichTurnEntry(
+        database,
+        {
+          id: row.inferred_turn_id,
+          source: "inferred",
+          inquiryNo: row.inquiry_no ?? undefined,
+          userId: row.user_id,
+          client: row.client ?? undefined,
+          sessionId: row.session_id ?? undefined,
+          startedAt: row.started_at,
+          endedAt: row.ended_at,
+          businessCallCount: row.business_call_count,
+          linkedCallCount: 0,
+          questionSummary: row.question_summary ?? undefined,
+          confidence: row.confidence,
+          tools: JSON.parse(row.tool_summary) as string[],
+          sources: JSON.parse(row.source_summary) as TurnEntry["sources"]
+        },
+        0,
+        facts
+      )
+    );
+  }
+  for (const row of reportedRows) {
+    const facts = filterFacts(bundle.reportedByTurn.get(row.turn_id) ?? []);
+    if (facts.length === 0) continue;
+    const accessLogIds = facts.map((fact) => fact.id);
+    built.push(
+      enrichTurnEntry(
+        database,
+        {
+          id: row.turn_id,
+          source: "reported",
+          inquiryNo: row.inquiry_no ?? undefined,
+          questionSource: row.question_source ?? undefined,
+          userId: row.user_id,
+          client: row.client ?? undefined,
+          sessionId: row.session_id ?? undefined,
+          startedAt: row.created_at,
+          endedAt: facts.length > 0 ? facts[facts.length - 1].ts : row.created_at,
+          businessCallCount: facts.length,
+          linkedCallCount: facts.length,
+          questionSummary: row.question_summary ?? undefined,
+          questionPreview: row.question_preview ?? undefined,
+          confidence: "high",
+          tools: [...new Set(facts.map((fact) => fact.tool))],
+          sources: sourcesForLogIds(accessLogIds, bundle.sources)
+        },
+        0,
+        facts
+      )
+    );
+  }
+
+  if (built.length === 0) return headerOnly();
+  const entries = attachPresentedInquiries(database, built);
+  entries.sort((a, b) => (a.startedAt < b.startedAt ? -1 : a.startedAt > b.startedAt ? 1 : 0));
+  return { csv: renderTurnCsv(entries), rowCount: entries.length };
+}
+
 export function renderTurnCsv(rows: TurnEntry[]): string {
   const lines = [
     TURN_CSV_HEADERS.join(","),
@@ -4146,6 +4307,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
     const projection = await auditProjectionStatus(database);
     const manifest = {
       schemaVersion: "audit-export-manifest/v1",
+      ...V1_EXPORT_PACK_A1_LEGACY,
       generatedAt: new Date().toISOString(),
       timezone: "UTC",
       appVersion: resolveLucyVersion(),

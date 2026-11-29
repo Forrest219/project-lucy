@@ -171,6 +171,7 @@ describe("T04d buildExportPackV2", () => {
     const result = await buildExportPackV2({ ...baseOptions, snapshotDb: db });
     const names = result.files.map((f) => f.name);
     expect(names).toContain("calls-v2.csv");
+    expect(names).toContain("turns.csv");
     expect(names).toContain("access_log_sources.csv");
     expect(names).toContain("permission_snapshots.csv");
     // linked_handshake_rows.jsonl included because we have a protocol row.

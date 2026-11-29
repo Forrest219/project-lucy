@@ -29,6 +29,7 @@
 
 | 清单 ID | REQ | 开发台 Spec | 测试台 Suite | 最近 UAT | 备注 |
 |---|---|---|---|---|---|
+| REQ-0127 | REQ-0127 | [审计证据主链 A1 Spec](../specs/lucy-20261129-audit-evidence-chain-a1-spec.md) · [Plan](../plans/lucy-20261129-audit-evidence-chain-a1-plan.md) · [设计](../design/design-2026-11-29-audit-evidence-chain-a1.md) · [对抗](../reviews/2026-11-29-req0127-audit-evidence-chain-a1-adversarial-review.md) | `registered`（[UAT-SUITE-AUDIT-EVIDENCE-A1](../qa/uat/suites/audit-evidence-chain-a1/suite.md)／`UAT-AEC-R0`＋`01`–`08`） | **NOT RUN** | S3｜v1.0；**终稿已确权**＋**开发授权已获得**（委托人 2026-11-29）；实现进行中；不入核心分母；≠ 功能合同收口；≠ UAT PASS；≠ 可上线；A2／B／C 另立。 |
 | REQ-0125 | REQ-0125 | [问询预算触顶不断用 Spec](../specs/lucy-20261128-question-budget-continuity-agent-context-spec.md) · [Plan](../plans/lucy-20261128-question-budget-continuity-auto-escape-plan.md) · [收口记录](../reviews/2026-11-28-req0125-s5-closure-record.md) | [`UAT-SUITE-BUDGET-CONTINUITY`](../qa/uat/suites/budget-continuity/suite.md) | **PASS**（[2026-11-28-cursor-claude-budget-continuity](../qa/uat/suites/budget-continuity/runs/2026-11-28-cursor-claude-budget-continuity.md)） | **S5｜功能合同已收口**（2026-11-28）；SC-BC-01–08 关闭；测试台必做 PASS；≠ 可上线；≠ QDS ST-03 整套 PASS。 |
 | REQ-0124 | REQ-0124 | [真明细禁止 group-by 填充 Spec](../specs/lucy-20261128-true-detail-query-no-groupby-padding-spec.md) · [Plan](../plans/lucy-20261128-true-detail-no-groupby-padding-plan.md) · [收口记录](../reviews/2026-11-28-req0124-s5-closure-record.md) | [`UAT-SUITE-QUERY-DETAIL-ESCAPE`](../qa/uat/suites/query-detail-escape/suite.md)（真明细口径）；压力另账 [`UAT-SUITE-QUERY-DETAIL-STRESS`](../qa/uat/suites/query-detail-stress/suite.md) | **PASS**（[QDE 2026-11-28-cursor-qde-true-detail](../qa/uat/suites/query-detail-escape/runs/2026-11-28-cursor-qde-true-detail.md)；QDS [r5 ST-08 复验 PASS](../qa/uat/suites/query-detail-stress/runs/2026-11-29-cursor-qds-r5-st08-pass.md)） | **S5｜功能合同已收口**（2026-11-28）；SC-TD-01–08 关闭；默认 `grain_row_projection`；修订 P1-89 D9／OQ-4 明细终态；QDS 全压测试台 PASS（r5）；≠ 可上线。 |
 | REQ-0128 | REQ-0128 | [问询期 query-bind 失败可追溯 Spec](../specs/lucy-20261128-query-bind-runtime-failure-trace-spec.md) | `not_registered`（升 S2 前不立套件） | **NOT RUN** | S1｜v0.1-draft；仅方向登记；不做详细设计／不立 Plan；终稿未确权；未获开发授权；续 REQ-0126；≠ 功能合同收口；≠ 可上线。 |
@@ -220,6 +221,9 @@ node scripts/uat/check-e2e-ledger.mjs
 
 | 日期 | 内容 |
 |---|---|
+| 2026-11-29 | **REQ-0127 → S3 开发授权**：委托人明示「开发授权 REQ-0127」；实现按 Plan 进行；测试台 NOT RUN |
+| 2026-11-29 | **REQ-0127 → S2 终稿确权**：委托人明示「终稿确权」；Kimi 三轮对抗（B1–B9 闭合）＋v1.0 |
+| 2026-11-29 | **REQ-0127 入池／S1 草案**：审计证据主链 A1（合同与导出纪律）；设计已批准；Spec／Plan／UAT 套件已挂；随后三轮对抗至 v0.1-r3 |
 | 2026-11-28 | **REQ-0128 入池／S1 草案**：问询期 query-bind 失败可追溯；仅方向登记，不做详细设计／不立 Plan；测试台 `not_registered` |
 | 2026-11-28 | **REQ-0126 → S5 功能合同收口**：UAT lean PASS（含 Wave 2 gapclose）；[收口记录](../reviews/2026-11-28-req0126-s5-closure-record.md)；本条收口不表示可上线 |
 | 2026-11-28 | **REQ-0126 UAT lean PASS WITH GAP→PASS**：Wave 2 QB-01～05 DDL 补跑关闭 GAP；仍待 S5 镜像 |
