@@ -20,7 +20,7 @@ const recordConfigChange = vi.fn(async () => 1);
 
 vi.mock("../admin/audit.js", () => ({
   getAuditDb: vi.fn(() => createEmptyAuditDbStub()),
-  recordConfigChange: (...args: unknown[]) => recordConfigChange(...args),
+  recordConfigChange,
   updateConfigChangeStatus: vi.fn(async () => undefined),
   registerAgentAuditRoutes: vi.fn(),
   registerAuditRoutes: vi.fn()
@@ -391,11 +391,12 @@ describe("POST /api/admin/row-policy/setup-wizard", () => {
 
     const originalInject = app.inject.bind(app);
     let roleCreateDone = false;
-    vi.spyOn(app, "inject").mockImplementation(async (opts: unknown) => {
-      const options = opts as { method?: string; url?: string };
+    // Fastify inject overloads confuse vitest spy typing; cast keeps runtime behavior.
+    vi.spyOn(app, "inject").mockImplementation((async (opts: any) => {
+      const options = (typeof opts === "string" ? { url: opts } : opts) as { method?: string; url?: string };
       const url = String(options.url ?? "");
       if (options.method === "POST" && url.startsWith("/api/admin/roles") && !url.includes("preview")) {
-        const result = await originalInject(opts as never);
+        const result = await originalInject(opts);
         roleCreateDone = true;
         return result;
       }
@@ -403,10 +404,10 @@ describe("POST /api/admin/row-policy/setup-wizard", () => {
         return {
           statusCode: 500,
           json: () => ({ ok: false, error: { code: "FORCED_AGENT_FAIL", message: "forced" } })
-        } as never;
+        };
       }
-      return originalInject(opts as never);
-    });
+      return originalInject(opts);
+    }) as any);
 
     const commit = await request(app.server)
       .post("/api/admin/row-policy/setup-wizard")
