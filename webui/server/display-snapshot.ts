@@ -304,6 +304,8 @@ async function buildSlot(key: string, build: DisplayBuild): Promise<Slot> {
   stats.builds += 1;
   countEntryPerf("displayBuilds");
   markDisplayBuild();
+  // Lab-only: named build hold (08-B3／09-B). Active only when set via UAT IPC.
+  await applyDisplayUatHold("build");
   const version = versionOf(key);
   const built = await build(version);
   const incarnation = Symbol("display-slot");
@@ -469,6 +471,8 @@ async function commitGuards(state: ReconcilerState, generation: string, membersh
 const ENUMERATION_SENSITIVE: readonly DisplayScope[] = ["D", "P"];
 
 async function runMetadataPass(state: ReconcilerState): Promise<void> {
+  // Lab-only: metadata verification hold (08-B1／09-B D-scope).
+  await applyDisplayUatHold("metadata");
   const context = state.context;
   const ledger = state.ledger;
   const generation = generationKey(DISPLAY_SCOPES);
@@ -585,6 +589,8 @@ async function runMetadataPass(state: ReconcilerState): Promise<void> {
 }
 
 async function runFullDigestPass(state: ReconcilerState): Promise<void> {
+  // Lab-only: full-digest verification hold (08-B2／09-B P/C-scope).
+  await applyDisplayUatHold("digest");
   const context = state.context;
   const ledger = state.ledger;
   const generation = generationKey(DISPLAY_SCOPES);
@@ -1509,6 +1515,41 @@ export function registerDisplayPrewarmer(name: string, fn: () => Promise<unknown
   prewarmers.set(name, fn);
 }
 
+/**
+ * Lab-only display holds for 08-B／09-B (gated by caller; routes register only when
+ * `LUCY_OPS_STEP_UAT=1`). Holds real Promise work on the named stage — not HTTP mocks.
+ */
+export type DisplayUatHoldKind = "build" | "metadata" | "digest";
+
+export type DisplayUatHold = {
+  kind: DisplayUatHoldKind;
+  /** Per-invocation delay in ms (B1／B2＝3000；B3＝12000). */
+  holdMs: number;
+};
+
+let displayUatHolds: DisplayUatHold[] = [];
+
+export function setDisplayUatHolds(holds: readonly DisplayUatHold[]): void {
+  displayUatHolds = holds
+    .filter((h) => h && (h.kind === "build" || h.kind === "metadata" || h.kind === "digest")
+      && Number.isFinite(h.holdMs) && h.holdMs >= 0 && h.holdMs <= 60_000)
+    .map((h) => ({ kind: h.kind, holdMs: Math.floor(h.holdMs) }));
+}
+
+export function clearDisplayUatHolds(): void {
+  displayUatHolds = [];
+}
+
+export function getDisplayUatHolds(): DisplayUatHold[] {
+  return displayUatHolds.map((h) => ({ ...h }));
+}
+
+async function applyDisplayUatHold(kind: DisplayUatHoldKind): Promise<void> {
+  const hit = displayUatHolds.find((h) => h.kind === kind);
+  if (!hit || hit.holdMs <= 0) return;
+  await sleepMs(hit.holdMs);
+}
+
 /** Startup prewarm after policy commit + catalog scan; failure only degrades display. */
 export async function prewarmDisplaySnapshots(): Promise<void> {
   for (const [name, fn] of prewarmers) {
@@ -1530,6 +1571,7 @@ export function resetDisplaySnapshotsForTests(): void {
   reconcileFailedSince.clear();
   busyByReason.clear();
   busyEvents.length = 0;
+  clearDisplayUatHolds();
   resetRevisionLedger();
 }
 

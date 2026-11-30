@@ -326,19 +326,23 @@ function createRealDeps(env = process.env) {
       return JSON.parse(lucyNode(js));
     },
     writeSchemaManifests(root, entries) {
+      // 同步写 authoring／mirror／legacy 三树，避免只改 config 时 runtime 仍撞
+      // duplicate_source_name（访问关系图授权面 unavailable）。
       const script = [
         'const fs=require("fs"),path=require("path");',
         'let buf="";process.stdin.on("data",c=>buf+=c).on("end",()=>{',
         "const {root,entries}=JSON.parse(buf);",
+        'const roots=Array.from(new Set([root,"/data/lucy/config/semantic-layer","/data/lucy/runtime/semantic-layer","/data/lucy/semantic-layer"].filter(r=>fs.existsSync(path.dirname(r))||r===root)));',
         "let written=0,skipped=0;",
         "for(const e of entries){",
-        'const dir=path.join(root,e.conn,"_schema");',
-        "fs.mkdirSync(dir,{recursive:true});",
+        "for(const r of roots){",
+        'const dir=path.join(r,e.conn,"_schema");',
+        "try{fs.mkdirSync(dir,{recursive:true});}catch{continue;}",
         'const file=path.join(dir,`${e.schema}.yaml`);',
         "if(fs.existsSync(file)&&!e.force){skipped++;continue;}",
         'fs.writeFileSync(file,e.yaml,"utf8");written++;',
-        "}",
-        "console.log(JSON.stringify({written,skipped}));",
+        "}}",
+        "console.log(JSON.stringify({written,skipped,roots}));",
         "});",
       ].join("");
       return JSON.parse(lucyNode(script, JSON.stringify({ root, entries })));
@@ -550,22 +554,27 @@ export async function runSeed(argv, deps, io = { log: console.log, error: consol
   io.log(`[seed-target-3m] ktx.yaml updated（primary=${targets.primaryConnId} enabled=${plan.enabledList.length}）`);
 
   {
-    const entries = plan.schemasToCreate.map(({ conn, schema }) => ({
-      conn,
-      schema,
-      force: Boolean(opts.force),
-      yaml: YAML.stringify({
-        tables: {
-          [tableName(1)]: {
-            table: `${targets.mysqlDb}.${tableName(1)}`,
-            columns: [
-              { name: "c0", type: "number", pk: true, nullable: false },
-              { name: "c1", type: "number" },
-            ],
+    // 额外 Schema 的短名必须连接内唯一（否则 ACL source_map 报
+    // duplicate_source_name，访问关系图授权面整页 unavailable）。
+    const entries = plan.schemasToCreate.map(({ conn, schema }) => {
+      const short = `${schema}__${tableName(1)}`;
+      return {
+        conn,
+        schema,
+        force: Boolean(opts.force),
+        yaml: YAML.stringify({
+          tables: {
+            [short]: {
+              table: `${targets.mysqlDb}.${tableName(1)}`,
+              columns: [
+                { name: "c0", type: "number", pk: true, nullable: false },
+                { name: "c1", type: "number" },
+              ],
+            },
           },
-        },
-      }),
-    }));
+        }),
+      };
+    });
     // Primary schema manifest：抽样 500 表写入（全量 3200 会撑爆单文件；启用表以 ktx.enabled_tables 为准）。
     const primaryTables = {};
     for (let i = 1; i <= Math.min(500, targets.mysqlTables); i += 1) {

@@ -1,4 +1,5 @@
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo, startTransition, useEffect, useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 import { expansionNotice, permissionTableKey, type RolePermissionDraft, type TableGrant } from "../lib/rolePermissionDraft";
 import { VirtualWindow } from "./ui/VirtualWindow";
 
@@ -32,13 +33,24 @@ const TableCheckboxRow = memo(function TableCheckboxRow({
   disabled?: boolean;
   onToggle: (checked: boolean) => void;
 }) {
+  // SC-03：行内乐观态，避免等父级 2k+ Set 重建才翻勾选（≤100ms 反馈）。
+  const [localChecked, setLocalChecked] = useState(checked);
+  useEffect(() => {
+    setLocalChecked(checked);
+  }, [checked]);
   return (
     <label className="flex items-center gap-2 text-sm" style={{ height: TABLE_ROW_HEIGHT }}>
       <input
         type="checkbox"
         aria-label={name}
-        checked={checked}
-        onChange={(event) => onToggle(event.target.checked)}
+        checked={localChecked}
+        onChange={(event) => {
+          const next = event.target.checked;
+          flushSync(() => {
+            setLocalChecked(next);
+          });
+          onToggle(next);
+        }}
         disabled={disabled}
       />
       <span className="notranslate" translate="no">{name}</span>
@@ -128,13 +140,20 @@ export function RoleTableGrants({
   const [search, setSearch] = useState("");
   const [confirmMode, setConfirmMode] = useState<"enable" | "disable" | null>(null);
   const [pendingSeedConnection, setPendingSeedConnection] = useState<string | null>(null);
+  /** SC-03：勾选即时反馈用乐观 Set，父草稿在 startTransition 中更新，避免 3k 表整树同步重渲超过 100ms。 */
+  const [optimisticKeys, setOptimisticKeys] = useState<Set<string> | null>(null);
   const tables = value.mode === "names" ? value.tables : [];
-  const selectedKeys = useMemo(() => new Set(tables.map(permissionTableKey)), [tables]);
+  const selectedKeysFromDraft = useMemo(() => new Set(tables.map(permissionTableKey)), [tables]);
+  const selectedKeys = optimisticKeys ?? selectedKeysFromDraft;
 
   useEffect(() => {
     const handle = window.setTimeout(() => setSearch(searchInput), SEARCH_DEBOUNCE_MS);
     return () => window.clearTimeout(handle);
   }, [searchInput]);
+
+  useEffect(() => {
+    setOptimisticKeys(null);
+  }, [tables]);
 
   function replaceTables(nextTables: TableGrant[]) {
     onChange({ mode: "names", tables: nextTables });
@@ -143,13 +162,28 @@ export function RoleTableGrants({
   function toggleTable(connection: string, schema: string, name: string, checked: boolean) {
     if (disabled || value.mode !== "names") return;
     const key = `${connection}/${schema}/${name}`;
+    const base = optimisticKeys ?? selectedKeysFromDraft;
     if (checked) {
-      if (selectedKeys.has(key)) return;
-      replaceTables([...tables, { connection, schema, name }]);
+      if (base.has(key)) return;
+      const nextKeys = new Set(base);
+      nextKeys.add(key);
+      setOptimisticKeys(nextKeys);
+      startTransition(() => {
+        replaceTables([...tables, { connection, schema, name }]);
+      });
       return;
     }
-    if (!selectedKeys.has(key)) return;
-    replaceTables(tables.filter((table) => permissionTableKey(table) !== key));
+    if (!base.has(key)) return;
+    const nextKeys = new Set(base);
+    nextKeys.delete(key);
+    setOptimisticKeys(nextKeys);
+    startTransition(() => {
+      const nextTables: TableGrant[] = [];
+      for (const table of tables) {
+        if (permissionTableKey(table) !== key) nextTables.push(table);
+      }
+      replaceTables(nextTables);
+    });
   }
 
   function setSchema(connection: string, schema: string, names: string[], selected: boolean) {

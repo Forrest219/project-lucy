@@ -14,7 +14,6 @@ import { parseProbePurpose, ProbeScheduler, type ProbeTiming } from "./backgroun
 import { automaticProbeFallback, displayBudgetFor, rememberProbeResult, replyIfDegradedRead } from "./display-http";
 import {
   getDisplaySnapshot,
-  displayBusySummary,
   prewarmDisplaySnapshots,
   registerDisplayPrewarmer,
   ensureDisplayReconciler,
@@ -256,11 +255,12 @@ import { recoverInterruptedOperations } from "./security/ledger.js";
 import { AUDIT_PROJECTOR_NAME, createProjectionScheduler, readTargetCursor, registerProjectionTrigger } from "./security/projector.js";
 import { bindInferredTurnMaintainer, createInferredTurnMaintainer, isInferredMaintainerPaused, stopInferredTurnMaintainer } from "./admin/inferred-turn-maintainer.js";
 import { INFERRED_TURN_REBUILD_LOOKBACK_HOURS, rebuildInferredTurns } from "./proxy/audit.js";
-import { eventLoopDelaySnapshot } from "./runtime/event-loop-delay.js";
 import { isWebuiReady, markWebuiWarmupComplete } from "./runtime/readiness.js";
-import { getMcpExecutionCapacity } from "./runtime/mcp-execution-capacity.js";
-import { getUpstreamBodyBudget } from "./proxy/upstream-body-limit.js";
-import { getMcpAgentUsageTracker } from "./runtime/mcp-agent-usage.js";
+import { registerProbeFastPath } from "./runtime/probe-fast-path.js";
+import {
+  readHealthObservabilitySnapshot,
+  startHealthObservabilityRefresh
+} from "./runtime/health-observability.js";
 import { isSelfHealNotReady, selfHealSnapshot, startSelfHeal, stopSelfHeal } from "./runtime/self-heal.js";
 import {
   configureProcessDrainIpc,
@@ -932,6 +932,13 @@ export function buildServer() {
   });
   bindDiagnosticSnapshotService(diagnosticSnapshot);
   let inferredMaintainer: ReturnType<typeof createInferredTurnMaintainer> | null = null;
+  let stopHealthObservability: () => void = () => undefined;
+  app.addHook("onReady", async () => {
+    stopHealthObservability = startHealthObservabilityRefresh();
+  });
+  app.addHook("onClose", async () => {
+    stopHealthObservability();
+  });
   app.addHook("onReady", async () => {
     if (inferredMaintainer) return;
     if (isInferredMaintainerPaused()) {
@@ -966,6 +973,7 @@ export function buildServer() {
   const writtenFiles: SessionWrittenFile[] = [];
   const changedSources = new Map<string, { conn: string; schema: string; table: string }>();
 
+  registerProbeFastPath(app);
   registerWebSecurity(app);
   registerEntryPerformanceTiming(app);
   // Spec 174 §5 — one bounded probe queue per server; config changes cancel stale work.
@@ -1126,7 +1134,7 @@ export function buildServer() {
   // P1-61 — probe handlers read only in-memory lifecycle + published diagnostics.
   // P1-63 — probes are not business in-flight; DRAINING → readyz 503; livez 200
   // while listening; health keeps diagnostic semantics.
-  app.get("/api/livez", async () => ({ ok: true }));
+  app.get("/api/livez", { logLevel: "silent" }, async () => ({ ok: true }));
 
   app.get("/api/readyz", async (_request, reply) => {
     const { data, diagnostics } = probeDataFromMemory(processIdentity, diagnosticSnapshot);
@@ -1147,21 +1155,12 @@ export function buildServer() {
 
   app.get("/api/health", async () => {
     const { data, diagnostics } = probeDataFromMemory(processIdentity, diagnosticSnapshot);
+    const observability = readHealthObservabilitySnapshot();
     return {
       ok: true,
       data: {
         ...data,
-        uptimeS: Math.round(process.uptime()),
-        eventLoop: eventLoopDelaySnapshot(),
-        displayBusy: displayBusySummary(),
-        selfHeal: selfHealSnapshot(),
-        mcpCapacity: {
-          ...getMcpExecutionCapacity().publicSummary(),
-          upstreamBody: getUpstreamBodyBudget().snapshot(),
-          agentUsageTopN: getMcpAgentUsageTracker().usageSummary(),
-          misTagProxyTopN: getMcpAgentUsageTracker().topNSuspicious()
-        },
-        publicEntryHeavyWork: publicEntryHeavyWorkCounters()
+        ...observability
       },
       diagnostics
     };

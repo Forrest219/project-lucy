@@ -3,8 +3,8 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 / 版本 | Plan／**v1.0** |
-| 阶段 | S3-in-progress |
-| 状态 | S3-in-progress｜v1.0。配对 Spec v1.0；**开发授权已获得**（委托人 2026-11-30「推进 131 实现 UAT 的测试收口」）；Task 1–4 已落地（单测 50 passed）；Task 5／`UAT-PDS-08` 缺 `target-3m`＝**BLOCKED**；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 阶段 | S5 |
+| 状态 | S3｜v1.0。配对 Spec v1.0；**开发授权已获得**（委托人 2026-11-30「推进 131 实现 UAT 的测试收口」）；Task 1–4 已落地（单测 50 passed）；Task 5／`UAT-PDS-08` 待真实前台压测（REQ-0138 基建已 S5）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
 | 主 Spec | [`docs/specs/lucy-20261130-large-catalog-role-config-ui-perf-spec.md`](../specs/lucy-20261130-large-catalog-role-config-ui-perf-spec.md) |
 | 授权边界 | **开发授权已获得**（2026-11-30） |
 | 验收 | Spec SC-01–SC-06；交互合同元素 E1–E9 |

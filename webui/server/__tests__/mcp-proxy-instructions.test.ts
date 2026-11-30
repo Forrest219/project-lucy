@@ -17,6 +17,8 @@ import { QUESTION_BUDGET_MAX_BUSY_MS, QUESTION_BUDGET_MAX_CALLS } from "../proxy
 // token a valid identity.
 
 const TOKEN = "proxy-instructions-token";
+/** 第二身份：容量满／跨用户不合流场景专用（同 TOKEN 会走 identity 合流）。 */
+const TOKEN_OTHER = "proxy-instructions-token-other";
 const INTERNAL_TOKEN = "internal-instructions-token";
 
 // The instructions text must contain a stable phrase the tests can grep for.
@@ -41,6 +43,22 @@ const ACCESS_YAML = `users:
     tokens:
       - hash: "${tokenHash(TOKEN)}"
         label: instructions-token
+        created: 2026-06-23
+    allow:
+      tables:
+        - dataforai.superstore_orders
+      tools:
+        - lucy_catalog
+        - lucy_read_source
+        - lucy_query
+        - kx_catalog
+        - sl_read_source
+  - id: instructions_agent_other
+    name: Instructions Agent Other
+    enabled: true
+    tokens:
+      - hash: "${tokenHash(TOKEN_OTHER)}"
+        label: instructions-token-other
         created: 2026-06-23
     allow:
       tables:
@@ -631,10 +649,10 @@ function okUpstream(id: string) {
   };
 }
 
-function postInitialize(port: number, id: string, signal?: AbortSignal): Promise<Response> {
+function postInitialize(port: number, id: string, signal?: AbortSignal, token: string = TOKEN): Promise<Response> {
   return fetch(`http://127.0.0.1:${port}/mcp`, {
     method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` },
+    headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
     body: initializeRequest(id),
     signal
   });
@@ -779,10 +797,10 @@ describe("P1-75 §2.2 握手指引：截止、容量、取消与撤权", () => {
       const callsAfterDeadline = policyReadCalls;
       expect(callsAfterDeadline).toBeGreaterThan(0); // 完整路径确实触达了卡死的读取
 
-      // 容量满路径（上一条卡死工作仍占用唯一许可）：立即基础指引，且不再触发任何策略读取。
+      // 容量满路径（上一条卡死工作仍占用唯一许可）：须另一 identity，避免同 Token 合流。
       expect(mcp.instructionsWorkActiveCount()).toBe(1);
       const capStartedAt = Date.now();
-      const capacityBasic = await instructionsOf(await postInitialize(proxyPort, "p175-hang-cap"));
+      const capacityBasic = await instructionsOf(await postInitialize(proxyPort, "p175-hang-cap", undefined, TOKEN_OTHER));
       expect(Date.now() - capStartedAt).toBeLessThan(800);
       expect(capacityBasic).toBe(mcp.buildBasicInstructions());
       expect((await waitForAuditRow("p175-hang-cap")).error_detail).toBe("instructions_basic:capacity_full");
@@ -803,28 +821,62 @@ describe("P1-75 §2.2 握手指引：截止、容量、取消与撤权", () => {
       const mcp = await import("../proxy/mcp-proxy");
       expect(mcp.INSTRUCTIONS_WORK_MAX_CONCURRENT).toBe(20);
       expect(mcp.INSTRUCTIONS_DYNAMIC_DEADLINE_MS).toBe(1000);
-      mcp.instructionsDecisionTestHooks.capacity = 2;
+      // capacity=1 + 两 identity：同 Token 会合流占 1 槽，跨用户才触发 capacity_full。
+      mcp.instructionsDecisionTestHooks.capacity = 1;
       let releaseWork!: () => void;
       const workGate = new Promise<void>((resolve) => { releaseWork = resolve; });
       mcp.instructionsDecisionTestHooks.beforeBuild = () => workGate;
 
       const heldA = postInitialize(proxyPort, "p175-cap-a");
-      const heldB = postInitialize(proxyPort, "p175-cap-b");
-      await pollUntil(() => mcp.instructionsWorkActiveCount() === 2);
+      await pollUntil(() => mcp.instructionsWorkActiveCount() === 1);
 
       const startedAt = Date.now();
-      const overflow = await instructionsOf(await postInitialize(proxyPort, "p175-cap-c"));
+      const overflow = await instructionsOf(await postInitialize(proxyPort, "p175-cap-c", undefined, TOKEN_OTHER));
       expect(Date.now() - startedAt).toBeLessThan(800);
       expect(overflow).toContain("Tool Discovery");
       expect(overflow).not.toContain(SOURCE_LINE);
-      expect(mcp.instructionsWorkActiveCount()).toBe(2);
+      expect(mcp.instructionsWorkActiveCount()).toBe(1);
       expect((await waitForAuditRow("p175-cap-c")).error_detail).toBe("instructions_basic:capacity_full");
 
       releaseWork();
-      for (const held of [heldA, heldB]) expect(await instructionsOf(await held)).toContain(SOURCE_LINE);
+      expect(await instructionsOf(await heldA)).toContain(SOURCE_LINE);
       await pollUntil(() => mcp.instructionsWorkActiveCount() === 0);
       mcp.instructionsDecisionTestHooks.beforeBuild = undefined;
       expect(await instructionsOf(await postInitialize(proxyPort, "p175-cap-d"))).toContain(SOURCE_LINE);
+    } finally {
+      await closeAll(upstream, server);
+    }
+  });
+
+  it("同 identity 并发 initialize：合流为一次构建，不触发 capacity_full", async () => {
+    const { upstream, server, proxyPort } = await startProxy(okUpstream("p175-coalesce"));
+    try {
+      const mcp = await import("../proxy/mcp-proxy");
+      mcp.instructionsDecisionTestHooks.capacity = 1;
+      let releaseWork!: () => void;
+      let buildStarts = 0;
+      const workGate = new Promise<void>((resolve) => { releaseWork = resolve; });
+      mcp.instructionsDecisionTestHooks.beforeBuild = async () => {
+        buildStarts += 1;
+        await workGate;
+      };
+
+      const p1 = postInitialize(proxyPort, "p175-coal-1");
+      await pollUntil(() => mcp.instructionsWorkActiveCount() === 1);
+      const p2 = postInitialize(proxyPort, "p175-coal-2");
+      const p3 = postInitialize(proxyPort, "p175-coal-3");
+      await new Promise((r) => setTimeout(r, 50));
+      expect(mcp.instructionsWorkActiveCount()).toBe(1);
+      expect(buildStarts).toBe(1);
+
+      releaseWork();
+      for (const p of [p1, p2, p3]) {
+        expect(await instructionsOf(await p)).toContain(SOURCE_LINE);
+      }
+      expect(buildStarts).toBe(1);
+      await pollUntil(() => mcp.instructionsWorkActiveCount() === 0);
+      mcp.instructionsDecisionTestHooks.beforeBuild = undefined;
+      mcp.instructionsDecisionTestHooks.capacity = undefined;
     } finally {
       await closeAll(upstream, server);
     }

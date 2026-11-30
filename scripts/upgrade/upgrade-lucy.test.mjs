@@ -233,6 +233,27 @@ test("the upgrade preserve list keeps the audit database that now carries notifi
   );
 });
 
+test("P1-87 Q4 preserve list covers security.sqlite and semantic trees", () => {
+  for (const rel of [".ktx-ui/security.sqlite", "wiki", "config/semantic-layer", "config/skills"]) {
+    assert.ok(PRESERVE_REL_PATHS.includes(rel), `missing preserve path ${rel}`);
+  }
+});
+
+test("diffPreserveSnapshots flags sqlite table-count regression", () => {
+  const before = parsePreserveSnapshot(".ktx-ui/audit.sqlite|sqlite|4096|rows:12");
+  const after = parsePreserveSnapshot(".ktx-ui/audit.sqlite|sqlite|4096|rows:10");
+  const { shrunk } = diffPreserveSnapshots(before, after);
+  assert.equal(shrunk.length, 1);
+  assert.equal(shrunk[0].unit, "sqlite_tables");
+  assert.equal(shrunk[0].after, 10);
+});
+
+test("upgrade-lucy.sh defaults MCP compat on and allows LUCY_MCP_COMPAT=0 escape", () => {
+  const src = readFileSync(path.join(repoRoot, "scripts/upgrade/upgrade-lucy.sh"), "utf8");
+  assert.match(src, /export LUCY_MCP_COMPAT=1/);
+  assert.match(src, /LUCY_MCP_COMPAT=0 explicit escape/);
+});
+
 test("upgrade-lucy.sh avoids bash 4-only syntax (stock macOS bash 3.2 compatible)", () => {
   const src = readFileSync(path.join(repoRoot, "scripts/upgrade/upgrade-lucy.sh"), "utf8");
   assert.doesNotMatch(src, /^\s*readarray\b/m, "readarray requires bash 4; use a while-read loop");

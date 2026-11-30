@@ -335,11 +335,22 @@ ensure_bootstrap_token
 build_and_up
 wait_for_health
 
-# Optional MCP upgrade-compatibility candidate hook (P1-53 Task 5). Default off.
-# Exit 3 = SKIPPED (flag off); exit 2 = BLOCKED (fail closed). Never invents PASS.
+# MCP upgrade-compatibility candidate hook (P1-53 Task 5；P1-87／REQ-030-108 Q3).
+# Default ON after health. Explicit LUCY_MCP_COMPAT=0 → SKIPPED with loud stderr.
+# Exit 3 = SKIPPED; exit 2 = BLOCKED (fail closed). Never invents PASS.
 maybe_run_mcp_compat_candidate() {
   local hook_rc=0
   local demo_mcp_port
+  local compat_flag="${LUCY_MCP_COMPAT-}"
+  case "${compat_flag}" in
+    0|false|FALSE|off|OFF|no|NO)
+      echo "[lucy-upgrade] mcp-compat: SKIPPED (LUCY_MCP_COMPAT=0 explicit escape; re-enable with LUCY_MCP_COMPAT=1)" >&2
+      return 0
+      ;;
+    "")
+      export LUCY_MCP_COMPAT=1
+      ;;
+  esac
   if [[ -z "${LUCY_MCP_URL:-}" ]]; then
     if printf '%s\n' "${COMPOSE_FILES[@]}" | grep -q demo; then
       demo_mcp_port="${LUCY_DEMO_PROXY_HOST_PORT:-57881}"
@@ -352,7 +363,7 @@ maybe_run_mcp_compat_candidate() {
   hook_rc=$?
   set -e
   if [[ "${hook_rc}" -eq 3 ]]; then
-    echo "[lucy-upgrade] mcp-compat: SKIPPED (set LUCY_MCP_COMPAT=1 to run candidate after health)"
+    echo "[lucy-upgrade] mcp-compat: SKIPPED (hook reported flag off)" >&2
     return 0
   fi
   if [[ "${hook_rc}" -ne 0 ]]; then

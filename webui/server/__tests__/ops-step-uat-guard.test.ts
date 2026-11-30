@@ -16,7 +16,8 @@ const routes = [
   "/api/admin/ops-step-uat/background",
   "/api/admin/ops-step-uat/stdout-failure",
   "/api/admin/ops-step-uat/read-failure",
-  "/api/admin/ops-step-uat/console-probe"
+  "/api/admin/ops-step-uat/console-probe",
+  "/api/admin/ops-step-uat/display-hold"
 ];
 
 afterEach(() => {
@@ -128,6 +129,31 @@ describe("ops step UAT guard", () => {
     const errorToken = failed.json().data.token as string;
     await expect(applyOpsStepReadFaultForUat(errorToken)).rejects.toMatchObject({ code: "OPS_STEP_READ_FAILED" });
     await expect(applyOpsStepReadFaultForUat(errorToken)).resolves.toBeUndefined();
+    await app.close();
+  });
+
+  it("arms and clears process-internal display holds for 08-B／09-B", async () => {
+    const app = await build(true);
+    const armed = await app.inject({
+      method: "POST",
+      url: "/api/admin/ops-step-uat/display-hold",
+      payload: { holds: [{ kind: "build", holdMs: 12_000 }, { kind: "metadata", holdMs: 3_000 }] }
+    });
+    expect(armed.statusCode).toBe(200);
+    expect(armed.json().data.holds).toEqual([
+      { kind: "build", holdMs: 12_000 },
+      { kind: "metadata", holdMs: 3_000 }
+    ]);
+    const got = await app.inject({ method: "GET", url: "/api/admin/ops-step-uat/display-hold" });
+    expect(got.json().data.holds).toHaveLength(2);
+    const cleared = await app.inject({ method: "DELETE", url: "/api/admin/ops-step-uat/display-hold" });
+    expect(cleared.json().data.holds).toEqual([]);
+    const bad = await app.inject({
+      method: "POST",
+      url: "/api/admin/ops-step-uat/display-hold",
+      payload: { holds: [{ kind: "nope", holdMs: 1 }] }
+    });
+    expect(bad.statusCode).toBe(400);
     await app.close();
   });
 });

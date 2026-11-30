@@ -22,6 +22,9 @@ on:
       - main
       # TEMPORARY: integration-branch entry. See the note above.
       - lucy-v0.35
+  # P1-87／REQ-030-108 Q1：每日验证，避免仅靠 push 才跑。
+  schedule:
+    - cron: "17 16 * * *" # 00:17 Asia/Shanghai（UTC+8）
   workflow_dispatch:
 
 # Read-only by default. Only the release workflow's candidate-image and promote jobs own

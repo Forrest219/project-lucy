@@ -7,7 +7,7 @@
 | 委托人 | xingchen |
 | 范围 | **REQ-0131**（`UAT-PDS-08`）＋ **P1-75／REQ-030-096**（含降级 UI 合同附件；主 Spec 现值） |
 | 硬约束 | **必须**完成真实前台／真实 Docker 的模拟压力 UAT；禁止 lean／缩夹具冒充规模门禁；功能合同收口 ≠ UAT PASS ≠ 可上线 |
-| 状态 | **路径 A 已裁定**（2026-11-30 委托人点选 A＝先授 REQ-0138 MVP）；Wave 0／1A 开跑中；≠ 0138 开发授权；≠ UAT PASS |
+| 状态 | **路径 A 已裁定**；Wave 1A.4／0138 S5 已齐；**Wave 2 开跑中**（2.1／2.2 09-A／09-B **PASS**；2.3 G1：R0 PASS、暖态并发 P50 **FAIL**）；≠ UAT PASS；≠ 可上线 |
 | 关联 | [0131 Spec](../specs/lucy-20261130-large-catalog-role-config-ui-perf-spec.md) · [0131 Plan](lucy-20261130-large-catalog-role-config-ui-perf-plan.md) · [P1-75 Spec](../specs/lucy-20261123-interactive-read-resilience-spec.md) · [降级 UI 合同](../specs/lucy-20261124-p175-degraded-read-ui-contract-spec.md) · [PDS](../qa/uat/suites/page-dom-scale/suite.md) · [IRR](../qa/uat/suites/interactive-read-resilience/suite.md) · [scale-baseline §1.3](../qa/uat/scale-baseline.md#13-未来-3-个月目标生产规模档target-3m归属-req-0138) · [REQ-0138](../backlog/entries/REQ-0138-target-3m-scale-perf-test-infra.md) |
 
 **Goal:** 在真实 `target-3m`（或等价手核水位）＋ `2C/2Gi` 隔离栈上，完成 REQ-0131 的 `UAT-PDS-08` 与 P1-75 的正式压力／混压 UAT，使两条具备提请 S5 功能合同收口的证据；不得用单元测或 lean 冒烟替代。
@@ -34,8 +34,8 @@
 | 需求台 | `S3`；开发授权已齐（含 X0–X6／SC-09／10） |
 | 开发台 | A1–A3／X1／X3–X5 **已落地**；X0 **v1.0-sealed**；X2 根因报告 **已入库**；**X6 混压 UAT 未做**；正式 **G1／G2 未封存** |
 | 降级 UI 合同 | 附件；**不另立状态**；X5 已挂主路径页；出口挂 09／10 前台逐格 |
-| 测试台 | 09-A **FAIL**（`primaryReady`＞10s＋对账 usage 首响应 409）；09-B **PASS WITH GAP**；**09-C…F／10 NOT RUN**；09-F 改前臂 **BLOCKED until rerun** |
-| 收口判定 | **不可提请 S5**：缺正式 G1／G2 封存＋09-C 混压＋09-A 失败未清＋SC-10 |
+| 测试台 | 09-A **PASS**（[跑次](../qa/uat/suites/interactive-read-resilience/runs/2026-11-30-cursor-wave2-09a.md)）；09-B **PASS**（[具名扣留](../qa/uat/suites/interactive-read-resilience/runs/2026-11-30-cursor-wave2-09b.md)）；**09-C…F／10 NOT RUN**；09-F 改前臂 **BLOCKED until rerun**；正式 G1／G2 未封存 |
+| 收口判定 | **不可提请 S5**：缺正式 G1／G2 封存＋09-C 混压＋SC-10 |
 
 ### 0.3 共享阻塞：`target-3m` 基建（REQ-0138）
 
@@ -55,7 +55,7 @@
 | 判定项 | REQ-0131 | P1-75（含降级合同） |
 |---|---|---|
 | 终稿＋开发授权 | ✅ | ✅ |
-| 运行代码实质完成 | ✅ Task 1–4 | ⚠️ 代码侧大体齐；09-A 产品失败未清 |
+| 运行代码实质完成 | ✅ Task 1–4 | ⚠️ 代码侧大体齐；09-A／09-B 已清；缺 G1／G2／混压 |
 | 单元／测程 | ✅ 50 passed | ✅ 判定器／X0 分母可用 |
 | **真实模拟压力 UAT** | ❌ `UAT-PDS-08` BLOCKED | ❌ 09-C／X6／正式 G1·G2 未封存 |
 | 可主张功能合同收口（S5） | **NO-GO** | **NO-GO** |
@@ -112,9 +112,9 @@
 
 降级 UI 合同随本波 09／10 验收，不另开轨。
 
-- [ ] **2.1** 隔离或可复现栈上 **重跑 09-A**：清 `primaryReady`＞10s 与对账 usage **409**（产品修或合同裁定；须有跑次）
-- [ ] **2.2** 09-B 用进程内具名扣留（对齐 08-B1／B2／B3），消除「判别力弱」GAP
-- [ ] **2.3** 正式 **G1**（R0／01–06／08）封存跑次；08-B 按 v1.4 降级 200 口径
+- [x] **2.1** 隔离或可复现栈上 **重跑 09-A**：清 `primaryReady`＞10s 与对账 usage **409**（[跑次 PASS](../qa/uat/suites/interactive-read-resilience/runs/2026-11-30-cursor-wave2-09a.md)）
+- [x] **2.2** 09-B 用进程内具名扣留（对齐 08-B1／B2／B3），消除「判别力弱」GAP（[跑次 PASS](../qa/uat/suites/interactive-read-resilience/runs/2026-11-30-cursor-wave2-09b.md)）
+- [ ] **2.3** 正式 **G1**（R0／01–06／08）封存跑次；08-B 按 v1.4 降级 200 口径 — 进度：[R0 PASS＋G1-02 暖态并发 FAIL](../qa/uat/suites/interactive-read-resilience/runs/2026-11-30-cursor-wave2-g1-progress.md)
 - [ ] **2.4** 正式 **G2／07**（50 路握手＋问数同窗）在规模档封存
 - [ ] **2.5** **09-C 混压**（X6）：规模＋目录突发＋握手／断连＋发现＋问数；A 类／登记表外 503＝`0/N`；真实前台分列计时
 - [ ] **2.6** 09-D 停压恢复／09-E 写后首读
@@ -204,3 +204,6 @@ Wave1 3m 夹具 ─────────────┬───────�
 |---|---|---|
 | v0.1 | 2026-11-30 | 进展核对＋强制真实压力 UAT 的收口编排草案；待路径 A/B 裁定后开跑 |
 | v0.2 | 2026-11-30 | 委托人点选 **路径 A**；Wave 0.4 勾选；进入 0138 MVP Spec 设计确认 |
+| v0.3 | 2026-11-30 | Wave 2.1：09-A attempt-2 **PASS**（430／430；access-map 短名＋诊断首读）；开 2.2 进程内 display-hold |
+| v0.4 | 2026-11-30 | Wave 2.2：09-B **PASS**（258；process-internal display-hold；grace＝5）；下一 2.3 G1 |
+| v0.5 | 2026-11-30 | Wave 2.3 开跑：R0 target-3m＋2C/2Gi **PASS**；G1-02 暖态顺序 PASS／并发 P50＝377 **FAIL**（预算 200） |

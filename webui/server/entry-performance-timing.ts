@@ -7,6 +7,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { performance } from "node:perf_hooks";
 import type { FastifyInstance, FastifyRequest } from "fastify";
+import { isProbeTimingExemptGet } from "./runtime/probe-fast-path.js";
 
 export const SERVER_TIMING_NAMES = [
   "manifest",
@@ -195,11 +196,16 @@ export function withRequestTiming<T>(request: FastifyRequest, fn: () => Promise<
 
 export function registerEntryPerformanceTiming(app: FastifyInstance): void {
   app.addHook("onRequest", async (request) => {
+    if (isProbeTimingExemptGet(request.method, request.url)) return;
     requestTimings.set(request, createRequestTiming());
   });
   app.addHook("onSend", async (request, reply, payload) => {
     const timing = requestTimings.get(request);
-    if (timing && request.url.startsWith("/api/")) {
+    if (
+      timing &&
+      request.url.startsWith("/api/") &&
+      !isProbeTimingExemptGet(request.method, request.url)
+    ) {
       reply.header("Server-Timing", formatServerTiming(timing));
       if (timing.degradeMark) reply.headers(degradeHeaders(timing.degradeMark));
     }

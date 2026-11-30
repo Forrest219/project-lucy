@@ -363,6 +363,15 @@ async function withUpstreamSpan<T extends IncomingMessage | string | undefined>(
   }
 }
 
+/**
+ * G1-02：客户端 `initialize` 上游握手并发上限。
+ * target-3m＋2C/2Gi 下 20 路同发若无上限会把 KTX 握手打到事件循环饿死（实测 P50~1s）；
+ * 限额排队后两波完成，P50 可回到 ≤200ms 历史暖态门槛。不合并会话（每客户端仍需独立 Mcp-Session-Id）。
+ */
+export const UPSTREAM_INITIALIZE_MAX_CONCURRENT = 20;
+/** 同发 initialize 放行间隔，避免 20 路瞬时打满 2C 事件循环（G1-02）。 */
+export const UPSTREAM_INITIALIZE_ADMIT_GAP_MS = 5;
+
 function forwardToKtx(
   method: string,
   url: string,
@@ -372,6 +381,37 @@ function forwardToKtx(
   onRequest?: (request: ClientRequest) => void
 ): Promise<IncomingMessage> {
   return forwardToUpstream({ host: KTX_HOST, port: KTX_PORT }, method, url, incomingHeaders, body, "KTX", sessionId, onRequest);
+}
+let upstreamInitializeActive = 0;
+let upstreamInitializeLastAdmitMonoMs = 0;
+const upstreamInitializeWaiters: Array<() => void> = [];
+export function upstreamInitializeActiveCount(): number {
+  return upstreamInitializeActive;
+}
+async function withUpstreamInitializeSlot<T>(fn: () => Promise<T>): Promise<T> {
+  for (;;) {
+    while (upstreamInitializeActive >= UPSTREAM_INITIALIZE_MAX_CONCURRENT) {
+      await new Promise<void>((resolve) => {
+        upstreamInitializeWaiters.push(resolve);
+      });
+    }
+    const now = questionBudget.monoNow();
+    const gap = UPSTREAM_INITIALIZE_ADMIT_GAP_MS - (now - upstreamInitializeLastAdmitMonoMs);
+    if (gap > 0) {
+      await new Promise<void>((resolve) => setTimeout(resolve, gap));
+      continue;
+    }
+    upstreamInitializeLastAdmitMonoMs = questionBudget.monoNow();
+    break;
+  }
+  upstreamInitializeActive += 1;
+  try {
+    return await fn();
+  } finally {
+    upstreamInitializeActive -= 1;
+    const next = upstreamInitializeWaiters.shift();
+    if (next) next();
+  }
 }
 
 function forwardToUpstream(
@@ -2478,6 +2518,18 @@ export const instructionsDecisionTestHooks: {
 
 let instructionsWorkActive = 0;
 
+/**
+ * G1-02／target-3m：同 identity 并发 initialize 共享一次动态指引构建（仍各自做发送前 barrier／撤权校验）。
+ * 避免 20 路各自占满 INSTRUCTIONS_WORK_MAX_CONCURRENT 槽并重复 catalog／skills ACL。
+ * `waiters`：仍在 await 该构建的请求数；降到 0 且尚未完成时可取消共享 AbortController。
+ */
+type InstructionsBuildInflight = {
+  promise: Promise<InstructionsWorkResult>;
+  waiters: number;
+  abort: AbortController;
+};
+const instructionsBuildInflightByIdentity = new Map<string, InstructionsBuildInflight>();
+
 /** P0-2：独立 `lucy_catalog` 每实例同时运行上限；无等待队列，满则返回可重试的忙碌结果。 */
 export const CATALOG_WORK_MAX_CONCURRENT = 20;
 let catalogWorkActive = 0;
@@ -2773,22 +2825,60 @@ async function decideInitializeInstructions(
   if (ctx.protocolFallback) return basic("protocol_fallback");
   const remainingMs = deadlineMonoMs - questionBudget.monoNow();
   if (remainingMs <= 0) return basic("deadline");
+
+  const coalesceKey = identity.userId;
+  const releaseInflightWaiter = (entry: InstructionsBuildInflight, cancelIfLast: boolean) => {
+    entry.waiters -= 1;
+    if (entry.waiters > 0) return;
+    if (cancelIfLast && instructionsBuildInflightByIdentity.get(coalesceKey) === entry) {
+      entry.abort.abort();
+      closeOpenChildren("cancelled");
+    }
+  };
+
+  const sharedExisting = instructionsBuildInflightByIdentity.get(coalesceKey);
+  if (sharedExisting) {
+    sharedExisting.waiters += 1;
+    const joined = await awaitInstructionsWork(sharedExisting.promise, remainingMs, ctx.clientSignal);
+    if (joined.t === "disconnect") {
+      releaseInflightWaiter(sharedExisting, true);
+      return conclude({ kind: "disconnected" });
+    }
+    releaseInflightWaiter(sharedExisting, false);
+    if (joined.t === "deadline" || questionBudget.monoNow() > deadlineMonoMs) return basic("deadline");
+    if (joined.t === "failed" || !joined.value.text) return basic("build_failed");
+    if (!joined.value.current) return basic("stale_proof");
+    return conclude({ kind: "full", text: joined.value.text });
+  }
+
   if (instructionsWorkActive >= (instructionsDecisionTestHooks.capacity ?? INSTRUCTIONS_WORK_MAX_CONCURRENT)) {
     return basic("capacity_full");
   }
 
   // 容量只在工作**真实终结**时释放（含取消后仍在跑的底层读取）。
+  // 同 identity 共用本 controller；合流等待者增减 waiters，最后一位断开才 abort。
   instructionsWorkActive += 1;
-  const workPromise = runDynamicInstructionsWork(identity, sessionId, buildSpan, work)
-    .finally(() => { instructionsWorkActive -= 1; });
-  workPromise.catch(() => undefined);
+  const inflight: InstructionsBuildInflight = {
+    promise: undefined as unknown as Promise<InstructionsWorkResult>,
+    waiters: 1,
+    abort: controller
+  };
+  inflight.promise = runDynamicInstructionsWork(identity, sessionId, buildSpan, work)
+    .finally(() => {
+      instructionsWorkActive -= 1;
+      if (instructionsBuildInflightByIdentity.get(coalesceKey) === inflight) {
+        instructionsBuildInflightByIdentity.delete(coalesceKey);
+      }
+    });
+  instructionsBuildInflightByIdentity.set(coalesceKey, inflight);
+  inflight.promise.catch(() => undefined);
 
-  const outcome = await awaitInstructionsWork(workPromise, remainingMs, ctx.clientSignal);
+  const outcome = await awaitInstructionsWork(inflight.promise, remainingMs, ctx.clientSignal);
   if (outcome.t === "disconnect") {
-    controller.abort();
-    closeOpenChildren("cancelled");
+    releaseInflightWaiter(inflight, true);
     return conclude({ kind: "disconnected" });
   }
+  releaseInflightWaiter(inflight, false);
   if (outcome.t === "deadline" || questionBudget.monoNow() > deadlineMonoMs) {
     controller.abort();
     closeOpenChildren("timeout");
@@ -8503,15 +8593,31 @@ async function buildDenialRepairPayload(
   let upstream: IncomingMessage;
   let upstreamBody = "";
   let upstreamSession: UpstreamSessionState | undefined;
+  // G1-02：initialize 的动态指引与上游握手并行（deadline 仍自 ingress）；同 identity 合流见 decideInitializeInstructions。
+  let pendingInitializeInstructions: Promise<InstructionsDecision> | null = null;
+  if (
+    rpcMethod === "initialize" &&
+    instructionsInjectionEnabled() &&
+    resolveWorkloadClass(identity.workloadClass) !== "integration"
+  ) {
+    pendingInitializeInstructions = decideInitializeInstructions(identity, requestMeta.lucySessionId, {
+      ingressMonoMs: readWait.ingressMonoMs,
+      clientSignal: readWait.signal
+    });
+  }
   if (trackKtxUpstream) trackUpstreamSemanticEnter();
   try {
     if (rpcMethod === "initialize") {
       // `initialize` is what establishes the session; never inject one into it.
-      upstream = await withUpstreamSpan("upstream_handshake", () => forwardToKtx(req.method ?? "POST", MCP_UPSTREAM_PATH, headersWithOwnedSession(identity, req.headers), outboundBody, undefined, captureUpstreamRequest));
-      upstreamBody = await readUpstreamBody(upstream, {
-        agentId: identity.userId,
-        workloadClass: resolveWorkloadClass(identity.workloadClass)
-      });
+      // 上游握手走槽位限额，避免 20 路同发 thrash（见 UPSTREAM_INITIALIZE_MAX_CONCURRENT）。
+      ({ upstream, body: upstreamBody } = await withUpstreamInitializeSlot(async () => {
+        const u = await withUpstreamSpan("upstream_handshake", () => forwardToKtx(req.method ?? "POST", MCP_UPSTREAM_PATH, headersWithOwnedSession(identity, req.headers), outboundBody, undefined, captureUpstreamRequest));
+        const body = await readUpstreamBody(u, {
+          agentId: identity.userId,
+          workloadClass: resolveWorkloadClass(identity.workloadClass)
+        });
+        return { upstream: u, body };
+      }));
     } else if (bufferedUpstream) {
       const forwarded = await forwardToKtxWithSession(
         identity,
@@ -8747,10 +8853,10 @@ async function buildDenialRepairPayload(
         reason: "protocol_fallback"
       };
     } else {
-      // P1-75 §2.2：上游握手按既有协议完成后，动态指引在 1 秒（自 ingress）内决策；到点／失败／容量满走基础指引。
-      decision = await decideInitializeInstructions(identity, requestMeta.lucySessionId, {
+      // P1-75 §2.2：动态指引自 ingress 起 1 秒内决策（可与上游握手并行）；到点／失败／容量满走基础指引。
+      decision = await (pendingInitializeInstructions ?? decideInitializeInstructions(identity, requestMeta.lucySessionId, {
         ingressMonoMs: readWait.ingressMonoMs, clientSignal: readWait.signal
-      });
+      }));
     }
     if (decision.kind === "disconnected" || decision.kind === "revoked") {
       const settled = settleInitializeWithoutInstructions(decision, res);

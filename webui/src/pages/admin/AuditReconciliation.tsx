@@ -79,19 +79,41 @@ export function AuditReconciliation() {
   const range = (searchParams.get("range") as RangePreset) ?? "7d";
   const hours = RANGE_HOURS[range] ?? 168;
 
+  /**
+   * 首读主路径：诊断视图（`mode=diagnostic`）。
+   * 规模档 seed 故意留下大量 `ledger_seq IS NULL`（见 scale-baseline／A1 fixtures），
+   * 正式 complete 会 409＋长尾 as-of——若作为首请求，会违反无压冷读「首响应 200」
+   * 与 `primaryReady` ≤10s。诊断载荷在 as-of 不可证时仍带 `asOfProof.ok=false`，
+   * 由下方横幅显式披露「正式已失败关闭／本页为诊断视图」。
+   */
   const usageQuery = useQuery({
-    queryKey: ["admin", "audit", "reconciliation", "usage", range],
+    queryKey: ["admin", "audit", "reconciliation", "usage", "diagnostic", range],
+    queryFn: () =>
+      apiGet<ReconciliationUsageResponse>(
+        `/api/admin/audit/reconciliation/usage?hours=${hours}&mode=diagnostic`
+      ),
+    retry: false
+  });
+
+  /**
+   * 后台尝试正式 complete：成功则升级为完整结论；`RECONCILIATION_AS_OF_S_UNPROVABLE`
+   * 记为不可证（返回 null），不覆盖诊断视图、不抛到页面错误区。
+   */
+  const completeQuery = useQuery({
+    queryKey: ["admin", "audit", "reconciliation", "usage", "complete", range],
     queryFn: async () => {
-      const completeUrl = `/api/admin/audit/reconciliation/usage?hours=${hours}`;
       try {
-        return await apiGet<ReconciliationUsageResponse>(completeUrl);
+        return await apiGet<ReconciliationUsageResponse>(
+          `/api/admin/audit/reconciliation/usage?hours=${hours}`
+        );
       } catch (error) {
         if (error instanceof ApiError && error.code === "RECONCILIATION_AS_OF_S_UNPROVABLE") {
-          return apiGet<ReconciliationUsageResponse>(`${completeUrl}&mode=diagnostic`);
+          return null;
         }
         throw error;
       }
     },
+    enabled: usageQuery.isSuccess,
     retry: false
   });
 
@@ -105,7 +127,8 @@ export function AuditReconciliation() {
     retry: false
   });
 
-  const usageData = usageQuery.data;
+  const usageData = completeQuery.data ?? usageQuery.data;
+  const formalUnprovable = completeQuery.isSuccess && completeQuery.data === null;
   const missingSummary = asOfMissingSummary(usageData?.asOfProof);
   const token = usageData?.tokenReconciliation;
   const configured = token?.configuredSnapshot;
@@ -207,7 +230,7 @@ export function AuditReconciliation() {
         />
       ) : null}
 
-      {usageQuery.data && !usageQuery.data.asOfProof?.ok ? (
+      {usageData && (formalUnprovable || !usageData.asOfProof?.ok) ? (
         <div className="pl-notice pl-status-validation_failed" data-testid="reconciliation-asof-incomplete">
           无法证明本次读取可按账本上界 S 精确重建（正式模式已失败关闭）。本页展示的是
           <strong>诊断视图</strong>，不作为完整对账结论。
