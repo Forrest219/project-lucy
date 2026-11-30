@@ -1193,6 +1193,9 @@ Lucy v0.25 / P0-4 §3.4：表以**完整身份** `连接.Schema.表` 标识。�
 - `POST /api/admin/ops-step-uat/stdout-failure` `{ mode: "error" | "short" }`：为下一条步骤行注入一次标准输出写错误或短写。
 - `POST /api/admin/ops-step-uat/read-failure` `{ mode: "error" | "delay", delayMs? }`：登记一次管理读故障并返回 `token`；带 `GET /api/admin/ops-steps?uatFault=<token>` 读取时生效，`delay` 的 `delayMs` 为 1–10,000。
 - `POST /api/admin/ops-step-uat/console-probe`：写一条普通 console 日志，用于验证普通日志不受步骤行抑制影响。
+- `POST /api/admin/ops-step-uat/display-hold` `{ holds: [{ kind, holdMs }] }`：设置 generation display 的进程内具名扣留（真实 Promise，非 HTTP mock）；`kind` 为 `build`／`metadata`／`digest`，`holdMs` 0–60,000；返回当前 holds。
+- `GET /api/admin/ops-step-uat/display-hold`：读取当前 display 扣留列表。
+- `DELETE /api/admin/ops-step-uat/display-hold`：清空全部 display 扣留。
 
 ## Lucy v0.25 新增端点
 
@@ -1505,6 +1508,7 @@ type WikiUploadAccessSelection =
 |---|---|---|
 | `/api/admin/row-policy/templates` | GET | 模板读取模型。Query：`connectionId` / `schema` / `sourceName`（三者齐全才做按表可用性判定）。响应含模板目录、引用关系、**不可绑定项及其原因**（原因在选择时即披露，不等到保存）、目录级 issue。 |
 | `/api/admin/row-policy/templates/validate` | POST | 候选校验，**不落盘**。请求体 `{ operation }`。 |
+| `/api/admin/row-policy/templates/batch` | POST | 批量模板读取模型（只读，REQ-0131）。请求体 `{ tables, onlyWithTemplates? }`；`tables` 超上限（600）返回 `400 ROW_POLICY_TEMPLATES_BATCH_LIMIT`；响应按规范源键给出 `items` 与 `missingCount`。 |
 | `/api/admin/row-policy/templates` | POST | 新建模板。请求体 `{ name, description?, predicates, dryRun?, version?, candidateDigest? }`。默认 dryRun。 |
 | `/api/admin/row-policy/templates/:name` | PATCH | 改名 / 改定义。请求体 `{ name?, description?, predicates, dryRun?, version?, candidateDigest? }`。默认 dryRun。 |
 | `/api/admin/row-policy/templates/:name` | DELETE | 删除模板。**有引用时拒绝且零写入**；无引用可经 dry-run 保存。请求体 `{ dryRun?, version?, candidateDigest? }`。 |
@@ -1517,6 +1521,15 @@ type WikiUploadAccessSelection =
 - **回滚即失败**：写被回滚（`rolledBack === true`）时返回 `500 ROW_POLICY_TEMPLATE_WRITE_ROLLED_BACK`，**绝不**返回 `written: true`。
 - **目录级与选择器级分离**：目录级 issue 降为 `templateWarnings` 不阻断写入；选择器级非法引用返回 `400`。
 - 角色写入路径对模板引用的校验口径与本组端点一致（引用不可解析 → 400）。
+
+### 行权限配置向导（REQ-0130）
+
+权威 Spec：[行权限配置任务向导 Spec](../../docs/specs/lucy-20261128-row-policy-setup-wizard-spec.md)。
+
+| 端点 | 方法 | 说明 |
+|---|---|---|
+| `/api/admin/row-policy/setup-wizard` | POST | 行权限配置任务向导编排：复用 Role 新建 + Agent patch（inject）路径，门禁／确认／并发编辑契约与既有路径共享。请求体 `{ agentId, connectionId, schema, sourceName, roleId?, predicates, replaceRoles?, rowPolicyConfirmation? }`，默认 dryRun（dryRun-first）；确认只在 Role create 时消费，Agent PATCH 不重复消费。 |
+| `/api/admin/row-policy/value-candidates` | GET | 谓词候选值。Query：`connectionId` / `schema` / `sourceName` / `field`（四者必填，缺省返回 `400`）。当前切片未接共享 DB 探针，恒定返回 `unavailable`，向导应手填取值（SC-08／SC-17）。 |
 
 ### 授权摘要（P1-2）
 

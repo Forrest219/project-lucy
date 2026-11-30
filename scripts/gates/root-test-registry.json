@@ -1524,6 +1524,16 @@
       "reason": null
     },
     {
+      "path": "scripts/uat/__tests__/seed-target-3m.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none",
+      "command": "node --test scripts/uat/__tests__/seed-target-3m.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/uat/__tests__/stability-sentinel.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
