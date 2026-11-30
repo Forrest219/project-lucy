@@ -2638,6 +2638,7 @@ export function staticCoreRuleLines(options: {
     "- Only use connections and sources listed in this session's visible scope.",
     "- If a query needs data, call `lucy_query` or `lucy_read_source`; do not answer from wiki-only context when data retrieval failed.",
     "- For simple factual questions, use the shortest verified path: catalog/source confirmation -> `lucy_query` -> answer. Do not call `entity_details` or `lucy_explain_query` before `lucy_query` unless the user asks for entity metadata or permission/guardrail diagnostics.",
+    `- Do not call \`discover_data\` or \`dictionary_search\` unless they appear in this session's \`tools/list\`; discover and query authorized data via ${catalogTool} -> \`lucy_read_source\` -> \`lucy_query\`.`,
     "- A successful `lucy_query` that returns zero fact rows carries a structured `next_step` inside the result JSON (and in `_meta.lucy.next_step`). Read it before retrying: it names the source, the filters you used, and the controlled next calls (`lucy_read_source`, `lucy_freshness`) to verify grain, period and filters. Do not substitute an approximation for the empty result.",
     ...ANSWER_VERIFIABILITY_INSTRUCTION_LINES,
     ...CONTEXT_ADOPTION_RULE_LINES,
@@ -6052,7 +6053,8 @@ async function unknownToolGuidance(
  */
 async function buildDenialRepairPayload(
   identity: Identity,
-  reason: string
+  reason: string,
+  toolName?: string
 ): Promise<{ text: string; payload: Record<string, unknown> } | null> {
   const resolved = await effectivePermissions(identity).catch(() => null);
   if (!resolved?.ok) return null;
@@ -6073,24 +6075,38 @@ async function buildDenialRepairPayload(
     candidates: evidence,
     availableCandidates: allow.sources
   });
-  // P1-88 / REQ-030-109 — `sensitive_metadata_forbidden:*` 的逃生引导：区分「全局敏感
-  // 元数据搜索受限」与「已授权数据源可查」，`nextTools` 按该身份实际 `allowedToolNames`
+  const isMetadataSearchTool =
+    toolName === "discover_data" || toolName === "dictionary_search";
+  const isSensitiveMetadataDenial = reason.startsWith("sensitive_metadata_forbidden");
+  const isUncheckedMetadataSearchDenial =
+    isMetadataSearchTool && (reason === "tool_forbidden" || reason.startsWith("tool_not_allowed:"));
+  // P1-88 / REQ-030-109 — `sensitive_metadata_forbidden:*` 及未勾选 `discover_data` /
+  // `dictionary_search` 触发 `tool_not_allowed:*` 时的逃生引导：区分「全局敏感元数据
+  // 搜索受限 / 未开放」与「已授权数据源可查」，`nextTools` 按身份实际 `allowedToolNames`
   // 过滤（未授 `lucy_read_source` 不得推荐）；来源清单只拼接一次；零来源走 B15 事实性
   // 兜底，不输出「请查询下方可用来源」的死路文案。
-  if (reason.startsWith("sensitive_metadata_forbidden")) {
+  if (isSensitiveMetadataDenial || isUncheckedMetadataSearchDenial) {
     const actualAllowed = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
     const nextTools = ["lucy_catalog", "lucy_read_source", "lucy_query"].filter((tool) => actualAllowed.has(tool));
     const parts: string[] = [];
+    const lead =
+      isSensitiveMetadataDenial
+        ? "全局敏感元数据搜索工具受限"
+        : `当前角色未开放元数据搜索工具 ${toolName}`;
+    const retryGuard =
+      isSensitiveMetadataDenial
+        ? "请勿继续重试敏感元数据搜索工具"
+        : "请勿继续调用或重试 discover_data / dictionary_search";
     if (allow.connections.length > 0) parts.push(`可用连接：${allow.connections.join("、")}。`);
     if (allow.sources.length > 0) {
       parts.push(`可用来源：${allow.sources.join("、")}。`);
       parts.push(
-        "全局敏感元数据搜索工具受限，但这不影响查询已授权数据源。请勿继续重试敏感元数据搜索工具"
+        `${lead}，但这不影响查询已授权数据源。${retryGuard}`
         + (nextTools.length > 0 ? `，可改用 ${nextTools.join(" → ")} 完成查询。` : "。")
       );
     } else {
       if (closure.factualError) parts.push(closure.factualError);
-      parts.push("全局敏感元数据搜索工具受限，且当前身份暂无已授权来源，请联系管理员授权数据源。");
+      parts.push(`${lead}，且当前身份暂无已授权来源，请联系管理员授权数据源。`);
     }
     return {
       text: parts.length > 0 ? ` ${parts.join(" ")}` : "",
@@ -6204,7 +6220,7 @@ async function buildDenialRepairPayload(
       // dictionary_search, lucy_query and lucy_read_source share this one
       // allow-list function. Names outside the caller's ACL never appear.
       const denial = DENIAL_REPAIR_TOOLS.has(toolName)
-        ? await buildDenialRepairPayload(identity, errorMsg)
+        ? await buildDenialRepairPayload(identity, errorMsg, toolName)
         : null;
       const tracked = await trackRejection(traceContext, errorMsg);
       const unknownTool = errorMsg.startsWith("tool_unclassified:")

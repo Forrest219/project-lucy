@@ -101,6 +101,19 @@ const ACCESS_YAML = `users:
       tools:
         - dictionary_search
         - discover_data
+  - id: qa_no_metadata_agent
+    name: QA Without Metadata Search
+    tokens:
+      - hash: "${tokenHash("qa-no-meta-token")}"
+        label: qa-no-meta-token
+        created: 2026-06-20
+    allow:
+      tables:
+        - dataforai.superstore_orders
+      tools:
+        - lucy_catalog
+        - lucy_read_source
+        - lucy_query
   - id: wildcard_agent
     name: Wildcard Agent
     tokens:
@@ -295,6 +308,29 @@ describe("MCP proxy ACL enforcement", () => {
       expect(text).toContain("暂无已授权来源");
       expect(text).not.toContain("可用来源：");
       expect(body.result?.data).toMatchObject({ sources: [], connections: [] });
+    });
+  });
+
+  it("guides the agent away from unchecked discover_data / dictionary_search toward lucy_catalog -> lucy_read_source -> lucy_query", async () => {
+    await withProxy(async (port) => {
+      for (const tool of ["discover_data", "dictionary_search"] as const) {
+        const res = await callTool(port, "qa-no-meta-token", `proxy-unchecked-${tool}`, tool, { query: "orders" });
+        expect(res.status).toBe(200);
+        const body = await res.json() as {
+          result?: { isError?: boolean; content?: Array<{ text?: string }>; data?: Record<string, unknown> };
+        };
+        expect(body.result?.isError).toBe(true);
+        const text = body.result?.content?.[0]?.text ?? "";
+        expect(text).toContain("Access denied: tool_forbidden");
+        expect(text).toContain(`当前角色未开放元数据搜索工具 ${tool}`);
+        expect(text).toContain("请勿继续调用或重试 discover_data / dictionary_search");
+        expect(text).toContain("lucy_catalog → lucy_read_source → lucy_query");
+        expect(body.result?.data).toMatchObject({
+          reason: "tool_forbidden",
+          failureDimension: "权限拒绝",
+          nextTools: ["lucy_catalog", "lucy_read_source", "lucy_query"]
+        });
+      }
     });
   });
 
