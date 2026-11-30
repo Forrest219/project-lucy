@@ -1151,13 +1151,9 @@ function resolveMainDatabaseFile(database: Database.Database): string {
   }
 }
 
-function readAuditWalBytes(database: Database.Database): number {
+async function readAuditWalBytes(database: Database.Database): Promise<number> {
   const mainFile = resolveMainDatabaseFile(database);
   if (!mainFile) return 0;
-  return readWalSizeAsync(database);
-}
-
-async function readWalSizeAsync(database: Database.Database): Promise<number> {
   try {
     const info = await stat(`${mainFile}-wal`);
     return info.size;
@@ -1170,11 +1166,13 @@ async function readWalSizeAsync(database: Database.Database): Promise<number> {
  * REQ-0133 Phase C diagnostic metrics for admin-authenticated endpoints.
  * `catalogCacheHitRate` is not tracked yet and stays `null`.
  */
-export function getTraceDiagnosticMetrics(database: Database.Database): TraceDiagnosticMetrics {
+export async function getTraceDiagnosticMetrics(
+  database: Database.Database
+): Promise<TraceDiagnosticMetrics> {
   ensureTraceEvidenceSchema(database);
   return {
     eventLoopP99Ms: readEventLoopP99Ms(),
-    auditSqliteWalBytes: readAuditWalBytes(database),
+    auditSqliteWalBytes: await readAuditWalBytes(database),
     traceRowsCount: countTraceStoreRows(database),
     lastPurgeDurationMs,
     catalogCacheHitRate: null

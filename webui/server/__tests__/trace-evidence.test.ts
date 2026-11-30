@@ -445,7 +445,7 @@ describe("trace/evidence — REQ-0133 Phase C diagnostics", () => {
       }
     ]);
 
-    const before = getTraceDiagnosticMetrics(db);
+    const before = await getTraceDiagnosticMetrics(db);
     expect(before.lastPurgeDurationMs).toBeNull();
     expect(before.catalogCacheHitRate).toBeNull();
     expect(Number.isFinite(before.eventLoopP99Ms)).toBe(true);
@@ -456,7 +456,7 @@ describe("trace/evidence — REQ-0133 Phase C diagnostics", () => {
 
     await purgeTraceEvidence(db, { now: new Date(), retentionDays: 365 });
 
-    const after = getTraceDiagnosticMetrics(db);
+    const after = await getTraceDiagnosticMetrics(db);
     expect(after.lastPurgeDurationMs).not.toBeNull();
     expect(after.lastPurgeDurationMs as number).toBeGreaterThanOrEqual(0);
     expect(after.traceRowsCount).toBe(2);
