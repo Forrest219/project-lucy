@@ -22,7 +22,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
-| REQ-0141 | — | 事故修复 | P0（建议，不入既有核心分母） | 角色权限保存期间的主路径可用性与自愈归因 | S1｜ | — | [正文](entries/REQ-0141-role-save-resilience.md) · [Spec](../specs/lucy-20261130-role-save-resilience-spec.md) · [Plan](../plans/lucy-20261130-role-save-resilience-plan.md) |
+| REQ-0141 | — | 事故修复 | P0（建议，不入既有核心分母） | 角色权限保存期间的主路径可用性与自愈归因 | S3｜ | — | [正文](entries/REQ-0141-role-save-resilience.md) · [Spec](../specs/lucy-20261130-role-save-resilience-spec.md) · [Plan](../plans/lucy-20261130-role-save-resilience-plan.md) |
 | REQ-0140 | — | 需求 | P2 | 数据库接入工作流与 UI 体验升级（对标 Genloop 探查） | S1｜ | — | [正文](entries/REQ-0140-database-connection-onboarding-ux.md) |
 | REQ-0139 | — | 需求 | P2 | 状态外置（PostgreSQL）、控制面/数据面多副本分离与 KTX 引擎池化（条件触发，暂缓开发） | S1｜ | — | [正文](entries/REQ-0139-state-externalization-and-multi-replica-ha.md) |
 | REQ-0138 | — | 需求 | P0 | Target-3M 规模基线扩档、双档容量测绘与 Role 页 DOM 压测基建 | **S5｜功能合同已收口** | — | [正文](entries/REQ-0138-target-3m-scale-perf-test-infra.md) · [Spec](../specs/lucy-20261130-target-3m-scale-perf-test-infra-spec.md) · [Plan](../plans/lucy-20261130-target-3m-scale-perf-test-infra-plan.md) · [收口](../reviews/2026-11-30-req0138-s5-closure-record.md) |

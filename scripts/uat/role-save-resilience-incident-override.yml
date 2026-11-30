@@ -1,0 +1,13 @@
+# RSR-01 事故版本臂：独立项目/端口 + 事故镜像 + 卷副本（lucy-rsr-incident-data），不影响候选栈。
+services:
+  lucy:
+    image: project-lucy:incident-f5f2eb95
+    volumes:
+      - lucy-rsr-incident-data:/data/lucy
+  lucy-data-init:
+    image: project-lucy:incident-f5f2eb95
+    volumes:
+      - lucy-rsr-incident-data:/data/lucy
+volumes:
+  lucy-rsr-incident-data:
+    name: lucy-rsr-incident-data

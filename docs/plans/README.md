@@ -4,7 +4,7 @@ This directory stores repository-level implementation plans that are not scoped 
 
 | Plan | Purpose |
 |---|---|
-| [角色权限保存期间的主路径可用性与自愈归因 Plan](lucy-20261130-role-save-resilience-plan.md) | REQ-0141，S1｜草案，待评审、终稿确权和开发授权。[Spec](../specs/lucy-20261130-role-save-resilience-spec.md) · [场景 UAT](../qa/uat/suites/role-save-resilience/suite.md)。 |
+| [角色权限保存期间的主路径可用性与自愈归因 Plan](lucy-20261130-role-save-resilience-plan.md) | REQ-0141，S3｜v1.0。开发授权已获得（委托人 2026-11-30 明示「授权 REQ-0141」，同批终稿确权）。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261130-role-save-resilience-spec.md) · [场景 UAT](../qa/uat/suites/role-save-resilience/suite.md)。 |
 | [Target-3M 规模基线扩档基建 Plan（MVP）](lucy-20261130-target-3m-scale-perf-test-infra-plan.md) | REQ-0138（P0，测试基建）。**S5｜功能合同已收口**｜v1.0；2C／2Gi 无 RELAX check／ensure PASS；≠ 消费者 UAT PASS；≠ 可上线。[收口](../reviews/2026-11-30-req0138-s5-closure-record.md) · 配对 [Spec](../specs/lucy-20261130-target-3m-scale-perf-test-infra-spec.md)。 |
 | [WebUI 大目录 Role 配置防卡死与 N+1 消除 Plan](lucy-20261130-large-catalog-role-config-ui-perf-plan.md) | REQ-0131（P0）。S3-in-progress｜v1.0；**开发授权已获得**（2026-11-30）；Task 1–4 实现中；`UAT-PDS-08`（NOT RUN；缺 `target-3m`＝BLOCKED）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线。配对 [Spec](../specs/lucy-20261130-large-catalog-role-config-ui-perf-spec.md)。 |
 | [大目录配置写期间 WebUI 零 503 与目录 I/O 降噪 Plan](lucy-20261130-write-window-zero-503-and-io-relief-plan.md) | REQ-0132（P0）。S3｜v1.0；终稿已确权＋**开发授权已获得**（2026-11-30）；Task 1–5 实现进行中；`UAT-SUITE-WRITE-WINDOW-ZERO-503` NOT RUN；≠ 功能合同收口；≠ UAT PASS；≠ 可上线。配对 [Spec](../specs/lucy-20261130-write-window-zero-503-and-io-relief-spec.md)。 |

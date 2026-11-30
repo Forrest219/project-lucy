@@ -1,0 +1,16 @@
+{"event":"arm2p-start"}
+{"kind":"arm2p-during-hold-1","ms":102,"status":200,"state":"fresh","hasBody":true}
+{"kind":"arm2p-during-hold-2","ms":207,"status":200,"state":"fresh","hasBody":true}
+{"kind":"arm2p-during-hold-3","ms":102,"status":200,"state":"fresh","hasBody":true}
+{"event":"arm2p-released"}
+{"kind":"arm2p-after-release","ms":101,"status":200,"state":"fresh","hasBody":true}
+{"kind":"arm2p-converged","ms":102,"status":200,"state":"fresh","hasBody":true}
+{"event":"arm3-start-build-hold"}
+{"event":"role-patched","status":200}
+{"kind":"arm3-during-build-hold-1","ms":10005,"status":200,"state":"pending","reason":"build_wait_timeout","hasBody":false}
+{"kind":"arm3-during-build-hold-2","ms":10009,"status":200,"state":"pending","reason":"build_wait_timeout","hasBody":false}
+{"event":"arm3-released"}
+{"kind":"arm3-after-release-1","ms":10006,"status":200,"state":"pending","reason":"build_wait_timeout","hasBody":false}
+{"kind":"arm3-after-release-2","ms":10006,"status":200,"state":"pending","reason":"build_wait_timeout","hasBody":false}
+{"event":"done"}
+{"kind":"arm3-recover-0","ms":133,"status":200,"state":"fresh","hasBody":true}

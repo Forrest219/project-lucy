@@ -1,6 +1,8 @@
 # Runs — UAT-SUITE-ROLE-SAVE-RESILIENCE
 
-尚无正式跑次。起草和审阅记录见 [INDEX](../../../INDEX.md) 与配对 Spec。后续每次按 `YYYY-MM-DD-<executor>-rsr.md` 登记，逐个记实际版本与状态，改前反例和候选结果分别保留。
+- [20261130-2400-rsrr03](20261130-2400-rsrr03.md) — RSR-03 三臂（候选 `d4395934`/dirty）：臂 1 调度迟到 PASS＋findings、臂 3 构建迟到 PASS、臂 2 越窗子断言 BLOCKED（注入器天花板）；事故镜像 `f5f2eb95` 与事故栈 `lucy-rsr-incident` 就绪未回放。
+- [20261130-2330-r0](20261130-2330-r0.md) — RSR-R0 校准（候选臂 `project-lucy:rsr-20261130`，`d4395934`/dirty）：target-3m PASS、纯 MCP 金样与工具级拒绝/对照双向成立、前台 Chrome 可操作、空闲 60s 采样零 503。RSR-01～06 当时尚未开跑。
+
 
 ## 证据清单
 
