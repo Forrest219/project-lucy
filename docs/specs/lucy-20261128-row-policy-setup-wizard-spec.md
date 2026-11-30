@@ -17,7 +17,7 @@
 - 层级：功能合同
 - 本条承诺：治理方可通过行权限视图 CTA 完成「谁→表→取值」并向导一键落库（专用 Role + 替换 Agent 角色）；dryRun-first；半成功可诊断。
 - 本条出口：SC-01–SC-18（组件／接口测）；`lint:terminology` 无新增禁用词；`navigation.ts` 无新增侧栏项。
-- 不在本条出口：浏览器 UAT 套件、客户部署、P1-29 硬存在性、新建 Agent、多表、侧栏新菜单。用户场景浏览器冒烟（另案登记，不挡本条已收口史实；**不重开本条 S5**）。大目录向导流畅度归 [REQ-0131](../backlog/entries/REQ-0131-large-catalog-role-config-ui-perf.md)／`UAT-PDS-08`，**不回写本条必做压力档**。
+- 不在本条出口：浏览器 UAT 套件、客户部署、P1-29 硬存在性、新建 Agent、多表、侧栏新菜单。用户场景浏览器冒烟另案＝[`UAT-SUITE-ROW-POLICY-UX-BROWSER-SMOKE`](../qa/uat/suites/row-policy-ux-browser-smoke/suite.md)（lean；INDEX **NOT RUN**；[缺口台账](../reviews/2026-11-30-s5-browser-dimension-gap.md)）；不挡本条已收口史实；**不重开本条 S5**。大目录向导流畅度归 [REQ-0131](../backlog/entries/REQ-0131-large-catalog-role-config-ui-perf.md)／`UAT-PDS-08`，**不回写本条必做压力档**。
 - 上线关系：本条收口不表示可上线
 
 ## Terminology Compliance

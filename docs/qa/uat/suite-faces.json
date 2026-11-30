@@ -226,6 +226,17 @@
         "reason": "预算触顶自动续窗／不断用语义；问询热路径时延归 UAT-MIP 专属档判定"
       }
     },
+    "UAT-SUITE-ROW-POLICY-UX-BROWSER-SMOKE": {
+      "dir": "row-policy-ux-browser-smoke",
+      "faces": [
+        "webui"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "行权限配置 UX lean 浏览器冒烟（REQ-0129／0130 另案）；非问询热路径；问询时延归 UAT-MIP"
+      }
+    },
     "UAT-SUITE-ROW-POLICY-AUTO": {
       "dir": "row-policy-automatic-enforcement",
       "faces": [

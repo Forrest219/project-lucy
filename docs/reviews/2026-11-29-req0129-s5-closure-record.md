@@ -31,7 +31,7 @@ Test Files  3 passed (3)   Tests  57 passed (57)
 ## 二、状态与镜像
 
 - Spec／Plan／需求池／plans README／e2e 勾连表：**S4 → S5**（本记录为现值锚点）。
-- 测试台：本条出口**无浏览器 UAT 套件**（`not_registered`）；组件测为合同证据；不登记、不主张任何 UAT PASS。
+- 测试台：本条**功能合同出口**无浏览器 UAT（组件测为合同证据；不主张浏览器／用户场景 UAT PASS）。浏览器维另案已登记 [`UAT-SUITE-ROW-POLICY-UX-BROWSER-SMOKE`](../qa/uat/suites/row-policy-ux-browser-smoke/suite.md)（lean；INDEX **NOT RUN**；[缺口台账](2026-11-30-s5-browser-dimension-gap.md)）；**不重开**本条 S5。
 
 ## 三、边界与遗留
 
@@ -42,4 +42,4 @@ Test Files  3 passed (3)   Tests  57 passed (57)
 
 ## 四、2026-11-30 表述修订
 
-仅加粗「**≠ 用户场景 UAT PASS**」与闭口「浏览器冒烟另案／不重开 S5」表述；**阶段仍为 S5**；不重开 SC、不增必做浏览器／压力门。
+仅加粗「**≠ 用户场景 UAT PASS**」与闭口「浏览器冒烟另案／不重开 S5」表述；**阶段仍为 S5**；不重开 SC、不增必做浏览器／压力门。同日另案套件已挂 INDEX（见上节测试台指针）。

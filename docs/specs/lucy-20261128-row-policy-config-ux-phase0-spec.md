@@ -17,7 +17,7 @@
 - 层级：功能合同
 - 本条承诺：Phase 0 四项呈现／空态诚实（见 §4）；不改拦截代数。
 - 本条出口：SC-01–SC-10（组件测试）；`lint:terminology` 无新增禁用词。
-- 不在本条出口：任务向导、导航 IA、取值存在性、浏览器 E2E、客户部署。用户场景浏览器冒烟（另案登记，不挡本条已收口史实；**不重开本条 S5**）。
+- 不在本条出口：任务向导、导航 IA、取值存在性、浏览器 E2E、客户部署。用户场景浏览器冒烟另案＝[`UAT-SUITE-ROW-POLICY-UX-BROWSER-SMOKE`](../qa/uat/suites/row-policy-ux-browser-smoke/suite.md)（lean；INDEX **NOT RUN**；[缺口台账](../reviews/2026-11-30-s5-browser-dimension-gap.md)）；不挡本条已收口史实；**不重开本条 S5**。
 - 上线关系：本条收口不表示可上线
 
 ## Terminology Compliance
