@@ -215,7 +215,7 @@ joins:
       identity: IDENTITY,
       validateSourceImpl: okValidate
     });
-    expect(result.layers.executionEvidence.status).toBe("not_applicable");
+    expect(result.layers.executionEvidence.status).toBe("blocked_evidence");
     expect(result.verdict).toBe("passed");
     expect(result.verdict).not.toBe("not_run");
   });

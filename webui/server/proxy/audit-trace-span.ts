@@ -184,7 +184,12 @@ function matchReasonCode(reason: string, outcome: string, errorDetail: string): 
   if (outcome === "budget_stop" || (BUDGET_REASONS.has(reason) && outcome !== "denied")) return "budget_stopped";
   if (CONTINUATION_DECLARATION_REJECTIONS.has(reason)) return "continuation_rejected";
   if (reason === "cancelled" || reason === "execution_cancelled") return "cancelled";
-  if (reason === "timeout" || reason === "query_concurrency_exceeded" || errorDetail.includes("Timeout")) return "timeout";
+  if (
+    reason === "timeout" ||
+    reason === "query_concurrency_exceeded" ||
+    reason === "question_budget_concurrency_exceeded" ||
+    errorDetail.includes("Timeout")
+  ) return "timeout";
   const namedTableRequired = reason.startsWith("explicit_table_required:") && reason !== "explicit_table_required:<empty>";
   if (
     ACL_DENIAL_REASONS.has(reason) ||
