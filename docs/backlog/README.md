@@ -23,7 +23,7 @@
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
 | REQ-0139 | — | 需求 | P2 | 状态外置（PostgreSQL）、控制面/数据面多副本分离与 KTX 引擎池化（条件触发，暂缓开发） | S1｜ | — | [正文](entries/REQ-0139-state-externalization-and-multi-replica-ha.md) |
-| REQ-0138 | — | 需求 | P0 | Target-3M 规模基线扩档、双档容量测绘与 Role 页 DOM 压测基建 | S1｜ | — | [正文](entries/REQ-0138-target-3m-scale-perf-test-infra.md) |
+| REQ-0138 | — | 需求 | P0 | Target-3M 规模基线扩档、双档容量测绘与 Role 页 DOM 压测基建 | **S5｜功能合同已收口** | — | [正文](entries/REQ-0138-target-3m-scale-perf-test-infra.md) · [Spec](../specs/lucy-20261130-target-3m-scale-perf-test-infra-spec.md) · [Plan](../plans/lucy-20261130-target-3m-scale-perf-test-infra-plan.md) · [收口](../reviews/2026-11-30-req0138-s5-closure-record.md) |
 | REQ-0137 | — | 需求 | P1 | RLS 受保护表分析型查询形态受控扩展（独立安全变更） | S1｜ | — | [正文](entries/REQ-0137-rls-controlled-analytical-query-shapes.md) |
 | REQ-0136 | — | 需求 | P1 | 审计/追踪写入异步化与热冷分层归档 | S1｜ | — | [正文](entries/REQ-0136-audit-trace-async-writer-and-tiering.md) |
 | REQ-0135 | — | 需求 | P1 | 宽权限 Agent `Visible Scope` 摘要模式与长追问墙钟韧性 | S1｜ | — | [正文](entries/REQ-0135-visible-scope-summary-and-long-followup-wall.md) |

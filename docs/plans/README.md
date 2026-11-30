@@ -4,6 +4,7 @@ This directory stores repository-level implementation plans that are not scoped 
 
 | Plan | Purpose |
 |---|---|
+| [Target-3M 规模基线扩档基建 Plan（MVP）](lucy-20261130-target-3m-scale-perf-test-infra-plan.md) | REQ-0138（P0，测试基建）。**S5｜功能合同已收口**｜v1.0；2C／2Gi 无 RELAX check／ensure PASS；≠ 消费者 UAT PASS；≠ 可上线。[收口](../reviews/2026-11-30-req0138-s5-closure-record.md) · 配对 [Spec](../specs/lucy-20261130-target-3m-scale-perf-test-infra-spec.md)。 |
 | [WebUI 大目录 Role 配置防卡死与 N+1 消除 Plan](lucy-20261130-large-catalog-role-config-ui-perf-plan.md) | REQ-0131（P0）。S3-in-progress｜v1.0；**开发授权已获得**（2026-11-30）；Task 1–4 实现中；`UAT-PDS-08`（NOT RUN；缺 `target-3m`＝BLOCKED）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线。配对 [Spec](../specs/lucy-20261130-large-catalog-role-config-ui-perf-spec.md)。 |
 | [审计证据主链 A1：合同与导出纪律 Plan](lucy-20261129-audit-evidence-chain-a1-plan.md) | REQ-0127（P1）。S5｜v1.0。**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-req0127-s5-closure-record.md)）；测试台 PASS（wave2＋gapclose）；≠ 可上线。配对 [Spec](../specs/lucy-20261129-audit-evidence-chain-a1-spec.md) · [UAT](../qa/uat/suites/audit-evidence-chain-a1/suite.md) · [设计](../design/design-2026-11-29-audit-evidence-chain-a1.md) · [对抗](../reviews/2026-11-29-req0127-audit-evidence-chain-a1-adversarial-review.md)。 |
 | [WebUI 设计系统强制落地与受限原语库 Plan](lucy-20261128-design-system-enforcement-and-primitives-plan.md) | REQ-0123。S5｜功能合同已收口（2026-11-29）。正式 UAT PASS；[收口](../reviews/2026-11-29-req0123-s5-closure-record.md)。≠ 可上线。配对 [Spec](../specs/lucy-20261128-design-system-enforcement-and-primitives-spec.md)。 |

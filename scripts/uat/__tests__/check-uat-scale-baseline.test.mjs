@@ -7,6 +7,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  collectTarget3mResults,
   evaluateBoundaryShapes,
   evaluatePerfIdentityConfig,
   extractConnections,
@@ -17,6 +18,9 @@ import {
   normalizeTokenMap,
   parseArgs,
   perfOptions,
+  TARGET_3M,
+  countRoleExplicitTables,
+  countScopedRlsTables,
 } from "../check-uat-scale-baseline.mjs";
 
 // ---- 夹具：全绿 access.yaml（200 角色 / 550 Agent / 50 压测身份） -------------
@@ -237,6 +241,8 @@ test("parseArgs：默认／strict／两种 profile 写法／未知参数与未�
   assert.deepEqual(parseArgs(["--profile=mcp-perf"]), { strict: false, profile: "mcp-perf" });
   assert.deepEqual(parseArgs(["--profile", "customer-stability"]), { strict: false, profile: "customer-stability" });
   assert.deepEqual(parseArgs(["--profile=customer-stability"]), { strict: false, profile: "customer-stability" });
+  assert.deepEqual(parseArgs(["--profile", "target-3m"]), { strict: false, profile: "target-3m" });
+  assert.deepEqual(parseArgs(["--profile=target-3m"]), { strict: false, profile: "target-3m" });
   assert.ok(parseArgs(["--profile", "bogus"]).error);
   assert.ok(parseArgs(["--bogus"]).error);
   assert.ok(parseArgs(["--profile"]).error);
@@ -717,4 +723,159 @@ test("customer-stability profile：连接/Schema/表数不足或未限制容器�
   assert.match(rowOf(out, "CUST-STAB 跨源表合计"), /\| FAIL/);
   assert.match(rowOf(out, "CUST-STAB 容器内存上限"), /\| FAIL/);
   assert.match(rowOf(out, "CUST-STAB 容器 CPU 上限"), /\| FAIL/);
+});
+
+// ---- target-3m profile（§1.3／REQ-0138） --------------------------------------
+
+function target3mConfig() {
+  const config = greenConfig();
+  const wideNames = Array.from({ length: 2800 }, (_, i) => `t_${String(i + 1).padStart(5, "0")}`);
+  const rlsNames = wideNames.slice(0, 200);
+  config.roles.uat_role_wide_3k = {
+    description: "UAT target-3m wide role",
+    permission_model_version: 2,
+    allow: {
+      connections: ["uat_scale_mysql"],
+      tableSelectors: [
+        {
+          connection: "uat_scale_mysql",
+          schema: "uat_scale_mysql",
+          names: wideNames,
+          row_access: "all",
+        },
+        ...rlsNames.map((name) => ({
+          connection: "uat_scale_mysql",
+          schema: "uat_scale_mysql",
+          names: [name],
+          row_access: "scoped",
+          row_policy: { predicates: [{ field: "c0", op: "eq", value: 1 }] },
+        })),
+      ],
+      tools: ["lucy_catalog", "lucy_query"],
+    },
+  };
+  // Fix: can't have both all and scoped on same tables in overlapping selectors easily.
+  // Use single selector with scoped for first 200 and a second all for rest — simpler:
+  config.roles.uat_role_wide_3k.allow.tableSelectors = [
+    {
+      connection: "uat_scale_mysql",
+      schema: "uat_scale_mysql",
+      names: wideNames.slice(0, 200),
+      row_access: "scoped",
+      row_policy: { predicates: [{ field: "c0", op: "eq", value: 1 }] },
+    },
+    {
+      connection: "uat_scale_mysql",
+      schema: "uat_scale_mysql",
+      names: wideNames.slice(200),
+      row_access: "all",
+    },
+  ];
+  config.roles.uat_role_catalog_bound = {
+    description: "UAT catalog_bound",
+    permission_model_version: 2,
+    allow: {
+      source_scope: "catalog_bound",
+      connections: ["uat_scale_mysql"],
+      tools: ["lucy_catalog", "lucy_query"],
+    },
+  };
+  config.roles.uat_role_small = {
+    description: "UAT small role",
+    permission_model_version: 2,
+    allow: {
+      connections: ["uat_scale_mysql"],
+      tableSelectors: [{
+        connection: "uat_scale_mysql",
+        schema: "uat_scale_mysql",
+        names: wideNames.slice(0, 20),
+        row_access: "all",
+      }],
+      tools: ["lucy_catalog", "lucy_query"],
+    },
+  };
+  return config;
+}
+
+test("countRoleExplicitTables／countScopedRlsTables：宽 Role 与 RLS 计数", () => {
+  const config = target3mConfig();
+  assert.equal(countRoleExplicitTables(config.roles.uat_role_wide_3k), 2800);
+  assert.equal(countScopedRlsTables(config), 200);
+  assert.equal(TARGET_3M.minEnabledTables, 3200);
+  assert.equal(TARGET_3M.wideRoleId, "uat_role_wide_3k");
+});
+
+test("target-3m profile：水位与夹具齐备时 exit 0", async () => {
+  const config = target3mConfig();
+  const deps = greenDeps({
+    env: {},
+    readAccessConfig: () => config,
+    readKtxConnectionIds: () => Array.from({ length: 12 }, (_, i) => `c${i + 1}`),
+    countConfiguredSchemas: () => 40,
+    countEnabledTables: () => 3200,
+    countWikiFiles: () => 500,
+    countSkillsLoader: () => 120,
+    countTraceEvidenceRows: () => 550000,
+    baseAuditCounts: () => ({ total: 1000000, win30: 200000, active: 500 }),
+    containerResourceLimits: () => ({ memoryBytes: 2 * 1024 * 1024 * 1024, nanoCpus: 2 * 1e9 }),
+    mysql: (sql) => {
+      if (sql.includes("information_schema.tables")) return "3200";
+      if (sql.includes("information_schema.columns")) return "1000";
+      if (sql.includes("dataforai.superstore_orders")) return "1000";
+      if (sql.includes("dataforai.superstore_returns")) return "60";
+      if (sql.includes("dataforai.superstore_people")) return "4";
+      throw new Error(`unexpected mysql: ${sql}`);
+    },
+  });
+  const { code, out } = await runMain(["--profile", "target-3m"], deps);
+  assert.equal(code, 0, out);
+  assert.match(rowOf(out, "T3M 数据连接数"), /\| PASS/);
+  assert.match(rowOf(out, "T3M Schema 数"), /\| PASS/);
+  assert.match(rowOf(out, "T3M 启用表数"), /\| PASS/);
+  assert.match(rowOf(out, "T3M RLS 受保护表"), /\| PASS/);
+  assert.match(rowOf(out, "T3M 宽 Role 授权表"), /\| PASS/);
+  assert.match(rowOf(out, "T3M catalog_bound Role"), /\| PASS/);
+  assert.match(rowOf(out, "T3M 小 Role"), /\| PASS/);
+  assert.match(rowOf(out, "T3M Wiki 页数"), /\| PASS/);
+  assert.match(rowOf(out, "T3M Skill 数"), /\| PASS/);
+  assert.match(rowOf(out, "T3M 审计行"), /\| PASS/);
+  assert.match(rowOf(out, "T3M 追踪行"), /\| PASS/);
+  assert.match(rowOf(out, "T3M 容器内存上限"), /\| PASS/);
+  assert.match(rowOf(out, "T3M 容器 CPU 上限"), /\| PASS/);
+});
+
+test("target-3m profile：缺宽 Role／启用表／追踪行时 exit 1", async () => {
+  const deps = greenDeps({
+    env: {},
+    countEnabledTables: () => 100,
+    countTraceEvidenceRows: () => 10,
+    countWikiFiles: () => 300,
+    countSkillsLoader: () => 100,
+    readKtxConnectionIds: () => ["a", "b"],
+    countConfiguredSchemas: () => 5,
+    containerResourceLimits: () => ({ memoryBytes: 2 * 1024 * 1024 * 1024, nanoCpus: 2 * 1e9 }),
+  });
+  const { code, out } = await runMain(["--profile=target-3m"], deps);
+  assert.equal(code, 1, out);
+  assert.match(rowOf(out, "T3M 启用表数"), /\| FAIL/);
+  assert.match(rowOf(out, "T3M 宽 Role 授权表"), /\| FAIL/);
+  assert.match(rowOf(out, "T3M 追踪行"), /\| FAIL/);
+});
+
+test("collectTarget3mResults：纯函数在缺口时返回 FAIL 行", () => {
+  const rows = collectTarget3mResults(
+    {
+      readKtxConnectionIds: () => ["x"],
+      countConfiguredSchemas: () => 1,
+      countEnabledTables: () => 10,
+      countWikiFiles: () => 10,
+      countSkillsLoader: () => 10,
+      countTraceEvidenceRows: () => 0,
+      containerResourceLimits: () => ({ memoryBytes: 0, nanoCpus: 0 }),
+      readAccessConfig: () => ({ roles: {} }),
+      baseAuditCounts: () => ({ total: 0 }),
+    },
+    { accessConfig: { roles: {} }, wikiFiles: 10, skillCount: 10 },
+  );
+  assert.ok(rows.some((r) => r.dim.startsWith("T3M") && r.status === "FAIL"));
 });

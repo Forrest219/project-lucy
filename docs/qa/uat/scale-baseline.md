@@ -85,7 +85,7 @@
 
 ### 1.3 未来 3 个月目标生产规模档（`target-3m`，归属 `REQ-0138`）
 
-> 登记于 2026-11-30（委托人批准 UAT 分层方案，将未来 3 个月生产水位前置为规模敏感型 Spec 的收口防线）。本档位叠加于 §1／§1.1／§1.2 之上，**不降低**任何既有下限；对应机器断言扩展（`scripts/uat/check-uat-scale-baseline.mjs --profile target-3m`）归 `REQ-0138`，未获测试基建开发授权前依赖该自动断言的用例须手核计数或记 `BLOCKED`。
+> 登记于 2026-11-30（委托人批准 UAT 分层方案，将未来 3 个月生产水位前置为规模敏感型 Spec 的收口防线）。本档位叠加于 §1／§1.1／§1.2 之上，**不降低**任何既有下限；机器断言／ensure 归 [`REQ-0138` MVP Spec](../../specs/lucy-20261130-target-3m-scale-perf-test-infra-spec.md)（**S5｜功能合同已收口**｜v1.0；[收口](../../reviews/2026-11-30-req0138-s5-closure-record.md)）。入口：`npm run uat:scale-baseline:ensure:target-3m`／`npm run uat:scale-baseline:check:target-3m`。正式门禁须 **2C／2Gi**（`docker-compose.customer-stability.yml`）且**勿**设 `UAT_T3M_RELAX_RESOURCE`。
 
 | 维度 | `target-3m` 下限 | 计数口径与核验方式 |
 |---|---:|---|
@@ -121,13 +121,15 @@
 ```bash
 npm run uat:scale-baseline            # 只读 COUNT，逐项 EXPECTED/ACTUAL
 node scripts/uat/check-uat-scale-baseline.mjs --strict   # SKIPPED（如 Hive 未起）也判非零退出
+npm run uat:scale-baseline:check:target-3m   # §1.3／REQ-0138（须已灌 target-3m）
 ```
 
 **推荐入口（幂等，避免每次手工初始化）**：
 
 ```bash
-npm run demo:upgrade:scale            # 平滑升级镜像后 ensure 水位；已达标则跳过
-npm run uat:scale-baseline:ensure     # 仅 ensure（栈须已 healthy）；--force 强制重灌
+npm run demo:upgrade:scale            # 平滑升级镜像后 ensure §1 水位；已达标则跳过
+npm run uat:scale-baseline:ensure     # 仅 ensure §1（栈须已 healthy）；--force 强制重灌
+npm run uat:scale-baseline:ensure:target-3m   # REQ-0138：ensure §1.3（断言＋造数＋marker profile=target-3m）
 ```
 
 - 默认 **lean demo 模板不变**；规模档是显式 opt-in（`--scale`／`demo:upgrade:scale`），不是默认 seed。

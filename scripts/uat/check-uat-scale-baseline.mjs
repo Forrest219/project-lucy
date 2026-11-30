@@ -21,6 +21,8 @@
  *   - `--profile customer-stability`：追加 §1.2 客户超标稳定性基线（连接／
  *     Schema／跨源表／容器 CPU·内存上限）。常规伴随哨兵门禁由
  *     `stability-sentinel.mjs --mode=gate` 单独执行，本脚本不内嵌。
+ *   - `--profile target-3m`：追加 §1.3 未来 3 个月目标生产规模档（REQ-0138）：
+ *     连接／Schema／启用表／RLS／宽 Role 夹具／Wiki·Skill·审计·追踪／2C·2Gi。
  *
  * profile 身份口径：access.yaml 中 id 以 UAT_MCP_PERF_AGENT_PREFIX（默认
  * uat_perf_）开头的 Agent。运行时凭据从仓外 0600 JSON 文件注入
@@ -38,13 +40,37 @@ import { pathToFileURL } from "node:url";
 
 // ---- 参数与环境 -------------------------------------------------------------
 
-const PROFILES = new Set(["mcp-perf", "customer-stability"]);
+const PROFILES = new Set(["mcp-perf", "customer-stability", "target-3m"]);
 
 /** §1.2 customer-stability 下限／红线（与 scale-baseline.md 同步，不得降低）。 */
 const CUST_STAB = Object.freeze({
   minConnections: 10,
   minSchemas: 30,
   minTables: 3500,
+  maxMemoryBytes: 2 * 1024 * 1024 * 1024,
+  maxNanoCpus: 2 * 1e9,
+});
+
+/** §1.3 target-3m 下限／夹具 id（与 scale-baseline.md／REQ-0138 Spec 同步，不得降低）。 */
+export const TARGET_3M = Object.freeze({
+  minConnections: 12,
+  minSchemas: 40,
+  minEnabledTables: 3200,
+  minRlsTables: 200,
+  minRoles: 200,
+  minAgents: 500,
+  minTokens: 1500,
+  minWiki: 500,
+  minSkills: 120,
+  minAuditRows: 1_000_000,
+  minTraceRows: 550_000,
+  wideRoleId: "uat_role_wide_3k",
+  catalogBoundRoleId: "uat_role_catalog_bound",
+  smallRoleId: "uat_role_small",
+  wideTablesMin: 2500,
+  wideTablesMax: 3000,
+  smallTablesMin: 10,
+  smallTablesMax: 50,
   maxMemoryBytes: 2 * 1024 * 1024 * 1024,
   maxNanoCpus: 2 * 1e9,
 });
@@ -66,12 +92,48 @@ export function parseArgs(argv) {
     if (a === "--strict") strict = true;
     else if (a === "--profile") profile = argv[++i] ?? "";
     else if (a.startsWith("--profile=")) profile = a.slice("--profile=".length);
-    else return { error: `未知参数：${a}（支持 --strict、--profile mcp-perf|customer-stability）` };
+    else return { error: `未知参数：${a}（支持 --strict、--profile mcp-perf|customer-stability|target-3m）` };
   }
   if (profile !== null && !PROFILES.has(profile)) {
-    return { error: `未知 profile：${profile || "(空)"}（可选：mcp-perf、customer-stability）` };
+    return { error: `未知 profile：${profile || "(空)"}（可选：mcp-perf、customer-stability、target-3m）` };
   }
   return { strict, profile };
+}
+
+/** Role 显式授权表数（tableSelectors.names 去重合计；prefix 选择器不计本断言）。 */
+export function countRoleExplicitTables(role) {
+  const names = new Set();
+  const sels = role?.allow?.tableSelectors;
+  if (!Array.isArray(sels)) return 0;
+  for (const s of sels) {
+    if (!s || typeof s !== "object") continue;
+    if (typeof s.prefix === "string" && s.prefix) continue;
+    const list = Array.isArray(s.names) ? s.names : [];
+    for (const n of list) {
+      if (typeof n === "string" && n) names.add(`${s.connection || ""}/${s.schema || ""}/${n}`);
+    }
+  }
+  return names.size;
+}
+
+/** 跨 Role 去重的 `row_access: scoped` 受保护表数。 */
+export function countScopedRlsTables(configOrRoles) {
+  const roles = configOrRoles?.roles && typeof configOrRoles.roles === "object"
+    ? configOrRoles.roles
+    : (configOrRoles && typeof configOrRoles === "object" ? configOrRoles : {});
+  const keys = new Set();
+  for (const role of Object.values(roles)) {
+    const sels = role?.allow?.tableSelectors;
+    if (!Array.isArray(sels)) continue;
+    for (const s of sels) {
+      if (!s || s.row_access !== "scoped") continue;
+      const list = Array.isArray(s.names) ? s.names : [];
+      for (const n of list) {
+        if (typeof n === "string" && n) keys.add(`${s.connection || ""}/${s.schema || ""}/${n}`);
+      }
+    }
+  }
+  return keys.size;
 }
 
 /** MCP-PERF profile 可调项（均有默认值；标识符类做白名单校验，拒绝 LIKE/路径注入）。 */
@@ -287,6 +349,41 @@ function createRealDeps(env = process.env) {
         "console.log(n);}",
       ].join("");
       return Number(lucyNode(js));
+    },
+    /** §1.3：ktx.yaml 各连接 `enabled_tables` 去重合计。 */
+    countEnabledTables() {
+      const js = [
+        'const y=require("/app/node_modules/yaml"),fs=require("fs");',
+        'const c=y.parse(fs.readFileSync("/data/lucy/ktx.yaml","utf8"))||{};',
+        "const set=new Set();",
+        "for(const conn of Object.values((c&&c.connections)||{})){",
+        "const et=Array.isArray(conn.enabled_tables)?conn.enabled_tables:[];",
+        "for(const t of et){if(typeof t===\"string\"&&t)set.add(t);}",
+        "}",
+        "console.log(set.size);",
+      ].join("");
+      return Number(lucyNode(js));
+    },
+    /** §1.3：追踪行 = audit.sqlite 中 trace_events + evidence_events（缺表记 0）。 */
+    countTraceEvidenceRows() {
+      const js = [
+        'const Database=require("better-sqlite3");',
+        'const path="/data/lucy/.ktx-ui/audit.sqlite";',
+        "let n=0;",
+        "try{",
+        "const db=new Database(path,{readonly:true,fileMustExist:true});",
+        "for(const t of [\"trace_events\",\"evidence_events\"]){",
+        "try{n+=Number(db.prepare(`SELECT COUNT(*) c FROM ${t}`).get().c)||0;}catch{}",
+        "}",
+        "db.close();",
+        "}catch{}",
+        "console.log(n);",
+      ].join("");
+      try {
+        return Number(lucyNode(js)) || 0;
+      } catch {
+        return 0;
+      }
     },
     /** §1.2 容器资源上限：Docker HostConfig.Memory / NanoCpus（0＝未限制）。 */
     containerResourceLimits() {
@@ -952,6 +1049,151 @@ export function collectCustomerStabilityResults(deps, ctx, floors = CUST_STAB) {
   return results;
 }
 
+/**
+ * §1.3 target-3m（REQ-0138）：连接／Schema／启用表／RLS／宽 Role 夹具／
+ * Wiki·Skill 抬档／审计·追踪硬门禁／2C·2Gi。
+ */
+export function collectTarget3mResults(deps, ctx = {}, floors = TARGET_3M) {
+  const results = [];
+  const record = (dim, floor, actual, status, note) => {
+    results.push({ dim, floor, actual, status, note: note || "" });
+  };
+
+  const connections = deps.readKtxConnectionIds?.() ?? [];
+  const connN = Array.isArray(connections) ? connections.length : 0;
+  record(
+    "T3M 数据连接数",
+    `>=${floors.minConnections}`,
+    connN,
+    connN >= floors.minConnections ? "PASS" : "FAIL",
+    "ktx.yaml connections 键数",
+  );
+
+  const schemaN = Number(deps.countConfiguredSchemas?.() ?? 0);
+  record(
+    "T3M Schema 数",
+    `>=${floors.minSchemas}`,
+    schemaN,
+    schemaN >= floors.minSchemas ? "PASS" : "FAIL",
+    "semantic-layer/<conn>/_schema/*.yaml",
+  );
+
+  const enabledN = Number(deps.countEnabledTables?.() ?? 0);
+  record(
+    "T3M 启用表数",
+    `>=${floors.minEnabledTables}`,
+    enabledN,
+    enabledN >= floors.minEnabledTables ? "PASS" : "FAIL",
+    "ktx.yaml enabled_tables 去重",
+  );
+
+  const config = ctx.accessConfig || deps.readAccessConfig?.() || { roles: {}, users: [] };
+  const roles = config.roles || {};
+  const users = Array.isArray(config.users) ? config.users : [];
+  const roleN = Object.keys(roles).length;
+  const agentN = users.length;
+  const tokenN = users.reduce((s, u) => s + ((u.tokens || []).length), 0);
+  record("T3M 正式角色数", `>=${floors.minRoles}`, roleN, roleN >= floors.minRoles ? "PASS" : "FAIL");
+  record("T3M 配置 Agent", `>=${floors.minAgents}`, agentN, agentN >= floors.minAgents ? "PASS" : "FAIL");
+  record("T3M 凭据总量", `>=${floors.minTokens}`, tokenN, tokenN >= floors.minTokens ? "PASS" : "FAIL");
+
+  const rlsN = countScopedRlsTables(config);
+  record(
+    "T3M RLS 受保护表",
+    `>=${floors.minRlsTables}`,
+    rlsN,
+    rlsN >= floors.minRlsTables ? "PASS" : "FAIL",
+    "row_access=scoped 去重表",
+  );
+
+  const wide = roles[floors.wideRoleId];
+  const wideN = wide ? countRoleExplicitTables(wide) : 0;
+  const wideOk = wideN >= floors.wideTablesMin && wideN <= floors.wideTablesMax;
+  record(
+    "T3M 宽 Role 授权表",
+    `${floors.wideTablesMin}–${floors.wideTablesMax}（${floors.wideRoleId}）`,
+    wide ? wideN : "缺失",
+    wide && wideOk ? "PASS" : "FAIL",
+  );
+
+  const cb = roles[floors.catalogBoundRoleId];
+  const cbOk = Boolean(cb?.allow?.source_scope === "catalog_bound");
+  record(
+    "T3M catalog_bound Role",
+    floors.catalogBoundRoleId,
+    cbOk ? "ok" : "缺失或未绑定",
+    cbOk ? "PASS" : "FAIL",
+  );
+
+  const small = roles[floors.smallRoleId];
+  const smallN = small ? countRoleExplicitTables(small) : 0;
+  const smallOk = smallN >= floors.smallTablesMin && smallN <= floors.smallTablesMax;
+  record(
+    "T3M 小 Role",
+    `${floors.smallTablesMin}–${floors.smallTablesMax}（${floors.smallRoleId}）`,
+    small ? smallN : "缺失",
+    small && smallOk ? "PASS" : "FAIL",
+  );
+
+  const wikiN = Number(deps.countWikiFiles?.() ?? ctx.wikiFiles ?? 0);
+  const skillN = Number(deps.countSkillsLoader?.() ?? ctx.skillCount ?? 0);
+  record("T3M Wiki 页数", `>=${floors.minWiki}`, wikiN, wikiN >= floors.minWiki ? "PASS" : "FAIL");
+  record("T3M Skill 数", `>=${floors.minSkills}`, skillN, skillN >= floors.minSkills ? "PASS" : "FAIL");
+
+  let auditTotal = 0;
+  try {
+    auditTotal = Number(deps.baseAuditCounts?.()?.total ?? 0);
+  } catch {
+    auditTotal = 0;
+  }
+  record(
+    "T3M 审计行",
+    `>=${floors.minAuditRows}`,
+    auditTotal,
+    auditTotal >= floors.minAuditRows ? "PASS" : "FAIL",
+    "相对 §1 WARN，本档硬 FAIL",
+  );
+
+  const traceN = Number(deps.countTraceEvidenceRows?.() ?? 0);
+  record(
+    "T3M 追踪行",
+    `>=${floors.minTraceRows}`,
+    traceN,
+    traceN >= floors.minTraceRows ? "PASS" : "FAIL",
+    "trace_events+evidence_events",
+  );
+
+  const limits = deps.containerResourceLimits?.() ?? { memoryBytes: 0, nanoCpus: 0 };
+  const mem = Number(limits.memoryBytes) || 0;
+  const cpu = Number(limits.nanoCpus) || 0;
+  const memOk = mem > 0 && mem <= floors.maxMemoryBytes;
+  const cpuOk = cpu > 0 && cpu <= floors.maxNanoCpus;
+  const relax =
+    String(deps.env?.UAT_T3M_RELAX_RESOURCE || process.env.UAT_T3M_RELAX_RESOURCE || "") === "1";
+  const memStatus = memOk ? "PASS" : relax ? "WARN" : "FAIL";
+  const cpuStatus = cpuOk ? "PASS" : relax ? "WARN" : "FAIL";
+  record(
+    "T3M 容器内存上限",
+    `<=${floors.maxMemoryBytes}（2Gi）且已限制`,
+    mem,
+    memStatus,
+    mem === 0
+      ? (relax ? "HostConfig.Memory=0（RELAX；正式 UAT 须 2Gi 门禁档）" : "HostConfig.Memory=0（未限制）")
+      : "Docker HostConfig.Memory",
+  );
+  record(
+    "T3M 容器 CPU 上限",
+    `<=${floors.maxNanoCpus}（2 核）且已限制`,
+    cpu,
+    cpuStatus,
+    cpu === 0
+      ? (relax ? "HostConfig.NanoCpus=0（RELAX；正式 UAT 须 2C 门禁档）" : "HostConfig.NanoCpus=0（未限制）")
+      : "Docker HostConfig.NanoCpus",
+  );
+
+  return results;
+}
+
 /** §1.1 表合计行：§2 既有 per-库下限已在默认档 FAIL 兜底，本行只做合计观察（WARN 不卡退出码）。 */
 export function evaluateTableTotal(ctx, o) {
   const mysql = ctx.mysqlTables;
@@ -1303,6 +1545,8 @@ export async function main(argv, deps, io = { log: console.log, error: console.e
     results.push(...await collectMcpPerfResults(deps, o, ctx));
   } else if (args.profile === "customer-stability") {
     results.push(...collectCustomerStabilityResults(deps, ctx));
+  } else if (args.profile === "target-3m") {
+    results.push(...collectTarget3mResults(deps, ctx));
   }
   return summarize(results, { strict: args.strict }, io);
 }

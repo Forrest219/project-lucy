@@ -30,13 +30,29 @@ import {
 } from "./ensure-scale-baseline-lib.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const argv = new Set(process.argv.slice(2));
+const rawArgv = process.argv.slice(2);
+const argv = new Set(rawArgv);
 const FORCE = argv.has("--force") || process.env.ENSURE_SCALE_FORCE === "1";
 const CHECK_ONLY =
   argv.has("--check-only") || process.env.ENSURE_SCALE_CHECK_ONLY === "1";
 const DRY_RUN = process.env.ENSURE_SCALE_DRY_RUN === "1";
 const SKIP_MARKER = process.env.ENSURE_SCALE_SKIP_MARKER === "1";
 const INCLUDE_HIVE = process.env.UAT_SCALE_INCLUDE_HIVE === "1";
+
+function resolveProfile(args) {
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === "--profile") return args[i + 1] || "";
+    if (args[i].startsWith("--profile=")) return args[i].slice("--profile=".length);
+  }
+  return process.env.ENSURE_SCALE_PROFILE || "global";
+}
+const PROFILE = resolveProfile(rawArgv);
+if (PROFILE && PROFILE !== "global" && PROFILE !== "target-3m") {
+  console.error(
+    `[ensure-scale] 未知 profile：${PROFILE}（支持 global（默认）、target-3m）`,
+  );
+  process.exit(2);
+}
 
 const LUCY = process.env.UAT_LUCY_CONTAINER || resolveLucyContainer();
 const DB = process.env.UAT_DEMO_DB_CONTAINER || resolveDbContainer();
@@ -70,7 +86,7 @@ function running(container) {
   }
 }
 
-function runNode(relScript, extraEnv = {}) {
+function runNode(relScript, extraEnv = {}, extraArgs = []) {
   const script = path.join(ROOT, relScript);
   const env = {
     ...process.env,
@@ -79,10 +95,12 @@ function runNode(relScript, extraEnv = {}) {
     ...extraEnv,
   };
   if (DRY_RUN) {
-    console.log(`[ensure-scale] DRY_RUN would run: node ${relScript}`);
+    console.log(
+      `[ensure-scale] DRY_RUN would run: node ${relScript} ${extraArgs.join(" ")}`.trim(),
+    );
     return 0;
   }
-  const r = spawnSync(process.execPath, [script], {
+  const r = spawnSync(process.execPath, [script, ...extraArgs], {
     cwd: ROOT,
     env,
     stdio: "inherit",
@@ -133,7 +151,7 @@ function writeMarker() {
     return;
   }
   const body = formatMarker({
-    profile: "global",
+    profile: PROFILE === "target-3m" ? "target-3m" : "global",
     sot: SCALE_SOT,
     seed: String(SCALE_SEED),
     seeded_at: new Date().toISOString(),
@@ -159,19 +177,17 @@ function writeMarker() {
 function checkBaseline() {
   // Always run the real read-only check so DRY_RUN still prints an accurate
   // reseed decision; only seed / marker writes are skipped under DRY_RUN.
-  const r = spawnSync(
-    process.execPath,
-    [path.join(ROOT, "scripts/uat/check-uat-scale-baseline.mjs")],
-    {
-      cwd: ROOT,
-      env: {
-        ...process.env,
-        UAT_LUCY_CONTAINER: LUCY,
-        UAT_DEMO_DB_CONTAINER: DB,
-      },
-      stdio: "inherit",
+  const checkArgs = [path.join(ROOT, "scripts/uat/check-uat-scale-baseline.mjs")];
+  if (PROFILE === "target-3m") checkArgs.push("--profile", "target-3m");
+  const r = spawnSync(process.execPath, checkArgs, {
+    cwd: ROOT,
+    env: {
+      ...process.env,
+      UAT_LUCY_CONTAINER: LUCY,
+      UAT_DEMO_DB_CONTAINER: DB,
     },
-  );
+    stdio: "inherit",
+  });
   return r.status ?? 1;
 }
 
@@ -200,9 +216,15 @@ function seedAll() {
   return runNode("scripts/uat/seed-scale-audit-rows.mjs");
 }
 
+function seedTarget3m() {
+  console.log("[ensure-scale] seeding target-3m（REQ-0138）…");
+  const extra = FORCE ? ["--force"] : [];
+  return runNode("scripts/uat/seed-target-3m.mjs", {}, extra);
+}
+
 function main() {
   console.log(
-    `[ensure-scale] lucy=${LUCY} db=${DB} force=${FORCE ? 1 : 0} check_only=${CHECK_ONLY ? 1 : 0}`,
+    `[ensure-scale] lucy=${LUCY} db=${DB} profile=${PROFILE} force=${FORCE ? 1 : 0} check_only=${CHECK_ONLY ? 1 : 0}`,
   );
 
   if (!running(LUCY) || !running(DB)) {
@@ -227,20 +249,26 @@ function main() {
   }
 
   const checkRc = checkBaseline();
+  const markerProfileOk =
+    PROFILE !== "target-3m" || (marker && marker.profile === "target-3m");
   const decision = shouldReseed({
     force: FORCE,
-    checkOk: checkRc === 0,
+    checkOk: checkRc === 0 && markerProfileOk,
     hasMarker: Boolean(marker),
   });
   console.log(`[ensure-scale] decision=${decision.action} (${decision.reason})`);
 
   if (decision.action === "skip") {
     if (!marker && !SKIP_MARKER && !DRY_RUN) writeMarker();
-    console.log("[ensure-scale] already at scale baseline");
+    console.log(
+      PROFILE === "target-3m"
+        ? "[ensure-scale] already at target-3m baseline"
+        : "[ensure-scale] already at scale baseline",
+    );
     process.exit(0);
   }
 
-  const seedRc = seedAll();
+  const seedRc = PROFILE === "target-3m" ? seedTarget3m() : seedAll();
   if (seedRc !== 0) {
     console.error(`[ensure-scale] seed failed (exit ${seedRc})`);
     process.exit(seedRc);
