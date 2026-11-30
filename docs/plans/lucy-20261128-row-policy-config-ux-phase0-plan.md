@@ -9,6 +9,22 @@
 
 **Goal:** 治理方能看懂本角色条件 vs 并集放宽；视图默认突出受限 Agent；模板加载诚实；scoped 未包装工具不暗示可取数。
 
+## 目标
+
+治理方能看懂本角色条件 vs 并集放宽；视图默认突出受限 Agent；模板加载诚实；scoped 未包装工具不暗示可取数。
+
+## 开工前置
+
+- 配对 Spec 终稿确权；Phase 0 范围钉死（仅呈现／空态，不改 ACL／导航／任务向导）。
+
+## 验收
+
+- Spec SC-01–SC-10 组件测全绿；`lint:terminology` 本条改动范围 0 命中；收口记录落盘。
+
+## 风险
+
+- 呈现改动误读为拦截语义：由「仅 Phase 0 呈现／空态；不改拦截代数」约束与组件测回归缓解。
+
 ## 任务顺序
 
 1. C — `RowPolicyTemplatePicker` loading／空态 + `RoleRowPolicyPanel` 传 `isPending`

@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | Plan／**v1.0** |
 | 阶段 | S5 |
-| 状态 | S3｜v1.0。配对 Spec v1.0；**开发授权已获得**（委托人 2026-11-30「推进 131 实现 UAT 的测试收口」）；Task 1–4 已落地（单测 50 passed）；Task 5／`UAT-PDS-08` 待真实前台压测（REQ-0138 基建已 S5）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 状态 | 阶段:S5｜v1.0。配对 Spec 已功能合同收口（2026-11-30，[收口记录](../reviews/2026-11-30-req0131-s5-closure-record.md)）；`UAT-PDS-08` **PASS**（`target-3m`＋2C／2Gi）；Task 1–5 已落地；≠ 可上线 |
 | 主 Spec | [`docs/specs/lucy-20261130-large-catalog-role-config-ui-perf-spec.md`](../specs/lucy-20261130-large-catalog-role-config-ui-perf-spec.md) |
 | 授权边界 | **开发授权已获得**（2026-11-30） |
 | 验收 | Spec SC-01–SC-06；交互合同元素 E1–E9 |
@@ -43,9 +43,7 @@
 - 路由：/admin/roles/:roleId
 - 视口：1920×1080
 - 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9
-- 证据：
-  - **单元／组件（2026-11-30）**：`p1-row-policy-templates-batch.test.ts`（5）＋`role-row-policy-template`／`row-policy-dnf-preview`／`role-table-grants`（45）＝**50 passed**。覆盖 batch 上限／等价／`onlyWithTemplates`／error≠no_template、面板 batch 分片、`catalog_bound` 门控与 VirtualWindow。
-  - **UAT-PDS-08（3,000 表／`target-3m`）**：**BLOCKED**——`REQ-0138` `--profile target-3m` 造数／断言未落地；禁止 lean 缩夹具冒充 SC-01–SC-03／SC-06 规模门禁。demo 已 `demo:upgrade` 纳入实现（WebUI `http://127.0.0.1:55176`）。
+- 证据：docs/reviews/2026-11-30-req0131-browser-evidence.md
 
 ## 验收
 

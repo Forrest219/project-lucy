@@ -4,7 +4,25 @@
 |---|---|
 | 配对 Spec | [lucy-20261128-true-detail-query-no-groupby-padding-spec.md](../specs/lucy-20261128-true-detail-query-no-groupby-padding-spec.md) v0.2 |
 | 状态 | S5｜v1.3。功能合同已收口（2026-11-28）；QDE 真明细 PASS |
+| 授权边界 | 已授权实现与 UAT 夹具；不改上游口径与既有导出路径 |
+| 验收 | Spec SC-TD-01–SC-TD-08；QDE 真明细 PASS |
 | 范围 | 关闭默认 technical_projection；grain 真行路径；无 grain 则 fail-closed；兼容开关；UAT／QDS 口径 |
+
+## 目标
+
+关闭默认 `technical_projection` 伪明细填充：grain 真行投影、无 grain 时 fail-closed、兼容开关与 UAT／QDS 口径对齐（对应 Spec SC-TD-01–SC-TD-08）。
+
+## 开工前置
+
+- 配对 Spec 终稿确权（v0.4，S5）；实现路径已确认（PRE 已选可行）；KTX／路径探查完成。
+
+## 验收
+
+- SC-TD-01–SC-TD-08 全绿；QDE 真明细 PASS（R0／01–05）；QDS 全压另账不冒充本条。
+
+## 风险
+
+- 兼容开关误伤既有拉数：按 Spec 口径回归 QDE lean 与主路径；QDS 全压缺口单列，不挡本条已收口史实。
 
 ## 文件地图
 

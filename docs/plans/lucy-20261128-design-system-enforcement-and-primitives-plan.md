@@ -62,10 +62,10 @@
 
 ## 浏览器验证
 
-- 路由：`/catalog`、`/admin/tokens`、`/connections`、命令面板、ConfirmDialog；本机 demo `http://127.0.0.1:55176`
-- 视口：桌面自动化默认
-- 状态：Batch C／D **PASS WITH GAP**
-- 证据：见 Task C-UAT／D-UAT
+- 路由：/admin/tokens
+- 视口：1920×1080
+- 状态：E1、E2、E3、E4、E5、E6
+- 证据：docs/reviews/2026-11-29-req0123-browser-evidence.md
 
 ## 完成定义
 

@@ -8,8 +8,25 @@
 | Agent 约定 | **KSCC CLI 优先**；Kimi Code CLI 备援／只读对抗 |
 | 授权边界 | 可跑 UAT、写跑次／INDEX／收口记录、为 REQ-0127 AEC-02 补测试钩子；≠ 可上线；≠ push |
 | 状态 | **完成**（Wave0–4 全部落地；汇总见 [`inbox/20261129-v035-s5-uat-wip-closure-summary.md`](../../inbox/20261129-v035-s5-uat-wip-closure-summary.md)） |
+| 验收 | 6 条已收口 S5 的测试台 UAT 复跑记录；0129／0130／0127 收口记录与状态镜像 |
 
 **Goal:** 对 0.35 已收口 6 条 S5 做测试台 UAT 复跑；并行推进 0129／0130／0127 功能合同收口；REQ-0123 本轮不收口（计划起草时按 OQ-3 阻塞停车；执行窗口内 OQ-3 已另裁＝评测域，仍不在本计划主张 S5）。
+
+## 开工前置
+
+- 委托人已批准 Wave 编排；6 条 S5 已收口、测试台套件可跑；共享 Docker 分时复用按序预约。
+
+## 验收
+
+- Wave0–4 全部落地（UAT 复跑、gapclose、INDEX 改判、收口记录）；汇总见 `inbox/20261129-v035-s5-uat-wip-closure-summary.md`。
+
+## 完成定义
+
+- 各 Track 勾选完整；收口记录与 Spec／Plan／INDEX 状态镜像一致；边界句「≠ 可上线；≠ push」。
+
+## 风险
+
+- 共享栈分时冲突：按 Wave 预约串行；UAT 需 scale 档时先 ensure 水位。
 
 ## Wave 结果
 

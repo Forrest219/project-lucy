@@ -8,9 +8,27 @@
 | 范围 | **REQ-0131**（`UAT-PDS-08`）＋ **P1-75／REQ-030-096**（含降级 UI 合同附件；主 Spec 现值） |
 | 硬约束 | **必须**完成真实前台／真实 Docker 的模拟压力 UAT；禁止 lean／缩夹具冒充规模门禁；功能合同收口 ≠ UAT PASS ≠ 可上线 |
 | 状态 | **路径 A 已裁定**；Wave 1A.4／0138 S5 已齐；**Wave 2 开跑中**（2.1／2.2 09-A／09-B **PASS**；2.3 G1：R0 PASS、暖态并发 P50 **FAIL**）；≠ UAT PASS；≠ 可上线 |
+| 授权边界 | 可跑真实压力 UAT、写跑次／INDEX／收口记录；不得改产品运行代码（缺陷走 Debugger） |
+| 验收 | REQ-0131 `UAT-PDS-08` 与 P1-75 正式压力／混压 PASS；两条具备提请 S5 收口的证据 |
 | 关联 | [0131 Spec](../specs/lucy-20261130-large-catalog-role-config-ui-perf-spec.md) · [0131 Plan](lucy-20261130-large-catalog-role-config-ui-perf-plan.md) · [P1-75 Spec](../specs/lucy-20261123-interactive-read-resilience-spec.md) · [降级 UI 合同](../specs/lucy-20261124-p175-degraded-read-ui-contract-spec.md) · [PDS](../qa/uat/suites/page-dom-scale/suite.md) · [IRR](../qa/uat/suites/interactive-read-resilience/suite.md) · [scale-baseline §1.3](../qa/uat/scale-baseline.md#13-未来-3-个月目标生产规模档target-3m归属-req-0138) · [REQ-0138](../backlog/entries/REQ-0138-target-3m-scale-perf-test-infra.md) |
 
 **Goal:** 在真实 `target-3m`（或等价手核水位）＋ `2C/2Gi` 隔离栈上，完成 REQ-0131 的 `UAT-PDS-08` 与 P1-75 的正式压力／混压 UAT，使两条具备提请 S5 功能合同收口的证据；不得用单元测或 lean 冒烟替代。
+
+## 目标
+
+在真实 `target-3m`（或等价手核水位）＋ `2C/2Gi` 隔离栈上完成 REQ-0131 `UAT-PDS-08` 与 P1-75 正式压力／混压 UAT，为两条 S5 功能合同收口备齐证据。
+
+## 开工前置
+
+- `target-3m` 水位可用（REQ-0138 基建已 S5）；高压窗已预约；判定器／断言接线完成。
+
+## 验收
+
+- `UAT-PDS-08` 与 P1-75 G1 R0–07／09-A／09-B 全绿（暖态并发 P50 缺口关闭）；收口记录与状态镜像完成。
+
+## 风险
+
+- 暖态并发 P50 FAIL（Wave 2.3）：已暴露，需回归或委托人裁定 GAP；不得用 lean 缩夹具冒充规模 PASS。
 
 ---
 

@@ -20,6 +20,10 @@
 - 不在本条出口：任务向导、导航 IA、取值存在性、浏览器 E2E、客户部署。用户场景浏览器冒烟另案＝[`UAT-SUITE-ROW-POLICY-UX-BROWSER-SMOKE`](../qa/uat/suites/row-policy-ux-browser-smoke/suite.md)（lean；INDEX **NOT RUN**；[缺口台账](../reviews/2026-11-30-s5-browser-dimension-gap.md)）；不挡本条已收口史实；**不重开本条 S5**。
 - 上线关系：本条收口不表示可上线
 
+## 伪代码豁免
+
+- 伪代码豁免：本条为呈现修订（呈现／空态诚实）Spec，核心流程复用既有角色配置管线，无独立算法步骤，不触发「核心流程（伪代码）」小节。
+
 ## Terminology Compliance
 
 This feature follows `webui/docs/00-product-terminology-standard.md`.

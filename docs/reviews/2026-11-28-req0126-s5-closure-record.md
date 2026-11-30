@@ -5,7 +5,7 @@
 | 日期 | 2026-11-28（Asia/Shanghai） |
 | Spec | [`docs/specs/lucy-20261128-semantic-query-bind-guard-spec.md`](../specs/lucy-20261128-semantic-query-bind-guard-spec.md)（收口后 **v1.0／S5**） |
 | Plan | [`docs/plans/lucy-20261128-semantic-query-bind-guard-plan.md`](../plans/lucy-20261128-semantic-query-bind-guard-plan.md) |
-| 收口任务单 | [`docs/plans/lucy-20261128-req0126-s5-closure-tasks.md`](../plans/lucy-20261128-req0126-s5-closure-tasks.md) |
+| 收口任务单 | [`docs/plans/lucy-20261128-req0126-s5-closure-plan.md`](../plans/lucy-20261128-req0126-s5-closure-plan.md) |
 | 台账号 | **REQ-0126**（常青需求池；不入核心分母） |
 | 层级 | **功能合同** |
 | 结论 | **SC-01–SC-19 合同项均有证据；测试台 `UAT-SUITE-QUERY-BIND-BLAST`＝PASS**（[wave12](../qa/uat/suites/query-bind-blast/runs/2026-11-28-cursor-qb-wave12.md)＋[gapclose](../qa/uat/suites/query-bind-blast/runs/2026-11-28-cursor-qb-wave2-gapclose.md)）。本条收口**不表示可上线** |

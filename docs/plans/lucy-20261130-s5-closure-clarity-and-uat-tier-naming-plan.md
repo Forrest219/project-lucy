@@ -2,11 +2,40 @@
 
 > **For agentic workers:** 三路并行（Track A／B／C）。每步勾选。**禁止**改阶段码离开 S5、禁止重开功能合同、禁止改运行代码。
 
+| 元数据 | 内容 |
+|---|---|
+| 文档类型 / 版本 | Implementation Plan／v1.0 |
+| 日期 | 2026-11-30 |
+| 委托人 | xingchen |
+| 状态 | S5｜纯文档／测试台表述优化（Track A／B／C 已完成）；≠ 重开功能合同 |
+| 授权边界 | 只改 `docs/specs`／`docs/qa/uat`／`docs/reviews`／`docs/governance` 表述；**禁止**改运行代码、vitest、compose |
+| 验收 | Track A／B／C 全部勾选；e2e-ledger 同句镜像完成；术语合规 |
+
 **Goal:** 落实委托人 2026-11-30 批准的「S5 Spec／UAT 优化」建议：加粗 0129／0130 非用户场景 UAT 边界、钉死 0125 BC-07 与 QDS 边界、澄清 P1-89 分家表述、纠正 P1-90 INDEX 台账漂移、为 0117／0122（及 0126 弱并发）统一压力档命名。
 
 **Architecture:** 纯文档／测试台表述优化。三 Track 无共享文件写冲突：A＝Spec＋对应收口记录；B＝INDEX＋suite；C＝e2e-ledger＋授权／执行记录。合并时只读复核。
 
 **Tech Stack:** Markdown（`docs/specs`／`docs/qa/uat`／`docs/reviews`／`docs/governance`）。
+
+## 目标
+
+落实委托人批准的「S5 Spec／UAT 优化」建议（Track A 表述钉死、Track B INDEX 台账纠偏、Track C e2e-ledger 镜像），不改运行代码、不重开 S5。
+
+## 开工前置
+
+- 委托人 2026-11-30 批准；三 Track 文件集无写冲突；术语标准可引用。
+
+## 验收
+
+- Track A：0129／0130 加粗「≠ 用户场景 UAT」、0125 BC-07 与 QDS 边界、P1-89 分家表述；Track B：P1-90 INDEX 台账纠偏、0117／0122 压力档正名；Track C：e2e-ledger 同句镜像与执行记录。
+
+## 完成定义
+
+- A1–C2 全部勾选；`lint:terminology` 无新增禁用词；不重开 S5、不新增挡收口 SC。
+
+## 风险
+
+- 文档表述改动误触已收口语义：由「禁止改阶段码离开 S5、禁止重开功能合同」约束与只读复核缓解。
 
 ## Global Constraints
 
