@@ -35,6 +35,7 @@ import {
   type DisplayDegradeState
 } from "./entry-performance-timing";
 import { createSharedPriorityScheduler } from "./runtime/shared-priority-scheduler";
+import { recordCausalDiagnostic } from "./runtime/causal-diagnostics";
 import { eventLoopDelaySnapshot } from "./runtime/event-loop-delay";
 import { notePublicEntryHeavyWork } from "./public-entry-surface";
 import {
@@ -90,14 +91,18 @@ export const DISPLAY_RECONCILIATION_FAILED = "DISPLAY_RECONCILIATION_FAILED";
 /** Spec 195 §6 — file I/O starts with two concurrent workers. */
 export const DISPLAY_FILE_IO_CONCURRENCY = 2;
 
-const METADATA_INTERVAL_MS = 1000;
-const FULL_DIGEST_INTERVAL_MS = 30_000;
-/** Metadata older than this, or a full digest older than 31 s, means "not verified". */
-const METADATA_FRESH_MS = 3000;
-const FULL_DIGEST_FRESH_MS = 31_000;
+/** REQ-0132 §2.2: event-driven — no 1 s metadata polling; the reconciler reacts to generation
+ *  bumps (write commits, watcher events) and keeps a low-frequency full-digest fallback. */
+const FULL_DIGEST_INTERVAL_MS = 600_000;
+/** Aligned with the 10 min event-driven full-digest fallback (+ 30 s jitter margin). */
+export const FULL_DIGEST_FRESH_MS = FULL_DIGEST_INTERVAL_MS + 30_000;
+export const METADATA_FRESH_MS = FULL_DIGEST_FRESH_MS;
+/** RSR-03 §4: bounded re-verification cadence when a runtime fs.watch fails. */
+export const WATCHER_DEGRADED_RECONCILE_INTERVAL_MS = 30_000;
+export const WATCHER_DEGRADED_FRESH_MS = WATCHER_DEGRADED_RECONCILE_INTERVAL_MS + 5_000;
 /** P0-1 — bounded degraded read: serve the committed slot while only the freshness window has lapsed. */
-const METADATA_GRACE_MS = 120_000;
-const FULL_DIGEST_GRACE_MS = 180_000;
+export const METADATA_GRACE_MS = FULL_DIGEST_FRESH_MS + 120_000;
+export const FULL_DIGEST_GRACE_MS = FULL_DIGEST_FRESH_MS + 180_000;
 
 /** Scopes a display snapshot may depend on. `sources` needs D+P+C, Agent permissions need P+C. */
 export const SOURCES_SCOPES: readonly DisplayScope[] = ["D", "P", "C"];
@@ -136,8 +141,8 @@ export type DisplayPrincipal = { scope: string; permissionVersion?: string };
 export type DisplayAuthorize = () => boolean | Promise<boolean>;
 
 /**
- * A reasons (P1-75 Appendix A) never reach the browser as 503: anything but a pending write (B) is
- * answered with a 200 degraded read.
+ * All busy reasons on the display read path are answered as 200 degraded reads (REQ-0132:
+ * `write_pending` no longer produces a retryable 503 from the primary path; this is the safety net).
  */
 export function isDisplayClassAReason(reason: DisplayBusyReason): boolean {
   return reason !== "write_pending";
@@ -328,6 +333,11 @@ type ReconcilerState = {
   fullRunning: boolean;
   error?: string;
   watchers: FSWatcher[];
+  watchersHealthy: boolean;
+  /** Set when a runtime watcher errors; scopes must complete a full re-verification before returning fresh. */
+  watcherLostAt?: number;
+  watcherReverifyPending?: boolean;
+  watcherFallbackTimer?: NodeJS.Timeout;
   timers: NodeJS.Timeout[];
   scheduled?: NodeJS.Timeout;
   metadataTask?: Promise<void>;
@@ -634,8 +644,12 @@ async function runFullDigestPass(state: ReconcilerState): Promise<void> {
   }
   const now = Date.now();
   for (const scope of DISPLAY_SCOPES) {
-    if (!digestFailures.has(scope)) markScopeDigestOk(scope, now);
+    if (!digestFailures.has(scope)) {
+      markScopeDigestOk(scope, now);
+      markScopeMetadataOk(scope, now);
+    }
   }
+  if (digestFailures.size === 0) state.watcherReverifyPending = false;
   if (!guard.notify) {
     scheduleReconcile(state);
     return;
@@ -694,14 +708,18 @@ export function displayCacheVerified(
   now: number = Date.now()
 ): boolean {
   if (!reconciler) return false;
+  if (reconciler.watcherReverifyPending) return false;
+  const watcherLostAt = reconciler.watcherLostAt;
+  const metaFreshMs = watcherLostAt !== undefined ? WATCHER_DEGRADED_FRESH_MS : METADATA_FRESH_MS;
+  const digestFreshMs = watcherLostAt !== undefined ? WATCHER_DEGRADED_FRESH_MS : FULL_DIGEST_FRESH_MS;
   const health = scopeHealthSnapshot();
   for (const scope of scopes) {
     const entry = health[scope];
     if (!entry) return false;
     if (entry.metadataError) return false;
-    if (now - entry.metadataCompletedAt >= METADATA_FRESH_MS) return false;
+    if (now - entry.metadataCompletedAt >= metaFreshMs) return false;
     if (entry.digestError) return false;
-    if (now - entry.digestCompletedAt >= FULL_DIGEST_FRESH_MS) return false;
+    if (now - entry.digestCompletedAt >= digestFreshMs) return false;
   }
   return true;
 }
@@ -885,17 +903,19 @@ function viewAgeMs(slot: Slot, scopes: readonly DisplayScope[], now: number = Da
 type Requester = { principalKey: string; authorize?: DisplayAuthorize };
 
 /**
- * P0-1 / P1-75 §2.5.1 — instead of failing the page with 503, serve the already-committed slot for
- * the same key (same scopes, projection and generation) and re-verify in the background. `grace`:
+ * P0-1 / P1-75 §2.5.1 / REQ-0132 §2.1 — instead of failing the page with 503, serve the
+ * already-committed slot for the same key and re-verify in the background. `grace`:
  * verification only aged within the bounded window. `stale`: past the window, still no recorded
- * error. Never builds, never serves across a context, generation, pending write or identity change,
- * and re-checks authorization right before the view would be written out.
+ * error. `write_pending_stale` (REQ-0132): the generation has been bumped by an in-flight write;
+ * serve the previous committed slot with the P1-75 stale header rather than a 503. Never builds,
+ * never serves across a context, identity change or recorded error, and re-checks authorization
+ * right before the view would be written out.
  */
 async function serveDegradedSlot(
   name: string,
   scopes: readonly DisplayScope[],
   extraKey: string,
-  mode: "grace" | "stale",
+  mode: "grace" | "stale" | "write_pending_stale",
   requester: Requester
 ): Promise<DisplaySnapshotResult | undefined> {
   const state = reconciler;
@@ -904,26 +924,29 @@ async function serveDegradedSlot(
   if (state.error) return refuse("reconciler_error");
   const eligible = () => (mode === "grace" ? displayCacheWithinGrace(scopes) : scopesErrorFree(scopes));
   if (!eligible()) return refuse("outside_grace_or_scope_error");
-  if (hasPendingDisplayWrite(scopes)) return refuse("write_pending");
+  if (mode !== "write_pending_stale" && hasPendingDisplayWrite(scopes)) return refuse("write_pending");
   const context = await currentScopeContext();
   if (!eligible()) return refuse("outside_grace_after_context");
-  if (hasPendingDisplayWrite(scopes)) return refuse("write_pending_after_context");
+  if (mode !== "write_pending_stale" && hasPendingDisplayWrite(scopes)) return refuse("write_pending_after_context");
   if (reconciler !== state || !sameContext(state.context, context)) return refuse("context_mismatch");
   const slot = entries.get(name)?.current;
   if (!slot) return refuse("no_committed_slot");
-  if (slot.key !== keyFor(name, scopes, context, extraKey)) return refuse("slot_key_changed");
+  if (mode !== "write_pending_stale" && slot.key !== keyFor(name, scopes, context, extraKey)) return refuse("slot_key_changed");
   if (!slot.principals.has(requester.principalKey)) return refuse("principal_not_verified");
   // §2.5.1 condition 4: authorization is re-checked right before write-out; a revoked caller gets no degraded view.
   if (requester.authorize && !(await requester.authorize())) return refuse("authorization_changed");
-  if (entries.get(name)?.current !== slot || !eligible() || hasPendingDisplayWrite(scopes)
-    || slot.key !== keyFor(name, scopes, context, extraKey)) return refuse("view_changed_after_authorize");
+  if (entries.get(name)?.current !== slot || !eligible()
+    || (mode !== "write_pending_stale" && (hasPendingDisplayWrite(scopes)
+      || slot.key !== keyFor(name, scopes, context, extraKey)))) return refuse("view_changed_after_authorize");
   void Promise.all(startVerificationTasks(state, scopes));
   stats.hits += 1;
   if (mode === "grace") stats.graceServes += 1;
   else stats.staleServes += 1;
   countEntryPerf("displayHits");
   markDisplayCache("hit");
-  const degraded = markDegraded(name, scopes, mode, viewAgeMs(slot, scopes));
+  const degraded = markDegraded(name, scopes, mode === "write_pending_stale" ? "stale" : mode, viewAgeMs(slot, scopes));
+  // REQ-0132 §2.1: the frozen header contract pairs this stale serve with its cause.
+  if (mode === "write_pending_stale") degraded.reason = "write_pending";
   return { payload: slot.payload, sidecar: slot.sidecar, version: slot.version, cache: "hit", incarnation: slot.incarnation, degraded };
 }
 
@@ -987,9 +1010,21 @@ function verifiedFor(context: ScopeContext, scopes: readonly DisplayScope[]): bo
   return displayCacheVerified(scopes) && reconciler !== null && sameContext(reconciler.context, context);
 }
 
-function invalidBuildReason(name: string, entry: Entry, scopes: readonly DisplayScope[], context: ScopeContext, slot: Slot, extraKey: string): DisplayBusyReason | undefined {
-  if (!verifiedFor(context, scopes)) {
-    return reconciler && !sameContext(reconciler.context, context) ? "context_mismatch" : busyReasonFor(scopes);
+function invalidBuildReason(
+  name: string,
+  entry: Entry,
+  scopes: readonly DisplayScope[],
+  context: ScopeContext,
+  slot: Slot,
+  extraKey: string,
+  allowAgedVerification: boolean = false
+): DisplayBusyReason | undefined {
+  if (reconciler === null || !sameContext(reconciler.context, context)) {
+    return reconciler && !sameContext(reconciler.context, context) ? "context_mismatch" : "reconcile_failed";
+  }
+  const healthy = allowAgedVerification ? scopesErrorFree(scopes) : displayCacheVerified(scopes);
+  if (!healthy) {
+    return busyReasonFor(scopes);
   }
   if (entries.get(name) !== entry || hasPendingDisplayWrite(scopes) || keyFor(name, scopes, context, extraKey) !== slot.key) {
     return "generation_changed";
@@ -1017,7 +1052,9 @@ function startDisplayBuild(name: string, entry: Entry, key: string, scopes: read
       return { error };
     }
     const context = await currentScopeContext();
-    const reason = invalidBuildReason(name, entry, scopes, context, slot, extraKey);
+    // A slow build whose generation, context and error-free reconciliation stayed intact
+    // must still commit its slot rather than being discarded because verification aged.
+    const reason = invalidBuildReason(name, entry, scopes, context, slot, extraKey, true);
     if (reason) return { reason };
     entry.current = slot;
     entry.failure = undefined;
@@ -1233,7 +1270,10 @@ export async function getDisplaySnapshot(
         }
       }
       if (!(await ensureVerified(scopes, budget))) {
-        reason = busyReasonFor(scopes);
+        // REQ-0132 §2.1: during a write window the metadata ages out because the write barrier
+        // blocks reconciliation. When a write is pending, the write is the known cause — report
+        // `write_pending` so the stale-serve path (§2.1) engages, not `metadata_overdue`.
+        reason = hasPendingDisplayWrite(scopes) ? "write_pending" : busyReasonFor(scopes);
         break;
       }
       if (hasPendingDisplayWrite(scopes)) {
@@ -1291,11 +1331,31 @@ export async function getDisplaySnapshot(
         break;
       }
       const { slot, context: publishedContext } = outcome;
-      const invalid = invalidBuildReason(name, entry, scopes, publishedContext, slot, extraKey);
+      const invalid = invalidBuildReason(name, entry, scopes, publishedContext, slot, extraKey, true);
       if (invalid) {
         reason = invalid;
         if (reason === "generation_changed") continue;
         break;
+      }
+      if (!displayCacheVerified(scopes)) {
+        // RSR-03 §3: the slow build finished safely and committed its slot, but verification
+        // aged past freshness while building — return with a degraded marker, never as `fresh`,
+        // and do not clear any active degradation streak.
+        if (requester.authorize && !(await requester.authorize())) {
+          reason = busyReasonFor(scopes);
+          break;
+        }
+        const mode: "grace" | "stale" = displayCacheWithinGrace(scopes) ? "grace" : "stale";
+        if (reconciler) void Promise.all(startVerificationTasks(reconciler, scopes));
+        lastRequest = { name, scopes: [...scopes], attempts };
+        stats.misses += 1;
+        if (mode === "grace") stats.graceServes += 1;
+        else stats.staleServes += 1;
+        countEntryPerf("displayMisses");
+        markDisplayCache("miss");
+        rememberPrincipal(slot, requester.principalKey);
+        const degraded = markDegraded(name, scopes, mode, viewAgeMs(slot, scopes));
+        return { payload: slot.payload, sidecar: slot.sidecar, version: slot.version, cache: "miss", incarnation: slot.incarnation, degraded };
       }
       lastRequest = { name, scopes: [...scopes], attempts };
       stats.misses += 1;
@@ -1310,7 +1370,13 @@ export async function getDisplaySnapshot(
   let outcome = await runAttempts();
   while ("reason" in outcome) {
     const reason = outcome.reason;
-    if (reason === "write_pending") throw busyAfterAttempts(name, scopes, reason, attempts);
+    if (reason === "write_pending") {
+      const stale = await serveDegradedSlot(name, scopes, extraKey, "write_pending_stale", requester);
+      if (stale) {
+        lastRequest = { name, scopes: [...scopes], attempts, reason };
+        return stale;
+      }
+    }
     if (reason === "reconcile_failed") {
       noteReconcileFailures(scopes);
       throwIfReconciliationExpired(scopes, true);
@@ -1336,7 +1402,7 @@ export async function getDisplaySnapshot(
   return outcome;
 }
 
-/** B class (`write_pending`): the only A-path reason that still ends as a retryable 503. */
+/** Safety net for a busy error escaping the display read path (REQ-0132: `write_pending` no longer 503). */
 function busyAfterAttempts(name: string, scopes: readonly DisplayScope[], reason: DisplayBusyReason, attempts: number): DisplaySnapshotBusyError {
   stats.busy += 1;
   busyByReason.set(reason, (busyByReason.get(reason) ?? 0) + 1);
@@ -1363,6 +1429,34 @@ function recordDegradedEvent(name: string, scopes: readonly DisplayScope[], reas
   recordBusyEvent({ name, reason, ...(outcome ? { outcome } : {}), lastGraceRefusal, attempts, ages, metaTask, fullTask });
 }
 
+function markRuntimeWatcherLost(state: ReconcilerState): void {
+  if (reconciler !== state) return;
+  state.watchersHealthy = false;
+  state.watcherLostAt = Date.now();
+  state.watcherReverifyPending = true;
+  if (!state.watcherFallbackTimer) {
+    const fallbackTimer = setInterval(() => void reconcileFullDigest(state), WATCHER_DEGRADED_RECONCILE_INTERVAL_MS);
+    fallbackTimer.unref?.();
+    state.watcherFallbackTimer = fallbackTimer;
+    state.timers.push(fallbackTimer);
+  }
+  probeLog("watcher_lost", { fallbackIntervalMs: WATCHER_DEGRADED_RECONCILE_INTERVAL_MS });
+  recordCausalDiagnostic({
+    kind: "display_degraded",
+    faultDomain: "watcher",
+    projectRoot: state.context.projectRoot,
+    origin: "display_reconciler",
+    outcome: "watcher_lost",
+    timingsMs: { eventLoopP99Ms: eventLoopDelaySnapshot().p99Ms },
+    evidence: { fallbackIntervalMs: WATCHER_DEGRADED_RECONCILE_INTERVAL_MS }
+  });
+}
+
+/** Test seam for RSR-03 §4: simulate a runtime fs.watch error without relying on OS limits. */
+export function markDisplayWatcherLostForTests(): void {
+  if (reconciler) markRuntimeWatcherLost(reconciler);
+}
+
 function installWatchers(state: ReconcilerState): void {
   const trigger = () => scheduleReconcile(state);
   const add = (target: string, options: { recursive: boolean }, filter?: (name: string) => boolean) => {
@@ -1370,10 +1464,19 @@ function installWatchers(state: ReconcilerState): void {
       const watcher = watch(target, { recursive: options.recursive, persistent: false }, (_event, name) => {
         if (!filter || (name && filter(String(name)))) trigger();
       });
-      watcher.on("error", () => undefined);
+      watcher.on("error", (error) => {
+        const code = (error as NodeJS.ErrnoException | undefined)?.code;
+        if (code === "EMFILE" || code === "EPERM" || code === "ENOENT") {
+          state.watchersHealthy = false;
+          return;
+        }
+        markRuntimeWatcherLost(state);
+      });
       state.watchers.push(watcher);
-    } catch {
-      // Watcher unavailable: the 1 s metadata reconciliation still covers changes.
+    } catch (error) {
+      // Watcher unavailable (e.g. ENOENT / EMFILE): internal writes still trigger
+      // via onDisplayGenerationChange and external edits are caught by fullTimer.
+      if (!isEnoent(error)) state.watchersHealthy = false;
     }
   };
   add(state.context.semanticLayer, { recursive: true });
@@ -1450,9 +1553,19 @@ async function baselineReconciler(state: ReconcilerState): Promise<void> {
   }
 }
 
-export async function startDisplayReconciler(options: { metadataIntervalMs?: number; fullDigestIntervalMs?: number } = {}): Promise<() => void> {
+export async function startDisplayReconciler(options: { fullDigestIntervalMs?: number; preserveSlotsOnSameContext?: boolean } = {}): Promise<() => void> {
+  const prevContext = reconciler?.context ?? null;
+  const prevLedger = reconciler?.ledger ?? null;
+  const prevDigests = new Map<string, string>();
+  if (options.preserveSlotsOnSameContext && prevLedger) {
+    for (const fileId of prevLedger.fileIds()) {
+      const rec = prevLedger.get(fileId);
+      if (rec) prevDigests.set(fileId, rec.digest);
+    }
+  }
   stopDisplayReconciler();
   const context = await currentScopeContext();
+  const canPreserveSlots = Boolean(options.preserveSlotsOnSameContext && prevContext && sameContext(prevContext, context));
   resetRevisionLedger();
   const ledger = ensureRevisionLedger(context);
   const state: ReconcilerState = {
@@ -1462,6 +1575,7 @@ export async function startDisplayReconciler(options: { metadataIntervalMs?: num
     running: false,
     fullRunning: false,
     watchers: [],
+    watchersHealthy: true,
     timers: []
   };
   reconciler = state;
@@ -1472,17 +1586,39 @@ export async function startDisplayReconciler(options: { metadataIntervalMs?: num
     state.error = errorMessage(error);
     noteReconcileFailures(DISPLAY_SCOPES);
   }
-  // Nothing that happened while unverified was observed: no earlier snapshot or build may be served.
-  entries.clear();
   serveLeases.clear();
-  bumpDisplayGeneration(["D", "P", "C"]);
+  if (canPreserveSlots && !state.error) {
+    // RSR-04 §3: keep safe committed slots on same-context self-heal; only invalidate scopes whose files changed.
+    const changedScopes = new Set<DisplayScope>();
+    const currentFileIds = new Set(ledger.fileIds());
+    for (const fileId of currentFileIds) {
+      const rec = ledger.get(fileId);
+      if (!rec || prevDigests.get(fileId) !== rec.digest) {
+        for (const scope of scopesOf(fileId, context)) changedScopes.add(scope);
+      }
+    }
+    for (const fileId of prevDigests.keys()) {
+      if (!currentFileIds.has(fileId)) {
+        for (const scope of scopesOf(fileId, context)) changedScopes.add(scope);
+      }
+    }
+    if (changedScopes.size > 0) bumpDisplayGeneration([...changedScopes]);
+  } else {
+    // Nothing that happened while unverified was observed: no earlier snapshot or build may be served.
+    entries.clear();
+    bumpDisplayGeneration(["D", "P", "C"]);
+  }
   installWatchers(state);
-  const metaTimer = setInterval(() => void reconcileMetadata(state), options.metadataIntervalMs ?? METADATA_INTERVAL_MS);
+  // REQ-0132 §2.2: event-driven reconciliation — schedule a metadata pass when a generation
+  // bump fires (write commit via publish-coordinator, or external watcher event).
+  const removeGenListener = onDisplayGenerationChange((changed) => {
+    if (reconciler === state && changed.length > 0) scheduleReconcile(state);
+  });
   const fullTimer = setInterval(() => void reconcileFullDigest(state), options.fullDigestIntervalMs ?? FULL_DIGEST_INTERVAL_MS);
-  metaTimer.unref?.();
   fullTimer.unref?.();
-  state.timers.push(metaTimer, fullTimer);
+  state.timers.push(fullTimer);
   return () => {
+    removeGenListener();
     if (reconciler === state) stopDisplayReconciler();
   };
 }
@@ -1592,6 +1728,7 @@ export function displaySnapshotDiagnostics() {
   return {
     verified: displayCacheVerified(),
     reconcilerRunning: reconciler !== null,
+    watchersHealthy: reconciler?.watchersHealthy ?? false,
     reconcilerError: reconciler?.error ? sanitizeDiagnosticMessage(reconciler.error) : null,
     inflightBuilds,
     fileIoInFlight: fileIoScheduler.stats().active,

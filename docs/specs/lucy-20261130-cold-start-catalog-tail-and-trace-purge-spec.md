@@ -3,15 +3,15 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | 大目录冷启动、独立 `lucy_catalog` 长尾与审计追踪分片清理 Spec |
-| 文档类型 / 版本 | Spec（功能合同草案）／**v0.3-draft** |
+| 文档类型 / 版本 | Spec（功能合同）／**v1.0**（终稿已确权） |
 | 日期 / 目标版本 | 2026-11-30／`—`（可调；建议排入最近发版列车） |
 | 功能编号 / 优先级 | **REQ-0133**／**P0**。补齐规模评估中历史已复现但无对应修复的三处单机长尾黑洞（冷编译 83.63s、独立 `lucy_catalog` 77–87s、50 万行 `trace_events` 同步清理抖动）。**三条失败域分期出口，禁止捆绑宣称整条 S5** |
 | 台账号 | 无。挂常青需求池 `REQ-0133` |
-| 阶段 | S1 |
-| 状态 | S1｜v0.3-draft。需求已入池；Spec 已吸收交叉审阅修订并冻结 Phase A/B/C 分期；待终稿确权；未立 Plan；未获开发授权；测试台已挂 `UAT-SUITE-COLD-START-CATALOG-TRACE-PURGE`（v0.3，NOT RUN）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 阶段 | S5 |
+| 状态 | S5｜**v1.0；功能合同已收口**（2026-11-30）。UAT-CSCP 首轮 **PASS WITH FINDINGS**（[跑次](../qa/uat/suites/cold-start-catalog-trace-purge/runs/2026-11-30-kscc-cscp-first.md)；[收口](../reviews/2026-11-30-req0133-s5-closure-record.md)）。Phase B P95 13ms PASS；Phase A 快照命中未单独实测（F-2）。≠ 可上线 |
 | 需求来源 | 委托人 2026-11-30：3 个月 500+ Agent / 3,000+ 表 / 200 RLS 表 / 万级日调用评估，以及 `docs/lessons/2026-11-20-agent-summary-cold-compile-cost.md`、`docs/lessons/2026-11-23-roster-busy-and-mcp-latency.md` |
 | 实施主体 | 策略编译与启动预热模块（`webui/server/proxy/`）、`lucy_catalog` 富化与缓存模块（`webui/server/proxy/mcp-proxy.ts` 等）、`webui/server/trace/evidence.ts` 及运行指标暴露；不改 KTX 源码；不改导航 IA |
-| 配对计划 | **未立**（升 S2 前立同号 Plan；Plan 须按 Phase A→B→C 拆任务与独立验收门） |
+| 配对计划 | [`docs/plans/lucy-20261130-cold-start-catalog-tail-and-trace-purge-plan.md`](../plans/lucy-20261130-cold-start-catalog-tail-and-trace-purge-plan.md) |
 | 测试台 | [`UAT-SUITE-COLD-START-CATALOG-TRACE-PURGE`](../qa/uat/suites/cold-start-catalog-trace-purge/suite.md)（v0.3 已登记，NOT RUN；Phase A/B/C 独立记账；缺 `target-3m`／55 万追踪行／慢盘＝BLOCKED） |
 
 ### Changelog
@@ -21,6 +21,7 @@
 | v0.1-draft | 2026-11-30 初稿：对齐 v2 终稿，定义策略冷编译持久化/懒编译、`lucy_catalog` 增量富化缓存与 `purgeTraceEvidence` 分片清理合同；不改 P1-78 冻结预算；未获开发授权。 |
 | v0.2-draft | 2026-11-30 评审优化：冻结 Phase A/B/C 独立出口；补指纹覆盖清单与懒编译首请求语义；`lucy_catalog` 缓存键含权限代次；未命中冷启动给可打假数字；P95≤2s 标为工程目标待 D13；引用 REQ-0132 §2.4 `catalogEpoch`；新增 §6 评审闭合项。仍为 S1；未获开发授权。 |
 | v0.3-draft | 2026-11-30 交叉审阅修订：对齐 REQ-0132 §2.4 正交双纪元（`catalogEpoch` × `permissionGeneration`）；Phase A 补原子写+内容校验和、MCP 单飞有界等待与 WebUI `pending` 原因码登记要求、冻结 SC-01 活跃预热占比（20%）；Phase B 拆共享 L1 表富化缓存与有界 LRU L2 权限视图缓存防 OOM；Phase C 补 `auto_vacuum=INCREMENTAL` 核查与管理员鉴权诊断端点边界。仍为 S1；未获开发授权。 |
+| v1.0 | 2026-11-30 **终稿确权（S2→S3）**：委托人明示「授权」＝本条终稿确权＋开发授权同批获得；同批立配对 Plan（Phase A/B/C 独立验收门）。实现进行中；≠ 功能合同收口；≠ UAT PASS；≠ 可上线。 |
 
 ## 闭口层级
 

@@ -9,6 +9,7 @@ import {
   TRACE_MAX_ROWS,
   TRACE_RETENTION_DAYS,
   ensureTraceEvidenceSchema,
+  getTraceDiagnosticMetrics,
   hashArtifact,
   listTraceEvents,
   prepareTraceDatabase,
@@ -414,6 +415,54 @@ describe("trace/evidence — P0 Closure evidence completeness", () => {
   });
 });
 
+describe("trace/evidence — REQ-0133 Phase C diagnostics", () => {
+  let db: Database.Database;
+  let cleanup: () => void;
+
+  beforeEach(() => {
+    ({ db, cleanup } = createTempDb());
+    ensureTraceEvidenceSchema(db);
+  });
+  afterEach(() => cleanup());
+
+  it("exposes trace diagnostic metrics", async () => {
+    writeTraceEvent(db, {
+      traceId: "trace-metrics",
+      spanId: "span-1",
+      spanType: "mcp_tools_call",
+      actorKind: "agent",
+      actorId: "a1",
+      status: "ok",
+      startedAt: new Date().toISOString()
+    });
+    writeEvidenceEvents(db, [
+      {
+        traceId: "trace-metrics",
+        evidenceKind: "access_policy",
+        evidenceRef: "ref-1",
+        relation: "used",
+        metadata: {}
+      }
+    ]);
+
+    const before = getTraceDiagnosticMetrics(db);
+    expect(before.lastPurgeDurationMs).toBeNull();
+    expect(before.catalogCacheHitRate).toBeNull();
+    expect(Number.isFinite(before.eventLoopP99Ms)).toBe(true);
+    expect(before.eventLoopP99Ms).toBeGreaterThanOrEqual(0);
+    expect(Number.isFinite(before.auditSqliteWalBytes)).toBe(true);
+    expect(before.auditSqliteWalBytes).toBeGreaterThan(0);
+    expect(before.traceRowsCount).toBe(2);
+
+    await purgeTraceEvidence(db, { now: new Date(), retentionDays: 365 });
+
+    const after = getTraceDiagnosticMetrics(db);
+    expect(after.lastPurgeDurationMs).not.toBeNull();
+    expect(after.lastPurgeDurationMs as number).toBeGreaterThanOrEqual(0);
+    expect(after.traceRowsCount).toBe(2);
+  });
+});
+
 describe("trace/evidence — retention purge", () => {
   let db: Database.Database;
   let cleanup: () => void;
@@ -424,7 +473,7 @@ describe("trace/evidence — retention purge", () => {
   });
   afterEach(() => cleanup());
 
-  it("purges aged traces but preserves reviewer_override / promoted evidence traces", () => {
+  it("purges aged traces but preserves reviewer_override / promoted evidence traces", async () => {
     const oldTs = "2020-01-01T00:00:00.000Z";
     writeTraceEvent(db, {
       traceId: "trace-old",
@@ -468,7 +517,7 @@ describe("trace/evidence — retention purge", () => {
       startedAt: new Date().toISOString()
     });
 
-    const result = purgeTraceEvidence(db, {
+    const result = await purgeTraceEvidence(db, {
       now: new Date("2026-08-20T00:00:00.000Z"),
       retentionDays: 30,
       incrementalVacuumPages: 8
@@ -485,7 +534,7 @@ describe("trace/evidence — retention purge", () => {
     expect(ids).not.toContain("trace-old");
   });
 
-  it("is a noop when under retention caps", () => {
+  it("is a noop when under retention caps", async () => {
     writeTraceEvent(db, {
       traceId: "trace-recent",
       spanId: "span-recent",
@@ -495,12 +544,186 @@ describe("trace/evidence — retention purge", () => {
       status: "ok",
       startedAt: new Date().toISOString()
     });
-    const result = purgeTraceEvidence(db, {
+    const result = await purgeTraceEvidence(db, {
       now: new Date(),
       retentionDays: 365,
       maxRows: 500_000
     });
     expect(result.reason).toBe("noop");
     expect(result.deletedTraceEvents).toBe(0);
+    expect(result.hasMore).toBe(false);
+  });
+});
+
+describe("trace/evidence — REQ-0133 Phase C chunked purge", () => {
+  let db: Database.Database;
+  let cleanup: () => void;
+
+  beforeEach(() => {
+    ({ db, cleanup } = createTempDb());
+    ensureTraceEvidenceSchema(db);
+  });
+  afterEach(() => cleanup());
+
+  const ageAllRows = (timestamp: string) => {
+    db.prepare(`UPDATE trace_events SET created_at = ?`).run(timestamp);
+    db.prepare(`UPDATE evidence_events SET created_at = ?`).run(timestamp);
+  };
+
+  const writeAgedTrace = (traceId: string, eventCount: number, evidenceCount: number) => {
+    for (let index = 0; index < eventCount; index += 1) {
+      writeTraceEvent(db, {
+        traceId,
+        spanId: `${traceId}-span-${index}`,
+        spanType: "mcp_tools_call",
+        actorKind: "agent",
+        actorId: "a1",
+        status: "ok",
+        startedAt: "2020-01-01T00:00:00.000Z"
+      });
+    }
+    const refs = Array.from({ length: evidenceCount }, (_, index) => ({
+      traceId,
+      evidenceKind: "access_policy",
+      evidenceRef: `ref-${index}`,
+      relation: "used" as const,
+      metadata: {}
+    }));
+    if (refs.length > 0) writeEvidenceEvents(db, refs);
+    ageAllRows("2020-01-01T00:00:00.000Z");
+  };
+
+  it("deletes candidates in bounded chunks without splitting a trace", async () => {
+    for (const traceId of ["trace-a", "trace-b", "trace-c"]) {
+      writeAgedTrace(traceId, 2, 2);
+    }
+
+    const result = await purgeTraceEvidence(db, {
+      now: new Date("2026-08-20T00:00:00.000Z"),
+      retentionDays: 30,
+      chunkSize: 1,
+      maxRowsPerChunk: 1
+    });
+
+    expect(result.candidateTraceCount).toBe(3);
+    expect(result.deletedTraceEvents).toBe(6);
+    expect(result.deletedEvidenceEvents).toBe(6);
+    expect(result.hasMore).toBe(false);
+    expect((db.prepare(`SELECT COUNT(*) AS cnt FROM trace_events`).get() as { cnt: number }).cnt).toBe(0);
+    expect((db.prepare(`SELECT COUNT(*) AS cnt FROM evidence_events`).get() as { cnt: number }).cnt).toBe(0);
+  });
+
+  it("yields the event loop between chunks", async () => {
+    for (const traceId of ["trace-1", "trace-2", "trace-3", "trace-4"]) {
+      writeAgedTrace(traceId, 1, 0);
+    }
+
+    let interleaved = 0;
+    const ticker = (async () => {
+      for (let index = 0; index < 8; index += 1) {
+        await new Promise((resolve) => setImmediate(resolve));
+        interleaved += 1;
+      }
+    })();
+
+    const result = await purgeTraceEvidence(db, {
+      now: new Date("2026-08-20T00:00:00.000Z"),
+      retentionDays: 30,
+      chunkSize: 1
+    });
+    const interleavedDuringPurge = interleaved;
+    await ticker;
+
+    expect(result.deletedTraceEvents).toBe(4);
+    expect(interleavedDuringPurge).toBeGreaterThanOrEqual(1);
+  });
+
+  it("keeps traces protected when override evidence appears mid-purge", async () => {
+    writeAgedTrace("trace-early", 1, 0);
+    writeAgedTrace("trace-late", 1, 0);
+
+    const ticker = (async () => {
+      await new Promise((resolve) => setImmediate(resolve));
+      writeEvidenceEvents(db, [
+        {
+          traceId: "trace-late",
+          evidenceKind: "access_policy",
+          evidenceRef: "override-mid",
+          relation: "reviewer_override",
+          metadata: {}
+        }
+      ]);
+    })();
+
+    const result = await purgeTraceEvidence(db, {
+      now: new Date("2026-08-20T00:00:00.000Z"),
+      retentionDays: 30,
+      chunkSize: 1
+    });
+    await ticker;
+
+    expect(result.candidateTraceCount).toBe(2);
+    expect(result.deletedTraceEvents).toBe(1);
+    const remaining = db
+      .prepare(`SELECT DISTINCT trace_id AS id FROM trace_events ORDER BY id`)
+      .all() as Array<{ id: string }>;
+    expect(remaining.map((row) => row.id)).toEqual(["trace-late"]);
+    const overrideRows = db
+      .prepare(`SELECT COUNT(*) AS cnt FROM evidence_events WHERE trace_id = 'trace-late'`)
+      .get() as { cnt: number };
+    expect(overrideRows.cnt).toBe(1);
+  });
+
+  it("reports hasMore when the store stays above caps after the pass", async () => {
+    writeAgedTrace("trace-protected", 5, 0);
+    writeEvidenceEvents(db, [
+      {
+        traceId: "trace-protected",
+        evidenceKind: "access_policy",
+        evidenceRef: "override-1",
+        relation: "reviewer_override",
+        metadata: {}
+      }
+    ]);
+    ageAllRows("2020-01-01T00:00:00.000Z");
+    writeAgedTrace("trace-victim", 2, 0);
+
+    const result = await purgeTraceEvidence(db, {
+      now: new Date("2026-08-20T00:00:00.000Z"),
+      retentionDays: 30,
+      maxRows: 4,
+      chunkSize: 10
+    });
+
+    expect(result.candidateTraceCount).toBe(1);
+    expect(result.deletedTraceEvents).toBe(2);
+    expect(result.hasMore).toBe(true);
+    const remaining = db
+      .prepare(`SELECT DISTINCT trace_id AS id FROM trace_events ORDER BY id`)
+      .all() as Array<{ id: string }>;
+    expect(remaining.map((row) => row.id)).toEqual(["trace-protected"]);
+  });
+
+  it("resumes idempotently after interrupted chunks", async () => {
+    for (const traceId of ["trace-1", "trace-2", "trace-3"]) {
+      writeAgedTrace(traceId, 1, 0);
+    }
+
+    db.prepare(`DELETE FROM trace_events WHERE trace_id = ?`).run("trace-1");
+    const first = await purgeTraceEvidence(db, {
+      now: new Date("2026-08-20T00:00:00.000Z"),
+      retentionDays: 30,
+      chunkSize: 1
+    });
+    expect(first.deletedTraceEvents).toBe(2);
+
+    const second = await purgeTraceEvidence(db, {
+      now: new Date("2026-08-20T00:00:00.000Z"),
+      retentionDays: 30,
+      chunkSize: 1
+    });
+    expect(second.reason).toBe("noop");
+    expect(second.deletedTraceEvents).toBe(0);
+    expect(second.hasMore).toBe(false);
   });
 });

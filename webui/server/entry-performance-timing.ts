@@ -39,9 +39,12 @@ export type DisplayDegradeMark = {
   pendingMs?: number;
   /** Non-error degradation lasted beyond D_max (180 s): UI upgrades to the "long time not updated" prompt. */
   prolonged?: boolean;
+  /** REQ-0132 §2.1: `write_pending` stale serves report the busy cause (`X-Lucy-Display-Reason`). */
+  reason?: string;
 };
 
 export const DISPLAY_STATE_HEADER = "X-Lucy-Display-State";
+export const DISPLAY_REASON_HEADER = "X-Lucy-Display-Reason";
 export const DISPLAY_AGE_HEADER = "X-Lucy-Display-Age-Ms";
 export const DISPLAY_GENERATION_HEADER = "X-Lucy-Display-Generation";
 export const DISPLAY_PENDING_HEADER = "X-Lucy-Display-Pending-Ms";
@@ -159,6 +162,7 @@ export function degradeHeaders(mark: DisplayDegradeMark): Record<string, string>
   if (mark.generation) headers[DISPLAY_GENERATION_HEADER] = mark.generation;
   if (mark.state === "pending" && mark.pendingMs !== undefined) headers[DISPLAY_PENDING_HEADER] = String(Math.max(0, Math.round(mark.pendingMs)));
   if (mark.prolonged) headers[DISPLAY_PROLONGED_HEADER] = "1";
+  if (mark.reason) headers[DISPLAY_REASON_HEADER] = mark.reason;
   return headers;
 }
 

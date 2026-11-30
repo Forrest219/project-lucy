@@ -227,7 +227,7 @@ initialize(request):
 | `DISPLAY_SNAPSHOT_BUSY`／`context_mismatch` | `display-snapshot.ts` | A | 同上 |
 | `DISPLAY_SNAPSHOT_BUSY`／`reconcile_failed` | `display-snapshot.ts` | A（D_max 内） | 不用旧视图，等待至多 10 秒，`pending`（无数据字段）；同一作用域连续超过 D_max 转下一行 |
 | `DISPLAY_RECONCILIATION_FAILED`（拟，X1 冻结） | 同上 | C | 仅在同一作用域持续 `reconcile_failed` 超过 D_max 时返回；保留恢复入口，不返回旧内容；核验成功后清零；压力窗内出现判失败 |
-| `DISPLAY_SNAPSHOT_BUSY`／`write_pending` | `display-snapshot.ts` | B | 至写入终态，**暂定上限 180 秒**（取 D_max，X0 复核）；既有 1.5 秒恢复预算；终态后 10 秒内 `fresh`；仅改备注见 §2.1 |
+| `DISPLAY_SNAPSHOT_BUSY`／`write_pending` | `display-snapshot.ts` | B | **修订指针（REQ-0132 v1.0，2026-11-30）**：走展示快照只读路径的请求在 `write_pending` 期间改为 **HTTP 200 + 上一版已提交快照（原 JSON 体不变）+ `X-Lucy-Display-State: stale` / `X-Lucy-Display-Reason: write_pending`**，不再因该原因返回 503；无已提交快照时沿用 `200 pending`；持续降级受 `D_max=180s` 约束且超限附 `X-Lucy-Display-Prolonged: 1` 并上报 P1-81 假活观测面。豁免路径（`dryRun`／权限预览／编辑页写前首读／在途撤权）不走 SWR 旧快照。合同正文见 [REQ-0132 §2.0–§2.1](lucy-20261130-write-window-zero-503-and-io-relief-spec.md) |
 | `PROBE_QUEUE_FULL`、`PROBE_QUEUE_TIMEOUT`（`purpose=automatic`） | `background-probes.ts` | A | 返回最近结果并标注年龄或 `pending` |
 | 同上（`purpose=manual`） | `background-probes.ts` | D | 503＋`Retry-After` |
 | `warming_up`（`readyz`） | `index.ts` | B | 启动预热窗，**暂定上限 120 秒**（对齐 P1-81 T_A，X0 以冷启动实测复核）；超出判失败 |

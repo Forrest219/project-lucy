@@ -24,7 +24,7 @@ import { racsIdempotencyKey, parseRacsReceiptFromSummary } from "./access-write-
 import { getAuditDb } from "./audit.js";
 import { computeCandidateConfigDigest } from "./access-object-version.js";
 import { trustedActorFromRequest, type TrustedActor } from "../security/request-actor.js";
-import { buildAdminPermissionContext, roleCompileInputClosureForAdmin, resolveRoleIds } from "../proxy/acl.js";
+import { buildAdminPermissionContext, roleCompileInputClosureForAdmin, resolveRoleIds, type SourceMapState } from "../proxy/acl.js";
 import { parseAccessConfigText } from "../proxy/identity.js";
 import { stringifySafe } from "../yaml-safe";
 import { requireWebuiAuthHook } from "../auth/guard.js";
@@ -184,9 +184,10 @@ export function governanceFactsFromGate(gate: AccessGovernanceGateDecision): Gov
 
 export async function readRolesAgentCompileInputsDigest(
   kind: "role" | "agent", objectId: string, config: YamlAccessConfig,
-  before?: { role?: YamlRole; user?: YamlUser }
+  before?: { role?: YamlRole; user?: YamlUser },
+  reuse?: { sourceMap?: SourceMapState; enabledTables?: Map<string, Set<string>> }
 ): Promise<string> {
-  const context = await buildAdminPermissionContext(parseAccessConfigText(stringifySafe(config)));
+  const context = await buildAdminPermissionContext(parseAccessConfigText(stringifySafe(config)), reuse);
   const subject = config.users.find((user) => user.id === objectId);
   const resolved = subject ? resolveRoleIds(subject) : undefined;
   const previousRoles = before?.user ? resolveRoleIds(before.user) : undefined;

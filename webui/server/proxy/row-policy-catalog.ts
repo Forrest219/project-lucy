@@ -36,6 +36,7 @@
 import { createHash } from "node:crypto";
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
+import { getCatalogEpoch } from "./epoch-counters.js";
 import { parse } from "yaml";
 import { loadContentPaths } from "../paths.js";
 import type {
@@ -241,7 +242,7 @@ interface CachedCatalog {
   overlayContentDigest?: string;
 }
 
-const catalogCache = new Map<string, { signature: string; entry: CachedCatalog }>();
+const catalogCache = new Map<string, { epoch: number; signature: string; entry: CachedCatalog }>();
 
 export function resetRowPolicyCatalogCacheForTests(): void {
   catalogCache.clear();
@@ -759,12 +760,19 @@ async function cachedCatalogEntry(
   schema?: string
 ): Promise<CachedCatalog> {
   const key = catalogCacheKey(connectionId, sourceName, schema);
-  // P1-75 增量 A：先按文件签名核对再复用；签名取构建前的值，构建期间文件变化会在下次读取时判失效。
-  const signature = await catalogFileSignature(connectionId, sourceName);
   const hit = catalogCache.get(key);
-  if (hit && hit.signature === signature) return hit.entry;
+  // REQ-0132 §2.3: same catalogEpoch → serve from memory, skip readdir + serial stat().
+  const currentEpoch = getCatalogEpoch();
+  if (hit && hit.epoch === currentEpoch) return hit.entry;
+  // Epoch changed or first load: verify via file signature before rebuilding.
+  const signature = await catalogFileSignature(connectionId, sourceName);
+  if (hit && hit.epoch !== currentEpoch && hit.signature === signature) {
+    // Content unchanged despite the epoch bump (e.g. unrelated file triggered it).
+    catalogCache.set(key, { epoch: currentEpoch, signature, entry: hit.entry });
+    return hit.entry;
+  }
   const built = await buildCachedCatalog(connectionId, sourceName, schema);
-  catalogCache.set(key, { signature, entry: built });
+  catalogCache.set(key, { epoch: currentEpoch, signature, entry: built });
   return built;
 }
 

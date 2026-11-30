@@ -134,7 +134,7 @@ beforeEach(async () => {
   resetDisplayGenerationsForTests();
   resetDisplaySnapshotsForTests();
   await commitEffectivePolicy();
-  await startDisplayReconciler({ metadataIntervalMs: 60_000, fullDigestIntervalMs: 60_000 });
+  await startDisplayReconciler({ fullDigestIntervalMs: 60_000 });
   app = buildServer();
   await app.ready();
 });

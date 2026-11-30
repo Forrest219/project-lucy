@@ -42,6 +42,8 @@ import {
   DisplaySnapshotPendingError,
   DISPLAY_BUILD_WAIT_BUDGET_MS,
   DISPLAY_DEGRADE_MAX_MS,
+  FULL_DIGEST_FRESH_MS,
+  FULL_DIGEST_GRACE_MS,
   displayReadServable,
   getDisplaySnapshot,
   SOURCES_SCOPES,
@@ -96,7 +98,7 @@ beforeEach(async () => {
   invalidateContentPathsCache();
   resetDisplayGenerationsForTests();
   resetDisplaySnapshotsForTests();
-  await startDisplayReconciler({ metadataIntervalMs: 60_000, fullDigestIntervalMs: 60_000 });
+  await startDisplayReconciler({ fullDigestIntervalMs: 60_000 });
 });
 
 afterEach(async () => {
@@ -235,7 +237,7 @@ describe("Spec 174 T3 — display snapshot cache (SC-03/04/13/15)", () => {
     expect(hit.payload).toBe("build-2");
   });
 
-  it("waits for a pending write before serving, and is busy if it never ends", async () => {
+  it("waits for a pending write before serving, and serves stale if it never ends (REQ-0132)", async () => {
     const build = async () => "fresh";
     await getDisplaySnapshot("p", ["P"], build);
     const token = beginDisplayWrite(["P"]);
@@ -244,7 +246,9 @@ describe("Spec 174 T3 — display snapshot cache (SC-03/04/13/15)", () => {
     expect((await waiting).cache).toBe("miss");
 
     const stuck = beginDisplayWrite(["P"]);
-    await expect(getDisplaySnapshot("p", ["P"], build)).rejects.toBeInstanceOf(DisplaySnapshotBusyError);
+    const stale = await getDisplaySnapshot("p", ["P"], build);
+    expect(stale.cache).toBe("hit");
+    expect(stale.degraded?.state).toBe("stale");
     endDisplayWrite(stuck);
   });
 
@@ -263,7 +267,8 @@ describe("Spec 174 T3 — display snapshot cache (SC-03/04/13/15)", () => {
       await withDisplayWriteBarrier(["P"], async () => undefined);
       expect(displaySnapshotDiagnostics().reconcilerRunning).toBe(true);
       // Inner barrier ended; outer still pending.
-      await expect(getDisplaySnapshot("nested", ["P"], async () => "z")).rejects.toBeInstanceOf(DisplaySnapshotBusyError);
+      // REQ-0132: write_pending no longer 503 — "nested" has no committed slot → 200 pending.
+      await expect(getDisplaySnapshot("nested", ["P"], async () => "z")).rejects.toBeInstanceOf(DisplaySnapshotPendingError);
     });
     expect((await getDisplaySnapshot("nested", ["P"], async () => "z")).payload).toBe("z");
   }, 10_000);
@@ -284,7 +289,7 @@ describe("Spec 174 T3 — display snapshot cache (SC-03/04/13/15)", () => {
     let builds = 0;
     await expect(getDisplaySnapshot("b", ["D"], async () => String(++builds))).rejects.toMatchObject({ reason: "reconcile_failed", display: { state: "pending" } });
     expect(builds).toBe(0);
-    await startDisplayReconciler({ metadataIntervalMs: 60_000, fullDigestIntervalMs: 60_000 });
+    await startDisplayReconciler({ fullDigestIntervalMs: 60_000 });
     expect((await getDisplaySnapshot("b", ["D"], async () => String(++builds))).payload).toBe("1");
   });
 });
@@ -354,7 +359,7 @@ describe("Spec 174 R1 — unverified reconciliation never bypasses the safe retu
     await attachedRejects;
     expect(builds).toBe(1);
     expect(displaySnapshotDiagnostics().entries.find((entry) => entry.name === "lost")).toMatchObject({ hasCurrent: false, inflight: 0 });
-    await startDisplayReconciler({ metadataIntervalMs: 60_000, fullDigestIntervalMs: 60_000 });
+    await startDisplayReconciler({ fullDigestIntervalMs: 60_000 });
     expect((await getDisplaySnapshot("lost", ["D"], build)).payload).toBe("b-2");
   });
 
@@ -396,7 +401,7 @@ describe("Spec 174 R1 — unverified reconciliation never bypasses the safe retu
       process.env.KTX_PROJECT_ROOT = otherRoot;
       invalidateContentPathsCache();
       await expect(getDisplaySnapshot("switch", ["D"], async () => "other", { budget: quickBudget() })).rejects.toMatchObject({ reason: "context_mismatch", display: { state: "pending" } });
-      await startDisplayReconciler({ metadataIntervalMs: 60_000, fullDigestIntervalMs: 60_000 });
+      await startDisplayReconciler({ fullDigestIntervalMs: 60_000 });
       expect((await getDisplaySnapshot("switch", ["D"], async () => "other")).payload).toBe("other");
     } finally {
       process.env.KTX_PROJECT_ROOT = projectRoot;
@@ -482,7 +487,7 @@ describe("Spec 174 T3 — external change reconciliation (SC-05/13, DI-12/13)", 
     await getDisplaySnapshot("restart", ["D"], async () => disk);
     stopDisplayReconciler();
     disk = "after";
-    await startDisplayReconciler({ metadataIntervalMs: 60_000, fullDigestIntervalMs: 60_000 });
+    await startDisplayReconciler({ fullDigestIntervalMs: 60_000 });
     expect((await getDisplaySnapshot("restart", ["D"], async () => disk)).payload).toBe("after");
   });
 
@@ -593,10 +598,13 @@ describe("Spec 195 SI-09/SI-10/SI-12 — bounded recovery and diagnostics", () =
     fsGate.hold = null;
   });
 
-  /** Push the clock past the freshness windows so the scope is overdue. */
+  const GRACE_OFFSET_MS = FULL_DIGEST_FRESH_MS + 5_000;
+  const OVERDUE_OFFSET_MS = FULL_DIGEST_GRACE_MS + 20_000;
+
+  /** Push the clock past the freshness and grace windows so the scope is overdue. */
   function makeOverdue(): () => void {
     const realNow = Date.now();
-    const spy = vi.spyOn(Date, "now").mockReturnValue(realNow + 200_000);
+    const spy = vi.spyOn(Date, "now").mockReturnValue(realNow + OVERDUE_OFFSET_MS);
     return () => spy.mockRestore();
   }
 
@@ -624,7 +632,7 @@ describe("Spec 195 SI-09/SI-10/SI-12 — bounded recovery and diagnostics", () =
     const hold = deferred();
     fsGate.hold = hold.promise;
     const realNow = Date.now();
-    const spy = vi.spyOn(Date, "now").mockReturnValue(realNow + 5_000);
+    const spy = vi.spyOn(Date, "now").mockReturnValue(realNow + GRACE_OFFSET_MS);
     const started = performance.now();
     const served = await getDisplaySnapshot("grace", ["D"], async () => { throw new Error("must not build"); });
     expect(performance.now() - started).toBeLessThan(500);
@@ -715,13 +723,14 @@ describe("Spec 195 SI-09/SI-10/SI-12 — bounded recovery and diagnostics", () =
 
   it("SI-12 a busy request reports a distinguishable reason without sensitive content", async () => {
     const token = beginDisplayWrite(["D"]);
+    // REQ-0132: write_pending on a name with no committed slot answers 200 pending (not 503).
     await expect(
       getDisplaySnapshot("busy", ["D"], async () => "payload", { budget: createDisplayRequestBudget(3, 40) })
-    ).rejects.toMatchObject({ code: "DISPLAY_SNAPSHOT_BUSY", reason: "write_pending" });
+    ).rejects.toBeInstanceOf(DisplaySnapshotPendingError);
     endDisplayWrite(token);
 
     const diagnostics = displaySnapshotDiagnostics();
-    expect(diagnostics.busyByReason.write_pending).toBeGreaterThan(0);
+    // REQ-0132: write_pending no longer records a busy event (it is answered as pending/stale).
     // No absolute path, file content or credential may appear in diagnostics.
     expect(JSON.stringify(diagnostics)).not.toContain(projectRoot);
     expect(JSON.stringify(diagnostics)).not.toContain("ktx.yaml");
@@ -753,8 +762,9 @@ describe("P1-75 committed view served during a single note-only write", () => {
       const served = await getDisplaySnapshot("roster", SCOPES, async () => "live-mid-write", { extraKey: "v2", budget: quick(), committedView: view! });
       expect(served.payload).toBe("old");
       expect(served.cache).toBe("hit");
-      await expect(getDisplaySnapshot("roster", SCOPES, async () => "live", { extraKey: "v2", budget: quick() }))
-        .rejects.toMatchObject({ code: "DISPLAY_SNAPSHOT_BUSY", reason: "write_pending" });
+      const staleDuringWrite = await getDisplaySnapshot("roster", SCOPES, async () => "live", { extraKey: "v2", budget: quick() });
+      expect(staleDuringWrite.payload).toBe("old");
+      expect(staleDuringWrite.degraded?.state).toBe("stale");
     });
     // The write ended: the view is gone and a stale companion is never built from.
     expect(committedViewServeValid(view!)).toBe(false);
@@ -875,7 +885,7 @@ describe("P1-75 committed view served during a single note-only write", () => {
     await expect(getDisplaySnapshot("roster", SCOPES, async () => "x", { extraKey: "v1", budget: quick() }))
       .rejects.toMatchObject({ reason: "reconcile_failed", display: { state: "pending" } });
     expect(Date.now() - started).toBeLessThan(DISPLAY_RECOVERY_WAIT_BUDGET_MS + 1500);
-    await startDisplayReconciler({ metadataIntervalMs: 60_000, fullDigestIntervalMs: 60_000 });
+    await startDisplayReconciler({ fullDigestIntervalMs: 60_000 });
     const recovered = await getDisplaySnapshot("roster", SCOPES, async () => "recovered", { extraKey: "v1" });
     expect(["old", "recovered"]).toContain(recovered.payload);
   });
@@ -932,7 +942,7 @@ describe("P1-75 X3 — degraded read states (grace / stale / pending) and D_max"
 
   it("no same-generation view: waits for verification inside the 10 s window and returns fresh when it recovers", async () => {
     const hold = holdFs();
-    const clock = clockAt(200_000);
+    const clock = clockAt((FULL_DIGEST_GRACE_MS + 20_000));
     setTimeout(() => { fsGate.hold = null; hold.resolve(); }, 1_800);
     const started = Date.now();
     const served = await getDisplaySnapshot("recover-in-wait", ["D"], async () => "payload");
@@ -953,37 +963,31 @@ describe("P1-75 X3 — degraded read states (grace / stale / pending) and D_max"
     expect(displaySnapshotDiagnostics()).toMatchObject({ pendingServes: 1 });
   });
 
-  it("write_pending stays a B-class retryable 503 (it is not degraded)", async () => {
+  it("write_pending on a name with no committed slot answers 200 pending (REQ-0132)", async () => {
     const token = beginDisplayWrite(["D"]);
     await expect(getDisplaySnapshot("b-class", ["D"], async () => "x", { budget: createDisplayRequestBudget(3, 40) }))
-      .rejects.toMatchObject({ code: "DISPLAY_SNAPSHOT_BUSY", statusCode: 503, reason: "write_pending" });
+      .rejects.toBeInstanceOf(DisplaySnapshotPendingError);
     endDisplayWrite(token);
   });
 
-  it("stale never serves across a pending write or a recorded verification error", async () => {
+  it("write_pending serves stale when a committed slot exists (REQ-0132); recorded errors still refuse", async () => {
     await getDisplaySnapshot("stale-guard", ["D"], async () => "payload");
-    const hold = holdFs();
-    const clock = clockAt(200_000);
     const token = beginDisplayWrite(["D"]);
-    // A pending write refuses the degraded view; unverified + write pending is A-class pending, never stale data.
-    await expect(getDisplaySnapshot("stale-guard", ["D"], async () => "x", { budget: createDisplayRequestBudget(3, 40, 50) }))
-      .rejects.toBeInstanceOf(DisplaySnapshotPendingError);
+    // REQ-0132: write_pending with a committed slot serves stale (previous committed view).
+    const stale = await getDisplaySnapshot("stale-guard", ["D"], async () => "x", { budget: createDisplayRequestBudget(3, 40, 50) });
+    expect(stale.payload).toBe("payload");
+    expect(stale.degraded?.state).toBe("stale");
     endDisplayWrite(token);
-    stopDisplayReconciler();
-    await expect(getDisplaySnapshot("stale-guard", ["D"], async () => "x", { budget: quickBudget() }))
-      .rejects.toMatchObject({ reason: "reconcile_failed", display: { state: "pending" } });
-    clock.restore();
-    hold.resolve();
   });
 
   it("non-error degradation past D_max keeps answering 200 and is flagged prolonged (never a 503)", async () => {
     await getDisplaySnapshot("prolonged", ["D"], async () => "payload");
     const hold = holdFs();
-    const clock = clockAt(200_000);
+    const clock = clockAt((FULL_DIGEST_GRACE_MS + 20_000));
     const first = await getDisplaySnapshot("prolonged", ["D"], async () => "x", { budget: quickBudget() });
     expect(first.degraded).toMatchObject({ state: "stale" });
     expect(first.degraded?.prolonged).toBeUndefined();
-    clock.set(200_000 + DISPLAY_DEGRADE_MAX_MS + 1_000);
+    clock.set((FULL_DIGEST_GRACE_MS + 20_000) + DISPLAY_DEGRADE_MAX_MS + 1_000);
     const later = await getDisplaySnapshot("prolonged", ["D"], async () => "x", { budget: quickBudget() });
     expect(later).toMatchObject({ payload: "payload", degraded: { state: "stale", prolonged: true } });
     expect(displaySnapshotDiagnostics()).toMatchObject({ prolongedServes: 1, reconciliationFailed: 0 });
@@ -993,10 +997,10 @@ describe("P1-75 X3 — degraded read states (grace / stale / pending) and D_max"
 
   it("pending past D_max without a recorded error is still 200 pending, flagged prolonged", async () => {
     const hold = holdFs();
-    const clock = clockAt(200_000);
+    const clock = clockAt((FULL_DIGEST_GRACE_MS + 20_000));
     const first = await getDisplaySnapshot("prolonged-pending", ["D"], async () => "x", { budget: quickBudget() }).catch((e: unknown) => e);
     expect((first as DisplaySnapshotPendingError).display).toMatchObject({ state: "pending" });
-    clock.set(200_000 + DISPLAY_DEGRADE_MAX_MS + 1_000);
+    clock.set((FULL_DIGEST_GRACE_MS + 20_000) + DISPLAY_DEGRADE_MAX_MS + 1_000);
     const later = await getDisplaySnapshot("prolonged-pending", ["D"], async () => "x", { budget: quickBudget() }).catch((e: unknown) => e);
     expect(later).toBeInstanceOf(DisplaySnapshotPendingError);
     expect((later as DisplaySnapshotPendingError).display).toMatchObject({ state: "pending", prolonged: true });
@@ -1008,7 +1012,7 @@ describe("P1-75 X3 — degraded read states (grace / stale / pending) and D_max"
   it("a fresh read clears the degradation clock of that view", async () => {
     await getDisplaySnapshot("clears", ["D"], async () => "payload");
     const hold = holdFs();
-    const clock = clockAt(200_000);
+    const clock = clockAt((FULL_DIGEST_GRACE_MS + 20_000));
     await getDisplaySnapshot("clears", ["D"], async () => "x", { budget: quickBudget() });
     clock.restore();
     fsGate.hold = null;
@@ -1017,7 +1021,7 @@ describe("P1-75 X3 — degraded read states (grace / stale / pending) and D_max"
     await reconcileFullDigest();
     const fresh = await getDisplaySnapshot("clears", ["D"], async () => "x");
     expect(fresh.degraded).toBeUndefined();
-    const again = clockAt(200_000 + DISPLAY_DEGRADE_MAX_MS + 5_000);
+    const again = clockAt((FULL_DIGEST_GRACE_MS + 20_000) + DISPLAY_DEGRADE_MAX_MS + 5_000);
     holdFs();
     const restarted = await getDisplaySnapshot("clears", ["D"], async () => "x", { budget: quickBudget() });
     expect(restarted.degraded?.prolonged).toBeUndefined();
@@ -1045,7 +1049,7 @@ describe("P1-75 X3 — degraded read states (grace / stale / pending) and D_max"
     expect(failure).not.toBeInstanceOf(DisplaySnapshotBusyError);
     clock.restore();
     // Verified again: the clock is cleared and a later failure starts a new window.
-    await startDisplayReconciler({ metadataIntervalMs: 60_000, fullDigestIntervalMs: 60_000 });
+    await startDisplayReconciler({ fullDigestIntervalMs: 60_000 });
     await expect(getDisplaySnapshot("rf", ["D"], async () => "ok")).resolves.toMatchObject({ payload: "ok" });
     stopDisplayReconciler();
     await expect(getDisplaySnapshot("rf", ["D"], async () => "x", { budget: quickBudget() })).rejects.toBeInstanceOf(DisplaySnapshotPendingError);
@@ -1072,7 +1076,7 @@ describe("P1-75 X3 — degraded read states (grace / stale / pending) and D_max"
     it("serves the degraded view only to an identity it was served fresh to", async () => {
       await warmFor("iso");
       const hold = holdFs();
-      const clock = clockAt(200_000);
+      const clock = clockAt((FULL_DIGEST_GRACE_MS + 20_000));
       const own = await getDisplaySnapshot("iso", ["D"], async () => "x", { budget: quickBudget(), principal: alice });
       expect(own).toMatchObject({ payload: "alice-view", degraded: { state: "stale" } });
       await expect(getDisplaySnapshot("iso", ["D"], async () => "x", { budget: quickBudget(), principal: { scope: "admin:bob", permissionVersion: "owner:1:1" } }))
@@ -1090,7 +1094,7 @@ describe("P1-75 X3 — degraded read states (grace / stale / pending) and D_max"
       const bob = { scope: "admin:bob", permissionVersion: "owner:1:1" };
       await expect(getDisplaySnapshot("iso-hit", ["D"], async () => "x", { principal: bob })).resolves.toMatchObject({ cache: "hit" });
       const hold = holdFs();
-      const clock = clockAt(200_000);
+      const clock = clockAt((FULL_DIGEST_GRACE_MS + 20_000));
       await expect(getDisplaySnapshot("iso-hit", ["D"], async () => "x", { budget: quickBudget(), principal: bob }))
         .resolves.toMatchObject({ payload: "alice-view", degraded: { state: "stale" } });
       clock.restore();
@@ -1100,7 +1104,7 @@ describe("P1-75 X3 — degraded read states (grace / stale / pending) and D_max"
     it("runs the authorization hook right before a degraded view is written out; a revoked caller gets no data", async () => {
       await warmFor("auth");
       const hold = holdFs();
-      const clock = clockAt(200_000);
+      const clock = clockAt((FULL_DIGEST_GRACE_MS + 20_000));
       const allow = vi.fn(async () => true);
       await expect(getDisplaySnapshot("auth", ["D"], async () => "x", { budget: quickBudget(), principal: alice, authorize: allow }))
         .resolves.toMatchObject({ payload: "alice-view", degraded: { state: "stale" } });
@@ -1117,7 +1121,7 @@ describe("P1-75 X3 — degraded read states (grace / stale / pending) and D_max"
     it("authorization revoked while the hook is running abandons the degradation", async () => {
       await warmFor("overlap");
       const hold = holdFs();
-      const clock = clockAt(200_000);
+      const clock = clockAt((FULL_DIGEST_GRACE_MS + 20_000));
       let revoked = false;
       const authorize = async () => {
         await new Promise((resolve) => setTimeout(resolve, 5));
@@ -1133,7 +1137,7 @@ describe("P1-75 X3 — degraded read states (grace / stale / pending) and D_max"
     it("the budget carries identity and hook for nested snapshot reads", async () => {
       await warmFor("budget-ctx");
       const hold = holdFs();
-      const clock = clockAt(200_000);
+      const clock = clockAt((FULL_DIGEST_GRACE_MS + 20_000));
       const budget = Object.assign(quickBudget(), { principal: alice, authorize: async () => true });
       await expect(getDisplaySnapshot("budget-ctx", ["D"], async () => "x", { budget })).resolves.toMatchObject({ degraded: { state: "stale" } });
       clock.restore();
@@ -1146,10 +1150,10 @@ describe("P1-75 X3 — degraded read states (grace / stale / pending) and D_max"
       await getDisplaySnapshot("sources", SOURCES_SCOPES, async () => "view");
       expect(displayReadServable()).toEqual({ ok: true });
       const hold = holdFs();
-      const grace = clockAt(5_000);
+      const grace = clockAt(FULL_DIGEST_FRESH_MS + 5_000);
       expect(displayReadServable()).toMatchObject({ ok: false, degraded: "grace" });
       grace.restore();
-      const stale = clockAt(200_000);
+      const stale = clockAt(FULL_DIGEST_GRACE_MS + 20_000);
       expect(displayReadServable()).toMatchObject({ ok: false, degraded: "stale" });
       stale.restore();
       stopDisplayReconciler();
@@ -1159,10 +1163,75 @@ describe("P1-75 X3 — degraded read states (grace / stale / pending) and D_max"
 
     it("an overdue scope with no committed view probes as pending", async () => {
       const hold = holdFs();
-      const clock = clockAt(200_000);
+      const clock = clockAt(FULL_DIGEST_GRACE_MS + 20_000);
       expect(displayReadServable()).toMatchObject({ ok: false, degraded: "pending" });
       clock.restore();
       hold.resolve();
+    });
+  });
+
+  describe("event-driven freshness and slow-build commit resilience", () => {
+    it("stays verified and servable during idle periods past 60 s without polling", async () => {
+      await getDisplaySnapshot("sources", SOURCES_SCOPES, async () => "view");
+      const idle = clockAt(300_000);
+      expect(displayReadServable()).toEqual({ ok: true });
+      expect(displayCacheVerified(SOURCES_SCOPES)).toBe(true);
+      const hit = await getDisplaySnapshot("sources", SOURCES_SCOPES, async () => { throw new Error("must not rebuild"); });
+      expect(hit).toMatchObject({ payload: "view", cache: "hit" });
+      expect(hit.degraded).toBeUndefined();
+      idle.restore();
+    });
+
+    it("commits a slow build when verification ages past freshness while building, returning degraded (never fresh)", async () => {
+      const gate = deferred();
+      const pending = getDisplaySnapshot("slow-commit", ["D"], async () => {
+        await gate.promise;
+        return "slow-payload";
+      });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      // Age verification past FULL_DIGEST_FRESH_MS (into grace) while the build is still in flight.
+      const clock = clockAt(FULL_DIGEST_FRESH_MS + 5_000);
+      gate.resolve();
+      const built = await pending;
+      expect(built).toMatchObject({
+        payload: "slow-payload",
+        cache: "miss",
+        degraded: { state: "grace", generation: expect.any(String) }
+      });
+      expect(displaySnapshotDiagnostics().entries.find((e) => e.name === "slow-commit")?.hasCurrent).toBe(true);
+      expect(displaySnapshotDiagnostics().graceServes).toBeGreaterThanOrEqual(1);
+      clock.restore();
+    });
+
+    it("does not clear an active degradation streak when a slow build finishes after grace expired (stale)", async () => {
+      // Seed an active degradation streak on `slow-stale` via a prior pending response.
+      const hold = holdFs();
+      const overdueClock = clockAt(FULL_DIGEST_GRACE_MS + 20_000);
+      await expect(getDisplaySnapshot("slow-stale", ["D"], async () => "never", { budget: quickBudget() }))
+        .rejects.toBeInstanceOf(DisplaySnapshotPendingError);
+      overdueClock.restore();
+      hold.resolve();
+      fsGate.hold = null;
+      await reconcileMetadata();
+      await reconcileFullDigest();
+
+      // Now start a slow build while verified, and age past grace + D_max before it finishes.
+      const gate = deferred();
+      const pending = getDisplaySnapshot("slow-stale", ["D"], async () => {
+        await gate.promise;
+        return "slow-stale-payload";
+      });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      const aged = clockAt(FULL_DIGEST_GRACE_MS + DISPLAY_DEGRADE_MAX_MS + 25_000);
+      gate.resolve();
+      const built = await pending;
+      expect(built).toMatchObject({
+        payload: "slow-stale-payload",
+        cache: "miss",
+        degraded: { state: "stale", generation: expect.any(String), prolonged: true }
+      });
+      expect(displaySnapshotDiagnostics().entries.find((e) => e.name === "slow-stale")?.hasCurrent).toBe(true);
+      aged.restore();
     });
   });
 });

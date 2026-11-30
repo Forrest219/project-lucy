@@ -8,7 +8,9 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { stat } from "node:fs/promises";
 import path from "node:path";
 import { displayReadServable, startDisplayReconciler } from "../display-snapshot.js";
-import { peekExecutionProbe } from "../admin/mcp-runtime.js";
+import { LOCAL_CONGESTION_EVENT_LOOP_P99_MS, peekExecutionProbe } from "../admin/mcp-runtime.js";
+import { recordCausalDiagnostic } from "./causal-diagnostics.js";
+import { eventLoopDelaySnapshot } from "./event-loop-delay.js";
 import { currentMcpReloadWindow } from "./mcp-process-work.js";
 import { beginInstanceShutdown, getProcessLifecyclePhase } from "./process-drain.js";
 import { isWebuiReady } from "./readiness.js";
@@ -78,12 +80,22 @@ async function probeDisplay(): Promise<ProbeOutcome> {
 }
 
 function upstreamOutcome(): ProbeOutcome {
-  // Saturated-but-working KTX times out the 1.5 s probe; recent tool-call answers prove it is alive.
+  // Saturated-but-working KTX times out the probe; recent tool-call answers prove it is alive.
   if (upstreamRespondedWithin(UPSTREAM_ALIVE_WINDOW_MS)) return { ok: true, ms: 0, detail: "upstream_responding" };
+  const elP99 = eventLoopDelaySnapshot().p99Ms;
+  const localEventLoopCongested = elP99 >= LOCAL_CONGESTION_EVENT_LOOP_P99_MS;
   const last = peekExecutionProbe();
-  if (!last) return { ok: false, ms: 0, detail: "upstream_probe_missing", kind: "upstream" };
-  if (Date.now() - Date.parse(last.checkedAt) > UPSTREAM_PROBE_MAX_AGE_MS) return { ok: false, ms: 0, detail: "upstream_probe_stale", kind: "upstream" };
-  return last.status === "reachable" ? { ok: true, ms: 0 } : { ok: false, ms: 0, detail: `upstream_${last.status}`, kind: "upstream" };
+  if (!last) {
+    return { ok: false, ms: 0, detail: localEventLoopCongested ? "local_congestion_probe_missing" : "upstream_probe_missing", kind: localEventLoopCongested ? "uncertain" : "upstream" };
+  }
+  if (Date.now() - Date.parse(last.checkedAt) > UPSTREAM_PROBE_MAX_AGE_MS) {
+    return { ok: false, ms: 0, detail: localEventLoopCongested ? "local_congestion_probe_stale" : "upstream_probe_stale", kind: localEventLoopCongested ? "uncertain" : "upstream" };
+  }
+  if (last.status === "reachable") return { ok: true, ms: 0 };
+  if (last.status === "unavailable" && (last.timing?.localCongestion || (localEventLoopCongested && last.error?.includes("timed out")))) {
+    return { ok: false, ms: 0, detail: "local_congestion_probe_timeout", kind: "local_congestion" };
+  }
+  return { ok: false, ms: 0, detail: `upstream_${last.status}`, kind: "upstream" };
 }
 
 /** MCP data path = file work can be scheduled promptly AND the KTX upstream answers. */
@@ -111,10 +123,34 @@ function isExempt(): boolean {
 async function recoverKtxInPlace(projectRoot: string): Promise<void> {
   if (ktxReloadRunning) return;
   ktxReloadRunning = true;
+  const startedAt = performance.now();
   void import("../ktx-mcp-reload.js")
     .then(({ reloadKtxMcpAfterConfigWrite }) => reloadKtxMcpAfterConfigWrite(projectRoot))
-    .then((result) => console.warn(`[lucy-self-heal] in-place KTX restart: ${result.status}${result.detail ? ` (${result.detail.slice(0, 160)})` : ""}`))
-    .catch((error) => console.warn("[lucy-self-heal] in-place KTX restart failed:", error instanceof Error ? error.message : error))
+    .then((result) => {
+      console.warn(`[lucy-self-heal] in-place KTX restart: ${result.status}${result.detail ? ` (${result.detail.slice(0, 160)})` : ""}`);
+      recordCausalDiagnostic({
+        kind: "ktx_reload",
+        faultDomain: "upstream",
+        projectRoot,
+        origin: "stuck_watchdog",
+        outcome: result.status,
+        timingsMs: { totalMs: performance.now() - startedAt, eventLoopP99Ms: eventLoopDelaySnapshot().p99Ms },
+        evidence: { detail: result.detail ?? null }
+      });
+    })
+    .catch((error) => {
+      const message = error instanceof Error ? error.message : String(error);
+      console.warn("[lucy-self-heal] in-place KTX restart failed:", message);
+      recordCausalDiagnostic({
+        kind: "ktx_reload",
+        faultDomain: "upstream",
+        projectRoot,
+        origin: "stuck_watchdog",
+        outcome: "error",
+        timingsMs: { totalMs: performance.now() - startedAt, eventLoopP99Ms: eventLoopDelaySnapshot().p99Ms },
+        evidence: { error: message }
+      });
+    })
     .finally(() => { ktxReloadRunning = false; });
 }
 
@@ -133,7 +169,7 @@ export function startSelfHeal(projectRoot: string, config: StuckWatchdogConfig =
       if (targets.mcp) await recoverKtxInPlace(projectRoot);
       if (!targets.display || inPlaceRunning) return;
       inPlaceRunning = true;
-      void startDisplayReconciler()
+      void startDisplayReconciler({ preserveSlotsOnSameContext: true })
         .catch((error) => console.warn("[lucy-self-heal] in-place reconciler restart failed:", error instanceof Error ? error.message : error))
         .finally(() => { inPlaceRunning = false; });
     },
@@ -145,7 +181,26 @@ export function startSelfHeal(projectRoot: string, config: StuckWatchdogConfig =
         .catch(() => undefined)
         .finally(() => process.exit(SELF_HEAL_EXIT_CODE));
     },
-    record: (event) => appendSelfHealEvent(eventsFile, event),
+    record: (event) => {
+      appendSelfHealEvent(eventsFile, event);
+      recordCausalDiagnostic({
+        kind: "watchdog_event",
+        faultDomain: event.mcp?.kind === "local_congestion" ? "local_congestion" : event.mcp?.kind === "uncertain" ? "uncertain" : event.mcp && !event.mcp.ok ? "upstream" : "display",
+        projectRoot,
+        origin: "stuck_watchdog",
+        outcome: event.type,
+        timingsMs: { elapsedMs: event.durationMs, eventLoopP99Ms: eventLoopDelaySnapshot().p99Ms },
+        evidence: {
+          phase: event.phase,
+          detail: event.detail ?? null,
+          displayOk: event.display?.ok ?? null,
+          displayDegraded: event.display?.degraded ?? null,
+          mcpOk: event.mcp?.ok ?? null,
+          mcpKind: event.mcp?.kind ?? null,
+          mcpDetail: event.mcp?.detail ?? null
+        }
+      });
+    },
     recentRestartCount: (sinceMs) => countSelfHealRestarts(eventsFile, sinceMs)
   });
   watchdog.start();

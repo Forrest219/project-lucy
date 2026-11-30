@@ -225,7 +225,7 @@ measures:
 
     const response = await request(app.server)
       .post("/api/sources/mysql-aliyun/dataforai/superstore_orders/import")
-      .send({ dryRun: false, yaml: importedStandaloneSourceYaml })
+      .send({ dryRun: false, acknowledgeQueryBindRisk: true, yaml: importedStandaloneSourceYaml })
       .expect(200);
 
     expect(response.body.data.written).toBe(true);
@@ -307,7 +307,7 @@ joins:
 `;
     const response = await request(app.server)
       .post("/api/sources/mysql-aliyun/dataforai/superstore_orders/import")
-      .send({ dryRun: false, yaml })
+      .send({ dryRun: false, acknowledgeQueryBindRisk: true, yaml })
       .expect(200);
 
     expect(response.body.data.written).toBe(true);
@@ -335,7 +335,13 @@ joins:
     expect(response.body.error.code).toBe("INVALID_SOURCE_PATCH_BODY");
     expect(response.body.error.message).toContain("patch");
     expect(Array.isArray(response.body.data.nextSteps)).toBe(true);
-    expect(response.body.data.allowedKeys).toEqual(["yaml", "dryRun", "sourceFileName", "restoredFromVersionId"]);
+    expect(response.body.data.allowedKeys).toEqual([
+      "yaml",
+      "dryRun",
+      "sourceFileName",
+      "restoredFromVersionId",
+      "acknowledgeQueryBindRisk"
+    ]);
     await app.close();
   });
 

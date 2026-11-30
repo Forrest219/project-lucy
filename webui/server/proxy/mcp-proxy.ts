@@ -54,6 +54,7 @@ import { extractRequestClientMeta, resolveClientIdentity, resolveClientIpEvidenc
 import { ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, type AccessLogSourceRecord } from "./audit.js";
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
 import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, effectivePermissions, getPolicyRuntimeStatus, extractTables, extractSourceRefs, formatIdentityCompilerReason, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type SourceRef } from "./acl.js";
+import { cachedLucyCatalog } from "./catalog-cache.js";
 import {
   redactQuestionText,
   summarizeArgsForAudit,
@@ -923,11 +924,11 @@ function recordMcpTrace(input: {
         // Spec 62 P0 Closure: sampled lazy purge — never blocks the MCP response.
         const sampleRate = Number(process.env.LUCY_TRACE_PURGE_SAMPLE_RATE ?? 0.01);
         if (Math.random() < sampleRate) {
-          try {
-            purgeTraceEvidence(db, { retentionDays: TRACE_RETENTION_DAYS });
-          } catch (purgeErr) {
-            console.error("[lucy-proxy] lazy trace purge failed", purgeErr);
-          }
+          // REQ-0133 Phase C: purgeTraceEvidence is async (chunked); fire-and-forget with explicit catch.
+          purgeTraceEvidence(db, { retentionDays: TRACE_RETENTION_DAYS })
+            .catch((purgeErr) => {
+              console.error("[lucy-proxy] lazy trace purge failed", purgeErr);
+            });
         }
       } catch (err) {
         console.error("[lucy-proxy] recordMcpToolsCall threw", err);
@@ -7040,7 +7041,7 @@ async function buildDenialRepairPayload(
         data = await (toolName === "connection_list"
           ? connectionList(identity)
           : bounded
-            ? lucyCatalog(identity, { signal: readWait.signal, timings: catalogTimings })
+            ? cachedLucyCatalog(identity, { signal: readWait.signal, timings: catalogTimings, filter: toolArgs })
             : kxCatalog(identity));
       } catch (error) {
         if (bounded && (readWait.signal.aborted || res.destroyed)) {

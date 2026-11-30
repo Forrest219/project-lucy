@@ -67,6 +67,20 @@ import {
   validateQueryFieldsAgainstExposure,
   type SourceMapLookup
 } from "./field-exposure.js";
+import {
+  buildPolicySnapshotFingerprint,
+  deletePolicySnapshotFile,
+  policySnapshotEnabled,
+  tryLoadPolicySnapshot
+} from "./policy-snapshot.js";
+import {
+  ensureAgentCompiled,
+  isAgentLazyPending,
+  parsePolicySnapshotContent,
+  persistStartupPolicySnapshot,
+  registerWarmupAgents,
+  selectActiveAgentIdsForWarmup
+} from "./policy-warmup.js";
 
 export interface AclDecision {
   allowed: boolean;
@@ -1184,7 +1198,7 @@ function scopedGrantForSource(
   };
 }
 
-async function loadEnabledTablesByConnection(): Promise<Map<string, Set<string>>> {
+export async function loadEnabledTablesByConnection(): Promise<Map<string, Set<string>>> {
   countEntryPerf("enabledTableReads");
   const root = await resolveProjectRoot();
   const connections = await readConnections(root);
@@ -2372,6 +2386,8 @@ export async function previewRolePermissionsForAdmin(
   roleId: string,
   options: {
     freshSourceMap?: boolean;
+    sourceMap?: SourceMapState;
+    enabledTables?: Map<string, Set<string>>;
     role?: NonNullable<AccessConfig["roles"]>[string];
   } = {}
 ): Promise<RoleResolutionResult> {
@@ -2392,7 +2408,9 @@ export async function previewRolePermissionsForAdmin(
     ]
   };
   return resolveEffectivePermissions({ userId: previewUserId, tokenLabel: "admin-preview", tokenHashPrefix: "admin-preview" }, previewConfig, policy, {
-    freshSourceMap: options.freshSourceMap ?? true
+    freshSourceMap: options.freshSourceMap ?? true,
+    ...(options.sourceMap ? { sourceMap: options.sourceMap } : {}),
+    ...(options.enabledTables ? { enabledTables: options.enabledTables } : {})
   });
 }
 
@@ -2520,10 +2538,13 @@ export interface AdminPermissionContext {
   toolClassificationVersion: string;
 }
 
-export async function buildAdminPermissionContext(config: AccessConfig): Promise<AdminPermissionContext> {
+export async function buildAdminPermissionContext(
+  config: AccessConfig,
+  options: { sourceMap?: SourceMapState; enabledTables?: Map<string, Set<string>> } = {}
+): Promise<AdminPermissionContext> {
   const [built, enabledTables] = await Promise.all([
-    buildSourceMapFromDisk(Date.now()),
-    loadEnabledTablesByConnection()
+    options.sourceMap ? Promise.resolve(options.sourceMap) : buildSourceMapFromDisk(Date.now()),
+    options.enabledTables ? Promise.resolve(options.enabledTables) : loadEnabledTablesByConnection()
   ]);
   const sourceMap = built ?? emptySourceMapState(Date.now(), "source_map_unavailable");
   return {
@@ -2799,6 +2820,15 @@ export function computePolicyVersion(
     .digest("hex");
 }
 
+/** REQ-0133 Phase A — committed config 内的有效 Agent id 集合（懒编译台账口径）。 */
+function configUserIds(config: AccessConfig): Set<string> {
+  const ids = new Set<string>();
+  for (const user of config.users ?? []) {
+    if (user?.id) ids.add(user.id);
+  }
+  return ids;
+}
+
 function policyDegradeIssues(snapshot: EffectivePolicySnapshot | null): PolicyDegradeIssue[] {
   if (!snapshot) return [];
   if (snapshot.degradedGlobal) {
@@ -2841,6 +2871,39 @@ export function isPolicyRuntimeHealthy(status: PolicyRuntimeStatus = getPolicyRu
 export function resetEffectivePolicyForTests(): void {
   effectivePolicyRef = null;
   commitTail = Promise.resolve();
+}
+
+/** REQ-0133 Phase A — 懒编译层查询：该 Agent 在已提交运行时里是否已有编译条目。 */
+export function policyRuntimeHasCompiledAgent(agentId: string): boolean {
+  return effectivePolicyRef?.byUserId.has(agentId) ?? false;
+}
+
+/**
+ * REQ-0133 §2.1(3) — 单 Agent 懒编译：与启动全量编译同输入（runtime.config +
+ * runtime.sourceMap），结果写入 runtime.byUserId 并按既有口径登记 degrade。
+ * 返回 unknown_agent 表示该 id 不在 committed config 内（永远不可编译）。
+ */
+export async function compileAgentForLazyWarmup(agentId: string): Promise<"compiled" | "unknown_agent"> {
+  const runtime = await ensurePolicyRuntime();
+  if (runtime.degradedGlobal) throw new Error("policy_degraded_global");
+  if (!runtime.config.users.some((user) => user?.id === agentId)) return "unknown_agent";
+  if (runtime.byUserId.has(agentId)) return "compiled";
+  const policy = aclPolicy(runtime.config);
+  const resolved = await resolveEffectivePermissions(
+    { userId: agentId, tokenLabel: "policy-compile", tokenHashPrefix: "policy-compile" },
+    runtime.config,
+    policy,
+    { sourceMap: runtime.sourceMap }
+  );
+  runtime.byUserId.set(agentId, resolved);
+  if (!resolved.ok && (
+    resolved.reason.startsWith("role_resolution_failed")
+    || resolved.reason.startsWith("source_map_compile_failed")
+  )) {
+    runtime.degradedAgents.add(agentId);
+    console.error(`[acl] policy_degraded_deny agent=${agentId} cause=${resolved.reason}`);
+  }
+  return "compiled";
 }
 
 /**
@@ -2972,13 +3035,126 @@ function isDegradedBlockedTool(toolName: string): boolean {
   return classifyTool(toolName) === "DataPlane" || DEGRADED_META_DATA_TOOLS.has(toolName);
 }
 
+/**
+ * REQ-0133 §2.1(3) — 逐条验证快照里的编译结果：ok 条目重算 snapshotHash 防语义
+ * 漂移；失败条目沿用编译期口径仅登记 role/source_map 前缀为 degrade。任一条目
+ * 验证失败（校验和成立但内容与当前编译口径漂移）→ 调用方删整份坏快照并回退编译。
+ */
+function verifySnapshotAgentEntry(
+  entry: unknown
+): { result: RoleResolutionResult; compileFailed: boolean } | null {
+  if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
+  const record = entry as {
+    ok?: unknown;
+    reason?: unknown;
+    diagnostic?: unknown;
+    failedRoleId?: unknown;
+    permissions?: unknown;
+  };
+  if (typeof record.ok !== "boolean") return null;
+  if (!record.diagnostic || typeof record.diagnostic !== "object" || Array.isArray(record.diagnostic)) return null;
+  if (record.ok) {
+    if (!record.permissions || typeof record.permissions !== "object" || Array.isArray(record.permissions)) return null;
+    const permissions = record.permissions as EffectivePermissions;
+    const { snapshotHash, ...rest } = permissions;
+    if (typeof snapshotHash !== "string" || snapshotHash === "") return null;
+    const recomputed = makePermissions(rest as Omit<EffectivePermissions, "snapshotHash">);
+    if (recomputed.snapshotHash !== snapshotHash) return null;
+    return {
+      result: {
+        ok: true,
+        permissions: recomputed,
+        diagnostic: record.diagnostic as IdentityCompileDiagnostic
+      },
+      compileFailed: false
+    };
+  }
+  if (typeof record.reason !== "string" || record.reason === "") return null;
+  const result: RoleResolutionResult = {
+    ok: false,
+    reason: record.reason,
+    diagnostic: record.diagnostic as IdentityCompileDiagnostic,
+    ...(typeof record.failedRoleId === "string" ? { failedRoleId: record.failedRoleId } : {})
+  };
+  return {
+    result,
+    compileFailed: record.reason.startsWith("role_resolution_failed")
+      || record.reason.startsWith("source_map_compile_failed")
+  };
+}
+
+/**
+ * REQ-0133 §2.1(2) — 快照命中水合：byUserId 从快照恢复，config / sourceMap 用
+ * 本次提交刚读到的同指纹输入；缺席 Agent 登记懒编译。结构损坏 → 删除坏快照
+ * 并返回 false（回退编译路径，fail-closed）。
+ */
+async function hydratePolicyRuntimeFromSnapshot(
+  content: Buffer,
+  context: {
+    config: AccessConfig;
+    state: SourceMapState;
+    policyVersion: string;
+    accessConfigDigest: string;
+    enabledTablesDigest: string;
+    expandableScopeKeys: Map<string, Set<string>>;
+  }
+): Promise<boolean> {
+  const parsed = parsePolicySnapshotContent(content);
+  if (!parsed || parsed.policyVersion !== context.policyVersion) {
+    await deletePolicySnapshotFile().catch(() => undefined);
+    return false;
+  }
+  const configIds = configUserIds(context.config);
+  const byUserId = new Map<string, RoleResolutionResult>();
+  const degradedAgents = new Set<string>();
+  for (const agentId of configIds) {
+    const verified = verifySnapshotAgentEntry(parsed.byUserIdEntries.get(agentId));
+    if (!verified) {
+      await deletePolicySnapshotFile().catch(() => undefined);
+      return false;
+    }
+    byUserId.set(agentId, verified.result);
+    if (verified.compileFailed) degradedAgents.add(agentId);
+  }
+  effectivePolicyRef = {
+    policyVersion: context.policyVersion,
+    accessConfigDigest: context.accessConfigDigest,
+    sourceMapVersion: context.state.version,
+    toolClassificationVersion: TOOL_CLASSIFICATION_VERSION,
+    enabledTablesDigest: context.enabledTablesDigest,
+    degradedGlobal: false,
+    degradedAgents,
+    config: context.config,
+    sourceMap: context.state,
+    byUserId,
+    expandableScopeSourceKeys: context.expandableScopeKeys
+  };
+  if (degradedAgents.size > 0) {
+    await recordPolicyDegradeEvent({
+      changeType: "policy_degraded_enter",
+      degradedGlobal: false,
+      degradedAgents: [...degradedAgents].sort(),
+      policyVersion: context.policyVersion,
+      errorReason: "agent_compile_failed"
+    });
+  }
+  registerWarmupAgents({
+    totalAgents: configIds.size,
+    compiledAgentIds: [...byUserId.keys()],
+    pendingAgentIds: [...configIds].filter((id) => !byUserId.has(id))
+  });
+  return true;
+}
+
 async function commitEffectivePolicyUnlocked(): Promise<PolicyRuntimeStatus> {
   const previous = effectivePolicyRef;
   const configPath = await resolveAccessConfigPath();
 
+  let accessYamlContent = "";
   let config: AccessConfig;
   try {
     const content = await readFile(configPath, "utf-8");
+    accessYamlContent = content;
     let parsed: unknown;
     try {
       parsed = parse(content);
@@ -3078,6 +3254,35 @@ async function commitEffectivePolicyUnlocked(): Promise<PolicyRuntimeStatus> {
   );
   const expandableScopeKeys = expandableScopeSourceKeys(config, state, enabledByConnection);
 
+  // REQ-0133 §2.1 Phase A — 快照模式只在进程启动首编（previous === null）生效；
+  // Admin 保存走既有全量 / 增量重编译路径。指纹覆盖 access.yaml 全文、语义摘要、
+  // 启用表索引、双纪元与双版本号；命中即水合，未命中活跃集优先、其余懒编译。
+  const snapshotMode = previous === null && policySnapshotEnabled();
+  let snapshotFingerprint: string | null = null;
+  if (snapshotMode) {
+    snapshotFingerprint = buildPolicySnapshotFingerprint({
+      accessYamlContent,
+      sourceMapVersion: state.version,
+      enabledTablesDigest
+    });
+    const snapshotContent = await tryLoadPolicySnapshot(snapshotFingerprint);
+    if (snapshotContent) {
+      const hydrated = await hydratePolicyRuntimeFromSnapshot(snapshotContent, {
+        config,
+        state,
+        policyVersion,
+        accessConfigDigest,
+        enabledTablesDigest,
+        expandableScopeKeys
+      });
+      if (hydrated) return getPolicyRuntimeStatus();
+    }
+  }
+
+  const activeAgentIds = snapshotMode
+    ? await selectActiveAgentIdsForWarmup((config.users ?? []).map((user) => user?.id ?? ""))
+    : null;
+
   const byUserId = new Map<string, RoleResolutionResult>();
   const degradedAgents = new Set<string>();
   const previewIdentity = (userId: string): Identity => ({
@@ -3133,6 +3338,7 @@ async function commitEffectivePolicyUnlocked(): Promise<PolicyRuntimeStatus> {
 
   for (const user of config.users ?? []) {
     if (!user?.id) continue;
+    if (activeAgentIds && !activeAgentIds.has(user.id)) continue;
     const reusable = affectedUsers !== null && !affectedUsers.has(user.id)
       ? previousSnapshot?.byUserId.get(user.id) ?? null
       : null;
@@ -3180,6 +3386,33 @@ async function commitEffectivePolicyUnlocked(): Promise<PolicyRuntimeStatus> {
     byUserId,
     expandableScopeSourceKeys: expandableScopeKeys
   };
+
+  // REQ-0133 Phase A — 每次提交后同步懒编译台账：快照模式启动未命中时登记
+  // 活跃集之外为 pending 并落盘已编译部分；其余提交（Admin 保存 / 全量重编）
+  // 全员已编译，pending 清空。
+  {
+    const configIds = configUserIds(config);
+    const compiledAgentIds = [...byUserId.keys()];
+    const pendingAgentIds = [...configIds].filter((id) => !byUserId.has(id));
+    registerWarmupAgents({
+      totalAgents: configIds.size,
+      compiledAgentIds,
+      pendingAgentIds
+    });
+    if (snapshotMode && snapshotFingerprint) {
+      try {
+        await persistStartupPolicySnapshot({
+          accessYamlContent,
+          sourceMapVersion: state.version,
+          enabledTablesDigest,
+          policyVersion,
+          byUserId
+        });
+      } catch (error) {
+        console.warn("[acl] policy snapshot persist skipped:", error);
+      }
+    }
+  }
 
   // Spec 131 P2-5 — emit expansion audit only after successful atomic switch; compare key sets.
   if (previous && !previous.degradedGlobal) {
@@ -3239,6 +3472,17 @@ async function commitEffectivePolicyUnlocked(): Promise<PolicyRuntimeStatus> {
  * incremental recompile REUSES unaffected users (reference equality) instead of
  * recompiling them; not part of any runtime contract.
  */
+/**
+ * REQ-0141 SC-02 / RSR-02 — verified committed sourceMap available for reuse
+ * on tool-only role saves when the catalog scope has not changed.
+ */
+export function getVerifiedCommittedSourceMap(): SourceMapState | null {
+  if (!effectivePolicyRef || effectivePolicyRef.degradedGlobal) return null;
+  const sm = effectivePolicyRef.sourceMap;
+  if (!sm || sm.compileError || sm.forward.size === 0 || !sm.version) return null;
+  return sm;
+}
+
 export function policyRuntimeByUserIdForTests(): Map<string, RoleResolutionResult> | null {
   return effectivePolicyRef?.byUserId ?? null;
 }
@@ -3463,8 +3707,16 @@ export async function authorizeAndRewrite(
     return { allowed: false, reason: "tool_forbidden_global" };
   }
 
-  const resolved = runtime.byUserId.get(identity.userId)
-    ?? await resolveEffectivePermissions(identity, config, policy, { sourceMap: runtime.sourceMap });
+  let resolved = runtime.byUserId.get(identity.userId);
+  if (!resolved && isAgentLazyPending(identity.userId)) {
+    const compiled = await ensureAgentCompiled(identity.userId);
+    if (!compiled) {
+      // REQ-0133 §2.1(3) — 单飞等待超时：可重试拒绝；严禁视作无权限 / 空目录放行。
+      return { allowed: false, reason: "policy_lazy_compiling" };
+    }
+    resolved = runtime.byUserId.get(identity.userId);
+  }
+  resolved ??= await resolveEffectivePermissions(identity, config, policy, { sourceMap: runtime.sourceMap });
 
   // ─── L25-16 控制面门禁（Spec §6.1 步骤 5 / 7） ─────────────────────────
   // 控制面工具**不进入**数据面的能力 / 表级判定：它们的授权维度是 `role.allow.ops`。

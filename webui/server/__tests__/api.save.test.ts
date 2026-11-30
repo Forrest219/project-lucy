@@ -156,7 +156,12 @@ describe("source save API", () => {
     expect(response.body.error.message).toContain("yaml");
     expect(response.body.error.message).toContain("patch.tableDescription");
     expect(Array.isArray(response.body.data.nextSteps)).toBe(true);
-    expect(response.body.data.allowedKeys).toEqual(["patch", "dryRun", "restoredFromVersionId"]);
+    expect(response.body.data.allowedKeys).toEqual([
+      "patch",
+      "dryRun",
+      "restoredFromVersionId",
+      "acknowledgeQueryBindRisk"
+    ]);
     // dryRun 分支同样校验。
     const dryRunResponse = await request(app.server)
       .put("/api/sources/mysql-aliyun/dataforai/superstore_orders")

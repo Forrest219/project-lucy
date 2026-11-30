@@ -223,7 +223,7 @@ describe("GET /api/semantic-assets/releases", () => {
     // A batch that carries a business change.
     await request(app.server)
       .post("/api/sources/demo/chatbi/ai_intl_ad_daily/import")
-      .send({ dryRun: false, yaml: `${OVERLAY}\n  - name: extra\n    expr: count(*)\n` })
+      .send({ dryRun: false, acknowledgeQueryBindRisk: true, yaml: `${OVERLAY}\n  - name: extra\n    expr: count(*)\n` })
       .expect(200);
     await request(app.server).post("/api/semantic-assets/reindex").send({}).expect(200);
 

@@ -125,7 +125,7 @@ beforeEach(async () => {
   resetDisplayGenerationsForTests();
   resetDisplaySnapshotsForTests();
   await commitEffectivePolicy();
-  await startDisplayReconciler({ metadataIntervalMs: 60_000, fullDigestIntervalMs: 60_000 });
+  await startDisplayReconciler({ fullDigestIntervalMs: 60_000 });
   app = buildServer();
   await app.ready();
 });
@@ -328,7 +328,7 @@ describe("Spec 174 T3 — invalidation matrix (DI-01..15/18)", () => {
       expect(busy.headers["x-lucy-busy-reason"]).toBe("reconcile_failed");
       expect(busy.body).toEqual({ ok: true, data: null, display: { state: "pending", generation: expect.any(String), pendingMs: expect.any(Number) } });
     }
-    await startDisplayReconciler({ metadataIntervalMs: 60_000, fullDigestIntervalMs: 60_000 });
+    await startDisplayReconciler({ fullDigestIntervalMs: 60_000 });
     const recovered = await sources();
     expect(recovered.body.data.tables.map((t: { table: string }) => t.table)).toContain("fin_unverified");
     const agents = await request(app.server).get("/api/admin/agents").expect(200);
@@ -345,14 +345,29 @@ describe("Spec 174 T3 — invalidation matrix (DI-01..15/18)", () => {
     expect((await request(app.server).get("/api/sources")).status).toBe(401);
   });
 
-  it("returns DISPLAY_SNAPSHOT_BUSY with Retry-After when writes never settle", async () => {
-    const token = beginDisplayWrite(["D"]);
-    const res = await request(app.server).get("/api/sources");
-    endDisplayWrite(token);
-    expect(res.status).toBe(503);
-    expect(res.headers["retry-after"]).toBe("1");
-    expect(res.body.error.code).toBe("DISPLAY_SNAPSHOT_BUSY");
-    expect(res.body.error.message).toBe("页面数据暂时无法完成刷新，请稍后重试。");
+  it("REQ-0132 serves 200 pending (cold) and 200 stale (warm) during write_pending, then recovers fresh", async () => {
+    // Cold path: no committed slot yet -> 200 pending with no business data (never 503).
+    const coldToken = beginDisplayWrite(["D"]);
+    const coldRes = await request(app.server).get("/api/sources");
+    endDisplayWrite(coldToken);
+    expect(coldRes.status).toBe(200);
+    expect(coldRes.headers["x-lucy-display-state"]).toBe("pending");
+    expect(coldRes.body?.data?.tables).toBeUndefined();
+
+    // After write settles, recovers to fresh 200 with business data.
+    const freshRes = await request(app.server).get("/api/sources");
+    expect(freshRes.status).toBe(200);
+    expect(freshRes.headers["x-lucy-display-state"]).toBeUndefined();
+    expect(Array.isArray(freshRes.body?.data?.tables)).toBe(true);
+
+    // Warm path: committed slot exists -> 200 stale with write_pending reason header and preserved data.
+    const warmToken = beginDisplayWrite(["D"]);
+    const warmRes = await request(app.server).get("/api/sources");
+    endDisplayWrite(warmToken);
+    expect(warmRes.status).toBe(200);
+    expect(warmRes.headers["x-lucy-display-state"]).toBe("stale");
+    expect(warmRes.headers["x-lucy-display-reason"]).toBe("write_pending");
+    expect(Array.isArray(warmRes.body?.data?.tables)).toBe(true);
   });
 
   /**

@@ -8,19 +8,25 @@ import { resolveProjectRoot } from "../project.js";
 import { getAuditDb } from "./audit.js";
 import {
   expandSelectorSourceNames,
+  getVerifiedCommittedSourceMap,
+  loadEnabledTablesByConnection,
+  loadSourceMapSnapshot,
   normalizePermissionModelVersion,
   previewRolePermissionsForAdmin,
   absoluteDenyOrUnclassifiedReason,
   resolveRoleIds,
-  type EffectivePermissions
+  type EffectivePermissions,
+  type SourceMapState
 } from "../proxy/acl.js";
+import { recordCausalDiagnostic } from "../runtime/causal-diagnostics.js";
+import { eventLoopDelaySnapshot } from "../runtime/event-loop-delay.js";
 import { parseRowPolicyShape } from "../proxy/row-policy.js";
 // L25-16 — 控制面工具登记表（角色保存路径校验 `allow.ops` 用）。
 import { isControlPlaneTool, isOpsAssetKind, getOpsToolSpec } from "../ops/control-plane.js";
 import { requireOwnerForOps } from "../auth/guard.js";
 import { verifyRowPolicyPreviewConfirmation } from "../proxy/row-policy-preview.js";
 import { readAccessRecoveryState } from "../access-recovery.js";
-import { computeCandidateDigest } from "../config-digest.js";
+import { computeCandidateDigest, stableJson } from "../config-digest.js";
 import { expandTemplate, isDeleteProtectedRole, LUCY_ADMIN_ROLE_ID, ROLE_TEMPLATES } from "./role-templates.js";
 import {
   ACCESS_YAML_REL,
@@ -150,14 +156,60 @@ function effectivePermissionsToPreview(permissions: EffectivePermissions) {
  * Access Governance Gate; returns `[]` when the role cannot be resolved
  * (caller will already have surfaced a 400 upstream).
  */
-async function resolveRoleSources(roleId: string, role?: YamlRole): Promise<{
+type RoleCatalogReuse = {
+  sourceMap?: SourceMapState;
+  enabledTables?: Map<string, Set<string>>;
+};
+
+/**
+ * REQ-0141 SC-02 / RSR-02 — true when a role edit changes only tools and/or description
+ * while keeping connections, source_scope, tableSelectors, ops, and permission model unchanged.
+ */
+export function isToolOnlyRoleChange(before: YamlRole | undefined, after: YamlRole | undefined): boolean {
+  if (!before?.allow || !after?.allow) return false;
+  const normalizeScope = (role: YamlRole) => ({
+    permission_model_version: role.permission_model_version ?? 1,
+    connections: role.allow?.connections ?? null,
+    source_scope: role.allow?.source_scope ?? null,
+    tableSelectors: role.allow?.tableSelectors ?? null,
+    ops: role.allow?.ops ?? null
+  });
+  return stableJson(normalizeScope(before)) === stableJson(normalizeScope(after));
+}
+
+async function resolveCatalogReuseForRolePatch(
+  before: YamlRole | undefined,
+  after: YamlRole | undefined
+): Promise<{ reuse: RoleCatalogReuse; toolOnly: boolean; reusedCommittedCatalog: boolean }> {
+  const toolOnly = isToolOnlyRoleChange(before, after);
+  const committed = toolOnly && !hasPendingDisplayWrite(["C"]) ? getVerifiedCommittedSourceMap() : null;
+  const [sourceMap, enabledTables] = await Promise.all([
+    committed ? Promise.resolve(committed) : loadSourceMapSnapshot({ fresh: true }),
+    loadEnabledTablesByConnection()
+  ]);
+  return {
+    reuse: { sourceMap, enabledTables },
+    toolOnly,
+    reusedCommittedCatalog: Boolean(committed)
+  };
+}
+
+async function resolveRoleSources(
+  roleId: string,
+  role?: YamlRole,
+  reuse?: RoleCatalogReuse
+): Promise<{
   sources: string[];
   snapshotHash: string | null;
   tools: string[];
   denyTools: string[];
   sensitiveTablePrefixes: string[];
 }> {
-  const resolved = await previewRolePermissionsForAdmin(roleId, role ? { role } : {});
+  const resolved = await previewRolePermissionsForAdmin(roleId, {
+    ...(role ? { role } : {}),
+    ...(reuse?.sourceMap ? { sourceMap: reuse.sourceMap } : {}),
+    ...(reuse?.enabledTables ? { enabledTables: reuse.enabledTables } : {})
+  });
   if (!resolved.ok) return { sources: [], snapshotHash: null, tools: [], denyTools: [], sensitiveTablePrefixes: [] };
   return {
     sources: resolved.permissions.sources.map((source) => source.table),
@@ -179,6 +231,7 @@ interface BuildRoleGateInputArgs {
   newSources?: string[];
   oldSnapshotHash?: string | null;
   newSnapshotHash?: string | null;
+  reuse?: RoleCatalogReuse;
 }
 
 async function buildRoleGateInput(args: BuildRoleGateInputArgs) {
@@ -191,12 +244,12 @@ async function buildRoleGateInput(args: BuildRoleGateInputArgs) {
   let oldPrefixes: string[] | undefined;
   let newPrefixes: string[] | undefined;
   if (oldSources === undefined && args.oldRole) {
-    const before = await resolveRoleSources(args.targetId, args.oldRole);
+    const before = await resolveRoleSources(args.targetId, args.oldRole, args.reuse);
     oldSources = before.sources;
     oldHash = before.snapshotHash;
   }
   if (newSources === undefined) {
-    const after = await resolveRoleSources(args.targetId, args.newRole);
+    const after = await resolveRoleSources(args.targetId, args.newRole, args.reuse);
     newSources = after.sources;
     newHash = after.snapshotHash;
   }
@@ -952,7 +1005,7 @@ async function accessRecoveryRejection(
 async function resolveRoleForWrite(
   roleId: string,
   role: YamlRole,
-  options: { allowTemplateId?: boolean } = {}
+  options: { allowTemplateId?: boolean; reuse?: RoleCatalogReuse } = {}
 ): Promise<
   { ok: true; value: YamlRole; migration: RoleMigration }
   | { ok: false; code: string; message: string; status: number }
@@ -982,7 +1035,11 @@ async function resolveRoleForWrite(
   if (roleId === LUCY_ADMIN_ROLE_ID && allow?.source_scope === "catalog_bound" && allow) {
     migrated.value = { ...migrated.value, allow: { ...allow, connections: ["*"] } };
   }
-  const resolved = await previewRolePermissionsForAdmin(roleId, { role: migrated.value });
+  const resolved = await previewRolePermissionsForAdmin(roleId, {
+    role: migrated.value,
+    ...(options.reuse?.sourceMap ? { sourceMap: options.reuse.sourceMap } : {}),
+    ...(options.reuse?.enabledTables ? { enabledTables: options.reuse.enabledTables } : {})
+  });
   if (!resolved.ok) {
     // A Role that references a template which cannot be resolved gets the
     // TEMPLATE code, not a generic `INVALID_ROLE`: the operator has to know
@@ -1553,7 +1610,8 @@ export function registerRoleRoutes(app: FastifyInstance) {
     if (roleCarriesOpsGrant(existing) || roleCarriesOpsGrant(next)) {
       if (!(await requireOwnerForOps(request, reply, "仅所有者可修改带控制面授权（allow.ops）的角色"))) return;
     }
-    const validated = await resolveRoleForWrite(request.params.roleId, next, { allowTemplateId: true });
+    const preWindowCatalog = await resolveCatalogReuseForRolePatch(existing, next);
+    const validated = await resolveRoleForWrite(request.params.roleId, next, { allowTemplateId: true, reuse: preWindowCatalog.reuse });
     if (!validated.ok) {
       return reply.status(validated.status).send({ ok: false, error: { code: validated.code, message: validated.message } });
     }
@@ -1579,12 +1637,13 @@ export function registerRoleRoutes(app: FastifyInstance) {
       targetKind: "role",
       targetId: request.params.roleId,
       oldRole: existing,
-      newRole: validated.value
+      newRole: validated.value,
+      reuse: preWindowCatalog.reuse
     });
     const gate = evaluateAccessGovernanceGate(gateInput);
 
     const compileInputsDigest = versionMode.mode === "object"
-      ? await readRolesAgentCompileInputsDigest("role", request.params.roleId, newConfig, { role: existing }) : "";
+      ? await readRolesAgentCompileInputsDigest("role", request.params.roleId, newConfig, { role: existing }, preWindowCatalog.reuse) : "";
 
     const racsPreview =
       versionMode.mode === "object"
@@ -1715,7 +1774,9 @@ export function registerRoleRoutes(app: FastifyInstance) {
           ? (patch.allow as YamlRole["allow"])
           : freshExisting.allow
       };
-      const freshValidated = await resolveRoleForWrite(request.params.roleId, freshNext, { allowTemplateId: true });
+      const savePhaseStart = performance.now();
+      const windowCatalog = await resolveCatalogReuseForRolePatch(freshExisting, freshNext);
+      const freshValidated = await resolveRoleForWrite(request.params.roleId, freshNext, { allowTemplateId: true, reuse: windowCatalog.reuse });
       if (!freshValidated.ok) {
         return reply.status(freshValidated.status).send({
           ok: false,
@@ -1748,8 +1809,9 @@ export function registerRoleRoutes(app: FastifyInstance) {
 
       const freshConfigWithRole = mergeConfigWithRole(freshConfig, request.params.roleId, freshValidated.value);
       const freshGate = evaluateAccessGovernanceGate(await buildRoleGateInput({
-        targetKind: "role", targetId: request.params.roleId, oldRole: freshExisting, newRole: freshValidated.value
+        targetKind: "role", targetId: request.params.roleId, oldRole: freshExisting, newRole: freshValidated.value, reuse: windowCatalog.reuse
       }));
+      const verifyDoneAt = performance.now();
       if (freshGate.decision === "block" || (freshGate.decision === "override_required" && !evaluateGovernanceOverride(request.body?.override, freshGate).ok)) {
         return reply.status(409).send({ ok: false, error: { code: "GOVERNANCE_GATE_BLOCKED", message: "当前权限影响已变化，请重新预览并确认。", detail: { gate: freshGate } } });
       }
@@ -1763,7 +1825,7 @@ export function registerRoleRoutes(app: FastifyInstance) {
             baseObjectVersion: versionMode.baseObjectVersion,
             config: freshConfigWithRole,
             patch: request.body?.patch ?? {},
-            compileInputsDigest: await readRolesAgentCompileInputsDigest("role", request.params.roleId, freshConfigWithRole, { role: freshExisting }),
+            compileInputsDigest: await readRolesAgentCompileInputsDigest("role", request.params.roleId, freshConfigWithRole, { role: freshExisting }, windowCatalog.reuse),
             actor: trustedActorFromRequest(request),
             gate: freshGate
           });
@@ -1858,6 +1920,7 @@ export function registerRoleRoutes(app: FastifyInstance) {
         newSummaryPayload = attachRacsReceiptToNewSummary(newSummaryPayload, receipt);
       }
 
+      const compileDoneAt = performance.now();
       const writeResult = await writeAccessYaml(projectRoot, freshConfigWithRole, {
         enabled: true,
         expectedVersion: versionMode.mode === "legacy" ? fresh.version : undefined,
@@ -1894,6 +1957,29 @@ export function registerRoleRoutes(app: FastifyInstance) {
         });
       }
 
+      const commitDoneAt = performance.now();
+      recordCausalDiagnostic({
+        kind: "role_save",
+        faultDomain: "role_save",
+        projectRoot,
+        roleId: request.params.roleId,
+        requestId: request.id,
+        operationId: request.body?.operationId ?? operationId,
+        origin: "admin_roles_patch",
+        outcome: writeResult.policyRuntimeAck ? "committed" : "unconfirmed",
+        timingsMs: {
+          verifyMs: verifyDoneAt - savePhaseStart,
+          compileMs: compileDoneAt - verifyDoneAt,
+          commitMs: commitDoneAt - compileDoneAt,
+          totalMs: commitDoneAt - savePhaseStart,
+          eventLoopP99Ms: eventLoopDelaySnapshot().p99Ms
+        },
+        evidence: {
+          toolOnly: windowCatalog.toolOnly,
+          reusedCommittedCatalog: windowCatalog.reusedCommittedCatalog,
+          policyRuntimeAck: writeResult.policyRuntimeAck
+        }
+      });
       // 3) The tri-state result (spec §14.3.2). A rollback is NOT a success:
       //    only `committed` may report `written: true`.
       const detail = await readAccessYaml(projectRoot);

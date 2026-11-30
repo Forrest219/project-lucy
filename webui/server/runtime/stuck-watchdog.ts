@@ -19,12 +19,12 @@
  */
 export type StuckPhase = "normal" | "stuck" | "unhealthy";
 
-/** `upstream` = the KTX daemon itself is not answering; `io` = only the local file-I/O pool is backlogged. */
+/** `upstream` = confirmed KTX unreachable; `io` = local file-I/O backlog; `local_congestion`/`uncertain` = local scheduling lag makes probe untrustworthy (REQ-0141 §3–4). */
 export type ProbeOutcome = {
   ok: boolean;
   ms: number;
   detail?: string;
-  kind?: "upstream" | "io";
+  kind?: "upstream" | "io" | "local_congestion" | "uncertain";
   /**
    * P1-75 §2.5.1 / P1-81 §3 — the read was answered as a degraded 200. `grace`, `stale` and `pending`
    * are never healthy evidence: a probe carrying this is a failure even if it reports `ok: true`.
@@ -254,10 +254,11 @@ export class StuckWatchdog {
     this.lastProbeAt = this.deps.now();
     const at = this.deps.now();
 
-    const bothDown = !display.ok && !mcp.ok;
+    const localCongestionOnly = !mcp.ok && (mcp.kind === "local_congestion" || mcp.kind === "uncertain");
+    const bothDown = !display.ok && !mcp.ok && !localCongestionOnly;
     const upstreamDown = !mcp.ok && mcp.kind === "upstream";
     if (!bothDown && !upstreamDown) {
-      // No STUCK signal this tick (a passing probe, or only a local I/O backlog): never a false kill.
+      // No STUCK signal this tick (passing probe, local I/O backlog, or local scheduling congestion): never trigger KTX reload or readyz eviction.
       this.failingSince = null;
       if (this.phase !== "normal") {
         const durationMs = this.phaseSince === null ? 0 : at - this.phaseSince;

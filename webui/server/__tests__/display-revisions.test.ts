@@ -89,7 +89,7 @@ describe("Spec 195 §5.3 — write transactions confirm the final version", () =
     invalidateContentPathsCache();
     resetDisplayGenerationsForTests();
     resetDisplaySnapshotsForTests();
-    await startDisplayReconciler({ metadataIntervalMs: 60_000, fullDigestIntervalMs: 60_000 });
+    await startDisplayReconciler({ fullDigestIntervalMs: 60_000 });
   });
 
   afterEach(async () => {

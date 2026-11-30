@@ -303,16 +303,31 @@ export async function compileScopedRowGrant(
   const parsed = parseRowPolicyShape(rowPolicyRaw);
   if (!parsed.ok) return parsed;
 
+  // REQ-0132 §2.3: bounded concurrent catalog loading (default 8) — avoids serial stat() storms
+  // when compiling row grants for many sources in one pass.
+  const CATALOG_CONCURRENCY = 8;
+  const catalogResults = new Map<number, Awaited<ReturnType<typeof loadSourceFieldCatalogWithProvenance>>>();
+  let nextIndex = 0;
+  async function loadNext(): Promise<void> {
+    while (nextIndex < sources.length) {
+      const index = nextIndex++;
+      const source = sources[index];
+      catalogResults.set(index, await loadSourceFieldCatalogWithProvenance(
+        {
+          connectionId: source.connectionId,
+          schema: source.schema ?? "",
+          sourceName: source.sourceName
+        },
+        options?.adapterCapabilities
+      ));
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(CATALOG_CONCURRENCY, sources.length) }, () => loadNext()));
+
   const resolved: ResolvedRowPolicyPredicate[] = [];
-  for (const source of sources) {
-    const catalogResult = await loadSourceFieldCatalogWithProvenance(
-      {
-        connectionId: source.connectionId,
-        schema: source.schema ?? "",
-        sourceName: source.sourceName
-      },
-      options?.adapterCapabilities
-    );
+  for (let i = 0; i < sources.length; i++) {
+    const source = sources[i];
+    const catalogResult = catalogResults.get(i)!;
     for (const pred of parsed.predicates) {
       const bound = bindRowPolicyField(pred.field, source.sourceName, catalogResult.catalog, {
         connectionId: source.connectionId,

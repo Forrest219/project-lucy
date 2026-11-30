@@ -24,6 +24,8 @@
  */
 import type Database from "better-sqlite3";
 import { createHash } from "node:crypto";
+import { stat } from "node:fs/promises";
+import { monitorEventLoopDelay, performance } from "node:perf_hooks";
 
 export type LucySpanType =
   | "reindex"
@@ -774,7 +776,17 @@ export interface PurgeTraceEvidenceOptions {
   maxBytes?: number;
   /** Extra trace IDs that must not be purged (e.g. active release packages). */
   protectedTraceIds?: Iterable<string>;
+  /**
+   * Per-chunk `PRAGMA incremental_vacuum` step in pages (REQ-0133 Phase C).
+   * Vacuum runs in small steps between chunks instead of one big call at the
+   * end. Clamped to [0, 32]; ignored unless the database is already in
+   * `auto_vacuum=INCREMENTAL` mode (otherwise the pragma would be a no-op).
+   */
   incrementalVacuumPages?: number;
+  /** Max trace_ids deleted per transaction (REQ-0133 Phase C). Default 50. */
+  chunkSize?: number;
+  /** Max rows deleted per transaction (REQ-0133 Phase C). Default 1000. */
+  maxRowsPerChunk?: number;
 }
 
 export interface PurgeTraceEvidenceResult {
@@ -784,27 +796,81 @@ export interface PurgeTraceEvidenceResult {
   candidateTraceCount: number;
   vacuumPages: number;
   reason: "noop" | "retention_days" | "max_rows" | "max_bytes" | "mixed";
+  /**
+   * REQ-0133 Phase C: true when the store is still above retention caps after
+   * this pass, i.e. more purge work remains (purge lags behind writes, or
+   * protected traces occupy the retention budget).
+   */
+  hasMore: boolean;
 }
 
-/**
- * Purge oldest Trace / Evidence rows when retention caps are exceeded.
- * Preserves traces that still carry `reviewer_override` or `promoted` evidence,
- * plus any explicitly protected trace IDs. Never deletes those protected traces.
- * After deletes, may run `PRAGMA incremental_vacuum(N)`.
- */
-export function purgeTraceEvidence(
-  database: Database.Database,
-  options: PurgeTraceEvidenceOptions = {}
-): PurgeTraceEvidenceResult {
-  ensureTraceEvidenceSchema(database);
-  const now = options.now ?? new Date();
-  const retentionDays = options.retentionDays ?? TRACE_RETENTION_DAYS;
-  const maxRows = options.maxRows ?? TRACE_MAX_ROWS;
-  const maxBytes = options.maxBytes ?? TRACE_MAX_BYTES;
-  const vacuumPages = Math.max(0, options.incrementalVacuumPages ?? 64);
+const PURGE_CHUNK_TRACE_LIMIT = 50;
+const PURGE_CHUNK_ROW_LIMIT = 1000;
+const PURGE_VACUUM_STEP_PAGES = 32;
+const PURGE_VACUUM_STEP_PAGE_CAP = 32;
 
+let warnedPurgeVacuumUnavailable = false;
+let lastPurgeDurationMs: number | null = null;
+let eventLoopDelayMonitor: ReturnType<typeof monitorEventLoopDelay> | null = null;
+
+interface PurgeCandidate {
+  traceId: string;
+  rows: number;
+}
+
+interface PurgeSelectionParams {
+  cutoff: string;
+  protectedSet: Set<string>;
+  maxRows: number;
+  maxBytes: number;
+}
+
+interface PurgeSelection {
+  candidates: PurgeCandidate[];
+  overRows: boolean;
+  overBytes: boolean;
+  agedCandidateCount: number;
+}
+
+interface PurgeChunkDeletion {
+  deletedTraceEvents: number;
+  deletedEvidenceEvents: number;
+  vacuumPages: number;
+}
+
+function countTraceStoreRows(database: Database.Database): number {
+  const row = database
+    .prepare(
+      `SELECT
+         (SELECT COUNT(*) FROM trace_events) +
+         (SELECT COUNT(*) FROM evidence_events) AS cnt`
+    )
+    .get() as { cnt: number } | undefined;
+  return Number(row?.cnt ?? 0);
+}
+
+function estimateTraceStoreFileBytes(database: Database.Database): number {
+  try {
+    const pageCount = Number(database.pragma("page_count", { simple: true }) ?? 0);
+    const pageSize = Number(database.pragma("page_size", { simple: true }) ?? 0);
+    return pageCount * pageSize;
+  } catch {
+    return 0;
+  }
+}
+
+function isIncrementalVacuumMode(database: Database.Database): boolean {
+  const current = (database.pragma("auto_vacuum", { simple: true }) as unknown) as number | string;
+  const normalized = typeof current === "string" ? current.toLowerCase() : String(current);
+  return normalized === "2" || normalized === "incremental";
+}
+
+function collectProtectedTraceIds(
+  database: Database.Database,
+  extraTraceIds: Iterable<string> | undefined
+): Set<string> {
   const protectedSet = new Set<string>();
-  for (const id of options.protectedTraceIds ?? []) {
+  for (const id of extraTraceIds ?? []) {
     if (id) protectedSet.add(id);
   }
   const protectedFromEvidence = database
@@ -817,31 +883,13 @@ export function purgeTraceEvidence(
   for (const row of protectedFromEvidence) {
     if (row.traceId) protectedSet.add(row.traceId);
   }
+  return protectedSet;
+}
 
-  const totalRows = Number(
-    (
-      database
-        .prepare(
-          `SELECT
-             (SELECT COUNT(*) FROM trace_events) +
-             (SELECT COUNT(*) FROM evidence_events) AS cnt`
-        )
-        .get() as { cnt: number }
-    )?.cnt ?? 0
-  );
-
-  let fileBytes = 0;
-  try {
-    const pageCount = Number(database.pragma("page_count", { simple: true }) ?? 0);
-    const pageSize = Number(database.pragma("page_size", { simple: true }) ?? 0);
-    fileBytes = pageCount * pageSize;
-  } catch {
-    fileBytes = 0;
-  }
-
-  const cutoff = new Date(now.getTime() - retentionDays * 24 * 60 * 60 * 1000).toISOString();
-  const overRows = totalRows > maxRows;
-  const overBytes = fileBytes > maxBytes;
+function selectPurgeCandidates(
+  database: Database.Database,
+  params: PurgeSelectionParams
+): PurgeSelection {
   const agedIds = new Set(
     (
       database
@@ -850,10 +898,10 @@ export function purgeTraceEvidence(
            FROM trace_events
            WHERE created_at < ?`
         )
-        .all(cutoff) as Array<{ traceId: string }>
+        .all(params.cutoff) as Array<{ traceId: string }>
     )
       .map((row) => row.traceId)
-      .filter((id) => id && !protectedSet.has(id))
+      .filter((id) => id && !params.protectedSet.has(id))
   );
 
   const oldestOrder = database
@@ -865,12 +913,14 @@ export function purgeTraceEvidence(
     )
     .all() as Array<{ traceId: string }>;
 
-  const toDelete: string[] = [];
+  const totalRows = countTraceStoreRows(database);
+  const fileBytes = estimateTraceStoreFileBytes(database);
+  const candidates: PurgeCandidate[] = [];
   let remainingRows = totalRows;
   for (const row of oldestOrder) {
-    if (!row.traceId || protectedSet.has(row.traceId)) continue;
+    if (!row.traceId || params.protectedSet.has(row.traceId)) continue;
     const isAged = agedIds.has(row.traceId);
-    const needCapacity = remainingRows > maxRows || fileBytes > maxBytes;
+    const needCapacity = remainingRows > params.maxRows || fileBytes > params.maxBytes;
     if (!isAged && !needCapacity) continue;
 
     const counts = database
@@ -880,60 +930,253 @@ export function purgeTraceEvidence(
            (SELECT COUNT(*) FROM evidence_events WHERE trace_id = ?) AS cnt`
       )
       .get(row.traceId, row.traceId) as { cnt: number };
-    toDelete.push(row.traceId);
-    remainingRows -= Number(counts?.cnt ?? 0);
+    const traceRows = Number(counts?.cnt ?? 0);
+    candidates.push({ traceId: row.traceId, rows: traceRows });
+    remainingRows -= traceRows;
   }
 
-  if (toDelete.length === 0) {
+  return {
+    candidates,
+    overRows: totalRows > params.maxRows,
+    overBytes: fileBytes > params.maxBytes,
+    agedCandidateCount: agedIds.size
+  };
+}
+
+function buildPurgeChunks(
+  candidates: PurgeCandidate[],
+  chunkSize: number,
+  maxRowsPerChunk: number
+): PurgeCandidate[][] {
+  const chunks: PurgeCandidate[][] = [];
+  let current: PurgeCandidate[] = [];
+  let currentRows = 0;
+  for (const candidate of candidates) {
+    const shouldClose =
+      current.length > 0 &&
+      (current.length >= chunkSize || currentRows + candidate.rows > maxRowsPerChunk);
+    if (shouldClose) {
+      chunks.push(current);
+      current = [];
+      currentRows = 0;
+    }
+    current.push(candidate);
+    currentRows += candidate.rows;
+  }
+  if (current.length > 0) chunks.push(current);
+  return chunks;
+}
+
+function yieldToEventLoop(): Promise<void> {
+  return new Promise((resolve) => setImmediate(resolve));
+}
+
+function runIncrementalVacuumStep(database: Database.Database, stepPages: number): number {
+  try {
+    // better-sqlite3 `{ simple: true }` steps a pragma once, which frees only a
+    // single page for incremental_vacuum; the default (drain) semantics free the
+    // full step. The pragma returns no row, so we report the requested pages.
+    database.pragma(`incremental_vacuum(${stepPages})`);
+    return stepPages;
+  } catch {
+    return 0;
+  }
+}
+
+async function deletePurgeChunks(
+  database: Database.Database,
+  chunks: PurgeCandidate[][],
+  vacuum: { stepPages: number; enabled: boolean }
+): Promise<PurgeChunkDeletion> {
+  const deleteEvidence = database.prepare(`DELETE FROM evidence_events WHERE trace_id = ?`);
+  const deleteTraces = database.prepare(`DELETE FROM trace_events WHERE trace_id = ?`);
+  const isProtectedByEvidence = database.prepare(
+    `SELECT 1 FROM evidence_events
+     WHERE trace_id = ? AND relation IN ('reviewer_override', 'promoted')
+     LIMIT 1`
+  );
+  const runChunk = database.transaction((chunk: PurgeCandidate[]) => {
+    let deletedEvidenceEvents = 0;
+    let deletedTraceEvents = 0;
+    for (const candidate of chunk) {
+      // Yields between chunks let reviewers add override/promoted evidence;
+      // re-check inside the transaction so protection semantics never regress.
+      if (isProtectedByEvidence.get(candidate.traceId)) continue;
+      deletedEvidenceEvents += deleteEvidence.run(candidate.traceId).changes;
+      deletedTraceEvents += deleteTraces.run(candidate.traceId).changes;
+    }
+    return { deletedEvidenceEvents, deletedTraceEvents };
+  });
+
+  let deletedTraceEvents = 0;
+  let deletedEvidenceEvents = 0;
+  let vacuumPages = 0;
+  for (let index = 0; index < chunks.length; index += 1) {
+    const chunkResult = runChunk(chunks[index]);
+    deletedEvidenceEvents += chunkResult.deletedEvidenceEvents;
+    deletedTraceEvents += chunkResult.deletedTraceEvents;
+    if (vacuum.enabled) {
+      vacuumPages += runIncrementalVacuumStep(database, vacuum.stepPages);
+    }
+    if (index < chunks.length - 1) {
+      await yieldToEventLoop();
+    }
+  }
+  return { deletedTraceEvents, deletedEvidenceEvents, vacuumPages };
+}
+
+/**
+ * Purge oldest Trace / Evidence rows when retention caps are exceeded.
+ * Preserves traces that still carry `reviewer_override` or `promoted` evidence,
+ * plus any explicitly protected trace IDs. Never deletes those protected traces.
+ *
+ * REQ-0133 Phase C: work is split into bounded chunks (default ≤50 trace_ids and
+ * ≤1000 rows per transaction). Each chunk commits in its own transaction;
+ * between chunks the function awaits `setImmediate` so the Node.js event loop
+ * (readyz, MCP traffic) is never blocked for a whole purge, and
+ * `PRAGMA incremental_vacuum` runs in small steps instead of one big call at
+ * the end. Candidate selection is derived from current state, so an interrupted
+ * purge resumes idempotently on the next call. `hasMore` reports whether the
+ * store is still above retention caps after this pass.
+ */
+export async function purgeTraceEvidence(
+  database: Database.Database,
+  options: PurgeTraceEvidenceOptions = {}
+): Promise<PurgeTraceEvidenceResult> {
+  ensureTraceEvidenceSchema(database);
+  const purgeStartedAt = performance.now();
+  const now = options.now ?? new Date();
+  const retentionDays = options.retentionDays ?? TRACE_RETENTION_DAYS;
+  const maxRows = options.maxRows ?? TRACE_MAX_ROWS;
+  const maxBytes = options.maxBytes ?? TRACE_MAX_BYTES;
+  const chunkSize = Math.max(1, Math.floor(options.chunkSize ?? PURGE_CHUNK_TRACE_LIMIT));
+  const maxRowsPerChunk = Math.max(1, Math.floor(options.maxRowsPerChunk ?? PURGE_CHUNK_ROW_LIMIT));
+  const vacuumStepPages = Math.max(
+    0,
+    Math.min(
+      PURGE_VACUUM_STEP_PAGE_CAP,
+      Math.floor(options.incrementalVacuumPages ?? PURGE_VACUUM_STEP_PAGES)
+    )
+  );
+
+  let incrementalVacuumReady = false;
+  if (vacuumStepPages > 0) {
+    if (isIncrementalVacuumMode(database)) {
+      incrementalVacuumReady = true;
+    } else if (!warnedPurgeVacuumUnavailable) {
+      warnedPurgeVacuumUnavailable = true;
+      // eslint-disable-next-line no-console
+      console.warn(
+        "[trace-evidence] purge skips incremental_vacuum because the audit database is not in " +
+          "auto_vacuum=INCREMENTAL mode; freed pages stay on the freelist until a full VACUUM migration."
+      );
+    }
+  }
+
+  const protectedSet = collectProtectedTraceIds(database, options.protectedTraceIds);
+  const cutoff = new Date(now.getTime() - retentionDays * 24 * 60 * 60 * 1000).toISOString();
+  const selection = selectPurgeCandidates(database, { cutoff, protectedSet, maxRows, maxBytes });
+
+  if (selection.candidates.length === 0) {
+    lastPurgeDurationMs = performance.now() - purgeStartedAt;
     return {
       deletedTraceEvents: 0,
       deletedEvidenceEvents: 0,
       protectedTraceCount: protectedSet.size,
       candidateTraceCount: 0,
       vacuumPages: 0,
-      reason: "noop"
+      reason: "noop",
+      hasMore: selection.overRows || selection.overBytes
     };
   }
 
-  const deleteEvidence = database.prepare(`DELETE FROM evidence_events WHERE trace_id = ?`);
-  const deleteTraces = database.prepare(`DELETE FROM trace_events WHERE trace_id = ?`);
-  let deletedEvidenceEvents = 0;
-  let deletedTraceEvents = 0;
-  const tx = database.transaction((ids: string[]) => {
-    for (const id of ids) {
-      deletedEvidenceEvents += deleteEvidence.run(id).changes;
-      deletedTraceEvents += deleteTraces.run(id).changes;
-    }
+  const chunks = buildPurgeChunks(selection.candidates, chunkSize, maxRowsPerChunk);
+  const deleted = await deletePurgeChunks(database, chunks, {
+    stepPages: vacuumStepPages,
+    enabled: incrementalVacuumReady
   });
-  tx(toDelete);
-
-  let ranVacuum = 0;
-  if (vacuumPages > 0 && (deletedEvidenceEvents > 0 || deletedTraceEvents > 0)) {
-    try {
-      database.pragma(`incremental_vacuum(${vacuumPages})`);
-      ranVacuum = vacuumPages;
-    } catch {
-      ranVacuum = 0;
-    }
-  }
 
   const reason: PurgeTraceEvidenceResult["reason"] =
-    overRows || overBytes
-      ? overRows && overBytes
+    selection.overRows || selection.overBytes
+      ? selection.overRows && selection.overBytes
         ? "mixed"
-        : overRows
+        : selection.overRows
           ? "max_rows"
           : "max_bytes"
-      : agedIds.size > 0
+      : selection.agedCandidateCount > 0
         ? "retention_days"
         : "mixed";
 
+  const hasMore =
+    countTraceStoreRows(database) > maxRows || estimateTraceStoreFileBytes(database) > maxBytes;
+  lastPurgeDurationMs = performance.now() - purgeStartedAt;
+
   return {
-    deletedTraceEvents,
-    deletedEvidenceEvents,
+    deletedTraceEvents: deleted.deletedTraceEvents,
+    deletedEvidenceEvents: deleted.deletedEvidenceEvents,
     protectedTraceCount: protectedSet.size,
-    candidateTraceCount: toDelete.length,
-    vacuumPages: ranVacuum,
-    reason
+    candidateTraceCount: selection.candidates.length,
+    vacuumPages: deleted.vacuumPages,
+    reason,
+    hasMore
+  };
+}
+
+export interface TraceDiagnosticMetrics {
+  eventLoopP99Ms: number;
+  auditSqliteWalBytes: number;
+  traceRowsCount: number;
+  lastPurgeDurationMs: number | null;
+  catalogCacheHitRate: number | null;
+}
+
+function readEventLoopP99Ms(): number {
+  if (!eventLoopDelayMonitor) {
+    eventLoopDelayMonitor = monitorEventLoopDelay({ resolution: 10 });
+    eventLoopDelayMonitor.enable();
+  }
+  const monitor = eventLoopDelayMonitor;
+  const p99Nanoseconds = monitor.count > 0 ? monitor.percentile(99) : 0;
+  monitor.reset();
+  return p99Nanoseconds / 1_000_000;
+}
+
+function resolveMainDatabaseFile(database: Database.Database): string {
+  try {
+    const rows = database.pragma("database_list") as Array<{ name: string; file: string }>;
+    const main = Array.isArray(rows) ? rows.find((row) => row?.name === "main") : undefined;
+    return main && typeof main.file === "string" ? main.file : "";
+  } catch {
+    return "";
+  }
+}
+
+function readAuditWalBytes(database: Database.Database): number {
+  const mainFile = resolveMainDatabaseFile(database);
+  if (!mainFile) return 0;
+  return readWalSizeAsync(database);
+}
+
+async function readWalSizeAsync(database: Database.Database): Promise<number> {
+  try {
+    const info = await stat(`${mainFile}-wal`);
+    return info.size;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * REQ-0133 Phase C diagnostic metrics for admin-authenticated endpoints.
+ * `catalogCacheHitRate` is not tracked yet and stays `null`.
+ */
+export function getTraceDiagnosticMetrics(database: Database.Database): TraceDiagnosticMetrics {
+  ensureTraceEvidenceSchema(database);
+  return {
+    eventLoopP99Ms: readEventLoopP99Ms(),
+    auditSqliteWalBytes: readAuditWalBytes(database),
+    traceRowsCount: countTraceStoreRows(database),
+    lastPurgeDurationMs,
+    catalogCacheHitRate: null
   };
 }

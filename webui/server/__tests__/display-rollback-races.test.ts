@@ -216,7 +216,7 @@ beforeEach(async () => {
   // it failed on HEAD as well (1 of 10 runs). A short interval keeps the
   // snapshots verified without weakening any assertion: the reads still must
   // not settle while the display barrier is open.
-  await startDisplayReconciler({ metadataIntervalMs: 500, fullDigestIntervalMs: 60_000 });
+  await startDisplayReconciler({ fullDigestIntervalMs: 60_000 });
   app = buildServer();
   await app.ready();
   // Warm both display snapshots so a stale hit would be observable.

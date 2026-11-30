@@ -3,15 +3,15 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | 大目录配置写期间 WebUI 零 503 与目录 I/O 降噪 Spec |
-| 文档类型 / 版本 | Spec（功能合同草案）／**v0.3-draft** |
+| 文档类型 / 版本 | Spec（功能合同）／**v1.0**（终稿已确权） |
 | 日期 / 目标版本 | 2026-11-30／`—`（可调；建议排入最近发版列车） |
 | 功能编号 / 优先级 | **REQ-0132**／**P0**。续 [REQ-0117](../backlog/entries/REQ-0117-create-2000-table-roles-webui-503.md) 与 [P1-75](lucy-20261123-interactive-read-resilience-spec.md) 遗留的 B 类 `write_pending` 503 与目录 I/O 缺口。**本条是对 P1-75 附录 A 的合同修订提案**，不是「修漏网实现 bug」 |
 | 台账号 | 无。挂常青需求池 `REQ-0132` |
-| 阶段 | S1 |
-| 状态 | S1｜v0.3-draft。需求已入池；Spec 已吸收交叉审阅修订；待终稿确权；未立 Plan；未获开发授权；测试台 `UAT-SUITE-WRITE-WINDOW-ZERO-503`（已登记，NOT RUN）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 阶段 | S5 |
+| 状态 | S5｜**v1.0；功能合同已收口**（2026-11-30）。UAT-WWZ 首轮 **PASS**（[跑次](../qa/uat/suites/write-window-zero-503/runs/2026-11-30-kscc-wwz-first.md)；[收口](../reviews/2026-11-30-req0132-s5-closure-record.md)）。委托人 2026-11-30 接受 pending 头语义等价（F-1）。WWZ-02/06 NOT RUN。≠ 可上线 |
 | 需求来源 | 委托人 2026-11-30：3,000+ 表 / 200 张 RLS 表高频配置变更评估，及 `docs/lessons/2026-11-26-large-catalog-role-write-blocks-display-reads.md` 已复现的写期间并发读 503 事故 |
 | 实施主体 | `webui/server/display-snapshot.ts`、`webui/server/display-http.ts`、`webui/server/proxy/row-policy-catalog.ts`、`webui/server/proxy/row-policy.ts`、前端只读陈旧态轻提示（不改导航 IA）；不改 KTX 源码 |
-| 配对计划 | **未立**（升 S2 前立同号 Plan） |
+| 配对计划 | [`docs/plans/lucy-20261130-write-window-zero-503-and-io-relief-plan.md`](../plans/lucy-20261130-write-window-zero-503-and-io-relief-plan.md) |
 | 测试台 | [`UAT-SUITE-WRITE-WINDOW-ZERO-503`](../qa/uat/suites/write-window-zero-503/suite.md)（**v0.3** 已登记，对齐 Spec v0.3；faces＝api/webui/mcp；NOT RUN；缺 `target-3m`＝BLOCKED） |
 
 ### Changelog
@@ -21,6 +21,7 @@
 | v0.1-draft | 2026-11-30 初稿：定义 B 类 `write_pending` Stale-While-Revalidate、事件驱动增量快照与 `catalogEpoch` 内存失效机制；未获开发授权。 |
 | v0.2-draft | 2026-11-30 评审优化：显式登记对 P1-75 附录 A 的合同修订；钉死「展示 SWR ≠ 运行时鉴权陈旧」；增量快照对账／全量回退；SC 诚实排除 `PUBLISH_COORDINATOR_BUSY`；新增 `catalogEpoch` 递增事件表（与 REQ-0133 共用）；新增 §6 评审闭合项。仍为 S1；未获开发授权。 |
 | v0.3-draft | 2026-11-30 交叉审阅修订：复用 P1-75 v1.4 X3 已冻结 `X-Lucy-Display-State: stale` + `X-Lucy-Display-Reason: write_pending` 响应头协议（不改 JSON body）；补齐 `D_max=180s` 持续降级上限与 P1-81 假活联动；§2.0 显式排除 `dryRun`／权限预览／在途撤权／编辑页写前首读并对齐同身份隔离；§2.4 将 `catalogEpoch` 与 `permissionGeneration` 正交拆分避免改权限误杀目录缓存；修正测试台元数据矛盾。仍为 S1；未获开发授权。 |
+| v1.0 | 2026-11-30 **终稿确权（S2→S3）**：委托人明示「授权」＝本条终稿确权＋开发授权同批获得；同批立配对 Plan 并在 P1-75 附录 A 留修订指针。实现进行中；≠ 功能合同收口；≠ UAT PASS；≠ 可上线。 |
 
 ## 闭口层级
 
