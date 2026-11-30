@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { loadAggregatedCss } from "./css";
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -286,7 +287,7 @@ describe("Catalog table-name visual weight (M64)", () => {
 
   it("downgrades the table-name link rule so it does not visually out-rank the structure column (M64)", () => {
     // jsdom 不解析 @apply，因此只能读 CSS 源直接断言规则权重
-    const css = readFileSync("src/app/app.css", "utf8");
+    const css = loadAggregatedCss();
     const linkRule = css.match(/\.pl-catalog-table-name-link\s*\{[^}]*\}/);
     expect(linkRule).not.toBeNull();
     // M64：表名 link 不再使用 font-medium / font-semibold，与正文同等级

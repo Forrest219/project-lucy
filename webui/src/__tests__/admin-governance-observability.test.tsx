@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { loadAggregatedCss } from "./css";
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -205,7 +206,7 @@ describe("GovernanceOverview", () => {
     expect(screen.queryByText(/调用监控的窗口是近 1 小时或近 24 小时/)).not.toBeInTheDocument();
     expect(screen.getByTestId("governance-usage-rank-grid")).toHaveClass("pl-usage-rank-grid");
     expect(screen.queryByTestId("governance-interface-rank-grid")).not.toBeInTheDocument();
-    const usageCss = readFileSync("src/app/app.css", "utf8");
+    const usageCss = loadAggregatedCss();
     expect(usageCss).toMatch(/\.pl-usage-rank-grid \{[^}]*items-start/);
     expect(usageCss).toMatch(/\.pl-usage-rank-bar \{[^}]*bg-fg-muted\/40/);
     expect(usageCss).toMatch(/\.pl-usage-rank-track \{[^}]*bg-bg-muted/);

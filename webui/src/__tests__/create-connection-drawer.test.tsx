@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { loadAggregatedCss } from "./css";
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -717,7 +718,7 @@ describe("CreateConnectionDrawer UX", () => {
   });
 
   it("uses subgrid for connection field pairs", () => {
-    const css = readFileSync("src/app/app.css", "utf8");
+    const css = loadAggregatedCss();
     expect(css).toMatch(
       /\.pl-connection-field-pair\s*\{[^}]*grid-template-rows:\s*auto\s+auto\s+auto/s
     );

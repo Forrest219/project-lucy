@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { loadAggregatedCss } from "./css";
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -898,7 +899,7 @@ describe("WikiEditor Read Mode default (P0)", () => {
   });
 
   it("keeps the read view from stretching title and body tracks (UX-WIKI-036)", () => {
-    const css = readFileSync("src/app/app.css", "utf8");
+    const css = loadAggregatedCss();
     expect(css).toMatch(/\.pl-wiki-read-view\s*\{[^}]*content-start/s);
     expect(css).toMatch(/\.pl-wiki-read-layout\s*\{[^}]*content-start/s);
   });
@@ -1071,7 +1072,7 @@ describe("WikiEditor Read Mode default (P0)", () => {
     // jsdom does not compute Tailwind-emitted CSS from app.css, so read
     // the stylesheet directly to pin the desktop rule that caused the
     // first-viewport regression.
-    const css = readFileSync("src/app/app.css", "utf8");
+    const css = loadAggregatedCss();
     expect(css).toContain("grid-template-columns: 260px minmax(0, 1fr);");
     // Desktop-only: wiki must not collapse to a single column below 1200px;
     // narrow viewports rely on --layout-min-readable-width horizontal scroll.
@@ -1081,7 +1082,7 @@ describe("WikiEditor Read Mode default (P0)", () => {
   });
 
   it("gives the wiki sidebar an explorer panel border and directory text-sm (Spec 105)", () => {
-    const css = readFileSync("src/app/app.css", "utf8");
+    const css = loadAggregatedCss();
     const sidebar = css.match(/\.pl-wiki-sidebar\s*\{[^}]*\}/)?.[0] ?? "";
     expect(sidebar).toContain("border");
     expect(sidebar).toContain("bg-bg-subtle");
@@ -1091,7 +1092,7 @@ describe("WikiEditor Read Mode default (P0)", () => {
   });
 
   it("gives nested directory lists a left guide line for hierarchy (UX-WIKI-019)", () => {
-    const css = readFileSync("src/app/app.css", "utf8");
+    const css = loadAggregatedCss();
     const rule = css.match(/\.pl-wiki-tree-pages\s*\{[^}]*\}/)?.[0] ?? "";
     expect(rule).toContain("border-l");
   });
@@ -1249,7 +1250,7 @@ describe("WikiEditor Edit Mode (P0)", () => {
 
     expect(await screen.findByTestId("wiki-edit-source-header")).toBeInTheDocument();
     expect(screen.getByTestId("wiki-edit-preview-header")).toBeInTheDocument();
-    const css = readFileSync("src/app/app.css", "utf8");
+    const css = loadAggregatedCss();
     expect(css).toMatch(/\.pl-wiki-edit-source\s*\{[^}]*content-start/s);
     expect(css).toMatch(/\.pl-wiki-edit-preview\s*\{[^}]*content-start/s);
     expect(css).toMatch(/grid-template-rows:\s*auto\s+minmax\(0,\s*1fr\)/);
@@ -1932,7 +1933,7 @@ describe("WikiEditor Markdown file operations (M47)", () => {
     ).not.toBeInTheDocument();
     expect(dialog.querySelector(".pl-wiki-version-current-hint")).toBeNull();
 
-    const css = readFileSync("src/app/app.css", "utf8");
+    const css = loadAggregatedCss();
     expect(css).toMatch(/\.pl-wiki-version-row-actions\s*\{[^}]*inline-flex/s);
     expect(css).not.toMatch(/td\.pl-wiki-version-row-actions/);
     expect(css).not.toMatch(/\.pl-wiki-version-current-hint/);

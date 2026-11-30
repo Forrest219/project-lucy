@@ -275,7 +275,7 @@ describe("目录：逐处镜像（SC-12）", () => {
     stubCatalog([makeSummary()]);
     renderCatalog([makeSummary()], "/catalog?q=seed");
 
-    const input = (await screen.findByPlaceholderText("搜索表名或字段名...")) as HTMLInputElement;
+    const input = (await screen.findByPlaceholderText("搜索表名或字段名…")) as HTMLInputElement;
     expect(input).toHaveValue("seed");
 
     fireEvent.change(input, { target: { value: "abc " } });
@@ -287,7 +287,7 @@ describe("目录：逐处镜像（SC-12）", () => {
     stubCatalog([makeSummary()]);
     renderCatalog([makeSummary()], "/catalog");
 
-    const input = (await screen.findByPlaceholderText("搜索表名或字段名...")) as HTMLInputElement;
+    const input = (await screen.findByPlaceholderText("搜索表名或字段名…")) as HTMLInputElement;
     fireEvent.change(input, { target: { value: "abc " } });
 
     // URL 里是原文 "abc "。

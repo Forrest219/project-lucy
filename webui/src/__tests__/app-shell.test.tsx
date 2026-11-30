@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { loadAggregatedCss } from "./css";
 import "@testing-library/jest-dom/vitest";
 import { readFileSync } from "node:fs";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -484,7 +485,7 @@ describe("AppFrame shell", () => {
   it("locks desktop shell to --layout-min-readable-width with html overflow-x (Design System 02)", async () => {
     // jsdom does not compute Tailwind/CSSOM from app.css; assert the contract
     // source so viewport zoom / sub-1200 windows keep desktop layout width.
-    const css = readFileSync("src/app/app.css", "utf8");
+    const css = loadAggregatedCss();
     expect(css).toMatch(/--layout-min-readable-width:\s*1200px/);
     expect(css).toMatch(/html\s*\{[^}]*overflow-x:\s*auto/s);
     const shellRule = css.match(/\.pl-app-shell\s*\{[^}]*\}/s)?.[0] ?? "";
@@ -492,7 +493,7 @@ describe("AppFrame shell", () => {
   });
 
   it("forbids max-width layout stacks below 1200px for shell, PageHeader, and wiki (Design System 02)", async () => {
-    const css = readFileSync("src/app/app.css", "utf8");
+    const css = loadAggregatedCss();
     // Help must keep desktop shell + TOC; no max-width collapse of --help shell.
     expect(css).not.toMatch(
       /@media\s*\(\s*max-width:\s*900px\s*\)\s*\{[^}]*\.pl-app-shell--help/s
