@@ -76,6 +76,19 @@
         "reason": "本套件验证系统概览待处理事项轻量读取与刷新时延；问询热路径时延归 UAT-MIP"
       }
     },
+    "UAT-SUITE-ROLE-CONN-SCOPE-MIX": {
+      "dir": "role-per-connection-scope-mix",
+      "faces": [
+        "webui",
+        "mcp",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证角色按连接混用表范围保存／跟随与 MCP 可见性；问询热路径时延归 UAT-MIP"
+      }
+    },
     "UAT-SUITE-PUBLISH-CONTENT-SCAN-HOTPATH": {
       "dir": "publish-content-scan-hotpath",
       "faces": [
