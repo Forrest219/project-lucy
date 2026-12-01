@@ -26,6 +26,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const readFileCalls = vi.hoisted(() => ({ business: [] as string[] }));
 const statOverride = vi.hoisted(() => ({ fn: null as null | ((p: string) => Promise<Stats>) }));
+const readGate = vi.hoisted(() => ({
+  hold: false,
+  waiters: [] as Array<() => void>
+}));
 
 vi.mock("node:fs/promises", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:fs/promises")>();
@@ -37,10 +41,16 @@ vi.mock("node:fs/promises", async (importOriginal) => {
     ...actual,
     readFile: vi.fn(async (p: unknown, ...rest: unknown[]) => {
       if (isContentPath(p)) readFileCalls.business.push(String(p));
-      return (actual.readFile as (p: unknown, ...r: unknown[]) => Promise<Buffer>)(
+      const bytes = await (actual.readFile as (p: unknown, ...r: unknown[]) => Promise<Buffer>)(
         p,
         ...(rest as [undefined])
       );
+      // Optional test barrier: hold completed reads until the test releases
+      // them, so a scan can be kept in-flight deterministically.
+      if (readGate.hold && isContentPath(p)) {
+        return new Promise<Buffer>((resolve) => readGate.waiters.push(() => resolve(bytes)));
+      }
+      return bytes;
     }),
     stat: vi.fn(async (p: unknown, ...rest: unknown[]) => {
       if (statOverride.fn && isContentPath(p)) return statOverride.fn(String(p));
@@ -121,9 +131,14 @@ beforeEach(async () => {
   clearPublishScanDigestCache();
   readFileCalls.business = [];
   statOverride.fn = null;
+  readGate.hold = false;
+  readGate.waiters = [];
 });
 
 afterEach(async () => {
+  // Release any held reads so no scan promise leaks into the next test.
+  for (const release of readGate.waiters.splice(0)) release();
+  readGate.hold = false;
   statOverride.fn = null;
   clearPublishScanDigestCache();
   if (previousContentRoot === undefined) delete process.env.LUCY_CONTENT_ROOT;
@@ -157,6 +172,30 @@ describe("REQ-0156 hot-hit and invalidation", () => {
     ]);
     expect(b.files.map((f) => f.digest)).toEqual(a.files.map((f) => f.digest));
     expect(businessCalls()).toBe(2); // two files, read once, shared
+  });
+
+  it("stops merging once the shared scan is older than the racy window", async () => {
+    // Hold every completed read so scan A stays in-flight while the test
+    // moves the clock past the merge window.
+    const clockRef = { now: Date.now() };
+    readGate.hold = true;
+    const a = scanPublishContent(projectRoot, undefined, { clock: () => clockRef.now });
+    await vi.waitFor(() => expect(businessCalls()).toBe(2)); // A holds 2 reads
+
+    // B arrives INSIDE the window: rides A's in-flight promise — no new reads.
+    clockRef.now += 500;
+    const b = scanPublishContent(projectRoot, undefined, { clock: () => clockRef.now });
+
+    // C arrives BEYOND the window: must NOT ride A — starts its own scan.
+    clockRef.now += 2500;
+    const c = scanPublishContent(projectRoot, undefined, { clock: () => clockRef.now });
+    await vi.waitFor(() => expect(businessCalls()).toBe(4)); // C read its own copy
+
+    for (const release of readGate.waiters.splice(0)) release();
+    const [sa, sb, sc] = await Promise.all([a, b, c]);
+    expect(businessCalls()).toBe(4); // A=2 + B=0 (merged) + C=2 — never 6
+    expect(sb.files.map((f) => f.digest)).toEqual(sa.files.map((f) => f.digest));
+    expect(sc.files.map((f) => f.digest)).toEqual(sa.files.map((f) => f.digest));
   });
 
   it("re-reads a modified file and keeps the digest consistent with the pending snapshot", async () => {
@@ -253,6 +292,43 @@ describe("REQ-0156 racy window (controllable clock)", () => {
   });
 });
 
+describe("REQ-0156 cache eviction (maxEntries)", () => {
+  it("evicts exactly one entry when a new key exceeds the cap", async () => {
+    await writeContent("wiki/note.md", "# note\n"); // third business file
+    const clock = await clockAfterLatestWrite();
+    const first = await scanPublishContent(projectRoot, undefined, { clock, maxEntries: 2 });
+    expect(first.files).toHaveLength(3);
+    const afterFirst = businessCalls();
+
+    const second = await scanPublishContent(projectRoot, undefined, { clock, maxEntries: 2 });
+    expect(second.files.map((f) => f.digest)).toEqual(first.files.map((f) => f.digest));
+    expect(businessCalls() - afterFirst).toBe(1); // exactly one evicted entry re-read
+  });
+
+  it("updating an existing key refreshes it without evicting its peers", async () => {
+    const clock = await clockAfterLatestWrite();
+    const first = await scanPublishContent(projectRoot, undefined, { clock, maxEntries: 2 });
+    expect(first.files).toHaveLength(2);
+    const afterFirst = businessCalls();
+
+    await writeContent(ORDERS_REL, `${OVERLAY}segments: []\n`);
+    const second = await scanPublishContent(projectRoot, undefined, {
+      clock: await clockAfterLatestWrite(),
+      maxEntries: 2
+    });
+    expect(businessCalls() - afterFirst).toBe(1); // only orders rehashed
+    const afterSecond = businessCalls();
+
+    // The update-put must NOT have evicted chatbi.yaml to make room.
+    const third = await scanPublishContent(projectRoot, undefined, {
+      clock: await clockAfterLatestWrite(),
+      maxEntries: 2
+    });
+    expect(third.files.map((f) => f.digest)).toEqual(second.files.map((f) => f.digest));
+    expect(businessCalls() - afterSecond).toBe(0); // both keys still cached
+  });
+});
+
 describe("REQ-0156 mandatory bypass (SC-03)", () => {
   it("capturePublishConsumption re-reads everything even with a warm cache", async () => {
     await scanPublishContent(projectRoot, undefined, { clock: await clockAfterLatestWrite() });
@@ -276,21 +352,22 @@ describe("REQ-0156 mandatory bypass (SC-03)", () => {
   it("keeps the index.ts write gates on the bypass contract (source-level)", async () => {
     // The reindex `confirmedPendingDigest` re-verification and
     // `computeManualReindexExecutionSets` live inside route internals and
-    // cannot be driven without a full server; their bypass contract is
-    // asserted at source level with the REQ-0156 anchor comments.
+    // cannot be driven without a full server. Anchored on CODE, not comments:
+    // a broken call drops `bypassCache: true` and fails these assertions even
+    // if the anchor comments survive.
     const { readFile } = await import("node:fs/promises");
     const source = await readFile(
       path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "index.ts"),
       "utf8"
     );
+    // Manual reindex execution sets: the pending read carries bypassCache.
     expect(source).toMatch(
-      /REQ-0156 mandatory bypass: this pending read DECIDES the manual reindex[\s\S]{0,300}?bypassCache: true/
+      /readPublishPendingSnapshot\(projectRoot, undefined, \{ bypassCache: true \}\)/
     );
-    expect(source).toMatch(
-      /REQ-0156 mandatory bypass: the reindex window re-verification[\s\S]{0,300}?bypassCache: true/
-    );
-    // The two explicitly-allowed reads keep their annotation (no silent relabel).
-    expect(source.match(/REQ-0156: explicitly allowed/g)?.length).toBe(2);
+    // Reindex window re-verification: bypassCache inside the write-gate block.
+    expect(source).toMatch(/if \(confirmedPendingDigest\) \{[\s\S]{0,400}?bypassCache: true/);
+    // Four REQ-0156 anchors total: 2 mandatory bypasses + 2 explicit allows.
+    expect(source.match(/REQ-0156/g)?.length).toBe(4);
   });
 });
 

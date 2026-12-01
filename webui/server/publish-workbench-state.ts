@@ -104,15 +104,20 @@ interface PublishScanDigestEntry {
 }
 
 const publishScanDigestCaches = new Map<string, Map<string, PublishScanDigestEntry>>();
-const publishScanInFlight = new Map<string, Promise<PublishContentScan>>();
+const publishScanInFlight = new Map<
+  string,
+  { startedAt: number; promise: Promise<PublishContentScan> }
+>();
 
 /**
  * Isolation key: content-root binding first, then instance root. Binding the
  * `configDir` prevents cross-root false hits when the same `projectRoot` runs
  * against a switched content root (or a unit test's custom `contentPaths`).
+ * Both sides are resolved the same way `hashedIdentity` resolves them, so
+ * trailing separators or non-normalized caller paths cannot split the cache.
  */
 function publishScanCacheKey(projectRoot: string, paths: ContentPaths): string {
-  return `${paths.configDir}|${projectRoot}`;
+  return `${path.resolve(paths.configDir)}|${path.resolve(projectRoot)}`;
 }
 
 function publishScanCacheFor(projectRoot: string, paths: ContentPaths): Map<string, PublishScanDigestEntry> {
@@ -128,9 +133,13 @@ function publishScanCacheFor(projectRoot: string, paths: ContentPaths): Map<stri
 function publishScanCachePut(
   cache: Map<string, PublishScanDigestEntry>,
   logicalPath: string,
-  entry: PublishScanDigestEntry
+  entry: PublishScanDigestEntry,
+  maxEntries: number
 ): void {
-  while (cache.size >= PUBLISH_SCAN_CACHE_MAX_ENTRIES) {
+  // Updating an existing key must NOT evict another key — delete first so the
+  // insertion order refreshes and the size check only applies to NEW keys.
+  cache.delete(logicalPath);
+  while (cache.size >= maxEntries) {
     const oldest = cache.keys().next();
     if (oldest.done) break;
     cache.delete(oldest.value);
@@ -159,21 +168,42 @@ export interface PublishScanContentOptions {
   bypassCache?: boolean;
   /** Injectable clock so the racy-window branch is testable deterministically. */
   clock?: () => number;
+  /** Test hook: override the cache entry cap (defaults to the module constant). */
+  maxEntries?: number;
 }
 
-/** Share one in-flight cold scan between concurrent same-key callers (thundering herd). */
+/**
+ * Share one in-flight cold scan between concurrent same-key callers (no
+ * thundering herd). The merge is bounded by RACY_WINDOW_MS from the shared
+ * scan's start: inside that window a fresh caller could not trust cached
+ * digests anyway (the racy branch forces re-reads), so a merged answer is no
+ * worse than a direct one for file content. Past the window the shared scan's
+ * directory composition is treated as stale and the caller starts its own
+ * scan instead of riding a possibly pre-write snapshot. Residual risk (a file
+ * created mid-window shows up ≤2s late) is the same order as the scan-time
+ * race the serial implementation already had.
+ */
 async function mergeInFlightScan(
   cacheKey: string,
+  clock: () => number,
   run: () => Promise<PublishContentScan>
 ): Promise<PublishContentScan> {
+  const now = clock();
   const existing = publishScanInFlight.get(cacheKey);
-  if (existing) {
+  if (existing && now - existing.startedAt < PUBLISH_SCAN_RACY_WINDOW_MS) {
     // The scan result is treated as immutable by every consumer; a shallow
     // clone guards the wrapper object while the arrays stay shared.
-    return { ...(await existing) };
+    return { ...(await existing.promise) };
   }
-  const promise = run().finally(() => publishScanInFlight.delete(cacheKey));
-  publishScanInFlight.set(cacheKey, promise);
+  // A superseded older scan must not delete the NEW scan's in-flight entry —
+  // the finally only removes the entry if it still points at this promise.
+  const record: { startedAt: number; promise?: Promise<PublishContentScan> } = { startedAt: now };
+  const promise = run().finally(() => {
+    const current = publishScanInFlight.get(cacheKey);
+    if (current?.promise === record.promise) publishScanInFlight.delete(cacheKey);
+  });
+  record.promise = promise;
+  publishScanInFlight.set(cacheKey, record as { startedAt: number; promise: Promise<PublishContentScan> });
   return promise;
 }
 
@@ -366,7 +396,9 @@ export async function scanPublishContent(
   const bypassCache = options?.bypassCache === true;
   const cacheKey = publishScanCacheKey(projectRoot, paths);
   if (bypassCache) return performPublishContentScan(projectRoot, paths, options);
-  return mergeInFlightScan(cacheKey, () => performPublishContentScan(projectRoot, paths, options));
+  return mergeInFlightScan(cacheKey, options?.clock ?? Date.now, () =>
+    performPublishContentScan(projectRoot, paths, options)
+  );
 }
 
 async function performPublishContentScan(
@@ -376,6 +408,7 @@ async function performPublishContentScan(
 ): Promise<PublishContentScan> {
   const bypassCache = options?.bypassCache === true;
   const clock = options?.clock ?? Date.now;
+  const maxEntries = options?.maxEntries ?? PUBLISH_SCAN_CACHE_MAX_ENTRIES;
   const cache = bypassCache ? null : publishScanCacheFor(projectRoot, paths);
   const files: PublishContentFile[] = [];
   const excluded: Array<{ logicalPath: string; reason: string }> = [];
@@ -399,6 +432,9 @@ async function performPublishContentScan(
     try {
       const info = await stat(entry.abs);
       if (info.size > PUBLISH_SCAN_FILE_BYTE_LIMIT) {
+        // A file that GREW past the limit must not keep serving its old
+        // (smaller, readable) digest from the cache.
+        cache?.delete(entry.logicalPath);
         problems.push({ logicalPath: entry.logicalPath, reason: "file_too_large" });
         return;
       }
@@ -428,24 +464,45 @@ async function performPublishContentScan(
         size: info.size,
         kind: entry.kind
       });
-      if (cache) {
-        publishScanCachePut(cache, entry.logicalPath, {
-          digest,
-          mtimeMs: info.mtimeMs,
-          ctimeMs: info.ctimeMs,
-          size: info.size,
-          ino: info.ino
-        });
+      if (cache && !truncated) {
+        // Per-file digests of successfully read bytes would be safe even in a
+        // truncated scan, but the Spec contract is literal ("绝不缓存带
+        // truncated:true 的扫描结果") — a truncated scan writes nothing.
+        publishScanCachePut(
+          cache,
+          entry.logicalPath,
+          {
+            digest,
+            mtimeMs: info.mtimeMs,
+            ctimeMs: info.ctimeMs,
+            size: info.size,
+            ino: info.ino
+          },
+          maxEntries
+        );
       }
     } catch (error) {
       // A read failure never enters the cache — the scan stays incomplete and
-      // the problem is reported, never disguised as "no pending changes".
+      // the problem is reported, never disguised as "no pending changes". A
+      // previously cached entry for this path is dropped so the failure sticks
+      // instead of being masked by an older digest.
+      cache?.delete(entry.logicalPath);
       problems.push({
         logicalPath: entry.logicalPath,
         reason: `read_failed:${(error as NodeJS.ErrnoException).code ?? "unknown"}`
       });
     }
   });
+
+  // Dead-key hygiene: a non-truncated scan saw the FULL tree, so any cached
+  // entry for a path no longer collected belongs to a deleted file. Truncated
+  // scans only saw a prefix — pruning there would evict valid entries.
+  if (cache && !truncated) {
+    const live = new Set(collected.map((entry) => entry.logicalPath));
+    for (const key of [...cache.keys()]) {
+      if (!live.has(key)) cache.delete(key);
+    }
+  }
 
   files.sort((a, b) => a.logicalPath.localeCompare(b.logicalPath));
   excluded.sort((a, b) => a.logicalPath.localeCompare(b.logicalPath));
