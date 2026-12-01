@@ -94,6 +94,7 @@ export const DISPLAY_FILE_IO_CONCURRENCY = 2;
 /** REQ-0132 §2.2: event-driven — no 1 s metadata polling; the reconciler reacts to generation
  *  bumps (write commits, watcher events) and keeps a low-frequency full-digest fallback. */
 const FULL_DIGEST_INTERVAL_MS = 600_000;
+// 已冻结（2026-12-01 委托人终裁，见 docs/reviews/2026-12-01-s3-wave1-coder-review.md D1）：630s/750s/810s 与 watcher 30s/35s，依据 docs/reviews/2026-12-01-req0141-param-freeze-record.md 参数一。
 /** Aligned with the 10 min event-driven full-digest fallback (+ 30 s jitter margin). */
 export const FULL_DIGEST_FRESH_MS = FULL_DIGEST_INTERVAL_MS + 30_000;
 export const METADATA_FRESH_MS = FULL_DIGEST_FRESH_MS;

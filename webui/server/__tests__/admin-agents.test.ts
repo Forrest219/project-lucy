@@ -1580,20 +1580,33 @@ describe("P1-75 roster stays readable during a note-only save", () => {
   const ROSTER = "/api/admin/agents?view=roster&projection=summary";
   const noteOf = (body: { data: { agents: Array<{ id: string; note?: string }> } }, id = "zhangsan") =>
     body.data.agents.find((agent) => agent.id === id)?.note;
-  const duringWrite = (app: ReturnType<typeof buildServer>, into: Array<{ status: number; body: any }>, url = ROSTER) => async () => {
+  const duringWrite = (app: ReturnType<typeof buildServer>, into: Array<{ status: number; body: any; headers: Record<string, string> }>, url = ROSTER) => async () => {
     const res = await request(app.server).get(url);
-    into.push({ status: res.status, body: res.body });
+    into.push({ status: res.status, body: res.body, headers: res.headers });
   };
   async function seedNote(app: ReturnType<typeof buildServer>, note: string) {
     await request(app.server).patch("/api/admin/agents/zhangsan").send({ dryRun: false, patch: { note } }).expect(200);
   }
+  // REQ-0132 §2.1: without a verified committed view the during-write read is a
+  // 200 `pending` answer with no business data. Frozen headers on this branch are
+  // the P1-75 pending semantics (`X-Lucy-Display-State: pending`); the busy cause
+  // rides the pre-existing `X-Lucy-Busy-Reason` header.
+  const expectPendingWithoutData = (seen: { status: number; body: any; headers: Record<string, string> }) => {
+    expect(seen.status).toBe(200);
+    expect(seen.body).toEqual({ ok: true, data: null, display: { state: "pending", generation: expect.any(String), pendingMs: expect.any(Number) } });
+    expect(seen.headers["x-lucy-display-state"]).toBe("pending");
+    expect(seen.headers["x-lucy-display-generation"]).toBeTruthy();
+    expect(seen.headers["x-lucy-display-pending-ms"]).toBeTruthy();
+    expect(seen.headers["x-lucy-busy-reason"]).toBeTruthy();
+    expect(seen.headers["server-timing"]).toContain("degraded;desc=pending");
+  };
 
   it.each([ROSTER, "/api/admin/agents?view=roster"])("serves the committed old note with 200 during the write and the new note right after (%s)", async (url) => {
     const app = buildServer();
     await app.ready();
     await seedNote(app, "旧备注");
     expect(noteOf((await request(app.server).get(url).expect(200)).body)).toBe("旧备注");
-    const seen: Array<{ status: number; body: any }> = [];
+    const seen: Array<{ status: number; body: any; headers: Record<string, string> }> = [];
     agentCommitTestHooks.afterCapture = duringWrite(app, seen, url);
     const saved = await request(app.server).patch("/api/admin/agents/zhangsan").send({ dryRun: false, patch: { note: "新备注" } }).expect(200);
     expect(seen).toHaveLength(1);
@@ -1611,7 +1624,7 @@ describe("P1-75 roster stays readable during a note-only save", () => {
     await app.ready();
     await seedNote(app, "旧备注");
     const before = (await request(app.server).get(ROSTER).expect(200)).body;
-    const seen: Array<{ status: number; body: any }> = [];
+    const seen: Array<{ status: number; body: any; headers: Record<string, string> }> = [];
     agentCommitTestHooks.afterCapture = duringWrite(app, seen);
     await request(app.server).patch("/api/admin/agents/zhangsan").send({ dryRun: false, patch: { note: "新备注" } }).expect(200);
     expect(seen[0].body.data.version).toBe(before.data.version);
@@ -1627,15 +1640,17 @@ describe("P1-75 roster stays readable during a note-only save", () => {
   it.each([
     ["mixed note + name PATCH", { note: "混合", name: "改名" }],
     ["real authority change (disable)", { enabled: false }]
-  ])("%s keeps the existing verified path (503 while pending)", async (_label, patch) => {
+  ])("%s keeps the existing verified path (write_pending degrades to 200 pending)", async (_label, patch) => {
     const app = buildServer();
     await app.ready();
     await request(app.server).get(ROSTER).expect(200);
-    const seen: Array<{ status: number; body: any }> = [];
+    const seen: Array<{ status: number; body: any; headers: Record<string, string> }> = [];
     agentCommitTestHooks.afterCapture = duringWrite(app, seen);
     await request(app.server).patch("/api/admin/agents/zhangsan").send({ dryRun: false, patch }).expect(200);
-    expect(seen[0].status).toBe(503);
-    expect(seen[0].body.error.code).toBe("DISPLAY_SNAPSHOT_BUSY");
+    // No committed view covers a real authority change: REQ-0132 §2.1 answers
+    // 200 pending without business data, never 503.
+    expectPendingWithoutData(seen[0]);
+    expect(seen[0].body.display.pendingMs).toBeGreaterThanOrEqual(0);
     await request(app.server).get(ROSTER).expect(200);
     await app.close();
   });
@@ -1644,10 +1659,12 @@ describe("P1-75 roster stays readable during a note-only save", () => {
     const app = buildServer();
     await app.ready();
     // No roster has ever been built, so there is no committed view to serve.
-    const seen: Array<{ status: number; body: any }> = [];
+    const seen: Array<{ status: number; body: any; headers: Record<string, string> }> = [];
     agentCommitTestHooks.afterCapture = duringWrite(app, seen);
     await request(app.server).patch("/api/admin/agents/zhangsan").send({ dryRun: false, patch: { note: "冷启动" } }).expect(200);
-    expect(seen[0].status).toBe(503);
+    // REQ-0132 §2.1 cold start: 200 pending, data null — no note, no list leaks.
+    expectPendingWithoutData(seen[0]);
+    expect(seen[0].body).not.toContain("冷启动");
     expect(noteOf((await request(app.server).get(ROSTER).expect(200)).body)).toBe("冷启动");
     await app.close();
   });
@@ -1770,14 +1787,20 @@ describe("P1-75 roster stays readable during a note-only save", () => {
       await app.close();
     });
 
-    it("recovery latch closing mid-write refuses the committed view at read time; reads recover once it clears", async () => {
+    it("recovery latch closing mid-write withdraws the committed view; reads answer 200 pending and recover once it clears", async () => {
       const app = buildServer();
       await warmRoster(app);
       const seen: Probe[] = [];
       const persist = vi.spyOn(configAuditWrite, "auditedWriteFile").mockImplementationOnce(async () => {
         seen.push(await probe(app));
         accessRecovery.setInMemoryRecoveryRequiredSync({ reason: "test_latch" });
-        seen.push(await probe(app));
+        // The latch withdrawal makes the read lose its verified view; per
+        // REQ-0132 §2.1 the HTTP surface is a 200 pending with data null.
+        const latched = await request(app.server).get(ROSTER);
+        expect(latched.status).toBe(200);
+        expect(latched.body.data).toBeNull();
+        expect(latched.body.display.state).toBe("pending");
+        seen.push({ status: 200, pending: true });
         throw new Error("disk_full");
       });
       try {
@@ -1789,7 +1812,7 @@ describe("P1-75 roster stays readable during a note-only save", () => {
         await (await import("../proxy/acl.js")).commitEffectivePolicy();
       }
       expect(seen[0]).toEqual({ status: 200, note: "旧备注" });
-      expect(seen[1].status).toBe(503);
+      expect(seen[1]).toEqual({ status: 200, pending: true });
       expect(await accessYaml()).not.toContain("闩锁备注");
       expect(await probe(app)).toEqual({ status: 200, note: "旧备注" });
       await app.close();

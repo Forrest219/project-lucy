@@ -69,13 +69,19 @@ describe("P1-75 X3 — HTTP carrier of the degraded read", () => {
     expect(res.headers["retry-after"]).toBeUndefined();
   });
 
-  it("B class write_pending keeps the retryable 503", async () => {
+  // REQ-0132 §2.1: write_pending left the B-class retryable-503 contract; a
+  // route-level busy error now degrades to the 200 pending answer, never 503.
+  it("B class write_pending degrades to 200 pending without data, not 503", async () => {
     const instance = build(async () => {
       throw new DisplaySnapshotBusyError("write_pending");
     });
     const res = await instance.inject({ method: "GET", url: "/api/x" });
-    expect(res.statusCode).toBe(503);
-    expect(res.json()).toMatchObject({ error: { code: "DISPLAY_SNAPSHOT_BUSY" } });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ ok: true, data: null, display: { state: "pending" } });
+    expect(res.headers["x-lucy-display-state"]).toBe("pending");
+    expect(res.headers["x-lucy-busy-reason"]).toBe("write_pending");
+    expect(res.headers["retry-after"]).toBeUndefined();
+    expect(String(res.headers["server-timing"])).toContain("degraded;desc=pending");
   });
 
   it("C class DISPLAY_RECONCILIATION_FAILED keeps 503 with the stable code and no stale body", async () => {

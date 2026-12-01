@@ -286,6 +286,19 @@ describe("REQ-0141 SC-06 / RSR-06: persistent causal diagnostic ring", () => {
     expect(byOp.entries[0]?.evidence?.reusedCommittedCatalog).toBe(true);
   });
 
+  it("filters by processRunId so a new process only reads its own entries (RSR-06 cross-process readback)", async () => {
+    recordCausalDiagnostic({ kind: "display_degraded", faultDomain: "display", outcome: "pending", operationId: "op-rsr06" });
+    await flushCausalDiagnosticsForTests();
+
+    const own = await readCausalDiagnostics({ processRunId: PROCESS_RUN_ID });
+    expect(own.totalMatched).toBe(1);
+    expect(own.entries[0]?.operationId).toBe("op-rsr06");
+    // A predecessor run id survives on disk but matches nothing in this process.
+    const predecessor = await readCausalDiagnostics({ processRunId: "00000000-0000-4000-8000-000000000000" });
+    expect(predecessor.totalMatched).toBe(0);
+    expect(predecessor.entries).toEqual([]);
+  });
+
   it("rotates by maxEntries, maxBytes, and 24h retention TTL", async () => {
     const baseMs = 1_700_000_000_000;
     configureCausalDiagnosticsForTests({

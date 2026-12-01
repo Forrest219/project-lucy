@@ -14,6 +14,7 @@ import { appendFile, mkdir, readFile, rename, stat, writeFile } from "node:fs/pr
 import path from "node:path";
 import { resolveProjectRoot } from "../project.js";
 
+// 已冻结（2026-12-01 委托人终裁，见 docs/reviews/2026-12-01-s3-wave1-coder-review.md D1）：24h／10,000 条／8 MiB 环容量，依据 docs/reviews/2026-12-01-req0141-param-freeze-record.md 参数四。
 export const CAUSAL_DIAGNOSTICS_RETENTION_MS = 24 * 60 * 60 * 1000;
 export const CAUSAL_DIAGNOSTICS_MAX_ENTRIES = 10_000;
 export const CAUSAL_DIAGNOSTICS_MAX_BYTES = 8 * 1024 * 1024;

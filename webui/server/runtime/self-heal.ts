@@ -29,6 +29,7 @@ export const SELF_HEAL_EVENTS_FILENAME = "self-heal-events.jsonl";
 export const SELF_HEAL_EXIT_CODE = 75;
 /** Threadpool queue latency above this means business file work is backlogged. */
 const IO_STALL_MS = 5_000;
+// 已冻结（2026-12-01 委托人终裁，见 docs/reviews/2026-12-01-s3-wave1-coder-review.md D1）：三源阈值 5s/30s/30s，依据 docs/reviews/2026-12-01-req0141-param-freeze-record.md 参数二/三。
 /** The KTX upstream probe is refreshed every few seconds; older than this counts as failing. */
 const UPSTREAM_PROBE_MAX_AGE_MS = 30_000;
 /** A completed KTX tool-call answer inside this window outranks a timed-out probe. */

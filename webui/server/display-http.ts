@@ -17,7 +17,6 @@ import {
   createDisplayRequestBudget,
   DisplaySnapshotBusyError,
   DisplaySnapshotPendingError,
-  isDisplayClassAReason,
   type DisplayAuthorize,
   type DisplayPrincipal,
   type DisplayRequestBudget
@@ -65,14 +64,15 @@ function sendPending(request: FastifyRequest, reply: FastifyReply, display: Disp
 
 /**
  * Error-handler hook: A-class display refusals become 200 `pending`. Returns true when it replied.
- * `DISPLAY_RECONCILIATION_FAILED` (C) and `write_pending` (B) keep their 503 path.
+ * REQ-0132 §2.1: `write_pending` also degrades to the 200 pending answer (never 503) whenever a
+ * busy error escapes the display read path; only `DISPLAY_RECONCILIATION_FAILED` (C) keeps 503.
  */
 export function replyIfDegradedRead(error: unknown, request: FastifyRequest, reply: FastifyReply): boolean {
   if (error instanceof DisplaySnapshotPendingError) {
     sendPending(request, reply, error.display, error.reason);
     return true;
   }
-  if (error instanceof DisplaySnapshotBusyError && isDisplayClassAReason(error.reason)) {
+  if (error instanceof DisplaySnapshotBusyError && error.reason !== "reconcile_failed") {
     const route = request.routeOptions?.url ?? request.url.split("?")[0] ?? "route";
     sendPending(request, reply, createDisplayPending(route, DISPLAY_SCOPES, error.reason).display, error.reason);
     return true;

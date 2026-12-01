@@ -79,6 +79,7 @@ export type McpRuntimeDependencies = {
 /** Default per-probe timeout for the 3-step MCP initialize + tools/list handshake. */
 export const DEFAULT_MCP_RUNTIME_PROBE_TIMEOUT_MS = 5_000;
 /** REQ-0141 §3: thresholds for attributing a probe timeout to local event-loop/scheduler lag. */
+// 已冻结（2026-12-01 委托人终裁，见 docs/reviews/2026-12-01-s3-wave1-coder-review.md D1）：500ms/1000ms 拥塞判据，依据 docs/reviews/2026-12-01-req0141-param-freeze-record.md 参数三。
 export const LOCAL_CONGESTION_SCHEDULE_LAG_MS = 500;
 export const LOCAL_CONGESTION_EVENT_LOOP_P99_MS = 1_000;
 
