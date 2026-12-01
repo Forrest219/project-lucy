@@ -22,6 +22,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0152 | — | 需求 | P1（不入既有核心分母） | 角色按连接混用表范围与 connections 对象模型（暂缓开发） | S1｜ | — | [正文](entries/REQ-0152-role-per-connection-scope-mix.md) · [Spec](../specs/lucy-20261201-role-per-connection-scope-mix-spec.md) v0.1 · [Plan](../plans/lucy-20261201-role-per-connection-scope-mix-plan.md) v0.1 · [UAT](../qa/uat/suites/role-per-connection-scope-mix/suite.md) |
 | REQ-0149 | — | 事故修复 | P1（不入既有核心分母） | Schema Manifest 条目内度量不进入问数编译 | S1｜ | — | [正文](entries/REQ-0149-manifest-measures-execution-boundary.md) |
 | REQ-0148 | — | 事故修复 | P1（不入既有核心分母） | 语义正式发布后问数面装载新口径 | S4 | — | [正文](entries/REQ-0148-semantic-publish-execution-reload.md) · [Spec](../specs/lucy-20261201-semantic-publish-execution-reload-spec.md) · [Plan](../plans/lucy-20261201-semantic-publish-execution-reload-plan.md) · [UAT](../qa/uat/suites/semantic-publish-execution-reload/suite.md) |
 | REQ-0147 | — | 需求 | P1（不入既有核心分母） | 普通查数不走全域元数据工具 | S3｜ | — | [正文](entries/REQ-0147-ordinary-query-metadata-path.md) · [Spec](../specs/lucy-20261201-ordinary-query-metadata-path-spec.md) · [Plan](../plans/lucy-20261201-ordinary-query-metadata-path-plan.md) · [UAT](../qa/uat/suites/ordinary-query-metadata/suite.md) |
