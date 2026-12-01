@@ -4061,14 +4061,13 @@ export async function authorizeAndRewrite(
         }
       }
       if (staleSourceKeys.size > 0) {
-        const projectRoot = await resolveProjectRoot();
         const { isSemanticExecutionStale, SEMANTIC_EXECUTION_STALE_REASON } = await import(
           "../semantic-execution-settle.js"
         );
         for (const sourceKey of staleSourceKeys) {
           const separator = sourceKey.indexOf("/");
           const stale = await isSemanticExecutionStale(
-            projectRoot,
+            undefined,
             sourceKey.slice(0, separator),
             sourceKey.slice(separator + 1)
           );

@@ -4,16 +4,16 @@
 |---|---|
 | 文档名称 | 语义正式发布后问数面装载新口径 Plan |
 | 文档类型 | Plan |
-| 版本 | v0.5 |
+| 版本 | v0.6 |
 | 撰写日期 | 2026-12-01 |
 | 撰写人 | Cursor Grok 4.7 |
 | 委托人 | xingchen |
-| 基于材料 | [Spec](../specs/lucy-20261201-semantic-publish-execution-reload-spec.md) v0.5 |
+| 基于材料 | [Spec](../specs/lucy-20261201-semantic-publish-execution-reload-spec.md) v0.6 |
 | 适用范围 | 开发实施依据。已确权并获开发授权，按实施顺序执行 |
 | 输出位置 | docs/plans/lucy-20261201-semantic-publish-execution-reload-plan.md |
 | 稳定 ID | REQ-0148 |
-| 状态 | S3｜v0.5。终稿已确权（2026-12-01 委托人明示确权）。开发授权已获得（2026-12-01 委托人授予）。实现进行中。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
-| 授权边界 | 配对 Spec 为 S3，已确权并获开发授权（2026-12-01 委托人明示）。本 Plan 授权按实施顺序改运行代码；UAT 取证与可上线仍未授权。本批暂缓 Docker `target-3m` 环境重建与 SPX 取证 |
+| 状态 | S4｜v0.6。开发授权已获得。实现已落地并通过代码审查。实施顺序 1–5 已完成；第 6 步 SPX 取证未执行（target-3m 本批暂缓）。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 授权边界 | 配对 Spec 为 S4，已确权并获开发授权（2026-12-01 委托人明示）。本 Plan 授权按实施顺序改运行代码（1–5 已完成）；UAT 取证与可上线仍未授权。本批暂缓 Docker `target-3m` 环境重建与 SPX 取证 |
 
 ## 目标
 

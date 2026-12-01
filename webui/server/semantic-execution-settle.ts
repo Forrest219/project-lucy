@@ -121,14 +121,27 @@ export async function clearSemanticExecutionStale(
 /**
  * 问数热路径使用。读盘只在缓存缺失时发生；写入都经过本模块，进程内一致。
  * 进程重启后首次访问会从文件恢复，冷启动清空即无拦截。
+ *
+ * projectRoot 可省略：省略时用本模块缓存的项目根（首次解析后不再重复
+ * stat/向上查找），避免把 root 解析 I/O 加进每一次问数调用的热路径。
  */
 export async function isSemanticExecutionStale(
-  projectRoot: string,
+  projectRoot: string | undefined,
   connectionId: string,
   sourceName: string
 ): Promise<boolean> {
-  const store = await readStaleStore(projectRoot);
+  const store = await readStaleStore(projectRoot ?? (await semanticExecutionProjectRoot()));
   return Boolean(store.sources[`${connectionId}/${sourceName}`]);
+}
+
+let cachedProjectRoot: string | null = null;
+
+/** 本模块缓存的项目根解析（问数热路径用；显式传 root 时不走这里）。 */
+export async function semanticExecutionProjectRoot(): Promise<string> {
+  if (cachedProjectRoot) return cachedProjectRoot;
+  const { resolveProjectRoot } = await import("./project.js");
+  cachedProjectRoot = await resolveProjectRoot();
+  return cachedProjectRoot;
 }
 
 /** 测试缝：清空进程内缓存（不删文件）。 */
@@ -208,9 +221,20 @@ export async function settleSemanticExecution(
   const windowStartedAt = startedAt;
   const deadlineAt = Date.now() + 60_000;
   const reloadRequestId = `ser-${randomUUID()}`;
+  // 确认集为空时没有可读回的证据，不得确认（SC-07：只改 Schema Manifest 的
+  // 重试也不得变成 confirmed）。保持原状态返回，不发起重载。
+  if (input.changed.length === 0 && input.described.length === 0) {
+    return {
+      status: "failed",
+      detail: "确认集为空，未发起执行层装载",
+      reloadRequestId,
+      windowStartedAt,
+      windowFinishedAt: new Date().toISOString()
+    };
+  }
   settlementInFlight = true;
   await input.updateReleaseRecord(projectRoot, releaseId, {
-    semanticExecutionStatus: "unconfirmed" as SemanticExecutionStatus
+    semanticExecutionStatus: "unconfirmed"
   });
   let lease: McpReloadLease | undefined;
   let status: "confirmed" | "failed" = "failed";
@@ -292,32 +316,63 @@ export async function settleSemanticExecution(
     windowFinishedAt = new Date().toISOString();
     try {
       if (status === "confirmed") {
-        await clearSemanticExecutionStale(projectRoot, input.changed);
+        // 先落盘 confirmed，再清拦截：清拦截失败只会让拦截多留一阵
+        // （宁可错拦，不可把旧编译当新口径放行）。
+        await input.updateReleaseRecord(projectRoot, releaseId, {
+          semanticExecutionStatus: status,
+          semanticExecution: {
+            changedSources: input.changed,
+            describedSources: input.described,
+            describedTotal: input.describedTotal,
+            ...(input.readbackTruncated ? { readbackTruncated: true } : {}),
+            reloadRequestId,
+            windowStartedAt,
+            windowFinishedAt,
+            lastAttemptAt: startedAt,
+            ...(detail ? { detail } : {})
+          }
+        });
+        try {
+          await clearSemanticExecutionStale(projectRoot, input.changed);
+        } catch (gateError) {
+          console.error(
+            `[lucy-semantic] release ${releaseId} confirmed but failed to clear the semantic execution gate; ` +
+              "the affected sources stay gated until the next settlement:",
+            gateError instanceof Error ? gateError.message : gateError
+          );
+        }
       } else {
-        await armSemanticExecutionStale(projectRoot, releaseId, input.changed);
+        // 先武装拦截，再落盘 failed：拦截落盘失败只留日志；failed 记录
+        // 必须落盘，否则重试被 not_failed 挡成死路。
+        try {
+          await armSemanticExecutionStale(projectRoot, releaseId, input.changed);
+        } catch (gateError) {
+          console.error(
+            `[lucy-semantic] release ${releaseId} failed to persist the semantic execution gate:`,
+            gateError instanceof Error ? gateError.message : gateError
+          );
+        }
+        await input.updateReleaseRecord(projectRoot, releaseId, {
+          semanticExecutionStatus: status,
+          semanticExecution: {
+            changedSources: input.changed,
+            describedSources: input.described,
+            describedTotal: input.describedTotal,
+            ...(input.readbackTruncated ? { readbackTruncated: true } : {}),
+            reloadRequestId,
+            windowStartedAt,
+            windowFinishedAt,
+            lastAttemptAt: startedAt,
+            ...(detail ? { detail } : {})
+          }
+        });
       }
-    } catch (gateError) {
+    } catch (recordError) {
       console.error(
-        `[lucy-semantic] release ${releaseId} failed to persist the semantic execution gate:`,
-        gateError instanceof Error ? gateError.message : gateError
+        `[lucy-semantic] release ${releaseId} failed to persist its semantic execution state:`,
+        recordError instanceof Error ? recordError.message : recordError
       );
-      // 拦截状态落盘失败时不得宣称已装载。
-      if (status === "confirmed") status = "failed";
     }
-    await input.updateReleaseRecord(projectRoot, releaseId, {
-      semanticExecutionStatus: status,
-      semanticExecution: {
-        changedSources: input.changed,
-        describedSources: input.described,
-        describedTotal: input.describedTotal,
-        ...(input.readbackTruncated ? { readbackTruncated: true } : {}),
-        reloadRequestId,
-        windowStartedAt,
-        windowFinishedAt,
-        lastAttemptAt: startedAt,
-        ...(detail ? { detail } : {})
-      }
-    });
     await recordConfigChange({
       filePath: "semantic-layer/",
       changeType: "semantic_execution_settlement",
@@ -375,11 +430,13 @@ export async function retrySemanticExecution(input: {
   | { kind: "settled"; outcome: SettlementOutcome }
 > {
   const now = input.now ?? (() => new Date());
-  if (input.release.semanticExecutionStatus !== "failed") {
-    return { kind: "not_failed" };
-  }
+  // 在途判定先于 not_failed：结算开始时记录先写成 unconfirmed，此时第二次
+  // 重试必须看到 already_running，而不是 409（Spec SC-05）。
   if (isSemanticExecutionSettlementInFlight()) {
     return { kind: "already_running" };
+  }
+  if (input.release.semanticExecutionStatus !== "failed") {
+    return { kind: "not_failed" };
   }
   const lastAttemptAt = input.release.semanticExecution?.lastAttemptAt;
   if (lastAttemptAt) {
