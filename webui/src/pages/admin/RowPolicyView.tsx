@@ -102,22 +102,8 @@ type TableViewResponse = {
 /** The four states of the list's grant column (Spec §5.3). */
 type RowPolicyGrantStatus = "all" | "scoped" | "no_applicable_grant" | "compile_failed";
 
-type TableListResponse = RowPolicyTablesListResponse & {
-  snapshot: { identity: RowPolicySnapshotIdentity; state: string; problem: string | null; failures: Array<{ subjectId: string; reason: string }> };
-  status: RowPolicyViewStatus;
-  tables: Array<{
-    connectionId: string;
-    schema: string;
-    sourceName: string;
-    physicalTable: string;
-    roleCount: number;
-    agentCount: number;
-    effectiveRowGrant: RowGrantView | null;
-    grantStatus?: RowPolicyGrantStatus;
-    grantStatusReason?: string;
-    restricted: boolean;
-  }>;
-};
+/** 表清单响应直接用服务端契约（RowPolicyTableList），字段不再本地覆写。 */
+type TableListResponse = RowPolicyTablesListResponse;
 
 function asDnfGrant(grant: RowGrantView | null): RowPolicyDnfGrant {
   if (!grant) return null;
@@ -146,7 +132,9 @@ function grantCellText(
   if (!grantStatus) return { text: describeGrant(table.effectiveRowGrant) };
   if (grantStatus === "all") return { text: "行权限：全部行" };
   if (grantStatus === "scoped") {
-    return { text: `受限行授予（${table.effectiveRowGrant?.orArms?.length ?? 0} 个分支）` };
+    const grant = table.effectiveRowGrant;
+    const arms = grant && grant.kind === "scoped" ? grant.orArms.length : 0;
+    return { text: `受限行授予（${arms} 个分支）` };
   }
   if (grantStatus === "no_applicable_grant") {
     return { text: "无授权", reason: table.grantStatusReason };

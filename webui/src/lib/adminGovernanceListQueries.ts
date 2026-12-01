@@ -5,6 +5,10 @@ import { ADMIN_LIST_PAGE_SIZE, type AdminListPageMeta } from "./adminListPaginat
 import type { AgentStatsRange } from "./agentStatsRange";
 import type { Agent, AgentsResponseSummary, Role, TokensResponse } from "./types";
 import type { OpsStepsResponse } from "../pages/admin/OpsSteps";
+// 行权限两个清单直接采用服务端契约类型（REQ-0145 存量 typecheck 修复）：
+// 此前本地占位类型把 snapshot／failures／effectiveRowGrant 写成 unknown，
+// 页面消费端无法收窄。
+import type { RowPolicyFilterOptions, RowPolicyTableList } from "../../server/admin/row-policy-views";
 
 export type AgentsListPageResponse = {
   agents: Agent[];
@@ -25,34 +29,8 @@ export type RolesListPageResponse = {
   page: AdminListPageMeta;
 };
 
-export type RowPolicyFilterOptionsResponse = {
-  snapshot: unknown;
-  state: string;
-  status: string;
-  connections: string[];
-  schemaOptions: Array<{ connectionId: string; schema: string }>;
-  failures: unknown[];
-};
-
-export type RowPolicyTablesListResponse = {
-  snapshot: unknown;
-  state: string;
-  status: string;
-  tables: Array<{
-    connectionId: string;
-    schema: string;
-    sourceName: string;
-    physicalTable: string;
-    roleCount: number;
-    agentCount: number;
-    restricted: boolean;
-    grantStatus?: string;
-    grantStatusReason?: string;
-    effectiveRowGrant: unknown;
-  }>;
-  page?: AdminListPageMeta;
-  failures: unknown[];
-};
+export type RowPolicyFilterOptionsResponse = RowPolicyFilterOptions;
+export type RowPolicyTablesListResponse = RowPolicyTableList;
 
 function agentsListPath(range: AgentStatsRange, page: number, search: string): string {
   const params = new URLSearchParams({ range, page: String(page) });

@@ -7,6 +7,7 @@ import { agentStatisticsDisplayTestState } from "../admin/agents.js";
 import { buildServer } from "../index";
 import { createEmptyAuditDbStub } from "./helpers/audit-db-stub.js";
 import { registerOpsStepRoutes, setOpsStepReadInjector } from "../admin/ops-steps.js";
+import type { RowPolicyFilterOptions, RowPolicyTableList } from "../admin/row-policy-views.js";
 import Fastify from "fastify";
 
 vi.mock("../admin/audit.js", () => ({
@@ -107,9 +108,20 @@ defaults:
 `;
 }
 
-function mockRowPolicyList(total: number) {
+/** mock 按 `RowPolicyTableList` 现行契约构造（SnapshotIdentity 四元组身份）。 */
+function mockRowPolicyList(total: number): RowPolicyTableList {
   return {
-    snapshot: { identity: { version: "test", hash: "test" }, state: "ok" as const },
+    snapshot: {
+      identity: {
+        configVersion: "test",
+        policyVersion: "test",
+        sourceMapVersion: "test",
+        capabilityDigest: "test"
+      },
+      state: "ok" as const,
+      problem: null,
+      failures: []
+    },
     state: "ok" as const,
     status: "ok" as const,
     tables: Array.from({ length: Math.min(50, total) }, (_, i) => ({
@@ -455,13 +467,23 @@ describe("REQ-0145 admin list first page", () => {
     process.env.KTX_PROJECT_ROOT = projectRoot;
     const rowViews = await import("../admin/row-policy-views.js");
     const optionsSpy = vi.spyOn(rowViews, "listRowPolicyFilterOptions").mockResolvedValue({
-      snapshot: { identity: { version: "test", hash: "test" }, state: "ok" },
+      snapshot: {
+        identity: {
+          configVersion: "test",
+          policyVersion: "test",
+          sourceMapVersion: "test",
+          capabilityDigest: "test"
+        },
+        state: "ok",
+        problem: null,
+        failures: []
+      },
       state: "ok",
       status: "ok",
       connections: ["mysql-aliyun"],
       schemaOptions: [{ connectionId: "mysql-aliyun", schema: "dataforai" }],
       failures: []
-    });
+    } satisfies RowPolicyFilterOptions);
     const app = buildServer();
     await app.ready();
     const res = await request(app.server).get("/api/admin/row-policy/views/filter-options").expect(200);
