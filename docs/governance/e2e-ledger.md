@@ -242,6 +242,8 @@ node scripts/uat/check-e2e-ledger.mjs
 | 2026-12-01 | **REQ-0154 入池／S1 草案**：访问关系图进入性能；Spec／Plan／UAT 已挂；委托人授权起草。终稿未确权；未获开发授权；≠ 可上线 |
 | 2026-12-01 | **REQ-0153 入池／S1 草案**：访问日志问询列表第一页打开；Spec／Plan／UAT 已挂；委托人授权起草。终稿未确权；未获开发授权；≠ 可上线 |
 | 2026-12-01 | **REQ-0153 → S2 终稿已确权**：委托人明示定稿确权；Spec／Plan／UAT v1.0。开发授权未获得；UAT NOT RUN；≠ 功能合同收口；≠ 可上线 |
+| 2026-12-01 | **REQ-0153 二轮审阅修复**：核实二轮意见全部成立——索引与轻量列两项改动因并行 stash（0ff0f966）丢失未进 f58c7515，本轮补齐；探针改按请求返回对象带 `enrichedTurnCount`（路由剥离写头，不读全局）；p95 缓存 WeakMap 按 DB 实例隔离并覆盖 detail 路由；loadWindowCallCounts 保留 total/slow 的 since 原口径（仅重合时合并）；聚合子查询按 source 短路。单测 48 全绿；未 Docker 重建；≠ 可上线 |
+| 2026-12-01 | **REQ-0153 Coder Review 修复**：搜索针移至第 51 条之后（P0）；AAT-02 探针按请求透出响应头 `X-Lucy-Audit-Enriched-Turns`（实验室档开关，外部 UAT 可观测）；窗口行改轻量列＋条件 hay；json_each 改窗口子查询；补 started_at/created_at/duration_ms 索引；p95 30s 缓存＋COUNT 合一；排序加 id tie-breaker；等价测试加 total/kindCounts 不变性、数字 turnId、table_forbidden、offset 越界；docs/README 与 Spec/Plan 元数据 S3 对齐。单测 48 全绿；未 Docker 重建；≠ 可上线 |
 | 2026-12-01 | **REQ-0153 → S3 开发授权＋实现落地**：`listAuditTurnEntries` 分页路径只 enrich 当前页（探针 `turnListProbe`），`kindCounts`／`total` 走轻量聚合；导出重路径保留；新增分页/全量行集合等价单测（10 过滤组合全绿）；未 Docker 重建，浏览器取证未执行；UAT NOT RUN；≠ 功能合同收口；≠ 可上线 |
 | 2026-11-30 | **REQ-0138 → S5 功能合同收口（MVP）**：`target-3m` ensure／check 在 2C／2Gi 无 RELAX 下 PASS；单测 49；[收口](../reviews/2026-11-30-req0138-s5-closure-record.md)。≠ 消费者 UAT PASS；≠ 可上线 |
 | 2026-11-30 | **浏览器维冒烟 PASS**：[`UAT-SUITE-ROW-POLICY-UX-BROWSER-SMOKE`](../qa/uat/suites/row-policy-ux-browser-smoke/runs/2026-11-30-cursor-rp-bs.md) R0／01／02；03 SKIPPED；`gitSha=701d6f70`。原 S5 不重开；≠ 可上线 |
