@@ -8,7 +8,11 @@ import {
   EXPORT_V2_HEADERS,
   performExportV2
 } from "../admin/audit-export-v2";
-import { countPrimaryStatuses, readPrimaryStatus } from "../proxy/audit-reconcile";
+import {
+  countPrimaryStatuses,
+  countPrimaryStatusesFromAggregates,
+  readPrimaryStatus
+} from "../proxy/audit-reconcile";
 import { buildTurnCsvForPackExport, V1_EXPORT_PACK_A1_LEGACY } from "../admin/audit";
 
 function makeClassificationDb(): Database.Database {
@@ -134,6 +138,24 @@ describe("REQ-0127 A1 classification + gates", () => {
       const cell = cols[statusIdx];
       if (cell) expect(readPrimaryStatus({ primary_status: cell, outcome: null })).toBeTruthy();
     }
+
+    // Calls list scale path: GROUP BY aggregates must match row-wise countPrimaryStatuses.
+    const groups = db
+      .prepare(
+        `SELECT primary_status, outcome, COUNT(*) AS cnt FROM access_log
+           WHERE ts >= ? AND ts <= ? AND user_id = ? AND ledger_seq <= ?
+           GROUP BY primary_status, outcome`
+      )
+      .all(threeKeyFilter.from, threeKeyFilter.until, threeKeyFilter.userId, 5) as Array<{
+      primary_status: string | null;
+      outcome: string | null;
+      cnt: number;
+    }>;
+    const aggregated = countPrimaryStatusesFromAggregates(groups);
+    const rowWise = countPrimaryStatuses(listRows);
+    expect(aggregated.counts).toEqual(rowWise.counts);
+    expect(aggregated.legacyOutcomeCounts).toEqual(rowWise.legacyOutcomeCounts);
+    expect(aggregated.closed).toBe(true);
   });
 
   it("complete mode fails on projection lag", async () => {

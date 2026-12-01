@@ -4,45 +4,56 @@
 |---|---|
 | 文档名称 | UAT-SUITE-ROLE-OVERVIEW-LIGHT |
 | 文档类型 | Test Report |
-| 版本 | v0.2 |
-| 撰写日期 | 2026-12-01 |
+| 版本 | v0.4 |
+| 撰写日期 | 2026-12-02 |
 | 撰写人 | Cursor Auto |
 | Suite ID | `UAT-SUITE-ROLE-OVERVIEW-LIGHT` |
 | 总账 | REQ-0151 |
-| 关联 | [Spec](../../../../specs/lucy-20261201-role-detail-overview-light-read-spec.md) v1.3 · [Plan](../../../../plans/lucy-20261201-role-detail-overview-light-read-plan.md) v1.3 |
-| 环境 | 本机 Docker **规模档**（`uat:scale-baseline` 退出 0），且实例 **连接数 ≥ 8**。正式 Role 可打开概览。真实前台 Chrome 1920×1080。浏览器 `primaryReady`／`candidatesReady`／落稳墙钟与接口耗时分列。ROL-07 为冒烟级 MCP 问数。lean／连接＜8 → 规模用例 **BLOCKED**（不是 FAIL），不能主张通过 |
-| 测试台 | [INDEX](../../INDEX.md)。尚无跑次 |
-| 结果 | NOT RUN |
+| 关联 | [Spec](../../../../specs/lucy-20261201-role-detail-overview-light-read-spec.md) **v1.5** · [Plan](../../../../plans/lucy-20261201-role-detail-overview-light-read-plan.md) **v1.5** |
+| 环境 | 本机 Docker **规模档**（`uat:scale-baseline` 退出 0），连接数 **≥ 8**。正式 Role 可开概览。真实前台 Chrome 1920×1080。`primaryReady`／主路径落稳（含 p95／max）／`enrichmentReady`／`candidatesReady` 与接口分列。ROL-07 冒烟 MCP。lean／连接＜8 → **BLOCKED** |
+| 测试台 | [INDEX](../../INDEX.md)。最近实跑仍为 r1（旧合同）；**v0.4 未复跑** |
+| 结果 | **NOT RUN**（v0.4／Spec v1.5 待定稿）。历史 r1 旧合同 **FAIL** 仅作基线 |
 
-## 可判定定义（与 Spec 同文）
+## 可判定定义（与 Spec v1.5 同文）
 
-- **概览观察窗口**：自导航／点击进入目标概览起，至该用例步骤结束（含用例内 blur→focus／reconnect 探针）；窗口内不得打开表编辑入口。
-- **候选就绪 `candidatesReady`**：不再显示「候选表加载中…」，且已授权表至少可见一行（或合法 0 表空态）。
-- **后台落稳墙钟**：自导航／点击起，到该次导航在概览观察窗口内发出的全部 `/api/*` 请求均结束后，再连续 **300ms** 无新的 `/api/*` 请求；取「最后一个相关请求完成时刻」相对导航起点的差值。不含用户切到表编辑后才发出的 `/tables`。
+- **概览观察窗口**：进入目标概览起至用例结束（含 blur→focus／reconnect）；不得打开表编辑入口。
+- **`primaryReady`**：角色标识可见＋「授权摘要」标题可见或摘要成功／明确空态。
+- **主路径请求集**：**仅**角色关键 GET＋`authorization-summary`（或等价）。默认**不含** `GET /api/connections`（旁路分列）、**不含** `GET /api/admin/mcp-tools`、**不含** `context-access`／page-view／表编辑后 `/tables`。
+- **主路径落稳墙钟**：主路径请求集全部结束＋连续 300ms 无新的主路径集内请求。
+- **`enrichmentReady`**：骨架节点（`role-context-access-skeleton` 或等价）已消失，且结果（`role-context-access`）／合法空态／错误（`role-context-access-error`）之一可见。**禁止**绑定特定加载文案。
 
 ## 判定
 
-- 规模档不可用或连接数 ＜ 8：规模相关用例整条登记 **BLOCKED**，写明环境缺口；不得记 FAIL，也不得降夹具主张 PASS。
-- 仅停留概览（含 focus 探针）仍出现 `/api/connections/*/tables`，失败。
-- 只验接口、不在前台确认概览可见与计时，不得通过。
-- 概览 `primaryReady`、关键角色读、落稳墙钟或 `candidatesReady` 预算不达标，失败。
-- SC-04：关键请求仍同步全量 Skill／Wiki 扫描，即使延迟 ≤300ms，**失败**（结构性不可豁免）。
-- 「可访问的表」永久无法加载候选，或 SPA／deep link 候选就绪超预算，失败。
-- 用系统概览 REQ-0150 或大目录 REQ-0131 跑次冒充本套件，失败。
-- 登记不等于执行。
+- 规模档不可用或连接 ＜ 8 → **BLOCKED**。
+- 概览（含 focus）仍 `/tables` → 失败。
+- 只验接口、无前台可见与计时 → 不得通过。
+- SC-04 结构性扫描仍在关键路径 → 失败。
+- SC-06：enrichment／`mcp-tools`／遥测计入主路径 → 失败；只报 p50 无 p95／max／尖峰归因 → 失败。
+- SC-08a：对 **0 请求**（FE cache）轮次强行做 start＜primaryReady 断言 → 判定错误；对有请求轮次 start 早于 primaryReady（超 50ms）→ 失败。
+- SC-08：默认仅点击加载 → 失败；无固定高度骨架且非 FE cache 瞬时命中 → 失败。
+- SC-09：为凑网络样本拆除合理 FE `staleTime`、或只做 A 臂不做 B 臂、或靠关闭自动 enrichment → 失败。
+- 用 REQ-0150／REQ-0131 冒充 → 失败。
+- **不得**用 r1 主张 v0.4／v1.5 PASS。
 
 ## 必做用例
 
 | 用例 | 对应 | 所需证据 |
 |---|---|---|
-| ROL-01 | SC-01 | 规模档连接≥8（否则 BLOCKED）。硬进概览 ≥10 次。`primaryReady` p50 ≤500ms；与接口耗时分列 |
-| ROL-02 | SC-02 | 概览观察窗口＝导航起至用例结束。全量 HAR／请求清单。**0** 次 `/tables`。窗口内至少一次 blur→focus（或等价标签切换）；focus 后仍为 0 |
-| ROL-03 | SC-03 | （a）概览→「可访问的表」≥5 次；（b）deep link `?tab=tables` 冷进 ≥5 次。各自 `candidatesReady` p50 ≤1200ms；无永久加载死锁 |
-| ROL-04 | SC-04 | **结构性证明**：关键角色读不在服务端同步全量 Skill／Wiki 扫描；**并且**关键请求 p50 ≤300ms（≥10 次）。仅延迟达标＝FAIL。跑次标明证明方式 |
-| ROL-05 | SC-05 | 授权摘要可用；与 authorization-summary（或页面等价请求）一致；失败可见 |
-| ROL-06 | SC-06 | 列表→概览 ≥10 次；每次满足 SC-02（focus 探针至少覆盖 2 次）；**落稳墙钟**（末个 `/api`＋300ms 静默）p50 ≤800ms；与 `primaryReady` 分列 |
-| ROL-07 | SC-07 | 一次已授权纯 MCP 问数成功（**冒烟级**；不声称问数性能基线） |
+| ROL-01 | SC-01 | 硬进 ≥10。`primaryReady` p50 ≤500ms；接口分列 |
+| ROL-02 | SC-02 | HAR。0×`/tables`。blur→focus 后仍为 0 |
+| ROL-03 | SC-03 | SPA→tables ≥5；deep link ≥5。`candidatesReady` p50 ≤1200ms |
+| ROL-04 | SC-04 | 结构性证明＋关键 GET p50 ≤300ms（≥10） |
+| ROL-05 | SC-05 | 授权摘要可用；失败可见 |
+| ROL-06 | SC-06 | 列表→概览 ≥10；SC-02（focus≥2）。主路径落稳 **p50≤800**；必须分列 **p95／max／各轮样本＋尖峰归因**；旁路分列 connections／mcp-tools／context-access／遥测 |
+| ROL-07 | SC-07 | 一次已授权 MCP 问数（冒烟） |
+| ROL-08 | SC-08 | ≥10 轮：有网络请求的轮次做 SC-08a；默认自动；骨架可机判（或注明 FE cache 跳过）；`enrichmentReady−primaryReady` p50≤700（有请求轮次）；服务端非常态全盘 fresh 证据 |
+| ROL-09 | SC-09 | **两臂都必做**：（A）同 Role 30s 内 SPA 再进 ≥5：0 请求＋瞬时 enrichmentReady＝更优 PASS；（B）Role B 切换或硬刷新／清 FE 缓存 ≥5：接口 p50 ≤冷进 70% 或 ≤150ms |
 
 ## 跑次
 
-尚无。登记不等于执行。
+| 跑次 | 结果 | 说明 |
+|---|---|---|
+| [2026-12-01-cursor-rol-r1](runs/2026-12-01-cursor-rol-r1.md) | **FAIL**（旧 SC-06／v0.2） | 连接=12。旧 settle p50=1181；settleNoCtx≈724 但 run6／7／9 有秒级尖峰。无 ROL-08／09。≠ v1.5 |
+| v0.4／Spec v1.5 | **NOT RUN** | 待定稿＋开发授权＋步骤 8–11 后再跑 |
+
+登记不等于执行。

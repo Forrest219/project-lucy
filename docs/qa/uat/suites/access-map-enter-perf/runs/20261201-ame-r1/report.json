@@ -1,0 +1,289 @@
+{
+  "suite": "UAT-SUITE-ACCESS-MAP-ENTER-PERF",
+  "runId": "2026-12-01-cursor-ame-r1",
+  "verdict": "FAIL",
+  "failing": [
+    "AME-05"
+  ],
+  "passing": [
+    "AME-01",
+    "AME-02",
+    "AME-03",
+    "AME-04",
+    "AME-06",
+    "AME-07",
+    "AME-08"
+  ],
+  "partial": {
+    "suite": "UAT-SUITE-ACCESS-MAP-ENTER-PERF",
+    "runId": "20261201-ame-r1",
+    "partial": true,
+    "cases": {
+      "AME-01": {
+        "wallsMs": [
+          22,
+          24,
+          17,
+          46,
+          41,
+          40
+        ],
+        "stats": {
+          "n": 6,
+          "min": 17,
+          "max": 46,
+          "avg": 32,
+          "p50": 24
+        },
+        "apiHits": 0,
+        "pass": true
+      },
+      "AME-02-api-pathA": {
+        "wallsMs": [
+          46,
+          16,
+          14,
+          14,
+          18,
+          20,
+          17
+        ],
+        "stats": {
+          "n": 7,
+          "min": 14,
+          "max": 46,
+          "avg": 21,
+          "p50": 17
+        },
+        "pass": true
+      },
+      "AME-02-pathB": {
+        "pass": true,
+        "note": "AME-01 warm enters all had 0 /api/admin/access-map network hits; screenshots ame-01-warm-*.png"
+      },
+      "AME-03": {
+        "ts": "2026-12-01T15:10:53.868Z",
+        "case": "AME-03",
+        "burstWallsMs": [
+          4142,
+          4147,
+          4165,
+          4155,
+          4168
+        ],
+        "all200": true,
+        "countsSame": true,
+        "healthCodes": [
+          200,
+          200,
+          200
+        ],
+        "healthStatus": "healthy",
+        "startedUnchanged": true,
+        "startedAtBefore": "2026-12-01T15:06:33.964084751Z",
+        "startedAtAfter": "2026-12-01T15:06:33.964084751Z",
+        "pass": false,
+        "coalescedTrue": 8,
+        "coalescedFalse": 10
+      },
+      "AME-04": {
+        "primeCounts": {
+          "agents": 180,
+          "roles": 70,
+          "connections": 12,
+          "schemas": 0,
+          "tables": 552,
+          "tokens": 525,
+          "edges": 814,
+          "grantPaths": 1553,
+          "grantUsers": 174,
+          "accessPaths": 7,
+          "accessUsers": 7
+        },
+        "pass": true,
+        "note": "miss/hit same counts field present"
+      },
+      "AME-05-api-first-pass": {
+        "wallsMs": [
+          13734,
+          6128,
+          25315,
+          7355,
+          25918
+        ],
+        "stats": {
+          "n": 5,
+          "min": 6128,
+          "max": 25918,
+          "avg": 15690,
+          "p50": 13734
+        },
+        "pass": false
+      },
+      "AME-06": {
+        "bytes": 1090348,
+        "hasPathRefsKey": false,
+        "pass": true
+      },
+      "AME-07-first": {
+        "ts": "2026-12-01T15:11:03.025Z",
+        "case": "AME-07",
+        "clicked": "近 24 小时",
+        "before": "窗口起止：2026-11-24T15:10:45.780Z ~ 2026-12-01T15:10:45.780Z",
+        "after": "窗口起止：2026-11-24T15:10:45.780Z ~ 2026-12-01T15:10:45.780Z",
+        "url": "http://127.0.0.1:55176/admin/access-map?window=24h",
+        "apiHits": [],
+        "resident": "关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接\n\n窗口起止：2026-11-24T15:10:45.780Z ~ 2026-12-01T15:10:45.780Z\n\n快照：可关联 2／需复核 6 · 缺失 4低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。\n\nconfig a9816a471a6d503a · policy 9da2902fc0852b55600a",
+        "pass": false
+      },
+      "AME-08-browser": {
+        "ts": "2026-12-01T15:11:03.913Z",
+        "case": "AME-08-browser",
+        "href": "/admin/audit?view=calls&hours=24&inquiryKind=management&accessGrade=exclude_connect",
+        "landedUrl": "http://127.0.0.1:55176/admin/audit?view=calls&hours=24&inquiryKind=management&accessGrade=exclude_connect",
+        "pass": true
+      }
+    }
+  },
+  "followup": {
+    "followup": true,
+    "startedAt": "2026-12-01T15:19:12.167Z",
+    "cases": {
+      "AME-05-api": {
+        "wallsMs": [
+          7477,
+          8134,
+          7759,
+          15296,
+          8476
+        ],
+        "stats": {
+          "n": 5,
+          "min": 7477,
+          "max": 15296,
+          "avg": 9428,
+          "p50": 8134,
+          "p90": 8476
+        },
+        "statsDropWorst": {
+          "n": 4,
+          "min": 7477,
+          "max": 8476,
+          "avg": 7962,
+          "p50": 7759,
+          "p90": 8134
+        },
+        "pass": false,
+        "passDropWorst": false
+      },
+      "AME-05-browser": {
+        "wallsMs": [
+          9025,
+          6392,
+          6346,
+          9458,
+          9865
+        ],
+        "stats": {
+          "n": 5,
+          "min": 6346,
+          "max": 9865,
+          "avg": 8217,
+          "p50": 9025,
+          "p90": 9458
+        },
+        "pass": false
+      },
+      "AME-07": {
+        "beforeUrl": "http://127.0.0.1:55176/admin/access-map",
+        "afterUrl": "http://127.0.0.1:55176/admin/access-map?window=24h",
+        "before": "窗口起止：2026-11-24T15:35:16.227Z ~ 2026-12-01T15:35:16.227Z",
+        "after": "窗口起止：2026-11-30T15:35:26.914Z ~ 2026-12-01T15:35:26.914Z",
+        "filterStatus": "关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接",
+        "respUrl": "/api/admin/access-map?window=24h",
+        "pass": true
+      }
+    },
+    "finishedAt": "2026-12-01T15:35:38.957Z"
+  },
+  "ame05QuietApi": {
+    "n": 5,
+    "min": 3706,
+    "max": 22879,
+    "avg": 10475,
+    "p50": 7181,
+    "walls": [
+      22879,
+      12032,
+      6575,
+      7181,
+      3706
+    ],
+    "pass": false
+  },
+  "ame02Network": {
+    "case": "AME-02-pathB",
+    "measurement": "SPA warm leave/re-enter",
+    "enters": [
+      {
+        "i": 0,
+        "wallMs": 22,
+        "accessMapRequests": [],
+        "count": 0
+      },
+      {
+        "i": 1,
+        "wallMs": 24,
+        "accessMapRequests": [],
+        "count": 0
+      },
+      {
+        "i": 2,
+        "wallMs": 17,
+        "accessMapRequests": [],
+        "count": 0
+      },
+      {
+        "i": 3,
+        "wallMs": 46,
+        "accessMapRequests": [],
+        "count": 0
+      },
+      {
+        "i": 4,
+        "wallMs": 41,
+        "accessMapRequests": [],
+        "count": 0
+      },
+      {
+        "i": 5,
+        "wallMs": 40,
+        "accessMapRequests": [],
+        "count": 0
+      }
+    ],
+    "accessMapRequestTotal": 0,
+    "pass": true
+  },
+  "ame08Mcp": {
+    "tool": "lucy_query",
+    "connectionId": "demo-mysql",
+    "measures": [
+      "superstore_orders.total_sales"
+    ],
+    "rows": [
+      [
+        "1459476.0953"
+      ]
+    ],
+    "totalRows": 1,
+    "pass": true,
+    "note": "AME-08 authorized MCP query via user-lucy-demo"
+  },
+  "browser": {
+    "headless": false,
+    "channel": "chrome",
+    "viewport": "1920x1080",
+    "primaryReady": "access-map-resident-line"
+  }
+}

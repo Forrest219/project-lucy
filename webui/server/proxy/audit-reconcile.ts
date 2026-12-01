@@ -82,6 +82,35 @@ export function countPrimaryStatuses(
   };
 }
 
+/**
+ * Same bucket semantics as `countPrimaryStatuses`, but from SQL `GROUP BY` rows
+ * (`cnt` = row multiplicity). Used by the calls list so scale windows do not
+ * materialize every access_log status row in Node.
+ */
+export function countPrimaryStatusesFromAggregates(
+  groups: ReadonlyArray<{ primary_status?: string | null; outcome?: string | null; cnt: number }>
+): {
+  counts: Record<PrimaryStatus, number>;
+  legacyOutcomeCounts: Record<string, number>;
+  total: number;
+  closed: boolean;
+} {
+  const counts = emptyPrimaryStatusCounts();
+  const legacyOutcomeCounts: Record<string, number> = {};
+  let total = 0;
+  for (const group of groups) {
+    const n = Number(group.cnt) || 0;
+    if (n <= 0) continue;
+    const status = readPrimaryStatus(group);
+    counts[status] += n;
+    total += n;
+    const key = group.outcome ?? "null";
+    legacyOutcomeCounts[key] = (legacyOutcomeCounts[key] ?? 0) + n;
+  }
+  const closed = Object.values(counts).reduce((sum, value) => sum + value, 0) === total;
+  return { counts, legacyOutcomeCounts, total, closed };
+}
+
 // ─── 三条独立判断轴的读路径（20261019 规格 §5）────────────────────────────
 //
 // 「执行成功不自动使关联或证据覆盖显示绿色已完成」——三条轴各读各的列，

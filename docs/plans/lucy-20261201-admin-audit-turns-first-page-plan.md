@@ -9,11 +9,11 @@
 | 撰写人 | Cursor Composer |
 | 委托人 | xingchen |
 | 基于材料 | [Spec](../specs/lucy-20261201-admin-audit-turns-first-page-spec.md) |
-| 适用范围 | 草案。配对 Spec 为 S1。不授权改运行代码，不代表可上线 |
+| 适用范围 | 功能合同实施 Plan（v1.0 终稿已确权 2026-12-01）。开发授权已获得，步骤 1–5 已实现。≠ UAT PASS；≠ 可上线 |
 | 输出位置 | docs/plans/lucy-20261201-admin-audit-turns-first-page-plan.md |
 | 稳定 ID | REQ-0153 |
 | 状态 | S3｜v1.0 终稿已确权（2026-12-01）。开发授权已获得（2026-12-01）。步骤 1–5 已实现并过单测／typecheck（步骤 5 前端抽屉本已解耦，零 diff）。UAT NOT RUN（本轮不做 docker 重建，浏览器取证留待后续跑次）。≠ 可上线 |
-| 授权边界 | 终稿确权已发生（2026-12-01）。开发授权未获得前禁止改运行代码。UAT 取证与可上线仍未授权 |
+| 授权边界 | 终稿确权与开发授权均已发生（均 2026-12-01 委托人明示）。UAT 取证未授权执行（本轮约定不做 docker 重建，规模档浏览器取证留待后续跑次） |
 | 验收 | SC-01 至 SC-08。测试台未跑 |
 
 > **For agentic workers（开发授权之后）:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development（推荐）或 executing-plans。未获开发授权不得执行下列改代码步骤。

@@ -45,6 +45,7 @@
 
 | 日期 | 一句话错题 | 标签 | 文件 |
 |---|---|---|---|
+| 2026-12-02 | Role 行权限 WebUI 保存把「多表共用 1 谓词」写成 N 条，触发 `final_rows_limit_exceeded`（≥33 张 scoped 同组才爆） | `ux-regression` `contract-stack` `gate-gap` `sev-med` | [2026-12-02-role-row-policy-webui-save-predicate-multiply.md](2026-12-02-role-row-policy-webui-save-predicate-multiply.md) |
 | 2026-12-01 | 已知授权写 503 族被排进夜间高压；修复／升级后日间未跑 day-0，浏览器第一笔加表即 503／500（ktx mcp Killed） | `gate-gap` `ux-regression` `ops-delivery` `sev-high` | [2026-12-01-fix-day0-probe-deferred-to-night.md](2026-12-01-fix-day0-probe-deferred-to-night.md) |
 | 2026-12-01 | lean UAT 把规模档已经看见的 503 按「重试成功」放行，客户授权写把事件循环占满，页面与问数不可用，自愈不换进程 | `gate-gap` `contract-stack` `ux-regression` `ops-delivery` `sev-high` | [2026-12-01-lean-uat-missed-scale-process-stall.md](2026-12-01-lean-uat-missed-scale-process-stall.md) |
 | 2026-11-26 | 大目录（2000 启用表）下任意 access.yaml 写耗时 5–12s：写窗内并发 role-list 读 503（`DISPLAY_SNAPSHOT_BUSY`/`write_pending`），重叠写 0.08s 内 503（`PUBLISH_COORDINATOR_BUSY`）；创建本身始终 200 | `gate-gap` `ux-regression` `contract-stack` `sev-med` | [2026-11-26-large-catalog-role-write-blocks-display-reads.md](2026-11-26-large-catalog-role-write-blocks-display-reads.md) |

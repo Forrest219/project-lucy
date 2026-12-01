@@ -9,7 +9,7 @@
 | 撰写人 | Cursor Composer |
 | 委托人 | xingchen |
 | 基于材料 | 2026-12-01 浏览器 10 次进页／深链／点行计时；API 对照（7d turns p50≈5.7s；详情≈180ms；点行≈40ms）；库规模（7d inferred≈4.8 万）；提效预估讨论 |
-| 适用范围 | 草案评审。功能合同。不授权改运行代码，不代表可上线 |
+| 适用范围 | 功能合同（v1.0 终稿已确权 2026-12-01）。开发授权已获得，实现已落地。≠ UAT PASS；≠ 可上线 |
 | 输出位置 | docs/specs/lucy-20261201-admin-audit-turns-first-page-spec.md |
 | 稳定 ID | REQ-0153 |
 | 台账号 | 无 |

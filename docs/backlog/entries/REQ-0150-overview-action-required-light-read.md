@@ -7,7 +7,7 @@
 | 类型 | 需求 |
 | 优先级 | P1（不入既有核心分母） |
 | 目标版本 | — |
-| 授权边界 | 委托人 2026-12-01 明示「授权定稿 spec 套件」（锁定 Spec／Plan／UAT v1.1，含 F1–F3），同日明示开发授权（Claude Code 提示词）。阶段以 Spec 头部为准（S4｜实现已落地）。UAT 实跑与可上线仍未授权 |
+| 授权边界 | 委托人 2026-12-01 定稿并开发授权；2026-12-02 明示功能合同收口。阶段以 Spec 头部为准（**S5**）。扫描绝对墙钟外挂 [REQ-0156](REQ-0156-publish-content-scan-hotpath.md)。可上线仍未授权 |
 
 ## 来源与背景
 
@@ -33,4 +33,5 @@
 - 问数主路径（纯 MCP）不得因本条变不可用。
 - 不与 [REQ-0151](REQ-0151-role-detail-overview-light-read.md)（Role 详情概览轻量读取）重叠。
 - [常青需求池](../README.md)
-- [Spec](../../specs/lucy-20261201-overview-action-required-light-read-spec.md) · [Plan](../../plans/lucy-20261201-overview-action-required-light-read-plan.md) · [UAT](../../qa/uat/suites/overview-action-light/suite.md)
+- [Spec](../../specs/lucy-20261201-overview-action-required-light-read-spec.md) · [Plan](../../plans/lucy-20261201-overview-action-required-light-read-plan.md) · [UAT](../../qa/uat/suites/overview-action-light/suite.md) · [收口](../../reviews/2026-12-02-req0150-s5-closure-record.md)
+- 差集下期：[REQ-0156](REQ-0156-publish-content-scan-hotpath.md)

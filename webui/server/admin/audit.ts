@@ -78,6 +78,7 @@ import {
 } from "../proxy/audit-classification.js";
 import {
   countPrimaryStatuses,
+  countPrimaryStatusesFromAggregates,
   readAssociationStatus,
   readAuthorizationStatus,
   readDeliveryStatus,
@@ -1945,7 +1946,7 @@ type TurnListResult = {
     reportedShare: number;
   };
   referenceLatency: {
-    windowHours: 1 | 24 | 168;
+    windowHours: 1 | 24 | 168 | 720;
     p95Ms: number;
     totalCallsInWindow: number;
     slowCallsInFilter: number;
@@ -1956,9 +1957,10 @@ function sinceIsoFromHours(hours: number): string {
   return new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
 }
 
-function parseWindowHours(raw: string | undefined): 1 | 24 | 168 {
+function parseWindowHours(raw: string | undefined): 1 | 24 | 168 | 720 {
   if (raw === "1") return 1;
   if (raw === "24") return 24;
+  if (raw === "720") return 720;
   return 168;
 }
 
@@ -2375,7 +2377,7 @@ function compareTurnsByStartedDesc(
 const TURN_P95_CACHE_TTL_MS = 30_000;
 // WeakMap keyed by the db instance: a db switch (or per-test db) starts a fresh cache without a reset hook.
 const turnP95Cache = new WeakMap<Database.Database, Map<string, { value: number; at: number }>>();
-function queryP95LatencyMsCached(database: Database.Database, windowHours: 1 | 24 | 168): number {
+function queryP95LatencyMsCached(database: Database.Database, windowHours: 1 | 24 | 168 | 720): number {
   let perDb = turnP95Cache.get(database);
   if (!perDb) {
     perDb = new Map();
@@ -2568,7 +2570,7 @@ type ReportedTurnRow = {
 
 type TurnListWindow = {
   source: "all" | "inferred" | "reported";
-  windowHours: 1 | 24 | 168;
+  windowHours: 1 | 24 | 168 | 720;
   p95Ms: number;
   sinceDefault: string;
 };
@@ -2825,12 +2827,220 @@ function buildLightTurnCandidates(
   return candidates;
 }
 
+/** Default open path (no search / outcome / user): SQL page cut — Spec SC-02. */
+function canUseSqlTurnPage(q: TurnFilterQuery): boolean {
+  const turnIdRaw = (q.turnId ?? "").trim();
+  const tableNeedle = (q.tableSearch ?? "").trim();
+  const summaryNeedle = (q.q ?? "").trim();
+  const outcomeFilter = q.outcome === "ok" || q.outcome === "error" || q.outcome === "denied" ? q.outcome : "";
+  const user = (q.user ?? "").trim();
+  return !turnIdRaw && !tableNeedle && !summaryNeedle && !outcomeFilter && !user;
+}
+
+function sqlSessionVisitPredicate(column: string): string {
+  // Bind @sessionVisitPrefix as `${SESSION_VISIT_SUMMARY_PREFIX}%`.
+  return `${column} LIKE @sessionVisitPrefix`;
+}
+
+function loadInferredRowsByIds(database: Database.Database, ids: string[]): InferredTurnRow[] {
+  if (ids.length === 0) return [];
+  return database
+    .prepare(
+      `SELECT inferred_turn_id, user_id, client, session_id, started_at, ended_at,
+              business_call_count, tool_summary, source_summary, question_summary, confidence, inquiry_no
+       FROM inferred_turns
+       WHERE inferred_turn_id IN (SELECT value FROM json_each(?))`
+    )
+    .all(JSON.stringify(ids)) as InferredTurnRow[];
+}
+
+function loadReportedRowsByIds(database: Database.Database, ids: string[]): ReportedTurnRow[] {
+  if (ids.length === 0) return [];
+  return database
+    .prepare(
+      `SELECT turn_id, user_id, client, session_id, created_at, question_summary,
+              question_preview, question_source, inquiry_no
+       FROM conversation_turns
+       WHERE turn_id IN (SELECT value FROM json_each(?))`
+    )
+    .all(JSON.stringify(ids)) as ReportedTurnRow[];
+}
+
+/**
+ * REQ-0153 Spec 核心流程：total／kindCounts 走聚合；当前页 id 由 SQL LIMIT／OFFSET 切出，
+ * 再只 enrich 本页。搜索／outcome／user 等仍走全窗 light 候选路径。
+ */
+function listAuditTurnEntriesPagedSql(
+  database: Database.Database,
+  q: TurnFilterQuery,
+  options: { limit?: number; offset?: number },
+  ctx: TurnListWindow
+): TurnListResult {
+  const since = q.since ?? ctx.sinceDefault;
+  const until = q.until ?? null;
+  const kindFilter = parseInquiryKindFilter(q.inquiryKind);
+  const offset = options.offset ?? 0;
+  const limit = options.limit ?? 50;
+  const bindBase: Record<string, string | number | null> = {
+    since,
+    until,
+    sessionVisitPrefix: `${SESSION_VISIT_SUMMARY_PREFIX}%`
+  };
+
+  const inferredTime = "started_at";
+  const reportedTime = "created_at";
+  const timeClause = (col: string) =>
+    [`${col} >= @since`, until ? `${col} <= @until` : ""].filter(Boolean).join(" AND ");
+
+  // kindCounts：筛选前全集口径（无 turnId／table／outcome／user 时即整窗）。
+  let real = 0;
+  let unreportedQuery = 0;
+  let sessionVisit = 0;
+  if (ctx.source !== "inferred") {
+    const row = database
+      .prepare(`SELECT COUNT(*) AS cnt FROM conversation_turns WHERE ${timeClause(reportedTime)}`)
+      .get(bindBase) as { cnt: number };
+    real = row?.cnt ?? 0;
+  }
+  if (ctx.source !== "reported") {
+    const row = database
+      .prepare(
+        `SELECT
+           SUM(CASE WHEN ${sqlSessionVisitPredicate("question_summary")} THEN 1 ELSE 0 END) AS sessionVisit,
+           SUM(CASE WHEN ${sqlSessionVisitPredicate("question_summary")} THEN 0 ELSE 1 END) AS unreportedQuery
+         FROM inferred_turns WHERE ${timeClause(inferredTime)}`
+      )
+      .get(bindBase) as { sessionVisit: number | null; unreportedQuery: number | null };
+    sessionVisit = row?.sessionVisit ?? 0;
+    unreportedQuery = row?.unreportedQuery ?? 0;
+  }
+  const kindCounts = { real, unreportedQuery, sessionVisit };
+
+  const inferredVisible =
+    ctx.source === "reported"
+      ? "0"
+      : kindFilter === "real"
+        ? "0"
+        : kindFilter === "session_visit"
+          ? `SELECT inferred_turn_id AS id, 'inferred' AS source, ${inferredTime} AS started_at
+             FROM inferred_turns
+             WHERE ${timeClause(inferredTime)} AND ${sqlSessionVisitPredicate("question_summary")}`
+          : kindFilter === "unreported_query" || kindFilter === "management"
+            ? `SELECT inferred_turn_id AS id, 'inferred' AS source, ${inferredTime} AS started_at
+               FROM inferred_turns
+               WHERE ${timeClause(inferredTime)} AND NOT (${sqlSessionVisitPredicate("question_summary")})`
+            : `SELECT inferred_turn_id AS id, 'inferred' AS source, ${inferredTime} AS started_at
+               FROM inferred_turns
+               WHERE ${timeClause(inferredTime)}`;
+
+  const reportedVisible =
+    ctx.source === "inferred"
+      ? "0"
+      : kindFilter === "unreported_query" || kindFilter === "session_visit"
+        ? "0"
+        : `SELECT turn_id AS id, 'reported' AS source, ${reportedTime} AS started_at
+           FROM conversation_turns
+           WHERE ${timeClause(reportedTime)}`;
+
+  const unionParts = [inferredVisible, reportedVisible].filter((part) => part !== "0");
+  if (unionParts.length === 0) {
+    turnListProbe.lastEnrichedTurnCount = 0;
+    const callCounts = loadWindowCallCounts(database, ctx.sinceDefault, since, ctx.p95Ms, null);
+    return {
+      total: 0,
+      entries: [],
+      enrichedTurnCount: 0,
+      kindCounts,
+      summary: { reportedCount: 0, inferredCount: 0, reportedShare: 0 },
+      referenceLatency: {
+        windowHours: ctx.windowHours,
+        p95Ms: ctx.p95Ms,
+        totalCallsInWindow: callCounts.totalCallsInWindow,
+        slowCallsInFilter: callCounts.slowCallsInFilter
+      }
+    };
+  }
+
+  const unionSql = unionParts.join(" UNION ALL ");
+  const totalRow = database.prepare(`SELECT COUNT(*) AS cnt FROM (${unionSql})`).get(bindBase) as { cnt: number };
+  const total = totalRow?.cnt ?? 0;
+
+  const pageRows = database
+    .prepare(
+      `SELECT id, source, started_at AS startedAt FROM (${unionSql})
+       ORDER BY started_at DESC, id DESC
+       LIMIT @limit OFFSET @offset`
+    )
+    .all({ ...bindBase, limit, offset }) as Array<{ id: string; source: "inferred" | "reported"; startedAt: string }>;
+
+  turnListProbe.lastEnrichedTurnCount = pageRows.length;
+  const inferredIds = pageRows.filter((row) => row.source === "inferred").map((row) => row.id);
+  const reportedIds = pageRows.filter((row) => row.source === "reported").map((row) => row.id);
+  const inferredRows = loadInferredRowsByIds(database, inferredIds);
+  const reportedRows = loadReportedRowsByIds(database, reportedIds);
+  const inferredRowById = new Map(inferredRows.map((row) => [row.inferred_turn_id, row]));
+  const reportedRowById = new Map(reportedRows.map((row) => [row.turn_id, row]));
+  const bundle = loadTurnFactBundle(database, inferredIds, reportedIds);
+
+  const built: TurnEntry[] = [];
+  for (const page of pageRows) {
+    if (page.source === "inferred") {
+      const row = inferredRowById.get(page.id);
+      if (!row) continue;
+      built.push(inferredTurnEntryFromRow(database, row, bundle.inferred.get(page.id) ?? [], ctx.p95Ms));
+    } else {
+      const row = reportedRowById.get(page.id);
+      if (!row) continue;
+      built.push(reportedTurnEntryFromRow(database, row, bundle.reportedByTurn.get(page.id) ?? [], bundle.sources, ctx.p95Ms));
+    }
+  }
+  const entries = attachPresentedInquiries(database, built);
+
+  // summary.reportedCount / inferredCount = 筛选可见全集（非本页）。
+  let visibleReported = 0;
+  let visibleInferred = 0;
+  if (kindFilter === "all" || kindFilter === "management" || kindFilter === "real") {
+    visibleReported = real;
+  }
+  if (kindFilter === "all") {
+    visibleInferred = unreportedQuery + sessionVisit;
+  } else if (kindFilter === "management" || kindFilter === "unreported_query") {
+    visibleInferred = unreportedQuery;
+  } else if (kindFilter === "session_visit") {
+    visibleInferred = sessionVisit;
+  }
+  const reportedShare = total > 0 ? visibleReported / total : 0;
+  const callCounts = loadWindowCallCounts(database, ctx.sinceDefault, since, ctx.p95Ms, null);
+
+  return {
+    total,
+    entries,
+    enrichedTurnCount: pageRows.length,
+    kindCounts,
+    summary: {
+      reportedCount: visibleReported,
+      inferredCount: visibleInferred,
+      reportedShare
+    },
+    referenceLatency: {
+      windowHours: ctx.windowHours,
+      p95Ms: ctx.p95Ms,
+      totalCallsInWindow: callCounts.totalCallsInWindow,
+      slowCallsInFilter: callCounts.slowCallsInFilter
+    }
+  };
+}
+
 async function listAuditTurnEntriesPaged(
   database: Database.Database,
   q: TurnFilterQuery,
   options: { limit?: number; offset?: number },
   ctx: TurnListWindow
 ): Promise<TurnListResult> {
+  if (canUseSqlTurnPage(q)) {
+    return listAuditTurnEntriesPagedSql(database, q, options, ctx);
+  }
+
   const turnIdRaw = (q.turnId ?? "").trim();
   const tableNeedle = (q.tableSearch ?? "").trim().toLowerCase();
   const summaryNeedle = (q.q ?? "").trim().toLowerCase();
@@ -3719,45 +3929,73 @@ function buildAuditCsvFieldMetadataV2(kind: "calls" | "turns", generatedAt = new
  * an auth failure is never re-labelled as a tool call and never enters
  * access_log. `auth_failure_log.csv` in the evidence pack stays its own file.
  */
+function buildAuthFailureWhere(q: {
+  since?: string;
+  until?: string;
+  user?: string;
+  clientIp?: string;
+}): { where: string; params: Array<string | number> } {
+  const conditions: string[] = [];
+  const params: Array<string | number> = [];
+  if (q.since) {
+    conditions.push("ts >= ?");
+    params.push(q.since);
+  }
+  if (q.until) {
+    conditions.push("ts <= ?");
+    params.push(q.until);
+  }
+  if (q.user) {
+    conditions.push("user_id = ?");
+    params.push(q.user);
+  }
+  if (q.clientIp) {
+    conditions.push("IFNULL(client_ip, '') LIKE ?");
+    params.push(`%${q.clientIp}%`);
+  }
+  return {
+    where: conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "",
+    params
+  };
+}
+
+export function countAuthFailures(
+  database: Awaited<ReturnType<typeof getAuditDb>>,
+  q: { since?: string; until?: string; user?: string; clientIp?: string }
+): number {
+  const { where, params } = buildAuthFailureWhere(q);
+  const row = database.prepare(`SELECT COUNT(*) AS cnt FROM auth_failure_log ${where}`).get(...params) as {
+    cnt: number;
+  };
+  return row?.cnt ?? 0;
+}
+
 export function queryAuthFailures(
-database: Awaited<ReturnType<typeof getAuditDb>>,
-q: { since?: string; until?: string; user?: string; clientIp?: string },
-limit = 50
+  database: Awaited<ReturnType<typeof getAuditDb>>,
+  q: { since?: string; until?: string; user?: string; clientIp?: string },
+  limit = 50,
+  offset = 0
 ): Array<{
-id: number;
-ts: string;
-reason: string;
-client_ip: string | null;
-user_agent: string | null;
-token_hash_prefix: string | null;
-user_id: string | null;
-token_label: string | null;
-request_id: string | null;
+  id: number;
+  ts: string;
+  reason: string;
+  client_ip: string | null;
+  user_agent: string | null;
+  token_hash_prefix: string | null;
+  user_id: string | null;
+  token_label: string | null;
+  request_id: string | null;
 }> {
-const conditions: string[] = [];
-const params: Array<string | number> = [];
-if (q.since) {
-  conditions.push("ts >= ?");
-  params.push(q.since);
-}
-if (q.until) {
-  conditions.push("ts <= ?");
-  params.push(q.until);
-}
-if (q.user) {
-  conditions.push("user_id = ?");
-  params.push(q.user);
-}
-if (q.clientIp) {
-  conditions.push("IFNULL(client_ip, '') LIKE ?");
-  params.push(`%${q.clientIp}%`);
-}
-const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
-const suffix = limit > 0 ? " LIMIT ?" : "";
-const sql = `SELECT id, ts, reason, client_ip, user_agent, token_hash_prefix, user_id, token_label, request_id
+  const { where, params } = buildAuthFailureWhere(q);
+  const sqlParams = [...params];
+  let suffix = "";
+  if (limit > 0) {
+    suffix = " LIMIT ? OFFSET ?";
+    sqlParams.push(limit, Math.max(0, offset));
+  }
+  const sql = `SELECT id, ts, reason, client_ip, user_agent, token_hash_prefix, user_id, token_label, request_id
      FROM auth_failure_log ${where} ORDER BY ts DESC, id DESC${suffix}`;
-if (limit > 0) params.push(limit);
-return database.prepare(sql).all(...params) as never;
+  return database.prepare(sql).all(...sqlParams) as never;
 }
 
 /**
@@ -4323,14 +4561,17 @@ export function registerAuditRoutes(app: FastifyInstance) {
     // ─── B27 / E-12：八桶主状态汇总 ────────────────────────────────────────
     //
     // 旧汇总只有 3 桶（ok / denied / error），`budget_stop` 被**完全丢弃**（F01
-    // 根因）。这里按**同一筛选**（baseWhere）统计八桶，与列表 / CSV / v2 导出
-    // **同源同函数**（`countPrimaryStatuses`）。
-    //
-    // 历史行的 `primary_status` 为 NULL → 归 `unknown` 桶（不重解释历史数据）。
-    const primaryStatusRows = database
-      .prepare(`SELECT primary_status, outcome FROM access_log ${baseWhere}`)
-      .all(params) as Array<{ primary_status: string | null; outcome: string | null }>;
-    const primaryStatusCounts = countPrimaryStatuses(primaryStatusRows);
+    // 根因）。这里按**同一筛选**（baseWhere）统计八桶；规模档下用 SQL GROUP BY
+    // 聚合，再经 `countPrimaryStatusesFromAggregates`（与逐行 `readPrimaryStatus`
+    // 同口径：非法／NULL → unknown）。禁止再把整窗 status 行列进 Node。
+    const primaryStatusGroups = database
+      .prepare(
+        `SELECT primary_status, outcome, COUNT(*) AS cnt
+         FROM access_log ${baseWhere}
+         GROUP BY primary_status, outcome`
+      )
+      .all(params) as Array<{ primary_status: string | null; outcome: string | null; cnt: number }>;
+    const primaryStatusCounts = countPrimaryStatusesFromAggregates(primaryStatusGroups);
 
     const entries = rows.map((row) => {
       const shown = presentStoredClient(row);
@@ -4415,10 +4656,9 @@ export function registerAuditRoutes(app: FastifyInstance) {
 
     // SC-21 — auth failures join the same time filter as a separate event
     // type. They stay in auth_failure_log and are never turned into a call.
+    // Page with SQL LIMIT/OFFSET; count with COUNT(*) — never load the full log.
     const authFailureEntries = includeAuthFailures
-      ? queryAuthFailures(database, q, limit + offset)
-        .slice(offset, offset + limit)
-        .map((row) => ({
+      ? queryAuthFailures(database, q, limit, offset).map((row) => ({
           id: row.id,
           eventType: "auth_failure" as const,
           ts: row.ts,
@@ -4431,9 +4671,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
           requestId: row.request_id ?? undefined
         }))
       : [];
-    const authFailureCount = includeAuthFailures
-      ? queryAuthFailures(database, q, 0).length
-      : 0;
+    const authFailureCount = includeAuthFailures ? countAuthFailures(database, q) : 0;
     const merged = [...entries, ...authFailureEntries].sort((a, b) =>
       a.ts === b.ts ? 0 : a.ts < b.ts ? 1 : -1
     );

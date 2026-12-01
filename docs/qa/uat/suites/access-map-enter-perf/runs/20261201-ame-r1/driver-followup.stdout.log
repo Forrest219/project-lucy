@@ -1,0 +1,24 @@
+{"step":"login"}
+{"case":"AME-05-api-wait","i":0}
+{"case":"AME-05-api","i":0,"status":200,"wallMs":7477,"bytes":1090348}
+{"case":"AME-05-api-wait","i":1}
+{"case":"AME-05-api","i":1,"status":200,"wallMs":8134,"bytes":1090348}
+{"case":"AME-05-api-wait","i":2}
+{"case":"AME-05-api","i":2,"status":200,"wallMs":7759,"bytes":1090348}
+{"case":"AME-05-api-wait","i":3}
+{"case":"AME-05-api","i":3,"status":200,"wallMs":15296,"bytes":1090348}
+{"case":"AME-05-api-wait","i":4}
+{"case":"AME-05-api","i":4,"status":200,"wallMs":8476,"bytes":1090348}
+{"case":"AME-05-browser-wait","i":0}
+{"case":"AME-05-browser","i":0,"wallMs":9025,"apiHits":1}
+{"case":"AME-05-browser-wait","i":1}
+{"case":"AME-05-browser","i":1,"wallMs":6392,"apiHits":1}
+{"case":"AME-05-browser-wait","i":2}
+{"case":"AME-05-browser","i":2,"wallMs":6346,"apiHits":1}
+{"case":"AME-05-browser-wait","i":3}
+{"case":"AME-05-browser","i":3,"wallMs":9458,"apiHits":1}
+{"case":"AME-05-browser-wait","i":4}
+{"case":"AME-05-browser","i":4,"wallMs":9865,"apiHits":1}
+{"case":"AME-07","beforeUrl":"http://127.0.0.1:55176/admin/access-map","afterUrl":"http://127.0.0.1:55176/admin/access-map?window=24h","before":"窗口起止：2026-11-24T15:35:16.227Z ~ 2026-12-01T15:35:16.227Z","after":"窗口起止：2026-11-30T15:35:26.914Z ~ 2026-12-01T15:35:26.914Z","filterStatus":"关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接","respUrl":"/api/admin/access-map?window=24h","pass":true}
+FOLLOWUP_REPORT docs/qa/uat/suites/access-map-enter-perf/runs/20261201-ame-r1/report-followup.json
+{"step":"done","summary":{"AME-05-api":{"wallsMs":[7477,8134,7759,15296,8476],"stats":{"n":5,"min":7477,"max":15296,"avg":9428,"p50":8134,"p90":8476},"statsDropWorst":{"n":4,"min":7477,"max":8476,"avg":7962,"p50":7759,"p90":8134},"pass":false,"passDropWorst":false},"AME-05-browser":{"wallsMs":[9025,6392,6346,9458,9865],"stats":{"n":5,"min":6346,"max":9865,"avg":8217,"p50":9025,"p90":9458},"pass":false},"AME-07":{"beforeUrl":"http://127.0.0.1:55176/admin/access-map","afterUrl":"http://127.0.0.1:55176/admin/access-map?window=24h","before":"窗口起止：2026-11-24T15:35:16.227Z ~ 2026-12-01T15:35:16.227Z","after":"窗口起止：2026-11-30T15:35:26.914Z ~ 2026-12-01T15:35:26.914Z","filterStatus":"关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接","respUrl":"/api/admin/access-map?window=24h","pass":true}}}

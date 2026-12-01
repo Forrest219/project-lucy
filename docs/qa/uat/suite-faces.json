@@ -76,6 +76,55 @@
         "reason": "本套件验证系统概览待处理事项轻量读取与刷新时延；问询热路径时延归 UAT-MIP"
       }
     },
+    "UAT-SUITE-PUBLISH-CONTENT-SCAN-HOTPATH": {
+      "dir": "publish-content-scan-hotpath",
+      "faces": [
+        "webui",
+        "mcp",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证发布内容扫描热路径墙钟与一致性；问询热路径时延归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-WIKI-SKILL-ENTER-PERF": {
+      "dir": "wiki-skill-enter-perf",
+      "faces": [
+        "webui",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证业务 Wiki／Skill 进入时延与列表读缓存纪律；问询热路径时延归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-ADMIN-USAGE-ENTER-PERF": {
+      "dir": "admin-usage-enter-perf",
+      "faces": [
+        "webui",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证使用概况同菜单双 Tab 进入时延、agents 排行投影与服务端 TTL／单飞；问询热路径时延归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-ENABLED-TABLES-ENTER-PERF": {
+      "dir": "enabled-tables-enter-perf",
+      "faces": [
+        "webui",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证启用表范围进入时延与 catalog 单飞存活；问询热路径时延归 UAT-MIP"
+      }
+    },
     "UAT-SUITE-ACCESS-MAP-ENTER-PERF": {
       "dir": "access-map-enter-perf",
       "faces": [

@@ -29,6 +29,7 @@ import {
   enabledTableError,
   patchConnectionEnabledTablesYaml,
   scannedTableCatalog,
+  scannedTableCatalogCached,
   validateEnabledTables,
   type EnabledTableWarning
 } from "./enabled-tables";
@@ -2509,7 +2510,11 @@ export function buildServer() {
   }>("/api/connections/:connId/tables", async (request) => {
     const projectRoot = await resolveProjectRoot();
     const { connId } = request.params;
-    const catalog = await scannedTableCatalog(projectRoot, connId);
+    const catalog = await scannedTableCatalogCached(projectRoot, connId, {
+      // REQ-0158 C2：UAT 抓容器日志打假 cacheHit／coalesced／scanMs；HTTP 响应体不变。
+      telemetry: ({ cacheHit, coalesced, scanMs }) =>
+        request.log.info({ catalogTables: { connId, cacheHit, coalesced, scanMs } }, "catalog tables served")
+    });
     return {
       ok: true,
       data: { tables: catalog.logicalNames, physicalNames: catalog.physicalNames }
@@ -2650,8 +2655,8 @@ export function buildServer() {
     if (!connections || !connections[connId]) {
       throw enabledTableError("CONNECTION_NOT_FOUND", `Connection '${connId}' not found in ktx.yaml`);
     }
-    // 保存前校验强制旁路读入口短缓存（REQ-0158），不得脏读。
-    const catalog = await scannedTableCatalog(projectRoot, connId, { bypassCache: true });
+    // 保存前校验默认直扫磁盘、不经读入口短缓存（REQ-0158），不得脏读。
+    const catalog = await scannedTableCatalog(projectRoot, connId);
     const driver = typeof connections[connId].driver === "string" ? connections[connId].driver : "";
     const normalized = normalizeEnabledTableNames(
       enabledTables,

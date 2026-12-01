@@ -74,8 +74,11 @@
 | `UAT-CONN-RELOAD-*` | 连接热重载用例 |
 | `UAT-SCAN-*` | 库内扫表用例 |
 | `UAT-ACCESS-MAP-*` | 访问关系图／空桑基用例 |
+| `UAT-ETE-*` | 启用表范围进入性能（REQ-0158；暖进入／catalog 单飞／诚实态守恒） |
 | `UAT-SANKEY-*` | 访问关系图桑基还原（P1-41；零访问／宽授权／未确认关联／多 Agent 的可控种子数据；含 `UAT-SANKEY-R0`） |
 | `UAT-PERF-*` | Roles／Agent 页性能体感用例 |
+| `UAT-UEP-*` | 使用概况进入性能（REQ-0159；同菜单数据访问／界面使用双 Tab；含 `UAT-SUITE-ADMIN-USAGE-ENTER-PERF`） |
+| `UAT-WSE-*` | 业务 Wiki／业务 Skill 进入性能（REQ-0160；两页联合暖进入／消双扫／列表 TTL；含 `UAT-SUITE-WIKI-SKILL-ENTER-PERF`） |
 | `UAT-RACS-*` | 角色权限与 Agent 并发及规模（P1-58／59；设计下限或经校准基线的单维与组合 2×／5×，含冲突、恢复与合法成交） |
 | `UAT-PDS-*` | WebUI 页面 DOM/渲染规模横向评估（跨页面；方法学回链 P1-58/59；各页结果回链对应功能套件；含 `UAT-PDS-R0`） |
 | `UAT-SNC-*` | 同 Connection 跨 Schema 短名冲突与保存 ack（P1-64；生成避名、最终集合校验、锁内竞态、旧冲突增量修复与纯 MCP 合法成交） |

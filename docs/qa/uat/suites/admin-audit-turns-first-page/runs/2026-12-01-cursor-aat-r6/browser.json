@@ -1,0 +1,177 @@
+{
+  "schema": "aat-receipts/1",
+  "suite": "UAT-SUITE-ADMIN-AUDIT-TURNS-FIRST-PAGE",
+  "req": "REQ-0153",
+  "runId": "2026-12-01-cursor-aat-r6",
+  "startedAt": "2026-12-01T15:23:06.429Z",
+  "webui": "http://127.0.0.1:55176",
+  "mcp": "http://127.0.0.1:57881/mcp",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "headed": true,
+  "channel": "chrome",
+  "cases": {
+    "AAT-02": {
+      "result": "PASS",
+      "enrichedHeader": "50",
+      "pageSize": 50,
+      "note": "X-Lucy-Audit-Enriched-Turns from LUCY_AUDIT_LIST_PROBE_HEADERS=1",
+      "recordedAt": "2026-12-01T15:23:18.268Z"
+    },
+    "AAT-04": {
+      "result": "PASS",
+      "total": 47530,
+      "pageRows": 50,
+      "kindCounts": {
+        "real": 7,
+        "unreportedQuery": 47523,
+        "sessionVisit": 128
+      },
+      "apiP50Ms": 527,
+      "recordedAt": "2026-12-01T15:23:18.269Z"
+    },
+    "AAT-01": {
+      "result": "FAIL",
+      "pageRows": 50,
+      "apiP50Ms": 527,
+      "apiSamplesMs": [
+        6327,
+        2290,
+        750,
+        527,
+        248,
+        235
+      ],
+      "browserP50Ms": 5295,
+      "browserSamplesMs": [
+        4462,
+        2849,
+        7580,
+        5295,
+        9247
+      ],
+      "browserApiResourceMs": [
+        3500.7999999970198,
+        2279.4000000059605,
+        6934.79999999702,
+        4359.100000008941,
+        7882.29999999702
+      ],
+      "enrichedOnLast": [
+        "50"
+      ],
+      "table": {
+        "rowCount": 50,
+        "firstTestId": "audit-turn-row-inf_demo_agent_5090225",
+        "summary": "1 / 954",
+        "coverage": "真实问询\n未上报问询\n会话访问\n全部种类\n时间\n高级筛选\n1–50 / 共 47672 条\n真实问询 7 · 未上报问询 47665 · 会话访问 128 · 已隐藏会"
+      },
+      "mode": "hard-after-light-settle",
+      "budgets": {
+        "apiP50Max": 800,
+        "browserP50Max": 1500,
+        "pageRowsMax": 50
+      },
+      "recordedAt": "2026-12-01T15:28:27.800Z"
+    },
+    "AAT-07": {
+      "result": "PASS",
+      "url": "http://127.0.0.1:55176/admin/audit",
+      "sevenPressed": "true",
+      "sevenClass": "pl-segmented-control-item pl-segmented-control-item--active",
+      "hasActive7d": true,
+      "rangeParam": null,
+      "hoursParam": null,
+      "recordedAt": "2026-12-01T15:28:27.864Z"
+    },
+    "AAT-03": {
+      "result": "PASS",
+      "hitId": "inf_uat_g1_lucy_admin_5090072",
+      "hitKey": "inf_uat_g1_lucy_admin_5090072",
+      "defaultOrderIndex": 51,
+      "detailEntered": true,
+      "recordedAt": "2026-12-01T15:28:44.200Z"
+    },
+    "AAT-05": {
+      "result": "FAIL",
+      "turnId": "inf_demo_agent_5090225",
+      "metaP50Ms": 881,
+      "samplesMs": [
+        83,
+        4240,
+        881,
+        3411,
+        429
+      ],
+      "anyListStillLoading": true,
+      "budgetMax": 500,
+      "recordedAt": "2026-12-01T15:31:05.969Z"
+    },
+    "AAT-06": {
+      "result": "FAIL",
+      "clickP50Ms": 211,
+      "samplesMs": [
+        832,
+        211,
+        113,
+        217,
+        114
+      ],
+      "budgetMax": 200,
+      "recordedAt": "2026-12-01T15:31:12.930Z"
+    },
+    "AAT-08": {
+      "result": "BLOCKED",
+      "controls": {
+        "exportCurrent": true,
+        "exportPack": true,
+        "keySearch": true,
+        "nextDisabled": false,
+        "pagination": "1 / 954"
+      },
+      "nextPageOk": true,
+      "mcp": {
+        "authorized": false,
+        "success": false,
+        "detail": "TypeError: fetch failed",
+        "tokensStatus": 200,
+        "discoveryAttempted": true
+      },
+      "recordedAt": "2026-12-01T15:31:16.376Z"
+    }
+  },
+  "failures": [],
+  "meta": {
+    "health": {
+      "ok": true,
+      "status": "degraded",
+      "gitSha": "a5fe5230f459a88bb886b8c065dc89d36e22b41c",
+      "gitDirty": true
+    },
+    "apiQueryShape": {
+      "source": "all",
+      "hours": "168",
+      "since": "2026-11-24T15:23:07.331Z",
+      "limit": "50",
+      "offset": "0"
+    },
+    "loginMs": 106,
+    "visibilityAfterLogin": "visible",
+    "visibilityFinal": "visible",
+    "browserVersion": "158.0.8127.37"
+  },
+  "endedAt": "2026-12-01T15:31:18.015Z",
+  "summary": {
+    "AAT-02": "PASS",
+    "AAT-04": "PASS",
+    "AAT-01": "FAIL",
+    "AAT-07": "PASS",
+    "AAT-03": "PASS",
+    "AAT-05": "FAIL",
+    "AAT-06": "FAIL",
+    "AAT-08": "BLOCKED"
+  },
+  "suiteVerdict": "FAIL"
+}
