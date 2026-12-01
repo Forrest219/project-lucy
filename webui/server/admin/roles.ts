@@ -4,6 +4,8 @@ import { randomUUID } from "node:crypto";
 import { stringifySafe } from "../yaml-safe.js";
 import { timeAsync, withRequestTiming } from "../entry-performance-timing.js";
 import { displayBudgetFor } from "../display-http.js";
+import { ADMIN_LIST_PAGE_SIZE, parseAdminListPageQuery, sliceAdminListPage } from "./admin-list-pagination.js";
+import { filterRolesListBySearch } from "./admin-list-search.js";
 import { readConnections, resolveProjectRoot } from "../project.js";
 import { getAuditDb } from "./audit.js";
 import {
@@ -1170,17 +1172,29 @@ async function roleListSection(
   };
 }
 
-async function buildRolesListResponse(projectRoot: string, includeTemplates: boolean, budget?: DisplayRequestBudget) {
+async function buildRolesListResponse(
+  projectRoot: string,
+  includeTemplates: boolean,
+  budget?: DisplayRequestBudget,
+  listPage?: { page: number; pageSize: number },
+  search?: string
+) {
   const { config, raw, version, mtimeMs } = await timeAsync("access", () => readAccessYaml(projectRoot));
   const configUpdatedAt = new Date(mtimeMs).toISOString();
   const section = await timeAsync("permissions", () =>
     roleListSection(projectRoot, config, raw, version, includeTemplates, budget)
   );
-  const roles = section.rows.map((row) => ({
+  const rolesAll = section.rows.map((row) => ({
     ...row,
     configUpdatedAt: row.source === "yaml" ? configUpdatedAt : null
   }));
-  return { ok: true as const, data: { roles } };
+  const rolesFiltered = filterRolesListBySearch(rolesAll, search);
+  const paged = sliceAdminListPage(
+    rolesFiltered,
+    listPage?.page ?? 1,
+    listPage?.pageSize ?? (rolesFiltered.length || ADMIN_LIST_PAGE_SIZE)
+  );
+  return { ok: true as const, data: { roles: paged.items, page: paged.page } };
 }
 
 registerDisplayPrewarmer("role-list", async () => {
@@ -1191,13 +1205,17 @@ registerDisplayPrewarmer("role-list", async () => {
 
 export function registerRoleRoutes(app: FastifyInstance) {
   // GET /api/admin/roles — list with usageCount and users
-  app.get<{ Querystring: { includeTemplates?: string } }>("/api/admin/roles", async (request) => withRequestTiming(request, async () => {
+  app.get<{ Querystring: { includeTemplates?: string; page?: string; pageSize?: string; search?: string } }>("/api/admin/roles", async (request, reply) => withRequestTiming(request, async () => {
+    const pageParsed = parseAdminListPageQuery(request.query);
+    if (!pageParsed.ok) {
+      return reply.status(400).send({ ok: false, error: { code: pageParsed.code, message: pageParsed.message } });
+    }
     const projectRoot = await resolveProjectRoot();
     const includeTemplates = request.query.includeTemplates !== "false";
     const budget = displayBudgetFor(request);
     for (;;) {
       const accessGeneration = generationKey(["P", "C"]);
-      const listing = await buildRolesListResponse(projectRoot, includeTemplates, budget);
+      const listing = await buildRolesListResponse(projectRoot, includeTemplates, budget, pageParsed, request.query.search);
       if (generationKey(["P", "C"]) === accessGeneration && !hasPendingDisplayWrite(["P", "C"])) return listing;
       if (budget.attemptsLeft <= 0) break;
     }

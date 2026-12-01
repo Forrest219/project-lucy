@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { parseAdminListPageQuery, sliceAdminListPage } from "./admin-list-pagination.js";
 import { getOpsStepJournal } from "../runtime/ops-step-journal.js";
 
 type OpsStepReadInjector = (token: string | undefined) => Promise<void>;
@@ -16,6 +17,8 @@ type OpsStepFilters = {
   step?: string;
   state?: string;
   uatFault?: string;
+  page?: string;
+  pageSize?: string;
 };
 
 type FilterableOpsStepView = {
@@ -33,15 +36,22 @@ function matchesFilters(view: FilterableOpsStepView, filters: OpsStepFilters): b
 }
 
 export function registerOpsStepRoutes(app: FastifyInstance): void {
-  app.get<{ Querystring: OpsStepFilters }>("/api/admin/ops-steps", async (request) => {
+  app.get<{ Querystring: OpsStepFilters }>("/api/admin/ops-steps", async (request, reply) => {
+    const pageParsed = parseAdminListPageQuery(request.query);
+    if (!pageParsed.ok) {
+      return reply.status(400).send({ ok: false, error: { code: pageParsed.code, message: pageParsed.message } });
+    }
     await readInjector?.(request.query.uatFault);
     const readModel = getOpsStepJournal().read();
     const filters = request.query;
+    const historyFiltered = readModel.history.filter((view) => matchesFilters(view, filters));
+    const historyPage = sliceAdminListPage(historyFiltered, pageParsed.page, pageParsed.pageSize);
     return {
       ok: true,
       data: {
         ...readModel,
-        history: readModel.history.filter((view) => matchesFilters(view, filters)),
+        history: historyPage.items,
+        page: historyPage.page,
         inFlight: readModel.inFlight.filter((view) => matchesFilters(view, filters))
       }
     };

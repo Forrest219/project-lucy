@@ -63,7 +63,9 @@ import {
   type RowPolicyTemplateCatalog,
   type RowPolicyTemplateOperation
 } from "../row-policy-templates.js";
+import { parseAdminListPageQuery } from "../admin-list-pagination.js";
 import {
+  listRowPolicyFilterOptions,
   listRowPolicyTables,
   readRowPolicyTableView,
   type RowPolicyTableListFilters
@@ -791,8 +793,14 @@ export function registerRowPolicyTemplateRoutes(app: FastifyInstance): void {
       roleId?: string;
       agentId?: string;
       restricted?: string;
+      page?: string;
+      pageSize?: string;
     };
-  }>("/api/admin/row-policy/views/tables", async (request) => {
+  }>("/api/admin/row-policy/views/tables", async (request, reply) => {
+    const pageParsed = parseAdminListPageQuery(request.query);
+    if (!pageParsed.ok) {
+      return reply.status(400).send({ ok: false, error: { code: pageParsed.code, message: pageParsed.message } });
+    }
     const projectRoot = await resolveProjectRoot();
     const filters: RowPolicyTableListFilters = {
       connectionId: request.query.connectionId,
@@ -802,8 +810,19 @@ export function registerRowPolicyTemplateRoutes(app: FastifyInstance): void {
       agentId: request.query.agentId,
       restrictedOnly: request.query.restricted === "true" || request.query.restricted === "1"
     };
-    const list = await listRowPolicyTables(projectRoot, filters);
+    const list = await listRowPolicyTables(projectRoot, filters, {
+      page: pageParsed.page,
+      pageSize: pageParsed.pageSize,
+      compileGrants: true
+    });
     return { ok: true, data: list };
+  });
+
+  // GET /api/admin/row-policy/views/filter-options — connections / schemas only (REQ-0145).
+  app.get("/api/admin/row-policy/views/filter-options", async () => {
+    const projectRoot = await resolveProjectRoot();
+    const options = await listRowPolicyFilterOptions(projectRoot);
+    return { ok: true, data: options };
   });
 
   // GET /api/admin/row-policy/views/table — the single-table model (P1-1 §3.3).

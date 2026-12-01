@@ -162,6 +162,7 @@ import {
   readHelpHandbook,
   searchHelpHandbook
 } from "./help.js";
+import { registerAdminListCompression } from "./admin/admin-list-compression.js";
 import { registerAgentRoutes } from "./admin/agents.js";
 import { registerRoleRoutes } from "./admin/roles.js";
 import { registerTokenRoutes } from "./admin/tokens.js";
@@ -3833,6 +3834,7 @@ export function buildServer() {
   registerAdminAccountRoutes(app);
   registerOidcRoutes(app);
   registerBrandingRoutes(app);
+  registerAdminListCompression(app);
   registerAgentRoutes(app);
   registerRoleRoutes(app);
   registerTokenRoutes(app);

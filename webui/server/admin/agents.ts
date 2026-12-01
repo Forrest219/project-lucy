@@ -33,6 +33,12 @@ import {
   type AccessConfigWriteResult,
   type YamlRole
 } from "./access-config.js";
+import {
+  ADMIN_LIST_PAGE_SIZE,
+  parseAdminListPageQuery,
+  sliceAdminListPage
+} from "./admin-list-pagination.js";
+import { filterAgentsListBySearch } from "./admin-list-search.js";
 import { resolveProjectRoot } from "../project.js";
 import { previewDiff } from "../diff.js";
 import { getAuditDb, type ConfigAuditActorType } from "./audit.js";
@@ -1596,7 +1602,7 @@ async function readAgentStatisticsDisplay(
 export function registerAgentRoutes(app: FastifyInstance) {
   app.addHook("onClose", async () => { await closeAgentStatisticsWorkers(); });
   // GET /api/admin/agents
-  app.get<{ Querystring: { range?: string; view?: string; projection?: unknown } }>("/api/admin/agents", async (request, reply) => withRequestTiming(request, async () => {
+  app.get<{ Querystring: { range?: string; view?: string; projection?: unknown; page?: string; pageSize?: string; search?: string } }>("/api/admin/agents", async (request, reply) => withRequestTiming(request, async () => {
     const projectRoot = await resolveProjectRoot();
     if (Object.keys(request.query).some(k=>k.startsWith("projection[")) ||
       (request.query.projection !== undefined && (request.query.projection !== "summary" || request.query.view !== "roster"))) {
@@ -1629,18 +1635,28 @@ export function registerAgentRoutes(app: FastifyInstance) {
     // Spec 195 §6 — the route and the snapshot layer share ONE request budget:
     // at most three attempts for the whole request, and one recovery wait.
     const budget = displayBudgetFor(request);
+    const pageParsed = parseAdminListPageQuery(request.query);
+    if (!pageParsed.ok) {
+      return reply.status(400).send({ ok: false, error: { code: pageParsed.code, message: pageParsed.message } });
+    }
     for (;;) {
       // Spec 195 §4 — the permission display depends on P and C; a change to C
       // during the statistics read must reject the old permission result too.
       const accessGeneration = generationKey(["P", "C"]);
-      const listing = await buildAgentList(projectRoot, range, budget);
+      const listing = await buildAgentList(projectRoot, range, budget, pageParsed, request.query.search);
       if (generationKey(["P", "C"]) === accessGeneration && !hasPendingDisplayWrite(["P", "C"])) return listing;
       if (budget.attemptsLeft <= 0) break;
     }
     throw new DisplaySnapshotBusyError("generation_changed");
   }));
 
-  async function buildAgentList(projectRoot: string, range: AgentStatsRange = "7d", budget?: DisplayRequestBudget) {
+  async function buildAgentList(
+    projectRoot: string,
+    range: AgentStatsRange = "7d",
+    budget?: DisplayRequestBudget,
+    listPage?: { page: number; pageSize: number },
+    search?: string
+  ) {
     const { config, raw, version } = await timeAsync("access", () => readAccessYaml(projectRoot));
     const userIds = config.users.map((user) => user.id);
     const permissionSection = await timeAsync("permissions", () => agentPermissionSection(projectRoot, config.users, raw, version, budget));
@@ -1650,7 +1666,7 @@ export function registerAgentRoutes(app: FastifyInstance) {
     const globalActiveTokenCount = result.globalActiveTokenCount;
     const tokenUsage = new Map(result.tokenUsage.map(([id, tokens]) => [id, new Map(tokens)]));
     const timelineMap = await timeAsync("stats", () => getAgentConfigTimelineMap(userIds));
-    const agents = config.users.map((user) =>
+    const agentsAll = config.users.map((user) =>
       userToAgentWithBatchPermissions(
         user,
         permissionSection.previews[user.id],
@@ -1659,8 +1675,16 @@ export function registerAgentRoutes(app: FastifyInstance) {
         timelineMap.get(user.id)
       )
     );
+    const agentsFiltered = filterAgentsListBySearch(agentsAll, search);
+    const paged = listPage
+      ? sliceAdminListPage(agentsFiltered, listPage.page, listPage.pageSize)
+      : {
+          items: agentsFiltered,
+          page: { page: 1, pageSize: agentsFiltered.length || ADMIN_LIST_PAGE_SIZE, total: agentsFiltered.length }
+        };
+    const agents = paged.items;
     const summary = buildAgentsSummary(
-      agents,
+      agentsAll,
       globalActiveTokenCount,
       hasTokenPrefixCollision(config.users),
       readAuditWriteHealth(),
@@ -1674,6 +1698,7 @@ export function registerAgentRoutes(app: FastifyInstance) {
       ok: true,
       data: {
         agents,
+        page: paged.page,
         version,
         summary,
         meta: {

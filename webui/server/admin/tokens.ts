@@ -6,6 +6,7 @@ import { stringifySafe } from "../yaml-safe";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { auditedWriteFile } from "./config-audit-write.js";
 import { withDisplayWriteBarrier } from "../display-generation.js";
+import { parseAdminListPageQuery, sliceAdminListPage } from "./admin-list-pagination.js";
 import { resolveProjectRoot } from "../project.js";
 import { getAuditDb } from "./audit.js";
 import type { TokenUsageSnapshot, YamlAccessConfig, YamlToken, YamlUser } from "./agents.js";
@@ -203,8 +204,14 @@ export function registerTokenRoutes(app: FastifyInstance) {
       userId?: string;
       search?: string;
       status?: "all" | "available" | "expired" | "agent_disabled";
+      page?: string;
+      pageSize?: string;
     };
-  }>("/api/admin/tokens", async (request) => {
+  }>("/api/admin/tokens", async (request, reply) => {
+    const pageParsed = parseAdminListPageQuery(request.query);
+    if (!pageParsed.ok) {
+      return reply.status(400).send({ ok: false, error: { code: pageParsed.code, message: pageParsed.message } });
+    }
     const projectRoot = await resolveProjectRoot();
     const filePath = path.join(projectRoot, ACCESS_YAML_REL);
     let config: YamlAccessConfig = { users: [] };
@@ -317,10 +324,12 @@ export function registerTokenRoutes(app: FastifyInstance) {
       );
     }
 
+    const paged = sliceAdminListPage(filtered, pageParsed.page, pageParsed.pageSize);
     return {
       ok: true,
       data: {
-        tokens: filtered,
+        tokens: paged.items,
+        page: paged.page,
         stats: {
           totalTokens,
           availableTokens,
