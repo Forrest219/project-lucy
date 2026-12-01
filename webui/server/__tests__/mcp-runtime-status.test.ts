@@ -86,6 +86,35 @@ describe("GET /api/admin/mcp-runtime/status", () => {
     await app.close();
   });
 
+  it("surfaces probe timing on the status read surface (REQ-0141 F-R3-1 residual)", async () => {
+    const { registerMcpRuntimeRoutes } = await import("../admin/mcp-runtime");
+    const app = Fastify();
+    registerMcpRuntimeRoutes(app, {
+      probeExecutionRuntime: async () => ({
+        status: "unavailable" as const,
+        checkedAt: "2026-12-01T00:00:00.000Z",
+        error: "KTX MCP probe timed out after 5000ms",
+        timing: {
+          startedAtMs: 1_000,
+          scheduleLagMs: 2_500,
+          phase: "initialize" as const,
+          elapsedMs: 4_506,
+          localCongestion: true
+        }
+      })
+    });
+    await app.ready();
+    const response = await app.inject({ method: "GET", url: "/api/admin/mcp-runtime/status" });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().data.execution.timing).toEqual({
+      localCongestion: true,
+      scheduleLagMs: 2500,
+      phase: "initialize",
+      elapsedMs: 4506
+    });
+    await app.close();
+  });
+
   it("probes the resident KTX MCP endpoint with the internal token", async () => {
     let authorization = "";
     let toolsSession = "";

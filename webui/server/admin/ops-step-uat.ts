@@ -4,6 +4,7 @@ import {
   clearDisplayUatHolds,
   getDisplayUatHolds,
   setDisplayUatHolds,
+  DISPLAY_UAT_HOLD_MAX_MS,
   type DisplayUatHold,
   type DisplayUatHoldKind
 } from "../display-snapshot.js";
@@ -102,7 +103,7 @@ export function registerOpsStepUatRoutes(
         if (typeof kind !== "string" || !allowed.has(kind as DisplayUatHoldKind)) {
           throw badRequest("holds.kind 须为 build／metadata／digest");
         }
-        if (!integerInRange(holdMs, 0, 60_000)) throw badRequest("holds.holdMs 超出挡板范围");
+        if (!integerInRange(holdMs, 0, DISPLAY_UAT_HOLD_MAX_MS)) throw badRequest("holds.holdMs 超出挡板范围");
         holds.push({ kind: kind as DisplayUatHoldKind, holdMs });
       }
       setDisplayUatHolds(holds);

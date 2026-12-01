@@ -158,6 +158,31 @@ describe("ops step UAT guard", () => {
     await app.close();
   });
 
+  it("accepts cross-window display holds up to the REQ-0141 extended cap and rejects beyond it", async () => {
+    const app = await build(true);
+    // 810s 宽限窗之上的扣留：注入器必须能令水印跨 630s 新鲜窗（F-R3-1 残余扩展）。
+    const armed = await app.inject({
+      method: "POST",
+      url: "/api/admin/ops-step-uat/display-hold",
+      payload: { holds: [{ kind: "digest", holdMs: 850_000 }] }
+    });
+    expect(armed.statusCode).toBe(200);
+    expect(armed.json().data.holds).toEqual([{ kind: "digest", holdMs: 850_000 }]);
+    const beyond = await app.inject({
+      method: "POST",
+      url: "/api/admin/ops-step-uat/display-hold",
+      payload: { holds: [{ kind: "digest", holdMs: 900_001 }] }
+    });
+    expect(beyond.statusCode).toBe(400);
+    const nonInteger = await app.inject({
+      method: "POST",
+      url: "/api/admin/ops-step-uat/display-hold",
+      payload: { holds: [{ kind: "digest", holdMs: 850.5 }] }
+    });
+    expect(nonInteger.statusCode).toBe(400);
+    await app.close();
+  });
+
   it("arms a one-shot role-save pre-commit hold for RSR-02", async () => {
     const app = await build(true);
     const armed = await app.inject({

@@ -16,13 +16,19 @@ import { noteLocalProbeCongestion } from "../admin/mcp-runtime";
 import { isToolOnlyRoleChange } from "../admin/roles";
 import {
   displayCacheVerified,
+  FULL_DIGEST_FRESH_MS,
+  FULL_DIGEST_GRACE_MS,
   getDisplaySnapshot,
   markDisplayWatcherLostForTests,
+  METADATA_FRESH_MS,
+  METADATA_GRACE_MS,
   reconcileFullDigest,
   resetDisplaySnapshotsForTests,
   SOURCES_SCOPES,
   startDisplayReconciler,
-  stopDisplayReconciler
+  stopDisplayReconciler,
+  WATCHER_DEGRADED_FRESH_MS,
+  WATCHER_DEGRADED_RECONCILE_INTERVAL_MS
 } from "../display-snapshot";
 import { resetDisplayGenerationsForTests } from "../display-generation";
 
@@ -179,6 +185,20 @@ describe("REQ-0141 RSR-02: isToolOnlyRoleChange scope detection", () => {
       allow: { ...baseRole.allow, connections: ["mysql-prod", "pg-bi"] }
     };
     expect(isToolOnlyRoleChange(baseRole, connChanged)).toBe(false);
+  });
+});
+
+describe("REQ-0141 冻结参数（2026-12-01 委托人终裁）: acceptance assertions", () => {
+  it("pins the frozen fresh-window, grace, and watcher-loss defaults", () => {
+    // 630s 新鲜窗 = 600s 全量摘要对齐 + 30s 抖动；metadata 同窗。
+    expect(FULL_DIGEST_FRESH_MS).toBe(630_000);
+    expect(METADATA_FRESH_MS).toBe(630_000);
+    // 宽限：metadata 630+120=750s；full digest 630+180=810s。
+    expect(METADATA_GRACE_MS).toBe(750_000);
+    expect(FULL_DIGEST_GRACE_MS).toBe(810_000);
+    // watcher 失效：30s 重对账间隔、35s 新鲜上限。
+    expect(WATCHER_DEGRADED_RECONCILE_INTERVAL_MS).toBe(30_000);
+    expect(WATCHER_DEGRADED_FRESH_MS).toBe(35_000);
   });
 });
 

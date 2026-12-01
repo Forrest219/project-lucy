@@ -11,10 +11,17 @@
 | 基于材料 | 6 条 S3 需求的 Spec／配对 Plan（REQ-030-099／100／096／098、REQ-0141、REQ-0145）＋ 2026-12-01 探查报告（各 Plan 未完成项与环境触碰面盘点）＋ 委托人 2026-12-01 评审意见六条 |
 | 适用范围 | 0.35 全部 S3（开发授权已获得／实现进行中）Spec 的批次化并行收口；每批次末 coder review 通过后推进下一批次 |
 | 输出位置 | docs/plans/lucy-20261201-s3-parallel-closure-multi-agent-plan.md |
+| 状态 | S3 批次编排定稿（v1.1，含委托人评审六条修订）。Wave 1 已过 Review Gate R1；Wave 2 及以后待各批次完成 |
+| 授权边界 | 见下节「授权边界」 |
+| 验收 | 各 Wave 末 Review Gate（R1–R3）PASS；Wave 4 汇总收口＝SC 逐条挂证＋`lint:spec-docs`／`lint:inventory-stage`／`check-e2e-ledger` 全绿 |
 
 **Goal:** 将当前全部 7 份 S3 Spec（对应 6 条需求）的剩余未完成项按 4 个 Wave 并行推进完成；每个 Wave 结束执行 coder review，PASS 后放行下一 Wave；各条按各自 SC 达成情况推进阶段码与收口材料，全程遵守「≠ 功能合同收口；≠ UAT PASS；≠ 可上线」登记纪律。
 
 > **v1.1 修订（2026-12-01，依委托人评审六条）**：新增 W1-E（REQ-0141 实现＋注入器轨）；W1-B 重写为 09-A/09-B＋X6 准备、X0 非作者复核移入 R1 门禁；补 G-SOAK／G-Task7 门与 W2-A 跑次顺序（SOAK → 同 runId LONG_FOLLOW）；新增「不可收口出口」；W3-A 显式绑定 P1-75 候选 A＝G1/G2 已封存；补墙钟／工程容量与并行轨路径互斥表；登记 P1-75 Spec 头部现值滞后。
+
+## 开工前置
+
+各轨开跑前置＝批次编排表中该轨的「启动条件」列（含 G-P79／G-SOAK／G-Task7 显式确认点）＋共同冻结基线＋并行轨路径互斥表登记的触碰面不冲突。
 
 ## 授权边界
 
@@ -78,6 +85,10 @@
 - 收口记录草稿、Spec／Plan／常青需求池阶段码镜像推进（仅在各自收口瞬间改终态码；不足收口的如实保留 S3／S4 并写明缺口）。
 - P1-75 Spec 头部现值修正：登记其状态行滞后于实际进度（X2 报告已入库），随本 Wave 一并按现值改写，避免中途多手改 Spec。
 - `lint:spec-docs`、`lint:inventory-stage`、`node scripts/uat/check-e2e-ledger.mjs` 全量过一遍。
+
+## 验收
+
+验收＝每 Wave 末 Review Gate（R1–R3，记录落对应 `docs/reviews/` 文件）PASS 后放行下一 Wave；Wave 4 汇总收口按「Wave 4」节执行（SC 逐条挂证、实现 CR 与证据审计、三 lint 命令全绿、Spec／Plan／需求池阶段码镜像推进）。
 
 ## 不可收口出口（墙钟／波动）
 

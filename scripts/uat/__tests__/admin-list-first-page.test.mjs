@@ -6,6 +6,9 @@ import test from "node:test";
 import {
   DECODED_BODY_LIMIT,
   checkConfig,
+  deriveTruncationVisible,
+  directOpenTimingFromEntries,
+  fullSetTotalFromPayload,
   judgeBrowserMeta,
   judgeDirectOpenTiming,
   judgeFirstPage,
@@ -15,7 +18,13 @@ import {
   judgeRun,
   judgeSearchBeyondFirstPage,
   judgeSidebarEntry,
-  privateTokenFile
+  judgeSplitTimings,
+  optionCarriesPerTableGrants,
+  pickSearchTarget,
+  privateTokenFile,
+  probeMcpInquiry,
+  rowsFromPayload,
+  sidebarTimingFromEntries
 } from "../admin-list-first-page.mjs";
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -187,4 +196,137 @@ test("dry-run config check: missing token and scale marker are reported; existin
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+// ---------- 采集侧换算函数（fixture 驱动；判定语义在判定器里另行覆盖） ----------
+
+test("rowsFromPayload / fullSetTotalFromPayload: payload shape tolerance", () => {
+  const rows = Array.from({ length: 51 }, (_, i) => ({ name: `agent-${i + 1}` }));
+  assert.equal(rowsFromPayload({ items: rows, total: 500 }).length, 51);
+  assert.equal(rowsFromPayload({ data: { rows } }).length, 51);
+  assert.equal(rowsFromPayload(rows).length, 51);
+  assert.equal(rowsFromPayload({}), null);
+  assert.equal(fullSetTotalFromPayload({ items: [], total: 500 }), 500);
+  assert.equal(fullSetTotalFromPayload({ data: { summary: { total: 42 } } }), 42);
+  assert.equal(fullSetTotalFromPayload({}), null);
+});
+
+test("directOpenTimingFromEntries: converts raw resource entries to contract fields", () => {
+  const entries = [
+    { path: "/_app/route-agents.js", startTime: 50, responseStart: 60, duration: 120, initiatorType: "script" },
+    { path: "/api/admin/agents?page=1&pageSize=50", startTime: 80, responseStart: 200, duration: 300, initiatorType: "fetch" },
+    { path: "/api/admin/agents?page=1&pageSize=50", startTime: 900, responseStart: 910, duration: 50, initiatorType: "fetch" }
+  ];
+  const t = directOpenTimingFromEntries(entries, "agents");
+  assert.deepEqual(t, { listRequestStartMs: 80, routeScriptEndMs: 170, listUrlCountBeforePaint: 1 });
+  assert.deepEqual(judgeDirectOpenTiming(t), []);
+  // 第二次名单请求在首屏（首次响应）之后到达不重复计入；晚于脚本结束仍判 PASS（重叠即合格）。
+  const late = directOpenTimingFromEntries(entries, "agents", 700);
+  assert.equal(late.listUrlCountBeforePaint, 2);
+  assert.ok(codes(judgeDirectOpenTiming(late), "duplicate_list_request_before_paint").length === 1);
+  assert.deepEqual(directOpenTimingFromEntries([], "agents"), null);
+});
+
+test("sidebarTimingFromEntries: click, list start and script end in one receipt", () => {
+  const entries = [
+    { path: "/api/admin/roles?page=1", startTime: 60, responseStart: 100, duration: 200, initiatorType: "fetch" },
+    { path: "/_app/route-roles.js", startTime: 10, responseStart: 20, duration: 90, initiatorType: "script" }
+  ];
+  const r = sidebarTimingFromEntries(55, entries, "roles");
+  assert.deepEqual(r, { page: "/admin/roles", clickMs: 55, listRequestStartMs: 60, routeScriptEndMs: 100 });
+  assert.deepEqual(judgeSidebarEntry([r]), []);
+  assert.equal(sidebarTimingFromEntries(55, entries.filter((e) => e.path.startsWith("/api")), "roles"), null);
+});
+
+test("optionCarriesPerTableGrants: detects per-table grants in options payload", () => {
+  assert.equal(optionCarriesPerTableGrants({ connections: ["c1"], schemas: ["s1"] }), false);
+  assert.equal(optionCarriesPerTableGrants({ tableGrants: {} }), true);
+  assert.equal(optionCarriesPerTableGrants({ tables: [{ name: "t", rowGrants: [] }] }), true);
+  assert.equal(optionCarriesPerTableGrants({ tables: [{ name: "t" }] }), false);
+});
+
+test("pickSearchTarget: server-ordered full set picks row 51", () => {
+  const rows = Array.from({ length: 80 }, (_, i) => ({ name: `agent-${i + 1}` }));
+  assert.deepEqual(pickSearchTarget(rows), { hitName: "agent-51", defaultOrderIndex: 51 });
+  assert.equal(pickSearchTarget(rows.slice(0, 50)), null);
+});
+
+test("deriveTruncationVisible: payload marker or page text", () => {
+  assert.equal(deriveTruncationVisible("已按 2000 行截断", {}), true);
+  assert.equal(deriveTruncationVisible("无异常", { data: { truncated: true } }), true);
+  assert.equal(deriveTruncationVisible("一切正常", {}), false);
+});
+
+test("probeMcpInquiry: authorized success, unauthorized and failure shapes", async () => {
+  const okFetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    if (body.method === "initialize") {
+      return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: {} }), {
+        status: 200, headers: { "mcp-session-id": "sid-1" }
+      });
+    }
+    return new Response(JSON.stringify({
+      jsonrpc: "2.0", id: 1,
+      result: { data: { rows: [{ total_sales: 10 }] }, measures: ["demo-mysql.dataforai.superstore_orders.total_sales"] }
+    }), { status: 200 });
+  };
+  assert.deepEqual(await probeMcpInquiry({ mcpUrl: "http://x/mcp", token: "t", fetchImpl: okFetch }),
+    { authorized: true, success: true, detailEntriesAvailable: true });
+  const denyFetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    if (body.method === "initialize") return new Response("unauthorized", { status: 401 });
+    return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: { data: { rows: [] } } }), { status: 200 });
+  };
+  const denied = await probeMcpInquiry({ mcpUrl: "http://x/mcp", token: "t", fetchImpl: denyFetch });
+  assert.equal(denied.authorized, false);
+  assert.ok(codes(judgeMcpInquiry(denied), "mcp_inquiry_not_authorized").length === 1);
+  const failFetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    if (body.method === "initialize") {
+      return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: {} }), {
+        status: 200, headers: { "mcp-session-id": "sid-1" }
+      });
+    }
+    return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, error: { message: "query failed" } }), { status: 200 });
+  };
+  const failed = await probeMcpInquiry({ mcpUrl: "http://x/mcp", token: "t", fetchImpl: failFetch });
+  assert.equal(failed.authorized, true);
+  assert.equal(failed.success, false);
+  assert.ok(codes(judgeMcpInquiry(failed), "mcp_inquiry_failed").length === 1);
+});
+
+test("receipts produced by collection-side functions pass judgeRun end to end", () => {
+  // browser 驱动按 openListPage 形状产出回执；这里用同一换算函数拼一份完整回执。
+  const entries = [
+    { path: "/_app/route-agents.js", startTime: 50, responseStart: 60, duration: 120, initiatorType: "script" },
+    { path: "/api/admin/agents?page=1&pageSize=50", startTime: 80, responseStart: 200, duration: 300, initiatorType: "fetch" }
+  ];
+  const directOpen = directOpenTimingFromEntries(entries, "agents");
+  const listReceipt = (path) => ({
+    path, rows: 50, pageRows: 50, decodedBodySize: 60_000, transferSize: 20_000,
+    contentEncoding: "gzip", clientAcceptsGzip: true, summaryTotal: 500,
+    browserReadyMs: 900, apiDurationMs: 300
+  });
+  const run = {
+    schema: "alp-receipts/1",
+    meta: clone(META),
+    receipts: {
+      agents: listReceipt("/admin/agents"),
+      agentsFullTotal: 500,
+      tokens: { ...listReceipt("/admin/tokens"), summaryTotal: 1500 },
+      tokensFullTotal: 1500,
+      roles: { ...listReceipt("/admin/roles"), summaryTotal: 200 },
+      rolesFullTotal: 200,
+      search: pickSearchTarget(Array.from({ length: 80 }, (_, i) => ({ name: `agent-${i + 1}` }))) instanceof Object
+        ? { ...pickSearchTarget(Array.from({ length: 80 }, (_, i) => ({ name: `agent-${i + 1}` }))), detailEntered: true }
+        : null,
+      rowPolicy: { tableListRequests: 1, optionRequests: 1, optionPerTableGrants: false, tableListRows: 50 },
+      opsSteps: { rows: 50, pageRows: 50, contentEncoding: "gzip", clientAcceptsGzip: true, truncationReasonVisible: true, browserReadyMs: 900, apiDurationMs: 300 },
+      directOpen,
+      sidebarEntries: LIST_PATHS_FIXTURE(),
+      mcpInquiry: { authorized: true, success: true, detailEntriesAvailable: true }
+    }
+  };
+  const res = judgeRun(run);
+  assert.equal(res.verdict, "PASS", JSON.stringify(res.findings));
 });

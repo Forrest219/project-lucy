@@ -1665,12 +1665,18 @@ export type DisplayUatHold = {
   holdMs: number;
 };
 
+/**
+ * REQ-0141 越窗注入器扩展（2026-12-01 委托人裁定 D5）：单次扣留必须能横跨 810s 宽限窗，
+ * 否则容器内数学上无法令水印跨 630s 新鲜窗（见 rsr-arm23.mjs F-R3-1 残余记录）。
+ */
+export const DISPLAY_UAT_HOLD_MAX_MS = 900_000;
+
 let displayUatHolds: DisplayUatHold[] = [];
 
 export function setDisplayUatHolds(holds: readonly DisplayUatHold[]): void {
   displayUatHolds = holds
     .filter((h) => h && (h.kind === "build" || h.kind === "metadata" || h.kind === "digest")
-      && Number.isFinite(h.holdMs) && h.holdMs >= 0 && h.holdMs <= 60_000)
+      && Number.isFinite(h.holdMs) && h.holdMs >= 0 && h.holdMs <= DISPLAY_UAT_HOLD_MAX_MS)
     .map((h) => ({ kind: h.kind, holdMs: Math.floor(h.holdMs) }));
 }
 
