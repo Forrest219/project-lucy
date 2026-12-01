@@ -13,6 +13,11 @@ import {
   type OpsStepName
 } from "../runtime/ops-step-journal.js";
 import { setOpsStepReadInjector } from "./ops-steps.js";
+import {
+  armRoleSaveUatPreCommitHold,
+  clearRoleSaveUatPreCommitHold,
+  isRoleSaveUatHoldEnabled
+} from "../runtime/role-save-uat-hold.js";
 
 export type OpsStepUatDiagnosticInput = {
   steps: OpsStepName[];
@@ -51,6 +56,7 @@ export async function applyOpsStepReadFaultForUat(token: string | undefined): Pr
 export function resetOpsStepUatStateForTests(): void {
   readFault = undefined;
   clearDisplayUatHolds();
+  clearRoleSaveUatPreCommitHold();
 }
 
 function integerInRange(value: unknown, min: number, max: number): value is number {
@@ -111,6 +117,24 @@ export function registerOpsStepUatRoutes(
   app.delete("/api/admin/ops-step-uat/display-hold", async () => {
     clearDisplayUatHolds();
     return { ok: true, data: { holds: [] } };
+  });
+
+  /** RSR-02 B：意图已登记、提交前有界扣留（下一次 role／行策略写消费，默认关闭）。 */
+  app.post<{ Body: { holdMs?: number } }>(
+    "/api/admin/ops-step-uat/role-save-hold",
+    async (request) => {
+      if (!isRoleSaveUatHoldEnabled()) throw badRequest("role-save-hold 仅在 UAT 栈启用");
+      const holdMs = request.body?.holdMs ?? 0;
+      if (!integerInRange(holdMs, 0, 30_000)) throw badRequest("holdMs 超出扣留范围（0–30000）");
+      if (holdMs === 0) clearRoleSaveUatPreCommitHold();
+      else armRoleSaveUatPreCommitHold(holdMs);
+      return { ok: true, data: { holdMs: holdMs > 0 ? holdMs : 0, oneShot: true } };
+    }
+  );
+
+  app.delete("/api/admin/ops-step-uat/role-save-hold", async () => {
+    clearRoleSaveUatPreCommitHold();
+    return { ok: true, data: { holdMs: 0 } };
   });
 
   app.post<{ Body: Partial<OpsStepUatDiagnosticInput> }>(

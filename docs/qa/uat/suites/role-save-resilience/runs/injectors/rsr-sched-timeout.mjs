@@ -1,7 +1,10 @@
 // 臂 1b：两次 6.5s 事件循环阻塞（> 5s 探针预算），间隔 25s。
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { WEB, SECRET_DIR } from "/Users/zhangxingchen/Projects/project-lucy/scripts/uat/role-save-resilience-stack.mjs";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(fileURLToPath(import.meta.url), "../../../../../../..");
+const { WEB, SECRET_DIR } = await import(path.join(ROOT, "scripts/uat/role-save-resilience-stack.mjs"));
 const cred = JSON.parse(readFileSync(path.join(SECRET_DIR, "admin.json"), "utf8"));
 const login = await fetch(`${WEB}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cred) });
 const cookie = (login.headers?.getSetCookie?.() ?? []).map((c) => c.split(";")[0]).join("; ");

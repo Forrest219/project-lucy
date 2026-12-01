@@ -444,6 +444,9 @@ async function writeAccessConfigFileWithAuditClosureInner(
     // record is written, so the recovery gate must not read it as an
     // unresolved recovery (spec §14.3.1).
     registerInFlightAccessConfigIntent(intentId);
+    await import("../runtime/role-save-uat-hold.js").then(({ awaitRoleSaveUatPreCommitHold }) =>
+      awaitRoleSaveUatPreCommitHold(audit.changeType)
+    );
   }
 
   /**

@@ -17,7 +17,8 @@ const routes = [
   "/api/admin/ops-step-uat/stdout-failure",
   "/api/admin/ops-step-uat/read-failure",
   "/api/admin/ops-step-uat/console-probe",
-  "/api/admin/ops-step-uat/display-hold"
+  "/api/admin/ops-step-uat/display-hold",
+  "/api/admin/ops-step-uat/role-save-hold"
 ];
 
 afterEach(() => {
@@ -154,6 +155,20 @@ describe("ops step UAT guard", () => {
       payload: { holds: [{ kind: "nope", holdMs: 1 }] }
     });
     expect(bad.statusCode).toBe(400);
+    await app.close();
+  });
+
+  it("arms a one-shot role-save pre-commit hold for RSR-02", async () => {
+    const app = await build(true);
+    const armed = await app.inject({
+      method: "POST",
+      url: "/api/admin/ops-step-uat/role-save-hold",
+      payload: { holdMs: 4_000 }
+    });
+    expect(armed.statusCode).toBe(200);
+    expect(armed.json().data).toEqual({ holdMs: 4_000, oneShot: true });
+    const cleared = await app.inject({ method: "DELETE", url: "/api/admin/ops-step-uat/role-save-hold" });
+    expect(cleared.json().data).toEqual({ holdMs: 0 });
     await app.close();
   });
 });

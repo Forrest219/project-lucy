@@ -1,11 +1,14 @@
 // RSR-03 臂 2'（核验扣留正确性）+ 臂 3（构建扣留→build_wait_timeout→释放后有界复用）。
 import { readFileSync, appendFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
-import { WEB, SECRET_DIR } from "/Users/zhangxingchen/Projects/project-lucy/scripts/uat/role-save-resilience-stack.mjs";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(fileURLToPath(import.meta.url), "../../../../../../..");
+const { WEB, SECRET_DIR } = await import(path.join(ROOT, "scripts/uat/role-save-resilience-stack.mjs"));
 const cred = JSON.parse(readFileSync(path.join(SECRET_DIR, "admin.json"), "utf8"));
 const login = await fetch(`${WEB}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cred) });
 const cookie = (login.headers?.getSetCookie?.() ?? []).map((c) => c.split(";")[0]).join("; ");
-const dir = "/Users/zhangxingchen/Projects/project-lucy/docs/qa/uat/suites/role-save-resilience/runs/20261130-rsrr03b-verifybuild-holds";
+const dir = path.join(ROOT, "docs/qa/uat/suites/role-save-resilience/runs/20261130-rsrr03b-verifybuild-holds");
 mkdirSync(dir, { recursive: true });
 const out = path.join(dir, "observations.jsonl");
 const log = (o) => { appendFileSync(out, JSON.stringify(o) + "\n"); console.log(JSON.stringify(o)); };

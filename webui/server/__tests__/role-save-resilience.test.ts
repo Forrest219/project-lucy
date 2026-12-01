@@ -37,6 +37,51 @@ const BASE_WATCHDOG_CONFIG: StuckWatchdogConfig = {
   breakerWindowMs: 1_800_000
 };
 
+describe("REQ-0141 F-R3-1 / SC-03: local congestion observability without reload", () => {
+  it("records probe_congestion causal entries without affecting stuck-watchdog escalation", async () => {
+    const ringDir = await mkdtemp(path.join(os.tmpdir(), "lucy-rsr-probe-cong-"));
+    configureCausalDiagnosticsForTests({
+      filePath: path.join(ringDir, "causal-diagnostics.jsonl"),
+      limits: null
+    });
+    let now = 500_000;
+    const recovers: Array<{ display: boolean; mcp: boolean }> = [];
+    const dog = new StuckWatchdog(BASE_WATCHDOG_CONFIG, {
+      now: () => now,
+      probeDisplay: async () => ({ ok: true, ms: 1 }),
+      probeMcp: async () => ({ ok: false, ms: 5_100, detail: "local_congestion_probe_timeout", kind: "local_congestion" }),
+      isExempt: () => false,
+      inPlaceRecover: async (targets) => { recovers.push(targets); },
+      requestRestart: () => undefined,
+      record: () => undefined,
+      recentRestartCount: () => 0
+    });
+    noteLocalProbeCongestion({
+      status: "unavailable",
+      checkedAt: new Date(now).toISOString(),
+      error: "KTX MCP probe timed out after 5000ms",
+      timing: {
+        startedAtMs: now,
+        scheduleLagMs: 2_800,
+        phase: "initialize",
+        elapsedMs: 5_006,
+        localCongestion: true
+      }
+    });
+    for (let i = 0; i < 8; i += 1) {
+      await dog.tick();
+      now += 12_000;
+    }
+    expect(dog.getPhase()).toBe("normal");
+    expect(recovers).toEqual([]);
+    await flushCausalDiagnosticsForTests();
+    const congested = await readCausalDiagnostics({ kind: "probe_congestion" });
+    expect(congested.entries).toHaveLength(1);
+    configureCausalDiagnosticsForTests({ filePath: null, limits: null });
+    await rm(ringDir, { recursive: true, force: true });
+  });
+});
+
 describe("REQ-0141 RSR-03 / RSR-04: StuckWatchdog local congestion vs real upstream fault", () => {
   it("does NOT trigger STUCK, KTX reload, or readyz eviction on local_congestion or uncertain probes", async () => {
     let now = 1_000_000;
