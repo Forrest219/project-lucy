@@ -15,7 +15,7 @@ export default {
     // F-06：/api/connections 返回 data.connections；单查路由不存在，用列表判断。
     const connections = (await ctx.api("/api/connections")).body?.data?.connections ?? [];
     if (connections.some((connection) => connection?.id === CONNECTION_ID)) {
-      const removed = await ctx.api(`/api/connections/${CONNECTION_ID}/remove`, "POST", { dryRun: false, deleteSecret: true, deleteAssets: true });
+      const removed = await ctx.api(`/api/connections/${CONNECTION_ID}/remove`, "POST", { dryRun: false });
       if (!removed.ok) throw new Error(`遗留连接 ${CONNECTION_ID} 删除失败：HTTP ${removed.status}`);
       await waitExecutionSettled(ctx);
     }
@@ -44,7 +44,7 @@ export default {
     ready: { any: ['[data-testid="create-connection-success"]'] }
   },
   async cleanup(ctx) {
-    const removed = await ctx.api(`/api/connections/${CONNECTION_ID}/remove`, "POST", { dryRun: false, deleteSecret: true, deleteAssets: true });
+    const removed = await ctx.api(`/api/connections/${CONNECTION_ID}/remove`, "POST", { dryRun: false });
     if (!removed.ok) throw new Error(`连接删除失败：HTTP ${removed.status}`);
     // 读回：连接已不存在（F-06：读 data.connections）。
     const readback = await ctx.api("/api/connections");

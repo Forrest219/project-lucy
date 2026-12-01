@@ -83,8 +83,16 @@ export default {
       await ctx.waitVisible('[role="tablist"][aria-label="Role 权限编辑面"]');
       await ctx.page.locator('[role="tablist"][aria-label="Role 权限编辑面"] >> text=允许的 MCP 工具').click();
       await ctx.waitVisible('[data-testid="role-custom-tools"]');
-      // 按工具名找未授权的那个勾选框。
-      const target = ctx.page.getByRole("checkbox", { name: ctx.targetTool, exact: true });
+      // 候选工具异步加载：等至少一个勾选框出现再找目标工具。
+      await ctx.page.waitForFunction(
+        () => document.querySelectorAll('[data-testid="role-custom-tools"] input[type="checkbox"]').length > 0,
+        { timeout: 10_000 }
+      );
+      // label 锚定定位：工具名以 notranslate span 渲染，accessible name 匹配不可靠。
+      const target = ctx.page
+        .locator('[data-testid="role-custom-tools"] label')
+        .filter({ hasText: new RegExp(`^${ctx.targetTool}$`) })
+        .locator('input[type="checkbox"]');
       if ((await target.count()) === 0) throw new Error(`缺候选工具：${ctx.targetTool} 不在工具授权页`);
       await target.check();
       await ctx.page.getByRole("button", { name: "保存权限配置", exact: true }).click();
@@ -107,10 +115,14 @@ export default {
     }
   },
   async teardown(ctx) {
+    // R-01：没有本模块夹具（fixture 未跑到或已销毁）时不发请求；销毁后清空键。
+    if (!ctx.fixtureRoleId) return;
     // F-13：跑次结束删除夹具角色并读回（角色 ID 之后不可复用，下轮 fixture 会新建唯一 ID）。
-    const removed = await ctx.api(`/api/admin/roles/${encodeURIComponent(ctx.fixtureRoleId)}`, "DELETE", { dryRun: false });
+    const roleId = ctx.fixtureRoleId;
+    ctx.fixtureRoleId = null;
+    const removed = await ctx.api(`/api/admin/roles/${encodeURIComponent(roleId)}`, "DELETE", { dryRun: false });
     if (!removed.ok && removed.status !== 404) throw new Error(`teardown 删除夹具角色失败：HTTP ${removed.status}`);
-    const readback = await ctx.api(`/api/admin/roles/${encodeURIComponent(ctx.fixtureRoleId)}`);
+    const readback = await ctx.api(`/api/admin/roles/${encodeURIComponent(roleId)}`);
     if (readback.ok) throw new Error("teardown 读回失败：夹具角色仍存在");
   }
 };

@@ -17,6 +17,15 @@ export default {
     await inputs.nth(0).fill("uat_wpt_agent");
     await inputs.nth(1).fill("页面趋势写操作夹具");
     // 选一个非禁用的角色（夹具需要至少一个有效角色）。
+    // 角色候选异步加载：等 loading 消失且至少一个可选项出现。
+    await ctx.page.waitForFunction(
+      () => !document.querySelector('[data-testid="agent-roles-loading"]'),
+      { timeout: 10_000 }
+    ).catch(() => {});
+    await ctx.page.waitForFunction(
+      () => document.querySelectorAll('[data-testid="agent-role-option"]:not([disabled])').length > 0,
+      { timeout: 10_000 }
+    );
     const option = ctx.page.locator('[data-testid="agent-role-option"]:not([disabled])').first();
     if ((await option.count()) === 0) throw new Error("缺可用角色：Agent 创建夹具需要一个有效角色");
     await option.click();

@@ -12,7 +12,10 @@
 import { WRITE_PREFIX } from "../../writes.mjs";
 
 const ROLE_PREFIX = `${WRITE_PREFIX}role_addtable_`;
-const FIXTURE_TOOLS = ["lucy_catalog"];
+// 基线授 lucy_query（table-touching）：服务端判定「selector 有但解析出 0 source」
+// 时拒绝保存——只有非 table-touching 工具的角色即使勾了表也解析不出 source（实测）。
+// table-touching 工具又要求 connections 非空，因此夹具创建即带预留连接。
+const FIXTURE_TOOLS = ["lucy_query"];
 
 /** 在角色列表里找本模块前缀的既有夹具角色（roles 分页 pageSize 固定 50）。 */
 async function findFixtureRole(ctx) {
@@ -44,7 +47,7 @@ async function resolveTargetTable(ctx) {
 export default {
   id: "write-role-add-table",
   async fixture(ctx) {
-    // 先解析候选表（无论夹具角色是否已存在都要有 target，F-13）。
+    // 先解析候选表（无论夹具角色是否已存在都要有 target，F-13；连接也供夹具基线用）。
     await resolveTargetTable(ctx);
     let roleId = await findFixtureRole(ctx);
     if (!roleId) {
@@ -52,7 +55,10 @@ export default {
       const created = await ctx.api("/api/admin/roles", "POST", {
         dryRun: false,
         roleId,
-        role: { permission_model_version: 2, allow: { tools: [...FIXTURE_TOOLS] } }
+        role: {
+          permission_model_version: 2,
+          allow: { tools: [...FIXTURE_TOOLS], connections: [ctx.targetTable.connection] }
+        }
       });
       if (!created.ok) throw new Error(`夹具角色创建失败：HTTP ${created.status}`);
     }
@@ -85,7 +91,10 @@ export default {
     // 撤销：把角色 PATCH 回基线 payload（服务端读 patch 键，F-07）并读回。
     const patched = await ctx.api(`/api/admin/roles/${encodeURIComponent(ctx.fixtureRoleId)}`, "PATCH", {
       dryRun: false,
-      patch: { permission_model_version: 2, allow: { tools: [...FIXTURE_TOOLS] } }
+      patch: {
+        permission_model_version: 2,
+        allow: { tools: [...FIXTURE_TOOLS], connections: [ctx.targetTable.connection] }
+      }
     });
     if (!patched.ok) throw new Error(`夹具角色撤销失败：HTTP ${patched.status}`);
     const readback = await ctx.api(`/api/admin/roles/${encodeURIComponent(ctx.fixtureRoleId)}`);
@@ -95,10 +104,14 @@ export default {
     }
   },
   async teardown(ctx) {
+    // R-01：没有本模块夹具（fixture 未跑到或已销毁）时不发请求；销毁后清空键。
+    if (!ctx.fixtureRoleId) return;
     // F-13：跑次结束删除夹具角色并读回（角色 ID 之后不可复用，下轮 fixture 会新建唯一 ID）。
-    const removed = await ctx.api(`/api/admin/roles/${encodeURIComponent(ctx.fixtureRoleId)}`, "DELETE", { dryRun: false });
+    const roleId = ctx.fixtureRoleId;
+    ctx.fixtureRoleId = null;
+    const removed = await ctx.api(`/api/admin/roles/${encodeURIComponent(roleId)}`, "DELETE", { dryRun: false });
     if (!removed.ok && removed.status !== 404) throw new Error(`teardown 删除夹具角色失败：HTTP ${removed.status}`);
-    const readback = await ctx.api(`/api/admin/roles/${encodeURIComponent(ctx.fixtureRoleId)}`);
+    const readback = await ctx.api(`/api/admin/roles/${encodeURIComponent(roleId)}`);
     if (readback.ok) throw new Error("teardown 读回失败：夹具角色仍存在");
   }
 };

@@ -27,12 +27,33 @@ export default {
       // 工具页：清掉业务问答预置（含 table-touching 工具），只授 lucy_catalog。
       await ctx.page.locator('[role="tablist"][aria-label="Role 权限编辑面"] >> text=允许的 MCP 工具').click();
       await ctx.waitVisible('[data-testid="role-custom-tools"]');
+      // 候选工具异步加载：等至少一个勾选框出现再操作（冒烟实测加载前 count=0）。
+      await ctx.page.waitForFunction(
+        () => document.querySelectorAll('[data-testid="role-custom-tools"] input[type="checkbox"]').length > 0,
+        { timeout: 10_000 }
+      );
+      // 动态清空：每次重新查询，直到没有勾选项（候选列表可能仍在增量渲染）。
+      for (;;) {
+        const checked = ctx.page.locator('[data-testid="role-custom-tools"] input[type="checkbox"]:checked');
+        if ((await checked.count()) === 0) break;
+        await checked.nth(0).uncheck();
+      }
+      // 等清空后的重渲染稳定，再确认候选仍在。
+      await ctx.page.waitForFunction(
+        () => document.querySelectorAll('[data-testid="role-custom-tools"] input[type="checkbox"]').length > 0,
+        { timeout: 10_000 }
+      );
       const checked = ctx.page.locator('[data-testid="role-custom-tools"] input[type="checkbox"]:checked');
       const checkedCount = await checked.count();
       for (let index = 0; index < checkedCount; index += 1) {
         await checked.nth(0).uncheck();
       }
-      const safeTool = ctx.page.getByRole("checkbox", { name: SAFE_TOOL, exact: true });
+      // lucy_catalog 默认已在业务问答预置里勾选；label 锚定定位（accessible name
+      // 在该 label 结构下不可靠，冒烟已验证）。
+      const safeTool = ctx.page
+        .locator('[data-testid="role-custom-tools"] label')
+        .filter({ hasText: new RegExp(`^${SAFE_TOOL}$`) })
+        .locator('input[type="checkbox"]');
       if ((await safeTool.count()) === 0) throw new Error(`缺候选工具：${SAFE_TOOL} 不在工具授权页`);
       await safeTool.check();
       // 保存权限配置：发起 dryRun 预检并打开审阅抽屉（钟外）。
