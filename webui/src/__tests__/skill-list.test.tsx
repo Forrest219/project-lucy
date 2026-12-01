@@ -321,3 +321,36 @@ describe("skills list staleTime (REQ-0160)", () => {
     expect(listCallsAfterRemount).toBe(1);
   });
 });
+
+describe("skills list staleTime r2 (REQ-0160 review)", () => {
+  it("refetches the list after the 60s staleTime expires", async () => {
+    const fetchMock = stubApis();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const renderWith = () =>
+      render(
+        <QueryClientProvider client={client}>
+          <MemoryRouter initialEntries={["/skills"]}>
+            <Routes><Route path="/skills" element={<SkillList />} /></Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      );
+
+    const first = renderWith();
+    expect(await screen.findByTestId("skills-explorer")).toBeInTheDocument();
+    const listCalls = () =>
+      fetchMock.mock.calls.filter((call) => String(call[0]) === "/api/skills?includeContent=false").length;
+    expect(listCalls()).toBe(1);
+    first.unmount();
+
+    // Simulate the staleTime window elapsing: the cached entry is stale and
+    // the remount must refetch (this is what forbids a staleTime: Infinity).
+    const nowSpy = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 61_000);
+    try {
+      renderWith();
+      expect(await screen.findByTestId("skills-explorer")).toBeInTheDocument();
+      expect(listCalls()).toBe(2);
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+});

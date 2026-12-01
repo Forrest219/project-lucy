@@ -908,14 +908,23 @@ export function getWikiSummariesScanCount(): number {
 // per request from `loadWikiAccessConfigSnapshot` + pending holds, so the
 // cache never becomes the source of truth for authorization.
 const WIKI_SUMMARIES_CACHE_TTL_MS = 60_000;
+const WIKI_SUMMARIES_CACHE_MAX_ROOTS = 64;
 const wikiSummariesCache = new Map<string, { bases: WikiSummaryBase[]; loadedAt: number }>();
+// Review fix (REQ-0160 r2): a scan that started before a write must never
+// backfill the pre-write snapshot over a fresh invalidation, and concurrent
+// misses must share one scan instead of fanning out full walks.
+let wikiSummariesGeneration = 0;
+const wikiSummariesInflight = new Map<string, Promise<WikiSummaryBase[]>>();
 
 /** REQ-0160 SC-09 — drops the cached summary plane (all roots when omitted). */
 export function invalidateWikiSummariesCache(projectRoot?: string): void {
+  wikiSummariesGeneration += 1;
   if (projectRoot === undefined) {
     wikiSummariesCache.clear();
+    wikiSummariesInflight.clear();
   } else {
     wikiSummariesCache.delete(projectRoot);
+    wikiSummariesInflight.delete(projectRoot);
   }
 }
 
@@ -925,9 +934,34 @@ export async function getWikiSummariesCached(projectRoot: string): Promise<WikiS
   if (cached && Date.now() - cached.loadedAt < WIKI_SUMMARIES_CACHE_TTL_MS) {
     return cached.bases;
   }
-  const bases = await readWikiSummaries(projectRoot);
-  wikiSummariesCache.set(projectRoot, { bases, loadedAt: Date.now() });
-  return bases;
+  const inflight = wikiSummariesInflight.get(projectRoot);
+  if (inflight) {
+    return inflight;
+  }
+  const generationAtStart = wikiSummariesGeneration;
+  let scan: Promise<WikiSummaryBase[]> | null = null;
+  scan = (async () => {
+    try {
+      const bases = await readWikiSummaries(projectRoot);
+      // Backfill only when no write invalidated the plane while scanning.
+      if (generationAtStart === wikiSummariesGeneration) {
+        if (wikiSummariesCache.size >= WIKI_SUMMARIES_CACHE_MAX_ROOTS) {
+          const oldest = wikiSummariesCache.keys().next().value;
+          if (oldest !== undefined) {
+            wikiSummariesCache.delete(oldest);
+          }
+        }
+        wikiSummariesCache.set(projectRoot, { bases, loadedAt: Date.now() });
+      }
+      return bases;
+    } finally {
+      if (wikiSummariesInflight.get(projectRoot) === scan) {
+        wikiSummariesInflight.delete(projectRoot);
+      }
+    }
+  })();
+  wikiSummariesInflight.set(projectRoot, scan);
+  return scan;
 }
 
 async function readWikiSummaries(projectRoot: string): Promise<WikiSummaryBase[]> {
@@ -1140,10 +1174,10 @@ export async function deleteWikiDirectory(
         schemaVersion: 1,
         directories: filtered
       });
-      // REQ-0160 SC-09 — keep the summary-plane cache honest across
-      // directory lifecycle changes (empty dirs carry metadata only).
-      invalidateWikiSummariesCache(projectRoot);
     }
+    // REQ-0160 SC-09 — invalidate unconditionally: the deletion may also hit a
+    // directory that was never registered in the metadata file.
+    invalidateWikiSummariesCache(projectRoot);
 
     return {
       path: normalizedPath,
@@ -1299,7 +1333,10 @@ export async function previewWikiDirectoryRename(
     );
   }
 
-  const pages = await getWikiSummariesCached(projectRoot);
+  // Review fix (REQ-0160 r2): the rename preview feeds write-path conflict
+  // checks and the preview digest — read the disk fresh, never the 60s list
+  // cache. The single scan is still shared with `listWikiDirectories`.
+  const pages = await readWikiSummaries(projectRoot);
   const listedDirectories = await listWikiDirectories(projectRoot, pages);
   const sourceExists =
     listedDirectories.some((item) => isUnderWikiDirectoryPrefix(item.path, sourcePath)) ||

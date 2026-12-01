@@ -3331,3 +3331,60 @@ describe("wiki list staleTime (REQ-0160)", () => {
     expect(listCallsAfterRemount).toBe(1);
   });
 });
+
+describe("wiki list staleTime r2 (REQ-0160 review)", () => {
+  it("refetches the list after the 60s staleTime expires", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === "/api/wiki") {
+        return new Response(JSON.stringify({ ok: true, data: { pages: WIKI_PAGES, directories: [] } }));
+      }
+      if (url === "/api/sources") {
+        return new Response(JSON.stringify({ ok: true, data: { tables: SOURCES } }));
+      }
+      const pageMatch = url.match(/^\/api\/wiki\/(.+)$/);
+      if (pageMatch) {
+        const key = decodeURIComponent(pageMatch[1]);
+        const page = WIKI_PAGES.find((p) => p.key === key);
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            data: {
+              key,
+              frontmatter: { summary: page?.summary, tags: page?.tags ?? [], sl_refs: page?.slRefs ?? [] },
+              content: `# ${page?.summary ?? ""}`,
+              rawMarkdown: `---\n---\n# ${page?.summary ?? ""}`
+            }
+          })
+        );
+      }
+      return new Response(JSON.stringify({ ok: false, error: { code: "NOT_FOUND", message: url } }), { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const renderWith = () =>
+      render(
+        <QueryClientProvider client={client}>
+          <MemoryRouter initialEntries={["/wiki"]}>
+            <Routes><Route path="/wiki" element={<WikiEditor />} /></Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      );
+
+    const first = renderWith();
+    expect(await screen.findByTestId("wiki-sidebar")).toBeInTheDocument();
+    const listCalls = () => fetchMock.mock.calls.filter((call) => String(call[0]) === "/api/wiki").length;
+    expect(listCalls()).toBe(1);
+    first.unmount();
+
+    const nowSpy = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 61_000);
+    try {
+      renderWith();
+      expect(await screen.findByTestId("wiki-sidebar")).toBeInTheDocument();
+      expect(listCalls()).toBe(2);
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+});

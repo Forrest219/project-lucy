@@ -24,6 +24,7 @@
 | v0.1 | 2026-12-02 初稿：冻结 `/wiki`＋`/skills` 联合进入预算、暖进入 staleTime、Wiki 消双扫＋有界缓存、Skill TTL 对齐；登记规模档基线；补齐交互合同（`/wiki、/skills`、E1–E18、Q6）与 Wiki ACL 写失效点（`mutateWikiAccessUnlocked`）。仅起草。 |
 | v1.0 | 2026-12-02 委托人明示「授权定稿」；吸收复核 nits（Skill TTL 冻结 60_000、SC-09 与 ACL／上传对齐）。开发授权未获得。 |
 | S3 | 2026-12-02 开发授权发生（本轮范围：代码＋单测＋typecheck／lint）。实现落地：Wiki 单扫＋盘面 summaries 缓存（TTL 60s，写／ACL 路径失效）、Skill TTL=60_000、前端 staleTime=60_000。未 Docker 重建；UAT NOT RUN；≠ 可上线 |
+| S3-r2 | 2026-12-02 二轮 code review 修复：single-flight 合并＋generation 防脏回填（wiki／skills 两缓存）、rename preview 改回写前直扫不读列表缓存、目录删除无条件失效、wiki 缓存容量上限 64；补 upload／move／restore／rename／删目录失效与前端过期重拉单测。未 Docker 重建；UAT NOT RUN；≠ 可上线 |
 
 ## 背景
 

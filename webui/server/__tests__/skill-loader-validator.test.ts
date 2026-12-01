@@ -204,3 +204,16 @@ describe("Skill listing cache TTL (REQ-0160)", () => {
     expect(await loadAllSkills()).not.toBe(first);
   });
 });
+
+describe("Skill listing cache r2 (REQ-0160 review)", () => {
+  beforeEach(() => {
+    invalidateSkillsCache();
+  });
+
+  it("merges concurrent misses into a single disk scan (single-flight)", async () => {
+    const [a, b] = await Promise.all([loadAllSkills(), loadAllSkills()]);
+    expect(b).toBe(a);
+    // A later call within the TTL still serves the same array identity.
+    expect(await loadAllSkills()).toBe(a);
+  });
+});

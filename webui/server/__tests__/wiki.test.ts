@@ -20,7 +20,11 @@ import {
   restoreWikiVersion,
   writeWiki,
   deleteWiki,
+  deleteWikiDirectory,
+  previewWikiDirectoryRename,
+  renameWikiDirectory,
   // REQ-0160 — the summary-plane cache probe (SC-07) and invalidation hooks.
+  getWikiSummariesCached,
   getWikiSummariesScanCount,
   invalidateWikiSummariesCache,
   resetWikiSummariesScanProbe
@@ -1190,5 +1194,112 @@ describe("wiki summary plane cache (REQ-0160)", () => {
     } finally {
       await app.close();
     }
+  });
+});
+
+/**
+ * REQ-0160 r2 review fixes — single-flight merge, write-path freshness for
+ * the rename preview, unconditional directory-delete invalidation, and
+ * invalidation coverage for upload / move / restore / rename.
+ */
+describe("wiki summary plane cache r2 (REQ-0160 review)", () => {
+  beforeEach(() => {
+    resetWikiSummariesScanProbe();
+    invalidateWikiSummariesCache();
+  });
+
+  it("merges concurrent misses into a single full scan (single-flight)", async () => {
+    await writeWiki(projectRoot, "global/a.md", { content: "A\n" });
+    const [a, b, c] = await Promise.all([
+      getWikiSummariesCached(projectRoot),
+      getWikiSummariesCached(projectRoot),
+      getWikiSummariesCached(projectRoot)
+    ]);
+    expect(getWikiSummariesScanCount()).toBe(1);
+    expect(b).toBe(a);
+    expect(c).toBe(a);
+  });
+
+  it("rename preview reads the disk fresh, not the 60s list cache", async () => {
+    await writeWiki(projectRoot, "global/a.md", { content: "A\n" });
+    await listWiki(projectRoot);
+    resetWikiSummariesScanProbe();
+    // Raw write without invalidation: only a cache-bypassing read sees it.
+    await writeFile(
+      path.join(projectRoot, "wiki", "global", "b.md"),
+      "---\nsummary: B\n---\n# B\n",
+      "utf8"
+    );
+    const preview = await previewWikiDirectoryRename(projectRoot, { sourcePath: "global", newName: "g2" });
+    expect(preview.documents).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ sourceKey: "global/b.md", targetKey: "g2/b.md" })
+      ])
+    );
+    expect(getWikiSummariesScanCount()).toBe(1);
+  });
+
+  it("deleting an unregistered empty directory still invalidates the cache", async () => {
+    await mkdir(path.join(projectRoot, "wiki", "unreg"), { recursive: true });
+    const app = buildServer();
+    try {
+      await app.inject({ method: "GET", url: "/api/wiki" });
+      expect(getWikiSummariesScanCount()).toBe(1);
+      resetWikiSummariesScanProbe();
+      await deleteWikiDirectory(projectRoot, "unreg");
+      await app.inject({ method: "GET", url: "/api/wiki" });
+      expect(getWikiSummariesScanCount()).toBe(1);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("upload / move / restore / directory rename invalidate the cache", async () => {
+    const markdown = "---\nsummary: Uploaded\n---\n# Uploaded\n";
+    await writeWiki(projectRoot, "global/a.md", { content: "A\n" });
+    await listWiki(projectRoot);
+
+    // upload
+    const uploadPreview = await previewWikiUpload(projectRoot, { key: "global/uploaded.md", markdown });
+    await commitWikiUpload(projectRoot, {
+      key: "global/uploaded.md",
+      markdown,
+      access: { mode: "use_uploaded" },
+      confirmed_empty: true,
+      preview_digest: uploadPreview.access.preview_digest
+    });
+    let listed = await listWiki(projectRoot);
+    expect(listed.map((page) => page.key)).toContain("global/uploaded.md");
+
+    // move
+    resetWikiSummariesScanProbe();
+    const moved = await moveWiki(projectRoot, "global/a.md", "ops", undefined, await versionOf("global/a.md"));
+    expect(moved.key).toBe("ops/a.md");
+    listed = await listWiki(projectRoot);
+    expect(listed.map((page) => page.key)).toContain("ops/a.md");
+    expect(listed.map((page) => page.key)).not.toContain("global/a.md");
+    expect(getWikiSummariesScanCount()).toBe(1);
+
+    // restore
+    resetWikiSummariesScanProbe();
+    const versions = await listWikiVersions(projectRoot, "ops/a.md");
+    const restored = await restoreWikiVersion(
+      projectRoot,
+      "ops/a.md",
+      versions.versions[0].versionId,
+      undefined,
+      await versionOf("ops/a.md")
+    );
+    expect(restored.restoredFromVersionId).toBe(versions.versions[0].versionId);
+    await listWiki(projectRoot);
+    expect(getWikiSummariesScanCount()).toBe(1);
+
+    // directory rename (the op itself scans fresh for its write-path preview;
+    // reset the probe after the op to assert the post-write invalidation)
+    await renameWikiDirectory(projectRoot, { sourcePath: "ops", newName: "ops2" });
+    resetWikiSummariesScanProbe();
+    listed = await listWiki(projectRoot);
+    expect(listed.map((page) => page.key)).toContain("ops2/a.md");
+    expect(getWikiSummariesScanCount()).toBe(1);
   });
 });
