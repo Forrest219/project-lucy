@@ -464,11 +464,14 @@ function RoleBoundarySummary({
   detail,
   impact,
   contextAccess,
+  expectingContextAccess,
 }: {
   draft: RolePermissionDraft;
   detail: RoleDetailType | null;
   impact: PermissionImpactSummary;
   contextAccess: UseQueryResult<{ skillAccess?: RoleDetailType["skillAccess"]; wikiAccess?: RoleDetailType["wikiAccess"]; contextPolicyVersion?: string }, Error>;
+  /** v1.5 — 本页应自动拉取上下文（edit/copy 模式）；门闩两帧空窗期骨架也要在位，避免高度跳变。 */
+  expectingContextAccess?: boolean;
 }) {
   const tables = draft.scope.mode === "names" ? draft.scope.tables : [];
   const followsAllConnections = draft.roleId === LUCY_ADMIN_ROLE_ID && draft.scope.mode === "catalog_bound";
@@ -520,7 +523,9 @@ function RoleBoundarySummary({
         </details>
       ) : null}
       {/* REQ-0151 — 上下文可见范围来自异步第二查询；加载／失败诚实呈现，不打倒已成功的授权摘要（E4／E8）。 */}
-      {contextAccess.isLoading ? (
+      {/* v1.5 CR P1-1 — 门闩两帧空窗（firstPaintCommitted 未置位、isFetching=false）期间骨架也要在位：
+          以 expectingContextAccess && isPending 判定，FE cache 命中时 isPending=false 直接出正文，无闪烁。 */}
+      {expectingContextAccess && contextAccess.isPending ? (
         /* REQ-0151 v1.5 SC-08c — 可机判骨架：固定占位高度，避免无占位空白猛跳成最终块（E11）。 */
         <div
           className="grid gap-2"
@@ -1304,7 +1309,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
             </div>
           ) : null}
         </main>
-        <RoleBoundarySummary draft={draft} detail={detail} impact={impact} contextAccess={contextAccessQuery} />
+        <RoleBoundarySummary draft={draft} detail={detail} impact={impact} contextAccess={contextAccessQuery} expectingContextAccess={needsDetail && roleId.length > 0} />
       </div>
 
       {dirty && !isReadOnlyTemplate ? (

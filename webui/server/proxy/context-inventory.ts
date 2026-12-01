@@ -81,7 +81,8 @@ async function contextDirSignature(): Promise<string> {
       } else if (entry.isFile()) {
         try {
           const m = await stat(full);
-          parts.push(`${relFull}:${m.mtimeMs}`);
+          // size 参与签名：降低同毫秒改写撞车概率（CR P2）。
+          parts.push(`${relFull}:${m.mtimeMs}:${m.size}`);
         } catch {
           parts.push(`${relFull}:unreadable`);
         }
