@@ -63,7 +63,7 @@ import {
   type RowPolicyTemplateCatalog,
   type RowPolicyTemplateOperation
 } from "../row-policy-templates.js";
-import { parseAdminListPageQuery } from "../admin-list-pagination.js";
+import { adminListPageErrorBody, parseAdminListPageQuery } from "../admin-list-pagination.js";
 import {
   listRowPolicyFilterOptions,
   listRowPolicyTables,
@@ -799,7 +799,7 @@ export function registerRowPolicyTemplateRoutes(app: FastifyInstance): void {
   }>("/api/admin/row-policy/views/tables", async (request, reply) => {
     const pageParsed = parseAdminListPageQuery(request.query);
     if (!pageParsed.ok) {
-      return reply.status(400).send({ ok: false, error: { code: pageParsed.code, message: pageParsed.message } });
+      return reply.status(400).send(adminListPageErrorBody(pageParsed));
     }
     const projectRoot = await resolveProjectRoot();
     const filters: RowPolicyTableListFilters = {

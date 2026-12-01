@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { stringifySafe } from "../yaml-safe.js";
 import { timeAsync, withRequestTiming } from "../entry-performance-timing.js";
 import { displayBudgetFor } from "../display-http.js";
-import { ADMIN_LIST_PAGE_SIZE, parseAdminListPageQuery, sliceAdminListPage } from "./admin-list-pagination.js";
+import { ADMIN_LIST_PAGE_SIZE, adminListPageErrorBody, parseAdminListPageQuery, sliceAdminListPage } from "./admin-list-pagination.js";
 import { filterRolesListBySearch } from "./admin-list-search.js";
 import { readConnections, resolveProjectRoot } from "../project.js";
 import { getAuditDb } from "./audit.js";
@@ -1208,7 +1208,7 @@ export function registerRoleRoutes(app: FastifyInstance) {
   app.get<{ Querystring: { includeTemplates?: string; page?: string; pageSize?: string; search?: string } }>("/api/admin/roles", async (request, reply) => withRequestTiming(request, async () => {
     const pageParsed = parseAdminListPageQuery(request.query);
     if (!pageParsed.ok) {
-      return reply.status(400).send({ ok: false, error: { code: pageParsed.code, message: pageParsed.message } });
+      return reply.status(400).send(adminListPageErrorBody(pageParsed));
     }
     const projectRoot = await resolveProjectRoot();
     const includeTemplates = request.query.includeTemplates !== "false";

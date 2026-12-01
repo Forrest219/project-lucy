@@ -35,6 +35,7 @@ import {
 } from "./access-config.js";
 import {
   ADMIN_LIST_PAGE_SIZE,
+  adminListPageErrorBody,
   parseAdminListPageQuery,
   sliceAdminListPage
 } from "./admin-list-pagination.js";
@@ -1637,7 +1638,7 @@ export function registerAgentRoutes(app: FastifyInstance) {
     const budget = displayBudgetFor(request);
     const pageParsed = parseAdminListPageQuery(request.query);
     if (!pageParsed.ok) {
-      return reply.status(400).send({ ok: false, error: { code: pageParsed.code, message: pageParsed.message } });
+      return reply.status(400).send(adminListPageErrorBody(pageParsed));
     }
     for (;;) {
       // Spec 195 §4 — the permission display depends on P and C; a change to C

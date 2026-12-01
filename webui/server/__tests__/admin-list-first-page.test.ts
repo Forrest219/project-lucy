@@ -262,12 +262,40 @@ describe("REQ-0145 admin list first page", () => {
     await app.close();
   });
 
-  it("rejects non-50 pageSize with 400", async () => {
+  it("rejects non-50 pageSize with 400 and migration guidance", async () => {
     projectRoot = await seedProject(agentUsers(2));
     process.env.KTX_PROJECT_ROOT = projectRoot;
     const app = buildServer();
     await app.ready();
-    await request(app.server).get("/api/admin/agents?page=1&pageSize=25").expect(400);
+    const res = await request(app.server).get("/api/admin/agents?page=1&pageSize=25").expect(400);
+    expect(res.body.ok).toBe(false);
+    expect(res.body.error.code).toBe("BAD_REQUEST");
+    expect(res.body.error.message).toBe("pageSize 固定为 50。");
+    expect(res.body.error.detail).toContain("page=1..ceil(total/50)");
+    expect(res.body.error.detail).toContain("data.page.total");
+    expect(res.body.error.detail).toContain("不传 pageSize");
+    expect(res.body.error.nextStep).toEqual({
+      action: "paginate_by_page",
+      pageSize: 50,
+      pageRange: "page=1..ceil(total/50)",
+      stopWhen: "累计行数达到 data.page.total",
+      legacyMigration: "不传 pageSize（默认返回第 1 页），读取 data.page.total 决定是否继续翻页"
+    });
+    await app.close();
+  });
+
+  it("rejects invalid page with 400 and pagination guidance", async () => {
+    projectRoot = await seedProject(agentUsers(2));
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    const app = buildServer();
+    await app.ready();
+    const res = await request(app.server).get("/api/admin/agents?page=0").expect(400);
+    expect(res.body.ok).toBe(false);
+    expect(res.body.error.code).toBe("BAD_REQUEST");
+    expect(res.body.error.message).toBe("page 须为不小于 1 的整数。");
+    expect(res.body.error.detail).toContain("page 参数须为不小于 1 的整数");
+    expect(res.body.error.detail).toContain("page=1");
+    expect(res.body.error.detail).toContain("data.page.total");
     await app.close();
   });
 

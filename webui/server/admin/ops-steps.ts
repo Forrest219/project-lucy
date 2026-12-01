@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { parseAdminListPageQuery, sliceAdminListPage } from "./admin-list-pagination.js";
+import { adminListPageErrorBody, parseAdminListPageQuery, sliceAdminListPage } from "./admin-list-pagination.js";
 import { getOpsStepJournal } from "../runtime/ops-step-journal.js";
 
 type OpsStepReadInjector = (token: string | undefined) => Promise<void>;
@@ -78,7 +78,7 @@ export function registerOpsStepRoutes(app: FastifyInstance): void {
   app.get<{ Querystring: OpsStepFilters }>("/api/admin/ops-steps", async (request, reply) => {
     const pageParsed = parseAdminListPageQuery(request.query);
     if (!pageParsed.ok) {
-      return reply.status(400).send({ ok: false, error: { code: pageParsed.code, message: pageParsed.message } });
+      return reply.status(400).send(adminListPageErrorBody(pageParsed));
     }
     await readInjector?.(request.query.uatFault);
     const readModel = getOpsStepJournal().read();
