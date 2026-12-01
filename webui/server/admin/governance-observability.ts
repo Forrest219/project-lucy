@@ -8,6 +8,8 @@ import { buildMetricWindow, WINDOW_7D_HOURS } from "./metric-window.js";
 import { defaultUsageConditionSql } from "../proxy/usage-classification.js";
 import { queryDailyQuestionKpi, unavailableQuestionKpi, type QuestionKpiPayload } from "./daily-question-kpi.js";
 import { resolveRoleIds } from "../proxy/acl.js";
+import { getAccessConfig } from "../proxy/identity.js";
+import { createAccessMapCache } from "./access-map-cache.js";
 
 type RoleConfig = {
   description?: string;
@@ -66,6 +68,15 @@ type TokenLastUsedRow = {
 
 const DEFAULT_HOURS = WINDOW_7D_HOURS;
 const MAX_HOURS = 720;
+
+/**
+ * REQ-0159 使用概况进入性能 — overview／agents／tokens 进程内短 TTL 缓存 +
+ * single-flight（对标 REQ-0154 access-map-cache）。TTL 冻结上限 60s（Spec SC-08）。
+ */
+export const GOVERNANCE_CACHE_TTL_MS = 60_000;
+/** REQ-0159 — 显式排行投影的 limit 边界（Spec 范围：1–50，使用概况用 10）。 */
+const AGENT_RANK_LIMIT_DEFAULT = 10;
+const AGENT_RANK_LIMIT_MAX = 50;
 /**
  * Bound for legacy roles/denials paths that still materialize audit rows.
  * Spec 189 §5.3 / SC-13 — the legacy 5000-row compat limiter is **removed**:
@@ -173,6 +184,36 @@ async function readAccessConfig(): Promise<AccessConfig> {
   } catch {
     return {};
   }
+}
+
+/**
+ * REQ-0159 — 缓存 scope：审计库路径（测试逐例 mkdtemp，天然隔离）或项目根。
+ * 不同 scope / hours / 投影互不串缓存。
+ */
+async function governanceCacheScope(): Promise<string> {
+  const auditDbPath = process.env.LUCY_AUDIT_DB?.trim();
+  if (auditDbPath) return auditDbPath;
+  return resolveProjectRoot();
+}
+
+// REQ-0159 — access.yaml 共享只读快照：三接口同窗共用仓库既有配置缓存
+// （identity 30s TTL + 写路径失效钩子），避免三路重复解析 yaml（Spec 范围 §2）。
+// 语义守恒：缺失／畸形 access.yaml 时沿用原 readAccessConfig 的容错行为（返回 {}）。
+async function readAccessConfigCached(): Promise<AccessConfig> {
+  try {
+    // identity 的 AccessConfig token 类型更窄；governance 只读 users/roles 结构，断言安全。
+    return (await getAccessConfig()) as AccessConfig;
+  } catch {
+    return readAccessConfig();
+  }
+}
+
+/** 仅测试用：重建进程内缓存实例（清空条目与 inflight）。 */
+export function resetGovernanceUsageCachesForTests(): void {
+  overviewCache = createAccessMapCache({ ttlMs: GOVERNANCE_CACHE_TTL_MS });
+  agentsFullCache = createAccessMapCache({ ttlMs: GOVERNANCE_CACHE_TTL_MS });
+  agentsRankCache = createAccessMapCache({ ttlMs: GOVERNANCE_CACHE_TTL_MS });
+  tokensCache = createAccessMapCache({ ttlMs: GOVERNANCE_CACHE_TTL_MS });
 }
 
 /**
@@ -821,24 +862,28 @@ function governanceRoles(config: AccessConfig, auditUsage: Map<string, number>) 
   });
 }
 
-export function registerGovernanceObservabilityRoutes(app: FastifyInstance): void {
-  app.get<{ Querystring: { hours?: string } }>("/api/admin/governance/overview", async (request) => {
-    const hours = boundedHours(request.query.hours ?? String(DEFAULT_HOURS));
-    const questionNow = new Date();
-    const [
-      config,
-      callStats,
-      p95LatencyMs,
-      activeAgentCount,
-      activeTokenCount,
-      activeTableCount,
-      popularTablesResult,
-      changes,
-      configChangeByAssetKindMap,
-      highDenialAgentCount,
-      questionKpi
-    ] = await Promise.all([
-      readAccessConfig(),
+/** REQ-0159 — 进程内 short TTL 缓存 + single-flight（对标 REQ-0154）。 */
+let overviewCache = createAccessMapCache<Awaited<ReturnType<typeof buildOverviewPayload>>>({ ttlMs: GOVERNANCE_CACHE_TTL_MS });
+let agentsFullCache = createAccessMapCache<Awaited<ReturnType<typeof buildAgentsFullPayload>>>({ ttlMs: GOVERNANCE_CACHE_TTL_MS });
+let agentsRankCache = createAccessMapCache<Awaited<ReturnType<typeof buildAgentsRankPayload>>>({ ttlMs: GOVERNANCE_CACHE_TTL_MS });
+let tokensCache = createAccessMapCache<Awaited<ReturnType<typeof buildTokensPayload>>>({ ttlMs: GOVERNANCE_CACHE_TTL_MS });
+
+async function buildOverviewPayload(hours: number) {
+  const questionNow = new Date();
+  const [
+    config,
+    callStats,
+    p95LatencyMs,
+    activeAgentCount,
+    activeTokenCount,
+    activeTableCount,
+    popularTablesResult,
+    changes,
+    configChangeByAssetKindMap,
+    highDenialAgentCount,
+    questionKpi
+  ] = await Promise.all([
+    readAccessConfigCached(),
       queryCallStats(hours),
       queryP95LatencyMs(hours),
       queryActiveAgentCount(hours),
@@ -852,147 +897,208 @@ export function registerGovernanceObservabilityRoutes(app: FastifyInstance): voi
     ]);
     const { rows: popularTables, tableStatsSource } = popularTablesResult;
 
-    const agents = config.users ?? [];
-    const agentCount = agents.length;
-    const configuredTokens = configuredTokenCount(config);
-    const { configuredTableCount, hasOpenEndedTableScope } = configuredTableStats(config);
-    // Spec 128 D4: prefix collision makes active-token count ambiguous.
-    const tokenPrefixAmbiguous = hasTokenPrefixCollision(config);
-    // Status flags are config-derived; the overview only needs the role
-    // status breakdown, not the audit-derived usage count (the /roles
-    // endpoint owns that).
-    const roles = governanceRoles(config, new Map<string, number>());
+  const agents = config.users ?? [];
+  const agentCount = agents.length;
+  const configuredTokens = configuredTokenCount(config);
+  const { configuredTableCount, hasOpenEndedTableScope } = configuredTableStats(config);
+  // Spec 128 D4: prefix collision makes active-token count ambiguous.
+  const tokenPrefixAmbiguous = hasTokenPrefixCollision(config);
+  // Status flags are config-derived; the overview only needs the role
+  // status breakdown, not the audit-derived usage count (the /roles
+  // endpoint owns that).
+  const roles = governanceRoles(config, new Map<string, number>());
 
-    const metricsUnavailable = callStats.metricsState === "unavailable"
-      || activeAgentCount === null
-      || activeTokenCount === null
-      || activeTableCount === null
-      || p95LatencyMs === null;
+  const metricsUnavailable = callStats.metricsState === "unavailable"
+    || activeAgentCount === null
+    || activeTokenCount === null
+    || activeTableCount === null
+    || p95LatencyMs === null;
 
-    // Spec 128 HR-4: agentActiveRate and tokenActiveRate must not exceed 100%.
-    // If active > configured, rate is partial (-1 sentinel from pct()).
-    const rawAgentActiveRate = (activeAgentCount !== null) ? pct(activeAgentCount, agentCount) : null;
-    const rawTokenActiveRate = (activeTokenCount !== null) ? pct(activeTokenCount, configuredTokens) : null;
+  // Spec 128 HR-4: agentActiveRate and tokenActiveRate must not exceed 100%.
+  // If active > configured, rate is partial (-1 sentinel from pct()).
+  const rawAgentActiveRate = (activeAgentCount !== null) ? pct(activeAgentCount, agentCount) : null;
+  const rawTokenActiveRate = (activeTokenCount !== null) ? pct(activeTokenCount, configuredTokens) : null;
 
-    const agentRatePartial = rawAgentActiveRate === -1;
-    // Spec 128 D4: token prefix collision makes active-token count ambiguous → partial.
-    const tokenRatePartial = rawTokenActiveRate === -1 || tokenPrefixAmbiguous;
-    const agentActiveRate = agentRatePartial ? null : rawAgentActiveRate;
-    const tokenActiveRate = tokenRatePartial ? null : rawTokenActiveRate;
+  const agentRatePartial = rawAgentActiveRate === -1;
+  // Spec 128 D4: token prefix collision makes active-token count ambiguous → partial.
+  const tokenRatePartial = rawTokenActiveRate === -1 || tokenPrefixAmbiguous;
+  const agentActiveRate = agentRatePartial ? null : rawAgentActiveRate;
+  const tokenActiveRate = tokenRatePartial ? null : rawTokenActiveRate;
 
-    // Spec 128 Task 6: table coverage rate is only valid when scope is fully resolved.
-    // Open-ended scopes (prefix/wildcard) make the denominator incomplete → partial.
-    // Also: active > configured is impossible for same-population coverage → HR-4.
-    const tableRateRaw = (activeTableCount !== null && configuredTableCount > 0 && !hasOpenEndedTableScope)
-      ? pct(activeTableCount, configuredTableCount)
-      : null;
-    const tableRatePartial = hasOpenEndedTableScope || tableRateRaw === -1;
-    const tableRate = tableRatePartial ? null : tableRateRaw;
+  // Spec 128 Task 6: table coverage rate is only valid when scope is fully resolved.
+  // Open-ended scopes (prefix/wildcard) make the denominator incomplete → partial.
+  // Also: active > configured is impossible for same-population coverage → HR-4.
+  const tableRateRaw = (activeTableCount !== null && configuredTableCount > 0 && !hasOpenEndedTableScope)
+    ? pct(activeTableCount, configuredTableCount)
+    : null;
+  const tableRatePartial = hasOpenEndedTableScope || tableRateRaw === -1;
+  const tableRate = tableRatePartial ? null : tableRateRaw;
 
-    const usageOverview = {
-      agentCount,
-      activeAgentCount: activeAgentCount ?? null,
-      agentActiveRate,
-      agentActiveRatePartial: agentRatePartial,
-      configuredTokenCount: configuredTokens,
-      activeTokenCount: activeTokenCount ?? null,
-      tokenActiveRate,
-      tokenActiveRatePartial: tokenRatePartial,
-      tokenPrefixAmbiguous,
-      configuredTableCount,
-      activeTableCount: activeTableCount ?? null,
-      hasOpenEndedTableScope,
-      tableRate,
-      tableRatePartial,
-      calls: callStats.calls ?? null,
-      denied: callStats.denied ?? null,
-      p95LatencyMs: p95LatencyMs ?? null,
-      avgLatencyMs: callStats.avgLatencyMs ?? null,
-      metricsState: metricsUnavailable ? "unavailable" as const : "ok" as const
-    };
+  const usageOverview = {
+    agentCount,
+    activeAgentCount: activeAgentCount ?? null,
+    agentActiveRate,
+    agentActiveRatePartial: agentRatePartial,
+    configuredTokenCount: configuredTokens,
+    activeTokenCount: activeTokenCount ?? null,
+    tokenActiveRate,
+    tokenActiveRatePartial: tokenRatePartial,
+    tokenPrefixAmbiguous,
+    configuredTableCount,
+    activeTableCount: activeTableCount ?? null,
+    hasOpenEndedTableScope,
+    tableRate,
+    tableRatePartial,
+    calls: callStats.calls ?? null,
+    denied: callStats.denied ?? null,
+    p95LatencyMs: p95LatencyMs ?? null,
+    avgLatencyMs: callStats.avgLatencyMs ?? null,
+    metricsState: metricsUnavailable ? "unavailable" as const : "ok" as const
+  };
 
-    return {
-      ok: true,
-      data: {
-        windowHours: hours,
-        localAdminNotice: "local-admin mode; reviewer_identity is token-hash based until SSO/OIDC is enabled",
-        usageOverview,
-        popularTables,
-        tableStatsSource,
+  return {
+    ok: true,
+    data: {
+      windowHours: hours,
+      localAdminNotice: "local-admin mode; reviewer_identity is token-hash based until SSO/OIDC is enabled",
+      usageOverview,
+      popularTables,
+      tableStatsSource,
+      configChangesByAssetKind: configChangeByAssetKindMap,
+      // Compatibility payload for older clients / GOV-02 tests. UI must not drive from cards.
+      cards: {
+        calls: callStats.calls,
+        denied: callStats.denied,
+        errors: callStats.errors,
+        deniedRate: (callStats.denied !== null && callStats.calls !== null) ? pct(callStats.denied, callStats.calls) : null,
+        errorRate: (callStats.errors !== null && callStats.calls !== null) ? pct(callStats.errors, callStats.calls) : null,
+        p95LatencyMs: p95LatencyMs ?? null,
+        configuredAgentCount: agentCount,
+        activeTokenCount: activeTokenCount ?? null,
+        staleTokenCount: activeTokenCount !== null ? Math.max(0, configuredTokens - activeTokenCount) : null,
+        highDenialAgentCount: highDenialAgentCount ?? null,
+        brokenRoleCount: roles.filter((role) => role.status === "broken").length,
+        overBroadRoleCount: roles.filter((role) => role.status === "over_broad").length,
+        configChangeCount: changes,
         configChangesByAssetKind: configChangeByAssetKindMap,
-        // Compatibility payload for older clients / GOV-02 tests. UI must not drive from cards.
-        cards: {
-          calls: callStats.calls,
-          denied: callStats.denied,
-          errors: callStats.errors,
-          deniedRate: (callStats.denied !== null && callStats.calls !== null) ? pct(callStats.denied, callStats.calls) : null,
-          errorRate: (callStats.errors !== null && callStats.calls !== null) ? pct(callStats.errors, callStats.calls) : null,
-          p95LatencyMs: p95LatencyMs ?? null,
-          configuredAgentCount: agentCount,
-          activeTokenCount: activeTokenCount ?? null,
-          staleTokenCount: activeTokenCount !== null ? Math.max(0, configuredTokens - activeTokenCount) : null,
-          highDenialAgentCount: highDenialAgentCount ?? null,
-          brokenRoleCount: roles.filter((role) => role.status === "broken").length,
-          overBroadRoleCount: roles.filter((role) => role.status === "over_broad").length,
-          configChangeCount: changes,
-          configChangesByAssetKind: configChangeByAssetKindMap,
-          avgLatencyMs: callStats.avgLatencyMs ?? null,
-          agentCount,
-          activeAgentCount: activeAgentCount ?? null,
-          agentActiveRate,
-          configuredTokenCount: configuredTokens,
-          tokenActiveRate
-        },
-        ...questionKpi
-      }
+        avgLatencyMs: callStats.avgLatencyMs ?? null,
+        agentCount,
+        activeAgentCount: activeAgentCount ?? null,
+        agentActiveRate,
+        configuredTokenCount: configuredTokens,
+        tokenActiveRate
+      },
+      ...questionKpi
+    }
+  };
+}
+
+async function buildAgentsFullPayload(hours: number) {
+  const [config, windowStats, activeTokenCounts, p95ByUser, topDeniedByUser] = await Promise.all([
+    readAccessConfigCached(),
+    queryAgentWindowStats(hours),
+    queryAgentActiveTokenCounts(hours),
+    queryAgentP95LatencyMs(hours),
+    queryAgentTopDeniedReasons(hours)
+  ]);
+
+  const agents = (config.users ?? []).map((user) => {
+    const userId = user.id ?? "";
+    const stats = windowStats.get(userId);
+    const calls = stats?.calls ?? 0;
+    const denied = stats?.denied ?? 0;
+    const errors = stats?.errors ?? 0;
+    const resolvedRoles = resolveRoleIds(user);
+    const roleIds = resolvedRoles.ok ? resolvedRoles.roleIds : [];
+    return {
+      id: userId,
+      name: user.name ?? userId,
+      enabled: user.enabled !== false,
+      roleIds,
+      roleId: roleIds.length === 1 ? roleIds[0] : null,
+      calls,
+      denied,
+      errors,
+      deniedRate: pct(denied, calls),
+      avgLatencyMs: stats?.avg_latency_ms ?? 0,
+      p95LatencyMs: p95ByUser.get(userId) ?? 0,
+      lastSeen: stats?.last_seen ?? null,
+      activeTokenCount: activeTokenCounts.get(userId) ?? 0,
+      configuredTokenCount: user.tokens?.length ?? 0,
+      topDeniedReason: topDeniedByUser.get(userId) ?? null,
+      auditHref: `/admin/audit?user=${encodeURIComponent(userId)}`,
+      agentHref: `/admin/agents/${encodeURIComponent(userId)}`
     };
-  });
-
-  app.get<{ Querystring: { hours?: string } }>("/api/admin/governance/agents", async (request) => {
-    const hours = boundedHours(request.query.hours ?? String(DEFAULT_HOURS));
-    const [config, windowStats, activeTokenCounts, p95ByUser, topDeniedByUser] = await Promise.all([
-      readAccessConfig(),
-      queryAgentWindowStats(hours),
-      queryAgentActiveTokenCounts(hours),
-      queryAgentP95LatencyMs(hours),
-      queryAgentTopDeniedReasons(hours)
-    ]);
-
-    const agents = (config.users ?? []).map((user) => {
-      const userId = user.id ?? "";
-      const stats = windowStats.get(userId);
-      const calls = stats?.calls ?? 0;
-      const denied = stats?.denied ?? 0;
-      const errors = stats?.errors ?? 0;
-      const resolvedRoles = resolveRoleIds(user);
-      const roleIds = resolvedRoles.ok ? resolvedRoles.roleIds : [];
-      return {
-        id: userId,
-        name: user.name ?? userId,
-        enabled: user.enabled !== false,
-        roleIds,
-        roleId: roleIds.length === 1 ? roleIds[0] : null,
-        calls,
-        denied,
-        errors,
-        deniedRate: pct(denied, calls),
-        avgLatencyMs: stats?.avg_latency_ms ?? 0,
-        p95LatencyMs: p95ByUser.get(userId) ?? 0,
-        lastSeen: stats?.last_seen ?? null,
-        activeTokenCount: activeTokenCounts.get(userId) ?? 0,
-        configuredTokenCount: user.tokens?.length ?? 0,
-        topDeniedReason: topDeniedByUser.get(userId) ?? null,
-        auditHref: `/admin/audit?user=${encodeURIComponent(userId)}`,
-        agentHref: `/admin/agents/${encodeURIComponent(userId)}`
-      };
-    }).sort((a, b) => {
+  }).sort((a, b) => {
       if (b.calls !== a.calls) return b.calls - a.calls;
       const aSeen = a.lastSeen ?? "";
       const bSeen = b.lastSeen ?? "";
       return bSeen.localeCompare(aSeen);
     });
 
-    return { ok: true, data: { windowHours: hours, agents } };
+  return { ok: true, data: { windowHours: hours, agents } };
+}
+
+/**
+ * REQ-0159 SC-03 — 显式排行投影：只查排行所需数据，**跳过**
+ * queryAgentP95LatencyMs 与 queryAgentTopDeniedReasons（前端排行不消费）。
+ * 排序键仍为窗口内 calls（同现网），TopN lean 行。
+ */
+async function buildAgentsRankPayload(hours: number, limit: number) {
+  const [config, windowStats] = await Promise.all([
+    readAccessConfigCached(),
+    queryAgentWindowStats(hours)
+  ]);
+
+  const agents = (config.users ?? []).map((user) => {
+    const userId = user.id ?? "";
+    const stats = windowStats.get(userId);
+    return {
+      id: userId,
+      name: user.name ?? userId,
+      calls: stats?.calls ?? 0,
+      lastSeen: stats?.last_seen ?? null,
+      agentHref: `/admin/agents/${encodeURIComponent(userId)}`
+    };
+  }).sort((a, b) => {
+    if (b.calls !== a.calls) return b.calls - a.calls;
+    const aSeen = a.lastSeen ?? "";
+    const bSeen = b.lastSeen ?? "";
+    return bSeen.localeCompare(aSeen);
+  }).slice(0, limit);
+
+  return { ok: true, data: { windowHours: hours, agents } };
+}
+
+export function registerGovernanceObservabilityRoutes(app: FastifyInstance): void {
+  app.get<{ Querystring: { hours?: string } }>("/api/admin/governance/overview", async (request) => {
+    const hours = boundedHours(request.query.hours ?? String(DEFAULT_HOURS));
+    const scope = await governanceCacheScope();
+    const run = await overviewCache.run(`${scope}:overview:${hours}`, () => buildOverviewPayload(hours));
+    return run.response;
+  });
+
+  app.get<{ Querystring: { hours?: string; limit?: string; projection?: string } }>("/api/admin/governance/agents", async (request) => {
+    const hours = boundedHours(request.query.hours ?? String(DEFAULT_HOURS));
+    const scope = await governanceCacheScope();
+    // REQ-0159 — 无参（无 limit／无 projection=rank）保持全量（Spec 189 守恒，SC-10）。
+    // 仅显式 limit 且／或 projection=rank 走排行投影（SC-03）。
+    const rawLimit = request.query.limit === undefined ? NaN : Number(request.query.limit);
+    const limitGiven = Number.isFinite(rawLimit);
+    const rankMode = request.query.projection === "rank" || limitGiven;
+    if (rankMode) {
+      const rankLimit = Math.min(
+        Math.max(Math.floor(limitGiven ? rawLimit : AGENT_RANK_LIMIT_DEFAULT), 1),
+        AGENT_RANK_LIMIT_MAX
+      );
+      const run = await agentsRankCache.run(
+        `${scope}:agents:rank:${rankLimit}:${hours}`,
+        () => buildAgentsRankPayload(hours, rankLimit)
+      );
+      return run.response;
+    }
+    const run = await agentsFullCache.run(`${scope}:agents:full:${hours}`, () => buildAgentsFullPayload(hours));
+    return run.response;
   });
 
   app.get<{ Querystring: { hours?: string } }>("/api/admin/governance/roles", async (request) => {
@@ -1012,41 +1118,9 @@ export function registerGovernanceObservabilityRoutes(app: FastifyInstance): voi
 
   app.get<{ Querystring: { hours?: string } }>("/api/admin/governance/tokens", async (request) => {
     const hours = boundedHours(request.query.hours ?? String(DEFAULT_HOURS));
-    const [config, lastUsedByPrefix, activePrefixes, callCountsByPrefix] = await Promise.all([
-      readAccessConfig(),
-      queryTokenLastUsedMap(),
-      queryActiveTokenPrefixes(hours),
-      queryTokenCallCounts(hours)
-    ]);
-
-    const tokens = (config.users ?? []).flatMap((user) => (user.tokens ?? []).map((token) => {
-      const prefix = canonicalTokenPrefix(token.hash);
-      const lastUsed = lookupLastUsed(lastUsedByPrefix, token.hash);
-      const activeInWindow = isActivePrefix(activePrefixes, token.hash);
-      const calls = lookupTokenCalls(callCountsByPrefix, token.hash);
-      return {
-        agentId: user.id ?? "",
-        label: token.label ?? "unnamed-token",
-        tokenHashPrefix: prefix,
-        lastUsed,
-        calls,
-        activeInWindow,
-        // Deprecated twin kept for one release; UI/tests must read activeInWindow.
-        activeInLast7d: activeInWindow,
-        configured: true,
-        stale: !activeInWindow,
-        auditHref: `/admin/audit?user=${encodeURIComponent(user.id ?? "")}`
-      };
-    }))
-      .sort((a, b) => {
-        if (b.calls !== a.calls) return b.calls - a.calls;
-        const aUsed = a.lastUsed ?? "";
-        const bUsed = b.lastUsed ?? "";
-        return bUsed.localeCompare(aUsed);
-      })
-      .slice(0, TOKEN_SUMMARY_LIMIT);
-
-    return { ok: true, data: { windowHours: hours, tokens } };
+    const scope = await governanceCacheScope();
+    const run = await tokensCache.run(`${scope}:tokens:${hours}`, () => buildTokensPayload(hours));
+    return run.response;
   });
 
   app.get<{ Querystring: { hours?: string } }>("/api/admin/governance/denials", async (request) => {
@@ -1093,4 +1167,42 @@ export function registerGovernanceObservabilityRoutes(app: FastifyInstance): voi
       return { ok: true, data: { windowHours: hours, reasonCounts: [], topTools: [], topSources: [], trend: [] } };
     }
   });
+}
+
+async function buildTokensPayload(hours: number) {
+  const [config, lastUsedByPrefix, activePrefixes, callCountsByPrefix] = await Promise.all([
+    readAccessConfigCached(),
+    queryTokenLastUsedMap(),
+    queryActiveTokenPrefixes(hours),
+    queryTokenCallCounts(hours)
+  ]);
+
+  const tokens = (config.users ?? []).flatMap((user) => (user.tokens ?? []).map((token) => {
+    const prefix = canonicalTokenPrefix(token.hash);
+    const lastUsed = lookupLastUsed(lastUsedByPrefix, token.hash);
+    const activeInWindow = isActivePrefix(activePrefixes, token.hash);
+    const calls = lookupTokenCalls(callCountsByPrefix, token.hash);
+    return {
+      agentId: user.id ?? "",
+      label: token.label ?? "unnamed-token",
+      tokenHashPrefix: prefix,
+      lastUsed,
+      calls,
+      activeInWindow,
+      // Deprecated twin kept for one release; UI/tests must read activeInWindow.
+      activeInLast7d: activeInWindow,
+      configured: true,
+      stale: !activeInWindow,
+      auditHref: `/admin/audit?user=${encodeURIComponent(user.id ?? "")}`
+    };
+  }))
+    .sort((a, b) => {
+      if (b.calls !== a.calls) return b.calls - a.calls;
+      const aUsed = a.lastUsed ?? "";
+      const bUsed = b.lastUsed ?? "";
+      return bUsed.localeCompare(aUsed);
+    })
+    .slice(0, TOKEN_SUMMARY_LIMIT);
+
+  return { ok: true, data: { windowHours: hours, tokens } };
 }

@@ -72,14 +72,8 @@ type OverviewResponse = {
 type AgentRow = {
   id: string;
   name: string;
-  enabled: boolean;
-  roleId: string | null;
   calls: number;
-  avgLatencyMs: number;
   lastSeen: string | null;
-  activeTokenCount: number;
-  configuredTokenCount: number;
-  auditHref: string;
   agentHref: string;
 };
 
@@ -247,25 +241,34 @@ export function GovernanceOverview() {
   };
 
   const accessEnabled = view === "access";
+  // REQ-0159 SC-02 — 本页四条 query 的短 staleTime：同窗暖回 0 请求；
+  // 不做全局 QueryClient 策略（Spec 非目标）。
+  const USAGE_STALE_TIME_MS = 60_000;
   const overviewQuery = useQuery({
     queryKey: ["admin", "governance", "overview", hours],
     queryFn: () => apiGet<OverviewResponse>(`/api/admin/governance/overview?hours=${hours}`),
-    enabled: accessEnabled
+    enabled: accessEnabled,
+    staleTime: USAGE_STALE_TIME_MS
   });
+  // REQ-0159 SC-03 — agents 必须带显式排行投影（limit=10 且 projection=rank），
+  // 服务端跳过 p95／topDenied 重查询；无参全量接口不在此消费。
   const agentsQuery = useQuery({
-    queryKey: ["admin", "governance", "agents", hours],
-    queryFn: () => apiGet<{ agents: AgentRow[] }>(`/api/admin/governance/agents?hours=${hours}`),
-    enabled: accessEnabled
+    queryKey: ["admin", "governance", "agents", hours, "rank", RANK_LIMIT],
+    queryFn: () => apiGet<{ agents: AgentRow[] }>(`/api/admin/governance/agents?hours=${hours}&limit=${RANK_LIMIT}&projection=rank`),
+    enabled: accessEnabled,
+    staleTime: USAGE_STALE_TIME_MS
   });
   const tokensQuery = useQuery({
     queryKey: ["admin", "governance", "tokens", hours],
     queryFn: () => apiGet<{ tokens: TokenRow[] }>(`/api/admin/governance/tokens?hours=${hours}`),
-    enabled: accessEnabled
+    enabled: accessEnabled,
+    staleTime: USAGE_STALE_TIME_MS
   });
   const interfaceQuery = useQuery({
     queryKey: ["admin", "ui-usage", hours],
     queryFn: () => apiGet<InterfaceUsageResponse>(`/api/admin/ui-usage/overview?hours=${hours}`),
-    enabled: view === "interface"
+    enabled: view === "interface",
+    staleTime: USAGE_STALE_TIME_MS
   });
 
   const overview = overviewQuery.data;
@@ -320,6 +323,9 @@ export function GovernanceOverview() {
   );
 
   const windowText = windowLabel(hours);
+
+  // REQ-0159 E4 — 三接口任一失败时的可读失败态。
+  const accessStatsFailed = overviewQuery.isError || agentsQuery.isError || tokensQuery.isError;
 
   const agentCardState = assetCardState(assetLoaded, usage?.activeAgentCount, Boolean(usage?.agentActiveRatePartial));
   const tokenCardState = assetCardState(
@@ -496,7 +502,14 @@ export function GovernanceOverview() {
         />
       ) : null}
 
-      {view === "access" ? <>
+      {/* REQ-0159 E3／SC-09 — statsReady 前诚实 loading：不把首帧三卡
+          unavailable／空排行「暂无调用」当最终态；stats-time 保持「未知」。 */}
+      {view === "access" ? (
+        accessStatsFailed ? (
+          <p className="pl-notice" data-testid="governance-stats-error">使用概况暂时无法统计。</p>
+        ) : !statsReady ? (
+          <p className="pl-notice" role="status" data-testid="governance-stats-loading">正在统计使用情况。</p>
+        ) : <>
       <p className="text-sm text-fg-muted">
         调用是否报错、被拒绝或变慢，到调用监控查看。{" "}
         <Link className="pl-link" to="/ops/calls?range=24h" data-testid="usage-call-monitor-link">
@@ -639,7 +652,7 @@ export function GovernanceOverview() {
           />
         </section>
       </div>
-      </> : null}
+      </>) : null}
       </div>
     </div>
   );
