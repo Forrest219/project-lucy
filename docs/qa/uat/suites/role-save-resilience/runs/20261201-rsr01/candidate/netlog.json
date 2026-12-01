@@ -1,0 +1,38 @@
+[
+  {
+    "at": 1796122412163,
+    "url": "/api/admin/roles/rsr_role_edited",
+    "status": 200,
+    "timing": "total;dur=887.3, builds;desc=0"
+  },
+  {
+    "at": 1796122425573,
+    "url": "/api/admin/roles/rsr_role_edited",
+    "status": 200,
+    "timing": "total;dur=1540.7, builds;desc=0"
+  },
+  {
+    "at": 1796122428282,
+    "url": "/api/admin/roles/rsr_role_edited",
+    "status": 200,
+    "timing": "total;dur=882.2, builds;desc=0"
+  },
+  {
+    "at": 1796122431319,
+    "url": "/api/admin/roles/rsr_role_edited",
+    "status": 200,
+    "timing": "total;dur=2604.7, builds;desc=0"
+  },
+  {
+    "at": 1796122433314,
+    "url": "/api/admin/roles/rsr_role_edited",
+    "status": 200,
+    "timing": "total;dur=1866.7, builds;desc=0"
+  },
+  {
+    "at": 1796122438621,
+    "url": "/api/admin/roles/rsr_role_edited",
+    "status": 200,
+    "timing": "total;dur=888.0, builds;desc=0"
+  }
+]

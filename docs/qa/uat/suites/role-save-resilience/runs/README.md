@@ -1,7 +1,15 @@
 # Runs — UAT-SUITE-ROLE-SAVE-RESILIENCE
 
+- [20261201-1900-rsr06](20261201-1900-rsr06.md) — RSR-06（候选 `63ed5f98-dirty`）：跨进程诊断回查 PASS（旧 processRunId 19 条可查、限量/脱敏/边界成立）。
+- [20261201-1900-rsr05](20261201-1900-rsr05.md) — RSR-05：授权/拒绝双向、撤权跨切换零泄漏、目录代次推进后映射可用，四 Phase PASS；F-R1-1 未复现。
+- [20261201-1900-rsr04](20261201-1900-rsr04.md) — RSR-04：KTX SIGKILL 11.2s 原位恢复＋3 连贯金样；持续失败按范围记账（-32003 upstream）、零摘流；释放真恢复。PASS。
+- [20261201-1900-rsr02](20261201-1900-rsr02.md) — RSR-02 A/B/C（RACS 对象版本协议）：预览不改权、处理中 `terminal_pending`、同 ID 不可重入/冲突/replay、回执扣留后浏览器渲染真实结果。PASS。
+- [20261201-1900-rsr01](20261201-1900-rsr01.md) — RSR-01（事故栈 `f5f2eb95` 自然臂 3 轮）：27×503 `DISPLAY_SNAPSHOT_BUSY`＋14×403 合法 MCP 同事故签名复现；候选同参数零 503 反例成立；finding F-R1-1 间歇性登记。PASS。
+- [20261201-1900-r0-recal](20261201-1900-r0-recal.md) — RSR-R0 重校：候选镜像重建（`9bd40f65d77d`/`63ed5f98-dirty`）＋事故卷 audit.sqlite 修复后两栈就绪；60s 采样 7 通道 100%＋浏览器 6 步 0 failures。PASS。
 - [20261130-2400-rsrr03](20261130-2400-rsrr03.md) — RSR-03 三臂（候选 `d4395934`/dirty）：臂 1 调度迟到 PASS＋findings、臂 3 构建迟到 PASS、臂 2 越窗子断言 BLOCKED（注入器天花板）；事故镜像 `f5f2eb95` 与事故栈 `lucy-rsr-incident` 就绪未回放。
 - [20261130-2330-r0](20261130-2330-r0.md) — RSR-R0 校准（候选臂 `project-lucy:rsr-20261130`，`d4395934`/dirty）：target-3m PASS、纯 MCP 金样与工具级拒绝/对照双向成立、前台 Chrome 可操作、空闲 60s 采样零 503。RSR-01～06 当时尚未开跑。
+
+> 2026-12-01 全必做用例跑毕，REQ-0141 功能合同收口（S5），收口记录 `docs/reviews/2026-12-01-req0141-s5-closure.md`。
 
 
 ## 证据清单

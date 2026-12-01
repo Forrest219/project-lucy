@@ -1,0 +1,12 @@
+{"at":"2026-12-01T11:13:15.103Z","step":"hold-armed","status":400}
+{"at":"2026-12-01T11:13:16.428Z","step":"degraded-read","status":200,"state":null,"reason":null}
+{"at":"2026-12-01T11:13:19.437Z","step":"hold-released"}
+{"at":"2026-12-01T11:13:50.252Z","step":"hold-armed","status":200}
+{"at":"2026-12-01T11:13:51.410Z","step":"degraded-read","status":200,"state":null,"reason":null}
+{"at":"2026-12-01T11:13:54.422Z","step":"hold-released"}
+{"at":"2026-12-01T11:13:54.430Z","step":"diag-before-restart","status":200,"n":10,"processRunIds":["28e99007-a4b8-446e-8077-fcdf5ad84ab2"],"sample":"{\"ts\":\"2026-12-01T11:11:28.690Z\",\"tsMs\":1796123488690,\"processRunId\":\"28e99007-a4b8-446e-8077-fcdf5ad84ab2\",\"kind\":\"role_save\",\"faultDomain\":\"role_save\",\"requestId\":\"req-de\",\"operationId\":\"cfa7e517-6db8-4bcf-890e-36665c0cbceb\",\"roleId\":\"rsr_role_edited\",\"origin\":\"admin_roles_patch\",\"outcome\":\"commit"}
+{"at":"2026-12-01T11:13:54.551Z","step":"kill-main-node","pid":"12097"}
+{"at":"2026-12-01T11:13:57.600Z","step":"process-replacement","healthy":true}
+{"at":"2026-12-01T11:14:02.618Z","step":"diag-after-restart","status":200,"total":30,"processRunIds":["28e99007-a4b8-446e-8077-fcdf5ad84ab2","5165771d-a2df-4fa7-ba58-a4fb0098b145"],"oldRunIdStillQueryable":true,"oldEventCount":19,"oldEventSample":"{\"ts\":\"2026-12-01T11:11:28.690Z\",\"tsMs\":1796123488690,\"processRunId\":\"28e99007-a4b8-446e-8077-fcdf5ad84ab2\",\"kind\":\"role_save\",\"faultDomain\":\"role_save\",\"requestId\":\"req-de\",\"operationId\":\"cfa7e517-6db8-4bcf-890e-36665c0cbceb\",\"roleId\":\"rsr_role_edited\",\"origin\":\"admin_roles_patch\",\"outcome\":\"committed\",\"timingsMs\":{\"verifyMs\":444.3,\"compileMs\":302","sanitizationCheck":"clean","orderedByTime":true}
+{"at":"2026-12-01T11:14:02.625Z","step":"limit-bound","requested":5,"returned":5}
+{"at":"2026-12-01T11:14:02.628Z","step":"non-admin-denied","status":401,"head":"{\"ok\":false,\"error\":{\"code\":\"AUTH_REQUIRED\",\"message\":\"需要登录\"}}"}

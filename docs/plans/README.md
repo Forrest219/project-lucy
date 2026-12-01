@@ -10,7 +10,7 @@ This directory stores repository-level implementation plans that are not scoped 
 | [治理列表第一页打开 Plan](lucy-20261201-admin-list-first-page-plan.md) | REQ-0145，S3｜v1.0。终稿已确权；开发授权已获得（委托人 2026-12-01 明示「授权」）。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261201-admin-list-first-page-spec.md) · [场景 UAT](../qa/uat/suites/admin-list-first-page/suite.md)。 |
 | [配置写入在途限额 Plan](lucy-20261201-config-write-admission-plan.md) | REQ-0144，S1｜v0.1 草案。终稿未确权。未获开发授权。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261201-config-write-admission-spec.md) · [场景 UAT](../qa/uat/suites/config-write-admission/suite.md)。 |
 | [授权写入不拖死进程 Plan](lucy-20261201-authorization-write-liveness-plan.md) | REQ-0143，S1｜v0.2 修订草案。终稿未确权。未获开发授权。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261201-authorization-write-liveness-spec.md) · [场景 UAT](../qa/uat/suites/authorization-write-liveness/suite.md)。 |
-| [角色权限保存期间的主路径可用性与自愈归因 Plan](lucy-20261130-role-save-resilience-plan.md) | REQ-0141，S3｜v1.0。开发授权已获得（委托人 2026-11-30 明示「授权 REQ-0141」，同批终稿确权）。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261130-role-save-resilience-spec.md) · [场景 UAT](../qa/uat/suites/role-save-resilience/suite.md)。 |
+| [角色权限保存期间的主路径可用性与自愈归因 Plan](lucy-20261130-role-save-resilience-plan.md) | REQ-0141，S5｜v1.1。功能合同收口（2026-12-01，SC-01–06 全部挂证，收口记录见 reviews）。≠ 可上线。[Spec](../specs/lucy-20261130-role-save-resilience-spec.md) · [场景 UAT](../qa/uat/suites/role-save-resilience/suite.md)。 |
 | [Target-3M 规模基线扩档基建 Plan（MVP）](lucy-20261130-target-3m-scale-perf-test-infra-plan.md) | REQ-0138（P0，测试基建）。**S5｜功能合同已收口**｜v1.0；2C／2Gi 无 RELAX check／ensure PASS；≠ 消费者 UAT PASS；≠ 可上线。[收口](../reviews/2026-11-30-req0138-s5-closure-record.md) · 配对 [Spec](../specs/lucy-20261130-target-3m-scale-perf-test-infra-spec.md)。 |
 | [WebUI 大目录 Role 配置防卡死与 N+1 消除 Plan](lucy-20261130-large-catalog-role-config-ui-perf-plan.md) | REQ-0131（P0）。S3-in-progress｜v1.0；**开发授权已获得**（2026-11-30）；Task 1–4 实现中；`UAT-PDS-08`（NOT RUN；缺 `target-3m`＝BLOCKED）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线。配对 [Spec](../specs/lucy-20261130-large-catalog-role-config-ui-perf-spec.md)。 |
 | [大目录配置写期间 WebUI 零 503 与目录 I/O 降噪 Plan](lucy-20261130-write-window-zero-503-and-io-relief-plan.md) | REQ-0132（P0）。S3｜v1.0；终稿已确权＋**开发授权已获得**（2026-11-30）；Task 1–5 实现进行中；`UAT-SUITE-WRITE-WINDOW-ZERO-503` NOT RUN；≠ 功能合同收口；≠ UAT PASS；≠ 可上线。配对 [Spec](../specs/lucy-20261130-write-window-zero-503-and-io-relief-spec.md)。 |
@@ -254,3 +254,12 @@ e Lucy 202608 Enterprise Governance & Observability iteration across Admin, Trac
 | 文档 | 现值 |
 |---|---|
 | [lucy-20261120-semantic-read-write-settle-plan.md](lucy-20261120-semantic-read-write-settle-plan.md) | v1.0。Codex CLI终稿确权及代码终审通过；增量开发授权已获得；功能合同收口（本机自动化与真实Docker）；远端CI未执行；30分钟组合结果独立登记；不入核心分母；≠ 整套UAT PASS；≠ 可上线。 |
+
+
+## S3 非 Docker／并行收口批次（2026-12-01）
+
+| 文档 | 现值 |
+|---|---|
+| [lucy-20261201-s3-parallel-closure-multi-agent-plan.md](lucy-20261201-s3-parallel-closure-multi-agent-plan.md) | v1.1。S3 六条需求 4-Wave 并行收口编排；Wave 1 已过 Review Gate R1（`docs/reviews/2026-12-01-s3-wave1-coder-review.md`）；Wave 2 Docker 轨待环境窗口；≠ 功能合同收口；≠ UAT PASS；≠ 可上线。 |
+| [lucy-20261201-req0145-0141-multi-agent-parallel-plan.md](lucy-20261201-req0145-0141-multi-agent-parallel-plan.md) | v1.0 编排草案。REQ-0145／REQ-0141 双线泳道并行收口至 S5 的编排计划；执行状态以配对功能 Spec 与本批次执行记录为准；≠ 功能合同收口；≠ UAT PASS；≠ 可上线。 |
+| [lucy-20261201-s3-nondocker-wave-plan.md](lucy-20261201-s3-nondocker-wave-plan.md) | v1.0。Wave 2 Docker 轨前的非 Docker 开发批次（REQ-0141 注入器扩展／探针 timing 透出／冻结参数断言＋Spec 状态对齐＋全量 lint）＋Coder Review Gate；T1/T2 已完成；≠ 功能合同收口；≠ UAT PASS；≠ 可上线。 |
