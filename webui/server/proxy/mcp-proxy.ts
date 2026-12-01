@@ -83,6 +83,7 @@ import { isControlPlaneTool } from "../ops/control-plane.js";
 import { invokeOpsTool, opsToolDescriptors } from "../ops/ops-tools.js";
 import { listSources } from "../semantic-layer.js";
 import { detectStandaloneOverlayConflicts } from "../semantic-overlay-lifecycle.js";
+import { SEMANTIC_EXECUTION_STALE_MESSAGE, SEMANTIC_EXECUTION_STALE_REASON } from "../semantic-execution-settle.js";
 import { readCatalogYaml } from "../catalog-yaml-cache.js";
 import { caliberBindingsPath, loadContentPaths } from "../paths.js";
 import {
@@ -6297,7 +6298,11 @@ async function buildDenialRepairPayload(
         : null;
       const repeatText = tracked.repeated ? ` ${REPEAT_REJECTION_HINT}` : "";
       const namedTableDenial = errorMsg.startsWith("explicit_table_required:") && errorMsg !== "explicit_table_required:<empty>";
-      const visibleDenial = namedTableDenial
+      // REQ-0148 — 问数面拦截的用户可见文案（术语已登记：新口径尚未装载到问数面）。
+      const semanticStaleDenial = errorMsg === SEMANTIC_EXECUTION_STALE_REASON;
+      const visibleDenial = semanticStaleDenial
+        ? `Access denied: ${SEMANTIC_EXECUTION_STALE_MESSAGE}${repeatText}`
+        : namedTableDenial
         ? `${(denial?.text ?? " 该资产需管理员逐表授权。").trimStart()}${repeatText}`
         : `Access denied: ${errorMsg}${denial?.text ?? ""}${unknownTool?.text ?? ""}${repeatText}`;
       const responseBody = JSON.stringify({

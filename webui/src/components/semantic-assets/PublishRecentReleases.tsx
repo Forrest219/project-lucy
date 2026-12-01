@@ -2,11 +2,14 @@ import { Link } from "react-router-dom";
 import {
   changeScopeTextFor,
   formatPublishHistoryTs,
+  indexActivationStateFor,
   reindexLabelFor,
+  semanticExecutionStateFor,
   statusLabelFor,
   triggerLabelFor
 } from "../../lib/publishHistoryLabels";
 import type { SemanticAssetReleaseRecord } from "../../lib/types";
+import { StatusPill } from "../ui/StatusPill";
 
 /**
  * Spec `lucy-20261030-publish-workbench-three-column-spec.md` §4.3 — the right
@@ -31,20 +34,19 @@ type ActivationState = {
   tone: "success" | "warning";
 };
 
-const ACTIVATION_TONE_CLASS: Record<ActivationState["tone"], string> = {
-  success: "border-success-strong bg-success-soft text-success-strong",
-  warning: "border-warning-strong bg-warning-soft text-warning-strong"
-};
-
 /**
  * The pipeline status and the activation evidence are TWO dimensions: `status`
  * says what the attempt did, `activationStatus` says whether the content is
  * proven live. A legacy `published` record carries no activation proof, so it
  * stays 待确认 — it is never upgraded to 已生效 by this column.
+ *
+ * REQ-0148 — the index fact and the execution-runtime fact are TWO separate
+ * pills, both rendered with the same StatusPill as /admin/agents. The index
+ * pill only ever says 索引已生效 — never a standalone 已生效.
  */
 function activationStateFor(record: SemanticAssetReleaseRecord): ActivationState {
   if (record.activationStatus === "confirmed" && record.status === "published") {
-    return { text: "已生效", tone: "success" };
+    return { text: "索引已生效", tone: "success" };
   }
   return { text: "生效状态待确认", tone: "warning" };
 }
@@ -113,6 +115,7 @@ export function PublishRecentReleases(props: PublishRecentReleasesProps) {
         <ul className="list-none p-0 mt-2" data-testid="publish-recent-releases-list">
           {records.map((record) => {
             const activation = activationStateFor(record);
+            const execution = semanticExecutionStateFor(record);
             return (
               <li
                 key={record.id}
@@ -124,15 +127,27 @@ export function PublishRecentReleases(props: PublishRecentReleasesProps) {
                   <span className="text-sm text-fg-default">
                     {formatPublishHistoryTs(record.createdAt)}
                   </span>
-                  <span className="rounded-pill border border-border-default px-2 py-0.5 text-xs text-fg-default">
+                  <StatusPill tone="neutral" variant="soft" size="xs">
                     {statusLabelFor(record)}
-                  </span>
-                  <span
-                    className={`rounded-pill border px-2 py-0.5 text-xs ${ACTIVATION_TONE_CLASS[activation.tone]}`}
+                  </StatusPill>
+                  <StatusPill
+                    tone={activation.tone}
+                    variant="soft"
+                    size="xs"
                     data-testid="publish-recent-release-activation"
                   >
                     {activation.text}
-                  </span>
+                  </StatusPill>
+                  {execution ? (
+                    <StatusPill
+                      tone={execution.tone}
+                      variant="soft"
+                      size="xs"
+                      data-testid="publish-recent-release-semantic-execution"
+                    >
+                      {execution.text}
+                    </StatusPill>
+                  ) : null}
                 </div>
                 <p className="mt-1 text-sm text-fg-default">{changeScopeTextFor(record)}</p>
                 <p className="mt-1 text-xs text-fg-muted">

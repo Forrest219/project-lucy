@@ -113,6 +113,11 @@ import { recordConfigChange } from "./admin/audit.js";
 import { isSemanticLayerJunkName } from "./semantic-layer-junk";
 import { sanitizeSemanticSourceYaml } from "./semantic-overlay-sanitize";
 import {
+  computeSemanticExecutionSets,
+  type SemanticExecutionFileText
+} from "./semantic-execution-defs.js";
+import { settleSemanticExecution } from "./semantic-execution-settle.js";
+import {
   checkColumnTypeContract,
   evaluatePublishGate,
   validatePublishExemption,
@@ -384,6 +389,23 @@ export type SemanticAssetReleaseRecord = {
    * Public projections must say 生效待确认 while this is true.
    */
   terminalAuditPending?: boolean;
+  /**
+   * REQ-0148 — 问数面装载状态，与 activationStatus 并列（不写进 confirmed）。
+   * 缺字段的旧记录读作 unknown（对外显示问数面未核验）。
+   */
+  semanticExecutionStatus?: "unconfirmed" | "confirmed" | "failed" | "unknown";
+  /** REQ-0148 — 问数面装载结算的窗口与确认集事实。缺省表示旧记录。 */
+  semanticExecution?: {
+    changedSources: string[];
+    describedSources: string[];
+    describedTotal: number;
+    readbackTruncated?: boolean;
+    reloadRequestId?: string;
+    windowStartedAt?: string;
+    windowFinishedAt?: string;
+    lastAttemptAt?: string;
+    detail?: string;
+  };
   /** L25-15 — force rebuild when the batch's semantic deletion set is non-empty. */
   reindexMode?: "incremental" | "force";
   recoveryJournalId?: string;
@@ -4069,6 +4091,21 @@ export async function publishSemanticAssets(
   // of what the original content was — a partial publish that nobody can roll
   // back. On failure the journal is restored in reverse order.
   const releaseFiles: SemanticAssetReleaseFile[] = [];
+  // REQ-0148 — 写盘前抓取受影响文件的盘面原文，作为「发布前口径」。
+  // 确认集按单源度量定义比较（Schema Manifest 条目与独立源文件都参加），
+  // 不使用 changedSources 整表名单，也不用整文件哈希。
+  const executionBeforeFiles: SemanticExecutionFileText[] = [];
+  for (const file of snapshot.files) {
+    if (!file.targetPath.startsWith("semantic-layer/")) continue;
+    const text = await readExistingTextOrEmpty(projectRoot, file.targetPath);
+    executionBeforeFiles.push({ targetPath: file.targetPath, text: text.length > 0 ? text : null });
+  }
+  const executionSets = computeSemanticExecutionSets(
+    executionBeforeFiles,
+    snapshot.files
+      .filter((file) => file.targetPath.startsWith("semantic-layer/"))
+      .map((file) => ({ targetPath: file.targetPath, text: file.content }))
+  );
   let promoteFailed = false;
   let recoveryJournalId: string | null = null;
   try {
@@ -4548,6 +4585,30 @@ export async function publishSemanticAssets(
         // index ran, the newer evidence wins and this attempt is marked
         // uncertain instead of overwriting it.
         await commitPublishConsumptionEvidence(projectRoot, attemptId, releaseId, consumption);
+        // REQ-0148 — 正式发布终态：索引确认之后自动装载一次执行层。
+        // 重载窗从停止前握到内部读回结束；失败只留下问数面失败，不把索引
+        // 打回未确认，也不回滚已发布 YAML。无定义且无描述变化时不重载。
+        if (executionSets.changed.length > 0 || executionSets.described.length > 0) {
+          try {
+            await settleSemanticExecution({
+              projectRoot,
+              releaseId,
+              actor,
+              trigger: "publish",
+              changed: executionSets.changed,
+              acceptedBySource: executionSets.acceptedBySource,
+              described: executionSets.described,
+              describedTotal: executionSets.describedTotal,
+              readbackTruncated: executionSets.readbackTruncated,
+              updateReleaseRecord
+            });
+          } catch (settleError) {
+            console.error(
+              `[lucy-semantic] release ${releaseId} semantic execution settlement threw:`,
+              settleError instanceof Error ? settleError.message : settleError
+            );
+          }
+        }
       } else {
         await updateReleaseRecord(projectRoot, releaseId, {
           activationStatus: "unconfirmed",

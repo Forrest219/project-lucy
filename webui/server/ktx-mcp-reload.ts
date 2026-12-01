@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { createConnection } from "node:net";
 import { KtxCliError } from "./ktx.js";
 import { resetExecutionRuntimeProbeForTests } from "./admin/mcp-runtime.js";
-import { acquireMcpReloadWindow, awaitReloadDeadline, remainingReloadMs } from "./runtime/mcp-process-work.js";
+import { acquireMcpReloadWindow, awaitReloadDeadline, remainingReloadMs, type McpReloadLease } from "./runtime/mcp-process-work.js";
 
 type ExecFileImpl = typeof execFile;
 
@@ -19,6 +19,11 @@ export type ReloadKtxMcpOptions = {
   deadlineAt?: number;
   connectionId?: string;
   verifyLoaded?: (deadlineAt: number) => Promise<boolean>;
+  /**
+   * REQ-0148 — 由调用方（语义装载结算）预先持有的重载窗租约。提供时本函数
+   * 不再自行 acquire／drain／release：重载窗从调用方停止前一直握到内部读回结束。
+   */
+  leaseOverride?: McpReloadLease;
 };
 
 let reloadChain: Promise<unknown> = Promise.resolve();
@@ -112,12 +117,18 @@ async function reloadKtxMcpExecutionRuntimeUnqueued(
   const token = process.env.KTX_INTERNAL_TOKEN?.trim() || process.env.KTX_MCP_TOKEN?.trim();
   try {
     remainingReloadMs(deadlineAt);
-    lease = acquireMcpReloadWindow(`cli-${randomUUID()}`, deadlineAt);
-    const drainMs = Math.min(20_000, Number(process.env.LUCY_KTX_RELOAD_DRAIN_TIMEOUT_MS) || 20_000);
-    if (!await lease.waitForIdle(Math.min(drainMs, remainingReloadMs(deadlineAt)))) {
-      return { status: "failed", detail: "执行层重载等待在途查询结束超时；未停止执行层，请待原查询结束后重试" };
+    const leaseOverride = options.leaseOverride;
+    if (leaseOverride) {
+      // 结算函数已持有重载窗并完成排空；只借用其断言，不重复 acquire。
+      lease = leaseOverride;
+    } else {
+      lease = acquireMcpReloadWindow(`cli-${randomUUID()}`, deadlineAt);
+      const drainMs = Math.min(20_000, Number(process.env.LUCY_KTX_RELOAD_DRAIN_TIMEOUT_MS) || 20_000);
+      if (!await lease.waitForIdle(Math.min(drainMs, remainingReloadMs(deadlineAt)))) {
+        return { status: "failed", detail: "执行层重载等待在途查询结束超时；未停止执行层，请待原查询结束后重试" };
+      }
+      lease.assertCanProceed();
     }
-    lease.assertCanProceed();
     const configuration = options.verifyLoaded ? null : await (async () => {
       const { readProject } = await import("./project.js");
       const evidence = await import("./mcp-runtime-state.js");
@@ -192,7 +203,9 @@ async function reloadKtxMcpExecutionRuntimeUnqueued(
     const detail = error instanceof Error ? error.message : String(error);
     return { status: "failed", detail: scrubSecrets(detail) };
   } finally {
-    lease?.release(); // Runs on ACTUAL settlement, never on caller Promise.race timeout.
+    if (!options.leaseOverride) {
+      lease?.release(); // Runs on ACTUAL settlement, never on caller Promise.race timeout.
+    }
   }
 }
 

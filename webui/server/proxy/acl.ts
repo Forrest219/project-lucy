@@ -4044,6 +4044,39 @@ export async function authorizeAndRewrite(
       }
     }
 
+    // REQ-0148 — SEMANTIC_EXECUTION_STALE 源级拦截：失败期间，本次度量定义
+    // 有变的源不返回旧编译。只拦 lucy_query 与 lucy_read_source；未改源仍
+    // 返回事实行；未授权身份仍被上方既有 ACL 拒绝。
+    if (toolName === "lucy_query" || toolName === "lucy_read_source") {
+      const lookup = sourceMapLookup(runtime.sourceMap);
+      const argsRecord = args && typeof args === "object" && !Array.isArray(args)
+        ? (args as Record<string, unknown>)
+        : {};
+      const argsConnectionId = firstString(argsRecord, ["connectionId", "connection_id", "connection", "database"]);
+      const staleSourceKeys = new Set<string>();
+      for (const table of requested) {
+        const resolved = lookup.resolveSource?.(table, argsConnectionId);
+        if (resolved?.connectionId && resolved.sourceName) {
+          staleSourceKeys.add(`${resolved.connectionId}/${resolved.sourceName}`);
+        }
+      }
+      if (staleSourceKeys.size > 0) {
+        const projectRoot = await resolveProjectRoot();
+        const { isSemanticExecutionStale, SEMANTIC_EXECUTION_STALE_REASON } = await import(
+          "../semantic-execution-settle.js"
+        );
+        for (const sourceKey of staleSourceKeys) {
+          const separator = sourceKey.indexOf("/");
+          const stale = await isSemanticExecutionStale(
+            projectRoot,
+            sourceKey.slice(0, separator),
+            sourceKey.slice(separator + 1)
+          );
+          if (stale) return { allowed: false, reason: SEMANTIC_EXECUTION_STALE_REASON };
+        }
+      }
+    }
+
     // REQ-030-012 / D26 路径 B：tableTouching 授权通过后（entity_details／sl_validate）。
     if (TABLE_TOUCHING_PASSTHROUGH_TOOLS.has(toolName)) {
       const pt = afterAuthFieldExposureHook(

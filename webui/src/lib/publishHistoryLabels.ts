@@ -90,6 +90,41 @@ export function statusLabelFor(record: SemanticAssetReleaseRecord): string {
   }
 }
 
+/**
+ * REQ-0148 — 索引状态与问数面状态是两枚独立事实，互相不得替代。
+ * 索引只写「索引已生效」，不写单独的「已生效」；缺 activationStatus 的旧
+ * 记录沿用「生效状态待确认」，不得升格为已生效。
+ */
+export type StatusPillState = { text: string; tone: "success" | "warning" | "danger" | "neutral" };
+
+export function indexActivationStateFor(record: SemanticAssetReleaseRecord): StatusPillState {
+  if (record.activationStatus === "confirmed" && record.status === "published") {
+    return { text: "索引已生效", tone: "success" };
+  }
+  return { text: "生效状态待确认", tone: "warning" };
+}
+
+/**
+ * REQ-0148 — 问数面状态只来自执行层读回（semanticExecutionStatus）。
+ * 缺字段的旧记录读作未核验；blocked/promoting 等非终态没有问数面事实。
+ */
+export function semanticExecutionStateFor(record: SemanticAssetReleaseRecord): StatusPillState | null {
+  const terminalLike =
+    record.status === "published" || record.status === "reindex_failed";
+  switch (record.semanticExecutionStatus) {
+    case "confirmed":
+      return { text: "问数面已装载", tone: "success" };
+    case "unconfirmed":
+      return { text: "问数面待确认", tone: "warning" };
+    case "failed":
+      return { text: "问数面未装载", tone: "danger" };
+    case "unknown":
+      return terminalLike ? { text: "问数面未核验", tone: "neutral" } : null;
+    default:
+      return terminalLike ? { text: "问数面未核验", tone: "neutral" } : null;
+  }
+}
+
 export function uniqueConnectionIds(record: SemanticAssetReleaseRecord): string[] {
   const fromField = record.connectionIds ?? [];
   const fromSources = (record.changedSources ?? []).map((s) => s.connectionId);

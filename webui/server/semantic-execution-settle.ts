@@ -1,0 +1,419 @@
+/**
+ * REQ-0148 — 语义正式发布后问数面装载（执行层结算）与 SEMANTIC_EXECUTION_STALE 拦截。
+ *
+ * 合同（Spec lucy-20261201-semantic-publish-execution-reload）：
+ *   - 正式发布在索引确认之后自动重载一次执行层，重载窗从停止前一直握到内部读回结束
+ *     （不得沿用现行重载函数返回时放掉重载窗的返回点）。
+ *   - 预算沿用 P1-69：排空最多 20 秒，整次重载调用最多 60 秒；读回不占排空预算。
+ *   - 读回用内部凭据直连执行层，不走发布者的 Token；确认只看度量定义且定义必须
+ *     写在独立源文件里。
+ *   - 失败期间，本次度量定义有变的源返回 SEMANTIC_EXECUTION_STALE，不返回旧编译；
+ *     未改源仍返回事实行。YAML 不回滚。
+ *   - 仅 failed 的 release 可重试；冷却 60 秒；在途返回 already_running；
+ *     全局重载仍只有所有者可调用（本模块不开放全局重载）。
+ */
+
+import { mkdir, readFile, rename, rm, writeFile, stat } from "node:fs/promises";
+import path from "node:path";
+import { randomUUID } from "node:crypto";
+import { recordConfigChange } from "./admin/audit.js";
+import {
+  acquireMcpReloadWindow,
+  type McpReloadLease
+} from "./runtime/mcp-process-work.js";
+import {
+  extractReadbackMeasures,
+  readAcceptedDefinitionsFromDisk,
+  readbackCoversAccepted,
+  type SemanticMeasureDef
+} from "./semantic-execution-defs.js";
+
+export type SemanticExecutionStatus = "unconfirmed" | "confirmed" | "failed" | "unknown";
+
+export type SemanticExecutionDetails = {
+  /** 度量定义有变的源（"connectionId/sourceName"），不抽样。 */
+  changedSources: string[];
+  /** 纯描述变更源（截断后的前 32 个，按源名排序）。 */
+  describedSources: string[];
+  describedTotal: number;
+  readbackTruncated?: boolean;
+  reloadRequestId?: string;
+  windowStartedAt?: string;
+  windowFinishedAt?: string;
+  /** 最近一次装载/重试尝试时间，供 60 秒冷却判定。 */
+  lastAttemptAt?: string;
+  detail?: string;
+};
+
+/** ACL deny reason（acl 层 snake_case 命名空间）。 */
+export const SEMANTIC_EXECUTION_STALE_REASON = "semantic_execution_stale";
+/** 对外错误码（Spec 冻结命名）。 */
+export const SEMANTIC_EXECUTION_STALE = "SEMANTIC_EXECUTION_STALE";
+export const SEMANTIC_EXECUTION_STALE_MESSAGE =
+  "新口径尚未装载到问数面：本次定义有变的源在装载确认前不返回旧编译，请等待治理管理员重试装载后再问。";
+
+const STALE_FILE_REL = ".ktx-ui/semantic-execution-stale.json";
+
+type StaleStore = {
+  version: 1;
+  sources: Record<string, { releaseId: string; armedAt: string }>;
+};
+
+let staleCache: StaleStore | null = null;
+
+async function readStaleStore(projectRoot: string): Promise<StaleStore> {
+  if (staleCache) return staleCache;
+  try {
+    const text = await readFile(path.resolve(projectRoot, STALE_FILE_REL), "utf8");
+    const parsed = JSON.parse(text) as StaleStore;
+    staleCache = {
+      version: 1,
+      sources: parsed.sources && typeof parsed.sources === "object" ? parsed.sources : {}
+    };
+  } catch {
+    staleCache = { version: 1, sources: {} };
+  }
+  return staleCache;
+}
+
+async function writeStaleStore(projectRoot: string, store: StaleStore): Promise<void> {
+  const abs = path.resolve(projectRoot, STALE_FILE_REL);
+  await mkdir(path.dirname(abs), { recursive: true });
+  const temp = path.join(path.dirname(abs), `.semantic-execution-stale.tmp-${randomUUID()}`);
+  try {
+    await writeFile(temp, `${JSON.stringify(store, null, 2)}\n`, "utf8");
+    await rename(temp, abs);
+  } catch (error) {
+    await rm(temp, { force: true }).catch(() => undefined);
+    throw error;
+  }
+  staleCache = store;
+}
+
+export async function armSemanticExecutionStale(
+  projectRoot: string,
+  releaseId: string,
+  sourceKeys: string[]
+): Promise<void> {
+  if (sourceKeys.length === 0) return;
+  const store = await readStaleStore(projectRoot);
+  const armedAt = new Date().toISOString();
+  for (const key of sourceKeys) store.sources[key] = { releaseId, armedAt };
+  await writeStaleStore(projectRoot, store);
+}
+
+export async function clearSemanticExecutionStale(
+  projectRoot: string,
+  sourceKeys: string[]
+): Promise<void> {
+  if (sourceKeys.length === 0) return;
+  const store = await readStaleStore(projectRoot);
+  let removed = false;
+  for (const key of sourceKeys) {
+    if (store.sources[key]) {
+      delete store.sources[key];
+      removed = true;
+    }
+  }
+  if (removed) await writeStaleStore(projectRoot, store);
+}
+
+/**
+ * 问数热路径使用。读盘只在缓存缺失时发生；写入都经过本模块，进程内一致。
+ * 进程重启后首次访问会从文件恢复，冷启动清空即无拦截。
+ */
+export async function isSemanticExecutionStale(
+  projectRoot: string,
+  connectionId: string,
+  sourceName: string
+): Promise<boolean> {
+  const store = await readStaleStore(projectRoot);
+  return Boolean(store.sources[`${connectionId}/${sourceName}`]);
+}
+
+/** 测试缝：清空进程内缓存（不删文件）。 */
+export function resetSemanticExecutionGateForTests(): void {
+  staleCache = null;
+}
+
+export type SemanticExecutionReleasePatch = {
+  semanticExecutionStatus?: SemanticExecutionStatus;
+  semanticExecution?: SemanticExecutionDetails;
+};
+
+type UpdateReleaseRecordFn = (
+  projectRoot: string,
+  releaseId: string,
+  patch: SemanticExecutionReleasePatch
+) => Promise<unknown>;
+
+export type SettlementOutcome = {
+  status: "confirmed" | "failed";
+  detail?: string;
+  reloadRequestId: string;
+  windowStartedAt: string;
+  windowFinishedAt: string;
+};
+
+let settlementInFlight = false;
+
+/** 是否已有一次装载结算在途（重试路由的 already_running 判定）。 */
+export function isSemanticExecutionSettlementInFlight(): boolean {
+  return settlementInFlight;
+}
+
+export type SemanticExecutionSettleInput = {
+  projectRoot: string;
+  releaseId: string;
+  actor: string;
+  trigger: "publish" | "restore" | "manual_reindex" | "retry";
+  /** 度量定义有变的源；确认与拦截都以它为准。 */
+  changed: string[];
+  /** 每个度量定义有变的源在发布接受内容里的定义。 */
+  acceptedBySource: Record<string, SemanticMeasureDef[]>;
+  described: string[];
+  describedTotal: number;
+  readbackTruncated?: boolean;
+  updateReleaseRecord: UpdateReleaseRecordFn;
+};
+
+async function readbackSourceDefinitions(
+  projectRoot: string,
+  sourceKey: string,
+  deadlineAt: number
+): Promise<SemanticMeasureDef[] | null> {
+  const { callUpstreamTool } = await import("./admin/mcp-runtime-reload.js");
+  const separator = sourceKey.indexOf("/");
+  if (separator <= 0) return null;
+  const connectionId = sourceKey.slice(0, separator);
+  const sourceName = sourceKey.slice(separator + 1);
+  const call = await callUpstreamTool(
+    "lucy_read_source",
+    { connectionId, sourceName },
+    deadlineAt
+  );
+  if (!call.ok) return null;
+  return extractReadbackMeasures(call.payload);
+}
+
+/**
+ * 一次装载结算：重载执行层 → 内部读回逐源比对 → 落盘问数面状态与拦截。
+ * 重载窗从进入本函数一直握到读回结束；结束（无论成败）才放开。
+ */
+export async function settleSemanticExecution(
+  input: SemanticExecutionSettleInput
+): Promise<SettlementOutcome> {
+  const { projectRoot, releaseId } = input;
+  const startedAt = new Date().toISOString();
+  const windowStartedAt = startedAt;
+  const deadlineAt = Date.now() + 60_000;
+  const reloadRequestId = `ser-${randomUUID()}`;
+  settlementInFlight = true;
+  await input.updateReleaseRecord(projectRoot, releaseId, {
+    semanticExecutionStatus: "unconfirmed" as SemanticExecutionStatus
+  });
+  let lease: McpReloadLease | undefined;
+  let status: "confirmed" | "failed" = "failed";
+  let detail: string | undefined;
+  let windowFinishedAt = "";
+  try {
+    try {
+      lease = acquireMcpReloadWindow(reloadRequestId, deadlineAt);
+    } catch (error) {
+      detail = error instanceof Error ? error.message : String(error);
+      throw new SettleAborted(detail);
+    }
+    const drainMs = Math.min(20_000, Number(process.env.LUCY_KTX_RELOAD_DRAIN_TIMEOUT_MS) || 20_000);
+    const drained = await lease.waitForIdle(Math.min(drainMs, Math.max(0, deadlineAt - Date.now())));
+    if (!drained) {
+      detail = "执行层重载等待在途查询结束超时；未停止执行层";
+      throw new SettleAborted(detail);
+    }
+    lease.assertCanProceed();
+    // 监管通道优先；不支持监管通道的部署回退 CLI stop/start。两条通道都
+    // 接受外部租约：重载窗由本函数持有，不在重载函数返回时放掉。
+    const { reloadExecutionRuntime } = await import("./admin/mcp-runtime-reload.js");
+    const supervisor = await reloadExecutionRuntime({
+      projectRoot,
+      deadlineAt,
+      leaseOverride: lease
+    });
+    let reloaded = false;
+    if (supervisor.reloadStatus === "unsupported") {
+      const { reloadKtxMcpExecutionRuntime } = await import("./ktx-mcp-reload.js");
+      const fallback = await reloadKtxMcpExecutionRuntime(projectRoot, { deadlineAt, leaseOverride: lease });
+      reloaded = fallback.status === "reloaded" || fallback.status === "started";
+      detail = fallback.detail;
+    } else {
+      reloaded = supervisor.reloadStatus === "succeeded";
+      detail = supervisor.detail;
+    }
+    if (!reloaded) {
+      detail = detail || "执行层重载未完成";
+      throw new SettleAborted(detail);
+    }
+    lease.assertCanProceed();
+
+    // 内部读回：度量定义有变的源 + 纯描述变更的源，逐源比对。
+    // 重试路径的接受口径从盘面取（失败不回滚 YAML）。
+    const missing = [...input.changed, ...input.described].filter(
+      (key) => !(key in input.acceptedBySource)
+    );
+    const accepted = {
+      ...(await readAcceptedDefinitionsFromDisk(projectRoot, missing)),
+      ...input.acceptedBySource
+    };
+    for (const sourceKey of [...input.changed, ...input.described]) {
+      lease.assertCanProceed();
+      const readback = await readbackSourceDefinitions(projectRoot, sourceKey, deadlineAt);
+      if (readback === null) {
+        detail = `源 ${sourceKey} 的内部读回未取得度量定义`;
+        throw new SettleFailed(detail);
+      }
+      const expected = accepted[sourceKey];
+      if (!expected || !readbackCoversAccepted(readback, expected)) {
+        detail = `源 ${sourceKey} 的读回度量定义与发布接受内容不一致`;
+        throw new SettleFailed(detail);
+      }
+    }
+    status = "confirmed";
+  } catch (error) {
+    if (error instanceof SettleAborted) {
+      status = "failed";
+      detail = detail ?? error.message;
+    } else if (error instanceof SettleFailed) {
+      status = "failed";
+      detail = detail ?? error.message;
+    } else {
+      status = "failed";
+      detail = detail ?? (error instanceof Error ? error.message : String(error));
+    }
+  } finally {
+    windowFinishedAt = new Date().toISOString();
+    try {
+      if (status === "confirmed") {
+        await clearSemanticExecutionStale(projectRoot, input.changed);
+      } else {
+        await armSemanticExecutionStale(projectRoot, releaseId, input.changed);
+      }
+    } catch (gateError) {
+      console.error(
+        `[lucy-semantic] release ${releaseId} failed to persist the semantic execution gate:`,
+        gateError instanceof Error ? gateError.message : gateError
+      );
+      // 拦截状态落盘失败时不得宣称已装载。
+      if (status === "confirmed") status = "failed";
+    }
+    await input.updateReleaseRecord(projectRoot, releaseId, {
+      semanticExecutionStatus: status,
+      semanticExecution: {
+        changedSources: input.changed,
+        describedSources: input.described,
+        describedTotal: input.describedTotal,
+        ...(input.readbackTruncated ? { readbackTruncated: true } : {}),
+        reloadRequestId,
+        windowStartedAt,
+        windowFinishedAt,
+        lastAttemptAt: startedAt,
+        ...(detail ? { detail } : {})
+      }
+    });
+    await recordConfigChange({
+      filePath: "semantic-layer/",
+      changeType: "semantic_execution_settlement",
+      assetKind: "publish",
+      actor: input.actor,
+      actorType: "ui_admin",
+      source: "semantic_publish_settlement",
+      targetId: releaseId,
+      operation: input.trigger === "retry" ? "semantic_execution_retry" : "semantic_execution_settle",
+      oldSummary: { releaseId },
+      newSummary: {
+        releaseId,
+        trigger: input.trigger,
+        semanticExecutionStatus: status,
+        reloadRequestId,
+        windowStartedAt,
+        windowFinishedAt,
+        changedSourceCount: input.changed.length,
+        describedSourceCount: input.described.length,
+        ...(detail ? { detail } : {})
+      }
+    }).catch((auditError) => {
+      console.error(
+        `[lucy-semantic] release ${releaseId} settlement audit failed:`,
+        auditError instanceof Error ? auditError.message : auditError
+      );
+    });
+    lease?.release(); // 重载窗只在读回与状态落盘结束后放开。
+    settlementInFlight = false;
+  }
+  return { status, detail, reloadRequestId, windowStartedAt, windowFinishedAt };
+}
+
+class SettleAborted extends Error {}
+class SettleFailed extends Error {}
+
+/**
+ * 重试一条 failed release 的装载。护栏（Spec SC-05）：
+ * 仅 failed 可重试；冷却 60 秒；在途 already_running；不第二次停止。
+ */
+export async function retrySemanticExecution(input: {
+  projectRoot: string;
+  release: {
+    id: string;
+    semanticExecutionStatus?: SemanticExecutionStatus;
+    semanticExecution?: SemanticExecutionDetails;
+  };
+  actor: string;
+  updateReleaseRecord: UpdateReleaseRecordFn;
+  now?: () => Date;
+}): Promise<
+  | { kind: "not_failed" }
+  | { kind: "cooling_down"; retryAfterSeconds: number }
+  | { kind: "already_running" }
+  | { kind: "settled"; outcome: SettlementOutcome }
+> {
+  const now = input.now ?? (() => new Date());
+  if (input.release.semanticExecutionStatus !== "failed") {
+    return { kind: "not_failed" };
+  }
+  if (isSemanticExecutionSettlementInFlight()) {
+    return { kind: "already_running" };
+  }
+  const lastAttemptAt = input.release.semanticExecution?.lastAttemptAt;
+  if (lastAttemptAt) {
+    const elapsedMs = now().getTime() - new Date(lastAttemptAt).getTime();
+    const cooldownMs = 60_000;
+    if (elapsedMs >= 0 && elapsedMs < cooldownMs) {
+      return { kind: "cooling_down", retryAfterSeconds: Math.ceil((cooldownMs - elapsedMs) / 1000) };
+    }
+  }
+  const changed = input.release.semanticExecution?.changedSources ?? [];
+  const described = input.release.semanticExecution?.describedSources ?? [];
+  // 失败不回滚 YAML：接受口径由结算函数从盘面读取。只改 Schema Manifest 的
+  // 度量重试也不会变 confirmed —— 读回对不上独立源文件缺失的定义。
+  const outcome = await settleSemanticExecution({
+    projectRoot: input.projectRoot,
+    releaseId: input.release.id,
+    actor: input.actor,
+    trigger: "retry",
+    changed,
+    acceptedBySource: {},
+    described,
+    describedTotal: input.release.semanticExecution?.describedTotal ?? described.length,
+    readbackTruncated: input.release.semanticExecution?.readbackTruncated,
+    updateReleaseRecord: input.updateReleaseRecord
+  });
+  return { kind: "settled", outcome };
+}
+
+/** 测试与诊断用：确认拦截文件在盘面上存在。 */
+export async function staleGateFileExists(projectRoot: string): Promise<boolean> {
+  try {
+    await stat(path.resolve(projectRoot, STALE_FILE_REL));
+    return true;
+  } catch {
+    return false;
+  }
+}

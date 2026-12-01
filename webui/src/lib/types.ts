@@ -2735,6 +2735,23 @@ export type SemanticAssetReleaseRecord = {
   restorePlanDigest?: string;
   /** When true, public copy must say 生效待确认. */
   terminalAuditPending?: boolean;
+  /**
+   * REQ-0148 — 问数面装载状态，与 activationStatus 并列。缺字段读作
+   * unknown（对外显示问数面未核验）。
+   */
+  semanticExecutionStatus?: "unconfirmed" | "confirmed" | "failed" | "unknown";
+  /** REQ-0148 — 问数面装载结算的窗口与确认集事实。缺省表示旧记录。 */
+  semanticExecution?: {
+    changedSources: string[];
+    describedSources: string[];
+    describedTotal: number;
+    readbackTruncated?: boolean;
+    reloadRequestId?: string;
+    windowStartedAt?: string;
+    windowFinishedAt?: string;
+    lastAttemptAt?: string;
+    detail?: string;
+  };
   /** L25-15 — force rebuild when the batch's semantic deletion set is not empty. */
   reindexMode?: "incremental" | "force";
   recoveryJournalId?: string;

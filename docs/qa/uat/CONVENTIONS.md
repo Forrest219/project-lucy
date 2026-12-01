@@ -112,6 +112,7 @@
 | `UAT-QDS-*` | 拉数／多形态 MCP 压力基准线（P1-89；QDE-STRESS-B；scale＋Hive；`baseline.json` 可演进；含 `UAT-QDS-R0`） |
 | `UAT-ALZ-*` | 资产列表 Zoom（REQ-0120；有界曝光／单 Schema 组／搜索优先／挂载合同；含 `UAT-ALZ-R0`） |
 | `UAT-SM-*` | 语义地图只读 Canvas（REQ-0121；岛／连通团／并集边／筛选钻取；含 `UAT-SM-R0`） |
+| `UAT-SPX-*` | 语义正式发布后问数面装载（REQ-0148；`target-3m`；三角色三 Token；含 `UAT-SPX-R0`） |
 | `UAT-R0` | 环境门禁（各套件共用可引用） |
 
 自动化脚本 ID（`E2E-*`／`VERIFY-*`／`UT-*`）可写在用例「自动化指针」栏，但 UAT 编号保持稳定，便于跨 Agent 引用。

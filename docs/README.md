@@ -11,7 +11,6 @@
 
 | 子目录 | 内容 |
 |---|---|
-| [WebUI 页面趋势基线 Spec](specs/lucy-20261201-webui-page-trend-spec.md) | REQ-0146（P1，不入既有核心分母，测试基建）。S4｜v1.0。终稿已确权（2026-12-01）。开发授权已获得（委托人 2026-12-01 以 Claude Code 开发提示词授权）。实现已落地。测试台 NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[正文](backlog/entries/REQ-0146-webui-page-trend.md) · [Plan](plans/lucy-20261201-webui-page-trend-plan.md) · [场景 UAT](qa/uat/suites/webui-page-trend/suite.md)。 |
 | `governance/` | 开发治理、项目总览、发布/版本/测试门禁、约定 |
 | `backlog/` | **常青需求池（全仓唯一需求台 SOT）**：活跃池 [`backlog/README.md`](backlog/README.md)、归档池 [`backlog/archive.md`](backlog/archive.md) 与新需求正文 `backlog/entries/` |
 | `releases/` | 发版台账：每个已发布产品版本一份机器可读记录（版本 → tag → 提交 → 交付物摘要 → 门禁执行与未执行原因） |
@@ -46,6 +45,9 @@
 
 | 文档 | 用途 |
 |---|---|
+| [语义正式发布后问数面装载新口径 Spec](specs/lucy-20261201-semantic-publish-execution-reload-spec.md) | REQ-0148（P1，事故修复，不入既有核心分母）。S3｜v0.5。终稿已确权。开发授权已获得。实现进行中。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[正文](backlog/entries/REQ-0148-semantic-publish-execution-reload.md) · [Plan](plans/lucy-20261201-semantic-publish-execution-reload-plan.md) · [场景 UAT](qa/uat/suites/semantic-publish-execution-reload/suite.md)。 |
+| [普通查数不走全域元数据工具 Spec](specs/lucy-20261201-ordinary-query-metadata-path-spec.md) | REQ-0147（P1，不入既有核心分母）。S2｜v1.0。终稿已确权（委托人 2026-12-01 明示「授权定稿」）。未获开发授权。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[正文](backlog/entries/REQ-0147-ordinary-query-metadata-path.md) · [Plan](plans/lucy-20261201-ordinary-query-metadata-path-plan.md) · [场景 UAT](qa/uat/suites/ordinary-query-metadata/suite.md)。 |
+| [WebUI 页面趋势基线 Spec](specs/lucy-20261201-webui-page-trend-spec.md) | REQ-0146（P1，不入既有核心分母，测试基建）。S4｜v1.0。终稿已确权（2026-12-01）。开发授权已获得（委托人 2026-12-01 以 Claude Code 开发提示词授权）。实现已落地。测试台 NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[正文](backlog/entries/REQ-0146-webui-page-trend.md) · [Plan](plans/lucy-20261201-webui-page-trend-plan.md) · [场景 UAT](qa/uat/suites/webui-page-trend/suite.md)。 |
 | [治理列表第一页打开 Spec](specs/lucy-20261201-admin-list-first-page-spec.md) | REQ-0145（P1，不入既有核心分母）。S3｜v1.0。终稿已确权；开发授权已获得（委托人 2026-12-01 明示「授权」）。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[正文](backlog/entries/REQ-0145-admin-list-first-page.md) · [Plan](plans/lucy-20261201-admin-list-first-page-plan.md) · [场景 UAT](qa/uat/suites/admin-list-first-page/suite.md)。 |
 | [配置写入在途限额 Spec](specs/lucy-20261201-config-write-admission-spec.md) | REQ-0144（P1，不入既有核心分母）。S1｜v0.1 草案。终稿未确权。未获开发授权。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[正文](backlog/entries/REQ-0144-config-write-admission.md) · [Plan](plans/lucy-20261201-config-write-admission-plan.md) · [场景 UAT](qa/uat/suites/config-write-admission/suite.md)。 |
 | [授权写入不拖死进程 Spec](specs/lucy-20261201-authorization-write-liveness-spec.md) | REQ-0143（P0，建议，不入既有核心分母）。S1｜v0.2 修订草案。终稿未确权。未获开发授权。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[正文](backlog/entries/REQ-0143-authorization-write-liveness.md) · [Plan](plans/lucy-20261201-authorization-write-liveness-plan.md) · [场景 UAT](qa/uat/suites/authorization-write-liveness/suite.md)。 |
@@ -376,6 +378,7 @@
 
 | 文档 | 用途 |
 |---|---|
+| [prompts/lucy-20261201-semantic-publish-execution-reload-gemini-reviewer-prompt.md](prompts/lucy-20261201-semantic-publish-execution-reload-gemini-reviewer-prompt.md) | REQ-0148 v0.3 的 Gemini 对抗审阅提示词。不是 Plan，不终稿确权 |
 | [prompts/lucy-20261101-access-map-chart-first-coder-prompt.md](prompts/lucy-20261101-access-map-chart-first-coder-prompt.md) | 访问关系图图优先呈现的 coder 交付提示词 |
 | [prompts/lucy-20261101-agent-admin-high-priv-copy-ux-reviewer-prompt.md](prompts/lucy-20261101-agent-admin-high-priv-copy-ux-reviewer-prompt.md) | Agent 管理台高权限呈现的审阅者交付提示词 |
 

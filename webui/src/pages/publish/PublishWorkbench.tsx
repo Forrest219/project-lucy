@@ -863,7 +863,7 @@ export function PublishWorkbench() {
                     {reindexMutation.isPending
                       ? "同步中…"
                       : reindexMutation.data?.reindex.ok
-                        ? "已生效"
+                        ? "索引已生效"
                         : reindexFailed
                           ? "同步失败"
                           : stepPublishActive
@@ -1235,11 +1235,7 @@ export function PublishWorkbench() {
             <section className="grid gap-3">
               <p className="pl-panel-title">下一步</p>
               <p className="text-xs text-fg-muted">
-                没有待同步变更，
-                <span className="notranslate" translate="no">
-                  KTX
-                </span>{" "}
-                索引已生效。
+                没有待同步变更。
               </p>
             </section>
           ) : null}

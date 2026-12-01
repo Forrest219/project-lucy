@@ -167,8 +167,20 @@ type ReloadOwner = {
   published: boolean;
   publishedAt?: number;
   lease?: ReturnType<typeof acquireMcpReloadWindow>;
+  /**
+   * REQ-0148 — 调用方持有的外部租约。retire 不得 release 它：重载窗由
+   * 语义装载结算握到内部读回结束。
+   */
+  leaseOverrideLease?: ReturnType<typeof acquireMcpReloadWindow>;
   reconcileTimer?: ReturnType<typeof setTimeout>;
 };
+
+/** REQ-0148 — 断言当前生效的重载窗租约（外部租约优先）仍然有效。 */
+function assertReloadCanProceed(owner: ReloadOwner): void {
+  const lease = owner.leaseOverrideLease ?? owner.lease;
+  if (!lease) throw new Error("执行层重载窗租约缺失");
+  lease.assertCanProceed();
+}
 let inflight: ReloadOwner | null = null;
 
 /** Never release because a caller stopped waiting: require actual channel terminal evidence. */
@@ -468,7 +480,12 @@ type UpstreamToolCall =
  * `connection_list` from Lucy's own policy-filtered view, which would not be
  * evidence about the daemon's in-memory configuration.
  */
-async function callUpstreamTool(
+/**
+ * REQ-0148 — exported for the semantic execution settlement's internal
+ * readback: it must talk to the daemon DIRECTLY with internal credentials,
+ * never through the Lucy proxy and never with the publisher's token.
+ */
+export async function callUpstreamTool(
   toolName: string,
   args: Record<string, unknown>,
   deadlineAt = Date.now() + 10_000
@@ -627,13 +644,13 @@ async function writeReloadRequest(
   const tmp = `${paths.request}.tmp.${process.pid}`;
   try {
     await mkdir(paths.dir, { recursive: true });
-    owner.lease!.assertCanProceed();
+    assertReloadCanProceed(owner);
     await writeFile(tmp, `${JSON.stringify(payload)}\n`, "utf8");
-    owner.lease!.assertCanProceed(); // Final synchronous check before requesting atomic publication.
+    assertReloadCanProceed(owner); // Final synchronous check before requesting atomic publication.
     await rename(tmp, paths.request);
     owner.published = true; // Publication may complete after TERM; retain ownership before checking it.
     owner.publishedAt = Date.now();
-    owner.lease!.assertCanProceed();
+    assertReloadCanProceed(owner);
   } catch (error) {
     if (owner.published && await cancelOwnReloadRequest(projectRoot, owner.requestId)) owner.published = false;
     await rm(tmp, { force: true }).catch(() => undefined);
@@ -686,6 +703,12 @@ export type ReloadExecutionRuntimeInput = {
   projectRoot?: string;
   /** Internal propagation from a write path; never extends the default total budget. */
   deadlineAt?: number;
+  /**
+   * REQ-0148 — 调用方（语义装载结算）已持有的重载窗租约。提供时本函数不再
+   * 自行 acquire／drain，也不会在 retire 时 release：重载窗由调用方握到
+   * 内部读回结束。
+   */
+  leaseOverride?: ReturnType<typeof acquireMcpReloadWindow>;
 };
 
 /**
@@ -795,13 +818,19 @@ async function runReload(
     });
   }
   owner.digest = requestedDigest;
-  owner.lease = acquireMcpReloadWindow(requestId, owner.deadlineAt);
-  const drainMs = Math.min(20_000, Number(process.env.LUCY_KTX_RELOAD_DRAIN_TIMEOUT_MS) || 20_000);
-  if (!await owner.lease.waitForIdle(Math.min(drainMs, remainingReloadMs(owner.deadlineAt)))) {
-    return finish({ requestId, reloadStatus: "failed", configVerification: "unverified", requestedDigest,
-      detail: "执行层重载等待在途查询结束超时；未停止执行层，请待原查询结束后重试" });
+  if (input.leaseOverride) {
+    // 结算函数已持有重载窗并完成排空；不重复 acquire，也不把租约交给
+    // owner（retireReloadOwner 不得放掉结算函数的重载窗）。
+    owner.leaseOverrideLease = input.leaseOverride;
+  } else {
+    owner.lease = acquireMcpReloadWindow(requestId, owner.deadlineAt);
+    const drainMs = Math.min(20_000, Number(process.env.LUCY_KTX_RELOAD_DRAIN_TIMEOUT_MS) || 20_000);
+    if (!await owner.lease.waitForIdle(Math.min(drainMs, remainingReloadMs(owner.deadlineAt)))) {
+      return finish({ requestId, reloadStatus: "failed", configVerification: "unverified", requestedDigest,
+        detail: "执行层重载等待在途查询结束超时；未停止执行层，请待原查询结束后重试" });
+    }
+    assertReloadCanProceed(owner);
   }
-  owner.lease.assertCanProceed();
   const requestedAt = startedAt;
 
   await persistReloadState(projectRoot, {
@@ -820,7 +849,7 @@ async function runReload(
     }
   });
 
-  owner.lease.assertCanProceed();
+  assertReloadCanProceed(owner);
   // Publishing is owned until an actual matching receipt exists, including write/rename failures.
   await writeReloadRequest(projectRoot, { requestId, requestedDigest, requestedAt, deadlineAt: owner.deadlineAt }, owner);
 
@@ -901,9 +930,9 @@ async function runReload(
     // writing any new evidence (Spec §5.4).
     clearExecutionRuntimeObservations();
 
-    owner.lease.assertCanProceed();
+    assertReloadCanProceed(owner);
     const verification = await verifyConfigLoaded(expectedConnectionIds, input.connectionId, owner.deadlineAt);
-    owner.lease.assertCanProceed();
+    assertReloadCanProceed(owner);
     const digestMismatch = actualDigest !== requestedDigest;
     const verificationDetail = [
       verification.detail,
@@ -927,7 +956,7 @@ async function runReload(
     }
 
     const currentDigest = await readKtxYamlDigest(projectRoot).catch(() => actualDigest);
-    owner.lease.assertCanProceed();
+    assertReloadCanProceed(owner);
     const activation: ExecutionRuntimeActivation =
       verification.state === "verified" && actualDigest === currentDigest
         ? "current"

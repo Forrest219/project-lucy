@@ -15,17 +15,20 @@ import {
   PUBLISH_HISTORY_PAGE_SIZE,
   coerceTrigger,
   formatPublishHistoryTs,
+  indexActivationStateFor,
   isEmptyManualReindex,
   manifestSchemaNames,
   reindexLabelFor,
   removedSourceNames,
   scaleTextFor,
+  semanticExecutionStateFor,
   statusLabelFor,
   triggerLabelFor,
   uniqueConnectionIds,
   writtenSourceNames,
   type ReindexLabel
 } from "../../lib/publishHistoryLabels";
+import { StatusPill } from "../../components/ui/StatusPill";
 import { queryKeys } from "../../lib/queryKeys";
 import type {
   SemanticAssetReleaseRecord,
@@ -644,6 +647,7 @@ export function PublishHistory() {
                       </SortableTh>
                       <th scope="col">变更范围</th>
                       <th scope="col">规模</th>
+                      <th scope="col">生效状态</th>
                       <th scope="col">重建索引状态</th>
                       <th scope="col">操作</th>
                     </tr>
@@ -699,6 +703,39 @@ export function PublishHistory() {
                           </td>
                           <td>
                             <ScaleCell record={record} />
+                          </td>
+                          <td>
+                            {/* REQ-0148 — 索引与问数面是两枚独立状态，都用
+                                /admin/agents 同一套 StatusPill；索引只写
+                                「索引已生效」，不出现单独的「已生效」。 */}
+                            <div className="flex flex-wrap items-center gap-1">
+                              {(() => {
+                                const indexState = indexActivationStateFor(record);
+                                return (
+                                  <StatusPill
+                                    tone={indexState.tone}
+                                    variant="soft"
+                                    size="xs"
+                                    data-testid="publish-history-index-status"
+                                  >
+                                    {indexState.text}
+                                  </StatusPill>
+                                );
+                              })()}
+                              {(() => {
+                                const executionState = semanticExecutionStateFor(record);
+                                return executionState ? (
+                                  <StatusPill
+                                    tone={executionState.tone}
+                                    variant="soft"
+                                    size="xs"
+                                    data-testid="publish-history-semantic-execution-status"
+                                  >
+                                    {executionState.text}
+                                  </StatusPill>
+                                ) : null;
+                              })()}
+                            </div>
                           </td>
                           <td>
                             <span

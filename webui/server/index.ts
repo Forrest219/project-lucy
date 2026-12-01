@@ -310,6 +310,7 @@ import {
   readSemanticAssetRelease,
   readSemanticAssetReleases,
   recordManualReindex,
+  updateReleaseRecord,
   reconcilePublishWorkbenchAttempts,
   SemanticAssetValidationError,
   validateSemanticAssets,
@@ -322,6 +323,9 @@ import {
 } from "./semantic-assets.js";
 import {
   readPublishPendingSnapshot,
+  readPublishBaseline,
+  readPublishBlob,
+  computePendingChanges,
   scanPublishContent,
   type PublishContentScan,
   type PublishPendingSnapshot
@@ -366,6 +370,83 @@ import {
   SemanticRestoreError,
   submitSemanticRestore
 } from "./semantic-release-restore.js";
+import {
+  settleSemanticExecution,
+  retrySemanticExecution
+} from "./semantic-execution-settle.js";
+import {
+  computeSemanticExecutionSets,
+  type SemanticExecutionFileText,
+  type SemanticExecutionSourceSets
+} from "./semantic-execution-defs.js";
+
+/**
+ * REQ-0148 — 手动「同步索引并生效」的确认集计算：before=基线 blob（或基线
+ * 证明缺失），after=当前盘面。只比较 semantic-layer 的独立源文件与 Schema
+ * Manifest；基线未初始化或 blob 缺失时按「无法证明前像」处理——为避免把
+ * 未经证明的口径差异静默当成无变化，此时对涉及源按定义变更对待（进入确认集，
+ * 由内部读回裁决）。不使用 changedSources 整表名单，也不用整文件哈希。
+ */
+async function computeManualReindexExecutionSets(
+  projectRoot: string
+): Promise<SemanticExecutionSourceSets> {
+  const [baseline, pendingSnapshot] = await Promise.all([
+    readPublishBaseline(projectRoot),
+    readPublishPendingSnapshot(projectRoot)
+  ]);
+  const pendingChanges = baseline
+    ? computePendingChanges(pendingSnapshot.currentFiles, baseline)
+    : [];
+  const semanticChanges = pendingChanges.filter(
+    (change) => change.kind === "semantic_overlay" || change.kind === "schema_manifest"
+  );
+  const paths = new Set(semanticChanges.map((change) => change.logicalPath));
+  if (paths.size === 0) {
+    return {
+      changed: [],
+      acceptedBySource: {},
+      described: [],
+      describedTotal: 0,
+      readbackTruncated: false
+    };
+  }
+  const contentPaths = await resolveContentPaths(projectRoot);
+  const before: SemanticExecutionFileText[] = [];
+  const after: SemanticExecutionFileText[] = [];
+  for (const logicalPath of [...paths].sort()) {
+    const baselineDigest = baseline?.files[logicalPath];
+    let beforeText: string | null = null;
+    let provable = baselineDigest !== undefined;
+    if (baselineDigest) {
+      const blob = await readPublishBlob(projectRoot, baselineDigest);
+      if (blob === null) provable = false;
+      else beforeText = blob.toString("utf8");
+    }
+    if (!provable) {
+      // 无法证明前像：把当前盘面视为定义有变，交给内部读回裁决。
+      beforeText = null;
+      const disk = await readConfigText(contentPaths, logicalPath);
+      const afterText = disk;
+      before.push({ targetPath: logicalPath, text: null });
+      after.push({ targetPath: logicalPath, text: afterText });
+      continue;
+    }
+    before.push({ targetPath: logicalPath, text: beforeText });
+    after.push({ targetPath: logicalPath, text: await readConfigText(contentPaths, logicalPath) });
+  }
+  return computeSemanticExecutionSets(before, after);
+}
+
+async function readConfigText(
+  contentPaths: Awaited<ReturnType<typeof resolveContentPaths>>,
+  logicalPath: string
+): Promise<string | null> {
+  try {
+    return await readFile(path.join(contentPaths.configDir, logicalPath), "utf8");
+  } catch {
+    return null;
+  }
+}
 
 type ErrorEnvelope = {
   ok: false;
@@ -3335,6 +3416,74 @@ export function buildServer() {
     return { ok: true, data: { release: projectPublicRelease(record) } };
   });
 
+  // REQ-0148 — 只针对一条 failed release 的问数面装载重试。与正式发布同一
+  // 管理员面；不是全局重载，不改变全局重载的所有者门槛。
+  app.post<{ Params: { id: string } }>(
+    "/api/semantic-assets/releases/:id/retry-semantic-execution",
+    async (request, reply) => {
+      const projectRoot = await resolveProjectRoot();
+      const record = await readSemanticAssetRelease(projectRoot, request.params.id);
+      if (!record) {
+        reply.status(404);
+        return reply.send({
+          ok: false,
+          error: {
+            code: "RELEASE_NOT_FOUND",
+            message: `Release ${request.params.id} was not found`
+          }
+        });
+      }
+      const verdict = await retrySemanticExecution({
+        projectRoot,
+        release: record,
+        actor: actorIdFromRequest(request),
+        updateReleaseRecord
+      });
+      if (verdict.kind === "not_failed") {
+        reply.status(409);
+        return reply.send({
+          ok: false,
+          error: {
+            code: "SEMANTIC_RETRY_NOT_FAILED",
+            message: "这条发布的问数面不是未装载，不能重试装载"
+          }
+        });
+      }
+      if (verdict.kind === "cooling_down") {
+        reply.status(429);
+        reply.header("retry-after", String(verdict.retryAfterSeconds));
+        return reply.send({
+          ok: false,
+          error: {
+            code: "SEMANTIC_RETRY_COOLING_DOWN",
+            message: "问数面装载刚刚重试过，请稍后再试"
+          }
+        });
+      }
+      if (verdict.kind === "already_running") {
+        return {
+          ok: true,
+          data: {
+            releaseId: record.id,
+            reloadStatus: "already_running",
+            detail: "上一次问数面装载仍在进行中，未发起第二次停止"
+          }
+        };
+      }
+      return {
+        ok: true,
+        data: {
+          releaseId: record.id,
+          semanticExecutionStatus: verdict.outcome.status,
+          reloadRequestId: verdict.outcome.reloadRequestId,
+          windowStartedAt: verdict.outcome.windowStartedAt,
+          windowFinishedAt: verdict.outcome.windowFinishedAt,
+          ...(verdict.outcome.detail ? { detail: verdict.outcome.detail } : {})
+        }
+      };
+    }
+  );
+
   app.post<{ Params: { id: string } }>(
     "/api/semantic-assets/releases/:id/restore/preview",
     async (request, reply) => {
@@ -3522,6 +3671,9 @@ export function buildServer() {
             attemptId,
             "pending"
           );
+          // REQ-0148 — 基线推进前按单源度量定义计算确认集：before=基线 blob，
+          // after=当前盘面。无定义且无描述变化的重载不得触碰执行层。
+          const executionSets = await computeManualReindexExecutionSets(projectRoot);
           // ─── P0-1（O1 §4.1②／§4.1⑦）—— 绑定注册表在同一发布窗口内提交 ───
           // 顺序固定：先读候选并校验（失败 → 整批不成功，**不得**借 KTX 成功推进
           // 绑定基线）→ KTX 重建索引 → 绑定注册表提交（①②③）→ 基线 CAS。
@@ -3647,6 +3799,29 @@ export function buildServer() {
               historyRecord.id,
               consumption
             );
+            // REQ-0148 — 待发布内容含度量定义或描述变化时，「同步索引并生效」
+            // 进入与正式发布同一套的问数面装载；无这些变化时不触碰执行层。
+            if (executionSets.changed.length > 0 || executionSets.described.length > 0) {
+              try {
+                await settleSemanticExecution({
+                  projectRoot,
+                  releaseId: historyRecord.id,
+                  actor: actorIdFromRequest(request),
+                  trigger: "manual_reindex",
+                  changed: executionSets.changed,
+                  acceptedBySource: executionSets.acceptedBySource,
+                  described: executionSets.described,
+                  describedTotal: executionSets.describedTotal,
+                  readbackTruncated: executionSets.readbackTruncated,
+                  updateReleaseRecord
+                });
+              } catch (settleError) {
+                console.error(
+                  `[lucy-semantic] manual reindex ${historyRecord.id} settlement threw:`,
+                  settleError instanceof Error ? settleError.message : settleError
+                );
+              }
+            }
           } catch (error) {
             if (!admissionSettled) {
               await settleSharedIndexMutationBarrier({
