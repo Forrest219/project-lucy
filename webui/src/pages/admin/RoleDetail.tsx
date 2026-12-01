@@ -633,6 +633,14 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   const candidatesLoaded = connectionIds.length === 0
     ? !connectionsQuery.isLoading
     : tableQueries.every((query) => !query.isLoading);
+  // REQ-0151 评审 P1 — 按连接粒度上报 /tables 失败，报错连接跳过失效授权判定与「约 0 张」计数。
+  const failedConnectionIds = useMemo(() => {
+    const failed = new Set<string>();
+    connectionIds.forEach((connectionId, index) => {
+      if (tableQueries[index]?.isError) failed.add(connectionId);
+    });
+    return failed;
+  }, [connectionIds, tableQueries]);
 
   useEffect(() => {
     if (needsDetail && !detail) return;
@@ -1217,7 +1225,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
             <div className="grid gap-4 pb-28">
               <h2 className="text-base font-semibold">可访问的表</h2>
               {connectionsQuery.isError ? <p className="text-sm text-warning-strong">连接候选暂不可用，不能修改表范围。</p> : null}
-              <RoleTableGrants value={draft.scope} connections={connectionCandidates.map((connection) => ({ id: connection.id, schemas: connection.schemas ?? [] }))} candidateTablesByKey={candidateTablesByKey} candidatesLoaded={candidatesLoaded} onChange={(scope) => updateDraft({ ...draft, scope })} disabled={isReadOnlyTemplate || connectionsQuery.isError} grantAllConnections={draft.roleId === LUCY_ADMIN_ROLE_ID} />
+              <RoleTableGrants value={draft.scope} connections={connectionCandidates.map((connection) => ({ id: connection.id, schemas: connection.schemas ?? [] }))} candidateTablesByKey={candidateTablesByKey} candidatesLoaded={candidatesLoaded} failedConnectionIds={failedConnectionIds} onChange={(scope) => updateDraft({ ...draft, scope })} disabled={isReadOnlyTemplate || connectionsQuery.isError} grantAllConnections={draft.roleId === LUCY_ADMIN_ROLE_ID} />
             </div>
           ) : null}
 

@@ -13,10 +13,14 @@ export interface RoleTableGrantsProps {
   connections: ConnectionSchema[];
   candidateTablesByKey: Record<string, string[]>;
   candidatesLoaded: boolean;
+  /** REQ-0151 评审 P1 — /tables 拉取失败的连接：跳过失效授权判定与「约 0 张」计数，卡片展示诚实失败态。 */
+  failedConnectionIds?: ReadonlySet<string>;
   onChange: (next: RolePermissionDraft["scope"]) => void;
   disabled?: boolean;
   grantAllConnections?: boolean;
 }
+
+const EMPTY_FAILED_CONNECTIONS: ReadonlySet<string> = new Set<string>();
 
 const TABLE_ROW_HEIGHT = 28;
 const VIRTUALIZE_THRESHOLD = 40;
@@ -132,6 +136,7 @@ export function RoleTableGrants({
   connections,
   candidateTablesByKey,
   candidatesLoaded,
+  failedConnectionIds = EMPTY_FAILED_CONNECTIONS,
   onChange,
   disabled = false,
   grantAllConnections = false,
@@ -205,6 +210,8 @@ export function RoleTableGrants({
     const next = new Set<string>();
     if (!candidatesLoaded) return next;
     for (const connection of connections) {
+      // 失败连接的候选不可用，不参与 live 集合，也不得据此判死既有授权。
+      if (failedConnectionIds.has(connection.id)) continue;
       for (const schema of connection.schemas) {
         for (const name of candidateTablesByKey[`${connection.id}\0${schema}`] ?? []) {
           next.add(`${connection.id}/${schema}/${name}`);
@@ -212,12 +219,13 @@ export function RoleTableGrants({
       }
     }
     return next;
-  }, [candidateTablesByKey, candidatesLoaded, connections]);
+  }, [candidateTablesByKey, candidatesLoaded, connections, failedConnectionIds]);
 
   const staleTables = useMemo(() => {
     if (value.mode !== "names" || !candidatesLoaded) return [];
-    return tables.filter((table) => !liveKeys.has(permissionTableKey(table)));
-  }, [candidatesLoaded, liveKeys, tables, value.mode]);
+    // 失败连接上的既有授权无法与候选比对，跳过失效判定（不得提供「清除」入口）。
+    return tables.filter((table) => !failedConnectionIds.has(table.connection) && !liveKeys.has(permissionTableKey(table)));
+  }, [candidatesLoaded, failedConnectionIds, liveKeys, tables, value.mode]);
   const staleKeys = useMemo(
     () => new Set(staleTables.map((table) => permissionTableKey(table))),
     [staleTables]
@@ -318,7 +326,7 @@ export function RoleTableGrants({
       >
         {visibleConnections.map((connection) => {
           const followChecked = isFollowChecked(connection.id);
-          const enabledCount = candidatesLoaded
+          const enabledCount = candidatesLoaded && !failedConnectionIds.has(connection.id)
             ? enabledTableCountForConnection(connection, candidateTablesByKey)
             : null;
           const matchingSchemas = connection.schemas.filter((schema) => {
@@ -381,7 +389,9 @@ export function RoleTableGrants({
                         </div>
                         <div className="mt-2">
                           {candidates.length === 0 ? (
-                            <p className="text-xs text-fg-muted">{candidatesLoaded ? "没有匹配的表" : "候选表加载中…"}</p>
+                            failedConnectionIds.has(connection.id)
+                              ? <p className="text-xs text-warning-strong" data-testid={`table-grants-load-failed-${connection.id}`}>候选表加载失败</p>
+                              : <p className="text-xs text-fg-muted">{candidatesLoaded ? "没有匹配的表" : "候选表加载中…"}</p>
                           ) : (
                             <VirtualizedTableNames
                               names={candidates}
