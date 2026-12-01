@@ -9,7 +9,7 @@
 | 撰写人 | Cursor Composer |
 | 委托人 | xingchen |
 | 基于材料 | [Spec](../specs/lucy-20261201-access-map-enter-perf-spec.md) |
-| 适用范围 | 终稿。配对 Spec 为 S2。开发授权未获得；不代表可上线 |
+| 适用范围 | 终稿。配对 Spec 为 S3（实现中）。开发授权已发生（2026-12-01）；不代表可上线 |
 | 输出位置 | docs/plans/lucy-20261201-access-map-enter-perf-plan.md |
 | 稳定 ID | REQ-0154 |
 | 状态 | S3｜v1.0 实现中（2026-12-01 委托人明示「授权开发」）。本轮完成步骤 1–4（代码＋单测 9/9 绿）；未 Docker 重建、未跑 UAT，步骤 5 浏览器验证未做。≠ 可上线 |

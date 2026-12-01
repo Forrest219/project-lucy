@@ -22,6 +22,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0155 | — | 需求 | P2（不入既有核心分母） | 授权保存后失效访问关系图前端查询缓存 | S0（follow-up 登记） | — | [正文](entries/REQ-0155-access-map-invalidate-on-auth-save.md)。仅登记；起草／确权／开发授权均未获得 |
 | REQ-0154 | — | 需求 | P1（不入既有核心分母） | 访问关系图进入性能 | S3 | — | [正文](entries/REQ-0154-access-map-enter-perf.md) · [Spec](../specs/lucy-20261201-access-map-enter-perf-spec.md) v1.0 · [Plan](../plans/lucy-20261201-access-map-enter-perf-plan.md) v1.0 · [UAT](../qa/uat/suites/access-map-enter-perf/suite.md) |
 | REQ-0153 | — | 需求 | P1（不入既有核心分母） | 访问日志问询列表第一页打开 | S3｜ | — | [正文](entries/REQ-0153-admin-audit-turns-first-page.md) · [Spec](../specs/lucy-20261201-admin-audit-turns-first-page-spec.md) v1.0 · [Plan](../plans/lucy-20261201-admin-audit-turns-first-page-plan.md) v1.0 · [UAT](../qa/uat/suites/admin-audit-turns-first-page/suite.md) |
 | REQ-0152 | — | 需求 | P1（不入既有核心分母） | 角色按连接混用表范围与 connections 对象模型（暂缓开发） | S1｜ | — | [正文](entries/REQ-0152-role-per-connection-scope-mix.md) · [Spec](../specs/lucy-20261201-role-per-connection-scope-mix-spec.md) v0.1 · [Plan](../plans/lucy-20261201-role-per-connection-scope-mix-plan.md) v0.1 · [UAT](../qa/uat/suites/role-per-connection-scope-mix/suite.md) |

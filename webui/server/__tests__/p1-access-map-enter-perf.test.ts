@@ -11,7 +11,7 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { buildAccessMap, type AccessMapProvider, type AccessMapResponse } from "../admin/access-map.js";
-import { createAccessMapCache } from "../admin/access-map-cache.js";
+import { createAccessMapCache, accessMapCacheKey } from "../admin/access-map-cache.js";
 import { registerAccessMapRoutes } from "../admin/routes/access-map.js";
 
 vi.mock("../admin/access-map.js", async (importOriginal) => {
@@ -26,7 +26,7 @@ function mapResponse(): AccessMapResponse {
   return {
     meta: {
       grant: { state: "ok", accessConfigVersion: "c", policyVersion: "p", sourceMapVersion: "s", capabilityDigest: "d" },
-      access: { state: "unavailable", reason: "x", deniedCalls: 0, rawCalls: 0 },
+      access: { state: "ok", reason: "", deniedCalls: 0, rawCalls: 0 },
       echo: { enteringAllowCallCount: 0, enteringAllowCallCountBasis: "pre_structure" },
       counts: {
         agents: 0, roles: 0, connections: 0, schemas: 0, tables: 0, tokens: 0,
@@ -65,6 +65,38 @@ function makeDeps() {
   };
 }
 
+type Handler = (request: unknown, reply: unknown) => Promise<unknown>;
+
+/** 带 log 探针的 deps：断言 AME-03 运行期证据（fromCache／buildDurationMs）。 */
+function makeDepsWithLog() {
+  let clockMs = 1_000_000;
+  const logInfo = vi.fn();
+  const identity = vi.fn(async () => ({ configVersion: "cfg-1", policyVersion: "pol-1", sourceMapVersion: "sm-1" }));
+  const app = {
+    get: vi.fn((_path: string, handler: unknown) => { (app as { handler?: unknown }).handler = handler; })
+  } as unknown as FastifyInstance & { handler?: unknown };
+  registerAccessMapRoutes(app, noopProvider, { identitySource: identity, now: () => clockMs });
+  const handler = (app as { handler?: unknown }).handler as Handler;
+  const request = (search: string) => ({
+    url: `/api/admin/access-map${search ? `?${search}` : ""}`,
+    log: { info: logInfo }
+  });
+  return { identity, handler, request, logInfo };
+}
+
+/** 降级态响应（grace unavailable，不抛错）。 */
+function degradedResponse(): AccessMapResponse {
+  const base = mapResponse();
+  return {
+    ...base,
+    meta: {
+      ...base.meta,
+      grant: { ...base.meta.grant, state: "unavailable" },
+      access: { ...base.meta.access, state: "unavailable" }
+    }
+  } as unknown as AccessMapResponse;
+}
+
 function reply() {
   const r: { code?: number; payload?: unknown; status(c: number): unknown; send(p: unknown): unknown } = {
     status(c: number) { r.code = c; return r; },
@@ -73,7 +105,91 @@ function reply() {
   return r;
 }
 
-const request = (search: string) => ({ url: `/api/admin/access-map${search ? `?${search}` : ""}` });
+const request = (search: string) => ({ url: `/api/admin/access-map${search ? `?${search}` : ""}`, log: { info: vi.fn() } });
+
+describe("REQ-0154 运行期探针与降级不缓存（审阅 P2-1／P1-2A）", () => {
+  beforeEach(() => {
+    buildAccessMapMock.mockReset();
+    buildAccessMapMock.mockImplementation(async () => mapResponse());
+  });
+
+  it("P2-1：去掉冗余 get；结构化日志输出 fromCache（首次 false，TTL 内 hit true）与 buildDurationMs", async () => {
+    const { handler, request, logInfo } = makeDepsWithLog();
+    await handler(request(""), reply());
+    await handler(request(""), reply());
+    const events = logInfo.mock.calls.map((c) => c[0] as Record<string, unknown>);
+    expect(events[0]?.fromCache).toBe(false);
+    expect(events[1]?.fromCache).toBe(true);
+    expect(typeof events[0]?.buildDurationMs).toBe("number");
+  });
+
+  it("P1-2A：降级态（grant/access unavailable）不进缓存——瞬时故障恢复后下一次重建", async () => {
+    const { handler, request, logInfo } = makeDepsWithLog();
+    buildAccessMapMock.mockImplementationOnce(async () => degradedResponse());
+    await handler(request(""), reply());
+    await handler(request(""), reply()); // 状态恢复（mock 回正常响应）→ 立即重建，不吐降级缓存
+    expect(buildAccessMapMock).toHaveBeenCalledTimes(2);
+    const events = logInfo.mock.calls.map((c) => c[0] as Record<string, unknown>);
+    expect(events[1]?.fromCache).toBe(false);
+  });
+});
+
+describe("REQ-0154 缓存容量上限与 TTL 校验（审阅 P1-1）", () => {
+  it("P1-1：maxEntries 超限淘汰最旧键——被淘汰键再次访问会重建，未淘汰键仍命中", async () => {
+    let clockMs = 0;
+    const cache = createAccessMapCache<AccessMapResponse>({ ttlMs: 60_000, now: () => clockMs, maxEntries: 2 });
+    let builds = 0;
+    const build = () => async () => { builds += 1; return mapResponse(); };
+    await cache.run("A", build());
+    await cache.run("B", build());
+    await cache.run("C", build()); // 超限 → 淘汰最旧的 A
+    expect(builds).toBe(3);
+    await cache.run("B", build()); // 仍在 → 命中
+    expect(builds).toBe(3);
+    await cache.run("A", build()); // 已淘汰 → 重建
+    expect(builds).toBe(4);
+  });
+
+  it("P1-1：写入前清扫过期条目，过期键不占容量", async () => {
+    let clockMs = 0;
+    const cache = createAccessMapCache<AccessMapResponse>({ ttlMs: 60_000, now: () => clockMs, maxEntries: 2 });
+    const build = () => async () => mapResponse();
+    await cache.run("A", build());
+    clockMs = 61_000; // A 过期
+    await cache.run("B", build());
+    await cache.run("C", build()); // 清扫掉过期 A 后 B/C 均可容纳
+    expect(cache.size()).toBe(2);
+  });
+
+  it("TTL 校验：超过 60s 上限、0、负数、非有限值一律抛错", () => {
+    expect(() => createAccessMapCache<AccessMapResponse>({ ttlMs: 60_001 })).toThrow();
+    expect(() => createAccessMapCache<AccessMapResponse>({ ttlMs: 0 })).toThrow();
+    expect(() => createAccessMapCache<AccessMapResponse>({ ttlMs: -1 })).toThrow();
+    expect(() => createAccessMapCache<AccessMapResponse>({ ttlMs: Number.NaN })).toThrow();
+    expect(() => createAccessMapCache<AccessMapResponse>({ ttlMs: 60_000 })).not.toThrow();
+    expect(() => createAccessMapCache<AccessMapResponse>({ ttlMs: 60_000, maxEntries: 0 })).toThrow();
+  });
+
+  it("P1-1：路由缓存内部只存 strip 后副本——堆内对象无 pathRefs（~20% 内存回收）", async () => {
+    const injected = createAccessMapCache<Omit<AccessMapResponse, "pathRefs">>({ ttlMs: 60_000, now: () => 0 });
+    const identity = vi.fn(async () => ({ configVersion: "cfg-1", policyVersion: "pol-1", sourceMapVersion: "sm-1" }));
+    const app = {
+      get: vi.fn((_path: string, handler: unknown) => { (app as { handler?: unknown }).handler = handler; })
+    } as unknown as FastifyInstance & { handler?: unknown };
+    registerAccessMapRoutes(app, noopProvider, { cache: injected, identitySource: identity });
+    const handler = (app as { handler?: unknown }).handler as Handler;
+    await handler(request(""), reply());
+    const parsed = (await import("../admin/access-map.js")).parseAccessMapQuery(new URLSearchParams(""));
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    const key = accessMapCacheKey(parsed.query, {
+      configVersion: "cfg-1", policyVersion: "pol-1", sourceMapVersion: "sm-1"
+    });
+    const stored = injected.get(key);
+    expect(stored).not.toBeNull();
+    expect(Object.prototype.hasOwnProperty.call(stored, "pathRefs")).toBe(false);
+  });
+});
 
 describe("REQ-0154 路由层同键缓存与单飞", () => {
   beforeEach(() => {
@@ -116,8 +232,8 @@ describe("REQ-0154 路由层同键缓存与单飞", () => {
   it("SC-07：window／inquiryKind 不同 → 不同缓存键 → 各自构建", async () => {
     const { handler } = makeDeps();
     await handler(request(""), reply());
-    await handler(request("?window=24h"), reply());
-    await handler(request("?inquiryKind=all"), reply());
+    await handler(request("window=24h"), reply());
+    await handler(request("inquiryKind=all"), reply());
     expect(buildAccessMapMock).toHaveBeenCalledTimes(3);
   });
 

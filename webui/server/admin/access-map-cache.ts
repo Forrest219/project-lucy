@@ -6,9 +6,11 @@
  * 边界约定：
  *  - 本模块只做 **in-process**（单 Node 进程内）缓存与单飞；多副本部署下
  *    跨进程同键并发不在本条承诺范围（Spec T1 限定）。
- *  - 缓存值是 buildAccessMap 的完整领域返回（含 pathRefs）；pathRefs 的删除
- *    只发生在 routes 层序列化（D2 硬冻结），本模块不裁剪。
+ *  - 缓存值由调用方决定形态（路由层在入缓存前已 strip pathRefs 以省堆内存；
+ *    buildAccessMap 领域返回本身不变，D2 硬冻结不受影响）。
  *  - 缓存键由调用方组装：规范化 query 全字段 + 授权身份摘要 + 窗界。
+ *  - 容量有界（maxEntries，超限淘汰最旧写入键）＋写入前清扫过期条目，
+ *    防止键空间随筛选／代际增长造成无界堆内存（审阅 P1-1）。
  */
 import { createHash } from "node:crypto";
 import type { AccessMapQuery } from "./access-map.js";
@@ -64,39 +66,64 @@ export type AccessMapCacheRunResult<T> = {
   response: T;
   /** true = 本进程缓存命中（未发起新构建）。 */
   fromCache: boolean;
+  /** 本次取值的构建耗时（缓存命中为 0）；诊断／AME-03 探针用。 */
+  buildDurationMs: number;
 };
 
 export type AccessMapCache<T> = {
   get(key: string): T | null;
-  run(
-    key: string,
-    build: () => Promise<T>
-  ): Promise<AccessMapCacheRunResult<T>>;
+  run(key: string, build: () => Promise<T>): Promise<AccessMapCacheRunResult<T>>;
   /** 仅测试／诊断用：当前进程内 fresh 条目数。 */
   size(): number;
 };
 
-export type AccessMapCacheOptions = {
+export type AccessMapCacheOptions<T> = {
   /** TTL 上限 60_000ms（Spec 冻结）；不得调大冒充更长缓存为合规。 */
   ttlMs?: number;
   /** 可注入时钟（假时钟测 TTL 用）。 */
   now?: () => number;
+  /** 容量上限；超限淘汰最旧写入键。默认 32。 */
+  maxEntries?: number;
+  /** 返回 false 的构建结果不进缓存（如降级态，审阅 P1-2A）。 */
+  cacheable?: (value: T) => boolean;
 };
+
+const DEFAULT_MAX_ENTRIES = 32;
+
+function assertCacheOptions(ttlMs: number, maxEntries: number): void {
+  if (!Number.isFinite(ttlMs) || ttlMs <= 0) {
+    throw new Error("access_map_cache_ttl_invalid");
+  }
+  if (ttlMs > 60_000) {
+    throw new Error("access_map_cache_ttl_exceeds_spec_cap:60s");
+  }
+  if (!Number.isFinite(maxEntries) || maxEntries <= 0) {
+    throw new Error("access_map_cache_max_entries_invalid");
+  }
+}
 
 /**
  * 创建进程内同键缓存与 single-flight。
  *
  * 失败语义：构建抛错时条目与 inflight 都被丢弃——失败结果永不缓存，
  * 下一次请求重新构建；并发等待者一起收到同一个失败。
+ * `cacheable` 为 false 的结果同样不缓存（瞬时降级不被硬锁满 TTL）。
  */
-export function createAccessMapCache<T>(options: AccessMapCacheOptions = {}): AccessMapCache<T> {
+export function createAccessMapCache<T>(options: AccessMapCacheOptions<T> = {}): AccessMapCache<T> {
   const ttlMs = options.ttlMs ?? 60_000;
-  if (ttlMs > 60_000) {
-    throw new Error("access_map_cache_ttl_exceeds_spec_cap:60s");
-  }
+  const maxEntries = options.maxEntries ?? DEFAULT_MAX_ENTRIES;
+  assertCacheOptions(ttlMs, maxEntries);
   const now = options.now ?? Date.now;
+  const cacheable = options.cacheable;
   const store = new Map<string, CacheEntry<T>>();
   const inflight = new Map<string, Promise<T>>();
+
+  const sweepExpired = (): void => {
+    const ts = now();
+    for (const [key, entry] of store) {
+      if (ts >= entry.expiresAt) store.delete(key);
+    }
+  };
 
   return {
     get(key) {
@@ -110,23 +137,36 @@ export function createAccessMapCache<T>(options: AccessMapCacheOptions = {}): Ac
     },
     async run(key, build) {
       const cached = this.get(key);
-      if (cached !== null) return { response: cached, fromCache: true };
+      if (cached !== null) {
+        return { response: cached, fromCache: true, buildDurationMs: 0 };
+      }
 
       const pending = inflight.get(key);
       if (pending) {
-        return { response: await pending, fromCache: false };
+        return { response: await pending, fromCache: false, buildDurationMs: 0 };
       }
 
+      const startedAt = now();
       const promise = build()
         .then((value) => {
-          store.set(key, { expiresAt: now() + ttlMs, value });
+          if (!cacheable || cacheable(value)) {
+            sweepExpired();
+            store.set(key, { expiresAt: now() + ttlMs, value });
+            while (store.size > maxEntries) {
+              // Map 迭代序即写入序：首键是最旧写入，淘汰它。
+              const oldest = store.keys().next().value;
+              if (oldest === undefined) break;
+              store.delete(oldest);
+            }
+          }
           return value;
         })
         .finally(() => {
           inflight.delete(key);
         });
       inflight.set(key, promise);
-      return { response: await promise, fromCache: false };
+      const response = await promise;
+      return { response, fromCache: false, buildDurationMs: now() - startedAt };
     },
     size() {
       return store.size;

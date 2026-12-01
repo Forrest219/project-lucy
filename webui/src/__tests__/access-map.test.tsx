@@ -925,6 +925,8 @@ describe("访问关系图 audit-echo 工具条与弱入口（Spec §7 组件侧�
     const callsAfterNewKey = fetchMock.mock.calls.length;
     fireEvent.change(screen.getByTestId("access-map-inquiry-kind"), { target: { value: "" } });
     await new Promise((r) => setTimeout(r, 50));
+    // REQ-0154：UI 状态同步切回——下拉框回到默认值，且暖缓存下不再发请求。
+    expect((screen.getByTestId("access-map-inquiry-kind") as HTMLSelectElement).value).toBe("");
     expect(fetchMock.mock.calls.length).toBe(callsAfterNewKey);
   });
 
@@ -940,6 +942,8 @@ describe("访问关系图 audit-echo 工具条与弱入口（Spec §7 组件侧�
     const callsAfterNewKey = fetchMock.mock.calls.length;
     fireEvent.change(screen.getByTestId("access-map-access-grade"), { target: { value: "" } });
     await new Promise((r) => setTimeout(r, 50));
+    // REQ-0154：UI 状态同步切回——下拉框回到默认值，且暖缓存下不再发请求。
+    expect((screen.getByTestId("access-map-access-grade") as HTMLSelectElement).value).toBe("");
     expect(fetchMock.mock.calls.length).toBe(callsAfterNewKey);
   });
 
