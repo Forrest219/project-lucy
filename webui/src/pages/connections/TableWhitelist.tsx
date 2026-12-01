@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { apiGet, apiPost, apiPut } from "../../lib/apiClient";
+import { apiPost, apiPut } from "../../lib/apiClient";
 import { copyTextWithToast } from "../../lib/clipboard";
 import { queryKeys } from "../../lib/queryKeys";
 import type {
@@ -16,6 +16,7 @@ import { DiffViewer } from "../../components/DiffViewer";
 import { PageHeader } from "../../components/PageHeader";
 import { DisplayDegradedNotice, displayRefreshing } from "../../components/DisplayDegradedNotice";
 import { DISPLAY_REGION_PATHS, sourcesQueryOptions } from "../../lib/displayQueryOptions";
+import { connectionTablesQueryOptions, connectionsQueryOptions } from "../../lib/connectionQueries";
 import { useDisplayInfo } from "../../lib/displayState";
 import {
   canonicalEnabledTables,
@@ -281,10 +282,7 @@ export function TableWhitelist() {
   const [groupPage, setGroupPage] = useState(0);
   const [invalidPage, setInvalidPage] = useState(0);
 
-  const connectionsQuery = useQuery({
-    queryKey: queryKeys.connections,
-    queryFn: () => apiGet<{ connections: ConnectionInfo[] }>("/api/connections")
-  });
+  const connectionsQuery = useQuery(connectionsQueryOptions());
   const connections = connectionsQuery.data?.connections ?? [];
 
   const sourcesQuery = useQuery({
@@ -296,10 +294,9 @@ export function TableWhitelist() {
   const sourcesUnsettled = sourcesDegraded?.state === "stale" || sourcesDegraded?.state === "pending";
 
   const tablesQueries = useQueries({
+    // REQ-0158：仍对全部连接 enabled:true；连接筛选保持纯前端过滤，不缩减请求集合。
     queries: connections.map((c) => ({
-      queryKey: queryKeys.connectionTables(c.id),
-      queryFn: () =>
-        apiGet<ConnectionTablesResponse>(`/api/connections/${encodeURIComponent(c.id)}/tables`),
+      ...connectionTablesQueryOptions(c.id),
       enabled: true
     }))
   });

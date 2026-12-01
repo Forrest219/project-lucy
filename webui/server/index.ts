@@ -2646,7 +2646,8 @@ export function buildServer() {
     if (!connections || !connections[connId]) {
       throw enabledTableError("CONNECTION_NOT_FOUND", `Connection '${connId}' not found in ktx.yaml`);
     }
-    const catalog = await scannedTableCatalog(projectRoot, connId);
+    // 保存前校验强制旁路读入口短缓存（REQ-0158），不得脏读。
+    const catalog = await scannedTableCatalog(projectRoot, connId, { bypassCache: true });
     const driver = typeof connections[connId].driver === "string" ? connections[connId].driver : "";
     const normalized = normalizeEnabledTableNames(
       enabledTables,

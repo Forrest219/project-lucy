@@ -307,7 +307,8 @@ export class OpsConnectionTablesAdapter implements OpsToolAdapter {
           removedEnabledTables
         };
       } else {
-        const catalog = await scannedTableCatalog(ctx.projectRoot, target.connectionId);
+        // 写盘前校验强制旁路读入口短缓存（REQ-0158），不得脏读。
+        const catalog = await scannedTableCatalog(ctx.projectRoot, target.connectionId, { bypassCache: true });
         const normalized = normalizeEnabledTableNames(
           target.enabledTables,
           catalog.entries,

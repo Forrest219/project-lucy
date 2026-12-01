@@ -29,6 +29,7 @@
 
 | 清单 ID | REQ | 开发台 Spec | 测试台 Suite | 最近 UAT | 备注 |
 |---|---|---|---|---|---|
+| REQ-0158 | REQ-0158 | [Spec](../specs/lucy-20261202-enabled-tables-enter-perf-spec.md) · [Plan](../plans/lucy-20261202-enabled-tables-enter-perf-plan.md) | [UAT-SUITE-ENABLED-TABLES-ENTER-PERF](../qa/uat/suites/enabled-tables-enter-perf/suite.md) | [INDEX](../qa/uat/INDEX.md) | **S3**｜实现中（2026-12-02）。委托人授权实现：读入口缓存＋写／迁移旁路＋前端共享 queryOptions 已落地；单测 13/13 绿；未 Docker 重建；UAT NOT RUN。≠ 功能合同收口；≠ 可上线。 |
 | REQ-0154 | REQ-0154 | [Spec](../specs/lucy-20261201-access-map-enter-perf-spec.md) · [Plan](../plans/lucy-20261201-access-map-enter-perf-plan.md) | [UAT-SUITE-ACCESS-MAP-ENTER-PERF](../qa/uat/suites/access-map-enter-perf/suite.md) | [INDEX](../qa/uat/INDEX.md) | **S3**｜v1.0（2026-12-01 开发授权，「授权开发」）。实现中：同键 in-process 缓存＋single-flight、HTTP 层删 pathRefs、前端 staleTime 60s 已落地并过单测（新增 9 项＋既有 access-map 语义 81 项＋前端 87 项绿）。UAT **NOT RUN**（未 Docker 重建，SC-01/02/05/07 浏览器取证留待跑次）。≠ 桑基语义套件 PASS。≠ 功能合同收口；≠ 可上线。 |
 | REQ-0153 | REQ-0153 | [Spec](../specs/lucy-20261201-admin-audit-turns-first-page-spec.md) · [Plan](../plans/lucy-20261201-admin-audit-turns-first-page-plan.md) | [UAT-SUITE-ADMIN-AUDIT-TURNS-FIRST-PAGE](../qa/uat/suites/admin-audit-turns-first-page/suite.md) | [INDEX](../qa/uat/INDEX.md) | **S3**｜v1.0（2026-12-01 终稿确权＋开发授权同日）。后端分页读路径已实现并过单测／typecheck（AAT-02 探针＋分页/全量等价）。UAT **NOT RUN**（未 Docker 重建，浏览器取证留待跑次）。≠ REQ-0145。≠ 功能合同收口；≠ 可上线。 |
 | REQ-0151 | REQ-0151 | [Spec](../specs/lucy-20261201-role-detail-overview-light-read-spec.md) · [Plan](../plans/lucy-20261201-role-detail-overview-light-read-plan.md) | [UAT-SUITE-ROLE-OVERVIEW-LIGHT](../qa/uat/suites/role-overview-light/suite.md) | [INDEX](../qa/uat/INDEX.md) | **S4**｜v1.5（2026-12-02）。委托人授权开发；步骤 8–10 已实现（enrichment mtime 检活快照＋写失效／双 rAF 调度门闩／可机判骨架／mcp-tools 推迟），单测＋lint 过。步骤 12 UAT 未复跑；历史 r1 旧合同 FAIL 作基线。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。 |
@@ -236,6 +237,10 @@ node scripts/uat/check-e2e-ledger.mjs
 
 | 日期 | 内容 |
 |---|---|
+| 2026-12-02 | **REQ-0158 → S3 实现中**：委托人授权按 Spec／Plan v1.0 实现。读入口缓存（Map 键＝(projectRoot,connId)＋条目内 digest＋TTL 60s＋上限 64＋淘汰＋同键单飞＋禁负缓存＋隔离副本）挂 `GET /api/connections/:connId/tables`；写／迁移旁路（PUT enabled-tables、ops-ktx-batch、planEnabledTablesMigration）；前端共享 `connectionQueries` staleTime 60s（useQueries 仍全量 enabled:true）。新增缓存单测 8 例＋P1-80 回归 5 例全绿；typecheck 全仓报错仅为其他在途条目既有文件（stash 非本 diff 改动后 0 错）。未 Docker 重建；UAT NOT RUN；≠ 功能合同收口；≠ 可上线 |
+| 2026-12-02 | **REQ-0158 → S2 终稿已确权**：委托人明示「授权定稿」；Spec／Plan／UAT v1.0。开发授权未获得；UAT NOT RUN；≠ 功能合同收口；≠ 可上线 |
+| 2026-12-02 | **REQ-0158 → v0.2 审阅修订**：交叉验证确认 R1–R3 阻断成立、R4／R5 大体成立（RoleDetail tables 键不同，表述已收窄）。Spec／Plan／UAT 升 v0.2。终稿未确权；未获开发授权；UAT NOT RUN；≠ 可上线 |
+| 2026-12-02 | **REQ-0158 入池／S1 草案**：启用表范围进入性能；Spec／Plan／UAT 已挂；委托人授权起草。终稿未确权；未获开发授权；UAT NOT RUN；≠ 可上线 |
 | 2026-12-01 | **REQ-0154 修复轮（审阅意见采纳）**：P1-1 缓存容量上限（maxEntries=32＋写入前清扫＋超限淘汰最旧）＋strip 后副本入缓存；P1-2A 降级态（grant/access unavailable）不进缓存；P1-2B 身份源轻量化（只读原文算 sha，不 parse YAML）；P2-1 去冗余 get＋`access_map_served` 结构化日志（fromCache／buildDurationMs）；P2-2 单测笔误与缺口修补（15 项全绿）；P1-3A 台账清理（docs README／plans README／INDEX／Spec／Plan 适用范围统一 S3）；P2-3 登记 follow-up [REQ-0155](../backlog/entries/REQ-0155-access-map-invalidate-on-auth-save.md)。P1-3B 中 REQ-0153 行 S1/S3 矛盾移交其主持会话。未 Docker 重建；UAT NOT RUN；≠ 功能合同收口；≠ 可上线 |
 | 2026-12-01 | **REQ-0154 → S3 实现中**：委托人明示「授权开发」；按 Plan 步骤 1–4 落地（`access-map-cache.ts` TTL≤60s＋in-process 单飞＋假时钟可测；routes HTTP 序列化层删 pathRefs；AccessMap staleTime 60s）。单测先红后绿全绿；typecheck 过。本轮未 Docker 重建、未跑 UAT；INDEX 保持 NOT RUN；≠ 功能合同收口；≠ 可上线 |
 | 2026-12-01 | **REQ-0154 → S2 终稿已确权**：委托人明示「授权修订，定稿」；采纳审阅 R1／R2／T1／T2；Spec／Plan／UAT v1.0。开发授权未获得；UAT NOT RUN；≠ 功能合同收口；≠ 可上线 |
