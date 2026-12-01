@@ -29,6 +29,8 @@
 
 | 清单 ID | REQ | 开发台 Spec | 测试台 Suite | 最近 UAT | 备注 |
 |---|---|---|---|---|---|
+| REQ-0154 | REQ-0154 | [Spec](../specs/lucy-20261201-access-map-enter-perf-spec.md) · [Plan](../plans/lucy-20261201-access-map-enter-perf-plan.md) | [UAT-SUITE-ACCESS-MAP-ENTER-PERF](../qa/uat/suites/access-map-enter-perf/suite.md) | [INDEX](../qa/uat/INDEX.md) | **S3**｜v1.0（2026-12-01 开发授权，「授权开发」）。实现中：同键 in-process 缓存＋single-flight、HTTP 层删 pathRefs、前端 staleTime 60s 已落地并过单测（新增 9 项＋既有 access-map 语义 81 项＋前端 87 项绿）。UAT **NOT RUN**（未 Docker 重建，SC-01/02/05/07 浏览器取证留待跑次）。≠ 桑基语义套件 PASS。≠ 功能合同收口；≠ 可上线。 |
+| REQ-0153 | REQ-0153 | [Spec](../specs/lucy-20261201-admin-audit-turns-first-page-spec.md) · [Plan](../plans/lucy-20261201-admin-audit-turns-first-page-plan.md) | [UAT-SUITE-ADMIN-AUDIT-TURNS-FIRST-PAGE](../qa/uat/suites/admin-audit-turns-first-page/suite.md) | [INDEX](../qa/uat/INDEX.md) | **S3**｜v1.0（2026-12-01 终稿确权＋开发授权同日）。后端分页读路径已实现并过单测／typecheck（AAT-02 探针＋分页/全量等价）。UAT **NOT RUN**（未 Docker 重建，浏览器取证留待跑次）。≠ REQ-0145。≠ 功能合同收口；≠ 可上线。 |
 | REQ-0151 | REQ-0151 | [Spec](../specs/lucy-20261201-role-detail-overview-light-read-spec.md) · [Plan](../plans/lucy-20261201-role-detail-overview-light-read-plan.md) | [UAT-SUITE-ROLE-OVERVIEW-LIGHT](../qa/uat/suites/role-overview-light/suite.md) | [INDEX](../qa/uat/INDEX.md) | **S3**｜v1.3（2026-12-01）。开发授权已获得（「授权开发」）；已按 Plan 1–6 实现并过单测／typecheck。UAT **NOT RUN**。≠ REQ-0150／REQ-0131。≠ 功能合同收口；≠ 可上线。 |
 | REQ-0150 | REQ-0150 | [Spec](../specs/lucy-20261201-overview-action-required-light-read-spec.md) · [Plan](../plans/lucy-20261201-overview-action-required-light-read-plan.md) | [UAT-SUITE-OVERVIEW-ACTION-LIGHT](../qa/uat/suites/overview-action-light/suite.md) | [INDEX](../qa/uat/INDEX.md) | **S4**｜v1.1（2026-12-01）。终稿已确权（含 F1–F3）；开发授权已获得，实现已落地。UAT **NOT RUN**。概览待处理事项不得为计数拉取每文件 diff。≠ 功能合同收口；≠ 可上线。 |
 | REQ-0148 | REQ-0148 | [Spec](../specs/lucy-20261201-semantic-publish-execution-reload-spec.md) · [Plan](../plans/lucy-20261201-semantic-publish-execution-reload-plan.md) | [UAT-SUITE-SEMANTIC-PUBLISH-EXECUTION](../qa/uat/suites/semantic-publish-execution-reload/suite.md) | [INDEX](../qa/uat/INDEX.md) | **S4**｜v0.6（2026-12-01）。开发授权已获得。实现已落地并通过代码审查。UAT **NOT RUN**。必做环境 `target-3m`（本批暂缓）。独立源文件里的度量定义才可装载；只改 Schema Manifest 不得确认。≠ 功能合同收口；≠ 可上线。 |
@@ -234,6 +236,12 @@ node scripts/uat/check-e2e-ledger.mjs
 
 | 日期 | 内容 |
 |---|---|
+| 2026-12-01 | **REQ-0154 → S3 实现中**：委托人明示「授权开发」；按 Plan 步骤 1–4 落地（`access-map-cache.ts` TTL≤60s＋in-process 单飞＋假时钟可测；routes HTTP 序列化层删 pathRefs；AccessMap staleTime 60s）。单测先红后绿全绿；typecheck 过。本轮未 Docker 重建、未跑 UAT；INDEX 保持 NOT RUN；≠ 功能合同收口；≠ 可上线 |
+| 2026-12-01 | **REQ-0154 → S2 终稿已确权**：委托人明示「授权修订，定稿」；采纳审阅 R1／R2／T1／T2；Spec／Plan／UAT v1.0。开发授权未获得；UAT NOT RUN；≠ 功能合同收口；≠ 可上线 |
+| 2026-12-01 | **REQ-0154 入池／S1 草案**：访问关系图进入性能；Spec／Plan／UAT 已挂；委托人授权起草。终稿未确权；未获开发授权；≠ 可上线 |
+| 2026-12-01 | **REQ-0153 入池／S1 草案**：访问日志问询列表第一页打开；Spec／Plan／UAT 已挂；委托人授权起草。终稿未确权；未获开发授权；≠ 可上线 |
+| 2026-12-01 | **REQ-0153 → S2 终稿已确权**：委托人明示定稿确权；Spec／Plan／UAT v1.0。开发授权未获得；UAT NOT RUN；≠ 功能合同收口；≠ 可上线 |
+| 2026-12-01 | **REQ-0153 → S3 开发授权＋实现落地**：`listAuditTurnEntries` 分页路径只 enrich 当前页（探针 `turnListProbe`），`kindCounts`／`total` 走轻量聚合；导出重路径保留；新增分页/全量行集合等价单测（10 过滤组合全绿）；未 Docker 重建，浏览器取证未执行；UAT NOT RUN；≠ 功能合同收口；≠ 可上线 |
 | 2026-11-30 | **REQ-0138 → S5 功能合同收口（MVP）**：`target-3m` ensure／check 在 2C／2Gi 无 RELAX 下 PASS；单测 49；[收口](../reviews/2026-11-30-req0138-s5-closure-record.md)。≠ 消费者 UAT PASS；≠ 可上线 |
 | 2026-11-30 | **浏览器维冒烟 PASS**：[`UAT-SUITE-ROW-POLICY-UX-BROWSER-SMOKE`](../qa/uat/suites/row-policy-ux-browser-smoke/runs/2026-11-30-cursor-rp-bs.md) R0／01／02；03 SKIPPED；`gitSha=701d6f70`。原 S5 不重开；≠ 可上线 |
 | 2026-11-30 | **浏览器维缺口补录（不重开 S5）**：登记 [`UAT-SUITE-ROW-POLICY-UX-BROWSER-SMOKE`](../qa/uat/suites/row-policy-ux-browser-smoke/suite.md)（lean；登记时 NOT RUN，同日已 PASS）覆盖 REQ-0129／0130 用户场景冒烟；台账 [2026-11-30-s5-browser-dimension-gap](../reviews/2026-11-30-s5-browser-dimension-gap.md)。原功能合同出口仍为组件／接口测；≠ 压力档回补；≠ 可上线 |

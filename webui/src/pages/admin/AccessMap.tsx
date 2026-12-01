@@ -273,6 +273,9 @@ export function AccessMap() {
         `/api/admin/access-map${queryString ? `?${queryString}` : ""}`
       ),
     retry: false,
+    // REQ-0154：同 queryKey 离开再进 60s 内不强制 refetch（暖进入亚秒级）；
+    // 筛选变化仍换 queryString → 新 key，行为不变。
+    staleTime: 60_000,
     // 持久筛选改 URL 时保留上一帧图，避免点 Agent／连接瞬间空白。
     placeholderData: (previous) => previous
   });

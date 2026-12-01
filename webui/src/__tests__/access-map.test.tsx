@@ -921,8 +921,11 @@ describe("访问关系图 audit-echo 工具条与弱入口（Spec §7 组件侧�
     fireEvent.change(screen.getByTestId("access-map-inquiry-kind"), { target: { value: "all" } });
     await waitFor(() => expect(lastRequestUrl(fetchMock)).toContain("inquiryKind=all"));
 
+    // REQ-0154 staleTime=60s：切回 60s 内已取过的默认键不再 refetch（暖进入合同）。
+    const callsAfterNewKey = fetchMock.mock.calls.length;
     fireEvent.change(screen.getByTestId("access-map-inquiry-kind"), { target: { value: "" } });
-    await waitFor(() => expect(lastRequestUrl(fetchMock)).not.toContain("inquiryKind="));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(fetchMock.mock.calls.length).toBe(callsAfterNewKey);
   });
 
   it("SC-08 — 切换访问等级写 URL 并重请求", async () => {
@@ -933,8 +936,11 @@ describe("访问关系图 audit-echo 工具条与弱入口（Spec §7 组件侧�
     fireEvent.change(screen.getByTestId("access-map-access-grade"), { target: { value: "connect" } });
     await waitFor(() => expect(lastRequestUrl(fetchMock)).toContain("accessGrade=connect"));
 
+    // REQ-0154 staleTime=60s：切回 60s 内已取过的默认键不再 refetch（暖进入合同）。
+    const callsAfterNewKey = fetchMock.mock.calls.length;
     fireEvent.change(screen.getByTestId("access-map-access-grade"), { target: { value: "" } });
-    await waitFor(() => expect(lastRequestUrl(fetchMock)).not.toContain("accessGrade="));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(fetchMock.mock.calls.length).toBe(callsAfterNewKey);
   });
 
   it("SC-09 — 默认请求不写 trust；切换其它筛选后仍无 include_candidate", async () => {
