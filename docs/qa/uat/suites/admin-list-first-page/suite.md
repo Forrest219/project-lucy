@@ -11,8 +11,8 @@
 | 总账 | REQ-0145 |
 | 关联 | [Spec](../../../../specs/lucy-20261201-admin-list-first-page-spec.md) · [Plan](../../../../plans/lucy-20261201-admin-list-first-page-plan.md) |
 | 环境 | 本机 Docker **规模档**（至少 500 Agent、1500 Token、200 正式角色、2000 张授权表）。真实前台 Chrome 1920×1080。浏览器耗时与接口耗时分列。ALP-08 含一次已授权 MCP 问数。lean 与腾讯云小数据不能主张通过 |
-| 测试台 | [INDEX](../../INDEX.md)。尚无跑次 |
-| 结果 | NOT RUN |
+| 测试台 | [INDEX](../../INDEX.md)。2026-12-01 跑次 PASS |
+| 结果 | **PASS**（2026-12-01 规模档实跑 ALP-01–08 全 PASS；verdict PASS，8/8） |
 
 ## 判定
 
@@ -39,4 +39,11 @@
 
 ## 跑次
 
-尚无。登记不等于执行。
+### 2026-12-01 kscc 规模档实跑（PASS）
+
+- 环境：本机 Docker 规模档 compose-lucy-1（seed 20261123，基线全项 PASS）；真实前台 Chrome 158，1920×1080，headed
+- 判定：`scripts/uat/admin-list-first-page.mjs judge` verdict **PASS**，ALP-01–08 全 PASS
+- 关键证据：agents 第一页解码 52,790 B、roles 35,605 B（红线 65,536 B）；五页行数均 50；br 压缩成立；ALP-06/07 请求与路由并行且不重复；ALP-08 已授权 MCP 问数成功（lucy-demo-agent-token）
+- 证据文件：`inbox/alp-uat/receipts.json`、`inbox/alp-uat/verdict.json`、`inbox/alp-uat/run-evidence.json`
+- 收口记录：[closure](../../../../reviews/2026-12-01-req0145-admin-list-first-page-closure.md)
+- 失败回路：首轮 7/8（采集口径＋MCP token 失效）修正后 8/8；判定器语义未改
