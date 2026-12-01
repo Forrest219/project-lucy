@@ -199,18 +199,34 @@ async function governanceCacheScope(): Promise<string> {
 // REQ-0159 — access.yaml 共享只读快照：三接口同窗共用仓库既有配置缓存
 // （identity 30s TTL + 写路径失效钩子），避免三路重复解析 yaml（Spec 范围 §2）。
 // 语义守恒：缺失／畸形 access.yaml 时沿用原 readAccessConfig 的容错行为（返回 {}）。
+// 并发冷读合并 inflight：冷进时 overview／agents／tokens 并行到达，只读盘解析一次。
+let accessConfigInflight: Promise<AccessConfig> | null = null;
+
 async function readAccessConfigCached(): Promise<AccessConfig> {
-  try {
-    // identity 的 AccessConfig token 类型更窄；governance 只读 users/roles 结构，断言安全。
-    return (await getAccessConfig()) as AccessConfig;
-  } catch {
-    return readAccessConfig();
+  if (!accessConfigInflight) {
+    accessConfigInflight = (async () => {
+      try {
+        // identity 的 AccessConfig token 类型更窄；governance 只读 users/roles 结构，断言安全。
+        return (await getAccessConfig()) as AccessConfig;
+      } catch {
+        return readAccessConfig();
+      }
+    })().finally(() => {
+      accessConfigInflight = null;
+    });
   }
+  return accessConfigInflight;
+}
+
+/** 仅测试用：当前进程内缓存实例（供单飞／cacheable 行为探针）。 */
+export function governanceUsageCachesForTests() {
+  return { overviewCache, agentsFullCache, agentsRankCache, tokensCache };
 }
 
 /** 仅测试用：重建进程内缓存实例（清空条目与 inflight）。 */
 export function resetGovernanceUsageCachesForTests(): void {
-  overviewCache = createAccessMapCache({ ttlMs: GOVERNANCE_CACHE_TTL_MS });
+  accessConfigInflight = null;
+  overviewCache = createOverviewCache();
   agentsFullCache = createAccessMapCache({ ttlMs: GOVERNANCE_CACHE_TTL_MS });
   agentsRankCache = createAccessMapCache({ ttlMs: GOVERNANCE_CACHE_TTL_MS });
   tokensCache = createAccessMapCache({ ttlMs: GOVERNANCE_CACHE_TTL_MS });
@@ -862,8 +878,20 @@ function governanceRoles(config: AccessConfig, auditUsage: Map<string, number>) 
   });
 }
 
+/**
+ * REQ-0159 — overview 缓存只收 ok 构建结果：瞬时 DB 抖动产生的
+ * metricsState=unavailable 降级响应不进缓存（对标 access-map-cache cacheable
+ * 预留），下一请求立即重建，不被锁死 60s。
+ */
+function createOverviewCache() {
+  return createAccessMapCache<Awaited<ReturnType<typeof buildOverviewPayload>>>({
+    ttlMs: GOVERNANCE_CACHE_TTL_MS,
+    cacheable: (res) => res.data.usageOverview.metricsState === "ok"
+  });
+}
+
 /** REQ-0159 — 进程内 short TTL 缓存 + single-flight（对标 REQ-0154）。 */
-let overviewCache = createAccessMapCache<Awaited<ReturnType<typeof buildOverviewPayload>>>({ ttlMs: GOVERNANCE_CACHE_TTL_MS });
+let overviewCache = createOverviewCache();
 let agentsFullCache = createAccessMapCache<Awaited<ReturnType<typeof buildAgentsFullPayload>>>({ ttlMs: GOVERNANCE_CACHE_TTL_MS });
 let agentsRankCache = createAccessMapCache<Awaited<ReturnType<typeof buildAgentsRankPayload>>>({ ttlMs: GOVERNANCE_CACHE_TTL_MS });
 let tokensCache = createAccessMapCache<Awaited<ReturnType<typeof buildTokensPayload>>>({ ttlMs: GOVERNANCE_CACHE_TTL_MS });
@@ -1082,8 +1110,9 @@ export function registerGovernanceObservabilityRoutes(app: FastifyInstance): voi
     const hours = boundedHours(request.query.hours ?? String(DEFAULT_HOURS));
     const scope = await governanceCacheScope();
     // REQ-0159 — 无参（无 limit／无 projection=rank）保持全量（Spec 189 守恒，SC-10）。
-    // 仅显式 limit 且／或 projection=rank 走排行投影（SC-03）。
-    const rawLimit = request.query.limit === undefined ? NaN : Number(request.query.limit);
+    // 仅显式 limit 且／或 projection=rank 走排行投影（SC-03）；?limit= 空串视为无参。
+    const rawLimitText = request.query.limit?.trim();
+    const rawLimit = rawLimitText ? Number(rawLimitText) : NaN;
     const limitGiven = Number.isFinite(rawLimit);
     const rankMode = request.query.projection === "rank" || limitGiven;
     if (rankMode) {

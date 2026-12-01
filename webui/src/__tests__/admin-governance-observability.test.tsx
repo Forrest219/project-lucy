@@ -434,8 +434,34 @@ describe("GovernanceOverview", () => {
     expect(urls.some((url) => url.includes("/api/admin/ui-usage/overview"))).toBe(true);
   });
 
-  it("REQ-0159 SC-03 — agents request carries the explicit rank projection", async () => {
+  it("REQ-0159 SC-02 — remount within staleTime reuses the cache with zero refetch", async () => {
     const fetchMock = stubFetch();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const renderWith = () =>
+      render(
+        <QueryClientProvider client={client}>
+          <MemoryRouter initialEntries={["/admin/usage"]}>
+            <GovernanceOverview />
+          </MemoryRouter>
+        </QueryClientProvider>
+      );
+
+    const first = renderWith();
+    await waitFor(() => expect(screen.getByTestId("governance-agent-rank")).toBeInTheDocument());
+    const callsAfterFirstMount = fetchMock.mock.calls.length;
+    expect(callsAfterFirstMount).toBeGreaterThan(0);
+
+    first.unmount();
+    renderWith();
+    // 暖回（staleTime 窗内）：缓存直接出数据，不重打 governance 三接口
+    expect(screen.getByTestId("governance-agent-rank")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByTestId("governance-stats-time")).not.toHaveTextContent("统计时间：未知")
+    );
+    expect(fetchMock.mock.calls.length).toBe(callsAfterFirstMount);
+  });
+
+  it("REQ-0159 SC-03 — agents request carries the explicit rank projection", async () => {    const fetchMock = stubFetch();
     renderPage();
     expect(await screen.findByTestId("governance-agent-rank")).toBeInTheDocument();
     const urls = fetchMock.mock.calls.map(([input]) => String(input));

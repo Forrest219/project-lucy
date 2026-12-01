@@ -11,10 +11,14 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import request from "supertest";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildServer } from "../index";
 import { getAuditDb, resetAuditDbForTests } from "../admin/audit";
-import { GOVERNANCE_CACHE_TTL_MS, resetGovernanceUsageCachesForTests } from "../admin/governance-observability";
+import {
+  GOVERNANCE_CACHE_TTL_MS,
+  governanceUsageCachesForTests,
+  resetGovernanceUsageCachesForTests
+} from "../admin/governance-observability";
 
 const RANK_AGENT_COUNT = 30;
 
@@ -99,6 +103,8 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  for (const app of openApps) await app.close();
+  openApps.length = 0;
   resetAuditDbForTests();
   resetGovernanceUsageCachesForTests();
   if (previousRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
@@ -108,9 +114,17 @@ afterEach(async () => {
   await rm(projectRoot, { recursive: true, force: true });
 });
 
-async function getAgents(query: string): Promise<{ status: number; body: any }> {
+const openApps: Array<{ close: () => Promise<void> }> = [];
+
+async function makeApp() {
   const app = buildServer();
   await app.ready();
+  openApps.push(app);
+  return app;
+}
+
+async function getAgents(query: string): Promise<{ status: number; body: any }> {
+  const app = await makeApp();
   const res = await app.inject({ method: "GET", url: `/api/admin/governance/agents${query}` });
   return { status: res.statusCode, body: JSON.parse(res.payload) };
 }
@@ -168,6 +182,11 @@ describe("REQ-0159 — governance/agents rank projection", () => {
       expect(row).toHaveProperty("activeTokenCount");
     }
   });
+
+  it("empty ?limit= is treated as no-param (full list, not rank mode)", async () => {
+    const { body } = await getAgents("?hours=168&limit=");
+    expect(body.data.agents.length).toBe(RANK_AGENT_COUNT);
+  });
 });
 
 describe("REQ-0159 — governance usage cache (TTL ≤60s + single-flight)", () => {
@@ -177,8 +196,7 @@ describe("REQ-0159 — governance usage cache (TTL ≤60s + single-flight)", () 
   });
 
   it("serves repeated overview/agents/tokens requests from cache (same payload)", async () => {
-    const app = buildServer();
-    await app.ready();
+    const app = await makeApp();
     const urls = [
       "/api/admin/governance/overview?hours=168",
       "/api/admin/governance/agents?hours=168&limit=10&projection=rank",
@@ -193,9 +211,17 @@ describe("REQ-0159 — governance usage cache (TTL ≤60s + single-flight)", () 
     }
   });
 
-  it("SC-08 — 5 concurrent same-key requests all succeed with identical payloads", async () => {
-    const app = buildServer();
-    await app.ready();
+  it("SC-08 — 5 concurrent same-key requests coalesce into a single cache run", async () => {
+    const app = await makeApp();
+    const caches = governanceUsageCachesForTests();
+    // 包装 run：记录每次取值的来源（构建 / 缓存命中 / 合流等待）
+    const originalRun = caches.overviewCache.run.bind(caches.overviewCache);
+    const outcomes: Array<{ fromCache: boolean; coalesced: boolean }> = [];
+    vi.spyOn(caches.overviewCache, "run").mockImplementation(async (key, build) => {
+      const r = await originalRun(key, build);
+      outcomes.push({ fromCache: r.fromCache, coalesced: r.coalesced });
+      return r;
+    });
     const results = await Promise.all(
       Array.from({ length: 5 }, () =>
         app.inject({ method: "GET", url: "/api/admin/governance/overview?hours=168" })
@@ -203,6 +229,33 @@ describe("REQ-0159 — governance usage cache (TTL ≤60s + single-flight)", () 
     );
     for (const res of results) expect(res.statusCode).toBe(200);
     expect(new Set(results.map((r) => r.payload)).size).toBe(1);
+    // 静态夹具上「payload 相同」不可打假；此处证明 5 次并发只有 1 次实际构建，
+    // 其余 4 次在 single-flight 上合流等待（SC-08：同键构建次数 ≤1）。
+    expect(outcomes.length).toBe(5);
+    expect(outcomes.filter((o) => !o.fromCache && !o.coalesced).length).toBe(1);
+    expect(outcomes.filter((o) => o.coalesced).length).toBe(4);
+  });
+
+  it("degraded overview (DB unavailable) is not cached — next healthy request rebuilds", async () => {
+    // drop access_log_sources：overview 的 queryActiveTableCount 在 catch 中降级
+    // → metricsState=unavailable（降级响应不得进缓存）；后台 maintainer 不读该表。
+    const db = await getAuditDb();
+    db.exec("DROP TABLE access_log_sources");
+    const app = await makeApp();
+    const degraded = await app.inject({ method: "GET", url: "/api/admin/governance/overview?hours=168" });
+    expect(degraded.statusCode).toBe(200);
+    expect(JSON.parse(degraded.payload).data.usageOverview.metricsState).toBe("unavailable");
+
+    // 重建健康库并重seed：若降级响应被缓存，此处仍会返回 unavailable（红）
+    const dbPath = process.env.LUCY_AUDIT_DB;
+    resetAuditDbForTests();
+    if (dbPath) await rm(dbPath, { force: true });
+    resetAuditDbForTests();
+    resetGovernanceUsageCachesForTests();
+    await seedAuditRows();
+    const healthy = await app.inject({ method: "GET", url: "/api/admin/governance/overview?hours=168" });
+    expect(healthy.statusCode).toBe(200);
+    expect(JSON.parse(healthy.payload).data.usageOverview.metricsState).toBe("ok");
   });
 
   it("different hours windows do not share a cache entry", async () => {
