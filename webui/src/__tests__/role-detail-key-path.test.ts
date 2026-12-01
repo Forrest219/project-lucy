@@ -1,0 +1,38 @@
+// REQ-0151 SC-04 结构性证明（代码路径断言形态）：
+// GET /api/admin/roles/:roleId 关键 handler 不得同步执行全量 Skill／Wiki／上下文清单扫描；
+// 全量扫描只允许出现在第二路径（context-access）handler 内。
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const source = readFileSync(new URL("../../server/admin/roles.ts", import.meta.url), "utf8");
+
+/** 提取某个路由注册点到下一个 `app.` 注册点之间的 handler 源码切片。 */
+function handlerSlice(routeMarker: string): string {
+  const start = source.indexOf(routeMarker);
+  if (start < 0) throw new Error(`route marker not found: ${routeMarker}`);
+  const next = source.indexOf("\n  // ", start + routeMarker.length);
+  return source.slice(start, next < 0 ? source.length : next);
+}
+
+const FORBIDDEN = ["loadAllSkills(", "listContextInventory("];
+
+describe("REQ-0151 SC-04 key role read path", () => {
+  it("关键 GET handler 不调用全量 Skill／Wiki／上下文清单扫描", () => {
+    const slice = handlerSlice('app.get<{ Params: { roleId: string } }>("/api/admin/roles/:roleId"');
+    for (const call of FORBIDDEN) {
+      expect(slice).not.toContain(call);
+    }
+    expect(slice).not.toContain("skillAccess");
+    expect(slice).not.toContain("wikiAccess");
+    expect(slice).not.toContain("contextPolicyVersion");
+  });
+
+  it("第二路径 context-access 存在且承载全量扫描", () => {
+    const slice = handlerSlice('"/api/admin/roles/:roleId/context-access"');
+    for (const call of FORBIDDEN) {
+      expect(slice).toContain(call);
+    }
+    expect(slice).toContain("skillAccess");
+    expect(slice).toContain("wikiAccess");
+  });
+});

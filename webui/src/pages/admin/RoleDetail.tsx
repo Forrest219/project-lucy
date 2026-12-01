@@ -1,7 +1,7 @@
 import { useRolesAgentDraftGuard } from "../../lib/useRolesAgentDraftGuard";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiDelete, apiGet, apiPatch, apiPost } from "../../lib/apiClient";
 import type {
@@ -463,10 +463,12 @@ function RoleBoundarySummary({
   draft,
   detail,
   impact,
+  contextAccess,
 }: {
   draft: RolePermissionDraft;
   detail: RoleDetailType | null;
   impact: PermissionImpactSummary;
+  contextAccess: UseQueryResult<{ skillAccess?: RoleDetailType["skillAccess"]; wikiAccess?: RoleDetailType["wikiAccess"]; contextPolicyVersion?: string }, Error>;
 }) {
   const tables = draft.scope.mode === "names" ? draft.scope.tables : [];
   const followsAllConnections = draft.roleId === LUCY_ADMIN_ROLE_ID && draft.scope.mode === "catalog_bound";
@@ -517,13 +519,18 @@ function RoleBoundarySummary({
           </div>
         </details>
       ) : null}
-      {detail?.wikiAccess || detail?.skillAccess ? (
+      {/* REQ-0151 — 上下文可见范围来自异步第二查询；加载／失败诚实呈现，不打倒已成功的授权摘要（E4／E8）。 */}
+      {contextAccess.isLoading ? (
+        <p className="text-xs text-fg-muted" data-testid="role-context-access-loading">上下文可见范围：加载中…</p>
+      ) : contextAccess.isError ? (
+        <p className="text-xs text-warning-strong" data-testid="role-context-access-error">上下文可见范围获取失败：{contextAccess.error instanceof Error ? contextAccess.error.message : "未知错误"}</p>
+      ) : contextAccess.data?.wikiAccess || contextAccess.data?.skillAccess ? (
         <section aria-label="上下文可见范围" className="text-xs" data-testid="role-context-access">
           <p className="font-medium">上下文可见范围（只读）</p>
           <ul className="mt-1 grid gap-1 text-fg-muted">
             {[
-              { label: "业务 Wiki", access: detail.wikiAccess },
-              { label: "业务 Skill", access: detail.skillAccess }
+              { label: "业务 Wiki", access: contextAccess.data.wikiAccess },
+              { label: "业务 Skill", access: contextAccess.data.skillAccess }
             ].map(({ label, access }) =>
               access ? (
                 <li key={label}>
@@ -560,6 +567,12 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
     enabled: needsDetail && roleId.length > 0,
   });
   const detail = detailQuery.data ?? null;
+  // REQ-0151 — 上下文可见范围异步第二查询：不阻塞概览关键路径；失败不打倒授权摘要（E8）。
+  const contextAccessQuery = useQuery({
+    queryKey: ["admin", "role", roleId, "context-access"],
+    queryFn: () => apiGet<{ skillAccess?: RoleDetailType["skillAccess"]; wikiAccess?: RoleDetailType["wikiAccess"]; contextPolicyVersion?: string }>(`/api/admin/roles/${encodeURIComponent(roleId)}/context-access`),
+    enabled: needsDetail && roleId.length > 0,
+  });
   const [baseline, setBaseline] = useState<RolePermissionDraft>(() => (mode === "create" ? newCreateDraft() : newEmptyDraft()));
   const [draft, setDraft] = useState<RolePermissionDraft>(() => (mode === "create" ? newCreateDraft() : newEmptyDraft()));
   const [rejectedTools, setRejectedTools] = useState<string[]>([]);
@@ -589,10 +602,17 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   const toolsQuery = useQuery({ queryKey: ["admin", "mcp-tools"], queryFn: () => apiGet<{ tools: McpToolInfo[] }>("/api/admin/mcp-tools") });
   const connectionCandidates = connectionsQuery.data?.connections ?? [];
   const connectionIds = useMemo(() => connectionCandidates.map((connection) => connection.id), [connectionCandidates]);
+  // REQ-0151 — 候选表 /tables 仅在「可访问的表」需要编辑候选时启用；概览挂载与
+  // blur→focus／reconnect 探针在 enabled=false 下不会打出全连接 fan-out（SC-02）。
+  const tablesNeeded = activeSection === "tables";
   const tableQueries = useQueries({
     queries: connectionIds.map((connectionId) => ({
       queryKey: ["connection-tables", connectionId],
       queryFn: () => apiGet<ConnectionTablesResponse>(`/api/connections/${encodeURIComponent(connectionId)}/tables`),
+      enabled: tablesNeeded,
+      staleTime: 30_000,
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
     })),
   });
   const candidateTablesByKey = useMemo(() => {
@@ -1233,7 +1253,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
             </div>
           ) : null}
         </main>
-        <RoleBoundarySummary draft={draft} detail={detail} impact={impact} />
+        <RoleBoundarySummary draft={draft} detail={detail} impact={impact} contextAccess={contextAccessQuery} />
       </div>
 
       {dirty && !isReadOnlyTemplate ? (

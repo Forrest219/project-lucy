@@ -1236,11 +1236,8 @@ export function registerRoleRoutes(app: FastifyInstance) {
       resolved.source === "template" ? { role: resolved.role } : undefined
     );
     const sourceNames = sourceNamesFromPreview(preview);
-    const roleTools = resolved.role.allow?.tools ?? [];
-    const skillAccess = summarizeRoleSkillAccess(resolved.id, roleTools, await loadAllSkills());
-    const contextEntries = await listContextInventory();
-    const wikiAccess = summarizeRoleWikiAccess(resolved.id, roleTools, contextEntries);
-    const contextPolicyVersion = computeContextPolicyVersion(contextEntries, `${resolved.id}:${[...roleTools].sort().join(",")}`);
+    // REQ-0151 SC-04 — 全量 Skill／Wiki／上下文清单扫描移出关键 GET；
+    // 上下文可见范围字段改由第二路径 GET .../context-access 承载。
     return {
       ok: true,
       data: {
@@ -1256,9 +1253,6 @@ export function registerRoleRoutes(app: FastifyInstance) {
           allow: resolved.role.allow ?? {}
         },
         effectivePermissions: preview.ok ? effectivePermissionsToPreview(preview.permissions) : undefined,
-        skillAccess,
-        wikiAccess,
-        contextPolicyVersion,
         ...(resolved.source === "yaml" && resolved.role.allow
           ? {
               baseObjectVersion: serializeBaseObjectVersion(
@@ -1266,6 +1260,30 @@ export function registerRoleRoutes(app: FastifyInstance) {
               )
             }
           : {})
+      }
+    };
+  });
+
+  // GET /api/admin/roles/:roleId/context-access — REQ-0151 第二路径：上下文可见范围。
+  // 全量 Skill／Wiki／上下文清单扫描只在此处执行，不阻塞角色关键读路径。
+  app.get<{ Params: { roleId: string } }>("/api/admin/roles/:roleId/context-access", async (request, reply) => {
+    const projectRoot = await resolveProjectRoot();
+    const { config } = await readAccessYaml(projectRoot);
+    const resolved = findRole(config, request.params.roleId);
+    if (!resolved) {
+      return reply.status(404).send({ ok: false, error: { code: "ROLE_NOT_FOUND", message: `Role '${request.params.roleId}' not found` } });
+    }
+    const roleTools = resolved.role.allow?.tools ?? [];
+    const skillAccess = summarizeRoleSkillAccess(resolved.id, roleTools, await loadAllSkills());
+    const contextEntries = await listContextInventory();
+    const wikiAccess = summarizeRoleWikiAccess(resolved.id, roleTools, contextEntries);
+    const contextPolicyVersion = computeContextPolicyVersion(contextEntries, `${resolved.id}:${[...roleTools].sort().join(",")}`);
+    return {
+      ok: true,
+      data: {
+        skillAccess,
+        wikiAccess,
+        contextPolicyVersion
       }
     };
   });

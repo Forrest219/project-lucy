@@ -831,3 +831,85 @@ describe("P1-59 RoleDetail concurrent edit", () => {
     expect(String(confirmBody.operationId)).toMatch(/^[0-9a-f-]{36}$/i);
   });
 });
+
+// REQ-0151 角色详情概览轻量读取 — 概览零 /tables（含 focus 探针）、按需候选、上下文异步区。
+describe("REQ-0151 role detail overview light read", () => {
+  function tablesCalls(fetchMock: ReturnType<typeof installFetch>) {
+    return fetchMock.mock.calls.filter((call) => /\/api\/connections\/[^/]+\/tables$/.test(String(call[0])));
+  }
+  /** SC-02 focus 探针：blur → visibilitychange → focus，触发 React Query 的窗口焦点 refetch。 */
+  function fireFocusProbe() {
+    fireEvent.blur(window);
+    fireEvent(window, new Event("visibilitychange"));
+    fireEvent.focus(window);
+  }
+
+  it("概览挂载与 blur→focus 探针后均零 /api/connections/*/tables", async () => {
+    const fetchMock = installFetch(makeRole(), (url) => {
+      if (url === "/api/admin/roles/analyst/context-access") {
+        return new Response(JSON.stringify({ ok: true, data: { skillAccess: null, wikiAccess: null } }));
+      }
+    });
+    renderAt("/admin/roles/analyst?tab=overview");
+    await screen.findByDisplayValue("analyst");
+    expect(tablesCalls(fetchMock)).toHaveLength(0);
+    fireFocusProbe();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(tablesCalls(fetchMock)).toHaveLength(0);
+  });
+
+  it("SPA 切到「可访问的表」后才请求 /tables 并达 candidatesReady", async () => {
+    const fetchMock = installFetch(makeRole(), (url) => {
+      if (url === "/api/admin/roles/analyst/context-access") {
+        return new Response(JSON.stringify({ ok: true, data: { skillAccess: null, wikiAccess: null } }));
+      }
+    });
+    renderAt("/admin/roles/analyst?tab=overview");
+    await screen.findByDisplayValue("analyst");
+    expect(tablesCalls(fetchMock)).toHaveLength(0);
+    fireEvent.click(screen.getByRole("tab", { name: /可访问的表/ }));
+    await waitFor(() => expect(tablesCalls(fetchMock).length).toBeGreaterThan(0));
+    expect(await screen.findByRole("checkbox", { name: "superstore_orders" })).toBeEnabled();
+    expect(screen.queryByText("候选表加载中…")).not.toBeInTheDocument();
+  });
+
+  it("deep link ?tab=tables 冷进能加载候选并展示已授权表", async () => {
+    const fetchMock = installFetch(makeRole(), (url) => {
+      if (url === "/api/admin/roles/analyst/context-access") {
+        return new Response(JSON.stringify({ ok: true, data: { skillAccess: null, wikiAccess: null } }));
+      }
+    });
+    renderAt("/admin/roles/analyst?tab=tables");
+    await waitFor(() => expect(tablesCalls(fetchMock).length).toBeGreaterThan(0));
+    expect(await screen.findByRole("checkbox", { name: "superstore_orders" })).toBeEnabled();
+    expect(screen.queryByText("候选表加载中…")).not.toBeInTheDocument();
+  });
+
+  it("上下文可见范围失败写明原因且不打倒概览主体", async () => {
+    installFetch(makeRole(), (url) => {
+      if (url === "/api/admin/roles/analyst/context-access") {
+        return new Response(JSON.stringify({ ok: false, error: { code: "X", message: "boom" } }), { status: 500 });
+      }
+    });
+    renderAt("/admin/roles/analyst?tab=overview");
+    await screen.findByDisplayValue("analyst");
+    expect(await screen.findByTestId("role-context-access-error")).toBeInTheDocument();
+    expect(screen.getByTestId("role-context-access-error")).toHaveTextContent(/上下文可见范围/);
+    expect(screen.getByTestId("role-boundary-summary")).toBeInTheDocument();
+  });
+
+  it("上下文可见范围成功展示 Wiki／Skill 汇总", async () => {
+    installFetch(makeRole(), (url) => {
+      if (url === "/api/admin/roles/analyst/context-access") {
+        return new Response(JSON.stringify({ ok: true, data: {
+          skillAccess: { discoverEnabled: true, readEnabled: true, declared: [], discoverable: ["s1"], readable: ["s1"], declaredWithoutChannel: [] },
+          wikiAccess: { discoverEnabled: true, readEnabled: false, declared: [], discoverable: ["w1"], readable: [], declaredWithoutChannel: [] },
+        } }));
+      }
+    });
+    renderAt("/admin/roles/analyst?tab=overview");
+    const section = await screen.findByTestId("role-context-access");
+    expect(section).toHaveTextContent(/业务 Skill/);
+    expect(section).toHaveTextContent(/业务 Wiki/);
+  });
+});
