@@ -1404,6 +1404,7 @@ export async function getDisplaySnapshot(
 }
 
 /** Safety net for a busy error escaping the display read path (REQ-0132: `write_pending` no longer 503). */
+// 遗留：暂无调用方，保留待后续清理批次裁定。
 function busyAfterAttempts(name: string, scopes: readonly DisplayScope[], reason: DisplayBusyReason, attempts: number): DisplaySnapshotBusyError {
   stats.busy += 1;
   busyByReason.set(reason, (busyByReason.get(reason) ?? 0) + 1);
