@@ -29,6 +29,7 @@
 
 | 清单 ID | REQ | 开发台 Spec | 测试台 Suite | 最近 UAT | 备注 |
 |---|---|---|---|---|---|
+| REQ-0147 | REQ-0147 | [Spec](../specs/lucy-20261201-ordinary-query-metadata-path-spec.md) · [Plan](../plans/lucy-20261201-ordinary-query-metadata-path-plan.md) | [UAT-SUITE-ORDINARY-QUERY-METADATA](../qa/uat/suites/ordinary-query-metadata/suite.md) | [INDEX](../qa/uat/INDEX.md) | **S3**｜v1.1。开发授权成立（2026-12-01 会话「授权开工」）。第 1–5 步实现与单测已完成；UAT **NOT RUN**。lean 不得记 PASS。不改写 P1-88／REQ-0142 已 PASS 跑次。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。 |
 | REQ-0146 | REQ-0146 | [Spec](../specs/lucy-20261201-webui-page-trend-spec.md) · [Plan](../plans/lucy-20261201-webui-page-trend-plan.md) | [UAT-SUITE-WEBUI-PAGE-TREND](../qa/uat/suites/webui-page-trend/suite.md) | [INDEX](../qa/uat/INDEX.md) | **S4**｜v1.0。终稿已确权（2026-12-01）。开发授权已获得（委托人 2026-12-01 以 Claude Code 开发提示词授权）。实现已落地。UAT **NOT RUN**。≠ 功能合同收口；≠ 可上线。 |
 | REQ-0145 | REQ-0145 | [Spec](../specs/lucy-20261201-admin-list-first-page-spec.md) · [Plan](../plans/lucy-20261201-admin-list-first-page-plan.md) | [UAT-SUITE-ADMIN-LIST-FIRST-PAGE](../qa/uat/suites/admin-list-first-page/suite.md) | [INDEX](../qa/uat/INDEX.md) | **S3** 开发授权已获得（委托人 2026-12-01 明示「授权」，同批终稿确权）。UAT **NOT RUN**。≠ 功能合同收口；≠ 可上线。 |
 | REQ-0144 | REQ-0144 | [Spec](../specs/lucy-20261201-config-write-admission-spec.md) · [Plan](../plans/lucy-20261201-config-write-admission-plan.md) | [UAT-SUITE-CONFIG-WRITE-ADMISSION](../qa/uat/suites/config-write-admission/suite.md) | [INDEX](../qa/uat/INDEX.md) | **S1** 草案（2026-12-01）。终稿未确权。未获开发授权。UAT **NOT RUN**。≠ 功能合同收口；≠ 可上线。 |

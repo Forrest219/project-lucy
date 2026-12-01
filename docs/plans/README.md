@@ -4,6 +4,7 @@ This directory stores repository-level implementation plans that are not scoped 
 
 | Plan | Purpose |
 |---|---|
+| [普通查数不走全域元数据工具 Plan](lucy-20261201-ordinary-query-metadata-path-plan.md) | REQ-0147，S3｜v1.1。开发授权成立（2026-12-01 会话「授权开工」）。第 1–5 步实现与单测已完成；规模档 UAT NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261201-ordinary-query-metadata-path-spec.md) · [场景 UAT](../qa/uat/suites/ordinary-query-metadata/suite.md)。 |
 | [WebUI 页面趋势基线 Plan](lucy-20261201-webui-page-trend-plan.md) | REQ-0146，S4｜v1.0。终稿已确权（2026-12-01）。开发授权已获得（委托人 2026-12-01 以 Claude Code 开发提示词授权）。实现已落地。测试台 NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261201-webui-page-trend-spec.md) · [场景 UAT](../qa/uat/suites/webui-page-trend/suite.md)。 |
 | [治理列表第一页打开 Plan](lucy-20261201-admin-list-first-page-plan.md) | REQ-0145，S3｜v1.0。终稿已确权；开发授权已获得（委托人 2026-12-01 明示「授权」）。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261201-admin-list-first-page-spec.md) · [场景 UAT](../qa/uat/suites/admin-list-first-page/suite.md)。 |
 | [配置写入在途限额 Plan](lucy-20261201-config-write-admission-plan.md) | REQ-0144，S1｜v0.1 草案。终稿未确权。未获开发授权。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261201-config-write-admission-spec.md) · [场景 UAT](../qa/uat/suites/config-write-admission/suite.md)。 |

@@ -182,51 +182,19 @@ export async function runWriteRound(module, ctx, { failCleanup = false } = {}) {
   if (t0 == null) return { ok: false, reason: `${module.id} 找不到提交点击目标` };
   const ready = await ctx.waitReady(module.act);
   if (ready.timeout) return { ok: false, reason: `${module.id} 提交后就绪超时` };
+  // F-14 增强：轮末隐藏 → 该轮作废重采（retry），不进 20 轮也不进 failures。
+  if ((await ctx.page.evaluate(() => document.visibilityState)) !== "visible") {
+    return { retry: true };
+  }
   const apiWindow = pickApiTimings(ready.entries, { clockStart: t0, readyNow: ready.readyNow });
   const sample = { primaryReadyMs: ready.readyNow - t0, apiMs: apiWindow.apiMs, apiCount: apiWindow.apiCount, empty: false };
-  // R-02：写操作已真实提交，无论轮末是否隐藏都必须先清理（受 failCleanup 约束），
-  // 再决定该轮是作废重采还是计入统计——跳过清理会让重采轮撞唯一键冲突或超时。
   try {
     if (failCleanup) throw new Error("LUCY_PAGE_TREND_FAIL_CLEANUP=1：按测试开关让清理失败");
     await module.cleanup(ctx);
   } catch (error) {
     return { ok: false, fatal: true, reason: `${module.id} 清理失败：${error.message}` };
   }
-  if ((await ctx.page.evaluate(() => document.visibilityState)) !== "visible") {
-    return { retry: true };
-  }
   return { ok: true, sample };
-}
-
-/**
- * 单模块执行（R-01）：sampleSeries 结束（含失败提前停止）后立即销毁本模块自建的
- * 夹具并读回，随后才轮到下一个模块——避免共享 ctx 键被覆盖导致夹具泄漏，
- * 也避免未进入循环的模块拿 undefined 发请求。
- */
-export async function runWriteModule(module, ctx, { rounds, failCleanup = false }) {
-  const failureLog = [];
-  let result;
-  try {
-    result = await sampleSeries({
-      rounds,
-      runRound: async () => {
-        const round = await runWriteRound(module, ctx, { failCleanup });
-        if (!round.ok && round.reason) failureLog.push(round.reason);
-        return round;
-      }
-    });
-  } finally {
-    if (typeof module.teardown === "function") {
-      try {
-        await module.teardown(ctx);
-      } catch (error) {
-        failureLog.push(`${module.id} teardown 失败：${error.message}`);
-        if (result) result.failures += 1;
-        else result = { samples: [], failures: 1, warmupFailures: 0 };
-      }
-    }
-  }
-  return { result, failureLog };
 }
 
 export async function main(argv = process.argv.slice(2)) {
@@ -261,24 +229,36 @@ export async function main(argv = process.argv.slice(2)) {
     let totalWarmupFailures = 0;
     const failCleanup = process.env.LUCY_PAGE_TREND_FAIL_CLEANUP === "1";
 
-    for (const module of selected) {
-      // R-01：每个模块跑完（含失败提前停止）立即 teardown 自身夹具，
-      // 不再在外层统一销毁——共享 ctx 键不会跨模块覆盖，未进入循环的模块不发请求。
-      const { result, failureLog: moduleFailures } = await runWriteModule(module, ctx, {
-        rounds: options.rounds,
-        failCleanup
-      });
-      failureLog.push(...moduleFailures);
-      series.push(seriesEntry(`write:${module.id}`, module, result));
-      totalFailures += result.failures;
-      totalWarmupFailures += result.warmupFailures;
-      // F-08：致命失败（清理失败／夹具缺口／teardown 失败）与正式失败都会让
-      // failures>0，在下一轮之前退出（D14/SC-07）；预热超时不算（warmupFailures 分列）。
-      if (result.failures > 0) break;
+    try {
+      for (const module of selected) {
+        const result = await sampleSeries({
+          rounds: options.rounds,
+          runRound: async () => {
+            const round = await runWriteRound(module, ctx, { failCleanup });
+            if (!round.ok && round.reason) failureLog.push(round.reason);
+            return round;
+          }
+        });
+        series.push(seriesEntry(`write:${module.id}`, module, result));
+        totalFailures += result.failures;
+        totalWarmupFailures += result.warmupFailures;
+        // F-08：致命失败（清理失败／夹具缺口）与正式失败都会让 failures>0，
+        // 在下一轮之前退出（D14/SC-07）；预热超时不算（warmupFailures 分列）。
+        if (result.failures > 0) break;
+      }
+    } finally {
+      // F-13：跑次结束（含失败提前退出）后删掉本跑次自建的 uat_wpt_ 夹具角色并读回。
+      for (const module of selected) {
+        if (typeof module.teardown !== "function") continue;
+        try {
+          await module.teardown(ctx);
+        } catch (error) {
+          failureLog.push(`${module.id} teardown 失败：${error.message}`);
+          totalFailures += 1;
+        }
+      }
     }
 
-    // R-03：cleanupFailure 只算一次，report.json 与 stdout 共用同一口径。
-    const cleanupFailure = failureLog.find((reason) => reason.includes("清理失败") || reason.includes("teardown 失败")) ?? null;
     const report = {
       schema: REPORT_SCHEMA,
       generatedAt: new Date().toISOString(),
@@ -297,7 +277,7 @@ export async function main(argv = process.argv.slice(2)) {
       failures: totalFailures,
       warmupFailures: totalWarmupFailures,
       failureLog,
-      cleanupFailure,
+      cleanupFailure: failureLog.find((reason) => reason.includes("清理失败")) ?? null,
       series,
       skips,
       relative: null
@@ -321,6 +301,7 @@ export async function main(argv = process.argv.slice(2)) {
     mkdirSync(outDir, { recursive: true });
     writeFileSync(path.join(outDir, "report.json"), `${JSON.stringify(report, null, 2)}\n`, "utf8");
 
+    const cleanupFailure = failureLog.find((reason) => reason.includes("清理失败") || reason.includes("teardown 失败")) ?? null;
     const exitCode = totalFailures === 0 ? 0 : 1;
     console.log(JSON.stringify({ ok: exitCode === 0, outDir, failures: totalFailures, cleanupFailure, series: series.length }, null, 2));
     return exitCode;

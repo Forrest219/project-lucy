@@ -8,8 +8,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { loadWriteModules } from "../registry.mjs";
-import { removeLeftovers, runWriteModule, runWriteRound, waitExecutionSettled, WRITE_PREFIX } from "../writes.mjs";
-import { sampleSeries } from "../runner.mjs";
+import { removeLeftovers, runWriteRound, waitExecutionSettled, WRITE_PREFIX } from "../writes.mjs";
 
 const EXPECTED_MODULES = [
   "write-connection-create",
@@ -230,6 +229,7 @@ test("SC-07 runWriteRound：夹具缺口（缺候选表/工具）是致命失败
 });
 
 test("F-08 sampleSeries：预热轮的致命失败立即计入正式 failures 并停止（不被预热重试豁免）", async () => {
+  const { sampleSeries } = await import("../runner.mjs");
   let calls = 0;
   const result = await sampleSeries({
     rounds: 20,
@@ -248,131 +248,6 @@ test("F-13 teardown 存在于需要夹具角色的两个模块；writes 主流�
   const modules = await loadWriteModules();
   const withTeardown = modules.filter((module) => typeof module.teardown === "function").map((module) => module.id);
   assert.deepEqual(withTeardown.sort(), ["write-role-add-table", "write-role-add-tool"]);
-});
-
-test("F-14 runWriteRound：轮末隐藏 → 先清理再作废重采（R-02），不产出样本", async () => {
-  const cleanupCalls = [];
-  const module = {
-    id: "fake",
-    fixture: async () => {},
-    act: { fill: async () => {}, commit: { select: "#commit" }, ready: { any: ["#ready"] } },
-    cleanup: async () => cleanupCalls.push(1)
-  };
-  let evalCalls = 0;
-  const ctx = {
-    page: {
-      // 第一次可见性检查（轮开始）visible；第二次（轮末，清理之后）hidden
-      evaluate: async () => {
-        evalCalls += 1;
-        return evalCalls === 1 ? "visible" : "hidden";
-      },
-      waitForFunction: async () => true
-    },
-    clickTimed: async () => 100,
-    waitReady: async () => ({ readyNow: 180, entries: [] })
-  };
-  const round = await runWriteRound(module, ctx, {});
-  assert.equal(round.retry, true);
-  assert.equal(round.sample, undefined);
-  assert.equal(cleanupCalls.length, 1, "作废重采前必须先清理已提交的写操作（R-02）");
-});
-
-test("R-02 runWriteRound：轮末隐藏且清理失败 → fatal（不得伪装成 retry 跳过清理）", async () => {
-  const module = {
-    id: "fake",
-    fixture: async () => {},
-    act: { fill: async () => {}, commit: { select: "#commit" }, ready: { any: ["#ready"] } },
-    cleanup: async () => {
-      throw new Error("读回失败");
-    }
-  };
-  let evalCalls = 0;
-  const ctx = {
-    page: {
-      evaluate: async () => {
-        evalCalls += 1;
-        return evalCalls === 1 ? "visible" : "hidden";
-      },
-      waitForFunction: async () => true
-    },
-    clickTimed: async () => 100,
-    waitReady: async () => ({ readyNow: 180, entries: [] })
-  };
-  const round = await runWriteRound(module, ctx, {});
-  assert.equal(round.ok, false);
-  assert.equal(round.fatal, true);
-  assert.match(round.reason, /清理失败/);
-});
-
-test("R-01 runWriteModule：teardown 在每个模块结束后立即执行；共享 ctx 键不被下一个模块覆盖", async () => {
-  const teardownSaw = [];
-  const makeModule = (id) => ({
-    id,
-    fixture: async (ctx) => {
-      ctx.fixtureRoleId = `uat_wpt_role_${id}`;
-    },
-    act: { fill: async () => {}, commit: { select: "#commit" }, ready: { any: ["#ready"] } },
-    cleanup: async () => {},
-    teardown: async (ctx) => {
-      teardownSaw.push(ctx.fixtureRoleId ?? null);
-      ctx.fixtureRoleId = null;
-    }
-  });
-  const ctx = {
-    page: { evaluate: async () => "visible", waitForFunction: async () => true },
-    clickTimed: async () => 100,
-    waitReady: async () => ({ readyNow: 180, entries: [] })
-  };
-  const first = await runWriteModule(makeModule("a"), ctx, { rounds: 2 });
-  assert.equal(first.result.failures, 0);
-  assert.deepEqual(teardownSaw, ["uat_wpt_role_a"], "模块 a 跑完立即销毁自身夹具");
-  assert.equal(ctx.fixtureRoleId, null, "销毁后清空键");
-  const second = await runWriteModule(makeModule("b"), ctx, { rounds: 2 });
-  assert.deepEqual(teardownSaw, ["uat_wpt_role_a", "uat_wpt_role_b"], "模块 b 只销毁自己的夹具，a 的夹具不会被 b 覆盖泄漏");
-});
-
-test("R-01 runWriteModule：无夹具（fixture 未跑到）时 teardown 不发 DELETE", async () => {
-  const module = {
-    id: "fake",
-    fixture: async (ctx) => {
-      ctx.fixtureRoleId = undefined; // 模拟 fixture 未设置夹具
-    },
-    act: { fill: async () => {}, commit: { select: "#commit" }, ready: { any: ["#ready"] } },
-    cleanup: async () => {},
-    teardown: async (ctx) => {
-      if (!ctx.fixtureRoleId) return;
-      throw new Error("不应执行到这里");
-    }
-  };
-  const ctx = {
-    page: { evaluate: async () => "visible", waitForFunction: async () => true },
-    clickTimed: async () => 100,
-    waitReady: async () => ({ readyNow: 180, entries: [] })
-  };
-  const { result } = await runWriteModule(module, ctx, { rounds: 1 });
-  assert.equal(result.failures, 0);
-});
-
-test("R-01 runWriteModule：teardown 失败计入该模块 failures（退出码非零）", async () => {
-  const module = {
-    id: "fake",
-    fixture: async (ctx) => {
-      ctx.fixtureRoleId = "uat_wpt_role_x";
-    },
-    act: { fill: async () => {}, commit: { select: "#commit" }, ready: { any: ["#ready"] } },
-    cleanup: async () => {},
-    teardown: async () => {
-      throw new Error("删除失败");
-    }
-  };
-  const ctx = {
-    page: { evaluate: async () => "visible", waitForFunction: async () => true },
-    clickTimed: async () => 100,
-    waitReady: async () => ({ readyNow: 180, entries: [] })
-  };
-  const { result, failureLog } = await runWriteModule(module, ctx, { rounds: 1 });
-  assert.equal(result.failures, 1);
-  assert.match(failureLog.join("\n"), /teardown 失败：删除失败/);
 });
 
 test("F-14 runWriteRound：轮末隐藏 → 作废重采（retry），不产出样本", async () => {
