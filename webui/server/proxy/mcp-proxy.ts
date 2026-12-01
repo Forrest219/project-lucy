@@ -54,6 +54,7 @@ import { extractRequestClientMeta, resolveClientIdentity, resolveClientIpEvidenc
 import { ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, type AccessLogSourceRecord } from "./audit.js";
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
 import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, effectivePermissions, getPolicyRuntimeStatus, extractTables, extractSourceRefs, formatIdentityCompilerReason, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type SourceRef } from "./acl.js";
+import { isUnscopedMetadataDenial } from "./unscoped-metadata-denial.js";
 import { cachedLucyCatalog } from "./catalog-cache.js";
 import {
   redactQuestionText,
@@ -2606,8 +2607,24 @@ function budgetExhaustedLineFor(visibleTools: ReadonlySet<string>, hideBegin: bo
 }
 
 /**
- * P1-77 C1–C4／C6：默认主动采用业务上下文的静态规则（事实源 `data-qa-instructions.md`「业务上下文默认采用」一节的代码镜像）。
- * 纯静态文本：握手内不做任何 Wiki／Skill 检索或正文读取。`[C1a]` 等行首标记用于 SC-08 的实际注入断言与归因。
+ * P1-77 候选 B。未设置 `LUCY_CONTEXT_ADOPTION_INSTRUCTIONS` 时为候选 A，不下发本节。
+ * 仅 `1` 或 `true` 打开。事实源是 `data-qa-instructions.md`「业务上下文默认采用」。
+ * 纯静态文本：握手内不做任何 Wiki／Skill 检索或正文读取。
+ */
+export function contextAdoptionInstructionsEnabled(): boolean {
+  const raw = String(process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS ?? "").trim().toLowerCase();
+  return raw === "1" || raw === "true";
+}
+
+/** 候选 A 去掉 md 回退中的同主题中文节；候选 B 原样返回。 */
+export function applyContextAdoptionMarkdown(md: string): string {
+  if (contextAdoptionInstructionsEnabled()) return md;
+  return md.replace(/\n## 业务上下文默认采用\n[\s\S]*?(?=\n## |$)/u, "\n");
+}
+
+/**
+ * P1-77 C1–C4／C6：业务上下文静态规则（事实源 `data-qa-instructions.md`「业务上下文默认采用」一节的代码镜像）。
+ * `[C1a]` 等行首标记用于 SC-08 的实际注入断言与归因。
  */
 export const CONTEXT_ADOPTION_RULE_LINES: readonly string[] = [
   "## Business Context Adoption",
@@ -2641,7 +2658,7 @@ export function staticCoreRuleLines(options: {
     `- Do not call \`discover_data\` or \`dictionary_search\` unless they appear in this session's \`tools/list\`; discover and query authorized data via ${catalogTool} -> \`lucy_read_source\` -> \`lucy_query\`.`,
     "- A successful `lucy_query` that returns zero fact rows carries a structured `next_step` inside the result JSON (and in `_meta.lucy.next_step`). Read it before retrying: it names the source, the filters you used, and the controlled next calls (`lucy_read_source`, `lucy_freshness`) to verify grain, period and filters. Do not substitute an approximation for the empty result.",
     ...ANSWER_VERIFIABILITY_INSTRUCTION_LINES,
-    ...CONTEXT_ADOPTION_RULE_LINES,
+    ...(contextAdoptionInstructionsEnabled() ? CONTEXT_ADOPTION_RULE_LINES : []),
     ...questionReportingLines,
     // D13：与 md 事实源同一 ASK_FIRST 片段（有可见 catalog 时也必须出现）
     ASK_FIRST_SECTION.trimEnd(),
@@ -2686,9 +2703,12 @@ export const BASIC_INSTRUCTIONS_DISCOVERY_LINES: readonly string[] = [
  * （P1-74 D7，不可达时模型只会交付部分结果）。首次调用同步构建一次并驻留进程；
  * 握手路径在模块加载后即预热，降级时只是同步取值。
  */
-let prebuiltBasicInstructions: string | undefined;
+const prebuiltBasicInstructions = new Map<boolean, string>();
 export function buildBasicInstructions(): string {
-  prebuiltBasicInstructions ??= [
+  const enabled = contextAdoptionInstructionsEnabled();
+  const cached = prebuiltBasicInstructions.get(enabled);
+  if (cached) return cached;
+  const text = [
     "# Lucy Data QA Runtime Instructions",
     "",
     ...staticCoreRuleLines({
@@ -2699,7 +2719,8 @@ export function buildBasicInstructions(): string {
     "",
     ...BASIC_INSTRUCTIONS_DISCOVERY_LINES
   ].join("\n");
-  return prebuiltBasicInstructions;
+  prebuiltBasicInstructions.set(enabled, text);
+  return text;
 }
 
 /** 授权／输入代次证明：构建前后一致才可下发完整指引。取不到证明＝不可信（返回 null）。 */
@@ -2902,9 +2923,10 @@ async function buildRoleAwareInstructionsUntimed(
     throwIfInstructionsWorkAborted(work);
     const md = await loadDataQaInstructions();
     throwIfInstructionsWorkAborted(work);
-    return hideBegin && md
+    const text = hideBegin && md
       ? md.replace(/## 可选问询上报[^\n]*\n[\s\S]*?(?=\n## |$)/u, "").replaceAll("lucy_begin_question", "问询声明")
       : md;
+    return text ? applyContextAdoptionMarkdown(text) : text;
   }
   try {
     const catalogSpan = currentTrace()?.start("catalog_resolve", buildSpan);
@@ -6077,10 +6099,11 @@ async function buildDenialRepairPayload(
   });
   const isMetadataSearchTool =
     toolName === "discover_data" || toolName === "dictionary_search";
-  const isSensitiveMetadataDenial = reason.startsWith("sensitive_metadata_forbidden");
+  const isSensitiveMetadataDenial = isUnscopedMetadataDenial(reason);
+  const namedTableRequired = reason.startsWith("explicit_table_required:") && reason !== "explicit_table_required:<empty>";
   const isUncheckedMetadataSearchDenial =
     isMetadataSearchTool && (reason === "tool_forbidden" || reason.startsWith("tool_not_allowed:"));
-  // P1-88 / REQ-030-109 — `sensitive_metadata_forbidden:*` 及未勾选 `discover_data` /
+  // P1-88 / REQ-030-109 — 全域元数据拒绝及未勾选 `discover_data` /
   // `dictionary_search` 触发 `tool_not_allowed:*` 时的逃生引导：区分「全局敏感元数据
   // 搜索受限 / 未开放」与「已授权数据源可查」，`nextTools` 按身份实际 `allowedToolNames`
   // 过滤（未授 `lucy_read_source` 不得推荐）；来源清单只拼接一次；零来源走 B15 事实性
@@ -6091,7 +6114,7 @@ async function buildDenialRepairPayload(
     const parts: string[] = [];
     const lead =
       isSensitiveMetadataDenial
-        ? "全局敏感元数据搜索工具受限"
+        ? "全局元数据搜索当前不可用"
         : `当前角色未开放元数据搜索工具 ${toolName}`;
     const retryGuard =
       isSensitiveMetadataDenial
@@ -6101,12 +6124,12 @@ async function buildDenialRepairPayload(
     if (allow.sources.length > 0) {
       parts.push(`可用来源：${allow.sources.join("、")}。`);
       parts.push(
-        `${lead}，但这不影响查询已授权数据源。${retryGuard}`
+        `${lead}，不影响已授权数据源查询。${retryGuard}`
         + (nextTools.length > 0 ? `，可改用 ${nextTools.join(" → ")} 完成查询。` : "。")
       );
     } else {
       if (closure.factualError) parts.push(closure.factualError);
-      parts.push(`${lead}，且当前身份暂无已授权来源，请联系管理员授权数据源。`);
+      parts.push(`${lead}，不影响已授权数据源查询，且当前身份暂无已授权来源，请联系管理员授权数据源。`);
     }
     return {
       text: parts.length > 0 ? ` ${parts.join(" ")}` : "",
@@ -6132,6 +6155,7 @@ async function buildDenialRepairPayload(
             new Set(allow.sources)
           );
   const parts: string[] = [];
+  if (namedTableRequired) parts.push("该资产需管理员逐表授权。");
   if (allow.connections.length > 0) parts.push(`可用连接：${allow.connections.join("、")}。`);
   if (allow.sources.length > 0) parts.push(`可用来源：${allow.sources.join("、")}。`);
   if (hint) parts.push(hint);
@@ -6227,12 +6251,16 @@ async function buildDenialRepairPayload(
         ? await unknownToolGuidance(identity, toolName)
         : null;
       const repeatText = tracked.repeated ? ` ${REPEAT_REJECTION_HINT}` : "";
+      const namedTableDenial = errorMsg.startsWith("explicit_table_required:") && errorMsg !== "explicit_table_required:<empty>";
+      const visibleDenial = namedTableDenial
+        ? `${(denial?.text ?? " 该资产需管理员逐表授权。").trimStart()}${repeatText}`
+        : `Access denied: ${errorMsg}${denial?.text ?? ""}${unknownTool?.text ?? ""}${repeatText}`;
       const responseBody = JSON.stringify({
         jsonrpc: "2.0",
         id: requestId,
         result: {
           isError: true,
-          content: [{ type: "text", text: `Access denied: ${errorMsg}${denial?.text ?? ""}${unknownTool?.text ?? ""}${repeatText}` }],
+          content: [{ type: "text", text: visibleDenial }],
           ...(denial ? { data: denial.payload } : unknownTool ? { data: unknownTool.payload } : {})
         }
       });

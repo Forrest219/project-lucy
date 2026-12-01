@@ -52,6 +52,8 @@ UAT-R0 PASS；凭据与夹具按 [fixtures.md](fixtures.md) 就位。使用 `T-P
 
 ### Case B — 空匹配对照（OQ-2 裁定：`sensitiveTables` 为空仍 fail-closed）
 
+> **前向标注（REQ-0142，2026-12-01 收口起生效）**：「空匹配 ≠ 放行」已取代为「满足全覆盖条件即放行」。空匹配 + 部分授权角色仍隐藏且直调被拒（拒绝码 `unscoped_metadata_requires_full_inventory`）；空匹配 + 全覆盖角色放行。下面的步骤保留为当时跑次的记录，现行期望见 [UAT-SUITE-UNHARDCODE-META-GATE](../unhardcode-meta-gate/suite.md)。已 PASS 的跑次不改写。
+
 #### 步骤
 
 1. 在未注入 `kx_*` 种子的默认 demo 状态（或独立空匹配 compose 项目）下，使用 `T-PARTIAL` 完成 `initialize` → `tools/list`。

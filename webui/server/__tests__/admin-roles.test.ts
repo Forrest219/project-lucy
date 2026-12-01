@@ -230,6 +230,24 @@ describe("GET /api/admin/roles", () => {
     await app.close();
   });
 
+  it("hides demo templates whose connections are absent from ktx.yaml", async () => {
+    const current = await readFile(path.join(projectRoot, "ktx.yaml"), "utf8");
+    await writeFile(
+      path.join(projectRoot, "ktx.yaml"),
+      current.replace(/  poc-mysql-aliyun:[\s\S]*?(?=\n  lucy-ops:)/, ""),
+      "utf8"
+    );
+    const app = buildServer();
+    await app.ready();
+    const res = await request(app.server).get("/api/admin/roles").expect(200);
+    const ids = res.body.data.roles.map((role: { id: string }) => role.id);
+    expect(ids).not.toContain("lucy_r1_exact_readonly");
+    expect(ids).toContain("kx_readonly");
+    expect(ids).toContain("lucy_admin");
+    expect(ids).toContain("lucy_ops_reader");
+    await app.close();
+  });
+
   it("keeps yaml roles authoritative when a template id collides", async () => {
     await rm(projectRoot, { recursive: true, force: true });
     projectRoot = await makeProject(CUSTOM_KX_ACCESS_YAML);
@@ -1224,7 +1242,20 @@ describe("Access Governance Gate — Role endpoints", () => {
     await app.close();
   });
 
+  async function declareSensitivePrefix() {
+    const accessPath = path.join(projectRoot, "webui/config/access.yaml");
+    const raw = await readFile(accessPath, "utf8");
+    await writeFile(
+      accessPath,
+      raw.includes("sensitive_table_prefixes:")
+        ? raw
+        : raw.replace("defaults:\n", "defaults:\n  sensitive_table_prefixes:\n    - dataforai.kx_\n"),
+      "utf8"
+    );
+  }
+
   it("PATCH into KX source triggers P0 override_required", async () => {
+    await declareSensitivePrefix();
     // Add the KX table to the schema so the resolver can find it.
     const schemaPath = path.join(projectRoot, "semantic-layer/mysql-aliyun/_schema/dataforai.yaml");
     await writeFile(
@@ -1277,6 +1308,7 @@ describe("Access Governance Gate — Role endpoints", () => {
   });
 
   it("PATCH with valid two-approver override succeeds", async () => {
+    await declareSensitivePrefix();
     const schemaPath = path.join(projectRoot, "semantic-layer/mysql-aliyun/_schema/dataforai.yaml");
     await writeFile(
       schemaPath,

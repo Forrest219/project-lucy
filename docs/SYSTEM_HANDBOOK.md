@@ -3644,6 +3644,7 @@ setup:
 | `LUCY_AUDIT_COLD_DIR` | `.ktx-ui/audit-cold/query-artifacts` | 覆盖查询原文冷存目录 |
 | `LUCY_EVAL_DB` | `.ktx-ui/eval/runs.sqlite` | 覆盖评测运行库 |
 | `LUCY_ENABLE_INSTRUCTIONS_INJECTION` | 开启 | `false` 时关闭 initialize instructions 注入 |
+| `LUCY_CONTEXT_ADOPTION_INSTRUCTIONS` | 关闭 | `1` 或 `true` 时下发 P1-77「Business Context Adoption」；未设置为候选 A |
 | `LUCY_ENABLE_QUESTION_TOOL` | 开启 | `false` 时不注入 `lucy_begin_question` |
 | `LUCY_STORE_QUESTION_PREVIEW` | 开启 | 是否保存脱敏问题预览 |
 | `LUCY_QUESTION_PREVIEW_MAX_CHARS` | `500` | 问题预览最大长度 |

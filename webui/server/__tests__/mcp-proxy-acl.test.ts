@@ -127,6 +127,8 @@ defaults:
   deny_tools:
     - sql_execution
     - sql_dialect_notes
+  sensitive_table_prefixes:
+    - dataforai.kx_
 `;
 
 const SCHEMA_YAML = `tables:
@@ -225,7 +227,13 @@ describe("MCP proxy ACL enforcement", () => {
       expect(res.status).toBe(200);
       const body = await res.json() as { result?: { isError?: boolean; content?: Array<{ text?: string }> } };
       expect(body.result?.isError).toBe(true);
-      expect(body.result?.content?.[0]?.text).toContain(`Access denied: ${input.reason}`);
+      const visible = body.result?.content?.[0]?.text ?? "";
+      if (input.reason.startsWith("explicit_table_required:") && input.reason !== "explicit_table_required:<empty>") {
+        expect(visible).toContain("该资产需管理员逐表授权");
+        expect(visible).not.toContain(input.reason.slice("explicit_table_required:".length));
+      } else {
+        expect(visible).toContain(`Access denied: ${input.reason}`);
+      }
     }
     expect(testState.writeLogMock).toHaveBeenCalledWith(expect.objectContaining({
       userId: input.userId ?? "superstore_agent",
@@ -263,15 +271,15 @@ describe("MCP proxy ACL enforcement", () => {
       };
       expect(body.result?.isError).toBe(true);
       const text = body.result?.content?.[0]?.text ?? "";
-      expect(text).toContain("Access denied: sensitive_metadata_forbidden:kx");
+      expect(text).toContain("Access denied: unscoped_metadata_requires_full_inventory");
       // 区分「全局搜索受限」与「已授权数据源可查」。
-      expect(text).toContain("全局敏感元数据搜索工具受限");
-      expect(text).toContain("已授权数据源");
+      expect(text).toContain("全局元数据搜索当前不可用");
+      expect(text).toContain("不影响已授权数据源查询");
       // 来源清单只拼接一次（不再重复输出第二遍全量列表）。
       expect(text.split("可用来源：").length - 1).toBe(1);
       // `nextTools` 按身份 `allowedToolNames` 过滤：未授 `lucy_catalog` 不得推荐。
       expect(body.result?.data).toMatchObject({
-        reason: "sensitive_metadata_forbidden:kx",
+        reason: "unscoped_metadata_requires_full_inventory",
         failureDimension: "权限拒绝"
       });
       expect([...((body.result?.data?.nextTools ?? []) as string[])].sort())
@@ -289,7 +297,7 @@ describe("MCP proxy ACL enforcement", () => {
         result?: { content?: Array<{ text?: string }>; data?: Record<string, unknown> };
       };
       const text = body.result?.content?.[0]?.text ?? "";
-      expect(text).toContain("sensitive_metadata_forbidden:kx");
+      expect(text).toContain("unscoped_metadata_requires_full_inventory");
       expect(text).not.toContain("lucy_read_source");
       expect(body.result?.data).toMatchObject({ nextTools: ["lucy_query"] });
     });
@@ -303,7 +311,7 @@ describe("MCP proxy ACL enforcement", () => {
         result?: { content?: Array<{ text?: string }>; data?: Record<string, unknown> };
       };
       const text = body.result?.content?.[0]?.text ?? "";
-      expect(text).toContain("sensitive_metadata_forbidden:kx");
+      expect(text).toContain("unscoped_metadata_requires_full_inventory");
       // B15 事实性兜底：明确「暂无已授权来源」，不出现「可用来源」死路引导。
       expect(text).toContain("暂无已授权来源");
       expect(text).not.toContain("可用来源：");
@@ -347,7 +355,7 @@ describe("MCP proxy ACL enforcement", () => {
         id: "proxy-deny-metadata",
         name: "dictionary_search",
         args: { query: "financial", password: "redacted", token: "redacted", visible: "kept" },
-        reason: "sensitive_metadata_forbidden:kx",
+        reason: "unscoped_metadata_requires_full_inventory",
         // Lucy v0.25 / L25-09 B28：被脱敏的参数**保留存在性**（`[REDACTED]`
         // 标记）而不保留值 —— 「参数缺失」与「参数存在但已脱敏」必须可区分。
         argsSummary: {

@@ -829,6 +829,12 @@ async function buildAgentGateInput(args: BuildAgentGateInputArgs) {
     resolveAgentSources(args.oldUser, args.oldRoleOverrides),
     resolveAgentSources(args.newUser, args.newRoleOverrides)
   ]);
+  let sensitiveSourcePrefixes: string[] = [];
+  try {
+    sensitiveSourcePrefixes = (await readAccessYaml(await resolveProjectRoot())).config.defaults?.sensitive_table_prefixes ?? [];
+  } catch {
+    sensitiveSourcePrefixes = [];
+  }
   return {
     targetKind: args.targetKind,
     targetId: args.targetId ?? null,
@@ -839,7 +845,8 @@ async function buildAgentGateInput(args: BuildAgentGateInputArgs) {
     oldSnapshotHash: before.snapshotHash,
     newSnapshotHash: after.snapshotHash,
     addedTools: args.addedTools ?? [],
-    highTrafficCalls7d: args.callsLast7d ?? 0
+    highTrafficCalls7d: args.callsLast7d ?? 0,
+    sensitiveSourcePrefixes
   };
 }
 

@@ -61,4 +61,27 @@ describe("readMcpRuntimeStatus diagnostic steps", () => {
     expect(catalog).toEqual({ step: "read_catalog_reloads", phase: "fail", reasonCode: "io_error" });
     expect(result.execution.status).toBeDefined();
   });
+
+  it("exposes an already classified local-congestion timing on the execution status", async () => {
+    const { readMcpRuntimeStatus } = await import("../admin/mcp-runtime.js");
+    const result = await readMcpRuntimeStatus(async () => ({
+      status: "unavailable" as const,
+      checkedAt: "2026-11-30T15:41:47.134Z",
+      error: "KTX MCP probe timed out after 5000ms",
+      timing: {
+        startedAtMs: 1_000,
+        scheduleLagMs: 2_500,
+        phase: "initialize" as const,
+        elapsedMs: 4_506,
+        localCongestion: true
+      }
+    }));
+    expect(result.execution.status).toBe("unavailable");
+    expect(result.execution.timing).toEqual({
+      localCongestion: true,
+      scheduleLagMs: 2500,
+      phase: "initialize",
+      elapsedMs: 4506
+    });
+  });
 });

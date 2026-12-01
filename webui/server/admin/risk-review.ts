@@ -270,14 +270,14 @@ function isTemplateRole(roleId: string): boolean {
 }
 
 /**
- * Role is "over-broad" when its selectors resolve to a sensitive source
- * (mirrors `access-governance-gate.ts` default sensitive prefixes) or when
- * the selector resolves to a very large number of sources. We do NOT
- * invent a new sensitivity taxonomy; we reuse the gate's defaults.
+ * Role is "over-broad" when its selectors resolve to a source under the
+ * instance's configured sensitive prefixes, or when the selector resolves
+ * to a very large number of sources.
  */
-function isOverBroadRoleSources(sources: string[]): { overBroad: boolean; reason?: string } {
+function isOverBroadRoleSources(sources: string[], prefixes: string[]): { overBroad: boolean; reason?: string } {
   const lower = sources.map((source) => source.toLowerCase());
-  const sensitiveHits = lower.filter((source) => source.startsWith("dataforai.kx_"));
+  const normalizedPrefixes = prefixes.map((prefix) => prefix.toLowerCase()).filter(Boolean);
+  const sensitiveHits = lower.filter((source) => normalizedPrefixes.some((prefix) => source.startsWith(prefix)));
   if (sensitiveHits.length > 0) {
     return { overBroad: true, reason: `role resolves to sensitive source(s): ${sensitiveHits.slice(0, 8).join(", ")}` };
   }
@@ -386,7 +386,8 @@ async function generateRoleCandidates(
 
     // over-broad Role: sensitive source exposure or broad connection selector.
     const sourceNames = preview.permissions.sources.map((source) => source.table);
-    const overBroad = isOverBroadRoleSources(sourceNames);
+    const configuredPrefixes = config.defaults?.sensitive_table_prefixes ?? [];
+    const overBroad = isOverBroadRoleSources(sourceNames, configuredPrefixes);
     if (overBroad.overBroad) {
       candidates.push({
         id: deriveOverBroadRoleCandidateId(roleId),
@@ -400,7 +401,7 @@ async function generateRoleCandidates(
         detectedAt: now.toISOString(),
         facts: {
           resolvedSourceCount: sourceNames.length,
-          sensitiveSourceHits: sourceNames.filter((source) => source.toLowerCase().startsWith("dataforai.kx_")).length
+          sensitiveSourceHits: sourceNames.filter((source) => configuredPrefixes.some((prefix) => source.toLowerCase().startsWith(prefix.toLowerCase()))).length
         },
         evidenceRefs: [
           { kind: "access_yaml_node", ref: `roles.${roleId}.allow.tableSelectors`, relation: "observed" },
@@ -904,8 +905,8 @@ export const __test__ = {
 export const _internals = {
   isTemplateRole,
   isOverBroadRoleSources,
-  isSensitiveSource(source: string): boolean {
-    return source.toLowerCase().startsWith("dataforai.kx_");
+  isSensitiveSource(source: string, prefixes: string[]): boolean {
+    return prefixes.some((prefix) => source.toLowerCase().startsWith(prefix.toLowerCase()));
   }
 };
 

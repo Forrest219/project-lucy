@@ -12,6 +12,7 @@ import {
   sanitizeCausalEvidence
 } from "../runtime/causal-diagnostics";
 import { isCausalDiagnosticsAdmin } from "../admin/causal-diagnostics-routes";
+import { noteLocalProbeCongestion } from "../admin/mcp-runtime";
 import { isToolOnlyRoleChange } from "../admin/roles";
 import {
   displayCacheVerified,
@@ -291,6 +292,42 @@ describe("REQ-0141 SC-06 / RSR-06: persistent causal diagnostic ring", () => {
     await expect(flushCausalDiagnosticsForTests()).resolves.toBeUndefined();
     expect(warnSpy).toHaveBeenCalled();
     warnSpy.mockRestore();
+  });
+
+  it("writes probe_congestion only when the probe already classified local congestion", async () => {
+    noteLocalProbeCongestion({
+      status: "unavailable",
+      checkedAt: new Date().toISOString(),
+      timing: {
+        startedAtMs: 1_000,
+        scheduleLagMs: 2_500,
+        phase: "initialize",
+        elapsedMs: 4_506,
+        localCongestion: true
+      }
+    });
+    noteLocalProbeCongestion({
+      status: "reachable",
+      checkedAt: new Date().toISOString(),
+      timing: {
+        startedAtMs: 2_000,
+        scheduleLagMs: 10,
+        phase: "done",
+        elapsedMs: 20,
+        localCongestion: false
+      }
+    });
+    await flushCausalDiagnosticsForTests();
+    const saved = await readCausalDiagnostics({ kind: "probe_congestion" });
+    expect(saved.entries).toHaveLength(1);
+    expect(saved.entries[0]).toMatchObject({
+      kind: "probe_congestion",
+      faultDomain: "local_congestion",
+      origin: "execution_probe",
+      outcome: "aborted",
+      timingsMs: { scheduleLagMs: 2500, elapsedMs: 4506 }
+    });
+    expect(saved.entries[0]?.evidence).toEqual({ phase: "initialize" });
   });
 
   it("restricts causal diagnostics read access to owners/operators only", () => {

@@ -97,6 +97,7 @@ let previousInternalToken: string | undefined;
 let previousUpstreamHost: string | undefined;
 let previousUpstreamPort: string | undefined;
 let previousEnableInstructions: string | undefined;
+let previousContextAdoption: string | undefined;
 
 async function makeProject(): Promise<string> {
   const root = await mkdtemp(path.join(os.tmpdir(), "ktx-mcp-proxy-instructions-"));
@@ -135,12 +136,15 @@ beforeEach(async () => {
   previousUpstreamHost = process.env.LUCY_PROXY_UPSTREAM_HOST;
   previousUpstreamPort = process.env.LUCY_PROXY_UPSTREAM_PORT;
   previousEnableInstructions = process.env.LUCY_ENABLE_INSTRUCTIONS_INJECTION;
+  previousContextAdoption = process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS;
   process.env.KTX_PROJECT_ROOT = projectRoot;
   process.env.LUCY_CONTENT_ROOT = ".";
   process.env.LUCY_AUDIT_DB = auditDbPath;
   process.env.KTX_INTERNAL_TOKEN = INTERNAL_TOKEN;
   // Default to enabled; individual tests override as needed.
   delete process.env.LUCY_ENABLE_INSTRUCTIONS_INJECTION;
+  // P1-77 候选 A：未显式打开时不得下发 Business Context Adoption。
+  delete process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS;
 });
 
 afterEach(async () => {
@@ -158,6 +162,8 @@ afterEach(async () => {
   else process.env.LUCY_PROXY_UPSTREAM_PORT = previousUpstreamPort;
   if (previousEnableInstructions === undefined) delete process.env.LUCY_ENABLE_INSTRUCTIONS_INJECTION;
   else process.env.LUCY_ENABLE_INSTRUCTIONS_INJECTION = previousEnableInstructions;
+  if (previousContextAdoption === undefined) delete process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS;
+  else process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS = previousContextAdoption;
   await rm(projectRoot, { recursive: true, force: true });
 });
 
@@ -1118,6 +1124,38 @@ roles:
   });
 });
 
+describe("P1-77 候选 A：LUCY_CONTEXT_ADOPTION_INSTRUCTIONS 默认关闭", () => {
+  it("未设置时基础指引不含 Business Context Adoption，设为 1 或 true 时下发整段", async () => {
+    const mcp = await import("../proxy/mcp-proxy");
+    const off = mcp.buildBasicInstructions();
+    expect(off).not.toContain("## Business Context Adoption");
+    expect(off).not.toContain("[C1a]");
+    expect(mcp.buildBasicInstructions()).toBe(off);
+
+    process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS = "1";
+    const on = mcp.buildBasicInstructions();
+    expect(on).toContain(mcp.CONTEXT_ADOPTION_RULE_LINES.join("\n"));
+    expect(on).not.toBe(off);
+
+    process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS = "true";
+    expect(mcp.buildBasicInstructions()).toBe(on);
+
+    process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS = "false";
+    expect(mcp.buildBasicInstructions()).toBe(off);
+
+    delete process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS;
+    const { readFile } = await import("node:fs/promises");
+    const md = await readFile(new URL("../../config/data-qa-instructions.md", import.meta.url), "utf8");
+    expect(md).toContain("## 业务上下文默认采用");
+    const fallbackOff = mcp.applyContextAdoptionMarkdown(md);
+    expect(fallbackOff).not.toContain("## 业务上下文默认采用");
+    expect(fallbackOff).not.toContain("[C1a]");
+    expect(fallbackOff).toContain("## 数据回答质量规范");
+    process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS = "1";
+    expect(mcp.applyContextAdoptionMarkdown(md)).toBe(md);
+  });
+});
+
 // ─── P1-77 B1：C1–C4／C6 同源注入（SC-08）──────────────────────────────────────
 //
 // 对每个指引分支（完整动态、全空目录回退、动态截止、容量满、构建失败、本地协议回退）
@@ -1243,6 +1281,7 @@ async function saveB1Snapshot(name: string, text: string): Promise<void> {
 
 describe("P1-77 B1 / SC-08：C1–C4／C6 同源注入到各指引分支", () => {
   beforeEach(async () => {
+    process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS = "1";
     await installRealInstructionsMd();
   });
   afterEach(() => {

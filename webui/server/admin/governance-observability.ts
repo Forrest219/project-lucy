@@ -81,7 +81,6 @@ const MAX_HOURS = 720;
  * describe the same record set.
  */
 const DEFAULT_USAGE_CONDITION = defaultUsageConditionSql().sql;
-const DEFAULT_SENSITIVE_PREFIXES = ["dataforai.kx_", "finance", "salary"];
 const POPULAR_TABLES_LIMIT = 10;
 const TOKEN_SUMMARY_LIMIT = 20;
 
@@ -799,7 +798,7 @@ function governanceRoles(config: AccessConfig, auditUsage: Map<string, number>) 
   for (const [roleId, count] of auditUsage) {
     roleUsage.set(roleId, (roleUsage.get(roleId) ?? 0) + count);
   }
-  const sensitivePrefixes = config.defaults?.sensitive_table_prefixes ?? DEFAULT_SENSITIVE_PREFIXES;
+  const sensitivePrefixes = config.defaults?.sensitive_table_prefixes ?? [];
   return Object.entries(roles).map(([id, role]) => {
     const sourceCount = tableSelectorCount(role);
     const toolCount = Array.isArray(role.allow?.tools) ? role.allow.tools.length : 0;

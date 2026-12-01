@@ -7,6 +7,7 @@
  */
 
 import { randomUUID } from "node:crypto";
+import { isUnscopedMetadataDenial } from "./unscoped-metadata-denial.js";
 import { redactAuditText } from "../security/redaction.js";
 import {
   ACL_DENIAL_REASONS,
@@ -195,7 +196,7 @@ function matchReasonCode(reason: string, outcome: string, errorDetail: string): 
     ACL_DENIAL_REASONS.has(reason) ||
     ACL_EXTRA_REASONS.has(reason) ||
     ACL_EXTRA_PREFIXES.some((prefix) => reason.startsWith(prefix)) ||
-    reason.startsWith("sensitive_metadata_forbidden") ||
+    isUnscopedMetadataDenial(reason) ||
     reason.startsWith("table_forbidden:") ||
     reason.startsWith("unknown_or_forbidden_connection:") ||
     reason.startsWith("tool_unclassified:") ||

@@ -25,7 +25,8 @@ export type CausalDiagnosticKind =
   | "ktx_reload"
   | "watchdog_event"
   | "display_degraded"
-  | "probe_congestion";
+  | "probe_congestion"
+  | "policy_compile";
 
 export type CausalFaultDomain =
   | "local_congestion"

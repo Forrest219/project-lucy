@@ -1050,6 +1050,13 @@ sync_runtime_mirror
 # 摘要戳写在这之后：它是「daemon 启动前配置已就绪」的证据。
 write_ops_evidence_stamp
 
+# REQ-0142 §3.4 — persist a previously implicit sensitive prefix. Warn and continue on failure.
+if [[ -f "${APP_ROOT}/scripts/upgrade/migrate-implicit-sensitive-prefix.mjs" ]]; then
+  if ! node "${APP_ROOT}/scripts/upgrade/migrate-implicit-sensitive-prefix.mjs" --project-root "${PROJECT_ROOT}"; then
+    echo "[lucy] warn: implicit sensitive prefix migration failed; follow the guidance above. Startup continues." >&2
+  fi
+fi
+
 if [[ "${LUCY_ENTRYPOINT_SEED_ONLY:-0}" == "1" ]]; then
   echo "[lucy] seed-only mode complete"
   exit 0

@@ -157,7 +157,13 @@ describe("REQ-0117 — policy incremental recompile", () => {
     // 修改 alpha（agent_a 与 agent_c 引用它）
     const changed = accessYaml(USERS_THREE, ROLES.replace("description: alpha", "description: alpha2"));
     await writeFile(path.join(projectRoot, "webui", "config", "access.yaml"), changed, "utf8");
-    await acl.commitEffectivePolicy();
+    const yieldsBefore = acl.policyCompileMacrotaskYieldsForTests();
+    let probeRanDuringCompile = false;
+    const pending = acl.commitEffectivePolicy();
+    setImmediate(() => { probeRanDuringCompile = true; });
+    await pending;
+    expect(probeRanDuringCompile).toBe(true);
+    expect(acl.policyCompileMacrotaskYieldsForTests() - yieldsBefore).toBeGreaterThanOrEqual(2);
 
     const second = byUsers();
     expect(second!.get("agent_a")).not.toBe(first!.get("agent_a"));

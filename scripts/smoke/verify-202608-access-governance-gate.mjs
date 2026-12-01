@@ -92,7 +92,8 @@ try {
       targetKind: "role",
       targetId: "risk-officer",
       oldSources: [SUPERSTORE],
-      newSources: [SUPERSTORE, KX]
+      newSources: [SUPERSTORE, KX],
+      sensitiveSourcePrefixes: ["dataforai.kx_"]
     });
     assert.equal(decision.decision, "override_required", "P0 expected override_required");
     assert(decision.tierSummary.P0.count >= 1, "P0 count >= 1");

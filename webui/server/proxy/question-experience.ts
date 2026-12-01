@@ -5,6 +5,7 @@
  */
 
 import { randomUUID } from "node:crypto";
+import { isUnscopedMetadataDenial } from "./unscoped-metadata-denial.js";
 
 /** Defaults: REQ-0122 analyst workflow revision (was P1-12 60／300s／4；P1-74 active=1). */
 export const QUESTION_BUDGET_MAX_CALLS = 60;
@@ -201,7 +202,6 @@ export function classifyBudgetTier(toolName: string | undefined): BudgetToolTier
 }
 
 const ACL_REASONS = new Set([
-  "sensitive_metadata_forbidden",
   "wiki_forbidden",
   "raw_query_forbidden",
   "agent_disabled",
@@ -1499,9 +1499,7 @@ export function classifyFailure(input: {
   if (reason.startsWith("explicit_table_required:") && reason !== "explicit_table_required:<empty>") return "权限拒绝";
   if (
     ACL_REASONS.has(reason)
-    // acl.ts emits `sensitive_metadata_forbidden:kx`; the dimension is the
-    // same permission denial regardless of the suffix.
-    || reason.startsWith("sensitive_metadata_forbidden")
+    || isUnscopedMetadataDenial(reason)
     || reason.startsWith("table_forbidden:")
     || reason.startsWith("unknown_or_forbidden_connection:")
     || reason.startsWith("tool_unclassified:")

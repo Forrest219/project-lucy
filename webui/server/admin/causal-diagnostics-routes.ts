@@ -18,7 +18,8 @@ const VALID_KINDS = new Set<CausalDiagnosticKind>([
   "ktx_reload",
   "watchdog_event",
   "display_degraded",
-  "probe_congestion"
+  "probe_congestion",
+  "policy_compile"
 ]);
 
 const VALID_DOMAINS = new Set<CausalFaultDomain>([

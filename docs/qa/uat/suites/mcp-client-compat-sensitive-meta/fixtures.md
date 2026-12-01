@@ -8,6 +8,8 @@
 ### 1.1 敏感表种子（必做）
 
 - 在 demo 数据面注入 **≥2 张**物理表名匹配 `dataforai.kx_` 前缀的表（如 `dataforai.kx_fin_summary`、`dataforai.kx_ops_cost`），各含 ≥3 行可断言的事实数据。
+> **前向标注（REQ-0142，2026-12-01 收口起生效）**：隐式默认前缀已移除，敏感前缀须在 `access.yaml` 显式配置 `defaults.sensitive_table_prefixes`；`T-FULL` 的「显式逐一列出」口径改为满足 REQ-0142 Spec §3.2 全覆盖条件（连接、表、最终行权限、实例字段暴露）。下面的夹具正文保留为当时跑次的记录。
+
 - 前缀无需显式配置：`aclPolicy()` 经 `mergedConfigList()` 恒定并入 `DEFAULT_SENSITIVE_TABLE_PREFIXES = ["dataforai.kx_"]`（`acl.ts:196, 227-242`），YAML 置空亦不清除。
 - 种子须实际进入运行时 `sourceMap`（加载验证见 §3 检查单第 2 条）；仅建物理表而未入 `sourceMap` 视为夹具未生效。
 

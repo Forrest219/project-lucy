@@ -42,6 +42,7 @@ import {
   compileFinalRowsBySource,
   lookupFinalRows
 } from "./agent-constraints.js";
+import { UNSCOPED_METADATA_DENIAL } from "./unscoped-metadata-denial.js";
 import {
   expandRowPolicySelector as expandRowPolicyTemplateSelector,
   templateNameOf as rowPolicyTemplateNameOf,
@@ -73,6 +74,9 @@ import {
   policySnapshotEnabled,
   tryLoadPolicySnapshot
 } from "./policy-snapshot.js";
+import { pauseAfterStretch } from "../admin/yield-slices.js";
+import { recordCausalDiagnostic } from "../runtime/causal-diagnostics.js";
+import { eventLoopDelaySnapshot } from "../runtime/event-loop-delay.js";
 import {
   ensureAgentCompiled,
   isAgentLazyPending,
@@ -84,7 +88,7 @@ import {
 
 export interface AclDecision {
   allowed: boolean;
-  reason?: string; // 'tool_forbidden' | 'table_forbidden:<table>' | 'tool_forbidden_global' | 'tool_absolute_deny:<tool>' | 'tool_unclassified:<tool>' | 'agent_disabled' | 'raw_query_forbidden' | 'question_budget_concurrency_exceeded' | 'query_concurrency_exceeded'(历史) | 'explicit_table_required:<table>' | 'sensitive_metadata_forbidden:kx' | 'unknown_or_forbidden_connection:<connection>' | 'role_resolution_failed:<role>' | 'source_map_compile_failed:<detail>' | 'policy_degraded_deny' | 'row_policy_*'
+  reason?: string; // 'tool_forbidden' | 'table_forbidden:<table>' | 'tool_forbidden_global' | 'tool_absolute_deny:<tool>' | 'tool_unclassified:<tool>' | 'agent_disabled' | 'raw_query_forbidden' | 'question_budget_concurrency_exceeded' | 'query_concurrency_exceeded'(历史) | 'explicit_table_required:<table>' | 'unscoped_metadata_requires_full_inventory' | 'unknown_or_forbidden_connection:<connection>' | 'role_resolution_failed:<role>' | 'source_map_compile_failed:<detail>' | 'policy_degraded_deny' | 'row_policy_*'
   /** AC-P1 — set when lucy_query is allowed against a protected (scoped) source. */
   forcedFilters?: ForcedFiltersPayload;
 }
@@ -207,7 +211,6 @@ const DEFAULT_TABLE_TOUCHING_TOOLS = [
   "sl_read_source"
 ] as const;
 const DEFAULT_SENSITIVE_METADATA_TOOLS = ["dictionary_search", "discover_data"] as const;
-const DEFAULT_SENSITIVE_TABLE_PREFIXES = ["dataforai.kx_"] as const;
 const BUILT_IN_TABLE_EXTRACTORS = new Set([
   "sl_query",
   "sl_read_source",
@@ -252,7 +255,7 @@ function aclPolicy(config: AccessConfig): AclPolicy {
     knownTools: new Set(mergedConfigList(defaults.known_tools, DEFAULT_KNOWN_TOOLS)),
     tableTouchingTools: new Set(mergedConfigList(defaults.table_touching_tools, DEFAULT_TABLE_TOUCHING_TOOLS)),
     sensitiveMetadataTools: new Set(mergedConfigList(defaults.sensitive_metadata_tools, DEFAULT_SENSITIVE_METADATA_TOOLS)),
-    sensitiveTablePrefixes: mergedConfigList(defaults.sensitive_table_prefixes, DEFAULT_SENSITIVE_TABLE_PREFIXES, { normalize: true })
+    sensitiveTablePrefixes: configList(defaults.sensitive_table_prefixes, [], { normalize: true })
   };
 }
 
@@ -790,9 +793,23 @@ function sensitiveTables(state: SourceMapState, prefixes: string[]): string[] {
   return [...new Set([...state.forward.values()].map((entry) => entry.physicalTable).filter((table) => isSensitiveTable(table, prefixes)))];
 }
 
-function hasExplicitAccessToAllSensitiveTables(allowedTables: string[], state: SourceMapState, prefixes: string[]): boolean {
-  const required = sensitiveTables(state, prefixes);
-  return required.length > 0 && required.every((table) => allowedTables.includes(table));
+function enabledSourceKey(connectionId: string, physicalTable: string): string {
+  return `${normalizeRef(connectionId)}\0${normalizeRef(physicalTable)}`;
+}
+
+/** Enabled non-ops sources pinned into the policy snapshot. Hot path must not re-read ktx.yaml. */
+function computeEnabledSourceKeys(
+  state: SourceMapState,
+  enabledByConnection: Map<string, Set<string>>
+): string[] {
+  if (state.compileError) return [];
+  const keys: string[] = [];
+  for (const entry of state.forward.values()) {
+    if (isOpsEvidenceConnection(entry.connectionId)) continue;
+    if (!isInEnabledTableRange(entry, enabledByConnection)) continue;
+    keys.push(enabledSourceKey(entry.connectionId, entry.physicalTable));
+  }
+  return uniqueSorted(keys);
 }
 
 export interface EffectiveSource {
@@ -2199,6 +2216,65 @@ export interface LucyCatalogOptions {
   timings?: Record<string, number>;
 }
 
+function catalogExampleSources(sources: CatalogSourceEntry[], prefixes: string[]): CatalogSourceEntry[] {
+  return sources
+    .filter((source) => !isSensitiveTable(source.table, prefixes))
+    .sort((a, b) => a.connectionId.localeCompare(b.connectionId) || a.sourceName.localeCompare(b.sourceName));
+}
+
+function readSourceGuide(source: CatalogSourceEntry): string {
+  return `Call lucy_read_source with ${JSON.stringify({ connectionId: source.connectionId, sourceName: source.sourceName })} before choosing fields.`;
+}
+
+async function readCatalogQueryFields(source: CatalogSourceEntry): Promise<{ measure?: string; dimension?: string }> {
+  const paths = await loadContentPaths();
+  const root = path.join(paths.semanticLayer, source.connectionId);
+  const files = [
+    path.join(root, `${source.sourceName}.yaml`),
+    path.join(root, source.schema, `${source.sourceName}.yaml`)
+  ];
+  for (const file of files) {
+    try {
+      const parsed = parse(await readFile(file, "utf8")) as {
+        measures?: Array<{ name?: unknown }>;
+        dimensions?: Array<{ name?: unknown }>;
+        columns?: Array<{ name?: unknown; role?: unknown }>;
+      };
+      const measure = parsed.measures?.map((item) => item.name).find((name): name is string => typeof name === "string" && name.trim() !== "");
+      if (!measure) continue;
+      const namedDimension = parsed.dimensions?.map((item) => item.name).find((name): name is string => typeof name === "string" && name.trim() !== "");
+      const timeColumn = parsed.columns?.find((item) => item.role === "time" && typeof item.name === "string")?.name;
+      return { measure, dimension: namedDimension ?? (typeof timeColumn === "string" ? timeColumn : undefined) };
+    } catch {
+      // The next candidate layout may hold the source.
+    }
+  }
+  return {};
+}
+
+async function buildCatalogExamples(
+  sources: CatalogSourceEntry[],
+  prefixes: string[],
+  enrichDescriptions: boolean
+): Promise<string[]> {
+  const picked = catalogExampleSources(sources, prefixes)[0];
+  if (!picked) return [];
+  // Handshake path must not open source files. A missing measure also stays on this guide.
+  if (!enrichDescriptions) return [readSourceGuide(picked)];
+  const fields = await readCatalogQueryFields(picked);
+  if (!fields.measure) return [readSourceGuide(picked)];
+  const example: Record<string, unknown> = {
+    connectionId: picked.connectionId,
+    measures: [`${picked.sourceName}.${fields.measure}`],
+    limit: 20
+  };
+  if (fields.dimension) example.dimensions = [{ field: `${picked.sourceName}.${fields.dimension}` }];
+  return [
+    `For questions about ${picked.sourceName}, call lucy_query with exactly this shape: ${JSON.stringify(example)}.`,
+    "Do not rewrite semantic keys to short names; ACL requires explicit source-qualified keys."
+  ];
+}
+
 export async function lucyCatalog(identity: Identity, options: LucyCatalogOptions = {}): Promise<{
   connections: string[];
   sources: CatalogSourceEntry[];
@@ -2268,21 +2344,12 @@ export async function lucyCatalog(identity: Identity, options: LucyCatalogOption
   }
 
   markStage("enrich_ms");
-  const hasPocAdRevenue = sources.some((source) => source.connectionId === "poc-mysql-aliyun" && source.sourceName === "poc_ad_revenue_daily");
-  const hasKxSources = sources.some((source) => source.sourceName.startsWith("kx_") || source.table.includes(".kx_"));
-
-  const rawExamples = hasPocAdRevenue
-    ? [
-        "For 本年各月广告收入, call sl_query with exactly this shape: {\"connectionId\":\"poc-mysql-aliyun\",\"measures\":[\"poc_ad_revenue_daily.ad_revenue\"],\"dimensions\":[{\"field\":\"poc_ad_revenue_daily.dt\",\"granularity\":\"month\"}],\"segments\":[\"poc_ad_revenue_daily.domestic\"],\"order_by\":[{\"field\":\"poc_ad_revenue_daily.dt\",\"direction\":\"asc\"}],\"limit\":20}.",
-        "Do not rewrite semantic keys to short names such as ad_revenue/dt/domestic; ACL requires explicit source-qualified keys. Do not wrap semantic measures as objects; object measures are only for ad hoc expr/name aggregates.",
-        "POC ad revenue data currently covers 2026-01-01 through 2026-05-31."
-      ]
-    : hasKxSources
-      ? [
-          "Use connectionId=mysql-aliyun with kx_fact_financial_amount joined to kx_dim_company and kx_dim_financial_item.",
-          "For company operation questions, filter company_name in kx_dim_company and period/year in kx_fact_financial_amount or kx_vw_* detail views."
-        ]
-      : [];
+  const policy = aclPolicy(runtime.config);
+  const rawExamples = await buildCatalogExamples(
+    sources,
+    policy.sensitiveTablePrefixes,
+    options.enrichDescriptions !== false
+  );
 
   // REQ-030-012 / SC-21 — examples／initialize 同源裁剪未暴露列名。
   const { rewriteCatalogExamplesForExposure } = await import("./field-exposure-discovery.js");
@@ -2302,21 +2369,12 @@ export async function kxCatalog(identity: Identity): Promise<{
   sources: Array<{ connectionId?: string; schema?: string; sourceName: string; table: string }>;
   examples: string[];
 }> {
+  // REQ-030-012 / SC-21 — examples 与 lucyCatalog 同源，已经过 rewriteCatalogExamplesForExposure。
   const catalog = await lucyCatalog(identity);
-  const hasKxSources = catalog.sources.some((source) => source.sourceName.startsWith("kx_") || source.table.includes(".kx_"));
-  // REQ-030-012 / SC-21 — 与 lucyCatalog 同源：examples 经 rewriteCatalogExamplesForExposure。
-  const rawExamples = hasKxSources
-    ? [
-        "Use connectionId=mysql-aliyun with kx_fact_financial_amount joined to kx_dim_company and kx_dim_financial_item.",
-        "For company operation questions, filter company_name in kx_dim_company and period/year in kx_fact_financial_amount or kx_vw_* detail views."
-      ]
-    : [];
-  const { rewriteCatalogExamplesForExposure } = await import("./field-exposure-discovery.js");
-  const examples = await rewriteCatalogExamplesForExposure(rawExamples);
   return {
     connections: catalog.connections,
     sources: catalog.sources,
-    examples
+    examples: catalog.examples
   };
 }
 
@@ -2701,6 +2759,53 @@ export function runtimeConsistencyForInputs(inputs: DisplayPolicyInputs | null):
   return matched ? "matched" : "unconfirmed";
 }
 
+function coversAllEnabledConnections(connections: string[], enabledSourceKeys: string[]): boolean {
+  if (connections.includes("*")) return true;
+  const required = new Set(enabledSourceKeys.map((key) => key.split("\0")[0]).filter(Boolean));
+  if (required.size === 0) return false;
+  const granted = new Set(connections.map((id) => normalizeRef(id)));
+  for (const connectionId of required) {
+    if (!granted.has(connectionId)) return false;
+  }
+  return true;
+}
+
+function finalRowsAreUnrestricted(permissions: EffectivePermissions): boolean {
+  const rows = permissions.finalRowsBySource;
+  // Legacy direct-allow has no row policy. A recorded grant that is not "all" blocks unscoped tools.
+  if (!rows) return true;
+  return Object.values(rows).every((grant) => grant.kind === "all");
+}
+
+async function exposureAllowsInstanceWide(): Promise<boolean> {
+  const { loadServingGeneration, snapshotHasAnyTrimmedOrExpectedFault } = await import("./field-exposure.js");
+  const snapshot = await loadServingGeneration();
+  return snapshot.admissionMode === "OPEN" && !snapshotHasAnyTrimmedOrExpectedFault(snapshot);
+}
+
+/**
+ * REQ-0142 §3.2 — visibility and call share this predicate. Reads only the committed snapshot.
+ */
+async function hasFullInventoryAccess(
+  permissions: EffectivePermissions,
+  runtime: EffectivePolicySnapshot
+): Promise<boolean> {
+  if (runtime.sourceMap.compileError || runtime.sourceMap.forward.size === 0) return false;
+  const enabled = runtime.enabledSourceKeys;
+  if (enabled.length === 0) return false;
+  if (!coversAllEnabledConnections(permissions.connections, enabled)) return false;
+  const prefixes = aclPolicy(runtime.config).sensitiveTablePrefixes;
+  if (prefixes.length > 0) {
+    const required = sensitiveTables(runtime.sourceMap, prefixes);
+    if (required.length > 0 && !required.every((table) => permissions.tables.includes(normalizeRef(table)))) return false;
+  }
+  if (!finalRowsAreUnrestricted(permissions)) return false;
+  if (!(await exposureAllowsInstanceWide())) return false;
+  if (permissions.tables.includes("*")) return true;
+  const granted = new Set(permissions.sources.map((source) => enabledSourceKey(source.connectionId, source.table)));
+  return enabled.every((key) => granted.has(key));
+}
+
 export async function allowedToolNames(identity: Identity): Promise<string[]> {
   // Spec 98 §8.2 — listTools must use committed EffectivePolicy (same as authorizeAndRewrite).
   const runtime = await ensurePolicyRuntime();
@@ -2716,22 +2821,15 @@ export async function allowedToolNames(identity: Identity): Promise<string[]> {
   const opsTools = resolved.permissions.opsTools ?? [];
 
   const capabilityTools = new Set(resolved.permissions.capabilities.map((capability) => capability.tool));
+  const fullInventory = await hasFullInventoryAccess(resolved.permissions, runtime);
 
   const listed = uniqueSorted([...tools, ...opsTools].filter((tool) => {
     if (absoluteDenyOrUnclassifiedReason(tool)) return false;
     if (!policy.knownTools.has(tool) || policy.denyTools.has(tool)) return false;
     // Spec 98 §8.5 — global degrade hides DataPlane / data Meta from listTools; Wiki may remain.
     if (runtime.degradedGlobal && isDegradedBlockedTool(tool)) return false;
-    // P1-88 / REQ-030-109 — `tools/list` 与 `tools/call`（authorizeAndRewrite）的敏感元数据
-    // 门禁对齐：`runtime.sourceMap` 存在时，`policy.sensitiveMetadataTools` 仅在 Agent 显式
-    // 拥有全部匹配敏感表（`tables: ["*"]` 通配不算）时可见，否则隐藏（fail-closed，含空匹配）。
-    if (
-      policy.sensitiveMetadataTools.has(tool)
-      && runtime.sourceMap
-      && !hasExplicitAccessToAllSensitiveTables(resolved.permissions.tables, runtime.sourceMap, policy.sensitiveTablePrefixes)
-    ) {
-      return false;
-    }
+    // REQ-0142 — tools/list and tools/call share hasFullInventoryAccess. Partial roles do not see unscoped tools.
+    if (policy.sensitiveMetadataTools.has(tool) && !fullInventory) return false;
     // ⚠️ 控制面分支必须**先于** `lucy_` 前缀分支：控制面工具名以 `lucy_ops_` 开头，
     //    若先落到前缀分支会被误要求数据面能力（Spec §3.1 规则 2 / G12）。
     if (CONTROL_PLANE_TOOL_SET.has(tool)) return opsTools.includes(tool);
@@ -2775,6 +2873,8 @@ interface EffectivePolicySnapshot {
   sourceMapVersion: string;
   toolClassificationVersion: string;
   enabledTablesDigest: string;
+  /** REQ-0142 — enabled source keys excluding lucy-ops, pinned at commit / hydrate. */
+  enabledSourceKeys: string[];
   degradedGlobal: boolean;
   degradedAgents: Set<string>;
   config: AccessConfig;
@@ -3096,6 +3196,7 @@ async function hydratePolicyRuntimeFromSnapshot(
     policyVersion: string;
     accessConfigDigest: string;
     enabledTablesDigest: string;
+    enabledSourceKeys: string[];
     expandableScopeKeys: Map<string, Set<string>>;
   }
 ): Promise<boolean> {
@@ -3122,6 +3223,7 @@ async function hydratePolicyRuntimeFromSnapshot(
     sourceMapVersion: context.state.version,
     toolClassificationVersion: TOOL_CLASSIFICATION_VERSION,
     enabledTablesDigest: context.enabledTablesDigest,
+    enabledSourceKeys: context.enabledSourceKeys,
     degradedGlobal: false,
     degradedAgents,
     config: context.config,
@@ -3172,6 +3274,7 @@ async function commitEffectivePolicyUnlocked(): Promise<PolicyRuntimeStatus> {
       sourceMapVersion: previous?.sourceMapVersion ?? "",
       toolClassificationVersion: TOOL_CLASSIFICATION_VERSION,
       enabledTablesDigest: previous?.enabledTablesDigest ?? "",
+      enabledSourceKeys: previous?.enabledSourceKeys ?? [],
       degradedGlobal: true,
       degradedAgents: new Set(),
       config: previous?.config ?? { users: [] },
@@ -3217,6 +3320,7 @@ async function commitEffectivePolicyUnlocked(): Promise<PolicyRuntimeStatus> {
       sourceMapVersion: previous?.sourceMapVersion ?? "",
       toolClassificationVersion: TOOL_CLASSIFICATION_VERSION,
       enabledTablesDigest: previous?.enabledTablesDigest ?? "",
+      enabledSourceKeys: previous?.enabledSourceKeys ?? [],
       degradedGlobal: true,
       degradedAgents: new Set(),
       config: previous?.config ?? { users: [] },
@@ -3253,6 +3357,7 @@ async function commitEffectivePolicyUnlocked(): Promise<PolicyRuntimeStatus> {
     enabledTablesDigest
   );
   const expandableScopeKeys = expandableScopeSourceKeys(config, state, enabledByConnection);
+  const enabledSourceKeys = computeEnabledSourceKeys(state, enabledByConnection);
 
   // REQ-0133 §2.1 Phase A — 快照模式只在进程启动首编（previous === null）生效；
   // Admin 保存走既有全量 / 增量重编译路径。指纹覆盖 access.yaml 全文、语义摘要、
@@ -3273,6 +3378,7 @@ async function commitEffectivePolicyUnlocked(): Promise<PolicyRuntimeStatus> {
         policyVersion,
         accessConfigDigest,
         enabledTablesDigest,
+        enabledSourceKeys,
         expandableScopeKeys
       });
       if (hydrated) return getPolicyRuntimeStatus();
@@ -3319,7 +3425,14 @@ async function commitEffectivePolicyUnlocked(): Promise<PolicyRuntimeStatus> {
     }
     affectedUsers = new Set<string>();
     const previousUsersById = new Map((previousSnapshot.config.users ?? []).map((user) => [user.id, user]));
+    let scannedUsers = 0;
+    let scanSliceStarted = performance.now();
     for (const user of config.users ?? []) {
+      scannedUsers += 1;
+      if (scannedUsers % 64 === 0) {
+        await pauseAfterStretch(performance.now() - scanSliceStarted);
+        scanSliceStarted = performance.now();
+      }
       if (!user?.id) continue;
       const before = previousUsersById.get(user.id);
       if (!before || stableJson(before) !== stableJson(user)) {
@@ -3336,6 +3449,9 @@ async function commitEffectivePolicyUnlocked(): Promise<PolicyRuntimeStatus> {
     }
   }
 
+  const compileStarted = performance.now();
+  let compiledUsers = 0;
+  let reusedUsers = 0;
   for (const user of config.users ?? []) {
     if (!user?.id) continue;
     if (activeAgentIds && !activeAgentIds.has(user.id)) continue;
@@ -3343,6 +3459,7 @@ async function commitEffectivePolicyUnlocked(): Promise<PolicyRuntimeStatus> {
       ? previousSnapshot?.byUserId.get(user.id) ?? null
       : null;
     if (reusable) {
+      reusedUsers += 1;
       byUserId.set(user.id, reusable);
       if (!reusable.ok && (
         reusable.reason.startsWith("role_resolution_failed")
@@ -3352,6 +3469,7 @@ async function commitEffectivePolicyUnlocked(): Promise<PolicyRuntimeStatus> {
       }
       continue;
     }
+    const userStarted = performance.now();
     const resolved = await resolveEffectivePermissions(previewIdentity(user.id), config, policy, {
       sourceMap: state
     });
@@ -3365,6 +3483,26 @@ async function commitEffectivePolicyUnlocked(): Promise<PolicyRuntimeStatus> {
     // Keep the concrete compile reason (e.g. role_resolution_failed:*) for diagnostics;
     // DataPlane calls still fail closed via !resolved.ok.
     byUserId.set(user.id, resolved);
+    compiledUsers += 1;
+    policyCompileMacrotaskYields += 1;
+    // A resolved promise continues as a microtask, so a long user list never
+    // reaches probes or MCP until the loop ends. Yield a macrotask per compile.
+    await pauseAfterStretch(performance.now() - userStarted);
+  }
+  const compileMs = performance.now() - compileStarted;
+  if (compiledUsers >= 8 || compileMs >= 500) {
+    const eventLoopP99Ms = eventLoopDelaySnapshot().p99Ms;
+    console.warn(
+      `[acl] policy compile yielded compiled=${compiledUsers} reused=${reusedUsers} compileMs=${Math.round(compileMs)} eventLoopP99Ms=${Math.round(eventLoopP99Ms)}`
+    );
+    void recordCausalDiagnostic({
+      kind: "policy_compile",
+      faultDomain: "local_congestion",
+      origin: "commitEffectivePolicy",
+      outcome: affectedUsers ? "incremental" : "full",
+      timingsMs: { compileMs, eventLoopP99Ms },
+      evidence: { compiledUsers, reusedUsers, yielded: true }
+    });
   }
 
   const previousDegradedGlobal = Boolean(previous?.degradedGlobal);
@@ -3379,6 +3517,7 @@ async function commitEffectivePolicyUnlocked(): Promise<PolicyRuntimeStatus> {
     sourceMapVersion: state.version,
     toolClassificationVersion: TOOL_CLASSIFICATION_VERSION,
     enabledTablesDigest,
+    enabledSourceKeys,
     degradedGlobal: false,
     degradedAgents,
     config,
@@ -3485,6 +3624,12 @@ export function getVerifiedCommittedSourceMap(): SourceMapState | null {
 
 export function policyRuntimeByUserIdForTests(): Map<string, RoleResolutionResult> | null {
   return effectivePolicyRef?.byUserId ?? null;
+}
+
+/** Macrotask yields taken while compiling users. Test hook; not a runtime contract. */
+let policyCompileMacrotaskYields = 0;
+export function policyCompileMacrotaskYieldsForTests(): number {
+  return policyCompileMacrotaskYields;
 }
 
 export async function commitEffectivePolicy(): Promise<PolicyRuntimeStatus> {
@@ -3676,14 +3821,18 @@ export async function authorizeAndRewrite(
     return { allowed: false, reason: "policy_degraded_deny" };
   }
   // REQ-030-012 — pin ServingGeneration + AdmissionMode before any upstream-bound path.
+  // REQ-0142 — 全域元数据工具不走这条通用停用拒绝，改由下方全覆盖谓词给出同一拒绝码，
+  // 避免 tools/list 已隐藏而 tools/call 返回 field_exposure_unavailable。
   const exposureSnapshot = await loadServingGeneration();
-  const admission = admitToolsCallEntry(toolName, exposureSnapshot);
-  if (!admission.allow) {
-    return { allowed: false, reason: admission.reason };
-  }
   const runtime = await ensurePolicyRuntime();
   const config = runtime.config;
   const policy = aclPolicy(config);
+  if (!policy.sensitiveMetadataTools.has(toolName)) {
+    const admission = admitToolsCallEntry(toolName, exposureSnapshot);
+    if (!admission.allow) {
+      return { allowed: false, reason: admission.reason };
+    }
+  }
 
   const user = config.users.find((u) => u.id === identity.userId);
   if (!user) return { allowed: false, reason: "tool_forbidden" };
@@ -3762,8 +3911,8 @@ export async function authorizeAndRewrite(
     return { allowed: false, reason: `source_map_compile_failed:${sourceMap.compileError}` };
   }
 
-  if (policy.sensitiveMetadataTools.has(toolName) && sourceMap && !hasExplicitAccessToAllSensitiveTables(allowedTables, sourceMap, policy.sensitiveTablePrefixes)) {
-    return { allowed: false, reason: "sensitive_metadata_forbidden:kx" };
+  if (policy.sensitiveMetadataTools.has(toolName) && !(await hasFullInventoryAccess(resolved.permissions, runtime))) {
+    return { allowed: false, reason: UNSCOPED_METADATA_DENIAL };
   }
 
   // REQ-030-012 / D26 路径 A：sensitiveMetadata 授权通过后、转发前（dictionary_search／discover_data）。
@@ -3815,14 +3964,14 @@ export async function authorizeAndRewrite(
       && (DATA_PLANE_TOOL_SET.has(toolName) || policy.tableTouchingTools.has(toolName))
     ) {
       if (toolName === "sl_validate" || toolName === "entity_details") {
-        if (sourceMap && !hasExplicitAccessToAllSensitiveTables(allowedTables, sourceMap, policy.sensitiveTablePrefixes)) {
-          return { allowed: false, reason: "sensitive_metadata_forbidden:kx" };
+        if (!(await hasFullInventoryAccess(resolved.permissions, runtime))) {
+          return { allowed: false, reason: UNSCOPED_METADATA_DENIAL };
         }
       }
       return { allowed: false, reason: "explicit_table_required:<empty>" };
     }
-    if ((toolName === "sl_validate" || toolName === "entity_details") && requested.length === 0 && sourceMap && !hasExplicitAccessToAllSensitiveTables(allowedTables, sourceMap, policy.sensitiveTablePrefixes)) {
-      return { allowed: false, reason: "sensitive_metadata_forbidden:kx" };
+    if ((toolName === "sl_validate" || toolName === "entity_details") && requested.length === 0 && !(await hasFullInventoryAccess(resolved.permissions, runtime))) {
+      return { allowed: false, reason: UNSCOPED_METADATA_DENIAL };
     }
     for (const table of requested) {
       if (isSensitiveTable(table, policy.sensitiveTablePrefixes) && !allowedTables.includes(table)) {

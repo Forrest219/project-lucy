@@ -47,6 +47,7 @@ describe("the harness recognises the deny reasons the product really emits", () 
       "explicit_table_required:analytics.orders",
       "explicit_table_required:<empty>",
       "sensitive_metadata_forbidden:kx",
+      "unscoped_metadata_requires_full_inventory",
       "unknown_or_forbidden_connection:fin-db",
       "role_resolution_failed:finance_reader",
       "source_map_compile_failed:bad_field",

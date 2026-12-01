@@ -73,6 +73,7 @@ describe("permission denial allow list", () => {
       "explicit_table_required:secret_payroll",
       "wiki_forbidden",
       "sensitive_metadata_forbidden:kx",
+      "unscoped_metadata_requires_full_inventory",
       "raw_query_forbidden",
       "unknown_or_forbidden_connection:prod",
       "tool_unclassified:new_tool"

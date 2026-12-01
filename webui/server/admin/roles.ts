@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { stringifySafe } from "../yaml-safe.js";
 import { timeAsync, withRequestTiming } from "../entry-performance-timing.js";
 import { displayBudgetFor } from "../display-http.js";
-import { resolveProjectRoot } from "../project.js";
+import { readConnections, resolveProjectRoot } from "../project.js";
 import { getAuditDb } from "./audit.js";
 import {
   expandSelectorSourceNames,
@@ -275,8 +275,18 @@ async function buildRoleGateInput(args: BuildRoleGateInputArgs) {
     oldDenyTools: oldDeny,
     newDenyTools: newDeny,
     oldSensitiveTablePrefixes: oldPrefixes,
-    newSensitiveTablePrefixes: newPrefixes
+    newSensitiveTablePrefixes: newPrefixes,
+    sensitiveSourcePrefixes: await instanceSensitivePrefixes()
   };
+}
+
+async function instanceSensitivePrefixes(): Promise<string[]> {
+  try {
+    const file = await readAccessYaml(await resolveProjectRoot());
+    return file.config.defaults?.sensitive_table_prefixes ?? [];
+  } catch {
+    return [];
+  }
 }
 
 function defaultActor(request?: FastifyRequest): AccessGovernanceApprover {
@@ -1084,7 +1094,22 @@ async function guardRoleIdForCreate(roleId: string, acknowledged: boolean): Prom
   return undefined;
 }
 
-function roleListEntries(config: YamlAccessConfig, includeTemplates: boolean): ResolvedRole[] {
+function templateConnectionIds(role: { allow?: { connections?: string[]; tableSelectors?: Array<{ connection?: string }> } }): string[] {
+  const ids = new Set<string>();
+  for (const id of role.allow?.connections ?? []) {
+    if (id && id !== "*") ids.add(id);
+  }
+  for (const selector of role.allow?.tableSelectors ?? []) {
+    if (selector.connection && selector.connection !== "*") ids.add(selector.connection);
+  }
+  return [...ids];
+}
+
+function roleListEntries(
+  config: YamlAccessConfig,
+  includeTemplates: boolean,
+  presentConnections: ReadonlySet<string>
+): ResolvedRole[] {
   const yamlEntries: ResolvedRole[] = Object.entries(config.roles ?? {})
     .filter(([, role]) => role.allow !== undefined)
     .map(([id, role]) => ({ id, role, source: "yaml" as const }));
@@ -1092,7 +1117,10 @@ function roleListEntries(config: YamlAccessConfig, includeTemplates: boolean): R
     ? Object.keys(ROLE_TEMPLATES).flatMap((id) => {
         if (config.roles?.[id]?.allow) return [];
         const expanded = expandTemplate(id);
-        return expanded ? [{ id, role: expanded, source: "template" as const }] : [];
+        if (!expanded) return [];
+        const required = templateConnectionIds(expanded);
+        if (required.some((connectionId) => !presentConnections.has(connectionId))) return [];
+        return [{ id, role: expanded, source: "template" as const }];
       })
     : [];
   return [...yamlEntries, ...templateEntries];
@@ -1119,7 +1147,13 @@ async function roleListSection(
   includeTemplates: boolean,
   budget?: DisplayRequestBudget
 ): Promise<CachedRoleListSection & { snapshotVersion: string }> {
-  const entries = roleListEntries(config, includeTemplates);
+  let presentConnections = new Set<string>();
+  try {
+    presentConnections = new Set((await readConnections(projectRoot)).map((connection) => connection.id));
+  } catch {
+    presentConnections = new Set();
+  }
+  const entries = roleListEntries(config, includeTemplates, presentConnections);
   const listConfig = listConfigWithTemplates(config, entries);
   const extraKey = `${version}\u0000${includeTemplates ? "templates" : "yaml-only"}`;
   const snapshot = await getDisplaySnapshot("role-list", AGENT_PERMISSION_SCOPES, async () => {

@@ -19,6 +19,7 @@ import { requireOwner } from "../auth/guard.js";
 import { resolveAuthMode } from "../auth/admins-store.js";
 import { auditActorFields, trustedActorFromRequest } from "../security/request-actor.js";
 import { eventLoopDelaySnapshot } from "../runtime/event-loop-delay.js";
+import { recordCausalDiagnostic } from "../runtime/causal-diagnostics.js";
 import type { OpsStepName } from "../runtime/ops-step-journal.js";
 
 export type DiagnosticStepObserver = {
@@ -223,6 +224,7 @@ export async function probeExecutionRuntime(
     elapsedMs,
     localCongestion
   };
+  noteLocalProbeCongestion(result);
 
   cachedProbe = {
     expiresAt: now + positiveInteger(process.env.LUCY_MCP_RUNTIME_PROBE_TTL_MS, 5_000),
@@ -241,6 +243,48 @@ export function resetExecutionRuntimeProbeForTests(): void {
 /** Last probe, including an expired one. Does not open a connection. */
 export function peekExecutionProbe(): ExecutionProbeResult | undefined {
   return cachedProbe?.result;
+}
+
+/** Persist a probe that already classified itself as local congestion. Does not alter the probe result. */
+export function noteLocalProbeCongestion(probe: ExecutionProbeResult): void {
+  const timing = probe.timing;
+  if (!timing?.localCongestion) return;
+  recordCausalDiagnostic({
+    kind: "probe_congestion",
+    faultDomain: "local_congestion",
+    origin: "execution_probe",
+    outcome: "aborted",
+    timingsMs: {
+      scheduleLagMs: timing.scheduleLagMs,
+      elapsedMs: timing.elapsedMs,
+      eventLoopP99Ms: eventLoopDelaySnapshot().p99Ms
+    },
+    evidence: { phase: timing.phase }
+  });
+}
+
+type ProbeTimingView = {
+  localCongestion: boolean;
+  scheduleLagMs: number;
+  phase: ExecutionProbeTiming["phase"];
+  elapsedMs: number;
+};
+
+function withProbeTiming<T extends Record<string, unknown>>(
+  probe: ExecutionProbeResult,
+  body: T
+): T & { timing?: ProbeTimingView } {
+  const timing = probe.timing;
+  if (!timing) return body;
+  return {
+    ...body,
+    timing: {
+      localCongestion: timing.localCongestion,
+      scheduleLagMs: timing.scheduleLagMs,
+      phase: timing.phase,
+      elapsedMs: timing.elapsedMs
+    }
+  };
 }
 
 let probeRefresh: NodeJS.Timeout | undefined;
@@ -278,18 +322,18 @@ function summarizeExecution(
   configDigest: string
 ) {
   if (probe.status === "unavailable") {
-    return {
+    return withProbeTiming(probe, {
       status: "unavailable" as const,
       lastCheckedAt: probe.checkedAt,
       lastError: probe.error
-    };
+    });
   }
   if (probe.status === "error") {
-    return {
+    return withProbeTiming(probe, {
       status: "error" as const,
       lastCheckedAt: probe.checkedAt,
       lastError: probe.error
-    };
+    });
   }
 
   const configured = new Set(connectionIds);
@@ -312,14 +356,14 @@ function summarizeExecution(
       : "unknown";
   const staleDetail = observations.find((observation) => observation.status === "stale")?.detail;
 
-  return {
+  return withProbeTiming(probe, {
     status,
     lastCheckedAt: probe.checkedAt,
     ...(loadedConnectionIds.length > 0 ? { loadedConnectionIds } : {}),
     ...(missingConnections.length > 0 ? { missingConnections } : {}),
     ...(unknownConnections.length > 0 ? { unknownConnections } : {}),
     ...(staleDetail ? { lastError: staleDetail } : {})
-  };
+  });
 }
 
 export async function readMcpRuntimeStatus(

@@ -810,6 +810,8 @@ users:
 defaults:
   deny_tools:
     - sql_execution
+  sensitive_table_prefixes:
+    - dataforai.kx_
 `;
 
   async function makeSensitiveProject() {
