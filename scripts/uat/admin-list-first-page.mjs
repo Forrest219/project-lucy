@@ -365,7 +365,9 @@ export function sidebarTimingFromEntries(clickMs, entries, listPathSuffix) {
   const listEntries = entries.filter((e) => e.path.startsWith("/api/") && e.path.includes(listPathSuffix));
   if (!listEntries.length) return null;
   const list = listEntries.reduce((a, b) => (a.startTime <= b.startTime ? a : b));
-  const scripts = entries.filter((e) => e.initiatorType === "script" && e.startTime <= list.startTime);
+  const scripts = entries.filter(
+    (e) => e.initiatorType === "script" && e.path.startsWith("/api/") === false && e.startTime <= list.startTime
+  );
   const routeScriptEndMs = scripts.length
     ? Math.max(...scripts.map((e) => e.startTime + e.duration))
     : list.startTime;

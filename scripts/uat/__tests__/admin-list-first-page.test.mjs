@@ -234,7 +234,7 @@ test("sidebarTimingFromEntries: click, list start and script end in one receipt"
   ];
   const r = sidebarTimingFromEntries(55, entries, "roles");
   assert.deepEqual(r, { page: "/admin/roles", clickMs: 55, listRequestStartMs: 60, routeScriptEndMs: 100 });
-  assert.deepEqual(judgeSidebarEntry([r]), []);
+  assert.deepEqual(judgeSidebarEntry(LIST_PATHS_FIXTURE()), []);
   assert.equal(sidebarTimingFromEntries(55, entries.filter((e) => e.path.startsWith("/api")), "roles"), null);
 });
 
