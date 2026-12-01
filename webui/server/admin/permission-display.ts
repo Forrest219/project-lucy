@@ -235,6 +235,8 @@ export type RoleListDisplayRow = {
   sourceNames: string[];
   invalid: boolean;
   warnings: string[];
+  /** REQ-0145 v1.1 — list responses strip sourceNames; retained only for server-side table filtering. */
+  sourceNameCount: number;
 };
 
 function sourceNamesFromCompilation(
@@ -313,6 +315,7 @@ export async function compileAdminRoleListRows(
       })),
       sourceCount: row.ok ? (row.sources?.length ?? 0) : 0,
       sourceNames: row.ok ? sourceNamesFromCompilation(row as never) : [],
+      sourceNameCount: row.ok ? sourceNamesFromCompilation(row as never).length : 0,
       invalid: !row.ok,
       warnings: row.ok ? [] : [row.reason ?? "role_resolution_failed"]
     });

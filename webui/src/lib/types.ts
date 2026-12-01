@@ -1165,9 +1165,11 @@ export type Role = {
   connections: string[];
   /** Spec 131 — present when Role uses catalog_bound. */
   source_scope?: "catalog_bound";
-  /** Always present; resolved table/source names; [] when resolve failed or zero sources */
-  sourceNames: string[];
+  /** REQ-0145 v1.1 — list rows omit sourceNames (server-side table filtering instead); detail responses keep the full inventory. */
+  sourceNames?: string[];
   sourceCount: number;
+  /** REQ-0145 v1.1 — list rows carry the count only. */
+  sourceNameCount?: number;
   invalid: boolean;
   warnings: string[];
   usageCount?: number;

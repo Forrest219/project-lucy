@@ -190,8 +190,11 @@ export function RoleList() {
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
   const includeTemplates = sourceFilter === "templates";
+  // REQ-0145 v1.1 — table filtering is resolved server-side: list rows no
+  // longer carry sourceNames, so the client cannot match on them.
+  const tableQuery = tableFilter.trim();
   const rolesQuery = useQuery({
-    ...adminRolesListQueryOptions({ page, includeTemplates, search }),
+    ...adminRolesListQueryOptions({ page, includeTemplates, search, table: tableQuery }),
     placeholderData: (previous) => previous
   });
   const { data, isFetching, failureCount, error, refetch } = rolesQuery;
@@ -227,15 +230,11 @@ export function RoleList() {
   );
 
   const filtered = useMemo(() => {
-    const tableQ = tableFilter.trim().toLowerCase();
+    // REQ-0145 v1.1 — table filtering moved server-side via the `table`
+    // query param; remaining filters stay client-side on this page.
     return roles.filter((role) => {
       if (connectionFilter && !role.connections.includes(connectionFilter)) return false;
       if (toolFilter && !role.tools.includes(toolFilter)) return false;
-      if (tableQ) {
-        const names = role.sourceNames ?? [];
-        if (names.length === 0) return false;
-        if (!names.some((name) => name.toLowerCase().includes(tableQ))) return false;
-      }
       switch (sourceFilter) {
         case "in-use":
           return role.source === "yaml" && (role.usageCount ?? 0) > 0;
@@ -250,27 +249,17 @@ export function RoleList() {
           return role.source === "yaml";
       }
     });
-  }, [roles, search, sourceFilter, connectionFilter, toolFilter, tableFilter]);
+  }, [roles, sourceFilter, connectionFilter, toolFilter]);
 
   const filterLabel = FILTER_OPTIONS.find((opt) => opt.value === sourceFilter)?.label ?? sourceFilter;
-  const capabilityActive = Boolean(connectionFilter || toolFilter || tableFilter.trim());
+  const capabilityActive = Boolean(connectionFilter || toolFilter || tableQuery);
   const hasActiveFilters = Boolean(search.trim() || sourceFilter !== "formal" || capabilityActive);
   const advancedFilterCount =
     Number(Boolean(connectionFilter)) +
     Number(Boolean(toolFilter)) +
-    Number(Boolean(tableFilter.trim()));
-  const unresolvedTableRoles = useMemo(
-    () =>
-      tableFilter.trim()
-        ? roles.filter(
-            (role) =>
-              role.source === "yaml" &&
-              role.invalid &&
-              (role.sourceNames ?? []).length === 0
-          ).length
-        : 0,
-    [roles, tableFilter]
-  );
+    Number(Boolean(tableQuery));
+  // REQ-0145 v1.1 — table 筛选在服务端完成，未解析 sourceNames 的 Role 不会进入
+  // 按表筛选结果，客户端不再推断「部分 Role 无法解析表范围」。
 
   const degradedNotice = (
     <DisplayDegradedNotice
@@ -462,17 +451,14 @@ export function RoleList() {
           {search.trim() ? ` · 搜索 ${search.trim()}` : ""}
           {connectionFilter ? ` · 连接 ${connectionFilter}` : ""}
           {toolFilter ? ` · 工具 ${toolFilter}` : ""}
-          {tableFilter.trim() ? ` · 表 ${tableFilter.trim()}` : ""}
+          {tableQuery ? ` · 表 ${tableQuery}` : ""}
           （本页 {filtered.length} / 筛选后共 {listPage?.total ?? filtered.length}
-          {connectionFilter || toolFilter || tableFilter.trim() ? "；高级筛选仅作用于本页" : ""}）
+          {connectionFilter || toolFilter || tableQuery ? "；高级筛选仅作用于本页" : ""}）
           {sourceFilter === "needs-repair" && filtered.length === 0 && !search.trim() && !capabilityActive
             ? " · 没有正式 Role 待修复"
             : null}
-          {filtered.length === 0 && tableFilter.trim()
+          {filtered.length === 0 && tableQuery
             ? " · 没有匹配当前表条件的 Role"
-            : null}
-          {tableFilter.trim() && unresolvedTableRoles > 0
-            ? " · 部分 Role 无法解析表范围，不会出现在按表筛选结果中"
             : null}
         </div>
       )}
@@ -494,7 +480,7 @@ export function RoleList() {
               <p className="text-fg-muted mb-4">
                 {sourceFilter === "needs-repair" && !search.trim() && !capabilityActive
                   ? "没有正式 Role 待修复"
-                  : tableFilter.trim()
+                  : tableQuery
                     ? "没有匹配当前表条件的 Role"
                     : "没有匹配的 Role"}
               </p>

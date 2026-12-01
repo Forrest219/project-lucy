@@ -121,7 +121,15 @@ function stubRoles(roles: Role[]) {
       if (parsed.pathname === "/api/admin/roles") {
         const includeTemplates = parsed.searchParams.get("includeTemplates") !== "false";
         const search = parsed.searchParams.get("search")?.trim().toLowerCase() ?? "";
+        // REQ-0145 v1.1 — table 筛选已下沉服务端；mock 模拟服务端缓存侧 sourceNames 匹配，
+        // 无 sourceNames 的 role（解析失败）不会命中按表筛选。
+        const table = parsed.searchParams.get("table")?.trim().toLowerCase() ?? "";
         let listed = includeTemplates ? roles : roles.filter((role) => role.source !== "template");
+        if (table) {
+          listed = listed.filter((role) =>
+            (role.sourceNames ?? []).some((name) => name.toLowerCase().includes(table))
+          );
+        }
         if (search) {
           listed = listed.filter((role) => {
             const hay = [
@@ -548,9 +556,12 @@ describe("RoleList", () => {
 
     fireEvent.change(screen.getByTestId("role-filter-tool"), { target: { value: "" } });
     fireEvent.change(screen.getByTestId("role-filter-table"), { target: { value: "superstore" } });
-    expect(findRowOrNull("with_table")).toBeTruthy();
-    expect(findRowOrNull("unresolved")).toBeNull();
-    expect(screen.getByTestId("role-current-filter").textContent).toMatch(/无法解析表范围/);
+    // REQ-0145 v1.1 — table 筛选走服务端 refetch；未解析 Role 被服务端排除，
+    // 不再出现客户端「无法解析表范围」提示。
+    await waitFor(() => {
+      expect(findRowOrNull("with_table")).toBeTruthy();
+      expect(findRowOrNull("unresolved")).toBeNull();
+    });
 
     fireEvent.change(screen.getByLabelText("搜索 role"), { target: { value: "wiki_search" } });
     fireEvent.change(screen.getByTestId("role-filter-table"), { target: { value: "" } });

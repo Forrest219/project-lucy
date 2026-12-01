@@ -5,7 +5,7 @@ import { stringifySafe } from "../yaml-safe.js";
 import { timeAsync, withRequestTiming } from "../entry-performance-timing.js";
 import { displayBudgetFor } from "../display-http.js";
 import { ADMIN_LIST_PAGE_SIZE, adminListPageErrorBody, parseAdminListPageQuery, sliceAdminListPage } from "./admin-list-pagination.js";
-import { filterRolesListBySearch } from "./admin-list-search.js";
+import { filterRolesListBySearch, normalizeAdminListSearchQuery } from "./admin-list-search.js";
 import { readConnections, resolveProjectRoot } from "../project.js";
 import { getAuditDb } from "./audit.js";
 import {
@@ -1177,7 +1177,8 @@ async function buildRolesListResponse(
   includeTemplates: boolean,
   budget?: DisplayRequestBudget,
   listPage?: { page: number; pageSize: number },
-  search?: string
+  search?: string,
+  table?: string
 ) {
   const { config, raw, version, mtimeMs } = await timeAsync("access", () => readAccessYaml(projectRoot));
   const configUpdatedAt = new Date(mtimeMs).toISOString();
@@ -1188,13 +1189,25 @@ async function buildRolesListResponse(
     ...row,
     configUpdatedAt: row.source === "yaml" ? configUpdatedAt : null
   }));
-  const rolesFiltered = filterRolesListBySearch(rolesAll, search);
+  // REQ-0145 v1.1 — table filter moved server-side: cached rows still carry the
+  // full sourceNames for matching, but list responses never emit them.
+  const tableQuery = normalizeAdminListSearchQuery(table);
+  const rolesFiltered = filterRolesListBySearch(rolesAll, search).filter((role) => {
+    if (!tableQuery) return true;
+    return role.sourceNames.some((name) => name.toLowerCase().includes(tableQuery.toLowerCase()));
+  });
   const paged = sliceAdminListPage(
     rolesFiltered,
     listPage?.page ?? 1,
     listPage?.pageSize ?? (rolesFiltered.length || ADMIN_LIST_PAGE_SIZE)
   );
-  return { ok: true as const, data: { roles: paged.items, page: paged.page } };
+  return { ok: true as const, data: { roles: paged.items.map(stripRoleListSourceNames), page: paged.page } };
+}
+
+/** REQ-0145 v1.1 — list rows are list-level: the full sourceNames inventory never leaves the server. */
+function stripRoleListSourceNames(row: RoleListDisplayRow) {
+  const { sourceNames: _sourceNames, ...rest } = row;
+  return rest;
 }
 
 registerDisplayPrewarmer("role-list", async () => {
@@ -1205,7 +1218,7 @@ registerDisplayPrewarmer("role-list", async () => {
 
 export function registerRoleRoutes(app: FastifyInstance) {
   // GET /api/admin/roles — list with usageCount and users
-  app.get<{ Querystring: { includeTemplates?: string; page?: string; pageSize?: string; search?: string } }>("/api/admin/roles", async (request, reply) => withRequestTiming(request, async () => {
+  app.get<{ Querystring: { includeTemplates?: string; page?: string; pageSize?: string; search?: string; table?: string } }>("/api/admin/roles", async (request, reply) => withRequestTiming(request, async () => {
     const pageParsed = parseAdminListPageQuery(request.query);
     if (!pageParsed.ok) {
       return reply.status(400).send(adminListPageErrorBody(pageParsed));
@@ -1215,7 +1228,7 @@ export function registerRoleRoutes(app: FastifyInstance) {
     const budget = displayBudgetFor(request);
     for (;;) {
       const accessGeneration = generationKey(["P", "C"]);
-      const listing = await buildRolesListResponse(projectRoot, includeTemplates, budget, pageParsed, request.query.search);
+      const listing = await buildRolesListResponse(projectRoot, includeTemplates, budget, pageParsed, request.query.search, request.query.table);
       if (generationKey(["P", "C"]) === accessGeneration && !hasPendingDisplayWrite(["P", "C"])) return listing;
       if (budget.attemptsLeft <= 0) break;
     }

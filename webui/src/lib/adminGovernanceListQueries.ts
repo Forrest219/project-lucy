@@ -3,7 +3,7 @@ import { apiGet } from "./apiClient";
 import { DISPLAY_REGION_PATHS, displayRetryFor } from "./displayQueryOptions";
 import { ADMIN_LIST_PAGE_SIZE, type AdminListPageMeta } from "./adminListPagination";
 import type { AgentStatsRange } from "./agentStatsRange";
-import type { Agent, AgentsResponseSummary, Role, TokensResponse } from "./types";
+import type { AgentRosterSummaryRow, AgentsResponseSummary, Role, TokensResponse } from "./types";
 import type { OpsStepsResponse } from "../pages/admin/OpsSteps";
 // 行权限两个清单直接采用服务端契约类型（REQ-0145 存量 typecheck 修复）：
 // 此前本地占位类型把 snapshot／failures／effectiveRowGrant 写成 unknown，
@@ -11,7 +11,8 @@ import type { OpsStepsResponse } from "../pages/admin/OpsSteps";
 import type { RowPolicyFilterOptions, RowPolicyTableList } from "../../server/admin/row-policy-views";
 
 export type AgentsListPageResponse = {
-  agents: Agent[];
+  /** REQ-0145 v1.1 — list rows are list-level: no inline tokens[]/effectivePermissions. */
+  agents: Array<AgentRosterSummaryRow & { stats?: import("./types").AgentStats }>;
   page: AdminListPageMeta;
   summary: AgentsResponseSummary;
   version: string;
@@ -74,17 +75,23 @@ export function adminRolesListQueryOptions(input: {
   page: number;
   includeTemplates: boolean;
   search?: string;
+  /** REQ-0145 v1.1 — table filter is resolved server-side; list rows no longer carry sourceNames. */
+  table?: string;
 }) {
   const search = input.search ?? "";
+  const table = input.table ?? "";
   const params = new URLSearchParams({
     page: String(input.page),
     includeTemplates: input.includeTemplates ? "true" : "false"
   });
   if (search) params.set("search", search);
+  if (table) params.set("table", table);
   const path = `/api/admin/roles?${params.toString()}`;
+  // table 为空时保持旧 queryKey 形状，避免无关键值抖动缓存。
+  const tableKey = table ? { table } : {};
   const queryKey = input.includeTemplates
-    ? (["admin", "roles", "list-page", input.page, search] as const)
-    : (["admin", "roles", "list-page", { includeTemplates: false, page: input.page, search }] as const);
+    ? (["admin", "roles", "list-page", input.page, search, tableKey] as const)
+    : (["admin", "roles", "list-page", { includeTemplates: false, page: input.page, search, ...tableKey }] as const);
   return {
     queryKey,
     queryFn: ({ signal }: QueryFunctionContext) =>

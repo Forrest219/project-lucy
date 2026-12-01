@@ -14,6 +14,16 @@
  *   pickSearchTarget                            ALP-02 从服务端排序结果取第 51 条之后对象
  *   deriveTruncationVisible                     ALP-05 截断原因文本可见性
  *   probeMcpInquiry                             ALP-08 已授权 MCP 问数探针（fetchImpl 可注入）
+ *
+ * 实跑校准（2026-12-01 首次实跑回路的采集侧修正，判定语义未动）：
+ *   名单 API 行键按页不同：agents / tokens / roles / row-policy views tables（tables） /
+ *   ops-steps（history）；行权限清单在 /api/admin/row-policy/views/tables，
+ *   选项在 /api/admin/row-policy/views/filter-options。
+ *   前台行数以 table tbody tr 为准，回退 data-testid 行（排除 nav-link-*，按 -row-index- 去重）。
+ *   accept-encoding 经 CDP Network.requestWillBeSentExtraInfo 取（Playwright request headers
+ *   不含受限头）；侧栏 clickMs 取链接 pointerdown 的页面单调时钟时刻。
+ *   MCP 探针支持 structuredContent 载荷；MCP 地址 UAT_ALP_MCP_URL、令牌 UAT_ALP_MCP_TOKEN
+ *   （凭据文件 mcpToken 与本地 docker MCP 不一致时用后者覆盖）。
  * ALP-06 换算口径：listRequestStartMs ＝首条名单资源 entry 的 startTime；routeScriptEndMs
  * ＝startTime 不晚于名单请求的脚本 entry 的最晚结束时刻（无脚本 entry 时取名单 startTime，
  * 即请求与页面加载并行）；listUrlCountBeforePaint ＝首屏绘制（first-contentful-paint）前
@@ -322,17 +332,25 @@ export function checkConfig(config) {
 
 // ---------- 采集侧纯函数（fixture 可驱动；判定语义不在这些函数里） ----------
 
-/** 名单载荷 → 行数组。兼容 { items } / { rows } / { data:{ items } } / 裸数组。 */
-export function rowsFromPayload(payload) {
+/**
+ * 名单载荷 → 行数组。行键按页不同：agents / tokens / roles / tables（行权限表清单） /
+ * history（运维步骤）；兼容 { items } / { rows } / { data:{ items } } / 裸数组。
+ * keyHint 优先，避免同名响应里的其他数组（如 filter-options 的 connections）被误计。
+ */
+export function rowsFromPayload(payload, keyHint) {
   const v = payload?.data ?? payload;
-  const rows = v?.items ?? v?.rows ?? (Array.isArray(v) ? v : null);
-  return Array.isArray(rows) ? rows : null;
+  if (!v || typeof v !== "object") return Array.isArray(payload) ? payload : null;
+  const keys = [...(keyHint ? [keyHint] : []), "agents", "tokens", "roles", "tables", "history", "items", "rows"];
+  for (const key of keys) {
+    if (Array.isArray(v[key])) return v[key];
+  }
+  return Array.isArray(v) ? v : null;
 }
 
-/** 页头汇总数：筛选后全集口径。兼容 total / summary.total / summaryTotal。 */
+/** 页头汇总数：筛选后全集口径。契约行是 page.total；兼容 summary.total / summaryTotal / 顶层 total。 */
 export function fullSetTotalFromPayload(payload) {
   const v = payload?.data ?? payload;
-  const total = v?.total ?? v?.summaryTotal ?? v?.summary?.total;
+  const total = v?.page?.total ?? v?.total ?? v?.summaryTotal ?? v?.summary?.total;
   return typeof total === "number" && Number.isFinite(total) ? total : null;
 }
 
@@ -453,10 +471,12 @@ export async function probeMcpInquiry({
   const call = await rpc("tools/call", { name: "lucy_query", arguments: args }, sid);
   const text = JSON.stringify(call.msg ?? {});
   const authorized = init.status === 200 && !/unauthorized|invalid.*token|401/i.test(text);
-  const data = call.msg?.result?.data ?? call.msg?.result;
+  const result = call.msg?.result;
+  // lucy_query 数据载荷在 structuredContent（content[0].text 只是投影）；兼容旧 data 字段。
+  const data = result?.structuredContent ?? result?.data ?? result;
   return {
     authorized,
-    success: call.status === 200 && !call.msg?.error && (data?.rows?.length > 0 || data?.measures !== undefined || !call.msg?.result?.isError),
+    success: call.status === 200 && !call.msg?.error && (data?.rows?.length > 0 || data?.measures !== undefined || result?.content?.length > 0 || !result?.isError),
     detailEntriesAvailable: Boolean(data && (data.rows !== undefined || data.measures !== undefined))
   };
 }
@@ -478,15 +498,62 @@ async function browserDrive(config) {
   if (credentials.cookies) await context.addCookies(credentials.cookies);
   const page = await context.newPage();
   const meta = { viewport: { width: 1920, height: 1080 }, headed: true, browserVersion: browser.version() };
+  // accept-encoding 是 Playwright request headers 的受限头，取不到；经 CDP extra info 取真实值。
+  const cdp = await context.newCDPSession(page);
+  const acceptEncodingByRequestId = new Map();
+  await cdp.send("Network.enable");
+  cdp.on("Network.requestWillBeSentExtraInfo", (e) => {
+    const ae = e.headers["accept-encoding"] ?? e.headers["Accept-Encoding"];
+    if (ae) acceptEncodingByRequestId.set(e.requestId, ae);
+  });
+  cdp.on("Network.requestWillBeSent", (e) => {
+    if (acceptEncodingByRequestId.has(e.requestId)) e.request.headers["accept-encoding"] = acceptEncodingByRequestId.get(e.requestId);
+  });
 
   /** 名单接口路径（/api/admin/{agents|tokens|...}）。 */
-  const apiListPath = (route) => `/api/admin/${route.split("/")[2]}`;
+  const apiListPath = (route) => `/api/admin/${listApiSuffixByRoute[route] ?? route.split("/")[2]}`;
+  /** 各页名单 API 的实际路径后缀（行权限 API 是单数 row-policy/views/tables）。 */
+  const listApiSuffixByRoute = {
+    "/admin/agents": "agents",
+    "/admin/tokens": "tokens",
+    "/admin/roles": "roles",
+    "/admin/row-policies": "row-policy",
+    "/admin/ops-steps": "ops-steps"
+  };
+  /** 各名单 API 载荷的行数组键名（rowsFromPayload keyHint）。 */
+  const rowKeyByRoute = {
+    "/admin/agents": "agents",
+    "/admin/tokens": "tokens",
+    "/admin/roles": "roles",
+    "/admin/row-policies": "tables",
+    "/admin/ops-steps": "history"
+  };
+  /** ALP-07 侧栏 entry 过滤后缀（sidebarTimingFromEntries）：与 listApiSuffixByRoute 一致。 */
+  const sidebarSuffixByRoute = {
+    "/admin/agents": "agents",
+    "/admin/tokens": "tokens",
+    "/admin/roles": "roles",
+    "/admin/row-policies": "row-policy",
+    "/admin/ops-steps": "ops-steps"
+  };
   // 页面文本（前台取证）。
   const pageText = () => page.locator("body").innerText().catch(() => "");
-  /** 前台表格行数（data-testid 行约定优先，回退表格行）。 */
-  const frontRowCount = () => page.locator('[data-testid*="-row-"]').count()
-    .then((n) => n > 0 ? n : page.evaluate(() => document.querySelectorAll("table tbody tr, [role=row]").length))
-    .catch(() => 0);
+  /**
+   * 前台表格行数（SC「前台表格」口径）：table tbody tr；无表格时回退 data-testid 行，
+   * 排除 nav-link-*，role-row-X 与其 -row-index-X 重复按同一 X 去重。
+   */
+  const frontRowCount = () => page.evaluate(() => {
+    const tbody = document.querySelectorAll("table tbody tr").length;
+    if (tbody > 0) return tbody;
+    const testids = [...document.querySelectorAll("[data-testid]")].map((e) => e.getAttribute("data-testid") ?? "");
+    const rowIds = new Set();
+    for (const t of testids) {
+      if (t.startsWith("nav-link-")) continue;
+      const m = t.match(/-row-(.*?)(?:-row-index-.*)?$/);
+      if (m) rowIds.add(m[1]);
+    }
+    return rowIds.size;
+  }).catch(() => 0);
 
   /** resource entries 快照（页面单调时钟毫秒）。 */
   const resourceEntries = () => page.evaluate(() => performance.getEntriesByType("resource").map((e) => ({
@@ -514,10 +581,11 @@ async function browserDrive(config) {
     const entries = await resourceEntries();
     const entry = entries.find((e) => e.path.startsWith(apiListPath(route)));
     const payload = listResponse ? await listResponse.json().catch(() => null) : null;
+    const rowKey = rowKeyByRoute[route];
     return {
       entries, entry, payload,
       apiDurationMs: entry ? entry.duration : null,
-      rows: rowsFromPayload(payload),
+      rows: rowsFromPayload(payload, rowKey),
       total: fullSetTotalFromPayload(payload),
       pageRows: await frontRowCount(),
       browserReadyMs: await page.evaluate(() => performance.now()),
@@ -555,40 +623,65 @@ async function browserDrive(config) {
       (r) => r.request().method() === "GET" && new URL(r.url()).pathname === apiListPath("/admin/agents"),
       { timeout: 30000 }
     ).catch(() => null);
-    const searchBox = page.getByPlaceholder(/搜索|search/i).or(page.getByRole("searchbox")).first();
+    const searchBox = page.getByRole("searchbox")
+      .or(page.locator('input[aria-label*="搜索"], input[placeholder*="搜索"]')).first();
     await searchBox.fill(searchTarget.hitName).catch(() => {});
     await searchPending;
     await page.waitForLoadState("networkidle").catch(() => {});
-    // 结果页进入原详情：点结果行名称链接，断言详情容器可见后关闭。
-    const detailLink = page.getByRole("link", { name: searchTarget.hitName })
-      .or(page.getByText(searchTarget.hitName).locator("xpath=ancestor::a[1]")).first();
+    // 结果页进入原详情：点结果行名称链接（agent-name-link-*），object-detail-drawer 可见后关闭。
+    const detailLink = page.locator("table tbody tr").filter({ hasText: searchTarget.hitName })
+      .locator("[data-testid^='agent-name-link-']").first();;
     let detailEntered = false;
     if (await detailLink.count()) {
       await detailLink.click().catch(() => {});
-      detailEntered = await page.locator("[data-testid*='object-detail']").first().isVisible().catch(() => false);
+      const drawer = page.locator("[data-testid='object-detail-drawer']").first();
+      await drawer.waitFor({ state: "visible", timeout: 10000 }).catch(() => {});
+      detailEntered = await drawer.isVisible().catch(() => false);
       if (detailEntered) await page.keyboard.press("Escape").catch(() => {});
     }
     receipts.search = { hitName: searchTarget.hitName, defaultOrderIndex: searchTarget.defaultOrderIndex, detailEntered };
   } else {
-    receipts.search = { hitName: "", defaultOrderIndex: NaN, detailEntered: false };
+    receipts.search = { hitName: "", defaultOrderIndex: null, detailEntered: false };
   }
 
   // ---- ALP-07：侧栏进入五个页面 ----
+  // 侧栏 nav testid 与路由不同名（navigation.ts）：admin-agents / admin-tokens / admin-roles /
+  // admin-row-policies / admin-ops-steps；对应产物侧 nav-link-* testid。
+  const navTestIdByRoute = {
+    "/admin/agents": "admin-agents",
+    "/admin/tokens": "admin-tokens",
+    "/admin/roles": "admin-roles",
+    "/admin/row-policies": "admin-row-policies",
+    "/admin/ops-steps": "admin-ops-steps"
+  };
+  // judgeSidebarEntry 按LIST_PATHS 里的路由名核对回执；产物回执 page 用路由名回填。
   for (const route of LIST_PATHS) {
     await page.goto(config.baseUrl + "/admin/version", { waitUntil: "commit" }).catch(() => {});
     await page.waitForLoadState("networkidle").catch(() => {});
-    const link = page.getByRole("link", { name: linkName(route) }).first();
+    const link = page.locator(`a[data-testid='nav-link-${navTestIdByRoute[route]}']`).first();
     if (!(await link.count())) { receipts.sidebarEntries.push({ page: route, clickMs: NaN, listRequestStartMs: NaN, routeScriptEndMs: NaN }); continue; }
     const fresh = page.waitForResponse(
       (r) => r.request().method() === "GET" && new URL(r.url()).pathname === apiListPath(route),
       { timeout: 30000 }
     ).catch(() => null);
-    const clickMs = await page.evaluate(() => performance.now());
+    // pointerdown 先于导航：在页内挂一次性监听，把真实按下时刻（页面单调时钟）记到 window。
+    await page.evaluate(() => {
+      window.__alpClickMs = undefined;
+      document.addEventListener("pointerdown", (e) => {
+        if (e.target.closest("a[data-testid^='nav-link-']") && window.__alpClickMs === undefined) {
+          window.__alpClickMs = performance.now();
+        }
+      }, { capture: true, once: true });
+    });
     await link.click().catch(() => {});
     await fresh;
     await page.waitForLoadState("networkidle").catch(() => {});
-    const timing = sidebarTimingFromEntries(clickMs, await resourceEntries(), route.split("/")[2]);
-    receipts.sidebarEntries.push(timing ?? { page: route, clickMs, listRequestStartMs: NaN, routeScriptEndMs: NaN });
+    const clickedAt = await page.evaluate(() => window.__alpClickMs ?? null);
+    const timing = sidebarTimingFromEntries(clickedAt, await resourceEntries(), sidebarSuffixByRoute[route]);
+    // timing.page 按 API 后缀拼出（row-policy 单数）；回执 page 统一用路由名供判定器核对。
+    receipts.sidebarEntries.push(timing
+      ? { ...timing, page: route }
+      : { page: route, clickMs: clickedAt, listRequestStartMs: NaN, routeScriptEndMs: NaN });
   }
 
   // ---- ALP-03 / ALP-04 / ALP-05：Token、角色、行权限、运维步骤前台取证 ----
@@ -596,16 +689,19 @@ async function browserDrive(config) {
     const suffix = route.split("/")[2];
     const open = await openListPage(route);
     if (route === "/admin/row-policies") {
-      // 行权限：表清单请求与连接/Schema 选项请求计数在页面资源里数（goto 一次 = 表清单一次）。
-      const optionEntries = open.entries.filter(
-        (e) => e.path.startsWith("/api/admin/") && !e.path.startsWith(apiListPath(route)) && !e.path.includes("/admin/")
-      );
+      // 行权限：表清单 = row-policy/views/tables 一次；选项 = filter-options 一次。
+      // 名单请求 payload 自带（open.payload）；选项载荷按 entry 路径直取。
+      const tablesPath = "/api/admin/row-policy/views/tables";
+      const optionPath = "/api/admin/row-policy/views/filter-options";
+      const tableEntries = open.entries.filter((e) => e.path.startsWith(tablesPath));
+      const optionEntries = open.entries.filter((e) => e.path.startsWith(optionPath));
       const optionPayload = await fetchFirstJson(config, optionEntries.map((e) => e.path));
+      const tablesRows = rowsFromPayload(open.payload, "tables");
       receipts.rowPolicy = {
-        tableListRequests: open.entry ? 1 : 0,
+        tableListRequests: tableEntries.length,
         optionRequests: optionEntries.length,
         optionPerTableGrants: optionPayload ? optionCarriesPerTableGrants(optionPayload) : null,
-        tableListRows: Array.isArray(open.rows) ? open.rows.length : open.pageRows
+        tableListRows: Array.isArray(tablesRows) ? tablesRows.length : open.pageRows
       };
     } else if (route === "/admin/ops-steps") {
       receipts.opsSteps = {
@@ -637,7 +733,9 @@ async function browserDrive(config) {
   // ---- ALP-08：一次已授权 MCP 问数 ----
   try {
     const mcpUrl = process.env.UAT_ALP_MCP_URL ?? new URL("/mcp", config.baseUrl).toString();
-    const token = credentials.mcpToken ?? credentials.token ?? credentials.apiToken;
+    // 本地 docker MCP（.mcp.json）凭据与 UAT 凭据文件可能不同源；UAT_ALP_MCP_TOKEN 可覆盖。
+    const token = process.env.UAT_ALP_MCP_TOKEN
+      ?? credentials.mcpToken ?? credentials.token ?? credentials.apiToken;
     receipts.mcpInquiry = token
       ? await probeMcpInquiry({ mcpUrl, token })
       : { authorized: false, success: false, detailEntriesAvailable: false };
@@ -669,12 +767,12 @@ function tokenHeaders(config) {
 
 /** ALP-02 目标对象：服务端默认排序取第 51 条之后（页=2 首行，或已返回全集时直取）。 */
 async function collectSearchTarget(config, apiListPath, agentsPayload) {
-  const rows = rowsFromPayload(agentsPayload);
+  const rows = rowsFromPayload(agentsPayload, "agents");
   if (rows && rows.length > PAGE_SIZE) return pickSearchTarget(rows);
   try {
-    const res = await fetch(config.baseUrl + apiListPath("/admin/agents") + "?page=2&pageSize=50", { headers: tokenHeaders(config) });
+    const res = await fetch(config.baseUrl + apiListPath("/admin/agents") + "?page=2", { headers: tokenHeaders(config) });
     const payload = await res.json();
-    const pageRows = rowsFromPayload(payload);
+    const pageRows = rowsFromPayload(payload, "agents");
     if (pageRows && pageRows.length) {
       const row = pageRows[0];
       const name = row?.name ?? row?.id;
@@ -682,11 +780,6 @@ async function collectSearchTarget(config, apiListPath, agentsPayload) {
     }
   } catch { /* 取证失败时回执按缺证处理 */ }
   return null;
-}
-
-/** 侧栏链接显示名（导航 IA 不改：沿用现有侧栏文案）。 */
-function linkName(route) {
-  return { "/admin/agents": "Agent", "/admin/tokens": "Token", "/admin/roles": "Role", "/admin/row-policies": "行权限", "/admin/ops-steps": "运维步骤" }[route] ?? route;
 }
 
 // ---------- CLI ----------

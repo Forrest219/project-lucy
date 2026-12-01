@@ -118,6 +118,13 @@ export function configuredTokenCount(agent: Pick<Agent, "tokens">): number {
   return agent.tokens.length;
 }
 
+/** REQ-0145 v1.1 — 列表行是 summary 行（无 tokens）时的令牌计数回退。 */
+export function configuredTokenCountForRosterRow(
+  agent: { tokens?: Agent["tokens"] } & Partial<Pick<AgentRosterSummaryRow, "credentialSummary">>
+): number {
+  return agent.credentialSummary?.configured ?? agent.tokens?.length ?? 0;
+}
+
 /**
  * Whether a token's `last_used` timestamp falls inside the look-back
  * window relative to `now`. Used as a fallback when the backend does
@@ -152,6 +159,19 @@ export function activeTokenCount(agent: Agent, now: Date = new Date(), range: Ag
   if (typeof backend === "number") return backend;
   if (backend === null) return 0; // unavailable; caller checks metricsState separately
   return agent.tokens.filter((token) => isTokenRecentlyActive(token, now, range)).length;
+}
+
+/** REQ-0145 v1.1 — summary 行（无 tokens）的活动令牌计数：优先 stats，行内凭据摘要兜底。 */
+export function activeTokenCountForRosterRow(
+  agent: { tokens?: Agent["tokens"] } & Partial<Pick<AgentRosterSummaryRow, "credentialSummary">> & { stats?: AgentStats },
+  now: Date = new Date(),
+  range: AgentStatsRange = "7d"
+): number {
+  const backend = agent.stats?.usedCredentialsLast7d ?? agent.stats?.activeTokensLast7d;
+  if (typeof backend === "number") return backend;
+  if (backend === null) return 0;
+  if (!Array.isArray(agent.tokens)) return agent.credentialSummary?.available ?? 0;
+  return activeTokenCount(agent as Agent, now, range);
 }
 
 /**
@@ -216,7 +236,7 @@ export function classifyAgentActivity(
  * the field. Exposed for tests.
  */
 export function summarizeAgents(
-  agents: Agent[],
+  agents: Array<Agent & Partial<Pick<AgentRosterSummaryRow, "credentialSummary">>>,
   now: Date = new Date()
 ): AgentsResponseSummary {
   let enabledAgentCount = 0;
@@ -240,8 +260,11 @@ export function summarizeAgents(
   let businessMetricsAvailable = true;
   for (const agent of agents) {
     if (agent.enabled) enabledAgentCount += 1;
-    configuredTokens += configuredTokenCount(agent);
-    availableTokens += agent.stats?.availableTokens ?? (agent.enabled ? configuredTokenCount(agent) : 0);
+    // REQ-0145 v1.1 — 行可能是 summary 行（无 tokens），走兼容计数回退。
+    configuredTokens += configuredTokenCountForRosterRow(agent);
+    availableTokens += agent.stats?.availableTokens
+      ?? agent.credentialSummary?.available
+      ?? (agent.enabled ? configuredTokenCountForRosterRow(agent) : 0);
     if (agent.stats?.metricsState === "unavailable") {
       anyUnavailable = true;
       continue;
@@ -268,7 +291,7 @@ export function summarizeAgents(
     } else {
       evalProbeCallsLast7d += evalProbeCalls;
     }
-    activeTokenCountLast7d += activeTokenCount(agent, now);
+    activeTokenCountLast7d += activeTokenCountForRosterRow(agent, now);
     callsLast7d += agent.stats?.callsLast7d ?? 0;
     protocolCallsLast7d += agent.stats?.protocolCallsLast7d ?? 0;
     deniedLast7d += agent.stats?.deniedLast7d ?? 0;
@@ -626,10 +649,14 @@ export function AgentList() {
 
   const agents = useMemo<Array<AgentRosterSummaryRow & { stats?: AgentStats }>>(() => {
     const observedAt = listData?.meta?.statisticsAsOf ?? listData?.meta?.generatedAt;
-    return (listData?.agents ?? []).map((agent) => ({
-      ...agentToRosterSummaryRow(agent, observedAt),
-      stats: agent.stats
-    }));
+    // REQ-0145 v1.1 — 列表响应行已是 roster-summary 行（credentialSummary/permissionSummary
+    // 由服务端 agentToListRow 产出），直接透传；兼容旧全量 envelope（行内含 tokens、
+    // 无 summary 字段）时仍经 agentToRosterSummaryRow 归一化。
+    return (listData?.agents ?? []).map((row) =>
+      row.credentialSummary && row.permissionSummary
+        ? { ...row, stats: row.stats }
+        : { ...agentToRosterSummaryRow(row as unknown as Agent, observedAt), stats: row.stats }
+    );
   }, [listData]);
 
   const rosterError = listQuery.error;

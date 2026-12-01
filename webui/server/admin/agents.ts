@@ -1201,6 +1201,51 @@ function userToAgentWithBatchPermissions(
   };
 }
 
+/**
+ * REQ-0145 v1.1 — list response rows are list-level: tokens[], allow,
+ * constraints and the full effectivePermissions preview stay behind the
+ * detail path (GET /api/admin/agents/:userId). Row keeps credentialSummary +
+ * permissionSummary, same shapes as view=roster&projection=summary.
+ */
+function agentToListRow(agent: ReturnType<typeof userToAgentWithBatchPermissions>) {
+  const p = agent.effectivePermissions;
+  const known = Boolean(p && Array.isArray(p.sources) && Array.isArray(p.connections)
+    && Array.isArray(p.tools) && Array.isArray(p.capabilities));
+  const available = agent.stats?.availableTokens;
+  return {
+    id: agent.id,
+    name: agent.name,
+    note: agent.note,
+    enabled: agent.enabled,
+    roles: agent.roles,
+    // agentRoleFields 条件展开这些字段，用 in 收窄取值，缺席时为 undefined。
+    role: "role" in agent ? agent.role : undefined,
+    roleResolutionError: "roleResolutionError" in agent ? agent.roleResolutionError : undefined,
+    declaredRole: "declaredRole" in agent ? agent.declaredRole : undefined,
+    declaredRoles: "declaredRoles" in agent ? agent.declaredRoles : undefined,
+    createdAt: agent.createdAt,
+    configUpdatedAt: agent.configUpdatedAt,
+    legacyWildcard: Boolean(agent.allow?.tables?.includes("*") || agent.allow?.tools?.includes("*")),
+    credentialSummary: {
+      state: typeof available === "number" ? "ok" as const : "unavailable" as const,
+      configured: agent.stats?.configuredTokens ?? agent.tokens.length,
+      available: typeof available === "number" ? available : null,
+      evaluatedAt: null
+    },
+    permissionSummary: {
+      state: known ? "ok" as const : "unavailable" as const,
+      sourceCount: known ? p!.sources.length : null,
+      connectionCount: known ? p!.connections.length : null,
+      toolCount: known ? p!.tools.length : null,
+      capabilityCount: known ? p!.capabilities.length : null,
+      snapshotHash: known ? p!.snapshotHash ?? null : null,
+      sourceMapVersion: known ? p!.sourceMapVersion ?? null : null
+    },
+    permissionWarnings: agent.permissionWarnings,
+    stats: agent.stats
+  };
+}
+
 /** Spec 174 §3.3 — ok / partial / unavailable over enabled Agents (disabled denies are not failures). */
 function agentPermissionsState(users: YamlUser[], batch: PermissionBatch): "ok" | "partial" | "unavailable" {
   if (!batch.context) return "unavailable";
@@ -1698,7 +1743,11 @@ export function registerAgentRoutes(app: FastifyInstance) {
     return {
       ok: true,
       data: {
-        agents,
+        // REQ-0145 v1.1 — list rows are list-level: tokens[] and the full
+        // effectivePermissions preview are detail-only (GET /api/admin/agents/:userId).
+        // Each row carries credentialSummary + permissionSummary instead
+        // (same shapes as view=roster&projection=summary).
+        agents: agents.map(agentToListRow),
         page: paged.page,
         version,
         summary,

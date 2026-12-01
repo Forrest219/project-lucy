@@ -206,6 +206,13 @@ test("rowsFromPayload / fullSetTotalFromPayload: payload shape tolerance", () =>
   assert.equal(rowsFromPayload({ data: { rows } }).length, 51);
   assert.equal(rowsFromPayload(rows).length, 51);
   assert.equal(rowsFromPayload({}), null);
+  // keyHint 优先，避免同名响应里的其他数组被误计（REQ-0145 各名单行键不同）。
+  assert.equal(rowsFromPayload({ history: [1, 2], items: [1, 2, 3] }, "history").length, 2);
+  assert.equal(rowsFromPayload({ agents: rows }, "agents").length, 51);
+  assert.equal(rowsFromPayload({ tables: rows }, "tables").length, 51);
+  assert.equal(rowsFromPayload({ connections: ["c1"] }, "tables"), null);
+  // 全集总数契约行是 page.total（REQ-0145 服务端分页载荷）。
+  assert.equal(fullSetTotalFromPayload({ page: { page: 1, pageSize: 50, total: 500 } }), 500);
   assert.equal(fullSetTotalFromPayload({ items: [], total: 500 }), 500);
   assert.equal(fullSetTotalFromPayload({ data: { summary: { total: 42 } } }), 42);
   assert.equal(fullSetTotalFromPayload({}), null);
@@ -220,8 +227,8 @@ test("directOpenTimingFromEntries: converts raw resource entries to contract fie
   const t = directOpenTimingFromEntries(entries, "agents");
   assert.deepEqual(t, { listRequestStartMs: 80, routeScriptEndMs: 170, listUrlCountBeforePaint: 1 });
   assert.deepEqual(judgeDirectOpenTiming(t), []);
-  // 第二次名单请求在首屏（首次响应）之后到达不重复计入；晚于脚本结束仍判 PASS（重叠即合格）。
-  const late = directOpenTimingFromEntries(entries, "agents", 700);
+  // 绘制窗口取到第二次请求响应之内时，首屏前同 URL 出现两次 → duplicate 判 FAIL。
+  const late = directOpenTimingFromEntries(entries, "agents", 905);
   assert.equal(late.listUrlCountBeforePaint, 2);
   assert.ok(codes(judgeDirectOpenTiming(late), "duplicate_list_request_before_paint").length === 1);
   assert.deepEqual(directOpenTimingFromEntries([], "agents"), null);
@@ -235,7 +242,8 @@ test("sidebarTimingFromEntries: click, list start and script end in one receipt"
   const r = sidebarTimingFromEntries(55, entries, "roles");
   assert.deepEqual(r, { page: "/admin/roles", clickMs: 55, listRequestStartMs: 60, routeScriptEndMs: 100 });
   assert.deepEqual(judgeSidebarEntry(LIST_PATHS_FIXTURE()), []);
-  assert.equal(sidebarTimingFromEntries(55, entries.filter((e) => e.path.startsWith("/api")), "roles"), null);
+  // 无任何名单 entry（例如只有非 /api 资源）时返回 null。
+  assert.equal(sidebarTimingFromEntries(55, entries.filter((e) => !e.path.startsWith("/api")), "roles"), null);
 });
 
 test("optionCarriesPerTableGrants: detects per-table grants in options payload", () => {
@@ -265,9 +273,16 @@ test("probeMcpInquiry: authorized success, unauthorized and failure shapes", asy
         status: 200, headers: { "mcp-session-id": "sid-1" }
       });
     }
+    // lucy_query 实际载荷在 structuredContent（content[0].text 只是投影）。
     return new Response(JSON.stringify({
       jsonrpc: "2.0", id: 1,
-      result: { data: { rows: [{ total_sales: 10 }] }, measures: ["demo-mysql.dataforai.superstore_orders.total_sales"] }
+      result: {
+        content: [{ type: "text", text: "projected" }],
+        structuredContent: {
+          rows: [[1459476]], headers: ["total_sales"],
+          answer_verifiability: { sources: [{ connectionId: "demo-mysql" }] }
+        }
+      }
     }), { status: 200 });
   };
   assert.deepEqual(await probeMcpInquiry({ mcpUrl: "http://x/mcp", token: "t", fetchImpl: okFetch }),
@@ -275,7 +290,7 @@ test("probeMcpInquiry: authorized success, unauthorized and failure shapes", asy
   const denyFetch = async (_url, init) => {
     const body = JSON.parse(init.body);
     if (body.method === "initialize") return new Response("unauthorized", { status: 401 });
-    return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: { data: { rows: [] } } }), { status: 200 });
+    return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: { structuredContent: { rows: [] } } }), { status: 200 });
   };
   const denied = await probeMcpInquiry({ mcpUrl: "http://x/mcp", token: "t", fetchImpl: denyFetch });
   assert.equal(denied.authorized, false);
