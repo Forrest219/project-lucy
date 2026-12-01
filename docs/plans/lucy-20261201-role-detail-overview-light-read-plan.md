@@ -4,85 +4,91 @@
 |---|---|
 | 文档名称 | 角色详情概览轻量读取 Plan |
 | 文档类型 | Plan |
-| 版本 | v1.3 |
-| 撰写日期 | 2026-12-01 |
+| 版本 | v1.5 |
+| 撰写日期 | 2026-12-02 |
 | 撰写人 | Cursor Auto |
 | 委托人 | xingchen |
-| 基于材料 | [Spec](../specs/lucy-20261201-role-detail-overview-light-read-spec.md) v1.2；2026-12-01「授权定稿」 |
-| 适用范围 | 配对 Spec v1.2 定稿。**开发授权未获得**前不得改运行代码。不代表可上线 |
+| 基于材料 | [Spec](../specs/lucy-20261201-role-detail-overview-light-read-spec.md) v1.5；2026-12-02 评审意见 |
+| 适用范围 | 配对 Spec **v1.5 修订稿**。不代表可上线 |
 | 输出位置 | docs/plans/lucy-20261201-role-detail-overview-light-read-plan.md |
 | 稳定 ID | REQ-0151 |
-| 状态 | S3｜v1.3。开发授权已获得（2026-12-01「授权开发」）。步骤 1–6 已实现并过单测／typecheck（2026-12-01）。步骤 7（UAT）本轮未授权未执行（ROL-01–07 NOT RUN）。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
-| 授权边界 | 配对 Spec 为 S3｜v1.3。**开发授权已获得**（2026-12-01「授权开发」，本轮限步骤 1–6＋单测＋CR；未 Docker 重建、未浏览器取证）。UAT 取证与可上线仍未授权 |
-| 验收 | SC-01 至 SC-07（定稿同 v1.1）。测试台未跑 |
+| 状态 | S4｜v1.5。委托人 2026-12-02 明示授权开发。步骤 8（双 rAF 门闩）、8b（mcp-tools 推迟 tools tab）、9（`role-context-access-skeleton` 固定占位骨架）、10（方案 a：`loadEnrichmentSnapshot` mtime 检活快照＋写路径显式失效）已实现；新增 `server/__tests__/enrichment-snapshot.test.ts`，既有单测＋typecheck＋design-system lint 过（见证据）。步骤 11 未做（可选）。步骤 12 UAT 未跑。≠ 定稿；≠ UAT PASS；≠ 可上线 |
+| 授权边界 | 配对 Spec 为 S4｜v1.5。开发授权已获得（2026-12-02 委托人明示，限运行代码＋单测＋lint＋CR；未 Docker 重建、未浏览器取证）。UAT 取证与可上线仍未授权 |
+| 验收 | SC-01 至 SC-09（v1.5）。r1 旧合同 FAIL ≠ v1.5 通过 |
 
 ## 目标
 
-Role 概览进入时不为候选表编辑打满全连接 `/tables`；概览首屏在预算内就绪；详情**关键**读路径结构性移出全量 Skill／Wiki 扫描且延迟达标；「可访问的表」编辑在预算内可用（含 deep link）；规模档可复测。
+在 v1.3 之上完成体验优先：主栏先稳、侧栏自动 enrichment 不抢首帧、`context-access` 常态走可失效轻量索引（mtime 检活）；SC-09 两臂不与前端 `staleTime` 打架。
 
 ## 开工前置
 
-- Spec／Plan **v1.2 定稿**（正文＝v1.1）。**须另获委托人明示开发授权**后，才可改本条运行代码。
-- 验收使用本机 Docker **规模档**，且连接数 ≥ 8；否则规模用例 **BLOCKED**（不是 FAIL）。
-- 不改导航。不重叠实现 REQ-0150 或重开 REQ-0131 DOM／batch 合同。
+- Spec／Plan／UAT **v1.5 经委托人定稿**后，另获明示**开发授权**，才可改运行代码。
+- 验收：规模档，连接 ≥ 8；否则 **BLOCKED**。
+- 不改导航；不重叠 REQ-0150；不重开 REQ-0131 DOM／batch。
+- 不以「点击才加载」为默认交付；不为凑 SC-09 拆除合理前端 `staleTime`。
 
-## 实施顺序
+## 已完成（v1.3，保留）
 
-开发授权发生后，按下面顺序改运行代码。
+1–6 同前（盘点、`/tables` 推迟、关键拆分、`context-access`、编辑入口、单测）。  
+7. UAT r1 旧合同 FAIL（基线）。
 
-1. **字段归属与消费方盘点（先于改 GET 形状）**  
-   盘点所有读取 `GET /api/admin/roles/:roleId` 及 `skillAccess`／`wikiAccess`／`RoleDetail` 类型字段的调用方，至少包括：  
-   - `webui/src/pages/admin/RoleDetail.tsx`（侧栏「上下文可见范围」）  
-   - `webui/src/components/ObjectDetailDrawer.tsx`（`RoleDetailBody` 同路径 GET）  
-   - 相关单测／E2E（`role-detail.test.tsx` 等）  
-   产出：字段迁出／可选化／第二 GET 的兼容表（默认值、加载态、旧客户端容忍）。**未完成盘点不得改响应形状。**
+## 本版实施顺序（须开发授权后）
 
-2. **推迟 `/tables` fan-out（前端）**  
-   改 `webui/src/pages/admin/RoleDetail.tsx`：`useQueries(.../tables)` 仅在 `activeSection` 需要候选表时 `enabled: true`（至少「可访问的表」；若行权限编辑也依赖候选，一并列入）。`tab=overview` 时 `enabled: false`。  
-   同时关闭概览路径上的意外 refetch：`refetchOnWindowFocus`／`refetchOnReconnect`／`refetchOnMount` 不得在 `enabled=false` 被绕过时打出 `/tables`（以 SC-02 focus 探针为准）。补组件测：概览零 `/tables`；blur→focus 仍为零；切 tables／初始 `tab=tables` 才请求。
+8. **前端调度（主栏优先）** — `RoleDetail.tsx`  
+   - **门闩（强制）**：`contextAccessQuery` 的 `enabled` **不得**仅绑 `Boolean(detail)`。须在「detail 就绪且首帧已提交」之后再启用——至少其一：`requestAnimationFrame`（建议双 rAF）／`requestIdleCallback`（带超时回退）／`authorization-summary` 查询已 settled（success／error／空态）。目标：避免 SC-08a 与 `primaryReady` 的 ≤50ms 竞态假 FAIL，并减少与 summary 抢事件循环。  
+   - 默认仍自动拉取（SC-08b）；可保留合理 `staleTime`（如 30s）。  
+   - 补测：有网络请求的轮次 start ≥ primaryReady；点击门闩不得成唯一路径。
 
-3. **避免 SPA 再进概览风暴**  
-   为 `connection-tables` 设置合理 `staleTime` **且**保持概览 `enabled=false`。禁止「只加 staleTime、enabled 仍为 true」的伪修复。
+8b. **`mcp-tools` 推迟（建议同批）** — 概览不拉 `GET /api/admin/mcp-tools`；改在 `activeSection === "tools"`（或等价）时 `enabled`。若暂留概览，跑次旁路分列且不进 SC-06。
 
-4. **角色详情关键路径拆分（后端＋前端）**  
-   在 `webui/server/admin/roles.ts` 的关键 `GET /api/admin/roles/:roleId`：**移出** `await loadAllSkills()`／`await listContextInventory()`（及由其派生、阻塞返回的 `skillAccess`／`wikiAccess` 全量汇总）。改为显式 `include=contextAccess`、独立 GET，或异步区第二查询。  
-   前端：身份＋生效权限摘要走关键 GET；上下文可见范围走第二查询。按步骤 1 兼容表更新 `ObjectDetailDrawer` 等消费方（缺失字段时加载／空态诚实，不得抛未捕获异常）。  
-   验收：SC-04 **结构性证明**＋关键请求 p50 ≤ 300ms（二者都要）。
+9. **侧栏骨架（可机判）** — `RoleBoundarySummary`  
+   - 挂载至 `enrichmentReady`：可见 `data-testid="role-context-access-skeleton"`（或等价），**固定占位高度**。  
+   - 就绪：骨架消失；`role-context-access`／空态／`role-context-access-error` 之一可见。判定去文案耦合。  
+   - FE cache 瞬时命中允许骨架跳过，跑次须注明。
 
-5. **编辑入口回归（含预算）**  
-   SPA 切「可访问的表」与 deep link `?tab=tables` 冷进均达 `candidatesReady`，p50 ≤ 1200ms（SC-03）。无永久「候选表加载中…」。大目录虚拟滚动仍归 REQ-0131。
+10. **服务端 enrichment 轻量态** — `context-access`＋inventory／loader  
+    - **禁止**常态每次 `loadAllSkillsFresh`（先 invalidate 再全盘）＋逐页 `resolveWikiPage` 为唯一实现。  
+    - **二选一（须写清并测）**：  
+      （a）**推荐**：缓存 `contextEntries`／skills 元数据＋**轻量 mtime／目录检活**＋WebUI 写路径显式 `invalidate`；外部改盘须立即反映到随后的 `/context-access`（覆盖 `context-policy-invalidation` 与 E2E 改 ACL 后读 `contextPolicyVersion`）。  
+      （b）纯短 TTL：须写明上限；为 `collect-server-evidence`／`run-security`／`verify-evidence` 等预留 **`?fresh=1`（或等价）旁路**，避免 `ask_context_policy_mismatch`。  
+    - 代理鉴权 fresh 与管理摘要缓存路径分离。  
+    - 单测：命中、写失效、外部改盘可见性或 `?fresh=1`、关键 GET 仍无全量扫描。
 
-6. **单测**  
-   服务端：关键 GET 路径断言不调用全量 Skill／Wiki 扫描；第二路径可测。客户端：概览零 `/tables`（含 focus）；切 tab／deep link 有请求；上下文失败不打倒摘要；抽屉在缺可选字段时仍可用。
+11. **可选：列表预热** — hover／聚焦预取关键 `GET /roles/:id`；**禁止**预取 `context-access`。
 
-7. **测试台**  
-   执行 `UAT-SUITE-ROLE-OVERVIEW-LIGHT`（浏览器＋计时分列；规模档连接 ≥ 8；环境不达标 → BLOCKED）。
+12. **测试台** — `UAT-SUITE-ROLE-OVERVIEW-LIGHT` v0.4：ROL-06 含 p95／max；ROL-08 仅对有网络请求轮次做 SC-08a；ROL-09 分 A／B 两臂。
+
+## 已实现记录（2026-12-02，本轮授权范围内）
+
+- 步骤 8：`RoleDetail.tsx` `firstPaintCommitted` 状态——`detailQuery.isSuccess` 后双 `requestAnimationFrame` 置位（卸载／重挂载复位），`contextAccessQuery.enabled = needsDetail && roleId.length > 0 && firstPaintCommitted`。
+- 步骤 8b：`toolsQuery` 改 `enabled: activeSection === "tools"`，带 `staleTime: 30s`＋focus／reconnect 关闭。
+- 步骤 9：加载态改为固定占位骨架（`role-context-access-skeleton`，两条 `h-4 animate-pulse` 占位行），保留 `role-context-access`／`-error`／`-loading` 既有 testid 语义。
+- 步骤 10（方案 a）：`webui/server/proxy/context-inventory.ts` 新增 `loadEnrichmentSnapshot`／`invalidateEnrichmentSnapshot`——签名＝skills＋wiki 两树相对路径＋mtime（仅 stat，不读内容），命中复用，未命中全量重扫并缓存（在途重建合并）；`roles.ts` `context-access` handler 改走快照；写路径显式失效落点：`skills/writer.ts` 3 处、`wiki.ts` `writeWiki` ACL 突变分支与文本写分支。
+- 单测：`server/__tests__/enrichment-snapshot.test.ts`（命中／外部改盘／写失效重建）；`role-detail-key-path.test.ts` 更新为断言 handler 只走 `loadEnrichmentSnapshot`。
 
 ## 验收
 
-对应 Spec v1.2（定稿正文＝v1.1）的 SC-01 至 SC-07，测试台为 `UAT-SUITE-ROLE-OVERVIEW-LIGHT` 的 ROL-01 至 ROL-07。未跑完不得把本条写成通过。
+Spec v1.5 的 SC-01–SC-09；套件 ROL-01–ROL-09。未跑完不得写成通过。
 
 ## 完成定义
 
-- 概览 `primaryReady` p50 ≤ 500ms（规模档、连接 ≥ 8、≥10 次硬进）。
-- 概览观察窗口内 0 次 `/api/connections/*/tables`（含 blur→focus 探针）。
-- 「可访问的表」SPA 切入与 `?tab=tables` deep link 的 `candidatesReady` p50 ≤ 1200ms。
-- 关键角色读：**已移出**全量 Skill／Wiki 扫描，**且** p50 ≤ 300ms。
-- 授权摘要可用；SPA 再进无 `/tables` 风暴；后台落稳（末个 `/api` 完成＋300ms 静默）p50 ≤ 800ms。
-- 一次已授权 MCP 问数成功（冒烟）。
-- 步骤 1 消费方兼容表已落地，抽屉等调用方无静默退化。
+- v1.3 完成定义仍成立。  
+- 主路径落稳 p50 ≤ 800ms；跑次含 p95／max 与尖峰归因。  
+- enrichment：调度门闩正确、自动、可机判骨架、SC-08d 预算；SC-09A／B 均过。  
+- 服务端（a）或（b）落地且 E2E `contextPolicyVersion` 不回归。
 
 ## 风险
 
-- 若只加 `staleTime` 却仍在概览 `enabled: true`，首进、冷缓存与 **window focus** 仍会打满连接。必须以「概览零请求＋focus 探针」为证。
-- 若关键 GET 仍 `await loadAllSkills()`，仅靠「现网 p50≤300ms」**不得**主张 SC-04 PASS。
-- 若把候选表推迟过当且无预算，行权限／表授权首次切入会长时间卡在加载态。SC-03 预算与 P2 补偿路径强制覆盖。
-- 若改响应形状不盘点 `ObjectDetailDrawer` 等消费方，抽屉会静默缺字段或运行时异常。
-- 不得把 REQ-0131 的虚拟滚动缺口算进本条 PASS。
+- 只延后请求仍全盘扫描 → SC-08／09B FAIL。  
+- 仅 `enabled: Boolean(detail)` → SC-08a 假 FAIL／抢 summary。  
+- 只写路径失效无 mtime、又无 `?fresh=1` → 外部改盘／E2E mismatch。  
+- 为 SC-09 拆掉 FE `staleTime` → 违反 Spec，体验回退。  
+- `mcp-tools` 留在概览却混入主路径落稳 → 口径错误。  
+- 不得把 REQ-0131 缺口算进本条 PASS。
 
 ## 浏览器验证
 
 - 路由：/admin/roles/:roleId
 - 视口：1920×1080
-- 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9、E10
+- 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9、E10、E11、E12
 - 证据：未执行

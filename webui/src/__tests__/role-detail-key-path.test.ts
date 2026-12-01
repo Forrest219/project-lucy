@@ -27,11 +27,12 @@ describe("REQ-0151 SC-04 key role read path", () => {
     expect(slice).not.toContain("contextPolicyVersion");
   });
 
-  it("第二路径 context-access 存在且承载全量扫描", () => {
+  it("第二路径 context-access 走 enrichment 快照缓存（REQ-0151 v1.5）", () => {
     const slice = handlerSlice('"/api/admin/roles/:roleId/context-access"');
-    expect(slice).toContain("loadAllSkillsFresh(");
-    // REQ-0151 评审 #2 — 单请求内复用同一份 skills，消除双扫描。
-    expect(slice).toContain("listContextInventory(skills)");
+    // v1.5 方案 a — handler 常态只读 mtime 检活快照；全量扫描收敛到快照重建（context-inventory.ts）。
+    expect(slice).toContain("loadEnrichmentSnapshot(");
+    expect(slice).not.toContain("loadAllSkillsFresh(");
+    expect(slice).not.toContain("listContextInventory(");
     expect(slice).toContain("skillAccess");
     expect(slice).toContain("wikiAccess");
   });

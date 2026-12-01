@@ -10,6 +10,7 @@ import {
 } from "../admin/config-audit-write.js";
 import { previewDiff } from "../diff.js";
 import { resolveRoleIds } from "../proxy/acl.js";
+import { invalidateEnrichmentSnapshot } from "../proxy/context-inventory.js";
 import { getAccessConfig } from "../proxy/identity.js";
 import { SKILL_SEGMENT_RE } from "./identifiers.js";
 import { getSkillByUri, invalidateSkillsCache, parseSkillMarkdown } from "./loader.js";
@@ -460,6 +461,7 @@ export async function createSkillFile(
     }, { rollbackOnTerminalFailure: true, requireIntent: true })
   );
   invalidateSkillsCache();
+  invalidateEnrichmentSnapshot();
   const saved = await getSkillByUri(parsed.uri);
   if (!saved) throw new SkillWriteError("Skill was written but could not be reloaded", 500);
   return withValidation(saved);
@@ -496,6 +498,7 @@ export async function updateSkillFile(
     }, { rollbackOnTerminalFailure: true, requireIntent: true })
   );
   invalidateSkillsCache();
+  invalidateEnrichmentSnapshot();
   const saved = await getSkillByUri(parsed.uri);
   if (!saved) throw new SkillWriteError("Skill was written but could not be reloaded", 500);
   return withValidation(saved);
@@ -533,5 +536,6 @@ export async function deleteSkillFile(
     }, { rollbackOnTerminalFailure: true, requireIntent: true })
   );
   invalidateSkillsCache();
+  invalidateEnrichmentSnapshot();
   return { uri, relativePath: existing.relativePath };
 }

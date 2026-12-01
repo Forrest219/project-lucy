@@ -75,12 +75,12 @@ import { expandRowPolicyTemplatesInConfig, type AccessConfigWithTemplates } from
 import { actorIdFromRequest } from "../auth/guard.js";
 import { auditActorFields, trustedActorFromRequest } from "../security/request-actor.js";
 import type { FastifyRequest } from "fastify";
-import { loadAllSkillsFresh } from "../skills/loader.js";
 import { summarizeRoleSkillAccess } from "../proxy/skill-acl.js";
 import {
   contextReferencesToRole,
   hasContextReferences,
   listContextInventory,
+  loadEnrichmentSnapshot,
   summarizeRoleWikiAccess
 } from "../proxy/context-inventory.js";
 import { computeContextPolicyVersion } from "../proxy/context-policy.js";
@@ -1287,12 +1287,11 @@ export function registerRoleRoutes(app: FastifyInstance) {
       return reply.status(404).send({ ok: false, error: { code: "ROLE_NOT_FOUND", message: `Role '${request.params.roleId}' not found` } });
     }
     const roleTools = resolved.role.allow?.tools ?? [];
-    // REQ-0151 — 单次全量 Skill 扫描同时供 skillAccess 汇总与上下文清单，消除双扫描。
-    const skills = await loadAllSkillsFresh();
-    const skillAccess = summarizeRoleSkillAccess(resolved.id, roleTools, skills);
-    const contextEntries = await listContextInventory(skills);
-    const wikiAccess = summarizeRoleWikiAccess(resolved.id, roleTools, contextEntries);
-    const contextPolicyVersion = computeContextPolicyVersion(contextEntries, `${resolved.id}:${[...roleTools].sort().join(",")}`);
+    // REQ-0151（方案 a）— enrichment 常态走 mtime 检活快照缓存；未命中（外部改盘／写失效）才全量重扫。
+    const snapshot = await loadEnrichmentSnapshot();
+    const skillAccess = summarizeRoleSkillAccess(resolved.id, roleTools, snapshot.skills);
+    const wikiAccess = summarizeRoleWikiAccess(resolved.id, roleTools, snapshot.entries);
+    const contextPolicyVersion = computeContextPolicyVersion(snapshot.entries, `${resolved.id}:${[...roleTools].sort().join(",")}`);
     return {
       ok: true,
       data: {

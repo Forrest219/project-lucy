@@ -495,7 +495,7 @@ describe("新建角色默认业务问答工具 Spec", () => {
     expect(screen.queryByTestId("role-dirty-bar")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("tab", { name: /允许的 MCP 工具/ }));
-    expect(screen.getByText("当前与业务问答一致")).toBeInTheDocument();
+    expect(await screen.findByText("当前与业务问答一致")).toBeInTheDocument();
     expect(selectedToolNames().sort()).toEqual([...BUSINESS_QA_PRESET].sort());
   });
 
@@ -576,7 +576,7 @@ describe("新建角色默认业务问答工具 Spec", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: /允许的 MCP 工具/ }));
     expect(screen.getByRole("checkbox", { name: "lucy_freshness" })).toBeChecked();
-    expect(screen.getByText("当前与业务问答一致")).toBeInTheDocument();
+    expect(await screen.findByText("当前与业务问答一致")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: /可访问的表/ }));
     expect(screen.getByRole("checkbox", { name: "superstore_orders" })).not.toBeChecked();
     fireEvent.click(screen.getByRole("tab", { name: /基本信息/ }));
@@ -587,8 +587,8 @@ describe("新建角色默认业务问答工具 Spec", () => {
     cleanup();
     renderAt("/admin/roles/new");
     fireEvent.click(await screen.findByRole("tab", { name: /允许的 MCP 工具/ }));
-    expect(screen.getByRole("checkbox", { name: "lucy_freshness" })).toBeChecked();
-    expect(screen.getByText("当前与业务问答一致")).toBeInTheDocument();
+    expect(await screen.findByRole("checkbox", { name: "lucy_freshness" })).toBeChecked();
+    expect(await screen.findByText("当前与业务问答一致")).toBeInTheDocument();
     expect(selectedToolNames().sort()).toEqual([...BUSINESS_QA_PRESET].sort());
   });
 
@@ -674,7 +674,7 @@ describe("新建角色默认业务问答工具 Spec", () => {
     installFetch(wikiOnly);
     renderAt("/admin/roles/wiki_only");
     fireEvent.click(await screen.findByRole("tab", { name: /允许的 MCP 工具/ }));
-    expect(screen.getByText(/已选 1 个/)).toBeInTheDocument();
+    expect(await screen.findByText(/已选 1 个/)).toBeInTheDocument();
     expect(screen.queryByText("当前与业务问答一致")).not.toBeInTheDocument();
     expect(selectedToolNames()).toEqual(["wiki_search"]);
 
@@ -682,7 +682,7 @@ describe("新建角色默认业务问答工具 Spec", () => {
     installFetch(wikiOnly);
     renderAt("/admin/roles/wiki_only?mode=copy");
     fireEvent.click(await screen.findByRole("tab", { name: /允许的 MCP 工具/ }));
-    expect(screen.getByText(/已选 1 个/)).toBeInTheDocument();
+    expect(await screen.findByText(/已选 1 个/)).toBeInTheDocument();
     expect(screen.queryByText("当前与业务问答一致")).not.toBeInTheDocument();
     expect(selectedToolNames()).toEqual(["wiki_search"]);
   });
@@ -722,7 +722,7 @@ describe("新建角色默认业务问答工具 Spec", () => {
     const hint = await screen.findByTestId("role-create-default-tools-hint");
     expect(hint).toHaveTextContent("已默认启用业务问答工具，请选择可访问的表");
     fireEvent.click(screen.getByRole("tab", { name: /允许的 MCP 工具/ }));
-    expect(screen.getByText(new RegExp(`已选 ${BUSINESS_QA_PRESET.length} 个`))).toBeInTheDocument();
+    expect(await screen.findByText(new RegExp(`已选 ${BUSINESS_QA_PRESET.length} 个`))).toBeInTheDocument();
   });
 });
 

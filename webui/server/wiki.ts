@@ -21,6 +21,7 @@ import {
 import { auditedRemoveFile, auditedWriteFile } from "./admin/config-audit-write.js";
 import { auditActorFields, systemActor, type TrustedActor } from "./security/request-actor.js";
 import { loadContentPaths } from "./paths";
+import { invalidateEnrichmentSnapshot } from "./proxy/context-inventory.js";
 import { withWikiWriteQueue } from "./wiki-write-queue.js";
 import { wikiContentHash } from "./wiki-hash.js";
 import { normalizeWikiKey } from "./wiki-key.js";
@@ -1604,6 +1605,8 @@ export async function writeWiki(
           });
         }
       });
+      // REQ-0151 — Wiki 写路径显式失效 enrichment 快照（含 ACL 突变分支）。
+      invalidateEnrichmentSnapshot();
       return preview;
     }
 
@@ -1617,6 +1620,8 @@ export async function writeWiki(
       operation: existed ? "edit_save" : "create",
       diff: preview.diff
     });
+    // REQ-0151 — Wiki 文本写分支同样失效（fileVersion 变化会影响 contextPolicyVersion）。
+    invalidateEnrichmentSnapshot();
     if (existed) {
       await ensureWikiBaselineVersion(projectRoot, normalized, oldText);
     }
