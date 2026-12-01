@@ -890,7 +890,49 @@ type WikiSummaryBase = {
   acl: ObjectAcl;
 };
 
+// REQ-0160 SC-07 — probe counting full `readWikiSummaries` scans per process.
+let wikiSummariesScanCount = 0;
+
+/** REQ-0160 SC-07 — resets the full-scan probe (tests / evidence probes). */
+export function resetWikiSummariesScanProbe(): void {
+  wikiSummariesScanCount = 0;
+}
+
+/** REQ-0160 SC-07 — number of full `readWikiSummaries` scans since the last reset. */
+export function getWikiSummariesScanCount(): number {
+  return wikiSummariesScanCount;
+}
+
+// REQ-0160 SC-08 — in-process cache of the summary plane only (Spec 193 base
+// rows, no `access` projection). Keyed by projectRoot; `access` stays computed
+// per request from `loadWikiAccessConfigSnapshot` + pending holds, so the
+// cache never becomes the source of truth for authorization.
+const WIKI_SUMMARIES_CACHE_TTL_MS = 60_000;
+const wikiSummariesCache = new Map<string, { bases: WikiSummaryBase[]; loadedAt: number }>();
+
+/** REQ-0160 SC-09 — drops the cached summary plane (all roots when omitted). */
+export function invalidateWikiSummariesCache(projectRoot?: string): void {
+  if (projectRoot === undefined) {
+    wikiSummariesCache.clear();
+  } else {
+    wikiSummariesCache.delete(projectRoot);
+  }
+}
+
+/** REQ-0160 — at most one full scan per TTL window per projectRoot. */
+export async function getWikiSummariesCached(projectRoot: string): Promise<WikiSummaryBase[]> {
+  const cached = wikiSummariesCache.get(projectRoot);
+  if (cached && Date.now() - cached.loadedAt < WIKI_SUMMARIES_CACHE_TTL_MS) {
+    return cached.bases;
+  }
+  const bases = await readWikiSummaries(projectRoot);
+  wikiSummariesCache.set(projectRoot, { bases, loadedAt: Date.now() });
+  return bases;
+}
+
 async function readWikiSummaries(projectRoot: string): Promise<WikiSummaryBase[]> {
+  // REQ-0160 SC-07 — the test probe counts full walks of the summary plane.
+  wikiSummariesScanCount += 1;
   const wikiRoot = (await loadContentPaths()).wiki;
   const keys = await walkMarkdown(wikiRoot, "");
   const summaries: WikiSummaryBase[] = [];
@@ -918,12 +960,15 @@ async function readWikiSummaries(projectRoot: string): Promise<WikiSummaryBase[]
  */
 export async function listWiki(
   projectRoot: string,
-  snapshot?: Awaited<ReturnType<typeof loadWikiAccessConfigSnapshot>>
+  snapshot?: Awaited<ReturnType<typeof loadWikiAccessConfigSnapshot>>,
+  bases?: WikiSummaryBase[]
 ): Promise<WikiSummary[]> {
-  const bases = await readWikiSummaries(projectRoot);
+  // REQ-0160 — callers that already hold the summary plane (e.g. the one
+  // `GET /api/wiki` orchestration) pass it in; nobody scans twice.
+  const resolvedBases = bases ?? (await getWikiSummariesCached(projectRoot));
   const resolvedSnapshot = snapshot ?? (await loadWikiAccessConfigSnapshot(projectRoot));
   const pendingChanges = await readAllWikiAccessPendingChanges();
-  return bases.map((base) => ({
+  return resolvedBases.map((base) => ({
     key: base.key,
     summary: base.summary,
     tags: base.tags,
@@ -937,8 +982,13 @@ export async function listWiki(
   }));
 }
 
-export async function listWikiDirectories(projectRoot: string): Promise<WikiDirectorySummary[]> {
-  const pages = await readWikiSummaries(projectRoot);
+export async function listWikiDirectories(
+  projectRoot: string,
+  bases?: WikiSummaryBase[]
+): Promise<WikiDirectorySummary[]> {
+  // REQ-0160 SC-07 — directories reuse the same summary plane; never a
+  // second full scan beside `listWiki`.
+  const pages = bases ?? (await getWikiSummariesCached(projectRoot));
   const metadata = await readWikiDirectoryMetadata(projectRoot);
   const explicit = new Map(metadata.directories.map((item) => [item.path, item]));
   const paths = deriveDirectoriesFromPages(pages);
@@ -1022,6 +1072,8 @@ export async function createWikiDirectory(
     schemaVersion: 1,
     directories: Array.from(existing.values())
   });
+  // REQ-0160 SC-09 — the directory set changed; drop the cached summary plane.
+  invalidateWikiSummariesCache(projectRoot);
 
   const directories = await listWikiDirectories(projectRoot);
   const directory = directories.find((item) => item.path === directoryPath);
@@ -1088,6 +1140,9 @@ export async function deleteWikiDirectory(
         schemaVersion: 1,
         directories: filtered
       });
+      // REQ-0160 SC-09 — keep the summary-plane cache honest across
+      // directory lifecycle changes (empty dirs carry metadata only).
+      invalidateWikiSummariesCache(projectRoot);
     }
 
     return {
@@ -1135,6 +1190,8 @@ export async function deleteWiki(
       targetId: normalized,
       operation: "delete"
     });
+    // REQ-0160 SC-09 — the document is gone; drop the cached summary plane.
+    invalidateWikiSummariesCache(projectRoot);
 
     const index = await readWikiHistoryIndex(projectRoot);
     const document = index.documents[normalized];
@@ -1147,6 +1204,8 @@ export async function deleteWiki(
       await writeWikiHistoryIndex(projectRoot, index);
     }
 
+    // REQ-0151 CR P2 — 删除同样失效 enrichment 快照（mtime 粒度窗口兜底）。
+    invalidateEnrichmentSnapshot();
     return {
       key: normalized,
       deleted: true,
@@ -1240,8 +1299,8 @@ export async function previewWikiDirectoryRename(
     );
   }
 
-  const pages = await readWikiSummaries(projectRoot);
-  const listedDirectories = await listWikiDirectories(projectRoot);
+  const pages = await getWikiSummariesCached(projectRoot);
+  const listedDirectories = await listWikiDirectories(projectRoot, pages);
   const sourceExists =
     listedDirectories.some((item) => isUnderWikiDirectoryPrefix(item.path, sourcePath)) ||
     pages.some((page) => page.key.startsWith(`${sourcePath}/`)) ||
@@ -1463,6 +1522,8 @@ export async function renameWikiDirectory(
     schemaVersion: 1,
     directories: Array.from(nextEntries.values())
   });
+  // REQ-0160 SC-09 — directory rename re-keys documents; drop the cache.
+  invalidateWikiSummariesCache(projectRoot);
   writtenFiles.push(WIKI_DIRECTORY_METADATA_PATH);
 
   const index = await readWikiHistoryIndex(projectRoot);
@@ -1622,6 +1683,8 @@ export async function writeWiki(
     });
     // REQ-0151 — Wiki 文本写分支同样失效（fileVersion 变化会影响 contextPolicyVersion）。
     invalidateEnrichmentSnapshot();
+    // REQ-0160 SC-09 — the content changed; drop the cached summary plane.
+    invalidateWikiSummariesCache(projectRoot);
     if (existed) {
       await ensureWikiBaselineVersion(projectRoot, normalized, oldText);
     }
@@ -1939,6 +2002,8 @@ export async function commitWikiUpload(
         operation: versionOperation,
         diff: previewDiff(oldText, targetMarkdown, relPathForKey(normalized))
       });
+      // REQ-0160 SC-09 — the upload changed the content; drop the cache.
+      invalidateWikiSummariesCache(projectRoot);
       if (existed) {
         await ensureWikiBaselineVersion(projectRoot, normalized, oldText);
       }
@@ -1948,6 +2013,8 @@ export async function commitWikiUpload(
       });
     }
 
+    // REQ-0151 CR P2 — 上传写入（ACL 分支或文本分支）后失效 enrichment 快照。
+    invalidateEnrichmentSnapshot();
     return previewWikiUpload(projectRoot, {
       key: input.key,
       markdown: input.markdown,
@@ -2066,6 +2133,8 @@ export async function restoreWikiVersion(
       operation: "restore",
       diff: previewDiff(currentText, restoredMarkdown, filePath)
     });
+    // REQ-0160 SC-09 — a restore rewrites the content; drop the cache.
+    invalidateWikiSummariesCache(projectRoot);
     const restored = await createWikiVersionSnapshot(projectRoot, detail.key, restoredMarkdown, {
       operation: "restore",
       restoredFromVersionId: detail.versionId,
@@ -2074,6 +2143,8 @@ export async function restoreWikiVersion(
     if (!restored) {
       throw new WikiVersionError("WIKI_VERSION_INVALID", "版本记录格式不合法。");
     }
+    // REQ-0151 CR P2 — 版本恢复失效 enrichment 快照。
+    invalidateEnrichmentSnapshot();
     return {
       key: detail.key,
       restoredFromVersionId: detail.versionId,
@@ -2272,6 +2343,8 @@ export async function moveWiki(
     schemaVersion: 1,
     directories: Array.from(existingDirectoryEntries.values())
   });
+  // REQ-0160 SC-09 — move re-keys the document; drop the cached summary plane.
+  invalidateWikiSummariesCache(projectRoot);
 
   const snapshot = await createWikiVersionSnapshot(projectRoot, targetKey, oldText, {
     operation: "move",
@@ -2282,6 +2355,8 @@ export async function moveWiki(
     throw new WikiMoveError("WIKI_MOVE_INVALID", "未能写入移动后的版本记录。", 500);
   }
 
+  // REQ-0151 CR P2 — move 失效 enrichment 快照。
+  invalidateEnrichmentSnapshot();
   return {
     sourceKey: normalizedSource,
     key: targetKey,

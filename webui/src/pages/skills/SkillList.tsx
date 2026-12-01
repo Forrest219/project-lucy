@@ -423,7 +423,7 @@ export function SkillList() {
   const sourceRef = useRef("");
   const saveButtonRef = useRef<HTMLButtonElement>(null);
 
-  const summariesQuery = useQuery({ queryKey: queryKeys.skills, queryFn: fetchSkillSummaries });
+  const summariesQuery = useQuery({ queryKey: queryKeys.skills, queryFn: fetchSkillSummaries, staleTime: 60_000 });
   const detailQuery = useQuery({ queryKey: selector ? queryKeys.skill(selector.domain, selector.name) : ["skills", "none"], queryFn: () => fetchSkillDetail(selector!.domain, selector!.name), enabled: Boolean(selector) });
   const skills = summariesQuery.data?.skills ?? [];
   const selectedSkill = detailQuery.data?.skill ?? null;

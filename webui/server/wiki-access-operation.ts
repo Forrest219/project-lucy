@@ -18,6 +18,7 @@ import { withWikiWriteQueue } from "./wiki-write-queue.js";
 import { wikiContentHash } from "./wiki-hash.js";
 import { normalizeWikiKey } from "./wiki-key.js";
 import { invalidateWikiAccessHoldCache } from "./wiki-access-holds.js";
+import { invalidateWikiSummariesCache } from "./wiki.js";
 import {
   classifyAccessDirection,
   loadWikiAccessConfigSnapshot,
@@ -721,6 +722,9 @@ export async function mutateWikiAccessUnlocked(
     } catch (error) {
       mapAuditFailure(error);
     }
+    // REQ-0160 SC-09 — the ACL mutation rewrote the bytes (including frontmatter);
+    // the cached summary plane is stale from this moment (single AND batch path).
+    invalidateWikiSummariesCache(input.projectRoot);
 
     // 11. The version snapshot / batch journal row.
     if (input.writeVersionSnapshot) {

@@ -3269,3 +3269,65 @@ describe("Business Wiki read / list authorization status (Spec 193 §6.1 / SC-06
     });
   });
 });
+
+/**
+ * REQ-0160 — the wiki list query carries a bounded `staleTime: 60_000`
+ * (never `Infinity`): a remount within the window reuses the cached list
+ * and must not force a full refetch.
+ */
+describe("wiki list staleTime (REQ-0160)", () => {
+  it("a remount within staleTime reuses the cached list without refetching", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === "/api/wiki") {
+        return new Response(JSON.stringify({ ok: true, data: { pages: WIKI_PAGES, directories: [] } }));
+      }
+      if (url === "/api/sources") {
+        return new Response(JSON.stringify({ ok: true, data: { tables: SOURCES } }));
+      }
+      const pageMatch = url.match(/^\/api\/wiki\/(.+)$/);
+      if (pageMatch) {
+        const key = decodeURIComponent(pageMatch[1]);
+        const page = WIKI_PAGES.find((p) => p.key === key);
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            data: {
+              key,
+              frontmatter: { summary: page?.summary, tags: page?.tags ?? [], sl_refs: page?.slRefs ?? [] },
+              content: `# ${page?.summary ?? ""}`,
+              rawMarkdown: `---\n---\n# ${page?.summary ?? ""}`
+            }
+          })
+        );
+      }
+      return new Response(JSON.stringify({ ok: false, error: { code: "NOT_FOUND", message: url } }), { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const renderWith = () =>
+      render(
+        <QueryClientProvider client={client}>
+          <MemoryRouter initialEntries={["/wiki"]}>
+            <Routes><Route path="/wiki" element={<WikiEditor />} /></Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      );
+
+    const first = renderWith();
+    expect(await screen.findByTestId("wiki-sidebar")).toBeInTheDocument();
+    const listCallsAfterFirstMount = fetchMock.mock.calls.filter(
+      (call) => String(call[0]) === "/api/wiki"
+    ).length;
+    expect(listCallsAfterFirstMount).toBe(1);
+    first.unmount();
+
+    renderWith();
+    expect(await screen.findByTestId("wiki-sidebar")).toBeInTheDocument();
+    const listCallsAfterRemount = fetchMock.mock.calls.filter(
+      (call) => String(call[0]) === "/api/wiki"
+    ).length;
+    expect(listCallsAfterRemount).toBe(1);
+  });
+});

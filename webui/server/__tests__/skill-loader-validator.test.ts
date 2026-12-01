@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { parseSkillMarkdown, loadAllSkills, getSkillByUri, getSkillByName, invalidateSkillsCache } from "../skills/loader.js";
 import { validateSkill } from "../skills/validator.js";
 import { exportSkillPackage } from "../skills/exporter.js";
@@ -161,5 +161,46 @@ domain: test_domain
     const bundleClaude = exportSkillPackage(skills, "claude-code");
     expect(bundleClaude.target).toBe("claude-code");
     expect(Object.keys(bundleClaude.files)[0]).toMatch(/\/SKILL\.md$/);
+  });
+});
+
+/**
+ * REQ-0160 — the Skill listing cache TTL (SC-08).
+ *
+ * The cache is bounded at 60_000 ms (aligned with the frontend
+ * `staleTime: 60_000`), serves the same array identity within the TTL, and
+ * `invalidateSkillsCache` (all write paths) forces a fresh scan.
+ */
+describe("Skill listing cache TTL (REQ-0160)", () => {
+  beforeEach(() => {
+    invalidateSkillsCache();
+  });
+
+  it("serves the cached array within the 60s TTL", async () => {
+    const first = await loadAllSkills();
+    const nowSpy = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 30_000);
+    try {
+      const second = await loadAllSkills();
+      expect(second).toBe(first);
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
+  it("rescans after the 60s TTL expires", async () => {
+    const first = await loadAllSkills();
+    const nowSpy = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 61_000);
+    try {
+      const second = await loadAllSkills();
+      expect(second).not.toBe(first);
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
+  it("invalidateSkillsCache (write paths) forces a fresh scan", async () => {
+    const first = await loadAllSkills();
+    invalidateSkillsCache();
+    expect(await loadAllSkills()).not.toBe(first);
   });
 });

@@ -130,7 +130,10 @@ export function WikiEditor() {
   const dirParam = normalizeDirParam(searchParams.get("dir"));
   const listQuery = useQuery({
     queryKey: queryKeys.wiki,
-    queryFn: () => apiGet<WikiListResponse>("/api/wiki")
+    queryFn: () => apiGet<WikiListResponse>("/api/wiki"),
+    // REQ-0160 — warm entries skip the forced full refetch within this
+    // window (bounded; never `Infinity` — writes still invalidate below).
+    staleTime: 60_000
   });
   const sourcesQuery = useQuery({
     ...sourcesQueryOptions()

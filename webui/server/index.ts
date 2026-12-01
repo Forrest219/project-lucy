@@ -138,6 +138,7 @@ import {
   deleteWikiDirectory,
   listWiki,
   listWikiDirectories,
+  getWikiSummariesCached,
   listWikiVersions,
   moveWiki,
   previewWikiDirectoryRename,
@@ -1888,9 +1889,12 @@ export function buildServer() {
     // One aggregate response: every row carries its authorization status and
     // the Role / Agent configuration is read exactly once (Spec 193 §6.1).
     const snapshot = await loadWikiAccessConfigSnapshot(projectRoot);
+    // REQ-0160 SC-07 — ONE full scan per request (cached, TTL ≤ 60s);
+    // directories derive from the same summary plane, never a second scan.
+    const bases = await getWikiSummariesCached(projectRoot);
     const [pages, directories] = await Promise.all([
-      listWiki(projectRoot, snapshot),
-      listWikiDirectories(projectRoot)
+      listWiki(projectRoot, snapshot, bases),
+      listWikiDirectories(projectRoot, bases)
     ]);
     return {
       ok: true,

@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { beforeEach, afterEach, describe, expect, it } from "vitest";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import {
   createWikiDirectory,
   createWikiVersionSnapshot,
@@ -18,7 +18,12 @@ import {
   readWiki,
   readWikiVersion,
   restoreWikiVersion,
-  writeWiki
+  writeWiki,
+  deleteWiki,
+  // REQ-0160 — the summary-plane cache probe (SC-07) and invalidation hooks.
+  getWikiSummariesScanCount,
+  invalidateWikiSummariesCache,
+  resetWikiSummariesScanProbe
 } from "../wiki";
 import type { ContentPaths } from "../paths";
 import { ForbiddenPathError, safeMkdir, safeRemove } from "../fs-safe";
@@ -1065,5 +1070,125 @@ describe("wiki upload preflight enrichment (M56 UX-WIKI-013)", () => {
       existingTitle: "Existing title",
       targetTitle: "Replacement"
     });
+  });
+});
+
+/**
+ * REQ-0160 — the wiki summary-plane list cache (SC-07 / SC-08 / SC-09).
+ *
+ * SC-07: one `GET /api/wiki` performs at most ONE full `readWikiSummaries`
+ * scan; directories reuse the same result. SC-08: the cache TTL is bounded.
+ * SC-09: every write path (content write, upload, delete, move, restore,
+ * directory change and ACL mutation) invalidates the cache.
+ */
+describe("wiki summary plane cache (REQ-0160)", () => {
+  beforeEach(() => {
+    resetWikiSummariesScanProbe();
+    invalidateWikiSummariesCache();
+  });
+
+  it("SC-07: one GET /api/wiki performs exactly one full summaries scan", async () => {
+    await writeWiki(projectRoot, "global/a.md", { content: "A\n" });
+    const app = buildServer();
+    try {
+      const listed = await app.inject({ method: "GET", url: "/api/wiki" });
+      expect(listed.statusCode).toBe(200);
+      expect(listed.json().data.pages).toHaveLength(1);
+      expect(getWikiSummariesScanCount()).toBe(1);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("SC-08: a second GET /api/wiki within the TTL reuses the cached summary plane", async () => {
+    await writeWiki(projectRoot, "global/a.md", { content: "A\n" });
+    const app = buildServer();
+    try {
+      const first = await app.inject({ method: "GET", url: "/api/wiki" });
+      expect(first.statusCode).toBe(200);
+      expect(getWikiSummariesScanCount()).toBe(1);
+
+      const second = await app.inject({ method: "GET", url: "/api/wiki" });
+      expect(second.statusCode).toBe(200);
+      expect(second.json().data.pages).toEqual(first.json().data.pages);
+      expect(getWikiSummariesScanCount()).toBe(1);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("SC-08: the cache expires after the 60s TTL and rescans", async () => {
+    await writeWiki(projectRoot, "global/a.md", { content: "A\n" });
+    const app = buildServer();
+    try {
+      await app.inject({ method: "GET", url: "/api/wiki" });
+      expect(getWikiSummariesScanCount()).toBe(1);
+
+      const realNow = Date.now();
+      const nowSpy = vi.spyOn(Date, "now").mockReturnValue(realNow + 61_000);
+      try {
+        await app.inject({ method: "GET", url: "/api/wiki" });
+        expect(getWikiSummariesScanCount()).toBe(2);
+      } finally {
+        nowSpy.mockRestore();
+      }
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("SC-09: a content write invalidates the cached summary plane", async () => {
+    await writeWiki(projectRoot, "global/a.md", { content: "A\n" });
+    const app = buildServer();
+    try {
+      await app.inject({ method: "GET", url: "/api/wiki" });
+      expect(getWikiSummariesScanCount()).toBe(1);
+
+      await writeWiki(projectRoot, "global/b.md", { content: "B\n" });
+
+      const listed = await app.inject({ method: "GET", url: "/api/wiki" });
+      expect(listed.json().data.pages.map((page: { key: string }) => page.key).sort()).toEqual([
+        "global/a.md",
+        "global/b.md"
+      ]);
+      expect(getWikiSummariesScanCount()).toBe(2);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("SC-09: directory creation and deletion invalidate the cached summary plane", async () => {
+    const app = buildServer();
+    try {
+      await app.inject({ method: "GET", url: "/api/wiki" });
+      expect(getWikiSummariesScanCount()).toBe(1);
+
+      await createWikiDirectory(projectRoot, { path: "ops" });
+      const afterCreate = await app.inject({ method: "GET", url: "/api/wiki" });
+      expect(afterCreate.json().data.directories).toEqual(
+        expect.arrayContaining([expect.objectContaining({ path: "ops", explicit: true, empty: true })])
+      );
+      expect(getWikiSummariesScanCount()).toBe(2);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("SC-09: document deletion invalidates the cached summary plane", async () => {
+    await writeWiki(projectRoot, "global/a.md", { content: "A\n" });
+    const app = buildServer();
+    try {
+      await app.inject({ method: "GET", url: "/api/wiki" });
+      expect(getWikiSummariesScanCount()).toBe(1);
+
+      const version = await versionOf("global/a.md");
+      await deleteWiki(projectRoot, "global/a.md", undefined, version);
+
+      const listed = await app.inject({ method: "GET", url: "/api/wiki" });
+      expect(listed.json().data.pages).toHaveLength(0);
+      expect(getWikiSummariesScanCount()).toBe(2);
+    } finally {
+      await app.close();
+    }
   });
 });

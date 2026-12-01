@@ -286,3 +286,38 @@ describe("L25-04 业务 Skill 负责人", () => {
     });
   });
 });
+
+/**
+ * REQ-0160 — the skills list query carries a bounded `staleTime: 60_000`
+ * (never `Infinity`): a remount within the window reuses the cached list
+ * and must not force a full refetch.
+ */
+describe("skills list staleTime (REQ-0160)", () => {
+  it("a remount within staleTime reuses the cached list without refetching", async () => {
+    const fetchMock = stubApis();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const renderWith = () =>
+      render(
+        <QueryClientProvider client={client}>
+          <MemoryRouter initialEntries={["/skills"]}>
+            <Routes><Route path="/skills" element={<SkillList />} /></Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      );
+
+    const first = renderWith();
+    expect(await screen.findByTestId("skills-explorer")).toBeInTheDocument();
+    const listCallsAfterFirstMount = fetchMock.mock.calls.filter(
+      (call) => String(call[0]) === "/api/skills?includeContent=false"
+    ).length;
+    expect(listCallsAfterFirstMount).toBe(1);
+    first.unmount();
+
+    renderWith();
+    expect(await screen.findByTestId("skills-explorer")).toBeInTheDocument();
+    const listCallsAfterRemount = fetchMock.mock.calls.filter(
+      (call) => String(call[0]) === "/api/skills?includeContent=false"
+    ).length;
+    expect(listCallsAfterRemount).toBe(1);
+  });
+});

@@ -12,7 +12,10 @@ const FRONTMATTER_REGEX = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
 
 let skillsCache: SkillAsset[] | null = null;
 let lastLoadedTime = 0;
-const CACHE_TTL_MS = 2000;
+// REQ-0160 — the listing cache aligns with the frontend `staleTime: 60_000`
+// (Spec SC-08: bounded ≤ 60s; never `Infinity`). Writers still call
+// `invalidateSkillsCache` and authorization paths keep `loadAllSkillsFresh`.
+const CACHE_TTL_MS = 60_000;
 
 export function invalidateSkillsCache(): void {
   skillsCache = null;
@@ -171,7 +174,7 @@ export async function loadAllSkills(customSkillsDir?: string, customProjectRoot?
   return results;
 }
 
-/** Authorization paths must see the on-disk ACL, not the 2 s listing cache (Spec §4.4). */
+/** Authorization paths must see the on-disk ACL, not the 60 s listing cache (Spec §4.4). */
 export async function loadAllSkillsFresh(): Promise<SkillAsset[]> {
   invalidateSkillsCache();
   return loadAllSkills();

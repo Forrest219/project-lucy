@@ -469,4 +469,29 @@ status: draft
     });
     expect(res.statusCode).toBe(400);
   });
+
+  /**
+   * REQ-0160 — with the listing TTL at 60_000 ms, a write must still surface
+   * immediately: the create path (`skills/writer.ts`) invalidates the cache.
+   */
+  it("a skill created via POST is visible on the very next GET within the TTL (REQ-0160)", async () => {
+    // Warm the cache first so the later GET would hit it without invalidation.
+    const warm = await app.inject({ method: "GET", url: "/api/skills?includeContent=false" });
+    expect(warm.statusCode).toBe(200);
+    expect(warm.json().skills.some((skill: { name: string }) => skill.name === "fresh-after-write")).toBe(false);
+
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/skills",
+      payload: { name: "fresh-after-write", domain: "acceptance", status: "draft", content: "# Fresh\n" }
+    });
+    expect(created.statusCode).toBe(201);
+
+    const listed = await app.inject({ method: "GET", url: "/api/skills?includeContent=false" });
+    expect(listed.statusCode).toBe(200);
+    const row = listed.json().skills.find((skill: { name: string }) => skill.name === "fresh-after-write");
+    expect(row).toBeDefined();
+    expect(row).not.toHaveProperty("content");
+    expect(row).not.toHaveProperty("raw");
+  });
 });
