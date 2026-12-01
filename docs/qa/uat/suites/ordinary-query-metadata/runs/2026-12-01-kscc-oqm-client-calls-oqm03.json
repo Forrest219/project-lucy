@@ -1,0 +1,36 @@
+[
+ {
+  "ts": "2026-12-01T05:43:40.090Z",
+  "method": "initialize",
+  "http": 200,
+  "sessionId": "266778e1-6225-4d7d-a6b1-a0b12429cdf5",
+  "id": "init-oqm03-full"
+ },
+ {
+  "ts": "2026-12-01T05:43:40.144Z",
+  "method": "tools/list",
+  "http": 200,
+  "sessionId": "266778e1-6225-4d7d-a6b1-a0b12429cdf5",
+  "id": "list-full"
+ },
+ {
+  "ts": "2026-12-01T05:43:40.161Z",
+  "method": "tools/call",
+  "params": {
+   "name": "entity_details"
+  },
+  "http": 200,
+  "sessionId": "266778e1-6225-4d7d-a6b1-a0b12429cdf5",
+  "id": "call-full-ed-entity_details"
+ },
+ {
+  "ts": "2026-12-01T05:43:40.241Z",
+  "method": "tools/call",
+  "params": {
+   "name": "discover_data"
+  },
+  "http": 200,
+  "sessionId": "266778e1-6225-4d7d-a6b1-a0b12429cdf5",
+  "id": "call-full-dd-discover_data"
+ }
+]
