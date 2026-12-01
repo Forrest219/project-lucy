@@ -76,6 +76,30 @@
         "reason": "本套件验证系统概览待处理事项轻量读取与刷新时延；问询热路径时延归 UAT-MIP"
       }
     },
+    "UAT-SUITE-ACCESS-MAP-ENTER-PERF": {
+      "dir": "access-map-enter-perf",
+      "faces": [
+        "webui",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证访问关系图进入时延与同键单飞存活；问询热路径时延归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-ADMIN-AUDIT-TURNS-FIRST-PAGE": {
+      "dir": "admin-audit-turns-first-page",
+      "faces": [
+        "webui",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证访问日志问询第一页打开与侧栏解耦；问询热路径时延归 UAT-MIP"
+      }
+    },
     "UAT-SUITE-ADMIN-LIST-FIRST-PAGE": {
       "dir": "admin-list-first-page",
       "faces": [
