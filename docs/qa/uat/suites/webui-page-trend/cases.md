@@ -23,7 +23,7 @@
 1. `npm run perf:page-trend`（默认 20 轮）。
 2. 序列覆盖：每个侧栏 `to` 的 `document-load` 与 `spa-return`；`/overview` 的 `spa-return` 先开 `/admin/version` 再点回；清单里全部 `measure` tab 键（含 5 个时间范围 tablist）；角色／Agent／语义表详情 Tab。
 3. `document-load` 用新文档 timeOrigin（不得出现旧文档减新文档的负值或异常结构）；`apiMs` 与 `primaryReadyMs` 分列；`responseEnd=0` 的请求不计入。
-4. `guardViolations` 为空（除两条 ui-usage 遥测 POST 外无业务写方法）。
+4. `guardViolations` 为空（D13：无创建／修改／删除业务对象的写方法；进页连通探测、行级策略只读预览／模板 batch、以及 `dryRun: true` 语义表预览按 Spec SC-07 放行）。
 5. 汇总含 n／min／avg／p50／p95／p99／max 与原始毫秒；预热 1 轮不进 n。
 
 通过：序列齐全、口径成立、`failures=0`；缺序列或出现业务写方法即 FAIL。

@@ -4,15 +4,15 @@
 |---|---|
 | 文档名称 | UAT-SUITE-SEMANTIC-PUBLISH-EXECUTION |
 | 文档类型 | Test Report |
-| 版本 | v0.4 |
+| 版本 | v0.6 |
 | 撰写日期 | 2026-12-01 |
 | 撰写人 | Cursor Grok 4.7 |
 | Suite ID | `UAT-SUITE-SEMANTIC-PUBLISH-EXECUTION` |
 | 总账 | REQ-0148 |
 | 关联 | [Spec](../../../../specs/lucy-20261201-semantic-publish-execution-reload-spec.md) · [Plan](../../../../plans/lucy-20261201-semantic-publish-execution-reload-plan.md) · [用例](cases.md) · [夹具](fixtures.md) |
 | 环境 | 本机 Docker **`target-3m`**。开跑前 `npm run uat:scale-baseline:check:target-3m` 退出码 0。容器 CPU ≤ 2 核、内存 ≤ 2Gi。伴随 `stability-sentinel.mjs --mode=gate`。lean 与未达 `target-3m` 的 scale 不能主张通过 |
-| 测试台 | [INDEX](../../INDEX.md)。尚无跑次 |
-| 结果 | NOT RUN |
+| 测试台 | [INDEX](../../INDEX.md)。[2026-12-01-cursor-spx-r3-spx07-bakein](runs/2026-12-01-cursor-spx-r3-spx07-bakein.md) |
+| 结果 | **FAIL**（2026-12-01 SPX-07 bake-in。R0／01／02／03／07 PASS；04／06 FAIL；05 BLOCKED） |
 
 ## 判定
 
@@ -38,4 +38,7 @@
 
 ## 跑次
 
-尚无。登记不等于执行。
+- [2026-12-01-cursor-spx-r0-07.md](runs/2026-12-01-cursor-spx-r0-07.md) — **FAIL**
+- [2026-12-01-cursor-spx-r1-after-fix.md](runs/2026-12-01-cursor-spx-r1-after-fix.md) — **FAIL**（读回修复后复跑）
+- [2026-12-01-cursor-spx-r2-after-bakein.md](runs/2026-12-01-cursor-spx-r2-after-bakein.md) — **FAIL**（WPT-03 结束后 bake-in；SPX-02 窗内 503 对齐 PASS）
+- [2026-12-01-cursor-spx-r3-spx07-bakein.md](runs/2026-12-01-cursor-spx-r3-spx07-bakein.md) — **FAIL**（SPX-07 settle/defs bake-in；07 PASS；04／05／06 仍挡）

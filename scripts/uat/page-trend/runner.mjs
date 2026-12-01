@@ -29,11 +29,37 @@ export const EXCLUDED_API_PATHS = [
   "/api/admin/ui-usage/catalog-navigation-event"
 ];
 
-/** 只读方法守卫（D13/SC-07 只读半边）：放行 GET、HEAD 与两条 ui-usage 遥测 POST。 */
-export function isDisallowedWrite(method, pathname) {
+/**
+ * 只读方法守卫（D13/SC-07 只读半边）。
+ * 放行：GET／HEAD；两条 ui-usage 遥测 POST；连接页进页连通探测（Spec 108
+ * `POST /api/connections/:id/test`，不改业务对象）；行级策略只读预览与模板
+ * batch 查询；语义表编辑器 `dryRun: true` 的预览 PUT／POST（body 必带）。
+ * 其余 POST／PUT／PATCH／DELETE 判失败。
+ */
+export function isDisallowedWrite(method, pathname, body) {
   const verb = method.toUpperCase();
   if (verb === "GET" || verb === "HEAD") return false;
   if (verb === "POST" && (pathname === "/api/admin/ui-usage/page-view" || pathname === "/api/admin/ui-usage/catalog-navigation-event")) {
+    return false;
+  }
+  // Spec 108：连接概览进页并行连通探测，不创建／修改／删除业务对象。
+  if (verb === "POST" && /^\/api\/connections\/[^/]+\/test$/.test(pathname)) {
+    return false;
+  }
+  // 行级策略最终约束预览与模板 batch 查询：合同写明只读，不落盘。
+  if (
+    verb === "POST" &&
+    (pathname === "/api/admin/roles/preview-row-policy" || pathname === "/api/admin/row-policy/templates/batch")
+  ) {
+    return false;
+  }
+  // 语义表编辑器自动／手动预览：必须 dryRun=true，否则仍判写入。
+  if (
+    (verb === "PUT" || verb === "POST") &&
+    /^\/api\/sources\/[^/]+\/[^/]+\/[^/]+(?:\/import)?$/.test(pathname) &&
+    body &&
+    body.dryRun === true
+  ) {
     return false;
   }
   return true;
@@ -501,7 +527,13 @@ export async function main(argv = process.argv.slice(2)) {
         const url = new URL(request.url());
         if (url.origin !== options.base) return;
         if (!url.pathname.startsWith("/api/")) return;
-        if (isDisallowedWrite(request.method(), url.pathname)) {
+        let body;
+        try {
+          body = request.postDataJSON();
+        } catch {
+          body = undefined;
+        }
+        if (isDisallowedWrite(request.method(), url.pathname, body)) {
           guardViolations.push(`${request.method()} ${url.pathname}`);
         }
       } catch {

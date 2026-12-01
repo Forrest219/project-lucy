@@ -11,8 +11,8 @@
 | 总账 | REQ-0146 |
 | 关联 | [Spec](../../../../specs/lucy-20261201-webui-page-trend-spec.md) · [Plan](../../../../plans/lucy-20261201-webui-page-trend-plan.md) |
 | 环境 | 本机 Docker demo **lean**。真实前台 Chrome **1920×1080**，且 `document.visibilityState` 为 `visible`。浏览器 `primaryReadyMs` 与接口 `apiMs` 分列。凭据只走环境变量。报告同时记录工作树 `gitSha`、`worktreeGitDirty`、`/api/health` 的 `instanceGitSha` 与 `instanceGitDirty` |
-| 测试台 | [INDEX](../../INDEX.md)。尚无跑次 |
-| 结果 | NOT RUN |
+| 测试台 | [INDEX](../../INDEX.md)。跑次 [2026-12-01-cursor-wpt-r4](runs/2026-12-01-cursor-wpt-r4.md)（前跑 [r3](runs/2026-12-01-cursor-wpt-r3.md)） |
+| 结果 | **NOT PASS**（WPT-R0／01 **PASS**；WPT-02 seed 拒脏 **PASS**、baseline 晋升 **BLOCKED** dirty；WPT-03 **PASS** 五写模块各 n=20／failures=0。整套因晋升仍 BLOCKED 不得 PASS。≠ S5；≠ 可上线） |
 
 ## 判定
 
@@ -31,10 +31,13 @@
 | 用例 | 对应 | 所需证据 |
 |---|---|---|
 | WPT-R0 | D1、D3、D4、D19 | demo 健康、工作树 `gitSha` 与 `worktreeGitDirty`、`/api/health` 的 `instanceGitSha` 与 `instanceGitDirty`、档位 lean、前台视口 1920×1080 且页面可见、报告无口令 |
-| WPT-01 | SC-02、SC-04、SC-05、SC-07 | 只读命令覆盖每个侧栏入口的 `document-load` 与 `spa-return`（`/overview` 经 `/admin/version`），以及清单里每个 `measure` tab 键（含时间范围 tab，`ready` 见 D7）。浏览器与接口分列。`responseEnd` 为 0 的请求不进 `apiMs`。n＝20。除两条 ui-usage 遥测 POST 外无业务写方法 |
+| WPT-01 | SC-02、SC-04、SC-05、SC-07 | 只读命令覆盖每个侧栏入口的 `document-load` 与 `spa-return`（`/overview` 经 `/admin/version`），以及清单里每个 `measure` tab 键（含时间范围 tab，`ready` 见 D7）。浏览器与接口分列。`responseEnd` 为 0 的请求不进 `apiMs`。n＝20。无创建／修改／删除业务对象的写方法（进页连通探测、行级策略只读预览／模板 batch、`dryRun: true` 语义表预览按 Spec SC-07 放行） |
 | WPT-02 | SC-06、SC-08 | 首次晋升为 `baseline-seed`，`LATEST` 指向该目录而不是第二份报告。再跑一次后，浏览器 p95 有 `pass`、`warn`、`skip`、`new-series` 或 `removed-series`。档位或计数快照不同时整份为 `skip` 且没有 `warn`。无头、过滤、有失败、工作树脏或实例 `gitSha` 不一致的跑次被 `seed` 拒绝。`index.jsonl` 增加对应行 |
 | WPT-03 | SC-07、D14 | 五条写操作各自创建 `uat_wpt_` 对象并完成多轮。计数快照采在夹具创建之前。加表、加工具使用 `names` 模式的专用角色。每轮清理后读回状态与跑前一致。连接清理等待 `execution.reload.state` 不为 `running`，并等本轮引起的 `reload_required` 结束。`LUCY_PAGE_TREND_FAIL_CLEANUP=1` 时命令非零退出且不进入下一轮。缺候选表或工具记失败，不记 `skip` |
 
 ## 跑次
 
-尚无。登记不等于执行。
+| 跑次 | 结果 |
+|---|---|
+| [2026-12-01-cursor-wpt-r4](runs/2026-12-01-cursor-wpt-r4.md) | **NOT PASS**（R0／01 PASS；02 seed-gate refuse dirty PASS、晋升 BLOCKED；03 **PASS**）。只读沿用 `inbox/webui-page-trends/20261201-173348-63ed5f9/report.json`；写操作 `inbox/webui-page-trends/writes-r4-20261201-190544/report.json` |
+| [2026-12-01-cursor-wpt-r3](runs/2026-12-01-cursor-wpt-r3.md) | **NOT PASS**（R0／01 PASS；02 seed-gate refuse dirty PASS、晋升 BLOCKED；03 FAIL `write-agent-create` n=0）。写操作 `inbox/webui-page-trends/writes-20261201-173453-pending/report.json` |

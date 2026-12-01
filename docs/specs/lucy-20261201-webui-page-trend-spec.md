@@ -111,7 +111,7 @@ Tab 在所属页面就绪之后按 tab 键点击。计时从点击到该 Tab 自
 
 `apiMs` 见 D18。它有同样的汇总字段，但样本不含 `null`。`apiCount` 按轮保留。相对警告只读浏览器 `primaryReadyMs` 的 p95。
 
-只读跑次在登录之后监听同源 `/api/`。放行 `GET`、`HEAD`，以及 POST `/api/admin/ui-usage/page-view` 与 POST `/api/admin/ui-usage/catalog-navigation-event`。其余 POST、PUT、PATCH、DELETE 判本轮失败。这个守卫是方法监听，不拿来计算 `apiMs`。
+只读跑次在登录之后监听同源 `/api/`。放行：`GET`、`HEAD`；POST `/api/admin/ui-usage/page-view` 与 POST `/api/admin/ui-usage/catalog-navigation-event`；连接概览进页连通探测 `POST /api/connections/:id/test`（Spec 108，不改业务对象）；行级策略只读预览 `POST /api/admin/roles/preview-row-policy` 与模板 batch 查询 `POST /api/admin/row-policy/templates/batch`；语义表编辑器带 `dryRun: true` 的预览 `PUT`／`POST /api/sources/...`（请求体必须含 `dryRun: true`，否则仍判写入）。其余 POST、PUT、PATCH、DELETE 判本轮失败。这个守卫服务 D13（不创建／修改／删除业务对象），不拿来计算 `apiMs`。
 
 小报告至少包含：`schema` 为 `lucy-webui-page-trend/v1`、工作树 `gitSha`、`worktreeGitDirty`、`instanceGitSha`、`instanceGitDirty`、档位、角色数、Agent 数、已启用表数、`headless`、`filtered`、`failures`、WebUI 地址、视口、轮数、每条序列的汇总和原始毫秒、序列级 `empty`、相对判定。不含口令、Cookie、令牌。
 
@@ -165,7 +165,7 @@ Tab 在所属页面就绪之后按 tab 键点击。计时从点击到该 Tab 自
 | SC-04 | 只读跑次对每个认领页面写出 `document-load` 与 `spa-return`，对每个 `measure` 的 tab 键写出一条 `tab` 序列，不按 tablist 合并。`document-load` 使用新文档 `timeOrigin`。预热不进统计，预热超时只进 `warmupFailures`。默认 n＝20，且每轮 `visibilityState` 为 `visible`。汇总含 n、min、avg、p50、p95、p99、max 和原始数组 | 单测＋测试台 WPT-01 |
 | SC-05 | 同一轮有 `primaryReadyMs`、`apiMs`（数字或 `null`）和 `apiCount`。`apiMs` 只含 D18 的请求，单次耗时是 `responseEnd - requestStart`，`responseEnd` 为 0 的请求不计入，0 条为 `null` 且不进接口分位。对比键是浏览器 p95。单测证明把 `apiMs` 写进对比键会被拒绝 | 单测 |
 | SC-06 | 无上一份正式报告时判定为 `baseline-seed`。p95 变慢超过 20% 且超过 50ms 为 `warn`，退出码仍为 0。只超过一边为 `pass`。上一份 p95 为 0 或缺失、空态标志不同、序列 `empty` 为 `mixed`，该序列为 `skip`。档位或三项计数快照不同时整份比较为 `skip`，且不产生 `warn`。仅一侧存在的序列为 `new-series` 或 `removed-series` | 单测 |
-| SC-07 | `perf:page-trend` 除 D18 列出的两条遥测 POST 外，不发出 POST、PUT、PATCH、DELETE。`perf:page-trend:writes` 五条都自建 `uat_wpt_` 对象；加表与加工具为 `names` 模式；每轮清理读回成功后才开始下一轮；缺候选表或工具记失败。`LUCY_PAGE_TREND_FAIL_CLEANUP=1` 时进程非零退出且不再跑后续轮次 | 单测＋测试台 WPT-03 |
+| SC-07 | `perf:page-trend` 不发出会创建／修改／删除业务对象的 POST、PUT、PATCH、DELETE。除 D18 两条遥测 POST 外，仅放行：连接进页探测 `POST /api/connections/:id/test`、行级策略只读预览与模板 batch、以及 body 含 `dryRun: true` 的语义表预览写入动词。`perf:page-trend:writes` 五条都自建 `uat_wpt_` 对象；加表与加工具为 `names` 模式；每轮清理读回成功后才开始下一轮；缺候选表或工具记失败。`LUCY_PAGE_TREND_FAIL_CLEANUP=1` 时进程非零退出且不再跑后续轮次 | 单测＋测试台 WPT-03 |
 | SC-08 | `seed` 拒绝 `headless`、`filtered`、`failures > 0`、`worktreeGitDirty` 为真，以及 `instanceGitSha` 与工作树 `gitSha` 不一致。写入 git 的小报告含 D19 的指纹字段与原始毫秒数组，不含口令字段。`LATEST` 是符号链接或单行目录名。`index.jsonl` 增加一行。大体积 trace 仍留在 `inbox/` | 单测 |
 | SC-09 | 本条实现 diff 不改 `webui/src` 与 `webui/server` 的产品行为。`perf:entry` 与 `perf:release-baseline` 脚本入口仍在 | 实现 diff |
 | SC-10 | nearest-rank：n＝20 时 p95 是排序后第 19 个，p99 等于 max；n＝100 时 p99 是第 99 个。avg 等于算术平均 | 单测 |

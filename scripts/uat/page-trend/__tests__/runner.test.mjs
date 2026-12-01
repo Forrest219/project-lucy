@@ -49,14 +49,20 @@ test("D18 pickApiTimings：0 条记 null，且排除路径清单正确", () => {
   assert.deepEqual(EXCLUDED_API_PATHS, ["/api/livez", "/api/admin/ui-usage/page-view", "/api/admin/ui-usage/catalog-navigation-event"]);
 });
 
-test("SC-07 只读守卫：GET/HEAD 与两条 ui-usage POST 放行；其余 POST/PUT/PATCH/DELETE 判失败", () => {
+test("SC-07 只读守卫：GET/HEAD、遥测、进页探测与 dryRun 预览放行；真实写入判失败", () => {
   assert.equal(isDisallowedWrite("GET", "/api/admin/roles"), false);
   assert.equal(isDisallowedWrite("head", "/api/health"), false);
   assert.equal(isDisallowedWrite("POST", "/api/admin/ui-usage/page-view"), false);
   assert.equal(isDisallowedWrite("POST", "/api/admin/ui-usage/catalog-navigation-event"), false);
+  assert.equal(isDisallowedWrite("POST", "/api/connections/demo-mysql/test"), false);
+  assert.equal(isDisallowedWrite("POST", "/api/admin/roles/preview-row-policy"), false);
+  assert.equal(isDisallowedWrite("POST", "/api/admin/row-policy/templates/batch"), false);
+  assert.equal(isDisallowedWrite("PUT", "/api/sources/a/b/c", { dryRun: true, patch: {} }), false);
+  assert.equal(isDisallowedWrite("POST", "/api/sources/a/b/c/import", { dryRun: true, yaml: "x" }), false);
   assert.equal(isDisallowedWrite("POST", "/api/admin/roles"), true);
   assert.equal(isDisallowedWrite("POST", "/api/connections"), true);
   assert.equal(isDisallowedWrite("PUT", "/api/sources/a/b/c"), true);
+  assert.equal(isDisallowedWrite("PUT", "/api/sources/a/b/c", { dryRun: false, patch: {} }), true);
   assert.equal(isDisallowedWrite("PATCH", "/api/admin/roles/x"), true);
   assert.equal(isDisallowedWrite("DELETE", "/api/admin/agents/y"), true);
 });

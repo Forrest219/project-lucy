@@ -474,6 +474,32 @@ type UpstreamToolCall =
   | { ok: true; payload: unknown }
   | { ok: false; kind: "unavailable" | "error"; detail: string };
 
+/** Lucy-facing MCP tool names that the upstream daemon exposes under KTX names. */
+const DIRECT_UPSTREAM_TOOL_ALIASES: Record<string, string> = {
+  lucy_read_source: "sl_read_source",
+  lucy_query: "sl_query"
+};
+
+/** REQ-0148 — map Lucy wrapper tool names to direct upstream KTX tools. */
+export function resolveDirectUpstreamToolName(toolName: string): string {
+  return DIRECT_UPSTREAM_TOOL_ALIASES[toolName] ?? toolName;
+}
+
+async function resolveKtxInternalToken(): Promise<string | undefined> {
+  const fromEnv =
+    process.env.KTX_INTERNAL_TOKEN?.trim() || process.env.KTX_MCP_TOKEN?.trim();
+  if (fromEnv) return fromEnv;
+  const root = process.env.KTX_PROJECT_ROOT?.trim();
+  if (!root) return undefined;
+  try {
+    const text = await readFile(path.join(root, ".ktx-ui", "ktx-internal-token"), "utf8");
+    const token = text.trim();
+    return token || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Call one read-only tool on the resident KTX MCP upstream. This talks to the
  * daemon DIRECTLY (not through the Lucy proxy): the proxy answers
@@ -498,8 +524,9 @@ export async function callUpstreamTool(
       "content-type": "application/json",
       accept: "application/json, text/event-stream"
     };
-    const token = process.env.KTX_INTERNAL_TOKEN?.trim();
+    const token = await resolveKtxInternalToken();
     if (token) headers.authorization = `Bearer ${token}`;
+    const upstreamTool = resolveDirectUpstreamToolName(toolName);
     const endpoint = upstreamEndpoint().url;
     const post = (body: unknown, sessionId?: string) => fetch(endpoint, {
       method: "POST",
@@ -546,7 +573,7 @@ export async function callUpstreamTool(
         jsonrpc: "2.0",
         id: "lucy-reload-verify-call",
         method: "tools/call",
-        params: { name: toolName, arguments: args }
+        params: { name: upstreamTool, arguments: args }
       },
       sessionId
     );

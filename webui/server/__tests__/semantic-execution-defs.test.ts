@@ -11,11 +11,14 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { mkdir, writeFile } from "node:fs/promises";
 import {
   computeSemanticExecutionSets,
   extractManifestTableDefinitions,
   extractOverlayDefinitions,
   extractReadbackMeasures,
+  independentOverlayCoversAccepted,
+  readOverlayMeasuresFromDisk,
   readbackCoversAccepted,
   SEMANTIC_EXECUTION_DESCRIBED_LIMIT,
   type SemanticExecutionFileText
@@ -126,6 +129,33 @@ describe("semantic execution definition sets", () => {
     expect(sets.acceptedBySource["conn1/t_00022"]?.map((m) => m.name)).toEqual(["uat_spx_manifest_only"]);
   });
 
+  it("单数 description 字段的纯描述变更进 described（SPX-07 scale Manifest）", () => {
+    const beforeText = [
+      "tables:",
+      "  t_00022:",
+      "    table: db.t1",
+      "    description: 旧描述",
+      "    measures:",
+      "      - name: uat_spx_manifest_only",
+      '        expr: "sum(c1)"'
+    ].join("\n");
+    const afterText = [
+      "tables:",
+      "  t_00022:",
+      "    table: db.t1",
+      "    description: 新描述 SPX07-MARK",
+      "    measures:",
+      "      - name: uat_spx_manifest_only",
+      '        expr: "sum(c1)"'
+    ].join("\n");
+    const sets = computeSemanticExecutionSets(
+      [{ targetPath: "semantic-layer/conn1/_schema/public.yaml", text: beforeText }],
+      [{ targetPath: "semantic-layer/conn1/_schema/public.yaml", text: afterText }]
+    );
+    expect(sets.changed).toEqual([]);
+    expect(sets.described).toEqual(["conn1/t_00022"]);
+  });
+
   it("纯描述变更超过 32 个时截断并置 readbackTruncated", () => {
     const before: SemanticExecutionFileText[] = [];
     const after: SemanticExecutionFileText[] = [];
@@ -159,6 +189,52 @@ describe("readback comparison", () => {
     expect(readbackCoversAccepted([], accepted)).toBe(false);
   });
 
+  it("SC-07: 独立源文件缺接受度量 → 不得确认（即使读回另有来源）", () => {
+    const accepted = [{ name: "uat_spx_manifest_only", expr: "sum(c1)", filter: "" }];
+    expect(independentOverlayCoversAccepted([], accepted)).toBe(false);
+    expect(
+      independentOverlayCoversAccepted(
+        [{ name: "uat_spx_manifest_only", expr: "sum(c1)", filter: "" }],
+        accepted
+      )
+    ).toBe(true);
+  });
+
+  it("SC-07: 盘面只读独立源文件，不把 Manifest 度量算进 overlay", async () => {
+    const connDir = path.join(projectRoot, "semantic-layer", "conn1");
+    await mkdir(path.join(connDir, "_schema"), { recursive: true });
+    await writeFile(
+      path.join(connDir, "_schema", "public.yaml"),
+      manifestYaml("t_00022", [["uat_spx_manifest_only", "sum(c1)", ""]]),
+      "utf8"
+    );
+    // 无独立源文件：overlay 为空
+    const missing = await readOverlayMeasuresFromDisk(projectRoot, ["conn1/t_00022"]);
+    expect(missing["conn1/t_00022"]).toEqual([]);
+    expect(independentOverlayCoversAccepted(missing["conn1/t_00022"] ?? [], [
+      { name: "uat_spx_manifest_only", expr: "sum(c1)", filter: "" }
+    ])).toBe(false);
+
+    await writeFile(
+      path.join(connDir, "t_00022.yaml"),
+      [
+        "table: db.t1",
+        "measures:",
+        "  - name: uat_spx_manifest_only",
+        '    expr: "sum(c1)"',
+        ""
+      ].join("\n"),
+      "utf8"
+    );
+    const present = await readOverlayMeasuresFromDisk(projectRoot, ["conn1/t_00022"]);
+    expect(present["conn1/t_00022"]?.map((m) => m.name)).toEqual(["uat_spx_manifest_only"]);
+    expect(
+      independentOverlayCoversAccepted(present["conn1/t_00022"] ?? [], [
+        { name: "uat_spx_manifest_only", expr: "sum(c1)", filter: "" }
+      ])
+    ).toBe(true);
+  });
+
   it("读回载荷宽容解析：任意层级里的 measures 数组都参与", () => {
     const payload = {
       sourceName: "t_00021",
@@ -174,6 +250,24 @@ describe("readback comparison", () => {
     };
     expect(extractReadbackMeasures(payload)).toEqual([
       { name: "m1", expr: "count(*)", filter: '"x"' }
+    ]);
+  });
+
+  it("读回载荷解析 KTX sl_read_source 的 yaml 正文（独立源文件）", () => {
+    const payload = {
+      sourceName: "t_00021",
+      yaml: [
+        "name: t_00021",
+        "table: uat_scale_mysql.t_00021",
+        "measures:",
+        "  - name: uat_spx_headcount",
+        '    expr: "sum(c1)"',
+        '    filter: "c0 > 0"',
+        ""
+      ].join("\n")
+    };
+    expect(extractReadbackMeasures(payload)).toEqual([
+      { name: "uat_spx_headcount", expr: "sum(c1)", filter: '"c0 > 0"' }
     ]);
   });
 });

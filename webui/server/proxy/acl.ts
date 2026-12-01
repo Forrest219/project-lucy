@@ -3788,28 +3788,19 @@ export async function resolveAdmissionSubject(
   return { ok: true, subject: { roleIds: [], legacyDirectAllow: true } };
 }
 
-/** REQ-030-012 — SourceMap → field-exposure lookup (same committed map as ACL). */
+/**
+ * REQ-030-012 — SourceMap → field-exposure lookup (same committed map as ACL).
+ * REQ-0148 — must share resolveSourceEntry so physical tables from extractTables
+ * (e.g. uat_scale_mysql.t_00022) still resolve to logical sourceName for
+ * SEMANTIC_EXECUTION_STALE. Matching sourceName-only let armed gates miss and
+ * fall through to KTX "not a pre-defined measure" / row_policy denials.
+ */
 function sourceMapLookup(state: SourceMapState | undefined): SourceMapLookup {
   if (!state) return {};
   return {
     resolveSource(sourceName: string, connectionId?: string) {
-      const normalized = normalizeRef(sourceName);
-      if (!normalized) return null;
-      if (connectionId) {
-        const scoped = state.forward.get(forwardSourceKey(connectionId, normalized));
-        if (scoped) {
-          return {
-            connectionId: scoped.connectionId,
-            schema: scoped.schema,
-            sourceName: scoped.sourceName
-          };
-        }
-      }
-      const matches = [...state.forward.values()].filter(
-        (entry) => normalizeRef(entry.sourceName) === normalized
-      );
-      if (matches.length !== 1) return null;
-      const entry = matches[0]!;
+      const entry = resolveSourceEntry(sourceName, state, connectionId);
+      if (!entry) return null;
       return {
         connectionId: entry.connectionId,
         schema: entry.schema,
