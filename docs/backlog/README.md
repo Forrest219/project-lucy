@@ -22,6 +22,10 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0145 | — | 需求 | P1（不入既有核心分母） | 治理列表第一页打开 | S3｜ | — | [正文](entries/REQ-0145-admin-list-first-page.md) · [Spec](../specs/lucy-20261201-admin-list-first-page-spec.md) · [Plan](../plans/lucy-20261201-admin-list-first-page-plan.md) · [UAT](../qa/uat/suites/admin-list-first-page/suite.md) |
+| REQ-0144 | — | 需求 | P1（不入既有核心分母） | 配置写入在途限额 | S1｜ | — | [正文](entries/REQ-0144-config-write-admission.md) · [Spec](../specs/lucy-20261201-config-write-admission-spec.md) · [Plan](../plans/lucy-20261201-config-write-admission-plan.md) · [UAT](../qa/uat/suites/config-write-admission/suite.md) |
+| REQ-0143 | — | 事故修复 | P0（建议，不入既有核心分母） | 授权写入不拖死进程 | S1｜ | — | [正文](entries/REQ-0143-authorization-write-liveness.md) · [Spec](../specs/lucy-20261201-authorization-write-liveness-spec.md) · [Plan](../plans/lucy-20261201-authorization-write-liveness-plan.md) · [UAT](../qa/uat/suites/authorization-write-liveness/suite.md) |
+| REQ-0142 | — | 需求 | P0 | 去除敏感表硬编码与全域元数据门禁重构（阶段一） | S5｜ | — | [正文](entries/REQ-0142-unhardcode-sensitive-tables-and-unscoped-meta-gate.md) · [Spec](../specs/lucy-20261201-unhardcode-sensitive-tables-and-unscoped-meta-gate-spec.md) · [UAT](../qa/uat/suites/unhardcode-meta-gate/runs/2026-12-01-umg-01-02.md) · [收口](../reviews/2026-12-01-req0142-s5-closure-record.md) |
 | REQ-0141 | — | 事故修复 | P0（建议，不入既有核心分母） | 角色权限保存期间的主路径可用性与自愈归因 | S3｜ | — | [正文](entries/REQ-0141-role-save-resilience.md) · [Spec](../specs/lucy-20261130-role-save-resilience-spec.md) · [Plan](../plans/lucy-20261130-role-save-resilience-plan.md) |
 | REQ-0140 | — | 需求 | P2 | 数据库接入工作流与 UI 体验升级（对标 Genloop 探查） | S1｜ | — | [正文](entries/REQ-0140-database-connection-onboarding-ux.md) |
 | REQ-0139 | — | 需求 | P2 | 状态外置（PostgreSQL）、控制面/数据面多副本分离与 KTX 引擎池化（条件触发，暂缓开发） | S1｜ | — | [正文](entries/REQ-0139-state-externalization-and-multi-replica-ha.md) |
