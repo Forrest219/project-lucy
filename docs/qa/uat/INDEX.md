@@ -8,6 +8,7 @@
 
 | Suite | 总账 ID | 路径 | 必做环境 | 最近跑次 | 结果 |
 |---|---|---|---|---|---|
+| `UAT-SUITE-WEBUI-PAGE-TREND` | **REQ-0146** | [suites/webui-page-trend](suites/webui-page-trend/suite.md) | 本机 Docker demo **lean**。真实前台 Chrome 1920×1080，且页面可见。浏览器 `primaryReadyMs` 与接口 `apiMs` 分列。默认预热 1 轮后再测 20 轮 | — | **NOT RUN**（套件 v1.0。开发台 **S4**，开发授权已获得（2026-12-01），实现已落地。只验接口耗时不算通过。≠ 功能合同收口；≠ 可上线） |
 | `UAT-SUITE-ADMIN-LIST-FIRST-PAGE` | **REQ-0145** | [suites/admin-list-first-page](suites/admin-list-first-page/suite.md) | 本机 Docker **规模档**（至少 500 Agent、1500 Token、200 正式角色、2000 张授权表）。真实前台 Chrome 1920×1080。浏览器耗时与接口耗时分列。ALP-08 含一次已授权 MCP 问数。lean 与腾讯云小数据不能主张通过 | — | **NOT RUN**（套件已登记。开发台 **S3**。只验接口行数不算通过。≠ 功能合同收口；≠ 可上线） |
 | `UAT-SUITE-CONFIG-WRITE-ADMISSION` | **REQ-0144** | [suites/config-write-admission](suites/config-write-admission/suite.md) | 本机 Docker **lean**。挂起写入制造并发。CWA-05 真实前台浏览器，计时与 API 分列。CWA-04 含一次已授权 MCP 问数 | — | **NOT RUN**（套件已登记。开发台 **S1**。只验拒绝不算通过。≠ 功能合同收口；≠ 可上线） |
 | `UAT-SUITE-AUTHORIZATION-WRITE-LIVENESS` | **REQ-0143** | [suites/authorization-write-liveness](suites/authorization-write-liveness/suite.md) | 本机 Docker **规模档**（至少 500 Agent、一角色被该批引用、至少 1400 张已启用表；有 `target-3m` 用更严档）。真实前台 Chrome，计时与 API 分列。纯 MCP。lean 不能主张通过 | — | **NOT RUN**（套件 v0.2 已修订。开发台 **S1**。503 后重试成功记失败。含撤权与假死注入。≠ 功能合同收口；≠ 可上线） |

@@ -4,6 +4,7 @@ This directory stores repository-level implementation plans that are not scoped 
 
 | Plan | Purpose |
 |---|---|
+| [WebUI 页面趋势基线 Plan](lucy-20261201-webui-page-trend-plan.md) | REQ-0146，S4｜v1.0。终稿已确权（2026-12-01）。开发授权已获得（委托人 2026-12-01 以 Claude Code 开发提示词授权）。实现已落地。测试台 NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261201-webui-page-trend-spec.md) · [场景 UAT](../qa/uat/suites/webui-page-trend/suite.md)。 |
 | [治理列表第一页打开 Plan](lucy-20261201-admin-list-first-page-plan.md) | REQ-0145，S3｜v1.0。终稿已确权；开发授权已获得（委托人 2026-12-01 明示「授权」）。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261201-admin-list-first-page-spec.md) · [场景 UAT](../qa/uat/suites/admin-list-first-page/suite.md)。 |
 | [配置写入在途限额 Plan](lucy-20261201-config-write-admission-plan.md) | REQ-0144，S1｜v0.1 草案。终稿未确权。未获开发授权。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261201-config-write-admission-spec.md) · [场景 UAT](../qa/uat/suites/config-write-admission/suite.md)。 |
 | [授权写入不拖死进程 Plan](lucy-20261201-authorization-write-liveness-plan.md) | REQ-0143，S1｜v0.2 修订草案。终稿未确权。未获开发授权。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261201-authorization-write-liveness-spec.md) · [场景 UAT](../qa/uat/suites/authorization-write-liveness/suite.md)。 |

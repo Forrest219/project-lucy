@@ -1,0 +1,161 @@
+{
+  "comment": "REQ-0146 D7/SC-03：webui/src 里每个含 role=\"tab\" 的源文件、其中每个 tablist 一行。键为「源文件 + tablist 稳定键」（aria-label 优先，其次 data-testid，都没有时用手工稳定键）。mode=measure 的行带 owner（页面行）或 detailOf（详情行）标明归属；要测行内全部 tab 键；mode=deferred 的行 reason 非空且不产生序列。时间范围 tab（统计时间窗／统计窗口／时间窗口）全部 measure。动态 tab（tabsFor 等）按 tab 键登记，不按 JSX 出现次数。select 面向页内轮询：CSS 或 xpath: 前缀，不用 Playwright 专属语法。",
+  "rows": [
+    {
+      "source": "webui/src/pages/ops/CallMonitor.tsx",
+      "tablist": "时间窗口",
+      "mode": "measure",
+      "owner": "/ops/calls",
+      "tabs": [
+        { "key": "1h", "select": "[data-testid=call-monitor-range-1h]" },
+        { "key": "24h", "select": "[data-testid=call-monitor-range-24h]" },
+        { "key": "7d", "select": "[data-testid=call-monitor-range-7d]" },
+        { "key": "30d", "select": "[data-testid=call-monitor-range-30d]" }
+      ]
+    },
+    {
+      "source": "webui/src/pages/admin/AgentList.tsx",
+      "tablist": "统计时间窗",
+      "mode": "measure",
+      "owner": "/admin/agents",
+      "tabs": [
+        { "key": "7d", "select": "[data-testid=agent-stats-range-7d]" },
+        { "key": "14d", "select": "[data-testid=agent-stats-range-14d]" },
+        { "key": "30d", "select": "[data-testid=agent-stats-range-30d]" }
+      ]
+    },
+    {
+      "source": "webui/src/pages/admin/GovernanceOverview.tsx",
+      "tablist": "时间窗口",
+      "mode": "measure",
+      "owner": "/admin/usage",
+      "tabs": [
+        { "key": "24h", "select": "[data-testid=governance-window-24h]" },
+        { "key": "168h", "select": "[data-testid=governance-window-7d]" }
+      ]
+    },
+    {
+      "source": "webui/src/pages/admin/GovernanceOverview.tsx",
+      "tablist": "使用视图",
+      "mode": "measure",
+      "owner": "/admin/usage",
+      "tabs": [
+        { "key": "access", "select": "[data-testid=governance-view-access]" },
+        { "key": "interface", "select": "[data-testid=governance-view-interface]" }
+      ]
+    },
+    {
+      "source": "webui/src/pages/admin/AccessMap.tsx",
+      "tablist": "统计窗口",
+      "mode": "measure",
+      "owner": "/admin/access-map",
+      "tabs": [
+        { "key": "24h", "select": "xpath://div[@data-testid='access-map-window']//button[normalize-space()='近 24 小时']" },
+        { "key": "168h", "select": "xpath://div[@data-testid='access-map-window']//button[normalize-space()='近 7 天']" },
+        { "key": "720h", "select": "xpath://div[@data-testid='access-map-window']//button[normalize-space()='近 30 天']" }
+      ]
+    },
+    {
+      "source": "webui/src/pages/admin/AccessMap.tsx",
+      "tablist": "访问关系图视图",
+      "mode": "measure",
+      "owner": "/admin/access-map",
+      "tabs": [
+        { "key": "map", "select": "[data-testid=access-map-view-map]" },
+        { "key": "table", "select": "[data-testid=access-map-view-table]" }
+      ]
+    },
+    {
+      "source": "webui/src/pages/admin/Audit.tsx",
+      "tablist": "访问日志视图",
+      "mode": "measure",
+      "owner": "/admin/audit",
+      "tabs": [
+        { "key": "turns", "select": "[data-testid=audit-tab-turns]" },
+        { "key": "calls", "select": "[data-testid=audit-tab-calls]" }
+      ]
+    },
+    {
+      "source": "webui/src/pages/eval/Monitor.tsx",
+      "tablist": "时间窗口",
+      "mode": "measure",
+      "owner": "/eval/monitor",
+      "tabs": [
+        { "key": "7d", "select": "xpath://div[@role='tablist'][@aria-label='时间窗口']//button[normalize-space()='7d']" },
+        { "key": "30d", "select": "xpath://div[@role='tablist'][@aria-label='时间窗口']//button[normalize-space()='30d']" },
+        { "key": "90d", "select": "xpath://div[@role='tablist'][@aria-label='时间窗口']//button[normalize-space()='90d']" }
+      ]
+    },
+    {
+      "source": "webui/src/pages/admin/NewToken.tsx",
+      "tablist": "客户端接入配置",
+      "mode": "deferred",
+      "reason": "该 tablist 位于 Agent／Token 签发页（/admin/tokens/new 与 /admin/agents/:id/tokens/new），须先经签发流程进入；v1 只测页面级序列，签发流程延期。",
+      "tabs": [
+        { "key": "hermes" },
+        { "key": "claude-code" },
+        { "key": "codex" },
+        { "key": "generic" }
+      ]
+    },
+    {
+      "source": "webui/src/components/WikiEditView.tsx",
+      "tablist": "wiki-edit-tab-toggle",
+      "mode": "deferred",
+      "reason": "该 tablist 只在 Wiki 编辑视图（打开某篇文档进入编辑）内部出现；v1 只测 /wiki 页面级序列，编辑态延期。",
+      "tabs": [
+        { "key": "markdown" },
+        { "key": "preview" }
+      ]
+    },
+    {
+      "source": "webui/src/pages/admin/RoleDetail.tsx",
+      "tablist": "Role 权限编辑面",
+      "mode": "measure",
+      "detailOf": "/admin/roles",
+      "tabs": [
+        { "key": "overview" },
+        { "key": "tables" },
+        { "key": "tools" },
+        { "key": "rowPolicy" },
+        { "key": "usage" }
+      ]
+    },
+    {
+      "source": "webui/src/pages/admin/AgentDetail.tsx",
+      "tablist": "agent-detail-tabbar",
+      "mode": "measure",
+      "detailOf": "/admin/agents",
+      "tabs": [
+        { "key": "info" },
+        { "key": "tokens" },
+        { "key": "permissions" },
+        { "key": "diff" }
+      ]
+    },
+    {
+      "source": "webui/src/pages/TableEditor.tsx",
+      "tablist": "在线编辑",
+      "mode": "measure",
+      "detailOf": "/catalog",
+      "tabs": [
+        { "key": "overview" },
+        { "key": "columns" },
+        { "key": "measures" },
+        { "key": "segments" },
+        { "key": "joins" }
+      ]
+    },
+    {
+      "source": "webui/src/pages/TableEditor.tsx",
+      "tablist": "变更详情视图",
+      "mode": "deferred",
+      "reason": "该 tablist 位于变更审阅面板，仅在有变更预览／导入流程中渲染；v1 不触发导入流程，延期。",
+      "tabs": [
+        { "key": "diff" },
+        { "key": "yaml" },
+        { "key": "validate" }
+      ]
+    }
+  ]
+}

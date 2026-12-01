@@ -22,6 +22,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0146 | — | 需求 | P1（不入既有核心分母） | WebUI 页面趋势基线 | S4｜ | — | [正文](entries/REQ-0146-webui-page-trend.md) · [Spec](../specs/lucy-20261201-webui-page-trend-spec.md) · [Plan](../plans/lucy-20261201-webui-page-trend-plan.md) · [UAT](../qa/uat/suites/webui-page-trend/suite.md) |
 | REQ-0145 | — | 需求 | P1（不入既有核心分母） | 治理列表第一页打开 | S3｜ | — | [正文](entries/REQ-0145-admin-list-first-page.md) · [Spec](../specs/lucy-20261201-admin-list-first-page-spec.md) · [Plan](../plans/lucy-20261201-admin-list-first-page-plan.md) · [UAT](../qa/uat/suites/admin-list-first-page/suite.md) |
 | REQ-0144 | — | 需求 | P1（不入既有核心分母） | 配置写入在途限额 | S1｜ | — | [正文](entries/REQ-0144-config-write-admission.md) · [Spec](../specs/lucy-20261201-config-write-admission-spec.md) · [Plan](../plans/lucy-20261201-config-write-admission-plan.md) · [UAT](../qa/uat/suites/config-write-admission/suite.md) |
 | REQ-0143 | — | 事故修复 | P0（建议，不入既有核心分母） | 授权写入不拖死进程 | S1｜ | — | [正文](entries/REQ-0143-authorization-write-liveness.md) · [Spec](../specs/lucy-20261201-authorization-write-liveness-spec.md) · [Plan](../plans/lucy-20261201-authorization-write-liveness-plan.md) · [UAT](../qa/uat/suites/authorization-write-liveness/suite.md) |

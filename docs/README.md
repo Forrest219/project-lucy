@@ -11,6 +11,7 @@
 
 | 子目录 | 内容 |
 |---|---|
+| [WebUI 页面趋势基线 Spec](specs/lucy-20261201-webui-page-trend-spec.md) | REQ-0146（P1，不入既有核心分母，测试基建）。S4｜v1.0。终稿已确权（2026-12-01）。开发授权已获得（委托人 2026-12-01 以 Claude Code 开发提示词授权）。实现已落地。测试台 NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[正文](backlog/entries/REQ-0146-webui-page-trend.md) · [Plan](plans/lucy-20261201-webui-page-trend-plan.md) · [场景 UAT](qa/uat/suites/webui-page-trend/suite.md)。 |
 | `governance/` | 开发治理、项目总览、发布/版本/测试门禁、约定 |
 | `backlog/` | **常青需求池（全仓唯一需求台 SOT）**：活跃池 [`backlog/README.md`](backlog/README.md)、归档池 [`backlog/archive.md`](backlog/archive.md) 与新需求正文 `backlog/entries/` |
 | `releases/` | 发版台账：每个已发布产品版本一份机器可读记录（版本 → tag → 提交 → 交付物摘要 → 门禁执行与未执行原因） |
