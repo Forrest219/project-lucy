@@ -7,7 +7,7 @@
 | 总账／需求 | **REQ-0133**（P0；冷编译／`lucy_catalog`／追踪分片清理三处长尾；**Phase A/B/C 独立出口**） |
 | 关联 Spec | [Spec v0.3-draft](../../../../specs/lucy-20261130-cold-start-catalog-tail-and-trace-purge-spec.md)（SC-01–SC-05） |
 | 授权与状态 | Spec 处于 `S1｜v0.3-draft`（未获开发授权）；INDEX＝**NOT RUN**。开发未落地、或缺 `target-3m`／55 万追踪行／慢盘断言（`REQ-0138`）时跑次记 `BLOCKED`，不得记 PASS；禁止用 Phase A 改善冒充 B／C 已交付 |
-| 必做环境 | 本机隔离 Docker（**强制 `target-3m` + ≥550,000 追踪行 + blkio 慢盘 + `CPU ≤ 2 核 / RAM ≤ 2Gi`**）＋Public MCP 对照＋`scripts/uat/stability-sentinel.mjs --mode=gate` |
+| 必做环境 | 本机隔离 Docker（**强制 `target-3m` + ≥550,000 追踪行 + blkio 慢盘 + `CPU ≤ 2 核 / RAM ≤ 2Gi`**）＋Public MCP 对照（问询热路径时延归 `UAT-MIP`）＋`scripts/uat/stability-sentinel.mjs --mode=gate` |
 | 剧本 | [cases.md](cases.md) · [fixtures.md](fixtures.md) · [runs/](runs/README.md) |
 
 ## 必做用例（按 Phase 记账）

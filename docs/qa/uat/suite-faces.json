@@ -15,6 +15,42 @@
         "reason": "本套件验证 ACL 全覆盖门禁与角色列表过滤，不问询时延；问询热路径归 UAT-MIP"
       }
     },
+    "UAT-SUITE-ADMIN-LIST-FIRST-PAGE": {
+      "dir": "admin-list-first-page",
+      "faces": [
+        "webui",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证治理列表第一页打开与压缩；问询热路径时延归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-CONFIG-WRITE-ADMISSION": {
+      "dir": "config-write-admission",
+      "faces": [
+        "webui",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证配置写入在途限额；问询热路径时延归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-AUTHORIZATION-WRITE-LIVENESS": {
+      "dir": "authorization-write-liveness",
+      "faces": [
+        "webui",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证授权写入过程存活与展示读；问询热路径时延归 UAT-MIP"
+      }
+    },
     "UAT-SUITE-ROLE-SAVE-RESILIENCE": {
       "dir": "role-save-resilience",
       "faces": [
