@@ -60,6 +60,123 @@ export const PUBLISH_SCAN_FILE_LIMIT = 5000;
 /** A single business file larger than this is reported as unreadable, not skipped. */
 export const PUBLISH_SCAN_FILE_BYTE_LIMIT = 8 * 1024 * 1024;
 
+// ─── File-level incremental digest cache (REQ-0156) ─────────────────────────
+//
+// REQ-0156: the read-only hot paths (`/api/diff-summary`, `/api/diff`,
+// `/api/publish-workbench/evidence`, `GET /api/semantic-assets/plans/:id`)
+// used to re-stat + re-read + re-hash EVERY accepted file on every call.
+// This cache reuses a per-file SHA-256 digest when the stat tuple is
+// unchanged. Correctness rules, in order of strictness:
+//   - A digest is reused ONLY when mtimeMs+ctimeMs+size+ino all match.
+//   - A file modified within RACY_WINDOW_MS of "now" is ALWAYS re-read —
+//     low-precision mounts (Docker bind mount 1s) can hide an equal-length
+//     overwrite behind an unchanged second-granularity mtime.
+//   - Failed reads never enter the cache; the scan still reports the problem,
+//     so an incomplete scan is never disguised as "no pending changes".
+//   - Write-adjacent paths (consumption capture, drift detection, reindex
+//     re-verification, manual reindex execution sets) MUST pass
+//     `bypassCache: true` — they re-read everything.
+//
+// The cache is single-process in-memory state. The outer key binds BOTH the
+// content-root binding (`contentPaths.configDir`) and the `projectRoot`, so a
+// switched content root or a test's custom `contentPaths` can never hit
+// another directory's digests.
+
+/**
+ * A file written less than this many milliseconds ago is never served from the
+ * cache, regardless of its stat tuple. Mirrors Git's index racy-timestamp
+ * guard against equal-size/equal-mtime overwrites.
+ */
+export const PUBLISH_SCAN_RACY_WINDOW_MS = 2000;
+
+/** Upper bound on cached file entries; the oldest entries are evicted first. */
+export const PUBLISH_SCAN_CACHE_MAX_ENTRIES = 8192;
+
+/** stat/read concurrency for one scan — keeps bind-mount walks off the serial path. */
+const PUBLISH_SCAN_STAT_CONCURRENCY = 8;
+
+interface PublishScanDigestEntry {
+  digest: string;
+  mtimeMs: number;
+  ctimeMs: number;
+  size: number;
+  ino: number;
+}
+
+const publishScanDigestCaches = new Map<string, Map<string, PublishScanDigestEntry>>();
+const publishScanInFlight = new Map<string, Promise<PublishContentScan>>();
+
+/**
+ * Isolation key: content-root binding first, then instance root. Binding the
+ * `configDir` prevents cross-root false hits when the same `projectRoot` runs
+ * against a switched content root (or a unit test's custom `contentPaths`).
+ */
+function publishScanCacheKey(projectRoot: string, paths: ContentPaths): string {
+  return `${paths.configDir}|${projectRoot}`;
+}
+
+function publishScanCacheFor(projectRoot: string, paths: ContentPaths): Map<string, PublishScanDigestEntry> {
+  const key = publishScanCacheKey(projectRoot, paths);
+  let cache = publishScanDigestCaches.get(key);
+  if (!cache) {
+    cache = new Map();
+    publishScanDigestCaches.set(key, cache);
+  }
+  return cache;
+}
+
+function publishScanCachePut(
+  cache: Map<string, PublishScanDigestEntry>,
+  logicalPath: string,
+  entry: PublishScanDigestEntry
+): void {
+  while (cache.size >= PUBLISH_SCAN_CACHE_MAX_ENTRIES) {
+    const oldest = cache.keys().next();
+    if (oldest.done) break;
+    cache.delete(oldest.value);
+  }
+  cache.set(logicalPath, entry);
+}
+
+/**
+ * Drop every cached digest. The cold-scan baseline in
+ * `UAT-SUITE-PUBLISH-CONTENT-SCAN-HOTPATH` PCS-01 clears the in-process cache
+ * through this before recording the cold window.
+ */
+export function clearPublishScanDigestCache(): void {
+  publishScanDigestCaches.clear();
+  publishScanInFlight.clear();
+}
+
+export interface PublishScanContentOptions {
+  /**
+   * Re-read and re-hash every file. MANDATORY for write-adjacent paths:
+   * consumption capture, drift detection, the reindex `confirmedPendingDigest`
+   * re-verification, and `computeManualReindexExecutionSets` (the manual
+   * reindex execution-set decision). A hot-path cache hit must never decide a
+   * write.
+   */
+  bypassCache?: boolean;
+  /** Injectable clock so the racy-window branch is testable deterministically. */
+  clock?: () => number;
+}
+
+/** Share one in-flight cold scan between concurrent same-key callers (thundering herd). */
+async function mergeInFlightScan(
+  cacheKey: string,
+  run: () => Promise<PublishContentScan>
+): Promise<PublishContentScan> {
+  const existing = publishScanInFlight.get(cacheKey);
+  if (existing) {
+    // The scan result is treated as immutable by every consumer; a shallow
+    // clone guards the wrapper object while the arrays stay shared.
+    return { ...(await existing) };
+  }
+  const promise = run().finally(() => publishScanInFlight.delete(cacheKey));
+  publishScanInFlight.set(cacheKey, promise);
+  return promise;
+}
+
 // ─── Types ──────────────────────────────────────────────────────────────────
 
 /**
@@ -242,21 +359,93 @@ export interface PublishContentScan {
 
 export async function scanPublishContent(
   projectRoot: string,
-  contentPaths?: ContentPaths
+  contentPaths?: ContentPaths,
+  options?: PublishScanContentOptions
 ): Promise<PublishContentScan> {
   const paths = contentPaths ?? (await resolveContentPaths(projectRoot));
+  const bypassCache = options?.bypassCache === true;
+  const cacheKey = publishScanCacheKey(projectRoot, paths);
+  if (bypassCache) return performPublishContentScan(projectRoot, paths, options);
+  return mergeInFlightScan(cacheKey, () => performPublishContentScan(projectRoot, paths, options));
+}
+
+async function performPublishContentScan(
+  projectRoot: string,
+  paths: ContentPaths,
+  options?: PublishScanContentOptions
+): Promise<PublishContentScan> {
+  const bypassCache = options?.bypassCache === true;
+  const clock = options?.clock ?? Date.now;
+  const cache = bypassCache ? null : publishScanCacheFor(projectRoot, paths);
   const files: PublishContentFile[] = [];
   const excluded: Array<{ logicalPath: string; reason: string }> = [];
   const problems: Array<{ logicalPath: string; reason: string }> = [];
   let truncated = false;
 
+  // Phase 1: walk the tree and collect file locations (no stat/read yet).
+  const collected: Array<{ logicalPath: string; abs: string; kind: PublishContentKind }> = [];
   for (const root of scanRoots(paths)) {
-    await walkContentDir(root, "", files, excluded, problems, (count) => {
+    await walkContentDir(root, "", collected, excluded, problems, (count) => {
       if (count < PUBLISH_SCAN_FILE_LIMIT) return false;
       truncated = true;
       return true;
     });
   }
+
+  // Phase 2 (REQ-0156): stat/read/hash the collected files with controlled
+  // concurrency instead of one fully serial await per file.
+  const now = clock();
+  await mapLimit(collected, PUBLISH_SCAN_STAT_CONCURRENCY, async (entry) => {
+    try {
+      const info = await stat(entry.abs);
+      if (info.size > PUBLISH_SCAN_FILE_BYTE_LIMIT) {
+        problems.push({ logicalPath: entry.logicalPath, reason: "file_too_large" });
+        return;
+      }
+      const cached = cache?.get(entry.logicalPath);
+      const tupleMatches =
+        cached !== undefined &&
+        cached.mtimeMs === info.mtimeMs &&
+        cached.ctimeMs === info.ctimeMs &&
+        cached.size === info.size &&
+        cached.ino === info.ino;
+      if (tupleMatches && now - info.mtimeMs >= PUBLISH_SCAN_RACY_WINDOW_MS) {
+        // Hot hit: the stat tuple is unchanged and the write is outside the
+        // racy window — reuse the digest, skip the readFile.
+        files.push({
+          logicalPath: entry.logicalPath,
+          digest: cached.digest,
+          size: info.size,
+          kind: entry.kind
+        });
+        return;
+      }
+      const bytes = await readFile(entry.abs);
+      const digest = sha256(bytes);
+      files.push({
+        logicalPath: entry.logicalPath,
+        digest,
+        size: info.size,
+        kind: entry.kind
+      });
+      if (cache) {
+        publishScanCachePut(cache, entry.logicalPath, {
+          digest,
+          mtimeMs: info.mtimeMs,
+          ctimeMs: info.ctimeMs,
+          size: info.size,
+          ino: info.ino
+        });
+      }
+    } catch (error) {
+      // A read failure never enters the cache — the scan stays incomplete and
+      // the problem is reported, never disguised as "no pending changes".
+      problems.push({
+        logicalPath: entry.logicalPath,
+        reason: `read_failed:${(error as NodeJS.ErrnoException).code ?? "unknown"}`
+      });
+    }
+  });
 
   files.sort((a, b) => a.logicalPath.localeCompare(b.logicalPath));
   excluded.sort((a, b) => a.logicalPath.localeCompare(b.logicalPath));
@@ -267,7 +456,7 @@ export async function scanPublishContent(
 async function walkContentDir(
   root: ScanRoot,
   relWithinRoot: string,
-  files: PublishContentFile[],
+  files: Array<{ logicalPath: string; abs: string; kind: PublishContentKind }>,
   excluded: Array<{ logicalPath: string; reason: string }>,
   problems: Array<{ logicalPath: string; reason: string }>,
   stop: (count: number) => boolean
@@ -310,28 +499,30 @@ async function walkContentDir(
     }
     if (!entry.isFile()) continue;
     if (!root.accept(entry.name)) continue;
+    if (stop(files.length)) return;
 
-    const abs = path.join(root.absolute, childRel);
-    try {
-      const info = await stat(abs);
-      if (info.size > PUBLISH_SCAN_FILE_BYTE_LIMIT) {
-        problems.push({ logicalPath, reason: "file_too_large" });
-        continue;
-      }
-      const bytes = await readFile(abs);
-      files.push({
-        logicalPath,
-        digest: sha256(bytes),
-        size: info.size,
-        kind: root.kind(childRel)
-      });
-    } catch (error) {
-      problems.push({
-        logicalPath,
-        reason: `read_failed:${(error as NodeJS.ErrnoException).code ?? "unknown"}`
-      });
-    }
+    files.push({
+      logicalPath,
+      abs: path.join(root.absolute, childRel),
+      kind: root.kind(childRel)
+    });
   }
+}
+
+async function mapLimit<T, R>(
+  items: T[],
+  limit: number,
+  fn: (item: T) => Promise<R>
+): Promise<void> {
+  let next = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const index = next;
+      next += 1;
+      await fn(items[index]);
+    }
+  });
+  await Promise.all(workers);
 }
 
 // ─── Digests ────────────────────────────────────────────────────────────────
@@ -457,26 +648,6 @@ export async function readPublishBaseline(
   const raw = await readStateFile(stateDir(projectRoot, PUBLISH_BASELINE_REL));
   if (raw === null) return null;
   return parseBaseline(raw);
-}
-
-export async function readPublishBaselineIssue(
-  projectRoot: string,
-  contentPaths?: ContentPaths
-): Promise<string | null> {
-  const raw = await readStateFile(stateDir(projectRoot, PUBLISH_BASELINE_REL));
-  if (raw === null) return null;
-  const parsed = parseBaseline(raw);
-  if (!parsed) return "发布基线文件损坏，无法解析。";
-  const paths = contentPaths ?? (await resolveContentPaths(projectRoot));
-  const expectedContentRootId = await hashedIdentity(paths.configDir);
-  if (parsed.contentRootId !== expectedContentRootId) {
-    return "内容根已变化，现有发布基线与当前实例不匹配，需要重新核对。";
-  }
-  const expectedInstanceId = await hashedIdentity(projectRoot);
-  if (parsed.instanceId !== expectedInstanceId) {
-    return "实例标识已变化，现有发布基线不可信，需要重新核对。";
-  }
-  return null;
 }
 
 /**
@@ -630,13 +801,41 @@ export async function prunePublishBlobs(
 export async function readPublishPendingSnapshot(
   projectRoot: string,
   contentPaths?: ContentPaths,
-  options?: { scan?: PublishContentScan }
+  options?: { scan?: PublishContentScan; bypassCache?: boolean; clock?: () => number }
 ): Promise<PublishPendingSnapshot> {
   const paths = contentPaths ?? (await resolveContentPaths(projectRoot));
-  const scan = options?.scan ?? (await scanPublishContent(projectRoot, paths));
+  const scan =
+    options?.scan ??
+    (await scanPublishContent(projectRoot, paths, {
+      bypassCache: options?.bypassCache,
+      clock: options?.clock
+    }));
 
-  const baselineIssue = await readPublishBaselineIssue(projectRoot, paths);
-  const baseline = baselineIssue ? null : await readPublishBaseline(projectRoot);
+  // REQ-0156: read+parse baseline.json once. `readPublishBaselineIssue` already
+  // parses the same file that `readPublishBaseline` would re-read; reuse it.
+  const rawBaseline = await readStateFile(stateDir(projectRoot, PUBLISH_BASELINE_REL));
+  let baselineIssue: string | null = null;
+  let baseline: PublishBaseline | null = null;
+  if (rawBaseline === null) {
+    baseline = null;
+  } else {
+    const parsed = parseBaseline(rawBaseline);
+    if (!parsed) {
+      baselineIssue = "发布基线文件损坏，无法解析。";
+    } else {
+      const expectedContentRootId = await hashedIdentity(paths.configDir);
+      if (parsed.contentRootId !== expectedContentRootId) {
+        baselineIssue = "内容根已变化，现有发布基线与当前实例不匹配，需要重新核对。";
+      } else {
+        const expectedInstanceId = await hashedIdentity(projectRoot);
+        if (parsed.instanceId !== expectedInstanceId) {
+          baselineIssue = "实例标识已变化，现有发布基线不可信，需要重新核对。";
+        } else {
+          baseline = parsed;
+        }
+      }
+    }
+  }
   const baselineGeneration = baseline?.generation ?? 0;
 
   const pendingDigest = computePendingDigest(baselineGeneration, scan.files);
@@ -816,7 +1015,9 @@ export async function capturePublishConsumption(
   contentPaths?: ContentPaths
 ): Promise<PublishConsumptionSnapshot> {
   const paths = contentPaths ?? (await resolveContentPaths(projectRoot));
-  const scan = await scanPublishContent(projectRoot, paths);
+  // REQ-0156 mandatory bypass: the consumption capture decides a write — a
+  // hot-path cache hit must never be treated as the bytes about to be consumed.
+  const scan = await scanPublishContent(projectRoot, paths, { bypassCache: true });
   const baseline = await readPublishBaseline(projectRoot);
   const files: Record<string, string | null> = {};
 
@@ -886,7 +1087,9 @@ export async function detectPublishConsumptionDrift(
   contentPaths?: ContentPaths
 ): Promise<Array<{ logicalPath: string; reason: string }>> {
   const paths = contentPaths ?? (await resolveContentPaths(projectRoot));
-  const scan = await scanPublishContent(projectRoot, paths);
+  // REQ-0156 mandatory bypass: drift detection decides whether a baseline may
+  // advance — it must compare against freshly read bytes, never a cache hit.
+  const scan = await scanPublishContent(projectRoot, paths, { bypassCache: true });
   const drift: Array<{ logicalPath: string; reason: string }> = [];
 
   for (const file of scan.files) {

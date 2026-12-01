@@ -392,7 +392,11 @@ async function computeManualReindexExecutionSets(
 ): Promise<SemanticExecutionSourceSets> {
   const [baseline, pendingSnapshot] = await Promise.all([
     readPublishBaseline(projectRoot),
-    readPublishPendingSnapshot(projectRoot)
+    // REQ-0156 mandatory bypass: this pending read DECIDES the manual reindex
+    // execution set — the same strong-consistency defense line as the
+    // `confirmedPendingDigest` re-verification below. A hot-path cache hit
+    // must never decide a write.
+    readPublishPendingSnapshot(projectRoot, undefined, { bypassCache: true })
   ]);
   const pendingChanges = baseline
     ? computePendingChanges(pendingSnapshot.currentFiles, baseline)
@@ -3669,7 +3673,11 @@ export function buildServer() {
           // version is re-checked INSIDE the publish window, because the
           // content can change between the confirmation and the submission.
           if (confirmedPendingDigest) {
-            const current = await readPublishPendingSnapshot(projectRoot);
+            // REQ-0156 mandatory bypass: the reindex window re-verification is
+            // a write gate — re-read every file, never serve a cache hit.
+            const current = await readPublishPendingSnapshot(projectRoot, undefined, {
+              bypassCache: true
+            });
             if (current.pendingDigest !== confirmedPendingDigest) {
               throw new SemanticAssetValidationError(
                 "PUBLISH_CONTENT_VERSION_CHANGED",
@@ -3752,6 +3760,9 @@ export function buildServer() {
           // stays on the workbench for the next sync.
           //
           // P0-1 —— 绑定文件同样进发布记录（O1 §4.1①）。
+          // REQ-0156: explicitly allowed to hit the incremental digest cache —
+          // this read only names binding files for the history record; the
+          // write decision was already gated by the bypassed reads above.
           const pendingSnapshot = await readPublishPendingSnapshot(projectRoot);
           const bindingFilePaths = pendingSnapshot.currentFiles
             .filter((file) => file.kind === "caliber_binding")
@@ -3864,6 +3875,10 @@ export function buildServer() {
         },
         { projectRoot }
       );
+      // REQ-0156: explicitly allowed to hit the incremental digest cache —
+      // this is the post-reindex "after" report. File digests are unchanged by
+      // reindexing and the baseline is re-read fresh, so the pending digest
+      // reflects the new generation without a full re-hash.
       const after = await readPublishPendingSnapshot(projectRoot);
       return {
         ok: true,
