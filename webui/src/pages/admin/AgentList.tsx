@@ -37,14 +37,16 @@ import { isLucyAdminDataPlaneRole } from "../../lib/lucyAdminRole";
 import { LucyAdminRoleWarning } from "../../lib/LucyAdminRoleWarning";
 import { OPS_EVIDENCE_ROLE_ID, OPS_EVIDENCE_ROLE_WARNING } from "../../lib/opsEvidence";
 import {
-  adminAgentsSummaryQueryOptions,
-  adminAgentsCompatibleStatisticsQueryOptions,
   DISPLAY_REGION_PATHS,
   formatListLoadError
 } from "../../lib/displayQueryOptions";
-import { rosterConfigurationSummary, rosterStatisticsSummary } from "../../lib/agentRosterSummary";
+import { agentToRosterSummaryRow, rosterConfigurationSummary } from "../../lib/agentRosterSummary";
+import { AdminListPagination } from "../../components/AdminListPagination";
+import { parseAdminListPageParam } from "../../lib/adminListPagination";
+import { adminAgentsListPageQueryOptions } from "../../lib/adminGovernanceListQueries";
 import { queryKeys } from "../../lib/queryKeys";
 import { SearchSlashHint, useSlashFocusSearch } from "../../lib/slashFocusSearch";
+import { useUrlMirroredField } from "../../lib/useUrlMirroredField";
 import {
   AGENT_STATS_RANGE_HOURS,
   AGENT_STATS_RANGES,
@@ -582,8 +584,20 @@ export function AgentList() {
   const [searchParams, setSearchParams] = useSearchParams();
   const range = parseAgentStatsRange(searchParams.get("range"));
   const rangeLabel = agentStatsRangeLabel(range);
+  const page = parseAdminListPageParam(searchParams.get("page"));
+  const search = searchParams.get("search") ?? "";
   const [showNew, setShowNew] = useState(() => searchParams.get("new") === "1");
-  const [search, setSearch] = useState("");
+  const searchMirror = useUrlMirroredField({
+    read: (sp) => sp.get("search") ?? "",
+    write: (prev, raw) => {
+      const next = new URLSearchParams(prev);
+      if (raw) next.set("search", raw);
+      else next.delete("search");
+      next.delete("page");
+      return next;
+    },
+    history: "push"
+  });
   const [filterEnabled, setFilterEnabled] = useState<"all" | "enabled" | "disabled">("all");
   const [filterRole, setFilterRole] = useState<"all" | "unbound" | string>("all");
   const [filterActivity, setFilterActivity] = useState<
@@ -601,71 +615,40 @@ export function AgentList() {
     setSearchParams(next, { replace: true });
   }, [searchParams, setSearchParams]);
 
-  const statsRefreshRef = useRef(false);
-  const [joinRevision,setJoinRevision]=useState(0);
-  const joinBudget = useRef({range,startedAt:Date.now(),attempts:0});
-  if(joinBudget.current.range!==range) joinBudget.current={range,startedAt:Date.now(),attempts:0};
-  const joinDeadline=()=>joinBudget.current.attempts>0?joinBudget.current.startedAt+15000:undefined;
-  const rosterQuery = useQuery({
-    ...adminAgentsSummaryQueryOptions(range,joinDeadline),
-    queryFn:ctx=>{
-      if(joinBudget.current.attempts===0) joinBudget.current.startedAt=Date.now();
-      return adminAgentsSummaryQueryOptions(range,joinDeadline).queryFn(ctx);
-    },
+  const listQuery = useQuery({
+    ...adminAgentsListPageQueryOptions({ range, page, search }),
     placeholderData: keepPreviousData
   });
-  const rosterKind = rosterQuery.data?.kind;
-  const statisticsQuery = useQuery({
-    ...adminAgentsCompatibleStatisticsQueryOptions(range,rosterKind==="legacy-roster",statsRefreshRef.current,joinDeadline,rosterQuery.data),
-    queryFn: (ctx) => {
-      const refresh = statsRefreshRef.current; statsRefreshRef.current = false;
-      return adminAgentsCompatibleStatisticsQueryOptions(range,rosterKind==="legacy-roster",refresh,joinDeadline,rosterQuery.data).queryFn(ctx);
-    },
-    enabled:Boolean(rosterQuery.data) && rosterKind!=="legacy-full", placeholderData:keepPreviousData
-  });
+  const listData = listQuery.data;
+  const listPage = listData?.page;
 
   function setRange(next: AgentStatsRange) {
     const nextParams = new URLSearchParams(searchParams);
     nextParams.set("range", next);
+    nextParams.delete("page");
+    setSearchParams(nextParams, { replace: true });
+  }
+
+  function setPage(nextPage: number) {
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextPage <= 1) nextParams.delete("page");
+    else nextParams.set("page", String(nextPage));
     setSearchParams(nextParams, { replace: true });
   }
 
   function refreshAgents() {
-    joinBudget.current={range,startedAt:Date.now(),attempts:0};
-    setJoinRevision(value=>value+1);
-    statsRefreshRef.current = true;
-    // Finish the primary read before the audit query can occupy the server event loop.
-    void rosterQuery.refetch().then(result=>{
-      const next=result.data,previous=rosterQuery.data;
-      // A changed scope starts its own enabled statistics query on the next render.
-      if((next?.kind??rosterKind)!=="legacy-full" && next?.kind===previous?.kind && next?.version===previous?.version
-        && next?.meta?.snapshotVersion===previous?.meta?.snapshotVersion && next?.legacyReadContext===previous?.legacyReadContext)
-        void statisticsQuery.refetch();
-    });
+    void listQuery.refetch();
   }
 
-  const rosterData = rosterQuery.data;
-  const inline = rosterData?.inlineStatistics?.summary.range === range ? rosterData.inlineStatistics : undefined;
-  const statisticsData = statisticsQuery.data;
-  const statsJoined = rosterKind==="legacy-full" ? Boolean(inline) : statisticsData?.range === range && agentStatisticsVersionsMatch(
-    rosterData?.version,
-    rosterData?.meta?.snapshotVersion,
-    statisticsData?.version,
-    statisticsData?.meta?.snapshotVersion
-  );
-
-  const agents = useMemo<Array<AgentRosterSummaryRow & {stats?: AgentStats}>>(() => {
-    const rosterAgents = rosterData?.agents ?? [];
-    if (!statsJoined) return rosterAgents;
-    const statsById = new Map((inline?.agents??statisticsData?.agents??[]).map((row) => [row.id, row.stats]));
-    return rosterAgents.map((agent) => ({
-      ...agent,
-      stats: statsById.get(agent.id)
+  const agents = useMemo<Array<AgentRosterSummaryRow & { stats?: AgentStats }>>(() => {
+    const observedAt = listData?.meta?.statisticsAsOf ?? listData?.meta?.generatedAt;
+    return (listData?.agents ?? []).map((agent) => ({
+      ...agentToRosterSummaryRow(agent, observedAt),
+      stats: agent.stats
     }));
-  }, [rosterData, statisticsData, statsJoined,inline]);
+  }, [listData]);
 
-  const rosterError = rosterQuery.error;
-  const statisticsError = statisticsQuery.error;
+  const rosterError = listQuery.error;
   // REQ-030-034 RPB-W4 — do not pull full Roles permission previews on cold entry;
   // New Agent modal is the only consumer on this page.
   const { data: rolesData, isPending: rolesPending, isFetching: rolesFetching } = useQuery({
@@ -675,29 +658,10 @@ export function AgentList() {
   });
   const rolesLoading = showNew && (rolesPending || rolesFetching) && !rolesData;
 
-  const configurationSummary = rosterConfigurationSummary(agents);
-  const windowSummary = statsJoined ? inline?.summary??statisticsData?.summary : undefined;
-  const joinedFallback = statsJoined ? rosterStatisticsSummary(agents) : configurationSummary;
-  const summary = {...(windowSummary??joinedFallback),configuredTokenCount:configurationSummary.configuredTokenCount,
-    availableTokenCount:configurationSummary.availableTokenCount};
-  const statisticsAsOf = statsJoined ? inline?.summary?.windowEnd??statisticsData?.meta?.statisticsAsOf : undefined;
-  const joinExhausted=joinBudget.current.attempts>=2 || Date.now()-joinBudget.current.startedAt>=15000;
-  useEffect(()=>{
-    if(rosterKind==="legacy-full" || !statisticsData || statsJoined || rosterQuery.isFetching || statisticsQuery.isFetching || joinExhausted) return;
-    joinBudget.current.attempts+=1;
-    setJoinRevision(value=>value+1);
-    void rosterQuery.refetch(); void statisticsQuery.refetch();
-  },[rosterKind,statisticsData,statsJoined,rosterQuery.isFetching,statisticsQuery.isFetching,joinExhausted,joinRevision]);
-  useEffect(()=>{
-    if(!rosterData || rosterKind==="legacy-full" || statsJoined || statisticsError || statisticsData===null || joinExhausted)return;
-    const timer=setTimeout(()=>setJoinRevision(value=>value+1),Math.max(0,joinBudget.current.startedAt+15000-Date.now()));
-    return ()=>clearTimeout(timer);
-  },[range,rosterKind,rosterData,statsJoined,statisticsError,statisticsData,joinExhausted,joinRevision]);
+  const summary = listData?.summary ?? rosterConfigurationSummary(agents);
+  const statisticsAsOf = listData?.meta?.statisticsAsOf ?? summary.windowEnd;
   const statisticsState: "loading" | "ok" | "unavailable" | "pending" =
-    rosterKind==="legacy-full" ? inline?"ok":"unavailable"
-      : statisticsError || statisticsData===null || (statsJoined && summary.metricsState === "unavailable") || (!statsJoined && joinExhausted)?"unavailable"
-      : statisticsQuery.isPending && !statisticsData?"loading"
-      : statisticsData && !statsJoined?"pending":statisticsData?"ok":"loading";
+    listQuery.isPending && !listData ? "loading" : summary.metricsState === "unavailable" ? "unavailable" : "ok";
   // 名册窗口只读本响应的 summary。缺 summary 或缺任一端时按缺窗口处理，
   // 不在页面自造 7 天（Agent 名册 Spec D12）。
   const activityWindow: AgentActivityWindow = {
@@ -718,9 +682,14 @@ export function AgentList() {
     summary.usageCallsLast7d === null || summary.usageActiveAgentCountLast7d === null
       ? "unavailable"
       : "ok";
-  const isFilterActive = search !== "" || filterEnabled !== "all" || filterRole !== "all" || filterActivity !== "all";
+  const isFilterActive =
+    search !== "" || filterEnabled !== "all" || filterRole !== "all" || filterActivity !== "all";
   function clearFilters() {
-    setSearch("");
+    searchMirror.reset("");
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete("search");
+    nextParams.delete("page");
+    setSearchParams(nextParams, { replace: true });
     setFilterEnabled("all");
     setFilterRole("all");
     setFilterActivity("all");
@@ -730,11 +699,6 @@ export function AgentList() {
     new Set(agents.flatMap((agent) => agentRoleIds(agent)))
   ).sort((a, b) => a.localeCompare(b, "zh-CN"));
   const filtered = agents.filter((a) => {
-    const normalizedSearch = search.trim().toLowerCase();
-    const matchSearch =
-      !normalizedSearch ||
-      a.id.toLowerCase().includes(normalizedSearch) ||
-      a.name.toLowerCase().includes(normalizedSearch);
     const matchEnabled =
       filterEnabled === "all" ||
       (filterEnabled === "enabled" && a.enabled) ||
@@ -750,7 +714,7 @@ export function AgentList() {
       !statsFiltersUsable
         ? filterActivity === "all" || bucket === "unknown"
         : filterActivity === "all" || bucket === filterActivity;
-    return matchSearch && matchEnabled && matchRole && matchActivity;
+    return matchEnabled && matchRole && matchActivity;
   });
 
   const [sortState, setSortState] = useDataGridSortState();
@@ -765,7 +729,7 @@ export function AgentList() {
     [filtered, sortState]
   );
 
-  if (!rosterData && rosterQuery.isPending) {
+  if (!listData && listQuery.isPending) {
     return (
       <div className="pl-page-stack">
         <PageHeader
@@ -779,22 +743,22 @@ export function AgentList() {
         <DisplayDegradedNotice
           paths={AGENT_DEGRADED_PATHS}
           queryKeys={[queryKeys.adminAgents]}
-          onRefresh={() => rosterQuery.refetch()}
-          refreshing={displayRefreshing(rosterQuery)}
+          onRefresh={() => listQuery.refetch()}
+          refreshing={displayRefreshing(listQuery)}
           testId="agent-display-degraded-notice"
         />
         <AsyncRegion
-          status={asyncStatus(rosterQuery)}
+          status={asyncStatus(listQuery)}
           label="Agent 名册"
           error={rosterError ? new Error(formatListLoadError(rosterError)) : undefined}
-          onRetry={() => void rosterQuery.refetch()}
+          onRetry={() => void listQuery.refetch()}
           minHeight={480}
         />
       </div>
     );
   }
 
-  if (!rosterData && rosterError) {
+  if (!listData && rosterError) {
     return (
       <div className="pl-page-stack">
         <PageHeader
@@ -809,7 +773,7 @@ export function AgentList() {
           status="error"
           label="Agent 名册"
           error={new Error(formatListLoadError(rosterError))}
-          onRetry={() => void rosterQuery.refetch()}
+          onRetry={() => void listQuery.refetch()}
           minHeight={480}
         />
       </div>
@@ -854,7 +818,7 @@ export function AgentList() {
               type="button"
               className="pl-btn pl-btn--secondary"
               onClick={refreshAgents}
-              disabled={rosterQuery.isFetching || statisticsQuery.isFetching}
+              disabled={listQuery.isFetching}
               data-testid="agent-refresh"
             >
               刷新
@@ -868,12 +832,12 @@ export function AgentList() {
         paths={AGENT_DEGRADED_PATHS}
         queryKeys={[queryKeys.adminAgents]}
         onRefresh={refreshAgents}
-        refreshing={displayRefreshing(rosterQuery, statisticsQuery)}
+        refreshing={displayRefreshing(listQuery)}
         className="mt-4"
         testId="agent-display-degraded-notice"
       />
 
-      <DisplayRefreshNotice query={rosterQuery} className="mt-4" />
+      <DisplayRefreshNotice query={listQuery} className="mt-4" />
 
       {statisticsState === "loading" ? (
         <div data-testid="agent-statistics-loading">
@@ -904,7 +868,7 @@ export function AgentList() {
         </p>
       ) : null}
 
-      {rosterData?.meta?.runtimeConsistency === "unconfirmed" ? (
+      {listData?.meta?.runtimeConsistency === "unconfirmed" ? (
         <div className="pl-notice" role="status" data-testid="agent-runtime-unconfirmed">
           权限生效状态待确认
         </div>
@@ -921,7 +885,7 @@ export function AgentList() {
         <MetricCard
           label={<span><span className="notranslate" translate="no">Agent</span> 总数</span>}
           labelText="Agent 总数"
-          value={agents.length}
+          value={summary.agentCount}
           help="统计 access 配置中已声明的全部 Agent 实例，含未启用。"
           subValue="已配置实例（含未启用）"
           helpId="agent-count"
@@ -963,8 +927,8 @@ export function AgentList() {
                   className="pl-input pl-whitelist-search-input"
                   data-testid="agents-search-input"
                   placeholder="搜索显示名或用户 ID"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  value={searchMirror.value}
+                  onChange={(e) => searchMirror.onChange(e.target.value)}
                   aria-label="搜索显示名或用户 ID"
                 />
                 <SearchSlashHint />
@@ -1032,7 +996,10 @@ export function AgentList() {
               </button>
             )}
             <span className="pl-catalog-result-count" data-testid="agent-list-result-count">
-              {filtered.length} 条结果
+              本页 {filtered.length} 条 / 筛选后共 {listPage?.total ?? filtered.length} 条
+              {filterEnabled !== "all" || filterRole !== "all" || filterActivity !== "all"
+                ? "（状态/角色/活跃度筛选项仅作用于本页）"
+                : ""}
             </span>
           </div>
         </div>
@@ -1040,7 +1007,7 @@ export function AgentList() {
 
       {filtered.length === 0 ? (
         <div className="pl-notice">
-          {agents.length === 0 ? (
+          {agents.length === 0 && !isFilterActive ? (
             <div className="text-center py-8">
               <p className="text-fg-muted mb-4">还没有任何 <span className="notranslate" translate="no">Agent</span>。创建第一个 <span className="notranslate" translate="no">Agent</span> 以开始管理访问权限。</p>
               <button type="button" className="pl-btn pl-btn--primary notranslate" translate="no" onClick={() => setShowNew(true)}>新建第一个 <span className="notranslate" translate="no">Agent</span></button>
@@ -1226,6 +1193,14 @@ export function AgentList() {
             </table>
         </DataGridShell>
       )}
+      {listData ? (
+        <AdminListPagination
+          page={listPage}
+          onPageChange={setPage}
+          testId="agent-list-pagination"
+          busy={listQuery.isFetching}
+        />
+      ) : null}
 
       {showNew && (
         <NewAgentModal

@@ -1668,6 +1668,7 @@ export type TokenInventoryStats = {
 export type TokensResponse = {
   tokens: TokenInventoryItem[];
   stats: TokenInventoryStats;
+  page?: { page: number; pageSize: number; total: number };
 };
 
 /**

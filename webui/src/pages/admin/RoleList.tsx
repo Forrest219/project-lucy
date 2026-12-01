@@ -1,8 +1,12 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useUrlMirroredField } from "../../lib/useUrlMirroredField";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { adminRolesQueryOptions, DISPLAY_REGION_PATHS, formatListLoadError } from "../../lib/displayQueryOptions";
+import { DISPLAY_REGION_PATHS, formatListLoadError } from "../../lib/displayQueryOptions";
+import { AdminListPagination } from "../../components/AdminListPagination";
+import { parseAdminListPageParam } from "../../lib/adminListPagination";
+import { adminRolesListQueryOptions, type RolesListPageResponse } from "../../lib/adminGovernanceListQueries";
 import { DisplayDegradedNotice, displayRefreshing } from "../../components/DisplayDegradedNotice";
 import type { Role } from "../../lib/types";
 import { PageHeader } from "../../components/PageHeader";
@@ -14,7 +18,7 @@ import { isDeleteProtectedRole } from "../../lib/lucyAdminRole";
 import { roleDeleteBlockedMessage } from "../../lib/roleDeleteBlock";
 import { RowMoreMenu } from "../../components/RowMoreMenu";
 
-type RolesResponse = { roles: Role[] };
+type RolesResponse = RolesListPageResponse;
 
 type SourceFilter = "formal" | "in-use" | "needs-repair" | "unused" | "templates";
 
@@ -165,20 +169,53 @@ function badgeClass(tone: string): string {
 
 export function RoleList() {
   const navigate = useNavigate();
-  const [search, setSearch] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const page = parseAdminListPageParam(searchParams.get("page"));
+  const search = searchParams.get("search") ?? "";
+  const searchMirror = useUrlMirroredField({
+    read: (sp) => sp.get("search") ?? "",
+    write: (prev, raw) => {
+      const next = new URLSearchParams(prev);
+      if (raw) next.set("search", raw);
+      else next.delete("search");
+      next.delete("page");
+      return next;
+    },
+    history: "push"
+  });
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>("formal");
   const [connectionFilter, setConnectionFilter] = useState("");
   const [toolFilter, setToolFilter] = useState("");
   const [tableFilter, setTableFilter] = useState("");
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
+  const includeTemplates = sourceFilter === "templates";
   const rolesQuery = useQuery({
-    ...adminRolesQueryOptions<RolesResponse>()
+    ...adminRolesListQueryOptions({ page, includeTemplates, search }),
+    placeholderData: (previous) => previous
   });
   const { data, isFetching, failureCount, error, refetch } = rolesQuery;
 
   const roles = data?.roles ?? [];
+  const listPage = data?.page;
   const summary = useMemo(() => summarizeRoles(roles), [roles]);
+
+  const setPage = (nextPage: number) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (nextPage <= 1) next.delete("page");
+      else next.set("page", String(nextPage));
+      return next;
+    });
+  };
+
+  const resetListPage = () => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.delete("page");
+      return next;
+    });
+  };
 
   const connectionOptions = useMemo(
     () => [...new Set(roles.flatMap((role) => role.connections))].sort(),
@@ -190,21 +227,8 @@ export function RoleList() {
   );
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
     const tableQ = tableFilter.trim().toLowerCase();
     return roles.filter((role) => {
-      if (q) {
-        const hay = [
-          role.id,
-          role.description ?? "",
-          ...role.connections,
-          ...role.tools,
-          ...(role.sourceNames ?? [])
-        ]
-          .join(" ")
-          .toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
       if (connectionFilter && !role.connections.includes(connectionFilter)) return false;
       if (toolFilter && !role.tools.includes(toolFilter)) return false;
       if (tableQ) {
@@ -279,7 +303,13 @@ export function RoleList() {
   }
 
   function clearFilters() {
-    setSearch("");
+    // One URL write (same shape as AgentList): avoid a second setSearchParams
+    // from resetListPage racing and leaving `search` stuck in the query string.
+    searchMirror.reset("");
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete("search");
+    nextParams.delete("page");
+    setSearchParams(nextParams, { replace: true });
     setSourceFilter("formal");
     setConnectionFilter("");
     setToolFilter("");
@@ -329,14 +359,17 @@ export function RoleList() {
         <input
           className="pl-input flex-1 min-w-[12rem]"
           placeholder="按标识 / 说明 / 连接 / 工具 / 表名搜索"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          value={searchMirror.value}
+          onChange={(e) => searchMirror.onChange(e.target.value)}
           aria-label="搜索 role"
         />
         <select
           className="pl-input w-40"
           value={sourceFilter}
-          onChange={(e) => setSourceFilter(e.target.value as SourceFilter)}
+          onChange={(e) => {
+            setSourceFilter(e.target.value as SourceFilter);
+            resetListPage();
+          }}
           aria-label="筛选角色范围"
         >
           {FILTER_OPTIONS.map((opt) => (
@@ -430,7 +463,8 @@ export function RoleList() {
           {connectionFilter ? ` · 连接 ${connectionFilter}` : ""}
           {toolFilter ? ` · 工具 ${toolFilter}` : ""}
           {tableFilter.trim() ? ` · 表 ${tableFilter.trim()}` : ""}
-          （{filtered.length}）
+          （本页 {filtered.length} / 筛选后共 {listPage?.total ?? filtered.length}
+          {connectionFilter || toolFilter || tableFilter.trim() ? "；高级筛选仅作用于本页" : ""}）
           {sourceFilter === "needs-repair" && filtered.length === 0 && !search.trim() && !capabilityActive
             ? " · 没有正式 Role 待修复"
             : null}
@@ -445,7 +479,7 @@ export function RoleList() {
 
       {filtered.length === 0 ? (
         <div className="pl-notice">
-          {roles.length === 0 ? (
+          {roles.length === 0 && !hasActiveFilters ? (
             <div className="text-center py-8">
               <p className="text-fg-muted mb-4">
                 还没有任何 role。创建第一个 role 以开始管理{" "}
@@ -615,7 +649,17 @@ export function RoleList() {
               </table>
             </div>
           </section>
-
+          <AdminListPagination
+            page={listPage}
+            onPageChange={setPage}
+            testId="role-list-pagination"
+            busy={isFetching}
+          />
+          {!hasActiveFilters ? (
+            <p className="text-xs text-fg-muted" data-testid="role-list-total">
+              筛选后共 {listPage?.total ?? filtered.length} 个 Role；页头指标基于本页数据。
+            </p>
+          ) : null}
         </>
       )}
     </div>

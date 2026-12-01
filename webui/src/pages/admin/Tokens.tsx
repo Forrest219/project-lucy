@@ -21,6 +21,9 @@ import {
 import { formatLastSeen } from "./AgentList";
 import { Trash2 } from "lucide-react";
 import { queryKeys } from "../../lib/queryKeys";
+import { AdminListPagination } from "../../components/AdminListPagination";
+import { parseAdminListPageParam } from "../../lib/adminListPagination";
+import { adminTokensListQueryOptions } from "../../lib/adminGovernanceListQueries";
 
 export function Tokens() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -29,6 +32,7 @@ export function Tokens() {
   const search = searchParams.get("search") ?? "";
   const filterAgent = searchParams.get("agent") ?? "all";
   const filterStatus = searchParams.get("status") ?? "all";
+  const page = parseAdminListPageParam(searchParams.get("page"));
 
   // ── 局部状态镜像（Spec §5.2／§5.3）──────────────────────────────────────
   // 搜索框的 `value` 由本地 state 驱动，URL 作为下游事实源跟随。
@@ -42,6 +46,7 @@ export function Tokens() {
       const next = new URLSearchParams(prev);
       if (raw) next.set("search", raw);
       else next.delete("search");
+      next.delete("page");
       return next;
     },
     history: "push"
@@ -54,15 +59,8 @@ export function Tokens() {
   const [renewingToken, setRenewingToken] = useState<{ userId: string; label: string } | null>(null);
 
   const tokensQuery = useQuery({
-    queryKey: ["admin", "tokens", { search, agent: filterAgent, status: filterStatus }],
-    queryFn: () => {
-      const params = new URLSearchParams();
-      if (search) params.set("search", search);
-      if (filterAgent !== "all") params.set("userId", filterAgent);
-      if (filterStatus !== "all") params.set("status", filterStatus);
-      const qs = params.toString();
-      return apiGet<TokensResponse>(`/api/admin/tokens${qs ? `?${qs}` : ""}`);
-    }
+    ...adminTokensListQueryOptions({ page, search, agent: filterAgent, status: filterStatus }),
+    placeholderData: (previous) => previous
   });
   const { data, error } = tokensQuery;
 
@@ -91,11 +89,22 @@ export function Tokens() {
       } else {
         next.delete(key);
       }
+      next.delete("page");
+      return next;
+    });
+  };
+
+  const setPage = (nextPage: number) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (nextPage <= 1) next.delete("page");
+      else next.set("page", String(nextPage));
       return next;
     });
   };
 
   const tokens = data?.tokens ?? [];
+  const listPage = data?.page;
   const stats = data?.stats ?? {
     totalTokens: 0,
     availableTokens: 0,
@@ -254,8 +263,8 @@ export function Tokens() {
               <option value="agent_disabled" className="notranslate" translate="no">Agent 已停用</option>
             </select>
           </div>
-          <span className="text-xs text-fg-muted shrink-0">
-            共 {tokens.length} 条凭据
+          <span className="text-xs text-fg-muted shrink-0" data-testid="tokens-list-total">
+            筛选后共 {listPage?.total ?? tokens.length} 条凭据
           </span>
         </div>
 
@@ -501,6 +510,12 @@ export function Tokens() {
           </table>
         </DataGridShell>
         )}
+        <AdminListPagination
+          page={listPage}
+          onPageChange={setPage}
+          testId="tokens-list-pagination"
+          busy={tokensQuery.isFetching}
+        />
         </AsyncRegion>
       </div>
 

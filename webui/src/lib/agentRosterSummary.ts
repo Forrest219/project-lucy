@@ -29,7 +29,8 @@ function validSummaryRow(v: unknown): v is AgentRosterSummaryRow {
     && (p.state !== "unavailable" || [p.sourceCount,p.connectionCount,p.toolCount,p.capabilityCount,p.snapshotHash,p.sourceMapVersion].every(x=>x === null))
     && (p.state !== "ok" || (typeof p.snapshotHash === "string" && typeof p.sourceMapVersion === "string"));
 }
-function legacyRow(agent: Agent, observedAt?: string): AgentRosterSummaryRow {
+/** Map a full list `Agent` into the roster-summary row shape used by the list table. */
+export function agentToRosterSummaryRow(agent: Agent, observedAt?: string): AgentRosterSummaryRow {
   const now = observedAt ? Date.parse(observedAt) : NaN;
   const complete = Number.isFinite(now) && agent.tokens.every(t=>Object.hasOwn(t,"expires_at")
     && (t.expires_at === null || (typeof t.expires_at === "string" && Number.isFinite(Date.parse(t.expires_at)))));
@@ -71,7 +72,7 @@ export function normalizeAgentRoster(raw: unknown, range: AgentStatsRange): Agen
   // A known full envelope remains full even if its window is unusable: never start a second capability probe.
   const kind = summary ? "legacy-full" : "legacy-roster";
   if (!summary && !version) throw invalid();
-  return {kind,legacyReadContext:kind==="legacy-roster"?++legacyReadSequence:undefined,agents:agents.map(a=>legacyRow(a,observedAt)),version,
+  return {kind,legacyReadContext:kind==="legacy-roster"?++legacyReadSequence:undefined,agents:agents.map(a=>agentToRosterSummaryRow(a,observedAt)),version,
     meta:meta?{snapshotVersion:typeof meta.snapshotVersion==="string"?meta.snapshotVersion:undefined,generatedAt:observedAt,runtimeConsistency:meta.runtimeConsistency==="matched"?"matched":meta.runtimeConsistency==="unconfirmed"?"unconfirmed":undefined}:undefined,
     inlineStatistics:inlineValid?{agents:agents.map(a=>({id:a.id,stats:a.stats})),summary:{...summary,
       usageCallsLast7d:count(summary.usageCallsLast7d)?summary.usageCallsLast7d:null,

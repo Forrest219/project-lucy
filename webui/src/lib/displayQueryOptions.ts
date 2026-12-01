@@ -124,7 +124,7 @@ export const DISPLAY_REGION_PATHS = {
 } as const;
 
 /** Retry policy plus self-polling while the region is `stale` / `pending` (stops once fresh). */
-function displayRetryFor(regionPath: string) {
+export function displayRetryFor(regionPath: string) {
   return { retry: retryDisplayReadOnce, retryDelay: retryDisplayReadDelay, refetchInterval: displayPollInterval(regionPath) };
 }
 

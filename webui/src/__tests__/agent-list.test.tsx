@@ -218,7 +218,31 @@ function stubAgentsEndpoints(
       return new Response(JSON.stringify({ ok: true, data: statisticsBody(range) }));
     }
     if (agentsPath === "/api/admin/agents" && (!init || !init.method || init.method === "GET")) {
-      return new Response(JSON.stringify({ ok: true, data: { agents, version: "v1", meta: rosterMeta, ...(agentsSummary ? { summary: agentsSummary } : {}) } }));
+      const search = parsed.searchParams.get("search")?.trim().toLowerCase() ?? "";
+      const listed = search
+        ? agents.filter(
+            (agent) =>
+              agent.id.toLowerCase().includes(search) || agent.name.toLowerCase().includes(search)
+          )
+        : agents;
+      const range = parsed.searchParams.get("range") ?? "30d";
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          data: {
+            agents: listed,
+            page: { page: 1, pageSize: 50, total: listed.length },
+            version: "v1",
+            meta: {
+              ...rosterMeta,
+              statisticsAsOf: "2026-01-08T00:00:00.000Z",
+              generatedAt: "2026-01-08T00:00:00.000Z",
+              permissionsState: "ok"
+            },
+            summary: agentsSummary ?? defaultStatisticsSummary(range)
+          }
+        })
+      );
     }
     if (url.startsWith("/api/admin/roles")) {
       return new Response(JSON.stringify({ ok: true, data: { roles } }));
@@ -1088,6 +1112,22 @@ describe("AgentList", () => {
     expect(screen.queryByLabelText("按配置Token数筛选")).not.toBeInTheDocument();
     expect(screen.getByTestId("agent-list-result-count")).toHaveTextContent("1 条结果");
     expect(screen.getByRole("columnheader", { name: "显示名/用户 ID" })).toBeInTheDocument();
+  });
+
+  it("REQ-0145: mirrors search into URL and refetches server-filtered agents", async () => {
+    stubAgentsEndpoints([
+      makeAgent({ id: "a1", name: "Alpha" }),
+      makeAgent({ id: "a2", name: "Beta" })
+    ]);
+    await renderAgentList();
+    await screen.findByTestId("agent-list-table");
+
+    fireEvent.change(screen.getByLabelText("搜索显示名或用户 ID"), { target: { value: "Alpha" } });
+    await waitFor(() => {
+      expect(screen.getByTestId("agent-list-location").textContent).toContain("search=Alpha");
+    });
+    await waitFor(() => expect(screen.getByTestId("agent-row-a1")).toBeInTheDocument());
+    expect(screen.queryByTestId("agent-row-a2")).not.toBeInTheDocument();
   });
 
   it("shows 清除筛选 button only when a filter is active and clears all filters", async () => {

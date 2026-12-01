@@ -43,6 +43,14 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PageHeader } from "../../components/PageHeader";
 import { apiGet } from "../../lib/apiClient";
+import { AdminListPagination } from "../../components/AdminListPagination";
+import { parseAdminListPageParam } from "../../lib/adminListPagination";
+import {
+  adminRowPolicyFilterOptionsQueryOptions,
+  adminRowPolicyTablesQueryOptions,
+  type RowPolicyFilterOptionsResponse,
+  type RowPolicyTablesListResponse
+} from "../../lib/adminGovernanceListQueries";
 import { copyTextWithToast } from "../../lib/clipboard";
 import { useUrlMirroredField } from "../../lib/useUrlMirroredField";
 import { RowPolicyDnfPreview, type RowPolicyDnfGrant } from "../../components/admin/RowPolicyDnfPreview";
@@ -94,9 +102,8 @@ type TableViewResponse = {
 /** The four states of the list's grant column (Spec §5.3). */
 type RowPolicyGrantStatus = "all" | "scoped" | "no_applicable_grant" | "compile_failed";
 
-type TableListResponse = {
+type TableListResponse = RowPolicyTablesListResponse & {
   snapshot: { identity: RowPolicySnapshotIdentity; state: string; problem: string | null; failures: Array<{ subjectId: string; reason: string }> };
-  state: string;
   status: RowPolicyViewStatus;
   tables: Array<{
     connectionId: string;
@@ -106,13 +113,10 @@ type TableListResponse = {
     roleCount: number;
     agentCount: number;
     effectiveRowGrant: RowGrantView | null;
-    /** Derived by the server from the union it already computed. */
     grantStatus?: RowPolicyGrantStatus;
-    /** The machine reason behind a failed status. Never the visible label. */
     grantStatusReason?: string;
     restricted: boolean;
   }>;
-  failures: Array<{ subjectId: string; reason: string }>;
 };
 
 function asDnfGrant(grant: RowGrantView | null): RowPolicyDnfGrant {
@@ -264,29 +268,20 @@ export function RowPolicyView() {
   const roleId = (searchParams.get("roleId") ?? "").trim();
   const agentId = (searchParams.get("agentId") ?? "").trim();
   const restricted = searchParams.get("restricted") === "true";
+  const page = parseAdminListPageParam(searchParams.get("page"));
+  const listFilters = {
+    page,
+    listConnectionId,
+    listSchema,
+    listSourceName,
+    roleId,
+    agentId,
+    restricted
+  };
 
   const listQuery = useQuery({
-    queryKey: [
-      "admin",
-      "row-policy",
-      "views",
-      "tables",
-      { listConnectionId, listSchema, listSourceName, roleId, agentId, restricted }
-    ],
-    queryFn: () => {
-      // 清单筛选映射到服务端参数名；当前表三参数**不**进入清单请求。
-      const query = new URLSearchParams();
-      if (listConnectionId) query.set("connectionId", listConnectionId);
-      if (listSchema) query.set("schema", listSchema);
-      if (listSourceName) query.set("sourceName", listSourceName);
-      if (roleId) query.set("roleId", roleId);
-      if (agentId) query.set("agentId", agentId);
-      if (restricted) query.set("restricted", "true");
-      const suffix = query.toString();
-      return apiGet<TableListResponse>(
-        `/api/admin/row-policy/views/tables${suffix ? `?${suffix}` : ""}`
-      );
-    }
+    ...adminRowPolicyTablesQueryOptions(listFilters),
+    placeholderData: (previous) => previous
   });
 
   /**
@@ -296,8 +291,7 @@ export function RowPolicyView() {
    * `restricted`。选项请求失败时，下拉仍显示 URL 里的当前值。
    */
   const optionsQuery = useQuery({
-    queryKey: ["admin", "row-policy", "views", "tables", "options"],
-    queryFn: () => apiGet<TableListResponse>("/api/admin/row-policy/views/tables")
+    ...adminRowPolicyFilterOptionsQueryOptions()
   });
 
   const detailQuery = useQuery({
@@ -340,15 +334,26 @@ export function RowPolicyView() {
       const nextParams = new URLSearchParams(prev);
       if (next) nextParams.set("restricted", "true");
       else nextParams.delete("restricted");
+      nextParams.delete("page");
       return nextParams;
     });
   }
+
+  const setPage = (nextPage: number) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (nextPage <= 1) next.delete("page");
+      else next.set("page", String(nextPage));
+      return next;
+    });
+  };
 
   /** 「清除筛选」：删掉整组清单筛选，当前表三参数保留（Spec §5.2）。 */
   function clearFilters(): void {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       for (const key of LIST_FILTER_KEYS) next.delete(key);
+      next.delete("page");
       return next;
     });
     // 清除动作必须让每一个镜像字段归零，否则输入框会留下旧文本。
@@ -360,16 +365,14 @@ export function RowPolicyView() {
   }
 
   const tables = listQuery.data?.tables ?? [];
+  const listPage = listQuery.data?.page;
   const detail = detailQuery.data;
 
   const hasListFilter = LIST_FILTER_KEYS.some((key) => Boolean(searchParams.get(key)));
 
-  // ── 下拉选项 ────────────────────────────────────────────────────────────
-  const optionTables = optionsQuery.data?.tables ?? [];
-  const connectionOptions: string[] = [];
-  for (const table of optionTables) {
-    if (!connectionOptions.includes(table.connectionId)) connectionOptions.push(table.connectionId);
-  }
+  // ── 下拉选项（独立小接口，无逐表行授予）────────────────────────────────────
+  const filterOptions = optionsQuery.data as RowPolicyFilterOptionsResponse | undefined;
+  const connectionOptions = [...(filterOptions?.connections ?? [])];
   const currentConnection = listConnectionMirror.value;
   if (currentConnection && !connectionOptions.includes(currentConnection)) {
     connectionOptions.push(currentConnection);
@@ -378,9 +381,9 @@ export function RowPolicyView() {
 
   const schemaOptions: string[] = [];
   const selectedConnection = listConnectionMirror.value.trim();
-  for (const table of optionTables) {
-    if (selectedConnection && table.connectionId !== selectedConnection) continue;
-    if (!schemaOptions.includes(table.schema)) schemaOptions.push(table.schema);
+  for (const entry of filterOptions?.schemaOptions ?? []) {
+    if (selectedConnection && entry.connectionId !== selectedConnection) continue;
+    if (!schemaOptions.includes(entry.schema)) schemaOptions.push(entry.schema);
   }
   const currentSchema = listSchemaMirror.value;
   if (currentSchema && !schemaOptions.includes(currentSchema)) {
@@ -659,7 +662,9 @@ export function RowPolicyView() {
         <section className="pl-panel mb-0 min-w-0" data-testid="row-policy-view-list-panel">
           <div className="mb-4 flex items-baseline gap-2">
             <h2 className="pl-panel-title mb-0">表清单</h2>
-            <span className="text-xs text-fg-muted">{tables.length} 张表</span>
+            <span className="text-xs text-fg-muted" data-testid="row-policy-view-list-total">
+              筛选后共 {listPage?.total ?? tables.length} 张表
+            </span>
           </div>
           {listQuery.isError ? (
             <p className="text-sm text-warning-strong" data-testid="row-policy-view-list-error">
@@ -753,6 +758,14 @@ export function RowPolicyView() {
               </div>
             </div>
           )}
+          {!listQuery.isPending && !listQuery.isError ? (
+            <AdminListPagination
+              page={listPage}
+              onPageChange={setPage}
+              testId="row-policy-view-pagination"
+              busy={listQuery.isFetching}
+            />
+          ) : null}
         </section>
 
         {hasDetailSelection ? (
@@ -955,6 +968,7 @@ function writeListParam(prev: URLSearchParams, key: string, raw: string): URLSea
   const next = new URLSearchParams(prev);
   if (raw) next.set(key, raw);
   else next.delete(key);
+  next.delete("page");
   return next;
 }
 

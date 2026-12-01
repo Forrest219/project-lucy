@@ -1,8 +1,12 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { apiGet, userFacingApiErrorMessage } from "../../lib/apiClient";
+import { useSearchParams } from "react-router-dom";
+import { userFacingApiErrorMessage } from "../../lib/apiClient";
 import { AsyncRegion, asyncStatus } from "../../components/AsyncRegion";
 import { PageHeader } from "../../components/PageHeader";
+import { AdminListPagination } from "../../components/AdminListPagination";
+import { parseAdminListPageParam } from "../../lib/adminListPagination";
+import { adminOpsStepsListQueryOptions } from "../../lib/adminGovernanceListQueries";
 
 export type OpsStepRow = {
   key: string;
@@ -22,6 +26,7 @@ export type OpsStepRow = {
 export type OpsStepsResponse = {
   history: OpsStepRow[];
   inFlight: OpsStepRow[];
+  page?: { page: number; pageSize: number; total: number };
   historyTruncated: boolean;
   truncationReasons: Array<"row_limit" | "age_limit">;
   stdoutWriteFailed: boolean;
@@ -216,15 +221,27 @@ function WriteHealth({ data }: { data: OpsStepsResponse }) {
 }
 
 export function OpsSteps() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const page = parseAdminListPageParam(searchParams.get("page"));
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<StepFilter>("all");
   const query = useQuery({
-    queryKey: ["admin", "ops-steps"],
-    queryFn: () => apiGet<OpsStepsResponse>("/api/admin/ops-steps"),
+    ...adminOpsStepsListQueryOptions({ page, search, status }),
     refetchOnWindowFocus: false,
-    refetchOnReconnect: false
+    refetchOnReconnect: false,
+    placeholderData: (previous) => previous
   });
   const data = query.data;
+  const historyPage = data?.page;
+
+  const setPage = (nextPage: number) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (nextPage <= 1) next.delete("page");
+      else next.set("page", String(nextPage));
+      return next;
+    });
+  };
 
   const filtered = useMemo(() => {
     const normalized = search.trim().toLowerCase();
@@ -241,7 +258,8 @@ export function OpsSteps() {
     };
   }, [data, search, status]);
 
-  const totalCount = (data?.inFlight.length ?? 0) + (data?.history.length ?? 0);
+  const historyTotal = historyPage?.total ?? data?.history.length ?? 0;
+  const totalCount = (data?.inFlight.length ?? 0) + historyTotal;
   const filteredCount = filtered.inFlight.length + filtered.history.length;
   const hasFilters = Boolean(search.trim()) || status !== "all";
   const clearFilters = () => {
@@ -348,8 +366,9 @@ export function OpsSteps() {
               >
                 清除筛选
               </button>
-              <span className="text-xs text-fg-muted">
-                显示 {filteredCount} / {totalCount} 个步骤实例
+              <span className="text-xs text-fg-muted" data-testid="ops-steps-list-total">
+                历史筛选后共 {historyTotal} 条；当前页显示 {filteredCount} 个步骤实例
+                {search.trim() ? "（搜索仅作用于本页历史）" : ""}
               </span>
             </div>
           </section>
@@ -379,6 +398,12 @@ export function OpsSteps() {
                 testId="ops-steps-history"
                 busy={query.isFetching}
                 inFlight={false}
+              />
+              <AdminListPagination
+                page={historyPage}
+                onPageChange={setPage}
+                testId="ops-steps-pagination"
+                busy={query.isFetching}
               />
             </>
           )}
