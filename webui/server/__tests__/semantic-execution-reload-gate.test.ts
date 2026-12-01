@@ -6,6 +6,7 @@ import {
   admitMcpProcessWork,
   currentMcpReloadWindow,
   EXECUTION_RUNTIME_RELOADING,
+  McpReloadInProgressError,
   resetMcpReloadWorkForTests
 } from "../runtime/mcp-process-work.js";
 import { markProcessServing, resetProcessDrainForTests } from "../runtime/process-drain.js";
@@ -32,9 +33,10 @@ describe("REQ-0148 semantic-publish reload admission gate", () => {
     const denied = admitMcpProcessWork(new EventEmitter() as ServerResponse);
     expect(denied.ok).toBe(false);
     if (!denied.ok) {
+      expect(denied.error).toBeInstanceOf(McpReloadInProgressError);
       expect(denied.error.code).toBe(EXECUTION_RUNTIME_RELOADING);
       expect(denied.error.statusCode).toBe(503);
-      expect(denied.error.requestId).toBe(reloadRequestId);
+      expect((denied.error as McpReloadInProgressError).requestId).toBe(reloadRequestId);
     }
 
     lease.release();
@@ -59,8 +61,9 @@ describe("REQ-0148 semantic-publish reload admission gate", () => {
     const denied = admitMcpProcessWork(new EventEmitter() as ServerResponse);
     expect(denied.ok).toBe(false);
     if (!denied.ok) {
+      expect(denied.error).toBeInstanceOf(McpReloadInProgressError);
       expect(denied.error.code).toBe(EXECUTION_RUNTIME_RELOADING);
-      expect(denied.error.requestId).toBe(reloadRequestId);
+      expect((denied.error as McpReloadInProgressError).requestId).toBe(reloadRequestId);
     }
 
     // Pre-admitted work may finish during the window (SC-02 allows old compile).
@@ -73,8 +76,9 @@ describe("REQ-0148 semantic-publish reload admission gate", () => {
     const stillDenied = admitMcpProcessWork(new EventEmitter() as ServerResponse);
     expect(stillDenied.ok).toBe(false);
     if (!stillDenied.ok) {
+      expect(stillDenied.error).toBeInstanceOf(McpReloadInProgressError);
       expect(stillDenied.error.code).toBe(EXECUTION_RUNTIME_RELOADING);
-      expect(stillDenied.error.requestId).toBe(reloadRequestId);
+      expect((stillDenied.error as McpReloadInProgressError).requestId).toBe(reloadRequestId);
     }
 
     lease.release();

@@ -606,8 +606,9 @@ describe("Spec 191 — execution runtime reload controller", () => {
     const denied = work.admitMcpProcessWork(new EventEmitter() as ServerResponse);
     expect(denied.ok).toBe(false);
     if (!denied.ok) {
+      expect(denied.error).toBeInstanceOf(work.McpReloadInProgressError);
       expect(denied.error.code).toBe("EXECUTION_RUNTIME_RELOADING");
-      expect(denied.error.requestId).toBe(reloadRequestId);
+      expect((denied.error as InstanceType<typeof work.McpReloadInProgressError>).requestId).toBe(reloadRequestId);
     }
 
     lease.release();
