@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<!--
+| 元数据 | 内容 |
+|---|---|
+| 文档名称 | Python／Java 程序化查数 |
+| 文档类型 | Other |
+| 版本 | 1.1.0 |
+| 撰写日期 | 2026-12-01 |
+| 撰写人 | Cursor |
+| 委托人 | xingchen |
+| 基于材料 | REQ-0119；REQ-0124；mcp-reference.html；本机 demo MCP 实查（demo-mysql.superstore_orders） |
+| 适用范围 | 用 Python／Java 经 MCP HTTP 消费 Lucy 数据的集成开发者 |
+| 输出位置 | docs/user-guide/integration-mcp-python-java.html |
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title translate="no" class="notranslate">Python／Java 查数 · Lucy 帮助文档</title>
+<link rel="stylesheet" href="assets/user-guide.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="index.html"><strong>Lucy</strong><span>帮助文档中心</span></a>
+    <div class="nav-group">
+      <p class="nav-title">开始</p>
+      <a class="nav-link" href="index.html">帮助中心首页</a>
+      <a class="nav-link" href="product-intro.html">产品介绍</a>
+      <a class="nav-link" href="lucy-architecture-diagram.html">架构总览</a>
+      <a class="nav-link" href="lucy-docs-flows.html">摄取与服务</a>
+      <a class="nav-link" href="getting-started.html">5 分钟理解 Lucy</a>
+      <a class="nav-link" href="concepts.html">核心概念</a>
+    </div>
+    <div class="nav-group">
+      <p class="nav-title">用户指南</p>
+      <a class="nav-link" href="workflows.html">常见任务流</a>
+      <a class="nav-link" href="asking-better.html">如何问得更好</a>
+      <a class="nav-link" href="troubleshooting.html">故障处理</a>
+    </div>
+    <div class="nav-group">
+      <p class="nav-title">管理员指南</p>
+      <a class="nav-link" href="quickstart-admin.html">快速部署</a>
+      <a class="nav-link" href="data-sources.html">数据源接入</a>
+      <a class="nav-link" href="permissions.html">权限与 ACL</a>
+      <a class="nav-link" href="webui-guide.html">WebUI 指南</a>
+    </div>
+    <div class="nav-group">
+      <p class="nav-title">治理与安全</p>
+      <a class="nav-link" href="trust.html">可信机制</a>
+      <a class="nav-link" href="eval-meta-governance-training.html">质量评测培训</a>
+      <a class="nav-link" href="skills.html"><span translate="no" class="notranslate">Skill</span> 管理</a>
+    </div>
+    <div class="nav-group">
+      <p class="nav-title">参考</p>
+      <a class="nav-link" href="mcp-reference.html"><span translate="no" class="notranslate">MCP</span> 接入参考</a>
+      <a class="nav-link active" href="integration-mcp-python-java.html"><span translate="no" class="notranslate">Python</span>／<span translate="no" class="notranslate">Java</span> 查数</a>
+      <a class="nav-link" href="glossary.html">术语表</a>
+      <a class="nav-link" href="release-notes.html">更新日志</a>
+    </div>
+  </aside>
+  <main class="content">
+    <header class="hero">
+      <span class="eyebrow">Reference</span>
+      <h1><span translate="no" class="notranslate">Python</span>／<span translate="no" class="notranslate">Java</span> 程序化查数</h1>
+      <p class="lead">在代码里消费 Lucy 数据，请走 <span translate="no" class="notranslate">MCP HTTP</span> + <span translate="no" class="notranslate">Agent Bearer</span>。本页给出线协议、<code class="notranslate" translate="no">lucy_query</code> 参数、行数限制与可运行示例。<strong>这不是官方语言 SDK</strong>，也没有独立的 <span translate="no" class="notranslate">REST</span> 查数 <span translate="no" class="notranslate">API</span>。</p>
+    </header>
+
+    <section>
+      <h2>接入边界</h2>
+      <table>
+        <thead>
+          <tr><th>项</th><th>说明</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>数据面</td>
+            <td><span translate="no" class="notranslate">MCP HTTP</span>。地址以 WebUI 展示的 Public <span translate="no" class="notranslate">MCP</span> endpoint（<code class="notranslate" translate="no">LUCY_PUBLIC_MCP_URL</code>）为准；本机 demo 常见 <code class="notranslate" translate="no">http://127.0.0.1:57881/mcp</code></td>
+          </tr>
+          <tr>
+            <td>鉴权</td>
+            <td>每个请求 <code class="notranslate" translate="no">Authorization: Bearer &lt;token&gt;</code>。系统间任务请挂在 <code class="notranslate" translate="no">workloadClass=integration</code> 的 <span translate="no" class="notranslate">Agent</span> 上</td>
+          </tr>
+          <tr>
+            <td>查数工具</td>
+            <td>先 <code class="notranslate" translate="no">lucy_catalog</code>，再 <code class="notranslate" translate="no">lucy_query</code>／<code class="notranslate" translate="no">lucy_read_source</code></td>
+          </tr>
+          <tr>
+            <td>不做</td>
+            <td>官方 <span translate="no" class="notranslate">Python</span>／<span translate="no" class="notranslate">Java SDK</span>、<span translate="no" class="notranslate">REST</span> <code class="notranslate" translate="no">lucy_query</code>、绕过 <span translate="no" class="notranslate">ACL</span>／行权限</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="callout warning">
+        Admin OpenAPI（建 <span translate="no" class="notranslate">Agent</span>／发 <span translate="no" class="notranslate">Token</span>）是<strong>管控面</strong>，不是查数接口。协议与工具面总览见<a href="mcp-reference.html">「<span translate="no" class="notranslate">MCP</span> 接入参考」</a>。
+      </div>
+    </section>
+
+    <section>
+      <h2>线协议与会话</h2>
+      <p>传输为 <span translate="no" class="notranslate">HTTP POST</span>，消息体为 <span translate="no" class="notranslate">JSON-RPC</span> 2.0。推荐请求头：</p>
+      <pre class="notranslate" translate="no">Authorization: Bearer &lt;token&gt;
+Content-Type: application/json
+Accept: application/json, text/event-stream
+Mcp-Session-Id: &lt;from initialize response header&gt;   # 握手后每次必带</pre>
+      <p><strong>1）握手</strong></p>
+      <pre class="notranslate" translate="no">{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "initialize",
+  "params": {
+    "protocolVersion": "2024-11-05",
+    "capabilities": {},
+    "clientInfo": { "name": "lucy-integration-ref", "version": "0.35.0" }
+  }
+}</pre>
+      <p>从响应头读取 <code class="notranslate" translate="no">Mcp-Session-Id</code>，再发通知：</p>
+      <pre class="notranslate" translate="no">{
+  "jsonrpc": "2.0",
+  "method": "notifications/initialized"
+}</pre>
+      <p><strong>2）调用工具</strong>（查数一律走 <code class="notranslate" translate="no">tools/call</code>）</p>
+      <pre class="notranslate" translate="no">{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "tools/call",
+  "params": {
+    "name": "lucy_query",
+    "arguments": {
+      "connectionId": "demo-mysql",
+      "measures": ["superstore_orders.total_sales"],
+      "limit": 20
+    }
+  }
+}</pre>
+      <div class="callout">
+        <span translate="no" class="notranslate">HTTP 200</span> 不等于工具成功。必须解析 <code class="notranslate" translate="no">result.isError</code>。会话失效常见为 <span translate="no" class="notranslate">HTTP</span> <code class="notranslate" translate="no">404</code> 或机读 <code class="notranslate" translate="no">upstream_session_required</code>——重建 <code class="notranslate" translate="no">initialize</code> 后再重试一次。
+      </div>
+    </section>
+
+    <section>
+      <h2><code class="notranslate" translate="no">lucy_query</code> 参数</h2>
+      <table>
+        <thead>
+          <tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code class="notranslate" translate="no">connectionId</code></td>
+            <td>string</td>
+            <td>是</td>
+            <td>连接 ID；先用 <code class="notranslate" translate="no">lucy_catalog</code> 确认可见连接</td>
+          </tr>
+          <tr>
+            <td><code class="notranslate" translate="no">measures</code></td>
+            <td>string[] 或 <code class="notranslate" translate="no">{expr,name}</code>[]</td>
+            <td>条件</td>
+            <td>业务度量，形如 <code class="notranslate" translate="no">source.measure</code>。指标分析必填；成形明细见下一行</td>
+          </tr>
+          <tr>
+            <td><code class="notranslate" translate="no">dimensions</code></td>
+            <td><code class="notranslate" translate="no">{field,granularity?,name?}[]</code></td>
+            <td>否</td>
+            <td>必须是<strong>对象数组</strong>，不要传字符串数组。例 <code class="notranslate" translate="no">[{ "field": "superstore_orders.region" }]</code></td>
+          </tr>
+          <tr>
+            <td><code class="notranslate" translate="no">filters</code></td>
+            <td>string｜object｜array</td>
+            <td>否</td>
+            <td>结构化推荐 <code class="notranslate" translate="no">{ "field":"source.col","op":"eq","value":"..." }</code>；也支持语义表达式字符串</td>
+          </tr>
+          <tr>
+            <td><code class="notranslate" translate="no">segments</code></td>
+            <td>string[]</td>
+            <td>否</td>
+            <td>语义层预定义片段，如 <code class="notranslate" translate="no">superstore_orders.active_rows</code></td>
+          </tr>
+          <tr>
+            <td><code class="notranslate" translate="no">order_by</code></td>
+            <td><code class="notranslate" translate="no">{field,direction?}[]</code></td>
+            <td>否</td>
+            <td><code class="notranslate" translate="no">direction</code> 仅 <code class="notranslate" translate="no">asc</code>／<code class="notranslate" translate="no">desc</code>。<code class="notranslate" translate="no">orderBy</code> 是兼容别名，勿与 <code class="notranslate" translate="no">order_by</code> 冲突双传</td>
+          </tr>
+          <tr>
+            <td><code class="notranslate" translate="no">limit</code></td>
+            <td>number</td>
+            <td>否</td>
+            <td>见下方「行数限制」；出厂默认 100、上限 1000</td>
+          </tr>
+        </tbody>
+      </table>
+      <ul>
+        <li>字段一律带来源限定：<code class="notranslate" translate="no">source.measure</code>／<code class="notranslate" translate="no">source.field</code>。</li>
+        <li>禁止传原始 <span translate="no" class="notranslate">SQL</span>（<code class="notranslate" translate="no">query</code>／<code class="notranslate" translate="no">sql</code>）→ <code class="notranslate" translate="no">raw_query_forbidden</code>。</li>
+        <li><strong>成形明细</strong>：已带 <code class="notranslate" translate="no">dimensions</code> 和／或 <code class="notranslate" translate="no">filters</code>／<code class="notranslate" translate="no">segments</code> 时，可不传业务 <code class="notranslate" translate="no">measures</code>；服务端按 grain 投影并注入技术列 <code class="notranslate" translate="no">_lucy_detail_count</code>（不是业务口径）。</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>行数限制与分片</h2>
+      <table>
+        <thead>
+          <tr><th>项</th><th>出厂值</th><th>环境变量</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>默认 <code class="notranslate" translate="no">limit</code></td>
+            <td><code class="notranslate" translate="no">100</code></td>
+            <td><code class="notranslate" translate="no">LUCY_QUERY_DEFAULT_LIMIT</code></td>
+          </tr>
+          <tr>
+            <td>单次最大 <code class="notranslate" translate="no">limit</code></td>
+            <td><code class="notranslate" translate="no">1000</code></td>
+            <td><code class="notranslate" translate="no">LUCY_QUERY_MAX_LIMIT</code></td>
+          </tr>
+        </tbody>
+      </table>
+      <ul>
+        <li>传入值会被钳制到 <code class="notranslate" translate="no">[1, maxLimit]</code>；超过上限不会悄悄放大。</li>
+        <li><strong>没有</strong>原生 <code class="notranslate" translate="no">offset</code>／游标分页。需要更多行时：按时间窗或主键区间改 <code class="notranslate" translate="no">filters</code> 手动分片，客户端合并。</li>
+        <li>大明细还受响应体积／内存背压约束；遇到 <code class="notranslate" translate="no">response_too_large</code>／<code class="notranslate" translate="no">memory_pressure</code> 必须缩小 <code class="notranslate" translate="no">limit</code> 或改过滤，禁止原样重打。</li>
+      </ul>
+      <p>分片过滤示例（按订单日）：</p>
+      <pre class="notranslate" translate="no">{
+  "connectionId": "demo-mysql",
+  "dimensions": [
+    { "field": "superstore_orders.order_id" },
+    { "field": "superstore_orders.sales" }
+  ],
+  "filters": [
+    { "field": "superstore_orders.order_date", "op": "gte", "value": "2019-01-01" },
+    { "field": "superstore_orders.order_date", "op": "lt", "value": "2019-02-01" }
+  ],
+  "segments": ["superstore_orders.active_rows"],
+  "limit": 1000
+}</pre>
+    </section>
+
+    <section>
+      <h2>发放系统间 <span translate="no" class="notranslate">Token</span> 前</h2>
+      <p>未打标的存量 <span translate="no" class="notranslate">Agent</span> 默认为 <code class="notranslate" translate="no">interactive</code>。系统批处理请先打标再签发：</p>
+      <pre class="notranslate" translate="no"># 1) 将目标 Agent 标为 integration（Admin session cookie 按环境替换）
+curl -sS -X PATCH "http://127.0.0.1:55176/api/admin/agents/&lt;agentId&gt;" \
+  -H "content-type: application/json" \
+  -d '{"dryRun":false,"patch":{"workloadClass":"integration"}}'
+
+# 2) 校验读回
+curl -sS "http://127.0.0.1:55176/api/admin/agents/&lt;agentId&gt;" \
+  | jq '.data.agent.workloadClass'
+# 期望："integration"
+
+# 3) 仅在确认非 interactive 后再发 Token</pre>
+    </section>
+
+    <section>
+      <h2>失败与退避</h2>
+      <table>
+        <thead>
+          <tr><th>机读信号</th><th>正确处理</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code class="notranslate" translate="no">query_concurrency_exceeded</code>／<code class="notranslate" translate="no">capacityScope=workload</code></td>
+            <td>按 <code class="notranslate" translate="no">retryAfterMs</code> 退避并加抖动，缩并发后重试</td>
+          </tr>
+          <tr>
+            <td><code class="notranslate" translate="no">response_too_large</code>／<code class="notranslate" translate="no">memory_pressure</code></td>
+            <td><strong>禁止</strong>无节流原样重打；缩小 <code class="notranslate" translate="no">limit</code>、改过滤或分片</td>
+          </tr>
+          <tr>
+            <td><span translate="no" class="notranslate">HTTP</span> <code class="notranslate" translate="no">404</code>／<code class="notranslate" translate="no">upstream_session_required</code></td>
+            <td>自动重建 <code class="notranslate" translate="no">initialize</code> 会话后再重试一次</td>
+          </tr>
+          <tr>
+            <td>非预期 <span translate="no" class="notranslate">JSON</span>／缺 <code class="notranslate" translate="no">result</code></td>
+            <td>严格抛错；禁止静默返回空 <code class="notranslate" translate="no">rows</code></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="callout">
+        推荐团队并发：主档约 10、加压约 20（以实例容量与 UAT 冻结水位为准）。超额立即拒绝，不会无限排队。
+      </div>
+    </section>
+
+    <section>
+      <h2>已验证示例载荷（本机 demo）</h2>
+      <p>以下载荷于 <span translate="no" class="notranslate">2026-12-01</span> 对本机 demo（<code class="notranslate" translate="no">lucyVersion=0.35.0</code>，连接 <code class="notranslate" translate="no">demo-mysql</code>／源 <code class="notranslate" translate="no">superstore_orders</code>）经 <span translate="no" class="notranslate">MCP</span> 实跑通过。换环境时请改 <code class="notranslate" translate="no">connectionId</code> 与字段名。</p>
+
+      <h3>A. 指标分析（带 <code class="notranslate" translate="no">measures</code>）</h3>
+      <pre class="notranslate" translate="no">{
+  "connectionId": "demo-mysql",
+  "measures": [
+    "superstore_orders.total_sales",
+    "superstore_orders.order_count"
+  ],
+  "dimensions": [
+    { "field": "superstore_orders.region" }
+  ],
+  "segments": ["superstore_orders.active_rows"],
+  "order_by": [
+    { "field": "superstore_orders.total_sales", "direction": "desc" }
+  ],
+  "limit": 5
+}</pre>
+      <p>实跑结果摘要（<code class="notranslate" translate="no">totalRows=4</code>）：</p>
+      <pre class="notranslate" translate="no">headers: ["region", "total_sales", "order_count"]
+rows:
+  ["East", "550670.8159", 371]
+  ["Central South", "363958.9831", 232]
+  ["Northeast", "302200.0925", 213]
+  ["Southwest", "242646.2038", 184]</pre>
+
+      <h3>B. 成形明细（可不传业务 <code class="notranslate" translate="no">measures</code>）</h3>
+      <pre class="notranslate" translate="no">{
+  "connectionId": "demo-mysql",
+  "dimensions": [
+    { "field": "superstore_orders.order_id" },
+    { "field": "superstore_orders.customer_name" },
+    { "field": "superstore_orders.sales" }
+  ],
+  "filters": [
+    { "field": "superstore_orders.region", "op": "eq", "value": "East" }
+  ],
+  "segments": ["superstore_orders.active_rows"],
+  "limit": 3
+}</pre>
+      <p>实跑结果摘要（含 grain 投影列；技术列 <code class="notranslate" translate="no">_lucy_detail_count</code> 不是业务度量）：</p>
+      <pre class="notranslate" translate="no">headers: ["row_id", "order_id", "customer_name", "sales", "region", "_lucy_detail_count"]
+rows:
+  [4, "D-10004", "Hao Zhang", "868.6375", "East", 1]
+  [5, "D-10005", "Tao Zhou", "710.7555", "East", 1]
+  [9, "D-10009", "Tao Zheng", "2486.4333", "East", 1]</pre>
+    </section>
+
+    <section>
+      <h2><span translate="no" class="notranslate">Python</span> 完整参考客户端（非官方）</h2>
+      <p>标准库即可。把 <code class="notranslate" translate="no">MCP_URL</code>／<code class="notranslate" translate="no">TOKEN</code> 换成你的环境；下方 <code class="notranslate" translate="no">main()</code> 跑的是上一节已验证的指标示例 A。</p>
+      <pre class="notranslate" translate="no"># lucy reference client — NOT an official SDK
+import json
+import time
+import urllib.error
+import urllib.request
+
+MCP_URL = "http://127.0.0.1:57881/mcp"
+TOKEN = "&lt;integration-agent-bearer&gt;"
+
+
+class LucyMcpError(RuntimeError):
+    pass
+
+
+def rpc(method, params=None, session_id=None, req_id=1):
+    body = {"jsonrpc": "2.0", "id": req_id, "method": method}
+    if params is not None:
+        body["params"] = params
+    headers = {
+        "Authorization": f"Bearer {TOKEN}",
+        "Content-Type": "application/json",
+        "Accept": "application/json, text/event-stream",
+    }
+    if session_id:
+        headers["Mcp-Session-Id"] = session_id
+    req = urllib.request.Request(
+        MCP_URL, data=json.dumps(body).encode(), headers=headers, method="POST"
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            sid = resp.headers.get("Mcp-Session-Id") or session_id
+            raw = resp.read().decode()
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            raise LucyMcpError("upstream_session_required") from e
+        raise
+    # Some gateways may return SSE; strip data: lines if needed.
+    if raw.startswith("event:") or raw.startswith("data:"):
+        chunks = []
+        for line in raw.splitlines():
+            if line.startswith("data:"):
+                chunks.append(line[5:].strip())
+        raw = "\n".join(chunks) if chunks else raw
+    try:
+        msg = json.loads(raw)
+    except json.JSONDecodeError as e:
+        raise LucyMcpError(f"non-json response: {raw[:200]}") from e
+    if "error" in msg and msg["error"]:
+        raise LucyMcpError(f"jsonrpc error: {msg['error']}")
+    result = msg.get("result")
+    if result is None:
+        raise LucyMcpError(f"unexpected envelope: {msg}")
+    if result.get("isError"):
+        data = result.get("data") or {}
+        reason = data.get("reason") or ""
+        if reason in (
+            "query_concurrency_exceeded",
+            "question_budget_concurrency_exceeded",
+            "meta_concurrency_exceeded",
+        ):
+            time.sleep((data.get("retryAfterMs") or 2000) / 1000.0)
+            raise LucyMcpError(reason)
+        if reason in ("response_too_large", "memory_pressure"):
+            raise LucyMcpError(reason)  # do NOT replay unchanged
+        raise LucyMcpError(reason or "tool_error")
+    return result, sid
+
+
+def with_session(fn):
+    sid = None
+    for attempt in range(2):
+        try:
+            if sid is None:
+                _, sid = rpc(
+                    "initialize",
+                    {
+                        "protocolVersion": "2024-11-05",
+                        "capabilities": {},
+                        "clientInfo": {"name": "lucy-integration-ref", "version": "0.35.0"},
+                    },
+                )
+                rpc("notifications/initialized", session_id=sid)
+            return fn(sid)
+        except LucyMcpError as e:
+            if "upstream_session_required" in str(e) and attempt == 0:
+                sid = None
+                continue
+            raise
+
+
+def tools_call(sid, name, arguments, req_id=2):
+    result, _ = rpc(
+        "tools/call",
+        {"name": name, "arguments": arguments},
+        session_id=sid,
+        req_id=req_id,
+    )
+    return result
+
+
+def parse_tool_rows(tool_result):
+    """Extract tabular payload from tools/call result content."""
+    content = tool_result.get("content") or []
+    texts = [
+        c.get("text", "")
+        for c in content
+        if isinstance(c, dict) and c.get("type") == "text"
+    ]
+    blob = "\n".join(texts).strip() or json.dumps(tool_result)
+    try:
+        return json.loads(blob)
+    except json.JSONDecodeError:
+        return {"raw": blob}
+
+
+def main():
+    def run(sid):
+        catalog = parse_tool_rows(tools_call(sid, "lucy_catalog", {}, req_id=2))
+        print("connections:", catalog.get("connections"))
+        query = parse_tool_rows(
+            tools_call(
+                sid,
+                "lucy_query",
+                {
+                    "connectionId": "demo-mysql",
+                    "measures": [
+                        "superstore_orders.total_sales",
+                        "superstore_orders.order_count",
+                    ],
+                    "dimensions": [{"field": "superstore_orders.region"}],
+                    "segments": ["superstore_orders.active_rows"],
+                    "order_by": [
+                        {
+                            "field": "superstore_orders.total_sales",
+                            "direction": "desc",
+                        }
+                    ],
+                    "limit": 5,
+                },
+                req_id=3,
+            )
+        )
+        print("headers:", query.get("headers"))
+        print("rows:", query.get("rows"))
+        print("totalRows:", query.get("totalRows"))
+        return query
+
+    with_session(run)
+
+
+if __name__ == "__main__":
+    main()</pre>
+    </section>
+
+    <section>
+      <h2><span translate="no" class="notranslate">Java</span> 参考客户端（非官方）</h2>
+      <p>使用 <span translate="no" class="notranslate">Java 11+</span> 标准 <code class="notranslate" translate="no">HttpClient</code>。须有正式 <code class="notranslate" translate="no">package</code>；进程内共享同一个线程安全的 <code class="notranslate" translate="no">HttpClient</code>。下面给出可编译骨架，含 <code class="notranslate" translate="no">initialize</code> 与 <code class="notranslate" translate="no">tools/call</code>；生产代码请用 <span translate="no" class="notranslate">JSON</span> 库解析 <code class="notranslate" translate="no">isError</code>／<code class="notranslate" translate="no">retryAfterMs</code>。</p>
+      <pre class="notranslate" translate="no">package com.example.lucy.integration; // formal package required
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Objects;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.ReentrantLock;
+
+/** Reference client — NOT an official SDK. */
+public final class LucyMcpClient {
+  private final HttpClient http = HttpClient.newBuilder()
+      .connectTimeout(Duration.ofSeconds(10))
+      .build(); // thread-safe shared client
+  private final ReentrantLock sessionLock = new ReentrantLock();
+  private final AtomicInteger nextId = new AtomicInteger(1);
+  private final String mcpUrl;
+  private final String token;
+  private String sessionId;
+
+  public LucyMcpClient(String mcpUrl, String token) {
+    this.mcpUrl = Objects.requireNonNull(mcpUrl);
+    this.token = Objects.requireNonNull(token);
+  }
+
+  public String lucyCatalog() throws Exception {
+    return callTool("lucy_catalog", "{}");
+  }
+
+  /** Example A: regional sales aggregate (limit &lt;= 1000). */
+  public String queryRegionalSales() throws Exception {
+    String args = "{"
+        + "\"connectionId\":\"demo-mysql\","
+        + "\"measures\":[\"superstore_orders.total_sales\",\"superstore_orders.order_count\"],"
+        + "\"dimensions\":[{\"field\":\"superstore_orders.region\"}],"
+        + "\"segments\":[\"superstore_orders.active_rows\"],"
+        + "\"order_by\":[{\"field\":\"superstore_orders.total_sales\",\"direction\":\"desc\"}],"
+        + "\"limit\":5"
+        + "}";
+    return callTool("lucy_query", args);
+  }
+
+  /** Example B: detail rows without business measures. */
+  public String queryEastDetail() throws Exception {
+    String args = "{"
+        + "\"connectionId\":\"demo-mysql\","
+        + "\"dimensions\":["
+        + "{\"field\":\"superstore_orders.order_id\"},"
+        + "{\"field\":\"superstore_orders.customer_name\"},"
+        + "{\"field\":\"superstore_orders.sales\"}"
+        + "],"
+        + "\"filters\":[{\"field\":\"superstore_orders.region\",\"op\":\"eq\",\"value\":\"East\"}],"
+        + "\"segments\":[\"superstore_orders.active_rows\"],"
+        + "\"limit\":3"
+        + "}";
+    return callTool("lucy_query", args);
+  }
+
+  public String callTool(String name, String argumentsJson) throws Exception {
+    sessionLock.lock();
+    try {
+      ensureSession();
+      int id = nextId.getAndIncrement();
+      String body = "{\"jsonrpc\":\"2.0\",\"id\":" + id
+          + ",\"method\":\"tools/call\",\"params\":{"
+          + "\"name\":\"" + name + "\",\"arguments\":" + argumentsJson + "}}";
+      return postJsonRpc(body);
+    } finally {
+      sessionLock.unlock();
+    }
+  }
+
+  private void ensureSession() throws Exception {
+    if (sessionId != null) {
+      return;
+    }
+    int id = nextId.getAndIncrement();
+    postJsonRpc(
+        "{\"jsonrpc\":\"2.0\",\"id\":" + id + ",\"method\":\"initialize\",\"params\":{"
+            + "\"protocolVersion\":\"2024-11-05\",\"capabilities\":{},"
+            + "\"clientInfo\":{\"name\":\"lucy-integration-ref\",\"version\":\"0.35.0\"}}}");
+    postJsonRpc("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}");
+  }
+
+  private String postJsonRpc(String body) throws Exception {
+    HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(mcpUrl))
+        .timeout(Duration.ofSeconds(120))
+        .header("Authorization", "Bearer " + token)
+        .header("Content-Type", "application/json")
+        .header("Accept", "application/json, text/event-stream")
+        .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8));
+    if (sessionId != null) {
+      b.header("Mcp-Session-Id", sessionId);
+    }
+    HttpResponse&lt;String&gt; resp = http.send(b.build(), HttpResponse.BodyHandlers.ofString());
+    if (resp.statusCode() == 404) {
+      sessionId = null;
+      throw new IllegalStateException("upstream_session_required");
+    }
+    resp.headers().firstValue("Mcp-Session-Id").ifPresent(s -&gt; sessionId = s);
+    String raw = resp.body();
+    // TODO: parse JSON-RPC with a real JSON library:
+    // - require result; if isError, read data.reason / retryAfterMs
+    // - never return empty rows on unexpected envelopes
+    // - never blind-replay response_too_large / memory_pressure
+    return raw;
+  }
+}</pre>
+    </section>
+
+    <section>
+      <h2>用 Claude Code 验证</h2>
+      <ol>
+        <li>在 WebUI 为已授权 <span translate="no" class="notranslate">Agent</span> 签发 <span translate="no" class="notranslate">Token</span>（系统任务建议 <code class="notranslate" translate="no">workloadClass=integration</code>）。</li>
+        <li>导出到环境变量：<code class="notranslate" translate="no">export LUCY_LOCAL_TOKEN='…'</code>（仓库 <code class="notranslate" translate="no">.mcp.json</code> 已引用该变量）。</li>
+        <li>确认 Public <span translate="no" class="notranslate">MCP</span> 为 <code class="notranslate" translate="no">http://127.0.0.1:57881/mcp</code>（或你的 Advertise 地址）。</li>
+        <li>在仓库根目录运行：</li>
+      </ol>
+      <pre class="notranslate" translate="no">claude -p "先调用 lucy_catalog，再对 demo-mysql 的 superstore_orders 执行：
+1) measures=total_sales+order_count，按 region 聚合，limit=5；
+2) 不传 measures，dimensions=order_id/customer_name/sales，filter region=East，limit=3。
+把 headers、rows、totalRows 原样贴出；不要编造。" \
+  --strict-mcp-config --permission-mode bypassPermissions</pre>
+      <p>期望：两次查询均返回事实行；明细结果可含 <code class="notranslate" translate="no">_lucy_detail_count</code>；指标结果 region 排序与「已验证示例」一致（数据未变时）。也可用本页 <span translate="no" class="notranslate">Python</span> 客户端直接跑 <code class="notranslate" translate="no">main()</code> 做无模型对照。</p>
+    </section>
+
+    <section>
+      <h2>相关文档</h2>
+      <ul>
+        <li><a href="mcp-reference.html"><span translate="no" class="notranslate">MCP</span> 接入参考</a> — 协议、工具面、客户端配置模板</li>
+        <li><a href="permissions.html">权限与 ACL</a> — 角色、<span translate="no" class="notranslate">Agent</span>、<span translate="no" class="notranslate">Token</span></li>
+        <li>WebUI 系统帮助 <code class="notranslate" translate="no">/help?section=mcp-python-java-integration</code> — 手册 §4.6 摘要</li>
+      </ul>
+    </section>
+
+    <nav class="section-nav" aria-label="上一篇和下一篇">
+      <a class="prev" href="mcp-reference.html"><span class="nav-kicker">上一篇</span><span class="nav-label"><span translate="no" class="notranslate">MCP</span> 接入参考</span></a>
+      <a class="next" href="glossary.html"><span class="nav-kicker">下一篇</span><span class="nav-label">术语表</span></a>
+    </nav>
+
+    <p class="footer"><a href="index.html">返回帮助中心首页</a></p>
+  </main>
+</div>
+</body>
+</html>

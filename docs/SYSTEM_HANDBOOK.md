@@ -77,6 +77,7 @@
 | 我应该改 `manifest` 还是 `overlay`？ | 物理表结构和物理列描述在 `manifest`；`grain`、`measures`、`segments`、派生列和业务补丁在 `overlay`。 | [3.3 业务上下文 · 语义层](#semantic-layer)、[3.7.1 YAML 类型总览](#yaml-type-overview) |
 | 新增指标怎样才算可以交付？ | 不能只看 `reindex` 或单个 `sl validate`；必须通过静态检查、`sl read`、真实 query、`MCP smoke` 和最终 `GO / NO-GO` 门槛。 | [3.7.6 GO / NO-GO 交付 checklist](#yaml-go-no-go-checklist) |
 | 可以用编码代理自动生成语义 / Wiki / 评测用例吗？ | 可以。用**配置作者 Skills**（Claude Code / Codex / Cursor）生成产物；生成后仍须过全包发布前检查与 [3.7.6 GO / NO-GO 交付 checklist](#yaml-go-no-go-checklist)。这不是 MCP 问答运行时 Skill。 | [配置作者 Skills](#config-author-skills) |
+| 如何用 Python／Java 程序化查数？ | 走 MCP HTTP + Agent Bearer，**不是** REST 查数 API；无官方语言 SDK。系统间任务把 Agent 标成 `workloadClass=integration` 再发 Token。 | [4.6 用 Python／Java 程序化查数](#mcp-python-java-integration)、帮助中心 `docs/user-guide/integration-mcp-python-java.html` |
 | `lucy_query` 报 `No join path`？ | 跨 source 查询需要 Manifest/overlay 声明 `joins` + `relationship`，并完成索引重建；有物理外键不等于语义层已连通。 | [6.10 `lucy_query` 报 No join path / 跨表失败](#lucy-query-no-join-path)、[grain、join 与 fanout](#semantic-grain-fanout) |
 | 查询被 fanout / Aggregate locality 拒绝？ | measure 源与 filter/dimension 路径不能靠 `one_to_many` 扇出聚合；换 measure 源、改维度，或拆成多步半连接式查询。 | [6.11 fanout / Aggregate locality 拒绝查询](#lucy-query-fanout-locality) |
 | 评测用例和运行历史在哪里？ | 在 `/eval/cases` 维护套件，用离线跑批生成结果，再上传到 `/eval/runs`。通过率和没答出来的计数在 `/eval/monitor`。 | [3.6 质量评测](#quality-evaluation) |
@@ -3253,6 +3254,7 @@ Skill 状态（草稿 / 已发布 / 已停用）只是 frontmatter 字段，**�
 | 你要做的事 | 看哪一章 |
 | --- | --- |
 | 配客户端、拉通连接、决定暴露哪些工具 | **本章** |
+| 用 Python／Java 程序化查数（非对话式 Agent） | [4.6 用 Python／Java 程序化查数](#mcp-python-java-integration) |
 | 建角色、发 token、看权限怎么判 | [3.5 访问治理 · 角色 / Agent / Token](#access-governance) |
 | 按职责勾选工具 | [3.5 角色工具勾选速查](#role-tool-grant-matrix) |
 | 排查 401、upstream 不可用、session 握手 | [6. FAQ 与排障指南](#troubleshooting)、[3.11 MCP 会话与上游连接](#mcp-session-upstream) |
@@ -3496,6 +3498,62 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 5. **session 有没有断**——若 `lucy_catalog` 正常但取数全失败，看 `Mcp-Session-Id` 有没有在 `initialize` 之后每个请求都回传，见 [3.11 MCP 会话与上游连接](#mcp-session-upstream)。
 
 完整的最小健康检查清单见 [6.9 最小健康检查清单](#health-checklist)。
+
+### 4.6 用 Python／Java 程序化查数
+
+用代码拉数时，Lucy **只支持 MCP HTTP + Agent Bearer**。没有官方 Python／Java SDK，也**没有**独立的 REST 查数 API。Admin OpenAPI 只用于建 Agent／发 Token（管控面）。
+
+**步骤摘要**
+
+1. 在 WebUI 建角色并授权表与 `lucy_catalog`／`lucy_query` 等工具，再建 Agent、签发 Token。
+2. 系统批处理把该 Agent 标为 `workloadClass=integration`，再发 Token；不要用默认 `interactive` 冒充系统间臂。
+3. 客户端对 Advertise 地址（`LUCY_PUBLIC_MCP_URL`）发 `initialize`，之后每个请求回传 `Mcp-Session-Id`。
+4. 先 `lucy_catalog`，再以 `tools/call` 调用 `lucy_query`／`lucy_read_source`。
+
+**`lucy_query` 参数（摘要）**
+
+| 参数 | 必填 | 要点 |
+| --- | --- | --- |
+| `connectionId` | 是 | 先经 catalog 确认可见 |
+| `measures` | 条件 | `source.measure`；指标分析必填 |
+| `dimensions` | 否 | **对象数组** `[{ "field":"source.col" }]`，禁止字符串数组 |
+| `filters` | 否 | 推荐 `{field,op,value}`；也可用表达式字符串 |
+| `segments` | 否 | 如 `superstore_orders.active_rows` |
+| `order_by` | 否 | `{field,direction}`；`orderBy` 仅为别名，勿冲突双传 |
+| `limit` | 否 | 见下行数限制 |
+
+成形明细：已带 `dimensions`／`filters`／`segments` 时可省略业务 `measures`（grain 投影 + 技术列 `_lucy_detail_count`）。禁止原始 SQL。
+
+**行数限制**
+
+| 项 | 出厂 | 环境变量 |
+| --- | --- | --- |
+| 默认 limit | 100 | `LUCY_QUERY_DEFAULT_LIMIT` |
+| 单次上限 | 1000 | `LUCY_QUERY_MAX_LIMIT` |
+
+无原生 offset／游标；超 1000 行按时间或主键过滤手动分片。大响应遇 `response_too_large`／`memory_pressure` 须缩 limit，禁止原样重打。
+
+**失败处理（最低契约）**
+
+| 机读信号 | 正确处理 |
+| --- | --- |
+| `query_concurrency_exceeded`／`capacityScope=workload` | 按 `retryAfterMs` 退避＋抖动后缩并发重试 |
+| `response_too_large`／`memory_pressure` | 禁止无节流原样重打；缩小 `limit` 或改过滤 |
+| HTTP `404`／`upstream_session_required` | 重建 `initialize` 会话后再重试一次 |
+| 非预期 JSON／缺 `result` | 严格抛错；禁止静默返回空 `rows` |
+
+**验证（Claude Code）**
+
+```bash
+export LUCY_LOCAL_TOKEN='…'   # WebUI 签发；.mcp.json 已引用
+claude -p "先 lucy_catalog，再对 demo-mysql.superstore_orders：① measures 聚合 limit=5；② 无 measures 明细 limit=3。贴 headers/rows/totalRows。" \
+  --strict-mcp-config --permission-mode bypassPermissions
+```
+
+完整线协议、Python／Java 代码块与本机已验证样例行见帮助文档中心：
+
+- `docs/user-guide/integration-mcp-python-java.html`
+- 协议与工具面总览：[MCP 接入参考](#mcp-integration)／帮助中心 `docs/user-guide/mcp-reference.html`
 
 ## 5. 配置与环境变量速查
 

@@ -78,6 +78,7 @@ export const SECTION_ID_CONTRACT = new Map<string, string>([
   ["可用工具面", "available-tools"],
   ["治理语义源与可问治理面", "ops-governance-source"],
   ["接入自检", "onboarding-self-check"],
+  ["用 Python／Java 程序化查数", "mcp-python-java-integration"],
   ["`webui/config/access.yaml`", "webui-config-access-yaml"],
   ["`ktx.yaml`", "ktx-yaml"],
   ["环境变量", "environment-variables"],
