@@ -117,6 +117,8 @@ describe("GET /api/diff-summary", () => {
     expect(light.body.data.pendingFileCount).toBe(full.body.data.files.length);
     expect(light.body.data.pendingDigest).toBe(full.body.data.pendingDigest);
     expect(light.body.data.pendingDigest).toMatch(/^[0-9a-f]{64}$/);
+    expect(light.body.data.complete).toBe(true);
+    expect(light.body.data.baselineState).toBe("uninitialized");
 
     const lightText = JSON.stringify(light.body);
     expect(lightText).not.toContain('"files"');
@@ -191,6 +193,58 @@ describe("GET /api/diff-summary", () => {
 
     await app.close();
   });
+
+  it("reports a zero count on BOTH paths after the baseline consumes the content (CR F-04)", async () => {
+    projectRoot = await makeProject();
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    process.env.LUCY_CONTENT_ROOT = ".";
+    mockKtx();
+
+    // Commit the current content as the proven baseline with no edits since:
+    // the pending batch is empty on both reads.
+    const capture = await capturePublishConsumption(projectRoot);
+    await advancePublishBaseline(projectRoot, {
+      expectedGeneration: 0,
+      files: capture.files
+    });
+
+    const app = await buildFreshServer();
+    await app.ready();
+
+    const light = await request(app.server).get("/api/diff-summary").expect(200);
+    const full = await request(app.server).get("/api/diff").expect(200);
+
+    expect(light.body.data.pendingFileCount).toBe(0);
+    expect(full.body.data.files).toHaveLength(0);
+    expect(light.body.data.pendingDigest).toBe(full.body.data.pendingDigest);
+    expect(light.body.data.complete).toBe(true);
+
+    await app.close();
+  });
+
+  it("surfaces an incomplete snapshot instead of a fabricated zero (CR F-03)", async () => {
+    projectRoot = await makeProject();
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    process.env.LUCY_CONTENT_ROOT = ".";
+    mockKtx();
+
+    // A damaged baseline is `needs_verification` with an empty change list —
+    // the summary must carry that state, not a silent 0 (the
+    // publish-workbench-state invariant: an unusable snapshot is never
+    // "everything is published").
+    const stateDir = path.join(projectRoot, ".ktx-ui", "publish-workbench");
+    await mkdir(stateDir, { recursive: true });
+    await writeFile(path.join(stateDir, "baseline.json"), "{ not json", "utf8");
+
+    const app = await buildFreshServer();
+    await app.ready();
+
+    const light = await request(app.server).get("/api/diff-summary").expect(200);
+    expect(light.body.data.complete).toBe(false);
+    expect(light.body.data.baselineState).toBe("needs_verification");
+
+    await app.close();
+  });
 });
 
 describe("REQ-0150 compression (SC-05)", () => {
@@ -208,6 +262,7 @@ describe("REQ-0150 compression (SC-05)", () => {
       .set("Accept-Encoding", "gzip")
       .expect(200);
     expect(lightGzip.headers["content-encoding"]).toBe("gzip");
+    expect(lightGzip.headers["vary"]).toContain("Accept-Encoding");
 
     const lightBr = await request(app.server)
       .get("/api/diff-summary")
@@ -217,6 +272,14 @@ describe("REQ-0150 compression (SC-05)", () => {
 
     const fullGzip = await request(app.server).get("/api/diff").set("Accept-Encoding", "gzip").expect(200);
     expect(fullGzip.headers["content-encoding"]).toBe("gzip");
+    expect(fullGzip.headers["vary"]).toContain("Accept-Encoding");
+
+    // An explicit `q=0` rejection is honored (CR F-05).
+    const rejected = await request(app.server)
+      .get("/api/diff-summary")
+      .set("Accept-Encoding", "gzip;q=0")
+      .expect(200);
+    expect(rejected.headers["content-encoding"]).toBeUndefined();
 
     // superagent sends `Accept-Encoding: gzip, deflate` by default, so the
     // negative case must explicitly opt out with `identity`.

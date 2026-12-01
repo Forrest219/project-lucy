@@ -9,13 +9,13 @@
 | 撰写人 | Cursor Auto |
 | 委托人 | xingchen |
 | 基于材料 | 2026-12-01 浏览器前台对 `http://127.0.0.1:55176/overview` 的 10 次刷新计时与 API 交叉验证；`Onboarding.tsx`／`buildPendingChangedFiles`／`GET /api/diff` 代码路径；对抗反馈 F1–F3 |
-| 适用范围 | 功能合同。本条套件已获委托人「授权定稿」（v1.1 锁定）。**开发授权未获得**前不得改运行代码。不代表可上线 |
+| 适用范围 | 功能合同。本条套件已获委托人「授权定稿」（v1.1 锁定）。开发授权已获得（2026-12-01 Claude Code 提示词），实现已落地。不代表可上线 |
 | 输出位置 | docs/specs/lucy-20261201-overview-action-required-light-read-spec.md |
 | 稳定 ID | REQ-0150 |
 | 台账号 | 无 |
 | 阶段 | S4 |
 | 状态 | S4｜v1.1。终稿已确权（委托人 2026-12-01 明示「授权定稿 spec 套件」，锁定本套件 v1.1 含 F1–F3）。开发授权已获得（委托人 2026-12-01 Claude Code 提示词），实现已落地：`GET /api/diff-summary`＋`Onboarding` 摘要消费＋压缩路径集扩展（模块改名 `response-compression.ts`）＋单测。UAT 取证未执行（OAL-01–07 NOT RUN）。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
-| 授权边界 | 委托人已授权定稿本套件并明示开发授权（2026-12-01 Claude Code 提示词）。本轮实现＋单测＋CR 已完成；UAT 实跑与可上线仍未授权。导航不改 |
+| 授权边界 | 委托人已授权定稿本套件并明示开发授权（2026-12-01 Claude Code 提示词）。实现＋单测已落地；独立 CR 为「有条件反对」（[报告](../reviews/2026-12-01-req0150-d577ee55-code-review.md)），F-01／F-03／F-04／F-05／F-06 修复已落地，F-02（REQ-0151 台账行混入）待委托人裁决边界。UAT 实跑与可上线仍未授权。导航不改 |
 
 ### Changelog
 

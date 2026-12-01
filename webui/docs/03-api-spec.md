@@ -557,6 +557,9 @@ Wiki Markdown 版本记录与 Table YAML 版本记录对齐：保留最近 5 个
 ### `GET /api/diff`
 返回白名单目录（`semantic-layer/`、`wiki/`、`.ktx-ui/`）下的 `git diff`（name-status + 可选 patch）。非 git 仓库时回退会话写入记录。
 
+### `GET /api/diff-summary`
+REQ-0150：`/overview`「待处理事项」用的轻量 pending 摘要。响应 `data` 只含 `pendingFileCount`／`pendingDigest`／`complete`／`baselineState`，**不**含每文件 `diff` 正文，也**不**为组装该响应读取 evidence（完整 `files[].diff` 仍只由 `GET /api/diff` 提供，供发布工作台使用）。`complete: false`（扫描截断／读取失败）或 `baselineState: "needs_verification"` 时计数不可信，客户端必须按错误态呈现而非当作 0 待办。两路径在客户端接受 `gzip`/`br` 时均带 `Content-Encoding` 并声明 `Vary: Accept-Encoding`（REQ-0145 压缩 hook，REQ-0150 扩集）。
+
 ### `POST /api/validate-changed`
 对本次会话改动涉及的 source 批量 validate，返回逐表结果数组。
 

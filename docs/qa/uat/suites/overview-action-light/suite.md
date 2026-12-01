@@ -12,7 +12,7 @@
 | 关联 | [Spec](../../../../specs/lucy-20261201-overview-action-required-light-read-spec.md) · [Plan](../../../../plans/lucy-20261201-overview-action-required-light-read-plan.md) |
 | 环境 | 本机 Docker **规模档**（`uat:scale-baseline` 退出 0），且实例待发布文件数 **≥ 200**。真实前台 Chrome 1920×1080。浏览器 `primaryReady` 与接口耗时分列。OAL-07 含一次已授权 MCP 问数。lean、pending＜200、腾讯云小数据不能主张通过 |
 | 测试台 | [INDEX](../../INDEX.md)。尚无跑次 |
-| 定稿 | 委托人 2026-12-01 明示「授权定稿 spec 套件」。本 suite v0.2 随 Spec／Plan v1.1 锁定。开发授权未获得；登记不等于执行 |
+| 定稿 | 委托人 2026-12-01 明示「授权定稿 spec 套件」。本 suite v0.2 随 Spec／Plan v1.1 锁定。开发授权已获得、实现已落地；UAT 未执行——登记不等于执行 |
 | 结果 | NOT RUN |
 
 ## 判定

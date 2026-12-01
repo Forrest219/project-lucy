@@ -496,6 +496,13 @@ export type TableYamlVersionRestoreResult = {
 export type PendingSummaryResponse = {
   pendingFileCount: number;
   pendingDigest: string;
+  /**
+   * False when the scan was truncated / had read failures or the baseline
+   * needs verification — the count is then NOT trustworthy and the client
+   * must refuse to show a fabricated zero.
+   */
+  complete: boolean;
+  baselineState: PublishBaselineState;
 };
 
 export type ChangedFilesResponse = {

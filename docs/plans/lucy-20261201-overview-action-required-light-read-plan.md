@@ -9,11 +9,11 @@
 | 撰写人 | Cursor Auto |
 | 委托人 | xingchen |
 | 基于材料 | [Spec](../specs/lucy-20261201-overview-action-required-light-read-spec.md)；2026-12-01 对抗反馈 F1–F3 |
-| 适用范围 | 配对 Spec 终稿。**开发授权未获得**前不得改运行代码。不代表可上线 |
+| 适用范围 | 配对 Spec 终稿。开发授权已获得（2026-12-01 Claude Code 提示词），实现已落地。不代表可上线 |
 | 输出位置 | docs/plans/lucy-20261201-overview-action-required-light-read-plan.md |
 | 稳定 ID | REQ-0150 |
 | 状态 | S4｜v1.1。终稿已确权（委托人 2026-12-01 明示「授权定稿 spec 套件」；含 F1–F3）。开发授权已获得（委托人 2026-12-01 Claude Code 提示词），实现已落地。UAT 取证未执行（OAL-01–07 NOT RUN）。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
-| 授权边界 | 配对 Spec 为 S4。开发授权已获得（2026-12-01 Claude Code 提示词）：实现＋单测＋CR 已完成。UAT 取证与可上线仍未授权 |
+| 授权边界 | 配对 Spec 为 S4。开发授权已获得（2026-12-01 Claude Code 提示词）：实现＋单测已落地；独立 CR「有条件反对」修复已落地（见 Spec 授权边界指针）。UAT 取证与可上线仍未授权 |
 | 验收 | SC-01 至 SC-07。测试台未跑 |
 
 ## 目标
@@ -22,13 +22,13 @@
 
 ## 开工前置
 
-- 终稿已定稿（委托人 2026-12-01「授权定稿 spec 套件」）。**须另获委托人明示开发授权**后，才可改本条运行代码。
+- 终稿已定稿（委托人 2026-12-01「授权定稿 spec 套件」）。开发授权已获得（同日 Claude Code 提示词），本条运行代码已改。
 - 验收使用本机 Docker **规模档**，且待发布文件数 ≥ 200。lean 空 pending 与腾讯云小数据不能当作通过。
 - 不改导航。
 
 ## 实施顺序
 
-**当前不得执行本段改代码。** 开发授权发生后，按下面顺序改运行代码。
+开发授权已获得（2026-12-01），本段已按下列顺序执行。
 
 1. 新增或投影轻量 pending 摘要读路径（推荐独立 `GET` 或明确 `view=summary`／`projection=summary`，避免默认掏空完整 `/api/diff`）。服务端只返回计数与 digest 等最小字段；**禁止**为该路径调用 `buildPendingChangedFiles`／按文件读 diff evidence。每次请求各自做 `scanPublishContent`＋`readPublishPendingSnapshot`（overview 与工作台是两个独立请求；本条**不加**跨请求 mtime 快照缓存）。
 2. `Onboarding`／`diffQuery` 改为消费轻量摘要填 `pendingPublishFiles`；`actionRegion` 不再等待完整 `files[].diff`。

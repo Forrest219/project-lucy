@@ -28,9 +28,19 @@ function pathnameOf(request: FastifyRequest): string {
 
 function pickEncoding(acceptEncoding: string | undefined): "br" | "gzip" | null {
   if (!acceptEncoding) return null;
-  const normalized = acceptEncoding.toLowerCase();
-  if (normalized.includes("br")) return "br";
-  if (normalized.includes("gzip")) return "gzip";
+  // Respect `q=0` rejections — `gzip;q=0` must not be compressed. Entries
+  // without an explicit q-value default to acceptable.
+  const accepted = acceptEncoding
+    .split(",")
+    .map((entry) => entry.trim().toLowerCase())
+    .filter((entry) => {
+      const qMatch = /;q=([0-9.]+)$/.exec(entry);
+      return !qMatch || Number.parseFloat(qMatch[1]) > 0;
+    })
+    .map((entry) => entry.split(";")[0] ?? "");
+  // Exact-token match: `identity`, `brisk`-like names must not satisfy `br`.
+  if (accepted.includes("br")) return "br";
+  if (accepted.includes("gzip")) return "gzip";
   return null;
 }
 
@@ -50,6 +60,7 @@ export function registerResponseCompression(app: FastifyInstance): void {
     const pathname = pathnameOf(request);
     const isDiffPath = DIFF_COMPRESS_PATHS.has(pathname);
     if (!isDiffPath && !ADMIN_LIST_COMPRESS_PATHS.has(pathname)) return payload;
+    reply.header("Vary", "Accept-Encoding");
     const encoding = pickEncoding(request.headers["accept-encoding"]);
     if (!encoding) return payload;
     if (reply.statusCode < 200 || reply.statusCode >= 300) return payload;

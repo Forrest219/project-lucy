@@ -1764,6 +1764,11 @@ export function buildServer() {
    * readPublishEvidence), so the overview does not download the whole batch
    * just to show a count. The publish workbench keeps using the full
    * /api/diff, which shares the same snapshot generation.
+   *
+   * `complete`/`baselineState` are always surfaced: an incomplete scan or a
+   * broken baseline must never be dressed up as "no pending files" (the
+   * publish-workbench-state invariant), so the client can refuse to show a
+   * fabricated zero.
    */
   app.get("/api/diff-summary", async () => {
     const projectRoot = await resolveProjectRoot();
@@ -1774,7 +1779,9 @@ export function buildServer() {
       ok: true,
       data: {
         pendingFileCount: snapshot.changes.length,
-        pendingDigest: snapshot.pendingDigest
+        pendingDigest: snapshot.pendingDigest,
+        complete: snapshot.complete,
+        baselineState: snapshot.baselineState
       }
     };
   });

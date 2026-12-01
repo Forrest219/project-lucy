@@ -308,9 +308,17 @@ export function Onboarding() {
   // REQ-0150: the overview only needs the pending count — read the light
   // summary instead of the full /api/diff so the action region does not wait
   // for every per-file diff body. The publish workbench keeps the full read.
+  // An incomplete snapshot (truncated scan / broken baseline) must never be
+  // shown as "无待办": surface it as a region error with retry instead.
   const pendingSummaryQuery = useQuery({
     queryKey: queryKeys.diffSummary,
-    queryFn: () => apiGet<PendingSummaryResponse>("/api/diff-summary"),
+    queryFn: async () => {
+      const data = await apiGet<PendingSummaryResponse>("/api/diff-summary");
+      if (!data.complete) {
+        throw new Error("待处理事项摘要不完整：内容扫描未完成或发布基线待核验，计数不可信。");
+      }
+      return data;
+    },
     refetchOnMount: "always"
   });
   const agentsQuery = useQuery({
