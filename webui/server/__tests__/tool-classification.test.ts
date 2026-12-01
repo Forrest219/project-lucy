@@ -154,14 +154,19 @@ describe("WP-I2 Tool Class + AbsoluteDeny", () => {
     expect(visible).not.toContain("sl_query");
   });
 
-  it("U-CLS-03: entity_details / sl_validate / lucy_freshness still enforce source checks", async () => {
+  it("U-CLS-03: entity_details / sl_validate sit behind the full-inventory gate; lucy_freshness still enforces source checks", async () => {
     const { check } = await loadAcl();
 
+    // REQ-0147 — 未过全库清单时 entity_details／sl_validate 整工具拒绝，
+    // 点明已授权表或敏感表都不再走到表级 source 检查。
     await expect(
       check(identity("full_agent"), "entity_details", {
         entities: [{ table: "dataforai.superstore_orders" }]
       })
-    ).resolves.toEqual({ allowed: true });
+    ).resolves.toEqual({
+      allowed: false,
+      reason: "unscoped_metadata_requires_full_inventory"
+    });
 
     await expect(
       check(identity("full_agent"), "entity_details", {
@@ -169,12 +174,15 @@ describe("WP-I2 Tool Class + AbsoluteDeny", () => {
       })
     ).resolves.toEqual({
       allowed: false,
-      reason: "explicit_table_required:dataforai.kx_fact_financial_amount"
+      reason: "unscoped_metadata_requires_full_inventory"
     });
 
     await expect(
       check(identity("full_agent"), "sl_validate", { sourceName: "superstore_orders" })
-    ).resolves.toEqual({ allowed: true });
+    ).resolves.toEqual({
+      allowed: false,
+      reason: "unscoped_metadata_requires_full_inventory"
+    });
 
     await expect(
       check(identity("full_agent"), "lucy_freshness", {

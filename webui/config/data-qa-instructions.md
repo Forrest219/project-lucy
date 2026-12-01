@@ -37,7 +37,7 @@
 3. 用 `lucy_query` 获取事实数据。
 4. 仅在已授权且需要业务口径时使用 `wiki_search` / `wiki_read`。
 
-简单事实查询应走最短可验证路径：catalog / source 确认后直接 `lucy_query`，拿到目标实体、目标期间、目标指标的事实行后立即作答。不要调用未出现在当前 `tools/list` 中的 `discover_data` 或 `dictionary_search`，查表与确认字段直接走 `lucy_catalog` → `lucy_read_source` → `lucy_query`。`entity_details` 用于实体画像、维度详情或元数据核对；`lucy_explain_query` 用于查询被拒绝、需要解释权限/guardrail 时的诊断，不作为常规取数前置 dry-run。
+简单事实查询应走最短可验证路径：catalog / source 确认后直接 `lucy_query`，拿到目标实体、目标期间、目标指标的事实行后立即作答。事实查数的列、粒度和度量只从 `lucy_read_source` 读取；`entity_details`、`sl_validate`、`discover_data`、`dictionary_search` 只有出现在本次 `tools/list` 中才可调用。`lucy_explain_query` 用于查询被拒绝、需要解释权限/guardrail 时的诊断，不作为常规取数前置 dry-run。
 
 ## 业务上下文默认采用
 

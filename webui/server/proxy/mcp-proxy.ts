@@ -53,8 +53,8 @@ import {
 import { extractRequestClientMeta, resolveClientIdentity, resolveClientIpEvidence } from "./request-client-meta.js";
 import { ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, type AccessLogSourceRecord } from "./audit.js";
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
-import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, effectivePermissions, getPolicyRuntimeStatus, extractTables, extractSourceRefs, formatIdentityCompilerReason, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type SourceRef } from "./acl.js";
-import { isUnscopedMetadataDenial } from "./unscoped-metadata-denial.js";
+import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type SourceRef } from "./acl.js";
+import { isUnscopedMetadataDenial, UNSCOPED_METADATA_GATE_TOOLS } from "./unscoped-metadata-denial.js";
 import { cachedLucyCatalog } from "./catalog-cache.js";
 import {
   redactQuestionText,
@@ -2654,7 +2654,7 @@ export function staticCoreRuleLines(options: {
     `- Call ${catalogTool} before choosing a connection or source unless the route is already explicit in the user request.`,
     "- Only use connections and sources listed in this session's visible scope.",
     "- If a query needs data, call `lucy_query` or `lucy_read_source`; do not answer from wiki-only context when data retrieval failed.",
-    "- For simple factual questions, use the shortest verified path: catalog/source confirmation -> `lucy_query` -> answer. Do not call `entity_details` or `lucy_explain_query` before `lucy_query` unless the user asks for entity metadata or permission/guardrail diagnostics.",
+    "- For simple factual questions, use the shortest verified path: catalog/source confirmation -> `lucy_query` -> answer. Fact lookups take columns, grain, and measures only from `lucy_read_source`. Call `entity_details`, `sl_validate`, `discover_data`, or `dictionary_search` only if they appear in this session's `tools/list`. `lucy_explain_query` is only for permission/guardrail diagnostics, not a pre-query dry run.",
     `- Do not call \`discover_data\` or \`dictionary_search\` unless they appear in this session's \`tools/list\`; discover and query authorized data via ${catalogTool} -> \`lucy_read_source\` -> \`lucy_query\`.`,
     "- A successful `lucy_query` that returns zero fact rows carries a structured `next_step` inside the result JSON (and in `_meta.lucy.next_step`). Read it before retrying: it names the source, the filters you used, and the controlled next calls (`lucy_read_source`, `lucy_freshness`) to verify grain, period and filters. Do not substitute an approximation for the empty result.",
     ...ANSWER_VERIFIABILITY_INSTRUCTION_LINES,
@@ -6044,6 +6044,7 @@ const DENIAL_REPAIR_TOOLS = new Set([
   "discover_data",
   "entity_details",
   "dictionary_search",
+  "sl_validate",
   "lucy_query",
   "lucy_read_source"
 ]);
@@ -6103,11 +6104,55 @@ async function buildDenialRepairPayload(
   const namedTableRequired = reason.startsWith("explicit_table_required:") && reason !== "explicit_table_required:<empty>";
   const isUncheckedMetadataSearchDenial =
     isMetadataSearchTool && (reason === "tool_forbidden" || reason.startsWith("tool_not_allowed:"));
+  // REQ-0147 D4 — 未过全库清单时，四个全域元数据工具的拒绝（含未授予时的
+  // `tool_forbidden`／`tool_not_allowed`）走无来源清单正文。判定复用 acl.ts
+  // 导出的只读入口，不在此文件复制六条条件。
+  const isUncheckedGateDenial =
+    toolName !== undefined && UNSCOPED_METADATA_GATE_TOOLS.has(toolName)
+    && (reason === "tool_forbidden" || reason.startsWith("tool_not_allowed:"));
+  const shouldEvaluateGate = isSensitiveMetadataDenial || isUncheckedGateDenial;
+  const passedFullInventory = shouldEvaluateGate
+    ? await hasFullInventoryAccessForIdentity(identity).catch(() => false)
+    : true;
+  if (shouldEvaluateGate && !passedFullInventory) {
+    const actualAllowed = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
+    const nextTools = ["lucy_catalog", "lucy_read_source", "lucy_query"].filter((tool) => actualAllowed.has(tool));
+    // D5 — 零已授权来源：只保留 B15 事实性兜底这句话本身；即使仍有已授权
+    // 连接，也不在它前后拼「可用连接」「可用来源」、连接名或 source 名。
+    if (allow.sources.length === 0) {
+      return {
+        text: closure.factualError ? ` ${closure.factualError}` : "",
+        payload: {
+          reason,
+          failureDimension: "权限拒绝",
+          connections: allow.connections,
+          sources: allow.sources,
+          nextTools
+        }
+      };
+    }
+    let text = "不要调用 entity_details、sl_validate、discover_data、dictionary_search。"
+      + "当前身份下这些工具不会成功，不影响已授权数据源查询。";
+    text += nextTools.length > 0
+      ? `下一跳：${nextTools.join(" → ")}。`
+      : "当前身份没有可替代的查数工具。";
+    return {
+      text: ` ${text}`,
+      payload: {
+        reason,
+        failureDimension: "权限拒绝",
+        connections: allow.connections,
+        sources: allow.sources,
+        nextTools
+      }
+    };
+  }
   // P1-88 / REQ-030-109 — 全域元数据拒绝及未勾选 `discover_data` /
   // `dictionary_search` 触发 `tool_not_allowed:*` 时的逃生引导：区分「全局敏感元数据
   // 搜索受限 / 未开放」与「已授权数据源可查」，`nextTools` 按身份实际 `allowedToolNames`
   // 过滤（未授 `lucy_read_source` 不得推荐）；来源清单只拼接一次；零来源走 B15 事实性
   // 兜底，不输出「请查询下方可用来源」的死路文案。
+  // REQ-0147 — 已过全库清单的身份仍走本分支（含仅因角色未开放搜索工具的拒绝）。
   if (isSensitiveMetadataDenial || isUncheckedMetadataSearchDenial) {
     const actualAllowed = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
     const nextTools = ["lucy_catalog", "lucy_read_source", "lucy_query"].filter((tool) => actualAllowed.has(tool));

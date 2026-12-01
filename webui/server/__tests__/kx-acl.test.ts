@@ -462,9 +462,11 @@ describe("KX financial domain ACL guardrails", () => {
       dimensions: [{ field: "kx_dim_company.company_name" }]
     })).resolves.toEqual({ allowed: true });
 
+    // REQ-0147 — 未过全库清单的身份直调 entity_details 在表名解析之前被拒，
+    // 已点明已授权表也不例外。
     await expect(check(identity("kx_guard_tester"), "entity_details", {
       entities: [{ table: "dataforai.kx_fact_financial_amount" }]
-    })).resolves.toEqual({ allowed: true });
+    })).resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
   });
 
   it("denies the KX test agent when it tries to access non-KX tables", async () => {
@@ -477,9 +479,10 @@ describe("KX financial domain ACL guardrails", () => {
       measures: ["sum(superstore_orders.sales)"]
     })).resolves.toEqual({ allowed: false, reason: "table_forbidden:dataforai.superstore_orders" });
 
+    // REQ-0147 — 未过全库清单时 entity_details 在表级判定之前拒绝。
     await expect(check(identity("kx_guard_tester"), "entity_details", {
       entities: [{ table: "dataforai.superstore_orders" }]
-    })).resolves.toEqual({ allowed: false, reason: "table_forbidden:dataforai.superstore_orders" });
+    })).resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
   });
 
   it("denies non-KX agents when they try to access KX tables", async () => {
@@ -492,9 +495,10 @@ describe("KX financial domain ACL guardrails", () => {
       measures: ["sum(kx_fact_financial_amount.amount)"]
     })).resolves.toEqual({ allowed: false, reason: "explicit_table_required:dataforai.kx_fact_financial_amount" });
 
+    // REQ-0147 — 未过全库清单时 entity_details 在敏感表判定之前拒绝。
     await expect(check(identity("no_table_agent"), "entity_details", {
       entities: [{ table: "dataforai.kx_dim_company" }]
-    })).resolves.toEqual({ allowed: false, reason: "explicit_table_required:dataforai.kx_dim_company" });
+    })).resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
   });
 
   it("requires explicit KX table grants even for wildcard table agents", async () => {
@@ -575,14 +579,15 @@ describe("KX financial domain ACL guardrails", () => {
     expect(visibleForKxGuard).toContain("lucy_query");
   });
 
-  it("classifies sl_validate as table-scoped only when a source is provided", async () => {
+  it("denies sl_validate direct calls for identities without full inventory access (REQ-0147)", async () => {
     const { check } = await loadAcl();
 
+    // REQ-0147 — 角色已授予 sl_validate 但未过全库清单：点明表名也整工具拒绝。
     await expect(check(identity("superstore_agent"), "sl_validate", { sourceName: "superstore_orders" }))
-      .resolves.toEqual({ allowed: true });
+      .resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
 
     await expect(check(identity("superstore_agent"), "sl_validate", { sourceName: "kx_fact_financial_amount" }))
-      .resolves.toEqual({ allowed: false, reason: "explicit_table_required:dataforai.kx_fact_financial_amount" });
+      .resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
 
     await expect(check(identity("superstore_agent"), "sl_validate", {}))
       .resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
@@ -851,76 +856,64 @@ describe("KX financial domain ACL guardrails", () => {
     })).resolves.toEqual({ allowed: false, reason: "tool_forbidden" });
   });
 
-  it("normalizes entity_details table names before enforcing the allowlist", async () => {
+  it("denies entity_details before table-name normalization for partial inventories (REQ-0147)", async () => {
     const { check } = await loadAcl();
 
+    // REQ-0147 — 未过全库清单时表名归一化不再可达：门禁在表名解析之前拒绝。
     await expect(check(identity("kx_guard_tester"), "entity_details", {
       entities: [{ table: "`KX_FACT_FINANCIAL_AMOUNT`" }]
-    })).resolves.toEqual({ allowed: true });
+    })).resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
 
     await expect(check(identity("kx_guard_tester"), "entity_details", {
       entities: [{ table: "`DataForAI.Superstore_Orders`" }]
-    })).resolves.toEqual({ allowed: false, reason: "table_forbidden:dataforai.superstore_orders" });
+    })).resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
   });
 
-  it("extracts entity_details table references from sourceName and schema/name contracts", async () => {
+  it("denies entity_details table-reference extraction for partial inventories (REQ-0147)", async () => {
     const { check } = await loadAcl();
 
+    // REQ-0147 — 未过全库清单时各引用形态都在表名解析之前被拒。
     await expect(check(identity("kx_guard_tester"), "entity_details", {
       sourceName: "kx_fact_financial_amount"
-    })).resolves.toEqual({ allowed: true });
+    })).resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
 
     await expect(check(identity("kx_guard_tester"), "entity_details", {
       entities: [{ sourceName: "kx_fact_financial_amount" }]
-    })).resolves.toEqual({ allowed: true });
+    })).resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
 
-    await expect(check(identity("superstore_agent"), "entity_details", {
-      entities: [{ schema: "dataforai", name: "kx_fact_financial_amount" }]
-    })).resolves.toEqual({ allowed: false, reason: "explicit_table_required:dataforai.kx_fact_financial_amount" });
-
-    await expect(check(identity("superstore_agent"), "entity_details", {
-      entities: [{ type: "source", name: "kx_fact_financial_amount" }]
-    })).resolves.toEqual({ allowed: false, reason: "explicit_table_required:dataforai.kx_fact_financial_amount" });
-
-    await expect(check(identity("superstore_agent"), "entity_details", {
-      entities: [{ type: "table", name: "superstore_orders" }]
-    })).resolves.toEqual({ allowed: true });
-
-    await expect(check(identity("superstore_agent"), "entity_details", {
-      entities: [{ kind: "physical_table", id: "dataforai.kx_fact_financial_amount" }]
-    })).resolves.toEqual({ allowed: false, reason: "explicit_table_required:dataforai.kx_fact_financial_amount" });
-
-    await expect(check(identity("superstore_agent"), "entity_details", {
-      entities: [{ kind: "semantic_source", id: "superstore_orders" }]
-    })).resolves.toEqual({ allowed: true });
-
-    await expect(check(identity("superstore_agent"), "entity_details", {
-      entities: [{ qualifiedName: "dataforai.kx_fact_financial_amount" }]
-    })).resolves.toEqual({ allowed: false, reason: "explicit_table_required:dataforai.kx_fact_financial_amount" });
-
-    await expect(check(identity("superstore_agent"), "entity_details", {
-      entities: [{ qualifiedName: "dataforai.superstore_orders" }]
-    })).resolves.toEqual({ allowed: true });
+    for (const entities of [
+      [{ schema: "dataforai", name: "kx_fact_financial_amount" }],
+      [{ type: "source", name: "kx_fact_financial_amount" }],
+      [{ type: "table", name: "superstore_orders" }],
+      [{ kind: "physical_table", id: "dataforai.kx_fact_financial_amount" }],
+      [{ kind: "semantic_source", id: "superstore_orders" }],
+      [{ qualifiedName: "dataforai.kx_fact_financial_amount" }],
+      [{ qualifiedName: "dataforai.superstore_orders" }]
+    ]) {
+      await expect(check(identity("superstore_agent"), "entity_details", { entities }))
+        .resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
+    }
 
     await expect(check(identity("kx_guard_tester"), "entity_details", {
       entities: [{ qualifiedName: "dataforai.superstore_orders" }]
-    })).resolves.toEqual({ allowed: false, reason: "table_forbidden:dataforai.superstore_orders" });
+    })).resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
   });
 
   it("fails closed for entity_details string arrays, nested refs, and empty metadata requests", async () => {
     const { check } = await loadAcl();
 
+    // REQ-0147 — 未过全库清单时畸形与空参同样整工具拒绝。
     await expect(check(identity("superstore_agent"), "entity_details", {
       entities: "kx_fact_financial_amount"
-    })).resolves.toEqual({ allowed: false, reason: "explicit_table_required:dataforai.kx_fact_financial_amount" });
+    })).resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
 
     await expect(check(identity("superstore_agent"), "entity_details", {
       entities: ["kx_fact_financial_amount"]
-    })).resolves.toEqual({ allowed: false, reason: "explicit_table_required:dataforai.kx_fact_financial_amount" });
+    })).resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
 
     await expect(check(identity("superstore_agent"), "entity_details", {
       entities: [{ entity: { table: "kx_fact_financial_amount" } }]
-    })).resolves.toEqual({ allowed: false, reason: "explicit_table_required:dataforai.kx_fact_financial_amount" });
+    })).resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
 
     await expect(check(identity("superstore_agent"), "entity_details", {
       entities: []

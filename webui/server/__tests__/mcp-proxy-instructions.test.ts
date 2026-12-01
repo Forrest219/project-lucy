@@ -1122,6 +1122,38 @@ roles:
     expect(md).toContain("question_budget_exhausted");
     expect(md).toContain("tools/list");
   });
+
+  it("REQ-0147 D6／SC-06：staticCoreRuleLines 与 md 事实源写同一命题，删去取数前 entity_details 例外", async () => {
+    const mcp = await import("../proxy/mcp-proxy");
+    const core = mcp.staticCoreRuleLines({
+      catalogTool: "`lucy_catalog`",
+      questionReportingLines: [],
+      budgetExhaustedLine: ""
+    }).join("\n");
+    const { readFile } = await import("node:fs/promises");
+    const md = await readFile(new URL("../../config/data-qa-instructions.md", import.meta.url), "utf8");
+
+    // 同一命题：事实查数的列、粒度、度量只从 lucy_read_source 来；四个全域元数据
+    // 工具只有出现在本次 tools/list 中才可调用。
+    expect(core).toContain("only from `lucy_read_source`");
+    expect(core).toContain("only if they appear in this session's `tools/list`");
+    for (const tool of ["entity_details", "sl_validate", "discover_data", "dictionary_search"]) {
+      expect(core).toContain(`\`${tool}\``);
+    }
+    expect(md).toContain("只从 `lucy_read_source` 读取");
+    expect(md).toContain("只有出现在本次 `tools/list` 中才可调用");
+    for (const tool of ["entity_details", "sl_validate", "discover_data", "dictionary_search"]) {
+      expect(md).toContain(`\`${tool}\``);
+    }
+
+    // 被删掉的例外：两份都不再保留「实体元数据可以在 lucy_query 之前调用 entity_details」。
+    expect(core).not.toContain("unless the user asks for entity metadata");
+    expect(md).not.toContain("用于实体画像");
+
+    // lucy_explain_query 仍只做诊断。
+    expect(core).toContain("permission/guardrail diagnostics");
+    expect(md).toContain("需要解释权限/guardrail 时的诊断");
+  });
 });
 
 describe("P1-77 候选 A：LUCY_CONTEXT_ADOPTION_INSTRUCTIONS 默认关闭", () => {

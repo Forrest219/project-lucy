@@ -42,7 +42,7 @@ import {
   compileFinalRowsBySource,
   lookupFinalRows
 } from "./agent-constraints.js";
-import { UNSCOPED_METADATA_DENIAL } from "./unscoped-metadata-denial.js";
+import { UNSCOPED_METADATA_DENIAL, UNSCOPED_METADATA_GATE_TOOLS } from "./unscoped-metadata-denial.js";
 import {
   expandRowPolicySelector as expandRowPolicyTemplateSelector,
   templateNameOf as rowPolicyTemplateNameOf,
@@ -2806,6 +2806,18 @@ async function hasFullInventoryAccess(
   return enabled.every((key) => granted.has(key));
 }
 
+/**
+ * REQ-0147 D1 — 只读全库清单判定入口：拒绝正文等消费方用它判断身份是否通过
+ * REQ-0142 §3.2 全库清单门禁。内部只调用现有 `hasFullInventoryAccess`，
+ * 不复制六条条件；解析失败按未通过处理（fail closed）。
+ */
+export async function hasFullInventoryAccessForIdentity(identity: Identity): Promise<boolean> {
+  const runtime = await ensurePolicyRuntime();
+  const resolved = await effectivePermissions(identity);
+  if (!resolved.ok) return false;
+  return hasFullInventoryAccess(resolved.permissions, runtime);
+}
+
 export async function allowedToolNames(identity: Identity): Promise<string[]> {
   // Spec 98 §8.2 — listTools must use committed EffectivePolicy (same as authorizeAndRewrite).
   const runtime = await ensurePolicyRuntime();
@@ -2828,8 +2840,10 @@ export async function allowedToolNames(identity: Identity): Promise<string[]> {
     if (!policy.knownTools.has(tool) || policy.denyTools.has(tool)) return false;
     // Spec 98 §8.5 — global degrade hides DataPlane / data Meta from listTools; Wiki may remain.
     if (runtime.degradedGlobal && isDegradedBlockedTool(tool)) return false;
-    // REQ-0142 — tools/list and tools/call share hasFullInventoryAccess. Partial roles do not see unscoped tools.
-    if (policy.sensitiveMetadataTools.has(tool) && !fullInventory) return false;
+    // REQ-0142 / REQ-0147 — tools/list and tools/call share hasFullInventoryAccess.
+    // Partial roles do not see the unscoped metadata tools (REQ-0147 adds
+    // entity_details / sl_validate to the REQ-0142 search-tool pair).
+    if ((policy.sensitiveMetadataTools.has(tool) || UNSCOPED_METADATA_GATE_TOOLS.has(tool)) && !fullInventory) return false;
     // ⚠️ 控制面分支必须**先于** `lucy_` 前缀分支：控制面工具名以 `lucy_ops_` 开头，
     //    若先落到前缀分支会被误要求数据面能力（Spec §3.1 规则 2 / G12）。
     if (CONTROL_PLANE_TOOL_SET.has(tool)) return opsTools.includes(tool);
@@ -3823,11 +3837,12 @@ export async function authorizeAndRewrite(
   // REQ-030-012 — pin ServingGeneration + AdmissionMode before any upstream-bound path.
   // REQ-0142 — 全域元数据工具不走这条通用停用拒绝，改由下方全覆盖谓词给出同一拒绝码，
   // 避免 tools/list 已隐藏而 tools/call 返回 field_exposure_unavailable。
+  // REQ-0147 — entity_details／sl_validate 同理：入场检查推迟到全库清单判定之后。
   const exposureSnapshot = await loadServingGeneration();
   const runtime = await ensurePolicyRuntime();
   const config = runtime.config;
   const policy = aclPolicy(config);
-  if (!policy.sensitiveMetadataTools.has(toolName)) {
+  if (!policy.sensitiveMetadataTools.has(toolName) && !UNSCOPED_METADATA_GATE_TOOLS.has(toolName)) {
     const admission = admitToolsCallEntry(toolName, exposureSnapshot);
     if (!admission.allow) {
       return { allowed: false, reason: admission.reason };
@@ -3913,6 +3928,21 @@ export async function authorizeAndRewrite(
 
   if (policy.sensitiveMetadataTools.has(toolName) && !(await hasFullInventoryAccess(resolved.permissions, runtime))) {
     return { allowed: false, reason: UNSCOPED_METADATA_DENIAL };
+  }
+
+  // REQ-0147 D2/D3 — entity_details／sl_validate 与全域元数据工具同一门禁：
+  // 角色已授予且未过全库清单时，在入场检查与表名解析之前拒绝（点了表名或
+  // columns 为空都不是例外；取代 REQ-0142「无指定表分支」的旧语义）。角色未
+  // 授予时已在上方 tool-level check 返回 tool_forbidden。通过全库清单后补做
+  // 原入场检查（入场检查只依赖工具名与暴露快照，推迟不改变其判定结果）。
+  if (UNSCOPED_METADATA_GATE_TOOLS.has(toolName) && !policy.sensitiveMetadataTools.has(toolName)) {
+    if (!(await hasFullInventoryAccess(resolved.permissions, runtime))) {
+      return { allowed: false, reason: UNSCOPED_METADATA_DENIAL };
+    }
+    const admission = admitToolsCallEntry(toolName, exposureSnapshot);
+    if (!admission.allow) {
+      return { allowed: false, reason: admission.reason };
+    }
   }
 
   // REQ-030-012 / D26 路径 A：sensitiveMetadata 授权通过后、转发前（dictionary_search／discover_data）。

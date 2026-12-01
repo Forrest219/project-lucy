@@ -95,10 +95,14 @@ export default {
     }
   },
   async teardown(ctx) {
+    // R-01：没有本模块夹具（fixture 未跑到或已销毁）时不发请求；销毁后清空键。
+    if (!ctx.fixtureRoleId) return;
     // F-13：跑次结束删除夹具角色并读回（角色 ID 之后不可复用，下轮 fixture 会新建唯一 ID）。
-    const removed = await ctx.api(`/api/admin/roles/${encodeURIComponent(ctx.fixtureRoleId)}`, "DELETE", { dryRun: false });
+    const roleId = ctx.fixtureRoleId;
+    ctx.fixtureRoleId = null;
+    const removed = await ctx.api(`/api/admin/roles/${encodeURIComponent(roleId)}`, "DELETE", { dryRun: false });
     if (!removed.ok && removed.status !== 404) throw new Error(`teardown 删除夹具角色失败：HTTP ${removed.status}`);
-    const readback = await ctx.api(`/api/admin/roles/${encodeURIComponent(ctx.fixtureRoleId)}`);
+    const readback = await ctx.api(`/api/admin/roles/${encodeURIComponent(roleId)}`);
     if (readback.ok) throw new Error("teardown 读回失败：夹具角色仍存在");
   }
 };
