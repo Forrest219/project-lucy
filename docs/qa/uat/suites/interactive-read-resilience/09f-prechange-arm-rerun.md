@@ -8,14 +8,14 @@
 | 撰写日期 | 2026-11-29（Asia/Shanghai） |
 | 撰写 | 096-x0-fix 席（Composer） |
 | 授权 | [`2026-11-29-c-d-scale-uat-authorization.md`](../../../reviews/2026-11-29-c-d-scale-uat-authorization.md) D3-A |
-| 触发 | 原 `inbox/p175-pressure-f5e4b14d/` **已缺失**；X2 报告仅保留跑次正文归因，**不能**代替 09-F 改前臂分母 |
+| 触发 | ~~原 `inbox/p175-pressure-f5e4b14d/` 已缺失~~（**更正 2026-12-01**：经实测该目录在仓库中存在，含 75 项、`SHA256SUMS` 校验 21/21 通过，其中 `t2-environment.json` 确认改前口径 `gitSha=f5e4b14d`／`gitDirty=false`／KTX 0.16.0；更正依据见 [x6-readiness-precheck-2026-12-01.md](x6-readiness-precheck-2026-12-01.md)）；X2 报告仅保留跑次正文归因，**不能**代替 09-F 改前臂分母 |
 | 效力 | 正式登记「改前臂须重跑」；本席**未**占用 C103 高压窗重跑混压 |
 
 ## 1. 状态
 
 | 项 | 状态 |
 |---|---|
-| 原始 inbox 账本 | **缺失**（`inbox/p175-pressure-f5e4b14d/` 不在仓库） |
+| 原始 inbox 账本 | ~~缺失~~（**更正 2026-12-01**：`inbox/p175-pressure-f5e4b14d/` 已实测在仓库，75 项、SHA256 21/21 校验通过，可作历史夹具指针；依据 [x6-readiness-precheck-2026-12-01.md](x6-readiness-precheck-2026-12-01.md)） |
 | 跑次正文（历史） | [`runs/2026-11-24-codex-f5e4b14d-pressure.md`](runs/2026-11-24-codex-f5e4b14d-pressure.md) — 可作根因／口径参考，**不可**作 09-F 改前臂现证 |
 | X2 归因 | [`2026-11-29-p175-x2-root-cause-single-variable.md`](../../../reviews/2026-11-29-p175-x2-root-cause-single-variable.md) — 已入库；≠ 改前臂重跑 |
 | 本席改前臂重跑 | **未执行**（避让 C103 高压窗；授权要求 096-uat 独占混压窗） |
