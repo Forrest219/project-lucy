@@ -311,6 +311,98 @@ describe("REQ-0145 admin list first page", () => {
     await app.close();
   });
 
+  it("GET /api/admin/ops-steps search matches rows beyond page 1 before slice", async () => {
+    const history = Array.from({ length: 60 }, (_, i) => ({
+      key: `h-${i}`,
+      op: "runtime_reload",
+      opId: `op-${i}`,
+      step: "write_config",
+      phase: "leave" as const,
+      ts: `2026-11-20T08:00:${String(i).padStart(2, "0")}.000Z`,
+      elapsedMs: 100,
+      result: "ok" as const,
+      reasonCode: "",
+      state: "ended",
+      enteredAt: `2026-11-20T08:00:00.000Z`,
+      durationMs: 100
+    }));
+    readOpsStepJournal.mockReturnValue({
+      history,
+      inFlight: [],
+      historyTruncated: true,
+      truncationReasons: ["row_limit"],
+      stdoutWriteFailed: false,
+      stdoutDroppedCount: 0,
+      fileWritable: true,
+      fileDroppedCount: 0,
+      formatDroppedCount: 0,
+      fileWriteReason: null,
+      historyResidual: null
+    });
+    const app = Fastify({ logger: false });
+    setOpsStepReadInjector(null);
+    registerOpsStepRoutes(app);
+    await app.ready();
+    const res = await request(app.server).get("/api/admin/ops-steps?page=1&search=op-59").expect(200);
+    expect(res.body.data.history).toHaveLength(1);
+    expect(res.body.data.history[0].opId).toBe("op-59");
+    expect(res.body.data.page.total).toBe(1);
+    await app.close();
+  });
+
+  it("GET /api/admin/ops-steps status=running keeps inFlight rows and filters ended history", async () => {
+    const history = Array.from({ length: 3 }, (_, i) => ({
+      key: `h-${i}`,
+      op: "runtime_reload",
+      opId: `op-${i}`,
+      step: "write_config",
+      phase: "leave" as const,
+      ts: `2026-11-20T08:00:0${i}.000Z`,
+      elapsedMs: 100,
+      result: "ok" as const,
+      reasonCode: "",
+      state: "ended",
+      enteredAt: "2026-11-20T08:00:00.000Z",
+      durationMs: 100
+    }));
+    readOpsStepJournal.mockReturnValue({
+      history,
+      inFlight: [{
+        key: "live-0",
+        op: "runtime_reload",
+        opId: "op-live",
+        step: "write_config",
+        phase: "enter" as const,
+        ts: "2026-11-20T08:01:00.000Z",
+        elapsedMs: 0,
+        result: "running" as const,
+        reasonCode: "",
+        state: "running",
+        enteredAt: "2026-11-20T08:01:00.000Z",
+        durationMs: null
+      }],
+      historyTruncated: false,
+      truncationReasons: [],
+      stdoutWriteFailed: false,
+      stdoutDroppedCount: 0,
+      fileWritable: true,
+      fileDroppedCount: 0,
+      formatDroppedCount: 0,
+      fileWriteReason: null,
+      historyResidual: null
+    });
+    const app = Fastify({ logger: false });
+    setOpsStepReadInjector(null);
+    registerOpsStepRoutes(app);
+    await app.ready();
+    const res = await request(app.server).get("/api/admin/ops-steps?page=1&status=running").expect(200);
+    expect(res.body.data.history).toHaveLength(0);
+    expect(res.body.data.inFlight).toHaveLength(1);
+    expect(res.body.data.inFlight[0].opId).toBe("op-live");
+    expect(res.body.data.page.total).toBe(0);
+    await app.close();
+  });
+
   it("GET /api/admin/row-policy/views/tables page=1 returns ≤50 with total", async () => {
     projectRoot = await seedProject(agentUsers(1));
     process.env.KTX_PROJECT_ROOT = projectRoot;

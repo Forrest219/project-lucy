@@ -47,7 +47,7 @@ export function prefetchAdminGovernanceListQueries(client: QueryClient, pathname
     void client.prefetchQuery(
       adminRolesListQueryOptions({
         page,
-        includeTemplates: true,
+        includeTemplates: false,
         search: params.get("search") ?? ""
       })
     );

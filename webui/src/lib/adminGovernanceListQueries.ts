@@ -129,6 +129,8 @@ export function adminOpsStepsListQueryOptions(input: {
   if (input.op) params.set("op", input.op);
   if (input.step) params.set("step", input.step);
   if (input.state && input.state !== "all") params.set("state", input.state);
+  if (input.search) params.set("search", input.search);
+  if (input.status && input.status !== "all") params.set("status", input.status);
   const path = `/api/admin/ops-steps?${params.toString()}`;
   return {
     queryKey: ["admin", "ops-steps", input] as const,
