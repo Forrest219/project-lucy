@@ -264,7 +264,7 @@ describe("REQ-0154 HTTP 序列化层删除 pathRefs（D2 硬冻结）", () => {
     expect(payload.data).toHaveProperty("meta");
   });
 
-  it("D2：缓存命中路径同样删 pathRefs；缓存内部对象仍保留完整 pathRefs", async () => {
+  it("D2：缓存命中路径同样删 pathRefs；buildAccessMap 领域返回值仍保留完整 pathRefs", async () => {
     const { handler } = makeDeps();
     await handler(request(""), reply());
     const hit = await handler(request(""), reply()) as { data: Record<string, unknown> };
@@ -309,6 +309,9 @@ describe("REQ-0154 缓存原语（access-map-cache）", () => {
     const all = await Promise.all([first, ...rest]);
     expect(builds).toBe(1);
     expect(all.every((r) => r.response.meta.counts.agents === 0)).toBe(true);
+    // coalesced 探针：1 个真实构建者 + 4 个 single-flight 等待者，AME-03 数 built 条数
+    expect(all[0].coalesced).toBe(false);
+    expect(all.slice(1).every((r) => r.coalesced)).toBe(true);
 
     // 失败路径：不缓存失败结果，下一次重试会重新 build
     await expect(cache.run("E", async () => { throw new Error("boom"); })).rejects.toThrow("boom");

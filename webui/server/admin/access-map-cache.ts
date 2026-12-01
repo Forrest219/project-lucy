@@ -68,6 +68,8 @@ export type AccessMapCacheRunResult<T> = {
   fromCache: boolean;
   /** 本次取值的构建耗时（缓存命中为 0）；诊断／AME-03 探针用。 */
   buildDurationMs: number;
+  /** true = 等待同键他人构建（single-flight 合流）；false = 自己构建或缓存命中。AME-03 数 built＝非 coalesced 条数。 */
+  coalesced: boolean;
 };
 
 export type AccessMapCache<T> = {
@@ -138,12 +140,12 @@ export function createAccessMapCache<T>(options: AccessMapCacheOptions<T> = {}):
     async run(key, build) {
       const cached = this.get(key);
       if (cached !== null) {
-        return { response: cached, fromCache: true, buildDurationMs: 0 };
+        return { response: cached, fromCache: true, buildDurationMs: 0, coalesced: false };
       }
 
       const pending = inflight.get(key);
       if (pending) {
-        return { response: await pending, fromCache: false, buildDurationMs: 0 };
+        return { response: await pending, fromCache: false, buildDurationMs: 0, coalesced: true };
       }
 
       const startedAt = now();
@@ -166,7 +168,7 @@ export function createAccessMapCache<T>(options: AccessMapCacheOptions<T> = {}):
         });
       inflight.set(key, promise);
       const response = await promise;
-      return { response, fromCache: false, buildDurationMs: now() - startedAt };
+      return { response, fromCache: false, buildDurationMs: now() - startedAt, coalesced: false };
     },
     size() {
       return store.size;
