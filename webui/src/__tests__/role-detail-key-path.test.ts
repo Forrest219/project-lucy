@@ -14,7 +14,7 @@ function handlerSlice(routeMarker: string): string {
   return source.slice(start, next < 0 ? source.length : next);
 }
 
-const FORBIDDEN = ["loadAllSkills(", "listContextInventory("];
+const FORBIDDEN = ["loadAllSkills(", "loadAllSkillsFresh(", "listContextInventory("];
 
 describe("REQ-0151 SC-04 key role read path", () => {
   it("关键 GET handler 不调用全量 Skill／Wiki／上下文清单扫描", () => {
@@ -29,9 +29,9 @@ describe("REQ-0151 SC-04 key role read path", () => {
 
   it("第二路径 context-access 存在且承载全量扫描", () => {
     const slice = handlerSlice('"/api/admin/roles/:roleId/context-access"');
-    for (const call of FORBIDDEN) {
-      expect(slice).toContain(call);
-    }
+    expect(slice).toContain("loadAllSkillsFresh(");
+    // REQ-0151 评审 #2 — 单请求内复用同一份 skills，消除双扫描。
+    expect(slice).toContain("listContextInventory(skills)");
     expect(slice).toContain("skillAccess");
     expect(slice).toContain("wikiAccess");
   });

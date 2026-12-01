@@ -75,7 +75,7 @@ import { expandRowPolicyTemplatesInConfig, type AccessConfigWithTemplates } from
 import { actorIdFromRequest } from "../auth/guard.js";
 import { auditActorFields, trustedActorFromRequest } from "../security/request-actor.js";
 import type { FastifyRequest } from "fastify";
-import { loadAllSkills } from "../skills/loader.js";
+import { loadAllSkillsFresh } from "../skills/loader.js";
 import { summarizeRoleSkillAccess } from "../proxy/skill-acl.js";
 import {
   contextReferencesToRole,
@@ -1274,8 +1274,10 @@ export function registerRoleRoutes(app: FastifyInstance) {
       return reply.status(404).send({ ok: false, error: { code: "ROLE_NOT_FOUND", message: `Role '${request.params.roleId}' not found` } });
     }
     const roleTools = resolved.role.allow?.tools ?? [];
-    const skillAccess = summarizeRoleSkillAccess(resolved.id, roleTools, await loadAllSkills());
-    const contextEntries = await listContextInventory();
+    // REQ-0151 — 单次全量 Skill 扫描同时供 skillAccess 汇总与上下文清单，消除双扫描。
+    const skills = await loadAllSkillsFresh();
+    const skillAccess = summarizeRoleSkillAccess(resolved.id, roleTools, skills);
+    const contextEntries = await listContextInventory(skills);
     const wikiAccess = summarizeRoleWikiAccess(resolved.id, roleTools, contextEntries);
     const contextPolicyVersion = computeContextPolicyVersion(contextEntries, `${resolved.id}:${[...roleTools].sort().join(",")}`);
     return {

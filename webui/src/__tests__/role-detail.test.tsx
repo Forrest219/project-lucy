@@ -873,6 +873,21 @@ describe("REQ-0151 role detail overview light read", () => {
     expect(screen.queryByText("候选表加载中…")).not.toBeInTheDocument();
   });
 
+  it("单连接 /tables 报错时不永久卡在「候选表加载中…」（SC-03）", async () => {
+    installFetch(makeRole(), (url) => {
+      if (url === "/api/connections/mysql-aliyun/tables") {
+        return new Response(JSON.stringify({ ok: false, error: { code: "X", message: "boom" } }), { status: 500 });
+      }
+      if (url === "/api/admin/roles/analyst/context-access") {
+        return new Response(JSON.stringify({ ok: true, data: { skillAccess: null, wikiAccess: null } }));
+      }
+    });
+    renderAt("/admin/roles/analyst?tab=tables");
+    await screen.findByRole("tab", { name: /可访问的表/ });
+    await waitFor(() => expect(screen.queryByText("候选表加载中…")).not.toBeInTheDocument(), { timeout: 3000 });
+    expect(screen.getByText("没有匹配的表")).toBeInTheDocument();
+  });
+
   it("deep link ?tab=tables 冷进能加载候选并展示已授权表", async () => {
     const fetchMock = installFetch(makeRole(), (url) => {
       if (url === "/api/admin/roles/analyst/context-access") {

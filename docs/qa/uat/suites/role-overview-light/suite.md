@@ -9,7 +9,7 @@
 | 撰写人 | Cursor Auto |
 | Suite ID | `UAT-SUITE-ROLE-OVERVIEW-LIGHT` |
 | 总账 | REQ-0151 |
-| 关联 | [Spec](../../../../specs/lucy-20261201-role-detail-overview-light-read-spec.md) v1.2（定稿） · [Plan](../../../../plans/lucy-20261201-role-detail-overview-light-read-plan.md) v1.2 |
+| 关联 | [Spec](../../../../specs/lucy-20261201-role-detail-overview-light-read-spec.md) v1.3 · [Plan](../../../../plans/lucy-20261201-role-detail-overview-light-read-plan.md) v1.3 |
 | 环境 | 本机 Docker **规模档**（`uat:scale-baseline` 退出 0），且实例 **连接数 ≥ 8**。正式 Role 可打开概览。真实前台 Chrome 1920×1080。浏览器 `primaryReady`／`candidatesReady`／落稳墙钟与接口耗时分列。ROL-07 为冒烟级 MCP 问数。lean／连接＜8 → 规模用例 **BLOCKED**（不是 FAIL），不能主张通过 |
 | 测试台 | [INDEX](../../INDEX.md)。尚无跑次 |
 | 结果 | NOT RUN |

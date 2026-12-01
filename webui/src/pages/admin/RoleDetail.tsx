@@ -572,6 +572,11 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
     queryKey: ["admin", "role", roleId, "context-access"],
     queryFn: () => apiGet<{ skillAccess?: RoleDetailType["skillAccess"]; wikiAccess?: RoleDetailType["wikiAccess"]; contextPolicyVersion?: string }>(`/api/admin/roles/${encodeURIComponent(roleId)}/context-access`),
     enabled: needsDetail && roleId.length > 0,
+    // REQ-0151 SC-06 — 落稳墙钟覆盖概览窗口内全部 /api 请求：30s 缓存并关闭 focus/reconnect
+    // refetch，避免 SPA 再进与 blur→focus 探针反复触发全量扫描；保存后由 invalidateQueries 刷新。
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
   const [baseline, setBaseline] = useState<RolePermissionDraft>(() => (mode === "create" ? newCreateDraft() : newEmptyDraft()));
   const [draft, setDraft] = useState<RolePermissionDraft>(() => (mode === "create" ? newCreateDraft() : newEmptyDraft()));
@@ -623,9 +628,11 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
     });
     return result;
   }, [connectionCandidates, tableQueries]);
+  // REQ-0151 — 单连接 /tables 报错不得把整个面板卡死在「候选表加载中…」（SC-03）；
+  // error 视为已完结，对应 schema 按空候选呈现（不再展示加载文案）。
   const candidatesLoaded = connectionIds.length === 0
     ? !connectionsQuery.isLoading
-    : tableQueries.every((query) => !query.isLoading && !query.isError);
+    : tableQueries.every((query) => !query.isLoading);
 
   useEffect(() => {
     if (needsDetail && !detail) return;

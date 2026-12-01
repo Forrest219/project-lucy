@@ -30,6 +30,7 @@ const D2: Array<[string, string]> = [
   ["get", "/api/admin/roles"],
   ["post", "/api/admin/roles"],
   ["get", "/api/admin/roles/{roleId}"],
+  ["get", "/api/admin/roles/{roleId}/context-access"],
   ["patch", "/api/admin/roles/{roleId}"],
   ["delete", "/api/admin/roles/{roleId}"]
 ];

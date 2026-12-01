@@ -1,5 +1,6 @@
 import { loadContentPaths } from "../paths.js";
 import { loadAllSkillsFresh } from "../skills/loader.js";
+import type { SkillAsset } from "../skills/types.js";
 import type { ContextInventoryEntry } from "./context-policy.js";
 import { skillToContextAsset } from "./skill-acl.js";
 import { listMarkdownKeys, resolveWikiPage } from "./wiki-acl.js";
@@ -8,10 +9,12 @@ import { listMarkdownKeys, resolveWikiPage } from "./wiki-acl.js";
  * Metadata-only view of every Wiki / Skill object's authorization facts (no body text).
  * Used for contextPolicyVersion, Role delete / create reference checks and the migration scan.
  * Unreadable or symlinked files are skipped here and are never readable by an Agent either.
+ * `skills` 允许调用方复用一次已加载的全量 Skill 清单（REQ-0151：消除单请求内双扫描）；
+ * 未提供时仍默认 loadAllSkillsFresh() 重扫，保持既有新鲜度语义。
  */
-export async function listContextInventory(): Promise<ContextInventoryEntry[]> {
+export async function listContextInventory(skills?: SkillAsset[]): Promise<ContextInventoryEntry[]> {
   const entries: ContextInventoryEntry[] = [];
-  for (const skill of await loadAllSkillsFresh()) {
+  for (const skill of skills ?? await loadAllSkillsFresh()) {
     const asset = skillToContextAsset(skill);
     entries.push({ kind: "skill", id: skill.uri, acl: asset.acl, status: skill.status, fileVersion: skill.file_version });
   }
