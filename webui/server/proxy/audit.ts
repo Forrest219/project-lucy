@@ -924,6 +924,11 @@ async function getDb(): Promise<Database.Database> {
     CREATE INDEX IF NOT EXISTS idx_al_effective_turn_id ON access_log(effective_turn_id);
     CREATE INDEX IF NOT EXISTS idx_al_original_turn_id ON access_log(original_turn_id);
     CREATE INDEX IF NOT EXISTS idx_ital_access_log ON inferred_turn_access_logs(access_log_id);
+    -- REQ-0153：默认问询列表无 user 前缀可用，窗口扫描/排序需要独立时间列索引；
+    -- p95 取位按 duration_ms 排序，无索引时每次请求对全窗排序。
+    CREATE INDEX IF NOT EXISTS idx_it_started ON inferred_turns(started_at);
+    CREATE INDEX IF NOT EXISTS idx_ct_created ON conversation_turns(created_at);
+    CREATE INDEX IF NOT EXISTS idx_al_duration ON access_log(duration_ms);
     -- P1-36：仅约束新版本（v2p5-2）行；旧行 trace_id 可空或重复，不受约束。
     CREATE UNIQUE INDEX IF NOT EXISTS uq_al_trace_v2p5_2 ON access_log(trace_id) WHERE derivation_version = '${SPAN_DERIVATION_VERSION}';
   `);

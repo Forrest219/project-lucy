@@ -1932,6 +1932,8 @@ type TurnFilterQuery = {
 type TurnListResult = {
   total: number;
   entries: TurnEntry[];
+  /** REQ-0153: page-sized fact-enrich count; the route strips it before serializing (probe header only). */
+  enrichedTurnCount?: number;
   kindCounts: {
     real: number;
     unreportedQuery: number;
@@ -2353,6 +2355,64 @@ function matchesTurnIdFilter(entry: { id: string; inquiryNo?: number | null }, r
   return entry.id.toLowerCase().includes(raw.toLowerCase());
 }
 
+/**
+ * Shared list ordering: started_at DESC with a deterministic id tie-breaker.
+ * REQ-0153 review: index-backed SQL may return equal-timestamp rows in varying
+ * order across runs, which would duplicate/skip rows across offset pages.
+ */
+function compareTurnsByStartedDesc(
+  a: { startedAt: string; id: string },
+  b: { startedAt: string; id: string }
+): number {
+  if (a.startedAt < b.startedAt) return 1;
+  if (a.startedAt > b.startedAt) return -1;
+  if (a.id < b.id) return 1;
+  if (a.id > b.id) return -1;
+  return 0;
+}
+
+/** REQ-0153: p95 needs a full window duration sort per call; cache it briefly within one request burst. */
+const TURN_P95_CACHE_TTL_MS = 30_000;
+// WeakMap keyed by the db instance: a db switch (or per-test db) starts a fresh cache without a reset hook.
+const turnP95Cache = new WeakMap<Database.Database, Map<string, { value: number; at: number }>>();
+function queryP95LatencyMsCached(database: Database.Database, windowHours: 1 | 24 | 168): number {
+  let perDb = turnP95Cache.get(database);
+  if (!perDb) {
+    perDb = new Map();
+    turnP95Cache.set(database, perDb);
+  }
+  const key = String(windowHours);
+  const cached = perDb.get(key);
+  const now = Date.now();
+  if (cached && now - cached.at < TURN_P95_CACHE_TTL_MS) return cached.value;
+  const value = queryP95LatencyMs(database, windowHours);
+  perDb.set(key, { value, at: now });
+  return value;
+}
+
+/** One window scan for both the total call count and the slow-call count.
+ * totalCallsInWindow counts the default window start; slowCallsInFilter counts the
+ * request's since — merge into one scan only when the two predicates coincide. */
+function loadWindowCallCounts(
+  database: Database.Database,
+  totalSince: string,
+  slowSince: string,
+  p95Ms: number,
+  user: string | null
+): { totalCallsInWindow: number; slowCallsInFilter: number } {
+  if (p95Ms > 0 && !user && totalSince === slowSince) {
+    const row = database
+      .prepare(`SELECT COUNT(*) AS cnt, SUM(CASE WHEN duration_ms > ? THEN 1 ELSE 0 END) AS slow FROM access_log WHERE ts >= ?`)
+      .get(p95Ms, totalSince) as { cnt: number; slow: number | null };
+    return { totalCallsInWindow: row?.cnt ?? 0, slowCallsInFilter: row?.slow ?? 0 };
+  }
+  const totalCallsRow = database
+    .prepare(`SELECT COUNT(*) AS cnt FROM access_log WHERE ts >= ?`)
+    .get(totalSince) as { cnt: number };
+  const slowCallsInFilter = countSlowCallsForFilter(database, slowSince, p95Ms, user);
+  return { totalCallsInWindow: totalCallsRow?.cnt ?? 0, slowCallsInFilter };
+}
+
 const TURN_FACT_COLUMNS = `id, ts, tool, outcome, primary_status, duration_ms, tables, decision_reason, client, client_version, user_agent, reported_client, reported_client_version`;
 
 function rowsByJsonEach<T>(database: Database.Database, sql: string, ids: Array<string | number>): T[] {
@@ -2535,8 +2595,11 @@ function loadWindowInferredRows(
   windowParams: { user: string | null; since: string | null; until: string | null }
 ): InferredTurnRow[] {
   if (source === "reported") return [];
+  // REQ-0153: light columns only — evidence_json and other large columns stay off the list path.
   return database.prepare(
-    `SELECT * FROM inferred_turns ${[
+    `SELECT inferred_turn_id, user_id, client, session_id, started_at, ended_at,
+            business_call_count, tool_summary, source_summary, question_summary, confidence, inquiry_no
+     FROM inferred_turns ${[
       windowParams.user ? "user_id = @user" : "",
       windowParams.since ? "started_at >= @since" : "",
       windowParams.until ? "started_at <= @until" : ""
@@ -2551,7 +2614,9 @@ function loadWindowReportedRows(
 ): ReportedTurnRow[] {
   if (source === "inferred") return [];
   return database.prepare(
-    `SELECT * FROM conversation_turns ${[
+    `SELECT turn_id, user_id, client, session_id, created_at, question_summary,
+            question_preview, question_source, inquiry_no
+     FROM conversation_turns ${[
       windowParams.user ? "user_id = @user" : "",
       windowParams.since ? "created_at >= @since" : "",
       windowParams.until ? "created_at <= @until" : ""
@@ -2559,11 +2624,26 @@ function loadWindowReportedRows(
   ).all(windowParams) as ReportedTurnRow[];
 }
 
+/** Turn-window predicate shared by the filter aggregate subqueries (avoids serializing window ids into json_each). */
+function turnWindowSqlSubquery(
+  table: "inferred_turns" | "conversation_turns",
+  windowParams: { user: string | null; since: string | null; until: string | null },
+  idColumn: string,
+  timeColumn: string
+): string {
+  const conditions = [
+    windowParams.since ? `${timeColumn} >= @since` : "",
+    windowParams.until ? `${timeColumn} <= @until` : "",
+    windowParams.user ? `user_id = @user` : ""
+  ].filter(Boolean);
+  return `SELECT ${idColumn} FROM ${table}${conditions.length > 0 ? ` WHERE ${conditions.join(" AND ")}` : ""}`;
+}
+
 /** Distinct physical tables per window turn: access_log_sources rows + table_forbidden decision reasons. */
 function loadWindowTurnTables(
   database: Database.Database,
-  inferredIds: string[],
-  reportedIds: string[]
+  windowParams: { user: string | null; since: string | null; until: string | null },
+  source: "all" | "inferred" | "reported"
 ): Map<string, Set<string>> {
   const tables = new Map<string, Set<string>>();
   const add = (tid: string, tbl: string | null, dr: string | null) => {
@@ -2574,37 +2654,33 @@ function loadWindowTurnTables(
     if (forbidden) set.add(forbidden);
     tables.set(tid, set);
   };
-  if (inferredIds.length > 0) {
-    const rows = rowsByJsonEach<{ tid: string; tbl: string | null; dr: string | null }>(
-      database,
+  const inferredHalf = source === "reported"
+    ? []
+    : (database.prepare(
       `SELECT l.inferred_turn_id AS tid, als.physical_table AS tbl, al.decision_reason AS dr
        FROM inferred_turn_access_logs l
        JOIN access_log al ON al.id = l.access_log_id
        LEFT JOIN access_log_sources als ON als.access_log_id = al.id
-       WHERE l.inferred_turn_id IN (SELECT value FROM json_each(?))`,
-      inferredIds
-    );
-    for (const row of rows) add(row.tid, row.tbl, row.dr);
-  }
-  if (reportedIds.length > 0) {
-    const rows = rowsByJsonEach<{ tid: string; tbl: string | null; dr: string | null }>(
-      database,
+       WHERE l.inferred_turn_id IN (${turnWindowSqlSubquery("inferred_turns", windowParams, "inferred_turn_id", "started_at")})`
+    ).all(windowParams) as Array<{ tid: string; tbl: string | null; dr: string | null }>);
+  const reportedHalf = source === "inferred"
+    ? []
+    : (database.prepare(
       `SELECT al.lucy_turn_id AS tid, als.physical_table AS tbl, al.decision_reason AS dr
        FROM access_log al
        LEFT JOIN access_log_sources als ON als.access_log_id = al.id
-       WHERE al.lucy_turn_id IN (SELECT value FROM json_each(?))`,
-      reportedIds
-    );
-    for (const row of rows) add(row.tid, row.tbl, row.dr);
-  }
+       WHERE al.lucy_turn_id IN (${turnWindowSqlSubquery("conversation_turns", windowParams, "turn_id", "created_at")})`
+    ).all(windowParams) as Array<{ tid: string; tbl: string | null; dr: string | null }>);
+  const rows = [...inferredHalf, ...reportedHalf];
+  for (const row of rows) add(row.tid, row.tbl, row.dr);
   return tables;
 }
 
 /** Per-turn denied / error call counts for the outcome filter (SQL aggregate, no enrich). */
 function loadWindowTurnOutcomeCounts(
   database: Database.Database,
-  inferredIds: string[],
-  reportedIds: string[]
+  windowParams: { user: string | null; since: string | null; until: string | null },
+  source: "all" | "inferred" | "reported"
 ): Map<string, { denied: number; error: number }> {
   const counts = new Map<string, { denied: number; error: number }>();
   const add = (tid: string, outcome: string, cnt: number) => {
@@ -2614,41 +2690,38 @@ function loadWindowTurnOutcomeCounts(
     else entry.error += cnt;
     counts.set(tid, entry);
   };
-  if (inferredIds.length > 0) {
-    const rows = rowsByJsonEach<{ tid: string; outcome: string; cnt: number }>(
-      database,
+  const inferredHalf = source === "reported"
+    ? []
+    : (database.prepare(
       `SELECT l.inferred_turn_id AS tid, al.outcome AS outcome, COUNT(*) AS cnt
        FROM inferred_turn_access_logs l
        JOIN access_log al ON al.id = l.access_log_id
-       WHERE l.inferred_turn_id IN (SELECT value FROM json_each(?))
-       GROUP BY tid, outcome`,
-      inferredIds
-    );
-    for (const row of rows) add(row.tid, row.outcome, row.cnt);
-  }
-  if (reportedIds.length > 0) {
-    const rows = rowsByJsonEach<{ tid: string; outcome: string; cnt: number }>(
-      database,
+       WHERE l.inferred_turn_id IN (${turnWindowSqlSubquery("inferred_turns", windowParams, "inferred_turn_id", "started_at")})
+       GROUP BY tid, outcome`
+    ).all(windowParams) as Array<{ tid: string; outcome: string; cnt: number }>);
+  const reportedHalf = source === "inferred"
+    ? []
+    : (database.prepare(
       `SELECT al.lucy_turn_id AS tid, al.outcome AS outcome, COUNT(*) AS cnt
        FROM access_log al
-       WHERE al.lucy_turn_id IN (SELECT value FROM json_each(?))
-       GROUP BY tid, outcome`,
-      reportedIds
-    );
-    for (const row of rows) add(row.tid, row.outcome, row.cnt);
-  }
+       WHERE al.lucy_turn_id IN (${turnWindowSqlSubquery("conversation_turns", windowParams, "turn_id", "created_at")})
+       GROUP BY tid, outcome`
+    ).all(windowParams) as Array<{ tid: string; outcome: string; cnt: number }>);
+  const rows = [...inferredHalf, ...reportedHalf];
+  for (const row of rows) add(row.tid, row.outcome, row.cnt);
   return counts;
 }
 
 /** inquiry_no serials for window turns whose stored column is still null (turnId numeric search). */
-function loadMissingInquiryNos(database: Database.Database, turnIds: string[]): Map<string, number> {
-  if (turnIds.length === 0) return new Map();
-  const rows = rowsByJsonEach<{ correlation_key: string; inquiry_no: number }>(
-    database,
+function loadMissingInquiryNos(
+  database: Database.Database,
+  windowParams: { user: string | null; since: string | null; until: string | null }
+): Map<string, number> {
+  const rows = database.prepare(
     `SELECT correlation_key, inquiry_no FROM inquiry_correlation_serial
-     WHERE correlation_key IN (SELECT value FROM json_each(?))`,
-    turnIds
-  );
+     WHERE correlation_key IN (${turnWindowSqlSubquery("inferred_turns", windowParams, "inferred_turn_id", "started_at")})
+        OR correlation_key IN (${turnWindowSqlSubquery("conversation_turns", windowParams, "turn_id", "created_at")})`
+  ).all(windowParams) as Array<{ correlation_key: string; inquiry_no: number }>;
   return new Map(rows.map((row) => [row.correlation_key, row.inquiry_no]));
 }
 
@@ -2669,26 +2742,22 @@ function buildLightTurnCandidates(
   const summaryNeedle = (q.q ?? "").trim().toLowerCase();
   const turnIdRaw = (q.turnId ?? "").trim();
   const outcomeFilter = q.outcome === "ok" || q.outcome === "error" || q.outcome === "denied" ? q.outcome : "";
-  const needsTables = Boolean(tableNeedle || summaryNeedle);
+  const needsHay = Boolean(tableNeedle || summaryNeedle);
   const needsSerials = /^\d+$/.test(turnIdRaw);
 
-  const allInferredIds = inferredRows.map((row) => row.inferred_turn_id);
-  const allReportedIds = reportedRows.map((row) => row.turn_id);
-  const tablesByTurn = needsTables
-    ? loadWindowTurnTables(database, allInferredIds, allReportedIds)
-    : new Map<string, Set<string>>();
+  const windowParams = {
+    user: q.user ?? null,
+    since: q.since ?? ctx.sinceDefault,
+    until: q.until ?? null
+  };
+  const tablesByTurn = needsHay ? loadWindowTurnTables(database, windowParams, ctx.source) : new Map<string, Set<string>>();
   const outcomeCounts = outcomeFilter
-    ? loadWindowTurnOutcomeCounts(database, allInferredIds, allReportedIds)
+    ? loadWindowTurnOutcomeCounts(database, windowParams, ctx.source)
     : new Map<string, { denied: number; error: number }>();
-  const serials = needsSerials
-    ? loadMissingInquiryNos(
-        database,
-        [...inferredRows.filter((row) => row.inquiry_no == null).map((row) => row.inferred_turn_id),
-         ...reportedRows.filter((row) => row.inquiry_no == null).map((row) => row.turn_id)]
-      )
-    : new Map<string, number>();
+  const serials = needsSerials ? loadMissingInquiryNos(database, windowParams) : new Map<string, number>();
 
   const candidates: LightTurnCandidate[] = [];
+  const emptyTables = new Set<string>();
   const buildHay = (summary: string | null, preview: string | null, userId: string, tables: Set<string>): { hayTables: string; haySummary: string } => {
     const hayTables = [...tables].join(" ").toLowerCase();
     const haySummary = [summary, preview, userId, [...tables].join(" ")]
@@ -2699,18 +2768,21 @@ function buildLightTurnCandidates(
   };
 
   for (const row of inferredRows) {
-    const storedTables = new Set<string>();
-    for (const source of JSON.parse(row.source_summary) as TurnEntry["sources"]) {
-      storedTables.add(source.physicalTable);
+    let hay = { hayTables: "", haySummary: "" };
+    if (needsHay) {
+      const storedTables = new Set<string>();
+      for (const source of JSON.parse(row.source_summary) as TurnEntry["sources"]) {
+        storedTables.add(source.physicalTable);
+      }
+      const factsTables = tablesByTurn.get(row.inferred_turn_id);
+      if (factsTables) for (const tbl of factsTables) storedTables.add(tbl);
+      // Session-visit rows display `sessionVisitSummary(client)`; approximate with the
+      // stored turn client so summary search behaves like the enriched path.
+      const summary = row.question_summary?.startsWith(SESSION_VISIT_SUMMARY_PREFIX)
+        ? sessionVisitSummary(row.client)
+        : row.question_summary;
+      hay = buildHay(summary, null, row.user_id, storedTables);
     }
-    const factsTables = tablesByTurn.get(row.inferred_turn_id);
-    if (factsTables) for (const tbl of factsTables) storedTables.add(tbl);
-    // Session-visit rows display `sessionVisitSummary(client)`; approximate with the
-    // stored turn client so summary search behaves like the enriched path.
-    const summary = row.question_summary?.startsWith(SESSION_VISIT_SUMMARY_PREFIX)
-      ? sessionVisitSummary(row.client)
-      : row.question_summary;
-    const { hayTables, haySummary } = buildHay(summary, null, row.user_id, storedTables);
     candidates.push({
       id: row.inferred_turn_id,
       source: "inferred",
@@ -2720,18 +2792,21 @@ function buildLightTurnCandidates(
       kind: inquiryKindOfTurn({ source: "inferred", questionSummary: row.question_summary }),
       questionSummary: row.question_summary,
       questionPreview: null,
-      hayTables,
-      haySummary,
+      hayTables: hay.hayTables,
+      haySummary: hay.haySummary,
       deniedCount: outcomeCounts.get(row.inferred_turn_id)?.denied ?? 0,
       errorCount: outcomeCounts.get(row.inferred_turn_id)?.error ?? 0
     });
   }
   for (const row of reportedRows) {
-    const tables = tablesByTurn.get(row.turn_id) ?? new Set<string>();
-    const summary = row.question_summary?.startsWith(SESSION_VISIT_SUMMARY_PREFIX)
-      ? sessionVisitSummary(row.client)
-      : row.question_summary;
-    const { hayTables, haySummary } = buildHay(summary, row.question_preview, row.user_id, tables);
+    let hay = { hayTables: "", haySummary: "" };
+    if (needsHay) {
+      const tables = tablesByTurn.get(row.turn_id) ?? emptyTables;
+      const summary = row.question_summary?.startsWith(SESSION_VISIT_SUMMARY_PREFIX)
+        ? sessionVisitSummary(row.client)
+        : row.question_summary;
+      hay = buildHay(summary, row.question_preview, row.user_id, tables);
+    }
     candidates.push({
       id: row.turn_id,
       source: "reported",
@@ -2741,8 +2816,8 @@ function buildLightTurnCandidates(
       kind: inquiryKindOfTurn({ source: "reported", questionSource: row.question_source, questionSummary: row.question_summary }),
       questionSummary: row.question_summary,
       questionPreview: row.question_preview,
-      hayTables,
-      haySummary,
+      hayTables: hay.hayTables,
+      haySummary: hay.haySummary,
       deniedCount: outcomeCounts.get(row.turn_id)?.denied ?? 0,
       errorCount: outcomeCounts.get(row.turn_id)?.error ?? 0
     });
@@ -2769,7 +2844,7 @@ async function listAuditTurnEntriesPaged(
   const reportedRows = loadWindowReportedRows(database, ctx.source, windowParams);
 
   const candidates = buildLightTurnCandidates(database, q, ctx, inferredRows, reportedRows);
-  candidates.sort((a, b) => (a.startedAt < b.startedAt ? 1 : a.startedAt > b.startedAt ? -1 : 0));
+  candidates.sort(compareTurnsByStartedDesc);
 
   const filtered = candidates.filter((candidate) => {
     if (!matchesTurnIdFilter(candidate, turnIdRaw)) return false;
@@ -2797,10 +2872,7 @@ async function listAuditTurnEntriesPaged(
   const reportedCount = visible.filter((candidate) => candidate.source === "reported").length;
   const inferredCount = visible.filter((candidate) => candidate.source === "inferred").length;
   const reportedShare = total > 0 ? reportedCount / total : 0;
-  const slowCallsInFilter = countSlowCallsForFilter(database, q.since ?? ctx.sinceDefault, ctx.p95Ms, q.user ?? null);
-  const totalCallsRow = database
-    .prepare(`SELECT COUNT(*) AS cnt FROM access_log WHERE ts >= ?`)
-    .get(ctx.sinceDefault) as { cnt: number };
+  const callCounts = loadWindowCallCounts(database, ctx.sinceDefault, q.since ?? ctx.sinceDefault, ctx.p95Ms, q.user ?? null);
 
   const offset = options.offset ?? 0;
   const limit = options.limit ?? 50;
@@ -2832,6 +2904,7 @@ async function listAuditTurnEntriesPaged(
   return {
     total,
     entries,
+    enrichedTurnCount: paged.length,
     kindCounts,
     summary: {
       reportedCount,
@@ -2841,8 +2914,8 @@ async function listAuditTurnEntriesPaged(
     referenceLatency: {
       windowHours: ctx.windowHours,
       p95Ms: ctx.p95Ms,
-      totalCallsInWindow: totalCallsRow?.cnt ?? 0,
-      slowCallsInFilter
+      totalCallsInWindow: callCounts.totalCallsInWindow,
+      slowCallsInFilter: callCounts.slowCallsInFilter
     }
   };
 }
@@ -2901,7 +2974,7 @@ async function listAuditTurnEntries(
 ): Promise<TurnListResult> {
   const source = q.source === "inferred" || q.source === "reported" ? q.source : "all";
   const windowHours = parseWindowHours(q.hours);
-  const p95Ms = queryP95LatencyMs(database, windowHours);
+  const p95Ms = queryP95LatencyMsCached(database, windowHours);
   const sinceDefault = sinceIsoFromHours(windowHours);
   ensureInquirySerialSchema(database);
   ensureBackfillBeforeAllocate(database);
@@ -2952,7 +3025,7 @@ async function listAuditTurnEntriesFull(
     built.push(reportedTurnEntryFromRow(database, row, bundle.reportedByTurn.get(row.turn_id) ?? [], bundle.sources, ctx.p95Ms));
   }
   const entries = attachPresentedInquiries(database, built);
-  entries.sort((a, b) => (a.startedAt < b.startedAt ? 1 : a.startedAt > b.startedAt ? -1 : 0));
+  entries.sort(compareTurnsByStartedDesc);
 
   const filtered = entries.filter((entry) => {
     if (!matchesTurnIdFilter(entry, turnIdRaw)) return false;
@@ -2991,10 +3064,7 @@ async function listAuditTurnEntriesFull(
   const reportedCount = visible.filter((entry) => entry.source === "reported").length;
   const inferredCount = visible.filter((entry) => entry.source === "inferred").length;
   const reportedShare = total > 0 ? reportedCount / total : 0;
-  const slowCallsInFilter = countSlowCallsForFilter(database, q.since ?? ctx.sinceDefault, ctx.p95Ms, q.user ?? null);
-  const totalCallsRow = database
-    .prepare(`SELECT COUNT(*) AS cnt FROM access_log WHERE ts >= ?`)
-    .get(ctx.sinceDefault) as { cnt: number };
+  const callCounts = loadWindowCallCounts(database, ctx.sinceDefault, q.since ?? ctx.sinceDefault, ctx.p95Ms, q.user ?? null);
 
   return {
     total,
@@ -3008,8 +3078,8 @@ async function listAuditTurnEntriesFull(
     referenceLatency: {
       windowHours: ctx.windowHours,
       p95Ms: ctx.p95Ms,
-      totalCallsInWindow: totalCallsRow?.cnt ?? 0,
-      slowCallsInFilter
+      totalCallsInWindow: callCounts.totalCallsInWindow,
+      slowCallsInFilter: callCounts.slowCallsInFilter
     }
   };
 }
@@ -4749,16 +4819,23 @@ export function registerAuditRoutes(app: FastifyInstance) {
       limit?: string;
       offset?: string;
     };
-  }>("/api/admin/audit/turns", async (request) => {
+  }>("/api/admin/audit/turns", async (request, reply) => {
     const q = request.query;
     const limit = Math.min(parseInt(q.limit ?? "50", 10) || 50, 500);
     const offset = parseInt(q.offset ?? "0", 10) || 0;
 
     const database = await getAuditDb();
-    const result = await listAuditTurnEntries(database, q, { limit, offset, paginate: true });
+    const { enrichedTurnCount, ...result } = await listAuditTurnEntries(database, q, { limit, offset, paginate: true });
     // 审计同步延迟（投影落后账本的程度）。顶部元条在问询页签也要显示它，
     // 否则两个页签的「同步延迟」口径会不一致。
     const projection = await auditProjectionStatus(database);
+
+    // REQ-0153 AAT-02：实验室档把本次列表请求的事实 enrich 集合大小按请求透出，
+    // 供外部 UAT 脚本断言「只 enrich 当前页」；生产默认不带该头。
+    // 值来自本次请求的返回对象（enrichedTurnCount），不读跨请求共享的全局探针。
+    if (process.env.LUCY_AUDIT_LIST_PROBE_HEADERS === "1" && enrichedTurnCount != null) {
+      reply.header("X-Lucy-Audit-Enriched-Turns", String(enrichedTurnCount));
+    }
 
     return {
       ok: true,
@@ -4829,7 +4906,8 @@ export function registerAuditRoutes(app: FastifyInstance) {
       reply.code(404);
       return { ok: false, error: "not found" };
     }
-    const p95Ms = queryP95LatencyMs(database, windowHours);
+    // REQ-0153 review: the drawer path (SC-05/06) shares the cached p95 with the list path.
+    const p95Ms = queryP95LatencyMsCached(database, windowHours);
 
     const mapAccessLogRow = (
       row: {
