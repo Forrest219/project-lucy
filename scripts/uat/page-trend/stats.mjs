@@ -74,19 +74,29 @@ export function deltaVerdict({ previousP95 = null, currentP95 = null, hasPreviou
 }
 
 /**
+ * 序列条目必须声明 metric: "primaryReadyMs"（对比键只有浏览器 p95，SC-05）。
+ * 缺失或声明为其他度量（如 apiMs）的条目一律 skip，不参与 warn 计算。
+ */
+const BROWSER_METRIC = "primaryReadyMs";
+
+function metricGuard(entry) {
+  if (entry?.metric === BROWSER_METRIC) return null;
+  return { status: "skip", note: `对比键必须是 ${BROWSER_METRIC}（实际 ${entry?.metric ?? "缺失"}）` };
+}
+
+/**
  * 整份比较（D11/D16/SC-06）。
  *
  * - previous 为 null：整份 baseline-seed。
- * - 档位不同，或角色／Agent／已启用表计数快照不同：整份 skip，不计算 delta，不记 warn。
- * - 每条浏览器序列：
+ * - 档位不同，或角色／Agent／已启用表计数快照不同：整份 skip，不计算 delta，不记 warn；
+ *   包括单侧序列在内的全部序列均为 skip。
+ * - 每条浏览器序列（metric 非 primaryReadyMs 的条目直接 skip）：
  *   - 仅本次有 → new-series；仅上一份有 → removed-series（都不记 warn）。
  *   - 上一份 p95 为 0 或缺失 → skip。
  *   - 任一侧 empty 为 mixed，或两侧 empty 聚合不同 → skip。
  *   - 其余按 deltaVerdict 判 warn／pass。
- * - 对比键只有浏览器 primaryReadyMs 的 p95；apiMs 不是对比键。
  *
- * 返回 {status, series: [{id, status, previousP95, currentP95, deltaMs, deltaRatio, note}]}。
- * status ∈ baseline-seed | skip | compared。
+ * 返回 {status, series: [...]}。status ∈ baseline-seed | skip | compared。
  */
 export function compareReports(current, previous) {
   if (!previous) {
@@ -117,11 +127,23 @@ export function compareReports(current, previous) {
     prevById.delete(entry.id);
     const currentP95 = entry.summary?.p95 ?? null;
     if (!prior) {
-      return { id: entry.id, status: "new-series", previousP95: null, currentP95, deltaMs: null, deltaRatio: null, note: "series only in current report" };
+      return {
+        id: entry.id,
+        status: snapshotDiffers ? "skip" : "new-series",
+        previousP95: null,
+        currentP95,
+        deltaMs: null,
+        deltaRatio: null,
+        note: snapshotDiffers ? "tier or count snapshot differs" : "series only in current report"
+      };
     }
     const previousP95 = prior.summary?.p95 ?? null;
     if (snapshotDiffers) {
       return { id: entry.id, status: "skip", previousP95, currentP95, deltaMs: null, deltaRatio: null, note: "tier or count snapshot differs" };
+    }
+    const metricVerdict = metricGuard(entry);
+    if (metricVerdict) {
+      return { id: entry.id, status: metricVerdict.status, previousP95, currentP95, deltaMs: null, deltaRatio: null, note: metricVerdict.note };
     }
     const previousEmpty = prior.empty ?? null;
     const currentEmpty = entry.empty ?? null;
@@ -134,12 +156,12 @@ export function compareReports(current, previous) {
   for (const [id, prior] of prevById) {
     series.push({
       id,
-      status: "removed-series",
+      status: snapshotDiffers ? "skip" : "removed-series",
       previousP95: prior.summary?.p95 ?? null,
       currentP95: null,
       deltaMs: null,
       deltaRatio: null,
-      note: "series only in previous report"
+      note: snapshotDiffers ? "tier or count snapshot differs" : "series only in previous report"
     });
   }
   return {

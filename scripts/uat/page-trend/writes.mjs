@@ -68,15 +68,16 @@ async function api(ctx, pathname, method = "GET", body) {
 /**
  * D14：等待 execution.reload.state 不为 running；若本轮把 activation 变成
  * reload_required，等到它结束。不等待 reloadingConnections。超时 → 抛错（清理失败）。
+ * F-11：status 读取失败或缺 execution 对象不算收敛，继续轮询直至超时。
  */
 export async function waitExecutionSettled(ctx, { timeoutMs = 60_000 } = {}) {
   const startedAt = Date.now();
   for (;;) {
-    const response = await api(ctx, EXECUTION_STATUS_PATH);
-    const execution = response.body?.data?.execution ?? response.body?.execution;
+    const response = await api(ctx, EXECUTION_STATUS_PATH).catch(() => null);
+    const execution = response?.ok ? (response.body?.data?.execution ?? response.body?.execution) : null;
     const reloadState = execution?.reload?.state;
     const activation = execution?.activation;
-    if (reloadState !== "running" && activation !== "reload_required") return true;
+    if (execution && reloadState !== "running" && activation !== "reload_required") return true;
     if (Date.now() - startedAt > timeoutMs) {
       throw new Error(`EXECUTION_RELOAD_TIMEOUT：reload.state=${reloadState} activation=${activation}`);
     }
@@ -88,7 +89,9 @@ export async function waitExecutionSettled(ctx, { timeoutMs = 60_000 } = {}) {
 async function buildContext(page, base) {
   const ctx = { page, base, api: (pathname, method, body) => api({ page }, pathname, method, body) };
   ctx.clickTimed = (select) => clickInPageTimed(page, select);
-  ctx.waitReady = (spec) => waitReadyInPage(page, { ...normalizeSelectorList(spec.ready), gone: spec.gone ?? [], emptySelector: null, timeoutMs: ROUND_TIMEOUT_MS });
+  // F-02：waitReadyInPage 的 canonical 形状是 { ready: {any}, gone, ... }；
+  // 写模块把 gone 放在 act.ready.gone，这里显式带过去。
+  ctx.waitReady = (spec) => waitReadyInPage(page, { ready: normalizeSelectorList(spec.ready), gone: spec.ready?.gone ?? [], emptySelector: null, timeoutMs: ROUND_TIMEOUT_MS });
   ctx.goto = async (to) => {
     await page.goto(new URL(to, base).toString(), { waitUntil: "domcontentloaded" });
   };
@@ -101,7 +104,9 @@ async function buildContext(page, base) {
 /** 清掉遗留 uat_wpt_ 对象（连接／Agent／角色）。返回删除清单；失败抛错。 */
 export async function removeLeftovers(ctx) {
   const removed = [];
-  const connections = (await api(ctx, "/api/connections")).body?.data ?? [];
+  // F-05/F-06：服务端契约——/api/connections 返回 data.connections；
+  // roles 返回 data.roles（pageSize 固定 50，需翻页）；roster 返回 data.agents（全量）。
+  const connections = (await api(ctx, "/api/connections")).body?.data?.connections ?? [];
   for (const connection of connections) {
     if (typeof connection?.id === "string" && connection.id.startsWith(WRITE_PREFIX)) {
       const response = await api(ctx, `/api/connections/${encodeURIComponent(connection.id)}/remove`, "POST", { dryRun: false, deleteSecret: true, deleteAssets: true });
@@ -109,21 +114,26 @@ export async function removeLeftovers(ctx) {
       removed.push(`connection:${connection.id}`);
     }
   }
-  const agents = (await api(ctx, "/api/admin/agents?view=roster&page=1&pageSize=1000")).body?.data;
-  for (const agent of agents?.items ?? []) {
+  const agents = (await api(ctx, "/api/admin/agents?view=roster")).body?.data?.agents ?? [];
+  for (const agent of agents) {
     if (typeof agent?.id === "string" && agent.id.startsWith(WRITE_PREFIX)) {
       const response = await api(ctx, `/api/admin/agents/${encodeURIComponent(agent.id)}`, "DELETE", { dryRun: false });
       if (!response.ok) throw new Error(`清理遗留 Agent ${agent.id} 失败：HTTP ${response.status}`);
       removed.push(`agent:${agent.id}`);
     }
   }
-  const roles = (await api(ctx, "/api/admin/roles?includeTemplates=false&page=1&pageSize=1000")).body?.data;
-  for (const role of roles?.items ?? []) {
-    if (typeof role?.id === "string" && role.id.startsWith(WRITE_PREFIX)) {
-      const response = await api(ctx, `/api/admin/roles/${encodeURIComponent(role.id)}`, "DELETE", { dryRun: false });
-      if (!response.ok) throw new Error(`清理遗留角色 ${role.id} 失败：HTTP ${response.status}`);
-      removed.push(`role:${role.id}`);
+  for (let page2 = 1; ; page2 += 1) {
+    const roles = (await api(ctx, `/api/admin/roles?includeTemplates=false&page=${page2}`)).body?.data;
+    const roleItems = roles?.roles ?? [];
+    for (const role of roleItems) {
+      if (typeof role?.id === "string" && role.id.startsWith(WRITE_PREFIX)) {
+        const response = await api(ctx, `/api/admin/roles/${encodeURIComponent(role.id)}`, "DELETE", { dryRun: false });
+        if (!response.ok) throw new Error(`清理遗留角色 ${role.id} 失败：HTTP ${response.status}`);
+        removed.push(`role:${role.id}`);
+      }
     }
+    const total = roles?.page?.total ?? 0;
+    if (roleItems.length === 0 || page2 * 50 >= total) break;
   }
   return removed;
 }
@@ -135,6 +145,7 @@ function seriesEntry(id, module, { samples, failures, warmupFailures }) {
     id,
     kind: "write",
     target: module.id,
+    metric: "primaryReadyMs",
     summary,
     apiSummary: summarize(apiValues),
     apiCount: samples.map((sample) => sample.apiCount),
@@ -147,7 +158,9 @@ function seriesEntry(id, module, { samples, failures, warmupFailures }) {
 
 /**
  * 单轮写操作（含 D3 可见性检查、夹具、钟外填表、提交点击计时、就绪等待、清理）。
- * 清理失败（或 failCleanup 开关）→ {ok:false}，由 sampleSeries 记正式失败并停止采样。
+ * F-08：清理失败与夹具缺口是致命失败（fatal:true）——无论预热还是正式轮都计入
+ * 正式 failures 并立即停止，不得被预热重试豁免。提交/就绪超时在预热轮按预热超时
+ * 重试（D9），在正式轮记正式失败。
  */
 export async function runWriteRound(module, ctx, { failCleanup = false } = {}) {
   // D3：计入统计的每一轮开始时页面必须可见；20 秒不可见记入正式 failures。
@@ -161,21 +174,25 @@ export async function runWriteRound(module, ctx, { failCleanup = false } = {}) {
   try {
     await module.fixture(ctx);
   } catch (error) {
-    // 缺候选表或工具等夹具缺口：记失败，不记 skip（D14）。
-    return { ok: false, reason: `${module.id} 夹具失败：${error.message}` };
+    // 缺候选表或工具等夹具缺口：致命失败，不记 skip（D14）。
+    return { ok: false, fatal: true, reason: `${module.id} 夹具失败：${error.message}` };
   }
   await module.act.fill(ctx);
   const t0 = await ctx.clickTimed(module.act.commit.select);
   if (t0 == null) return { ok: false, reason: `${module.id} 找不到提交点击目标` };
   const ready = await ctx.waitReady(module.act);
   if (ready.timeout) return { ok: false, reason: `${module.id} 提交后就绪超时` };
+  // F-14 增强：轮末隐藏 → 该轮作废重采（retry），不进 20 轮也不进 failures。
+  if ((await ctx.page.evaluate(() => document.visibilityState)) !== "visible") {
+    return { retry: true };
+  }
   const apiWindow = pickApiTimings(ready.entries, { clockStart: t0, readyNow: ready.readyNow });
   const sample = { primaryReadyMs: ready.readyNow - t0, apiMs: apiWindow.apiMs, apiCount: apiWindow.apiCount, empty: false };
   try {
     if (failCleanup) throw new Error("LUCY_PAGE_TREND_FAIL_CLEANUP=1：按测试开关让清理失败");
     await module.cleanup(ctx);
   } catch (error) {
-    return { ok: false, reason: `${module.id} 清理失败：${error.message}` };
+    return { ok: false, fatal: true, reason: `${module.id} 清理失败：${error.message}` };
   }
   return { ok: true, sample };
 }
@@ -186,7 +203,7 @@ export async function main(argv = process.argv.slice(2)) {
   const selected = options.modules.length > 0 ? modules.filter((module) => options.modules.includes(module.id)) : modules;
   if (selected.length === 0) throw new Error(`--module 没有命中任何写模块：${options.modules.join("、")}`);
 
-  const git = gitInfo2();
+  const git = gitInfo();
   const { require } = webuiRequire();
   const { chromium } = require("playwright");
   const browser = await chromium.launch({
@@ -210,22 +227,36 @@ export async function main(argv = process.argv.slice(2)) {
     const failureLog = [];
     let totalFailures = 0;
     let totalWarmupFailures = 0;
-    let cleanupFailure = null;
     const failCleanup = process.env.LUCY_PAGE_TREND_FAIL_CLEANUP === "1";
 
-    for (const module of selected) {
-      const result = await sampleSeries({
-        rounds: options.rounds,
-        runRound: async () => {
-          const round = await runWriteRound(module, ctx, { failCleanup });
-          if (!round.ok && round.reason) failureLog.push(round.reason);
-          return round;
+    try {
+      for (const module of selected) {
+        const result = await sampleSeries({
+          rounds: options.rounds,
+          runRound: async () => {
+            const round = await runWriteRound(module, ctx, { failCleanup });
+            if (!round.ok && round.reason) failureLog.push(round.reason);
+            return round;
+          }
+        });
+        series.push(seriesEntry(`write:${module.id}`, module, result));
+        totalFailures += result.failures;
+        totalWarmupFailures += result.warmupFailures;
+        // F-08：致命失败（清理失败／夹具缺口）与正式失败都会让 failures>0，
+        // 在下一轮之前退出（D14/SC-07）；预热超时不算（warmupFailures 分列）。
+        if (result.failures > 0) break;
+      }
+    } finally {
+      // F-13：跑次结束（含失败提前退出）后删掉本跑次自建的 uat_wpt_ 夹具角色并读回。
+      for (const module of selected) {
+        if (typeof module.teardown !== "function") continue;
+        try {
+          await module.teardown(ctx);
+        } catch (error) {
+          failureLog.push(`${module.id} teardown 失败：${error.message}`);
+          totalFailures += 1;
         }
-      });
-      series.push(seriesEntry(`write:${module.id}`, module, result));
-      totalFailures += result.failures;
-      totalWarmupFailures += result.warmupFailures;
-      if (result.failures > 0) break; // 清理失败／超时／夹具缺口：下一轮之前退出（D14/SC-07）
+      }
     }
 
     const report = {
@@ -257,20 +288,21 @@ export async function main(argv = process.argv.slice(2)) {
       report.instanceGitSha = healthResponse.body?.data?.gitSha ?? null;
       report.instanceGitDirty = Boolean(healthResponse.body?.data?.gitDirty);
     }
+    // 相对判定恒计算（F-12/D11）：没有上一份正式报告时返回 baseline-seed。
     const latest = resolveLatestReport();
-    if (latest) {
-      try {
-        report.relative = compareReports(report, JSON.parse(readFileSync(latest, "utf8")));
-      } catch (error) {
-        report.relative = { status: "skip", note: `上一份报告读取失败：${error.message}`, series: [] };
-      }
+    try {
+      const previous = latest ? JSON.parse(readFileSync(latest, "utf8")) : null;
+      report.relative = compareReports(report, previous);
+    } catch (error) {
+      report.relative = { status: "skip", note: `上一份报告读取失败：${error.message}`, series: [] };
     }
 
     const outDir = options.out ?? path.join(REPO_ROOT, "inbox", "webui-page-trends-writes", `${stampText()}-${git.gitSha.slice(0, 7)}`);
     mkdirSync(outDir, { recursive: true });
     writeFileSync(path.join(outDir, "report.json"), `${JSON.stringify(report, null, 2)}\n`, "utf8");
 
-    const exitCode = totalFailures === 0 && !cleanupFailure ? 0 : 1;
+    const cleanupFailure = failureLog.find((reason) => reason.includes("清理失败") || reason.includes("teardown 失败")) ?? null;
+    const exitCode = totalFailures === 0 ? 0 : 1;
     console.log(JSON.stringify({ ok: exitCode === 0, outDir, failures: totalFailures, cleanupFailure, series: series.length }, null, 2));
     return exitCode;
   } finally {
@@ -285,8 +317,13 @@ function stampText() {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main().catch((error) => {
-    console.error(error instanceof Error ? error.message : error);
-    process.exit(1);
-  });
+  // F-04：非零返回值透传为进程退出码。
+  main()
+    .then((code) => {
+      process.exitCode = code ?? 0;
+    })
+    .catch((error) => {
+      console.error(error instanceof Error ? error.message : error);
+      process.exit(1);
+    });
 }

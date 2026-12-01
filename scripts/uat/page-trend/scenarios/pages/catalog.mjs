@@ -17,10 +17,10 @@ export default {
     tabs: ["在线编辑"],
     tabSelects: {
       overview: "xpath://div[@role='tablist'][@aria-label='在线编辑']//button[normalize-space()='基础语义']",
-      columns: "xpath://div[@role='tablist'][@aria-label='在线编辑']//button[normalize-space()='字段']",
-      measures: "xpath://div[@role='tablist'][@aria-label='在线编辑']//button[normalize-space()='指标']",
-      segments: "xpath://div[@role='tablist'][@aria-label='在线编辑']//button[normalize-space()='分群']",
-      joins: "xpath://div[@role='tablist'][@aria-label='在线编辑']//button[normalize-space()='关联']"
+      columns: "xpath://div[@role='tablist'][@aria-label='在线编辑']//button[starts-with(normalize-space(),'字段')]",
+      measures: "xpath://div[@role='tablist'][@aria-label='在线编辑']//button[starts-with(normalize-space(),'指标')]",
+      segments: "xpath://div[@role='tablist'][@aria-label='在线编辑']//button[starts-with(normalize-space(),'分群')]",
+      joins: "xpath://div[@role='tablist'][@aria-label='在线编辑']//button[starts-with(normalize-space(),'关联')]"
     }
   }
 };

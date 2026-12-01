@@ -19,9 +19,9 @@ export default {
     tabs: ["Role 权限编辑面"],
     tabSelects: {
       overview: "xpath://div[@role='tablist'][@aria-label='Role 权限编辑面']//button[normalize-space()='概览']",
-      tables: "xpath://div[@role='tablist'][@aria-label='Role 权限编辑面']//button[normalize-space()='可访问的表']",
-      tools: "xpath://div[@role='tablist'][@aria-label='Role 权限编辑面']//button[normalize-space()='允许的 MCP 工具']",
-      rowPolicy: "xpath://div[@role='tablist'][@aria-label='Role 权限编辑面']//button[normalize-space()='行级策略（可选）']",
+      tables: "xpath://div[@role='tablist'][@aria-label='Role 权限编辑面']//button[starts-with(normalize-space(),'可访问的表')]",
+      tools: "xpath://div[@role='tablist'][@aria-label='Role 权限编辑面']//button[starts-with(normalize-space(),'允许的 MCP 工具')]",
+      rowPolicy: "xpath://div[@role='tablist'][@aria-label='Role 权限编辑面']//button[starts-with(normalize-space(),'行级策略')]",
       usage: "xpath://div[@role='tablist'][@aria-label='Role 权限编辑面']//button[normalize-space()='使用情况']"
     }
   }

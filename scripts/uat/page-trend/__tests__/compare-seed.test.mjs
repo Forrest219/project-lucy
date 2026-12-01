@@ -35,6 +35,7 @@ function reportFixture(overrides = {}) {
         id: "document-load:/overview",
         kind: "document-load",
         target: "/overview",
+        metric: "primaryReadyMs",
         summary: { n: 20, min: 80, avg: 100, p50: 100, p95: 120, p99: 200, max: 200, values: [100, 120] },
         apiSummary: { n: 20, min: 1, avg: 2, p50: 2, p95: 3, p99: 4, max: 4, values: [2, 3] },
         apiCount: [2, 3],

@@ -56,7 +56,7 @@ export function pickApiTimings(entries, { clockStart, readyNow }) {
     if (entry.requestStart < clockStart) return false;
     if (!(entry.responseEnd > 0)) return false;
     if (entry.responseEnd > readyNow) return false;
-    return !EXCLUDED_API_PATHS.some((excluded) => pathname.startsWith(excluded));
+    return !EXCLUDED_API_PATHS.includes(pathname);
   });
   if (kept.length === 0) return { apiMs: null, apiCount: 0 };
   return {
@@ -74,18 +74,47 @@ export function pickApiTimings(entries, { clockStart, readyNow }) {
  */
 export const WARMUP_MAX_ATTEMPTS = 5;
 
+/** 可见性作废重采上限：连续 10 轮作废后按不可见失败处理，防止死循环。 */
+export const VISIBILITY_RETRY_MAX = 10;
+
+/**
+ * 轮次状态机（D9/D3）：预热 warmup 轮不进统计；预热超时只加 warmupFailures；
+ * 正式轮超时或单轮 20 秒不可见 → 正式 failures 加一并停止本序列采样。
+ * 预热最多重试 WARMUP_MAX_ATTEMPTS 次（合同未定义上限；无限重试会让跑次挂死），
+ * 耗尽后本序列停止采样，但仍不算正式失败（D9：预热超时不让整次非零退出）。
+ * 致命失败（{ok:false, fatal:true}，如清理失败／夹具缺口）无论预热还是正式轮，
+ * 一律计入正式 failures 并立即停止——不可被预热豁免（D14/SC-07，F-08）。
+ * {retry:true}＝该轮作废重采（如轮中隐藏，F-14 增强），不进 20 轮也不进 failures；
+ * 连续重采超过 VISIBILITY_RETRY_MAX 次按不可见失败处理。
+ * runRound(isWarmup) 返回 {ok, sample} | {ok:false, fatal?} | {invisible:true} | {retry:true}。
+ */
 export async function sampleSeries({ rounds, warmup = 1, runRound }) {
   const samples = [];
   let failures = 0;
   let warmupFailures = 0;
   let warmupsDone = 0;
+  let retries = 0;
+  const stopOnFatal = (round) => {
+    if (!round.fatal) return false;
+    failures += 1;
+    return true;
+  };
   while (warmupsDone < warmup && warmupFailures < WARMUP_MAX_ATTEMPTS) {
     const round = await runRound(true);
     if (round.invisible) {
       failures += 1;
       return { samples, failures, warmupFailures };
     }
+    if (round.retry) {
+      retries += 1;
+      if (retries > VISIBILITY_RETRY_MAX) {
+        failures += 1;
+        return { samples, failures, warmupFailures };
+      }
+      continue;
+    }
     if (!round.ok) {
+      if (stopOnFatal(round)) return { samples, failures, warmupFailures };
       warmupFailures += 1;
       continue;
     }
@@ -100,6 +129,14 @@ export async function sampleSeries({ rounds, warmup = 1, runRound }) {
     if (round.invisible) {
       failures += 1;
       break;
+    }
+    if (round.retry) {
+      retries += 1;
+      if (retries > VISIBILITY_RETRY_MAX) {
+        failures += 1;
+        break;
+      }
+      continue;
     }
     if (!round.ok) {
       failures += 1;
@@ -124,13 +161,16 @@ export function joinTabPlans(inventory, modules) {
   for (const row of inventory.rows) {
     if (row.mode !== "measure") continue;
     const tabs = row.tabs ?? [];
+    const selectsByKey = new Map(tabs.map((tab) => [tab.key, tab.select ?? null]));
     for (const tab of tabs) {
+      const siblingKey = tabs.find((other) => other.key !== tab.key)?.key ?? null;
       const plan = {
         seriesId: `tab:${row.source}::${row.tablist}::${tab.key}`,
         tablistKey: row.tablist,
         source: row.source,
         tabKey: tab.key,
         select: tab.select ?? null,
+        siblingSelect: siblingKey != null ? (selectsByKey.get(siblingKey) ?? null) : null,
         panel: null,
         detail: row.detailOf != null
       };
@@ -157,6 +197,8 @@ export function joinTabPlans(inventory, modules) {
           continue;
         }
         plan.select = owner.details.tabSelects?.[tab.key] ?? plan.select;
+        // 详情行的 select 在模块的 tabSelects 里；sibling 同样从那里解析（F-10）。
+        plan.siblingSelect = siblingKey != null ? (owner.details.tabSelects?.[siblingKey] ?? null) : null;
         plan.panel = owner.details.tabPanels?.[tab.key] ?? null;
         detailTabs.set(owner.id, [...(detailTabs.get(owner.id) ?? []), plan]);
       }
@@ -185,6 +227,21 @@ async function fetchHealth(base) {
   return { instanceGitSha: data.gitSha ?? null, instanceGitDirty: Boolean(data.gitDirty) };
 }
 
+/**
+ * 统一就绪描述形状（F-02）：{ ready: {any: [...]}, gone: [...], emptySelector, timeoutMs, tab }。
+ * 兼容旧的顶层 any／gone 写法；readyList 为空时视作「无条件就绪」。
+ */
+export function toReadySpec(source, { gone = [], emptySelector = null, timeoutMs = ROUND_TIMEOUT_MS } = {}) {
+  const normalized = normalizeSelectorList(source?.ready ?? source);
+  return {
+    ready: { any: normalized.any ?? [] },
+    gone: source?.gone ?? gone,
+    emptySelector,
+    timeoutMs,
+    tab: null
+  };
+}
+
 /** 页面内就绪轮询（D2/D7/D18）。在拥有时钟的文档里返回就绪时刻 performance.now()。 */
 export async function waitReadyInPage(page, spec) {
   return page.evaluate((spec) => {
@@ -202,7 +259,8 @@ export async function waitReadyInPage(page, spec) {
       const node = findNode(entry);
       return Boolean(node && visibleEl(node));
     };
-    const pageReady = () => spec.ready.any.some((entry) => matches(entry));
+    const readyList = spec.ready?.any ?? spec.any ?? [];
+    const pageReady = () => readyList.length === 0 || readyList.some((entry) => matches(entry));
     const tabOk = () => {
       if (!spec.tab) return true;
       const el = findNode(spec.tab.select);
@@ -306,6 +364,20 @@ async function sidebarClick(page, to) {
   if (clicked == null) throw new Error(`侧栏找不到 ${to} 的入口`);
 }
 
+/** 页内查询某 tab 是否已被选中（F-10：计时前判断是否需要先切离）。 */
+async function isTabSelectedInPage(page, select) {
+  return page.evaluate((select) => {
+    const findNode = (entry) => {
+      if (typeof entry === "string" && entry.startsWith("xpath:")) {
+        return document.evaluate(entry.slice(6), document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
+      }
+      return document.querySelector(entry);
+    };
+    const el = findNode(select);
+    return Boolean(el && el.getAttribute("aria-selected") === "true");
+  }, select);
+}
+
 function parseArgs(argv) {
   const out = { rounds: DEFAULT_ROUNDS, modules: [], out: null, base: (process.env.LUCY_WEBUI || DEFAULT_BASE).replace(/\/+$/, ""), headless: process.env.HEADLESS === "1", tier: process.env.LUCY_PAGE_TREND_TIER || "lean" };
   for (let i = 0; i < argv.length; i++) {
@@ -347,14 +419,17 @@ export async function snapshotCounts(page) {
       if (!body?.ok) throw new Error(`${path} 读取失败`);
       return body.data;
     };
-    const roles = await envelope("/api/admin/roles?includeTemplates=false&page=1&pageSize=1");
-    const agents = await envelope("/api/admin/agents?view=roster&page=1&pageSize=1");
+    // 服务端契约（F-05）：admin 列表 pageSize 固定 50，roles 返回 data.page.total；
+    // roster 返回 data.agents 数组（全量，无分页元数据）。
+    const roles = await envelope("/api/admin/roles?includeTemplates=false&page=1");
+    const agents = await envelope("/api/admin/agents?view=roster");
     const project = await envelope("/api/project");
-    const enabledTables = Object.values(project.connections ?? {}).reduce(
+    const connectionsList = Array.isArray(project.connections) ? project.connections : Object.values(project.connections ?? {});
+    const enabledTables = connectionsList.reduce(
       (sum, connection) => sum + (Array.isArray(connection.enabledTables) ? connection.enabledTables.length : 0),
       0
     );
-    return { roles: roles.page?.total ?? null, agents: agents.page?.total ?? null, enabledTables };
+    return { roles: roles.page?.total ?? null, agents: Array.isArray(agents.agents) ? agents.agents.length : null, enabledTables };
   });
 }
 
@@ -365,6 +440,8 @@ function seriesEntry(id, kind, target, { samples, failures, warmupFailures }) {
     id,
     kind,
     target,
+    // SC-05：对比键声明——只有浏览器 primaryReadyMs 的 p95 参与相对判定。
+    metric: "primaryReadyMs",
     summary,
     apiSummary: summarize(apiValues),
     apiCount: samples.map((sample) => sample.apiCount),
@@ -373,6 +450,21 @@ function seriesEntry(id, kind, target, { samples, failures, warmupFailures }) {
     warmupFailures,
     samples
   };
+}
+
+/** 轮开始可见性（D3）：不可见则等最多 20 秒；始终不可见 → {invisible:true}。 */
+async function ensureRoundVisible(page) {
+  if ((await page.evaluate(() => document.visibilityState)) === "visible") return null;
+  const becameVisible = await page
+    .waitForFunction(() => document.visibilityState === "visible", { timeout: VISIBILITY_TIMEOUT_MS })
+    .then(() => true)
+    .catch(() => false);
+  return becameVisible ? null : { invisible: true };
+}
+
+/** 轮末可见性（F-14 增强）：轮中隐藏的样本作废重采，不进 20 轮也不进 failures。 */
+async function roundEndVisible(page) {
+  return (await page.evaluate(() => document.visibilityState)) === "visible";
 }
 
 export async function main(argv = process.argv.slice(2)) {
@@ -398,22 +490,25 @@ export async function main(argv = process.argv.slice(2)) {
   const context = await browser.newContext({ viewport: VIEWPORT });
   const page = await context.newPage();
 
-  const guardViolations = [];
-  context.on("request", (request) => {
-    try {
-      const url = new URL(request.url());
-      if (url.origin !== options.base) return;
-      if (!url.pathname.startsWith("/api/")) return;
-      if (isDisallowedWrite(request.method(), url.pathname)) {
-        guardViolations.push(`${request.method()} ${url.pathname}`);
-      }
-    } catch {
-      /* 非 URL 请求忽略 */
-    }
-  });
-
   try {
     await login(page, options.base);
+
+    // 只读方法守卫在登录之后、任何测量之前挂载（Spec §统计与对比）：
+    // 否则会把登录 POST /api/auth/login 记成违规写入（F-03）。
+    const guardViolations = [];
+    context.on("request", (request) => {
+      try {
+        const url = new URL(request.url());
+        if (url.origin !== options.base) return;
+        if (!url.pathname.startsWith("/api/")) return;
+        if (isDisallowedWrite(request.method(), url.pathname)) {
+          guardViolations.push(`${request.method()} ${url.pathname}`);
+        }
+      } catch {
+        /* 非 URL 请求忽略 */
+      }
+    });
+
     const counts = await snapshotCounts(page);
 
     const plans = joinTabPlans(inventory, modules);
@@ -425,23 +520,19 @@ export async function main(argv = process.argv.slice(2)) {
     let totalWarmupFailures = 0;
 
     for (const module of selected) {
+      const readySpec = toReadySpec(module.ready, { emptySelector: module.empty ?? null });
+
       // document-load：同一已登录上下文 reload，新文档 timeOrigin 起点取值（D2）。
       await page.goto(new URL(module.navTo, options.base).toString(), { waitUntil: "domcontentloaded" });
-      const readySpec = { ...normalizeSelectorList(module.ready), emptySelector: module.empty ?? null };
       const loadResult = await sampleSeries({
         rounds: options.rounds,
         runRound: async () => {
-          const visible = await page.evaluate(() => document.visibilityState);
-          if (visible !== "visible") {
-            const becameVisible = await page
-              .waitForFunction(() => document.visibilityState === "visible", { timeout: VISIBILITY_TIMEOUT_MS })
-              .then(() => true)
-              .catch(() => false);
-            if (!becameVisible) return { invisible: true };
-          }
+          const invisible = await ensureRoundVisible(page);
+          if (invisible) return invisible;
           await page.reload({ waitUntil: "domcontentloaded" });
-          const result = await waitReadyInPage(page, { ...readySpec, timeoutMs: ROUND_TIMEOUT_MS });
+          const result = await waitReadyInPage(page, readySpec);
           if (result.timeout) return { ok: false };
+          if (!(await roundEndVisible(page))) return { retry: true };
           const api = pickApiTimings(result.entries, { clockStart: 0, readyNow: result.readyNow });
           return { ok: true, sample: { primaryReadyMs: result.readyNow, apiMs: api.apiMs, apiCount: api.apiCount, empty: result.empty } };
         }
@@ -452,28 +543,21 @@ export async function main(argv = process.argv.slice(2)) {
 
       // spa-return：目标是 /overview 时先开 /admin/version 再点回；否则离开到 /overview 再点回（D2/D16）。
       const awayTo = module.navTo === "/overview" ? "/admin/version" : "/overview";
-      const awayReady = module.navTo === "/overview"
-        ? normalizeSelectorList(modules.find((m) => m.navTo === "/admin/version")?.ready)
-        : normalizeSelectorList(modules.find((m) => m.navTo === "/overview")?.ready);
+      const awayModule = modules.find((m) => m.navTo === awayTo);
+      const awaySpec = toReadySpec(awayModule?.ready, {});
       const returnResult = await sampleSeries({
         rounds: options.rounds,
         runRound: async () => {
-          const visible = await page.evaluate(() => document.visibilityState);
-          if (visible !== "visible") {
-            const becameVisible = await page
-              .waitForFunction(() => document.visibilityState === "visible", { timeout: VISIBILITY_TIMEOUT_MS })
-              .then(() => true)
-              .catch(() => false);
-            if (!becameVisible) return { invisible: true };
-          }
+          const invisible = await ensureRoundVisible(page);
+          if (invisible) return invisible;
           await sidebarClick(page, awayTo);
-          await waitReadyInPage(page, { ...awayReady, timeoutMs: ROUND_TIMEOUT_MS }).then((result) => {
-            if (result.timeout) throw new Error("READY_TIMEOUT");
-          });
+          const awayResult = await waitReadyInPage(page, awaySpec);
+          if (awayResult.timeout) return { ok: false }; // F-18：离开页超时按序列失败处理，不中断进程
           const t0 = await clickInPageTimed(page, `aside.pl-sidebar a[href="${module.navTo}"]`);
           if (t0 == null) return { ok: false };
-          const result = await waitReadyInPage(page, { ...readySpec, timeoutMs: ROUND_TIMEOUT_MS });
+          const result = await waitReadyInPage(page, readySpec);
           if (result.timeout) return { ok: false };
+          if (!(await roundEndVisible(page))) return { retry: true };
           const api = pickApiTimings(result.entries, { clockStart: t0, readyNow: result.readyNow });
           return { ok: true, sample: { primaryReadyMs: result.readyNow - t0, apiMs: api.apiMs, apiCount: api.apiCount, empty: result.empty } };
         }
@@ -483,28 +567,33 @@ export async function main(argv = process.argv.slice(2)) {
       totalWarmupFailures += returnResult.warmupFailures;
 
       // tab：页面就绪后按 tab 键点击，序列按 tab 键分开（D7）。
+      // F-10：目标 tab 已被选中时先切到同 tablist 的另一个键并等其就绪，再计时点击目标。
       for (const plan of plans.pageTabs.get(module.id) ?? []) {
         const tabResult = await sampleSeries({
           rounds: options.rounds,
           runRound: async () => {
-            const visible = await page.evaluate(() => document.visibilityState);
-            if (visible !== "visible") {
-              const becameVisible = await page
-                .waitForFunction(() => document.visibilityState === "visible", { timeout: VISIBILITY_TIMEOUT_MS })
-                .then(() => true)
-                .catch(() => false);
-              if (!becameVisible) return { invisible: true };
-            }
-            const pageReadyNow = await waitReadyInPage(page, { ...readySpec, timeoutMs: ROUND_TIMEOUT_MS });
+            const invisible = await ensureRoundVisible(page);
+            if (invisible) return invisible;
+            const pageReadyNow = await waitReadyInPage(page, readySpec);
             if (pageReadyNow.timeout) return { ok: false };
+            const selected = await isTabSelectedInPage(page, plan.select);
+            if (selected && plan.siblingSelect) {
+              const switched = await clickInPageTimed(page, plan.siblingSelect);
+              if (switched == null) return { ok: false };
+              const siblingReady = await waitReadyInPage(page, {
+                ...readySpec,
+                tab: { select: plan.siblingSelect, panel: null }
+              });
+              if (siblingReady.timeout) return { ok: false };
+            }
             const t0 = await clickInPageTimed(page, plan.select);
             if (t0 == null) return { ok: false };
             const result = await waitReadyInPage(page, {
               ...readySpec,
-              timeoutMs: ROUND_TIMEOUT_MS,
               tab: { select: plan.select, panel: plan.panel }
             });
             if (result.timeout) return { ok: false };
+            if (!(await roundEndVisible(page))) return { retry: true };
             const api = pickApiTimings(result.entries, { clockStart: t0, readyNow: result.readyNow });
             return { ok: true, sample: { primaryReadyMs: result.readyNow - t0, apiMs: api.apiMs, apiCount: api.apiCount, empty: result.empty } };
           }
@@ -516,36 +605,40 @@ export async function main(argv = process.argv.slice(2)) {
 
       // 详情（角色／Agent／语义表）：父页面就绪后打开第一条已有记录再测 Tab（Spec §模块）。
       if (module.details) {
-        const detailReady = { ...normalizeSelectorList(module.details.ready), emptySelector: module.details.empty ?? null };
+        const detailReady = toReadySpec(module.details.ready, { emptySelector: module.details.empty ?? null });
         await page.goto(new URL(module.navTo, options.base).toString(), { waitUntil: "domcontentloaded" });
-        await waitReadyInPage(page, { ...readySpec, timeoutMs: ROUND_TIMEOUT_MS }).catch(() => null);
+        await waitReadyInPage(page, readySpec).catch(() => null);
         const opened = await module.details.open(page).catch(() => false);
         if (!opened) {
           for (const plan of plans.detailTabs.get(module.id) ?? []) {
             skips.push({ id: plan.seriesId, reason: "没有可打开的记录" });
           }
         } else {
-          await waitReadyInPage(page, { ...detailReady, timeoutMs: ROUND_TIMEOUT_MS }).catch(() => null);
+          await waitReadyInPage(page, detailReady).catch(() => null);
           for (const plan of plans.detailTabs.get(module.id) ?? []) {
             const tabResult = await sampleSeries({
               rounds: options.rounds,
               runRound: async () => {
-                const visible = await page.evaluate(() => document.visibilityState);
-                if (visible !== "visible") {
-                  const becameVisible = await page
-                    .waitForFunction(() => document.visibilityState === "visible", { timeout: VISIBILITY_TIMEOUT_MS })
-                    .then(() => true)
-                    .catch(() => false);
-                  if (!becameVisible) return { invisible: true };
+                const invisible = await ensureRoundVisible(page);
+                if (invisible) return invisible;
+                const selected = await isTabSelectedInPage(page, plan.select);
+                if (selected && plan.siblingSelect) {
+                  const switched = await clickInPageTimed(page, plan.siblingSelect);
+                  if (switched == null) return { ok: false };
+                  const siblingReady = await waitReadyInPage(page, {
+                    ...detailReady,
+                    tab: { select: plan.siblingSelect, panel: null }
+                  });
+                  if (siblingReady.timeout) return { ok: false };
                 }
                 const t0 = await clickInPageTimed(page, plan.select);
                 if (t0 == null) return { ok: false };
                 const result = await waitReadyInPage(page, {
                   ...detailReady,
-                  timeoutMs: ROUND_TIMEOUT_MS,
                   tab: { select: plan.select, panel: plan.panel }
                 });
                 if (result.timeout) return { ok: false };
+                if (!(await roundEndVisible(page))) return { retry: true };
                 const api = pickApiTimings(result.entries, { clockStart: t0, readyNow: result.readyNow });
                 return { ok: true, sample: { primaryReadyMs: result.readyNow - t0, apiMs: api.apiMs, apiCount: api.apiCount, empty: result.empty } };
               }
@@ -585,15 +678,13 @@ export async function main(argv = process.argv.slice(2)) {
       relative: null
     };
 
-    // 与 LATEST 正式报告对照（存在时），相对判定写进小报告（D11/D15）。
+    // 相对判定恒计算（F-12/D11）：没有上一份正式报告时 compareReports 返回 baseline-seed。
     const latest = resolveLatestReport();
-    if (latest) {
-      try {
-        const previous = JSON.parse(readFileSync(latest, "utf8"));
-        report.relative = compareReports(report, previous);
-      } catch (error) {
-        report.relative = { status: "skip", note: `上一份报告读取失败：${error.message}`, series: [] };
-      }
+    try {
+      const previous = latest ? JSON.parse(readFileSync(latest, "utf8")) : null;
+      report.relative = compareReports(report, previous);
+    } catch (error) {
+      report.relative = { status: "skip", note: `上一份报告读取失败：${error.message}`, series: [] };
     }
 
     const outDir = options.out ?? path.join(REPO_ROOT, "inbox", "webui-page-trends", `${stamp()}-${git.gitSha.slice(0, 7)}`);
@@ -631,8 +722,13 @@ export function resolveLatestReport(formalRoot = path.join(REPO_ROOT, "docs", "q
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main().catch((error) => {
-    console.error(error instanceof Error ? error.message : error);
-    process.exit(1);
-  });
+  // F-04：main() 的非零返回值必须透传为进程退出码（D12：failures>0 非零退出）。
+  main()
+    .then((code) => {
+      process.exitCode = code ?? 0;
+    })
+    .catch((error) => {
+      console.error(error instanceof Error ? error.message : error);
+      process.exit(1);
+    });
 }

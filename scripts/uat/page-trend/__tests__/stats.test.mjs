@@ -112,16 +112,16 @@ test("SC-06 仅一侧存在的序列：new-series / removed-series，且不记 w
       tier: "lean",
       counts: { roles: 3, agents: 4, enabledTables: 5 },
       series: [
-        { id: "shared", summary: { p95: 110 }, empty: "filled" },
-        { id: "only-current", summary: { p95: 90 }, empty: "filled" }
+        { id: "shared", metric: "primaryReadyMs", summary: { p95: 110 }, empty: "filled" },
+        { id: "only-current", metric: "primaryReadyMs", summary: { p95: 90 }, empty: "filled" }
       ]
     },
     {
       tier: "lean",
       counts: { roles: 3, agents: 4, enabledTables: 5 },
       series: [
-        { id: "shared", summary: { p95: 100 }, empty: "filled" },
-        { id: "only-previous", summary: { p95: 80 }, empty: "filled" }
+        { id: "shared", metric: "primaryReadyMs", summary: { p95: 100 }, empty: "filled" },
+        { id: "only-previous", metric: "primaryReadyMs", summary: { p95: 80 }, empty: "filled" }
       ]
     }
   );
@@ -138,17 +138,17 @@ test("SC-06/D16 任一侧 mixed，或 empty 聚合不同：该序列 skip", () =
     {
       ...base,
       series: [
-        { id: "now-mixed", summary: { p95: 120 }, empty: "mixed" },
-        { id: "now-empty", summary: { p95: 120 }, empty: "empty" },
-        { id: "steady", summary: { p95: 300 }, empty: "filled" }
+        { id: "now-mixed", metric: "primaryReadyMs", summary: { p95: 120 }, empty: "mixed" },
+        { id: "now-empty", metric: "primaryReadyMs", summary: { p95: 120 }, empty: "empty" },
+        { id: "steady", metric: "primaryReadyMs", summary: { p95: 300 }, empty: "filled" }
       ]
     },
     {
       ...base,
       series: [
-        { id: "now-mixed", summary: { p95: 100 }, empty: "filled" },
-        { id: "now-empty", summary: { p95: 100 }, empty: "filled" },
-        { id: "steady", summary: { p95: 100 }, empty: "filled" }
+        { id: "now-mixed", metric: "primaryReadyMs", summary: { p95: 100 }, empty: "filled" },
+        { id: "now-empty", metric: "primaryReadyMs", summary: { p95: 100 }, empty: "filled" },
+        { id: "steady", metric: "primaryReadyMs", summary: { p95: 100 }, empty: "filled" }
       ]
     }
   );
@@ -165,12 +165,50 @@ test("D16 emptyAggregate：全空 empty、全非空 filled、混合 mixed", () =
   assert.equal(emptyAggregate([]), null);
 });
 
-test("SC-05 对比键只有浏览器 p95：把 apiMs 写进对比键的输入会被拒绝", () => {
-  // compareReports 只读 entry.summary.p95；一条只有 apiMs 汇总、没有浏览器 p95 的序列
-  // 无法形成可比较的 p95（currentP95 为 null → skip），证明 apiMs 不能充当对比键。
-  const result = compareReports(
-    { tier: "lean", counts: { roles: 1, agents: 1, enabledTables: 1 }, series: [{ id: "api-only", summary: { p95: null } }] },
-    { tier: "lean", counts: { roles: 1, agents: 1, enabledTables: 1 }, series: [{ id: "api-only", summary: { p95: 100 } }] }
+test("SC-05 对比键只有浏览器 p95：非 primaryReadyMs 度量的序列被显式拒绝（skip）", () => {
+  const base = { tier: "lean", counts: { roles: 1, agents: 1, enabledTables: 1 } };
+  // 把 apiMs 写进对比键：series 条目必须声明 metric: "primaryReadyMs"，
+  // 缺失或声明成 apiMs 的条目一律 skip，不得参与 warn 计算。
+  const apiMetricResult = compareReports(
+    { ...base, series: [{ id: "s1", metric: "apiMs", summary: { p95: 5000 }, empty: "filled" }] },
+    { ...base, series: [{ id: "s1", metric: "primaryReadyMs", summary: { p95: 100 }, empty: "filled" }] }
   );
-  assert.equal(result.series[0].status, "skip");
+  assert.equal(apiMetricResult.series[0].status, "skip");
+
+  const missingMetric = compareReports(
+    { ...base, series: [{ id: "s2", summary: { p95: 5000 }, empty: "filled" }] },
+    { ...base, series: [{ id: "s2", metric: "primaryReadyMs", summary: { p95: 100 }, empty: "filled" }] }
+  );
+  assert.equal(missingMetric.series[0].status, "skip");
+
+  const okResult = compareReports(
+    { ...base, series: [{ id: "s3", metric: "primaryReadyMs", summary: { p95: 300 }, empty: "filled" }] },
+    { ...base, series: [{ id: "s3", metric: "primaryReadyMs", summary: { p95: 100 }, empty: "filled" }] }
+  );
+  assert.equal(okResult.series[0].status, "warn");
+});
+
+test("SC-06 档位或计数快照不同：包括单侧序列在内的全部序列都是 skip", () => {
+  const current = {
+    tier: "lean",
+    counts: { roles: 3, agents: 4, enabledTables: 5 },
+    series: [
+      { id: "shared", metric: "primaryReadyMs", summary: { p95: 5000 }, empty: "filled" },
+      { id: "only-current", metric: "primaryReadyMs", summary: { p95: 90 }, empty: "filled" }
+    ]
+  };
+  const previous = {
+    tier: "scale",
+    counts: { roles: 3, agents: 4, enabledTables: 5 },
+    series: [
+      { id: "shared", metric: "primaryReadyMs", summary: { p95: 100 }, empty: "filled" },
+      { id: "only-previous", metric: "primaryReadyMs", summary: { p95: 80 }, empty: "filled" }
+    ]
+  };
+  const result = compareReports(current, previous);
+  assert.equal(result.status, "skip");
+  const byId = new Map(result.series.map((entry) => [entry.id, entry]));
+  assert.equal(byId.get("shared").status, "skip");
+  assert.equal(byId.get("only-current").status, "skip");
+  assert.equal(byId.get("only-previous").status, "skip");
 });

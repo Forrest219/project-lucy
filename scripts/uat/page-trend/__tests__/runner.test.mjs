@@ -12,11 +12,13 @@ import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
 import {
   EXCLUDED_API_PATHS,
+  VISIBILITY_RETRY_MAX,
   isDisallowedWrite,
   joinTabPlans,
   pickApiTimings,
   resolveLatestReport,
-  sampleSeries
+  sampleSeries,
+  toReadySpec
 } from "../runner.mjs";
 import { loadPageModules } from "../registry.mjs";
 
@@ -130,6 +132,72 @@ test("D3 预热轮 20 秒不可见同样记入正式 failures 并停止（D9 预
   assert.equal(result.samples.length, 0);
 });
 
+test("D18 pickApiTimings：排除路径精确匹配（/api/livezXXX 不受 /api/livez 排除影响，F-16）", () => {
+  const result = pickApiTimings(
+    [
+      { name: "http://x/api/livez", requestStart: 0, responseEnd: 5 },
+      { name: "http://x/api/livezXXX", requestStart: 0, responseEnd: 7 }
+    ],
+    { clockStart: 0, readyNow: 10 }
+  );
+  assert.equal(result.apiCount, 1);
+  assert.equal(result.apiMs, 7);
+});
+
+test("F-08 sampleSeries：致命失败（fatal）在预热轮立即计入正式 failures 并停止，不被预热重试豁免", async () => {
+  let calls = 0;
+  const result = await sampleSeries({
+    rounds: 20,
+    runRound: async () => {
+      calls += 1;
+      return { ok: false, fatal: true, reason: "清理失败" };
+    }
+  });
+  assert.equal(result.failures, 1);
+  assert.equal(result.warmupFailures, 0);
+  assert.equal(result.samples.length, 0);
+  assert.equal(calls, 1);
+});
+
+test("F-14 sampleSeries：retry（作废重采）不进统计不进 failures；超过上限按不可见失败", async () => {
+  let calls = 0;
+  const retried = await sampleSeries({
+    rounds: 3,
+    warmup: 0,
+    runRound: async () => {
+      calls += 1;
+      if (calls === 1) return { retry: true };
+      return { ok: true, sample: { primaryReadyMs: 10, apiMs: null, apiCount: 0, empty: false } };
+    }
+  });
+  assert.equal(retried.samples.length, 3);
+  assert.equal(retried.failures, 0);
+  assert.equal(calls, 4);
+
+  let alwaysRetry = 0;
+  const exhausted = await sampleSeries({
+    rounds: 3,
+    runRound: async () => {
+      alwaysRetry += 1;
+      return { retry: true };
+    }
+  });
+  assert.equal(exhausted.failures, 1);
+  assert.equal(alwaysRetry, VISIBILITY_RETRY_MAX + 1);
+});
+
+test("F-02 toReadySpec：统一 waitReadyInPage 的 canonical 形状（ready.any 顶层化、gone 保留）", () => {
+  const spec = toReadySpec({ any: ["#a"], gone: ["#drawer"] }, { emptySelector: "#empty", timeoutMs: 1234 });
+  assert.deepEqual(spec.ready.any, ["#a"]);
+  assert.deepEqual(spec.gone, ["#drawer"]);
+  assert.equal(spec.emptySelector, "#empty");
+  assert.equal(spec.timeoutMs, 1234);
+  // 旧顶层写法与对象写法都接受
+  assert.deepEqual(toReadySpec({ ready: { any: ["#b"] } }).ready.any, ["#b"]);
+  assert.deepEqual(toReadySpec(["#c"]).ready.any, ["#c"]);
+  assert.deepEqual(toReadySpec(null).gone, []);
+});
+
 test("SC-02/D6 tab 计划：全部 measure 行被恰好归属；动态 tab 按 tab 键各一条", async () => {
   const inventory = JSON.parse(readFileSync(path.join(PAGE_TREND_ROOT, "tab-inventory.json"), "utf8"));
   const { modules } = await loadPageModules();
@@ -146,6 +214,11 @@ test("SC-02/D6 tab 计划：全部 measure 行被恰好归属；动态 tab 按 t
   // AgentDetail 的 tab 带 panel 选择器；页面行 select 来自清单
   const agentTabs = plans.detailTabs.get("admin-agents") ?? [];
   assert.ok(agentTabs.every((plan) => plan.panel?.startsWith("#tab-panel-")));
+  // F-10：每个 tab 计划都带同 tablist 内另一个键的选择器，供计时前切离
+  for (const plan of [...plans.pageTabs.values(), ...plans.detailTabs.values()].flat()) {
+    assert.ok(plan.siblingSelect, `tab 计划缺 siblingSelect：${plan.seriesId}`);
+    assert.notEqual(plan.siblingSelect, plan.select);
+  }
   const callTabs = plans.pageTabs.get("ops-calls") ?? [];
   assert.equal(callTabs.length, 4);
   assert.ok(callTabs.every((plan) => plan.select.includes("call-monitor-range")));
