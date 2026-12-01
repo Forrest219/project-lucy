@@ -521,7 +521,7 @@ function RoleBoundarySummary({
       ) : null}
       {/* REQ-0151 — 上下文可见范围来自异步第二查询；加载／失败诚实呈现，不打倒已成功的授权摘要（E4／E8）。 */}
       {contextAccess.isLoading ? (
-        <p className="text-xs text-fg-muted" data-testid="role-context-access-loading">上下文可见范围：加载中…</p>
+        <p className="text-xs text-fg-muted" data-testid="role-context-access-loading">上下文可见范围：正在加载…</p>
       ) : contextAccess.isError ? (
         <p className="text-xs text-warning-strong" data-testid="role-context-access-error">上下文可见范围获取失败：{contextAccess.error instanceof Error ? contextAccess.error.message : "未知错误"}</p>
       ) : contextAccess.data?.wikiAccess || contextAccess.data?.skillAccess ? (
