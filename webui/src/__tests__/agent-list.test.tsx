@@ -43,8 +43,7 @@ async function renderAgentList(initialPath = "/admin/agents") {
     () => {
       const settled =
         screen.queryByTestId("agent-statistics-as-of")
-        || screen.queryByTestId("agent-statistics-error")
-        || screen.queryByTestId("agent-statistics-version-mismatch");
+        || screen.queryByTestId("agent-statistics-error");
       expect(settled).toBeTruthy();
     },
     { timeout: 5000 }

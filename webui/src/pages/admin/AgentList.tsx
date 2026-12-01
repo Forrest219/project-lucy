@@ -57,22 +57,6 @@ import {
 
 type RolesResponse = { roles: Role[] };
 
-function agentStatisticsVersionsMatch(
-  rosterVersion: string | undefined,
-  rosterSnapshot: string | undefined,
-  statsVersion: string | undefined,
-  statsSnapshot: string | undefined
-): boolean {
-  return Boolean(
-    rosterVersion
-    && statsVersion
-    && rosterSnapshot
-    && statsSnapshot
-    && rosterVersion === statsVersion
-    && rosterSnapshot === statsSnapshot
-  );
-}
-
 /**
  * Placeholder token marker used in the safe .mcp.json template.
  * Replaced by the user with their real LUCY_AGENT_TOKEN; we never embed
@@ -660,12 +644,8 @@ export function AgentList() {
 
   const summary = listData?.summary ?? rosterConfigurationSummary(agents);
   const statisticsAsOf = listData?.meta?.statisticsAsOf ?? summary.windowEnd;
-  // REQ-0145 遗留：Spec 174 R3 的「统计与名册版本不一致 → pending（暂缓拼接）」
-  // 路径在切换 paged list 数据源后暂无产生点；按委托人 2026-12-01 决策保留
-  // pending 分支，待定版再决策去留。此处断言宽类型以保住下方分支并压掉 TS2367。
-  const statisticsState = (
-    listQuery.isPending && !listData ? "loading" : summary.metricsState === "unavailable" ? "unavailable" : "ok"
-  ) as "loading" | "ok" | "unavailable" | "pending";
+  const statisticsState =
+    listQuery.isPending && !listData ? "loading" : summary.metricsState === "unavailable" ? "unavailable" : "ok";
   // 名册窗口只读本响应的 summary。缺 summary 或缺任一端时按缺窗口处理，
   // 不在页面自造 7 天（Agent 名册 Spec D12）。
   const activityWindow: AgentActivityWindow = {
@@ -859,11 +839,6 @@ export function AgentList() {
           >
             重试
           </button>
-        </div>
-      ) : null}
-      {statisticsState === "pending" ? (
-        <div className="pl-notice" role="status" data-testid="agent-statistics-version-mismatch">
-          配置已更新，统计与名册版本不一致，已暂缓拼接。
         </div>
       ) : null}
       {statisticsAsOf ? (
