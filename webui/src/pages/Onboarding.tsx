@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { apiGet } from "../lib/apiClient";
 import { copyTextToClipboard } from "../lib/clipboard";
 import { queryKeys } from "../lib/queryKeys";
-import type { Agent, ChangedFilesResponse, McpEndpointInfo } from "../lib/types";
+import type { Agent, McpEndpointInfo, PendingSummaryResponse } from "../lib/types";
 import { buildMcpConfig } from "../lib/mcpEndpoint";
 import { PageHeader } from "../components/PageHeader";
 import { AsyncRegion, asyncStatus, type AsyncRegionStatus } from "../components/AsyncRegion";
@@ -305,9 +305,12 @@ export function Onboarding() {
   const sourcesQuery = useQuery({
     ...sourcesQueryOptions()
   });
-  const diffQuery = useQuery({
-    queryKey: queryKeys.diff,
-    queryFn: () => apiGet<ChangedFilesResponse>("/api/diff"),
+  // REQ-0150: the overview only needs the pending count — read the light
+  // summary instead of the full /api/diff so the action region does not wait
+  // for every per-file diff body. The publish workbench keeps the full read.
+  const pendingSummaryQuery = useQuery({
+    queryKey: queryKeys.diffSummary,
+    queryFn: () => apiGet<PendingSummaryResponse>("/api/diff-summary"),
     refetchOnMount: "always"
   });
   const agentsQuery = useQuery({
@@ -334,7 +337,7 @@ export function Onboarding() {
   const enabledSources = sources.filter((source) => source.enabled);
   const doneSources = enabledSources.filter((source) => source.completion === "done").length;
   const coverageTotal = enabledSources.length;
-  const changedFiles = diffQuery.data?.files ?? [];
+  const pendingFileCount = pendingSummaryQuery.data?.pendingFileCount ?? 0;
   const agents = agentsQuery.data?.agents ?? [];
   const enabledAgents = agents.filter((agent) => agent.enabled);
   const endpointInfo = projectQuery.data?.mcpEndpoint;
@@ -346,7 +349,7 @@ export function Onboarding() {
   const canCopyMcp = endpoint !== null;
   // Spec 174 §4.1: each Spec 142 section waits only for its own data.
   const statusRegion = combineRegionStatus([projectQuery, sourcesQuery, agentsQuery]);
-  const actionRegion = combineRegionStatus([sourcesQuery, diffQuery]);
+  const actionRegion = combineRegionStatus([sourcesQuery, pendingSummaryQuery]);
   const mcpRegion = combineRegionStatus([projectQuery]);
 
   // Sync lastUpdatedAt on first successful load. We deliberately wait for
@@ -360,7 +363,7 @@ export function Onboarding() {
     const allLoaded =
       projectQuery.isSuccess &&
       sourcesQuery.isSuccess &&
-      diffQuery.isSuccess &&
+      pendingSummaryQuery.isSuccess &&
       agentsQuery.isSuccess &&
       evalLastRunQuery.isSuccess;
     if (!allLoaded) return;
@@ -373,7 +376,7 @@ export function Onboarding() {
   }, [
     projectQuery.isSuccess,
     sourcesQuery.isSuccess,
-    diffQuery.isSuccess,
+    pendingSummaryQuery.isSuccess,
     agentsQuery.isSuccess,
     evalLastRunQuery.isSuccess
   ]);
@@ -429,7 +432,7 @@ export function Onboarding() {
     () =>
       buildActionRequiredItems({
         semanticCoverage: { done: doneSources, total: coverageTotal },
-        pendingPublishFiles: changedFiles.length,
+        pendingPublishFiles: pendingFileCount,
         // Spec 128 Task 4: only confirmed 0 triggers the eval-gap item.
         // state='unavailable' or still loading → null (no fabricated alert).
         // state='no_data' → value=0 (confirmed zero runs) → surfaces item.
@@ -441,7 +444,7 @@ export function Onboarding() {
     [
       doneSources,
       coverageTotal,
-      changedFiles.length,
+      pendingFileCount,
       evalLastRunQuery.isSuccess,
       evalLastRunQuery.data
     ]
@@ -507,7 +510,7 @@ export function Onboarding() {
     const settled = await Promise.allSettled([
       projectQuery.refetch(),
       sourcesQuery.refetch(),
-      diffQuery.refetch(),
+      pendingSummaryQuery.refetch(),
       agentsQuery.refetch(),
       evalLastRunQuery.refetch()
     ]);
@@ -543,7 +546,7 @@ export function Onboarding() {
   const coreFetching =
     projectQuery.isFetching ||
     sourcesQuery.isFetching ||
-    diffQuery.isFetching ||
+    pendingSummaryQuery.isFetching ||
     agentsQuery.isFetching ||
     // M39 review follow-up (P2-B): include the eval probe's in-flight
     // window in the refresh button label so the manual refresh that

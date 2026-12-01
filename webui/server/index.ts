@@ -162,7 +162,7 @@ import {
   readHelpHandbook,
   searchHelpHandbook
 } from "./help.js";
-import { registerAdminListCompression } from "./admin/admin-list-compression.js";
+import { registerResponseCompression } from "./response-compression.js";
 import { registerAgentRoutes } from "./admin/agents.js";
 import { registerRoleRoutes } from "./admin/roles.js";
 import { registerTokenRoutes } from "./admin/tokens.js";
@@ -1755,6 +1755,28 @@ export function buildServer() {
       }
       throw error;
     }
+  });
+
+  /**
+   * GET /api/diff-summary — REQ-0150 light pending summary for the /overview
+   * "待处理事项" region. Count + digest only: unlike /api/diff this never
+   * reads per-file diff evidence (no buildPendingChangedFiles / no
+   * readPublishEvidence), so the overview does not download the whole batch
+   * just to show a count. The publish workbench keeps using the full
+   * /api/diff, which shares the same snapshot generation.
+   */
+  app.get("/api/diff-summary", async () => {
+    const projectRoot = await resolveProjectRoot();
+    const contentPaths = await resolveContentPaths(projectRoot);
+    const scan = await scanPublishContent(projectRoot, contentPaths);
+    const snapshot = await readPublishPendingSnapshot(projectRoot, contentPaths, { scan });
+    return {
+      ok: true,
+      data: {
+        pendingFileCount: snapshot.changes.length,
+        pendingDigest: snapshot.pendingDigest
+      }
+    };
   });
 
   app.get("/api/diff", async () => {
@@ -4009,7 +4031,7 @@ export function buildServer() {
   registerAdminAccountRoutes(app);
   registerOidcRoutes(app);
   registerBrandingRoutes(app);
-  registerAdminListCompression(app);
+  registerResponseCompression(app);
   registerAgentRoutes(app);
   registerRoleRoutes(app);
   registerTokenRoutes(app);

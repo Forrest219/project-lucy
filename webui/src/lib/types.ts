@@ -488,6 +488,16 @@ export type TableYamlVersionRestoreResult = {
   diff: string;
 };
 
+/**
+ * REQ-0150 — light pending summary for the /overview "待处理事项" region.
+ * Count + digest only; never carries per-file `diff` bodies. The publish
+ * workbench keeps using the full `ChangedFilesResponse` from `/api/diff`.
+ */
+export type PendingSummaryResponse = {
+  pendingFileCount: number;
+  pendingDigest: string;
+};
+
 export type ChangedFilesResponse = {
   files: ChangedFile[];
   /** Semantic YAML present only in the ktx mirror (Spec 180). Empty when there is no separate mirror. */

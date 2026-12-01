@@ -50,6 +50,32 @@
         "reason": "本套件验证 ACL 全覆盖门禁与角色列表过滤，不问询时延；问询热路径归 UAT-MIP"
       }
     },
+    "UAT-SUITE-ROLE-OVERVIEW-LIGHT": {
+      "dir": "role-overview-light",
+      "faces": [
+        "webui",
+        "mcp",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证角色详情概览轻量进入与 /tables fan-out；问询热路径时延归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-OVERVIEW-ACTION-LIGHT": {
+      "dir": "overview-action-light",
+      "faces": [
+        "webui",
+        "mcp",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证系统概览待处理事项轻量读取与刷新时延；问询热路径时延归 UAT-MIP"
+      }
+    },
     "UAT-SUITE-ADMIN-LIST-FIRST-PAGE": {
       "dir": "admin-list-first-page",
       "faces": [

@@ -123,9 +123,9 @@ function renderPage(options: {
         }
       }));
     }
-    if (url === "/api/diff") {
-      return new Response(JSON.stringify({ ok: true, data: { files: [] } }));
-    }
+    if (url === "/api/diff-summary") {
+      return new Response(JSON.stringify({ ok: true, data: { pendingFileCount: 0, pendingDigest: "0".repeat(64) } }));
+      }
     if (url === "/api/admin/agents") {
       return new Response(JSON.stringify({
         ok: true,
@@ -610,8 +610,8 @@ describe("Onboarding", () => {
       if (url === "/api/sources") {
         return Promise.resolve(new Response(JSON.stringify({ ok: true, data: { tables: [readySource] } })));
       }
-      if (url === "/api/diff") {
-        return Promise.resolve(new Response(JSON.stringify({ ok: true, data: { files: [] } })));
+      if (url === "/api/diff-summary") {
+        return Promise.resolve(new Response(JSON.stringify({ ok: true, data: { pendingFileCount: 0, pendingDigest: "0".repeat(64) } })));
       }
       if (url === "/api/admin/agents") {
         return Promise.resolve(new Response(JSON.stringify({ ok: true, data: { agents: [readyAgent] } })));
@@ -966,9 +966,9 @@ describe("Onboarding", () => {
       if (url === "/api/sources") {
         return new Response(JSON.stringify({ ok: true, data: { tables: sources } }));
       }
-      if (url === "/api/diff") {
-        return new Response(JSON.stringify({ ok: true, data: { files: [] } }));
-      }
+      if (url === "/api/diff-summary") {
+        return new Response(JSON.stringify({ ok: true, data: { pendingFileCount: 0, pendingDigest: "0".repeat(64) } }));
+        }
       if (url === "/api/admin/agents") {
         return new Response(JSON.stringify({ ok: true, data: { agents } }));
       }
@@ -1020,9 +1020,9 @@ describe("Onboarding", () => {
       if (url === "/api/sources") {
         return new Response(JSON.stringify({ ok: true, data: { tables: [readySource] } }));
       }
-      if (url === "/api/diff") {
-        return new Response(JSON.stringify({ ok: true, data: { files: [] } }));
-      }
+      if (url === "/api/diff-summary") {
+        return new Response(JSON.stringify({ ok: true, data: { pendingFileCount: 0, pendingDigest: "0".repeat(64) } }));
+        }
       if (url === "/api/admin/agents") {
         return new Response(JSON.stringify({ ok: true, data: { agents: [readyAgent] } }));
       }
@@ -1080,9 +1080,9 @@ describe("Onboarding", () => {
       if (url === "/api/sources") {
         return new Response(JSON.stringify({ ok: true, data: { tables: [readySource] } }));
       }
-      if (url === "/api/diff") {
-        return new Response(JSON.stringify({ ok: true, data: { files: [] } }));
-      }
+      if (url === "/api/diff-summary") {
+        return new Response(JSON.stringify({ ok: true, data: { pendingFileCount: 0, pendingDigest: "0".repeat(64) } }));
+        }
       if (url === "/api/admin/agents") {
         return new Response(JSON.stringify({ ok: true, data: { agents: [readyAgent] } }));
       }
