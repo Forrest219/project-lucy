@@ -224,6 +224,13 @@ function configuredTokenHashes(token: UserToken): string[] {
   return hashes;
 }
 
+/** Canonical credential records for migration of both hashed and legacy access documents. */
+export function canonicalConfiguredTokenHashes(token: AccessConfig["users"][number]["tokens"][number]): string[] {
+  const hashes = configuredTokenHashes(token).map((value) => value.toLowerCase());
+  if (token.value) hashes.push(hashToken(token.value));
+  return [...new Set(hashes.filter((value) => /^sha256:[0-9a-f]{64}$/.test(value)))];
+}
+
 function plaintextTokenMatches(configured: string | undefined, presented: string): boolean {
   if (!configured) return false;
   const left = Buffer.from(configured);

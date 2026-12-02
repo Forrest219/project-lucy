@@ -99,6 +99,7 @@ CREATE TABLE authority_metadata (
   catalog_rev INTEGER NOT NULL CHECK (catalog_rev >= 0),
   row_policy_template_rev INTEGER NOT NULL CHECK (row_policy_template_rev >= 0),
   guard_watermark INTEGER NOT NULL DEFAULT 0 CHECK (guard_watermark >= 0),
+  access_document_metadata TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(access_document_metadata)),
   updated_at TEXT NOT NULL
 );
 
