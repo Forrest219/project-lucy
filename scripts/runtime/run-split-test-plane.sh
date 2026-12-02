@@ -15,9 +15,13 @@ case "${1:-}" in
       --token "${KTX_INTERNAL_TOKEN:?}" \
       --foreground
     ;;
-  lucy-mcp-proxy|lucy-control-plane)
+  lucy-mcp-proxy)
     cd "${LUCY_WEBUI_ROOT:-${LUCY_APP_ROOT:-/app}/webui}"
     exec node --import tsx server/runtime/start-split-test-plane.ts "$1"
+    ;;
+  lucy-control-plane)
+    cd "${LUCY_WEBUI_ROOT:-${LUCY_APP_ROOT:-/app}/webui}"
+    exec node --max-semi-space-size=8 --import tsx server/runtime/start-split-test-plane.ts "$1"
     ;;
 esac
 

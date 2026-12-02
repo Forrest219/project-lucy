@@ -34,7 +34,8 @@ function workerLimit(): number {
 }
 
 function workerSlot(): Slot {
-  const worker = new Worker(new URL("./agent-statistics-worker.mjs", import.meta.url), { execArgv: [] });
+  const budget = workerLimit() === 1 ? { maxOldGenerationSizeMb: 64, maxYoungGenerationSizeMb: 8 } : undefined;
+  const worker = new Worker(new URL("./agent-statistics-worker.mjs", import.meta.url), { execArgv: [], resourceLimits: budget });
   worker.unref();
   let resolveReady!: () => void;
   let rejectReady!: (error: Error) => void;
