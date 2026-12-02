@@ -1,0 +1,22 @@
+{"ts":"2026-12-01T18:04:52.927Z","step":"login","me":"xingchen"}
+{"ts":"2026-12-01T18:04:53.205Z","step":"connections","count":12,"ids":["demo-mysql","lucy-ops","slow-mysql","hive-doris","uat_t3m_scale","uat_t3m_conn_01","uat_t3m_conn_02","uat_t3m_conn_03","uat_t3m_conn_04","uat_t3m_conn_05","uat_t3m_conn_06","uat_t3m_conn_07"]}
+{"ts":"2026-12-01T18:04:53.317Z","case":"ETE-03","step":"burst-start","marker":"ete03-1796148293317","sampleConn":"demo-mysql","forceMiss":"digest"}
+{"ts":"2026-12-01T18:04:54.110Z","case":"ETE-03","sampleConn":"demo-mysql","forceMiss":"digest_mtime_touch","burstWallsMs":[8,9,9,8,9],"all200":true,"keysSame":true,"healthCodes":[200,200,200],"healthStatus":"healthy","startedUnchanged":true,"coalescedTrue":0,"diskScans":1,"cacheHitTrue":4,"pass":true}
+{"ts":"2026-12-01T18:04:54.774Z","case":"ETE-04","sampleConn":"demo-mysql","forceMiss":"digest_mtime_touch","missTables":5,"hitTables":5,"keysEqual":true,"afterPutEqual":true,"putStatus":200,"putOk":true,"pass":true}
+{"ts":"2026-12-01T18:04:59.302Z","case":"browser-cold-first","wallMs":3395,"networkSettleMs":3349,"apiHits":12,"ready":{"ok":true,"loading":0,"connecting":false,"hasDegradedNotice":false}}
+{"ts":"2026-12-01T18:04:59.738Z","case":"ETE-01","i":0,"wallMs":55,"networkSettleMs":0,"apiHits":0,"ready":{"ok":true,"loading":0,"connecting":false,"hasDegradedNotice":false}}
+{"ts":"2026-12-01T18:05:00.274Z","case":"ETE-01","i":1,"wallMs":115,"networkSettleMs":0,"apiHits":0,"ready":{"ok":true,"loading":0,"connecting":false,"hasDegradedNotice":false}}
+{"ts":"2026-12-01T18:05:00.798Z","case":"ETE-01","i":2,"wallMs":104,"networkSettleMs":0,"apiHits":0,"ready":{"ok":true,"loading":0,"connecting":false,"hasDegradedNotice":false}}
+{"ts":"2026-12-01T18:05:01.322Z","case":"ETE-01","i":3,"wallMs":99,"networkSettleMs":0,"apiHits":0,"ready":{"ok":true,"loading":0,"connecting":false,"hasDegradedNotice":false}}
+{"ts":"2026-12-01T18:05:01.856Z","case":"ETE-01","i":4,"wallMs":112,"networkSettleMs":0,"apiHits":0,"ready":{"ok":true,"loading":0,"connecting":false,"hasDegradedNotice":false}}
+{"ts":"2026-12-01T18:05:02.405Z","case":"ETE-01","i":5,"wallMs":106,"networkSettleMs":0,"apiHits":0,"ready":{"ok":true,"loading":0,"connecting":false,"hasDegradedNotice":false}}
+{"ts":"2026-12-01T18:05:02.454Z","case":"ETE-01","wallsMs":[55,115,104,99,112,106],"networkSettlesMs":[0,0,0,0,0,0],"stats":{"n":6,"min":55,"max":115,"avg":99,"p50":104,"p90":112},"pass":true}
+{"ts":"2026-12-01T18:05:02.455Z","case":"ETE-02","apiPerEnterCounts":[0,0,0,0,0,0],"zeroNetworkEnterIndex":0,"pathB":true,"pathA":false,"networkSettlesMs":[0,0,0,0,0,0],"pass":true,"evidenceNote":"warm enter(s) with 0 /tables network (path B)"}
+{"ts":"2026-12-01T18:05:05.570Z","case":"ETE-05","i":0,"networkSettleMs":2295,"wallMs":2352,"apiHits":12,"forceMiss":"digest_mtime_touch_all_conns"}
+{"ts":"2026-12-01T18:05:06.749Z","case":"ETE-05","i":1,"networkSettleMs":400,"wallMs":490,"apiHits":12,"forceMiss":"digest_mtime_touch_all_conns"}
+{"ts":"2026-12-01T18:05:10.252Z","case":"ETE-05","i":2,"networkSettleMs":2835,"wallMs":2867,"apiHits":12,"forceMiss":"digest_mtime_touch_all_conns"}
+{"ts":"2026-12-01T18:05:12.738Z","case":"ETE-05","i":3,"networkSettleMs":1693,"wallMs":1782,"apiHits":12,"forceMiss":"digest_mtime_touch_all_conns"}
+{"ts":"2026-12-01T18:05:16.708Z","case":"ETE-05","i":4,"networkSettleMs":3246,"wallMs":3303,"apiHits":12,"forceMiss":"digest_mtime_touch_all_conns"}
+{"ts":"2026-12-01T18:05:16.762Z","case":"ETE-05","forceMiss":"digest_mtime_touch (all visible connections before each hard enter)","networkSettlesMs":[2295,400,2835,1693,3246],"browserWallsMs":[2352,490,2867,1782,3303],"networkStats":{"n":5,"min":400,"max":3246,"avg":2094,"p50":2295,"p90":2835},"browserStats":{"n":5,"min":490,"max":3303,"avg":2159,"p50":2352,"p90":2867},"pass":false}
+{"ts":"2026-12-01T18:05:28.556Z","case":"ETE-06","hangConn":"demo-mysql","loadingDuringSeen":true,"errorBanner":true,"errorText":"连接 demo-mysql：表清单读取失败，请重试。重试","missingForHang":0,"filterOk":true,"toolbarOk":true,"pass":true}
+{"ts":"2026-12-01T18:05:37.304Z","case":"ETE-07","sampleConn":"demo-mysql","filteredGroupCount":1,"otherGroupsVisible":0,"allGroupsAfterReset":82,"pass":true}

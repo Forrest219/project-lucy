@@ -1,0 +1,36 @@
+{
+  "mode": "warm-skills",
+  "criterion": "A=0 /api/skills OR B each <=300ms",
+  "windows": [
+    {
+      "requestCount": 0,
+      "responseCount": 0,
+      "maxWallMs": 0,
+      "responses": []
+    },
+    {
+      "requestCount": 0,
+      "responseCount": 0,
+      "maxWallMs": 0,
+      "responses": []
+    },
+    {
+      "requestCount": 0,
+      "responseCount": 0,
+      "maxWallMs": 0,
+      "responses": []
+    },
+    {
+      "requestCount": 0,
+      "responseCount": 0,
+      "maxWallMs": 0,
+      "responses": []
+    },
+    {
+      "requestCount": 0,
+      "responseCount": 0,
+      "maxWallMs": 0,
+      "responses": []
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+
+> webui@1.0.0 pretest
+> npm run lint:terminology && npm run lint:ia-boundary && npm run lint:url-driven-input && npm run lint:copy-surfaces && npm run lint:button-feedback && npm run lint:design-system
+
+
+> webui@1.0.0 lint:terminology
+> node scripts/lint-terminology.mjs
+
+Terminology lint passed (1264 files scanned).
+
+> webui@1.0.0 lint:ia-boundary
+> node scripts/lint-ia-boundary.mjs
+
+IA boundary lint passed.
+
+> webui@1.0.0 lint:url-driven-input
+> node scripts/lint-url-driven-input.mjs
+
+URL-driven input lint passed (183 files scanned).
+
+> webui@1.0.0 lint:copy-surfaces
+> node scripts/lint-copy-surfaces.mjs
+
+Copy surfaces lint passed (13 files, 15 call sites registered).
+
+> webui@1.0.0 lint:button-feedback
+> node scripts/lint-button-feedback.mjs
+
+button-feedback baseline: 17 download trigger(s), 4 raw fetch() site(s), 8 writeAccessYaml() call(s)
+PASSED: button-feedback gate
+
+> webui@1.0.0 lint:design-system
+> node scripts/lint-design-system.mjs
+
+Design system lint passed (DS-R1=0 DS-R2=0 DS-R3=0 DS-R4=0 DS-R5=0).
+
+> webui@1.0.0 test
+> vitest run --maxWorkers=1 --run server/__tests__/wiki.test.ts
+
+
+ RUN  v4.1.9 /Users/zhangxingchen/Projects/project-lucy/webui
+
+{"level":30,"time":1796148687875,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-1","req":{"method":"POST","url":"/api/wiki/directories","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148687881,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-1","res":{"statusCode":200},"responseTime":5.610458000000108,"msg":"request completed"}
+{"level":30,"time":1796148687881,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-2","req":{"method":"GET","url":"/api/wiki","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148687882,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-2","res":{"statusCode":200},"responseTime":0.943749999999909,"msg":"request completed"}
+{"level":30,"time":1796148687917,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-1","req":{"method":"POST","url":"/api/wiki/directories","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148687919,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-1","res":{"statusCode":200},"responseTime":2.604334000000108,"msg":"request completed"}
+{"level":30,"time":1796148688007,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-1","req":{"method":"DELETE","url":"/api/wiki/global%2Fapi-delete-doc.md?expected_version=sha256%3Abcad49234889ddaab4637af1afb7ad75d58e69210c9378cb8da052b2a3c138ee","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148688011,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-1","res":{"statusCode":200},"responseTime":4.288165999999819,"msg":"request completed"}
+{"level":30,"time":1796148688012,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-2","req":{"method":"DELETE","url":"/api/wiki/global%2Fapi-delete-doc.md","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148688013,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-2","res":{"statusCode":404},"responseTime":0.897291000000223,"msg":"request completed"}
+{"level":30,"time":1796148688045,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-1","req":{"method":"DELETE","url":"/api/wiki/directories/api-delete","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148688047,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-1","res":{"statusCode":200},"responseTime":1.5763330000004316,"msg":"request completed"}
+{"level":30,"time":1796148688047,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-2","req":{"method":"GET","url":"/api/wiki","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148688048,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-2","res":{"statusCode":200},"responseTime":0.8695419999999103,"msg":"request completed"}
+{"level":30,"time":1796148688108,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-1","req":{"method":"POST","url":"/api/wiki/directories/rename/preview","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148688109,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-1","res":{"statusCode":200},"responseTime":0.9845420000001468,"msg":"request completed"}
+{"level":30,"time":1796148688109,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-2","req":{"method":"POST","url":"/api/wiki/directories/rename","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148688112,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-2","res":{"statusCode":200},"responseTime":2.3512079999995876,"msg":"request completed"}
+{"level":30,"time":1796148688195,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-1","req":{"method":"PUT","url":"/api/wiki/global%2Fapi-versioned.md","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148688201,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-1","res":{"statusCode":200},"responseTime":6.070791999999983,"msg":"request completed"}
+{"level":30,"time":1796148688201,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-2","req":{"method":"POST","url":"/api/wiki/upload/preview","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148688202,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-2","res":{"statusCode":200},"responseTime":1.383665999999721,"msg":"request completed"}
+{"level":30,"time":1796148688203,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-3","req":{"method":"POST","url":"/api/wiki/upload/commit","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148688208,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-3","res":{"statusCode":200},"responseTime":5.2354159999999865,"msg":"request completed"}
+{"level":30,"time":1796148688208,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-4","req":{"method":"GET","url":"/api/wiki/global%2Fapi-versioned.md/versions","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148688209,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-4","res":{"statusCode":200},"responseTime":0.4782079999999951,"msg":"request completed"}
+{"level":30,"time":1796148688209,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-5","req":{"method":"GET","url":"/api/wiki/global%2Fapi-versioned.md/versions/20261201T181128199Z-8eb10bfc","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148688210,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-5","res":{"statusCode":200},"responseTime":1.7221670000003542,"msg":"request completed"}
+{"level":30,"time":1796148688211,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-6","req":{"method":"POST","url":"/api/wiki/global%2Fapi-versioned.md/versions/20261201T181128199Z-8eb10bfc/restore/preview","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148688212,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-6","res":{"statusCode":200},"responseTime":1.1771669999998267,"msg":"request completed"}
+{"level":30,"time":1796148688212,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-7","req":{"method":"POST","url":"/api/wiki/global%2Fapi-versioned.md/versions/20261201T181128199Z-8eb10bfc/restore","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148688216,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-7","res":{"statusCode":200},"responseTime":4.012333000000126,"msg":"request completed"}
+{"level":30,"time":1796148688309,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-1","req":{"method":"POST","url":"/api/wiki/global%2Fapi-move.md/move/preview","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148688310,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-1","res":{"statusCode":200},"responseTime":1.2489580000001297,"msg":"request completed"}
+{"level":30,"time":1796148688311,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-2","req":{"method":"POST","url":"/api/wiki/global%2Fapi-move.md/move","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148688318,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-2","res":{"statusCode":200},"responseTime":7.601749999999811,"msg":"request completed"}
+{"level":30,"time":1796148688363,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-1","req":{"method":"GET","url":"/api/wiki","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148688364,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-1","res":{"statusCode":200},"responseTime":0.9180419999997866,"msg":"request completed"}
+{"level":30,"time":1796148688389,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-1","req":{"method":"GET","url":"/api/wiki","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148688390,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-1","res":{"statusCode":200},"responseTime":0.9488749999995889,"msg":"request completed"}
+{"level":30,"time":1796148688390,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-2","req":{"method":"GET","url":"/api/wiki","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148688390,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-2","res":{"statusCode":200},"responseTime":0.2907079999999951,"msg":"request completed"}
+{"level":30,"time":1796148688414,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-1","req":{"method":"GET","url":"/api/wiki","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148688415,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-1","res":{"statusCode":200},"responseTime":0.9624170000001868,"msg":"request completed"}
+{"level":30,"time":1796148749415,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-2","req":{"method":"GET","url":"/api/wiki","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148749415,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-2","res":{"statusCode":200},"responseTime":0.6435419999997976,"msg":"request completed"}
+{"level":30,"time":1796148688439,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-1","req":{"method":"GET","url":"/api/wiki","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148688440,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-1","res":{"statusCode":200},"responseTime":0.8790000000003602,"msg":"request completed"}
+{"level":30,"time":1796148688443,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-2","req":{"method":"GET","url":"/api/wiki","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148688444,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-2","res":{"statusCode":200},"responseTime":0.8087909999999283,"msg":"request completed"}
+{"level":30,"time":1796148688467,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-1","req":{"method":"GET","url":"/api/wiki","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148688468,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-1","res":{"statusCode":200},"responseTime":0.9586659999999938,"msg":"request completed"}
+{"level":30,"time":1796148688470,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-2","req":{"method":"GET","url":"/api/wiki","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148688470,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-2","res":{"statusCode":200},"responseTime":0.3741660000000593,"msg":"request completed"}
+{"level":30,"time":1796148688492,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-1","req":{"method":"GET","url":"/api/wiki","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148688493,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-1","res":{"statusCode":200},"responseTime":0.8720419999999649,"msg":"request completed"}
+{"level":30,"time":1796148688496,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-2","req":{"method":"GET","url":"/api/wiki","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148688496,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-2","res":{"statusCode":200},"responseTime":0.3638750000000073,"msg":"request completed"}
+{"level":30,"time":1796148688546,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-1","req":{"method":"GET","url":"/api/wiki","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148688547,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-1","res":{"statusCode":200},"responseTime":0.699666999999863,"msg":"request completed"}
+{"level":30,"time":1796148688547,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-2","req":{"method":"GET","url":"/api/wiki","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796148688548,"pid":17837,"hostname":"ZXC-Mac-M4-Pro-6.local","reqId":"req-2","res":{"statusCode":200},"responseTime":0.3419579999999769,"msg":"request completed"}
+
+ Test Files  1 passed (1)
+      Tests  48 passed (48)
+   Start at  02:11:24
+   Duration  3.68s (transform 1.74s, setup 99ms, import 2.31s, tests 1.19s, environment 0ms)
+
+

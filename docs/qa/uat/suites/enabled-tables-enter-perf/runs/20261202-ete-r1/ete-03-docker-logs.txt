@@ -1,0 +1,5 @@
+{"level":30,"time":1796148293339,"pid":272,"hostname":"0899012db3c6","reqId":"req-sv","catalogTables":{"connId":"demo-mysql","cacheHit":false,"coalesced":false,"scanMs":4},"msg":"catalog tables served"}
+{"level":30,"time":1796148293340,"pid":272,"hostname":"0899012db3c6","reqId":"req-sw","catalogTables":{"connId":"demo-mysql","cacheHit":true,"coalesced":false,"scanMs":0},"msg":"catalog tables served"}
+{"level":30,"time":1796148293340,"pid":272,"hostname":"0899012db3c6","reqId":"req-sx","catalogTables":{"connId":"demo-mysql","cacheHit":true,"coalesced":false,"scanMs":0},"msg":"catalog tables served"}
+{"level":30,"time":1796148293340,"pid":272,"hostname":"0899012db3c6","reqId":"req-sy","catalogTables":{"connId":"demo-mysql","cacheHit":true,"coalesced":false,"scanMs":0},"msg":"catalog tables served"}
+{"level":30,"time":1796148293341,"pid":272,"hostname":"0899012db3c6","reqId":"req-sz","catalogTables":{"connId":"demo-mysql","cacheHit":true,"coalesced":false,"scanMs":0},"msg":"catalog tables served"}

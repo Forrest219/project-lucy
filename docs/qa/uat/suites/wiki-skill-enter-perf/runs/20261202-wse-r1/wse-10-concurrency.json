@@ -1,0 +1,70 @@
+{
+  "concResults": [
+    {
+      "kind": "wiki",
+      "status": 200,
+      "wallMs": 1106,
+      "bytes": 202377
+    },
+    {
+      "kind": "wiki",
+      "status": 200,
+      "wallMs": 1109,
+      "bytes": 202377
+    },
+    {
+      "kind": "wiki",
+      "status": 200,
+      "wallMs": 1110,
+      "bytes": 202377
+    },
+    {
+      "kind": "wiki",
+      "status": 200,
+      "wallMs": 1109,
+      "bytes": 202377
+    },
+    {
+      "kind": "wiki",
+      "status": 200,
+      "wallMs": 1106,
+      "bytes": 202377
+    },
+    {
+      "kind": "skills",
+      "status": 200,
+      "wallMs": 592,
+      "bytes": 75123
+    },
+    {
+      "kind": "skills",
+      "status": 200,
+      "wallMs": 592,
+      "bytes": 75123
+    },
+    {
+      "kind": "skills",
+      "status": 200,
+      "wallMs": 593,
+      "bytes": 75123
+    },
+    {
+      "kind": "skills",
+      "status": 200,
+      "wallMs": 593,
+      "bytes": 75123
+    },
+    {
+      "kind": "skills",
+      "status": 200,
+      "wallMs": 592,
+      "bytes": 75123
+    }
+  ],
+  "healthCodes": [
+    200,
+    200,
+    200
+  ],
+  "dockerStatus": "Up 2 minutes (healthy)"
+}

@@ -1,0 +1,19 @@
+{"step":"login","status":200,"me":"xingchen"}
+{"step":"UEP-03","rankStatus":200,"rankN":10,"rankBytes":1424,"rankMs":312,"rankKeys":["id","name","calls","lastSeen","agentHref"],"hasP95":false,"hasTopDenied":false,"fullN":509,"fullBytes":204410,"volumeDropPct":99.3,"pass":true}
+{"step":"UEP-10-api","fullN":509,"pass":true}
+{"step":"UEP-05-restart","i":0}
+{"step":"UEP-05-sample","i":1,"browserMs":3526,"networkSettleMs":3578,"timings":{"overview":3578,"agents":3578,"tokens":3578},"agentReq":["http://127.0.0.1:55176/api/admin/governance/agents?hours=168&limit=10&projection=rank"]}
+{"step":"UEP-05-wait-ttl","i":1,"waitMs":62000}
+{"step":"UEP-05-sample","i":2,"browserMs":3417,"networkSettleMs":4196,"timings":{"overview":4195,"agents":4196,"tokens":4196},"agentReq":["http://127.0.0.1:55176/api/admin/governance/agents?hours=168&limit=10&projection=rank"]}
+{"step":"UEP-05-wait-ttl","i":2,"waitMs":62000}
+{"step":"UEP-05-sample","i":3,"browserMs":2397,"networkSettleMs":2751,"timings":{"overview":2751,"agents":2751,"tokens":2751},"agentReq":["http://127.0.0.1:55176/api/admin/governance/agents?hours=168&limit=10&projection=rank"]}
+{"step":"UEP-05-wait-ttl","i":3,"waitMs":62000}
+{"step":"UEP-05-sample","i":4,"browserMs":4680,"networkSettleMs":11207,"timings":{"overview":11207,"agents":11207,"tokens":11207},"agentReq":["http://127.0.0.1:55176/api/admin/governance/agents?hours=168&limit=10&projection=rank"]}
+{"step":"UEP-05-wait-ttl","i":4,"waitMs":62000}
+{"step":"UEP-05-sample","i":5,"browserMs":5975,"networkSettleMs":7155,"timings":{"overview":7155,"agents":7155,"tokens":7155},"agentReq":["http://127.0.0.1:55176/api/admin/governance/agents?hours=168&limit=10&projection=rank"]}
+{"step":"UEP-05","browser":{"n":5,"min":2397,"max":5975,"avg":3999,"p50":3526,"p90":4680},"network":{"n":5,"min":2751,"max":11207,"avg":5777,"p50":4196,"p90":7155},"pass":false}
+Error: login failed 429 {"ok":false,"error":{"code":"AUTH_RATE_LIMITED","message":"尝试过于频繁，请稍后再试"}}
+    at loginApiOnce (file:///Users/zhangxingchen/Projects/project-lucy/docs/qa/uat/suites/admin-usage-enter-perf/runs/20261202-uep-r1/driver.mjs:51:46)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async loginApi (file:///Users/zhangxingchen/Projects/project-lucy/docs/qa/uat/suites/admin-usage-enter-perf/runs/20261202-uep-r1/driver.mjs:59:14)
+    at async main (file:///Users/zhangxingchen/Projects/project-lucy/docs/qa/uat/suites/admin-usage-enter-perf/runs/20261202-uep-r1/driver.mjs:307:3)

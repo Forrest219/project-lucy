@@ -1,0 +1,119 @@
+{
+  "schema": "aat-receipts/1",
+  "suite": "UAT-SUITE-ADMIN-AUDIT-TURNS-FIRST-PAGE",
+  "req": "REQ-0153",
+  "runId": "2026-12-02-cursor-aat-r11",
+  "startedAt": "2026-12-01T18:04:23.376Z",
+  "webui": "http://127.0.0.1:55176",
+  "mcp": "http://127.0.0.1:57881/mcp",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "headed": true,
+  "channel": "chrome",
+  "cases": {
+    "AAT-02": {
+      "result": "PASS",
+      "enrichedHeader": "50",
+      "pageSize": 50,
+      "recordedAt": "2026-12-01T18:04:26.909Z"
+    },
+    "AAT-04": {
+      "result": "PASS",
+      "total": 46639,
+      "pageRows": 50,
+      "kindCounts": {
+        "real": 7,
+        "unreportedQuery": 46632,
+        "sessionVisit": 138
+      },
+      "apiP50Ms": 252,
+      "recordedAt": "2026-12-01T18:04:26.910Z"
+    },
+    "AAT-01": {
+      "result": "PASS",
+      "pageRows": 50,
+      "apiP50Ms": 252,
+      "apiSamplesMs": [
+        568,
+        385,
+        252,
+        227,
+        521,
+        194
+      ],
+      "browserP50Ms": 1021,
+      "browserSamplesMs": [
+        942,
+        1021,
+        444,
+        3713,
+        2113
+      ],
+      "browserApiResourceMs": [
+        351.90000000596046,
+        455.79999999701977,
+        262,
+        929.1000000089407,
+        235.6000000089407
+      ],
+      "table": {
+        "rowCount": 50,
+        "firstTestId": "audit-turn-row-inf_demo_agent_5090286",
+        "summary": "1 / 934"
+      },
+      "budgets": {
+        "apiP50Max": 800,
+        "browserP50Max": 1500,
+        "pageRowsMax": 50
+      },
+      "recordedAt": "2026-12-01T18:07:04.156Z"
+    },
+    "AAT-07": {
+      "result": "PASS",
+      "url": "http://127.0.0.1:55176/admin/audit",
+      "sevenPressed": "true",
+      "hasActive7d": true,
+      "rangeParam": null,
+      "recordedAt": "2026-12-01T18:07:04.219Z"
+    },
+    "AAT-03": {
+      "result": "PASS",
+      "hitId": "inf_uat_g1_lucy_admin_5090092",
+      "hitKey": "inf_uat_g1_lucy_admin_5090092",
+      "defaultOrderIndex": 51,
+      "detailEntered": true,
+      "recordedAt": "2026-12-01T18:07:04.982Z"
+    }
+  },
+  "failures": [
+    "TimeoutError: page.waitForSelector: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('[data-testid=\"audit-turn-meta-card\"]') to be visible\n    - waiting for navigation to finish...\n    - navigated to \"http://127.0.0.1:55176/admin/audit?turnId=inf_demo_agent_5090284\"\n"
+  ],
+  "meta": {
+    "health": {
+      "ok": true,
+      "status": "degraded",
+      "gitSha": "367827b86aa8b39adcf6c6629e4204f99371879c",
+      "gitDirty": true
+    },
+    "apiQueryShape": {
+      "source": "all",
+      "hours": "168",
+      "since": "2026-11-24T18:04:24.569Z",
+      "limit": "50",
+      "offset": "0"
+    },
+    "loginMs": 816,
+    "visibilityAfterLogin": "visible"
+  },
+  "endedAt": "2026-12-01T18:09:03.743Z",
+  "summary": {
+    "AAT-02": "PASS",
+    "AAT-04": "PASS",
+    "AAT-01": "PASS",
+    "AAT-07": "PASS",
+    "AAT-03": "PASS"
+  },
+  "suiteVerdict": "FAIL"
+}

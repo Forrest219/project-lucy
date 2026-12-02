@@ -1,0 +1,6 @@
+{
+  "step": "UEP-02-retry-spa-click",
+  "governanceReqs": [],
+  "browserMs": 65,
+  "pass": true
+}

@@ -1,0 +1,10 @@
+{"ts":"2026-12-01T18:05:57.569Z","step":"login","me":"xingchen"}
+{"ts":"2026-12-01T18:05:58.802Z","step":"connections","count":12}
+{"ts":"2026-12-01T18:05:58.802Z","step":"quiet-wait","ms":15000}
+{"ts":"2026-12-01T18:06:21.069Z","case":"ETE-05-quiet","i":0,"wallMs":5071,"networkSettleMs":4989,"apiHits":12}
+{"ts":"2026-12-01T18:06:26.135Z","case":"ETE-05-quiet","i":1,"wallMs":1750,"networkSettleMs":1643,"apiHits":12}
+{"ts":"2026-12-01T18:06:32.227Z","case":"ETE-05-quiet","i":2,"wallMs":3237,"networkSettleMs":3121,"apiHits":12}
+{"ts":"2026-12-01T18:06:39.785Z","case":"ETE-05-quiet","i":3,"wallMs":4498,"networkSettleMs":4467,"apiHits":12}
+{"ts":"2026-12-01T18:06:52.370Z","case":"ETE-05-quiet","i":4,"wallMs":5294,"networkSettleMs":5213,"apiHits":12}
+{"ts":"2026-12-01T18:06:54.425Z","case":"ETE-05-quiet-summary","forceMiss":"digest_mtime_touch (quiet retest)","networkSettlesMs":[4989,1643,3121,4467,5213],"browserWallsMs":[5071,1750,3237,4498,5294],"networkStats":{"n":5,"min":1643,"max":5213,"avg":3887,"p50":4467,"p90":4989},"browserStats":{"n":5,"min":1750,"max":5294,"avg":3970,"p50":4498,"p90":5071},"pass":false}
+{"ts":"2026-12-01T18:06:57.383Z","case":"ETE-08-browser","navCount":1,"url":"http://127.0.0.1:55176/connections/enabled-tables","pass":true}

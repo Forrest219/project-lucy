@@ -1,0 +1,211 @@
+{
+  "suite": "UAT-SUITE-ENABLED-TABLES-ENTER-PERF",
+  "runId": "20261202-ete-r1",
+  "cases": {
+    "ETE-03": {
+      "ts": "2026-12-01T18:04:54.110Z",
+      "sampleConn": "demo-mysql",
+      "forceMiss": "digest_mtime_touch",
+      "burstWallsMs": [
+        8,
+        9,
+        9,
+        8,
+        9
+      ],
+      "all200": true,
+      "keysSame": true,
+      "healthCodes": [
+        200,
+        200,
+        200
+      ],
+      "healthStatus": "healthy",
+      "startedUnchanged": true,
+      "coalescedTrue": 0,
+      "diskScans": 1,
+      "cacheHitTrue": 4,
+      "pass": true
+    },
+    "ETE-04": {
+      "ts": "2026-12-01T18:04:54.774Z",
+      "sampleConn": "demo-mysql",
+      "forceMiss": "digest_mtime_touch",
+      "missTables": 5,
+      "hitTables": 5,
+      "keysEqual": true,
+      "afterPutEqual": true,
+      "putStatus": 200,
+      "putOk": true,
+      "pass": true
+    },
+    "ETE-01": {
+      "ts": "2026-12-01T18:05:02.454Z",
+      "wallsMs": [
+        55,
+        115,
+        104,
+        99,
+        112,
+        106
+      ],
+      "networkSettlesMs": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "stats": {
+        "n": 6,
+        "min": 55,
+        "max": 115,
+        "avg": 99,
+        "p50": 104,
+        "p90": 112
+      },
+      "pass": true
+    },
+    "ETE-02": {
+      "ts": "2026-12-01T18:05:02.455Z",
+      "apiPerEnterCounts": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "zeroNetworkEnterIndex": 0,
+      "pathB": true,
+      "pathA": false,
+      "networkSettlesMs": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "pass": true,
+      "evidenceNote": "warm enter(s) with 0 /tables network (path B)"
+    },
+    "ETE-05": {
+      "forceMiss": "digest_mtime_touch (quiet retest)",
+      "networkSettlesMs": [
+        4989,
+        1643,
+        3121,
+        4467,
+        5213
+      ],
+      "browserWallsMs": [
+        5071,
+        1750,
+        3237,
+        4498,
+        5294
+      ],
+      "networkStats": {
+        "n": 5,
+        "min": 1643,
+        "max": 5213,
+        "avg": 3887,
+        "p50": 4467,
+        "p90": 4989
+      },
+      "browserStats": {
+        "n": 5,
+        "min": 1750,
+        "max": 5294,
+        "avg": 3970,
+        "p50": 4498,
+        "p90": 5071
+      },
+      "pass": false,
+      "priorFailNote": "first pass p50 network 2295; quiet retest is authoritative"
+    },
+    "ETE-06": {
+      "ts": "2026-12-01T18:05:28.556Z",
+      "hangConn": "demo-mysql",
+      "loadingDuringSeen": true,
+      "errorBanner": true,
+      "errorText": "连接 demo-mysql：表清单读取失败，请重试。重试",
+      "missingForHang": 0,
+      "filterOk": true,
+      "toolbarOk": true,
+      "pass": true
+    },
+    "ETE-07": {
+      "ts": "2026-12-01T18:05:37.304Z",
+      "sampleConn": "demo-mysql",
+      "filteredGroupCount": 1,
+      "otherGroupsVisible": 0,
+      "allGroupsAfterReset": 82,
+      "pass": true
+    },
+    "ETE-08-browser": {
+      "navCount": 1,
+      "url": "http://127.0.0.1:55176/connections/enabled-tables",
+      "pass": true
+    },
+    "ETE-08-mcp": {
+      "pass": true,
+      "rows": [
+        [
+          "1459476.0953"
+        ]
+      ],
+      "tool": "lucy_query",
+      "connectionId": "demo-mysql"
+    },
+    "ETE-08": {
+      "pass": true,
+      "browser": {
+        "navCount": 1,
+        "url": "http://127.0.0.1:55176/connections/enabled-tables",
+        "pass": true
+      },
+      "mcp": {
+        "pass": true,
+        "rows": [
+          [
+            "1459476.0953"
+          ]
+        ],
+        "tool": "lucy_query",
+        "connectionId": "demo-mysql"
+      }
+    },
+    "ETE-01-and-02-warm": {
+      "pass": true
+    }
+  },
+  "note": "synthesized after crash before final write",
+  "followupFinishedAt": "2026-12-01T18:06:57.856Z",
+  "web": "http://127.0.0.1:55176",
+  "forceMissMethod": "digest_mtime_touch",
+  "scaleBaseline": "PASS",
+  "connectionCount": 12,
+  "fingerprint": {
+    "lucyVersion": "0.35.0",
+    "gitSha": "367827b86aa8b39adcf6c6629e4204f99371879c",
+    "gitDirty": true
+  },
+  "suiteVerdict": "FAIL",
+  "suiteVerdictReason": "ETE-05 cold network/browser p50 over budget (quiet retest authoritative)",
+  "summaryPass": {
+    "ETE-03": true,
+    "ETE-04": true,
+    "ETE-01": true,
+    "ETE-02": true,
+    "ETE-05": false,
+    "ETE-06": true,
+    "ETE-07": true,
+    "ETE-08-browser": true,
+    "ETE-08-mcp": true,
+    "ETE-08": true,
+    "ETE-01-and-02-warm": true
+  }
+}

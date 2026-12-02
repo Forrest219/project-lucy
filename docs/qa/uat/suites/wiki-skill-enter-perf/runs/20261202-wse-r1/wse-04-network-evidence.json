@@ -1,0 +1,36 @@
+{
+  "mode": "warm-wiki",
+  "criterion": "A=0 exact /api/wiki OR B each <=300ms",
+  "windows": [
+    {
+      "requestCount": 0,
+      "responseCount": 0,
+      "maxWallMs": 0,
+      "responses": []
+    },
+    {
+      "requestCount": 0,
+      "responseCount": 0,
+      "maxWallMs": 0,
+      "responses": []
+    },
+    {
+      "requestCount": 0,
+      "responseCount": 0,
+      "maxWallMs": 0,
+      "responses": []
+    },
+    {
+      "requestCount": 0,
+      "responseCount": 0,
+      "maxWallMs": 0,
+      "responses": []
+    },
+    {
+      "requestCount": 0,
+      "responseCount": 0,
+      "maxWallMs": 0,
+      "responses": []
+    }
+  ]
+}
