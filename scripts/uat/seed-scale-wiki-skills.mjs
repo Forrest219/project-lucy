@@ -174,6 +174,13 @@ function main() {
 
   startLucyAndWaitHealth();
 
+  // docker cp keeps the host uid while the container is stopped; lucy (10001)
+  // cannot later overwrite those files during content→sibling mirror. chown
+  // after start (exec requires a running container).
+  docker("exec", "-u", "0", LUCY, "sh", "-c",
+    `chown -R lucy:lucy ${WIKI_DIR}/global/uat-wiki-*.md ${LUCY_WIKI_DIR}/global/uat-wiki-*.md ${SKILLS_DIR}/uat_skills 2>/dev/null; echo chown-scale-fixtures-ok`);
+  console.log("[seed-wiki-skills] 已将 docker cp 夹具收归 lucy:lucy 属主");
+
   // 3) 复核：KTX 知识库索引行数 + loader 口径 Skill 计数
   const idxJs = [
     'const D=require("/app/node_modules/better-sqlite3");',

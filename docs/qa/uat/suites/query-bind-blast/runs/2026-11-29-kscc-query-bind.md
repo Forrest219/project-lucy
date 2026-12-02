@@ -60,3 +60,11 @@
 
 - 脚本：`inbox/20261129-qb-{lib,stage1,stage1b,stage2,stage2b,stage3,stage4,stage7,cleanup,cleanup2,role-grant,reindex-probe,seq-probe}.mjs`（临时文件，按 inbox 约定可清理）。
 - reindex／发布后存在短暂的 `lucy_query` `connection_required` 窗口（仅影响紧随其后的首查询，未纳入合同断言；单独复测多次均立即恢复）——记录为观察项，不作 PASS/FAIL 依据。
+
+## WebUI 计时索引
+
+| 证据项 | 模式 | 浏览器耗时 | API 耗时 |
+|---|---|---|---|
+| WebUI 证据 | 前台 | 2.82 s | 22 ms |
+
+QB-07 前台发布门禁、再次发布至成功提示的整段与 API 409 响应分别计时。

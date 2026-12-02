@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划 / **v1.1** |
 | 日期 / 功能编号 | 2026-11-25／**P1-89**／REQ-030-110 |
-| 状态 | S5｜。**功能合同已收口**（2026-11-28，[收口记录](../reviews/2026-11-28-p189-s5-closure-record.md)）；OQ-3＝案 A；QDS 另账；≠ 可上线 |
+| 状态 | S5｜v1.1。**功能合同已收口**（2026-11-28，[收口记录](../reviews/2026-11-28-p189-s5-closure-record.md)）；OQ-3＝案 A；QDS 另账；≠ 可上线 |
 | 授权边界 | **写诚实**：终稿已确权；开发授权已获得（2026-11-26）。**增量 §2.4**：D9–D12 已确权；开发授权已获得（2026-11-27）；实现已落地；允许改 Proxy 查数形状 |
 | 验收 | Spec SC-01–SC-10；测试台套件 [UAT-SUITE-SOURCE-WRITE-HONESTY](../qa/uat/suites/source-write-honesty/suite.md)（`UAT-SWH-01`–`06`）；浏览器验证 E1–E4（真实前台＋计时） |
 | 关联 | [Spec](../specs/lucy-20261125-source-write-api-honesty-spec.md) · [P1-90 Spec](../specs/lucy-20261125-schema-manifest-table-append-spec.md) · [P1-91 Spec](../specs/lucy-20261125-overlay-publish-guard-spec.md) |

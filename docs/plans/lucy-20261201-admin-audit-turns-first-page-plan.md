@@ -12,7 +12,7 @@
 | 适用范围 | 功能合同实施 Plan（v1.0 终稿已确权 2026-12-01）。开发授权已获得，步骤 1–5 已实现。≠ UAT PASS；≠ 可上线 |
 | 输出位置 | docs/plans/lucy-20261201-admin-audit-turns-first-page-plan.md |
 | 稳定 ID | REQ-0153 |
-| 状态 | S3｜v1.0 终稿已确权（2026-12-01）。开发授权已获得（2026-12-01）。步骤 1–5 已实现并过单测／typecheck（步骤 5 前端抽屉本已解耦，零 diff）。UAT NOT RUN（本轮不做 docker 重建，浏览器取证留待后续跑次）。≠ 可上线 |
+| 状态 | S3｜v1.0。终稿已确权；开发授权已获得（2026-12-01）。实现已落地。规模档 UAT PASS（[aat-r13](../qa/uat/suites/admin-audit-turns-first-page/runs/2026-12-02-cursor-aat-r13.md)，AAT-01–08）。待功能合同收口。 |
 | 授权边界 | 终稿确权与开发授权均已发生（均 2026-12-01 委托人明示）。UAT 取证未授权执行（本轮约定不做 docker 重建，规模档浏览器取证留待后续跑次） |
 | 验收 | SC-01 至 SC-08。测试台未跑 |
 
@@ -84,6 +84,10 @@
 - 视口：1920×1080
 - 状态：E1、E2、E3、E4、E5、E6、E7、E8
 - 证据：未执行
+
+## 场景跑次
+
+[aat-r13](../qa/uat/suites/admin-audit-turns-first-page/runs/2026-12-02-cursor-aat-r13.md) 记录 AAT-01–08 的浏览器、接口和 MCP 取证。上述交互清单的逐项 E 编号未单独记录。
 
 ## 关联
 

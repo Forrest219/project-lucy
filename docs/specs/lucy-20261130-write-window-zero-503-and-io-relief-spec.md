@@ -8,7 +8,7 @@
 | 功能编号 / 优先级 | **REQ-0132**／**P0**。续 [REQ-0117](../backlog/entries/REQ-0117-create-2000-table-roles-webui-503.md) 与 [P1-75](lucy-20261123-interactive-read-resilience-spec.md) 遗留的 B 类 `write_pending` 503 与目录 I/O 缺口。**本条是对 P1-75 附录 A 的合同修订提案**，不是「修漏网实现 bug」 |
 | 台账号 | 无。挂常青需求池 `REQ-0132` |
 | 阶段 | S5 |
-| 状态 | S5｜**v1.0；功能合同已收口**（2026-11-30）。UAT-WWZ 首轮 **PASS**（[跑次](../qa/uat/suites/write-window-zero-503/runs/2026-11-30-kscc-wwz-first.md)；[收口](../reviews/2026-11-30-req0132-s5-closure-record.md)）。委托人 2026-11-30 接受 pending 头语义等价（F-1）。WWZ-02/06 NOT RUN。≠ 可上线 |
+| 状态 | S5｜**v1.0；功能合同已收口**（2026-11-30）。UAT-WWZ 首轮 **PASS WITH FINDINGS**（[跑次](../qa/uat/suites/write-window-zero-503/runs/2026-11-30-kscc-wwz-first.md)；[收口](../reviews/2026-11-30-req0132-s5-closure-record.md)）。委托人 2026-11-30 接受 pending 头语义等价（F-1）。WWZ-02/06 NOT RUN。≠ 可上线 |
 | 需求来源 | 委托人 2026-11-30：3,000+ 表 / 200 张 RLS 表高频配置变更评估，及 `docs/lessons/2026-11-26-large-catalog-role-write-blocks-display-reads.md` 已复现的写期间并发读 503 事故 |
 | 实施主体 | `webui/server/display-snapshot.ts`、`webui/server/display-http.ts`、`webui/server/proxy/row-policy-catalog.ts`、`webui/server/proxy/row-policy.ts`、前端只读陈旧态轻提示（不改导航 IA）；不改 KTX 源码 |
 | 配对计划 | [`docs/plans/lucy-20261130-write-window-zero-503-and-io-relief-plan.md`](../plans/lucy-20261130-write-window-zero-503-and-io-relief-plan.md) |

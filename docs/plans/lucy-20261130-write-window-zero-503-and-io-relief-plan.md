@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | Plan／**v1.0** |
 | 阶段 | S5 |
-| 状态 | S5｜v1.2。配对 Spec v1.0（功能合同已收口）；Task 1–5 全部落地；UAT-WWZ 首轮 **PASS**（零 503 三轮；[跑次](../qa/uat/suites/write-window-zero-503/runs/2026-11-30-kscc-wwz-first.md)；[收口](../reviews/2026-11-30-req0132-s5-closure-record.md)）；≠ 可上线 |
+| 状态 | S5｜v1.2。配对 Spec v1.0（功能合同已收口）；Task 1–5 全部落地；UAT-WWZ 首轮 **PASS WITH FINDINGS**（零 503 三轮；[跑次](../qa/uat/suites/write-window-zero-503/runs/2026-11-30-kscc-wwz-first.md)；[收口](../reviews/2026-11-30-req0132-s5-closure-record.md)）；≠ 可上线 |
 | 主 Spec | [`docs/specs/lucy-20261130-write-window-zero-503-and-io-relief-spec.md`](../specs/lucy-20261130-write-window-zero-503-and-io-relief-spec.md) |
 | 授权边界 | **开发授权已获得**（2026-11-30）。仅消除展示快照只读路径 `write_pending` 503 与 I/O 风暴；`PUBLISH_COORDINATOR_BUSY` 与域锁拆分外挂 REQ-0134 |
 | 验收 | Spec SC-01–SC-06 |

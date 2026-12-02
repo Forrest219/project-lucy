@@ -36,7 +36,7 @@ Manual inputs (`lucy-release.yml`):
 
 | Job | Workflow | Commands / Coverage |
 |---|---|---|
-| `spec-and-webui` | daily | `npm run lint:spec`; `npm run security:baseline`; `webui npm test`; `webui npm run build` |
+| `spec-and-webui` | daily / release | 两套工作流均执行 `npm run lint:spec-suite`、`npm run security:baseline`、`webui npm test` 和 `webui npm run build`。发布显示名为 `release / spec-and-webui` |
 | `workflow-contracts` | daily | actionlint（固定版本 + 校验和）；`npm run test:ci-workflow-contracts`（DAG / 权限 / 聚合反例 / root 测试登记）；`npm run test:root-contracts` |
 | `business-eval-catalog` | daily | `npm run smoke:p0:business-eval` |
 | `ktx-diff-audit` | daily | 固定上游 commit SHA 后 checkout upstream KTX 并运行 `npm run audit:ktx-diff`；**不是** Required check |

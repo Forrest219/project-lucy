@@ -29,3 +29,11 @@
 
 - `npm run demo:upgrade`／`:scale`：`upgrade-lucy.sh` preserve check（`compose_lucy-demo-data` vs `project-lucy_lucy-demo-data`）退出 1；本次用热拷替代镜像重建。
 - **UAT-AEC-01** 初跑失败根因：`access_log_asof_meta` 空表；已由 Seed-A1 补基线。无筛选 complete 在 scale 档仍预期 409（百万行 `ledger_seq` NULL）。
+
+## WebUI 计时索引
+
+| 证据项 | 模式 | 浏览器耗时 | API 耗时 |
+|---|---|---|---|
+| WebUI 证据 | 前台 | 669 ms | 1.4 s |
+
+同一 Wave 2 跑次：AEC-06 浏览器诊断导出整段与 AEC-03 诊断包 API 分别观测，均约数。

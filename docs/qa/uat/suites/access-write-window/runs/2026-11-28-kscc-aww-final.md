@@ -46,3 +46,11 @@
 - R0／01–07（API＋单测侧）沿用 [2026-11-26-claude-aww-partial](2026-11-26-claude-aww-partial.md)／[2026-11-27-claude-aww-final](2026-11-27-claude-aww-final.md) PASS 证据（套件先例：栈重建仅重播夹具＋重跑浏览器阶段；`8b8fb83c→5c5ce3ee` 无 acl／roles 产品代码改动）。
 - 跑器修正四处未提交，随本跑次交委托人决定入库。
 - **≠ 功能合同收口；≠ 可上线。**
+
+## WebUI 计时索引
+
+| 证据项 | 模式 | 浏览器耗时 | API 耗时 |
+|---|---|---|---|
+| WebUI 证据 | 前台 | 1343 ms | 6093 ms |
+
+AWW-08 E3 读己之写，浏览器 frontMs 与 API apiWriteMs 分列。

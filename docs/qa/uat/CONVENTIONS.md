@@ -25,12 +25,13 @@
 
 违反上述任一条时，INDEX 判定不得以 `PASS`／`PASS WITH GAP` 表达「接近收口」；只能按 `FAIL`／`NOT RUN`／`BLOCKED` 如实登记并写明缺口。
 
-**机检（强制）**：`npm run lint:uat-verdict`（脚本 `scripts/lint/uat-verdict-gate.mjs`，CI `spec-and-webui` job 与 pre-push hook 挂载）。规则与 SOT：
+**机检（强制）**：`npm run lint:uat-verdict`（脚本 `scripts/lint/uat-verdict-gate.mjs`）。日常和发布的 `spec-and-webui` 以及触发 Spec 检查的 Git hooks 均通过 `npm run lint:spec-suite` 入口执行。规则与 SOT：
 
-- 每个套件的**验收面**（`webui`／`mcp`／`api`）登记在 [`suite-faces.json`](suite-faces.json)；INDEX 新增套件行必须同步登记，registry 孤儿条目同样报错。
-- `tier: strict`（0.35 起新套件默认）：上述 R4–R6 违规即门禁 FAIL——PASS 须有真实存在的跑次链接；webui 面 PASS 的跑次须含浏览器证据标记；mcp 面 PASS 须登记 `mip linked`（suite.md 或 INDEX 引用 `UAT-MIP`）或带原因的 `mip exempt`。
-- `tier: legacy`（0.30 及以前存量套件）：同规则只告警不拦 CI（grandfather 惯例），但每次运行都打印待整改项；整改补证后翻 `strict`。
-- 本机检只验证**证据形态**（链接存在、浏览器标记、MIP 关联），不重算判定结论；「无 UX 降级」的实质对照仍归 `UAT-MIP`（P1-78）等对应套件的跑次。
+- 每个套件的**验收面**（`webui`／`mcp`／`api`）登记在 [suite-faces.json](suite-faces.json)，目录须和 INDEX 套件路径一致。INDEX 主行的结果列以粗体总判定开头，用例结果跟在其后。
+- `PASS`、`PASS WITH GAP`、`PASS WITH FINDINGS`、`FAIL`、`NOT PASS` 都须指向本套件 `runs/` 内的实存报告。辅助索引（包括 `runs/README.md`）可与报告同列。使用 `PASS WITH FINDINGS` 时写明局部结果及未验证范围。
+- WebUI 的 `PASS` 或 `PASS WITH GAP` 须附有真实前台浏览器与分列计时记录，格式见下节。MCP 的这两种通过判定须登记 `mip linked` 并在套件或跑次中链接带 `UAT-MIP` 标识的真实 MIP 文档，或登记 `mip exempt` 并写明理由。
+- `tier: strict`（0.35 起新套件默认）的证据违规阻断 CI。`tier: legacy` 的同类缺口输出告警，补齐后转为 `strict`。注册表和 INDEX 之间的登记完整性仍强校验。
+- 门禁检查文档和链接。真实执行、预算与体验对照仍以各套件的原始回执及判定为准。
 
 ## 环境档位选型（lean／scale）
 
@@ -60,6 +61,12 @@
 | 计时 | 至少一条用户可感知里程碑时延；与同窗口 API 耗时对照；合同有预算则对预算判定 |
 | 不可替代 | API p95、server-timing、CR「无虚拟滚动」读代码、后台标签测量 |
 | 与分层选择器 | `*-smoke` 若宣称覆盖 WebUI 面，同样适用；只想验 API 须在选择器名与判定句显式写「API-only」，且**不得**回写「页面／WebUI PASS」 |
+
+在跑次报告正文登记以下证据表，使用实际测得的 `ms` 或 `s` 数值。报告注明对应场景、计时终点和原始观测。若同窗确认零请求，可在 API 列写「未发请求」并注明 Network 或等效观测。
+
+| 证据项 | 模式 | 浏览器耗时 | API 耗时 |
+|---|---|---|---|
+| WebUI 证据 | 前台 | 320 ms | 110 ms |
 
 纯 MCP／纯 API／无页面选择器不适用本节；仍遵守全真与禁止 CR 冒充。
 

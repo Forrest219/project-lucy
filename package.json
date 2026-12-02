@@ -15,6 +15,7 @@
     "eval:list": "node scripts/eval/eval-runner.mjs --list-cases",
     "lint:spec": "node scripts/lint-spec.mjs",
     "lint:spec-docs": "node scripts/lint-spec-docs.mjs",
+    "lint:spec-suite": "bash scripts/gates/run-spec-suite.sh",
     "lint:yaml-alias": "node scripts/lint/yaml-alias-gate.mjs",
     "lint:skip-ledger": "node scripts/lint/skip-ledger-id-gate.mjs",
     "lint:skip-ledger:test": "node --test scripts/lint/skip-ledger-id-gate.test.mjs",

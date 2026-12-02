@@ -608,6 +608,16 @@ test("本门禁 Spec 的豁免在写上开发授权已获得之后仍然通过",
   assert.deepEqual(checkInteractionContract(specRel, authorized, plan, { grandfatherFiles: [specRel] }), []);
 });
 
+test("REQ-0165：部分状态属于单一元素状态，待执行浏览器计划覆盖全部 E 编号", () => {
+  const specRel = "docs/specs/lucy-20261202-authorization-summary-ia-declutter-spec.md";
+  const spec = readFileSync(new URL(`../${specRel}`, import.meta.url), "utf8");
+  const plan = readFileSync(new URL("../docs/plans/lucy-20261202-authorization-summary-ia-declutter-plan.md", import.meta.url), "utf8");
+  const check = (body, browserPlan) => checkInteractionContract(specRel, body, browserPlan, { grandfatherFiles: [] });
+  assert.deepEqual(check(spec, plan), []);
+  assertFail(check(spec.replace("｜部分｜", "｜部分／不可用／候选｜"), plan), /元素清单缺少.*部分/);
+  assertFail(check(spec, plan.replace("、E14", "")), /E14/);
+});
+
 test("SC-11 / SC-12：治理句子写进 DEVELOPMENT.md 和台账 README", () => {
   const dev = readFileSync(new URL("../docs/governance/DEVELOPMENT.md", import.meta.url), "utf8");
   assert.match(dev, /其他说法不取消跳过/);

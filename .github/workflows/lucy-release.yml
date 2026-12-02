@@ -82,8 +82,7 @@ jobs:
           if [ ! -f webui/config/access.yaml ]; then
             cp webui/config/access.yaml.example webui/config/access.yaml
           fi
-      - run: npm run lint:spec
-      - run: npm run lint:spec-docs
+      - run: npm run lint:spec-suite
       - run: npm run security:baseline
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -659,7 +658,7 @@ jobs:
     # Fail-closed: without an accepted baseline (LATEST.json) the release tier is
     # BLOCKED — releaseReady stays false unless a D22 waiver covers the candidate.
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    timeout-minutes: 240
     needs:
       - customer-amd64-native
     steps:
@@ -671,6 +670,10 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci
+      - name: Install the real Agent host
+        env:
+          CLAUDE_CODE_VERSION: ${{ vars.LUCY_E2E_CLAUDE_CODE_VERSION || '2.1.0' }}
+        run: npm install --global "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: customer-amd64-native-evidence
@@ -686,31 +689,33 @@ jobs:
           echo "digest=${DIGEST}" >> "$GITHUB_OUTPUT"
       - name: Seed isolated stack (full fixtures, scale gates, R0 self-check)
         run: node scripts/uat/mcp-inquiry-performance-uat.mjs seed --trigger release --skip-runner
-      - name: Export compatibility tokens for the runner
-        env:
-          UAT_COMPAT_TOKEN_FILE: ${{ github.workspace }}/../.lucy-secrets/mcp-compat-tokens-uat.json
-        run: |
-          node -e 'const fs=require("fs");const t=JSON.parse(fs.readFileSync(process.env.UAT_COMPAT_TOKEN_FILE,"utf8"));const lines=Object.entries(t).map(([k,v])=>k+"="+v);fs.appendFileSync(process.env.GITHUB_ENV,lines.join("\n")+"\n");'
-      - name: Release MCP lane (full matrix, bound to the candidate digest)
-        env:
-          LUCY_MCP_URL: http://127.0.0.1:57981/mcp
-        run: npm run uat:mcp-inquiry-performance -- --trigger release
-      - name: SOAK lane (sustained pressure)
-        env:
-          LUCY_MCP_URL: http://127.0.0.1:57981/mcp
-        run: npm run uat:mcp-inquiry-performance -- --trigger soak
-      - name: LONG_FOLLOW lane (long chains)
-        env:
-          LUCY_MCP_URL: http://127.0.0.1:57981/mcp
-        run: npm run uat:mcp-inquiry-performance -- --trigger long_follow
-      - name: Write the performance release input (candidate-bound) and pack the raw attempts
+      - name: Run and archive the candidate-bound formal matrix
         env:
           DIGEST: ${{ steps.candidate.outputs.digest }}
+          LUCY_MCP_URL: http://127.0.0.1:57981/mcp
+          MIP_SCALE_PROFILE_SATISFIED: "1"
+          MIP_HOST_CONCURRENCY: ${{ vars.LUCY_MIP_HOST_CONCURRENCY }}
+          ANTHROPIC_API_KEY: ${{ secrets.LUCY_E2E_ANTHROPIC_API_KEY }}
+          LUCY_E2E_CLAUDE_MODEL: ${{ vars.LUCY_E2E_CLAUDE_MODEL }}
         run: |
           set -euo pipefail
-          node scripts/uat/write-mcp-inquiry-performance-release-input.mjs \
-            --candidate-digest "sha256:${DIGEST}" \
-            --trigger release --out-dir inbox/mcp-inquiry-performance-release
+          DIGEST="sha256:${DIGEST#sha256:}"
+          mkdir -p inbox/mcp-inquiry-performance-release
+          RESULT=inbox/mcp-inquiry-performance-release/run.json
+          rc=0
+          node scripts/e2e/run-mcp-inquiry-performance-formal.mjs --trigger release \
+            --candidate-fingerprint "$DIGEST" > "$RESULT" || rc=$?
+          if [ -s "$RESULT" ]; then
+            cat "$RESULT"
+            RUN_ID="$(node -p 'require("./" + process.argv[1]).runId' "$RESULT")"
+            STATUS="$(node -p 'require("./" + process.argv[1]).status' "$RESULT")"
+            node scripts/uat/write-mcp-inquiry-performance-release-input.mjs \
+              --candidate-digest "$DIGEST" --run-id "$RUN_ID" --status "$STATUS" --exit "$rc" \
+              --trigger release --out-dir inbox/mcp-inquiry-performance-release
+            cp "docs/qa/uat/suites/mcp-inquiry-performance/evidence/$RUN_ID/formal.json" \
+              inbox/mcp-inquiry-performance-release/
+          fi
+          exit "$rc"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:

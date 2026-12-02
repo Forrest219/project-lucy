@@ -966,11 +966,12 @@ function splitTableRow(line) {
   return parts.map((cell) => cell.trim());
 }
 
-function inventoryTableRows(text) {
+export function inventoryTableRows(text) {
   const lines = text.split("\n");
   let mode = null;
   let statusCol = -1;
   let linksCol = -1;
+  let aliasesCol = -1;
   const rows = [];
   for (const line of lines) {
     if (!mode) {
@@ -980,6 +981,7 @@ function inventoryTableRows(text) {
       const headers = splitTableRow(line).map((cell) => cell.replace(/\*/g, "").trim());
       statusCol = headers.findIndex((h) => INVENTORY_STATUS_HEADER_RE.test(h));
       linksCol = headers.findIndex((h) => INVENTORY_LINKS_HEADER_RE.test(h));
+      aliasesCol = headers.indexOf("历史别名");
       if (statusCol < 0 || linksCol < 0) {
         const missing = [];
         if (statusCol < 0) missing.push("「漏斗阶段 / 跟进状态」");
@@ -998,7 +1000,7 @@ function inventoryTableRows(text) {
     const rawId = cells[0].replace(/\*/g, "").trim();
     if (rawId.startsWith("---") || rawId === "清单 ID" || rawId === "稳定 ID") continue;
     if (!INVENTORY_ID_RE.test(rawId)) continue;
-    rows.push({ id: rawId, status: cells[statusCol], links: cells[linksCol] ?? "" });
+    rows.push({ id: rawId, aliases: cells[aliasesCol] ?? "", status: cells[statusCol], links: cells[linksCol] ?? "" });
   }
   return { rows, headerError: null };
 }

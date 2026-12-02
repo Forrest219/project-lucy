@@ -342,7 +342,7 @@ S5 的状态行不得含「未收口」显式短语表（含 `≠功能已收口
 | 时机 | 动作 |
 |---|---|
 | 中间态出口或 `user-facing` 定稿出门前 | 除总账差集外：对「已主张用户／运维可观察修复」核对 `e2e-ledger.md`；无 UAT 套件则标 `UAT: not_registered` 或当日补套件，禁止假装已测 |
-| 日常／CI 可选 | `node scripts/uat/check-e2e-ledger.mjs`：勾连表文件存在、INDEX 有对应 Suite、runs 指针非空（若行声明已跑） |
+| 日常与发布 CI | `npm run lint:spec-suite` 调用 `npm run lint:e2e-ledger`。勾连表按稳定 ID 核对需求台活跃／归档条目、主 Spec、INDEX 同一套件行及其跑次链接。 |
 
 口令：
 
@@ -456,7 +456,7 @@ S5 的状态行不得含「未收口」显式短语表（含 `≠功能已收口
 | 12 | **已作废的状态句不得裸写**。「未执行且不排期」「未执行且未排期」「不可交付 UAT」若出现，作废标记必须紧贴该句。「未作废」和同一行里另一件事的「作废」不算。本规则不走基线豁免 | 本文件「功能闭口与发布取证」 | `lint:spec-docs`（规则 `stale-status`） |
 | 13 | **触发的 Spec 写交互合同或豁免**。触发、豁免、文法以本 Spec 为准；机器门禁是 `lint:spec-docs` | [`lucy-20261107-ui-interaction-contract-gate-spec.md`](../specs/lucy-20261107-ui-interaction-contract-gate-spec.md) | `lint:spec-docs`（规则 `interaction-contract`） |
 | 14 | **新功能／修复／概念探索：先入常青需求池（SOT）并落需求正文（`docs/backlog/entries/`）**。无池内稳定 ID 行不得改运行代码，也不得写进 `user-facing`／Fixes 主张交付。「不入核心分母」与 `目标版本` 须写在池内属性上，不得省略入账 | 本文件「产品线执行总账（SOT）」；常青需求池见 [`docs/backlog/README.md`](../backlog/README.md)，现行版本视图见 [`docs/releases/v0.35.0-scope.md`](../releases/v0.35.0-scope.md) | `lint:spec-docs`（元数据／词表／作废句）＋人工／出门差集补录 |
-| 15 | **端到端三台账**：需求台＝常青需求池；开发台＝Spec 头部阶段／状态；测试台＝`docs/qa/uat/INDEX.md`。主张 UAT／客户场景复现必须挂测试台；勾连与缺口见 [`e2e-ledger.md`](e2e-ledger.md)；可选 `node scripts/uat/check-e2e-ledger.mjs` | 本文件「端到端三台账」 | `scripts/uat/check-e2e-ledger.mjs`（文件／Suite 存在性） |
+| 15 | **端到端三台账**：需求台＝常青需求池；开发台＝Spec 头部阶段／状态；测试台＝`docs/qa/uat/INDEX.md`。主张 UAT／客户场景复现必须挂测试台；勾连与缺口见 [`e2e-ledger.md`](e2e-ledger.md) | 本文件「端到端三台账」 | `npm run lint:e2e-ledger`（按稳定 ID 校验勾连、套件与跑次归属） |
 | 16 | **主路径可用性优先**：新功能／门禁不得把最终用户主路径变成无逃生不可用；Spec／UAT 须同时覆盖「约束生效」与「合法用户仍可用」（含纯 MCP 部署实况）。只验「拦住」不得收口 | 本文件「第一性原理：主路径可用性优先」 | 无（评审／出门人工；错题举一反三） |
 | 17 | **新功能 Spec 必含「受影响画像」小节**：4 画像（问数方／治理方／运维方／管理层）逐行判定 `↑`／`＝`／`↓`，写明变更前后体验与**可核对依据**；判 `↓` 必须写补偿路径并挂验收编号，否则不得收口。事实源与模板见 [`user-personas.md`](user-personas.md) | 本文件「Review 要求」＋ [`user-personas.md`](user-personas.md) §4／§5 | 无（评审／出门人工；`lint:spec-docs` 的 `persona-impact` 规则属第二阶段，**未实现**） |
 | 18 | **WebUI 验证强制浏览器＋计时**：触及 WebUI 用户可见面时，开发验证与测试台不得只验后端 HTTP；须真实前台浏览器＋导航／primaryReady（或等价）计时，并与 API 耗时分列。仅 API smoke 不得记 WebUI PASS／收口 | 本文件「验证策略：浏览器测试约束」＋ [`docs/qa/uat/CONVENTIONS.md`](../qa/uat/CONVENTIONS.md) | 无（评审／UAT 出门人工） |

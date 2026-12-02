@@ -57,3 +57,11 @@ HEALTHCHECK 残余按授权 **C1-H1** 本条不处理。≠ 可上线。
 - `inbox/p182-mcpha03-c103-20261129/formal-race.log`
 - `inbox/p182-mcpha03-c103-20261129/premint.json`（仅 token 元数据／明文仅本机 inbox，不入库复述）
 - `inbox/p182-mcpha03-c103-20261129/index.ts.orig`／`index.ts.hold`（夹具备份；容器已还原 orig）
+
+## WebUI 计时索引
+
+| 证据项 | 模式 | 浏览器耗时 | API 耗时 |
+|---|---|---|---|
+| WebUI 证据 | 前台 | 628 ms | 10023 ms |
+
+MCPHA-03 忙窗：目录加载提示可见与同窗展示读 API 首响，均约数。

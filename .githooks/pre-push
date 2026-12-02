@@ -15,101 +15,130 @@ export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 cd "$REPO_ROOT"
 
-# Collect changed files relative to upstream (fallback to HEAD~1 if no upstream)
-if git rev-parse --abbrev-ref --symbolic-full-name '@{u}' >/dev/null 2>&1; then
-  CHANGED_FILES="$(git diff --name-only '@{u}..HEAD' || true)"
-elif git rev-parse HEAD~1 >/dev/null 2>&1; then
-  CHANGED_FILES="$(git diff --name-only HEAD~1..HEAD || true)"
-else
-  CHANGED_FILES="$(git ls-files || true)"
-fi
+# shellcheck source=.githooks/snapshot.sh
+source "$REPO_ROOT/.githooks/snapshot.sh"
+hook_init
 
-if [ -z "$CHANGED_FILES" ]; then
-  exit 0
-fi
+check_outgoing_commit() {
+  local commit="$1"
+  local f
+  local run_typecheck=0
+  local run_workflow_contracts=0
+  local run_skip_tests=0
+  local run_handbook_lints=0
+  local run_spec_suite=0
+  local run_spec_tests=0
+  local run_uat_tests=0
+  local run_ledger_tests=0
+  local run_query_bind_contract=0
 
-echo "[pre-push] checking outgoing changes..."
+  while IFS= read -r -d '' f; do
+    case "$f" in
+      webui/src/*|webui/server/*|webui/tsconfig*.json|webui/package.json)
+        run_typecheck=1 ;;
+    esac
+    case "$f" in
+      .github/workflows/*|.githooks/*|scripts/gates/*)
+        run_workflow_contracts=1 ;;
+    esac
+    case "$f" in
+      scripts/lint/*)
+        run_skip_tests=1 ;;
+    esac
+    case "$f" in
+      scripts/lint-spec-docs*.mjs)
+        run_spec_tests=1 ;;
+    esac
+    case "$f" in
+      docs/qa/uat/*|scripts/lint/uat-verdict-gate*.mjs)
+        run_uat_tests=1 ;;
+    esac
+    case "$f" in
+      scripts/uat/check-e2e-ledger.mjs|scripts/uat/check-e2e-ledger.test.mjs)
+        run_ledger_tests=1 ;;
+    esac
+    case "$f" in
+      docs/SYSTEM_HANDBOOK.md|webui/docs/06-navigation-ia.md|VERSION)
+        run_handbook_lints=1 ;;
+    esac
+    case "$f" in
+      scripts/lint-query-bind-contract.mjs|webui/server/semantic-checks.ts|webui/server/semantic-query-bind.ts|webui/server/semantic-assets.ts|docs/specs/lucy-20261128-semantic-query-bind-guard-spec.md|docs/qa/uat/suites/query-bind-blast/*)
+        run_query_bind_contract=1 ;;
+    esac
+    if hook_affects_spec_suite "$f"; then
+      run_spec_suite=1
+    fi
+  done < "$HOOK_PATHS"
 
-run_typecheck=0
-run_workflow_contracts=0
-run_skip_tests=0
-run_handbook_lints=0
-run_uat_verdict=0
-run_query_bind_contract=0
-
-while IFS= read -r f; do
-  [ -z "$f" ] && continue
-  case "$f" in
-    webui/src/*|webui/server/*|webui/tsconfig*.json|webui/package.json)
-      run_typecheck=1
-      ;;
-  esac
-  case "$f" in
-    .github/workflows/*|scripts/gates/*)
-      run_workflow_contracts=1
-      ;;
-  esac
-  case "$f" in
-    scripts/lint/*)
-      run_skip_tests=1
-      ;;
-  esac
-  case "$f" in
-    docs/qa/uat/*)
-      run_uat_verdict=1
-      ;;
-  esac
-  case "$f" in
-    docs/SYSTEM_HANDBOOK.md|webui/docs/06-navigation-ia.md|VERSION)
-      run_handbook_lints=1
-      ;;
-  esac
-  # REQ-0126 SC-13 — query-bind contract lint (CI job name: query-bind-contract)
-  case "$f" in
-    scripts/lint-query-bind-contract.mjs|webui/server/semantic-checks.ts|webui/server/semantic-query-bind.ts|webui/server/semantic-assets.ts|docs/specs/lucy-20261128-semantic-query-bind-guard-spec.md|docs/qa/uat/suites/query-bind-blast/*)
-      run_query_bind_contract=1
-      ;;
-  esac
-done <<EOF
-$CHANGED_FILES
-EOF
-
-if [ "$run_typecheck" = "1" ]; then
-  echo "[pre-push] running npm run typecheck..."
-  npm run --silent typecheck
-fi
-
-if [ "$run_workflow_contracts" = "1" ]; then
-  echo "[pre-push] running npm run test:ci-workflow-contracts..."
-  npm run --silent test:ci-workflow-contracts
-  if command -v actionlint >/dev/null 2>&1; then
-    echo "[pre-push] running actionlint..."
-    actionlint -config-file .github/actionlint.yaml .github/workflows/*.yml
-  else
-    echo "[pre-push] info: actionlint not installed locally (will still run in CI)."
+  if [ "$run_typecheck$run_workflow_contracts$run_skip_tests$run_handbook_lints$run_spec_suite$run_spec_tests$run_uat_tests$run_ledger_tests$run_query_bind_contract" = "000000000" ]; then
+    return 0
   fi
-fi
+  hook_make_snapshot "$commit"
 
-if [ "$run_skip_tests" = "1" ]; then
-  npm run --silent lint:skip-ledger:test
-  npm run --silent lint:skip-ledger
-fi
+  if [ "$run_typecheck" = "1" ]; then
+    echo "[pre-push] running npm run typecheck..."
+    hook_in_snapshot npm run --silent typecheck
+  fi
+  if [ "$run_workflow_contracts" = "1" ]; then
+    echo "[pre-push] running npm run test:ci-workflow-contracts..."
+    hook_in_snapshot npm run --silent test:ci-workflow-contracts
+    if command -v actionlint >/dev/null 2>&1; then
+      hook_in_snapshot bash -c 'actionlint -config-file .github/actionlint.yaml .github/workflows/*.yml'
+    else
+      echo "[pre-push] info: actionlint not installed locally (will still run in CI)."
+    fi
+  fi
+  if [ "$run_skip_tests" = "1" ]; then
+    hook_in_snapshot npm run --silent lint:skip-ledger:test
+    hook_in_snapshot npm run --silent lint:skip-ledger
+  fi
+  if [ "$run_spec_tests" = "1" ]; then
+    hook_in_snapshot npm run --silent lint:spec-docs:test
+  fi
+  if [ "$run_uat_tests" = "1" ]; then
+    hook_in_snapshot npm run --silent lint:uat-verdict:test
+  fi
+  if [ "$run_ledger_tests" = "1" ]; then
+    hook_in_snapshot node --test scripts/uat/check-e2e-ledger.test.mjs
+  fi
+  if [ "$run_spec_suite" = "1" ]; then
+    hook_run_spec_suite
+  fi
+  if [ "$run_handbook_lints" = "1" ]; then
+    hook_in_snapshot npm run --silent lint:handbook-baseline
+    hook_in_snapshot npm run --silent lint:handbook-coverage
+    hook_in_snapshot npm run --silent lint:handbook-tool-surface
+    hook_in_snapshot npm run --silent lint:handbook-anchors
+  fi
+  if [ "$run_query_bind_contract" = "1" ]; then
+    hook_in_snapshot npm run --silent lint:query-bind-contract
+  fi
+  rm -rf -- "$HOOK_SNAPSHOT"
+}
 
-if [ "$run_uat_verdict" = "1" ]; then
-  npm run --silent lint:uat-verdict:test
-  npm run --silent lint:uat-verdict
-fi
-
-if [ "$run_handbook_lints" = "1" ]; then
-  npm run --silent lint:handbook-baseline
-  npm run --silent lint:handbook-coverage
-  npm run --silent lint:handbook-tool-surface
-  npm run --silent lint:handbook-anchors
-fi
-
-if [ "$run_query_bind_contract" = "1" ]; then
-  echo "[pre-push] running npm run lint:query-bind-contract..."
-  npm run --silent lint:query-bind-contract
-fi
+# Git supplies one line for each ref being updated. Use the remote tip it
+# reported as the base, even for a non-fast-forward push to another branch.
+while read -r local_ref local_oid remote_ref remote_oid; do
+  case "$local_oid" in
+    *[!0]*) ;;
+    *) continue ;; # Ref deletion has no outgoing tree.
+  esac
+  if ! commit="$(git rev-parse --verify -q "${local_oid}^{commit}")"; then
+    # A tag pointing at a tree or blob does not update a commit.
+    git cat-file -e "$local_oid"
+    continue
+  fi
+  if remote_commit="$(git rev-parse --verify -q "${remote_oid}^{commit}")"; then
+    git diff --name-only --no-renames -z "$remote_commit" "$commit" -- > "$HOOK_PATHS"
+  else
+    # New ref or remote tip absent locally. Check the complete outgoing tree
+    # because no trustworthy diff base is available.
+    git ls-tree --name-only -r -z "$commit" > "$HOOK_PATHS"
+  fi
+  if [ -s "$HOOK_PATHS" ]; then
+    echo "[pre-push] checking $local_ref -> $remote_ref at $commit"
+    check_outgoing_commit "$commit" < /dev/null
+  fi
+done
 
 echo "[pre-push] PASS"

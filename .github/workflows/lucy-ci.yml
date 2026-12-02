@@ -67,10 +67,8 @@ jobs:
       - run: npm run lint:yaml-alias
       - run: npm run lint:skip-ledger
       - run: npm run lint:server-sync-io
-      - run: npm run lint:uat-verdict
       - name: query-bind-contract
         run: npm run lint:query-bind-contract
-      - run: npm run lint:e2e-ledger
       - run: npm run lint:handbook-baseline
       - run: npm run lint:handbook-coverage
       - run: npm run lint:handbook-tool-surface
@@ -81,13 +79,7 @@ jobs:
           if [ ! -f webui/config/access.yaml ]; then
             cp webui/config/access.yaml.example webui/config/access.yaml
           fi
-      - run: npm run lint:spec
-      - run: npm run lint:status-vocab
-      # P1-73 Wave B（SC-15）：status-funnel 经导出入口进 PR CI；与 Wave A 同实现库。
-      # P1-73 v1.1：总账跟进状态 ↔ Spec「阶段」一致性（委托人 2026-11-22 授权 MIG＋lint）。
-      # 全量 lint:spec-docs 另有 prepack 存量红，故取导出入口而非全量（见 test-layers §8）。
-      - run: npm run lint:status-funnel
-      - run: npm run lint:inventory-stage
+      - run: npm run lint:spec-suite
       - run: npm run security:baseline
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -135,7 +127,7 @@ jobs:
           tar -xzf "/tmp/${ARCHIVE}" -C /tmp actionlint
           /tmp/actionlint -color -config-file .github/actionlint.yaml .github/workflows/*.yml
       - name: ShellCheck (error severity on hooks and runtime scripts)
-        run: shellcheck -S error .githooks/pre-commit .githooks/pre-push scripts/hooks/*.sh scripts/runtime/docker-entrypoint.sh scripts/runtime/docker-healthcheck.sh
+        run: shellcheck -S error .githooks/pre-commit .githooks/pre-push .githooks/snapshot.sh scripts/gates/run-spec-suite.sh scripts/hooks/*.sh scripts/runtime/docker-entrypoint.sh scripts/runtime/docker-healthcheck.sh
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
