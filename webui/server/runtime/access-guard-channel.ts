@@ -2,7 +2,7 @@ import type { DurableGuardState, GuardIdentity } from "../access-store/types.js"
 import { stableJson } from "../config-digest.js";
 import { IpcError, type IpcMethodHandler } from "../ipc/uds-provider.js";
 import {
-  AWL_GUARD_SUMMARY_KEY, closeRequestsCoveredByGuard, parseNarrowingGuardFromSummary
+  AWL_GUARD_SUMMARY_KEY, closeRequestsCoveredByGuard, fenceCommittedGuard, parseNarrowingGuardFromSummary
 } from "../proxy/authorization-barrier.js";
 import {
   activeNarrowingGuards, putNarrowingGuard, releaseNarrowingGuard,
@@ -109,6 +109,9 @@ export function createAccessGuardHandlers(options: AccessGuardChannelOptions): R
           return unavailable();
         }
         const current = activeNarrowingGuards().find((guard) => guard.operationId === identity.operationId);
+        if (current && current.writerGeneration === identity.writerGeneration && proven.state === "committed_and_drained") {
+          fenceCommittedGuard(current);
+        }
         if (current && !releaseNarrowingGuard(identity.operationId, identity.writerGeneration)) return unavailable();
         return { status: "released", operationId, writerGeneration, dataPlaneEpoch };
       });

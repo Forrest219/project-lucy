@@ -84,10 +84,30 @@ let allNarrowedAt = 0;
 const agentNarrowedAt = new Map<string, number>();
 const tokenNarrowedAt = new Map<string, number>();
 const inflight = new Set<GuardedRequest>();
+const pendingAdmissions = new Set<AdmissionStamp>();
+
+type AdmissionStamp = { sequence: number; retiredGuards: NarrowingGuard[]; release: () => void };
 
 /** Read this *before* admission; pass it to `beginGuardedRequest`. */
 export function currentAuthorizationSequence(): number {
   return sequence;
+}
+
+/** Keep narrowly scoped retirements while a request is still resolving identity. */
+export function beginAuthorizationAdmission(): AdmissionStamp {
+  const stamp: AdmissionStamp = {
+    sequence,
+    retiredGuards: [],
+    release: () => { pendingAdmissions.delete(stamp); }
+  };
+  pendingAdmissions.add(stamp);
+  return stamp;
+}
+
+/** Call only when the newer policy and downstream cutoff have both been proved. */
+export function fenceCommittedGuard(guard: NarrowingGuard): void {
+  for (const stamp of pendingAdmissions) stamp.retiredGuards.push(guard);
+  for (const request of inflight) request.fence(guard);
 }
 
 function narrowedAfter(agentId: string, tokenHash: string, stamp: number): boolean {
@@ -143,7 +163,8 @@ class GuardedRequest implements BarrierHandle {
     readonly agentId: string,
     readonly tokenHash: string,
     private readonly stamp: number,
-    private readonly res: ServerResponse
+    private readonly res: ServerResponse,
+    private readonly retiredGuards: NarrowingGuard[]
   ) {
     const target = res as unknown as SendMethods;
     this.send = {
@@ -191,7 +212,18 @@ class GuardedRequest implements BarrierHandle {
       if (against === "revoke") return against;
       if (against === "unverified") unverified = true;
     }
+    for (const guard of this.retiredGuards) {
+      const against = this.admissionFor(guard);
+      if (against === "revoke") return against;
+      if (against === "unverified") unverified = true;
+    }
     return unverified ? "unverified" : "allow";
+  }
+
+  fence(guard: NarrowingGuard): void {
+    // Keep scope available until request completion, including when it has not
+    // reached the point where it binds its checked authorization tuple yet.
+    this.retiredGuards.push(guard);
   }
 
   admissionFor(guard: NarrowingGuard): "allow" | "revoke" | "unverified" {
@@ -274,9 +306,11 @@ class GuardedRequest implements BarrierHandle {
  * `stamp` must have been read via `currentAuthorizationSequence()` before the
  * identity it belongs to was resolved.
  */
-export function beginGuardedRequest(subject: BarrierSubject, res: ServerResponse, stamp: number): BarrierHandle {
-  const request = new GuardedRequest(subject.userId, subject.tokenHashPrefix, stamp, res);
+export function beginGuardedRequest(subject: BarrierSubject, res: ServerResponse, stamp: number | AdmissionStamp): BarrierHandle {
+  const request = new GuardedRequest(subject.userId, subject.tokenHashPrefix,
+    typeof stamp === "number" ? stamp : stamp.sequence, res, typeof stamp === "number" ? [] : stamp.retiredGuards);
   inflight.add(request);
+  if (typeof stamp !== "number") stamp.release();
   const release = () => request.release();
   res.once("close", release);
   res.once("finish", release);

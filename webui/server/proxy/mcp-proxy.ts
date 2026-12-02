@@ -27,9 +27,9 @@ import { admitMcpRequest, MCP_UPSTREAM_PATH, type AdmissionAudit, type AdmittedR
 import {
   AUTHORIZATION_REVOKED_DETAIL,
   AuthorizationRevokedError,
+  beginAuthorizationAdmission,
   beginGuardedRequest,
   bindMcpAuthorizationRefs,
-  currentAuthorizationSequence,
   currentBarrierHandle,
   policyScopeUnverifiedBody,
   runWithBarrier
@@ -9811,14 +9811,13 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       return;
     }
     const readWait = createSemanticReadWaitContext(req, res, "");
+    const authorizationStamp = beginAuthorizationAdmission();
+    res.once("close", authorizationStamp.release);
     const handle = async () => {
     try {
       // 宿主 attested 确认：非 tools/call，先于 MCP 准入信封校验。
       if (await handleSourceAmbiguityHostConfirm(req, res, identifyBearer)) return;
 
-      // T04-3: stamp before admission so a narrowing committed while identity
-      // is being resolved still covers this request.
-      const authorizationStamp = currentAuthorizationSequence();
       // ─── Lucy v0.25 / L25-09 S02 / B6 / D3 ────────────────────────────────
       // 入口身份在**准入之前**分配：operation_id / attempt_id / ingress_event_id
       // 同时分配（D3）。被拒绝的请求也有 attempt_id，只是 execution=not_executed。
@@ -9866,7 +9865,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
           return { ok: true };
         }
       });
-      if (!admitted.ok) return;
+      if (!admitted.ok || res.destroyed || res.writableEnded) return;
       const barrier = beginGuardedRequest(admitted.identity, res, authorizationStamp);
       // T07 / Spec §5.1: durable `request_admitted` before any upstream work;
       // content is released only after a durable `response_prepared`.
@@ -9983,7 +9982,11 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     try {
       if (work?.ok) await work.run(handle);
       else await handle();
-    } finally { readWait.close(); }
+    } finally {
+      authorizationStamp.release();
+      res.off("close", authorizationStamp.release);
+      readWait.close();
+    }
   });
 
   return { server, host, port };
