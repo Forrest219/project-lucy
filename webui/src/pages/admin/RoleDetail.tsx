@@ -225,9 +225,12 @@ function copyPredicates(selector: RoleSelectorWithTemplate): RowPolicyPredicateD
   return selector.row_policy.predicates.map((predicate) => ({
     field: String(predicate.field),
     op: predicate.op,
+    // REQ-0172 CR-02 — 回显精确保留：标量类型（number/boolean/string）、字符串空白
+    // 与 in 有序成员原样进草稿，只浅拷贝切断与服务端响应对象的引用共享；
+    // 禁止 String 强转（会把 1/false 变成 "1"/"false"，真实保存时写回错误类型）。
     value: predicate.op === "in"
-      ? (predicate.values ?? []).map((value) => String(value))
-      : String(predicate.value ?? ""),
+      ? [...(predicate.values ?? [])]
+      : (predicate.value ?? ""),
   }));
 }
 
@@ -298,7 +301,13 @@ function expandLegacyPrefixes(detail: RoleDetailType): {
   return { tables, migrated: true, blocked: null };
 }
 
-function initializeDraft(detail: RoleDetailType | null, mode: PageMode): DraftInit {
+/**
+ * 服务端角色详情 → 草稿的真实回显入口。
+ *
+ * 导出给回归测试复用：回显往返测试必须经由它与 serializeDraft，
+ * 不得在测试里平行再实现一份谓词拷贝逻辑。
+ */
+export function initializeDraft(detail: RoleDetailType | null, mode: PageMode): DraftInit {
   if (!detail) {
     // Spec 194 §4.1 — 只有新建模式带默认工具；编辑与复制走各自的初始化。
     // 草稿与基线各拿一份独立副本，默认工具数组不会跨生命周期共享。
@@ -343,14 +352,16 @@ function initializeDraft(detail: RoleDetailType | null, mode: PageMode): DraftIn
 }
 
 /**
- * REQ-0171 T01B — 同一选择器内剥掉 sourceName 后完全相同的内联谓词只写一次。
+ * REQ-0171 T01B / REQ-0172 CR-01 — 同一选择器内剥掉 sourceName 后精确等价的内联谓词只写一次。
  *
- * `groupTableGrants` 让同组每张表各带一份写着自己 sourceName 的谓词副本；
  * HTTP 载荷的谓词语义是「对本选择器内全部 names 生效」（服务端 compileScopedRowGrant
  * 把整份列表套用到每个匹配源），重复副本是纯冗余——AND 幂等，语义不变。
- * 宽角色（如 200 张表共享一条 c0 = 1）若不去重会携带 200 份相同谓词，
- * 行预览与角色 dry-run 会按 names × predicates 展开并触发安全行数上限。
- * eq / in 与取值类型在 JSON 形状上自然区分，去重不改变类型语义；谓词顺序按首次出现保留。
+ *
+ * REQ-0172 起 `groupTableGrants` 直接产出组级单一副本（长度 = P，不带 sourceName），
+ * 本函数降级为防御性兜底：仅当调用方或旧形态再次注入按表复制的 N × P 副本时才实际折叠，
+ * 正常路径下是恒等映射。回归测试直接断言上游原始输出即为单写，不得靠本函数掩盖上游膨胀。
+ * 精确等价键 = 谓词 JSON：eq / in 区分，value / values 的类型与取值按原样比较；
+ * 只折叠完全相同项，谓词顺序按首次出现保留。
  */
 function dedupeInlineRowPolicyPredicates(predicates: RoleRowPolicyPredicate[]): RoleRowPolicyPredicate[] {
   const seen = new Set<string>();
@@ -379,9 +390,16 @@ export function serializeDraft(draft: RolePermissionDraft): RoleWritePayload {
   } else {
     const built = buildTableAllow({ mode: "names", tables: draft.scope.tables });
     const tableSelectors: RoleSelectorPayload[] = (built.tableSelectors ?? []).map((selector) => {
-      const stripped = selector.row_policy?.predicates?.map(({ sourceName: _sourceName, ...predicate }) => predicate as RoleRowPolicyPredicate);
-      // REQ-0171 T01B：同一选择器内只保留去重后的内联谓词；模板引用不受影响。
-      const predicates = stripped ? dedupeInlineRowPolicyPredicates(stripped) : stripped;
+      // REQ-0172 CR-01：上游组级载荷已不带 sourceName；剥离与去重仅作防御性兜底，
+      // 防某条路径再次注入按表复制的旧形态（含伪 sourceName）时发出 N × P 副本。
+      const predicates = selector.row_policy?.predicates
+        ? dedupeInlineRowPolicyPredicates(
+            selector.row_policy.predicates.map((predicate) => {
+              const { sourceName: _legacySourceName, ...clean } = predicate as RoleRowPolicyPredicate & { sourceName?: string };
+              return clean;
+            })
+          )
+        : undefined;
       // P1-1 §3.1：引用形态原样写回——`template` 与内联 `predicates` 可以并存，
       // 只引用模板时 `predicates` 整体缺省（空数组会被服务端判为形状错误）。
       const template = selector.row_policy?.template;

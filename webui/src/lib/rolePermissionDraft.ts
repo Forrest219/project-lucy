@@ -5,7 +5,7 @@
  * 由 server/__tests__/role-permission-draft-parity.test.ts 静态 import 断言。
  */
 
-import type { RoleUserReference } from "./types";
+import type { RoleRowPolicyPredicate, RoleUserReference } from "./types";
 
 // ─── AbsoluteDeny ────────────────────────────────────────────────────────────
 
@@ -91,11 +91,20 @@ export interface PartitionedTools {
   rejected: string[];
 }
 
+/** 行策略谓词标量取值——与服务端 access.yaml 载荷（`RoleRowPolicyPredicate`）同源。 */
+export type RowPolicyPredicateScalar = NonNullable<RoleRowPolicyPredicate["value"]>;
+
 export interface RowPolicyPredicateDraft {
   field: string;
   op: "eq" | "in";
-  /** eq 时为单值，in 时为数组。 */
-  value: string | string[];
+  /**
+   * eq 时为单值标量，in 时为有序标量数组。
+   *
+   * REQ-0172 CR-02 — 回显精确保留服务端读回的标量类型（number/boolean/string）、
+   * 字符串空白与 in 成员顺序；用户真实编辑产生的新值是文本输入的字符串，
+   * 未编辑的谓词成员不得被强转变型。
+   */
+  value: RowPolicyPredicateScalar | RowPolicyPredicateScalar[];
 }
 
 /**
@@ -157,13 +166,17 @@ export interface PermissionImpactSummary {
 export interface RowPolicyReferenceDraft {
   /** 引用的行策略模板名。 */
   template?: string;
-  /** 内联谓词（草稿形态，带 sourceName）。 */
+  /**
+   * REQ-0172 CR-01 — 组级内联谓词，整个选择器只存一份（长度 = 组内互异谓词数 P）。
+   *
+   * 谓词语义是「对本选择器 names[] 内全部表同时生效（同一 AND 分支）」，
+   * 不按表数复制，也不携带伪 sourceName。
+   */
   predicates?: Array<{
-    sourceName: string;
     field: string;
     op: "eq" | "in";
-    value?: string;
-    values?: string[];
+    value?: RowPolicyPredicateScalar;
+    values?: RowPolicyPredicateScalar[];
   }>;
 }
 
@@ -306,7 +319,8 @@ export function deriveConnections(
  * - 同连接 + 同 Schema + 行策略完全相同的表，合并为一个 names selector。
  * - 策略不同的表拆成独立 selector。
  * - 全部行：不写 row_policy，不写 row_access。
- * - 限定行：写 row_access: "scoped" 与 row_policy.predicates（含 sourceName）。
+ * - 限定行：写 row_access: "scoped" 与组级 row_policy.predicates（REQ-0172 CR-01：
+ *   组内谓词是单一副本，长度 = P，不按表数 N × P 复制，也不注入伪 sourceName）。
  *
  * Lucy v0.25 P1-1 §3.1：引用模板的表按**模板名**分组——模板不同的表不能合并，
  * 否则一条选择器只能写一个模板名。分组键因此包含模板名。
@@ -319,6 +333,8 @@ export function groupTableGrants(tables: TableGrant[]): NamesSelectorDraft[] {
 
   for (const table of tables) {
     const template = table.rowPolicyTemplate?.trim() || undefined;
+    // 精确类型/value 等价分组键：field 保留大小写与空白，eq 与 in 按 op 区分，
+    // in 的有序值列表原样进键——值顺序不同、运算或类型不同的表不与它表合并。
     const predicateKey = table.predicates?.length
       ? JSON.stringify(
           table.predicates!.map((p) => ({ field: p.field, op: p.op, value: p.value }))
@@ -349,25 +365,24 @@ export function groupTableGrants(tables: TableGrant[]): NamesSelectorDraft[] {
       };
     }
 
-    // 为每个 table name 展开 predicates（含 sourceName）
-    const predicates: NonNullable<RowPolicyReferenceDraft["predicates"]> = group.names.flatMap((name) =>
-      (group.predicates ?? []).map((p) => {
-        if (p.op === "in") {
-          return {
-            sourceName: name,
-            field: p.field,
-            op: "in" as const,
-            values: Array.isArray(p.value) ? (p.value as string[]) : [p.value as string],
-          };
-        }
+    // REQ-0172 CR-01 — 组级单一副本：谓词对本选择器 names[] 内全部表同时生效，
+    // 禁止 group.names.flatMap(...) 按表数复制 N × P 份，也不再注入伪 sourceName。
+    // 单表特例覆写天然落入独立分组（分组键含精确谓词内容），语义不变。
+    // REQ-0172 CR-02 — 标量取值原样透传（类型/空白/in 顺序零损耗），禁止 String 强转。
+    const predicates: NonNullable<RowPolicyReferenceDraft["predicates"]> = (group.predicates ?? []).map((p) => {
+      if (p.op === "in") {
         return {
-          sourceName: name,
           field: p.field,
-          op: "eq" as const,
-          value: Array.isArray(p.value) ? p.value[0] : (p.value as string),
+          op: "in" as const,
+          values: Array.isArray(p.value) ? [...p.value] : [p.value],
         };
-      })
-    );
+      }
+      return {
+        field: p.field,
+        op: "eq" as const,
+        value: Array.isArray(p.value) ? p.value[0] : p.value,
+      };
+    });
 
     return {
       connection: group.connection,
@@ -486,16 +501,23 @@ export function permissionTableKey(table: Pick<TableGrant, "connection" | "schem
   return `${table.connection}/${table.schema}/${table.name}`;
 }
 
+/**
+ * hash / 影响比较共用的谓词归一化。
+ *
+ * REQ-0172 CR-02 — 保留标量类型：1 与 "1"、false 与 "false" 是不同取值，
+ * 必须计为变更，不得 String 强转抹平；空串过滤只丢 ""，不得误丢 0 / false。
+ * 字符串成员沿用 trim 与空串剔除，in 成员排序去重的语义归一不变。
+ */
 function normalizedPredicate(predicate: RowPolicyPredicateDraft): RowPolicyPredicateDraft {
   const field = predicate.field.trim();
   if (predicate.op === "in") {
     const values = (Array.isArray(predicate.value) ? predicate.value : String(predicate.value).split(","))
-      .map((value) => String(value).trim())
-      .filter(Boolean);
+      .map((value) => (typeof value === "string" ? value.trim() : value))
+      .filter((value) => value !== "");
     return { field, op: "in", value: [...new Set(values)].sort() };
   }
-  const value = Array.isArray(predicate.value) ? String(predicate.value[0] ?? "") : String(predicate.value);
-  return { field, op: "eq", value: value.trim() };
+  const scalar = Array.isArray(predicate.value) ? (predicate.value[0] ?? "") : predicate.value;
+  return { field, op: "eq", value: typeof scalar === "string" ? scalar.trim() : scalar };
 }
 
 export function normalizeRolePermissionDraft(draft: RolePermissionDraft): RolePermissionDraft {
