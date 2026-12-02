@@ -469,9 +469,10 @@ export function extractToolNames(call) {
  * @param {any} payload
  */
 export function measureValuesFromPayload(payload) {
-  const values = {};
+  const values = Object.create(null);
   const add = (name, value) => {
     if (typeof name !== "string" || !name) return;
+    if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) return;
     const n = Number(value);
     if (!Number.isFinite(n)) return;
     const key = name.includes(".") ? name.slice(name.lastIndexOf(".") + 1) : name;
@@ -486,8 +487,22 @@ export function measureValuesFromPayload(payload) {
   } else if (measures && typeof measures === "object") {
     for (const [key, value] of Object.entries(measures)) add(key, value);
   }
+  const headers = Array.isArray(payload?.headers) ? payload.headers : [];
+  const validHeaders = headers.length > 0 &&
+    headers.every((name) => typeof name === "string" && name.trim().length > 0) &&
+    new Set(headers).size === headers.length;
   const rows = Array.isArray(payload?.rows) ? payload.rows : Array.isArray(payload?.data) ? payload.data : [];
   for (const row of rows) {
+    if (Array.isArray(row)) {
+      // KTX Lucy paired shape: values are positional and their names live in
+      // `headers` (e.g. { headers: ["order_count"], rows: [[1000]], ... }).
+      // Reject ambiguous column layouts before mapping values to names.
+      if (!validHeaders || row.length !== headers.length) continue;
+      for (let i = 0; i < row.length; i += 1) {
+        add(headers[i], row[i]);
+      }
+      continue;
+    }
     if (row && typeof row === "object") {
       for (const [key, value] of Object.entries(row)) add(key, value);
     }

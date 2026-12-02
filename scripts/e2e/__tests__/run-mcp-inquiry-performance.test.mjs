@@ -346,6 +346,59 @@ describe("P1-78 Task 3 — deterministic Public MCP journey", () => {
     assert.equal(journey.oracle.status, "mismatched");
   });
 
+  test("a KTX paired headers/rows payload verifies by header name, never by index", async () => {
+    // Real KTX Lucy shape: { headers: ["order_count"], rows: [[1000]], connectionId: "demo-mysql", ... }.
+    const paired = {
+      connectionId: "demo-mysql",
+      headers: ["order_count", "total_sales"],
+      rows: [[1000, 1459476.0953]]
+    };
+    const matched = checkOracleAgainstResult({ oracle: EXACT_ORACLE, payload: paired });
+    assert.equal(matched.status, "matched");
+
+    // A wrong value under the same paired shape still fails.
+    const pairedWrong = { ...paired, rows: [[999, 1]] };
+    assert.equal(checkOracleAgainstResult({ oracle: EXACT_ORACLE, payload: pairedWrong }).status, "mismatched");
+
+    // Missing headers: positional values have no names — unverifiable, never keyed "0".
+    const unnamed = checkOracleAgainstResult({
+      oracle: EXACT_ORACLE,
+      payload: { rows: [[1000, 1459476.0953]] }
+    });
+    assert.equal(unnamed.status, "not_verifiable");
+
+    // Null is not a number: no invented zero, stays unverifiable.
+    const nullValue = checkOracleAgainstResult({
+      oracle: { kind: "exact", ref: EXACT_ORACLE.ref, expect: { order_count: 0 } },
+      payload: { headers: ["order_count"], rows: [[null]] }
+    });
+    assert.equal(nullValue.status, "not_verifiable");
+
+    // Non-string header entries cannot name a column.
+    const badHeaders = checkOracleAgainstResult({
+      oracle: { kind: "exact", ref: EXACT_ORACLE.ref, expect: { order_count: 1000 } },
+      payload: { headers: [null], rows: [[1000]] }
+    });
+    assert.equal(badHeaders.status, "not_verifiable");
+  });
+
+  test("invalid positional columns and nonnumeric values cannot prove an exact oracle", () => {
+    const oracle = { kind: "exact", ref: EXACT_ORACLE.ref, expect: { order_count: 0 } };
+    const payloads = [
+      { headers: ["order_count"], rows: [[false]] },
+      { headers: ["order_count"], rows: [["  "]] },
+      { headers: ["order_count", "total_sales"], rows: [[0]] },
+      { headers: ["order_count", "order_count"], rows: [[0, 9]] },
+      { headers: ["order_count"], rows: [[0, 9]] }
+    ];
+    for (const payload of payloads) {
+      assert.equal(checkOracleAgainstResult({ oracle, payload }).status, "not_verifiable");
+    }
+    assert.equal(checkOracleAgainstResult({
+      oracle, payload: { rows: [{ order_count: "0" }] }
+    }).status, "matched");
+  });
+
   test("a timeout keeps the elapsed time and the attempt", async () => {
     const clock = makeClock();
     const fake = makeFakeMcp({ clock, latencyMs: 5 });
