@@ -1,8 +1,14 @@
 # Changelog
 
-All notable user-visible changes to Lucy ship here. Versions follow `<major>.<minor>.<patch>`; the tagged release line tip is `0.35.0` (`v0.35.0` @ `731bfa00`); subsequent product-line work continues on `lucy-v0.40`.
+All notable user-visible changes to Lucy ship here. Versions follow `<major>.<minor>.<patch>`; the current development line is `0.40.0` (`lucy-v0.40`); prior tagged release is `v0.35.0`.
 
 > Conventions: `**Breaking**` = action required on upgrade; `**Deprecated**` = still works, will be removed; `**Added**` / `**Changed**` / `**Fixed**` are self-describing.
+
+---
+
+## Unreleased — 0.40.0
+
+产品线 `lucy-v0.40`／`VERSION=0.40.0` 开发中捕捉。上一已 tag 产品版本见 `## 0.35.0`／`docs/releases/v0.35.0.json`（scoped Git；无客户交付包）。本线切号后的条目在此累积；**未**开 `v0.40.0` 正式 tag；合入 ≠ 可上线。
 
 ---
 
