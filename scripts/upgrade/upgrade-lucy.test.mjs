@@ -351,3 +351,13 @@ test("upgrade-lucy.sh documents --scale after preserve check", () => {
   const scaleIdx = text.indexOf("maybe_ensure_scale_baseline");
   assert.ok(preserveIdx > 0 && scaleIdx > preserveIdx, "preserve check must run before scale seed");
 });
+
+test("P1-78 PRE runs before image mutation and POST uses the same volume after preserve verification", () => {
+  const script = path.join(repoRoot, "scripts/upgrade/upgrade-lucy.sh");
+  const source = readFileSync(script, "utf8");
+  assert.ok(source.indexOf("  run_mcp_perf_phase pre") < source.indexOf("\nbuild_and_up\n"));
+  assert.ok(source.indexOf("  run_mcp_perf_phase post") > source.indexOf(' verify-snapshot '));
+  assert.match(source, /--instance-id "\$\{instance\}" --candidate-fingerprint "\$\{image\}"/);
+  assert.throws(() => execFileSync("bash", [script, "--fresh", "--mcp-perf"], { stdio: "pipe" }),
+    (error) => error.status === 2 && String(error.stderr).includes("requires a healthy preserved instance"));
+});

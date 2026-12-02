@@ -21,6 +21,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { parse as parseYaml } from "yaml";
 
@@ -746,6 +747,7 @@ export async function runSoakScenario(options = {}) {
     phases = { preparationSeconds: 0, warmupSeconds: 0, cleanupSeconds: 0 },
     chainOptions = null,
     budgets = null,
+    realtime = false,
     lane = "agent"
   } = options;
 
@@ -846,9 +848,15 @@ export async function runSoakScenario(options = {}) {
   }
 
   // 5. arrival plan + arrival-model check ---------------------------------
+  const chainIdentities = new Set(realtime ? (chainOptions?.instances ?? []).map(({ identityId }) => identityId) : []);
   let plan = arrivalPlan;
   if (!plan) {
-    plan = generateArrivalPlan({ arrival, identities, windows: { count: windowCount, seconds: windowSeconds } });
+    plan = generateArrivalPlan({
+      arrival,
+      identities: identities.filter(({ identityId }) => !chainIdentities.has(identityId)),
+      windows: { count: windowCount, seconds: windowSeconds },
+      startAtMs: realtime ? clock.now() : 0
+    });
   }
   const distribution = summarizeArrivalDistribution(plan);
   const effectiveArrival = arrival ?? plan?.arrivalModel ?? null;
@@ -896,11 +904,20 @@ export async function runSoakScenario(options = {}) {
   let undispatchedCount = 0;
   let unfinishedCount = 0;
   const startAtMs = plan.startAtMs ?? 0;
+  const deadlineMs = startAtMs + effectiveWindowSeconds * 1000;
+  const activeIdentities = new Set();
 
-  for (const arrivalEntry of plan.arrivals) {
+  if (!sessionFactory || typeof turnExecutor !== "function") {
+    return blocked("execution_engine_missing", [
+      "SOAK execution requires an injected session factory and turn executor"
+    ], { runId, effectiveWindowSeconds, identityCount });
+  }
+
+  const dispatchArrival = async (arrivalEntry) => {
     const offeredAtMs = arrivalEntry.offeredAtMs;
     const nextFreeAt = identityNextFreeAt.get(arrivalEntry.identityId);
-    const dispatchedAtMs = nextFreeAt == null ? offeredAtMs : Math.max(offeredAtMs, nextFreeAt);
+    if (realtime) await sleep(Math.max(0, offeredAtMs - clock.now()));
+    const dispatchedAtMs = realtime ? clock.now() : Math.max(offeredAtMs, nextFreeAt ?? offeredAtMs);
     const dispatchLagMs = dispatchedAtMs - offeredAtMs;
     const base = {
       scenarioId: SOAK_SCENARIO_ID,
@@ -918,22 +935,22 @@ export async function runSoakScenario(options = {}) {
       timedOut: false,
       dispatched: false
     };
-    if (dispatchLagMs > maxDispatchLagMs) {
+    const missed = realtime
+      ? activeIdentities.has(arrivalEntry.identityId) || dispatchedAtMs >= deadlineMs
+      : dispatchLagMs > maxDispatchLagMs;
+    if (missed) {
       undispatchedCount += 1;
       turns.push({ ...base, outcome: "not_dispatched" });
-      continue;
+      return;
     }
-    if (!sessionFactory || typeof turnExecutor !== "function") {
-      return blocked("execution_engine_missing", [
-        "SOAK execution requires an injected session factory and turn executor; the real execution path is not run by this module"
-      ], { runId, effectiveWindowSeconds, identityCount });
-    }
-    if (!sessions.has(arrivalEntry.identityId)) {
-      sessions.set(arrivalEntry.identityId, await sessionFactory(arrivalEntry.identityId));
-    }
-    const session = sessions.get(arrivalEntry.identityId);
+    activeIdentities.add(arrivalEntry.identityId);
+    let session;
     let result;
     try {
+      if (!sessions.has(arrivalEntry.identityId)) {
+        sessions.set(arrivalEntry.identityId, await sessionFactory(arrivalEntry.identityId));
+      }
+      session = sessions.get(arrivalEntry.identityId);
       result = await turnExecutor({
         scenarioId: SOAK_SCENARIO_ID,
         runId,
@@ -944,11 +961,14 @@ export async function runSoakScenario(options = {}) {
         windowIndex: arrivalEntry.windowIndex,
         offeredAtMs,
         dispatchedAtMs,
+        deadlineMs: realtime ? deadlineMs + drainMs : null,
         session,
         clock
       });
     } catch (error) {
       result = { outcome: "crash", error: error instanceof Error ? error.message : String(error) };
+    } finally {
+      activeIdentities.delete(arrivalEntry.identityId);
     }
     const reported = finiteOrNull(result?.wallClockMs ?? result?.turnWallClockMs);
     const wallClockMs = reported ?? Math.max(0, clock.now() - dispatchedAtMs);
@@ -968,6 +988,23 @@ export async function runSoakScenario(options = {}) {
       processId: result?.processId ?? session?.processId ?? null,
       hostSessionId: result?.hostSessionId ?? session?.hostSessionId ?? null
     });
+  };
+
+  let chainResult = null;
+  if (realtime) {
+    // Reserve the selected identities for their own long-lived chains. This keeps
+    // the host capped at 50 identities and avoids interleaving unrelated prompts.
+    const executeChains = chainOptions
+      ? executeChainInstances({ ...chainOptions, runId, clock, deadlineMs, parallel: true })
+      : Promise.resolve(null);
+    [chainResult] = await Promise.all([
+      executeChains,
+      Promise.all(plan.arrivals.map(dispatchArrival)),
+      sleep(Math.max(0, deadlineMs - clock.now()))
+    ]);
+    turns.sort((a, b) => a.offeredAtMs - b.offeredAtMs || a.attemptId.localeCompare(b.attemptId));
+  } else {
+    for (const entry of plan.arrivals) await dispatchArrival(entry);
   }
 
   // 7. window statistics + D23 judgment ------------------------------------
@@ -1003,7 +1040,8 @@ export async function runSoakScenario(options = {}) {
   }
   const identitiesWithoutTurn = identities
     .map((identity) => identity?.identityId)
-    .filter((identityId) => !turns.some((turn) => turn.identityId === identityId && turn.dispatched !== false));
+    .filter((identityId) => !turns.some((turn) => turn.identityId === identityId && turn.dispatched !== false)
+      && !chainResult?.chains.some((chain) => chain.identityId === identityId && chain.turns.length));
   if (identitiesWithoutTurn.length) {
     reasons.push(
       `${identitiesWithoutTurn.length} identity/identities completed no turn inside the effective window (every identity must complete at least one round)`
@@ -1015,8 +1053,7 @@ export async function runSoakScenario(options = {}) {
   // scenario (D20 reuse); a chain defect must not silently turn a SOAK
   // window verdict into something it is not, so the chain judgement is
   // reported next to the SOAK verdict instead of being merged into it.
-  let chainResult = null;
-  if (chainOptions) {
+  if (chainOptions && !realtime) {
     const chainInstances =
       chainOptions.instances ??
       (chainOptions.identities ? planChainInstances({ pack: chainOptions.pack, identities: chainOptions.identities, runId }).instances : []);
@@ -1048,6 +1085,8 @@ export async function runSoakScenario(options = {}) {
       cleanupSeconds: phases?.cleanupSeconds ?? 0
     },
     identityCount,
+    startedAtMs: startAtMs,
+    finishedAtMs: realtime ? clock.now() : null,
     identityIds: identities.map((identity) => identity?.identityId),
     arrivalModel: plan.arrivalModel,
     arrivalDistribution: distribution,
@@ -1191,6 +1230,16 @@ export function planChainInstances({ pack, identities = [], runId = null } = {})
  * chain instance may only be executed once (the registry rejects the second
  * attempt before it runs).
  */
+export function selectChainInstances(instances, limit) {
+  const firstByRole = new Map();
+  for (const instance of instances) {
+    if (!firstByRole.has(instance.roleClass)) firstByRole.set(instance.roleClass, instance);
+  }
+  const first = new Set(firstByRole.values());
+  return [...first, ...instances.filter((instance) => !first.has(instance))]
+    .slice(0, Math.max(limit, first.size));
+}
+
 export async function executeChainInstances({
   pack = null,
   instances = [],
@@ -1202,6 +1251,8 @@ export async function executeChainInstances({
   clock = defaultClock(),
   registry = createChainInstanceRegistry(),
   expectedPackDigest = null,
+  deadlineMs = null,
+  parallel = false,
   minTotalTurns = LONG_FOLLOW_MIN_TOTAL_TURNS,
   minRatio = LONG_FOLLOW_CHAIN_RATIO,
   hostSupportsMultiTurn = true
@@ -1229,49 +1280,47 @@ export async function executeChainInstances({
     };
   }
 
-  const byFirstOfRole = [];
-  const seenRoles = new Set();
-  for (const inst of instances) {
-    if (!seenRoles.has(inst.roleClass)) {
-      seenRoles.add(inst.roleClass);
-      byFirstOfRole.push(inst);
-    }
-  }
   // 链实例选取：比例下限（ceil(0.1×N)）之外，**出现过的每个角色类至少覆盖 1 个
   // 实例**（fixtures §9.1：50 身份档覆盖 lucy_admin／受限 A／受限 B 各至少 1 个）；
   // 专项小档（N=5）同理——只跑 1 个 admin 链不满足覆盖要求。
-  const selected = [...byFirstOfRole, ...instances.filter((i) => !byFirstOfRole.includes(i))]
-    .slice(0, Math.max(limit, seenRoles.size));
-  for (const instance of selected) {
+  const selected = selectChainInstances(instances, limit);
+  const execute = async (instance) => {
     const registration = registry.register(instance.templateId, instance.identityId, runId);
     if (!registration.accepted) {
       rejected += 1;
       reasons.push(
         `chain instance ${registration.key} was executed twice in the same run; a chain instance may only run once (D20)`
       );
-      continue;
+      return null;
     }
     const template = cases.find((chain) => chain?.id === instance.templateId);
     if (!template) {
       reasons.push(`chain template ${instance.templateId} is not part of the loaded question pack`);
-      continue;
+      return null;
     }
     const mapped = mapOwnerBudgetClass(template.budgetClass);
     if (!mapped.ok) {
       reasons.push(`${instance.chainId}: ${mapped.problems.join("; ")}`);
-      continue;
+      return null;
     }
     if (!sessionFactory || typeof turnExecutor !== "function") {
       reasons.push(`${instance.chainId}: chain execution requires an injected session factory and turn executor`);
-      continue;
+      return null;
     }
-    const session = await sessionFactory(instance.identityId);
+    let session;
+    try {
+      session = await sessionFactory(instance.identityId);
+    } catch {
+      reasons.push(`${instance.chainId}: host session could not be opened`);
+      return null;
+    }
     if (session?.supportsMultiTurn === false) {
       reasons.push(`${instance.chainId}: host session does not support multi-turn follow-ups (D19)`);
-      continue;
+      return null;
     }
     const turns = [];
     for (const turn of template.turns ?? []) {
+      if (deadlineMs != null && clock.now() >= deadlineMs) break;
       let result;
       try {
         result = await turnExecutor({
@@ -1286,6 +1335,7 @@ export async function executeChainInstances({
           question: turn.text,
           oracle: turn.oracle,
           budgetClass: mapped.budgetClass,
+          deadlineMs,
           session,
           clock
         });
@@ -1302,7 +1352,7 @@ export async function executeChainInstances({
         turnIndex: Number.isInteger(result?.turnIndex) ? result.turnIndex : turn.turnIndex,
         processId: result?.processId ?? session?.processId ?? null,
         hostSessionId: result?.hostSessionId ?? session?.hostSessionId ?? null,
-        outcome: result?.outcome ?? "correct",
+        outcome: result?.outcome ?? "missing_evidence",
         wallClockMs,
         budgetClass: mapped.budgetClass,
         cacheState: "warm",
@@ -1312,7 +1362,8 @@ export async function executeChainInstances({
         oracleReason: result?.oracleReason ?? null
       });
     }
-    chains.push({
+    executed += 1;
+    return {
       chainId: instance.chainId,
       templateId: instance.templateId,
       identityId: instance.identityId,
@@ -1322,8 +1373,15 @@ export async function executeChainInstances({
       processId: session?.processId ?? null,
       hostSessionId: session?.hostSessionId ?? null,
       turns
-    });
-    executed += 1;
+    };
+  };
+  if (parallel) {
+    chains.push(...(await Promise.all(selected.map(execute))).filter(Boolean));
+  } else {
+    for (const instance of selected) {
+      const chain = await execute(instance);
+      if (chain) chains.push(chain);
+    }
   }
 
   const judgement = judgeLongFollowChains(chains, {

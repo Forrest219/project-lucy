@@ -835,6 +835,7 @@ export async function runSoakLongFollowLane(options, deps = {}) {
       sessionFactory: deps.sessionFactory ?? null,
       turnExecutor: deps.turnExecutor ?? null,
       clock: deps.clock ?? undefined,
+      realtime: deps.realtime ?? false,
       hostSupportsMultiTurn: deps.hostSupportsMultiTurn ?? true,
       hostConcurrencyQuota: deps.hostConcurrencyQuota ?? null,
       chainOptions: deps.chainOptions ?? null,
@@ -998,7 +999,10 @@ export async function executeScenarioGroup({
   const isRetryable = (journey) =>
     journey?.outcome === "timeout" || journey?.errorClass === "transport_error";
 
-  const tokenPool = resolveConcurrencyTokenPool(options, env);
+  const tokenPool = deps.concurrencyTokens ?? resolveConcurrencyTokenPool(options, env);
+  if (lanes > 1 && deps.concurrencyTokens && new Set(tokenPool).size < lanes) {
+    return { attempts, controlAttempts, concurrency, problems: [`${plan.scenarioId}: ${lanes} distinct fixture tokens required`] };
+  }
   const runLane = async (laneIndex, attemptIndex) => {
     const planItemId = `${runId}-${plan.scenarioId}-${String(attemptIndex + 1).padStart(4, "0")}`;
     const maxRetries = Math.max(0, Number(deps.maxRetries ?? 0));
@@ -1350,6 +1354,7 @@ export async function runMcpInquiryPerformance(options, deps = {}) {
       runId,
       digests: scenarioDigests,
       options,
+      env: deps.env ?? process.env,
       deps
     });
     problems.push(...result.problems);

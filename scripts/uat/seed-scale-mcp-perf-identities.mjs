@@ -150,17 +150,21 @@ function genPerfRoleYaml(roleId) {
   return lines.join("\n");
 }
 
-function genPerfAgentYaml(n) {
-  const id = String(n).padStart(3, "0");
-  const agentId = `uat_perf_${id}`;
+function roleForIdentity(n) {
   // 001..ADMIN_MIN → lucy_admin（全局对账）；最后一个 → lucy_ops_reader
   // （Spec 149 §6：lucy-ops 只认显式角色，admin 通配不含它，跨连接查询用本身份）；
   // 其余 → 受限角色组交替。
-  const role = n <= ADMIN_MIN
+  return n <= ADMIN_MIN
     ? "lucy_admin"
     : n === WANT_IDENTITIES
       ? "lucy_ops_reader"
       : RESTRICTED_ROLES[(n - ADMIN_MIN - 1) % RESTRICTED_ROLES.length];
+}
+
+function genPerfAgentYaml(n) {
+  const id = String(n).padStart(3, "0");
+  const agentId = `uat_perf_${id}`;
+  const role = roleForIdentity(n);
   const lines = [];
   lines.push(`  - id: ${agentId}`);
   lines.push(`    name: UAT MCP-PERF Agent ${id}`);
@@ -176,12 +180,14 @@ function genPerfAgentYaml(n) {
 
 function writeTokenFile() {
   const tokens = {};
+  const identities = [];
   for (let n = 1; n <= WANT_IDENTITIES; n++) {
     const agentId = `uat_perf_${String(n).padStart(3, "0")}`;
     tokens[agentId] = tokenPlain(agentId, "perf1");
+    identities.push({ identityId: agentId, role: roleForIdentity(n) });
   }
   mkdirSync(path.dirname(TOKEN_FILE), { recursive: true, mode: 0o700 });
-  writeFileSync(TOKEN_FILE, JSON.stringify({ tokens }, null, 2) + "\n", { mode: 0o600 });
+  writeFileSync(TOKEN_FILE, JSON.stringify({ tokens, identities }, null, 2) + "\n", { mode: 0o600 });
   chmodSync(TOKEN_FILE, 0o600);
   console.log(`[seed-mcp-perf] Token 文件已写入 ${TOKEN_FILE}（0600，${Object.keys(tokens).length} 条）`);
 }

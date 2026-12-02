@@ -1243,3 +1243,109 @@ describe("P1-78 Task 3 — evidence contract", () => {
     assert.ok(record.missingReasons);
   });
 });
+
+describe("P1-78 formal flow", () => {
+  test("the formal matrix shares one run ID and judges the SOAK chains without a second host execution", async () => {
+    const { buildFormalRoster, runFormalPerformance } = await import("../run-mcp-inquiry-performance-formal.mjs");
+    const { runSoakLongFollowLane } = await import("../run-mcp-inquiry-performance.mjs");
+    const compat = { COMPAT_TOKEN_READONLY: "fixture-compat-distinct" };
+    const perf = { tokens: {}, identities: [] };
+    for (let index = 1; index <= 50; index++) {
+      const identityId = `uat_perf_${String(index).padStart(3, "0")}`;
+      const role = index < 3 ? "lucy_admin" : index === 50 ? "lucy_ops_reader"
+        : index % 2 ? "uat_perf_role_a" : "uat_perf_role_b";
+      perf.tokens[identityId] = `fixture-${index}`;
+      perf.identities.push({ identityId, role });
+    }
+    const roster = buildFormalRoster(perf, compat);
+    assert.equal(roster.identities.length, 50);
+    assert.equal(new Set(roster.concurrencyTokens).size, 50);
+    assert.throws(() => buildFormalRoster(perf, { COMPAT_TOKEN_READONLY: "fixture-1" }), /distinct/);
+    const contract = parse(readFileSync(CONTRACT_PATH, "utf8"));
+    const questionBank = parse(readFileSync(QUESTION_BANK_PATH, "utf8"));
+    const options = parseCli(["--trigger", "nightly"]).options;
+    const runId = "mip-formal-fixture";
+    const stages = [];
+    const result = await runFormalPerformance({
+      runId, contract, questionBank, options, baseline: null, host: {}, roster, compat,
+      executor: { turnExecutor: () => assert.fail("no second host call during reuse") },
+      fingerprints: { environmentFingerprint: "formal-fixture" }, candidateFingerprint: "fixture",
+      env: { MIP_HOST_CONCURRENCY: "50", MIP_SCALE_PROFILE_SATISFIED: "1" }
+    }, {
+      async runMcp(received, deps) {
+        stages.push("mcp");
+        assert.equal(received.trigger, "nightly");
+        assert.equal(deps.runId, runId);
+        assert.equal(deps.concurrencyTokens.length, 50);
+        return { attempts: [], status: "SEED_ONLY", reasons: [] };
+      },
+      async runAgent(received) {
+        stages.push("agent");
+        assert.equal(received.runId, runId);
+        assert.equal(received.contract.scenarios.some(({ scenarioId }) => scenarioId === "SOAK"), false);
+        assert.equal(received.tokenForCase(questionBank.cases.find(({ id }) => id === "QB-BIZ-01")), compat.COMPAT_TOKEN_READONLY);
+        assert.notEqual(received.tokenForIdentity("uat_perf_001"), received.tokenForIdentity("uat_perf_002"));
+        return { attempts: [{ lane: "agent", scenarioId: "SIMPLE_WARM", attemptId: "a1" }], status: "PASS", reasons: [], judgeInput: { groups: [] } };
+      },
+      async runPressure(received, deps) {
+        stages.push(received.trigger);
+        assert.equal(deps.runId, runId);
+        if (received.trigger === "soak") {
+          assert.equal(deps.realtime, true);
+          assert.equal(deps.chainOptions.instances.length, 5);
+          assert.equal(deps.chainOptions.plannedChainCount, 50);
+          return { status: "SEED_ONLY", reasons: [], soak: {
+            chains: deps.chainOptions.instances.map((instance) => ({
+              ...instance, packDigest: deps.chainOptions.expectedPackDigest, processId: 10,
+              hostSessionId: `session-${instance.identityId}`,
+              turns: Array.from({ length: 21 }, (_, turnIndex) => ({ turnIndex: turnIndex + 1, processId: 10,
+                hostSessionId: `session-${instance.identityId}`, wallClockMs: 1000, outcome: "correct", budgetClass: "simple" }))
+            }))
+          } };
+        }
+        assert.equal(deps.reuseChains.chains.length, 5);
+        assert.equal(deps.sessionFactory, undefined);
+        return runSoakLongFollowLane(received, deps);
+      }
+    });
+    assert.deepEqual(stages, ["mcp", "agent", "soak", "long_follow"]);
+    assert.equal(result.longFollow.longFollow.reused, true);
+    assert.deepEqual(result.longFollow.longFollow.chains, result.soak.soak.chains);
+    assert.equal(result.status, "SEED_ONLY");
+    assert.equal(result.attempts[0].scenarioId, "SIMPLE_WARM::agent");
+  });
+
+  test("the host stream keeps real Lucy tool receipts apart from answer tokens", async () => {
+    const { parseFormalHostEvent } = await import("../run-mcp-inquiry-performance-formal.mjs");
+    assert.deepEqual(parseFormalHostEvent(JSON.stringify({ type: "assistant", message: { content: [
+      { type: "tool_use", name: "mcp__lucy__lucy_query", id: "one" },
+      { type: "tool_use", name: "Read", id: "local" }
+    ] } })), [{ type: "tool", name: "mcp__lucy__lucy_query", hostToolId: "one" }]);
+    assert.deepEqual(parseFormalHostEvent(JSON.stringify({ type: "user", message: { content: [
+      { type: "tool_result", tool_use_id: "one", content: "fixture result" },
+      { type: "tool_result", tool_use_id: "bad", is_error: true }
+    ] } })), [{ type: "tool_result", hostToolId: "one", result: "fixture result" }]);
+    assert.deepEqual(parseFormalHostEvent(JSON.stringify({ type: "stream_event", event: { delta: { type: "text_delta", text: "done" } } })), { type: "delta" });
+  });
+
+  test("upgrade pressure detects regressions and blocks missing lanes", async () => {
+    const { compareUpgradePressure, readUpgradePre } = await import("../run-mcp-inquiry-performance-formal.mjs");
+    const sample = (wallClockMs) => ({ outcome: "correct", wallClockMs, budgetClass: "simple" });
+    const report = (ms) => ({
+      soak: { windowRecords: [{ windowIndex: 0, turns: Array.from({ length: 21 }, () => sample(ms)) }] },
+      longFollow: { chains: [{ templateId: "template", identityId: "identity", turns: Array.from({ length: 21 }, () => sample(ms)) }] }
+    });
+    assert.equal(compareUpgradePressure(report(1000), report(1200)).verdict, "PASS");
+    assert.equal(compareUpgradePressure(report(1000), report(4000)).verdict, "FAIL");
+    assert.equal(compareUpgradePressure(report(1000), {}).verdict, "BLOCKED");
+    const dir = mkdtempSync(path.join(os.tmpdir(), "mip-upgrade-guard-"));
+    try {
+      writeFileSync(path.join(dir, "pre.json"), JSON.stringify({
+        trigger: "upgrade-pre", status: "SEED_ONLY", runId: "mip-fixture", fingerprints: { instance: "first" }
+      }));
+      assert.throws(() => readUpgradePre(dir, { instance: "second" }), /same preserved instance/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

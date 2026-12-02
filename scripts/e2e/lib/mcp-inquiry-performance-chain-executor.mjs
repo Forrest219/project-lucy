@@ -21,9 +21,9 @@ import process from "node:process";
 
 
 const TOKEN_ENV = "LUCY_E2E_TOKEN";
-const DEFAULT_BINARY = process.env.MIP_CHAIN_HOST_BIN || "/Users/zhangxingchen/.local/bin/kscc";
+const DEFAULT_BINARY = process.env.MIP_CHAIN_HOST_BIN || "claude";
 
-function writeMcpConfig(workDir, mcpUrl) {
+export function writeMcpConfig(workDir, mcpUrl) {
   const dir = path.join(workDir, "chain-mcp");
   mkdirSync(dir, { recursive: true });
   const config = {
@@ -31,7 +31,7 @@ function writeMcpConfig(workDir, mcpUrl) {
       lucy: {
         type: "http",
         url: mcpUrl,
-        headers: { Authorization: `Bearer \${env:${TOKEN_ENV}}` }
+        headers: { Authorization: `Bearer \${${TOKEN_ENV}}` }
       }
     }
   };
@@ -54,7 +54,8 @@ function createHostSession({ identityId, workDir, mcpUrl, token, binaryPath, mod
     "--verbose",
     "--mcp-config", mcpConfigPath,
     "--strict-mcp-config",
-    "--permission-mode", "bypassPermissions",
+    "--tools", "",
+    "--allowedTools", "mcp__lucy__*",
     "--max-turns", String(maxTurns)
   ];
   if (model) args.push("--model", model);
@@ -68,6 +69,7 @@ function createHostSession({ identityId, workDir, mcpUrl, token, binaryPath, mod
     identityId,
     processId: child.pid,
     hostSessionId: null,
+    model: null,
     supportsMultiTurn: true,
     closed: false,
     queue: Promise.resolve(),
@@ -79,6 +81,8 @@ function createHostSession({ identityId, workDir, mcpUrl, token, binaryPath, mod
 
   const handleEvent = (event) => {
     if (event.session_id && !state.hostSessionId) state.hostSessionId = event.session_id;
+    const observedModel = event.type === "system" && event.subtype === "init" ? event.model : event.message?.model;
+    if (observedModel) state.model = observedModel;
     if (event.type === "user" && event.message?.content) {
       // tool results stream back as user-role messages; keep them for oracle checks.
       const content = Array.isArray(event.message.content) ? event.message.content : [];
@@ -96,6 +100,7 @@ function createHostSession({ identityId, workDir, mcpUrl, token, binaryPath, mod
           finalAnswer: text,
           toolResults: state.toolResults,
           sessionId: state.hostSessionId,
+          model: state.model,
           ok: event.is_error !== true
         });
         state.toolResults = [];
@@ -147,7 +152,7 @@ function createHostSession({ identityId, workDir, mcpUrl, token, binaryPath, mod
   child.stderr.on("data", (chunk) => {
     state.stderrTail = `${state.stderrTail}${chunk}`.slice(-2000);
   });
-  child.on("close", () => {
+  const onClose = () => {
     state.closed = true;
     const pending = state.pending;
     state.pending = null;
@@ -155,7 +160,10 @@ function createHostSession({ identityId, workDir, mcpUrl, token, binaryPath, mod
       clearTimeout(pending.timer);
       pending.resolve({ finalAnswer: "", toolResults: [], sessionId: state.hostSessionId, ok: false, crashed: true });
     }
-  });
+  };
+  child.once("error", onClose);
+  child.once("close", onClose);
+  child.stdin.on("error", onClose);
 
   const ask = (question, timeoutMs) => new Promise((resolve) => {
     if (state.closed) {
@@ -164,8 +172,10 @@ function createHostSession({ identityId, workDir, mcpUrl, token, binaryPath, mod
     }
     const timer = setTimeout(() => {
       state.pending = null;
+      state.closed = true;
+      child.kill("SIGTERM");
       resolve({ finalAnswer: "", toolResults: state.toolResults, sessionId: state.hostSessionId, ok: false, timedOut: true });
-    }, Math.max(1_000, timeoutMs));
+    }, Math.max(1, timeoutMs));
     state.pending = { resolve, timer };
     child.stdin.write(`${JSON.stringify({
       type: "user",
@@ -226,13 +236,18 @@ export function createChainSessionExecutor({
   const turnExecutor = async (ctx) => {
     const startedAt = now();
     const session = sessions.get(ctx.identityId);
-    if (!session) {
+    if (!session || typeof ctx.question !== "string" || !ctx.question.trim()) {
       return { outcome: "crash", wallClockMs: 0, turnIndex: ctx.turnIndex, processId: null, hostSessionId: null };
     }
-    const answer = await session.ask(ctx.question, turnTimeoutMs);
+    const timeout = ctx.deadlineMs == null ? turnTimeoutMs : Math.min(turnTimeoutMs, ctx.deadlineMs - startedAt);
+    const answer = await session.ask(ctx.question, timeout);
     const wallClockMs = now() - startedAt;
-    const check = answer.finalAnswer
-      ? checkTurnOracle(ctx.oracle, answer.finalAnswer, answer.toolResults)
+    const check = model && answer.model && model !== answer.model
+      ? { verdict: "unknown", reason: "real host model differs from the fixed fingerprint" }
+      : answer.ok && answer.finalAnswer
+      ? (ctx.scenarioId === "SOAK" || ctx.turnIndex === 0) && !answer.toolResults.length
+        ? { verdict: "unknown", reason: "no real MCP tool result for the question" }
+        : checkTurnOracle(ctx.oracle, answer.finalAnswer)
       : { verdict: "wrong", reason: answer.timedOut ? "turn timed out" : "no final answer to check" };
     const outcome = check.verdict === "correct"
       ? "correct"
@@ -240,7 +255,7 @@ export function createChainSessionExecutor({
         ? "timeout"
         : answer.crashed
           ? "crash"
-          : "wrong_answer";
+          : check.verdict === "unknown" ? "missing_evidence" : "wrong_answer";
     return {
       outcome,
       wallClockMs,
@@ -431,9 +446,11 @@ function checkLenientTurnOracle(kind, expect, text, toolResults) {
   const numbers = extractNumbers(text);
   const strings = [text, ...toolResults.map((t) => JSON.stringify(t ?? {}))];
   const missing = [];
+  let checked = 0;
   for (const [key, value] of Object.entries(expect)) {
     if (NON_EXACT_META_KEYS.has(key)) continue;
     if (/Vocabulary$/.test(key) && Array.isArray(value)) {
+      checked += value.filter((term) => typeof term === "string" && term.trim() !== "").length;
       const absent = value.filter(
         (term) => typeof term === "string" && term.trim() !== "" &&
           !strings.some((s) => String(s).replace(/\s+/g, "").toLowerCase().includes(term.replace(/\s+/g, "").toLowerCase()))
@@ -443,6 +460,7 @@ function checkLenientTurnOracle(kind, expect, text, toolResults) {
     }
     if (NUMERIC_META_KEYS.has(key) || /_tolerance$/.test(key)) continue;
     if (typeof value === "number") {
+      checked += 1;
       if (!valueMatchesTolerant(value, numbers, strings)) missing.push(`${key}=${value}`);
       continue;
     }
@@ -450,6 +468,7 @@ function checkLenientTurnOracle(kind, expect, text, toolResults) {
     if (typeof value === "string") {
       const needle = value.replace(/\s+/g, "");
       if (needle === "") continue;
+      checked += 1;
       if (!strings.some((s) => String(s).replace(/\s+/g, "").toLowerCase().includes(needle.toLowerCase()))) {
         missing.push(`${key}=${value}`);
       }
@@ -457,6 +476,7 @@ function checkLenientTurnOracle(kind, expect, text, toolResults) {
     }
     // arrays / objects（groupBy、filters、join 域列表等）是口径声明，宽松核验不逐项核对
   }
+  if (checked === 0) return { verdict: "unknown", reason: "oracle carries no machine-checkable expected value" };
   if (missing.length === 0) return { verdict: "correct", reason: "all anchored values present" };
   return { verdict: "wrong", reason: `${kind} turn missing expected value(s): ${missing.join(", ")}` };
 }

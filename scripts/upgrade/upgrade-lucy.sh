@@ -15,6 +15,7 @@ NO_CACHE=0
 BACKUP_DIR=""
 SKIP_HEALTH=0
 SKIP_PRESERVE_CHECK=0
+MCP_PERF=0
 SERVICE="lucy"
 
 usage() {
@@ -33,6 +34,7 @@ Options:
       --backup-dir DIR      Tar backup of /data/lucy before upgrade (named volume only)
       --skip-health         Skip post-upgrade /api/health wait
       --skip-preserve-check Skip before/after preserve marker verification
+      --mcp-perf            Capture P1-78 formal PRE/POST on an existing MCP-PERF UAT stack
   -h, --help                Show this help
 
 MCP compatibility (P1-53, optional; default off):
@@ -84,6 +86,10 @@ while [[ $# -gt 0 ]]; do
       SKIP_PRESERVE_CHECK=1
       shift
       ;;
+    --mcp-perf)
+      MCP_PERF=1
+      shift
+      ;;
     -h|--help)
       usage
       exit 0
@@ -95,6 +101,11 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
+
+if [[ "${MCP_PERF}" -eq 1 && ( "${FRESH}" -eq 1 || "${SKIP_HEALTH}" -eq 1 ) ]]; then
+  echo "error: --mcp-perf requires a healthy preserved instance" >&2
+  exit 2
+fi
 
 case "${BUILDX_BUILDER:-}" in
   lucy-amd64|lucy-builder)
@@ -320,6 +331,39 @@ wait_for_health() {
   ' "${url}"
 }
 
+# P1-78 is an explicit UAT option on the existing in-place Docker upgrade.
+# Preserve the exact fixture volume and public endpoint across both phases.
+run_mcp_perf_phase() {
+  local phase="$1" lucy db published port image instance
+  lucy="$("${COMPOSE[@]}" ps -q "${SERVICE}")"
+  db="$("${COMPOSE[@]}" ps -q demo-db)"
+  published="$("${COMPOSE[@]}" port "${SERVICE}" 7879)"
+  port="${published##*:}"
+  if [[ -z "${lucy}" || -z "${db}" || ! "${port}" =~ ^[0-9]+$ ]]; then
+    echo "[lucy-upgrade] mcp-perf: running Lucy, demo-db and the public MCP port are required" >&2
+    return 2
+  fi
+  image="$(docker inspect -f '{{.Image}}' "${lucy}")"
+  instance="$(docker volume inspect -f '{{.Name}}@{{.CreatedAt}}' "${VOLUME_FULL}")"
+  UAT_LUCY_CONTAINER="${lucy}" UAT_DEMO_DB_CONTAINER="${db}" \
+    node "${ROOT}/scripts/uat/check-uat-scale-baseline.mjs" --profile mcp-perf
+  echo "[lucy-upgrade] mcp-perf: ${phase} evidence=${MCP_PERF_EVIDENCE}"
+  LUCY_MCP_URL="http://127.0.0.1:${port}/mcp" MIP_SCALE_PROFILE_SATISFIED=1 \
+    node "${ROOT}/scripts/e2e/run-mcp-inquiry-performance-formal.mjs" \
+    --trigger "upgrade-${phase}" --instance-id "${instance}" --candidate-fingerprint "${image}" \
+    --evidence-dir "${MCP_PERF_EVIDENCE}"
+}
+
+if [[ "${MCP_PERF}" -eq 1 ]]; then
+  if [[ "${VOLUME_KIND}" != "named" ]]; then
+    echo "[lucy-upgrade] mcp-perf: the isolated MCP-PERF stack requires its named fixture volume" >&2
+    exit 2
+  fi
+  mkdir -p "${ROOT}/inbox"
+  MCP_PERF_EVIDENCE="$(mktemp -d "${ROOT}/inbox/mip-upgrade.XXXXXX")"
+  run_mcp_perf_phase pre
+fi
+
 BEFORE_SNAPSHOT=""
 if [[ "${FRESH}" -eq 0 && "${SKIP_PRESERVE_CHECK}" -eq 0 && "${VOLUME_KIND}" == "named" ]]; then
   BEFORE_SNAPSHOT="$(snapshot_preserve_state || true)"
@@ -381,6 +425,10 @@ if [[ "${FRESH}" -eq 0 && "${SKIP_PRESERVE_CHECK}" -eq 0 && "${VOLUME_KIND}" == 
   node "${ROOT}/scripts/upgrade/upgrade-lucy-cli.mjs" verify-snapshot \
     --before "${BEFORE_SNAPSHOT}" \
     --after "${AFTER_SNAPSHOT}"
+fi
+
+if [[ "${MCP_PERF}" -eq 1 ]]; then
+  run_mcp_perf_phase post
 fi
 
 # Optional UAT scale baseline (docs/qa/uat/scale-baseline.md). Default off —

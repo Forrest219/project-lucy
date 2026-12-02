@@ -783,7 +783,7 @@ function scrubString(value, ctx) {
  * passwords, raw business rows, private prompts and customer object names must
  * not survive. Returns a deep copy — the input is never mutated.
  */
-export function redactEvidence(value, { secrets = [], customerObjectNames = [] } = {}) {
+export function redactEvidence(value, { secrets = [], customerObjectNames = [], sessionScope = null } = {}) {
   const ctx = { secrets: secrets.filter(Boolean), customerObjectNames: customerObjectNames.filter(Boolean) };
   const walk = (node, keyHint) => {
     if (node == null) return node;
@@ -793,7 +793,9 @@ export function redactEvidence(value, { secrets = [], customerObjectNames = [] }
     const out = {};
     for (const [k, v] of Object.entries(node)) {
       if (isSecretishKey(k)) {
-        out[k] = v == null ? v : REDACTED;
+        out[k] = sessionScope && typeof v === "string" && ["sessionId", "hostSessionId"].includes(k)
+          ? sha256Hex(`${sessionScope}\0${v}`)
+          : v == null ? v : REDACTED;
         continue;
       }
       if (isRawRowKey(k)) {

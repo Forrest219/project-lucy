@@ -977,8 +977,9 @@ async function defaultRunTurn({
       if (observation !== "detailed") return;
       if (typeof adapterMod.parseStreamEvent !== "function") return;
       const parsed = adapterMod.parseStreamEvent(line);
-      if (!parsed || !parsed.type) return;
-      events.push({ ...parsed, atMs: now() });
+      for (const event of Array.isArray(parsed) ? parsed : [parsed]) {
+        if (event?.type) events.push({ ...event, atMs: now() });
+      }
     }
   });
   let lastMessage = "";
@@ -1363,6 +1364,14 @@ export async function runAgentPerformanceJourneys(options = {}) {
       continue;
     }
 
+    const caseToken = options.tokenForCase ? options.tokenForCase(testCase) : token;
+    if (options.tokenForCase && !caseToken) {
+      const reason = `${testCase.id}: fixture identity credential missing`;
+      scenarioSummaries.push(blockedScenario("identity_credential_missing", reason));
+      reasons.push(`${scenarioId}: ${reason}`);
+      continue;
+    }
+
     const turns = Array.isArray(testCase.turns) ? testCase.turns : [];
     const needsMultiTurn = turns.length > 1 || scenario?.sameSession === true;
     if (needsMultiTurn && selected.candidate?.multiTurn !== true) {
@@ -1374,11 +1383,20 @@ export async function runAgentPerformanceJourneys(options = {}) {
 
     const isConcurrent = scenario?.roleFairness === true || /^c\d+$/.test(String(scenario?.concurrencyGroup ?? ""));
     if (isConcurrent) {
+      const laneCount = Number(String(scenario.concurrencyGroup).match(/^c(\d+)$/i)?.[1]);
+      const concurrentIdentities = options.tokenForIdentity && laneCount ? identities?.slice(0, laneCount) : identities;
+      if (options.tokenForIdentity && (concurrentIdentities?.length !== laneCount ||
+        new Set(concurrentIdentities.map(({ identityId }) => options.tokenForIdentity(identityId)).filter(Boolean)).size !== laneCount)) {
+        const reason = `${scenarioId}: ${laneCount} distinct fixture credentials required`;
+        scenarioSummaries.push(blockedScenario("identity_credential_missing", reason));
+        reasons.push(reason);
+        continue;
+      }
       const concurrent = await runConcurrentScenario({
         scenario,
         testCase,
         plan,
-        identities,
+        identities: concurrentIdentities,
         roleClass,
         runId,
         digests,
@@ -1393,7 +1411,8 @@ export async function runAgentPerformanceJourneys(options = {}) {
         adapterMod,
         probeInfo,
         mcpUrl,
-        token,
+        token: caseToken,
+        tokenForIdentity: options.tokenForIdentity,
         env,
         secrets,
         timeoutMs,
@@ -1431,7 +1450,7 @@ export async function runAgentPerformanceJourneys(options = {}) {
         adapterMod,
         probeInfo,
         mcpUrl,
-        token,
+        token: caseToken,
         env,
         secrets,
         timeoutMs,
@@ -2074,6 +2093,7 @@ async function runConcurrentScenario({
   probeInfo,
   mcpUrl,
   token,
+  tokenForIdentity,
   env,
   secrets,
   timeoutMs,
@@ -2135,7 +2155,7 @@ async function runConcurrentScenario({
         question,
         workDir: path.join(workDir ?? process.cwd(), String(scenarioId), String(job.jobId)),
         mcpUrl,
-        token,
+        token: tokenForIdentity ? tokenForIdentity(job.identityId) : token,
         env,
         secrets,
         sessionId: null,
