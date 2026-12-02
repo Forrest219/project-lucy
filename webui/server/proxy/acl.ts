@@ -1472,8 +1472,12 @@ function freezeRolePolicyEntry(entry: StoredRoleArtifact<CompiledRoleResult>): R
  * 一次编译趟（pass）的种子化角色编译 memo：先查本趟已编译，再读上一已提交索引
  * （仅指纹完全一致才命中），未命中照常编译并记入本趟。提交路径随后用
  * `commitRolePolicyIndex` 合并为新快照的不可变索引；只读路径（Admin 预览）不合并。
+ *
+ * `options.sameGeneration`：种子即**本代已提交索引**（REQ-0171 T02c.2 请求时路径）——
+ * 同代内字段清单／目录能力证明与提交时逐字一致（字段绑定证明按代次钉住），故命中
+ * 不再要求 `reuseAcrossCommits`；跨提交种子仍必须全部静默重绑（默认 false）。
  */
-function createSeededRoleCompileMemo(seed: RolePolicyIndex): {
+function createSeededRoleCompileMemo(seed: RolePolicyIndex, options: { sameGeneration?: boolean } = {}): {
   memo: RoleCompileMemo;
   touched: Map<string, StoredRoleArtifact<CompiledRoleResult>>;
 } {
@@ -1485,7 +1489,9 @@ function createSeededRoleCompileMemo(seed: RolePolicyIndex): {
         const local = touched.get(roleId);
         if (local && local.inputDigest === inputDigest) return local.artifact;
         const seeded = seed.get(roleId);
-        if (seeded?.reuseAcrossCommits && seeded.inputDigest === inputDigest) return seeded.artifact;
+        if (seeded && seeded.inputDigest === inputDigest && (options.sameGeneration || seeded.reuseAcrossCommits)) {
+          return seeded.artifact;
+        }
         return undefined;
       },
       set(roleId, inputDigest, value) {
@@ -1728,6 +1734,11 @@ export function policyAgentIndexForTests(): AgentMetaIndex | null {
   return effectivePolicyRef ? new Map(effectivePolicyRef.agentIndex) : null;
 }
 
+/** REQ-0171 T02c.2 test hook — 本代请求时角色 memo 的 miss 记录数（随代次更换归零）。 */
+export function policyRoleGenerationMemoSizeForTests(): number | null {
+  return effectivePolicyRef?.roleCompileMemo.compileCount() ?? null;
+}
+
 /** REQ-0143 test hook — bounded wait when the listener is up but policy is not confirmed yet. */
 export function acquirePolicyRuntimeForQueryForTests(): Promise<
   EffectivePolicySnapshot | "policy_runtime_preparing"
@@ -1830,6 +1841,38 @@ function compileRoleFromArguments(
     enabledTablesDigest: args.enabledTablesDigest,
     defaults: args.defaults
   });
+}
+
+/**
+ * REQ-0171 T02c.2（Spec §2）— 请求时（`effectivePermissions` 兜底／懒编译／数据面
+ * 兜底解析）的代次角色编译上下文。
+ *
+ * 参数集逐字取自本次提交捕获的输入：policy、确切 sourceMap、启用表 map/digest、
+ * 模板目录、defaults，以及有行限制工件的字段绑定证明（行限制工件在本代内按代次
+ * 复用，不再向清单能力／启用表发起新的来源查询）；请求侧永不携带候选操作 ID。
+ * memo 以本代已提交索引为种子（`sameGeneration` 命中跳过 `reuseAcrossCommits`
+ * 闸），miss 按同一 pinned 参数集编译并只记入本代 memo——memo 随快照对象原子
+ * 更换被丢弃，绝不跨 revision。
+ */
+function createGenerationRoleCompileContext(input: {
+  config: AccessConfig;
+  state: SourceMapState;
+  enabledTables: Map<string, Set<string>> | undefined;
+  enabledTablesDigest: string;
+  committedIndex: RolePolicyIndex;
+}): { roleCompileArgs: RoleCompileArgumentSet; roleCompileMemo: RoleCompileMemo } {
+  const roleCompileArgs: RoleCompileArgumentSet = {
+    policy: aclPolicy(input.config),
+    state: input.state,
+    enabledTables: input.enabledTables,
+    templates: rowPolicyTemplateCatalogOf(input.config),
+    defaults: input.config.defaults,
+    enabledTablesDigest: input.enabledTablesDigest
+  };
+  return {
+    roleCompileArgs,
+    roleCompileMemo: createSeededRoleCompileMemo(input.committedIndex, { sameGeneration: true }).memo
+  };
 }
 
 /**
@@ -2169,6 +2212,11 @@ async function resolveEffectivePermissions(
      * 独立预览省略时仅从传入的 `config` 计算被请求的主体。
      */
     agentIndex?: AgentMetaIndex;
+    /**
+     * REQ-0171 T02c.2 — 调用方提供的代次钉住角色编译参数集；省略时按上述
+     * 逐项输入现场拼装（Admin 预览／独立解析路径的既有行为不变）。
+     */
+    roleCompileArgs?: RoleCompileArgumentSet;
   } = {}
 ): Promise<RoleResolutionResult> {
   const previewUser = options.agentIndex ? undefined : config.users.find((user) => user.id === identity.userId);
@@ -2272,7 +2320,7 @@ async function resolveEffectivePermissions(
   const roleTemplates = rowPolicyTemplateCatalogOf(config);
   const enabledTablesDigest = options.enabledTablesDigest
     ?? computeEnabledTablesDigest(options.enabledTables ?? new Map());
-  const roleCompileArgs: RoleCompileArgumentSet = {
+  const roleCompileArgs: RoleCompileArgumentSet = options.roleCompileArgs ?? {
     policy,
     state,
     enabledTables: options.enabledTables,
@@ -2920,7 +2968,11 @@ export async function effectivePermissions(identity: Identity): Promise<RoleReso
   const policy = aclPolicy(runtime.config);
   return resolveEffectivePermissions(identity, runtime.config, policy, {
     sourceMap: runtime.sourceMap,
-    agentIndex: runtime.agentIndex
+    agentIndex: runtime.agentIndex,
+    // REQ-0171 T02c.2 — 复用本代钉住的参数集与已提交角色索引；角色 miss
+    // 只记入本代 memo，既不重读 live config 也不发起新的来源查询。
+    roleCompileArgs: runtime.roleCompileArgs,
+    roleCompileMemo: runtime.roleCompileMemo
   });
 }
 
@@ -3435,6 +3487,17 @@ interface EffectivePolicySnapshot {
   byUserId: Map<string, RoleResolutionResult>;
   /** REQ-0171 T02 — 已提交的按角色不可变编译索引（Spec §2 `RolePolicyIndex` 第一片）。 */
   roleIndex: RolePolicyIndex;
+  /**
+   * REQ-0171 T02c.2 — 本代钉住的角色编译参数集（policy／确切 sourceMap／启用表
+   * map/digest／模板目录／defaults／字段绑定证明），请求时路径只用它编译，
+   * 不读 live config、不发起新的来源查询。
+   */
+  roleCompileArgs: RoleCompileArgumentSet;
+  /**
+   * REQ-0171 T02c.2 — 本代请求时角色编译 memo：以 `roleIndex` 为种子，miss 的
+   * 编译只记入本代；随快照更换被丢弃（绝不跨 revision）。
+   */
+  roleCompileMemo: RoleCompileMemo;
   /** REQ-0171 T02b.1 — 已提交的按 Agent 轻量元数据索引（Spec §2 `AgentMetaIndex` 第一片）。 */
   agentIndex: AgentMetaIndex;
   /** Spec 131 — expandable Roles (v1 prefix / catalog_bound): canonical source keys at last commit. */
@@ -3555,7 +3618,14 @@ export async function compileAgentForLazyWarmup(agentId: string): Promise<"compi
     { userId: agentId, tokenLabel: "policy-compile", tokenHashPrefix: "policy-compile" },
     runtime.config,
     policy,
-    { sourceMap: runtime.sourceMap, agentIndex: runtime.agentIndex }
+    {
+      sourceMap: runtime.sourceMap,
+      agentIndex: runtime.agentIndex,
+      // REQ-0171 T02c.2 — 懒编译与请求兜底走同一份代次钉住的参数集与角色
+      // 索引种子：命中已提交工件（零编译），miss 按同值编译并只记入本代。
+      roleCompileArgs: runtime.roleCompileArgs,
+      roleCompileMemo: runtime.roleCompileMemo
+    }
   );
   runtime.byUserId.set(agentId, resolved);
   if (!resolved.ok && (
@@ -3757,6 +3827,7 @@ async function hydratePolicyRuntimeFromSnapshot(
     state: SourceMapState;
     policyVersion: string;
     accessConfigDigest: string;
+    enabledTables: Map<string, Set<string>>;
     enabledTablesDigest: string;
     enabledSourceKeys: string[];
     expandableScopeKeys: Map<string, Set<string>>;
@@ -3767,6 +3838,16 @@ async function hydratePolicyRuntimeFromSnapshot(
     await deletePolicySnapshotFile().catch(() => undefined);
     return false;
   }
+  // The v1 envelope proves mapping identity, but does not prove the field catalog
+  // used by scoped grants. Rebind from source for any snapshot with field-bound ACL.
+  const fieldBound = Object.values(context.config.roles ?? {}).some((role) => {
+    const selectors = role?.allow?.tableSelectors;
+    return Array.isArray(selectors) && selectors.some((selector) =>
+      typeof selector?.row_access === "string" && normalizeRef(selector.row_access) === "scoped"
+    );
+  }) || context.config.users.some((user) => user?.constraints != null);
+  if (fieldBound) return false;
+
   const configIds = configUserIds(context.config);
   const byUserId = new Map<string, RoleResolutionResult>();
   const degradedAgents = new Set<string>();
@@ -3779,6 +3860,13 @@ async function hydratePolicyRuntimeFromSnapshot(
     byUserId.set(agentId, verified.result);
     if (verified.compileFailed) degradedAgents.add(agentId);
   }
+  const roleCompileContext = createGenerationRoleCompileContext({
+    config: context.config,
+    state: context.state,
+    enabledTables: context.enabledTables,
+    enabledTablesDigest: context.enabledTablesDigest,
+    committedIndex: EMPTY_ROLE_POLICY_INDEX
+  });
   effectivePolicyRef = {
     policyVersion: context.policyVersion,
     accessConfigDigest: context.accessConfigDigest,
@@ -3792,6 +3880,8 @@ async function hydratePolicyRuntimeFromSnapshot(
     sourceMap: context.state,
     byUserId,
     roleIndex: EMPTY_ROLE_POLICY_INDEX,
+    roleCompileArgs: roleCompileContext.roleCompileArgs,
+    roleCompileMemo: roleCompileContext.roleCompileMemo,
     agentIndex: createAgentMetaIndex(context.config),
     expandableScopeSourceKeys: context.expandableScopeKeys
   };
@@ -3839,6 +3929,15 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
     config = parsed as AccessConfig;
   } catch (err) {
     if (staged) throw err;
+    const degradedRoleContext = previous
+      ? { roleCompileArgs: previous.roleCompileArgs, roleCompileMemo: previous.roleCompileMemo }
+      : createGenerationRoleCompileContext({
+          config: { users: [] },
+          state: emptySourceMapState(Date.now()),
+          enabledTables: undefined,
+          enabledTablesDigest: "",
+          committedIndex: EMPTY_ROLE_POLICY_INDEX
+        });
     const degraded: EffectivePolicySnapshot = {
       policyVersion: previous?.policyVersion ?? "",
       accessConfigDigest: previous?.accessConfigDigest ?? "",
@@ -3852,6 +3951,8 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
       sourceMap: previous?.sourceMap ?? emptySourceMapState(Date.now()),
       byUserId: previous?.byUserId ?? new Map(),
       roleIndex: previous?.roleIndex ?? EMPTY_ROLE_POLICY_INDEX,
+      roleCompileArgs: degradedRoleContext.roleCompileArgs,
+      roleCompileMemo: degradedRoleContext.roleCompileMemo,
       agentIndex: previous?.agentIndex ?? EMPTY_AGENT_META_INDEX,
       expandableScopeSourceKeys: previous?.expandableScopeSourceKeys ?? new Map()
     };
@@ -3888,6 +3989,15 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
   const recoveryState = await readAccessRecoveryMarkerState(await resolveProjectRoot());
   if (recoveryState.required) {
     if (staged) throw new Error("access_recovery_required");
+    const recoveryRoleContext = previous
+      ? { roleCompileArgs: previous.roleCompileArgs, roleCompileMemo: previous.roleCompileMemo }
+      : createGenerationRoleCompileContext({
+          config: { users: [] },
+          state: emptySourceMapState(Date.now()),
+          enabledTables: undefined,
+          enabledTablesDigest: "",
+          committedIndex: EMPTY_ROLE_POLICY_INDEX
+        });
     const recoveryDegraded: EffectivePolicySnapshot = {
       policyVersion: previous?.policyVersion ?? "",
       accessConfigDigest: previous?.accessConfigDigest ?? "",
@@ -3901,6 +4011,8 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
       sourceMap: previous?.sourceMap ?? emptySourceMapState(Date.now()),
       byUserId: previous?.byUserId ?? new Map(),
       roleIndex: previous?.roleIndex ?? EMPTY_ROLE_POLICY_INDEX,
+      roleCompileArgs: recoveryRoleContext.roleCompileArgs,
+      roleCompileMemo: recoveryRoleContext.roleCompileMemo,
       agentIndex: previous?.agentIndex ?? EMPTY_AGENT_META_INDEX,
       expandableScopeSourceKeys: previous?.expandableScopeSourceKeys ?? new Map()
     };
@@ -3953,6 +4065,7 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
         state,
         policyVersion,
         accessConfigDigest,
+        enabledTables: enabledByConnection,
         enabledTablesDigest,
         enabledSourceKeys,
         expandableScopeKeys
@@ -4019,7 +4132,9 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
       const beforeRoleList = resolveRoleIds(before);
       const currentIds = roleList.ok ? roleList.roleIds : [];
       const beforeIds = beforeRoleList.ok ? beforeRoleList.roleIds : [];
-      if (stableJson(currentIds) !== stableJson(beforeIds) || currentIds.some((id) => changedRoleIds.has(id))) {
+      if (stableJson(currentIds) !== stableJson(beforeIds) || currentIds.some((id) =>
+        changedRoleIds.has(id) || previousSnapshot.roleIndex.get(id)?.reuseAcrossCommits !== true
+      )) {
         affectedUsers.add(user.id);
       }
     }
@@ -4047,16 +4162,10 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
   policyRoleCompileInvocationCount = 0;
   const tracker = createCompileSliceTracker();
   await compileSlices.run(tracker, async () => {
-    // REQ-0171 T02c.1（Spec §2）— 角色索引预编趟先于主体组合：从本代 AgentMetaIndex
-    // 去重收集本趟实际参与组合（与下方主体趟同一跳过口径）的有效引用角色，每角色
-    // 至多编译一次（未变更角色由种子 memo 命中、零编译计数）；随后主体组合逐字复用
-    // 同一 memo，角色编译次数与引用 Agent 数解耦。预编不带 stepOut／ordinal——按主体
-    // 的 Spec 177 序数诊断仍在既有主体路径由 memo 命中后的步骤回放维持。
-    const passRoleIds = collectReferencedRoleIds(agentIndex, (agentId) => {
-      if (activeAgentIds && !activeAgentIds.has(agentId)) return false;
-      if (affectedUsers !== null && !affectedUsers.has(agentId)) return false;
-      return true;
-    });
+    // Rebind each referenced role for this generation before any Agent composes
+    // it. Cold Agents remain lazy, but their roles cannot consult newer fields
+    // while authorizing against this older generation.
+    const passRoleIds = collectReferencedRoleIds(agentIndex);
     for (const roleId of passRoleIds) {
       await touchCompileRoleSlice();
       await compileRoleFromArguments(roleCompileArgs, roleId, config.roles?.[roleId], undefined, 0, roleCompileMemo);
@@ -4119,6 +4228,16 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
   const addedAgents = nextAgents.filter((id) => !previousAgents.has(id));
   const removedAgents = [...previousAgents].filter((id) => !degradedAgents.has(id)).sort();
 
+  // REQ-0171 T02c.2 — 请求时路径的代次角色编译上下文与本次提交同输入、同索引；
+  // 与上面的提交趟参数集分开构造：请求侧永不携带候选操作 ID。
+  const committedRoleIndex = commitRolePolicyIndex(roleIndexSeed, roleIndexPass.touched, config);
+  const requestRoleCompileContext = createGenerationRoleCompileContext({
+    config,
+    state,
+    enabledTables: enabledByConnection,
+    enabledTablesDigest,
+    committedIndex: committedRoleIndex
+  });
   const nextPolicy: EffectivePolicySnapshot = {
     policyVersion,
     accessConfigDigest,
@@ -4131,7 +4250,9 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
     config,
     sourceMap: state,
     byUserId,
-    roleIndex: commitRolePolicyIndex(roleIndexSeed, roleIndexPass.touched, config),
+    roleIndex: committedRoleIndex,
+    roleCompileArgs: requestRoleCompileContext.roleCompileArgs,
+    roleCompileMemo: requestRoleCompileContext.roleCompileMemo,
     agentIndex,
     expandableScopeSourceKeys: expandableScopeKeys
   };
@@ -4434,10 +4555,10 @@ export async function resolveAdmissionSubject(
   | { ok: false; reason: string; diagnostic?: IdentityCompileDiagnostic }
 > {
   const runtime = await ensurePolicyRuntime();
-  const user = runtime.config.users.find((u) => u.id === userId);
-  if (!user) return { ok: false, reason: "agent_unresolved" };
-  if (user.enabled === false) return { ok: false, reason: "agent_disabled" };
-  const roleSet = resolveRoleIds(user);
+  const agent = runtime.agentIndex.get(userId);
+  if (!agent) return { ok: false, reason: "agent_unresolved" };
+  if (!agent.enabled) return { ok: false, reason: "agent_disabled" };
+  const { roleSet, user } = agent;
   if (!roleSet.ok) return { ok: false, reason: roleSet.reason };
   for (const roleId of roleSet.roleIds) {
     const declared = runtime.config.roles?.[roleId];
@@ -4460,7 +4581,7 @@ export async function resolveAdmissionSubject(
       };
     }
   }
-  if (roleSet.roleIds.length > 0) return { ok: true, subject: { roleIds: roleSet.roleIds, legacyDirectAllow: false } };
+  if (roleSet.roleIds.length > 0) return { ok: true, subject: { roleIds: [...roleSet.roleIds], legacyDirectAllow: false } };
   if (!hasLegacyDirectAllow(user)) return { ok: false, reason: "role_resolution_failed:no_role_or_direct_allow" };
   return { ok: true, subject: { roleIds: [], legacyDirectAllow: true } };
 }
@@ -4560,7 +4681,14 @@ export async function authorizeAndRewrite(
     }
     resolved = runtime.byUserId.get(identity.userId);
   }
-  resolved ??= await resolveEffectivePermissions(identity, config, policy, { sourceMap: runtime.sourceMap });
+  // REQ-0171 T02c.2 — 数据面兜底与 `effectivePermissions` 同源：钉住参数集 +
+  // 角色索引种子 memo（代次内记忆），不发起新的来源查询。
+  resolved ??= await resolveEffectivePermissions(identity, config, policy, {
+    sourceMap: runtime.sourceMap,
+    agentIndex: runtime.agentIndex,
+    roleCompileArgs: runtime.roleCompileArgs,
+    roleCompileMemo: runtime.roleCompileMemo
+  });
 
   // ─── L25-16 控制面门禁（Spec §6.1 步骤 5 / 7） ─────────────────────────
   // 控制面工具**不进入**数据面的能力 / 表级判定：它们的授权维度是 `role.allow.ops`。

@@ -97,6 +97,36 @@ describe("REQ-0133 single-flight ensureAgentCompiled", () => {
     expect(isAgentLazyPending("a")).toBe(false);
   });
 
+  it("will not let a retired compile clear or satisfy a newer generation", async () => {
+    const generation = { totalAgents: 1, compiledAgentIds: [], pendingAgentIds: ["same-agent"] };
+    registerWarmupAgents(generation);
+    let finishOld!: () => void;
+    setLazyCompileAgentForTests(async () => {
+      await new Promise<void>((resolve) => { finishOld = resolve; });
+      return "compiled";
+    });
+    const old = ensureAgentCompiled("same-agent", 5_000);
+    await Promise.resolve();
+
+    registerWarmupAgents(generation);
+    let finishCurrent!: () => void;
+    const compileCurrent = vi.fn(async () => {
+      await new Promise<void>((resolve) => { finishCurrent = resolve; });
+      return "compiled" as const;
+    });
+    setLazyCompileAgentForTests(compileCurrent);
+    const current = ensureAgentCompiled("same-agent", 5_000);
+    await Promise.resolve();
+
+    finishOld();
+    await expect(old).resolves.toBe(false);
+    expect(isAgentLazyPending("same-agent")).toBe(true);
+    expect(compileCurrent).toHaveBeenCalledTimes(1);
+    finishCurrent();
+    await expect(current).resolves.toBe(true);
+    expect(isAgentLazyPending("same-agent")).toBe(false);
+  });
+
   it("returns false on timeout while the flight keeps compiling in background", async () => {
     registerWarmupAgents({
       totalAgents: 1,

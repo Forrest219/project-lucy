@@ -211,6 +211,44 @@ describe("REQ-0171 T02 committed immutable role policy index", () => {
     if (sample?.ok) expect(sample.permissions.metaTools).toContain("lucy_catalog");
   });
 
+  it("reuses the compiled scoped Role for two lazy Agents within the committed generation", async () => {
+    vi.stubEnv("LUCY_POLICY_SNAPSHOT", "1");
+    vi.stubEnv("LUCY_POLICY_ACTIVE_WARM_RATIO", "0.2");
+    const scoped = accessYaml(agentsYaml(3)).replace(
+      "          row_access: all",
+      "          row_access: scoped\n          row_policy:\n            predicates:\n              - field: c0\n                op: eq\n                value: 1"
+    );
+    try {
+      projectRoot = await makeProject(scoped);
+      process.env.KTX_PROJECT_ROOT = projectRoot;
+      const schemaPath = path.join(projectRoot, "semantic-layer", "warehouse", "_schema", "fin.yaml");
+      const schemaWith = (field: string) =>
+        `${SCHEMA}    columns:\n      - name: ${field}\n        type: number\n        nullable: false\n`;
+      await writeFile(schemaPath, schemaWith("c0"), "utf8");
+      const acl = await loadAcl();
+      await acl.commitEffectivePolicy();
+      expect(acl.policyRuntimeHasCompiledAgent("agent_0")).toBe(true);
+      expect(acl.policyRuntimeHasCompiledAgent("agent_1")).toBe(false);
+      expect(acl.policyRuntimeHasCompiledAgent("agent_2")).toBe(false);
+      expect(acl.policyRoleCompileInvocationsForTests()).toBe(1);
+
+      await writeFile(schemaPath, schemaWith("c1"), "utf8");
+      (await import("../proxy/row-policy-catalog.js")).resetRowPolicyCatalogCacheForTests();
+      for (const agentId of ["agent_1", "agent_2"]) {
+        await expect(acl.compileAgentForLazyWarmup(agentId)).resolves.toBe("compiled");
+        expect(acl.policyRuntimeByUserIdForTests()?.get(agentId)?.ok).toBe(true);
+      }
+      expect(acl.policyRoleCompileInvocationsForTests()).toBe(1);
+      expect(acl.policyRoleGenerationMemoSizeForTests()).toBe(0);
+
+      const next = await acl.commitEffectivePolicy();
+      expect(next.degradedAgents).toEqual(["agent_0", "agent_1", "agent_2"]);
+      expect(acl.policyRoleCompileInvocationsForTests()).toBe(1);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("rebinds scoped grants when the catalog field changes within the same source mapping", async () => {
     const scoped = (count: number) => accessYaml(agentsYaml(count)).replace(
       "          row_access: all",
@@ -228,11 +266,10 @@ describe("REQ-0171 T02 committed immutable role policy index", () => {
     expect(acl.policyRuntimeByUserIdForTests()?.get("agent_0")?.ok).toBe(true);
 
     await writeFile(schemaPath, schemaWith("c1"), "utf8");
-    const editedAgent = scoped(1).replace("name: Agent 0", "name: Edited Agent");
-    await writeFile(path.join(projectRoot, "webui", "config", "access.yaml"), editedAgent, "utf8");
     catalog.resetRowPolicyCatalogCacheForTests();
     const next = await acl.commitEffectivePolicy();
     expect(next.sourceMapVersion).toBe(previous.sourceMapVersion);
+    expect(next.accessConfigDigest).toBe(previous.accessConfigDigest);
     const result = acl.policyRuntimeByUserIdForTests()?.get("agent_0");
     expect(result?.ok).toBe(false);
     if (result && !result.ok) expect(result.reason).toContain("row_policy_field_unknown");
