@@ -37,7 +37,11 @@ import {
 import { advanceChannelProgress, setChannelDemand } from "../runtime/authorization-write-liveness.js";
 import { assertSkillsPassthroughPolicy, skillsPassthroughRequested } from "../auth/deployment-mode.js";
 import { ReleaseLedger, type ReleaseOperationContext } from "../security/ledger.js";
-import { beginGatedResponse, type ResponseCommitConfig } from "../security/response-commit.js";
+import {
+  beginGatedResponse, installGatedResponseForAdmittedRequest, writeAuditUnavailable,
+  type ResponseCommitConfig
+} from "../security/response-commit.js";
+import { forwardDurableSubscription } from "../security/sse-subscription.js";
 import { getSecurityStore } from "../security/instance.js";
 import {
   allocateIngressIdentity,
@@ -9873,6 +9877,57 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         method: shape.method,
         tool: shape.tool
       };
+      const sessionId = normalizeHeader(req.headers["mcp-session-id"]);
+      const acceptsSse = normalizeHeader(req.headers.accept)?.split(",")
+        .some((value) => value.trim().split(";", 1)[0].toLowerCase() === "text/event-stream");
+      if (admitted.route === "mcp" && req.method === "GET" && acceptsSse &&
+          !req.headers["last-event-id"] && ownsUpstreamSession(upstreamSessionOwner(admitted.identity), sessionId)) {
+        const receipt = await ledger.admit(context);
+        if (!receipt.ok) {
+          writeAuditUnavailable(res, null);
+          return;
+        }
+        const isCurrent = () => barrier.sendAdmission() === "allow" &&
+          ownsUpstreamSession(upstreamSessionOwner(admitted.identity), sessionId);
+        if (!isCurrent() || res.destroyed || res.writableEnded) {
+          if (!res.destroyed && !res.writableEnded) res.destroy();
+          await ledger.failed(context, "subscription_admission_revoked");
+          return;
+        }
+        await runWithBarrier(barrier, async () => {
+          let active: ClientRequest | undefined;
+          const stop = () => active?.destroy();
+          res.once("close", stop);
+          try {
+            const upstream = await forwardToKtx("GET", MCP_UPSTREAM_PATH,
+              headersWithOwnedSession(admitted.identity, req.headers), undefined, sessionId, (request) => {
+                active = request;
+                if (res.destroyed) request.destroy();
+              });
+            const type = normalizeHeader(upstream.headers["content-type"])?.split(";", 1)[0].trim().toLowerCase();
+            if (upstream.statusCode === 200 && type === "text/event-stream") {
+              active?.setTimeout(0);
+              await forwardDurableSubscription(upstream, res, { ledger, context, isCurrent, onSettled: options.onOperationSettled });
+              return;
+            }
+            installGatedResponseForAdmittedRequest(res, {
+              ledger, context, requestId: null, isCurrent, config: options.responseCommit,
+              onSettled: options.onOperationSettled
+            });
+            res.once("close", () => upstream.destroy());
+            pipeResponse(upstream, res);
+          } catch (error) {
+            if (!res.headersSent) {
+              await ledger.failed(context, "subscription_upstream_unavailable");
+              options.onOperationSettled?.();
+            }
+            throw error;
+          } finally {
+            res.off("close", stop);
+          }
+        });
+        return;
+      }
       const gated = await beginGatedResponse(res, {
         ledger,
         context,

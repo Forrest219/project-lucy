@@ -136,8 +136,13 @@ export async function beginGatedResponse(res: ServerResponse, input: GatedRespon
     writeAuditUnavailable(res, input.requestId);
     return false;
   }
-  new ResponseGate(res, input);
+  installGatedResponseForAdmittedRequest(res, input);
   return true;
+}
+
+/** Wrap a finite response after its caller already received a durable admission. */
+export function installGatedResponseForAdmittedRequest(res: ServerResponse, input: GatedResponseInput): void {
+  new ResponseGate(res, input);
 }
 
 class ResponseGate {
