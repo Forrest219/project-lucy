@@ -159,3 +159,91 @@ describe("REQ-0143 compile dedupe and candidate prep", () => {
     expect(outcome).toBe("policy_runtime_preparing");
   });
 });
+
+describe("REQ-0171 T02 committed immutable role policy index", () => {
+  function agentsYaml(count: number): string {
+    return Array.from({ length: count }, (_, index) => `  - id: agent_${index}
+    name: Agent ${index}
+    enabled: true
+    role: shared
+    tokens: []`).join("\n");
+  }
+
+  it("reuses the unchanged normalized role across commits (50 → 500 agents)", async () => {
+    projectRoot = await makeProject(accessYaml(agentsYaml(50)));
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    const acl = await loadAcl();
+    await acl.commitEffectivePolicy();
+    expect(acl.policyRoleCompileInvocationsForTests()).toBe(1);
+    const firstIndex = acl.policyRoleIndexForTests();
+    const firstEntry = firstIndex?.get("shared");
+    expect(firstEntry?.artifact.ok).toBe(true);
+    expect(Object.isFrozen(firstEntry)).toBe(true);
+
+    // 规模 50 → 500：角色块逐字不变，指纹命中——整趟零次角色编译，索引条目按引用复用。
+    await writeFile(
+      path.join(projectRoot, "webui", "config", "access.yaml"),
+      accessYaml(agentsYaml(500)),
+      "utf8"
+    );
+    await acl.commitEffectivePolicy();
+    expect(acl.policyRoleCompileInvocationsForTests()).toBe(0);
+    expect(acl.policyRuntimeByUserIdForTests()?.size).toBe(500);
+    const secondIndex = acl.policyRoleIndexForTests();
+    expect(secondIndex).not.toBe(firstIndex);
+    expect(secondIndex?.size).toBe(1);
+    expect(secondIndex?.get("shared")).toBe(firstEntry);
+
+    // 反例：角色内容变化 → 指纹错配 → 恰一次重编（与引用 Agent 数无关）且产出新冻结工件；
+    // 合并语义照旧可观测（metaTools 含新授予的 lucy_catalog）。
+    await writeFile(
+      path.join(projectRoot, "webui", "config", "access.yaml"),
+      accessYaml(agentsYaml(500)).replace("        - lucy_query", "        - lucy_query\n        - lucy_catalog"),
+      "utf8"
+    );
+    await acl.commitEffectivePolicy();
+    expect(acl.policyRoleCompileInvocationsForTests()).toBe(1);
+    const thirdIndex = acl.policyRoleIndexForTests();
+    expect(thirdIndex?.get("shared")).not.toBe(firstEntry);
+    expect(Object.isFrozen(thirdIndex?.get("shared")?.artifact)).toBe(true);
+    const sample = acl.policyRuntimeByUserIdForTests()?.get("agent_499");
+    expect(sample?.ok).toBe(true);
+    if (sample?.ok) expect(sample.permissions.metaTools).toContain("lucy_catalog");
+  });
+
+  it("rebinds scoped grants when the catalog field changes within the same source mapping", async () => {
+    const scoped = (count: number) => accessYaml(agentsYaml(count)).replace(
+      "          row_access: all",
+      "          row_access: scoped\n          row_policy:\n            predicates:\n              - field: c0\n                op: eq\n                value: 1"
+    );
+    projectRoot = await makeProject(scoped(1));
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    const schemaPath = path.join(projectRoot, "semantic-layer", "warehouse", "_schema", "fin.yaml");
+    const schemaWith = (field: string) =>
+      `${SCHEMA}    columns:\n      - name: ${field}\n        type: number\n        nullable: false\n`;
+    await writeFile(schemaPath, schemaWith("c0"), "utf8");
+    const acl = await loadAcl();
+    const catalog = await import("../proxy/row-policy-catalog.js");
+    const previous = await acl.commitEffectivePolicy();
+    expect(acl.policyRuntimeByUserIdForTests()?.get("agent_0")?.ok).toBe(true);
+
+    await writeFile(schemaPath, schemaWith("c1"), "utf8");
+    const editedAgent = scoped(1).replace("name: Agent 0", "name: Edited Agent");
+    await writeFile(path.join(projectRoot, "webui", "config", "access.yaml"), editedAgent, "utf8");
+    catalog.resetRowPolicyCatalogCacheForTests();
+    const next = await acl.commitEffectivePolicy();
+    expect(next.sourceMapVersion).toBe(previous.sourceMapVersion);
+    const result = acl.policyRuntimeByUserIdForTests()?.get("agent_0");
+    expect(result?.ok).toBe(false);
+    if (result && !result.ok) expect(result.reason).toContain("row_policy_field_unknown");
+    expect(acl.policyRoleCompileInvocationsForTests()).toBe(1);
+
+    await writeFile(schemaPath, schemaWith("c0"), "utf8");
+    await writeFile(path.join(projectRoot, "webui", "config", "access.yaml"), scoped(1), "utf8");
+    catalog.resetRowPolicyCatalogCacheForTests();
+    const restored = await acl.commitEffectivePolicy();
+    expect(restored.sourceMapVersion).toBe(previous.sourceMapVersion);
+    expect(acl.policyRuntimeByUserIdForTests()?.get("agent_0")?.ok).toBe(true);
+    expect(acl.policyRoleCompileInvocationsForTests()).toBe(1);
+  });
+});

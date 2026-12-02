@@ -1412,6 +1412,106 @@ function expandTemplateSelectorsForCompile(
 
 type RoleCompileMemo = ReturnType<typeof createRoleCompileMemo<CompiledRoleResult>>;
 
+/**
+ * REQ-0171 T02（Spec §2）— 已提交的按角色不可变索引（`RolePolicyIndex` 第一片）。
+ *
+ * 角色编译工件（既有 `CompiledRoleResult`）以 `(roleId, inputDigest)` 指纹寻址，随
+ * `EffectivePolicySnapshot` 原子提交；后续提交仅在指纹完全命中（归一化角色 ＋ defaults
+ * ＋ 引用模板摘要 ＋ 启用表摘要 ＋ 工具分类版本 ＋ sourceMap 版本）时按引用复用，未命中
+ * 即按现有路径重编。已验证、无行限制的工件可跨提交复用。有行限制的工件依赖字段清单与目录
+ * 能力证明，每趟重新绑定。索引只是
+ * 运行时结构：不回写 YAML／快照水合线格式，不改变 `byUserId` 预物化与撤销、候选购件、
+ * 预热门控的既有行为；`byUserId` 迁往轻量 `AgentMetaIndex` 属于后续切片。
+ */
+type RolePolicyIndexEntry = Readonly<StoredRoleArtifact<CompiledRoleResult> & {
+  reuseAcrossCommits: boolean;
+}>;
+type RolePolicyIndex = ReadonlyMap<string, RolePolicyIndexEntry>;
+
+const EMPTY_ROLE_POLICY_INDEX: RolePolicyIndex = Object.freeze(
+  new Map<string, RolePolicyIndexEntry>()
+) as RolePolicyIndex;
+
+/**
+ * 冻结一条索引条目及其角色工件（编译期一次性产出，运行期只读）。Map 结构本身靠
+ * 「每提交新建、旧图不再持有可变别名」保证不可变；对象与数组字段以 freeze 兜底。
+ */
+function freezeRolePolicyEntry(entry: StoredRoleArtifact<CompiledRoleResult>): RolePolicyIndexEntry {
+  const artifact = entry.artifact;
+  if (artifact.ok) {
+    const role = artifact.role;
+    Object.freeze(role.dataPlaneTools);
+    Object.freeze(role.metaTools);
+    Object.freeze(role.deniedTools);
+    Object.freeze(role.opsTools);
+    Object.freeze(role.opsGrants);
+    Object.freeze(role.sources);
+    Object.freeze(role.declaredConnections);
+    Object.freeze(role.sourceGrants);
+    for (const grant of role.sourceGrants.values()) {
+      if (grant.kind === "scoped") {
+        Object.freeze(grant.predicates);
+        Object.freeze(grant.orArms);
+      }
+      Object.freeze(grant);
+    }
+    Object.freeze(role);
+    Object.freeze(artifact.selectorTraces);
+  }
+  Object.freeze(artifact);
+  // Scoped grants also depend on field manifests and server proof. Their
+  // changes can leave the source mapping version unchanged.
+  const reuseAcrossCommits = artifact.ok &&
+    [...artifact.role.sourceGrants.values()].every((grant) => grant.kind === "all");
+  return Object.freeze({ ...entry, reuseAcrossCommits });
+}
+
+/**
+ * 一次编译趟（pass）的种子化角色编译 memo：先查本趟已编译，再读上一已提交索引
+ * （仅指纹完全一致才命中），未命中照常编译并记入本趟。提交路径随后用
+ * `commitRolePolicyIndex` 合并为新快照的不可变索引；只读路径（Admin 预览）不合并。
+ */
+function createSeededRoleCompileMemo(seed: RolePolicyIndex): {
+  memo: RoleCompileMemo;
+  touched: Map<string, StoredRoleArtifact<CompiledRoleResult>>;
+} {
+  const touched = new Map<string, StoredRoleArtifact<CompiledRoleResult>>();
+  return {
+    touched,
+    memo: {
+      get(roleId, inputDigest) {
+        const local = touched.get(roleId);
+        if (local && local.inputDigest === inputDigest) return local.artifact;
+        const seeded = seed.get(roleId);
+        if (seeded?.reuseAcrossCommits && seeded.inputDigest === inputDigest) return seeded.artifact;
+        return undefined;
+      },
+      set(roleId, inputDigest, value) {
+        touched.set(roleId, { roleId, inputDigest, artifact: value });
+      },
+      compileCount() {
+        return touched.size;
+      }
+    }
+  };
+}
+
+/** 合并上一已提交索引与本趟新编工件，裁剪到当前配置角色，产出新的不可变索引。 */
+function commitRolePolicyIndex(
+  seed: RolePolicyIndex,
+  touched: Map<string, StoredRoleArtifact<CompiledRoleResult>>,
+  config: AccessConfig
+): RolePolicyIndex {
+  const merged = new Map<string, RolePolicyIndexEntry>();
+  for (const [roleId, entry] of seed) {
+    if (config.roles && Object.hasOwn(config.roles, roleId)) merged.set(roleId, entry);
+  }
+  for (const [roleId, entry] of touched) {
+    if (config.roles && Object.hasOwn(config.roles, roleId)) merged.set(roleId, freezeRolePolicyEntry(entry));
+  }
+  return Object.freeze(merged) as RolePolicyIndex;
+}
+
 type CompileSliceTracker = {
   sessionStartedMs: number;
   sliceStartedMs: number;
@@ -1545,6 +1645,11 @@ function estimateCandidateRoleMemory(artifacts: StoredRoleArtifact<CompiledRoleR
 
 export function policyRoleCompileInvocationsForTests(): number {
   return policyRoleCompileInvocationCount;
+}
+
+/** REQ-0171 T02 test hook — 当前已提交的按角色不可变编译索引。 */
+export function policyRoleIndexForTests(): RolePolicyIndex | null {
+  return effectivePolicyRef ? new Map(effectivePolicyRef.roleIndex) : null;
 }
 
 /** REQ-0143 test hook — bounded wait when the listener is up but policy is not confirmed yet. */
@@ -2894,7 +2999,11 @@ export async function resolveEffectivePermissionsBatchForAdmin(
 ): Promise<Map<string, RoleResolutionResult>> {
   const policy = aclPolicy(context.config);
   const results = new Map<string, RoleResolutionResult>();
-  const roleCompileMemo = createRoleCompileMemo<CompiledRoleResult>();
+  // REQ-0171 T02 — Admin 展示趟同样以已提交角色索引为种子（指纹错配即未命中，
+  // 候选购件仍在 memo 之前优先）；展示结果只读，不合并回已提交索引。
+  const roleCompileMemo = createSeededRoleCompileMemo(
+    effectivePolicyRef?.roleIndex ?? EMPTY_ROLE_POLICY_INDEX
+  ).memo;
   const candidateOperationId = options.reusePreparedRoles ? currentAccessWriteCandidateOperationId() : undefined;
   for (const userId of userIds) {
     results.set(userId, await resolveEffectivePermissions(
@@ -3175,6 +3284,8 @@ interface EffectivePolicySnapshot {
   config: AccessConfig;
   sourceMap: SourceMapState;
   byUserId: Map<string, RoleResolutionResult>;
+  /** REQ-0171 T02 — 已提交的按角色不可变编译索引（Spec §2 `RolePolicyIndex` 第一片）。 */
+  roleIndex: RolePolicyIndex;
   /** Spec 131 — expandable Roles (v1 prefix / catalog_bound): canonical source keys at last commit. */
   expandableScopeSourceKeys: Map<string, Set<string>>;
 }
@@ -3529,6 +3640,7 @@ async function hydratePolicyRuntimeFromSnapshot(
     config: context.config,
     sourceMap: context.state,
     byUserId,
+    roleIndex: EMPTY_ROLE_POLICY_INDEX,
     expandableScopeSourceKeys: context.expandableScopeKeys
   };
   if (degradedAgents.size > 0) {
@@ -3587,6 +3699,7 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
       config: previous?.config ?? { users: [] },
       sourceMap: previous?.sourceMap ?? emptySourceMapState(Date.now()),
       byUserId: previous?.byUserId ?? new Map(),
+      roleIndex: previous?.roleIndex ?? EMPTY_ROLE_POLICY_INDEX,
       expandableScopeSourceKeys: previous?.expandableScopeSourceKeys ?? new Map()
     };
     const wasDegraded = Boolean(previous?.degradedGlobal);
@@ -3634,6 +3747,7 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
       config: previous?.config ?? { users: [] },
       sourceMap: previous?.sourceMap ?? emptySourceMapState(Date.now()),
       byUserId: previous?.byUserId ?? new Map(),
+      roleIndex: previous?.roleIndex ?? EMPTY_ROLE_POLICY_INDEX,
       expandableScopeSourceKeys: previous?.expandableScopeSourceKeys ?? new Map()
     };
     effectivePolicyRef = recoveryDegraded;
@@ -3760,7 +3874,12 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
   const compileStarted = performance.now();
   let compiledUsers = 0;
   let reusedUsers = 0;
-  const roleCompileMemo = createRoleCompileMemo<CompiledRoleResult>();
+  // REQ-0171 T02 — 以「上一已提交角色索引」为种子的本趟编译 memo 取代手建空 memo：
+  // 未变更的归一化角色（指纹一致）跨提交按引用复用，仍保持单趟内同角色只编一次。
+  // 指纹闸既保证安全，也让降级快照携带的索引条目仅在内容相容时才命中。
+  const roleIndexSeed = previous?.roleIndex ?? EMPTY_ROLE_POLICY_INDEX;
+  const roleIndexPass = createSeededRoleCompileMemo(roleIndexSeed);
+  const roleCompileMemo = roleIndexPass.memo;
   policyRoleCompileInvocationCount = 0;
   const tracker = createCompileSliceTracker();
   await compileSlices.run(tracker, async () => {
@@ -3833,6 +3952,7 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
     config,
     sourceMap: state,
     byUserId,
+    roleIndex: commitRolePolicyIndex(roleIndexSeed, roleIndexPass.touched, config),
     expandableScopeSourceKeys: expandableScopeKeys
   };
   if (staged) await staged.beforePublish(policyRuntimeStatus(nextPolicy));
