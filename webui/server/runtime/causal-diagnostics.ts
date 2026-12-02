@@ -45,6 +45,7 @@ export type CausalDiagnosticTimings = {
   scheduleLagMs?: number;
   elapsedMs?: number;
   eventLoopP99Ms?: number;
+  maxObservedSliceMs?: number;
 };
 
 export type CausalDiagnosticInput = {
@@ -139,7 +140,8 @@ function sanitizeTimings(timings: CausalDiagnosticTimings | undefined): CausalDi
     "totalMs",
     "scheduleLagMs",
     "elapsedMs",
-    "eventLoopP99Ms"
+    "eventLoopP99Ms",
+    "maxObservedSliceMs"
   ];
   let count = 0;
   for (const key of keys) {

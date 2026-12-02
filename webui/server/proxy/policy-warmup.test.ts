@@ -10,9 +10,11 @@ import {
   isAgentLazyPending,
   policyCompilationStatus,
   registerWarmupAgents,
+  isWebUiListeningForPolicy,
   resetPolicyWarmupForTests,
   selectActiveAgentIdsForWarmup,
-  setLazyCompileAgentForTests
+  setLazyCompileAgentForTests,
+  setWebUiListeningForPolicy
 } from "./policy-warmup.js";
 
 let auditDir: string;
@@ -36,6 +38,16 @@ afterEach(() => {
   resetPolicyWarmupForTests();
   delete process.env.LUCY_POLICY_ACTIVE_WARM_RATIO;
   vi.useRealTimers();
+});
+
+describe("REQ-0143 policy listen gate", () => {
+  it("tracks whether the HTTP listener is up for runtime preparing", () => {
+    expect(isWebUiListeningForPolicy()).toBe(false);
+    setWebUiListeningForPolicy(true);
+    expect(isWebUiListeningForPolicy()).toBe(true);
+    resetPolicyWarmupForTests();
+    expect(isWebUiListeningForPolicy()).toBe(false);
+  });
 });
 
 describe("REQ-0133 lazy warmup registry", () => {

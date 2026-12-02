@@ -181,6 +181,7 @@ export class DisplayReconciliationFailedError extends Error {
 
 type Slot = {
   key: string;
+  extraKey: string;
   payload: string;
   sidecar?: string;
   version: string;
@@ -306,7 +307,7 @@ function versionOf(key: string): string {
   return createHash("sha256").update(key).digest("hex").slice(0, 16);
 }
 
-async function buildSlot(key: string, build: DisplayBuild): Promise<Slot> {
+async function buildSlot(key: string, extraKey: string, build: DisplayBuild): Promise<Slot> {
   stats.builds += 1;
   countEntryPerf("displayBuilds");
   markDisplayBuild();
@@ -316,8 +317,8 @@ async function buildSlot(key: string, build: DisplayBuild): Promise<Slot> {
   const built = await build(version);
   const incarnation = Symbol("display-slot");
   return typeof built === "string"
-    ? { key, payload: built, version, builtAt: Date.now(), incarnation, principals: new Set() }
-    : { key, payload: built.payload, sidecar: built.sidecar, version, builtAt: Date.now(), incarnation, principals: new Set() };
+    ? { key, extraKey, payload: built, version, builtAt: Date.now(), incarnation, principals: new Set() }
+    : { key, extraKey, payload: built.payload, sidecar: built.sidecar, version, builtAt: Date.now(), incarnation, principals: new Set() };
 }
 
 function sameContext(a: ScopeContext, b: ScopeContext): boolean {
@@ -917,7 +918,8 @@ async function serveDegradedSlot(
   scopes: readonly DisplayScope[],
   extraKey: string,
   mode: "grace" | "stale" | "write_pending_stale",
-  requester: Requester
+  requester: Requester,
+  requireMatchingStaleInputs = false
 ): Promise<DisplaySnapshotResult | undefined> {
   const state = reconciler;
   const refuse = (cause: string): undefined => { lastGraceRefusal = cause; return undefined; };
@@ -932,6 +934,7 @@ async function serveDegradedSlot(
   if (reconciler !== state || !sameContext(state.context, context)) return refuse("context_mismatch");
   const slot = entries.get(name)?.current;
   if (!slot) return refuse("no_committed_slot");
+  if (requireMatchingStaleInputs && slot.extraKey !== extraKey) return refuse("view_inputs_changed");
   if (mode !== "write_pending_stale" && slot.key !== keyFor(name, scopes, context, extraKey)) return refuse("slot_key_changed");
   if (!slot.principals.has(requester.principalKey)) return refuse("principal_not_verified");
   // §2.5.1 condition 4: authorization is re-checked right before write-out; a revoked caller gets no degraded view.
@@ -947,7 +950,10 @@ async function serveDegradedSlot(
   markDisplayCache("hit");
   const degraded = markDegraded(name, scopes, mode === "write_pending_stale" ? "stale" : mode, viewAgeMs(slot, scopes));
   // REQ-0132 §2.1: the frozen header contract pairs this stale serve with its cause.
-  if (mode === "write_pending_stale") degraded.reason = "write_pending";
+  if (mode === "write_pending_stale") {
+    degraded.reason = "write_pending";
+    markDisplayDegraded(degraded);
+  }
   return { payload: slot.payload, sidecar: slot.sidecar, version: slot.version, cache: "hit", incarnation: slot.incarnation, degraded };
 }
 
@@ -1047,7 +1053,7 @@ function startDisplayBuild(name: string, entry: Entry, key: string, scopes: read
   const publish = async (): Promise<BuildOutcome> => {
     let slot: Slot;
     try {
-      slot = await buildSlot(key, build);
+      slot = await buildSlot(key, extraKey, build);
     } catch (error) {
       entry.failure = { key, until: Date.now() + DISPLAY_BUILD_FAILURE_BACKOFF_MS, error };
       return { error };
@@ -1242,6 +1248,7 @@ export async function getDisplaySnapshot(
     committedView?: CommittedDisplayView;
     principal?: DisplayPrincipal;
     authorize?: DisplayAuthorize;
+    requireMatchingStaleInputs?: boolean;
   } = {}
 ): Promise<DisplaySnapshotResult> {
   const extraKey = options.extraKey ?? "";
@@ -1372,7 +1379,7 @@ export async function getDisplaySnapshot(
   while ("reason" in outcome) {
     const reason = outcome.reason;
     if (reason === "write_pending") {
-      const stale = await serveDegradedSlot(name, scopes, extraKey, "write_pending_stale", requester);
+      const stale = await serveDegradedSlot(name, scopes, extraKey, "write_pending_stale", requester, options.requireMatchingStaleInputs);
       if (stale) {
         lastRequest = { name, scopes: [...scopes], attempts, reason };
         return stale;

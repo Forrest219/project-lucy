@@ -4,19 +4,25 @@
 |---|---|
 | 文档名称 | 授权写入不拖死进程 |
 | 文档类型 | Spec |
-| 版本 | v0.2 |
-| 撰写日期 | 2026-12-01 |
+| 版本 | v1.0 |
+| 撰写日期 | 2026-12-01，2026-12-02 修订 |
 | 撰写人 | Cursor Grok 4.7 |
 | 委托人 | xingchen |
 | 基于材料 | 2026-11-30 客户现场角色授权事故；[REQ-0141](../backlog/entries/REQ-0141-role-save-resilience.md) v1.0；[2026-12-01 错题](../lessons/2026-12-01-lean-uat-missed-scale-process-stall.md)；2026-11-23 规模档基线；本草案 v0.1 的架构审阅 |
-| 适用范围 | 修订草案，供继续评审。功能合同。不授权改运行代码，不代表可上线 |
+| 适用范围 | 授权保存、业务可用性与自动恢复的功能合同 |
 | 输出位置 | docs/specs/lucy-20261201-authorization-write-liveness-spec.md |
 | 稳定 ID | REQ-0143 |
-| 阶段 | S1 |
-| 状态 | S1｜v0.2 修订草案。终稿未确权。未获开发授权。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
-| 授权边界 | 本修订只落盘接受继续评审。终稿确权与开发授权都未发生。未授权前禁止改运行代码 |
+| 阶段 | S4 |
+| 状态 | S4｜v1.0 终稿已确权（2026-12-02，Codex CLI 终审通过）。开发授权已获得（委托人 2026-12-02 明示「授权开发」）。实现已落地，待验收。UAT BLOCKED（[跑次](../qa/uat/suites/authorization-write-liveness/runs/2026-12-02-codex-review-fix.md)）。≠ 功能合同收口；≠ 可上线 |
+| 授权边界 | 委托人 2026-12-02 明示「授权开发」。运行代码按 v1.0 合同实施。[Codex CLI 终审记录](../reviews/2026-12-02-req0143-v1-final-document-review.md)。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
 
 ## 修订记录
+
+- v1.0（2026-12-02）。定义有需求时的业务进展和连续三轮停滞判据，按实际依赖复用槽外编译，并在最新配置上复核主体权限。补写入路由与内存验收。同日阶段改为 S3（委托人明示「授权开发」）。合同正文未改。
+
+- v0.4（2026-12-02）。按交叉评审修订展示协议、在途回执认领、撤权保护和父监管终态。明确发布忙适用路由、槽外预算、冷启路径及 AWL 故障对照。
+- v0.3（2026-12-02）。Lucy 0.35.0 的前台加表和加 MCP 工具分别在 197 ms、359 ms 命中超队 503。8 笔前台保存各有一次仍有权限的问数收到 403。将超队、长占锁、回执不明、真实卡死与同窗授权纳入同一验收。
+- v0.3 补充整站阻塞的自动恢复门槛。独立覆盖主事件循环假死和健康检查仍返回 200、管理读与 MCP 却持续无进展两种形态。人工重启后的恢复记为失败。
 
 v0.2 撤销 v0.1 里四处不能授权的写法：
 
@@ -33,7 +39,13 @@ v0.2 撤销 v0.1 里四处不能授权的写法：
 
 事故里的执行引擎正在重载，是「编译占住事件循环，探针缺测，看门狗打开了重载窗」的连锁。重载码只由 `admitMcpProcessWork` 在重载窗打开时返回。本条禁止本地编译去打开这个窗，不把这个错误码改到编译函数上。
 
-REQ-0117 的发布协调裁定（`maxWaiters=1`、等待预算 15 秒、`Retry-After` 5 秒）对授权写入保留前两项和重试提示。窄修订只有一句：授权写入在等待耗尽、且调用方没有取得发布槽时，返回 409，不再返回 `PUBLISH_COORDINATOR_BUSY` 的 503。其他发布种类不改。`ACCESS_RECOVERY_REQUIRED` 与 `SECURITY_STORE_UNAVAILABLE` 继续失败关闭并返回 503。展示对账失败的既有 503 不在本条改写。
+本条对 [REQ-0117](lucy-20261126-access-write-window-resilience-spec.md) SC-03 的窄修订仅作用于 `PATCH /api/admin/roles/:roleId` 和 `PATCH /api/admin/agents/:userId` 的非预览提交，含这两个入口的 legacy 载荷。继续使用一位等待者和 15 秒争用预算。超队或超时返回 409 `ACCESS_WRITE_BUSY`、`Retry-After: 5`、`detail.admitted: false`、`detail.retryAfterSeconds: 5`。`detail.holder` 可为 `null`，可见字段限定为 `kind`、`acquiredAt` 与可选 `phase`。持有者内部标识、PID 和其它发布标识仅进入受限诊断。前台同时识别新旧忙错误码。创建、复制、删除、独立行策略模板和 Token 路由按各自合同返回。`ACCESS_RECOVERY_REQUIRED` 与 `SECURITY_STORE_UNAVAILABLE` 继续失败关闭并返回 503。
+
+[REQ-0132](lucy-20261130-write-window-zero-503-and-io-relief-spec.md) 的只读降级正文、头和身份复核保持原约定。有同身份、仍获授权的上一版快照时，使用既有 `stale` 与 `write_pending` 响应头。没有可安全使用的快照时走既有 `200 pending`。编辑页保存进度只从本操作的、经过鉴权的回执获得。
+
+### 方案取舍
+
+沿用 REQ-0143 和现有对象版本、操作 ID 与回执查询（RACS），覆盖有界等待、缩短占锁、精确授权屏障和故障恢复。单改错误码可改善反馈，仍会留下卡住的持有者和合法问数误拒。扩大等待容量会延长积压。跨域并行归 [REQ-0134](../backlog/entries/REQ-0134-control-plane-domain-locks-and-ktx-bluegreen.md)。[REQ-0144](lucy-20261201-config-write-admission-spec.md) 的 429 属于配置写入口限流。授权写请求通过入口限制后，取得发布槽的竞争才使用本条 409。复用同步提交与持久回执可减少撤权、重试与故障恢复的状态组合。
 
 ## 背景
 
@@ -41,11 +53,13 @@ REQ-0117 的发布协调裁定（`maxWaiters=1`、等待预算 15 秒、`Retry-A
 
 连接列表走 `getSourcesDisplaySnapshot`，键是 `sources`，与角色列表、Agent 列表共用展示快照的构建和对账。角色写入使这一代展示失效时，连接页会一起等待。这是它被拖慢的原因，不是连接页自己又编译了一遍角色。
 
+[历史整站阻塞记录](../lessons/2026-12-01-lean-uat-missed-scale-process-stall.md)显示，管理读和合法 MCP 问数可在 `/api/health` 仍返回 200 时先后失去可用性，历史进程最终被替换。现场首次阻塞及触发替换的机制待证。整站停滞后的自动恢复单独验收，不能以本次超队 503 或短暂 403 的跑次替代。
+
 ## 闭口层级
 
 - 层级：功能合同
 - 本条承诺：规模档上，正常授权写入让页面有界等待、增补期间已授权问数继续成交、撤权从受理起失败关闭，可让出的拥塞不触发重载，假死由监管路径处理，诊断可回查。
-- 本条出口：SC-01 至 SC-06 在测试台有跑次，且没有把 503 后重试成功记成通过。
+- 本条出口：SC-01 至 SC-08 在测试台有跑次。整站停滞后仅靠人工重启恢复记为失败。
 - 不在本条出口：客户现场升级、Helm 或 Kubernetes 交付、REQ-0141 第 4 条与第 5 条的改写、其他发布种类的忙返回、对账失败 503、历史 UAT 改判、导航改版。
 - 上线关系：本条收口不表示可上线。
 
@@ -55,10 +69,10 @@ REQ-0117 的发布协调裁定（`maxWaiters=1`、等待预算 15 秒、`Retry-A
 
 | 画像 | 变更前体验 | 变更后体验 | 判定 | 依据（验收编号／证据） | 负向时的补偿路径 |
 |---|---|---|---|---|---|
-| P1 问数方 | 宽角色被重复编译时，已授权问数被堵住；连锁重载时收到执行引擎正在重载 | 增补期间用上一份策略成交；撤权从受理起被拒；冷启动得到可重试结果 | ↑ | SC-03、SC-04 | — |
-| P2 治理方 | 列表以快照忙的 503 结束；重叠保存可能拿到别人的结果或无界卡住 | 已有列表时看到正在生效；自己的操作可查询；别人占槽时得到 409 | ↑ | SC-01、SC-02 | — |
-| P3 运维方 | 进程内看门狗既跑不到同步死锁，又可能把本地拥塞重载成问数拒绝 | 可让出的拥塞不重载；假死由监管路径替换；诊断沿用现有文件 | ↑ | SC-05 | — |
-| P4 管理层 | 连接概览因共用展示队列呈现不可用 | 已有上一份内容时显示正在生效，并在收敛上限内回到新范围 | ↑ | SC-01、SC-02 | — |
+| P1 问数方 | 宽角色重复编译可能阻塞问数；普通既有角色增补也可能取消在途查询 | 增补期间以已确认策略成交；撤权从受理起保护真正受影响范围；恢复完毕后原有合法身份仍能问数 | ↑ | SC-03、SC-04、SC-08 | — |
+| P2 治理方 | 列表以快照忙的 503 结束；重叠保存可能超队或长时间无回执 | 保留经核验的列表及降级提示；可核对自己的操作；超队按 409 保留草稿 | ↑ | SC-01、SC-02、SC-07 | — |
+| P3 运维方 | 主循环假死或健康检查仍为 200 的业务停滞可能要靠换进程才能恢复 | 短时拥塞可消退，已确认的整站停滞由独立监管完成自动恢复，诊断沿用现有文件 | ↑ | SC-05、SC-08 | — |
+| P4 管理层 | 概览和审计用于查看系统状态与证据 | 概览业务指标和审计口径按既有产品合同提供 | ＝ | SC-02 的展示范围为治理列表。指标与审计定义归既有产品合同 | — |
 
 没有 `↓`。约束加上之后，合法的增补问数、列表读和监管恢复仍有逃生。撤权从受理起失败关闭，这是收紧危险窗口，不是把合法问数变成不可用。
 
@@ -66,24 +80,30 @@ REQ-0117 的发布协调裁定（`maxWaiters=1`、等待预算 15 秒、`Retry-A
 
 | 新约束 | 合法用户的逃生 |
 |---|---|
-| 正常授权写和三类列表读不再因快照忙或短阻塞以 503 结束 | 已有列表保持可见并标明正在生效。同一操作查询自己的状态。占不到槽得到 409。安全账本不可用和待恢复仍是 503 |
-| 同一角色在一次提交里只编译一次，切片不大于 100 毫秒 | 增补继续用上一份策略回答问数。没有旧策略时，探针预算内等不到就返回可重试的 `policy_lazy_compiling` |
+| 正常授权写和三类列表读不再因快照忙或短阻塞以 503 结束 | 列表继续使用安全快照及现有降级提示。同一操作查询自己的状态。占不到槽得到可重试的 409。安全失败关闭仍返回 503 |
+| 同一角色在一次候选构建中只编译一次，切片不大于 100 毫秒 | 增补继续用已确认策略问数。已监听但尚无可确认策略时通过受控可重试路径等待，已有快照上的 Agent 懒编译保持 REQ-0133 预算 |
 | 可让出的本地拥塞不打开重载窗 | 问数不被执行引擎正在重载拒绝。真正的进程假死由独立监管路径替换进程，替换后已授权问数成交 |
 
-## 冻结参数
+## 参数基线与验收目标
 
-| 参数 | 冻结值 | 用途 |
+| 参数 | 基线或目标 | 用途 |
 |---|---|---|
 | 外部探针预算 | 1500 毫秒 | 沿用现有问数探针预算。只判断探针是否还能被调度到 |
 | 编译切片上限 | 100 毫秒 | 单段 `compileRole` 或单段用户合并必须让出。与探针预算分开，避免 1300 毫秒的切片打满探针 |
 | 发布等待 | `maxWaiters=1`，预算 15 秒，`Retry-After` 5 秒 | 沿用 REQ-0117。耗尽后的状态码按本条改为 409 |
-| 写入收敛上限 | 60 秒 | 规模夹具上，从授权写入受理到列表展示新范围。超过则失败。正在生效不得停在这个上限之外 |
+| 写入收敛上限 | 60 秒 | 规模夹具上，从授权写入受理到列表展示新范围。超过则失败 |
+| 前台保存反馈 | 确认后立即进入保存态，超队反馈 ≤2 秒 | 隔离 Docker 规模档取证。前台与 API 分列 |
+| 整站停滞恢复 | ≤90 秒。检测 ≤12 秒、终止与确认 ≤8 秒、恢复核对和双端就绪 ≤55 秒、真实业务验证 ≤15 秒 | 连续业务采样中故障前最后一次 WebUI 与合法 MCP 均成功的采样轮结束为 T0。分段与总时长分别记录 |
+| 父监管重启限额 | 基线为滚动 30 分钟内最多 3 次 WebUI 替换，复用 P1-81 配置值 | 同一故障路径由父监管独立计数，记录尝试而非仅成功，子进程更替不清零 |
+| 槽外预准备 | 全进程 1 份在构建或保留的候选，共享唯一等待名额，无额外队列。候选可归因增量预算 128 MiB | 计入索引、编译产物和临时缓冲。在 2C/2Gi 下校准估算并核验进程与容器峰值。超限放弃候选，明确未受理 |
 | 诊断触发 | 单段超过 100 毫秒，或本次编译总耗时达到 500 毫秒 | 取消「至少 8 个用户才记录」。500 到 1500 毫秒的编译仍要留下日志 |
 | 诊断存储 | `.ktx-ui/causal-diagnostics.jsonl` | 沿用 REQ-0141：保留 24 小时，10,000 条或 8 MiB 先到先轮换。进程更替后管理员可读。不另建存储 |
 
+上述数值是 v1.0 的验收目标。开发取证时校准计量方法并记录实测与差距。目标无法达成时按相应验收项记录失败，调整目标须走合同修订。
+
 ## 范围与非目标
 
-范围是角色或 Agent 的授权写入，以及这次写入期间的角色列表、Agent 列表、连接列表（`sources` 展示快照）、已授权问数、探针和监管恢复。
+范围是上述角色及 Agent 编辑提交，以及期间的角色列表、Agent 列表、连接列表（`sources` 展示快照）、已授权问数、探针和监管恢复。
 
 非目标：
 
@@ -96,109 +116,159 @@ REQ-0117 的发布协调裁定（`maxWaiters=1`、等待预算 15 秒、`Retry-A
 - 不改判历史 UAT。
 - 工作区里按用户让出的切片仍是候选，不是出口。见「候选切片」。
 
+## 保存、授权与恢复
+
+### 保存状态与用户动作
+
+| 状态 | 服务端事实 | 前台行为 |
+|---|---|---|
+| 正在保存 | 请求在有界等待或正在提交 | 确认后立即呈现提交态，保留编辑内容，抑制重复点击 |
+| 本次请求未受理 | 等候名额已满或等待到期，409 `ACCESS_WRITE_BUSY`，`Retry-After: 5` | 页内显示「当前有配置正在保存，你的修改已保留」。等待提示结束后可在当前页重新保存。底稿变化时先重读并重新预览 |
+| 已受理 | 已有可查的持久化意图与本操作 ID，收窄保护已生效 | 编辑页继续显示保存进度。运行时确认与持久终态齐备时显示保存成功 |
+| 保存结果待确认 | 断连、超时或进程切换，客户端尚未取得终态 | 保持草稿，先查原操作 ID。重送沿用同一 ID、摘要及确认条件 |
+| 对象已变化 | 对象版本或预览条件变化，走既有冲突合同 | 保留草稿，展示差异并重新预览，由用户确认 |
+| 安全状态不可确认 | 安全账本不可用或恢复状态要求暂停，按既有错误码失败关闭 | 对受影响操作展示具体原因和恢复入口。业务读按各自可证明的授权状态处理 |
+
+### RACS 在途认领与回包
+
+通过现行鉴权、对象版本模式与载荷格式检查后，在预准备和发布排队之前检查持久记录并原子认领操作 ID。单进程内，持久记录查找、在途表查找与创建认领在同一同步检查段内完成。认领绑定不可变账号、对象、动作及规范化请求摘要。查询从同一已授权的持久记录或在途记录生成响应。所有者维持既有只读核对权限，补写仍限原提交账号。跨账号补写为既有 403，异载荷为既有 409，响应不泄露原调用方详情。
+
+| 阶段 | 状态查询 GET | 原账号同 ID 同摘要补写 |
+|---|---|---|
+| 仅进程内认领 | HTTP 200，`outcome: unknown`、`disclosure: request_in_flight`、`durable: false` | `409 RACS_OPERATION_IN_PROGRESS`，`data` 含本 `operationId`、`status: "pending"`、`durable: false`，无 `auditId`，不占第二次名额 |
+| 持久意图已写，尚无终态 | HTTP 200，既有 `outcome: unknown`、`disclosure: terminal_pending`，可附 `durable: true` | 沿用 `409 RACS_OPERATION_IN_PROGRESS`，含 `operationId`、`auditId`、`racsReplay: true`、`status: "pending"`，可附 `durable: true` |
+| 持久终态 | 沿用 `committed`、已确认的 `not_committed` 与合法的 `unknown` | 沿用已记录终态的 RACS 重放 |
+| 无认领且无持久记录 | HTTP 200，`unknown / no_durable_record`。一次查询只描述该观察时点 | 由服务端执行同一原子认领与校验流程。持久化失败且确认无副作用后可释放认领 |
+
+提交必须在配置写盘前持久化审计意图。同一操作 ID 的并发补写与重启后重送合计最多产生一次真实提交。进程内认领可随进程退出而消失，已落库记录优先并在恢复时核对。未获槽的 409 表明该请求未受理。页面可保留原稿与本操作引用。legacy 模式的 409 保留相同的未受理语义，操作 ID 恢复仅适用于完整 RACS 模式。
+
+### 缩短占锁与保护问数
+
+- 槽外准备不可变输入、目标角色编译产物和可复用的权限差分输入。按 `roleId` 与输入摘要复用。一份候选共享唯一等待名额与同一绝对截止时间。以候选结构规模和可归因的内存估算控制预算，支持规模的正常提交须通过正向验收。超预算时清理候选，返回 `409 ACCESS_WRITE_PREPARATION_LIMIT`，`detail.admitted: false`，提示缩小单次变更或检查运行环境。
+- 持槽后先执行现有对象版本或 legacy 版本校验，再按目标对象和实际编译依赖复核候选。依赖覆盖影响编译的默认值、被引用行策略模板、相关目录及启用表、工具分类与共享输入。全局权限代次用于识别底稿需重读。无关对象提交后，实际依赖相同的目标角色产物可复用。持槽复核使用指纹和索引，避免再调用目标角色编译。
+- 以最新配置合并角色或 Agent 的补丁。重核提交者、预览效果与治理门禁，并对受影响主体重新计算合并权限与收窄差分，覆盖共享 Agent 的其它角色以及绑定、令牌和行限制的变化。槽外的旧整份策略和差分不得直接发布。目标版本冲突或预览效果变化时走现有 409 与重新预览。候选依赖变化且原预览仍有效时，释放槽后在原绝对截止内最多重算一次。重新取槽仍走有界等待。持槽处理意图、保护、配置写盘、策略切换和终态。
+- 用当前已确认策略与在同一快照输入上编译的候选，针对受影响主体及令牌比较实际工具、表和行授权。实现覆盖目录绑定、行策略模板、多角色并集与 Agent 行限制交集。依据可证明的规范化授权等价或包含关系分类。只有能证明候选对现有能力不收窄时才走纯增补。新增权限须等策略确认及持久成功终态齐备才开放。无法证明包含或尚未绑定授权范围的请求按受影响范围保守处理，暂不可确认返回无业务数据的可重试 JSON-RPC 错误 `data.reason: policy_scope_unverified`、`data.retryable: true`。实际撤权用既有拒绝语义。
+- MCP 屏障在已校验请求范围可知时绑定身份、工具、数据源及规范化行授权的引用。发送结果和后续流片段前检查有效的收窄保护。未受影响且可证明等价的请求继续成交。收窄或混合写的持久意图与保护元数据同一持久边界记录，内存保护生效后才对外表示受理。保护只记录恢复所需的版本、受影响范围与策略引用，运行诊断不记录请求数据或业务参数。
+- 成功切换后，新请求走已确认的新策略。切换前的在途响应仍受收窄保护，直到受影响请求已完成取消或确认退出。回滚先核验配置摘要、实际生效策略与持久终态，然后按操作 ID 和代次释放该操作的保护，保留较新操作的撤权。无法确认回滚时保持保护并进入既有恢复关闭，启动时在开放 MCP 和写入前重建有效保护。迟到的失败或成功结果只能处理原代次的保护与回执。
+- 事件循环仍可调度但写阶段超期时，停止接收受影响的写，保留可证明合法的业务读。发布持有者绑定进程身份和单调写代次，写盘、策略切换、终态及保护释放前同步校验许可。已发出的异步副作用必须核对完成或可验证取消，才能交出槽。无法证明旧执行者已失去提交能力时不复用槽，由父监管终止并确认退出、恢复持久记录后再开放写入。
+
+### 编译切片与冷启动
+
+`compileRole` 内部的 selector 匹配、`state.forward` 扫描与结果过滤、规则展开和主体合并均纳入 100 毫秒连续调度切片测量，切片间让出宏任务。按角色去重与切片上限分别取证。初次进程启动遵守既有双端就绪条件，未监听时纳入恢复预算。已经监听且暂缺已确认策略、同时安全恢复门闩允许时，单飞核验至多等待 1500 毫秒，超时返回可重试 JSON-RPC 错误 `data.reason: policy_runtime_preparing`、`data.retryable: true`，无业务数据。已有已确认快照但 Agent 待编译时沿用 [REQ-0133](lucy-20261130-cold-start-catalog-tail-and-trace-purge-spec.md) 与 `policy_lazy_compiling` 的现有可配置默认 3000 毫秒。安全恢复关闭优先于准备状态。
+
+### 独立监管
+
+当前 Docker 入口在任一子进程退出后关闭整栈。修订后由父监管独占 WebUI 的替换决策，接收现有 Node 自愈的有界恢复请求及独立探测结果。KTX 故障继续由既有 KTX 监管路径处理，两个监管路径各自验证故障域。WebUI 替换先终止当前进程，确认旧实例已退出，恢复持久意图与收窄保护后才接流。健康 KTX 的 PID 和实例起始时间保持一致。单实例在替换期间的入口中断计入恢复预算。
+
+独立监管以单调时钟每 2 秒采样，单次探测至多 1 秒。主循环失去调度的分支依据同一进程代次连续三个完整采样间隔内独立调度探测无法完成，确认后可接管。主循环仍可调度的分支要求存在已受理的授权写，且治理读和合法 MCP 各有待处理请求。以下三类进展在同一进程和写入代次的连续三个完整采样间隔内均无推进，且独立上游证据支持本地故障，才确认业务停滞。
+
+| 通道 | 可计入的实际进展 |
+|---|---|
+| 授权写 | 当前操作实际完成编译切片或推进阶段。定时心跳、重复未完成的步骤和等发布槽均不增加计数 |
+| 治理读 | 真实请求交付可用且有权查看的正文。按 REQ-0132 返回的安全旧快照可计浏览进展。健康探针以及不含业务正文的 pending 不增加计数 |
+| MCP | 真实合法请求交付可用业务结果。探针、错误回包和仅有 HTTP 成功状态不增加计数。在 AWL 中用已知事实行验证 |
+
+任一相关通道有进展，或进程／写入代次变化时，重新建立观察基线。任一通道无待处理需求时，缺少对整站业务停滞的判定证据。15 秒等槽和 60 秒收敛是各自旅程的预算，不作为 12 秒检测窗口的起点或前置。监控通过本机受限接口读取脱敏进展，不持有业务 Token。12 秒含采样、确认和调度余量。8 秒终止与确认含 TERM 5 秒、必要的 KILL 与旧实例退出验证 3 秒。双端启动包括审计、策略、目录、预热及安全恢复。端口就绪与真实业务回归分别计时。
+
+已确认的停滞由系统完成核对、取消或接管。可验证取消时原位恢复，否则父监管定界替换并隔离旧写。每次替换前由父监管原子记录尝试到持久状态，再发出终止或启动动作，记录进程身份、失败阶段、操作引用及结果。持续进展证据优先于过期探测。首次可恢复事故需要人工重启、清锁或手工解除恢复保护即失败。
+
+断路器耗尽进入冷却状态，停止自动替换尝试。可证明安全且仍有进展的现存进程可保留可用业务读，受影响写保持关闭；否则父监管维持真实未就绪状态，保留健康 KTX 与宿主诊断。父监管从容器日志及持久状态提供原因、最后确认的进程和下一次允许尝试的时间，这些入口在 WebUI 停止时可从 Docker 运维面获取。冷却届满且独立健康条件成立后，按限额重新评估；旧进程无法确认退出时继续关闭写入和替换，记录阻断原因。断路器独立测试允许业务不可达，首次可恢复故障按正常自动恢复判据验收。
+
 ## 验收标准
 
-规模夹具下限与 2026-11-23 规模档同形：至少 500 个 Agent，其中至少一个角色被这批 Agent 引用，至少 1400 张已启用表。已有更严的 `target-3m` 时用更严的。lean 不能用来主张通过。
+在本机隔离 Docker 的 2C/2Gi 档验证。规模下限为至少 500 个 Agent 引用同一被编辑角色、至少 1400 张已启用表。已有更严的 `target-3m` 时用更严的。lean 不能用来主张通过。
 
 | 编号 | 标准 | 测试台 |
 |---|---|---|
-| SC-01 | 只增补工具或只增补表期间，角色列表、Agent 列表、连接列表的读不因 `DISPLAY_SNAPSHOT_BUSY` 返回 503。同一操作 ID 只返回该操作自己的状态。另一份不同写入占着发布槽时，有界等待后返回 409 与 5 秒 `Retry-After`，不返回对方结果，不返回 `PUBLISH_COORDINATOR_BUSY`。`ACCESS_RECOVERY_REQUIRED` 与 `SECURITY_STORE_UNAVAILABLE` 仍是 503 | AWL-01、AWL-02 |
-| SC-02 | 已有上一份列表，且响应带写入生效信号时，前台保持该列表并显示正在生效。信号是在既有 `grace` 或 `stale` 正文之上附加 `X-Lucy-Display-Write: in-effect` 与正文 `display.write.operationId`。没有上一份快照时仍走既有 `pending`（200，无业务数据），页面显示正在加载，不伪装成旧列表。首访无缓存、断网、鉴权失败、进程不可用时，面板内写明原因，并用该页既有重试。从受理到列表展示新范围不超过 60 秒。浏览器耗时与接口耗时分列 | AWL-01 |
-| SC-03 | 增补编译期间，已有策略的已授权问数返回事实行，且没有打开 KTX 重载窗，因此不会因本地编译收到 `EXECUTION_RUNTIME_RELOADING`。撤权或收窄从该写入被受理起，被收窄的主体与对象失败关闭；原子切换完成后再次查询仍被拒。展示降级不参与这次授权判定 | AWL-03、AWL-07 |
-| SC-04 | 同一次提交对同一 `roleId` 与同一输入摘要只调用一次 `compileRole`，其余用户复用该结果。这一次编译按不大于 100 毫秒的切片让出。没有上一份策略时，并发问数不再集体堵在整轮 `commitEffectivePolicy` 上；探针预算内未编译完的问数得到 `policy_lazy_compiling`。该结果可重试，不是无权限，也不是 HTTP 503 | AWL-04 |
-| SC-05 | 超过切片上限或编译总耗时达到 500 毫秒时写入现有因果诊断，不受人数门槛限制。可让出的本地编译不触发 KTX 重载、MCP 准入暂停或整实例摘流。进程假死由独立于主事件循环的监管路径替换进程，替换后已授权问数成交，更替前诊断仍可回查。断路器打满时留下可见说明和诊断，不静默空转。正常的规模档写入本身不引起进程替换 | AWL-05 |
-| SC-06 | 本套件只在规模档上通过。任一 503 之后重试成功，整次记失败。安全失败关闭用例里预期的 503 写在用例前置里，不从这条否决里豁免其他 503。lean 上的通过不计。本条不改写历史跑次 | AWL-06 |
+| SC-01 | 只增补工具或只增补表期间，三类列表读不因 `DISPLAY_SNAPSHOT_BUSY` 返回 503。锁在预算内释放且底稿有效时重叠保存成交。验证无关对象候选复用、共同引用时合并权限重算及共享依赖变化拒用旧候选。队列已满或等待超时返回 409 `ACCESS_WRITE_BUSY`、5 秒 `Retry-After` 和本次未受理。同一操作查询或补写只能看到自己的状态。安全失败关闭单独验证 | AWL-01、AWL-02 |
+| SC-02 | 三类只读列表遵守 REQ-0132。安全快照用既有 `stale/write_pending` 响应头和原正文，采用「数据可能不是最新」。无安全快照时用 `200 pending`、无业务数据。两个独立登录账号均可读取各自有权查看的列表，列表响应头和正文均无他人操作 ID，回执权限单独验证。受理到新范围展示不超过 60 秒，浏览器与接口耗时分列 | AWL-01 |
+| SC-03 | 纯增补期间已有授权问数返回事实行。撤权与混合变更在受理时保护实际受影响范围，拦截同范围在途响应和新请求。同主体未收窄的工具、表、行和其它主体继续问数。失败或回滚经版本、有效策略和持久终态核对后仅解除本操作保护，重启恢复其余保护。可让出的本地编译不开 KTX 重载窗 | AWL-03、AWL-07 |
+| SC-04 | 一个候选构建按角色与输入摘要去重，`compileRole` 内部扫描与合并切片不超过 100 毫秒，槽外候选并发及内存符合批准预算。已监听但暂无可确认策略用 1500 毫秒的受控准备响应，已有快照的 Agent 懒编译保持 REQ-0133，完全冷启按恢复门槛取证 | AWL-04 |
+| SC-05 | 可让出的本地编译不触发 KTX 重载、MCP 准入暂停或整实例摘流。超切片或总编译达 500 毫秒写入现有诊断。父监管单独验证和持久化替换限额、冷却与运维诊断，健康 KTX 不重载。断路器耗尽后测试覆盖 WebUI 已停止时的诊断可查性及安全状态 | AWL-05 |
+| SC-06 | 本套件只在规模档上通过。常规、并发争用和主进程仍可调度的负载臂中，出现产品业务 503 即失败。后来重试成功仍记失败。预先指定的安全失败关闭与真假死受控注入独立计数。真实进程替换的入口中断按恢复时限计入证据 | AWL-06 |
+| SC-07 | 前台角色详情与 Agent 编辑覆盖等待、超队、长占锁、回执丢失和对象冲突。RACS 落库前与落库后分别核验 GET、同 ID 409、异账号及异载荷拒绝。并发同 ID 至多一次真实提交。写阶段超期、取消及接管前后核验写代次和终态，迟到写、假成功与撤权重新放行均判失败 | AWL-08、AWL-09 |
+| SC-08 | 授权写后整站停滞可自动恢复。分别证实主循环无法调度，以及 `/api/health` 仍为 200 但真实管理读与合法纯 MCP 均无进展。两臂由独立监管完成恢复并符合时限，健康 KTX 不重载。有实际进展的长写、正常等槽及空闲作为反向对照，不触发替换。恢复后前台可操作、合法 MCP 返回事实行、原保存状态可核对、下一笔保存能成交。任何人工重启、手工清锁或触发故障自行解除才恢复，均不得通过 | AWL-10 |
 
 ## 核心流程（伪代码）
 
 ```text
-onAuthorizationWrite(change, operationId):
-  if operationId is already known:
-    return that operation's own status
-  if the publish slot is held by a different write:
-    wait at most one waiter and at most the 15s budget
-    if this write still has not acquired the slot:
-      return 409 and Retry-After 5s
-      do not return the other write's result
-      do not return 503 for this exhaustion
-  if the security store is unavailable or access recovery is required:
-    return the existing fail-closed 503
-  admit the operation
-  if the change revokes or narrows:
-    fail closed for the revoked subject and object from this admission
-  compile:
-    for each distinct roleId and input digest in this commit:
-      compileRole once, in slices of at most 100ms, yielding a macrotask
-      reuse that result for every user who references the role
-    if a slice exceeds 100ms or this commit's compile time reaches 500ms:
-      append one causal diagnostic to the existing jsonl
-  queries while this commit is in flight:
-    if a previous policy exists and the query is not revoked:
-      answer from that policy
-    if no previous policy exists:
-      wait at most the 1500ms probe budget
-      otherwise return retryable policy_lazy_compiling
-      do not block every query on the whole commit
-    do not open a KTX reload window
-  on atomic switch:
-    later queries use the new policy
-    a revoked query is still denied
+check caller, request shape and safety gates
+owner = lookup or claim trusted operation ID and request digest
+if replay or conflict:
+  return the existing or in-flight RACS result
 
-display read of role-list, agent list, or sources:
-  if a committed snapshot exists and this operation is not yet reflected:
-    return 200 with those rows, grace or stale, plus the in-effect write signal
-  if no snapshot exists:
-    return the existing 200 pending without business data
-  do not return DISPLAY_SNAPSHOT_BUSY
-  a security fail-closed 503 and a reconciliation-failed 503 stay on their own contracts
+candidate = prepare immutable policy diff under one shared waiting ticket and a deadline
+if budget or slot unavailable:
+  return the matching not-admitted result
+with current writer generation:
+  recheck object, actual build dependencies, preview and caller
+  merge the reusable role artifact into the latest configuration
+  recompute affected subjects and their narrowing scopes
+  durably bind intent and any narrowing guard
+  activate guard, then expose acceptance
+  verify generation before each effect
+  commit configuration, swap policy and persist the verified terminal
+  on confirmed rollback:
+    release only this operation's guard
+  on uncertain effect:
+    retain guard and write closure through independent recovery
 
-if the main event loop is not yielding and the independent supervisor sees the instance down:
-  replace the process under the existing breaker
-  do not open a KTX reload window for this replacement
-  after the new process is up, an authorized query succeeds
-  the previous diagnostic file remains readable
-  if the breaker is exhausted:
-    record the cap and a visible reason
+on display read:
+  use the existing REQ-0132 body, headers and identity check
+on verified local stall:
+  keep healthy KTX, reconcile the single writer and verify both business paths
 ```
 
 ## 候选切片
 
 当前工作区的未提交切片按用户让出，并在至少 8 个用户或至少 500 毫秒时写 `policy_compile`。它不满足本条：同一宽角色仍按用户重复编译，切片上限不是 100 毫秒，冷启动仍会把问数堵在整轮提交上，发布耗尽仍是 503，诊断仍有人数门槛。
 
-本修订不把这段切片算进出口。终稿未确权、未获开发授权之前，不继续改运行代码。
+这段切片仅作实现评估输入。运行代码须取得开发授权后实施。
 
 ## 交互合同
 
-- 路由：/admin/roles、/admin/agents、/connections
+- 路由：/admin/roles、/admin/roles/:roleId、/admin/agents、/admin/agents/:userId、/connections
 - 基准页：/admin/agents
-- 一件事：授权写入期间，已有列表的三个页面保持该列表并显示正在生效，直到新范围出现
-- 状态：首访：有上一份列表则显示它，没有则显示正在加载或面板内原因，不把空列表伪装成旧数据；空：不适用：本条不改变没有数据时的既有空态；加载：已有上一份列表且响应标明写入仍在生效时，主列表保持上一份内容并写明正在生效；错误：没有上一份列表、断网、鉴权失败或进程不可用时，面板内写明原因，并用该页既有重试；0 条：不适用：本条不改变零条的含义；成功：生效后主列表显示新的授权范围；部分：不适用：本条不引入部分成功
+- 一件事：治理方可完成并核对授权保存，三类列表在提交期间用既有降级提示保持可用
+- 状态：首访：有上一份安全快照则可显示它，没有则显示正在加载或面板内原因；空：不适用：本条不改变没有数据时的既有空态；加载：安全快照可用时保持列表并提示数据可能不是最新，编辑页显示本操作正在保存或保存结果待确认；错误：无可用列表、断网、鉴权失败或进程不可用时，面板内写明原因并提供既有重试；0 条：不适用：本条不改变零条的含义；成功：列表显示新的授权范围，编辑页按持久终态显示成功；部分：不适用：本条不引入部分成功
 - 主动作：不新增 primary。不做新的页头按钮。保存仍用各页既有主按钮。错误态重试用该页既有重试
-- 决定信息：正在生效时能看见这句话和仍未完成的操作。内容被截断时仍能看见这一句。409 时能看见可以重试
-- 术语：本条新增「正在生效」。角色、Agent、连接已登记
+- 决定信息：列表可识别读取降级；编辑面可见本操作的保存进度、结果待确认或可重试原因
+- 术语：角色、Agent、连接和读取降级提示已登记；编辑页沿用既有「保存结果待确认」
 - 台账：无新台账
-- 状态维度：正在生效、正在加载、面板内错误、冲突分开呈现。同一状态维度不得互相否定
+- 状态维度：读取降级、编辑保存进度、面板内错误和冲突分开呈现。同一状态维度不得互相否定
 
 ## 元素清单
 
 - E1｜/admin/roles｜首访｜主列表｜有上一份则显示它，没有则显示正在加载或面板内原因
-- E2｜/admin/roles｜加载｜主列表｜仅在已有上一份列表且响应标明写入仍在生效时，保持该列表并写明正在生效
+- E2｜/admin/roles｜加载｜主列表｜沿用同身份安全快照及读取降级提示
 - E3｜/admin/roles｜错误｜主列表面板｜没有可展示列表、断网、鉴权失败或进程不可用时写明原因，并用该页既有重试
 - E4｜/admin/roles｜成功｜主列表｜显示新的授权范围
 - E5｜/admin/roles｜主动作｜页头｜不新增主按钮，不做新按钮
-- E6｜/admin/roles｜决定信息｜主列表｜能看见正在生效和尚未完成的操作，冲突时能看见可以重试
+- E6｜/admin/roles｜决定信息｜主列表｜能识别当前列表降级和可刷新状态
 - E7｜/admin/agents｜首访｜主列表｜有上一份则显示它，没有则显示正在加载或面板内原因
-- E8｜/admin/agents｜加载｜主列表｜仅在已有上一份列表且响应标明写入仍在生效时，保持该列表并写明正在生效
+- E8｜/admin/agents｜加载｜主列表｜沿用同身份安全快照及读取降级提示
 - E9｜/admin/agents｜错误｜主列表面板｜没有可展示列表、断网、鉴权失败或进程不可用时写明原因，并用该页既有重试
 - E10｜/admin/agents｜成功｜主列表｜显示新的授权范围
 - E11｜/admin/agents｜主动作｜页头｜不新增主按钮，不做新按钮
-- E12｜/admin/agents｜决定信息｜主列表｜能看见正在生效和尚未完成的操作，冲突时能看见可以重试
+- E12｜/admin/agents｜决定信息｜主列表｜能识别当前列表降级和可刷新状态
 - E13｜/connections｜首访｜主列表｜有上一份则显示它，没有则显示正在加载或面板内原因
-- E14｜/connections｜加载｜主列表｜仅在已有上一份列表且响应标明写入仍在生效时，保持该列表并写明正在生效
+- E14｜/connections｜加载｜主列表｜沿用同身份安全快照及读取降级提示
 - E15｜/connections｜错误｜主列表面板｜没有可展示列表、断网、鉴权失败或进程不可用时写明原因，并用该页既有重试
 - E16｜/connections｜成功｜主列表｜显示新的授权范围
 - E17｜/connections｜主动作｜页头｜不新增主按钮，不做新按钮
-- E18｜/connections｜决定信息｜主列表｜能看见正在生效和尚未完成的操作，冲突时能看见可以重试
+- E18｜/connections｜决定信息｜主列表｜能识别当前列表降级和可刷新状态
+- E19｜/admin/roles/:roleId｜首访｜角色编辑区｜呈现最新角色底稿或明确的加载状态
+- E20｜/admin/roles/:roleId｜加载｜保存区｜确认即进入提交态并防重复；有持久回执时更新本操作的进度
+- E21｜/admin/roles/:roleId｜错误｜保存区｜超队或等待到期时保留草稿并提示重试时点；底稿变化时重新预览
+- E22｜/admin/roles/:roleId｜成功｜保存区｜取得当前操作的持久成功回执后展示新权限
+- E23｜/admin/roles/:roleId｜主动作｜保存区｜沿用保存权限配置和确认保存
+- E24｜/admin/roles/:roleId｜决定信息｜保存区｜连接中断时显示保存结果待确认，恢复后按原操作 ID 核对
+- E25｜/admin/agents/:userId｜首访｜Agent 编辑区｜呈现最新 Agent 底稿或明确的加载状态
+- E26｜/admin/agents/:userId｜加载｜保存区｜确认即进入提交态并防重复；有持久回执时更新本操作的进度
+- E27｜/admin/agents/:userId｜错误｜保存区｜超队或等待到期时保留草稿并提示重试时点；底稿变化时重新预览
+- E28｜/admin/agents/:userId｜成功｜保存区｜取得当前操作的持久成功回执后展示新权限
+- E29｜/admin/agents/:userId｜主动作｜保存区｜沿用既有 Agent 权限保存动作
+- E30｜/admin/agents/:userId｜决定信息｜保存区｜连接中断时显示保存结果待确认，恢复后按原操作 ID 核对
 
 ## 交互评审
 
@@ -213,9 +283,9 @@ if the main event loop is not yielding and the independent supervisor sees the i
 
 This feature follows [webui/docs/00-product-terminology-standard.md](../../webui/docs/00-product-terminology-standard.md).
 
-New terms: 「正在生效」。已有上一份列表，且响应对应的授权写入尚未反映到这一代展示时，角色列表、Agent 列表和连接列表用来说明仍在等待的状态。它不是错误，不是服务不可用，也不是没有上一份数据时的正在加载。
+New terms: None. 列表沿用「数据可能不是最新」「正在加载…」「长时间未更新」。编辑页沿用「保存结果待确认」。
 
-## 评审结论
+## v0.2 评审记录
 
 v0.1 文末四个问题按审阅收成合同，不再悬挂：
 

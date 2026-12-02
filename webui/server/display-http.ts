@@ -21,7 +21,7 @@ import {
   type DisplayPrincipal,
   type DisplayRequestBudget
 } from "./display-snapshot";
-import { markRequestDegraded, type DisplayDegradeMark } from "./entry-performance-timing";
+import { currentRequestTiming, markRequestDegraded, type DisplayDegradeMark } from "./entry-performance-timing";
 import { PROBE_QUEUE_FULL, type ProbePurpose } from "./background-probes";
 
 /** Identity and write-out authorization re-check for degraded views (§2.5.1 conditions 2 and 4). */
@@ -44,6 +44,11 @@ export function displayReadContext(request: FastifyRequest): { principal: Displa
 /** One request budget carrying the requester identity, so every snapshot read in the request shares it. */
 export function displayBudgetFor(request: FastifyRequest): DisplayRequestBudget {
   return Object.assign(createDisplayRequestBudget(), displayReadContext(request));
+}
+
+export async function canSendWritePendingSnapshot(budget: DisplayRequestBudget): Promise<boolean> {
+  const mark = currentRequestTiming()?.degradeMark;
+  return mark?.state === "stale" && mark.reason === "write_pending" && await budget.authorize?.() === true;
 }
 
 export function displayEnvelope(mark: DisplayDegradeMark): Record<string, unknown> {

@@ -2,8 +2,24 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import type { ClientRequest, ServerResponse } from "node:http";
 import { parse } from "yaml";
-import { invalidateAccessConfigCache } from "./identity.js";
+import {
+  activeNarrowingGuards,
+  admissionAgainstGuard,
+  GUARD_SCHEMA_VERSION,
+  POLICY_SCOPE_UNVERIFIED,
+  type AuthorizationRef,
+  type NarrowingGuard
+} from "../runtime/authorization-write-liveness.js";
+import {
+  buildAdminPermissionContext,
+  canonicalSourceKeyDisplay,
+  resolveEffectivePermissionsBatchForAdmin,
+  type EffectiveCapability,
+  type EffectivePermissions
+} from "./acl.js";
+import { invalidateAccessConfigCache, type Identity } from "./identity.js";
 import { clearUpstreamSessionsMatching } from "./upstream-session.js";
+import { lookupFinalRows } from "./agent-constraints.js";
 
 /**
  * T04-3 / Spec §3.3 — revocation send barrier.
@@ -43,6 +59,11 @@ export interface BarrierHandle {
   readonly tokenHash: string;
   /** False once a narrowing covering this request was committed (or it was cancelled). */
   isCurrent(): boolean;
+  /** Bind a checked authorization tuple for REQ-0143 narrowing guards. */
+  setAuthorizationRef(ref: AuthorizationRef): void;
+  setAuthorizationRefs(refs: AuthorizationRef[]): void;
+  /** Best-effort admission at send time: legacy stamp, revoke, or unverified scope. */
+  sendAdmission(): "allow" | "revoke" | "unverified";
   /** Register an upstream call so a narrowing can abort it. */
   trackUpstream(upstream: ClientRequest): void;
   release(): void;
@@ -93,6 +114,18 @@ function deniedBody(): string {
   });
 }
 
+export function policyScopeUnverifiedBody(requestId: string | number | null = null): string {
+  return JSON.stringify({
+    jsonrpc: "2.0",
+    id: requestId,
+    error: {
+      code: -32003,
+      message: "Access denied: policy_scope_unverified",
+      data: { ...POLICY_SCOPE_UNVERIFIED }
+    }
+  });
+}
+
 type SendMethods = {
   writeHead: (...args: unknown[]) => unknown;
   write: (...args: unknown[]) => boolean;
@@ -101,6 +134,7 @@ type SendMethods = {
 
 class GuardedRequest implements BarrierHandle {
   private cancelled = false;
+  private authorizationRefs: AuthorizationRef[] = [];
   private readonly upstreams = new Set<ClientRequest>();
   private readonly send: SendMethods;
 
@@ -117,24 +151,50 @@ class GuardedRequest implements BarrierHandle {
       end: target.end.bind(res)
     };
     target.writeHead = (...args: unknown[]) => {
-      if (this.isCurrent()) return this.send.writeHead(...args);
-      this.deny();
+      const admission = this.sendAdmission();
+      if (admission === "allow") return this.send.writeHead(...args);
+      this.blockSend(admission);
       return res;
     };
     target.write = (...args: unknown[]) => {
-      if (this.isCurrent()) return this.send.write(...args);
-      this.deny();
+      const admission = this.sendAdmission();
+      if (admission === "allow") return this.send.write(...args);
+      this.blockSend(admission);
       return false;
     };
     target.end = (...args: unknown[]) => {
-      if (this.isCurrent()) return this.send.end(...args);
-      this.deny();
+      const admission = this.sendAdmission();
+      if (admission === "allow") return this.send.end(...args);
+      this.blockSend(admission);
       return res;
     };
   }
 
+  setAuthorizationRef(ref: AuthorizationRef): void {
+    this.setAuthorizationRefs([ref]);
+  }
+
+  setAuthorizationRefs(refs: AuthorizationRef[]): void {
+    this.authorizationRefs = refs;
+  }
+
   isCurrent(): boolean {
     return !this.cancelled && !narrowedAfter(this.agentId, this.tokenHash, this.stamp);
+  }
+
+  sendAdmission(): "allow" | "revoke" | "unverified" {
+    if (this.cancelled || narrowedAfter(this.agentId, this.tokenHash, this.stamp)) return "revoke";
+    let unverified = false;
+    for (const guard of activeNarrowingGuards()) {
+      const against = this.admissionFor(guard);
+      if (against === "revoke") return against;
+      if (against === "unverified") unverified = true;
+    }
+    return unverified ? "unverified" : "allow";
+  }
+
+  admissionFor(guard: NarrowingGuard): "allow" | "revoke" | "unverified" {
+    return admissionAgainstGuard(guard, this.agentId, this.tokenHash, this.authorizationRefs);
   }
 
   trackUpstream(upstream: ClientRequest): void {
@@ -147,16 +207,21 @@ class GuardedRequest implements BarrierHandle {
   }
 
   /** Abort upstream work and stop the response; idempotent. */
-  cancel(): void {
+  cancel(admission: "revoke" | "unverified" = "revoke"): void {
     this.cancelled = true;
     for (const upstream of [...this.upstreams]) upstream.destroy(new AuthorizationRevokedError());
     this.upstreams.clear();
-    this.deny();
+    this.blockSend(admission);
     this.release();
   }
 
   release(): void {
     inflight.delete(this);
+  }
+
+  private blockSend(admission: "revoke" | "unverified"): void {
+    if (admission === "unverified") this.denyUnverified();
+    else this.deny();
   }
 
   /** Error response before any byte went out; otherwise cut the stream. */
@@ -168,6 +233,18 @@ class GuardedRequest implements BarrierHandle {
       return;
     }
     const body = deniedBody();
+    this.send.writeHead(403, { "content-type": "application/json", "content-length": Buffer.byteLength(body) });
+    this.send.end(body);
+  }
+
+  private denyUnverified(): void {
+    const { res } = this;
+    if (res.writableEnded || res.destroyed) return;
+    if (res.headersSent) {
+      res.destroy();
+      return;
+    }
+    const body = policyScopeUnverifiedBody(null);
     this.send.writeHead(403, { "content-type": "application/json", "content-length": Buffer.byteLength(body) });
     this.send.end(body);
   }
@@ -204,6 +281,13 @@ export function currentBarrierHandle(): BarrierHandle | undefined {
 function matches(request: GuardedRequest, scope: NarrowingScope): boolean {
   if (scope.kind === "all") return true;
   return scope.agentIds.includes(request.agentId) || scope.tokenHashes.includes(request.tokenHash);
+}
+
+export function closeRequestsCoveredByGuard(guard: NarrowingGuard): void {
+  for (const request of [...inflight]) {
+    const admission = request.admissionFor(guard);
+    if (admission !== "allow") request.cancel(admission);
+  }
 }
 
 /**
@@ -247,7 +331,12 @@ export async function narrowAuthorization(scope: NarrowingScope): Promise<void> 
 
 type TokenLike = { hash?: unknown; value?: unknown; expires_at?: unknown };
 type UserLike = { id: string; tokens?: ReadonlyArray<TokenLike> };
-export type AccessConfigLike = { users?: ReadonlyArray<UserLike>; roles?: unknown; defaults?: unknown };
+export type AccessConfigLike = {
+  users?: ReadonlyArray<UserLike>;
+  roles?: unknown;
+  defaults?: unknown;
+  row_policy_templates?: unknown;
+};
 
 function stable(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stable).join(",")}]`;
@@ -301,25 +390,268 @@ function narrowedTokens(before: UserLike, after: UserLike): { tokenHashes: strin
   return { tokenHashes, agentWide: false };
 }
 
-/**
- * Which subjects lose or may lose authority between two access configs, or null
- * when nothing was narrowed. Conservative: an edit that might only widen still
- * counts, because cancelling in-flight work is safe and replaying it is not;
- * pure additions (new Agent / Token / Role) are never narrowing.
- */
-export function narrowingScopeBetween(before: AccessConfigLike, after: AccessConfigLike): NarrowingScope | null {
-  if (stable(before.defaults ?? null) !== stable(after.defaults ?? null)) return { kind: "all" };
-  const nextRoles = (after.roles ?? {}) as Record<string, unknown>;
-  for (const [roleId, role] of Object.entries((before.roles ?? {}) as Record<string, unknown>)) {
-    if (!(roleId in nextRoles) || stable(role) !== stable(nextRoles[roleId])) return { kind: "all" };
+type YamlRoleLike = {
+  allow?: {
+    tools?: string[];
+    ops?: string[];
+    tableSelectors?: unknown[];
+    connections?: string[];
+    source_scope?: string;
+  };
+};
+
+type UserWithRoles = UserLike & { role?: string; roles?: string[]; allow?: { tools?: string[]; tables?: string[] } };
+
+function assignedRoleIds(user: UserWithRoles): string[] {
+  const direct = Array.isArray(user.roles) ? user.roles : user.role ? [user.role] : [];
+  return [...new Set(direct.filter((item): item is string => typeof item === "string" && item.trim().length > 0))].sort();
+}
+
+function usersBoundToRole(config: AccessConfigLike, roleId: string): string[] {
+  const ids: string[] = [];
+  for (const user of config.users ?? []) {
+    if (assignedRoleIds(user as UserWithRoles).includes(roleId)) ids.push(user.id);
+  }
+  return ids;
+}
+
+/** True when every prior entry still appears in the next list (pure widening along this axis). */
+function stringListSubset(prior: string[] | undefined, next: string[] | undefined): boolean {
+  const nextSet = new Set((next ?? []).map((item) => stable(item)));
+  for (const item of prior ?? []) {
+    if (!nextSet.has(stable(item))) return false;
+  }
+  return true;
+}
+
+function roleYamlOnlyWidens(before: YamlRoleLike | undefined, after: YamlRoleLike | undefined): boolean {
+  const beforeAllow = before?.allow;
+  const afterAllow = after?.allow;
+  if (!beforeAllow || !afterAllow) return false;
+  const { tools: beforeTools, ops: beforeOps, connections: beforeConnections, tableSelectors: beforeSelectors, ...beforeOther } = beforeAllow;
+  const { tools: afterTools, ops: afterOps, connections: afterConnections, tableSelectors: afterSelectors, ...afterOther } = afterAllow;
+  if (!stringListSubset(beforeTools, afterTools) || !stringListSubset(beforeOps, afterOps)
+    || !stringListSubset(beforeConnections, afterConnections) || stable(beforeOther) !== stable(afterOther)) return false;
+  const { allow: _beforeAllow, description: _beforeDescription, ...beforeRole } = before as YamlRoleLike & { description?: unknown };
+  const { allow: _afterAllow, description: _afterDescription, ...afterRole } = after as YamlRoleLike & { description?: unknown };
+  if (stable(beforeRole) !== stable(afterRole)) return false;
+  const remaining = new Set((afterSelectors ?? []).map(stable));
+  return (beforeSelectors ?? []).every((prior) => {
+    if (remaining.has(stable(prior))) return true;
+    if (!prior || typeof prior !== "object" || Array.isArray(prior)) return false;
+    const { names, ...rest } = prior as { names?: string[]; row_access?: string };
+    if (!Array.isArray(names) || (rest.row_access && rest.row_access !== "all")) return false;
+    return (afterSelectors ?? []).some((next) => {
+      if (!next || typeof next !== "object" || Array.isArray(next)) return false;
+      const { names: nextNames, ...nextRest } = next as { names?: string[] };
+      return Array.isArray(nextNames) && stable(rest) === stable(nextRest) && stringListSubset(names, nextNames);
+    });
+  });
+}
+
+function yamlListsTool(user: UserWithRoles, tool: string, config: AccessConfigLike): boolean {
+  if (user.allow?.tools?.includes(tool)) return true;
+  for (const roleId of assignedRoleIds(user)) {
+    const role = (config.roles as Record<string, YamlRoleLike> | undefined)?.[roleId];
+    if (role?.allow?.tools?.includes(tool)) return true;
+  }
+  return false;
+}
+
+function roleConfigSubjects(before: AccessConfigLike, after: AccessConfigLike): Set<string> {
+  const affected = new Set<string>();
+  const beforeRoles = (before.roles ?? {}) as Record<string, YamlRoleLike>;
+  const afterRoles = (after.roles ?? {}) as Record<string, YamlRoleLike>;
+  const sharedChanged = stable(before.defaults) !== stable(after.defaults)
+    || stable(before.row_policy_templates) !== stable(after.row_policy_templates);
+  for (const roleId of Object.keys(beforeRoles)) {
+    if (!(roleId in afterRoles)) {
+      for (const userId of usersBoundToRole(before, roleId)) affected.add(userId);
+      continue;
+    }
+    if (!sharedChanged && (stable(beforeRoles[roleId]) === stable(afterRoles[roleId])
+      || roleYamlOnlyWidens(beforeRoles[roleId], afterRoles[roleId]))) continue;
+    for (const userId of new Set([...usersBoundToRole(before, roleId), ...usersBoundToRole(after, roleId)])) {
+      affected.add(userId);
+    }
+  }
+  const beforeDeny = new Set((before.defaults as { deny_tools?: string[] } | undefined)?.deny_tools ?? []);
+  const afterDeny = new Set((after.defaults as { deny_tools?: string[] } | undefined)?.deny_tools ?? []);
+  for (const tool of afterDeny) {
+    if (beforeDeny.has(tool)) continue;
+    for (const user of before.users ?? []) {
+      if (yamlListsTool(user as UserWithRoles, tool, before)) affected.add(user.id);
+    }
+  }
+  return affected;
+}
+
+function rowGrantRef(grant: EffectiveCapability["rowGrant"]): string {
+  return grant.kind === "all" ? "all" : grant.digest;
+}
+
+export function authorizationRefFromCapability(
+  subjectId: string, capability: EffectiveCapability, permissions?: EffectivePermissions
+): AuthorizationRef {
+  return {
+    subjectId,
+    tool: capability.tool,
+    sourceKey: canonicalSourceKeyDisplay(capability),
+    rowGrantRef: rowGrantRef(lookupFinalRows(
+      permissions?.finalRowsBySource, capability.connectionId, capability.sourceName, capability.rowGrant
+    ))
+  };
+}
+
+function compareEffectivePermissions(
+  subjectId: string,
+  before: EffectivePermissions,
+  after: EffectivePermissions,
+  revokeRefs: AuthorizationRef[],
+  unverifiedRefs: AuthorizationRef[]
+): void {
+  const afterByToolSource = new Map<string, EffectiveCapability>();
+  for (const cap of after.capabilities) afterByToolSource.set(`${cap.tool}|${canonicalSourceKeyDisplay(cap)}`, cap);
+  for (const cap of before.capabilities) {
+    const ref = authorizationRefFromCapability(subjectId, cap, before);
+    const key = `${cap.tool}|${canonicalSourceKeyDisplay(cap)}`;
+    const next = afterByToolSource.get(key);
+    if (!next) {
+      revokeRefs.push(ref);
+      continue;
+    }
+    const beforeGrant = lookupFinalRows(before.finalRowsBySource, cap.connectionId, cap.sourceName, cap.rowGrant);
+    const afterGrant = lookupFinalRows(after.finalRowsBySource, next.connectionId, next.sourceName, next.rowGrant);
+    if (beforeGrant.kind === "all" && afterGrant.kind === "scoped") {
+      revokeRefs.push(ref);
+      continue;
+    }
+    if (beforeGrant.kind === "scoped" && afterGrant.kind === "scoped" && beforeGrant.digest !== afterGrant.digest) {
+      unverifiedRefs.push(ref);
+    }
+  }
+}
+
+export type AccessWriteNarrowingAnalysis = {
+  scope: NarrowingScope | null;
+  guard: Omit<NarrowingGuard, "operationId" | "writerGeneration" | "versionRef" | "policyRef"> | null;
+};
+
+export async function analyzeAccessWriteNarrowing(
+  before: AccessConfigLike,
+  after: AccessConfigLike
+): Promise<AccessWriteNarrowingAnalysis> {
+  const scope = narrowingScopeBetween(before, after);
+  const candidateUsers = new Set<string>();
+  if (scope?.kind === "subjects") {
+    for (const agentId of scope.agentIds) candidateUsers.add(agentId);
+  } else if (scope?.kind === "all") {
+    for (const user of before.users ?? []) candidateUsers.add(user.id);
+  }
+  for (const userId of roleConfigSubjects(before, after)) candidateUsers.add(userId);
+  const tokenHashes = scope?.kind === "subjects" ? scope.tokenHashes : [];
+  if (candidateUsers.size === 0) {
+    return { scope, guard: tokenHashes.length
+      ? { schemaVersion: GUARD_SCHEMA_VERSION, effect: "revoke", affected: [], tokenHashes }
+      : null };
   }
 
+  const candidateContext = await buildAdminPermissionContext(after as never);
+  const beforeContext = { ...candidateContext, config: before as never };
+
+  const userIds = [...candidateUsers].sort();
+  const [beforeResolved, afterResolved] = await Promise.all([
+    resolveEffectivePermissionsBatchForAdmin(userIds, beforeContext),
+    resolveEffectivePermissionsBatchForAdmin(userIds, candidateContext, { reusePreparedRoles: true })
+  ]);
+  const revokeRefs: AuthorizationRef[] = [];
+  const unverifiedRefs: AuthorizationRef[] = [];
+  const revokedSubjects: string[] = [];
+  const unverifiedSubjects: string[] = [];
+  const nextByUserId = new Map((after.users ?? []).map((user) => [user.id, user as UserLike & { enabled?: boolean }]));
+  for (const userId of userIds) {
+    const nextUser = nextByUserId.get(userId);
+    if (!nextUser || nextUser.enabled === false) {
+      revokedSubjects.push(userId);
+      continue;
+    }
+    const prior = beforeResolved.get(userId);
+    const next = afterResolved.get(userId);
+    if (!prior?.ok || !next?.ok) {
+      unverifiedSubjects.push(userId);
+      continue;
+    }
+    compareEffectivePermissions(userId, prior.permissions, next.permissions, revokeRefs, unverifiedRefs);
+    const beforeTools = new Set([...prior.permissions.tools, ...(prior.permissions.opsTools ?? [])]);
+    for (const tool of beforeTools) {
+      if (next.permissions.tools.includes(tool) || next.permissions.opsTools?.includes(tool)) continue;
+      revokeRefs.push({ subjectId: userId, tool, sourceKey: "*", rowGrantRef: "all" });
+    }
+  }
+  const affected = [...new Map([
+    ...unverifiedRefs.map((ref) => ({ ...ref, effect: "unverified" as const })),
+    ...revokeRefs.map((ref) => ({ ...ref, effect: "revoke" as const }))
+  ].map((ref) => [`${ref.subjectId}|${ref.tool}|${ref.sourceKey}|${ref.rowGrantRef}`, ref])).values()];
+  if (affected.length === 0 && !revokedSubjects.length && !unverifiedSubjects.length && !tokenHashes.length) {
+    return { scope: null, guard: null };
+  }
+  const effect = revokeRefs.length > 0 ? "revoke" as const : "unverified" as const;
+  const narrowedSubjects = new Set<string>();
+  const narrowedTokens = new Set<string>();
+  for (const ref of affected) narrowedSubjects.add(ref.subjectId);
+  if (scope?.kind === "subjects") {
+    for (const agentId of scope.agentIds) narrowedSubjects.add(agentId);
+    for (const tokenHash of scope.tokenHashes) narrowedTokens.add(tokenHash);
+  }
+  const narrowedScope: NarrowingScope | null =
+    narrowedSubjects.size + narrowedTokens.size > 0
+      ? { kind: "subjects", agentIds: [...narrowedSubjects].sort(), tokenHashes: [...narrowedTokens].sort() }
+      : null;
+  return {
+    scope: narrowedScope,
+    guard: {
+      schemaVersion: GUARD_SCHEMA_VERSION,
+      effect,
+      affected,
+      revokedSubjects,
+      unverifiedSubjects,
+      tokenHashes
+    }
+  };
+}
+
+export function buildNarrowingGuard(input: {
+  operationId: string;
+  writerGeneration: number;
+  versionRef: string;
+  policyRef: string;
+  guard: NonNullable<AccessWriteNarrowingAnalysis["guard"]>;
+}): NarrowingGuard {
+  return {
+    ...input.guard,
+    operationId: input.operationId,
+    writerGeneration: input.writerGeneration,
+    versionRef: input.versionRef,
+    policyRef: input.policyRef
+  };
+}
+
+/**
+ * Which subjects lose or may lose authority between two access configs, or null
+ * when nothing was narrowed. Role edits map to subjects that reference the role;
+ * pure widening and pure additions do not cancel unrelated in-flight work.
+ */
+export function narrowingScopeBetween(before: AccessConfigLike, after: AccessConfigLike): NarrowingScope | null {
   const nextUsers = new Map((after.users ?? []).map((user) => [user.id, user] as const));
-  const agentIds = new Set<string>();
+  const agentIds = new Set<string>(roleConfigSubjects(before, after));
   const tokenHashes = new Set<string>();
   for (const user of before.users ?? []) {
     const next = nextUsers.get(user.id);
-    if (!next || agentAuthority(user) !== agentAuthority(next)) {
+    if (!next) {
+      agentIds.add(user.id);
+      continue;
+    }
+    if (agentAuthority(user) !== agentAuthority(next)) {
       agentIds.add(user.id);
       continue;
     }
@@ -345,4 +677,35 @@ export function narrowingScopeForWrite(previousRaw: string | undefined, next: Ac
   }
   if (!previous || typeof previous !== "object") return { kind: "all" };
   return narrowingScopeBetween(previous as AccessConfigLike, next);
+}
+
+export const AWL_GUARD_SUMMARY_KEY = "awlNarrowingGuard";
+export const AWL_GUARD_RELEASED_KEY = "awlNarrowingGuardReleased";
+
+export function markNarrowingGuardReleasedInSummary(summary: unknown): Record<string, unknown> {
+  const base = summary && typeof summary === "object" && !Array.isArray(summary)
+    ? { ...(summary as Record<string, unknown>) }
+    : {};
+  base[AWL_GUARD_RELEASED_KEY] = true;
+  return base;
+}
+
+export function embedNarrowingGuardInSummary(summary: Record<string, unknown> | undefined, guard: NarrowingGuard): Record<string, unknown> {
+  return { ...(summary ?? {}), [AWL_GUARD_SUMMARY_KEY]: guard };
+}
+
+export function bindMcpAuthorizationRefs(refs: AuthorizationRef[]): void {
+  currentBarrierHandle()?.setAuthorizationRefs(refs);
+}
+
+export function parseNarrowingGuardFromSummary(summary: unknown): NarrowingGuard | null {
+  if (!summary || typeof summary !== "object" || Array.isArray(summary)) return null;
+  const record = summary as Record<string, unknown>;
+  if (record[AWL_GUARD_RELEASED_KEY] === true) return null;
+  const raw = record[AWL_GUARD_SUMMARY_KEY];
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const guard = raw as NarrowingGuard;
+  if (guard.schemaVersion !== GUARD_SCHEMA_VERSION) return null;
+  if (!Array.isArray(guard.affected)) return null;
+  return guard;
 }

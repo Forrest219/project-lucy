@@ -12,6 +12,7 @@ import { watch, type FSWatcher } from "node:fs";
 import { mkdir, writeFile, readFile, unlink } from "node:fs/promises";
 import path from "node:path";
 import { getHeavyWorkCapacity, heavyWorkTicketCounts } from "./heavy-work-capacity.js";
+import { writerSlotReusable } from "./authorization-write-liveness.js";
 
 export type ProcessLifecyclePhase = "BOOTING" | "SERVING" | "DRAINING" | "STOPPING" | "STOPPED";
 
@@ -318,7 +319,9 @@ class ProcessDrainCoordinator {
 
     const budget = options.drainBudgetMs ?? DRAIN_BUDGET_MS;
     const deadline = this.now() + budget;
-    const hasRemaining = () => this.inFlight.size > 0 || heavyWorkTicketCounts().runningTotal > 0;
+    const hasRemaining = () => this.inFlight.size > 0
+      || heavyWorkTicketCounts().runningTotal > 0
+      || !writerSlotReusable();
     while (hasRemaining() && this.now() < deadline) {
       const remaining = Math.max(0, deadline - this.now());
       await Promise.race([

@@ -28,10 +28,13 @@ import {
   AUTHORIZATION_REVOKED_DETAIL,
   AuthorizationRevokedError,
   beginGuardedRequest,
+  bindMcpAuthorizationRefs,
   currentAuthorizationSequence,
   currentBarrierHandle,
+  policyScopeUnverifiedBody,
   runWithBarrier
 } from "./authorization-barrier.js";
+import { advanceChannelProgress, setChannelDemand } from "../runtime/authorization-write-liveness.js";
 import { assertSkillsPassthroughPolicy, skillsPassthroughRequested } from "../auth/deployment-mode.js";
 import { ReleaseLedger, type ReleaseOperationContext } from "../security/ledger.js";
 import { beginGatedResponse, type ResponseCommitConfig } from "../security/response-commit.js";
@@ -3222,8 +3225,15 @@ async function readSemanticRecoveryDenial(
   revalidate?: () => Promise<{ code: string; message: string } | null>
 ): Promise<{ code: string; message: string } | null> {
   const priorityDenial = (): { code: string; message: string } | null => {
-    if (currentBarrierHandle() && !currentBarrierHandle()!.isCurrent()) {
-      return { code: "authorization_revoked", message: "Access denied: authorization_revoked" };
+    const barrier = currentBarrierHandle();
+    if (barrier) {
+      const admission = barrier.sendAdmission();
+      if (admission === "revoke") {
+        return { code: "authorization_revoked", message: "Access denied: authorization_revoked" };
+      }
+      if (admission === "unverified") {
+        return { code: "policy_scope_unverified", message: "Access denied: policy_scope_unverified" };
+      }
     }
     if (["DRAINING", "STOPPING", "STOPPED"].includes(getProcessLifecyclePhase())) {
       return { code: SERVICE_DRAINING, message: SERVICE_DRAINING_MESSAGE };
@@ -5452,6 +5462,13 @@ async function handlePostTraced(
     // Spec 173 v0.3 / 2026-10-19 audit-trust: attribution is frozen at admission (line 3004-3014 below).
     // No re-resolution at write time. effective_* and original_* must already be set on entry.
     // The previous bindOpenSessionTurn(...) call here is撤销; do not re-introduce without T00-r2 contract change.
+    if (entry.outcome === "ok" && rpcMethod === "tools/call") {
+      const noteDelivered = () => {
+        if (res.statusCode >= 200 && res.statusCode < 300) advanceChannelProgress("mcp");
+      };
+      if (res.writableFinished) noteDelivered();
+      else res.once("finish", noteDelivered);
+    }
     const withTrace = rpcMethod === "tools/call" ? { ...entry, traceId } : entry;
     recordAudit(withTrace, sources);
   };
@@ -6272,7 +6289,7 @@ async function buildDenialRepairPayload(
     // 身份仍走既有 ACL，SC-47 合同不变）。
     const decision = toolName === "lucy_continue_question" && budgetEscapeToolReachable(await allowedToolNames(identity).catch(() => [] as string[]))
       ? { allowed: true as const, reason: "allowed" }
-      : await aclCheck(identity, toolName, toolArgs);
+      : await aclCheck(identity, toolName, toolArgs, bindMcpAuthorizationRefs);
     if (decision.allowed) {
       aclSpan.end({ status: "ok", reasonCode: "allowed", attrs: { decision: "allow" } });
     } else {
@@ -9524,6 +9541,8 @@ export type BuildProxyOptions = {
   onOperationSettled?: () => void;
 };
 
+let pendingMcpCalls = 0;
+
 /**
  * B16：构造预算持久化适配器。
  *
@@ -9777,6 +9796,19 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       // T07 / Spec §5.1: durable `request_admitted` before any upstream work;
       // content is released only after a durable `response_prepared`.
       const shape = ledgerRequestShape(req, admitted.body);
+      if (req.method === "POST" && shape.method === "tools/call") {
+        pendingMcpCalls += 1;
+        setChannelDemand("mcp", true);
+        let tracked = true;
+        const releaseDemand = () => {
+          if (!tracked) return;
+          tracked = false;
+          pendingMcpCalls -= 1;
+          setChannelDemand("mcp", pendingMcpCalls > 0);
+        };
+        res.once("finish", releaseDemand);
+        res.once("close", releaseDemand);
+      }
       const context: ReleaseOperationContext = {
         // 复用入口分配的 operation_id —— `received` 与 `request_admitted` 属同一操作。
         operationId: ingress.operationId,
@@ -9807,6 +9839,13 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         }
       });
     } catch (err) {
+      const barrier = currentBarrierHandle();
+      if (barrier?.sendAdmission() === "unverified" && !res.headersSent) {
+        const body = policyScopeUnverifiedBody(null);
+        res.writeHead(403, { "content-type": "application/json", "content-length": Buffer.byteLength(body) });
+        res.end(body);
+        return;
+      }
       if (!res.headersSent) {
         const statusCode = err instanceof BodyTooLargeError ? err.statusCode : 502;
         const detail = err instanceof BodyTooLargeError ? err.message : "Upstream unavailable";

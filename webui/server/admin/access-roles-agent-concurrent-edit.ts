@@ -7,6 +7,7 @@
  * are diagnostics only, never authoritative inputs to a save.
  */
 import { sha256Hex, stableJson } from "../config-digest.js";
+import { randomUUID } from "node:crypto";
 import { evaluateGovernanceOverride, type AccessGovernanceOverrideRequest, type AccessGovernanceGateDecision } from "../access-governance-gate.js";
 import { expandRowPolicyTemplatesInConfig, type AccessConfigWithTemplates } from "./row-policy-templates.js";
 import type { YamlAccessConfig, YamlRole, YamlUser } from "./access-config.js";
@@ -15,12 +16,13 @@ import {
   embedRacsReceiptInSummary,
   evaluateRacsIdempotencyClaim,
   isValidClientOperationId,
+  parseRacsReceiptFromSummary,
+  racsIdempotencyKey,
   type RacsIdempotencyClaimResult,
   type RacsIdempotencyRejectCode,
   type RacsObjectKind,
   type RacsReceipt
 } from "./access-write-status.js";
-import { racsIdempotencyKey, parseRacsReceiptFromSummary } from "./access-write-status.js";
 import { getAuditDb } from "./audit.js";
 import { computeCandidateConfigDigest } from "./access-object-version.js";
 import { trustedActorFromRequest, type TrustedActor } from "../security/request-actor.js";
@@ -30,7 +32,27 @@ import { stringifySafe } from "../yaml-safe";
 import { requireWebuiAuthHook } from "../auth/guard.js";
 import { readAccessRecoveryState } from "../access-recovery.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { withPublishCoordinator, PublishCoordinatorBusyError, type PublishEntryKind } from "../publish-coordinator.js";
+import { withPublishCoordinator, PublishCoordinatorBusyError, type PublishEntryKind, type PublishLockHolder } from "../publish-coordinator.js";
+import { prepareAccessCandidateOutsideLock } from "../proxy/acl.js";
+import {
+  accessWriteBusyRefusal,
+  AccessWriteCandidateChangedError,
+  advanceChannelProgress,
+  allowCandidateRebuild,
+  claimInFlight,
+  inFlightReplayRefusal,
+  publicBusyHolder,
+  releaseCandidateHolder,
+  releaseInFlight,
+  reserveCandidateTicket,
+  withAccessWriteCandidate,
+  type AccessWriteRefusal
+} from "../runtime/authorization-write-liveness.js";
+
+/** REQ-0143 — count real edit phases after admission, not slot waits. */
+export function noteAccessWriteEditPhase(): void {
+  advanceChannelProgress("accessWrite");
+}
 import {
   ACCESS_OBJECT_VERSION_VOCABULARY,
   type BaseObjectVersion,
@@ -229,9 +251,41 @@ export async function recheckRolesAgentWriteAccess(
  * next HTTP request race the coordinator's finally/unlink. Only this request's
  * facade is buffered; headers and status remain normal Fastify operations.
  */
+export type RolesAgentPublishWindowOptions = {
+  /** REQ-0143 — map publish-slot exhaustion to 409 ACCESS_WRITE_BUSY for edit PATCH only. */
+  mapPublishBusyToAccessWrite?: boolean;
+  deadlineAt?: number;
+};
+
+export type RolesAgentMutationRequestOptions = {
+  useAccessWriteBusyRefusal?: boolean;
+  racsObjectKind?: RacsObjectKind;
+  racsObjectId?: string;
+};
+
+function publishHolderForAccessWriteBusy(holder: PublishLockHolder | null) {
+  return publicBusyHolder(holder
+    ? { kind: holder.kind, acquiredAt: holder.acquiredAt, ...(holder.phase ? { phase: holder.phase } : {}) }
+    : null);
+}
+
+export function sendAccessWriteRefusal(reply: FastifyReply, refusal: AccessWriteRefusal): FastifyReply {
+  return reply
+    .status(refusal.statusCode)
+    .header("Retry-After", String(refusal.retryAfterSeconds))
+    .send(refusal.body);
+}
+
+/** Release process-local claim when persistence failed with no durable side effect. */
+export function releaseRolesAgentInFlightClaim(operationId: string | undefined): void {
+  if (!operationId?.trim() || !isValidClientOperationId(operationId.trim())) return;
+  releaseInFlight(operationId.trim());
+}
+
 export async function runRolesAgentPublishWindow<T>(
   kind: PublishEntryKind, projectRoot: string, reply: FastifyReply,
-  fn: (deferredReply: FastifyReply) => Promise<T>
+  fn: (deferredReply: FastifyReply) => Promise<T>,
+  options?: RolesAgentPublishWindowOptions
 ): Promise<T | FastifyReply> {
   let pending: { payload: unknown } | undefined;
   const facade: FastifyReply = new Proxy(reply, {
@@ -248,12 +302,19 @@ export async function runRolesAgentPublishWindow<T>(
     }
   });
   let result: T;
-  try { result = await withPublishCoordinator(kind, () => fn(facade), { projectRoot }); }
+  try {
+    result = await withPublishCoordinator(kind, () => fn(facade), {
+      projectRoot,
+      deadlineAt: options?.deadlineAt,
+      ...(options?.deadlineAt === undefined ? {} : { wait: { maxWaiters: 1, retryAfterSeconds: 5 } })
+    });
+  }
   catch (error) {
     if ((error as { code?: string }).code !== "PUBLISH_COORDINATOR_BUSY") throw error;
-    // REQ-0117 SC-03 — an honest refusal carries Retry-After plus the current holder
-    // facts (the busy error message embeds kind / operationId / acquiredAt / phase).
     const busy = error as PublishCoordinatorBusyError;
+    if (options?.mapPublishBusyToAccessWrite) {
+      return sendAccessWriteRefusal(reply, accessWriteBusyRefusal(publishHolderForAccessWriteBusy(busy.holder)));
+    }
     const retryAfter = typeof busy.retryAfterSeconds === "number" ? busy.retryAfterSeconds : 5;
     return reply.status(503)
       .header("Retry-After", String(retryAfter))
@@ -270,14 +331,139 @@ const responseAfterPublish = Symbol("roles-agent-response-after-publish");
 export function rolesAgentResponseAfterPublish<T>(fn: (reply: FastifyReply) => Promise<T>) {
   return { [responseAfterPublish]: fn };
 }
+type EditAdmission =
+  | { action: "handled" }
+  | { action: "skip_publish" }
+  | { action: "continue"; ticketOperationId: string; racsOperationId: string | null; deadlineAt: number };
+
+async function resolveEditAdmission(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  projectRoot: string,
+  options: RolesAgentMutationRequestOptions,
+  fields: AccessWriteProtocolFields | undefined
+): Promise<EditAdmission> {
+  let versionMode: AccessWriteVersionMode;
+  try {
+    versionMode = resolveAccessWriteVersionMode(fields ?? {});
+  } catch {
+    return { action: "skip_publish" };
+  }
+  const actor = trustedActorFromRequest(request);
+  const racsOp = resolveRolesAgentRacsOperation(versionMode, fields?.operationId);
+  if (racsOp.kind === "reject") return { action: "skip_publish" };
+  let claimedRacsOperationId: string | null = null;
+  const requestDigest = rolesAgentRequestDigest({
+    ...fields,
+    patch: (request.body as { patch?: unknown } | undefined)?.patch
+  });
+
+  if (racsOp.kind === "racs") {
+    const db = await getAuditDb();
+    const row = db.prepare("SELECT 1 FROM config_change_log WHERE idempotency_key = ? LIMIT 1")
+      .get(racsIdempotencyKey(racsOp.operationId));
+    if (row) return { action: "skip_publish" };
+    const inflight = claimInFlight({
+      operationId: racsOp.operationId,
+      accountUid: actor.accountUid,
+      actorId: actor.actorId,
+      objectKind: options.racsObjectKind!,
+      objectId: options.racsObjectId!,
+      action: "edit",
+      requestDigest
+    });
+    if (inflight.kind === "actor_mismatch") {
+      const mapped = mapRacsIdempotencyRejectToHttp("idempotency_actor_mismatch");
+      await reply.status(mapped.status).send({ ok: false, error: { code: mapped.code, message: mapped.message } });
+      return { action: "handled" };
+    }
+    if (inflight.kind === "payload_mismatch") {
+      const mapped = mapRacsIdempotencyRejectToHttp("idempotency_payload_mismatch");
+      await reply.status(mapped.status).send({ ok: false, error: { code: mapped.code, message: mapped.message } });
+      return { action: "handled" };
+    }
+    if (inflight.kind === "in_progress") {
+      sendAccessWriteRefusal(reply, inFlightReplayRefusal(inflight.claim));
+      return { action: "handled" };
+    }
+    claimedRacsOperationId = racsOp.operationId;
+  }
+
+  const ticketOperationId = racsOp.kind === "racs"
+    ? racsOp.operationId
+    : randomUUID();
+  const reservation = reserveCandidateTicket(ticketOperationId, performance.now());
+  if (!reservation.ok) {
+    if (claimedRacsOperationId) releaseInFlight(claimedRacsOperationId);
+    sendAccessWriteRefusal(reply, reservation.refusal);
+    return { action: "handled" };
+  }
+  if (reservation.role === "holder" && options.racsObjectKind === "role") {
+    try {
+      const prepared = await prepareAccessCandidateOutsideLock({
+        operationId: ticketOperationId,
+        projectRoot,
+        roleId: options.racsObjectId,
+        patch: (request.body as { patch?: Partial<YamlRole> } | undefined)?.patch
+      });
+      if (!prepared.ok) {
+        releaseCandidateHolder(ticketOperationId);
+        if (claimedRacsOperationId) releaseInFlight(claimedRacsOperationId);
+        sendAccessWriteRefusal(reply, prepared.refusal);
+        return { action: "handled" };
+      }
+    } catch (error) {
+      releaseCandidateHolder(ticketOperationId);
+      if (claimedRacsOperationId) releaseInFlight(claimedRacsOperationId);
+      throw error;
+    }
+  }
+  return { action: "continue", ticketOperationId, racsOperationId: claimedRacsOperationId, deadlineAt: reservation.deadlineAtMs };
+}
+
 export async function runRolesAgentMutationRequest<T>(
   kind: PublishEntryKind, projectRoot: string, request: FastifyRequest, reply: FastifyReply,
-  dryRun: boolean, fn: (deferredReply: FastifyReply) => Promise<T>
+  dryRun: boolean, fn: (deferredReply: FastifyReply) => Promise<T>,
+  options?: RolesAgentMutationRequestOptions
 ): Promise<unknown> {
   const finish = (value: unknown) => value && typeof value === "object" && responseAfterPublish in value
     ? (value as ReturnType<typeof rolesAgentResponseAfterPublish>)[responseAfterPublish](reply) : value;
   const fields = request.body as AccessWriteProtocolFields | undefined;
-  if (!dryRun && fields?.baseObjectVersion && typeof fields.operationId === "string" && isValidClientOperationId(fields.operationId.trim())) {
+  const mapBusy = Boolean(options?.useAccessWriteBusyRefusal);
+  if (!dryRun && mapBusy && options?.racsObjectId && options?.racsObjectKind) {
+    const admission = await resolveEditAdmission(request, reply, projectRoot, options, fields);
+    if (admission.action === "handled") return;
+    if (admission.action === "skip_publish") return finish(await fn(reply));
+    const publish = () => runRolesAgentPublishWindow(kind, projectRoot, reply, async (deferred) => {
+      if (!(await recheckRolesAgentWriteAccess(request, deferred, projectRoot))) return;
+      return withAccessWriteCandidate(admission.ticketOperationId, () => fn(deferred));
+    }, { mapPublishBusyToAccessWrite: mapBusy, deadlineAt: admission.deadlineAt });
+    try {
+      try {
+        return finish(await publish());
+      } catch (error) {
+        if (!(error instanceof AccessWriteCandidateChangedError)) throw error;
+      }
+      const rebuild = allowCandidateRebuild(admission.ticketOperationId, performance.now());
+      if (!rebuild.ok) return sendAccessWriteRefusal(reply, rebuild.refusal);
+      const prepared = await prepareAccessCandidateOutsideLock({
+        operationId: admission.ticketOperationId,
+        projectRoot,
+        roleId: options.racsObjectId,
+        patch: (request.body as { patch?: Partial<YamlRole> } | undefined)?.patch
+      });
+      if (!prepared.ok) return sendAccessWriteRefusal(reply, prepared.refusal);
+      try {
+        return finish(await publish());
+      } catch (error) {
+        if (!(error instanceof AccessWriteCandidateChangedError)) throw error;
+        return sendAccessWriteRefusal(reply, accessWriteBusyRefusal(null));
+      }
+    } finally {
+      releaseCandidateHolder(admission.ticketOperationId);
+      if (admission.racsOperationId) releaseInFlight(admission.racsOperationId);
+    }
+  } else if (!dryRun && fields?.baseObjectVersion && typeof fields.operationId === "string" && isValidClientOperationId(fields.operationId.trim())) {
     const recorded = (await getAuditDb()).prepare("SELECT 1 FROM config_change_log WHERE idempotency_key=? LIMIT 1")
       .get(racsIdempotencyKey(fields.operationId));
     if (recorded) return finish(await fn(reply));
@@ -286,7 +472,7 @@ export async function runRolesAgentMutationRequest<T>(
   const result = await runRolesAgentPublishWindow(kind, projectRoot, reply, async (deferred) => {
     if (!(await recheckRolesAgentWriteAccess(request, deferred, projectRoot))) return;
     return fn(deferred);
-  });
+  }, { mapPublishBusyToAccessWrite: mapBusy });
   return finish(result);
 }
 

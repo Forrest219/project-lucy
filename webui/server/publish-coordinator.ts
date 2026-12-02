@@ -149,6 +149,8 @@ export interface PublishCoordinatorOptions {
    * legacy busy-immediately contract (also the behaviour for every other entry kind).
    */
   wait?: Partial<PublishWaitConfig> | false;
+  /** Absolute monotonic bound, inclusive of any preparation before acquiring. */
+  deadlineAt?: number;
 }
 
 const DEFAULT_STALE_AFTER_MS = 30 * 60 * 1000;
@@ -553,6 +555,9 @@ export async function withPublishCoordinator<T>(
     return coordinatorHeld.run(true, fn);
   }
 
+  if (options.deadlineAt !== undefined && performance.now() >= options.deadlineAt) {
+    throw new PublishCoordinatorBusyError(await readPublishCoordinatorLock(options.projectRoot), kind);
+  }
   const { acquired, holder } = await acquirePublishCoordinatorLock(options.projectRoot, kind, {}, {
     staleAfterMs: options.staleAfterMs,
     now: options.now,
@@ -580,11 +585,17 @@ export async function withPublishCoordinator<T>(
         waitConfig.retryAfterSeconds
       );
     }
-    const deadline = Date.now() + waitConfig.budgetMs;
+    const deadline = Math.min(options.deadlineAt ?? Infinity, performance.now() + waitConfig.budgetMs);
     inProcessWaiters += 1;
     try {
       let acquiredLater: PublishLockHolder | null = null;
       for (;;) {
+        const remaining = deadline - performance.now();
+        if (remaining <= 0) {
+          throw new PublishCoordinatorBusyError(
+            await readPublishCoordinatorLock(options.projectRoot), kind, waitConfig.retryAfterSeconds
+          );
+        }
         const attempt = await acquirePublishCoordinatorLock(options.projectRoot, kind, {}, {
           staleAfterMs: options.staleAfterMs,
           now: options.now,
@@ -593,14 +604,6 @@ export async function withPublishCoordinator<T>(
         if (attempt.acquired) {
           acquiredLater = attempt.holder;
           break;
-        }
-        const remaining = deadline - Date.now();
-        if (remaining <= 0) {
-          throw new PublishCoordinatorBusyError(
-            await readPublishCoordinatorLock(options.projectRoot),
-            kind,
-            waitConfig.retryAfterSeconds
-          );
         }
         // Wait on the CURRENT lock (re-read), bounded by the deadline. No stale
         // special-casing: a crashed holder is taken over by acquire itself.
@@ -615,6 +618,9 @@ export async function withPublishCoordinator<T>(
   }
 
   try {
+    if (options.deadlineAt !== undefined && performance.now() >= options.deadlineAt) {
+      throw new PublishCoordinatorBusyError(null, kind);
+    }
     // The lock is already ours. A recovery journal opened between the previous
     // check and this one still closes the write, and the finally block drops
     // the window so a rejected entry does not keep it.

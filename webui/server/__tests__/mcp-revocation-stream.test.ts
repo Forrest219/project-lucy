@@ -220,6 +220,22 @@ describe("MCP revocation send barrier (T04-3)", () => {
       expect(narrowingScopeBetween(base, extraToken)).toBeNull();
     });
 
+    it("does not restore a guard after the durable summary marks it released", async () => {
+      const { embedNarrowingGuardInSummary, markNarrowingGuardReleasedInSummary, parseNarrowingGuardFromSummary } = await import("../proxy/authorization-barrier.js");
+      const guard = {
+        schemaVersion: "awl-guard-v1" as const,
+        operationId: "op-1",
+        writerGeneration: 1,
+        versionRef: "v",
+        policyRef: "p",
+        effect: "revoke" as const,
+        affected: [{ subjectId: "alice", tool: "lucy_query", sourceKey: "src", rowGrantRef: "all" }]
+      };
+      const stored = embedNarrowingGuardInSummary({}, guard);
+      expect(parseNarrowingGuardFromSummary(stored)?.operationId).toBe("op-1");
+      expect(parseNarrowingGuardFromSummary(markNarrowingGuardReleasedInSummary(stored))).toBeNull();
+    });
+
     it("names the Agent for disable, delete and permission edits, and the Token for token removal", async () => {
       const { narrowingScopeBetween } = await import("../proxy/authorization-barrier.js");
       const tokenA = "sha256:" + "a".repeat(64);
@@ -243,12 +259,93 @@ describe("MCP revocation send barrier (T04-3)", () => {
       expect(narrowingScopeBetween(base, tokenRemoved)).toEqual({ kind: "subjects", agentIds: [], tokenHashes: [tokenB.slice(0, 19)] });
     });
 
-    it("treats any edited or removed Role, or changed defaults, as affecting everyone", async () => {
+    it("narrows only subjects that reference an edited role, and leaves pure widening alone", async () => {
       const { narrowingScopeBetween } = await import("../proxy/authorization-barrier.js");
-      const base = { users: [{ id: "alice", tokens: [] }], roles: { analyst: { allow: { tools: ["lucy_query", "lucy_catalog"] } } } };
-      expect(narrowingScopeBetween(base, { ...base, roles: { analyst: { allow: { tools: ["lucy_query"] } } } })).toEqual({ kind: "all" });
-      expect(narrowingScopeBetween(base, { ...base, roles: {} })).toEqual({ kind: "all" });
-      expect(narrowingScopeBetween({ ...base, defaults: { deny_tools: [] } }, { ...base, defaults: { deny_tools: ["lucy_query"] } })).toEqual({ kind: "all" });
+      const base = {
+        users: [
+          { id: "alice", role: "analyst", tokens: [] },
+          { id: "bob", role: "viewer", tokens: [] }
+        ],
+        roles: {
+          analyst: { allow: { tools: ["lucy_query", "lucy_catalog"] } },
+          viewer: { allow: { tools: ["lucy_query"] } }
+        }
+      };
+      expect(
+        narrowingScopeBetween(base, { ...base, roles: { ...base.roles, analyst: { allow: { tools: ["lucy_query"] } } } })
+      ).toEqual({ kind: "subjects", agentIds: ["alice"], tokenHashes: [] });
+      expect(narrowingScopeBetween(base, { ...base, roles: { viewer: base.roles!.viewer } })).toEqual({
+        kind: "subjects",
+        agentIds: ["alice"],
+        tokenHashes: []
+      });
+      expect(
+        narrowingScopeBetween(base, {
+          ...base,
+          roles: { ...base.roles, analyst: { allow: { tools: ["lucy_query", "lucy_catalog", "lucy_read_source"] } } }
+        })
+      ).toBeNull();
+      expect(
+        narrowingScopeBetween(
+          { ...base, defaults: { deny_tools: [] } },
+          { ...base, defaults: { deny_tools: ["lucy_query"] } }
+        )
+      ).toEqual({ kind: "subjects", agentIds: ["alice", "bob"], tokenHashes: [] });
+    });
+
+    it("keeps an unprovable capability change scoped when the catalog is unavailable", async () => {
+      const { analyzeAccessWriteNarrowing } = await import("../proxy/authorization-barrier.js");
+      const before = {
+        users: [
+          {
+            id: "alice",
+            enabled: true,
+            role: "analyst",
+            tokens: [{ hash: "sha256:" + "a".repeat(64), label: "t1" }],
+            allow: { connections: ["mysql-aliyun"], tables: ["dataforai.superstore_orders"], tools: ["lucy_query"] }
+          }
+        ],
+        roles: {
+          analyst: {
+            allow: {
+              connections: ["mysql-aliyun"],
+              tableSelectors: [{ schema: "dataforai", names: ["superstore_orders"] }],
+              tools: ["lucy_query", "lucy_catalog"]
+            }
+          }
+        },
+        defaults: { deny_tools: [] }
+      };
+      const narrowed = {
+        ...before,
+        roles: {
+          analyst: {
+            allow: {
+              connections: ["mysql-aliyun"],
+              tableSelectors: [{ schema: "dataforai", names: ["superstore_orders"] }],
+              tools: ["lucy_query"]
+            }
+          }
+        }
+      };
+      const widening = {
+        ...before,
+        roles: {
+          analyst: {
+            allow: {
+              connections: ["mysql-aliyun"],
+              tableSelectors: [{ schema: "dataforai", names: ["superstore_orders"] }],
+              tools: ["lucy_query", "lucy_catalog", "lucy_read_source"]
+            }
+          }
+        }
+      };
+      const result = await analyzeAccessWriteNarrowing(before, narrowed);
+      expect(result.scope).toEqual({ kind: "subjects", agentIds: ["alice"], tokenHashes: [] });
+      expect(result.guard).toMatchObject({ effect: "unverified", unverifiedSubjects: ["alice"] });
+      expect(await analyzeAccessWriteNarrowing(before, widening)).toMatchObject({ scope: null, guard: null });
+      widening.roles.analyst.allow.tableSelectors[0]!.names.push("superstore_returns");
+      expect(await analyzeAccessWriteNarrowing(before, widening)).toMatchObject({ scope: null, guard: null });
     });
   });
 
@@ -312,6 +409,51 @@ describe("MCP revocation send barrier (T04-3)", () => {
       expect(wire).toContain("head:403");
       expect(wire).toContain("authorization_revoked");
       expect(wire).not.toContain(CANARY);
+    });
+
+    it("answers unverified narrowing guards with policy_scope_unverified", async () => {
+      const barrier = await import("../proxy/authorization-barrier.js");
+      const liveness = await import("../runtime/authorization-write-liveness.js");
+      const ref = {
+        subjectId: "alice",
+        tool: "lucy_query",
+        sourceKey: "mysql-aliyun\\0dataforai\\0superstore_orders\\0dataforai.superstore_orders",
+        rowGrantRef: "all"
+      };
+      liveness.putNarrowingGuard({
+        schemaVersion: "awl-guard-v1",
+        operationId: "op-unverified",
+        writerGeneration: 1,
+        versionRef: "v1",
+        policyRef: "p1",
+        effect: "unverified",
+        affected: [ref]
+      });
+      const sent: string[] = [];
+      const fakeRes = {
+        headersSent: false,
+        writableEnded: false,
+        destroyed: false,
+        writeHead(status: number) { this.headersSent = true; sent.push(`head:${status}`); return this; },
+        write(chunk: string) { sent.push(`write:${chunk}`); return true; },
+        end(chunk?: string) { if (chunk) sent.push(`end:${chunk}`); this.writableEnded = true; return this; },
+        destroy() { this.destroyed = true; return this; },
+        once() { return this; },
+        on() { return this; }
+      };
+      const handle = barrier.beginGuardedRequest(
+        { userId: "alice", tokenHashPrefix: "sha256:aaaaaaaaaaaa" },
+        fakeRes as unknown as ServerResponse,
+        barrier.currentAuthorizationSequence()
+      );
+      handle.setAuthorizationRef(ref);
+      fakeRes.writeHead(200);
+      fakeRes.end(CANARY);
+      const wire = sent.join("|");
+      expect(wire).toContain("head:403");
+      expect(wire).toContain("policy_scope_unverified");
+      expect(wire).not.toContain(CANARY);
+      liveness.resetAuthorizationWriteLivenessForTests();
     });
 
     it("leaves other Agents and Tokens untouched by a scoped narrowing", async () => {

@@ -1,5 +1,5 @@
-import { createHash } from "node:crypto";
-import { readFile, stat } from "node:fs/promises";
+import { createHash, randomUUID } from "node:crypto";
+import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
 import { stringifySafe } from "../yaml-safe";
@@ -15,6 +15,7 @@ import {
   AccessRecoveryRequiredError,
   assertAccessWritesAllowed,
   markAccessRecoveryRequired,
+  readAccessRecoveryMarkerState,
   readAccessRecoveryState,
   setInMemoryRecoveryRequiredSync
 } from "../access-recovery.js";
@@ -26,10 +27,97 @@ import {
 } from "./access-write-status.js";
 import { getAuditDb } from "./audit.js";
 import { withDisplayWriteBarrier } from "../display-generation.js";
-import { narrowAuthorization, narrowingScopeForWrite } from "../proxy/authorization-barrier.js";
+import {
+  analyzeAccessWriteNarrowing,
+  buildNarrowingGuard,
+  closeRequestsCoveredByGuard,
+  embedNarrowingGuardInSummary,
+  narrowAuthorization,
+  markNarrowingGuardReleasedInSummary,
+  parseNarrowingGuardFromSummary,
+  type AccessConfigLike,
+  type AccessWriteNarrowingAnalysis
+} from "../proxy/authorization-barrier.js";
+import {
+  issueWriterPermit,
+  currentAccessWriteCandidateOperationId,
+  markWriterAdmitted,
+  GUARD_SCHEMA_VERSION,
+  putNarrowingGuard,
+  releaseNarrowingGuard,
+  retireWriterPermit,
+  writerPermitStillValid,
+  writerOverdue,
+  withWriterPermit,
+  type WriterPermit,
+} from "../runtime/authorization-write-liveness.js";
 import type { PolicyRuntimeStatus } from "../proxy/acl.js";
 
 export const ACCESS_YAML_REL = "webui/config/access.yaml";
+
+const recoveryRecordKey = "awlRecoveryRecordId";
+function accessWriteRecoveryPath(projectRoot: string): string {
+  return path.join(projectRoot, ".ktx-ui", "access-write-recovery.json");
+}
+
+function bytesDigest(content: string | undefined): string | null {
+  return content === undefined ? null : createHash("sha256").update(content).digest("hex");
+}
+
+async function persistAccessWriteRecoveryPoint(
+  projectRoot: string, previous: string | undefined, next: string
+): Promise<string> {
+  const file = accessWriteRecoveryPath(projectRoot);
+  const id = randomUUID();
+  const temporary = `${file}.${id}.tmp`;
+  await mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
+  try {
+    await writeFile(temporary, JSON.stringify({
+      id, previous: previous ?? null, previousDigest: bytesDigest(previous), nextDigest: bytesDigest(next)
+    }), { mode: 0o600, flag: "wx", flush: true });
+    await rename(temporary, file);
+  } finally {
+    await rm(temporary, { force: true });
+  }
+  return id;
+}
+
+/** Run at startup before opening either listener, after the old process has exited. */
+export async function reconcileInterruptedAccessWrite(projectRoot: string): Promise<void> {
+  if ((await readAccessRecoveryMarkerState(projectRoot)).required) return;
+  const db = await getAuditDb();
+  const pending = db.prepare(
+    "SELECT id, new_summary FROM config_change_log WHERE file_path = ? AND write_status = 'pending' LIMIT 2"
+  ).all(ACCESS_YAML_REL) as { id: number; new_summary: string | null }[];
+  const [row] = pending;
+  if (pending.length !== 1 || !row?.new_summary) return;
+  const summary = JSON.parse(row.new_summary) as Record<string, unknown>;
+  const id = summary[recoveryRecordKey];
+  if (typeof id !== "string") return;
+  const file = accessWriteRecoveryPath(projectRoot);
+  const point = JSON.parse(await readFile(file, "utf8")) as {
+    id?: unknown; previous?: unknown; previousDigest?: unknown; nextDigest?: unknown;
+  };
+  if (point.id !== id || typeof point.previous !== "string"
+    || bytesDigest(point.previous) !== point.previousDigest || typeof point.nextDigest !== "string") return;
+  const current = bytesDigest(await readFile(path.join(projectRoot, ACCESS_YAML_REL), "utf8"));
+  if (current !== point.previousDigest && current !== point.nextDigest) return;
+  if (current !== point.previousDigest) {
+    await safeWriteAtomic(await loadContentPaths(), projectRoot, ACCESS_YAML_REL, point.previous);
+  }
+  const { commitEffectivePolicy, computeAccessConfigDigest, evaluateRuntimeAck } = await import("../proxy/acl.js");
+  const digest = computeAccessConfigDigest(parse(point.previous));
+  const runtime = await commitEffectivePolicy();
+  if (!evaluateRuntimeAck(runtime, digest)) return;
+  await completeConfigAuditTerminal(row.id, {
+    writeStatus: "rolled_back",
+    errorReason: "interrupted_access_write_rolled_back",
+    newSummary: markNarrowingGuardReleasedInSummary(mergeRacsTerminalIntoAuditNewSummary(summary, {
+      runtimeAck: false, effectiveDigest: digest, writeStatus: "rolled_back"
+    }))
+  });
+  await rm(file, { force: true }).catch(() => undefined);
+}
 
 export class AccessVersionConflictError extends Error {
   readonly code = "VERSION_CONFLICT";
@@ -311,11 +399,8 @@ async function writeAccessYamlInBarrier(
   return writeAccessConfigFileWithAuditClosure(projectRoot, ACCESS_YAML_REL, content, audit, {
     source: audit?.source ?? "admin_access_config_api",
     expectedVersion: audit?.expectedVersion,
-    onCommitted: async (previousRaw) => {
-      // T04-3 / Spec §3.3 — narrower authority is persisted and committed above;
-      // cancel in-flight work and clear caches before this write reports success.
-      const narrowed = narrowingScopeForWrite(previousRaw, toWrite);
-      if (narrowed) await narrowAuthorization(narrowed);
+    onCommitted: async () => {
+      // REQ-0143 narrowing is applied inside the shared audit closure after guard activation.
     }
   });
 }
@@ -325,11 +410,11 @@ async function writeAccessYamlInBarrier(
  * closure. Both the Role / row-policy writer and the Agent writer go through it, so
  * there is exactly one durable-audit contract for `access.yaml`:
  *
- *   durable intent → atomic write → runtime commit/ack → durable terminal
+ *   durable intent → compile candidate → atomic write → durable terminal → publish policy
  *
  * - The intent is persisted BEFORE any configuration is written. No intent ⇒ no write.
- * - The terminal is persisted AFTER the write and the runtime swap. A terminal that
- *   cannot be persisted reverts the configuration and re-commits the previous policy.
+ * - The terminal is persisted after the write and before the policy swap. A terminal
+ *   failure restores and verifies the previous configuration.
  * - A revert that cannot be verified leaves the recovery gate closed: the runtime
  *   degrades globally and further writes are rejected.
  */
@@ -358,7 +443,16 @@ export async function writeAccessConfigFileWithAuditClosure(
   // manual reindex.
   return withPublishCoordinator(
     options.kind ?? "role_policy_save",
-    () => writeAccessConfigFileWithAuditClosureInner(projectRoot, relPath, content, audit, options),
+    async () => {
+      const permit = issueWriterPermit();
+      try {
+        return await withWriterPermit(permit, () =>
+          writeAccessConfigFileWithAuditClosureInner(projectRoot, relPath, content, audit, options, permit)
+        );
+      } finally {
+        retireWriterPermit(permit);
+      }
+    },
     { projectRoot }
   );
 }
@@ -375,10 +469,17 @@ async function writeAccessConfigFileWithAuditClosureInner(
     expectedVersion?: string;
     onCommitted?: (previousRaw: string | undefined) => Promise<void>;
     onFailureBeforeRollback?: () => void;
-  }
+  },
+  writerPermit: WriterPermit
 ): Promise<AccessConfigWriteResult> {
   // Lucy v0.25 (L25-14 §5.3) — an unresolved recovery blocks every further write.
   assertAccessWritesAllowed(await readAccessRecoveryState(projectRoot));
+
+  const requirePermit = (allowOverdue = false): void => {
+    if (!writerPermitStillValid(writerPermit) || (!allowOverdue && writerOverdue())) {
+      throw new Error("writer_permit_invalid: 写入许可已失效");
+    }
+  };
 
   // D-21: compare the preview token after entering the shared publish window.
   // A stale candidate can no longer overwrite a newer Role or Agent save.
@@ -408,47 +509,6 @@ async function writeAccessConfigFileWithAuditClosureInner(
   // Digest of the exact YAML bytes we are about to persist (post-stringify parse).
   const expectedDigest = computeAccessConfigDigest(parse(content) as Parameters<typeof computeAccessConfigDigest>[0]);
 
-  // ── durable intent: persisted BEFORE any configuration is written ──────────
-  let intentId: number | undefined;
-  if (audit?.enabled) {
-    const intent = await beginConfigAuditIntent(
-      projectRoot,
-      relPath,
-      {
-        enabled: true,
-        changeType: audit.changeType,
-        assetKind: audit.assetKind ?? options.assetKind ?? "governance",
-        operation: audit.operation,
-        actor: audit.actor,
-        actorType: audit.actorType ?? "ui_admin",
-        actorIp: audit.actorIp,
-        sessionId: audit.sessionId,
-        source: audit.source ?? options.source,
-        targetId: audit.targetId,
-        oldSummary: audit.oldSummary,
-        newSummary: audit.newSummary,
-        diff: audit.diff,
-        requestId: audit.requestId,
-        // P1-59 RACS: client operationId → idempotency_key / racsReceipt via
-        // `access-write-status.ts` (59-CORE wires audit.idempotencyKey + summary).
-        idempotencyKey: audit.idempotencyKey
-      },
-      { newText: content }
-    );
-    intentId = intent.intentId;
-    if (intentId === undefined) {
-      // No durable intent ⇒ no configuration write at all.
-      throw new Error("audit_intent_unavailable: 配置审计意图未持久化，本次未写入任何配置");
-    }
-    // The intent is in flight: it is legitimately `pending` until the terminal
-    // record is written, so the recovery gate must not read it as an
-    // unresolved recovery (spec §14.3.1).
-    registerInFlightAccessConfigIntent(intentId);
-    await import("../runtime/role-save-uat-hold.js").then(({ awaitRoleSaveUatPreCommitHold }) =>
-      awaitRoleSaveUatPreCommitHold(audit.changeType)
-    );
-  }
-
   /**
    * Spec §14.3.1 — the recovery point.
    *
@@ -461,6 +521,98 @@ async function writeAccessConfigFileWithAuditClosureInner(
       ? ""
       : computeAccessConfigDigest(parse(previousRaw) as Parameters<typeof computeAccessConfigDigest>[0])
   };
+
+  let narrowingAnalysis: AccessWriteNarrowingAnalysis = { scope: null, guard: null };
+  if (previousRaw !== undefined) {
+    try {
+      narrowingAnalysis = await analyzeAccessWriteNarrowing(
+        parse(previousRaw) as AccessConfigLike,
+        parse(content) as AccessConfigLike
+      );
+    } catch {
+      narrowingAnalysis = {
+        scope: { kind: "all" },
+        guard: { schemaVersion: GUARD_SCHEMA_VERSION, effect: "unverified", affected: [], allUnverified: true }
+      };
+    }
+  }
+
+  const pendingWriteOperationId = audit?.idempotencyKey?.startsWith("racs-v1:")
+    ? audit.idempotencyKey
+    : audit?.requestId ?? audit?.idempotencyKey;
+
+  let activeNarrowingGuard: ReturnType<typeof buildNarrowingGuard> | undefined;
+  if (audit?.enabled && narrowingAnalysis.guard) {
+    activeNarrowingGuard = buildNarrowingGuard({
+      operationId: pendingWriteOperationId ?? randomUUID(),
+      writerGeneration: writerPermit.writerGeneration,
+      versionRef: recoveryPoint.accessConfigDigest,
+      policyRef: expectedDigest,
+      guard: narrowingAnalysis.guard
+    });
+  }
+
+  let effectiveAudit = audit;
+  const recoverableWrite = audit?.enabled && relPath === ACCESS_YAML_REL;
+  const clearRecoveryPoint = () => recoverableWrite
+    ? rm(accessWriteRecoveryPath(projectRoot), { force: true }).catch(() => undefined)
+    : Promise.resolve();
+  if (audit?.enabled && (activeNarrowingGuard || recoverableWrite)) {
+    const summary = audit.newSummary && typeof audit.newSummary === "object" && !Array.isArray(audit.newSummary)
+      ? { ...audit.newSummary as Record<string, unknown> } : {};
+    if (recoverableWrite) {
+      summary[recoveryRecordKey] = await persistAccessWriteRecoveryPoint(projectRoot, previousRaw, content);
+    }
+    effectiveAudit = {
+      ...audit,
+      newSummary: activeNarrowingGuard ? embedNarrowingGuardInSummary(summary, activeNarrowingGuard) : summary
+    };
+  }
+
+  const activatePersistedNarrowingGuard = (): void => {
+    if (!activeNarrowingGuard) return;
+    putNarrowingGuard(activeNarrowingGuard);
+  };
+
+  const releasePersistedNarrowingGuard = (): boolean => {
+    if (!activeNarrowingGuard) return true;
+    return releaseNarrowingGuard(activeNarrowingGuard.operationId, activeNarrowingGuard.writerGeneration);
+  };
+
+  // ── durable intent: persisted BEFORE any configuration is written ──────────
+  let intentId: number | undefined;
+  if (effectiveAudit?.enabled) {
+    requirePermit();
+    const intent = await beginConfigAuditIntent(
+      projectRoot,
+      relPath,
+      {
+        enabled: true,
+        changeType: effectiveAudit.changeType,
+        assetKind: effectiveAudit.assetKind ?? options.assetKind ?? "governance",
+        operation: effectiveAudit.operation,
+        actor: effectiveAudit.actor,
+        actorType: effectiveAudit.actorType ?? "ui_admin",
+        actorIp: effectiveAudit.actorIp,
+        sessionId: effectiveAudit.sessionId,
+        source: effectiveAudit.source ?? options.source,
+        targetId: effectiveAudit.targetId,
+        oldSummary: effectiveAudit.oldSummary,
+        newSummary: effectiveAudit.newSummary,
+        diff: effectiveAudit.diff,
+        requestId: effectiveAudit.requestId,
+        idempotencyKey: effectiveAudit.idempotencyKey
+      },
+      { newText: content }
+    );
+    intentId = intent.intentId;
+    if (intentId === undefined) {
+      await clearRecoveryPoint();
+      throw new Error("audit_intent_unavailable: 配置审计意图未持久化，本次未写入任何配置");
+    }
+    registerInFlightAccessConfigIntent(intentId);
+    activatePersistedNarrowingGuard();
+  }
 
   /**
    * Spec §14.3.1 — `closeForRecovery`.
@@ -556,6 +708,7 @@ async function writeAccessConfigFileWithAuditClosureInner(
     // P1-75 — withdraw read eligibility first, then the existing rollback / recovery gate.
     options.onFailureBeforeRollback?.();
     try {
+      requirePermit(true);
       if (recoveryPoint.raw !== undefined) {
         await safeWriteAtomic(paths, projectRoot, relPath, recoveryPoint.raw);
       } else {
@@ -567,6 +720,7 @@ async function writeAccessConfigFileWithAuditClosureInner(
 
     let rollbackStatus: PolicyRuntimeStatus;
     try {
+      requirePermit(true);
       rollbackStatus = await commitEffectivePolicy();
     } catch (commitError) {
       return closeForRecovery(originalFailure, commitError);
@@ -586,18 +740,24 @@ async function writeAccessConfigFileWithAuditClosureInner(
     }
 
     // The rolled_back terminal may itself fail — that is disclosed, never faked.
+    // Release the guard only after that terminal is durable. An unconfirmed rollback keeps it.
     let terminalAudit: "rolled_back" | "unconfirmed" = "unconfirmed";
     try {
+      requirePermit(true);
       await completeConfigAuditTerminal(intentId, {
         writeStatus: "rolled_back",
         errorReason: originalReason,
-        newSummary: mergeRacsTerminalIntoAuditNewSummary(audit?.newSummary, {
+        newSummary: markNarrowingGuardReleasedInSummary(mergeRacsTerminalIntoAuditNewSummary(effectiveAudit?.newSummary, {
           runtimeAck: false,
           effectiveDigest: rollbackStatus.accessConfigDigest,
           writeStatus: "rolled_back"
-        })
+        }))
       });
       terminalAudit = "rolled_back";
+      await clearRecoveryPoint();
+      if (writerPermitStillValid(writerPermit)) {
+        releasePersistedNarrowingGuard();
+      }
     } catch {
       terminalAudit = "unconfirmed";
     } finally {
@@ -630,58 +790,66 @@ async function writeAccessConfigFileWithAuditClosureInner(
    */
   let committedStatus: PolicyRuntimeStatus | undefined;
   try {
-    await auditedWriteFile(
-      projectRoot,
-      relPath,
-      content,
-      audit
-        ? {
-            // The audit flag is the CALLER's flag. Hard-coding `true` here used
-            // to create a SECOND intent (the one the block above already
-            // persisted) whose terminal was never written — an unterminated
-            // intent that the recovery gate correctly reads as an unresolved
-            // write (spec §14.3.1).
-            enabled: audit.enabled,
-            changeType: audit.changeType,
-            assetKind: audit.assetKind ?? options.assetKind ?? "governance",
-            operation: audit.operation,
-            actor: audit.actor,
-            actorType: audit.actorType ?? "ui_admin",
-            actorIp: audit.actorIp,
-            sessionId: audit.sessionId,
-            source: audit.source ?? options.source,
-            targetId: audit.targetId,
-            oldSummary: audit.oldSummary,
-            newSummary: audit.newSummary,
-            diff: audit.diff,
-            requestId: audit.requestId,
-            idempotencyKey: audit.idempotencyKey
-          }
-        : undefined,
-      { intentId, deferTerminal: true }
-    );
-
-    // Spec 98 §8.2 — commit after write; ack only when runtime digest matches this write.
-    const status = await commitEffectivePolicy();
-    const runtimeAck = evaluateRuntimeAck(status, expectedDigest);
-
-    // Spec 98 §8.2 step 4 — runtime switch/compile failure → roll disk back; never ack stale widen.
-    if (!runtimeAck) {
-      return rollbackOrClose(new Error("runtime_ack_failed: 运行态策略未确认本次写入"));
+    markWriterAdmitted(writerPermit);
+    if (effectiveAudit?.enabled) {
+      const { awaitRoleSaveUatPreCommitHold } = await import("../runtime/role-save-uat-hold.js");
+      await awaitRoleSaveUatPreCommitHold(effectiveAudit.changeType);
     }
-
-    await completeConfigAuditTerminal(intentId, {
-      writeStatus: "committed",
-      diff: audit?.diff,
-      oldSummary: audit?.oldSummary,
-      newSummary: mergeRacsTerminalIntoAuditNewSummary(audit?.newSummary, {
-        runtimeAck: true,
-        effectiveDigest: status.accessConfigDigest,
-        writeStatus: "committed"
-      })
+    const status = await commitEffectivePolicy({
+      content,
+      candidateOperationId: currentAccessWriteCandidateOperationId(),
+      beforePublish: async (candidateStatus) => {
+        requirePermit();
+        if (!evaluateRuntimeAck(candidateStatus, expectedDigest)) {
+          throw new Error("runtime_ack_failed: 运行态策略未确认本次写入");
+        }
+        await auditedWriteFile(
+          projectRoot,
+          relPath,
+          content,
+          audit
+            ? {
+                // The audit flag is the CALLER's flag. Hard-coding `true` here used
+                // to create a SECOND intent (the one the block above already
+                // persisted) whose terminal was never written — an unterminated
+                // intent that the recovery gate correctly reads as an unresolved
+                // write (spec §14.3.1).
+                enabled: audit.enabled,
+                changeType: audit.changeType,
+                assetKind: audit.assetKind ?? options.assetKind ?? "governance",
+                operation: audit.operation,
+                actor: audit.actor,
+                actorType: audit.actorType ?? "ui_admin",
+                actorIp: audit.actorIp,
+                sessionId: audit.sessionId,
+                source: audit.source ?? options.source,
+                targetId: audit.targetId,
+                oldSummary: audit.oldSummary,
+                newSummary: audit.newSummary,
+                diff: audit.diff,
+                requestId: audit.requestId,
+                idempotencyKey: audit.idempotencyKey
+              }
+            : undefined,
+          { intentId, deferTerminal: true }
+        );
+        requirePermit();
+        await completeConfigAuditTerminal(intentId, {
+          writeStatus: "committed",
+          diff: effectiveAudit?.diff,
+          oldSummary: effectiveAudit?.oldSummary,
+          newSummary: markNarrowingGuardReleasedInSummary(mergeRacsTerminalIntoAuditNewSummary(effectiveAudit?.newSummary, {
+            runtimeAck: true,
+            effectiveDigest: candidateStatus.accessConfigDigest,
+            writeStatus: "committed"
+          }))
+        });
+        requirePermit(true);
+      }
     });
     releaseInFlightAccessConfigIntent(intentId);
     committedStatus = status;
+    await clearRecoveryPoint();
   } catch (error) {
     // The write, the first commit or the committed terminal failed. The candidate
     // must not stay in place without a valid terminal record: revert and
@@ -689,9 +857,15 @@ async function writeAccessConfigFileWithAuditClosureInner(
     return rollbackOrClose(error);
   }
 
-  // T04-3 / Spec §3.3 — narrower authority is persisted and committed above;
-  // cancel in-flight work and clear caches before this write reports success.
+  if (activeNarrowingGuard) {
+    closeRequestsCoveredByGuard(activeNarrowingGuard);
+  } else if (narrowingAnalysis.scope) {
+    await narrowAuthorization(narrowingAnalysis.scope);
+  }
   await options.onCommitted?.(previousRaw);
+  if (writerPermitStillValid(writerPermit)) {
+    releasePersistedNarrowingGuard();
+  }
 
   return {
     status: "committed",
@@ -746,6 +920,34 @@ export function accessWriteStatusErrorCode(
     case "recovery_required":
       return "ACCESS_RECOVERY_REQUIRED";
   }
+}
+
+/** REQ-0143 — restore in-memory narrowing guards before MCP admission opens. */
+export async function rebuildNarrowingGuardsFromAudit(): Promise<number> {
+  const database = await getAuditDb();
+  const rows = database
+    .prepare(
+      `SELECT new_summary, write_status
+         FROM config_change_log
+        WHERE file_path = 'webui/config/access.yaml'
+          AND write_status IN ('pending', 'committed')
+        ORDER BY id DESC`
+    )
+    .all() as Array<{ new_summary: string | null; write_status: string }>;
+  let restored = 0;
+  for (const row of rows) {
+    if (!row.new_summary) continue;
+    try {
+      const summary = JSON.parse(row.new_summary) as unknown;
+      const guard = parseNarrowingGuardFromSummary(summary);
+      if (!guard) continue;
+      putNarrowingGuard(guard);
+      restored += 1;
+    } catch {
+      // skip malformed audit summaries
+    }
+  }
+  return restored;
 }
 
 export function accessWriteStatusMessage(status: AccessWriteStatus): string {

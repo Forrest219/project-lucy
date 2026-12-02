@@ -3,7 +3,19 @@ import { canonicalTokenPrefix, hasTokenPrefixCollision, hasUserTokenPrefixCollis
   queryAgentStatsFromDb, queryLastUsedMapFromDb, type AgentAuditReadSnapshot, type AgentStatsSummary, type TokenUsageSnapshot } from "./agent-statistics-queries.js";
 export type { AgentStatsSummary, TokenUsageSnapshot } from "./agent-statistics-queries.js";
 import { readAgentStatisticsInWorker, closeAgentStatisticsWorkers, warmAgentStatisticsWorkers, type AgentStatisticsRead } from "./agent-statistics-display.js";
-import { prepareRolesAgentMutation, rolesAgentResponseAfterPublish, runRolesAgentMutationRequest, runRolesAgentPublishWindow, readRolesAgentCompileInputsDigest, recheckRolesAgentWriteAccess, replayRecordedRolesAgentWrite, rolesAgentRequestDigest } from "./access-roles-agent-concurrent-edit.js";
+import {
+  noteAccessWriteEditPhase,
+  prepareRolesAgentMutation,
+  readRolesAgentCompileInputsDigest,
+  recheckRolesAgentWriteAccess,
+  releaseRolesAgentInFlightClaim,
+  replayRecordedRolesAgentWrite,
+  rolesAgentRequestDigest,
+  rolesAgentResponseAfterPublish,
+  runRolesAgentMutationRequest,
+  runRolesAgentPublishWindow
+} from "./access-roles-agent-concurrent-edit.js";
+import { beginGovernanceListRead, endGovernanceListRead, noteGovernanceReadServed } from "./access-write-status.js";
 import { createHash, randomUUID } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
@@ -103,7 +115,7 @@ const DEFAULT_USAGE_CONDITION = defaultUsageConditionSql().sql;
 const EVAL_PROBE_CONDITION = evalProbeConditionSql().sql;
 import { readAuditWriteHealth, type AuditWriteHealthSnapshot } from "../proxy/audit-write-health.js";
 import { countEntryPerf, markDisplayCache, timeAsync, withRequestTiming } from "../entry-performance-timing.js";
-import { displayBudgetFor } from "../display-http.js";
+import { canSendWritePendingSnapshot, displayBudgetFor } from "../display-http.js";
 import { readAccessSnapshot, resolvePermissionBatch, type PermissionBatch } from "./permission-display.js";
 import { generationKey, hasPendingDisplayWrite } from "../display-generation.js";
 import {
@@ -1142,7 +1154,7 @@ async function readAgentPermissionSlot(projectRoot: string, users: YamlUser[], r
     };
     projectionCounters.builds += 1;
     return { payload: JSON.stringify(section), sidecar: JSON.stringify(sidecar) };
-  }, { extraKey: version, budget, committedView });
+  }, { extraKey: version, budget, committedView, requireMatchingStaleInputs: true });
 }
 async function agentPermissionSection(projectRoot: string, users: YamlUser[], raw: string, version: string, budget?: DisplayRequestBudget, committedView?: CommittedDisplayView): Promise<AgentPermissionSection> {
   const slot = await readAgentPermissionSlot(projectRoot, users, raw, version, budget, committedView);
@@ -1649,6 +1661,8 @@ export function registerAgentRoutes(app: FastifyInstance) {
   app.addHook("onClose", async () => { await closeAgentStatisticsWorkers(); });
   // GET /api/admin/agents
   app.get<{ Querystring: { range?: string; view?: string; projection?: unknown; page?: string; pageSize?: string; search?: string } }>("/api/admin/agents", async (request, reply) => withRequestTiming(request, async () => {
+    beginGovernanceListRead();
+    try {
     const projectRoot = await resolveProjectRoot();
     if (Object.keys(request.query).some(k=>k.startsWith("projection[")) ||
       (request.query.projection !== undefined && (request.query.projection !== "summary" || request.query.view !== "roster"))) {
@@ -1670,7 +1684,11 @@ export function registerAgentRoutes(app: FastifyInstance) {
           throw error;
         }
         if (committed ? committedViewServeValid(committed)
-          : generationKey(["P", "C"]) === accessGeneration && !hasPendingDisplayWrite(["P", "C"])) return listing;
+          : (generationKey(["P", "C"]) === accessGeneration && !hasPendingDisplayWrite(["P", "C"]))
+            || await canSendWritePendingSnapshot(budget)) {
+          noteGovernanceReadServed();
+          return listing;
+        }
         if (budget.attemptsLeft <= 0) break;
       }
       throw new DisplaySnapshotBusyError("generation_changed");
@@ -1690,10 +1708,17 @@ export function registerAgentRoutes(app: FastifyInstance) {
       // during the statistics read must reject the old permission result too.
       const accessGeneration = generationKey(["P", "C"]);
       const listing = await buildAgentList(projectRoot, range, budget, pageParsed, request.query.search);
-      if (generationKey(["P", "C"]) === accessGeneration && !hasPendingDisplayWrite(["P", "C"])) return listing;
+      if ((generationKey(["P", "C"]) === accessGeneration && !hasPendingDisplayWrite(["P", "C"]))
+        || await canSendWritePendingSnapshot(budget)) {
+        noteGovernanceReadServed();
+        return listing;
+      }
       if (budget.attemptsLeft <= 0) break;
     }
     throw new DisplaySnapshotBusyError("generation_changed");
+    } finally {
+      endGovernanceListRead();
+    }
   }));
 
   async function buildAgentList(
@@ -2390,6 +2415,7 @@ export function registerAgentRoutes(app: FastifyInstance) {
         });
         const claim = await evaluateRolesAgentRacsIdempotencyClaim(racsOp.operationId, receipt);
         if (claim.kind === "reject") {
+          releaseRolesAgentInFlightClaim(request.body?.operationId);
           const mapped = mapRacsIdempotencyRejectToHttp(claim.code);
           return reply.status(mapped.status).send({
             ok: false,
@@ -2407,6 +2433,7 @@ export function registerAgentRoutes(app: FastifyInstance) {
         newSummaryPayload = attachRacsReceiptToNewSummary(newSummaryPayload, receipt);
       }
 
+      noteAccessWriteEditPhase();
       const writeResult = await writeAccessYaml(
         projectRoot,
         configToWrite,
@@ -2434,6 +2461,7 @@ export function registerAgentRoutes(app: FastifyInstance) {
         throw error;
       });
       if (writeResult === null) {
+        releaseRolesAgentInFlightClaim(request.body?.operationId);
         return reply.status(409).send({
           ok: false,
           error: { code: "VERSION_CONFLICT", message: "yaml has been modified by another source, please refresh" }
@@ -2452,11 +2480,15 @@ export function registerAgentRoutes(app: FastifyInstance) {
     };
 
     if (versionMode.mode === "object") {
-      return runRolesAgentPublishWindow("agent_save", projectRoot, reply, commitAgentPatch);
+      return runRolesAgentPublishWindow("agent_save", projectRoot, reply, commitAgentPatch, { mapPublishBusyToAccessWrite: true });
     }
     return commitAgentPatch(reply);
     };
-    return runRolesAgentMutationRequest("agent_save", projectRoot, request, reply, dryRun, executeRequest);
+    return runRolesAgentMutationRequest("agent_save", projectRoot, request, reply, dryRun, executeRequest, {
+      useAccessWriteBusyRefusal: !dryRun,
+      racsObjectKind: "agent",
+      racsObjectId: request.params.userId
+    });
   });
 
   // DELETE /api/admin/agents/:userId

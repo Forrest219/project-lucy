@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import Fastify, { type FastifyError, type FastifyReply, type FastifyRequest } from "fastify";
 import { parse, parseDocument } from "yaml";
 import { buildProxy, getDataQaInstructionsStatus } from "./proxy/mcp-proxy.js";
+import { setWebUiListeningForPolicy } from "./proxy/policy-warmup.js";
 import { serveStaticAsset } from "./static-assets";
 import { addTiming, registerEntryPerformanceTiming, withRequestTiming } from "./entry-performance-timing";
 import { displayGenerations, onDisplayGenerationChange, withDisplayWriteBarrier } from "./display-generation";
@@ -186,7 +187,7 @@ import { registerRowPolicyTemplateRoutes } from "./admin/routes/row-policy.js";
 import { registerAuthorizationSummaryRoutes } from "./admin/routes/authorization-summary.js";
 // Lucy v0.25 / L25-08 — 访问关系图（P1-3）。
 import { registerAccessMapRoutes } from "./admin/routes/access-map.js";
-import { registerAccessWriteStatusRoutes } from "./admin/access-write-status.js";
+import { beginGovernanceListRead, endGovernanceListRead, noteGovernanceReadServed, registerAccessWriteStatusRoutes } from "./admin/access-write-status.js";
 import { registerCausalDiagnosticsRoutes } from "./admin/causal-diagnostics-routes.js";
 // Lucy v0.25 / L25-10 — Hive 直连的配置面（P1-4，仅编译侧）。
 import { registerHiveConnectionRoutes } from "./admin/routes/hive.js";
@@ -342,7 +343,9 @@ import {
 } from "./publish-impact.js";
 import { exportSemanticAssetPackage, recordSemanticAssetExport } from "./semantic-asset-export.js";
 import { recoverSemanticJournalsAtStartup, isRecoveryRequired } from "./semantic-recovery-journal.js";
-import { verifyAccessRecoveryOnStartup } from "./access-recovery.js";
+import { setInMemoryRecoveryRequiredSync, verifyAccessRecoveryOnStartup } from "./access-recovery.js";
+import { rebuildNarrowingGuardsFromAudit, reconcileInterruptedAccessWrite } from "./admin/access-config.js";
+import { markWebuiReadyForSupervisor } from "./runtime/authorization-write-liveness.js";
 import { registerSemanticBatchRoutes } from "./semantic-batch-routes.js";
 import { SEMANTIC_BATCH_LIMITS } from "./semantic-limits.js";
 import {
@@ -1268,11 +1271,17 @@ export function buildServer() {
   });
 
   app.get("/api/sources", async (request, reply) => withRequestTiming(request, async () => {
-    const projectRoot = await resolveProjectRoot();
-    // Spec 195 §6 — the request budget covers the whole request: at most
-    // three attempts and one shared recovery wait.
-    const snapshot = await getSourcesDisplaySnapshot(projectRoot, displayBudgetFor(request));
-    return reply.type("application/json; charset=utf-8").send(sourcesResponseBody(snapshot));
+    beginGovernanceListRead();
+    try {
+      const projectRoot = await resolveProjectRoot();
+      // Spec 195 §6 — the request budget covers the whole request: at most
+      // three attempts and one shared recovery wait.
+      const snapshot = await getSourcesDisplaySnapshot(projectRoot, displayBudgetFor(request));
+      noteGovernanceReadServed();
+      return reply.type("application/json; charset=utf-8").send(sourcesResponseBody(snapshot));
+    } finally {
+      endGovernanceListRead();
+    }
   }));
 
   app.get<{
@@ -4211,13 +4220,16 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
   // conservatively. A corrupt marker is never overwritten automatically.
   try {
     const recoveryRoot = await resolveProjectRoot();
+    await reconcileInterruptedAccessWrite(recoveryRoot);
     const verification = await verifyAccessRecoveryOnStartup(recoveryRoot);
+    await rebuildNarrowingGuardsFromAudit();
     if (!verification.ok) {
       console.error(
         `[access-recovery] access configuration recovery is required (${verification.reason ?? "unknown"}); the affected data plane and the access writes stay closed until an administrator verifies the recovery`
       );
     }
   } catch (error) {
+    setInMemoryRecoveryRequiredSync({ reason: "recovery_state_unprovable:awl_startup" });
     console.error("[access-recovery] the recovery state could not be established:", error);
   }
   // Spec 149 §8 — 运维问数连接的确保在**策略编译之前**：
@@ -4281,6 +4293,7 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
   const host = process.env.LUCY_WEBUI_HOST ?? "127.0.0.1";
   const port = Number(process.env.LUCY_WEBUI_PORT ?? DEFAULT_WEBUI_PORT);
   await app.listen({ host, port });
+  setWebUiListeningForPolicy(true);
   // P1-46 (REQ-030-067): do NOT markWebuiWarmupComplete here.
   // /api/readyz must stay 503 until the MCP proxy port is also listening.
   const t3 = performance.now();
@@ -4323,6 +4336,7 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
   // bound.  Moving this call here closes the startup window where readyz could
   // return 200 while the MCP port was still not yet listening.
   markWebuiWarmupComplete();
+  markWebuiReadyForSupervisor();
   // P1-81 — start the stuck-state watchdog only once the instance is serving.
   if (process.env.VITEST !== "true") {
     try {

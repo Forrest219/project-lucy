@@ -7,6 +7,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { stat } from "node:fs/promises";
 import path from "node:path";
+import { requestWebuiReplacement } from "./authorization-write-liveness.js";
 import { displayReadServable, startDisplayReconciler } from "../display-snapshot.js";
 import { LOCAL_CONGESTION_EVENT_LOOP_P99_MS, peekExecutionProbe } from "../admin/mcp-runtime.js";
 import { recordCausalDiagnostic } from "./causal-diagnostics.js";
@@ -38,6 +39,12 @@ const UPSTREAM_ALIVE_WINDOW_MS = 30_000;
 let watchdog: StuckWatchdog | null = null;
 let inPlaceRunning = false;
 let ktxReloadRunning = false;
+
+function lastProbeIsLocalCongestion(): boolean {
+  const snap = watchdog?.snapshot();
+  const kind = snap?.lastProbe.mcp?.kind;
+  return kind === "local_congestion" || kind === "uncertain";
+}
 
 export function selfHealEventsPath(projectRoot: string): string {
   return path.join(projectRoot, ".ktx-ui", SELF_HEAL_EVENTS_FILENAME);
@@ -165,9 +172,10 @@ export function startSelfHeal(projectRoot: string, config: StuckWatchdogConfig =
     probeMcp: makeProbeMcp(projectRoot),
     isExempt,
     inPlaceRecover: async (targets) => {
+      // REQ-0143: local scheduling congestion is not an upstream KTX fault.
       // Non-blocking: the baseline pass (or a KTX restart) can itself take a minute or more, and the
       // watchdog must keep observing (and escalate to B) while it runs.
-      if (targets.mcp) await recoverKtxInPlace(projectRoot);
+      if (targets.mcp && !lastProbeIsLocalCongestion()) await recoverKtxInPlace(projectRoot);
       if (!targets.display || inPlaceRunning) return;
       inPlaceRunning = true;
       void startDisplayReconciler({ preserveSlotsOnSameContext: true })
@@ -175,6 +183,12 @@ export function startSelfHeal(projectRoot: string, config: StuckWatchdogConfig =
         .finally(() => { inPlaceRunning = false; });
     },
     requestRestart: () => {
+      // REQ-0143: parent docker entry replaces WebUI on confirmed stall; no in-process exit for local congestion.
+      if (lastProbeIsLocalCongestion()) return;
+      if (process.env.LUCY_WEBUI_PARENT_SUPERVISED === "1") {
+        requestWebuiReplacement();
+        return;
+      }
       // P1-63 ordered drain (OQ-4): drain in-flight work within the existing budget, then exit non-zero
       // so the supervisor replaces this process.
       if (process.env.VITEST === "true" || process.env.LUCY_PROCESS_DRAIN_NO_EXIT === "1") return;

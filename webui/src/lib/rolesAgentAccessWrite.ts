@@ -46,6 +46,7 @@ export const RACS_STATUS_POLL_MAX_ATTEMPTS = 3;
 export const RACS_STATUS_POLL_MAX_MS = 6000;
 
 export const MSG_PUBLISH_BUSY = "有变更正在保存，请稍后重试";
+export const MSG_ACCESS_WRITE_BUSY = "当前有配置正在保存，你的修改已保留。";
 export const MSG_OBJECT_CHANGED = "配置已变化：请比较原始值、您的修改与当前值，并重新预览后保存。";
 export const MSG_SAVE_PENDING = "保存结果待确认：提交终态尚未核实，草稿已保留。";
 export const MSG_DRAFT_MATCHES_CURRENT =
@@ -75,10 +76,27 @@ export function classifyRolesAgentWriteError(error: unknown): ClassifiedRolesAge
   if (error instanceof ApiError) {
     const detail = error.detail as Record<string, unknown> | undefined;
     const conflictKind = detail?.conflictKind;
+    if (error.code === "RACS_OPERATION_IN_PROGRESS") {
+      return { kind: "transport_uncertain", userMessage: MSG_SAVE_PENDING, code: error.code, requestId: error.requestId };
+    }
     if (error.code === "PUBLISH_COORDINATOR_BUSY") {
       return {
         kind: "publish_busy",
         userMessage: MSG_PUBLISH_BUSY,
+        code: error.code,
+        detail: error.detail,
+        requestId: error.requestId
+      };
+    }
+    if (
+      error.code === "ACCESS_WRITE_BUSY" ||
+      error.code === "ACCESS_WRITE_PREPARATION_LIMIT"
+    ) {
+      return {
+        kind: "publish_busy",
+        userMessage: error.code === "ACCESS_WRITE_PREPARATION_LIMIT"
+          ? "本次变更未能受理。请缩小单次变更或检查运行环境。"
+          : MSG_ACCESS_WRITE_BUSY,
         code: error.code,
         detail: error.detail,
         requestId: error.requestId

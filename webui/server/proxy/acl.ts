@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { readFile } from "node:fs/promises";
 import { glob } from "node:fs/promises";
 import path from "node:path";
@@ -22,6 +23,7 @@ import { countEntryPerf } from "../entry-performance-timing.js";
 import {
   getAccessConfig,
   invalidateAccessConfigCache,
+  parseAccessConfigText,
   primeAccessConfigCache,
   resolveAccessConfigPath
 } from "./identity.js";
@@ -74,12 +76,32 @@ import {
   policySnapshotEnabled,
   tryLoadPolicySnapshot
 } from "./policy-snapshot.js";
-import { pauseAfterStretch } from "../admin/yield-slices.js";
+import { pauseAfterStretch, yieldCompileSlice } from "../admin/yield-slices.js";
 import { recordCausalDiagnostic } from "../runtime/causal-diagnostics.js";
 import { eventLoopDelaySnapshot } from "../runtime/event-loop-delay.js";
 import {
+  compileDiagnosticDue,
+  createRoleCompileMemo,
+  currentCandidate,
+  currentAccessWriteCandidateOperationId,
+  dependencyFingerprintMatches,
+  AccessWriteCandidateChangedError,
+  COMPILE_SLICE_MAX_MS,
+  POLICY_PREPARE_WAIT_MS,
+  rememberRoleArtifact,
+  lookupRoleArtifact,
+  storeCandidate,
+  type AccessWriteRefusal,
+  type AuthorizationRef,
+  type CandidateMemoryEstimate,
+  type DependencyFingerprint,
+  type StoredRoleArtifact
+} from "../runtime/authorization-write-liveness.js";
+import { getPermissionGeneration } from "./epoch-counters.js";
+import {
   ensureAgentCompiled,
   isAgentLazyPending,
+  isWebUiListeningForPolicy,
   parsePolicySnapshotContent,
   persistStartupPolicySnapshot,
   registerWarmupAgents,
@@ -1388,6 +1410,205 @@ function expandTemplateSelectorsForCompile(
   return { ok: true, selectors: changed ? next : selectors };
 }
 
+type RoleCompileMemo = ReturnType<typeof createRoleCompileMemo<CompiledRoleResult>>;
+
+type CompileSliceTracker = {
+  sessionStartedMs: number;
+  sliceStartedMs: number;
+  sliceOverrun: boolean;
+  maxObservedSliceMs: number;
+  yieldCount: number;
+};
+
+const compileSlices = new AsyncLocalStorage<CompileSliceTracker>();
+let policyRoleCompileInvocationCount = 0;
+
+async function touchCompileRoleSlice(): Promise<void> {
+  const tracker = compileSlices.getStore();
+  if (!tracker) return;
+  const elapsed = performance.now() - tracker.sliceStartedMs;
+  tracker.maxObservedSliceMs = Math.max(tracker.maxObservedSliceMs, elapsed);
+  if (elapsed > COMPILE_SLICE_MAX_MS) tracker.sliceOverrun = true;
+  if (await yieldCompileSlice(elapsed)) {
+    tracker.sliceStartedMs = performance.now();
+    tracker.yieldCount += 1;
+  }
+}
+
+function createCompileSliceTracker(): CompileSliceTracker {
+  return {
+    sessionStartedMs: performance.now(),
+    sliceStartedMs: performance.now(),
+    sliceOverrun: false,
+    maxObservedSliceMs: 0,
+    yieldCount: 0
+  };
+}
+
+function recordCompileSlices(tracker: CompileSliceTracker, origin: string, evidence: Record<string, unknown> = {}): void {
+  const totalCompileMs = performance.now() - tracker.sessionStartedMs;
+  const sliceOverrun = tracker.sliceOverrun;
+  if (!compileDiagnosticDue({ sliceOverrun, totalCompileMs })) return;
+  const eventLoopP99Ms = eventLoopDelaySnapshot().p99Ms;
+  console.warn(
+    `[acl] policy compile diagnostic origin=${origin} compileMs=${Math.round(totalCompileMs)} eventLoopP99Ms=${Math.round(eventLoopP99Ms)}`
+  );
+  void recordCausalDiagnostic({
+    kind: "policy_compile",
+    faultDomain: "local_congestion",
+    origin,
+    outcome: "slice",
+    timingsMs: { compileMs: totalCompileMs, eventLoopP99Ms, maxObservedSliceMs: tracker.maxObservedSliceMs },
+    evidence: { ...evidence, sliceOverrun, yielded: tracker.yieldCount > 0, yieldCount: tracker.yieldCount }
+  });
+}
+
+function referencedTemplateDigestForRole(
+  role: NonNullable<AccessConfig["roles"]>[string] | undefined,
+  catalog: RowPolicyTemplateCatalog
+): string {
+  const refs = new Set<string>();
+  for (const selector of role?.allow?.tableSelectors ?? []) {
+    const templateName = rowPolicyTemplateNameOf(selector as RowPolicyTemplateSelectorShape);
+    if (templateName) refs.add(templateName);
+  }
+  const subset: Record<string, unknown> = {};
+  for (const name of [...refs].sort((a, b) => a.localeCompare(b))) {
+    if (name in catalog) subset[name] = catalog[name];
+  }
+  return createHash("sha256").update(stableJson(subset)).digest("hex");
+}
+
+export function computeRoleCompileInputDigest(input: {
+  roleId: string;
+  role: NonNullable<AccessConfig["roles"]>[string] | undefined;
+  defaults: AccessConfig["defaults"];
+  templatesDigest: string;
+  enabledTablesDigest: string;
+  toolClassificationVersion: string;
+  sourceMapVersion: string;
+}): string {
+  return createHash("sha256")
+    .update(stableJson({
+      roleId: input.roleId,
+      role: input.role ?? null,
+      defaults: input.defaults ?? null,
+      referencedTemplates: input.templatesDigest,
+      enabledTablesDigest: input.enabledTablesDigest,
+      toolClassificationVersion: input.toolClassificationVersion,
+      sourceMapVersion: input.sourceMapVersion
+    }))
+    .digest("hex");
+}
+
+export function buildPolicyCompileDependencyFingerprint(input: {
+  config: AccessConfig;
+  sourceMapVersion: string;
+  enabledTablesDigest: string;
+  templatesDigest: string;
+}): DependencyFingerprint {
+  return {
+    defaultsDigest: createHash("sha256").update(stableJson(input.config.defaults ?? null)).digest("hex"),
+    referencedTemplateDigest: input.templatesDigest,
+    catalogEnabledTablesDigest: input.enabledTablesDigest,
+    toolClassificationVersion: TOOL_CLASSIFICATION_VERSION,
+    sharedInputDigest: createHash("sha256")
+      .update(`${input.sourceMapVersion}||${input.enabledTablesDigest}||${TOOL_CLASSIFICATION_VERSION}`)
+      .digest("hex"),
+    globalPermissionGeneration: getPermissionGeneration()
+  };
+}
+
+function templatesDigestForConfig(config: AccessConfig): string {
+  const catalog = rowPolicyTemplateCatalogOf(config);
+  return createHash("sha256").update(stableJson(catalog)).digest("hex");
+}
+
+function estimateCandidateRoleMemory(artifacts: StoredRoleArtifact<CompiledRoleResult>[]): CandidateMemoryEstimate {
+  let capabilityEntries = 0;
+  let indexBytes = 0;
+  let bufferBytes = 0;
+  for (const record of artifacts) {
+    if (!record.artifact.ok) continue;
+    const role = record.artifact.role;
+    capabilityEntries += role.sources.length * Math.max(1, role.dataPlaneTools.length);
+    indexBytes += role.sourceGrants.size * 96;
+    bufferBytes += stableJson({
+      sources: role.sources,
+      sourceGrants: [...role.sourceGrants.entries()],
+      dataPlaneTools: role.dataPlaneTools
+    }).length;
+  }
+  const estimatedBytes = capabilityEntries * 128 + indexBytes + bufferBytes;
+  return { capabilityEntries, indexBytes, bufferBytes, estimatedBytes };
+}
+
+export function policyRoleCompileInvocationsForTests(): number {
+  return policyRoleCompileInvocationCount;
+}
+
+/** REQ-0143 test hook — bounded wait when the listener is up but policy is not confirmed yet. */
+export function acquirePolicyRuntimeForQueryForTests(): Promise<
+  EffectivePolicySnapshot | "policy_runtime_preparing"
+> {
+  return acquirePolicyRuntimeForQuery();
+}
+
+async function compileRoleCached(
+  roleId: string,
+  role: NonNullable<AccessConfig["roles"]>[string] | undefined,
+  policy: AclPolicy,
+  state: SourceMapState,
+  enabledTables: Map<string, Set<string>> | undefined,
+  stepOut: RoleCompileStep[] | undefined,
+  ordinal: number,
+  templates: RowPolicyTemplateCatalog,
+  options: {
+    memo?: RoleCompileMemo;
+    candidateOperationId?: string;
+    verifyPreparedDependencies?: boolean;
+    enabledTablesDigest: string;
+    defaults?: AccessConfig["defaults"];
+  }
+): Promise<CompiledRoleResult> {
+  const templatesDigest = referencedTemplateDigestForRole(role, templates);
+  const inputDigest = computeRoleCompileInputDigest({
+    roleId,
+    role,
+    defaults: options.defaults,
+    templatesDigest,
+    enabledTablesDigest: options.enabledTablesDigest,
+    toolClassificationVersion: TOOL_CLASSIFICATION_VERSION,
+    sourceMapVersion: state.version
+  });
+  if (options.candidateOperationId) {
+    const candidateHit = lookupRoleArtifact<CompiledRoleResult>(options.candidateOperationId, roleId, inputDigest);
+    if (candidateHit) return candidateHit;
+    const candidate = options.verifyPreparedDependencies ? currentCandidate() : null;
+    if (candidate?.operationId === options.candidateOperationId && candidate.artifacts.some((entry) => entry.roleId === roleId)) {
+      const latest = buildPolicyCompileDependencyFingerprint({
+        config: { users: [], defaults: options.defaults },
+        sourceMapVersion: state.version,
+        enabledTablesDigest: options.enabledTablesDigest,
+        templatesDigest
+      });
+      if (!dependencyFingerprintMatches(candidate.fingerprint, latest)) {
+        throw new AccessWriteCandidateChangedError();
+      }
+    }
+  }
+  const memo = options.memo;
+  const memoHit = memo?.get(roleId, inputDigest);
+  if (memoHit) return memoHit;
+  policyRoleCompileInvocationCount += 1;
+  const compile = () => compileRole(roleId, role, policy, state, enabledTables, stepOut, ordinal, templates);
+  const tracker = compileSlices.getStore() ? undefined : createCompileSliceTracker();
+  const compiled = tracker ? await compileSlices.run(tracker, compile) : await compile();
+  if (tracker) recordCompileSlices(tracker, "compileRole", { roleId });
+  if (memo) memo.set(roleId, inputDigest, compiled);
+  return compiled;
+}
+
 async function compileRole(
   roleId: string,
   role: NonNullable<AccessConfig["roles"]>[string] | undefined,
@@ -1458,6 +1679,7 @@ async function compileRole(
   // Lucy v0.25 P1 (L25-14 R1 §5.1) — a `row_policy.template` reference is expanded
   // into the same `predicates` list an inline policy uses, right before the existing
   // compiler reads the selectors. The configuration object is NOT rewritten here.
+  await touchCompileRoleSlice();
   const templateExpansion = expandTemplateSelectorsForCompile(
     roleId,
     Array.isArray(role.allow.tableSelectors) ? role.allow.tableSelectors : [],
@@ -1491,6 +1713,7 @@ async function compileRole(
     : new Map<string, Set<string>>());
 
   if (catalogBound) {
+    await touchCompileRoleSlice();
     const resolvedConnections = resolveCatalogConnections(roleId, declaredConnections, enabledByConnection);
     if (!resolvedConnections.ok) {
       recordStep({ status: "failed", code: `role_resolution_failed:${resolvedConnections.reason}`, stage: "source_scope" });
@@ -1509,17 +1732,26 @@ async function compileRole(
     }
   } else {
     for (let selectorIndex = 0; selectorIndex < selectors.length; selectorIndex += 1) {
+      await touchCompileRoleSlice();
       const selector = selectors[selectorIndex];
       const versionFailure = selectorVersionFailure(modelVersion.version, selector);
       if (versionFailure) {
         recordStep({ status: "failed", code: `role_resolution_failed:${versionFailure}`, stage: "selector_match", selectorIndex });
         return { ok: false, reason: `role_resolution_failed:${roleId}:${versionFailure}` };
       }
-      const rawMatches = [...state.forward.values()].filter((entry) => selectorMatches(selector, entry));
+      const rawMatches: SourceMapEntry[] = [];
+      for (const entry of state.forward.values()) {
+        await touchCompileRoleSlice();
+        if (selectorMatches(selector, entry)) rawMatches.push(entry);
+      }
       // Spec 182 — intersect with enabled_tables AFTER selectorMatches and
       // BEFORE the zero-match check. Source-map hit but not in
       // `enabled_tables` of the matching connection is filtered out here.
-      const matches = rawMatches.filter((entry) => isInEnabledTableRange(entry, enabledByConnection));
+      const matches: typeof rawMatches = [];
+      for (const entry of rawMatches) {
+        await touchCompileRoleSlice();
+        if (isInEnabledTableRange(entry, enabledByConnection)) matches.push(entry);
+      }
       // Spec 177 — record per-selector details so a partial match can be reviewed
       // without leaking the role's whole selector shape. unmatchedNames covers
       // both names absent from the source map and names filtered out by the
@@ -1578,6 +1810,7 @@ async function compileRole(
 
       let selectorHadUndeclaredConnection = false;
       for (const entry of matches) {
+        await touchCompileRoleSlice();
         // U-CAP-04: a capability source on an undeclared connection is a compile failure.
         if (!declaredConnections.includes(entry.connectionId)) {
           selectorHadUndeclaredConnection = true;
@@ -1682,7 +1915,15 @@ async function resolveEffectivePermissions(
   identity: Identity,
   config: AccessConfig,
   policy: AclPolicy,
-  options: { freshSourceMap?: boolean; sourceMap?: SourceMapState; enabledTables?: Map<string, Set<string>> } = {}
+  options: {
+    freshSourceMap?: boolean;
+    sourceMap?: SourceMapState;
+    enabledTables?: Map<string, Set<string>>;
+    roleCompileMemo?: RoleCompileMemo;
+    candidateOperationId?: string;
+    verifyPreparedDependencies?: boolean;
+    enabledTablesDigest?: string;
+  } = {}
 ): Promise<RoleResolutionResult> {
   const user = config.users.find((u) => u.id === identity.userId);
   const { contentRoot, contentRootSource } = await buildContentRootDiagnostic();
@@ -1779,9 +2020,29 @@ async function resolveEffectivePermissions(
   const compiledRoles: CompiledRole[] = [];
   const steps: RoleCompileStep[] = [];
   const roleTemplates = rowPolicyTemplateCatalogOf(config);
+  const enabledTablesDigest = options.enabledTablesDigest
+    ?? computeEnabledTablesDigest(options.enabledTables ?? new Map());
+  const subjectMergeStarted = performance.now();
   for (let ordinal = 0; ordinal < roleSet.roleIds.length; ordinal += 1) {
+    await touchCompileRoleSlice();
     const roleId = roleSet.roleIds[ordinal];
-    const compiled = await compileRole(roleId, config.roles?.[roleId], policy, state, options.enabledTables, steps, ordinal, roleTemplates);
+    const compiled = await compileRoleCached(
+      roleId,
+      config.roles?.[roleId],
+      policy,
+      state,
+      options.enabledTables,
+      steps,
+      ordinal,
+      roleTemplates,
+      {
+        memo: options.roleCompileMemo,
+        candidateOperationId: options.candidateOperationId,
+        verifyPreparedDependencies: options.verifyPreparedDependencies,
+        enabledTablesDigest,
+        defaults: config.defaults
+      }
+    );
     if (!compiled.ok) {
       // Spec 177 — failed role's step is already appended by compileRole with
       // status="failed"; every subsequent declared role is "not_run".
@@ -1812,9 +2073,11 @@ async function resolveEffectivePermissions(
     steps.push({ roleId, ordinal, status: "compiled" });
   }
 
+  await touchCompileRoleSlice();
   const capabilities = dedupeCapabilities(
     compiledRoles.flatMap((role) => buildCapabilities(role.dataPlaneTools, role.sources, role.sourceGrants))
   );
+  await touchCompileRoleSlice();
 
   let agentConstraintsBySource: Record<string, ResolvedRowPolicyPredicate[]> | undefined;
   let constraintsMap: Map<string, ResolvedRowPolicyPredicate[]> | undefined;
@@ -1905,6 +2168,9 @@ async function resolveEffectivePermissions(
     agentConstraintsBySource: agentConstraintsBySource ?? null,
     finalRowsBySource
   };
+  if (performance.now() - subjectMergeStarted >= COMPILE_SLICE_MAX_MS) {
+    await yieldCompileSlice(performance.now() - subjectMergeStarted);
+  }
 
   return {
     ok: true,
@@ -2452,6 +2718,8 @@ export async function previewRolePermissionsForAdmin(
   const config = await getAccessConfig({ fresh: true });
   const policy = aclPolicy(config);
   const previewUserId = "__role_preview__";
+  const candidateOperationId = currentAccessWriteCandidateOperationId();
+  const enabledTables = options.enabledTables ?? (candidateOperationId ? await loadEnabledTablesByConnection() : undefined);
   const previewConfig: AccessConfig = {
     ...config,
     roles: options.role
@@ -2467,8 +2735,10 @@ export async function previewRolePermissionsForAdmin(
   };
   return resolveEffectivePermissions({ userId: previewUserId, tokenLabel: "admin-preview", tokenHashPrefix: "admin-preview" }, previewConfig, policy, {
     freshSourceMap: options.freshSourceMap ?? true,
+    candidateOperationId,
+    verifyPreparedDependencies: true,
     ...(options.sourceMap ? { sourceMap: options.sourceMap } : {}),
-    ...(options.enabledTables ? { enabledTables: options.enabledTables } : {})
+    enabledTables
   });
 }
 
@@ -2619,16 +2889,22 @@ export async function buildAdminPermissionContext(
 /** Spec 174 §3.1 — one context, the existing per-Agent resolver for every id. */
 export async function resolveEffectivePermissionsBatchForAdmin(
   userIds: string[],
-  context: AdminPermissionContext
+  context: AdminPermissionContext,
+  options: { reusePreparedRoles?: boolean } = {}
 ): Promise<Map<string, RoleResolutionResult>> {
   const policy = aclPolicy(context.config);
   const results = new Map<string, RoleResolutionResult>();
+  const roleCompileMemo = createRoleCompileMemo<CompiledRoleResult>();
+  const candidateOperationId = options.reusePreparedRoles ? currentAccessWriteCandidateOperationId() : undefined;
   for (const userId of userIds) {
     results.set(userId, await resolveEffectivePermissions(
       { userId, tokenLabel: "admin-preview", tokenHashPrefix: "admin-preview" },
       context.config,
       policy,
-      { sourceMap: context.sourceMap, enabledTables: context.enabledTables }
+      {
+        sourceMap: context.sourceMap, enabledTables: context.enabledTables, enabledTablesDigest: context.enabledTablesDigest,
+        roleCompileMemo, candidateOperationId
+      }
     ));
   }
   return results;
@@ -2671,7 +2947,7 @@ export async function compileRoleForAdmin(
   context: AdminPermissionContext
 ): Promise<PerRoleCompilation> {
   const policy = aclPolicy(context.config);
-  const compiled = await compileRole(
+  const compiled = await compileRoleCached(
     roleId,
     context.config.roles?.[roleId],
     policy,
@@ -2679,7 +2955,12 @@ export async function compileRoleForAdmin(
     context.enabledTables,
     undefined,
     0,
-    rowPolicyTemplateCatalogOf(context.config)
+    rowPolicyTemplateCatalogOf(context.config),
+    {
+      defaults: context.config.defaults,
+      enabledTablesDigest: context.enabledTablesDigest,
+      candidateOperationId: currentAccessWriteCandidateOperationId()
+    }
   );
   if (!compiled.ok) return { roleId, ok: false, reason: compiled.reason };
   return {
@@ -2965,14 +3246,18 @@ function policyDegradeIssues(snapshot: EffectivePolicySnapshot | null): PolicyDe
 }
 
 export function getPolicyRuntimeStatus(): PolicyRuntimeStatus {
+  return policyRuntimeStatus(effectivePolicyRef);
+}
+
+function policyRuntimeStatus(snapshot: EffectivePolicySnapshot | null): PolicyRuntimeStatus {
   return {
-    policyVersion: effectivePolicyRef?.policyVersion ?? "",
-    degradedGlobal: effectivePolicyRef?.degradedGlobal ?? false,
-    degradedAgents: effectivePolicyRef ? [...effectivePolicyRef.degradedAgents].sort() : [],
-    issues: policyDegradeIssues(effectivePolicyRef),
-    accessConfigDigest: effectivePolicyRef?.accessConfigDigest ?? "",
-    sourceMapVersion: effectivePolicyRef?.sourceMapVersion ?? "",
-    enabledTablesDigest: effectivePolicyRef?.enabledTablesDigest ?? ""
+    policyVersion: snapshot?.policyVersion ?? "",
+    degradedGlobal: snapshot?.degradedGlobal ?? false,
+    degradedAgents: snapshot ? [...snapshot.degradedAgents].sort() : [],
+    issues: policyDegradeIssues(snapshot),
+    accessConfigDigest: snapshot?.accessConfigDigest ?? "",
+    sourceMapVersion: snapshot?.sourceMapVersion ?? "",
+    enabledTablesDigest: snapshot?.enabledTablesDigest ?? ""
   };
 }
 
@@ -2985,6 +3270,7 @@ export function isPolicyRuntimeHealthy(status: PolicyRuntimeStatus = getPolicyRu
 export function resetEffectivePolicyForTests(): void {
   effectivePolicyRef = null;
   commitTail = Promise.resolve();
+  policyRoleCompileInvocationCount = 0;
 }
 
 /** REQ-0133 Phase A — 懒编译层查询：该 Agent 在已提交运行时里是否已有编译条目。 */
@@ -3262,14 +3548,20 @@ async function hydratePolicyRuntimeFromSnapshot(
   return true;
 }
 
-async function commitEffectivePolicyUnlocked(): Promise<PolicyRuntimeStatus> {
+type StagedPolicyCommit = {
+  content: string;
+  candidateOperationId?: string;
+  beforePublish: (status: PolicyRuntimeStatus) => Promise<void>;
+};
+
+async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promise<PolicyRuntimeStatus> {
   const previous = effectivePolicyRef;
   const configPath = await resolveAccessConfigPath();
 
   let accessYamlContent = "";
   let config: AccessConfig;
   try {
-    const content = await readFile(configPath, "utf-8");
+    const content = staged?.content ?? await readFile(configPath, "utf-8");
     accessYamlContent = content;
     let parsed: unknown;
     try {
@@ -3282,6 +3574,7 @@ async function commitEffectivePolicyUnlocked(): Promise<PolicyRuntimeStatus> {
     }
     config = parsed as AccessConfig;
   } catch (err) {
+    if (staged) throw err;
     const degraded: EffectivePolicySnapshot = {
       policyVersion: previous?.policyVersion ?? "",
       accessConfigDigest: previous?.accessConfigDigest ?? "",
@@ -3328,6 +3621,7 @@ async function commitEffectivePolicyUnlocked(): Promise<PolicyRuntimeStatus> {
   // path honours through `isAccessRecoveryRequired()`.
   const recoveryState = await readAccessRecoveryMarkerState(await resolveProjectRoot());
   if (recoveryState.required) {
+    if (staged) throw new Error("access_recovery_required");
     const recoveryDegraded: EffectivePolicySnapshot = {
       policyVersion: previous?.policyVersion ?? "",
       accessConfigDigest: previous?.accessConfigDigest ?? "",
@@ -3358,7 +3652,7 @@ async function commitEffectivePolicyUnlocked(): Promise<PolicyRuntimeStatus> {
     return getPolicyRuntimeStatus();
   }
 
-  primeAccessConfigCache(config, configPath);
+  if (!staged) primeAccessConfigCache(config, configPath);
   const state = await loadSourceMap({ fresh: true });
   const policy = aclPolicy(config);
   const accessConfigDigest = computeAccessConfigDigest(config);
@@ -3376,7 +3670,7 @@ async function commitEffectivePolicyUnlocked(): Promise<PolicyRuntimeStatus> {
   // REQ-0133 §2.1 Phase A — 快照模式只在进程启动首编（previous === null）生效；
   // Admin 保存走既有全量 / 增量重编译路径。指纹覆盖 access.yaml 全文、语义摘要、
   // 启用表索引、双纪元与双版本号；命中即水合，未命中活跃集优先、其余懒编译。
-  const snapshotMode = previous === null && policySnapshotEnabled();
+  const snapshotMode = !staged && previous === null && policySnapshotEnabled();
   let snapshotFingerprint: string | null = null;
   if (snapshotMode) {
     snapshotFingerprint = buildPolicySnapshotFingerprint({
@@ -3466,58 +3760,60 @@ async function commitEffectivePolicyUnlocked(): Promise<PolicyRuntimeStatus> {
   const compileStarted = performance.now();
   let compiledUsers = 0;
   let reusedUsers = 0;
-  for (const user of config.users ?? []) {
-    if (!user?.id) continue;
-    if (activeAgentIds && !activeAgentIds.has(user.id)) continue;
-    const reusable = affectedUsers !== null && !affectedUsers.has(user.id)
-      ? previousSnapshot?.byUserId.get(user.id) ?? null
-      : null;
-    if (reusable) {
-      reusedUsers += 1;
-      byUserId.set(user.id, reusable);
-      if (!reusable.ok && (
-        reusable.reason.startsWith("role_resolution_failed")
-        || reusable.reason.startsWith("source_map_compile_failed")
+  const roleCompileMemo = createRoleCompileMemo<CompiledRoleResult>();
+  policyRoleCompileInvocationCount = 0;
+  const tracker = createCompileSliceTracker();
+  await compileSlices.run(tracker, async () => {
+    let userSliceStarted = performance.now();
+    for (const user of config.users ?? []) {
+      if (!user?.id) continue;
+      if (activeAgentIds && !activeAgentIds.has(user.id)) continue;
+      const reusable = affectedUsers !== null && !affectedUsers.has(user.id)
+        ? previousSnapshot?.byUserId.get(user.id) ?? null
+        : null;
+      if (reusable) {
+        reusedUsers += 1;
+        byUserId.set(user.id, reusable);
+        if (!reusable.ok && (
+          reusable.reason.startsWith("role_resolution_failed")
+          || reusable.reason.startsWith("source_map_compile_failed")
+        )) {
+          degradedAgents.add(user.id);
+        }
+        continue;
+      }
+      const resolved = await resolveEffectivePermissions(previewIdentity(user.id), config, policy, {
+        sourceMap: state,
+        enabledTables: enabledByConnection,
+        enabledTablesDigest,
+        roleCompileMemo,
+        candidateOperationId: staged?.candidateOperationId
+      });
+      if (!resolved.ok && (
+        resolved.reason.startsWith("role_resolution_failed")
+        || resolved.reason.startsWith("source_map_compile_failed")
       )) {
         degradedAgents.add(user.id);
+        console.error(`[acl] policy_degraded_deny agent=${user.id} cause=${resolved.reason}`);
       }
-      continue;
+      // Keep the concrete compile reason (e.g. role_resolution_failed:*) for diagnostics;
+      // DataPlane calls still fail closed via !resolved.ok.
+      byUserId.set(user.id, resolved);
+      compiledUsers += 1;
+      policyCompileMacrotaskYields += 1;
+      if (await yieldCompileSlice(performance.now() - userSliceStarted)) {
+        policyCompileMacrotaskYields += 1;
+        userSliceStarted = performance.now();
+      }
     }
-    const userStarted = performance.now();
-    const resolved = await resolveEffectivePermissions(previewIdentity(user.id), config, policy, {
-      sourceMap: state
-    });
-    if (!resolved.ok && (
-      resolved.reason.startsWith("role_resolution_failed")
-      || resolved.reason.startsWith("source_map_compile_failed")
-    )) {
-      degradedAgents.add(user.id);
-      console.error(`[acl] policy_degraded_deny agent=${user.id} cause=${resolved.reason}`);
-    }
-    // Keep the concrete compile reason (e.g. role_resolution_failed:*) for diagnostics;
-    // DataPlane calls still fail closed via !resolved.ok.
-    byUserId.set(user.id, resolved);
-    compiledUsers += 1;
-    policyCompileMacrotaskYields += 1;
-    // A resolved promise continues as a microtask, so a long user list never
-    // reaches probes or MCP until the loop ends. Yield a macrotask per compile.
-    await pauseAfterStretch(performance.now() - userStarted);
-  }
+  });
   const compileMs = performance.now() - compileStarted;
-  if (compiledUsers >= 8 || compileMs >= 500) {
-    const eventLoopP99Ms = eventLoopDelaySnapshot().p99Ms;
-    console.warn(
-      `[acl] policy compile yielded compiled=${compiledUsers} reused=${reusedUsers} compileMs=${Math.round(compileMs)} eventLoopP99Ms=${Math.round(eventLoopP99Ms)}`
-    );
-    void recordCausalDiagnostic({
-      kind: "policy_compile",
-      faultDomain: "local_congestion",
-      origin: "commitEffectivePolicy",
-      outcome: affectedUsers ? "incremental" : "full",
-      timingsMs: { compileMs, eventLoopP99Ms },
-      evidence: { compiledUsers, reusedUsers, yielded: true }
-    });
-  }
+  recordCompileSlices(tracker, "commitEffectivePolicy", {
+    compiledUsers,
+    reusedUsers,
+    compileMs: Math.round(compileMs),
+    outcome: affectedUsers ? "incremental" : "full"
+  });
 
   const previousDegradedGlobal = Boolean(previous?.degradedGlobal);
   const previousAgents = previous?.degradedAgents ?? new Set<string>();
@@ -3525,7 +3821,7 @@ async function commitEffectivePolicyUnlocked(): Promise<PolicyRuntimeStatus> {
   const addedAgents = nextAgents.filter((id) => !previousAgents.has(id));
   const removedAgents = [...previousAgents].filter((id) => !degradedAgents.has(id)).sort();
 
-  effectivePolicyRef = {
+  const nextPolicy: EffectivePolicySnapshot = {
     policyVersion,
     accessConfigDigest,
     sourceMapVersion: state.version,
@@ -3539,6 +3835,9 @@ async function commitEffectivePolicyUnlocked(): Promise<PolicyRuntimeStatus> {
     byUserId,
     expandableScopeSourceKeys: expandableScopeKeys
   };
+  if (staged) await staged.beforePublish(policyRuntimeStatus(nextPolicy));
+  effectivePolicyRef = nextPolicy;
+  if (staged) primeAccessConfigCache(config, configPath);
 
   // REQ-0133 Phase A — 每次提交后同步懒编译台账：快照模式启动未命中时登记
   // 活跃集之外为 pending 并落盘已编译部分；其余提交（Admin 保存 / 全量重编）
@@ -3646,8 +3945,51 @@ export function policyCompileMacrotaskYieldsForTests(): number {
   return policyCompileMacrotaskYields;
 }
 
-export async function commitEffectivePolicy(): Promise<PolicyRuntimeStatus> {
-  const run = commitTail.then(() => commitEffectivePolicyUnlocked());
+export async function prepareAccessCandidateOutsideLock(input: {
+  operationId: string;
+  projectRoot: string;
+  roleId?: string;
+  patch?: Partial<NonNullable<AccessConfig["roles"]>[string]>;
+}): Promise<{ ok: true } | { ok: false; refusal: AccessWriteRefusal }> {
+  const roleId = input.roleId;
+  if (!roleId) return { ok: true };
+  const raw = await readFile(path.join(input.projectRoot, "webui/config/access.yaml"), "utf8");
+  const config = parseAccessConfigText(raw);
+  const previous = config.roles?.[roleId];
+  if (!previous) return { ok: true };
+  const role = {
+    ...previous,
+    ...(typeof input.patch?.description === "string" ? { description: input.patch.description } : {}),
+    ...(input.patch?.allow ? { allow: input.patch.allow } : {})
+  };
+  const state = await loadSourceMap({ fresh: true });
+  const enabledByConnection = await loadEnabledTablesByConnection();
+  const enabledTablesDigest = computeEnabledTablesDigest(enabledByConnection);
+  const templates = rowPolicyTemplateCatalogOf(config);
+  const templatesDigest = referencedTemplateDigestForRole(role, templates);
+  const inputDigest = computeRoleCompileInputDigest({
+    roleId, role, defaults: config.defaults, templatesDigest, enabledTablesDigest,
+    toolClassificationVersion: TOOL_CLASSIFICATION_VERSION, sourceMapVersion: state.version
+  });
+  const artifact = await compileRoleCached(
+    roleId, role, aclPolicy(config), state, enabledByConnection, undefined, 0, templates,
+    { enabledTablesDigest, defaults: config.defaults }
+  );
+  const entry = { roleId, inputDigest, artifact };
+  const stored = storeCandidate({
+    operationId: input.operationId,
+    fingerprint: buildPolicyCompileDependencyFingerprint({
+      config, sourceMapVersion: state.version, enabledTablesDigest, templatesDigest
+    }),
+    memory: estimateCandidateRoleMemory([entry])
+  });
+  if (!stored.ok) return stored;
+  rememberRoleArtifact(input.operationId, entry);
+  return { ok: true };
+}
+
+export async function commitEffectivePolicy(staged?: StagedPolicyCommit): Promise<PolicyRuntimeStatus> {
+  const run = commitTail.then(() => commitEffectivePolicyUnlocked(staged));
   commitTail = run.then(
     () => undefined,
     () => undefined
@@ -3660,6 +4002,34 @@ export async function commitEffectivePolicy(): Promise<PolicyRuntimeStatus> {
  * Does not parse YAML or rebuild source map. Recovery recompile runs only when
  * runtime is missing or already in global degrade (external fix / startup).
  */
+function policyRuntimeConfirmed(snapshot: EffectivePolicySnapshot | null): snapshot is EffectivePolicySnapshot {
+  return Boolean(snapshot && !snapshot.degradedGlobal && snapshot.policyVersion);
+}
+
+async function acquirePolicyRuntimeForQuery(): Promise<EffectivePolicySnapshot | "policy_runtime_preparing"> {
+  if (policyRuntimeConfirmed(effectivePolicyRef)) return effectivePolicyRef;
+  if (isAccessRecoveryRequired()) {
+    await ensurePolicyRuntime();
+    return effectivePolicyRef!;
+  }
+  if (!isWebUiListeningForPolicy()) {
+    return await ensurePolicyRuntime();
+  }
+  const started = performance.now();
+  while (performance.now() - started < POLICY_PREPARE_WAIT_MS) {
+    if (policyRuntimeConfirmed(effectivePolicyRef)) return effectivePolicyRef;
+    await Promise.race([
+      commitTail,
+      new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, 25);
+        timer.unref?.();
+      })
+    ]);
+  }
+  if (policyRuntimeConfirmed(effectivePolicyRef)) return effectivePolicyRef;
+  return "policy_runtime_preparing";
+}
+
 async function ensurePolicyRuntime(): Promise<EffectivePolicySnapshot> {
   if (!effectivePolicyRef || effectivePolicyRef.degradedGlobal) {
     await commitEffectivePolicy();
@@ -3817,8 +4187,16 @@ function sourceMapLookup(state: SourceMapState | undefined): SourceMapLookup {
 export async function authorizeAndRewrite(
   identity: Identity,
   toolName: string,
-  args: unknown
+  args: unknown,
+  recordAuthorization?: (refs: AuthorizationRef[]) => void
 ): Promise<AclDecision> {
+  const refs: AuthorizationRef[] = [];
+  const allow = (forcedFilters?: ForcedFiltersPayload): AclDecision => {
+    recordAuthorization?.(refs.length ? refs : [{
+      subjectId: identity.userId, tool: toolName, sourceKey: "*", rowGrantRef: "all"
+    }]);
+    return forcedFilters ? { allowed: true, forcedFilters } : { allowed: true };
+  };
   // Spec §14.3.1 — the IN-MEMORY recovery latch is checked on the hot path.
   // A recovery that just closed must deny immediately; waiting for the next
   // policy recompile would keep serving rows under an unverified policy.
@@ -3830,7 +4208,11 @@ export async function authorizeAndRewrite(
   // 避免 tools/list 已隐藏而 tools/call 返回 field_exposure_unavailable。
   // REQ-0147 — entity_details／sl_validate 同理：入场检查推迟到全库清单判定之后。
   const exposureSnapshot = await loadServingGeneration();
-  const runtime = await ensurePolicyRuntime();
+  const runtimeOrPreparing = await acquirePolicyRuntimeForQuery();
+  if (runtimeOrPreparing === "policy_runtime_preparing") {
+    return { allowed: false, reason: "policy_runtime_preparing" };
+  }
+  const runtime = runtimeOrPreparing;
   const config = runtime.config;
   const policy = aclPolicy(config);
   if (!policy.sensitiveMetadataTools.has(toolName) && !UNSCOPED_METADATA_GATE_TOOLS.has(toolName)) {
@@ -3883,7 +4265,7 @@ export async function authorizeAndRewrite(
     if (!opsTools.includes(toolName)) {
       return { allowed: false, reason: `ops_not_granted:${toolName}` };
     }
-    return { allowed: true };
+    return allow();
   }
 
   if (CONTEXT_TOOL_SET.has(toolName)) {
@@ -3894,7 +4276,7 @@ export async function authorizeAndRewrite(
     const { roleIds, roleMetaTools, legacyAllow } = resolved.permissions;
     if (legacyAllow || roleIds.length === 0) return { allowed: false, reason: "context_role_required" };
     const granted = roleIds.some((roleId) => roleMetaTools?.[roleId]?.includes(toolName));
-    return granted ? { allowed: true } : { allowed: false, reason: "tool_forbidden" };
+    return granted ? allow() : { allowed: false, reason: "tool_forbidden" };
   }
   if (!resolved.ok) {
     return { allowed: false, reason: resolved.reason };
@@ -4106,6 +4488,12 @@ export async function authorizeAndRewrite(
           capability.sourceName,
           capability.rowGrant
         );
+        if (recordAuthorization) refs.push({
+          subjectId: identity.userId,
+          tool: toolName,
+          sourceKey: canonicalSourceKeyDisplay(capability),
+          rowGrantRef: finalRows.kind === "all" ? "all" : finalRows.digest
+        });
         if (finalRows.kind === "scoped") {
           protectedSources.push({ sourceName: capability.sourceName, grant: finalRows });
         }
@@ -4127,14 +4515,14 @@ export async function authorizeAndRewrite(
           if (!forcedFilters) {
             return { allowed: false, reason: "row_policy_forced_filters_empty" };
           }
-          return { allowed: true, forcedFilters };
+          return allow(forcedFilters);
         }
         // lucy_explain_query: allow locally without forcedFilters injection.
       }
     }
   }
 
-  return { allowed: true };
+  return allow();
 }
 
 /** Backward-compatible alias for the canonical gate (Spec 98 §4.6). */

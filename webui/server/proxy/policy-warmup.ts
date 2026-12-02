@@ -25,6 +25,8 @@ export interface PolicyCompilationStatus {
 let totalAgents = 0;
 const pendingAgents = new Set<string>();
 const inFlight = new Map<string, Promise<boolean>>();
+/** REQ-0143 — policy_runtime_preparing applies only after the HTTP listener is up. */
+let webuiListeningForPolicy = false;
 
 type CompileAgentOutcome = "compiled" | "unknown_agent";
 
@@ -41,6 +43,15 @@ export function resetPolicyWarmupForTests(): void {
   pendingAgents.clear();
   inFlight.clear();
   compileAgentImpl = null;
+  webuiListeningForPolicy = false;
+}
+
+export function setWebUiListeningForPolicy(listening: boolean): void {
+  webuiListeningForPolicy = listening;
+}
+
+export function isWebUiListeningForPolicy(): boolean {
+  return webuiListeningForPolicy;
 }
 
 /**

@@ -1,9 +1,20 @@
-import { prepareRolesAgentMutation, runRolesAgentMutationRequest, runRolesAgentPublishWindow, readRolesAgentCompileInputsDigest, recheckRolesAgentWriteAccess, replayRecordedRolesAgentWrite, rolesAgentRequestDigest } from "./access-roles-agent-concurrent-edit.js";
+import {
+  noteAccessWriteEditPhase,
+  prepareRolesAgentMutation,
+  readRolesAgentCompileInputsDigest,
+  recheckRolesAgentWriteAccess,
+  releaseRolesAgentInFlightClaim,
+  replayRecordedRolesAgentWrite,
+  rolesAgentRequestDigest,
+  runRolesAgentMutationRequest,
+  runRolesAgentPublishWindow
+} from "./access-roles-agent-concurrent-edit.js";
+import { beginGovernanceListRead, endGovernanceListRead, noteGovernanceReadServed } from "./access-write-status.js";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { randomUUID } from "node:crypto";
 import { stringifySafe } from "../yaml-safe.js";
 import { timeAsync, withRequestTiming } from "../entry-performance-timing.js";
-import { displayBudgetFor } from "../display-http.js";
+import { canSendWritePendingSnapshot, displayBudgetFor } from "../display-http.js";
 import { ADMIN_LIST_PAGE_SIZE, adminListPageErrorBody, parseAdminListPageQuery, sliceAdminListPage } from "./admin-list-pagination.js";
 import { filterRolesListBySearch, normalizeAdminListSearchQuery } from "./admin-list-search.js";
 import { readConnections, resolveProjectRoot } from "../project.js";
@@ -1165,7 +1176,7 @@ async function roleListSection(
     }
     const compiled = await compileAdminRoleListRows(listConfig, entries);
     return JSON.stringify({ rows: compiled.rows } satisfies CachedRoleListSection);
-  }, { extraKey, budget });
+  }, { extraKey, budget, requireMatchingStaleInputs: true });
   return {
     ...(JSON.parse(snapshot.payload) as CachedRoleListSection),
     snapshotVersion: snapshot.version
@@ -1219,6 +1230,8 @@ registerDisplayPrewarmer("role-list", async () => {
 export function registerRoleRoutes(app: FastifyInstance) {
   // GET /api/admin/roles — list with usageCount and users
   app.get<{ Querystring: { includeTemplates?: string; page?: string; pageSize?: string; search?: string; table?: string } }>("/api/admin/roles", async (request, reply) => withRequestTiming(request, async () => {
+    beginGovernanceListRead();
+    try {
     const pageParsed = parseAdminListPageQuery(request.query);
     if (!pageParsed.ok) {
       return reply.status(400).send(adminListPageErrorBody(pageParsed));
@@ -1229,10 +1242,17 @@ export function registerRoleRoutes(app: FastifyInstance) {
     for (;;) {
       const accessGeneration = generationKey(["P", "C"]);
       const listing = await buildRolesListResponse(projectRoot, includeTemplates, budget, pageParsed, request.query.search, request.query.table);
-      if (generationKey(["P", "C"]) === accessGeneration && !hasPendingDisplayWrite(["P", "C"])) return listing;
+      if ((generationKey(["P", "C"]) === accessGeneration && !hasPendingDisplayWrite(["P", "C"]))
+        || await canSendWritePendingSnapshot(budget)) {
+        noteGovernanceReadServed();
+        return listing;
+      }
       if (budget.attemptsLeft <= 0) break;
     }
     throw new DisplaySnapshotBusyError("generation_changed");
+    } finally {
+      endGovernanceListRead();
+    }
   }));
 
   // GET /api/admin/roles/:roleId — single role detail
@@ -1985,6 +2005,7 @@ export function registerRoleRoutes(app: FastifyInstance) {
         });
         const claim = await evaluateRolesAgentRacsIdempotencyClaim(racsOp.operationId, receipt);
         if (claim.kind === "reject") {
+          releaseRolesAgentInFlightClaim(request.body?.operationId);
           const mapped = mapRacsIdempotencyRejectToHttp(claim.code);
           return reply.status(mapped.status).send({
             ok: false,
@@ -2004,6 +2025,7 @@ export function registerRoleRoutes(app: FastifyInstance) {
         newSummaryPayload = attachRacsReceiptToNewSummary(newSummaryPayload, receipt);
       }
 
+      noteAccessWriteEditPhase();
       const compileDoneAt = performance.now();
       const writeResult = await writeAccessYaml(projectRoot, freshConfigWithRole, {
         enabled: true,
@@ -2035,6 +2057,7 @@ export function registerRoleRoutes(app: FastifyInstance) {
         throw error;
       });
       if (writeResult === null) {
+        releaseRolesAgentInFlightClaim(request.body?.operationId);
         return reply.status(409).send({
           ok: false,
           error: { code: "VERSION_CONFLICT", message: "yaml has been modified by another source, please refresh" }
@@ -2085,9 +2108,13 @@ export function registerRoleRoutes(app: FastifyInstance) {
           : {})
       });
       return reply.status(response.statusCode).send(response.body);
-    });
+    }, { mapPublishBusyToAccessWrite: true });
     };
-    return runRolesAgentMutationRequest("role_policy_save", projectRoot, request, reply, dryRun, executeRequest);
+    return runRolesAgentMutationRequest("role_policy_save", projectRoot, request, reply, dryRun, executeRequest, {
+      useAccessWriteBusyRefusal: !dryRun,
+      racsObjectKind: "role",
+      racsObjectId: request.params.roleId
+    });
   });
 
   // DELETE /api/admin/roles/:roleId — delete yaml role, blocked if in use
