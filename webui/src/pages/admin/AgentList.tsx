@@ -13,10 +13,15 @@ import {
   sortByDataGridState,
   useDataGridSortState
 } from "../../components/ui";
-import { classifyRolesAgentWriteError, MSG_PUBLISH_BUSY, buildRacsWriteBody, extractRacsPreviewBinding, newRolesAgentOperationId, pollAccessWriteStatusBounded, type DryRunRacsFields, type AccessWriteStatusResult } from "../../lib/rolesAgentAccessWrite";
+import {
+  buildRacsWriteBody, classifyRolesAgentWriteError, extractRacsPreviewBinding, isConfirmedAccessWriteStatus,
+  MSG_PUBLISH_BUSY, newRolesAgentOperationId, pendingAccessActivation, pollAccessRuntimeActivation,
+  pollAccessWriteStatusBounded, type AccessWriteStatusResult, type DryRunRacsFields
+} from "../../lib/rolesAgentAccessWrite";
 import { apiGet, apiPost } from "../../lib/apiClient";
 import { adminAssignableRolesQueryOptions } from "../../lib/adminGovernanceListQueries";
 import type {
+  AccessWriteAck,
   Agent,
   AgentsResponseSummary,
   AgentRosterSummaryRow,
@@ -402,10 +407,12 @@ function NewAgentModal({
     if (ok) onClose();
   }
   async function recheckCreation(operationId: string) {
-    setPendingOperation({ operationId, checking: true });
-    const status = await pollAccessWriteStatusBounded(operationId);
+    const previous = pendingOperation?.operationId === operationId ? pendingOperation.status : undefined;
+    setPendingOperation({ operationId, checking: true, status: previous });
+    const status = previous?.persisted === true && previous.runtimeAck === false
+      ? await pollAccessRuntimeActivation(previous) : await pollAccessWriteStatusBounded(operationId);
     setPendingOperation({ operationId, checking: false, status });
-    if (status.outcome === "committed") { toast.success("Agent 已创建"); onCreated(status.objectId ?? id.trim()); }
+    if (isConfirmedAccessWriteStatus(status)) { toast.success("Agent 已创建"); onCreated(status.objectId ?? id.trim()); }
   }
 
   const previewMutation = useMutation({
@@ -426,12 +433,22 @@ function NewAgentModal({
       const binding = preview ? extractRacsPreviewBinding(preview) : undefined;
       const operationId = binding ? newRolesAgentOperationId() : undefined;
       inflightOperation.current = operationId ?? null;
-      return apiPost<{ written: boolean; agent: Agent }>("/api/admin/agents",
+      return apiPost<AccessWriteAck & { agent?: Agent }>("/api/admin/agents",
         binding && operationId ? buildRacsWriteBody(binding, operationId, body) : body);
     },
-    onSuccess: (data) => {
-      toast.success(`Agent ${data.agent.name} 已创建`);
-      onCreated(data.agent.id);
+    onSuccess: async (data) => {
+      const pending = pendingAccessActivation(data);
+      let createdId = data.agent?.id;
+      if (pending) {
+        setPendingOperation({ operationId: pending.operationId, checking: true, status: pending });
+        const status = await pollAccessRuntimeActivation(pending);
+        setPendingOperation({ operationId: pending.operationId, checking: false, status });
+        if (!isConfirmedAccessWriteStatus(status)) return;
+        createdId = status.objectId ?? createdId ?? id.trim();
+      }
+      if (!createdId) return;
+      toast.success(`Agent ${data.agent?.name ?? createdId} 已创建`);
+      onCreated(createdId);
     },
     onError: (err: Error) => {
       const classified = classifyRolesAgentWriteError(err);

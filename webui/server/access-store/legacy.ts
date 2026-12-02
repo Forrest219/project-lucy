@@ -281,7 +281,14 @@ function createLegacyControlStore(options: Required<LegacyAccessStoreOptions>): 
   return {
     readConfig: () => readAccessYaml(projectRoot),
     readConfigVersion: () => readAccessYamlVersion(projectRoot),
-    writeConfig: (config, audit) => writeAccessYaml(projectRoot, config, audit),
+    async writeConfig(config, audit) {
+      const result = await writeAccessYaml(projectRoot, config, audit);
+      const committed = result.status === "committed";
+      if (result.written !== committed || result.runtimeAck !== committed) {
+        throw new Error("legacy_access_write_receipt_inconsistent");
+      }
+      return result;
+    },
     startupReconcile: () => reconcileInterruptedAccessWrite(projectRoot),
     installPersistedGuards: () => rebuildNarrowingGuardsFromAudit(),
     readRecoveryState: () => readAccessRecoveryState(projectRoot),

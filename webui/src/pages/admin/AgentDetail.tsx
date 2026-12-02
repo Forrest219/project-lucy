@@ -48,6 +48,9 @@ import {
   classifyRolesAgentWriteError,
   extractRacsPreviewBinding,
   newRolesAgentOperationId,
+  isConfirmedAccessWriteStatus,
+  pendingAccessActivation,
+  pollAccessRuntimeActivation,
   pollAccessWriteStatusBounded,
   shouldOfferThreeWayCompare,
   type ClassifiedRolesAgentWriteError,
@@ -571,7 +574,7 @@ export function AgentDetail() {
       setPendingOperation({ operationId: inflight, checking: true });
       void pollAccessWriteStatusBounded(inflight).then((status) => {
         setPendingOperation({ operationId: inflight, checking: false, status });
-        if (status.outcome === "committed") {
+        if (isConfirmedAccessWriteStatus(status)) {
           if (writeKindRef.current === "delete") { toast.success("Agent 已删除"); void queryClient.invalidateQueries({ queryKey: queryKeys.adminAgents }); navigate("/admin/agents"); return; }
           const ack = accessWriteAckFromCommittedStatus(status);
           if (ack && userId && toastAccessWriteAck(ack)) {
@@ -617,9 +620,11 @@ export function AgentDetail() {
   async function recheckPendingOperation() {
     if (!pendingOperation?.operationId) return;
     setPendingOperation({ ...pendingOperation, checking: true });
-    const status = await pollAccessWriteStatusBounded(pendingOperation.operationId);
+    const previous = pendingOperation.status;
+    const status = previous?.persisted === true && previous.runtimeAck === false
+      ? await pollAccessRuntimeActivation(previous) : await pollAccessWriteStatusBounded(pendingOperation.operationId);
     setPendingOperation({ operationId: pendingOperation.operationId, checking: false, status });
-    if (status.outcome === "committed") {
+    if (isConfirmedAccessWriteStatus(status)) {
       if (writeKindRef.current === "delete") {
         toast.success("Agent 已删除");
         void queryClient.invalidateQueries({ queryKey: queryKeys.adminAgents });
@@ -643,6 +648,17 @@ export function AgentDetail() {
     else if (basis?.version) body.version = basis.version;
     if (!dryRun && racs && operationId) body = buildRacsWriteBody(racs, operationId, body);
     return body;
+  }
+
+  async function confirmSavedActivation(result: AccessWriteAck): Promise<AccessWriteAck | null> {
+    const pending = pendingAccessActivation(result);
+    if (!pending) return result;
+    setConfirmSave(null);
+    setPendingOperation({ operationId: pending.operationId, checking: true, status: pending });
+    const status = await pollAccessRuntimeActivation(pending);
+    setPendingOperation({ operationId: pending.operationId, checking: false, status });
+    const confirmed = accessWriteAckFromCommittedStatus(status);
+    return confirmed ? { ...result, ...confirmed } : null;
   }
 
   const previewMutation = useMutation({
@@ -669,9 +685,10 @@ export function AgentDetail() {
   const saveMutation = useMutation({
     mutationFn: ({ patch, racs, operationId }: { patch: AgentPatch; racs?: RacsPreviewBinding; operationId?: string }) =>
       apiPatch<PatchSaveResponse>(`/api/admin/agents/${userId}`, patchRequestBody(patch, false, racs, operationId)),
-    onSuccess: (result) => {
+    onSuccess: async (result) => {
       void queryClient.invalidateQueries({ queryKey: ["admin", "policy-runtime"] });
-      if (!toastAccessWriteAck(result)) return;
+      const confirmed = await confirmSavedActivation(result);
+      if (!confirmed || !toastAccessWriteAck(confirmed)) return;
       void queryClient.invalidateQueries({ queryKey: ["admin", "agent", userId] });
       void queryClient.invalidateQueries({ queryKey: queryKeys.adminAgents });
       setDiffPreview(null);
@@ -698,13 +715,15 @@ export function AgentDetail() {
       if (operationId) { writeInflightOperationIdRef.current = operationId; writeKindRef.current = "save"; }
       return apiPatch<PatchSaveResponse>(`/api/admin/agents/${userId}`, patchRequestBody(patch, false, racs, operationId));
     },
-    onSuccess: (result) => {
+    onSuccess: async (result) => {
       void queryClient.invalidateQueries({ queryKey: ["admin", "policy-runtime"] });
-      if (!toastAccessWriteAck(result)) return;
+      const confirmed = await confirmSavedActivation(result);
+      if (!confirmed || !toastAccessWriteAck(confirmed)) return;
       void queryClient.invalidateQueries({ queryKey: ["admin", "agent", userId] });
       void queryClient.invalidateQueries({ queryKey: queryKeys.adminAgents });
       setDiffPreview(null);
       setConfirmSave(null);
+      clearWriteRecovery();
       clearEditForm();
     },
     onError: (err: Error) => handleClassifiedWriteError(err)
@@ -725,11 +744,12 @@ export function AgentDetail() {
       const binding = extractRacsPreviewBinding(preview);
       const operationId = binding ? newRolesAgentOperationId() : undefined;
       if (operationId) { writeInflightOperationIdRef.current = operationId; writeKindRef.current = "delete"; }
-      return apiDelete<{ written: boolean }>(`/api/admin/agents/${userId}`,
+      return apiDelete<AccessWriteAck>(`/api/admin/agents/${userId}`,
         binding && operationId ? buildRacsWriteBody(binding, operationId, { dryRun: false }) : { dryRun: false });
     },
-    onSuccess: (result) => {
-      if (!result) return;
+    onSuccess: async (result) => {
+      if (!result || !(await confirmSavedActivation(result))) return;
+      clearWriteRecovery();
       toast.success(`Agent ${userId} 已删除`);
       void queryClient.invalidateQueries({ queryKey: queryKeys.adminAgents });
       navigate("/admin/agents");

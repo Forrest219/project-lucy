@@ -1317,6 +1317,8 @@ export type PolicyRuntimeStatus = {
 
 export type AccessWriteAck = {
   written: boolean;
+  persisted?: boolean;
+  policyRev?: number;
   policyVersion?: string;
   policyRuntimeAck?: boolean;
   runtimeAck?: boolean;

@@ -57,6 +57,9 @@ import {
   classifyRolesAgentWriteError,
   extractRacsPreviewBinding,
   newRolesAgentOperationId,
+  isConfirmedAccessWriteStatus,
+  pendingAccessActivation,
+  pollAccessRuntimeActivation,
   pollAccessWriteStatusBounded,
   shouldOfferThreeWayCompare,
   type ClassifiedRolesAgentWriteError,
@@ -846,7 +849,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       setPendingOperation({ operationId: inflight, checking: true });
       void pollAccessWriteStatusBounded(inflight).then((status) => {
         setPendingOperation({ operationId: inflight, checking: false, status });
-        if (status.outcome === "committed") {
+        if (isConfirmedAccessWriteStatus(status)) {
           const ack = accessWriteAckFromCommittedStatus(status);
           if (writeActionRef.current === "delete") {
             void queryClient.invalidateQueries({ queryKey: ["admin", "roles"] }); navigate("/admin/roles"); clearWriteRecovery();
@@ -893,9 +896,11 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   async function recheckPendingOperation() {
     if (!pendingOperation?.operationId) return;
     setPendingOperation({ ...pendingOperation, checking: true });
-    const status = await pollAccessWriteStatusBounded(pendingOperation.operationId);
+    const previous = pendingOperation.status;
+    const status = previous?.persisted === true && previous.runtimeAck === false
+      ? await pollAccessRuntimeActivation(previous) : await pollAccessWriteStatusBounded(pendingOperation.operationId);
     setPendingOperation({ operationId: pendingOperation.operationId, checking: false, status });
-    if (status.outcome === "committed") {
+    if (isConfirmedAccessWriteStatus(status)) {
       const ack = accessWriteAckFromCommittedStatus(status);
       if (writeActionRef.current === "delete") {
             void queryClient.invalidateQueries({ queryKey: ["admin", "roles"] }); navigate("/admin/roles"); clearWriteRecovery();
@@ -939,6 +944,17 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
     return true;
   }
 
+  async function confirmSavedActivation(result: AccessWriteAck): Promise<AccessWriteAck | null> {
+    const pending = pendingAccessActivation(result);
+    if (!pending) return result;
+    setReview(null);
+    setPendingOperation({ operationId: pending.operationId, checking: true, status: pending });
+    const status = await pollAccessRuntimeActivation(pending);
+    setPendingOperation({ operationId: pending.operationId, checking: false, status });
+    const confirmed = accessWriteAckFromCommittedStatus(status);
+    return confirmed ? { ...result, ...confirmed } : null;
+  }
+
   function creationWriteBody(dryRun: boolean, body: Record<string, unknown>) {
     if (dryRun || !review?.racs) return body;
     const operationId = newRolesAgentOperationId();
@@ -950,11 +966,14 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   const createMutation = useMutation({
     mutationFn: (vars: { dryRun: boolean; roleId: string; payload: RoleWritePayload; draftHash: string; impact: PermissionImpactSummary; rowPolicyConfirmation?: RowPolicyPreviewConfirmation | null }) =>
       apiPost<DryRunPreview | AccessWriteAck>("/api/admin/roles", creationWriteBody(vars.dryRun, { dryRun: vars.dryRun, roleId: vars.roleId, role: vars.payload, rowPolicyConfirmation: vars.rowPolicyConfirmation ?? undefined })),
-    onSuccess: (data, vars) => {
+    onSuccess: async (data, vars) => {
       if (vars.dryRun) {
         const preview = data as DryRunPreview;
         setReview({ kind: "create", racs: extractRacsPreviewBinding(preview), draftHash: vars.draftHash, payload: vars.payload, roleId: vars.roleId, diff: preview.diff, proposedYaml: preview.proposedYaml, impact: vars.impact });
-      } else finishSave(data as AccessWriteAck, "Role 已创建", vars.roleId);
+      } else {
+        const confirmed = await confirmSavedActivation(data as AccessWriteAck);
+        if (confirmed) finishSave(confirmed, "Role 已创建", vars.roleId);
+      }
     },
     onError: (error: Error) => handleClassifiedWriteError(error),
   });
@@ -962,11 +981,14 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   const copyMutation = useMutation({
     mutationFn: (vars: { dryRun: boolean; roleId: string; payload: RoleWritePayload; draftHash: string; impact: PermissionImpactSummary; rowPolicyConfirmation?: RowPolicyPreviewConfirmation | null }) =>
       apiPost<DryRunPreview | AccessWriteAck>(`/api/admin/roles/${encodeURIComponent(roleId)}/copy`, creationWriteBody(vars.dryRun, { dryRun: vars.dryRun, newRoleId: vars.roleId, role: vars.payload, rowPolicyConfirmation: vars.rowPolicyConfirmation ?? undefined })),
-    onSuccess: (data, vars) => {
+    onSuccess: async (data, vars) => {
       if (vars.dryRun) {
         const preview = data as DryRunPreview;
         setReview({ kind: "copy", racs: extractRacsPreviewBinding(preview), draftHash: vars.draftHash, payload: vars.payload, roleId: vars.roleId, diff: preview.diff, proposedYaml: preview.proposedYaml, impact: vars.impact });
-      } else finishSave(data as AccessWriteAck, `Role '${vars.roleId}' 已复制`, vars.roleId);
+      } else {
+        const confirmed = await confirmSavedActivation(data as AccessWriteAck);
+        if (confirmed) finishSave(confirmed, `Role '${vars.roleId}' 已复制`, vars.roleId);
+      }
     },
     onError: (error: Error) => handleClassifiedWriteError(error),
   });
@@ -989,7 +1011,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       }
       return apiPatch<DryRunPreview | AccessWriteAck>(`/api/admin/roles/${encodeURIComponent(roleId)}`, body);
     },
-    onSuccess: (data, vars) => {
+    onSuccess: async (data, vars) => {
       if (vars.dryRun) {
         const preview = data as DryRunPreview;
         setReview({
@@ -1003,7 +1025,10 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
           impact: vars.impact
         });
         setWriteRecoveryError(null);
-      } else finishSave(data as AccessWriteAck, "Role 已保存", roleId);
+      } else {
+        const confirmed = await confirmSavedActivation(data as AccessWriteAck);
+        if (confirmed) finishSave(confirmed, "Role 已保存", roleId);
+      }
     },
     onError: (error: Error) => handleClassifiedWriteError(error),
   });
@@ -1015,12 +1040,15 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
         version: vars.version,
         rowPolicyConfirmation: vars.rowPolicyConfirmation
       })),
-    onSuccess: (data, vars) => {
+    onSuccess: async (data, vars) => {
       if (vars.dryRun) {
         const preview = data as DryRunPreview;
         const empty: RolePermissionDraft = { roleId: draft.roleId, description: "", scope: { mode: "names", tables: [] }, tools: [] };
         setReview({ kind: "delete", racs: extractRacsPreviewBinding(preview), draftHash: rolePermissionDraftHash(draft), version: preview.version ?? vars.version, diff: preview.diff, proposedYaml: preview.proposedYaml, impact: derivePermissionImpact(draft, empty, [], detail?.users ?? []) });
-      } else if (toastAccessWriteAck(data as AccessWriteAck, `Role '${roleId}' 已删除`)) {
+      } else {
+        const confirmed = await confirmSavedActivation(data as AccessWriteAck);
+        if (!confirmed || !toastAccessWriteAck(confirmed, `Role '${roleId}' 已删除`)) return;
+        clearWriteRecovery();
         void queryClient.invalidateQueries({ queryKey: ["admin", "roles"] });
         void queryClient.invalidateQueries({ queryKey: queryKeys.adminAgents });
         navigate("/admin/roles");
