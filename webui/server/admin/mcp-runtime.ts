@@ -292,7 +292,10 @@ let probeRefresh: NodeJS.Timeout | undefined;
 let probeRefreshInFlight = false;
 
 /** Refresh the execution probe off the request path (single-flight to prevent pileup). */
-export function startExecutionProbeRefresh(intervalMs = positiveInteger(process.env.LUCY_MCP_RUNTIME_PROBE_TTL_MS, 5_000)): void {
+export function startExecutionProbeRefresh(
+  intervalMs = positiveInteger(process.env.LUCY_MCP_RUNTIME_PROBE_TTL_MS, 5_000),
+  admissionPaused?: () => Promise<boolean>
+): void {
   if (probeRefresh) return;
   let nextScheduledAt = Date.now();
   const tick = () => {
@@ -300,7 +303,9 @@ export function startExecutionProbeRefresh(intervalMs = positiveInteger(process.
     nextScheduledAt = Date.now() + intervalMs;
     if (probeRefreshInFlight) return;
     probeRefreshInFlight = true;
-    void probeExecutionRuntime({ force: true, scheduledAtMs })
+    void (async () => {
+      if (!admissionPaused || !(await admissionPaused())) await probeExecutionRuntime({ force: true, scheduledAtMs });
+    })()
       .catch(() => undefined)
       .finally(() => {
         probeRefreshInFlight = false;

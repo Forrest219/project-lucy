@@ -134,6 +134,8 @@ func (s *Supervisor) Init(now time.Time) error {
 			return fmt.Errorf("mkdir %s: %w", dir, err)
 		}
 	}
+	// A new supervisor starts fresh children and owns the pause marker.
+	s.dropAdmissionPause()
 	if s.ipcRuntimeDir == "" {
 		dir, err := allocIPCRuntimeDir()
 		if err != nil {

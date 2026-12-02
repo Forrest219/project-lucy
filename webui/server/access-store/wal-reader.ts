@@ -20,10 +20,14 @@ export async function openWalDataPlaneReader(projectRoot: string): Promise<Acces
       if (closed) return unresolved();
       try {
         return db.transaction((): AccessColdProof => {
-          const revision = db.prepare(`SELECT r.policy_rev, r.access_config_digest, r.committed_at
+          const revision = db.prepare(`SELECT r.policy_rev, r.access_config_digest, r.committed_at, r.operation_id,
+            r.catalog_rev, r.row_policy_template_rev, r.source_map_version, r.enabled_tables_digest, r.guard_watermark
             FROM policy_revisions r JOIN authority_metadata a ON a.policy_rev = r.policy_rev
             JOIN migration_state m ON m.status = 'completed' AND m.singleton = 1
-            WHERE a.singleton = 1`).get() as { policy_rev: number; access_config_digest: string; committed_at: string } | undefined;
+            WHERE a.singleton = 1`).get() as { policy_rev: number; access_config_digest: string; committed_at: string;
+              operation_id: string; catalog_rev: number; row_policy_template_rev: number;
+              source_map_version: string; enabled_tables_digest: string; guard_watermark: number;
+            } | undefined;
           if (!revision) return unresolved();
           const raw = stringifySafe(readWalAccessDocument(db), { lineWidth: 0 });
           const config = parseAccessConfigText(raw);
@@ -48,6 +52,9 @@ export async function openWalDataPlaneReader(projectRoot: string): Promise<Acces
             config: config as unknown as YamlAccessConfig, raw, mtimeMs,
             version: `wal-${revision.policy_rev}-${revision.access_config_digest}`,
             policyRev: revision.policy_rev, revokedTokens, guards,
+            policyRevision: { operationId: revision.operation_id, rev: revision.policy_rev, guardWatermark: revision.guard_watermark,
+              deps: { catalogRev: revision.catalog_rev, rowPolicyTemplateRev: revision.row_policy_template_rev,
+                sourceMapVersion: revision.source_map_version, enabledTablesDigest: revision.enabled_tables_digest } },
             recovery: recovery ? { required: true, reason: "wal_access_recovery_required" } : { required: false },
             authority: { accessYamlPath: "", auditDbPath: connection.dbPath,
               revokedTokenCount: revokedTokens.length, guardCount: guards.length, loadedAtMs: Date.now() }

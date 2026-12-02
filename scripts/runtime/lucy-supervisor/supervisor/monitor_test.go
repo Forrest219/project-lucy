@@ -94,3 +94,31 @@ func TestRSSReplaceScoped(t *testing.T) {
 		t.Fatalf("post-replace state: %+v", st)
 	}
 }
+
+func TestRSSPauseRemainsUntilReplacementExits(t *testing.T) {
+	env := newTestEnv(t, nil)
+	env.initSpawns()
+	env.markAllReady()
+	env.procs.termExits = false
+	pauseFile := filepath.Join(env.ipcDir, admissionPauseFile)
+	setControlRSS(t, env, 650<<10)
+	env.step(3 * time.Second)
+	env.step(3 * time.Second)
+	if _, err := os.Stat(pauseFile); err != nil {
+		t.Fatalf("stopping control plane must keep the admission pause: %v", err)
+	}
+	replacements := 0
+	for _, event := range env.eventTypes() {
+		if event == EvBudgetReplace {
+			replacements++
+		}
+	}
+	if replacements != 1 {
+		t.Fatalf("expected one RSS replacement per generation, got %d", replacements)
+	}
+	env.procs.kill(1002, 137, "KILL")
+	env.advance()
+	if _, err := os.Stat(pauseFile); !os.IsNotExist(err) {
+		t.Fatalf("exited control plane must clear the pause: %v", err)
+	}
+}

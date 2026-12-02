@@ -54,7 +54,7 @@ import { previewSchemaStructure, SchemaStructureError } from "./schema-structure
 import { readSchemaTableRejection } from "../shared/schema-table-rejection.js";
 import { SCHEMA_REQUEST_TIMEOUT_MS } from "./schema-read-deadline.js";
 import { CALL_BUDGET_MS, parseRequestedTables } from "./schema-structure-batch";
-import { withHeavyWorkPermit } from "./runtime/heavy-work-capacity.js";
+import { withHeavyWorkPermit, WorkloadCapacityBusyError } from "./runtime/heavy-work-capacity.js";
 import { hashSessionJti } from "./security/store.js";
 import {
   addSchema,
@@ -1015,16 +1015,28 @@ const SPLIT_TEST_READS = new Set([
   "/api/health", "/api/livez", "/api/readyz", "/api/auth/me", "/api/auth/status",
   "/api/admin/roles", "/api/admin/agents", "/api/admin/policy-runtime"
 ]);
+const SPLIT_GOVERNANCE_READ = /^\/api\/admin\/(roles|agents)(?:\/[A-Za-z0-9_-]+)?$/;
 
-export function buildServer(options: { splitReadOnlyTest?: boolean } = {}) {
+export function buildServer(options: {
+  splitReadOnlyTest?: boolean;
+  controlAdmissionPaused?: () => Promise<boolean>;
+} = {}) {
   assertStartupPolicy(); // invalid mode, Chart-mode override or insecure customer cookie refuses to start
   const app = Fastify({ logger: true });
   if (options.splitReadOnlyTest) {
     app.addHook("onRequest", async (request, reply) => {
       const route = request.url.split("?", 1)[0];
       const read = request.method === "GET" || request.method === "HEAD";
-      if (read && (!route.startsWith("/api/") || SPLIT_TEST_READS.has(route) ||
-        /^\/api\/admin\/(roles|agents)\/[A-Za-z0-9_-]+$/.test(route))) return;
+      const governanceRead = read && SPLIT_GOVERNANCE_READ.test(route);
+      if (governanceRead && await options.controlAdmissionPaused?.()) {
+        const error = new WorkloadCapacityBusyError();
+        await reply.header("Retry-After", String(error.retryAfterSeconds)).code(error.statusCode).send({
+          ok: false,
+          error: { code: error.code, message: error.message }
+        });
+        return;
+      }
+      if (read && (!route.startsWith("/api/") || SPLIT_TEST_READS.has(route) || governanceRead)) return;
       if (request.method === "POST" && (route === "/api/auth/login" || route === "/api/auth/logout")) return;
       await reply.code(503).send({
         ok: false,
@@ -1040,7 +1052,10 @@ export function buildServer(options: { splitReadOnlyTest?: boolean } = {}) {
   };
   // P1-61 — background diagnostic snapshot; probe routes only read memory.
   const diagnosticSnapshot = new DiagnosticSnapshotService({
-    collect: collectDependencyDiagnostics
+    async collect(signal, uatTrigger) {
+      if (await options.controlAdmissionPaused?.()) throw new WorkloadCapacityBusyError();
+      return collectDependencyDiagnostics(signal, uatTrigger);
+    }
   });
   bindDiagnosticSnapshotService(diagnosticSnapshot);
   let inferredMaintainer: ReturnType<typeof createInferredTurnMaintainer> | null = null;
@@ -4395,18 +4410,21 @@ async function startColdControlPlane(options: {
   };
 }
 
-function prepareControlBackgroundWork() {
+function prepareControlBackgroundWork(controlAdmissionPaused?: () => Promise<boolean>) {
   const projection = createProjectionScheduler({
     getStore: getSecurityStore,
     getTarget: getAuditDb,
     onStatus: recordProjectionStatus
   });
   registerProjectionTrigger(() => projection.trigger());
-  startExecutionProbeRefresh();
-  void readKtxRuntimeStatusCached();
-  const ktxRefresh = setInterval(() => {
-    void readKtxRuntimeStatusCached();
-  }, 60_000);
+  startExecutionProbeRefresh(undefined, controlAdmissionPaused);
+  const refreshKtx = () => {
+    void (async () => {
+      if (!await controlAdmissionPaused?.()) await readKtxRuntimeStatusCached();
+    })().catch(() => undefined);
+  };
+  refreshKtx();
+  const ktxRefresh = setInterval(refreshKtx, 60_000);
   ktxRefresh.unref();
   const stopBackgroundWork = () => {
     projection.stop();
@@ -4431,6 +4449,7 @@ function prepareControlBackgroundWork() {
  */
 export async function startControlPlane(options: {
   createApp: () => ControlPlaneApp;
+  controlAdmissionPaused?: () => Promise<boolean>;
   displayPrewarm?: boolean;
   beforeListen?: () => Promise<void>;
   preparePolicyAfterRecovery?: () => Promise<void>;
@@ -4447,7 +4466,7 @@ export async function startControlPlane(options: {
   }
   const { app, host, port, timings } = await startColdControlPlane(options);
   await recoverControlProjectionCursor();
-  const { projection, stopBackgroundWork } = prepareControlBackgroundWork();
+  const { projection, stopBackgroundWork } = prepareControlBackgroundWork(options.controlAdmissionPaused);
   app.server.once("close", stopBackgroundWork);
   projection.start();
   markControlPlaneReady();

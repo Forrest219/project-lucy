@@ -97,4 +97,31 @@ describe("confirmed policy revision sync", () => {
     expect(sync.snapshot().rev).toBe(10);
     expect(readFull).not.toHaveBeenCalled();
   });
+
+  it("leaves the preceding revision active when local publication refuses the new state", async () => {
+    const publish = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const sync = createPolicyRevisionSync(generation(10), {
+      readDelta: async () => generation(11), readFull: async () => null
+    }, publish);
+    await expect(sync.advance(notice(11))).resolves.toEqual({ status: "unavailable", currentRev: 10 });
+    expect(sync.snapshot().rev).toBe(10);
+    await expect(sync.advance(notice(11))).resolves.toEqual({ status: "activated", operationId: "write-11", rev: 11 });
+    expect(publish).toHaveBeenLastCalledWith(generation(11));
+  });
+
+  it("does not publish when a request expires while the exact state is being read", async () => {
+    const controller = new AbortController();
+    const publish = vi.fn(() => true);
+    const readFull = vi.fn();
+    const sync = createPolicyRevisionSync(generation(10), {
+      readDelta: async () => {
+        controller.abort();
+        return generation(11);
+      },
+      readFull
+    }, publish);
+    await expect(sync.advance(notice(11), controller.signal)).resolves.toEqual({ status: "unavailable", currentRev: 10 });
+    expect(publish).not.toHaveBeenCalled();
+    expect(readFull).not.toHaveBeenCalled();
+  });
 });

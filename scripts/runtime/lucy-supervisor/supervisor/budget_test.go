@@ -44,7 +44,7 @@ func TestDecideRSSLadder(t *testing.T) {
 		t.Fatalf("release: %+v", v)
 	}
 	// At replace: replace. Only the control plane ever passes here.
-	if v := decideRSS(replaceAt, pauseAt, replaceAt, hyst, true); !v.Replace {
+	if v := decideRSS(replaceAt, pauseAt, replaceAt, hyst, false); !v.Paused || !v.Replace {
 		t.Fatalf("at replace: %+v", v)
 	}
 }

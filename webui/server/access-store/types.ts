@@ -51,6 +51,7 @@
 import type { AccessRecoveryState } from "../access-recovery.js";
 import type { NarrowingGuard } from "../runtime/authorization-write-liveness.js";
 import type { AccessConfigAuditIntent, AccessConfigWriteResult, AccessFile, YamlAccessConfig } from "../admin/access-config.js";
+import type { ConfirmedPolicyRevision } from "./policy-revisions.js";
 
 /** One durable `revoked_tokens` row. */
 export interface RevokedTokenRecord {
@@ -77,6 +78,8 @@ export interface AccessColdSnapshot {
   version: string;
   /** Monotonic policy revision when supplied by the WAL authority. */
   policyRev?: number;
+  /** Exact durable commit marker, dependencies and guard watermark (WAL). */
+  policyRevision?: Omit<ConfirmedPolicyRevision<never>, "state">;
   mtimeMs: number;
   /** Durable revocations; empty array is a VALID empty set (not unreadable). */
   revokedTokens: readonly RevokedTokenRecord[];

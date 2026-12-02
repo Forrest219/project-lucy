@@ -1,0 +1,89 @@
+import type { NarrowingGuard } from "../runtime/authorization-write-liveness.js";
+import type { GuardAck } from "../runtime/access-guard-ack.js";
+import { createOperationClaimWriter, type OperationClaimOutcome } from "./wal-operation-claims.js";
+import { persistWalNarrowingGuard } from "./wal-guard-authority.js";
+import { commitPreparedWalRevision, type PreparedWalChange } from "./wal-revision-commit.js";
+import { recordWalRuntimeAck, releaseWalGuardAfterCutoff, type WalRuntimeReceipt } from "./wal-runtime-receipts.js";
+import type { PolicyRevisionNotice } from "./policy-revisions.js";
+import type { WalConnection } from "./wal-schema.js";
+
+export type WalDataPlaneActivation = {
+  installGuard: (guard: NarrowingGuard) => Promise<GuardAck>;
+  activatePolicy: (notice: PolicyRevisionNotice) => Promise<boolean>;
+  confirmCutoff: (guard: NarrowingGuard, policyRev: number) => Promise<boolean>;
+  reconcileGuard: (guard: NarrowingGuard) => Promise<void>;
+};
+
+type Result =
+  | { status: "claim_refused"; claim: Exclude<OperationClaimOutcome, { status: "claimed" }> }
+  | { status: "not_committed"; operationId: string; reason: string }
+  | { status: "recovery_required"; operationId: string; receipt?: WalRuntimeReceipt }
+  | { status: "committed"; receipt: WalRuntimeReceipt };
+
+/** Commit an already authorized and compiled mutation through the sole writer and its independent data plane. */
+export async function commitGuardedWalChange(connection: WalConnection, change: PreparedWalChange,
+  guard: NarrowingGuard | undefined, dataPlane: WalDataPlaneActivation): Promise<Result> {
+  const { db } = connection;
+  const { operationId, actor, requestDigest } = change;
+  const recovery = (receipt?: WalRuntimeReceipt): Result => ({ status: "recovery_required", operationId, ...(receipt ? { receipt } : {}) });
+  if (guard?.operationId !== undefined && (guard.operationId !== operationId || guard.policyRef !== change.accessConfigDigest)) {
+    return { status: "not_committed", operationId, reason: "GUARD_BINDING_MISMATCH" };
+  }
+  const operations = createOperationClaimWriter(connection);
+  let claim: OperationClaimOutcome;
+  try { claim = operations.claim(change); } catch { return recovery(); }
+  if (claim.status !== "claimed") return { status: "claim_refused", claim };
+
+  let installed = false;
+  let persistedReceipt: WalRuntimeReceipt | undefined;
+  const confirmNoCommit = async (reason: string): Promise<Result> => {
+    let confirmed = false;
+    if (guard && installed) {
+      confirmed = operations.confirmNotCommitted({ operationId, writerGeneration: guard.writerGeneration }).status === "not_committed";
+      if (confirmed) await dataPlane.reconcileGuard(guard).catch(() => undefined);
+    } else {
+      confirmed = db.transaction(() => db.prepare(`UPDATE idempotency_keys SET status = 'not_committed', updated_at = ?
+          WHERE operation_id = ? AND actor = ? AND request_digest = ? AND status = 'claimed'
+            AND NOT EXISTS (SELECT 1 FROM revocation_guards WHERE operation_id = ? AND state = 'pending')`)
+        .run(new Date().toISOString(), operationId, actor, requestDigest, operationId).changes === 1).immediate();
+    }
+    return confirmed ? { status: "not_committed", operationId, reason } : recovery();
+  };
+
+  try {
+    if (guard) {
+      installed = persistWalNarrowingGuard(db, { guard, currentPolicyRev: change.expected.policyRev, actor, requestDigest });
+      if (!installed) return await confirmNoCommit("GUARD_UNVERIFIED");
+      const ack = await dataPlane.installGuard(guard).catch((): GuardAck => ({ status: "unknown" }));
+      if (ack.status !== "active") return await confirmNoCommit("ACCESS_GUARD_SYNC_UNAVAILABLE");
+    }
+
+    const outcome = commitPreparedWalRevision(db, { ...change, guardGeneration: guard?.writerGeneration });
+    if (outcome.status === "not_committed") return await confirmNoCommit(outcome.code);
+    if (outcome.status === "uncertain") {
+      db.prepare(`UPDATE idempotency_keys SET status = 'recovery_required', updated_at = ?
+        WHERE operation_id = ? AND actor = ? AND request_digest = ? AND status = 'claimed'`)
+        .run(new Date().toISOString(), operationId, actor, requestDigest);
+      return recovery();
+    }
+
+    const policyRev = outcome.notice.newRev;
+    const pending: WalRuntimeReceipt = { operationId, policyRev, persisted: true, runtimeAck: false };
+    persistedReceipt = pending;
+    const active = await dataPlane.activatePolicy(outcome.notice).catch(() => false);
+    if (!active) return { status: "committed", receipt: pending };
+    const receipt = recordWalRuntimeAck(db, { operationId, activePolicyRev: policyRev });
+    if (!receipt) return recovery(pending);
+    persistedReceipt = receipt;
+    if (guard) {
+      const downstreamCut = await dataPlane.confirmCutoff(guard, policyRev).catch(() => false);
+      if (!releaseWalGuardAfterCutoff(db, { operationId, writerGeneration: guard.writerGeneration, activePolicyRev: policyRev, downstreamCut })) {
+        return recovery(receipt);
+      }
+      await dataPlane.reconcileGuard(guard).catch(() => undefined);
+    }
+    return { status: "committed", receipt };
+  } catch {
+    return recovery(persistedReceipt);
+  }
+}

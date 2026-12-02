@@ -23,7 +23,7 @@ const rssMonitorInterval = 2 * time.Second
 // advanceRSSMonitor samples the control-plane tree RSS and applies the
 // 576 MiB pause / 640 MiB replace ladder.
 func (s *Supervisor) advanceRSSMonitor(rt *childRT, now time.Time) {
-	if rt.h.PID <= 0 || now.Sub(rt.lastRSSAt) < rssMonitorInterval {
+	if rt.h.PID <= 0 || !rt.stopAskedAt.IsZero() || now.Sub(rt.lastRSSAt) < rssMonitorInterval {
 		return
 	}
 	if !s.deps.procs.Alive(rt.h) {
@@ -83,11 +83,6 @@ func (s *Supervisor) advanceRSSMonitor(rt *childRT, now time.Time) {
 			}})
 		s.logf("RSS REPLACE %s: tree RSS %d MiB >= %d MiB; only %s is replaced",
 			rt.cfg.Name, treeBytes/(1024*1024), b.RSSReplaceMiB, rt.cfg.Name)
-		rt.st.Budget.AdmissionPaused = false
-		s.dropAdmissionPause()
-		rt.st.Budget.RSSPeakBytes = 0
-		rt.lastRSSAt = time.Time{}
-		s.persist(rt)
 		s.replaceChild(rt, now, "rss-replace")
 	}
 }

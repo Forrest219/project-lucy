@@ -44,9 +44,7 @@ type rssDecision struct {
 
 func decideRSS(treeBytes, pauseAt, replaceAt, hysteresis int64, paused bool) rssDecision {
 	if replaceAt > 0 && treeBytes >= replaceAt {
-		// Replacement implies re-admission after the process is replaced;
-		// the marker lifecycle is handled by the caller.
-		return rssDecision{Paused: paused, Replace: true}
+		return rssDecision{Paused: true, Replace: true}
 	}
 	if !paused && treeBytes >= pauseAt {
 		return rssDecision{Paused: true}

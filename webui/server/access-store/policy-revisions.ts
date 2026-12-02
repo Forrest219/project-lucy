@@ -100,7 +100,8 @@ function pinRevision<T>(value: ConfirmedPolicyRevision<T>): ConfirmedPolicyRevis
 
 export function createPolicyRevisionSync<T>(
   initial: ConfirmedPolicyRevision<T>,
-  authority: PolicyRevisionAuthority<T>
+  authority: PolicyRevisionAuthority<T>,
+  publish?: (next: ConfirmedPolicyRevision<T>) => boolean
 ) {
   if (!identifier(initial.operationId) || !revision(initial.rev) || !revision(initial.guardWatermark) ||
       !dependencies(initial.deps) || initial.state == null) {
@@ -111,20 +112,22 @@ export function createPolicyRevisionSync<T>(
   let closed = false;
 
   const unavailable = (): PolicyRevisionReply => ({ status: "unavailable", currentRev: current.rev });
-  async function apply(notice: PolicyRevisionNotice): Promise<PolicyRevisionReply> {
-    if (closed) return unavailable();
+  async function apply(notice: PolicyRevisionNotice, signal?: AbortSignal): Promise<PolicyRevisionReply> {
+    if (closed || signal?.aborted) return unavailable();
     if (notice.newRev <= current.rev) return { status: "duplicate", currentRev: current.rev };
     let next: ConfirmedPolicyRevision<T> | null = null;
     try {
       if (notice.baseRev === current.rev) {
         next = await authority.readDelta(current, notice);
       }
-      if (closed) return unavailable();
+      if (closed || signal?.aborted) return unavailable();
       if (!matchesNotice(next, notice, current)) {
         next = await authority.readFull(notice.newRev);
       }
-      if (closed || !matchesNotice(next, notice, current)) return unavailable();
-      current = pinRevision(next);
+      if (closed || signal?.aborted || !matchesNotice(next, notice, current)) return unavailable();
+      const pinned = pinRevision(next);
+      if (publish && !publish(pinned)) return unavailable();
+      current = pinned;
       return { status: "activated", operationId: current.operationId, rev: current.rev };
     } catch {
       return unavailable();
@@ -133,10 +136,10 @@ export function createPolicyRevisionSync<T>(
 
   return {
     snapshot: () => current,
-    advance(value: unknown): Promise<PolicyRevisionReply> {
+    advance(value: unknown, signal?: AbortSignal): Promise<PolicyRevisionReply> {
       const notice = copyNotice(value);
-      if (closed || !notice) return Promise.resolve(unavailable());
-      const result = tail.then(() => apply(notice));
+      if (closed || signal?.aborted || !notice) return Promise.resolve(unavailable());
+      const result = tail.then(() => apply(notice, signal));
       tail = result.then(() => undefined);
       return result;
     },

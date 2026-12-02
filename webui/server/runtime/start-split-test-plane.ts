@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { lstat } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { deserialize, serialize } from "node:v8";
@@ -6,8 +7,9 @@ import { Worker } from "node:worker_threads";
 import { readAclPreparationFile, writeAclPreparationFile } from "../access-store/acl-preparation-file.js";
 import { createLegacyAccessStore } from "../access-store/legacy.js";
 import { openWalDataPlaneReader } from "../access-store/wal-reader.js";
-import type { AccessDataPlaneReader } from "../access-store/types.js";
-import { createUdsIpcClient, createUdsIpcServer } from "../ipc/uds-provider.js";
+import type { AccessColdSnapshot, AccessDataPlaneReader } from "../access-store/types.js";
+import { createPolicyRevisionSync, type ConfirmedPolicyRevision } from "../access-store/policy-revisions.js";
+import { createUdsIpcClient, createUdsIpcServer, IpcError } from "../ipc/uds-provider.js";
 import { invokeOpsTool } from "../ops/ops-tools.js";
 import { warmAuditDatabases } from "../admin/audit-warmup.js";
 import { resolveProjectRoot } from "../project.js";
@@ -18,6 +20,7 @@ import {
 import { createConfirmedBearerResolver, createConfirmedTokenHashResolver, parseAccessConfigText, type IdentifyBearer } from "../proxy/identity.js";
 import { resolveAuditDbFilePath } from "../proxy/audit.js";
 import { createAccessGuardHandlers } from "./access-guard-channel.js";
+import { ACCESS_POLICY_ACTIVATE } from "./access-guard-client.js";
 import { createControlToolHandlers, forwardControlTool } from "./control-tool-channel.js";
 import { putNarrowingGuard } from "./authorization-write-liveness.js";
 import { startMcpProxyDataPlane } from "./mcp-proxy-start.js";
@@ -78,8 +81,18 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
     return proof.snapshot;
   };
   let closeControlPeer: (() => Promise<void>) | undefined;
+  const pauseMarker = path.join(projectRoot, ".ktx-ui", "lucy-control-plane.admission-pause");
+  const controlAdmissionPaused = async () => {
+    try {
+      await lstat(pauseMarker);
+      return true;
+    } catch (error) {
+      return (error as NodeJS.ErrnoException).code !== "ENOENT";
+    }
+  };
   const started = await startControlPlane({
-    createApp: () => buildServer({ splitReadOnlyTest: true }),
+    createApp: () => buildServer({ splitReadOnlyTest: true, controlAdmissionPaused }),
+    controlAdmissionPaused,
     displayPrewarm: false,
     preparePolicyAfterRecovery: async () => {
       const before = await readVersion();
@@ -128,17 +141,48 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
     socketPath: path.join(ipcDirectory, "control.sock"), timeoutMs: 3_000
   }));
   let activeRevision: number | undefined;
-  const peer = await createUdsIpcServer({
-    socketPath: path.join(ipcDirectory, "proxy.sock"),
-    handlers: createAccessGuardHandlers({
-      dataPlaneEpoch: randomUUID(),
-      readDurableState: (identity) => dataPlane.readGuardState(identity),
-      hasActivatedPolicy: (rev) => activeRevision === rev,
-      canReleaseCommitted: (_identity, rev) => activeRevision === rev
-    })
-  });
+  const epoch = randomUUID();
+  type ActivatablePolicy = { snapshot: AccessColdSnapshot; prepared: CapturedPreparation };
+  let revisionSync: ReturnType<typeof createPolicyRevisionSync<ActivatablePolicy>> | undefined;
   let activePolicyVersion = "";
   let identify: IdentifyBearer | undefined;
+  const supportsPolicy = (rev: number) => activeRevision !== undefined && activeRevision >= rev;
+  function activate({ snapshot, prepared }: ActivatablePolicy): boolean {
+    if (snapshot.policyRevision && (snapshot.policyRevision.deps.sourceMapVersion !== prepared.sourceMapVersion ||
+        snapshot.policyRevision.deps.enabledTablesDigest !== prepared.enabledTablesDigest)) return false;
+    const config = parseAccessConfigText(snapshot.raw);
+    const nextIdentityResolver = createConfirmedBearerResolver(config, snapshot.revokedTokens.map((record) => record.tokenHash));
+    const installed = installConfirmedAclPreparation(config, prepared);
+    if (!installed.ok) return false;
+    for (const guard of snapshot.guards) putNarrowingGuard(guard);
+    identify = nextIdentityResolver;
+    activeRevision = snapshot.policyRev;
+    activePolicyVersion = installed.policyVersion;
+    return true;
+  }
+  async function readRevision(rev: number): Promise<ConfirmedPolicyRevision<ActivatablePolicy> | null> {
+    const proof = await dataPlane.loadColdProof();
+    if (proof.status !== "ok" || proof.snapshot.recovery.required || proof.snapshot.policyRevision?.rev !== rev) return null;
+    const bytes = await readAclPreparationFile(projectRoot, proof.snapshot.version);
+    if (!bytes) return null;
+    return { ...proof.snapshot.policyRevision, state: { snapshot: proof.snapshot, prepared: deserialize(bytes) as CapturedPreparation } };
+  }
+  const peer = await createUdsIpcServer({
+    socketPath: path.join(ipcDirectory, "proxy.sock"),
+    handlers: {
+      ...createAccessGuardHandlers({
+        dataPlaneEpoch: epoch,
+        readDurableState: (identity) => dataPlane.readGuardState(identity),
+        hasActivatedPolicy: supportsPolicy,
+        canReleaseCommitted: (_identity, rev) => supportsPolicy(rev)
+      }),
+      [ACCESS_POLICY_ACTIVATE]: (payload, { signal }) => {
+        const request = payload as { dataPlaneEpoch?: unknown; notice?: unknown } | undefined;
+        if (!revisionSync || request?.dataPlaneEpoch !== epoch) throw new IpcError("POLICY_ACTIVATION_UNAVAILABLE", "策略同步暂不可用");
+        return revisionSync.advance(request.notice, signal);
+      }
+    }
+  });
   try {
     const started = await startMcpProxyDataPlane({
       reader: dataPlane,
@@ -160,14 +204,13 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
           }
           snapshot = proof.snapshot;
         }
-        const config = parseAccessConfigText(snapshot.raw);
         const prepared = deserialize(bytes) as CapturedPreparation;
-        const installed = installConfirmedAclPreparation(config, prepared);
-        if (!installed.ok) throw new Error("cold_policy_preparation_unverified");
-        for (const guard of snapshot.guards) putNarrowingGuard(guard);
-        identify = createConfirmedBearerResolver(config, snapshot.revokedTokens.map((record) => record.tokenHash));
-        activeRevision = snapshot.policyRev;
-        activePolicyVersion = installed.policyVersion;
+        if (!activate({ snapshot, prepared })) throw new Error("cold_policy_preparation_unverified");
+        if (snapshot.policyRevision) {
+          revisionSync = createPolicyRevisionSync({ ...snapshot.policyRevision, state: { snapshot, prepared } }, {
+            readDelta: async (_current, notice) => readRevision(notice.newRev), readFull: readRevision
+          }, (next) => activate(next.state));
+        }
         await warmAuditDatabases();
         await recoverProxyResponseLedger();
       },
@@ -175,7 +218,7 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
         if (!identify) throw new Error("confirmed_bearer_index_required");
         return buildProxy({
           dataPlane: {
-            identifyBearer: identify,
+            identifyBearer: (header, sessionId) => identify!(header, sessionId),
             invokeControlPlaneTool,
             isReady: () => {
               const status = getPolicyRuntimeStatus();
@@ -187,6 +230,7 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
     });
     markProcessServing();
     installExitHandlers(projectRoot, async () => {
+      revisionSync?.close();
       await Promise.all([peer.close(), started.close()]);
     });
     console.log(`MCP proxy listening on http://${started.host}:${started.port}/mcp authority=${usesWalAuthority() ? "wal" : "legacy"}`);

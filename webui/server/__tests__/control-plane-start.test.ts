@@ -135,4 +135,26 @@ describe("REQ-0171 T05b startControlPlane (control-plane-only start seam)", () =
     }
   });
 
+  it("pauses new governance reads while keeping the split liveness endpoint available", async () => {
+    const { buildServer } = await import("../index.js");
+    const controlAdmissionPaused = vi.fn(async () => false);
+    const app = buildServer({ splitReadOnlyTest: true, controlAdmissionPaused });
+    try {
+      const governanceRead = () => app.inject({ method: "GET", url: "/api/admin/agents?limit=10" });
+      const initial = await governanceRead();
+      controlAdmissionPaused.mockResolvedValue(true);
+      const paused = await governanceRead();
+      expect(paused.statusCode).toBe(429);
+      expect(paused.headers["retry-after"]).toBe("1");
+      expect(paused.json()).toMatchObject({ error: { code: "WORKLOAD_CAPACITY_BUSY" } });
+      expect((await app.inject({ method: "GET", url: "/api/livez" })).statusCode).toBe(200);
+      controlAdmissionPaused.mockResolvedValue(false);
+      const resumed = await governanceRead();
+      expect(resumed.statusCode).toBe(initial.statusCode);
+      expect(resumed.body).toBe(initial.body);
+    } finally {
+      await app.close();
+    }
+  });
+
 });
