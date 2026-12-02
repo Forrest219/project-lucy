@@ -37,6 +37,7 @@ type fakeProcs struct {
 	alive     map[int]bool
 	ticks     map[int]uint64
 	argv      [][]string
+	envs      [][]string
 	signals   []fakeSignal
 	queue     []exitEvent
 	termExits bool
@@ -52,6 +53,7 @@ func (f *fakeProcs) Spawn(spec spawnSpec) (childHandle, error) {
 	f.alive[pid] = true
 	f.ticks[pid] = uint64(pid * 10)
 	f.argv = append(f.argv, append([]string(nil), spec.argv...))
+	f.envs = append(f.envs, append([]string(nil), spec.env...))
 	return childHandle{PID: pid, PGID: pid, StartTicks: f.ticks[pid]}, nil
 }
 
@@ -202,6 +204,14 @@ func newTestEnv(t *testing.T, tune func(*Config)) *testEnv {
 		selfPath:      "/fake/lucy-supervisor",
 		allowNonLinux: true,
 	})
+	// Pre-provision the IPC runtime dir deterministically under the test
+	// temp root (t.TempDir auto-cleans it; production Init allocates a
+	// fresh os.MkdirTemp dir when the field is empty instead).
+	ipcRT := filepath.Join(tmp, "ipc-runtime")
+	if err := os.Mkdir(ipcRT, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	s.ipcRuntimeDir = ipcRT
 	env := &testEnv{t: t, clock: clk, procs: fp, probe: sp, procDir: procDir, ipcDir: ipcDir, sup: s}
 	s.event = func(ev Event) { env.events = append(env.events, ev) }
 	s.logf = func(string, ...any) {}

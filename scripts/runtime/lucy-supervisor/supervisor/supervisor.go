@@ -81,6 +81,11 @@ type Supervisor struct {
 
 	lastHeartbeat time.Time
 	lastOOMKills  int64
+
+	// ipcRuntimeDir is the supervisor-owned, per-run private UDS
+	// directory (0700; see ipcunix.go). Empty until Init allocates it;
+	// tests may preset a deterministic directory instead.
+	ipcRuntimeDir string
 }
 
 // New validates cfg and assembles defaults for the injectable seams.
@@ -128,6 +133,13 @@ func (s *Supervisor) Init(now time.Time) error {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			return fmt.Errorf("mkdir %s: %w", dir, err)
 		}
+	}
+	if s.ipcRuntimeDir == "" {
+		dir, err := allocIPCRuntimeDir()
+		if err != nil {
+			return err
+		}
+		s.ipcRuntimeDir = dir
 	}
 	s.rc = newReloadChannel(s.cfg.IpcDir, s.cfg.KtxYAMLPath, now)
 	if err := s.rc.writeSupervisorPID(os.Getpid()); err != nil {
@@ -198,6 +210,19 @@ func (s *Supervisor) spawnChild(rt *childRT, now time.Time, reason string) error
 		rt.budgetPending = true
 		rt.budgetAskAt = now
 	}
+
+	// UDS namespace: clean ONLY this child's own stale leaf (after the
+	// prior generation was reaped and probed dead) and hand the trusted
+	// private directory to the two Node children. Fail-closed: a live,
+	// foreign or unexpected leaf refuses the spawn.
+	var ipcDir string
+	if leaf, ok := ipcSockLeaf(rt.cfg.Name); ok {
+		if err := s.prepareOwnedIPCLeaf(rt, leaf, now, reason); err != nil {
+			return err
+		}
+		ipcDir = s.ipcRuntimeDir
+	}
+	env = envPut(env, EnvIPCRuntimeDir, ipcDir)
 
 	h, err := s.deps.procs.Spawn(spawnSpec{argv: argv, dir: dir, env: env})
 	if err != nil {

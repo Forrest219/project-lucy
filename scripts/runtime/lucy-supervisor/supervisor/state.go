@@ -187,29 +187,31 @@ type Event struct {
 
 // Event types emitted by the supervisor.
 const (
-	EvChildSpawn       = "child_spawn"
-	EvChildReady       = "child_ready"
-	EvChildExit        = "child_exit"
-	EvChildRestart     = "child_restart"
-	EvReplace          = "child_replace"
-	EvCircuitOpen      = "circuit_open"
-	EvCircuitHalfOpen  = "circuit_half_open"
-	EvCircuitClosed    = "circuit_closed"
-	EvRecoveryBreached = "recovery_deadline_breached"
-	EvBudgetPause      = "budget_admission_pause"
-	EvBudgetResume     = "budget_admission_resume"
-	EvBudgetReplace    = "budget_rss_replace"
-	EvBudgetVerify     = "budget_verify"
-	EvReloadRequest    = "reload_request"
-	EvReloadResult     = "reload_result"
-	EvDrainBegin       = "drain_begin"
-	EvDrainAck         = "drain_ack"
-	EvDrainComplete    = "drain_complete"
-	EvMemorySample     = "memory_sample" // control-plane tree RSS + container peak/OOM evidence
-	EvContainerOOM     = "container_oom_observed"
-	EvStateRecover     = "state_recovered"
-	EvShutdown         = "shutdown"
-	EvStartup          = "startup"
+	EvChildSpawn        = "child_spawn"
+	EvChildReady        = "child_ready"
+	EvChildExit         = "child_exit"
+	EvChildRestart      = "child_restart"
+	EvReplace           = "child_replace"
+	EvCircuitOpen       = "circuit_open"
+	EvCircuitHalfOpen   = "circuit_half_open"
+	EvCircuitClosed     = "circuit_closed"
+	EvRecoveryBreached  = "recovery_deadline_breached"
+	EvBudgetPause       = "budget_admission_pause"
+	EvBudgetResume      = "budget_admission_resume"
+	EvBudgetReplace     = "budget_rss_replace"
+	EvBudgetVerify      = "budget_verify"
+	EvReloadRequest     = "reload_request"
+	EvReloadResult      = "reload_result"
+	EvDrainBegin        = "drain_begin"
+	EvDrainAck          = "drain_ack"
+	EvDrainComplete     = "drain_complete"
+	EvMemorySample      = "memory_sample" // control-plane tree RSS + container peak/OOM evidence
+	EvContainerOOM      = "container_oom_observed"
+	EvStateRecover      = "state_recovered"
+	EvShutdown          = "shutdown"
+	EvStartup           = "startup"
+	EvIPCSocketCleaned  = "ipc_socket_cleaned"  // own dead leaf unlinked before a respawn
+	EvIPCSocketConflict = "ipc_socket_conflict" // foreign/live/unexpected leaf left untouched
 )
 
 // appendEvent appends one NDJSON line. It is best-effort by design: a

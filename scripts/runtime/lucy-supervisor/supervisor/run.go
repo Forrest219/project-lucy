@@ -14,7 +14,12 @@ import (
 // shutdown; 1 is a startup failure (config/seed).
 func (s *Supervisor) Run() int {
 	now := s.deps.clock.Now()
-	if err := s.Init(now); err != nil {
+	err := s.Init(now)
+	// The per-run IPC namespace dies with this process: defer the
+	// teardown so it fires exactly once on the drained exit (children
+	// have settled by then) and also on an aborted Init.
+	defer s.teardownIPCRuntimeDir()
+	if err != nil {
 		s.logf("init failed: %v", err)
 		return 1
 	}

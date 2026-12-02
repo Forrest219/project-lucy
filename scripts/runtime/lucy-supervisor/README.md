@@ -87,6 +87,12 @@ flag 覆盖配置文件。
 `<ipcDir>/lucy-control-plane.admission-pause`、`<stateDir>/events.ndjson`（结构化诊断：
 `child_spawn/child_ready/child_exit/child_restart/child_replace/circuit_*/recovery_deadline_breached/budget_*/reload_*/drain_*/container_oom_observed` 等）。
 
+## 私有 Unix Domain Socket
+
+每次启动分配一个 0700 私有目录，并通过 `LUCY_IPC_RUNTIME_DIR` 只传给控制面和 MCP Proxy。控制面绑定 `control.sock`，MCP Proxy 绑定 `proxy.sock`。KTX 不接收此环境变量。
+
+监督器收到子进程退出后，在启动该进程的新一代前，只清理其已确认无监听者的遗留 Socket。发现活监听、符号链接或其他文件时保留原条目并记录事件。关停清理仅移除已退出进程的遗留 Socket 和空目录。
+
 ## 与 bash 版的刻意差异
 
 - KTX 首次启动失败**不再**整体退出：按退避 + 断路器持续重试，状态对外可见
@@ -120,7 +126,7 @@ docker buildx build --platform linux/arm64 \
 
 - 不对接 entrypoint：`docker-entrypoint.sh` 完成 seeding/预检后 `exec` 本监督器
   属于 T05/T08，届时需在 entrypoint 末尾组装三个 argv 并 `exec`。
-- 暂不提供 Unix Domain Socket IPC（T03/T06 范围）；保护/代次同步不在本模块。
+- 两个 Node 入口在 T05 接入受监督的 Socket。保护与代次同步由 T06 实现。
 - 控制面 `/api/internal/liveness-progress` 的业务级写活性判定（REQ-0143 状态机）
   暂不在本监督器内实现；当前探针为通用 HTTP/TCP。若 T05 需要把写活性纳入替换判据，
   可在 `ProbeConfig.ExpectJSONField` 或子进程专用探针上扩展。
