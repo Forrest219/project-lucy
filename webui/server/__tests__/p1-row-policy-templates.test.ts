@@ -1486,27 +1486,31 @@ describe("RTP — the numbered acceptance cases of P1-1 (Spec §8)", () => {
       };
     });
 
-    const { registerRowPolicyTemplateRoutes } = await import("../admin/routes/row-policy");
-    const app = buildApp();
-    registerRowPolicyTemplateRoutes(app);
-    await app.ready();
-    const { commit } = await dryRunThenCommit(app, "POST", "/api/admin/row-policy/templates", {
-      name: "by_status",
-      description: "按状态限定行",
-      predicates: [{ field: "status", op: "eq", value: "SETTLED" }]
-    });
-    // The write is not acked — and it is NOT reported as saved (Spec §5.2:
-    // 「never report saved」). The route answers with the rollback, not with a
-    // 200 that says `written: true` while the disk was restored.
-    expect(commit.statusCode).toBe(500);
-    expect(commit.json().ok).toBe(false);
-    expect(commit.json().error.code).toBe("ROW_POLICY_TEMPLATE_WRITE_ROLLED_BACK");
-    expect(commit.json().data).toBeUndefined();
-    // The configuration was rolled back — the template is NOT in access.yaml.
-    expect(await readFile(accessPathOf(projectRoot), "utf8")).toBe(before);
-    await app.close();
-    vi.doUnmock("../proxy/acl.js");
-    vi.resetModules();
+    let app: ReturnType<typeof buildApp> | undefined;
+    try {
+      const { registerRowPolicyTemplateRoutes } = await import("../admin/routes/row-policy");
+      app = buildApp();
+      registerRowPolicyTemplateRoutes(app);
+      await app.ready();
+      const { commit } = await dryRunThenCommit(app, "POST", "/api/admin/row-policy/templates", {
+        name: "by_status",
+        description: "按状态限定行",
+        predicates: [{ field: "status", op: "eq", value: "SETTLED" }]
+      });
+      // The write is not acked — and it is NOT reported as saved (Spec §5.2:
+      // 「never report saved」). The route answers with the rollback, not with a
+      // 200 that says `written: true` while the disk was restored.
+      expect(commit.statusCode).toBe(500);
+      expect(commit.json().ok).toBe(false);
+      expect(commit.json().error.code).toBe("ROW_POLICY_TEMPLATE_WRITE_ROLLED_BACK");
+      expect(commit.json().data).toBeUndefined();
+      // The configuration was rolled back — the template is NOT in access.yaml.
+      expect(await readFile(accessPathOf(projectRoot), "utf8")).toBe(before);
+    } finally {
+      await app?.close();
+      vi.doUnmock("../proxy/acl.js");
+      vi.resetModules();
+    }
   });
 
   it("RTP-08 — a template that cannot be bound is visible with its reason before the save", async () => {

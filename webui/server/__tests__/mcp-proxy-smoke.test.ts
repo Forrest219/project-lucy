@@ -350,6 +350,7 @@ afterEach(async () => {
   delete process.env.LUCY_MCP_AGENT_MAX_INFLIGHT;
   delete process.env.LUCY_PROXY_UPSTREAM_HARD_DEADLINE_MS;
   delete process.env.LUCY_MCP_CANCEL_HOLD_MS;
+  delete process.env.LUCY_BUDGET_AUTO_ESCAPE;
   await rm(projectRoot, { recursive: true, force: true });
 });
 
