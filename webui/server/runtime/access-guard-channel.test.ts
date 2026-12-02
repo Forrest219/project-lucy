@@ -2,6 +2,7 @@ import { chmod, mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createUdsIpcClient, createUdsIpcServer } from "../ipc/uds-provider.js";
+import { awaitDataPlaneGuardActive } from "./access-guard-ack.js";
 import {
   ACCESS_GUARD_INSTALL, ACCESS_GUARD_PROCESS, ACCESS_GUARD_RELEASE, createAccessGuardHandlers
 } from "./access-guard-channel.js";
@@ -62,6 +63,8 @@ describe("access guard channel over Unix Domain Socket", () => {
         });
         expect(activeNarrowingGuards()).toHaveLength(1);
       }
+      await expect(awaitDataPlaneGuardActive({ client, dataPlaneEpoch, guard: expected }))
+        .resolves.toEqual({ status: "active", mode: "installed" });
       const [active] = activeNarrowingGuards();
       expect(admissionAgainstGuard(active, "affected", "", [])).toBe("revoke");
       expect(admissionAgainstGuard(active, "unrelated", "", [])).toBe("allow");
