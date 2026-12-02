@@ -15,9 +15,6 @@
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
 
 const LUCY = process.env.UAT_LUCY_CONTAINER || "compose-lucy-1";
 const ACCESS_YAML = "/data/lucy/webui/config/access.yaml";
@@ -26,6 +23,10 @@ const TARGET_AGENTS = Number(process.env.UAT_TARGET_AGENTS || 500);
 const TOKENS_PER_AGENT = Number(process.env.UAT_TOKENS_PER_AGENT || 3);
 const HEALTH_URL = `http://127.0.0.1:${process.env.LUCY_DEMO_WEBUI_HOST_PORT || 55176}/api/health`;
 const SEED = 20261123;
+const GENERATED_HEADER = [
+  "# UAT 规模基线夹具（seed-scale-access.mjs 生成，seed=20261123）。",
+  "# uat_role_*／uat_agent_* 为一次性实验对象，勿用于生产；重跑先剥离再生成。",
+];
 
 // ---- 确定性 PRNG（mulberry32） -------------------------------------------
 
@@ -46,24 +47,90 @@ const int = (lo, hi) => lo + Math.floor(rand() * (hi - lo + 1));
 // ---- docker 助手 ---------------------------------------------------------
 
 function docker(...args) {
-  return execFileSync("docker", args, { stdio: ["pipe", "pipe", "pipe"] });
+  return execFileSync("docker", args, { stdio: ["pipe", "pipe", "pipe"], maxBuffer: 16 * 1024 * 1024 });
 }
 
-function stopLucy() {
+function withOfflineAccessWriter(update) {
+  const image = docker("inspect", "-f", "{{.Image}}", LUCY).toString().trim();
+  const user = docker("inspect", "-f", "{{.Config.User}}", LUCY).toString().trim();
+  docker("image", "inspect", image);
+  const wasRunning = docker("inspect", "-f", "{{.State.Running}}", LUCY).toString().trim() === "true";
+  if (wasRunning) docker("stop", LUCY);
+
+  // Run as the same user and image against the stopped instance's volume.
+  // No network or service entrypoint is needed to update this fixture.
+  const runNode = (script, input, ...args) => execFileSync("docker", [
+    "run", "--rm", "--pull", "never", "-i", "--network", "none", "--volumes-from", LUCY,
+    ...(user ? ["--user", user] : []), "--entrypoint", "node", image,
+    "-e", script, ACCESS_YAML, ...args,
+  ], { input, stdio: ["pipe", "pipe", "pipe"], maxBuffer: 16 * 1024 * 1024 });
+
+  let updated = false;
   try {
-    docker("stop", LUCY);
-    console.log("[seed-access] 已停止 " + LUCY);
-  } catch {
-    console.log("[seed-access] " + LUCY + " 未在运行，继续");
+    const read = `
+      const fs = require("node:fs");
+      const target = process.argv[1];
+      if (!fs.lstatSync(target).isFile()) throw new Error("access.yaml is not a regular file");
+      process.stdout.write(fs.readFileSync(target));
+    `;
+    const original = runNode(read).toString("utf8");
+    update(original, (replacement) => {
+      const stamp = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 12);
+      const write = `
+        const fs = require("node:fs");
+        const { randomUUID } = require("node:crypto");
+        const target = process.argv[1];
+        const stamp = process.argv[2];
+        const original = fs.lstatSync(target);
+        if (!original.isFile()) throw new Error("access.yaml is not a regular file");
+        const unique = randomUUID();
+        const backup = target + ".bak-" + stamp + "-" + unique;
+        const temporary = target + ".new-" + unique;
+        function writeFile(file, data) {
+          const handle = fs.openSync(file, "wx", 0o600);
+          try {
+            const created = fs.fstatSync(handle);
+            if (created.uid !== original.uid || created.gid !== original.gid) {
+              fs.fchownSync(handle, original.uid, original.gid);
+            }
+            fs.fchmodSync(handle, original.mode & 0o777);
+            fs.writeFileSync(handle, data);
+            fs.fsyncSync(handle);
+          } finally {
+            fs.closeSync(handle);
+          }
+        }
+        const candidate = fs.readFileSync(0);
+        try {
+          const { roles, users } = require("/app/node_modules/yaml").parse(candidate.toString("utf8"));
+          if (!roles || typeof roles !== "object" || !Array.isArray(users)) throw new Error();
+        } catch {
+          throw new Error("invalid fixture access configuration");
+        }
+
+        writeFile(backup, fs.readFileSync(target));
+        try {
+          writeFile(temporary, candidate);
+          fs.renameSync(temporary, target);
+        } finally {
+          if (fs.existsSync(temporary)) fs.unlinkSync(temporary);
+        }
+        process.stdout.write(backup);
+      `;
+      const backup = runNode(write, replacement, stamp).toString();
+      console.log(`[seed-access] 已备份 ${backup}`);
+    });
+    updated = true;
+  } finally {
+    if (updated || wasRunning) docker("start", LUCY);
   }
 }
 
-function startLucyAndWaitHealth() {
-  docker("start", LUCY);
+function waitLucyHealth() {
   const deadline = Date.now() + 180_000;
   while (Date.now() < deadline) {
     try {
-      const out = execFileSync("curl", ["-sf", HEALTH_URL], { stdio: ["pipe", "pipe", "pipe"] }).toString();
+      const out = execFileSync("curl", ["-sf", "--max-time", "4", HEALTH_URL], { stdio: ["pipe", "pipe", "pipe"] }).toString();
       if (out.includes("\"ok\"") || out.includes("gitSha")) {
         console.log("[seed-access] 健康检查通过 " + HEALTH_URL);
         return;
@@ -189,6 +256,7 @@ function stripGenerated(text) {
   let skippingRole = false;
   let skippingUser = false;
   for (const line of lines) {
+    if (GENERATED_HEADER.includes(line)) continue;
     const isRole = /^  uat_role_\d+:/.test(line);
     const isUser = /^  - id: uat_agent_\d+\s*$/.test(line);
     const isTop = /^[a-z_]+:/.test(line); // roles:/users:/defaults:
@@ -206,60 +274,40 @@ function stripGenerated(text) {
 
 function main() {
   console.log(`[seed-access] 目标：角色 ${TARGET_ROLES}／Agent ${TARGET_AGENTS}／每 Agent ${TOKENS_PER_AGENT} 凭据`);
-  const tmp = mkdtempSync(path.join(tmpdir(), "uat-seed-access-"));
+  withOfflineAccessWriter((original, writeAccessYaml) => {
+    // 计数既有基座（只在 roles:..users: 区域数角色，避免误计 defaults: 下的 2 空格键）
+    const rolesRegion = original.split(/^users:/m)[0];
+    const baseRoleCount = (rolesRegion.match(/^  [a-z_][a-z0-9_]*:\s*$/gm) || [])
+      .filter((l) => !/^  uat_role_/.test(l)).length;
+    const baseAgentCount = (original.match(/^  - id: /gm) || []).length -
+      (original.match(/^  - id: uat_agent_\d+/gm) || []).length;
+    const needRoles = TARGET_ROLES - baseRoleCount;
+    const needAgents = TARGET_AGENTS - baseAgentCount;
+    console.log(`[seed-access] 基座：角色 ${baseRoleCount}／Agent ${baseAgentCount} → 新增角色 ${needRoles}／Agent ${needAgents}`);
+    if (needRoles < 0 || needAgents < 0) {
+      throw new Error("基座数量已超过目标，拒绝生成");
+    }
 
-  stopLucy();
+    const stripped = stripGenerated(original).replace(/\s+$/, "");
+    const roleBlock = Array.from({ length: needRoles }, (_, i) => genRoleYaml(i + 1)).join("\n");
+    const userBlock = Array.from({ length: needAgents }, (_, i) => genAgentYaml(i + 1)).join("\n");
 
-  // 取出当前 access.yaml
-  const localYaml = path.join(tmp, "access.yaml");
-  docker("cp", `${LUCY}:${ACCESS_YAML}`, localYaml);
-  const original = readFileSync(localYaml, "utf8");
+    // 插入位置：新角色加在 roles: 块内第一个 demo 角色之前无必要，直接追加在 defaults: 之前的 users 段尾部
+    let out = topUpBaseTokens(stripped);
+    if (needRoles > 0) {
+      // 在 "users:" 行之前插入新角色
+      out = out.replace(/^users:/m, roleBlock + "\nusers:");
+    }
+    if (needAgents > 0) {
+      // 在 "defaults:" 行之前插入新用户
+      out = out.replace(/^defaults:/m, userBlock + "\ndefaults:");
+    }
+    const finalYaml = GENERATED_HEADER.join("\n") + "\n" + out + "\n";
+    writeAccessYaml(finalYaml);
+    console.log(`[seed-access] 已写入 ${ACCESS_YAML}（${finalYaml.split("\n").length} 行）`);
+  });
 
-  // 备份（卷内时间戳副本）
-  const stamp = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 12);
-  const bakLocal = path.join(tmp, "access.yaml.bak");
-  writeFileSync(bakLocal, original);
-  docker("cp", bakLocal, `${LUCY}:${ACCESS_YAML}.bak-${stamp}`);
-  console.log(`[seed-access] 已备份 ${ACCESS_YAML}.bak-${stamp}`);
-
-  // 计数既有基座（只在 roles:..users: 区域数角色，避免误计 defaults: 下的 2 空格键）
-  const rolesRegion = original.split(/^users:/m)[0];
-  const baseRoleCount = (rolesRegion.match(/^  [a-z_][a-z0-9_]*:\s*$/gm) || [])
-    .filter((l) => !/^  uat_role_/.test(l)).length;
-  const baseAgentCount = (original.match(/^  - id: /gm) || [])
-    .filter((_, i, arr) => true).length -
-    (original.match(/^  - id: uat_agent_\d+/gm) || []).length;
-  const needRoles = TARGET_ROLES - baseRoleCount;
-  const needAgents = TARGET_AGENTS - baseAgentCount;
-  console.log(`[seed-access] 基座：角色 ${baseRoleCount}／Agent ${baseAgentCount} → 新增角色 ${needRoles}／Agent ${needAgents}`);
-  if (needRoles < 0 || needAgents < 0) {
-    throw new Error("基座数量已超过目标，拒绝生成");
-  }
-
-  const stripped = stripGenerated(original).replace(/\s+$/, "");
-  const head = [
-    "# UAT 规模基线夹具（seed-scale-access.mjs 生成，seed=20261123）。",
-    "# uat_role_*／uat_agent_* 为一次性实验对象，勿用于生产；重跑先剥离再生成。",
-  ].join("\n");
-  const roleBlock = Array.from({ length: needRoles }, (_, i) => genRoleYaml(i + 1)).join("\n");
-  const userBlock = Array.from({ length: needAgents }, (_, i) => genAgentYaml(i + 1)).join("\n");
-
-  // 插入位置：新角色加在 roles: 块内第一个 demo 角色之前无必要，直接追加在 defaults: 之前的 users 段尾部
-  let out = topUpBaseTokens(stripped);
-  if (needRoles > 0) {
-    // 在 "users:" 行之前插入新角色
-    out = out.replace(/^users:/m, roleBlock + "\nusers:");
-  }
-  if (needAgents > 0) {
-    // 在 "defaults:" 行之前插入新用户
-    out = out.replace(/^defaults:/m, userBlock + "\ndefaults:");
-  }
-  const finalYaml = head + "\n" + out + "\n";
-  writeFileSync(localYaml, finalYaml);
-  docker("cp", localYaml, `${LUCY}:${ACCESS_YAML}`);
-  console.log(`[seed-access] 已写入 ${ACCESS_YAML}（${finalYaml.split("\n").length} 行）`);
-
-  startLucyAndWaitHealth();
+  waitLucyHealth();
 
   // 复核计数
   const verifyJs = [
