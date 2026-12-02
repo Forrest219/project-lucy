@@ -22,7 +22,7 @@ import { getMcpAgentUsageTracker } from "../runtime/mcp-agent-usage.js";
 import { markUpstreamToolCallResponded } from "../runtime/upstream-liveness.js";
 import { getProcessLifecyclePhase, SERVICE_DRAINING, SERVICE_DRAINING_MESSAGE } from "../runtime/process-drain.js";
 import path from "node:path";
-import { identifyRequestDetailed, setSessionClient, type Identity } from "./identity.js";
+import { identifyRequestDetailed, setSessionClient, type IdentifyBearer, type Identity } from "./identity.js";
 import { admitMcpRequest, MCP_UPSTREAM_PATH, type AdmissionAudit, type AdmittedRequest } from "./admission.js";
 import {
   AUTHORIZATION_REVOKED_DETAIL,
@@ -9549,8 +9549,8 @@ export type BuildProxyOptions = {
   ledger?: ReleaseLedger;
   /** Called after an operation reaches a terminal ledger state (projection trigger). */
   onOperationSettled?: () => void;
-  /** The standalone process reports its locally confirmed admission state. */
-  isDataPlaneReady?: () => boolean;
+  /** Standalone admission uses the locally confirmed policy and Bearer snapshot. */
+  dataPlane?: { isReady: () => boolean; identifyBearer: IdentifyBearer };
 };
 
 let pendingMcpCalls = 0;
@@ -9588,7 +9588,8 @@ function createBudgetPersistence(): BudgetPersistence | null {
  */
 async function handleSourceAmbiguityHostConfirm(
   req: IncomingMessage,
-  res: ServerResponse
+  res: ServerResponse,
+  identifyBearer: IdentifyBearer
 ): Promise<boolean> {
   const pathname = (req.url ?? "").split("?")[0];
   if (pathname !== SOURCE_AMBIGUITY_CONFIRM_PATH && pathname !== `${SOURCE_AMBIGUITY_CONFIRM_PATH}/`) {
@@ -9607,7 +9608,7 @@ async function handleSourceAmbiguityHostConfirm(
   const sessionHeader =
     normalizeHeader(req.headers["mcp-session-id"])
     || normalizeHeader(req.headers["x-lucy-session-id"]);
-  const identify = await identifyRequestDetailed(req.headers.authorization, sessionHeader);
+  const identify = await identifyBearer(req.headers.authorization, sessionHeader);
   if (!identify.ok) {
     const body = JSON.stringify({ error: "Unauthorized" });
     res.writeHead(401, { "content-type": "application/json", "content-length": Buffer.byteLength(body) });
@@ -9694,6 +9695,11 @@ async function handleSourceAmbiguityHostConfirm(
 
 export function buildProxy(options: BuildProxyOptions = {}) {
   assertSkillsPassthroughPolicy();
+  const dataPlane = options.dataPlane;
+  if (dataPlane && (typeof dataPlane.isReady !== "function" || typeof dataPlane.identifyBearer !== "function")) {
+    throw new Error("standalone_data_plane_admission_required");
+  }
+  const identifyBearer = dataPlane ? dataPlane.identifyBearer : identifyRequestDetailed;
   // P1-82／REQ-0122 D2：重查询主池＋轻元数据独立池按本次启动环境装配。
   // REQ-0119：borrowMax 与 SC-06 字节顶一并装配。
   const capacityResolved = resolveCapacityLimits();
@@ -9729,7 +9735,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
 
   const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
     const phase = getProcessLifecyclePhase();
-    if (options.isDataPlaneReady) {
+    if (dataPlane) {
       const probePath = req.method === "GET" || req.method === "HEAD"
         ? req.url?.split("?", 1)[0]
         : undefined;
@@ -9737,7 +9743,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       let ready = false;
       if (!liveProbe && phase === "SERVING") {
         try {
-          ready = options.isDataPlaneReady() === true;
+          ready = dataPlane.isReady() === true;
         } catch {
           // An unprovable local state cannot admit business traffic.
         }
@@ -9787,7 +9793,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     const handle = async () => {
     try {
       // 宿主 attested 确认：非 tools/call，先于 MCP 准入信封校验。
-      if (await handleSourceAmbiguityHostConfirm(req, res)) return;
+      if (await handleSourceAmbiguityHostConfirm(req, res, identifyBearer)) return;
 
       // T04-3: stamp before admission so a narrowing committed while identity
       // is being resolved still covers this request.
@@ -9799,6 +9805,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       readWait.ingressId = ingress.operationId;
       const admitted = await admitMcpRequest(req, res, ADMISSION_AUDIT, {
         skillsPassthroughEnabled,
+        identifyBearer,
         readBody,
         // 入口持久化屏障：`received` 写入成功才允许后续的授权 / 分派。
         onReceived: async ({ identity, sessionId }) => {

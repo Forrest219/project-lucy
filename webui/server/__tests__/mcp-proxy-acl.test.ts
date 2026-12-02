@@ -335,14 +335,15 @@ describe("MCP proxy ACL enforcement", () => {
   it("serves standalone probes from local admission state without starting MCP work", async () => {
     resetProcessDrainForTests();
     let ready = false;
-    const isDataPlaneReady = vi.fn(() => ready);
+    const isReady = vi.fn(() => ready);
+    const identifyBearer = vi.fn(async () => ({ ok: false, reason: "missing_bearer" } as const));
     try {
       await withProxy(async (port) => {
         const base = `http://127.0.0.1:${port}`;
         expect((await fetch(base + "/livez")).status).toBe(200);
         expect((await fetch(base + "/readyz")).status).toBe(503);
         expect((await fetch(base + "/mcp")).status).toBe(503);
-        expect(isDataPlaneReady).not.toHaveBeenCalled();
+        expect(isReady).not.toHaveBeenCalled();
 
         markProcessServing();
         expect((await fetch(base + "/readyz")).status).toBe(503);
@@ -356,8 +357,11 @@ describe("MCP proxy ACL enforcement", () => {
         expect(head.status).toBe(200);
         expect(await head.text()).toBe("");
         expect((await fetch(base + "/mcp")).status).toBe(401);
+        expect(identifyBearer).toHaveBeenCalledTimes(1);
+        expect((await fetch(base + "/mcp/host/source-ambiguity/confirm", { method: "POST" })).status).toBe(401);
+        expect(identifyBearer).toHaveBeenCalledTimes(2);
 
-        isDataPlaneReady.mockImplementationOnce(() => { throw new Error("state unavailable"); });
+        isReady.mockImplementationOnce(() => { throw new Error("state unavailable"); });
         expect((await fetch(base + "/readyz")).status).toBe(503);
         expect((await fetch(base + "/readyz")).status).toBe(200);
         expect(processDrainInFlightCount()).toBe(0);
@@ -365,7 +369,7 @@ describe("MCP proxy ACL enforcement", () => {
         await beginInstanceShutdown();
         expect((await fetch(base + "/livez")).status).toBe(200);
         expect((await fetch(base + "/readyz")).status).toBe(503);
-      }, { isDataPlaneReady });
+      }, { dataPlane: { isReady, identifyBearer } });
     } finally {
       resetProcessDrainForTests();
     }

@@ -303,17 +303,95 @@ export function getSessionClient(
   return value;
 }
 
+export type IdentifyBearer = (
+  authHeader: string | undefined,
+  sessionId?: string
+) => Promise<IdentifyResult>;
+
+type IndexedToken = {
+  userId: string;
+  token: UserToken;
+  workloadClass: Identity["workloadClass"];
+};
+
+function bearerToken(authHeader: string | undefined): string | undefined {
+  return authHeader?.startsWith("Bearer ") ? authHeader.slice(7) || undefined : undefined;
+}
+
+function identifyMatchedToken(
+  { userId, token, workloadClass }: IndexedToken,
+  tokenHashPrefix: string,
+  sessionId?: string
+): IdentifyResult {
+  if (isTokenExpired(token.expires_at)) {
+    return { ok: false, reason: "token_expired", tokenHashPrefix, userId, tokenLabel: token.label };
+  }
+  const sessionClient = getSessionClient(sessionId, userId, token.label);
+  const actor = actorFromToken(token);
+  return {
+    ok: true,
+    identity: {
+      userId,
+      tokenLabel: token.label,
+      tokenHashPrefix,
+      client: sessionClient?.clientName,
+      clientVersion: sessionClient?.clientVersion,
+      deviceName: token.device_name ?? undefined,
+      actorId: actor.actorId,
+      actorKind: actor.actorKind,
+      evalMark: evalMarkFromToken(token) || undefined,
+      workloadClass: workloadClass === "integration" ? "integration" : "interactive"
+    }
+  };
+}
+
+/** Immutable Bearer lookup for a single confirmed authority snapshot. */
+export function createConfirmedBearerResolver(
+  config: AccessConfig,
+  revokedTokenHashes: Iterable<string>
+): IdentifyBearer {
+  const revoked = new Set(revokedTokenHashes);
+  const tokenIndex = new Map<string, IndexedToken>();
+  for (const user of config.users) {
+    for (const token of user.tokens ?? []) {
+      const hashes = configuredTokenHashes(token).map((value) => value.toLowerCase());
+      if (token.value) hashes.push(hashToken(token.value));
+      for (const hash of hashes) {
+        if (tokenIndex.has(hash)) continue;
+        tokenIndex.set(hash, {
+          userId: user.id,
+          workloadClass: user.workloadClass,
+          token: {
+            label: token.label,
+            expires_at: token.expires_at instanceof Date ? new Date(token.expires_at) : token.expires_at,
+            device_name: token.device_name,
+            actor_id: token.actor_id,
+            actor_kind: token.actor_kind,
+            eval_mark: token.eval_mark
+          }
+        });
+      }
+    }
+  }
+  return async (authHeader, sessionId) => {
+    const token = bearerToken(authHeader);
+    if (!token) return { ok: false, reason: "missing_bearer" };
+    const tokenHash = hashToken(token);
+    const tokenHashPrefix = tokenHash.slice(0, 19);
+    if (revoked.has(tokenHash)) return { ok: false, reason: "token_revoked", tokenHashPrefix };
+    const matched = tokenIndex.get(tokenHash);
+    return matched
+      ? identifyMatchedToken(matched, tokenHashPrefix, sessionId)
+      : { ok: false, reason: "token_unrecognized", tokenHashPrefix };
+  };
+}
+
 export async function identifyRequestDetailed(
   authHeader: string | undefined,
   sessionId?: string
 ): Promise<IdentifyResult> {
-  if (!authHeader?.startsWith("Bearer ")) {
-    return { ok: false, reason: "missing_bearer" };
-  }
-  const token = authHeader.slice(7);
-  if (!token) {
-    return { ok: false, reason: "missing_bearer" };
-  }
+  const token = bearerToken(authHeader);
+  if (!token) return { ok: false, reason: "missing_bearer" };
   const tokenHash = hashToken(token);
   const tokenHashPrefix = tokenHash.slice(0, 19);
 
@@ -328,32 +406,11 @@ export async function identifyRequestDetailed(
       const hashHit = hashes.some((candidate) => candidate === tokenHash || candidate.toLowerCase() === tokenHash);
       const legacyHit = !hashHit && plaintextTokenMatches(t.value, token);
       if (!hashHit && !legacyHit) continue;
-      if (isTokenExpired(t.expires_at)) {
-        return {
-          ok: false,
-          reason: "token_expired",
-          tokenHashPrefix,
-          userId: user.id,
-          tokenLabel: t.label
-        };
-      }
-      const sessionClient = getSessionClient(sessionId, user.id, t.label);
-      const actor = actorFromToken(t);
-      return {
-        ok: true,
-        identity: {
-          userId: user.id,
-          tokenLabel: t.label,
-          tokenHashPrefix,
-          client: sessionClient?.clientName,
-          clientVersion: sessionClient?.clientVersion,
-          deviceName: t.device_name ?? undefined,
-          actorId: actor.actorId,
-          actorKind: actor.actorKind,
-          evalMark: evalMarkFromToken(t) || undefined,
-          workloadClass: user.workloadClass === "integration" ? "integration" : "interactive"
-        }
-      };
+      return identifyMatchedToken(
+        { userId: user.id, token: t, workloadClass: user.workloadClass },
+        tokenHashPrefix,
+        sessionId
+      );
     }
   }
   return { ok: false, reason: "token_unrecognized", tokenHashPrefix };

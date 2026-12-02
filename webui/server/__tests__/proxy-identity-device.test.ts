@@ -92,6 +92,51 @@ describe("identifyRequestDetailed", () => {
     }
   });
 
+  it("resolves pinned Bearer identities and durable revocations without an access file", async () => {
+    const { createConfirmedBearerResolver, setSessionClient } = await import("../proxy/identity");
+    const expires = new Date("2000-01-01");
+    const roster = {
+      users: [
+        {
+          id: "first",
+          workloadClass: "integration" as const,
+          tokens: [
+            { hash: { sha256: hashToken("expired").slice(7).toUpperCase() }, label: "expired", expires_at: expires },
+            { value: "legacy value", label: "fixture", device_name: "fixture device", eval_mark: true },
+            { hash: hashToken("revoked").toUpperCase(), label: "revoked" }
+          ]
+        },
+        {
+          id: "second",
+          tokens: [{ hash: hashToken("expired"), label: "duplicate" }]
+        }
+      ]
+    };
+    const revoked = new Set([hashToken("revoked")]);
+    const identify = createConfirmedBearerResolver(roster, revoked);
+    setSessionClient("fixture-session", "first", "fixture", "fixture-client", "1");
+    expires.setUTCFullYear(9999);
+    roster.users[0].id = "changed";
+    revoked.clear();
+
+    await expect(identify("Bearer legacy value", "fixture-session")).resolves.toMatchObject({
+      ok: true,
+      identity: {
+        userId: "first",
+        tokenLabel: "fixture",
+        deviceName: "fixture device",
+        client: "fixture-client",
+        evalMark: true,
+        workloadClass: "integration"
+      }
+    });
+    await expect(identify("Bearer expired")).resolves.toMatchObject({
+      ok: false, reason: "token_expired", userId: "first"
+    });
+    await expect(identify("Bearer revoked")).resolves.toMatchObject({ ok: false, reason: "token_revoked" });
+    await expect(identify("Bearer unknown")).resolves.toMatchObject({ ok: false, reason: "token_unrecognized" });
+  });
+
   it("invalidateAccessConfigCache drops stale yaml hits after revoke-style rewrite", async () => {
     const plain = "b".repeat(64);
     const hash = hashToken(plain);
