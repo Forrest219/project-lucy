@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
-import { apiGet } from "../lib/apiClient";
+import { fetchAllFormalRoles } from "../lib/adminGovernanceListQueries";
 
 type Choice = "none" | "roles" | "all";
 
@@ -60,7 +60,7 @@ const ASSIGNABLE_ROLE_QUERY_KEY = ["admin", "roles", "assignable-ids"] as const;
 export function useAssignableRoleState(): AssignableRoleState {
   const query = useQuery({
     queryKey: ASSIGNABLE_ROLE_QUERY_KEY,
-    queryFn: () => apiGet<{ roles: RoleOption[] }>("/api/admin/roles?includeTemplates=false"),
+    queryFn: () => fetchAllFormalRoles({ includeTemplates: false }),
     staleTime: 30_000
   });
   if (query.isPending) {

@@ -14,6 +14,7 @@ import {
 } from "../../components/ui";
 import { classifyRolesAgentWriteError, MSG_PUBLISH_BUSY, buildRacsWriteBody, extractRacsPreviewBinding, newRolesAgentOperationId, pollAccessWriteStatusBounded, type DryRunRacsFields, type AccessWriteStatusResult } from "../../lib/rolesAgentAccessWrite";
 import { apiGet, apiPost } from "../../lib/apiClient";
+import { fetchAllFormalRoles } from "../../lib/adminGovernanceListQueries";
 import type {
   Agent,
   AgentsResponseSummary,
@@ -664,7 +665,7 @@ export function AgentList() {
   // New Agent modal is the only consumer on this page.
   const { data: rolesData, isPending: rolesPending, isFetching: rolesFetching } = useQuery({
     queryKey: ["admin", "roles", { includeTemplates: false }],
-    queryFn: () => apiGet<RolesResponse>("/api/admin/roles?includeTemplates=false"),
+    queryFn: () => fetchAllFormalRoles({ includeTemplates: false }),
     enabled: showNew
   });
   const rolesLoading = showNew && (rolesPending || rolesFetching) && !rolesData;

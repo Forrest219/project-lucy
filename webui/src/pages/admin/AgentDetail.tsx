@@ -17,6 +17,7 @@ import {
   StatusPill
 } from "../../components/ui";
 import { apiGet, apiPatch, apiDelete, ApiError, userFacingApiErrorMessage } from "../../lib/apiClient";
+import { fetchAllFormalRoles } from "../../lib/adminGovernanceListQueries";
 import { copyTextWithToast } from "../../lib/clipboard";
 import type {
   AccessWriteAck,
@@ -64,7 +65,6 @@ type PatchDryRunResponse = {
 };
 type DiffPreview = PatchDryRunResponse & { patch: AgentPatch; racs?: RacsPreviewBinding };
 type PatchSaveResponse = AccessWriteAck & { agent: Agent };
-type RolesResponse = { roles: Role[] };
 
 /** Spec 100 TypedScalar — form keeps JSON scalar types; never trim/case-fold values. */
 type ConstraintScalar = string | number | boolean;
@@ -430,7 +430,7 @@ export function AgentDetail() {
 
   const { data: rolesData } = useQuery({
     queryKey: ["admin", "roles", "formal"],
-    queryFn: () => apiGet<RolesResponse>("/api/admin/roles?includeTemplates=false")
+    queryFn: () => fetchAllFormalRoles({ includeTemplates: false })
   });
 
   const [editName, setEditName] = useState<string | null>(null);

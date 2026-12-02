@@ -71,6 +71,49 @@ export function adminTokensListQueryOptions(input: {
   };
 }
 
+/**
+ * REQ-0163 — role pickers must walk REQ-0145 pages until `page.total` is covered.
+ * Legacy fixtures without `page` are treated as a complete single page.
+ */
+export async function fetchAllFormalRoles(options?: {
+  signal?: AbortSignal;
+  includeTemplates?: boolean;
+}): Promise<RolesListPageResponse> {
+  const includeTemplates = options?.includeTemplates ?? false;
+  const collected: Role[] = [];
+  let page = 1;
+  let meta: AdminListPageMeta = { page: 1, pageSize: ADMIN_LIST_PAGE_SIZE, total: 0 };
+
+  for (;;) {
+    const params = new URLSearchParams({
+      page: String(page),
+      includeTemplates: includeTemplates ? "true" : "false"
+    });
+    const data = await apiGet<RolesListPageResponse>(`/api/admin/roles?${params.toString()}`, {
+      signal: options?.signal,
+      displayRead: "sources"
+    });
+    const batch = data.roles ?? [];
+    collected.push(...batch);
+
+    if (!data.page) {
+      meta = { page: 1, pageSize: collected.length || ADMIN_LIST_PAGE_SIZE, total: collected.length };
+      break;
+    }
+
+    meta = data.page;
+    if (collected.length >= meta.total || batch.length === 0) break;
+    const maxPage = Math.max(1, Math.ceil(meta.total / (meta.pageSize || ADMIN_LIST_PAGE_SIZE)));
+    if (page >= maxPage) break;
+    page += 1;
+  }
+
+  return {
+    roles: collected,
+    page: { page: 1, pageSize: collected.length || ADMIN_LIST_PAGE_SIZE, total: meta.total || collected.length }
+  };
+}
+
 export function adminRolesListQueryOptions(input: {
   page: number;
   includeTemplates: boolean;
