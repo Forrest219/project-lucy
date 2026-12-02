@@ -11,8 +11,8 @@
 | 总账 | REQ-0153 |
 | 关联 | [Spec](../../../../specs/lucy-20261201-admin-audit-turns-first-page-spec.md) · [Plan](../../../../plans/lucy-20261201-admin-audit-turns-first-page-plan.md) |
 | 环境 | 本机 Docker **规模档**（`uat:scale-baseline` 退出 0），且默认 7 天窗口内 `inferred_turns ≥ 10_000`。真实前台 Chrome 1920×1080。浏览器耗时与接口耗时分列。AAT-08 含一次已授权 MCP 问数。AAT-02 取证：服务端以 `LUCY_AUDIT_LIST_PROBE_HEADERS=1` 启动时，列表响应携带 `X-Lucy-Audit-Enriched-Turns`（本次请求的事实 enrich 集合大小，须 ≤ 页大小）；UAT 脚本不得 import 服务端内存变量。lean／改默认 24h 才达标 → 不得主张通过 |
-| 测试台 | [INDEX](../../INDEX.md)。最近跑次 [2026-12-01-cursor-aat-r10](runs/2026-12-01-cursor-aat-r10.md) |
-| 结果 | **PASS**（2026-12-01 aat-r10；AAT-01–08 全绿。≠ 功能合同收口；≠ 可上线） |
+| 测试台 | [INDEX](../../INDEX.md)。最近跑次 [2026-12-02-cursor-aat-r13](runs/2026-12-02-cursor-aat-r13.md) |
+| 结果 | **PASS**（2026-12-02 aat-r13；AAT-01–08 全绿。≠ 功能合同收口；≠ 可上线） |
 
 ## 判定
 
@@ -40,4 +40,5 @@
 
 | 跑次 | 结果 | 说明 |
 |---|---|---|
+| [2026-12-02-cursor-aat-r13](runs/2026-12-02-cursor-aat-r13.md) | **PASS** | 规模档；Docker 重建后复验；真实前台 Chrome；AAT-01–08 全绿。登记≠功能合同收口。 |
 | [2026-12-01-cursor-aat-r10](runs/2026-12-01-cursor-aat-r10.md) | **PASS** | 规模档；真实前台 Chrome；AAT-01–08 全绿。登记≠功能合同收口。 |

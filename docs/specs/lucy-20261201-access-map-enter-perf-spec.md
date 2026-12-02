@@ -13,8 +13,8 @@
 | 输出位置 | docs/specs/lucy-20261201-access-map-enter-perf-spec.md |
 | 稳定 ID | REQ-0154 |
 | 台账号 | 无 |
-| 阶段 | S3 |
-| 状态 | S3｜v1.0（2026-12-01）。实现已落地；Docker 已重建。UAT ame-r1 **FAIL**（AME-05 冷启动超预算；其余 AME PASS；真实前台 Chrome）。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 阶段 | S4 |
+| 状态 | S4｜v1.0（2026-12-02）。实现已落地。UAT ame-r2 **PASS**（真实前台 Chrome／scale；AME-01–08 全绿）。≠ 功能合同收口；≠ 可上线 |
 | 授权边界 | 开发授权已发生（2026-12-01「授权开发」），仅限本轮验证范围（代码＋单测；无 Docker 重建／UAT）。UAT 取证与可上线仍未授权 |
 
 ### Changelog

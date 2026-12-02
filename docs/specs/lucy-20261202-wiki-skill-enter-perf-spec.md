@@ -14,7 +14,7 @@
 | 稳定 ID | REQ-0160 |
 | 台账号 | 无 |
 | 阶段 | S3 |
-| 状态 | S3｜实现中（2026-12-02）。实现已落地并过最小相关单测（wiki 89 项、前端 129 项、相邻回归 66 项）＋ webui typecheck／术语／design-system lint 绿；Wiki 同请求单扫探针＋盘面 summaries 缓存＋写／ACL 失效、Skill `CACHE_TTL_MS=60_000`、前端两页 `staleTime: 60_000`。本轮未 Docker 重建；UAT NOT RUN（步骤 6 浏览器取证未做）。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 状态 | S3｜实现中（2026-12-02）。实现已落地并过最小相关单测＋ typecheck／lint；Docker 规模档重建后 UAT **PASS**（[wse-r1](../qa/uat/suites/wiki-skill-enter-perf/runs/2026-12-02-cursor-wse-r1.md)，WSE-01–11）。≠ 功能合同收口；≠ 可上线 |
 | 授权边界 | 开发授权已发生（本轮范围：运行代码＋单测＋typecheck／lint；禁止 Docker 重建／跑 UAT／步骤 6／改导航／删 access·validation 装快） |
 
 ### Changelog
@@ -25,6 +25,7 @@
 | v1.0 | 2026-12-02 委托人明示「授权定稿」；吸收复核 nits（Skill TTL 冻结 60_000、SC-09 与 ACL／上传对齐）。开发授权未获得。 |
 | S3 | 2026-12-02 开发授权发生（本轮范围：代码＋单测＋typecheck／lint）。实现落地：Wiki 单扫＋盘面 summaries 缓存（TTL 60s，写／ACL 路径失效）、Skill TTL=60_000、前端 staleTime=60_000。未 Docker 重建；UAT NOT RUN；≠ 可上线 |
 | S3-r2 | 2026-12-02 二轮 code review 修复：single-flight 合并＋generation 防脏回填（wiki／skills 两缓存）、rename preview 改回写前直扫不读列表缓存、目录删除无条件失效、wiki 缓存容量上限 64；补 upload／move／restore／rename／删目录失效与前端过期重拉单测。未 Docker 重建；UAT NOT RUN；≠ 可上线 |
+| UAT | 2026-12-02 规模档 Docker 重建后 UAT PASS（wse-r1，WSE-01–11）。开发台仍 S3；≠ 功能合同收口；≠ 可上线 |
 
 ## 背景
 

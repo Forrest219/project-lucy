@@ -12,7 +12,7 @@
 | 适用范围 | 终稿。配对 Spec 为 S2。委托人 2026-12-02 明示「授权定稿」；开发授权未获得。不代表可上线 |
 | 输出位置 | docs/plans/lucy-20261202-wiki-skill-enter-perf-plan.md |
 | 稳定 ID | REQ-0160 |
-| 状态 | S3｜v1.0（2026-12-02）。实现已落地（步骤 1–5）并过单测＋typecheck；步骤 6（浏览器／规模档取证）未执行；未 Docker 重建；UAT NOT RUN。≠ 可上线 |
+| 状态 | S3｜v1.0（2026-12-02）。实现已落地（步骤 1–5）；步骤 6 规模档浏览器取证 **UAT PASS**（[wse-r1](../qa/uat/suites/wiki-skill-enter-perf/runs/2026-12-02-cursor-wse-r1.md)）。≠ 功能合同收口；≠ 可上线 |
 | 授权边界 | 开发授权已发生（本轮范围：代码＋单测＋typecheck／lint） |
 | 验收 | SC-01 至 SC-11。测试台未跑 |
 
@@ -98,6 +98,7 @@
 | v0.1 | 2026-12-02 | S1 草稿 Plan；配对 Spec v0.1 |
 | v1.0 | 2026-12-02 | 委托人明示「授权定稿」；Architecture／TTL 与 Spec v1.0 对齐。开发授权未获得 |
 | S3 | 2026-12-02 | 开发授权发生（代码＋单测＋typecheck／lint）。步骤 1–5 已实现并过验证；步骤 6 未执行；未 Docker 重建；UAT NOT RUN |
+| UAT | 2026-12-02 | 步骤 6 完成：规模档 Docker 重建后 UAT PASS（wse-r1，WSE-01–11）。开发台仍 S3；≠ 功能合同收口；≠ 可上线 |
 | S3-r2 | 2026-12-02 | 二轮 code review 修复：single-flight＋generation 防脏回填、rename preview 写前直扫、目录删除无条件失效、缓存容量上限；补失效／single-flight／过期重拉单测（server 96＋前端 131 全绿） |
 
 ## 关联

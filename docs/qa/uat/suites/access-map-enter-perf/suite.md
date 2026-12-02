@@ -11,8 +11,8 @@
 | 总账 | REQ-0154 |
 | 关联 | [Spec](../../../../specs/lucy-20261201-access-map-enter-perf-spec.md) · [Plan](../../../../plans/lucy-20261201-access-map-enter-perf-plan.md) |
 | 环境 | 本机 Docker **规模档**（`uat:scale-baseline` 退出 0）。真实前台 Chrome 1920×1080。浏览器耗时与接口耗时分列。AME-08 含一次已授权 MCP 问数。lean／缩授权面／清规模 Agent 才达标 → 不得主张通过 |
-| 测试台 | [INDEX](../../INDEX.md)。跑次 [2026-12-01-cursor-ame-r1](runs/2026-12-01-cursor-ame-r1.md) |
-| 结果 | **FAIL**（2026-12-01 ame-r1：AME-05 冷启动超预算；AME-01/02/03/04/06/07/08 PASS。真实前台 Chrome。≠ 功能合同收口；≠ 可上线） |
+| 测试台 | [INDEX](../../INDEX.md)。跑次 [2026-12-02-cursor-ame-r2](runs/2026-12-02-cursor-ame-r2.md) |
+| 结果 | **PASS**（2026-12-02 ame-r2：AME-01–08 全绿；真实前台 Chrome／scale。≠ 功能合同收口；≠ 可上线） |
 
 ## 判定
 
@@ -42,4 +42,5 @@
 
 | 跑次 | 判定 | 说明 |
 |---|---|---|
+| [2026-12-02-cursor-ame-r2](runs/2026-12-02-cursor-ame-r2.md) | **PASS** | scale + 真实前台 Chrome。AME-01–08 全绿；暖 p50≈40ms／0 网络；冷 API p50≈1.5s、浏览器 p50≈1.8s |
 | [2026-12-01-cursor-ame-r1](runs/2026-12-01-cursor-ame-r1.md) | **FAIL** | scale + 真实前台 Chrome。暖进入／单飞／载荷／筛选／MCP 绿；AME-05 冷 API p50≈8.1s、浏览器 p50≈9.0s 超 SC-05 |

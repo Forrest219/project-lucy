@@ -11,9 +11,9 @@
 | 总账 | REQ-0150 |
 | 关联 | [Spec](../../../../specs/lucy-20261201-overview-action-required-light-read-spec.md) · [Plan](../../../../plans/lucy-20261201-overview-action-required-light-read-plan.md) |
 | 环境 | 本机 Docker **规模档**（`uat:scale-baseline` 退出 0），且实例待发布文件数 **≥ 200**。真实前台 Chrome 1920×1080。浏览器 `primaryReady` 与接口耗时分列。OAL-07 含一次已授权 MCP 问数。lean、pending＜200、腾讯云小数据不能主张通过 |
-| 测试台 | [INDEX](../../INDEX.md)。跑次 [2026-12-01-cursor-oal-r1](runs/2026-12-01-cursor-oal-r1.md) |
+| 测试台 | [INDEX](../../INDEX.md)。跑次 [2026-12-02-cursor-oal-r2](runs/2026-12-02-cursor-oal-r2.md) · [2026-12-01-cursor-oal-r1](runs/2026-12-01-cursor-oal-r1.md) |
 | 定稿 | 委托人 2026-12-01 定稿套件；2026-12-02 Spec v1.2 收口后本 suite 升 v0.3（绝对 ≤100ms 外挂 REQ-0156） |
-| 结果 | **PASS**（v0.3／Spec v1.2：r1 证据关闭 OAL-01–07；绝对 ≤100ms 外挂 REQ-0156。开发台 **S5**。≠ 可上线） |
+| 结果 | **PASS**（v0.3／Spec v1.2：r2 重建复验关闭 OAL-01–07；绝对 ≤100ms 外挂 REQ-0156。开发台 **S5**。≠ 可上线） |
 
 ## 判定
 
@@ -49,4 +49,5 @@
 
 | 跑次 | 结果 | 说明 |
 |---|---|---|
+| [2026-12-02-cursor-oal-r2](runs/2026-12-02-cursor-oal-r2.md) | **PASS** | 重建后复验；pending=540；primaryReady p50≈241ms；spy＋166B；apiMs p50≈21.5ms 观测 |
 | [2026-12-01-cursor-oal-r1](runs/2026-12-01-cursor-oal-r1.md) | **PASS**（按 Spec v1.2／suite v0.3 重判） | 规模档 pending=540；primaryReady p50≈254ms；spy＋166B 形态过；apiMs≈101ms 观测外挂 REQ-0156 |

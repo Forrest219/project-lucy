@@ -13,7 +13,7 @@
 | 环境 | 本机 Docker **规模档**（`uat:scale-baseline` 退出 0），且待发布文件数 **≥ 200**（基线约 540）。真实前台 Chrome 1920×1080。浏览器与接口耗时分列。PCS-06 含一次已授权 MCP 问数。lean／pending＜200 不得主张通过 |
 | 测试台 | [INDEX](../../INDEX.md) |
 | 定稿 | 委托人 2026-12-02 定稿套件；Spec／Plan **v1.0.1 定稿实施基线**；明示「授权优化」 |
-| 结果 | **NOT RUN**（登记 ≠ 执行。开发台 **S3** 优化已授权。≠ 功能合同收口；≠ UAT PASS；≠ 可上线） |
+| 结果 | **PASS**（[pcs-r1](runs/2026-12-02-cursor-pcs-r1.md)：PCS-01–07 关闭；规模档 pending=541；真实前台 Chrome；热 quiet p50=18.2ms。开发台仍 **S3**。≠ 功能合同收口；≠ 可上线） |
 
 ## 判定
 
@@ -40,4 +40,4 @@
 
 | 跑次 | 结果 | 说明 |
 |---|---|---|
-| — | **NOT RUN** | 等待实现后首跑 |
+| [2026-12-02-cursor-pcs-r1](runs/2026-12-02-cursor-pcs-r1.md) | **PASS** | 规模档；pending=541；浏览器 overview＋workbench；API 冷／热分列；MCP 问数；单测 16/16 |

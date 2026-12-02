@@ -12,9 +12,9 @@
 | 适用范围 | 配对 Spec **v1.5 修订稿**。不代表可上线 |
 | 输出位置 | docs/plans/lucy-20261201-role-detail-overview-light-read-plan.md |
 | 稳定 ID | REQ-0151 |
-| 状态 | S4｜v1.5。委托人 2026-12-02 明示授权开发。步骤 8（双 rAF 门闩）、8b（mcp-tools 推迟 tools tab）、9（`role-context-access-skeleton` 固定占位骨架）、10（方案 a：`loadEnrichmentSnapshot` mtime 检活快照＋写路径显式失效）已实现；新增 `server/__tests__/enrichment-snapshot.test.ts`，既有单测＋typecheck＋design-system lint 过（见证据）。步骤 11 未做（可选）。步骤 12 UAT 未跑。≠ 定稿；≠ UAT PASS；≠ 可上线 |
-| 授权边界 | 配对 Spec 为 S4｜v1.5。开发授权已获得（2026-12-02 委托人明示，限运行代码＋单测＋lint＋CR；未 Docker 重建、未浏览器取证）。UAT 取证与可上线仍未授权 |
-| 验收 | SC-01 至 SC-09（v1.5）。r1 旧合同 FAIL ≠ v1.5 通过 |
+| 状态 | S4｜v1.5。步骤 8–10 已实现。步骤 12 UAT r2（2026-12-02）**FAIL**（ROL-08）。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 授权边界 | 配对 Spec 为 S4｜v1.5。开发授权已获得；Docker 重建＋浏览器 UAT r2 已执行。收口与可上线仍未授权 |
+| 验收 | SC-01 至 SC-09（v1.5）。测试台 r2 **FAIL**（见 [rol-r2](../qa/uat/suites/role-overview-light/runs/2026-12-02-cursor-rol-r2.md)） |
 
 ## 目标
 

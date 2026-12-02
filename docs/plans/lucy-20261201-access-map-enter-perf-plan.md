@@ -12,9 +12,9 @@
 | 适用范围 | 终稿。配对 Spec 为 S3（实现中）。开发授权已发生（2026-12-01）；不代表可上线 |
 | 输出位置 | docs/plans/lucy-20261201-access-map-enter-perf-plan.md |
 | 稳定 ID | REQ-0154 |
-| 状态 | S3｜v1.0 实现中（2026-12-01 委托人明示「授权开发」）。本轮完成步骤 1–4（代码＋单测 9/9 绿）；未 Docker 重建、未跑 UAT，步骤 5 浏览器验证未做。≠ 可上线 |
-| 授权边界 | 开发授权已发生（2026-12-01「授权开发」），仅限本轮验证范围（代码＋单测；无 Docker 重建／UAT）。UAT 取证与可上线仍未授权 |
-| 验收 | SC-01 至 SC-08。测试台未跑 |
+| 状态 | S4｜v1.0（2026-12-02）。实现已落地；UAT ame-r2 **PASS**（真实前台 Chrome）。≠ 可上线 |
+| 授权边界 | 开发授权已发生；UAT 已跑过。可上线仍未授权 |
+| 验收 | SC-01 至 SC-08。测试台 ame-r2 **PASS** |
 
 > **For agentic workers（开发授权之后）:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development（推荐）或 executing-plans。未获开发授权不得执行下列改代码步骤。
 

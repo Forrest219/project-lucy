@@ -12,7 +12,7 @@
 | 关联 | [Spec](../../../../specs/lucy-20261202-wiki-skill-enter-perf-spec.md) v1.0 · [Plan](../../../../plans/lucy-20261202-wiki-skill-enter-perf-plan.md) v1.0 |
 | 环境 | 本机 Docker **规模档**（`uat:scale-baseline` 退出 0），且 **Wiki≥300、Skill≥100**。真实前台 Chrome 1920×1080。浏览器耗时与接口耗时分列。**两页联合取证**（`/wiki`＋`/skills`）。WSE-11 含已授权 MCP 问数＋可见 Wiki／Skill 读。WSE-02／04 若走「未发请求」须 Network 导出／录屏。lean／删资产冒充变快不得 PASS |
 | 测试台 | [INDEX](../../INDEX.md) |
-| 结果 | **NOT RUN**（套件 v1.0／Spec v1.0 定稿。开发台 **S2**。登记≠执行。开发授权未获得。≠ 功能合同收口；≠ 可上线） |
+| 结果 | **PASS**（[2026-12-02-cursor-wse-r1](runs/2026-12-02-cursor-wse-r1.md)：规模档 Wiki 502／Skill 127；真实前台 Playwright 1920×1080；WSE-01–11 全绿；`gitSha=367827b8`／dirty。开发台仍 **S3**。≠ 功能合同收口；≠ 可上线） |
 
 ## 判定
 
@@ -60,4 +60,4 @@
 
 | 跑次 | 判定 | 说明 |
 |---|---|---|
-| — | NOT RUN | 套件已登记；尚未执行 |
+| [2026-12-02-cursor-wse-r1](runs/2026-12-02-cursor-wse-r1.md) | **PASS** | 规模档；浏览器＋API 分列；WSE-01–11 全绿；证据目录 `runs/20261202-wse-r1/` |
