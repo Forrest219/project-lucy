@@ -1,14 +1,40 @@
 # Changelog
 
-All notable user-visible changes to Lucy ship here. Versions follow `<major>.<minor>.<patch>`; the current development line is `0.35.0` (`lucy-v0.35`); the last tagged release is `v0.30.0` (tag `v0.30.0` @ `fd2074fd`).
+All notable user-visible changes to Lucy ship here. Versions follow `<major>.<minor>.<patch>`; the current development line after this release continues on `lucy-v0.40`; the last tagged release candidate in this document is prepared as `0.35.0` from `lucy-v0.35`.
 
 > Conventions: `**Breaking**` = action required on upgrade; `**Deprecated**` = still works, will be removed; `**Added**` / `**Changed**` / `**Fixed**` are self-describing.
 
 ---
 
-## Unreleased — 0.35.0
+## 0.35.0
 
-产品线 `lucy-v0.35`／`VERSION=0.35.0` 开发中捕捉。上一已 tag 产品版本见 `## 0.30.0`／`docs/releases/v0.30.0.json`（scoped Git；无客户交付包）。本线切号后的条目在此累积；**未**开 `v0.35.0` 正式 tag；合入 ≠ 可上线。
+Scoped Git release candidate from product line `lucy-v0.35`／`VERSION=0.35.0`（相对 tag `v0.30.0` @ `fd2074fd`）。对外叙事见 `docs/releases/v0.35.0-user-facing.md`；升级注意见 `docs/releases/drafts/0.35.0-upgrade-notes.md`；台账见 `docs/releases/v0.35.0.json`。**无**客户交付包；**≠** 可上线；**≠** `productionReady`。
+
+### Breaking
+- **REQ-0145 治理名单强制分页**：`GET /api/admin/agents|tokens|roles|row-policy/views/tables|ops-steps` 固定 `pageSize=50`；不传参只返回第 1 页；`pageSize≠50` → 400 带迁移指引。
+
+### Added
+- **REQ-0119 自助 Python／Java MCP 接入**：帮助中心／手册补齐数据接入路径。
+- **REQ-0147／0148 语义发布问数面**：正式发布后问数面装载结算；`SEMANTIC_EXECUTION_STALE` 源级拦截；双芯片状态面（S5 收口）。
+- **REQ-0142 敏感前缀／未范围元数据门闩**：取消硬编码敏感前缀，未范围元数据访问有硬门。
+- **REQ-030-099 MCP 问询性能门禁**：PR／发版链路正式化 MCP 问询性能基准门。
+- **REQ-0166／0167 Live tables 冷读与发现开关**：冷读路径与 WebUI discovery 开关。
+- **REQ-0162 批量上表写入韧性**：大目录批量上表写路径硬化。
+
+### Changed
+- **管理面进入性能**：访问日志第一页（REQ-0153）、访问关系图进入（REQ-0154）、角色详情概览轻读（REQ-0151）、系统概览待办轻读（REQ-0150）、启用表范围进入（REQ-0158）、Wiki／Skill 进入（REQ-0160）、使用概况进入（REQ-0159）、发布内容扫描热路径（REQ-0156）等读路径收敛。
+- **REQ-0141／P1-75 写窗与大目录降级读**：角色保存窗口治理读由 503 改为 200+`X-Lucy-Display-State`（`pending`／`stale`）；大目录页面降级读优先于白屏。
+- **REQ-0143 授权写保活**：授权写路径保持响应；WebUI stall 可恢复（parent 监督 WebUI 替换）。
+- **客户镜像瘦身**：交付镜像排除 `docs/qa` UAT 膨胀物。
+
+### Fixed
+- **REQ-0163 Role picker 分页**：正式角色选择器翻页收口到 S5。
+- **react-router ≥7.18.7**：修复 GHSA high（SSR DoS／turbo-stream prototype pollution）以通过 Required `npm audit`。
+- **entrypoint 契约**：与 `lucy_supervise_webui_and_ktx` 对齐，Required `k8s-static`／drain PID 归属测试跟随。
+
+### Notes
+- 范围单：`docs/releases/v0.35.0-scope.md`。继承阻断项（P0-6／P0-7／P0-B、P1-83 等）**不进**本版主张。
+- Hotfix 只从 tag `v0.35.0` 切；后续产品线在 `lucy-v0.40`。
 
 ---
 
