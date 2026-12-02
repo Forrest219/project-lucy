@@ -4,12 +4,12 @@
 |---|---|
 | 文档名称 | Python／Java 程序化查数 |
 | 文档类型 | Other |
-| 版本 | 1.1.0 |
-| 撰写日期 | 2026-12-01 |
-| 撰写人 | Cursor |
+| 版本 | 1.3.0 |
+| 撰写日期 | 2026-12-02 |
+| 撰写人 | Codex |
 | 委托人 | xingchen |
 | 基于材料 | REQ-0119；REQ-0124；mcp-reference.html；本机 demo MCP 实查（demo-mysql.superstore_orders） |
-| 适用范围 | 用 Python／Java 经 MCP HTTP 消费 Lucy 数据的集成开发者 |
+| 适用范围 | 用 Python／Java 经 MCP HTTP 查数的集成开发者与 Lucy 运维 |
 | 输出位置 | docs/user-guide/integration-mcp-python-java.html |
 -->
 <html lang="zh-CN">
@@ -114,7 +114,7 @@ Mcp-Session-Id: &lt;from initialize response header&gt;   # 握手后每次必�
     "clientInfo": { "name": "lucy-integration-ref", "version": "0.35.0" }
   }
 }</pre>
-      <p>从响应头读取 <code class="notranslate" translate="no">Mcp-Session-Id</code>，再发通知：</p>
+      <p>从响应头读取 <code class="notranslate" translate="no">Mcp-Session-Id</code>，并记下 <code class="notranslate" translate="no">result.protocolVersion</code>。后续请求发送会话 ID 和 <code class="notranslate" translate="no">MCP-Protocol-Version</code>。初始化通知省略 <code class="notranslate" translate="no">id</code>，Lucy 接收后返回空的 <code class="notranslate" translate="no">HTTP 202</code>：</p>
       <pre class="notranslate" translate="no">{
   "jsonrpc": "2.0",
   "method": "notifications/initialized"
@@ -220,36 +220,36 @@ Mcp-Session-Id: &lt;from initialize response header&gt;   # 握手后每次必�
         <li><strong>没有</strong>原生 <code class="notranslate" translate="no">offset</code>／游标分页。需要更多行时：按时间窗或主键区间改 <code class="notranslate" translate="no">filters</code> 手动分片，客户端合并。</li>
         <li>大明细还受响应体积／内存背压约束；遇到 <code class="notranslate" translate="no">response_too_large</code>／<code class="notranslate" translate="no">memory_pressure</code> 必须缩小 <code class="notranslate" translate="no">limit</code> 或改过滤，禁止原样重打。</li>
       </ul>
-      <p>分片过滤示例（按订单日）：</p>
-      <pre class="notranslate" translate="no">{
-  "connectionId": "demo-mysql",
-  "dimensions": [
-    { "field": "superstore_orders.order_id" },
-    { "field": "superstore_orders.sales" }
-  ],
-  "filters": [
-    { "field": "superstore_orders.order_date", "op": "gte", "value": "2019-01-01" },
-    { "field": "superstore_orders.order_date", "op": "lt", "value": "2019-02-01" }
-  ],
-  "segments": ["superstore_orders.active_rows"],
-  "limit": 1000
-}</pre>
+      <p>下载 <a href="integration-mcp-shards.json" download><code class="notranslate" translate="no">integration-mcp-shards.json</code></a>。示例按唯一整数订单行键 <code class="notranslate" translate="no">row_id</code> 分成四段，每段使用左闭右开的区间并按行键升序。单表和跨表各合并 1,000 行，标准 demo 两种结果的金额总计均为 <code class="notranslate" translate="no">1459476.0953</code>。</p>
+      <pre class="notranslate" translate="no">python3 lucy_mcp_client.py integration-mcp-shards.json --merge
+java -cp "out:$GSON_JAR" com.example.lucy.integration.LucyMcpClient integration-mcp-shards.json --merge</pre>
+      <p>换到自己的数据时，请把 <code class="notranslate" translate="no">rowKeyField</code> 改为可见的唯一整数行键，设置区间、每段宽度、实例行数上限及独立 SQL 得到的 <code class="notranslate" translate="no">expectedRows</code> 和 <code class="notranslate" translate="no">expectedAmount</code>。段宽应不超过实例上限。示例会核对列顺序、每段 <code class="notranslate" translate="no">totalRows</code>、行宽、行键范围及顺序、重复行键和总金额，任何不一致都会退出并报错。</p>
+      <p>在数据库的只读会话中取标准 demo 对照值。换用自己的表时，追加与 Lucy 角色一致的行范围和业务过滤条件。</p>
+      <pre class="notranslate" translate="no">SELECT COUNT(*) AS expectedRows, COALESCE(SUM(sales), 0) AS expectedAmount
+FROM superstore_orders
+WHERE is_deleted = 0 AND row_id &gt;= 1 AND row_id &lt; 1001;</pre>
     </section>
 
     <section>
-      <h2>发放系统间 <span translate="no" class="notranslate">Token</span> 前</h2>
+      <h2 id="operations">Lucy 运维开通与排错</h2>
+      <ol>
+        <li>确认目标连接可用、表已启用，跨表场景已发布关联。为对接系统使用独立角色和 <span translate="no" class="notranslate">Agent</span>，只授权所需连接、表、行范围和工具。四个示例需要 <code class="notranslate" translate="no">lucy_catalog</code> 与 <code class="notranslate" translate="no">lucy_query</code>。</li>
+        <li>确认 <span translate="no" class="notranslate">Agent</span> 为 <code class="notranslate" translate="no">integration</code> 后签发 <span translate="no" class="notranslate">Token</span>。向对方提供 WebUI 显示的完整 <code class="notranslate" translate="no">/mcp</code> 地址、各环境的连接及语义字段，并通过私密渠道交付该系统的 <span translate="no" class="notranslate">Token</span>。</li>
+        <li>用同一个 <span translate="no" class="notranslate">Token</span> 先跑四个场景，再跑分片示例。目录可见和有数据是两项不同的校验。核对授权范围、业务金额及行数后，再让对方按自己的查询参数复跑。</li>
+      </ol>
       <p>未打标的存量 <span translate="no" class="notranslate">Agent</span> 默认为 <code class="notranslate" translate="no">interactive</code>。系统批处理请先打标再签发：</p>
-      <pre class="notranslate" translate="no"># 1) 将目标 Agent 标为 integration（Admin session cookie 按环境替换）
-curl -sS -X PATCH "http://127.0.0.1:55176/api/admin/agents/&lt;agentId&gt;" \
-  -H "content-type: application/json" \
-  -d '{"dryRun":false,"patch":{"workloadClass":"integration"}}'
+      <pre class="notranslate" translate="no"># 1) 设置控制台地址、登录后取得的 Cookie 文件和目标 Agent ID
+agent_url="$LUCY_WEBUI_URL/api/admin/agents/$AGENT_ID"
+version=$(curl -fsS -b "$ADMIN_COOKIE_FILE" "$agent_url" | jq -er '.data.version')
+jq -n --arg version "$version" '{dryRun:false,version:$version,patch:{workloadClass:"integration"}}' |
+  curl -fsS -b "$ADMIN_COOKIE_FILE" -X PATCH "$agent_url" \
+    -H 'Content-Type: application/json' --data-binary @-
 
 # 2) 校验读回
-curl -sS "http://127.0.0.1:55176/api/admin/agents/&lt;agentId&gt;" \
-  | jq '.data.agent.workloadClass'
+curl -fsS -b "$ADMIN_COOKIE_FILE" "$agent_url" | jq -er '.data.agent.workloadClass | select(. == "integration")'
 # 期望："integration"
 
-# 3) 仅在确认非 interactive 后再发 Token</pre>
+# 3) 读回 integration 后再签发 Token</pre>
     </section>
 
     <section>
@@ -260,7 +260,7 @@ curl -sS "http://127.0.0.1:55176/api/admin/agents/&lt;agentId&gt;" \
         </thead>
         <tbody>
           <tr>
-            <td><code class="notranslate" translate="no">query_concurrency_exceeded</code>／<code class="notranslate" translate="no">capacityScope=workload</code></td>
+            <td><code class="notranslate" translate="no">query_concurrency_exceeded</code>／<code class="notranslate" translate="no">question_budget_concurrency_exceeded</code>／<code class="notranslate" translate="no">meta_concurrency_exceeded</code></td>
             <td>按 <code class="notranslate" translate="no">retryAfterMs</code> 退避并加抖动，缩并发后重试</td>
           </tr>
           <tr>
@@ -278,211 +278,232 @@ curl -sS "http://127.0.0.1:55176/api/admin/agents/&lt;agentId&gt;" \
         </tbody>
       </table>
       <div class="callout">
-        推荐团队并发：主档约 10、加压约 20（以实例容量与 UAT 冻结水位为准）。超额立即拒绝，不会无限排队。
+        隔离 Docker 高压复跑的混压主档约 10 个并行请求。该实例为 integration 设置的共享上限是 12 个在途请求，单 <span translate="no" class="notranslate">Token</span>、<span translate="no" class="notranslate">Agent</span> 和连接还受各自容量限制。
       </div>
     </section>
 
     <section>
-      <h2>已验证示例载荷（本机 demo）</h2>
-      <p>以下载荷于 <span translate="no" class="notranslate">2026-12-01</span> 对本机 demo（<code class="notranslate" translate="no">lucyVersion=0.35.0</code>，连接 <code class="notranslate" translate="no">demo-mysql</code>／源 <code class="notranslate" translate="no">superstore_orders</code>）经 <span translate="no" class="notranslate">MCP</span> 实跑通过。换环境时请改 <code class="notranslate" translate="no">connectionId</code> 与字段名。</p>
-
-      <h3>A. 指标分析（带 <code class="notranslate" translate="no">measures</code>）</h3>
-      <pre class="notranslate" translate="no">{
-  "connectionId": "demo-mysql",
-  "measures": [
-    "superstore_orders.total_sales",
-    "superstore_orders.order_count"
-  ],
-  "dimensions": [
-    { "field": "superstore_orders.region" }
-  ],
-  "segments": ["superstore_orders.active_rows"],
-  "order_by": [
-    { "field": "superstore_orders.total_sales", "direction": "desc" }
-  ],
-  "limit": 5
-}</pre>
-      <p>实跑结果摘要（<code class="notranslate" translate="no">totalRows=4</code>）：</p>
-      <pre class="notranslate" translate="no">headers: ["region", "total_sales", "order_count"]
-rows:
-  ["East", "550670.8159", 371]
-  ["Central South", "363958.9831", 232]
-  ["Northeast", "302200.0925", 213]
-  ["Southwest", "242646.2038", 184]</pre>
-
-      <h3>B. 成形明细（可不传业务 <code class="notranslate" translate="no">measures</code>）</h3>
-      <pre class="notranslate" translate="no">{
-  "connectionId": "demo-mysql",
-  "dimensions": [
-    { "field": "superstore_orders.order_id" },
-    { "field": "superstore_orders.customer_name" },
-    { "field": "superstore_orders.sales" }
-  ],
-  "filters": [
-    { "field": "superstore_orders.region", "op": "eq", "value": "East" }
-  ],
-  "segments": ["superstore_orders.active_rows"],
-  "limit": 3
-}</pre>
-      <p>实跑结果摘要（含 grain 投影列；技术列 <code class="notranslate" translate="no">_lucy_detail_count</code> 不是业务度量）：</p>
-      <pre class="notranslate" translate="no">headers: ["row_id", "order_id", "customer_name", "sales", "region", "_lucy_detail_count"]
-rows:
-  [4, "D-10004", "Hao Zhang", "868.6375", "East", 1]
-  [5, "D-10005", "Tao Zhou", "710.7555", "East", 1]
-  [9, "D-10009", "Tao Zheng", "2486.4333", "East", 1]</pre>
+      <h2>四个可复跑的查数场景</h2>
+      <p>下载 <a href="integration-mcp-cases.json" download><code class="notranslate" translate="no">integration-mcp-cases.json</code></a>。两个客户端读取同一份请求参数。使用本机 <code class="notranslate" translate="no">demo-mysql</code> 合成数据时，可用下表核对返回的字段和行数。换到自己的环境时，请替换连接、语义源、字段和筛选条件，并为 <span translate="no" class="notranslate">Agent</span> 授权涉及的表。</p>
+      <table>
+        <thead><tr><th>业务场景</th><th>查询形状</th><th>本机 demo 核对点</th></tr></thead>
+        <tbody>
+          <tr><td>单表汇总</td><td>按区域查询销售总额和去重订单数</td><td>4 个区域。East 销售总额 550670.8159，订单数 371。</td></tr>
+          <tr><td>单表明细</td><td>取 East 前 3 条有效订单明细，省略业务 <code class="notranslate" translate="no">measures</code></td><td>3 个不同的 <code class="notranslate" translate="no">row_id</code>。同时返回订单号、客户名和金额。</td></tr>
+          <tr><td>多表汇总</td><td>按区域和负责人查询销售总额及订单数，使用订单与区域负责人表之间已声明的关联</td><td>4 个区域，各有一名负责人。各区域销售额和订单数与单表汇总一致。</td></tr>
+          <tr><td>多表逐行结果</td><td>用订单行键 <code class="notranslate" translate="no">row_id</code> 分组，返回前 3 条 East 订单、每行销售额和区域负责人</td><td>3 个不同的行键。订单号、金额与单表明细对应，另外返回负责人。</td></tr>
+        </tbody>
+      </table>
+      <p>省略业务 <code class="notranslate" translate="no">measures</code> 的自动行投影以单一语义源为粒度。跨表逐行场景显式给出行键、度量和已声明的关联字段，便于核对关联后行数和金额。</p>
     </section>
 
     <section>
-      <h2><span translate="no" class="notranslate">Python</span> 完整参考客户端（非官方）</h2>
-      <p>标准库即可。把 <code class="notranslate" translate="no">MCP_URL</code>／<code class="notranslate" translate="no">TOKEN</code> 换成你的环境；下方 <code class="notranslate" translate="no">main()</code> 跑的是上一节已验证的指标示例 A。</p>
-      <pre class="notranslate" translate="no"># lucy reference client — NOT an official SDK
+      <h2>运行参考客户端</h2>
+      <p>两个示例都直接通过 <span translate="no" class="notranslate">MCP</span> 读取目录并执行用例文件里的四种查询。为进程提供完整的 <code class="notranslate" translate="no">LUCY_MCP_URL</code>（本机 demo 为 <code class="notranslate" translate="no">http://127.0.0.1:57881/mcp</code>）和 <code class="notranslate" translate="no">LUCY_MCP_TOKEN</code>（已授权的 integration <span translate="no" class="notranslate">Agent</span> <span translate="no" class="notranslate">Token</span>）。</p>
+      <p>查询优先读取 <code class="notranslate" translate="no">result.structuredContent</code>，目录等工具可从 <code class="notranslate" translate="no">result.content</code> 的文本块读取 JSON。<code class="notranslate" translate="no">headers</code> 与 <code class="notranslate" translate="no">rows</code> 是表格结果。<code class="notranslate" translate="no">totalRows</code> 是本次实际返回的行数，分片总数需由客户端累加。金额按十进制字符串解析，订单行键和计数为整数。容量拒绝时示例把 <code class="notranslate" translate="no">reason</code> 和 <code class="notranslate" translate="no">retryAfterMs</code> 交给调用方处理。</p>
+    </section>
+
+    <section>
+      <h2><span translate="no" class="notranslate">Python</span> 参考客户端</h2>
+      <p>仅使用标准库。<a href="lucy_mcp_client.py" download>下载 <code class="notranslate" translate="no">lucy_mcp_client.py</code></a>，保存为 <code class="notranslate" translate="no">lucy_mcp_client.py</code>，运行 <code class="notranslate" translate="no">python3 lucy_mcp_client.py integration-mcp-cases.json</code>。</p>
+      <pre id="python-client" class="notranslate" translate="no"># lucy reference client
+from decimal import Decimal
 import json
-import time
+import os
+import sys
+from pathlib import Path
 import urllib.error
 import urllib.request
 
-MCP_URL = "http://127.0.0.1:57881/mcp"
-TOKEN = "&lt;integration-agent-bearer&gt;"
-
 
 class LucyMcpError(RuntimeError):
-    pass
+    def __init__(self, reason, retry_after_ms=None):
+        super().__init__(reason)
+        self.reason = reason
+        self.retry_after_ms = retry_after_ms
 
 
-def rpc(method, params=None, session_id=None, req_id=1):
-    body = {"jsonrpc": "2.0", "id": req_id, "method": method}
-    if params is not None:
-        body["params"] = params
-    headers = {
-        "Authorization": f"Bearer {TOKEN}",
-        "Content-Type": "application/json",
-        "Accept": "application/json, text/event-stream",
-    }
-    if session_id:
-        headers["Mcp-Session-Id"] = session_id
-    req = urllib.request.Request(
-        MCP_URL, data=json.dumps(body).encode(), headers=headers, method="POST"
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=120) as resp:
-            sid = resp.headers.get("Mcp-Session-Id") or session_id
-            raw = resp.read().decode()
-    except urllib.error.HTTPError as e:
-        if e.code == 404:
-            raise LucyMcpError("upstream_session_required") from e
-        raise
-    # Some gateways may return SSE; strip data: lines if needed.
-    if raw.startswith("event:") or raw.startswith("data:"):
-        chunks = []
-        for line in raw.splitlines():
+def parse_response(response, request_id):
+    if response.headers.get_content_type() == "text/event-stream":
+        data = []
+        for line in response:
+            line = line.decode("utf-8").rstrip("\r\n")
             if line.startswith("data:"):
-                chunks.append(line[5:].strip())
-        raw = "\n".join(chunks) if chunks else raw
-    try:
-        msg = json.loads(raw)
-    except json.JSONDecodeError as e:
-        raise LucyMcpError(f"non-json response: {raw[:200]}") from e
-    if "error" in msg and msg["error"]:
-        raise LucyMcpError(f"jsonrpc error: {msg['error']}")
-    result = msg.get("result")
-    if result is None:
-        raise LucyMcpError(f"unexpected envelope: {msg}")
-    if result.get("isError"):
-        data = result.get("data") or {}
-        reason = data.get("reason") or ""
-        if reason in (
-            "query_concurrency_exceeded",
-            "question_budget_concurrency_exceeded",
-            "meta_concurrency_exceeded",
-        ):
-            time.sleep((data.get("retryAfterMs") or 2000) / 1000.0)
-            raise LucyMcpError(reason)
-        if reason in ("response_too_large", "memory_pressure"):
-            raise LucyMcpError(reason)  # do NOT replay unchanged
-        raise LucyMcpError(reason or "tool_error")
-    return result, sid
+                data.append(line[5:].lstrip(" "))
+            elif not line and data:
+                message = json.loads("\n".join(data))
+                if isinstance(message, dict) and message.get("id") == request_id:
+                    return message
+                data.clear()
+        raise LucyMcpError("missing_rpc_response")
+    return json.load(response)
 
 
-def with_session(fn):
-    sid = None
-    for attempt in range(2):
+def get_payload(result):
+    structured = result.get("structuredContent")
+    if isinstance(structured, dict):
+        return structured
+    texts = [item["text"] for item in result.get("content", [])
+             if item.get("type") == "text" and isinstance(item.get("text"), str)]
+    if len(texts) == 1:
         try:
-            if sid is None:
-                _, sid = rpc(
-                    "initialize",
-                    {
-                        "protocolVersion": "2024-11-05",
-                        "capabilities": {},
-                        "clientInfo": {"name": "lucy-integration-ref", "version": "0.35.0"},
-                    },
-                )
-                rpc("notifications/initialized", session_id=sid)
-            return fn(sid)
-        except LucyMcpError as e:
-            if "upstream_session_required" in str(e) and attempt == 0:
-                sid = None
-                continue
+            payload = json.loads(texts[0])
+            if isinstance(payload, dict):
+                return payload
+        except ValueError:
+            pass
+    raise LucyMcpError("unexpected_tool_payload")
+
+
+class LucyMcpClient:
+    def __init__(self, url, token):
+        self.url = url
+        self.token = token
+        self.session_id = None
+        self.protocol_version = None
+        self.next_id = 1
+
+    def rpc(self, method, params=None, notification=False):
+        body = {"jsonrpc": "2.0", "method": method}
+        if params is not None:
+            body["params"] = params
+        if not notification:
+            body["id"] = self.next_id
+            self.next_id += 1
+        headers = {
+            "Authorization": f"Bearer {self.token}",
+            "Content-Type": "application/json",
+            "Accept": "application/json, text/event-stream",
+        }
+        if self.session_id:
+            headers["Mcp-Session-Id"] = self.session_id
+            headers["MCP-Protocol-Version"] = self.protocol_version
+        request = urllib.request.Request(self.url, data=json.dumps(body).encode(),
+                                         headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                if notification:
+                    if response.status != 202:
+                        raise LucyMcpError(f"unexpected_notification_status_{response.status}")
+                    return None, None
+                session_id = response.headers.get("Mcp-Session-Id")
+                message = parse_response(response, body["id"])
+        except urllib.error.HTTPError as error:
+            if error.code == 404 and self.session_id:
+                raise LucyMcpError("upstream_session_required") from error
+            raise LucyMcpError(f"http_{error.code}") from error
+        except ValueError as error:
+            raise LucyMcpError("invalid_rpc_response") from error
+
+        if (not isinstance(message, dict) or message.get("jsonrpc") != "2.0"
+                or message.get("id") != body["id"]):
+            raise LucyMcpError("unexpected_rpc_response")
+        error = message.get("error")
+        result = message.get("result")
+        if isinstance(error, dict) or (isinstance(result, dict) and result.get("isError") is True):
+            error_envelope = error if isinstance(error, dict) else result
+            data = error_envelope.get("data")
+            data = data if isinstance(data, dict) else {}
+            reason = data.get("reason") or ("rpc_error" if error is not None else "tool_error")
+            raise LucyMcpError(reason, data.get("retryAfterMs"))
+        if not isinstance(result, dict):
+            raise LucyMcpError("missing_rpc_result")
+        return result, session_id
+
+    def open_session(self):
+        result, session_id = self.rpc("initialize", {
+            "protocolVersion": "2024-11-05",
+            "capabilities": {},
+            "clientInfo": {"name": "lucy-python-reference", "version": "0.35.0"},
+        })
+        protocol_version = result.get("protocolVersion")
+        if not session_id or not isinstance(protocol_version, str) or not protocol_version:
+            raise LucyMcpError("missing_session_or_protocol_version")
+        self.session_id = session_id
+        self.protocol_version = protocol_version
+        try:
+            self.rpc("notifications/initialized", notification=True)
+        except Exception:
+            self.session_id = self.protocol_version = None
             raise
 
+    def call_tool(self, name, arguments):
+        # Replay the read once if Lucy reports an expired or unknown session.
+        if not self.session_id:
+            self.open_session()
+        params = {"name": name, "arguments": arguments}
+        try:
+            result, _ = self.rpc("tools/call", params)
+        except LucyMcpError as error:
+            if error.reason != "upstream_session_required":
+                raise
+            self.session_id = self.protocol_version = None
+            self.open_session()
+            result, _ = self.rpc("tools/call", params)
+        return get_payload(result)
 
-def tools_call(sid, name, arguments, req_id=2):
-    result, _ = rpc(
-        "tools/call",
-        {"name": name, "arguments": arguments},
-        session_id=sid,
-        req_id=req_id,
-    )
-    return result
+    def query(self, arguments):
+        payload = self.call_tool("lucy_query", arguments)
+        if not isinstance(payload.get("headers"), list) or not isinstance(payload.get("rows"), list):
+            raise LucyMcpError("missing_tabular_result")
+        return payload
 
 
-def parse_tool_rows(tool_result):
-    """Extract tabular payload from tools/call result content."""
-    content = tool_result.get("content") or []
-    texts = [
-        c.get("text", "")
-        for c in content
-        if isinstance(c, dict) and c.get("type") == "text"
-    ]
-    blob = "\n".join(texts).strip() or json.dumps(tool_result)
-    try:
-        return json.loads(blob)
-    except json.JSONDecodeError:
-        return {"raw": blob}
+def merge(client, config, case):
+    start = config["startInclusive"]
+    end = config["endExclusive"]
+    window = config["window"]
+    limit = config["limit"]
+    if not start &lt; end or not 0 &lt; window &lt;= limit:
+        raise ValueError("invalid shard bounds")
+    field = config["rowKeyField"]
+    key_column = field.rsplit(".", 1)[-1]
+    template = case["query"]
+    headers, merged, previous = None, [], None
+    amount = Decimal(0)
+    for low in range(start, end, window):
+        high = min(low + window, end)
+        filters = [*template.get("filters", []),
+                   {"field": field, "op": "gte", "value": low},
+                   {"field": field, "op": "lt", "value": high}]
+        shard = client.query({**template, "filters": filters, "limit": limit,
+                              "order_by": [{"field": field, "direction": "asc"}]})
+        if headers is None:
+            headers = shard["headers"]
+        rows = shard["rows"]
+        count = shard.get("totalRows")
+        if shard["headers"] != headers or type(count) is not int or count != len(rows):
+            raise LucyMcpError("inconsistent_shard_result")
+        key_index, amount_index = headers.index(key_column), headers.index(case["amountColumn"])
+        for row in rows:
+            if len(row) != len(headers):
+                raise LucyMcpError("unexpected_row_width")
+            key, value = row[key_index], row[amount_index]
+            if type(key) is not int or not low &lt;= key &lt; high or (previous is not None and key &lt;= previous):
+                raise LucyMcpError("invalid_or_duplicate_shard_key")
+            if type(value) is not str:
+                raise LucyMcpError("unexpected_amount_type")
+            value = Decimal(value)
+            if not value.is_finite():
+                raise LucyMcpError("unexpected_amount_value")
+            previous = key
+            amount += value
+        merged.extend(rows)
+    if len(merged) != config["expectedRows"] or amount != Decimal(config["expectedAmount"]):
+        raise LucyMcpError("merged_result_differs_from_expected")
+    return {"headers": headers, "rows": merged, "totalRows": len(merged), "amountTotal": str(amount)}
 
 
 def main():
-    def run(sid):
-        catalog = parse_tool_rows(tools_call(sid, "lucy_catalog", {}, req_id=2))
-        print("connections:", catalog.get("connections"))
-        query = parse_tool_rows(
-            tools_call(
-                sid,
-                "lucy_query",
-                {
-                    "connectionId": "demo-mysql",
-                    "measures": [
-                        "superstore_orders.total_sales",
-                        "superstore_orders.order_count",
-                    ],
-                    "dimensions": [{"field": "superstore_orders.region"}],
-                    "segments": ["superstore_orders.active_rows"],
-                    "order_by": [
-                        {
-                            "field": "superstore_orders.total_sales",
-                            "direction": "desc",
-                        }
-                    ],
-                    "limit": 5,
-                },
-                req_id=3,
-            )
-        )
-        print("headers:", query.get("headers"))
-        print("rows:", query.get("rows"))
-        print("totalRows:", query.get("totalRows"))
-        return query
-
-    with_session(run)
+    client = LucyMcpClient(os.environ["LUCY_MCP_URL"], os.environ["LUCY_MCP_TOKEN"])
+    cases = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    catalog = client.call_tool("lucy_catalog", {})
+    if len(sys.argv) &gt; 2 and sys.argv[2] == "--merge":
+        queries = {name: merge(client, cases, case) for name, case in cases["cases"].items()}
+    else:
+        queries = {name: client.query(arguments) for name, arguments in cases.items()}
+    print(json.dumps({"catalog": catalog, "queries": queries},
+                     ensure_ascii=False))
 
 
 if __name__ == "__main__":
@@ -490,135 +511,355 @@ if __name__ == "__main__":
     </section>
 
     <section>
-      <h2><span translate="no" class="notranslate">Java</span> 参考客户端（非官方）</h2>
-      <p>使用 <span translate="no" class="notranslate">Java 11+</span> 标准 <code class="notranslate" translate="no">HttpClient</code>。须有正式 <code class="notranslate" translate="no">package</code>；进程内共享同一个线程安全的 <code class="notranslate" translate="no">HttpClient</code>。下面给出可编译骨架，含 <code class="notranslate" translate="no">initialize</code> 与 <code class="notranslate" translate="no">tools/call</code>；生产代码请用 <span translate="no" class="notranslate">JSON</span> 库解析 <code class="notranslate" translate="no">isError</code>／<code class="notranslate" translate="no">retryAfterMs</code>。</p>
-      <pre class="notranslate" translate="no">package com.example.lucy.integration; // formal package required
+      <h2><span translate="no" class="notranslate">Java</span> 参考客户端</h2>
+      <p>使用 <span translate="no" class="notranslate">Java 11+</span> 的 <code class="notranslate" translate="no">HttpClient</code> 和 <code class="notranslate" translate="no">com.google.code.gson:gson:2.13.2</code>。<a href="LucyMcpClient.java" download>下载 <code class="notranslate" translate="no">LucyMcpClient.java</code></a>，然后把 <code class="notranslate" translate="no">GSON_JAR</code> 指向对应的 JAR 文件。</p>
+      <pre class="notranslate" translate="no">javac --release 11 -cp "$GSON_JAR" -d out LucyMcpClient.java
+java -cp "out:$GSON_JAR" com.example.lucy.integration.LucyMcpClient integration-mcp-cases.json</pre>
+      <pre id="java-client" class="notranslate" translate="no">package com.example.lucy.integration;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.math.BigDecimal;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.locks.ReentrantLock;
 
-/** Reference client — NOT an official SDK. */
 public final class LucyMcpClient {
+  public static final class McpException extends IOException {
+    public final String reason;
+    public final Long retryAfterMs;
+
+    McpException(String reason, Long retryAfterMs) {
+      super(reason);
+      this.reason = reason;
+      this.retryAfterMs = retryAfterMs;
+    }
+  }
+
   private final HttpClient http = HttpClient.newBuilder()
-      .connectTimeout(Duration.ofSeconds(10))
-      .build(); // thread-safe shared client
-  private final ReentrantLock sessionLock = new ReentrantLock();
-  private final AtomicInteger nextId = new AtomicInteger(1);
-  private final String mcpUrl;
+      .connectTimeout(Duration.ofSeconds(10)).build();
+  private final URI endpoint;
   private final String token;
+  private int nextId = 1;
   private String sessionId;
+  private String protocolVersion;
 
-  public LucyMcpClient(String mcpUrl, String token) {
-    this.mcpUrl = Objects.requireNonNull(mcpUrl);
-    this.token = Objects.requireNonNull(token);
+  public LucyMcpClient(String url, String token) {
+    this.endpoint = URI.create(Objects.requireNonNull(url, "LUCY_MCP_URL"));
+    this.token = Objects.requireNonNull(token, "LUCY_MCP_TOKEN");
   }
 
-  public String lucyCatalog() throws Exception {
-    return callTool("lucy_catalog", "{}");
+  private static JsonObject object(JsonElement value) {
+    return value != null &amp;&amp; value.isJsonObject() ? value.getAsJsonObject() : null;
   }
 
-  /** Example A: regional sales aggregate (limit &lt;= 1000). */
-  public String queryRegionalSales() throws Exception {
-    String args = "{"
-        + "\"connectionId\":\"demo-mysql\","
-        + "\"measures\":[\"superstore_orders.total_sales\",\"superstore_orders.order_count\"],"
-        + "\"dimensions\":[{\"field\":\"superstore_orders.region\"}],"
-        + "\"segments\":[\"superstore_orders.active_rows\"],"
-        + "\"order_by\":[{\"field\":\"superstore_orders.total_sales\",\"direction\":\"desc\"}],"
-        + "\"limit\":5"
-        + "}";
-    return callTool("lucy_query", args);
+  private static String string(JsonObject object, String key, String fallback) {
+    JsonElement value = object == null ? null : object.get(key);
+    return value != null &amp;&amp; value.isJsonPrimitive() &amp;&amp; value.getAsJsonPrimitive().isString()
+        ? value.getAsString() : fallback;
   }
 
-  /** Example B: detail rows without business measures. */
-  public String queryEastDetail() throws Exception {
-    String args = "{"
-        + "\"connectionId\":\"demo-mysql\","
-        + "\"dimensions\":["
-        + "{\"field\":\"superstore_orders.order_id\"},"
-        + "{\"field\":\"superstore_orders.customer_name\"},"
-        + "{\"field\":\"superstore_orders.sales\"}"
-        + "],"
-        + "\"filters\":[{\"field\":\"superstore_orders.region\",\"op\":\"eq\",\"value\":\"East\"}],"
-        + "\"segments\":[\"superstore_orders.active_rows\"],"
-        + "\"limit\":3"
-        + "}";
-    return callTool("lucy_query", args);
-  }
-
-  public String callTool(String name, String argumentsJson) throws Exception {
-    sessionLock.lock();
-    try {
-      ensureSession();
-      int id = nextId.getAndIncrement();
-      String body = "{\"jsonrpc\":\"2.0\",\"id\":" + id
-          + ",\"method\":\"tools/call\",\"params\":{"
-          + "\"name\":\"" + name + "\",\"arguments\":" + argumentsJson + "}}";
-      return postJsonRpc(body);
-    } finally {
-      sessionLock.unlock();
+  private static JsonObject readMessage(BufferedReader reader, String contentType, int id)
+      throws IOException {
+    if (!contentType.startsWith("text/event-stream")) {
+      return object(JsonParser.parseReader(reader));
     }
-  }
-
-  private void ensureSession() throws Exception {
-    if (sessionId != null) {
-      return;
+    List&lt;String&gt; data = new ArrayList&lt;&gt;();
+    String line;
+    while ((line = reader.readLine()) != null) {
+      if (line.startsWith("data:")) {
+        data.add(line.substring(5).replaceFirst("^ ", ""));
+      } else if (line.isEmpty() &amp;&amp; !data.isEmpty()) {
+        JsonObject message = object(JsonParser.parseString(String.join("\n", data)));
+        if (message != null &amp;&amp; matchesId(message, id)) {
+          return message;
+        }
+        data.clear();
+      }
     }
-    int id = nextId.getAndIncrement();
-    postJsonRpc(
-        "{\"jsonrpc\":\"2.0\",\"id\":" + id + ",\"method\":\"initialize\",\"params\":{"
-            + "\"protocolVersion\":\"2024-11-05\",\"capabilities\":{},"
-            + "\"clientInfo\":{\"name\":\"lucy-integration-ref\",\"version\":\"0.35.0\"}}}");
-    postJsonRpc("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}");
+    throw new McpException("missing_rpc_response", null);
   }
 
-  private String postJsonRpc(String body) throws Exception {
-    HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(mcpUrl))
-        .timeout(Duration.ofSeconds(120))
+  private static boolean matchesId(JsonObject message, int id) {
+    JsonElement value = message.get("id");
+    return value != null &amp;&amp; value.isJsonPrimitive() &amp;&amp; value.getAsJsonPrimitive().isNumber()
+        &amp;&amp; Integer.toString(id).equals(value.getAsString());
+  }
+
+  private JsonObject rpc(String method, JsonObject params, boolean notification)
+      throws IOException, InterruptedException {
+    JsonObject body = new JsonObject();
+    body.addProperty("jsonrpc", "2.0");
+    body.addProperty("method", method);
+    if (params != null) {
+      body.add("params", params);
+    }
+    int id = nextId;
+    if (!notification) {
+      body.addProperty("id", nextId++);
+    }
+    HttpRequest.Builder request = HttpRequest.newBuilder(endpoint)
+        .timeout(Duration.ofSeconds(30))
         .header("Authorization", "Bearer " + token)
         .header("Content-Type", "application/json")
         .header("Accept", "application/json, text/event-stream")
-        .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8));
+        .POST(HttpRequest.BodyPublishers.ofString(body.toString()));
     if (sessionId != null) {
-      b.header("Mcp-Session-Id", sessionId);
+      request.header("Mcp-Session-Id", sessionId);
+      request.header("MCP-Protocol-Version", protocolVersion);
     }
-    HttpResponse&lt;String&gt; resp = http.send(b.build(), HttpResponse.BodyHandlers.ofString());
-    if (resp.statusCode() == 404) {
+
+    HttpResponse&lt;InputStream&gt; response = http.send(request.build(), HttpResponse.BodyHandlers.ofInputStream());
+    try (BufferedReader reader = new BufferedReader(new InputStreamReader(response.body(), StandardCharsets.UTF_8))) {
+      if (response.statusCode() == 404 &amp;&amp; sessionId != null) {
+        throw new McpException("upstream_session_required", null);
+      }
+      if (notification &amp;&amp; response.statusCode() == 202) {
+        return null;
+      }
+      if (notification || response.statusCode() != 200) {
+        throw new McpException("http_" + response.statusCode(), null);
+      }
+
+      JsonObject message = readMessage(reader, response.headers().firstValue("Content-Type").orElse(""), id);
+      if (message == null || !"2.0".equals(string(message, "jsonrpc", "")) || !matchesId(message, id)) {
+        throw new McpException("unexpected_rpc_response", null);
+      }
+      JsonObject error = object(message.get("error"));
+      JsonObject result = object(message.get("result"));
+      if (error != null || (result != null &amp;&amp; result.has("isError") &amp;&amp; result.get("isError").getAsBoolean())) {
+        JsonObject failure = error == null ? result : error;
+        JsonObject data = object(failure.get("data"));
+        JsonElement delay = data == null ? null : data.get("retryAfterMs");
+        throw new McpException(string(data, "reason", error == null ? "tool_error" : "rpc_error"),
+            delay != null &amp;&amp; delay.isJsonPrimitive() &amp;&amp; delay.getAsJsonPrimitive().isNumber()
+                ? delay.getAsLong() : null);
+      }
+      if (result == null) {
+        throw new McpException("missing_rpc_result", null);
+      }
+      if ("initialize".equals(method)) {
+        String newSession = response.headers().firstValue("Mcp-Session-Id").orElse("");
+        String newVersion = string(result, "protocolVersion", "");
+        if (newSession.isEmpty() || newVersion.isEmpty()) {
+          throw new McpException("missing_session_or_protocol_version", null);
+        }
+        sessionId = newSession;
+        protocolVersion = newVersion;
+      }
+      return result;
+    } catch (JsonParseException error) {
+      throw new McpException("invalid_rpc_response", null);
+    }
+  }
+
+  private void openSession() throws IOException, InterruptedException {
+    rpc("initialize", JsonParser.parseString("{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{},"
+        + "\"clientInfo\":{\"name\":\"lucy-java-reference\",\"version\":\"0.35.0\"}}").getAsJsonObject(), false);
+    try {
+      rpc("notifications/initialized", null, true);
+    } catch (IOException | InterruptedException error) {
       sessionId = null;
-      throw new IllegalStateException("upstream_session_required");
+      protocolVersion = null;
+      throw error;
     }
-    resp.headers().firstValue("Mcp-Session-Id").ifPresent(s -&gt; sessionId = s);
-    String raw = resp.body();
-    // TODO: parse JSON-RPC with a real JSON library:
-    // - require result; if isError, read data.reason / retryAfterMs
-    // - never return empty rows on unexpected envelopes
-    // - never blind-replay response_too_large / memory_pressure
-    return raw;
+  }
+
+  private static JsonObject payload(JsonObject result) throws IOException {
+    JsonObject structured = object(result.get("structuredContent"));
+    if (structured != null) {
+      return structured;
+    }
+    JsonElement content = result.get("content");
+    if (content != null &amp;&amp; content.isJsonArray()) {
+      String text = null;
+      for (JsonElement item : content.getAsJsonArray()) {
+        JsonObject block = object(item);
+        if ("text".equals(string(block, "type", ""))) {
+          if (text != null) {
+            throw new McpException("unexpected_tool_payload", null);
+          }
+          text = string(block, "text", "");
+        }
+      }
+      if (text != null) {
+        try {
+          JsonObject parsed = object(JsonParser.parseString(text));
+          if (parsed != null) {
+            return parsed;
+          }
+        } catch (JsonParseException ignored) {
+          // A successful data tool must still return a JSON object.
+        }
+      }
+    }
+    throw new McpException("unexpected_tool_payload", null);
+  }
+
+  public synchronized JsonObject callTool(String name, JsonObject arguments)
+      throws IOException, InterruptedException {
+    if (sessionId == null) {
+      openSession();
+    }
+    JsonObject params = new JsonObject();
+    params.addProperty("name", name);
+    params.add("arguments", arguments);
+    JsonObject result;
+    try {
+      result = rpc("tools/call", params, false);
+    } catch (McpException error) {
+      if (!"upstream_session_required".equals(error.reason)) {
+        throw error;
+      }
+      sessionId = null;
+      protocolVersion = null;
+      openSession();
+      result = rpc("tools/call", params, false);
+    }
+    return payload(result);
+  }
+
+  private JsonObject query(JsonObject arguments) throws IOException, InterruptedException {
+    JsonObject result = callTool("lucy_query", arguments);
+    JsonElement headers = result.get("headers");
+    JsonElement rows = result.get("rows");
+    if (!(headers instanceof JsonArray) || !(rows instanceof JsonArray)) {
+      throw new McpException("missing_tabular_result", null);
+    }
+    return result;
+  }
+
+  private static long integer(JsonElement value) {
+    if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()) {
+      throw new IllegalArgumentException("Expected an integer");
+    }
+    return value.getAsBigDecimal().longValueExact();
+  }
+
+  private static int columnIndex(JsonArray headers, String name) {
+    for (int i = 0; i &lt; headers.size(); i++) {
+      if (name.equals(headers.get(i).getAsString())) return i;
+    }
+    throw new IllegalArgumentException("Missing column: " + name);
+  }
+
+  private JsonObject merge(JsonObject config, JsonObject definition)
+      throws IOException, InterruptedException {
+    long start = integer(config.get("startInclusive"));
+    long end = integer(config.get("endExclusive"));
+    long window = integer(config.get("window"));
+    long limit = integer(config.get("limit"));
+    if (start &gt;= end || window &lt;= 0 || window &gt; limit) {
+      throw new IllegalArgumentException("Invalid shard bounds");
+    }
+    String field = config.get("rowKeyField").getAsString();
+    String keyColumn = field.substring(field.lastIndexOf('.') + 1);
+    JsonObject template = definition.getAsJsonObject("query");
+    JsonArray headers = null;
+    JsonArray merged = new JsonArray();
+    BigDecimal amount = BigDecimal.ZERO;
+    Long previous = null;
+    for (long low = start; low &lt; end;) {
+      long high = low + Math.min(window, end - low);
+      JsonObject arguments = template.deepCopy();
+      JsonArray filters = arguments.has("filters") ? arguments.getAsJsonArray("filters") : new JsonArray();
+      for (String op : List.of("gte", "lt")) {
+        JsonObject filter = new JsonObject();
+        filter.addProperty("field", field);
+        filter.addProperty("op", op);
+        filter.addProperty("value", "gte".equals(op) ? low : high);
+        filters.add(filter);
+      }
+      arguments.add("filters", filters);
+      arguments.addProperty("limit", limit);
+      JsonObject order = new JsonObject();
+      order.addProperty("field", field);
+      order.addProperty("direction", "asc");
+      JsonArray ordering = new JsonArray();
+      ordering.add(order);
+      arguments.add("order_by", ordering);
+      JsonObject shard = query(arguments);
+      if (headers == null) headers = shard.getAsJsonArray("headers");
+      JsonArray rows = shard.getAsJsonArray("rows");
+      if (!headers.equals(shard.getAsJsonArray("headers")) || integer(shard.get("totalRows")) != rows.size()) {
+        throw new McpException("inconsistent_shard_result", null);
+      }
+      int keyIndex = columnIndex(headers, keyColumn);
+      int amountIndex = columnIndex(headers, definition.get("amountColumn").getAsString());
+      for (JsonElement element : rows) {
+        JsonArray row = element.getAsJsonArray();
+        if (row.size() != headers.size()) throw new McpException("unexpected_row_width", null);
+        long key = integer(row.get(keyIndex));
+        JsonElement value = row.get(amountIndex);
+        if (key &lt; low || key &gt;= high || (previous != null &amp;&amp; key &lt;= previous)) {
+          throw new McpException("invalid_or_duplicate_shard_key", null);
+        }
+        if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) {
+          throw new McpException("unexpected_amount_type", null);
+        }
+        previous = key;
+        amount = amount.add(new BigDecimal(value.getAsString()));
+        merged.add(row);
+      }
+      low = high;
+    }
+    if (merged.size() != integer(config.get("expectedRows"))
+        || amount.compareTo(new BigDecimal(config.get("expectedAmount").getAsString())) != 0) {
+      throw new McpException("merged_result_differs_from_expected", null);
+    }
+    JsonObject result = new JsonObject();
+    result.add("headers", headers);
+    result.add("rows", merged);
+    result.addProperty("totalRows", merged.size());
+    result.addProperty("amountTotal", amount.toPlainString());
+    return result;
+  }
+
+  public static void main(String[] args) throws Exception {
+    LucyMcpClient client = new LucyMcpClient(System.getenv("LUCY_MCP_URL"), System.getenv("LUCY_MCP_TOKEN"));
+    JsonObject cases = JsonParser.parseString(Files.readString(Path.of(args[0]))).getAsJsonObject();
+    JsonObject result = new JsonObject();
+    result.add("catalog", client.callTool("lucy_catalog", new JsonObject()));
+    JsonObject queries = new JsonObject();
+    boolean mergeShards = args.length &gt; 1 &amp;&amp; "--merge".equals(args[1]);
+    JsonObject definitions = mergeShards ? cases.getAsJsonObject("cases") : cases;
+    for (var entry : definitions.entrySet()) {
+      JsonObject definition = entry.getValue().getAsJsonObject();
+      queries.add(entry.getKey(), mergeShards ? client.merge(cases, definition) : client.query(definition));
+    }
+    result.add("queries", queries);
+    System.out.println(result);
   }
 }</pre>
     </section>
 
     <section>
-      <h2>用 Claude Code 验证</h2>
-      <ol>
-        <li>在 WebUI 为已授权 <span translate="no" class="notranslate">Agent</span> 签发 <span translate="no" class="notranslate">Token</span>（系统任务建议 <code class="notranslate" translate="no">workloadClass=integration</code>）。</li>
-        <li>导出到环境变量：<code class="notranslate" translate="no">export LUCY_LOCAL_TOKEN='…'</code>（仓库 <code class="notranslate" translate="no">.mcp.json</code> 已引用该变量）。</li>
-        <li>确认 Public <span translate="no" class="notranslate">MCP</span> 为 <code class="notranslate" translate="no">http://127.0.0.1:57881/mcp</code>（或你的 Advertise 地址）。</li>
-        <li>在仓库根目录运行：</li>
-      </ol>
-      <pre class="notranslate" translate="no">claude -p "先调用 lucy_catalog，再对 demo-mysql 的 superstore_orders 执行：
-1) measures=total_sales+order_count，按 region 聚合，limit=5；
-2) 不传 measures，dimensions=order_id/customer_name/sales，filter region=East，limit=3。
-把 headers、rows、totalRows 原样贴出；不要编造。" \
-  --strict-mcp-config --permission-mode bypassPermissions</pre>
-      <p>期望：两次查询均返回事实行；明细结果可含 <code class="notranslate" translate="no">_lucy_detail_count</code>；指标结果 region 排序与「已验证示例」一致（数据未变时）。也可用本页 <span translate="no" class="notranslate">Python</span> 客户端直接跑 <code class="notranslate" translate="no">main()</code> 做无模型对照。</p>
+      <h2>验收与自助排查</h2>
+      <table>
+        <thead><tr><th>现象</th><th>检查</th></tr></thead>
+        <tbody>
+          <tr><td>握手返回 <code class="notranslate" translate="no">401</code></td><td>核对本实例的 <span translate="no" class="notranslate">MCP</span> 地址、Bearer 请求头及 <span translate="no" class="notranslate">Token</span> 是否有效。由 Lucy 运维查 <span translate="no" class="notranslate">Agent</span> 启用状态和 <span translate="no" class="notranslate">Token</span> 到期／撤销状态。</td></tr>
+          <tr><td>目录看不到连接或工具拒绝</td><td>用同一 <span translate="no" class="notranslate">Token</span> 调用 <code class="notranslate" translate="no">lucy_catalog</code>，检查角色、表范围及工具权限。跨表还需核对两侧权限和已声明关联。</td></tr>
+          <tr><td>结果为零行或金额不一致</td><td>核对行级权限、过滤边界、是否排除逻辑删除、金额口径、关联基数。对同一权限范围执行独立 SQL，比较行键、金额和去重订单数。</td></tr>
+          <tr><td>容量或体积拒绝</td><td>按上文失败信号区分退避和缩小分片。运维查看系统健康状态及调用记录，核对请求时间、<span translate="no" class="notranslate">Agent</span> 与机读错误。</td></tr>
+        </tbody>
+      </table>
+      <p>提交排查信息时可附查询场景、时间、<span translate="no" class="notranslate">Agent</span> 名称、机读原因和返回行数。敏感数据和 <span translate="no" class="notranslate">Token</span> 留在原环境。</p>
     </section>
 
     <section>
@@ -626,7 +867,7 @@ public final class LucyMcpClient {
       <ul>
         <li><a href="mcp-reference.html"><span translate="no" class="notranslate">MCP</span> 接入参考</a> — 协议、工具面、客户端配置模板</li>
         <li><a href="permissions.html">权限与 ACL</a> — 角色、<span translate="no" class="notranslate">Agent</span>、<span translate="no" class="notranslate">Token</span></li>
-        <li>WebUI 系统帮助 <code class="notranslate" translate="no">/help?section=mcp-python-java-integration</code> — 手册 §4.6 摘要</li>
+        <li><a href="/help?section=mcp-python-java-integration">返回 WebUI 系统帮助 §4.6</a></li>
       </ul>
     </section>
 

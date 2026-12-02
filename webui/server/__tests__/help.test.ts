@@ -1193,6 +1193,40 @@ describe("Help search", () => {
 
     await app.close();
   });
+
+  it("opens the Python and Java guide and serves only published help assets", async () => {
+    await makeProject();
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    process.env.LUCY_CONTENT_ROOT = ".";
+    process.env.LUCY_APP_ROOT = realAppRoot;
+    const app = await buildFreshServer();
+    await app.ready();
+    try {
+      const prefix = "/api/help/guide/";
+      const guide = await request(app.server).get(`${prefix}integration-mcp-python-java.html`)
+        .expect("content-type", /text\/html/).expect(200);
+      expect(guide.text).toContain('id="operations"');
+      await request(app.server).get(`${prefix}assets/user-guide.css`).expect("content-type", /text\/css/).expect(200);
+
+      for (const [file, snippet] of [
+        ["lucy_mcp_client.py", 'sys.argv[2] == "--merge"'],
+        ["LucyMcpClient.java", '"--merge".equals(args[1])']
+      ]) {
+        const response = await request(app.server).get(`${prefix}${file}`)
+          .expect("content-disposition", `attachment; filename="${file}"`).expect(200);
+        expect(response.text).toContain(snippet);
+        expect(response.text).not.toContain("</pre>");
+      }
+      const shards = await request(app.server).get(`${prefix}integration-mcp-shards.json`)
+        .expect("content-disposition", 'attachment; filename="integration-mcp-shards.json"').expect(200);
+      expect(shards.body.expectedRows).toBe(1000);
+
+      const privateDoc = await request(app.server).get(`${prefix}integration-mcp-python-java.md`).expect(404);
+      expect(privateDoc.body.error.code).toBe("ERR_HELP_GUIDE_ASSET_NOT_FOUND");
+    } finally {
+      await app.close();
+    }
+  });
 });
 
 describe("Help handbook section id contract", () => {

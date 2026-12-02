@@ -6,6 +6,8 @@
 | 读者入口 | 位置 |
 |---|---|
 | 帮助文档中心（完整示例） | [`integration-mcp-python-java.html`](./integration-mcp-python-java.html) |
+| 两种语言共用的四个查询 | [`integration-mcp-cases.json`](./integration-mcp-cases.json) |
+| 两种语言共用的分片与核对参数 | [`integration-mcp-shards.json`](./integration-mcp-shards.json) |
 | WebUI 系统帮助（摘要） | `/help?section=mcp-python-java-integration`（`SYSTEM_HANDBOOK` §4.6） |
 | 协议与工具面 | [`mcp-reference.html`](./mcp-reference.html) |
 
@@ -13,4 +15,4 @@
 
 对应能力：REQ-0119（容量／背压／开发者水位）；示例面向 lucy ≥ 0.35.0。
 
-**验证：** 2026-12-01 Claude Code `--strict-mcp-config` 对本机 demo 跑通 catalog＋指标／明细两例，与 HTML「已验证示例」逐值一致（`inbox/2026-12-01-cc-python-java-guide-verify-summary.md`）。
+系统帮助 §4.6 提供直接打开完整指引、运维步骤和下载客户端与参数的入口。下载同一组文件即可验证四个业务场景及单表／跨表分片合并。[双语言压力记录](../qa/uat/suites/integration-mcp-capacity/runs/2026-12-02-codex-imc-client-pressure.md)

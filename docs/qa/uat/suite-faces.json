@@ -420,7 +420,8 @@
       "dir": "integration-mcp-capacity",
       "faces": [
         "mcp",
-        "api"
+        "api",
+        "webui"
       ],
       "tier": "strict",
       "mip": {

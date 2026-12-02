@@ -37,6 +37,26 @@ Token 与 Agent 一对多时，integration 合计仍受 borrowMax 约束。
 - 大响应：优先语义层可返回宽行结果的 source；或受控超限夹具；**必须**服务端触顶。
 - 慢查询：真实 DB `SLEEP`／等价，PROCESSLIST 取证。
 
+## Python／Java 行数压力通过线
+
+- 使用专用 Docker demo 项目和数据卷，Lucy 资源档为 2 CPU／2 GiB。先跑标准 1,000 行 demo 上的 A–D，再在同一个隔离 MySQL 中追加 10,500 行合成订单（主键 10001–20500），扩容数据只用于行数压力。
+- `limit=1000` 返回 1,000 行。`limit=1500` 的候选集大于 1,000 行，返回与前 1,000 行基准一致。按 `row_id` 半开区间分 11 段，10 段各 1,000 行，最后一段 500 行。单表和跨表分别合并，均须与各自独立 SQL 的 10,500 行完整有序结果一致。
+- 同一时窗 Python／Java 各 3 路，每路顺序发请求，共 6 路，发压至少 60 秒。每路至少完成一轮 11 分片，每两轮交替选择单表和跨表形状。全部响应须通过行、列、类型、金额和 `totalRows` 校验，任何错误或超时判失败。记录完成批次、查询次数、返回行数和端到端批次耗时 p95。该档使用默认容量，容量拒绝另由 HP-01 验证。
+
+复跑使用 [公开客户代码的验收跑器](../../../../../scripts/uat/integration-mcp-client-uat.py)。先启动专用 demo 栈，创建 `workloadClass=integration` 的 `demo_readonly` Agent。向执行环境提供 `LUCY_MCP_URL`、`LUCY_MCP_TOKEN`、`GSON_JAR` 及专用 MySQL 容器名 `UAT_MYSQL_CONTAINER`。运行环境需有 Python、Java／javac 和 Docker。
+
+```bash
+python3 scripts/uat/integration-mcp-client-uat.py business \
+  --db-container "$UAT_MYSQL_CONTAINER" --gson "$GSON_JAR" --out inbox/imc-business.json
+docker exec -i "$UAT_MYSQL_CONTAINER" sh -c \
+  'export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"; exec mysql -uroot dataforai' \
+  < docs/qa/uat/suites/integration-mcp-capacity/client-pressure-seed.sql
+python3 scripts/uat/integration-mcp-client-uat.py pressure \
+  --db-container "$UAT_MYSQL_CONTAINER" --gson "$GSON_JAR" --out inbox/imc-pressure.json
+```
+
+数据对照使用[业务 SQL](client-scenarios-oracles.sql)及[压力 SQL](client-pressure-oracles.sql)。数据初始化只在专用隔离 MySQL 中执行一次，避免同主键重复写入。
+
 ## 高压收口夹具（`UAT-IMC-HP-*` 强制）
 
 | 项 | 要求 | 复用指针 |

@@ -161,6 +161,7 @@ import {
 import { FRONTMATTER_ENGINE_FORBIDDEN } from "./markdown-frontmatter";
 import {
   readHelpDiagram,
+  readHelpGuideAsset,
   readHelpHandbook,
   searchHelpHandbook
 } from "./help.js";
@@ -2274,6 +2275,13 @@ export function buildServer() {
   }>("/api/help/diagrams/:id", async (request, reply) => {
     const diagram = await readHelpDiagram(request.params.id ?? "");
     return reply.type("text/html; charset=utf-8").send(diagram.html);
+  });
+
+  app.get<{ Params: { "*": string } }>("/api/help/guide/*", async (request, reply) => {
+    const asset = await readHelpGuideAsset(request.params["*"]);
+    reply.type(asset.contentType).header("x-content-type-options", "nosniff");
+    if (asset.filename) reply.header("content-disposition", `attachment; filename="${asset.filename}"`);
+    return reply.send(asset.body);
   });
 
   app.get("/api/joins/candidates", async () => {

@@ -1,0 +1,167 @@
+{
+  "business": {
+    "verdict": "PASS",
+    "assertedRowsPerLanguage": [
+      4,
+      3,
+      4,
+      3
+    ],
+    "schemas": {
+      "singleTableAggregate": [
+        "region:str",
+        "total_sales:Decimal",
+        "order_count:int"
+      ],
+      "singleTableDetail": [
+        "row_id:int",
+        "order_id:str",
+        "customer_name:str",
+        "sales:Decimal",
+        "region:str",
+        "_lucy_detail_count:int"
+      ],
+      "multiTableAggregate": [
+        "region:str",
+        "regional_manager:str",
+        "total_sales:Decimal",
+        "order_count:int"
+      ],
+      "multiTableDetail": [
+        "row_id:int",
+        "order_id:str",
+        "regional_manager:str",
+        "total_sales:Decimal"
+      ]
+    },
+    "rejectionsPerLanguage": [
+      "tool_error",
+      "http_401"
+    ]
+  },
+  "pressure": {
+    "verdict": "PASS",
+    "workersPerLanguage": 3,
+    "dispatchWindowSeconds": 60,
+    "wallSecondsWithDrain": 65.63,
+    "fixedChecks": {
+      "rowsAtLimit1000And1500": 1000,
+      "rowsPerCompleteMerge": 10500,
+      "shardSizes": [
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        1000,
+        500
+      ]
+    },
+    "languages": {
+      "Python": {
+        "batches": 6,
+        "queries": 66,
+        "rows": 63000,
+        "batchP95Ms": 40067.96,
+        "lanes": [
+          [
+            {
+              "shape": "single",
+              "elapsedMs": 24318.76,
+              "queries": 11,
+              "rows": 10500
+            },
+            {
+              "shape": "joined",
+              "elapsedMs": 40067.96,
+              "queries": 11,
+              "rows": 10500
+            }
+          ],
+          [
+            {
+              "shape": "joined",
+              "elapsedMs": 24332.16,
+              "queries": 11,
+              "rows": 10500
+            },
+            {
+              "shape": "single",
+              "elapsedMs": 39960.39,
+              "queries": 11,
+              "rows": 10500
+            }
+          ],
+          [
+            {
+              "shape": "single",
+              "elapsedMs": 24301.56,
+              "queries": 11,
+              "rows": 10500
+            },
+            {
+              "shape": "joined",
+              "elapsedMs": 40060.44,
+              "queries": 11,
+              "rows": 10500
+            }
+          ]
+        ]
+      },
+      "Java": {
+        "batches": 6,
+        "queries": 66,
+        "rows": 63000,
+        "batchP95Ms": 40934.7,
+        "lanes": [
+          [
+            {
+              "shape": "single",
+              "elapsedMs": 24633.64,
+              "queries": 11,
+              "rows": 10500
+            },
+            {
+              "shape": "joined",
+              "elapsedMs": 40934.7,
+              "queries": 11,
+              "rows": 10500
+            }
+          ],
+          [
+            {
+              "shape": "joined",
+              "elapsedMs": 24786.17,
+              "queries": 11,
+              "rows": 10500
+            },
+            {
+              "shape": "single",
+              "elapsedMs": 40748.51,
+              "queries": 11,
+              "rows": 10500
+            }
+          ],
+          [
+            {
+              "shape": "single",
+              "elapsedMs": 24771.28,
+              "queries": 11,
+              "rows": 10500
+            },
+            {
+              "shape": "joined",
+              "elapsedMs": 40775.13,
+              "queries": 11,
+              "rows": 10500
+            }
+          ]
+        ]
+      }
+    }
+  }
+}

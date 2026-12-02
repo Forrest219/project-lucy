@@ -1,0 +1,46 @@
+{
+  "singleTableAggregate": {
+    "connectionId": "demo-mysql",
+    "measures": ["superstore_orders.total_sales", "superstore_orders.order_count"],
+    "dimensions": [{"field": "superstore_orders.region"}],
+    "segments": ["superstore_orders.active_rows"],
+    "order_by": [{"field": "superstore_orders.total_sales", "direction": "desc"}],
+    "limit": 5
+  },
+  "singleTableDetail": {
+    "connectionId": "demo-mysql",
+    "dimensions": [
+      {"field": "superstore_orders.order_id"},
+      {"field": "superstore_orders.customer_name"},
+      {"field": "superstore_orders.sales"}
+    ],
+    "filters": [{"field": "superstore_orders.region", "op": "eq", "value": "East"}],
+    "segments": ["superstore_orders.active_rows"],
+    "order_by": [{"field": "superstore_orders.row_id", "direction": "asc"}],
+    "limit": 3
+  },
+  "multiTableAggregate": {
+    "connectionId": "demo-mysql",
+    "measures": ["superstore_orders.total_sales", "superstore_orders.order_count"],
+    "dimensions": [
+      {"field": "superstore_orders.region"},
+      {"field": "superstore_people.regional_manager"}
+    ],
+    "segments": ["superstore_orders.active_rows"],
+    "order_by": [{"field": "superstore_orders.total_sales", "direction": "desc"}],
+    "limit": 5
+  },
+  "multiTableDetail": {
+    "connectionId": "demo-mysql",
+    "measures": ["superstore_orders.total_sales"],
+    "dimensions": [
+      {"field": "superstore_orders.row_id"},
+      {"field": "superstore_orders.order_id"},
+      {"field": "superstore_people.regional_manager"}
+    ],
+    "filters": [{"field": "superstore_orders.region", "op": "eq", "value": "East"}],
+    "segments": ["superstore_orders.active_rows"],
+    "order_by": [{"field": "superstore_orders.row_id", "direction": "asc"}],
+    "limit": 3
+  }
+}

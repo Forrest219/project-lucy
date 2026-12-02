@@ -4,11 +4,11 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 分阶段实施计划 / **v1.0-r3** |
+| 文档类型 / 版本 | 分阶段实施计划 / **v1.0-r9** |
 | 日期 / 功能编号 | 2026-11-27／**REQ-0119** |
-| 状态 | S5｜v1.0-r5。与 Spec 同句：**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-req0119-s5-closure-record.md)）；Tasks 0–5 已落地；测试台 **PASS**；≠ 可上线 |
+| 状态 | S5｜v1.0-r9。**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-req0119-s5-closure-record.md)）；Tasks 0–5 已落地；测试台 **PASS**；SC-11 [A–G 客户端复跑](../qa/uat/suites/integration-mcp-capacity/runs/2026-12-02-codex-imc-client-pressure.md) **PASS**；[SC-11 自助帮助 H](../qa/uat/suites/integration-mcp-capacity/runs/2026-12-02-codex-imc-self-service.md) **PASS**；≠ 可上线 |
 | 授权边界 | Spec 终稿已确权。**开发授权已获得**（委托人 2026-11-28）。 |
-| 验收 | Spec SC-01–SC-13；冒烟 `UAT-IMC-R0`／`01`–`11`／`13`；**功能合同收口另须高压 `UAT-IMC-HP-R0`／`01`–`05` 全绿** |
+| 验收 | Spec SC-01–SC-13；冒烟 `UAT-IMC-R0`／`01`–`11`／`13`；客户示例须 `UAT-IMC-11-CLIENT` A–G 双语言实跑、完整数据校验和行数压力通过；**功能合同收口另须高压 `UAT-IMC-HP-R0`／`01`–`05` 全绿** |
 | 关联 | [Spec](../specs/lucy-20261127-integration-mcp-capacity-backpressure-spec.md) · [UAT](../qa/uat/suites/integration-mcp-capacity/suite.md) · [设计](../design/design-2026-11-27-integration-mcp-capacity-backpressure.md) · [需求](../backlog/entries/REQ-0119-integration-mcp-capacity-backpressure.md) |
 
 ## 目标
@@ -134,7 +134,7 @@
 **Steps:**
 
 - [ ] 写入接入、session、lucy_catalog→lucy_query、失败退避、非官方声明、水位表占位（Task 0／UAT 后填实测）。
-- [ ] 按 SC-11 最低契约补齐：① `measures` 必填／单次 `limit ≤ 1000`／按过滤区间手动分片说明（OQ-6）；② `workloadClass=integration` OpenAPI 打标＋校验 `curl`（OQ-8 SOP）；③ 机读错误处理示例——`query_concurrency_exceeded` 按 `retryAfterMs` 退避、`response_too_large`／`memory_pressure` 禁止无节流原样重打、`404`／`upstream_session_required` 自动重建会话、非预期响应严格抛错（禁止静默空 `rows`）、Java 具正式 `package` 与线程安全共享 `HttpClient`；④ 示例标注对应 lucy 版本。
+- [x] 按 SC-11 和 OQ-6 补齐 Python／Java 指引、打标校验、会话恢复和机读错误处理。两端读取同一份客户用例，按 `UAT-IMC-11-CLIENT` 实跑四种业务场景并与独立 SQL 对照。
 - [ ] 收编 `20261126` 客户端包：按 SC-11 最低契约加固后并入本指引与示例目录，避免维护两套口径；包文件路径锚点补入 Spec §1 事实表脚注（F-04）。
 - [ ] 交叉检查无 Maven／PyPI 官方坐标暗示。
 
@@ -175,4 +175,7 @@
 
 ## 浏览器验证
 
-不适用：本轮无 WebUI 用户可见面变更（交互合同豁免，IMC-09=N/A）；验证面为纯 MCP／API 与开发者指引文档。
+- 路由：/help
+- 视口：1440×900
+- 状态：E1、E2、E3、E4
+- 证据：docs/reviews/2026-12-02-req0119-self-service-help-browser.md

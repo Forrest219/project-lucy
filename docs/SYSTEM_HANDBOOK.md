@@ -77,7 +77,7 @@
 | 我应该改 `manifest` 还是 `overlay`？ | 物理表结构和物理列描述在 `manifest`；`grain`、`measures`、`segments`、派生列和业务补丁在 `overlay`。 | [3.3 业务上下文 · 语义层](#semantic-layer)、[3.7.1 YAML 类型总览](#yaml-type-overview) |
 | 新增指标怎样才算可以交付？ | 不能只看 `reindex` 或单个 `sl validate`；必须通过静态检查、`sl read`、真实 query、`MCP smoke` 和最终 `GO / NO-GO` 门槛。 | [3.7.6 GO / NO-GO 交付 checklist](#yaml-go-no-go-checklist) |
 | 可以用编码代理自动生成语义 / Wiki / 评测用例吗？ | 可以。用**配置作者 Skills**（Claude Code / Codex / Cursor）生成产物；生成后仍须过全包发布前检查与 [3.7.6 GO / NO-GO 交付 checklist](#yaml-go-no-go-checklist)。这不是 MCP 问答运行时 Skill。 | [配置作者 Skills](#config-author-skills) |
-| 如何用 Python／Java 程序化查数？ | 走 MCP HTTP + Agent Bearer，**不是** REST 查数 API；无官方语言 SDK。系统间任务把 Agent 标成 `workloadClass=integration` 再发 Token。 | [4.6 用 Python／Java 程序化查数](#mcp-python-java-integration)、帮助中心 `docs/user-guide/integration-mcp-python-java.html` |
+| 如何用 Python／Java 程序化查数？ | 走 MCP HTTP + Agent Bearer。系统间任务把 Agent 标成 `workloadClass=integration` 再发 Token。 | [4.6 用 Python／Java 程序化查数](#mcp-python-java-integration) · [完整接入指引](/api/help/guide/integration-mcp-python-java.html) |
 | `lucy_query` 报 `No join path`？ | 跨 source 查询需要 Manifest/overlay 声明 `joins` + `relationship`，并完成索引重建；有物理外键不等于语义层已连通。 | [6.10 `lucy_query` 报 No join path / 跨表失败](#lucy-query-no-join-path)、[grain、join 与 fanout](#semantic-grain-fanout) |
 | 查询被 fanout / Aggregate locality 拒绝？ | measure 源与 filter/dimension 路径不能靠 `one_to_many` 扇出聚合；换 measure 源、改维度，或拆成多步半连接式查询。 | [6.11 fanout / Aggregate locality 拒绝查询](#lucy-query-fanout-locality) |
 | 评测用例和运行历史在哪里？ | 在 `/eval/cases` 维护套件，用离线跑批生成结果，再上传到 `/eval/runs`。通过率和没答出来的计数在 `/eval/monitor`。 | [3.6 质量评测](#quality-evaluation) |
@@ -3503,11 +3503,16 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 
 用代码拉数时，Lucy **只支持 MCP HTTP + Agent Bearer**。没有官方 Python／Java SDK，也**没有**独立的 REST 查数 API。Admin OpenAPI 只用于建 Agent／发 Token（管控面）。
 
+[打开完整接入指引](/api/help/guide/integration-mcp-python-java.html) · [Lucy 运维开通与排错](/api/help/guide/integration-mcp-python-java.html#operations)
+
+- 下载代码：[Python](/api/help/guide/lucy_mcp_client.py) · [Java](/api/help/guide/LucyMcpClient.java)
+- 下载参数：[四个业务场景](/api/help/guide/integration-mcp-cases.json) · [分片拉数](/api/help/guide/integration-mcp-shards.json)
+
 **步骤摘要**
 
-1. 在 WebUI 建角色并授权表与 `lucy_catalog`／`lucy_query` 等工具，再建 Agent、签发 Token。
-2. 系统批处理把该 Agent 标为 `workloadClass=integration`，再发 Token；不要用默认 `interactive` 冒充系统间臂。
-3. 客户端对 Advertise 地址（`LUCY_PUBLIC_MCP_URL`）发 `initialize`，之后每个请求回传 `Mcp-Session-Id`。
+1. 在 WebUI 建角色并授权连接、表、行范围与 `lucy_catalog`／`lucy_query` 等工具，再建独立 Agent。
+2. 把系统 Agent 标为 `workloadClass=integration`，读回确认后签发 Token。将完整 `/mcp` 地址和连接信息提供给接入方，Token 通过私密渠道交付。
+3. 客户端发 `initialize`，记录 `Mcp-Session-Id` 和协商的协议版本。发送无 `id` 的 `notifications/initialized` 并处理空的 HTTP `202`，后续请求携带 `Mcp-Session-Id` 和 `MCP-Protocol-Version`。
 4. 先 `lucy_catalog`，再以 `tools/call` 调用 `lucy_query`／`lucy_read_source`。
 
 **`lucy_query` 参数（摘要）**
@@ -3542,18 +3547,11 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 | HTTP `404`／`upstream_session_required` | 重建 `initialize` 会话后再重试一次 |
 | 非预期 JSON／缺 `result` | 严格抛错；禁止静默返回空 `rows` |
 
-**验证（Claude Code）**
+**接入自检**
 
-```bash
-export LUCY_LOCAL_TOKEN='…'   # WebUI 签发；.mcp.json 已引用
-claude -p "先 lucy_catalog，再对 demo-mysql.superstore_orders：① measures 聚合 limit=5；② 无 measures 明细 limit=3。贴 headers/rows/totalRows。" \
-  --strict-mcp-config --permission-mode bypassPermissions
-```
+运行参考客户端后，先核对目录里的连接，再比较单表及跨表的明细和汇总。使用标准 demo 参数时，四个业务场景分别返回 4、3、4、3 行，单表和跨表分片各合并 1,000 行，金额合计为 1459476.0953。换用自己的数据时，以同一权限范围内的独立 SQL 核对行键、列、金额和去重计数。每段 `totalRows` 对应本次返回行数。
 
-完整线协议、Python／Java 代码块与本机已验证样例行见帮助文档中心：
-
-- `docs/user-guide/integration-mcp-python-java.html`
-- 协议与工具面总览：[MCP 接入参考](#mcp-integration)／帮助中心 `docs/user-guide/mcp-reference.html`
+[协议和工具参考](/api/help/guide/mcp-reference.html)
 
 ## 5. 配置与环境变量速查
 

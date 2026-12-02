@@ -3,12 +3,12 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | 系统间 MCP 查数：容量保留、大明细背压与开发者水位 Spec |
-| 文档类型 / 版本 | Spec（韧性／集成面）／**v1.0** |
+| 文档类型 / 版本 | Spec（韧性／集成面）／**v1.0-r9** |
 | 日期 / 目标版本 | 2026-11-27／产品线 `0.35.0` 候选（待挑入 [`v0.35.0-scope.md`](../releases/v0.35.0-scope.md)） |
 | 功能编号 / 优先级 | **REQ-0119**／**P1**。**不入核心分母** |
 | 台账号 | 无。挂常青需求池 `REQ-0119` |
 | 阶段 | S5 |
-| 状态 | S5｜v1.0-r6。**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-req0119-s5-closure-record.md)：SC-01–SC-13 关闭）；终稿已确权（2026-11-27）；开发授权已获得（2026-11-28；Auth HEAD `38ad1c19`）；实现已落地（Tasks 0–5）；测试台 [`UAT-SUITE-INTEGRATION-MCP-CAP`](../qa/uat/suites/integration-mcp-capacity/suite.md) **v1.0-r5** **PASS**（[冒烟](../qa/uat/suites/integration-mcp-capacity/runs/2026-11-28-integration-mcp-capacity.md)；[高压](../qa/uat/suites/integration-mcp-capacity/runs/2026-11-28-imc-hp.md) HP-R0／01／02／03／04／05 全绿，闭合 F1–F5；HP-F2＝观察）；不入核心分母；≠ 可上线 |
+| 状态 | S5｜v1.0-r9。**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-req0119-s5-closure-record.md)：SC-01–SC-13 关闭）；终稿已确权（2026-11-27）；开发授权已获得（2026-11-28；Auth HEAD `38ad1c19`）；实现已落地（Tasks 0–5）；测试台 [`UAT-SUITE-INTEGRATION-MCP-CAP`](../qa/uat/suites/integration-mcp-capacity/suite.md) **v1.0-r7** **PASS**（[冒烟](../qa/uat/suites/integration-mcp-capacity/runs/2026-11-28-integration-mcp-capacity.md)；[高压](../qa/uat/suites/integration-mcp-capacity/runs/2026-11-28-imc-hp.md) HP-R0／01／02／03／04／05 全绿，闭合 F1–F5；HP-F2＝观察）；2026-12-02 [SC-11 语言客户端补验](../qa/uat/suites/integration-mcp-capacity/runs/2026-12-02-codex-imc-client.md) **PASS**；[SC-11 千行／分片／六路压测和全字段校验](../qa/uat/suites/integration-mcp-capacity/runs/2026-12-02-codex-imc-client-pressure.md) **PASS**；[SC-11 自助帮助 H](../qa/uat/suites/integration-mcp-capacity/runs/2026-12-02-codex-imc-self-service.md) **PASS**；不入核心分母；≠ 可上线 |
 | 需求来源 | 委托人：Python／Java **系统间** MCP 查数（非对话 Agent 宿主），担心大明细堵死 MCP 致员工不可用。[设计稿](../design/design-2026-11-27-integration-mcp-capacity-backpressure.md)；[R1 对抗](../reviews/2026-11-27-req-0119-integration-mcp-adversarial-review.md)（原 `inbox/20261127-req-0119-adversarial-r1.md` 已按 inbox tmp 属性清除，归档以评审文件为准） |
 | 实施主体 | Lucy MCP Proxy／容量协调器／Agent 管控面；不改 KTX 源码；本轮不拆 WebUI↔MCP 进程 |
 | 配对计划 | [`docs/plans/lucy-20261127-integration-mcp-capacity-backpressure-plan.md`](../plans/lucy-20261127-integration-mcp-capacity-backpressure-plan.md) |
@@ -26,6 +26,9 @@
 | v1.0-r4 | 2026-11-27 **跨 Spec 冲突消解**（委托人授权，对照 [REQ-0122](lucy-20261126-question-budget-analyst-workflow-revision-spec.md) v1.0——两 Spec 同日终稿互不引用，经评估存在 1 硬冲突＋1 锚点矛盾＋5 组合缝隙）：① **C1 采案 A**——OQ-global 冻结解除，四层容量默认改随 REQ-0122 D2（`token 8 / agent 16 / connection 32 / global 48`），本条不再独立冻结四层档位；② **OQ-R 修订**——`borrowMax` 与 `global×0.5` 显式解耦，独立待校准初始假设 **borrowMax=12**（global=48 时对应 reserveR=36，integration 可借槽包络维持原风险水位、不随 global 上调放大），最终值仍由 Task 0／T2 压测冻结；③ **OQ-hold／§7**——接受 REQ-0122 D5 全局 5s 冻结（不分流），§7 补短冻结残余风险；④ **OQ-3 口径锚定**——interactive 基线改锚「REQ-0122 落地后口径」；`budgetShadowRejected` 降为下界参考（OQ-RATE 定样本量须结合 SC-10 用量聚合）；SC-10 补 SC-06 触顶按轻重工具分桶；⑤ **OQ-7 定性**——integration 静态极简指引不随 REQ-0122 D7 对话式文案更新，契约以 SC-11 开发者指引为准；⑥ **排期**——REQ-0122（P0）先落地，本条 Task 0／T1–T5 在其落地后基线上校准。开发未授权。 |
 | v1.0-r5 | 2026-11-28 **开发授权已获得**（委托人明示「授权开发，推进落地，并完成 uat」；Auth HEAD `38ad1c19`）。实现 Tasks 0–5；F-04 客户端指引锚点 → [`docs/user-guide/integration-mcp-python-java.md`](../user-guide/integration-mcp-python-java.md)。 |
 | v1.0-r6 | 2026-11-29 **功能合同已收口（S5）**。高压门禁全绿；[收口记录](../reviews/2026-11-29-req0119-s5-closure-record.md)。≠ 可上线。 |
+| v1.0-r7 | 2026-12-02 补齐 SC-11 接入示例合同。面向技术人员的同一组单表／多表、明细／汇总用例在 Python 和 Java 中真实执行，并与独立 SQL 对照。[跑次](../qa/uat/suites/integration-mcp-capacity/runs/2026-12-02-codex-imc-client.md)。 |
+| v1.0-r8 | 2026-12-02 SC-11 增加千行与超限、11 段合并、双语言各 3 路同窗。A–G 采用完整列、JSON 类型、金额精度、行数和 `totalRows` 断言，实测 **PASS**。[跑次](../qa/uat/suites/integration-mcp-capacity/runs/2026-12-02-codex-imc-client-pressure.md)。 |
+| v1.0-r9 | 2026-12-02 委托人批准优化自助帮助。§4.6 直接打开指引、运维步骤并下载双语言代码与参数。前台浏览器验证及下载端分片实跑 **PASS**。[H 跑次](../qa/uat/suites/integration-mcp-capacity/runs/2026-12-02-codex-imc-self-service.md)。 |
 
 ## 闭口层级
 
@@ -53,10 +56,38 @@ New terms:
 - 用户可见：不新增中文产品词。错误继续复用 `query_concurrency_exceeded`；体量拒绝使用机读 reason（工程字段，如 `response_too_large`），不进 WebUI 文案表除非另登术语。
 - 工程字段：`workloadClass`（`interactive`｜`integration`）、`capacityScope` 可增 `workload`、`retryAfterMs`、保留槽相关 `_meta.lucy`、预算影子计数（工程字段，如 `budgetShadowRejected`）、integration 轻量握手标记（定稿前复核术语标准）。
 
-## 交互合同豁免
+## 交互合同
 
-- 原因：本轮不改变用户可见 WebUI 表面——WebUI Agent 编辑枚举不做（仅 OpenAPI／存储）；主交付为 MCP 数据面、容量协调器与 Admin 配置字段，纯 MCP 与开发者指引文档不强制浏览器。
-- 不改变：既有 Agent 编辑页、导航 IA 与 WebUI 文案均不变；UAT-IMC-09＝N/A（以 IMC-01 为据）。
+- 路由：/help
+- 基准页：新模式：webui/docs/design-system/03-foundations-typography.md
+- 一件事：从系统帮助 §4.6 找到程序化查数材料和运维入口，并下载可运行示例。
+- 状态：首访：§4.6 主内容显示完整指引入口；空：不适用：本条为固定帮助内容；加载：不适用：链接随既有手册加载；错误：不适用：手册失败沿用既有页面错误态，未知文档资源按 H 验收；0 条：不适用：无查询列表；成功：文档、运维锚点、四个附件可达；部分：不适用：缺少任一资源判失败
+- 主动作：primary 为正文中的打开完整接入指引，下载和运维入口为相关链接；不做：无额外导航分组或分页 Tab
+- 决定信息：通过链接文字区分操作步骤、代码、业务用例和分片参数。
+- 术语：系统帮助、Agent、Token 和 MCP 已登记。
+- 台账：无新台账
+- 状态维度：同一状态维度不得互相否定
+
+## 元素清单
+
+- E1｜/help｜首访｜§4.6 正文｜定位并显示完整指引入口
+- E2｜/help｜成功｜§4.6 正文｜完整指引、运维锚点和四个附件可达
+- E3｜/help｜主动作｜§4.6 正文｜点击完整指引打开 HTML 正文
+- E4｜/help｜决定信息｜§4.6 正文｜代码、场景参数、分片参数与运维说明分别标明用途
+
+## 交互评审
+
+- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：通过
+- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：通过
+- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：通过
+- Q4 决定信息是否足够；截断或隐藏时能否看见原因：通过
+- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：通过
+- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：通过
+
+## WebUI 帮助验收
+
+- 系统帮助 §4.6 提供完整指引、运维步骤、两种语言代码及两份案例参数的直接入口。帮助资源使用固定允许清单。`UAT-IMC-11-CLIENT-H` 从前台浏览器打开帮助、进入运维步骤并完成下载，页面与 API 耗时分列。
+- Agent 工作负载打标由 OpenAPI 提供，`UAT-IMC-09`（Agent 编辑枚举）维持 N/A。纯 MCP 跑次按 A–G 登记。
 
 ## 受影响画像
 
@@ -68,6 +99,7 @@ New terms:
 | P1 问数方（系统集成） | 无明确水位与体量硬顶 | 高峰／超限更多拒绝 | ↓ | SC-03／SC-06／SC-11 | 机读 scope／`retryAfterMs`、分页指引、独立 Agent、可配更高但有顶配额（SC-11） |
 | P2 治理方 | 无 workload 标记 | Agent 可标 `workloadClass`；ACL 语义不变 | ＝／↑（可运维） | SC-01／SC-02 | — |
 | P3 运维方 | 缺 integration 拒绝聚合与水位 | health／容量摘要可观测；有打标 SOP | ↑ | SC-10／SC-12 | — |
+| P1 系统集成方、P3 运维方（自助帮助） | 需另行索取代码、分片样例及开通说明 | 可从 §4.6 获取参考客户端、业务与分片参数，并按实际错误完成自检或定位 | ↑ | SC-11／IMC-11-CLIENT-H | — |
 | P4 管理层 | 系统调用拖垮全员风险未合同化 | 有合同与 UAT 套件，仍单实例 | ＝ | 闭口层级 | — |
 
 ## 第一性原理检查（主路径可用性优先）
@@ -124,7 +156,7 @@ New terms:
 | OQ-1 打标责任 | Admin（治理方）经 OpenAPI／Agent 编辑设置 `workloadClass`；变更写审计。系统间 Token 发放前必须为 `integration`（SOP＋指引强制；UAT-IMC-02）。 |
 | OQ-2 存量默认 | 迁移／缺省字段＝`interactive`（兼容员工）。漏打标残余风险由 SOP＋**SC-10 代理告警**（interactive Agent 持续高并发或大响应触顶计数）承担，**不**把未打标自动改成 integration。 |
 | OQ-3 预算扣减 | **v1.0-r3 修订（委托人 2026-11-27 批准）**：(a) 容量拒绝（未启动上游）**不**扣问询预算 busy／calls；SC-06 中止（上游已开始）**按既有 upstream 失败规则**结算——此两条对**所有**身份不变。(b) `workloadClass=integration` 身份**整体豁免对话式问询预算**：不触发 `question_budget_exhausted`、不要求 `lucy_begin_question`／`lucy_continue_question`；预算机制对该身份转为**影子计数**（记录「若未豁免将被拦」次数，供未来速率护栏定阈值，避免误伤合法调用的设计无据）。豁免默认生效，env 级开关可整体关回（关回后重新受预算约束；**不复用**既有 `LUCY_QUESTION_BUDGET_BYPASS` 语义，避免一 env 两义）。`interactive` 身份与 P1-74 保持 100% 不变（**r4 锚定**：interactive 基线改锚「REQ-0122 落地后口径」——900s 忙时／30s 失败封顶／8 路并发／active 3 档；本条冻结的是机制语义，不约束其拨盘值）。**r4 影子计数下界口径**：REQ-0122 落地后预算口径大幅放宽，`budgetShadowRejected` 触发率显著下降，**仅作下界参考**；OQ-RATE 定阈值必须结合 SC-10 每 agent 用量聚合，禁止单以影子计数拍板。 |
-| OQ-6 查数契约边界 | **维持 `lucy_query` 语义形状不变**（写入非目标与 SC-11 指引）：`measures` 必填、单次 `limit ≤ 1000`、无原生 `offset`／游标分页；超 1000 行明细由调用方按时间／主键过滤区间手动分片。**注意**：`lucy_certified_route` 当前不支持参数化——「指定查询」场景暂无等价路径，过渡手段为预注册多条固定 `routeId`；无 `measures` 纯明细、原生分页、参数化指定查询均另立独立需求，不夹带进 REQ-0119。 |
+| OQ-6 查数契约边界 | 指标汇总使用业务 `measures`。单表成形明细按 [REQ-0124](lucy-20261128-true-detail-query-no-groupby-padding-spec.md) 可省略业务 `measures`，按语义源行粒度返回。跨表逐行示例走已声明关联，显式指定主源行键、业务度量与关联字段。单次出厂 `limit` 上限 1000，无原生 `offset`／游标分页；超出上限按时间或主键区间分片。`lucy_certified_route` 目前接收固定 `routeId`。 |
 | OQ-7 握手轻量路径 | `workloadClass=integration` 的 `initialize` 直接返回进程内预装载极简基础指引：不进 `decideInitializeInstructions` 动态构建、不占 `INSTRUCTIONS_WORK_MAX_CONCURRENT` 槽位、不触发目录／Skill 扫描；**不变量：`tools/list` 可见集与完整构建路径同构**（SC-13）。`interactive` 握手行为不变（其指引文案随 REQ-0122 D7 修订）。**r4 定性**：integration 静态极简指引**不跟随** REQ-0122 D7 对话式文案更新——系统间调用方为 Python／Java 代码而非读 prompt 的模型；退避、`capacityScope=workload` 与重试契约统一以 **SC-11 开发者指引**为唯一事实源，消除双指引漂移面。 |
 | OQ-8 打标 SOP 与定位 | 不做 WebUI 枚举不变（IMC-09=N/A）；SOP 提供可直接复制执行的 OpenAPI 打标／校验 `curl`；SC-10 代理告警输出**脱敏 `agentId` 有界 Top-N**（无 Token／查询正文）。**发放系统间 Token 前核对目标 Agent 非 `interactive`** 为 SOP 硬检查点（防存量 Token 天然持有 interactive 权利绕过 borrowMax）。 |
 | OQ-RATE 速率护栏分期 | **本轮不做**（试点期用户少、滥用源以调用方分页循环 bug 为主，靠人工巡检可发现；无真实使用分布时拍阈值易误杀合法批处理）。并发墙＋SC-06 保护 lucy 进程本身；**上游数据库压力不在本合同保护范围**，残余风险登记 §7。回补触发条件：单 agent 调用频率显著越出试点分布／上游查询时长异常波动 → 入池速率护栏需求；每 agent 用量聚合与影子计数自第一天记录（第 8 条），作为未来定阈值的数据基础。 |
@@ -240,7 +272,7 @@ handleInitialize(req):
 | SC-08 | T2 混压：预注册成功率＋p95 分母通过（OQ-A3） |
 | SC-09 | T4：停压后 wait≥hold+5s，capacity 回落，interactive 恢复 |
 | SC-10 | health／mcpCapacity 含 workload／integration 拒绝计数；**interactive 高并发／大响应触顶**代理计数（漏打标告警）；**脱敏 `agentId` 有界 Top-N**（无 Token／查询正文）；**每 agent 用量聚合**（调用次数／累计耗时／峰值并发／SC-06 触顶次数）；**预算影子计数**；**SC-06 触顶计数按工具分层分桶**（重查询桶／轻元数据桶，分层随 REQ-0122 D1），**漏打标代理告警以重查询桶为准**——轻桶（如宽表 `lucy_read_source`）触顶属分析师正常探索，不计入漏打标嫌疑、单列观测；无敏感正文 |
-| SC-11 | 开发者指引：Python＋Java 示例、水位表、退避、**显著「非官方 SDK」**。最低契约：① 显式说明 `measures` 必填、单次 `limit ≤ 1000`、按过滤区间手动分片（OQ-6）；② `workloadClass=integration` 的 OpenAPI 打标＋校验命令（OQ-8 SOP）；③ 示例代码须解析 HTTP 200＋`isError` 机读字段（`query_concurrency_exceeded` 按 `retryAfterMs` 退避；`response_too_large`／`memory_pressure` 禁止无节流原样重打）、在 `404`／`upstream_session_required` 时自动重建会话、非预期响应严格抛错（禁止静默返回空 `rows`）、Java 示例须具正式 `package` 与线程安全共享 `HttpClient`；④ 示例标注对应 lucy 版本 |
+| SC-11 | 开发者指引交付版本明确的 Python／Java 可运行参考客户端，显著标注「非官方 SDK」，给出 `workloadClass=integration` 打标与读回、OQ-6、容量水位及退避方法。通知无 `id` 并接受空 `202`。两端解析结果与 `isError`，向调用方返回 `reason`／`retryAfterMs`，会话失效时重建并重试一次，其他错误显式失败。Java 使用正式 `package` 并复用 `HttpClient`。**`UAT-IMC-11-CLIENT`** 使用真实隔离 Docker demo 和发布给客户的同一份 Python／Java 代码。实跑单表和跨表的明细及汇总、单次 1,000 行及超限、11 段合并 10,500 行、双语言各 3 路同窗持续 60 秒。独立 SQL 对照须覆盖完整有序列、JSON 类型、每行数据和金额、去重计数、实际返回行数及 `totalRows`。任何正向用例的错误、超时或数据不一致均判失败。HTTP 200 工具错误与 HTTP 401 须被识别。H 验证 §4.6 下载材料及运维入口，并运行两份下载代码的分片合并和错误基准反例。 |
 | SC-12 | stability-sentinel：引用现行阈值；「持续」＝连续 3 个哨兵采样窗越线 → FAIL（与 sentinel 实现对齐并写 UAT） |
 | SC-13 | `workloadClass=integration` 的 `initialize` 走静态极简指引：不占 instructionsWork 槽位、不触发目录／Skill 扫描；**`tools/list` 可见集与完整构建路径同构**；`interactive` 握手行为不变；指引内容冻结口径见 OQ-7（不随 REQ-0122 D7 更新） |
 
