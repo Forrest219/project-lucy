@@ -5,6 +5,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
+  Button,
   DataGridShell,
   SortableTh,
   StatusPill,
@@ -14,15 +15,14 @@ import {
 } from "../../components/ui";
 import { classifyRolesAgentWriteError, MSG_PUBLISH_BUSY, buildRacsWriteBody, extractRacsPreviewBinding, newRolesAgentOperationId, pollAccessWriteStatusBounded, type DryRunRacsFields, type AccessWriteStatusResult } from "../../lib/rolesAgentAccessWrite";
 import { apiGet, apiPost } from "../../lib/apiClient";
-import { fetchAllFormalRoles } from "../../lib/adminGovernanceListQueries";
+import { adminAssignableRolesQueryOptions } from "../../lib/adminGovernanceListQueries";
 import type {
   Agent,
   AgentsResponseSummary,
   AgentRosterSummaryRow,
   AgentStats,
   CreateAgentBody,
-  EffectivePermissionsPreview,
-  Role
+  EffectivePermissionsPreview
 } from "../../lib/types";
 import { buildMcpConfig } from "../../lib/mcpEndpoint";
 import { AgentRoleCapability, AgentRoleField, agentRoleIds, roleSelectionSavable } from "../../components/AgentRoleField";
@@ -56,7 +56,6 @@ import {
   type AgentStatsRange
 } from "../../lib/agentStatsRange";
 
-type RolesResponse = { roles: Role[] };
 
 /**
  * Placeholder token marker used in the safe .mcp.json template.
@@ -367,17 +366,15 @@ function LastSeen({
 }
 
 function NewAgentModal({
-  roles,
-  rolesLoading = false,
   onClose,
   onCreated
 }: {
-  roles: Role[];
-  rolesLoading?: boolean;
   onClose: () => void;
   onCreated: (id: string) => void;
 }) {
-  const formalRoles = roles.filter((item) => item.source !== "template");
+  const roleQuery = useQuery(adminAssignableRolesQueryOptions());
+  const rolesLoading = roleQuery.isPending || (roleQuery.isError && roleQuery.isFetching);
+  const formalRoles = (roleQuery.data?.roles ?? []).filter((item) => item.source !== "template");
   const [id, setId] = useState("");
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
@@ -456,7 +453,11 @@ function NewAgentModal({
     };
   }
 
-  const canSubmit = !!id.trim() && !!name.trim() && roleSelectionSavable(selectedRoles, formalRoles, false);
+  const canSubmit =
+    roleQuery.isSuccess
+    && !!id.trim()
+    && !!name.trim()
+    && roleSelectionSavable(selectedRoles, formalRoles, false);
   const capabilityQuery = useQuery({
     queryKey: ["admin", "agent-create-capability", id.trim(), selectedRoles.join("\n")],
     enabled: canSubmit && /^[A-Za-z0-9_-]{1,32}$/.test(id.trim()),
@@ -475,6 +476,7 @@ function NewAgentModal({
   }
 
   function handleSave() {
+    if (!canSubmit) return;
     saveMutation.mutate({ dryRun: false, agent: buildAgent() });
   }
 
@@ -511,6 +513,13 @@ function NewAgentModal({
                 <span className="text-xs text-fg-muted" data-testid="agent-roles-loading">
                   正在加载角色…
                 </span>
+              ) : roleQuery.isError ? (
+                <div className="grid gap-2" data-testid="agent-roles-error" role="alert">
+                  <p className="text-xs text-danger">角色列表加载失败。{formatListLoadError(roleQuery.error)}</p>
+                  <Button variant="secondary" className="justify-self-start text-xs" onClick={() => void roleQuery.refetch()}>
+                    重试
+                  </Button>
+                </div>
               ) : (
                 <AgentRoleField
                   roles={formalRoles}
@@ -524,7 +533,7 @@ function NewAgentModal({
                   }
                 />
               )}
-              {!rolesLoading && formalRoles.length === 0 && (
+              {roleQuery.isSuccess && formalRoles.length === 0 && (
                 <span className="text-xs text-warning-strong">
                   还没有可用角色。请先创建角色。
                   <Link to="/admin/roles/new" className="ml-2 pl-btn pl-btn--secondary text-xs">
@@ -566,13 +575,16 @@ function NewAgentModal({
               <AccessWriteRecoveryPanel pending={pendingOperation}
                 onRecheckStatus={() => { if (pendingOperation) void recheckCreation(pendingOperation.operationId); }}
                 onRepreview={() => { setPendingOperation(null); setStep("form"); }} />
+              {!canSubmit && (
+                <p className="text-xs text-danger" role="alert">请返回编辑，核对所选角色后再预览配置。</p>
+              )}
               <pre className="pl-diff-viewer text-xs max-h-64 overflow-auto">
                 {preview?.diff}
               </pre>
             </div>
             <div className="flex shrink-0 justify-end gap-2 border-t border-border-default pt-3">
               <button type="button" className="pl-btn pl-btn--ghost" onClick={() => setStep("form")}>返回编辑</button>
-              <button type="button" className="pl-btn pl-btn--primary" onClick={handleSave} disabled={saveMutation.isPending || Boolean(pendingOperation)}>
+              <button type="button" className="pl-btn pl-btn--primary" onClick={handleSave} disabled={!canSubmit || saveMutation.isPending || Boolean(pendingOperation)}>
                 {saveMutation.isPending ? "保存中…" : "确认创建"}
               </button>
             </div>
@@ -661,15 +673,6 @@ export function AgentList() {
   }, [listData]);
 
   const rosterError = listQuery.error;
-  // REQ-030-034 RPB-W4 — do not pull full Roles permission previews on cold entry;
-  // New Agent modal is the only consumer on this page.
-  const { data: rolesData, isPending: rolesPending, isFetching: rolesFetching } = useQuery({
-    queryKey: ["admin", "roles", { includeTemplates: false }],
-    queryFn: () => fetchAllFormalRoles({ includeTemplates: false }),
-    enabled: showNew
-  });
-  const rolesLoading = showNew && (rolesPending || rolesFetching) && !rolesData;
-
   const summary = listData?.summary ?? rosterConfigurationSummary(agents);
   const statisticsAsOf = listData?.meta?.statisticsAsOf ?? summary.windowEnd;
   const statisticsState =
@@ -1211,8 +1214,6 @@ export function AgentList() {
 
       {showNew && (
         <NewAgentModal
-          roles={rolesData?.roles ?? []}
-          rolesLoading={rolesLoading}
           onClose={() => setShowNew(false)}
           onCreated={(id) => {
             setShowNew(false);

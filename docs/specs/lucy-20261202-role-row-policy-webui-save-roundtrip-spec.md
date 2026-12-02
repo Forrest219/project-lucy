@@ -14,7 +14,7 @@
 | 稳定 ID | REQ-0157 |
 | 台账号 | 无 |
 | 阶段 | S1 |
-| 状态 | S1｜v0.1 草稿。委托人确认入常青需求池；**本分支暂不开发／下次解决**。未终稿确权；未获开发授权。UAT not_registered。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 状态 | S1｜v0.1 草稿。委托人确认入池并暂缓本分支开发；未终稿确权，未获开发授权。修前基线 FAIL（[rpws-r1](../qa/uat/suites/role-row-policy-webui-save-roundtrip/runs/2026-12-02-cursor-rpws-r1.md)）。 |
 | 授权边界 | **禁止**在本分支／未获开发授权前改运行代码（`rolePermissionDraft`、`RoleDetail` 序列化、ACL 编译上限、种子夹具）。重启开发须重新终稿确权并另发开发授权 |
 
 ### Changelog
@@ -25,7 +25,7 @@
 
 ## 闭口层级
 
-- 层级：功能合同（事故修复）
+- 层级：功能合同
 - 本条承诺：Role 经 WebUI 保存后，同行策略组的 `row_policy.predicates` 叶子数与业务语义保持「共享谓词」量级，不得因表数 N 变成 O(N) 假超限；≥33 张表共用一条 scoped 策略时保存与行策略预览须成功（在真未超 Spec 100 上限的前提下）。
 - 本条出口：SC-01–SC-06 在获开发授权后有自动化／UAT 跑次且判定通过。
 - 不在本条出口：放宽 Spec 100 真超限；连接混用（REQ-0152）；大目录 DOM 性能（REQ-0131）；本分支实现；可上线。
@@ -124,6 +124,21 @@ WebUI 保存后变成约 N 条无 `sourceName` 的重复谓词 → 编译单臂�
 | SC-05 | 故意构造 >32 条**互异**真谓词或 >16 OR 臂：仍 `final_rows_limit_exceeded` |
 | SC-06 | 自动化：`serializeDraft`／`buildTableAllow` 单测覆盖 N=33 与 N=200；可选浏览器烟测宽 scoped 保存 |
 
+## 核心流程（伪代码）
+
+以下只表达 SC-01–SC-05 的写回约束，具体实现留待开发授权。
+
+```text
+对每个角色草稿表选择器：
+  保留表名集合和已有行策略分组
+  将同组表分支的共享谓词归并为组级业务谓词
+  仅归并完整字段、操作符和值等价的谓词
+  保留不同作用域和不同 OR 臂的边界
+以同一份候选配置执行预览与保存：
+  按既有编译上限拒绝真正的超限
+  保存后读回并确认业务谓词数与每源编译语义均保持一致
+```
+
 ## 4. 建议实现方向（非授权）
 
 1. `groupTableGrants` 写 YAML 时不要按 `names` flatMap 复制谓词；或  
@@ -134,8 +149,8 @@ WebUI 保存后变成约 N 条无 `sourceName` 的重复谓词 → 编译单臂�
 
 ## 5. 测试台
 
-- 现状：`not_registered`。
-- 开发授权后：可挂组件／API 回归为主；浏览器 Role 保存烟测为辅；不得主张 UAT PASS 而无套件。
+- [UAT-SUITE-ROLE-ROW-POLICY-WEBUI-SAVE](../qa/uat/suites/role-row-policy-webui-save-roundtrip/suite.md) 已登记修前基线，[rpws-r1](../qa/uat/suites/role-row-policy-webui-save-roundtrip/runs/2026-12-02-cursor-rpws-r1.md) 复现 `final_rows_limit_exceeded`。
+- 获开发授权并修复后，通过正式 Role 保存入口执行套件，分别记录前台浏览器与 API 计时。
 
 ## 6. 开放问题
 

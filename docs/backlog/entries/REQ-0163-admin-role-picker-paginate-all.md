@@ -6,9 +6,9 @@
 | 稳定 ID | `REQ-0163` |
 | 类型 | `事故修复` |
 | 优先级 | `P1`（不入既有核心分母） |
-| 阶段 | `S3`（以配对 Spec 头部「阶段」为唯一事实源） |
+| 阶段 | `S5`（以配对 Spec 头部「阶段」为唯一事实源） |
 | 目标版本 | — |
-| 授权边界 | 委托人 2026-12-02 明示「修正」＝针对本条假「已失效」的开发授权。入池／Spec 与修复同批。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 授权边界 | 委托人 2026-12-02 已授权按评审意见修正并复测，范围见配对 Spec |
 
 ## 来源与背景
 
@@ -20,14 +20,18 @@
 
 - 凡「分配／勾选正式 Role」的选择器，必须按 REQ-0145 翻页约定拉齐正式 Role 全集（或等价全量），不得把仅因分页截断的绑定标成「已失效」。
 - 五个治理**名单页**仍默认第一页 50 行（REQ-0145 不变）。
+- 选择器只接受同一快照的完整分页。角色读取失败时保留 Agent 普通资料保存，允许在新建弹窗内重试并保留草稿。
 
 ## 非目标与边界
 
-- 不改名单 API 契约、不新增可调 `pageSize`、不新菜单／Tab。
+- 既有名册默认响应和每页 50 行保持原样，选择器显式请求快照版本。沿用现有菜单和页签。
 - 不把「真不存在／真 invalid 的 Role」改成可保存。
 
 ## 关联
 
 - 常青需求池：[docs/backlog/README.md](../README.md)
 - 配对 Spec：[lucy-20261202-admin-role-picker-paginate-all-spec.md](../../specs/lucy-20261202-admin-role-picker-paginate-all-spec.md)
+- 配对 Plan：[lucy-20261202-admin-role-picker-paginate-all-plan.md](../../plans/lucy-20261202-admin-role-picker-paginate-all-plan.md)
 - 上游：[REQ-0145](REQ-0145-admin-list-first-page.md)
+- 测试台：[UAT-SUITE-ADMIN-ROLE-PICKER](../../qa/uat/suites/admin-role-picker-paginate-all/suite.md)。
+- [功能合同收口记录](../../reviews/2026-12-02-req0163-s5-closure-record.md)

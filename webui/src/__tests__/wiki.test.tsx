@@ -19,6 +19,7 @@ import {
   wikiAgentAccessCopy,
   wikiTitleFromContent
 } from "../lib/wiki";
+import { isFormalRolesListUrl } from "./helpers/formalRolesListUrl";
 
 /** Spec 193 — the aggregate authorization entry every list row carries. */
 function accessEntry(
@@ -569,7 +570,7 @@ function buildFetchMock(
         })
       );
     }
-    if (url === "/api/admin/roles?includeTemplates=false") {
+    if (isFormalRolesListUrl(url)) {
       return new Response(JSON.stringify({ ok: true, data: { roles: [{ id: "analyst" }, { id: "finance_reader" }] } }));
     }
     const pageMatch = url.match(/^\/api\/wiki\/(.+)$/);
@@ -3209,7 +3210,7 @@ describe("Business Wiki read / list authorization status (Spec 193 §6.1 / SC-06
           JSON.stringify({ ok: true, data: { pages: WIKI_PAGES, directories: [] } })
         );
       }
-      if (url === "/api/admin/roles?includeTemplates=false") {
+      if (isFormalRolesListUrl(url)) {
         return new Response(
           JSON.stringify({ ok: true, data: { roles: [{ id: "analyst" }] } })
         );

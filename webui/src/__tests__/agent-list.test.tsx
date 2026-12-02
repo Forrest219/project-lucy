@@ -10,6 +10,7 @@ import {
   LUCY_ADMIN_WARNING_SECONDARY
 } from "../lib/lucyAdminRole";
 import type { Agent, AgentStats, McpEndpointInfo, Role } from "../lib/types";
+import { isFormalRolesListUrl } from "./helpers/formalRolesListUrl";
 
 async function renderAgentList(initialPath = "/admin/agents") {
   const client = new QueryClient({
@@ -704,9 +705,7 @@ describe("AgentList", () => {
     fireEvent.click(screen.getByRole("button", { name: "新建 Agent" }));
     await waitFor(() => {
       expect(
-        fetchMock.mock.calls.some((call) =>
-          String(call[0]).includes("/api/admin/roles?includeTemplates=false")
-        )
+        fetchMock.mock.calls.some((call) => isFormalRolesListUrl(String(call[0])))
       ).toBe(true);
     });
 
@@ -718,6 +717,54 @@ describe("AgentList", () => {
     expect(screen.getByRole("checkbox", { name: /broken_role/ })).toBeDisabled();
     expect(field).not.toHaveTextContent("(template)");
     expect(field).not.toHaveTextContent("(invalid)");
+  });
+
+  it("retries a failed role read in the same new Agent modal and preserves the draft", async () => {
+    const fetchMock = stubAgentsEndpoints([]);
+    const normalResponse = fetchMock.getMockImplementation()!;
+    let firstPageReads = 0;
+    fetchMock.mockImplementation(async (input, init) => {
+      if (!isFormalRolesListUrl(String(input))) return normalResponse(input, init);
+      const page = Number(new URL(String(input), "http://lucy.test").searchParams.get("page"));
+      if (page === 2) {
+        if (firstPageReads === 1) {
+          return Response.json({ ok: false, error: { code: "READ_FAILED", message: "角色目录暂不可用。" } }, { status: 500 });
+        }
+        return Response.json({ ok: true, data: {
+          roles: [{ ...analystRole, id: "later_role" }], page: { page, pageSize: 50, total: 51 }, snapshotVersion: "stable"
+        } });
+      }
+      firstPageReads += 1;
+      return Response.json({ ok: true, data: {
+        roles: Array.from({ length: 50 }, (_, index) => ({ ...analystRole, id: `role_${index}` })),
+        page: { page, pageSize: 50, total: 51 }, snapshotVersion: "stable"
+      } });
+    });
+
+    await renderAgentList();
+    fireEvent.click(screen.getByRole("button", { name: "新建 Agent" }));
+    const dialog = within(screen.getByTestId("new-agent-modal"));
+    fireEvent.change(dialog.getByPlaceholderText("例：wangwu"), { target: { value: "draft_agent" } });
+    fireEvent.change(dialog.getByPlaceholderText("例：王五"), { target: { value: "待建 Agent" } });
+    fireEvent.change(dialog.getByPlaceholderText("可选"), { target: { value: "草稿备注" } });
+    expect(await dialog.findByTestId("agent-roles-error")).toHaveTextContent("角色目录暂不可用。");
+    expect(dialog.queryByRole("checkbox", { name: "role_0" })).not.toBeInTheDocument();
+    expect(dialog.getByRole("button", { name: /下一步：预览配置/ })).toBeDisabled();
+    fireEvent.click(dialog.getByRole("button", { name: "重试" }));
+    fireEvent.click(await dialog.findByRole("checkbox", { name: "later_role" }));
+
+    expect(dialog.getByPlaceholderText("例：wangwu")).toHaveValue("draft_agent");
+    expect(dialog.getByPlaceholderText("例：王五")).toHaveValue("待建 Agent");
+    expect(dialog.getByPlaceholderText("可选")).toHaveValue("草稿备注");
+    fireEvent.click(dialog.getByRole("button", { name: /下一步：预览配置/ }));
+    fireEvent.click(await dialog.findByRole("button", { name: "确认创建" }));
+    await waitFor(() => {
+      const commits = fetchMock.mock.calls.filter(([, init]) => init?.method === "POST").map(([, init]) => JSON.parse(String(init?.body)));
+      expect(commits.find(({ dryRun }) => dryRun === false)?.agent).toEqual({
+        id: "draft_agent", name: "待建 Agent", note: "草稿备注", roles: ["later_role"]
+      });
+    });
+    expect(firstPageReads).toBe(2);
   });
 
   it("new agent modal shows role summary card with source count, connections, tools and warnings", async () => {

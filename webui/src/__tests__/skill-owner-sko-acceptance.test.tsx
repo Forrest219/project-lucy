@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { SkillList } from "../pages/skills/SkillList";
 import type { SkillAsset, SkillWritePreview } from "../lib/skills";
+import { isFormalRolesListUrl } from "./helpers/formalRolesListUrl";
 
 /**
  * Lucy v0.25 — L25-04 / SKO-01–16 验收执行（工作台侧）。
@@ -94,7 +95,7 @@ function stubApis(options: { summary?: SkillAsset; detail?: SkillAsset } = {}) {
     if (url === "/api/skills/kx_financial/profit-check" && method === "GET") {
       return new Response(JSON.stringify({ ok: true, skill: detail }));
     }
-    if (url === "/api/admin/roles?includeTemplates=false") {
+    if (isFormalRolesListUrl(url)) {
       return new Response(JSON.stringify({
         ok: true,
         data: {

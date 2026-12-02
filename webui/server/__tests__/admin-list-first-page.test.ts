@@ -56,9 +56,9 @@ defaults:
 `;
 }
 
-function roleYaml(count: number): string {
+function roleYaml(count: number, offset = 0): string {
   const roles = Array.from({ length: count }, (_, i) => {
-    const id = `role_${String(i + 1).padStart(3, "0")}`;
+    const id = `role_${String(i + 1 + offset).padStart(3, "0")}`;
     return `  ${id}:
     description: Role ${i + 1}
     allow:
@@ -272,6 +272,40 @@ describe("REQ-0145 admin list first page", () => {
     expect(res.body.data.roles.length).toBeLessThanOrEqual(50);
     expect(res.body.data.page.total).toBeGreaterThanOrEqual(51);
     await app.close();
+  });
+
+  it("returns the role picker snapshot only on request and changes it when the same-size directory changes", { timeout: 120_000 }, async () => {
+    projectRoot = await seedProject(roleYaml(55));
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    const app = buildServer();
+    const rolesUrl = "/api/admin/roles?includeTemplates=false";
+    try {
+      const roster = await app.inject({ url: rolesUrl });
+      expect(roster.statusCode).toBe(200);
+      expect(roster.json().data).not.toHaveProperty("snapshotVersion");
+      expect(roster.json().data.roles).toHaveLength(50);
+
+      const first = await app.inject({ url: `${rolesUrl}&snapshot=1&page=1` });
+      const second = await app.inject({ url: `${rolesUrl}&snapshot=1&page=2` });
+      expect(first.statusCode).toBe(200);
+      expect(second.statusCode).toBe(200);
+      const firstData = first.json().data;
+      const secondData = second.json().data;
+      expect(firstData).toMatchObject({ ...roster.json().data, snapshotVersion: expect.any(String) });
+      expect(secondData.snapshotVersion).toBe(firstData.snapshotVersion);
+      expect(secondData.roles[0].id).toBe("role_051");
+
+      await writeFile(path.join(projectRoot, "webui", "config", "access.yaml"), roleYaml(55, 1), "utf8");
+      const shifted = await app.inject({ url: `${rolesUrl}&snapshot=1&page=2` });
+      expect(shifted.statusCode).toBe(200);
+      const shiftedData = shifted.json().data;
+      expect(shiftedData.page.total).toBe(secondData.page.total);
+      expect(shiftedData.roles[0].id).toBe("role_052");
+      expect(shiftedData.snapshotVersion).toEqual(expect.any(String));
+      expect(shiftedData.snapshotVersion).not.toBe(firstData.snapshotVersion);
+    } finally {
+      await app.close();
+    }
   });
 
   it("rejects non-50 pageSize with 400 and migration guidance", async () => {

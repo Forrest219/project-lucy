@@ -12,7 +12,7 @@
 | 适用范围 | **定稿实施基线**。优化开发授权已获得；可按本 Plan 改运行代码。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
 | 输出位置 | docs/plans/lucy-20261202-publish-content-scan-hotpath-plan.md |
 | 稳定 ID | REQ-0156 |
-| 状态 | S3｜v1.0.1 **定稿实施基线**。终稿已确权；开发授权已获得（2026-12-02）。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 状态 | S3｜v1.0.1。终稿已确权；开发授权已获得（委托人 2026-12-02「授权优化」）。实现已落地。规模档 UAT PASS（[pcs-r1](../qa/uat/suites/publish-content-scan-hotpath/runs/2026-12-02-cursor-pcs-r1.md)，PCS-01–07）。待功能合同收口。 |
 | 授权边界 | 配对 Spec 为 S3／v1.0.1。终稿确权、授权复核与优化开发授权均已发生。可改运行代码 |
 
 ## 目标
@@ -79,7 +79,11 @@
 
 ## 浏览器验证
 
-- 路由：/overview；/publish/workbench（含确认抽屉连续打开证据）
+- 路由：/overview、/publish/workbench
 - 视口：1920×1080
-- 状态：E1、E2、E3、E4
-- 证据：未执行（实现后跑套件）
+- 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9
+- 证据：未执行
+
+## 场景跑次
+
+已登记的场景跑次见 [pcs-r1](../qa/uat/suites/publish-content-scan-hotpath/runs/2026-12-02-cursor-pcs-r1.md)。上表证据字段指逐项 E 编号的交互检查，现有跑次按 PCS 编号记录，仍以测试台为准。

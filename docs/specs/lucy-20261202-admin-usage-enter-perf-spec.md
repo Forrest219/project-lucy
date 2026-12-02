@@ -14,7 +14,7 @@
 | 稳定 ID | REQ-0159 |
 | 台账号 | 无 |
 | 阶段 | S2 |
-| 状态 | S2｜v1.0（2026-12-02）。委托人明示「确认定稿」。开发授权未获得；UAT NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 状态 | S2｜v1.0。委托人 2026-12-02「确认定稿」；未见开发授权记录。已有实现与取证记录；规模档 UAT FAIL（[uep-r1](../qa/uat/suites/admin-usage-enter-perf/runs/20261202-uep-r1/report.md)，UEP-05 冷缓存超预算）。 |
 | 授权边界 | 终稿已确权。改运行代码须另获开发授权 |
 | 关联 Plan | [lucy-20261202-admin-usage-enter-perf-plan.md](../plans/lucy-20261202-admin-usage-enter-perf-plan.md) |
 | 关联 UAT | [UAT-SUITE-ADMIN-USAGE-ENTER-PERF](../qa/uat/suites/admin-usage-enter-perf/suite.md) |

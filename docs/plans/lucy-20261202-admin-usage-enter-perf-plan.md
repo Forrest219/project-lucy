@@ -12,7 +12,7 @@
 | 适用范围 | 终稿。配对 Spec 为 S2。委托人 2026-12-02 明示「确认定稿」；开发授权未获得。不代表可上线 |
 | 输出位置 | docs/plans/lucy-20261202-admin-usage-enter-perf-plan.md |
 | 稳定 ID | REQ-0159 |
-| 状态 | S2｜v1.0（2026-12-02）。委托人明示「确认定稿」。开发授权未获得；UAT NOT RUN。≠ 可上线 |
+| 状态 | S2｜v1.0。委托人 2026-12-02「确认定稿」；未见开发授权记录。已有实现与取证记录；规模档 UAT FAIL（[uep-r1](../qa/uat/suites/admin-usage-enter-perf/runs/20261202-uep-r1/report.md)，UEP-05 冷缓存超预算）。 |
 | 授权边界 | 终稿已确权。未获开发授权前禁止改运行代码 |
 | 验收 | SC-01 至 SC-10。测试台未跑 |
 
@@ -96,6 +96,10 @@
 - 视口：1920×1080
 - 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9
 - 证据：未执行
+
+## 场景跑次
+
+[uep-r1](../qa/uat/suites/admin-usage-enter-perf/runs/20261202-uep-r1/report.md) 记录 UEP-05 冷缓存失败和其余已取证场景。上述交互清单的逐项 E 编号未单独记录。
 
 ## Changelog
 

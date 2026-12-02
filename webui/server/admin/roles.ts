@@ -1189,7 +1189,8 @@ async function buildRolesListResponse(
   budget?: DisplayRequestBudget,
   listPage?: { page: number; pageSize: number },
   search?: string,
-  table?: string
+  table?: string,
+  includeSnapshotVersion = false
 ) {
   const { config, raw, version, mtimeMs } = await timeAsync("access", () => readAccessYaml(projectRoot));
   const configUpdatedAt = new Date(mtimeMs).toISOString();
@@ -1212,7 +1213,14 @@ async function buildRolesListResponse(
     listPage?.page ?? 1,
     listPage?.pageSize ?? (rolesFiltered.length || ADMIN_LIST_PAGE_SIZE)
   );
-  return { ok: true as const, data: { roles: paged.items.map(stripRoleListSourceNames), page: paged.page } };
+  return {
+    ok: true as const,
+    data: {
+      roles: paged.items.map(stripRoleListSourceNames),
+      page: paged.page,
+      ...(includeSnapshotVersion ? { snapshotVersion: section.snapshotVersion } : {})
+    }
+  };
 }
 
 /** REQ-0145 v1.1 — list rows are list-level: the full sourceNames inventory never leaves the server. */
@@ -1229,7 +1237,7 @@ registerDisplayPrewarmer("role-list", async () => {
 
 export function registerRoleRoutes(app: FastifyInstance) {
   // GET /api/admin/roles — list with usageCount and users
-  app.get<{ Querystring: { includeTemplates?: string; page?: string; pageSize?: string; search?: string; table?: string } }>("/api/admin/roles", async (request, reply) => withRequestTiming(request, async () => {
+  app.get<{ Querystring: { includeTemplates?: string; page?: string; pageSize?: string; search?: string; table?: string; snapshot?: string } }>("/api/admin/roles", async (request, reply) => withRequestTiming(request, async () => {
     beginGovernanceListRead();
     try {
     const pageParsed = parseAdminListPageQuery(request.query);
@@ -1241,7 +1249,10 @@ export function registerRoleRoutes(app: FastifyInstance) {
     const budget = displayBudgetFor(request);
     for (;;) {
       const accessGeneration = generationKey(["P", "C"]);
-      const listing = await buildRolesListResponse(projectRoot, includeTemplates, budget, pageParsed, request.query.search, request.query.table);
+      const listing = await buildRolesListResponse(
+        projectRoot, includeTemplates, budget, pageParsed, request.query.search, request.query.table,
+        request.query.snapshot === "1"
+      );
       if ((generationKey(["P", "C"]) === accessGeneration && !hasPendingDisplayWrite(["P", "C"]))
         || await canSendWritePendingSnapshot(budget)) {
         noteGovernanceReadServed();

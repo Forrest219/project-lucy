@@ -28,6 +28,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { SkillList } from "../pages/skills/SkillList";
 import type { SkillAsset, SkillStatus, SkillWritePreview } from "../lib/skills";
+import { isFormalRolesListUrl } from "./helpers/formalRolesListUrl";
 
 const skill: SkillAsset = {
   name: "profit-check",
@@ -92,7 +93,7 @@ function stubApis() {
     if (url === "/api/skills/kx_financial/profit-check" && method === "GET") {
       return new Response(JSON.stringify({ ok: true, skill }));
     }
-    if (url === "/api/admin/roles?includeTemplates=false") {
+    if (isFormalRolesListUrl(url)) {
       return new Response(JSON.stringify({
         ok: true,
         data: {

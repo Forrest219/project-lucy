@@ -4,8 +4,8 @@
 |---|---|
 | 文档类型 / 版本 | 实施计划 / **v1.0** |
 | 日期 / 功能编号 | 2026-11-23 / **P1-78／REQ-030-099** |
-| 状态 | S3｜v1.0。委托人2026-11-23授权新建独立性能测试 Spec／Plan／UAT 设计；2026-11-24 镜像 Spec v1.0（按[终审意见](../reviews/2026-11-24-p1-78-mcp-inquiry-performance-final-review.md) B1–B4 与 Codex CLI 终审 R1–R3 修订）；**终稿已确权（委托人 2026-11-24 明示「批准修复建议」）**；**2026-11-26 委托人授权测试基建开发（Task 1–4／8＋MCP-PERF 断言扩展，多 agent 并行）**；**测试基建产出已入工作树**（判定器、证据与独立 verifier、确定性 MCP 测程、真实 Agent 测程、SOAK／LONG_FOLLOW 编排、消费方只读守卫与 runner 接线、MCP-PERF 断言扩展；新增 7 个测试文件 345 例全绿；未提交、未接 CI、无真实跑次）；真实跑次（Task 5／7）与 CI／发布接线（Task 6）仍未授权，不执行性能跑次；不改产品优化代码；≠ 发布取证收口；≠ UAT PASS；≠ 可上线。 |
-| 授权边界 | 终稿已确权。2026-11-26 委托人授权 Task 1–4／8 的测试基建开发与 `check-uat-scale-baseline.mjs` 的 MCP-PERF 断言扩展（多 agent 并行）；Task 5／7 的真实跑次与 Task 6 的 CI／发布接线仍未授权。题目与初始化数据的补充分别由 P1-54 与全局规模基线另行授权，不在本 Plan。任何任务都不得修改 Lucy／KTX 产品运行路径或实施性能优化。 |
+| 状态 | S4｜v1.0。实现已落地，待验收。正式流程接入真实 Agent，LONG_FOLLOW 复用同一 SOAK 跑次的证据，Docker 保留升级接入 PRE／POST 对照。本地隔离 Docker 的受限身份真实问询和同进程同会话两轮冒烟已验证。测试台总判定 [SEED_ONLY](../qa/uat/INDEX.md)。正式基线、完整压力与长追问跑次、无人值守证据及发布取证结论待验收。 |
+| 授权边界 | 2026-11-24 终稿已确权。2026-12-02 委托人授权补齐正式真实 Agent、同跑次长链复用和 Docker 升级 PRE／POST 接线并验证。题库、夹具和产品优化仍按原合同归属。 |
 | 验收 | [Spec SC-01–SC-15](../specs/lucy-20261123-mcp-inquiry-performance-baseline-spec.md#10-验收) 全过；`UAT-MIP-R0／01–15` 全部必做并有真实跑次；连续两次无人值守每日跑次形成可比证据链。 |
 | 关联 | [Spec](../specs/lucy-20261123-mcp-inquiry-performance-baseline-spec.md) · [UAT](../qa/uat/suites/mcp-inquiry-performance/suite.md) · [总账 P1-78](lucy-20261107-lucy-0-30-feature-inventory-pool.md) |
 
@@ -203,6 +203,13 @@ npm run test:ci-workflow-contracts
 ```
 
 预期：P1-53 既有功能／权限／四入口合同测试通过；性能只认本条证据；workflow 负控全部有效。
+
+#### 正式流程入口
+
+- 每日与发布使用 `node scripts/e2e/run-mcp-inquiry-performance-formal.mjs --trigger nightly|release`。隔离栈先跑全量 seed、规模断言及 R0。正式入口读取仓外 0600 的 MCP-PERF 和 compat 夹具文件，需提供已配置的真实宿主、`LUCY_E2E_CLAUDE_MODEL` 和经登记的 `MIP_HOST_CONCURRENCY`（至少 50）。CI 从 `LUCY_MIP_HOST_CONCURRENCY` 变量和现有宿主凭据接线。
+- SOAK 在有效压力窗内并发调度 50 个独立夹具身份。原先只读运维库的夹具身份保留给对应题目，业务压力档使用已有 compat 只读身份填补该席位。LONG_FOLLOW 在同一正式流程内只消费 SOAK 已执行的长链。题库缺少可机检预期时保留为未验证。
+- Docker 保留升级使用 `bash scripts/upgrade/upgrade-lucy.sh --mcp-perf`，传入既有隔离 Compose 项目和对应的两个 Compose 文件。PRE 在镜像重建前采集，POST 在保留校验之后同卷对照，验证候选与原始证据绑定。成对证据位于 `inbox/mip-upgrade.*`。缺失或不可比的 PRE 阻断对照。
+- 12 月 2 日验证范围为真实 Agent 和同进程两轮冒烟，以及同跑次复用、PRE／POST 指纹和回退判定的自动化。正式发布验收按 Task 7 执行。
 
 ## Task 7：正式 UAT、连续运行证明与收口
 

@@ -222,6 +222,51 @@ describe("AgentDetail", () => {
     expect(screen.queryByRole("button", { name: "预览并保存" })).not.toBeInTheDocument();
   });
 
+  it("previews and saves metadata while the role list is pending or failed without changing bindings", async () => {
+    const fetchMock = stubAgentEndpoints();
+    const normalResponse = fetchMock.getMockImplementation()!;
+    let finishRoleRead!: (response: Response) => void;
+    const roleRead = new Promise<Response>((resolve) => { finishRoleRead = resolve; });
+    let firstRoleRead = true;
+    fetchMock.mockImplementation((input, init) => {
+      if (String(input).startsWith("/api/admin/roles?") && firstRoleRead) {
+        firstRoleRead = false;
+        return roleRead;
+      }
+      return normalResponse(input, init);
+    });
+
+    renderAgentDetail();
+    expect(await screen.findByTestId("agent-roles-loading")).toBeInTheDocument();
+    const name = screen.getByRole("textbox", { name: "显示名" });
+    fireEvent.change(name, { target: { value: "张三资料" } });
+    fireEvent.click(screen.getByRole("button", { name: "查看变更 diff" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/admin/agents/zhangsan", expect.objectContaining({
+      method: "PATCH", body: expect.stringContaining('"name":"张三资料"')
+    })));
+    await screen.findByTestId("diff-change-summary");
+    fireEvent.click(screen.getByRole("tab", { name: "基本信息" }));
+
+    finishRoleRead(Response.json({ ok: false, error: { code: "READ_FAILED", message: "角色目录暂不可用。" } }, { status: 500 }));
+    expect(await screen.findByTestId("agent-roles-error")).toHaveTextContent("角色目录暂不可用。");
+    expect(screen.queryByText(/当前绑定（已失效）/)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox", { name: "备注" }), { target: { value: "补充备注" } });
+    const save = screen.getByRole("button", { name: "保存" });
+    const enabled = screen.getByRole("checkbox", { name: "启用" });
+    fireEvent.click(enabled);
+    expect(save).toBeDisabled();
+    fireEvent.click(enabled);
+    expect(save).toBeEnabled();
+    fireEvent.click(save);
+
+    await waitFor(() => {
+      const writes = fetchMock.mock.calls.filter(([, init]) => init?.method === "PATCH").map(([, init]) => JSON.parse(String(init?.body)));
+      expect(writes.find(({ dryRun }) => dryRun === false)?.patch).toEqual({ name: "张三资料", note: "补充备注" });
+    });
+    fireEvent.click(within(screen.getByTestId("agent-roles-error")).getByRole("button", { name: "重试" }));
+    expect(await screen.findByRole("checkbox", { name: "analyst" })).toBeChecked();
+  });
+
   it("role change opens confirm modal before writing", async () => {
     const fetchMock = stubAgentEndpoints([
       {

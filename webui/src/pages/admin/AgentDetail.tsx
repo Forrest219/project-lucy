@@ -17,7 +17,8 @@ import {
   StatusPill
 } from "../../components/ui";
 import { apiGet, apiPatch, apiDelete, ApiError, userFacingApiErrorMessage } from "../../lib/apiClient";
-import { fetchAllFormalRoles } from "../../lib/adminGovernanceListQueries";
+import { adminAssignableRolesQueryOptions } from "../../lib/adminGovernanceListQueries";
+import { formatListLoadError } from "../../lib/displayQueryOptions";
 import { copyTextWithToast } from "../../lib/clipboard";
 import type {
   AccessWriteAck,
@@ -428,10 +429,14 @@ export function AgentDetail() {
     queryFn: () => apiGet<AgentDetailResponse>(`/api/admin/agents/${userId}`)
   });
 
-  const { data: rolesData } = useQuery({
-    queryKey: ["admin", "roles", "formal"],
-    queryFn: () => fetchAllFormalRoles({ includeTemplates: false })
-  });
+  const {
+    data: rolesData,
+    isPending: rolesPending,
+    isFetching: rolesFetching,
+    isError: rolesError,
+    error: rolesQueryError,
+    refetch: refetchRoles
+  } = useQuery(adminAssignableRolesQueryOptions(false));
 
   const [editName, setEditName] = useState<string | null>(null);
   const [editNote, setEditNote] = useState<string | null>(null);
@@ -508,7 +513,7 @@ export function AgentDetail() {
   function updateEditEnabled(value: boolean) {
     if (!editBaselineRef.current && data) editBaselineRef.current = data;
     clearStaleDiffPreview();
-    setEditEnabled(value);
+    setEditEnabled(value === editingAgent?.enabled ? null : value);
   }
 
   function updateEditRoles(value: string[]) {
@@ -811,16 +816,17 @@ export function AgentDetail() {
 
   function handleSave() {
     if (!agent) return;
+    if (!canSavePatch) {
+      if (!rolesReady) toast.error("请先完成角色列表读取，再保存此改动。");
+      else toast.error(selectedRoleIds.length === 0 ? "至少选择 1 个角色" : "所选角色待修复，不能保存");
+      return;
+    }
     const constraintError = constraintRowsSaveError(agent);
     if (constraintError) {
       toast.error(constraintError);
       return;
     }
     const patch = buildPatch();
-    if (!rolesOk) {
-      toast.error(selectedRoleIds.length === 0 ? "至少选择 1 个角色" : "所选角色待修复，不能保存");
-      return;
-    }
     if (Object.keys(patch).length === 0) {
       toast.message("没有可保存的修改");
       return;
@@ -833,7 +839,7 @@ export function AgentDetail() {
   }
 
   function handleViewDiff() {
-    if (!agent) return;
+    if (!agent || !canSavePatch) return;
     const constraintError = constraintRowsSaveError(agent);
     if (constraintError) {
       toast.error(constraintError);
@@ -889,36 +895,37 @@ export function AgentDetail() {
     return () => document.removeEventListener("click", onCapture, true);
   }, [hasEdits, userId, pendingOperation]);
 
+  const formalRoleOptions = (rolesData?.roles ?? []).filter((role) => role.source !== "template");
+  const savedRoleIds = agent ? agentRoleIds(agent) : [];
+  const selectedRoleIds = editRoles ?? savedRoleIds;
+  const allowEmptyRoles = Boolean(agent?.allow) && savedRoleIds.length === 0 && !agent?.roleResolutionError;
+  const rolesLoading = rolesPending || (rolesError && rolesFetching);
+  const rolesReady = !rolesLoading && !rolesError && rolesData !== undefined;
+  const roleSelectionValid = roleSelectionSavable(selectedRoleIds, formalRoleOptions, allowEmptyRoles);
+  const metadataOnly = (editName !== null || editNote !== null)
+    && editEnabled === null && editRoles === null && !constraintsDirty;
+  const unchangedRoleConflict = Boolean(agent?.roleResolutionError) && editRoles === null;
+  const canSavePatch = !unchangedRoleConflict && (rolesReady
+    ? roleSelectionValid
+    : metadataOnly && (rolesData === undefined || roleSelectionValid));
+
   // Cmd+S / Ctrl+S mirrors the sticky-bar save action (low-risk one-step or role confirm).
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (!(e.metaKey || e.ctrlKey)) return;
       if (e.key.toLowerCase() !== "s") return;
-      if (!agent) return;
-      if (
-        editName === null
-        && editNote === null
-        && editEnabled === null
-        && editRoles === null
-        && editConstraints === null
-      ) return;
+      if (!agent || !hasEdits) return;
       e.preventDefault();
       handleSave();
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [agent, editName, editNote, editEnabled, editRoles, editConstraints, version]);
+  }, [agent, hasEdits, editName, editNote, editEnabled, editRoles, editConstraints, version, canSavePatch, rolesReady]);
 
-  const formalRoleOptions = (rolesData?.roles ?? []).filter((role) => role.source !== "template");
-  const savedRoleIds = agent ? agentRoleIds(agent) : [];
-  const selectedRoleIds = editRoles ?? savedRoleIds;
-  const allowEmptyRoles = Boolean(agent?.allow) && savedRoleIds.length === 0 && !agent?.roleResolutionError;
-  const rolesLoaded = rolesData !== undefined;
-  const rolesOk = !rolesLoaded || roleSelectionSavable(selectedRoleIds, formalRoleOptions, allowEmptyRoles);
   const roleCapabilityQuery = useQuery({
     queryKey: ["admin", "agent", userId, "role-capability", selectedRoleIds.join("\n")],
-    enabled: Boolean(userId && editRoles && editRoles.length > 0 && roleSelectionSavable(editRoles, formalRoleOptions, false)),
+    enabled: Boolean(userId && rolesReady && editRoles && editRoles.length > 0 && roleSelectionValid),
     queryFn: () => apiPatch<PatchDryRunResponse>(`/api/admin/agents/${userId}`, {
       dryRun: true,
       patch: { roles: editRoles ?? [] }
@@ -970,11 +977,13 @@ export function AgentDetail() {
   }
 
   const formalRoles = formalRoleOptions;
-  const extraRoleIds = [
-    ...savedRoleIds,
-    ...(agent.declaredRole ? [agent.declaredRole] : []),
-    ...(agent.declaredRoles ?? [])
-  ];
+  const extraRoleIds = rolesReady
+    ? [
+        ...savedRoleIds,
+        ...(agent.declaredRole ? [agent.declaredRole] : []),
+        ...(agent.declaredRoles ?? [])
+      ]
+    : [];
   const showLucyAdminWarning = selectedRoleIds.some((roleId) => {
     const match = formalRoles.find((role) => role.id === roleId);
     return isLucyAdminDataPlaneRole(match) || roleId === "lucy_admin";
@@ -1135,23 +1144,36 @@ export function AgentDetail() {
                 </label>
               </div>
               <div className="grid gap-2">
-                <AgentRoleField
-                  roles={formalRoles}
-                  selected={selectedRoleIds}
-                  extraIds={extraRoleIds}
-                  onChange={updateEditRoles}
-                  header={
-                    <Link to="/admin/roles" className="text-xs text-accent hover:underline" aria-label="管理角色">
-                      管理角色 →
-                    </Link>
-                  }
-                />
+                {rolesLoading ? (
+                  <span className="text-xs text-fg-muted" data-testid="agent-roles-loading">
+                    正在加载角色…
+                  </span>
+                ) : rolesError ? (
+                  <div className="grid gap-2" data-testid="agent-roles-error" role="alert">
+                    <p className="text-xs text-danger">角色列表加载失败。{formatListLoadError(rolesQueryError)}</p>
+                    <Button variant="secondary" className="justify-self-start text-xs" onClick={() => void refetchRoles()}>
+                      重试
+                    </Button>
+                  </div>
+                ) : (
+                  <AgentRoleField
+                    roles={formalRoles}
+                    selected={selectedRoleIds}
+                    extraIds={extraRoleIds}
+                    onChange={updateEditRoles}
+                    header={
+                      <Link to="/admin/roles" className="text-xs text-accent hover:underline" aria-label="管理角色">
+                        管理角色 →
+                      </Link>
+                    }
+                  />
+                )}
                 {agent.roleResolutionError && (
                   <div className="text-xs text-warning">
                     当前角色声明冲突，请重新选择至少 1 个角色后再保存。
                   </div>
                 )}
-                {!rolesOk && (
+                {rolesReady && !roleSelectionValid && (
                   <span className="text-xs text-warning">
                     {selectedRoleIds.length === 0 ? "至少选择 1 个角色" : "所选角色待修复，不能保存"}
                   </span>
@@ -1863,8 +1885,8 @@ export function AgentDetail() {
                   <button
                     type="button"
                     className="pl-btn pl-btn--primary"
-                    onClick={() => diffPreview && commitAgentSave(diffPreview)}
-                    disabled={saveMutation.isPending}
+                    onClick={() => canSavePatch && commitAgentSave(diffPreview)}
+                    disabled={!canSavePatch || saveMutation.isPending}
                   >
                     {saveMutation.isPending ? "保存中…" : "保存"}
                   </button>
@@ -1898,7 +1920,7 @@ export function AgentDetail() {
               type="button"
               className="pl-btn pl-btn--ghost"
               onClick={handleViewDiff}
-              disabled={!rolesOk || previewMutation.isPending}
+              disabled={!canSavePatch || previewMutation.isPending}
               aria-label="查看变更 diff"
             >
               {previewMutation.isPending ? "生成中…" : "查看变更 diff"}
@@ -1907,7 +1929,7 @@ export function AgentDetail() {
               type="button"
               className="pl-btn pl-btn--primary"
               onClick={handleSave}
-              disabled={!rolesOk || directSaveMutation.isPending || confirmPreviewMutation.isPending}
+              disabled={!canSavePatch || directSaveMutation.isPending || confirmPreviewMutation.isPending}
               aria-label="保存"
             >
               {directSaveMutation.isPending || confirmPreviewMutation.isPending ? "保存中…" : "保存"}
@@ -1963,9 +1985,9 @@ export function AgentDetail() {
               variant="primary"
               data-testid="agent-save-confirm-submit"
               onClick={() => {
-                if (confirmSave) commitAgentSave(confirmSave);
+                if (confirmSave && canSavePatch) commitAgentSave(confirmSave);
               }}
-              disabled={saveMutation.isPending}
+              disabled={!canSavePatch || saveMutation.isPending}
               loading={saveMutation.isPending}
             >
               {saveMutation.isPending ? "保存中…" : "确认保存"}

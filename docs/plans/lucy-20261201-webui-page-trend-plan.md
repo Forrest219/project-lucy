@@ -12,8 +12,8 @@
 | 适用范围 | 终稿。未获开发授权前不实施 |
 | 输出位置 | docs/plans/lucy-20261201-webui-page-trend-plan.md |
 | 稳定 ID | REQ-0146 |
-| 状态 | S4｜v1.0。终稿已确权（2026-12-01）。开发授权已获得（委托人 2026-12-01 以 Claude Code 开发提示词授权）。实现已落地。测试台 NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
-| 授权边界 | 配对 Spec 为 S4。开发授权已获得（2026-12-01）；实施顺序 1–7 已落地，第 8 步（测试台）未执行 |
+| 状态 | S4｜v1.0。终稿已确权（2026-12-01）。开发授权已获得（委托人 2026-12-01 以 Claude Code 开发提示词授权）。实现已落地。测试台 NOT PASS（[wpt-r4](../qa/uat/suites/webui-page-trend/runs/2026-12-01-cursor-wpt-r4.md)；WPT-02 正式基线晋升因工作树有未提交变更而 BLOCKED）。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 授权边界 | 配对 Spec 为 S4。开发授权已获得（2026-12-01）；实施顺序 1–7 已落地，第 8 步已有跑次，正式基线晋升仍 BLOCKED |
 | 验收 | SC-01 至 SC-10；测试台 `UAT-SUITE-WEBUI-PAGE-TREND` |
 
 ## 目标
@@ -28,7 +28,7 @@
 
 ## 实施顺序
 
-1–7 已落地（2026-12-01，开发授权后）；每步先有失败测试，再写实现。第 8 步未执行。
+1–7 已落地（2026-12-01，开发授权后）；每步先有失败测试，再写实现。第 8 步见状态行的 wpt-r4 跑次；正式基线晋升仍 BLOCKED。
 
 1. `stats.mjs`：nearest-rank、avg、相对警告。覆盖 p95 为 0、`mixed`、`new-series`、`removed-series`。用 SC-06 与 SC-10 的例子做单测。✅
 2. `registry.mjs` 与 `tab-inventory.json`：从 `webui/package.json` 加载 TypeScript，导入 `navigation.ts`（含 `topLevelEntry`）。清单一行是一个 tablist，行内列出 tab 键。序列按 tab 键。SC-01、SC-02、SC-03。 ✅

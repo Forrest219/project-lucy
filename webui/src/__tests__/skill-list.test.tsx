@@ -8,6 +8,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { confirmApi } from "../components/ui";
 import { SkillList } from "../pages/skills/SkillList";
 import type { SkillAsset, SkillWritePreview } from "../lib/skills";
+import { isFormalRolesListUrl } from "./helpers/formalRolesListUrl";
 
 const skill: SkillAsset = {
   name: "profit-check",
@@ -81,7 +82,7 @@ function stubApis(options: { detail?: SkillAsset } = {}) {
     if (url === "/api/skills/kx_financial/profit-check" && method === "GET") {
       return new Response(JSON.stringify({ ok: true, skill: detail }));
     }
-    if (url === "/api/admin/roles?includeTemplates=false") {
+    if (isFormalRolesListUrl(url)) {
       return new Response(JSON.stringify({
         ok: true,
         data: {

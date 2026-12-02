@@ -1,6 +1,11 @@
 import type { QueryFunctionContext } from "@tanstack/react-query";
-import { apiGet } from "./apiClient";
-import { DISPLAY_REGION_PATHS, displayRetryFor } from "./displayQueryOptions";
+import { ApiError, apiGet } from "./apiClient";
+import {
+  DISPLAY_GC_TIME_MS,
+  DISPLAY_REGION_PATHS,
+  DISPLAY_STALE_TIME_MS,
+  displayRetryFor
+} from "./displayQueryOptions";
 import { ADMIN_LIST_PAGE_SIZE, type AdminListPageMeta } from "./adminListPagination";
 import type { AgentStatsRange } from "./agentStatsRange";
 import type { AgentRosterSummaryRow, AgentsResponseSummary, Role, TokensResponse } from "./types";
@@ -9,6 +14,9 @@ import type { OpsStepsResponse } from "../pages/admin/OpsSteps";
 // 此前本地占位类型把 snapshot／failures／effectiveRowGrant 写成 unknown，
 // 页面消费端无法收窄。
 import type { RowPolicyFilterOptions, RowPolicyTableList } from "../../server/admin/row-policy-views";
+
+/** Shared cache key for role pickers (Agent／Wiki／Skill／Object ACL). */
+export const ASSIGNABLE_ROLES_QUERY_KEY = ["admin", "roles", "assignable"] as const;
 
 export type AgentsListPageResponse = {
   /** REQ-0145 v1.1 — list rows are list-level: no inline tokens[]/effectivePermissions. */
@@ -71,46 +79,83 @@ export function adminTokensListQueryOptions(input: {
   };
 }
 
-/**
- * REQ-0163 — role pickers must walk REQ-0145 pages until `page.total` is covered.
- * Legacy fixtures without `page` are treated as a complete single page.
- */
+type RolePickerPage = Omit<RolesListPageResponse, "page"> & {
+  page?: AdminListPageMeta;
+  snapshotVersion?: string;
+};
+
+async function readRolePickerSnapshot(
+  includeTemplates: boolean,
+  signal: AbortSignal | undefined
+): Promise<RolesListPageResponse | undefined> {
+  const byId = new Map<string, Role>();
+  let expectedTotal = 0;
+  let snapshotVersion: string | undefined;
+  let lastPage = 1;
+  for (let page = 1; page <= lastPage; page += 1) {
+    signal?.throwIfAborted();
+    const params = new URLSearchParams({
+      page: String(page),
+      includeTemplates: String(includeTemplates),
+      snapshot: "1"
+    });
+    const data = await apiGet<RolePickerPage>(`/api/admin/roles?${params.toString()}`, {
+      signal,
+      displayRead: "sources"
+    });
+    signal?.throwIfAborted();
+    if (!Array.isArray(data.roles)) return undefined;
+
+    const meta = data.page;
+    if (page === 1 && !meta && data.snapshotVersion === undefined) {
+      // Compatibility with legacy responses that supplied the entire directory without metadata.
+      expectedTotal = data.roles.length;
+    } else {
+      if (!meta || meta.page !== page || meta.pageSize !== ADMIN_LIST_PAGE_SIZE || !data.snapshotVersion) return undefined;
+      if (page === 1) {
+        if (!Number.isSafeInteger(meta.total) || meta.total < 0) return undefined;
+        snapshotVersion = data.snapshotVersion;
+        expectedTotal = meta.total;
+        lastPage = Math.max(1, Math.ceil(expectedTotal / meta.pageSize));
+      }
+      const expectedLength = Math.min(meta.pageSize, expectedTotal - (page - 1) * meta.pageSize);
+      if (data.snapshotVersion !== snapshotVersion || meta.total !== expectedTotal || data.roles.length !== expectedLength) {
+        return undefined;
+      }
+    }
+
+    for (const role of data.roles) {
+      if (!role?.id || byId.has(role.id)) return undefined;
+      byId.set(role.id, role);
+    }
+  }
+
+  return {
+    roles: [...byId.values()],
+    page: { page: 1, pageSize: byId.size || ADMIN_LIST_PAGE_SIZE, total: expectedTotal }
+  };
+}
+
+/** REQ-0163 — a role picker publishes only a complete scan of a single directory version. */
 export async function fetchAllFormalRoles(options?: {
   signal?: AbortSignal;
   includeTemplates?: boolean;
 }): Promise<RolesListPageResponse> {
-  const includeTemplates = options?.includeTemplates ?? false;
-  const collected: Role[] = [];
-  let page = 1;
-  let meta: AdminListPageMeta = { page: 1, pageSize: ADMIN_LIST_PAGE_SIZE, total: 0 };
-
-  for (;;) {
-    const params = new URLSearchParams({
-      page: String(page),
-      includeTemplates: includeTemplates ? "true" : "false"
-    });
-    const data = await apiGet<RolesListPageResponse>(`/api/admin/roles?${params.toString()}`, {
-      signal: options?.signal,
-      displayRead: "sources"
-    });
-    const batch = data.roles ?? [];
-    collected.push(...batch);
-
-    if (!data.page) {
-      meta = { page: 1, pageSize: collected.length || ADMIN_LIST_PAGE_SIZE, total: collected.length };
-      break;
-    }
-
-    meta = data.page;
-    if (collected.length >= meta.total || batch.length === 0) break;
-    const maxPage = Math.max(1, Math.ceil(meta.total / (meta.pageSize || ADMIN_LIST_PAGE_SIZE)));
-    if (page >= maxPage) break;
-    page += 1;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const result = await readRolePickerSnapshot(options?.includeTemplates ?? false, options?.signal);
+    if (result) return result;
   }
+  throw new ApiError({ code: "ROLE_LIST_INCONSISTENT", message: "角色列表暂未读齐，请重试。" });
+}
 
+/** Shared React Query options for every formal-role picker. */
+export function adminAssignableRolesQueryOptions(includeTemplates = false) {
   return {
-    roles: collected,
-    page: { page: 1, pageSize: collected.length || ADMIN_LIST_PAGE_SIZE, total: meta.total || collected.length }
+    queryKey: [...ASSIGNABLE_ROLES_QUERY_KEY, { includeTemplates }] as const,
+    queryFn: ({ signal }: QueryFunctionContext) => fetchAllFormalRoles({ includeTemplates, signal }),
+    staleTime: DISPLAY_STALE_TIME_MS,
+    gcTime: DISPLAY_GC_TIME_MS,
+    ...displayRetryFor(DISPLAY_REGION_PATHS.roles)
   };
 }
 

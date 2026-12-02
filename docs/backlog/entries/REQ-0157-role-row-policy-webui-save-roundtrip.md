@@ -34,4 +34,4 @@
 - 常青需求池：[docs/backlog/README.md](../README.md)
 - 配对 Spec：[lucy-20261202-role-row-policy-webui-save-roundtrip-spec.md](../../specs/lucy-20261202-role-row-policy-webui-save-roundtrip-spec.md)
 - 配对 Plan：待下次立项
-- 测试台：`not_registered`（升 S2／开发授权前不立套件）
+- 测试台：[修前复现套件](../../qa/uat/suites/role-row-policy-webui-save-roundtrip/suite.md) · [rpws-r1 FAIL](../../qa/uat/suites/role-row-policy-webui-save-roundtrip/runs/2026-12-02-cursor-rpws-r1.md)。本分支暂缓开发。

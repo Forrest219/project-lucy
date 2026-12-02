@@ -12,9 +12,9 @@
 | 适用范围 | 配对 Spec v1.0 的实施记录与待执行验收 |
 | 输出位置 | docs/plans/lucy-20261202-continuous-discovery-webui-switch-plan.md |
 | 稳定 ID | REQ-0167 |
-| 状态 | S4｜待验收（2026-12-02）。开发授权已获得。UAT NOT RUN |
+| 状态 | S4｜待验收（2026-12-02）。开发授权已获得。DWS-12 显式 0 计数待真实目录验证 |
 | 授权边界 | 委托人于 2026-12-02 授予开发授权；可改运行代码 |
-| 验收 | SC-01 至 SC-12，测试台未执行 |
+| 验收 | SC-01 至 SC-12，结果见测试台 |
 
 > **For agentic workers（开发授权之后）:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development（推荐）或 executing-plans。未获开发授权不得执行下列改代码步骤。
 
@@ -102,6 +102,8 @@ Spec SC-01～SC-12 对应 DWS-01～DWS-12。以现有手动接口和自动轮询
 ## 场景取证
 
 在本机 Docker demo lean＋required 鉴权的真实前台 Chrome 中，记录导航至 Schema 表可操作、展开至共同 `listReady` 与实际 API 耗时，分列登记于 UAT 跑次。
+
+交互合同的全状态矩阵待补齐。跨到期停扫见 [DWS r2](../qa/uat/suites/continuous-discovery-webui-switch/runs/2026-12-02-codex-dws-r2.md)。双卡并发、暂停恢复、布局、快照失败和清单重试见 [DWS r3](../qa/uat/suites/continuous-discovery-webui-switch/runs/2026-12-02-codex-dws-r3.md)。
 
 ## Changelog
 

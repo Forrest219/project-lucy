@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
-import { fetchAllFormalRoles } from "../lib/adminGovernanceListQueries";
+import { adminAssignableRolesQueryOptions } from "../lib/adminGovernanceListQueries";
 
 type Choice = "none" | "roles" | "all";
 
@@ -49,8 +49,6 @@ type Props = {
 
 type RoleOption = { id: string; source?: string };
 
-const ASSIGNABLE_ROLE_QUERY_KEY = ["admin", "roles", "assignable-ids"] as const;
-
 /**
  * Formal Roles only: reference templates cannot be assigned to an Agent, so they cannot match.
  *
@@ -58,11 +56,7 @@ const ASSIGNABLE_ROLE_QUERY_KEY = ["admin", "roles", "assignable-ids"] as const;
  * must never treat "the Role list did not load" as "there is no Role".
  */
 export function useAssignableRoleState(): AssignableRoleState {
-  const query = useQuery({
-    queryKey: ASSIGNABLE_ROLE_QUERY_KEY,
-    queryFn: () => fetchAllFormalRoles({ includeTemplates: false }),
-    staleTime: 30_000
-  });
+  const query = useQuery(adminAssignableRolesQueryOptions(false));
   if (query.isPending) {
     return { roleIds: [], roleStatus: "loading", roleError: null };
   }
