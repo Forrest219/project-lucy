@@ -133,6 +133,14 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci
+      # page-trend registry root tests import webui/src/app/navigation.ts via tsx/esm/api.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: webui/package-lock.json
+      - run: npm ci
+        working-directory: webui
       - name: Daily workflow DAG, aggregate gate and release anti-bypass contracts
         run: npm run test:ci-workflow-contracts
       - name: Registered deterministic root tests

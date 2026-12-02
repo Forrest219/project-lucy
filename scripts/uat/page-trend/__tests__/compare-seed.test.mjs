@@ -92,8 +92,13 @@ test("SC-08 seed：写小报告＋LATEST 符号链接＋index.jsonl 一行；大
     writeFileSync(path.join(source, "report.json"), JSON.stringify(reportFixture()), "utf8");
     writeFileSync(path.join(source, "trace.zip"), "big trace".repeat(1000), "utf8");
 
-    const result = seed({ from: source, formalRoot, now: new Date("2026-12-01T08:00:00Z") });
-    assert.equal(result.dirName, "20261201-160000-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+    // Stamp uses host-local getHours/getDate (not fixed Asia/Shanghai); derive expectation
+    // from the same Date so UTC runners and local Shanghai laptops both pass.
+    const now = new Date("2026-12-01T08:00:00Z");
+    const pad = (value) => String(value).padStart(2, "0");
+    const stampText = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+    const result = seed({ from: source, formalRoot, now });
+    assert.equal(result.dirName, `${stampText}-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`);
 
     assert.ok(existsQuiet(path.join(formalRoot, result.dirName, "report.json")));
     assert.equal(lstatSync(path.join(formalRoot, "LATEST")).isSymbolicLink(), true);
