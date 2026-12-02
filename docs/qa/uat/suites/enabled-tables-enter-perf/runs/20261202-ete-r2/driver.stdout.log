@@ -1,0 +1,21 @@
+{"step":"login","me":"xingchen","ttlWaitMs":65000,"coldN":5,"method":"leave→TTL→SPA (+digest touch)"}
+{"step":"prime-done"}
+{"case":"warm","i":0,"wallMs":928,"apiHits":0,"networkSettleMs":0}
+{"case":"warm","i":1,"wallMs":936,"apiHits":0,"networkSettleMs":0}
+{"case":"warm","i":2,"wallMs":941,"apiHits":0,"networkSettleMs":0}
+{"case":"warm","i":3,"wallMs":940,"apiHits":0,"networkSettleMs":0}
+{"case":"warm","i":4,"wallMs":935,"apiHits":0,"networkSettleMs":0}
+{"case":"warm-summary","wallsMs":[928,936,941,940,935],"apiPerEnterCounts":[0,0,0,0,0],"stats":{"n":5,"min":928,"max":941,"avg":936,"p50":936,"p90":940},"pathB":true,"pass":false}
+{"case":"ETE-05","step":"ttl-wait-on-overview","i":0,"waitMs":65000}
+{"case":"ETE-05","i":0,"forceMiss":"ttl_on_overview+digest_touch","networkSettleMs":310,"wallMs":652,"readyMs":147,"apiHits":13}
+{"case":"ETE-05","step":"ttl-wait-on-overview","i":1,"waitMs":65000}
+{"case":"ETE-05","i":1,"forceMiss":"ttl_on_overview+digest_touch","networkSettleMs":0,"wallMs":4207,"readyMs":167,"apiHits":0}
+{"case":"ETE-05","step":"ttl-wait-on-overview","i":2,"waitMs":65000}
+{"case":"ETE-05","i":2,"forceMiss":"ttl_on_overview+digest_touch","networkSettleMs":466,"wallMs":813,"readyMs":205,"apiHits":13}
+{"case":"ETE-05","step":"ttl-wait-on-overview","i":3,"waitMs":65000}
+{"case":"ETE-05","i":3,"forceMiss":"ttl_on_overview+digest_touch","networkSettleMs":530,"wallMs":875,"readyMs":170,"apiHits":13}
+{"case":"ETE-05","step":"ttl-wait-on-overview","i":4,"waitMs":65000}
+{"case":"ETE-05","i":4,"forceMiss":"ttl_on_overview+digest_touch","networkSettleMs":289,"wallMs":653,"readyMs":146,"apiHits":13}
+{"case":"ETE-05-summary","forceMiss":"ttl_expire_on_overview (≥65s) + digest_mtime_touch; SPA default enter","networkSettlesMs":[310,0,466,530,289],"browserWallsMs":[652,4207,813,875,653],"readyMs":[147,167,205,170,146],"apiPerEnterCounts":[13,0,13,13,13],"networkStats":{"n":5,"min":0,"max":530,"avg":319,"p50":310,"p90":466},"browserStats":{"n":5,"min":652,"max":4207,"avg":1440,"p50":813,"p90":875},"diskScansInWindowApprox":190,"pass":false}
+REPORT /Users/zhangxingchen/Projects/project-lucy/docs/qa/uat/suites/enabled-tables-enter-perf/runs/20261202-ete-r2/report.json
+VERDICT {"warm":false,"ete05":false,"ete05NetP50":310,"ete05BrowserP50":813,"apiCounts":[13,0,13,13,13]}

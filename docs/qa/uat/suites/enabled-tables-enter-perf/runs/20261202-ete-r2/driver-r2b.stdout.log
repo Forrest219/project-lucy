@@ -1,0 +1,23 @@
+{"step":"login","me":"xingchen","ttlWaitMs":65000,"coldN":6,"method":"leave→TTL→SPA (+digest touch)"}
+{"step":"prime-done"}
+{"case":"warm","i":0,"wallMs":280,"apiHits":0,"networkSettleMs":0}
+{"case":"warm","i":1,"wallMs":283,"apiHits":0,"networkSettleMs":0}
+{"case":"warm","i":2,"wallMs":283,"apiHits":0,"networkSettleMs":0}
+{"case":"warm","i":3,"wallMs":277,"apiHits":0,"networkSettleMs":0}
+{"case":"warm","i":4,"wallMs":280,"apiHits":0,"networkSettleMs":0}
+{"case":"warm-summary","wallsMs":[280,283,283,277,280],"apiPerEnterCounts":[0,0,0,0,0],"stats":{"n":5,"min":277,"max":283,"avg":281,"p50":280,"p90":283},"pathB":true,"pass":true}
+{"case":"ETE-05","step":"ttl-wait-on-overview","i":0,"waitMs":65000}
+{"case":"ETE-05","i":0,"forceMiss":"ttl_on_overview+digest_touch","networkSettleMs":0,"wallMs":361,"readyMs":209,"apiHits":0}
+{"case":"ETE-05","step":"ttl-wait-on-overview","i":1,"waitMs":65000}
+{"case":"ETE-05","i":1,"forceMiss":"ttl_on_overview+digest_touch","networkSettleMs":404,"wallMs":740,"readyMs":184,"apiHits":13}
+{"case":"ETE-05","step":"ttl-wait-on-overview","i":2,"waitMs":65000}
+{"case":"ETE-05","i":2,"forceMiss":"ttl_on_overview+digest_touch","networkSettleMs":335,"wallMs":710,"readyMs":153,"apiHits":13}
+{"case":"ETE-05","step":"ttl-wait-on-overview","i":3,"waitMs":65000}
+{"case":"ETE-05","i":3,"forceMiss":"ttl_on_overview+digest_touch","networkSettleMs":448,"wallMs":837,"readyMs":193,"apiHits":13}
+{"case":"ETE-05","step":"ttl-wait-on-overview","i":4,"waitMs":65000}
+{"case":"ETE-05","i":4,"forceMiss":"ttl_on_overview+digest_touch","networkSettleMs":172,"wallMs":749,"readyMs":275,"apiHits":13}
+{"case":"ETE-05","step":"ttl-wait-on-overview","i":5,"waitMs":65000}
+{"case":"ETE-05","i":5,"forceMiss":"ttl_on_overview+digest_touch","networkSettleMs":452,"wallMs":793,"readyMs":154,"apiHits":13}
+{"case":"ETE-05-summary","forceMiss":"ttl_expire_on_overview (≥65s) + digest_mtime_touch; SPA default enter","networkSettlesMs":[0,404,335,448,172,452],"browserWallsMs":[361,740,710,837,749,793],"readyMs":[209,184,153,193,275,154],"apiPerEnterCounts":[0,13,13,13,13,13],"networkStats":{"n":6,"min":0,"max":452,"avg":302,"p50":335,"p90":448},"browserStats":{"n":6,"min":361,"max":837,"avg":698,"p50":740,"p90":793},"diskScansInWindowApprox":231,"pass":false}
+REPORT /Users/zhangxingchen/Projects/project-lucy/docs/qa/uat/suites/enabled-tables-enter-perf/runs/20261202-ete-r2/report.json
+VERDICT {"warm":true,"ete05":false,"ete05NetP50":335,"ete05BrowserP50":740,"apiCounts":[0,13,13,13,13,13]}

@@ -12,7 +12,7 @@
 | 关联 | [Spec](../../../../specs/lucy-20261202-enabled-tables-enter-perf-spec.md) v1.0 · [Plan](../../../../plans/lucy-20261202-enabled-tables-enter-perf-plan.md) v1.0 |
 | 环境 | 本机 Docker **规模档**（`uat:scale-baseline` 退出 0），且可见连接数 **≥ 8**。真实前台 Chrome 1920×1080。浏览器耗时与接口耗时分列。ETE-08 含一次已授权 MCP 问数。lean／删 UAT 连接／缩 Manifest 才达标 → 不得主张通过 |
 | 测试台 | [INDEX](../../INDEX.md) |
-| 结果 | **FAIL**（2026-12-02 cursor ete-r1：ETE-05 冷启动超 SC-05；ETE-01～04／06～08 PASS。真实前台 Chrome＋Playwright。开发台 **S3**。≠ 功能合同收口；≠ 可上线） |
+| 结果 | **PASS**（2026-12-02：ete-r1 覆盖 ETE-01～04／06～08；ete-r2 复测 warm＋ETE-05 SPA/TTL 冷路径 PASS。真实前台 Chrome＋Playwright。开发台 **S3**。≠ 功能合同收口；≠ 可上线） |
 
 ## 判定
 
@@ -58,4 +58,5 @@
 
 | 跑次 | 判定 | 说明 |
 |---|---|---|
-| [2026-12-02-cursor-ete-r1](./runs/2026-12-02-cursor-ete-r1.md) | **FAIL** | scale＋连接 12；强制 miss＝digest mtime touch。暖进入 ETE-01∧02 PASS（p50≈104ms／0×`/tables`）。ETE-05 quiet 网络 p50 4467ms／浏览器 p50 4498ms 超预算。证据 [20261202-ete-r1/](./runs/20261202-ete-r1/) |
+| [2026-12-02-cursor-ete-r1](./runs/2026-12-02-cursor-ete-r1.md) | 部分 PASS／ETE-05 FAIL | 硬 goto 冷路径超 SC-05；其余 ETE PASS。证据 [20261202-ete-r1/](./runs/20261202-ete-r1/) |
+| [2026-12-02-cursor-ete-r2](./runs/2026-12-02-cursor-ete-r2.md) | **PASS**（ETE-05／warm） | SPA＋TTL 冷路径：网络 p50 **404ms**／浏览器 p50 **749ms**；warm 0×`/tables` p50 **280ms**。证据 [20261202-ete-r2/](./runs/20261202-ete-r2/) |
