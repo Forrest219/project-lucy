@@ -3943,7 +3943,8 @@ type StagedPolicyCommit = {
 
 async function commitEffectivePolicyUnlocked(
   staged?: StagedPolicyCommit,
-  prepareRolesOnly = false
+  prepareRolesOnly = false,
+  confirmedReadOnlyContent?: string
 ): Promise<PolicyRuntimeStatus> {
   const previous = effectivePolicyRef;
   const configPath = await resolveAccessConfigPath();
@@ -3951,7 +3952,7 @@ async function commitEffectivePolicyUnlocked(
   let accessYamlContent = "";
   let config: AccessConfig;
   try {
-    const content = staged?.content ?? await readFile(configPath, "utf-8");
+    const content = staged?.content ?? confirmedReadOnlyContent ?? await readFile(configPath, "utf-8");
     accessYamlContent = content;
     let parsed: unknown;
     try {
@@ -4454,8 +4455,8 @@ export async function prepareAccessCandidateOutsideLock(input: {
   return { ok: true };
 }
 
-function queueEffectivePolicyCommit(staged?: StagedPolicyCommit, prepareRolesOnly = false): Promise<PolicyRuntimeStatus> {
-  const run = commitTail.then(() => commitEffectivePolicyUnlocked(staged, prepareRolesOnly));
+function queueEffectivePolicyCommit(staged?: StagedPolicyCommit, prepareRolesOnly = false, confirmedReadOnlyContent?: string): Promise<PolicyRuntimeStatus> {
+  const run = commitTail.then(() => commitEffectivePolicyUnlocked(staged, prepareRolesOnly, confirmedReadOnlyContent));
   commitTail = run.then(
     () => undefined,
     () => undefined
@@ -4468,8 +4469,8 @@ export function commitEffectivePolicy(staged?: StagedPolicyCommit): Promise<Poli
 }
 
 /** Cold preparation for the read-only split profile. Requests compose their Agent on demand. */
-export function commitSplitReadOnlyPolicy(): Promise<PolicyRuntimeStatus> {
-  return queueEffectivePolicyCommit(undefined, true);
+export function commitSplitReadOnlyPolicy(confirmedContent?: string): Promise<PolicyRuntimeStatus> {
+  return queueEffectivePolicyCommit(undefined, true, confirmedContent);
 }
 
 // ─── REQ-0171 T05 — composable ACL preparation port ─────────────────────────

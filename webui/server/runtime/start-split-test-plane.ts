@@ -5,6 +5,8 @@ import { deserialize, serialize } from "node:v8";
 import { Worker } from "node:worker_threads";
 import { readAclPreparationFile, writeAclPreparationFile } from "../access-store/acl-preparation-file.js";
 import { createLegacyAccessStore } from "../access-store/legacy.js";
+import { openWalDataPlaneReader } from "../access-store/wal-reader.js";
+import type { AccessDataPlaneReader } from "../access-store/types.js";
 import { createUdsIpcClient, createUdsIpcServer } from "../ipc/uds-provider.js";
 import { invokeOpsTool } from "../ops/ops-tools.js";
 import { warmAuditDatabases } from "../admin/audit-warmup.js";
@@ -21,6 +23,10 @@ import { putNarrowingGuard } from "./authorization-write-liveness.js";
 import { startMcpProxyDataPlane } from "./mcp-proxy-start.js";
 import { beginInstanceShutdown, configureProcessDrainIpc, drainIpcPathsForProject, markProcessServing } from "./process-drain.js";
 import { recoverProxyResponseLedger } from "./response-ledger-startup.js";
+
+function usesWalAuthority(): boolean {
+  return process.env.LUCY_SPLIT_WAL_READONLY_TEST === "1";
+}
 
 function installExitHandlers(projectRoot: string, stop: () => Promise<unknown>): void {
   configureProcessDrainIpc(drainIpcPathsForProject(projectRoot));
@@ -63,16 +69,23 @@ function scheduleTraceMaintenance(projectRoot: string): () => Promise<void> {
 
 async function runControl(projectRoot: string, ipcDirectory: string): Promise<void> {
   const { buildServer, startControlPlane } = await import("../index.js");
-  const { control, dataPlane } = createLegacyAccessStore({ projectRoot });
+  const legacy = createLegacyAccessStore({ projectRoot });
+  const dataPlane = usesWalAuthority() ? await openWalDataPlaneReader(projectRoot) : legacy.dataPlane;
+  const readVersion = async () => {
+    if (!usesWalAuthority()) return legacy.control.readConfigVersion();
+    const proof = await dataPlane.loadColdProof();
+    if (proof.status !== "ok" || proof.snapshot.recovery.required) throw new Error("wal_control_authority_unverified");
+    return proof.snapshot;
+  };
   let closeControlPeer: (() => Promise<void>) | undefined;
   const started = await startControlPlane({
     createApp: () => buildServer({ splitReadOnlyTest: true }),
     displayPrewarm: false,
     preparePolicyAfterRecovery: async () => {
-      const before = await control.readConfigVersion();
-      await commitSplitReadOnlyPolicy();
+      const before = await readVersion();
+      await commitSplitReadOnlyPolicy(usesWalAuthority() ? before.raw : undefined);
       const prepared = captureCommittedAclPreparation();
-      const verified = await control.readConfigVersion();
+      const verified = await readVersion();
       if (!prepared || verified.version !== before.version || verified.raw !== before.raw) {
         throw new Error("control_policy_preparation_unverified");
       }
@@ -109,16 +122,19 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
 
 async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void> {
   const { buildProxy } = await import("../proxy/mcp-proxy.js");
-  const { dataPlane } = createLegacyAccessStore({ projectRoot });
+  const dataPlane: AccessDataPlaneReader = usesWalAuthority() ? await openWalDataPlaneReader(projectRoot)
+    : createLegacyAccessStore({ projectRoot }).dataPlane;
   const invokeControlPlaneTool = forwardControlTool(createUdsIpcClient({
     socketPath: path.join(ipcDirectory, "control.sock"), timeoutMs: 3_000
   }));
+  let activeRevision: number | undefined;
   const peer = await createUdsIpcServer({
     socketPath: path.join(ipcDirectory, "proxy.sock"),
     handlers: createAccessGuardHandlers({
       dataPlaneEpoch: randomUUID(),
       readDurableState: (identity) => dataPlane.readGuardState(identity),
-      canReleaseCommitted: () => false
+      hasActivatedPolicy: (rev) => activeRevision === rev,
+      canReleaseCommitted: (_identity, rev) => activeRevision === rev
     })
   });
   let activePolicyVersion = "";
@@ -150,6 +166,7 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
         if (!installed.ok) throw new Error("cold_policy_preparation_unverified");
         for (const guard of snapshot.guards) putNarrowingGuard(guard);
         identify = createConfirmedBearerResolver(config, snapshot.revokedTokens.map((record) => record.tokenHash));
+        activeRevision = snapshot.policyRev;
         activePolicyVersion = installed.policyVersion;
         await warmAuditDatabases();
         await recoverProxyResponseLedger();
@@ -172,7 +189,7 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
     installExitHandlers(projectRoot, async () => {
       await Promise.all([peer.close(), started.close()]);
     });
-    console.log(`MCP proxy listening on http://${started.host}:${started.port}/mcp`);
+    console.log(`MCP proxy listening on http://${started.host}:${started.port}/mcp authority=${usesWalAuthority() ? "wal" : "legacy"}`);
   } catch (error) {
     await peer.close();
     throw error;
@@ -183,9 +200,16 @@ async function main(): Promise<void> {
   if (process.env.LUCY_SPLIT_READONLY_TEST !== "1" || process.env.LUCY_WEBUI_TEST_PROFILE !== "1") {
     throw new Error("split_test_profile_required");
   }
+  const projectRoot = await resolveProjectRoot();
+  if (process.argv[2] === "stage-access-wal" && usesWalAuthority()) {
+    const { stageWalAuthorityMigration } = await import("../access-store/wal-migrate.js");
+    const result = await stageWalAuthorityMigration(projectRoot);
+    console.log(JSON.stringify(result));
+    if (result.status !== "imported" && result.status !== "noop") process.exitCode = 1;
+    return;
+  }
   const socketDirectory = process.env.LUCY_IPC_RUNTIME_DIR;
   if (!socketDirectory || !path.isAbsolute(socketDirectory)) throw new Error("supervisor_ipc_directory_required");
-  const projectRoot = await resolveProjectRoot();
   switch (process.argv[2]) {
     case "lucy-control-plane":
       return runControl(projectRoot, socketDirectory);
