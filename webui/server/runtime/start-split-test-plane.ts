@@ -6,7 +6,9 @@ import { deserialize, serialize } from "node:v8";
 import { Worker } from "node:worker_threads";
 import { readAclPreparationFile, writeAclPreparationFile } from "../access-store/acl-preparation-file.js";
 import { createLegacyAccessStore } from "../access-store/legacy.js";
+import { openPrivateAccessWriter } from "../access-store/wal-location.js";
 import { openWalDataPlaneReader } from "../access-store/wal-reader.js";
+import { recordWalRuntimeAck } from "../access-store/wal-runtime-receipts.js";
 import type { AccessColdSnapshot, AccessDataPlaneReader } from "../access-store/types.js";
 import { createPolicyRevisionSync, type ConfirmedPolicyRevision } from "../access-store/policy-revisions.js";
 import { createUdsIpcClient, createUdsIpcServer, IpcError } from "../ipc/uds-provider.js";
@@ -20,7 +22,7 @@ import {
 import { createConfirmedBearerResolver, createConfirmedTokenHashResolver, parseAccessConfigText, type IdentifyBearer } from "../proxy/identity.js";
 import { resolveAuditDbFilePath } from "../proxy/audit.js";
 import { createAccessGuardHandlers } from "./access-guard-channel.js";
-import { ACCESS_POLICY_ACTIVATE } from "./access-guard-client.js";
+import { ACCESS_POLICY_ACTIVATE, ACCESS_POLICY_CONFIRM_CURRENT, confirmCurrentWalPolicy } from "./access-guard-client.js";
 import { createControlToolHandlers, forwardControlTool } from "./control-tool-channel.js";
 import { putNarrowingGuard } from "./authorization-write-liveness.js";
 import { startMcpProxyDataPlane } from "./mcp-proxy-start.js";
@@ -70,17 +72,49 @@ function scheduleTraceMaintenance(projectRoot: string): () => Promise<void> {
   };
 }
 
+function confirmColdWalActivation(projectRoot: string, ipcDirectory: string, expected: {
+  operationId: string; rev: number; version: string;
+}): () => Promise<void> {
+  const cancel = new AbortController();
+  const signal = AbortSignal.any([cancel.signal, AbortSignal.timeout(60_000)]);
+  const client = createUdsIpcClient({ socketPath: path.join(ipcDirectory, "proxy.sock"), timeoutMs: 3_000 });
+  const settled = (async () => {
+    while (!signal.aborted) {
+      if (await confirmCurrentWalPolicy(client, expected, signal).catch(() => false)) {
+        const writer = await openPrivateAccessWriter(projectRoot);
+        try {
+          if (!signal.aborted && recordWalRuntimeAck(writer.db, {
+            operationId: expected.operationId, activePolicyRev: expected.rev
+          })) return;
+        } finally {
+          writer.close();
+        }
+      }
+      await wait(1_000, undefined, { signal, ref: false });
+    }
+  })().catch(() => {
+    if (!cancel.signal.aborted) console.warn("[lucy-split-test] the cold WAL runtime receipt is pending");
+  });
+  return async () => {
+    cancel.abort();
+    await settled;
+  };
+}
+
 async function runControl(projectRoot: string, ipcDirectory: string): Promise<void> {
   const { buildServer, startControlPlane } = await import("../index.js");
   const legacy = createLegacyAccessStore({ projectRoot });
   const dataPlane = usesWalAuthority() ? await openWalDataPlaneReader(projectRoot) : legacy.dataPlane;
-  const readVersion = async () => {
+  const readVersion = async (): Promise<{
+    raw: string; version: string; policyRevision?: AccessColdSnapshot["policyRevision"];
+  }> => {
     if (!usesWalAuthority()) return legacy.control.readConfigVersion();
     const proof = await dataPlane.loadColdProof();
     if (proof.status !== "ok" || proof.snapshot.recovery.required) throw new Error("wal_control_authority_unverified");
     return proof.snapshot;
   };
   let closeControlPeer: (() => Promise<void>) | undefined;
+  let coldRevision: { operationId: string; rev: number; version: string } | undefined;
   const pauseMarker = path.join(projectRoot, ".ktx-ui", "lucy-control-plane.admission-pause");
   const controlAdmissionPaused = async () => {
     try {
@@ -103,6 +137,10 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
         throw new Error("control_policy_preparation_unverified");
       }
       await writeAclPreparationFile(projectRoot, verified.version, serialize(prepared));
+      if (verified.policyRevision) {
+        const { operationId, rev } = verified.policyRevision;
+        coldRevision = { operationId, rev, version: verified.version };
+      }
     },
     beforeListen: async () => {
       const peer = await createUdsIpcServer({
@@ -127,9 +165,10 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
     throw error;
   });
   const stopTraceMaintenance = scheduleTraceMaintenance(projectRoot);
+  const stopWalConfirmation = coldRevision ? confirmColdWalActivation(projectRoot, ipcDirectory, coldRevision) : undefined;
   installExitHandlers(projectRoot, async () => {
     started.app.server.closeAllConnections();
-    await Promise.all([closeControlPeer?.(), started.app.close(), dataPlane.close(), stopTraceMaintenance()]);
+    await Promise.all([closeControlPeer?.(), started.app.close(), dataPlane.close(), stopTraceMaintenance(), stopWalConfirmation?.()]);
   });
 }
 
@@ -145,6 +184,7 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
   type ActivatablePolicy = { snapshot: AccessColdSnapshot; prepared: CapturedPreparation };
   let revisionSync: ReturnType<typeof createPolicyRevisionSync<ActivatablePolicy>> | undefined;
   let activePolicyVersion = "";
+  let listening = false;
   let identify: IdentifyBearer | undefined;
   const supportsPolicy = (rev: number) => activeRevision !== undefined && activeRevision >= rev;
   function activate({ snapshot, prepared }: ActivatablePolicy): boolean {
@@ -180,6 +220,18 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
         const request = payload as { dataPlaneEpoch?: unknown; notice?: unknown } | undefined;
         if (!revisionSync || request?.dataPlaneEpoch !== epoch) throw new IpcError("POLICY_ACTIVATION_UNAVAILABLE", "策略同步暂不可用");
         return revisionSync.advance(request.notice, signal);
+      },
+      [ACCESS_POLICY_CONFIRM_CURRENT]: (payload) => {
+        const request = payload as { dataPlaneEpoch?: unknown; operationId?: unknown; rev?: unknown; version?: unknown } | undefined;
+        const current = revisionSync?.snapshot();
+        const status = getPolicyRuntimeStatus();
+        if (!listening || !current || request?.dataPlaneEpoch !== epoch || request.operationId !== current.operationId ||
+            request.rev !== current.rev || request.version !== current.state.snapshot.version ||
+            status.degradedGlobal || status.policyVersion !== activePolicyVersion) {
+          throw new IpcError("POLICY_ACTIVATION_UNAVAILABLE", "策略同步暂不可用");
+        }
+        return { status: "active", operationId: current.operationId, rev: current.rev,
+          version: current.state.snapshot.version, dataPlaneEpoch: epoch };
       }
     }
   });
@@ -228,8 +280,10 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
         });
       }
     });
+    listening = true;
     markProcessServing();
     installExitHandlers(projectRoot, async () => {
+      listening = false;
       revisionSync?.close();
       await Promise.all([peer.close(), started.close()]);
     });

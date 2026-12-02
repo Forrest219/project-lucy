@@ -5,6 +5,7 @@ import { awaitDataPlaneGuardActive } from "./access-guard-ack.js";
 import type { NarrowingGuard } from "./authorization-write-liveness.js";
 
 export const ACCESS_POLICY_ACTIVATE = "policyRevision.activate";
+export const ACCESS_POLICY_CONFIRM_CURRENT = "policyRevision.confirmCurrent";
 
 async function readEpoch(client: Pick<UdsIpcClient, "call">, timeoutMs: number, signal?: AbortSignal): Promise<string> {
   const result = await client.call<{ dataPlaneEpoch?: unknown }>(ACCESS_GUARD_PROCESS, undefined, { timeoutMs, signal });
@@ -44,6 +45,25 @@ export function createAccessWriteGuardSync(client: Pick<UdsIpcClient, "call">) {
       }
     }
   };
+}
+
+export async function confirmCurrentWalPolicy(
+  client: Pick<UdsIpcClient, "call">,
+  expected: { operationId: string; rev: number; version: string },
+  cancel: AbortSignal
+): Promise<boolean> {
+  if (cancel.aborted) return false;
+  const budget = 3_000;
+  const deadline = performance.now() + budget;
+  const signal = AbortSignal.any([cancel, AbortSignal.timeout(budget)]);
+  const dataPlaneEpoch = await readEpoch(client, budget, signal);
+  const timeoutMs = Math.floor(deadline - performance.now());
+  if (timeoutMs <= 0) return false;
+  const result = await client.call<{
+    status?: unknown; operationId?: unknown; rev?: unknown; version?: unknown; dataPlaneEpoch?: unknown;
+  }>(ACCESS_POLICY_CONFIRM_CURRENT, { ...expected, dataPlaneEpoch }, { timeoutMs, signal });
+  return !signal.aborted && result?.status === "active" && result.dataPlaneEpoch === dataPlaneEpoch &&
+    result.operationId === expected.operationId && result.rev === expected.rev && result.version === expected.version;
 }
 
 export function createWalDataPlaneActivation(client: Pick<UdsIpcClient, "call">): WalDataPlaneActivation {

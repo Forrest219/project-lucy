@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createUdsIpcClient, createUdsIpcServer } from "../ipc/uds-provider.js";
 import { awaitDataPlaneGuardActive } from "./access-guard-ack.js";
+import { ACCESS_POLICY_CONFIRM_CURRENT, confirmCurrentWalPolicy } from "./access-guard-client.js";
 import {
   ACCESS_GUARD_INSTALL, ACCESS_GUARD_PROCESS, ACCESS_GUARD_RELEASE, ACCESS_GUARD_CUTOFF, createAccessGuardHandlers
 } from "./access-guard-channel.js";
@@ -24,13 +25,16 @@ function guard(operationId: string, writerGeneration = 7): NarrowingGuard {
 
 async function withPeer(
   options: Pick<GuardOptions, "readDurableState" | "canReleaseCommitted" | "hasActivatedPolicy">,
-  run: (client: ReturnType<typeof createUdsIpcClient>) => Promise<void>
+  run: (client: ReturnType<typeof createUdsIpcClient>) => Promise<void>,
+  handlers?: Parameters<typeof createUdsIpcServer>[0]["handlers"]
 ) {
   const dir = await mkdtemp("/tmp/lucy-guard-");
   await chmod(dir, 0o700);
   const socketPath = join(dir, "proxy.sock");
   try {
-    const server = await createUdsIpcServer({ socketPath, handlers: createAccessGuardHandlers({ dataPlaneEpoch, ...options }) });
+    const server = await createUdsIpcServer({
+      socketPath, handlers: { ...createAccessGuardHandlers({ dataPlaneEpoch, ...options }), ...handlers }
+    });
     try {
       await run(createUdsIpcClient({ socketPath }));
     } finally {
@@ -44,6 +48,20 @@ async function withPeer(
 afterEach(resetAuthorizationWriteLivenessForTests);
 
 describe("access guard channel over Unix Domain Socket", () => {
+  it("confirms a cold WAL receipt only for the exact listening process and version", async () => {
+    const expected = { operationId: "migration-1", rev: 1, version: "wal-1-digest" };
+    const handler = vi.fn((_payload: unknown) => ({ status: "active", ...expected, dataPlaneEpoch }));
+    await withPeer({ readDurableState: async () => null, canReleaseCommitted: () => false }, async (client) => {
+      const signal = new AbortController().signal;
+      await expect(confirmCurrentWalPolicy(client, expected, signal)).resolves.toBe(true);
+      expect(handler.mock.calls[0]?.[0]).toEqual({ ...expected, dataPlaneEpoch });
+      handler.mockReturnValueOnce({ status: "active", ...expected, dataPlaneEpoch: "retired" });
+      await expect(confirmCurrentWalPolicy(client, expected, signal)).resolves.toBe(false);
+      await expect(confirmCurrentWalPolicy(client, { ...expected, version: "old" }, signal)).resolves.toBe(false);
+      await expect(confirmCurrentWalPolicy(client, expected, AbortSignal.abort())).resolves.toBe(false);
+      expect(handler).toHaveBeenCalledTimes(3);
+    }, { [ACCESS_POLICY_CONFIRM_CURRENT]: handler });
+  });
   it("activates an exact durable guard with process correlation while allowing unrelated Agents", async () => {
     const expected = guard("guard-1");
     const readDurableState = vi.fn(async (): Promise<DurableState> => ({ state: "pending", guard: expected }));
