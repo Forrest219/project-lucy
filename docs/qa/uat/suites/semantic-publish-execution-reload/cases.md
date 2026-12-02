@@ -56,12 +56,12 @@
 
 ## SPX-05 失败与有界重试
 
-1. 让读回故意对不上，或让这一次重载失败。度量已经写在独立源文件里。
-2. 期望 `activationStatus` 仍可为 `confirmed`，`semanticExecutionStatus=failed`，磁盘上的新 YAML 仍在。
+1. 度量已经写在独立源文件里。按 [fixtures.md「SPX-05 独立源失败缝」](fixtures.md) 写入 `/data/lucy/.ktx-ui/semantic-settle-fault.json`（`readback_mismatch`＋`consume:true`），再正式发布。**禁止**以 `kill -9` ktx 或 yank overlay 代替。
+2. 期望 `activationStatus` 仍可为 `confirmed`，`semanticExecutionStatus=failed`，磁盘上的新 YAML 仍在；故障文件已被 consume 删除。
 3. 宽角色问这个改过的源，得到 `SEMANTIC_EXECUTION_STALE`，响应里没有旧口径的成功结果。对照角色问未改源，得到事实行。
 4. 问数面已经是 `confirmed` 的另一条 release 上调用重试，返回 `409`。
 5. 对这条 `failed` release 连续两次重试，第二次在 60 秒内返回 `429`，且没有第二次停止进程。
-6. 冷却结束后重试。若当时已有重载在途，返回 `already_running`。否则直到 `confirmed`。
+6. 冷却结束后重试（故障缝已消耗，不得再武装）。若当时已有重载在途，返回 `already_running`。否则直到 `confirmed`。
 7. 同一账号调用 `POST /api/admin/mcp-runtime/reload`，响应为 `403 OWNER_REQUIRED`。只改 Schema Manifest 的失败不在这一步，见 SPX-07。
 
 ## SPX-06 作废规则

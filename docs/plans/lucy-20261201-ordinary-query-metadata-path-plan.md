@@ -4,16 +4,16 @@
 |---|---|
 | 文档名称 | 普通查数不走全域元数据工具 Plan |
 | 文档类型 | Plan |
-| 版本 | v1.0 |
+| 版本 | v1.2 |
 | 撰写日期 | 2026-12-01 |
 | 撰写人 | Cursor Grok 4.7 |
 | 委托人 | xingchen |
-| 基于材料 | [Spec](../specs/lucy-20261201-ordinary-query-metadata-path-spec.md) v1.0；v0.2 复核 R-01、R-02、R-03；错题 `docs/lessons/2026-12-01-lean-uat-missed-scale-process-stall.md` |
-| 适用范围 | 开发已授权。第 1–5 步实现与单测已完成；第 6 步（规模档 UAT）未执行 |
+| 基于材料 | [Spec](../specs/lucy-20261201-ordinary-query-metadata-path-spec.md) v1.2；[收口](../reviews/2026-12-02-req0147-s5-closure-record.md)；错题 `docs/lessons/2026-12-01-lean-uat-missed-scale-process-stall.md` |
+| 适用范围 | 功能合同已收口。第 1–6 步完成；规模档 UAT PASS。≠ 可上线 |
 | 输出位置 | docs/plans/lucy-20261201-ordinary-query-metadata-path-plan.md |
 | 稳定 ID | REQ-0147 |
-| 状态 | S3｜v1.1。开发已授权（2026-12-01 会话委托人明示「授权开工」）。第 1–5 步完成，单测通过；UAT NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
-| 授权边界 | 配对 Spec 为 S3。2026-12-01 委托人明示「授权定稿」；同日会话以「授权开工」应答开发授权闸门。运行代码改动限于 Spec §范围 |
+| 状态 | S5｜v1.2。功能合同已收口（[2026-12-02 收口记录](../reviews/2026-12-02-req0147-s5-closure-record.md)）。第 1–6 步完成；测试台规模档 **PASS**。≠ 可上线 |
+| 授权边界 | 配对 Spec 为 S5。收口后运行代码改动须新授权；本条收口不表示可上线 |
 | 验收 | SC-01 至 SC-08；测试台 `UAT-SUITE-ORDINARY-QUERY-METADATA` |
 
 ## 目标
@@ -22,7 +22,7 @@
 
 ## 开工前置
 
-- 终稿已于 2026-12-01 确权。开发授权已成立（2026-12-01 会话委托人明示「授权开工」）。第 1–5 步已完成；第 6 步规模档 UAT 未执行。
+- 终稿已于 2026-12-01 确权。开发授权已成立（2026-12-01 会话委托人明示「授权开工」）。第 1–6 步已完成；规模档 UAT **PASS**；2026-12-02 功能合同收口（S5）。
 - 进入开发前先确认 `webui/config/data-qa-instructions.md` 的基线。2026-12-01 工作树里该文件有一份与本条无关的未提交 diff：查询顺序中删过「不要调用未出现在 tools/list 中的 discover_data／dictionary_search」一句，并改过问询预算与拉数投影两段。本条 D6 只改事实查数不得先调 `entity_details` 的命题。不得把那份 diff 当成已经完成本条，也不得在未对账时覆盖它。（实施记录：D6 只替换了「entity_details 用于实体画像」一句并补入四工具 tools/list 命题；上述无关 diff 原样保留。）
 - 判定函数与拒绝码沿用 REQ-0142，不并行再写一套。拒绝正文需要判断是否过全库清单时，只调用 `acl.ts` 导出的 `hasFullInventoryAccessForIdentity`。
 - 不改 P1-88 与 REQ-0142 的已 PASS 跑次文件。获开发授权后，只在本条实现分支更新受影响的单测。新句子在本条 S5 收口时替代旧句。

@@ -12,7 +12,7 @@
 | 关联 | [Spec](../../../../specs/lucy-20261201-ordinary-query-metadata-path-spec.md) · [Plan](../../../../plans/lucy-20261201-ordinary-query-metadata-path-plan.md) |
 | 环境 | 本机 Docker **全局规模档**（[`scale-baseline.md`](../../scale-baseline.md) §1：至少 500 Agent、200 正式角色、2000 表）。开跑前 `npm run uat:scale-baseline` 退出 0。纯 MCP，脚本化客户端，不用自由模型。至少 4 个不同 Agent、3 个不同正式角色，各用自己的 Token。每个必做用例交叉核对客户端调用记录与服务端 `access_log`。不使用 KSC 银行表。**lean 不得主张 PASS**（错题 [lean UAT 放过规模故障](../../../../lessons/2026-12-01-lean-uat-missed-scale-process-stall.md)）。通过全库清单的臂必须真实满足 REQ-0142 的六条放行条件。`cases.md` 与 `fixtures.md` 在进入实现前补齐 |
 | 测试台 | [INDEX](../../INDEX.md)。[2026-12-01-kscc-oqm-r0-04](runs/2026-12-01-kscc-oqm-r0-04.md) |
-| 结果 | **PASS**（OQM-R0～04 全通过，规模档；OQM-01 通过。开发台 **S3**。≠ 功能合同收口；≠ 可上线） |
+| 结果 | **PASS**（OQM-R0～04 全通过，规模档；OQM-01 通过。开发台 **S5** 已收口。≠ 可上线） |
 
 ## 判定
 

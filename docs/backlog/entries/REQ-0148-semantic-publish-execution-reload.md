@@ -7,7 +7,7 @@
 | 类型 | 事故修复 |
 | 优先级 | P1（不入既有核心分母） |
 | 目标版本 | — |
-| 授权边界 | v0.6 起实现已落地并通过代码审查（2026-12-01）。实施顺序 1–5 完成；SPX 取证未执行（target-3m 本批暂缓）。不等于功能合同收口，也不等于可以主张 UAT PASS 或可上线。阶段以 Spec 头部为准（S4）。 |
+| 授权边界 | 功能合同已收口（2026-12-02）。阶段以 Spec 头部为准（S5）。本条收口不表示可上线。 |
 
 ## 来源与背景
 
@@ -36,4 +36,4 @@ Spec 191 §1.1 把语义层写成实时读盘、内容资产不需要重载。P1
 - 验证对齐本机 Docker `target-3m`。客户现场拓扑与 Helm 交付不在本条。
 - 导航信息架构不改。
 - [常青需求池](../README.md)
-- [Spec](../../specs/lucy-20261201-semantic-publish-execution-reload-spec.md) · [Plan](../../plans/lucy-20261201-semantic-publish-execution-reload-plan.md) · [UAT](../../qa/uat/suites/semantic-publish-execution-reload/suite.md)
+- [Spec](../../specs/lucy-20261201-semantic-publish-execution-reload-spec.md)（**S5**｜v0.7）· [Plan](../../plans/lucy-20261201-semantic-publish-execution-reload-plan.md) · [UAT](../../qa/uat/suites/semantic-publish-execution-reload/suite.md)（**PASS**）· [收口](../../reviews/2026-12-02-req0148-s5-closure-record.md)

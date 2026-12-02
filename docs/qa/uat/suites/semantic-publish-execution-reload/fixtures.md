@@ -39,6 +39,25 @@
 - 未改源：`t_00001`。这两次发布都不写它。
 - 发布走现有 `POST /api/semantic-assets/validate` 与 `POST /api/semantic-assets/publish`。跑完把被改源的独立源文件和反例源的 Schema Manifest 收回发布前内容。收不回时记失败，不得留在共享水位里。
 
+## SPX-05 独立源失败缝（强制）
+
+不得用 `kill -9` ktx 或中途 yank overlay 冒充失败。正式路径：在**独立源度量已落盘且即将／正在发布前**写入一次性故障文件（产品合同缝，普通发布从不创建）：
+
+容器内路径：`/data/lucy/.ktx-ui/semantic-settle-fault.json`
+
+```json
+{
+  "version": 1,
+  "mode": "readback_mismatch",
+  "sources": ["uat_t3m_scale/t_00021"],
+  "consume": true
+}
+```
+
+- `readback_mismatch`：读回与接受口径不一致 → `semanticExecutionStatus=failed` + 武装 `SEMANTIC_EXECUTION_STALE`；YAML 不回滚。
+- `consume: true`（默认）：命中一次后删除，避免污染后续用例。
+- 参考脚本（本机 inbox，非仓库契约）：`inbox/spx-uat-20261201/spx-05-arm-and-publish.mjs`。
+
 ## 页面
 
 - WebUI：`http://127.0.0.1:${LUCY_DEMO_WEBUI_HOST_PORT:-55176}/publish/workbench` 与 `/publish/history`

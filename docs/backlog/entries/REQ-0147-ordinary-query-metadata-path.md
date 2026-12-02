@@ -6,9 +6,9 @@
 | 稳定 ID | `REQ-0147` |
 | 类型 | `需求` |
 | 优先级 | `P1`（不入既有核心分母） |
-| 阶段 | `S3`（以 Spec 头部「阶段」为事实源） |
+| 阶段 | `S5`（以 Spec 头部「阶段」为事实源） |
 | 目标版本 | `—` |
-| 授权边界 | 2026-12-01 委托人明示「授权定稿」（终稿确权）；同日会话以「授权开工」应答开发授权闸门。第 1–5 步实现与单测已完成；规模档 UAT 未执行 |
+| 授权边界 | 功能合同已收口（2026-12-02）。终稿确权／开发授权＝2026-12-01。本条收口不表示可上线 |
 
 ## 来源与背景
 
@@ -30,8 +30,9 @@
 
 ## 关联
 
-- Spec：[docs/specs/lucy-20261201-ordinary-query-metadata-path-spec.md](../../specs/lucy-20261201-ordinary-query-metadata-path-spec.md)（**S3**｜v1.1）
-- Plan：[docs/plans/lucy-20261201-ordinary-query-metadata-path-plan.md](../../plans/lucy-20261201-ordinary-query-metadata-path-plan.md)（**S3**｜v1.1）
-- 测试台：[UAT-SUITE-ORDINARY-QUERY-METADATA](../../qa/uat/suites/ordinary-query-metadata/suite.md)（NOT RUN）
+- Spec：[docs/specs/lucy-20261201-ordinary-query-metadata-path-spec.md](../../specs/lucy-20261201-ordinary-query-metadata-path-spec.md)（**S5**｜v1.2）
+- Plan：[docs/plans/lucy-20261201-ordinary-query-metadata-path-plan.md](../../plans/lucy-20261201-ordinary-query-metadata-path-plan.md)（**S5**｜v1.2）
+- 测试台：[UAT-SUITE-ORDINARY-QUERY-METADATA](../../qa/uat/suites/ordinary-query-metadata/suite.md)（**PASS**）
+- 收口：[2026-12-02-req0147-s5-closure-record.md](../../reviews/2026-12-02-req0147-s5-closure-record.md)
 - 前序：[REQ-0142](REQ-0142-unhardcode-sensitive-tables-and-unscoped-meta-gate.md)、[REQ-030-109](../README.md)（P1-88）
 - 常青需求池：[docs/backlog/README.md](../README.md)

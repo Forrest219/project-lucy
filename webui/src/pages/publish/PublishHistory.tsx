@@ -21,6 +21,7 @@ import {
   reindexLabelFor,
   removedSourceNames,
   scaleTextFor,
+  semanticExecutionPollIntervalMs,
   semanticExecutionStateFor,
   statusLabelFor,
   triggerLabelFor,
@@ -469,7 +470,9 @@ export function PublishHistory() {
 
   const releasesQuery = useQuery({
     queryKey: [...queryKeys.semanticAssetReleases, queryStr],
-    queryFn: () => apiGet<SemanticAssetReleasesResponse>(`/api/semantic-assets/releases${queryStr}`)
+    queryFn: () => apiGet<SemanticAssetReleasesResponse>(`/api/semantic-assets/releases${queryStr}`),
+    // REQ-0148／SPX-04：列表中有问数面待确认时短轮询，便于截到双 StatusPill。
+    refetchInterval: (query) => semanticExecutionPollIntervalMs(query.state.data?.records)
   });
 
   const records = releasesQuery.data?.records ?? [];

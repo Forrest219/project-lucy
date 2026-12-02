@@ -11,8 +11,8 @@
 | 总账 | REQ-0148 |
 | 关联 | [Spec](../../../../specs/lucy-20261201-semantic-publish-execution-reload-spec.md) · [Plan](../../../../plans/lucy-20261201-semantic-publish-execution-reload-plan.md) · [用例](cases.md) · [夹具](fixtures.md) |
 | 环境 | 本机 Docker **`target-3m`**。开跑前 `npm run uat:scale-baseline:check:target-3m` 退出码 0。容器 CPU ≤ 2 核、内存 ≤ 2Gi。伴随 `stability-sentinel.mjs --mode=gate`。lean 与未达 `target-3m` 的 scale 不能主张通过 |
-| 测试台 | [INDEX](../../INDEX.md)。[2026-12-01-cursor-spx-r3-spx07-bakein](runs/2026-12-01-cursor-spx-r3-spx07-bakein.md) |
-| 结果 | **FAIL**（2026-12-01 SPX-07 bake-in。R0／01／02／03／07 PASS；04／06 FAIL；05 BLOCKED） |
+| 测试台 | [INDEX](../../INDEX.md)。[2026-12-02-cursor-spx-waveb](runs/2026-12-02-cursor-spx-waveb.md) |
+| 结果 | **PASS**（2026-12-02 Wave B。R0／01–07 全绿；开发台 S5 已收口。≠ 可上线） |
 
 ## 判定
 

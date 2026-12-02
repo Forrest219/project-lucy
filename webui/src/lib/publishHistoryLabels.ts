@@ -125,6 +125,22 @@ export function semanticExecutionStateFor(record: SemanticAssetReleaseRecord): S
   }
 }
 
+/**
+ * REQ-0148／SPX-04 — 问数面 settle 窗常 ≤ 数秒；工作台／发布记录须在
+ * `unconfirmed` 期间轮询，否则浏览器截不到「问数面待确认」。
+ * 返回 React Query `refetchInterval` 毫秒数，或 `false` 停止。
+ */
+export function semanticExecutionPollIntervalMs(
+  records: ReadonlyArray<Pick<SemanticAssetReleaseRecord, "semanticExecutionStatus"> | null | undefined> | undefined,
+  options?: { force?: boolean }
+): number | false {
+  if (options?.force) return 500;
+  if ((records ?? []).some((record) => record?.semanticExecutionStatus === "unconfirmed")) {
+    return 500;
+  }
+  return false;
+}
+
 export function uniqueConnectionIds(record: SemanticAssetReleaseRecord): string[] {
   const fromField = record.connectionIds ?? [];
   const fromSources = (record.changedSources ?? []).map((s) => s.connectionId);

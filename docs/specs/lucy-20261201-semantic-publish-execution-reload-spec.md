@@ -4,17 +4,17 @@
 |---|---|
 | 文档名称 | 语义正式发布后问数面装载新口径 |
 | 文档类型 | Spec |
-| 版本 | v0.6 |
+| 版本 | v0.7 |
 | 撰写日期 | 2026-12-01 |
 | 撰写人 | Cursor Grok 4.7 |
 | 委托人 | xingchen |
 | 基于材料 | 2026-12-01 ksc 发布回执 `rel_20261201_030944_097_2a0b6159`；同日所有者重载后度量仍空、独立源文件补建后才可问（`Inbox@Projects/20261201-1043-lucy-ksc-audit-trace.md` §5、`Inbox@Projects/20261201-1123-lucy-semantic-publish-ktx-reload-gap.md` §9）；[v0.1 对抗审阅](../reviews/2026-12-01-gemini-review-semantic-publish-execution-reload.md)；[v0.3 对抗审阅](../reviews/2026-12-01-gemini-review-semantic-publish-execution-reload-v03.md)；[Spec 191](../../webui/docs/191-execution-runtime-reload-spec.md) §1.1；[P1-69](lucy-20261120-runtime-reload-drain-spec.md)；[L25-15 激活双轴](../../webui/server/semantic-release-status.ts)；[2026-12-01 lean 漏测](../lessons/2026-12-01-lean-uat-missed-scale-process-stall.md)；[规模基线 §1.3](../qa/uat/scale-baseline.md) |
-| 适用范围 | 开发实施依据。功能合同。不代表 UAT PASS，不代表可上线 |
+| 适用范围 | 功能合同已收口。≠ 可上线 |
 | 输出位置 | docs/specs/lucy-20261201-semantic-publish-execution-reload-spec.md |
 | 稳定 ID | REQ-0148 |
-| 阶段 | S4 |
-| 状态 | S4｜v0.6。开发授权已获得（2026-12-01）。实现已落地并通过代码审查（Code Review 见 Inbox@Projects/20261201-1543-req0148-code-review.md）。UAT 取证未执行（target-3m 本批暂缓）。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
-| 授权边界 | 本文件已终稿确权并获开发授权（2026-12-01 委托人明示）。允许改运行代码；UAT 取证与可上线仍未授权。本批暂缓 Docker `target-3m` 环境重建与 SPX 取证 |
+| 阶段 | S5 |
+| 状态 | S5｜v0.7。功能合同已收口（[2026-12-02 收口记录](../reviews/2026-12-02-req0148-s5-closure-record.md)）；测试台 **PASS**（[Wave B](../qa/uat/suites/semantic-publish-execution-reload/runs/2026-12-02-cursor-spx-waveb.md)，target-3m）。本条收口不表示可上线 |
+| 授权边界 | 收口后运行代码改动须新授权；本条收口不表示可上线 |
 
 ## 与已有合同的边界
 
