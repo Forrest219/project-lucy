@@ -1,3 +1,4 @@
+import type { DurableGuardState, GuardIdentity } from "../access-store/types.js";
 import { stableJson } from "../config-digest.js";
 import { IpcError, type IpcMethodHandler } from "../ipc/uds-provider.js";
 import {
@@ -12,13 +13,6 @@ export const ACCESS_GUARD_PROCESS = "accessGuard.process";
 export const ACCESS_GUARD_INSTALL = "accessGuard.install";
 export const ACCESS_GUARD_RELEASE = "accessGuard.release";
 
-type GuardIdentity = { operationId: string; writerGeneration: number };
-
-type DurableGuardState =
-  | { state: "pending"; guard: NarrowingGuard }
-  | { state: "not_committed"; identity: GuardIdentity }
-  | { state: "committed_and_drained"; identity: GuardIdentity; policyRev: number };
-
 type AccessGuardChannelOptions = {
   dataPlaneEpoch: string;
   /** Check the exact operation and generation against the authoritative carrier. */
@@ -32,6 +26,13 @@ function isGuardIdentity(value: unknown): value is GuardIdentity {
   const key = value as Partial<GuardIdentity>;
   return typeof key.operationId === "string" && key.operationId.length > 0 && key.operationId.length <= 256 &&
     typeof key.writerGeneration === "number" && Number.isSafeInteger(key.writerGeneration) && key.writerGeneration >= 0;
+}
+
+function parseAuditLocator(input: Record<string, unknown>): number | undefined {
+  const id = input.legacyAuditId;
+  if (id === undefined) return undefined;
+  if (typeof id !== "number" || !Number.isSafeInteger(id) || id < 1) return unavailable();
+  return id;
 }
 
 function sameWrite(left: GuardIdentity, right: GuardIdentity): boolean {
@@ -74,9 +75,13 @@ export function createAccessGuardHandlers(options: AccessGuardChannelOptions): R
       const payload = parseRequest(input, dataPlaneEpoch);
       const requested = parseNarrowingGuardFromSummary({ [AWL_GUARD_SUMMARY_KEY]: payload.guard });
       if (!isGuardIdentity(requested)) return unavailable();
+      const identity = {
+        operationId: requested.operationId, writerGeneration: requested.writerGeneration,
+        legacyAuditId: parseAuditLocator(payload)
+      };
       return serialize(requested.operationId, async () => {
         if (signal.aborted) return unavailable();
-        const proven = await readDurableState(requested);
+        const proven = await readDurableState(identity);
         if (signal.aborted || proven?.state !== "pending" ||
           stableJson(proven.guard) !== stableJson(requested)) return unavailable();
         const current = activeNarrowingGuards().find((guard) => guard.operationId === requested.operationId);
@@ -92,7 +97,8 @@ export function createAccessGuardHandlers(options: AccessGuardChannelOptions): R
     [ACCESS_GUARD_RELEASE]: (input, { signal }) => {
       const payload = parseRequest(input, dataPlaneEpoch);
       if (!isGuardIdentity(payload)) return unavailable();
-      const identity = { operationId: payload.operationId, writerGeneration: payload.writerGeneration };
+      const { operationId, writerGeneration } = payload;
+      const identity = { operationId, writerGeneration, legacyAuditId: parseAuditLocator(payload) };
       return serialize(identity.operationId, async () => {
         if (signal.aborted) return unavailable();
         const proven = await readDurableState(identity);
@@ -104,7 +110,7 @@ export function createAccessGuardHandlers(options: AccessGuardChannelOptions): R
         }
         const current = activeNarrowingGuards().find((guard) => guard.operationId === identity.operationId);
         if (current && !releaseNarrowingGuard(identity.operationId, identity.writerGeneration)) return unavailable();
-        return { status: "released", ...identity, dataPlaneEpoch };
+        return { status: "released", operationId, writerGeneration, dataPlaneEpoch };
       });
     }
   };

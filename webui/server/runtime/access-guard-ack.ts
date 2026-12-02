@@ -14,6 +14,7 @@ export function awaitDataPlaneGuardActive(input: {
   client: Pick<UdsIpcClient, "call">;
   guard: NarrowingGuard;
   dataPlaneEpoch: string;
+  legacyAuditId?: number;
   now?: () => number;
   budgetMs?: number;
 }): Promise<GuardAck> {
@@ -21,7 +22,7 @@ export function awaitDataPlaneGuardActive(input: {
   const start = now();
   const budget = Math.min(GUARD_ACK_BUDGET_MS, Math.floor(input.budgetMs ?? GUARD_ACK_BUDGET_MS));
   const { operationId, writerGeneration } = input.guard;
-  const { dataPlaneEpoch } = input;
+  const { dataPlaneEpoch, legacyAuditId } = input;
   if (!Number.isFinite(start) || !Number.isFinite(budget) || budget <= 0 ||
     !dataPlaneEpoch || !operationId || !Number.isSafeInteger(writerGeneration) || writerGeneration < 0) {
     return Promise.resolve({ status: "unavailable" });
@@ -52,7 +53,8 @@ export function awaitDataPlaneGuardActive(input: {
         if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) return finish({ status: "unknown" });
         try {
           const value: unknown = await input.client.call(ACCESS_GUARD_INSTALL, {
-            guard: input.guard, dataPlaneEpoch
+            guard: input.guard, dataPlaneEpoch,
+            ...(legacyAuditId === undefined ? {} : { legacyAuditId })
           }, { timeoutMs, signal: cancellation.signal });
           const ack = value && typeof value === "object"
             ? value as { operationId?: unknown; writerGeneration?: unknown; dataPlaneEpoch?: unknown; status?: unknown }

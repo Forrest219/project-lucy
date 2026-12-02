@@ -162,6 +162,35 @@ describe("legacy AccessStore — data-plane cold proof", () => {
     await rm(root, { recursive: true, force: true });
   });
 
+  it("proves only the exact pending guard or the verified rolled-back guard at its durable audit row", async () => {
+    const pending = makeGuard("pending-operation");
+    const rolledBack = makeGuard("aborted-operation");
+    const committed = makeGuard("committed-operation");
+    const unknown = makeGuard("unknown-operation");
+    await seedAuditDb(root, {
+      rows: [
+        { writeStatus: "pending", newSummary: JSON.stringify(embedNarrowingGuardInSummary({}, pending)) },
+        { writeStatus: "rolled_back", newSummary: JSON.stringify(markNarrowingGuardReleasedInSummary(embedNarrowingGuardInSummary({}, rolledBack))) },
+        { writeStatus: "committed", newSummary: JSON.stringify(markNarrowingGuardReleasedInSummary(embedNarrowingGuardInSummary({}, committed))) },
+        { writeStatus: "failed", newSummary: JSON.stringify(markNarrowingGuardReleasedInSummary(embedNarrowingGuardInSummary({}, unknown))) }
+      ]
+    });
+    const { dataPlane } = legacyStore(root);
+    const key = (guard: NarrowingGuard, legacyAuditId: number) => ({
+      operationId: guard.operationId, writerGeneration: guard.writerGeneration, legacyAuditId
+    });
+    await expect(dataPlane.readGuardState(key(pending, 1))).resolves.toEqual({ state: "pending", guard: pending });
+    await expect(dataPlane.readGuardState(key(rolledBack, 2))).resolves.toEqual({
+      state: "not_committed", identity: key(rolledBack, 2)
+    });
+    await expect(dataPlane.readGuardState(key(pending, 2))).resolves.toBeNull();
+    await expect(dataPlane.readGuardState({ ...key(pending, 1), writerGeneration: 2 })).resolves.toBeNull();
+    await expect(dataPlane.readGuardState(key(committed, 3))).resolves.toBeNull();
+    await expect(dataPlane.readGuardState(key(unknown, 4))).resolves.toBeNull();
+    await dataPlane.close();
+    await expect(dataPlane.readGuardState(key(pending, 1))).resolves.toBeNull();
+  });
+
   it("combines validated ACL, durable revocations and active guards", async () => {
     await writeAccessYaml(root);
     const guard = makeGuard("op-narrow-1", ["tokenhash_a"]);

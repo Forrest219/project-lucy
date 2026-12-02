@@ -112,6 +112,18 @@ export type AccessColdProof =
   | { status: "ok"; snapshot: AccessColdSnapshot }
   | { status: "unavailable"; stage: AccessColdProofStage; reason: string };
 
+export type GuardIdentity = {
+  operationId: string;
+  writerGeneration: number;
+  /** A lookup hint for the legacy audit carrier. The authority verifies the stored identity. */
+  legacyAuditId?: number;
+};
+
+export type DurableGuardState =
+  | { state: "pending"; guard: NarrowingGuard }
+  | { state: "not_committed"; identity: GuardIdentity }
+  | { state: "committed_and_drained"; identity: GuardIdentity; policyRev: number };
+
 /** Typed result for read-only lookups; `ok: false` must be treated as deny. */
 export type AccessReadResult<T> = { ok: true; value: T } | { ok: false; reason: string };
 
@@ -126,6 +138,8 @@ export interface AccessDataPlaneReader {
   loadColdProof(): Promise<AccessColdProof>;
   /** Durable revocation lookup; `ok: false` means treat the Token as revoked. */
   isTokenRevoked(tokenHash: string): Promise<AccessReadResult<boolean>>;
+  /** Exact authoritative guard proof for synchronization, never on the business path. */
+  readGuardState(identity: GuardIdentity): Promise<DurableGuardState | null>;
   /** Close the reader. Idempotent. */
   close(): Promise<void>;
 }

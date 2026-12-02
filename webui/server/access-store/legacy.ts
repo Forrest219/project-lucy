@@ -40,6 +40,7 @@ import {
 } from "../access-recovery.js";
 import { resolveAuditDbFilePath } from "../proxy/audit.js";
 import { parseAccessConfigText } from "../proxy/identity.js";
+import { AWL_GUARD_RELEASED_KEY, AWL_GUARD_SUMMARY_KEY, parseNarrowingGuardFromSummary } from "../proxy/authorization-barrier.js";
 import type { NarrowingGuard } from "../runtime/authorization-write-liveness.js";
 import type {
   AccessColdProof,
@@ -48,6 +49,8 @@ import type {
   AccessColdSnapshot,
   AccessDataPlaneReader,
   AccessReadResult,
+  DurableGuardState,
+  GuardIdentity,
   RevokedTokenRecord
 } from "./types.js";
 
@@ -228,6 +231,41 @@ class LegacyAccessDataPlaneReader implements AccessDataPlaneReader {
       return { ok: true, value: row !== undefined };
     } catch {
       return { ok: false, reason: "revoked_tokens_unreadable" };
+    } finally {
+      opened.db.close();
+    }
+  }
+
+  async readGuardState(identity: GuardIdentity): Promise<DurableGuardState | null> {
+    const { legacyAuditId } = identity;
+    if (this.closed || typeof legacyAuditId !== "number" || !Number.isSafeInteger(legacyAuditId) || legacyAuditId < 1) {
+      return null;
+    }
+    const opened = openReadonlyAuditDb(this.auditDbPath());
+    if (!opened.ok) return null;
+    try {
+      const row = opened.db.prepare(
+        "SELECT write_status, new_summary FROM config_change_log WHERE id = ? AND file_path = ?"
+      ).get(legacyAuditId, ACCESS_YAML_REL) as { write_status: string; new_summary: string | null } | undefined;
+      if (!row?.new_summary) return null;
+      const parsed = JSON.parse(row.new_summary);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+
+      const guard = parseNarrowingGuardFromSummary({ [AWL_GUARD_SUMMARY_KEY]: parsed[AWL_GUARD_SUMMARY_KEY] });
+      if (!guard || guard.operationId !== identity.operationId || guard.writerGeneration !== identity.writerGeneration) {
+        return null;
+      }
+      if (row.write_status === "pending" && parsed[AWL_GUARD_RELEASED_KEY] !== true) {
+        return { state: "pending", guard };
+      }
+      if (row.write_status === "rolled_back" && parsed[AWL_GUARD_RELEASED_KEY] === true) {
+        return { state: "not_committed", identity };
+      }
+      // The legacy committed receipt cannot prove that a separate Proxy has
+      // activated the replacement policy and drained old downstream streams.
+      return null;
+    } catch {
+      return null;
     } finally {
       opened.db.close();
     }

@@ -49,6 +49,7 @@ function makeReader(proof: Promise<AccessColdProof> | AccessColdProof) {
     closedCount: 0,
     loadColdProof: () => proofPromise,
     isTokenRevoked: async () => ({ ok: true, value: false }),
+    readGuardState: async () => null,
     async close() {
       reader.closedCount += 1;
     }
