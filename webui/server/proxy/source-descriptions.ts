@@ -383,6 +383,9 @@ export async function loadDescriptionIndexesUncached(
   const failedSourceKeys = new Set<string>();
   const contentRoot = semanticLayerRoot;
   const scope = [...new Set(connectionScope.map(normalizeCatalogRef).filter(Boolean))];
+  // REQ-0173 T03／SC-03：连接＋规范来源名 → schemas 反向索引，随 manifest 遍历一次建成。
+  // 健康无显式 Schema 与损坏 Overlay 两分支共用，替代逐 Overlay 的 manifestIndex.keys() 全扫。
+  const schemasBySource = new Map<string, Map<string, string[]>>();
 
   // 先装 manifest，便于 overlay 在裸 table／无 table 时按 sourceName 挂到已知 schema 键上。
   for (const connectionId of scope) {
@@ -408,6 +411,13 @@ export async function loadDescriptionIndexesUncached(
           if (!tableDef || typeof tableDef !== "object") continue;
           if (typeof tableDef.table !== "string" || !tableDef.table.trim()) continue;
           const key = descriptionIndexKey(connectionId, schema, sourceName);
+          if (!manifestIndex.has(key)) {
+            let bySource = schemasBySource.get(connectionId);
+            if (!bySource) schemasBySource.set(connectionId, (bySource = new Map()));
+            const knownSchemas = bySource.get(normalizeCatalogRef(sourceName));
+            if (knownSchemas) knownSchemas.push(schema);
+            else bySource.set(normalizeCatalogRef(sourceName), [schema]);
+          }
           manifestIndex.set(key, {
             physicalTable: normalizeCatalogRef(tableDef.table),
             descriptionDb: tableDef.descriptions?.db,
@@ -454,17 +464,14 @@ export async function loadDescriptionIndexesUncached(
           contentRoot
         };
 
-        const schemas = resolveOverlaySchemas(connectionId, sourceName, yaml, manifestIndex);
+        const schemas = resolveOverlaySchemas(connectionId, sourceName, yaml, schemasBySource);
         for (const schema of schemas) {
           overlayIndex.set(descriptionIndexKey(connectionId, schema, sourceName), overlayEntry);
         }
       } catch {
         // overlay 单文件损坏：按 sourceName 挂到已知 schema 键；尚无 schema 时标连接级失败
         const sourceName = normalizeCatalogRef(path.basename(overlayFile, ".yaml"));
-        const schemas = [...manifestIndex.keys()]
-          .filter((k) => k.startsWith(`${normalizedConnection}.`) && k.endsWith(`.${sourceName}`))
-          .map((k) => k.split(".")[1]!)
-          .filter(Boolean);
+        const schemas = schemasBySource.get(normalizedConnection)?.get(sourceName) ?? [];
         if (schemas.length === 0) {
           failedConnections.add(normalizedConnection);
         } else {
@@ -482,13 +489,13 @@ export async function loadDescriptionIndexesUncached(
 /**
  * 决定 overlay 挂到哪些 schema 键下。
  * - overlay.table 为 `schema.table` → 只用该 schema（即使 manifest 尚未落盘，SC-17 中间态仍可索引）
- * - 否则 → 挂到同连接下 manifest 已登记的同名 source 的全部 schema
+ * - 否则 → 经反向索引挂到同连接下 manifest 已登记的同名 source 的全部 schema
  */
 function resolveOverlaySchemas(
   connectionId: string,
   sourceName: string,
   yaml: OverlayYaml,
-  manifestIndex: Map<string, ManifestDescEntry>
+  schemasBySource: Map<string, Map<string, string[]>>
 ): string[] {
   if (typeof yaml.table === "string" && yaml.table.trim()) {
     const parsed = parseOverlayTableRef(yaml.table);
@@ -497,15 +504,11 @@ function resolveOverlaySchemas(
     }
   }
 
-  const prefix = `${normalizeCatalogRef(connectionId)}.`;
-  const suffix = `.${normalizeCatalogRef(sourceName)}`;
-  const schemas: string[] = [];
-  for (const key of manifestIndex.keys()) {
-    if (!key.startsWith(prefix) || !key.endsWith(suffix)) continue;
-    const mid = key.slice(prefix.length, key.length - suffix.length);
-    if (mid && !mid.includes(".")) schemas.push(mid);
-  }
-  return schemas;
+  // 返回副本：索引为本次构建共享，调用方不得改动。
+  return [
+    ...(schemasBySource.get(normalizeCatalogRef(connectionId))?.get(normalizeCatalogRef(sourceName)) ??
+      [])
+  ];
 }
 
 /**
