@@ -737,10 +737,13 @@ export async function runMcpPerformanceJourney({
   // 3. tools/list --------------------------------------------------------
   let toolsVisible = [];
   let toolsStageRecord = null;
+  let toolsVisibilityProven = false;
   if (!haltReason()) {
     const toolsStage = await runStage("tools_list", () => client.toolsList());
     toolsStageRecord = toolsStage.record;
     toolsVisible = extractToolNames(toolsStage.call);
+    toolsVisibilityProven = toolsStage.call?.httpStatus === 200 &&
+      Array.isArray(toolsStage.call?.payload?.tools ?? toolsStage.call?.result?.tools);
     if (overDeadline()) timedOut = true;
   } else {
     toolsStageRecord = skipStage("tools_list", haltReason());
@@ -845,7 +848,7 @@ export async function runMcpPerformanceJourney({
     errorClass = "timeout";
     timeoutMs = mcpJourneyMs;
     correctness = "incorrect";
-  } else if (querySkippedReason === "query_tool_not_visible") {
+  } else if (querySkippedReason === "query_tool_not_visible" && toolsVisibilityProven) {
     // The denial is the absence of the tool itself (D7a shape).
     denial = { isDenial: true, reasonCode: "tool_forbidden", family: "tool_forbidden" };
     outcome = "denied";
@@ -853,12 +856,14 @@ export async function runMcpPerformanceJourney({
     errorMessage = "lucy_query is not exposed to this identity";
     correctness = expectedOutcome === "deny" ? "correct" : "incorrect";
     oracleResult = { status: "matched", reason: null, ref: oracle?.ref ?? null, details: { via: "tool_absent" } };
-  } else if (stages.some((s) => s.errorClass === "transport_error")) {
+  } else if (stages.some((s) => s.errorClass === "transport_error") ||
+      querySkippedReason === "query_tool_not_visible") {
     // A transport failure is a product-side failure, never a silent pass.
     outcome = "crash";
     errorClass = "transport_error";
     errorMessage =
-      stages.find((s) => s.errorClass === "transport_error")?.reason ?? null;
+      stages.find((s) => s.errorClass === "transport_error")?.reason ??
+      (toolsStageRecord?.httpStatus ? `tools/list HTTP ${toolsStageRecord.httpStatus}` : "tools/list evidence unavailable");
     correctness = "incorrect";
   } else if (queryCall && queryCall.outcome === "error") {
     outcome = "crash";

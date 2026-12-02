@@ -226,6 +226,19 @@ async function runJourney(overrides = {}) {
 // ---------------------------------------------------------------------------
 
 describe("P1-78 Task 3 — deterministic Public MCP journey", () => {
+  test("does not classify a tools/list outage as a verified tool denial", async () => {
+    const clock = makeClock();
+    const fake = makeFakeMcp({ clock, latencyMs: 5 });
+    const fetchImpl = (url, options) => {
+      const request = JSON.parse(options.body);
+      if (request.method !== "tools/list") return fake.fetchImpl(url, options);
+      return jsonResponse(503, { jsonrpc: "2.0", id: request.id, error: { code: -32004, message: "unavailable" } });
+    };
+    const { journey } = await runJourney({ clock, fetchImpl, journey: { expectedOutcome: "deny" } });
+    assert.equal(journey.outcome, "crash");
+    assert.equal(journey.correctness, "incorrect");
+    assert.match(journey.errorMessage, /503/);
+  });
   test("runs initialize → notifications/initialized → tools/list → catalog → begin → query → continue in order", async () => {
     const { journey } = await runJourney();
     assert.deepEqual(
