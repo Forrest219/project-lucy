@@ -2,7 +2,8 @@ import type { DurableGuardState, GuardIdentity } from "../access-store/types.js"
 import { stableJson } from "../config-digest.js";
 import { IpcError, type IpcMethodHandler } from "../ipc/uds-provider.js";
 import {
-  AWL_GUARD_SUMMARY_KEY, closeRequestsCoveredByGuard, fenceCommittedGuard, parseNarrowingGuardFromSummary
+  awaitAffectedOldStreamsDrained, AWL_GUARD_SUMMARY_KEY, closeRequestsCoveredByGuard,
+  fenceCommittedGuard, parseNarrowingGuardFromSummary
 } from "../proxy/authorization-barrier.js";
 import {
   activeNarrowingGuards, putNarrowingGuard, releaseNarrowingGuard,
@@ -11,12 +12,14 @@ import {
 
 export const ACCESS_GUARD_PROCESS = "accessGuard.process";
 export const ACCESS_GUARD_INSTALL = "accessGuard.install";
+export const ACCESS_GUARD_CUTOFF = "accessGuard.cutoff";
 export const ACCESS_GUARD_RELEASE = "accessGuard.release";
 
 type AccessGuardChannelOptions = {
   dataPlaneEpoch: string;
   /** Check the exact operation and generation against the authoritative carrier. */
   readDurableState: (identity: GuardIdentity) => Promise<DurableGuardState | null>;
+  hasActivatedPolicy?: (policyRev: number) => boolean;
   /** Prove this process activated the recorded policy and cut the covered downstream streams. */
   canReleaseCommitted: (identity: GuardIdentity, policyRev: number) => boolean;
 };
@@ -52,7 +55,7 @@ function parseRequest(input: unknown, epoch: string): Record<string, unknown> {
 
 /** Run install and release for one operation in arrival order within this process. */
 export function createAccessGuardHandlers(options: AccessGuardChannelOptions): Readonly<Record<string, IpcMethodHandler>> {
-  const { dataPlaneEpoch, readDurableState, canReleaseCommitted } = options;
+  const { dataPlaneEpoch, readDurableState, canReleaseCommitted, hasActivatedPolicy } = options;
   if (typeof dataPlaneEpoch !== "string" || dataPlaneEpoch.length === 0 || dataPlaneEpoch.length > 256) {
     throw new Error("invalid_data_plane_epoch");
   }
@@ -114,6 +117,25 @@ export function createAccessGuardHandlers(options: AccessGuardChannelOptions): R
         }
         if (current && !releaseNarrowingGuard(identity.operationId, identity.writerGeneration)) return unavailable();
         return { status: "released", operationId, writerGeneration, dataPlaneEpoch };
+      });
+    },
+    [ACCESS_GUARD_CUTOFF]: (input, { signal }) => {
+      const payload = parseRequest(input, dataPlaneEpoch);
+      const policyRev = payload.policyRev;
+      if (!isGuardIdentity(payload) || typeof policyRev !== "number" ||
+          !Number.isSafeInteger(policyRev) || policyRev < 1) return unavailable();
+      const { operationId, writerGeneration } = payload;
+      const identity = { operationId, writerGeneration, legacyAuditId: parseAuditLocator(payload) };
+      return serialize(operationId, async () => {
+        if (signal.aborted || !hasActivatedPolicy?.(policyRev)) return unavailable();
+        const proven = await readDurableState(identity);
+        if (signal.aborted || proven?.state !== "committed_pending_cutoff" || proven.policyRev !== policyRev ||
+            !sameWrite(proven.guard, identity)) return unavailable();
+        const active = activeNarrowingGuards().find((guard) => guard.operationId === operationId);
+        if (!active || stableJson(active) !== stableJson(proven.guard)) return unavailable();
+        const cut = await awaitAffectedOldStreamsDrained(active);
+        if (signal.aborted || !cut || !hasActivatedPolicy(policyRev)) return unavailable();
+        return { status: "downstream_cut", ...identity, dataPlaneEpoch, policyRev };
       });
     }
   };

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createUdsIpcClient, createUdsIpcServer } from "../ipc/uds-provider.js";
 import { awaitDataPlaneGuardActive } from "./access-guard-ack.js";
 import {
-  ACCESS_GUARD_INSTALL, ACCESS_GUARD_PROCESS, ACCESS_GUARD_RELEASE, createAccessGuardHandlers
+  ACCESS_GUARD_INSTALL, ACCESS_GUARD_PROCESS, ACCESS_GUARD_RELEASE, ACCESS_GUARD_CUTOFF, createAccessGuardHandlers
 } from "./access-guard-channel.js";
 import {
   admissionAgainstGuard, activeNarrowingGuards, GUARD_SCHEMA_VERSION,
@@ -23,7 +23,7 @@ function guard(operationId: string, writerGeneration = 7): NarrowingGuard {
 }
 
 async function withPeer(
-  options: Pick<GuardOptions, "readDurableState" | "canReleaseCommitted">,
+  options: Pick<GuardOptions, "readDurableState" | "canReleaseCommitted" | "hasActivatedPolicy">,
   run: (client: ReturnType<typeof createUdsIpcClient>) => Promise<void>
 ) {
   const dir = await mkdtemp("/tmp/lucy-guard-");
@@ -103,6 +103,24 @@ describe("access guard channel over Unix Domain Socket", () => {
         dataPlaneEpoch, operationId: other.operationId, writerGeneration: other.writerGeneration
       })).resolves.toMatchObject({ status: "released" });
       expect(activeNarrowingGuards()).toEqual([]);
+    });
+  });
+
+  it("returns a cutoff receipt only after the matching committed policy is active, with the guard still installed", async () => {
+    const expected = guard("bounded-cutoff");
+    let durable: DurableState = { state: "pending", guard: expected };
+    let activeRev = 8;
+    await withPeer({ readDurableState: async () => durable, canReleaseCommitted: () => false,
+      hasActivatedPolicy: (rev) => activeRev === rev }, async (client) => {
+      await client.call(ACCESS_GUARD_INSTALL, { dataPlaneEpoch, guard: expected });
+      const cutoff = { dataPlaneEpoch, operationId: expected.operationId, writerGeneration: expected.writerGeneration, policyRev: 8 };
+      await expect(client.call(ACCESS_GUARD_CUTOFF, cutoff)).rejects.toMatchObject({ code: "ACCESS_GUARD_SYNC_UNAVAILABLE" });
+      durable = { state: "committed_pending_cutoff", guard: expected, policyRev: 8 };
+      activeRev = 7;
+      await expect(client.call(ACCESS_GUARD_CUTOFF, cutoff)).rejects.toMatchObject({ code: "ACCESS_GUARD_SYNC_UNAVAILABLE" });
+      activeRev = 8;
+      await expect(client.call(ACCESS_GUARD_CUTOFF, cutoff)).resolves.toMatchObject({ ...cutoff, status: "downstream_cut" });
+      expect(activeNarrowingGuards()).toEqual([expected]);
     });
   });
 });

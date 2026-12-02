@@ -75,6 +75,8 @@ export interface AccessColdSnapshot {
    * sequence number.
    */
   version: string;
+  /** Monotonic policy revision when supplied by the WAL authority. */
+  policyRev?: number;
   mtimeMs: number;
   /** Durable revocations; empty array is a VALID empty set (not unreadable). */
   revokedTokens: readonly RevokedTokenRecord[];
@@ -101,7 +103,7 @@ export interface AccessColdSnapshot {
 }
 
 /** Which authority stage failed a cold proof. */
-export type AccessColdProofStage = "access_yaml" | "recovery_marker" | "audit_db";
+export type AccessColdProofStage = "access_yaml" | "recovery_marker" | "audit_db" | "access_authority";
 
 /**
  * Fail-closed cold-proof result. `unavailable` means the authority could not
@@ -122,6 +124,7 @@ export type GuardIdentity = {
 export type DurableGuardState =
   | { state: "pending"; guard: NarrowingGuard }
   | { state: "not_committed"; identity: GuardIdentity }
+  | { state: "committed_pending_cutoff"; guard: NarrowingGuard; policyRev: number }
   | { state: "committed_and_drained"; identity: GuardIdentity; policyRev: number };
 
 /** Typed result for read-only lookups; `ok: false` must be treated as deny. */

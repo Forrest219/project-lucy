@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { openPrivateAccessReader, openPrivateAccessWriter } from "./wal-location.js";
 import { commitPreparedWalRevision, type PreparedWalChange } from "./wal-revision-commit.js";
+import { recordWalRuntimeAck, releaseWalGuardAfterCutoff } from "./wal-runtime-receipts.js";
+import { readWalRollbackProof } from "./wal-rollback-proof.js";
 
 async function withAuthority(run: (root: string) => Promise<void>) {
   const root = await mkdtemp(join(tmpdir(), "lucy-wal-commit-"));
@@ -86,6 +88,69 @@ describe("short SQLite authority commit", () => {
         expect(db.prepare("SELECT state, policy_rev FROM revocation_guards").get()).toEqual({ state: "pending", policy_rev: null });
         expect(db.prepare("SELECT COUNT(*) FROM policy_revisions").pluck().get()).toBe(0);
       } finally {
+        writer.close();
+      }
+    });
+  });
+
+  it("separates the exact runtime receipt from cutoff proof and releases only its own guard", async () => {
+    await withAuthority(async (root) => {
+      const writer = await openPrivateAccessWriter(root);
+      try {
+        const db = writer.db;
+        db.exec(`UPDATE migration_state SET status = 'completed';
+          INSERT INTO roles VALUES ('reporting', 1, 1, '{}', 1, 'initial', 'initial');
+          INSERT INTO idempotency_keys (operation_id, actor, request_digest, status, created_at, updated_at)
+          VALUES ('A', 'owner', 'request-A', 'claimed', 'initial', 'initial'), ('B', 'owner', 'request-B', 'claimed', 'initial', 'initial');
+          INSERT INTO revocation_guards (operation_id, writer_generation, state, guard, installed_at)
+          VALUES ('A', 7, 'pending', '{}', 'initial'), ('B', 8, 'pending', '{}', 'initial');`);
+        const received = commitPreparedWalRevision(db, { ...roleEdit("A"), guardGeneration: 7 });
+        expect(received).toMatchObject({ status: "committed", runtimeAck: false, notice: { newRev: 1 } });
+        const proof = { operationId: "A", writerGeneration: 7, activePolicyRev: 1, downstreamCut: true };
+        expect(releaseWalGuardAfterCutoff(db, proof)).toBe(false);
+        expect(recordWalRuntimeAck(db, { operationId: "A", activePolicyRev: 2 })).toBeNull();
+        expect(recordWalRuntimeAck(db, proof)).toEqual({ operationId: "A", policyRev: 1, persisted: true, runtimeAck: true });
+        expect(recordWalRuntimeAck(db, proof)).toMatchObject({ runtimeAck: true });
+        expect(releaseWalGuardAfterCutoff(db, { ...proof, downstreamCut: false })).toBe(false);
+        expect(releaseWalGuardAfterCutoff(db, { ...proof, writerGeneration: 8 })).toBe(false);
+        expect(releaseWalGuardAfterCutoff(db, proof)).toBe(true);
+        expect(releaseWalGuardAfterCutoff(db, proof)).toBe(true);
+        expect(db.prepare("SELECT operation_id, state FROM revocation_guards ORDER BY operation_id").all()).toEqual([
+          { operation_id: "A", state: "released" }, { operation_id: "B", state: "pending" }
+        ]);
+      } finally {
+        writer.close();
+      }
+    });
+  });
+
+  it("admits rollback proof only after active guards and runtime receipts settle, and retains revocations", async () => {
+    await withAuthority(async (root) => {
+      const writer = await openPrivateAccessWriter(root);
+      const reader = await openPrivateAccessReader(root);
+      try {
+        const db = writer.db;
+        expect(readWalRollbackProof(reader)).toEqual({ status: "blocked", reason: "authority_unverified" });
+        db.exec(`UPDATE migration_state SET status = 'completed', source_digest = 'verified-old';
+          INSERT INTO roles VALUES ('reporting', 1, 1, '{}', 1, 'initial', 'initial');
+          INSERT INTO revoked_tokens VALUES ('sha256:already-revoked', 'yesterday', NULL);
+          INSERT INTO idempotency_keys (operation_id, actor, request_digest, status, created_at, updated_at)
+          VALUES ('A', 'owner', 'request-A', 'claimed', 'initial', 'initial');
+          INSERT INTO revocation_guards (operation_id, writer_generation, state, guard, installed_at)
+          VALUES ('A', 7, 'pending', '{}', 'initial');`);
+        expect(commitPreparedWalRevision(db, { ...roleEdit("A"), guardGeneration: 7 }).status).toBe("committed");
+        expect(readWalRollbackProof(reader)).toEqual({ status: "blocked", reason: "active_guards" });
+        const proof = { operationId: "A", writerGeneration: 7, activePolicyRev: 1, downstreamCut: true };
+        expect(recordWalRuntimeAck(db, proof)?.runtimeAck).toBe(true);
+        expect(readWalRollbackProof(reader)).toEqual({ status: "blocked", reason: "active_guards" });
+        expect(releaseWalGuardAfterCutoff(db, proof)).toBe(true);
+        expect(readWalRollbackProof(reader)).toMatchObject({ status: "verified", policyRev: 1, sourceDigest: "verified-old",
+          revokedTokens: [{ tokenHash: "sha256:already-revoked" }], operationReceipts: [{ operationId: "A", policyRev: 1 }] });
+        db.exec(`INSERT INTO idempotency_keys (operation_id, actor, request_digest, status, created_at, updated_at)
+          VALUES ('B', 'owner', 'request-B', 'claimed', 'initial', 'initial')`);
+        expect(readWalRollbackProof(reader)).toEqual({ status: "blocked", reason: "unsettled_operations" });
+      } finally {
+        reader.close();
         writer.close();
       }
     });
