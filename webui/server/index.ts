@@ -259,8 +259,7 @@ import {
 } from "./wiki-access-batch.js";
 import { loadWikiAccessConfigSnapshot } from "./wiki-access-effects.js";
 import { recoverWikiAccessOperations } from "./wiki-access-recovery.js";
-import { recoverInterruptedOperations } from "./security/ledger.js";
-import { AUDIT_PROJECTOR_NAME, createProjectionScheduler, readTargetCursor, registerProjectionTrigger } from "./security/projector.js";
+import { createProjectionScheduler, registerProjectionTrigger } from "./security/projector.js";
 import { bindInferredTurnMaintainer, createInferredTurnMaintainer, isInferredMaintainerPaused, stopInferredTurnMaintainer } from "./admin/inferred-turn-maintainer.js";
 import { INFERRED_TURN_REBUILD_LOOKBACK_HOURS, rebuildInferredTurns } from "./proxy/audit.js";
 import { isWebuiReady, markControlPlaneReady, markWebuiWarmupComplete } from "./runtime/readiness.js";
@@ -287,7 +286,7 @@ import {
   type DiagnosticData,
   type DiagnosticsMeta
 } from "./runtime/diagnostic-snapshot.js";
-import { recoverProjectionCursor } from "./security/recovery.js";
+import { recoverControlProjectionCursor, recoverProxyResponseLedger } from "./runtime/response-ledger-startup.js";
 import { recordProjectionStatus } from "./proxy/audit-write-health.js";
 import { registerWebSecurity } from "./web-security.js";
 import { registerSkillsRoutes } from "./admin/skills.js";
@@ -1012,9 +1011,27 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
   return results;
 }
 
-export function buildServer() {
+const SPLIT_TEST_READS = new Set([
+  "/api/health", "/api/livez", "/api/readyz", "/api/auth/me", "/api/auth/status",
+  "/api/admin/roles", "/api/admin/agents", "/api/admin/policy-runtime"
+]);
+
+export function buildServer(options: { splitReadOnlyTest?: boolean } = {}) {
   assertStartupPolicy(); // invalid mode, Chart-mode override or insecure customer cookie refuses to start
   const app = Fastify({ logger: true });
+  if (options.splitReadOnlyTest) {
+    app.addHook("onRequest", async (request, reply) => {
+      const route = request.url.split("?", 1)[0];
+      const read = request.method === "GET" || request.method === "HEAD";
+      if (read && (!route.startsWith("/api/") || SPLIT_TEST_READS.has(route) ||
+        /^\/api\/admin\/(roles|agents)\/[A-Za-z0-9_-]+$/.test(route))) return;
+      if (request.method === "POST" && (route === "/api/auth/login" || route === "/api/auth/logout")) return;
+      await reply.code(503).send({
+        ok: false,
+        error: { code: "ACCESS_GUARD_SYNC_UNAVAILABLE", message: "配置写入暂不可用，请在服务恢复后重试。" }
+      });
+    });
+  }
   // Capture process identity once at server build so probe handlers never read VERSION/git.
   const processIdentity = {
     lucyVersion: resolveLucyVersion(),
@@ -4272,6 +4289,7 @@ type ColdControlPlaneStartup = {
 async function startColdControlPlane(options: {
   createApp: () => ControlPlaneApp;
   displayPrewarm?: boolean;
+  beforeListen?: () => Promise<void>;
 }): Promise<ColdControlPlaneStartup> {
   const t0 = performance.now();
   // Spec §14.3.1 — the access-configuration recovery is verified BEFORE the
@@ -4349,6 +4367,7 @@ async function startColdControlPlane(options: {
   // P1-39: 审计库两个连接的打开、建表迁移与外键盘点在监听之前完成，
   // 冷盘上不再落进 onReady 钩子（10 秒超时即进程退出）或首个请求。
   await warmAuditDatabases({ since: auditStartupSince });
+  await options.beforeListen?.();
 
   const app = options.createApp();
   const host = process.env.LUCY_WEBUI_HOST ?? "127.0.0.1";
@@ -4409,6 +4428,7 @@ function prepareControlBackgroundWork() {
 export async function startControlPlane(options: {
   createApp: () => ControlPlaneApp;
   displayPrewarm?: boolean;
+  beforeListen?: () => Promise<void>;
 }): Promise<{
   app: ControlPlaneApp;
   host: string;
@@ -4421,6 +4441,7 @@ export async function startControlPlane(options: {
     );
   }
   const { app, host, port, timings } = await startColdControlPlane(options);
+  await recoverControlProjectionCursor();
   const { projection, stopBackgroundWork } = prepareControlBackgroundWork();
   app.server.once("close", stopBackgroundWork);
   projection.start();
@@ -4442,7 +4463,8 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
     displayPrewarm: options.displayPrewarm
   });
   const { app, host, port, timings } = cold;
-  await recoverResponseLedger();
+  await recoverProxyResponseLedger();
+  await recoverControlProjectionCursor();
   const { projection, stopBackgroundWork } = prepareControlBackgroundWork();
   const { server: proxy, host: proxyHost, port: proxyPort } = buildProxy({
     onOperationSettled: () => projection.trigger()
@@ -4489,35 +4511,6 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
     port,
     timings
   };
-}
-
-/**
- * T07 boot recovery, before the proxy listens: close operations the previous
- * process left open as `interrupted` (never `delivered`), and re-sync the ledger's
- * projection cursor with what the audit database proves. A failure is logged and
- * leaves the stricter state: the proxy still fails closed per request.
- */
-async function recoverResponseLedger(): Promise<void> {
-  const store = await getSecurityStore();
-  if (!store.ok) {
-    console.error(`[lucy-audit] ledger recovery skipped: ${store.code}/${store.reason}`);
-    return;
-  }
-  const interrupted = await recoverInterruptedOperations(store.value);
-  if (!interrupted.ok) console.error(`[lucy-audit] interrupted-operation recovery failed: ${interrupted.code}`);
-  else if (interrupted.value.interrupted.length > 0) {
-    console.warn(
-      `[lucy-audit] closed ${interrupted.value.interrupted.length} operation(s) as interrupted ` +
-        `(${interrupted.value.preparedUnconfirmed.length} had a durable response_prepared)`
-    );
-  }
-  try {
-    const target = await getAuditDb();
-    const cursor = await recoverProjectionCursor(store.value, AUDIT_PROJECTOR_NAME, () => readTargetCursor(target));
-    if (!cursor.ok) console.error(`[lucy-audit] projection cursor recovery failed: ${cursor.code}`);
-  } catch (error) {
-    console.error("[lucy-audit] projection cursor recovery failed", error instanceof Error ? error.message : "unknown");
-  }
 }
 
 /**

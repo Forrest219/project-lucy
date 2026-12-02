@@ -621,10 +621,20 @@ test("entrypoint supervises a KTX MCP daemon for reload", async () => {
   assert.match(startBlock, /--foreground &/);
   assert.match(source, /supervise_ktx\(\)/);
   // REQ-0143: parent loop owns WebUI+KTX jointly; no top-level `wait -n`.
-  assert.match(source, /lucy_supervise_webui_and_ktx/);
+  assert.match(source, /lucy_supervise_webui_and_ktx\(\)/);
   assert.match(source, /supervise_ktx &\nSUPERVISOR_PID="\$!"/);
+  assert.doesNotMatch(source, /wait -n /);
   assert.match(source, /KTX_RELOAD_REQUEST_FILE/);
   assert.match(source, /KTX_SUPERVISOR_SELF_PID="\$\{BASHPID:-\$\$\}"/);
+});
+
+test("split test entry uses the static supervisor and keeps legacy tini dispatch", async () => {
+  const source = await readFile(entrypoint, "utf8");
+  const wrapper = await readFile(path.join(path.dirname(entrypoint), "docker-init.sh"), "utf8");
+  assert.match(wrapper, /LUCY_WEBUI_TEST_PROFILE/);
+  assert.match(wrapper, /exec tini --/);
+  assert.match(source, /exec \/usr\/local\/bin\/lucy-supervisor/);
+  assert.match(source, /-ktx-daemon-argv[\s\S]*-lucy-mcp-proxy-argv[\s\S]*-lucy-control-plane-argv/);
 });
 
 test("supervisor pid published from a command substitution stays alive", () => {

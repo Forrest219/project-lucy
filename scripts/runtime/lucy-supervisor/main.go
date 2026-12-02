@@ -212,8 +212,18 @@ func applyEnvProbeDefaults(cfg *supervisor.Config) {
 	if ch := cfg.Child(supervisor.ChildKtxDaemon); ch != nil {
 		ch.Probe.Address = envHostPort("KTX_MCP_HOST", "KTX_MCP_PORT", "127.0.0.1", "7878")
 	}
+	splitTest := os.Getenv("LUCY_SPLIT_READONLY_TEST") == "1"
 	if ch := cfg.Child(supervisor.ChildMCPProxy); ch != nil {
 		ch.Probe.Address = envHostPort("LUCY_PROXY_HOST", "LUCY_PROXY_PORT", "127.0.0.1", "7879")
+		if splitTest {
+			ch.Probe.Kind = supervisor.ProbeHTTP
+			port := os.Getenv("LUCY_PROXY_PORT")
+			if port == "" {
+				port = "7879"
+			}
+			ch.Probe.URL = "http://127.0.0.1:" + port + "/livez"
+			ch.Probe.ExpectStatus = 200
+		}
 	}
 	if ch := cfg.Child(supervisor.ChildControl); ch != nil {
 		host := os.Getenv("LUCY_WEBUI_HOST")
@@ -225,6 +235,9 @@ func applyEnvProbeDefaults(cfg *supervisor.Config) {
 			port = "5174"
 		}
 		ch.Probe.URL = "http://" + host + ":" + port + "/api/health"
+		if splitTest {
+			ch.Probe.URL = "http://127.0.0.1:" + port + "/api/livez"
+		}
 	}
 }
 

@@ -88,6 +88,7 @@ import { matchedActivePublishWriteStages } from "../publish-coordinator.js";
 // 工具名单与描述来自 `ops/control-plane.ts`（单一事实源）。
 import { isControlPlaneTool } from "../ops/control-plane.js";
 import { invokeOpsTool, opsToolDescriptors } from "../ops/ops-tools.js";
+import { opsDeny } from "../ops/ops-envelope.js";
 import { listSources } from "../semantic-layer.js";
 import { detectStandaloneOverlayConflicts } from "../semantic-overlay-lifecycle.js";
 import { SEMANTIC_EXECUTION_STALE_MESSAGE, SEMANTIC_EXECUTION_STALE_REASON } from "../semantic-execution-settle.js";
@@ -5262,14 +5263,20 @@ function settleInitializeWithoutInstructions(
   return { outcome: "error", errorDetail: "client_disconnected" };
 }
 
-async function handlePost(req: IncomingMessage, res: ServerResponse, admitted: AdmittedRequest, readWait: SemanticReadWaitContext): Promise<void> {
+async function handlePost(
+  req: IncomingMessage,
+  res: ServerResponse,
+  admitted: AdmittedRequest,
+  readWait: SemanticReadWaitContext,
+  invokeControlPlaneTool: typeof invokeOpsTool
+): Promise<void> {
   const trace = new TraceRecorder({ traceId: `trace_${randomUUID()}` });
   const traceContext = new TraceRequestContext(trace);
   const evidence = resolveClientIpEvidence(req);
   traceContext.ipSource = evidence.ipSource;
   traceContext.trustedSource = evidence.trustedSource;
   traceContext.instrumentResponse(res);
-  await runWithTrace(traceContext, () => handlePostTraced(req, res, admitted, trace, traceContext, readWait));
+  await runWithTrace(traceContext, () => handlePostTraced(req, res, admitted, trace, traceContext, readWait, invokeControlPlaneTool));
 }
 
 async function handlePostTraced(
@@ -5278,7 +5285,8 @@ async function handlePostTraced(
   admitted: AdmittedRequest,
   trace: TraceRecorder,
   traceContext: TraceRequestContext,
-  readWait: SemanticReadWaitContext
+  readWait: SemanticReadWaitContext,
+  invokeControlPlaneTool: typeof invokeOpsTool
 ): Promise<void> {
   const sessionId = normalizeHeader(req.headers["mcp-session-id"]);
   const explicitTurnId = normalizeHeader(req.headers["x-lucy-turn-id"]);
@@ -6722,7 +6730,7 @@ async function buildDenialRepairPayload(
       const opsArgs = toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)
         ? (toolArgs as Record<string, unknown>)
         : {};
-      const envelope = await invokeOpsTool({
+      const envelope = await invokeControlPlaneTool({
         toolName,
         args: opsArgs,
         userId: identity.userId,
@@ -9554,7 +9562,11 @@ export type BuildProxyOptions = {
   /** Called after an operation reaches a terminal ledger state (projection trigger). */
   onOperationSettled?: () => void;
   /** Standalone admission uses the locally confirmed policy and Bearer snapshot. */
-  dataPlane?: { isReady: () => boolean; identifyBearer: IdentifyBearer };
+  dataPlane?: {
+    isReady: () => boolean;
+    identifyBearer: IdentifyBearer;
+    invokeControlPlaneTool?: typeof invokeOpsTool;
+  };
 };
 
 let pendingMcpCalls = 0;
@@ -9704,6 +9716,11 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     throw new Error("standalone_data_plane_admission_required");
   }
   const identifyBearer = dataPlane ? dataPlane.identifyBearer : identifyRequestDetailed;
+  const invokeControlPlaneTool: typeof invokeOpsTool = dataPlane
+    ? dataPlane.invokeControlPlaneTool ?? (async () => opsDeny(
+        "ACCESS_CONTROL_WRITER_UNAVAILABLE", { retryable: true }, "配置写入暂不可用，请在服务恢复后重试。"
+      ))
+    : invokeOpsTool;
   // P1-82／REQ-0122 D2：重查询主池＋轻元数据独立池按本次启动环境装配。
   // REQ-0119：borrowMax 与 SC-06 字节顶一并装配。
   const capacityResolved = resolveCapacityLimits();
@@ -9942,7 +9959,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         if (admitted.route === "skills") {
           await handleSkillsPassthrough(req, res, admitted);
         } else if (req.method === "POST") {
-          await handlePost(req, res, admitted, readWait);
+          await handlePost(req, res, admitted, readWait, invokeControlPlaneTool);
         } else {
           await handlePassthrough(req, res, admitted);
         }

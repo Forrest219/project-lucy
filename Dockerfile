@@ -194,4 +194,4 @@ EXPOSE 5174 7879
 HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
   CMD /app/scripts/runtime/docker-healthcheck.sh
 
-ENTRYPOINT ["tini", "--", "/app/scripts/runtime/docker-entrypoint.sh"]
+ENTRYPOINT ["/app/scripts/runtime/docker-init.sh"]

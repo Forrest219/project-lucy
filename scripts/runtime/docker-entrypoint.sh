@@ -1333,6 +1333,20 @@ rm -f "${KTX_RELOAD_CAPABILITY_FILE}" "${KTX_RELOAD_RESULT_FILE}" \
   "${LUCY_DRAIN_REQUEST_FILE}" "${LUCY_DRAIN_ACK_FILE}" \
   >/dev/null 2>&1 || true
 
+if [[ "${LUCY_SPLIT_READONLY_TEST:-0}" == "1" ]]; then
+  if [[ "$$" != "1" || "${LUCY_WEBUI_TEST_PROFILE:-0}" != "1" ]]; then
+    echo "[lucy] standalone supervisor requires the local test profile and PID 1" >&2
+    exit 2
+  fi
+  export KTX_MCP_HOST KTX_MCP_PORT
+  export UV_THREADPOOL_SIZE="${UV_THREADPOOL_SIZE:-16}"
+  child_runner="${APP_ROOT}/scripts/runtime/run-split-test-plane.sh"
+  ktx_args="$(node -p 'JSON.stringify(process.argv.slice(1))' "$child_runner" ktx-daemon)"
+  proxy_args="$(node -p 'JSON.stringify(process.argv.slice(1))' "$child_runner" lucy-mcp-proxy)"
+  control_args="$(node -p 'JSON.stringify(process.argv.slice(1))' "$child_runner" lucy-control-plane)"
+  exec /usr/local/bin/lucy-supervisor -ipc-dir "$KTX_UI_DIR"     -ktx-daemon-argv "$ktx_args" -lucy-mcp-proxy-argv "$proxy_args" -lucy-control-plane-argv "$control_args"
+fi
+
 supervise_ktx &
 SUPERVISOR_PID="$!"
 

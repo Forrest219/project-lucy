@@ -119,4 +119,20 @@ describe("REQ-0171 T05b startControlPlane (control-plane-only start seam)", () =
     await expect(started.app.close()).resolves.toBeUndefined();
     expect(started.app.server.listening).toBe(false);
   }, 60_000);
+
+  it("keeps configuration mutations closed in the split test profile", async () => {
+    const { buildServer } = await import("../index.js");
+    const app = buildServer({ splitReadOnlyTest: true });
+    try {
+      const mutation = await app.inject({ method: "PATCH", url: "/api/admin/agents/fixture", payload: { name: "changed" } });
+      expect(mutation.statusCode).toBe(503);
+      expect(mutation.json()).toMatchObject({ error: { code: "ACCESS_GUARD_SYNC_UNAVAILABLE" } });
+      expect((await app.inject({ method: "GET", url: "/api/livez" })).statusCode).toBe(200);
+      const unclassified = await app.inject({ method: "GET", url: "/api/admin/unreviewed-fixture" });
+      expect(unclassified.statusCode).toBe(503);
+    } finally {
+      await app.close();
+    }
+  });
+
 });

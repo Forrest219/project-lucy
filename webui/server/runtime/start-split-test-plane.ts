@@ -1,0 +1,130 @@
+import { randomUUID } from "node:crypto";
+import path from "node:path";
+import { deserialize, serialize } from "node:v8";
+import { readAclPreparationFile, writeAclPreparationFile } from "../access-store/acl-preparation-file.js";
+import { createLegacyAccessStore } from "../access-store/legacy.js";
+import { createUdsIpcServer } from "../ipc/uds-provider.js";
+import { resolveProjectRoot } from "../project.js";
+import {
+  captureCommittedAclPreparation, commitEffectivePolicy, getPolicyRuntimeStatus, installConfirmedAclPreparation,
+  type CapturedPreparation
+} from "../proxy/acl.js";
+import { createConfirmedBearerResolver, parseAccessConfigText, type IdentifyBearer } from "../proxy/identity.js";
+import { createAccessGuardHandlers } from "./access-guard-channel.js";
+import { putNarrowingGuard } from "./authorization-write-liveness.js";
+import { startMcpProxyDataPlane } from "./mcp-proxy-start.js";
+import { beginInstanceShutdown, configureProcessDrainIpc, drainIpcPathsForProject, markProcessServing } from "./process-drain.js";
+import { recoverProxyResponseLedger } from "./response-ledger-startup.js";
+
+function installExitHandlers(projectRoot: string, stop: () => Promise<unknown>): void {
+  configureProcessDrainIpc(drainIpcPathsForProject(projectRoot));
+  let closing = false;
+  const close = () => {
+    if (closing) return;
+    closing = true;
+    void (async () => {
+      await beginInstanceShutdown();
+      await stop();
+      process.exit(0);
+    })().catch(() => process.exit(1));
+  };
+  process.once("SIGTERM", close);
+  process.once("SIGINT", close);
+}
+
+async function runControl(projectRoot: string): Promise<void> {
+  const { buildServer, startControlPlane } = await import("../index.js");
+  const { control } = createLegacyAccessStore({ projectRoot });
+  const started = await startControlPlane({
+    createApp: () => buildServer({ splitReadOnlyTest: true }),
+    beforeListen: async () => {
+      const before = await control.readConfigVersion();
+      await commitEffectivePolicy();
+      const prepared = captureCommittedAclPreparation();
+      const verified = await control.readConfigVersion();
+      if (!prepared || verified.version !== before.version || verified.raw !== before.raw) {
+        throw new Error("control_policy_preparation_unverified");
+      }
+      await writeAclPreparationFile(projectRoot, verified.version, serialize(prepared));
+    }
+  });
+  installExitHandlers(projectRoot, async () => {
+    started.app.server.closeAllConnections();
+    await started.app.close();
+  });
+}
+
+async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void> {
+  const { buildProxy } = await import("../proxy/mcp-proxy.js");
+  const { dataPlane } = createLegacyAccessStore({ projectRoot });
+  const peer = await createUdsIpcServer({
+    socketPath: path.join(ipcDirectory, "proxy.sock"),
+    handlers: createAccessGuardHandlers({
+      dataPlaneEpoch: randomUUID(),
+      readDurableState: (identity) => dataPlane.readGuardState(identity),
+      canReleaseCommitted: () => false
+    })
+  });
+  let activePolicyVersion = "";
+  let identify: IdentifyBearer | undefined;
+  try {
+    const started = await startMcpProxyDataPlane({
+      reader: dataPlane,
+      async activateConfirmedPolicy(snapshot) {
+        const bytes = await readAclPreparationFile(projectRoot, snapshot.version);
+        if (!bytes) throw new Error("missing_confirmed_policy_preparation");
+        const config = parseAccessConfigText(snapshot.raw);
+        const prepared = deserialize(bytes) as CapturedPreparation;
+        const installed = installConfirmedAclPreparation(config, prepared);
+        if (!installed.ok) throw new Error("cold_policy_preparation_unverified");
+        for (const guard of snapshot.guards) putNarrowingGuard(guard);
+        identify = createConfirmedBearerResolver(config, snapshot.revokedTokens.map((record) => record.tokenHash));
+        activePolicyVersion = installed.policyVersion;
+        await recoverProxyResponseLedger();
+      },
+      buildProxy() {
+        if (!identify) throw new Error("confirmed_bearer_index_required");
+        return buildProxy({
+          dataPlane: {
+            identifyBearer: identify,
+            isReady: () => {
+              const status = getPolicyRuntimeStatus();
+              return !status.degradedGlobal && status.policyVersion === activePolicyVersion;
+            }
+          }
+        });
+      }
+    });
+    markProcessServing();
+    installExitHandlers(projectRoot, async () => {
+      await Promise.all([peer.close(), started.close()]);
+    });
+    console.log(`MCP proxy listening on http://${started.host}:${started.port}/mcp`);
+  } catch (error) {
+    await peer.close();
+    throw error;
+  }
+}
+
+async function main(): Promise<void> {
+  if (process.env.LUCY_SPLIT_READONLY_TEST !== "1" || process.env.LUCY_WEBUI_TEST_PROFILE !== "1") {
+    throw new Error("split_test_profile_required");
+  }
+  const socketDirectory = process.env.LUCY_IPC_RUNTIME_DIR;
+  if (!socketDirectory || !path.isAbsolute(socketDirectory)) throw new Error("supervisor_ipc_directory_required");
+  const projectRoot = await resolveProjectRoot();
+  switch (process.argv[2]) {
+    case "lucy-control-plane":
+      return runControl(projectRoot);
+    case "lucy-mcp-proxy":
+      return runProxy(projectRoot, socketDirectory);
+    default:
+      throw new Error("split_test_process_unknown");
+  }
+}
+
+void main().catch((error: unknown) => {
+  const stage = error && typeof error === "object" && "stage" in error ? error.stage : "startup";
+  console.error(`[lucy-split-test] child failed during ${String(stage)}`);
+  process.exitCode = 1;
+});

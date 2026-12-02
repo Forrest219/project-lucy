@@ -460,7 +460,19 @@ async function buildSourceMapFromDisk(now: number): Promise<SourceMapState | nul
     }
   }
 
-  const version = createHash("sha256")
+  const version = sourceMapDigest(forward);
+
+  return {
+    forward,
+    reverse,
+    version,
+    loadedAt: now,
+    compileError
+  };
+}
+
+function sourceMapDigest(forward: Map<string, SourceMapEntry>): string {
+  return createHash("sha256")
     .update(JSON.stringify(
       [...forward.entries()]
         .sort(([a], [b]) => a.localeCompare(b))
@@ -478,13 +490,6 @@ async function buildSourceMapFromDisk(now: number): Promise<SourceMapState | nul
     .digest("hex")
     .slice(0, 16);
 
-  return {
-    forward,
-    reverse,
-    version,
-    loadedAt: now,
-    compileError
-  };
 }
 
 /** Test / Admin hook: current source map diagnostics (WP-I1). */
@@ -4423,6 +4428,180 @@ export async function commitEffectivePolicy(staged?: StagedPolicyCommit): Promis
     () => undefined
   );
   return run;
+}
+
+// ─── REQ-0171 T05 — composable ACL preparation port ─────────────────────────
+
+/**
+ * REQ-0171 T05 — 从「已确认的提交代次」提取的可组合安装工件（仅内存）。
+ *
+ * 只携带代次钉住所需的轻量数据：格式版本（快照的 `toolClassificationVersion`）、
+ * `policyVersion`、`accessConfigDigest`、sourceMap 本体（map/state 引用）、
+ * 启用表 map/digest、已提交的 `RolePolicyIndex`，以及轻量降级元数据（降级
+ * Agent id 列表）。显式**不**携带 YAML 原文、`AccessConfig` 本体或预物化的
+ * `byUserId`——安装侧另行接收鉴权的 exact config，并自建全新 `AgentMetaIndex`
+ * 与空的逐 Agent 结果表（全 Agent 懒编译）。
+ *
+ * 本切片只在内存中传递类/类型实例：不做反序列化、不读盘、不持久化；Verified
+ * persistence 与实际进程入口由后续切片承载。
+ */
+export interface CapturedPreparation {
+  /** 捕获代次的 `toolClassificationVersion`（快照格式版本）。 */
+  readonly formatVersion: string;
+  readonly policyVersion: string;
+  readonly accessConfigDigest: string;
+  readonly sourceMapVersion: string;
+  /** 提交代次钉住的 source map 状态（按引用持有，同代内不会陈旧）。 */
+  readonly sourceMap: SourceMapState;
+  /** 提交代次钉住的启用表 map（取自代次 `roleCompileArgs`，与 digest 同源）。 */
+  readonly enabledTables: Map<string, Set<string>>;
+  readonly enabledTablesDigest: string;
+  /** 已提交的按角色不可变编译索引（含 scoped 行权限工件的代次字段绑定证明）。 */
+  readonly roleIndex: RolePolicyIndex;
+  /** 轻量降级元数据：本代已登记的降级 Agent id（不携带逐 Agent 编译结果）。 */
+  readonly degradedAgents: readonly string[];
+}
+
+export type AclPreparationInstallResult =
+  | { ok: true; policyVersion: string }
+  | { ok: false; reason: string };
+
+/**
+ * REQ-0171 T05 — 从当前已确认（非全局降级、带 policyVersion）的
+ * `effectivePolicyRef` 提取安装工件；代次未确认或启用表 map 缺席（无法绑定
+ * 代次）时返回 null。纯读取：不改变任何运行时状态。
+ */
+export function captureCommittedAclPreparation(): CapturedPreparation | null {
+  const snapshot = effectivePolicyRef;
+  if (!policyRuntimeConfirmed(snapshot)) return null;
+  const enabledTables = snapshot.roleCompileArgs.enabledTables;
+  if (!enabledTables) return null;
+  return Object.freeze({
+    formatVersion: snapshot.toolClassificationVersion,
+    policyVersion: snapshot.policyVersion,
+    accessConfigDigest: snapshot.accessConfigDigest,
+    sourceMapVersion: snapshot.sourceMapVersion,
+    sourceMap: snapshot.sourceMap,
+    enabledTables,
+    enabledTablesDigest: snapshot.enabledTablesDigest,
+    roleIndex: snapshot.roleIndex,
+    degradedAgents: Object.freeze([...snapshot.degradedAgents].sort())
+  });
+}
+
+/**
+ * REQ-0171 T05 — 将捕获工件 + 另行鉴权的 **exact** 冷 AccessStore 快照
+ * （`config`，调用方已证明其权威性）安装为本进程接管数据面的提交代次。
+ *
+ * 一致性闸（任一不满足即 fail-closed，绝不发布）：
+ *  - tool：`formatVersion` 必须等于本进程 `TOOL_CLASSIFICATION_VERSION`；
+ *  - config：`computeAccessConfigDigest(config)` 必须复现捕获值；
+ *  - source：sourceMap state 本体须与捕获版本一致且无编译错误；
+ *  - catalog/enable：`computeEnabledTablesDigest(enabledTables)` 必须复现捕获
+ *    digest（目录与启用表的逐字绑定），聚合 `policyVersion` 必须复现；
+ *  - generation：**启用且角色集合法**的 Agent 引用的全部角色必须已收录于捕获
+ *    代次的 `RolePolicyIndex`（同代内 scoped 工件按代次复用，命中不再重扫字段
+ *    目录；角色缺席意味着捕获代次不完整）。
+ *
+ * 发布形态：全新 `AgentMetaIndex`（事实源是本份 config）、以捕获索引为种子的
+ * 代次编译 memo、`byUserId` 初始为空（全量 Agent 登记懒编译）。本函数**不**
+ * 调用 `loadSourceMap`、不做字段目录扫描、不读取或刷新任何 config/YAML、不做
+ * 权威写入（审计/降级事件）或回滚式变更；LKG identity 缓存与持久化由后续
+ * 切片负责。
+ */
+export function installConfirmedAclPreparation(
+  config: AccessConfig,
+  prepared: CapturedPreparation
+): AclPreparationInstallResult {
+  if (!prepared || prepared.formatVersion !== TOOL_CLASSIFICATION_VERSION ||
+    !(prepared.enabledTables instanceof Map) || !(prepared.roleIndex instanceof Map) ||
+    !Array.isArray(prepared.degradedAgents)) {
+    return { ok: false, reason: "acl_preparation_format_mismatch" };
+  }
+  if (computeAccessConfigDigest(config) !== prepared.accessConfigDigest) {
+    return { ok: false, reason: "access_config_digest_mismatch" };
+  }
+  const { sourceMap } = prepared;
+  if (!sourceMap || sourceMap.compileError || !(sourceMap.forward instanceof Map) ||
+    sourceMap.version !== prepared.sourceMapVersion || sourceMapDigest(sourceMap.forward) !== prepared.sourceMapVersion) {
+    return { ok: false, reason: "acl_preparation_source_map_mismatch" };
+  }
+  const reverse = new Map<string, SourceMapEntry>();
+  for (const [key, source] of sourceMap.forward) {
+    if (key !== forwardSourceKey(source.connectionId, source.sourceName)) {
+      return { ok: false, reason: "acl_preparation_source_map_mismatch" };
+    }
+    reverse.set(reverseSourceKey(source.connectionId, source.physicalTable), source);
+  }
+  const confirmedSourceMap = { ...sourceMap, reverse };
+  if (computeEnabledTablesDigest(prepared.enabledTables) !== prepared.enabledTablesDigest) {
+    return { ok: false, reason: "acl_preparation_enabled_tables_mismatch" };
+  }
+  if (computePolicyVersion(
+    prepared.accessConfigDigest,
+    prepared.sourceMapVersion,
+    prepared.formatVersion,
+    prepared.enabledTablesDigest
+  ) !== prepared.policyVersion) {
+    return { ok: false, reason: "acl_preparation_policy_version_mismatch" };
+  }
+
+  const agentIndex = createAgentMetaIndex(config);
+  const confirmedRoles = new Map<string, RolePolicyIndexEntry>();
+  const templates = rowPolicyTemplateCatalogOf(config);
+  for (const roleId of collectReferencedRoleIds(agentIndex)) {
+    const role = config.roles?.[roleId];
+    if (!role) continue; // The regular admission gate rejects undeclared Roles per Agent.
+    const entry = prepared.roleIndex.get(roleId);
+    const digest = computeRoleCompileInputDigest({
+      roleId, role, defaults: config.defaults,
+      templatesDigest: referencedTemplateDigestForRole(role, templates),
+      enabledTablesDigest: prepared.enabledTablesDigest,
+      toolClassificationVersion: prepared.formatVersion,
+      sourceMapVersion: prepared.sourceMapVersion
+    });
+    if (!entry || entry.roleId !== roleId || entry.inputDigest !== digest) {
+      return { ok: false, reason: `acl_preparation_role_missing:${roleId}` };
+    }
+    confirmedRoles.set(roleId, freezeRolePolicyEntry(entry));
+  }
+
+  // 请求时代次编译上下文：policy／模板目录／defaults 取自 exact config（摘要已
+  // 复核逐字一致），sourceMap 与启用表按引用钉住捕获代次；memo 以捕获索引为
+  // 种子（sameGeneration —— scoped 行权限工件按代次复用，绝不重扫字段目录）。
+  const requestRoleCompileContext = createGenerationRoleCompileContext({
+    config,
+    state: confirmedSourceMap,
+    enabledTables: prepared.enabledTables,
+    enabledTablesDigest: prepared.enabledTablesDigest,
+    committedIndex: confirmedRoles
+  });
+  const byUserId = new Map<string, RoleResolutionResult>();
+  const nextPolicy: EffectivePolicySnapshot = {
+    policyVersion: prepared.policyVersion,
+    accessConfigDigest: prepared.accessConfigDigest,
+    sourceMapVersion: prepared.sourceMapVersion,
+    toolClassificationVersion: prepared.formatVersion,
+    enabledTablesDigest: prepared.enabledTablesDigest,
+    enabledSourceKeys: computeEnabledSourceKeys(confirmedSourceMap, prepared.enabledTables),
+    degradedGlobal: false,
+    degradedAgents: new Set(prepared.degradedAgents),
+    config,
+    sourceMap: confirmedSourceMap,
+    byUserId,
+    roleIndex: confirmedRoles,
+    roleCompileArgs: requestRoleCompileContext.roleCompileArgs,
+    roleCompileMemo: requestRoleCompileContext.roleCompileMemo,
+    agentIndex,
+    expandableScopeSourceKeys: expandableScopeSourceKeys(config, confirmedSourceMap, prepared.enabledTables)
+  };
+  effectivePolicyRef = nextPolicy;
+  registerWarmupAgents({
+    totalAgents: agentIndex.size,
+    compiledAgentIds: [],
+    pendingAgentIds: [...agentIndex.keys()]
+  });
+  return { ok: true, policyVersion: prepared.policyVersion };
 }
 
 /**
