@@ -34,7 +34,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, readdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { syncContentToProjectRoot, upsertVerifiedMirrorFiles } from "./content-mirror";
+import { syncContentToProjectRoot, syncVerifiedMirrorTargets } from "./content-mirror";
 import { resolveContentPaths } from "./paths";
 import type { SemanticTableIdentity } from "./semantic-identity";
 
@@ -317,7 +317,7 @@ export async function syncRuntimeMirrorTargets(
     return;
   }
   const contentPaths = await resolveContentPaths(projectRoot);
-  const result = await upsertVerifiedMirrorFiles(projectRoot, contentPaths, unique);
+  const result = await syncVerifiedMirrorTargets(projectRoot, contentPaths, unique);
   if (result.failed > 0) {
     throw new RecoveryJournalError(
       "MIRROR_SYNC_FAILED",

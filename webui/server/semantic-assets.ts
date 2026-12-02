@@ -1752,7 +1752,11 @@ export async function closeContentBatch(
     .filter((entry) => (entry.surface ?? "content_root") === "content_root")
     .map((entry) => entry.targetPath)
     .filter((targetPath): targetPath is string => typeof targetPath === "string" && targetPath.length > 0);
-  if (input.targetId && !relPaths.includes(input.targetId)) {
+  if (
+    input.targetId
+    && !relPaths.includes(input.targetId)
+    && /^(semantic-layer|wiki|evals|skills)\//.test(input.targetId)
+  ) {
     relPaths.push(input.targetId);
   }
   await syncRuntimeMirrorTargets(projectRoot, relPaths);

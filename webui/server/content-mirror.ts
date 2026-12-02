@@ -352,6 +352,42 @@ export async function upsertVerifiedMirrorFiles(
 }
 
 /**
+ * Sync only the listed targets that still exist in the content root. A deleted
+ * content-root file is left out of the write set so mirror-only siblings survive
+ * (Spec §2.3 general mirror never deletes).
+ */
+export async function syncVerifiedMirrorTargets(
+  projectRoot: string,
+  contentPaths: ContentPaths,
+  relPaths: readonly string[]
+): Promise<{ copied: number; skipped: number; failed: number; failures: string[] }> {
+  const result = { copied: 0, skipped: 0, failed: 0, failures: [] as string[] };
+  const surfaces = await resolvedSurfaces(projectRoot, contentPaths);
+  if (!surfaces) return result;
+  const { contentRootReal, projectRootReal } = surfaces;
+  for (const relPath of relPaths) {
+    if (!isMirrorSafeRelPath(relPath)) {
+      result.failed += 1;
+      result.failures.push(relPath);
+      continue;
+    }
+    const contentBytes = await readFileOrNull(path.join(contentRootReal, relPath));
+    if (contentBytes === null) {
+      result.skipped += 1;
+      continue;
+    }
+    try {
+      await mirrorContentFileToProjectRoot(projectRootReal, relPath, contentBytes);
+      result.copied += 1;
+    } catch {
+      result.failed += 1;
+      result.failures.push(relPath);
+    }
+  }
+  return result;
+}
+
+/**
  * Delete one exact relative path from the sibling view and read it back.
  *
  * This is the restore plan's controlled delete. It is deliberately separate

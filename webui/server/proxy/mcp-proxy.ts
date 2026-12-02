@@ -8774,6 +8774,16 @@ async function buildDenialRepairPayload(
       // The client gets a 200 but KTX holds no session, so anything cached for
       // this Token is stale; drop it and let the next data call re-handshake.
       clearUpstreamSession(upstreamSessionOwner(identity));
+      if (pendingInitializeInstructions) {
+        const coalesceKey = identity.userId;
+        const sharedExisting = instructionsBuildInflightByIdentity.get(coalesceKey);
+        if (sharedExisting) {
+          sharedExisting.abort.abort();
+          instructionsBuildInflightByIdentity.delete(coalesceKey);
+        }
+        void pendingInitializeInstructions.catch(() => undefined);
+        pendingInitializeInstructions = null;
+      }
       // P1-75 §2.2：本地协议回退走同一指引决策，只下发基础指引。
       let instructions: string | undefined;
       if (instructionsInjectionEnabled()) {

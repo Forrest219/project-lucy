@@ -727,10 +727,10 @@ schemas:
     await app.close();
   });
 
-  it("returns 503 EXECUTION_RUNTIME_NOT_LOADED when reload fails (诚实行为守护 ed7eec01)", async () => {
-    // Guard: when reloadKtxMcpAfterConfigWrite returns "failed", settleExecutionRuntime
-    // must throw 503 EXECUTION_RUNTIME_NOT_LOADED. This test ensures the mock used in
-    // other tests in this file cannot silently hide a regression in that code path.
+  it("returns 200 written + executionRuntimePending when reload fails (REQ-0162 soft settle)", async () => {
+    // REQ-0162 / Spec bulk-table-onboard: after ktx.yaml is on disk, settle failure
+    // must NOT become a request-level 503. The write stays written:true and the
+    // client sees executionRuntimePending:true instead of a fake rollback.
     await writeConnectionProject();
     ktxMcpReload.reloadKtxMcpAfterConfigWrite.mockResolvedValueOnce({ status: "failed", detail: "simulated reload failure" });
     const app = buildServer();
@@ -738,11 +738,14 @@ schemas:
     const response = await request(app.server)
       .put("/api/connections/mysql-aliyun/enabled-tables")
       .send({ dryRun: false, enabledTables: ["dataforai.superstore_orders"] })
-      .expect(503);
+      .expect(200);
 
-    expect(response.body.ok).toBe(false);
-    expect(response.body.error.code).toBe("EXECUTION_RUNTIME_NOT_LOADED");
-    expect(response.body.error.message).toBe("配置已保存，但执行层未加载。");
+    expect(response.body.ok).toBe(true);
+    expect(response.body.data.written).toBe(true);
+    expect(response.body.data.executionRuntimePending).toBe(true);
+    expect(response.body.data.executionRuntimeAck).toBe(false);
+    const written = await readFile(path.join(projectRoot, "ktx.yaml"), "utf8");
+    expect(written).toContain("- dataforai.superstore_orders");
     await app.close();
   });
 });

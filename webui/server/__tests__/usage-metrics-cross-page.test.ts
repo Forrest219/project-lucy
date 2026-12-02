@@ -120,7 +120,7 @@ beforeAll(() => {
 });
 
 beforeEach(async () => {
-  vi.useFakeTimers();
+  vi.useRealTimers();
   vi.setSystemTime(new Date(FIXTURE_NOW_ISO));
   projectRoot = await makeProject();
   prevRoot = process.env.KTX_PROJECT_ROOT;
@@ -141,7 +141,6 @@ afterEach(async () => {
   if (prevContentRoot === undefined) delete process.env.LUCY_CONTENT_ROOT;
   else process.env.LUCY_CONTENT_ROOT = prevContentRoot;
   await rm(projectRoot, { recursive: true, force: true });
-  vi.useRealTimers();
 });
 
 describe("Spec 189 — cross-page reconciliation: the Default Usage layer", () => {

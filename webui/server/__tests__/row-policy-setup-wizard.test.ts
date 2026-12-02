@@ -16,7 +16,9 @@ import {
 import { resetRowPolicyCapabilityCacheForTests } from "../proxy/row-policy-capability.js";
 import { resetRowPolicyCatalogCacheForTests } from "../proxy/row-policy.js";
 
-const recordConfigChange = vi.fn(async () => 1);
+const { recordConfigChange } = vi.hoisted(() => ({
+  recordConfigChange: vi.fn(async () => 1)
+}));
 
 vi.mock("../admin/audit.js", () => ({
   getAuditDb: vi.fn(() => createEmptyAuditDbStub()),

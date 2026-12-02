@@ -50,11 +50,11 @@ vi.mock("../proxy/acl", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../proxy/acl")>();
   return {
     ...actual,
-    commitEffectivePolicy: vi.fn(async () => {
+    commitEffectivePolicy: vi.fn(async (...args: Parameters<typeof actual.commitEffectivePolicy>) => {
       hooks.commitCalls += 1;
       if (hooks.beforeCommit) await hooks.beforeCommit(hooks.commitCalls);
       if (hooks.failCommit) throw new Error("injected: policy commit failed");
-      return actual.commitEffectivePolicy();
+      return actual.commitEffectivePolicy(...args);
     }),
     evaluateRuntimeAck: vi.fn((...args: Parameters<typeof actual.evaluateRuntimeAck>) => (hooks.forceNoAck ? false : actual.evaluateRuntimeAck(...args)))
   };
@@ -335,7 +335,9 @@ describe("Spec 174 R7 — HTTP races on rollback and failed-write paths (SC-04/0
         expect(res.body.recoveryRequired).toBe(false);
       }
       expect(hooks.commitCalls).toBe(2);
-      expect(stages).toHaveLength(3);
+      // runtime_ack fails in beforePublish before auditedWriteFile — no write-stage
+      // reads; only the commit and rollback commitEffectivePolicy passes run.
+      expect(stages).toHaveLength(2);
       for (const stage of stages) {
         for (const read of await stage) {
           const body = finalOrBusy(await read.promise);

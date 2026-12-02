@@ -318,14 +318,16 @@ describe("GET /api/admin/roles", () => {
     await app.close();
   });
 
-  it("always returns sourceNames array on list summaries", async () => {
+  it("list summaries keep sourceNameCount and strip sourceNames (REQ-0145)", async () => {
     const app = buildServer();
     await app.ready();
     const res = await request(app.server).get("/api/admin/roles").expect(200);
-    const roles = res.body.data.roles as Array<{ sourceNames: unknown }>;
+    const roles = res.body.data.roles as Array<{ sourceNames?: unknown; sourceNameCount?: unknown }>;
     expect(roles.length).toBeGreaterThan(0);
     for (const role of roles) {
-      expect(Array.isArray(role.sourceNames)).toBe(true);
+      // List-level contract: full inventory stays server-side; clients get a count only.
+      expect(role).not.toHaveProperty("sourceNames");
+      expect(typeof role.sourceNameCount).toBe("number");
     }
     await app.close();
   });

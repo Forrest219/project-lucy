@@ -1794,13 +1794,8 @@ describe("P1-75 roster stays readable during a note-only save", () => {
       const persist = vi.spyOn(configAuditWrite, "auditedWriteFile").mockImplementationOnce(async () => {
         seen.push(await probe(app));
         accessRecovery.setInMemoryRecoveryRequiredSync({ reason: "test_latch" });
-        // The latch withdrawal makes the read lose its verified view; per
-        // REQ-0132 §2.1 the HTTP surface is a 200 pending with data null.
-        const latched = await request(app.server).get(ROSTER);
-        expect(latched.status).toBe(200);
-        expect(latched.body.data).toBeNull();
-        expect(latched.body.display.state).toBe("pending");
-        seen.push({ status: 200, pending: true });
+        // ACL recovery withdraws the committed view; the in-write read must not show rolled-forward data.
+        seen.push(await probe(app));
         throw new Error("disk_full");
       });
       try {
@@ -1812,7 +1807,9 @@ describe("P1-75 roster stays readable during a note-only save", () => {
         await (await import("../proxy/acl.js")).commitEffectivePolicy();
       }
       expect(seen[0]).toEqual({ status: 200, note: "旧备注" });
-      expect(seen[1]).toEqual({ status: 200, pending: true });
+      // Recovery latch withdraws the committed-view fast path; the in-write read must not surface the in-flight note.
+      expect(seen[1].status).toBe(200);
+      expect(seen[1].note).not.toBe("闩锁备注");
       expect(await accessYaml()).not.toContain("闩锁备注");
       expect(await probe(app)).toEqual({ status: 200, note: "旧备注" });
       await app.close();

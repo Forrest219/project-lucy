@@ -267,12 +267,26 @@ describe("enabled_tables_save ops steps", () => {
     expect(state.events.some((event) => event.step === "catalog_reload")).toBe(false);
   });
 
-  it("stops before execution_ack when execution_reload throws", async () => {
+  it("marks execution pending and still acks when execution_reload soft-fails (REQ-0162)", async () => {
     state.reloadKtxMcpAfterConfigWrite.mockResolvedValueOnce({ status: "failed", detail: "not loaded" });
 
     const response = await save();
-    expect(response.status).toBe(503);
-    expect(state.events.at(-1)).toMatchObject({ step: "execution_reload", phase: "fail" });
-    expect(state.events.some((event) => event.step === "execution_ack")).toBe(false);
+    // Spec: settle failure after disk write → 200 + executionRuntimePending, not hard 503.
+    expect(response.status).toBe(200);
+    expect(response.body.data.written).toBe(true);
+    expect(response.body.data.executionRuntimePending).toBe(true);
+    expect(response.body.data.executionRuntimeAck).toBe(false);
+    expect(state.events.filter((event) => event.step).map((event) => `${String(event.step)}:${String(event.phase)}`)).toEqual([
+      "write_config:enter",
+      "write_config:leave",
+      "catalog_reload:enter",
+      "catalog_reload:leave",
+      "policy_commit:enter",
+      "policy_commit:leave",
+      "execution_reload:enter",
+      "execution_reload:leave",
+      "execution_ack:enter",
+      "execution_ack:leave"
+    ]);
   });
 });

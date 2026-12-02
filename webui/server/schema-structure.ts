@@ -28,6 +28,7 @@ import { readSchemaTableRejection } from "../shared/schema-table-rejection.js";
 import {
   allocateSourceNames,
   normalizeSourceRef,
+  physicalTableBareName,
   readConnectionSourceManifests,
   type ConnectionSourceRegistry
 } from "./source-name-registry";
@@ -184,6 +185,8 @@ export function mapColumnType(raw: string): { type: "number" | "string" | "time"
 
 type ColumnInput = {
   table: string;
+  /** Physical MySQL table name when `table` carries request/source identity casing. */
+  physicalTable?: string;
   column: string;
   dataType: string;
   nullable: boolean;
@@ -235,8 +238,9 @@ export function buildMinimalSchemaManifest(
       downgraded.push({ table: column.table, column: column.column, rawType: column.dataType });
     }
     const sourceName = assignments.get(column.table) ?? column.table;
+    const physicalTable = column.physicalTable ?? column.table;
     const entry = tables[sourceName] ?? {
-      table: `${schema}.${column.table}`,
+      table: `${schema}.${physicalTable}`,
       columns: []
     };
     const spec: Record<string, unknown> = {
@@ -709,19 +713,16 @@ async function readMysqlTableColumns(
     let physical = distinctPhysicalNames(matchedRows.rows);
     if (physical.length > 1) return { columns: [], rejection: { table, reason: "ambiguous" } };
     if (physical.length === 0 && registry) {
-      const listed = await execute(projectRoot, connectionId, mysqlTableNamesSql(schema), {
-        maxRows: CATALOG_TABLE_NAME_LIMIT,
-        timeoutMs: CATALOG_SCAN_TIMEOUT_MS
-      });
-      const listedRows = answeredRows(listed, CATALOG_TABLE_NAME_LIMIT + 1);
-      if (!("reason" in listedRows)) {
-        const assignments = allocateSourceNames(schema, namesFromRows(listedRows.rows), registry);
-        const reverse = new Map<string, string>();
-        for (const [bare, sourceName] of assignments) {
-          reverse.set(normalizeSourceRef(sourceName), bare);
+      const manifest = registry.manifests.find(
+        (item) => normalizeSourceRef(item.schema) === normalizeSourceRef(schema)
+      );
+      if (manifest) {
+        for (const [sourceName, def] of Object.entries(manifest.tables)) {
+          if (normalizeSourceRef(sourceName) !== normalizeSourceRef(table)) continue;
+          const bare = physicalTableBareName(def.table);
+          if (bare) physical = [bare];
+          break;
         }
-        const alias = reverse.get(normalizeSourceRef(table));
-        if (alias) physical = [alias];
       }
     }
     if (physical.length === 0) {
@@ -735,7 +736,10 @@ async function readMysqlTableColumns(
     });
     const columnRows = answeredRows(result, COLUMN_READ_ROW_LIMIT);
     if ("reason" in columnRows) return { columns: [], rejection: { table, reason: columnRows.reason } };
-    const columns = columnsForOneTable(physicalName, columnRows.rows);
+    const columns = columnsForOneTable(table, columnRows.rows).map((column) => ({
+      ...column,
+      ...(physicalName !== table ? { physicalTable: physicalName } : {})
+    }));
     if (columns.length === 0) return { columns: [], rejection: { table, reason: "unreadable" } };
     return { columns };
   } catch (error) {

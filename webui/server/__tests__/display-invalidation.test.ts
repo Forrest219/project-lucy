@@ -237,7 +237,7 @@ describe("Spec 174 T3 — invalidation matrix (DI-01..15/18)", () => {
   it("DI-07/15 Agent writes hold P pending through commit, and the list rebuilds from one snapshot", async () => {
     const list = await request(app.server).get("/api/admin/agents").expect(200);
     expect(list.body.data.meta.permissionsState).toBe("ok");
-    expect(list.body.data.agents.find((a: { id: string }) => a.id === "lisi").effectivePermissions).toBeTruthy();
+    expect(list.body.data.agents.find((a: { id: string }) => a.id === "lisi").permissionSummary.state).toBe("ok");
     const pendingDuringWrite: boolean[] = [];
     const off = onDisplayGenerationChange(() => pendingDuringWrite.push(hasPendingDisplayWrite(["P"])));
     await request(app.server).patch("/api/admin/agents/lisi").send({ dryRun: false, patch: { enabled: false } }).expect(200);

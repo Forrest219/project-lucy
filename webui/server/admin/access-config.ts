@@ -849,6 +849,10 @@ async function writeAccessConfigFileWithAuditClosureInner(
     });
     releaseInFlightAccessConfigIntent(intentId);
     committedStatus = status;
+    const onDiskDigest = computeAccessConfigDigest(parse(await readFile(accessPath, "utf8")) as Parameters<typeof computeAccessConfigDigest>[0]);
+    if (onDiskDigest !== expectedDigest || !evaluateRuntimeAck(committedStatus, expectedDigest)) {
+      throw new Error("runtime_ack_failed: 运行态策略未确认本次写入");
+    }
     await clearRecoveryPoint();
   } catch (error) {
     // The write, the first commit or the committed terminal failed. The candidate

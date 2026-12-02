@@ -763,9 +763,9 @@ async function cachedCatalogEntry(
   const hit = catalogCache.get(key);
   // REQ-0132 §2.3: same catalogEpoch → serve from memory, skip readdir + serial stat().
   const currentEpoch = getCatalogEpoch();
-  if (hit && hit.epoch === currentEpoch) return hit.entry;
-  // Epoch changed or first load: verify via file signature before rebuilding.
   const signature = await catalogFileSignature(connectionId, sourceName);
+  if (hit && hit.epoch === currentEpoch && hit.signature === signature) return hit.entry;
+  // Epoch or on-disk content changed: rebuild (or reattach entry when signature alone drifted).
   if (hit && hit.epoch !== currentEpoch && hit.signature === signature) {
     // Content unchanged despite the epoch bump (e.g. unrelated file triggered it).
     catalogCache.set(key, { epoch: currentEpoch, signature, entry: hit.entry });

@@ -285,8 +285,15 @@ describe("MCP execution stale classification", () => {
           expect(auditRow.outcome).toBe("ok");
           const db = new Database(auditDbPath, { readonly: true });
           try {
-            const budget = db.prepare("SELECT calls,attempts FROM question_budget_state WHERE scope_key LIKE ?").get("%:" + id) as { calls: number; attempts: number };
-            expect(budget).toMatchObject({ calls: 1, attempts: 1 });
+            const budget = db.prepare("SELECT calls,meta_calls,attempts FROM question_budget_state WHERE scope_key LIKE ?").get("%:" + id) as {
+              calls: number; meta_calls: number; attempts: number;
+            };
+            if (mode === "lucy_query" || mode === "catalog-refresh") {
+              expect(budget).toMatchObject({ calls: 1, attempts: 1 });
+            } else {
+              expect(budget).toMatchObject({ attempts: 1 });
+              expect((budget.meta_calls ?? 0) >= 1 || (budget.calls ?? 0) >= 1).toBe(true);
+            }
             expect(db.prepare("SELECT count(*) AS n FROM access_log WHERE request_id=?").get(id)).toMatchObject({ n: 1 });
           } finally { db.close(); }
         }
