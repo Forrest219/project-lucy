@@ -1,0 +1,38 @@
+{
+  "environment": "本机 Docker demo 的实际 API，测试转发器仅提供本次修复后构建的 WebUI 文件",
+  "fixture": "hive-doris / uat_scale_hive",
+  "browser": {
+    "visibility": "visible",
+    "viewport": [1920, 1080],
+    "openedAtUtc": "2026-12-02T05:58:38.443Z",
+    "activation": "Enter",
+    "firstListReadyMs": 673,
+    "firstBrowserApiMs": 672,
+    "firstResult": "查询失败 重试",
+    "retryActivation": "Enter",
+    "expandedAfterRetry": true,
+    "retryVisibleAfterFailure": true
+  },
+  "forwardedRequests": [
+    {
+      "stage": "open",
+      "atUtc": "2026-12-02T05:58:39.031Z",
+      "method": "GET",
+      "path": "/api/connections/hive-doris/live-tables?schema=uat_scale_hive&purpose=manual",
+      "upstreamApiMs": 83,
+      "httpStatus": 200,
+      "status": "error",
+      "reason": "QUERY_FAILED"
+    },
+    {
+      "stage": "retry",
+      "atUtc": "2026-12-02T05:58:39.194Z",
+      "method": "GET",
+      "path": "/api/connections/hive-doris/live-tables?schema=uat_scale_hive&purpose=manual",
+      "upstreamApiMs": 78,
+      "httpStatus": 200,
+      "status": "error",
+      "reason": "QUERY_FAILED"
+    }
+  ]
+}

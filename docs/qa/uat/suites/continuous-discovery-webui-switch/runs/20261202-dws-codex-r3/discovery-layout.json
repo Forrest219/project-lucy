@@ -1,0 +1,331 @@
+{
+  "viewport": [
+    1920,
+    1080
+  ],
+  "layoutFixture": {
+    "seeded": "layout",
+    "generation": 14,
+    "config": {
+      "connectionId": "demo-mysql",
+      "enabled": true,
+      "intervalMs": 3600000,
+      "generation": 14,
+      "revision": 3,
+      "schemas": {
+        "dataforai": {
+          "status": "ok",
+          "lastAttemptAt": "2026-12-02T06:20:19.315Z",
+          "lastCompletedAt": "2026-12-02T04:50:00.000Z",
+          "lastReason": null,
+          "consecutiveFailures": 0,
+          "nextAttemptAt": null
+        },
+        "uat_s5_long_schema_name_for_discovery_layout_checks": {
+          "status": "paused",
+          "lastAttemptAt": "2026-12-02T03:50:19.315Z",
+          "lastCompletedAt": "2026-12-02T04:20:00.000Z",
+          "lastReason": "SCHEMA_NOT_VISIBLE",
+          "consecutiveFailures": 5,
+          "nextAttemptAt": null
+        }
+      }
+    },
+    "snapshotAt": "2026-12-02T06:19:19.315Z"
+  },
+  "parallelUpdates": {
+    "before": [
+      {
+        "connectionId": "demo-mysql",
+        "enabled": true,
+        "intervalMs": 3600000,
+        "generation": 14,
+        "status": "partial",
+        "lastAttemptAt": "2026-12-02T06:17:35.977Z",
+        "lastCompletedAt": "2026-12-02T04:50:00.000Z",
+        "lastReason": "SCHEMA_NOT_VISIBLE",
+        "schemas": [
+          {
+            "schema": "dataforai",
+            "status": "ok",
+            "lastAttemptAt": "2026-12-02T06:17:35.977Z",
+            "lastCompletedAt": "2026-12-02T04:50:00.000Z",
+            "lastReason": null,
+            "consecutiveFailures": 0,
+            "nextAttemptAt": null
+          },
+          {
+            "schema": "uat_s5_long_schema_name_for_discovery_layout_checks",
+            "status": "paused",
+            "lastAttemptAt": "2026-12-02T03:47:35.977Z",
+            "lastCompletedAt": "2026-12-02T04:20:00.000Z",
+            "lastReason": "SCHEMA_NOT_VISIBLE",
+            "consecutiveFailures": 5,
+            "nextAttemptAt": null
+          }
+        ],
+        "diffCount": {
+          "added": 1,
+          "missing": 1,
+          "columnCountChanged": 1
+        }
+      },
+      {
+        "connectionId": "s5-mysql-b",
+        "enabled": false,
+        "intervalMs": 3600000,
+        "generation": 14,
+        "status": "never_run",
+        "lastAttemptAt": null,
+        "lastCompletedAt": null,
+        "schemas": [],
+        "diffCount": {
+          "added": 0,
+          "missing": 0,
+          "columnCountChanged": 0
+        }
+      }
+    ],
+    "accepted": [
+      {
+        "connectionId": "demo-mysql",
+        "enabled": true,
+        "intervalMs": 900000,
+        "generation": 14,
+        "status": "partial"
+      },
+      {
+        "connectionId": "s5-mysql-b",
+        "enabled": true,
+        "intervalMs": 1800000,
+        "generation": 14,
+        "status": "never_run"
+      }
+    ],
+    "after": [
+      {
+        "connectionId": "demo-mysql",
+        "enabled": true,
+        "intervalMs": 900000,
+        "generation": 14,
+        "status": "partial",
+        "lastAttemptAt": "2026-12-02T06:17:35.977Z",
+        "lastCompletedAt": "2026-12-02T04:50:00.000Z",
+        "lastReason": "SCHEMA_NOT_VISIBLE",
+        "schemas": [
+          {
+            "schema": "dataforai",
+            "status": "ok",
+            "lastAttemptAt": "2026-12-02T06:17:35.977Z",
+            "lastCompletedAt": "2026-12-02T04:50:00.000Z",
+            "lastReason": null,
+            "consecutiveFailures": 0,
+            "nextAttemptAt": null
+          },
+          {
+            "schema": "uat_s5_long_schema_name_for_discovery_layout_checks",
+            "status": "error",
+            "lastAttemptAt": "2026-12-02T03:47:35.977Z",
+            "lastCompletedAt": "2026-12-02T04:20:00.000Z",
+            "lastReason": "SCHEMA_NOT_VISIBLE",
+            "consecutiveFailures": 0,
+            "nextAttemptAt": null
+          }
+        ],
+        "diffCount": {
+          "added": 1,
+          "missing": 1,
+          "columnCountChanged": 1
+        }
+      },
+      {
+        "connectionId": "s5-mysql-b",
+        "enabled": true,
+        "intervalMs": 1800000,
+        "generation": 14,
+        "status": "never_run",
+        "lastAttemptAt": null,
+        "lastCompletedAt": null,
+        "lastReason": null,
+        "schemas": [],
+        "diffCount": {
+          "added": 0,
+          "missing": 0,
+          "columnCountChanged": 0
+        }
+      }
+    ]
+  },
+  "workerAudit": [
+    {
+      "ts": "2026-12-02T06:19:01.722Z",
+      "actor": "system",
+      "connection_id": "demo-mysql",
+      "schema_name": "uat_s5_long_schema_name_for_discovery_layout_checks",
+      "action": "list",
+      "outcome": "error",
+      "reason": "SNAPSHOT_WRITE_FAILED",
+      "latency_ms": 521,
+      "table_count": 1
+    },
+    {
+      "ts": "2026-12-02T06:19:01.194Z",
+      "actor": "system",
+      "connection_id": "demo-mysql",
+      "schema_name": "dataforai",
+      "action": "list",
+      "outcome": "error",
+      "reason": "SNAPSHOT_WRITE_FAILED",
+      "latency_ms": 575,
+      "table_count": 3
+    },
+    {
+      "ts": "2026-12-02T06:18:32.232Z",
+      "actor": "system",
+      "connection_id": "s5-mysql-b",
+      "schema_name": "uat_s5_empty",
+      "action": "list",
+      "outcome": "ok",
+      "reason": null,
+      "latency_ms": 507,
+      "table_count": 0
+    },
+    {
+      "ts": "2026-12-02T06:18:31.717Z",
+      "actor": "system",
+      "connection_id": "demo-mysql",
+      "schema_name": "uat_s5_long_schema_name_for_discovery_layout_checks",
+      "action": "list",
+      "outcome": "ok",
+      "reason": null,
+      "latency_ms": 515,
+      "table_count": 1
+    },
+    {
+      "ts": "2026-12-02T06:18:31.195Z",
+      "actor": "system",
+      "connection_id": "demo-mysql",
+      "schema_name": "dataforai",
+      "action": "list",
+      "outcome": "ok",
+      "reason": null,
+      "latency_ms": 572,
+      "table_count": 3
+    }
+  ],
+  "snapshotFaultSetup": {
+    "seeded": "atomic rename failure",
+    "at": "2026-12-02T06:18:51.391Z",
+    "lastCompletedAt": "2026-12-02T06:18:31.715Z"
+  },
+  "snapshotFaultState": {
+    "connectionId": "demo-mysql",
+    "enabled": true,
+    "intervalMs": 900000,
+    "generation": 14,
+    "status": "error",
+    "lastAttemptAt": "2026-12-02T06:19:01.194Z",
+    "lastCompletedAt": "2026-12-02T06:18:31.715Z",
+    "lastReason": "SNAPSHOT_WRITE_FAILED",
+    "schemas": [
+      {
+        "schema": "dataforai",
+        "status": "error",
+        "lastAttemptAt": "2026-12-02T06:19:00.603Z",
+        "lastCompletedAt": "2026-12-02T06:18:31.194Z",
+        "lastReason": "SNAPSHOT_WRITE_FAILED",
+        "consecutiveFailures": 0,
+        "nextAttemptAt": null
+      },
+      {
+        "schema": "uat_s5_long_schema_name_for_discovery_layout_checks",
+        "status": "error",
+        "lastAttemptAt": "2026-12-02T06:19:01.194Z",
+        "lastCompletedAt": "2026-12-02T06:18:31.715Z",
+        "lastReason": "SNAPSHOT_WRITE_FAILED",
+        "consecutiveFailures": 0,
+        "nextAttemptAt": null
+      }
+    ],
+    "diffCount": {
+      "added": 0,
+      "missing": 0,
+      "columnCountChanged": 0
+    }
+  },
+  "browserSnapshotFault": {
+    "at": "2026-12-02T06:19:37.466Z",
+    "state": "感知失败 · 上次成功 12-02 14:18",
+    "reason": "快照落盘失败",
+    "stripCount": 1
+  },
+  "snapshotRestoredAt": "2026-12-02T06:20:19.132Z",
+  "browserLayout": {
+    "schemaColumnPx": [
+      297,
+      468
+    ],
+    "nameLinePx": [
+      [
+        309,
+        453
+      ],
+      [
+        309,
+        453
+      ],
+      [
+        309,
+        388
+      ]
+    ],
+    "withinSchemaBeforeAndAfterExpansion": true,
+    "discoveryColumnStartsAtPx": 1170,
+    "operationColumnStartsAtPx": 1388,
+    "fullReason": "无法确认该 Schema 是否可见，可能是权限不足",
+    "diff": "新增 1 · 已消失 1 · 列数变化 1",
+    "diskCatalogCountBeforeAndAfter": "1 张表",
+    "manifestTableCount": 1,
+    "enabledTableCount": 0,
+    "visibleSnapshotTableCount": 2,
+    "openTimeUtc": "2026-12-02T06:20:31.504Z",
+    "listReadyMs": 10,
+    "browserApiMs": 8,
+    "upstream": {
+      "kind": "api",
+      "at": "2026-12-02T06:20:31.506Z",
+      "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+      "method": "GET",
+      "httpStatus": 200,
+      "apiMs": 7,
+      "status": "ok",
+      "servedFrom": "snapshot",
+      "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+      "tables": [
+        "observation_fact",
+        "prior_snapshot_only"
+      ]
+    },
+    "moreOpenedByMouseAndKeyboard": true,
+    "mouseAndKeyboardMaintenanceTarget": "/connections/enabled-tables?connection=demo-mysql&schema=dataforai"
+  },
+  "browserSingleCardUpdate": {
+    "at": "2026-12-02T06:20:49.522Z",
+    "before": {
+      "a": true,
+      "b": true,
+      "intervalB": 1800000
+    },
+    "after": {
+      "a": false,
+      "b": true,
+      "intervalB": 1800000
+    }
+  },
+  "browserNeverScanned": {
+    "at": "2026-12-02T06:22:54.264Z",
+    "text": "尚未感知",
+    "diff": 0,
+    "directoryLabel": "查看表清单"
+  }
+}
