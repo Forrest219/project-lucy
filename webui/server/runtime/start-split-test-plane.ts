@@ -2,16 +2,19 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { deserialize, serialize } from "node:v8";
+import { Worker } from "node:worker_threads";
 import { readAclPreparationFile, writeAclPreparationFile } from "../access-store/acl-preparation-file.js";
 import { createLegacyAccessStore } from "../access-store/legacy.js";
 import { createUdsIpcClient, createUdsIpcServer } from "../ipc/uds-provider.js";
 import { invokeOpsTool } from "../ops/ops-tools.js";
+import { warmAuditDatabases } from "../admin/audit-warmup.js";
 import { resolveProjectRoot } from "../project.js";
 import {
   captureCommittedAclPreparation, commitSplitReadOnlyPolicy, getPolicyRuntimeStatus, installConfirmedAclPreparation,
   type CapturedPreparation
 } from "../proxy/acl.js";
 import { createConfirmedBearerResolver, createConfirmedTokenHashResolver, parseAccessConfigText, type IdentifyBearer } from "../proxy/identity.js";
+import { resolveAuditDbFilePath } from "../proxy/audit.js";
 import { createAccessGuardHandlers } from "./access-guard-channel.js";
 import { createControlToolHandlers, forwardControlTool } from "./control-tool-channel.js";
 import { putNarrowingGuard } from "./authorization-write-liveness.js";
@@ -33,6 +36,29 @@ function installExitHandlers(projectRoot: string, stop: () => Promise<unknown>):
   };
   process.once("SIGTERM", close);
   process.once("SIGINT", close);
+}
+
+function scheduleTraceMaintenance(projectRoot: string): () => Promise<void> {
+  let running: Worker | undefined;
+  const auditPath = resolveAuditDbFilePath(projectRoot);
+  function schedule() {
+    if (running) return;
+    running = new Worker(new URL("./trace-maintenance-worker.mjs", import.meta.url), {
+      execArgv: [], resourceLimits: { maxOldGenerationSizeMb: 64 }, workerData: { auditPath }
+    });
+    running.unref();
+    running.on("message", (result) => {
+      if (result?.ok !== true) console.warn("[trace-maintenance] audit maintenance deferred");
+    });
+    running.on("error", () => console.warn("[trace-maintenance] audit maintenance worker unavailable"));
+    running.on("exit", () => { running = undefined; });
+  }
+  const timer = setInterval(schedule, 60_000);
+  timer.unref();
+  return async () => {
+    clearInterval(timer);
+    if (running) await running.terminate();
+  };
 }
 
 async function runControl(projectRoot: string, ipcDirectory: string): Promise<void> {
@@ -74,9 +100,10 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
     await Promise.allSettled([closeControlPeer?.(), dataPlane.close()]);
     throw error;
   });
+  const stopTraceMaintenance = scheduleTraceMaintenance(projectRoot);
   installExitHandlers(projectRoot, async () => {
     started.app.server.closeAllConnections();
-    await Promise.all([closeControlPeer?.(), started.app.close(), dataPlane.close()]);
+    await Promise.all([closeControlPeer?.(), started.app.close(), dataPlane.close(), stopTraceMaintenance()]);
   });
 }
 
@@ -124,6 +151,7 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
         for (const guard of snapshot.guards) putNarrowingGuard(guard);
         identify = createConfirmedBearerResolver(config, snapshot.revokedTokens.map((record) => record.tokenHash));
         activePolicyVersion = installed.policyVersion;
+        await warmAuditDatabases();
         await recoverProxyResponseLedger();
       },
       buildProxy() {

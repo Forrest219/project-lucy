@@ -935,7 +935,7 @@ function recordMcpTrace(input: {
         });
         // Spec 62 P0 Closure: sampled lazy purge — never blocks the MCP response.
         const sampleRate = Number(process.env.LUCY_TRACE_PURGE_SAMPLE_RATE ?? 0.01);
-        if (Math.random() < sampleRate) {
+        if (process.env.LUCY_SPLIT_READONLY_TEST !== "1" && Math.random() < sampleRate) {
           // REQ-0133 Phase C: purgeTraceEvidence is async (chunked); fire-and-forget with explicit catch.
           purgeTraceEvidence(db, { retentionDays: TRACE_RETENTION_DAYS })
             .catch((purgeErr) => {
