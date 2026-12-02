@@ -12,8 +12,8 @@ import type {
  * Spec 190 §7.9 — minimal Schema-row presentation of the live table list and
  * of the continuous discovery state.
  *
- * The counts of the four facts stay in separate columns (Spec 190 §5.3):
- * 库内目录 / 库内表清单 / 已发现表数 / 已启用表数 are never merged.
+ * The library count, Manifest count, and enabled count retain independent
+ * sources (Spec 190 §5.3). The library count also opens the list.
  */
 
 /** Human wording for the closed failure-reason vocabulary (Spec 190 §7.1). */
@@ -112,8 +112,8 @@ export function LiveTableListCell({
   });
 
   const live = liveTablesQuery.data;
-  const listReason =
-    live?.status === "error" ? discoveryReasonLabel(live.reason) : "";
+  const listError = live?.status === "error" ? discoveryReasonLabel(live.reason) || "读取失败" : "";
+  const showReadError = liveTablesQuery.isError || Boolean(listError);
 
   const buttonCount =
     liveCount.state === "ok" && catalogCount !== null ? catalogCount : null;
@@ -155,17 +155,24 @@ export function LiveTableListCell({
           className="pl-schema-live-table-list"
           data-testid={`live-table-list-${connectionId}-${schema}`}
         >
-          {liveTablesQuery.isLoading ? (
+          {liveTablesQuery.isLoading || (showReadError && liveTablesQuery.isFetching) ? (
             <span className="pl-schema-live-table-hint notranslate" translate="no">
               读取中...
             </span>
-          ) : liveTablesQuery.isError ? (
+          ) : showReadError ? (
+            <div className="pl-schema-live-table-hint notranslate" translate="no">
+              <span>{liveTablesQuery.isError ? "读取失败" : listError}</span>{" "}
+              <button
+                type="button"
+                className="pl-row-action-link"
+                onClick={() => void liveTablesQuery.refetch()}
+              >
+                重试
+              </button>
+            </div>
+          ) : live?.status === "ok" && live.tables.length === 0 ? (
             <span className="pl-schema-live-table-hint notranslate" translate="no">
-              读取失败
-            </span>
-          ) : live?.status === "error" ? (
-            <span className="pl-schema-live-table-hint notranslate" translate="no">
-              {listReason || "读取失败"}
+              库内表清单为空
             </span>
           ) : (
             <ul className="pl-schema-live-table-items">

@@ -112,7 +112,23 @@ async function mirrorDir(srcDir: string, destDir: string, result: ContentMirrorR
       const srcStat = await stat(srcAbs);
       await utimes(destAbs, srcStat.atime, srcStat.mtime);
       result.copied += 1;
-    } catch {
+    } catch (error) {
+      const err = error as NodeJS.ErrnoException;
+      let sameBytes = false;
+      try {
+        const [srcBytes, destBytes] = await Promise.all([readFile(srcAbs), readFile(destAbs)]);
+        sameBytes = srcBytes.equals(destBytes);
+      } catch {
+        sameBytes = false;
+      }
+      // Permission-denied overwrite of an already-identical sibling is not
+      // content drift — count as skip so unrelated host-uid fixtures cannot
+      // fail-close an unrelated Schema/Manifest write.
+      const permissionDenied = err.code === "EACCES" || err.code === "EPERM";
+      if (permissionDenied && sameBytes) {
+        result.skipped += 1;
+        continue;
+      }
       result.failed += 1;
     }
   }

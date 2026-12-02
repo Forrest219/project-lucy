@@ -32,7 +32,20 @@ export type SchemaStructurePreview = {
 export type WriteManifestResult =
   | { status: "invalid"; message: string; validation: CatalogAssetValidateResponse }
   | { status: "exists" }
-  | { status: "written"; tables: number; reloadStatus: string | undefined };
+  | { status: "written"; tables: number; reloadStatus: string | undefined }
+  | { status: "cancelled"; tablesWritten: number; totalTables: number };
+
+/** REQ-0162：达到该表数启用分批写 Manifest。 */
+export const MANIFEST_WRITE_CHUNK_THRESHOLD = 200;
+/** REQ-0162：每批累积写入表数。 */
+export const MANIFEST_WRITE_CHUNK_SIZE = 150;
+
+export type WriteManifestChunkProgress = {
+  writtenTables: number;
+  totalTables: number;
+  chunkIndex: number;
+  chunkCount: number;
+};
 
 export function countReadyTables(
   sources: SourcesResponse | undefined,
@@ -394,7 +407,10 @@ export async function writeMinimalManifest(
   connectionId: string,
   schema: string,
   yaml: string,
-  options: { confirmOverwrite?: boolean } = {}
+  options: {
+    confirmOverwrite?: boolean;
+    deferCatalogReload?: boolean;
+  } = {}
 ): Promise<WriteManifestResult> {
   const request = manifestRequest(connectionId, schema, yaml);
   const checked = await validateCatalogAsset(request);
@@ -409,7 +425,8 @@ export async function writeMinimalManifest(
   try {
     const uploaded = await uploadCatalogAsset({
       ...request,
-      ...(options.confirmOverwrite === true ? { confirmOverwrite: true } : {})
+      ...(options.confirmOverwrite === true ? { confirmOverwrite: true } : {}),
+      ...(options.deferCatalogReload === true ? { deferCatalogReload: true } : {})
     });
     return {
       status: "written",
@@ -420,6 +437,72 @@ export async function writeMinimalManifest(
     if (err instanceof ApiError && err.code === "TARGET_EXISTS") return { status: "exists" };
     throw err;
   }
+}
+
+/**
+ * REQ-0162：大 Manifest 按批累积上传；中间批 `deferCatalogReload`，末批才 reload。
+ * 表数低于 {@link MANIFEST_WRITE_CHUNK_THRESHOLD} 时退回单次 {@link writeMinimalManifest}。
+ */
+export async function writeManifestInChunks(
+  connectionId: string,
+  schema: string,
+  yaml: string,
+  options: {
+    confirmOverwrite?: boolean;
+    signal?: AbortSignal;
+    onProgress?: (progress: WriteManifestChunkProgress) => void;
+  } = {}
+): Promise<WriteManifestResult> {
+  const names = manifestTableNames(yaml);
+  if (names.length < MANIFEST_WRITE_CHUNK_THRESHOLD) {
+    return writeMinimalManifest(connectionId, schema, yaml, {
+      confirmOverwrite: options.confirmOverwrite
+    });
+  }
+
+  const existingDoc = parseYaml(yaml);
+  const rootBase =
+    existingDoc && typeof existingDoc === "object" && !Array.isArray(existingDoc)
+      ? { ...(existingDoc as Record<string, unknown>) }
+      : {};
+  const mapping = tablesMapping(yaml);
+  const chunkCount = Math.ceil(names.length / MANIFEST_WRITE_CHUNK_SIZE);
+  const accumulated: Record<string, unknown> = {};
+  let lastResult: WriteManifestResult | null = null;
+
+  for (let chunkIndex = 0; chunkIndex < chunkCount; chunkIndex += 1) {
+    if (options.signal?.aborted) {
+      return {
+        status: "cancelled",
+        tablesWritten: Object.keys(accumulated).length,
+        totalTables: names.length
+      };
+    }
+    const start = chunkIndex * MANIFEST_WRITE_CHUNK_SIZE;
+    const slice = names.slice(start, start + MANIFEST_WRITE_CHUNK_SIZE);
+    for (const name of slice) {
+      if (Object.prototype.hasOwnProperty.call(mapping, name)) {
+        accumulated[name] = mapping[name];
+      }
+    }
+    const chunkYaml = stringifyYaml({ ...rootBase, tables: { ...accumulated } });
+    const isLast = chunkIndex === chunkCount - 1;
+    const isFirst = chunkIndex === 0;
+    const result = await writeMinimalManifest(connectionId, schema, chunkYaml, {
+      confirmOverwrite: isFirst ? options.confirmOverwrite === true : true,
+      deferCatalogReload: !isLast
+    });
+    if (result.status === "invalid" || result.status === "exists") return result;
+    lastResult = result;
+    options.onProgress?.({
+      writtenTables: Object.keys(accumulated).length,
+      totalTables: names.length,
+      chunkIndex: chunkIndex + 1,
+      chunkCount
+    });
+  }
+
+  return lastResult ?? { status: "written", tables: 0, reloadStatus: undefined };
 }
 
 export async function reloadPreparedCatalog(

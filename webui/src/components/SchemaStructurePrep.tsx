@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { queryKeys } from "../lib/queryKeys";
@@ -15,7 +15,7 @@ import {
   reloadPreparedCatalog,
   schemaStructureOpsStepId,
   schemaStructureOpsStepRefs,
-  writeMinimalManifest,
+  writeManifestInChunks,
   type SchemaStructureOpsStepRef,
   type SchemaStructurePreview
 } from "../lib/prepareSchemaStructure";
@@ -65,6 +65,7 @@ export function SchemaStructurePrep({
   const [reloadPending, setReloadPending] = useState(false);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
+  const writeAbortRef = useRef<AbortController | null>(null);
   const [error, setError] = useState<{
     message: string;
     opsStepId?: string;
@@ -132,7 +133,16 @@ export function SchemaStructurePrep({
   }
 
   async function commitYaml(yaml: string, confirmOverwrite = false) {
-    const result = await writeMinimalManifest(connection.id, schema, yaml, { confirmOverwrite });
+    writeAbortRef.current?.abort();
+    const controller = new AbortController();
+    writeAbortRef.current = controller;
+    const result = await writeManifestInChunks(connection.id, schema, yaml, {
+      confirmOverwrite,
+      signal: controller.signal,
+      onProgress: ({ writtenTables, totalTables, chunkIndex, chunkCount }) => {
+        setProgress(`正在写入 Manifest ${writtenTables}/${totalTables}（第 ${chunkIndex}/${chunkCount} 批）`);
+      }
+    });
     invalidateCatalog();
     if (result.status === "invalid") {
       showError(result.message);
@@ -145,9 +155,21 @@ export function SchemaStructurePrep({
       setError(null);
       return;
     }
+    if (result.status === "cancelled") {
+      setPendingYaml(null);
+      setPreview(null);
+      showError(
+        `已取消写入。已写入 ${result.tablesWritten}/${result.totalTables} 张表到 Manifest，可再次打开继续。`
+      );
+      return;
+    }
     setPendingYaml(null);
     setPreview(null);
     await settleAfterReload(result.reloadStatus);
+  }
+
+  function cancelBusyWork() {
+    writeAbortRef.current?.abort();
   }
 
   async function readStructure() {
@@ -408,6 +430,11 @@ export function SchemaStructurePrep({
           ) : null}
         </div>
       ) : null}
+      {progress ? (
+        <p className="text-xs text-fg-muted notranslate" translate="no" data-testid={`${idPrefix}-progress`}>
+          {progress}
+        </p>
+      ) : null}
       <div className="pl-drawer-footer">
         <button
           type="button"
@@ -417,6 +444,16 @@ export function SchemaStructurePrep({
         >
           {exitLabel}
         </button>
+        {busy ? (
+          <button
+            type="button"
+            className="pl-btn pl-btn--ghost"
+            onClick={cancelBusyWork}
+            data-testid={`${idPrefix}-cancel-write`}
+          >
+            取消
+          </button>
+        ) : null}
         {secondaryLabel ? (
           <CatalogAssetUploadButton
             connectionId={connection.id}

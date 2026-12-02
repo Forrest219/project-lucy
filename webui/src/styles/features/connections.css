@@ -389,3 +389,9 @@
 
   .pl-connection-status--disconnected { @apply bg-danger-soft text-danger-strong; }
 }
+
+.pl-schema-asset-table .pl-schema-asset-name {
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

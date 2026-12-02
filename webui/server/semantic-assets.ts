@@ -62,7 +62,9 @@ import {
   markRecoveryJournalBlocked,
   markRecoveryJournalFilesSaved,
   restoreRecoveryJournal,
-  syncRuntimeMirror
+  syncRuntimeMirror,
+  syncRuntimeMirrorTargets,
+  readRecoveryJournal
 } from "./semantic-recovery-journal.js";
 import {
   listLiveIdempotencyReleaseIds,
@@ -1743,7 +1745,17 @@ export async function closeContentBatch(
     diff?: string;
   }
 ): Promise<void> {
-  await syncRuntimeMirror(projectRoot);
+  // Activate this batch's targets only. A full-tree upsert would fail closed on
+  // unrelated sibling permission drift (e.g. host-uid scale wiki fixtures).
+  const journal = await readRecoveryJournal(projectRoot, input.journalId);
+  const relPaths = (journal?.entries ?? [])
+    .filter((entry) => (entry.surface ?? "content_root") === "content_root")
+    .map((entry) => entry.targetPath)
+    .filter((targetPath): targetPath is string => typeof targetPath === "string" && targetPath.length > 0);
+  if (input.targetId && !relPaths.includes(input.targetId)) {
+    relPaths.push(input.targetId);
+  }
+  await syncRuntimeMirrorTargets(projectRoot, relPaths);
   await finalizeContentRelease(projectRoot, input);
 }
 

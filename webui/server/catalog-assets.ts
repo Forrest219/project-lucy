@@ -19,7 +19,7 @@ import path from "node:path";
 import { realpath } from "node:fs/promises";
 import { parse as parseYaml } from "yaml";
 import { reloadCatalog, type CatalogReloadRun } from "./catalog-reload";
-import { syncContentToProjectRoot } from "./content-mirror";
+import { mirrorContentFileToProjectRoot } from "./content-mirror";
 import { resolveContentPaths } from "./paths";
 import { readProject } from "./project";
 import { registerDisplayTouchedPath, scopeContextFor, scopesForPath, withDisplayWriteBarrier } from "./display-generation";
@@ -130,6 +130,8 @@ export type CatalogAssetValidateResponse = {
 
 export type CatalogAssetUploadRequest = CatalogAssetValidateRequest & {
   confirmOverwrite?: boolean;
+  /** REQ-0162：为 true 时写盘后跳过 reloadCatalog，响应 reload.status=deferred。 */
+  deferCatalogReload?: boolean;
 };
 
 export type CatalogAssetUploadRecord = {
@@ -973,6 +975,31 @@ export type UploadCatalogAssetResult = {
   reload: CatalogReloadRun;
 };
 
+/** REQ-0162 — synthetic reload marker when upload skipped catalog reload. */
+export function deferredCatalogReloadRun(
+  connectionId: string,
+  schema: string
+): CatalogReloadRun {
+  const now = new Date().toISOString();
+  return {
+    id: `deferred_${randomUUID()}`,
+    status: "deferred",
+    startedAt: now,
+    finishedAt: now,
+    durationMs: 0,
+    requestedConnectionId: connectionId,
+    requestedSchema: schema,
+    connections: 0,
+    connectionIds: [],
+    configuredSchemas: 0,
+    manifestSchemas: 0,
+    tables: 0,
+    enabledTables: 0,
+    warnings: [],
+    source: "static-yaml"
+  };
+}
+
 function rejectInvalidOrUnconfirmedOverwrite(
   validation: CatalogAssetValidateResponse,
   request: CatalogAssetUploadRequest
@@ -1119,24 +1146,15 @@ async function writeCatalogAssetIntoWindow(
       await rename(tempAbs, safety.targetAbs);
     });
 
-    // A2: the ktx daemon/CLI still read the project-root sibling view. Push the
-    // just-written manifest (and any other content-root drift) there so query
-    // execution sees the same state the catalog now reads. Per-file failures
-    // are counted; a hard failure here must not silently continue.
-    const mirror = await syncContentToProjectRoot(projectRoot, await resolveContentPaths(projectRoot));
-    if (mirror.failed > 0) {
-      throw new CatalogAssetValidationError(
-        "PATH_NOT_ALLOWED",
-        `内容根到 ktx 兄弟视图的同步有 ${mirror.failed} 个文件失败`,
-        validation,
-        403
-      );
-    }
+    // A2: ktx still reads the project-root sibling view. Mirror ONLY this
+    // manifest — a full four-dir upsert would fail-closed on unrelated
+    // permission drift (e.g. scale-baseline wiki owned by the host uid).
+    const projectRootReal = await realpath(projectRoot);
+    await mirrorContentFileToProjectRoot(projectRootReal, targetRel, request.content);
 
-
-    // P1-70: a zero mirror failure count does not prove the actual bytes.
+    // P1-70: prove the sibling bytes, not just that the write call returned.
     const expectedDigest = createHash("sha256").update(request.content, "utf8").digest("hex");
-    const mirrorAbs = path.resolve(projectRoot, targetRel);
+    const mirrorAbs = path.resolve(projectRootReal, targetRel);
     const [targetBytes, mirrorBytes, mirrorInfo] = await Promise.all([
       readFile(safety.targetAbs), readFile(mirrorAbs), lstat(mirrorAbs)
     ]);
@@ -1173,13 +1191,16 @@ async function writeCatalogAssetIntoWindow(
     };
 
     // Static catalog reload so the rest of the UI sees the new manifest.
-    const reload = await reloadCatalog(projectRoot, {
-      connectionId: validation.connectionId,
-      schema: validation.schema
-    });
+    // REQ-0162：中间分批可 defer，末次再 reload，避免 N 次全连接屏障。
+    const reload: CatalogReloadRun = request.deferCatalogReload === true
+      ? deferredCatalogReloadRun(validation.connectionId, validation.schema)
+      : await reloadCatalog(projectRoot, {
+          connectionId: validation.connectionId,
+          schema: validation.schema
+        });
     const finalRecord: CatalogAssetUploadRecord = {
       ...record,
-      reloadRunId: reload.id
+      ...(reload.status === "deferred" ? {} : { reloadRunId: reload.id })
     };
     await appendRecord(projectRoot, finalRecord);
     // L25-15 — the batch has to reach a terminal state inside the publish

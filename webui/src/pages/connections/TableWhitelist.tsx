@@ -99,6 +99,8 @@ type EnabledTablesWrite = {
   runtimeAck?: boolean;
   policyRuntimeAck?: boolean;
   policyRuntimeIssues?: Array<{ agentId?: string; reason?: string }>;
+  /** REQ-0162：配置已写入但执行层尚未加载。 */
+  executionRuntimePending?: boolean;
 };
 
 function summarizePolicyRuntimeIssues(
@@ -828,6 +830,7 @@ export function TableWhitelist() {
         (sum, r) => sum + (r.write.warnings?.length ?? 0),
         0
       );
+      const executionPending = results.some((r) => r.write.executionRuntimePending === true);
       if (warningCount > 0) {
         toast.success(
           `启用表范围已保存；仍有 ${warningCount} 张无效启用，可在本页移出。`
@@ -835,6 +838,10 @@ export function TableWhitelist() {
         setStatusMessage(
           `启用表范围已保存；仍有 ${warningCount} 张无效启用（本地无 Manifest），可使用「移出无效启用」清理。`
         );
+        setStatusTone("warning");
+      } else if (executionPending) {
+        toast.success("启用表范围已保存；执行层仍在同步，请稍后重试问数或刷新本地目录。");
+        setStatusMessage("启用表范围已保存；执行层同步中（executionRuntimePending）。");
         setStatusTone("warning");
       } else {
         toast.success("启用表范围已保存");
@@ -868,6 +875,14 @@ export function TableWhitelist() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.sources });
     },
     onError: (err) => {
+      const code =
+        err && typeof err === "object" && "code" in err
+          ? String((err as { code: unknown }).code)
+          : "";
+      if (code === "CONFIG_WRITE_BUSY") {
+        toast.error("配置写入较多，请稍后重试。");
+        return;
+      }
       toast.error(`保存失败：${err instanceof Error ? err.message : "未知错误"}`);
     }
   });

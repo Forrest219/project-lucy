@@ -362,9 +362,7 @@
 
   .pl-schema-asset-col-status { width: 11%; }
 
-  .pl-schema-asset-col-live-count { width: 8%; }
-
-  .pl-schema-asset-col-live-tables { width: 12%; }
+  .pl-schema-asset-col-live-count { width: 18%; }
 
   .pl-schema-asset-col-local-count { width: 8%; }
 
@@ -372,7 +370,7 @@
 
   .pl-schema-asset-col-discovery { width: 14%; }
 
-  .pl-schema-asset-col-action { width: 28%; }
+  .pl-schema-asset-col-action { width: 30%; }
 
   .pl-schema-asset-table th.pl-schema-asset-table-num-head { @apply text-left; }
 
@@ -438,6 +436,8 @@
   .pl-schema-discovery-reason { @apply block text-xs text-danger-strong; }
 
   .pl-schema-discovery-diff { @apply block text-xs text-fg-body; }
+
+  .pl-schema-discovery-cell { @apply whitespace-normal; }
 
 /* UX-CONNECTIONS-005: when local Manifest read 0 but enabled_tables is
      non-empty, the row's local-count cell surfaces the dual-source origin

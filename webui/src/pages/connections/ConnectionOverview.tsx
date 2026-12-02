@@ -1368,7 +1368,9 @@ export function ConnectionOverview() {
                                 data-tone={sourcesReady ? assetState.tone : "muted"}
                                 data-testid={`schema-row-${conn.id}-${schema}`}
                               >
-                                <td><code className="notranslate" translate="no" dir="ltr">{schema}</code></td>
+                                <td>
+                                  <code className="pl-schema-asset-name notranslate" translate="no" dir="ltr">{schema}</code>
+                                </td>
                                 <td>
                                   <StatusPill
                                     tone={

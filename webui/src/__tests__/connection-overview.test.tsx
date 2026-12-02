@@ -2643,6 +2643,23 @@ describe("REQ-0167 — continuous discovery WebUI switch", () => {
     });
   }
 
+  it("shows a readable empty list after retrying a failed manual read", async () => {
+    const liveTablesResponse = { status: "error", reason: "CONNECTION_FAILED", tables: [] };
+    const fetchMock = stubOverviewFetch({ liveTablesResponse });
+    renderOverview();
+
+    const toggle = await screen.findByTestId("live-table-list-toggle-mysql-aliyun-dataforai");
+    fireEvent.click(toggle);
+    const panel = await screen.findByTestId("live-table-list-mysql-aliyun-dataforai");
+    expect(await within(panel).findByText("无法连接数据库")).toBeInTheDocument();
+
+    liveTablesResponse.status = "ok";
+    fireEvent.click(within(panel).getByRole("button", { name: "重试" }));
+    expect(await within(panel).findByText("库内表清单为空")).toBeInTheDocument();
+    expect(liveTablesGetCalls(fetchMock)).toHaveLength(2);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+  });
+
   it("I-1: catalog loading keeps 查看表清单 clickable with loading hint", async () => {
     stubOverviewFetch({ liveSchemasPending: true });
     renderOverview();

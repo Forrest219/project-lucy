@@ -8,7 +8,8 @@ import { bumpDisplayGeneration } from "./display-generation";
 
 // Mirrors webui/src/lib/types.ts CatalogReloadRun. Keeping a local copy avoids a
 // server→src cycle just for the JSON shape. Fields must stay in lock-step.
-export type CatalogReloadStatus = "success" | "failed";
+/** `deferred` = Manifest 已写入但本请求跳过 catalog reload（REQ-0162 中间批）。 */
+export type CatalogReloadStatus = "success" | "failed" | "deferred";
 
 export type CatalogReloadWarning = {
   code:

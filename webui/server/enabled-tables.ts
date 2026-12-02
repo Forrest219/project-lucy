@@ -57,10 +57,29 @@ export function enabledTableError(
   detail?: unknown
 ): Error & { statusCode: number; code: string; detail?: unknown } {
   const err = new Error(message) as Error & { statusCode: number; code: string; detail?: unknown };
-  err.statusCode = code === "CONNECTION_NOT_FOUND" ? 404 : 400;
+  err.statusCode =
+    code === "CONNECTION_NOT_FOUND" ? 404 : code === "CONFIG_WRITE_BUSY" ? 429 : 400;
   err.code = code;
   if (detail !== undefined) err.detail = detail;
   return err;
+}
+
+/** REQ-0162 — 进程内启用表非 dryRun 写单飞（全量会话限额仍归 REQ-0144）。 */
+let enabledTablesWriteInFlight = false;
+
+export function tryAcquireEnabledTablesWrite(): boolean {
+  if (enabledTablesWriteInFlight) return false;
+  enabledTablesWriteInFlight = true;
+  return true;
+}
+
+export function releaseEnabledTablesWrite(): void {
+  enabledTablesWriteInFlight = false;
+}
+
+/** 测试缝：重置单飞状态。 */
+export function resetEnabledTablesWriteAdmissionForTests(): void {
+  enabledTablesWriteInFlight = false;
 }
 
 export function assertProposedKtxYaml(proposedYaml: string): { proposedYaml: string } {

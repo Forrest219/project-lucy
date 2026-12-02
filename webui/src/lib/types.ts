@@ -2375,7 +2375,8 @@ export type MonitorConfig = {
 // exists for compatibility, but UI pages must use CatalogReloadRun instead of
 // the M13 IngestRun shape.
 
-export type CatalogReloadStatus = "success" | "failed";
+/** `deferred` = Manifest 已写入但本请求跳过 catalog reload（REQ-0162 中间批）。 */
+export type CatalogReloadStatus = "success" | "failed" | "deferred";
 
 export type CatalogReloadWarning = {
   code:
@@ -2508,6 +2509,8 @@ export type CatalogAssetValidateResponse = {
 
 export type CatalogAssetUploadRequest = CatalogAssetValidateRequest & {
   confirmOverwrite?: boolean;
+  /** REQ-0162：为 true 时写盘后跳过 reloadCatalog，reload.status=deferred。 */
+  deferCatalogReload?: boolean;
 };
 
 export type CatalogAssetUploadRecord = {

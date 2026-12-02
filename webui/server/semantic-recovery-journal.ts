@@ -34,7 +34,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, readdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { syncContentToProjectRoot } from "./content-mirror";
+import { syncContentToProjectRoot, upsertVerifiedMirrorFiles } from "./content-mirror";
 import { resolveContentPaths } from "./paths";
 import type { SemanticTableIdentity } from "./semantic-identity";
 
@@ -298,6 +298,30 @@ export async function syncRuntimeMirror(projectRoot: string): Promise<void> {
     throw new RecoveryJournalError(
       "MIRROR_SYNC_FAILED",
       `运行镜像有 ${result.failed} 个文件未能同步，恢复保持阻断。`
+    );
+  }
+}
+
+/**
+ * Mirror only the listed content-root relative paths into the sibling view.
+ * Prefer this at batch close: a content write must activate its own targets,
+ * not fail closed on unrelated permission drift elsewhere in the tree.
+ */
+export async function syncRuntimeMirrorTargets(
+  projectRoot: string,
+  relPaths: readonly string[]
+): Promise<void> {
+  const unique = Array.from(new Set(relPaths.filter((p) => typeof p === "string" && p.length > 0)));
+  if (unique.length === 0) {
+    await syncRuntimeMirror(projectRoot);
+    return;
+  }
+  const contentPaths = await resolveContentPaths(projectRoot);
+  const result = await upsertVerifiedMirrorFiles(projectRoot, contentPaths, unique);
+  if (result.failed > 0) {
+    throw new RecoveryJournalError(
+      "MIRROR_SYNC_FAILED",
+      `受控运行镜像有 ${result.failed} 个文件未能同步（${result.failures.slice(0, 5).join(", ")}），恢复保持阻断。`
     );
   }
 }

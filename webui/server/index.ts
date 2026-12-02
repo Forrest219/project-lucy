@@ -29,8 +29,10 @@ function makeDiff(oldText: string, newText: string): string {
 import {
   enabledTableError,
   patchConnectionEnabledTablesYaml,
+  releaseEnabledTablesWrite,
   scannedTableCatalog,
   scannedTableCatalogCached,
+  tryAcquireEnabledTablesWrite,
   validateEnabledTables,
   type EnabledTableWarning
 } from "./enabled-tables";
@@ -2660,11 +2662,21 @@ export function buildServer() {
   app.put<{
     Params: { connId: string };
     Body: { enabledTables?: string[]; dryRun?: boolean };
-  }>("/api/connections/:connId/enabled-tables", async (request) => {
+  }>("/api/connections/:connId/enabled-tables", async (request, reply) => {
     const projectRoot = await resolveProjectRoot();
     const { connId } = request.params;
     const { enabledTables } = request.body ?? {};
     const dryRun = request.body?.dryRun !== false;
+    // REQ-0162：非 dryRun 进程内单飞，避免叠写放大写窗。
+    let writeSlotHeld = false;
+    if (!dryRun) {
+      if (!tryAcquireEnabledTablesWrite()) {
+        reply.header("Retry-After", "1");
+        throw enabledTableError("CONFIG_WRITE_BUSY", "配置写入较多，请稍后重试。");
+      }
+      writeSlotHeld = true;
+    }
+    try {
     const yamlPath = path.join(projectRoot, "ktx.yaml");
     const yamlText = await readFile(yamlPath, "utf8");
     const config = parse(yamlText) as Record<string, unknown>;
@@ -2796,21 +2808,51 @@ export function buildServer() {
         policyRuntimeAck = false;
       }
 
+      // REQ-0162：配置已落盘后 settle 失败改为 pending，不整单硬 503。
       const executionRuntimePending = await journal!.runStep({
         op: "enabled_tables_save",
         opId: opId!,
         step: "execution_reload",
-        body: () => settleExecutionRuntime(projectRoot, digestBefore, connId)
+        body: async () => {
+          try {
+            return await settleExecutionRuntime(projectRoot, digestBefore, connId);
+          } catch (error) {
+            const code =
+              error && typeof error === "object" && "code" in error
+                ? String((error as { code: unknown }).code)
+                : "";
+            const statusCode =
+              error && typeof error === "object" && "statusCode" in error
+                ? Number((error as { statusCode: unknown }).statusCode)
+                : 0;
+            if (code === "EXECUTION_RUNTIME_NOT_LOADED" || statusCode === 503) {
+              console.error(
+                "[enabled-tables] ktx.yaml written but execution runtime pending",
+                error
+              );
+              return true;
+            }
+            throw error;
+          }
+        }
       });
 
       const executionAck = await journal!.runStep({
         op: "enabled_tables_save",
         opId: opId!,
         step: "execution_ack",
-        body: () => executionAckForConnection(connId),
-        classifyReturn: (ack) => ack.executionRuntimeAck
-          ? { ok: true }
-          : { ok: false, reasonCode: "unreadable" }
+        body: async () => {
+          if (executionRuntimePending === true) {
+            return { executionRuntimeAck: false, executionRuntimePending: true };
+          }
+          return executionAckForConnection(connId);
+        },
+        classifyReturn: (ack) => {
+          if (executionRuntimePending === true) return { ok: true };
+          return ack.executionRuntimeAck
+            ? { ok: true }
+            : { ok: false, reasonCode: "unreadable" };
+        }
       });
 
       return {
@@ -2835,6 +2877,9 @@ export function buildServer() {
     } catch (error) {
       failWriteConfig(error);
       throw error;
+    }
+    } finally {
+      if (writeSlotHeld) releaseEnabledTablesWrite();
     }
   });
 
@@ -3125,7 +3170,8 @@ export function buildServer() {
       assetType: rawAssetType as CatalogAssetUploadRequest["assetType"],
       filename: typeof body.filename === "string" ? body.filename : "",
       content: typeof body.content === "string" ? body.content : "",
-      confirmOverwrite: body.confirmOverwrite === true
+      confirmOverwrite: body.confirmOverwrite === true,
+      deferCatalogReload: body.deferCatalogReload === true
     };
     try {
       const result = await uploadCatalogAsset(projectRoot, upload);
