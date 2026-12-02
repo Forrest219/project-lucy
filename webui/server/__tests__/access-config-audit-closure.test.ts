@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AccessWriteGuardSync } from "../admin/access-config.js";
 
 /**
  * Lucy v0.25 — L25-14 §3.4 / §5.3 / §7: the access-configuration durable-audit closure.
@@ -178,6 +179,41 @@ afterEach(async () => {
 });
 
 describe("access configuration durable-audit closure", () => {
+  it("fences an unacknowledged narrowing before replacing the access file", async () => {
+    const { accessConfig, acl } = await loadModules();
+    const before = await acl.commitEffectivePolicy();
+    const { config, raw, version } = await accessConfig.readAccessYaml(projectRoot);
+    config.users[0]!.enabled = false;
+    const forbiddenWrite = vi.fn(async () => { throw new Error("candidate reached the write step"); });
+    hooks.afterWrite = forbiddenWrite;
+    const observations: { stage: string; audit?: AuditRow; version?: string }[] = [];
+    const releaseUncommitted = vi.fn<AccessWriteGuardSync["releaseUncommitted"]>(async (_guard, auditId) => {
+      observations.push({ stage: "release", audit: (await auditRows()).find((row) => row.id === auditId) });
+    });
+    const activate = vi.fn<AccessWriteGuardSync["activate"]>(async (_guard, auditId) => {
+      observations.push({
+        stage: "activate", audit: (await auditRows()).find((row) => row.id === auditId),
+        version: (await accessConfig.readAccessYamlVersion(projectRoot)).version
+      });
+      return { status: "unknown" };
+    });
+
+    const result = await accessConfig.writeAccessYaml(projectRoot, config, {
+      enabled: true, changeType: "agent_patch", actor: "tester", expectedVersion: version
+    }, { activate, releaseUncommitted });
+
+    expect(activate).toHaveBeenCalledTimes(1);
+    expect(releaseUncommitted).toHaveBeenCalledWith(expect.any(Object), result.auditId);
+    expect(observations).toMatchObject([
+      { stage: "activate", audit: { id: result.auditId, write_status: "pending" }, version },
+      { stage: "release", audit: { id: result.auditId, write_status: "rolled_back", error_reason: "ACCESS_GUARD_SYNC_UNAVAILABLE" } }
+    ]);
+    expect(result).toMatchObject({ status: "guard_sync_unavailable", written: false, runtimeAck: false, recoveryRequired: false });
+    expect(forbiddenWrite).not.toHaveBeenCalled();
+    expect(await accessConfig.readAccessYamlVersion(projectRoot)).toEqual({ raw, version });
+    expect(acl.getPolicyRuntimeStatus().accessConfigDigest).toBe(before.accessConfigDigest);
+  });
+
   it("keeps the confirmed policy visible until the new audit terminal succeeds", async () => {
     const { accessConfig } = await loadModules();
     const acl = await import("../proxy/acl.js");

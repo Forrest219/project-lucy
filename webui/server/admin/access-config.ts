@@ -57,6 +57,7 @@ import {
   type WriterPermit,
 } from "../runtime/authorization-write-liveness.js";
 import type { PolicyRuntimeStatus } from "../proxy/acl.js";
+import type { GuardAck } from "../runtime/access-guard-ack.js";
 
 export const ACCESS_YAML_REL = "webui/config/access.yaml";
 
@@ -391,7 +392,8 @@ function mergeRacsTerminalIntoAuditNewSummary(
 async function writeAccessYamlInBarrier(
   projectRoot: string,
   config: YamlAccessConfig,
-  audit?: AccessConfigAuditIntent
+  audit?: AccessConfigAuditIntent,
+  guardSync?: AccessWriteGuardSync
 ): Promise<AccessConfigWriteResult> {
   const toWrite: YamlAccessConfig = {
     ...config,
@@ -404,10 +406,17 @@ async function writeAccessYamlInBarrier(
   return writeAccessConfigFileWithAuditClosure(projectRoot, ACCESS_YAML_REL, content, audit, {
     source: audit?.source ?? "admin_access_config_api",
     expectedVersion: audit?.expectedVersion,
+    guardSync,
     onCommitted: async () => {
       // REQ-0143 narrowing is applied inside the shared audit closure after guard activation.
     }
   });
+}
+
+/** Cross-process guard contract for audited access.yaml writes. */
+export interface AccessWriteGuardSync {
+  activate(guard: NarrowingGuard, auditId: number): Promise<GuardAck>;
+  releaseUncommitted(guard: NarrowingGuard, auditId: number): Promise<void>;
 }
 
 /**
@@ -435,6 +444,7 @@ export async function writeAccessConfigFileWithAuditClosure(
     kind?: PublishEntryKind;
     expectedVersion?: string;
     onCommitted?: (previousRaw: string | undefined) => Promise<void>;
+    guardSync?: AccessWriteGuardSync;
     /**
      * P1-75 — synchronous hook run on any failure BEFORE the rollback / recovery
      * gate touches disk or runtime, so read eligibility is withdrawn first.
@@ -474,6 +484,7 @@ async function writeAccessConfigFileWithAuditClosureInner(
     expectedVersion?: string;
     onCommitted?: (previousRaw: string | undefined) => Promise<void>;
     onFailureBeforeRollback?: () => void;
+    guardSync?: AccessWriteGuardSync;
   },
   writerPermit: WriterPermit
 ): Promise<AccessConfigWriteResult> {
@@ -697,6 +708,41 @@ async function writeAccessConfigFileWithAuditClosureInner(
       recoveryFailureReason: recoveryReason
     };
   };
+
+  // A failed remote activation must never fall into rollbackOrClose(), which
+  // would itself replace the authority file. No business write has started.
+  if (options.guardSync && activeNarrowingGuard && intentId !== undefined) {
+    const sync = options.guardSync;
+    const guard = activeNarrowingGuard;
+    const auditId = intentId;
+    const ack = await sync.activate(guard, auditId).catch((): GuardAck => ({ status: "unknown" }));
+    if (ack.status !== "active") {
+      retireWriterPermit(writerPermit);
+      options.onFailureBeforeRollback?.();
+      let aborted = false;
+      try {
+        const current = await readFile(accessPath, "utf8");
+        if (current === recoveryPoint.raw) aborted = recordGuardSyncAbort(await getAuditDb(), auditId, guard);
+      } catch {
+        // Only a positive durable comparison can produce a confirmed no-commit receipt.
+      }
+      if (!aborted) {
+        return closeForRecovery(new Error(ACCESS_GUARD_SYNC_UNAVAILABLE), new Error("guard_abort_unconfirmed"));
+      }
+      releaseInFlightAccessConfigIntent(auditId);
+      await clearRecoveryPoint();
+      releasePersistedNarrowingGuard();
+      await sync.releaseUncommitted(guard, auditId).catch(() => {
+        console.warn("[access-guard] aborted operation needs remote guard reconciliation");
+      });
+      return {
+        status: "guard_sync_unavailable", written: false, runtimeAck: false, recoveryRequired: false,
+        auditId, policyVersion: "", policyRuntimeAck: false, candidateDigest: expectedDigest,
+        effectiveDigest: recoveryPoint.accessConfigDigest, terminalAudit: "rolled_back",
+        failureReason: ACCESS_GUARD_SYNC_UNAVAILABLE
+      };
+    }
+  }
 
   /**
    * Spec §14.3.1 — `rollbackOrClose`.
