@@ -336,6 +336,14 @@ export function Step2UploadManifest({
         setStatusMessage("已存在 Schema Manifest，改为使用现有文件。");
         return;
       }
+      if (result.status === "cancelled") {
+        setPreview(null);
+        showStructureError(
+          `已取消写入。已写入 ${result.tablesWritten}/${result.totalTables} 张表到 Manifest，可再次打开继续。`,
+          "写入已取消"
+        );
+        return;
+      }
       invalidateCatalog();
       setPreview(null);
       finishWritten(result.tables, result.reloadStatus);
