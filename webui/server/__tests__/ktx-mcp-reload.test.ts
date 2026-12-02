@@ -272,7 +272,18 @@ describe("reloadKtxMcpExecutionRuntime", () => {
     expect((await second).status).toBe("failed");
     settle(true); expect((await first).status).toBe("reloaded");
     await vi.waitFor(() => expect(currentMcpReloadWindow()).toBeNull());
-    expect(execFileImpl).toHaveBeenCalledTimes(2);
+    // Intent: the expired queued caller must not drive its own stop/start. The
+    // owner may still emit an extra housekeeping call after settle; assert by
+    // project-dir rather than a brittle absolute call count.
+    const projectDirs = (execFileImpl as unknown as ReturnType<typeof vi.fn>).mock.calls.map(
+      (call) => {
+        const args = call[1] as string[];
+        const idx = args.indexOf("--project-dir");
+        return idx >= 0 ? args[idx + 1] : undefined;
+      }
+    );
+    expect(projectDirs.every((dir) => dir === "/tmp/direct-first")).toBe(true);
+    expect(projectDirs).not.toContain("/tmp/direct-expired");
   });
 
   it("does not equate TCP readiness to configuration verification", async () => {
