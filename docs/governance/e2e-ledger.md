@@ -29,6 +29,7 @@
 
 | 清单 ID | REQ | 开发台 Spec | 测试台 Suite | 最近 UAT | 备注 |
 |---|---|---|---|---|---|
+| REQ-0165 | REQ-0165 | [Spec](../specs/lucy-20261202-authorization-summary-ia-declutter-spec.md) · [Plan](../plans/lucy-20261202-authorization-summary-ia-declutter-plan.md) | `not_registered` | [INDEX](../qa/uat/INDEX.md) | 测试方案见 Plan。终稿状态见 Spec。 |
 | REQ-0161 | REQ-0161 | [Spec](../specs/lucy-20261202-lucy-config-control-plane-role-spec.md) · [Plan](../plans/lucy-20261202-lucy-config-control-plane-role-plan.md) | [UAT-SUITE-LUCY-CONFIG-ROLE](../qa/uat/suites/lucy-config-control-plane-role/suite.md) | [INDEX](../qa/uat/INDEX.md) | S2｜终稿已确权（v0.4，2026-12-02，Codex CLI 终审通过）。方案 A。待开发授权。 |
 | REQ-0160 | REQ-0160 | [Spec](../specs/lucy-20261202-wiki-skill-enter-perf-spec.md) · [Plan](../plans/lucy-20261202-wiki-skill-enter-perf-plan.md) | [UAT-SUITE-WIKI-SKILL-ENTER-PERF](../qa/uat/suites/wiki-skill-enter-perf/suite.md) | [INDEX](../qa/uat/INDEX.md) | **S3｜实现中**（2026-12-02）。实现已落地；Docker 规模档重建后 UAT **PASS**（[wse-r1](../qa/uat/suites/wiki-skill-enter-perf/runs/2026-12-02-cursor-wse-r1.md)，WSE-01–11）。≠ 功能合同收口；≠ 可上线。 |
 | REQ-0159 | REQ-0159 | [Spec](../specs/lucy-20261202-admin-usage-enter-perf-spec.md) · [Plan](../plans/lucy-20261202-admin-usage-enter-perf-plan.md) | [UAT-SUITE-ADMIN-USAGE-ENTER-PERF](../qa/uat/suites/admin-usage-enter-perf/suite.md) | [INDEX](../qa/uat/INDEX.md) | **S2**｜v1.0（2026-12-02）。定稿后实现已入镜像。UAT **FAIL**（[20261202-uep-r1](../qa/uat/suites/admin-usage-enter-perf/runs/20261202-uep-r1/report.md)：UEP-05 冷 miss 超预算）。≠ 功能合同收口；≠ 可上线。 |

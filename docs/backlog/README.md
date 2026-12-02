@@ -22,6 +22,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0165 | — | 需求 | P1（不入既有核心分母） | 授权摘要信息架构去重与渐进披露 | S2 | — | [正文](entries/REQ-0165-authorization-summary-ia-declutter.md) · [Spec](../specs/lucy-20261202-authorization-summary-ia-declutter-spec.md) · [Plan](../plans/lucy-20261202-authorization-summary-ia-declutter-plan.md)。v0.4，测试台 not_registered |
 | REQ-0163 | — | 事故修复 | P1（不入既有核心分母） | 角色选择器须翻页拉齐正式 Role | S3｜实现中 | — | [正文](entries/REQ-0163-admin-role-picker-paginate-all.md) · [Spec](../specs/lucy-20261202-admin-role-picker-paginate-all-spec.md) v1.0。委托人 2026-12-02「修正」＝开发授权。续 REQ-0145 选择器差集。≠ 功能合同收口；≠ 可上线 |
 | REQ-0161 | — | 需求 | P1（不入既有核心分母） | 系统正式 Role `lucy_config`（控制面接通层） | S2｜ | — | [正文](entries/REQ-0161-lucy-config-control-plane-role.md) · [Spec](../specs/lucy-20261202-lucy-config-control-plane-role-spec.md) v0.4 · [Plan](../plans/lucy-20261202-lucy-config-control-plane-role-plan.md) · [UAT](../qa/uat/suites/lucy-config-control-plane-role/suite.md)。方案 A，覆盖两项既有写工具、控制面凭据共同提交、角色复制和纯 MCP 问数回归。 |
 | REQ-0160 | — | 需求 | P1（不入既有核心分母） | 业务 Wiki／业务 Skill 进入性能 | S3｜实现中 | — | [正文](entries/REQ-0160-wiki-skill-enter-perf.md) · [Spec](../specs/lucy-20261202-wiki-skill-enter-perf-spec.md) v1.0 · [Plan](../plans/lucy-20261202-wiki-skill-enter-perf-plan.md) v1.0 · [UAT](../qa/uat/suites/wiki-skill-enter-perf/suite.md) **PASS**（[wse-r1](../qa/uat/suites/wiki-skill-enter-perf/runs/2026-12-02-cursor-wse-r1.md)）。实现已落地；规模档浏览器取证全绿。≠ 功能合同收口；≠ 可上线 |
