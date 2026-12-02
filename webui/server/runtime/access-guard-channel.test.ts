@@ -1,0 +1,105 @@
+import { chmod, mkdtemp, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createUdsIpcClient, createUdsIpcServer } from "../ipc/uds-provider.js";
+import {
+  ACCESS_GUARD_INSTALL, ACCESS_GUARD_PROCESS, ACCESS_GUARD_RELEASE, createAccessGuardHandlers
+} from "./access-guard-channel.js";
+import {
+  admissionAgainstGuard, activeNarrowingGuards, GUARD_SCHEMA_VERSION,
+  resetAuthorizationWriteLivenessForTests, type NarrowingGuard
+} from "./authorization-write-liveness.js";
+
+const dataPlaneEpoch = "proxy-fixture";
+type GuardOptions = Parameters<typeof createAccessGuardHandlers>[0];
+type DurableState = Awaited<ReturnType<GuardOptions["readDurableState"]>>;
+
+function guard(operationId: string, writerGeneration = 7): NarrowingGuard {
+  return {
+    operationId, writerGeneration, schemaVersion: GUARD_SCHEMA_VERSION, versionRef: "before", policyRef: "after",
+    affected: [], effect: "revoke", revokedSubjects: ["affected"]
+  };
+}
+
+async function withPeer(
+  options: Pick<GuardOptions, "readDurableState" | "canReleaseCommitted">,
+  run: (client: ReturnType<typeof createUdsIpcClient>) => Promise<void>
+) {
+  const dir = await mkdtemp("/tmp/lucy-guard-");
+  await chmod(dir, 0o700);
+  const socketPath = join(dir, "proxy.sock");
+  try {
+    const server = await createUdsIpcServer({ socketPath, handlers: createAccessGuardHandlers({ dataPlaneEpoch, ...options }) });
+    try {
+      await run(createUdsIpcClient({ socketPath }));
+    } finally {
+      await server.close();
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+afterEach(resetAuthorizationWriteLivenessForTests);
+
+describe("access guard channel over Unix Domain Socket", () => {
+  it("activates an exact durable guard with process correlation while allowing unrelated Agents", async () => {
+    const expected = guard("guard-1");
+    const readDurableState = vi.fn(async (): Promise<DurableState> => ({ state: "pending", guard: expected }));
+    const canReleaseCommitted = vi.fn(() => false);
+    await withPeer({ readDurableState, canReleaseCommitted }, async (client) => {
+      await expect(client.call(ACCESS_GUARD_PROCESS)).resolves.toEqual({ dataPlaneEpoch });
+      const request = { dataPlaneEpoch, guard: expected };
+      await expect(client.call(ACCESS_GUARD_INSTALL, { ...request, dataPlaneEpoch: "retired" })).rejects.toMatchObject({
+        code: "ACCESS_GUARD_SYNC_UNAVAILABLE"
+      });
+      await expect(client.call(ACCESS_GUARD_INSTALL, { ...request, guard: { ...expected, revokedSubjects: ["other"] } }))
+        .rejects.toMatchObject({ code: "ACCESS_GUARD_SYNC_UNAVAILABLE" });
+      expect(activeNarrowingGuards()).toEqual([]);
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        await expect(client.call(ACCESS_GUARD_INSTALL, request)).resolves.toEqual({
+          status: "installed", dataPlaneEpoch, operationId: expected.operationId, writerGeneration: expected.writerGeneration
+        });
+        expect(activeNarrowingGuards()).toHaveLength(1);
+      }
+      const [active] = activeNarrowingGuards();
+      expect(admissionAgainstGuard(active, "affected", "", [])).toBe("revoke");
+      expect(admissionAgainstGuard(active, "unrelated", "", [])).toBe("allow");
+      expect(canReleaseCommitted).not.toHaveBeenCalled();
+    });
+  });
+
+  it("releases only the exact operation after a durable outcome and retains other guards", async () => {
+    const first = guard("guard-1");
+    const other = guard("guard-2");
+    const authority = new Map<string, DurableState>([
+      [first.operationId, { state: "pending", guard: first }],
+      [other.operationId, { state: "pending", guard: other }]
+    ]);
+    const readDurableState: GuardOptions["readDurableState"] = async (key) => authority.get(key.operationId) ?? null;
+    let drained = false;
+    const canReleaseCommitted = vi.fn(() => drained);
+    await withPeer({ readDurableState, canReleaseCommitted }, async (client) => {
+      await client.call(ACCESS_GUARD_INSTALL, { dataPlaneEpoch, guard: first });
+      await client.call(ACCESS_GUARD_INSTALL, { dataPlaneEpoch, guard: other });
+      const release = { dataPlaneEpoch, operationId: first.operationId, writerGeneration: first.writerGeneration };
+      await expect(client.call(ACCESS_GUARD_RELEASE, release)).rejects.toMatchObject({ code: "ACCESS_GUARD_SYNC_UNAVAILABLE" });
+      authority.set(first.operationId, { state: "committed_and_drained", identity: first, policyRev: 10 });
+      await expect(client.call(ACCESS_GUARD_RELEASE, release)).rejects.toMatchObject({ code: "ACCESS_GUARD_SYNC_UNAVAILABLE" });
+      expect(activeNarrowingGuards()).toHaveLength(2);
+      drained = true;
+      await expect(client.call(ACCESS_GUARD_RELEASE, { ...release, writerGeneration: 99 }))
+        .rejects.toMatchObject({ code: "ACCESS_GUARD_SYNC_UNAVAILABLE" });
+      await expect(client.call(ACCESS_GUARD_RELEASE, release)).resolves.toEqual({ status: "released", ...release });
+      await expect(client.call(ACCESS_GUARD_RELEASE, release)).resolves.toEqual({ status: "released", ...release });
+      await expect(client.call(ACCESS_GUARD_INSTALL, { dataPlaneEpoch, guard: first }))
+        .rejects.toMatchObject({ code: "ACCESS_GUARD_SYNC_UNAVAILABLE" });
+      expect(activeNarrowingGuards()).toEqual([other]);
+      authority.set(other.operationId, { state: "not_committed", identity: other });
+      await expect(client.call(ACCESS_GUARD_RELEASE, {
+        dataPlaneEpoch, operationId: other.operationId, writerGeneration: other.writerGeneration
+      })).resolves.toMatchObject({ status: "released" });
+      expect(activeNarrowingGuards()).toEqual([]);
+    });
+  });
+});
