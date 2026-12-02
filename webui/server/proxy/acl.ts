@@ -1512,6 +1512,75 @@ function commitRolePolicyIndex(
   return Object.freeze(merged) as RolePolicyIndex;
 }
 
+/**
+ * REQ-0171 T02b.1（Spec §2 `AgentMetaIndex` 第一片）— 按 Agent 的每代轻量元数据索引。
+ *
+ * 事实源是同一代 `config.users`：首个匹配 id 生效（与既有 `users.find` 同语义）；
+ * `enabled` 保持「仅 `enabled === false` 为禁用」的既有口径；角色集合沿用
+ * `resolveRoleIds` 的归一化结果／错误；旧式 `allow` 读授权与原始 `constraints` 按
+ * 引用持有（同一代配置内不会产生陈旧派生别名）。Token 哈希仅按 `UserToken.hash`
+ * 的类型形状登记字符串引用，本切片不消费。
+ *
+ * 索引只是每代配置的运行时结构：不改公开 API、不写 YAML／快照水合线格式；
+ * `byUserId` 预物化与撤销的既有行为不变，迁移属于后续切片。
+ */
+type AgentMetaRoleSet =
+  | Readonly<{ ok: true; roleIds: readonly string[] }>
+  | Readonly<{ ok: false; reason: string }>;
+
+type AgentMetaIndexEntry = Readonly<{
+  userId: string;
+  /** Exact current semantics: disabled iff `enabled === false`. */
+  enabled: boolean;
+  /** Existing `resolveRoleIds` outcome, computed once at index build. */
+  roleSet: AgentMetaRoleSet;
+  /** Legacy read grant: raw `user.allow` reference, as configured. */
+  allow: AccessConfig["users"][number]["allow"];
+  /** Mirrors `hasOwnProperty(user, "constraints")`; `constraints` is the raw value. */
+  hasConstraints: boolean;
+  constraints: unknown;
+  /** Token hash references (type-consulted only); not consumed in this slice. */
+  tokenHashes: readonly string[];
+  /** 首个匹配 id 的配置记录本体；仍是编译输入（如 `allowedConnections`）的唯一来源。 */
+  user: AccessConfig["users"][number];
+}>;
+type AgentMetaIndex = ReadonlyMap<string, AgentMetaIndexEntry>;
+
+const EMPTY_AGENT_META_INDEX: AgentMetaIndex = Object.freeze(
+  new Map<string, AgentMetaIndexEntry>()
+) as AgentMetaIndex;
+
+function buildAgentMeta(user: AccessConfig["users"][number]): AgentMetaIndexEntry {
+  const roleSet = resolveRoleIds(user);
+  return Object.freeze({
+    userId: user.id,
+    enabled: user.enabled !== false,
+    roleSet: roleSet.ok
+      ? Object.freeze({ ok: true as const, roleIds: Object.freeze([...roleSet.roleIds]) })
+      : Object.freeze({ ok: false as const, reason: roleSet.reason }),
+    allow: user.allow,
+    hasConstraints: Object.hasOwn(user, "constraints"),
+    constraints: (user as { constraints?: unknown }).constraints,
+    tokenHashes: Object.freeze(
+      (Array.isArray(user.tokens) ? user.tokens : [])
+        .map((token) => (token && typeof token.hash === "string" ? token.hash : undefined))
+        .filter((hash): hash is string => typeof hash === "string")
+    ),
+    user
+  });
+}
+
+/** 构建属于本次策略提交的索引，保留同一 ID 首次出现的配置。 */
+function createAgentMetaIndex(config: AccessConfig): AgentMetaIndex {
+  const index = new Map<string, AgentMetaIndexEntry>();
+  for (const user of config.users) {
+    if (user?.id && !index.has(user.id)) {
+      index.set(user.id, buildAgentMeta(user));
+    }
+  }
+  return index;
+}
+
 type CompileSliceTracker = {
   sessionStartedMs: number;
   sliceStartedMs: number;
@@ -1650,6 +1719,11 @@ export function policyRoleCompileInvocationsForTests(): number {
 /** REQ-0171 T02 test hook — 当前已提交的按角色不可变编译索引。 */
 export function policyRoleIndexForTests(): RolePolicyIndex | null {
   return effectivePolicyRef ? new Map(effectivePolicyRef.roleIndex) : null;
+}
+
+/** REQ-0171 T02b.1 test hook — 当前已提交的按 Agent 轻量元数据索引。 */
+export function policyAgentIndexForTests(): AgentMetaIndex | null {
+  return effectivePolicyRef ? new Map(effectivePolicyRef.agentIndex) : null;
 }
 
 /** REQ-0143 test hook — bounded wait when the listener is up but policy is not confirmed yet. */
@@ -2028,11 +2102,19 @@ async function resolveEffectivePermissions(
     candidateOperationId?: string;
     verifyPreparedDependencies?: boolean;
     enabledTablesDigest?: string;
+    /**
+     * REQ-0171 T02b.1 — 调用方提供的 `AgentMetaIndex` 为权威主体查询；
+     * 独立预览省略时仅从传入的 `config` 计算被请求的主体。
+     */
+    agentIndex?: AgentMetaIndex;
   } = {}
 ): Promise<RoleResolutionResult> {
-  const user = config.users.find((u) => u.id === identity.userId);
+  const previewUser = options.agentIndex ? undefined : config.users.find((user) => user.id === identity.userId);
+  const selected = options.agentIndex
+    ? options.agentIndex.get(identity.userId)
+    : previewUser && buildAgentMeta(previewUser);
   const { contentRoot, contentRootSource } = await buildContentRootDiagnostic();
-  if (!user) {
+  if (!selected) {
     return {
       ok: false,
       reason: "tool_forbidden",
@@ -2045,7 +2127,7 @@ async function resolveEffectivePermissions(
       }
     };
   }
-  if (user.enabled === false) {
+  if (!selected.enabled) {
     return {
       ok: false,
       reason: "agent_disabled",
@@ -2058,6 +2140,7 @@ async function resolveEffectivePermissions(
       }
     };
   }
+  const user = selected.user;
   const state = options.sourceMap ?? await loadSourceMap({ fresh: options.freshSourceMap ?? true });
   const sourceMapVersion = state.version;
   const sourceMapConnectionIds = uniqueSorted([...state.forward.values()].map((entry) => entry.connectionId));
@@ -2076,20 +2159,20 @@ async function resolveEffectivePermissions(
       diagnostic: baseDiagnostic
     };
   }
-  const roleSet = resolveRoleIds(user);
+  const roleSet = selected.roleSet;
   if (!roleSet.ok) {
     return { ok: false, reason: roleSet.reason, diagnostic: baseDiagnostic };
   }
 
   if (roleSet.roleIds.length === 0) {
-    if (Object.prototype.hasOwnProperty.call(user, "constraints")) {
+    if (selected.hasConstraints) {
       // Spec 100: constraints require DataPlane capability sources from Role Set.
       return { ok: false, reason: "constraints_source_not_in_capability", diagnostic: baseDiagnostic };
     }
-    const tools = configList(user.allow?.tools, []).filter(
+    const tools = configList(selected.allow?.tools, []).filter(
       (tool) => tool === "*" || !absoluteDenyOrUnclassifiedReason(tool)
     );
-    const tables = configList(user.allow?.tables, [], { normalize: true });
+    const tables = configList(selected.allow?.tables, [], { normalize: true });
     const connections = allowedConnections(user);
     const grantedSources = isWildcardList(tables) ? [] : sourcesForTables(tables, state);
     // Legacy single allow block: capabilities are the same cartesian the table allowlist already implied.
@@ -2194,9 +2277,9 @@ async function resolveEffectivePermissions(
     rowGrant: capability.rowGrant
   }));
 
-  if (Object.prototype.hasOwnProperty.call(user, "constraints")) {
+  if (selected.hasConstraints) {
     const compiledConstraints = await compileAgentConstraints(
-      (user as { constraints?: unknown }).constraints,
+      selected.constraints,
       capabilityRefs
     );
     if (!compiledConstraints.ok) {
@@ -2280,7 +2363,7 @@ async function resolveEffectivePermissions(
   return {
     ok: true,
     permissions: makePermissions({
-      roleIds: roleSet.roleIds,
+      roleIds: [...roleSet.roleIds],
       tools,
       tables,
       connections,
@@ -2772,7 +2855,10 @@ export async function effectivePermissions(identity: Identity): Promise<RoleReso
   const cached = runtime.byUserId.get(identity.userId);
   if (cached) return cached;
   const policy = aclPolicy(runtime.config);
-  return resolveEffectivePermissions(identity, runtime.config, policy, { sourceMap: runtime.sourceMap });
+  return resolveEffectivePermissions(identity, runtime.config, policy, {
+    sourceMap: runtime.sourceMap,
+    agentIndex: runtime.agentIndex
+  });
 }
 
 export async function permissionSnapshot(identity: Identity): Promise<{
@@ -3286,6 +3372,8 @@ interface EffectivePolicySnapshot {
   byUserId: Map<string, RoleResolutionResult>;
   /** REQ-0171 T02 — 已提交的按角色不可变编译索引（Spec §2 `RolePolicyIndex` 第一片）。 */
   roleIndex: RolePolicyIndex;
+  /** REQ-0171 T02b.1 — 已提交的按 Agent 轻量元数据索引（Spec §2 `AgentMetaIndex` 第一片）。 */
+  agentIndex: AgentMetaIndex;
   /** Spec 131 — expandable Roles (v1 prefix / catalog_bound): canonical source keys at last commit. */
   expandableScopeSourceKeys: Map<string, Set<string>>;
 }
@@ -3397,14 +3485,14 @@ export function policyRuntimeHasCompiledAgent(agentId: string): boolean {
 export async function compileAgentForLazyWarmup(agentId: string): Promise<"compiled" | "unknown_agent"> {
   const runtime = await ensurePolicyRuntime();
   if (runtime.degradedGlobal) throw new Error("policy_degraded_global");
-  if (!runtime.config.users.some((user) => user?.id === agentId)) return "unknown_agent";
+  if (!runtime.agentIndex.has(agentId)) return "unknown_agent";
   if (runtime.byUserId.has(agentId)) return "compiled";
   const policy = aclPolicy(runtime.config);
   const resolved = await resolveEffectivePermissions(
     { userId: agentId, tokenLabel: "policy-compile", tokenHashPrefix: "policy-compile" },
     runtime.config,
     policy,
-    { sourceMap: runtime.sourceMap }
+    { sourceMap: runtime.sourceMap, agentIndex: runtime.agentIndex }
   );
   runtime.byUserId.set(agentId, resolved);
   if (!resolved.ok && (
@@ -3641,6 +3729,7 @@ async function hydratePolicyRuntimeFromSnapshot(
     sourceMap: context.state,
     byUserId,
     roleIndex: EMPTY_ROLE_POLICY_INDEX,
+    agentIndex: createAgentMetaIndex(context.config),
     expandableScopeSourceKeys: context.expandableScopeKeys
   };
   if (degradedAgents.size > 0) {
@@ -3700,6 +3789,7 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
       sourceMap: previous?.sourceMap ?? emptySourceMapState(Date.now()),
       byUserId: previous?.byUserId ?? new Map(),
       roleIndex: previous?.roleIndex ?? EMPTY_ROLE_POLICY_INDEX,
+      agentIndex: previous?.agentIndex ?? EMPTY_AGENT_META_INDEX,
       expandableScopeSourceKeys: previous?.expandableScopeSourceKeys ?? new Map()
     };
     const wasDegraded = Boolean(previous?.degradedGlobal);
@@ -3748,6 +3838,7 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
       sourceMap: previous?.sourceMap ?? emptySourceMapState(Date.now()),
       byUserId: previous?.byUserId ?? new Map(),
       roleIndex: previous?.roleIndex ?? EMPTY_ROLE_POLICY_INDEX,
+      agentIndex: previous?.agentIndex ?? EMPTY_AGENT_META_INDEX,
       expandableScopeSourceKeys: previous?.expandableScopeSourceKeys ?? new Map()
     };
     effectivePolicyRef = recoveryDegraded;
@@ -3877,6 +3968,7 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
   // REQ-0171 T02 — 以「上一已提交角色索引」为种子的本趟编译 memo 取代手建空 memo：
   // 未变更的归一化角色（指纹一致）跨提交按引用复用，仍保持单趟内同角色只编一次。
   // 指纹闸既保证安全，也让降级快照携带的索引条目仅在内容相容时才命中。
+  const agentIndex = createAgentMetaIndex(config);
   const roleIndexSeed = previous?.roleIndex ?? EMPTY_ROLE_POLICY_INDEX;
   const roleIndexPass = createSeededRoleCompileMemo(roleIndexSeed);
   const roleCompileMemo = roleIndexPass.memo;
@@ -3903,6 +3995,7 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
       }
       const resolved = await resolveEffectivePermissions(previewIdentity(user.id), config, policy, {
         sourceMap: state,
+        agentIndex,
         enabledTables: enabledByConnection,
         enabledTablesDigest,
         roleCompileMemo,
@@ -3953,6 +4046,7 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
     sourceMap: state,
     byUserId,
     roleIndex: commitRolePolicyIndex(roleIndexSeed, roleIndexPass.touched, config),
+    agentIndex,
     expandableScopeSourceKeys: expandableScopeKeys
   };
   if (staged) await staged.beforePublish(policyRuntimeStatus(nextPolicy));

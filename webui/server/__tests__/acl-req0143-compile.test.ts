@@ -247,3 +247,112 @@ describe("REQ-0171 T02 committed immutable role policy index", () => {
     expect(acl.policyRoleCompileInvocationsForTests()).toBe(1);
   });
 });
+
+describe("REQ-0171 T02b.1 committed agent meta index", () => {
+  it("indexes per-generation metadata with exact enabled and first-match semantics", async () => {
+    projectRoot = await makeProject(accessYaml(`  - id: disabled_agent
+    name: Disabled
+    enabled: false
+    role: shared
+    tokens: []
+  - id: reader
+    name: Reader
+    enabled: true
+    role: shared
+    tokens:
+      - hash: "sha256:deadbeef"
+        label: default
+  - id: dup
+    name: First
+    enabled: false
+    role: shared
+    tokens: []
+  - id: dup
+    name: Second
+    enabled: true
+    role: shared
+    tokens: []`));
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    const acl = await loadAcl();
+    await acl.commitEffectivePolicy();
+
+    const index = acl.policyAgentIndexForTests();
+    expect(index?.size).toBe(3);
+    const disabledEntry = index?.get("disabled_agent");
+    expect(Object.isFrozen(disabledEntry)).toBe(true);
+    expect(disabledEntry?.enabled).toBe(false);
+    expect(disabledEntry?.roleSet).toMatchObject({ ok: true, roleIds: ["shared"] });
+
+    const denied = await acl.effectivePermissions({ userId: "disabled_agent", tokenLabel: "t", tokenHashPrefix: "t" });
+    expect(denied.ok).toBe(false);
+    if (!denied.ok) expect(denied.reason).toBe("agent_disabled");
+
+    const readerEntry = index?.get("reader");
+    expect(readerEntry?.enabled).toBe(true);
+    expect(readerEntry?.tokenHashes).toEqual(["sha256:deadbeef"]);
+
+    // 首个匹配 id 生效（与既有 `users.find` 同语义）：重复条目不覆盖。
+    expect(index?.get("dup")?.enabled).toBe(false);
+    expect(index?.get("dup")?.user.name).toBe("First");
+
+    // admission 兜底（byUserId 未命中）与懒编译门禁都走同一份已提交索引。
+    const unknown = await acl.effectivePermissions({ userId: "ghost", tokenLabel: "t", tokenHashPrefix: "t" });
+    expect(unknown.ok).toBe(false);
+    if (!unknown.ok) expect(unknown.reason).toBe("tool_forbidden");
+    expect(await acl.compileAgentForLazyWarmup("ghost")).toBe("unknown_agent");
+  });
+
+  it("keeps invalid role-set resolution identical through the index", async () => {
+    projectRoot = await makeProject(accessYaml(`  - id: bad_roles
+    name: Bad Roles
+    enabled: true
+    role: shared
+    roles:
+      - shared
+    tokens: []`));
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    const acl = await loadAcl();
+    const status = await acl.commitEffectivePolicy();
+
+    const entry = acl.policyAgentIndexForTests()?.get("bad_roles");
+    expect(entry?.roleSet).toMatchObject({ ok: false, reason: "role_resolution_failed:role_and_roles" });
+
+    const resolved = await acl.effectivePermissions({ userId: "bad_roles", tokenLabel: "t", tokenHashPrefix: "t" });
+    expect(resolved.ok).toBe(false);
+    if (!resolved.ok) expect(resolved.reason).toBe("role_resolution_failed:role_and_roles");
+    expect(status.degradedAgents).toContain("bad_roles");
+  });
+
+  it("rebuilds the index per generation with the same 50 → 500 role compile result", async () => {
+    const agentsYaml = (count: number) => Array.from({ length: count }, (_, index) => `  - id: agent_${index}
+    name: Agent ${index}
+    enabled: true
+    role: shared
+    tokens: []`).join("\n");
+    projectRoot = await makeProject(accessYaml(agentsYaml(50)));
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    const acl = await loadAcl();
+    await acl.commitEffectivePolicy();
+    expect(acl.policyRoleCompileInvocationsForTests()).toBe(1);
+    const firstIndex = acl.policyAgentIndexForTests();
+    expect(firstIndex?.size).toBe(50);
+
+    // 与 T02 相同的 50 → 500 结果：角色块逐字不变 → 指纹命中，整趟零次角色编译；
+    // 主体索引随新代次重建（按引用持有所选 user 本体，非陈旧派生别名）。
+    await writeFile(
+      path.join(projectRoot, "webui", "config", "access.yaml"),
+      accessYaml(agentsYaml(500)),
+      "utf8"
+    );
+    await acl.commitEffectivePolicy();
+    expect(acl.policyRoleCompileInvocationsForTests()).toBe(0);
+    const secondIndex = acl.policyAgentIndexForTests();
+    expect(secondIndex).not.toBe(firstIndex);
+    expect(secondIndex?.size).toBe(500);
+    const entry = secondIndex?.get("agent_499");
+    expect(Object.isFrozen(entry)).toBe(true);
+    expect(entry?.enabled).toBe(true);
+    expect(entry?.roleSet).toMatchObject({ ok: true, roleIds: ["shared"] });
+    expect(acl.policyRuntimeByUserIdForTests()?.get("agent_499")?.ok).toBe(true);
+  });
+});
