@@ -13,6 +13,7 @@
  *  2. **分母不可证明时不填 0。** `enabledTableCount` 为 `null` 时写「启用表总数暂不可用」，
  *     不写 0，也不写百分比。
  */
+import { StatusPill } from "../ui";
 import type { AuthorizationSummary } from "./AuthorizationTypes";
 
 /** 中文口径 → 内部原因码。未知原因码原样显示，不吞掉。 */
@@ -37,12 +38,11 @@ export function AuthorizationHeadline({ summary }: { summary: AuthorizationSumma
   return (
     <div className="grid gap-2" data-testid="authorization-headline">
       {summaryContext.candidateOnly ? (
-        <p
-          className="rounded border border-amber-300 bg-amber-50 px-2 py-1 text-[13px] text-amber-900"
-          data-testid="authorization-candidate-notice"
-        >
-          候选预览，尚未生效。该摘要来自内存中的草稿，未写入配置。
-        </p>
+        <div data-testid="authorization-candidate-notice">
+          <StatusPill tone="warning" variant="soft" size="sm">
+            候选预览，尚未生效。该摘要来自内存中的草稿，未写入配置。
+          </StatusPill>
+        </div>
       ) : null}
 
       {unavailable ? (
@@ -87,7 +87,7 @@ export function AuthorizationHeadline({ summary }: { summary: AuthorizationSumma
 
       {partial ? (
         <div
-          className="rounded border border-amber-300 bg-amber-50 px-2 py-1 text-[13px] text-amber-900"
+          className="rounded border border-warning-strong bg-warning-soft px-2 py-1 text-[13px] text-warning-strong"
           data-testid="authorization-partial-notice"
         >
           <p>部分角色解析失败，以下是已解析集合，不等于完整授权。</p>

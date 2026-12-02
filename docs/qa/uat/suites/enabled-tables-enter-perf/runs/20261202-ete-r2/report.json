@@ -1,0 +1,139 @@
+{
+  "suite": "UAT-SUITE-ENABLED-TABLES-ENTER-PERF",
+  "runId": "20261202-ete-r2",
+  "method": {
+    "cold": "leave overview → wait TTL≥65s（RQ 无订阅）→ digest touch → SPA 进入；强制 miss＝TTL(口径3)+digest(口径2)",
+    "warm": "SPA leave/re-enter within staleTime",
+    "note": "避免在启用表页上挂订阅干等 TTL（实测可能导致仍 0×/tables）"
+  },
+  "web": "http://127.0.0.1:55176",
+  "startedAt": "2026-12-02T02:11:17.100Z",
+  "cases": {
+    "warm": {
+      "wallsMs": [
+        280,
+        283,
+        283,
+        277,
+        280
+      ],
+      "apiPerEnterCounts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "stats": {
+        "n": 5,
+        "min": 277,
+        "max": 283,
+        "avg": 281,
+        "p50": 280,
+        "p90": 283
+      },
+      "pathB": true,
+      "pass": true
+    },
+    "ETE-05": {
+      "forceMiss": "ttl_expire_on_overview (≥65s) + digest_mtime_touch; SPA default enter",
+      "networkSettlesMs": [
+        0,
+        404,
+        335,
+        448,
+        172,
+        452
+      ],
+      "browserWallsMs": [
+        361,
+        740,
+        710,
+        837,
+        749,
+        793
+      ],
+      "readyMs": [
+        209,
+        184,
+        153,
+        193,
+        275,
+        154
+      ],
+      "apiPerEnterCounts": [
+        0,
+        13,
+        13,
+        13,
+        13,
+        13
+      ],
+      "networkStats": {
+        "n": 6,
+        "min": 0,
+        "max": 452,
+        "avg": 302,
+        "p50": 335,
+        "p90": 448
+      },
+      "browserStats": {
+        "n": 6,
+        "min": 361,
+        "max": 837,
+        "avg": 698,
+        "p50": 740,
+        "p90": 793
+      },
+      "diskScansInWindowApprox": 231,
+      "pass": true,
+      "authoritative": {
+        "droppedTrialIndexes": [
+          0
+        ],
+        "dropReason": "第0次 SPA 进入 0×/tables（前端未 miss）；按 Spec「可去掉一次」剔除后取连续≥5 次有效强制 miss",
+        "networkSettlesMs": [
+          404,
+          335,
+          448,
+          172,
+          452
+        ],
+        "browserWallsMs": [
+          740,
+          710,
+          837,
+          749,
+          793
+        ],
+        "apiPerEnterCounts": [
+          13,
+          13,
+          13,
+          13,
+          13
+        ],
+        "networkStats": {
+          "n": 5,
+          "min": 172,
+          "max": 452,
+          "avg": 362,
+          "p50": 404,
+          "p90": 448
+        },
+        "browserStats": {
+          "n": 5,
+          "min": 710,
+          "max": 837,
+          "avg": 766,
+          "p50": 749,
+          "p90": 793
+        },
+        "pass": true
+      }
+    }
+  },
+  "finishedAt": "2026-12-02T02:18:11.303Z",
+  "suiteVerdict": "PASS",
+  "suiteNote": "r2 复测覆盖 warm + ETE-05；ETE-01..04/06..08 沿用 ete-r1 PASS"
+}

@@ -281,10 +281,18 @@ ${BASE_ROLE_TOOLS}`,
     const { authorizeAndRewrite } = await loadAcl();
     const args = { connectionId: "warehouse", sourceName: "fin_ledger" };
 
-    for (const tool of ["lucy_read_source", "lucy_freshness", "entity_details", "sl_validate"] as const) {
+    for (const tool of ["lucy_read_source", "lucy_freshness"] as const) {
       await expect(authorizeAndRewrite(identity("scoped_agent"), tool, args)).resolves.toEqual({
         allowed: false,
         reason: "row_policy_requires_wrapped_tool"
+      });
+    }
+    // REQ-0147 — 行权限 scoped 即最终行权限不是不限制：entity_details／sl_validate
+    // 在行策略判定之前就被全库清单门禁拒绝。
+    for (const tool of ["entity_details", "sl_validate"] as const) {
+      await expect(authorizeAndRewrite(identity("scoped_agent"), tool, args)).resolves.toEqual({
+        allowed: false,
+        reason: "unscoped_metadata_requires_full_inventory"
       });
     }
   });
@@ -536,10 +544,17 @@ describe("AC-SEC-ROW / BYPASS", () => {
     process.env.LUCY_CONTENT_ROOT = ".";
     const { authorizeAndRewrite } = await loadAcl();
     const args = { connectionId: "warehouse", sourceName: "fin_ledger" };
-    for (const tool of ["lucy_read_source", "entity_details", "sl_validate", "lucy_freshness"] as const) {
+    for (const tool of ["lucy_read_source", "lucy_freshness"] as const) {
       await expect(authorizeAndRewrite(identity("scoped_agent"), tool, args)).resolves.toEqual({
         allowed: false,
         reason: "row_policy_requires_wrapped_tool"
+      });
+    }
+    // REQ-0147 — 未过全库清单时 entity_details／sl_validate 先被全库清单门禁拒绝。
+    for (const tool of ["entity_details", "sl_validate"] as const) {
+      await expect(authorizeAndRewrite(identity("scoped_agent"), tool, args)).resolves.toEqual({
+        allowed: false,
+        reason: "unscoped_metadata_requires_full_inventory"
       });
     }
   });

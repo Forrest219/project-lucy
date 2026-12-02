@@ -8,7 +8,17 @@ import { RenewTokenDialog } from "../../components/admin/RenewTokenDialog";
 import { DiffViewer } from "../../components/DiffViewer";
 import { PageHeader } from "../../components/PageHeader";
 import { PolicyDegradeNotice } from "../../components/PolicyDegradeBanner";
+import {
+  AsyncRegion,
+  Button,
+  ConfirmDialog,
+  ModalDialog,
+  requestConfirm,
+  StatusPill
+} from "../../components/ui";
 import { apiGet, apiPatch, apiDelete, ApiError, userFacingApiErrorMessage } from "../../lib/apiClient";
+import { adminAssignableRolesQueryOptions } from "../../lib/adminGovernanceListQueries";
+import { formatListLoadError } from "../../lib/displayQueryOptions";
 import { copyTextWithToast } from "../../lib/clipboard";
 import type {
   AccessWriteAck,
@@ -56,7 +66,6 @@ type PatchDryRunResponse = {
 };
 type DiffPreview = PatchDryRunResponse & { patch: AgentPatch; racs?: RacsPreviewBinding };
 type PatchSaveResponse = AccessWriteAck & { agent: Agent };
-type RolesResponse = { roles: Role[] };
 
 /** Spec 100 TypedScalar — form keeps JSON scalar types; never trim/case-fold values. */
 type ConstraintScalar = string | number | boolean;
@@ -420,10 +429,14 @@ export function AgentDetail() {
     queryFn: () => apiGet<AgentDetailResponse>(`/api/admin/agents/${userId}`)
   });
 
-  const { data: rolesData } = useQuery({
-    queryKey: ["admin", "roles", "formal"],
-    queryFn: () => apiGet<RolesResponse>("/api/admin/roles?includeTemplates=false")
-  });
+  const {
+    data: rolesData,
+    isPending: rolesPending,
+    isFetching: rolesFetching,
+    isError: rolesError,
+    error: rolesQueryError,
+    refetch: refetchRoles
+  } = useQuery(adminAssignableRolesQueryOptions(false));
 
   const [editName, setEditName] = useState<string | null>(null);
   const [editNote, setEditNote] = useState<string | null>(null);
@@ -500,7 +513,7 @@ export function AgentDetail() {
   function updateEditEnabled(value: boolean) {
     if (!editBaselineRef.current && data) editBaselineRef.current = data;
     clearStaleDiffPreview();
-    setEditEnabled(value);
+    setEditEnabled(value === editingAgent?.enabled ? null : value);
   }
 
   function updateEditRoles(value: string[]) {
@@ -709,7 +722,6 @@ export function AgentDetail() {
   const deleteMutation = useMutation({
     mutationFn: async () => {
       const preview = await apiDelete<{ baseObjectVersion?: string; previewToken?: string; compileInputsDigest?: string }>(`/api/admin/agents/${userId}`, { dryRun: true });
-      if (!window.confirm(`确认删除 Agent ${userId}？其凭据将被撤销。`)) return null;
       const binding = extractRacsPreviewBinding(preview);
       const operationId = binding ? newRolesAgentOperationId() : undefined;
       if (operationId) { writeInflightOperationIdRef.current = operationId; writeKindRef.current = "delete"; }
@@ -752,18 +764,41 @@ export function AgentDetail() {
     onError: (err: Error) => toast.error(err.message)
   });
 
-  function handleDelete() {
+  async function handleDelete() {
+    const ok = await requestConfirm({
+      title: "确认删除 Agent",
+      description: `确认删除 Agent ${userId}？其凭据将被撤销。`,
+      impactItems: [`将删除 Agent ${userId}`, "其凭据将被撤销"],
+      confirmLabel: `确认删除 ${userId}`,
+      tone: "danger"
+    });
+    if (!ok) return;
     deleteMutation.mutate();
   }
 
-  function handleRevokeToken(label: string) {
-    if (!confirm(`确定要撤销 token "${label}" 吗？`)) return;
+  async function handleRevokeToken(label: string) {
+    const ok = await requestConfirm({
+      title: "确认撤销 Token",
+      description: `确定要撤销 token "${label}" 吗？`,
+      impactItems: [`将撤销 Token「${label}」`, "新请求将立即拒绝"],
+      confirmLabel: `确认撤销 ${label}`,
+      tone: "danger"
+    });
+    if (!ok) return;
     revokeTokenMutation.mutate(label);
   }
 
-  function handleBulkRevoke() {
+  async function handleBulkRevoke() {
     if (selectedTokenLabels.length === 0) return;
-    if (!confirm(`确定要撤销选中的 ${selectedTokenLabels.length} 个 Token 吗？`)) return;
+    const count = selectedTokenLabels.length;
+    const ok = await requestConfirm({
+      title: "确认批量撤销 Token",
+      description: `确定要撤销选中的 ${count} 个 Token 吗？`,
+      impactItems: [`将撤销 ${count} 个 Token`, "新请求将立即拒绝"],
+      confirmLabel: `确认撤销 ${count} 个 Token`,
+      tone: "danger"
+    });
+    if (!ok) return;
     bulkRevokeMutation.mutate(selectedTokenLabels);
   }
 
@@ -781,16 +816,17 @@ export function AgentDetail() {
 
   function handleSave() {
     if (!agent) return;
+    if (!canSavePatch) {
+      if (!rolesReady) toast.error("请先完成角色列表读取，再保存此改动。");
+      else toast.error(selectedRoleIds.length === 0 ? "至少选择 1 个角色" : "所选角色待修复，不能保存");
+      return;
+    }
     const constraintError = constraintRowsSaveError(agent);
     if (constraintError) {
       toast.error(constraintError);
       return;
     }
     const patch = buildPatch();
-    if (!rolesOk) {
-      toast.error(selectedRoleIds.length === 0 ? "至少选择 1 个角色" : "所选角色待修复，不能保存");
-      return;
-    }
     if (Object.keys(patch).length === 0) {
       toast.message("没有可保存的修改");
       return;
@@ -803,7 +839,7 @@ export function AgentDetail() {
   }
 
   function handleViewDiff() {
-    if (!agent) return;
+    if (!agent || !canSavePatch) return;
     const constraintError = constraintRowsSaveError(agent);
     if (constraintError) {
       toast.error(constraintError);
@@ -859,36 +895,37 @@ export function AgentDetail() {
     return () => document.removeEventListener("click", onCapture, true);
   }, [hasEdits, userId, pendingOperation]);
 
+  const formalRoleOptions = (rolesData?.roles ?? []).filter((role) => role.source !== "template");
+  const savedRoleIds = agent ? agentRoleIds(agent) : [];
+  const selectedRoleIds = editRoles ?? savedRoleIds;
+  const allowEmptyRoles = Boolean(agent?.allow) && savedRoleIds.length === 0 && !agent?.roleResolutionError;
+  const rolesLoading = rolesPending || (rolesError && rolesFetching);
+  const rolesReady = !rolesLoading && !rolesError && rolesData !== undefined;
+  const roleSelectionValid = roleSelectionSavable(selectedRoleIds, formalRoleOptions, allowEmptyRoles);
+  const metadataOnly = (editName !== null || editNote !== null)
+    && editEnabled === null && editRoles === null && !constraintsDirty;
+  const unchangedRoleConflict = Boolean(agent?.roleResolutionError) && editRoles === null;
+  const canSavePatch = !unchangedRoleConflict && (rolesReady
+    ? roleSelectionValid
+    : metadataOnly && (rolesData === undefined || roleSelectionValid));
+
   // Cmd+S / Ctrl+S mirrors the sticky-bar save action (low-risk one-step or role confirm).
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (!(e.metaKey || e.ctrlKey)) return;
       if (e.key.toLowerCase() !== "s") return;
-      if (!agent) return;
-      if (
-        editName === null
-        && editNote === null
-        && editEnabled === null
-        && editRoles === null
-        && editConstraints === null
-      ) return;
+      if (!agent || !hasEdits) return;
       e.preventDefault();
       handleSave();
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [agent, editName, editNote, editEnabled, editRoles, editConstraints, version]);
+  }, [agent, hasEdits, editName, editNote, editEnabled, editRoles, editConstraints, version, canSavePatch, rolesReady]);
 
-  const formalRoleOptions = (rolesData?.roles ?? []).filter((role) => role.source !== "template");
-  const savedRoleIds = agent ? agentRoleIds(agent) : [];
-  const selectedRoleIds = editRoles ?? savedRoleIds;
-  const allowEmptyRoles = Boolean(agent?.allow) && savedRoleIds.length === 0 && !agent?.roleResolutionError;
-  const rolesLoaded = rolesData !== undefined;
-  const rolesOk = !rolesLoaded || roleSelectionSavable(selectedRoleIds, formalRoleOptions, allowEmptyRoles);
   const roleCapabilityQuery = useQuery({
     queryKey: ["admin", "agent", userId, "role-capability", selectedRoleIds.join("\n")],
-    enabled: Boolean(userId && editRoles && editRoles.length > 0 && roleSelectionSavable(editRoles, formalRoleOptions, false)),
+    enabled: Boolean(userId && rolesReady && editRoles && editRoles.length > 0 && roleSelectionValid),
     queryFn: () => apiPatch<PatchDryRunResponse>(`/api/admin/agents/${userId}`, {
       dryRun: true,
       patch: { roles: editRoles ?? [] }
@@ -921,7 +958,13 @@ export function AgentDetail() {
     return validateConstraintsForm(rows, grants.groups);
   }
 
-  if (isLoading) return <div className="pl-notice" role="status" data-testid="agent-detail-read-loading">加载中…</div>;
+  if (isLoading) {
+    return (
+      <div data-testid="agent-detail-read-loading">
+        <AsyncRegion status="pending" label="Agent 详情" minHeight={320} />
+      </div>
+    );
+  }
   if (error || !agent) {
     const notFound = error instanceof ApiError && error.httpStatus === 404 && error.code === "AGENT_NOT_FOUND";
     return <section className="pl-notice" role="alert" data-testid={notFound ? "agent-detail-not-found" : "agent-detail-read-error"}>
@@ -934,11 +977,13 @@ export function AgentDetail() {
   }
 
   const formalRoles = formalRoleOptions;
-  const extraRoleIds = [
-    ...savedRoleIds,
-    ...(agent.declaredRole ? [agent.declaredRole] : []),
-    ...(agent.declaredRoles ?? [])
-  ];
+  const extraRoleIds = rolesReady
+    ? [
+        ...savedRoleIds,
+        ...(agent.declaredRole ? [agent.declaredRole] : []),
+        ...(agent.declaredRoles ?? [])
+      ]
+    : [];
   const showLucyAdminWarning = selectedRoleIds.some((roleId) => {
     const match = formalRoles.find((role) => role.id === roleId);
     return isLucyAdminDataPlaneRole(match) || roleId === "lucy_admin";
@@ -1054,9 +1099,9 @@ export function AgentDetail() {
           >
             {tab.label}
             {tab.key === "diff" && diffPreview && (
-              <span className="ml-2 inline-flex items-center rounded-pill bg-warning-soft px-1.5 py-0.5 text-[10px] font-semibold text-warning-strong">
+              <StatusPill tone="warning" variant="soft" size="xs" className="ml-2">
                 待保存
-              </span>
+              </StatusPill>
             )}
           </button>
         ))}
@@ -1099,23 +1144,36 @@ export function AgentDetail() {
                 </label>
               </div>
               <div className="grid gap-2">
-                <AgentRoleField
-                  roles={formalRoles}
-                  selected={selectedRoleIds}
-                  extraIds={extraRoleIds}
-                  onChange={updateEditRoles}
-                  header={
-                    <Link to="/admin/roles" className="text-xs text-accent hover:underline" aria-label="管理角色">
-                      管理角色 →
-                    </Link>
-                  }
-                />
+                {rolesLoading ? (
+                  <span className="text-xs text-fg-muted" data-testid="agent-roles-loading">
+                    正在加载角色…
+                  </span>
+                ) : rolesError ? (
+                  <div className="grid gap-2" data-testid="agent-roles-error" role="alert">
+                    <p className="text-xs text-danger">角色列表加载失败。{formatListLoadError(rolesQueryError)}</p>
+                    <Button variant="secondary" className="justify-self-start text-xs" onClick={() => void refetchRoles()}>
+                      重试
+                    </Button>
+                  </div>
+                ) : (
+                  <AgentRoleField
+                    roles={formalRoles}
+                    selected={selectedRoleIds}
+                    extraIds={extraRoleIds}
+                    onChange={updateEditRoles}
+                    header={
+                      <Link to="/admin/roles" className="text-xs text-accent hover:underline" aria-label="管理角色">
+                        管理角色 →
+                      </Link>
+                    }
+                  />
+                )}
                 {agent.roleResolutionError && (
                   <div className="text-xs text-warning">
                     当前角色声明冲突，请重新选择至少 1 个角色后再保存。
                   </div>
                 )}
-                {!rolesOk && (
+                {rolesReady && !roleSelectionValid && (
                   <span className="text-xs text-warning">
                     {selectedRoleIds.length === 0 ? "至少选择 1 个角色" : "所选角色待修复，不能保存"}
                   </span>
@@ -1217,7 +1275,7 @@ export function AgentDetail() {
                       : names;
                     const groupKey = group ? `${group.connectionId}\0${group.schema}` : "";
                     return (
-                    <li key={idx} className="grid gap-2 rounded-md border border-border p-3">
+                    <li key={idx} className="grid gap-2 rounded-md border border-border-default p-3">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-sm font-medium">行限制 {idx + 1}</span>
                         <button
@@ -1827,8 +1885,8 @@ export function AgentDetail() {
                   <button
                     type="button"
                     className="pl-btn pl-btn--primary"
-                    onClick={() => diffPreview && commitAgentSave(diffPreview)}
-                    disabled={saveMutation.isPending}
+                    onClick={() => canSavePatch && commitAgentSave(diffPreview)}
+                    disabled={!canSavePatch || saveMutation.isPending}
                   >
                     {saveMutation.isPending ? "保存中…" : "保存"}
                   </button>
@@ -1862,7 +1920,7 @@ export function AgentDetail() {
               type="button"
               className="pl-btn pl-btn--ghost"
               onClick={handleViewDiff}
-              disabled={!rolesOk || previewMutation.isPending}
+              disabled={!canSavePatch || previewMutation.isPending}
               aria-label="查看变更 diff"
             >
               {previewMutation.isPending ? "生成中…" : "查看变更 diff"}
@@ -1871,7 +1929,7 @@ export function AgentDetail() {
               type="button"
               className="pl-btn pl-btn--primary"
               onClick={handleSave}
-              disabled={!rolesOk || directSaveMutation.isPending || confirmPreviewMutation.isPending}
+              disabled={!canSavePatch || directSaveMutation.isPending || confirmPreviewMutation.isPending}
               aria-label="保存"
             >
               {directSaveMutation.isPending || confirmPreviewMutation.isPending ? "保存中…" : "保存"}
@@ -1880,90 +1938,89 @@ export function AgentDetail() {
         </div>
       )}
 
-      {leaveConfirmVisible && (
-        <div className="pl-modal-backdrop z-[70]" data-testid="agent-leave-confirm-modal">
-          <div className="pl-modal-panel max-w-sm">
-            <h2 className="text-lg font-semibold mb-2">确认离开</h2>
-            <p className="text-sm text-fg-muted mb-4">{pendingOperation ? "保存结果仍待确认，离开后请使用请求编号继续核对。" : "您有未保存的修改，离开后将丢失。"}</p>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                className="pl-btn pl-btn--ghost"
-                onClick={() => {
-                  setLeaveConfirmVisible(false);
-                  setPendingNavTarget(null);
-                }}
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                className="pl-btn pl-btn--danger"
-                onClick={() => {
-                  const target = pendingNavTarget;
-                  setLeaveConfirmVisible(false);
-                  setPendingNavTarget(null);
-                  if (target) navigate(target);
-                }}
-              >
-                确认离开
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={leaveConfirmVisible}
+        tone="danger"
+        title="确认离开"
+        description={
+          pendingOperation
+            ? "保存结果仍待确认，离开后请使用请求编号继续核对。"
+            : "您有未保存的修改，离开后将丢失。"
+        }
+        confirmLabel="确认离开"
+        onConfirm={() => {
+          const target = pendingNavTarget;
+          setLeaveConfirmVisible(false);
+          setPendingNavTarget(null);
+          if (target) navigate(target);
+        }}
+        onOpenChange={(open) => {
+          if (!open) {
+            setLeaveConfirmVisible(false);
+            setPendingNavTarget(null);
+          }
+        }}
+        data-testid="agent-leave-confirm-modal"
+      />
 
-      {confirmSave && (
-        <div className="pl-modal-backdrop z-[60]" data-testid="agent-save-confirm-modal">
-          <div className="pl-modal-panel max-w-2xl max-h-[90vh] flex flex-col">
-            <h2 className="text-lg font-semibold mb-2 shrink-0">
-              {confirmSave.patch.constraints !== undefined ? "确认个人行限制变更" : "确认角色变更"}
-            </h2>
-            <p className="text-sm text-fg-muted mb-4 shrink-0 notranslate" translate="no">以下改动将写入 access.yaml，确认后才会落盘。</p>
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              <DiffViewer diff={confirmSave.diff} />
-              {confirmSave.effectivePermissions?.capabilities
-                && confirmSave.effectivePermissions.capabilities.length > 0 && (
-                <div className="mt-3 grid gap-1" data-testid="confirm-finalrows-preview">
-                  <div className="text-xs text-fg-muted">
-                    编译态
-                    <span className="mx-1 font-mono notranslate" translate="no">FinalRows</span>
-                    （不表示行级取数已生效）
-                  </div>
-                  <ul className="grid gap-1 font-mono text-xs">
-                    {confirmSave.effectivePermissions.capabilities.map((cap) => (
-                      <li key={`c:${cap.tool}:${cap.sourceKey}`} className="notranslate" translate="no">
-                        {cap.sourceKey}
-                        {" · FinalRows="}
-                        {formatFinalRowsPreviewLabel(cap.finalRows, cap.rowGrant)}
-                        {cap.protected ? " · protected" : ""}
-                      </li>
-                    ))}
-                  </ul>
+      <ModalDialog
+        open={Boolean(confirmSave)}
+        onClose={() => setConfirmSave(null)}
+        size="lg"
+        title={
+          confirmSave?.patch.constraints !== undefined ? "确认个人行限制变更" : "确认角色变更"
+        }
+        description={
+          <span className="notranslate" translate="no">
+            以下改动将写入 access.yaml，确认后才会落盘。
+          </span>
+        }
+        data-testid="agent-save-confirm-modal"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirmSave(null)}>
+              取消
+            </Button>
+            <Button
+              variant="primary"
+              data-testid="agent-save-confirm-submit"
+              onClick={() => {
+                if (confirmSave && canSavePatch) commitAgentSave(confirmSave);
+              }}
+              disabled={!canSavePatch || saveMutation.isPending}
+              loading={saveMutation.isPending}
+            >
+              {saveMutation.isPending ? "保存中…" : "确认保存"}
+            </Button>
+          </>
+        }
+      >
+        {confirmSave ? (
+          <>
+            <DiffViewer diff={confirmSave.diff} />
+            {confirmSave.effectivePermissions?.capabilities
+              && confirmSave.effectivePermissions.capabilities.length > 0 && (
+              <div className="mt-3 grid gap-1" data-testid="confirm-finalrows-preview">
+                <div className="text-xs text-fg-muted">
+                  编译态
+                  <span className="mx-1 font-mono notranslate" translate="no">FinalRows</span>
+                  （不表示行级取数已生效）
                 </div>
-              )}
-            </div>
-            <div className="flex justify-end gap-2 mt-4 shrink-0">
-              <button
-                type="button"
-                className="pl-btn pl-btn--ghost"
-                onClick={() => setConfirmSave(null)}
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                className="pl-btn pl-btn--primary"
-                data-testid="agent-save-confirm-submit"
-                onClick={() => commitAgentSave(confirmSave)}
-                disabled={saveMutation.isPending}
-              >
-                {saveMutation.isPending ? "保存中…" : "确认保存"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+                <ul className="grid gap-1 font-mono text-xs">
+                  {confirmSave.effectivePermissions.capabilities.map((cap) => (
+                    <li key={`c:${cap.tool}:${cap.sourceKey}`} className="notranslate" translate="no">
+                      {cap.sourceKey}
+                      {" · FinalRows="}
+                      {formatFinalRowsPreviewLabel(cap.finalRows, cap.rowGrant)}
+                      {cap.protected ? " · protected" : ""}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </>
+        ) : null}
+      </ModalDialog>
     </div>
   );
 }

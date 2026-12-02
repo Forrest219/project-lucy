@@ -1,3 +1,8 @@
+import {
+  COMPILE_SLICE_MAX_MS,
+  noteAdmittedWriteProgress
+} from "../runtime/authorization-write-liveness.js";
+
 /**
  * Cooperative slicing for large synchronous builds (export CSV, row presentation).
  * better-sqlite3 and string building run on the event loop; one 115k-row export held it for
@@ -65,4 +70,12 @@ export async function mapSlicesYielding<T, R>(
     for (const row of fn(items.slice(start, start + size))) out.push(row);
   }
   return out;
+}
+
+/** Leave scheduling headroom below the maximum compile slice duration. */
+export async function yieldCompileSlice(elapsedMs: number): Promise<boolean> {
+  if (elapsedMs < COMPILE_SLICE_MAX_MS / 2) return false;
+  noteAdmittedWriteProgress();
+  await yieldToEventLoop();
+  return true;
 }

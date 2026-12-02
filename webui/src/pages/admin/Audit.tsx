@@ -20,6 +20,7 @@ import type {
 } from "../../lib/types";
 import { callMonitorWindow } from "../../lib/callMonitorWindow";
 import { PageHeader } from "../../components/PageHeader";
+import { AsyncRegion, asyncStatus } from "../../components/ui";
 import { DecisionReasonCell } from "../../components/DecisionReasonCell";
 import {
   AssociationRevisionTimeline,
@@ -444,7 +445,9 @@ export function TraceLink({ traceId }: { traceId: string }) {
             </header>
 
             {query.isLoading ? (
-              <div className="pl-notice" data-testid="trace-detail-loading">加载中…</div>
+              <div data-testid="trace-detail-loading">
+                <AsyncRegion status="pending" label="Trace 详情" minHeight={160} />
+              </div>
             ) : null}
             {query.error ? (
               <div className="pl-notice pl-status-validation_failed" data-testid="trace-detail-error">
@@ -838,7 +841,7 @@ function TurnDetailDrawer({
                     <span className="notranslate" translate="no">{formatAgentLabel(detail.userId, agentNameById)}</span>
                     {detail.source ? <> · <TurnSourceBadge source={detail.source} /></> : null}
                   </>
-                ) : "加载中…"}
+                ) : "正在加载…"}
               </Dialog.Description>
             </div>
             <Dialog.Close asChild>
@@ -848,9 +851,14 @@ function TurnDetailDrawer({
             </Dialog.Close>
           </header>
 
-          {query.isLoading ? <div className="pl-notice">加载中…</div> : null}
-          {query.error ? (
-            <div className="pl-notice pl-status-validation_failed">{(query.error as Error).message}</div>
+          {!detail ? (
+            <AsyncRegion
+              status={asyncStatus(query)}
+              label="问询详情"
+              error={query.error}
+              onRetry={() => void query.refetch()}
+              minHeight={160}
+            />
           ) : null}
 
           {detail ? (
@@ -1160,6 +1168,22 @@ function buildQuery(params: Record<string, string | undefined | number | boolean
     if (v !== undefined && v !== "" && v !== null) q.set(k, String(v));
   }
   return q.toString() ? `?${q.toString()}` : "";
+}
+
+/** REQ-0127 A1: v2 pack only accepts from／until／userId (+ mode). */
+function buildPackV2ExportQuery(params: {
+  mode: "diagnostic" | "complete";
+  from?: string;
+  until?: string;
+  userId?: string;
+}): string {
+  return buildQuery({
+    mode: params.mode,
+    ...(params.mode === "diagnostic" ? { confirmDiagnostic: "true" } : {}),
+    from: params.from,
+    until: params.until,
+    userId: params.userId
+  });
 }
 
 function redactValue(value: unknown): unknown {
@@ -1795,6 +1819,16 @@ export function Audit() {
     },
     history: "push"
   });
+  const eventIdMirror = useUrlMirroredField({
+    read: (sp) => sp.get("eventId") ?? "",
+    write: (prev, raw) => {
+      const next = new URLSearchParams(prev);
+      if (raw) next.set("eventId", raw);
+      else next.delete("eventId");
+      return next;
+    },
+    history: "push"
+  });
   /**
    * 统一搜索：一个输入框聚合 `key`（含遗留 `turnIdFilter`）／`turnSearch`／
    * `tableSearch`。`read` 保持既有聚合口径；`write` 仍按 `looksLikeIdQuery`
@@ -2047,6 +2081,7 @@ export function Audit() {
     deviceNameMirror.reset("");
     tableSearchMirror.reset("");
     unifiedSearchMirror.reset("");
+    eventIdMirror.reset(keepEventId ?? "");
     const snapshot = readFilterSnapshot();
     for (const field of FILTER_PERSIST_FIELDS) {
       if (field === "view" || field === "range" || field === "turnId") continue;
@@ -2201,7 +2236,42 @@ export function Audit() {
   });
   const turnExportUrl = `/api/admin/audit/turns/export${turnExportFilterQuery}`;
   const callExportUrl = `/api/admin/audit/export${callExportFilterQuery}`;
-  const exportPackUrl = `/api/admin/audit/export-pack${callExportFilterQuery}`;
+  const packV2From = localDateTimeValueToIso(since) || undefined;
+  const packV2Until = localDateTimeValueToIso(until) || undefined;
+  const packV2UserId = resolvedUserFilter || user || undefined;
+  const exportPackUrl = `/api/admin/audit/export-pack-v2${buildPackV2ExportQuery({
+    mode: "diagnostic",
+    from: packV2From,
+    until: packV2Until,
+    userId: packV2UserId
+  })}`;
+  const exportPackCompleteUrl = `/api/admin/audit/export-pack-v2${buildPackV2ExportQuery({
+    mode: "complete",
+    from: packV2From,
+    until: packV2Until,
+    userId: packV2UserId
+  })}`;
+  const packV2SupersetFiltersActive = Boolean(
+    tokenHashPrefix
+      || tool
+      || outcome
+      || tableSearch.trim()
+      || sessionId
+      || clientIp
+      || deviceNameFilter
+      || keySearch.trim()
+      || eventId.trim()
+      || platform
+      || callSource
+      || (accessGrade && accessGrade !== "exclude_connect")
+      || includeProtocol
+      || slowOnly
+      || (tab === "turns"
+        && (turnSource === "inferred"
+          || turnSource === "reported"
+          || turnSearch.trim()
+          || (inquiryKind && inquiryKind !== "management")))
+  );
   const metadataUrl = `/api/admin/audit/export-metadata?kind=${tab === "turns" ? "turns" : "calls"}`;
   const currentExport = tab === "turns"
     ? {
@@ -2263,15 +2333,34 @@ export function Audit() {
             >
               导出
             </ApiDownloadLink>
+            {packV2SupersetFiltersActive ? (
+              <span
+                className="text-sm text-muted-foreground"
+                data-testid="audit-export-pack-superset-notice"
+                title="证据包 v2 合同窗仅含时间范围与 Agent"
+              >
+                下列筛选不进入证据包
+              </span>
+            ) : null}
             <ApiDownloadLink
               href={exportPackUrl}
               fallbackFilename="audit-pack.zip"
               failurePrefix="导出失败"
               className="pl-inline-link"
               data-testid="audit-export-pack"
-              title="下载审计证据包"
+              title="下载诊断性审计证据包（会标注不足项，非默认正式完整）"
             >
               导出审计证据包
+            </ApiDownloadLink>
+            <ApiDownloadLink
+              href={exportPackCompleteUrl}
+              fallbackFilename="audit-pack.zip"
+              failurePrefix="导出失败"
+              className="pl-inline-link text-sm"
+              data-testid="audit-export-pack-complete"
+              title="下载正式完整审计证据包（投影未追平或范围不可证时可能失败）"
+            >
+              正式完整导出
             </ApiDownloadLink>
           </div>
         }
@@ -2530,8 +2619,8 @@ export function Audit() {
                 placeholder="事件 ID"
                 aria-label="事件 ID"
                 data-testid="audit-event-id-filter"
-                value={eventId}
-                onChange={(e) => updateParam("eventId", e.target.value)}
+                value={eventIdMirror.value}
+                onChange={(e) => applyMirroredText(eventIdMirror, e.target.value)}
               />
               <input
                 className="pl-input w-36 notranslate"
@@ -2588,11 +2677,14 @@ export function Audit() {
         </div>
       ) : null}
 
-      {tab === "turns" && (turnsQuery.isLoading ? (
-        <div className="pl-notice">加载中…</div>
-      ) : turnsQuery.error ? (
-        <div className="pl-notice">加载失败：{(turnsQuery.error as Error).message}</div>
-      ) : (
+      {tab === "turns" && (
+        <AsyncRegion
+          status={asyncStatus(turnsQuery)}
+          label="问询记录"
+          error={turnsQuery.error}
+          onRetry={() => void turnsQuery.refetch()}
+          minHeight={280}
+        >
         <>
           <div className="space-y-1">
             <div className="text-sm text-fg-muted">
@@ -2719,13 +2811,17 @@ export function Audit() {
             </div>
           </section>
         </>
-      ))}
+        </AsyncRegion>
+      )}
 
-      {tab === "calls" && (callsQuery.isLoading ? (
-        <div className="pl-notice">加载中…</div>
-      ) : callsQuery.error ? (
-        <div className="pl-notice">加载失败：{(callsQuery.error as Error).message}</div>
-      ) : (
+      {tab === "calls" && (
+        <AsyncRegion
+          status={asyncStatus(callsQuery)}
+          label="调用流水"
+          error={callsQuery.error}
+          onRetry={() => void callsQuery.refetch()}
+          minHeight={280}
+        >
         <>
           <div className="text-sm text-fg-muted" data-testid="audit-calls-summary">
             {isCallsSlowFiltered
@@ -2807,7 +2903,8 @@ export function Audit() {
             </div>
           </section>
         </>
-      ))}
+        </AsyncRegion>
+      )}
 
       <div className="flex justify-between items-center">
         <button type="button" className="pl-btn pl-btn--ghost text-sm" disabled={page === 0} onClick={() => setPage(page - 1)}>

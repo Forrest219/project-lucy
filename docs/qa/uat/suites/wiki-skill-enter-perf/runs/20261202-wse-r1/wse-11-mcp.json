@@ -1,0 +1,8 @@
+{
+  "tokenLabel": "lucy-demo-agent-token",
+  "sessionOk": true,
+  "mcpQueryOk": true,
+  "mcpReadOk": true,
+  "mcpQuerySnippet": "{\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"answer_verifiability\\\":{\\\"schema_version\\\":\\\"1\\\",\\\"sources\\\":[{\\\"connectionId\\\":\\\"demo-mysql\\\",\\\"schema\\\":\\\"dataforai\\\",\\\"sourceName\\\":\\\"superstore_orders\\\",\\\"table\\\":\\\"dataforai.superstore_orders\\\",\\\"display\\\":\\\"demo-mysql.dataforai.superstore_orders\\",
+  "mcpReadSnippet": "{\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"results\\\": [\\n    {\\n      \\\"key\\\": \\\"global/demo-superstore.md\\\",\\n      \\\"path\\\": \\\"wiki/global/demo-superstore.md\\\",\\n      \\\"scope\\\": \\\"GLOBAL\\\",\\n      \\\"summary\\\": \\\"Demo Superstore dataset metric definitions and default filters.\\\",\\n      \\\""
+}

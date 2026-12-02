@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { loadAggregatedCss } from "./css";
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -259,7 +260,7 @@ describe("TableWhitelist", () => {
 
     expect(await screen.findByRole("heading", { name: "启用表范围" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "表白名单" })).not.toBeInTheDocument();
-    expect(screen.getByPlaceholderText("搜索表名/描述...")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("搜索表名/描述…")).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "连接筛选" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Schema 筛选" })).toBeInTheDocument();
     expect(screen.getAllByText("已选 2/3 张表")[0]).toBeInTheDocument();
@@ -467,7 +468,7 @@ describe("TableWhitelist", () => {
     fireEvent.change(await screen.findByRole("combobox", { name: "状态筛选" }), {
       target: { value: "disabled" }
     });
-    fireEvent.change(screen.getByPlaceholderText("搜索表名/描述..."), {
+    fireEvent.change(screen.getByPlaceholderText("搜索表名/描述…"), {
       target: { value: "orders" }
     });
 
@@ -565,7 +566,7 @@ describe("TableWhitelist", () => {
     stubWhitelistFetch(defaultHandlers());
     renderWhitelist();
 
-    const search = await screen.findByPlaceholderText("搜索表名/描述...");
+    const search = await screen.findByPlaceholderText("搜索表名/描述…");
     fireEvent.change(search, { target: { value: "returns" } });
 
     await waitFor(() => {
@@ -580,7 +581,7 @@ describe("TableWhitelist", () => {
     stubWhitelistFetch(defaultHandlers());
     renderWhitelist();
 
-    const search = await screen.findByPlaceholderText("搜索表名/描述...");
+    const search = await screen.findByPlaceholderText("搜索表名/描述…");
     fireEvent.change(search, { target: { value: "returns" } });
 
     await waitFor(() => {
@@ -605,7 +606,7 @@ describe("TableWhitelist", () => {
     stubWhitelistFetch(defaultHandlers());
     renderWhitelist();
 
-    const search = await screen.findByPlaceholderText("搜索表名/描述...");
+    const search = await screen.findByPlaceholderText("搜索表名/描述…");
     fireEvent.change(search, { target: { value: "returns" } });
     await waitFor(() => {
       expect(screen.getAllByText("已选 0/1 张表")[0]).toBeInTheDocument();
@@ -662,7 +663,7 @@ describe("TableWhitelist", () => {
     );
     renderWhitelist();
 
-    const search = await screen.findByPlaceholderText("搜索表名/描述...");
+    const search = await screen.findByPlaceholderText("搜索表名/描述…");
     fireEvent.change(search, { target: { value: "returns" } });
     await waitFor(() => expect(screen.getAllByText("已选 0/1 张表")[0]).toBeInTheDocument());
     await clickBatchAction("全选");
@@ -685,7 +686,7 @@ describe("TableWhitelist", () => {
     const { fetchMock } = stubWhitelistFetch(defaultHandlers());
     renderWhitelist();
 
-    const search = await screen.findByPlaceholderText("搜索表名/描述...");
+    const search = await screen.findByPlaceholderText("搜索表名/描述…");
     fireEvent.change(search, { target: { value: "returns" } });
     await waitFor(() => {
       expect(screen.getAllByText("已选 0/1 张表")[0]).toBeInTheDocument();
@@ -866,7 +867,7 @@ describe("TableWhitelist", () => {
     const { fetchMock } = stubWhitelistFetch(defaultHandlers());
     renderWhitelist();
 
-    const search = await screen.findByPlaceholderText("搜索表名/描述...");
+    const search = await screen.findByPlaceholderText("搜索表名/描述…");
     fireEvent.change(search, { target: { value: "returns" } });
     await waitFor(() => {
       expect(screen.getAllByText("已选 0/1 张表")[0]).toBeInTheDocument();
@@ -959,7 +960,7 @@ describe("TableWhitelist", () => {
     );
     renderWhitelist();
 
-    const search = await screen.findByPlaceholderText("搜索表名/描述...");
+    const search = await screen.findByPlaceholderText("搜索表名/描述…");
     fireEvent.change(search, { target: { value: "returns" } });
     await waitFor(() => expect(screen.getAllByText("已选 0/1 张表")[0]).toBeInTheDocument());
     await clickBatchAction("全选");
@@ -1532,7 +1533,7 @@ describe("TableWhitelist column density (P0/P1/P2)", () => {
   });
 
   it("keeps whitelist fixed layout, numeric, status, and action CSS tokens aligned", () => {
-    const css = readFileSync("src/app/app.css", "utf8");
+    const css = loadAggregatedCss();
 
     const tableRule = css.match(/\.pl-whitelist-table\s*\{[^}]*\}/);
     expect(tableRule).not.toBeNull();

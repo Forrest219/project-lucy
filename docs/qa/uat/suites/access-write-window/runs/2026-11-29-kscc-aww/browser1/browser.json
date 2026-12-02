@@ -1,0 +1,80 @@
+{
+  "phase": "normal",
+  "startedAt": "2026-11-29T19:05:46.106Z",
+  "webui": "http://127.0.0.1:55386",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "cases": [
+    {
+      "name": "E1-E5-roles-list-load",
+      "status": "PASS",
+      "ms": 935
+    },
+    {
+      "name": "E3-roles-list-read-your-write",
+      "status": "PASS",
+      "ms": 9269
+    },
+    {
+      "name": "E4-E12-roles-ui-edit-save-overlap",
+      "status": "PASS",
+      "ms": 24430
+    },
+    {
+      "name": "E8b-version-conflict-hint",
+      "status": "PASS",
+      "ms": 25519
+    },
+    {
+      "name": "E13-E17-agents-list-load",
+      "status": "PASS",
+      "ms": 17956
+    },
+    {
+      "name": "E18-agents-no-error-terminal-during-write",
+      "status": "PASS",
+      "ms": 11077
+    }
+  ],
+  "browserTimings": [
+    {
+      "kind": "roles-list-primaryReady",
+      "ms": 908,
+      "visible": "visible",
+      "focus": true
+    },
+    {
+      "kind": "roles-list-readYourWrite",
+      "apiWriteMs": 4974,
+      "frontMs": 1389
+    },
+    {
+      "kind": "save-submit-state",
+      "text": "保存中…"
+    },
+    {
+      "kind": "ui-save-frontMs",
+      "ms": 10354,
+      "overlapApiStatus": 200,
+      "overlapApiMs": 14174
+    },
+    {
+      "kind": "overlap-outcome",
+      "branch": "committed"
+    },
+    {
+      "kind": "version-conflict-draft-kept",
+      "draftKept": true
+    },
+    {
+      "kind": "agents-roster-primaryReady",
+      "ms": 16142,
+      "visible": "visible",
+      "focus": true
+    }
+  ],
+  "failures": [],
+  "browser": "158.0.8127.37"
+}

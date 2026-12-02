@@ -307,6 +307,7 @@ export class OpsConnectionTablesAdapter implements OpsToolAdapter {
           removedEnabledTables
         };
       } else {
+        // 写盘前校验默认直扫磁盘、不经读入口短缓存（REQ-0158），不得脏读。
         const catalog = await scannedTableCatalog(ctx.projectRoot, target.connectionId);
         const normalized = normalizeEnabledTableNames(
           target.enabledTables,

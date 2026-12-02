@@ -78,6 +78,11 @@ import {
 } from "./semantic-merged-model.js";
 import { recordConfigChange } from "./admin/audit.js";
 import { resolveContentPaths } from "./paths.js";
+import {
+  computeSemanticExecutionSets,
+  type SemanticExecutionFileText
+} from "./semantic-execution-defs.js";
+import { settleSemanticExecution } from "./semantic-execution-settle.js";
 
 const PREVIEWS_REL = ".ktx-ui/semantic-restore-previews";
 
@@ -785,6 +790,30 @@ export async function submitSemanticRestore(
     });
     await updateReleaseRecord(projectRoot, opened.releaseId, { recoveryJournalId: journal.journalId });
 
+    // REQ-0148 — 写盘前抓取恢复写集的盘面原文，作为「恢复前口径」；
+    // 恢复走到索引确认时进入与正式发布同一套的问数面装载。
+    const executionBeforeFiles: SemanticExecutionFileText[] = [];
+    for (const target of rebuilt.changedTargets) {
+      if (!target.targetPath.startsWith("semantic-layer/")) continue;
+      try {
+        const abs = path.resolve(contentPaths.configDir, target.targetPath);
+        const text = await readFile(abs, "utf8");
+        executionBeforeFiles.push({ targetPath: target.targetPath, text });
+      } catch {
+        executionBeforeFiles.push({ targetPath: target.targetPath, text: null });
+      }
+    }
+    const executionAfterFiles: SemanticExecutionFileText[] = [];
+    for (const target of rebuilt.changedTargets) {
+      if (!target.targetPath.startsWith("semantic-layer/")) continue;
+      const entry = snapshot.entries.find((item) => item.targetPath === target.targetPath)!;
+      const text = entry.originalBase64 === null
+        ? null
+        : Buffer.from(entry.originalBase64, "base64").toString("utf8");
+      executionAfterFiles.push({ targetPath: target.targetPath, text });
+    }
+    const executionSets = computeSemanticExecutionSets(executionBeforeFiles, executionAfterFiles);
+
     try {
       for (const target of rebuilt.changedTargets) {
         const entry = snapshot.entries.find((item) => item.targetPath === target.targetPath)!;
@@ -894,6 +923,14 @@ export async function submitSemanticRestore(
         status: "reindexing",
         activationStatus: "unconfirmed",
         recoveryRequired: false,
+        // REQ-0148 — 预先登记这条恢复批次的确认集；索引重试走到终态时按
+        // 同一确认集进入问数面装载。
+        semanticExecution: {
+          changedSources: executionSets.changed,
+          describedSources: executionSets.described,
+          describedTotal: executionSets.describedTotal,
+          ...(executionSets.readbackTruncated ? { readbackTruncated: true } : {})
+        },
         // The index scope confirmation object of this batch. An index retry
         // compares against it, so the retry cannot silently run against a
         // scope that moved.
@@ -1015,6 +1052,29 @@ export async function submitSemanticRestore(
     await updateReleaseRecord(projectRoot, opened.releaseId, { terminalAuditPending: false });
     settled = true;
     await completeRecoveryJournal(projectRoot, journal.journalId);
+    // REQ-0148 — 恢复走到索引确认时进入同一套问数面装载；失败只留下问数面
+    // 失败与拦截，不把索引打回未确认，也不回滚恢复后的 YAML。
+    if (executionSets.changed.length > 0 || executionSets.described.length > 0) {
+      try {
+        await settleSemanticExecution({
+          projectRoot,
+          releaseId: opened.releaseId,
+          actor: input.actor,
+          trigger: "restore",
+          changed: executionSets.changed,
+          acceptedBySource: executionSets.acceptedBySource,
+          described: executionSets.described,
+          describedTotal: executionSets.describedTotal,
+          readbackTruncated: executionSets.readbackTruncated,
+          updateReleaseRecord
+        });
+      } catch (settleError) {
+        console.error(
+          `[lucy-semantic] restore ${opened.releaseId} semantic execution settlement threw:`,
+          settleError instanceof Error ? settleError.message : settleError
+        );
+      }
+    }
     const release = await readSemanticAssetRelease(projectRoot, opened.releaseId);
     if (!release) {
       throw new SemanticRestoreError("semantic_snapshot_unavailable", "恢复批次记录在终态前消失。");
@@ -1596,6 +1656,33 @@ export async function retryRestoreIndex(
       terminalAuditPending: true
     });
     await updateReleaseRecord(projectRoot, input.releaseId, { terminalAuditPending: false });
+    // REQ-0148 — 索引重试走到终态时进入与正式发布同一套问数面装载。
+    {
+      const stored = release.semanticExecution;
+      const changed = stored?.changedSources ?? [];
+      const described = stored?.describedSources ?? [];
+      if (changed.length > 0 || described.length > 0) {
+        try {
+          await settleSemanticExecution({
+            projectRoot,
+            releaseId: input.releaseId,
+            actor: input.actor,
+            trigger: "restore",
+            changed,
+            acceptedBySource: {},
+            described,
+            describedTotal: stored?.describedTotal ?? described.length,
+            readbackTruncated: stored?.readbackTruncated,
+            updateReleaseRecord
+          });
+        } catch (settleError) {
+          console.error(
+            `[lucy-semantic] restore index retry ${input.releaseId} settlement threw:`,
+            settleError instanceof Error ? settleError.message : settleError
+          );
+        }
+      }
+    }
     const settled = await readSemanticAssetRelease(projectRoot, input.releaseId);
     if (!settled) {
       throw new SemanticRestoreError("semantic_snapshot_unavailable", "恢复批次记录在终态前消失。");

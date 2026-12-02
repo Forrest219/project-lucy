@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RoleTableGrants } from "../components/RoleTableGrants";
@@ -56,10 +56,10 @@ describe("RoleTableGrants", () => {
     expect(screen.getByTestId("scope-value")).toHaveTextContent('"name":"table_a"');
   });
 
-  it("supports search and schema select/clear", () => {
+  it("supports search and schema select/clear", async () => {
     render(<Controlled />);
     fireEvent.change(screen.getByRole("textbox", { name: "搜索可访问的表" }), { target: { value: "table_b" } });
-    expect(screen.queryByRole("checkbox", { name: "table_a" })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("checkbox", { name: "table_a" })).not.toBeInTheDocument());
     expect(screen.getByRole("checkbox", { name: "table_b" })).toBeInTheDocument();
     fireEvent.change(screen.getByRole("textbox", { name: "搜索可访问的表" }), { target: { value: "" } });
     fireEvent.click(screen.getAllByRole("button", { name: "全选" })[0]!);

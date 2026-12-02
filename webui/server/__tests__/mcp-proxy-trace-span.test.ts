@@ -283,7 +283,15 @@ describe("P1-36 真实代理链路 span", () => {
       expect(JSON.parse(local?.attrs_json ?? "{}")).toEqual({ handler: "initialize_fallback" });
       expect(row.primary_status).toBe("succeeded");
       // P1-75 §2.2：本地协议回退只下发基础指引，账面分开记录。
-      const build = spans.find((s) => s.stage === "instructions_build");
+      const buildSpans = spans.filter((s) => s.stage === "instructions_build");
+      const build = [...buildSpans].reverse().find((span) => {
+        const attrs = JSON.parse(span.attrs_json ?? "{}") as {
+          decision?: string;
+          fallback_reason?: string;
+        };
+        return attrs.decision === "basic" && attrs.fallback_reason === "protocol_fallback";
+      });
+      expect(build).toBeDefined();
       expect(JSON.parse(build?.attrs_json ?? "{}")).toMatchObject({ decision: "basic", fallback_reason: "protocol_fallback" });
     } finally {
       await proxy.close();

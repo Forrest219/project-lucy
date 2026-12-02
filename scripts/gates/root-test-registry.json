@@ -897,7 +897,7 @@
       "path": "scripts/gates/lucy-ci-workflow.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
-      "sideEffects": "reads the workflow and script sources; writes nothing",
+      "sideEffects": "reads workflow sources and exercises hooks against temporary local Git repositories",
       "command": "node --test scripts/gates/lucy-ci-workflow.test.mjs",
       "gate": "workflow-contracts",
       "gateCommand": "npm run test:ci-workflow-contracts",
@@ -1294,11 +1294,31 @@
       "reason": null
     },
     {
+      "path": "scripts/uat/check-e2e-ledger.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "checks synthetic ledger, backlog, and UAT index records in memory",
+      "command": "node --test scripts/uat/check-e2e-ledger.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/uat/context-default-adoption.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
       "sideEffects": "pure synthetic in-memory judge assertions; no Docker, network or runtime data",
       "command": "node --test scripts/uat/context-default-adoption.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/ensure-scale-baseline.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "pure synthetic in-memory marker/seed assertions; no Docker, network or runtime data",
+      "command": "node --test scripts/uat/ensure-scale-baseline.test.mjs",
       "gate": "workflow-contracts",
       "gateCommand": "npm run test:root-contracts",
       "reason": null
@@ -1369,6 +1389,276 @@
       "environment": "deterministic",
       "sideEffects": "writes only under a temporary directory",
       "command": "node --test scripts/upgrade/verify-candidate.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/e2e/__tests__/mcp-inquiry-performance.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads the scenario contract and the question pack; writes nothing",
+      "command": "node --test scripts/e2e/__tests__/mcp-inquiry-performance.test.mjs",
+      "gate": "k8s-static",
+      "gateCommand": "npm run test:e2e-harness",
+      "reason": null
+    },
+    {
+      "path": "scripts/e2e/__tests__/mcp-inquiry-performance-evidence.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only under a temporary directory",
+      "command": "node --test scripts/e2e/__tests__/mcp-inquiry-performance-evidence.test.mjs",
+      "gate": "k8s-static",
+      "gateCommand": "npm run test:e2e-harness",
+      "reason": null
+    },
+    {
+      "path": "scripts/e2e/__tests__/run-mcp-inquiry-performance.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only under a temporary directory",
+      "command": "node --test scripts/e2e/__tests__/run-mcp-inquiry-performance.test.mjs",
+      "gate": "k8s-static",
+      "gateCommand": "npm run test:e2e-harness",
+      "reason": null
+    },
+    {
+      "path": "scripts/e2e/__tests__/mcp-inquiry-performance-agent.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only under a temporary directory",
+      "command": "node --test scripts/e2e/__tests__/mcp-inquiry-performance-agent.test.mjs",
+      "gate": "k8s-static",
+      "gateCommand": "npm run test:e2e-harness",
+      "reason": null
+    },
+    {
+      "path": "scripts/e2e/__tests__/mcp-inquiry-performance-soak.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads the scenario contract and the scale baseline; writes nothing",
+      "command": "node --test scripts/e2e/__tests__/mcp-inquiry-performance-soak.test.mjs",
+      "gate": "k8s-static",
+      "gateCommand": "npm run test:e2e-harness",
+      "reason": null
+    },
+    {
+      "path": "scripts/e2e/__tests__/mcp-inquiry-question-pack.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only under a temporary directory",
+      "command": "node --test scripts/e2e/__tests__/mcp-inquiry-question-pack.test.mjs",
+      "gate": "k8s-static",
+      "gateCommand": "npm run test:e2e-harness",
+      "reason": null
+    },
+    {
+      "path": "scripts/e2e/__tests__/mcp-inquiry-performance-gate.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "pure gate functions over temp dirs; writes nothing outside tmp",
+      "command": "node --test scripts/e2e/__tests__/mcp-inquiry-performance-gate.test.mjs",
+      "gate": "k8s-static",
+      "gateCommand": "npm run test:ci-workflow-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/check-uat-scale-baseline.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads the synthetic scale-baseline fixtures only; writes nothing",
+      "command": "node --test scripts/uat/__tests__/check-uat-scale-baseline.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/lint/server-sync-io-gate.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "builds fixtures under a temporary directory and removes them; writes nothing else",
+      "command": "node --test scripts/lint/server-sync-io-gate.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/lint/skip-ledger-id-gate.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "builds fixture trees under a temporary directory and removes them; writes nothing else",
+      "command": "node --test scripts/lint/skip-ledger-id-gate.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/lint/uat-verdict-gate.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "builds fixture UAT trees under a temporary directory and removes them; writes nothing else",
+      "command": "node --test scripts/lint/uat-verdict-gate.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/smoke/p0-mcp-mainpath-smoke.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "asserts the smoke script's static contract against fixture files under a temporary directory; writes nothing else",
+      "command": "node --test scripts/smoke/p0-mcp-mainpath-smoke.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/public-entry-static-lib.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none",
+      "command": "node --test scripts/uat/__tests__/public-entry-static-lib.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/seed-customer-stability.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none",
+      "command": "node --test scripts/uat/__tests__/seed-customer-stability.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/seed-target-3m.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none",
+      "command": "node --test scripts/uat/__tests__/seed-target-3m.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/stability-sentinel.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none",
+      "command": "node --test scripts/uat/__tests__/stability-sentinel.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/check-503-registry.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "asserts the checker against tracked fixture files; writes nothing",
+      "command": "node --test scripts/uat/check-503-registry.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/e2e/__tests__/mcp-inquiry-performance-chain-executor.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none; evaluates synthetic chain responses in memory",
+      "command": "node --test scripts/e2e/__tests__/mcp-inquiry-performance-chain-executor.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/admin-list-first-page.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only to temporary fixtures; uses synthetic browser and MCP receipts",
+      "command": "node --test scripts/uat/__tests__/admin-list-first-page.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/page-trend/__tests__/cli-contract.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads page-trend CLI and contract sources",
+      "command": "node --test scripts/uat/page-trend/__tests__/cli-contract.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/page-trend/__tests__/compare-seed.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes reports, baseline pointers and indexes only under a temporary directory",
+      "command": "node --test scripts/uat/page-trend/__tests__/compare-seed.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/page-trend/__tests__/registry.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads route declarations and writes temporary module fixtures",
+      "command": "node --test scripts/uat/page-trend/__tests__/registry.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/page-trend/__tests__/runner.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "uses simulated browser timing and writes temporary report fixtures",
+      "command": "node --test scripts/uat/page-trend/__tests__/runner.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/page-trend/__tests__/stats.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none; calculates statistics from in-memory samples",
+      "command": "node --test scripts/uat/page-trend/__tests__/stats.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/page-trend/__tests__/tab-inventory.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads the tracked route and tab inventory",
+      "command": "node --test scripts/uat/page-trend/__tests__/tab-inventory.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/page-trend/__tests__/writes.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "uses stubbed page and API operations",
+      "command": "node --test scripts/uat/page-trend/__tests__/writes.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/upgrade/migrate-implicit-sensitive-prefix.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes access configuration only under a temporary directory",
+      "command": "node --test scripts/upgrade/migrate-implicit-sensitive-prefix.test.mjs",
       "gate": "workflow-contracts",
       "gateCommand": "npm run test:root-contracts",
       "reason": null

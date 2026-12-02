@@ -4,8 +4,8 @@
 |---|---|
 | 文档名称 | Lucy Release CI |
 | 文档类型 | Release / CI Spec |
-| 版本 | v0.5 |
-| 撰写日期 | 2026-06-22；2026-07-06；2026-09-02 v0.3 最终 digest 门禁与 Required checks；2026-10-29 v0.4 日常门禁钉 ubuntu-24.04、PR 取消并发，并修正 registry 与单架构口径；2026-10-29 v0.5 日常／发布／类型检查分层为三个 workflow，并修正 compose source bundle 的交付边界 |
+| 版本 | v0.6 |
+| 撰写日期 | 2026-06-22；2026-07-06；2026-09-02 v0.3 最终 digest 门禁与 Required checks；2026-10-29 v0.4 日常门禁钉 ubuntu-24.04、PR 取消并发，并修正 registry 与单架构口径；2026-10-29 v0.5 日常／发布／类型检查分层为三个 workflow，并修正 compose source bundle 的交付边界；2026-11-26 v0.6 日常 push 触发从 `lucy-v0.25` 迁到 `lucy-v0.35`（`lucy-v0.25` 已并入 `main`；`lucy-v0.35` 为当前产品线分支，见 `docs/governance/version-matrix.md`） |
 | 适用范围 | GitHub Actions 日常门禁与 release gates、Docker image build、KTX upgrade compatibility |
 
 ## 1. CI Workflow
@@ -14,11 +14,10 @@ Workflow files:
 
 | File | Lifecycle | Triggers |
 |---|---|---|
-| `.github/workflows/lucy-ci.yml` | 日常验证（daily verification） | 所有 pull request；push 到 `main` 和 `lucy-v0.25`；`workflow_dispatch` |
-| `.github/workflows/lucy-typecheck.yml` | 类型检查（独立结论） | 与日常验证相同 |
+| `.github/workflows/lucy-ci.yml` | 日常验证（daily verification，含 `webui-typecheck`、`event-loop-gate`、`webui-pr-smoke`） | 所有 pull request；push 到 `main` 和 `lucy-v0.35`；`workflow_dispatch` |
 | `.github/workflows/lucy-release.yml` | 客户发布 / 诊断 | 仅 `v*` tag；显式手动（需先选 mode） |
 
-`lucy-v0.25` 的 push 触发是**临时入口**：该分支并入 `main`、或不再作为集成分支时必须删除该触发。
+`lucy-v0.35` 的 push 触发是**临时入口**：该分支并入 `main`、或不再作为集成分支时必须删除该触发。
 pull request 与 push 使用不同的 concurrency group，互相不取消。
 
 Manual inputs (`lucy-release.yml`):
@@ -37,7 +36,7 @@ Manual inputs (`lucy-release.yml`):
 
 | Job | Workflow | Commands / Coverage |
 |---|---|---|
-| `spec-and-webui` | daily | `npm run lint:spec`; `npm run security:baseline`; `webui npm test`; `webui npm run build` |
+| `spec-and-webui` | daily / release | 两套工作流均执行 `npm run lint:spec-suite`、`npm run security:baseline`、`webui npm test` 和 `webui npm run build`。发布显示名为 `release / spec-and-webui` |
 | `workflow-contracts` | daily | actionlint（固定版本 + 校验和）；`npm run test:ci-workflow-contracts`（DAG / 权限 / 聚合反例 / root 测试登记）；`npm run test:root-contracts` |
 | `business-eval-catalog` | daily | `npm run smoke:p0:business-eval` |
 | `ktx-diff-audit` | daily | 固定上游 commit SHA 后 checkout upstream KTX 并运行 `npm run audit:ktx-diff`；**不是** Required check |
@@ -47,8 +46,10 @@ Manual inputs (`lucy-release.yml`):
 | `headless-config` | daily | `npm run smoke:p0:headless-config` |
 | `demo-db-smoke` | daily | `npm run smoke:p0:demo`（原名 `demo-e2e`，仅数据库/演示冒烟） |
 | `postgres-demo-db-smoke` | daily | `npm run smoke:p0:postgres-demo`（原名 `postgres-demo-e2e`） |
+| `webui-typecheck` | daily | `tsc --noEmit --incremental false -p webui/tsconfig.json`；零基线达成后已并入日常 workflow 并纳入 `ci-required` |
+| `event-loop-gate` | daily | `npm run gate:event-loop`（SC-13/SC-14 客户规模事件循环回归门禁）；纳入 `ci-required` |
+| `webui-pr-smoke` | daily | Playwright Chromium `@pr-smoke`（含零 `pageerror` 与兜底错误页巡检）；纳入 `ci-required` |
 | `ci-required` | daily | 聚合本 workflow 全部日常 job 的 `needs.*.result`；`if: always()`；**不解析测试总数**；任一依赖不是 `success` 即失败。**尚未**纳入分支保护 |
-| `typecheck` | typecheck | `tsc --noEmit --incremental false -p webui/tsconfig.json`；独立 workflow，失败不改变日常 workflow 的结论，也不进入 `ci-required` |
 | `customer-amd64-native` | release | tag/manual `mode=customer-candidate`；原生 amd64 **单架构**构建候选镜像（`candidate-amd64-…` tag），G1/G2/G3/G4/G4b/G8 结果按候选 digest 记录 |
 | `real-e2e` | release | tag/manual `mode=customer-candidate`；`[self-hosted, lucy-protected]` runner：同一 digest 部署到隔离单副本 K8s，执行 security / 浏览器 / 真实客户端并签名归档；无该 runner 即不可调度（BLOCKED，不退化为 headless） |
 | `customer-release-readiness` | release | **Required check**：独立复验证据与签名归档；`npm run gate:customer-release` |
@@ -57,7 +58,7 @@ Manual inputs (`lucy-release.yml`):
 
 日常 job 在 `lucy-ci.yml` 里跑；发布链在 `lucy-release.yml` 里**在同一个 SHA 上重跑**所需的日常与交付门禁，不从最近一次任意成功 run 推定通过，也不通过 `workflow_run` 跨信任边界启动发布。发布 workflow 里与日常 workflow 同名的 job 使用 `release / ` 前缀的显示名，两个 workflow 不会产生同名 check。
 
-Hosted jobs use `ubuntu-24.04` and Node 22. 每个日常 job 都有 `timeout-minutes`。pull request 的新提交取消同一 PR 的旧 run；push 到 `main` / `lucy-v0.25` 取消该 ref 上过时的日常 run；pull request 与 push 互不取消；**发布运行不自动取消**。
+Hosted jobs use `ubuntu-24.04` and Node 22. 每个日常 job 都有 `timeout-minutes`。pull request 的新提交取消同一 PR 的旧 run；push 到 `main` / `lucy-v0.35` 取消该 ref 上过时的日常 run；pull request 与 push 互不取消；**发布运行不自动取消**。
 
 `demo-db-smoke` and `postgres-demo-db-smoke` run on every pull request and on `main`. They are not branch-protection required checks until one green run is recorded; do not mark a red workflow as accepted by ignoring them.
 
@@ -124,7 +125,7 @@ StarRocks R1 P1 note:
 
 ## 5. Registry Publishing
 
-Tag runs and manual `mode=customer-candidate` runs push one linux/amd64 image to GHCR with `GITHUB_TOKEN`. The image name is `ghcr.io/<namespace>/project-lucy`, where `<namespace>` is `vars.LUCY_IMAGE_NAMESPACE` or, when that variable is unset, the repository owner in lowercase. Pull requests, pushes to `main` and pushes to `lucy-v0.25` do not push.
+Tag runs and manual `mode=customer-candidate` runs push one linux/amd64 image to GHCR with `GITHUB_TOKEN`. The image name is `ghcr.io/<namespace>/project-lucy`, where `<namespace>` is `vars.LUCY_IMAGE_NAMESPACE` or, when that variable is unset, the repository owner in lowercase. Pull requests, pushes to `main` and pushes to `lucy-v0.35` do not push.
 
 `packages: write` 只授予两个 job：`customer-amd64-native`（推 `candidate-` 标签）和 `release-package`（promote 已测试的 digest）。日常 workflow 与类型检查 workflow 一律 `contents: read`，没有任何 registry 写权限。
 

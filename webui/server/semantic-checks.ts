@@ -38,7 +38,17 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { parseDocument } from "yaml";
+import { readConnections } from "./project";
 import { validateSource, type ValidationResult } from "./ktx";
+import {
+  collectQueryBindRisks,
+  detectL1QueryBindWarnings,
+  detectL2QueryBindWarnings,
+  queryBindRiskDigest,
+  type QueryBindCheckRuntimeOptions,
+  type QueryBindL2Outcome,
+  type QueryBindRisk
+} from "./semantic-query-bind";
 import { checkColumnTypeContract, type PublishGateViolation } from "./publish-gate";
 import {
   buildSemanticModelIndex,
@@ -211,7 +221,22 @@ export interface SemanticTableCheckOptions {
   signal?: AbortSignal;
   /** Injectable clock. */
   now?: () => number;
+  /** REQ-0126 — import path dropped schema keys (columns/joins). */
+  importDroppedKeys?: string[];
+  /** REQ-0126 — L2 probe timeout (clamped 2s–30s, default 10s). */
+  queryBindProbeTimeoutMs?: number;
+  /** REQ-0126 — skip live probe (unit tests). */
+  skipQueryBindL2?: boolean;
+  /** REQ-0126 — injectable Spec 190 probe implementations. */
+  queryBindDeps?: QueryBindCheckRuntimeOptions["queryBindDeps"];
 }
+
+export {
+  collectQueryBindRisks,
+  queryBindRiskDigest,
+  rollupQueryBindRisks,
+  type QueryBindRisk
+} from "./semantic-query-bind";
 
 export interface SemanticCheckDependencies {
   /** Dependency closure failure, when the closure could not be computed. */
@@ -290,7 +315,8 @@ export async function runSemanticTableCheck(
         segmentCount: 0
       },
       dependencyIdentities: [],
-      startedAt
+      startedAt,
+      l2Outcome: "not_run"
     });
   }
 
@@ -399,15 +425,53 @@ export async function runSemanticTableCheck(
     });
   }
 
+  const connections = await (options.queryBindDeps?.readConnections ?? readConnections)(
+    options.projectRoot
+  );
+  const conn = connections.find((item) => item.id === identity.connectionId);
+  semanticReasons.push(
+    ...detectL1QueryBindWarnings({
+      identity,
+      manifestTable,
+      overlay,
+      driver: conn?.driver,
+      importDroppedKeys: options.importDroppedKeys
+    })
+  );
+
+  let l2Outcome: QueryBindL2Outcome = "not_run";
+  if (!options.skipQueryBindL2 && overlay && manifestText !== null) {
+    const l2 = await detectL2QueryBindWarnings(
+      options.projectRoot,
+      identity,
+      manifestTable,
+      overlay,
+      {
+        queryBindProbeTimeoutMs: options.queryBindProbeTimeoutMs,
+        skipQueryBindL2: options.skipQueryBindL2,
+        queryBindDeps: options.queryBindDeps
+      }
+    );
+    l2Outcome = l2.outcome;
+    semanticReasons.push(...l2.reasons);
+  }
+
   const completeness = computeSemanticCompletenessFacts({
     manifestColumns: manifestTable.columns,
     overlay
   });
 
+  const physicalTable =
+    (typeof overlay?.table === "string" && overlay.table.trim()) ||
+    (typeof manifestTable.table === "string" && manifestTable.table.trim()) ||
+    undefined;
+
   return finalizeCheck(options, identity, scopeReasons, semanticReasons, {
     completeness,
     dependencyIdentities,
-    startedAt
+    startedAt,
+    l2Outcome,
+    physicalTable
   });
 }
 
@@ -442,6 +506,31 @@ export async function applySharedSemanticLegality<T extends ValidationResult>(
   };
 }
 
+function executionEvidenceForQueryBind(l2Outcome: QueryBindL2Outcome): SemanticExecutionEvidenceFact {
+  switch (l2Outcome) {
+    case "success":
+      return {
+        status: "evidence_available",
+        note: "已对照实库表清单与列结构完成 query-bind 核对（不保证业务口径正确）。"
+      };
+    case "blocked":
+      return {
+        status: "blocked_evidence",
+        note: "实库探针未成功，未获得可靠的表／列核对证据。"
+      };
+    case "unknown":
+      return {
+        status: "unknown",
+        note: "实库探针结果不确定，未获得可靠的表／列核对证据。"
+      };
+    default:
+      return {
+        status: "not_applicable",
+        note: "仅完成静态 query-bind 检查，未做实库核对。"
+      };
+  }
+}
+
 function finalizeCheck(
   options: SemanticTableCheckOptions,
   identity: SemanticTableIdentity,
@@ -451,6 +540,8 @@ function finalizeCheck(
     completeness: SemanticCompletenessFacts;
     dependencyIdentities: SemanticTableIdentity[];
     startedAt: number;
+    l2Outcome: QueryBindL2Outcome;
+    physicalTable?: string;
   }
 ): SemanticTableCheckResult {
   const now = options.now ?? Date.now;
@@ -473,10 +564,7 @@ function finalizeCheck(
       scopeInput: { verdict: scopeVerdict, reasons: scopeReasons },
       semantics: { verdict: semanticVerdict, reasons: semanticReasons },
       completeness: extra.completeness,
-      executionEvidence: {
-        status: "not_applicable",
-        note: "本期不要求实库执行证据；合法性通过不代表查询或业务口径已验证。"
-      }
+      executionEvidence: executionEvidenceForQueryBind(extra.l2Outcome)
     },
     durationMs: Math.max(0, now() - extra.startedAt)
   };

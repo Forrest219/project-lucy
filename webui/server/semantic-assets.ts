@@ -62,7 +62,9 @@ import {
   markRecoveryJournalBlocked,
   markRecoveryJournalFilesSaved,
   restoreRecoveryJournal,
-  syncRuntimeMirror
+  syncRuntimeMirror,
+  syncRuntimeMirrorTargets,
+  readRecoveryJournal
 } from "./semantic-recovery-journal.js";
 import {
   listLiveIdempotencyReleaseIds,
@@ -82,7 +84,7 @@ import {
 } from "./semantic-scopes.js";
 import { computeBatchPlanDigestInput } from "./semantic-batch-service.js";
 import { SEMANTIC_BATCH_LIMITS } from "./semantic-limits.js";
-import { buildSemanticModelIndex } from "./semantic-identity.js";
+import { buildSemanticModelIndex, semanticIdentityKey } from "./semantic-identity.js";
 import {
   advancePublishBaseline,
   capturePublishConsumption,
@@ -96,6 +98,13 @@ import {
   type PublishAttempt,
   type PublishConsumptionSnapshot
 } from "./publish-workbench-state.js";
+import {
+  collectQueryBindRisks,
+  isQueryBindReason,
+  queryBindRiskDigest,
+  rollupQueryBindRisks,
+  type QueryBindRisk
+} from "./semantic-query-bind.js";
 import { runSemanticTableCheck } from "./semantic-checks.js";
 import { changedFiles } from "./diff.js";
 import { ForbiddenPathError } from "./fs-safe";
@@ -105,6 +114,11 @@ import { CALIBER_BINDINGS_DIR_NAME, caliberBindingsPath, resolveContentPaths } f
 import { recordConfigChange } from "./admin/audit.js";
 import { isSemanticLayerJunkName } from "./semantic-layer-junk";
 import { sanitizeSemanticSourceYaml } from "./semantic-overlay-sanitize";
+import {
+  computeSemanticExecutionSets,
+  type SemanticExecutionFileText
+} from "./semantic-execution-defs.js";
+import { settleSemanticExecution } from "./semantic-execution-settle.js";
 import {
   checkColumnTypeContract,
   evaluatePublishGate,
@@ -145,7 +159,15 @@ export type SemanticAssetWarningCode =
   | "TABLE_SCHEMA_MISMATCH"
   | "UNKNOWN_MANIFEST_SHAPE"
   | "PUBLISH_LOCKED"
-  | "STRIPPED_MANIFEST_COLUMN_KEYS";
+  | "STRIPPED_MANIFEST_COLUMN_KEYS"
+  /** P1-91 D2（OQ-5）— semanticSource 的 sourceName 命中既有 Schema Manifest 表键。 */
+  | "MANIFEST_SHADOW"
+  | "QUERY_BIND_REF_UNKNOWN"
+  | "QUERY_BIND_MANIFEST_EXPR"
+  | "QUERY_BIND_DIALECT_HINT"
+  | "QUERY_BIND_IMPORT_DROPPED"
+  | "QUERY_BIND_TABLE_MISSING"
+  | "QUERY_BIND_COLUMN_MISSING";
 
 export type SemanticAssetErrorCode =
   | "UNKNOWN_CONNECTION"
@@ -162,6 +184,17 @@ export type SemanticAssetErrorCode =
   | "PATH_NOT_ALLOWED"
   | "VALIDATION_SNAPSHOT_NOT_FOUND"
   | "VALIDATION_GATE_FAILED"
+  /**
+   * P1-91 D2 — semanticSource 的 sourceName 与 Schema Manifest 表同名：
+   * 落盘将整体替换 manifest 定义（standalone shadow），未带 allowManifestShadow 确认时阻断。
+   */
+  | "OVERLAY_MANIFEST_CONFLICT"
+  /** REQ-0126 D4 — query-bind 风险未确认。 */
+  | "QUERY_BIND_ACK_REQUIRED"
+  /**
+   * P1-91 D3 — snapshot 存在但来自普通校验（非维护包），无批量计划可预览。
+   */
+  | "PLAN_PREVIEW_NOT_AVAILABLE"
   /** Spec 162 §8 / SC-24 — a failing TS/Python contract check. */
   | "CONTRACT_VIOLATION"
   | "admission_stop_failed"
@@ -254,6 +287,9 @@ export type SemanticAssetValidateResponse = {
   diff: string;
   warnings: SemanticAssetWarning[];
   errors: SemanticAssetError[];
+  /** REQ-0126 — 机器可读 query-bind 风险摘要。 */
+  queryBindRisks?: QueryBindRisk[];
+  riskDigest?: string;
 };
 
 export type SemanticAssetReleaseStatus =
@@ -330,6 +366,14 @@ export type SemanticAssetReleaseRecord = {
   attemptId?: string;
   /** The plan digest the confirmation was bound to (L25-11 §7.2, D14). */
   planDigest?: string;
+  /**
+   * P1-91 D2 — 放行落盘后随响应返回的 shadow 警示（同名覆盖已确认时非空），
+   * 含删除端点清理指引。
+   */
+  shadowWarnings?: SemanticAssetWarning[];
+  /** REQ-0126 — 发布时是否已确认 query-bind 风险。 */
+  queryBindAcknowledged?: boolean;
+  queryBindRiskDigest?: string;
   /** The batch this release came from (L25-11 §5). */
   batchId?: string;
   /** The scope snapshot this release came from (L25-11 §4.2). */
@@ -347,6 +391,23 @@ export type SemanticAssetReleaseRecord = {
    * Public projections must say 生效待确认 while this is true.
    */
   terminalAuditPending?: boolean;
+  /**
+   * REQ-0148 — 问数面装载状态，与 activationStatus 并列（不写进 confirmed）。
+   * 缺字段的旧记录读作 unknown（对外显示问数面未核验）。
+   */
+  semanticExecutionStatus?: "unconfirmed" | "confirmed" | "failed" | "unknown";
+  /** REQ-0148 — 问数面装载结算的窗口与确认集事实。缺省表示旧记录。 */
+  semanticExecution?: {
+    changedSources: string[];
+    describedSources: string[];
+    describedTotal: number;
+    readbackTruncated?: boolean;
+    reloadRequestId?: string;
+    windowStartedAt?: string;
+    windowFinishedAt?: string;
+    lastAttemptAt?: string;
+    detail?: string;
+  };
   /** L25-15 — force rebuild when the batch's semantic deletion set is non-empty. */
   reindexMode?: "incremental" | "force";
   recoveryJournalId?: string;
@@ -411,6 +472,13 @@ export type SemanticAssetPublishRequest = {
    * confirmed with the plan digest it was previewed with.
    */
   confirmOverwrite?: boolean;
+  /**
+   * P1-91 D2（OQ-5 已裁）— 显式确认「sourceName 与 Schema Manifest 表同名」的
+   * standalone shadow 覆盖。未确认时 publish 返回 409 OVERLAY_MANIFEST_CONFLICT。
+   */
+  allowManifestShadow?: boolean;
+  /** REQ-0126 D4 — 显式确认 validate 阶段报告的 query-bind 风险。 */
+  acknowledgeQueryBindRisk?: boolean;
   /**
    * Lucy v0.25 / L25-11 §7.2 (D14) — the digest of the COMPLETE plan the
    * operator confirmed. It covers the candidates, the exact target set, every
@@ -486,13 +554,16 @@ export class SemanticAssetValidationError extends Error {
   statusCode: 400 | 403 | 404 | 409 | 422;
   errors: SemanticAssetError[];
   release?: SemanticAssetReleaseRecord;
+  /** P1-91 D2/D8 — 机器可读待确认项与下一步（如 pendingConfirmations／nextSteps）。 */
+  data?: Record<string, unknown>;
 
   constructor(
     code: SemanticAssetErrorCode,
     message: string,
     errors: SemanticAssetError[] = [],
     statusCode: 400 | 403 | 404 | 409 | 422 = 400,
-    release?: SemanticAssetReleaseRecord
+    release?: SemanticAssetReleaseRecord,
+    data?: Record<string, unknown>
   ) {
     super(message);
     this.name = "SemanticAssetValidationError";
@@ -500,6 +571,7 @@ export class SemanticAssetValidationError extends Error {
     this.statusCode = statusCode;
     this.errors = errors;
     this.release = release;
+    this.data = data;
   }
 }
 
@@ -602,6 +674,22 @@ function parseTableRef(table: string): { schema: string; table: string } | null 
   if (!QUALIFIED_TABLE_RE.test(table)) return null;
   const [schema, tableName] = table.split(".");
   return { schema, table: tableName };
+}
+
+/**
+ * P1-91 D1（OQ-4 已裁方案 A）— overlay 专用物理表名解析：允许两段（`schema.table`）
+ * 或三段（`db.schema.table`，SQL Server／Doris external catalog 形态），段字符集与
+ * 既有 QUALIFIED_TABLE_RE 一致；返回值原样保留整串（查询物理表名即该值）。
+ * 共享 `parseTableRef` 的两段语义不变（manifest 通道仍走它）。
+ */
+const OVERLAY_TABLE_SEGMENT_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+function parseOverlayTableRef(table: string): { schema: string; physicalTable: string } | null {
+  if (typeof table !== "string") return null;
+  const segments = table.split(".");
+  if (segments.length !== 2 && segments.length !== 3) return null;
+  if (!segments.every((segment) => OVERLAY_TABLE_SEGMENT_RE.test(segment))) return null;
+  return { schema: segments[0], physicalTable: table };
 }
 
 type Classification =
@@ -764,19 +852,19 @@ function classifyYaml(
         message: "overlay 缺少必需的 `table` 字段"
       };
     }
-    const ref = parseTableRef(record.table.trim());
+    const ref = parseOverlayTableRef(record.table.trim());
     if (!ref) {
       return {
         ok: false,
         code: "OVERLAY_MISSING_TABLE",
-        message: `overlay 缺少合法的 <schema>.<table> 引用：${record.table}`
+        message: `overlay 缺少合法的 <schema>.<table> 或 <db>.<schema>.<table> 引用（两段或三段）：${record.table}`
       };
     }
     return {
       ok: true,
       kind: "semanticSource",
       sourceName,
-      physicalTable: `${ref.schema}.${ref.table}`,
+      physicalTable: ref.physicalTable,
       warnings: []
     };
   }
@@ -1135,7 +1223,49 @@ function connectionForOverlayTable(
 ): ConnectionSchemas | null {
   const [schema] = physicalTable.split(".");
   if (!schema) return null;
+  // P1-91 已知边界（review SUGGEST）：三段名连接推断只取首段；若某部署把 schema
+  // 名配在中段（db.schema.table 且连接仅配中段），会落到 UNKNOWN_CONNECTION。
+  // validate 的 schema 归属（首段或中段）比此处宽；客户主场景（首段即 schema）不受影响。
   return connectionForSchema(list, schema);
+}
+
+/**
+ * P1-91 D2 — 扫描某连接全部 Schema Manifest 的 `tables` 顶层键。
+ * 只读、轻量（逐文件一次 YAML 解析），供 validate warnings 与 publish 窗口内
+ * 双门禁复验共用；解析失败的文件按空集处理（不阻断）。
+ */
+async function manifestTableNamesForConnection(
+  projectRoot: string,
+  connectionId: string
+): Promise<Set<string>> {
+  const names = new Set<string>();
+  const paths = await resolveContentPaths(projectRoot);
+  const schemaDir = path.join(paths.semanticLayer, connectionId, "_schema");
+  let entries;
+  try {
+    entries = await readdir(schemaDir, { withFileTypes: true });
+  } catch (error) {
+    // 连接没有 Manifest 目录（ENOENT）＝无同名冲突，属正常；
+    // 其他 IO 错误留痕——publish 窗口内 shadow 门禁不得在静默中 fail-open。
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+      console.warn(`[lucy-semantic] manifest shadow scan failed for ${connectionId}: ${(error as Error).message}`);
+    }
+    return names;
+  }
+  for (const entry of entries) {
+    if (!entry.isFile() || !entry.name.endsWith(".yaml")) continue;
+    try {
+      const text = await readFile(path.join(schemaDir, entry.name), "utf8");
+      const root = parseDocument(text).toJSON() as Record<string, unknown> | null;
+      const tables = root?.tables;
+      if (tables && typeof tables === "object" && !Array.isArray(tables)) {
+        for (const key of Object.keys(tables as Record<string, unknown>)) names.add(key);
+      }
+    } catch {
+      // 单个 Manifest 读取/解析失败不阻断冲突检查。
+    }
+  }
+  return names;
 }
 
 // ─── Snapshot sidecar (per-validation, used only by publish) ──────────────
@@ -1189,6 +1319,9 @@ type ValidationSnapshot = {
   diff: string;
   /** Present only for a maintenance-package import (L25-11 §5). */
   batch?: SemanticBatchSnapshotState;
+  /** REQ-0126 — frozen at validate time for publish TOCTOU. */
+  queryBindRisks?: QueryBindRisk[];
+  riskDigest?: string;
 };
 
 function snapshotPath(projectRoot: string, validationId: string): string {
@@ -1259,11 +1392,27 @@ export async function persistSemanticBatchSnapshot(
     diff: string;
     now?: () => Date;
   }
-): Promise<void> {
+): Promise<{ queryBindRisks: QueryBindRisk[]; riskDigest: string }> {
   const createdAt = (input.now ?? (() => new Date()))().toISOString();
+  const index = await buildSemanticModelIndex(projectRoot);
+  const aggregatedRisks: QueryBindRisk[] = [];
+  for (const candidate of input.candidates) {
+    const check = await runSemanticTableCheck({
+      projectRoot,
+      index,
+      identity: candidate.identity,
+      candidateOverlay: candidate.content,
+      skipQueryBindL2: true
+    });
+    aggregatedRisks.push(...collectQueryBindRisks(check.reasons, candidate.identity));
+  }
+  const rolled = rollupQueryBindRisks(aggregatedRisks);
   const snapshot: ValidationSnapshot = {
     validationId: input.validationId,
     createdAt,
+    ...(rolled.queryBindRisks.length > 0
+      ? { queryBindRisks: rolled.queryBindRisks, riskDigest: rolled.riskDigest }
+      : {}),
     files: input.candidates.map((candidate) => ({
       originalFilename: `${candidate.identity.connectionId}/${candidate.identity.table}.yaml`,
       content: candidate.content,
@@ -1292,6 +1441,7 @@ export async function persistSemanticBatchSnapshot(
     }
   };
   await writeSnapshot(projectRoot, snapshot);
+  return rolled;
 }
 
 // ─── Release sidecar (no YAML content) ───────────────────────────────────
@@ -1595,7 +1745,21 @@ export async function closeContentBatch(
     diff?: string;
   }
 ): Promise<void> {
-  await syncRuntimeMirror(projectRoot);
+  // Activate this batch's targets only. A full-tree upsert would fail closed on
+  // unrelated sibling permission drift (e.g. host-uid scale wiki fixtures).
+  const journal = await readRecoveryJournal(projectRoot, input.journalId);
+  const relPaths = (journal?.entries ?? [])
+    .filter((entry) => (entry.surface ?? "content_root") === "content_root")
+    .map((entry) => entry.targetPath)
+    .filter((targetPath): targetPath is string => typeof targetPath === "string" && targetPath.length > 0);
+  if (
+    input.targetId
+    && !relPaths.includes(input.targetId)
+    && /^(semantic-layer|wiki|evals|skills)\//.test(input.targetId)
+  ) {
+    relPaths.push(input.targetId);
+  }
+  await syncRuntimeMirrorTargets(projectRoot, relPaths);
   await finalizeContentRelease(projectRoot, input);
 }
 
@@ -2876,6 +3040,8 @@ export async function validateSemanticAssets(
   const changedSourceKeys = new Set<string>();
   const stagedContents: string[] = [];
   const diffParts: string[] = [];
+  const aggregatedQueryBindRisks: QueryBindRisk[] = [];
+  const modelIndex = await buildSemanticModelIndex(projectRoot).catch(() => null);
   const inputFiles = expandValidateInput(request, errors);
   const totalInputBytes = inputFiles.reduce((sum, file) => sum + Buffer.byteLength(file.content, "utf8"), 0);
 
@@ -3155,8 +3321,11 @@ export async function validateSemanticAssets(
       // 故意不 addChangedSource：合法纯台账发布（SC-17）不得要求 KTX source validate。
     } else {
       // semanticSource
-      const ref = parseTableRef(classification.physicalTable);
-      if (!ref || !conn.schemas.has(ref.schema)) {
+      // P1-91 D1 — physicalTable 的 schema 归属：两段取首段；三段取首段或中段
+      // （兼容 `db.schema.table` 中 schema 名可能落在任一端的连接配置）。
+      const segments = classification.physicalTable.split(".");
+      const schemaCandidates = segments.length === 3 ? [segments[0], segments[1]] : [segments[0]];
+      if (!schemaCandidates.some((candidate) => candidate && conn.schemas.has(candidate))) {
         errors.push({
           code: "SCHEMA_NOT_CONFIGURED",
           message: `overlay 的 table '${classification.physicalTable}' 的 schema 不在 connection '${conn.id}' 中`,
@@ -3176,6 +3345,52 @@ export async function validateSemanticAssets(
           message: `目标文件已存在：${targetPath}`,
           filePath: targetPath
         });
+      }
+      // P1-91 D2（OQ-5）— sourceName 命中该连接任一 Schema Manifest 表键：
+      // 以 warnings 报告冲突信号与后果说明，不因该冲突单独置 valid:false。
+      const manifestTables = await manifestTableNamesForConnection(projectRoot, conn.id);
+      if (manifestTables.has(classification.sourceName)) {
+        fileWarnings.push({
+          code: "MANIFEST_SHADOW",
+          message: `sourceName '${classification.sourceName}' 与 Schema Manifest 表同名：发布落盘后将整体替换 manifest 定义（standalone shadow），catalog 不显示该文件；确需覆盖请在 publish 时携带 allowManifestShadow:true，清理可走 DELETE /api/semantic-assets/overlay/${conn.id}/${classification.sourceName}`,
+          filePath: targetPath
+        });
+      }
+      const resolvedSchema =
+        schemaCandidates.find((candidate) => candidate && conn.schemas.has(candidate)) ??
+        schemaCandidates[0] ??
+        "";
+      if (modelIndex && resolvedSchema) {
+        const identity = {
+          connectionId: conn.id,
+          schema: resolvedSchema,
+          table: classification.sourceName
+        };
+        if (modelIndex.byKey.has(semanticIdentityKey(identity))) {
+          const check = await runSemanticTableCheck({
+            projectRoot,
+            index: modelIndex,
+            identity,
+            candidateOverlay: effectiveContent,
+            skipQueryBindL2:
+              process.env.LUCY_VALIDATION_SKIP_QUERY_BIND_L2 === "1" ||
+              (process.env.VITEST === "true" &&
+                process.env.LUCY_VALIDATION_ENABLE_QUERY_BIND_L2 !== "1")
+          });
+          for (const reason of check.reasons) {
+            if (!isQueryBindReason(reason.code)) continue;
+            fileWarnings.push({
+              code: reason.code as SemanticAssetWarningCode,
+              message: reason.message,
+              filePath: targetPath
+            });
+          }
+          aggregatedQueryBindRisks.push(
+            ...collectQueryBindRisks(check.reasons, identity, {
+              physicalTable: classification.physicalTable
+            })
+          );
+        }
       }
       const preview: SemanticAssetFilePreview = {
         originalFilename: filename,
@@ -3207,6 +3422,7 @@ export async function validateSemanticAssets(
 
   const valid = errors.length === 0;
   const validationId = newValidationId();
+  const rolledQueryBind = rollupQueryBindRisks(aggregatedQueryBindRisks);
 
   // Persist the snapshot only when we have at least one file preview — the
   // publish flow needs content + target paths to re-run the gate.
@@ -3214,6 +3430,12 @@ export async function validateSemanticAssets(
     const snapshot: ValidationSnapshot = {
       validationId,
       createdAt: new Date().toISOString(),
+      ...(rolledQueryBind.queryBindRisks.length > 0
+        ? {
+            queryBindRisks: rolledQueryBind.queryBindRisks,
+            riskDigest: rolledQueryBind.riskDigest
+          }
+        : {}),
       files: filePreviews.map((p, index) => ({
         originalFilename: p.originalFilename,
         content: stagedContents[index] ?? "",
@@ -3238,8 +3460,60 @@ export async function validateSemanticAssets(
     changedSources,
     diff: diffParts.join("\n"),
     warnings,
-    errors
+    errors,
+    ...(rolledQueryBind.queryBindRisks.length > 0
+      ? {
+          queryBindRisks: rolledQueryBind.queryBindRisks,
+          riskDigest: rolledQueryBind.riskDigest
+        }
+      : {})
   };
+}
+
+/**
+ * REQ-0126 OQ-2 — block PUT/import formal writes when query-bind risks exist
+ * and the operator has not acknowledged them.
+ */
+export async function assertQueryBindAckForSourceWrite(
+  projectRoot: string,
+  identity: { connectionId: string; schema: string; table: string },
+  candidateOverlay: string,
+  acknowledgeQueryBindRisk: boolean,
+  importDroppedKeys?: string[]
+): Promise<void> {
+  const index = await buildSemanticModelIndex(projectRoot);
+  if (!index.byKey.has(semanticIdentityKey(identity))) return;
+  const check = await runSemanticTableCheck({
+    projectRoot,
+    index,
+    identity,
+    candidateOverlay,
+    importDroppedKeys
+  });
+  const risks = collectQueryBindRisks(check.reasons, identity);
+  if (risks.length === 0) return;
+  if (acknowledgeQueryBindRisk) return;
+  const digest = queryBindRiskDigest(risks);
+  throw new SemanticAssetValidationError(
+    "QUERY_BIND_ACK_REQUIRED",
+    "存在 query-bind 风险，正式写盘前须确认 acknowledgeQueryBindRisk。",
+    [
+      {
+        code: "QUERY_BIND_ACK_REQUIRED",
+        message: risks.map((risk) => risk.message).slice(0, 5).join("；")
+      }
+    ],
+    409,
+    undefined,
+    {
+      pendingConfirmations: ["acknowledgeQueryBindRisk"],
+      queryBindRisks: risks,
+      riskDigest: digest,
+      nextSteps: [
+        "PUT/POST with { ..., acknowledgeQueryBindRisk: true } or POST /api/semantic-assets/validate"
+      ]
+    }
+  );
 }
 
 // ─── Public publish entry ───────────────────────────────────────────────
@@ -3460,18 +3734,60 @@ export async function publishSemanticAssets(
     confirmedPlanDigest = rebuilt.planDigest;
   }
 
-  // Overwrite check (defer the gate until we know which files overwrite).
+  // Overwrite check + manifest shadow gate (defer until we know which files
+  // overwrite / conflict).
   //
   // ★ L25-11 §7.2 (D14): for a BATCH import the global boolean is NOT the
   // authorization any more — the confirmation is the plan digest, which
   // already covers the exact overwrite set. The boolean path stays for a
   // single-file legacy import that has no batch state.
+  //
+  // ★ P1-91 D2（OQ-5 已裁）— 双 409 门禁组合确认：
+  // ① 目标文件已存在且未带 confirmOverwrite:true；② semanticSource 的
+  // sourceName 命中该连接 Schema Manifest 表键且未带 allowManifestShadow:true。
+  // 任一门禁阻断（未写盘）均保留 validation snapshot（不再删除），并以
+  // data.pendingConfirmations 一次列齐全部待确认项，调用方可单次带齐重试。
+  // 硬阻断仅非 batch 通道；batch（维护包）round-trip 不阻断，validate 已报 warnings。
   const overwriteSet = new Set<string>();
   for (const file of snapshot.files) {
     const oldText = await readExistingTextOrEmpty(projectRoot, file.targetPath);
     if (oldText.length > 0) overwriteSet.add(file.targetPath);
   }
+  const shadowFiles: Array<{ connectionId: string; sourceName: string; targetPath: string }> = [];
+  if (!snapshot.batch) {
+    const shadowByConnection = new Map<string, Set<string>>();
+    for (const file of snapshot.files) {
+      if (file.kind !== "semanticSource" || !file.sourceName) continue;
+      let names = shadowByConnection.get(file.connectionId);
+      if (!names) {
+        names = await manifestTableNamesForConnection(projectRoot, file.connectionId);
+        shadowByConnection.set(file.connectionId, names);
+      }
+      if (names.has(file.sourceName)) {
+        shadowFiles.push({
+          connectionId: file.connectionId,
+          sourceName: file.sourceName,
+          targetPath: file.targetPath
+        });
+      }
+    }
+  }
+  const pendingConfirmations: string[] = [];
   if (!snapshot.batch && overwriteSet.size > 0 && request.confirmOverwrite !== true) {
+    pendingConfirmations.push("confirmOverwrite");
+  }
+  if (!snapshot.batch && shadowFiles.length > 0 && request.allowManifestShadow !== true) {
+    pendingConfirmations.push("allowManifestShadow");
+  }
+  const snapshotQueryBindRisks = snapshot.queryBindRisks ?? [];
+  if (
+    !snapshot.batch &&
+    snapshotQueryBindRisks.length > 0 &&
+    request.acknowledgeQueryBindRisk !== true
+  ) {
+    pendingConfirmations.push("acknowledgeQueryBindRisk");
+  }
+  if (pendingConfirmations.length > 0) {
     const record: SemanticAssetReleaseRecord = {
       id: releaseId,
       createdAt,
@@ -3491,19 +3807,96 @@ export async function publishSemanticAssets(
     };
     await appendReleaseRecord(projectRoot, record);
     await releasePublishLock(projectRoot);
-    await deleteSnapshot(projectRoot, request.validationId);
+    // P1-91 D2 — 保留 snapshot（原 P1-90 F-b）：由既有 opportunistic prune 清理，
+    // 幂等回放与 TOCTOU 复验不受影响。
+    const nextSteps: string[] = [];
+    if (pendingConfirmations.includes("confirmOverwrite")) {
+      nextSteps.push("POST /api/semantic-assets/publish with { validationId, confirmOverwrite: true }");
+    }
+    if (pendingConfirmations.includes("allowManifestShadow")) {
+      nextSteps.push(
+        "POST /api/schema-manifests/<conn>/<schema>/tables",
+        "POST /api/sources/<conn>/<schema>/<table>/import",
+        `或携带 ${pendingConfirmations.join(" + ")}=true 重试 publish`,
+        `DELETE /api/semantic-assets/overlay/<conn>/<sourceName>（清理同名 standalone）`
+      );
+    }
+    if (pendingConfirmations.includes("acknowledgeQueryBindRisk")) {
+      nextSteps.push(
+        "POST /api/semantic-assets/publish with { validationId, acknowledgeQueryBindRisk: true }"
+      );
+    }
+    if (pendingConfirmations.includes("allowManifestShadow")) {
+      throw new SemanticAssetValidationError(
+        "OVERLAY_MANIFEST_CONFLICT",
+        "sourceName 与 Schema Manifest 表同名：落盘后将整体替换 manifest 定义（standalone shadow）。",
+        [
+          {
+            code: "OVERLAY_MANIFEST_CONFLICT",
+            message: `同名冲突：${shadowFiles.map((f) => `${f.connectionId}/${f.sourceName}`).join(", ")}`
+          }
+        ],
+        409,
+        record,
+        {
+          pendingConfirmations,
+          nextSteps,
+          // REQ-0126 — shadow 门禁优先抛错时仍须透出 query-bind 风险，否则 WebUI 确认面无勾选项。
+          ...(snapshotQueryBindRisks.length > 0
+            ? { queryBindRisks: snapshotQueryBindRisks, riskDigest: snapshot.riskDigest }
+            : {})
+        }
+      );
+    }
+    if (pendingConfirmations.includes("confirmOverwrite")) {
+      throw new SemanticAssetValidationError(
+        "VALIDATION_GATE_FAILED",
+        "存在已存在的目标文件，需先确认覆盖。",
+        [
+          {
+            code: "VALIDATION_GATE_FAILED",
+            message: `需要覆盖：${Array.from(overwriteSet).join(", ")}`
+          }
+        ],
+        409,
+        record,
+        { pendingConfirmations, nextSteps, queryBindRisks: snapshotQueryBindRisks }
+      );
+    }
     throw new SemanticAssetValidationError(
-      "VALIDATION_GATE_FAILED",
-      "存在已存在的目标文件，需先确认覆盖。",
+      "QUERY_BIND_ACK_REQUIRED",
+      "存在 query-bind 风险，发布前须确认 acknowledgeQueryBindRisk。",
       [
         {
-          code: "VALIDATION_GATE_FAILED",
-          message: `需要覆盖：${Array.from(overwriteSet).join(", ")}`
+          code: "QUERY_BIND_ACK_REQUIRED",
+          message: snapshotQueryBindRisks
+            .map((risk) => risk.message)
+            .slice(0, 5)
+            .join("；")
         }
       ],
       409,
-      record
+      record,
+      {
+        pendingConfirmations,
+        nextSteps,
+        queryBindRisks: snapshotQueryBindRisks,
+        riskDigest: snapshot.riskDigest
+      }
     );
+  }
+
+  if (snapshotQueryBindRisks.length > 0 && snapshot.riskDigest) {
+    const rebound = queryBindRiskDigest(snapshotQueryBindRisks);
+    if (rebound !== snapshot.riskDigest) {
+      await releasePublishLock(projectRoot);
+      throw new SemanticAssetValidationError(
+        "VALIDATION_SNAPSHOT_NOT_FOUND",
+        "query-bind 风险摘要已变化，请重新 validate 后再发布。",
+        [],
+        409
+      );
+    }
   }
 
   // Re-run the gate (TOCTOU defense; never trust the client-only validation).
@@ -3714,6 +4107,21 @@ export async function publishSemanticAssets(
   // of what the original content was — a partial publish that nobody can roll
   // back. On failure the journal is restored in reverse order.
   const releaseFiles: SemanticAssetReleaseFile[] = [];
+  // REQ-0148 — 写盘前抓取受影响文件的盘面原文，作为「发布前口径」。
+  // 确认集按单源度量定义比较（Schema Manifest 条目与独立源文件都参加），
+  // 不使用 changedSources 整表名单，也不用整文件哈希。
+  const executionBeforeFiles: SemanticExecutionFileText[] = [];
+  for (const file of snapshot.files) {
+    if (!file.targetPath.startsWith("semantic-layer/")) continue;
+    const text = await readExistingTextOrEmpty(projectRoot, file.targetPath);
+    executionBeforeFiles.push({ targetPath: file.targetPath, text: text.length > 0 ? text : null });
+  }
+  const executionSets = computeSemanticExecutionSets(
+    executionBeforeFiles,
+    snapshot.files
+      .filter((file) => file.targetPath.startsWith("semantic-layer/"))
+      .map((file) => ({ targetPath: file.targetPath, text: file.content }))
+  );
   let promoteFailed = false;
   let recoveryJournalId: string | null = null;
   try {
@@ -3884,7 +4292,23 @@ export async function publishSemanticAssets(
     validation: { ok: true, results: gate.results },
     recoveryRequired: false,
     activationStatus: "unconfirmed",
-    attemptId
+    attemptId,
+    // P1-91 D2 — 放行落盘后响应含 shadow 警示与清理指引（同名覆盖已确认）。
+    ...(shadowFiles.length > 0
+      ? {
+          shadowWarnings: shadowFiles.map((f) => ({
+            code: "MANIFEST_SHADOW" as const,
+            message: `已确认覆盖同名 Manifest 表 ${f.connectionId}/${f.sourceName}（standalone shadow）；如需回落 manifest 定义，可走 DELETE /api/semantic-assets/overlay/${f.connectionId}/${f.sourceName}`,
+            filePath: f.targetPath
+          }))
+        }
+      : {}),
+    ...(snapshotQueryBindRisks.length > 0 && request.acknowledgeQueryBindRisk
+      ? {
+          queryBindAcknowledged: true,
+          queryBindRiskDigest: snapshot.riskDigest
+        }
+      : {})
   });
   if (!reindexingRecord) {
     await releasePublishLock(projectRoot);
@@ -4177,6 +4601,30 @@ export async function publishSemanticAssets(
         // index ran, the newer evidence wins and this attempt is marked
         // uncertain instead of overwriting it.
         await commitPublishConsumptionEvidence(projectRoot, attemptId, releaseId, consumption);
+        // REQ-0148 — 正式发布终态：索引确认之后自动装载一次执行层。
+        // 重载窗从停止前握到内部读回结束；失败只留下问数面失败，不把索引
+        // 打回未确认，也不回滚已发布 YAML。无定义且无描述变化时不重载。
+        if (executionSets.changed.length > 0 || executionSets.described.length > 0) {
+          try {
+            await settleSemanticExecution({
+              projectRoot,
+              releaseId,
+              actor,
+              trigger: "publish",
+              changed: executionSets.changed,
+              acceptedBySource: executionSets.acceptedBySource,
+              described: executionSets.described,
+              describedTotal: executionSets.describedTotal,
+              readbackTruncated: executionSets.readbackTruncated,
+              updateReleaseRecord
+            });
+          } catch (settleError) {
+            console.error(
+              `[lucy-semantic] release ${releaseId} semantic execution settlement threw:`,
+              settleError instanceof Error ? settleError.message : settleError
+            );
+          }
+        }
       } else {
         await updateReleaseRecord(projectRoot, releaseId, {
           activationStatus: "unconfirmed",
@@ -4373,6 +4821,9 @@ export type SemanticBatchPlanResponse = {
   dependencies: Array<{ connectionId: string; schema: string; table: string }>;
   /** The read-only dependencies that travel with the batch. */
   readonlyDependencies: Array<{ connectionId: string; schema: string; table: string }>;
+  /** REQ-0126 SC-19 — batch 计划摘要中的 query-bind 风险（无单独 409）。 */
+  queryBindRisks?: QueryBindRisk[];
+  riskDigest?: string;
 };
 
 export async function describeSemanticBatchPlan(
@@ -4381,12 +4832,29 @@ export async function describeSemanticBatchPlan(
   context: { actor: string; instanceId: string }
 ): Promise<SemanticBatchPlanResponse> {
   const snapshot = await readSnapshot(projectRoot, validationId);
-  if (!snapshot || !snapshot.batch) {
+  if (!snapshot) {
     throw new SemanticAssetValidationError(
       "VALIDATION_SNAPSHOT_NOT_FOUND",
       "validationId 已失效或不存在，请重新导入后再预览。",
       [],
       404
+    );
+  }
+  // P1-91 D3 — snapshot 存在但来自普通校验（非维护包）：与「不存在／已过期」区分，
+  // 返回 409 PLAN_PREVIEW_NOT_AVAILABLE 并给出可执行下一步。
+  if (!snapshot.batch) {
+    throw new SemanticAssetValidationError(
+      "PLAN_PREVIEW_NOT_AVAILABLE",
+      "该 validationId 来自普通校验（非维护包），无批量计划可预览；可带确认参数重试 publish，或重新 validate。",
+      [],
+      409,
+      undefined,
+      {
+        nextSteps: [
+          "POST /api/semantic-assets/publish with { validationId, confirmOverwrite: true }",
+          "POST /api/semantic-assets/validate（重新校验）"
+        ]
+      }
     );
   }
   const batch = snapshot.batch;
@@ -4447,7 +4915,13 @@ export async function describeSemanticBatchPlan(
       ])
     ).sort(),
     dependencies: batch.dependencies,
-    readonlyDependencies: batch.dependencies
+    readonlyDependencies: batch.dependencies,
+    ...(snapshot.queryBindRisks && snapshot.queryBindRisks.length > 0
+      ? {
+          queryBindRisks: snapshot.queryBindRisks,
+          riskDigest: snapshot.riskDigest
+        }
+      : {})
   };
 }
 

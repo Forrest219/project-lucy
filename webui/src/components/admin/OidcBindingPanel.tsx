@@ -7,6 +7,7 @@
  */
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { requestConfirm } from "../ui";
 import { ApiError, apiDelete, apiPut } from "../../lib/apiClient";
 import {
   OIDC_BINDING_GENERIC_COPY,
@@ -212,13 +213,18 @@ export function OidcBindingSection({
               className="pl-btn pl-btn--ghost"
               disabled={deleteMutation.isPending}
               onClick={() => {
-                if (
-                  window.confirm(
-                    `确定删除登录账户 ${accountId} 的单点登录身份绑定？该操作会先撤销该账户的既有会话。`
-                  )
-                ) {
-                  deleteMutation.mutate({ issuer: bindingIssuer });
-                }
+                void requestConfirm({
+                  title: "确认删除身份绑定",
+                  description: `确定删除登录账户 ${accountId} 的单点登录身份绑定？该操作会先撤销该账户的既有会话。`,
+                  impactItems: [
+                    `将删除登录账户 ${accountId} 的单点登录身份绑定`,
+                    "会先撤销该账户的既有会话"
+                  ],
+                  confirmLabel: "确认删除绑定",
+                  tone: "danger"
+                }).then((ok) => {
+                  if (ok) deleteMutation.mutate({ issuer: bindingIssuer });
+                });
               }}
               data-testid={`oidc-binding-delete-${accountId}`}
             >

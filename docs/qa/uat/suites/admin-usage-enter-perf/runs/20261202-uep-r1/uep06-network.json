@@ -1,0 +1,8 @@
+{
+  "step": "UEP-06",
+  "afterIfaceAdmin": [
+    "http://127.0.0.1:55176/api/admin/ui-usage/overview?hours=168"
+  ],
+  "afterAccessAdmin": [],
+  "pass": true
+}

@@ -1,7 +1,7 @@
 import { useRolesAgentDraftGuard } from "../../lib/useRolesAgentDraftGuard";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiDelete, apiGet, apiPatch, apiPost } from "../../lib/apiClient";
 import type {
@@ -14,6 +14,7 @@ import type {
   RoleSelector,
 } from "../../lib/types";
 import { PageHeader } from "../../components/PageHeader";
+import { AsyncRegion } from "../../components/ui";
 import { AuthorizationSummarySection } from "../../components/admin/AuthorizationSummarySection";
 import { RoleDeleteBlockedNotice } from "../../components/RoleDeleteBlockedNotice";
 import { PolicyDegradeRepairText } from "../../components/PolicyDegradeBanner";
@@ -462,10 +463,15 @@ function RoleBoundarySummary({
   draft,
   detail,
   impact,
+  contextAccess,
+  expectingContextAccess,
 }: {
   draft: RolePermissionDraft;
   detail: RoleDetailType | null;
   impact: PermissionImpactSummary;
+  contextAccess: UseQueryResult<{ skillAccess?: RoleDetailType["skillAccess"]; wikiAccess?: RoleDetailType["wikiAccess"]; contextPolicyVersion?: string }, Error>;
+  /** v1.5 — 本页应自动拉取上下文（edit/copy 模式）；门闩两帧空窗期骨架也要在位，避免高度跳变。 */
+  expectingContextAccess?: boolean;
 }) {
   const tables = draft.scope.mode === "names" ? draft.scope.tables : [];
   const followsAllConnections = draft.roleId === LUCY_ADMIN_ROLE_ID && draft.scope.mode === "catalog_bound";
@@ -516,13 +522,30 @@ function RoleBoundarySummary({
           </div>
         </details>
       ) : null}
-      {detail?.wikiAccess || detail?.skillAccess ? (
+      {/* REQ-0151 — 上下文可见范围来自异步第二查询；加载／失败诚实呈现，不打倒已成功的授权摘要（E4／E8）。 */}
+      {/* v1.5 CR P1-1 — 门闩两帧空窗（firstPaintCommitted 未置位、isFetching=false）期间骨架也要在位：
+          以 expectingContextAccess && isPending 判定，FE cache 命中时 isPending=false 直接出正文，无闪烁。 */}
+      {expectingContextAccess && contextAccess.isPending ? (
+        /* REQ-0151 v1.5 SC-08c — 可机判骨架：固定占位高度，避免无占位空白猛跳成最终块（E11）。 */
+        <div
+          className="grid gap-2"
+          data-testid="role-context-access-skeleton"
+          aria-label="上下文可见范围：正在加载"
+          aria-busy="true"
+        >
+          <p className="text-xs text-fg-muted" data-testid="role-context-access-loading">上下文可见范围：正在加载…</p>
+          <div className="h-4 w-3/4 animate-pulse rounded bg-fg-muted/20" />
+          <div className="h-4 w-1/2 animate-pulse rounded bg-fg-muted/20" />
+        </div>
+      ) : contextAccess.isError ? (
+        <p className="text-xs text-warning-strong" data-testid="role-context-access-error">上下文可见范围获取失败：{contextAccess.error instanceof Error ? contextAccess.error.message : "未知错误"}</p>
+      ) : contextAccess.data?.wikiAccess || contextAccess.data?.skillAccess ? (
         <section aria-label="上下文可见范围" className="text-xs" data-testid="role-context-access">
           <p className="font-medium">上下文可见范围（只读）</p>
           <ul className="mt-1 grid gap-1 text-fg-muted">
             {[
-              { label: "业务 Wiki", access: detail.wikiAccess },
-              { label: "业务 Skill", access: detail.skillAccess }
+              { label: "业务 Wiki", access: contextAccess.data.wikiAccess },
+              { label: "业务 Skill", access: contextAccess.data.skillAccess }
             ].map(({ label, access }) =>
               access ? (
                 <li key={label}>
@@ -559,6 +582,34 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
     enabled: needsDetail && roleId.length > 0,
   });
   const detail = detailQuery.data ?? null;
+  // REQ-0151 SC-08a — enrichment 调度门闩：detail 就绪且首帧提交（双 rAF）后才启用，
+  // 禁止仅以 detail 返回同刻 enabled=true（易与 primaryReady 测量竞态并与 summary 抢事件循环）。
+  const [firstPaintCommitted, setFirstPaintCommitted] = useState(false);
+  useEffect(() => {
+    if (!detailQuery.isSuccess) {
+      setFirstPaintCommitted(false);
+      return;
+    }
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => setFirstPaintCommitted(true));
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, [detailQuery.isSuccess, roleId]);
+  // REQ-0151 — 上下文可见范围异步第二查询：不阻塞概览关键路径；失败不打倒授权摘要（E8）。
+  const contextAccessQuery = useQuery({
+    queryKey: ["admin", "role", roleId, "context-access"],
+    queryFn: () => apiGet<{ skillAccess?: RoleDetailType["skillAccess"]; wikiAccess?: RoleDetailType["wikiAccess"]; contextPolicyVersion?: string }>(`/api/admin/roles/${encodeURIComponent(roleId)}/context-access`),
+    enabled: needsDetail && roleId.length > 0 && firstPaintCommitted,
+    // REQ-0151 SC-06 — 落稳墙钟覆盖概览窗口内全部 /api 请求：30s 缓存并关闭 focus/reconnect
+    // refetch，避免 SPA 再进与 blur→focus 探针反复触发全量扫描；保存后由 invalidateQueries 刷新。
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
   const [baseline, setBaseline] = useState<RolePermissionDraft>(() => (mode === "create" ? newCreateDraft() : newEmptyDraft()));
   const [draft, setDraft] = useState<RolePermissionDraft>(() => (mode === "create" ? newCreateDraft() : newEmptyDraft()));
   const [rejectedTools, setRejectedTools] = useState<string[]>([]);
@@ -585,13 +636,29 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   const [activeSection, setActiveSectionState] = useState<PermissionSection>(() => canonicalSection(searchParams.get("tab")));
 
   const connectionsQuery = useQuery({ queryKey: ["connections"], queryFn: () => apiGet<ConnectionsResponse>("/api/connections") });
-  const toolsQuery = useQuery({ queryKey: ["admin", "mcp-tools"], queryFn: () => apiGet<{ tools: McpToolInfo[] }>("/api/admin/mcp-tools") });
+  // REQ-0151 v1.5 — mcp-tools 不属于概览主路径：仅在「允许的 MCP 工具」tab 启用拉取。
+  const toolsNeeded = activeSection === "tools";
+  const toolsQuery = useQuery({
+    queryKey: ["admin", "mcp-tools"],
+    queryFn: () => apiGet<{ tools: McpToolInfo[] }>("/api/admin/mcp-tools"),
+    enabled: toolsNeeded,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
   const connectionCandidates = connectionsQuery.data?.connections ?? [];
   const connectionIds = useMemo(() => connectionCandidates.map((connection) => connection.id), [connectionCandidates]);
+  // REQ-0151 — 候选表 /tables 仅在「可访问的表」需要编辑候选时启用；概览挂载与
+  // blur→focus／reconnect 探针在 enabled=false 下不会打出全连接 fan-out（SC-02）。
+  const tablesNeeded = activeSection === "tables";
   const tableQueries = useQueries({
     queries: connectionIds.map((connectionId) => ({
       queryKey: ["connection-tables", connectionId],
       queryFn: () => apiGet<ConnectionTablesResponse>(`/api/connections/${encodeURIComponent(connectionId)}/tables`),
+      enabled: tablesNeeded,
+      staleTime: 30_000,
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
     })),
   });
   const candidateTablesByKey = useMemo(() => {
@@ -602,9 +669,19 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
     });
     return result;
   }, [connectionCandidates, tableQueries]);
+  // REQ-0151 — 单连接 /tables 报错不得把整个面板卡死在「候选表加载中…」（SC-03）；
+  // error 视为已完结，对应 schema 按空候选呈现（不再展示加载文案）。
   const candidatesLoaded = connectionIds.length === 0
     ? !connectionsQuery.isLoading
-    : tableQueries.every((query) => !query.isLoading && !query.isError);
+    : tableQueries.every((query) => !query.isLoading);
+  // REQ-0151 评审 P1 — 按连接粒度上报 /tables 失败，报错连接跳过失效授权判定与「约 0 张」计数。
+  const failedConnectionIds = useMemo(() => {
+    const failed = new Set<string>();
+    connectionIds.forEach((connectionId, index) => {
+      if (tableQueries[index]?.isError) failed.add(connectionId);
+    });
+    return failed;
+  }, [connectionIds, tableQueries]);
 
   useEffect(() => {
     if (needsDetail && !detail) return;
@@ -675,6 +752,10 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
    */
   const rowPolicyPreviewRole = useMemo(() => serializeDraft(draft), [draft]);
   const tables = draft.scope.mode === "names" ? draft.scope.tables : [];
+  const rowPolicyPreviewTables = useMemo(
+    () => tables.filter((table) => Boolean(table.rowPolicyTemplate) || (table.predicates?.length ?? 0) > 0),
+    [tables]
+  );
   /**
    * Spec §14.2.1 — the final-row preview.
    *
@@ -684,7 +765,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   const rowPolicyPreview = useRowPolicyPreview({
     roleId: draft.roleId,
     previewRole: rowPolicyPreviewRole,
-    tables
+    tables: rowPolicyPreviewTables,
   });
   const rowPolicyConfirmation: RowPolicyPreviewConfirmation | null =
     rowPolicyPreview.data?.confirmation ?? null;
@@ -717,6 +798,8 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
     const classified = classifyRolesAgentWriteError(error);
     const inflight = writeInflightOperationIdRef.current;
     if (inflight && classified.kind === "transport_uncertain") {
+      // 恢复面板渲染在主页面：先关审阅抽屉，否则 modal 遮罩会挡住面板（草稿保留）
+      setReview(null);
       setWriteRecoveryError(classified);
       setPendingOperation({ operationId: inflight, checking: true });
       void pollAccessWriteStatusBounded(inflight).then((status) => {
@@ -744,6 +827,8 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       }
       return;
     }
+    // 恢复面板渲染在主页面：先关审阅抽屉，否则 modal 遮罩会挡住面板（草稿保留）
+    setReview(null);
     setWriteRecoveryError(classified);
     if (shouldOfferThreeWayCompare(classified.kind)) {
       void refreshCurrentValueForCompare();
@@ -1037,7 +1122,9 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
     clearWriteRecovery();
   }
 
-  if (needsDetail && detailQuery.isLoading) return <div className="pl-notice">加载中…</div>;
+  if (needsDetail && detailQuery.isLoading) {
+    return <AsyncRegion status="pending" label="角色详情" minHeight={320} />;
+  }
   if (needsDetail && (detailQuery.error || !detail)) {
     return <div className="pl-notice">加载失败：{detailQuery.error instanceof Error ? detailQuery.error.message : "Role 不存在"}<div className="mt-3"><Link to="/admin/roles" className="pl-btn pl-btn--ghost text-sm">‹ 返回角色权限</Link></div></div>;
   }
@@ -1179,7 +1266,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
             <div className="grid gap-4 pb-28">
               <h2 className="text-base font-semibold">可访问的表</h2>
               {connectionsQuery.isError ? <p className="text-sm text-warning-strong">连接候选暂不可用，不能修改表范围。</p> : null}
-              <RoleTableGrants value={draft.scope} connections={connectionCandidates.map((connection) => ({ id: connection.id, schemas: connection.schemas ?? [] }))} candidateTablesByKey={candidateTablesByKey} candidatesLoaded={candidatesLoaded} onChange={(scope) => updateDraft({ ...draft, scope })} disabled={isReadOnlyTemplate || connectionsQuery.isError} grantAllConnections={draft.roleId === LUCY_ADMIN_ROLE_ID} />
+              <RoleTableGrants value={draft.scope} connections={connectionCandidates.map((connection) => ({ id: connection.id, schemas: connection.schemas ?? [] }))} candidateTablesByKey={candidateTablesByKey} candidatesLoaded={candidatesLoaded} failedConnectionIds={failedConnectionIds} onChange={(scope) => updateDraft({ ...draft, scope })} disabled={isReadOnlyTemplate || connectionsQuery.isError} grantAllConnections={draft.roleId === LUCY_ADMIN_ROLE_ID} />
             </div>
           ) : null}
 
@@ -1199,7 +1286,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
                 </p>
               ) : null}
               {rejectedTools.length > 0 ? <div className="rounded-md border border-warning-strong bg-warning-soft p-3 text-sm text-warning-strong">旧配置包含 {rejectedTools.length} 个系统禁止工具，保存时将移除。</div> : null}
-              <RoleToolGrants candidates={toolsQuery.data?.tools ?? []} value={draft.tools} onChange={(tools) => updateDraft({ ...draft, tools })} disabled={isReadOnlyTemplate} />
+              <RoleToolGrants candidates={toolsQuery.data?.tools ?? []} candidatesLoading={toolsNeeded && toolsQuery.isLoading} value={draft.tools} onChange={(tools) => updateDraft({ ...draft, tools })} disabled={isReadOnlyTemplate} />
               {toolsQuery.isError ? <><p className="text-xs text-warning-strong">工具候选暂不可用，可手工填写工具 ID。</p><TagInput value={draft.tools} onChange={(tools) => updateDraft({ ...draft, tools })} placeholder="输入工具 ID 后回车" /></> : null}
             </div>
           ) : null}
@@ -1222,7 +1309,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
             </div>
           ) : null}
         </main>
-        <RoleBoundarySummary draft={draft} detail={detail} impact={impact} />
+        <RoleBoundarySummary draft={draft} detail={detail} impact={impact} contextAccess={contextAccessQuery} expectingContextAccess={needsDetail && roleId.length > 0} />
       </div>
 
       {dirty && !isReadOnlyTemplate ? (

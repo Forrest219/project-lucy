@@ -18,6 +18,7 @@ import {
   WikiAccessError
 } from "./wiki-access-operation.js";
 import { createWikiVersionSnapshot } from "./wiki.js";
+import { invalidateEnrichmentSnapshot } from "./proxy/context-inventory.js";
 import { getSecurityStore } from "./security/instance.js";
 import type { SecurityStore } from "./security/store.js";
 import { systemActor, type TrustedActor } from "./security/request-actor.js";
@@ -809,6 +810,8 @@ export async function commitWikiAccessBatch(
         503
       );
     }
+    // REQ-0151 CR P2 — 批量 ACL 改写完成后失效 enrichment 快照（mtime 粒度窗口兜底）。
+    invalidateEnrichmentSnapshot();
     return journalToResult(finalJournal, { action, summary: plan.summary });
   });
 }

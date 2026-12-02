@@ -1,25 +1,38 @@
 /**
  * P1-82 — MCP execution capacity coordinator (Agent / Token / connection / global).
+ * REQ-0119 — adds workload (integration borrow) dimension.
  *
- * Replaces the per-Token `lucyQueryInflight` counter, which (a) only covered `lucy_query`, (b) let one
- * Agent multiply its share by opening more Tokens or Sessions, and (c) was released when the downstream
- * response closed, not when the upstream work actually ended.
- *
- * Contract (Spec D1–D6):
+ * Contract (Spec D1–D6 + REQ-0119 §4.2):
  * - Admission is synchronous and never waits: a full scope is refused immediately, before any upstream work.
- * - Scopes are checked in the order token → agent → connection → global; the first full scope is reported.
+ * - Scopes are checked in the order token → agent → connection → global → workload(integration);
+ *   the first full scope is reported.
  * - `agent < connection <= global` is enforced on the configured limits.
+ * - `borrowMax` is independent of `global×0.5` (OQ-R r4 initial 12); reserveR = global − borrowMax.
  * - A lease is released exactly once, by the caller, when the real work has ended (never on downstream close).
  * - Metrics carry ids and counters only: no Token, password, query text or result rows.
  */
-export type CapacityScopeName = "token" | "agent" | "connection" | "global";
+import type { WorkloadClass } from "./workload-class.js";
 
-export type CapacityLimits = Record<CapacityScopeName, number>;
+export type CapacityScopeName = "token" | "agent" | "connection" | "global" | "workload";
 
-export const DEFAULT_CAPACITY_LIMITS: CapacityLimits = { token: 4, agent: 8, connection: 16, global: 24 };
+export type FourLayerScopeName = "token" | "agent" | "connection" | "global";
+
+export type CapacityLimits = Record<FourLayerScopeName, number>;
+
+/** REQ-0122 D2／REQ-0119 共同基线：重查询默认 8/16/32/48（可用环境变量回退旧档）。 */
+export const DEFAULT_CAPACITY_LIMITS: CapacityLimits = { token: 8, agent: 16, connection: 32, global: 48 };
+
+/** REQ-0119 OQ-R：初始假设 borrowMax=12（global=48 → reserveR=36）。可用 env 覆盖。 */
+export const DEFAULT_BORROW_MAX = 12;
 
 /** Retry guidance returned to clients; they add jitter and must not auto-replay indeterminate work. */
-const RETRY_AFTER_MS: CapacityLimits = { token: 1_000, agent: 1_000, connection: 2_000, global: 3_000 };
+const RETRY_AFTER_MS: Record<CapacityScopeName, number> = {
+  token: 1_000,
+  agent: 1_000,
+  connection: 2_000,
+  global: 3_000,
+  workload: 2_000
+};
 
 function positiveInt(value: string | undefined, fallback: number): number {
   const parsed = Number(value);
@@ -56,6 +69,8 @@ export type CapacityRequest = {
   connectionId: string;
   /** Per-Token cap on/off; the proxy sets it for every upstream semantic tool (no tool may bypass the Token slots). */
   enforceToken: boolean;
+  /** REQ-0119：缺省 interactive；integration 计入 borrowMax。 */
+  workloadClass?: WorkloadClass;
 };
 
 export type CapacityLease = {
@@ -72,14 +87,28 @@ type Counters = Map<string, number>;
 
 export type CapacitySnapshot = {
   limits: CapacityLimits;
+  borrowMax: number;
+  reserveR: number;
   global: { active: number; peak: number };
+  integrationActive: number;
   activeByAgent: Record<string, number>;
   activeByConnection: Record<string, number>;
   activeTokens: number;
   rejectedByScope: Record<CapacityScopeName, number>;
   acquired: number;
   released: number;
+  budgetShadowRejected: number;
 };
+
+export function resolveBorrowMax(
+  env: NodeJS.ProcessEnv = process.env,
+  globalLimit: number = DEFAULT_CAPACITY_LIMITS.global
+): number {
+  const raw = positiveInt(env.LUCY_MCP_INTEGRATION_BORROW_MAX, DEFAULT_BORROW_MAX);
+  // Keep at least 1 reserved interactive slot when possible.
+  const capped = Math.min(raw, Math.max(1, globalLimit - 1));
+  return Math.max(1, capped);
+}
 
 export class McpExecutionCapacity {
   private readonly agents: Counters = new Map();
@@ -87,13 +116,23 @@ export class McpExecutionCapacity {
   private readonly connections: Counters = new Map();
   private globalActive = 0;
   private globalPeak = 0;
+  private integrationActive = 0;
   private nextId = 1;
   private acquired = 0;
   private released = 0;
-  private readonly rejected: Record<CapacityScopeName, number> = { token: 0, agent: 0, connection: 0, global: 0 };
+  private budgetShadowRejected = 0;
+  private readonly rejected: Record<CapacityScopeName, number> = {
+    token: 0,
+    agent: 0,
+    connection: 0,
+    global: 0,
+    workload: 0
+  };
+  private borrowMax: number;
 
-  constructor(private limits: CapacityLimits) {
+  constructor(private limits: CapacityLimits, borrowMax: number = DEFAULT_BORROW_MAX) {
     McpExecutionCapacity.assertOrdering(limits);
+    this.borrowMax = Math.max(1, Math.min(borrowMax, Math.max(1, limits.global - 1)));
   }
 
   static assertOrdering(limits: CapacityLimits): void {
@@ -105,16 +144,82 @@ export class McpExecutionCapacity {
     }
   }
 
-  configure(limits: CapacityLimits): void {
+  configure(limits: CapacityLimits, borrowMax?: number): void {
     McpExecutionCapacity.assertOrdering(limits);
     this.limits = limits;
+    if (borrowMax !== undefined) {
+      this.borrowMax = Math.max(1, Math.min(borrowMax, Math.max(1, limits.global - 1)));
+    } else {
+      this.borrowMax = Math.max(1, Math.min(this.borrowMax, Math.max(1, limits.global - 1)));
+    }
   }
 
   getLimits(): CapacityLimits {
     return { ...this.limits };
   }
 
+  getBorrowMax(): number {
+    return this.borrowMax;
+  }
+
+  getReserveR(): number {
+    return Math.max(1, this.limits.global - this.borrowMax);
+  }
+
+  /** Shadow counter for OQ-3：integration would have been budget-blocked if not exempt. */
+  noteBudgetShadowRejected(delta = 1): void {
+    this.budgetShadowRejected += Math.max(0, delta);
+  }
+
+  getBudgetShadowRejected(): number {
+    return this.budgetShadowRejected;
+  }
+
+  /**
+   * Workload-only gate for paths that use the meta pool (lucy_read_source) but must still
+   * count toward integrationActive / borrowMax (REQ-0119／REQ-0122 跨 Spec 不变式).
+   */
+  tryAcquireIntegrationBorrow(request: { agentId: string; workloadClass?: WorkloadClass }): CapacityDecision {
+    const workloadClass = request.workloadClass === "integration" ? "integration" : "interactive";
+    if (workloadClass !== "integration") {
+      return {
+        allowed: true,
+        lease: {
+          id: this.nextId++,
+          release: () => undefined
+        }
+      };
+    }
+    if (this.integrationActive >= this.borrowMax) {
+      this.rejected.workload += 1;
+      return {
+        allowed: false,
+        scope: "workload",
+        active: this.integrationActive,
+        max: this.borrowMax,
+        retryAfterMs: RETRY_AFTER_MS.workload
+      };
+    }
+    this.integrationActive += 1;
+    this.acquired += 1;
+    let done = false;
+    const id = this.nextId++;
+    return {
+      allowed: true,
+      lease: {
+        id,
+        release: () => {
+          if (done) return;
+          done = true;
+          this.integrationActive -= 1;
+          this.released += 1;
+        }
+      }
+    };
+  }
+
   tryAcquire(request: CapacityRequest): CapacityDecision {
+    const workloadClass = request.workloadClass === "integration" ? "integration" : "interactive";
     const checks: Array<[CapacityScopeName, number, number]> = [];
     if (request.enforceToken) checks.push(["token", this.tokens.get(request.tokenKey) ?? 0, this.limits.token]);
     checks.push(["agent", this.agents.get(request.agentId) ?? 0, this.limits.agent]);
@@ -126,6 +231,16 @@ export class McpExecutionCapacity {
         return { allowed: false, scope, active, max, retryAfterMs: RETRY_AFTER_MS[scope] };
       }
     }
+    if (workloadClass === "integration" && this.integrationActive >= this.borrowMax) {
+      this.rejected.workload += 1;
+      return {
+        allowed: false,
+        scope: "workload",
+        active: this.integrationActive,
+        max: this.borrowMax,
+        retryAfterMs: RETRY_AFTER_MS.workload
+      };
+    }
 
     const tokenKey = request.enforceToken ? request.tokenKey : null;
     const connectionId = request.connectionId || null;
@@ -134,6 +249,7 @@ export class McpExecutionCapacity {
     if (connectionId !== null) bump(this.connections, connectionId, 1);
     this.globalActive += 1;
     if (this.globalActive > this.globalPeak) this.globalPeak = this.globalActive;
+    if (workloadClass === "integration") this.integrationActive += 1;
     this.acquired += 1;
 
     let done = false;
@@ -149,6 +265,7 @@ export class McpExecutionCapacity {
           if (tokenKey !== null) bump(this.tokens, tokenKey, -1);
           if (connectionId !== null) bump(this.connections, connectionId, -1);
           this.globalActive -= 1;
+          if (workloadClass === "integration") this.integrationActive -= 1;
           this.released += 1;
         }
       }
@@ -158,13 +275,17 @@ export class McpExecutionCapacity {
   snapshot(): CapacitySnapshot {
     return {
       limits: { ...this.limits },
+      borrowMax: this.borrowMax,
+      reserveR: this.getReserveR(),
       global: { active: this.globalActive, peak: this.globalPeak },
+      integrationActive: this.integrationActive,
       activeByAgent: Object.fromEntries(this.agents),
       activeByConnection: Object.fromEntries(this.connections),
       activeTokens: this.tokens.size,
       rejectedByScope: { ...this.rejected },
       acquired: this.acquired,
-      released: this.released
+      released: this.released,
+      budgetShadowRejected: this.budgetShadowRejected
     };
   }
 
@@ -173,12 +294,16 @@ export class McpExecutionCapacity {
     const snap = this.snapshot();
     return {
       limits: snap.limits,
+      borrowMax: snap.borrowMax,
+      reserveR: snap.reserveR,
       global: snap.global,
+      integrationActive: snap.integrationActive,
       activeAgents: Object.keys(snap.activeByAgent).length,
       activeConnections: Object.keys(snap.activeByConnection).length,
       rejectedByScope: snap.rejectedByScope,
       acquired: snap.acquired,
-      released: snap.released
+      released: snap.released,
+      budgetShadowRejected: snap.budgetShadowRejected
     };
   }
 
@@ -188,8 +313,10 @@ export class McpExecutionCapacity {
     this.connections.clear();
     this.globalActive = 0;
     this.globalPeak = 0;
+    this.integrationActive = 0;
     this.acquired = 0;
     this.released = 0;
+    this.budgetShadowRejected = 0;
     for (const scope of Object.keys(this.rejected) as CapacityScopeName[]) this.rejected[scope] = 0;
   }
 }
@@ -201,7 +328,8 @@ function bump(map: Counters, key: string, delta: number): void {
 }
 
 const resolved = resolveCapacityLimits();
-let singleton = new McpExecutionCapacity(resolved.limits);
+const resolvedBorrow = resolveBorrowMax(process.env, resolved.limits.global);
+let singleton = new McpExecutionCapacity(resolved.limits, resolvedBorrow);
 
 export function getMcpExecutionCapacity(): McpExecutionCapacity {
   return singleton;
@@ -212,7 +340,120 @@ if (resolved.repaired.length > 0) {
 }
 
 /** Test-only: swap the process-wide coordinator. */
-export function setMcpExecutionCapacityForTests(limits?: CapacityLimits): McpExecutionCapacity {
-  singleton = new McpExecutionCapacity(limits ?? resolveCapacityLimits().limits);
+export function setMcpExecutionCapacityForTests(limits?: CapacityLimits, borrowMax?: number): McpExecutionCapacity {
+  const nextLimits = limits ?? resolveCapacityLimits().limits;
+  singleton = new McpExecutionCapacity(
+    nextLimits,
+    borrowMax ?? resolveBorrowMax(process.env, nextLimits.global)
+  );
   return singleton;
+}
+
+// ─── REQ-0122 D2：轻元数据独立并发池（lucy_read_source）─────────────────────
+
+export type MetaCapacityLimits = { token: number; global: number };
+
+/** 默认 token 16 / global 64；环境变量可回退。 */
+export const DEFAULT_META_CAPACITY_LIMITS: MetaCapacityLimits = { token: 16, global: 64 };
+
+export function resolveMetaCapacityLimits(env: NodeJS.ProcessEnv = process.env): MetaCapacityLimits {
+  const token = positiveInt(env.LUCY_MCP_META_TOKEN_MAX_INFLIGHT, DEFAULT_META_CAPACITY_LIMITS.token);
+  let global = positiveInt(env.LUCY_MCP_META_GLOBAL_MAX_INFLIGHT, DEFAULT_META_CAPACITY_LIMITS.global);
+  if (global < token) global = token;
+  return { token, global };
+}
+
+export type MetaCapacityRequest = {
+  tokenKey: string;
+};
+
+export type MetaCapacityDecision =
+  | { allowed: true; lease: CapacityLease }
+  | { allowed: false; scope: "token" | "global"; active: number; max: number; retryAfterMs: number };
+
+/**
+ * 独立于重查询主池；不计入 token/agent/connection/global 主计数。
+ * `lucy_read_source` 仍留在 UPSTREAM_SEMANTIC_TOOLS 以维持 Strat-B DRAIN。
+ */
+export class McpMetaExecutionCapacity {
+  private readonly tokens: Counters = new Map();
+  private globalActive = 0;
+  private nextId = 1;
+  private acquired = 0;
+  private released = 0;
+
+  constructor(private limits: MetaCapacityLimits) {
+    if (!(this.limits.token >= 1 && this.limits.global >= this.limits.token)) {
+      throw new Error(`meta capacity must satisfy global >= token >= 1 (got ${this.limits.token}/${this.limits.global})`);
+    }
+  }
+
+  getLimits(): MetaCapacityLimits {
+    return { ...this.limits };
+  }
+
+  configure(limits: MetaCapacityLimits): void {
+    if (!(limits.token >= 1 && limits.global >= limits.token)) {
+      throw new Error(`meta capacity must satisfy global >= token >= 1 (got ${limits.token}/${limits.global})`);
+    }
+    this.limits = limits;
+  }
+
+  tryAcquire(request: MetaCapacityRequest): MetaCapacityDecision {
+    const tokenActive = this.tokens.get(request.tokenKey) ?? 0;
+    if (tokenActive >= this.limits.token) {
+      return { allowed: false, scope: "token", active: tokenActive, max: this.limits.token, retryAfterMs: 1_000 };
+    }
+    if (this.globalActive >= this.limits.global) {
+      return { allowed: false, scope: "global", active: this.globalActive, max: this.limits.global, retryAfterMs: 2_000 };
+    }
+    bump(this.tokens, request.tokenKey, 1);
+    this.globalActive += 1;
+    this.acquired += 1;
+    let done = false;
+    const id = this.nextId++;
+    const tokenKey = request.tokenKey;
+    return {
+      allowed: true,
+      lease: {
+        id,
+        release: () => {
+          if (done) return;
+          done = true;
+          bump(this.tokens, tokenKey, -1);
+          this.globalActive -= 1;
+          this.released += 1;
+        }
+      }
+    };
+  }
+
+  snapshot() {
+    return {
+      limits: { ...this.limits },
+      globalActive: this.globalActive,
+      activeTokens: this.tokens.size,
+      acquired: this.acquired,
+      released: this.released
+    };
+  }
+
+  resetForTests(): void {
+    this.tokens.clear();
+    this.globalActive = 0;
+    this.acquired = 0;
+    this.released = 0;
+  }
+}
+
+const metaResolved = resolveMetaCapacityLimits();
+let metaSingleton = new McpMetaExecutionCapacity(metaResolved);
+
+export function getMcpMetaExecutionCapacity(): McpMetaExecutionCapacity {
+  return metaSingleton;
+}
+
+export function setMcpMetaExecutionCapacityForTests(limits?: MetaCapacityLimits): McpMetaExecutionCapacity {
+  metaSingleton = new McpMetaExecutionCapacity(limits ?? resolveMetaCapacityLimits());
+  return metaSingleton;
 }

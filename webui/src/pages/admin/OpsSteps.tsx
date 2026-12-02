@@ -1,8 +1,12 @@
-import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { apiGet, userFacingApiErrorMessage } from "../../lib/apiClient";
+import { useSearchParams } from "react-router-dom";
+import { userFacingApiErrorMessage } from "../../lib/apiClient";
 import { AsyncRegion, asyncStatus } from "../../components/AsyncRegion";
 import { PageHeader } from "../../components/PageHeader";
+import { AdminListPagination } from "../../components/AdminListPagination";
+import { parseAdminListPageParam } from "../../lib/adminListPagination";
+import { adminOpsStepsListQueryOptions } from "../../lib/adminGovernanceListQueries";
+import { useUrlMirroredField } from "../../lib/useUrlMirroredField";
 
 export type OpsStepRow = {
   key: string;
@@ -22,6 +26,7 @@ export type OpsStepRow = {
 export type OpsStepsResponse = {
   history: OpsStepRow[];
   inFlight: OpsStepRow[];
+  page?: { page: number; pageSize: number; total: number };
   historyTruncated: boolean;
   truncationReasons: Array<"row_limit" | "age_limit">;
   stdoutWriteFailed: boolean;
@@ -33,8 +38,7 @@ export type OpsStepsResponse = {
   historyResidual: boolean;
 };
 
-type StepFilter = "all" | "running" | "ended" | "previous_incomplete";
-type RowBucket = Exclude<StepFilter, "all">;
+type RowBucket = "running" | "ended" | "previous_incomplete";
 
 function rowBucket(row: OpsStepRow, inFlight: boolean): RowBucket {
   if (inFlight) return "running";
@@ -216,37 +220,65 @@ function WriteHealth({ data }: { data: OpsStepsResponse }) {
 }
 
 export function OpsSteps() {
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<StepFilter>("all");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const page = parseAdminListPageParam(searchParams.get("page"));
+  // REQ-0145 — 搜索与状态筛选随请求发往服务端（作用于筛选后全集，不是当前页）。
+  const search = searchParams.get("search") ?? "";
+  const status = searchParams.get("status") ?? "all";
+  const searchMirror = useUrlMirroredField({
+    read: (sp) => sp.get("search") ?? "",
+    write: (prev, raw) => {
+      const next = new URLSearchParams(prev);
+      if (raw) next.set("search", raw);
+      else next.delete("search");
+      next.delete("page");
+      return next;
+    },
+    history: "push"
+  });
   const query = useQuery({
-    queryKey: ["admin", "ops-steps"],
-    queryFn: () => apiGet<OpsStepsResponse>("/api/admin/ops-steps"),
+    ...adminOpsStepsListQueryOptions({ page, search, status }),
     refetchOnWindowFocus: false,
-    refetchOnReconnect: false
+    refetchOnReconnect: false,
+    placeholderData: (previous) => previous
   });
   const data = query.data;
+  const historyPage = data?.page;
 
-  const filtered = useMemo(() => {
-    const normalized = search.trim().toLowerCase();
-    const matches = (row: OpsStepRow, inFlight: boolean) => {
-      const bucket = rowBucket(row, inFlight);
-      const statusMatches = status === "all" || bucket === status;
-      const searchMatches = !normalized || [row.opId, row.op, row.step, row.reasonCode]
-        .some((value) => value.toLowerCase().includes(normalized));
-      return statusMatches && searchMatches;
-    };
-    return {
-      inFlight: (data?.inFlight ?? []).filter((row) => matches(row, true)),
-      history: (data?.history ?? []).filter((row) => matches(row, false))
-    };
-  }, [data, search, status]);
+  const setPage = (nextPage: number) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (nextPage <= 1) next.delete("page");
+      else next.set("page", String(nextPage));
+      return next;
+    });
+  };
 
-  const totalCount = (data?.inFlight.length ?? 0) + (data?.history.length ?? 0);
-  const filteredCount = filtered.inFlight.length + filtered.history.length;
+  const updateStatus = (next: string) => {
+    setSearchParams((prev) => {
+      const nextParams = new URLSearchParams(prev);
+      if (next && next !== "all") nextParams.set("status", next);
+      else nextParams.delete("status");
+      nextParams.delete("page");
+      return nextParams;
+    });
+  };
+
+  const historyTotal = historyPage?.total ?? data?.history.length ?? 0;
+  const totalCount = (data?.inFlight.length ?? 0) + historyTotal;
+  const inFlightRows = data?.inFlight ?? [];
+  const historyRows = data?.history ?? [];
+  const filteredCount = inFlightRows.length + historyRows.length;
   const hasFilters = Boolean(search.trim()) || status !== "all";
   const clearFilters = () => {
-    setSearch("");
-    setStatus("all");
+    searchMirror.reset("");
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.delete("search");
+      next.delete("status");
+      next.delete("page");
+      return next;
+    });
   };
   const errorMessage = userFacingApiErrorMessage(query.error);
 
@@ -323,15 +355,15 @@ export function OpsSteps() {
                 type="search"
                 className="pl-input max-w-md text-sm notranslate"
                 translate="no"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                value={searchMirror.value}
+                onChange={(event) => searchMirror.onChange(event.target.value)}
                 placeholder="搜索操作号、操作名、步骤名或原因码"
                 aria-label="搜索运维步骤"
               />
               <select
                 className="pl-input max-w-[220px] text-sm"
                 value={status}
-                onChange={(event) => setStatus(event.target.value as StepFilter)}
+                onChange={(event) => updateStatus(event.target.value)}
                 aria-label="按步骤状态筛选"
               >
                 <option value="all">全部状态</option>
@@ -348,13 +380,13 @@ export function OpsSteps() {
               >
                 清除筛选
               </button>
-              <span className="text-xs text-fg-muted">
-                显示 {filteredCount} / {totalCount} 个步骤实例
+              <span className="text-xs text-fg-muted" data-testid="ops-steps-list-total">
+                历史筛选后共 {historyTotal} 条；当前页显示 {filteredCount} 个步骤实例
               </span>
             </div>
           </section>
 
-          {totalCount === 0 ? (
+          {totalCount === 0 && !hasFilters ? (
             <div className="pl-empty-state" data-testid="ops-steps-empty">
               当前没有已记录的运维步骤；执行受支持的运维操作后，步骤实例会显示在这里。
             </div>
@@ -366,7 +398,7 @@ export function OpsSteps() {
             <>
               <StepSection
                 title="进行中"
-                rows={filtered.inFlight}
+                rows={inFlightRows}
                 emptyText="当前筛选条件下没有进行中的步骤。"
                 testId="ops-steps-inflight"
                 busy={query.isFetching}
@@ -374,11 +406,17 @@ export function OpsSteps() {
               />
               <StepSection
                 title="已结束"
-                rows={filtered.history}
+                rows={historyRows}
                 emptyText="当前筛选条件下没有已结束的步骤；上次进程未完成的步骤也在此区展示。"
                 testId="ops-steps-history"
                 busy={query.isFetching}
                 inFlight={false}
+              />
+              <AdminListPagination
+                page={historyPage}
+                onPageChange={setPage}
+                testId="ops-steps-pagination"
+                busy={query.isFetching}
               />
             </>
           )}

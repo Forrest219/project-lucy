@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { DiffViewer } from "../../components/DiffViewer";
 import { PageHeader } from "../../components/PageHeader";
+import { AsyncRegion, asyncStatus } from "../../components/ui";
 import { apiGet } from "../../lib/apiClient";
 import {
   CHANGE_TYPE_OPTIONS,
@@ -286,10 +287,11 @@ export function ConfigAudit() {
     offset: page * PAGE_SIZE
   });
   const exportUrl = `/api/admin/config-audit/export.csv${buildQuery(filterParams)}`;
-  const { data, isLoading, error } = useQuery({
+  const configAuditQuery = useQuery({
     queryKey: ["admin", "config-audit", queryStr],
     queryFn: () => apiGet<ConfigAuditResponse>(`/api/admin/config-audit${queryStr}`)
   });
+  const { data, error } = configAuditQuery;
 
   const total = data?.total ?? 0;
   const totalPages = Math.ceil(total / PAGE_SIZE);
@@ -393,68 +395,68 @@ export function ConfigAudit() {
         />
       </div>
 
-      {isLoading ? (
-        <div className="pl-notice">加载中…</div>
-      ) : error ? (
-        <div className="pl-notice">加载失败：{(error as Error).message}</div>
-      ) : (
-        <>
-          <div className="text-sm text-fg-muted" data-testid="config-audit-page-range">
-            {total === 0 ? "共 0 条" : `${page * PAGE_SIZE + 1}–${Math.min((page + 1) * PAGE_SIZE, total)} / 共 ${total} 条`}
-          </div>
-          <section className="pl-data-grid-frame" data-testid="config-audit-grid-frame">
-            <div
-              className="pl-data-grid-scroll"
-              role="region"
-              aria-label="配置审计表格，可横向滚动"
-              tabIndex={0}
-              data-testid="config-audit-grid-scroll"
+      <AsyncRegion
+        status={asyncStatus(configAuditQuery)}
+        label="配置审计"
+        error={error}
+        onRetry={() => void configAuditQuery.refetch()}
+        minHeight={280}
+      >
+        <div className="text-sm text-fg-muted" data-testid="config-audit-page-range">
+          {total === 0 ? "共 0 条" : `${page * PAGE_SIZE + 1}–${Math.min((page + 1) * PAGE_SIZE, total)} / 共 ${total} 条`}
+        </div>
+        <section className="pl-data-grid-frame" data-testid="config-audit-grid-frame">
+          <div
+            className="pl-data-grid-scroll"
+            role="region"
+            aria-label="配置审计表格，可横向滚动"
+            tabIndex={0}
+            data-testid="config-audit-grid-scroll"
+          >
+            <table
+              className="pl-data-grid pl-data-table pl-config-audit-table pl-audit-table w-full"
+              data-testid="config-audit-table"
             >
-              <table
-                className="pl-data-grid pl-data-table pl-config-audit-table pl-audit-table w-full"
-                data-testid="config-audit-table"
-              >
-                <colgroup>
-                  <col className="pl-config-audit-col-index" />
-                  <col className="pl-config-audit-col-time" />
-                  <col className="pl-config-audit-col-actor" />
-                  <col className="pl-config-audit-col-source" />
-                  <col className="pl-config-audit-col-asset" />
-                  <col className="pl-config-audit-col-change" />
-                  <col className="pl-config-audit-col-target" />
-                  <col className="pl-config-audit-col-path" />
-                </colgroup>
-                <thead>
-                  <tr>
-                    <th className="w-12 whitespace-nowrap">序号</th>
-                    <th>时间</th>
-                    <th>操作者</th>
-                    <th>来源</th>
-                    <th>资产域</th>
-                    <th>变更类型</th>
-                    <th>目标</th>
-                    <th>文件路径</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(data?.entries ?? []).length === 0 ? (
-                    <tr><td colSpan={8} className="px-3 py-6 text-center text-fg-muted">暂无记录</td></tr>
-                  ) : (
-                    data?.entries.map((entry, index) => (
-                      <ChangeRow key={entry.id} entry={entry} index={page * PAGE_SIZE + index + 1} />
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
-          <div className="flex justify-between items-center">
-            <button type="button" className="pl-btn pl-btn--ghost text-sm" disabled={page === 0} onClick={() => setPage(page - 1)}>‹ 上一页</button>
-            <span className="text-sm text-fg-muted" data-testid="config-audit-page-index">{page + 1} / {totalPages || 1}</span>
-            <button type="button" className="pl-btn pl-btn--ghost text-sm" disabled={page >= totalPages - 1} onClick={() => setPage(page + 1)}>下一页 ›</button>
+              <colgroup>
+                <col className="pl-config-audit-col-index" />
+                <col className="pl-config-audit-col-time" />
+                <col className="pl-config-audit-col-actor" />
+                <col className="pl-config-audit-col-source" />
+                <col className="pl-config-audit-col-asset" />
+                <col className="pl-config-audit-col-change" />
+                <col className="pl-config-audit-col-target" />
+                <col className="pl-config-audit-col-path" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th className="w-12 whitespace-nowrap">序号</th>
+                  <th>时间</th>
+                  <th>操作者</th>
+                  <th>来源</th>
+                  <th>资产域</th>
+                  <th>变更类型</th>
+                  <th>目标</th>
+                  <th>文件路径</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(data?.entries ?? []).length === 0 ? (
+                  <tr><td colSpan={8} className="px-3 py-6 text-center text-fg-muted">暂无记录</td></tr>
+                ) : (
+                  data?.entries.map((entry, index) => (
+                    <ChangeRow key={entry.id} entry={entry} index={page * PAGE_SIZE + index + 1} />
+                  ))
+                )}
+              </tbody>
+            </table>
           </div>
-        </>
-      )}
+        </section>
+        <div className="flex justify-between items-center">
+          <button type="button" className="pl-btn pl-btn--ghost text-sm" disabled={page === 0} onClick={() => setPage(page - 1)}>‹ 上一页</button>
+          <span className="text-sm text-fg-muted" data-testid="config-audit-page-index">{page + 1} / {totalPages || 1}</span>
+          <button type="button" className="pl-btn pl-btn--ghost text-sm" disabled={page >= totalPages - 1} onClick={() => setPage(page + 1)}>下一页 ›</button>
+        </div>
+      </AsyncRegion>
     </div>
   );
 }

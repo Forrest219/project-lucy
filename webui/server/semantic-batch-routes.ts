@@ -34,6 +34,7 @@ import {
   type SemanticBatchTask
 } from "./semantic-batch-tasks.js";
 import { runSemanticTableCheck } from "./semantic-checks.js";
+import { collectQueryBindRisks, rollupQueryBindRisks } from "./semantic-query-bind.js";
 import {
   SemanticBatchError,
   toSemanticBatchError,
@@ -197,6 +198,9 @@ function taskStatusView(task: SemanticBatchTask): {
   reportJsonUrl?: string;
   reportCsvUrl?: string;
 } {
+  const rolled = rollupQueryBindRisks(
+    task.results.flatMap((result) => collectQueryBindRisks(result.reasons, result.identity))
+  );
   return {
     operationId: task.taskId,
     taskId: task.taskId,
@@ -209,6 +213,9 @@ function taskStatusView(task: SemanticBatchTask): {
     baselineDigest: task.baselineDigest,
     summary: task.summary,
     results: task.results,
+    ...(rolled.queryBindRisks.length > 0
+      ? { queryBindRisks: rolled.queryBindRisks, riskDigest: rolled.riskDigest }
+      : {}),
     ...(task.reportJsonPath ? { reportJsonUrl: task.reportJsonPath } : {}),
     ...(task.reportCsvPath ? { reportCsvUrl: task.reportCsvPath } : {})
   };
@@ -374,7 +381,11 @@ export function registerSemanticBatchRoutes(app: FastifyInstance): void {
         return reply.send({
           ok: false,
           error: { code: error.code, message: error.message },
-          data: { errors: error.errors }
+          // P1-91 D8 — 错误携带 data（如 nextSteps）时原样透传。
+          data: {
+            errors: error.errors,
+            ...(error.data ? { ...error.data } : {})
+          }
         });
       }
       return sendSemanticBatchError(reply, error);

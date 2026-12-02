@@ -279,6 +279,7 @@ describe("POST /api/semantic-assets/reindex", () => {
       .post("/api/sources/demo/chatbi/ai_intl_ad_daily/import")
       .send({
         dryRun: false,
+        acknowledgeQueryBindRisk: true,
         yaml: `name: ai_intl_ad_daily
 table: chatbi.ai_intl_ad_daily
 grain:
@@ -342,6 +343,7 @@ measures:
       .post("/api/sources/demo/chatbi/ai_intl_ad_daily/import")
       .send({
         dryRun: false,
+        acknowledgeQueryBindRisk: true,
         yaml: "name: ai_intl_ad_daily\ngrain:\n  - date\nmeasures:\n  - name: spend\n    expr: sum(spend)\n    description: Spend.\n"
       })
       .expect(200);
@@ -430,6 +432,7 @@ measures:
       .post("/api/sources/mysql-aliyun/chatbi/ai_intl_ad_daily/import")
       .send({
         dryRun: false,
+        acknowledgeQueryBindRisk: true,
         yaml: "name: ai_intl_ad_daily\ngrain:\n  - date\nmeasures:\n  - name: spend\n    expr: sum(spend)\n    description: Spend.\n"
       })
       .expect(200);

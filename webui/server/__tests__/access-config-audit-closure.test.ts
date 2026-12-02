@@ -178,6 +178,27 @@ afterEach(async () => {
 });
 
 describe("access configuration durable-audit closure", () => {
+  it("keeps the confirmed policy visible until the new audit terminal succeeds", async () => {
+    const { accessConfig } = await loadModules();
+    const acl = await import("../proxy/acl.js");
+    const before = await acl.commitEffectivePolicy();
+    let visibleAtWrite: string | undefined;
+    hooks.afterWrite = async () => {
+      visibleAtWrite = acl.getPolicyRuntimeStatus().accessConfigDigest;
+    };
+    const { config } = await accessConfig.readAccessYaml(projectRoot);
+    config.users[0]!.allow = { tables: [], tools: ["lucy_catalog"] };
+    config.users[0]!.role = undefined;
+    const result = await accessConfig.writeAccessYaml(projectRoot, config, {
+      enabled: true, changeType: "agent_patch", actor: "tester"
+    });
+    expect(result.status).toBe("committed");
+    expect(visibleAtWrite).toBe(before.accessConfigDigest);
+    const after = acl.getPolicyRuntimeStatus().accessConfigDigest;
+    expect(after).toBe(result.effectiveDigest);
+    expect(after).not.toBe(before.accessConfigDigest);
+  });
+
   it("persists the durable intent before the configuration is written", async () => {
     const { accessConfig } = await loadModules();
     let statusAtWriteTime: string | null = null;

@@ -2,20 +2,31 @@ import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../lib/apiClient";
 import {
+  MANIFEST_WRITE_CHUNK_SIZE,
+  MANIFEST_WRITE_CHUNK_THRESHOLD,
   manifestTableNames,
   mergeManifestTables,
   newTablesFromGenerated,
-  readCheckedTableColumns
+  readCheckedTableColumns,
+  writeManifestInChunks
 } from "../lib/prepareSchemaStructure";
 
-const { apiPost, yamlCalls } = vi.hoisted(() => ({
+const { apiPost, yamlCalls, uploadCatalogAsset, validateCatalogAsset } = vi.hoisted(() => ({
   apiPost: vi.fn(),
-  yamlCalls: { parse: 0, stringify: 0 }
+  yamlCalls: { parse: 0, stringify: 0 },
+  uploadCatalogAsset: vi.fn(),
+  validateCatalogAsset: vi.fn()
 }));
 
 vi.mock("../lib/apiClient", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/apiClient")>()),
   apiPost
+}));
+
+vi.mock("../lib/catalog-assets", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/catalog-assets")>()),
+  uploadCatalogAsset,
+  validateCatalogAsset
 }));
 
 vi.mock("yaml", async (importOriginal) => {
@@ -200,5 +211,88 @@ describe("readCheckedTableColumns", () => {
     serverOf(["b", "a", "c"], 1);
     const result = await readCheckedTableColumns("c1", "dw", ["b", "a", "c"]);
     expect(Object.keys((parseYaml(result.yaml) as { tables: Record<string, unknown> }).tables)).toEqual(["b", "a", "c"]);
+  });
+});
+
+describe("REQ-0162 writeManifestInChunks", () => {
+  beforeEach(() => {
+    uploadCatalogAsset.mockReset();
+    validateCatalogAsset.mockReset();
+    validateCatalogAsset.mockResolvedValue({
+      valid: true,
+      exists: false,
+      tables: 1,
+      errors: [],
+      warnings: [],
+      tableNames: [],
+      sourceNameConflicts: []
+    });
+  });
+
+  it("defers reload on intermediate chunks and reloads on the last", async () => {
+    const total = MANIFEST_WRITE_CHUNK_THRESHOLD;
+    const tables: Record<string, unknown> = {};
+    for (let i = 0; i < total; i += 1) {
+      tables[`t_${String(i).padStart(4, "0")}`] = {
+        table: `s.t_${String(i).padStart(4, "0")}`,
+        columns: [{ name: "id", type: "number" }]
+      };
+    }
+    const yaml = stringifyYaml({ tables });
+    const expectedChunks = Math.ceil(total / MANIFEST_WRITE_CHUNK_SIZE);
+    uploadCatalogAsset.mockImplementation(async (input: { deferCatalogReload?: boolean }) => ({
+      uploaded: true,
+      record: { tables: total },
+      validation: { tables: Object.keys(tables).length },
+      reload: {
+        status: input.deferCatalogReload ? "deferred" : "success",
+        id: "r1"
+      }
+    }));
+
+    const progress: number[] = [];
+    const result = await writeManifestInChunks("c1", "s", yaml, {
+      onProgress: (p) => progress.push(p.chunkIndex)
+    });
+
+    expect(result.status).toBe("written");
+    expect(uploadCatalogAsset).toHaveBeenCalledTimes(expectedChunks);
+    const deferFlags = uploadCatalogAsset.mock.calls.map(
+      (call) => (call[0] as { deferCatalogReload?: boolean }).deferCatalogReload === true
+    );
+    expect(deferFlags.slice(0, -1).every(Boolean)).toBe(true);
+    expect(deferFlags.at(-1)).toBe(false);
+    expect(progress).toEqual(Array.from({ length: expectedChunks }, (_, i) => i + 1));
+  });
+
+  it("stops mid-way when aborted and reports cancelled", async () => {
+    const total = MANIFEST_WRITE_CHUNK_THRESHOLD;
+    const tables: Record<string, unknown> = {};
+    for (let i = 0; i < total; i += 1) {
+      tables[`t_${String(i).padStart(4, "0")}`] = {
+        table: `s.t_${String(i).padStart(4, "0")}`,
+        columns: [{ name: "id", type: "number" }]
+      };
+    }
+    const yaml = stringifyYaml({ tables });
+    const controller = new AbortController();
+    let uploads = 0;
+    uploadCatalogAsset.mockImplementation(async () => {
+      uploads += 1;
+      if (uploads === 1) controller.abort();
+      return {
+        uploaded: true,
+        record: {},
+        validation: { tables: MANIFEST_WRITE_CHUNK_SIZE },
+        reload: { status: "deferred", id: "d" }
+      };
+    });
+
+    const result = await writeManifestInChunks("c1", "s", yaml, { signal: controller.signal });
+    expect(result.status).toBe("cancelled");
+    if (result.status === "cancelled") {
+      expect(result.tablesWritten).toBeGreaterThan(0);
+      expect(result.tablesWritten).toBeLessThan(total);
+    }
   });
 });

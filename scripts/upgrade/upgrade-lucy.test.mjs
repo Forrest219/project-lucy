@@ -233,6 +233,27 @@ test("the upgrade preserve list keeps the audit database that now carries notifi
   );
 });
 
+test("P1-87 Q4 preserve list covers security.sqlite and semantic trees", () => {
+  for (const rel of [".ktx-ui/security.sqlite", "wiki", "config/semantic-layer", "config/skills"]) {
+    assert.ok(PRESERVE_REL_PATHS.includes(rel), `missing preserve path ${rel}`);
+  }
+});
+
+test("diffPreserveSnapshots flags sqlite table-count regression", () => {
+  const before = parsePreserveSnapshot(".ktx-ui/audit.sqlite|sqlite|4096|rows:12");
+  const after = parsePreserveSnapshot(".ktx-ui/audit.sqlite|sqlite|4096|rows:10");
+  const { shrunk } = diffPreserveSnapshots(before, after);
+  assert.equal(shrunk.length, 1);
+  assert.equal(shrunk[0].unit, "sqlite_tables");
+  assert.equal(shrunk[0].after, 10);
+});
+
+test("upgrade-lucy.sh defaults MCP compat on and allows LUCY_MCP_COMPAT=0 escape", () => {
+  const src = readFileSync(path.join(repoRoot, "scripts/upgrade/upgrade-lucy.sh"), "utf8");
+  assert.match(src, /export LUCY_MCP_COMPAT=1/);
+  assert.match(src, /LUCY_MCP_COMPAT=0 explicit escape/);
+});
+
 test("upgrade-lucy.sh avoids bash 4-only syntax (stock macOS bash 3.2 compatible)", () => {
   const src = readFileSync(path.join(repoRoot, "scripts/upgrade/upgrade-lucy.sh"), "utf8");
   assert.doesNotMatch(src, /^\s*readarray\b/m, "readarray requires bash 4; use a while-read loop");
@@ -319,4 +340,24 @@ test("upgrade-lucy.sh applies demo mirror defaults and reports ktx layer", () =>
   assert.match(text, /LUCY_DEMO_BUILD_MIRRORS/);
   assert.match(text, /ktx install layer/);
   assert.match(text, /BUILDKIT_PROGRESS=plain/);
+});
+
+test("upgrade-lucy.sh documents --scale after preserve check", () => {
+  const text = readFileSync(path.join(repoRoot, "scripts/upgrade/upgrade-lucy.sh"), "utf8");
+  assert.match(text, /--scale\)/);
+  assert.match(text, /maybe_ensure_scale_baseline/);
+  assert.match(text, /ensure-scale-baseline\.mjs/);
+  const preserveIdx = text.indexOf("verify-snapshot");
+  const scaleIdx = text.indexOf("maybe_ensure_scale_baseline");
+  assert.ok(preserveIdx > 0 && scaleIdx > preserveIdx, "preserve check must run before scale seed");
+});
+
+test("P1-78 PRE runs before image mutation and POST uses the same volume after preserve verification", () => {
+  const script = path.join(repoRoot, "scripts/upgrade/upgrade-lucy.sh");
+  const source = readFileSync(script, "utf8");
+  assert.ok(source.indexOf("  run_mcp_perf_phase pre") < source.indexOf("\nbuild_and_up\n"));
+  assert.ok(source.indexOf("  run_mcp_perf_phase post") > source.indexOf(' verify-snapshot '));
+  assert.match(source, /--instance-id "\$\{instance\}" --candidate-fingerprint "\$\{image\}"/);
+  assert.throws(() => execFileSync("bash", [script, "--fresh", "--mcp-perf"], { stdio: "pipe" }),
+    (error) => error.status === 2 && String(error.stderr).includes("requires a healthy preserved instance"));
 });

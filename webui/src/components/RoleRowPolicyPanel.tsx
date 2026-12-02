@@ -2,97 +2,63 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { apiGet } from "../lib/apiClient";
+import {
+  batchItemForTable,
+  chunkTableGrants,
+  fetchRowPolicyTemplateBatch,
+  isCompleteTableIdentity,
+  mergeBatchResponses,
+  tableIdentityFromGrant,
+  type RowPolicyTemplateBatchItem,
+} from "../lib/rowPolicyTemplateBatch";
 import type { SourceDetail } from "../lib/types";
 import type { RowPolicyPredicateDraft, TableGrant } from "../lib/rolePermissionDraft";
 import { permissionTableKey } from "../lib/rolePermissionDraft";
 import {
   useRowPolicyPreview,
   type RowPolicyPreviewConfirmation,
-  type RowPolicyPreviewEntry
+  type RowPolicyPreviewEntry,
 } from "../lib/rowPolicyPreview";
 import {
   RowPolicyDnfPreview,
-  type RowPolicyDnfGrant
+  type RowPolicyDnfGrant,
 } from "./admin/RowPolicyDnfPreview";
 import {
   RowPolicyAuthoringModeBadge,
   RowPolicyTemplatePicker,
-  type RowPolicyTemplateOption
+  type RowPolicyTemplateOption,
 } from "./admin/RowPolicyTemplatePicker";
 import type { RowPolicyTemplateListResponse } from "./admin/RowPolicyTemplatePanel";
+import { VirtualWindow } from "./ui/VirtualWindow";
 
 export interface RoleRowPolicyPanelProps {
   tables: TableGrant[];
   onChange: (tables: TableGrant[]) => void;
   disabled?: boolean;
   catalogBound?: boolean;
-  /** The Role id the draft belongs to — the final-row preview is computed for it. */
   roleId?: string;
-  /**
-   * The candidate Role (draft). The preview is computed from the in-memory
-   * candidate, never from the committed configuration.
-   */
   previewRole?: unknown;
-  /**
-   * Spec §14.2.1 — the preview confirmation the save has to carry.
-   *
-   * The panel reports the confirmation of the CURRENT preview. The save entry
-   * point refuses a save without one, so the confirmation and the draft can
-   * never drift apart.
-   */
   onConfirmation?: (confirmation: RowPolicyPreviewConfirmation | null) => void;
 }
 
 export type { RowPolicyPreviewConfirmation };
 
-/**
- * Lucy v0.25 P1-1 §3.1 — 一张表的完整身份。
- *
- * 逐表可用性只能针对**一张确定的表**判定，所以缺连接标识的表拿不到可用性结论。
- */
 type TableIdentity = { connectionId: string; schema: string; sourceName: string };
 
 function tableIdentityOf(table: TableGrant): TableIdentity {
-  return {
-    connectionId: table.connection.trim(),
-    schema: table.schema.trim(),
-    sourceName: table.name.trim()
-  };
+  return tableIdentityFromGrant(table);
 }
 
-function isCompleteIdentity(identity: TableIdentity): boolean {
-  return Boolean(identity.connectionId && identity.schema && identity.sourceName);
+function tableHasRowPolicy(table: TableGrant): boolean {
+  return Boolean(table.rowPolicyTemplate) || (table.predicates?.length ?? 0) > 0;
 }
 
-/**
- * 模板列表的取数与模板管理页一致（同一个只读端点、同一个 `apiGet` 封装）：
- * `GET /api/admin/row-policy/templates`，带表身份时额外返回**该表**的可用性。
- *
- * 前端不另算一套可用性判断：可绑定 / 字段不存在 / 清单不可用 / 目录能力未知
- * 四个结论全部来自服务端（P1-1 §3.2、RTP-08）。
- */
-function templatesUrl(identity: TableIdentity | null): string {
-  if (!identity || !isCompleteIdentity(identity)) return "/api/admin/row-policy/templates";
-  const query = new URLSearchParams({
-    connectionId: identity.connectionId,
-    schema: identity.schema,
-    sourceName: identity.sourceName
-  });
-  return `/api/admin/row-policy/templates?${query.toString()}`;
-}
-
-/**
- * 把服务端的读模型转成 picker 的选项。
- *
- * `usabilityByTable` 里对应这张表的那一条就是这张表的可用性结论；拿不到时
- * 按「目录能力未知」处理——宁可让运维看见原因，也不能默默当成可绑定。
- */
 function templateOptionsFor(
   response: RowPolicyTemplateListResponse | undefined,
   identity: TableIdentity | null
 ): RowPolicyTemplateOption[] {
   const templates = response?.templates ?? [];
-  const judged = Boolean(identity && isCompleteIdentity(identity));
+  const judged = Boolean(identity && isCompleteTableIdentity(identity));
   return templates.map((template) => {
     const entry = judged && identity
       ? template.usabilityByTable.find(
@@ -108,29 +74,19 @@ function templateOptionsFor(
           status: "catalog_unknown" as const,
           reason: judged
             ? "服务端未返回该表的可用性结论"
-            : "该表缺少连接标识，无法判定可绑定性"
+            : "该表缺少连接标识，无法判定可绑定性",
         };
     return {
       name: template.name,
       description: template.description,
-      usability
+      usability,
     };
   });
 }
 
-type PreviewGrant = RowPolicyDnfGrant;
-
 type PreviewEntry = RowPolicyPreviewEntry;
 
-/**
- * The operations-side reason for a table whose final row constraints could not
- * be computed. It MUST replace 「全部行」: an unavailable catalog is an
- * operations-side fault, not a user configuration error.
- */
-function previewUnavailableReason(
-  entry: PreviewEntry | undefined,
-  queryFailed: boolean
-): string | null {
+function previewUnavailableReason(entry: PreviewEntry | undefined, queryFailed: boolean): string | null {
   if (queryFailed) {
     return "最终行约束预览失败：无法读取字段目录状态，请联系运维核查。";
   }
@@ -146,7 +102,6 @@ function previewUnavailableReason(
   }
   return null;
 }
-
 
 function normalizePredicates(predicates: RowPolicyPredicateDraft[]): RowPolicyPredicateDraft[] {
   return predicates.map((predicate) => {
@@ -164,6 +119,11 @@ function normalizePredicates(predicates: RowPolicyPredicateDraft[]): RowPolicyPr
   });
 }
 
+function templateListFromBatchItem(item: RowPolicyTemplateBatchItem | undefined): RowPolicyTemplateListResponse | undefined {
+  if (!item || item.status === "error") return undefined;
+  return item.summary;
+}
+
 export function RoleRowPolicyPanel({
   tables,
   onChange,
@@ -174,76 +134,133 @@ export function RoleRowPolicyPanel({
   onConfirmation,
 }: RoleRowPolicyPanelProps) {
   const [activeKey, setActiveKey] = useState<string | null>(null);
+  const [panelSearch, setPanelSearch] = useState("");
+  const [revealedKeys, setRevealedKeys] = useState<Set<string>>(() => new Set());
   const drawerTriggerRef = useRef<HTMLButtonElement | null>(null);
   const activeTable = tables.find((table) => permissionTableKey(table) === activeKey) ?? null;
   const [drawerPredicates, setDrawerPredicates] = useState<RowPolicyPredicateDraft[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  // ── R2: the final-row preview is computed from the in-memory candidate ─────
-  // The query is shared with the save entry point, so the confirmation the save
-  // carries is the confirmation of the preview the user actually saw.
-  const previewQuery = useRowPolicyPreview({ roleId, previewRole, tables });
+  const normalizedPanelSearch = panelSearch.trim().toLowerCase();
+  const visibleTables = useMemo(() => {
+    if (tables.length > 0 && tables.length <= 50) return tables;
+    return tables.filter((table) => {
+      const key = permissionTableKey(table);
+      if (tableHasRowPolicy(table)) return true;
+      if (activeKey === key) return true;
+      if (revealedKeys.has(key)) return true;
+      if (!normalizedPanelSearch) return false;
+      const identity = tableIdentityOf(table);
+      return (
+        table.name.toLowerCase().includes(normalizedPanelSearch)
+        || identity.connectionId.toLowerCase().includes(normalizedPanelSearch)
+        || identity.schema.toLowerCase().includes(normalizedPanelSearch)
+        || key.toLowerCase().includes(normalizedPanelSearch)
+      );
+    });
+  }, [activeKey, normalizedPanelSearch, revealedKeys, tables]);
+
+  const previewTables = useMemo(() => {
+    const keys = new Set<string>();
+    for (const table of visibleTables) {
+      if (tableHasRowPolicy(table)) keys.add(permissionTableKey(table));
+    }
+    if (activeKey) keys.add(activeKey);
+    if (normalizedPanelSearch) {
+      for (const table of visibleTables) keys.add(permissionTableKey(table));
+    }
+    return tables.filter((table) => keys.has(permissionTableKey(table)));
+  }, [activeKey, normalizedPanelSearch, tables, visibleTables]);
+
+  const previewQuery = useRowPolicyPreview({
+    roleId,
+    previewRole,
+    tables: previewTables,
+    enabled: !catalogBound,
+  });
 
   const previewEntries = previewQuery.data?.tables ?? [];
   const previewEntryFor = (table: TableGrant): PreviewEntry | undefined =>
     previewEntries.find(
       (entry) =>
-        entry.requested.connection === table.connection &&
-        entry.requested.schema === table.schema &&
-        entry.requested.name === table.name
+        entry.requested.connection === table.connection
+        && entry.requested.schema === table.schema
+        && entry.requested.name === table.name
     );
 
-  // Spec §14.2.1 — report the confirmation of the CURRENT preview. It is null
-  // whenever the preview did not succeed for every affected table, so the save
-  // entry point can refuse a save that has no valid confirmation.
   const previewConfirmation = previewQuery.data?.confirmation ?? null;
   useEffect(() => {
     onConfirmation?.(previewConfirmation);
   }, [previewConfirmation, onConfirmation]);
 
-  // ── P1-1 §3.1 / §6.1: 行策略模板候选与逐表可用性 ────────────────────────────
-  // 每张表一个查询：可用性是**逐表**结论，别处的可绑定不代表这里可绑定。
-  const tableIdentities = useMemo(() => tables.map((table) => tableIdentityOf(table)), [tables]);
-  const templateQueries = useQueries({
-    queries: tableIdentities.map((identity) => ({
-      queryKey: ["admin", "row-policy", "templates", identity.connectionId, identity.schema, identity.sourceName],
-      queryFn: () => apiGet<RowPolicyTemplateListResponse>(templatesUrl(identity)),
-      enabled: isCompleteIdentity(identity)
-    }))
+  const batchableTables = useMemo(
+    () => tables.filter((table) => isCompleteTableIdentity(tableIdentityOf(table))),
+    [tables]
+  );
+  const templateChunks = useMemo(() => chunkTableGrants(batchableTables), [batchableTables]);
+  const templateBatchQueries = useQueries({
+    queries: templateChunks.map((chunk, chunkIndex) => ({
+      queryKey: ["admin", "row-policy", "templates", "batch", chunkIndex, chunk.map((table) => permissionTableKey(table))],
+      queryFn: () => fetchRowPolicyTemplateBatch(chunk),
+      enabled: !catalogBound && chunk.length > 0,
+    })),
   });
-  // 缺连接标识的表拿不到逐表可用性：仍要列出**全部候选**（只是全部不可绑定），
-  // 否则运维会看到「没有模板」，误以为模板不存在。
-  const needsCatalogOnlyList = tableIdentities.some((identity) => !isCompleteIdentity(identity));
+  const mergedBatch = useMemo(
+    () => mergeBatchResponses(templateBatchQueries.flatMap((query) => (query.data ? [query.data] : []))),
+    [templateBatchQueries]
+  );
+
+  const needsCatalogOnlyList = tables.some((table) => !isCompleteTableIdentity(tableIdentityOf(table)));
   const catalogOnlyQuery = useQuery({
     queryKey: ["admin", "row-policy", "templates"],
     queryFn: () => apiGet<RowPolicyTemplateListResponse>("/api/admin/row-policy/templates"),
-    enabled: needsCatalogOnlyList
+    enabled: !catalogBound && needsCatalogOnlyList,
   });
-  const templateOptionsForTable = (index: number): RowPolicyTemplateOption[] => {
-    const identity = tableIdentities[index] ?? null;
-    const response = identity && isCompleteIdentity(identity)
-      ? templateQueries[index]?.data
+
+  const templatesBatchLoading = templateBatchQueries.some((query) => query.isPending);
+  const templatesBatchHardFailed = templateBatchQueries.some((query) => query.isError);
+
+  function templateBatchItemFor(table: TableGrant): RowPolicyTemplateBatchItem | undefined {
+    const identity = tableIdentityOf(table);
+    if (!isCompleteTableIdentity(identity)) return undefined;
+    return batchItemForTable(mergedBatch.items, table);
+  }
+
+  function templateOptionsForTable(table: TableGrant): RowPolicyTemplateOption[] {
+    const identity = tableIdentityOf(table);
+    const response = isCompleteTableIdentity(identity)
+      ? templateListFromBatchItem(templateBatchItemFor(table))
       : catalogOnlyQuery.data;
     return templateOptionsFor(response, identity);
-  };
-  const templateQueryFailedAt = (index: number): boolean => {
-    const identity = tableIdentities[index] ?? null;
-    return identity && isCompleteIdentity(identity)
-      ? Boolean(templateQueries[index]?.isError)
-      : Boolean(catalogOnlyQuery.isError);
-  };
-  /** 模板列表已读回（不是加载中、也没有失败）。 */
-  const templateListLoadedAt = (index: number): boolean => {
-    const identity = tableIdentities[index] ?? null;
-    if (identity && isCompleteIdentity(identity)) {
-      return !templateQueries[index]?.isPending && !templateQueries[index]?.isError;
+  }
+
+  function templateQueryFailedFor(table: TableGrant): boolean {
+    const identity = tableIdentityOf(table);
+    if (!isCompleteTableIdentity(identity)) return Boolean(catalogOnlyQuery.isError);
+    const item = templateBatchItemFor(table);
+    if (item?.status === "error") return true;
+    return templatesBatchHardFailed && !item;
+  }
+
+  function templateListLoadedFor(table: TableGrant): boolean {
+    const identity = tableIdentityOf(table);
+    if (!isCompleteTableIdentity(identity)) {
+      return !catalogOnlyQuery.isPending && !catalogOnlyQuery.isError;
     }
-    return !catalogOnlyQuery.isPending && !catalogOnlyQuery.isError;
-  };
+    const item = templateBatchItemFor(table);
+    if (item?.status === "error") return true;
+    return Boolean(item?.summary) || (!templatesBatchLoading && Boolean(item));
+  }
+
+  function templateListLoadingFor(table: TableGrant): boolean {
+    const identity = tableIdentityOf(table);
+    if (!isCompleteTableIdentity(identity)) return Boolean(catalogOnlyQuery.isPending);
+    const item = templateBatchItemFor(table);
+    if (item) return false;
+    return templatesBatchLoading;
+  }
 
   function setTableTemplate(table: TableGrant, templateName: string | undefined) {
-    // 只改模板引用，**不动内联谓词**：切到「直接写条件」不丢已写的内容，
-    // 切到「两者并用」也不丢（P1-1 §3.1：模板谓词与内联谓词取交集）。
     onChange(tables.map((candidate) =>
       permissionTableKey(candidate) === permissionTableKey(table)
         ? { ...candidate, rowPolicyTemplate: templateName }
@@ -254,7 +271,7 @@ export function RoleRowPolicyPanel({
   useEffect(() => {
     setDrawerPredicates(activeTable?.predicates?.map((predicate) => ({ ...predicate, value: Array.isArray(predicate.value) ? [...predicate.value] : predicate.value })) ?? []);
     setError(null);
-  }, [activeKey]);
+  }, [activeKey, activeTable?.predicates]);
 
   const sourceUrl = activeTable
     ? `/api/sources/${encodeURIComponent(activeTable.connection)}/${encodeURIComponent(activeTable.schema)}/${encodeURIComponent(activeTable.name)}`
@@ -305,6 +322,120 @@ export function RoleRowPolicyPanel({
   }
 
   const previewQueryFailed = previewQuery.isError;
+  const configuredCount = tables.filter(tableHasRowPolicy).length;
+
+  function renderTableCard(table: TableGrant) {
+    const key = permissionTableKey(table);
+    const entry = previewEntryFor(table);
+    const unavailableReason = previewUnavailableReason(entry, previewQueryFailed);
+    const grant = entry?.preview?.effectiveRowGrant as RowPolicyDnfGrant | undefined;
+    const inlineCount = table.predicates?.length ?? 0;
+    const templateName = table.rowPolicyTemplate;
+    const hasTemplate = Boolean(templateName);
+    const hasPolicy = hasTemplate || inlineCount > 0;
+    const templateOptions = templateOptionsForTable(table);
+    const templateQueryFailed = templateQueryFailedFor(table);
+    const batchItem = templateBatchItemFor(table);
+    const badge = hasTemplate && inlineCount === 0
+      ? { text: "已引用行策略模板", state: "done" as const }
+      : hasPolicy
+        ? { text: `已配置 ${inlineCount} 条条件`, state: "done" as const }
+        : unavailableReason
+          ? { text: "受限状态未知", state: "warning" as const }
+          : grant?.kind === "all"
+            ? { text: "全部行", state: "not_started" as const }
+            : grant?.kind === "scoped"
+              ? { text: "受其他角色限制", state: "warning" as const }
+              : templatesBatchLoading && !batchItem
+                ? { text: "读取模板中…", state: "warning" as const }
+                : { text: "受限状态未知", state: "warning" as const };
+
+    return (
+      <div key={key} className="grid gap-2 pb-3" data-testid={`row-policy-entry-${key}`}>
+        <div className="pl-card flex items-center justify-between gap-3">
+          <button
+            type="button"
+            className="flex min-w-0 flex-1 items-center gap-3 text-left"
+            onClick={(event) => {
+              drawerTriggerRef.current = event.currentTarget;
+              setActiveKey(key);
+              setRevealedKeys((current) => new Set(current).add(key));
+            }}
+            disabled={disabled}
+            aria-label={`编辑 ${table.name} 行级策略`}
+          >
+            <span className="min-w-0">
+              <span className="notranslate block text-sm font-medium" translate="no">{table.name}</span>
+              <span className="notranslate block text-xs text-fg-muted" translate="no">{table.connection} / {table.schema}</span>
+            </span>
+          </button>
+          <span className={`pl-status-badge ${badge.state === "done" ? "pl-status-done" : badge.state === "not_started" ? "pl-status-not_started" : "pl-status-partial"}`}>
+            {badge.text}
+          </span>
+        </div>
+        {hasPolicy ? (
+          <div className="flex items-center gap-2" data-testid={`row-policy-authoring-mode-${key}`}>
+            <RowPolicyAuthoringModeBadge templateName={templateName} inlinePredicateCount={inlineCount} />
+            <span className="text-xs text-fg-muted">
+              {templateName && inlineCount > 0
+                ? "模板条件与直接写的条件在同一选择器内取交集。"
+                : templateName
+                  ? "只使用模板条件；模板只作溯源，不改变展开后的语义。"
+                  : "只使用直接写的条件。"}
+            </span>
+          </div>
+        ) : null}
+        {templateQueryFailed ? (
+          <p className="text-xs text-warning-strong" role="status" data-testid={`row-policy-template-error-${key}`}>
+            {batchItem?.error?.message
+              ? `行策略模板列表读取失败：${batchItem.error.message}。请稍后重试。`
+              : "行策略模板列表读取失败，暂时不能选择模板；直接写的条件不受影响。"}
+          </p>
+        ) : null}
+        {templateName && templateListLoadedFor(table) && !templateOptions.some((option) => option.name === templateName) ? (
+          <p className="text-xs text-warning-strong" role="status" data-testid={`row-policy-template-missing-${key}`}>
+            当前引用的行策略模板不在模板列表中，保存会被拒绝；请在模板管理页恢复该模板，或改选其它模板。
+          </p>
+        ) : null}
+        <RowPolicyTemplatePicker
+          templates={templateOptions}
+          value={templateName}
+          onChange={(name) => setTableTemplate(table, name)}
+          disabled={disabled || templateQueryFailed}
+          loading={templateListLoadingFor(table)}
+          id={`row-policy-template-${key}`}
+        />
+        {unavailableReason ? (
+          <p className="text-xs text-warning-strong" role="status" data-testid={`row-policy-preview-unavailable-${key}`}>
+            {unavailableReason}
+          </p>
+        ) : null}
+        {hasPolicy || previewEntryFor(table) ? (
+          <details data-testid={`row-policy-preview-details-${key}`}>
+            <summary className="cursor-pointer text-xs text-fg-muted">最终行约束预览</summary>
+            <div className="mt-2">
+              <RowPolicyDnfPreview
+                effectiveRowGrant={grant}
+                roleIds={entry?.preview?.roleIds}
+                finalRowsByAgent={entry?.preview?.finalRowsByAgent}
+                unavailableReason={unavailableReason}
+                thisRoleHasRowConditions={hasPolicy}
+                thisRoleTemplateName={templateName}
+                thisRoleInlinePredicates={table.predicates}
+                footer={
+                  entry?.preview ? (
+                    <p className="text-xs text-fg-muted notranslate" translate="no">
+                      candidateDigest={previewQuery.data?.candidateDigest ?? ""}
+                    </p>
+                  ) : null
+                }
+              />
+            </div>
+          </details>
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <>
@@ -313,106 +444,41 @@ export function RoleRowPolicyPanel({
           <div className="rounded-md border border-border-default bg-bg-subtle p-4 text-sm text-fg-muted">
             请先在“可访问的表”中选择表，再配置行级策略。
           </div>
-        ) : tables.map((table, tableIndex) => {
-          const key = permissionTableKey(table);
-          const entry = previewEntryFor(table);
-          const unavailableReason = previewUnavailableReason(entry, previewQueryFailed);
-          const grant = entry?.preview?.effectiveRowGrant;
-          const inlineCount = table.predicates?.length ?? 0;
-          const templateName = table.rowPolicyTemplate;
-          const hasTemplate = Boolean(templateName);
-          const hasPolicy = hasTemplate || inlineCount > 0;
-          const templateOptions = templateOptionsForTable(tableIndex);
-          const templateQueryFailed = templateQueryFailedAt(tableIndex);
-          // 「全部行」 may only be claimed when the preview actually succeeded.
-          const badge = hasTemplate && inlineCount === 0
-            ? { text: "已引用行策略模板", state: "done" as const }
-            : hasPolicy
-              ? { text: `已配置 ${inlineCount} 条条件`, state: "done" as const }
-              : unavailableReason
-                ? { text: "受限状态未知", state: "warning" as const }
-                : grant?.kind === "all"
-                  ? { text: "全部行", state: "not_started" as const }
-                  : grant?.kind === "scoped"
-                    ? { text: "受其他角色限制", state: "warning" as const }
-                    : { text: "受限状态未知", state: "warning" as const };
-          return (
-            <div key={key} className="grid gap-2" data-testid={`row-policy-entry-${key}`}>
-              <div className="pl-card flex items-center justify-between gap-3">
-                <button
-                  type="button"
-                  className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                  onClick={(event) => {
-                    drawerTriggerRef.current = event.currentTarget;
-                    setActiveKey(key);
-                  }}
-                  disabled={disabled}
-                  aria-label={`编辑 ${table.name} 行级策略`}
-                >
-                  <span className="min-w-0">
-                    <span className="notranslate block text-sm font-medium" translate="no">{table.name}</span>
-                    <span className="notranslate block text-xs text-fg-muted" translate="no">{table.connection} / {table.schema}</span>
-                  </span>
-                </button>
-                <span className={`pl-status-badge ${badge.state === "done" ? "pl-status-done" : badge.state === "not_started" ? "pl-status-not_started" : "pl-status-partial"}`}>
-                  {badge.text}
-                </span>
-              </div>
-              {hasPolicy ? (
-                <div className="flex items-center gap-2" data-testid={`row-policy-authoring-mode-${key}`}>
-                  <RowPolicyAuthoringModeBadge templateName={templateName} inlinePredicateCount={inlineCount} />
-                  <span className="text-xs text-fg-muted">
-                    {templateName && inlineCount > 0
-                      ? "模板条件与直接写的条件在同一选择器内取交集。"
-                      : templateName
-                        ? "只使用模板条件；模板只作溯源，不改变展开后的语义。"
-                        : "只使用直接写的条件。"}
-                  </span>
-                </div>
-              ) : null}
-              {templateQueryFailed ? (
-                <p className="text-xs text-warning-strong" role="status" data-testid={`row-policy-template-error-${key}`}>
-                  行策略模板列表读取失败，暂时不能选择模板；直接写的条件不受影响。
-                </p>
-              ) : null}
-              {templateName && templateListLoadedAt(tableIndex) && !templateOptions.some((option) => option.name === templateName) ? (
-                <p className="text-xs text-warning-strong" role="status" data-testid={`row-policy-template-missing-${key}`}>
-                  当前引用的行策略模板不在模板列表中，保存会被拒绝；请在模板管理页恢复该模板，或改选其它模板。
-                </p>
-              ) : null}
-              <RowPolicyTemplatePicker
-                templates={templateOptions}
-                value={templateName}
-                onChange={(name) => setTableTemplate(table, name)}
-                disabled={disabled || templateQueryFailed}
-                id={`row-policy-template-${key}`}
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-fg-muted">
+                已选 {tables.length} 张表；默认展示已配置行级策略的 {configuredCount} 张，搜索可展开其它表。
+              </p>
+              <input
+                aria-label="搜索行级策略表"
+                className="pl-input notranslate max-w-xs"
+                translate="no"
+                value={panelSearch}
+                onChange={(event) => setPanelSearch(event.target.value)}
+                placeholder="搜索表名、连接或 Schema"
+                disabled={disabled}
+                data-testid="row-policy-panel-search"
               />
-              {unavailableReason ? (
-                <p className="text-xs text-warning-strong" role="status" data-testid={`row-policy-preview-unavailable-${key}`}>
-                  {unavailableReason}
-                </p>
-              ) : null}
-              <details data-testid={`row-policy-preview-details-${key}`}>
-                <summary className="cursor-pointer text-xs text-fg-muted">最终行约束预览</summary>
-                <div className="mt-2">
-                  <RowPolicyDnfPreview
-                    effectiveRowGrant={grant}
-                    roleIds={entry?.preview?.roleIds}
-                    finalRowsByAgent={entry?.preview?.finalRowsByAgent}
-                    unavailableReason={unavailableReason}
-                    footer={
-                      entry?.preview ? (
-                        <p className="text-xs text-fg-muted notranslate" translate="no">
-                          candidateDigest={previewQuery.data?.candidateDigest ?? ""}
-                        </p>
-                      ) : null
-                    }
-                  />
-                </div>
-              </details>
             </div>
-          );
-        })}
+            {visibleTables.length === 0 ? (
+              <div className="rounded-md border border-border-default bg-bg-subtle p-4 text-sm text-fg-muted" data-testid="row-policy-panel-empty-visible">
+                当前没有已配置行级策略的表。使用上方搜索定位表并编辑。
+              </div>
+            ) : visibleTables.length > 40 ? (
+              <VirtualWindow
+                itemCount={visibleTables.length}
+                rowHeight={160}
+                data-testid="row-policy-panel-virtual-list"
+                renderRow={(index, style) => (
+                  <div style={style}>{renderTableCard(visibleTables[index]!)}</div>
+                )}
+              />
+            ) : (
+              visibleTables.map((table) => renderTableCard(table))
+            )}
+          </>
+        )}
       </div>
 
       <Dialog.Root open={Boolean(activeTable)} onOpenChange={(open) => { if (!open) setActiveKey(null); }}>

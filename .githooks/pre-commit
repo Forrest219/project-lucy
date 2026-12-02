@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# Repository pre-commit hook (stock macOS bash 3.2 compatible).
+# Installed via: npm run hooks:install  (git config core.hooksPath .githooks)
+# Emergency bypass: LUCY_SKIP_HOOKS=1 git commit ...
+
+set -euo pipefail
+
+if [ "${LUCY_SKIP_HOOKS:-0}" = "1" ]; then
+  echo "[pre-commit] LUCY_SKIP_HOOKS=1 — skipping pre-commit checks."
+  exit 0
+fi
+
+# Ensure node/npm are reachable in GUI git clients on macOS.
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+cd "$REPO_ROOT"
+# shellcheck source=.githooks/snapshot.sh
+source "$REPO_ROOT/.githooks/snapshot.sh"
+hook_init
+
+git diff --cached --name-only --no-renames -z > "$HOOK_PATHS"
+if [ ! -s "$HOOK_PATHS" ]; then
+  exit 0
+fi
+
+echo "[pre-commit] checking staged files..."
+
+# 1. Secret & private runtime file guard (blocking)
+while IFS= read -r -d '' f; do
+  case "$f" in
+    .ktx/secrets/*|*/.ktx/secrets/*|webui/config/access.yaml|*/webui-bootstrap-token|webui-bootstrap-token)
+      if git cat-file -e ":$f" 2>/dev/null; then
+        echo "[pre-commit] FAIL: forbidden private/secret file staged: $f" >&2
+        exit 1
+      fi
+      ;;
+  esac
+done < "$HOOK_PATHS"
+
+if git diff --cached -U0 -- . ':!*.test.*' ':!*.spec.*' ':!docs/*' ':!inbox/*' \
+  | grep -E '^\+.*(-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36})' >/dev/null 2>&1; then
+  echo "[pre-commit] FAIL: potential private key or token detected in staged diff." >&2
+  exit 1
+fi
+
+# 2. Path-scoped fast lints
+run_skip_ledger=0
+run_server_sync_io=0
+run_webui_tsx_lints=0
+run_yaml_alias=0
+run_spec_suite=0
+run_version_ledger=0
+
+while IFS= read -r -d '' f; do
+  case "$f" in
+    webui/src/*|webui/server/*|webui/tests/*|scripts/*)
+      run_skip_ledger=1
+      ;;
+  esac
+  case "$f" in
+    webui/server/*.ts|webui/server/*/*.ts|webui/server/*/*/*.ts)
+      run_server_sync_io=1
+      ;;
+  esac
+  case "$f" in
+    webui/src/*.tsx|webui/src/*/*.tsx|webui/src/*/*/*.tsx|webui/src/*/*/*/*.tsx)
+      run_webui_tsx_lints=1
+      ;;
+  esac
+  case "$f" in
+    .github/*) ;;
+    *.yaml|*.yml)
+      run_yaml_alias=1
+      ;;
+  esac
+  if hook_affects_spec_suite "$f"; then
+    run_spec_suite=1
+  fi
+  case "$f" in
+    VERSION|docs/releases/*)
+      run_version_ledger=1
+      ;;
+  esac
+done < "$HOOK_PATHS"
+
+if [ "$run_skip_ledger$run_server_sync_io$run_webui_tsx_lints$run_yaml_alias$run_spec_suite$run_version_ledger" != "000000" ]; then
+  hook_make_snapshot staged
+fi
+
+if [ "$run_skip_ledger" = "1" ]; then
+  hook_in_snapshot npm run --silent lint:skip-ledger
+fi
+
+if [ "$run_server_sync_io" = "1" ]; then
+  hook_in_snapshot npm run --silent lint:server-sync-io
+fi
+
+if [ "$run_webui_tsx_lints" = "1" ]; then
+  hook_in_snapshot npm run --silent lint:url-driven-input
+  hook_in_snapshot npm --prefix webui run --silent lint:terminology
+  hook_in_snapshot npm --prefix webui run --silent lint:ia-boundary
+  hook_in_snapshot npm --prefix webui run --silent lint:copy-surfaces
+  hook_in_snapshot npm --prefix webui run --silent lint:button-feedback
+fi
+
+if [ "$run_yaml_alias" = "1" ]; then
+  hook_in_snapshot npm run --silent lint:yaml-alias
+fi
+
+if [ "$run_spec_suite" = "1" ]; then
+  hook_run_spec_suite
+fi
+
+if [ "$run_version_ledger" = "1" ]; then
+  hook_in_snapshot npm run --silent lint:version
+  hook_in_snapshot npm run --silent lint:release-ledger
+fi
+
+echo "[pre-commit] PASS"

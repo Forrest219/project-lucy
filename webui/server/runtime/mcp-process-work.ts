@@ -34,8 +34,9 @@ export function mcpReloadAdmissionError(): McpReloadInProgressError | null {
 }
 
 /** A reversible admission lease, owned by the EXISTING reload controller. */
-export function acquireMcpReloadWindow(requestId: string, deadlineAt: number) {
-  if (instanceIsStopping()) throw new Error("服务正在停止，不能重载执行层");
+export type McpReloadLease = ReturnType<typeof acquireMcpReloadWindow>;
+
+export function acquireMcpReloadWindow(requestId: string, deadlineAt: number) {  if (instanceIsStopping()) throw new Error("服务正在停止，不能重载执行层");
   if (reloadWindow) throw new McpReloadInProgressError();
   const mine: ReloadWindow = { requestId, deadlineAt, acquiredAt: new Date().toISOString() };
   reloadWindow = mine;

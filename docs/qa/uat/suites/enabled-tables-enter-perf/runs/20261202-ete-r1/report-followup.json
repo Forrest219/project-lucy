@@ -1,0 +1,41 @@
+{
+  "ete05": {
+    "forceMiss": "digest_mtime_touch (quiet retest)",
+    "networkSettlesMs": [
+      4989,
+      1643,
+      3121,
+      4467,
+      5213
+    ],
+    "browserWallsMs": [
+      5071,
+      1750,
+      3237,
+      4498,
+      5294
+    ],
+    "networkStats": {
+      "n": 5,
+      "min": 1643,
+      "max": 5213,
+      "avg": 3887,
+      "p50": 4467,
+      "p90": 4989
+    },
+    "browserStats": {
+      "n": 5,
+      "min": 1750,
+      "max": 5294,
+      "avg": 3970,
+      "p50": 4498,
+      "p90": 5071
+    },
+    "pass": false
+  },
+  "ete08": {
+    "navCount": 1,
+    "url": "http://127.0.0.1:55176/connections/enabled-tables",
+    "pass": true
+  }
+}

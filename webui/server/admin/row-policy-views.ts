@@ -609,6 +609,8 @@ export type RowPolicyTableList = {
   status: RowPolicyViewStatus;
   tables: RowPolicyTableListEntry[];
   failures: Array<{ subjectId: string; reason: string }>;
+  page?: { page: number; pageSize: number; total: number };
+  index?: Array<{ connectionId: string; schema: string; sourceName: string }>;
 };
 
 /**
@@ -619,9 +621,19 @@ export type RowPolicyTableList = {
  * entries (RTV-04 / P1-D7). The Role and Agent counts are NOT table counts and
  * are reported in their own columns.
  */
+export type RowPolicyTableListOptions = {
+  page?: number;
+  pageSize?: number;
+  /** When false, skips per-table grant compile (index-only read). */
+  compileGrants?: boolean;
+  /** When true, adds lightweight `index` rows for connection/schema pickers. */
+  exposeIndex?: boolean;
+};
+
 export async function listRowPolicyTables(
   projectRoot: string,
-  filters: RowPolicyTableListFilters = {}
+  filters: RowPolicyTableListFilters = {},
+  listOptions?: RowPolicyTableListOptions
 ): Promise<RowPolicyTableList> {
   const read = await readRowPolicyViewBase(projectRoot);
   if (!read.ok) {
@@ -693,7 +705,15 @@ export async function listRowPolicyTables(
     }
   }
 
-  const tables: RowPolicyTableListEntry[] = [];
+  type RowPolicyTableIndexRow = {
+    table: RowPolicyTableIdentity & { physicalTable: string };
+    roleCount: number;
+    agentCount: number;
+    restricted: boolean;
+    roleGrants: PreviewRoleGrant[];
+  };
+
+  const indexRows: RowPolicyTableIndexRow[] = [];
   for (const [key, entry] of byTable) {
     if (filters.connectionId && normalize(filters.connectionId) !== normalize(entry.table.connectionId)) continue;
     if (filters.schema && normalize(filters.schema) !== normalize(entry.table.schema)) continue;
@@ -705,37 +725,56 @@ export async function listRowPolicyTables(
       roleId: item.roleId,
       grant: item.grant
     }));
-    // The union is computed by the SAME helper the single-table view uses.
-    const union = computeFinalRowsForTable(
-      {
-        connectionId: entry.table.connectionId,
-        schema: entry.table.schema,
-        sourceName: entry.table.sourceName
-      },
-      roleGrants,
-      []
-    );
     const restricted = entry.grants.some((item) => item.grant.kind === "scoped");
     if (filters.restrictedOnly && !restricted) continue;
-    // The grant column state is derived from the union computed right above —
-    // no second compile, no per-table catalog read (Spec §5.3).
-    const grantState = rowPolicyGrantStatusOf(union);
-    tables.push({
-      ...entry.table,
+    indexRows.push({
+      table: entry.table,
       roleCount: entry.roleIds.size,
       agentCount: agents.size,
-      effectiveRowGrant: union.ok ? union.preview.effectiveRowGrant : null,
       restricted,
-      grantStatus: grantState.grantStatus,
-      grantStatusReason: grantState.grantStatusReason
+      roleGrants
     });
   }
-  tables.sort(
+  indexRows.sort(
     (a, b) =>
-      a.connectionId.localeCompare(b.connectionId) ||
-      a.schema.localeCompare(b.schema) ||
-      a.sourceName.localeCompare(b.sourceName)
+      a.table.connectionId.localeCompare(b.table.connectionId) ||
+      a.table.schema.localeCompare(b.table.schema) ||
+      a.table.sourceName.localeCompare(b.table.sourceName)
   );
+
+  const enrichRowPolicyTableIndexRow = (row: RowPolicyTableIndexRow): RowPolicyTableListEntry => {
+    const union = computeFinalRowsForTable(
+      {
+        connectionId: row.table.connectionId,
+        schema: row.table.schema,
+        sourceName: row.table.sourceName
+      },
+      row.roleGrants,
+      []
+    );
+    const grantState = rowPolicyGrantStatusOf(union);
+    return {
+      ...row.table,
+      roleCount: row.roleCount,
+      agentCount: row.agentCount,
+      effectiveRowGrant: union.ok ? union.preview.effectiveRowGrant : null,
+      restricted: row.restricted,
+      grantStatus: grantState.grantStatus,
+      grantStatusReason: grantState.grantStatusReason
+    };
+  };
+
+  const compileGrants = listOptions?.compileGrants !== false;
+  const rowsForCompile =
+    listOptions?.page !== undefined && listOptions?.pageSize !== undefined
+      ? indexRows.slice(
+          (listOptions.page - 1) * listOptions.pageSize,
+          listOptions.page * listOptions.pageSize
+        )
+      : indexRows;
+  const tables: RowPolicyTableListEntry[] = compileGrants
+    ? rowsForCompile.map(enrichRowPolicyTableIndexRow)
+    : [];
 
   const capabilities = base.roles.flatMap((role) => role.capabilities);
   const snapshot = snapshotContextOfBase(base, capabilities, failures);
@@ -747,8 +786,51 @@ export async function listRowPolicyTables(
   return {
     snapshot,
     state: unavailable ? "unavailable" : snapshot.state,
-    status: unavailable ? "unavailable" : tables.length === 0 ? "no_match" : "ok",
+    status: unavailable ? "unavailable" : indexRows.length === 0 ? "no_match" : "ok",
     tables,
-    failures
+    failures,
+    ...(listOptions?.page !== undefined && listOptions?.pageSize !== undefined
+      ? { page: { page: listOptions.page, pageSize: listOptions.pageSize, total: indexRows.length } }
+      : {}),
+    ...(listOptions?.exposeIndex
+      ? {
+          index: indexRows.map((row) => ({
+            connectionId: row.table.connectionId,
+            schema: row.table.schema,
+            sourceName: row.table.sourceName
+          }))
+        }
+      : {})
+  };
+}
+
+export type RowPolicyFilterOptions = {
+  snapshot: SnapshotContext;
+  state: SnapshotContext["state"];
+  status: RowPolicyViewStatus;
+  connections: string[];
+  schemaOptions: Array<{ connectionId: string; schema: string }>;
+  failures: Array<{ subjectId: string; reason: string }>;
+};
+
+/** Connection / Schema only — no per-table row grants (REQ-0145). */
+export async function listRowPolicyFilterOptions(projectRoot: string): Promise<RowPolicyFilterOptions> {
+  const list = await listRowPolicyTables(projectRoot, {}, { compileGrants: false, exposeIndex: true });
+  const schemaOptionMap = new Map<string, { connectionId: string; schema: string }>();
+  for (const row of list.index ?? []) {
+    const key = `${row.connectionId}\u0000${row.schema}`;
+    if (!schemaOptionMap.has(key)) schemaOptionMap.set(key, { connectionId: row.connectionId, schema: row.schema });
+  }
+  const schemaOptions = [...schemaOptionMap.values()].sort(
+    (a, b) => a.connectionId.localeCompare(b.connectionId) || a.schema.localeCompare(b.schema)
+  );
+  const connections = [...new Set(schemaOptions.map((row) => row.connectionId))].sort();
+  return {
+    snapshot: list.snapshot,
+    state: list.state,
+    status: list.status,
+    connections,
+    schemaOptions,
+    failures: list.failures
   };
 }

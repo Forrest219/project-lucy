@@ -2,7 +2,7 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 状态 | S4｜v0.2。与 Spec 同句：终稿已确权（委托人 2026-11-24 明示）；开发授权已获得（2026-11-24）；实现已落地（进程内看门狗＋有序排空退出 75＋探针转红＋compose `restart: on-failure`），单测与本机 Docker 故障注入已验证；待验收；测试台 NOT RUN（无正式 UAT 跑次）；不入核心分母；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 状态 | S5｜v0.3。**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-p181-s5-closure-record.md)）；测试台 PASS；不入核心分母；≠ 可上线 |
 | 主 Spec | [`docs/specs/lucy-20261124-stuck-state-self-healing-spec.md`](../specs/lucy-20261124-stuck-state-self-healing-spec.md) |
 | 总账 | **P1-81**／REQ-030-102；**不入核心分母** |
 | 授权边界 | 终稿已确权、开发授权已获得（委托人 2026-11-24）。OQ-1–4 已按 Spec 裁定实现。范围限于进程内看门狗、`readyz`／`/api/health`、健康检查脚本与 demo compose；客户编排不在内。正式 UAT 跑次未执行 |

@@ -5,8 +5,10 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { confirmApi } from "../components/ui";
 import { SkillList } from "../pages/skills/SkillList";
 import type { SkillAsset, SkillWritePreview } from "../lib/skills";
+import { isFormalRolesListUrl } from "./helpers/formalRolesListUrl";
 
 const skill: SkillAsset = {
   name: "profit-check",
@@ -80,7 +82,7 @@ function stubApis(options: { detail?: SkillAsset } = {}) {
     if (url === "/api/skills/kx_financial/profit-check" && method === "GET") {
       return new Response(JSON.stringify({ ok: true, skill: detail }));
     }
-    if (url === "/api/admin/roles?includeTemplates=false") {
+    if (isFormalRolesListUrl(url)) {
       return new Response(JSON.stringify({
         ok: true,
         data: {
@@ -137,7 +139,7 @@ describe("unified Skill workbench", () => {
 
   it("locks identity, protects dirty edits, and only writes after a successful preflight", async () => {
     const fetchMock = stubApis();
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const confirm = vi.spyOn(confirmApi, "requestConfirm").mockResolvedValue(false);
     renderPage();
     fireEvent.click(await screen.findByTestId("skill-edit"));
     expect(screen.getByTestId("skill-metadata-toggle")).toHaveAttribute("aria-expanded", "false");
@@ -148,7 +150,7 @@ describe("unified Skill workbench", () => {
     expect(screen.getByTestId("skill-dirty")).toHaveTextContent("有未保存修改");
 
     fireEvent.click(screen.getByTestId("skill-cancel-edit"));
-    expect(confirm).toHaveBeenCalled();
+    await waitFor(() => expect(confirm).toHaveBeenCalled());
     expect(screen.getByTestId("skill-editor-form")).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId("skill-save"));
@@ -283,5 +285,73 @@ describe("L25-04 业务 Skill 负责人", () => {
       // The corrupt declaration is never rewritten implicitly.
       expect(JSON.parse(String(put![1]?.body)).owner).toBeUndefined();
     });
+  });
+});
+
+/**
+ * REQ-0160 — the skills list query carries a bounded `staleTime: 60_000`
+ * (never `Infinity`): a remount within the window reuses the cached list
+ * and must not force a full refetch.
+ */
+describe("skills list staleTime (REQ-0160)", () => {
+  it("a remount within staleTime reuses the cached list without refetching", async () => {
+    const fetchMock = stubApis();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const renderWith = () =>
+      render(
+        <QueryClientProvider client={client}>
+          <MemoryRouter initialEntries={["/skills"]}>
+            <Routes><Route path="/skills" element={<SkillList />} /></Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      );
+
+    const first = renderWith();
+    expect(await screen.findByTestId("skills-explorer")).toBeInTheDocument();
+    const listCallsAfterFirstMount = fetchMock.mock.calls.filter(
+      (call) => String(call[0]) === "/api/skills?includeContent=false"
+    ).length;
+    expect(listCallsAfterFirstMount).toBe(1);
+    first.unmount();
+
+    renderWith();
+    expect(await screen.findByTestId("skills-explorer")).toBeInTheDocument();
+    const listCallsAfterRemount = fetchMock.mock.calls.filter(
+      (call) => String(call[0]) === "/api/skills?includeContent=false"
+    ).length;
+    expect(listCallsAfterRemount).toBe(1);
+  });
+});
+
+describe("skills list staleTime r2 (REQ-0160 review)", () => {
+  it("refetches the list after the 60s staleTime expires", async () => {
+    const fetchMock = stubApis();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const renderWith = () =>
+      render(
+        <QueryClientProvider client={client}>
+          <MemoryRouter initialEntries={["/skills"]}>
+            <Routes><Route path="/skills" element={<SkillList />} /></Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      );
+
+    const first = renderWith();
+    expect(await screen.findByTestId("skills-explorer")).toBeInTheDocument();
+    const listCalls = () =>
+      fetchMock.mock.calls.filter((call) => String(call[0]) === "/api/skills?includeContent=false").length;
+    expect(listCalls()).toBe(1);
+    first.unmount();
+
+    // Simulate the staleTime window elapsing: the cached entry is stale and
+    // the remount must refetch (this is what forbids a staleTime: Infinity).
+    const nowSpy = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 61_000);
+    try {
+      renderWith();
+      expect(await screen.findByTestId("skills-explorer")).toBeInTheDocument();
+      expect(listCalls()).toBe(2);
+    } finally {
+      nowSpy.mockRestore();
+    }
   });
 });

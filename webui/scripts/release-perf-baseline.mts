@@ -92,10 +92,15 @@ export function parseReleaseCli(argv: string[]): ReleaseCli {
   const iterations = Number(get("--iterations") ?? String(floor.defaultIterations));
   const warmup = Number(get("--warmup") ?? String(floor.defaultWarmup));
   if (!Number.isInteger(iterations) || iterations < 1) throw new Error("--iterations must be a positive integer");
+  // P1-87／REQ-030-108 Q2：未显式 --previous 时默认 git 内正式锚点（若存在）。
+  const formalLatest = path.join(CHECKOUT_ROOT, "docs", "qa", "perf-baselines", "formal", "LATEST", "report.json");
+  const defaultPrevious = existsSync(formalLatest)
+    ? path.relative(CHECKOUT_ROOT, formalLatest)
+    : undefined;
   return {
     tier,
     output,
-    previous: get("--previous"),
+    previous: get("--previous") ?? defaultPrevious,
     iterations,
     warmup,
     skipBuild: argv.includes("--skip-build"),

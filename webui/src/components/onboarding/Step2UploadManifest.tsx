@@ -6,6 +6,7 @@ import { uploadCatalogAsset, validateCatalogAsset } from "../../lib/catalog-asse
 import {
   countReadyTables,
   fetchSchemaStructure,
+  manifestTableIdentities,
   manifestTableNames,
   readCheckedTableColumns,
   reloadPreparedCatalog,
@@ -91,7 +92,7 @@ export function Step2UploadManifest({
   } | null>(null);
   const [statusMessage, setStatusMessage] = useState("");
   const [preview, setPreview] = useState<SchemaStructurePreview | null>(null);
-  const [namePlan, setNamePlan] = useState<{ names: string[]; selected: string[] } | null>(null);
+  const [namePlan, setNamePlan] = useState<{ names: string[]; selected: string[]; generatedYaml: string } | null>(null);
   const [preferExisting, setPreferExisting] = useState(false);
   const [recoveryPending, setRecoveryPending] = useState(
     () => getAssistantDraft(connectionId)?.recovery === "manifest_written_reload_pending"
@@ -335,6 +336,14 @@ export function Step2UploadManifest({
         setStatusMessage("已存在 Schema Manifest，改为使用现有文件。");
         return;
       }
+      if (result.status === "cancelled") {
+        setPreview(null);
+        showStructureError(
+          `已取消写入。已写入 ${result.tablesWritten}/${result.totalTables} 张表到 Manifest，可再次打开继续。`,
+          "写入已取消"
+        );
+        return;
+      }
       invalidateCatalog();
       setPreview(null);
       finishWritten(result.tables, result.reloadStatus);
@@ -358,7 +367,7 @@ export function Step2UploadManifest({
         showStructureError("这个 Schema 没有可读取的表。", "读取失败");
         return;
       }
-      setNamePlan({ names, selected: [...names] });
+      setNamePlan({ names, selected: [...names], generatedYaml: data.yaml });
       setPreview(null);
     } catch (err) {
       if (err instanceof ApiError && err.code === "SCHEMA_UNSUPPORTED") {
@@ -377,7 +386,11 @@ export function Step2UploadManifest({
     setStructureError(null);
     try {
       const selected = namePlan.selected;
-      const data = await readCheckedTableColumns(connectionId, activeSchema, selected, (done, total, table) => {
+      const physicalBySource = new Map(
+        manifestTableIdentities(namePlan.generatedYaml).map((item) => [item.sourceName, item.physical])
+      );
+      const readTargets = selected.map((sourceName) => physicalBySource.get(sourceName) ?? sourceName);
+      const data = await readCheckedTableColumns(connectionId, activeSchema, readTargets, (done, total, table) => {
         setStatusMessage(`正在读取字段 ${done + 1}/${total}：${table}`);
       });
       setNamePlan(null);

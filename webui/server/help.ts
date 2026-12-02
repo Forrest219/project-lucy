@@ -21,6 +21,53 @@ const HELP_DIAGRAM_REL_PATHS: Record<HelpDiagramId, string> = {
   "lucy-docs-flows": "docs/user-guide/lucy-docs-flows.html"
 };
 
+// The published help center shares relative links and a stylesheet. Keep this
+// inventory explicit so repository files outside the help bundle stay private.
+const HELP_GUIDE_PAGES = new Set([
+  "asking-better.html", "concepts.html", "data-sources.html", "eval-meta-governance-training.html",
+  "getting-started.html", "glossary.html", "index.html", "integration-mcp-python-java.html",
+  "lucy-architecture-diagram.html", "lucy-docs-flows.html", "mcp-reference.html", "permissions.html",
+  "product-intro.html", "quickstart-admin.html", "release-notes.html", "skills.html",
+  "troubleshooting.html", "trust.html", "webui-guide.html", "workflows.html"
+]);
+const HELP_GUIDE_PARAMETERS = new Set(["integration-mcp-cases.json", "integration-mcp-shards.json"]);
+const HELP_CLIENT_SOURCE = new Map([
+  ["lucy_mcp_client.py", "python-client"],
+  ["LucyMcpClient.java", "java-client"]
+]);
+
+type HelpGuideAsset = { body: string; contentType: string; filename?: string };
+
+export async function readHelpGuideAsset(
+  name: string,
+  appRoot = resolveHelpAppRoot()
+): Promise<HelpGuideAsset> {
+  const codeBlockId = HELP_CLIENT_SOURCE.get(name);
+  const page = HELP_GUIDE_PAGES.has(name);
+  const params = HELP_GUIDE_PARAMETERS.has(name);
+  const stylesheet = name === "assets/user-guide.css";
+  if (!page && !params && !stylesheet && !codeBlockId) {
+    throw new HelpGuideAssetNotFoundError();
+  }
+
+  try {
+    const source = codeBlockId ? "integration-mcp-python-java.html" : name;
+    const target = await assertHelpAppReadable(appRoot, `docs/user-guide/${source}`);
+    const body = await readFile(target, "utf8");
+    if (codeBlockId) {
+      const code = body.match(new RegExp(`<pre id="${codeBlockId}"[^>]*>([\\s\\S]*?)</pre>`))?.[1];
+      if (!code) throw new HelpGuideAssetNotFoundError();
+      const decoded = code.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+      return { body: `${decoded}\n`, contentType: "text/plain; charset=utf-8", filename: name };
+    }
+    if (params) return { body, contentType: "application/json; charset=utf-8", filename: name };
+    return { body, contentType: stylesheet ? "text/css; charset=utf-8" : "text/html; charset=utf-8" };
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") throw new HelpGuideAssetNotFoundError();
+    throw error;
+  }
+}
+
 /**
  * Section id 契约表：**精确标题 → 稳定 id**。
  *
@@ -78,6 +125,7 @@ export const SECTION_ID_CONTRACT = new Map<string, string>([
   ["可用工具面", "available-tools"],
   ["治理语义源与可问治理面", "ops-governance-source"],
   ["接入自检", "onboarding-self-check"],
+  ["用 Python／Java 程序化查数", "mcp-python-java-integration"],
   ["`webui/config/access.yaml`", "webui-config-access-yaml"],
   ["`ktx.yaml`", "ktx-yaml"],
   ["环境变量", "environment-variables"],
@@ -305,6 +353,16 @@ export class HelpDocNotFoundError extends Error {
   constructor() {
     super(`${HANDBOOK_REL_PATH} was not found`);
     this.name = "HelpDocNotFoundError";
+  }
+}
+
+class HelpGuideAssetNotFoundError extends Error {
+  code = "ERR_HELP_GUIDE_ASSET_NOT_FOUND";
+  statusCode = 404;
+
+  constructor() {
+    super("Help guide resource was not found");
+    this.name = "HelpGuideAssetNotFoundError";
   }
 }
 

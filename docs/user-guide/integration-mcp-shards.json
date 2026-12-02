@@ -1,0 +1,36 @@
+{
+  "rowKeyField": "superstore_orders.row_id",
+  "startInclusive": 1,
+  "endExclusive": 1001,
+  "window": 250,
+  "limit": 1000,
+  "expectedRows": 1000,
+  "expectedAmount": "1459476.0953",
+  "cases": {
+    "singleTableDetail": {
+      "amountColumn": "sales",
+      "query": {
+        "connectionId": "demo-mysql",
+        "dimensions": [
+          {"field": "superstore_orders.row_id"},
+          {"field": "superstore_orders.order_id"},
+          {"field": "superstore_orders.sales"}
+        ],
+        "segments": ["superstore_orders.active_rows"]
+      }
+    },
+    "multiTableDetail": {
+      "amountColumn": "total_sales",
+      "query": {
+        "connectionId": "demo-mysql",
+        "measures": ["superstore_orders.total_sales"],
+        "dimensions": [
+          {"field": "superstore_orders.row_id"},
+          {"field": "superstore_orders.order_id"},
+          {"field": "superstore_people.regional_manager"}
+        ],
+        "segments": ["superstore_orders.active_rows"]
+      }
+    }
+  }
+}

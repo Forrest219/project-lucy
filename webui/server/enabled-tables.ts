@@ -11,7 +11,7 @@
 
 import path from "node:path";
 import { parseDocument } from "yaml";
-import { copyFile, readFile, writeFile } from "node:fs/promises";
+import { copyFile, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { ktxYamlWithBlockConnections, readProject } from "./project.js";
 import { resolveContentPaths } from "./paths.js";
 import {
@@ -57,10 +57,29 @@ export function enabledTableError(
   detail?: unknown
 ): Error & { statusCode: number; code: string; detail?: unknown } {
   const err = new Error(message) as Error & { statusCode: number; code: string; detail?: unknown };
-  err.statusCode = code === "CONNECTION_NOT_FOUND" ? 404 : 400;
+  err.statusCode =
+    code === "CONNECTION_NOT_FOUND" ? 404 : code === "CONFIG_WRITE_BUSY" ? 429 : 400;
   err.code = code;
   if (detail !== undefined) err.detail = detail;
   return err;
+}
+
+/** REQ-0162 — 进程内启用表非 dryRun 写单飞（全量会话限额仍归 REQ-0144）。 */
+let enabledTablesWriteInFlight = false;
+
+export function tryAcquireEnabledTablesWrite(): boolean {
+  if (enabledTablesWriteInFlight) return false;
+  enabledTablesWriteInFlight = true;
+  return true;
+}
+
+export function releaseEnabledTablesWrite(): void {
+  enabledTablesWriteInFlight = false;
+}
+
+/** 测试缝：重置单飞状态。 */
+export function resetEnabledTablesWriteAdmissionForTests(): void {
+  enabledTablesWriteInFlight = false;
 }
 
 export function assertProposedKtxYaml(proposedYaml: string): { proposedYaml: string } {
@@ -281,12 +300,69 @@ export type ScannedTableCatalog = {
   physicalTables: Set<string>;
 };
 
-/** 扫描该连接的 Schema Manifest，同时保留逻辑名与物理名。 */
-export async function scannedTableCatalog(projectRoot: string, connId: string): Promise<ScannedTableCatalog> {
+// ---------------------------------------------------------------------------
+// REQ-0158 — `GET /api/connections/:connId/tables` 读入口短缓存。
+//
+// 硬冻结（Spec「范围」1–4）：缓存仅服务该读入口（`scannedTableCatalogCached`）；
+// `scannedTableCatalog` 默认直扫磁盘不经缓存，写／迁移路径不会脏读短缓存。
+// Map 键＝`(projectRoot, connId)`，digest 在条目内（变化时原地覆盖，不拼进键）；
+// TTL ≤ 60s；容量上限＋淘汰；禁负缓存；single-flight 以 digest 收尾（在途期间
+// Manifest 变更不误合并旧结果）；命中返回隔离副本。
+// ---------------------------------------------------------------------------
+
+/** 供单测注入时钟／收紧上限；生产路径不得改写。 */
+export const catalogCacheInternals = {
+  ttlMs: 60_000,
+  maxEntries: 64,
+  now: (): number => Date.now()
+};
+
+const catalogCache = new Map<string, { digest: string; body: ScannedTableCatalog; expiresAt: number }>();
+const catalogInflight = new Map<string, Promise<ScannedTableCatalog>>();
+
+export function resetCatalogCacheForTests(): void {
+  catalogCache.clear();
+  catalogInflight.clear();
+  catalogCacheInternals.ttlMs = 60_000;
+  catalogCacheInternals.maxEntries = 64;
+  catalogCacheInternals.now = (): number => Date.now();
+  scanCatalogImpl = scanCatalogFromDisk;
+}
+
+export function catalogCacheSizeForTests(): number {
+  return catalogCache.size;
+}
+
+export function catalogInflightSizeForTests(): number {
+  return catalogInflight.size;
+}
+
+/** C2：GET 路由结构化日志载荷；UAT 抓容器日志打假 cacheHit／coalesced／scanMs。 */
+export type CatalogCacheTelemetry = { cacheHit: boolean; coalesced: boolean; scanMs: number };
+
+/** `_schema` 目录 digest：Manifest（.yaml）文件名＋mtime＋size，修改内容或 mtime 触发强制 miss。 */
+async function schemaDirDigest(projectRoot: string, connId: string): Promise<string> {
+  const { createHash } = await import("node:crypto");
+  const schemaDir = path.join((await resolveContentPaths(projectRoot)).semanticLayer, connId, "_schema");
+  const files = await readdir(schemaDir, { withFileTypes: true }).catch(() => []);
+  const yamlFiles = [...files]
+    .filter((file) => file.isFile() && file.name.endsWith(".yaml"))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const stats = await Promise.all(
+    yamlFiles.map((file) => stat(path.join(schemaDir, file.name)).catch(() => null))
+  );
+  const hash = createHash("sha1");
+  yamlFiles.forEach((file, index) => {
+    const info = stats[index];
+    hash.update(`${file.name}:${info ? `${info.mtimeMs}:${info.size}` : "missing"}\n`);
+  });
+  return hash.digest("hex");
+}
+
+async function scanCatalogFromDisk(projectRoot: string, connId: string): Promise<ScannedTableCatalog> {
   // 按传入的 projectRoot 解析语义层目录——控制面可能在临时项目根上跑，
   // 不得落到全局解析结果上。
   const schemaDir = path.join((await resolveContentPaths(projectRoot)).semanticLayer, connId, "_schema");
-  const { readdir } = await import("node:fs/promises");
   const files = await readdir(schemaDir, { withFileTypes: true }).catch(() => []);
   const entries: TableIdentityEntry[] = [];
   const physicalNames: Record<string, string> = {};
@@ -316,6 +392,84 @@ export async function scannedTableCatalog(projectRoot: string, connId: string): 
   return { entries, logicalNames, physicalNames, physicalTables };
 }
 
+/** 供单测注入失败／计数 loader；生产路径不得改写。 */
+let scanCatalogImpl: (projectRoot: string, connId: string) => Promise<ScannedTableCatalog> = scanCatalogFromDisk;
+export function setCatalogScanImplForTests(
+  impl: (projectRoot: string, connId: string) => Promise<ScannedTableCatalog>
+): void {
+  scanCatalogImpl = impl;
+}
+
+/** 写入前清扫过期＋超限淘汰最旧（Map 插入序）。同键先删再写，刷新插入序避免热键被先淘汰。 */
+function catalogCacheSet(key: string, entry: { digest: string; body: ScannedTableCatalog; expiresAt: number }): void {
+  const { now, maxEntries } = catalogCacheInternals;
+  for (const [existingKey, existing] of catalogCache) {
+    if (existing.expiresAt <= now()) catalogCache.delete(existingKey);
+  }
+  catalogCache.delete(key);
+  catalogCache.set(key, entry);
+  while (catalogCache.size > maxEntries) {
+    const oldest = catalogCache.keys().next().value;
+    if (oldest === undefined) break;
+    catalogCache.delete(oldest);
+  }
+}
+
+/** 扫描该连接的 Schema Manifest，同时保留逻辑名与物理名。默认直扫磁盘，不经缓存（写／迁移路径安全）。 */
+export async function scannedTableCatalog(projectRoot: string, connId: string): Promise<ScannedTableCatalog> {
+  return scanCatalogImpl(projectRoot, connId);
+}
+
+/**
+ * 读入口缓存（仅 `GET /api/connections/:connId/tables` 调用）。
+ * 先算 digest → 先查缓存命中 → 再按 `(projectRoot, connId, digest)` 单飞：
+ * 在途期间 Manifest 变更（digest 变化）的并发请求不会误合并旧结果。
+ */
+export async function scannedTableCatalogCached(
+  projectRoot: string,
+  connId: string,
+  opts?: { telemetry?: (info: CatalogCacheTelemetry) => void }
+): Promise<ScannedTableCatalog> {
+  const startedAt = catalogCacheInternals.now();
+  const digest = await schemaDirDigest(projectRoot, connId);
+  const cacheKey = `${projectRoot}\u0000${connId}`;
+  const entry = catalogCache.get(cacheKey);
+  if (entry && entry.digest === digest && entry.expiresAt > catalogCacheInternals.now()) {
+    opts?.telemetry?.({ cacheHit: true, coalesced: false, scanMs: 0 });
+    return structuredClone(entry.body);
+  }
+  const inflightKey = `${cacheKey}\u0000${digest}`;
+  const inflight = catalogInflight.get(inflightKey);
+  if (inflight) {
+    opts?.telemetry?.({ cacheHit: false, coalesced: true, scanMs: catalogCacheInternals.now() - startedAt });
+    return structuredClone(await inflight);
+  }
+  const scanStartedAt = catalogCacheInternals.now();
+  const op = (async (): Promise<ScannedTableCatalog> => {
+    // 扫盘／解析异常不写缓存（禁负缓存）；失败向上抛。
+    const body = await scanCatalogImpl(projectRoot, connId);
+    catalogCacheSet(cacheKey, {
+      digest,
+      body,
+      expiresAt: catalogCacheInternals.now() + catalogCacheInternals.ttlMs
+    });
+    return body;
+  })();
+  catalogInflight.set(inflightKey, op);
+  try {
+    // 命中与首读一律返回隔离副本，禁止调用方改到共享对象。
+    const body = structuredClone(await op);
+    opts?.telemetry?.({
+      cacheHit: false,
+      coalesced: false,
+      scanMs: catalogCacheInternals.now() - scanStartedAt
+    });
+    return body;
+  } finally {
+    catalogInflight.delete(inflightKey);
+  }
+}
+
 /** 扫描该连接已扫描到的物理表。 */
 export async function scannedPhysicalTables(projectRoot: string, connId: string): Promise<Set<string>> {
   return (await scannedTableCatalog(projectRoot, connId)).physicalTables;
@@ -340,6 +494,7 @@ export async function planEnabledTablesMigration(projectRoot: string): Promise<E
   const project = await readProject(projectRoot);
   const changes: EnabledTablesMigrationChange[] = [];
   for (const conn of project.connections) {
+    // 写盘前校验默认直扫磁盘、不经读入口短缓存（REQ-0158 硬冻结），不得脏读。
     const catalog = await scannedTableCatalog(projectRoot, conn.id);
     const normalized = normalizeEnabledTableNames(
       conn.enabledTables,

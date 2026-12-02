@@ -36,6 +36,7 @@ GET  /api/sources/:conn/:schema/:table
 PUT  /api/sources/:conn/:schema/:table         # body.dryRun 控制预览/落盘
 POST /api/sources/:conn/:schema/:table/validate
 POST /api/sources/:conn/:schema/:table/import
+POST /api/schema-manifests/:conn/:schema/tables   # P1-90: create-only 按表追加（默认 dryRun）
 GET  /api/sources/:conn/:schema/:table/versions
 GET  /api/sources/:conn/:schema/:table/versions/:versionId
 POST /api/sources/:conn/:schema/:table/versions/:versionId/restore/preview
@@ -153,12 +154,14 @@ GET    /api/r1/observability
 GET    /api/help/handbook
 GET    /api/help/search
 GET    /api/help/diagrams/:id
+GET    /api/help/guide/*
 
 POST   /api/semantic-assets/validate
 POST   /api/semantic-assets/publish
 GET    /api/semantic-assets/releases
 GET    /api/semantic-assets/releases/export.csv
 GET    /api/semantic-assets/releases/:id/status
+POST   /api/semantic-assets/releases/:id/retry-semantic-execution
 GET    /api/semantic-assets/releases/export.csv
 POST   /api/semantic-assets/releases/:id/restore/preview
 POST   /api/semantic-assets/releases/:id/restore
@@ -174,6 +177,8 @@ GET    /api/semantic-assets/operations/:id
 POST   /api/semantic-assets/operations/:id/cancel
 GET    /api/semantic-assets/operations/:id/report.csv
 GET    /api/semantic-assets/plans/:validationId
+GET    /api/semantic-assets/overlays                 # P1-91: per-table overlay 只读盘点（conn 可选）
+DELETE /api/semantic-assets/overlay/:conn/:sourceName  # P1-91: 受控删除（dryRun 默认 true）
 
 GET    /api/publish-workbench/evidence
 
@@ -190,6 +195,9 @@ DELETE /api/admin/agents/:userId/tokens/:label
 GET    /api/admin/access-write-status/:operationId
 GET    /api/admin/roles
 GET    /api/admin/roles/:roleId
+GET    /api/admin/roles/:roleId/context-access
+GET    /api/admin/row-policy/views/filter-options
+GET    /api/admin/diagnostics/causal
 POST   /api/admin/roles/_preview
 POST   /api/admin/roles/preview-row-policy
 POST   /api/admin/roles/:roleId/copy
@@ -364,18 +372,40 @@ P1-61：三个探针的请求处理路径**不**触发文件／SQLite／子进�
 }}
 ```
 
+> 查询参数 `?format=manifest` 当前服务端未消费、静默忽略不报错（OQ-1 裁定）；整库 Manifest 读取走 `GET /api/catalog/assets/schema-manifest`（见 §4「Catalog Reload 与 Manifest 上传」）。
+
 ### `PUT /api/sources/:conn/:schema/:table`
-请求：
+请求体白名单顶层键：`patch`、`dryRun`、`restoredFromVersionId`；含合同外顶层字段（如 `yaml`／`model`）→ `400 INVALID_SOURCE_PATCH_BODY`，消息指明正确字段（`patch.tableDescription` 等），响应含顶层 `data: { unknownKeys, allowedKeys, nextSteps }`，`nextSteps` 为字符串数组的机器可读下一步。dryRun 与落盘同样校验。
+
 ```jsonc
 { "patch": { /* TablePatch */ }, "dryRun": true }
 ```
-- `dryRun:true` → 不落盘，返回 `{ diff, proposedYaml }`；
-- `dryRun:false` → 经 `fs-safe` 写回，自动 validate，返回 `{ written:true, validation, changedFiles }`。
+
+`TablePatch` 字段与落点（详见 04-data-model.md §3）：
+
+| 字段 | 类型 | 写入位置 |
+|---|---|---|
+| `tableDescription` | `string?` | Manifest `descriptions.human`（既有行为不变；保留 `descriptions.db`/`descriptions.ai` 子键） |
+| `columns[].description` | `{ name, description? }[]` | Manifest 列描述（合并保留既有 `pk`/`nullable`） |
+| `grain` | `string[]?` | overlay（`semantic-layer/<conn>/<table>.yaml`） |
+| `measures` | `Measure[]?` | overlay |
+| `segments` | `Segment[]?` | overlay |
+| `joins` | `Join[]?` | Manifest（仅 confirmed/formal 写正式 YAML，见 04-data-model.md） |
+
+响应分支：
+
+- `dryRun:true`（默认）→ 不落盘，返回 `{ diff, proposedYaml, files, noChanges }`；零变更时 `noChanges:true` 且 `diff`/`proposedYaml`/`files` 为空；有变更 `noChanges:false`。
+- `dryRun:false` 且补丁无实际变更（零文件预览）→ `200 { written:false, noChanges:true, writtenFiles:[], validation, changedFiles }`；不创建版本快照、不登记 changedSources、不触发显示缓存失效。
+- `dryRun:false` 且有实际写入 → `200 { written:true, noChanges:false, writtenFiles, validation, changedFiles, version }`；`writtenFiles` 为本请求实际写入的仓库相对路径列表（如 `semantic-layer/<conn>/_schema/<schema>.yaml`）。
+
+> `changedFiles` 是 `git diff --name-status -- semantic-layer wiki .ktx-ui` 的工作树白名单目录脏文件列表，**不是**本请求写入清单；本请求写入清单看 `writtenFiles`。
 
 非法路径 → `403 FORBIDDEN_PATH`；YAML 解析失败 → `422 YAML_PARSE_ERROR`。
 
 ### `POST /api/sources/:conn/:schema/:table/import`
 导入当前表的 YAML 片段，供表语义资产工作台的 `导入 YAML -> dry-run -> 保存` 主链路使用。
+
+请求体白名单顶层键：`yaml`、`dryRun`、`sourceFileName`、`restoredFromVersionId`；含合同外字段（如 `patch`／`model`／`confirmOverwrite`）→ `400 INVALID_SOURCE_PATCH_BODY`，同理（消息指明导入请传 `yaml` 字段，`data.nextSteps` 数组）。
 
 请求：
 ```jsonc
@@ -383,16 +413,37 @@ P1-61：三个探针的请求处理路径**不**触发文件／SQLite／子进�
 ```
 
 - `yaml` 可以是单表 YAML 片段，也可以是包含 `tables.<table>` 的 Schema YAML。
-- `dryRun:true`（默认）→ 不落盘，返回 `{ diff, proposedYaml, files }`；
-- `dryRun:false` → 只替换当前 `{conn}/{schema}/{table}` 对应的 Schema Manifest 节点，经 `fs-safe` 写回并自动 validate，返回 `{ written:true, validation, changedFiles }`。
+
+分流规则（2026-08-25 P0/P1 + 2026-11-26 P1-89 D3a 修订）：
+
+- 导入 YAML 为 Schema Manifest 文档（含 `tables.<table>`）或结构片段（仅 `descriptions`/`columns`/`joins`，不含 `grain`/`measures`/`segments`）→ 全量合并入 Schema Manifest（columns 合并保留既有 `pk`/`nullable`）。
+- 业务 source 导入（扁平 YAML 含 `grain`/`measures`/`segments` 任一）→ overlay 照常写入；表级 `descriptions` **豁免合并入 Manifest**（D3a，新行为）；`columns`/`joins` 仍被保护性丢弃（防冲掉 Manifest `pk`），且响应 `warnings` 输出 `[{ code:"IMPORT_SCHEMA_KEYS_IGNORED", keys:["columns",...], hint:"业务 source 导入（含 grain/measures/segments）时 <keys> 不写入 Manifest；结构片段（仅 descriptions/columns/joins）导入或 PUT patch 可写" }]`。
+- 业务 source 导入无任何 schema 键 → overlay-only，`warnings: []`。
+
+响应分支：
+
+- `dryRun:true`（默认）→ 不落盘，返回 `{ diff, proposedYaml, files, noChanges, warnings }`。
+- `dryRun:false` 且零变更 → `200 { written:false, noChanges:true, writtenFiles:[], validation, changedFiles, warnings }`。
+- `dryRun:false` 且有实际写入 → `200 { written:true, noChanges:false, writtenFiles, validation, changedFiles, version, warnings }`；`writtenFiles` 语义同 PUT。
+
+> 非阻断提示统一 `warnings: [{ code, ... }]`（D8 信封约定，见下）。
 
 约束：
 
 - 该接口只处理当前表在 Schema Manifest 中的节点；不导入、不覆盖其他表。
-- `grain` / `measures` / `segments` 等表级 semantic overlay 完整导入仍走后续专用契约；当前接口不得猜测 overlay 归属。
 - 空 YAML → `400 INVALID_IMPORT_YAML`。
-- 导入 YAML 不包含当前表 → `404 SOURCE_NOT_FOUND`。
+- 导入 YAML 不包含当前表 → `404 SOURCE_NOT_FOUND`（P1-90 起，`data.nextSteps` 含 `"POST /api/schema-manifests/<conn>/<schema>/tables"` 指引：全新表走 create-only 按表追加端点；import 仍为 update-only）。
 - YAML 解析失败 → `422 YAML_PARSE_ERROR`。
+
+#### 语义层写接口统一响应信封（D8）
+
+`PUT /api/sources/:conn/:schema/:table` 与本接口等语义层写接口统一遵守：
+
+1. 写接口用 `written`＋`noChanges`＋`writtenFiles`，删接口用 `deleted`＋`noChanges`＋`deletedFiles`。
+2. dryRun 统一含 `diff`、`files`、`noChanges`。
+3. 请求体／查询参数含合同外字段一律 `400`（各端点使用自身清晰错误码并携带合法字段清单）。
+4. 机器可读下一步：错误响应 `data.nextSteps: string[]`、成功响应 `nextSteps: string[]`，禁止另造单数字段名。
+5. 非阻断提示统一 `warnings: [{ code, ... }]`。
 
 ### `POST /api/sources/:conn/:schema/:table/validate`
 ```jsonc
@@ -511,6 +562,9 @@ Wiki Markdown 版本记录与 Table YAML 版本记录对齐：保留最近 5 个
 ### `GET /api/diff`
 返回白名单目录（`semantic-layer/`、`wiki/`、`.ktx-ui/`）下的 `git diff`（name-status + 可选 patch）。非 git 仓库时回退会话写入记录。
 
+### `GET /api/diff-summary`
+REQ-0150：`/overview`「待处理事项」用的轻量 pending 摘要。响应 `data` 只含 `pendingFileCount`／`pendingDigest`／`complete`／`baselineState`，**不**含每文件 `diff` 正文，也**不**为组装该响应读取 evidence（完整 `files[].diff` 仍只由 `GET /api/diff` 提供，供发布工作台使用）。`complete: false`（扫描截断／读取失败）或 `baselineState: "needs_verification"` 时计数不可信，客户端必须按错误态呈现而非当作 0 待办。两路径在客户端接受 `gzip`/`br` 时均带 `Content-Encoding` 并声明 `Vary: Accept-Encoding`（REQ-0145 压缩 hook，REQ-0150 扩集）。
+
 ### `POST /api/validate-changed`
 对本次会话改动涉及的 source 批量 validate，返回逐表结果数组。
 
@@ -531,7 +585,7 @@ Wiki Markdown 版本记录与 Table YAML 版本记录对齐：保留最近 5 个
 
 `POST /api/connections/:connId/schema-structure` 预览指定 schema 的物理表结构，请求体 `{ schema }`；缺 `schema` 返回 `BAD_REQUEST`。`GET /api/connections/:connectionId/import-scope`（Spec 183）只读返回已发现物理表的导入范围分布。Spec 190 起该端点新增 `discoverySource`（`manual` / `continuous` / `none`）：未传 `discovered` 时改读 `.ktx-ui/live-table-snapshots.json` 中当前代次的成功快照，**不**为填满 `discovered` 而连库。
 
-`GET /api/connections/:connId/live-tables`（Spec 190）只读返回单个 Schema 的库内表清单（表名、表类型、列数、注释）。Query：`schema`（**必填**，标识符白名单）、`refresh=1`（绕过面向人工的 10 分钟 TTL）、`purpose`（`manual` / `automatic`，两套缓存互不命中）。成功与失败均返回 HTTP 200 + `data.status`；失败时 `data.reason` 取封闭词表（`PROTOCOL_UNSUPPORTED` / `TABLE_LIST_UNSUPPORTED` / `CONNECTION_FAILED` / `AUTH_FAILED` / `SCHEMA_NOT_FOUND` / `SCHEMA_NOT_VISIBLE` / `TABLE_LIST_TOO_LARGE` / `QUERY_FAILED` / `PROBE_QUEUE_FULL` / `PROBE_QUEUE_TIMEOUT` / `GENERATION_INVALIDATED` / `PROVIDER_UNAVAILABLE`）。缺 `schema` 或 schema 非法返回 400，连接不存在返回 404。
+`GET /api/connections/:connId/live-tables`（Spec 190）只读返回单个 Schema 的库内表清单（表名、表类型、列数、注释）。Query：`schema`（**必填**，标识符白名单）、`refresh=1`（绕过面向人工的 10 分钟 TTL）、`purpose`（`manual` / `automatic`，两套缓存互不命中）。成功与失败均返回 HTTP 200 + `data.status`；失败时 `data.reason` 取封闭词表（`PROTOCOL_UNSUPPORTED` / `TABLE_LIST_UNSUPPORTED` / `CONNECTION_FAILED` / `AUTH_FAILED` / `SCHEMA_NOT_FOUND` / `SCHEMA_NOT_VISIBLE` / `TABLE_LIST_TOO_LARGE` / `QUERY_FAILED` / `PROBE_QUEUE_FULL` / `PROBE_QUEUE_TIMEOUT` / `GENERATION_INVALIDATED` / `PROVIDER_UNAVAILABLE`）。`data.servedFrom`（REQ-0166，只读机器字段）取 `memory_cache` / `snapshot` / `live`：`purpose=manual` 且无 `refresh=1` 时先查进程内人工缓存，再查 10 分钟内的成功快照（均不连库、不入探测队列），最后才读库；`refresh=1` 与 `purpose=automatic` 不走前两者。普通 MySQL 手动读库优先走 metadata channel，失败回退 `ktx sql`。channel 与回退共用同一个 120 秒总截止，用尽后不再起 `ktx`，返回 `CONNECTION_FAILED`。仅 `servedFrom=live` 时附带非用户可见的 `readChannel`（`metadata` / `ktx` / `ktx_fallback`）与 `channelReason`（`unavailable` / `query_failed` / `timeout`），服务端同时输出 `liveTablesChannel` 日志供取证。缺 `schema` 或 schema 非法返回 400，连接不存在返回 404。
 
 `GET /api/connections/:connId/table-diff`（Spec 190）只读返回**当前对账状态**（按最新成功快照 + Schema Manifest + `enabled_tables` 每次重算，不累积）与**表清单差异**（本轮库 vs 上一份快照）。Query：`schema`（可选，缺省=全部 Schema）、`includeEvents=1`（附带变更事件历史）。连接不存在返回 404 `CONNECTION_NOT_FOUND`；Manifest 与库表的 Schema / 表名比较大小写不敏感（与 Spec 183 的 `normalizeRef` 同口径）。
 
@@ -638,11 +692,86 @@ dryRun 响应：
 
 `GET /api/catalog/assets/schema-manifest` 返回当前 connection + schema 的 Schema Manifest 内容（用于资产工作台读取物理表结构）。`conn` / `schema` 走 query string；目标路径服务端按 `semantic-layer/<conn>/_schema/<schema>.yaml` 解析，不接受客户端任意路径。Manifest 缺失 → `404 SCHEMA_MANIFEST_NOT_FOUND`。
 
+### Schema Manifest 按表追加（P1-90／REQ-030-111）
+
+**「向既有 Schema 新增表」三条通道分工：**
+
+| 通道 | 语义 | 适用 |
+|---|---|---|
+| `POST /api/schema-manifests/:conn/:schema/tables`（本节） | **create-only 按表追加**：向既有 Schema Manifest 新增一张表节点，按表合并（`setIn` 新增节点，其余表节点逐字节不动），禁止整文件替换 | 新表 |
+| `POST /api/sources/:conn/:schema/:table/import` | **update-only 单表导入**：目标表已存在于 Manifest 才允许，只处理当前表节点 | 既有表更新 |
+| `POST /api/catalog/assets/upload` | **整文件受控替换**：提交全量 Schema Manifest 定义（含 `confirmOverwrite` 重试），经发布锁内重新 validate | 整文件替换 |
+
+**Schema Manifest 路径名大小写归一化（`resolveSchemaManifestPath`，四路径共用）：** `GET /api/sources/:conn/:schema/:table`、`PUT /api/sources/:conn/:schema/:table`、`POST .../import`、`POST /api/schema-manifests/:conn/:schema/tables` 的 `schema` 段统一按大小写不敏感匹配 `semantic-layer/<conn>/_schema/` 下既有 `<schema>.yaml`（如 `bidw` 归一化命中 `BIDW.yaml`），命中后按磁盘实际文件名读写。无匹配 → `404 SCHEMA_MANIFEST_NOT_FOUND`（不再以 ENOENT 形式 500）；多义匹配（如 `BIDW.yaml` 与 `bidw.yaml` 并存）→ `409 AMBIGUOUS_SCHEMA`。
+
+#### `POST /api/schema-manifests/:conn/:schema/tables`
+
+create-only 按表追加端点（P1-90／REQ-030-111）。合同回链：[`docs/specs/lucy-20261125-schema-manifest-table-append-spec.md`](../../docs/specs/lucy-20261125-schema-manifest-table-append-spec.md)。
+
+请求体白名单顶层键：`table`、`yaml`、`dryRun`（`dryRun` 默认 `true`）；含合同外顶层字段 → `400 INVALID_SCHEMA_APPEND_BODY`，响应含顶层 `data: { unknownKeys, allowedKeys, nextSteps }`（同 D8 信封约定）；缺 `table` 或 `yaml` 非非空字符串 → `400` 同码。
+
+```jsonc
+{ "table": "v_token_income_unified", "yaml": "table: BIDW.dbo.v_token_income_unified\n...", "dryRun": true }
+```
+
+- `yaml` 可以是单表 YAML 片段，也可以是包含 `tables.<table>` 的片段；服务端仅抽取路径 `{table}` 对应节点，其余内容不落盘。
+- 节点 `table:` 物理表名允许 1／2／3 段（如 `BIDW.dbo.v_token_income_unified`）；其**末尾物理表名段**（按 `.` 分隔最后一段）与 `body.table` **大小写不敏感**一致，否则 `422 TABLE_NAME_MISMATCH`。
+- 节点键限于 `TABLE_KEYS` 白名单（`table`／`descriptions`／`grain`／`columns`／`measures`／`segments`／`joins`）；白名单外键 → `422 SCHEMA_APPEND_UNKNOWN_KEY`。
+- `columns[]` 内含 `expr`／`role` 等 overlay-only 键 → `422 OVERLAY_ONLY_KEY`（派生列请落 per-table overlay；写入 Manifest 会被静默丢弃）。
+- YAML 解析失败 → `422 YAML_PARSE_ERROR`；`yaml` 含 `tables.<table>` 但该表缺失 → `404 SOURCE_NOT_FOUND`。
+
+**create-only：** `tables[<table>]` 已存在 → `409 TABLE_ALREADY_EXISTS`，`data.nextSteps: ["POST /api/sources/<conn>/<schema>/<table>/import"]`；不写盘。
+
+响应分支：
+
+- `dryRun:true`（默认）→ 不落盘，返回 `200 { diff, proposedYaml, files: [{ filePath, diff, proposedYaml }], noChanges: false, warnings }`；diff 仅含新增表节点；同一 payload 重复 dryRun 结果一致。
+- `dryRun:false` → `200 { written: true, noChanges: false, writtenFiles: [relPath], validation, changedFiles, warnings, nextSteps: ["PUT /api/connections/<conn>/enabled-tables", "POST /api/semantic-assets/reindex"] }`；`writtenFiles` 为仓库相对路径（如 `semantic-layer/<conn>/_schema/<schema>.yaml`）。
+
+**反向 standalone shadow 告警：** 若 `semantic-layer/<conn>/<table>.yaml` 存在且顶层含 `table:` 或 `sql:`（standalone source），dryRun 与正式写均在响应 `warnings` 输出，**不阻断追加**：
+
+```jsonc
+{ "code": "EXISTING_STANDALONE_SHADOW", "file": "semantic-layer/<conn>/<table>.yaml",
+  "hint": "同连接存在同名 standalone 文件，将遮蔽刚追加的 Manifest 定义；可经 DELETE /api/semantic-assets/overlay/<conn>/<table> 清理" }
+```
+
+**写入管线与版本边界：** 正式写复用 L25-16 既有管线（ktx.yaml 写锁 → 展示写屏障 → 发布窗口 → 恢复日志 → 审计，`changeType: semantic_table_append`、来源 `schema_manifest_append_api`，不含凭据）；写后执行静态 `reloadCatalog`，`/api/sources` 立即可见新表。追加不创建 `TableYamlVersionSnapshot`（回滚走 release recovery journal）；按表合并写入，既有表节点逐字节不动，禁止整文件替换。
+
 ### 语义资产发布与导出
 
 `POST /api/semantic-assets/validate` 校验语义资产包或 semantic overlay，执行 secret hard block、结构校验和发布前 gate。
 
+**overlay 物理名规则（P1-91／REQ-030-112，D1 方案 A）：** overlay 分类（semanticSource）的 `table:` 放开为**两段**（`schema.table`）或**三段**（`db.schema.table`），段字符集同既有规则（`SAFE_TABLE_SEGMENT`）；三段名 `physicalTable` 原样记录与落盘，validate 响应 `files[].physicalTable` 即该值——该 `table:` 值将**原样成为查询物理表名**；两段名行为逐字节不变；共享 `parseTableRef`（manifest 通道）语义不变。三段名 validate 的 schema 归属：首段或中段命中该连接 schemas 均可。段数非法时仍报 `422 OVERLAY_MISSING_TABLE`，文案更新为「两段或三段」。三段名 standalone 的引擎运行时实证（`sl_query`／`sl_read_source` 原样解析并执行成功）见 [`inbox/p191-task0/RECORD.md`](../../inbox/p191-task0/RECORD.md)。
+
+**validate 同名 shadow 告警（P1-91，OQ-5）：** semanticSource 的 `sourceName` 命中该连接任一 Schema Manifest `tables` 键时，validate 响应 `warnings` 输出冲突信号（**不**因此置 `valid:false`）：
+
+```jsonc
+{ "code": "MANIFEST_SHADOW", "message": "...standalone shadow...allowManifestShadow:true...DELETE /api/semantic-assets/overlay/<conn>/<sourceName>", "filePath": "semantic-layer/<conn>/<sourceName>.yaml" }
+```
+
+后果说明：落盘后将**整体替换** manifest 定义（standalone shadow，catalog 不显示该文件）。batch（维护包）通道同样报 warnings，但**不硬阻断**。
+
 `POST /api/semantic-assets/publish` 发布通过校验的语义资产，写入 release 记录；`GET /api/semantic-assets/releases` 查询 release 列表；`GET /api/semantic-assets/releases/:id/status` 查询单个 release 状态。
+
+**publish 双 409 门禁（P1-91，D2）：** 发布窗口内复验两类待确认项——① 目标文件已存在且未带 `confirmOverwrite:true`；② shadow 冲突且未带 `allowManifestShadow:true`。任一阻断返回 409 且**保留 validation snapshot**（行为变更：原 409 会删除 snapshot 导致确认链死锁，现保留待既有 opportunistic prune 清理）。`data.pendingConfirmations` 一次列齐全部待确认项：
+
+| 场景 | 错误码 | `pendingConfirmations` |
+|---|---|---|
+| 同时命中覆盖门禁与同名冲突 | `409 OVERLAY_MANIFEST_CONFLICT`（优先） | `["confirmOverwrite", "allowManifestShadow"]`（若另有 query-bind 风险则追加 `acknowledgeQueryBindRisk`） |
+| 仅覆盖门禁 | `409 VALIDATION_GATE_FAILED` | `["confirmOverwrite"]`（同上可追加 query-bind） |
+| 仅同名冲突 | `409 OVERLAY_MANIFEST_CONFLICT` | `["allowManifestShadow"]`（同上可追加 query-bind） |
+| 仅 query-bind 风险未确认 | `409 QUERY_BIND_ACK_REQUIRED` | `["acknowledgeQueryBindRisk"]` |
+
+同命中时 `data.nextSteps` 数组含追加端点（`POST /api/schema-manifests/<conn>/<schema>/tables`）、import（`POST /api/sources/<conn>/<schema>/<table>/import`）、组合确认重试与删除清理指引；调用方可**一次带齐确认布尔值**（`confirmOverwrite:true` ＋ `allowManifestShadow:true` ＋ 如需 `acknowledgeQueryBindRisk:true`）重试成交，避免连撞多次 409。publish 请求体新增可选布尔 `allowManifestShadow`／`acknowledgeQueryBindRisk`。batch（维护包）通道不硬阻断（validate 已报 warnings）。放行落盘后成功响应的 release 含 `shadowWarnings`：
+
+```jsonc
+{ "code": "MANIFEST_SHADOW", "message": "已确认覆盖同名 Manifest 表 ...；如需回落 manifest 定义，可走 DELETE /api/semantic-assets/overlay/<conn>/<sourceName>", "filePath": "semantic-layer/<conn>/<sourceName>.yaml" }
+```
+
+**query-bind 护栏（REQ-0126）：** `POST /api/semantic-assets/validate`（及单表 PUT／import／Catalog 上传共用的 `runSemanticTableCheck`）在既有 blocking 之外产出 **warnings** 与机器可读 `queryBindRisks`／`riskDigest`（如 `QUERY_BIND_REF_UNKNOWN`、`QUERY_BIND_TABLE_MISSING`、`QUERY_BIND_COLUMN_MISSING`、`QUERY_BIND_MANIFEST_EXPR`、`QUERY_BIND_DIALECT_HINT`、`QUERY_BIND_IMPORT_DROPPED`）。**不**因 query-bind 单独置 `valid:false`。非 batch `publish` 在 snapshot 含风险且未带 `acknowledgeQueryBindRisk:true` 时，把 `acknowledgeQueryBindRisk` 并入 `pendingConfirmations`；shadow 优先抛 `OVERLAY_MANIFEST_CONFLICT` 时 **仍须**在 `data.queryBindRisks` 透出风险摘要。确认成交后 release 审计含 `queryBindAcknowledged`／`queryBindRiskDigest`。文案与 WebUI 确认面不得暗示「已验证可查」。batch／计划摘要须可见 `queryBindRisks`，但 **不**因 query-bind 单独 409（OQ-1）。合同与 UAT：[`docs/specs/lucy-20261128-semantic-query-bind-guard-spec.md`](../../docs/specs/lucy-20261128-semantic-query-bind-guard-spec.md)、[`UAT-SUITE-QUERY-BIND-BLAST`](../../docs/qa/uat/suites/query-bind-blast/suite.md)。
+
+> 分工（P1-90 交叉引用）：`POST /api/semantic-assets/publish` 的 overlay 通道＝**发布独立命名 source**（per-table overlay / standalone），**不是新表接收入口**；向既有 Schema 新增表走 `POST /api/schema-manifests/:conn/:schema/tables`（见「Schema Manifest 按表追加」节）。
+
+`POST /api/semantic-assets/releases/:id/retry-semantic-execution` 按正式发布的管理员权限，重试这条失败发布的问数面装载。请求不需要 body。找不到发布记录返回 `404 RELEASE_NOT_FOUND`，状态不允许重试时返回 `409 SEMANTIC_RETRY_NOT_FAILED`，冷却期内返回 `429 SEMANTIC_RETRY_COOLING_DOWN` 并带 `Retry-After`。已有装载在途时返回 `reloadStatus: "already_running"`。其余结果报告 `releaseId`、`semanticExecutionStatus`、重载请求 ID 和开始／结束时间。
 
 `POST /api/semantic-assets/export` 生成语义资产导出任务；`GET /api/semantic-assets/exports/:exportId/download` 下载指定导出产物。
 
@@ -699,6 +828,8 @@ dryRun 响应：
 
 `GET /api/semantic-assets/plans/:validationId` 返回该批次的**完整计划**：本次导入候选 + 既有待同步磁盘变更 + 精确覆盖集合 + `planDigest`。索引是整批同步，不能按 Catalog 勾选伪装为局部生效。
 
+**非 batch 快照错误码区分（P1-91，D3）：** `GET /api/semantic-assets/plans/:validationId` 对「snapshot 存在但非 batch」（普通 zip validate 产生的 legacy 快照）返回 `409 PLAN_PREVIEW_NOT_AVAILABLE`（message 说明该 validationId 无批量计划可预览；`data.nextSteps` 含 `confirmOverwrite:true` 重试 publish 与重新 validate），与「snapshot 不存在／已失效」的 `404 VALIDATION_SNAPSHOT_NOT_FOUND` 明确区分，不再把新鲜快照误报为已失效。
+
 `POST /api/semantic-assets/publish` 接受 `validationId`、`planDigest`、精确覆盖集合与幂等键。服务端在发布窗口内重建完整计划并重算摘要：目标或依赖在预览后被改动、覆盖集合变化、或摘要不匹配，一律 `409 SEMANTIC_PLAN_DIGEST_MISMATCH`，必须重新预览确认。同一幂等键 + 同一计划返回同一个 release 且不重复写盘或索引；同一幂等键 + 不同计划返回 `409 SEMANTIC_IDEMPOTENCY_CONFLICT`。
 
 请求：
@@ -714,6 +845,46 @@ dryRun 响应：
 ```
 
 若 `.ktx-ui/semantic-publish.lock` 存在，返回 `409 REINDEX_IN_PROGRESS`。
+
+### per-table overlay 盘点与受控删除（P1-91／REQ-030-112）
+
+per-table overlay 生命周期端点（P1-91／REQ-030-112）。合同回链：[`docs/specs/lucy-20261125-overlay-publish-guard-spec.md`](../../docs/specs/lucy-20261125-overlay-publish-guard-spec.md)。闭环「盘点 → 清理 → 回落 manifest」：误发 standalone 可经 API 发现并安全删除，不再只能 SSH 改服务器文件。
+
+**per-table 文件分类：** `standalone`＝顶层含 `table:` 或 `sql:`（publish 通道产物，整体替换同名 manifest 投影）；`merge_overlay`＝不含 `table:`/`sql:`（WebUI 表编辑器／`PUT`/`import` 维护的业务指标口径，安全合并形态）。非法 YAML 存量文件按 `standalone` 上报 `physicalTable: null`。
+
+#### `GET /api/semantic-assets/overlays?conn=<conn>`
+
+只读盘点端点。`conn` 可选，缺省列全连接；未知查询参数 → `400 INVALID_OVERLAY_LIST_QUERY`。扫描 `semantic-layer/<conn>/<name>.yaml`，排除 `_schema/` 等子目录与隐藏文件。响应：
+
+```jsonc
+{ "ok": true, "data": { "items": [{
+  "connectionId": "<conn>",
+  "sourceName": "<source>",
+  "filePath": "semantic-layer/<conn>/<source>.yaml",
+  "kind": "standalone",
+  "physicalTable": "db.schema.table",
+  "shadowsManifest": true,
+  "manifestPath": "semantic-layer/<conn>/_schema/<schema>.yaml"
+}] } }
+```
+
+`physicalTable` 为 `string | null`；`shadowsManifest: true` 时附 `manifestPath`。鉴权与 `POST /api/semantic-assets/publish` 相同的管理员面。
+
+#### `DELETE /api/semantic-assets/overlay/:conn/:sourceName`
+
+受控删除端点。查询参数白名单 `{ dryRun, confirmBusinessOverlayDelete }`（`dryRun` 默认 `true`）；未知查询参数 → `400 INVALID_OVERLAY_DELETE_QUERY`（含 `data.nextSteps`）。
+
+| 分支 | 响应 |
+|---|---|
+| 非法段／路径穿越／`_schema/` | `400 OVERLAY_DELETE_FORBIDDEN` |
+| 文件不存在 | `404 OVERLAY_NOT_FOUND` |
+| `merge_overlay` 且未确认 | `409 OVERLAY_BUSINESS_ENRICHMENT_PROTECTED`（`data.kind` ＋ `data.nextSteps` 指引 `confirmBusinessOverlayDelete=true`；删除将清空该表 grain/measures/segments） |
+| `dryRun`（默认） | `200 { diff, files: [relPath], noChanges: false, kind, dryRun: true }`，不落盘 |
+| `dryRun:false` 正式删除 | `200 { deleted: true, noChanges: false, deletedFiles: [relPath], kind, fallback, nextSteps: ["POST /api/semantic-assets/reindex"] }` |
+
+`fallback` 文案：`standalone` → `"该表读取已回落 Schema Manifest 定义"`；`merge_overlay` → `"该表业务合并口径已清除"`。仅允许 `semantic-layer/<conn>/<sourceName>.yaml` per-table 文件。
+
+**写管线：** 正式删除复用完整 L25-16 管线（ktx.yaml 写锁 → 展示写屏障 → 发布窗口 `semantic_overlay_delete` → 恢复日志 → 审计，`changeType: semantic_overlay_delete`，不含凭据与绝对路径）；删后执行 `reloadCatalog`，展示缓存即时刷新，该表读取回落 Schema Manifest 定义（standalone 删除时）。
 
 ### Eval / 质量评测
 
@@ -859,6 +1030,8 @@ Field Questions：
 
 `GET /api/help/diagrams/:id` 返回一张产品架构图（HTML）。`:id` 只能取已登记的两个值之一：`lucy-architecture-diagram`（产品架构图）与 `lucy-docs-flows`（文档流转图）。未知 id 返回 404 `ERR_HELP_DIAGRAM_NOT_FOUND`；路径穿越尝试同样返回 404。该端点只读。
 
+`GET /api/help/guide/*` 从固定允许清单读取已发布的帮助资源。HTML 和样式表分别返回 `text/html` 和 `text/css`。Python／Java 代码以 `text/plain` 返回，查询参数以 `application/json` 返回，均通过 `Content-Disposition: attachment` 提供文件名。完整接入指引路径为 `/api/help/guide/integration-mcp-python-java.html`。清单之外的资源返回 HTTP 404 和 `ERR_HELP_GUIDE_ASSET_NOT_FOUND`。该端点为只读帮助入口。
+
 ### Admin / 访问治理
 
 Agent 列表与详情：
@@ -914,7 +1087,9 @@ Access write status（P1-59，只读）：
 Roles：
 
 - `GET /api/admin/roles?includeTemplates=true` 返回 yaml role 与内置模板合并后的列表、工具、连接、展开 source 数与 warnings；返回项含 `source: "yaml" | "template"`，id 冲突时 yaml role 优先。`includeTemplates=false` 时只返回 yaml role。
+- 角色选择器使用 `includeTemplates=false&snapshot=1` 时，成功的分页响应额外返回 `data.snapshotVersion`，标识生成该页的角色目录快照。换页后版本不一致时，从第 1 页重新读取。默认名册响应仍为 `data.roles` 和 `data.page`，每页 50 行。
 - `GET /api/admin/roles/:roleId` 返回单个 role 详情。
+- `GET /api/admin/roles/:roleId/context-access` 读取角色的上下文可见范围，供详情页异步补齐。返回 `skillAccess`、`wikiAccess` 与 `contextPolicyVersion`。角色不存在返回 `404 ROLE_NOT_FOUND`。
 - `POST /api/admin/roles/_preview` dryRun 预览 role 写入结果和权限展开。
 - `POST /api/admin/roles/:roleId/copy` 基于已有 role 复制新 role，默认 dryRun。
 - `GET /api/admin/agents/:userId/effective-permissions` 返回 role 展开后的 `tools`、`connections`、`sources`、`snapshotHash`、`sourceMapVersion`。
@@ -1017,6 +1192,10 @@ Lucy v0.25 / P0-4 §3.4：表以**完整身份** `连接.Schema.表` 标识。�
 
 `GET /api/admin/audit` 查询 MCP access log；支持按 user、tool、outcome、时间范围、tableSearch、sessionId、turnId、platform 过滤。默认不包含协议类工具调用；传 `includeProtocol=true` 可包含 `tools/list`、`initialize`、`notifications/initialized`。
 
+### 因果诊断
+
+`GET /api/admin/diagnostics/causal` 供已登录的所有者或运维读取持久化诊断记录。可按 `kind`、`faultDomain`、`operationId`、`requestId`、`reloadId`、`processRunId`、`sinceMs` 和 `limit` 筛选，返回 `entries`、`totalMatched`、`processRunId` 和 `limits`。
+
 ### 运维步骤（P1-68）
 
 权威契约见 [运维步骤账 Spec](../../docs/specs/lucy-20261120-ops-step-journal-spec.md) §3.4。
@@ -1032,6 +1211,11 @@ Lucy v0.25 / P0-4 §3.4：表以**完整身份** `连接.Schema.表` 标识。�
 - `POST /api/admin/ops-step-uat/stdout-failure` `{ mode: "error" | "short" }`：为下一条步骤行注入一次标准输出写错误或短写。
 - `POST /api/admin/ops-step-uat/read-failure` `{ mode: "error" | "delay", delayMs? }`：登记一次管理读故障并返回 `token`；带 `GET /api/admin/ops-steps?uatFault=<token>` 读取时生效，`delay` 的 `delayMs` 为 1–10,000。
 - `POST /api/admin/ops-step-uat/console-probe`：写一条普通 console 日志，用于验证普通日志不受步骤行抑制影响。
+- `POST /api/admin/ops-step-uat/display-hold` `{ holds: [{ kind, holdMs }] }`：设置 generation display 的进程内具名扣留（真实 Promise，非 HTTP mock）；`kind` 为 `build`／`metadata`／`digest`，`holdMs` 0–60,000；返回当前 holds。
+- `GET /api/admin/ops-step-uat/display-hold`：读取当前 display 扣留列表。
+- `DELETE /api/admin/ops-step-uat/display-hold`：清空全部 display 扣留。
+- `POST /api/admin/ops-step-uat/role-save-hold`：设置一次角色或行策略写入在登记写入意图后、提交前的扣留，`holdMs` 为 0–30,000，默认 0。0 清除扣留；返回当前 `holdMs` 与 `oneShot: true`。
+- `DELETE /api/admin/ops-step-uat/role-save-hold`：清除尚未消费的扣留，返回 `holdMs: 0`。
 
 ## Lucy v0.25 新增端点
 
@@ -1344,10 +1528,12 @@ type WikiUploadAccessSelection =
 |---|---|---|
 | `/api/admin/row-policy/templates` | GET | 模板读取模型。Query：`connectionId` / `schema` / `sourceName`（三者齐全才做按表可用性判定）。响应含模板目录、引用关系、**不可绑定项及其原因**（原因在选择时即披露，不等到保存）、目录级 issue。 |
 | `/api/admin/row-policy/templates/validate` | POST | 候选校验，**不落盘**。请求体 `{ operation }`。 |
+| `/api/admin/row-policy/templates/batch` | POST | 批量模板读取模型（只读，REQ-0131）。请求体 `{ tables, onlyWithTemplates? }`；`tables` 超上限（600）返回 `400 ROW_POLICY_TEMPLATES_BATCH_LIMIT`；响应按规范源键给出 `items` 与 `missingCount`。 |
 | `/api/admin/row-policy/templates` | POST | 新建模板。请求体 `{ name, description?, predicates, dryRun?, version?, candidateDigest? }`。默认 dryRun。 |
 | `/api/admin/row-policy/templates/:name` | PATCH | 改名 / 改定义。请求体 `{ name?, description?, predicates, dryRun?, version?, candidateDigest? }`。默认 dryRun。 |
 | `/api/admin/row-policy/templates/:name` | DELETE | 删除模板。**有引用时拒绝且零写入**；无引用可经 dry-run 保存。请求体 `{ dryRun?, version?, candidateDigest? }`。 |
 | `/api/admin/row-policy/views/tables` | GET | 按表反查清单。Query：`connectionId` / `schema` / `sourceName` / `roleId` / `agentId` / `restricted`。表集合按**规范源键**去重，同名不同连接 / Schema 不合并。 |
+| `/api/admin/row-policy/views/filter-options` | GET | 返回行权限视图的连接与 Schema 筛选项，以及 `snapshot`、`state`、`status` 和 `failures`。不展开逐表行级授予。 |
 | `/api/admin/row-policy/views/table` | GET | 单表反查。Query：`connectionId` / `schema` / `sourceName`（三者齐全才定位单表）。响应含逐 Role 分支、Agent 个人行限制与最终行约束。 |
 
 写入端点的共同约定：
@@ -1356,6 +1542,15 @@ type WikiUploadAccessSelection =
 - **回滚即失败**：写被回滚（`rolledBack === true`）时返回 `500 ROW_POLICY_TEMPLATE_WRITE_ROLLED_BACK`，**绝不**返回 `written: true`。
 - **目录级与选择器级分离**：目录级 issue 降为 `templateWarnings` 不阻断写入；选择器级非法引用返回 `400`。
 - 角色写入路径对模板引用的校验口径与本组端点一致（引用不可解析 → 400）。
+
+### 行权限配置向导（REQ-0130）
+
+权威 Spec：[行权限配置任务向导 Spec](../../docs/specs/lucy-20261128-row-policy-setup-wizard-spec.md)。
+
+| 端点 | 方法 | 说明 |
+|---|---|---|
+| `/api/admin/row-policy/setup-wizard` | POST | 行权限配置任务向导编排：复用 Role 新建 + Agent patch（inject）路径，门禁／确认／并发编辑契约与既有路径共享。请求体 `{ agentId, connectionId, schema, sourceName, roleId?, predicates, replaceRoles?, rowPolicyConfirmation? }`，默认 dryRun（dryRun-first）；确认只在 Role create 时消费，Agent PATCH 不重复消费。 |
+| `/api/admin/row-policy/value-candidates` | GET | 谓词候选值。Query：`connectionId` / `schema` / `sourceName` / `field`（四者必填，缺省返回 `400`）。当前切片未接共享 DB 探针，恒定返回 `unavailable`，向导应手填取值（SC-08／SC-17）。 |
 
 ### 授权摘要（P1-2）
 

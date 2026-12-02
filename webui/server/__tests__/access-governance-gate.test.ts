@@ -5,9 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
-  DEFAULT_CORE_SENSITIVE_SOURCES,
   DEFAULT_HIGH_TRAFFIC_THRESHOLD,
-  DEFAULT_SENSITIVE_SOURCE_PREFIXES,
   P0_REQUIRED_APPROVERS,
   RAW_QUERY_TOOLS,
   assertApproverIsRedacted,
@@ -68,7 +66,8 @@ describe("evaluateAccessGovernanceGate — P0 block rules", () => {
       targetId: "risk-analyst",
       oldSources: [SUPERSTORE],
       newSources: [SUPERSTORE, KX_FACT],
-      addedTools: ["sl_query"]
+      addedTools: ["sl_query"],
+      sensitiveSourcePrefixes: ["dataforai.kx_"]
     });
     expect(decision.decision).toBe("override_required");
     expect(decision.tierSummary.P0.count).toBeGreaterThan(0);
@@ -135,8 +134,13 @@ describe("evaluateAccessGovernanceGate — P0 block rules", () => {
   });
 
   it("uses the default sensitive prefixes and core sensitive sources", () => {
-    expect(DEFAULT_SENSITIVE_SOURCE_PREFIXES).toContain("dataforai.kx_");
-    expect(DEFAULT_CORE_SENSITIVE_SOURCES).toContain(KX_FACT);
+    const quiet = evaluateAccessGovernanceGate({
+      targetKind: "role",
+      targetId: "risk-analyst",
+      oldSources: [SUPERSTORE],
+      newSources: [SUPERSTORE, KX_FACT]
+    });
+    expect(quiet.findings.some((finding) => finding.code === "PERMISSION_EXPANSION_SENSITIVE_SOURCE")).toBe(false);
   });
 });
 
@@ -327,7 +331,8 @@ describe("evaluateGovernanceOverride — two-approver enforcement", () => {
       targetKind: "role",
       targetId: "r",
       oldSources: [],
-      newSources: [KX_FACT]
+      newSources: [KX_FACT],
+      sensitiveSourcePrefixes: ["dataforai.kx_"]
     });
     expect(gate.decision).toBe("override_required");
     const result = evaluateGovernanceOverride(undefined, gate);
@@ -340,7 +345,8 @@ describe("evaluateGovernanceOverride — two-approver enforcement", () => {
       targetKind: "role",
       targetId: "r",
       oldSources: [],
-      newSources: [KX_FACT]
+      newSources: [KX_FACT],
+      sensitiveSourcePrefixes: ["dataforai.kx_"]
     });
     const single = makeValidOverride("hotfix", 1);
     const result = evaluateGovernanceOverride(single, gate);
@@ -353,7 +359,8 @@ describe("evaluateGovernanceOverride — two-approver enforcement", () => {
       targetKind: "role",
       targetId: "r",
       oldSources: [],
-      newSources: [KX_FACT]
+      newSources: [KX_FACT],
+      sensitiveSourcePrefixes: ["dataforai.kx_"]
     });
     const override = { ...makeValidOverride(), rollbackPlan: "" };
     const result = evaluateGovernanceOverride(override, gate);
@@ -366,7 +373,8 @@ describe("evaluateGovernanceOverride — two-approver enforcement", () => {
       targetKind: "role",
       targetId: "r",
       oldSources: [],
-      newSources: [KX_FACT]
+      newSources: [KX_FACT],
+      sensitiveSourcePrefixes: ["dataforai.kx_"]
     });
     const override = { ...makeValidOverride(), expiresAt: new Date(Date.now() - 60_000).toISOString() };
     const result = evaluateGovernanceOverride(override, gate);
@@ -379,7 +387,8 @@ describe("evaluateGovernanceOverride — two-approver enforcement", () => {
       targetKind: "role",
       targetId: "r",
       oldSources: [],
-      newSources: [KX_FACT]
+      newSources: [KX_FACT],
+      sensitiveSourcePrefixes: ["dataforai.kx_"]
     });
     const override = {
       ...makeValidOverride("dup", 2),
@@ -395,7 +404,8 @@ describe("evaluateGovernanceOverride — two-approver enforcement", () => {
       targetKind: "role",
       targetId: "r",
       oldSources: [],
-      newSources: [KX_FACT]
+      newSources: [KX_FACT],
+      sensitiveSourcePrefixes: ["dataforai.kx_"]
     });
     const override = {
       ...makeValidOverride("leak", 2),
@@ -414,7 +424,8 @@ describe("evaluateGovernanceOverride — two-approver enforcement", () => {
       targetKind: "role",
       targetId: "r",
       oldSources: [],
-      newSources: [KX_FACT]
+      newSources: [KX_FACT],
+      sensitiveSourcePrefixes: ["dataforai.kx_"]
     });
     const result = evaluateGovernanceOverride(makeValidOverride(), gate);
     expect(result.ok).toBe(true);
@@ -455,7 +466,8 @@ describe("recordAccessGovernanceGateEvent — append-only evidence", () => {
       targetKind: "role",
       targetId: "r",
       oldSources: [],
-      newSources: [KX_FACT]
+      newSources: [KX_FACT],
+      sensitiveSourcePrefixes: ["dataforai.kx_"]
     });
     const overrideRequest = makeValidOverride();
     const evalResult = evaluateGovernanceOverride(overrideRequest, gate);
@@ -498,7 +510,8 @@ describe("recordAccessGovernanceGateEvent — append-only evidence", () => {
       targetKind: "role",
       targetId: "r",
       oldSources: [],
-      newSources: [KX_FACT]
+      newSources: [KX_FACT],
+      sensitiveSourcePrefixes: ["dataforai.kx_"]
     });
     const maliciousApprover = {
       actorKind: "admin",
@@ -541,7 +554,8 @@ describe("recordAccessGovernanceGateEvent — append-only evidence", () => {
       targetKind: "role",
       targetId: "r",
       oldSources: [],
-      newSources: [KX_FACT]
+      newSources: [KX_FACT],
+      sensitiveSourcePrefixes: ["dataforai.kx_"]
     });
     recordAccessGovernanceGateEvent({
       database,

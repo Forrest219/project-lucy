@@ -7,12 +7,14 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   buildRacsReceipt,
   canViewAccessWriteStatus,
+  canViewInFlightClaim,
   embedRacsReceiptInSummary,
   evaluateRacsIdempotencyClaim,
   mergeTerminalIntoRacsReceipt,
   queryAccessWriteStatus,
   racsIdempotencyKey
 } from "../admin/access-write-status.js";
+import { claimInFlight, resetAuthorizationWriteLivenessForTests } from "../runtime/authorization-write-liveness.js";
 import {
   evaluateRolesAgentRacsIdempotencyClaim,
   respondRacsIdempotencyReplay
@@ -103,6 +105,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await app.close();
   closeSecurityStore();
+  resetAuthorizationWriteLivenessForTests();
   resetAuditDbForTests();
   if (prevAuditDb === undefined) delete process.env.LUCY_AUDIT_DB;
   else process.env.LUCY_AUDIT_DB = prevAuditDb;
@@ -255,6 +258,70 @@ describe("GET /api/admin/access-write-status/:operationId (SC-12)", () => {
     });
     expect(response.statusCode).toBe(400);
     expect(response.json().error.code).toBe("INVALID_OPERATION_ID");
+  });
+
+  it("returns 200 in-flight disclosure for the claiming account", async () => {
+    resetAuthorizationWriteLivenessForTests();
+    claimInFlight({
+      operationId: OPERATION_ID,
+      accountUid: OTHER_UID,
+      actorId: "operator-a",
+      objectKind: "role",
+      objectId: "analyst",
+      action: "edit",
+      requestDigest: "a".repeat(64)
+    });
+    const response = await app.inject({
+      method: "GET",
+      url: `/api/admin/access-write-status/${OPERATION_ID}`
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().data).toMatchObject({
+      operationId: OPERATION_ID,
+      outcome: "unknown",
+      disclosure: "request_in_flight",
+      durable: false
+    });
+  });
+
+  it("returns 403 for in-flight claim owned by another account when no durable row exists", async () => {
+    resetAuthorizationWriteLivenessForTests();
+    const foreignOp = "33333333-3333-4333-8333-333333333333";
+    claimInFlight({
+      operationId: foreignOp,
+      accountUid: OTHER_UID,
+      actorId: "operator-a",
+      objectKind: "role",
+      objectId: "analyst",
+      action: "edit",
+      requestDigest: "a".repeat(64)
+    });
+    const viewer = trustedActorFromRequest({
+      lucyAdmin: {
+        admin: {
+          id: "operator-b",
+          account_uid: OWNER_UID,
+          role: "operator",
+          display_name: "B",
+          password_hash: "scrypt:x",
+          created_at: new Date().toISOString()
+        },
+        session: null,
+        stateUnavailable: false,
+        authMode: "required"
+      }
+    } as never);
+    expect(
+      canViewInFlightClaim(viewer, {
+        operationId: foreignOp,
+        accountUid: OTHER_UID,
+        actorId: "operator-a",
+        objectKind: "role",
+        objectId: "analyst",
+        action: "edit",
+        requestDigest: "a".repeat(64)
+      })
+    ).toBe(false);
   });
 });
 

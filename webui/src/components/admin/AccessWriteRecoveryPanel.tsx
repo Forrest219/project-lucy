@@ -1,7 +1,6 @@
 import type { RolePermissionDraft } from "../../lib/rolePermissionDraft";
 import {
   MSG_DRAFT_MATCHES_CURRENT,
-  MSG_PUBLISH_BUSY,
   MSG_SAVE_PENDING,
   type AccessWriteStatusResult,
   type ClassifiedRolesAgentWriteError
@@ -96,11 +95,7 @@ export function AccessWriteRecoveryPanel({
 }: AccessWriteRecoveryPanelProps) {
   if (!error && !pending && !compare) return null;
 
-  const title = pending
-    ? MSG_SAVE_PENDING
-    : error?.kind === "publish_busy"
-      ? MSG_PUBLISH_BUSY
-      : error?.userMessage ?? "保存未完成";
+  const title = pending ? MSG_SAVE_PENDING : error?.userMessage ?? "保存未完成";
 
   return (
     <section

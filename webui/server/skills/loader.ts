@@ -12,11 +12,21 @@ const FRONTMATTER_REGEX = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
 
 let skillsCache: SkillAsset[] | null = null;
 let lastLoadedTime = 0;
-const CACHE_TTL_MS = 2000;
+// REQ-0160 — the listing cache aligns with the frontend `staleTime: 60_000`
+// (Spec SC-08: bounded ≤ 60s; never `Infinity`). Writers still call
+// `invalidateSkillsCache` and authorization paths keep `loadAllSkillsFresh`.
+const CACHE_TTL_MS = 60_000;
+// Review fix (REQ-0160 r2): generation guards the backfill — a scan started
+// before a write must never repopulate the pre-write snapshot — and the
+// inflight promise merges concurrent misses into a single disk scan.
+let skillsGeneration = 0;
+let skillsInflight: Promise<SkillAsset[]> | null = null;
 
 export function invalidateSkillsCache(): void {
   skillsCache = null;
   lastLoadedTime = 0;
+  skillsGeneration += 1;
+  skillsInflight = null;
 }
 
 export function parseSkillMarkdown(rawContent: string, filePath: string, projectRoot: string): SkillAsset | null {
@@ -158,20 +168,42 @@ export async function loadAllSkills(customSkillsDir?: string, customProjectRoot?
     return skillsCache;
   }
 
+  if (!customSkillsDir && !customProjectRoot) {
+    if (skillsInflight) {
+      return skillsInflight;
+    }
+    const generationAtStart = skillsGeneration;
+    let scan: Promise<SkillAsset[]> | null = null;
+    scan = (async () => {
+      try {
+        const skillsDir = (await loadContentPaths()).skills;
+        const results: SkillAsset[] = [];
+        await scanDirectoryForSkills(skillsDir, path.dirname(skillsDir), results);
+        // Backfill only when no write invalidated the cache while scanning.
+        if (generationAtStart === skillsGeneration) {
+          skillsCache = results;
+          lastLoadedTime = Date.now();
+        }
+        return results;
+      } finally {
+        if (skillsInflight === scan) {
+          skillsInflight = null;
+        }
+      }
+    })();
+    skillsInflight = scan;
+    return scan;
+  }
+
   const skillsDir = customSkillsDir ?? (await loadContentPaths()).skills;
 
   const results: SkillAsset[] = [];
   await scanDirectoryForSkills(skillsDir, path.dirname(skillsDir), results);
 
-  if (!customSkillsDir && !customProjectRoot) {
-    skillsCache = results;
-    lastLoadedTime = now;
-  }
-
   return results;
 }
 
-/** Authorization paths must see the on-disk ACL, not the 2 s listing cache (Spec §4.4). */
+/** Authorization paths must see the on-disk ACL, not the 60 s listing cache (Spec §4.4). */
 export async function loadAllSkillsFresh(): Promise<SkillAsset[]> {
   invalidateSkillsCache();
   return loadAllSkills();

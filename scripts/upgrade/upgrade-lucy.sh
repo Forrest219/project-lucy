@@ -10,10 +10,12 @@ cd "$ROOT"
 
 COMPOSE_FILES=("deploy/compose/docker-compose.demo.yml")
 FRESH=0
+SCALE=0
 NO_CACHE=0
 BACKUP_DIR=""
 SKIP_HEALTH=0
 SKIP_PRESERVE_CHECK=0
+MCP_PERF=0
 SERVICE="lucy"
 
 usage() {
@@ -26,10 +28,13 @@ Preserves WebUI admins, MCP ACL, audit logs, secrets, and project config when th
 Options:
   -f, --compose-file FILE   Compose file (repeatable; default: deploy/compose/docker-compose.demo.yml)
       --fresh               Wipe Lucy data volume and reseed from template
+      --scale               After health, ensure UAT scale baseline (docs/qa/uat/scale-baseline.md)
+                            Idempotent: skips when already at baseline; lean template stays default
       --no-cache            Build image without Docker layer cache
       --backup-dir DIR      Tar backup of /data/lucy before upgrade (named volume only)
       --skip-health         Skip post-upgrade /api/health wait
       --skip-preserve-check Skip before/after preserve marker verification
+      --mcp-perf            Capture P1-78 formal PRE/POST on an existing MCP-PERF UAT stack
   -h, --help                Show this help
 
 MCP compatibility (P1-53, optional; default off):
@@ -40,8 +45,10 @@ MCP compatibility (P1-53, optional; default off):
 
 Examples:
   npm run demo:upgrade
+  npm run demo:upgrade:scale
   bash scripts/upgrade/upgrade-lucy.sh -f docker-compose.yml --backup-dir inbox/backups
   bash scripts/upgrade/upgrade-lucy.sh --fresh
+  bash scripts/upgrade/upgrade-lucy.sh --fresh --scale
   LUCY_MCP_COMPAT=1 LUCY_MCP_URL=http://127.0.0.1:57881/mcp npm run demo:upgrade
 EOF
 }
@@ -57,6 +64,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --fresh)
       FRESH=1
+      shift
+      ;;
+    --scale)
+      SCALE=1
       shift
       ;;
     --no-cache)
@@ -75,6 +86,10 @@ while [[ $# -gt 0 ]]; do
       SKIP_PRESERVE_CHECK=1
       shift
       ;;
+    --mcp-perf)
+      MCP_PERF=1
+      shift
+      ;;
     -h|--help)
       usage
       exit 0
@@ -86,6 +101,11 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
+
+if [[ "${MCP_PERF}" -eq 1 && ( "${FRESH}" -eq 1 || "${SKIP_HEALTH}" -eq 1 ) ]]; then
+  echo "error: --mcp-perf requires a healthy preserved instance" >&2
+  exit 2
+fi
 
 case "${BUILDX_BUILDER:-}" in
   lucy-amd64|lucy-builder)
@@ -128,7 +148,7 @@ VOLUME_LOGICAL="${VOLUME_INFO[1]:-}"
 VOLUME_FULL="${VOLUME_INFO[2]:-}"
 VOLUME_BIND="${VOLUME_INFO[3]:-}"
 
-echo "[lucy-upgrade] compose=${COMPOSE_FILES[*]} mode=$([[ "${FRESH}" -eq 1 ]] && echo fresh || echo preserve) volume_kind=${VOLUME_KIND}"
+echo "[lucy-upgrade] compose=${COMPOSE_FILES[*]} mode=$([[ "${FRESH}" -eq 1 ]] && echo fresh || echo preserve) scale=$([[ "${SCALE}" -eq 1 ]] && echo on || echo off) volume_kind=${VOLUME_KIND}"
 
 snapshot_preserve_state() {
   if [[ "${VOLUME_KIND}" != "named" ]]; then
@@ -311,6 +331,39 @@ wait_for_health() {
   ' "${url}"
 }
 
+# P1-78 is an explicit UAT option on the existing in-place Docker upgrade.
+# Preserve the exact fixture volume and public endpoint across both phases.
+run_mcp_perf_phase() {
+  local phase="$1" lucy db published port image instance
+  lucy="$("${COMPOSE[@]}" ps -q "${SERVICE}")"
+  db="$("${COMPOSE[@]}" ps -q demo-db)"
+  published="$("${COMPOSE[@]}" port "${SERVICE}" 7879)"
+  port="${published##*:}"
+  if [[ -z "${lucy}" || -z "${db}" || ! "${port}" =~ ^[0-9]+$ ]]; then
+    echo "[lucy-upgrade] mcp-perf: running Lucy, demo-db and the public MCP port are required" >&2
+    return 2
+  fi
+  image="$(docker inspect -f '{{.Image}}' "${lucy}")"
+  instance="$(docker volume inspect -f '{{.Name}}@{{.CreatedAt}}' "${VOLUME_FULL}")"
+  UAT_LUCY_CONTAINER="${lucy}" UAT_DEMO_DB_CONTAINER="${db}" \
+    node "${ROOT}/scripts/uat/check-uat-scale-baseline.mjs" --profile mcp-perf
+  echo "[lucy-upgrade] mcp-perf: ${phase} evidence=${MCP_PERF_EVIDENCE}"
+  LUCY_MCP_URL="http://127.0.0.1:${port}/mcp" MIP_SCALE_PROFILE_SATISFIED=1 \
+    node "${ROOT}/scripts/e2e/run-mcp-inquiry-performance-formal.mjs" \
+    --trigger "upgrade-${phase}" --instance-id "${instance}" --candidate-fingerprint "${image}" \
+    --evidence-dir "${MCP_PERF_EVIDENCE}"
+}
+
+if [[ "${MCP_PERF}" -eq 1 ]]; then
+  if [[ "${VOLUME_KIND}" != "named" ]]; then
+    echo "[lucy-upgrade] mcp-perf: the isolated MCP-PERF stack requires its named fixture volume" >&2
+    exit 2
+  fi
+  mkdir -p "${ROOT}/inbox"
+  MCP_PERF_EVIDENCE="$(mktemp -d "${ROOT}/inbox/mip-upgrade.XXXXXX")"
+  run_mcp_perf_phase pre
+fi
+
 BEFORE_SNAPSHOT=""
 if [[ "${FRESH}" -eq 0 && "${SKIP_PRESERVE_CHECK}" -eq 0 && "${VOLUME_KIND}" == "named" ]]; then
   BEFORE_SNAPSHOT="$(snapshot_preserve_state || true)"
@@ -326,11 +379,22 @@ ensure_bootstrap_token
 build_and_up
 wait_for_health
 
-# Optional MCP upgrade-compatibility candidate hook (P1-53 Task 5). Default off.
-# Exit 3 = SKIPPED (flag off); exit 2 = BLOCKED (fail closed). Never invents PASS.
+# MCP upgrade-compatibility candidate hook (P1-53 Task 5；P1-87／REQ-030-108 Q3).
+# Default ON after health. Explicit LUCY_MCP_COMPAT=0 → SKIPPED with loud stderr.
+# Exit 3 = SKIPPED; exit 2 = BLOCKED (fail closed). Never invents PASS.
 maybe_run_mcp_compat_candidate() {
   local hook_rc=0
   local demo_mcp_port
+  local compat_flag="${LUCY_MCP_COMPAT-}"
+  case "${compat_flag}" in
+    0|false|FALSE|off|OFF|no|NO)
+      echo "[lucy-upgrade] mcp-compat: SKIPPED (LUCY_MCP_COMPAT=0 explicit escape; re-enable with LUCY_MCP_COMPAT=1)" >&2
+      return 0
+      ;;
+    "")
+      export LUCY_MCP_COMPAT=1
+      ;;
+  esac
   if [[ -z "${LUCY_MCP_URL:-}" ]]; then
     if printf '%s\n' "${COMPOSE_FILES[@]}" | grep -q demo; then
       demo_mcp_port="${LUCY_DEMO_PROXY_HOST_PORT:-57881}"
@@ -343,7 +407,7 @@ maybe_run_mcp_compat_candidate() {
   hook_rc=$?
   set -e
   if [[ "${hook_rc}" -eq 3 ]]; then
-    echo "[lucy-upgrade] mcp-compat: SKIPPED (set LUCY_MCP_COMPAT=1 to run candidate after health)"
+    echo "[lucy-upgrade] mcp-compat: SKIPPED (hook reported flag off)" >&2
     return 0
   fi
   if [[ "${hook_rc}" -ne 0 ]]; then
@@ -355,6 +419,7 @@ maybe_run_mcp_compat_candidate() {
 
 maybe_run_mcp_compat_candidate
 
+# Preserve check must run before --scale seeding (scale intentionally mutates the volume).
 if [[ "${FRESH}" -eq 0 && "${SKIP_PRESERVE_CHECK}" -eq 0 && "${VOLUME_KIND}" == "named" && -n "${BEFORE_SNAPSHOT}" ]]; then
   AFTER_SNAPSHOT="$(snapshot_preserve_state || true)"
   node "${ROOT}/scripts/upgrade/upgrade-lucy-cli.mjs" verify-snapshot \
@@ -362,8 +427,44 @@ if [[ "${FRESH}" -eq 0 && "${SKIP_PRESERVE_CHECK}" -eq 0 && "${VOLUME_KIND}" == 
     --after "${AFTER_SNAPSHOT}"
 fi
 
+if [[ "${MCP_PERF}" -eq 1 ]]; then
+  run_mcp_perf_phase post
+fi
+
+# Optional UAT scale baseline (docs/qa/uat/scale-baseline.md). Default off —
+# lean demo template stays the default seed. Idempotent via ensure script.
+maybe_ensure_scale_baseline() {
+  if [[ "${SCALE}" -ne 1 ]]; then
+    return 0
+  fi
+  if [[ "${SKIP_HEALTH}" -eq 1 ]]; then
+    echo "[lucy-upgrade] scale: skipped (--skip-health; ensure needs a healthy stack)" >&2
+    return 0
+  fi
+  local lucy_container db_container
+  lucy_container="$("${COMPOSE[@]}" ps -q "${SERVICE}" 2>/dev/null | head -n 1 || true)"
+  if [[ -n "${lucy_container}" ]]; then
+    lucy_container="$(docker inspect -f '{{.Name}}' "${lucy_container}" 2>/dev/null | sed 's#^/##')"
+  fi
+  lucy_container="${UAT_LUCY_CONTAINER:-${lucy_container:-compose-lucy-1}}"
+  db_container="${UAT_DEMO_DB_CONTAINER:-}"
+  if [[ -z "${db_container}" ]]; then
+    db_container="$("${COMPOSE[@]}" ps -q demo-db 2>/dev/null | head -n 1 || true)"
+    if [[ -n "${db_container}" ]]; then
+      db_container="$(docker inspect -f '{{.Name}}' "${db_container}" 2>/dev/null | sed 's#^/##')"
+    fi
+  fi
+  db_container="${db_container:-compose-demo-db-1}"
+  echo "[lucy-upgrade] scale: ensuring baseline (lucy=${lucy_container} db=${db_container})"
+  UAT_LUCY_CONTAINER="${lucy_container}" \
+    UAT_DEMO_DB_CONTAINER="${db_container}" \
+    node "${ROOT}/scripts/uat/ensure-scale-baseline.mjs"
+}
+
+maybe_ensure_scale_baseline
+
 if [[ "${VOLUME_KIND}" == "named" ]]; then
-  echo "[lucy-upgrade] ok volume=${VOLUME_FULL} preserved=$([[ "${FRESH}" -eq 1 ]] && echo false || echo true)"
+  echo "[lucy-upgrade] ok volume=${VOLUME_FULL} preserved=$([[ "${FRESH}" -eq 1 ]] && echo false || echo true) scale=$([[ "${SCALE}" -eq 1 ]] && echo on || echo off)"
 else
-  echo "[lucy-upgrade] ok bind_mount=${VOLUME_BIND} preserved=$([[ "${FRESH}" -eq 1 ]] && echo false || echo true)"
+  echo "[lucy-upgrade] ok bind_mount=${VOLUME_BIND} preserved=$([[ "${FRESH}" -eq 1 ]] && echo false || echo true) scale=$([[ "${SCALE}" -eq 1 ]] && echo on || echo off)"
 fi

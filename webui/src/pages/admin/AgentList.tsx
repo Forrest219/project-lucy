@@ -4,21 +4,31 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import {
+  Button,
+  DataGridShell,
+  SortableTh,
+  StatusPill,
+  requestConfirm,
+  sortByDataGridState,
+  useDataGridSortState
+} from "../../components/ui";
 import { classifyRolesAgentWriteError, MSG_PUBLISH_BUSY, buildRacsWriteBody, extractRacsPreviewBinding, newRolesAgentOperationId, pollAccessWriteStatusBounded, type DryRunRacsFields, type AccessWriteStatusResult } from "../../lib/rolesAgentAccessWrite";
 import { apiGet, apiPost } from "../../lib/apiClient";
+import { adminAssignableRolesQueryOptions } from "../../lib/adminGovernanceListQueries";
 import type {
   Agent,
   AgentsResponseSummary,
   AgentRosterSummaryRow,
   AgentStats,
   CreateAgentBody,
-  EffectivePermissionsPreview,
-  Role
+  EffectivePermissionsPreview
 } from "../../lib/types";
 import { buildMcpConfig } from "../../lib/mcpEndpoint";
 import { AgentRoleCapability, AgentRoleField, agentRoleIds, roleSelectionSavable } from "../../components/AgentRoleField";
 import { PageHeader } from "../../components/PageHeader";
 import { AsyncRegion, asyncStatus } from "../../components/AsyncRegion";
+import { DisplayDegradedNotice, displayRefreshing } from "../../components/DisplayDegradedNotice";
 import { DisplayRefreshNotice } from "../../components/DisplayRefreshNotice";
 import { MetricCard } from "../../components/MetricCard";
 import { PolicyDegradeMetric } from "../../components/PolicyDegradeMetric";
@@ -28,13 +38,16 @@ import { isLucyAdminDataPlaneRole } from "../../lib/lucyAdminRole";
 import { LucyAdminRoleWarning } from "../../lib/LucyAdminRoleWarning";
 import { OPS_EVIDENCE_ROLE_ID, OPS_EVIDENCE_ROLE_WARNING } from "../../lib/opsEvidence";
 import {
-  adminAgentsSummaryQueryOptions,
-  adminAgentsCompatibleStatisticsQueryOptions,
-
+  DISPLAY_REGION_PATHS,
   formatListLoadError
 } from "../../lib/displayQueryOptions";
-import { rosterConfigurationSummary, rosterStatisticsSummary } from "../../lib/agentRosterSummary";
+import { agentToRosterSummaryRow, rosterConfigurationSummary } from "../../lib/agentRosterSummary";
+import { AdminListPagination } from "../../components/AdminListPagination";
+import { parseAdminListPageParam } from "../../lib/adminListPagination";
+import { adminAgentsListPageQueryOptions } from "../../lib/adminGovernanceListQueries";
 import { queryKeys } from "../../lib/queryKeys";
+import { SearchSlashHint, useSlashFocusSearch } from "../../lib/slashFocusSearch";
+import { useUrlMirroredField } from "../../lib/useUrlMirroredField";
 import {
   AGENT_STATS_RANGE_HOURS,
   AGENT_STATS_RANGES,
@@ -43,23 +56,6 @@ import {
   type AgentStatsRange
 } from "../../lib/agentStatsRange";
 
-type RolesResponse = { roles: Role[] };
-
-function agentStatisticsVersionsMatch(
-  rosterVersion: string | undefined,
-  rosterSnapshot: string | undefined,
-  statsVersion: string | undefined,
-  statsSnapshot: string | undefined
-): boolean {
-  return Boolean(
-    rosterVersion
-    && statsVersion
-    && rosterSnapshot
-    && statsSnapshot
-    && rosterVersion === statsVersion
-    && rosterSnapshot === statsSnapshot
-  );
-}
 
 /**
  * Placeholder token marker used in the safe .mcp.json template.
@@ -122,6 +118,13 @@ export function configuredTokenCount(agent: Pick<Agent, "tokens">): number {
   return agent.tokens.length;
 }
 
+/** REQ-0145 v1.1 — 列表行是 summary 行（无 tokens）时的令牌计数回退。 */
+export function configuredTokenCountForRosterRow(
+  agent: { tokens?: Agent["tokens"] } & Partial<Pick<AgentRosterSummaryRow, "credentialSummary">>
+): number {
+  return agent.credentialSummary?.configured ?? agent.tokens?.length ?? 0;
+}
+
 /**
  * Whether a token's `last_used` timestamp falls inside the look-back
  * window relative to `now`. Used as a fallback when the backend does
@@ -156,6 +159,19 @@ export function activeTokenCount(agent: Agent, now: Date = new Date(), range: Ag
   if (typeof backend === "number") return backend;
   if (backend === null) return 0; // unavailable; caller checks metricsState separately
   return agent.tokens.filter((token) => isTokenRecentlyActive(token, now, range)).length;
+}
+
+/** REQ-0145 v1.1 — summary 行（无 tokens）的活动令牌计数：优先 stats，行内凭据摘要兜底。 */
+export function activeTokenCountForRosterRow(
+  agent: { tokens?: Agent["tokens"] } & Partial<Pick<AgentRosterSummaryRow, "credentialSummary">> & { stats?: AgentStats },
+  now: Date = new Date(),
+  range: AgentStatsRange = "7d"
+): number {
+  const backend = agent.stats?.usedCredentialsLast7d ?? agent.stats?.activeTokensLast7d;
+  if (typeof backend === "number") return backend;
+  if (backend === null) return 0;
+  if (!Array.isArray(agent.tokens)) return agent.credentialSummary?.available ?? 0;
+  return activeTokenCount(agent as Agent, now, range);
 }
 
 /**
@@ -220,7 +236,7 @@ export function classifyAgentActivity(
  * the field. Exposed for tests.
  */
 export function summarizeAgents(
-  agents: Agent[],
+  agents: Array<Agent & Partial<Pick<AgentRosterSummaryRow, "credentialSummary">>>,
   now: Date = new Date()
 ): AgentsResponseSummary {
   let enabledAgentCount = 0;
@@ -244,8 +260,11 @@ export function summarizeAgents(
   let businessMetricsAvailable = true;
   for (const agent of agents) {
     if (agent.enabled) enabledAgentCount += 1;
-    configuredTokens += configuredTokenCount(agent);
-    availableTokens += agent.stats?.availableTokens ?? (agent.enabled ? configuredTokenCount(agent) : 0);
+    // REQ-0145 v1.1 — 行可能是 summary 行（无 tokens），走兼容计数回退。
+    configuredTokens += configuredTokenCountForRosterRow(agent);
+    availableTokens += agent.stats?.availableTokens
+      ?? agent.credentialSummary?.available
+      ?? (agent.enabled ? configuredTokenCountForRosterRow(agent) : 0);
     if (agent.stats?.metricsState === "unavailable") {
       anyUnavailable = true;
       continue;
@@ -272,7 +291,7 @@ export function summarizeAgents(
     } else {
       evalProbeCallsLast7d += evalProbeCalls;
     }
-    activeTokenCountLast7d += activeTokenCount(agent, now);
+    activeTokenCountLast7d += activeTokenCountForRosterRow(agent, now);
     callsLast7d += agent.stats?.callsLast7d ?? 0;
     protocolCallsLast7d += agent.stats?.protocolCallsLast7d ?? 0;
     deniedLast7d += agent.stats?.deniedLast7d ?? 0;
@@ -347,17 +366,15 @@ function LastSeen({
 }
 
 function NewAgentModal({
-  roles,
-  rolesLoading = false,
   onClose,
   onCreated
 }: {
-  roles: Role[];
-  rolesLoading?: boolean;
   onClose: () => void;
   onCreated: (id: string) => void;
 }) {
-  const formalRoles = roles.filter((item) => item.source !== "template");
+  const roleQuery = useQuery(adminAssignableRolesQueryOptions());
+  const rolesLoading = roleQuery.isPending || (roleQuery.isError && roleQuery.isFetching);
+  const formalRoles = (roleQuery.data?.roles ?? []).filter((item) => item.source !== "template");
   const [id, setId] = useState("");
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
@@ -369,8 +386,20 @@ function NewAgentModal({
   const [pendingOperation, setPendingOperation] = useState<{ operationId: string; status?: AccessWriteStatusResult; checking?: boolean } | null>(null);
   const hasDraft = Boolean(id || name || note || selectedRoles.length || pendingOperation);
   useRolesAgentDraftGuard(hasDraft, Boolean(pendingOperation));
-  function closeCreation() {
-    if (!hasDraft || window.confirm(pendingOperation ? "保存结果仍待确认，离开后请使用请求编号继续核对。确认离开？" : "您有未保存的修改，离开后将丢失。确认离开？")) onClose();
+  async function closeCreation() {
+    if (!hasDraft) {
+      onClose();
+      return;
+    }
+    const ok = await requestConfirm({
+      title: "确认离开",
+      description: pendingOperation
+        ? "保存结果仍待确认，离开后请使用请求编号继续核对。确认离开？"
+        : "您有未保存的修改，离开后将丢失。确认离开？",
+      confirmLabel: "确认离开",
+      tone: "warning"
+    });
+    if (ok) onClose();
   }
   async function recheckCreation(operationId: string) {
     setPendingOperation({ operationId, checking: true });
@@ -424,7 +453,11 @@ function NewAgentModal({
     };
   }
 
-  const canSubmit = !!id.trim() && !!name.trim() && roleSelectionSavable(selectedRoles, formalRoles, false);
+  const canSubmit =
+    roleQuery.isSuccess
+    && !!id.trim()
+    && !!name.trim()
+    && roleSelectionSavable(selectedRoles, formalRoles, false);
   const capabilityQuery = useQuery({
     queryKey: ["admin", "agent-create-capability", id.trim(), selectedRoles.join("\n")],
     enabled: canSubmit && /^[A-Za-z0-9_-]{1,32}$/.test(id.trim()),
@@ -443,6 +476,7 @@ function NewAgentModal({
   }
 
   function handleSave() {
+    if (!canSubmit) return;
     saveMutation.mutate({ dryRun: false, agent: buildAgent() });
   }
 
@@ -479,6 +513,13 @@ function NewAgentModal({
                 <span className="text-xs text-fg-muted" data-testid="agent-roles-loading">
                   正在加载角色…
                 </span>
+              ) : roleQuery.isError ? (
+                <div className="grid gap-2" data-testid="agent-roles-error" role="alert">
+                  <p className="text-xs text-danger">角色列表加载失败。{formatListLoadError(roleQuery.error)}</p>
+                  <Button variant="secondary" className="justify-self-start text-xs" onClick={() => void roleQuery.refetch()}>
+                    重试
+                  </Button>
+                </div>
               ) : (
                 <AgentRoleField
                   roles={formalRoles}
@@ -492,7 +533,7 @@ function NewAgentModal({
                   }
                 />
               )}
-              {!rolesLoading && formalRoles.length === 0 && (
+              {roleQuery.isSuccess && formalRoles.length === 0 && (
                 <span className="text-xs text-warning-strong">
                   还没有可用角色。请先创建角色。
                   <Link to="/admin/roles/new" className="ml-2 pl-btn pl-btn--secondary text-xs">
@@ -534,13 +575,16 @@ function NewAgentModal({
               <AccessWriteRecoveryPanel pending={pendingOperation}
                 onRecheckStatus={() => { if (pendingOperation) void recheckCreation(pendingOperation.operationId); }}
                 onRepreview={() => { setPendingOperation(null); setStep("form"); }} />
+              {!canSubmit && (
+                <p className="text-xs text-danger" role="alert">请返回编辑，核对所选角色后再预览配置。</p>
+              )}
               <pre className="pl-diff-viewer text-xs max-h-64 overflow-auto">
                 {preview?.diff}
               </pre>
             </div>
             <div className="flex shrink-0 justify-end gap-2 border-t border-border-default pt-3">
               <button type="button" className="pl-btn pl-btn--ghost" onClick={() => setStep("form")}>返回编辑</button>
-              <button type="button" className="pl-btn pl-btn--primary" onClick={handleSave} disabled={saveMutation.isPending || Boolean(pendingOperation)}>
+              <button type="button" className="pl-btn pl-btn--primary" onClick={handleSave} disabled={!canSubmit || saveMutation.isPending || Boolean(pendingOperation)}>
                 {saveMutation.isPending ? "保存中…" : "确认创建"}
               </button>
             </div>
@@ -551,117 +595,88 @@ function NewAgentModal({
   );
 }
 
+/** Roster and statistics are the independently degradable Agent list regions. */
+const AGENT_DEGRADED_PATHS = [DISPLAY_REGION_PATHS.agents, DISPLAY_REGION_PATHS.agentStatistics] as const;
+
 export function AgentList() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const range = parseAgentStatsRange(searchParams.get("range"));
   const rangeLabel = agentStatsRangeLabel(range);
-  const [showNew, setShowNew] = useState(false);
-  const [search, setSearch] = useState("");
+  const page = parseAdminListPageParam(searchParams.get("page"));
+  const search = searchParams.get("search") ?? "";
+  const [showNew, setShowNew] = useState(() => searchParams.get("new") === "1");
+  const searchMirror = useUrlMirroredField({
+    read: (sp) => sp.get("search") ?? "",
+    write: (prev, raw) => {
+      const next = new URLSearchParams(prev);
+      if (raw) next.set("search", raw);
+      else next.delete("search");
+      next.delete("page");
+      return next;
+    },
+    history: "push"
+  });
   const [filterEnabled, setFilterEnabled] = useState<"all" | "enabled" | "disabled">("all");
   const [filterRole, setFilterRole] = useState<"all" | "unbound" | string>("all");
   const [filterActivity, setFilterActivity] = useState<
     "all" | "business" | "connect_only" | "idle"
   >("all");
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  useSlashFocusSearch(searchInputRef);
 
-  const statsRefreshRef = useRef(false);
-  const [joinRevision,setJoinRevision]=useState(0);
-  const joinBudget = useRef({range,startedAt:Date.now(),attempts:0});
-  if(joinBudget.current.range!==range) joinBudget.current={range,startedAt:Date.now(),attempts:0};
-  const joinDeadline=()=>joinBudget.current.attempts>0?joinBudget.current.startedAt+15000:undefined;
-  const rosterQuery = useQuery({
-    ...adminAgentsSummaryQueryOptions(range,joinDeadline),
-    queryFn:ctx=>{
-      if(joinBudget.current.attempts===0) joinBudget.current.startedAt=Date.now();
-      return adminAgentsSummaryQueryOptions(range,joinDeadline).queryFn(ctx);
-    },
+  // REQ-0123 Batch D: CommandPalette "新建 Agent" lands on ?new=1.
+  useEffect(() => {
+    if (searchParams.get("new") !== "1") return;
+    setShowNew(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete("new");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
+
+  const listQuery = useQuery({
+    ...adminAgentsListPageQueryOptions({ range, page, search }),
     placeholderData: keepPreviousData
   });
-  const rosterKind = rosterQuery.data?.kind;
-  const statisticsQuery = useQuery({
-    ...adminAgentsCompatibleStatisticsQueryOptions(range,rosterKind==="legacy-roster",statsRefreshRef.current,joinDeadline,rosterQuery.data),
-    queryFn: (ctx) => {
-      const refresh = statsRefreshRef.current; statsRefreshRef.current = false;
-      return adminAgentsCompatibleStatisticsQueryOptions(range,rosterKind==="legacy-roster",refresh,joinDeadline,rosterQuery.data).queryFn(ctx);
-    },
-    enabled:Boolean(rosterQuery.data) && rosterKind!=="legacy-full", placeholderData:keepPreviousData
-  });
+  const listData = listQuery.data;
+  const listPage = listData?.page;
 
   function setRange(next: AgentStatsRange) {
     const nextParams = new URLSearchParams(searchParams);
     nextParams.set("range", next);
+    nextParams.delete("page");
+    setSearchParams(nextParams, { replace: true });
+  }
+
+  function setPage(nextPage: number) {
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextPage <= 1) nextParams.delete("page");
+    else nextParams.set("page", String(nextPage));
     setSearchParams(nextParams, { replace: true });
   }
 
   function refreshAgents() {
-    joinBudget.current={range,startedAt:Date.now(),attempts:0};
-    setJoinRevision(value=>value+1);
-    statsRefreshRef.current = true;
-    // Finish the primary read before the audit query can occupy the server event loop.
-    void rosterQuery.refetch().then(result=>{
-      const next=result.data,previous=rosterQuery.data;
-      // A changed scope starts its own enabled statistics query on the next render.
-      if((next?.kind??rosterKind)!=="legacy-full" && next?.kind===previous?.kind && next?.version===previous?.version
-        && next?.meta?.snapshotVersion===previous?.meta?.snapshotVersion && next?.legacyReadContext===previous?.legacyReadContext)
-        void statisticsQuery.refetch();
-    });
+    void listQuery.refetch();
   }
 
-  const rosterData = rosterQuery.data;
-  const inline = rosterData?.inlineStatistics?.summary.range === range ? rosterData.inlineStatistics : undefined;
-  const statisticsData = statisticsQuery.data;
-  const statsJoined = rosterKind==="legacy-full" ? Boolean(inline) : statisticsData?.range === range && agentStatisticsVersionsMatch(
-    rosterData?.version,
-    rosterData?.meta?.snapshotVersion,
-    statisticsData?.version,
-    statisticsData?.meta?.snapshotVersion
-  );
+  const agents = useMemo<Array<AgentRosterSummaryRow & { stats?: AgentStats }>>(() => {
+    const observedAt = listData?.meta?.statisticsAsOf ?? listData?.meta?.generatedAt;
+    // REQ-0145 v1.1 — 列表响应行已是 roster-summary 行（credentialSummary/permissionSummary
+    // 由服务端 agentToListRow 产出），直接透传；兼容旧全量 envelope（行内含 tokens、
+    // 无 summary 字段）时仍经 agentToRosterSummaryRow 归一化。
+    return (listData?.agents ?? []).map((row) =>
+      row.credentialSummary && row.permissionSummary
+        ? { ...row, stats: row.stats }
+        : { ...agentToRosterSummaryRow(row as unknown as Agent, observedAt), stats: row.stats }
+    );
+  }, [listData]);
 
-  const agents = useMemo<Array<AgentRosterSummaryRow & {stats?: AgentStats}>>(() => {
-    const rosterAgents = rosterData?.agents ?? [];
-    if (!statsJoined) return rosterAgents;
-    const statsById = new Map((inline?.agents??statisticsData?.agents??[]).map((row) => [row.id, row.stats]));
-    return rosterAgents.map((agent) => ({
-      ...agent,
-      stats: statsById.get(agent.id)
-    }));
-  }, [rosterData, statisticsData, statsJoined,inline]);
-
-  const rosterError = rosterQuery.error;
-  const statisticsError = statisticsQuery.error;
-  // REQ-030-034 RPB-W4 — do not pull full Roles permission previews on cold entry;
-  // New Agent modal is the only consumer on this page.
-  const { data: rolesData, isPending: rolesPending, isFetching: rolesFetching } = useQuery({
-    queryKey: ["admin", "roles", { includeTemplates: false }],
-    queryFn: () => apiGet<RolesResponse>("/api/admin/roles?includeTemplates=false"),
-    enabled: showNew
-  });
-  const rolesLoading = showNew && (rolesPending || rolesFetching) && !rolesData;
-
-  const configurationSummary = rosterConfigurationSummary(agents);
-  const windowSummary = statsJoined ? inline?.summary??statisticsData?.summary : undefined;
-  const joinedFallback = statsJoined ? rosterStatisticsSummary(agents) : configurationSummary;
-  const summary = {...(windowSummary??joinedFallback),configuredTokenCount:configurationSummary.configuredTokenCount,
-    availableTokenCount:configurationSummary.availableTokenCount};
-  const statisticsAsOf = statsJoined ? inline?.summary?.windowEnd??statisticsData?.meta?.statisticsAsOf : undefined;
-  const joinExhausted=joinBudget.current.attempts>=2 || Date.now()-joinBudget.current.startedAt>=15000;
-  useEffect(()=>{
-    if(rosterKind==="legacy-full" || !statisticsData || statsJoined || rosterQuery.isFetching || statisticsQuery.isFetching || joinExhausted) return;
-    joinBudget.current.attempts+=1;
-    setJoinRevision(value=>value+1);
-    void rosterQuery.refetch(); void statisticsQuery.refetch();
-  },[rosterKind,statisticsData,statsJoined,rosterQuery.isFetching,statisticsQuery.isFetching,joinExhausted,joinRevision]);
-  useEffect(()=>{
-    if(!rosterData || rosterKind==="legacy-full" || statsJoined || statisticsError || statisticsData===null || joinExhausted)return;
-    const timer=setTimeout(()=>setJoinRevision(value=>value+1),Math.max(0,joinBudget.current.startedAt+15000-Date.now()));
-    return ()=>clearTimeout(timer);
-  },[range,rosterKind,rosterData,statsJoined,statisticsError,statisticsData,joinExhausted,joinRevision]);
-  const statisticsState: "loading" | "ok" | "unavailable" | "pending" =
-    rosterKind==="legacy-full" ? inline?"ok":"unavailable"
-      : statisticsError || statisticsData===null || (statsJoined && summary.metricsState === "unavailable") || (!statsJoined && joinExhausted)?"unavailable"
-      : statisticsQuery.isPending && !statisticsData?"loading"
-      : statisticsData && !statsJoined?"pending":statisticsData?"ok":"loading";
+  const rosterError = listQuery.error;
+  const summary = listData?.summary ?? rosterConfigurationSummary(agents);
+  const statisticsAsOf = listData?.meta?.statisticsAsOf ?? summary.windowEnd;
+  const statisticsState =
+    listQuery.isPending && !listData ? "loading" : summary.metricsState === "unavailable" ? "unavailable" : "ok";
   // 名册窗口只读本响应的 summary。缺 summary 或缺任一端时按缺窗口处理，
   // 不在页面自造 7 天（Agent 名册 Spec D12）。
   const activityWindow: AgentActivityWindow = {
@@ -682,9 +697,14 @@ export function AgentList() {
     summary.usageCallsLast7d === null || summary.usageActiveAgentCountLast7d === null
       ? "unavailable"
       : "ok";
-  const isFilterActive = search !== "" || filterEnabled !== "all" || filterRole !== "all" || filterActivity !== "all";
+  const isFilterActive =
+    search !== "" || filterEnabled !== "all" || filterRole !== "all" || filterActivity !== "all";
   function clearFilters() {
-    setSearch("");
+    searchMirror.reset("");
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete("search");
+    nextParams.delete("page");
+    setSearchParams(nextParams, { replace: true });
     setFilterEnabled("all");
     setFilterRole("all");
     setFilterActivity("all");
@@ -694,11 +714,6 @@ export function AgentList() {
     new Set(agents.flatMap((agent) => agentRoleIds(agent)))
   ).sort((a, b) => a.localeCompare(b, "zh-CN"));
   const filtered = agents.filter((a) => {
-    const normalizedSearch = search.trim().toLowerCase();
-    const matchSearch =
-      !normalizedSearch ||
-      a.id.toLowerCase().includes(normalizedSearch) ||
-      a.name.toLowerCase().includes(normalizedSearch);
     const matchEnabled =
       filterEnabled === "all" ||
       (filterEnabled === "enabled" && a.enabled) ||
@@ -714,10 +729,22 @@ export function AgentList() {
       !statsFiltersUsable
         ? filterActivity === "all" || bucket === "unknown"
         : filterActivity === "all" || bucket === filterActivity;
-    return matchSearch && matchEnabled && matchRole && matchActivity;
+    return matchEnabled && matchRole && matchActivity;
   });
 
-  if (!rosterData && rosterQuery.isPending) {
+  const [sortState, setSortState] = useDataGridSortState();
+  const sortedFiltered = useMemo(
+    () =>
+      sortByDataGridState(filtered, sortState, (agent, columnId) => {
+        if (columnId === "name") return agent.name;
+        if (columnId === "usageCallsLast7d") return agent.stats?.usageCallsLast7d ?? null;
+        if (columnId === "lastBusinessSeen") return agent.stats?.lastBusinessSeen ?? null;
+        return null;
+      }),
+    [filtered, sortState]
+  );
+
+  if (!listData && listQuery.isPending) {
     return (
       <div className="pl-page-stack">
         <PageHeader
@@ -728,18 +755,25 @@ export function AgentList() {
             </>
           }
         />
+        <DisplayDegradedNotice
+          paths={AGENT_DEGRADED_PATHS}
+          queryKeys={[queryKeys.adminAgents]}
+          onRefresh={() => listQuery.refetch()}
+          refreshing={displayRefreshing(listQuery)}
+          testId="agent-display-degraded-notice"
+        />
         <AsyncRegion
-          status={asyncStatus(rosterQuery)}
+          status={asyncStatus(listQuery)}
           label="Agent 名册"
           error={rosterError ? new Error(formatListLoadError(rosterError)) : undefined}
-          onRetry={() => void rosterQuery.refetch()}
+          onRetry={() => void listQuery.refetch()}
           minHeight={480}
         />
       </div>
     );
   }
 
-  if (!rosterData && rosterError) {
+  if (!listData && rosterError) {
     return (
       <div className="pl-page-stack">
         <PageHeader
@@ -754,7 +788,7 @@ export function AgentList() {
           status="error"
           label="Agent 名册"
           error={new Error(formatListLoadError(rosterError))}
-          onRetry={() => void rosterQuery.refetch()}
+          onRetry={() => void listQuery.refetch()}
           minHeight={480}
         />
       </div>
@@ -799,7 +833,7 @@ export function AgentList() {
               type="button"
               className="pl-btn pl-btn--secondary"
               onClick={refreshAgents}
-              disabled={rosterQuery.isFetching || statisticsQuery.isFetching}
+              disabled={listQuery.isFetching}
               data-testid="agent-refresh"
             >
               刷新
@@ -809,11 +843,20 @@ export function AgentList() {
         }
       />
 
-      <DisplayRefreshNotice query={rosterQuery} className="mt-4" />
+      <DisplayDegradedNotice
+        paths={AGENT_DEGRADED_PATHS}
+        queryKeys={[queryKeys.adminAgents]}
+        onRefresh={refreshAgents}
+        refreshing={displayRefreshing(listQuery)}
+        className="mt-4"
+        testId="agent-display-degraded-notice"
+      />
+
+      <DisplayRefreshNotice query={listQuery} className="mt-4" />
 
       {statisticsState === "loading" ? (
-        <div className="pl-notice" role="status" data-testid="agent-statistics-loading">
-          统计加载中…
+        <div data-testid="agent-statistics-loading">
+          <AsyncRegion status="pending" label="统计" minHeight={32} />
         </div>
       ) : null}
       {statisticsState === "unavailable" ? (
@@ -829,18 +872,13 @@ export function AgentList() {
           </button>
         </div>
       ) : null}
-      {statisticsState === "pending" ? (
-        <div className="pl-notice" role="status" data-testid="agent-statistics-version-mismatch">
-          配置已更新，统计与名册版本不一致，已暂缓拼接。
-        </div>
-      ) : null}
       {statisticsAsOf ? (
         <p className="text-sm text-fg-muted" data-testid="agent-statistics-as-of">
           统计时间：{new Date(statisticsAsOf).toLocaleString("zh-CN")}
         </p>
       ) : null}
 
-      {rosterData?.meta?.runtimeConsistency === "unconfirmed" ? (
+      {listData?.meta?.runtimeConsistency === "unconfirmed" ? (
         <div className="pl-notice" role="status" data-testid="agent-runtime-unconfirmed">
           权限生效状态待确认
         </div>
@@ -857,7 +895,7 @@ export function AgentList() {
         <MetricCard
           label={<span><span className="notranslate" translate="no">Agent</span> 总数</span>}
           labelText="Agent 总数"
-          value={agents.length}
+          value={summary.agentCount}
           help="统计 access 配置中已声明的全部 Agent 实例，含未启用。"
           subValue="已配置实例（含未启用）"
           helpId="agent-count"
@@ -893,13 +931,18 @@ export function AgentList() {
           <div className="pl-whitelist-filter-area">
             <label className="grid gap-1.5 text-sm pl-whitelist-search">
               <span>搜索</span>
-              <input
-                className="pl-input pl-whitelist-search-input"
-                placeholder="搜索显示名或用户 ID"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                aria-label="搜索显示名或用户 ID"
-              />
+              <span className="pl-search-with-slash-hint">
+                <input
+                  ref={searchInputRef}
+                  className="pl-input pl-whitelist-search-input"
+                  data-testid="agents-search-input"
+                  placeholder="搜索显示名或用户 ID"
+                  value={searchMirror.value}
+                  onChange={(e) => searchMirror.onChange(e.target.value)}
+                  aria-label="搜索显示名或用户 ID"
+                />
+                <SearchSlashHint />
+              </span>
             </label>
             <label className="grid gap-1.5 text-sm">
               <span>当前状态</span>
@@ -941,7 +984,7 @@ export function AgentList() {
                 }
                 aria-label={`${rangeLabel}活跃`}
                 disabled={!statsFiltersUsable}
-                title={!statsFiltersUsable ? "统计不可用或加载中时，活跃筛选仅保留「全部」" : undefined}
+                title={!statsFiltersUsable ? "统计不可用或尚未就绪时，活跃筛选仅保留「全部」" : undefined}
                 data-testid="agent-activity-filter"
               >
                 <option value="all">全部</option>
@@ -963,7 +1006,10 @@ export function AgentList() {
               </button>
             )}
             <span className="pl-catalog-result-count" data-testid="agent-list-result-count">
-              {filtered.length} 条结果
+              本页 {filtered.length} 条 / 筛选后共 {listPage?.total ?? filtered.length} 条
+              {filterEnabled !== "all" || filterRole !== "all" || filterActivity !== "all"
+                ? "（状态/角色/活跃度筛选项仅作用于本页）"
+                : ""}
             </span>
           </div>
         </div>
@@ -971,7 +1017,7 @@ export function AgentList() {
 
       {filtered.length === 0 ? (
         <div className="pl-notice">
-          {agents.length === 0 ? (
+          {agents.length === 0 && !isFilterActive ? (
             <div className="text-center py-8">
               <p className="text-fg-muted mb-4">还没有任何 <span className="notranslate" translate="no">Agent</span>。创建第一个 <span className="notranslate" translate="no">Agent</span> 以开始管理访问权限。</p>
               <button type="button" className="pl-btn pl-btn--primary notranslate" translate="no" onClick={() => setShowNew(true)}>新建第一个 <span className="notranslate" translate="no">Agent</span></button>
@@ -984,27 +1030,44 @@ export function AgentList() {
           )}
         </div>
       ) : (
-        <section
-          className="pl-data-grid-frame"
+        <DataGridShell
+          stickyHeader
           data-testid="agent-list-section"
+          scrollTestId="agent-list-grid-scroll"
+          aria-label="名册列表，可滚动"
         >
-          <div className="pl-data-grid-scroll" data-testid="agent-list-grid-scroll">
             <table
               className="pl-data-grid pl-data-table pl-agent-list-table"
               data-testid="agent-list-table"
             >
               <thead>
                 <tr>
-                  <th scope="col">显示名/用户 ID</th>
+                  <SortableTh columnId="name" sortState={sortState} onSortChange={setSortState}>
+                    显示名/用户 ID
+                  </SortableTh>
                   <th scope="col">角色</th>
                   <th scope="col" className="notranslate" translate="no">Token</th>
-                  <th scope="col">{`${rangeLabel}业务调用量`}</th>
-                  <th scope="col">最近业务使用</th>
+                  <SortableTh
+                    columnId="usageCallsLast7d"
+                    sortState={sortState}
+                    onSortChange={setSortState}
+                    numeric
+                  >
+                    {`${rangeLabel}业务调用量`}
+                  </SortableTh>
+                  <SortableTh
+                    columnId="lastBusinessSeen"
+                    sortState={sortState}
+                    onSortChange={setSortState}
+                    numeric
+                  >
+                    最近业务使用
+                  </SortableTh>
                   <th scope="col">操作</th>
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((agent) => {
+                {sortedFiltered.map((agent) => {
                   const legacyWildcard =
                     agent.legacyWildcard;
                   const metricsUnavailable = agent.stats?.metricsState === "unavailable";
@@ -1031,7 +1094,9 @@ export function AgentList() {
                             </Link>
                             {/* Agent 名册 Spec D4 —— 已启用不放任何状态标记；未启用只标「已禁用」。 */}
                             {!agent.enabled ? (
-                              <span className="pl-status-badge pl-status-not_started">已禁用</span>
+                              <StatusPill tone="neutral" variant="soft" size="sm">
+                                已禁用
+                              </StatusPill>
                             ) : null}
                           </div>
                           <span className="pl-agent-list-table-meta notranslate" translate="no">
@@ -1136,14 +1201,19 @@ export function AgentList() {
                 })}
               </tbody>
             </table>
-          </div>
-        </section>
+        </DataGridShell>
       )}
+      {listData ? (
+        <AdminListPagination
+          page={listPage}
+          onPageChange={setPage}
+          testId="agent-list-pagination"
+          busy={listQuery.isFetching}
+        />
+      ) : null}
 
       {showNew && (
         <NewAgentModal
-          roles={rolesData?.roles ?? []}
-          rolesLoading={rolesLoading}
           onClose={() => setShowNew(false)}
           onCreated={(id) => {
             setShowNew(false);

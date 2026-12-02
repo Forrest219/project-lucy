@@ -1,13 +1,15 @@
-// Contract tests for the split of the CI workflows (Spec §1.1, §4.1, §4.2, §5, §6).
+// Contract tests for the CI workflows (Spec v1.1 §1.1, §4.1, §4.2, §5, §6).
 //
-// These assertions are the machine-checkable form of the split contract:
+// These assertions are the machine-checkable form of the workflow contract:
 //   - the daily workflow keeps the job ids the branch protection names,
 //   - the daily aggregate only reads needs.<job>.result and always runs,
 //   - the release workflow no longer has a daily trigger and owns packages:write alone,
-//   - the type check lives in its own workflow and never decides the daily workflow,
+//   - the type check (`webui-typecheck`) runs in the daily workflow and is gated by ci-required,
 //   - a pull request run and a push run of the same sha never cancel each other.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { parse } from "yaml";
@@ -32,11 +34,9 @@ const stripYamlComments = (text) =>
 
 const daily = readWorkflow("lucy-ci.yml");
 const release = readWorkflow("lucy-release.yml");
-const typecheck = readWorkflow("lucy-typecheck.yml");
 
 const dailyText = stripYamlComments(daily.text);
 const releaseText = stripYamlComments(release.text);
-const typecheckText = stripYamlComments(typecheck.text);
 
 const needsOf = (workflow, name) => {
   const needs = workflow.jobs[name]?.needs ?? [];
@@ -50,6 +50,139 @@ const jobBody = (job) =>
     .join("\n");
 
 const jobRuns = (job) => (job.steps ?? []).map((step) => step.run ?? "").join("\n");
+
+function hookFixture(t) {
+  const dir = mkdtempSync(path.join(tmpdir(), "lucy-hook-test-"));
+  t.after(() => rmSync(dir, { force: true, recursive: true }));
+  const repo = path.join(dir, "repo");
+  const remote = path.join(dir, "remote.git");
+  const plan = "docs/plans/example.md";
+  const env = { ...process.env, LUCY_SKIP_HOOKS: "0" };
+  delete env.NODE_TEST_CONTEXT; // Git should launch any hook tests as a fresh test process.
+  function git(...args) {
+    const result = spawnSync("git", ["-C", repo, ...args], { encoding: "utf8", env });
+    assert.ifError(result.error);
+    return result;
+  }
+  function succeed(...args) {
+    const result = git(...args);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    return result.stdout.trim();
+  }
+
+  for (const subdirectory of [".githooks", "docs/plans", "scripts/gates"]) {
+    mkdirSync(path.join(repo, subdirectory), { recursive: true });
+  }
+  succeed("init", "-q", "--template=", "-b", "main");
+  succeed("config", "user.name", "Lucy hook fixture");
+  succeed("config", "user.email", "hook-fixture@example.invalid");
+  succeed("config", "commit.gpgsign", "false");
+  for (const file of [".githooks/pre-commit", ".githooks/pre-push", ".githooks/snapshot.sh", "scripts/gates/run-spec-suite.sh"]) {
+    copyFileSync(path.join(REPO_ROOT, file), path.join(repo, file));
+  }
+  writeFileSync(path.join(repo, "package.json"), JSON.stringify({
+    scripts: {
+      "lint:spec": "node scripts/fixture-check.mjs",
+      "lint:spec-docs": "node --version",
+      "lint:uat-verdict": "node --version",
+      "lint:e2e-ledger": "node --version",
+      "lint:skip-ledger": "node --version"
+    }
+  }));
+  writeFileSync(path.join(repo, "scripts/fixture-check.mjs"), `
+    import { existsSync, readFileSync } from "node:fs";
+    if (existsSync("unstaged-only.md")) throw new Error("untracked file leaked into gate");
+    if (!existsSync("${plan}")) throw new Error("fixture Plan deleted");
+    if (readFileSync("${plan}", "utf8").includes("invalid")) throw new Error("fixture Plan invalid");
+  `);
+  const writePlan = (value) => writeFileSync(path.join(repo, plan), value + "\n");
+  writePlan("initial");
+  succeed("add", ".");
+  succeed("-c", "core.hooksPath=/dev/null", "commit", "-qm", "initial");
+  succeed("config", "core.hooksPath", ".githooks");
+  return { git, plan, remote, repo, succeed, writePlan };
+}
+
+describe("repository hooks", () => {
+  it("checks a Plan-only commit and deletion against the staged contents", (t) => {
+    const { git, plan, repo, succeed, writePlan } = hookFixture(t);
+
+    writePlan("invalid staged");
+    succeed("add", plan);
+    writePlan("valid working copy");
+    const rejected = git("commit", "-m", "invalid");
+    assert.equal(rejected.status, 1);
+    assert.match(rejected.stderr, /fixture Plan invalid/);
+    assert.equal(succeed("show", ":" + plan), "invalid staged");
+
+    writePlan("valid staged");
+    succeed("add", plan);
+    writePlan("invalid working copy");
+    writeFileSync(path.join(repo, "unstaged-only.md"), "present only in the working copy\n");
+    succeed("commit", "-m", "valid");
+    assert.equal(succeed("show", "HEAD:" + plan), "valid staged");
+    assert.equal(readFileSync(path.join(repo, plan), "utf8"), "invalid working copy\n");
+
+    succeed("rm", "--cached", plan);
+    const deletion = git("commit", "-m", "delete Plan");
+    assert.equal(deletion.status, 1);
+    assert.match(deletion.stderr, /fixture Plan deleted/);
+  });
+
+  it("checks the pushed branch even when a different branch is checked out", (t) => {
+    const { git, plan, remote, succeed, writePlan } = hookFixture(t);
+    succeed("init", "--bare", "-q", "--template=", remote);
+    succeed("remote", "add", "origin", remote);
+    succeed("-c", "core.hooksPath=/dev/null", "push", "-qu", "origin", "main");
+    const originalTip = succeed("rev-parse", "HEAD");
+
+    succeed("switch", "-qc", "topic");
+    writePlan("invalid outgoing");
+    succeed("add", plan);
+    succeed("-c", "core.hooksPath=/dev/null", "commit", "-qm", "invalid outgoing");
+    succeed("switch", "-q", "main");
+    const rejected = git("push", "origin", "topic:main");
+    assert.equal(rejected.status, 1);
+    assert.match(rejected.stderr, /fixture Plan invalid/);
+    assert.match(rejected.stdout, /refs\/heads\/topic -> refs\/heads\/main/);
+    assert.equal(succeed("rev-parse", "origin/main"), originalTip);
+
+    succeed("switch", "-q", "topic");
+    writePlan("valid outgoing");
+    succeed("add", plan);
+    succeed("commit", "-qm", "valid outgoing");
+    const outgoingTip = succeed("rev-parse", "HEAD");
+    succeed("switch", "-q", "main");
+    writePlan("invalid working copy");
+    succeed("push", "origin", "topic:main");
+    assert.equal(succeed("rev-parse", "origin/main"), outgoingTip);
+    assert.equal(succeed("rev-parse", "HEAD"), originalTip);
+  });
+
+  it("runs the ledger regression when only that test changes in the pushed ref", (t) => {
+    const { git, remote, repo, succeed } = hookFixture(t);
+    const regression = "scripts/uat/check-e2e-ledger.test.mjs";
+    succeed("init", "--bare", "-q", "--template=", remote);
+    succeed("remote", "add", "origin", remote);
+    succeed("-c", "core.hooksPath=/dev/null", "push", "-qu", "origin", "main");
+    const remoteTip = succeed("rev-parse", "origin/main");
+
+    mkdirSync(path.join(repo, "scripts/uat"), { recursive: true });
+    writeFileSync(path.join(repo, regression), 'throw new Error("fixture ledger regression failed");\n');
+    succeed("add", regression);
+    succeed("commit", "-qm", "break ledger regression");
+    writeFileSync(path.join(repo, regression), "// Working copy is already fixed.\n");
+    const rejected = git("push", "origin", "main");
+    assert.equal(rejected.status, 1, rejected.stdout + rejected.stderr);
+    assert.match(rejected.stdout + rejected.stderr, /fixture ledger regression failed/);
+    assert.equal(succeed("rev-parse", "origin/main"), remoteTip);
+
+    succeed("add", regression);
+    succeed("commit", "-qm", "fix ledger regression");
+    succeed("push", "origin", "main");
+    assert.equal(succeed("rev-parse", "origin/main"), succeed("rev-parse", "HEAD"));
+  });
+});
 
 // The four checks the branch protection on main currently names. They must keep being produced
 // with exactly these names, or the required checks would never report.
@@ -77,10 +210,10 @@ describe("daily workflow (lucy-ci.yml)", () => {
     }
   });
 
-  it("triggers on every pull request and on push to main and lucy-v0.25, with no path filter", () => {
+  it("triggers on every pull request and on push to main and lucy-v0.35, with no path filter", () => {
     const on = daily.workflow.on ?? daily.workflow[true];
     assert.ok(on.pull_request !== undefined, "the daily workflow must run on pull requests");
-    assert.deepEqual(on.push.branches, ["main", "lucy-v0.25"]);
+    assert.deepEqual(on.push.branches, ["main", "lucy-v0.35"]);
     assert.equal(on.push.paths, undefined, "the first rollout must not filter by path");
     assert.equal(on.pull_request?.paths, undefined, "the first rollout must not filter by path");
     assert.ok(on.workflow_dispatch !== undefined, "a manual daily run must be possible");
@@ -143,7 +276,7 @@ describe("daily workflow (lucy-ci.yml)", () => {
     const cancel = String(daily.workflow.concurrency["cancel-in-progress"]);
     assert.match(cancel, /pull_request/);
     assert.match(cancel, /refs\/heads\/main/);
-    assert.match(cancel, /refs\/heads\/lucy-v0\.25/);
+    assert.match(cancel, /refs\/heads\/lucy-v0\.35/);
     assert.equal(release.workflow.concurrency["cancel-in-progress"], false, "a release run must never be auto-cancelled");
   });
 
@@ -154,10 +287,52 @@ describe("daily workflow (lucy-ci.yml)", () => {
     assert.match(body, /git fetch[^\n]*KTX_UPSTREAM_SHA/);
   });
 
-  it("does not contain the type check, and does not decide it", () => {
-    assert.ok(!/tsc --noEmit/.test(dailyText), "the type check must live in its own workflow");
-    assert.ok(!/typecheck/.test(dailyText), "the daily workflow must not reference the type check");
-    assert.ok(!Object.keys(daily.workflow.jobs).some((name) => /typecheck/.test(name)));
+  it("runs webui-typecheck inside lucy-ci.yml and gates it in ci-required", () => {
+    const typeJob = daily.workflow.jobs["webui-typecheck"];
+    assert.ok(typeJob, "the daily workflow must define webui-typecheck");
+    assert.ok(needsOf(daily.workflow, "ci-required").includes("webui-typecheck"), "ci-required must depend on webui-typecheck");
+    assert.ok(!existsSync(path.join(REPO_ROOT, ".github/workflows/lucy-typecheck.yml")), "standalone lucy-typecheck.yml must be removed after folding into lucy-ci.yml");
+  });
+
+  it("runs event-loop-gate inside lucy-ci.yml and gates it in ci-required", () => {
+    const loopJob = daily.workflow.jobs["event-loop-gate"];
+    assert.ok(loopJob, "the daily workflow must define event-loop-gate");
+    assert.ok(needsOf(daily.workflow, "ci-required").includes("event-loop-gate"), "ci-required must depend on event-loop-gate");
+    assert.match(jobRuns(loopJob), /npm run gate:event-loop/);
+  });
+
+  it("audits production dependencies for high/critical vulnerabilities and forbids dual lockfiles", () => {
+    const specJobRuns = jobRuns(daily.workflow.jobs["spec-and-webui"]);
+    const auditMatches = specJobRuns.match(/npm audit --omit=dev --audit-level=high/g) ?? [];
+    assert.equal(auditMatches.length, 2, "spec-and-webui must run npm audit for both root and webui");
+    assert.ok(!existsSync(path.join(REPO_ROOT, "pnpm-lock.yaml")), "stale pnpm-lock.yaml must not coexist with package-lock.json");
+  });
+
+  it("runs webui-pr-smoke inside lucy-ci.yml and gates it in ci-required", () => {
+    const smokeJob = daily.workflow.jobs["webui-pr-smoke"];
+    assert.ok(smokeJob, "the daily workflow must define webui-pr-smoke");
+    assert.ok(needsOf(daily.workflow, "ci-required").includes("webui-pr-smoke"), "ci-required must depend on webui-pr-smoke");
+    assert.match(jobRuns(smokeJob), /npx playwright test --grep @pr-smoke --project=chromium/);
+  });
+
+  it("runs server-sync-io gate and shellcheck inside lucy-ci.yml", () => {
+    assert.match(jobRuns(daily.workflow.jobs["spec-and-webui"]), /npm run lint:server-sync-io/);
+    assert.match(jobRuns(daily.workflow.jobs["workflow-contracts"]), /shellcheck -S error/);
+  });
+
+  it("runs the complete Spec, UAT and ledger gate in both spec-and-webui jobs", () => {
+    for (const { workflow } of [daily, release]) {
+      const steps = workflow.jobs["spec-and-webui"].steps;
+      assert.equal(steps.filter((step) => step.run === "npm run lint:spec-suite").length, 1);
+    }
+    assert.equal(release.workflow.jobs["spec-and-webui"].name, "release / spec-and-webui");
+    const pkg = JSON.parse(readFileSync(path.join(REPO_ROOT, "package.json"), "utf8"));
+    assert.equal(pkg.scripts["lint:spec-suite"], "bash scripts/gates/run-spec-suite.sh");
+    const runner = readFileSync(path.join(REPO_ROOT, "scripts/gates/run-spec-suite.sh"), "utf8");
+    assert.deepEqual(
+      Array.from(runner.matchAll(/^npm run --silent (\S+)$/gm), (match) => match[1]),
+      ["lint:spec", "lint:spec-docs", "lint:uat-verdict", "lint:e2e-ledger"]
+    );
   });
 });
 
@@ -230,44 +405,28 @@ describe("release workflow (lucy-release.yml)", () => {
   });
 });
 
-describe("type check workflow (lucy-typecheck.yml)", () => {
-  it("is a separate workflow with the same triggers as the daily workflow", () => {
-    const dailyOn = daily.workflow.on ?? daily.workflow[true];
-    const typeOn = typecheck.workflow.on ?? typecheck.workflow[true];
-    assert.deepEqual(typeOn.push.branches, dailyOn.push.branches);
-    assert.ok(typeOn.pull_request !== undefined);
-    assert.ok(typeOn.workflow_dispatch !== undefined);
-  });
+describe("type check job (lucy-ci.yml webui-typecheck)", () => {
+  const typeJob = daily.workflow.jobs["webui-typecheck"];
+  const typeJobText = jobRuns(typeJob ?? {});
 
   it("runs an explicit tsc --noEmit and reports the diagnostic count", () => {
-    assert.match(typecheckText, /tsc --noEmit --incremental false -p webui\/tsconfig\.json/);
-    assert.match(typecheckText, /diagnostics:/);
-    for (const [name, job] of Object.entries(typecheck.workflow.jobs)) {
-      assert.ok(!("continue-on-error" in job), `${name} must not be allowed to continue on error`);
-      for (const step of job.steps ?? []) {
-        assert.ok(!("continue-on-error" in step), `${name}: a step must not be allowed to continue on error`);
-      }
+    assert.match(typeJobText, /tsc --noEmit --incremental false -p webui\/tsconfig\.json/);
+    assert.match(typeJobText, /diagnostics:/);
+    assert.ok(!("continue-on-error" in typeJob), "webui-typecheck must not be allowed to continue on error");
+    for (const step of typeJob.steps ?? []) {
+      assert.ok(!("continue-on-error" in step), "webui-typecheck: a step must not be allowed to continue on error");
     }
-    assert.ok(!/allowlist|baseline-ignore/i.test(typecheckText), "there is no diagnostic allowlist");
-  });
-
-  it("cannot change the daily workflow's conclusion", () => {
-    assert.ok(!/needs:.*typecheck/.test(dailyText));
-    assert.ok(!Object.keys(daily.workflow.jobs).some((name) => /typecheck/.test(name)));
-    assert.equal(typecheck.workflow.permissions.contents, "read");
-    assert.ok(!/packages:\s*write/.test(typecheckText));
+    assert.ok(!/allowlist|baseline-ignore/i.test(typeJobText), "there is no diagnostic allowlist");
   });
 
   it("runs the same flags as the local npm entry point", () => {
     const webuiPackage = JSON.parse(readFileSync(path.join(REPO_ROOT, "webui/package.json"), "utf8"));
     const script = webuiPackage.scripts.typecheck;
     assert.ok(script, "webui/package.json has no typecheck script");
-    // The npm script runs with cwd=webui, the workflow with the repo root. Only the flags
-    // themselves have to agree.
     const flagsOf = (text) =>
       [...text.matchAll(/--noEmit|--incremental\s+false|-p\s+\S+/g)].map((match) => match[0].replace(/\s+/g, " "));
-    const workflowCommand = /webui\/node_modules\/\.bin\/tsc[^\n]*/.exec(typecheckText)?.[0];
-    assert.ok(workflowCommand, "the workflow does not run the webui tsc binary");
+    const workflowCommand = /webui\/node_modules\/\.bin\/tsc[^\n]*/.exec(typeJobText)?.[0];
+    assert.ok(workflowCommand, "webui-typecheck does not run the webui tsc binary");
     const workflowFlags = flagsOf(workflowCommand).filter((flag) => !flag.startsWith("-p "));
     const scriptFlags = flagsOf(script).filter((flag) => !flag.startsWith("-p "));
     assert.deepEqual(workflowFlags, scriptFlags, "the workflow command and the npm script drifted apart");

@@ -1,0 +1,191 @@
+{
+  "schemaVersion": 1,
+  "baselineId": "QDE-STRESS-B",
+  "baselineLabel": "P1-89 拉数／多形态 MCP 压力基准线（案 B）",
+  "frozenAt": "2026-11-27",
+  "ownerSuite": "UAT-SUITE-QUERY-DETAIL-STRESS",
+  "evolution": {
+    "howToBumpVolume": "Increment volumes.* and bump baselineRevision; add Changelog row in fixtures.md; do not edit historical runs.",
+    "howToAddScenario": "Append to scenarios[] with new id; keep retired scenarios in retiredScenarios[]; cases.md only references ids.",
+    "compat": "Runners MUST load this file; hard-coded quotas in scripts are FAIL."
+  },
+  "baselineRevision": 5,
+  "environment": {
+    "profile": "scale",
+    "requireScaleBaselineExit0": true,
+    "requireHive": true,
+    "hiveEnvFlag": "UAT_SCALE_INCLUDE_HIVE=1",
+    "hiveSkippedMeans": "BLOCKED",
+    "suggestedResourceCap": { "cpus": 2, "memoryGi": 2 },
+    "resourceCapEnforcement": "recommended"
+  },
+  "timing": {
+    "baselineWarmupSec": 120,
+    "steadySec": 900,
+    "baselineCooldownoffSec": 120,
+    "probeIntervalSec": 5,
+    "holdExtraSec": 5
+  },
+  "concurrency": {
+    "targetInFlight": 15,
+    "slotPlan": {
+      "mysqlFastMorphMix": 4,
+      "analysis": 2,
+      "exploreChain": 2,
+      "shortSession": 2,
+      "longSession": 2,
+      "slowCoPressure": 2,
+      "hiveMeta": 0,
+      "interactiveProbe": 1
+    }
+  },
+  "coPressure": {
+    "id": "S1",
+    "tool": "lucy_query",
+    "source": "slow_gauge",
+    "connectionClass": "mysql",
+    "shape": "v_sleep_first_byte_slow",
+    "firstByteSecMin": 45,
+    "note": "r2 降级授权（委托人 2026-11-28）：H1 真 Hive MCP 慢臂因 Lucy 无真实 HS2 JDBC worker（webui/server/hive/jdbc-worker.ts 仅 synthetic/unconfigured；数据库支持状态 planned）且 scale Hive 夹具 metadata-only 无数据文件而不可行；慢臂改由 MySQL slow_gauge（v_sleep 45s 首字节）经 lucy_query 真实占用 MCP 执行面。真 Hive 臂待 JDBC worker 立项后恢复。"
+  },
+  "volumes": {
+    "minSuperstoreOrdersRows": 1000,
+    "minScaleTables": 2000,
+    "minHiveTablesWhenRequired": 600,
+    "perCallLimitMax": 1000,
+    "detailArmCumulativeRowsMin": 50000,
+    "maxSingleMorphologyShare": 0.4,
+    "minCallsPerActiveScenario": 20,
+    "minSharePerActiveScenario": 0.05
+  },
+  "passLines": {
+    "ST-01": "detail morphologies M1/M2/M3 measures_required rate == 0; detailMode.mode=grain_row_projection (REQ-0124); technical_projection only if LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1",
+    "ST-02": "cumulative detail rows >= volumes.detailArmCumulativeRowsMin (row-grain semantics after REQ-0124; not region-aggregate pseudo-detail)",
+    "ST-03": "probe success >= 0.95; p95 <= 1.5x warmup p95 under slow-arm co-pressure",
+    "ST-04": "analysis M5/M6 success >= 0.95",
+    "ST-05": "slow-arm co-pressure: >=10 in-flight samples first-byte >= 3s (r2: slow_gauge v_sleep via lucy_query; real Hive arm deferred, see coPressure.note)",
+    "ST-06": "scenario coverage + maxSingleMorphologyShare",
+    "ST-07": "short-session initialize not collapsed; errors bucketed",
+    "ST-08": "no unhealthy / MCP down > 60s",
+    "ST-09": "capacity trips machine-readable; no blind retry storm"
+  },
+  "gaps": {
+    "GAP-ST-SC06-PENDING": "streaming body backpressure not claimed; owned by REQ-0119"
+  },
+  "scenarios": [
+    {
+      "id": "M1",
+      "tool": "lucy_query",
+      "shape": "omit_measures_plus_dimensions",
+      "intent": "detail_escape",
+      "active": true
+    },
+    {
+      "id": "M2",
+      "tool": "lucy_query",
+      "shape": "empty_measures_array_plus_dimensions",
+      "intent": "detail_escape",
+      "active": true
+    },
+    {
+      "id": "M3",
+      "tool": "lucy_query",
+      "shape": "omit_measures_plus_filters",
+      "intent": "filtered_pull",
+      "active": true
+    },
+    {
+      "id": "M4",
+      "tool": "lucy_query",
+      "shape": "omit_measures_plus_segments",
+      "intent": "segment_pull",
+      "active": true,
+      "skipIfNoSegment": true
+    },
+    {
+      "id": "M5",
+      "tool": "lucy_query",
+      "shape": "business_measure_strings",
+      "intent": "analysis",
+      "active": true
+    },
+    {
+      "id": "M6",
+      "tool": "lucy_query",
+      "shape": "adhoc_expr_measure",
+      "intent": "analysis",
+      "active": true
+    },
+    {
+      "id": "M7",
+      "tool": "lucy_query",
+      "shape": "limit_1000_sharded_windows",
+      "intent": "volume_accumulate",
+      "active": true
+    },
+    {
+      "id": "M8",
+      "tool": "chain",
+      "shape": "lucy_catalog_then_read_source_then_query",
+      "intent": "explore",
+      "active": true
+    },
+    {
+      "id": "M9",
+      "tool": "lucy_read_source",
+      "shape": "metadata_burst",
+      "intent": "explore",
+      "active": true
+    },
+    {
+      "id": "M10",
+      "tool": "session",
+      "shape": "new_initialize_per_call",
+      "intent": "stateless_client",
+      "active": true
+    },
+    {
+      "id": "M11",
+      "tool": "session",
+      "shape": "long_lived_session_ge_100_calls",
+      "intent": "resident_worker",
+      "active": true
+    },
+    {
+      "id": "M12",
+      "tool": "lucy_query",
+      "shape": "bare_connection_negative",
+      "intent": "gate_still_on",
+      "active": true,
+      "expect": "measures_required"
+    },
+    {
+      "id": "H1",
+      "tool": "lucy_query",
+      "shape": "hive_slow_detail_or_aggregate",
+      "intent": "hive_slow",
+      "active": false,
+      "connectionClass": "hive"
+    },
+    {
+      "id": "H2",
+      "tool": "chain",
+      "shape": "hive_catalog_or_read_source",
+      "intent": "hive_meta",
+      "active": false,
+      "connectionClass": "hive"
+    }
+  ],
+  "retiredScenarios": [
+    {
+      "id": "H1",
+      "retiredAtRevision": 2,
+      "reason": "真 Hive MCP 慢臂不可行：Lucy 无真实 HS2 JDBC worker（仅 synthetic/unconfigured；数据库支持状态 planned），scale Hive 夹具 metadata-only 无数据文件。慢臂语义由 coPressure.S1（slow_gauge v_sleep）承载（委托人降级授权 2026-11-28）。恢复条件：Hive JDBC worker 立项落地。"
+    },
+    {
+      "id": "H2",
+      "retiredAtRevision": 3,
+      "reason": "demo ktx 无 Hive 连接；scale Hive 仅为 HS2 元数据水位（check-uat-scale-baseline），MCP catalog／read_source 无可用 Hive 源。元数据探索由 M8／M9（MySQL）承载。恢复条件：demo／隔离栈登记可用 Hive 连接并过 MCP 读源。"
+    }
+  ]
+}

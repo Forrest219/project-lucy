@@ -347,17 +347,14 @@ describe("proxy call order", () => {
     const source = await readFile(new URL("../proxy/mcp-proxy.ts", import.meta.url), "utf8");
     const guardAt = source.indexOf("applyLucyCallGuard({");
     const forwardAt = source.indexOf("lucyQueryUpstreamArgs(toolArgs)");
-    const budgetAt = source.indexOf("questionBudget.consume(");
+    const budgetAt = source.indexOf("questionBudget.consumePersisted(");
     // P1-74 / D7：逃生工具可达时代理跳过 aclCheck（三元分支），锚点保持「调用本身」。
-    const aclAt = source.indexOf("await aclCheck(identity, toolName, toolArgs)");
+    const aclAt = source.indexOf("await aclCheck(identity, toolName, toolArgs, bindMcpAuthorizationRefs)");
     const earlyAt = source.lastIndexOf("countWithoutSourceBeforeAcl(", aclAt);
     expect(guardAt).toBeGreaterThan(0);
     expect(forwardAt).toBeGreaterThan(guardAt);
-    // Spec 162 §7.1 puts the budget gate before the dispatch that carries the guard
-    // and the forward. 365f3ca moved it there on purpose: the local tool path used
-    // to return before the old budget block and skipped the budget entirely. This
-    // assertion used to pin the pre-365f3ca order and has been failing ever since.
-    expect(budgetAt).toBeLessThan(guardAt);
+    // REQ-0122 D2：主路径先 ACL／guardrails，再在转发前消费预算（旁路入口另有早段 consume）。
+    expect(guardAt).toBeLessThan(budgetAt);
     expect(earlyAt).toBeGreaterThan(0);
     expect(aclAt).toBeGreaterThan(earlyAt);
     expect(source.slice(Math.max(0, earlyAt - 240), earlyAt)).toContain("queryGuardrailsEnabled()");

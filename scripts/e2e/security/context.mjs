@@ -85,6 +85,7 @@ const DENY_REASON_ALLOWLIST = new Set([
   "agent_disabled",
   "query_concurrency_exceeded",
   "sensitive_metadata_forbidden",
+  "unscoped_metadata_requires_full_inventory",
   "table_forbidden",
   "policy_degraded_deny",
   "wiki_forbidden",

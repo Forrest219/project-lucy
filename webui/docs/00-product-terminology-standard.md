@@ -4,7 +4,7 @@
 |---|---|
 | 文档名称 | Lucy Product Terminology Standard |
 | 文档类型 | System-wide Product Language / Terminology Standard |
-| 版本 | v0.2；2026-10-19 v0.2-draft：增补 Spec 173 v0.3 / 2026-10-19 audit-trust 新增术语（凭证主体 / 已确认关联 / 候选关联 / 归属待核验 / 客户端采集范围 / 工具调用数 / 原文登记分组占比 / 证据校验），登记于 §4.7.1，与 `inbox/audit-trust/audit-trust-2026-10-19-r1/T00-r2/` 同批生效；2026-10-25 增补 §4.11 OIDC 单点登录术语；同日增补 §4.10 Skill 负责人和 §4.12 SMTP 通知术语；2026-10-30 增补发布工作台三栏术语（最近发布 / 涉及的表 / 影响原因 / 变更来源 / Schema 级变更 / 关联与校验范围 / 影响范围待核对 / 首次核对 / 待核对 / 生效状态待核验），并把「待发布变更」由禁止文案改为左栏主术语（§4.3 与 §3）；2026-11-04 §4.8 增补「关联口径」，退役「问询计入」作访问关系图产品句（指向 `lucy-20261102-access-map-audit-echo`） |
+| 版本 | v0.2；2026-10-19 v0.2-draft：增补 Spec 173 v0.3 / 2026-10-19 audit-trust 新增术语（凭证主体 / 已确认关联 / 候选关联 / 归属待核验 / 客户端采集范围 / 工具调用数 / 原文登记分组占比 / 证据校验），登记于 §4.7.1，与 `inbox/audit-trust/audit-trust-2026-10-19-r1/T00-r2/` 同批生效；2026-10-25 增补 §4.11 OIDC 单点登录术语；同日增补 §4.10 Skill 负责人和 §4.12 SMTP 通知术语；2026-10-30 增补发布工作台三栏术语（最近发布 / 涉及的表 / 影响原因 / 变更来源 / Schema 级变更 / 关联与校验范围 / 影响范围待核对 / 首次核对 / 待核对 / 生效状态待核验），并把「待发布变更」由禁止文案改为左栏主术语（§4.3 与 §3）；2026-11-04 §4.8 增补「关联口径」，退役「问询计入」作访问关系图产品句（指向 `lucy-20261102-access-map-audit-echo`）；2026-11-24 增补 §4.6.1 读取降级提示（数据可能不是最新 / 正在加载… / 长时间未更新 / 刷新），对应 P1-75 扩容 X3／X5 前置 |
 | 撰写日期 | 2026-07-31；2026-08-01 v0.2（新增 Data Agent Ops Control Plane / Data Agent 运维控制台，标记『语义维护工作台』与『运维控制面』为弃用别名）；2026-08-05 增补 §4.8 MCP 调试台术语（Spec 99）；同日 Spec 100 交叉审阅补齐 incomplete / impact / evidence / 裁决双行；2026-08-06 Spec 109 增补目录重命名术语；2026-08-06 Spec 114/115 增补表 YAML 导入与工作台校验披露术语；2026-08-06 Spec 117 增补 Remove Schema 术语；2026-08-20 增补 §4.7.1 Trace Read Model 术语（Spec 62 v0.5）；2026-08-25 Spec 127 增补 Delete Connection 术语；2026-08-26 增补 §4.9 可选 Agent Chat（A3）术语；2026-09-03 Spec 140 增补访问日志双粒度 CSV 导出术语；2026-09-03 Spec 141 增补访问日志 CSV 字段说明与本地时间术语；2026-09-04 Spec 143 增补调用监控与运行状态分组术语；2026-09-11 Spec 142 为 `/overview` 聚焦精简；2026-09-23 Spec 144 增补 Skill / 业务 Skill；Spec 145 增补待同步文件与表语义校验分计；同日 Spec 144 v1.1 增补导航组名「业务上下文」（原「语义建模」组更名，「语义建模」保留为概念词）；2026-09-24 Spec 148 增补界面使用、页面访问、访问账户、活跃菜单与分组/菜单/页面访问排行；同日 Spec 149 增补运维问数连接与运维问数角色；2026-10-12 增补启用表范围「状态筛选」筛选维术语；2026-10-19 Spec 99 v1.3 明确调试台裁决卡与访问日志双行分工；同日 v1.5 连上检查只回答能连上或不能连上；2026-10-30 访问日志「统计时间」改为上下文条内只出现一次；同日名册 Spec 登记仅连接、闲置、无可用 Token 与 Agent 列表 Token 列；2026-10-30 发布工作台三栏 Spec 登记待发布变更 / 最近发布 / 涉及的表 / 影响原因 / 变更来源 / Schema 级变更 / 关联与校验范围 / 影响范围待核对 / 首次核对 / 待核对 / 生效状态待核验；2026-11-01 名册 Spec v1.4 增补顶卡「暂时不能查数」，并下调名册顶卡与「可用 Token」的绑定；2026-11-02 增补 Token Display Hint／Token 核对提示（`lucy-20261102-token-display-hint`） |
 | 适用范围 | Lucy WebUI、API 用户可见错误、Toast、Modal、Drawer、表格列名、导航、测试断言、Spec、Plan、Runbook、交付文档 |
 | 维护者 | Product / UX / Architecture Review |
@@ -545,7 +545,9 @@ Connection (连接)
 | Canonical Term | UI 主术语 | 禁止文案 | 说明 |
 |---|---|---|---|
 | Evaluation Case | 评测用例 / 评测集 | Case 管理、案例管理 | 单条测试问题或评测样例 |
+| Evaluation Domain | 评测域 | 领域（作本字段主标签）、业务域（作本字段主标签） | 质量评测模块中用例／运行所属的 Domain 分组标签；英文 `Domain` 为 Protected term（DOM `translate="no"`）；REQ-0123 OQ-3＝A（2026-11-29） |
 | Evaluation Run | 评测运行 | 评价运行 | 一次批量评测执行 |
+| Eval Domain | 评测域 | 业务域、评测集（与 Evaluation Case 混淆）、裸 Domain 作中文标签、质量域 | 评测用例／运行／监控的命名空间（路径 `evals/<domain>/…`、API `:domain`）。**UI 控件与列头**用「评测域」；**取值**（如 `kx_financial`）仍为 Protected，DOM 须 `translate="no"` + `notranslate`。与 Skill 路径段 `domain`（§4.10 Protected）同形不同义：Skill 保持技术 protected term，评测模块用户可见标签统一「评测域」。REQ-0123 OQ-3（2026-11-30） |
 | Trend Monitoring | 趋势监控 | 趋势监管 | 质量指标随时间变化 |
 | Security Evaluation Candidate | 安全评测候选 | 安全候选（含义不完整） | 从访问拒绝日志提取、待人工审定并转为安全评测用例的权限与数据隔离场景 |
 | Pass Rate | 通过率 | 成功率混用 | 评测通过比例。Spec 161 起，新运行的通过率只算答对了 /（答对了 + 答错了） |
@@ -652,6 +654,23 @@ Protected terms（DOM 需 `translate="no"` + `notranslate`）：`Agent`、`Token
 
 调用监控沿用访问治理既有口径：**近 N 调用量**、**多数请求耗时**（P95 次级括注）、**慢于多数请求**。时间窗只有一组：近 1 小时、近 24 小时、近 7 天、近 30 天。每张 KPI 里的折线没有自己的标题，也不叫趋势图。页头不展示统计时间或 SLO 总状态。时效只计单次 MCP 工具调用 `durationMs`，不计 Turn 端到端。Protected DOM 另含 tool name、`requestId`、`traceId`。详见 Spec 143 与 Spec 165。
 
+### 4.6.1 读取降级提示（P1-75 扩容 / SC-09／10，2026-11-24 登记）
+
+对应 [P1-75 Spec v1.4 §2.5.1](../../docs/specs/lucy-20261123-interactive-read-resilience-spec.md) 的只读展示降级与待定态。位置、触发与手动刷新入口见 [降级提示交互合同](../../docs/specs/lucy-20261124-p175-degraded-read-ui-contract-spec.md)。
+
+| Canonical Term | UI 主术语 | 禁止文案 | 说明 |
+|---|---|---|---|
+| Stale Data Notice | 数据可能不是最新 | degraded、grace、stale、busyReason、`DISPLAY_SNAPSHOT_BUSY`、错误码（裸露）；服务繁忙、系统异常、读取失败（该态并非错误） | 宽限或越宽限仍在展示较旧的已核验数据时的提示主句。可附数据年龄次级文案，写法为「约 N 分钟前更新」，不写毫秒、视图代次。提示为非错误型，不使用红色错误样式 |
+| Pending Display State | 正在加载… | pending、待定（裸露）；加载中、同步中（过宽）；暂无数据、空列表、0（冒充空态或零值）；busyReason、错误码 | 无可服务视图、数据尚未就绪时的分区状态，不展示任何数据字段，并自动重试读取。启用表范围页沿用既有专用文案「正在读取表清单…」（见 §4.1），不改为本行 |
+| Long Time No Update Notice | 长时间未更新 | D_max、degraded、stale（裸露）；服务故障、服务不可用、读取失败、503、错误码 | 非错误型降级持续越过 D_max（180 秒）后，由「数据可能不是最新」升级的提示主句；仍属 200 展示，不转为错误态，也不使用红色错误样式。核验错误型持续失败属受控错误状态，不使用本行文案 |
+| Manual Refresh Entry | 刷新 | 重试、强制同步、重新拉取（与「重新拉取库内目录」易混）、重新加载资产 | 降级提示上的手动入口，仅重新读取当前页面该分区的展示数据；不触发写入、不改变权限。页头既有「刷新」按钮同名同义 |
+
+约束：
+
+1. 以上三类提示的用户可见文案列只使用「UI 主术语」。`degraded`、`grace`、`stale`、`pending`、`busyReason`、`X-Lucy-Busy-Reason`、原因码、视图代次、毫秒级数据年龄只允许出现在 Spec、UAT、日志与证据中，**不得**进入 UI、Toast、API 用户可见错误、浏览器翻译可见的 DOM 文本或测试断言的期望文案。
+2. 三类提示的文案断言按本表主术语写，禁止文案按本表补入 Forbidden Terms 测试（§6.1）。
+3. 「数据可能不是最新」「长时间未更新」在任何情况下都不得伪装为「已是最新」，也不得与「已同步」「已生效」等写入结论文案同屏并用。
+
 ### 4.7 访问日志 / Admin Audit
 
 `/admin/audit` 页面术语来自 Spec 89，并与 Spec 86 的「多数请求耗时」口径交叉验证：
@@ -665,7 +684,7 @@ Protected terms（DOM 需 `translate="no"` + `notranslate`）：`Agent`、`Token
 | Access Call Log CSV Export | 导出调用流水 | 调用流水 CSV | 审计证据导出（指单文件 CSV）、作顶栏按钮文案 | 文件与接口名。调用流水页的「导出」指向 `GET /api/admin/audit/export`；内部排障流水 |
 | Audit CSV Field Metadata | 字段说明 | CSV 字段说明、字段元数据 | 字段字典（作 UI 主称）、数据字典（与业务数据字典混淆） | Spec 141：`GET /api/admin/audit/export-metadata?kind=calls\|turns`；解释列含义、格式和触发条件 |
 | Local Audit Timestamp | 本地时间 | Excel 友好时间 | 中文时间、北京时间（无时区说明） | Spec 141：`Asia/Shanghai`、`YYYY-MM-DD HH:mm:ss`；与 UTC 原始字段并存 |
-| Audit Evidence Pack | 导出审计证据包 | 证据包 zip | 把单 CSV 称为审计证据包、把 SHA 自检称为防篡改签名、按钮上写 Manifest | Spec 137：顶栏文字按钮，`GET /api/admin/audit/export-pack`；Manifest 在 zip 内；仅当 Manifest `complete=true` 才用于正式审计验收 |
+| Audit Evidence Pack | 导出审计证据包 | 证据包 zip | 把单 CSV 称为审计证据包、把 SHA 自检称为防篡改签名、按钮上写 Manifest、把 v1 legacy 包称为正式验收包、用户可见面写 SOX 作验收标签 | **REQ-0127／A1**：合同载体＝`GET /api/admin/audit/export-pack-v2`；Manifest 在 zip 内；仅当 `exportMode=complete` 且事实完整键为真时用于正式审计验收。`GET /api/admin/audit/export-pack`（v1）为旧版证据包，不得用于正式审计验收。Spec 137 历史口径由本行覆盖 |
 | Export Manifest | Manifest | — | 将 Manifest 翻译成中文主标签 | Spec 137：`manifest.json`；DOM `translate="no"` |
 | Turn / Question cluster | 问询 | 问询摘要 | 问题簇 | 列表行对象；Drawer 标题 |
 | Turn ID | 问询 ID | — | turn id（裸露作主标签）、问题簇 ID、把 Agent／平台写进 ID | L1 身份列；本实例审计库内单调正整数；可复制；与调用流水对齐。旧 `lucy_<uuid>`／`inf_<userId>_<id>` 改称关联键。见 `docs/specs/lucy-20261102-audit-inquiry-kind-spec.md` |

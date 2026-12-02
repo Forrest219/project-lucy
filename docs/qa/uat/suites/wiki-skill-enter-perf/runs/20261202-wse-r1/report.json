@@ -1,0 +1,248 @@
+{
+  "suite": "UAT-SUITE-WIKI-SKILL-ENTER-PERF",
+  "runId": "20261202-wse-r1",
+  "web": "http://127.0.0.1:55176",
+  "gitSha": "367827b86aa8b39adcf6c6629e4204f99371879c",
+  "gitDirty": true,
+  "scale": {
+    "wikiCount": 502,
+    "skillCount": 127
+  },
+  "WSE01": {
+    "ready": {
+      "n": 5,
+      "min": 27,
+      "max": 28,
+      "avg": 27,
+      "p50": 27,
+      "p90": 27
+    },
+    "samples": [
+      28,
+      27,
+      27,
+      27,
+      27
+    ]
+  },
+  "WSE02": {
+    "mode": "A-zero-requests",
+    "windows": [
+      {
+        "requestCount": 0,
+        "responseCount": 0,
+        "maxWallMs": 0
+      },
+      {
+        "requestCount": 0,
+        "responseCount": 0,
+        "maxWallMs": 0
+      },
+      {
+        "requestCount": 0,
+        "responseCount": 0,
+        "maxWallMs": 0
+      },
+      {
+        "requestCount": 0,
+        "responseCount": 0,
+        "maxWallMs": 0
+      },
+      {
+        "requestCount": 0,
+        "responseCount": 0,
+        "maxWallMs": 0
+      }
+    ]
+  },
+  "WSE03": {
+    "ready": {
+      "n": 5,
+      "min": 21,
+      "max": 36,
+      "avg": 27,
+      "p50": 24,
+      "p90": 31
+    },
+    "samples": [
+      36,
+      21,
+      24,
+      23,
+      31
+    ]
+  },
+  "WSE04": {
+    "mode": "A-zero-requests",
+    "windows": [
+      {
+        "requestCount": 0,
+        "responseCount": 0,
+        "maxWallMs": 0
+      },
+      {
+        "requestCount": 0,
+        "responseCount": 0,
+        "maxWallMs": 0
+      },
+      {
+        "requestCount": 0,
+        "responseCount": 0,
+        "maxWallMs": 0
+      },
+      {
+        "requestCount": 0,
+        "responseCount": 0,
+        "maxWallMs": 0
+      },
+      {
+        "requestCount": 0,
+        "responseCount": 0,
+        "maxWallMs": 0
+      }
+    ]
+  },
+  "WSE05": {
+    "api": {
+      "n": 5,
+      "min": 56,
+      "max": 138,
+      "avg": 84,
+      "p50": 77,
+      "p90": 77
+    },
+    "ready": {
+      "n": 5,
+      "min": 110,
+      "max": 247,
+      "avg": 146,
+      "p50": 123,
+      "p90": 130
+    },
+    "apiSamples": [
+      73,
+      77,
+      138,
+      77,
+      56
+    ],
+    "readySamples": [
+      110,
+      123,
+      247,
+      121,
+      130
+    ]
+  },
+  "WSE06": {
+    "api": {
+      "n": 5,
+      "min": 372,
+      "max": 1146,
+      "avg": 583,
+      "p50": 440,
+      "p90": 532
+    },
+    "ready": {
+      "n": 5,
+      "min": 561,
+      "max": 1255,
+      "avg": 805,
+      "p50": 639,
+      "p90": 990
+    },
+    "apiSamples": [
+      427,
+      1146,
+      440,
+      532,
+      372
+    ],
+    "readySamples": [
+      990,
+      582,
+      1255,
+      561,
+      639
+    ]
+  },
+  "WSE07": {
+    "unitFullExit": 0,
+    "mentions0160": false
+  },
+  "WSE08": {
+    "anchors": "webui/server/skills/loader.ts:15:// REQ-0160 — the listing cache aligns with the frontend `staleTime: 60_000`\nwebui/server/skills/loader.ts:18:const CACHE_TTL_MS = 60_000;\nwebui/server/wiki.ts:910:const WIKI_SUMMARIES_CACHE_TTL_MS = 60_000;\nwebui/src/pages/skills/SkillList.tsx:426:  const summariesQuery = useQuery({ queryKey: queryKeys.skills, queryFn: fetchSkillSummaries, staleTime: 60_000 });\nwebui/src/pages/WikiEditor.tsx:136:    staleTime: 60_000\n",
+    "infinity": ""
+  },
+  "WSE09": {
+    "seenInList": true,
+    "createStatus": 201
+  },
+  "WSE10": {
+    "healthCodes": [
+      200,
+      200,
+      200
+    ],
+    "dockerStatus": "Up 2 minutes (healthy)",
+    "conc": [
+      {
+        "kind": "wiki",
+        "status": 200,
+        "wallMs": 1106
+      },
+      {
+        "kind": "wiki",
+        "status": 200,
+        "wallMs": 1109
+      },
+      {
+        "kind": "wiki",
+        "status": 200,
+        "wallMs": 1110
+      },
+      {
+        "kind": "wiki",
+        "status": 200,
+        "wallMs": 1109
+      },
+      {
+        "kind": "wiki",
+        "status": 200,
+        "wallMs": 1106
+      },
+      {
+        "kind": "skills",
+        "status": 200,
+        "wallMs": 592
+      },
+      {
+        "kind": "skills",
+        "status": 200,
+        "wallMs": 592
+      },
+      {
+        "kind": "skills",
+        "status": 200,
+        "wallMs": 593
+      },
+      {
+        "kind": "skills",
+        "status": 200,
+        "wallMs": 593
+      },
+      {
+        "kind": "skills",
+        "status": 200,
+        "wallMs": 592
+      }
+    ]
+  },
+  "WSE11": {
+    "sessionOk": true,
+    "mcpQueryOk": true,
+    "mcpReadOk": true
+  },
+  "verdict": "PASS",
+  "failCases": []
+}

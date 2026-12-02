@@ -26,10 +26,11 @@
       ]
     },
     "src/pages/admin/Audit.tsx": {
-      "triggers": 2,
+      "triggers": 3,
       "surfaces": [
         { "id": "audit-export-current", "label": "审计：导出", "route": "/admin/audit", "coverage": "click", "case": "UAT-BTN-05" },
-        { "id": "audit-export-pack", "label": "审计：导出审计证据包", "route": "/admin/audit", "coverage": "click", "case": "UAT-BTN-06" }
+        { "id": "audit-export-pack", "label": "审计：导出审计证据包", "route": "/admin/audit", "coverage": "click", "case": "UAT-BTN-06" },
+        { "id": "audit-export-pack-complete", "label": "审计：正式完整导出", "route": "/admin/audit", "coverage": "not-run", "reason": "REQ-0127 complete 导出入口已在源码；点击验收不在本提交" }
       ]
     },
     "src/pages/admin/AuditReconciliation.tsx": {

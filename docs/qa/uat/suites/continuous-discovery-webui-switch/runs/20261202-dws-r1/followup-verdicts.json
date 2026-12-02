@@ -1,0 +1,79 @@
+{
+  "LTP-01": {
+    "snapReady": true,
+    "snapApi": [
+      {
+        "apiMs": 35,
+        "servedFrom": "snapshot",
+        "status": "ok"
+      },
+      {
+        "apiMs": 26,
+        "servedFrom": "snapshot",
+        "status": "ok"
+      },
+      {
+        "apiMs": 22,
+        "servedFrom": "snapshot",
+        "status": "ok"
+      },
+      {
+        "apiMs": 22,
+        "servedFrom": "snapshot",
+        "status": "ok"
+      },
+      {
+        "apiMs": 21,
+        "servedFrom": "snapshot",
+        "status": "ok"
+      }
+    ],
+    "snapApiP50": 22,
+    "fromSnapshot": 5,
+    "result": "PASS"
+  },
+  "LTP-02": {
+    "memApi": [
+      {
+        "apiMs": 23,
+        "servedFrom": "memory_cache"
+      },
+      {
+        "apiMs": 29,
+        "servedFrom": "memory_cache"
+      },
+      {
+        "apiMs": 23,
+        "servedFrom": "memory_cache"
+      },
+      {
+        "apiMs": 25,
+        "servedFrom": "memory_cache"
+      },
+      {
+        "apiMs": 22,
+        "servedFrom": "memory_cache"
+      }
+    ],
+    "memApiP50": 23,
+    "allMemory": true,
+    "result": "PASS"
+  },
+  "DWS-10": {
+    "moreCount": 1,
+    "menuVisible": 0,
+    "maintainCount": 9,
+    "maintainHref": "/connections/enabled-tables?connection=slow-mysql&schema=slow_gauge",
+    "result": "PASS"
+  },
+  "LTP-07": {
+    "panel": "读取中...",
+    "loadingGone": false,
+    "hasReason": false,
+    "result": "FAIL"
+  },
+  "MCP": {
+    "note": "Compat token unauthorized on :57881; Cursor user-lucy-demo lucy_catalog succeeded earlier in session — attach separately",
+    "result": "PENDING"
+  }
+}

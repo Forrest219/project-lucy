@@ -6,6 +6,7 @@
  *   webui/docs/00-product-terminology-standard.md (行权限：全部行 / 等于 / 属于).
  * Presentation revision: docs/specs/lucy-20261030-row-policy-view-presentation-spec.md
  *   §5.4 (本页传入的可选 prop), D9 / D10.
+ * Phase 0 UX: docs/specs/lucy-20261128-row-policy-config-ux-phase0-spec.md (A／B).
  *
  * Why this component exists instead of reusing `lib/row-grant-preview.ts`:
  * that formatter flattens the predicates into one ` AND ` string and truncates at
@@ -25,6 +26,11 @@
  *   children             undefined（默认）= 没有中间插槽
  *   collapseUniformAllRows false（默认）= Agent 不折叠，逐个平铺
  *   predicateLayout      "inline"（默认）= 今天的单行；"stacked" = 一支一块
+ *
+ * Phase 0 extras (also optional, defaults preserve prior behaviour):
+ *
+ *   thisRoleHasRowConditions  undefined = 不展示「本角色条件」区（视图页）
+ *   hideAllRowAgents          false = 不隐藏全部行 Agent（角色编辑页）
  */
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -33,6 +39,14 @@ export interface RowPolicyDnfPredicate {
   field: string;
   op: "eq" | "in";
   value?: string | number | boolean;
+  values?: Array<string | number | boolean>;
+}
+
+/** Inline draft predicates from Role editor (value may be string | string[]). */
+export interface RowPolicyThisRolePredicate {
+  field: string;
+  op: "eq" | "in";
+  value?: string | number | boolean | string[];
   values?: Array<string | number | boolean>;
 }
 
@@ -82,7 +96,8 @@ export interface RowPolicyDnfPreviewProps {
   /**
    * Collapse the Agent list into ONE uniform sentence when every Agent's final
    * rows are `all`. The per-Agent rows still render after 「展开」. Default
-   * `false` keeps today's flat list.
+   * `false` keeps today's flat list. Ignored when `hideAllRowAgents` is true
+   * (Phase 0 B takes precedence).
    */
   collapseUniformAllRows?: boolean;
   /**
@@ -107,6 +122,20 @@ export interface RowPolicyDnfPreviewProps {
    * left-subject / right-conclusion grid (Spec §5.5).
    */
   subjectRowLayout?: "stack" | "columns";
+  /**
+   * Phase 0 A — when defined (boolean), show 「本角色对该表的行条件」.
+   * Role editor always passes this; the view page omits it.
+   */
+  thisRoleHasRowConditions?: boolean;
+  /** Phase 0 A — template name bound on this Role for the table. */
+  thisRoleTemplateName?: string;
+  /** Phase 0 A — inline predicates drafted on this Role for the table. */
+  thisRoleInlinePredicates?: RowPolicyThisRolePredicate[];
+  /**
+   * Phase 0 B — hide Agents whose finalRows are `all` until the operator
+   * expands them. Row policy view enables this; role editor leaves default.
+   */
+  hideAllRowAgents?: boolean;
 }
 
 function formatValue(value: unknown): string {
@@ -121,6 +150,22 @@ export function formatDnfPredicate(predicate: RowPolicyDnfPredicate): string {
     return `${field} 等于 ${formatValue(predicate.value)}`;
   }
   const values = Array.isArray(predicate.values) ? predicate.values : [];
+  return `${field} 属于 ${values.map((value) => formatValue(value)).join("、")}`;
+}
+
+function formatThisRolePredicate(predicate: RowPolicyThisRolePredicate): string {
+  const field = predicate.field;
+  if (predicate.op === "eq") {
+    const raw = Array.isArray(predicate.value) ? predicate.value[0] : predicate.value;
+    return `${field} 等于 ${formatValue(raw)}`;
+  }
+  const values = Array.isArray(predicate.values)
+    ? predicate.values
+    : Array.isArray(predicate.value)
+      ? predicate.value
+      : predicate.value !== undefined
+        ? [predicate.value]
+        : [];
   return `${field} 属于 ${values.map((value) => formatValue(value)).join("、")}`;
 }
 
@@ -186,6 +231,65 @@ function DnfGrantBody({
 export const ROW_POLICY_PREVIEW_BOUNDARY =
   "同一张表上，多个角色的行授权取并集，并集可能比任意单个角色更宽；个人行限制在其上再收窄。";
 
+/** Phase 0 A — union widened to all-rows while this Role still has conditions. */
+export const ROW_POLICY_UNION_WIDENED_WARNING =
+  "本角色配置了行条件；下列角色并集因存在全部行角色而放宽为全部行。仅绑定本角色的 Agent 仍按本角色条件生效。";
+
+function AgentRowItem({
+  row,
+  predicateLayout,
+  subjectRowLayout
+}: {
+  row: RowPolicyDnfAgentRow;
+  predicateLayout: "inline" | "stacked";
+  subjectRowLayout: "stack" | "columns";
+}) {
+  return (
+    <li key={row.agentId} className="grid gap-1" data-testid={`row-policy-dnf-agent-${row.agentId}`}>
+      {subjectRowLayout === "columns" ? (
+        <div
+          className="grid grid-cols-[minmax(7rem,11rem)_minmax(0,1fr)] items-start gap-x-3 gap-y-1"
+          data-testid="row-policy-view-subject-row"
+        >
+          <p className="text-sm notranslate" translate="no">
+            {row.agentId}
+          </p>
+          <div className="grid gap-1">
+            {row.summaryHref ? (
+              <Link className="justify-self-start text-xs underline" to={row.summaryHref}>
+                授权摘要
+              </Link>
+            ) : null}
+            <DnfGrantBody
+              grant={row.finalRows}
+              testId={`row-policy-dnf-agent-${row.agentId}-rows`}
+              layout={predicateLayout}
+            />
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-xs text-fg-muted notranslate" translate="no">
+              {row.agentId}
+            </p>
+            {row.summaryHref ? (
+              <Link className="text-xs underline" to={row.summaryHref}>
+                授权摘要
+              </Link>
+            ) : null}
+          </div>
+          <DnfGrantBody
+            grant={row.finalRows}
+            testId={`row-policy-dnf-agent-${row.agentId}-rows`}
+            layout={predicateLayout}
+          />
+        </>
+      )}
+    </li>
+  );
+}
+
 export function RowPolicyDnfPreview({
   effectiveRowGrant,
   roleIds,
@@ -198,18 +302,48 @@ export function RowPolicyDnfPreview({
   predicateLayout = "inline",
   unionHeading = "最终行约束（角色并集）",
   agentsHeading = "最终行约束（与个人行限制相交）",
-  subjectRowLayout = "stack"
+  subjectRowLayout = "stack",
+  thisRoleHasRowConditions,
+  thisRoleTemplateName,
+  thisRoleInlinePredicates,
+  hideAllRowAgents = false
 }: RowPolicyDnfPreviewProps) {
   const [agentsExpanded, setAgentsExpanded] = useState(false);
+  const [showAllRowAgents, setShowAllRowAgents] = useState(false);
   const hasReason = Boolean(unavailableReason);
+  const showThisRoleSection = thisRoleHasRowConditions !== undefined;
+  const thisRoleHasConditions = Boolean(thisRoleHasRowConditions);
+  const showUnionWidenedWarning =
+    showThisRoleSection &&
+    thisRoleHasConditions &&
+    !hasReason &&
+    effectiveRowGrant?.kind === "all";
+
+  const allRowAgents = finalRowsByAgent.filter((row) => row.finalRows?.kind === "all");
+  const restrictedAgents = finalRowsByAgent.filter((row) => row.finalRows?.kind !== "all");
   /**
-   * 只有「每个 Agent 的最终行约束都是 all」且至少有一个 Agent 时才折叠。
-   * 其余情况（scoped、null、Agent 为空）一律逐个平铺。
+   * 全体都是全部行：保留既有统一句（collapseUniformAllRows）。
+   * 混排：Phase 0 B 默认隐藏全部行 Agent，只突出受限行。
    */
   const uniformAllRows =
     collapseUniformAllRows &&
     finalRowsByAgent.length > 0 &&
     finalRowsByAgent.every((row) => row.finalRows?.kind === "all");
+  const hideMixedAllRowAgents = hideAllRowAgents && !uniformAllRows;
+  const hiddenAllRowCount =
+    hideMixedAllRowAgents && !showAllRowAgents ? allRowAgents.length : 0;
+
+  const agentsToRender = uniformAllRows
+    ? agentsExpanded
+      ? finalRowsByAgent
+      : []
+    : hideMixedAllRowAgents
+      ? showAllRowAgents
+        ? finalRowsByAgent
+        : restrictedAgents
+      : finalRowsByAgent;
+
+  const inlinePredicates = thisRoleInlinePredicates ?? [];
 
   const boundary = (
     <p className="text-xs text-fg-muted" data-testid="row-policy-dnf-boundary">
@@ -224,6 +358,41 @@ export function RowPolicyDnfPreview({
       {hasReason ? (
         <p className="text-sm text-warning-strong" role="status" data-testid="row-policy-dnf-unavailable">
           {unavailableReason}
+        </p>
+      ) : null}
+
+      {showThisRoleSection ? (
+        <section className="grid gap-1" data-testid="row-policy-dnf-this-role-section">
+          <h2 className="pl-panel-title text-base">本角色对该表的行条件</h2>
+          {thisRoleTemplateName ? (
+            <p className="text-sm notranslate" translate="no" data-testid="row-policy-dnf-this-role-template">
+              模板：{thisRoleTemplateName}
+            </p>
+          ) : null}
+          {inlinePredicates.length > 0 ? (
+            <ul className="grid gap-1" data-testid="row-policy-dnf-this-role-predicates">
+              {inlinePredicates.map((predicate, index) => (
+                <li key={index} className="text-sm notranslate" translate="no">
+                  {formatThisRolePredicate(predicate)}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {!thisRoleHasConditions ? (
+            <p className="text-sm text-fg-muted" data-testid="row-policy-dnf-this-role-all">
+              全部行（本角色未加行条件）
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+
+      {showUnionWidenedWarning ? (
+        <p
+          className="text-sm text-warning-strong"
+          role="status"
+          data-testid="row-policy-dnf-union-widened"
+        >
+          {ROW_POLICY_UNION_WIDENED_WARNING}
         </p>
       ) : null}
 
@@ -274,58 +443,51 @@ export function RowPolicyDnfPreview({
               </button>
             </div>
           ) : null}
-          {uniformAllRows && !agentsExpanded ? null : (
+          {hiddenAllRowCount > 0 ? (
+            <div className="grid gap-1">
+              <p
+                className="text-sm text-fg-muted notranslate"
+                translate="no"
+                data-testid="row-policy-dnf-agents-hidden"
+              >
+                已隐藏 {hiddenAllRowCount} 个最终行为全部行的 Agent
+              </p>
+              <button
+                type="button"
+                className="justify-self-start text-xs underline notranslate"
+                translate="no"
+                data-testid="row-policy-dnf-agents-show-all-rows"
+                aria-expanded={showAllRowAgents}
+                onClick={() => setShowAllRowAgents(true)}
+              >
+                显示全部行 Agent
+              </button>
+            </div>
+          ) : null}
+          {showAllRowAgents && hideAllRowAgents && allRowAgents.length > 0 ? (
+            <button
+              type="button"
+              className="justify-self-start text-xs underline notranslate"
+              translate="no"
+              data-testid="row-policy-dnf-agents-hide-all-rows"
+              aria-expanded={showAllRowAgents}
+              onClick={() => setShowAllRowAgents(false)}
+            >
+              隐藏全部行 Agent
+            </button>
+          ) : null}
+          {agentsToRender.length > 0 ? (
             <ul className="grid gap-2">
-              {finalRowsByAgent.map((row) => (
-                <li
+              {agentsToRender.map((row) => (
+                <AgentRowItem
                   key={row.agentId}
-                  className="grid gap-1"
-                  data-testid={`row-policy-dnf-agent-${row.agentId}`}
-                >
-                  {subjectRowLayout === "columns" ? (
-                    <div
-                      className="grid grid-cols-[minmax(7rem,11rem)_minmax(0,1fr)] items-start gap-x-3 gap-y-1"
-                      data-testid="row-policy-view-subject-row"
-                    >
-                      <p className="text-sm notranslate" translate="no">
-                        {row.agentId}
-                      </p>
-                      <div className="grid gap-1">
-                        {row.summaryHref ? (
-                          <Link className="justify-self-start text-xs underline" to={row.summaryHref}>
-                            授权摘要
-                          </Link>
-                        ) : null}
-                        <DnfGrantBody
-                          grant={row.finalRows}
-                          testId={`row-policy-dnf-agent-${row.agentId}-rows`}
-                          layout={predicateLayout}
-                        />
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-xs text-fg-muted notranslate" translate="no">
-                          {row.agentId}
-                        </p>
-                        {row.summaryHref ? (
-                          <Link className="text-xs underline" to={row.summaryHref}>
-                            授权摘要
-                          </Link>
-                        ) : null}
-                      </div>
-                      <DnfGrantBody
-                        grant={row.finalRows}
-                        testId={`row-policy-dnf-agent-${row.agentId}-rows`}
-                        layout={predicateLayout}
-                      />
-                    </>
-                  )}
-                </li>
+                  row={row}
+                  predicateLayout={predicateLayout}
+                  subjectRowLayout={subjectRowLayout}
+                />
               ))}
             </ul>
-          )}
+          ) : null}
         </section>
       ) : null}
 

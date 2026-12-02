@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { readFileSync } from "node:fs";
+import { loadAggregatedCss } from "./css";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -39,8 +40,6 @@ const connection: ConnectionInfo = {
   schemas: ["dataforai"],
   enabledTables: ["dataforai.superstore_orders"]
 };
-
-const appCssPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../app/app.css");
 
 function modalBackdropRule(css: string): string {
   const match = css.match(/\.pl-modal-backdrop\s*\{[^}]*\}/);
@@ -87,7 +86,7 @@ describe("EditConnectionDialog", () => {
     expect(dialog.className).not.toMatch(/pl-drawer-root|pl-drawer-backdrop|(^|\s)pl-drawer(\s|$)/);
     expect(document.querySelector(".pl-drawer-root")).toBeNull();
 
-    const rule = modalBackdropRule(readFileSync(appCssPath, "utf8"));
+    const rule = modalBackdropRule(loadAggregatedCss());
     for (const token of ["fixed", "inset-0", "flex", "items-center", "justify-center"]) {
       expect(rule).toContain(token);
     }

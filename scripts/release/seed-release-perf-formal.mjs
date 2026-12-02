@@ -17,7 +17,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const CHECKOUT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const FORMAL_ROOT = path.join(CHECKOUT_ROOT, "inbox", "perf-baselines", "formal");
+/** P1-87／REQ-030-108 Q2：正式锚点受 git 跟踪（小文件 only）。 */
+const FORMAL_ROOT = path.join(CHECKOUT_ROOT, "docs", "qa", "perf-baselines", "formal");
 
 const SECRET_PATTERNS = [
   /Bearer\s+[A-Za-z0-9._\-+=/]{16,}/i,

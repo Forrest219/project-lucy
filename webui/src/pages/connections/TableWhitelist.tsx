@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { apiGet, apiPost, apiPut } from "../../lib/apiClient";
+import { apiPost, apiPut } from "../../lib/apiClient";
 import { copyTextWithToast } from "../../lib/clipboard";
 import { queryKeys } from "../../lib/queryKeys";
 import type {
@@ -14,7 +14,10 @@ import type {
 } from "../../lib/types";
 import { DiffViewer } from "../../components/DiffViewer";
 import { PageHeader } from "../../components/PageHeader";
-import { sourcesQueryOptions } from "../../lib/displayQueryOptions";
+import { DisplayDegradedNotice, displayRefreshing } from "../../components/DisplayDegradedNotice";
+import { DISPLAY_REGION_PATHS, sourcesQueryOptions } from "../../lib/displayQueryOptions";
+import { connectionTablesQueryOptions, connectionsQueryOptions } from "../../lib/connectionQueries";
+import { useDisplayInfo } from "../../lib/displayState";
 import {
   canonicalEnabledTables,
   enabledNameMatchesRow,
@@ -96,6 +99,8 @@ type EnabledTablesWrite = {
   runtimeAck?: boolean;
   policyRuntimeAck?: boolean;
   policyRuntimeIssues?: Array<{ agentId?: string; reason?: string }>;
+  /** REQ-0162：配置已写入但执行层尚未加载。 */
+  executionRuntimePending?: boolean;
 };
 
 function summarizePolicyRuntimeIssues(
@@ -279,21 +284,21 @@ export function TableWhitelist() {
   const [groupPage, setGroupPage] = useState(0);
   const [invalidPage, setInvalidPage] = useState(0);
 
-  const connectionsQuery = useQuery({
-    queryKey: queryKeys.connections,
-    queryFn: () => apiGet<{ connections: ConnectionInfo[] }>("/api/connections")
-  });
+  const connectionsQuery = useQuery(connectionsQueryOptions());
   const connections = connectionsQuery.data?.connections ?? [];
 
   const sourcesQuery = useQuery({
     ...sourcesQueryOptions()
   });
+  // P1-75 X5: under stale／pending sources the page keeps P1-80's three-state honesty —
+  // dangerous actions (移出无效启用) stay unreachable until a fresh read.
+  const sourcesDegraded = useDisplayInfo([DISPLAY_REGION_PATHS.sources]);
+  const sourcesUnsettled = sourcesDegraded?.state === "stale" || sourcesDegraded?.state === "pending";
 
   const tablesQueries = useQueries({
+    // REQ-0158：仍对全部连接 enabled:true；连接筛选保持纯前端过滤，不缩减请求集合。
     queries: connections.map((c) => ({
-      queryKey: queryKeys.connectionTables(c.id),
-      queryFn: () =>
-        apiGet<ConnectionTablesResponse>(`/api/connections/${encodeURIComponent(c.id)}/tables`),
+      ...connectionTablesQueryOptions(c.id),
       enabled: true
     }))
   });
@@ -501,8 +506,8 @@ export function TableWhitelist() {
   }, [connectionFilteredRows, search, schemaFilter]);
 
   const tablesListNotReady = useMemo(
-    () => connectionFilteredRows.some(({ tablesLoadState }) => tablesLoadState !== "ready"),
-    [connectionFilteredRows]
+    () => sourcesUnsettled || connectionFilteredRows.some(({ tablesLoadState }) => tablesLoadState !== "ready"),
+    [connectionFilteredRows, sourcesUnsettled]
   );
 
   const showFocusedMissingManifest =
@@ -825,6 +830,7 @@ export function TableWhitelist() {
         (sum, r) => sum + (r.write.warnings?.length ?? 0),
         0
       );
+      const executionPending = results.some((r) => r.write.executionRuntimePending === true);
       if (warningCount > 0) {
         toast.success(
           `启用表范围已保存；仍有 ${warningCount} 张无效启用，可在本页移出。`
@@ -832,6 +838,10 @@ export function TableWhitelist() {
         setStatusMessage(
           `启用表范围已保存；仍有 ${warningCount} 张无效启用（本地无 Manifest），可使用「移出无效启用」清理。`
         );
+        setStatusTone("warning");
+      } else if (executionPending) {
+        toast.success("启用表范围已保存；执行层仍在同步，请稍后重试问数或刷新本地目录。");
+        setStatusMessage("启用表范围已保存；执行层同步中（executionRuntimePending）。");
         setStatusTone("warning");
       } else {
         toast.success("启用表范围已保存");
@@ -865,6 +875,14 @@ export function TableWhitelist() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.sources });
     },
     onError: (err) => {
+      const code =
+        err && typeof err === "object" && "code" in err
+          ? String((err as { code: unknown }).code)
+          : "";
+      if (code === "CONFIG_WRITE_BUSY") {
+        toast.error("配置写入较多，请稍后重试。");
+        return;
+      }
       toast.error(`保存失败：${err instanceof Error ? err.message : "未知错误"}`);
     }
   });
@@ -882,6 +900,15 @@ export function TableWhitelist() {
         description="配置各连接进入语义层的表范围，并审阅保存前变更。"
       />
 
+      <DisplayDegradedNotice
+        paths={[DISPLAY_REGION_PATHS.sources]}
+        queryKeys={[queryKeys.sources]}
+        onRefresh={() => sourcesQuery.refetch()}
+        refreshing={displayRefreshing(sourcesQuery)}
+        pendingText="正在读取表清单…"
+        testId="whitelist-display-degraded-notice"
+      />
+
       <section className="pl-panel">
         {connections.length === 0 && (
           <p className="text-sm text-fg-muted" data-testid="enabled-tables-empty">
@@ -896,7 +923,7 @@ export function TableWhitelist() {
                 <span>搜索</span>
                 <input
                   className="pl-input pl-whitelist-search-input"
-                  placeholder="搜索表名/描述..."
+                  placeholder="搜索表名/描述…"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />

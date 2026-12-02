@@ -1,0 +1,74 @@
+[
+  {
+    "at": 1796122305104,
+    "url": "/api/admin/roles/rsr_role_edited",
+    "status": 200,
+    "timing": "total;dur=1089.7, builds;desc=0"
+  },
+  {
+    "at": 1796122305750,
+    "url": "/api/admin/roles/preview-row-policy",
+    "status": 200,
+    "timing": "total;dur=639.5, builds;desc=0"
+  },
+  {
+    "at": 1796122308055,
+    "url": "/api/admin/roles/preview-row-policy",
+    "status": 200,
+    "timing": "total;dur=1179.2, builds;desc=0"
+  },
+  {
+    "at": 1796122327562,
+    "url": "/api/admin/roles/rsr_role_edited",
+    "status": 200,
+    "timing": "total;dur=1211.9, builds;desc=0"
+  },
+  {
+    "at": 1796122328533,
+    "url": "/api/admin/roles/preview-row-policy",
+    "status": 200,
+    "timing": "total;dur=968.2, builds;desc=0"
+  },
+  {
+    "at": 1796122329992,
+    "url": "/api/admin/roles/preview-row-policy",
+    "status": 200,
+    "timing": "total;dur=763.7, builds;desc=0"
+  },
+  {
+    "at": 1796122330810,
+    "url": "/api/admin/roles/rsr_role_edited",
+    "status": 200,
+    "timing": "total;dur=1027.7, builds;desc=0"
+  },
+  {
+    "at": 1796122337185,
+    "url": "/api/admin/roles/rsr_role_edited",
+    "status": 200,
+    "timing": "total;dur=6141.6, builds;desc=0"
+  },
+  {
+    "at": 1796122340382,
+    "url": "/api/admin/roles/rsr_role_edited",
+    "status": 200,
+    "timing": "total;dur=3038.6, builds;desc=0"
+  },
+  {
+    "at": 1796122349382,
+    "url": "/api/admin/roles/rsr_role_edited",
+    "status": 200,
+    "timing": "total;dur=1224.8, builds;desc=0"
+  },
+  {
+    "at": 1796122350036,
+    "url": "/api/admin/roles/preview-row-policy",
+    "status": 200,
+    "timing": "total;dur=648.3, builds;desc=0"
+  },
+  {
+    "at": 1796122352028,
+    "url": "/api/admin/roles/preview-row-policy",
+    "status": 200,
+    "timing": "total;dur=999.4, builds;desc=0"
+  }
+]

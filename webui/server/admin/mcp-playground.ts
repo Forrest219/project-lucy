@@ -154,7 +154,7 @@ export function registerMcpPlaygroundRoutes(app: FastifyInstance) {
     if (!endpoint || typeof endpoint !== "string") {
       return reply.code(503).send({
         ok: false,
-        error: { code: "unavailable", message: "本机 MCP Endpoint 不可用" }
+        error: { code: "MCP_ENDPOINT_UNAVAILABLE", message: "本机 MCP Endpoint 不可用" }
       });
     }
     let parsed: URL;
@@ -163,7 +163,7 @@ export function registerMcpPlaygroundRoutes(app: FastifyInstance) {
     } catch {
       return reply.code(503).send({
         ok: false,
-        error: { code: "unavailable", message: "MCP Endpoint 无效" }
+        error: { code: "MCP_ENDPOINT_UNAVAILABLE", message: "MCP Endpoint 无效" }
       });
     }
     if (!["127.0.0.1", "localhost", "::1"].includes(parsed.hostname)) {

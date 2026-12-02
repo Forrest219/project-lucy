@@ -6,15 +6,15 @@ import { fileURLToPath } from "node:url";
 import Fastify, { type FastifyError, type FastifyReply, type FastifyRequest } from "fastify";
 import { parse, parseDocument } from "yaml";
 import { buildProxy, getDataQaInstructionsStatus } from "./proxy/mcp-proxy.js";
+import { setWebUiListeningForPolicy } from "./proxy/policy-warmup.js";
 import { serveStaticAsset } from "./static-assets";
 import { addTiming, registerEntryPerformanceTiming, withRequestTiming } from "./entry-performance-timing";
 import { displayGenerations, onDisplayGenerationChange, withDisplayWriteBarrier } from "./display-generation";
 import { withKtxYamlWriteLock } from "./ktx-yaml-write-lock";
 import { parseProbePurpose, ProbeScheduler, type ProbeTiming } from "./background-probes";
+import { automaticProbeFallback, displayBudgetFor, rememberProbeResult, replyIfDegradedRead } from "./display-http";
 import {
-  createDisplayRequestBudget,
   getDisplaySnapshot,
-  displayBusySummary,
   prewarmDisplaySnapshots,
   registerDisplayPrewarmer,
   ensureDisplayReconciler,
@@ -29,7 +29,10 @@ function makeDiff(oldText: string, newText: string): string {
 import {
   enabledTableError,
   patchConnectionEnabledTablesYaml,
+  releaseEnabledTablesWrite,
   scannedTableCatalog,
+  scannedTableCatalogCached,
+  tryAcquireEnabledTablesWrite,
   validateEnabledTables,
   type EnabledTableWarning
 } from "./enabled-tables";
@@ -113,6 +116,19 @@ import {
   writeSourceYamlImport
 } from "./semantic-layer";
 import {
+  planSchemaManifestAppend,
+  writeSchemaManifestAppend
+} from "./schema-manifest-append";
+import {
+  listPerTableOverlays,
+  previewPerTableOverlayDelete,
+  deletePerTableOverlay,
+  OverlayNotFoundError,
+  OverlayDeleteForbiddenError,
+  OverlayBusinessEnrichmentProtectedError
+} from "./semantic-overlay-lifecycle";
+import { assertAllowedKeys } from "./request-body";
+import {
   createTableYamlVersionSnapshot,
   listTableYamlVersions,
   previewTableYamlVersionRestore,
@@ -126,6 +142,7 @@ import {
   deleteWikiDirectory,
   listWiki,
   listWikiDirectories,
+  getWikiSummariesCached,
   listWikiVersions,
   moveWiki,
   previewWikiDirectoryRename,
@@ -147,9 +164,11 @@ import {
 import { FRONTMATTER_ENGINE_FORBIDDEN } from "./markdown-frontmatter";
 import {
   readHelpDiagram,
+  readHelpGuideAsset,
   readHelpHandbook,
   searchHelpHandbook
 } from "./help.js";
+import { registerResponseCompression } from "./response-compression.js";
 import { registerAgentRoutes } from "./admin/agents.js";
 import { registerRoleRoutes } from "./admin/roles.js";
 import { registerTokenRoutes } from "./admin/tokens.js";
@@ -163,13 +182,15 @@ import {
   productionPrimaryStatusPort
 } from "./admin/reconciliation-ports.js";
 import { registerRowPolicyRoutes } from "./admin/row-policy-routes.js";
+import { registerRowPolicySetupWizardRoutes } from "./admin/row-policy-setup-wizard.js";
 // Lucy v0.25 / L25-14 R1 — 行策略模板与按表反查（P1-1）。
 import { registerRowPolicyTemplateRoutes } from "./admin/routes/row-policy.js";
 // Lucy v0.25 / L25-01 — Agent 与角色授权摘要（P1-2）。
 import { registerAuthorizationSummaryRoutes } from "./admin/routes/authorization-summary.js";
 // Lucy v0.25 / L25-08 — 访问关系图（P1-3）。
 import { registerAccessMapRoutes } from "./admin/routes/access-map.js";
-import { registerAccessWriteStatusRoutes } from "./admin/access-write-status.js";
+import { beginGovernanceListRead, endGovernanceListRead, noteGovernanceReadServed, registerAccessWriteStatusRoutes } from "./admin/access-write-status.js";
+import { registerCausalDiagnosticsRoutes } from "./admin/causal-diagnostics-routes.js";
 // Lucy v0.25 / L25-10 — Hive 直连的配置面（P1-4，仅编译侧）。
 import { registerHiveConnectionRoutes } from "./admin/routes/hive.js";
 import { warmAuditDatabases } from "./admin/audit-warmup.js";
@@ -220,6 +241,7 @@ import { registerAuthRoutes, registerAdminAccountRoutes } from "./auth/routes.js
 import { buildAdminOpenApiDocument } from "./admin/openapi-document.js";
 import { registerOidcRoutes } from "./auth/oidc-routes.js";
 import { registerBrandingRoutes } from "./branding.js";
+import { classifyPublicEntrySurface, publicEntryHeavyWorkCounters, runAsPublicEntry } from "./public-entry-surface.js";
 import { actorIdFromRequest, requireWebuiAuthHook } from "./auth/guard.js";
 import { ActorUnresolvedError, auditActorFields, trustedActorFromRequest } from "./security/request-actor.js";
 import { assertStartupPolicy, resolveCookieSecure } from "./auth/deployment-mode.js";
@@ -241,9 +263,12 @@ import { recoverInterruptedOperations } from "./security/ledger.js";
 import { AUDIT_PROJECTOR_NAME, createProjectionScheduler, readTargetCursor, registerProjectionTrigger } from "./security/projector.js";
 import { bindInferredTurnMaintainer, createInferredTurnMaintainer, isInferredMaintainerPaused, stopInferredTurnMaintainer } from "./admin/inferred-turn-maintainer.js";
 import { INFERRED_TURN_REBUILD_LOOKBACK_HOURS, rebuildInferredTurns } from "./proxy/audit.js";
-import { eventLoopDelaySnapshot } from "./runtime/event-loop-delay.js";
 import { isWebuiReady, markWebuiWarmupComplete } from "./runtime/readiness.js";
-import { getMcpExecutionCapacity } from "./runtime/mcp-execution-capacity.js";
+import { registerProbeFastPath } from "./runtime/probe-fast-path.js";
+import {
+  readHealthObservabilitySnapshot,
+  startHealthObservabilityRefresh
+} from "./runtime/health-observability.js";
 import { isSelfHealNotReady, selfHealSnapshot, startSelfHeal, stopSelfHeal } from "./runtime/self-heal.js";
 import {
   configureProcessDrainIpc,
@@ -291,9 +316,11 @@ import {
   readSemanticAssetRelease,
   readSemanticAssetReleases,
   recordManualReindex,
+  updateReleaseRecord,
   reconcilePublishWorkbenchAttempts,
   SemanticAssetValidationError,
   validateSemanticAssets,
+  assertQueryBindAckForSourceWrite,
   type SemanticAssetPublishRequest,
   type SemanticAssetReleaseListQuery,
   type SemanticAssetReleaseTrigger,
@@ -302,6 +329,9 @@ import {
 } from "./semantic-assets.js";
 import {
   readPublishPendingSnapshot,
+  readPublishBaseline,
+  readPublishBlob,
+  computePendingChanges,
   scanPublishContent,
   type PublishContentScan,
   type PublishPendingSnapshot
@@ -315,7 +345,9 @@ import {
 } from "./publish-impact.js";
 import { exportSemanticAssetPackage, recordSemanticAssetExport } from "./semantic-asset-export.js";
 import { recoverSemanticJournalsAtStartup, isRecoveryRequired } from "./semantic-recovery-journal.js";
-import { verifyAccessRecoveryOnStartup } from "./access-recovery.js";
+import { setInMemoryRecoveryRequiredSync, verifyAccessRecoveryOnStartup } from "./access-recovery.js";
+import { rebuildNarrowingGuardsFromAudit, reconcileInterruptedAccessWrite } from "./admin/access-config.js";
+import { markWebuiReadyForSupervisor } from "./runtime/authorization-write-liveness.js";
 import { registerSemanticBatchRoutes } from "./semantic-batch-routes.js";
 import { SEMANTIC_BATCH_LIMITS } from "./semantic-limits.js";
 import {
@@ -346,6 +378,87 @@ import {
   SemanticRestoreError,
   submitSemanticRestore
 } from "./semantic-release-restore.js";
+import {
+  settleSemanticExecution,
+  retrySemanticExecution
+} from "./semantic-execution-settle.js";
+import {
+  computeSemanticExecutionSets,
+  type SemanticExecutionFileText,
+  type SemanticExecutionSourceSets
+} from "./semantic-execution-defs.js";
+
+/**
+ * REQ-0148 — 手动「同步索引并生效」的确认集计算：before=基线 blob（或基线
+ * 证明缺失），after=当前盘面。只比较 semantic-layer 的独立源文件与 Schema
+ * Manifest；基线未初始化或 blob 缺失时按「无法证明前像」处理——为避免把
+ * 未经证明的口径差异静默当成无变化，此时对涉及源按定义变更对待（进入确认集，
+ * 由内部读回裁决）。不使用 changedSources 整表名单，也不用整文件哈希。
+ */
+async function computeManualReindexExecutionSets(
+  projectRoot: string
+): Promise<SemanticExecutionSourceSets> {
+  const [baseline, pendingSnapshot] = await Promise.all([
+    readPublishBaseline(projectRoot),
+    // REQ-0156 mandatory bypass: this pending read DECIDES the manual reindex
+    // execution set — the same strong-consistency defense line as the
+    // `confirmedPendingDigest` re-verification below. A hot-path cache hit
+    // must never decide a write.
+    readPublishPendingSnapshot(projectRoot, undefined, { bypassCache: true })
+  ]);
+  const pendingChanges = baseline
+    ? computePendingChanges(pendingSnapshot.currentFiles, baseline)
+    : [];
+  const semanticChanges = pendingChanges.filter(
+    (change) => change.kind === "semantic_overlay" || change.kind === "schema_manifest"
+  );
+  const paths = new Set(semanticChanges.map((change) => change.logicalPath));
+  if (paths.size === 0) {
+    return {
+      changed: [],
+      acceptedBySource: {},
+      described: [],
+      describedTotal: 0,
+      readbackTruncated: false
+    };
+  }
+  const contentPaths = await resolveContentPaths(projectRoot);
+  const before: SemanticExecutionFileText[] = [];
+  const after: SemanticExecutionFileText[] = [];
+  for (const logicalPath of [...paths].sort()) {
+    const baselineDigest = baseline?.files[logicalPath];
+    let beforeText: string | null = null;
+    let provable = baselineDigest !== undefined;
+    if (baselineDigest) {
+      const blob = await readPublishBlob(projectRoot, baselineDigest);
+      if (blob === null) provable = false;
+      else beforeText = blob.toString("utf8");
+    }
+    if (!provable) {
+      // 无法证明前像：把当前盘面视为定义有变，交给内部读回裁决。
+      beforeText = null;
+      const disk = await readConfigText(contentPaths, logicalPath);
+      const afterText = disk;
+      before.push({ targetPath: logicalPath, text: null });
+      after.push({ targetPath: logicalPath, text: afterText });
+      continue;
+    }
+    before.push({ targetPath: logicalPath, text: beforeText });
+    after.push({ targetPath: logicalPath, text: await readConfigText(contentPaths, logicalPath) });
+  }
+  return computeSemanticExecutionSets(before, after);
+}
+
+async function readConfigText(
+  contentPaths: Awaited<ReturnType<typeof resolveContentPaths>>,
+  logicalPath: string
+): Promise<string | null> {
+  try {
+    return await readFile(path.join(contentPaths.configDir, logicalPath), "utf8");
+  } catch {
+    return null;
+  }
+}
 
 type ErrorEnvelope = {
   ok: false;
@@ -354,6 +467,8 @@ type ErrorEnvelope = {
     message: string;
     detail?: unknown;
   };
+  /** P1-89 D8 — 请求体校验等错误的机器可读下一步（`data.nextSteps`）。 */
+  data?: unknown;
 };
 
 type SupportedError = FastifyError & {
@@ -912,6 +1027,13 @@ export function buildServer() {
   });
   bindDiagnosticSnapshotService(diagnosticSnapshot);
   let inferredMaintainer: ReturnType<typeof createInferredTurnMaintainer> | null = null;
+  let stopHealthObservability: () => void = () => undefined;
+  app.addHook("onReady", async () => {
+    stopHealthObservability = startHealthObservabilityRefresh();
+  });
+  app.addHook("onClose", async () => {
+    stopHealthObservability();
+  });
   app.addHook("onReady", async () => {
     if (inferredMaintainer) return;
     if (isInferredMaintainerPaused()) {
@@ -946,6 +1068,7 @@ export function buildServer() {
   const writtenFiles: SessionWrittenFile[] = [];
   const changedSources = new Map<string, { conn: string; schema: string; table: string }>();
 
+  registerProbeFastPath(app);
   registerWebSecurity(app);
   registerEntryPerformanceTiming(app);
   // Spec 174 §5 — one bounded probe queue per server; config changes cancel stale work.
@@ -1051,6 +1174,8 @@ export function buildServer() {
   app.addHook("onRequest", requireWebuiAuthHook);
 
   app.setErrorHandler((error: SupportedError, request, reply) => {
+    // P1-75 §2.5.1: A-class display refusals are 200 `pending`, never a retryable 503.
+    if (replyIfDegradedRead(error, request, reply)) return;
     if (error.code === "FST_ERR_CTP_BODY_TOO_LARGE") {
       const limitMiB = request.routeOptions.bodyLimit / 1024 / 1024;
       reply.status(413).send({
@@ -1087,6 +1212,11 @@ export function buildServer() {
     if (detail !== undefined) {
       payload.error.detail = detail;
     }
+    // P1-89 D8 — 错误携带 data（如 nextSteps）时原样透传到响应顶层。
+    const errorData = (error as { data?: unknown }).data;
+    if (errorData !== undefined && errorData !== null && typeof errorData === "object") {
+      payload.data = errorData;
+    }
     const retryAfter = (error as { retryAfterSeconds?: unknown }).retryAfterSeconds;
     if (typeof retryAfter === "number") reply.header("Retry-After", String(retryAfter));
     // P0-1：忙碌原因（固定枚举，无敏感信息）随响应头返回，供现场与 UAT 归因。
@@ -1099,7 +1229,7 @@ export function buildServer() {
   // P1-61 — probe handlers read only in-memory lifecycle + published diagnostics.
   // P1-63 — probes are not business in-flight; DRAINING → readyz 503; livez 200
   // while listening; health keeps diagnostic semantics.
-  app.get("/api/livez", async () => ({ ok: true }));
+  app.get("/api/livez", { logLevel: "silent" }, async () => ({ ok: true }));
 
   app.get("/api/readyz", async (_request, reply) => {
     const { data, diagnostics } = probeDataFromMemory(processIdentity, diagnosticSnapshot);
@@ -1120,9 +1250,13 @@ export function buildServer() {
 
   app.get("/api/health", async () => {
     const { data, diagnostics } = probeDataFromMemory(processIdentity, diagnosticSnapshot);
+    const observability = readHealthObservabilitySnapshot();
     return {
       ok: true,
-      data: { ...data, eventLoop: eventLoopDelaySnapshot(), displayBusy: displayBusySummary(), selfHeal: selfHealSnapshot(), mcpCapacity: getMcpExecutionCapacity().publicSummary() },
+      data: {
+        ...data,
+        ...observability
+      },
       diagnostics
     };
   });
@@ -1139,11 +1273,17 @@ export function buildServer() {
   });
 
   app.get("/api/sources", async (request, reply) => withRequestTiming(request, async () => {
-    const projectRoot = await resolveProjectRoot();
-    // Spec 195 §6 — the request budget covers the whole request: at most
-    // three attempts and one shared recovery wait.
-    const snapshot = await getSourcesDisplaySnapshot(projectRoot, createDisplayRequestBudget());
-    return reply.type("application/json; charset=utf-8").send(sourcesResponseBody(snapshot));
+    beginGovernanceListRead();
+    try {
+      const projectRoot = await resolveProjectRoot();
+      // Spec 195 §6 — the request budget covers the whole request: at most
+      // three attempts and one shared recovery wait.
+      const snapshot = await getSourcesDisplaySnapshot(projectRoot, displayBudgetFor(request));
+      noteGovernanceReadServed();
+      return reply.type("application/json; charset=utf-8").send(sourcesResponseBody(snapshot));
+    } finally {
+      endGovernanceListRead();
+    }
   }));
 
   app.get<{
@@ -1159,25 +1299,76 @@ export function buildServer() {
 
   app.put<{
     Params: { conn: string; schema: string; table: string };
-    Body: { patch?: TablePatch; dryRun?: boolean; restoredFromVersionId?: string };
+    Body: {
+      patch?: TablePatch;
+      dryRun?: boolean;
+      restoredFromVersionId?: string;
+      acknowledgeQueryBindRisk?: boolean;
+    };
   }>("/api/sources/:conn/:schema/:table", async (request, reply) => {
+    // P1-89 D2/D8 — 合同外顶层字段显式 400，不再静默忽略。
+    assertAllowedKeys(
+      request.body,
+      ["patch", "dryRun", "restoredFromVersionId", "acknowledgeQueryBindRisk"],
+      "INVALID_SOURCE_PATCH_BODY",
+      "修改表描述请用 patch.tableDescription，列描述请用 patch.columns[].description，详见 03-api-spec.md PUT 小节",
+      ["PUT /api/sources/<conn>/<schema>/<table> with { patch: { tableDescription }, dryRun }"]
+    );
     const dryRun = request.body?.dryRun !== false;
     const projectRoot = await resolveProjectRoot();
     const { conn, schema, table } = request.params;
+    const patch = request.body?.patch ?? {};
     if (dryRun) {
-      const data = await previewSourcePatch(projectRoot, conn, schema, table, request.body?.patch ?? {});
+      const data = await previewSourcePatch(projectRoot, conn, schema, table, patch);
+      // P1-89 D5 — dryRun 显式返回无变更信号。
+      return reply.send({ ok: true, data: { ...data, noChanges: data.files.length === 0 } });
+    }
+
+    // P1-89 D1 — 零文件预览短路：不写盘，不创建版本快照，不登记 changedSources，
+    // 不触发显示缓存失效；validation 仍返回当前源有效性。
+    const pending = await previewSourcePatch(projectRoot, conn, schema, table, patch);
+    if (pending.files.length === 0) {
+      const validation = await applySharedSemanticLegality(
+        projectRoot,
+        { connectionId: conn, schema, table },
+        await validateSource(projectRoot, conn, schema, table)
+      );
+      const files = await changedFiles(projectRoot, writtenFiles);
       return reply.send({
         ok: true,
-        data
+        data: { written: false, noChanges: true, writtenFiles: [], validation, changedFiles: files }
       });
     }
 
+    const overlayCandidate = pending.files.find((file) =>
+      file.filePath.endsWith(`/${table}.yaml`)
+    )?.proposedYaml;
+    if (overlayCandidate) {
+      try {
+        await assertQueryBindAckForSourceWrite(
+          projectRoot,
+          { connectionId: conn, schema, table },
+          overlayCandidate,
+          request.body?.acknowledgeQueryBindRisk === true
+        );
+      } catch (error) {
+        if (error instanceof SemanticAssetValidationError) {
+          reply.status(error.statusCode);
+          return reply.send({
+            ok: false,
+            error: { code: error.code, message: error.message },
+            data: { ...(error.data ?? {}), errors: error.errors }
+          });
+        }
+        throw error;
+      }
+    }
     const preview = await writeSourcePatch(
       projectRoot,
       conn,
       schema,
       table,
-      request.body?.patch ?? {},
+      patch,
       trustedActorFromRequest(request)
     );
     for (const file of preview.files) {
@@ -1207,6 +1398,8 @@ export function buildServer() {
       ok: true,
       data: {
         written: true,
+        noChanges: false,
+        writtenFiles: preview.files.map((file) => file.filePath),
         validation,
         changedFiles: files,
         version
@@ -1216,8 +1409,22 @@ export function buildServer() {
 
   app.post<{
     Params: { conn: string; schema: string; table: string };
-    Body: { yaml?: string; dryRun?: boolean; sourceFileName?: string; restoredFromVersionId?: string };
+    Body: {
+      yaml?: string;
+      dryRun?: boolean;
+      sourceFileName?: string;
+      restoredFromVersionId?: string;
+      acknowledgeQueryBindRisk?: boolean;
+    };
   }>("/api/sources/:conn/:schema/:table/import", async (request, reply) => {
+    // P1-89 D2/D8 — 合同外顶层字段显式 400，不再静默忽略。
+    assertAllowedKeys(
+      request.body,
+      ["yaml", "dryRun", "sourceFileName", "restoredFromVersionId", "acknowledgeQueryBindRisk"],
+      "INVALID_SOURCE_PATCH_BODY",
+      "导入表 YAML 请传 yaml 字段（单表片段或含 tables.<table> 的 Schema YAML），详见 03-api-spec.md import 小节",
+      ["POST /api/sources/<conn>/<schema>/<table>/import with { yaml: \"<table yaml>\", dryRun }"]
+    );
     const dryRun = request.body?.dryRun !== false;
     const yaml = request.body?.yaml;
     if (typeof yaml !== "string" || !yaml.trim()) {
@@ -1233,12 +1440,61 @@ export function buildServer() {
     const { conn, schema, table } = request.params;
     if (dryRun) {
       const data = await previewSourceYamlImport(projectRoot, conn, schema, table, yaml);
+      // P1-89 D5 — dryRun 显式返回无变更信号。
+      return reply.send({ ok: true, data: { ...data, noChanges: data.files.length === 0 } });
+    }
+
+    // P1-89 D1 — 零文件预览短路：不写盘，不创建版本快照，不登记 changedSources，
+    // 不触发显示缓存失效；被丢弃的 schema 键告警仍随响应透出。
+    const pending = await previewSourceYamlImport(projectRoot, conn, schema, table, yaml);
+    if (pending.files.length === 0) {
+      const validation = await applySharedSemanticLegality(
+        projectRoot,
+        { connectionId: conn, schema, table },
+        await validateSource(projectRoot, conn, schema, table)
+      );
+      const files = await changedFiles(projectRoot, writtenFiles);
       return reply.send({
         ok: true,
-        data
+        data: {
+          written: false,
+          noChanges: true,
+          writtenFiles: [],
+          validation,
+          changedFiles: files,
+          warnings: pending.warnings ?? []
+        }
       });
     }
 
+    const overlayCandidate = pending.files.find((file) =>
+      file.filePath.endsWith(`/${table}.yaml`)
+    )?.proposedYaml;
+    const droppedKeys =
+      pending.warnings
+        ?.filter((warning) => warning.code === "IMPORT_SCHEMA_KEYS_IGNORED")
+        .flatMap((warning) => warning.keys ?? []) ?? [];
+    if (overlayCandidate) {
+      try {
+        await assertQueryBindAckForSourceWrite(
+          projectRoot,
+          { connectionId: conn, schema, table },
+          overlayCandidate,
+          request.body?.acknowledgeQueryBindRisk === true,
+          droppedKeys
+        );
+      } catch (error) {
+        if (error instanceof SemanticAssetValidationError) {
+          reply.status(error.statusCode);
+          return reply.send({
+            ok: false,
+            error: { code: error.code, message: error.message },
+            data: { ...(error.data ?? {}), errors: error.errors }
+          });
+        }
+        throw error;
+      }
+    }
     const preview = await writeSourceYamlImport(projectRoot, conn, schema, table, yaml, trustedActorFromRequest(request));
     for (const file of preview.files) {
       writtenFiles.push({ filePath: file.filePath });
@@ -1268,9 +1524,12 @@ export function buildServer() {
       ok: true,
       data: {
         written: true,
+        noChanges: false,
+        writtenFiles: preview.files.map((file) => file.filePath),
         validation,
         changedFiles: files,
-        version
+        version,
+        warnings: preview.warnings ?? []
       }
     });
   });
@@ -1334,6 +1593,214 @@ export function buildServer() {
         { connectionId: conn, schema, table },
         await validateSource(projectRoot, conn, schema, table)
       )
+    };
+  });
+
+  app.post<{
+    Params: { conn: string; schema: string };
+    Body: { table?: string; yaml?: string; dryRun?: boolean };
+  }>("/api/schema-manifests/:conn/:schema/tables", async (request, reply) => {
+    // P1-90 D8 — 合同外顶层字段显式 400（create-only 按表追加端点）。
+    assertAllowedKeys(
+      request.body,
+      ["table", "yaml", "dryRun"],
+      "INVALID_SCHEMA_APPEND_BODY",
+      "仅支持 table / yaml / dryRun 字段，详见 03-api-spec.md schema-manifests 小节",
+      ["POST /api/schema-manifests/<conn>/<schema>/tables with { table, yaml, dryRun }"]
+    );
+    const table = request.body?.table ?? "";
+    const yaml = request.body?.yaml;
+    if (!table || typeof yaml !== "string" || !yaml.trim()) {
+      return reply.status(400).send({
+        ok: false,
+        error: { code: "INVALID_SCHEMA_APPEND_BODY", message: "需要 table 与非空 yaml 字段" },
+        data: {
+          allowedKeys: ["table", "yaml", "dryRun"],
+          nextSteps: ["POST /api/schema-manifests/<conn>/<schema>/tables with { table, yaml, dryRun }"]
+        }
+      });
+    }
+    const dryRun = request.body?.dryRun !== false;
+    const projectRoot = await resolveProjectRoot();
+    const { conn, schema } = request.params;
+    const plan = await planSchemaManifestAppend(projectRoot, conn, schema, table, yaml);
+    if (dryRun) {
+      return reply.send({
+        ok: true,
+        data: {
+          diff: plan.diff,
+          proposedYaml: plan.proposedYaml,
+          files: [{ filePath: plan.relPath, diff: plan.diff, proposedYaml: plan.proposedYaml }],
+          noChanges: false,
+          warnings: plan.warnings
+        }
+      });
+    }
+    await writeSchemaManifestAppend(projectRoot, conn, schema, table, plan, trustedActorFromRequest(request));
+    writtenFiles.push({ filePath: plan.relPath });
+    changedSources.set(`${conn}/${schema}/${table}`, { conn, schema, table });
+    // P1-90 — 静态目录重载，使 /api/sources 立即可见新表。
+    await reloadCatalog(projectRoot);
+    const validation = await applySharedSemanticLegality(
+      projectRoot,
+      { connectionId: conn, schema, table },
+      await validateSource(projectRoot, conn, schema, table)
+    );
+    const files = await changedFiles(projectRoot, writtenFiles);
+    return reply.send({
+      ok: true,
+      data: {
+        written: true,
+        noChanges: false,
+        writtenFiles: [plan.relPath],
+        validation,
+        changedFiles: files,
+        warnings: plan.warnings,
+        nextSteps: [`PUT /api/connections/${conn}/enabled-tables`, "POST /api/semantic-assets/reindex"]
+      }
+    });
+  });
+
+  // P1-91 F-a — per-table overlay 只读盘点（消除盲删缺口）。
+  app.get<{
+    Querystring: { conn?: string };
+  }>("/api/semantic-assets/overlays", async (request, reply) => {
+    const query = request.query ?? {};
+    const unknownKeys = Object.keys(query).filter((key) => key !== "conn");
+    if (unknownKeys.length > 0) {
+      return reply.status(400).send({
+        ok: false,
+        error: {
+          code: "INVALID_OVERLAY_LIST_QUERY",
+          message: `无法识别的查询参数 ${unknownKeys.join("、")}；仅支持 conn`
+        },
+        data: {
+          allowedKeys: ["conn"],
+          nextSteps: ["GET /api/semantic-assets/overlays?conn=<conn>"]
+        }
+      });
+    }
+    const conn = typeof query.conn === "string" && query.conn.trim() ? query.conn.trim() : undefined;
+    try {
+      const items = await listPerTableOverlays(await resolveProjectRoot(), conn);
+      return reply.send({ ok: true, data: { items } });
+    } catch (error) {
+      if (error instanceof OverlayDeleteForbiddenError) {
+        return reply.status(error.statusCode).send({
+          ok: false,
+          error: { code: error.code, message: error.message }
+        });
+      }
+      throw error;
+    }
+  });
+
+  // P1-91 F-a（OQ-6）— per-table overlay 受控删除（standalone 直删；业务合并型需显式确认）。
+  app.delete<{
+    Params: { conn: string; sourceName: string };
+    Querystring: { dryRun?: string; confirmBusinessOverlayDelete?: string };
+  }>("/api/semantic-assets/overlay/:conn/:sourceName", async (request, reply) => {
+    try {
+      assertAllowedKeys(
+        request.query,
+        ["dryRun", "confirmBusinessOverlayDelete"],
+        "INVALID_OVERLAY_DELETE_QUERY",
+        "仅支持 dryRun / confirmBusinessOverlayDelete 查询参数",
+        ["DELETE /api/semantic-assets/overlay/<conn>/<sourceName>?dryRun=false"]
+      );
+    } catch (error) {
+      const data = (error as { data?: unknown }).data;
+      return reply.status(400).send({
+        ok: false,
+        error: { code: "INVALID_OVERLAY_DELETE_QUERY", message: (error as Error).message },
+        ...(data && typeof data === "object" ? { data } : {})
+      });
+    }
+    const { conn, sourceName } = request.params;
+    const dryRun = request.query.dryRun !== "false";
+    const confirmBusinessOverlayDelete = request.query.confirmBusinessOverlayDelete === "true";
+    const projectRoot = await resolveProjectRoot();
+    try {
+      const outcome = await previewPerTableOverlayDelete(projectRoot, conn, sourceName);
+      if (outcome.kind === "merge_overlay" && !confirmBusinessOverlayDelete) {
+        throw new OverlayBusinessEnrichmentProtectedError(
+          "目标为业务合并型 overlay（不含 table/sql），删除将清空该表业务口径（grain/measures/segments）。",
+          outcome.kind,
+          ["确认清空业务口径请传 confirmBusinessOverlayDelete=true 重试"]
+        );
+      }
+      if (dryRun) {
+        return reply.send({
+          ok: true,
+          data: {
+            diff: outcome.diff,
+            files: [outcome.relPath],
+            noChanges: false,
+            kind: outcome.kind,
+            dryRun: true
+          }
+        });
+      }
+      await deletePerTableOverlay(projectRoot, conn, sourceName, outcome, trustedActorFromRequest(request));
+      await reloadCatalog(projectRoot);
+      return reply.send({
+        ok: true,
+        data: {
+          deleted: true,
+          noChanges: false,
+          deletedFiles: [outcome.relPath],
+          kind: outcome.kind,
+          fallback:
+            outcome.kind === "standalone"
+              ? "该表读取已回落 Schema Manifest 定义"
+              : "该表业务合并口径已清除",
+          nextSteps: ["POST /api/semantic-assets/reindex"]
+        }
+      });
+    } catch (error) {
+      if (error instanceof OverlayNotFoundError || error instanceof OverlayDeleteForbiddenError) {
+        return reply.status(error.statusCode).send({
+          ok: false,
+          error: { code: error.code, message: error.message }
+        });
+      }
+      if (error instanceof OverlayBusinessEnrichmentProtectedError) {
+        return reply.status(error.statusCode).send({
+          ok: false,
+          error: { code: error.code, message: error.message },
+          data: error.data
+        });
+      }
+      throw error;
+    }
+  });
+
+  /**
+   * GET /api/diff-summary — REQ-0150 light pending summary for the /overview
+   * "待处理事项" region. Count + digest only: unlike /api/diff this never
+   * reads per-file diff evidence (no buildPendingChangedFiles / no
+   * readPublishEvidence), so the overview does not download the whole batch
+   * just to show a count. The publish workbench keeps using the full
+   * /api/diff, which shares the same snapshot generation.
+   *
+   * `complete`/`baselineState` are always surfaced: an incomplete scan or a
+   * broken baseline must never be dressed up as "no pending files" (the
+   * publish-workbench-state invariant), so the client can refuse to show a
+   * fabricated zero.
+   */
+  app.get("/api/diff-summary", async () => {
+    const projectRoot = await resolveProjectRoot();
+    const contentPaths = await resolveContentPaths(projectRoot);
+    const scan = await scanPublishContent(projectRoot, contentPaths);
+    const snapshot = await readPublishPendingSnapshot(projectRoot, contentPaths, { scan });
+    return {
+      ok: true,
+      data: {
+        pendingFileCount: snapshot.changes.length,
+        pendingDigest: snapshot.pendingDigest,
+        complete: snapshot.complete,
+        baselineState: snapshot.baselineState
+      }
     };
   });
 
@@ -1435,9 +1902,12 @@ export function buildServer() {
     // One aggregate response: every row carries its authorization status and
     // the Role / Agent configuration is read exactly once (Spec 193 §6.1).
     const snapshot = await loadWikiAccessConfigSnapshot(projectRoot);
+    // REQ-0160 SC-07 — ONE full scan per request (cached, TTL ≤ 60s);
+    // directories derive from the same summary plane, never a second scan.
+    const bases = await getWikiSummariesCached(projectRoot);
     const [pages, directories] = await Promise.all([
-      listWiki(projectRoot, snapshot),
-      listWikiDirectories(projectRoot)
+      listWiki(projectRoot, snapshot, bases),
+      listWikiDirectories(projectRoot, bases)
     ]);
     return {
       ok: true,
@@ -1818,6 +2288,13 @@ export function buildServer() {
     return reply.type("text/html; charset=utf-8").send(diagram.html);
   });
 
+  app.get<{ Params: { "*": string } }>("/api/help/guide/*", async (request, reply) => {
+    const asset = await readHelpGuideAsset(request.params["*"]);
+    reply.type(asset.contentType).header("x-content-type-options", "nosniff");
+    if (asset.filename) reply.header("content-disposition", `attachment; filename="${asset.filename}"`);
+    return reply.send(asset.body);
+  });
+
   app.get("/api/joins/candidates", async () => {
     const projectRoot = await resolveProjectRoot();
     return {
@@ -2052,7 +2529,11 @@ export function buildServer() {
   }>("/api/connections/:connId/tables", async (request) => {
     const projectRoot = await resolveProjectRoot();
     const { connId } = request.params;
-    const catalog = await scannedTableCatalog(projectRoot, connId);
+    const catalog = await scannedTableCatalogCached(projectRoot, connId, {
+      // REQ-0158 C2：UAT 抓容器日志打假 cacheHit／coalesced／scanMs；HTTP 响应体不变。
+      telemetry: ({ cacheHit, coalesced, scanMs }) =>
+        request.log.info({ catalogTables: { connId, cacheHit, coalesced, scanMs } }, "catalog tables served")
+    });
     return {
       ok: true,
       data: { tables: catalog.logicalNames, physicalNames: catalog.physicalNames }
@@ -2165,11 +2646,15 @@ export function buildServer() {
         })
       });
       logProbeTiming(request, "live-schemas", purpose, timing);
+      rememberProbeResult("live-schemas", projectRoot, connId, data);
       return { ok: true, data };
     } catch (err) {
       if (err instanceof LiveCatalogConnectionNotFoundError) {
         throw enabledTableError(err.code, err.message);
       }
+      // P1-75 X4: an automatic probe refused by the queue shows the latest result with its age, or pending.
+      const fallback = automaticProbeFallback(err, purpose, "live-schemas", projectRoot, connId, request);
+      if (fallback) return fallback;
       throw err;
     }
   }));
@@ -2177,11 +2662,21 @@ export function buildServer() {
   app.put<{
     Params: { connId: string };
     Body: { enabledTables?: string[]; dryRun?: boolean };
-  }>("/api/connections/:connId/enabled-tables", async (request) => {
+  }>("/api/connections/:connId/enabled-tables", async (request, reply) => {
     const projectRoot = await resolveProjectRoot();
     const { connId } = request.params;
     const { enabledTables } = request.body ?? {};
     const dryRun = request.body?.dryRun !== false;
+    // REQ-0162：非 dryRun 进程内单飞，避免叠写放大写窗。
+    let writeSlotHeld = false;
+    if (!dryRun) {
+      if (!tryAcquireEnabledTablesWrite()) {
+        reply.header("Retry-After", "1");
+        throw enabledTableError("CONFIG_WRITE_BUSY", "配置写入较多，请稍后重试。");
+      }
+      writeSlotHeld = true;
+    }
+    try {
     const yamlPath = path.join(projectRoot, "ktx.yaml");
     const yamlText = await readFile(yamlPath, "utf8");
     const config = parse(yamlText) as Record<string, unknown>;
@@ -2189,6 +2684,7 @@ export function buildServer() {
     if (!connections || !connections[connId]) {
       throw enabledTableError("CONNECTION_NOT_FOUND", `Connection '${connId}' not found in ktx.yaml`);
     }
+    // 保存前校验默认直扫磁盘、不经读入口短缓存（REQ-0158），不得脏读。
     const catalog = await scannedTableCatalog(projectRoot, connId);
     const driver = typeof connections[connId].driver === "string" ? connections[connId].driver : "";
     const normalized = normalizeEnabledTableNames(
@@ -2312,21 +2808,51 @@ export function buildServer() {
         policyRuntimeAck = false;
       }
 
+      // REQ-0162：配置已落盘后 settle 失败改为 pending，不整单硬 503。
       const executionRuntimePending = await journal!.runStep({
         op: "enabled_tables_save",
         opId: opId!,
         step: "execution_reload",
-        body: () => settleExecutionRuntime(projectRoot, digestBefore, connId)
+        body: async () => {
+          try {
+            return await settleExecutionRuntime(projectRoot, digestBefore, connId);
+          } catch (error) {
+            const code =
+              error && typeof error === "object" && "code" in error
+                ? String((error as { code: unknown }).code)
+                : "";
+            const statusCode =
+              error && typeof error === "object" && "statusCode" in error
+                ? Number((error as { statusCode: unknown }).statusCode)
+                : 0;
+            if (code === "EXECUTION_RUNTIME_NOT_LOADED" || statusCode === 503) {
+              console.error(
+                "[enabled-tables] ktx.yaml written but execution runtime pending",
+                error
+              );
+              return true;
+            }
+            throw error;
+          }
+        }
       });
 
       const executionAck = await journal!.runStep({
         op: "enabled_tables_save",
         opId: opId!,
         step: "execution_ack",
-        body: () => executionAckForConnection(connId),
-        classifyReturn: (ack) => ack.executionRuntimeAck
-          ? { ok: true }
-          : { ok: false, reasonCode: "unreadable" }
+        body: async () => {
+          if (executionRuntimePending === true) {
+            return { executionRuntimeAck: false, executionRuntimePending: true };
+          }
+          return executionAckForConnection(connId);
+        },
+        classifyReturn: (ack) => {
+          if (executionRuntimePending === true) return { ok: true };
+          return ack.executionRuntimeAck
+            ? { ok: true }
+            : { ok: false, reasonCode: "unreadable" };
+        }
       });
 
       return {
@@ -2352,6 +2878,9 @@ export function buildServer() {
       failWriteConfig(error);
       throw error;
     }
+    } finally {
+      if (writeSlotHeld) releaseEnabledTablesWrite();
+    }
   });
 
   app.post<{
@@ -2364,15 +2893,23 @@ export function buildServer() {
     const { connId } = request.params;
     // Spec 174 §5 — bounded shared queue; latencyMs stays the KTX command time only.
     const generation = displayGenerations().L;
-    const { value: result, timing } = await probeScheduler.submit({
-      key: `${projectRoot}\u0000L${generation}\u0000${connId}\u0000test`,
-      generation,
-      purpose,
-      signal: clientAbortSignal(reply),
-      run: () => testConnection(projectRoot, connId)
-    });
-    logProbeTiming(request, "test", purpose, timing);
-    return { ok: true, data: result };
+    try {
+      const { value: result, timing } = await probeScheduler.submit({
+        key: `${projectRoot}\u0000L${generation}\u0000${connId}\u0000test`,
+        generation,
+        purpose,
+        signal: clientAbortSignal(reply),
+        run: () => testConnection(projectRoot, connId)
+      });
+      logProbeTiming(request, "test", purpose, timing);
+      rememberProbeResult("test", projectRoot, connId, result);
+      return { ok: true, data: result };
+    } catch (err) {
+      // P1-75 X4: an automatic probe refused by the queue shows the latest result with its age, or pending.
+      const fallback = automaticProbeFallback(err, purpose, "test", projectRoot, connId, request);
+      if (fallback) return fallback;
+      throw err;
+    }
   }));
 
   app.post<{
@@ -2633,7 +3170,8 @@ export function buildServer() {
       assetType: rawAssetType as CatalogAssetUploadRequest["assetType"],
       filename: typeof body.filename === "string" ? body.filename : "",
       content: typeof body.content === "string" ? body.content : "",
-      confirmOverwrite: body.confirmOverwrite === true
+      confirmOverwrite: body.confirmOverwrite === true,
+      deferCatalogReload: body.deferCatalogReload === true
     };
     try {
       const result = await uploadCatalogAsset(projectRoot, upload);
@@ -2735,8 +3273,9 @@ export function buildServer() {
         });        // ★ L25-11 §3.2: the import only writes the CONTROLLED STAGING. The
         // formal files and the index stay untouched until the publish
         // workbench confirms the complete plan.
+        let batchQueryBind = { queryBindRisks: [] as Array<Record<string, unknown>>, riskDigest: "" };
         if (staged.status === "staged") {
-          await persistSemanticBatchSnapshot(projectRoot, {
+          batchQueryBind = await persistSemanticBatchSnapshot(projectRoot, {
             validationId: staged.validationId,
             batchId: staged.batchId,
             scopeId: staged.scopeId,
@@ -2808,7 +3347,13 @@ export function buildServer() {
             changedSources: staged.changedSources,
             diff: staged.diff,
             warnings: [],
-            errors: []
+            errors: [],
+            ...(batchQueryBind.queryBindRisks.length > 0
+              ? {
+                  queryBindRisks: batchQueryBind.queryBindRisks,
+                  riskDigest: batchQueryBind.riskDigest
+                }
+              : {})
           }
         });
       } catch (error) {
@@ -2846,6 +3391,8 @@ export function buildServer() {
         {
           validationId,
           confirmOverwrite: body.confirmOverwrite === true,
+          allowManifestShadow: body.allowManifestShadow === true,
+          acknowledgeQueryBindRisk: body.acknowledgeQueryBindRisk === true,
           ...(typeof body.planDigest === "string" ? { planDigest: body.planDigest } : {}),
           ...(Array.isArray(body.overwriteTargets)
             ? { overwriteTargets: body.overwriteTargets.filter((t): t is string => typeof t === "string") }
@@ -2864,6 +3411,8 @@ export function buildServer() {
           error: { code: error.code, message: error.message },
           data: {
             errors: error.errors,
+            // P1-91 D2/D8 — pendingConfirmations／nextSteps 原样透传。
+            ...(error.data ? { ...error.data } : {}),
             ...(error.release ? { release: error.release } : {})
           }
         });
@@ -2972,6 +3521,74 @@ export function buildServer() {
     }
     return { ok: true, data: { release: projectPublicRelease(record) } };
   });
+
+  // REQ-0148 — 只针对一条 failed release 的问数面装载重试。与正式发布同一
+  // 管理员面；不是全局重载，不改变全局重载的所有者门槛。
+  app.post<{ Params: { id: string } }>(
+    "/api/semantic-assets/releases/:id/retry-semantic-execution",
+    async (request, reply) => {
+      const projectRoot = await resolveProjectRoot();
+      const record = await readSemanticAssetRelease(projectRoot, request.params.id);
+      if (!record) {
+        reply.status(404);
+        return reply.send({
+          ok: false,
+          error: {
+            code: "RELEASE_NOT_FOUND",
+            message: `Release ${request.params.id} was not found`
+          }
+        });
+      }
+      const verdict = await retrySemanticExecution({
+        projectRoot,
+        release: record,
+        actor: actorIdFromRequest(request),
+        updateReleaseRecord
+      });
+      if (verdict.kind === "not_failed") {
+        reply.status(409);
+        return reply.send({
+          ok: false,
+          error: {
+            code: "SEMANTIC_RETRY_NOT_FAILED",
+            message: "这条发布的问数面不是未装载，不能重试装载"
+          }
+        });
+      }
+      if (verdict.kind === "cooling_down") {
+        reply.status(429);
+        reply.header("retry-after", String(verdict.retryAfterSeconds));
+        return reply.send({
+          ok: false,
+          error: {
+            code: "SEMANTIC_RETRY_COOLING_DOWN",
+            message: "问数面装载刚刚重试过，请稍后再试"
+          }
+        });
+      }
+      if (verdict.kind === "already_running") {
+        return {
+          ok: true,
+          data: {
+            releaseId: record.id,
+            reloadStatus: "already_running",
+            detail: "上一次问数面装载仍在进行中，未发起第二次停止"
+          }
+        };
+      }
+      return {
+        ok: true,
+        data: {
+          releaseId: record.id,
+          semanticExecutionStatus: verdict.outcome.status,
+          reloadRequestId: verdict.outcome.reloadRequestId,
+          windowStartedAt: verdict.outcome.windowStartedAt,
+          windowFinishedAt: verdict.outcome.windowFinishedAt,
+          ...(verdict.outcome.detail ? { detail: verdict.outcome.detail } : {})
+        }
+      };
+    }
+  );
 
   app.post<{ Params: { id: string } }>(
     "/api/semantic-assets/releases/:id/restore/preview",
@@ -3129,7 +3746,11 @@ export function buildServer() {
           // version is re-checked INSIDE the publish window, because the
           // content can change between the confirmation and the submission.
           if (confirmedPendingDigest) {
-            const current = await readPublishPendingSnapshot(projectRoot);
+            // REQ-0156 mandatory bypass: the reindex window re-verification is
+            // a write gate — re-read every file, never serve a cache hit.
+            const current = await readPublishPendingSnapshot(projectRoot, undefined, {
+              bypassCache: true
+            });
             if (current.pendingDigest !== confirmedPendingDigest) {
               throw new SemanticAssetValidationError(
                 "PUBLISH_CONTENT_VERSION_CHANGED",
@@ -3160,6 +3781,9 @@ export function buildServer() {
             attemptId,
             "pending"
           );
+          // REQ-0148 — 基线推进前按单源度量定义计算确认集：before=基线 blob，
+          // after=当前盘面。无定义且无描述变化的重载不得触碰执行层。
+          const executionSets = await computeManualReindexExecutionSets(projectRoot);
           // ─── P0-1（O1 §4.1②／§4.1⑦）—— 绑定注册表在同一发布窗口内提交 ───
           // 顺序固定：先读候选并校验（失败 → 整批不成功，**不得**借 KTX 成功推进
           // 绑定基线）→ KTX 重建索引 → 绑定注册表提交（①②③）→ 基线 CAS。
@@ -3209,6 +3833,9 @@ export function buildServer() {
           // stays on the workbench for the next sync.
           //
           // P0-1 —— 绑定文件同样进发布记录（O1 §4.1①）。
+          // REQ-0156: explicitly allowed to hit the incremental digest cache —
+          // this read only names binding files for the history record; the
+          // write decision was already gated by the bypassed reads above.
           const pendingSnapshot = await readPublishPendingSnapshot(projectRoot);
           const bindingFilePaths = pendingSnapshot.currentFiles
             .filter((file) => file.kind === "caliber_binding")
@@ -3285,6 +3912,29 @@ export function buildServer() {
               historyRecord.id,
               consumption
             );
+            // REQ-0148 — 待发布内容含度量定义或描述变化时，「同步索引并生效」
+            // 进入与正式发布同一套的问数面装载；无这些变化时不触碰执行层。
+            if (executionSets.changed.length > 0 || executionSets.described.length > 0) {
+              try {
+                await settleSemanticExecution({
+                  projectRoot,
+                  releaseId: historyRecord.id,
+                  actor: actorIdFromRequest(request),
+                  trigger: "manual_reindex",
+                  changed: executionSets.changed,
+                  acceptedBySource: executionSets.acceptedBySource,
+                  described: executionSets.described,
+                  describedTotal: executionSets.describedTotal,
+                  readbackTruncated: executionSets.readbackTruncated,
+                  updateReleaseRecord
+                });
+              } catch (settleError) {
+                console.error(
+                  `[lucy-semantic] manual reindex ${historyRecord.id} settlement threw:`,
+                  settleError instanceof Error ? settleError.message : settleError
+                );
+              }
+            }
           } catch (error) {
             if (!admissionSettled) {
               await settleSharedIndexMutationBarrier({
@@ -3298,6 +3948,10 @@ export function buildServer() {
         },
         { projectRoot }
       );
+      // REQ-0156: explicitly allowed to hit the incremental digest cache —
+      // this is the post-reindex "after" report. File digests are unchanged by
+      // reindexing and the baseline is re-read fresh, so the pending digest
+      // reflects the new generation without a full re-hash.
       const after = await readPublishPendingSnapshot(projectRoot);
       return {
         ok: true,
@@ -3472,6 +4126,7 @@ export function buildServer() {
   registerAdminAccountRoutes(app);
   registerOidcRoutes(app);
   registerBrandingRoutes(app);
+  registerResponseCompression(app);
   registerAgentRoutes(app);
   registerRoleRoutes(app);
   registerTokenRoutes(app);
@@ -3486,6 +4141,8 @@ export function buildServer() {
   });
   // Lucy v0.25 / L25-14 R2 — 行级策略预览（只读，不进入发布协调器）。
   registerRowPolicyRoutes(app);
+  // REQ-0125 — 行权限配置任务向导编排。
+  registerRowPolicySetupWizardRoutes(app);
   // Lucy v0.25 / L25-14 R1 — 行策略模板管理 + 按表反查（模板写入口走共享协调器）。
   registerRowPolicyTemplateRoutes(app);
   // Lucy v0.25 / L25-01 — Agent 与角色授权摘要（只读）。
@@ -3494,6 +4151,8 @@ export function buildServer() {
   registerAccessMapRoutes(app);
   // P1-59 RACS — read-only save outcome by client operationId.
   registerAccessWriteStatusRoutes(app);
+  // REQ-0141 SC-06 — persistent causal diagnostic ring (admin-only).
+  registerCausalDiagnosticsRoutes(app);
   // Lucy v0.25 / L25-10 — Hive 连接配置面（凭据只存引用；本轮不含 JDBC 执行）。
   registerHiveConnectionRoutes(app);
   // Lucy v0.25 / L25-02、L25-03 — 审计只读对账视图（三端点）。
@@ -3573,6 +4232,11 @@ export function buildServer() {
         }
       } satisfies ErrorEnvelope);
     }
+    // P1-84 — 公共入口 A 类（静态只读）在标记上下文内服务：SC-07 计数只在此上下文累计，
+    // 证明公开快路径未触发 MCP 上游／展示全量构建／重审计扫描。
+    if (classifyPublicEntrySurface(request.method, request.url) === "A_static") {
+      return runAsPublicEntry(() => serveStaticAsset(request, reply, distDir()));
+    }
     return serveStaticAsset(request, reply, distDir());
   });
 
@@ -3602,13 +4266,16 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
   // conservatively. A corrupt marker is never overwritten automatically.
   try {
     const recoveryRoot = await resolveProjectRoot();
+    await reconcileInterruptedAccessWrite(recoveryRoot);
     const verification = await verifyAccessRecoveryOnStartup(recoveryRoot);
+    await rebuildNarrowingGuardsFromAudit();
     if (!verification.ok) {
       console.error(
         `[access-recovery] access configuration recovery is required (${verification.reason ?? "unknown"}); the affected data plane and the access writes stay closed until an administrator verifies the recovery`
       );
     }
   } catch (error) {
+    setInMemoryRecoveryRequiredSync({ reason: "recovery_state_unprovable:awl_startup" });
     console.error("[access-recovery] the recovery state could not be established:", error);
   }
   // Spec 149 §8 — 运维问数连接的确保在**策略编译之前**：
@@ -3672,6 +4339,7 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
   const host = process.env.LUCY_WEBUI_HOST ?? "127.0.0.1";
   const port = Number(process.env.LUCY_WEBUI_PORT ?? DEFAULT_WEBUI_PORT);
   await app.listen({ host, port });
+  setWebUiListeningForPolicy(true);
   // P1-46 (REQ-030-067): do NOT markWebuiWarmupComplete here.
   // /api/readyz must stay 503 until the MCP proxy port is also listening.
   const t3 = performance.now();
@@ -3714,6 +4382,7 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
   // bound.  Moving this call here closes the startup window where readyz could
   // return 200 while the MCP port was still not yet listening.
   markWebuiWarmupComplete();
+  markWebuiReadyForSupervisor();
   // P1-81 — start the stuck-state watchdog only once the instance is serving.
   if (process.env.VITEST !== "true") {
     try {

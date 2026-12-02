@@ -48,6 +48,8 @@ const CONTROL_PLANE_SET = new Set<string>(CONTROL_PLANE_TOOL_NAMES);
 export interface RoleToolGrantsProps {
   /** Tool candidates from /api/admin/mcp-tools. */
   candidates: McpToolInfo[];
+  /** Candidates request still in flight (REQ-0151: mcp-tools deferred to this tab). */
+  candidatesLoading?: boolean;
   /** Currently selected tool names. */
   value: string[];
   onChange: (next: string[]) => void;
@@ -58,6 +60,7 @@ export interface RoleToolGrantsProps {
 
 export function RoleToolGrants({
   candidates,
+  candidatesLoading = false,
   value,
   onChange,
   disabled = false,
@@ -160,10 +163,14 @@ export function RoleToolGrants({
         ) : null}
       </div>
 
-      {/* Selection count — 「已选 N 个」，不含分母 */}
-      <p className="text-xs text-fg-muted" aria-live="polite">
-        已选 {selectedGrantableCount} 个
-      </p>
+      {/* Selection count — 「已选 N 个」，不含分母；候选请求在途时不给误导性的 0（REQ-0151 MAJOR-2） */}
+      {candidatesLoading ? (
+        <p className="text-xs text-fg-muted" aria-live="polite">工具候选：正在加载…</p>
+      ) : (
+        <p className="text-xs text-fg-muted" aria-live="polite">
+          已选 {selectedGrantableCount} 个
+        </p>
+      )}
       {value.length > 0 ? (
         <ul className="notranslate flex flex-wrap gap-2" translate="no" aria-label="当前选择的 MCP 工具">
           {value.map((tool) => (

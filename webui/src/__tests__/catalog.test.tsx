@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { loadAggregatedCss } from "./css";
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -119,7 +120,7 @@ describe("Catalog density (M- Catalog table refactor)", () => {
     renderCatalog([makeSummary()]);
 
     await screen.findByTestId("catalog-table");
-    const searchInput = screen.getByPlaceholderText("搜索表名或字段名...");
+    const searchInput = screen.getByPlaceholderText("搜索表名或字段名…");
     const tree = screen.getByTestId("catalog-scope-tree");
     expect(tree.compareDocumentPosition(searchInput) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByLabelText("连接筛选")).not.toBeInTheDocument();
@@ -214,7 +215,7 @@ describe("Catalog density (M- Catalog table refactor)", () => {
     renderCatalog([makeSummary()]);
 
     await screen.findByTestId("catalog-table");
-    fireEvent.change(screen.getByPlaceholderText("搜索表名或字段名..."), {
+    fireEvent.change(screen.getByPlaceholderText("搜索表名或字段名…"), {
       target: { value: "missing_table" }
     });
 
@@ -286,7 +287,7 @@ describe("Catalog table-name visual weight (M64)", () => {
 
   it("downgrades the table-name link rule so it does not visually out-rank the structure column (M64)", () => {
     // jsdom 不解析 @apply，因此只能读 CSS 源直接断言规则权重
-    const css = readFileSync("src/app/app.css", "utf8");
+    const css = loadAggregatedCss();
     const linkRule = css.match(/\.pl-catalog-table-name-link\s*\{[^}]*\}/);
     expect(linkRule).not.toBeNull();
     // M64：表名 link 不再使用 font-medium / font-semibold，与正文同等级
@@ -427,7 +428,7 @@ describe("Catalog Connection → Schema scope tree (Spec 152)", () => {
     expect(screen.getByTestId("catalog-tree-schema-0-0")).toHaveTextContent("schema-a1 张表");
     expect(screen.getByTestId("catalog-tree-schema-0-1")).toHaveTextContent("schema-b0 张表");
 
-    fireEvent.change(screen.getByPlaceholderText("搜索表名或字段名..."), {
+    fireEvent.change(screen.getByPlaceholderText("搜索表名或字段名…"), {
       target: { value: "no_match" }
     });
     expect(screen.getByTestId("catalog-tree-root")).toHaveTextContent("0 张表");
@@ -513,7 +514,7 @@ describe("Catalog Connection → Schema scope tree (Spec 152)", () => {
     fireEvent.click(screen.getByTestId("catalog-tree-toggle-0"));
     fireEvent.click(screen.getByTestId("catalog-tree-connection-0"));
     fireEvent.click(screen.getByTestId("catalog-tree-schema-0-0"));
-    fireEvent.change(screen.getByPlaceholderText("搜索表名或字段名..."), {
+    fireEvent.change(screen.getByPlaceholderText("搜索表名或字段名…"), {
       target: { value: "order_id" }
     });
     await new Promise((resolve) => window.setTimeout(resolve, 550));
@@ -597,7 +598,7 @@ describe("Catalog batch selection (L25-11 §3.1)", () => {
     fireEvent.click(screen.getByTestId("catalog-row-select-orders"));
     expect(screen.getByTestId("catalog-selected-count")).toHaveTextContent("已选择 1 张表");
 
-    fireEvent.change(screen.getByPlaceholderText("搜索表名或字段名..."), {
+    fireEvent.change(screen.getByPlaceholderText("搜索表名或字段名…"), {
       target: { value: "orders" }
     });
 
@@ -618,7 +619,7 @@ describe("Catalog batch selection (L25-11 §3.1)", () => {
     );
     await screen.findByTestId("catalog-table");
 
-    fireEvent.change(screen.getByPlaceholderText("搜索表名或字段名..."), {
+    fireEvent.change(screen.getByPlaceholderText("搜索表名或字段名…"), {
       target: { value: "orders" }
     });
     await waitFor(() => {

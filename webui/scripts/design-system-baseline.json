@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "generatedAt": "2026-11-28",
+  "baselineCommit": "8057bf76",
+  "note": "Per-file counts for DS-R1–R5. Counts may only decrease; update this file when fixing debt.",
+  "rules": {
+    "DS-R1": {
+      "files": {}
+    },
+    "DS-R2": {
+      "files": {}
+    },
+    "DS-R3": {
+      "files": {}
+    },
+    "DS-R4": {
+      "files": {}
+    },
+    "DS-R5": {
+      "files": {}
+    }
+  }
+}

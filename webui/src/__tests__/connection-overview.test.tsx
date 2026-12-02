@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { readFileSync } from "node:fs";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { AuthProvider } from "../lib/auth";
 import type { ConnectionInfo } from "../lib/types";
 import { ConnectionOverview } from "../pages/connections/ConnectionOverview";
 import { assertNoForbiddenTerms } from "./forbidden-terms";
@@ -26,9 +27,11 @@ function renderOverview() {
   });
   render(
     <QueryClientProvider client={client}>
-      <MemoryRouter>
-        <ConnectionOverview />
-      </MemoryRouter>
+      <AuthProvider>
+        <MemoryRouter>
+          <ConnectionOverview />
+        </MemoryRouter>
+      </AuthProvider>
     </QueryClientProvider>
   );
   return client;
@@ -102,7 +105,12 @@ function stubOverviewFetch({
 	  /** Spec 190: optional overrides for the continuous discovery endpoints. */
 	  discoveryResponse,
 	  tableDiffResponse,
-	  liveTablesResponse
+	  liveTablesResponse,
+	  liveSchemasPending = false,
+	  liveSchemasResponse,
+	  discoveryGetFails = false,
+	  discoveryPutFails = false,
+	  auth = { mode: "required" as const, role: "owner" as const, id: "admin_owner" }
 	}: {
 	  connections?: ConnectionInfo[];
 	  ktxAvailable?: boolean;
@@ -136,6 +144,11 @@ function stubOverviewFetch({
   discoveryResponse?: unknown;
   tableDiffResponse?: unknown;
   liveTablesResponse?: unknown;
+  liveSchemasPending?: boolean;
+  liveSchemasResponse?: Record<string, unknown>;
+  discoveryGetFails?: boolean;
+  discoveryPutFails?: boolean;
+  auth?: { mode: "required" | "open"; role?: "owner" | "operator" | null; id?: string };
 } = {}) {
   const resolvedMcpEndpoint = mcpEndpoint ?? {
     url: "https://lucy.example.com/mcp",
@@ -181,6 +194,27 @@ function stubOverviewFetch({
 	  // tables override
 	  handlers["GET /api/sources"] = () =>
 	    new Response(JSON.stringify({ ok: true, data: { tables } }));
+	  handlers["GET /api/auth/status"] = () =>
+	    new Response(
+	      JSON.stringify({
+	        ok: true,
+	        data: {
+	          mode: auth.mode,
+	          authEnabled: auth.mode !== "open",
+	          me:
+	            auth.role === null || auth.role === undefined
+	              ? null
+	              : {
+	                  id: auth.id ?? (auth.role === "owner" ? "admin_owner" : "admin_operator"),
+	                  displayName: auth.role === "owner" ? "所有者" : "运维",
+	                  role: auth.role,
+	                  enabled: true,
+	                  createdAt: null
+	                },
+	          methods: ["local"]
+	        }
+	      })
+	    );
 	  handlers["GET /api/admin/mcp-runtime/status"] = mcpRuntimeRequestFails
 	    ? () =>
 	      new Response(
@@ -285,22 +319,29 @@ function stubOverviewFetch({
       }
       if (!handler && /^GET \/api\/connections\/[^/?]+\/live-schemas/.test(key.split("?")[0] ?? key)) {
         const connId = (key.match(/\/connections\/([^/?]+)\/live-schemas/) ?? [])[1] ?? "mysql-aliyun";
+        if (liveSchemasPending) {
+          return new Promise<Response>(() => {});
+        }
+        const payload = liveSchemasResponse ?? {
+          status: "ok",
+          connectionId: connId,
+          schemas: [
+            { schema: "dataforai", tableCount: 28 },
+            { schema: "openclaw_db", tableCount: 9 },
+            { schema: "crm", tableCount: 2 },
+            { schema: "demo_finance", tableCount: 5 },
+            { schema: "meta", tableCount: 4 }
+          ],
+          fetchedAt: "2026-08-06T00:00:00.000Z",
+          cached: false,
+          wireProtocol: "mysql"
+        };
         return new Response(
           JSON.stringify({
             ok: true,
             data: {
-              status: "ok",
-              connectionId: connId,
-              schemas: [
-                { schema: "dataforai", tableCount: 28 },
-                { schema: "openclaw_db", tableCount: 9 },
-                { schema: "crm", tableCount: 2 },
-                { schema: "demo_finance", tableCount: 5 },
-                { schema: "meta", tableCount: 4 }
-              ],
-              fetchedAt: "2026-08-06T00:00:00.000Z",
-              cached: false,
-              wireProtocol: "mysql"
+              ...payload,
+              connectionId: (payload.connectionId as string | undefined) ?? connId
             }
           })
         );
@@ -308,6 +349,15 @@ function stubOverviewFetch({
       // Spec 190: continuous discovery status and the reconciliation state.
       if (!handler && /^GET \/api\/connections\/[^/?]+\/discovery$/.test(key)) {
         const connId = (key.match(/\/connections\/([^/?]+)\/discovery/) ?? [])[1] ?? "mysql-aliyun";
+        if (discoveryGetFails) {
+          return new Response(
+            JSON.stringify({
+              ok: false,
+              error: { code: "DISCOVERY_READ_FAILED", message: "discovery read failed" }
+            }),
+            { status: 500 }
+          );
+        }
         return new Response(
           JSON.stringify({
             ok: true,
@@ -364,6 +414,54 @@ function stubOverviewFetch({
               }
           })
         );
+      }
+      if (!handler && /^PUT \/api\/connections\/[^/?]+\/discovery$/.test(key)) {
+        const connId = (key.match(/\/connections\/([^/?]+)\/discovery/) ?? [])[1] ?? "mysql-aliyun";
+        if (discoveryPutFails) {
+          return new Response(
+            JSON.stringify({
+              ok: false,
+              error: { code: "DISCOVERY_WRITE_FAILED", message: "discovery write failed" }
+            }),
+            { status: 500 }
+          );
+        }
+        const payload = (body ?? {}) as { enabled?: boolean; intervalMs?: number };
+        const previous =
+          (discoveryResponse as { enabled?: boolean; intervalMs?: number } | undefined) ?? {
+            enabled: false,
+            intervalMs: 3_600_000
+          };
+        const nextData = {
+          ...(typeof discoveryResponse === "object" && discoveryResponse !== null
+            ? discoveryResponse
+            : {
+                connectionId: connId,
+                enabled: previous.enabled ?? false,
+                intervalMs: previous.intervalMs ?? 3_600_000,
+                generation: 0,
+                status: "ok",
+                lastAttemptAt: "2026-08-06T00:00:00.000Z",
+                lastCompletedAt: "2026-08-06T00:00:00.000Z",
+                lastReason: null,
+                schemas: [
+                  {
+                    schema: "dataforai",
+                    status: "ok",
+                    lastAttemptAt: "2026-08-06T00:00:00.000Z",
+                    lastCompletedAt: "2026-08-06T00:00:00.000Z",
+                    lastReason: null,
+                    consecutiveFailures: 0,
+                    nextAttemptAt: null
+                  }
+                ],
+                diffCount: { added: 0, missing: 0, columnCountChanged: 0 }
+              }),
+          enabled: typeof payload.enabled === "boolean" ? payload.enabled : previous.enabled ?? false,
+          intervalMs:
+            typeof payload.intervalMs === "number" ? payload.intervalMs : previous.intervalMs ?? 3_600_000
+        };
+        return new Response(JSON.stringify({ ok: true, data: nextData }));
       }
       if (!handler && /^GET \/api\/connections\/[^/?]+\/live-tables/.test(key.split("?")[0] ?? key)) {
         const connId = (key.match(/\/connections\/([^/?]+)\/live-tables/) ?? [])[1] ?? "mysql-aliyun";
@@ -1879,7 +1977,8 @@ describe("ConnectionOverview", () => {
 
     const financeStatus = await screen.findByTestId("schema-asset-status-starrocks-r1-demo_finance");
     expect(financeStatus).toHaveTextContent("缺失 Manifest");
-    expect(financeStatus).toHaveClass("pl-schema-asset-status--warning");
+    expect(financeStatus).toHaveAttribute("data-tone", "warning");
+    expect(financeStatus).toHaveClass("bg-warning-soft");
     expect(screen.getByTestId("schema-row-starrocks-r1-demo_finance")).toHaveAttribute("data-tone", "warning");
     expectReadStructureRow("starrocks-r1", "demo_finance");
 
@@ -2013,7 +2112,7 @@ describe("ConnectionOverview grid visual consistency (M72)", () => {
   });
 
   it("keeps schema asset table typography and action-column width aligned with shared grid tokens", () => {
-    const css = readFileSync("src/app/app.css", "utf8");
+    const css = readFileSync("src/styles/primitives.css", "utf8");
     const tableRule = css.match(/\.pl-schema-asset-table td\s*\{[^}]*\}/);
     expect(tableRule).not.toBeNull();
     expect(tableRule![0]).toMatch(/py-1\.5/);
@@ -2033,8 +2132,7 @@ describe("ConnectionOverview grid visual consistency (M72)", () => {
     expect(numRule![0]).toMatch(/font-normal/);
     expect(numRule![0]).toMatch(/text-fg-body/);
 
-    // Spec 190 adds 库内表清单 and 持续感知 as their own columns; the four
-    // count facts stay separated and the action column keeps the residual.
+    // Spec 190 / REQ-0167: 库内表数列同时承载清单入口；持续感知单独一列。
     const widthOf = (className: string): number => {
       const rule = css.match(new RegExp(`\\.${className}\\s*\\{[^}]*\\}`));
       expect(rule).not.toBeNull();
@@ -2044,7 +2142,6 @@ describe("ConnectionOverview grid visual consistency (M72)", () => {
     };
     const countColumns = [
       "pl-schema-asset-col-live-count",
-      "pl-schema-asset-col-live-tables",
       "pl-schema-asset-col-local-count",
       "pl-schema-asset-col-enabled-count"
     ];
@@ -2088,8 +2185,10 @@ describe("ConnectionOverview grid visual consistency (M72)", () => {
     expect(screen.getByRole("columnheader", { name: "已发现表数" })).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "已启用表数" })).toBeInTheDocument();
 
-    await waitFor(() => expect(screen.getByTestId("schema-live-count-mysql-aliyun-dataforai")).toHaveTextContent("28 张表"));
-    expect(screen.getByTestId("schema-live-count-mysql-aliyun-openclaw_db")).toHaveTextContent("9 张表");
+    await waitFor(() =>
+      expect(screen.getByTestId("live-table-list-toggle-mysql-aliyun-dataforai")).toHaveTextContent("28 张表")
+    );
+    expect(screen.getByTestId("live-table-list-toggle-mysql-aliyun-openclaw_db")).toHaveTextContent("9 张表");
     expect(screen.getByTestId("schema-local-count-mysql-aliyun-openclaw_db")).toHaveTextContent("0 张表");
     expect(screen.getByRole("button", { name: "重新拉取库内目录" })).toBeInTheDocument();
   });
@@ -2336,9 +2435,9 @@ describe("ConnectionOverview grid visual consistency (M72)", () => {
     renderOverview();
 
     const row = await screen.findByTestId("schema-row-mysql-aliyun-dataforai");
-    // The entry shows the table count of the persisted snapshot.
+    // The entry shows the live-schemas catalog count (not snapshot reconciliation length).
     const toggle = within(row).getByTestId("live-table-list-toggle-mysql-aliyun-dataforai");
-    await waitFor(() => expect(toggle).toHaveTextContent("2 张表"));
+    await waitFor(() => expect(toggle).toHaveTextContent("28 张表"));
 
     // Expanding reads the library and lists table name + column count.
     fireEvent.click(toggle);
@@ -2352,9 +2451,8 @@ describe("ConnectionOverview grid visual consistency (M72)", () => {
     expect(diff).toHaveTextContent("已消失 0");
     expect(diff).toHaveTextContent("列数变化 1");
 
-    // The discovery state names the switch and the last sensing time.
     const state = within(row).getByTestId("discovery-state-mysql-aliyun-dataforai");
-    expect(state).toHaveTextContent("已开启");
+    expect(state).toHaveTextContent("上次感知");
   });
 
   it("SC-34: a paused Schema shows the reason and the card shows the paused notice", async () => {
@@ -2398,9 +2496,274 @@ describe("ConnectionOverview grid visual consistency (M72)", () => {
 
     const row = await screen.findByTestId("schema-row-mysql-aliyun-dataforai");
     const state = within(row).getByTestId("discovery-state-mysql-aliyun-dataforai");
-    expect(state).toHaveTextContent("已暂停");
+    expect(state).toHaveTextContent("持续感知已暂停");
+    // SC-11 (0167 §9): paused rows still show the last successful snapshot time.
+    expect(state).toHaveTextContent("上次成功");
     const reason = within(row).getByTestId("discovery-paused-reason-mysql-aliyun-dataforai");
     expect(reason).toHaveTextContent("凭据无效或被拒绝");
+  });
+});
+
+describe("REQ-0167 — continuous discovery WebUI switch", () => {
+  function discoveryPutCalls(fetchMock: ReturnType<typeof vi.fn>) {
+    return fetchMock.mock.calls.filter(([input, init]) => {
+      const method = init?.method ?? "GET";
+      const path = String(input).replace(/^http:\/\/[^/]+/, "");
+      return method === "PUT" && /\/api\/connections\/[^/]+\/discovery$/.test(path);
+    });
+  }
+
+  it("owner enable sends PUT /discovery", async () => {
+    const fetchMock = stubOverviewFetch({
+      discoveryResponse: {
+        connectionId: "mysql-aliyun",
+        enabled: false,
+        intervalMs: 3_600_000,
+        generation: 0,
+        status: "never_run",
+        lastAttemptAt: null,
+        lastCompletedAt: null,
+        lastReason: null,
+        schemas: [],
+        diffCount: { added: 0, missing: 0, columnCountChanged: 0 }
+      }
+    });
+    renderOverview();
+
+    const toggle = await screen.findByTestId("discovery-enable-mysql-aliyun");
+    await waitFor(() => expect(toggle).not.toBeDisabled());
+    expect(toggle).not.toBeChecked();
+    fireEvent.click(toggle);
+
+    await waitFor(() => expect(discoveryPutCalls(fetchMock)).toHaveLength(1));
+    const [, init] = discoveryPutCalls(fetchMock)[0]!;
+    expect(JSON.parse(String(init?.body))).toMatchObject({ enabled: true, intervalMs: 3_600_000 });
+    await waitFor(() => expect(toggle).toBeChecked());
+  });
+
+  it("closed-state interval change does not PUT", async () => {
+    const fetchMock = stubOverviewFetch({
+      discoveryResponse: {
+        connectionId: "mysql-aliyun",
+        enabled: false,
+        intervalMs: 3_600_000,
+        generation: 0,
+        status: "never_run",
+        lastAttemptAt: null,
+        lastCompletedAt: null,
+        lastReason: null,
+        schemas: [],
+        diffCount: { added: 0, missing: 0, columnCountChanged: 0 }
+      }
+    });
+    renderOverview();
+
+    const select = await screen.findByTestId("discovery-interval-mysql-aliyun");
+    await waitFor(() => expect(select).toBeDisabled());
+    fireEvent.change(select, { target: { value: "900000" } });
+    expect(discoveryPutCalls(fetchMock)).toHaveLength(0);
+  });
+
+  it("non-owner and open mode never PUT", async () => {
+    const requiredFetch = stubOverviewFetch({
+      auth: { mode: "required", role: "operator", id: "admin_operator" }
+    });
+    renderOverview();
+    const toggle = await screen.findByTestId("discovery-enable-mysql-aliyun");
+    await waitFor(() => expect(toggle).toBeDisabled());
+    expect(screen.getByText("仅所有者可调整持续感知配置")).toBeInTheDocument();
+    fireEvent.click(toggle);
+    expect(discoveryPutCalls(requiredFetch)).toHaveLength(0);
+    cleanup();
+    vi.unstubAllGlobals();
+
+    const openFetch = stubOverviewFetch({ auth: { mode: "open", role: null } });
+    renderOverview();
+    const openToggle = await screen.findByTestId("discovery-enable-mysql-aliyun");
+    await waitFor(() => expect(openToggle).toBeDisabled());
+    fireEvent.click(openToggle);
+    expect(discoveryPutCalls(openFetch)).toHaveLength(0);
+  });
+
+  it("ops_evidence hides discovery-config strip", async () => {
+    stubOverviewFetch({
+      connections: [
+        {
+          id: "lucy-ops",
+          driver: "sqlite",
+          schemas: ["main"],
+          enabledTables: []
+        },
+        {
+          id: "mysql-aliyun",
+          driver: "mysql",
+          schemas: ["dataforai"],
+          enabledTables: []
+        }
+      ]
+    });
+    renderOverview();
+    await screen.findByTestId("discovery-config-mysql-aliyun");
+    expect(screen.queryByTestId("discovery-config-lucy-ops")).not.toBeInTheDocument();
+  });
+
+  it("unsupported protocol renders disabled strip with reason", async () => {
+    const fetchMock = stubOverviewFetch({
+      connections: [
+        {
+          id: "athena-conn",
+          driver: "athena",
+          schemas: ["default"],
+          enabledTables: []
+        }
+      ]
+    });
+    renderOverview();
+    const strip = await screen.findByTestId("discovery-config-athena-conn");
+    expect(within(strip).getByText("当前数据库类型暂不提供库内表清单")).toBeInTheDocument();
+    const toggle = within(strip).getByTestId("discovery-enable-athena-conn");
+    expect(toggle).toBeDisabled();
+    fireEvent.click(toggle);
+    expect(discoveryPutCalls(fetchMock)).toHaveLength(0);
+  });
+
+  it("GET error surfaces retry without fake off state", async () => {
+    stubOverviewFetch({ discoveryGetFails: true });
+    renderOverview();
+    const error = await screen.findByTestId("discovery-config-error-mysql-aliyun");
+    expect(error).toHaveTextContent("discovery read failed");
+    expect(screen.queryByTestId("discovery-enable-mysql-aliyun")).not.toBeInTheDocument();
+  });
+
+  function liveTablesGetCalls(fetchMock: ReturnType<typeof vi.fn>) {
+    return fetchMock.mock.calls.filter(([input, init]) => {
+      const method = init?.method ?? "GET";
+      const path = String(input).replace(/^http:\/\/[^/]+/, "");
+      return method === "GET" && /\/live-tables/.test(path);
+    });
+  }
+
+  it("shows a readable empty list after retrying a failed manual read", async () => {
+    const liveTablesResponse = { status: "error", reason: "CONNECTION_FAILED", tables: [] };
+    const fetchMock = stubOverviewFetch({ liveTablesResponse });
+    renderOverview();
+
+    const toggle = await screen.findByTestId("live-table-list-toggle-mysql-aliyun-dataforai");
+    fireEvent.click(toggle);
+    const panel = await screen.findByTestId("live-table-list-mysql-aliyun-dataforai");
+    expect(await within(panel).findByText("无法连接数据库")).toBeInTheDocument();
+
+    liveTablesResponse.status = "ok";
+    fireEvent.click(within(panel).getByRole("button", { name: "重试" }));
+    expect(await within(panel).findByText("库内表清单为空")).toBeInTheDocument();
+    expect(liveTablesGetCalls(fetchMock)).toHaveLength(2);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("I-1: catalog loading keeps 查看表清单 clickable with loading hint", async () => {
+    stubOverviewFetch({ liveSchemasPending: true });
+    renderOverview();
+    const toggle = await screen.findByTestId("live-table-list-toggle-mysql-aliyun-dataforai");
+    expect(toggle).toHaveTextContent("查看表清单");
+    expect(toggle).not.toBeDisabled();
+    await waitFor(() =>
+      expect(screen.getByTestId("live-catalog-hint-mysql-aliyun-dataforai")).toHaveTextContent(
+        "正在加载库内目录"
+      )
+    );
+    fireEvent.click(toggle);
+    expect(await screen.findByTestId("live-table-list-mysql-aliyun-dataforai")).toBeInTheDocument();
+  });
+
+  it("I-1: missing catalog row shows readable hint and 查看表清单", async () => {
+    stubOverviewFetch({
+      connections: [
+        {
+          id: "mysql-aliyun",
+          driver: "mysql",
+          schemas: ["lonely_schema"],
+          enabledTables: []
+        }
+      ]
+    });
+    renderOverview();
+    const toggle = await screen.findByTestId("live-table-list-toggle-mysql-aliyun-lonely_schema");
+    expect(toggle).toHaveTextContent("查看表清单");
+    expect(toggle).not.toBeDisabled();
+    await waitFor(() =>
+      expect(screen.getByTestId("live-catalog-hint-mysql-aliyun-lonely_schema")).toHaveTextContent(
+        "当前账号可见目录中未找到该 Schema"
+      )
+    );
+  });
+
+  it("I-1: live-schemas failure shows readable catalog hint", async () => {
+    stubOverviewFetch({
+      liveSchemasResponse: {
+        status: "error",
+        connectionId: "mysql-aliyun",
+        schemas: [],
+        reason: "CONNECTION_FAILED",
+        fetchedAt: "2026-08-06T00:00:00.000Z",
+        cached: false,
+        wireProtocol: "mysql"
+      }
+    });
+    renderOverview();
+    const toggle = await screen.findByTestId("live-table-list-toggle-mysql-aliyun-dataforai");
+    expect(toggle).toHaveTextContent("查看表清单");
+    await waitFor(() =>
+      expect(screen.getByTestId("live-catalog-hint-mysql-aliyun-dataforai")).toHaveTextContent(
+        "无法连接数据库"
+      )
+    );
+  });
+
+  it("I-2: unsupported protocol disables expand and never calls live-tables", async () => {
+    const fetchMock = stubOverviewFetch({
+      connections: [
+        {
+          id: "mssql-1",
+          driver: "sqlserver",
+          wireProtocol: "sqlserver",
+          host: "127.0.0.1",
+          schemas: ["dbo"],
+          enabledTables: []
+        }
+      ]
+    });
+    renderOverview();
+    const row = await screen.findByTestId("schema-row-mssql-1-dbo");
+    const toggle = within(row).getByTestId("live-table-list-toggle-mssql-1-dbo");
+    expect(toggle).toBeDisabled();
+    const hint = within(row).getByTestId("live-catalog-hint-mssql-1-dbo");
+    expect(hint).toHaveTextContent("当前数据库类型暂不提供库内表清单");
+    fireEvent.click(toggle);
+    expect(screen.queryByTestId("live-table-list-mssql-1-dbo")).not.toBeInTheDocument();
+    expect(liveTablesGetCalls(fetchMock)).toHaveLength(0);
+  });
+
+  it("PUT failure keeps switch aligned with pre-write cache (no optimistic update)", async () => {
+    stubOverviewFetch({
+      discoveryPutFails: true,
+      discoveryResponse: {
+        connectionId: "mysql-aliyun",
+        enabled: false,
+        intervalMs: 3_600_000,
+        generation: 0,
+        status: "never_run",
+        lastAttemptAt: null,
+        lastCompletedAt: null,
+        lastReason: null,
+        schemas: [],
+        diffCount: { added: 0, missing: 0, columnCountChanged: 0 }
+      }
+    });
+    renderOverview();
+    const toggle = await screen.findByTestId("discovery-enable-mysql-aliyun");
+    await waitFor(() => expect(toggle).not.toBeDisabled());
+    fireEvent.click(toggle);
+    await waitFor(() => expect(toggle).not.toBeChecked());
   });
 });
 

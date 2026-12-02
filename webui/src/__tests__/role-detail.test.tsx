@@ -495,7 +495,7 @@ describe("新建角色默认业务问答工具 Spec", () => {
     expect(screen.queryByTestId("role-dirty-bar")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("tab", { name: /允许的 MCP 工具/ }));
-    expect(screen.getByText("当前与业务问答一致")).toBeInTheDocument();
+    expect(await screen.findByText("当前与业务问答一致")).toBeInTheDocument();
     expect(selectedToolNames().sort()).toEqual([...BUSINESS_QA_PRESET].sort());
   });
 
@@ -576,7 +576,7 @@ describe("新建角色默认业务问答工具 Spec", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: /允许的 MCP 工具/ }));
     expect(screen.getByRole("checkbox", { name: "lucy_freshness" })).toBeChecked();
-    expect(screen.getByText("当前与业务问答一致")).toBeInTheDocument();
+    expect(await screen.findByText("当前与业务问答一致")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: /可访问的表/ }));
     expect(screen.getByRole("checkbox", { name: "superstore_orders" })).not.toBeChecked();
     fireEvent.click(screen.getByRole("tab", { name: /基本信息/ }));
@@ -587,8 +587,8 @@ describe("新建角色默认业务问答工具 Spec", () => {
     cleanup();
     renderAt("/admin/roles/new");
     fireEvent.click(await screen.findByRole("tab", { name: /允许的 MCP 工具/ }));
-    expect(screen.getByRole("checkbox", { name: "lucy_freshness" })).toBeChecked();
-    expect(screen.getByText("当前与业务问答一致")).toBeInTheDocument();
+    expect(await screen.findByRole("checkbox", { name: "lucy_freshness" })).toBeChecked();
+    expect(await screen.findByText("当前与业务问答一致")).toBeInTheDocument();
     expect(selectedToolNames().sort()).toEqual([...BUSINESS_QA_PRESET].sort());
   });
 
@@ -674,7 +674,7 @@ describe("新建角色默认业务问答工具 Spec", () => {
     installFetch(wikiOnly);
     renderAt("/admin/roles/wiki_only");
     fireEvent.click(await screen.findByRole("tab", { name: /允许的 MCP 工具/ }));
-    expect(screen.getByText(/已选 1 个/)).toBeInTheDocument();
+    expect(await screen.findByText(/已选 1 个/)).toBeInTheDocument();
     expect(screen.queryByText("当前与业务问答一致")).not.toBeInTheDocument();
     expect(selectedToolNames()).toEqual(["wiki_search"]);
 
@@ -682,7 +682,7 @@ describe("新建角色默认业务问答工具 Spec", () => {
     installFetch(wikiOnly);
     renderAt("/admin/roles/wiki_only?mode=copy");
     fireEvent.click(await screen.findByRole("tab", { name: /允许的 MCP 工具/ }));
-    expect(screen.getByText(/已选 1 个/)).toBeInTheDocument();
+    expect(await screen.findByText(/已选 1 个/)).toBeInTheDocument();
     expect(screen.queryByText("当前与业务问答一致")).not.toBeInTheDocument();
     expect(selectedToolNames()).toEqual(["wiki_search"]);
   });
@@ -722,7 +722,7 @@ describe("新建角色默认业务问答工具 Spec", () => {
     const hint = await screen.findByTestId("role-create-default-tools-hint");
     expect(hint).toHaveTextContent("已默认启用业务问答工具，请选择可访问的表");
     fireEvent.click(screen.getByRole("tab", { name: /允许的 MCP 工具/ }));
-    expect(screen.getByText(new RegExp(`已选 ${BUSINESS_QA_PRESET.length} 个`))).toBeInTheDocument();
+    expect(await screen.findByText(new RegExp(`已选 ${BUSINESS_QA_PRESET.length} 个`))).toBeInTheDocument();
   });
 });
 
@@ -755,9 +755,45 @@ describe("P1-59 RoleDetail concurrent edit", () => {
     fireEvent.click(screen.getByRole("button", { name: "保存权限配置" }));
     const drawer = await screen.findByTestId("role-permission-review-drawer");
     fireEvent.click(within(drawer).getByRole("button", { name: "确认保存" }));
+    // 审阅抽屉必须关闭，否则 modal 遮罩会挡住主页面上的恢复面板
+    await waitFor(() => expect(screen.queryByTestId("role-permission-review-drawer")).not.toBeInTheDocument());
     const panel = await screen.findByTestId("access-write-recovery-panel");
     expect(panel).toHaveTextContent("有变更正在保存，请稍后重试");
     expect(screen.getByLabelText("说明")).toHaveValue("并发占用测试");
+  });
+
+  it("closes the review drawer on version conflict so the recovery panel is reachable", async () => {
+    installFetch(makeRole({ baseObjectVersion: "role/analyst@deadbeef" }), (url, init) => {
+      if (url === "/api/admin/roles/analyst" && init?.method === "PATCH") {
+        const body = JSON.parse(String(init.body));
+        if (body.dryRun) {
+          return new Response(
+            JSON.stringify({
+              ok: true,
+              data: {
+                diff: "+ change",
+                proposedYaml: "roles: {}",
+                baseObjectVersion: "role/analyst@deadbeef",
+                previewToken: "racs-preview-token"
+              }
+            })
+          );
+        }
+        return new Response(
+          JSON.stringify({ ok: false, error: { code: "VERSION_CONFLICT", message: "stale", detail: { conflictKind: "object_version" } } }),
+          { status: 409 }
+        );
+      }
+    });
+    renderAt("/admin/roles/analyst");
+    fireEvent.change(await screen.findByLabelText("说明"), { target: { value: "冲突草稿" } });
+    fireEvent.click(screen.getByRole("button", { name: "保存权限配置" }));
+    const drawer = await screen.findByTestId("role-permission-review-drawer");
+    fireEvent.click(within(drawer).getByRole("button", { name: "确认保存" }));
+    await waitFor(() => expect(screen.queryByTestId("role-permission-review-drawer")).not.toBeInTheDocument());
+    const panel = await screen.findByTestId("access-write-recovery-panel");
+    expect(panel).toHaveTextContent("配置已变化");
+    expect(screen.getByLabelText("说明")).toHaveValue("冲突草稿");
   });
 
   it("sends RACS fields on confirm when dryRun returned previewToken", async () => {
@@ -793,5 +829,200 @@ describe("P1-59 RoleDetail concurrent edit", () => {
     expect(confirmBody.baseObjectVersion).toBe("role/analyst@deadbeef");
     expect(confirmBody.version).toBeUndefined();
     expect(String(confirmBody.operationId)).toMatch(/^[0-9a-f-]{36}$/i);
+  });
+});
+
+// REQ-0151 角色详情概览轻量读取 — 概览零 /tables（含 focus 探针）、按需候选、上下文异步区。
+describe("REQ-0151 role detail overview light read", () => {
+  function tablesCalls(fetchMock: ReturnType<typeof installFetch>) {
+    return fetchMock.mock.calls.filter((call) => /\/api\/connections\/[^/]+\/tables$/.test(String(call[0])));
+  }
+  /** SC-02 focus 探针：blur → visibilitychange → focus，触发 React Query 的窗口焦点 refetch。 */
+  function fireFocusProbe() {
+    fireEvent.blur(window);
+    fireEvent(window, new Event("visibilitychange"));
+    fireEvent.focus(window);
+  }
+
+  it("概览挂载与 blur→focus 探针后均零 /api/connections/*/tables", async () => {
+    const fetchMock = installFetch(makeRole(), (url) => {
+      if (url === "/api/admin/roles/analyst/context-access") {
+        return new Response(JSON.stringify({ ok: true, data: { skillAccess: null, wikiAccess: null } }));
+      }
+    });
+    renderAt("/admin/roles/analyst?tab=overview");
+    await screen.findByDisplayValue("analyst");
+    expect(tablesCalls(fetchMock)).toHaveLength(0);
+    fireFocusProbe();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(tablesCalls(fetchMock)).toHaveLength(0);
+  });
+
+  it("SPA 切到「可访问的表」后才请求 /tables 并达 candidatesReady", async () => {
+    const fetchMock = installFetch(makeRole(), (url) => {
+      if (url === "/api/admin/roles/analyst/context-access") {
+        return new Response(JSON.stringify({ ok: true, data: { skillAccess: null, wikiAccess: null } }));
+      }
+    });
+    renderAt("/admin/roles/analyst?tab=overview");
+    await screen.findByDisplayValue("analyst");
+    expect(tablesCalls(fetchMock)).toHaveLength(0);
+    fireEvent.click(screen.getByRole("tab", { name: /可访问的表/ }));
+    await waitFor(() => expect(tablesCalls(fetchMock).length).toBeGreaterThan(0));
+    expect(await screen.findByRole("checkbox", { name: "superstore_orders" })).toBeEnabled();
+    expect(screen.queryByText("候选表加载中…")).not.toBeInTheDocument();
+  });
+
+  it("单连接 /tables 报错时不永久卡在「候选表加载中…」（SC-03）", async () => {
+    installFetch(makeRole(), (url) => {
+      if (url === "/api/connections/mysql-aliyun/tables") {
+        return new Response(JSON.stringify({ ok: false, error: { code: "X", message: "boom" } }), { status: 500 });
+      }
+      if (url === "/api/admin/roles/analyst/context-access") {
+        return new Response(JSON.stringify({ ok: true, data: { skillAccess: null, wikiAccess: null } }));
+      }
+    });
+    renderAt("/admin/roles/analyst?tab=tables");
+    await screen.findByRole("tab", { name: /可访问的表/ });
+    await waitFor(() => expect(screen.queryByText("候选表加载中…")).not.toBeInTheDocument(), { timeout: 3000 });
+    expect(screen.getByText("候选表加载失败")).toBeInTheDocument();
+    expect(screen.queryByText("没有匹配的表")).not.toBeInTheDocument();
+  });
+
+  it("连接 /tables 失败时不把既有授权误判为失效授权（评审 P1）", async () => {
+    installFetch(makeRole(), (url) => {
+      if (url === "/api/connections/mysql-aliyun/tables") {
+        return new Response(JSON.stringify({ ok: false, error: { code: "X", message: "boom" } }), { status: 500 });
+      }
+      if (url === "/api/admin/roles/analyst/context-access") {
+        return new Response(JSON.stringify({ ok: true, data: { skillAccess: null, wikiAccess: null } }));
+      }
+    });
+    renderAt("/admin/roles/analyst?tab=tables");
+    await waitFor(() => expect(screen.queryByText("候选表加载中…")).not.toBeInTheDocument(), { timeout: 3000 });
+    expect(screen.queryByText(/失效授权/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "清除全部失效授权" })).not.toBeInTheDocument();
+  });
+
+  it("deep link ?tab=tables 冷进能加载候选并展示已授权表", async () => {
+    const fetchMock = installFetch(makeRole(), (url) => {
+      if (url === "/api/admin/roles/analyst/context-access") {
+        return new Response(JSON.stringify({ ok: true, data: { skillAccess: null, wikiAccess: null } }));
+      }
+    });
+    renderAt("/admin/roles/analyst?tab=tables");
+    await waitFor(() => expect(tablesCalls(fetchMock).length).toBeGreaterThan(0));
+    expect(await screen.findByRole("checkbox", { name: "superstore_orders" })).toBeEnabled();
+    expect(screen.queryByText("候选表加载中…")).not.toBeInTheDocument();
+  });
+
+  it("上下文可见范围失败写明原因且不打倒概览主体", async () => {
+    installFetch(makeRole(), (url) => {
+      if (url === "/api/admin/roles/analyst/context-access") {
+        return new Response(JSON.stringify({ ok: false, error: { code: "X", message: "boom" } }), { status: 500 });
+      }
+    });
+    renderAt("/admin/roles/analyst?tab=overview");
+    await screen.findByDisplayValue("analyst");
+    expect(await screen.findByTestId("role-context-access-error")).toBeInTheDocument();
+    expect(screen.getByTestId("role-context-access-error")).toHaveTextContent(/上下文可见范围/);
+    expect(screen.getByTestId("role-boundary-summary")).toBeInTheDocument();
+  });
+
+  it("上下文可见范围成功展示 Wiki／Skill 汇总", async () => {
+    installFetch(makeRole(), (url) => {
+      if (url === "/api/admin/roles/analyst/context-access") {
+        return new Response(JSON.stringify({ ok: true, data: {
+          skillAccess: { discoverEnabled: true, readEnabled: true, declared: [], discoverable: ["s1"], readable: ["s1"], declaredWithoutChannel: [] },
+          wikiAccess: { discoverEnabled: true, readEnabled: false, declared: [], discoverable: ["w1"], readable: [], declaredWithoutChannel: [] },
+        } }));
+      }
+    });
+    renderAt("/admin/roles/analyst?tab=overview");
+    const section = await screen.findByTestId("role-context-access");
+    expect(section).toHaveTextContent(/业务 Skill/);
+    expect(section).toHaveTextContent(/业务 Wiki/);
+  });
+});
+
+describe("REQ-0151 v1.5 — 调度门闩／mcp-tools 推迟／骨架（CR P1-2）", () => {
+  /** 手控 fetch：返回未决 promise，由测试显式 resolve。 */
+  function installDeferredFetch(role: RoleDetailType) {
+    const pending: Record<string, (value: Response) => void> = {};
+    const calls: string[] = [];
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      calls.push(url);
+      if (url === `/api/admin/roles/${role.id}`) {
+        return new Response(JSON.stringify({ ok: true, data: role }));
+      }
+      if (url === "/api/connections") {
+        return new Response(JSON.stringify({ ok: true, data: { connections: [] } }));
+      }
+      if (url.endsWith("/context-access")) {
+        return new Promise<Response>((resolve) => { pending["context-access"] = resolve; });
+      }
+      if (url === "/api/admin/mcp-tools") {
+        return new Promise<Response>((resolve) => { pending["mcp-tools"] = resolve; });
+      }
+      return new Response(JSON.stringify({ ok: false, error: { code: "NOT_FOUND", message: url } }), { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    return { fetchMock, calls, pending };
+  }
+
+  it("概览挂载不发 mcp-tools；切 tools tab 才请求且在途显示「工具候选：正在加载…」", async () => {
+    const { fetchMock, pending } = installDeferredFetch(makeRole());
+    renderAt("/admin/roles/analyst?tab=overview");
+    await screen.findByDisplayValue("analyst");
+    expect(fetchMock.mock.calls.some(([u]) => String(u) === "/api/admin/mcp-tools")).toBe(false);
+
+    fireEvent.click(screen.getByRole("tab", { name: /允许的 MCP 工具/ }));
+    await waitFor(() => expect(pending["mcp-tools"]).toBeDefined());
+    expect(screen.getByText("工具候选：正在加载…")).toBeInTheDocument();
+    expect(screen.queryByText(/已选 \d+ 个/)).not.toBeInTheDocument();
+
+    pending["mcp-tools"](new Response(JSON.stringify({ ok: true, data: { tools: [{ name: "lucy_query", globalDenied: false }] } })));
+    expect(await screen.findByText(/已选 1 个/)).toBeInTheDocument();
+  });
+
+  it("侧栏在 enrichment 就绪前渲染固定占位骨架，就绪后骨架消失", async () => {
+    const { pending } = installDeferredFetch(makeRole());
+    renderAt("/admin/roles/analyst?tab=overview");
+    // detail 已就绪＋门闩两帧后 context-access 已发出且未决 → 骨架在位
+    await waitFor(() => expect(pending["context-access"]).toBeDefined());
+    expect(screen.getByTestId("role-context-access-skeleton")).toBeInTheDocument();
+
+    pending["context-access"](new Response(JSON.stringify({ ok: true, data: {
+      skillAccess: null,
+      wikiAccess: { discoverEnabled: true, readEnabled: true, declared: ["global/a"], discoverable: ["global/a"], readable: ["global/a"], declaredWithoutChannel: [] },
+    } })));
+    await screen.findByTestId("role-context-access");
+    expect(screen.queryByTestId("role-context-access-skeleton")).not.toBeInTheDocument();
+  });
+
+  it("context-access 不抢发：detail 未返回时不请求，detail 就绪＋首帧提交后才发出", async () => {
+    const pending: Record<string, (value: Response) => void> = {};
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === "/api/admin/roles/analyst") {
+        return new Promise<Response>((resolve) => { pending["role"] = resolve; });
+      }
+      if (url.endsWith("/context-access")) {
+        return new Promise<Response>((resolve) => { pending["context-access"] = resolve; });
+      }
+      return new Response(JSON.stringify({ ok: true, data: { connections: [] } }));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    renderAt("/admin/roles/analyst?tab=overview");
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(pending["role"]).toBeDefined();
+    // detail 未返回：主区为 AsyncRegion 占位，无 context-access 请求
+    expect(fetchMock.mock.calls.some(([u]) => String(u).endsWith("/context-access"))).toBe(false);
+
+    pending["role"](new Response(JSON.stringify({ ok: true, data: makeRole() })));
+    await waitFor(() => expect(pending["context-access"]).toBeDefined());
+    // detail 就绪＋门闩两帧后骨架在位（不含已就绪正文）
+    expect(screen.getByTestId("role-context-access-skeleton")).toBeInTheDocument();
   });
 });

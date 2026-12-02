@@ -88,7 +88,10 @@ describe("OpsSteps (/admin/ops-steps)", () => {
     expect(await screen.findByTestId("ops-steps-row-current:read_project:0")).toHaveTextContent("read_project");
     expect(screen.getByTestId("ops-steps-inflight-table")).toHaveClass("pl-data-grid", "pl-data-table");
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock).toHaveBeenCalledWith("/api/admin/ops-steps", expect.objectContaining({ credentials: "same-origin" }));
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/admin/ops-steps?page=1",
+      expect.objectContaining({ credentials: "same-origin" })
+    );
   });
 
   it("E2 成功读取但没有步骤时说明为空原因", async () => {
@@ -153,8 +156,8 @@ describe("OpsSteps (/admin/ops-steps)", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("E5 筛选无命中时可清除，筛选本身不重新请求", async () => {
-    const fetchMock = vi.fn(async () => successResponse(makeResponse({
+  it("E5 搜索和状态筛选随请求发往服务端，清除筛选恢复全集", async () => {
+    const allRows = {
       inFlight: [makeRow()],
       history: [makeRow({
         key: "history:read_columns:0",
@@ -165,29 +168,55 @@ describe("OpsSteps (/admin/ops-steps)", () => {
         state: "ended",
         durationMs: 800
       })]
-    })));
+    };
+    // 服务端按 query 过滤：搜索无命中时历史为空；status=running 时只有进行中区有行。
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("search=%E4%B8%8D%E5%AD%98%E5%9C%A8")) {
+        return successResponse(makeResponse({ inFlight: [], history: [] }));
+      }
+      if (url.includes("status=running")) {
+        return successResponse(makeResponse({ inFlight: allRows.inFlight, history: [] }));
+      }
+      return successResponse(makeResponse(allRows));
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     renderOpsSteps();
     await screen.findByTestId("ops-steps-row-current:read_project:0");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
 
+    // REQ-0145：搜索作为请求参数发往服务端（作用于筛选后全集），因此会重新请求。
     fireEvent.change(screen.getByRole("searchbox", { name: "搜索运维步骤" }), {
       target: { value: "不存在的步骤" }
     });
-    expect(screen.getByTestId("ops-steps-filter-empty")).toHaveTextContent("当前筛选条件下没有匹配");
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/admin/ops-steps?page=1&search=%E4%B8%8D%E5%AD%98%E5%9C%A8%E7%9A%84%E6%AD%A5%E9%AA%A4",
+        expect.anything()
+      );
+    });
+    expect(await screen.findByTestId("ops-steps-filter-empty")).toBeInTheDocument();
     expect(screen.getByTestId("ops-steps-clear-filters")).toHaveClass("pl-btn--secondary");
     expect(screen.getByTestId("ops-steps-clear-filters")).toBeEnabled();
 
     fireEvent.click(screen.getByTestId("ops-steps-clear-filters"));
-    expect(screen.getByTestId("ops-steps-row-current:read_project:0")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith("/api/admin/ops-steps?page=1", expect.anything());
+    });
+    expect(await screen.findByTestId("ops-steps-row-current:read_project:0")).toBeInTheDocument();
     expect(screen.getByTestId("ops-steps-row-history:read_columns:0")).toBeInTheDocument();
 
     fireEvent.change(screen.getByRole("combobox", { name: "按步骤状态筛选" }), {
       target: { value: "running" }
     });
-    expect(screen.getByTestId("ops-steps-row-current:read_project:0")).toBeInTheDocument();
-    expect(screen.queryByTestId("ops-steps-row-history:read_columns:0")).not.toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith("/api/admin/ops-steps?page=1&status=running", expect.anything());
+    });
+    expect(await screen.findByTestId("ops-steps-row-current:read_project:0")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByTestId("ops-steps-row-history:read_columns:0")).not.toBeInTheDocument();
+    });
   });
 
   it("E6 按步骤实例分区，同操作混合状态且重复步骤不去重", async () => {

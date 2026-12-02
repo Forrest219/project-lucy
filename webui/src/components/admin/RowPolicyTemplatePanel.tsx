@@ -104,49 +104,53 @@ export function RowPolicyTemplateTable({
     );
   }
   return (
-    <table className="w-full text-left text-sm" data-testid="row-policy-template-table">
-      <thead>
-        <tr className="text-xs text-fg-muted">
-          <th scope="col">名称</th>
-          <th scope="col">说明</th>
-          <th scope="col">谓词</th>
-          <th scope="col">引用数</th>
-        </tr>
-      </thead>
-      <tbody>
-        {templates.map((template) => (
-          <tr
-            key={template.name}
-            className={selectedName === template.name ? "bg-surface-muted" : undefined}
-            data-testid={`row-policy-template-row-${template.name}`}
-          >
-            <td>
-              <button
-                type="button"
-                className="underline notranslate"
-                translate="no"
-                onClick={() => onSelect(template.name)}
+    <section className="pl-data-grid-frame">
+      <div className="pl-data-grid-scroll">
+        <table className="pl-data-grid pl-data-table w-full text-left" data-testid="row-policy-template-table">
+          <thead>
+            <tr>
+              <th scope="col">名称</th>
+              <th scope="col">说明</th>
+              <th scope="col">谓词</th>
+              <th scope="col">引用数</th>
+            </tr>
+          </thead>
+          <tbody>
+            {templates.map((template) => (
+              <tr
+                key={template.name}
+                className={selectedName === template.name ? "bg-surface-muted" : undefined}
+                data-testid={`row-policy-template-row-${template.name}`}
               >
-                {template.name}
-              </button>
-            </td>
-            <td className="text-fg-muted">{template.description ?? "—"}</td>
-            <td>
-              <ul className="grid gap-0.5">
-                {template.predicates.map((predicate, index) => (
-                  <li key={index} className="notranslate" translate="no">
-                    {formatPredicate(predicate)}
-                  </li>
-                ))}
-              </ul>
-            </td>
-            <td data-testid={`row-policy-template-reference-count-${template.name}`}>
-              {template.references.length}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+                <td>
+                  <button
+                    type="button"
+                    className="underline notranslate"
+                    translate="no"
+                    onClick={() => onSelect(template.name)}
+                  >
+                    {template.name}
+                  </button>
+                </td>
+                <td className="text-fg-muted">{template.description ?? "—"}</td>
+                <td>
+                  <ul className="grid gap-0.5">
+                    {template.predicates.map((predicate, index) => (
+                      <li key={index} className="notranslate" translate="no">
+                        {formatPredicate(predicate)}
+                      </li>
+                    ))}
+                  </ul>
+                </td>
+                <td className="tabular-nums" data-testid={`row-policy-template-reference-count-${template.name}`}>
+                  {template.references.length}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }
 
@@ -277,32 +281,36 @@ export function RowPolicyTemplateImpactPanel({
           该变更不影响任何表的行约束。
         </p>
       ) : (
-        <table className="w-full text-left text-xs" data-testid="row-policy-template-impact-tables">
-          <thead>
-            <tr className="text-fg-muted">
-              <th scope="col">表</th>
-              <th scope="col">变更前</th>
-              <th scope="col">变更后</th>
-              <th scope="col">是否变化</th>
-            </tr>
-          </thead>
-          <tbody>
-            {impact.tables.map((table) => (
-              <tr key={`${table.connectionId}/${table.schema}/${table.sourceName}`}>
-                <td className="notranslate" translate="no">
-                  {table.connectionId}/{table.schema}/{table.sourceName}
-                </td>
-                <td className="notranslate" translate="no">
-                  {table.beforeDigest}
-                </td>
-                <td className="notranslate" translate="no">
-                  {table.afterDigest}
-                </td>
-                <td>{table.changed ? "变化" : "不变"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <section className="pl-data-grid-frame">
+          <div className="pl-data-grid-scroll">
+            <table className="pl-data-grid pl-data-table w-full text-left" data-testid="row-policy-template-impact-tables">
+              <thead>
+                <tr>
+                  <th scope="col">表</th>
+                  <th scope="col">变更前</th>
+                  <th scope="col">变更后</th>
+                  <th scope="col">是否变化</th>
+                </tr>
+              </thead>
+              <tbody>
+                {impact.tables.map((table) => (
+                  <tr key={`${table.connectionId}/${table.schema}/${table.sourceName}`}>
+                    <td className="notranslate" translate="no">
+                      {table.connectionId}/{table.schema}/{table.sourceName}
+                    </td>
+                    <td className="notranslate" translate="no">
+                      {table.beforeDigest}
+                    </td>
+                    <td className="notranslate" translate="no">
+                      {table.afterDigest}
+                    </td>
+                    <td>{table.changed ? "变化" : "不变"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
       {preview.blockingReferences.length > 0 ? (
         <p className="text-xs text-warning-strong" data-testid="row-policy-template-blocking-references">

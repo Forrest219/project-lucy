@@ -924,6 +924,11 @@ async function getDb(): Promise<Database.Database> {
     CREATE INDEX IF NOT EXISTS idx_al_effective_turn_id ON access_log(effective_turn_id);
     CREATE INDEX IF NOT EXISTS idx_al_original_turn_id ON access_log(original_turn_id);
     CREATE INDEX IF NOT EXISTS idx_ital_access_log ON inferred_turn_access_logs(access_log_id);
+    -- REQ-0153：默认问询列表无 user 前缀可用，窗口扫描/排序需要独立时间列索引；
+    -- p95 取位按 duration_ms 排序，无索引时每次请求对全窗排序。
+    CREATE INDEX IF NOT EXISTS idx_it_started ON inferred_turns(started_at);
+    CREATE INDEX IF NOT EXISTS idx_ct_created ON conversation_turns(created_at);
+    CREATE INDEX IF NOT EXISTS idx_al_duration ON access_log(duration_ms);
     -- P1-36：仅约束新版本（v2p5-2）行；旧行 trace_id 可空或重复，不受约束。
     CREATE UNIQUE INDEX IF NOT EXISTS uq_al_trace_v2p5_2 ON access_log(trace_id) WHERE derivation_version = '${SPAN_DERIVATION_VERSION}';
   `);
@@ -1381,7 +1386,9 @@ const BUDGET_STATE_COLUMNS = [
   // P1-74 / SC-E9b：续查档数快照、代次与 new_question 声明随状态行同事务恢复。
   ["continuation_policy", "TEXT"],
   ["generation", "INTEGER NOT NULL DEFAULT 0"],
-  ["pending_reopen_json", "TEXT"]
+  ["pending_reopen_json", "TEXT"],
+  // REQ-0122 D1：轻工具本窗计数；旧行缺省 0。
+  ["meta_calls", "INTEGER NOT NULL DEFAULT 0"]
 ] as const;
 
 const BUDGET_IDEMPOTENCY_TABLE = `
@@ -1414,6 +1421,8 @@ export type PersistedBudgetState = {
   generation?: number;
   /** P1-74：mode=new_question 声明（与 pendingToken 互斥）。 */
   pendingReopen?: { token: string; round: number; windowId: number; generation: number } | null;
+  /** REQ-0122 D1：轻工具本窗计数。 */
+  metaCalls?: number;
 };
 
 let budgetTableReady = false;
@@ -1439,7 +1448,7 @@ export async function loadBudgetState(
       `SELECT started_at, origin_started_at, calls, continuations, attempts,
               peak_concurrency, current_concurrency, busy_ms, round, turn_id,
               window_id, pending_token, presented_token, archived_busy_json,
-              continuation_policy, generation, pending_reopen_json
+              continuation_policy, generation, pending_reopen_json, meta_calls
          FROM question_budget_state WHERE scope_key = ?`
     )
     .get(scopeKey) as
@@ -1461,6 +1470,7 @@ export async function loadBudgetState(
         continuation_policy: string | null;
         generation: number | null;
         pending_reopen_json: string | null;
+        meta_calls: number | null;
       }
     | undefined;
   if (!row) return null;
@@ -1516,6 +1526,7 @@ export async function loadBudgetState(
         : undefined,
       generation: row.generation ?? 0,
       pendingReopen,
+      metaCalls: row.meta_calls ?? 0,
       scopeKey
     },
     appliedKeys: keys.map((entry) => entry.idempotency_key)
@@ -1545,8 +1556,8 @@ export async function saveBudgetState(
            (scope_key, started_at, origin_started_at, calls, continuations, attempts,
             peak_concurrency, current_concurrency, updated_at, busy_ms, round, turn_id,
             window_id, pending_token, presented_token, archived_busy_json,
-            continuation_policy, generation, pending_reopen_json)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            continuation_policy, generation, pending_reopen_json, meta_calls)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(scope_key) DO UPDATE SET
            started_at = excluded.started_at,
            origin_started_at = excluded.origin_started_at,
@@ -1565,7 +1576,8 @@ export async function saveBudgetState(
            archived_busy_json = excluded.archived_busy_json,
            continuation_policy = excluded.continuation_policy,
            generation = excluded.generation,
-           pending_reopen_json = excluded.pending_reopen_json`
+           pending_reopen_json = excluded.pending_reopen_json,
+           meta_calls = excluded.meta_calls`
       )
       .run(
         scopeKey,
@@ -1586,7 +1598,8 @@ export async function saveBudgetState(
         JSON.stringify(state.archivedBusyMsByWindow ?? {}),
         state.continuationPolicy ?? null,
         state.generation ?? 0,
-        state.pendingReopen ? JSON.stringify(state.pendingReopen) : null
+        state.pendingReopen ? JSON.stringify(state.pendingReopen) : null,
+        state.metaCalls ?? 0
       );
     if (idempotencyKey) {
       database

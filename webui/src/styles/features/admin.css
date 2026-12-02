@@ -1,0 +1,248 @@
+/* Feature: Admin agents, roles, tokens, ops dashboard, login.
+   REQ-0123 Batch D / SC-10. */
+
+/* Admin agents, roles, tokens, ops dashboard, login */
+@layer components {
+  .pl-usage-metric-groups { @apply grid gap-3; }
+
+  .pl-config-audit-table {
+      min-width: 56rem;
+      table-layout: fixed;
+    }
+
+  .pl-config-audit-col-index { width: 3rem; }
+
+  .pl-config-audit-col-time { width: 8.5rem; }
+
+  .pl-config-audit-col-actor { width: 4.5rem; }
+
+  .pl-config-audit-col-source { width: 4.5rem; }
+
+  .pl-config-audit-col-asset { width: 4.5rem; }
+
+  .pl-config-audit-col-change { width: 5.5rem; }
+
+  .pl-config-audit-col-target { width: 12.5rem; }
+
+  .pl-config-audit-col-path { width: 13rem; }
+
+  .pl-config-audit-table-target,
+    .pl-config-audit-table-path {
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+  .pl-config-audit-target-link {
+      display: inline;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+/* Spec 82: usage overview dashboard tables — light pl-data-grid conformance (12px body, no workbench colgroup). */
+.pl-usage-overview-table tbody td { @apply text-xs font-medium leading-4; }
+
+  .pl-usage-overview-table-num { @apply whitespace-nowrap font-normal tabular-nums text-fg-body; }
+
+  .pl-usage-overview-table-name { @apply grid gap-0.5; }
+
+  .pl-usage-overview-table-name-link { @apply text-xs font-medium text-fg-default no-underline hover:underline; }
+
+  .pl-usage-overview-table-meta { @apply text-xs font-normal text-fg-muted; }
+
+  .pl-usage-overview-table .pl-row-action-link { @apply text-xs font-medium text-fg-default no-underline hover:text-primary hover:underline; }
+
+/* Spec 88: agent admin list table — light pl-data-grid conformance. */
+.pl-agent-list-table tbody td { @apply text-xs font-medium leading-4; }
+
+  .pl-agent-list-table-num { @apply whitespace-nowrap font-normal tabular-nums text-fg-body; }
+
+  .pl-agent-list-table-name { @apply grid gap-0.5; }
+
+  .pl-agent-list-table-name-link { @apply text-xs font-medium text-fg-default no-underline hover:underline; }
+
+  .pl-agent-list-table-meta { @apply text-xs font-normal text-fg-muted; }
+
+  .pl-agent-list-row-actions { @apply inline-flex flex-wrap items-center gap-2; }
+
+  .pl-agent-list-table .pl-row-action-link { @apply text-xs font-medium text-fg-default no-underline hover:text-primary hover:underline; }
+
+  .pl-usage-rank-grid { @apply grid items-start gap-3 xl:grid-cols-3; }
+
+/* Spec 135: elastic rank body — collapses on sparse data, scrollable at ≥10 rows */
+.pl-usage-rank-body {
+    min-height: 7rem;
+    max-height: 22rem;
+    @apply overflow-y-auto;
+  }
+
+  .pl-usage-rank-body:has(.pl-usage-rank-empty) {
+      @apply flex items-center justify-center;
+    }
+
+  .pl-usage-rank-list { @apply m-0 grid list-none gap-2.5 p-0; }
+
+/* 单行：Label | Value | Bar。数量用中性灰，不跟越线橙色抢语义（Spec 169） */
+.pl-usage-rank-row {
+    @apply grid grid-cols-[minmax(0,1fr)_minmax(2.5rem,auto)_minmax(4rem,1.4fr)] items-center gap-x-3;
+  }
+
+  .pl-usage-rank-label { @apply min-w-0 truncate text-xs font-medium text-fg-default; }
+
+  .pl-usage-rank-link { @apply text-xs font-medium text-fg-default no-underline hover:underline; }
+
+  .pl-usage-rank-track { @apply h-2.5 overflow-hidden rounded-full bg-bg-muted; }
+
+  .pl-usage-rank-bar { @apply h-full rounded-full bg-fg-muted/40; }
+
+  .pl-usage-rank-value { @apply justify-self-end text-xs font-normal tabular-nums text-fg-body; }
+
+  .pl-usage-rank-empty { @apply m-0 py-4 text-center text-sm text-fg-muted; }
+
+  .pl-admin-filterbar { @apply flex flex-wrap gap-3 rounded-md border border-border-default bg-bg-surface p-3; }
+
+  .pl-admin-tabbar { @apply flex flex-wrap gap-1 border-b border-border-default; }
+
+  .pl-admin-tab { @apply -mb-px border-b-2 border-transparent px-4 py-2 text-sm text-fg-muted; }
+
+  .pl-admin-tab--active { @apply border-accent text-fg-default font-medium; }
+
+  .pl-admin-tab-panel { @apply min-h-[400px]; }
+
+/* M36: Ops Dashboard layout. Stays within the existing token system; do not
+     introduce new radii or decorative gradients. */
+.pl-ops-grid { @apply grid grid-cols-2 gap-4; }
+
+  .pl-ops-grid > .pl-panel { @apply mb-0; }
+
+  .pl-service-health-strip { @apply grid gap-2 sm:grid-cols-2 xl:grid-cols-4; }
+
+  .pl-service-health-item { @apply grid grid-cols-[10px_minmax(0,1fr)] items-start gap-3 rounded-md border border-border-default bg-bg-surface p-3; }
+
+  .pl-service-health-status { @apply mt-1 size-2.5 rounded-pill bg-fg-muted; }
+
+  .pl-service-health-item[data-status="ready"] .pl-service-health-status { @apply bg-success; }
+
+  .pl-service-health-item[data-status="warning"] .pl-service-health-status { @apply bg-warning; }
+
+  .pl-service-health-item[data-status="danger"] .pl-service-health-status { @apply bg-danger; }
+
+  .pl-service-health-item[data-status="info"] .pl-service-health-status { @apply bg-accent; }
+
+  .pl-service-health-label { @apply text-xs font-semibold tracking-wider text-fg-muted uppercase; }
+
+  .pl-service-health-detail { @apply text-sm text-fg-default; }
+
+  .pl-service-health-panel { @apply mb-4 rounded-lg border border-border-default bg-bg-surface px-4 py-3 shadow-card; }
+
+  .pl-service-health-compact { @apply flex flex-wrap items-center gap-3 text-sm text-fg-body; }
+
+  .pl-service-health-compact-dot { @apply size-2.5 rounded-pill bg-fg-muted; }
+
+  .pl-service-health-compact-dot[data-overall="ready"] { @apply bg-success; }
+
+  .pl-service-health-compact-dot[data-overall="warning"] { @apply bg-warning; }
+
+  .pl-service-health-compact-dot[data-overall="danger"] { @apply bg-danger; }
+
+  .pl-service-health-compact-dot[data-overall="info"] { @apply bg-accent; }
+
+/* M39 polish v2: the "系统状态" inline label now matches the rest of
+     the section titles (16px / 600) so it no longer reads as a stray
+     status word but as a real section anchor. */
+.pl-service-health-compact-label { @apply text-[16px] font-semibold leading-6 text-fg-default; }
+
+  .pl-service-health-compact-list { @apply flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-fg-body; }
+
+  .pl-service-health-compact-item { @apply inline-flex items-baseline gap-2; }
+
+  .pl-service-health-compact-item[data-status="warning"] .pl-service-health-compact-name { @apply text-warning-strong; }
+
+  .pl-service-health-compact-item[data-status="danger"] .pl-service-health-compact-name { @apply text-danger-strong; }
+
+  .pl-service-health-compact-item[data-status="ready"] .pl-service-health-compact-name { @apply text-success-strong; }
+
+  .pl-service-health-compact-name { @apply text-sm font-medium text-fg-default; }
+
+  .pl-service-health-compact-detail { @apply text-xs text-fg-muted; }
+
+  .pl-service-health-compact-log { @apply text-xs text-accent underline-offset-4 hover:underline; }
+
+  .pl-service-health-critical { @apply mb-4 rounded-lg border border-danger-strong bg-danger-soft p-4 shadow-card; }
+
+  .pl-service-health-critical-dot { @apply size-3 rounded-pill bg-danger; }
+
+  .pl-service-health-critical strong { @apply text-sm font-semibold text-danger-strong; }
+
+  .pl-service-health-critical .pl-notice { @apply text-danger-strong; }
+
+  .pl-risk-list { @apply grid gap-2; }
+
+/* Spec 102: unified quality/risk metric row (title left-top, value left-bottom, CTA right-center). */
+.pl-ops-metric-row {
+    @apply grid min-h-[6rem] items-center gap-x-4 gap-y-2 rounded-md border border-border-default bg-bg-subtle p-3;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .pl-ops-metric-row[data-tone="warning"] { @apply border-warning-strong bg-warning-soft; }
+
+  .pl-ops-metric-row[data-tone="danger"] { @apply border-danger-strong bg-danger-soft; }
+
+  .pl-ops-metric-row-body { @apply grid min-w-0 gap-2; }
+
+  .pl-ops-metric-row-value { @apply grid min-w-0 gap-1; }
+
+  .pl-ops-metric-row-strong { @apply text-xl font-semibold tabular-nums text-fg-default; }
+
+  .pl-ops-metric-row-cta { @apply shrink-0 justify-self-end self-center; }
+
+  .pl-ops-metric-row .pl-progress { @apply my-1 w-full max-w-none; }
+
+  .pl-risk-item {
+      @apply grid min-h-[5.625rem] items-center gap-3 rounded-md border border-border-default bg-bg-subtle p-3;
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+  .pl-risk-item[data-tone="warning"] { @apply border-warning-strong bg-warning-soft; }
+
+  .pl-risk-item[data-tone="danger"] { @apply border-danger-strong bg-danger-soft; }
+
+  .pl-snapshot-grid { @apply grid gap-2 sm:grid-cols-2; }
+
+  .pl-snapshot-list { @apply grid gap-2; }
+
+  .pl-snapshot-item {
+      @apply grid min-h-[5.625rem] items-center gap-3 rounded-md border border-border-default bg-bg-subtle p-3;
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+  .pl-snapshot-item--semantic {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+  .pl-snapshot-item strong { @apply text-sm font-semibold text-fg-default; }
+
+  .pl-snapshot-item .pl-progress { @apply my-2 w-full max-w-none; }
+
+  .pl-snapshot-card { @apply grid gap-1 rounded-md border border-border-default bg-bg-subtle p-3; }
+
+/* v1.9.x 收口：去掉 uppercase，避免 "Agent 启用" 被渲染成 "AGENT 启用"，与
+   * 访问风险卡片（pl-risk-item strong）的术语大小写保持一致。 */
+.pl-snapshot-card-label { @apply text-xs font-semibold tracking-wider text-fg-muted; }
+
+  .pl-snapshot-card-value { @apply text-base font-semibold text-fg-default; }
+
+/* 2.0 login stays a single card. The field is only a quiet ground. */
+.pl-login-page {
+    display: flex;
+    min-height: 100vh;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background-color: var(--token-color-bg-muted);
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(24, 30, 37, 0.08) 1px, transparent 0),
+      radial-gradient(80% 60% at 50% 100%, rgba(255, 90, 61, 0.14), transparent 70%);
+    background-size: 22px 22px, auto;
+  }
+}

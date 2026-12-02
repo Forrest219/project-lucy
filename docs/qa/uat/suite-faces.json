@@ -1,0 +1,854 @@
+{
+  "schemaVersion": 1,
+  "purpose": "验收面登记表（CONVENTIONS.md「升级验收底线（强制）」机检 SOT）。faces＝该套件主张收口必须覆盖的验证面：webui（真实前台浏览器）、mcp（MCP 面，PASS 时须 mip 关联或显式豁免）、api。tier＝strict（0.35 起新套件，违规即 FAIL）／legacy（0.30 及以前存量套件，违规只告警，待整改翻 strict）。维护规则：新套件登记 INDEX 时必须同步登记本表；faces 升级（如补浏览器臂）后同步改本表并把 tier 定为 strict。",
+  "owner": "docs/qa/uat/CONVENTIONS.md「升级验收底线（强制）」",
+  "suites": {
+    "UAT-SUITE-DISCOVERY-WEBUI-SWITCH": {
+      "dir": "continuous-discovery-webui-switch",
+      "faces": [
+        "webui",
+        "mcp",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证持续感知的配置、权限和问数存活，问询热路径性能归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-LIVE-TABLES-COLD-READ-PERF": {
+      "dir": "live-tables-cold-read-perf",
+      "faces": [
+        "webui",
+        "mcp",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证连接概览读表性能和已授权问数存活，问询热路径性能归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-BULK-TABLE-ONBOARD": {
+      "dir": "bulk-table-onboard",
+      "faces": [
+        "webui",
+        "mcp",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证大批量表写入、同窗读与 MCP 可用性，问询热路径性能归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-ADMIN-ROLE-PICKER": {
+      "dir": "admin-role-picker-paginate-all",
+      "faces": [
+        "webui",
+        "api"
+      ],
+      "tier": "strict"
+    },
+    "UAT-SUITE-LUCY-CONFIG-ROLE": {
+      "dir": "lucy-config-control-plane-role",
+      "faces": [
+        "mcp",
+        "webui",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "linked"
+      }
+    },
+    "UAT-SUITE-ROLE-ROW-POLICY-WEBUI-SAVE": {
+      "dir": "role-row-policy-webui-save-roundtrip",
+      "faces": [
+        "webui",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证 Role 行权限 WebUI 保存写回谓词正确性；问询热路径时延归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-SEMANTIC-PUBLISH-EXECUTION": {
+      "dir": "semantic-publish-execution-reload",
+      "faces": [
+        "webui",
+        "mcp",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证正式发布后执行层是否装载新度量，以及三个角色的授权边界；问询热路径时延归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-ORDINARY-QUERY-METADATA": {
+      "dir": "ordinary-query-metadata",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证未过全库清单身份的工具清单与拒绝正文；问询热路径时延归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-WEBUI-PAGE-TREND": {
+      "dir": "webui-page-trend",
+      "faces": [
+        "webui"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件测量 WebUI 页面浏览器就绪时间，不问询时延；问询热路径归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-UNHARDCODE-META-GATE": {
+      "dir": "unhardcode-meta-gate",
+      "faces": [
+        "webui",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证 ACL 全覆盖门禁与角色列表过滤，不问询时延；问询热路径归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-ROLE-OVERVIEW-LIGHT": {
+      "dir": "role-overview-light",
+      "faces": [
+        "webui",
+        "mcp",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证角色详情概览轻量进入与 /tables fan-out；问询热路径时延归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-OVERVIEW-ACTION-LIGHT": {
+      "dir": "overview-action-light",
+      "faces": [
+        "webui",
+        "mcp",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证系统概览待处理事项轻量读取与刷新时延；问询热路径时延归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-ROLE-CONN-SCOPE-MIX": {
+      "dir": "role-per-connection-scope-mix",
+      "faces": [
+        "webui",
+        "mcp",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证角色按连接混用表范围保存／跟随与 MCP 可见性；问询热路径时延归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-PUBLISH-CONTENT-SCAN-HOTPATH": {
+      "dir": "publish-content-scan-hotpath",
+      "faces": [
+        "webui",
+        "mcp",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证发布内容扫描热路径墙钟与一致性；问询热路径时延归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-WIKI-SKILL-ENTER-PERF": {
+      "dir": "wiki-skill-enter-perf",
+      "faces": [
+        "webui",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证业务 Wiki／Skill 进入时延与列表读缓存纪律；问询热路径时延归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-ADMIN-USAGE-ENTER-PERF": {
+      "dir": "admin-usage-enter-perf",
+      "faces": [
+        "webui",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证使用概况同菜单双 Tab 进入时延、agents 排行投影与服务端 TTL／单飞；问询热路径时延归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-ENABLED-TABLES-ENTER-PERF": {
+      "dir": "enabled-tables-enter-perf",
+      "faces": [
+        "webui",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证启用表范围进入时延与 catalog 单飞存活；问询热路径时延归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-ACCESS-MAP-ENTER-PERF": {
+      "dir": "access-map-enter-perf",
+      "faces": [
+        "webui",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证访问关系图进入时延与同键单飞存活；问询热路径时延归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-ADMIN-AUDIT-TURNS-FIRST-PAGE": {
+      "dir": "admin-audit-turns-first-page",
+      "faces": [
+        "webui",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证访问日志问询第一页打开与侧栏解耦；问询热路径时延归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-ADMIN-LIST-FIRST-PAGE": {
+      "dir": "admin-list-first-page",
+      "faces": [
+        "webui",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证治理列表第一页打开与压缩；问询热路径时延归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-CONFIG-WRITE-ADMISSION": {
+      "dir": "config-write-admission",
+      "faces": [
+        "webui",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证配置写入在途限额；问询热路径时延归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-AUTHORIZATION-WRITE-LIVENESS": {
+      "dir": "authorization-write-liveness",
+      "faces": [
+        "webui",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证授权写入过程存活与展示读；问询热路径时延归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-ROLE-SAVE-RESILIENCE": {
+      "dir": "role-save-resilience",
+      "faces": [
+        "api",
+        "webui",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "linked"
+      }
+    },
+    "UAT-SUITE-AUDIT-EVIDENCE-A1": {
+      "dir": "audit-evidence-chain-a1",
+      "faces": [
+        "api",
+        "webui"
+      ],
+      "tier": "strict"
+    },
+    "UAT-SUITE-WRITE-WINDOW-ZERO-503": {
+      "dir": "write-window-zero-503",
+      "faces": [
+        "api",
+        "webui",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "写窗展示 SWR 与鉴权对照语义；问询热路径时延归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-COLD-START-CATALOG-TRACE-PURGE": {
+      "dir": "cold-start-catalog-trace-purge",
+      "faces": [
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "linked"
+      }
+    },
+    "UAT-SUITE-ACCESS-WRITE-WINDOW": {
+      "dir": "access-write-window",
+      "faces": [
+        "webui",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "大目录写窗韧性与展示读恢复语义，非问询热路径；性能归 UAT-MIP 专属档判定"
+      }
+    },
+    "UAT-SUITE-OVERLAY-PUBLISH-GUARD": {
+      "dir": "overlay-publish-guard",
+      "faces": [
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "纯写路径与发布护栏语义，未触 MCP 读热路径；待 P1-78 主档建立后重新评估"
+      }
+    },
+    "UAT-SUITE-SCHEMA-TABLE-APPEND": {
+      "dir": "schema-table-append",
+      "faces": [
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "Schema Manifest 写路径与追加语义，未触 MCP 读热路径；待 P1-78 主档建立后重新评估"
+      }
+    },
+    "UAT-SUITE-SOURCE-WRITE-HONESTY": {
+      "dir": "source-write-honesty",
+      "faces": [
+        "webui",
+        "api"
+      ],
+      "tier": "strict"
+    },
+    "UAT-SUITE-QUERY-DETAIL-ESCAPE": {
+      "dir": "query-detail-escape",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "拉数形状／门禁／detailMode 披露语义；问询热路径时延归 UAT-MIP；大明细背压归 UAT-SUITE-INTEGRATION-MCP-CAP"
+      }
+    },
+    "UAT-SUITE-QUERY-DETAIL-STRESS": {
+      "dir": "query-detail-stress",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "可演进压力基准（并发／Hive 慢／多形态）；问询热路径时延主档归 UAT-MIP；流式背压归 UAT-SUITE-INTEGRATION-MCP-CAP"
+      }
+    },
+    "UAT-SUITE-MCP-CLIENT-COMPAT": {
+      "dir": "mcp-client-compat-sensitive-meta",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "tools/list 可见性与拒绝提示语义，非问询热路径；待 P1-78 主档建立后重新评估"
+      }
+    },
+    "UAT-SUITE-PUBLIC-ENTRY-STATIC": {
+      "dir": "public-entry-static",
+      "faces": [
+        "webui",
+        "api"
+      ],
+      "tier": "strict"
+    },
+    "UAT-SUITE-K8S-STOP-GRACE": {
+      "dir": "k8s-stop-grace",
+      "faces": [
+        "api",
+        "mcp"
+      ],
+      "tier": "strict"
+    },
+    "UAT-SUITE-MCP-DATA-PLANE-HA": {
+      "dir": "mcp-data-plane-ha",
+      "faces": [
+        "mcp",
+        "webui"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "舱壁隔离与故障隔离语义验证；吞吐与延迟归 UAT-MIP 专属档判定"
+      }
+    },
+    "UAT-SUITE-SELF-HEAL": {
+      "dir": "self-healing",
+      "faces": [
+        "webui",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "假活自愈与探针一致性语义；性能归 UAT-MIP 专属档判定"
+      }
+    },
+    "UAT-SUITE-ENABLED-TABLES-LOAD-STATE": {
+      "dir": "enabled-tables-load-state",
+      "faces": [
+        "webui"
+      ],
+      "tier": "strict"
+    },
+    "UAT-SUITE-MCP-INQUIRY-PERF": {
+      "dir": "mcp-inquiry-performance",
+      "faces": [
+        "mcp",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "linked"
+      }
+    },
+    "UAT-SUITE-INTERACTIVE-READ-RESILIENCE": {
+      "dir": "interactive-read-resilience",
+      "faces": [
+        "webui",
+        "mcp"
+      ],
+      "tier": "strict"
+    },
+    "UAT-SUITE-SEMANTIC-MAP": {
+      "dir": "semantic-map",
+      "faces": [
+        "webui"
+      ],
+      "tier": "strict"
+    },
+    "UAT-SUITE-INTEGRATION-MCP-CAP": {
+      "dir": "integration-mcp-capacity",
+      "faces": [
+        "mcp",
+        "api",
+        "webui"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "容量准入与流式背压语义验证；问询热路径时延基线归 UAT-MIP 专属档判定（interactive p95 仅作混压护栏，OQ-A3）"
+      }
+    },
+    "UAT-SUITE-ASSET-LIST-ZOOM": {
+      "dir": "asset-list-zoom",
+      "faces": [
+        "webui"
+      ],
+      "tier": "strict"
+    },
+    "UAT-SUITE-BUDGET-ANALYST-UX": {
+      "dir": "budget-analyst-ux",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "预算分层／并发／超时语义验证，非问询热路径时延基线；慢源档位为受控夹具，性能归 UAT-MIP 专属档判定"
+      }
+    },
+    "UAT-SUITE-BUDGET-CONTINUITY": {
+      "dir": "budget-continuity",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "预算触顶自动续窗／不断用语义；问询热路径时延归 UAT-MIP 专属档判定"
+      }
+    },
+    "UAT-SUITE-ROW-POLICY-UX-BROWSER-SMOKE": {
+      "dir": "row-policy-ux-browser-smoke",
+      "faces": [
+        "webui"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "行权限配置 UX lean 浏览器冒烟（REQ-0129／0130 另案）；非问询热路径；问询时延归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-ROW-POLICY-AUTO": {
+      "dir": "row-policy-automatic-enforcement",
+      "faces": [
+        "mcp",
+        "api"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-STORAGE-READINESS": {
+      "dir": "storage-readiness",
+      "faces": [
+        "api"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-OPS-STEP": {
+      "dir": "ops-step",
+      "faces": [
+        "webui",
+        "api"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-AGENT-ROSTER-SUMMARY": {
+      "dir": "agent-roster-summary",
+      "faces": [
+        "webui",
+        "api"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-CORE-AVAILABILITY": {
+      "dir": "core-availability",
+      "faces": [
+        "api"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-SOURCE-SHORTNAME-CONFLICT": {
+      "dir": "source-shortname-conflict",
+      "faces": [
+        "webui",
+        "mcp",
+        "api"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-WIKI-UPLOAD-ACL-ADOPTION": {
+      "dir": "wiki-upload-acl-adoption",
+      "faces": [
+        "webui",
+        "mcp"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-BEGIN-ZERO-BINDING": {
+      "dir": "begin-zero-binding",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-ROLES-AGENT-CONCURRENCY-SCALE": {
+      "dir": "roles-agent-concurrency-scale",
+      "faces": [
+        "webui"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-FDE-PACKCHECK": {
+      "dir": "fde-packcheck-3b1c62af",
+      "faces": [
+        "api"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-MCP-UPGRADE-COMPATIBILITY": {
+      "dir": "mcp-upgrade-compatibility",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-SOURCE-AMBIGUITY": {
+      "dir": "source-ambiguity-gate",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-SOURCE-AMBIGUITY-ESCAPE": {
+      "dir": "source-ambiguity-mcp-escape",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-CALIBER-BINDING": {
+      "dir": "question-type-caliber-binding",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-FIELD-EXPOSURE": {
+      "dir": "semantic-source-field-exposure",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-ANSWER-VERIFIABILITY": {
+      "dir": "answer-verifiability",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-EMPTY-NEXT-STEP": {
+      "dir": "empty-result-next-step",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-CATALOG-SEMANTICS": {
+      "dir": "catalog-business-semantics",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-CONN-RELOAD": {
+      "dir": "connection-runtime-reload",
+      "faces": [
+        "api"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-CATALOG-SCAN": {
+      "dir": "catalog-scan-read-path",
+      "faces": [
+        "webui",
+        "api"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-ACCESS-MAP": {
+      "dir": "access-map-sankey-empty",
+      "faces": [
+        "webui",
+        "mcp"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-ROLES-AGENT-PERF": {
+      "dir": "roles-agent-page-perf",
+      "faces": [
+        "webui"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-PAGE-DOM-SCALE": {
+      "dir": "page-dom-scale",
+      "faces": [
+        "webui"
+      ],
+      "tier": "strict"
+    },
+    "UAT-SUITE-EVENT-LOOP-RELIEF": {
+      "dir": "event-loop-relief",
+      "faces": [
+        "webui",
+        "api"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-COLD-START-SLOW-DISK": {
+      "dir": "cold-start-slow-disk",
+      "faces": [
+        "api"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-COPY-FAKE-SUCCESS": {
+      "dir": "copy-fake-success",
+      "faces": [
+        "webui"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-BUTTON-FEEDBACK": {
+      "dir": "button-feedback",
+      "faces": [
+        "webui"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-ACCESS-MAP-SANKEY": {
+      "dir": "access-map-sankey-design",
+      "faces": [
+        "webui"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-CONTEXT-CONTENT": {
+      "dir": "context-content",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-OPS-CONCEPTS": {
+      "dir": "ops-concepts",
+      "faces": [
+        "webui",
+        "mcp"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-ROW-POLICY": {
+      "dir": "row-policy-finance-scenario",
+      "faces": [
+        "webui",
+        "mcp"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-PAGE-SWEEP": {
+      "dir": "page-event-loop-sweep",
+      "faces": [
+        "webui"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-EQUIV-GUARD": {
+      "dir": "audit-scale-equivalence-guard",
+      "faces": [
+        "api"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-LARGE-SCHEMA": {
+      "dir": "large-schema-ingestion",
+      "faces": [
+        "webui",
+        "api"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-QUESTION-BUDGET": {
+      "dir": "question-budget",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-BUDGET-ESCAPE": {
+      "dir": "budget-escape",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-BUDGET-AUDIT": {
+      "dir": "budget-audit",
+      "faces": [
+        "webui"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-TRACE-LEDGER": {
+      "dir": "trace-span-ledger",
+      "faces": [
+        "api"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-MCP-UX-RESILIENCE": {
+      "dir": "mcp-ux-resilience",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-PAGE-OPEN": {
+      "dir": "page-open-exceptions",
+      "faces": [
+        "webui"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-INFERRED-REBUILD-RECOVERY": {
+      "dir": "inferred-turn-rebuild-recovery",
+      "faces": [
+        "api"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-READYZ-MCP-LISTEN": {
+      "dir": "readyz-mcp-listen",
+      "faces": [
+        "api",
+        "mcp"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-REBUILD-PROBE-BUDGET": {
+      "dir": "rebuild-probe-budget",
+      "faces": [
+        "api"
+      ],
+      "tier": "legacy"
+    },
+    "UAT-SUITE-QUERY-BIND-BLAST": {
+      "dir": "query-bind-blast",
+      "faces": [
+        "api",
+        "mcp",
+        "webui"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "query-bind 维护门禁与漂移爆炸半径语义；删对象错误文案非问询热路径时延；性能归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-DESIGN-SYSTEM-ENFORCEMENT": {
+      "dir": "design-system-enforcement",
+      "faces": [
+        "webui"
+      ],
+      "tier": "strict"
+    }
+  }
+}

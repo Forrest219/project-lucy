@@ -172,7 +172,7 @@ describe("Spec 174 R4 closure — Catalog fact-dependent navigation", () => {
         expect(screen.getByTestId("catalog-test-location")).toHaveTextContent(/^\/catalog$/);
         expect(screen.getByTestId("row-more-trigger")).toBeDisabled();
         expect(screen.queryByTestId("catalog-row-wiki-orders")).not.toBeInTheDocument();
-        expect(screen.getByPlaceholderText("搜索表名或字段名...")).toBeEnabled();
+        expect(screen.getByPlaceholderText("搜索表名或字段名…")).toBeEnabled();
         expect(screen.getByTestId("catalog-row-orders")).toBeInTheDocument();
         await act(async () => { write.resolve(outcome === "rollback" ? json({ ok: false, error: { code: "INTERNAL", message: "rolled back" } }, 500) : json({})); await mutation; });
         expect(screen.getByTestId("catalog-row-edit-orders")).toHaveAttribute("aria-disabled", "true");
@@ -249,7 +249,7 @@ describe("Spec 174 T2 — Catalog partitioned loading (SC-06/07)", () => {
   it("renders the header and toolbar immediately and rows only with real data", async () => {
     renderWith(<Catalog />);
     expect(screen.getByRole("heading", { name: "语义资产" })).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("搜索表名或字段名...")).toBeEnabled();
+    expect(screen.getByPlaceholderText("搜索表名或字段名…")).toBeEnabled();
     expect(screen.queryByTestId("catalog-result-count")).not.toBeInTheDocument();
     expect(document.querySelectorAll('tr[data-testid^="catalog-row-"]')).toHaveLength(0);
     expect(screen.getAllByTestId("async-region-pending")[0]).toHaveAttribute("aria-busy", "true");
@@ -264,7 +264,7 @@ describe("Spec 174 T2 — Catalog partitioned loading (SC-06/07)", () => {
     renderWith(<Catalog />);
     await act(async () => sources.resolve(new Response()));
     expect((await screen.findAllByTestId("async-region-error"))[0]).toHaveTextContent("语义资产加载失败：boom");
-    expect(screen.getByPlaceholderText("搜索表名或字段名...")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("搜索表名或字段名…")).toBeInTheDocument();
     expect(screen.queryByTestId("catalog-empty-state")).not.toBeInTheDocument();
 
     sources = deferred();

@@ -1,0 +1,8 @@
+# RSR UAT 隔离栈镜像覆盖：使用 REQ-0141 候选镜像，不改共享 project-lucy:demo 标签。
+# 用法：docker compose -p lucy-rsr-uat -f deploy/compose/docker-compose.demo.yml \
+#         -f deploy/compose/docker-compose.customer-stability.yml -f <本文件> up -d
+services:
+  lucy:
+    image: project-lucy:rsr-20261130
+  lucy-data-init:
+    image: project-lucy:rsr-20261130

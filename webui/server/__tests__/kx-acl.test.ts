@@ -462,9 +462,11 @@ describe("KX financial domain ACL guardrails", () => {
       dimensions: [{ field: "kx_dim_company.company_name" }]
     })).resolves.toEqual({ allowed: true });
 
+    // REQ-0147 — 未过全库清单的身份直调 entity_details 在表名解析之前被拒，
+    // 已点明已授权表也不例外。
     await expect(check(identity("kx_guard_tester"), "entity_details", {
       entities: [{ table: "dataforai.kx_fact_financial_amount" }]
-    })).resolves.toEqual({ allowed: true });
+    })).resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
   });
 
   it("denies the KX test agent when it tries to access non-KX tables", async () => {
@@ -477,9 +479,10 @@ describe("KX financial domain ACL guardrails", () => {
       measures: ["sum(superstore_orders.sales)"]
     })).resolves.toEqual({ allowed: false, reason: "table_forbidden:dataforai.superstore_orders" });
 
+    // REQ-0147 — 未过全库清单时 entity_details 在表级判定之前拒绝。
     await expect(check(identity("kx_guard_tester"), "entity_details", {
       entities: [{ table: "dataforai.superstore_orders" }]
-    })).resolves.toEqual({ allowed: false, reason: "table_forbidden:dataforai.superstore_orders" });
+    })).resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
   });
 
   it("denies non-KX agents when they try to access KX tables", async () => {
@@ -492,9 +495,10 @@ describe("KX financial domain ACL guardrails", () => {
       measures: ["sum(kx_fact_financial_amount.amount)"]
     })).resolves.toEqual({ allowed: false, reason: "explicit_table_required:dataforai.kx_fact_financial_amount" });
 
+    // REQ-0147 — 未过全库清单时 entity_details 在敏感表判定之前拒绝。
     await expect(check(identity("no_table_agent"), "entity_details", {
       entities: [{ table: "dataforai.kx_dim_company" }]
-    })).resolves.toEqual({ allowed: false, reason: "explicit_table_required:dataforai.kx_dim_company" });
+    })).resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
   });
 
   it("requires explicit KX table grants even for wildcard table agents", async () => {
@@ -536,29 +540,57 @@ describe("KX financial domain ACL guardrails", () => {
     const { check } = await loadAcl();
 
     await expect(check(identity("wildcard_agent"), "dictionary_search", { query: "financial amount" }))
-      .resolves.toEqual({ allowed: false, reason: "sensitive_metadata_forbidden:kx" });
+      .resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
 
     await expect(check(identity("wildcard_with_explicit_kx_agent"), "discover_data", {}))
-      .resolves.toEqual({ allowed: false, reason: "sensitive_metadata_forbidden:kx" });
+      .resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
 
     await expect(check(identity("kx_guard_tester"), "dictionary_search", { query: "financial amount" }))
-      .resolves.toEqual({ allowed: true });
+      .resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
 
     await expect(check(identity("kx_guard_tester"), "discover_data", {}))
-      .resolves.toEqual({ allowed: true });
+      .resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
   });
 
-  it("classifies sl_validate as table-scoped only when a source is provided", async () => {
+  it("hides sensitive metadata tools from tools/list unless all matching sensitive tables are explicitly granted (P1-88 SC-01/SC-02)", async () => {
+    const { allowedToolNames } = await loadAcl();
+
+    // SC-01 — `tables: ["*"]` 通配不算显式全量：`tools/list` 不暴露敏感元数据工具。
+    const visibleForWildcard = await allowedToolNames(identity("wildcard_agent"));
+    expect(visibleForWildcard).not.toContain("discover_data");
+    expect(visibleForWildcard).not.toContain("dictionary_search");
+
+    // SC-01 — 只显式列出部分敏感表（1/6）仍不算全量：继续隐藏。
+    const visibleForPartialKx = await allowedToolNames(identity("wildcard_with_explicit_kx_agent"));
+    expect(visibleForPartialKx).not.toContain("discover_data");
+    expect(visibleForPartialKx).not.toContain("dictionary_search");
+
+    // SC-01 — 仅普通表授权但 `allow.tools` 含敏感元数据工具：同样隐藏，普通主路径工具不受影响。
+    const visibleForSuperstore = await allowedToolNames(identity("superstore_agent"));
+    expect(visibleForSuperstore).not.toContain("discover_data");
+    expect(visibleForSuperstore).not.toContain("dictionary_search");
+    expect(visibleForSuperstore).toContain("lucy_query");
+    expect(visibleForSuperstore).toContain("lucy_read_source");
+
+    // REQ-0142 — 只覆盖敏感表、未覆盖实例全部已启用表：全域工具仍隐藏。主路径工具保留。
+    const visibleForKxGuard = await allowedToolNames(identity("kx_guard_tester"));
+    expect(visibleForKxGuard).not.toContain("discover_data");
+    expect(visibleForKxGuard).not.toContain("dictionary_search");
+    expect(visibleForKxGuard).toContain("lucy_query");
+  });
+
+  it("denies sl_validate direct calls for identities without full inventory access (REQ-0147)", async () => {
     const { check } = await loadAcl();
 
+    // REQ-0147 — 角色已授予 sl_validate 但未过全库清单：点明表名也整工具拒绝。
     await expect(check(identity("superstore_agent"), "sl_validate", { sourceName: "superstore_orders" }))
-      .resolves.toEqual({ allowed: true });
+      .resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
 
     await expect(check(identity("superstore_agent"), "sl_validate", { sourceName: "kx_fact_financial_amount" }))
-      .resolves.toEqual({ allowed: false, reason: "explicit_table_required:dataforai.kx_fact_financial_amount" });
+      .resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
 
     await expect(check(identity("superstore_agent"), "sl_validate", {}))
-      .resolves.toEqual({ allowed: false, reason: "sensitive_metadata_forbidden:kx" });
+      .resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
   });
 
   it("rejects raw query and sql parameters on sl_query before they can bypass table extraction", async () => {
@@ -658,9 +690,9 @@ describe("KX financial domain ACL guardrails", () => {
     expect(JSON.stringify(catalog)).not.toContain("kx_");
     expect(JSON.stringify(catalog)).not.toContain("superstore");
     const exampleText = catalog.examples.join("\n");
-    expect(exampleText).toContain("\"measures\":[\"poc_ad_revenue_daily.ad_revenue\"]");
-    expect(exampleText).toContain("\"segments\":[\"poc_ad_revenue_daily.domestic\"]");
-    expect(exampleText).toContain("Do not rewrite semantic keys to short names");
+    expect(exampleText).toContain("lucy_read_source");
+    expect(exampleText).not.toContain("sl_query");
+    expect(exampleText).toContain("\"sourceName\":\"poc_ad_revenue_by_type_daily\"");
 
     const snapshot = await permissionSnapshot(identity("poc_demo"));
     expect(snapshot?.effectiveTablesCount).toBe(POC_TABLES.length);
@@ -824,83 +856,71 @@ describe("KX financial domain ACL guardrails", () => {
     })).resolves.toEqual({ allowed: false, reason: "tool_forbidden" });
   });
 
-  it("normalizes entity_details table names before enforcing the allowlist", async () => {
+  it("denies entity_details before table-name normalization for partial inventories (REQ-0147)", async () => {
     const { check } = await loadAcl();
 
+    // REQ-0147 — 未过全库清单时表名归一化不再可达：门禁在表名解析之前拒绝。
     await expect(check(identity("kx_guard_tester"), "entity_details", {
       entities: [{ table: "`KX_FACT_FINANCIAL_AMOUNT`" }]
-    })).resolves.toEqual({ allowed: true });
+    })).resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
 
     await expect(check(identity("kx_guard_tester"), "entity_details", {
       entities: [{ table: "`DataForAI.Superstore_Orders`" }]
-    })).resolves.toEqual({ allowed: false, reason: "table_forbidden:dataforai.superstore_orders" });
+    })).resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
   });
 
-  it("extracts entity_details table references from sourceName and schema/name contracts", async () => {
+  it("denies entity_details table-reference extraction for partial inventories (REQ-0147)", async () => {
     const { check } = await loadAcl();
 
+    // REQ-0147 — 未过全库清单时各引用形态都在表名解析之前被拒。
     await expect(check(identity("kx_guard_tester"), "entity_details", {
       sourceName: "kx_fact_financial_amount"
-    })).resolves.toEqual({ allowed: true });
+    })).resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
 
     await expect(check(identity("kx_guard_tester"), "entity_details", {
       entities: [{ sourceName: "kx_fact_financial_amount" }]
-    })).resolves.toEqual({ allowed: true });
+    })).resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
 
-    await expect(check(identity("superstore_agent"), "entity_details", {
-      entities: [{ schema: "dataforai", name: "kx_fact_financial_amount" }]
-    })).resolves.toEqual({ allowed: false, reason: "explicit_table_required:dataforai.kx_fact_financial_amount" });
-
-    await expect(check(identity("superstore_agent"), "entity_details", {
-      entities: [{ type: "source", name: "kx_fact_financial_amount" }]
-    })).resolves.toEqual({ allowed: false, reason: "explicit_table_required:dataforai.kx_fact_financial_amount" });
-
-    await expect(check(identity("superstore_agent"), "entity_details", {
-      entities: [{ type: "table", name: "superstore_orders" }]
-    })).resolves.toEqual({ allowed: true });
-
-    await expect(check(identity("superstore_agent"), "entity_details", {
-      entities: [{ kind: "physical_table", id: "dataforai.kx_fact_financial_amount" }]
-    })).resolves.toEqual({ allowed: false, reason: "explicit_table_required:dataforai.kx_fact_financial_amount" });
-
-    await expect(check(identity("superstore_agent"), "entity_details", {
-      entities: [{ kind: "semantic_source", id: "superstore_orders" }]
-    })).resolves.toEqual({ allowed: true });
-
-    await expect(check(identity("superstore_agent"), "entity_details", {
-      entities: [{ qualifiedName: "dataforai.kx_fact_financial_amount" }]
-    })).resolves.toEqual({ allowed: false, reason: "explicit_table_required:dataforai.kx_fact_financial_amount" });
-
-    await expect(check(identity("superstore_agent"), "entity_details", {
-      entities: [{ qualifiedName: "dataforai.superstore_orders" }]
-    })).resolves.toEqual({ allowed: true });
+    for (const entities of [
+      [{ schema: "dataforai", name: "kx_fact_financial_amount" }],
+      [{ type: "source", name: "kx_fact_financial_amount" }],
+      [{ type: "table", name: "superstore_orders" }],
+      [{ kind: "physical_table", id: "dataforai.kx_fact_financial_amount" }],
+      [{ kind: "semantic_source", id: "superstore_orders" }],
+      [{ qualifiedName: "dataforai.kx_fact_financial_amount" }],
+      [{ qualifiedName: "dataforai.superstore_orders" }]
+    ]) {
+      await expect(check(identity("superstore_agent"), "entity_details", { entities }))
+        .resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
+    }
 
     await expect(check(identity("kx_guard_tester"), "entity_details", {
       entities: [{ qualifiedName: "dataforai.superstore_orders" }]
-    })).resolves.toEqual({ allowed: false, reason: "table_forbidden:dataforai.superstore_orders" });
+    })).resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
   });
 
   it("fails closed for entity_details string arrays, nested refs, and empty metadata requests", async () => {
     const { check } = await loadAcl();
 
+    // REQ-0147 — 未过全库清单时畸形与空参同样整工具拒绝。
     await expect(check(identity("superstore_agent"), "entity_details", {
       entities: "kx_fact_financial_amount"
-    })).resolves.toEqual({ allowed: false, reason: "explicit_table_required:dataforai.kx_fact_financial_amount" });
+    })).resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
 
     await expect(check(identity("superstore_agent"), "entity_details", {
       entities: ["kx_fact_financial_amount"]
-    })).resolves.toEqual({ allowed: false, reason: "explicit_table_required:dataforai.kx_fact_financial_amount" });
+    })).resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
 
     await expect(check(identity("superstore_agent"), "entity_details", {
       entities: [{ entity: { table: "kx_fact_financial_amount" } }]
-    })).resolves.toEqual({ allowed: false, reason: "explicit_table_required:dataforai.kx_fact_financial_amount" });
+    })).resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
 
     await expect(check(identity("superstore_agent"), "entity_details", {
       entities: []
-    })).resolves.toEqual({ allowed: false, reason: "sensitive_metadata_forbidden:kx" });
+    })).resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
 
     await expect(check(identity("superstore_agent"), "entity_details", 42))
-      .resolves.toEqual({ allowed: false, reason: "sensitive_metadata_forbidden:kx" });
+      .resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
   });
 
   it("uses configured sensitive table prefixes instead of only code constants", async () => {
@@ -964,7 +984,7 @@ describe("KX financial domain ACL guardrails", () => {
 
     await expect(check(identity("wildcard_agent"), "lucy_read_source", {
       sourceName: "kx_fact_financial_amount"
-    })).resolves.toEqual({ allowed: false, reason: "explicit_table_required:dataforai.kx_fact_financial_amount" });
+    })).resolves.toEqual({ allowed: true });
 
     await expect(check(identity("wildcard_agent"), "future_table_export", {}))
       .resolves.toEqual({ allowed: false, reason: "tool_unclassified:future_table_export" });
@@ -1243,5 +1263,296 @@ defaults:
         allowed: false,
         reason: expect.stringMatching(/^role_resolution_failed:lucy_admin:/)
       });
+  });
+});
+
+describe("sensitive metadata tools/list gate under empty sensitive-table match (P1-88 OQ-2)", () => {
+  it("keeps sensitive metadata tools hidden and denied when no table matches the sensitive prefixes", async () => {
+    // 空匹配环境：sourceMap 不含任何 `dataforai.kx_*` 表，但 `sensitive_metadata_tools` 非空。
+    await writeFile(
+      path.join(projectRoot, "ktx.yaml"),
+      `connections:
+  poc-mysql-aliyun:
+    driver: mysql
+    enabled_tables:
+      - data_agent_poc.poc_metric_catalog
+      - data_agent_poc.poc_app_active_daily
+`,
+      "utf8"
+    );
+    await writeFile(path.join(projectRoot, "semantic-layer", "mysql-aliyun", "_schema", "dataforai.yaml"), "tables: {}\n", "utf8");
+    await writeFile(
+      path.join(projectRoot, "webui", "config", "access.yaml"),
+      `users:
+  - id: poc_meta_agent
+    name: POC Meta Agent
+    tokens: []
+    allow:
+      connections:
+        - poc-mysql-aliyun
+      tables:
+        - data_agent_poc.poc_metric_catalog
+      tools:
+        - lucy_query
+        - lucy_read_source
+        - discover_data
+        - dictionary_search
+defaults:
+  deny_tools:
+    - sql_execution
+    - sql_dialect_notes
+  known_tools:
+    - lucy_query
+    - lucy_read_source
+    - discover_data
+    - dictionary_search
+  sensitive_metadata_tools:
+    - dictionary_search
+    - discover_data
+`,
+      "utf8"
+    );
+    const { allowedToolNames, check } = await loadAcl();
+
+    // REQ-0142 — 空匹配不再一刀切隐藏。部分授权仍然隐藏并拒绝。
+    const visible = await allowedToolNames(identity("poc_meta_agent"));
+    expect(visible).not.toContain("discover_data");
+    expect(visible).not.toContain("dictionary_search");
+
+    await expect(check(identity("poc_meta_agent"), "discover_data", {}))
+      .resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
+
+    // 第一性原理 — 合法主路径不受影响：已授权 poc 来源仍可见、可查。
+    expect(visible).toContain("lucy_query");
+    expect(visible).toContain("lucy_read_source");
+    await expect(check(identity("poc_meta_agent"), "lucy_read_source", { connectionId: "poc-mysql-aliyun", sourceName: "poc_metric_catalog" }))
+      .resolves.toEqual({ allowed: true });
+  });
+});
+
+describe("REQ-0142 full inventory metadata gate", () => {
+  async function writeCustomerInstance() {
+    await writeFile(
+      path.join(projectRoot, "ktx.yaml"),
+      `connections:
+  customer-db:
+    driver: mysql
+    enabled_tables:
+      - app.orders
+      - app.returns
+  extra-db:
+    driver: mysql
+    enabled_tables:
+      - app.tickets
+  lucy-ops:
+    driver: sqlite
+    enabled_tables:
+      - ops_calls
+`,
+      "utf8"
+    );
+    await mkdir(path.join(projectRoot, "semantic-layer", "customer-db", "_schema"), { recursive: true });
+    await mkdir(path.join(projectRoot, "semantic-layer", "extra-db", "_schema"), { recursive: true });
+    await mkdir(path.join(projectRoot, "semantic-layer", "lucy-ops", "_schema"), { recursive: true });
+    await writeFile(path.join(projectRoot, "semantic-layer", "customer-db", "_schema", "app.yaml"), `tables:
+  orders:
+    table: app.orders
+    columns:
+      - name: region
+  returns:
+    table: app.returns
+    columns:
+      - name: region
+`, "utf8");
+    await writeFile(path.join(projectRoot, "semantic-layer", "customer-db", "orders.yaml"), `name: orders
+columns:
+  - name: region
+measures:
+  - name: order_count
+    expr: count(1)
+dimensions:
+  - name: region
+    expr: region
+`, "utf8");
+    await writeFile(path.join(projectRoot, "semantic-layer", "extra-db", "_schema", "app.yaml"), `tables:
+  tickets:
+    table: app.tickets
+    columns:
+      - name: region
+`, "utf8");
+    await writeFile(path.join(projectRoot, "semantic-layer", "lucy-ops", "_schema", "main.yaml"), `tables:
+  ops_calls:
+    table: ops_calls
+`, "utf8");
+    await writeFile(path.join(projectRoot, "webui", "config", "access.yaml"), `roles:
+  lucy_admin:
+    permission_model_version: 2
+    allow:
+      connections: ["*"]
+      source_scope: catalog_bound
+      tools:
+        - lucy_catalog
+        - lucy_query
+        - lucy_read_source
+        - dictionary_search
+        - discover_data
+  partial_reader:
+    permission_model_version: 2
+    allow:
+      connections:
+        - customer-db
+      tableSelectors:
+        - connection: customer-db
+          schema: app
+          names:
+            - orders
+          row_access: all
+      tools:
+        - lucy_query
+        - lucy_read_source
+        - dictionary_search
+        - discover_data
+  scoped_reader:
+    permission_model_version: 2
+    allow:
+      connections:
+        - customer-db
+        - extra-db
+      tableSelectors:
+        - connection: customer-db
+          schema: app
+          names:
+            - orders
+            - returns
+          row_access: scoped
+          row_policy:
+            predicates:
+              - field: region
+                op: eq
+                value: East
+        - connection: extra-db
+          schema: app
+          names:
+            - tickets
+          row_access: all
+      tools:
+        - lucy_query
+        - lucy_read_source
+        - dictionary_search
+        - discover_data
+  narrow_reader:
+    permission_model_version: 2
+    allow:
+      connections:
+        - customer-db
+      tableSelectors:
+        - connection: customer-db
+          schema: app
+          names:
+            - orders
+            - returns
+          row_access: all
+      tools:
+        - lucy_query
+        - lucy_read_source
+        - dictionary_search
+        - discover_data
+users:
+  - id: full_admin
+    role: lucy_admin
+    enabled: true
+    tokens: []
+  - id: partial_agent
+    role: partial_reader
+    enabled: true
+    tokens: []
+  - id: scoped_agent
+    role: scoped_reader
+    enabled: true
+    tokens: []
+  - id: narrow_agent
+    role: narrow_reader
+    enabled: true
+    tokens: []
+defaults:
+  known_tools:
+    - lucy_catalog
+    - lucy_query
+    - lucy_read_source
+    - dictionary_search
+    - discover_data
+  sensitive_metadata_tools:
+    - dictionary_search
+    - discover_data
+  sensitive_table_prefixes: []
+`, "utf8");
+  }
+
+  it("lets a full-inventory role, including lucy-ops in the instance, call unscoped metadata tools", async () => {
+    await writeCustomerInstance();
+    const { allowedToolNames, check } = await loadAcl();
+    const visible = await allowedToolNames(identity("full_admin"));
+    expect(visible).toContain("dictionary_search");
+    expect(visible).toContain("discover_data");
+    await expect(check(identity("full_admin"), "dictionary_search", { query: "orders" }))
+      .resolves.toEqual({ allowed: true });
+    const hidden = await allowedToolNames(identity("partial_agent"));
+    expect(hidden).not.toContain("dictionary_search");
+    await expect(check(identity("partial_agent"), "discover_data", {}))
+      .resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
+    await expect(check(identity("partial_agent"), "lucy_read_source", { connectionId: "customer-db", sourceName: "orders" }))
+      .resolves.toEqual({ allowed: true });
+    await expect(check(identity("narrow_agent"), "dictionary_search", { query: "orders" }))
+      .resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
+  });
+
+  it("keeps unscoped tools hidden when final row access is scoped", async () => {
+    await writeCustomerInstance();
+    const { allowedToolNames, check } = await loadAcl();
+    const visible = await allowedToolNames(identity("scoped_agent"));
+    expect(visible).not.toContain("discover_data");
+    await expect(check(identity("scoped_agent"), "discover_data", {}))
+      .resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
+  });
+
+  it("does not read enabled tables again on the tools/list or tools/call hot path", async () => {
+    await writeCustomerInstance();
+    const { allowedToolNames, check, commitEffectivePolicy } = await loadAcl();
+    const perf = await import("../entry-performance-timing.js");
+    await commitEffectivePolicy();
+    perf.resetEntryPerfCounters();
+    await allowedToolNames(identity("full_admin"));
+    await check(identity("full_admin"), "dictionary_search", { query: "orders" });
+    expect(perf.readEntryPerfCounters().enabledTableReads).toBe(0);
+  });
+
+  it("denies unscoped metadata with the full-inventory code when field exposure admission is stopped", async () => {
+    await writeCustomerInstance();
+    const { allowedToolNames, check } = await loadAcl();
+    const exposure = await import("../proxy/field-exposure");
+    const stopped = exposure.bootstrapEmptyServingGeneration("gen-stop");
+    stopped.admissionMode = "STOP_ADMISSION";
+    exposure.pinServingGeneration(stopped);
+    const visible = await allowedToolNames(identity("full_admin"));
+    expect(visible).not.toContain("dictionary_search");
+    expect(visible).not.toContain("discover_data");
+    await expect(check(identity("full_admin"), "dictionary_search", { values: ["orders"] }))
+      .resolves.toEqual({ allowed: false, reason: "unscoped_metadata_requires_full_inventory" });
+    await expect(check(identity("full_admin"), "lucy_read_source", { connectionId: "customer-db", sourceName: "orders" }))
+      .resolves.toEqual({ allowed: false, reason: "field_exposure_unavailable" });
+  });
+
+  it("builds a stable lucy_query example from a real measure and degrades the handshake path", async () => {
+    await writeCustomerInstance();
+    const { lucyCatalog } = await loadAcl();
+    const full = await lucyCatalog(identity("full_admin"));
+    const again = await lucyCatalog(identity("full_admin"));
+    expect(full.examples).toEqual(again.examples);
+    expect(full.examples.join("\n")).toContain("orders.order_count");
+    expect(full.examples.join("\n")).toContain("lucy_query");
+    expect(full.examples.join("\n")).not.toContain("sl_query");
+    const fast = await lucyCatalog(identity("full_admin"), { enrichDescriptions: false });
+    expect(fast.examples.join("\n")).toContain("lucy_read_source");
+    expect(fast.examples.join("\n")).not.toContain("lucy_query");
   });
 });

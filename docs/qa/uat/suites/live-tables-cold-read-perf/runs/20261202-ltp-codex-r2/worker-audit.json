@@ -1,0 +1,90 @@
+{
+  "allTimestampsUtc": true,
+  "connectionId": "slow-mysql",
+  "schema": "slow_gauge",
+  "closeAndRestore": [
+    {
+      "sequence": 3,
+      "recordedAt": "2026-12-02T05:45:55.558Z",
+      "url": "/api/connections/slow-mysql/discovery",
+      "method": "GET",
+      "httpStatus": 200,
+      "apiMs": 104,
+      "status": "ok",
+      "enabled": true,
+      "intervalMs": 300000,
+      "lastAttemptAt": "2026-12-02T05:41:48.644Z",
+      "lastCompletedAt": "2026-12-02T05:41:49.259Z"
+    },
+    {
+      "sequence": 28,
+      "recordedAt": "2026-12-02T05:46:07.773Z",
+      "url": "/api/connections/slow-mysql/discovery",
+      "method": "PUT",
+      "httpStatus": 200,
+      "apiMs": 15,
+      "status": "ok",
+      "enabled": false,
+      "intervalMs": 300000
+    },
+    {
+      "sequence": 168,
+      "recordedAt": "2026-12-02T05:46:54.705Z",
+      "url": "/api/connections/slow-mysql/discovery",
+      "method": "GET",
+      "httpStatus": 200,
+      "apiMs": 75,
+      "status": "ok",
+      "enabled": false,
+      "intervalMs": 300000,
+      "lastAttemptAt": "2026-12-02T05:41:48.644Z",
+      "lastCompletedAt": "2026-12-02T05:41:49.259Z"
+    },
+    {
+      "sequence": 162,
+      "recordedAt": "2026-12-02T05:48:11.497Z",
+      "url": "/api/connections/slow-mysql/discovery",
+      "method": "PUT",
+      "httpStatus": 200,
+      "apiMs": 10,
+      "status": "ok",
+      "enabled": true,
+      "intervalMs": 300000
+    },
+    {
+      "sequence": 194,
+      "recordedAt": "2026-12-02T05:48:22.009Z",
+      "url": "/api/connections/slow-mysql/discovery",
+      "method": "GET",
+      "httpStatus": 200,
+      "apiMs": 93,
+      "status": "ok",
+      "enabled": true,
+      "intervalMs": 300000,
+      "lastAttemptAt": "2026-12-02T05:48:18.611Z",
+      "lastCompletedAt": "2026-12-02T05:48:19.256Z"
+    }
+  ],
+  "expectedDueAt": "2026-12-02T05:46:48.644Z",
+  "workerAudit": [
+    {
+      "ts": "2026-12-02T05:41:49.260Z",
+      "outcome": "ok",
+      "actor": "system",
+      "tables": 1
+    },
+    {
+      "ts": "2026-12-02T05:48:19.257Z",
+      "outcome": "ok",
+      "actor": "system",
+      "tables": 1
+    }
+  ],
+  "closedWindowNewAutomaticAuditRows": 0,
+  "dockerComparatorInterruption": {
+    "at": "2026-12-02T05:50:59Z",
+    "oom": true,
+    "exitCode": 137,
+    "restarted": true
+  }
+}

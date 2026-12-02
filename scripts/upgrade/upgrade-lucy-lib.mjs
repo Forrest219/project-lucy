@@ -10,9 +10,17 @@ export const PRESERVE_REL_PATHS = [
   "webui/config/access.yaml",
   "webui/config/admins.yaml",
   ".ktx-ui/audit.sqlite",
+  ".ktx-ui/security.sqlite",
   ".ktx-ui/webui-session-secret",
   ".ktx-ui/ktx-internal-token",
-  ".ktx/secrets"
+  ".ktx/secrets",
+  // P1-87／REQ-030-108 Q4：语义树哈希／文件数纳入保护面
+  "wiki",
+  "config/wiki",
+  "config/semantic-layer",
+  "semantic-layer",
+  "config/skills",
+  "skills"
 ];
 
 /**
@@ -312,12 +320,15 @@ export function buildPreserveCheckScript(relPaths = PRESERVE_REL_PATHS) {
   const lines = [
     "set -eu",
     "ROOT=/data/lucy",
+    // P1-87 Q4：SQLite 语义快照＝字节＋表数（sqlite3 可用时）；树＝文件数。
+    "sqlite_rows() { if command -v sqlite3 >/dev/null 2>&1; then sqlite3 \"$1\" \"SELECT COUNT(*) FROM sqlite_master WHERE type='table';\" 2>/dev/null || echo 0; else echo na; fi; }",
     ...relPaths.map((rel) => {
-      const full = `"${rel.replace(/"/g, '\\"')}"`;
       return [
         `if [ -e "$ROOT/${rel}" ]; then`,
         `  if [ -d "$ROOT/${rel}" ]; then`,
         `    echo "${rel}|dir|$(find "$ROOT/${rel}" -type f | wc -l | tr -d ' ')"`,
+        `  elif echo "${rel}" | grep -q '\\.sqlite$'; then`,
+        `    echo "${rel}|sqlite|$(wc -c < "$ROOT/${rel}" | tr -d ' ')|rows:$(sqlite_rows "$ROOT/${rel}")"`,
         `  else`,
         `    echo "${rel}|file|$(wc -c < "$ROOT/${rel}" | tr -d ' ')"`,
         `  fi`,
@@ -333,9 +344,14 @@ export function parsePreserveSnapshot(text) {
   for (const line of text.split("\n")) {
     const trimmed = line.trim();
     if (!trimmed) continue;
-    const [rel, kind, size] = trimmed.split("|");
+    const parts = trimmed.split("|");
+    const [rel, kind, size, extra] = parts;
     if (!rel || !kind || size === undefined) continue;
-    snapshot.set(rel, { kind, size: Number(size) });
+    const entry = { kind, size: Number(size) };
+    if (typeof extra === "string" && extra.startsWith("rows:")) {
+      entry.rows = extra.slice(5);
+    }
+    snapshot.set(rel, entry);
   }
   return snapshot;
 }
@@ -349,11 +365,19 @@ export function diffPreserveSnapshots(before, after) {
       missing.push(rel);
       continue;
     }
-    if (prev.kind === "file" && next.kind === "file" && next.size < prev.size) {
+    if ((prev.kind === "file" || prev.kind === "sqlite") && (next.kind === "file" || next.kind === "sqlite") && next.size < prev.size) {
       shrunk.push({ rel, before: prev.size, after: next.size });
     }
     if (prev.kind === "dir" && next.kind === "dir" && next.size < prev.size) {
       shrunk.push({ rel, before: prev.size, after: next.size });
+    }
+    // Q4：表数量回退（sqlite_master count）视为 shrink
+    if (prev.rows && next.rows && prev.rows !== "na" && next.rows !== "na") {
+      const beforeRows = Number(prev.rows);
+      const afterRows = Number(next.rows);
+      if (Number.isFinite(beforeRows) && Number.isFinite(afterRows) && afterRows < beforeRows) {
+        shrunk.push({ rel, before: beforeRows, after: afterRows, unit: "sqlite_tables" });
+      }
     }
   }
   return { missing, shrunk };

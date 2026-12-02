@@ -10,6 +10,7 @@ import {
   LUCY_ADMIN_WARNING_SECONDARY
 } from "../lib/lucyAdminRole";
 import type { Agent, AgentStats, McpEndpointInfo, Role } from "../lib/types";
+import { isFormalRolesListUrl } from "./helpers/formalRolesListUrl";
 
 async function renderAgentList(initialPath = "/admin/agents") {
   const client = new QueryClient({
@@ -43,8 +44,7 @@ async function renderAgentList(initialPath = "/admin/agents") {
     () => {
       const settled =
         screen.queryByTestId("agent-statistics-as-of")
-        || screen.queryByTestId("agent-statistics-error")
-        || screen.queryByTestId("agent-statistics-version-mismatch");
+        || screen.queryByTestId("agent-statistics-error");
       expect(settled).toBeTruthy();
     },
     { timeout: 5000 }
@@ -218,7 +218,31 @@ function stubAgentsEndpoints(
       return new Response(JSON.stringify({ ok: true, data: statisticsBody(range) }));
     }
     if (agentsPath === "/api/admin/agents" && (!init || !init.method || init.method === "GET")) {
-      return new Response(JSON.stringify({ ok: true, data: { agents, version: "v1", meta: rosterMeta, ...(agentsSummary ? { summary: agentsSummary } : {}) } }));
+      const search = parsed.searchParams.get("search")?.trim().toLowerCase() ?? "";
+      const listed = search
+        ? agents.filter(
+            (agent) =>
+              agent.id.toLowerCase().includes(search) || agent.name.toLowerCase().includes(search)
+          )
+        : agents;
+      const range = parsed.searchParams.get("range") ?? "30d";
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          data: {
+            agents: listed,
+            page: { page: 1, pageSize: 50, total: listed.length },
+            version: "v1",
+            meta: {
+              ...rosterMeta,
+              statisticsAsOf: "2026-01-08T00:00:00.000Z",
+              generatedAt: "2026-01-08T00:00:00.000Z",
+              permissionsState: "ok"
+            },
+            summary: agentsSummary ?? defaultStatisticsSummary(range)
+          }
+        })
+      );
     }
     if (url.startsWith("/api/admin/roles")) {
       return new Response(JSON.stringify({ ok: true, data: { roles } }));
@@ -274,38 +298,62 @@ function stubAgentsEndpoints(
 }
 
 describe("AgentList", () => {
-  it("P1-66 bounds incompatible statistics versions and recovers without losing the roster",async()=>{
-    const fetch=stubAgentsEndpoints([makeAgent({id:"bounded",name:"仍可浏览"})]);const normal=fetch.getMockImplementation()!;
-    let mismatch=true,statReads=0;
+  it("P1-66 shows unavailable-metrics summary with a retryable notice without losing the roster",async()=>{
+    // REQ-0145：统计与名册合并为单请求。summary.metricsState=unavailable → 重试提示，
+    // 名册行保留、活跃筛选退化为「全部」，重试恢复后保留搜索词。
+    const unavailableSummary = {
+      agentCount:1,enabledAgentCount:1,configuredTokenCount:0,activeTokenCountLast7d:null,
+      callsLast7d:null,deniedLast7d:null,metricsState:"unavailable" as const,
+      usageCallsLast7d:null,usageActiveAgentCountLast7d:null,
+      windowStart:"2026-01-01T00:00:00.000Z",windowEnd:"2026-01-08T00:00:00.000Z",range:"30d" as const};
+    let unavailable=true;
+    const fetch=stubAgentsEndpoints([makeAgent({id:"bounded",name:"仍可浏览"})]);
+    const normal=fetch.getMockImplementation()!;
     fetch.mockImplementation(async(input,init)=>{
       const response=await normal(input,init);
-      if(String(input).startsWith("/api/admin/agents/statistics")){
-        statReads++;const body=await response.json();if(mismatch)body.data.meta.snapshotVersion="different-snapshot";
+      const url=new URL(String(input),"http://localhost");
+      if(url.pathname==="/api/admin/agents"&&!url.searchParams.has("view")&&!init?.method){
+        const body=await response.json();
+        if(unavailable)body.data.summary=unavailableSummary;
         return new Response(JSON.stringify(body));
-      }return response;
+      }
+      return response;
     });
-    await renderAgentList();await screen.findByTestId("agent-statistics-error");
-    await waitFor(()=>expect(statReads).toBe(3));expect(screen.getByTestId("agent-row-bounded")).toBeInTheDocument();
+    await renderAgentList();
+    await screen.findByTestId("agent-statistics-error");
+    expect(screen.getByTestId("agent-row-bounded")).toBeInTheDocument();
     expect(screen.getByRole("combobox",{name:"近 30 天活跃"})).toBeDisabled();
     fireEvent.change(screen.getByPlaceholderText("搜索显示名或用户 ID"),{target:{value:"bounded"}});
-    mismatch=false;fireEvent.click(screen.getByTestId("agent-statistics-retry"));
-    await screen.findByTestId("agent-statistics-as-of");expect(screen.getByPlaceholderText("搜索显示名或用户 ID")).toHaveValue("bounded");
+    unavailable=false;
+    fireEvent.click(screen.getByTestId("agent-statistics-retry"));
+    await waitFor(()=>expect(screen.queryByTestId("agent-statistics-error")).not.toBeInTheDocument());
+    expect(screen.getByTestId("agent-statistics-as-of")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("搜索显示名或用户 ID")).toHaveValue("bounded");
+    expect(screen.getByTestId("agent-row-bounded")).toBeInTheDocument();
   });
-  it("P1-66 uses atomic legacy-full windows on 30d→7d→refresh without probing statistics",async()=>{
+  it("P1-66 uses single-request windows on 30d→7d→refresh without secondary statistics calls",async()=>{
+    // REQ-0145：窗口随单请求 summary 下发，切档和刷新各只发一次普通列表请求。
     const agent=makeAgent({id:"old",tokens:[{hash:"hash",label:"t",created:"2026-01-01",expires_at:null}]});
     const fetch=stubAgentsEndpoints([agent]),normal=fetch.getMockImplementation()!;
     fetch.mockImplementation(async(input,init)=>{
       const url=new URL(String(input),"http://localhost");
-      if(url.pathname==="/api/admin/agents"&&url.searchParams.has("projection")){
+      if(url.pathname==="/api/admin/agents"&&!url.searchParams.has("view")&&!init?.method){
         const range=url.searchParams.get("range")??"30d",days=range==="7d"?7:30,end=Date.parse("2026-11-20T00:00:00Z");
-        return new Response(JSON.stringify({ok:true,data:{agents:[agent],summary:{agentCount:1,range,windowStart:new Date(end-days*86400000).toISOString(),windowEnd:new Date(end).toISOString(),usageCallsLast7d:days,usageActiveAgentCountLast7d:1,metricsState:"ok"}}}));
+        return new Response(JSON.stringify({ok:true,data:{agents:[agent],page:{page:1,pageSize:50,total:1},version:"v1",
+          meta:{statisticsAsOf:end,generatedAt:end,permissionsState:"ok"},
+          summary:{agentCount:1,enabledAgentCount:1,configuredTokenCount:1,activeTokenCountLast7d:days,callsLast7d:days,deniedLast7d:0,metricsState:"ok",
+            usageCallsLast7d:days,usageActiveAgentCountLast7d:1,windowStart:new Date(end-days*86400000).toISOString(),windowEnd:new Date(end).toISOString(),range}}}));
       }return normal(input,init);
     });
-    await renderAgentList();expect(screen.getByTestId("metric-business-calls-value")).toHaveTextContent("30");
-    fireEvent.click(screen.getByTestId("agent-stats-range-7d"));await waitFor(()=>expect(screen.getByTestId("metric-business-calls-value")).toHaveTextContent("7"));
-    await waitFor(()=>expect(screen.getByTestId("agent-refresh")).toBeEnabled());fireEvent.click(screen.getByTestId("agent-refresh"));
-    await waitFor(()=>expect(fetch.mock.calls.filter(([url])=>String(url).includes("projection=summary")).length).toBe(3));
+    await renderAgentList();
+    expect(screen.getByTestId("metric-business-calls-value")).toHaveTextContent("30");
+    fireEvent.click(screen.getByTestId("agent-stats-range-7d"));
+    await waitFor(()=>expect(screen.getByTestId("metric-business-calls-value")).toHaveTextContent("7"));
+    await waitFor(()=>expect(screen.getByTestId("agent-refresh")).toBeEnabled());
+    fireEvent.click(screen.getByTestId("agent-refresh"));
+    await waitFor(()=>expect(fetch.mock.calls.filter(([url])=>String(url).includes("page=1")).length).toBe(3));
     expect(fetch.mock.calls.some(([url])=>String(url).startsWith("/api/admin/agents/statistics"))).toBe(false);
+    expect(fetch.mock.calls.some(([url])=>String(url).includes("projection=summary"))).toBe(false);
   });
   it("P1-66 late cached audit availability never overwrites the current credential summary",async()=>{
     const agent=makeAgent({id:"expired",tokens:[{hash:"hash",label:"t",created:"2026-01-01",expires_at:"2026-01-02T00:00:00Z"}],stats:{callsLast7d:1,usageCallsLast7d:1,availableTokens:1,configuredTokens:1,deniedLast7d:0,activeTokensLast7d:0,topTables:[]}});
@@ -323,38 +371,51 @@ describe("AgentList", () => {
     stubAgentsEndpoints([makeAgent({id:"conflict",role:undefined,roles:[],roleResolutionError:"role_resolution_failed:role_and_roles",declaredRole:"a",declaredRoles:["b"]})]);
     await renderAgentList();expect(screen.getByTestId("agent-role-line-conflict")).toHaveTextContent("角色声明冲突");expect(screen.getByTestId("agent-role-line-conflict")).not.toHaveTextContent("旧 ACL");
   });
-  it("P1-58 SC-08: a successful statistics envelope with unavailable metrics offers retry", async () => {
-    const fetchMock = stubAgentsEndpoints([makeAgent({ id: "unavailable" })]);
-    const normal = fetchMock.getMockImplementation()!;
-    fetchMock.mockImplementation(async (input, init) => {
-      const response = await normal(input, init);
-      if (!String(input).startsWith("/api/admin/agents/statistics")) return response;
-      const body = await response.json();
-      body.data.summary.metricsState = "unavailable";
-      for (const row of body.data.agents) row.stats = { ...row.stats, metricsState: "unavailable", usageCallsLast7d: null };
-      return new Response(JSON.stringify(body));
-    });
+  it("P1-58 SC-08: a successful list envelope with unavailable metrics offers retry", async () => {
+    // REQ-0145：统计与名册合并为单请求；metricsState 随列表响应的 summary 下发。
+    agentsSummary = {
+      agentCount: 1,
+      enabledAgentCount: 1,
+      configuredTokenCount: 0,
+      activeTokenCountLast7d: null,
+      callsLast7d: null,
+      deniedLast7d: null,
+      metricsState: "unavailable",
+      usageCallsLast7d: null,
+      usageActiveAgentCountLast7d: null,
+      windowStart: "2026-01-01T00:00:00.000Z",
+      windowEnd: "2026-01-08T00:00:00.000Z",
+      range: "30d"
+    };
+    stubAgentsEndpoints([makeAgent({ id: "unavailable" })]);
     await renderAgentList();
     expect(screen.getByTestId("agent-statistics-error")).toBeInTheDocument();
     expect(screen.getByTestId("agent-statistics-retry")).toBeEnabled();
   });
 
-  it("P1-58 SC-08: statistics-only failure keeps the searchable roster and detail path usable without fake zeros", async () => {
-    const fetchMock = stubAgentsEndpoints([makeAgent({ id: "still_usable", name: "仍可使用" })]);
-    const normal = fetchMock.getMockImplementation()!;
-    fetchMock.mockImplementation(async (input, init) => {
-      if (String(input).startsWith("/api/admin/agents/statistics")) {
-        return new Response(JSON.stringify({ ok: false, error: { code: "AUDIT_UNAVAILABLE", message: "统计暂不可用" } }), { status: 500 });
-      }
-      return normal(input, init);
-    });
+  it("P1-58 SC-08: statistics-unavailable summary keeps the searchable roster and detail path usable without fake zeros", async () => {
+    agentsSummary = {
+      agentCount: 1,
+      enabledAgentCount: 1,
+      configuredTokenCount: 0,
+      activeTokenCountLast7d: null,
+      callsLast7d: null,
+      deniedLast7d: null,
+      metricsState: "unavailable",
+      usageCallsLast7d: null,
+      usageActiveAgentCountLast7d: null,
+      windowStart: "2026-01-01T00:00:00.000Z",
+      windowEnd: "2026-01-08T00:00:00.000Z",
+      range: "30d"
+    };
+    stubAgentsEndpoints([makeAgent({ id: "still_usable", name: "仍可使用" })]);
     await renderAgentList();
     expect(screen.getByTestId("agent-statistics-error")).toBeInTheDocument();
     expect(screen.getByTestId("metric-business-calls")).toHaveTextContent("—");
     fireEvent.change(screen.getByPlaceholderText("搜索显示名或用户 ID"), { target: { value: "still_usable" } });
     const row = within(screen.getByTestId("agent-list-table")).getByText("仍可使用");
-    expect(row).toHaveAttribute("href","/admin/agents?object=agent&agentId=still_usable");
-    fireEvent.click(within(row.closest("tr")!).getByRole("link",{name:"编辑"}));
+    expect(row).toHaveAttribute("href", expect.stringContaining("object=agent"));
+    fireEvent.click(within(row.closest("tr")!).getByRole("link", { name: "编辑" }));
     expect(await screen.findByTestId("agent-detail")).toBeInTheDocument();
   });
 
@@ -374,7 +435,8 @@ describe("AgentList", () => {
         }));
       }
       const parsed = new URL(url, "http://localhost");
-      if (parsed.pathname === "/api/admin/agents" && parsed.searchParams.get("view") === "roster") {
+      if (parsed.pathname === "/api/admin/agents" && !parsed.searchParams.has("view")) {
+        // REQ-0145：单请求分页列表（首屏与后台刷新共用此端点）。
         if (failAgents) {
           return new Response(
             JSON.stringify({ ok: false, error: { code: "INTERNAL", message: "boom" } }),
@@ -382,14 +444,34 @@ describe("AgentList", () => {
           );
         }
         const agent = makeAgent();
-        const { stats: _s, ...rosterAgent } = agent;
         return new Response(
           JSON.stringify({
             ok: true,
             data: {
-              agents: [rosterAgent],
+              agents: [agent],
+              page: { page: 1, pageSize: 50, total: 1 },
               version: "v1",
-              meta: { snapshotVersion: ROSTER_SNAPSHOT_VERSION, runtimeConsistency: "matched" }
+              meta: {
+                snapshotVersion: ROSTER_SNAPSHOT_VERSION,
+                runtimeConsistency: "matched",
+                statisticsAsOf: "2026-01-08T00:00:00.000Z",
+                generatedAt: "2026-01-08T00:00:00.000Z",
+                permissionsState: "ok"
+              },
+              summary: {
+                agentCount: 1,
+                enabledAgentCount: 1,
+                configuredTokenCount: 0,
+                activeTokenCountLast7d: 0,
+                callsLast7d: 0,
+                deniedLast7d: 0,
+                metricsState: "ok",
+                usageCallsLast7d: 0,
+                usageActiveAgentCountLast7d: 0,
+                windowStart: "2026-01-01T00:00:00.000Z",
+                windowEnd: "2026-01-08T00:00:00.000Z",
+                range: "30d"
+              }
             }
           })
         );
@@ -623,9 +705,7 @@ describe("AgentList", () => {
     fireEvent.click(screen.getByRole("button", { name: "新建 Agent" }));
     await waitFor(() => {
       expect(
-        fetchMock.mock.calls.some((call) =>
-          String(call[0]).includes("/api/admin/roles?includeTemplates=false")
-        )
+        fetchMock.mock.calls.some((call) => isFormalRolesListUrl(String(call[0])))
       ).toBe(true);
     });
 
@@ -637,6 +717,54 @@ describe("AgentList", () => {
     expect(screen.getByRole("checkbox", { name: /broken_role/ })).toBeDisabled();
     expect(field).not.toHaveTextContent("(template)");
     expect(field).not.toHaveTextContent("(invalid)");
+  });
+
+  it("retries a failed role read in the same new Agent modal and preserves the draft", async () => {
+    const fetchMock = stubAgentsEndpoints([]);
+    const normalResponse = fetchMock.getMockImplementation()!;
+    let firstPageReads = 0;
+    fetchMock.mockImplementation(async (input, init) => {
+      if (!isFormalRolesListUrl(String(input))) return normalResponse(input, init);
+      const page = Number(new URL(String(input), "http://lucy.test").searchParams.get("page"));
+      if (page === 2) {
+        if (firstPageReads === 1) {
+          return Response.json({ ok: false, error: { code: "READ_FAILED", message: "角色目录暂不可用。" } }, { status: 500 });
+        }
+        return Response.json({ ok: true, data: {
+          roles: [{ ...analystRole, id: "later_role" }], page: { page, pageSize: 50, total: 51 }, snapshotVersion: "stable"
+        } });
+      }
+      firstPageReads += 1;
+      return Response.json({ ok: true, data: {
+        roles: Array.from({ length: 50 }, (_, index) => ({ ...analystRole, id: `role_${index}` })),
+        page: { page, pageSize: 50, total: 51 }, snapshotVersion: "stable"
+      } });
+    });
+
+    await renderAgentList();
+    fireEvent.click(screen.getByRole("button", { name: "新建 Agent" }));
+    const dialog = within(screen.getByTestId("new-agent-modal"));
+    fireEvent.change(dialog.getByPlaceholderText("例：wangwu"), { target: { value: "draft_agent" } });
+    fireEvent.change(dialog.getByPlaceholderText("例：王五"), { target: { value: "待建 Agent" } });
+    fireEvent.change(dialog.getByPlaceholderText("可选"), { target: { value: "草稿备注" } });
+    expect(await dialog.findByTestId("agent-roles-error")).toHaveTextContent("角色目录暂不可用。");
+    expect(dialog.queryByRole("checkbox", { name: "role_0" })).not.toBeInTheDocument();
+    expect(dialog.getByRole("button", { name: /下一步：预览配置/ })).toBeDisabled();
+    fireEvent.click(dialog.getByRole("button", { name: "重试" }));
+    fireEvent.click(await dialog.findByRole("checkbox", { name: "later_role" }));
+
+    expect(dialog.getByPlaceholderText("例：wangwu")).toHaveValue("draft_agent");
+    expect(dialog.getByPlaceholderText("例：王五")).toHaveValue("待建 Agent");
+    expect(dialog.getByPlaceholderText("可选")).toHaveValue("草稿备注");
+    fireEvent.click(dialog.getByRole("button", { name: /下一步：预览配置/ }));
+    fireEvent.click(await dialog.findByRole("button", { name: "确认创建" }));
+    await waitFor(() => {
+      const commits = fetchMock.mock.calls.filter(([, init]) => init?.method === "POST").map(([, init]) => JSON.parse(String(init?.body)));
+      expect(commits.find(({ dryRun }) => dryRun === false)?.agent).toEqual({
+        id: "draft_agent", name: "待建 Agent", note: "草稿备注", roles: ["later_role"]
+      });
+    });
+    expect(firstPageReads).toBe(2);
   });
 
   it("new agent modal shows role summary card with source count, connections, tools and warnings", async () => {
@@ -1086,8 +1214,24 @@ describe("AgentList", () => {
     expect(screen.getByRole("combobox", { name: "角色" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "近 30 天活跃" })).toBeInTheDocument();
     expect(screen.queryByLabelText("按配置Token数筛选")).not.toBeInTheDocument();
-    expect(screen.getByTestId("agent-list-result-count")).toHaveTextContent("1 条结果");
+    expect(screen.getByTestId("agent-list-result-count")).toHaveTextContent("本页 1 条 / 筛选后共 1 条");
     expect(screen.getByRole("columnheader", { name: "显示名/用户 ID" })).toBeInTheDocument();
+  });
+
+  it("REQ-0145: mirrors search into URL and refetches server-filtered agents", async () => {
+    stubAgentsEndpoints([
+      makeAgent({ id: "a1", name: "Alpha" }),
+      makeAgent({ id: "a2", name: "Beta" })
+    ]);
+    await renderAgentList();
+    await screen.findByTestId("agent-list-table");
+
+    fireEvent.change(screen.getByLabelText("搜索显示名或用户 ID"), { target: { value: "Alpha" } });
+    await waitFor(() => {
+      expect(screen.getByTestId("agent-list-location").textContent).toContain("search=Alpha");
+    });
+    await waitFor(() => expect(screen.getByTestId("agent-row-a1")).toBeInTheDocument());
+    expect(screen.queryByTestId("agent-row-a2")).not.toBeInTheDocument();
   });
 
   it("shows 清除筛选 button only when a filter is active and clears all filters", async () => {
@@ -1495,24 +1639,29 @@ describe("Agent 名册 Spec —— 名册呈现（SC-03～SC-09、SC-11、SC-14�
 
     const disabledRow = screen.getByTestId("agent-row-off");
     const badge = within(disabledRow).getByText("已禁用");
-    expect(badge).toHaveClass("pl-status-badge");
-    expect(badge).toHaveClass("pl-status-not_started");
+    expect(badge).toHaveAttribute("data-tone", "neutral");
+    expect(badge).toHaveClass("rounded-pill");
+    expect(badge).toHaveClass("bg-bg-muted");
   });
 
   it("SC-04 Token 格按可用数与配置数写主行与次行", async () => {
-    const tokens = (n: number) =>
+    // REQ-0145：可用数从 token 的 expires_at 完整性推导（观测时刻取 meta.statisticsAsOf）。
+    const tokens = (n: number, expiresAt: string | "missing" = "2027-01-01T00:00:00Z") =>
       Array.from({ length: n }, (_, index) => ({
         hash: `sha256:${index}`,
         label: `tok-${index}`,
-        created: "2026-06-01"
+        created: "2026-06-01",
+        ...(expiresAt === "missing" ? {} : { expires_at: expiresAt })
       }));
     const baseStats = { callsLast7d: 0, usageCallsLast7d: 0, evalProbeCallsLast7d: 0, deniedLast7d: 0, topTables: [] };
     stubAgentsEndpoints([
-      makeAgent({ id: "tk-zero", name: "零可用", tokens: tokens(3), stats: { ...baseStats, availableTokens: 0 } }),
-      makeAgent({ id: "tk-ok", name: "可用两个", tokens: tokens(2), stats: { ...baseStats, availableTokens: 2 } }),
-      makeAgent({ id: "tk-missing-on", name: "缺字段启用", tokens: tokens(2), stats: { ...baseStats } }),
-      makeAgent({ id: "tk-missing-off", name: "缺字段停用", enabled: false, tokens: tokens(2), stats: { ...baseStats } }),
-      makeAgent({ id: "tk-empty", name: "零配置", tokens: [], stats: { ...baseStats, availableTokens: 0 } })
+      // 全部 token 已过期（早于统计时刻 2026-01-08）：可用 0 → 「无可用 Token」。
+      makeAgent({ id: "tk-zero", name: "零可用", tokens: tokens(3, "2026-01-01T00:00:00Z"), stats: baseStats }),
+      makeAgent({ id: "tk-ok", name: "可用两个", tokens: tokens(2), stats: baseStats }),
+      // token 缺 expires_at：可用性未知 → 「可用 —」，不上 warning 色。
+      makeAgent({ id: "tk-missing-on", name: "缺字段启用", tokens: tokens(2, "missing"), stats: baseStats }),
+      makeAgent({ id: "tk-missing-off", name: "缺字段停用", enabled: false, tokens: tokens(2, "missing"), stats: baseStats }),
+      makeAgent({ id: "tk-empty", name: "零配置", tokens: [], stats: baseStats })
     ]);
     await renderAgentList();
     await screen.findByTestId("agent-row-tk-zero");
@@ -1527,13 +1676,13 @@ describe("Agent 名册 Spec —— 名册呈现（SC-03～SC-09、SC-11、SC-14�
     expect(ok).toHaveTextContent("配置 2");
     expect(ok.querySelector(".text-warning-strong")).toBeNull();
 
-    // availableTokens 缺失、已启用：回退到配置数。
+    // expires_at 缺失、已启用：可用性未知，写「可用 —」。
     const missingOn = screen.getByTestId("agent-active-tokens-tk-missing-on");
-    expect(missingOn).toHaveTextContent("可用 2");
+    expect(missingOn).toHaveTextContent("可用 —");
     expect(missingOn).toHaveTextContent("配置 2");
     expect(missingOn.querySelector(".text-warning-strong")).toBeNull();
 
-    // availableTokens 缺失、未启用：回退到 0，「已禁用」和「无可用 Token」同时出现。
+    // 已停用：可用 0，「已禁用」和「无可用 Token」同时出现。
     const missingOff = screen.getByTestId("agent-active-tokens-tk-missing-off");
     expect(missingOff).toHaveTextContent("无可用 Token");
     expect(missingOff).toHaveTextContent("配置 2");

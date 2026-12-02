@@ -1,0 +1,174 @@
+{
+  "schema": "aat-receipts/1",
+  "suite": "UAT-SUITE-ADMIN-AUDIT-TURNS-FIRST-PAGE",
+  "req": "REQ-0153",
+  "runId": "2026-12-02-cursor-aat-r12",
+  "startedAt": "2026-12-01T18:10:21.331Z",
+  "webui": "http://127.0.0.1:55176",
+  "mcp": "http://127.0.0.1:57881/mcp",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "headed": true,
+  "channel": "chrome",
+  "cases": {
+    "AAT-02": {
+      "result": "PASS",
+      "enrichedHeader": "50",
+      "pageSize": 50,
+      "recordedAt": "2026-12-01T18:10:23.839Z"
+    },
+    "AAT-04": {
+      "result": "PASS",
+      "total": 46612,
+      "pageRows": 50,
+      "kindCounts": {
+        "real": 7,
+        "unreportedQuery": 46605,
+        "sessionVisit": 138
+      },
+      "apiP50Ms": 212,
+      "recordedAt": "2026-12-01T18:10:23.840Z"
+    },
+    "AAT-01": {
+      "result": "PASS",
+      "pageRows": 50,
+      "apiP50Ms": 212,
+      "apiSamplesMs": [
+        642,
+        212,
+        232,
+        175,
+        174,
+        304
+      ],
+      "browserP50Ms": 323,
+      "browserSamplesMs": [
+        323,
+        323,
+        338,
+        317,
+        325
+      ],
+      "browserApiResourceMs": [
+        222.09999999403954,
+        185.8999999910593,
+        251.79999999701977,
+        225.09999999403954,
+        179.20000000298023
+      ],
+      "table": {
+        "rowCount": 50,
+        "firstTestId": "audit-turn-row-inf_demo_agent_5090298",
+        "summary": "1 / 934"
+      },
+      "budgets": {
+        "apiP50Max": 800,
+        "browserP50Max": 1500,
+        "pageRowsMax": 50
+      },
+      "recordedAt": "2026-12-01T18:10:32.623Z"
+    },
+    "AAT-07": {
+      "result": "PASS",
+      "url": "http://127.0.0.1:55176/admin/audit",
+      "sevenPressed": "true",
+      "hasActive7d": true,
+      "rangeParam": null,
+      "recordedAt": "2026-12-01T18:10:32.686Z"
+    },
+    "AAT-03": {
+      "result": "PASS",
+      "hitId": "inf_uat_g1_lucy_admin_5090105",
+      "hitKey": "inf_uat_g1_lucy_admin_5090105",
+      "defaultOrderIndex": 51,
+      "detailEntered": true,
+      "recordedAt": "2026-12-01T18:10:33.353Z"
+    },
+    "AAT-05": {
+      "result": "FAIL",
+      "turnId": "inf_demo_agent_5090298",
+      "metaP50Ms": 922,
+      "samplesMs": [
+        922,
+        5368,
+        1088,
+        2927,
+        891,
+        916,
+        489,
+        1024,
+        457
+      ],
+      "anyListStillLoading": true,
+      "budgetMax": 500,
+      "sampleCount": 9,
+      "recordedAt": "2026-12-01T18:12:11.213Z"
+    },
+    "AAT-06": {
+      "result": "PASS",
+      "clickP50Ms": 29,
+      "samplesMs": [
+        29,
+        51,
+        28,
+        29,
+        29
+      ],
+      "budgetMax": 200,
+      "recordedAt": "2026-12-01T18:12:12.525Z"
+    },
+    "AAT-08": {
+      "result": "PASS",
+      "controls": {
+        "exportCurrent": true,
+        "keySearch": true,
+        "nextDisabled": false,
+        "pagination": "1 / 934"
+      },
+      "nextPageOk": true,
+      "mcp": {
+        "authorized": true,
+        "success": true,
+        "initStatus": 200,
+        "callStatus": 200,
+        "sessionId": "8ce86852-cfa9-4577-bb4c-1cee4e671b99",
+        "callSnippet": "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"connections\\\": [\\n    \\\"demo-mysql\\\"\\n  ],\\n  \\\"sources\\\": [\\n    {\\n      \\\"connectionId\\\": \\\"demo-mysql\\\",\\n      \\\"schema\\"
+      },
+      "recordedAt": "2026-12-01T18:12:16.895Z"
+    }
+  },
+  "failures": [],
+  "meta": {
+    "health": {
+      "ok": true,
+      "status": "degraded",
+      "gitSha": "367827b86aa8b39adcf6c6629e4204f99371879c",
+      "gitDirty": true
+    },
+    "apiQueryShape": {
+      "source": "all",
+      "hours": "168",
+      "since": "2026-11-24T18:10:21.935Z",
+      "limit": "50",
+      "offset": "0"
+    },
+    "loginMs": 103,
+    "visibilityAfterLogin": "visible",
+    "visibilityFinal": "visible",
+    "browserVersion": "158.0.8127.37"
+  },
+  "endedAt": "2026-12-01T18:12:17.296Z",
+  "summary": {
+    "AAT-02": "PASS",
+    "AAT-04": "PASS",
+    "AAT-01": "PASS",
+    "AAT-07": "PASS",
+    "AAT-03": "PASS",
+    "AAT-05": "FAIL",
+    "AAT-06": "PASS",
+    "AAT-08": "PASS"
+  },
+  "suiteVerdict": "FAIL"
+}

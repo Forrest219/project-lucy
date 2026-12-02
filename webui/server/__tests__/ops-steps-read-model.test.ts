@@ -300,6 +300,7 @@ describe("GET /api/admin/ops-steps", () => {
       "historyResidual",
       "historyTruncated",
       "inFlight",
+      "page",
       "stdoutDroppedCount",
       "stdoutWriteFailed",
       "truncationReasons"

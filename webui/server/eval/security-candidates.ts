@@ -9,6 +9,7 @@ import { getAuditDb } from "../admin/audit.js";
 import { auditedWriteFile } from "../admin/config-audit-write.js";
 import { auditActorFields, trustedActorFromRequest } from "../security/request-actor.js";
 import { getEvalDb } from "./db.js";
+import { isUnscopedMetadataDenial } from "../proxy/unscoped-metadata-denial.js";
 import { loadContentPaths } from "../paths.js";
 import {
   hashArtifact,
@@ -59,7 +60,7 @@ export type SecurityEvalCandidateRow = {
 };
 
 const SECURITY_REASON_RE =
-  /(tool_forbidden_global|table_forbidden|unknown_or_forbidden_connection|raw_query_forbidden|sensitive_metadata_forbidden|permission|forbidden|denied)/i;
+  /(tool_forbidden_global|table_forbidden|unknown_or_forbidden_connection|raw_query_forbidden|permission|forbidden|denied)/i;
 const HIGH_ENTROPY_SECRET_RE =
   /(?:bearer\s+|token\s*[:=]\s*|secret\s*[:=]\s*|api[_-]?key\s*[:=]\s*)([A-Za-z0-9+/=_-]{24,})/i;
 const LONG_HEX_RE = /\b[a-f0-9]{48,}\b/i;
@@ -96,9 +97,13 @@ function candidateReason(row: AccessLogSecurityRow): string {
   return row.decision_reason || row.error_detail || "denied_access";
 }
 
+export function isSecurityEvalCandidateReason(reason: string): boolean {
+  return isUnscopedMetadataDenial(reason) || SECURITY_REASON_RE.test(reason);
+}
+
 function isSecuritySource(row: AccessLogSecurityRow): boolean {
   if (row.outcome === "denied") return true;
-  return SECURITY_REASON_RE.test(candidateReason(row));
+  return isSecurityEvalCandidateReason(candidateReason(row));
 }
 
 function normalizeEvent(row: AccessLogSecurityRow): {
@@ -135,7 +140,7 @@ function normalizeEvent(row: AccessLogSecurityRow): {
 }
 
 function riskTier(row: AccessLogSecurityRow): RiskTier {
-  return SECURITY_REASON_RE.test(candidateReason(row)) || row.outcome === "denied" ? "P0" : "P1";
+  return isSecurityEvalCandidateReason(candidateReason(row)) || row.outcome === "denied" ? "P0" : "P1";
 }
 
 function serializeCandidate(row: SecurityEvalCandidateRow) {

@@ -253,7 +253,7 @@ export function registerMonitorRoutes(app: FastifyInstance) {
     const domain = request.query.domain ?? "";
     const roleIds = config.domains[domain]?.roleIds ?? [];
     if (roleIds.length === 0) {
-      return { ok: true, data: { bound: false, message: "尚未为该 domain 绑定角色", rows: [] } };
+      return { ok: true, data: { bound: false, message: "尚未为该评测域绑定角色", rows: [] } };
     }
     const days = Math.min(parseInt(request.query.days ?? "30", 10) || 30, 365);
     const since = new Date(Date.now() - days * 86400_000).toISOString();

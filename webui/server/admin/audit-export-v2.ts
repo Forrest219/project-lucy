@@ -39,6 +39,23 @@ import { computeSpanCoverage, countUnsequencedSpans, renderSpansCsv, type SpanCo
 
 export type ExportMode = "complete" | "diagnostic";
 
+/** REQ-0127 A1 — manifest `out_of_scope` initial channels (Spec §4.3). */
+export const A1_OUT_OF_SCOPE_CHANNELS = [
+  "ops-steps",
+  "eval",
+  "ui_page_views",
+  "ops_calls_aggregate",
+  "access_map_aggregate"
+] as const;
+
+/** REQ-0127 A1 — manifest `chainKeys` (Spec §4.2). */
+export const A1_CHAIN_KEYS = {
+  turn: ["turnId", "inferredTurnId", "inquiryNo"],
+  call: ["access_log.id", "lucy_turn_id", "inferred_turn_id", "trace_id", "ingress_event_id", "request_id"],
+  config: ["id", "actor", "assetKind", "targetId", "ts"],
+  pack: ["exportMode", "classificationVersion", "derivationVersion", "asOf", "projectionComplete"]
+} as const;
+
 export type ExportV2Result = {
   ok: boolean;
   mode: ExportMode;
@@ -92,6 +109,20 @@ export type ExportExclusions = {
 
 export type ExportV2Manifest = {
   schemaVersion: "audit-export-manifest/v2";
+  /** REQ-0127 A1 — export discipline mode (not a substitute for `combinedComplete`). */
+  exportMode: ExportMode;
+  /** REQ-0127 A1 — alias ≡ `ledgerUpperSeq` (canonical ledger upper bound S). */
+  asOf: number;
+  chainKeys: {
+    turn: string[];
+    call: string[];
+    config: string[];
+    pack: string[];
+  };
+  /** REQ-0127 A1 — non–main-chain channels (Spec §4.3); key required, array may be empty. */
+  out_of_scope: string[];
+  /** REQ-0127 A1 — diagnostic deficiency codes (empty window must include `empty_scope`). */
+  diagnosticIncomplete: string[];
   classificationVersion: string;
   digestVersion: string;
   ledgerUpperSeq: number;
@@ -649,6 +680,12 @@ export async function performExportV2(options: ExportV2Options): Promise<ExportV
   const maintenanceRows = relation.counts.audit_maintenance_log ?? 0;
   const legalEmptyWindow = maintenanceRows === 0;
 
+  const emptyScope =
+    asOfRows.length === 0 || selectedAccessLogIds.length === 0 || permissionSnapshotRows === 0;
+  if (emptyScope && !diagnosticIncomplete.includes("empty_scope")) {
+    diagnosticIncomplete.push("empty_scope");
+  }
+
   // ─── B13：来源声明三字段（U7：本期只做来源声明，不引入签名）──────────────
   const provenanceInput = options.provenance ?? {};
   const exportedBy = provenanceInput.exportedBy ?? null;
@@ -683,6 +720,16 @@ export async function performExportV2(options: ExportV2Options): Promise<ExportV
   const exportedAt = new Date(now()).toISOString();
   const manifest: ExportV2Manifest = {
     schemaVersion: "audit-export-manifest/v2",
+    exportMode: mode,
+    asOf: upperSeq,
+    chainKeys: {
+      turn: [...A1_CHAIN_KEYS.turn],
+      call: [...A1_CHAIN_KEYS.call],
+      config: [...A1_CHAIN_KEYS.config],
+      pack: [...A1_CHAIN_KEYS.pack]
+    },
+    out_of_scope: [...A1_OUT_OF_SCOPE_CHANNELS],
+    diagnosticIncomplete: [...diagnosticIncomplete],
     classificationVersion: options.classificationVersion,
     digestVersion: options.digestVersion,
     ledgerUpperSeq: upperSeq,
@@ -872,12 +919,21 @@ export async function buildExportPackV2(
 
   const spans = await renderSpansCsv(db, exportResult.selectedAccessLogIds, options.fixedZone);
 
+  const { buildTurnCsvForPackExport } = await import("./audit.js");
+  const turns = await buildTurnCsvForPackExport(db, exportResult.selectedAccessLogIds);
+
   const fileEntries: Array<{ name: string; data: Buffer }> = [];
   const fileMeta: Array<{ name: string; sha256: string; rowCount: number }> = [];
 
   const csvBuf = Buffer.from(exportResult.csv, "utf8");
   fileEntries.push({ name: "calls-v2.csv", data: csvBuf });
   fileMeta.push({ name: "calls-v2.csv", sha256: sha256Hex(csvBuf), rowCount: exportResult.rowCount });
+
+  {
+    const buf = Buffer.from(turns.csv, "utf8");
+    fileEntries.push({ name: "turns.csv", data: buf });
+    fileMeta.push({ name: "turns.csv", sha256: sha256Hex(buf), rowCount: turns.rowCount });
+  }
 
   if (sources.csv) {
     const buf = Buffer.from(sources.csv, "utf8");
@@ -926,7 +982,8 @@ export async function buildExportPackV2(
   const manifest = {
     ...exportResult.manifest,
     files: fileMeta,
-    spans: { ledgerUpperSeq: exportResult.upperSeq, unsequenced: spans.unsequenced }
+    spans: { ledgerUpperSeq: exportResult.upperSeq, unsequenced: spans.unsequenced },
+    diagnosticIncomplete: [...exportResult.diagnosticIncomplete]
   } as ExportV2Manifest & { files: typeof fileMeta };
 
   // B20 / E-4：独立文件校验器 —— **重算每个文件内容的 sha256**。

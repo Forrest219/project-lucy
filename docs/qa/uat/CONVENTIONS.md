@@ -4,6 +4,8 @@
 
 日常修复的验收、收口汇报及客户侧证据的适用范围，见 [DEVELOPMENT.md「产品侧修复收口」](../../governance/DEVELOPMENT.md#产品侧修复收口)。
 
+修复后验证是**优先级**：第一梯队 **Day-0**（约 5～10 分钟：按用例**核心逻辑**快验，且**高度还原案发现场**；压测水位可保留）；**长时间高频／大批量**默认第二梯队，不抢先开。细则只在 [DEVELOPMENT.md「修复后验证分层：Day-0 与长周期」](../../governance/DEVELOPMENT.md#修复后验证分层day-0-与长周期强制)；本文件不另写第二套。
+
 ## 第一性原则（强制）
 
 1. **全真模拟构建／执行测试用例。** 交叉验证与对抗性测试默认在本机 Docker demo／compose 中，通过实际运行的产品入口和组件构造并跑通用例，产出可复查的 `runs/` 证据。
@@ -12,10 +14,41 @@
 4. **对抗性 ≠ 找茬文案。** 对抗指：另造连接 id／宽表／重载时序／端点闸路径，尝试证伪既有 PASS；仍须全真执行。  
 5. **WebUI：浏览器＋计时强制（严重）。** 套件／选择器若覆盖 WebUI 用户可见面（页面加载、列表／表单、名册、统计展示、按钮反馈等），除后端／API 断言外，**必须**在真实**前台**浏览器执行并记录即时计时（导航→关键内容可见，或合同 `primaryReady`／等价里程碑），与 API 耗时**分列**。仅 HTTP smoke、脚本压测、vitest 或 CR **不得**主张该 WebUI 面已通过。必做用例缺前台浏览器验证或有效计时时，记 `BLOCKED` 并写明缺口。开发规范同位见 [`docs/governance/DEVELOPMENT.md`](../../governance/DEVELOPMENT.md)「验证策略：浏览器测试约束」。
 
-## 全局规模基线（强制）
+## 升级验收底线（强制）
+
+> 2026-11-27 委托人明示。适用于一切升级／新功能合入的验收主张；与「第一性原则」「WebUI：浏览器＋计时强制」叠加生效，不替代、不降级。
+
+1. **总底线：任何升级不得造成用户体验降级。** 新版本相对既有基线在用户可感知面（页面可用性、时延、错误率、功能可用性）只升不降；主张收口前须有对照证据，无对照即视为未验证，不得默认「无降级」。
+2. **所有新发功能必须通过 UI 验证。** 仅 API、单测或 Code Review 通过**不构成**功能验收；凡有用户可见面（WebUI 页面或 MCP 工具行为）的功能，须有对应真实入口的跑次证据。
+3. **WebUI 升级必须经浏览器验证。** 按下节「WebUI：浏览器＋计时强制」执行；纯 API／HTTP smoke 佐证不得替代浏览器跑次。
+4. **MCP 升级必须做性能测试。** 凡改动 MCP 面（工具列表、工具行为、代理路径、语义层读路径等）的合入，须挂 `UAT-MIP-*`（P1-78）相应档跑次并对照既有基线；性能档 `NOT RUN` 或暂缓执行期间，相关 MCP 改动不得主张收口。
+
+违反上述任一条时，INDEX 判定不得以 `PASS`／`PASS WITH GAP` 表达「接近收口」；只能按 `FAIL`／`NOT RUN`／`BLOCKED` 如实登记并写明缺口。
+
+**机检（强制）**：`npm run lint:uat-verdict`（脚本 `scripts/lint/uat-verdict-gate.mjs`）。日常和发布的 `spec-and-webui` 以及触发 Spec 检查的 Git hooks 均通过 `npm run lint:spec-suite` 入口执行。规则与 SOT：
+
+- 每个套件的**验收面**（`webui`／`mcp`／`api`）登记在 [suite-faces.json](suite-faces.json)，目录须和 INDEX 套件路径一致。INDEX 主行的结果列以粗体总判定开头，用例结果跟在其后。
+- `PASS`、`PASS WITH GAP`、`PASS WITH FINDINGS`、`FAIL`、`NOT PASS` 都须指向本套件 `runs/` 内的实存报告。辅助索引（包括 `runs/README.md`）可与报告同列。使用 `PASS WITH FINDINGS` 时写明局部结果及未验证范围。
+- WebUI 的 `PASS` 或 `PASS WITH GAP` 须附有真实前台浏览器与分列计时记录，格式见下节。MCP 的这两种通过判定须登记 `mip linked` 并在套件或跑次中链接带 `UAT-MIP` 标识的真实 MIP 文档，或登记 `mip exempt` 并写明理由。
+- `tier: strict`（0.35 起新套件默认）的证据违规阻断 CI。`tier: legacy` 的同类缺口输出告警，补齐后转为 `strict`。注册表和 INDEX 之间的登记完整性仍强校验。
+- 门禁检查文档和链接。真实执行、预算与体验对照仍以各套件的原始回执及判定为准。
+
+## 环境档位选型（lean／scale）
+
+本机 demo compose **一栈两档**。选型表与命令以 [`scale-baseline.md` §0](scale-baseline.md#0-环境档位选型leanscale) 为唯一展开；此处只定强制规则：
+
+| 档位 | 入口 | 何时选 |
+|---|---|---|
+| **lean**（默认） | `npm run demo:upgrade` | 套件未要求全局规模前置：功能烟测、多数 P0 问数、热重载、按钮／复制等 |
+| **scale**（全局 UAT 水位） | `npm run demo:upgrade:scale` 或 `uat:scale-baseline:ensure` | 套件／fixtures 写明须过全局规模基线；开跑前 `uat:scale-baseline` 须退出 0 |
+
+- 跑次须写明当次档位（`lean`／`scale`）；主张规模已过却跑在 lean 上 → 该规模用例 `BLOCKED` 或作废。
+- lean → scale 可共卷一次 ensure；`--fresh` 回到 lean。不得把 lean 结果回填为「全局规模 PASS」。
+
+## 全局规模基线（强制；scale 档）
 
 1. 全局 UAT 模拟数据规模下限以 [`scale-baseline.md`](scale-baseline.md) 为**唯一 SOT**：500 配置 Agent（每 Agent ≥3 凭据，30 天活跃 ≥100）／**200 正式角色**／2000 表（含 1000 列级宽表）／300 Wiki／100 Skill／审计调用行 30 天 ≥20 万·全历史 ≥100 万／superstore 种子 1000·60·4。**任何维度不得降低**。
-2. **开跑前置**：套件跑次涉及上述维度夹具时，先执行 `npm run uat:scale-baseline`（只读断言，退出码 0＝达标）；未达标维度对应的规模用例记 `BLOCKED`（环境前置不满足），不得降夹具规模开跑，不得用空库／缩量夹具冒充通过。审计行量两项为 WARN 例外（权威判定归 `UAT-SUITE-ROLES-AGENT-CONCURRENCY-SCALE`）。
+2. **开跑前置**：套件跑次涉及上述维度夹具时，先确保处于 **scale** 档，再执行 `npm run uat:scale-baseline`（只读断言，退出码 0＝达标）；未达标维度对应的规模用例记 `BLOCKED`（环境前置不满足），不得降夹具规模开跑，不得用空库／缩量夹具冒充通过。审计行量两项为 WARN 例外（权威判定归 `UAT-SUITE-ROLES-AGENT-CONCURRENCY-SCALE`）。
 3. **计数口径**以 `scale-baseline.md` §1 为准（如 Skill 按 loader 同口径递归 frontmatter 计数，正式角色模板另算）；套件 `fixtures.md` 只引用、不复制数字，防止第二套口径。
 4. **提高或新增维度**：先改 `scale-baseline.md` 并在当次跑次注明，保持单一出处。
 
@@ -28,6 +61,12 @@
 | 计时 | 至少一条用户可感知里程碑时延；与同窗口 API 耗时对照；合同有预算则对预算判定 |
 | 不可替代 | API p95、server-timing、CR「无虚拟滚动」读代码、后台标签测量 |
 | 与分层选择器 | `*-smoke` 若宣称覆盖 WebUI 面，同样适用；只想验 API 须在选择器名与判定句显式写「API-only」，且**不得**回写「页面／WebUI PASS」 |
+
+在跑次报告正文登记以下证据表，使用实际测得的 `ms` 或 `s` 数值。报告注明对应场景、计时终点和原始观测。若同窗确认零请求，可在 API 列写「未发请求」并注明 Network 或等效观测。
+
+| 证据项 | 模式 | 浏览器耗时 | API 耗时 |
+|---|---|---|---|
+| WebUI 证据 | 前台 | 320 ms | 110 ms |
 
 纯 MCP／纯 API／无页面选择器不适用本节；仍遵守全真与禁止 CR 冒充。
 
@@ -42,8 +81,11 @@
 | `UAT-CONN-RELOAD-*` | 连接热重载用例 |
 | `UAT-SCAN-*` | 库内扫表用例 |
 | `UAT-ACCESS-MAP-*` | 访问关系图／空桑基用例 |
+| `UAT-ETE-*` | 启用表范围进入性能（REQ-0158；暖进入／catalog 单飞／诚实态守恒） |
 | `UAT-SANKEY-*` | 访问关系图桑基还原（P1-41；零访问／宽授权／未确认关联／多 Agent 的可控种子数据；含 `UAT-SANKEY-R0`） |
 | `UAT-PERF-*` | Roles／Agent 页性能体感用例 |
+| `UAT-UEP-*` | 使用概况进入性能（REQ-0159；同菜单数据访问／界面使用双 Tab；含 `UAT-SUITE-ADMIN-USAGE-ENTER-PERF`） |
+| `UAT-WSE-*` | 业务 Wiki／业务 Skill 进入性能（REQ-0160；两页联合暖进入／消双扫／列表 TTL；含 `UAT-SUITE-WIKI-SKILL-ENTER-PERF`） |
 | `UAT-RACS-*` | 角色权限与 Agent 并发及规模（P1-58／59；设计下限或经校准基线的单维与组合 2×／5×，含冲突、恢复与合法成交） |
 | `UAT-PDS-*` | WebUI 页面 DOM/渲染规模横向评估（跨页面；方法学回链 P1-58/59；各页结果回链对应功能套件；含 `UAT-PDS-R0`） |
 | `UAT-SNC-*` | 同 Connection 跨 Schema 短名冲突与保存 ack（P1-64；生成避名、最终集合校验、锁内竞态、旧冲突增量修复与纯 MCP 合法成交） |
@@ -75,6 +117,14 @@
 | `UAT-COMPAT-*` | MCP 升级兼容底线与全真用户旅程（P1-53；含真实 Agent、实例基线与耗时双门禁） |
 | `UAT-MIP-*` | MCP 问询端到端性能基准与持续门禁（P1-78；真实 Agent＋MCP 双测程、按场景基线、全分母、持续压力 `SOAK` 与长追问 `LONG_FOLLOW`） |
 | `UAT-MCPHA-*` | MCP 数据面执行舱壁与跨 Agent 故障隔离（P1-82；跨 Token／Session、同连接与全局容量、真实释放、内存背压、WebUI 局部 503 与混压恢复） |
+| `UAT-PES-*` | 公共首页与静态公开接口隔离（P1-84；混压下 `GET /`／branding／auth 公开入口预算与主路径逃生） |
+| `UAT-KSG-*` | Chart 停止宽限与 P1-63 预算对齐（P1-85；渲染负控、`Recreate`、真实 SIGTERM、审计守恒与纯 MCP 恢复） |
+| `UAT-MCCC-*` | 敏感元数据工具可见性对齐与拒绝修复引导（P1-88；`tools/list` 隐藏、`sensitive_metadata_forbidden` 修复提示与 `nextTools` 身份过滤、逃生链成交、安全回归） |
+| `UAT-QDE-*` | 查数拉数不得强制业务 measures（P1-89 增量形状；成形拉数无 measures 成交、`detailMode` 披露、回退开关；含 `UAT-QDE-R0`） |
+| `UAT-QDS-*` | 拉数／多形态 MCP 压力基准线（P1-89；QDE-STRESS-B；scale＋Hive；`baseline.json` 可演进；含 `UAT-QDS-R0`） |
+| `UAT-ALZ-*` | 资产列表 Zoom（REQ-0120；有界曝光／单 Schema 组／搜索优先／挂载合同；含 `UAT-ALZ-R0`） |
+| `UAT-SM-*` | 语义地图只读 Canvas（REQ-0121；岛／连通团／并集边／筛选钻取；含 `UAT-SM-R0`） |
+| `UAT-SPX-*` | 语义正式发布后问数面装载（REQ-0148；`target-3m`；三角色三 Token；含 `UAT-SPX-R0`） |
 | `UAT-R0` | 环境门禁（各套件共用可引用） |
 
 自动化脚本 ID（`E2E-*`／`VERIFY-*`／`UT-*`）可写在用例「自动化指针」栏，但 UAT 编号保持稳定，便于跨 Agent 引用。

@@ -7,6 +7,7 @@
  */
 
 import { randomUUID } from "node:crypto";
+import { isUnscopedMetadataDenial } from "./unscoped-metadata-denial.js";
 import { redactAuditText } from "../security/redaction.js";
 import {
   ACL_DENIAL_REASONS,
@@ -160,7 +161,7 @@ const ACL_EXTRA_REASONS = new Set([
   "row_policy_requires_wrapped_tool", "row_policy_upstream_unproven", "access_config_unreadable"
 ]);
 const ACL_EXTRA_PREFIXES = ["ops_not_granted:", "role_resolution_failed", "source_map_compile_failed:", "row_policy_"];
-const GATE_REASONS = new Set(["source_ambiguity_gate", "caliber_binding_unresolved", "caliber_binding_violation"]);
+const GATE_REASONS = new Set(["source_ambiguity_gate", "caliber_binding_unresolved", "caliber_binding_violation", "semantic_execution_stale"]);
 const AUDIT_UNAVAILABLE_REASONS = new Set(["audit_unavailable", "security_store_unavailable"]);
 const EXECUTION_UNAVAILABLE_REASONS = new Set([
   "execution_runtime_unavailable", "execution_config_stale", "execution_canary_blocked",
@@ -178,16 +179,24 @@ export function redactReasonParam(raw: string | null | undefined): string | null
 
 function matchReasonCode(reason: string, outcome: string, errorDetail: string): ReasonCode | null {
   if (reason === "upstream_session_recovered") return "upstream_session_recovered";
-  if (outcome === "budget_stop" || BUDGET_REASONS.has(reason)) return "budget_stopped";
+  // REQ-0122／F3：capacity 层并发拒绝（outcome=denied）也用
+  // question_budget_concurrency_exceeded 命名；budget_stopped 语义只属于
+  // 预算终止（outcome=budget_stop），denied 行须落到下方 timeout 桶。
+  if (outcome === "budget_stop" || (BUDGET_REASONS.has(reason) && outcome !== "denied")) return "budget_stopped";
   if (CONTINUATION_DECLARATION_REJECTIONS.has(reason)) return "continuation_rejected";
   if (reason === "cancelled" || reason === "execution_cancelled") return "cancelled";
-  if (reason === "timeout" || reason === "query_concurrency_exceeded" || errorDetail.includes("Timeout")) return "timeout";
+  if (
+    reason === "timeout" ||
+    reason === "query_concurrency_exceeded" ||
+    reason === "question_budget_concurrency_exceeded" ||
+    errorDetail.includes("Timeout")
+  ) return "timeout";
   const namedTableRequired = reason.startsWith("explicit_table_required:") && reason !== "explicit_table_required:<empty>";
   if (
     ACL_DENIAL_REASONS.has(reason) ||
     ACL_EXTRA_REASONS.has(reason) ||
     ACL_EXTRA_PREFIXES.some((prefix) => reason.startsWith(prefix)) ||
-    reason.startsWith("sensitive_metadata_forbidden") ||
+    isUnscopedMetadataDenial(reason) ||
     reason.startsWith("table_forbidden:") ||
     reason.startsWith("unknown_or_forbidden_connection:") ||
     reason.startsWith("tool_unclassified:") ||

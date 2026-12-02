@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FilePlus, FolderPlus } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "../components/PageHeader";
+import { requestConfirm } from "../components/ui";
 import { TemplatePicker } from "../components/TemplatePicker";
 import { WikiAccessDrawer } from "../components/WikiAccessDrawer";
 import { WikiBatchAccessDrawer } from "../components/WikiBatchAccessDrawer";
@@ -129,7 +130,10 @@ export function WikiEditor() {
   const dirParam = normalizeDirParam(searchParams.get("dir"));
   const listQuery = useQuery({
     queryKey: queryKeys.wiki,
-    queryFn: () => apiGet<WikiListResponse>("/api/wiki")
+    queryFn: () => apiGet<WikiListResponse>("/api/wiki"),
+    // REQ-0160 — warm entries skip the forced full refetch within this
+    // window (bounded; never `Infinity` — writes still invalidate below).
+    staleTime: 60_000
   });
   const sourcesQuery = useQuery({
     ...sourcesQueryOptions()
@@ -830,28 +834,38 @@ export function WikiEditor() {
     setUiMode("edit");
   }
 
-  function confirmDiscardUnsaved(message: string): boolean {
+  /** Prompt only when dirty; returns a Promise so callers can await, but stays sync when clean. */
+  function confirmDiscardUnsaved(message: string): Promise<boolean> {
     if (!dirtyRef.current) {
-      return true;
+      return Promise.resolve(true);
     }
-    return window.confirm(message);
+    return requestConfirm({
+      title: "确认放弃未保存内容",
+      description: message,
+      confirmLabel: "确认继续",
+      tone: "warning"
+    });
   }
 
   function navigateTo(nextKey: string) {
-    if (
-      !confirmDiscardUnsaved(
-        "当前编辑未保存。切换文档会放弃未保存内容，是否继续？"
-      )
-    ) {
+    const proceed = () => {
+      const next: Record<string, string> = { key: nextKey };
+      if (slRef) {
+        next.sl_ref = slRef;
+      }
+      markClean();
+      sourceRef.current = `${nextKey}::navigated`;
+      setSearchParams(next, { replace: true });
+    };
+    if (!dirtyRef.current) {
+      proceed();
       return;
     }
-    const next: Record<string, string> = { key: nextKey };
-    if (slRef) {
-      next.sl_ref = slRef;
-    }
-    markClean();
-    sourceRef.current = `${nextKey}::navigated`;
-    setSearchParams(next, { replace: true });
+    void confirmDiscardUnsaved(
+      "当前编辑未保存。切换文档会放弃未保存内容，是否继续？"
+    ).then((ok) => {
+      if (ok) proceed();
+    });
   }
 
   function navigateToDirectory(directory: string) {
@@ -859,16 +873,20 @@ export function WikiEditor() {
     if (!nextDir) {
       return;
     }
-    if (
-      !confirmDiscardUnsaved(
-        "当前编辑未保存。切换目录会放弃未保存内容，是否继续？"
-      )
-    ) {
+    const proceed = () => {
+      markClean();
+      sourceRef.current = `${nextDir}::directory`;
+      setSearchParams({ dir: nextDir }, { replace: true });
+    };
+    if (!dirtyRef.current) {
+      proceed();
       return;
     }
-    markClean();
-    sourceRef.current = `${nextDir}::directory`;
-    setSearchParams({ dir: nextDir }, { replace: true });
+    void confirmDiscardUnsaved(
+      "当前编辑未保存。切换目录会放弃未保存内容，是否继续？"
+    ).then((ok) => {
+      if (ok) proceed();
+    });
   }
 
   const currentDirectory = useMemo(() => {
@@ -927,16 +945,20 @@ export function WikiEditor() {
   }
 
   function openNewDirectoryDialog(parentDirectory = currentDirectory) {
-    if (
-      !confirmDiscardUnsaved(
-        "当前编辑未保存。新建目录会放弃未保存内容，是否继续？"
-      )
-    ) {
+    const proceed = () => {
+      setNewDirectoryParent(normalizeDirectoryInput(parentDirectory));
+      setNewDirectoryError(null);
+      setNewDirectoryOpen(true);
+    };
+    if (!dirtyRef.current) {
+      proceed();
       return;
     }
-    setNewDirectoryParent(normalizeDirectoryInput(parentDirectory));
-    setNewDirectoryError(null);
-    setNewDirectoryOpen(true);
+    void confirmDiscardUnsaved(
+      "当前编辑未保存。新建目录会放弃未保存内容，是否继续？"
+    ).then((ok) => {
+      if (ok) proceed();
+    });
   }
 
   function startNewDirectory(input: { parent: string; name: string }) {
@@ -969,20 +991,24 @@ export function WikiEditor() {
   }
 
   function openDeleteDirectoryDialog(directoryPath: string) {
-    if (
-      !confirmDiscardUnsaved(
-        "当前编辑未保存。删除目录会放弃未保存内容，是否继续？"
-      )
-    ) {
+    const proceed = () => {
+      if (!directoryPath) {
+        // The pseudo "根目录" bucket is not user-managed, so refuse it.
+        toast.error("根目录不可删除。");
+        return;
+      }
+      setDeleteDirectoryPath(directoryPath);
+      setDeleteDirectoryError(null);
+    };
+    if (!dirtyRef.current) {
+      proceed();
       return;
     }
-    if (!directoryPath) {
-      // The pseudo "根目录" bucket is not user-managed, so refuse it.
-      toast.error("根目录不可删除。");
-      return;
-    }
-    setDeleteDirectoryPath(directoryPath);
-    setDeleteDirectoryError(null);
+    void confirmDiscardUnsaved(
+      "当前编辑未保存。删除目录会放弃未保存内容，是否继续？"
+    ).then((ok) => {
+      if (ok) proceed();
+    });
   }
 
   function cancelDeleteDirectory() {
@@ -1019,13 +1045,25 @@ export function WikiEditor() {
   }
 
   function openRenameDirectoryDialog(directoryPath: string) {
-    if (
-      !confirmDiscardUnsaved(
-        "当前编辑未保存。重命名目录会放弃未保存内容，是否继续？"
-      )
-    ) {
+    const proceed = () => {
+      if (!directoryPath) {
+        toast.error("根目录不可重命名。");
+        return;
+      }
+      openRenameDirectoryDialogProceed(directoryPath);
+    };
+    if (!dirtyRef.current) {
+      proceed();
       return;
     }
+    void confirmDiscardUnsaved(
+      "当前编辑未保存。重命名目录会放弃未保存内容，是否继续？"
+    ).then((ok) => {
+      if (ok) proceed();
+    });
+  }
+
+  function openRenameDirectoryDialogProceed(directoryPath: string) {
     if (!directoryPath) {
       toast.error("根目录不可重命名。");
       return;
@@ -1088,20 +1126,27 @@ export function WikiEditor() {
       toast.error("只能移动已保存的 Markdown 文档。");
       return;
     }
-    if (
-      uiMode === "edit" &&
-      dirtyRef.current &&
-      !window.confirm("当前编辑未保存。移动文档会保留未保存内容，但源文档不会被更新，是否继续？")
-    ) {
+    const proceed = () => {
+      const currentDirectory = key.includes("/") ? key.split("/").slice(0, -1).join("/") : "";
+      moveTargetDirectoryRef.current = currentDirectory;
+      setMoveTargetDirectory(currentDirectory);
+      setMovePreview(null);
+      setMoveError(null);
+      setMoveOpen(true);
+      movePreviewMutation.mutate(currentDirectory);
+    };
+    if (uiMode === "edit" && dirtyRef.current) {
+      void requestConfirm({
+        title: "确认移动文档",
+        description: "当前编辑未保存。移动文档会保留未保存内容，但源文档不会被更新，是否继续？",
+        confirmLabel: "确认继续",
+        tone: "warning"
+      }).then((ok) => {
+        if (ok) proceed();
+      });
       return;
     }
-    const currentDirectory = key.includes("/") ? key.split("/").slice(0, -1).join("/") : "";
-    moveTargetDirectoryRef.current = currentDirectory;
-    setMoveTargetDirectory(currentDirectory);
-    setMovePreview(null);
-    setMoveError(null);
-    setMoveOpen(true);
-    movePreviewMutation.mutate(currentDirectory);
+    proceed();
   }
 
   function closeMoveDialog() {
@@ -1123,16 +1168,20 @@ export function WikiEditor() {
   }
 
   function openNewDocumentDialog(directory = currentDirectory) {
-    if (
-      !confirmDiscardUnsaved(
-        "当前编辑未保存。新建文档会放弃未保存内容，是否继续？"
-      )
-    ) {
+    const proceed = () => {
+      setNewDocumentDirectory(normalizeDirectoryInput(directory));
+      setNewDocumentError(null);
+      setNewDocumentOpen(true);
+    };
+    if (!dirtyRef.current) {
+      proceed();
       return;
     }
-    setNewDocumentDirectory(normalizeDirectoryInput(directory));
-    setNewDocumentError(null);
-    setNewDocumentOpen(true);
+    void confirmDiscardUnsaved(
+      "当前编辑未保存。新建文档会放弃未保存内容，是否继续？"
+    ).then((ok) => {
+      if (ok) proceed();
+    });
   }
 
   function startNewWiki(input: { directory: string; fileName: string }) {
@@ -1272,65 +1321,81 @@ export function WikiEditor() {
       toast.error("请先选择已保存的 Markdown 文档。");
       return;
     }
-    if (
-      uiMode === "edit" &&
-      dirtyRef.current &&
-      !window.confirm("当前编辑未保存。查看版本记录会保留当前编辑，但恢复历史版本前需要确认，是否继续？")
-    ) {
+    const proceed = () => {
+      setSelectedVersionId(null);
+      setVersionHistoryOpen(true);
+    };
+    if (uiMode === "edit" && dirtyRef.current) {
+      void requestConfirm({
+        title: "确认查看版本记录",
+        description: "当前编辑未保存。查看版本记录会保留当前编辑，但恢复历史版本前需要确认，是否继续？",
+        confirmLabel: "确认继续",
+        tone: "warning"
+      }).then((ok) => {
+        if (ok) proceed();
+      });
       return;
     }
-    setSelectedVersionId(null);
-    setVersionHistoryOpen(true);
+    proceed();
   }
 
   function requestBackToRead() {
-    if (
-      uiMode === "edit" &&
-      !confirmDiscardUnsaved("当前编辑未保存。取消编辑会放弃未保存内容，是否继续？")
-    ) {
+    const proceed = () => {
+      if (mode === "loaded" && pageQuery.data) {
+        setFrontmatter(pageQuery.data.frontmatter);
+        frontmatterRef.current = pageQuery.data.frontmatter;
+        setContent(pageQuery.data.content);
+        contentRef.current = pageQuery.data.content;
+        sourceRef.current = `${key}::${mode}::cancelled`;
+      }
+      if (mode === "draft") {
+        setContent("");
+        contentRef.current = "";
+        setFrontmatter(slRef ? { sl_refs: [slRef] } : {});
+        frontmatterRef.current = slRef ? { sl_refs: [slRef] } : {};
+      }
+      markClean();
+      setUiMode("read");
+    };
+    if (uiMode === "edit" && dirtyRef.current) {
+      void confirmDiscardUnsaved(
+        "当前编辑未保存。取消编辑会放弃未保存内容，是否继续？"
+      ).then((ok) => {
+        if (ok) proceed();
+      });
       return;
     }
-    if (mode === "loaded" && pageQuery.data) {
-      setFrontmatter(pageQuery.data.frontmatter);
-      frontmatterRef.current = pageQuery.data.frontmatter;
-      setContent(pageQuery.data.content);
-      contentRef.current = pageQuery.data.content;
-      sourceRef.current = `${key}::${mode}::cancelled`;
-    }
-    if (mode === "draft") {
-      setContent("");
-      contentRef.current = "";
-      setFrontmatter(slRef ? { sl_refs: [slRef] } : {});
-      frontmatterRef.current = slRef ? { sl_refs: [slRef] } : {};
-    }
-    markClean();
-    setUiMode("read");
+    proceed();
   }
 
   function openUpload(modeToOpen: WikiUploadMode) {
-    if (
-      !confirmDiscardUnsaved(
-        modeToOpen === "replace"
-          ? "当前编辑未保存。上传覆盖会放弃未保存内容，是否继续？"
-          : "当前编辑未保存。上传新文档会放弃未保存内容，是否继续？"
-      )
-    ) {
+    const proceed = () => {
+      if (modeToOpen === "replace" && !key) {
+        toast.error("请先选择要覆盖的 Markdown 文档。");
+        return;
+      }
+      setUploadMode(modeToOpen);
+      setUploadPreview(null);
+      setUploadAllowedRoles([]);
+      uploadAclTouchedRef.current = false;
+      setUploadError(null);
+      setUploadSelection(null);
+      setUploadEmptyConfirmed(false);
+      setUploadAllConfirmed(false);
+      setUploadCorruptAcknowledged(false);
+      uploadInputRef.current?.click();
+    };
+    if (!dirtyRef.current) {
+      proceed();
       return;
     }
-    if (modeToOpen === "replace" && !key) {
-      toast.error("请先选择要覆盖的 Markdown 文档。");
-      return;
-    }
-    setUploadMode(modeToOpen);
-    setUploadPreview(null);
-    setUploadAllowedRoles([]);
-    uploadAclTouchedRef.current = false;
-    setUploadError(null);
-    setUploadSelection(null);
-    setUploadEmptyConfirmed(false);
-    setUploadAllConfirmed(false);
-    setUploadCorruptAcknowledged(false);
-    uploadInputRef.current?.click();
+    void confirmDiscardUnsaved(
+      modeToOpen === "replace"
+        ? "当前编辑未保存。上传覆盖会放弃未保存内容，是否继续？"
+        : "当前编辑未保存。上传新文档会放弃未保存内容，是否继续？"
+    ).then((ok) => {
+      if (ok) proceed();
+    });
   }
 
   /**
@@ -1526,12 +1591,14 @@ export function WikiEditor() {
       toast.error("请先选择 Markdown 文档。");
       return;
     }
-    if (
-      uiMode === "edit" &&
-      dirtyRef.current &&
-      !window.confirm("当前有未保存编辑。下载的是已保存版本，是否继续？")
-    ) {
-      return;
+    if (uiMode === "edit" && dirtyRef.current) {
+      const ok = await requestConfirm({
+        title: "确认下载已保存版本",
+        description: "当前有未保存编辑。下载的是已保存版本，是否继续？",
+        confirmLabel: "确认下载",
+        tone: "warning"
+      });
+      if (!ok) return;
     }
     try {
       const response = await fetch(`/api/wiki/${encodeURIComponent(key)}/raw`);

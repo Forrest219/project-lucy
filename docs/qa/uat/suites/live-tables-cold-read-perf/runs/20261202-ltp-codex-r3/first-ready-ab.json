@@ -1,0 +1,483 @@
+{
+  "viewport": [
+    1920,
+    1080
+  ],
+  "visibility": "visible",
+  "connection": "demo-mysql",
+  "schema": "uat_s5_long_schema_name_for_discovery_layout_checks",
+  "baselineSource": "3ddbb0ea",
+  "candidateSource": "0944dd66 and REQ-0167 empty/retry WebUI patch",
+  "groups": {
+    "baseline_cold": {
+      "successfulSamples": 5,
+      "totalSamples": 5,
+      "successListReadyMedianMs": 545,
+      "successUpstreamMedianMs": 538,
+      "samples": [
+        {
+          "clickedAt": "2026-12-02T06:13:41.385Z",
+          "listReadyMs": 1152,
+          "browserApiMs": 1150,
+          "navToOpenableMs": 164,
+          "openableToClickMs": 28,
+          "navToResultMs": 1343,
+          "api": {
+            "kind": "api",
+            "at": "2026-12-02T06:13:41.402Z",
+            "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "method": "GET",
+            "httpStatus": 200,
+            "apiMs": 1133,
+            "status": "ok",
+            "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual&refresh=1",
+            "tables": [
+              "observation_fact"
+            ]
+          }
+        },
+        {
+          "clickedAt": "2026-12-02T06:13:42.807Z",
+          "listReadyMs": 672,
+          "browserApiMs": 668,
+          "navToOpenableMs": 85,
+          "openableToClickMs": 71,
+          "navToResultMs": 828,
+          "api": {
+            "kind": "api",
+            "at": "2026-12-02T06:13:42.808Z",
+            "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "method": "GET",
+            "httpStatus": 200,
+            "apiMs": 666,
+            "status": "ok",
+            "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual&refresh=1",
+            "tables": [
+              "observation_fact"
+            ]
+          }
+        },
+        {
+          "clickedAt": "2026-12-02T06:13:43.689Z",
+          "listReadyMs": 514,
+          "browserApiMs": 512,
+          "navToOpenableMs": 54,
+          "openableToClickMs": 88,
+          "navToResultMs": 655,
+          "api": {
+            "kind": "api",
+            "at": "2026-12-02T06:13:43.691Z",
+            "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "method": "GET",
+            "httpStatus": 200,
+            "apiMs": 511,
+            "status": "ok",
+            "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual&refresh=1",
+            "tables": [
+              "observation_fact"
+            ]
+          }
+        },
+        {
+          "clickedAt": "2026-12-02T06:13:44.366Z",
+          "listReadyMs": 541,
+          "browserApiMs": 539,
+          "navToOpenableMs": 59,
+          "openableToClickMs": 87,
+          "navToResultMs": 687,
+          "api": {
+            "kind": "api",
+            "at": "2026-12-02T06:13:44.367Z",
+            "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "method": "GET",
+            "httpStatus": 200,
+            "apiMs": 537,
+            "status": "ok",
+            "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual&refresh=1",
+            "tables": [
+              "observation_fact"
+            ]
+          }
+        },
+        {
+          "clickedAt": "2026-12-02T06:13:45.152Z",
+          "listReadyMs": 545,
+          "browserApiMs": 540,
+          "navToOpenableMs": 60,
+          "openableToClickMs": 80,
+          "navToResultMs": 685,
+          "api": {
+            "kind": "api",
+            "at": "2026-12-02T06:13:45.153Z",
+            "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "method": "GET",
+            "httpStatus": 200,
+            "apiMs": 538,
+            "status": "ok",
+            "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual&refresh=1",
+            "tables": [
+              "observation_fact"
+            ]
+          }
+        }
+      ]
+    },
+    "baseline_warm": {
+      "successfulSamples": 5,
+      "totalSamples": 5,
+      "successListReadyMedianMs": 13,
+      "successUpstreamMedianMs": 7,
+      "samples": [
+        {
+          "clickedAt": "2026-12-02T06:13:45.935Z",
+          "listReadyMs": 12,
+          "browserApiMs": 5,
+          "navToOpenableMs": 55,
+          "openableToClickMs": 91,
+          "navToResultMs": 159,
+          "api": {
+            "kind": "api",
+            "at": "2026-12-02T06:13:45.936Z",
+            "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "method": "GET",
+            "httpStatus": 200,
+            "apiMs": 3,
+            "status": "ok",
+            "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "tables": [
+              "observation_fact"
+            ]
+          }
+        },
+        {
+          "clickedAt": "2026-12-02T06:13:46.191Z",
+          "listReadyMs": 13,
+          "browserApiMs": 11,
+          "navToOpenableMs": 46,
+          "openableToClickMs": 93,
+          "navToResultMs": 153,
+          "api": {
+            "kind": "api",
+            "at": "2026-12-02T06:13:46.193Z",
+            "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "method": "GET",
+            "httpStatus": 200,
+            "apiMs": 9,
+            "status": "ok",
+            "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "tables": [
+              "observation_fact"
+            ]
+          }
+        },
+        {
+          "clickedAt": "2026-12-02T06:13:46.468Z",
+          "listReadyMs": 13,
+          "browserApiMs": 4,
+          "navToOpenableMs": 82,
+          "openableToClickMs": 72,
+          "navToResultMs": 166,
+          "api": {
+            "kind": "api",
+            "at": "2026-12-02T06:13:46.469Z",
+            "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "method": "GET",
+            "httpStatus": 200,
+            "apiMs": 2,
+            "status": "ok",
+            "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "tables": [
+              "observation_fact"
+            ]
+          }
+        },
+        {
+          "clickedAt": "2026-12-02T06:13:46.728Z",
+          "listReadyMs": 14,
+          "browserApiMs": 12,
+          "navToOpenableMs": 54,
+          "openableToClickMs": 89,
+          "navToResultMs": 157,
+          "api": {
+            "kind": "api",
+            "at": "2026-12-02T06:13:46.730Z",
+            "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "method": "GET",
+            "httpStatus": 200,
+            "apiMs": 10,
+            "status": "ok",
+            "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "tables": [
+              "observation_fact"
+            ]
+          }
+        },
+        {
+          "clickedAt": "2026-12-02T06:13:47.008Z",
+          "listReadyMs": 11,
+          "browserApiMs": 9,
+          "navToOpenableMs": 81,
+          "openableToClickMs": 73,
+          "navToResultMs": 164,
+          "api": {
+            "kind": "api",
+            "at": "2026-12-02T06:13:47.009Z",
+            "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "method": "GET",
+            "httpStatus": 200,
+            "apiMs": 7,
+            "status": "ok",
+            "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "tables": [
+              "observation_fact"
+            ]
+          }
+        }
+      ]
+    },
+    "candidate_cold": {
+      "successfulSamples": 3,
+      "totalSamples": 5,
+      "successListReadyMedianMs": 578,
+      "successUpstreamMedianMs": 575,
+      "samples": [
+        {
+          "clickedAt": "2026-12-02T06:14:18.468Z",
+          "listReadyMs": 696,
+          "browserApiMs": 693,
+          "navToOpenableMs": 108,
+          "openableToClickMs": 72,
+          "navToResultMs": 876,
+          "api": {
+            "kind": "api",
+            "at": "2026-12-02T06:14:18.470Z",
+            "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "method": "GET",
+            "httpStatus": 200,
+            "apiMs": 692,
+            "status": "error",
+            "servedFrom": "live",
+            "readChannel": "ktx_fallback",
+            "channelReason": "unavailable",
+            "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual&refresh=1",
+            "reason": "QUERY_FAILED",
+            "tables": []
+          }
+        },
+        {
+          "clickedAt": "2026-12-02T06:14:42.530Z",
+          "listReadyMs": 748,
+          "browserApiMs": 746,
+          "navToOpenableMs": 104,
+          "openableToClickMs": 84,
+          "navToResultMs": 936,
+          "api": {
+            "kind": "api",
+            "at": "2026-12-02T06:14:42.531Z",
+            "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "method": "GET",
+            "httpStatus": 200,
+            "apiMs": 745,
+            "status": "ok",
+            "servedFrom": "live",
+            "readChannel": "ktx_fallback",
+            "channelReason": "unavailable",
+            "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual&refresh=1",
+            "tables": [
+              "observation_fact"
+            ]
+          }
+        },
+        {
+          "clickedAt": "2026-12-02T06:14:43.518Z",
+          "listReadyMs": 550,
+          "browserApiMs": 548,
+          "navToOpenableMs": 56,
+          "openableToClickMs": 86,
+          "navToResultMs": 691,
+          "api": {
+            "kind": "api",
+            "at": "2026-12-02T06:14:43.519Z",
+            "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "method": "GET",
+            "httpStatus": 200,
+            "apiMs": 547,
+            "status": "ok",
+            "servedFrom": "live",
+            "readChannel": "ktx_fallback",
+            "channelReason": "unavailable",
+            "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual&refresh=1",
+            "tables": [
+              "observation_fact"
+            ]
+          }
+        },
+        {
+          "clickedAt": "2026-12-02T06:14:44.302Z",
+          "listReadyMs": 739,
+          "browserApiMs": 735,
+          "navToOpenableMs": 56,
+          "openableToClickMs": 79,
+          "navToResultMs": 874,
+          "api": {
+            "kind": "api",
+            "at": "2026-12-02T06:14:44.304Z",
+            "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "method": "GET",
+            "httpStatus": 200,
+            "apiMs": 733,
+            "status": "error",
+            "servedFrom": "live",
+            "readChannel": "ktx_fallback",
+            "channelReason": "unavailable",
+            "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual&refresh=1",
+            "reason": "QUERY_FAILED",
+            "tables": []
+          }
+        },
+        {
+          "clickedAt": "2026-12-02T06:14:45.291Z",
+          "listReadyMs": 578,
+          "browserApiMs": 576,
+          "navToOpenableMs": 66,
+          "openableToClickMs": 84,
+          "navToResultMs": 727,
+          "api": {
+            "kind": "api",
+            "at": "2026-12-02T06:14:45.293Z",
+            "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "method": "GET",
+            "httpStatus": 200,
+            "apiMs": 575,
+            "status": "ok",
+            "servedFrom": "live",
+            "readChannel": "ktx_fallback",
+            "channelReason": "unavailable",
+            "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual&refresh=1",
+            "tables": [
+              "observation_fact"
+            ]
+          }
+        }
+      ]
+    },
+    "candidate_warm": {
+      "successfulSamples": 5,
+      "totalSamples": 5,
+      "successListReadyMedianMs": 12,
+      "successUpstreamMedianMs": 4,
+      "samples": [
+        {
+          "clickedAt": "2026-12-02T06:14:46.070Z",
+          "listReadyMs": 12,
+          "browserApiMs": 5,
+          "navToOpenableMs": 59,
+          "openableToClickMs": 83,
+          "navToResultMs": 154,
+          "api": {
+            "kind": "api",
+            "at": "2026-12-02T06:14:46.071Z",
+            "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "method": "GET",
+            "httpStatus": 200,
+            "apiMs": 4,
+            "status": "ok",
+            "servedFrom": "memory_cache",
+            "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "tables": [
+              "observation_fact"
+            ]
+          }
+        },
+        {
+          "clickedAt": "2026-12-02T06:14:46.337Z",
+          "listReadyMs": 12,
+          "browserApiMs": 5,
+          "navToOpenableMs": 56,
+          "openableToClickMs": 95,
+          "navToResultMs": 163,
+          "api": {
+            "kind": "api",
+            "at": "2026-12-02T06:14:46.338Z",
+            "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "method": "GET",
+            "httpStatus": 200,
+            "apiMs": 4,
+            "status": "ok",
+            "servedFrom": "memory_cache",
+            "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "tables": [
+              "observation_fact"
+            ]
+          }
+        },
+        {
+          "clickedAt": "2026-12-02T06:14:46.611Z",
+          "listReadyMs": 7,
+          "browserApiMs": 5,
+          "navToOpenableMs": 51,
+          "openableToClickMs": 105,
+          "navToResultMs": 163,
+          "api": {
+            "kind": "api",
+            "at": "2026-12-02T06:14:46.612Z",
+            "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "method": "GET",
+            "httpStatus": 200,
+            "apiMs": 4,
+            "status": "ok",
+            "servedFrom": "memory_cache",
+            "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "tables": [
+              "observation_fact"
+            ]
+          }
+        },
+        {
+          "clickedAt": "2026-12-02T06:14:46.868Z",
+          "listReadyMs": 12,
+          "browserApiMs": 8,
+          "navToOpenableMs": 53,
+          "openableToClickMs": 88,
+          "navToResultMs": 152,
+          "api": {
+            "kind": "api",
+            "at": "2026-12-02T06:14:46.870Z",
+            "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "method": "GET",
+            "httpStatus": 200,
+            "apiMs": 7,
+            "status": "ok",
+            "servedFrom": "memory_cache",
+            "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "tables": [
+              "observation_fact"
+            ]
+          }
+        },
+        {
+          "clickedAt": "2026-12-02T06:14:47.139Z",
+          "listReadyMs": 12,
+          "browserApiMs": 9,
+          "navToOpenableMs": 76,
+          "openableToClickMs": 69,
+          "navToResultMs": 156,
+          "api": {
+            "kind": "api",
+            "at": "2026-12-02T06:14:47.140Z",
+            "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "method": "GET",
+            "httpStatus": 200,
+            "apiMs": 7,
+            "status": "ok",
+            "servedFrom": "memory_cache",
+            "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+            "tables": [
+              "observation_fact"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

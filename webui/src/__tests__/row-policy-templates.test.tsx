@@ -341,4 +341,23 @@ describe("模板下拉（RTP-08）", () => {
     );
     expect(screen.getByTestId("row-policy-template-picker-reason")).toHaveTextContent("清单不可用");
   });
+
+  it("SC-07：loading 时可见正在加载，不可见空态句", () => {
+    render(
+      <RowPolicyTemplatePicker templates={[]} loading onChange={() => undefined} />
+    );
+    expect(screen.getByTestId("row-policy-template-picker-loading")).toHaveTextContent(
+      "正在加载行策略模板"
+    );
+    expect(screen.queryByTestId("row-policy-template-picker-empty")).not.toBeInTheDocument();
+    expect(screen.queryByText("还没有可引用的行策略模板")).not.toBeInTheDocument();
+  });
+
+  it("SC-08：loading=false 且 templates 空时可见空态句", () => {
+    render(<RowPolicyTemplatePicker templates={[]} onChange={() => undefined} />);
+    expect(screen.getByTestId("row-policy-template-picker-empty")).toHaveTextContent(
+      "还没有可引用的行策略模板"
+    );
+    expect(screen.queryByTestId("row-policy-template-picker-loading")).not.toBeInTheDocument();
+  });
 });

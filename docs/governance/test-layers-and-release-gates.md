@@ -41,10 +41,11 @@ P1-58／59 首批入口：`RACS_WEB=http://127.0.0.1:<port> RACS_CONTAINER=lucy-
 | `npm run smoke:fast` | platform + tier 0 fast smoke | 快速静态规范、元数据契约、WebUI L1 及轻量握手（≤45s，PR 阻塞门禁） |
 | `npm run smoke:full` | aggregate + tier 1 full smoke | 全量多数据源容器、License、Token 资产、发布回归、监控审计与 Agent E2E 就绪门禁 |
 | `npm run lint:spec` | platform | spec drift checks for routes/API/skills/evals/access roles |
-| `npm run lint:spec-docs` | platform | Spec／Plan 文档**形态**门禁：索引登记、伪代码小节、元数据、Plan 必备小节、Design System／Terminology 小节模板形态、文件名（`filename`）、闭口层级（`close-layer`）。各模块 `<module>/docs/`（含子目录）里新的一位及以上数字流水号 Spec 直接失败。存量豁免冻结在 `docs/governance/spec-plan-doc-baseline.json`（只减不增）。**判定按 git 跟踪状态分流：已跟踪文件的基线外违规阻塞（exit 1），未跟踪的在途草稿只报 WARN 不阻塞**（见 `docs/governance/DEVELOPMENT.md`「门禁的判定范围（按 git 跟踪状态分流）」）。规范出处：`docs/governance/DEVELOPMENT.md`「新增 Spec / Plan 的落盘清单」与「功能闭口与发布取证」 |
+| `npm run lint:spec-suite` | platform | 日常与发布 CI 的共同静态门禁。依次运行 API／路由契约、全量 Spec／Plan 形态、UAT 判定和端到端台账勾连检查。状态词表、状态漏斗和常青池阶段镜像已包含在全量形态检查中 |
+| `npm run lint:spec-docs` | platform | Spec／Plan 文档**形态**门禁：索引登记、伪代码小节、元数据、Plan 必备小节、Design System／Terminology 小节模板形态、文件名（`filename`）、闭口层级（`close-layer`），并覆盖常青需求池（`docs/backlog/README.md`、`archive.md`）与版本范围视图（`docs/releases/v*-scope.md`）的 `metadata`／`status-vocab`／`stale-status`／`inventory-stage`。各模块 `<module>/docs/`（含子目录）里新的一位及以上数字流水号 Spec 直接失败。存量豁免冻结在 `docs/governance/spec-plan-doc-baseline.json`（只减不增）。**判定按 git 跟踪状态分流：已跟踪文件的基线外违规阻塞（exit 1），未跟踪的在途草稿只报 WARN 不阻塞**（见 `docs/governance/DEVELOPMENT.md`「门禁的判定范围（按 git 跟踪状态分流）」）。规范出处：`docs/governance/DEVELOPMENT.md`「新增 Spec / Plan 的落盘清单」与「功能闭口与发布取证」 |
 | `npm run lint:status-vocab` | platform | Spec／Plan「状态」行英文状态禁用词＋`Status` 表头门禁（P1-73／REQ-030-094 Wave A；建议书 §3.4）。与 `lint:spec-docs` **同一实现**（`--rule=status-vocab` 导出入口），无第二份词表；缺状态行归 `metadata`，本规则不报。规范出处：`docs/governance/DEVELOPMENT.md`「状态措辞用中文」与 [`lucy-20261122-spec-status-vocabulary-chinese-plan.md`](../plans/lucy-20261122-spec-status-vocabulary-chinese-plan.md) |
-| `npm run lint:status-funnel` | platform | Spec「阶段」行阶段码（S1–S5／X_*）／S5 未收口矛盾／S1·S2 授权口令／状态行可上线·UAT 冒充／收口范围仅 S5／发布取证禁止 S5（实施期 S1–S4、收口 X_REL；D8／D8b）／Plan 镜像前缀门禁（P1-73／REQ-030-094；SC-01–SC-12）。grandfather＝`docs/governance/spec-status-funnel-grandfather.json`：名单内无「开发授权已获得」口令且无「状态漏斗门禁：纳入检查」标记行即跳过；口令／标记行取消跳过。与 `lint:spec-docs` 同一实现（`--rule=status-funnel` 导出入口）。**0.30 总账主 Spec MIG（2026-11-22 授权）已迁一批出 grandfather**；未挂 0.30 总账的存量 Spec 仍可留名单。规范出处：[`lucy-20261122-spec-status-funnel-gate-spec.md`](../specs/lucy-20261122-spec-status-funnel-gate-spec.md) |
-| `npm run lint:inventory-stage` | platform | 执行总账「跟进状态」须以阶段码｜开头；有主 Spec（链接文案 Spec／主 Spec）时与 Spec「阶段」格同码（P1-73 v1.1／D17；委托人 2026-11-22 授权）。与 `lint:spec-docs` 同一实现（`--rule=inventory-stage`）。现行扫描面＝`docs/plans/lucy-20261107-lucy-0-30-feature-inventory-pool.md`。回填入口 `npm run mig:funnel-inventory`。规范出处：同上 Spec D17＋DEVELOPMENT「开发台漏斗阶段码」 |
+| `npm run lint:status-funnel` | platform | Spec「阶段」行阶段码（S1–S5／X_*）／S5 未收口矛盾／S1·S2 授权口令／状态行可上线·UAT 冒充／收口范围仅 S5／发布取证禁止 S5（实施期 S1–S4、收口 X_REL；D8／D8b）／Plan 镜像前缀门禁（P1-73／REQ-030-094；SC-01–SC-12）。grandfather＝`docs/governance/spec-status-funnel-grandfather.json`：名单内无「开发授权已获得」口令且无「状态漏斗门禁：纳入检查」标记行即跳过；口令／标记行取消跳过。与 `lint:spec-docs` 同一实现（`--rule=status-funnel` 导出入口）。**0.30 总账主 Spec MIG（2026-11-22）与常青池解耦 R1 补迁（2026-11-25，净减 10 条）已迁一批出 grandfather**；未挂常青池的存量 Spec 仍可留名单。规范出处：[`lucy-20261122-spec-status-funnel-gate-spec.md`](../specs/lucy-20261122-spec-status-funnel-gate-spec.md) |
+| `npm run lint:inventory-stage` | platform | 常青需求池「阶段」列须为合法阶段码（`CODE` 或 `CODE｜` 开头）；有主 Spec（链接文案 Spec／主 Spec）时与 Spec「阶段」格同码（P1-73 v1.3／D17；2026-11-25 常青需求池解耦修订）。与 `lint:spec-docs` 同一实现（`--rule=inventory-stage`）。现行扫描面＝`docs/backlog/README.md` 与 `docs/backlog/archive.md`（支持 `REQ-0113+`／`REQ-030-*`／`REQ-TE-*`／`REQ-CAL-*` 及加粗 ID 剥离）。历史回填入口 `npm run mig:funnel-inventory` 已归档为 0.30 一次性脚本。规范出处：同上 Spec D17＋DEVELOPMENT「开发台漏斗阶段码」 |
 | `npm run lint:url-driven-input` | platform | 扫描 `webui/src` 的受控文本输入框，判定其 `value` 是否源自路由状态（`useSearchParams`／`useParams` 派生变量），防止「输入法组合被打断」缺陷回流。判据是 `value` 的**来源**，不是 `onChange` 是否写 URL；**不设白名单**。规范出处：[`docs/specs/lucy-20261029-url-driven-input-ime-composition-spec.md`](../specs/lucy-20261029-url-driven-input-ime-composition-spec.md) §5.5 与 [`webui/docs/design-system/14-components-filter-input.md`](../../webui/docs/design-system/14-components-filter-input.md) |
 | `npm --prefix webui run lint:copy-surfaces` | platform | 复制入口登记门禁（接入 `webui` 的 `pretest`）：所有调用 `copyTextToClipboard`／`copyTextWithToast` 的生产文件必须登记在 `webui/scripts/copy-surfaces.manifest.json` 且调用点数一致；除 `src/lib/clipboard.ts` 外禁止直接用 `navigator.clipboard`／`execCommand(`／`ClipboardItem`。**只证明入口都登记且每个 click 入口有子用例编号 `UAT-COPY-02x`，不证明复制可用**；可用性只认测试台 `UAT-SUITE-COPY-FAKE-SUCCESS`（真实粘贴读回）。**不设白名单豁免 helper 外直连。** |
 | `node scripts/uat/wiki-upload-acl-recheck.mjs` | uat（人工，需已授权本机 demo Docker＋真实前台 Chrome，不进 PR CI） | P1-65 Wiki ACL 收口复核：R0／01–12 分支、headless=false＋可见／焦点与计时、逐写入严格 MCP 搜索／读取、清理套件专用页／Token／Agent。凭据经环境或仓库外文件，仅内存；0＝全通过且清理成功，1＝失败或残留；证据进 `wiki-upload-acl-adoption/runs/`。仅回环 demo，禁止客户环境与共享正式页清理。 |
@@ -61,6 +62,11 @@ P1-58／59 首批入口：`RACS_WEB=http://127.0.0.1:<port> RACS_CONTAINER=lucy-
 | `npm run smoke:p0:demo` | runtime + platform + customer path | demo MySQL, KTX connection/reindex/validate/query, Lucy MCP Proxy bearer token, `sl_read_source`, `sl_query`; same Lucy container also runs a SQLite file `connection test` and one `ktx sql` |
 | `npm run smoke:p0:postgres-demo` | runtime + platform + customer path | PostgreSQL demo DB, KTX connection/reindex/validate/query, Lucy MCP Proxy bearer token, `sl_read_source`, `sl_query` |
 | `npm run smoke:p0:business-eval` | business eval catalog | verifies core eval suites can be read by runner |
+| `npm run uat:mcp-inquiry-performance -- --trigger <pr\|nightly\|release\|upgrade-pre\|upgrade-post\|optimization-ab\|soak\|long_follow>` | uat（P1-78 独立测程，供 PR、诊断和优化 A/B 对照） | MCP 问询端到端性能测程：隔离 compose 栈（`scripts/uat/lib/mcp-inquiry-performance-docker.mjs`，专用网络／卷／端口）＋真实 KTX／MySQL＋Public MCP；判定器／证据／独立 verifier 按 Spec §4–§6；SEED_ONLY／FAIL／BLOCKED／NOT RUN 均不得作为出包／升级性能 PASS（唯一例外 D22 有效 `waived`，只放行绑定候选） |
+| `node scripts/e2e/run-mcp-inquiry-performance-formal.mjs --trigger nightly\|release` | uat（P1-78 正式流程） | 规模断言通过后运行真实 Agent、MCP 对照和 SOAK，LONG_FOLLOW 复用同一跑次链证据。正式验收缺口见端到端台账。 |
+| `bash scripts/upgrade/upgrade-lucy.sh --mcp-perf` | uat（P1-78 Docker 保留升级） | 原卷、端点、身份及宿主指纹绑定 PRE／POST，比较 MCP、Agent、SOAK 与长追问。 |
+| `node scripts/uat/mcp-inquiry-performance-uat.mjs seed --trigger <t> [--lite] [--skip-runner] [--down]` | uat（P1-78 隔离栈编排） | 隔离栈 seed（大 Schema→access→MCP-PERF 身份→compat 身份→Wiki／Skill→审计行→WAL checkpoint）＋两档规模断言＋R0 自检；`--lite` 供 PR 档（PR 家族无规模档前置，compat 身份 only）；正式档必须全量 seed，不缩规模开跑 |
+| `node scripts/uat/write-mcp-inquiry-performance-release-input.mjs --candidate-digest <sha256:…>` | release（P1-78 发布输入） | 从最近一次跑次证据产出候选绑定的 `results/mcp-inquiry-performance.json`＋gzip 原始尝试，供出包聚合器 verifier 复算 |
 | `npm run smoke:p0:spider2-lite-eval` | business eval catalog (optional gated) | Spider2-lite Pilot suite list-cases; no StarRocks required；跑法见 [`../qa/suite-semantic-onboard-mcp-eval.md`](../qa/suite-semantic-onboard-mcp-eval.md) §14 |
 | `npm run smoke:p1:spider2-lite-runtime` | runtime (optional gated) | `starrocks-r1` connection + `s2_*` validate + sandbox row probes; missing SR → blocked；同上 §14 |
 | `npm run e2e:spider2-lite:sample` | business agent E2E (optional gated) | MCP-direct on Cursor `lucy-demo` token：Visible Scope + catalog s2_* + datapath；缺 Scope → blocked；跑法见 [`../qa/suite-agent-mcp.md`](../qa/suite-agent-mcp.md) §5 |
@@ -301,7 +307,7 @@ Recommended CI jobs:
 |---|---|
 | readyz-diagnostic-repro（人工，当前无CI job） | 上述Python命令；仅在委托人授权的隔离本机执行；不能签署整套F61/F62/F63或发布PASS |
 | core-availability-1883-soak（人工，当前无CI job） | 上述正式1800秒／12周期或显式calibration入口；仅同次授权的具名资源与合成数据，CPU短采样／真实I/O故障另窗、全部失败保留；不签整套UAT或发布PASS；离线工具回归仅local，无新增CI job |
-| spec-and-unit | `npm run lint:spec`; `npm run lint:status-vocab`; `npm run lint:status-funnel`; `npm run lint:inventory-stage`; `npm run lint:spec-docs`; `npm run lint:url-driven-input`; `cd webui && npm test`（含 P1-61／62／63 的 `memory-probe-diagnostics`／`diagnostic-collector-process`／`mcp-proxy-execution-stale`／`heavy-work-capacity`／`process-drain` Vitest；entrypoint实际PID及drain顺序另用本机 `node --test scripts/runtime/process-drain.test.mjs scripts/runtime/docker-entrypoint.test.mjs`，不另开 CI job） |
+| spec-and-webui（日常与发布） | `npm run lint:spec-suite`、`npm run lint:url-driven-input`、`cd webui && npm test`。P1-61／62／63 的运行时 Vitest 仍由 WebUI 测试运行，entrypoint PID 及 drain 顺序由本机 `node --test scripts/runtime/process-drain.test.mjs scripts/runtime/docker-entrypoint.test.mjs` 验证 |
 | security-baseline | `npm run security:baseline` |
 | docker-smoke | `npm run smoke:p0:docker`（含 delivery-isolation 双镜像 denylist） |
 | delivery-isolation | `npm run smoke:p0:delivery-isolation`（Lucy 硬门禁；亦由 `smoke:p0` 调用） |
@@ -309,6 +315,9 @@ Recommended CI jobs:
 | demo-db-smoke | `npm run smoke:p0:demo`（数据库/演示冒烟，**不是**真实用户 E2E） |
 | postgres-demo-db-smoke | `npm run smoke:p0:postgres-demo`（同上） |
 | real-e2e | 受保护 runner：同一候选 digest 部署到隔离单副本 K8s 后执行 `e2e:real:security` / `e2e:real:management` / `e2e:real:agent`（Spec 20261018 §6） |
+| mcp-inquiry-performance-pr（lucy-ci.yml，ci-required 必过） | 预算已冻结（2026-11-26 选项 2）：`node scripts/uat/mcp-inquiry-performance-uat.mjs seed --trigger pr --lite`；PR 按绝对线阻断（绝对 FAIL／BLOCKED 失败，SEED_ONLY 只报告） |
+| mcp-inquiry-performance（每日 workflow `lucy-mcp-inquiry-performance.yml`） | 全量 seed、两档断言及 R0 后执行正式入口 `--trigger nightly`。真实 Agent 与 MCP 各自计样，SOAK 与 LONG_FOLLOW 共享跑次和链证据。基线只读。 |
+| mcp-inquiry-performance-release（lucy-release.yml） | 对候选镜像执行正式入口 `--trigger release`，按实际 runId 和 digest 打包原始尝试与正式报告。发布聚合器按现行门禁复算。 |
 | customer-release-readiness | **客户发布唯一聚合门禁**：`npm run gate:customer-release`，由唯一 verifier 校验证据与签名归档；所有客户发布分支依赖它 |
 | business-eval-catalog | `npm run smoke:p0:business-eval` |
 | p1-context | `npm run smoke:p1:context -- --strict-runtime` in a prepared KTX/proxy environment |
@@ -328,11 +337,10 @@ Recommended CI jobs:
 
 GitHub Actions implementation: `.github/workflows/lucy-release.yml`.
 
-**表内作业名与 workflow job 的对应**：本表的 `spec-and-unit` 对应
-`.github/workflows/lucy-release.yml` 中的 job **`spec-and-webui`**（作业名沿用现状，本条目
-**不重命名**）。该 job 内 `npm run lint:url-driven-input` 紧随 `npm run lint:terminology`
-之后执行，与 `lint:terminology` 并列。
+日常 `lucy-ci.yml` 与发布 `lucy-release.yml` 的 `spec-and-webui` 使用同一 Spec 门禁。发布显示名沿用 `release / spec-and-webui`。两套工作流均先运行术语检查，再运行 `lint:url-driven-input`。
 
-For customer signoff, treat `security-baseline`, `docker-smoke`（含 delivery-isolation）、`headless-config`, `demo-db-smoke`, `postgres-demo-db-smoke`, and `business-eval-catalog` as the headless gate set. **Headless gates are necessary but never sufficient for a customer release**: the customer release additionally requires `real-e2e` + `customer-release-readiness` on the same candidate digest (Spec 20261018 §8.3); a green headless set can not be presented as an E2E pass. Optional Agent Chat smokes are maintainer-only and are stripped from the customer source bundle. `spec-and-unit` / WebUI checks can remain required for repository release hygiene, but customer documentation and release notes must describe them as internal quality gates rather than customer operation steps.
+本地 hooks 按变更路径触发同一 Spec 门禁。pre-commit 从暂存区读取更改及删除，pre-push 根据 Git 传入的每个 ref 和两端提交确定检查范围。新增 ref 或本机缺少远端基点时按推送提交的整棵树确定范围。检查在临时 Git 快照中使用本机已安装的依赖，保留 UAT 文档及登记，压缩证据、图像和视频按需由专项验证读取。
+
+For customer signoff, treat `security-baseline`, `docker-smoke`（含 delivery-isolation）、`headless-config`, `demo-db-smoke`, `postgres-demo-db-smoke`, and `business-eval-catalog` as the headless gate set. **Headless gates are necessary but never sufficient for a customer release**: the customer release additionally requires `real-e2e` + `customer-release-readiness` on the same candidate digest (Spec 20261018 §8.3); a green headless set can not be presented as an E2E pass. Optional Agent Chat smokes are maintainer-only and are stripped from the customer source bundle. `spec-and-webui` checks are internal quality gates.
 
 P1-65 Wiki ACL 收口复核入口（2026-11-20）：上述 `wiki-upload-acl-recheck.mjs` 是已授权后手动执行的 demo／前台浏览器 UAT，不映射到 CI job；断言 helper 的 Node 测试为本机补充，不新增 required check。

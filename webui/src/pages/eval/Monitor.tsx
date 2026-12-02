@@ -7,6 +7,7 @@ import type { EvalDomainInfo, EvalDriftDistribution, EvalTrendPoint, MonitorConf
 import { PageHeader } from "../../components/PageHeader";
 import { MetricCard, type MetricCardTone } from "../../components/MetricCard";
 import { EVAL_MONITOR_EMPTY_ACTIONS } from "../../lib/opsDashboard";
+import { AsyncRegion, asyncStatus } from "../../components/ui";
 
 type DomainsResponse = { domains: EvalDomainInfo[] };
 type TrendResponse = { points: EvalTrendPoint[]; thresholds: { yellow: number; red: number } };
@@ -220,7 +221,7 @@ export function Monitor() {
 
   const activeDomain = domain || domains[0]?.domain || "";
 
-  const { data: trendData, isLoading: loadingTrend } = useQuery({
+  const trendQuery = useQuery({
     queryKey: ["eval", "monitor", "trend", activeDomain, days],
     queryFn: () => apiGet<TrendResponse>(`/api/eval/monitor/trend?domain=${activeDomain}&days=${days}`),
     enabled: Boolean(activeDomain)
@@ -264,6 +265,7 @@ export function Monitor() {
     onError: (err) => toast.error(`保存失败：${(err as Error).message}`)
   });
 
+  const trendData = trendQuery.data;
   const points = useMemo(() => [...(trendData?.points ?? [])].sort((a, b) => a.date.localeCompare(b.date)), [trendData?.points]);
   const activeDomainConfig = activeDomain ? currentConfig.domains[activeDomain] : undefined;
   const thresholds = activeDomainConfig
@@ -294,9 +296,13 @@ export function Monitor() {
         actions={
           <>
             <label className="flex items-center gap-2 text-sm">
-              <span className="text-fg-muted">Domain</span>
-              <select className="pl-input" value={activeDomain} onChange={(e) => setDomain(e.target.value)}>
-                {domains.map((d) => <option key={d.domain} value={d.domain}>{d.domain}</option>)}
+              <span className="text-fg-muted">评测域</span>
+              <select className="pl-input" value={activeDomain} onChange={(e) => setDomain(e.target.value)} aria-label="评测域">
+                {domains.map((d) => (
+                  <option key={d.domain} value={d.domain} className="notranslate" translate="no">
+                    {d.domain}
+                  </option>
+                ))}
               </select>
             </label>
             <div className="pl-segmented-control" role="tablist" aria-label="时间窗口">
@@ -380,58 +386,65 @@ export function Monitor() {
               ) : null}
             </div>
           </div>
-          {loadingTrend ? (
-            <div className="pl-notice mt-2">加载中...</div>
-          ) : points.length === 0 ? (
-            <div
-              className="mt-3 grid gap-3 rounded-md border border-dashed border-border-default bg-bg-subtle p-4"
-              data-testid="monitor-trend-empty"
-            >
-              <div className="grid gap-1">
-                <strong>暂无趋势数据</strong>
-                <p className="text-xs text-fg-muted">
-                  你可以选择下面任一动作建立质量基线。
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2" data-testid="monitor-trend-empty-actions">
-                {EVAL_MONITOR_EMPTY_ACTIONS.map((action) => (
-                  <a
-                    key={action}
-                    href={emptyActionHref(action, activeDomain)}
-                    className="pl-btn pl-btn--secondary text-sm notranslate"
-                    translate="no"
-                    data-testid={`monitor-empty-action-${action}`}
-                  >
-                    {action}
-                  </a>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <>
-              <TrendChart points={points} thresholds={thresholds} />
-              {points.some((point) => typeof point.passRate === "number" && point.passRate < thresholds.red) ? (
-                <div
-                  className="mt-3 rounded-md border border-danger-strong bg-danger-soft p-3 text-sm text-danger-strong"
-                  data-testid="monitor-below-red-callout"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span>
-                      {points.filter((point) => typeof point.passRate === "number" && point.passRate < thresholds.red).length} 个点跌破红线，请查看相关运行。
-                    </span>
-                    <Link
-                      to={belowRedDeepLinkHref(points, thresholds.red, activeDomain)}
+          <AsyncRegion
+            status={asyncStatus(trendQuery)}
+            label="趋势"
+            error={trendQuery.error}
+            onRetry={() => void trendQuery.refetch()}
+            minHeight={200}
+            className="mt-2"
+          >
+            {points.length === 0 ? (
+              <div
+                className="mt-3 grid gap-3 rounded-md border border-dashed border-border-default bg-bg-subtle p-4"
+                data-testid="monitor-trend-empty"
+              >
+                <div className="grid gap-1">
+                  <strong>暂无趋势数据</strong>
+                  <p className="text-xs text-fg-muted">
+                    你可以选择下面任一动作建立质量基线。
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2" data-testid="monitor-trend-empty-actions">
+                  {EVAL_MONITOR_EMPTY_ACTIONS.map((action) => (
+                    <a
+                      key={action}
+                      href={emptyActionHref(action, activeDomain)}
                       className="pl-btn pl-btn--secondary text-sm notranslate"
                       translate="no"
-                      data-testid="monitor-below-red-drilldown"
+                      data-testid={`monitor-empty-action-${action}`}
                     >
-                      查看相关运行 →
-                    </Link>
-                  </div>
+                      {action}
+                    </a>
+                  ))}
                 </div>
-              ) : null}
-            </>
-          )}
+              </div>
+            ) : (
+              <>
+                <TrendChart points={points} thresholds={thresholds} />
+                {points.some((point) => typeof point.passRate === "number" && point.passRate < thresholds.red) ? (
+                  <div
+                    className="mt-3 rounded-md border border-danger-strong bg-danger-soft p-3 text-sm text-danger-strong"
+                    data-testid="monitor-below-red-callout"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span>
+                        {points.filter((point) => typeof point.passRate === "number" && point.passRate < thresholds.red).length} 个点跌破红线，请查看相关运行。
+                      </span>
+                      <Link
+                        to={belowRedDeepLinkHref(points, thresholds.red, activeDomain)}
+                        className="pl-btn pl-btn--secondary text-sm notranslate"
+                        translate="no"
+                        data-testid="monitor-below-red-drilldown"
+                      >
+                        查看相关运行 →
+                      </Link>
+                    </div>
+                  </div>
+                ) : null}
+              </>
+            )}
+          </AsyncRegion>
         </section>
 
         <section className="pl-panel">
@@ -495,31 +508,35 @@ export function Monitor() {
         {fieldData?.bound === false ? (
           <p className="text-sm text-fg-muted mt-2">{fieldData.message}</p>
         ) : (
-          <table className="w-full text-sm mt-2">
-            <thead>
-              <tr className="text-left text-fg-muted">
-                <th>客户端</th>
-                <th>调用</th>
-                <th>错误率</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(fieldData?.rows ?? []).map((row) => (
-                <tr key={row.family}>
-                  <td>{row.family}</td>
-                  <td>{row.calls}</td>
-                  <td>{pct(row.errorRate)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <section className="pl-data-grid-frame mt-2" data-testid="monitor-field-grid-frame">
+            <div className="pl-data-grid-scroll" data-testid="monitor-field-grid-scroll">
+              <table className="pl-data-grid pl-data-table w-full" data-testid="monitor-field-table">
+                <thead>
+                  <tr>
+                    <th>客户端</th>
+                    <th>调用</th>
+                    <th>错误率</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(fieldData?.rows ?? []).map((row) => (
+                    <tr key={row.family}>
+                      <td>{row.family}</td>
+                      <td className="tabular-nums">{row.calls}</td>
+                      <td className="tabular-nums">{pct(row.errorRate)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
         )}
       </section>
 
       <section className="pl-panel">
         <p className="pl-panel-title">告警阈值配置</p>
         {domains.length === 0 ? (
-          <div className="pl-empty-state">无 domain</div>
+          <div className="pl-empty-state">无评测域</div>
         ) : (
           <div className="grid gap-3">
             <section className="pl-data-grid-frame" data-testid="monitor-thresholds-grid-frame">
@@ -527,7 +544,7 @@ export function Monitor() {
             <table className="pl-data-grid pl-data-table w-full" data-testid="monitor-thresholds-table">
               <thead>
                 <tr>
-                  <th>Domain</th>
+                  <th>评测域</th>
                   <th>黄线（%）</th>
                   <th>红线（%）</th>
                   <th>连续失败告警次数</th>
@@ -539,7 +556,7 @@ export function Monitor() {
                   const dc = currentConfig.domains[d.domain] ?? { passRateYellow: 0.9, passRateRed: 0.8, consecutiveFailThreshold: 3 };
                   return (
                     <tr key={d.domain}>
-                      <td className="font-medium">{d.domain}</td>
+                      <td className="font-medium notranslate" translate="no">{d.domain}</td>
                       <td>
                         <input
                           className="pl-input w-20 text-sm"

@@ -8,6 +8,7 @@ import { WikiBatchAccessDrawer } from "../components/WikiBatchAccessDrawer";
 import type { WikiBatchAccessDocument } from "../components/WikiBatchAccessDrawer";
 import { WikiEditor } from "../pages/WikiEditor";
 import type { WikiAccessListEntry, WikiAclState, WikiDirectorySummary } from "../lib/types";
+import { isFormalRolesListUrl } from "./helpers/formalRolesListUrl";
 
 const MOCK_ROLES = ["analyst", "finance_reader"];
 
@@ -64,7 +65,7 @@ function listApi(
     if (url === "/api/wiki" && method === "GET") {
       return new Response(JSON.stringify({ ok: true, data: { pages, directories } }));
     }
-    if (url === "/api/admin/roles?includeTemplates=false") {
+    if (isFormalRolesListUrl(url)) {
       return new Response(
         JSON.stringify({ ok: true, data: { roles: MOCK_ROLES.map((id) => ({ id })) } })
       );
@@ -110,7 +111,7 @@ function batchApi(
   return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const method = init?.method ?? "GET";
-    if (url === "/api/admin/roles?includeTemplates=false") {
+    if (isFormalRolesListUrl(url)) {
       return new Response(
         JSON.stringify({ ok: true, data: { roles: MOCK_ROLES.map((id) => ({ id })) } })
       );
@@ -519,7 +520,7 @@ describe("WikiBatchAccessDrawer (Spec 193 §7.2 – §7.4)", () => {
   it("restores a previous run by operation id", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
-      if (url === "/api/admin/roles?includeTemplates=false") {
+      if (isFormalRolesListUrl(url)) {
         return new Response(
           JSON.stringify({ ok: true, data: { roles: MOCK_ROLES.map((id) => ({ id })) } })
         );

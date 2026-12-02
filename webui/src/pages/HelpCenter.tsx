@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { PageHeader } from "../components/PageHeader";
+import { AsyncRegion, asyncStatus } from "../components/ui";
 import { MarkdownPreview } from "../components/MarkdownPreview";
 import { apiGet } from "../lib/apiClient";
 import { queryKeys } from "../lib/queryKeys";
@@ -316,12 +317,16 @@ export function HelpCenter() {
     setSearchParams(next, { replace: true });
   }
 
-  if (handbookQuery.isLoading) {
-    return <div className="pl-notice">系统手册加载中...</div>;
-  }
-
-  if (handbookQuery.isError || !handbookQuery.data) {
-    return <div className="pl-error">系统手册加载失败。</div>;
+  if (handbookQuery.isLoading || handbookQuery.isError || !handbookQuery.data) {
+    return (
+      <AsyncRegion
+        status={asyncStatus(handbookQuery)}
+        label="系统手册"
+        error={handbookQuery.error ?? (handbookQuery.isError ? new Error("系统手册加载失败。") : undefined)}
+        onRetry={() => void handbookQuery.refetch()}
+        minHeight={320}
+      />
+    );
   }
 
   const handbook = handbookQuery.data;

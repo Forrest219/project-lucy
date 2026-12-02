@@ -117,8 +117,42 @@ function stubRoles(roles: Role[]) {
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
-      if (url === "/api/admin/roles") {
-        return new Response(JSON.stringify({ ok: true, data: { roles } }));
+      const parsed = new URL(url, "http://localhost");
+      if (parsed.pathname === "/api/admin/roles") {
+        const includeTemplates = parsed.searchParams.get("includeTemplates") !== "false";
+        const search = parsed.searchParams.get("search")?.trim().toLowerCase() ?? "";
+        // REQ-0145 v1.1 — table 筛选已下沉服务端；mock 模拟服务端缓存侧 sourceNames 匹配，
+        // 无 sourceNames 的 role（解析失败）不会命中按表筛选。
+        const table = parsed.searchParams.get("table")?.trim().toLowerCase() ?? "";
+        let listed = includeTemplates ? roles : roles.filter((role) => role.source !== "template");
+        if (table) {
+          listed = listed.filter((role) =>
+            (role.sourceNames ?? []).some((name) => name.toLowerCase().includes(table))
+          );
+        }
+        if (search) {
+          listed = listed.filter((role) => {
+            const hay = [
+              role.id,
+              role.description ?? "",
+              ...role.connections,
+              ...role.tools,
+              ...(role.sourceNames ?? [])
+            ]
+              .join(" ")
+              .toLowerCase();
+            return hay.includes(search);
+          });
+        }
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            data: {
+              roles: listed,
+              page: { page: 1, pageSize: 50, total: listed.length }
+            }
+          })
+        );
       }
       return new Response(JSON.stringify({ ok: false, error: { code: "NOT_FOUND", message: url } }), { status: 404 });
     })
@@ -321,7 +355,7 @@ describe("RoleList", () => {
 
     // 参考模板：模板 invalid 仍保留待修复状态，诊断详情下沉到对象详情抽屉
     fireEvent.change(filter, { target: { value: "templates" } });
-    expect(findRowOrNull("scope_template_in_use")).not.toBeNull();
+    await waitFor(() => expect(findRowOrNull("scope_template_in_use")).not.toBeNull());
     const invalidTemplate = findRow("lucy_r1_exact_readonly");
     expect(within(invalidTemplate).getByText("待修复")).toBeInTheDocument();
     expect(within(invalidTemplate).queryByText(/role_resolution_failed/)).not.toBeInTheDocument();
@@ -420,12 +454,16 @@ describe("RoleList", () => {
 
     const search = screen.getByPlaceholderText(/搜索/);
     fireEvent.change(search, { target: { value: "工程" } });
-    expect(findRowOrNull("analyst_search")).toBeNull();
-    expect(findRowOrNull("engineer_search")).not.toBeNull();
+    await waitFor(() => {
+      expect(findRowOrNull("analyst_search")).toBeNull();
+      expect(findRowOrNull("engineer_search")).not.toBeNull();
+    });
 
     fireEvent.change(search, { target: { value: "analy" } });
-    expect(findRowOrNull("analyst_search")).not.toBeNull();
-    expect(findRowOrNull("engineer_search")).toBeNull();
+    await waitFor(() => {
+      expect(findRowOrNull("analyst_search")).not.toBeNull();
+      expect(findRowOrNull("engineer_search")).toBeNull();
+    });
   });
 
   it("clicking 新建 Role navigates to /admin/roles/new", async () => {
@@ -518,22 +556,31 @@ describe("RoleList", () => {
 
     fireEvent.change(screen.getByTestId("role-filter-tool"), { target: { value: "" } });
     fireEvent.change(screen.getByTestId("role-filter-table"), { target: { value: "superstore" } });
-    expect(findRowOrNull("with_table")).toBeTruthy();
-    expect(findRowOrNull("unresolved")).toBeNull();
-    expect(screen.getByTestId("role-current-filter").textContent).toMatch(/无法解析表范围/);
+    // REQ-0145 v1.1 — table 筛选走服务端 refetch；未解析 Role 被服务端排除，
+    // 不再出现客户端「无法解析表范围」提示。
+    await waitFor(() => {
+      expect(findRowOrNull("with_table")).toBeTruthy();
+      expect(findRowOrNull("unresolved")).toBeNull();
+    });
 
     fireEvent.change(screen.getByLabelText("搜索 role"), { target: { value: "wiki_search" } });
     fireEvent.change(screen.getByTestId("role-filter-table"), { target: { value: "" } });
-    expect(findRowOrNull("other_conn")).toBeTruthy();
-    expect(findRowOrNull("with_table")).toBeNull();
+    await waitFor(() => {
+      expect(findRowOrNull("other_conn")).toBeTruthy();
+      expect(findRowOrNull("with_table")).toBeNull();
+    });
 
     fireEvent.click(screen.getByTestId("role-clear-filters"));
-    expect((screen.getByLabelText("搜索 role") as HTMLInputElement).value).toBe("");
-    expect((screen.getByLabelText("筛选角色范围") as HTMLSelectElement).value).toBe("formal");
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByTestId("role-clear-filters")).not.toBeInTheDocument();
-    expect(findRowOrNull("with_table")).toBeTruthy();
-    expect(findRowOrNull("other_conn")).toBeTruthy();
+    await waitFor(() => {
+      expect((screen.getByLabelText("搜索 role") as HTMLInputElement).value).toBe("");
+      expect((screen.getByLabelText("筛选角色范围") as HTMLSelectElement).value).toBe("formal");
+      expect(toggle).toHaveAttribute("aria-expanded", "false");
+    });
+    await waitFor(() => {
+      expect(screen.queryByTestId("role-clear-filters")).not.toBeInTheDocument();
+      expect(findRowOrNull("with_table")).toBeTruthy();
+      expect(findRowOrNull("other_conn")).toBeTruthy();
+    });
   });
 
   it("offers clear filters from a filtered empty state", async () => {
@@ -545,7 +592,10 @@ describe("RoleList", () => {
     expect(await screen.findByText("没有匹配的 Role")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("role-clear-filters-empty"));
 
-    expect(await screen.findByTestId("role-row-healthy_only")).toBeInTheDocument();
+    await waitFor(
+      () => expect(screen.getByTestId("role-row-healthy_only")).toBeInTheDocument(),
+      { timeout: 3000 }
+    );
     expect((screen.getByLabelText("搜索 role") as HTMLInputElement).value).toBe("");
   });
 });

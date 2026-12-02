@@ -1,0 +1,12 @@
+login ok
+wait ttl 0
+{"i": 0, "status": 200, "wallMs": 22879, "bytes": 1090348}
+wait ttl 1
+{"i": 1, "status": 200, "wallMs": 12032, "bytes": 1090348}
+wait ttl 2
+{"i": 2, "status": 200, "wallMs": 6575, "bytes": 1090348}
+wait ttl 3
+{"i": 3, "status": 200, "wallMs": 7181, "bytes": 1090348}
+wait ttl 4
+{"i": 4, "status": 200, "wallMs": 3706, "bytes": 1090348}
+API_STATS {"n": 5, "min": 3706, "max": 22879, "avg": 10475, "p50": 7181, "walls": [22879, 12032, 6575, 7181, 3706], "pass": false}

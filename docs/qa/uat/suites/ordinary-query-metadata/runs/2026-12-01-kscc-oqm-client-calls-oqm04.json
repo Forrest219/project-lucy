@@ -1,0 +1,46 @@
+[
+ {
+  "ts": "2026-12-01T05:43:41.050Z",
+  "method": "initialize",
+  "http": 200,
+  "sessionId": "fd6b2bb9-cfbc-45b3-8c99-38374b8d62f3",
+  "id": "init-oqm04-main"
+ },
+ {
+  "ts": "2026-12-01T05:43:41.102Z",
+  "method": "tools/list",
+  "http": 200,
+  "sessionId": "fd6b2bb9-cfbc-45b3-8c99-38374b8d62f3",
+  "id": "list-main"
+ },
+ {
+  "ts": "2026-12-01T05:43:41.124Z",
+  "method": "tools/call",
+  "params": {
+   "name": "lucy_catalog"
+  },
+  "http": 200,
+  "sessionId": "fd6b2bb9-cfbc-45b3-8c99-38374b8d62f3",
+  "id": "call-cat-lucy_catalog"
+ },
+ {
+  "ts": "2026-12-01T05:43:41.147Z",
+  "method": "tools/call",
+  "params": {
+   "name": "lucy_read_source"
+  },
+  "http": 200,
+  "sessionId": "fd6b2bb9-cfbc-45b3-8c99-38374b8d62f3",
+  "id": "call-rs-lucy_read_source"
+ },
+ {
+  "ts": "2026-12-01T05:43:41.533Z",
+  "method": "tools/call",
+  "params": {
+   "name": "lucy_query"
+  },
+  "http": 200,
+  "sessionId": "fd6b2bb9-cfbc-45b3-8c99-38374b8d62f3",
+  "id": "call-q-lucy_query"
+ }
+]

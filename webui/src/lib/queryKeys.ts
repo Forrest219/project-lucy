@@ -7,6 +7,12 @@ export const queryKeys = {
   sourceVersion: (conn: string, schema: string, table: string, versionId: string) =>
     ["sources", conn, schema, table, "versions", versionId] as const,
   diff: ["diff"] as const,
+  /**
+   * REQ-0150 — the overview's light pending summary. Nested under `diff` so
+   * the existing `invalidateQueries({ queryKey: queryKeys.diff })` calls
+   * (publish confirm, wiki writes) still refresh the overview count.
+   */
+  diffSummary: ["diff", "summary"] as const,
   helpHandbook: ["help", "handbook"] as const,
   helpSearch: (q: string) => ["help", "search", q] as const,
   wiki: ["wiki"] as const,

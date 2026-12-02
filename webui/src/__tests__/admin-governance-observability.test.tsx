@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { loadAggregatedCss } from "./css";
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -205,7 +206,7 @@ describe("GovernanceOverview", () => {
     expect(screen.queryByText(/调用监控的窗口是近 1 小时或近 24 小时/)).not.toBeInTheDocument();
     expect(screen.getByTestId("governance-usage-rank-grid")).toHaveClass("pl-usage-rank-grid");
     expect(screen.queryByTestId("governance-interface-rank-grid")).not.toBeInTheDocument();
-    const usageCss = readFileSync("src/app/app.css", "utf8");
+    const usageCss = loadAggregatedCss();
     expect(usageCss).toMatch(/\.pl-usage-rank-grid \{[^}]*items-start/);
     expect(usageCss).toMatch(/\.pl-usage-rank-bar \{[^}]*bg-fg-muted\/40/);
     expect(usageCss).toMatch(/\.pl-usage-rank-track \{[^}]*bg-bg-muted/);
@@ -431,6 +432,91 @@ describe("GovernanceOverview", () => {
     const urls = fetchMock.mock.calls.map(([input]) => String(input));
     expect(urls.some((url) => url.includes("/api/admin/governance/"))).toBe(false);
     expect(urls.some((url) => url.includes("/api/admin/ui-usage/overview"))).toBe(true);
+  });
+
+  it("REQ-0159 SC-02 — remount within staleTime reuses the cache with zero refetch", async () => {
+    const fetchMock = stubFetch();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const renderWith = () =>
+      render(
+        <QueryClientProvider client={client}>
+          <MemoryRouter initialEntries={["/admin/usage"]}>
+            <GovernanceOverview />
+          </MemoryRouter>
+        </QueryClientProvider>
+      );
+
+    const first = renderWith();
+    await waitFor(() => expect(screen.getByTestId("governance-agent-rank")).toBeInTheDocument());
+    const callsAfterFirstMount = fetchMock.mock.calls.length;
+    expect(callsAfterFirstMount).toBeGreaterThan(0);
+
+    first.unmount();
+    renderWith();
+    // 暖回（staleTime 窗内）：缓存直接出数据，不重打 governance 三接口
+    expect(screen.getByTestId("governance-agent-rank")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByTestId("governance-stats-time")).not.toHaveTextContent("统计时间：未知")
+    );
+    expect(fetchMock.mock.calls.length).toBe(callsAfterFirstMount);
+  });
+
+  it("REQ-0159 SC-03 — agents request carries the explicit rank projection", async () => {    const fetchMock = stubFetch();
+    renderPage();
+    expect(await screen.findByTestId("governance-agent-rank")).toBeInTheDocument();
+    const urls = fetchMock.mock.calls.map(([input]) => String(input));
+    const agentsUrl = urls.find((url) => url.includes("/api/admin/governance/agents"));
+    expect(agentsUrl).toBeDefined();
+    expect(agentsUrl).toContain("limit=10");
+    expect(agentsUrl).toContain("projection=rank");
+  });
+
+  it("REQ-0159 E3/SC-09 — shows honest loading before statsReady and never renders empty-rank as final state", async () => {
+    const fetchMock = stubFetch();
+    // 让 agents 请求挂起，其余立即返回：statsReady 不成立
+    const pending = new Promise<Response>(() => {});
+    fetchMock.mockImplementation((input: RequestInfo | URL) => {
+      const url = requestUrl(input);
+      if (url.includes("/api/admin/governance/agents")) return pending;
+      const hours = Number(new URL(url, "http://localhost").searchParams.get("hours") ?? "168");
+      if (url.includes("/api/admin/governance/overview")) {
+        return Promise.resolve(new Response(JSON.stringify({
+          ok: true,
+          data: { windowHours: hours, usageOverview: { agentCount: 2, activeAgentCount: 1, agentActiveRate: 50, configuredTokenCount: 2, activeTokenCount: 1, tokenActiveRate: 50, configuredTableCount: 4, activeTableCount: 2, hasOpenEndedTableScope: false, calls: 3, p95LatencyMs: 120, avgLatencyMs: 70 }, popularTables: [], cards: {}, realQuestions: { metricId: "real-questions", state: "ok", value: 4 }, unreportedQuerySessions: { metricId: "unreported-query-sessions", state: "ok", value: 1 }, connectOnlySessions: { metricId: "connect-only-sessions", state: "ok", value: 2 }, browseWithoutAskSessions: { metricId: "browse-without-ask-sessions", state: "ok", value: 3 }, dailyQuestions: null }
+        })));
+      }
+      if (url.includes("/api/admin/governance/tokens")) {
+        return Promise.resolve(new Response(JSON.stringify({ ok: true, data: { tokens: [] } })));
+      }
+      return Promise.resolve(new Response(JSON.stringify({ ok: false }), { status: 404 }));
+    });
+    renderPage();
+    expect(await screen.findByTestId("governance-stats-loading")).toBeInTheDocument();
+    expect(screen.queryByTestId("governance-stats-time")).toHaveTextContent("统计时间：未知");
+    expect(screen.queryByText("近 7 天暂无调用")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("metric-agent-asset")).not.toBeInTheDocument();
+  });
+
+  it("REQ-0159 E4 — shows a readable failure when a stats request fails", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = requestUrl(input);
+      if (url.includes("/api/admin/governance/agents")) {
+        return new Response(JSON.stringify({ ok: false, error: { code: "X", message: "boom" } }), { status: 500 });
+      }
+      if (url.includes("/api/admin/governance/tokens")) {
+        return new Response(JSON.stringify({ ok: true, data: { tokens: [] } }));
+      }
+      if (url.includes("/api/admin/governance/overview")) {
+        return new Response(JSON.stringify({
+          ok: true,
+          data: { windowHours: 168, usageOverview: { agentCount: 2, activeAgentCount: 1, agentActiveRate: 50, configuredTokenCount: 2, activeTokenCount: 1, tokenActiveRate: 50, configuredTableCount: 4, activeTableCount: 2, hasOpenEndedTableScope: false, calls: 3, p95LatencyMs: 120, avgLatencyMs: 70 }, popularTables: [], cards: {}, dailyQuestions: null }
+        }));
+      }
+      return new Response(JSON.stringify({ ok: false }), { status: 404 });
+    }));
+    renderPage();
+    expect(await screen.findByTestId("governance-stats-error")).toBeInTheDocument();
+    expect(screen.queryByTestId("governance-stats-loading")).not.toBeInTheDocument();
   });
 
   it("keeps asset cards visible when health metrics are unavailable", async () => {

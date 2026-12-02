@@ -80,6 +80,8 @@ function renderPage(options: {
   evalSummary?: EvalSummaryFixture;
   project?: { ktxAvailable?: boolean };
   aclDenied7d?: number;
+  pendingFileCount?: number;
+  pendingSummaryComplete?: boolean;
 } = {}) {
   const agents = options.agents ?? [readyAgent];
   const sources = options.sources ?? [readySource];
@@ -123,8 +125,16 @@ function renderPage(options: {
         }
       }));
     }
-    if (url === "/api/diff") {
-      return new Response(JSON.stringify({ ok: true, data: { files: [] } }));
+    if (url === "/api/diff-summary") {
+      return new Response(JSON.stringify({
+        ok: true,
+        data: {
+          pendingFileCount: options.pendingFileCount ?? 0,
+          pendingDigest: "0".repeat(64),
+          complete: options.pendingSummaryComplete ?? true,
+          baselineState: "uninitialized"
+        }
+      }));
     }
     if (url === "/api/admin/agents") {
       return new Response(JSON.stringify({
@@ -610,8 +620,11 @@ describe("Onboarding", () => {
       if (url === "/api/sources") {
         return Promise.resolve(new Response(JSON.stringify({ ok: true, data: { tables: [readySource] } })));
       }
-      if (url === "/api/diff") {
-        return Promise.resolve(new Response(JSON.stringify({ ok: true, data: { files: [] } })));
+      if (url === "/api/diff-summary") {
+        return Promise.resolve(new Response(JSON.stringify({
+          ok: true,
+          data: { pendingFileCount: 0, pendingDigest: "0".repeat(64), complete: true, baselineState: "uninitialized" }
+        })));
       }
       if (url === "/api/admin/agents") {
         return Promise.resolve(new Response(JSON.stringify({ ok: true, data: { agents: [readyAgent] } })));
@@ -966,8 +979,11 @@ describe("Onboarding", () => {
       if (url === "/api/sources") {
         return new Response(JSON.stringify({ ok: true, data: { tables: sources } }));
       }
-      if (url === "/api/diff") {
-        return new Response(JSON.stringify({ ok: true, data: { files: [] } }));
+      if (url === "/api/diff-summary") {
+        return new Response(JSON.stringify({
+          ok: true,
+          data: { pendingFileCount: 0, pendingDigest: "0".repeat(64), complete: true, baselineState: "uninitialized" }
+        }));
       }
       if (url === "/api/admin/agents") {
         return new Response(JSON.stringify({ ok: true, data: { agents } }));
@@ -1020,8 +1036,11 @@ describe("Onboarding", () => {
       if (url === "/api/sources") {
         return new Response(JSON.stringify({ ok: true, data: { tables: [readySource] } }));
       }
-      if (url === "/api/diff") {
-        return new Response(JSON.stringify({ ok: true, data: { files: [] } }));
+      if (url === "/api/diff-summary") {
+        return new Response(JSON.stringify({
+          ok: true,
+          data: { pendingFileCount: 0, pendingDigest: "0".repeat(64), complete: true, baselineState: "uninitialized" }
+        }));
       }
       if (url === "/api/admin/agents") {
         return new Response(JSON.stringify({ ok: true, data: { agents: [readyAgent] } }));
@@ -1080,8 +1099,11 @@ describe("Onboarding", () => {
       if (url === "/api/sources") {
         return new Response(JSON.stringify({ ok: true, data: { tables: [readySource] } }));
       }
-      if (url === "/api/diff") {
-        return new Response(JSON.stringify({ ok: true, data: { files: [] } }));
+      if (url === "/api/diff-summary") {
+        return new Response(JSON.stringify({
+          ok: true,
+          data: { pendingFileCount: 0, pendingDigest: "0".repeat(64), complete: true, baselineState: "uninitialized" }
+        }));
       }
       if (url === "/api/admin/agents") {
         return new Response(JSON.stringify({ ok: true, data: { agents: [readyAgent] } }));
@@ -1172,5 +1194,26 @@ describe("Onboarding", () => {
     });
     // Toast still fires as the success-side feedback.
     expect(toastSpy.mock.calls.length).toBeGreaterThanOrEqual(1);
+  });
+
+  // REQ-0150: the overview reads the light pending summary, renders the
+  // publish-pending item from it, and never downloads the full diff body.
+  it("renders the publish-pending item from /api/diff-summary and never fetches /api/diff", async () => {
+    const { fetchMock } = renderPage({ pendingFileCount: 12 });
+
+    expect(await screen.findByText(/存在 12 个待发布文件/)).toBeInTheDocument();
+    const urls = fetchMock.mock.calls.map((call) => String(call[0]));
+    expect(urls).toContain("/api/diff-summary");
+    expect(urls).not.toContain("/api/diff");
+  });
+
+  // REQ-0150 / CR F-03: an incomplete snapshot (truncated scan or a baseline
+  // that needs verification) must never show as "无待办" — the region goes
+  // into its error state with the reason and a retry.
+  it("shows an error instead of a fabricated zero when the summary snapshot is incomplete", async () => {
+    renderPage({ pendingSummaryComplete: false });
+
+    expect(await screen.findByText(/待处理事项摘要不完整/)).toBeInTheDocument();
+    expect(screen.queryByText(/存在 \d+ 个待发布文件/)).not.toBeInTheDocument();
   });
 });

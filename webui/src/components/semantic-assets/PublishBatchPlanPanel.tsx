@@ -1,10 +1,12 @@
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { apiGet } from "../../lib/apiClient";
+import { ApiError, apiGet } from "../../lib/apiClient";
 import { publishSemanticAssets } from "../../lib/semantic-assets";
 import { queryKeys } from "../../lib/queryKeys";
 import { PublishImpactReview } from "./PublishImpactReview";
+import { PublishSnapshotConfirmPanel } from "./PublishSnapshotConfirmPanel";
+import { QueryBindRiskPanel } from "./QueryBindRiskPanel";
 import type { SemanticAssetReleaseRecord, SemanticBatchPlanResponse } from "../../lib/types";
 
 /**
@@ -85,8 +87,16 @@ export function PublishBatchPlanPanel(props: PublishBatchPlanPanelProps) {
   const plan = planQuery.data;
   const candidateRows = useMemo(() => plan?.candidates ?? [], [plan]);
   const unrelatedRows = useMemo(() => plan?.unrelatedDiskChanges ?? [], [plan]);
+  const legacySnapshot =
+    planQuery.error instanceof ApiError && planQuery.error.code === "PLAN_PREVIEW_NOT_AVAILABLE";
 
   if (!validationId) return null;
+
+  if (legacySnapshot) {
+    return (
+      <PublishSnapshotConfirmPanel validationId={validationId} onPublished={onPublished} />
+    );
+  }
 
   return (
     <section
@@ -155,6 +165,15 @@ export function PublishBatchPlanPanel(props: PublishBatchPlanPanelProps) {
             </p>
           ) : null}
 
+          {plan.queryBindRisks && plan.queryBindRisks.length > 0 ? (
+            <div className="mt-2" data-testid="workbench-batch-query-bind-risks">
+              <QueryBindRiskPanel risks={plan.queryBindRisks} />
+              <p className="text-xs text-fg-muted mt-1">
+                维护包发布通道（OQ-1）不因 query-bind 单独阻断；风险摘要供审阅，不代表已验证可查。
+              </p>
+            </div>
+          ) : null}
+
           <div className="flex flex-wrap items-center gap-2 mt-3">
             <button
               type="button"
@@ -208,6 +227,11 @@ export function PublishBatchPlanPanel(props: PublishBatchPlanPanelProps) {
               {plan.impact ? (
                 <div data-testid="workbench-batch-impact-review">
                   <PublishImpactReview impact={plan.impact} />
+                </div>
+              ) : null}
+              {plan.queryBindRisks && plan.queryBindRisks.length > 0 ? (
+                <div className="mt-2" data-testid="workbench-batch-confirm-query-bind-risks">
+                  <QueryBindRiskPanel risks={plan.queryBindRisks} />
                 </div>
               ) : null}
             </section>

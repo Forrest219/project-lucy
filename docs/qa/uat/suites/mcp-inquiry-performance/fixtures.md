@@ -17,7 +17,7 @@
 |---|---|---|---|
 | `SIMPLE` | `QB-BIZ-01` | simple | Agent＋MCP；已知单值结果 |
 | `FILTER` | `QB-BIZ-02a` | simple | Agent＋MCP；过滤与已知分组结果 |
-| `FOLLOW` | `QB-FOLLOW-01` | 按题库对应题档 | 同一 Agent 会话逐轮计时，禁止拆轮 |
+| `FOLLOW` | `QB-FOLLOW-01` | owner `follow-up`→按 Spec §4.1.1 映射为 simple；表外取值 BLOCKED | 同一 Agent 会话逐轮计时，禁止拆轮 |
 | `JOIN` | `QB-JOIN-01` | complex | Agent＋MCP；已声明 join |
 | `MULTI_DB` | `QB-DB-01`＋`QB-DB-02` | complex | 分连接执行；禁止跨连接发明 join |
 | `DENIAL` | `QB-ACL-01` | denial | MCP 必测；另以 `SIMPLE` 合法对照，Agent 只测合法对照 |
@@ -25,9 +25,9 @@
 | `COLD` | `QB-BIZ-01`＋`QB-JOIN-01` | simple／complex 分开 | Ready 后首轮、真实首次构建或正式代次失效；逐轮证明冷态 |
 | `CONCURRENT` | `QB-BIZ-01`＋`QB-JOIN-01`＋`QB-FOLLOW-01` | simple／complex 分开 | 20／50 个独立 Agent；正式 `lucy_admin` 与两个受限角色分组 |
 | `SOAK` | 引用题库既有题 ID 循环组合 | 按被测题档 | 50 个独立 Agent 身份与真实宿主会话；有效窗口 ≥1800 秒；截断正态到达 |
-| `LONG_FOLLOW` | [P1-79 长追题组](../../../../specs/lucy-20261123-long-followup-question-pack-spec.md)提供的长链（首轮＋≥20 次后续追问）及逐轮 oracle，题组版本与 `packDigest` 固定 | 按被测题档 | 同一宿主进程与会话；链比例 ≥10%（50 身份档至少 5 条） |
+| `LONG_FOLLOW` | [P1-79 长追题组](../../../../specs/lucy-20261123-long-followup-question-pack-spec.md)提供的长链（首轮＋≥20 次后续追问）及逐轮 oracle；题组文件 `scripts/e2e/contracts/mcp-inquiry-long-followups.yaml`，`packDigest: sha256:41ce9d18…`，链模板 `QB-LONG-01`–`QB-LONG-05` 各 21 轮（普通只读／`lucy_admin`／受限 A／受限 B 四类角色齐备） | 按被测题档 | 同一宿主进程与会话；链比例 ≥10%（50 身份档至少 5 条） |
 
-如题库 ID 改名或语义变化，先修改 P1-54 并产生新 questionSetDigest；不得在本套件静默换题保持原基线。**长链（≥20 轮）必须由 P1-54 版本化提供并带逐轮 oracle；题库尚未提供时 `LONG_FOLLOW` 与 `SOAK` 的比例判定记 BLOCKED，本套件不得自撰题目或用独立问题冒充长链。**
+如题库 ID 改名或语义变化，先修改 P1-54 并产生新 questionSetDigest；不得在本套件静默换题保持原基线。**长链（≥20 轮）由 [P1-79 长追问题组](../../../../specs/lucy-20261123-long-followup-question-pack-spec.md)版本化提供并带逐轮 oracle（语义继承 P1-54）；题组缺失、digest 不符或模板／角色类不足时，`LONG_FOLLOW` 与 `SOAK` 的比例判定记 BLOCKED，本套件不得自撰题目或用独立问题冒充长链。**
 
 ## 3. 触发档与样本
 
@@ -86,20 +86,30 @@
 - `SOAK` 使用 50 个独立 Lucy Agent 身份与**真实宿主会话**；不得只在 `access.yaml` 造 50 条记录后由同一个直连脚本轮换 Token 冒充。身份、凭据与角色绑定来自[全局规模基线 §1.1 MCP-PERF profile](../../scale-baseline.md)；该 profile 的机器断言未生效时本档 BLOCKED。
 - 每个身份在有效窗口内至少完成 1 轮并留有可核对轨迹；身份掉线、中断或长时间无动作单独记账，不静默替换。
 - `LONG_FOLLOW` 的长链由 [P1-79 长追题组](../../../../specs/lucy-20261123-long-followup-question-pack-spec.md)提供（独立题组包与独立 `packDigest`）；链在**同一宿主进程与同一宿主会话**内连续执行，`processId／hostSessionId` 全程不变。进程重启、换会话、拆成独立问题或链内轮次缺失／重号，该链无效并单独记账。
-- **链只跑一次**：`SOAK` 窗口内已执行的长链不再发起第二轮 ≥20 轮追问；`LONG_FOLLOW` 复用同一 `runId` 的链证据（`chainId／packDigest／processId／hostSessionId／turnIndex` 一一对应）。专项或升级 POST 需要独立考察时另起 `runId`，其链不与 `SOAK` 样本混算，链比例按各自场景实例数分别计算。复用仅在同一候选、同一题组 digest、同一客户端／模型／环境指纹下成立。
+- **链实例＝模板×身份×`runId`，每个实例只跑一次**：不同身份各执行一次同一模板合法（50 身份档至少 5 个实例，覆盖 `lucy_admin`、受限角色 A、受限角色 B）；同一实例不得二次执行。`SOAK` 窗口内已执行的长链不再发起第二轮 ≥20 轮追问；`LONG_FOLLOW` 复用同一 `runId` 的链证据（`chainId／packDigest／processId／hostSessionId／turnIndex` 一一对应）。专项或升级 POST 需要独立考察时另起 `runId`，其链不与 `SOAK` 样本混算，链比例按各自场景实例数分别计算。复用仅在同一候选、同一题组 digest、同一客户端／模型／环境指纹下成立。
 
 ### 9.2 到达模型
 
-- 使用固定 seed 的**截断正态**思考时间生成计划到达；记录 μ、σ、截断上下界与实际分布摘要（均值、标准差、分位）。
+- 使用固定 seed 的**截断正态**思考时间生成计划到达；μ、σ、截断上下界、种子与题档占比**只取自**[规模基线 §1.1](../../scale-baseline.md)（设计值，待委托人具名冻结），本套件不复制数值；证据记录这些参数与实际分布摘要（均值、标准差、分位）。开跑前按这些参数计算每窗口每档与长链身份的期望到达量，不足则 `sample_unreachable`＝BLOCKED。
 - 均匀同发、固定 1Hz 或“按上一轮完成后再等固定时长”都**不算**正态到达行为；若前一轮未完成，下一次计划到达仍按分布排入并记录积压与派发延迟，系统变慢不得静默降载。
 - 计划到达与终态必须一一对应：未派发、在途未终结、超时与失败各自计数并判失败，不得只报成功样本。
 
 ### 9.3 窗口与链级判定
 
 - 有效窗口 ≥1800 秒，建议 12 个 150 秒窗口；准备、预热、恢复与清理时间另列，不计入有效窗口。
-- 每窗口输出 P50／P95、正确率、超时率与角色分组结果；相邻窗口及首窗／尾窗比较适用 Spec D8 双阈值。
-- 长链比例按场景实例数计算 `ceil(0.1×N)`，不按轮次计算；50 身份档即至少 5 条长链。链内任一轮正确性失败即整链 FAIL，链级与逐轮结果分列保存。
-- 负控：缩短有效窗口、把到达改为均匀、把链比例降到 10% 以下、把长链拆成独立问题，均必须被判定器拒绝。
+- 按 Spec D23 逐窗口×题档（simple／complex）输出分位、正确率与超时率：N≥20 出 P95；N<20 记 `not_estimable` 并改判中位数、无超时、无错误。角色分组与公平性在全有效窗口层面判，不按窗口再切分。相邻窗口比较中位数；首尾段取连续 ⌈窗口数/3⌉ 个窗口合并（12 窗口＝首 4／尾 4）比较 P95；均适用 Spec D8 双阈值。窗末在途轮次至多 120 秒排空，归入发出时所在窗口。
+- 长链比例按链实例数计算 `ceil(0.1×N)`，不按轮次计算；50 身份档即至少 5 个链实例。链内任一轮正确性失败即整链 FAIL，链级与逐轮结果分列保存。
+- 负控：缩短有效窗口、把到达改为均匀、把链比例降到 10% 以下、把长链拆成独立问题、把同一链实例二次执行，均必须被判定器拒绝；不同身份执行同一模板不得被误拒。
+
+### 9.4 宿主额度、成本与豁免
+
+- **宿主额度（已登记，2026-11-26 实测；委托人明示「走 kscc cli 测试」）**：
+  - 宿主＝`kscc` CLI（claude-code 1.3.8 后端，本机登录态）；适配器 `scripts/e2e/adapters/claude-code.mjs`；链级执行器 `scripts/e2e/lib/mcp-inquiry-performance-chain-executor.mjs`（单进程多轮同 session_id）。
+  - **并发上限（实测）**：50 路并发单轮调用 7 轮实测，成功率 94–100%（47–50/50），**限流（429／rate limit）零触发**；失败全部为 90 秒单轮超时（并发排队拉长，概率 0–6%）。55–60 路超载：单轮超时升至 1–5 个。**结论：50 路额度成立，SOAK 的 D21⑦ 前置满足**。
+  - **限流额度**：实测未触发（50 路瞬时同发零 429）；供应商侧 RPM 余量未知，跑次中若出现 D21① 归类的瞬态错误按有界重试执行。
+  - **来源**：实测（2026-11-26，探针脚本：50 路瞬时同发 7 轮＋55/60 路对照各 1–2 轮）。
+- **成本与墙钟估算（已登记，开工前置 10）**：50 身份×≥1800 s 有效窗口、到达模型 μ=60 s（截断 [20,120] s）→ 期望总轮次 ≈50×1800/60＝**1500 轮**；每轮（LLM＋MCP 往返）实测 p50 9–15 s → SOAK lane 墙钟 ≈**30–45 分钟**（50 长驻会话并行）＋准备/清理；LLM 调用 ≈1500 次，长链复用 SOAK 同 runId 证据（≤10% 链实例另计）。本估算登记为每日 workflow 预算依据（workflow timeout 150 分钟内）。
+- **豁免记录**：事故修复放行文件放 `waivers/`，格式与有效期见 Spec D22；`waived` 不进入 `baselines/` 与 `evidence/` 的 PASS 统计。当前无豁免记录。
 
 ## 10. 执行顺序与长链证据复用
 
@@ -121,3 +131,18 @@
 ## 11. 预算真源
 
 所有绝对预算只读 [Spec §5](../../../../specs/lucy-20261123-mcp-inquiry-performance-baseline-spec.md#5-首版绝对预算设计值待实测冻结)，本文件不复制第二份数值。首版数值为设计值，baseline-seed 后的冻结必须独立具名审批；禁止 runner 根据本轮失败自动提高预算。
+
+## 12. 隔离栈实测登记（2026-11-26，Task 5 baseline-seed）
+
+| 项 | 实测值 |
+|---|---|
+| compose 项目 | `lucy-mip-uat`（复用 `deploy/compose/docker-compose.demo.yml`，专用网络／卷 `lucy-mip-uat_lucy-demo-data`；端口 webui 55276／proxy 57981／mysql 54306） |
+| 候选镜像 | `project-lucy:demo`（imageID `2c6cc629496a`，构建 2026-11-26 00:25；候选指纹 `git:b4bc7c6ef1c17c3b310a68da0fb89fcfef521e78+dirty`） |
+| 存储 | MySQL 8.4 容器卷＋Lucy 数据卷 `lucy-mip-uat_lucy-demo-data`；夹具随卷可重建（seed 幂等） |
+| 反代 | 无独立反代；Public MCP 直接暴露 `:57981`（`LUCY_PUBLIC_MCP_URL` 同值） |
+| 缓存状态 | 进程暖态（seed 后重启完成、健康通过后再开跑）；冷态样本归 `COLD` 场景另行构造 |
+| 身份夹具 | MCP-PERF 50 压测身份（`uat_perf_001..050`：2×`lucy_admin`、24×`uat_perf_role_a`（双连接含 `lucy-ops.ops_calls`）、23×`uat_perf_role_b`、1×`lucy_ops_reader`）；P1-54 题库 compat 专用身份 11 个（`uat_compat_*`，角色合同＝`mcp-compat-config-profile.yaml` fixtureRoles＋辅助角色 `uat_compat_readonly_mysql`） |
+| Token 文件 | 仓外 `/Users/zhangxingchen/Projects/.lucy-secrets/mcp-perf-tokens-uat.json` 与 `mcp-compat-tokens-uat.json`（0600；`UAT_MCP_PERF_TOKEN_FILE`／`UAT_COMPAT_TOKEN_FILE`） |
+| 规模断言 | 默认档＋`--profile mcp-perf` 全 PASS（2 项 SKIPPED：Hive 未灌，WARN 归 P1-34 口径）；MySQL 夹具 1201 表（非 XL 档） |
+| 并发舱壁（裁定 B，2026-11-26 委托人明示） | 隔离栈 overlay `scripts/uat/lib/mcp-inquiry-performance-capacity-override.yml`：`LUCY_QUERY_MAX_INFLIGHT=50`／`LUCY_MCP_AGENT_MAX_INFLIGHT=50`／`LUCY_MCP_CONNECTION_MAX_INFLIGHT=50`／`LUCY_MCP_GLOBAL_MAX_INFLIGHT=64`（产品默认 4／8／16／24 不变，仅本隔离栈生效） |
+| 编排入口 | `scripts/uat/mcp-inquiry-performance-uat.mjs seed --trigger <t>`（lib：`scripts/uat/lib/mcp-inquiry-performance-docker.mjs`）；seed 顺序＝大 Schema→access→MCP-PERF 身份→compat 身份→Wiki／Skill→审计行→WAL checkpoint→两档断言→R0 自检；并发档身份池＝`mcp-perf-pool-uat.json`（49 token，排除 ops_reader） |

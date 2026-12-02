@@ -207,7 +207,7 @@ describe("D19/D20 — the activation state of a release", () => {
 
     const publish = await request(app.server)
       .post("/api/semantic-assets/publish")
-      .send({ validationId: validate.body.data.validationId, confirmOverwrite: true });
+      .send({ validationId: validate.body.data.validationId, confirmOverwrite: true, allowManifestShadow: true });
     expect(publish.status).toBe(200);
     const releaseId = publish.body.data.release.id as string;
 
@@ -274,7 +274,7 @@ describe("D19/D20 — the activation state of a release", () => {
     let statusAtRelease = "";
     const response = await publishSemanticAssets(
       projectRoot,
-      { validationId: validate.body.data.validationId, confirmOverwrite: true },
+      { validationId: validate.body.data.validationId, confirmOverwrite: true, allowManifestShadow: true },
       {
         reindexImpl: async () => ({ exitCode: 0, stdout: "indexed", stderr: "" }),
         beforeLockRelease: async () => {
@@ -327,7 +327,7 @@ describe("D19/D20 — the activation state of a release", () => {
     let statusAtRelease = "";
     const response = await publishSemanticAssets(
       projectRoot,
-      { validationId: validate.body.data.validationId, confirmOverwrite: true },
+      { validationId: validate.body.data.validationId, confirmOverwrite: true, allowManifestShadow: true },
       {
         reindexImpl: async () => {
           throw new Error("index down");
@@ -389,7 +389,7 @@ describe("D19/D20 — the activation state of a release", () => {
     let blockedAtRelease = false;
     const response = await publishSemanticAssets(
       projectRoot,
-      { validationId: validate.body.data.validationId, confirmOverwrite: true },
+      { validationId: validate.body.data.validationId, confirmOverwrite: true, allowManifestShadow: true },
       {
         reindexImpl: async () => {
           await writeFile(path.join(projectRoot, TARGET), "name: tampered\n", "utf8");
@@ -453,7 +453,7 @@ describe("D19/D20 — the activation state of a release", () => {
     let statusAtRelease = "";
     const response = await publishSemanticAssets(
       projectRoot,
-      { validationId: validate.body.data.validationId, confirmOverwrite: true },
+      { validationId: validate.body.data.validationId, confirmOverwrite: true, allowManifestShadow: true },
       {
         reindexImpl: async () => ({ exitCode: 0, stdout: "indexed", stderr: "" }),
         reloadCatalogImpl: async () => {
@@ -515,7 +515,7 @@ describe("D19/D20 — the activation state of a release", () => {
     let blockedAtRelease = false;
     const response = await publishSemanticAssets(
       projectRoot,
-      { validationId: validate.body.data.validationId, confirmOverwrite: true },
+      { validationId: validate.body.data.validationId, confirmOverwrite: true, allowManifestShadow: true },
       {
         reindexImpl: async () => ({ exitCode: 0, stdout: "indexed", stderr: "" }),
         reloadCatalogImpl: async () => undefined,
@@ -576,7 +576,7 @@ describe("D19/D20 — the activation state of a release", () => {
     await expect(
       publishSemanticAssets(
         projectRoot,
-        { validationId: validate.body.data.validationId, confirmOverwrite: true },
+        { validationId: validate.body.data.validationId, confirmOverwrite: true, allowManifestShadow: true },
         {
           afterLockAcquired: async () => {
             await createRecoveryJournal(projectRoot, {
@@ -629,7 +629,7 @@ describe("D19/D20 — the activation state of a release", () => {
       let armed = false;
       const response = await publishSemanticAssets(
         projectRoot,
-        { validationId: validate.body.data.validationId, confirmOverwrite: true },
+        { validationId: validate.body.data.validationId, confirmOverwrite: true, allowManifestShadow: true },
         {
           reindexImpl: async () => ({ exitCode: 0, stdout: "indexed", stderr: "" }),
           reloadCatalogImpl: async () => undefined,
@@ -666,7 +666,7 @@ describe("D19/D20 — the activation state of a release", () => {
       expect(second.status).toBe(200);
       const again = await request(app.server)
         .post("/api/semantic-assets/publish")
-        .send({ validationId: second.body.data.validationId, confirmOverwrite: true });
+        .send({ validationId: second.body.data.validationId, confirmOverwrite: true, allowManifestShadow: true });
       expect(again.status).toBe(200);
       const secondId = again.body.data.release.id as string;
       const secondDeadline = Date.now() + 5_000;

@@ -16,7 +16,9 @@ const routes = [
   "/api/admin/ops-step-uat/background",
   "/api/admin/ops-step-uat/stdout-failure",
   "/api/admin/ops-step-uat/read-failure",
-  "/api/admin/ops-step-uat/console-probe"
+  "/api/admin/ops-step-uat/console-probe",
+  "/api/admin/ops-step-uat/display-hold",
+  "/api/admin/ops-step-uat/role-save-hold"
 ];
 
 afterEach(() => {
@@ -128,6 +130,70 @@ describe("ops step UAT guard", () => {
     const errorToken = failed.json().data.token as string;
     await expect(applyOpsStepReadFaultForUat(errorToken)).rejects.toMatchObject({ code: "OPS_STEP_READ_FAILED" });
     await expect(applyOpsStepReadFaultForUat(errorToken)).resolves.toBeUndefined();
+    await app.close();
+  });
+
+  it("arms and clears process-internal display holds for 08-B／09-B", async () => {
+    const app = await build(true);
+    const armed = await app.inject({
+      method: "POST",
+      url: "/api/admin/ops-step-uat/display-hold",
+      payload: { holds: [{ kind: "build", holdMs: 12_000 }, { kind: "metadata", holdMs: 3_000 }] }
+    });
+    expect(armed.statusCode).toBe(200);
+    expect(armed.json().data.holds).toEqual([
+      { kind: "build", holdMs: 12_000 },
+      { kind: "metadata", holdMs: 3_000 }
+    ]);
+    const got = await app.inject({ method: "GET", url: "/api/admin/ops-step-uat/display-hold" });
+    expect(got.json().data.holds).toHaveLength(2);
+    const cleared = await app.inject({ method: "DELETE", url: "/api/admin/ops-step-uat/display-hold" });
+    expect(cleared.json().data.holds).toEqual([]);
+    const bad = await app.inject({
+      method: "POST",
+      url: "/api/admin/ops-step-uat/display-hold",
+      payload: { holds: [{ kind: "nope", holdMs: 1 }] }
+    });
+    expect(bad.statusCode).toBe(400);
+    await app.close();
+  });
+
+  it("accepts cross-window display holds up to the REQ-0141 extended cap and rejects beyond it", async () => {
+    const app = await build(true);
+    // 810s 宽限窗之上的扣留：注入器必须能令水印跨 630s 新鲜窗（F-R3-1 残余扩展）。
+    const armed = await app.inject({
+      method: "POST",
+      url: "/api/admin/ops-step-uat/display-hold",
+      payload: { holds: [{ kind: "digest", holdMs: 850_000 }] }
+    });
+    expect(armed.statusCode).toBe(200);
+    expect(armed.json().data.holds).toEqual([{ kind: "digest", holdMs: 850_000 }]);
+    const beyond = await app.inject({
+      method: "POST",
+      url: "/api/admin/ops-step-uat/display-hold",
+      payload: { holds: [{ kind: "digest", holdMs: 900_001 }] }
+    });
+    expect(beyond.statusCode).toBe(400);
+    const nonInteger = await app.inject({
+      method: "POST",
+      url: "/api/admin/ops-step-uat/display-hold",
+      payload: { holds: [{ kind: "digest", holdMs: 850.5 }] }
+    });
+    expect(nonInteger.statusCode).toBe(400);
+    await app.close();
+  });
+
+  it("arms a one-shot role-save pre-commit hold for RSR-02", async () => {
+    const app = await build(true);
+    const armed = await app.inject({
+      method: "POST",
+      url: "/api/admin/ops-step-uat/role-save-hold",
+      payload: { holdMs: 4_000 }
+    });
+    expect(armed.statusCode).toBe(200);
+    expect(armed.json().data).toEqual({ holdMs: 4_000, oneShot: true });
+    const cleared = await app.inject({ method: "DELETE", url: "/api/admin/ops-step-uat/role-save-hold" });
+    expect(cleared.json().data).toEqual({ holdMs: 0 });
     await app.close();
   });
 });

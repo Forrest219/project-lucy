@@ -50,11 +50,11 @@ vi.mock("../proxy/acl", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../proxy/acl")>();
   return {
     ...actual,
-    commitEffectivePolicy: vi.fn(async () => {
+    commitEffectivePolicy: vi.fn(async (...args: Parameters<typeof actual.commitEffectivePolicy>) => {
       hooks.commitCalls += 1;
       if (hooks.beforeCommit) await hooks.beforeCommit(hooks.commitCalls);
       if (hooks.failCommit) throw new Error("injected: policy commit failed");
-      return actual.commitEffectivePolicy();
+      return actual.commitEffectivePolicy(...args);
     }),
     evaluateRuntimeAck: vi.fn((...args: Parameters<typeof actual.evaluateRuntimeAck>) => (hooks.forceNoAck ? false : actual.evaluateRuntimeAck(...args)))
   };
@@ -178,6 +178,11 @@ function finalOrBusy(res: request.Response) {
     return null;
   }
   expect(res.status).toBe(200);
+  // P1-75 v1.4: a read racing the write may answer 200 `pending` — no data at all, never partial or intermediate content.
+  if (res.body.data === null) {
+    expect(res.body.display.state).toBe("pending");
+    return null;
+  }
   return res.body;
 }
 
@@ -211,7 +216,7 @@ beforeEach(async () => {
   // it failed on HEAD as well (1 of 10 runs). A short interval keeps the
   // snapshots verified without weakening any assertion: the reads still must
   // not settle while the display barrier is open.
-  await startDisplayReconciler({ metadataIntervalMs: 500, fullDigestIntervalMs: 60_000 });
+  await startDisplayReconciler({ fullDigestIntervalMs: 60_000 });
   app = buildServer();
   await app.ready();
   // Warm both display snapshots so a stale hit would be observable.
@@ -330,7 +335,9 @@ describe("Spec 174 R7 — HTTP races on rollback and failed-write paths (SC-04/0
         expect(res.body.recoveryRequired).toBe(false);
       }
       expect(hooks.commitCalls).toBe(2);
-      expect(stages).toHaveLength(3);
+      // runtime_ack fails in beforePublish before auditedWriteFile — no write-stage
+      // reads; only the commit and rollback commitEffectivePolicy passes run.
+      expect(stages).toHaveLength(2);
       for (const stage of stages) {
         for (const read of await stage) {
           const body = finalOrBusy(await read.promise);

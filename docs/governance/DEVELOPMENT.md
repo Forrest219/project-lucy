@@ -178,6 +178,24 @@ Lucy 当前只支持**单实例、单副本**部署，不支持多个 WebUI / MC
 
 日常修复按上述条件报告产品侧结论。无需索取客户侧证据，也不得在状态汇报或收口结论中把「客户侧证据仍缺」列为待办或阻塞。仅在任务明确要求发布取证或客户交付，且对应验收项确实需要客户环境时，才报告具体缺失的现场证据及其影响。
 
+### 修复后验证分层：Day-0 与长周期（强制）
+
+这是**优先级排列**，不是「两种都可以先开」的并列选项。修复进可跑环境（含 `demo:upgrade`／镜像重建让修复生效）之后：**第一梯队＝Day-0**；**长时间、高频／大批量验证默认第二梯队**，须等 Day-0 绿（或显式记 GAP 并获委托人同意改序）后再开。不得一上来就开数十分钟～小时级 soak／全量高压，从而把「第一笔就应暴露的失败」推迟到夜间才发现。错题举一反三见 [`docs/lessons/2026-12-01-fix-day0-probe-deferred-to-night.md`](../lessons/2026-12-01-fix-day0-probe-deferred-to-night.md)。
+
+| 梯队 | 层 | 目的 | 数据／环境 | 墙钟与体量 | 何时 | 不通过 |
+|---|---|---|---|---|---|---|
+| **第一** | **Day-0（强制）** | 当次修复与已知主路径症状是否「第一笔就坏」 | 优先保留 **压测／scale 水位**（已有则保留；无则 lean 并记 GAP） | 约 **5～10 分钟**；少动作、真入口 | 修复进栈后立刻；进入第二梯队之前 | **阻断**：不得只留给长周期 |
+| **第二** | **长周期（排期）** | 高压下是否仍稳、尾部与争用 | 同规模或加重 | **长时间＋高频／大批量**（如 3×10 分钟、1 小时 soak、全量套件） | **仅** Day-0 之后的夜间／专用窗 | 记 FAIL／GAP；**不代替** Day-0 |
+
+**Day-0 怎么验（口径强制）：**
+
+1. **按用例核心逻辑做有针对性的快速验证。** 每个相关用例只打其核心断言与主路径动作，不扩成全套件、不凑无关覆盖。墙钟靠「收敛动作」，不是靠缩小到证明不了问题的玩具数据。
+2. **高度还原案发现场。** 触发条件、入口、角色／Agent 绑定形态、目录或名册量级、资源档（如 2C/2Gi）与错题／客户／当次事故记录对齐；WebUI 可见面须真实前台浏览器。不得用「只打健康检查／只打无关 API／lean 冒充规模现场」代替案发现场复现。
+3. **合同收口 ≠ 症状收口。** Spec／INDEX 绿不能代替「与本次修复同族的已知回归探针」；错题本或客户已登记的主路径症状，相关修复后须纳入当次 Day-0。
+4. **授权写必做子集。** 凡触及访问治理、角色／Agent 授权写、发布协调或展示快照，或错题已登记授权写 503 族：Day-0 须在**干净写窗**（无并行长跑占发布协调锁，或显式记录争用）下完成至少一笔「加表或加 MCP 工具并确认保存」，并确认写路径未把运行时打死（如 ktx mcp 被杀）。MCP 工具授权与加表同属该子集。
+
+**第一梯队**回答：案发现场下核心逻辑是否第一时间成立。**第二梯队**（长时间高频）回答：高压下是否仍稳——需要，但排在后面。
+
 ### 证据等级门槛：本机 ＋ CI 即可
 
 功能合同的自动化验收证据以**本机自动化**（单元／组件／接口测试、真实进程内自动化）与 **CI job** 两级为准。用户场景 UAT 按上文「产品侧修复收口」执行和登记。
@@ -192,7 +210,7 @@ Lucy 当前只支持**单实例、单副本**部署，不支持多个 WebUI / MC
 
 ### 状态登记只有一份现值
 
-一条功能的现行状态只有一个事实源：该功能 Spec 头部的「状态」行。配对 Plan 的「状态」行、`docs/README.md` 与 `docs/plans/README.md` 里这条的索引、登记册里这条的现行状态段、`docs/governance/project-overview.md` §9 里这条的现行行，都是这份状态的镜像。镜像与事实源用同一句现值。
+一条功能的现行状态只有一个事实源：该功能 Spec 头部的「状态」行。配对 Plan 的「状态」行、`docs/README.md` 与 `docs/plans/README.md` 里这条的索引、登记册里这条的现行状态段、`docs/governance/project-overview.md` §9 里这条的现行行，都是这份状态的镜像。**常青需求池（`docs/backlog/README.md`／`archive.md`）的「阶段」列仅做阶段码同码镜像（`lint:inventory-stage`），不再要求抄写整句状态散文**；其余现值镜像仍与事实源保持一致。
 
 改状态、写收口记录或写实施笔记时，同一次改动里改完上面全部已有镜像。没有索引行就不新造；有索引行就必须改。历史变更行（建议书的 `v1.x 变更`、概览的 `v1.x 更新`）不改写当天发生了什么，需要留痕时另加一条新版本记录。审阅记录的标题不是现行状态。复核快照和实施笔记也不是现行状态。
 
@@ -261,22 +279,20 @@ S5 的状态行不得含「未收口」显式短语表（含 `≠功能已收口
 不得含「开发授权已获得」；状态行首个「阶段:」之后不得把 `可上线`／`UAT PASS`／`测试台PASS` 当作阶段码，
 「≠」-前缀否定式（DEVELOPMENT 标准写法）放行。
 
-**总账跟进状态 ↔ Spec 阶段（P1-73 v1.1＋降熵补丁）**：执行总账「跟进状态」须以阶段码 `｜` 开头；有主 Spec
-（链接文案 `Spec`／`主 Spec`）时，须与 Spec「阶段」格同码。机器门禁＝规则 `inventory-stage`
-（`npm run lint:inventory-stage`，PR CI 同跑）。无主 Spec 的行仍须带合法阶段前缀。回填脚本
-`npm run mig:funnel-inventory`（仅授权 MIG 时用）。完成率分列规则见上条第 4 点与现行总账「收口分列」小节。
+**常青需求池阶段 ↔ Spec 阶段（P1-73 v1.3 修订）**：常青需求池（`docs/backlog/README.md` 与 `docs/backlog/archive.md`）「阶段」列须为合法阶段码（`CODE` 或 `CODE｜` 开头）；有主 Spec（链接文案 `Spec`／`主 Spec`）时，须与 Spec「阶段」格**同码**，不再要求在总账中抄写整句现状。机器门禁＝规则 `inventory-stage`（`npm run lint:inventory-stage`，PR CI 同跑）。无主 Spec 的行仍须带合法阶段码。历史回填脚本 `npm run mig:funnel-inventory` 已归档为 0.30 一次性脚本。完成率分列规则见上条第 4 点与 [`docs/backlog/README.md`](../backlog/README.md)「收口分列」。
 
 ### 产品线执行总账（SOT）
 
-每条**已开线**的产品线必须有一份**执行总账表**。它是该产品线上「有哪些新功能、对旧功能的修复／事故修复、尚未开发／冻结／结案不做」的**唯一跟进 SOT**。对话纪要、中间态盘点、`user-facing` 草稿、发布说明**都不是**这份全集的替代品；它们只能引用总账行，或触发下面的差集补录。
+全仓库采用**常青需求池（跨版本唯一工作项全集）＋版本范围视图（按发版列车勾选）**的解耦结构。常青需求池是「有哪些新功能、对旧功能的修复／事故修复、概念探索、尚未开发／冻结／结案不做」的**唯一跟进 SOT**。对话纪要、中间态盘点、`user-facing` 草稿、发布说明**都不是**这份全集的替代品；它们只能引用需求池稳定 ID，或触发下面的差集补录。
 
 | 角色 | 文件 | 回答什么 |
 |---|---|---|
-| **执行总账（SOT）** | 该产品线的功能清单池（现行 `0.30.0`／`lucy-v0.30` → [`docs/plans/lucy-20261107-lucy-0-30-feature-inventory-pool.md`](../plans/lucy-20261107-lucy-0-30-feature-inventory-pool.md)） | 本产品线工作项**全集**与跟进序 |
-| **需求正文** | 该产品线需求池（现行 → [`docs/plans/lucy-20261102-lucy-0-30-0-requirement-pool-plan.md`](../plans/lucy-20261102-lucy-0-30-0-requirement-pool-plan.md)） | 缺口来源与正文；与总账 REQ 双向可追 |
-| **单条功能合同现值** | 该功能 Spec 头部「状态」行 | 这一条承诺现在到哪一步（见上一小节）；总账「跟进状态」是它的**镜像**，须同句 |
+| **常青需求池（SOT）** | [`docs/backlog/README.md`](../backlog/README.md)（活跃池）＋ [`docs/backlog/archive.md`](../backlog/archive.md)（`X_DEF`/`X_SUP` 归档） | 跨版本工作项**全集**、稳定 ID（新项自 `REQ-0113` 起递增）、类型、阶段与目标版本 |
+| **需求正文** | 新需求一需求一文件落 [`docs/backlog/entries/`](../backlog/entries/_template.md)；存量 `REQ-030-*` 锚定在只读冻结的 [`lucy-20261102-lucy-0-30-0-requirement-pool-plan.md`](../plans/lucy-20261102-lucy-0-30-0-requirement-pool-plan.md) | 缺口来源与需求正文；与常青池稳定 ID 双向可追 |
+| **版本发版视图** | `docs/releases/v<major>.<minor>.0-scope.md`（现行 [`docs/releases/v0.35.0-scope.md`](../releases/v0.35.0-scope.md)） | 当前版本计划交付哪些稳定 ID（不复制需求正文与详细状态）；开新版本只需新建 scope 视图，不再克隆整本总账 |
+| **单条功能合同现值** | 该功能 Spec 头部「阶段／状态」行 | 这一条承诺现在到哪一步（见上一小节）；常青需求池「阶段」列只做**阶段码同码镜像**，池级历史交给 git 与 Spec Changelog |
 
-下一产品线开线时，必须另立同角色总账（可新文件，但职责不变）。未开线的想法仍先入对应需求池／总账草稿，不得无行改运行代码。
+下一版本开线时，仅新建 `docs/releases/v<X>.<Y>.0-scope.md` 并在常青需求池标记 `目标版本`，不复制总账。未挂目标版本的想法先入常青需求池（`目标版本=—`），不得无行改运行代码。
 
 **强制入账（先入账，再动手／再叙事）：**
 
@@ -308,7 +324,7 @@ S5 的状态行不得含「未收口」显式短语表（含 `≠功能已收口
 
 | 台 | 唯一真实来源（SOT） | 回答什么 | 明确不回答 |
 |---|---|---|---|
-| **需求台** | 产品线执行总账（上节）＋需求池正文 | 要不要做、优先级、核心分母、跟进序、REQ | 单条 Spec 合同是否收口；UAT 是否绿 |
+| **需求台** | 常青需求池（[`docs/backlog/README.md`](../backlog/README.md)）＋需求正文（`entries/` 与冻结 0.30 需求池）＋版本视图（`docs/releases/v*-scope.md`） | 要不要做、稳定 ID、类型、优先级、核心分母、目标版本 | 单条 Spec 合同是否收口；UAT 是否绿 |
 | **开发台** | 该功能 Spec 头部「状态」行（镜像规则见「状态登记只有一份现值」） | 功能合同／实现／CR 到哪一步 | 「已 UAT」「可上线」 |
 | **测试台** | [`docs/qa/uat/INDEX.md`](../qa/uat/INDEX.md)（套件＋最近跑次；树根 [`docs/qa/uat/`](../qa/uat/README.md) 为**唯一** UAT SOT；旧 `docs/uat/` 仅归档） | 哪套 UAT、最近结果 PASS／PASS WITH GAP／FAIL／SKIPPED | 改写 Spec 合同状态；代替发布取证整包；用 `docs/uat/` 历史稿冒充现行 PASS |
 
@@ -326,7 +342,7 @@ S5 的状态行不得含「未收口」显式短语表（含 `≠功能已收口
 | 时机 | 动作 |
 |---|---|
 | 中间态出口或 `user-facing` 定稿出门前 | 除总账差集外：对「已主张用户／运维可观察修复」核对 `e2e-ledger.md`；无 UAT 套件则标 `UAT: not_registered` 或当日补套件，禁止假装已测 |
-| 日常／CI 可选 | `node scripts/uat/check-e2e-ledger.mjs`：勾连表文件存在、INDEX 有对应 Suite、runs 指针非空（若行声明已跑） |
+| 日常与发布 CI | `npm run lint:spec-suite` 调用 `npm run lint:e2e-ledger`。勾连表按稳定 ID 核对需求台活跃／归档条目、主 Spec、INDEX 同一套件行及其跑次链接。 |
 
 口令：
 
@@ -439,14 +455,15 @@ S5 的状态行不得含「未收口」显式短语表（含 `≠功能已收口
 | 11 | **功能 Spec 含「闭口层级」**。层级只能是「功能合同」或「发布取证」，并写明本条承诺、本条出口、不在本条出口、上线关系。功能合同写「本条收口不表示可上线」；发布取证写「本条通过不表示各模块无问题」 | 本文件「功能闭口与发布取证」 | `lint:spec-docs`（规则 `close-layer`） |
 | 12 | **已作废的状态句不得裸写**。「未执行且不排期」「未执行且未排期」「不可交付 UAT」若出现，作废标记必须紧贴该句。「未作废」和同一行里另一件事的「作废」不算。本规则不走基线豁免 | 本文件「功能闭口与发布取证」 | `lint:spec-docs`（规则 `stale-status`） |
 | 13 | **触发的 Spec 写交互合同或豁免**。触发、豁免、文法以本 Spec 为准；机器门禁是 `lint:spec-docs` | [`lucy-20261107-ui-interaction-contract-gate-spec.md`](../specs/lucy-20261107-ui-interaction-contract-gate-spec.md) | `lint:spec-docs`（规则 `interaction-contract`） |
-| 14 | **挂在已开线产品线上的新功能／修复：先入该产品线执行总账（SOT）并回写需求池**。无总账行不得改运行代码，也不得写进 `user-facing`／Fixes 主张交付。「不入核心分母」须写在总账行属性上，不得省略入账 | 本文件「产品线执行总账（SOT）」；现行 `0.30` 总账见 [`lucy-20261107-lucy-0-30-feature-inventory-pool.md`](../plans/lucy-20261107-lucy-0-30-feature-inventory-pool.md) | 无（人工／出门差集补录） |
-| 15 | **端到端三台账**：需求台＝总账；开发台＝Spec 头部状态；测试台＝`docs/qa/uat/INDEX.md`。主张 UAT／客户场景复现必须挂测试台；勾连与缺口见 [`e2e-ledger.md`](e2e-ledger.md)；可选 `node scripts/uat/check-e2e-ledger.mjs` | 本文件「端到端三台账」 | `scripts/uat/check-e2e-ledger.mjs`（文件／Suite 存在性） |
+| 14 | **新功能／修复／概念探索：先入常青需求池（SOT）并落需求正文（`docs/backlog/entries/`）**。无池内稳定 ID 行不得改运行代码，也不得写进 `user-facing`／Fixes 主张交付。「不入核心分母」与 `目标版本` 须写在池内属性上，不得省略入账 | 本文件「产品线执行总账（SOT）」；常青需求池见 [`docs/backlog/README.md`](../backlog/README.md)，现行版本视图见 [`docs/releases/v0.35.0-scope.md`](../releases/v0.35.0-scope.md) | `lint:spec-docs`（元数据／词表／作废句）＋人工／出门差集补录 |
+| 15 | **端到端三台账**：需求台＝常青需求池；开发台＝Spec 头部阶段／状态；测试台＝`docs/qa/uat/INDEX.md`。主张 UAT／客户场景复现必须挂测试台；勾连与缺口见 [`e2e-ledger.md`](e2e-ledger.md) | 本文件「端到端三台账」 | `npm run lint:e2e-ledger`（按稳定 ID 校验勾连、套件与跑次归属） |
 | 16 | **主路径可用性优先**：新功能／门禁不得把最终用户主路径变成无逃生不可用；Spec／UAT 须同时覆盖「约束生效」与「合法用户仍可用」（含纯 MCP 部署实况）。只验「拦住」不得收口 | 本文件「第一性原理：主路径可用性优先」 | 无（评审／出门人工；错题举一反三） |
 | 17 | **新功能 Spec 必含「受影响画像」小节**：4 画像（问数方／治理方／运维方／管理层）逐行判定 `↑`／`＝`／`↓`，写明变更前后体验与**可核对依据**；判 `↓` 必须写补偿路径并挂验收编号，否则不得收口。事实源与模板见 [`user-personas.md`](user-personas.md) | 本文件「Review 要求」＋ [`user-personas.md`](user-personas.md) §4／§5 | 无（评审／出门人工；`lint:spec-docs` 的 `persona-impact` 规则属第二阶段，**未实现**） |
 | 18 | **WebUI 验证强制浏览器＋计时**：触及 WebUI 用户可见面时，开发验证与测试台不得只验后端 HTTP；须真实前台浏览器＋导航／primaryReady（或等价）计时，并与 API 耗时分列。仅 API smoke 不得记 WebUI PASS／收口 | 本文件「验证策略：浏览器测试约束」＋ [`docs/qa/uat/CONVENTIONS.md`](../qa/uat/CONVENTIONS.md) | 无（评审／UAT 出门人工） |
 | 19 | **Spec／Plan「状态」行禁止英文状态词，表头写「状态」不写 `Status`**（匹配规则见「状态措辞用中文」） | [`lucy-20261122-spec-status-vocabulary-chinese-plan.md`](../plans/lucy-20261122-spec-status-vocabulary-chinese-plan.md) | `lint:spec-docs`（规则 `status-vocab`）＋ `lint:status-vocab`（PR CI） |
-| 20 | **Spec 头部须恰好一行可解析「阶段」；「状态」不得与阶段机器可判矛盾；Plan「状态」行须镜像阶段码前缀；执行总账「跟进状态」须 `CODE｜` 且与主 Spec「阶段」同码**（口径见「开发台漏斗阶段码」） | [`lucy-20261122-spec-status-funnel-gate-spec.md`](../specs/lucy-20261122-spec-status-funnel-gate-spec.md) | `lint:spec-docs`（`status-funnel`＋`inventory-stage`）＋ `lint:status-funnel`／`lint:inventory-stage`（PR CI） |
+| 20 | **Spec 头部须恰好一行可解析「阶段」；「状态」不得与阶段机器可判矛盾；Plan「状态」行须镜像阶段码前缀；常青需求池（`docs/backlog/README.md`／`archive.md`）「阶段」列须为合法阶段码且与主 Spec「阶段」同码**（口径见「开发台漏斗阶段码」） | [`lucy-20261122-spec-status-funnel-gate-spec.md`](../specs/lucy-20261122-spec-status-funnel-gate-spec.md) | `lint:spec-docs`（`status-funnel`＋`inventory-stage`）＋ `lint:status-funnel`／`lint:inventory-stage`（PR CI） |
 | 21 | **导航 IA 变更须委托人独立确认**：增删改一级分组、二级菜单项或二级页内分页 Tab 时，Spec／Plan 可提案，但改运行导航前必须有针对当次清单的明示确认；终稿确权／开发授权／功能收口均不代替。确认后同批更新 `06-navigation-ia.md` | 本文件「导航信息架构变更：委托人独立确认」 | 无（人工；`lint:ia-boundary` 不代替） |
+| 22 | **修复后验证优先级：Day-0 第一梯队，长时间高频第二梯队**：修复进可跑环境后先跑约 5～10 分钟 Day-0（核心逻辑快验＋高度还原案发现场；规模水位可保留）；长时间／高频／全量高压默认第二梯队，不抢先、不代替 Day-0。触及授权写／发布协调／展示快照时 Day-0 含加表或加 MCP 工具 | 本文件「修复后验证分层：Day-0 与长周期」 | 无（评审／收口出门人工；错题举一反三） |
 
 ### 交互合同
 
@@ -593,8 +610,9 @@ WebUI 的 UI/UX 约束分散在下表几处；**各自只有一份正文**，本
 
 本机 demo 重建必须走 **host-native** 路径，禁止误用客户打包用的 `lucy-amd64` builder（ARM 上会变成 QEMU，经常 >10 分钟像卡住）。
 
-- **平滑升级（默认，保留账号与 audit 日志）**：`npm run demo:upgrade`（或 `npm run demo:rebuild`；支持 `--no-cache`、`--backup-dir inbox/backups`）。重建镜像并 `--force-recreate` 容器，**不**删除 `lucy-demo-data` volume。
-- **从零 reseed（仅 dev 验收干净模板）**：`npm run demo:upgrade -- --fresh`（等价于删除 `lucy-demo-data` 后重新 seed）。
+- **平滑升级（默认，保留账号与 audit 日志）**：`npm run demo:upgrade`（或 `npm run demo:rebuild`；支持 `--no-cache`、`--backup-dir inbox/backups`）。重建镜像并 `--force-recreate` 容器，**不**删除 `lucy-demo-data` volume。默认仍是 lean demo 模板，**不**自动灌 UAT 规模水位。
+- **规模水位档（UAT／压测共享栈）**：`npm run demo:upgrade:scale`（或 `demo:upgrade -- --scale`）。健康检查后幂等执行 `uat:scale-baseline:ensure`（MySQL 大 Schema＋access／Wiki／Skill／审计造数）；已达标则跳过。卷内 marker＝`/data/lucy/.lucy-scale-seed`。后续只要不用 `--fresh`，平滑升级会保留水位。Hive 默认跳过；需要时设 `UAT_SCALE_INCLUDE_HIVE=1`。口径见 [`docs/qa/uat/scale-baseline.md`](../qa/uat/scale-baseline.md)。
+- **从零 reseed（仅 dev 验收干净模板）**：`npm run demo:upgrade -- --fresh`（等价于删除 `lucy-demo-data` 后重新 seed）。若还要回到规模档：`npm run demo:upgrade -- --fresh --scale`。
 - **Compose project name** 来自 `docker compose -f <compose file> config`（`--format json` 的 `name`）。Demo 文件在 `deploy/compose/`，project name 是该目录名（`compose`），named volume 是 `compose_lucy-demo-data`。读不到 compose config 时才回退到当前工作目录名。已设置的 `COMPOSE_PROJECT_NAME` 优先。
 - **空目标卷是失败，不是 `preserved=true`**：解析出的目标 named volume 已存在且挂载点下文件数为 0，同时有运行中的容器挂载了另一个同逻辑卷名（例如 `lucy-demo-data`）且其中有文件时，升级失败，不会把 preserve check 报成 ok。
 - 等价手写：`BUILDX_BUILDER=default bash scripts/upgrade/upgrade-lucy.sh -f deploy/compose/docker-compose.demo.yml`。

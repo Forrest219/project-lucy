@@ -33,6 +33,18 @@
 | /connections/enabled-tables | PUT /api/connections/:id/enabled-tables | demo-mysql 3 表 | ≥200 张 | 可（DROP + 重置） |
 | /admin/access-map | GET /api/admin/access-map | 现状 | 复用审计行 | 配置类还原 |
 
+### 4.1 Target-3M 扩档水位（2026-11-30 新增，承接 `REQ-0131`／`REQ-0138`）
+
+以下为未来 3 个月目标生产水位的扩档门槛，须在隔离栈 `CPU ≤ 2 核 / RAM ≤ 2Gi` 门禁档执行，不替代上表历史基线：
+
+| 页面 | 对应病例 | `target-3m` 目标水位 | 核心新增红线 |
+|---|---|---:|---|
+| `/admin/roles/:roleId` | **UAT-PDS-08**（`REQ-0131` v1.0） | 目录 ≥3,200 表、≥200 RLS；单 Role 授权 **2,500–3,000** 表；另备 `catalog_bound` Role | **硬门禁**：`templates*` ≤5、DOM ≤1,500、Long Task ≤200ms、勾选 ≤100ms、SC-06 草稿一致；**观测**：总并发 HTTP（不作硬失败） |
+| `/admin/tokens` | UAT-PDS-01（扩档） | **≥1,500 条凭据** + ≥50 万审计行 | primaryReady ≤1000ms、搜索与翻页零卡顿 |
+| `/ops/calls` | UAT-PDS-02（扩档） | **≥500,000 审计行** | primaryReady ≤1000ms、分页与筛选无事件循环越线 |
+| `/connections/enabled-tables` | UAT-PDS-05（扩档） | **≥3,200 张启用表**（12+ 连接 / 40+ Schema） | primaryReady ≤1000ms、DOM 受控 |
+| `/admin/agents` | 扩档补齐（`REQ-0138`） | **≥500 Agent**（含 5% 宽权限） | primaryReady ≤1000ms、Long Task ≤200ms |
+
 ## 5. 清理
 
 - 可清理对象逐批删除并 verify（tokens 吊销、DB 表 DROP、启用范围重置）；记录 verify 前后计数。

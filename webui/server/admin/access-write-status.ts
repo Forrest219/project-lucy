@@ -3,6 +3,13 @@ import type Database from "better-sqlite3";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { getAuditDb, type ConfigAuditWriteStatus } from "./audit.js";
 import { trustedActorFromRequest, type TrustedActor } from "../security/request-actor.js";
+import {
+  advanceChannelProgress,
+  inFlightStatusView,
+  readInFlight,
+  setChannelDemand,
+  type InFlightClaim
+} from "../runtime/authorization-write-liveness.js";
 
 /**
  * P1-59 RACS — read-only access-configuration write status by client operationId.
@@ -52,7 +59,32 @@ export type AccessWriteStatusQueryResult = Readonly<{
   auditId?: number;
   trustedRequestId?: string | null;
   disclosure?: string;
+  durable?: boolean;
 }>;
+
+let governanceReadsInFlight = 0;
+
+export function beginGovernanceListRead(): void {
+  governanceReadsInFlight += 1;
+  setChannelDemand("governanceRead", true);
+}
+
+export function endGovernanceListRead(): void {
+  governanceReadsInFlight = Math.max(0, governanceReadsInFlight - 1);
+  setChannelDemand("governanceRead", governanceReadsInFlight > 0);
+}
+
+/** REQ-0132 stale/write_pending snapshots and real list bodies count as governance read progress. */
+export function noteGovernanceReadServed(): void {
+  advanceChannelProgress("governanceRead");
+}
+
+export function canViewInFlightClaim(viewer: TrustedActor, claim: InFlightClaim): boolean {
+  if (viewer.role === "owner") return true;
+  if (claim.accountUid && viewer.accountUid && claim.accountUid === viewer.accountUid) return true;
+  if (claim.accountUid === null && viewer.accountUid === null && claim.actorId === viewer.actorId) return true;
+  return false;
+}
 
 export type RacsIdempotencyRejectCode =
   | "operation_id_invalid"
@@ -330,7 +362,11 @@ export function evaluateRacsIdempotencyClaim(
   return { kind: "replay", auditId: row.id, writeStatus: row.write_status };
 }
 
-export async function queryAccessWriteStatus(operationId: string): Promise<AccessWriteStatusQueryResult> {
+export function queryAccessWriteStatus(operationId: string): Promise<AccessWriteStatusQueryResult>;
+export function queryAccessWriteStatus(operationId: string, viewer: TrustedActor): Promise<AccessWriteStatusQueryResult | null>;
+export async function queryAccessWriteStatus(
+  operationId: string, viewer?: TrustedActor
+): Promise<AccessWriteStatusQueryResult | null> {
   if (!isValidClientOperationId(operationId)) {
     return {
       operationId,
@@ -358,6 +394,11 @@ export async function queryAccessWriteStatus(operationId: string): Promise<Acces
     )
     .get(idempotencyKey) as ConfigAuditRow | undefined;
   if (!row) {
+    const inflight = readInFlight(operationId);
+    if (inflight) {
+      if (viewer && !canViewInFlightClaim(viewer, inflight)) return null;
+      return inFlightStatusView(inflight);
+    }
     return {
       operationId,
       outcome: "unknown",
@@ -365,6 +406,7 @@ export async function queryAccessWriteStatus(operationId: string): Promise<Acces
     };
   }
   const receipt = parseRacsReceiptFromSummary(parseStoredSummary(row.new_summary));
+  if (viewer && !canViewAccessWriteStatus(viewer, receipt, row.actor)) return null;
   const mapped = mapRowToOutcome(row, receipt);
   return { ...mapped, operationId };
 }
@@ -392,35 +434,14 @@ export function registerAccessWriteStatusRoutes(app: FastifyInstance): void {
           }
         });
       }
-      const idempotencyKey = racsIdempotencyKey(operationId);
-      let database: Database.Database;
-      try {
-        database = await getAuditDb();
-      } catch {
-        const body = await queryAccessWriteStatus(operationId);
-        return reply.send({ ok: true, data: body });
-      }
-      const row = database
-        .prepare(
-          `SELECT id, actor, request_id, new_summary, write_status, error_reason
-             FROM config_change_log
-            WHERE idempotency_key = ?
-            LIMIT 1`
-        )
-        .get(idempotencyKey) as ConfigAuditRow | undefined;
-      if (row) {
-        const receipt = parseRacsReceiptFromSummary(parseStoredSummary(row.new_summary));
-        if (!canViewAccessWriteStatus(actor, receipt, row.actor)) {
-          return reply.status(403).send({
-            ok: false,
-            error: {
-              code: "ACCESS_WRITE_STATUS_FORBIDDEN",
-              message: "仅原提交账号或所有者可核对本次保存结果。"
-            }
-          });
+      const data = await queryAccessWriteStatus(operationId, actor);
+      if (!data) return reply.status(403).send({
+        ok: false,
+        error: {
+          code: "ACCESS_WRITE_STATUS_FORBIDDEN",
+          message: "仅原提交账号或所有者可核对本次保存结果。"
         }
-      }
-      const data = await queryAccessWriteStatus(operationId);
+      });
       return reply.send({ ok: true, data });
     }
   );

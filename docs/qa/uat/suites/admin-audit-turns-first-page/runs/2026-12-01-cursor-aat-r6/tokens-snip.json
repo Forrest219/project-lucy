@@ -1,0 +1,276 @@
+{
+  "ok": true,
+  "data": {
+    "tokens": [
+      {
+        "hashPrefix": "sha256:8ccee2d00afb",
+        "tokenHint": null,
+        "label": "p0-demo",
+        "created": "2026-06-21",
+        "expires_at": null,
+        "device_name": null,
+        "agent": {
+          "id": "demo_agent",
+          "name": "Demo Agent",
+          "enabled": true,
+          "roles": [
+            "demo_readonly"
+          ]
+        },
+        "last_used": "2026-12-01T15:10:07.839Z",
+        "last_business_use": "2026-12-01T15:10:07.839Z",
+        "last_tool": "lucy_query",
+        "last_outcome": "ok",
+        "last_ip": "192.168.65.1",
+        "last_user_agent": "Cursor/3.32.24 (darwin arm64)",
+        "last_client": null,
+        "last_client_version": null,
+        "last_device_name_seen": null,
+        "distinct_ips_7d": 4,
+        "status": "available"
+      },
+      {
+        "hashPrefix": "sha256:0b11c7b0b3a5",
+        "tokenHint": "16c35c…b6d6",
+        "label": "temp-probe",
+        "created": "2026-11-24",
+        "expires_at": "2026-12-24 23:59:59.999000+00:00",
+        "device_name": null,
+        "agent": {
+          "id": "demo_agent",
+          "name": "Demo Agent",
+          "enabled": true,
+          "roles": [
+            "demo_readonly"
+          ]
+        },
+        "last_used": "2026-11-24T04:18:52.888Z",
+        "last_business_use": "2026-11-24T04:18:52.888Z",
+        "last_tool": "lucy_query",
+        "last_outcome": "ok",
+        "last_ip": "192.168.65.1",
+        "last_user_agent": "node",
+        "last_client": "p9",
+        "last_client_version": "1",
+        "last_device_name_seen": null,
+        "status": "available"
+      },
+      {
+        "hashPrefix": "sha256:2bc49aa3e467",
+        "tokenHint": null,
+        "label": "tk3",
+        "created": "2026-11-23",
+        "expires_at": null,
+        "device_name": null,
+        "agent": {
+          "id": "demo_agent",
+          "name": "Demo Agent",
+          "enabled": true,
+          "roles": [
+            "demo_readonly"
+          ]
+        },
+        "last_ip": null,
+        "last_user_agent": null,
+        "last_client": null,
+        "last_client_version": null,
+        "last_device_name_seen": null,
+        "status": "available"
+      },
+      {
+        "hashPrefix": "sha256:5cfeef87b078",
+        "tokenHint": "323d62…7277",
+        "label": "uat-cscp0133",
+        "created": "2026-11-30",
+        "expires_at": "2027-11-30T23:59:59.999Z",
+        "device_name": null,
+        "agent": {
+          "id": "demo_agent",
+          "name": "Demo Agent",
+          "enabled": true,
+          "roles": [
+            "demo_readonly"
+          ]
+        },
+        "last_used": "2026-11-30T14:31:34.778Z",
+        "last_business_use": "2026-11-30T14:31:34.778Z",
+        "last_tool": "lucy_catalog",
+        "last_outcome": "ok",
+        "last_ip": "192.168.65.1",
+        "last_user_agent": "node",
+        "last_client": null,
+        "last_client_version": null,
+        "last_device_name_seen": null,
+        "distinct_ips_7d": 1,
+        "status": "available"
+      },
+      {
+        "hashPrefix": "sha256:7684cf3dad0c",
+        "tokenHint": null,
+        "label": "uat-guard-1201",
+        "created": "2026-12-01",
+        "expires_at": null,
+        "device_name": null,
+        "agent": {
+          "id": "demo_agent",
+          "name": "Demo Agent",
+          "enabled": true,
+          "roles": [
+            "demo_readonly"
+          ]
+        },
+        "last_used": "2026-11-30T16:28:52.528Z",
+        "last_business_use": "2026-11-30T16:28:52.528Z",
+        "last_tool": "lucy_query",
+        "last_outcome": "ok",
+        "last_ip": "192.168.65.1",
+        "last_user_agent": "node",
+        "last_client": "p",
+        "last_client_version": "0",
+        "last_device_name_seen": null,
+        "distinct_ips_7d": 1,
+        "status": "available"
+      },
+      {
+        "hashPrefix": "sha256:1eddb38a15f1",
+        "tokenHint": "273c2f…2bb0",
+        "label": "aat-230925",
+        "created": "2026-12-01",
+        "expires_at": "2026-12-31T23:59:59.999Z",
+        "device_name": "aat-uat",
+        "agent": {
+          "id": "demo_agent",
+          "name": "Demo Agent",
+          "enabled": true,
+          "roles": [
+            "demo_readonly"
+          ]
+        },
+        "last_used": "2026-12-01T15:21:59.731Z",
+        "last_business_use": "2026-12-01T15:21:59.731Z",
+        "last_tool": "lucy_catalog",
+        "last_outcome": "ok",
+        "last_ip": "192.168.65.1",
+        "last_user_agent": "node",
+        "last_client": "aat-browser-uat",
+        "last_client_version": "1.0.0",
+        "last_device_name_seen": null,
+        "distinct_ips_7d": 1,
+        "status": "available"
+      },
+      {
+        "hashPrefix": "sha256:d0b8ba93ce07",
+        "tokenHint": null,
+        "label": "uat-guard-1201-control",
+        "created": "2026-12-01",
+        "expires_at": null,
+        "device_name": null,
+        "agent": {
+          "id": "uat_guard_control",
+          "name": "UAT Guard Control Agent",
+          "enabled": true,
+          "roles": [
+            "uat_role_meta_search"
+          ]
+        },
+        "last_used": "2026-11-30T16:28:13.401Z",
+        "last_business_use": "2026-11-30T16:28:13.401Z",
+        "last_tool": "dictionary_search",
+        "last_outcome": "denied",
+        "last_ip": "192.168.65.1",
+        "last_user_agent": "node",
+        "last_client": "uat-guard-probe",
+        "last_client_version": "0.1.0",
+        "last_device_name_seen": null,
+        "distinct_ips_7d": 1,
+        "status": "available"
+      },
+      {
+        "hashPrefix": "sha256:9164e7e3e542",
+        "tokenHint": null,
+        "label": "uat-guard-1201-fallback",
+        "created": "2026-12-01",
+        "expires_at": null,
+        "device_name": null,
+        "agent": {
+          "id": "uat_guard_fallback",
+          "name": "UAT Guard Fallback Agent",
+          "enabled": true,
+          "roles": [
+            "uat_role_empty"
+          ]
+        },
+        "last_used": "2026-11-30T16:28:11.872Z",
+        "last_tool": "notifications/initialized",
+        "last_outcome": "ok",
+        "last_ip": "192.168.65.1",
+        "last_user_agent": "node",
+        "last_client": "uat-guard-probe",
+        "last_client_version": "0.1.0",
+        "last_device_name_seen": null,
+        "distinct_ips_7d": 1,
+        "status": "available"
+      },
+      {
+        "hashPrefix": "sha256:493dadbc0292",
+        "tokenHint": null,
+        "label": "demo-ops",
+        "created": "2026-10-29",
+        "expires_at": null,
+        "device_name": null,
+        "agent": {
+          "id": "demo_ops",
+          "name": "演示运维问数",
+          "enabled": true,
+          "roles": [
+            "lucy_ops_reader"
+          ]
+        },
+        "last_ip": null,
+        "last_user_agent": null,
+        "last_client": null,
+        "last_client_version": null,
+        "last_device_name_seen": null,
+        "status": "available"
+      },
+      {
+        "hashPrefix": "sha256:fcfe2858886f",
+        "tokenHint": null,
+        "label": "tk2",
+        "created": "2026-11-23",
+        "expires_at": null,
+        "device_name": null,
+        "agent": {
+          "id": "demo_ops",
+          "name": "演示运维问数",
+          "enabled": true,
+          "roles": [
+            "lucy_ops_reader"
+          ]
+        },
+        "last_ip": null,
+        "last_user_agent": null,
+        "last_client": null,
+        "last_client_version": null,
+        "last_device_name_seen": null,
+        "status": "available"
+      },
+      {
+        "hashPrefix": "sha256:13476801f92c",
+        "tokenHint": null,
+        "label": "tk3",
+        "created": "2026-11-23",
+        "expires_at": null,
+        "device_name": null,
+        "agent": {
+          "id": "demo_ops",
+          "name": "演示运维问数",
+          "enabled": true,
+          "roles": [
+            "lucy_ops_reader"
+          ]
+        },
+        "last_ip": null,
+        "last_user_agent": null,
+        "last_client": null,
+     

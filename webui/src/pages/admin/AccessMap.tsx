@@ -273,6 +273,9 @@ export function AccessMap() {
         `/api/admin/access-map${queryString ? `?${queryString}` : ""}`
       ),
     retry: false,
+    // REQ-0154：同 queryKey 离开再进 60s 内不强制 refetch（暖进入亚秒级）；
+    // 筛选变化仍换 queryString → 新 key，行为不变。
+    staleTime: 60_000,
     // 持久筛选改 URL 时保留上一帧图，避免点 Agent／连接瞬间空白。
     placeholderData: (previous) => previous
   });
@@ -515,7 +518,7 @@ export function AccessMap() {
             id="access-map-agent-filter"
             className="pl-input w-40 notranslate"
             translate="no"
-            placeholder="写入 agent="
+            placeholder="输入 Agent 标识"
             aria-label="按 Agent 筛选行为轨迹"
             data-testid="access-map-agent-filter"
             value={agentMirror.value}
@@ -531,7 +534,7 @@ export function AccessMap() {
             id="access-map-connection-filter"
             className="pl-input w-40 notranslate"
             translate="no"
-            placeholder="写入 connection="
+            placeholder="输入连接标识"
             aria-label="按连接筛选"
             data-testid="access-map-connection-filter"
             value={connectionMirror.value}

@@ -240,6 +240,18 @@ describe("Skill ACL", () => {
     expect(names).not.toContain("draft-skill");
   });
 
+  it("coalesces concurrent filterAccessibleSkills for the same skills array + identity", async () => {
+    const skills = Object.freeze([publicSkill, matchingRoleSkill, restrictedSkill, deprecatedSkill, draftSkill]);
+    const [a, b, c] = await Promise.all([
+      filterAccessibleSkills(mockIdentity, skills),
+      filterAccessibleSkills(mockIdentity, skills),
+      filterAccessibleSkills(mockIdentity, skills),
+    ]);
+    expect(a).toBe(b);
+    expect(b).toBe(c);
+    expect(a.map((s) => s.name).sort()).toEqual(["analyst-skill", "public-skill"]);
+  });
+
   it("denies a legacy direct-allow agent with context_role_required (Spec §4.1)", async () => {
     await writeFile(
       path.join(projectRoot, "webui", "config", "access.yaml"),

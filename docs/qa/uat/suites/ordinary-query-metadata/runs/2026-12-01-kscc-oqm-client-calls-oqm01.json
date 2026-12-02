@@ -1,0 +1,30 @@
+[
+ {
+  "ts": "2026-12-01T05:43:32.524Z",
+  "method": "initialize",
+  "http": 200,
+  "sessionId": "6a10a941-3f48-42f1-b86f-2b92ff1cdf98",
+  "id": "init-admin-like"
+ },
+ {
+  "ts": "2026-12-01T05:43:32.914Z",
+  "method": "tools/list",
+  "http": 200,
+  "sessionId": "6a10a941-3f48-42f1-b86f-2b92ff1cdf98",
+  "id": "list-admin-like"
+ },
+ {
+  "ts": "2026-12-01T05:43:32.946Z",
+  "method": "initialize",
+  "http": 200,
+  "sessionId": "f1a7fcdd-546a-491e-abee-7dc10f97b76d",
+  "id": "init-row-scoped"
+ },
+ {
+  "ts": "2026-12-01T05:43:32.965Z",
+  "method": "tools/list",
+  "http": 200,
+  "sessionId": "f1a7fcdd-546a-491e-abee-7dc10f97b76d",
+  "id": "list-row-scoped"
+ }
+]

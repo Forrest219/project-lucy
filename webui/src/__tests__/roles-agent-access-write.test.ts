@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError, GATEWAY_UNAVAILABLE } from "../lib/apiClient";
 import {
   MSG_OBJECT_CHANGED,
+  MSG_ACCESS_WRITE_BUSY,
   MSG_PUBLISH_BUSY,
   MSG_SAVE_PENDING,
   RACS_STATUS_POLL_MAX_ATTEMPTS,
@@ -24,6 +25,24 @@ describe("classifyRolesAgentWriteError (P1-59 / 58-ERR)", () => {
     const classified = classifyRolesAgentWriteError(err);
     expect(classified.kind).toBe("publish_busy");
     expect(classified.userMessage).toBe(MSG_PUBLISH_BUSY);
+  });
+
+  it.each([
+    "ACCESS_WRITE_BUSY"
+  ] as const)("maps %s to access write busy copy", (code) => {
+    const classified = classifyRolesAgentWriteError(new ApiError({ code, message: "busy" }));
+    expect(classified.kind).toBe("publish_busy");
+    expect(classified.userMessage).toBe(MSG_ACCESS_WRITE_BUSY);
+  });
+
+  it("explains how to retry an edit that exceeds the preparation budget", () => {
+    expect(classifyRolesAgentWriteError(new ApiError({ code: "ACCESS_WRITE_PREPARATION_LIMIT", message: "busy" })))
+      .toMatchObject({ kind: "publish_busy", userMessage: "本次变更未能受理。请缩小单次变更或检查运行环境。" });
+  });
+
+  it("keeps an in-flight replay on the save status recovery path", () => {
+    expect(classifyRolesAgentWriteError(new ApiError({ code: "RACS_OPERATION_IN_PROGRESS", message: "pending" })))
+      .toMatchObject({ kind: "transport_uncertain", userMessage: MSG_SAVE_PENDING });
   });
 
   it("maps object version conflict to 配置已变化", () => {

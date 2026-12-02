@@ -53,12 +53,15 @@ export function RowPolicyTemplatePicker({
   value,
   onChange,
   disabled,
+  loading = false,
   id = "row-policy-template-picker"
 }: {
   templates: RowPolicyTemplateOption[];
   value?: string;
   onChange: (name: string | undefined) => void;
   disabled?: boolean;
+  /** When true, do not claim 「还没有可引用的行策略模板」 (REQ-0129 SC-07). */
+  loading?: boolean;
   id?: string;
 }) {
   const selected = templates.find((option) => option.name === value);
@@ -72,7 +75,7 @@ export function RowPolicyTemplatePicker({
         id={id}
         className="rounded border border-line bg-surface px-2 py-1 text-sm"
         value={value ?? ""}
-        disabled={disabled}
+        disabled={disabled || loading}
         onChange={(event) => onChange(event.target.value ? event.target.value : undefined)}
       >
         <option value="">（不引用模板，直接写条件）</option>
@@ -97,7 +100,12 @@ export function RowPolicyTemplatePicker({
           当前模板不可绑定到这张表：{selectedReason}
         </p>
       ) : null}
-      {templates.length === 0 ? (
+      {loading ? (
+        <p className="text-xs text-fg-muted" role="status" data-testid="row-policy-template-picker-loading">
+          正在加载行策略模板…
+        </p>
+      ) : null}
+      {!loading && templates.length === 0 ? (
         <p className="text-xs text-fg-muted" data-testid="row-policy-template-picker-empty">
           还没有可引用的行策略模板。
         </p>

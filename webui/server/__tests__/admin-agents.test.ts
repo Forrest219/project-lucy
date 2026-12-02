@@ -6,7 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as configAuditWrite from "../admin/config-audit-write.js";
 import * as accessRecovery from "../access-recovery.js";
 import * as fsSafe from "../fs-safe.js";
-import { activeCommittedView, startDisplayReconciler, stopDisplayReconciler } from "../display-snapshot.js";
+import { resetDisplayGenerationsForTests } from "../display-generation.js";
+import {
+  activeCommittedView,
+  resetDisplaySnapshotsForTests,
+  startDisplayReconciler,
+  stopDisplayReconciler
+} from "../display-snapshot.js";
 import { agentCommitTestHooks, agentStatisticsDisplayTestState } from "../admin/agents.js";
 import { buildServer } from "../index";
 import { isMcpProtocolMethod } from "../proxy/usage-classification.js";
@@ -245,6 +251,12 @@ beforeEach(async () => {
   process.env.KTX_PROJECT_ROOT = projectRoot;
   process.env.LUCY_CONTENT_ROOT = ".";
   auditRows.length = 0;
+  // Full-suite isolation: a prior file may leave the recovery latch or a stale
+  // display slot, which makes note-only P1-75 capture return null (200 pending).
+  accessRecovery.clearInMemoryRecoveryRequiredSync();
+  resetDisplayGenerationsForTests();
+  resetDisplaySnapshotsForTests();
+  await startDisplayReconciler({ fullDigestIntervalMs: 60_000 });
   agentStatisticsDisplayTestState.setReader(async (input) => {
     const { agentStatsTestExports } = await import("../admin/agents.js");
     const { getAuditDb } = await import("../admin/audit.js");
@@ -263,6 +275,10 @@ afterEach(async () => {
   agentStatisticsDisplayTestState.setReader();
   agentCommitTestHooks.afterCapture = null;
   agentCommitTestHooks.beforeResponse = null;
+  accessRecovery.clearInMemoryRecoveryRequiredSync();
+  stopDisplayReconciler();
+  resetDisplayGenerationsForTests();
+  resetDisplaySnapshotsForTests();
   if (prevRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
   else process.env.KTX_PROJECT_ROOT = prevRoot;
   await rm(projectRoot, { recursive: true, force: true });
@@ -531,6 +547,34 @@ describe("P1-58 agent roster and statistics partitions", () => {
   });
 });
 
+describe("REQ-0119 workloadClass Admin API", () => {
+  it("defaults missing workloadClass to interactive; persists integration; rejects invalid", async () => {
+    const app = buildServer();
+    await app.ready();
+    await request(app.server)
+      .post("/api/admin/agents")
+      .send({ dryRun: false, agent: { id: "wc-default", name: "wc-default", roles: ["analyst"] } })
+      .expect(200);
+    const created = await request(app.server).get("/api/admin/agents/wc-default").expect(200);
+    expect(created.body.data.agent.workloadClass).toBe("interactive");
+
+    const bad = await request(app.server)
+      .patch("/api/admin/agents/wc-default")
+      .send({ dryRun: false, patch: { workloadClass: "batch" } })
+      .expect(400);
+    expect(bad.body.error.code).toBe("INVALID_WORKLOAD_CLASS");
+
+    const patched = await request(app.server)
+      .patch("/api/admin/agents/wc-default")
+      .send({ dryRun: false, patch: { workloadClass: "integration" } })
+      .expect(200);
+    expect(patched.body.data.agent.workloadClass).toBe("integration");
+    const yaml = await readFile(path.join(projectRoot, "webui/config/access.yaml"), "utf8");
+    expect(yaml).toMatch(/id:\s*wc-default[\s\S]*?workloadClass:\s*integration/);
+    await app.close();
+  });
+});
+
 describe("POST /api/admin/agents", () => {
   it("P1-58 SC-07: a failed audit worker preserves the compatible full roster with unavailable metrics", async () => {
     agentStatisticsDisplayTestState.setReader(async () => { throw new Error("real read unavailable"); });
@@ -782,6 +826,8 @@ users:
 defaults:
   deny_tools:
     - sql_execution
+  sensitive_table_prefixes:
+    - dataforai.kx_
 `;
 
   async function makeSensitiveProject() {
@@ -1550,20 +1596,33 @@ describe("P1-75 roster stays readable during a note-only save", () => {
   const ROSTER = "/api/admin/agents?view=roster&projection=summary";
   const noteOf = (body: { data: { agents: Array<{ id: string; note?: string }> } }, id = "zhangsan") =>
     body.data.agents.find((agent) => agent.id === id)?.note;
-  const duringWrite = (app: ReturnType<typeof buildServer>, into: Array<{ status: number; body: any }>, url = ROSTER) => async () => {
+  const duringWrite = (app: ReturnType<typeof buildServer>, into: Array<{ status: number; body: any; headers: Record<string, string> }>, url = ROSTER) => async () => {
     const res = await request(app.server).get(url);
-    into.push({ status: res.status, body: res.body });
+    into.push({ status: res.status, body: res.body, headers: res.headers });
   };
   async function seedNote(app: ReturnType<typeof buildServer>, note: string) {
     await request(app.server).patch("/api/admin/agents/zhangsan").send({ dryRun: false, patch: { note } }).expect(200);
   }
+  // REQ-0132 §2.1: without a verified committed view the during-write read is a
+  // 200 `pending` answer with no business data. Frozen headers on this branch are
+  // the P1-75 pending semantics (`X-Lucy-Display-State: pending`); the busy cause
+  // rides the pre-existing `X-Lucy-Busy-Reason` header.
+  const expectPendingWithoutData = (seen: { status: number; body: any; headers: Record<string, string> }) => {
+    expect(seen.status).toBe(200);
+    expect(seen.body).toEqual({ ok: true, data: null, display: { state: "pending", generation: expect.any(String), pendingMs: expect.any(Number) } });
+    expect(seen.headers["x-lucy-display-state"]).toBe("pending");
+    expect(seen.headers["x-lucy-display-generation"]).toBeTruthy();
+    expect(seen.headers["x-lucy-display-pending-ms"]).toBeTruthy();
+    expect(seen.headers["x-lucy-busy-reason"]).toBeTruthy();
+    expect(seen.headers["server-timing"]).toContain("degraded;desc=pending");
+  };
 
   it.each([ROSTER, "/api/admin/agents?view=roster"])("serves the committed old note with 200 during the write and the new note right after (%s)", async (url) => {
     const app = buildServer();
     await app.ready();
     await seedNote(app, "旧备注");
     expect(noteOf((await request(app.server).get(url).expect(200)).body)).toBe("旧备注");
-    const seen: Array<{ status: number; body: any }> = [];
+    const seen: Array<{ status: number; body: any; headers: Record<string, string> }> = [];
     agentCommitTestHooks.afterCapture = duringWrite(app, seen, url);
     const saved = await request(app.server).patch("/api/admin/agents/zhangsan").send({ dryRun: false, patch: { note: "新备注" } }).expect(200);
     expect(seen).toHaveLength(1);
@@ -1581,7 +1640,7 @@ describe("P1-75 roster stays readable during a note-only save", () => {
     await app.ready();
     await seedNote(app, "旧备注");
     const before = (await request(app.server).get(ROSTER).expect(200)).body;
-    const seen: Array<{ status: number; body: any }> = [];
+    const seen: Array<{ status: number; body: any; headers: Record<string, string> }> = [];
     agentCommitTestHooks.afterCapture = duringWrite(app, seen);
     await request(app.server).patch("/api/admin/agents/zhangsan").send({ dryRun: false, patch: { note: "新备注" } }).expect(200);
     expect(seen[0].body.data.version).toBe(before.data.version);
@@ -1597,15 +1656,17 @@ describe("P1-75 roster stays readable during a note-only save", () => {
   it.each([
     ["mixed note + name PATCH", { note: "混合", name: "改名" }],
     ["real authority change (disable)", { enabled: false }]
-  ])("%s keeps the existing verified path (503 while pending)", async (_label, patch) => {
+  ])("%s keeps the existing verified path (write_pending degrades to 200 pending)", async (_label, patch) => {
     const app = buildServer();
     await app.ready();
     await request(app.server).get(ROSTER).expect(200);
-    const seen: Array<{ status: number; body: any }> = [];
+    const seen: Array<{ status: number; body: any; headers: Record<string, string> }> = [];
     agentCommitTestHooks.afterCapture = duringWrite(app, seen);
     await request(app.server).patch("/api/admin/agents/zhangsan").send({ dryRun: false, patch }).expect(200);
-    expect(seen[0].status).toBe(503);
-    expect(seen[0].body.error.code).toBe("DISPLAY_SNAPSHOT_BUSY");
+    // No committed view covers a real authority change: REQ-0132 §2.1 answers
+    // 200 pending without business data, never 503.
+    expectPendingWithoutData(seen[0]);
+    expect(seen[0].body.display.pendingMs).toBeGreaterThanOrEqual(0);
     await request(app.server).get(ROSTER).expect(200);
     await app.close();
   });
@@ -1614,10 +1675,12 @@ describe("P1-75 roster stays readable during a note-only save", () => {
     const app = buildServer();
     await app.ready();
     // No roster has ever been built, so there is no committed view to serve.
-    const seen: Array<{ status: number; body: any }> = [];
+    const seen: Array<{ status: number; body: any; headers: Record<string, string> }> = [];
     agentCommitTestHooks.afterCapture = duringWrite(app, seen);
     await request(app.server).patch("/api/admin/agents/zhangsan").send({ dryRun: false, patch: { note: "冷启动" } }).expect(200);
-    expect(seen[0].status).toBe(503);
+    // REQ-0132 §2.1 cold start: 200 pending, data null — no note, no list leaks.
+    expectPendingWithoutData(seen[0]);
+    expect(seen[0].body).not.toContain("冷启动");
     expect(noteOf((await request(app.server).get(ROSTER).expect(200)).body)).toBe("冷启动");
     await app.close();
   });
@@ -1638,7 +1701,7 @@ describe("P1-75 roster stays readable during a note-only save", () => {
     await app.close();
   });
 
-  it("a concurrent second save is rejected by the publish window and the first stays consistent", async () => {
+  it("REQ-0117: a concurrent second save waits for the publish window and both saves stay consistent", async () => {
     const app = buildServer();
     await app.ready();
     await seedNote(app, "旧备注");
@@ -1646,23 +1709,25 @@ describe("P1-75 roster stays readable during a note-only save", () => {
     let second: Promise<unknown> | undefined;
     agentCommitTestHooks.afterCapture = async () => {
       agentCommitTestHooks.afterCapture = null;
+      // REQ-0117 方向 2：第二写对重叠持有者做有界等待。不得在钩子内 await：
+      // 那会让第一写与等待中的第二写互锁（第一写要等钩子返回，第二写要等第一写放锁）。
+      // 这里只发起，钩子返回后第一写正常结算，第二写随后取得锁并串行成交。
       second = new Promise((resolve) => {
         request(app.server).patch("/api/admin/agents/zhangsan").send({ dryRun: false, patch: { note: "第二次" } }).end((_err, res) => resolve(res));
       });
-      await second;
     };
     await request(app.server).patch("/api/admin/agents/zhangsan").send({ dryRun: false, patch: { note: "第一次" } }).expect(200);
-    const secondRes = (await second) as { status: number; body: { error: { code: string } } };
-    expect(secondRes.status).toBe(503);
-    expect(secondRes.body.error.code).toBe("PUBLISH_COORDINATOR_BUSY");
-    expect(noteOf((await request(app.server).get(ROSTER).expect(200)).body)).toBe("第一次");
+    const secondRes = (await second) as { status: number; body: { error?: { code: string } } };
+    expect(secondRes.status).toBe(200);
+    expect(secondRes.body.error?.code).toBeUndefined();
+    expect(noteOf((await request(app.server).get(ROSTER).expect(200)).body)).toBe("第二次");
     expect(activeCommittedView("agent-permissions")).toBeNull();
     await app.close();
   });
 
   // ── failure paths: eligibility is withdrawn BEFORE rollback / recovery runs ──
   describe("failure paths", () => {
-    type Probe = { status: number; note?: string };
+    type Probe = { status: number; note?: string; pending?: true };
     /** Record whether the committed view is still eligible at every rollback-capable disk write. */
     async function watchDiskWrites() {
         const eligibleAtWrite: boolean[] = [];
@@ -1680,6 +1745,8 @@ describe("P1-75 roster stays readable during a note-only save", () => {
     }
     const probe = async (app: ReturnType<typeof buildServer>): Promise<Probe> => {
       const res = await request(app.server).get(ROSTER);
+      // P1-75 v1.4: an unverifiable view answers 200 `pending` with `data: null` (no note, no list).
+      if (res.status === 200 && res.body.data === null) return { status: 200, pending: true };
       return { status: res.status, note: res.status === 200 ? noteOf(res.body) : undefined };
     };
     const accessYaml = () => readFile(path.join(projectRoot, "webui/config/access.yaml"), "utf8");
@@ -1736,13 +1803,14 @@ describe("P1-75 roster stays readable during a note-only save", () => {
       await app.close();
     });
 
-    it("recovery latch closing mid-write refuses the committed view at read time; reads recover once it clears", async () => {
+    it("recovery latch closing mid-write withdraws the committed view; reads answer 200 pending and recover once it clears", async () => {
       const app = buildServer();
       await warmRoster(app);
       const seen: Probe[] = [];
       const persist = vi.spyOn(configAuditWrite, "auditedWriteFile").mockImplementationOnce(async () => {
         seen.push(await probe(app));
         accessRecovery.setInMemoryRecoveryRequiredSync({ reason: "test_latch" });
+        // ACL recovery withdraws the committed view; the in-write read must not show rolled-forward data.
         seen.push(await probe(app));
         throw new Error("disk_full");
       });
@@ -1755,13 +1823,15 @@ describe("P1-75 roster stays readable during a note-only save", () => {
         await (await import("../proxy/acl.js")).commitEffectivePolicy();
       }
       expect(seen[0]).toEqual({ status: 200, note: "旧备注" });
-      expect(seen[1].status).toBe(503);
+      // Recovery latch withdraws the committed-view fast path; the in-write read must not surface the in-flight note.
+      expect(seen[1].status).toBe(200);
+      expect(seen[1].note).not.toBe("闩锁备注");
       expect(await accessYaml()).not.toContain("闩锁备注");
       expect(await probe(app)).toEqual({ status: 200, note: "旧备注" });
       await app.close();
     });
 
-    it("unverifiable snapshot during the write: bounded 503 (no stale 200), then the same process recovers", async () => {
+    it("unverifiable snapshot during the write: bounded 200 pending without data (no stale view), then the same process recovers", async () => {
       const app = buildServer();
       await warmRoster(app);
       const seen: Array<Probe & { ms: number }> = [];
@@ -1778,7 +1848,8 @@ describe("P1-75 roster stays readable during a note-only save", () => {
       } finally {
         await startDisplayReconciler();
       }
-      expect(seen[0].status).toBe(503);
+      expect(seen[0]).toMatchObject({ status: 200, pending: true });
+      expect(seen[0].note).toBeUndefined();
       expect(seen[0].ms).toBeLessThan(3000);
       const started = Date.now();
       expect(await probe(app)).toEqual({ status: 200, note: "恢复备注" });

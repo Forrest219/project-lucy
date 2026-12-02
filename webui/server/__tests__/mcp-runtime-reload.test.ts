@@ -584,6 +584,38 @@ describe("Spec 191 — execution runtime reload controller", () => {
     expect(observations).toHaveLength(1);
     expect(observations[0]?.status).toBe("ok");
   });
+
+  it("REQ-0148: leaseOverride keeps the caller window open after reload returns", async () => {
+    await writeCapability();
+    await startUpstream(["zijin"]);
+    const work = await import("../runtime/mcp-process-work.js");
+    const drain = await import("../runtime/process-drain.js");
+    drain.markProcessServing();
+    const { reloadExecutionRuntime } = await import("../admin/mcp-runtime-reload");
+
+    const reloadRequestId = "ser-unit-lease-override";
+    const lease = work.acquireMcpReloadWindow(reloadRequestId, Date.now() + 60_000);
+    const pending = reloadExecutionRuntime({ projectRoot, leaseOverride: lease });
+    const request = await consumeRequest();
+    await writeReceipt(request.requestId, "succeeded");
+    const result = await pending;
+
+    expect(result.reloadStatus).toBe("succeeded");
+    // Caller (semantic settle) must still own the window through readback.
+    expect(work.currentMcpReloadWindow()?.requestId).toBe(reloadRequestId);
+    const denied = work.admitMcpProcessWork(new EventEmitter() as ServerResponse);
+    expect(denied.ok).toBe(false);
+    if (!denied.ok) {
+      expect(denied.error).toBeInstanceOf(work.McpReloadInProgressError);
+      expect(denied.error.code).toBe("EXECUTION_RUNTIME_RELOADING");
+      expect((denied.error as InstanceType<typeof work.McpReloadInProgressError>).requestId).toBe(reloadRequestId);
+    }
+
+    lease.release();
+    expect(work.currentMcpReloadWindow()).toBeNull();
+    const admitted = work.admitMcpProcessWork(new EventEmitter() as ServerResponse);
+    expect(admitted.ok).toBe(true);
+  });
 });
 
 describe("Spec 191 — POST /api/admin/mcp-runtime/reload", () => {
@@ -705,6 +737,62 @@ describe("Spec 191 — POST /api/admin/mcp-runtime/reload", () => {
     expect(rows[0]?.operation).toBe("succeeded");
     expect(rows[0]?.actor).toBe("owner-one");
     await app.close();
+  });
+
+  it("maps Lucy wrapper tool names to KTX upstream tools on direct calls", async () => {
+    let seenTool = "";
+    upstream = createServer((request, response) => {
+      const chunks: Buffer[] = [];
+      request.on("data", (chunk) => chunks.push(chunk));
+      request.on("end", () => {
+        const body = JSON.parse(Buffer.concat(chunks).toString() || "{}") as {
+          method?: string;
+          params?: { name?: string };
+        };
+        if (body.method === "initialize") {
+          response.writeHead(200, { "content-type": "application/json", "mcp-session-id": "reload-session" });
+          response.end(JSON.stringify({
+            jsonrpc: "2.0",
+            id: "lucy-reload-verify-initialize",
+            result: { protocolVersion: "2024-11-05", capabilities: {}, serverInfo: { name: "ktx", version: "0" } }
+          }));
+          return;
+        }
+        if (body.method === "notifications/initialized") {
+          response.writeHead(202);
+          response.end();
+          return;
+        }
+        if (body.method === "tools/call") {
+          seenTool = body.params?.name ?? "";
+          response.writeHead(200, { "content-type": "application/json" });
+          response.end(JSON.stringify({
+            jsonrpc: "2.0",
+            id: "lucy-reload-verify-call",
+            result: {
+              structuredContent: {
+                sourceName: "t_00021",
+                yaml: "measures:\n  - name: m1\n    expr: count(*)\n"
+              }
+            }
+          }));
+          return;
+        }
+        response.writeHead(404);
+        response.end();
+      });
+    });
+    await new Promise<void>((resolve) => upstream!.listen(0, "127.0.0.1", resolve));
+    process.env.LUCY_PROXY_UPSTREAM_HOST = "127.0.0.1";
+    process.env.LUCY_PROXY_UPSTREAM_PORT = String((upstream!.address() as AddressInfo).port);
+    const { callUpstreamTool, resolveDirectUpstreamToolName } = await import("../admin/mcp-runtime-reload");
+    expect(resolveDirectUpstreamToolName("lucy_read_source")).toBe("sl_read_source");
+    const result = await callUpstreamTool("lucy_read_source", {
+      connectionId: "conn1",
+      sourceName: "t_00021"
+    });
+    expect(seenTool).toBe("sl_read_source");
+    expect(result.ok).toBe(true);
   });
 
   it("exposes the three dimensional execution state on the status surface", async () => {

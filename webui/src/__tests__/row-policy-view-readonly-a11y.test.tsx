@@ -175,6 +175,22 @@ beforeEach(() => {
       if (url.startsWith("/api/admin/row-policy/views/table")) {
         return new Response(JSON.stringify({ ok: true, data: DETAIL }));
       }
+      // REQ-0145：筛选选项拆到独立小接口（不编译行授予），仍是只读 GET。
+      if (url.startsWith("/api/admin/row-policy/views/filter-options")) {
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            data: {
+              snapshot: SNAPSHOT,
+              state: "ok",
+              status: "ok",
+              connections: ["warehouse"],
+              schemaOptions: [{ connectionId: "warehouse", schema: "fin" }],
+              failures: []
+            }
+          })
+        );
+      }
       return new Response(JSON.stringify({ ok: false, error: { code: "NOT_FOUND", message: url } }), {
         status: 404
       });
@@ -203,11 +219,12 @@ describe("RTV-07 只读：页面没有写入口", () => {
     expect(methods.length).toBeGreaterThan(0);
     for (const method of methods) expect(method).toBe("GET");
 
-    // ② 请求 URL 只落在两个只读读接口上。
+    // ② 请求 URL 只落在三个只读读接口上（filter-options 是 REQ-0145 拆出的小接口）。
     for (const url of fetchUrls()) {
       expect(
         url.startsWith("/api/admin/row-policy/views/tables") ||
-          url.startsWith("/api/admin/row-policy/views/table?")
+          url.startsWith("/api/admin/row-policy/views/table?") ||
+          url.startsWith("/api/admin/row-policy/views/filter-options")
       ).toBe(true);
     }
 

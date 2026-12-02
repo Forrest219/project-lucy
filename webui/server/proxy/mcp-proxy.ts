@@ -2,7 +2,23 @@ import { createHash, randomUUID } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import { createServer, request as httpRequest, type ClientRequest, type IncomingMessage, type ServerResponse } from "node:http";
 import { admitMcpProcessWork, mcpReloadAdmissionError, onMcpWorkSettled, trackMcpResponseCommit, trackMcpUpstreamWork } from "../runtime/mcp-process-work.js";
-import { getMcpExecutionCapacity, resolveCapacityLimits } from "../runtime/mcp-execution-capacity.js";
+import {
+  getMcpExecutionCapacity,
+  getMcpMetaExecutionCapacity,
+  resolveBorrowMax,
+  resolveCapacityLimits,
+  resolveMetaCapacityLimits
+} from "../runtime/mcp-execution-capacity.js";
+import {
+  getUpstreamBodyBudget,
+  resolveUpstreamBodyCaps,
+  UpstreamBodyLimitError
+} from "./upstream-body-limit.js";
+import {
+  integrationQuestionBudgetExemptEnabled,
+  resolveWorkloadClass
+} from "../runtime/workload-class.js";
+import { getMcpAgentUsageTracker } from "../runtime/mcp-agent-usage.js";
 import { markUpstreamToolCallResponded } from "../runtime/upstream-liveness.js";
 import { getProcessLifecyclePhase, SERVICE_DRAINING, SERVICE_DRAINING_MESSAGE } from "../runtime/process-drain.js";
 import path from "node:path";
@@ -12,10 +28,13 @@ import {
   AUTHORIZATION_REVOKED_DETAIL,
   AuthorizationRevokedError,
   beginGuardedRequest,
+  bindMcpAuthorizationRefs,
   currentAuthorizationSequence,
   currentBarrierHandle,
+  policyScopeUnverifiedBody,
   runWithBarrier
 } from "./authorization-barrier.js";
+import { advanceChannelProgress, setChannelDemand } from "../runtime/authorization-write-liveness.js";
 import { assertSkillsPassthroughPolicy, skillsPassthroughRequested } from "../auth/deployment-mode.js";
 import { ReleaseLedger, type ReleaseOperationContext } from "../security/ledger.js";
 import { beginGatedResponse, type ResponseCommitConfig } from "../security/response-commit.js";
@@ -37,7 +56,9 @@ import {
 import { extractRequestClientMeta, resolveClientIdentity, resolveClientIpEvidence } from "./request-client-meta.js";
 import { ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, type AccessLogSourceRecord } from "./audit.js";
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
-import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, effectivePermissions, getPolicyRuntimeStatus, extractTables, extractSourceRefs, formatIdentityCompilerReason, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type SourceRef } from "./acl.js";
+import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type SourceRef } from "./acl.js";
+import { isUnscopedMetadataDenial, UNSCOPED_METADATA_GATE_TOOLS } from "./unscoped-metadata-denial.js";
+import { cachedLucyCatalog } from "./catalog-cache.js";
 import {
   redactQuestionText,
   summarizeArgsForAudit,
@@ -64,6 +85,9 @@ import { matchedActivePublishWriteStages } from "../publish-coordinator.js";
 import { isControlPlaneTool } from "../ops/control-plane.js";
 import { invokeOpsTool, opsToolDescriptors } from "../ops/ops-tools.js";
 import { listSources } from "../semantic-layer.js";
+import { detectStandaloneOverlayConflicts } from "../semantic-overlay-lifecycle.js";
+import { SEMANTIC_EXECUTION_STALE_MESSAGE, SEMANTIC_EXECUTION_STALE_REASON } from "../semantic-execution-settle.js";
+import { readCatalogYaml } from "../catalog-yaml-cache.js";
 import { caliberBindingsPath, loadContentPaths } from "../paths.js";
 import {
   firstConnectionIdFromArgs,
@@ -133,6 +157,8 @@ import {
   QUESTION_BUDGET_MAX_BUSY_MS,
   QUESTION_BUDGET_MAX_CALLS,
   QUESTION_BUDGET_MAX_WALL_MS,
+  questionBudgetMaxBusyMs,
+  questionBudgetMaxInflight,
   questionBudgetWallMode,
   installBudgetPersistence,
   type BudgetPersistence,
@@ -146,10 +172,13 @@ import {
   TRUNCATION_REPAIR_HINT,
   type RepairTargetEvidence,
   isBudgetUnavailable,
+  applyBudgetAutoEscape,
+  budgetAutoEscapeEnabled,
   type BudgetSnapshot,
   type BudgetTicket,
   type BudgetState,
   type ContinuationMode,
+  type BudgetAutoEscapeRound,
 } from "./question-experience.js";
 import { bindQuestionBudgetSettlement } from "./question-budget-lifecycle.js";
 import { applyLucyCallGuard, countWithoutSourceBeforeAcl, loadAmbiguityCatalogFromDir, loadPublishedAmbiguityCatalog, queryGuardrailsEnabled } from "./query-guardrails.js";
@@ -208,6 +237,7 @@ import {
   type SourceIdentity,
 } from "./source-ambiguity-gate.js";
 import { SOURCE_COUNT_CAP, toSelectionDisclosure, type SourceSelectionDisclosure } from "./source-selection-tolerance.js";
+import { notePublicEntryHeavyWork } from "../public-entry-surface.js";
 
 export { registerPublishedVersion };
 export {
@@ -231,26 +261,27 @@ const LUCY_SKILLS_PORT = Number(process.env.LUCY_PROXY_LUCY_SKILLS_PORT ?? 7881)
 // passthrough stays disabled unless explicitly enabled for local development
 // (`LUCY_DEPLOYMENT_MODE=development`); customer mode refuses to start with it on.
 const MAX_BODY_BYTES = Number(process.env.LUCY_PROXY_MAX_BODY_BYTES ?? 1_048_576);
-const UPSTREAM_TIMEOUT_MS = Number(process.env.LUCY_PROXY_UPSTREAM_TIMEOUT_MS ?? 30_000);
+/** REQ-0122 D3：socket 空闲超时默认 90s（原 30s）。 */
+const UPSTREAM_TIMEOUT_MS = Number(process.env.LUCY_PROXY_UPSTREAM_TIMEOUT_MS ?? 90_000);
 /**
- * P1-82：单次上游调用的总时长硬上限。`UPSTREAM_TIMEOUT_MS` 只是 socket 空闲超时，上游持续滴水或事件循环被占时
- * 可能远超它；容量名额要等上游真实结束才释放，没有这条硬上限，几条死查询就能占满连接／全局名额。
- * 默认 90 秒，低于问数预算的绝对执行时限（120 秒），后者保留为预算记账边界。
+ * P1-82／REQ-0122 D3：单次上游调用总时长硬上限。
+ * 默认 120s，与 `QUESTION_BUDGET_ABS_EXEC_MS` 对齐（原 90s）。
  */
-/** P1-82：客户端中途离开后，名额在上游 close 之后额外保留的时长（取消未获数据库确认）。0 = 不保留。 */
+/** P1-82／REQ-0122 D5：取消未确认名额冻结默认 5s（原 30s）。0 = 不保留。 */
 const CANCEL_UNCONFIRMED_HOLD_MS = (() => {
   const raw = process.env.LUCY_MCP_CANCEL_HOLD_MS;
   const parsed = raw === undefined ? NaN : Number(raw);
-  return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : 30_000;
+  return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : 5_000;
 })();
 const UPSTREAM_HARD_DEADLINE_MS = (() => {
   const parsed = Number(process.env.LUCY_PROXY_UPSTREAM_HARD_DEADLINE_MS);
-  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 90_000;
+  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 120_000;
 })();
 const QUERY_KEY_RE = /^(?:sql|query)$/i;
 const LUCY_QUERY_DEFAULT_LIMIT = Number(process.env.LUCY_QUERY_DEFAULT_LIMIT ?? 100);
 const LUCY_QUERY_MAX_LIMIT = Number(process.env.LUCY_QUERY_MAX_LIMIT ?? 1000);
-const LUCY_QUERY_MAX_INFLIGHT = Number(process.env.LUCY_QUERY_MAX_INFLIGHT ?? 4);
+/** 与容量层 token 默认对齐（REQ-0122 D2＝8）；`resolveCapacityLimits` 仍以 env 为准。 */
+const LUCY_QUERY_MAX_INFLIGHT = Number(process.env.LUCY_QUERY_MAX_INFLIGHT ?? 8);
 const UPSTREAM_PROTOCOL_VERSION = process.env.LUCY_PROXY_UPSTREAM_PROTOCOL_VERSION ?? "2024-11-05";
 const UPSTREAM_HANDSHAKE_CLIENT_VERSION = "1.0";
 
@@ -338,6 +369,15 @@ async function withUpstreamSpan<T extends IncomingMessage | string | undefined>(
   }
 }
 
+/**
+ * G1-02：客户端 `initialize` 上游握手并发上限。
+ * target-3m＋2C/2Gi 下 20 路同发若无上限会把 KTX 握手打到事件循环饿死（实测 P50~1s）；
+ * 限额排队后两波完成，P50 可回到 ≤200ms 历史暖态门槛。不合并会话（每客户端仍需独立 Mcp-Session-Id）。
+ */
+export const UPSTREAM_INITIALIZE_MAX_CONCURRENT = 20;
+/** 同发 initialize 放行间隔，避免 20 路瞬时打满 2C 事件循环（G1-02）。 */
+export const UPSTREAM_INITIALIZE_ADMIT_GAP_MS = 5;
+
 function forwardToKtx(
   method: string,
   url: string,
@@ -347,6 +387,37 @@ function forwardToKtx(
   onRequest?: (request: ClientRequest) => void
 ): Promise<IncomingMessage> {
   return forwardToUpstream({ host: KTX_HOST, port: KTX_PORT }, method, url, incomingHeaders, body, "KTX", sessionId, onRequest);
+}
+let upstreamInitializeActive = 0;
+let upstreamInitializeLastAdmitMonoMs = 0;
+const upstreamInitializeWaiters: Array<() => void> = [];
+export function upstreamInitializeActiveCount(): number {
+  return upstreamInitializeActive;
+}
+async function withUpstreamInitializeSlot<T>(fn: () => Promise<T>): Promise<T> {
+  for (;;) {
+    while (upstreamInitializeActive >= UPSTREAM_INITIALIZE_MAX_CONCURRENT) {
+      await new Promise<void>((resolve) => {
+        upstreamInitializeWaiters.push(resolve);
+      });
+    }
+    const now = questionBudget.monoNow();
+    const gap = UPSTREAM_INITIALIZE_ADMIT_GAP_MS - (now - upstreamInitializeLastAdmitMonoMs);
+    if (gap > 0) {
+      await new Promise<void>((resolve) => setTimeout(resolve, gap));
+      continue;
+    }
+    upstreamInitializeLastAdmitMonoMs = questionBudget.monoNow();
+    break;
+  }
+  upstreamInitializeActive += 1;
+  try {
+    return await fn();
+  } finally {
+    upstreamInitializeActive -= 1;
+    const next = upstreamInitializeWaiters.shift();
+    if (next) next();
+  }
 }
 
 function forwardToUpstream(
@@ -360,6 +431,8 @@ function forwardToUpstream(
   onRequest?: (request: ClientRequest) => void
 ): Promise<IncomingMessage> {
   return new Promise((resolve, reject) => {
+    // P1-84 SC-07：公开快路径若发起 MCP 上游调用，计数即非 0（无白名单例外）。
+    notePublicEntryHeavyWork("mcpUpstreamAttempts");
     // T04-3: no upstream call is started for a request a narrowing already covers.
     const barrier = currentBarrierHandle();
     if (barrier && !barrier.isCurrent()) {
@@ -440,14 +513,37 @@ function resolveOutboundSession(identity: Identity, headers: IncomingMessage["he
   return upstreamSessionKeepaliveEnabled() ? getUpstreamSession(owner) : undefined;
 }
 
-function readUpstreamBody(upstream: IncomingMessage): Promise<string> {
-  return (async () => {
-    const chunks: Buffer[] = [];
-    for await (const chunk of upstream as AsyncIterable<Buffer>) {
-      chunks.push(chunk);
-    }
-    return Buffer.concat(chunks).toString();
-  })();
+function toolBucketForSc06(toolName: string | undefined): "heavy" | "meta" | "other" {
+  if (toolName === "lucy_read_source" || toolName === "sl_read_source") return "meta";
+  if (
+    toolName === "lucy_query" ||
+    toolName === "sl_query" ||
+    toolName === "lucy_certified_route" ||
+    toolName === "lucy_report_template"
+  ) {
+    return "heavy";
+  }
+  return "other";
+}
+
+/** REQ-0119 SC-06：所有上游响应体读取走字节闸（替换无界整包缓冲）。 */
+function readUpstreamBody(
+  upstream: IncomingMessage,
+  opts: { toolName?: string; agentId?: string; workloadClass?: "interactive" | "integration" } = {}
+): Promise<string> {
+  const toolBucket = toolBucketForSc06(opts.toolName);
+  return getUpstreamBodyBudget()
+    .readLimited(upstream, { toolBucket })
+    .catch((err: unknown) => {
+      if (err instanceof UpstreamBodyLimitError && opts.agentId) {
+        getMcpAgentUsageTracker().noteSc06Trip(
+          opts.agentId,
+          toolBucket,
+          opts.workloadClass === "integration" ? "integration" : "interactive"
+        );
+      }
+      throw err;
+    });
 }
 
 /**
@@ -562,7 +658,8 @@ async function forwardToKtxWithSession(
   url: string,
   incomingHeaders: IncomingMessage["headers"],
   body: Buffer | undefined,
-  onRequest?: (request: ClientRequest) => void
+  onRequest?: (request: ClientRequest) => void,
+  readOpts?: { toolName?: string }
 ): Promise<SessionAwareUpstream> {
   const keepalive = upstreamSessionKeepaliveEnabled();
   const clientSessionId = normalizeHeader(incomingHeaders["mcp-session-id"]);
@@ -572,9 +669,14 @@ async function forwardToKtxWithSession(
   // handshake only runs once KTX actually refuses the request.
   const sessionId = resolveOutboundSession(identity, incomingHeaders);
   session.gatewaySupplied = Boolean(sessionId) && sessionId !== clientSessionId;
+  const bodyReadOpts = {
+    toolName: readOpts?.toolName,
+    agentId: identity.userId,
+    workloadClass: resolveWorkloadClass(identity.workloadClass)
+  };
 
   let upstream = await withUpstreamSpan("upstream_call", () => forwardToKtx(method, url, headersWithOwnedSession(identity, incomingHeaders), body, sessionId, onRequest));
-  let upstreamBody = await readUpstreamBody(upstream);
+  let upstreamBody = await readUpstreamBody(upstream, bodyReadOpts);
   if (!keepalive) return { upstream, body: upstreamBody, session };
 
   const refused = isSessionRequiredFailure(
@@ -603,7 +705,7 @@ async function forwardToKtxWithSession(
     if (key.toLowerCase() === "mcp-session-id") delete retryHeaders[key];
   }
   upstream = await withUpstreamSpan("upstream_call", () => forwardToKtx(method, url, retryHeaders, body, freshSession, onRequest), { attrs: { retry_count: 1 } });
-  upstreamBody = await readUpstreamBody(upstream);
+  upstreamBody = await readUpstreamBody(upstream, bodyReadOpts);
   const stillRefused = isSessionRequiredFailure(
     upstream.statusCode,
     String(upstream.headers["content-type"] ?? ""),
@@ -827,11 +929,11 @@ function recordMcpTrace(input: {
         // Spec 62 P0 Closure: sampled lazy purge — never blocks the MCP response.
         const sampleRate = Number(process.env.LUCY_TRACE_PURGE_SAMPLE_RATE ?? 0.01);
         if (Math.random() < sampleRate) {
-          try {
-            purgeTraceEvidence(db, { retentionDays: TRACE_RETENTION_DAYS });
-          } catch (purgeErr) {
-            console.error("[lucy-proxy] lazy trace purge failed", purgeErr);
-          }
+          // REQ-0133 Phase C: purgeTraceEvidence is async (chunked); fire-and-forget with explicit catch.
+          purgeTraceEvidence(db, { retentionDays: TRACE_RETENTION_DAYS })
+            .catch((purgeErr) => {
+              console.error("[lucy-proxy] lazy trace purge failed", purgeErr);
+            });
         }
       } catch (err) {
         console.error("[lucy-proxy] recordMcpToolsCall threw", err);
@@ -1126,13 +1228,56 @@ function responseAuditMeta(
   return meta;
 }
 
-function pipeResponse(upstream: IncomingMessage, res: ServerResponse): void {
+/**
+ * REQ-0119 SC-06：禁止无界 pipe。经计量 Transform 转发；触顶则中止并写机读失败（若尚未 headers）。
+ */
+function pipeResponse(
+  upstream: IncomingMessage,
+  res: ServerResponse,
+  opts: { toolName?: string; agentId?: string; workloadClass?: "interactive" | "integration" } = {}
+): void {
   const headers: Record<string, string | string[] | number> = {};
   for (const [k, v] of Object.entries(upstream.headers)) {
     if (v !== undefined) headers[k] = v;
   }
-  res.writeHead(upstream.statusCode ?? 200, headers);
-  upstream.pipe(res);
+  const toolBucket = toolBucketForSc06(opts.toolName);
+  const meter = getUpstreamBodyBudget().createMeterTransform({ toolBucket });
+  let headersSent = false;
+  const sendHead = () => {
+    if (headersSent || res.headersSent) return;
+    headersSent = true;
+    res.writeHead(upstream.statusCode ?? 200, headers);
+  };
+  meter.on("error", (err: Error) => {
+    upstream.destroy();
+    if (err instanceof UpstreamBodyLimitError && opts.agentId) {
+      getMcpAgentUsageTracker().noteSc06Trip(
+        opts.agentId,
+        toolBucket,
+        opts.workloadClass === "integration" ? "integration" : "interactive"
+      );
+    }
+    if (!res.headersSent) {
+      const reason = err instanceof UpstreamBodyLimitError ? err.reason : "response_too_large";
+      const body = JSON.stringify({
+        jsonrpc: "2.0",
+        error: {
+          code: -32000,
+          message: reason,
+          data: {
+            reason,
+            retryable: false
+          }
+        }
+      });
+      res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(body) });
+      res.end(body);
+      return;
+    }
+    res.destroy(err);
+  });
+  sendHead();
+  upstream.pipe(meter).pipe(res);
 }
 
 function kxCatalogTool() {
@@ -1788,12 +1933,246 @@ function invalidLucyQueryShapeReason(toolName: string, record: Record<string, un
 const LUCY_QUERY_MEASURES_HINT =
   "lucy_query requires a non-empty \"measures\" array, for example {\"connectionId\":\"<connection>\",\"measures\":[\"<source>.<measure>\"],\"dimensions\":[{\"field\":\"<source>.<dimension>\"}]}";
 
-/** P1-37 U2：`measures` 缺失或为空数组＝KTX 必然拒绝的形状（见 O6 取证）。 */
-function lucyQueryMeasuresRequiredReason(args: unknown): string | undefined {
-  if (!args || typeof args !== "object" || Array.isArray(args)) return undefined;
+const LUCY_QUERY_DETAIL_OR_MEASURES_HINT =
+  "For metric analysis, pass non-empty business \"measures\". For row/detail retrieval, pass dimensions and/or filters/segments (business measures optional). Lucy expands source grain into dimensions for true row semantics (REQ-0124); set LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1 only to restore the legacy aggregate technical projection. Example detail: {\"connectionId\":\"<connection>\",\"dimensions\":[{\"field\":\"<source>.<dimension>\"}],\"limit\":100}";
+
+const LUCY_QUERY_DETAIL_TRUE_ROWS_HINT =
+  "True detail retrieval requires a governed source grain (overlay grain). Declare grain on the source, or pass business measures for analysis. Legacy aggregate technical projection is available only with LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1.";
+
+const LUCY_DETAIL_COUNT_MEASURE_NAME = "_lucy_detail_count";
+
+type LucyDetailQueryAdaptation = {
+  mode: "grain_row_projection" | "technical_projection";
+  injectedMeasure: { expr: string; name: string };
+  anchorField: string;
+  reason: "ktx_requires_non_empty_measures";
+  grainFields?: string[];
+  expandedDimensions?: string[];
+};
+
+/** D11：`LUCY_QUERY_REQUIRE_BUSINESS_MEASURES=1|true|on` 回退到强制业务 measures 旧门禁。默认关闭＝拉数逃生开启。 */
+function lucyDetailQueryEscapeEnabled(): boolean {
+  const raw = String(process.env.LUCY_QUERY_REQUIRE_BUSINESS_MEASURES ?? "").trim().toLowerCase();
+  return !(raw === "1" || raw === "true" || raw === "on" || raw === "yes");
+}
+
+/** REQ-0124 D5：仅兼容开关打开时允许旧 technical_projection（按用户维 GROUP BY）。默认关。 */
+function lucyDetailTechnicalProjectionEnabled(): boolean {
+  const raw = String(process.env.LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION ?? "").trim().toLowerCase();
+  return raw === "1" || raw === "true" || raw === "on" || raw === "yes";
+}
+
+function hasNonEmptyLucyMeasures(args: unknown): boolean {
+  if (!args || typeof args !== "object" || Array.isArray(args)) return false;
   const measures = (args as Record<string, unknown>).measures;
-  if (Array.isArray(measures) && measures.length > 0) return undefined;
-  return "invalid_arguments:lucy_query:measures_required";
+  return Array.isArray(measures) && measures.length > 0;
+}
+
+function isFormedLucyDetailQuery(record: Record<string, unknown>): boolean {
+  return hasNonEmptyArrayField(record, ["dimensions", "filters", "segments"]);
+}
+
+function semanticFieldRefParts(field: string): { source: string; column: string } | null {
+  const trimmed = field.trim();
+  const dot = trimmed.lastIndexOf(".");
+  if (dot <= 0 || dot >= trimmed.length - 1) return null;
+  const source = trimmed.slice(0, dot).trim();
+  const column = trimmed.slice(dot + 1).trim();
+  if (!source || !column) return null;
+  return { source, column };
+}
+
+function firstDetailAnchorField(record: Record<string, unknown>): string | null {
+  if (Array.isArray(record.dimensions)) {
+    for (const item of record.dimensions) {
+      if (isPlainRecord(item) && hasNonEmptyStringValue(item.field)) {
+        return String(item.field).trim();
+      }
+    }
+  }
+  if (record.filters !== undefined) {
+    const items = Array.isArray(record.filters) ? record.filters : [record.filters];
+    for (const item of items) {
+      if (isPlainRecord(item) && hasNonEmptyStringValue(item.field)) {
+        return String(item.field).trim();
+      }
+    }
+  }
+  if (Array.isArray(record.segments)) {
+    for (const item of record.segments) {
+      if (hasNonEmptyStringValue(item) && String(item).includes(".")) {
+        return String(item).trim();
+      }
+    }
+  }
+  return null;
+}
+
+function collectDetailProjectionFields(record: Record<string, unknown>, source: string): string[] {
+  const fields: string[] = [];
+  const seen = new Set<string>();
+  const push = (raw: string) => {
+    const trimmed = raw.trim();
+    const parts = semanticFieldRefParts(trimmed);
+    if (!parts || parts.source !== source) return;
+    const qualified = `${parts.source}.${parts.column}`;
+    if (seen.has(qualified)) return;
+    seen.add(qualified);
+    fields.push(qualified);
+  };
+  if (Array.isArray(record.dimensions)) {
+    for (const item of record.dimensions) {
+      if (isPlainRecord(item) && hasNonEmptyStringValue(item.field)) push(String(item.field));
+    }
+  }
+  if (record.filters !== undefined) {
+    const items = Array.isArray(record.filters) ? record.filters : [record.filters];
+    for (const item of items) {
+      if (isPlainRecord(item) && hasNonEmptyStringValue(item.field)) push(String(item.field));
+    }
+  }
+  return fields;
+}
+
+/**
+ * P1-89 §2.4 D9(a)／PRE-Q1（KTX 0.16.0）＋ REQ-0124：
+ * 上游 `sl_query` 仍硬要非空 measures。成形拉数默认走 **grain 行投影**
+ *（把 overlay grain 并入 dimensions，再注入 count(grain)），禁止默认按用户维
+ * GROUP BY 的 technical_projection 冒充明细。无 grain 时 fail-closed；
+ * `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1` 可恢复旧投影。
+ */
+function prepareLucyQueryForUpstream(
+  args: unknown,
+  options?: { grainColumnNames?: string[] | null }
+): {
+  args: unknown;
+  adaptation?: LucyDetailQueryAdaptation;
+  denyReason?: string;
+  hint?: string;
+} {
+  if (hasNonEmptyLucyMeasures(args)) {
+    return { args };
+  }
+  if (!lucyDetailQueryEscapeEnabled()) {
+    return {
+      args,
+      denyReason: "invalid_arguments:lucy_query:measures_required",
+      hint: LUCY_QUERY_MEASURES_HINT
+    };
+  }
+  if (!args || typeof args !== "object" || Array.isArray(args)) {
+    return {
+      args,
+      denyReason: "invalid_arguments:lucy_query:measures_required",
+      hint: LUCY_QUERY_DETAIL_OR_MEASURES_HINT
+    };
+  }
+  const record = args as Record<string, unknown>;
+  if (!isFormedLucyDetailQuery(record)) {
+    return {
+      args,
+      denyReason: "invalid_arguments:lucy_query:measures_required",
+      hint: LUCY_QUERY_DETAIL_OR_MEASURES_HINT
+    };
+  }
+  const anchor = firstDetailAnchorField(record);
+  const parts = anchor ? semanticFieldRefParts(anchor) : null;
+  if (!parts) {
+    return {
+      args,
+      denyReason: "invalid_arguments:lucy_query:detail_anchor_unresolved",
+      hint: LUCY_QUERY_DETAIL_OR_MEASURES_HINT
+    };
+  }
+
+  // REQ-0124 D5：显式兼容开关才允许旧「按用户维 count」伪明细。
+  if (lucyDetailTechnicalProjectionEnabled()) {
+    const injectedMeasure = {
+      expr: `count(${parts.source}.${parts.column})`,
+      name: LUCY_DETAIL_COUNT_MEASURE_NAME
+    };
+    return {
+      args: {
+        ...record,
+        measures: [injectedMeasure]
+      },
+      adaptation: {
+        mode: "technical_projection",
+        injectedMeasure,
+        anchorField: `${parts.source}.${parts.column}`,
+        reason: "ktx_requires_non_empty_measures"
+      }
+    };
+  }
+
+  const grainColumns = (options?.grainColumnNames ?? [])
+    .map((name) => String(name ?? "").trim())
+    .filter((name) => Boolean(name) && !name.includes("."));
+  if (grainColumns.length === 0) {
+    return {
+      args,
+      denyReason: "invalid_arguments:lucy_query:detail_true_rows_unavailable",
+      hint: LUCY_QUERY_DETAIL_TRUE_ROWS_HINT
+    };
+  }
+
+  const grainFields = grainColumns.map((column) => `${parts.source}.${column}`);
+  const projectionFields = collectDetailProjectionFields(record, parts.source);
+  const expandedDimensions: string[] = [];
+  const seenDim = new Set<string>();
+  for (const field of [...grainFields, ...projectionFields]) {
+    if (seenDim.has(field)) continue;
+    seenDim.add(field);
+    expandedDimensions.push(field);
+  }
+  const grainAnchor = grainFields[0]!;
+  const injectedMeasure = {
+    expr: `count(${grainAnchor})`,
+    name: LUCY_DETAIL_COUNT_MEASURE_NAME
+  };
+  return {
+    args: {
+      ...record,
+      dimensions: expandedDimensions.map((field) => ({ field })),
+      measures: [injectedMeasure]
+    },
+    adaptation: {
+      mode: "grain_row_projection",
+      injectedMeasure,
+      anchorField: grainAnchor,
+      reason: "ktx_requires_non_empty_measures",
+      grainFields,
+      expandedDimensions
+    }
+  };
+}
+
+async function resolveDetailGrainColumnNames(args: unknown): Promise<string[] | null> {
+  if (!args || typeof args !== "object" || Array.isArray(args)) return null;
+  const record = args as Record<string, unknown>;
+  const connectionId = typeof record.connectionId === "string" ? record.connectionId.trim() : "";
+  const anchor = firstDetailAnchorField(record);
+  const parts = anchor ? semanticFieldRefParts(anchor) : null;
+  if (!connectionId || !parts?.source) return null;
+  try {
+    const projectRoot = await resolveProjectRoot();
+    const overlayPath = path.join(projectRoot, "semantic-layer", connectionId, `${parts.source}.yaml`);
+    const parsed = await readCatalogYaml(overlayPath);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const grain = (parsed as Record<string, unknown>).grain;
+    if (!Array.isArray(grain)) return null;
+    const columns = grain
+      .map((item) => (typeof item === "string" ? item.trim() : ""))
+      .filter((item) => Boolean(item) && !item.includes("."));
+    return columns.length > 0 ? columns : null;
+  } catch {
+    return null;
+  }
+}
+
+/** @deprecated Prefer prepareLucyQueryForUpstream — kept for narrow call sites／测试别名。 */
+function lucyQueryMeasuresRequiredReason(args: unknown): string | undefined {
+  return prepareLucyQueryForUpstream(args).denyReason;
 }
 
 function validateLucyToolArgs(toolName: string, args: unknown): string | undefined {
@@ -1892,6 +2271,8 @@ async function lucyExplainQuery(identity: Identity, args: unknown): Promise<Reco
     requestedSources,
     finalRowsBySource: permissions.ok ? permissions.permissions.finalRowsBySource : undefined
   });
+  // OQ-3 — 检测同名 standalone per-table 文件遮蔽 Schema Manifest 的冲突（仅冲突时输出加法字段）
+  const sourceConflicts = await detectStandaloneOverlayConflicts(requestedSources).catch(() => []);
 
   return {
     ...rowPolicy,
@@ -1900,6 +2281,9 @@ async function lucyExplainQuery(identity: Identity, args: unknown): Promise<Reco
     executed: false,
     upstreamTool: "sl_query",
     requestedSources,
+    ...(sourceConflicts.length > 0
+      ? { sourceConflict: sourceConflicts[0], sourceConflicts }
+      : {}),
     resultRows: null,
     sampleRows: null,
     aggregateResults: null,
@@ -2140,6 +2524,18 @@ export const instructionsDecisionTestHooks: {
 
 let instructionsWorkActive = 0;
 
+/**
+ * G1-02／target-3m：同 identity 并发 initialize 共享一次动态指引构建（仍各自做发送前 barrier／撤权校验）。
+ * 避免 20 路各自占满 INSTRUCTIONS_WORK_MAX_CONCURRENT 槽并重复 catalog／skills ACL。
+ * `waiters`：仍在 await 该构建的请求数；降到 0 且尚未完成时可取消共享 AbortController。
+ */
+type InstructionsBuildInflight = {
+  promise: Promise<InstructionsWorkResult>;
+  waiters: number;
+  abort: AbortController;
+};
+const instructionsBuildInflightByIdentity = new Map<string, InstructionsBuildInflight>();
+
 /** P0-2：独立 `lucy_catalog` 每实例同时运行上限；无等待队列，满则返回可重试的忙碌结果。 */
 export const CATALOG_WORK_MAX_CONCURRENT = 20;
 let catalogWorkActive = 0;
@@ -2202,21 +2598,37 @@ function questionReportingLinesFor(visibleTools: ReadonlySet<string>): string[] 
     : [];
 }
 
-// P1-74 / D5：与 md「问询预算」同一处置口径 —— 预算终止不是权限拒绝；
-// 按 continuable／next_step 分支：续查多档（无 begin 时默认至多 5 档），
-// 硬停后按 next_step 重试。inactive 模式不得点名 begin（P1-60 工具隐藏合同）。
+// P1-74／REQ-0122 D7：与 md「问询预算」同一处置口径 —— 预算终止不是权限拒绝；
+// 可逃生时优先静默续查／重开；仅 hard_budget_stop 或无效循环时停机。
+// inactive 模式不得点名 begin（P1-60 工具隐藏合同）。
 function budgetExhaustedLineFor(visibleTools: ReadonlySet<string>, hideBegin: boolean): string {
   if (!visibleTools.has("lucy_continue_question")) {
-    return "- When a data tool returns `question_budget_exhausted`, stop looping. This is a question budget limit, not a permission denial; deliver the verified partial results, state the gaps, and do not retry.";
+    return "- When a data tool returns `question_budget_exhausted`, this is a question budget limit, not a permission denial. Only when `next_step` is `hard_budget_stop` (or you are stuck in a non-productive loop) deliver the verified partial results, state the gaps, and do not retry.";
   }
   return hideBegin
-    ? "- When a data tool returns `question_budget_exhausted`, stop looping. This is a question budget limit, not a permission denial. If `continuable` is true, call `lucy_continue_question` once with the returned `continueToken` (default mode `continue`) and then retry the data tool; a question can be continued up to 5 times. If `continuable` is false, call `lucy_continue_question` with `mode=new_question` and the `continueToken` to reopen the budget for a new question on the same token, then retry the data tool. Deliver verified partial results only when no such path is available."
-    : "- When a data tool returns `question_budget_exhausted`, stop looping. This is a question budget limit, not a permission denial. If `continuable` is true, call `lucy_continue_question` once with the returned `continueToken` (default mode `continue`) and then retry the data tool; a question can be continued up to 5 times. If `continuable` is false, follow the structured `next_step`: `lucy_begin_question` starts a new question where begin is available; `lucy_continue_question` with `mode=new_question` and the `continueToken` reopens the budget with the same token where begin is not available, then retry the data tool. Deliver verified partial results only when no such path is available.";
+    ? `- When a data tool returns \`question_budget_exhausted\`, this is a question budget limit, not a permission denial. If \`continuable\` is true, silently call \`lucy_continue_question\` once with the returned \`continueToken\` (default mode \`continue\`) and then retry the data tool; inactive questions can be continued up to 5 times. If \`continuable\` is false, silently call \`lucy_continue_question\` with \`mode=new_question\` and the \`continueToken\` to reopen the budget for a new question on the same token, then retry. Only stop and deliver partial results when \`next_step\` is \`hard_budget_stop\` or you are stuck in a non-productive loop. Concurrent query-tier limit defaults to ${questionBudgetMaxInflight()}; on \`question_budget_concurrency_exceeded\` with \`retryable:true\`, reduce concurrency per \`next_step.max_inflight\` and retry.`
+    : `- When a data tool returns \`question_budget_exhausted\`, this is a question budget limit, not a permission denial. If \`continuable\` is true, silently call \`lucy_continue_question\` once with the returned \`continueToken\` (default mode \`continue\`) and then retry the data tool; begin-active questions can be continued up to 3 times, inactive up to 5. If \`continuable\` is false, follow structured \`next_step\`: \`lucy_begin_question\` where begin is available; otherwise \`lucy_continue_question\` with \`mode=new_question\` and the \`continueToken\`, then retry. Only stop and deliver partial results when \`next_step\` is \`hard_budget_stop\` or you are stuck in a non-productive loop. Concurrent query-tier limit defaults to ${questionBudgetMaxInflight()}; on \`question_budget_concurrency_exceeded\` with \`retryable:true\`, reduce concurrency per \`next_step.max_inflight\` and retry.`;
 }
 
 /**
- * P1-77 C1–C4／C6：默认主动采用业务上下文的静态规则（事实源 `data-qa-instructions.md`「业务上下文默认采用」一节的代码镜像）。
- * 纯静态文本：握手内不做任何 Wiki／Skill 检索或正文读取。`[C1a]` 等行首标记用于 SC-08 的实际注入断言与归因。
+ * P1-77 候选 B。未设置 `LUCY_CONTEXT_ADOPTION_INSTRUCTIONS` 时为候选 A，不下发本节。
+ * 仅 `1` 或 `true` 打开。事实源是 `data-qa-instructions.md`「业务上下文默认采用」。
+ * 纯静态文本：握手内不做任何 Wiki／Skill 检索或正文读取。
+ */
+export function contextAdoptionInstructionsEnabled(): boolean {
+  const raw = String(process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS ?? "").trim().toLowerCase();
+  return raw === "1" || raw === "true";
+}
+
+/** 候选 A 去掉 md 回退中的同主题中文节；候选 B 原样返回。 */
+export function applyContextAdoptionMarkdown(md: string): string {
+  if (contextAdoptionInstructionsEnabled()) return md;
+  return md.replace(/\n## 业务上下文默认采用\n[\s\S]*?(?=\n## |$)/u, "\n");
+}
+
+/**
+ * P1-77 C1–C4／C6：业务上下文静态规则（事实源 `data-qa-instructions.md`「业务上下文默认采用」一节的代码镜像）。
+ * `[C1a]` 等行首标记用于 SC-08 的实际注入断言与归因。
  */
 export const CONTEXT_ADOPTION_RULE_LINES: readonly string[] = [
   "## Business Context Adoption",
@@ -2246,10 +2658,11 @@ export function staticCoreRuleLines(options: {
     `- Call ${catalogTool} before choosing a connection or source unless the route is already explicit in the user request.`,
     "- Only use connections and sources listed in this session's visible scope.",
     "- If a query needs data, call `lucy_query` or `lucy_read_source`; do not answer from wiki-only context when data retrieval failed.",
-    "- For simple factual questions, use the shortest verified path: catalog/source confirmation -> `lucy_query` -> answer. Do not call `entity_details` or `lucy_explain_query` before `lucy_query` unless the user asks for entity metadata or permission/guardrail diagnostics.",
+    "- For simple factual questions, use the shortest verified path: catalog/source confirmation -> `lucy_query` -> answer. Fact lookups take columns, grain, and measures only from `lucy_read_source`. Call `entity_details`, `sl_validate`, `discover_data`, or `dictionary_search` only if they appear in this session's `tools/list`. `lucy_explain_query` is only for permission/guardrail diagnostics, not a pre-query dry run.",
+    `- Do not call \`discover_data\` or \`dictionary_search\` unless they appear in this session's \`tools/list\`; discover and query authorized data via ${catalogTool} -> \`lucy_read_source\` -> \`lucy_query\`.`,
     "- A successful `lucy_query` that returns zero fact rows carries a structured `next_step` inside the result JSON (and in `_meta.lucy.next_step`). Read it before retrying: it names the source, the filters you used, and the controlled next calls (`lucy_read_source`, `lucy_freshness`) to verify grain, period and filters. Do not substitute an approximation for the empty result.",
     ...ANSWER_VERIFIABILITY_INSTRUCTION_LINES,
-    ...CONTEXT_ADOPTION_RULE_LINES,
+    ...(contextAdoptionInstructionsEnabled() ? CONTEXT_ADOPTION_RULE_LINES : []),
     ...questionReportingLines,
     // D13：与 md 事实源同一 ASK_FIRST 片段（有可见 catalog 时也必须出现）
     ASK_FIRST_SECTION.trimEnd(),
@@ -2262,12 +2675,13 @@ export function staticCoreRuleLines(options: {
     "- Distinguish no fact row, NULL/blank source field, and values inferred from cumulative deltas. Do not collapse all three states into `—`.",
     "- If a key data tool call fails, the final answer must say whether a retry succeeded, whether the failure affects the conclusion, and which values remain uncertain. Do not give numeric conclusions when no successful fact data was returned.",
     "- Fingerprint failures by tool, source, normalized reason, and relevant argument shape. Retry the same fingerprint at most once and only with an information-gaining correction; cycling among eq, =, and in is not a correction.",
-    // Spec lucy-20261111 SC-T4：数字取自代理实际执行的预算常量，避免与 md／运行时分叉。
-    `- Per question, use at most ${QUESTION_BUDGET_MAX_CALLS} data-tool calls or ${QUESTION_BUDGET_MAX_BUSY_MS / 1000} seconds of settled data-processing time (thinking time excluded), whichever comes first. Repeat the same input at most once, do not re-read a successful source, and retry only transient errors once. Protocol methods (question declaration and continuation) do not count toward this budget.`,
+    // REQ-0122／原 SC-T4：数字取自代理实际执行的预算解析值，避免与 md／运行时分叉。
+    `- Per question, use at most ${QUESTION_BUDGET_MAX_CALLS} query-tier tool calls (\`lucy_query\` / \`lucy_certified_route\` / \`lucy_report_template\`) or ${questionBudgetMaxBusyMs() / 1000} seconds of settled query-tier processing time (thinking time excluded), whichever comes first. Metadata/Wiki tools use a separate higher limit and do not consume the query-tier call/busy budget. Repeat the same input at most once, do not re-read a successful source, and retry only transient errors once. Protocol methods (question declaration and continuation) do not count toward this budget.`,
     budgetExhaustedLine,
     "- Partial evidence still requires a final response. Give each subquestion an ok, no_data, unavailable, or partial status, plus period, batch/version, scenario, failure impact, and provenance.",
     "- When rows are missing, fields are NULL, a tool failed, or a value is inferred, qualify the answer with phrases such as 基于当前可查询数据 or 按累计差额推算; do not claim the data is complete or fully reconciled.",
     "- For `lucy_query`, use source-qualified semantic keys such as `source.measure`, `source.dimension`, and `source.segment`. Do not shorten them after an error; unqualified keys may be rejected by ACL before reaching the semantic layer.",
+    "- For detail/row retrieval, `lucy_query` may omit business measures when `dimensions` and/or `filters`/`segments` are present; Lucy expands the source grain into dimensions and injects a technical `_lucy_detail_count` so results stay at row grain (REQ-0124). `_meta.lucy.detailMode.mode=grain_row_projection` discloses the adaptation (not a business caliber). Legacy aggregate technical projection requires `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1`. For metric analysis, pass real business measures.",
     "- In `lucy_query.measures`, use string semantic measure keys when the measure exists. Use `{expr,name}` objects only for ad hoc aggregate expressions.",
     "- In `lucy_query.dimensions` and `lucy_query.order_by`, use object entries such as `{field:\"source.field\"}`; do not use bare string arrays.",
     "- `lucy_query.filters` supports string filters and structured filters such as `{field:\"source.field\",op:\"contains\",value:\"<entity keyword>\"}`. Prefer semantic segments such as `source.segment` for common filters when available.",
@@ -2293,9 +2707,12 @@ export const BASIC_INSTRUCTIONS_DISCOVERY_LINES: readonly string[] = [
  * （P1-74 D7，不可达时模型只会交付部分结果）。首次调用同步构建一次并驻留进程；
  * 握手路径在模块加载后即预热，降级时只是同步取值。
  */
-let prebuiltBasicInstructions: string | undefined;
+const prebuiltBasicInstructions = new Map<boolean, string>();
 export function buildBasicInstructions(): string {
-  prebuiltBasicInstructions ??= [
+  const enabled = contextAdoptionInstructionsEnabled();
+  const cached = prebuiltBasicInstructions.get(enabled);
+  if (cached) return cached;
+  const text = [
     "# Lucy Data QA Runtime Instructions",
     "",
     ...staticCoreRuleLines({
@@ -2306,7 +2723,8 @@ export function buildBasicInstructions(): string {
     "",
     ...BASIC_INSTRUCTIONS_DISCOVERY_LINES
   ].join("\n");
-  return prebuiltBasicInstructions;
+  prebuiltBasicInstructions.set(enabled, text);
+  return text;
 }
 
 /** 授权／输入代次证明：构建前后一致才可下发完整指引。取不到证明＝不可信（返回 null）。 */
@@ -2434,22 +2852,60 @@ async function decideInitializeInstructions(
   if (ctx.protocolFallback) return basic("protocol_fallback");
   const remainingMs = deadlineMonoMs - questionBudget.monoNow();
   if (remainingMs <= 0) return basic("deadline");
+
+  const coalesceKey = identity.userId;
+  const releaseInflightWaiter = (entry: InstructionsBuildInflight, cancelIfLast: boolean) => {
+    entry.waiters -= 1;
+    if (entry.waiters > 0) return;
+    if (cancelIfLast && instructionsBuildInflightByIdentity.get(coalesceKey) === entry) {
+      entry.abort.abort();
+      closeOpenChildren("cancelled");
+    }
+  };
+
+  const sharedExisting = instructionsBuildInflightByIdentity.get(coalesceKey);
+  if (sharedExisting) {
+    sharedExisting.waiters += 1;
+    const joined = await awaitInstructionsWork(sharedExisting.promise, remainingMs, ctx.clientSignal);
+    if (joined.t === "disconnect") {
+      releaseInflightWaiter(sharedExisting, true);
+      return conclude({ kind: "disconnected" });
+    }
+    releaseInflightWaiter(sharedExisting, false);
+    if (joined.t === "deadline" || questionBudget.monoNow() > deadlineMonoMs) return basic("deadline");
+    if (joined.t === "failed" || !joined.value.text) return basic("build_failed");
+    if (!joined.value.current) return basic("stale_proof");
+    return conclude({ kind: "full", text: joined.value.text });
+  }
+
   if (instructionsWorkActive >= (instructionsDecisionTestHooks.capacity ?? INSTRUCTIONS_WORK_MAX_CONCURRENT)) {
     return basic("capacity_full");
   }
 
   // 容量只在工作**真实终结**时释放（含取消后仍在跑的底层读取）。
+  // 同 identity 共用本 controller；合流等待者增减 waiters，最后一位断开才 abort。
   instructionsWorkActive += 1;
-  const workPromise = runDynamicInstructionsWork(identity, sessionId, buildSpan, work)
-    .finally(() => { instructionsWorkActive -= 1; });
-  workPromise.catch(() => undefined);
+  const inflight: InstructionsBuildInflight = {
+    promise: undefined as unknown as Promise<InstructionsWorkResult>,
+    waiters: 1,
+    abort: controller
+  };
+  inflight.promise = runDynamicInstructionsWork(identity, sessionId, buildSpan, work)
+    .finally(() => {
+      instructionsWorkActive -= 1;
+      if (instructionsBuildInflightByIdentity.get(coalesceKey) === inflight) {
+        instructionsBuildInflightByIdentity.delete(coalesceKey);
+      }
+    });
+  instructionsBuildInflightByIdentity.set(coalesceKey, inflight);
+  inflight.promise.catch(() => undefined);
 
-  const outcome = await awaitInstructionsWork(workPromise, remainingMs, ctx.clientSignal);
+  const outcome = await awaitInstructionsWork(inflight.promise, remainingMs, ctx.clientSignal);
   if (outcome.t === "disconnect") {
-    controller.abort();
-    closeOpenChildren("cancelled");
+    releaseInflightWaiter(inflight, true);
     return conclude({ kind: "disconnected" });
   }
+  releaseInflightWaiter(inflight, false);
   if (outcome.t === "deadline" || questionBudget.monoNow() > deadlineMonoMs) {
     controller.abort();
     closeOpenChildren("timeout");
@@ -2471,9 +2927,10 @@ async function buildRoleAwareInstructionsUntimed(
     throwIfInstructionsWorkAborted(work);
     const md = await loadDataQaInstructions();
     throwIfInstructionsWorkAborted(work);
-    return hideBegin && md
+    const text = hideBegin && md
       ? md.replace(/## 可选问询上报[^\n]*\n[\s\S]*?(?=\n## |$)/u, "").replaceAll("lucy_begin_question", "问询声明")
       : md;
+    return text ? applyContextAdoptionMarkdown(text) : text;
   }
   try {
     const catalogSpan = currentTrace()?.start("catalog_resolve", buildSpan);
@@ -2768,8 +3225,15 @@ async function readSemanticRecoveryDenial(
   revalidate?: () => Promise<{ code: string; message: string } | null>
 ): Promise<{ code: string; message: string } | null> {
   const priorityDenial = (): { code: string; message: string } | null => {
-    if (currentBarrierHandle() && !currentBarrierHandle()!.isCurrent()) {
-      return { code: "authorization_revoked", message: "Access denied: authorization_revoked" };
+    const barrier = currentBarrierHandle();
+    if (barrier) {
+      const admission = barrier.sendAdmission();
+      if (admission === "revoke") {
+        return { code: "authorization_revoked", message: "Access denied: authorization_revoked" };
+      }
+      if (admission === "unverified") {
+        return { code: "policy_scope_unverified", message: "Access denied: policy_scope_unverified" };
+      }
     }
     if (["DRAINING", "STOPPING", "STOPPED"].includes(getProcessLifecyclePhase())) {
       return { code: SERVICE_DRAINING, message: SERVICE_DRAINING_MESSAGE };
@@ -3755,6 +4219,29 @@ function applyLucyQueryAnswerVerifiabilityOrFailClosed(input: {
   });
 }
 
+/** REQ-0125／SC-BC-02：后续 summarizeArgsForAudit 不得抹掉预算审计键。 */
+const BUDGET_AUDIT_ARG_KEYS = [
+  "budgetAutoEscape",
+  "budgetContinuation",
+  "budgetReopen",
+  "budgetSnapshot",
+  "budgetSettlement"
+] as const;
+
+function preserveBudgetAuditArgs(
+  previous: Record<string, unknown> | undefined,
+  next: Record<string, unknown>
+): Record<string, unknown> {
+  if (!previous) return next;
+  const merged = { ...next };
+  for (const key of BUDGET_AUDIT_ARG_KEYS) {
+    if (previous[key] !== undefined && merged[key] === undefined) {
+      merged[key] = previous[key];
+    }
+  }
+  return merged;
+}
+
 function withLucyResultMeta(
   payload: unknown,
   requestId: string | number,
@@ -3764,7 +4251,9 @@ function withLucyResultMeta(
   visibleTools: readonly string[] = [],
   originalUserFilters: unknown = undefined,
   scopeIntersectionEmpty = false,
-  upstreamHttpStatus: number
+  upstreamHttpStatus: number,
+  detailAdaptation?: LucyDetailQueryAdaptation,
+  budgetAutoEscape?: { applied: boolean; rounds: BudgetAutoEscapeRound[] }
 ): unknown {
   const enveloped = ensureJsonRpcEnvelope(payload, requestId);
   if (!enveloped || typeof enveloped !== "object" || Array.isArray(enveloped)) return enveloped;
@@ -3920,6 +4409,28 @@ function withLucyResultMeta(
           ...(lucyNextStep ? { next_step: lucyNextStep } : {}),
           ...(nextStepSkippedReason ? { next_step_skipped_reason: nextStepSkippedReason } : {}),
           ...(appliedLucyVersion(toolName, argsRecord, sourceRefs) ?? {}),
+          ...(detailAdaptation
+            ? {
+                detailMode: {
+                  adapted: true,
+                  mode: detailAdaptation.mode,
+                  reason: detailAdaptation.reason,
+                  anchorField: detailAdaptation.anchorField,
+                  injectedMeasure: detailAdaptation.injectedMeasure,
+                  ...(detailAdaptation.grainFields ? { grainFields: detailAdaptation.grainFields } : {}),
+                  ...(detailAdaptation.expandedDimensions
+                    ? { expandedDimensions: detailAdaptation.expandedDimensions }
+                    : {}),
+                  note:
+                    detailAdaptation.mode === "grain_row_projection"
+                      ? "Grain-expanded row projection for detail retrieval; technical count is not a business measure."
+                      : "Legacy technical projection for detail retrieval; not a business measure. Prefer grain_row_projection."
+                }
+              }
+            : {}),
+          ...(budgetAutoEscape && budgetAutoEscape.rounds.length > 0
+            ? { budgetAutoEscape }
+            : {}),
           provenance
         }
       }
@@ -4051,6 +4562,10 @@ async function writeLucySemanticResponse(
     requestPinnedCaliber?: RequestPinnedCaliberEvidence;
     sourceSelection?: SourceSelectionDisclosure;
     forcedFilters?: unknown;
+    detailAdaptation?: LucyDetailQueryAdaptation;
+    budgetTicket?: BudgetTicket;
+    /** REQ-0125／D5：自动续窗披露，写入 `_meta.lucy.budgetAutoEscape`。 */
+    budgetAutoEscape?: { applied: boolean; rounds: BudgetAutoEscapeRound[] };
   } = {}
 ): Promise<void> {
   const originalBody = upstreamBody;
@@ -4119,12 +4634,14 @@ async function writeLucySemanticResponse(
         payload,
         requestId,
         toolName,
-        toolArgs,
+        options.argsBeforeRewrite ?? toolArgs,
         sourceRefs,
         visibleTools,
         options.originalUserFilters,
         options.scopeIntersectionEmpty === true,
-        upstreamHttpStatus
+        upstreamHttpStatus,
+        options.detailAdaptation,
+        options.budgetAutoEscape
       );
     };
 
@@ -4364,6 +4881,15 @@ async function writeLucySemanticResponse(
   // Spec 162 §8 / SC-20 — the new slow mark and the empty-result flag are
   // decided at write time so every consumer reads the same verdict.
   const slowVerdict = isSlowCall({ tool: toolName, durationMs: Date.now() - start });
+  const resultEmpty = isEmptyResult({ outcome, responseRowCount: responseMeta.responseRowCount ?? null });
+  // REQ-0122 D4／OQ-4：在结算前机读写 ticket.failedKind（成功有数 → 不写，全额 busy）。
+  if (options.budgetTicket && !options.budgetTicket.failedKind) {
+    if (outcome !== "ok" || Boolean(compilerReason)) {
+      options.budgetTicket.failedKind = "tool_is_error";
+    } else if (resultEmpty) {
+      options.budgetTicket.failedKind = "no_data";
+    }
+  }
   const baseEntry: Parameters<typeof writeLog>[0] = {
     ts: new Date().toISOString(),
     userId: identity.userId,
@@ -4380,7 +4906,7 @@ async function writeLucySemanticResponse(
     executionEvidence: upstreamExecutionEvidence,
     isSlowCall: slowVerdict.slow,
     slowBasis: slowVerdict.basis ?? undefined,
-    resultEmpty: isEmptyResult({ outcome, responseRowCount: responseMeta.responseRowCount ?? null }),
+    resultEmpty,
     appliedVersion: applied?.appliedVersion,
     appliedBusinessDate: applied?.businessDate,
     appliedValueKind: applied?.valueKind,
@@ -4780,6 +5306,8 @@ async function handlePostTraced(
   // P1-35 v0.4 D13：门闩档②放行披露，随请求携带到 lucy_query 成功投影。
   let sourceSelectionForAv: SourceSelectionDisclosure | undefined;
   let forcedFiltersForAv: unknown;
+  /** P1-89 §2.4：拉数技术性投影披露（仅 lucy_query）。 */
+  let detailQueryAdaptation: LucyDetailQueryAdaptation | undefined;
   let requestId: string | number = "";
   let argsSummary: Record<string, unknown> | undefined;
   let queryMeta: Partial<Parameters<typeof writeLog>[0]> = {};
@@ -4791,6 +5319,10 @@ async function handlePostTraced(
   // 结算发生在取消确认（上游 close）或绝对执行时限，不发生在 res.close。
   let upstreamRequestHandle: ClientRequest | null = null;
   let cancelUpstreamOnCapture = false;
+  /** REQ-0122 D4：问询预算票据；响应落成时写入 failedKind 供 settle 封顶。 */
+  let activeBudgetTicket: BudgetTicket | undefined;
+  /** REQ-0125：本请求内联自动续窗轮次（成功路径写入 `_meta`／审计）。 */
+  let budgetAutoEscapes: BudgetAutoEscapeRound[] = [];
   const captureUpstreamRequest = (request: ClientRequest): void => {
     upstreamRequestHandle = request;
     const stopping = ["DRAINING", "STOPPING", "STOPPED"].includes(getProcessLifecyclePhase());
@@ -4858,8 +5390,11 @@ async function handlePostTraced(
     }
     const params = parsedRpc?.params as Record<string, unknown> | undefined;
     if (params) params.arguments = next;
-    argsSummary = summarizeArgsForAudit(toolName,
-      next && typeof next === "object" && !Array.isArray(next) ? next as Record<string, unknown> : {});
+    argsSummary = preserveBudgetAuditArgs(
+      argsSummary,
+      summarizeArgsForAudit(toolName,
+        next && typeof next === "object" && !Array.isArray(next) ? next as Record<string, unknown> : {})
+    );
     return null;
   };
 
@@ -4927,6 +5462,13 @@ async function handlePostTraced(
     // Spec 173 v0.3 / 2026-10-19 audit-trust: attribution is frozen at admission (line 3004-3014 below).
     // No re-resolution at write time. effective_* and original_* must already be set on entry.
     // The previous bindOpenSessionTurn(...) call here is撤销; do not re-introduce without T00-r2 contract change.
+    if (entry.outcome === "ok" && rpcMethod === "tools/call") {
+      const noteDelivered = () => {
+        if (res.statusCode >= 200 && res.statusCode < 300) advanceChannelProgress("mcp");
+      };
+      if (res.writableFinished) noteDelivered();
+      else res.once("finish", noteDelivered);
+    }
     const withTrace = rpcMethod === "tools/call" ? { ...entry, traceId } : entry;
     recordAudit(withTrace, sources);
   };
@@ -5405,7 +5947,8 @@ async function writeCertifiedRouteResponse(
         identityKey: budgetIdentityKey(identity.userId, identity.tokenHashPrefix ?? ""),
         sessionId: requestMeta.lucySessionId,
         canContinue,
-        canBegin
+        canBegin,
+        toolName
       }
     );
     if (budgetDecision.action !== "allow") {
@@ -5439,17 +5982,22 @@ async function writeCertifiedRouteResponse(
           } catch {
             // 上游句柄可能已关闭；忽略。
           }
+          ticket.failedKind = "timed_out";
           void questionBudget.settle(ticket, ticket.startMonoMs + QUESTION_BUDGET_ABS_EXEC_MS, {
-            timeoutUnconfirmed: true
+            timeoutUnconfirmed: true,
+            failedKind: "timed_out"
           });
         }, QUESTION_BUDGET_ABS_EXEC_MS)
       : null;
     deadlineTimer?.unref();
+    let bypassFailedKind: "tool_is_error" | undefined;
     try {
       const execution = await forwardAuthorizedLucyQuery(identity, gate.query, (request) => {
         upstreamHandle = request;
       });
       if (!execution.ok) {
+        bypassFailedKind = "tool_is_error";
+        if (ticket) ticket.failedKind = "tool_is_error";
         await respond(
           { error: execution.reason, routeId: gate.routeId, source: gate.source },
           true,
@@ -5471,7 +6019,13 @@ async function writeCertifiedRouteResponse(
     } finally {
       if (deadlineTimer) clearTimeout(deadlineTimer);
       // 成功、异常和提前退出都结算**同一张票据**（Spec §6.6）。
-      if (ticket) await questionBudget.settle(ticket, questionBudget.monoNow());
+      if (ticket) {
+        await questionBudget.settle(ticket, questionBudget.monoNow(), {
+          ...(bypassFailedKind || ticket.failedKind
+            ? { failedKind: bypassFailedKind ?? ticket.failedKind }
+            : {})
+        });
+      }
     }
     return;
   }
@@ -5508,6 +6062,7 @@ const DENIAL_REPAIR_TOOLS = new Set([
   "discover_data",
   "entity_details",
   "dictionary_search",
+  "sl_validate",
   "lucy_query",
   "lucy_read_source"
 ]);
@@ -5539,7 +6094,8 @@ async function unknownToolGuidance(
  */
 async function buildDenialRepairPayload(
   identity: Identity,
-  reason: string
+  reason: string,
+  toolName?: string
 ): Promise<{ text: string; payload: Record<string, unknown> } | null> {
   const resolved = await effectivePermissions(identity).catch(() => null);
   if (!resolved?.ok) return null;
@@ -5560,6 +6116,95 @@ async function buildDenialRepairPayload(
     candidates: evidence,
     availableCandidates: allow.sources
   });
+  const isMetadataSearchTool =
+    toolName === "discover_data" || toolName === "dictionary_search";
+  const isSensitiveMetadataDenial = isUnscopedMetadataDenial(reason);
+  const namedTableRequired = reason.startsWith("explicit_table_required:") && reason !== "explicit_table_required:<empty>";
+  const isUncheckedMetadataSearchDenial =
+    isMetadataSearchTool && (reason === "tool_forbidden" || reason.startsWith("tool_not_allowed:"));
+  // REQ-0147 D4 — 未过全库清单时，四个全域元数据工具的拒绝（含未授予时的
+  // `tool_forbidden`／`tool_not_allowed`）走无来源清单正文。判定复用 acl.ts
+  // 导出的只读入口，不在此文件复制六条条件。
+  const isUncheckedGateDenial =
+    toolName !== undefined && UNSCOPED_METADATA_GATE_TOOLS.has(toolName)
+    && (reason === "tool_forbidden" || reason.startsWith("tool_not_allowed:"));
+  const shouldEvaluateGate = isSensitiveMetadataDenial || isUncheckedGateDenial;
+  const passedFullInventory = shouldEvaluateGate
+    ? await hasFullInventoryAccessForIdentity(identity).catch(() => false)
+    : true;
+  if (shouldEvaluateGate && !passedFullInventory) {
+    const actualAllowed = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
+    const nextTools = ["lucy_catalog", "lucy_read_source", "lucy_query"].filter((tool) => actualAllowed.has(tool));
+    // D5 — 零已授权来源：只保留 B15 事实性兜底这句话本身；即使仍有已授权
+    // 连接，也不在它前后拼「可用连接」「可用来源」、连接名或 source 名。
+    if (allow.sources.length === 0) {
+      return {
+        text: closure.factualError ? ` ${closure.factualError}` : "",
+        payload: {
+          reason,
+          failureDimension: "权限拒绝",
+          connections: allow.connections,
+          sources: allow.sources,
+          nextTools
+        }
+      };
+    }
+    let text = "不要调用 entity_details、sl_validate、discover_data、dictionary_search。"
+      + "当前身份下这些工具不会成功，不影响已授权数据源查询。";
+    text += nextTools.length > 0
+      ? `下一跳：${nextTools.join(" → ")}。`
+      : "当前身份没有可替代的查数工具。";
+    return {
+      text: ` ${text}`,
+      payload: {
+        reason,
+        failureDimension: "权限拒绝",
+        connections: allow.connections,
+        sources: allow.sources,
+        nextTools
+      }
+    };
+  }
+  // P1-88 / REQ-030-109 — 全域元数据拒绝及未勾选 `discover_data` /
+  // `dictionary_search` 触发 `tool_not_allowed:*` 时的逃生引导：区分「全局敏感元数据
+  // 搜索受限 / 未开放」与「已授权数据源可查」，`nextTools` 按身份实际 `allowedToolNames`
+  // 过滤（未授 `lucy_read_source` 不得推荐）；来源清单只拼接一次；零来源走 B15 事实性
+  // 兜底，不输出「请查询下方可用来源」的死路文案。
+  // REQ-0147 — 已过全库清单的身份仍走本分支（含仅因角色未开放搜索工具的拒绝）。
+  if (isSensitiveMetadataDenial || isUncheckedMetadataSearchDenial) {
+    const actualAllowed = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
+    const nextTools = ["lucy_catalog", "lucy_read_source", "lucy_query"].filter((tool) => actualAllowed.has(tool));
+    const parts: string[] = [];
+    const lead =
+      isSensitiveMetadataDenial
+        ? "全局元数据搜索当前不可用"
+        : `当前角色未开放元数据搜索工具 ${toolName}`;
+    const retryGuard =
+      isSensitiveMetadataDenial
+        ? "请勿继续重试敏感元数据搜索工具"
+        : "请勿继续调用或重试 discover_data / dictionary_search";
+    if (allow.connections.length > 0) parts.push(`可用连接：${allow.connections.join("、")}。`);
+    if (allow.sources.length > 0) {
+      parts.push(`可用来源：${allow.sources.join("、")}。`);
+      parts.push(
+        `${lead}，不影响已授权数据源查询。${retryGuard}`
+        + (nextTools.length > 0 ? `，可改用 ${nextTools.join(" → ")} 完成查询。` : "。")
+      );
+    } else {
+      if (closure.factualError) parts.push(closure.factualError);
+      parts.push(`${lead}，不影响已授权数据源查询，且当前身份暂无已授权来源，请联系管理员授权数据源。`);
+    }
+    return {
+      text: parts.length > 0 ? ` ${parts.join(" ")}` : "",
+      payload: {
+        reason,
+        failureDimension: "权限拒绝",
+        connections: allow.connections,
+        sources: allow.sources,
+        nextTools
+      }
+    };
+  }
   const hint =
     closure.usableTargets.length > 0
       ? repairHint(
@@ -5573,6 +6218,7 @@ async function buildDenialRepairPayload(
             new Set(allow.sources)
           );
   const parts: string[] = [];
+  if (namedTableRequired) parts.push("该资产需管理员逐表授权。");
   if (allow.connections.length > 0) parts.push(`可用连接：${allow.connections.join("、")}。`);
   if (allow.sources.length > 0) parts.push(`可用来源：${allow.sources.join("、")}。`);
   if (hint) parts.push(hint);
@@ -5643,7 +6289,7 @@ async function buildDenialRepairPayload(
     // 身份仍走既有 ACL，SC-47 合同不变）。
     const decision = toolName === "lucy_continue_question" && budgetEscapeToolReachable(await allowedToolNames(identity).catch(() => [] as string[]))
       ? { allowed: true as const, reason: "allowed" }
-      : await aclCheck(identity, toolName, toolArgs);
+      : await aclCheck(identity, toolName, toolArgs, bindMcpAuthorizationRefs);
     if (decision.allowed) {
       aclSpan.end({ status: "ok", reasonCode: "allowed", attrs: { decision: "allow" } });
     } else {
@@ -5661,19 +6307,27 @@ async function buildDenialRepairPayload(
       // dictionary_search, lucy_query and lucy_read_source share this one
       // allow-list function. Names outside the caller's ACL never appear.
       const denial = DENIAL_REPAIR_TOOLS.has(toolName)
-        ? await buildDenialRepairPayload(identity, errorMsg)
+        ? await buildDenialRepairPayload(identity, errorMsg, toolName)
         : null;
       const tracked = await trackRejection(traceContext, errorMsg);
       const unknownTool = errorMsg.startsWith("tool_unclassified:")
         ? await unknownToolGuidance(identity, toolName)
         : null;
       const repeatText = tracked.repeated ? ` ${REPEAT_REJECTION_HINT}` : "";
+      const namedTableDenial = errorMsg.startsWith("explicit_table_required:") && errorMsg !== "explicit_table_required:<empty>";
+      // REQ-0148 — 问数面拦截的用户可见文案（术语已登记：新口径尚未装载到问数面）。
+      const semanticStaleDenial = errorMsg === SEMANTIC_EXECUTION_STALE_REASON;
+      const visibleDenial = semanticStaleDenial
+        ? `Access denied: ${SEMANTIC_EXECUTION_STALE_MESSAGE}${repeatText}`
+        : namedTableDenial
+        ? `${(denial?.text ?? " 该资产需管理员逐表授权。").trimStart()}${repeatText}`
+        : `Access denied: ${errorMsg}${denial?.text ?? ""}${unknownTool?.text ?? ""}${repeatText}`;
       const responseBody = JSON.stringify({
         jsonrpc: "2.0",
         id: requestId,
         result: {
           isError: true,
-          content: [{ type: "text", text: `Access denied: ${errorMsg}${denial?.text ?? ""}${unknownTool?.text ?? ""}${repeatText}` }],
+          content: [{ type: "text", text: visibleDenial }],
           ...(denial ? { data: denial.payload } : unknownTool ? { data: unknownTool.payload } : {})
         }
       });
@@ -6129,7 +6783,30 @@ async function buildDenialRepairPayload(
       return;
     }
     // Count before local handlers return as well as before upstream dispatch.
-    if (rpcMethod === "tools/call" && toolName && isQuestionDataTool(toolName) && questionBudgetEnabled()) {
+    // REQ-0119 OQ-3：integration 身份默认豁免对话式问询预算（影子计数）；interactive 100% 不变。
+    const integrationBudgetExempt =
+      resolveWorkloadClass(identity.workloadClass) === "integration" &&
+      integrationQuestionBudgetExemptEnabled();
+    if (
+      rpcMethod === "tools/call" &&
+      toolName &&
+      isQuestionDataTool(toolName) &&
+      questionBudgetEnabled() &&
+      integrationBudgetExempt
+    ) {
+      // 影子：按「若未豁免将被 calls 上限拦住」累计（不拦截、不扣真实预算账本）。
+      const shadowKey = budgetScopeKey(
+        budgetIdentityKey(identity.userId, identity.tokenHashPrefix ?? ""),
+        requestMeta.lucySessionId
+      );
+      const shadowCalls = ((globalThis as { __lucyIntegrationShadowCalls?: Map<string, number> }).__lucyIntegrationShadowCalls ??=
+        new Map<string, number>());
+      const next = (shadowCalls.get(shadowKey) ?? 0) + 1;
+      shadowCalls.set(shadowKey, next);
+      if (next > QUESTION_BUDGET_MAX_CALLS) {
+        getMcpExecutionCapacity().noteBudgetShadowRejected();
+      }
+    } else if (rpcMethod === "tools/call" && toolName && isQuestionDataTool(toolName) && questionBudgetEnabled() && !integrationBudgetExempt) {
       // B16 / B24：持久化预算 + 无 turnId 时按凭证 / 会话级上限兜底。
       // 兜底作用域键取凭证指纹 + 会话，**不因重连或省略 begin_question 而重置**。
       const budgetScope = `${identity.tokenHashPrefix ?? "no-token"}:${requestMeta.lucySessionId ?? "no-session"}`;
@@ -6138,22 +6815,59 @@ async function buildDenialRepairPayload(
       // P1-74 / D7：计费问数身份即使未显式授予 continue，也按数据问数能力获得逃生可达。
       const canContinue = allowedTools.includes("lucy_continue_question") || allowedTools.includes("*") || budgetEscapeToolReachable(allowedTools);
       const canBegin = allowedTools.includes("lucy_begin_question") || allowedTools.includes("*");
-      const budgetDecision = await questionBudget.consumePersisted(
+      const identityKeyForBudget = budgetIdentityKey(identity.userId, identity.tokenHashPrefix ?? "");
+      const consumeOpts = {
+        identityKey: identityKeyForBudget,
+        sessionId: requestMeta.lucySessionId,
+        canContinue,
+        canBegin,
+        toolName
+      };
+      let budgetDecision = await questionBudget.consumePersisted(
         requestMeta.lucyTurnId,
         Date.now(),
         normalizeHeader(req.headers["x-lucy-question-continue"]),
         budgetScope,
-        {
-          identityKey: budgetIdentityKey(identity.userId, identity.tokenHashPrefix ?? ""),
-          sessionId: requestMeta.lucySessionId,
-          canContinue,
-          canBegin
-        }
+        consumeOpts
       );
+      // REQ-0125 案 A：触顶后内联 continue／new_question，避免合法长会话断用。
+      if (budgetDecision.action === "stop" && budgetAutoEscapeEnabled()) {
+        const declareScopeKey = questionBudgetScopeMode() === "stable"
+          ? budgetScopeKey(identityKeyForBudget, requestMeta.lucySessionId)
+          : `turn:${requestMeta.lucyTurnId ?? "none"}`;
+        const auto = await applyBudgetAutoEscape({
+          budget: questionBudget,
+          decision: budgetDecision,
+          declareScopeKey,
+          now: Date.now(),
+          consumeAgain: (continueToken) => questionBudget.consumePersisted(
+            requestMeta.lucyTurnId,
+            Date.now(),
+            continueToken,
+            budgetScope,
+            consumeOpts
+          )
+        });
+        budgetDecision = auto.decision;
+        budgetAutoEscapes = auto.escapes;
+        if (budgetAutoEscapes.length > 0) {
+          argsSummary = {
+            ...(argsSummary ?? {}),
+            budgetAutoEscape: {
+              applied: budgetDecision.action === "allow",
+              rounds: budgetAutoEscapes
+            }
+          };
+        }
+      }
       if (budgetDecision.action === "reject") {
+        // REQ-0122 D2：结构化缩并发重试信封。
         const responseBody = jsonRpcToolResult(requestId, JSON.stringify({
           reason: budgetDecision.reason,
-          partial: true
+          partial: true,
+          retryable: budgetDecision.retryable,
+          retryAfterMs: budgetDecision.retryAfterMs,
+          next_step: budgetDecision.nextStep
         }), { isError: true });
         res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
         res.end(responseBody);
@@ -6222,7 +6936,10 @@ async function buildDenialRepairPayload(
                 continueToken: budgetDecision.continueToken,
                 continuable: budgetDecision.continuable,
                 // P1-74 / D4：结构化下一步（软信封；预算终止不是权限拒绝）。
-                ...(budgetDecision.nextStep ? { next_step: budgetDecision.nextStep } : {})
+                ...(budgetDecision.nextStep ? { next_step: budgetDecision.nextStep } : {}),
+                ...(budgetAutoEscapes.length > 0
+                  ? { budgetAutoEscape: { applied: false, rounds: budgetAutoEscapes } }
+                  : {})
               })
             }]
           }
@@ -6323,6 +7040,7 @@ async function buildDenialRepairPayload(
       }
       if (budgetDecision.ticket) {
         const ticket = budgetDecision.ticket;
+        activeBudgetTicket = ticket;
         tightenSemanticReadBudget(readWait, ticket, questionBudget.snapshotScope(ticket.scopeKey));
         // Spec 162 §6.2 / SC-13：res.close 只取消上游。结算等上游 close（取消确认），
         // 或绝对执行时限。断开本身不清定时器，也不按断开时刻少计。
@@ -6333,11 +7051,30 @@ async function buildDenialRepairPayload(
           startMonoMs: ticket.startMonoMs,
           absMs: QUESTION_BUDGET_ABS_EXEC_MS,
           settle: (endMonoMs, flags) => {
-            void questionBudget.settle(ticket, endMonoMs, flags);
+            // REQ-0122 D4／OQ-4：超时／断连窄封顶；工具级 failedKind 可由 ticket 预写。
+            const failedKind =
+              flags?.failedKind
+              ?? (flags?.timeoutUnconfirmed ? "timed_out" as const : undefined)
+              ?? (flags?.clientDisconnected ? "upstream_disconnect" as const : undefined)
+              ?? ticket.failedKind;
+            void questionBudget.settle(ticket, endMonoMs, {
+              ...flags,
+              ...(failedKind ? { failedKind } : {})
+            }).then((result) => {
+              if (!result.settled) return;
+              noteBudgetSettlement({
+                rawDeltaMs: result.rawDeltaMs,
+                billedBusyMs: result.billedBusyMs,
+                ...(result.failedKind ? { failedKind: result.failedKind } : {}),
+                ...(result.timeoutUnconfirmed ? { timeoutUnconfirmed: true } : {}),
+                ...(result.clientDisconnected ? { clientDisconnected: true } : {})
+              });
+            });
           },
           onDisconnected: () => {
             cancelUpstreamOnCapture = true;
-            noteBudgetSettlement({ clientDisconnected: true });
+            ticket.failedKind = ticket.failedKind ?? "upstream_disconnect";
+            noteBudgetSettlement({ clientDisconnected: true, failedKind: "upstream_disconnect" });
           },
           onDeadline: (upstream) => {
             try {
@@ -6345,9 +7082,11 @@ async function buildDenialRepairPayload(
             } catch {
               // 上游句柄可能已经关闭；忽略，记账照常进行。
             }
+            ticket.failedKind = "timed_out";
             noteBudgetSettlement({
               absoluteExecutionDeadlineMs: QUESTION_BUDGET_ABS_EXEC_MS,
-              timeoutUnconfirmed: true
+              timeoutUnconfirmed: true,
+              failedKind: "timed_out"
             });
           }
         });
@@ -6413,7 +7152,7 @@ async function buildDenialRepairPayload(
         data = await (toolName === "connection_list"
           ? connectionList(identity)
           : bounded
-            ? lucyCatalog(identity, { signal: readWait.signal, timings: catalogTimings })
+            ? cachedLucyCatalog(identity, { signal: readWait.signal, timings: catalogTimings, filter: toolArgs })
             : kxCatalog(identity));
       } catch (error) {
         if (bounded && (readWait.signal.aborted || res.destroyed)) {
@@ -7675,7 +8414,10 @@ async function buildDenialRepairPayload(
       return;
     }
     toolArgs = guard.args;
-    argsSummary = summarizeArgsForAudit(toolName, guard.args);
+    argsSummary = preserveBudgetAuditArgs(
+      argsSummary,
+      summarizeArgsForAudit(toolName, guard.args)
+    );
   }
 
   // L25-11 §7.2 / D3 — an unresolved semantic write closes the affected Lucy
@@ -7727,18 +8469,87 @@ async function buildDenialRepairPayload(
     }
   }
 
-  // P1-82：所有上游语义执行工具共用一套 Agent／Token／连接／全局容量；超额立即繁忙，不启动上游工作。
+  // P1-82／REQ-0122 D2：上游语义工具走容量舱壁；lucy_read_source 走独立元数据池（仍留在 UPSTREAM_SEMANTIC_TOOLS）。
+  // REQ-0119：integration 全工具类（含轻元数据）计入 borrowMax；元数据池不构成绕过。
   if (rpcMethod === "tools/call" && typeof toolName === "string" && requestWouldHitUpstreamSemanticExecution(toolName)) {
     const argsRecord = toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs) ? toolArgs as Record<string, unknown> : {};
-    const slot = getMcpExecutionCapacity().tryAcquire({
-      agentId: identity.userId,
-      tokenKey: identity.tokenHashPrefix,
-      connectionId: typeof argsRecord.connectionId === "string" ? argsRecord.connectionId.trim() : "",
-      enforceToken: true
-    });
-    if (!slot.allowed) {
+    const useMetaPool = toolName === "lucy_read_source";
+    const workloadClass = resolveWorkloadClass(identity.workloadClass);
+    const workloadGate = useMetaPool
+      ? getMcpExecutionCapacity().tryAcquireIntegrationBorrow({ agentId: identity.userId, workloadClass })
+      : null;
+    if (workloadGate && !workloadGate.allowed) {
+      getMcpAgentUsageTracker().noteCapacityReject(identity.userId, workloadClass);
       const reason = "query_concurrency_exceeded";
+      const capacityDetail = `scope=${workloadGate.scope}; retry_after_ms=${workloadGate.retryAfterMs}`;
+      if (questionBudgetEnabled() && isQuestionDataTool(toolName)) {
+        await questionBudget
+          .refundMetaAdmission(
+            budgetScopeKey(budgetIdentityKey(identity.userId, identity.tokenHashPrefix ?? ""), requestMeta.lucySessionId)
+          )
+          .catch(() => undefined);
+      }
+      const responseBody = JSON.stringify({
+        jsonrpc: "2.0",
+        id: requestId,
+        result: {
+          isError: true,
+          content: [{
+            type: "text",
+            text: `Access denied: ${reason}; active=${workloadGate.active}; max=${workloadGate.max}; ${capacityDetail}`
+          }],
+          data: {
+            reason,
+            retryable: true,
+            retryAfterMs: workloadGate.retryAfterMs,
+            next_step: { action: "reduce_concurrency_and_retry", max_inflight: workloadGate.max }
+          },
+          _meta: {
+            lucy: {
+              capacityScope: workloadGate.scope,
+              retryAfterMs: workloadGate.retryAfterMs,
+              retryable: true,
+              next_step: { action: "reduce_concurrency_and_retry", max_inflight: workloadGate.max }
+            }
+          }
+        }
+      });
+      res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+      res.end(responseBody);
+      return;
+    }
+    const slot = useMetaPool
+      ? getMcpMetaExecutionCapacity().tryAcquire({ tokenKey: identity.tokenHashPrefix })
+      : getMcpExecutionCapacity().tryAcquire({
+          agentId: identity.userId,
+          tokenKey: identity.tokenHashPrefix,
+          connectionId: typeof argsRecord.connectionId === "string" ? argsRecord.connectionId.trim() : "",
+          enforceToken: true,
+          workloadClass
+        });
+    if (!slot.allowed) {
+      if (workloadGate?.allowed) workloadGate.lease.release();
+      getMcpAgentUsageTracker().noteCapacityReject(identity.userId, workloadClass);
+      // REQ-0122／UAT F3：query 池拒绝 reason 与 Spec D2／D7 指引统一为
+      // question_budget_concurrency_exceeded（meta 池保留专名，SC-03 对其只要求
+      // 「同等可执行重试信号」）。信封语义不变。
+      const reason = useMetaPool ? "meta_concurrency_exceeded" : "question_budget_concurrency_exceeded";
       const capacityDetail = `scope=${slot.scope}; retry_after_ms=${slot.retryAfterMs}`;
+      const maxInflight = slot.max;
+      // REQ-0122／UAT F1：预算层 consume 先于本容量闸；拒绝时对称退账，
+      // 保证「拒绝不扣 calls／busyMs」（busyMs 本就不结算，calls/metaCalls 在此退回）。
+      // 退账提交完成后再响应，客户端立即重试时读到的是已退账状态。
+      if (useMetaPool) {
+        if (questionBudgetEnabled() && isQuestionDataTool(toolName)) {
+          await questionBudget
+            .refundMetaAdmission(
+              budgetScopeKey(budgetIdentityKey(identity.userId, identity.tokenHashPrefix ?? ""), requestMeta.lucySessionId)
+            )
+            .catch(() => undefined);
+        }
+      } else if (activeBudgetTicket) {
+        await questionBudget.refundQueryAdmission(activeBudgetTicket).catch(() => undefined);
+      }
       const responseBody = JSON.stringify({
         jsonrpc: "2.0",
         id: requestId,
@@ -7748,7 +8559,21 @@ async function buildDenialRepairPayload(
             type: "text",
             text: `Access denied: ${reason}; active=${slot.active}; max=${slot.max}; ${capacityDetail}`
           }],
-          _meta: { lucy: { capacityScope: slot.scope, retryAfterMs: slot.retryAfterMs } }
+          // REQ-0122 D2：与预算层同形的可执行缩并发信封。
+          data: {
+            reason,
+            retryable: true,
+            retryAfterMs: slot.retryAfterMs,
+            next_step: { action: "reduce_concurrency_and_retry", max_inflight: maxInflight }
+          },
+          _meta: {
+            lucy: {
+              capacityScope: slot.scope,
+              retryAfterMs: slot.retryAfterMs,
+              retryable: true,
+              next_step: { action: "reduce_concurrency_and_retry", max_inflight: maxInflight }
+            }
+          }
         }
       });
       res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
@@ -7796,7 +8621,13 @@ async function buildDenialRepairPayload(
     // 租约在真实上游工作结束、响应提交完成后才归还；下游连接提前关闭不会提前腾出容量（Spec D6）。
     // 客户端在拿到回答前离开时，Lucy 会取消上游 socket，但 KTX 不会取消已发出的数据库语句（Docker 实测：断连后
     // 语句仍运行约 8 秒）。上游 close 因此不是「真实结束」；名额再保留一段有限时间，防止「发起—断开—再发起」绕过容量。
-    const releaseLease = slot.lease.release;
+    // REQ-0119：meta 路径的 workload borrow 租约与四层／meta 租约同时点释放。
+    getMcpAgentUsageTracker().noteStart(identity.userId, workloadClass);
+    const releaseLease = () => {
+      slot.lease.release();
+      if (workloadGate?.allowed) workloadGate.lease.release();
+      getMcpAgentUsageTracker().noteEnd(identity.userId, Date.now() - start, workloadClass);
+    };
     const settleLease = (info: { upstreamStarted: boolean }) => {
       if (info.upstreamStarted && !res.writableFinished && CANCEL_UNCONFIRMED_HOLD_MS > 0) {
         const timer = setTimeout(releaseLease, CANCEL_UNCONFIRMED_HOLD_MS);
@@ -7833,15 +8664,21 @@ async function buildDenialRepairPayload(
     if (hiveHandled) return;
   }
 
-  // P1-37 U2（O6 取证，KTX 0.16.0）：`sl_query` 要求 `measures` 为非空数组，与其他入参无关；
-  // 缺失或为空时上游必然拒绝，且其错误文案会泄露内部工具名 `sl_query`。这里只复制该必然拒绝的条件，
-  // 在转发前以 Lucy 工具名＋示例返回；放在 Hive 分流之后，只影响真正要转发给 KTX 的请求。
+  // P1-89 §2.4 D9(a)／PRE-Q1＋REQ-0124：KTX `sl_query` 仍硬要非空 measures。
+  // 成形拉数默认 grain 行投影；兼容开关才恢复旧 technical_projection。
+  // 非成形请求仍以 Lucy 工具名拒绝，避免泄露 `sl_query`。
   if (rpcMethod === "tools/call" && toolName === "lucy_query") {
-    const measuresReason = lucyQueryMeasuresRequiredReason(toolArgs);
-    if (measuresReason) {
-      await respondInvalidArguments(measuresReason, LUCY_QUERY_MEASURES_HINT);
+    const grainColumnNames =
+      hasNonEmptyLucyMeasures(toolArgs) || !lucyDetailQueryEscapeEnabled() || lucyDetailTechnicalProjectionEnabled()
+        ? null
+        : await resolveDetailGrainColumnNames(toolArgs);
+    const prepared = prepareLucyQueryForUpstream(toolArgs, { grainColumnNames });
+    if (prepared.denyReason) {
+      await respondInvalidArguments(prepared.denyReason, prepared.hint ?? LUCY_QUERY_MEASURES_HINT);
       return;
     }
+    toolArgs = prepared.args;
+    detailQueryAdaptation = prepared.adaptation;
   }
 
   let outboundBody = body;
@@ -7868,12 +8705,31 @@ async function buildDenialRepairPayload(
   let upstream: IncomingMessage;
   let upstreamBody = "";
   let upstreamSession: UpstreamSessionState | undefined;
+  // G1-02：initialize 的动态指引与上游握手并行（deadline 仍自 ingress）；同 identity 合流见 decideInitializeInstructions。
+  let pendingInitializeInstructions: Promise<InstructionsDecision> | null = null;
+  if (
+    rpcMethod === "initialize" &&
+    instructionsInjectionEnabled() &&
+    resolveWorkloadClass(identity.workloadClass) !== "integration"
+  ) {
+    pendingInitializeInstructions = decideInitializeInstructions(identity, requestMeta.lucySessionId, {
+      ingressMonoMs: readWait.ingressMonoMs,
+      clientSignal: readWait.signal
+    });
+  }
   if (trackKtxUpstream) trackUpstreamSemanticEnter();
   try {
     if (rpcMethod === "initialize") {
       // `initialize` is what establishes the session; never inject one into it.
-      upstream = await withUpstreamSpan("upstream_handshake", () => forwardToKtx(req.method ?? "POST", MCP_UPSTREAM_PATH, headersWithOwnedSession(identity, req.headers), outboundBody, undefined, captureUpstreamRequest));
-      upstreamBody = await readUpstreamBody(upstream);
+      // 上游握手走槽位限额，避免 20 路同发 thrash（见 UPSTREAM_INITIALIZE_MAX_CONCURRENT）。
+      ({ upstream, body: upstreamBody } = await withUpstreamInitializeSlot(async () => {
+        const u = await withUpstreamSpan("upstream_handshake", () => forwardToKtx(req.method ?? "POST", MCP_UPSTREAM_PATH, headersWithOwnedSession(identity, req.headers), outboundBody, undefined, captureUpstreamRequest));
+        const body = await readUpstreamBody(u, {
+          agentId: identity.userId,
+          workloadClass: resolveWorkloadClass(identity.workloadClass)
+        });
+        return { upstream: u, body };
+      }));
     } else if (bufferedUpstream) {
       const forwarded = await forwardToKtxWithSession(
         identity,
@@ -7881,7 +8737,8 @@ async function buildDenialRepairPayload(
         MCP_UPSTREAM_PATH,
         req.headers,
         outboundBody,
-        captureUpstreamRequest
+        captureUpstreamRequest,
+        { toolName: typeof toolName === "string" ? toolName : undefined }
       );
       upstream = forwarded.upstream;
       upstreamBody = forwarded.body;
@@ -7897,10 +8754,36 @@ async function buildDenialRepairPayload(
       ));
     }
   } catch (err) {
+    if (err instanceof UpstreamBodyLimitError) {
+      const reason = err.reason;
+      const responseBody = JSON.stringify({
+        jsonrpc: "2.0",
+        id: requestId,
+        result: {
+          isError: true,
+          content: [{ type: "text", text: `Access denied: ${reason}` }],
+          data: { reason, retryable: false },
+          _meta: { lucy: { reason, retryable: false } }
+        }
+      });
+      res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+      res.end(responseBody);
+      return;
+    }
     if (rpcMethod === "initialize") {
       // The client gets a 200 but KTX holds no session, so anything cached for
       // this Token is stale; drop it and let the next data call re-handshake.
       clearUpstreamSession(upstreamSessionOwner(identity));
+      if (pendingInitializeInstructions) {
+        const coalesceKey = identity.userId;
+        const sharedExisting = instructionsBuildInflightByIdentity.get(coalesceKey);
+        if (sharedExisting) {
+          sharedExisting.abort.abort();
+          instructionsBuildInflightByIdentity.delete(coalesceKey);
+        }
+        void pendingInitializeInstructions.catch(() => undefined);
+        pendingInitializeInstructions = null;
+      }
       // P1-75 §2.2：本地协议回退走同一指引决策，只下发基础指引。
       let instructions: string | undefined;
       if (instructionsInjectionEnabled()) {
@@ -8081,10 +8964,22 @@ async function buildDenialRepairPayload(
   }
 
   if (rpcMethod === "initialize" && instructionsInjectionEnabled()) {
-    // P1-75 §2.2：上游握手按既有协议完成后，动态指引在 1 秒（自 ingress）内决策；到点／失败／容量满走基础指引。
-    const decision = await decideInitializeInstructions(identity, requestMeta.lucySessionId, {
-      ingressMonoMs: readWait.ingressMonoMs, clientSignal: readWait.signal
-    });
+    // REQ-0119 OQ-7／SC-13：integration 走进程内静态极简指引，不进 decideInitializeInstructions、不占 instructionsWork 槽。
+    const integrationStatic =
+      resolveWorkloadClass(identity.workloadClass) === "integration";
+    let decision: InstructionsDecision;
+    if (integrationStatic) {
+      decision = {
+        kind: "basic",
+        text: buildBasicInstructions(),
+        reason: "protocol_fallback"
+      };
+    } else {
+      // P1-75 §2.2：动态指引自 ingress 起 1 秒内决策（可与上游握手并行）；到点／失败／容量满走基础指引。
+      decision = await (pendingInitializeInstructions ?? decideInitializeInstructions(identity, requestMeta.lucySessionId, {
+        ingressMonoMs: readWait.ingressMonoMs, clientSignal: readWait.signal
+      }));
+    }
     if (decision.kind === "disconnected" || decision.kind === "revoked") {
       const settled = settleInitializeWithoutInstructions(decision, res);
       recordRequestAudit({
@@ -8118,7 +9013,9 @@ async function buildDenialRepairPayload(
       }),
       errorDetail: initResult.injectionFailed
         ? initResult.errorDetail
-        : decision.kind === "basic" ? `instructions_basic:${decision.reason}` : undefined,
+        : decision.kind === "basic"
+          ? (integrationStatic ? "instructions_basic:integration_static" : `instructions_basic:${decision.reason}`)
+          : undefined,
       durationMs: Date.now() - start,
       responseBytes: initResult.responseBytes,
       requestId,
@@ -8326,7 +9223,12 @@ async function buildDenialRepairPayload(
         argsBeforeRewrite,
         requestPinnedCaliber,
         sourceSelection: sourceSelectionForAv,
-        forcedFilters: forcedFiltersForAv
+        forcedFilters: forcedFiltersForAv,
+        detailAdaptation: detailQueryAdaptation,
+        budgetTicket: activeBudgetTicket,
+        budgetAutoEscape: budgetAutoEscapes.length > 0
+          ? { applied: true, rounds: budgetAutoEscapes }
+          : undefined
       }
     );
     return;
@@ -8478,7 +9380,11 @@ async function buildDenialRepairPayload(
       res.writeHead(upstream.statusCode ?? 200, headers);
       res.end(upstreamBody);
     } else {
-      pipeResponse(upstream, res);
+      pipeResponse(upstream, res, {
+        toolName: typeof toolName === "string" ? toolName : undefined,
+        agentId: identity.userId,
+        workloadClass: resolveWorkloadClass(identity.workloadClass)
+      });
     }
     if (rpcMethod) {
       recordRequestAudit({
@@ -8511,7 +9417,10 @@ async function handlePassthrough(req: IncomingMessage, res: ServerResponse, admi
     undefined,
     heldSession
   );
-  pipeResponse(upstream, res);
+  pipeResponse(upstream, res, {
+    agentId: identity.userId,
+    workloadClass: resolveWorkloadClass(identity.workloadClass)
+  });
 }
 
 /**
@@ -8525,7 +9434,7 @@ async function handlePassthrough(req: IncomingMessage, res: ServerResponse, admi
  * To be revisited: if skills need trace evidence or ACL, fold them in here.
  */
 async function handleSkillsPassthrough(req: IncomingMessage, res: ServerResponse, admitted: AdmittedRequest): Promise<void> {
-  const { body } = admitted;
+  const { body, identity } = admitted;
   const upstream = await forwardToUpstream(
     { host: LUCY_SKILLS_HOST, port: LUCY_SKILLS_PORT },
     req.method ?? "GET",
@@ -8534,7 +9443,11 @@ async function handleSkillsPassthrough(req: IncomingMessage, res: ServerResponse
     body.byteLength > 0 ? body : undefined,
     "lucy-skills"
   );
-  pipeResponse(upstream, res);
+  pipeResponse(upstream, res, {
+    toolName: "lucy_skill_read",
+    agentId: identity.userId,
+    workloadClass: resolveWorkloadClass(identity.workloadClass)
+  });
 }
 
 function normalizeHeader(v: string | string[] | undefined): string | undefined {
@@ -8637,6 +9550,8 @@ export type BuildProxyOptions = {
   /** Called after an operation reaches a terminal ledger state (projection trigger). */
   onOperationSettled?: () => void;
 };
+
+let pendingMcpCalls = 0;
 
 /**
  * B16：构造预算持久化适配器。
@@ -8777,8 +9692,15 @@ async function handleSourceAmbiguityHostConfirm(
 
 export function buildProxy(options: BuildProxyOptions = {}) {
   assertSkillsPassthroughPolicy();
-  // P1-82：容量上限按本次启动的环境装配（计数保留）；顺序非法时修正并告警，不让进程起不来。
-  getMcpExecutionCapacity().configure(resolveCapacityLimits().limits);
+  // P1-82／REQ-0122 D2：重查询主池＋轻元数据独立池按本次启动环境装配。
+  // REQ-0119：borrowMax 与 SC-06 字节顶一并装配。
+  const capacityResolved = resolveCapacityLimits();
+  getMcpExecutionCapacity().configure(
+    capacityResolved.limits,
+    resolveBorrowMax(process.env, capacityResolved.limits.global)
+  );
+  getMcpMetaExecutionCapacity().configure(resolveMetaCapacityLimits());
+  getUpstreamBodyBudget().configure(resolveUpstreamBodyCaps());
   buildBasicInstructions(); // 预热进程级基础指引：降级路径只同步取值。
   const ledger = options.ledger ?? new ReleaseLedger();
   const skillsPassthroughEnabled = skillsPassthroughRequested();
@@ -8884,6 +9806,19 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       // T07 / Spec §5.1: durable `request_admitted` before any upstream work;
       // content is released only after a durable `response_prepared`.
       const shape = ledgerRequestShape(req, admitted.body);
+      if (req.method === "POST" && shape.method === "tools/call") {
+        pendingMcpCalls += 1;
+        setChannelDemand("mcp", true);
+        let tracked = true;
+        const releaseDemand = () => {
+          if (!tracked) return;
+          tracked = false;
+          pendingMcpCalls -= 1;
+          setChannelDemand("mcp", pendingMcpCalls > 0);
+        };
+        res.once("finish", releaseDemand);
+        res.once("close", releaseDemand);
+      }
       const context: ReleaseOperationContext = {
         // 复用入口分配的 operation_id —— `received` 与 `request_admitted` 属同一操作。
         operationId: ingress.operationId,
@@ -8914,6 +9849,13 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         }
       });
     } catch (err) {
+      const barrier = currentBarrierHandle();
+      if (barrier?.sendAdmission() === "unverified" && !res.headersSent) {
+        const body = policyScopeUnverifiedBody(null);
+        res.writeHead(403, { "content-type": "application/json", "content-length": Buffer.byteLength(body) });
+        res.end(body);
+        return;
+      }
       if (!res.headersSent) {
         const statusCode = err instanceof BodyTooLargeError ? err.statusCode : 502;
         const detail = err instanceof BodyTooLargeError ? err.message : "Upstream unavailable";

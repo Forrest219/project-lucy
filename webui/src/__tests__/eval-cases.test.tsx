@@ -214,7 +214,7 @@ describe("CaseList M43 Eval YAML exchange", () => {
     fireEvent.click(screen.getByRole("button", { name: /评测套件/ }));
     expect(screen.getByRole("button", { name: /上传\s*Eval YAML/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /上传运行结果/ }));
-    expect(screen.getByPlaceholderText("粘贴 Result JSON 内容...")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("粘贴 Result JSON 内容…")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /评测套件/ }));
 
@@ -349,7 +349,7 @@ describe("CaseList M43 Eval YAML exchange", () => {
       finished_at: "2026-08-01T10:01:00.000Z",
       results: [{ case_id: "kx-income-001", status: "PASS" }]
     });
-    fireEvent.change(screen.getByPlaceholderText("粘贴 Result JSON 内容..."), { target: { value: resultJson } });
+    fireEvent.change(screen.getByPlaceholderText("粘贴 Result JSON 内容…"), { target: { value: resultJson } });
     fireEvent.click(screen.getByRole("button", { name: "预检" }));
 
     expect(await screen.findByRole("button", { name: "归档为本地变体" })).toBeInTheDocument();
@@ -359,7 +359,7 @@ describe("CaseList M43 Eval YAML exchange", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /同步本地\s*Eval YAML\s*后归档/ }));
     expect(screen.getByText(/正在同步本地/)).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("粘贴 Eval YAML 内容...")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("粘贴 Eval YAML 内容…")).toBeInTheDocument();
   });
 });
 

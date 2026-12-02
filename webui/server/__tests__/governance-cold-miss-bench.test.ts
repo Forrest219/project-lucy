@@ -1,0 +1,131 @@
+/**
+ * REQ-0159 Plan 步骤 4 — 冷 miss 分列测量（本地基准，非 UAT）。
+ *
+ * 无 Docker 规模档时，用本基准在进程内近似规模档（配置 Agent 500 + 7d 窗口
+ * 审计行）分列记录 overview／agents（全量 vs 排行投影）／tokens 的单次冷构建
+ * 墙钟，说明 SC-05 预算的剩余风险。仅输出测量值，不做 UAT 判定（UEP-05 未跑）。
+ */
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { buildServer } from "../index";
+import { getAuditDb, resetAuditDbForTests } from "../admin/audit";
+import { resetGovernanceUsageCachesForTests } from "../admin/governance-observability";
+
+const AGENT_COUNT = 500;
+const CALLS_PER_AGENT = 6; // ≈3000 行 / 7d 窗
+
+let projectRoot: string;
+let previousRoot: string | undefined;
+let previousAuditDb: string | undefined;
+
+beforeEach(async () => {
+  projectRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-usage-bench-"));
+  previousRoot = process.env.KTX_PROJECT_ROOT;
+  previousAuditDb = process.env.LUCY_AUDIT_DB;
+  process.env.KTX_PROJECT_ROOT = projectRoot;
+  process.env.LUCY_AUDIT_DB = path.join(projectRoot, ".ktx-ui", "audit.sqlite");
+  resetAuditDbForTests();
+  resetGovernanceUsageCachesForTests();
+
+  await mkdir(path.join(projectRoot, "webui", "config"), { recursive: true });
+  await mkdir(path.join(projectRoot, ".ktx-ui"), { recursive: true });
+  await writeFile(
+    path.join(projectRoot, "ktx.yaml"),
+    `connections:
+  mysql:
+    driver: mysql
+    enabled_tables:
+      - dataforai.kx_fact_financial_amount
+`,
+    "utf8"
+  );
+  const users = Array.from({ length: AGENT_COUNT }, (_, i) =>
+    `  - id: bench-agent-${String(i + 1).padStart(3, "0")}\n    name: Bench Agent ${i + 1}\n    role: finance_readonly`
+  ).join("\n");
+  await writeFile(
+    path.join(projectRoot, "webui", "config", "access.yaml"),
+    `roles:
+  finance_readonly:
+    description: Finance scoped role
+    allow:
+      connections: [mysql]
+      tableSelectors:
+        - connection: mysql
+          schema: dataforai
+          names: [kx_fact_financial_amount]
+      tools: [lucy_query]
+users:
+${users}
+`,
+    "utf8"
+  );
+
+  const db = await getAuditDb();
+  const insert = db.prepare(`
+    INSERT INTO access_log
+      (ts, user_id, tool, tables, outcome, duration_ms, request_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `);
+  for (let i = 0; i < AGENT_COUNT; i += 1) {
+    const userId = `bench-agent-${String(i + 1).padStart(3, "0")}`;
+    for (let c = 0; c < CALLS_PER_AGENT; c += 1) {
+      insert.run(
+        new Date(Date.now() - ((i * CALLS_PER_AGENT + c) % 168) * 60 * 60 * 1000).toISOString(),
+        userId,
+        "lucy_query",
+        JSON.stringify(["mysql.dataforai.kx_fact_financial_amount"]),
+        "ok",
+        50 + ((i + c) % 40) * 10,
+        `req-${userId}-${c}`
+      );
+    }
+  }
+});
+
+afterEach(async () => {
+  resetAuditDbForTests();
+  resetGovernanceUsageCachesForTests();
+  if (previousRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
+  else process.env.KTX_PROJECT_ROOT = previousRoot;
+  if (previousAuditDb === undefined) delete process.env.LUCY_AUDIT_DB;
+  else process.env.LUCY_AUDIT_DB = previousAuditDb;
+  await rm(projectRoot, { recursive: true, force: true });
+});
+
+describe("REQ-0159 — cold-miss per-endpoint wall clock (local bench, NOT UEP-05)", () => {
+  it("measures cold build per endpoint at ~500 configured agents", async () => {
+    const app = buildServer();
+    await app.ready();
+    const urls: Array<[string, string]> = [
+      ["overview", "/api/admin/governance/overview?hours=168"],
+      ["agents(rank)", "/api/admin/governance/agents?hours=168&limit=10&projection=rank"],
+      ["agents(full)", "/api/admin/governance/agents?hours=168"],
+      ["tokens", "/api/admin/governance/tokens?hours=168"]
+    ];
+    const results: Array<[string, number, number]> = [];
+    for (const [name, url] of urls) {
+      // 每次冷测前清缓存：单路 miss 分列
+      resetGovernanceUsageCachesForTests();
+      const startedAt = performance.now();
+      const res = await app.inject({ method: "GET", url });
+      const wallMs = performance.now() - startedAt;
+      expect(res.statusCode).toBe(200);
+      results.push([name, wallMs, res.payload.length]);
+    }
+    // 热路径对照（命中缓存）
+    const hotStartedAt = performance.now();
+    const hot = await app.inject({ method: "GET", url: urls[0][1] });
+    const hotMs = performance.now() - hotStartedAt;
+    expect(hot.statusCode).toBe(200);
+    await app.close();
+
+    const lines = results.map(([name, ms, bytes]) => `  ${name}: ${ms.toFixed(1)} ms, ${(bytes / 1024).toFixed(1)} KiB`);
+    console.log(`[REQ-0159 cold-miss bench @ ${AGENT_COUNT} agents / ${AGENT_COUNT * CALLS_PER_AGENT} rows]\n${lines.join("\n")}\n  overview hot(hit): ${hotMs.toFixed(1)} ms`);
+    // 排行投影相对全量 ≥80% 体积下降（SC-03 同口径，规模档下复核）
+    const rankBytes = results.find(([n]) => n === "agents(rank)")?.[2] ?? 0;
+    const fullBytes = results.find(([n]) => n === "agents(full)")?.[2] ?? 0;
+    expect(rankBytes).toBeLessThan(fullBytes * 0.2);
+  }, 60_000);
+});

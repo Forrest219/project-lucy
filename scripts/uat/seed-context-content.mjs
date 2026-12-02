@@ -271,12 +271,16 @@ async function main() {
   if (skillPost.status >= 400) throw new Error(`skill post failed: ${JSON.stringify(skillPost.json).slice(0, 600)}`);
 
   const skillGet = await api("GET", `/api/skills/${ids.skillDomain}/${ids.skillName}`);
-  const skillStatus =
-    skillGet.json?.data?.status || skillGet.json?.status || skillGet.json?.data?.skill?.status;
-  const skillRoles =
-    skillGet.json?.data?.roles_allowed ||
-    skillGet.json?.roles_allowed ||
-    skillGet.json?.data?.skill?.roles_allowed;
+  // Admin GET shape is `{ ok, skill: { status, roles_allowed, ... } }` (not `data.status`).
+  // Prefer create response as fallback so a transient GET parse miss does not false-fail SEED.
+  const skillRecord =
+    skillGet.json?.skill ||
+    skillGet.json?.data?.skill ||
+    skillGet.json?.data ||
+    skillPost.json?.skill ||
+    null;
+  const skillStatus = skillRecord?.status || skillGet.json?.status || null;
+  const skillRoles = skillRecord?.roles_allowed || skillGet.json?.roles_allowed || null;
   evidence.steps.push({ step: "skill_get", status: skillGet.status, skillStatus, skillRoles });
   if (skillStatus !== "published") throw new Error(`skill status not published: ${skillStatus}`);
 

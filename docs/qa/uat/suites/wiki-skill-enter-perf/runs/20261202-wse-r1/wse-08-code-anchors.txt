@@ -1,0 +1,5 @@
+webui/server/skills/loader.ts:15:// REQ-0160 — the listing cache aligns with the frontend `staleTime: 60_000`
+webui/server/skills/loader.ts:18:const CACHE_TTL_MS = 60_000;
+webui/server/wiki.ts:910:const WIKI_SUMMARIES_CACHE_TTL_MS = 60_000;
+webui/src/pages/skills/SkillList.tsx:426:  const summariesQuery = useQuery({ queryKey: queryKeys.skills, queryFn: fetchSkillSummaries, staleTime: 60_000 });
+webui/src/pages/WikiEditor.tsx:136:    staleTime: 60_000

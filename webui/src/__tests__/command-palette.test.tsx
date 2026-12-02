@@ -556,4 +556,41 @@ describe("CommandPalette", () => {
     expect(screen.queryByTestId("command-palette")).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId("route-page")).toHaveTextContent("WikiEditor"));
   });
+
+  // REQ-0123 Batch D / P2-02: extras outside sidebar IA.
+  it("surfaces 系统手册 (/help) when searching help", async () => {
+    renderAt("/overview");
+    fireEvent.click(screen.getByTestId("sidebar-search-trigger"));
+    fireEvent.change(screen.getByTestId("command-palette-input"), {
+      target: { value: "手册" }
+    });
+    const option = screen.getByTestId("command-palette-option-help-center");
+    expect(option).toHaveTextContent("系统手册");
+    fireEvent.click(option);
+    expect(screen.queryByTestId("command-palette")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId("route-page")).toHaveTextContent("HelpCenter"));
+  });
+
+  it("surfaces high-frequency create actions for Token / Agent / Role", async () => {
+    renderAt("/overview");
+    fireEvent.click(screen.getByTestId("sidebar-search-trigger"));
+    fireEvent.change(screen.getByTestId("command-palette-input"), {
+      target: { value: "新建" }
+    });
+    const list = screen.getByTestId("command-palette-list");
+    const ids = within(list)
+      .getAllByRole("option")
+      .map((option) => option.getAttribute("data-testid"));
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        "command-palette-option-action-new-token",
+        "command-palette-option-action-new-agent",
+        "command-palette-option-action-new-role"
+      ])
+    );
+
+    fireEvent.click(screen.getByTestId("command-palette-option-action-new-token"));
+    expect(screen.queryByTestId("command-palette")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId("route-page")).toHaveTextContent("NewToken"));
+  });
 });

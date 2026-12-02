@@ -688,6 +688,49 @@ describe("POST /api/catalog/assets/validate", () => {
 });
 
 describe("POST /api/catalog/assets/upload", () => {
+  it("REQ-0162: deferCatalogReload writes the file but returns deferred reload", async () => {
+    projectRoot = await makeProject(baseYaml());
+    auditDbPath = path.join(projectRoot, ".ktx-ui", "audit.sqlite");
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    process.env.LUCY_CONTENT_ROOT = ".";
+    process.env.LUCY_AUDIT_DB = auditDbPath;
+
+    const app = await buildFreshServer();
+    await app.ready();
+    const beforeReloads = await request(app.server).get("/api/catalog/reloads").expect(200);
+    const beforeCount = Array.isArray(beforeReloads.body?.data?.runs)
+      ? beforeReloads.body.data.runs.length
+      : 0;
+
+    const res = await request(app.server)
+      .post("/api/catalog/assets/upload")
+      .send({
+        connectionId: "demo-mysql",
+        schema: "openclaw_db",
+        assetType: "schemaManifest",
+        filename: "openclaw_db.yaml",
+        content: SAMPLE_MANIFEST,
+        deferCatalogReload: true
+      })
+      .expect(200);
+
+    expect(res.body.data.reload.status).toBe("deferred");
+    expect(res.body.data.record.reloadRunId).toBeUndefined();
+    const onDisk = await readFile(
+      path.join(projectRoot, res.body.data.record.targetPath),
+      "utf8"
+    );
+    expect(onDisk).toBe(SAMPLE_MANIFEST);
+
+    const afterReloads = await request(app.server).get("/api/catalog/reloads").expect(200);
+    const afterCount = Array.isArray(afterReloads.body?.data?.runs)
+      ? afterReloads.body.data.runs.length
+      : 0;
+    expect(afterCount).toBe(beforeCount);
+
+    await app.close();
+  });
+
   it("writes the manifest, records an audit row, and triggers catalog reload", async () => {
     projectRoot = await makeProject(baseYaml());
     auditDbPath = path.join(projectRoot, ".ktx-ui", "audit.sqlite");
@@ -1254,14 +1297,23 @@ describe("P1-70 SC04 catalog upload durable phase", () => {
       } else {
         vi.doMock("../content-mirror", async () => {
           const actual = await vi.importActual<typeof import("../content-mirror")>("../content-mirror");
-          return { ...actual, syncContentToProjectRoot: async (...args: Parameters<typeof actual.syncContentToProjectRoot>) => {
-            const result = await actual.syncContentToProjectRoot(...args);
-            if (fault === "mirror") return { ...result, failed: 1 };
-            // A zero failure counter cannot substitute for checking actual mirror bytes.
-            await writeFile(path.join(projectRoot,
-              "semantic-layer/demo-mysql/_schema/openclaw_db.yaml"), "tables: {}\n", "utf8");
-            return result;
-          } };
+          return {
+            ...actual,
+            mirrorContentFileToProjectRoot: async (
+              ...args: Parameters<typeof actual.mirrorContentFileToProjectRoot>
+            ) => {
+              if (fault === "mirror") {
+                throw new Error("SC04 sibling mirror write failure");
+              }
+              await actual.mirrorContentFileToProjectRoot(...args);
+              // A successful write call cannot substitute for checking actual mirror bytes.
+              await writeFile(
+                path.join(projectRoot, "semantic-layer/demo-mysql/_schema/openclaw_db.yaml"),
+                "tables: {}\n",
+                "utf8"
+              );
+            }
+          };
         });
       }
       const { uploadCatalogAsset } = await import("../catalog-assets");

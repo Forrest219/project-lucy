@@ -88,7 +88,8 @@ async function versionsOf(ctx) {
     const health = await ctx.web.request("GET", "/api/health");
     out.policyVersion = health.json?.data?.policy?.policyVersion ?? out.policyVersion;
     if (ctx.cookies.owner) {
-      const role = await ctx.adminCall(ctx.cookies.owner, "GET", "/api/admin/roles/finance_reader");
+      // REQ-0151 — contextPolicyVersion 在第二路径 /context-access 上，不在关键 GET 上。
+      const role = await ctx.adminCall(ctx.cookies.owner, "GET", "/api/admin/roles/finance_reader/context-access");
       out.contextPolicyVersion = role.json?.data?.contextPolicyVersion ?? out.contextPolicyVersion;
     }
   } catch {

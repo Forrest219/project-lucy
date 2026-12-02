@@ -17,6 +17,7 @@ import {
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { LoginPage } from "../pages/Login";
 import { AuthProvider, useAuth, useAuthOptional } from "../lib/auth";
+import { ConfirmDialogHost } from "../components/ui";
 import { useUiPageViewBeacon } from "./ui-usage-beacon";
 import { BrandMark } from "../components/BrandMark";
 import { useBranding } from "../lib/useBranding";
@@ -26,6 +27,7 @@ import { SidebarAccountMenu } from "../components/SidebarAccountMenu";
 import { CommandPalette } from "../components/CommandPalette";
 import { setDisplayWriteBeginHandler, setDisplayWriteSettledHandler } from "../lib/apiClient";
 import { catalogReloadsQueryOptions, DISPLAY_SCOPE_QUERY_KEYS, mcpRuntimeStatusQueryOptions, projectQueryOptions, sourcesQueryOptions } from "../lib/displayQueryOptions";
+import { prefetchAdminGovernanceListQueries } from "../lib/adminGovernanceListPrefetch";
 import { isChunkLoadError, lazyRoute, type LazyRoute } from "../lib/routeChunkRecovery";
 import { findGroupIdForPathname, navGroups } from "./navigation";
 import { NAV_ICONS } from "./navIcons";
@@ -195,7 +197,8 @@ function preloadRouteChunk(pathname: string): void {
   void ROUTE_PRELOADS.find((entry) => entry.match(pathname))?.route.preload();
 }
 
-function prefetchRouteQueries(client: QueryClient, pathname: string): void {
+function prefetchRouteQueries(client: QueryClient, pathname: string, search = ""): void {
+  prefetchAdminGovernanceListQueries(client, pathname, search);
   for (const query of ROUTE_PRELOADS.find((entry) => entry.match(pathname))?.queries ?? []) {
     if (query === "project") void client.prefetchQuery(projectQueryOptions());
     else if (query === "sources") void client.prefetchQuery(sourcesQueryOptions());
@@ -204,9 +207,12 @@ function prefetchRouteQueries(client: QueryClient, pathname: string): void {
   }
 }
 
-if (typeof window !== "undefined") preloadRouteChunk(window.location.pathname);
-
 const queryClient = new QueryClient();
+
+if (typeof window !== "undefined") {
+  preloadRouteChunk(window.location.pathname);
+  prefetchAdminGovernanceListQueries(queryClient, window.location.pathname, window.location.search);
+}
 
 /**
  * M39 review follow-up: keep `/onboarding` as a compatibility alias for
@@ -357,6 +363,7 @@ export class RouteChunkBoundary extends Component<{ resetKey: string; children: 
 
 export function AppFrame() {
   const location = useLocation();
+  const navPrefetchClient = useQueryClient();
   const auth = useAuthOptional();
   useUiPageViewBeacon(location.pathname, auth?.status ?? null);
   const { data: branding } = useBranding();
@@ -521,8 +528,14 @@ export function AppFrame() {
                         key={item.id}
                         to={item.to}
                         data-testid={`nav-link-${item.id}`}
-                        onMouseEnter={() => preloadRouteChunk(item.to)}
-                        onFocus={() => preloadRouteChunk(item.to)}
+                        onMouseEnter={() => {
+                          preloadRouteChunk(item.to);
+                          prefetchAdminGovernanceListQueries(navPrefetchClient, item.to, "");
+                        }}
+                        onFocus={() => {
+                          preloadRouteChunk(item.to);
+                          prefetchAdminGovernanceListQueries(navPrefetchClient, item.to, "");
+                        }}
                       >
                         <ItemIcon aria-hidden="true" className="size-4" />
                         <span className="notranslate" translate="no">{item.label}</span>
@@ -643,9 +656,9 @@ function RequireAuth({ children }: { children: ReactNode }) {
   const authorized = !loading && (status?.mode === "open" || Boolean(status?.me));
   // Spec 174 §6 — start the entry route's display queries alongside its chunk.
   useEffect(() => {
-    if (authorized) prefetchRouteQueries(client, location.pathname);
+    if (authorized) prefetchRouteQueries(client, location.pathname, location.search);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only for the entry route
-  }, [authorized]);
+  }, [authorized, location.pathname, location.search]);
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center text-sm text-fg-muted">
@@ -711,6 +724,7 @@ export function App() {
             />
           </Routes>
           <Toaster richColors position="bottom-right" />
+          <ConfirmDialogHost />
         </AuthProvider>
       </BrowserRouter>
     </QueryClientProvider>

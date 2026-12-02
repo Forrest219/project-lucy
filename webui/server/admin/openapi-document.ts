@@ -265,7 +265,12 @@ export function buildAdminOpenApiDocument(): Record<string, unknown> {
                   note: { type: "string" },
                   role: { type: "string" },
                   roles: { type: "array", items: { type: "string" } },
-                  delegated_from: { type: "string", description: "委托人。设置时需要所有者。" }
+                  delegated_from: { type: "string", description: "委托人。设置时需要所有者。" },
+                  workloadClass: {
+                    type: "string",
+                    enum: ["interactive", "integration"],
+                    description: "MCP workload identity. Defaults to interactive when omitted. (REQ-0119)"
+                  }
                 }
               }
             }
@@ -304,7 +309,12 @@ export function buildAdminOpenApiDocument(): Record<string, unknown> {
                   enabled: { type: "boolean" },
                   role: { type: "string" },
                   roles: { type: "array", items: { type: "string" } },
-                  delegated_from: { type: "string", nullable: true }
+                  delegated_from: { type: "string", nullable: true },
+                  workloadClass: {
+                    type: "string",
+                    enum: ["interactive", "integration"],
+                    description: "MCP workload identity. Defaults to interactive when omitted. (REQ-0119)"
+                  }
                 }
               }
             }
@@ -456,6 +466,7 @@ export function buildAdminOpenApiDocument(): Record<string, unknown> {
         get: {
           operationId: "getRole",
           summary: "读取角色",
+          description: "REQ-0151 — 关键读路径。不含上下文可见范围（skillAccess／wikiAccess／contextPolicyVersion）；这些字段在 GET /api/admin/roles/{roleId}/context-access 第二路径承载。",
           tags: ["admin"],
           security: sessionSecurity,
           responses: responses()
@@ -495,6 +506,17 @@ export function buildAdminOpenApiDocument(): Record<string, unknown> {
             type: "object",
             properties: { override: overrideSchema }
           }, false),
+          responses: responses()
+        }
+      },
+      "/api/admin/roles/{roleId}/context-access": {
+        parameters: [pathParam("roleId", "角色标识")],
+        get: {
+          operationId: "getRoleContextAccess",
+          summary: "读取角色上下文可见范围",
+          description: "REQ-0151 — 第二路径。承载 skillAccess／wikiAccess／contextPolicyVersion（含全量 Skill／Wiki 清单扫描）；不阻塞 GET /api/admin/roles/{roleId} 关键读。404＝Role 不存在。",
+          tags: ["admin"],
+          security: sessionSecurity,
           responses: responses()
         }
       }

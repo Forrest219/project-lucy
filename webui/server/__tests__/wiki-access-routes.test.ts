@@ -461,3 +461,35 @@ describe("Spec 193 §8.2 — the startup recovery runs before the server accepts
     expect(await isWikiKeyHeld(KEY)).toBe(true);
   });
 });
+
+/**
+ * REQ-0160 SC-09 — the wiki list summary-plane cache must be invalidated by
+ * an ACL mutation (`mutateWikiAccessUnlocked`, also funneled by the batch
+ * path): the very next `GET /api/wiki` must carry the new authorization.
+ */
+describe("REQ-0160 — ACL mutation invalidates the wiki list cache", () => {
+  it("the next GET /api/wiki reflects the new ACL right after an access PUT", async () => {
+    const before = await app.inject({ method: "GET", url: "/api/wiki" });
+    expect(before.statusCode).toBe(200);
+    const beforeRow = before.json().data.pages.find((page: { key: string }) => page.key === KEY);
+    expect(beforeRow.access.acl).toEqual({ state: "roles", roles: ["finance"] });
+
+    const digest = await previewDigestFor(["finance", "ops"]);
+    const put = await app.inject({
+      method: "PUT",
+      url: accessUrl(),
+      payload: {
+        allowed_roles: ["finance", "ops"],
+        expected_version: await currentVersion(),
+        preview_digest: digest
+      }
+    });
+    expect(put.statusCode).toBe(200);
+    expect(put.json().data.status).toBe("applied");
+
+    const after = await app.inject({ method: "GET", url: "/api/wiki" });
+    expect(after.statusCode).toBe(200);
+    const afterRow = after.json().data.pages.find((page: { key: string }) => page.key === KEY);
+    expect(afterRow.access.acl).toEqual({ state: "roles", roles: ["finance", "ops"] });
+  });
+});

@@ -1,0 +1,9 @@
+{
+  "tool": "lucy_query",
+  "connectionId": "demo-mysql",
+  "measures": ["superstore_orders.total_sales"],
+  "rows": [["1459476.0953"]],
+  "totalRows": 1,
+  "pass": true,
+  "note": "ETE-08 authorized MCP query via user-lucy-demo; cutoff.status=not_checked disclosed"
+}

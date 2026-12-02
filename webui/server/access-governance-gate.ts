@@ -138,9 +138,7 @@ export interface EvaluateAccessGovernanceGateInput {
   /** Optional table prefix list comparison. */
   oldSensitiveTablePrefixes?: string[];
   newSensitiveTablePrefixes?: string[];
-  /** Sensitive table prefixes to classify `newSources` against. Mirrors the
-   *  runtime ACL policy default (`dataforai.kx_*`). Callers can override
-   *  via their own snapshot, but defaults keep the gate portable. */
+  /** Sensitive table prefixes from the instance `defaults.sensitive_table_prefixes`. Empty means no sensitive-source gate. */
   sensitiveSourcePrefixes?: string[];
   /** Core finance / security suite names (case-insensitive). When the
    *  candidate sources include any of these, gate escalates to P0. */
@@ -157,23 +155,6 @@ export interface EvaluateAccessGovernanceGateInput {
 }
 
 // ─── Defaults ────────────────────────────────────────────────────────────────
-
-/** Sources that must always be treated as core-sensitive. Mirrors the
- *  Lucy KX finance / security suite used by `kx_readonly` template. */
-export const DEFAULT_CORE_SENSITIVE_SOURCES: readonly string[] = [
-  "dataforai.kx_dim_company",
-  "dataforai.kx_dim_financial_item",
-  "dataforai.kx_fact_financial_amount",
-  "dataforai.kx_vw_balance_sheet_detail",
-  "dataforai.kx_vw_cash_flow_statement_detail",
-  "dataforai.kx_vw_income_statement_detail"
-] as const;
-
-/** Prefix flags for sensitive sources. Matches the runtime
- *  `acl.sensitiveTablePrefixes` default. */
-export const DEFAULT_SENSITIVE_SOURCE_PREFIXES: readonly string[] = [
-  "dataforai.kx_"
-] as const;
 
 /** Tools whose addition constitutes a raw-query or P0 path. */
 export const RAW_QUERY_TOOLS: readonly string[] = [
@@ -213,14 +194,9 @@ export function evaluateAccessGovernanceGate(
   const oldPrefixes = normalizeList(input.oldSensitiveTablePrefixes);
   const newPrefixes = normalizeList(input.newSensitiveTablePrefixes);
   const addedTools = normalizeList(input.addedTools);
-  const sensitivePrefixes =
-    normalizeList(input.sensitiveSourcePrefixes).length > 0
-      ? normalizeList(input.sensitiveSourcePrefixes)
-      : Array.from(DEFAULT_SENSITIVE_SOURCE_PREFIXES);
-  const coreSensitiveSources =
-    normalizeList(input.coreSensitiveSources).length > 0
-      ? normalizeList(input.coreSensitiveSources)
-      : Array.from(DEFAULT_CORE_SENSITIVE_SOURCES);
+  // REQ-0142 — no built-in prefix. Empty input does not treat any source as sensitive.
+  const sensitivePrefixes = normalizeList(input.sensitiveSourcePrefixes);
+  const coreSensitiveSources = normalizeList(input.coreSensitiveSources);
   const highTrafficThreshold = DEFAULT_HIGH_TRAFFIC_THRESHOLD;
 
   // 1) P0 rules — permission expansion, sensitive source exposure,

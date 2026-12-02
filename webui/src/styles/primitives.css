@@ -1,0 +1,1574 @@
+/* Shared UI primitives.
+   REQ-0123 Batch D / SC-10. */
+
+/* Shared primitives (panels, buttons, inputs, grids, drawers, dialogs, empty states) */
+@layer components {
+/* 原值层：私有，主题切换或租户覆盖时改这一层 */
+
+/* @theme 层：暴露给 Tailwind utility 和 BEM 命名 */
+
+/* 面板/卡片 */
+.pl-panel { @apply mb-4 rounded-lg border border-border-default bg-bg-surface p-4 shadow-card; }
+
+/* M39 polish v2: section title is the page anchor. 16px / 600 / leading-6
+     keeps it visually heavier than the 12-13px body copy while staying
+     one notch above the PageHeader H1 (17px) so panel cards don't
+     pretend to be page-level titles. The dedicated `pl-service-health-compact-label`
+     in ServiceHealthStrip is a one-off and keeps its own size. */
+.pl-panel-title { @apply text-[16px] font-semibold leading-6 text-fg-default; }
+
+  .pl-section-heading { @apply mb-3 flex items-start justify-between gap-4; }
+
+  .pl-section-heading > div > .pl-panel-title { @apply mb-1; }
+
+  .pl-section-heading > div > .pl-notice { @apply mt-1 text-[13px] leading-5; }
+
+  .pl-eyebrow { @apply mb-1 text-xs font-semibold tracking-wider text-fg-muted uppercase; }
+
+  .pl-metric-grid { @apply grid grid-cols-2 gap-3 xl:grid-cols-4; }
+
+/* Pin 3 cols through xl so parent xl:grid-cols-4 does not leave an orphan slot. */
+.pl-metric-grid--three { @apply grid-cols-2 sm:grid-cols-3 xl:grid-cols-3; }
+
+  .pl-metric-card { @apply grid gap-1 rounded-lg border border-border-default bg-bg-subtle p-3 shadow-card; }
+
+  .pl-metric-card--button {
+      @apply w-full cursor-pointer text-left;
+      appearance: none;
+      background-image: none;
+      font: inherit;
+      color: inherit;
+    }
+
+  .pl-metric-card--button:focus-visible {
+      @apply outline outline-2 outline-offset-2 outline-accent;
+    }
+
+  .pl-muted-block { @apply rounded-lg border border-border-default bg-bg-subtle shadow-card; }
+
+/* M39 polish: do NOT force `text-transform: uppercase` on every
+     `.pl-metric-card span`. Snapshot cards in the ops dashboard mix
+     Chinese labels (e.g. "Agent 启用") with English terms; an
+     unconditional uppercase flips the latter into ALL CAPS and breaks
+     the "Agent 启用" rendered text. The dedicated label classes
+     (`.pl-snapshot-card-label`, `.pl-eyebrow`, `.pl-service-health-compact-label`)
+     keep their own visual treatment. */
+.pl-metric-card strong { @apply text-xl font-semibold text-fg-default; }
+
+  .pl-metric-card small { @apply text-xs text-fg-muted; }
+
+  .pl-schema-asset-actions-pending { @apply inline-block h-4 align-top leading-4; }
+
+  .pl-metric-card-value { @apply text-xl font-semibold text-fg-default; }
+
+  .pl-metric-card-value--xl { @apply text-4xl font-semibold leading-none text-fg-default; }
+
+  .pl-checkbox { @apply size-4 cursor-pointer accent-primary; }
+
+  .pl-metric-value--success { color: var(--token-color-success-strong); }
+
+  .pl-metric-value--danger { color: var(--token-color-danger-strong); }
+
+  .pl-metric-card--success { @apply border-success-strong bg-success-soft; }
+
+  .pl-metric-card--success strong { @apply text-success-strong; }
+
+/* Warning metrics keep the same card shell as neutral metrics; only the
+     headline value carries the warning emphasis. */
+.pl-metric-card--warning { @apply border-border-default bg-bg-subtle; }
+
+  .pl-metric-card--warning strong { @apply text-warning-strong; }
+
+  .pl-metric-card--danger { @apply border-danger-strong bg-danger-soft; }
+
+  .pl-metric-card--danger strong { @apply text-danger-strong; }
+
+  .pl-empty-state { @apply rounded-lg bg-bg-subtle p-4 text-sm text-fg-muted; }
+
+  .pl-empty-state__title { @apply text-sm font-medium text-fg-default; }
+
+  .pl-empty-state__description { @apply mt-1 text-sm text-fg-muted; }
+
+  .pl-empty-state__action { @apply mt-3; }
+
+  .pl-panel :where(
+      .pl-empty-state,
+      .pl-connection-row,
+      .pl-schema-row,
+      .pl-catalog-reload-result,
+      .pl-action-list a,
+      .pl-code-snippet,
+      .pl-save-progress-row,
+      .pl-field-card,
+      .pl-description-text,
+      .pl-candidate-join-row,
+      .pl-source-metadata-cell,
+      .pl-preview-section,
+      .pl-relation-row,
+      .pl-wiki-context-hint
+    ),
+    .pl-card :where(
+      .pl-empty-state,
+      .pl-catalog-reload-result,
+      .pl-action-list a,
+      .pl-code-snippet,
+      .pl-preview-section
+    ),
+    .pl-review-main :where(
+      .pl-validation-summary > div,
+      .pl-preview-section,
+      .pl-code-snippet
+    ) {
+      border-width: 0;
+      background: var(--token-color-bg-subtle);
+      box-shadow: none;
+    }
+
+  .pl-panel .pl-diagnostic-grid > div,
+    .pl-card .pl-diagnostic-grid > div {
+      border-width: 0;
+      background: var(--token-color-bg-subtle);
+    }
+
+/* 按钮 */
+.pl-btn { @apply inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium; }
+
+  .pl-btn--primary { @apply bg-primary text-primary-fg hover:bg-primary-hover border border-transparent; }
+
+  .pl-btn--secondary { @apply border border-border-default bg-bg-surface hover:bg-bg-muted text-fg-default; }
+
+  .pl-btn--ghost { @apply text-fg-default hover:bg-bg-muted; }
+
+  .pl-btn--danger { @apply border border-danger-strong bg-danger-soft text-danger-strong hover:bg-danger hover:text-fg-inverse; }
+
+  .pl-btn--danger-ghost { @apply border border-transparent bg-transparent text-danger-strong hover:bg-danger-soft; }
+
+  .pl-btn--sm { @apply h-7 px-2.5 text-xs; }
+
+  .pl-btn--lg { @apply h-10 px-4 text-sm; }
+
+/* M39 polish v2: 32px tall button used by the MCP 接入 section.
+     Global xs stays compact; MCP action group keeps aligned min-width. */
+.pl-btn--xs { @apply h-8 px-3 text-xs font-medium; }
+
+  .pl-mcp-actions .pl-btn--xs { @apply min-w-[7.5rem]; }
+
+  .pl-btn:disabled { @apply opacity-50 cursor-not-allowed; }
+
+/* A button blocked by a precondition stays focusable (it must be able to
+     show the reason on hover and on focus), so it cannot use the native
+     `disabled`. `aria-disabled="true"` carries the same appearance as
+     `:disabled` — translucent, not-allowed cursor. */
+.pl-btn[aria-disabled="true"] { @apply opacity-50 cursor-not-allowed; }
+
+  .pl-row-action-link { @apply inline-flex cursor-pointer items-center whitespace-nowrap rounded-sm text-sm font-normal text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary; }
+
+/* M39 polish: lightweight text-link CTA used by the snapshot / risk /
+     action-required cards on the ops dashboard. Replaces the ad-hoc
+     `text-sm font-medium text-blue-600 hover:underline` chains so every
+     `↗` link uses the same 12px / 500 / accent colour treatment and
+     stays visually subordinate to the panel's primary action button. */
+.pl-card-cta {
+    @apply inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary;
+  }
+
+/* M31: lightweight inline link used for row actions (查看语义) and toolbar
+     batch selectors (全选 / 反选). Renders as a link, not a button. */
+.pl-inline-link {
+    @apply inline-flex cursor-pointer items-center whitespace-nowrap rounded-sm text-sm font-normal text-primary underline-offset-4 no-underline;
+  }
+
+  .pl-inline-link:hover,
+    .pl-inline-link:focus-visible {
+      @apply underline;
+      outline: none;
+    }
+
+  .pl-inline-link:focus-visible {
+      @apply ring-2 ring-primary;
+    }
+
+  .pl-inline-link:disabled {
+      @apply cursor-not-allowed text-fg-muted no-underline opacity-60;
+    }
+
+  .pl-inline-link--quiet {
+      @apply text-sm font-normal;
+    }
+
+  .pl-steps { @apply flex flex-wrap items-center gap-2 text-xs text-fg-muted; }
+
+  .pl-step { @apply inline-flex items-center gap-1.5 rounded-sm px-1.5 py-1; }
+
+  .pl-step-index { @apply inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-border-default bg-bg-surface text-[11px] font-semibold; }
+
+  .pl-step--active { @apply font-semibold text-fg-default; }
+
+  .pl-step--active .pl-step-index { @apply border-primary bg-primary text-primary-fg; }
+
+  .pl-step--complete { @apply text-success-strong; }
+
+  .pl-step--complete .pl-step-index { @apply border-success-strong bg-success-soft text-success-strong; }
+
+  .pl-input,
+    .pl-textarea,
+    .pl-select-trigger { @apply w-full rounded-md border border-border-default bg-bg-surface px-3 py-2 text-sm text-fg-default; }
+
+  .pl-textarea { @apply font-mono leading-relaxed; }
+
+  .pl-input:focus,
+    .pl-textarea:focus { @apply outline-none ring-2 ring-primary border-primary; }
+
+/* One-line secret: the value scrolls instead of wrapping, and the copy
+     action stays a fixed-height sibling so the row never grows to two lines. */
+.pl-secret-copy {
+    @apply flex h-10 min-w-0 items-stretch overflow-hidden rounded-md border border-border-default bg-bg-muted;
+  }
+
+  .pl-secret-copy__value {
+      @apply m-0 block h-10 min-w-0 flex-1 overflow-x-auto whitespace-nowrap bg-transparent px-3 font-mono text-[13px] leading-10 text-fg-default select-all;
+      scrollbar-width: none;
+    }
+
+  .pl-secret-copy__value::-webkit-scrollbar { display: none; }
+
+  .pl-secret-copy__action {
+      @apply inline-flex shrink-0 items-center whitespace-nowrap border-0 border-l border-border-default bg-bg-surface px-3 text-[13px] font-medium text-fg-default;
+    }
+
+  .pl-secret-copy__action:hover { @apply bg-bg-subtle; }
+
+  .pl-secret-copy__action:focus-visible { @apply outline-none ring-2 ring-inset ring-primary; }
+
+  .pl-secret-copy__action[data-copied="true"] { @apply text-success-strong; }
+
+/* 工具栏 */
+.pl-toolbar { @apply mb-4 flex flex-wrap items-end gap-4; }
+
+  .pl-toolbar label { @apply grid gap-1.5 text-sm; }
+
+  .pl-data-grid { @apply w-full border-collapse; table-layout: auto; }
+
+  .pl-data-grid thead th { @apply border-b border-border-default bg-bg-base px-3 py-2 text-left text-xs font-semibold tracking-wide text-fg-muted; }
+
+  .pl-data-grid tbody td { @apply border-b border-border-default px-3 py-2 align-middle text-xs font-medium leading-4 text-fg-default; }
+
+  .pl-data-grid tbody tr:hover { @apply bg-bg-muted; }
+
+/* Shared L1 data-grid frame + ordinary horizontal scroll (admin agents / config-audit / audit). */
+.pl-data-grid-frame {
+    @apply min-w-0 max-w-full rounded-md border border-border-default bg-bg-surface p-4;
+  }
+
+  .pl-data-grid-scroll {
+      @apply w-full min-w-0 max-w-full overflow-x-auto;
+    }
+
+  .pl-data-grid-scroll:focus-visible {
+      @apply outline-none ring-2 ring-primary ring-offset-2;
+    }
+
+/* REQ-0123 Batch C: sticky thead for ordinary data grids (mirrors audit scroll). */
+.pl-data-grid-scroll--sticky {
+    max-height: clamp(20rem, calc(100vh - 16rem), 44rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .pl-data-grid-scroll--sticky .pl-data-grid thead {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+  .pl-data-grid-scroll--sticky .pl-data-grid thead th {
+      @apply bg-bg-base;
+    }
+
+  .pl-data-grid-th--numeric,
+    .pl-data-grid-td--numeric {
+      @apply text-right tabular-nums;
+    }
+
+  .pl-data-grid-sort-btn {
+      @apply inline-flex max-w-full items-center gap-1 rounded-sm text-left text-xs font-semibold tracking-wide text-fg-muted hover:text-fg-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30;
+    }
+
+  .pl-data-grid-sort-btn::after {
+      content: "↕";
+      @apply shrink-0 text-[10px] font-normal text-fg-muted;
+    }
+
+  th[aria-sort="ascending"] .pl-data-grid-sort-btn::after { content: "↑"; }
+
+  th[aria-sort="descending"] .pl-data-grid-sort-btn::after { content: "↓"; }
+
+  .pl-data-grid-sort-label { @apply min-w-0; }
+
+  .pl-data-grid-pagination {
+      @apply mt-3 flex items-center justify-end gap-2;
+    }
+
+/* Spec 96 + access-log parity: ops audit grids share 12px density.
+     Cell helpers must beat `.pl-data-grid tbody td` / body density (0,1,2).
+     Define mono before muted so `mono + muted` keeps muted color. */
+.pl-audit-table.pl-data-grid tbody td,
+  .pl-config-audit-table tbody td { @apply text-xs font-medium leading-4; }
+
+/* 行内 More 菜单（lucide-react MoreHorizontal） */
+.pl-row-more { @apply relative inline-block; }
+
+  .pl-row-more-trigger { @apply inline-flex h-8 w-8 items-center justify-center rounded-md border border-border-default bg-bg-surface text-fg-muted transition hover:border-border-strong hover:text-fg-default; }
+
+  .pl-row-more-icon { @apply h-4 w-4; }
+
+  .pl-row-more-menu { @apply absolute right-0 top-full z-20 mt-1 min-w-[160px] rounded-md border border-border-default bg-bg-surface py-1 shadow-card; }
+
+  .pl-row-more-item { @apply block w-full px-3 py-1.5 text-left text-sm text-fg-default no-underline transition hover:bg-bg-muted focus:bg-bg-muted focus:outline-none; }
+
+  .pl-row-more-item-reason { @apply mt-0.5 block max-w-[14rem] whitespace-normal text-xs font-normal leading-4 text-fg-muted; }
+
+  button.pl-row-more-item--blocked { @apply cursor-not-allowed text-fg-muted; }
+
+  button.pl-row-more-item--blocked:hover,
+    button.pl-row-more-item--blocked:focus { background-color: transparent; }
+
+  button.pl-row-more-item--blocked:focus-visible { @apply outline outline-2 outline-offset-1 outline-primary; }
+
+  .pl-overview-grid { @apply grid gap-4; }
+
+/* M44: outer flat grid replaces the legacy pl-panel wrapper. Cards keep
+     their own border; the gap provides a light visual separator between
+     consecutive connections. */
+.pl-overview-grid--flat { @apply gap-3; }
+
+/* M13: connection-card schema chips and per-schema ingest rows. */
+.pl-schema-cell { @apply grid gap-1; }
+
+  .pl-schema-list { @apply grid gap-1 list-none p-0 m-0; }
+
+  .pl-schema-asset-table { @apply w-full border-collapse text-sm; table-layout: fixed; }
+
+  .pl-schema-asset-table th { @apply border-b border-border-default bg-bg-base px-3 py-2 text-left text-xs font-semibold tracking-wide text-fg-muted; }
+
+  .pl-schema-asset-table td { @apply border-b border-border-default px-3 py-1.5 align-middle text-xs font-medium leading-4 text-fg-default; }
+
+  .pl-schema-asset-table code { @apply font-mono text-xs font-medium text-fg-default; }
+
+/* Spec 107: Schema | Manifest | 库内表数 | 已发现 | 已启用 | 操作
+     Count cols stay near header width; action gets residual so 5 row links fit one line at ~1440.
+     Spec 190 adds 库内表清单 and 持续感知; the four count facts stay in separate columns. */
+.pl-schema-asset-col-schema { width: 11%; }
+
+  .pl-schema-asset-col-status { width: 11%; }
+
+  .pl-schema-asset-col-live-count { width: 18%; }
+
+  .pl-schema-asset-col-local-count { width: 8%; }
+
+  .pl-schema-asset-col-enabled-count { width: 8%; }
+
+  .pl-schema-asset-col-discovery { width: 14%; }
+
+  .pl-schema-asset-col-action { width: 30%; }
+
+  .pl-schema-asset-table th.pl-schema-asset-table-num-head { @apply text-left; }
+
+  .pl-schema-asset-table-num { @apply text-left font-normal tabular-nums whitespace-nowrap text-fg-body; }
+
+  .pl-schema-asset-table-action { @apply whitespace-normal text-left; }
+
+/* Design System 02: never clip/hide core row actions to fake narrow fit.
+     Prefer wrap under residual pressure after the shell min-width lock. */
+.pl-schema-asset-actions { @apply flex flex-wrap items-center justify-start gap-x-3 gap-y-1; }
+
+  .pl-schema-asset-table .pl-row-action-link { @apply text-xs font-medium text-fg-default no-underline hover:text-primary hover:underline; }
+
+  .pl-schema-asset-table button.pl-row-action-link:disabled { @apply cursor-wait opacity-60; }
+
+  .pl-schema-asset-table .pl-row-action-link--muted { @apply text-fg-muted; }
+
+  .pl-schema-asset-table .pl-row-action-link--danger { @apply text-danger-strong hover:text-danger-strong; }
+
+  .pl-row-action-more { @apply relative; }
+
+  .pl-row-action-more > summary { @apply cursor-pointer list-none; }
+
+  .pl-row-action-more > summary::-webkit-details-marker { display: none; }
+
+  .pl-row-action-more > summary::after { content: "▾"; @apply ml-1 text-[10px] text-fg-muted; }
+
+  .pl-row-action-more[open] > summary::after { content: "▴"; }
+
+  .pl-row-action-more-menu {
+      @apply absolute right-0 z-20 mt-1 grid min-w-36 gap-2 rounded-md border border-border-default bg-bg-surface p-2 shadow-lg;
+    }
+
+  .pl-schema-asset-status { @apply rounded-pill border px-2 py-0.5 text-xs font-semibold; }
+
+  .pl-schema-asset-status--success { @apply border-success-strong bg-success-soft text-success-strong; }
+
+  .pl-schema-asset-status--warning { @apply border-warning-strong bg-warning-soft text-warning-strong; }
+
+  .pl-schema-asset-status--danger { @apply border-danger-strong bg-danger-soft text-danger-strong; }
+
+  .pl-schema-asset-status--muted { @apply border-border-default bg-bg-elevated text-fg-muted; }
+
+/* Spec 190 §7.9 — 库内表清单 entry and the continuous discovery state cell. */
+.pl-schema-live-table-list { @apply mt-1 max-h-48 overflow-y-auto rounded-md border border-border-default bg-bg-subtle p-2; }
+
+  .pl-schema-live-table-items { @apply grid gap-0.5 list-none p-0 m-0; }
+
+  .pl-schema-live-table-item { @apply flex items-center justify-between gap-2 text-xs text-fg-body; }
+
+  .pl-schema-live-table-columns { @apply tabular-nums text-fg-muted; }
+
+  .pl-schema-live-table-hint { @apply text-xs text-fg-muted; }
+
+  .pl-schema-discovery-state { @apply mr-1 font-semibold text-fg-muted; }
+
+  .pl-schema-discovery-state--success { @apply text-success-strong; }
+
+  .pl-schema-discovery-state--danger { @apply text-danger-strong; }
+
+  .pl-schema-discovery-meta { @apply block text-xs text-fg-muted; }
+
+  .pl-schema-discovery-reason { @apply block text-xs text-danger-strong; }
+
+  .pl-schema-discovery-diff { @apply block text-xs text-fg-body; }
+
+  .pl-schema-discovery-cell { @apply whitespace-normal; }
+
+/* UX-CONNECTIONS-005: when local Manifest read 0 but enabled_tables is
+     non-empty, the row's local-count cell surfaces the dual-source origin
+     via `data-state="drift"`. The drift state visually differentiates the
+     cell (warning-toned) so the eye picks up the inconsistency before
+     the inline `· 来源：enabled_tables` text is even read. */
+.pl-schema-asset-local-count { @apply inline-flex items-baseline gap-1; }
+
+  .pl-schema-asset-local-count[data-state="drift"] { @apply font-semibold text-warning-strong; }
+
+  .pl-schema-asset-source-drift-tag { @apply text-xs font-normal text-warning-strong; }
+
+  .pl-schema-warning-subrow td { @apply border-b border-border-default bg-bg-subtle px-3 py-2; }
+
+  .pl-schema-warning-subrow-content { @apply grid gap-2 border-l-2 border-warning-strong pl-3 text-sm text-fg-default; }
+
+  .pl-log-section { @apply grid gap-2; }
+
+  .pl-log-section-title { @apply text-xs font-medium text-fg-muted; }
+
+  .pl-log-section pre { @apply max-h-64 overflow-auto rounded-md bg-bg-base p-2 font-mono text-xs text-fg-default whitespace-pre-wrap; }
+
+/* M17: controlled YAML asset upload UX. */
+.pl-upload-dropzone {
+    @apply grid gap-3 rounded-md border border-dashed border-border-default bg-bg-subtle p-4 text-sm text-fg-muted;
+  }
+
+  .pl-upload-dropzone-copy { @apply text-sm text-fg-muted; }
+
+  .pl-upload-file-summary {
+      @apply flex flex-wrap items-center gap-3;
+    }
+
+  .pl-upload-pick-file-button { @apply border-border-strong bg-bg-surface px-3 py-1.5 text-sm text-fg-default hover:bg-bg-muted; }
+
+  .pl-upload-target-group {
+      @apply grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-sm bg-bg-subtle px-3 py-2 text-sm;
+    }
+
+  .pl-upload-target-file {
+      @apply min-w-0 overflow-auto font-mono text-xs text-fg-default;
+    }
+
+  .pl-upload-filename-readonly {
+      @apply inline-flex w-fit max-w-full overflow-auto rounded-sm bg-bg-subtle px-0 py-0.5 font-mono text-sm font-normal text-fg-default;
+    }
+
+  .pl-upload-source-textarea {
+      @apply min-h-72 resize-y font-mono text-xs leading-relaxed;
+    }
+
+  .pl-upload-validation {
+      @apply grid gap-2 rounded-md border border-border-default bg-bg-surface p-3 text-sm;
+    }
+
+  .pl-upload-validation--success {
+      @apply border-success-strong bg-success-soft text-success-strong;
+    }
+
+  .pl-upload-validation--warning {
+      @apply border-warning-strong bg-warning-soft text-warning-strong;
+    }
+
+  .pl-upload-validation--danger {
+      @apply border-danger-strong bg-danger-soft text-danger-strong;
+    }
+
+  .pl-upload-validation-list {
+      @apply grid gap-1 list-none p-0 text-xs;
+    }
+
+  .pl-upload-target-path {
+      @apply flex flex-col gap-1 rounded-md border border-border-default bg-bg-subtle p-2 text-xs;
+    }
+
+  .pl-upload-target-path code {
+      @apply break-all font-mono text-fg-default;
+    }
+
+  .pl-manifest-view-meta {
+      @apply grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-sm bg-bg-subtle px-3 py-2 text-sm;
+    }
+
+  .pl-manifest-view-file-info {
+      @apply min-w-0 overflow-auto text-xs text-fg-muted;
+    }
+
+  .pl-action-list { @apply grid gap-2; }
+
+  .pl-action-list a { @apply grid gap-0.5 rounded-md border border-border-default bg-bg-base p-3 text-fg-default no-underline; }
+
+  .pl-action-list a:hover { @apply border-border-strong bg-bg-muted; }
+
+  .pl-action-list strong { @apply text-sm font-medium; }
+
+  .pl-action-list span { @apply text-xs text-fg-muted; }
+
+  .pl-code-snippet { @apply mt-4 grid gap-1 rounded-md border border-border-default bg-bg-base p-3; }
+
+  .pl-code-snippet span { @apply text-xs font-medium text-fg-muted; }
+
+  .pl-code-snippet code { @apply overflow-auto whitespace-pre-wrap font-mono text-xs text-fg-default; }
+
+  .pl-health-list { @apply grid gap-3; }
+
+  .pl-health-item { @apply grid grid-cols-[10px_minmax(0,1fr)] items-start gap-4 rounded-md border border-border-default bg-bg-surface p-5; }
+
+  .pl-health-item-status { @apply mt-1 size-2.5 rounded-pill bg-fg-muted; }
+
+  .pl-health-item[data-tone="ready"] .pl-health-item-status { @apply bg-success; }
+
+  .pl-health-item[data-tone="warning"] .pl-health-item-status { @apply bg-warning; }
+
+  .pl-health-item[data-tone="danger"] .pl-health-item-status { @apply bg-danger; }
+
+  .pl-health-item[data-tone="info"] .pl-health-item-status { @apply bg-accent; }
+
+/* 状态徽章 */
+.pl-status-badge { @apply inline-flex items-center rounded-pill px-2 py-0.5 text-xs font-medium; }
+
+  .pl-status-not_started { @apply bg-bg-muted text-fg-muted; }
+
+  .pl-status-partial { @apply bg-warning-soft text-warning-strong; }
+
+  .pl-status-done { @apply bg-success-soft text-success-strong; }
+
+  .pl-status-validation_failed { @apply bg-danger-soft text-danger-strong; }
+
+/* 启用表范围专属状态徽章 (M8) */
+.pl-status-badge--included { @apply bg-success-soft text-success-strong; }
+
+  .pl-status-badge--pending { @apply bg-warning-soft text-warning-strong; }
+
+  .pl-status-badge--semantic-pending { @apply bg-accent/15 text-accent; }
+
+  .pl-status-badge--disabled { @apply bg-bg-muted text-fg-muted; }
+
+  .pl-missing-manifest-diagnostic {
+      @apply grid gap-2 rounded-md border border-border-default bg-bg-subtle p-3 text-sm text-fg-body;
+    }
+
+  .pl-missing-manifest-title {
+      @apply text-sm font-semibold text-fg-default;
+    }
+
+  .pl-missing-manifest-description {
+      @apply text-sm text-fg-body;
+    }
+
+  .pl-missing-manifest-path-row {
+      @apply flex flex-wrap items-baseline gap-1 text-sm text-fg-muted;
+    }
+
+  .pl-missing-manifest-path-row code {
+      @apply break-all rounded-sm border border-border-default bg-bg-base px-1.5 py-0.5 font-mono text-xs text-fg-default;
+    }
+
+  .pl-missing-manifest-details-content {
+      @apply rounded-sm border border-border-muted bg-bg-base px-3 py-2 text-xs text-fg-body;
+    }
+
+  .pl-missing-manifest-details-content code {
+      @apply font-mono;
+    }
+
+  .pl-missing-manifest-actions {
+      @apply flex flex-wrap items-center gap-2;
+    }
+
+  .pl-data-table { @apply w-full; }
+
+  .pl-floating-dock {
+      @apply fixed inset-x-4 bottom-6 z-40 mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 rounded-lg border border-border-strong bg-bg-elevated p-4 shadow-lg;
+      padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+      animation: pl-floating-dock-in 180ms ease-out;
+    }
+
+/* Align the dock with the main content column on desktop widths where the
+     248px sidebar is sticky. Without this, the dock centers on the viewport
+     and feels detached from the table it modifies. */
+@media (min-width: 901px) {
+    .pl-floating-dock {
+      left: calc(248px + 2rem);
+      right: 2rem;
+      max-width: none;
+    }
+  }
+
+  .pl-floating-dock-text { @apply text-sm font-medium; }
+
+  .pl-floating-action-bar { @apply sticky bottom-6 z-30 mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border-strong bg-bg-elevated p-4 shadow-md; }
+
+  .pl-floating-action-bar-text { @apply text-sm font-medium; }
+
+  @keyframes pl-floating-dock-in {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+  .pl-yaml-path-details { @apply grid gap-1 text-xs text-fg-muted; }
+
+  .pl-yaml-path-details summary { @apply cursor-pointer font-medium text-fg-default; }
+
+  .pl-yaml-path-details code { @apply block rounded-md border border-border-default bg-bg-base px-2 py-1 font-mono; }
+
+  .pl-save-progress-row { @apply flex flex-wrap items-center gap-2 rounded-md border border-border-default bg-bg-base px-3 py-2 text-sm; }
+
+  .pl-save-progress-row--queued { @apply bg-bg-muted text-fg-muted; }
+
+  .pl-save-progress-row--saving,
+    .pl-save-progress-row--scanning { @apply bg-warning-soft text-warning-strong; }
+
+  .pl-save-progress-row--done { @apply bg-success-soft text-success-strong; }
+
+  .pl-save-progress-row--scan_failed,
+    .pl-save-progress-row--save_failed { @apply bg-danger-soft text-danger-strong; }
+
+/* 连通测试诊断面板 (M8) */
+.pl-diagnostic-panel { @apply mt-6 grid gap-4; }
+
+  .pl-diagnostic-banner { @apply flex flex-wrap items-center justify-between gap-3 rounded-md border px-4 py-3; }
+
+  .pl-diagnostic-banner strong { @apply text-sm font-semibold; }
+
+  .pl-diagnostic-banner span { @apply text-xs; }
+
+  .pl-diagnostic-banner--muted { @apply border-border-default bg-bg-base text-fg-muted; }
+
+  .pl-diagnostic-banner--success { @apply border-success-strong bg-success-soft text-success-strong; }
+
+  .pl-diagnostic-banner--warning { @apply border-warning-strong bg-warning-soft text-warning-strong; }
+
+  .pl-diagnostic-banner--danger { @apply border-danger-strong bg-danger-soft text-danger-strong; }
+
+  .pl-latency-badge { @apply inline-flex items-center rounded-pill px-2 py-0.5 text-xs font-medium; }
+
+  .pl-latency-badge--success { @apply bg-success-soft text-success-strong; }
+
+  .pl-latency-badge--warning { @apply bg-warning-soft text-warning-strong; }
+
+  .pl-latency-badge--danger { @apply bg-danger-soft text-danger-strong; }
+
+  .pl-latency-badge--muted { @apply bg-bg-muted text-fg-muted; }
+
+  .pl-diagnostic-grid { @apply grid grid-cols-1 gap-3 md:grid-cols-4; }
+
+  .pl-diagnostic-grid > div { @apply grid gap-1 rounded-md border border-border-default bg-bg-base p-3; }
+
+  .pl-diagnostic-grid span { @apply text-xs text-fg-muted; }
+
+  .pl-diagnostic-grid strong { @apply text-sm; }
+
+  .pl-collapsible-log { @apply grid gap-2; }
+
+  .pl-collapsible-log summary { @apply cursor-pointer text-sm font-medium text-fg-default; }
+
+  .pl-collapsible-log pre { @apply max-h-64 overflow-auto rounded-md border border-border-default bg-bg-base p-3 font-mono text-xs whitespace-pre-wrap; }
+
+  .pl-raw-log-toolbar { @apply flex flex-wrap items-center justify-between gap-2 rounded-md border border-border-default bg-bg-base px-3 py-2; }
+
+  .pl-raw-log-toolbar code { @apply overflow-auto whitespace-pre-wrap font-mono text-xs text-fg-default; }
+
+  .pl-raw-log-actions { @apply flex flex-wrap items-center gap-2; }
+
+  .pl-raw-log-frame { @apply h-72 overflow-auto rounded-md border border-border-strong bg-terminal-bg p-3 font-mono text-xs text-terminal-fg; }
+
+  .pl-raw-log-frame pre { @apply mb-3 border-0 bg-transparent p-0 whitespace-pre-wrap; }
+
+  .pl-raw-log-frame pre:last-child { @apply mb-0; }
+
+  .pl-raw-log-frame pre span { @apply mb-1 block font-sans text-[11px] font-semibold uppercase tracking-wider text-terminal-muted; }
+
+  .pl-raw-log-placeholder { @apply text-terminal-muted; }
+
+/* 通知 */
+.pl-notice { @apply text-sm text-fg-muted; }
+
+  .pl-policy-degrade-notice {
+      @apply grid gap-2 rounded-md border border-warning-strong/40 bg-warning-soft/70 px-3 py-2.5 text-sm text-fg-default;
+    }
+
+  .pl-policy-degrade-notice-title { @apply font-medium text-warning-strong; }
+
+  .pl-policy-degrade-notice ul { @apply m-0 grid list-none gap-2 p-0; }
+
+  .pl-policy-degrade-notice-actions { @apply ml-2 inline-flex flex-wrap gap-x-3; }
+
+  .pl-policy-degrade-notice-actions a { @apply text-accent underline; }
+
+  .pl-policy-degrade-notice-foot { @apply text-xs text-fg-muted; }
+
+/* Agent 名册 Spec v1.4 — fourth KPI expand sits under the card, not a page-top banner. */
+.pl-policy-degrade-metric { @apply grid content-start gap-2; }
+
+  .pl-policy-degrade-metric-expand { @apply grid gap-2; }
+
+  .pl-policy-degrade-metric-toggle {
+      @apply justify-self-start text-xs font-medium text-accent underline;
+    }
+
+  .pl-policy-degrade-metric-panel { @apply m-0; }
+
+  .pl-policy-degrade-metric-panel--danger {
+      @apply border-danger-strong/40 bg-danger-soft/70;
+    }
+
+  .pl-error { @apply text-sm text-danger; }
+
+/* Spec 174 — static region placeholder / local error (DS 99 临时模式). No animation. */
+.pl-async-region { @apply grid content-start gap-2 rounded-xl border border-border-default bg-bg-surface p-4; }
+
+  .pl-async-region--pending { @apply border-dashed; }
+
+  .pl-async-region--error { @apply justify-items-start; }
+
+  .pl-async-region-hint { @apply m-0; }
+
+  .pl-grain-picker {
+      @apply grid gap-3 rounded-md border border-border-default bg-bg-base p-3;
+    }
+
+  .pl-grain-chips {
+      @apply flex flex-wrap gap-2;
+    }
+
+  .pl-grain-chip {
+      @apply inline-flex items-center gap-1.5 rounded-sm border border-border-default bg-bg-surface px-2 py-1 text-xs text-fg-default;
+    }
+
+  .pl-grain-chip--missing {
+      @apply border-warning-soft bg-warning-soft text-fg-default;
+    }
+
+  .pl-grain-options {
+      @apply grid max-h-48 gap-1 overflow-auto sm:grid-cols-2 lg:grid-cols-3;
+    }
+
+  .pl-grain-option {
+      @apply inline-flex items-center gap-2 rounded-sm px-2 py-1 text-sm hover:bg-bg-muted;
+    }
+
+  .pl-grain-option input {
+      @apply size-4 accent-primary;
+    }
+
+  .pl-grain-option span {
+      @apply font-mono text-xs;
+    }
+
+  .pl-meta-badge {
+      @apply inline-flex items-center rounded-sm border px-1.5 py-0.5 text-[11px] font-medium;
+    }
+
+  .pl-meta-badge--muted { @apply border-border-default bg-bg-muted text-fg-muted; }
+
+  .pl-meta-badge--pk { @apply border-accent/40 bg-accent/10 text-accent; }
+
+  .pl-meta-badge--success { @apply border-success-strong bg-success-soft text-success-strong; }
+
+  .pl-meta-badge--warning { @apply border-warning-strong bg-warning-soft text-warning-strong; }
+
+  .pl-description-buckets { @apply grid gap-3; }
+
+  .pl-description-bucket { @apply grid gap-1.5; }
+
+  .pl-description-bucket-header {
+      @apply flex flex-wrap items-center justify-between gap-2;
+    }
+
+  .pl-description-label {
+      @apply text-xs font-semibold tracking-wider text-fg-muted uppercase;
+    }
+
+  .pl-description-muted { @apply text-xs text-fg-muted italic; }
+
+  .pl-description-text {
+      @apply rounded-md border border-border-default bg-bg-surface p-2 text-sm text-fg-default;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+
+/* Candidate joins banner (M9) — embedded in the table editor. */
+.pl-candidate-joins-banner {
+    @apply grid gap-3 rounded-md border border-accent/30 bg-accent/5 p-4;
+  }
+
+  .pl-candidate-joins-banner-header { @apply grid gap-1; }
+
+  .pl-candidate-joins-banner-header strong { @apply text-sm font-semibold text-accent; }
+
+  .pl-candidate-joins-list { @apply grid gap-2; }
+
+  .pl-candidate-join-row {
+      @apply grid gap-3 rounded-md border border-border-default bg-bg-surface p-3 md:grid-cols-[minmax(0,1fr)_auto];
+    }
+
+  .pl-candidate-join-body { @apply grid min-w-0 gap-1; }
+
+  .pl-candidate-join-line {
+      @apply flex flex-wrap items-center gap-2 text-sm;
+    }
+
+  .pl-candidate-join-rel { @apply text-xs text-fg-muted; }
+
+  .pl-candidate-join-on {
+      @apply min-w-0 truncate rounded bg-bg-base px-2 py-1 font-mono text-xs;
+    }
+
+  .pl-candidate-join-note { @apply text-xs text-fg-muted; }
+
+  .pl-candidate-join-actions { @apply flex flex-wrap items-center gap-2 md:justify-end; }
+
+  .pl-workbench-disclosure { @apply rounded-md border border-border-default bg-bg-surface p-3; }
+
+  .pl-workbench-disclosure--open { @apply grid gap-3; }
+
+  .pl-workbench-disclosure-summary { @apply flex w-full cursor-pointer list-none items-center justify-between gap-3 rounded-sm text-left text-sm font-semibold text-fg-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary; }
+
+  .pl-workbench-disclosure-summary small { @apply text-xs font-normal text-fg-muted; }
+
+  .pl-disclosure-title { @apply inline-flex min-w-0 items-center gap-1.5; }
+
+  .pl-disclosure-chevron { @apply inline-flex w-4 shrink-0 justify-center text-xs text-fg-muted; }
+
+  .pl-inline-grid { @apply grid gap-2; }
+
+  .pl-measure-grid { @apply grid gap-3 md:grid-cols-4; }
+
+  .pl-segment-grid { @apply grid gap-3 md:grid-cols-3; }
+
+  .pl-segment-editor { @apply grid gap-0; }
+
+  .pl-segment-card-list { @apply grid gap-3; }
+
+  .pl-segment-card {
+      @apply grid gap-3 rounded-md border border-border-default bg-bg-surface p-3;
+    }
+
+  .pl-segment-card-header { @apply flex items-start justify-between gap-3; }
+
+  .pl-segment-card-fields { @apply grid gap-3 md:grid-cols-2; }
+
+  .pl-segment-card-preview {
+      @apply rounded-sm bg-bg-muted px-2.5 py-1.5 text-xs text-fg-muted;
+    }
+
+  .pl-segment-card-preview code {
+      @apply font-mono text-[12px] text-fg-default;
+    }
+
+  .pl-paste-yaml-box { @apply mt-2 grid gap-2; }
+
+  .pl-paste-yaml-box .pl-btn { @apply justify-self-start; }
+
+  .pl-change-review { @apply content-start; }
+
+  .pl-change-review-tabs { @apply grid gap-2; }
+
+  .pl-review-facts { @apply grid gap-2 text-sm sm:grid-cols-2; }
+
+  .pl-review-facts div { @apply grid min-w-0 gap-1 rounded-md border border-border-default bg-bg-base px-3 py-2; }
+
+  .pl-review-facts dt { @apply text-xs font-medium text-fg-muted; }
+
+  .pl-review-facts dd { @apply min-w-0 truncate text-fg-default; }
+
+  .pl-change-summary { @apply grid gap-3 rounded-md border border-border-default bg-bg-base p-3; }
+
+  .pl-change-summary-header { @apply flex items-center justify-between gap-3 text-sm; }
+
+  .pl-change-summary-header strong { @apply font-semibold text-fg-default; }
+
+  .pl-change-summary-header span { @apply text-xs text-fg-muted; }
+
+  .pl-change-summary-list { @apply grid gap-2 list-none p-0; }
+
+  .pl-change-summary-list > li { @apply grid gap-1.5 rounded-sm bg-bg-surface px-2 py-1.5 text-sm; }
+
+  .pl-change-summary-row-head { @apply flex items-center justify-between gap-3; }
+
+  .pl-change-summary-row-head span { @apply text-fg-default; }
+
+  .pl-change-summary-row-head strong { @apply whitespace-nowrap text-xs font-medium text-fg-muted; }
+
+  .pl-change-summary-detail-list { @apply grid gap-1 list-none p-0; }
+
+  .pl-change-summary-detail-list li { @apply min-w-0 truncate rounded-sm bg-bg-base px-2 py-1 text-xs text-fg-muted; }
+
+  .pl-change-summary-files { @apply grid gap-1 text-xs text-fg-muted; }
+
+  .pl-change-summary-files ul { @apply grid gap-1 list-none p-0; }
+
+  .pl-change-summary-files li { @apply min-w-0 truncate rounded-sm bg-bg-surface px-2 py-1 font-mono text-fg-default; }
+
+  .pl-validation-summary { @apply grid gap-2; }
+
+  .pl-validation-summary > div { @apply flex items-center justify-between gap-3 rounded-md border border-border-default bg-bg-base px-3 py-2; }
+
+  .pl-validation-summary span { @apply text-sm text-fg-muted; }
+
+  .pl-validation-summary strong { @apply text-sm; }
+
+  .pl-validation-issues { @apply rounded-md border border-danger-strong bg-danger-soft px-3 py-2; }
+
+  .pl-validation-issues ul { @apply m-0 grid list-disc gap-1 pl-4 text-sm text-danger-strong; }
+
+  .pl-validation-tech-details { @apply text-sm text-fg-muted; }
+
+  .pl-validation-tech-details summary { @apply cursor-pointer select-none font-medium text-fg-body; }
+
+  .pl-version-panel-backdrop { @apply fixed inset-0 z-50 flex justify-end bg-fg-default/30; }
+
+  .pl-version-panel { @apply flex h-full w-full max-w-3xl flex-col gap-4 overflow-auto border-l border-border-default bg-bg-surface p-4 shadow-lg; }
+
+  .pl-version-panel-header { @apply flex items-start justify-between gap-3 border-b border-border-default pb-3; }
+
+  .pl-version-panel-header > div { @apply grid gap-1; }
+
+  .pl-version-panel-header span { @apply text-sm text-fg-muted; }
+
+  .pl-version-panel-body { @apply grid min-h-0 gap-4 md:grid-cols-[240px_minmax(0,1fr)]; }
+
+  .pl-version-list { @apply grid content-start gap-2; }
+
+  .pl-version-list-item { @apply grid gap-1 rounded-md border border-border-default bg-bg-base p-3 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary; }
+
+  .pl-version-list-item:hover,
+    .pl-version-list-item--active { @apply border-primary bg-primary/10; }
+
+  .pl-version-list-item span { @apply flex min-w-0 items-center justify-between gap-2; }
+
+  .pl-version-list-item strong { @apply font-semibold text-fg-default; }
+
+  .pl-version-list-item small { @apply text-xs text-fg-muted; }
+
+  .pl-version-list-item code { @apply text-xs text-fg-muted; }
+
+  .pl-version-detail { @apply grid min-w-0 content-start gap-3; }
+
+  .pl-version-detail-summary { @apply grid gap-2 md:grid-cols-3; }
+
+  .pl-version-detail-summary > div { @apply grid gap-1 rounded-md border border-border-default bg-bg-base px-3 py-2; }
+
+  .pl-version-detail-summary span { @apply text-xs font-medium text-fg-muted; }
+
+  .pl-version-detail-summary strong,
+    .pl-version-detail-summary code { @apply min-w-0 truncate text-sm text-fg-default; }
+
+  .pl-version-detail-actions { @apply flex justify-end; }
+
+  .pl-distribution-row { @apply grid grid-cols-[120px_minmax(0,1fr)_48px] items-center gap-3 text-sm; }
+
+  .pl-distribution-row span { @apply truncate font-mono text-xs; }
+
+  .pl-distribution-row div {
+      @apply h-2 overflow-hidden rounded-pill border border-border-strong bg-border-default;
+      box-sizing: border-box;
+    }
+
+  .pl-distribution-row i { @apply block h-full rounded-pill bg-accent; }
+
+  .pl-distribution-row strong { @apply text-right text-xs text-fg-muted; }
+
+  .pl-metadata-grid { @apply grid grid-cols-2 gap-3 mb-4 md:grid-cols-4; }
+
+  .pl-metadata-grid > div { @apply grid gap-0.5; }
+
+  .pl-metadata-grid span { @apply text-xs text-fg-muted; }
+
+  .pl-metadata-grid strong { @apply text-sm; }
+
+  .pl-copy-line {
+      @apply flex min-w-0 items-center justify-between gap-2;
+    }
+
+  .pl-copy-line strong {
+      @apply min-w-0 flex-1 truncate font-mono text-sm;
+    }
+
+/* Overlay write-hint badge (M9) — used for grain/measures/segments. */
+.pl-overlay-badge {
+    @apply inline-flex items-center gap-1 rounded-sm border border-accent/30 bg-accent/10 px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-accent uppercase;
+    cursor: help;
+  }
+
+  .pl-diff-added { @apply text-success bg-[var(--token-color-diff-added-bg)]; }
+
+  .pl-diff-removed { @apply text-danger bg-[var(--token-color-diff-removed-bg)]; }
+
+  .pl-diff-hunk { @apply text-warning; }
+
+  .pl-yaml-preview { @apply rounded-md border border-border-default bg-bg-base p-3 font-mono text-xs leading-relaxed overflow-auto whitespace-pre-wrap; }
+
+/* 发布工作台：本次将同步的变更 | 生效准备（Spec 123 / Spec 136；双栏与流水线状态机） */
+.pl-review-layout { @apply grid grid-cols-[minmax(300px,2fr)_minmax(0,3fr)] items-stretch gap-4; }
+
+  .pl-review-sidebar,
+    .pl-review-main { @apply rounded-md border border-border-default bg-bg-surface p-4; }
+
+  .pl-review-main { @apply min-w-0; }
+
+  .pl-review-main-header { @apply mb-3 flex flex-wrap items-start justify-between gap-3; }
+
+  .pl-drawer-panel--change-detail { @apply max-w-3xl; }
+
+  .pl-file-list { @apply grid gap-1.5; }
+
+  .pl-file-button { @apply grid grid-cols-[auto_1fr_auto] items-center gap-2 rounded-md border border-border-default/40 bg-bg-base/40 px-2.5 py-2 text-left text-sm transition-colors; }
+
+  .pl-file-button:hover { @apply bg-bg-muted border-border-default; }
+
+  .pl-file-button--active { @apply bg-bg-muted border-border-strong ring-1 ring-border-strong; }
+
+  .pl-file-button > span:first-child { @apply rounded bg-bg-elevated border border-border-default px-1.5 py-0.5 text-xs text-fg-muted font-mono; }
+
+  .pl-file-button small { @apply col-span-3 text-xs text-danger-strong; }
+
+  .pl-diff-stat { @apply text-xs font-mono font-medium px-1 py-0.5 rounded; }
+
+  .pl-diff-stat--add { @apply text-success-strong bg-success-soft/60; }
+
+  .pl-diff-stat--del { @apply text-danger-strong bg-danger-soft/60; }
+
+/* 发布工作台三栏（Spec 20261030 §4 / §4.5.2）——
+     只作用于 /publish/workbench 本页：不修改共享的 .pl-review-layout 或
+     .pl-drawer-panel，其它页面不会跟随变化。确认侧栏的宽度由组件内联给出，
+     避免把「宽确认侧栏」变成全局抽屉规则。 */
+.pl-publish-workbench-layout { @apply grid items-stretch gap-4; grid-template-columns: minmax(260px, 4fr) minmax(0, 5fr) minmax(240px, 3fr); }
+
+/* 校验行与 Calm UI */
+.pl-validation-row { @apply flex items-center justify-between gap-3 rounded-md border px-3 py-2 text-sm; }
+
+  .pl-validation-row div { @apply grid gap-0.5; }
+
+  .pl-validation-row strong { @apply font-medium; }
+
+  .pl-validation-row div span { @apply text-xs text-fg-muted; }
+
+  .pl-validation-row > span { @apply text-xs font-semibold; }
+
+  .pl-validation-row--ok { @apply border-border-default bg-bg-base/60; }
+
+  .pl-validation-row--ok > span { @apply text-success-strong; }
+
+  .pl-validation-row--failed { @apply border-danger-strong bg-danger-soft; }
+
+  .pl-validation-row--failed > span { @apply text-danger-strong; }
+
+  .pl-validation-banner { @apply rounded-md border px-3 py-2 text-sm font-medium; }
+
+  .pl-validation-banner--success { @apply border-success-strong/40 bg-success-soft/50 text-success-strong; }
+
+  .pl-validation-banner--warning { @apply border-warning-strong/40 bg-warning-soft/50 text-warning-strong; }
+
+  .pl-validation-banner--danger { @apply border-danger-strong bg-danger-soft text-danger-strong; }
+
+  .pl-boundary-checklist { @apply grid gap-2 text-xs text-fg-muted; }
+
+  .pl-boundary-checklist li { @apply rounded-md border border-border-default bg-bg-base px-3 py-2; }
+
+/* Admin */
+.pl-card { @apply rounded-md border border-border-default bg-bg-surface p-4; }
+
+/* Slide-over Drawer (right-anchored, replaces centered modal for Add Schema) */
+.pl-drawer-backdrop {
+    @apply fixed inset-0 flex justify-end bg-fg-default/40;
+    z-index: var(--z-drawer);
+  }
+
+/* Radix-portal overlay (ObjectDetailDrawer and future Radix-backed drawers) */
+.pl-drawer-overlay {
+    @apply fixed inset-0 bg-fg-default/40;
+    z-index: var(--z-drawer);
+  }
+
+/* Fixed panel supports both legacy (inside backdrop) and Radix portal (standalone) */
+.pl-drawer-panel {
+    @apply fixed right-0 top-0 flex h-full w-full max-w-xl flex-col gap-4 overflow-auto bg-bg-surface p-6 shadow-lg;
+    z-index: var(--z-drawer);
+  }
+
+  .pl-drawer-header { @apply flex items-start justify-between gap-3; }
+
+  .pl-drawer-body { @apply grid gap-3; }
+
+  .pl-drawer-footer { @apply flex flex-wrap items-center justify-end gap-2 pt-2; }
+
+  .pl-secret-banner { @apply flex items-start gap-2 rounded-md border border-border-default bg-bg-muted px-3 py-2 text-sm text-fg-muted; }
+
+  .pl-secret-banner code { @apply text-xs; }
+
+/* M21: stable 32x32 close button. `whitespace-nowrap` keeps the two glyphs of
+     "关闭" on one line so it never stacks vertically. */
+.pl-drawer-close { @apply inline-flex h-8 w-8 shrink-0 items-center justify-center whitespace-nowrap rounded-sm; }
+
+  .pl-drawer-close--prominent { @apply w-auto min-w-16 border border-border-default bg-bg-muted px-3 text-sm font-medium shadow-card hover:bg-bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary; }
+
+  .pl-drawer-footer-border-t { @apply border-t border-border-default pt-4 mt-2; }
+
+  .pl-drawer-error { @apply rounded-md border border-danger-strong bg-danger-soft p-3 text-xs text-danger-strong; }
+
+  .pl-drawer-error pre { @apply mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-bg-surface p-2 text-fg-default; }
+
+  .pl-preview-section { @apply grid gap-3 rounded-md border border-border-default bg-bg-base p-3; }
+
+/* Metric card with help (Connection Overview 5-card grid) */
+.pl-metric-card--with-help { @apply gap-2; }
+
+  .pl-metric-card--with-icon { @apply gap-2; }
+
+  .pl-metric-card-title { @apply flex items-center justify-between gap-2 text-xs font-medium text-fg-muted; }
+
+  .pl-metric-card-title > span:first-child { @apply truncate; }
+
+  .pl-metric-card-value-row { @apply flex items-end justify-between gap-3; }
+
+  .pl-metric-sparkline { @apply h-7 w-20 shrink-0 text-fg-muted; }
+
+  .pl-metric-card-icon { @apply shrink-0 text-fg-muted; }
+
+  .pl-metric-card--with-icon .pl-metric-card-title { @apply justify-start; }
+
+  .pl-icon-help { @apply inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-xs text-fg-muted transition-colors; }
+
+  .pl-icon-help:hover { @apply bg-bg-muted text-fg-default; }
+
+  .pl-icon-help:focus-visible { @apply outline-none ring-2 ring-primary; }
+
+  .pl-metric-tooltip { @apply z-50 max-w-xs rounded-md border border-border-default bg-bg-elevated px-3 py-2 text-xs leading-relaxed text-fg-default shadow-lg; }
+
+  .pl-metric-tooltip-text { @apply m-0; }
+
+  .pl-metric-tooltip-arrow { @apply fill-bg-elevated; }
+
+/* Connection card visuals */
+.pl-engine-badge { @apply inline-flex w-fit items-center text-xs font-medium text-fg-muted; }
+
+  .pl-copy-line { @apply flex flex-wrap items-center justify-between gap-2; }
+
+  .pl-copy-line code { @apply min-w-0 flex-1 break-all; }
+
+  .pl-progress {
+      @apply mt-2 h-2 overflow-hidden rounded-pill border border-border-strong bg-border-default;
+      box-sizing: border-box;
+    }
+
+  .pl-progress i,
+    .pl-progress-bar { @apply block h-full rounded-pill bg-primary; }
+
+  .pl-progress-bar--success { background-color: var(--token-color-success); }
+
+/* Legacy centered modal (kept for other admin dialogs) */
+.pl-modal-backdrop {
+    @apply fixed inset-0 flex items-center justify-center bg-fg-default/40 p-4;
+    z-index: var(--z-modal);
+  }
+
+  .pl-modal-panel { @apply w-full max-w-lg rounded-md bg-bg-surface p-6 shadow-lg; }
+
+  .pl-trace-detail-overlay { @apply fixed inset-0 z-40 bg-fg-default/40 backdrop-blur-sm; }
+
+  .pl-trace-detail-content {
+      @apply fixed right-0 top-0 z-50 grid h-full w-[min(640px,90vw)] gap-4 overflow-auto border-l border-border-default bg-bg-surface p-5 shadow-card;
+    }
+
+  .pl-trace-detail-header { @apply grid gap-2; }
+
+  .pl-trace-detail-header--toolbar { @apply flex items-start justify-between gap-3; }
+
+  .pl-trace-detail-header--toolbar > div:first-child { @apply min-w-0 flex-1 grid gap-1; }
+
+  .pl-trace-detail-header--toolbar .pl-trace-detail-close { @apply shrink-0 justify-self-auto; }
+
+  .pl-trace-detail-title { @apply break-all text-base font-semibold text-fg-default font-mono; }
+
+  .pl-trace-detail-subtitle { @apply text-xs text-fg-muted; }
+
+  .pl-trace-detail-close { @apply justify-self-end; }
+
+  .pl-trace-detail-section { @apply grid gap-2 border-t border-border-default pt-3; }
+
+  .pl-trace-detail-section-title { @apply text-xs font-semibold uppercase tracking-wide text-fg-muted; }
+
+  .pl-trace-detail-span { @apply grid gap-2 rounded-md border border-border-default bg-bg-base p-3 text-xs; }
+
+  .pl-trace-detail-span-root { @apply rounded-md border border-accent/40 bg-accent/5 p-3 text-xs; }
+
+  .pl-trace-detail-span-header { @apply flex flex-wrap items-center gap-2; }
+
+  .pl-trace-detail-span-type { @apply font-mono font-semibold; }
+
+  .pl-trace-detail-policy { @apply grid gap-1 rounded border border-border-default bg-bg-muted p-2; }
+
+  .pl-trace-detail-policy-allowed { @apply font-semibold text-success; }
+
+  .pl-trace-detail-policy-denied { @apply font-semibold text-danger; }
+
+  .pl-trace-detail-policy-row { @apply grid grid-cols-[80px_1fr] gap-2; }
+
+  .pl-trace-detail-policy-key { @apply text-fg-muted; }
+
+  .pl-trace-detail-policy-value { @apply break-all font-mono; }
+
+  .pl-trace-detail-meta-grid { @apply grid grid-cols-[minmax(80px,max-content)_1fr] gap-x-2 gap-y-1; }
+
+  .pl-trace-detail-meta-key { @apply text-fg-muted; }
+
+  .pl-trace-detail-meta-value { @apply break-all font-mono; }
+
+  .pl-trace-detail-meta-redacted { @apply inline-flex items-center rounded bg-warning/10 px-1.5 py-0.5 font-mono text-warning; }
+
+  .pl-trace-detail-hash { @apply inline-flex items-center gap-1 rounded bg-bg-muted px-1.5 py-0.5 font-mono; }
+
+  .pl-trace-detail-evidence-group { @apply grid gap-1; }
+
+  .pl-trace-detail-evidence-row { @apply grid grid-cols-[minmax(120px,max-content)_minmax(80px,max-content)_1fr] gap-2 rounded bg-bg-muted px-2 py-1 text-xs; }
+
+  .pl-trace-detail-evidence-kind { @apply font-mono font-medium; }
+
+  .pl-trace-detail-evidence-relation { @apply text-fg-muted; }
+
+  .pl-trace-detail-evidence-ref { @apply break-all font-mono; }
+
+/* 关联关系 */
+.pl-join-row { @apply grid gap-2 rounded-md border border-border-default bg-bg-surface p-3 md:grid-cols-[1fr_2fr_auto_auto]; }
+
+  .pl-join-row strong { @apply font-medium; }
+
+  .pl-join-row span { @apply text-sm text-fg-muted; }
+
+  .pl-relation-list { @apply grid gap-2; }
+
+  .pl-relation-row { @apply grid gap-2 rounded-md border border-border-default bg-bg-base p-3 md:grid-cols-[1fr_auto_2fr]; }
+
+  .pl-relation-row strong { @apply font-medium; }
+
+  .pl-relation-row span { @apply text-sm text-fg-muted; }
+
+  .pl-relation-row code { @apply overflow-auto rounded bg-bg-muted px-2 py-1 font-mono text-xs; }
+
+/* Radix Select 内容 */
+.pl-select-content { @apply z-50 overflow-hidden rounded-md border border-border-default bg-bg-elevated shadow-lg; }
+
+  .pl-select-viewport { @apply p-1; }
+
+  .pl-select-item { @apply relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none; }
+
+  .pl-select-item[data-highlighted] { @apply bg-bg-muted text-fg-default; }
+
+  .pl-select-item[data-state="checked"] { @apply font-medium; }
+
+  .pl-select-trigger[data-placeholder] { @apply text-fg-muted; }
+
+/* Compact 2-col frontmatter grid (M10). Keeps the body markdown
+     editor visible in the first desktop viewport. */
+.pl-frontmatter { @apply grid gap-3 p-4; }
+
+  .pl-frontmatter-header { @apply grid gap-1; }
+
+  .pl-frontmatter-header .pl-panel-title { @apply mb-0; }
+
+  .pl-frontmatter-grid {
+      @apply grid gap-3;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+  .pl-frontmatter-cell { @apply mb-0; }
+
+  .pl-frontmatter-cell--wide { @apply col-span-1 sm:col-span-2; }
+
+  .pl-frontmatter-advanced { @apply grid gap-2; }
+
+  .pl-frontmatter-advanced-toggle { @apply w-fit; }
+
+  .pl-frontmatter-advanced-body { @apply grid gap-3; }
+
+/* sl_ref chips: known vs unknown visual states. Known chips carry
+     a 🔗 link back to the table editor. */
+.pl-slref-picker { @apply relative grid gap-2; }
+
+  .pl-slref-chips {
+      @apply flex min-h-9 flex-wrap items-center gap-1.5 rounded-md border border-border-default bg-bg-surface px-2 py-1.5;
+    }
+
+  .pl-slref-input,
+    .pl-tag-input-field {
+      @apply min-w-32 flex-1 border-0 bg-transparent px-1 py-0.5 text-sm text-fg-default focus:outline-none focus:ring-0;
+    }
+
+  .pl-slref-dropdown {
+      @apply absolute top-full left-0 right-0 z-30 mt-1 grid max-h-64 gap-0.5 overflow-auto rounded-md border border-border-default bg-bg-elevated p-1 shadow-lg;
+    }
+
+  .pl-slref-option-button {
+      @apply grid w-full grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm text-fg-default;
+    }
+
+  .pl-slref-option-button:hover { @apply bg-bg-muted; }
+
+  .pl-slref-option--active .pl-slref-option-button { @apply bg-bg-muted; }
+
+  .pl-slref-option-button strong { @apply font-medium; }
+
+  .pl-slref-option-button span { @apply text-xs text-fg-muted; }
+
+  .pl-slref-option-button code { @apply truncate font-mono text-xs text-fg-muted; }
+
+  .pl-slref-empty { @apply mt-2; }
+
+  .pl-slref-empty code { @apply rounded bg-bg-muted px-1 font-mono; }
+
+  .pl-tag-input {
+      @apply flex min-h-9 flex-wrap items-center gap-1.5 rounded-md border border-border-default bg-bg-surface px-2 py-1.5;
+    }
+
+/* Generic chip primitive. State variants carry color and the
+     warning state. */
+.pl-chip {
+    @apply inline-flex max-w-full items-center gap-1 rounded-pill border px-2 py-0.5 text-xs;
+  }
+
+  .pl-chip-label { @apply min-w-0 truncate font-medium; }
+
+  .pl-chip-remove {
+      @apply inline-flex size-4 items-center justify-center rounded-pill text-base leading-none text-fg-muted hover:bg-bg-muted;
+    }
+
+  .pl-chip-link {
+      @apply inline-flex items-center rounded-pill px-1 text-primary no-underline hover:bg-bg-muted;
+    }
+
+  .pl-chip--known { @apply border-accent/30 bg-accent/10 text-accent; }
+
+  .pl-chip--unknown { @apply border-warning-strong bg-warning-soft text-warning-strong; }
+
+  .pl-chip--muted { @apply border-border-default bg-bg-muted text-fg-muted; }
+
+  .pl-acl-field { @apply grid gap-2 border-0 p-0 m-0; }
+
+  .pl-acl-hint { @apply m-0 text-xs text-fg-muted; }
+
+  .pl-acl-option, .pl-acl-role { @apply flex items-center gap-2 text-sm text-fg-default; }
+
+  .pl-acl-option-row { @apply flex flex-wrap items-center gap-x-2 gap-y-0.5; }
+
+  .pl-acl-option-note { @apply text-xs font-normal text-fg-muted; }
+
+  .pl-acl-roles, .pl-acl-confirm { @apply grid gap-1 pl-6; }
+
+  .pl-acl-role--unknown small { @apply text-xs text-fg-muted; }
+
+  .pl-notice-inline { @apply text-sm text-fg-muted; }
+
+/* Markdown preview typography. Small enough to keep a workbench
+     feel, large enough to remain readable. */
+.pl-markdown-preview { @apply grid gap-2 text-sm leading-relaxed text-fg-default; }
+
+  .pl-markdown-preview h1 { @apply text-xl font-semibold; }
+
+  .pl-markdown-preview h2 { @apply text-base font-semibold; }
+
+  .pl-markdown-preview h3 { @apply text-sm font-semibold; }
+
+  .pl-markdown-preview h4 { @apply text-sm font-semibold; }
+
+  .pl-markdown-preview h5,
+    .pl-markdown-preview h6 { @apply text-xs font-semibold uppercase tracking-wide text-fg-muted; }
+
+  .pl-markdown-preview p { @apply text-sm; }
+
+  .pl-markdown-preview ul { @apply list-disc space-y-1 pl-5 text-sm; }
+
+  .pl-markdown-preview ol { @apply list-decimal space-y-1 pl-5 text-sm; }
+
+  .pl-markdown-preview li { @apply text-sm; }
+
+  .pl-markdown-preview code {
+      @apply rounded bg-bg-muted px-1 py-0.5 font-mono text-xs;
+    }
+
+  .pl-markdown-preview pre {
+      @apply overflow-auto rounded-md border border-border-default bg-bg-base p-3;
+    }
+
+  .pl-markdown-preview pre code { @apply bg-transparent p-0 text-xs; }
+
+  .pl-markdown-preview blockquote {
+      @apply border-l-2 border-border-strong pl-3 text-fg-muted italic;
+    }
+
+  .pl-markdown-preview a { @apply text-accent underline; }
+
+  .pl-markdown-preview hr { @apply border-border-default; }
+
+  .pl-markdown-table-wrap { @apply my-3 w-full overflow-x-auto; }
+
+  .pl-markdown-table { @apply w-full border-collapse text-sm; }
+
+  .pl-markdown-table th,
+    .pl-markdown-table td { @apply border border-border-default px-3 py-2 align-top; }
+
+  .pl-markdown-table th { @apply bg-bg-muted font-semibold text-fg-default; }
+
+  .pl-markdown-table tbody tr:nth-child(even) { @apply bg-bg-subtle; }
+
+  .pl-system-health-summary {
+      @apply mb-4 grid items-center gap-3 rounded-lg border border-border-default bg-bg-subtle px-4 py-3 shadow-card;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+  .pl-system-health-summary[data-tone="ready"] {
+      @apply border-success-strong bg-success-soft;
+    }
+
+  .pl-system-health-summary[data-tone="warning"] {
+      @apply border-success-strong bg-success-soft;
+    }
+
+  .pl-system-health-summary-dot {
+      @apply size-2.5 rounded-pill bg-success;
+    }
+
+  .pl-system-health-summary strong {
+      @apply block text-sm font-semibold leading-5 text-success-strong;
+    }
+
+  .pl-system-health-summary p {
+      @apply mt-0.5 text-xs leading-5 text-fg-muted;
+    }
+
+  .pl-action-required-list { @apply grid gap-2; }
+
+/* v1.9.x 收口：取消全包围彩色粗边框 / 高饱和背景卡片；改为左侧 3px 状态条区分等级
+   *（红=critical, 黄=warning, 蓝=info, 绿=ready），整体高度收紧。 */
+.pl-action-required-item {
+    @apply rounded-md border border-border-default bg-bg-surface py-2.5 pl-4 pr-3;
+    box-shadow: inset 3px 0 0 0 theme(colors.fg.muted);
+  }
+
+  .pl-action-required-item[data-severity="critical"] { box-shadow: inset 3px 0 0 0 theme(colors.danger); }
+
+  .pl-action-required-item[data-severity="warning"] { box-shadow: inset 3px 0 0 0 theme(colors.warning); }
+
+  .pl-action-required-item[data-severity="info"] { box-shadow: inset 3px 0 0 0 theme(colors.accent); }
+
+  .pl-action-required-item[data-severity="ready"] { box-shadow: inset 3px 0 0 0 theme(colors.success); }
+
+  .pl-action-required-item-row {
+      @apply grid items-center gap-x-4 gap-y-2;
+      grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+    }
+
+  .pl-action-required-item-title {
+      @apply contents;
+    }
+
+  .pl-action-required-item-title > .pl-status-badge {
+      @apply justify-self-start;
+    }
+
+  .pl-action-required-item-heading { @apply block text-sm font-semibold text-fg-default; }
+
+  .pl-action-required-item-description { @apply mt-0.5 text-xs leading-5 text-fg-muted; }
+
+  .pl-action-required-item-cta { @apply shrink-0 text-xs font-medium; }
+
+  .pl-action-required-empty { @apply rounded-md border border-success-strong bg-success-soft p-3 text-sm text-success-strong; }
+
+  .pl-env-badge { @apply inline-flex items-center rounded-pill border border-warning-strong bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning-strong; }
+
+  .pl-mcp-actions { @apply grid gap-3; }
+
+  .pl-code-snippet--drawer { @apply max-h-72 overflow-auto rounded-md border border-border-default bg-bg-base p-3; }
+
+  .pl-code-snippet--drawer code { @apply whitespace-pre-wrap break-all text-xs leading-relaxed; }
+
+/*
+ * 质量快照 / 访问风险左右三卡逐行对齐（桌面双栏已是默认）。
+ * 语义覆盖率含 progress，高度常大于右侧同行；用 subgrid 共享行轨，
+ * 避免左侧把第 2/3 行整体顶偏。
+ * 注意：面板不要写 gap:0，否则会覆盖父级 row-gap，卡与卡贴死。
+ */
+
+  .pl-ops-grid {
+    grid-template-rows: auto repeat(3, auto);
+    column-gap: 1rem;
+    row-gap: 0.5rem;
+  }
+  .pl-ops-grid > .pl-panel {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 4;
+  }
+  .pl-ops-grid > .pl-panel > .pl-section-heading {
+    margin-bottom: 0;
+    padding-bottom: 0.25rem;
+  }
+  .pl-ops-grid > .pl-panel > .pl-snapshot-list,
+  .pl-ops-grid > .pl-panel > .pl-risk-list {
+    display: contents;
+  }
+
+/* 1280 desktop density band: workbench stacks inspector under main. */
+
+/* Spec 153 — unified Skill governance workbench. The visual language is
+   intentionally shared with the Wiki explorer and existing data grid. */
+
+  .pl-dialog-overlay {
+      @apply fixed inset-0 bg-fg-default/40;
+      z-index: var(--z-modal);
+    }
+
+  .pl-dialog-content {
+      @apply fixed left-1/2 top-1/2 grid max-h-[85vh] w-[min(720px,calc(100vw-48px))] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-auto rounded-md border border-border-default bg-bg-surface p-6 shadow-lg;
+      z-index: var(--z-modal);
+    }
+
+  .pl-dialog-content--sm { width: min(420px, calc(100vw - 48px)); }
+
+  .pl-dialog-content--md { width: min(720px, calc(100vw - 48px)); }
+
+  .pl-dialog-content--lg { width: min(960px, calc(100vw - 48px)); }
+
+  .pl-dialog-actions { @apply flex flex-wrap items-center justify-end gap-2 border-t border-border-default pt-4; }
+}

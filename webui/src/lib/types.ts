@@ -446,7 +446,12 @@ export type ChangedFile = {
 };
 
 export type SourceSaveResponse = {
-  written: true;
+  /** P1-89 D1 — 诚实化：零写入时为 false（旧版恒为 true 属假成功）。 */
+  written: boolean;
+  /** P1-89 D7 — true 表示本次保存零写入（无实际变更），未落任何文件。 */
+  noChanges?: boolean;
+  /** P1-89 D4 — 本请求实际写入的仓库相对路径列表（与 changedFiles 的工作树脏文件列表区分）。 */
+  writtenFiles?: string[];
   validation: ValidationResult;
   changedFiles: ChangedFile[];
   version?: TableYamlVersionSummary | null;
@@ -481,6 +486,23 @@ export type TableYamlVersionRestoreResult = {
   restoredFromVersionId: string;
   rawYaml: string;
   diff: string;
+};
+
+/**
+ * REQ-0150 — light pending summary for the /overview "待处理事项" region.
+ * Count + digest only; never carries per-file `diff` bodies. The publish
+ * workbench keeps using the full `ChangedFilesResponse` from `/api/diff`.
+ */
+export type PendingSummaryResponse = {
+  pendingFileCount: number;
+  pendingDigest: string;
+  /**
+   * False when the scan was truncated / had read failures or the baseline
+   * needs verification — the count is then NOT trustworthy and the client
+   * must refuse to show a fabricated zero.
+   */
+  complete: boolean;
+  baselineState: PublishBaselineState;
 };
 
 export type ChangedFilesResponse = {
@@ -1143,9 +1165,11 @@ export type Role = {
   connections: string[];
   /** Spec 131 — present when Role uses catalog_bound. */
   source_scope?: "catalog_bound";
-  /** Always present; resolved table/source names; [] when resolve failed or zero sources */
-  sourceNames: string[];
+  /** REQ-0145 v1.1 — list rows omit sourceNames (server-side table filtering instead); detail responses keep the full inventory. */
+  sourceNames?: string[];
   sourceCount: number;
+  /** REQ-0145 v1.1 — list rows carry the count only. */
+  sourceNameCount?: number;
   invalid: boolean;
   warnings: string[];
   usageCount?: number;
@@ -1663,6 +1687,7 @@ export type TokenInventoryStats = {
 export type TokensResponse = {
   tokens: TokenInventoryItem[];
   stats: TokenInventoryStats;
+  page?: { page: number; pageSize: number; total: number };
 };
 
 /**
@@ -2350,7 +2375,8 @@ export type MonitorConfig = {
 // exists for compatibility, but UI pages must use CatalogReloadRun instead of
 // the M13 IngestRun shape.
 
-export type CatalogReloadStatus = "success" | "failed";
+/** `deferred` = Manifest 已写入但本请求跳过 catalog reload（REQ-0162 中间批）。 */
+export type CatalogReloadStatus = "success" | "failed" | "deferred";
 
 export type CatalogReloadWarning = {
   code:
@@ -2483,6 +2509,8 @@ export type CatalogAssetValidateResponse = {
 
 export type CatalogAssetUploadRequest = CatalogAssetValidateRequest & {
   confirmOverwrite?: boolean;
+  /** REQ-0162：为 true 时写盘后跳过 reloadCatalog，reload.status=deferred。 */
+  deferCatalogReload?: boolean;
 };
 
 export type CatalogAssetUploadRecord = {
@@ -2548,7 +2576,25 @@ export type SemanticAssetWarningCode =
   | "TABLE_SCHEMA_MISMATCH"
   | "UNKNOWN_MANIFEST_SHAPE"
   | "PUBLISH_LOCKED"
-  | "STRIPPED_MANIFEST_COLUMN_KEYS";
+  | "STRIPPED_MANIFEST_COLUMN_KEYS"
+  /** P1-91 D2 — semanticSource 的 sourceName 命中既有 Schema Manifest 表键。 */
+  | "MANIFEST_SHADOW"
+  | "QUERY_BIND_REF_UNKNOWN"
+  | "QUERY_BIND_MANIFEST_EXPR"
+  | "QUERY_BIND_DIALECT_HINT"
+  | "QUERY_BIND_IMPORT_DROPPED"
+  | "QUERY_BIND_TABLE_MISSING"
+  | "QUERY_BIND_COLUMN_MISSING";
+
+/** REQ-0126 — structured query-bind exposure on validate / publish snapshot。 */
+export type QueryBindRisk = {
+  code: SemanticAssetWarningCode;
+  message: string;
+  connectionId: string;
+  sourceName: string;
+  schema?: string;
+  physicalTable?: string;
+};
 
 export type SemanticAssetErrorCode =
   | "UNKNOWN_CONNECTION"
@@ -2565,6 +2611,13 @@ export type SemanticAssetErrorCode =
   | "PATH_NOT_ALLOWED"
   | "VALIDATION_SNAPSHOT_NOT_FOUND"
   | "VALIDATION_GATE_FAILED"
+  /**
+   * P1-91 D2 — semanticSource 的 sourceName 与 Schema Manifest 表同名：
+   * 落盘将整体替换 manifest 定义（standalone shadow），未带 allowManifestShadow 确认时阻断。
+   */
+  | "OVERLAY_MANIFEST_CONFLICT"
+  /** REQ-0126 D4 — query-bind 风险未确认。 */
+  | "QUERY_BIND_ACK_REQUIRED"
   | "PUBLISH_IN_PROGRESS";
 
 export type SemanticAssetWarning = {
@@ -2615,6 +2668,9 @@ export type SemanticAssetValidateResponse = {
   diff: string;
   warnings: SemanticAssetWarning[];
   errors: SemanticAssetError[];
+  /** REQ-0126 — machine-readable query-bind 摘要（与 warning 同族，可单独消费）。 */
+  queryBindRisks?: QueryBindRisk[];
+  riskDigest?: string;
 };
 
 export type SemanticAssetReleaseStatus =
@@ -2685,6 +2741,11 @@ export type SemanticAssetReleaseRecord = {
   attemptId?: string;
   /** The plan digest the confirmation was bound to. */
   planDigest?: string;
+  /**
+   * P1-91 D2 — 同名覆盖（allowManifestShadow）确认放行后随响应返回的
+   * shadow 警示，含删除端点清理指引。
+   */
+  shadowWarnings?: Array<{ code: string; message: string; filePath?: string }>;
   /** The batch this release came from. */
   batchId?: string;
   /** The scope snapshot this release came from. */
@@ -2696,6 +2757,23 @@ export type SemanticAssetReleaseRecord = {
   restorePlanDigest?: string;
   /** When true, public copy must say 生效待确认. */
   terminalAuditPending?: boolean;
+  /**
+   * REQ-0148 — 问数面装载状态，与 activationStatus 并列。缺字段读作
+   * unknown（对外显示问数面未核验）。
+   */
+  semanticExecutionStatus?: "unconfirmed" | "confirmed" | "failed" | "unknown";
+  /** REQ-0148 — 问数面装载结算的窗口与确认集事实。缺省表示旧记录。 */
+  semanticExecution?: {
+    changedSources: string[];
+    describedSources: string[];
+    describedTotal: number;
+    readbackTruncated?: boolean;
+    reloadRequestId?: string;
+    windowStartedAt?: string;
+    windowFinishedAt?: string;
+    lastAttemptAt?: string;
+    detail?: string;
+  };
   /** L25-15 — force rebuild when the batch's semantic deletion set is not empty. */
   reindexMode?: "incremental" | "force";
   recoveryJournalId?: string;
@@ -2734,6 +2812,10 @@ export type SemanticAssetPublishRequest = {
   overwriteTargets?: string[];
   /** The client idempotency key. */
   idempotencyKey?: string;
+  /** REQ-0126 D4 — 治理方确认承担 query-bind 风险（确认 ≠ 已验证可查）。 */
+  acknowledgeQueryBindRisk?: boolean;
+  /** P1-91 D2 — 同名 standalone shadow 覆盖确认。 */
+  allowManifestShadow?: boolean;
 };
 
 export type SemanticAssetPublishResponse = {
@@ -2876,6 +2958,8 @@ export type SemanticBatchPlanResponse = {
    * confirm side panel explains both with one set of rules.
    */
   impact?: PublishImpact;
+  queryBindRisks?: QueryBindRisk[];
+  riskDigest?: string;
 };
 
 /** The staged state of an imported maintenance package (L25-11 §5 / §7.2). */
@@ -2897,6 +2981,8 @@ export type SemanticBatchStaging = {  valid: boolean;
   diff: string;
   warnings: SemanticAssetWarning[];
   errors: SemanticAssetError[];
+  queryBindRisks?: QueryBindRisk[];
+  riskDigest?: string;
 };
 
 export type SemanticAssetManualReindexResponse = {

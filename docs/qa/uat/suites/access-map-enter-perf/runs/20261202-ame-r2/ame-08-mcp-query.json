@@ -1,0 +1,14 @@
+{
+  "tool": "lucy_query",
+  "connectionId": "demo-mysql",
+  "measures": [
+    "superstore_orders.total_sales"
+  ],
+  "rows": [
+    [
+      "1459476.0953"
+    ]
+  ],
+  "totalRows": 1,
+  "pass": true
+}

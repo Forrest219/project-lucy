@@ -158,7 +158,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  vi.useFakeTimers();
+  vi.useRealTimers();
   vi.setSystemTime(new Date(FIXTURE_NOW_ISO));
   projectRoot = await makeProject();
   auditDbPath = path.join(projectRoot, ".ktx-ui", "usage-baseline.sqlite");
@@ -180,7 +180,6 @@ afterEach(async () => {
   if (prevContentRoot === undefined) delete process.env.LUCY_CONTENT_ROOT;
   else process.env.LUCY_CONTENT_ROOT = prevContentRoot;
   await rm(projectRoot, { recursive: true, force: true });
-  vi.useRealTimers();
 });
 
 afterAll(() => {

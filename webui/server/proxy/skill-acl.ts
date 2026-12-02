@@ -90,6 +90,19 @@ export async function canAccessSkill(
   return toSkillDecision(authorizeContext(identity, skillToContextAsset(skill), action, resolved));
 }
 
+/**
+ * Concurrent initialize used to await `canAccessSkill` once per Skill. With 100+
+ * Skills and 20-way handshake bursts that turns into thousands of microtask yields
+ * on the single Node event loop (G1-02 concurrent P50). Resolve the context
+ * snapshot once, then authorize synchronously; coalesce identical in-flight
+ * filters that share the same skills array object (discovery snapshot).
+ */
+const accessibleSkillFilterInflight = new WeakMap<object, Map<string, Promise<readonly unknown[]>>>();
+
+function accessibleSkillFilterKey(identity: Identity, action: SkillAclAction): string {
+  return `${identity.userId}\0${action}`;
+}
+
 export function filterAccessibleSkills(identity: Identity, skills: readonly SkillAsset[], action?: SkillAclAction): Promise<SkillAsset[]>;
 export function filterAccessibleSkills<T extends SkillAuthorizationFacts>(identity: Identity, skills: readonly T[], action?: SkillAclAction): Promise<T[]>;
 export async function filterAccessibleSkills<T extends SkillAuthorizationFacts>(
@@ -97,13 +110,31 @@ export async function filterAccessibleSkills<T extends SkillAuthorizationFacts>(
   skills: readonly T[],
   action: SkillAclAction = "discover"
 ): Promise<T[]> {
-  const snapshot = await resolveContextSnapshot(identity);
-  const accessible: T[] = [];
-  for (const skill of skills) {
-    const decision = await canAccessSkill(identity, skill, action, snapshot);
-    if (decision.allowed) {
-      accessible.push(skill);
-    }
+  const skillsKey = skills as object;
+  const cacheKey = accessibleSkillFilterKey(identity, action);
+  let byIdentity = accessibleSkillFilterInflight.get(skillsKey);
+  if (!byIdentity) {
+    byIdentity = new Map();
+    accessibleSkillFilterInflight.set(skillsKey, byIdentity);
   }
-  return accessible;
+  const existing = byIdentity.get(cacheKey);
+  if (existing) return existing as Promise<T[]>;
+
+  const pending = (async () => {
+    const snapshot = await resolveContextSnapshot(identity);
+    const accessible: T[] = [];
+    for (const skill of skills) {
+      // Sync authorize against the shared snapshot — no per-skill await/yield.
+      const decision = toSkillDecision(authorizeContext(identity, skillToContextAsset(skill), action, snapshot));
+      if (decision.allowed) accessible.push(skill);
+    }
+    return accessible;
+  })();
+
+  byIdentity.set(cacheKey, pending);
+  try {
+    return await pending;
+  } finally {
+    if (byIdentity.get(cacheKey) === pending) byIdentity.delete(cacheKey);
+  }
 }

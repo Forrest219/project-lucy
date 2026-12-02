@@ -1,0 +1,37 @@
+{
+  "case": "AME-02-pathB",
+  "enters": [
+    {
+      "i": 0,
+      "wallMs": 49,
+      "count": 0
+    },
+    {
+      "i": 1,
+      "wallMs": 41,
+      "count": 0
+    },
+    {
+      "i": 2,
+      "wallMs": 40,
+      "count": 0
+    },
+    {
+      "i": 3,
+      "wallMs": 40,
+      "count": 0
+    },
+    {
+      "i": 4,
+      "wallMs": 43,
+      "count": 0
+    },
+    {
+      "i": 5,
+      "wallMs": 39,
+      "count": 0
+    }
+  ],
+  "accessMapRequestTotal": 0,
+  "pass": true
+}

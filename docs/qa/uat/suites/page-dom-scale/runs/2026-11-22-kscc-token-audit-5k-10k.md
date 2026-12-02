@@ -37,3 +37,11 @@
 在固定凭据与近期审计分布下，较高档位的 API 耗时有所抬升，5,000 到 10,000 条之间未表现出持续上升的热回访中位数。页面热回访保持在 100 ms 内，5,000 与 10,000 档搜索相差 1.4 ms。当前保留这两档为可复测基线，暂无立专项修复 Spec 或开发的依据。本轮范围为最多 10,000 条近期访问，计时时造数已结束。长时间窗口外的历史、更多活跃凭据、并发浏览和服务端冷态仍未覆盖。[凭据列表读路径](../../../../../../webui/server/admin/tokens.ts#L206)。
 
 [kscc 执行收据](2026-11-22-kscc-token-audit-5k-10k-artifacts/delegation-receipt.json) · [kscc 脱敏回执](2026-11-22-kscc-token-audit-5k-10k-artifacts/kscc-review.json) · [候选与冻结参数](2026-11-22-kscc-token-audit-5k-10k-artifacts/candidate.json) · 前台原始样本 [0](2026-11-22-kscc-token-audit-5k-10k-artifacts/browser-a0.json)、[1,500](2026-11-22-kscc-token-audit-5k-10k-artifacts/browser-a1500.json)、[5,000](2026-11-22-kscc-token-audit-5k-10k-artifacts/browser-a5000.json)、[10,000](2026-11-22-kscc-token-audit-5k-10k-artifacts/browser-a10000.json) · 审计核对 [5,000](2026-11-22-kscc-token-audit-5k-10k-artifacts/audit-a5000.json)、[10,000](2026-11-22-kscc-token-audit-5k-10k-artifacts/audit-a10000.json) · [最高档截图](2026-11-22-kscc-token-audit-5k-10k-artifacts/tokens-a10000.png) · [清理收据](2026-11-22-kscc-token-audit-5k-10k-artifacts/fixture-cleanup.json) · [独立审阅](2026-11-22-kscc-token-audit-5k-10k-artifacts/codex-review.json) · [SHA256 校验清单](2026-11-22-kscc-token-audit-5k-10k-artifacts/SHA256SUMS)。
+
+## WebUI 计时索引
+
+| 证据项 | 模式 | 浏览器耗时 | API 耗时 |
+|---|---|---|---|
+| WebUI 证据 | 前台 | 355.8 ms | 37.3 ms |
+
+10,000 行访问审计，凭据页首次站内进入与同轮 API。

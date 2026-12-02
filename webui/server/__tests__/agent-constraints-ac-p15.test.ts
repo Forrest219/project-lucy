@@ -747,12 +747,18 @@ describe("AC-P1.5 gate + forced predicate reuse (WP-I3)", () => {
     }
 
     const args = { connectionId: "warehouse", sourceName: "fin_ledger" };
-    for (const tool of ["lucy_read_source", "lucy_freshness", "entity_details"] as const) {
+    for (const tool of ["lucy_read_source", "lucy_freshness"] as const) {
       await expect(authorizeAndRewrite(identity("all_constrained"), tool, args)).resolves.toEqual({
         allowed: false,
         reason: "row_policy_requires_wrapped_tool"
       });
     }
+    // REQ-0147 — Constraints 收紧最终行权限即未过全库清单：entity_details 先被
+    // 全库清单门禁拒绝，不再到达行策略 unwrap 守卫。
+    await expect(authorizeAndRewrite(identity("all_constrained"), "entity_details", args)).resolves.toEqual({
+      allowed: false,
+      reason: "unscoped_metadata_requires_full_inventory"
+    });
 
     const decision = await authorizeAndRewrite(identity("all_constrained"), "lucy_query", {
       connectionId: "warehouse",

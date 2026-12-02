@@ -553,3 +553,15 @@ describe("ObjectDetailDrawer", () => {
     expect(body).toHaveTextContent("superstore_orders");
   });
 });
+
+// REQ-0151 — 关键 GET 不再返回 skillAccess／wikiAccess；抽屉对缺省可选字段必须照常可用。
+describe("REQ-0151 drawer tolerance for absent context-access fields", () => {
+  it("renders a role drawer when skillAccess/wikiAccess are absent", async () => {
+    stubDrawerFetch();
+    renderAt("/?object=role&roleId=demo_readonly");
+    const body = await screen.findByTestId("object-detail-role-body");
+    expect(body).toHaveTextContent("demo_readonly");
+    expect(body).not.toHaveTextContent("上下文可见范围");
+    expect(screen.queryByTestId("object-detail-role-invalid")).not.toBeInTheDocument();
+  });
+});

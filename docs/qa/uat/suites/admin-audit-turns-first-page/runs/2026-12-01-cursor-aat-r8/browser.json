@@ -1,0 +1,179 @@
+{
+  "schema": "aat-receipts/1",
+  "suite": "UAT-SUITE-ADMIN-AUDIT-TURNS-FIRST-PAGE",
+  "req": "REQ-0153",
+  "runId": "2026-12-01-cursor-aat-r8",
+  "startedAt": "2026-12-01T15:35:25.930Z",
+  "webui": "http://127.0.0.1:55176",
+  "mcp": "http://127.0.0.1:57881/mcp",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "headed": true,
+  "channel": "chrome",
+  "cases": {
+    "AAT-02": {
+      "result": "PASS",
+      "enrichedHeader": "50",
+      "pageSize": 50,
+      "note": "X-Lucy-Audit-Enriched-Turns from LUCY_AUDIT_LIST_PROBE_HEADERS=1",
+      "recordedAt": "2026-12-01T15:35:33.735Z"
+    },
+    "AAT-04": {
+      "result": "PASS",
+      "total": 47475,
+      "pageRows": 50,
+      "kindCounts": {
+        "real": 7,
+        "unreportedQuery": 47468,
+        "sessionVisit": 129
+      },
+      "apiP50Ms": 450,
+      "recordedAt": "2026-12-01T15:35:33.735Z"
+    },
+    "AAT-01": {
+      "result": "FAIL",
+      "pageRows": 50,
+      "apiP50Ms": 450,
+      "apiSamplesMs": [
+        3690,
+        922,
+        315,
+        584,
+        450,
+        241
+      ],
+      "browserP50Ms": 2347,
+      "browserSamplesMs": [
+        839,
+        2361,
+        1351,
+        2850,
+        2347
+      ],
+      "browserApiResourceMs": [
+        683.2000000029802,
+        1960.199999988079,
+        796.0999999940395,
+        2420.9000000059605,
+        2025
+      ],
+      "enrichedOnLast": [
+        "50"
+      ],
+      "table": {
+        "rowCount": 50,
+        "firstTestId": "audit-turn-row-inf_demo_agent_5090228",
+        "summary": "1 / 954",
+        "coverage": "真实问询\n未上报问询\n会话访问\n全部种类\n时间\n高级筛选\n1–50 / 共 47673 条\n真实问询 7 · 未上报问询 47666 · 会话访问 129 · 已隐藏会"
+      },
+      "mode": "hard-after-light-settle",
+      "budgets": {
+        "apiP50Max": 800,
+        "browserP50Max": 1500,
+        "pageRowsMax": 50
+      },
+      "recordedAt": "2026-12-01T15:35:57.800Z"
+    },
+    "AAT-07": {
+      "result": "PASS",
+      "url": "http://127.0.0.1:55176/admin/audit",
+      "sevenPressed": "true",
+      "sevenClass": "pl-segmented-control-item pl-segmented-control-item--active",
+      "hasActive7d": true,
+      "rangeParam": null,
+      "hoursParam": null,
+      "recordedAt": "2026-12-01T15:35:57.865Z"
+    },
+    "AAT-03": {
+      "result": "PASS",
+      "hitId": "inf_uat_g1_lucy_admin_5090074",
+      "hitKey": "inf_uat_g1_lucy_admin_5090074",
+      "defaultOrderIndex": 51,
+      "detailEntered": true,
+      "recordedAt": "2026-12-01T15:36:05.859Z"
+    },
+    "AAT-05": {
+      "result": "PASS",
+      "turnId": "inf_demo_agent_5090228",
+      "metaP50Ms": 307,
+      "samplesMs": [
+        126,
+        5553,
+        243,
+        307,
+        4482
+      ],
+      "anyListStillLoading": true,
+      "budgetMax": 500,
+      "recordedAt": "2026-12-01T15:38:59.319Z"
+    },
+    "AAT-06": {
+      "result": "PASS",
+      "clickP50Ms": 49,
+      "samplesMs": [
+        49,
+        51,
+        42,
+        43,
+        49
+      ],
+      "budgetMax": 200,
+      "recordedAt": "2026-12-01T15:40:10.409Z"
+    },
+    "AAT-08": {
+      "result": "PASS",
+      "controls": {
+        "exportCurrent": true,
+        "exportPack": true,
+        "keySearch": true,
+        "nextDisabled": false,
+        "pagination": "1 / 954"
+      },
+      "nextPageOk": true,
+      "mcp": {
+        "authorized": true,
+        "success": true,
+        "initStatus": 200,
+        "callStatus": 200,
+        "sessionId": "c0a75d3c-3858-4b42-8955-5be4aaf14558",
+        "initSnippet": "{\"result\":{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{\"tools\":{\"listChanged\":true}},\"serverInfo\":{\"name\":\"ktx\",\"version\":\"0.16.0\"},\"instructions\":\"# Lucy Data QA Runtime Instructions\\n\\n- Use the Lucy MCP Proxy tool surface only; do not",
+        "callSnippet": "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"connections\\\": [\\n    \\\"demo-mysql\\\"\\n  ],\\n  \\\"sources\\\": [\\n    {\\n      \\\"connectionId\\\": \\\"demo-mysql\\\",\\n      \\\"schema\\\": \\\"dataforai\\\",\\n      \\\"sourceName\\\":"
+      },
+      "recordedAt": "2026-12-01T15:40:13.262Z"
+    }
+  },
+  "failures": [],
+  "meta": {
+    "health": {
+      "ok": true,
+      "status": "degraded",
+      "gitSha": "a5fe5230f459a88bb886b8c065dc89d36e22b41c",
+      "gitDirty": true
+    },
+    "apiQueryShape": {
+      "source": "all",
+      "hours": "168",
+      "since": "2026-11-24T15:35:27.301Z",
+      "limit": "50",
+      "offset": "0"
+    },
+    "loginMs": 111,
+    "visibilityAfterLogin": "visible",
+    "visibilityFinal": "visible",
+    "browserVersion": "158.0.8127.37"
+  },
+  "endedAt": "2026-12-01T15:40:14.154Z",
+  "summary": {
+    "AAT-02": "PASS",
+    "AAT-04": "PASS",
+    "AAT-01": "FAIL",
+    "AAT-07": "PASS",
+    "AAT-03": "PASS",
+    "AAT-05": "PASS",
+    "AAT-06": "PASS",
+    "AAT-08": "PASS"
+  },
+  "suiteVerdict": "FAIL"
+}

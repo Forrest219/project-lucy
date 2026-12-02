@@ -331,7 +331,7 @@ describe("批 C-2：P0-4 使用概况页", () => {
     expect(screen.getByTestId("reconciliation-export").getAttribute("href")).toContain("hours=168");
   });
 
-  it("正式读取 409 后展示诊断缺失，单问询仍按自己的结果渲染", async () => {
+  it("首读诊断视图披露 as-of 缺失；后台正式 409 不覆盖诊断，单问询仍按自己的结果渲染", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.startsWith("/api/admin/audit/reconciliation/usage") && !url.includes("mode=diagnostic")) {
@@ -387,10 +387,14 @@ describe("批 C-2：P0-4 使用概况页", () => {
     expect(screen.getByTestId("reconciliation-token-card")).toBeInTheDocument();
 
     const urls = fetchMock.mock.calls.map((call) => String(call[0]));
-    expect(urls.some((url) => url.includes("/usage?") && url.includes("hours=168") && !url.includes("mode="))).toBe(
-      true
+    // 首读必须是 diagnostic；正式 complete 可在后台随后发生
+    const usageUrls = urls.filter((url) => url.includes("/reconciliation/usage"));
+    expect(usageUrls[0]).toContain("mode=diagnostic");
+    await waitFor(() =>
+      expect(
+        urls.some((url) => url.includes("/usage?") && url.includes("hours=168") && !url.includes("mode="))
+      ).toBe(true)
     );
-    expect(urls.some((url) => url.includes("mode=diagnostic"))).toBe(true);
     expect(urls.some((url) => url.includes("/inquiries/turn-kept"))).toBe(true);
   });
 

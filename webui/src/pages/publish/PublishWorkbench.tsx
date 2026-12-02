@@ -27,6 +27,7 @@ import {
   primaryValidationIssue
 } from "../semantic/validation-utils";
 import { sourcesQueryOptions } from "../../lib/displayQueryOptions";
+import { semanticExecutionPollIntervalMs } from "../../lib/publishHistoryLabels";
 
 function tableNameFromPath(filePath: string) {
   return filePath.split("/").pop()?.replace(/\.ya?ml$/, "") ?? filePath;
@@ -296,12 +297,25 @@ export function PublishWorkbench() {
     queryKey: queryKeys.diff,
     queryFn: () => apiGet<ChangedFilesResponse>("/api/diff")
   });
+  /** REQ-0148／SPX-04：索引重建／settle 握窗轮询，直到问数面离开 unconfirmed。 */
+  const [semanticSettleWatchUntil, setSemanticSettleWatchUntil] = useState(0);
   const recentReleasesQuery = useQuery({
     queryKey: queryKeys.semanticAssetRecentReleases(true),
     queryFn: () =>
       apiGet<SemanticAssetReleasesResponse>(
         "/api/semantic-assets/releases?businessChangesOnly=true&limit=5"
-      )
+      ),
+    refetchInterval: (query) => {
+      const records = query.state.data?.records;
+      const pendingOrWatch = semanticExecutionPollIntervalMs(records, {
+        force: Date.now() < semanticSettleWatchUntil
+      });
+      if (pendingOrWatch) return pendingOrWatch;
+      // 旁路 API／其他会话发布不会触发 onMutate；常驻发现新 release，才能截到窗内「问数面待确认」。
+      const newest = records?.[0]?.createdAt ? Date.parse(records[0].createdAt) : 0;
+      if (Number.isFinite(newest) && Date.now() - newest < 120_000) return 1000;
+      return 3000;
+    }
   });
   const validateMutation = useMutation({
     mutationFn: () => apiPost<ValidateChangedResponse>("/api/validate-changed", {}),
@@ -337,8 +351,12 @@ export function PublishWorkbench() {
         force: opts?.force === true,
         ...(opts?.pendingDigest ? { pendingDigest: opts.pendingDigest } : {})
       }),
+    onMutate: () => {
+      setSemanticSettleWatchUntil(Date.now() + 60_000);
+    },
     onSuccess: (data) => {
       if (data.reindex.ok) {
+        setSemanticSettleWatchUntil(Date.now() + 60_000);
         toast.success("KTX 索引重建完成", { id: "workbench-reindex" });
         void queryClient.invalidateQueries({ queryKey: queryKeys.diff });
         void queryClient.invalidateQueries({ queryKey: queryKeys.semanticAssetReleases });
@@ -863,7 +881,7 @@ export function PublishWorkbench() {
                     {reindexMutation.isPending
                       ? "同步中…"
                       : reindexMutation.data?.reindex.ok
-                        ? "已生效"
+                        ? "索引已生效"
                         : reindexFailed
                           ? "同步失败"
                           : stepPublishActive
@@ -1235,11 +1253,7 @@ export function PublishWorkbench() {
             <section className="grid gap-3">
               <p className="pl-panel-title">下一步</p>
               <p className="text-xs text-fg-muted">
-                没有待同步变更，
-                <span className="notranslate" translate="no">
-                  KTX
-                </span>{" "}
-                索引已生效。
+                没有待同步变更。
               </p>
             </section>
           ) : null}

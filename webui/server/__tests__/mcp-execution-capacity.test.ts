@@ -108,7 +108,7 @@ describe("McpExecutionCapacity (P1-82)", () => {
     } as NodeJS.ProcessEnv);
     expect(resolved).toEqual({ token: 10, agent: 12, connection: 13, global: 13 });
     expect(repaired).toHaveLength(2);
-    expect(resolveCapacityLimits({} as NodeJS.ProcessEnv).limits).toEqual({ token: 4, agent: 8, connection: 16, global: 24 });
+    expect(resolveCapacityLimits({} as NodeJS.ProcessEnv).limits).toEqual({ token: 8, agent: 16, connection: 32, global: 48 });
   });
 });
 
@@ -121,5 +121,46 @@ describe("publicSummary (P1-82 SC-07)", () => {
     expect(text).not.toContain("finance-bot");
     expect(text).not.toContain("prod-mysql");
     expect(cap.publicSummary()).toMatchObject({ activeAgents: 1, activeConnections: 1, global: { active: 1 } });
+  });
+});
+
+describe("McpExecutionCapacity workload (REQ-0119)", () => {
+  it("rejects multi-agent integration at borrowMax with scope=workload", () => {
+    const cap = new McpExecutionCapacity({ token: 8, agent: 16, connection: 32, global: 48 }, 2);
+    acquire(cap, req({ agentId: "i1", tokenKey: "t1", workloadClass: "integration" }));
+    acquire(cap, req({ agentId: "i2", tokenKey: "t2", workloadClass: "integration" }));
+    expect(
+      cap.tryAcquire(req({ agentId: "i3", tokenKey: "t3", workloadClass: "integration" }))
+    ).toMatchObject({ allowed: false, scope: "workload", max: 2 });
+  });
+
+  it("lets interactive acquire when borrow is full (global still has room)", () => {
+    const cap = new McpExecutionCapacity({ token: 8, agent: 16, connection: 32, global: 48 }, 2);
+    acquire(cap, req({ agentId: "i1", tokenKey: "t1", workloadClass: "integration" }));
+    acquire(cap, req({ agentId: "i2", tokenKey: "t2", workloadClass: "integration" }));
+    expect(
+      cap.tryAcquire(req({ agentId: "emp", tokenKey: "te", workloadClass: "interactive" })).allowed
+    ).toBe(true);
+  });
+
+  it("meta borrow gate counts toward integrationActive and releases with four-layer lease timing", () => {
+    const cap = new McpExecutionCapacity({ token: 8, agent: 16, connection: 32, global: 48 }, 1);
+    const borrow = cap.tryAcquireIntegrationBorrow({ agentId: "i1", workloadClass: "integration" });
+    expect(borrow.allowed).toBe(true);
+    expect(cap.snapshot().integrationActive).toBe(1);
+    expect(
+      cap.tryAcquireIntegrationBorrow({ agentId: "i2", workloadClass: "integration" })
+    ).toMatchObject({ allowed: false, scope: "workload" });
+    if (borrow.allowed) borrow.lease.release();
+    expect(cap.snapshot().integrationActive).toBe(0);
+  });
+
+  it("four-layer refusal still wins before workload when global is full", () => {
+    const cap = new McpExecutionCapacity({ token: 1, agent: 1, connection: 2, global: 2 }, 2);
+    acquire(cap, req({ agentId: "a", tokenKey: "t1", connectionId: "c1", enforceToken: false }));
+    acquire(cap, req({ agentId: "b", tokenKey: "t2", connectionId: "c2", enforceToken: false }));
+    expect(
+      cap.tryAcquire(req({ agentId: "i", tokenKey: "ti", workloadClass: "integration", enforceToken: false }))
+    ).toMatchObject({ allowed: false, scope: "global" });
   });
 });

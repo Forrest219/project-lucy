@@ -140,6 +140,17 @@ function installFetch(role: RoleDetailType, onPatch?: (body: any) => void) {
       onPatch?.(body);
       return new Response(JSON.stringify({ ok: true, data: { diff: "+ change", proposedYaml: "yaml", version: "v-preview" } }));
     }
+    if (url === "/api/admin/row-policy/templates/batch" && method === "POST") {
+      return new Response(JSON.stringify({
+        ok: true,
+        data: {
+          items: {
+            [TABLE_KEY]: { status: "ok", summary: TEMPLATES_RESPONSE },
+          },
+          missingCount: 0,
+        },
+      }));
+    }
     if (url.startsWith("/api/admin/row-policy/templates")) {
       return new Response(JSON.stringify({ ok: true, data: TEMPLATES_RESPONSE }));
     }

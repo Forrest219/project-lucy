@@ -36,6 +36,7 @@ import {
   type PrimaryStatus
 } from "./audit-derivation.js";
 import { normalizeNullReason, type NullReason } from "./audit-null-reasons.js";
+import { isUnscopedMetadataDenial } from "./unscoped-metadata-denial.js";
 
 export const CLASSIFICATION_VERSION = "audit-trust-2026-10-19-r1.v1";
 export const DIGEST_VERSION = "audit-trust-2026-10-19-r1.v1";
@@ -458,7 +459,6 @@ export function classifyAuditEvent(input: ClassifyAuditEventInput): ClassifiedAu
 // ─── B14 统一错误七分类 → Spec 162 四维映射（同一分类函数产出）─────────────
 
 export const ACL_DENIAL_REASONS = new Set([
-  "sensitive_metadata_forbidden",
   "wiki_forbidden",
   "raw_query_forbidden",
   "agent_disabled"
@@ -555,7 +555,7 @@ export function classifyErrorCategory(input: ClassifyErrorInput): ClassifiedErro
   const namedTableRequired = reason.startsWith("explicit_table_required:") && reason !== "explicit_table_required:<empty>";
   const aclDenied =
     ACL_DENIAL_REASONS.has(reason) ||
-    reason.startsWith("sensitive_metadata_forbidden") ||
+    isUnscopedMetadataDenial(reason) ||
     reason.startsWith("table_forbidden:") ||
     reason.startsWith("unknown_or_forbidden_connection:") ||
     reason.startsWith("tool_unclassified:") ||

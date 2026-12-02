@@ -56,6 +56,8 @@ type SummaryOverrides = {
   playgroundUrl?: string | null;
   diagnostics?: Array<{ code: string; detail: string }>;
   actions?: Partial<AuthorizationSummary["actions"]>;
+  /** Override the single table's capabilities (Phase 0 D / SC-09／SC-10). */
+  capabilities?: AuthorizationSummary["resources"][number]["schemas"][number]["tables"][number]["capabilities"];
 };
 
 function buildSummary(overrides: SummaryOverrides = {}): AuthorizationSummary {
@@ -66,7 +68,8 @@ function buildSummary(overrides: SummaryOverrides = {}): AuthorizationSummary {
   const tableCount = overrides.tableCount ?? 1;
   const scoped = overrides.scopedTableCount ?? null;
   const capabilities =
-    subjectKind === "agent"
+    overrides.capabilities ??
+    (subjectKind === "agent"
       ? [
           {
             tool: "lucy_query",
@@ -83,7 +86,7 @@ function buildSummary(overrides: SummaryOverrides = {}): AuthorizationSummary {
             tool: "lucy_query",
             rowGrant: scoped === 1 ? scopedRowGrant() : allRowGrant()
           }
-        ];
+        ]);
   return {
     summaryContext: {
       subject: { kind: subjectKind, id: subjectKind === "agent" ? "a01" : "r01" },
@@ -296,6 +299,46 @@ describe("AuthorizationSummary page", () => {
     const group = await screen.findByTestId("authorization-tool-group-write");
     expect(group).toHaveTextContent("现行权限模型没有可授予的写入工具");
     expect(group).toHaveTextContent("不代表数据库 DML／DDL 已开放");
+  });
+
+  it("SC-09：scoped 表上 lucy_read_source 附注不能取数／需包装查询工具", async () => {
+    renderPage(
+      buildSummary({
+        scopedTableCount: 1,
+        capabilities: [
+          {
+            tool: "lucy_read_source",
+            rowGrant: scopedRowGrant(),
+            finalRows: scopedRowGrant()
+          },
+          {
+            tool: "lucy_query",
+            rowGrant: scopedRowGrant(),
+            finalRows: scopedRowGrant()
+          }
+        ]
+      })
+    );
+    const note = await screen.findByTestId("authorization-unwrapped-scoped-note");
+    expect(note).toHaveTextContent(/不能取数|需包装查询工具/);
+  });
+
+  it("SC-10：lucy_query 在同表 scoped 时不出现未包装附注", async () => {
+    renderPage(
+      buildSummary({
+        scopedTableCount: 1,
+        capabilities: [
+          {
+            tool: "lucy_query",
+            rowGrant: scopedRowGrant(),
+            finalRows: scopedRowGrant()
+          }
+        ]
+      })
+    );
+    const row = await screen.findByTestId("authorization-resource-row");
+    expect(screen.queryByTestId("authorization-unwrapped-scoped-note")).not.toBeInTheDocument();
+    expect(within(row).getByText("lucy_query")).toBeInTheDocument();
   });
 
   it("never shows an AbsoluteDeny tool as a granted capability", async () => {

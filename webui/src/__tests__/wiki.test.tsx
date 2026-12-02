@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { loadAggregatedCss } from "./css";
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -6,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MarkdownPreview } from "../components/MarkdownPreview";
+import { confirmApi } from "../components/ui";
 import { WikiEditor } from "../pages/WikiEditor";
 import { nextNewNoteKey } from "../lib/slRef";
 import type { WikiAccessListEntry, WikiAclState, WikiDirectorySummary } from "../lib/types";
@@ -17,6 +19,7 @@ import {
   wikiAgentAccessCopy,
   wikiTitleFromContent
 } from "../lib/wiki";
+import { isFormalRolesListUrl } from "./helpers/formalRolesListUrl";
 
 /** Spec 193 — the aggregate authorization entry every list row carries. */
 function accessEntry(
@@ -567,7 +570,7 @@ function buildFetchMock(
         })
       );
     }
-    if (url === "/api/admin/roles?includeTemplates=false") {
+    if (isFormalRolesListUrl(url)) {
       return new Response(JSON.stringify({ ok: true, data: { roles: [{ id: "analyst" }, { id: "finance_reader" }] } }));
     }
     const pageMatch = url.match(/^\/api\/wiki\/(.+)$/);
@@ -897,7 +900,7 @@ describe("WikiEditor Read Mode default (P0)", () => {
   });
 
   it("keeps the read view from stretching title and body tracks (UX-WIKI-036)", () => {
-    const css = readFileSync("src/app/app.css", "utf8");
+    const css = loadAggregatedCss();
     expect(css).toMatch(/\.pl-wiki-read-view\s*\{[^}]*content-start/s);
     expect(css).toMatch(/\.pl-wiki-read-layout\s*\{[^}]*content-start/s);
   });
@@ -1070,7 +1073,7 @@ describe("WikiEditor Read Mode default (P0)", () => {
     // jsdom does not compute Tailwind-emitted CSS from app.css, so read
     // the stylesheet directly to pin the desktop rule that caused the
     // first-viewport regression.
-    const css = readFileSync("src/app/app.css", "utf8");
+    const css = loadAggregatedCss();
     expect(css).toContain("grid-template-columns: 260px minmax(0, 1fr);");
     // Desktop-only: wiki must not collapse to a single column below 1200px;
     // narrow viewports rely on --layout-min-readable-width horizontal scroll.
@@ -1080,7 +1083,7 @@ describe("WikiEditor Read Mode default (P0)", () => {
   });
 
   it("gives the wiki sidebar an explorer panel border and directory text-sm (Spec 105)", () => {
-    const css = readFileSync("src/app/app.css", "utf8");
+    const css = loadAggregatedCss();
     const sidebar = css.match(/\.pl-wiki-sidebar\s*\{[^}]*\}/)?.[0] ?? "";
     expect(sidebar).toContain("border");
     expect(sidebar).toContain("bg-bg-subtle");
@@ -1090,7 +1093,7 @@ describe("WikiEditor Read Mode default (P0)", () => {
   });
 
   it("gives nested directory lists a left guide line for hierarchy (UX-WIKI-019)", () => {
-    const css = readFileSync("src/app/app.css", "utf8");
+    const css = loadAggregatedCss();
     const rule = css.match(/\.pl-wiki-tree-pages\s*\{[^}]*\}/)?.[0] ?? "";
     expect(rule).toContain("border-l");
   });
@@ -1248,7 +1251,7 @@ describe("WikiEditor Edit Mode (P0)", () => {
 
     expect(await screen.findByTestId("wiki-edit-source-header")).toBeInTheDocument();
     expect(screen.getByTestId("wiki-edit-preview-header")).toBeInTheDocument();
-    const css = readFileSync("src/app/app.css", "utf8");
+    const css = loadAggregatedCss();
     expect(css).toMatch(/\.pl-wiki-edit-source\s*\{[^}]*content-start/s);
     expect(css).toMatch(/\.pl-wiki-edit-preview\s*\{[^}]*content-start/s);
     expect(css).toMatch(/grid-template-rows:\s*auto\s+minmax\(0,\s*1fr\)/);
@@ -1257,7 +1260,10 @@ describe("WikiEditor Edit Mode (P0)", () => {
 
   it("prompts before cancelling dirty edit mode and then restores the saved body", async () => {
     vi.stubGlobal("fetch", buildFetchMock());
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const confirmSpy = vi
+      .spyOn(confirmApi, "requestConfirm")
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true);
     renderWiki("/wiki?key=global%2Fsuperstore-analysis-playbook.md");
 
     fireEvent.click(await screen.findByTestId("wiki-edit-button"));
@@ -1265,7 +1271,7 @@ describe("WikiEditor Edit Mode (P0)", () => {
     fireEvent.change(textarea, { target: { value: "# Unsaved\n\nDraft" } });
 
     fireEvent.click(await screen.findByTestId("wiki-back-to-read"));
-    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(confirmSpy).toHaveBeenCalledTimes(1));
     expect(screen.getByTestId("wiki-layout")).toHaveAttribute("data-mode", "edit");
 
     fireEvent.click(await screen.findByTestId("wiki-back-to-read"));
@@ -1279,7 +1285,10 @@ describe("WikiEditor Edit Mode (P0)", () => {
   it("prompts before navigating away from a dirty document", async () => {
     const fetchMock = buildFetchMock();
     vi.stubGlobal("fetch", fetchMock);
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const confirmSpy = vi
+      .spyOn(confirmApi, "requestConfirm")
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true);
     renderWiki("/wiki?key=global%2Fsuperstore-analysis-playbook.md");
 
     fireEvent.click(await screen.findByTestId("wiki-edit-button"));
@@ -1293,7 +1302,7 @@ describe("WikiEditor Edit Mode (P0)", () => {
       target: { value: "Financial playbook" }
     });
     fireEvent.click(tree.getByRole("button", { name: /Financial playbook/ }));
-    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(confirmSpy).toHaveBeenCalledTimes(1));
     expect(screen.getByTestId("wiki-layout")).toHaveAttribute(
       "data-key",
       "global/superstore-analysis-playbook.md"
@@ -1309,8 +1318,8 @@ describe("WikiEditor Edit Mode (P0)", () => {
         "data-key",
         "kx/financial-analysis-playbook.md"
       );
+      expect(screen.getByTestId("wiki-layout")).toHaveAttribute("data-mode", "read");
     });
-    expect(screen.getByTestId("wiki-layout")).toHaveAttribute("data-mode", "read");
   });
 });
 
@@ -1925,7 +1934,7 @@ describe("WikiEditor Markdown file operations (M47)", () => {
     ).not.toBeInTheDocument();
     expect(dialog.querySelector(".pl-wiki-version-current-hint")).toBeNull();
 
-    const css = readFileSync("src/app/app.css", "utf8");
+    const css = loadAggregatedCss();
     expect(css).toMatch(/\.pl-wiki-version-row-actions\s*\{[^}]*inline-flex/s);
     expect(css).not.toMatch(/td\.pl-wiki-version-row-actions/);
     expect(css).not.toMatch(/\.pl-wiki-version-current-hint/);
@@ -3201,7 +3210,7 @@ describe("Business Wiki read / list authorization status (Spec 193 §6.1 / SC-06
           JSON.stringify({ ok: true, data: { pages: WIKI_PAGES, directories: [] } })
         );
       }
-      if (url === "/api/admin/roles?includeTemplates=false") {
+      if (isFormalRolesListUrl(url)) {
         return new Response(
           JSON.stringify({ ok: true, data: { roles: [{ id: "analyst" }] } })
         );
@@ -3259,5 +3268,124 @@ describe("Business Wiki read / list authorization status (Spec 193 §6.1 / SC-06
     await waitFor(() => {
       expect(dialog).toHaveTextContent("管理访问权限");
     });
+  });
+});
+
+/**
+ * REQ-0160 — the wiki list query carries a bounded `staleTime: 60_000`
+ * (never `Infinity`): a remount within the window reuses the cached list
+ * and must not force a full refetch.
+ */
+describe("wiki list staleTime (REQ-0160)", () => {
+  it("a remount within staleTime reuses the cached list without refetching", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === "/api/wiki") {
+        return new Response(JSON.stringify({ ok: true, data: { pages: WIKI_PAGES, directories: [] } }));
+      }
+      if (url === "/api/sources") {
+        return new Response(JSON.stringify({ ok: true, data: { tables: SOURCES } }));
+      }
+      const pageMatch = url.match(/^\/api\/wiki\/(.+)$/);
+      if (pageMatch) {
+        const key = decodeURIComponent(pageMatch[1]);
+        const page = WIKI_PAGES.find((p) => p.key === key);
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            data: {
+              key,
+              frontmatter: { summary: page?.summary, tags: page?.tags ?? [], sl_refs: page?.slRefs ?? [] },
+              content: `# ${page?.summary ?? ""}`,
+              rawMarkdown: `---\n---\n# ${page?.summary ?? ""}`
+            }
+          })
+        );
+      }
+      return new Response(JSON.stringify({ ok: false, error: { code: "NOT_FOUND", message: url } }), { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const renderWith = () =>
+      render(
+        <QueryClientProvider client={client}>
+          <MemoryRouter initialEntries={["/wiki"]}>
+            <Routes><Route path="/wiki" element={<WikiEditor />} /></Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      );
+
+    const first = renderWith();
+    expect(await screen.findByTestId("wiki-sidebar")).toBeInTheDocument();
+    const listCallsAfterFirstMount = fetchMock.mock.calls.filter(
+      (call) => String(call[0]) === "/api/wiki"
+    ).length;
+    expect(listCallsAfterFirstMount).toBe(1);
+    first.unmount();
+
+    renderWith();
+    expect(await screen.findByTestId("wiki-sidebar")).toBeInTheDocument();
+    const listCallsAfterRemount = fetchMock.mock.calls.filter(
+      (call) => String(call[0]) === "/api/wiki"
+    ).length;
+    expect(listCallsAfterRemount).toBe(1);
+  });
+});
+
+describe("wiki list staleTime r2 (REQ-0160 review)", () => {
+  it("refetches the list after the 60s staleTime expires", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === "/api/wiki") {
+        return new Response(JSON.stringify({ ok: true, data: { pages: WIKI_PAGES, directories: [] } }));
+      }
+      if (url === "/api/sources") {
+        return new Response(JSON.stringify({ ok: true, data: { tables: SOURCES } }));
+      }
+      const pageMatch = url.match(/^\/api\/wiki\/(.+)$/);
+      if (pageMatch) {
+        const key = decodeURIComponent(pageMatch[1]);
+        const page = WIKI_PAGES.find((p) => p.key === key);
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            data: {
+              key,
+              frontmatter: { summary: page?.summary, tags: page?.tags ?? [], sl_refs: page?.slRefs ?? [] },
+              content: `# ${page?.summary ?? ""}`,
+              rawMarkdown: `---\n---\n# ${page?.summary ?? ""}`
+            }
+          })
+        );
+      }
+      return new Response(JSON.stringify({ ok: false, error: { code: "NOT_FOUND", message: url } }), { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const renderWith = () =>
+      render(
+        <QueryClientProvider client={client}>
+          <MemoryRouter initialEntries={["/wiki"]}>
+            <Routes><Route path="/wiki" element={<WikiEditor />} /></Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      );
+
+    const first = renderWith();
+    expect(await screen.findByTestId("wiki-sidebar")).toBeInTheDocument();
+    const listCalls = () => fetchMock.mock.calls.filter((call) => String(call[0]) === "/api/wiki").length;
+    expect(listCalls()).toBe(1);
+    first.unmount();
+
+    const nowSpy = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 61_000);
+    try {
+      renderWith();
+      expect(await screen.findByTestId("wiki-sidebar")).toBeInTheDocument();
+      expect(listCalls()).toBe(2);
+    } finally {
+      nowSpy.mockRestore();
+    }
   });
 });

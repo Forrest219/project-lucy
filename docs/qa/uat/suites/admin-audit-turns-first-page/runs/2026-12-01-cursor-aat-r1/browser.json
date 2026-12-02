@@ -1,0 +1,53 @@
+{
+  "schema": "aat-receipts/1",
+  "suite": "UAT-SUITE-ADMIN-AUDIT-TURNS-FIRST-PAGE",
+  "req": "REQ-0153",
+  "runId": "2026-12-01-cursor-aat-r1",
+  "startedAt": "2026-12-01T15:09:29.269Z",
+  "webui": "http://127.0.0.1:55176",
+  "mcp": "http://127.0.0.1:57881/mcp",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "headed": true,
+  "channel": "chrome",
+  "cases": {
+    "AAT-02": {
+      "result": "PASS",
+      "enrichedHeader": "50",
+      "pageSize": 50,
+      "note": "X-Lucy-Audit-Enriched-Turns from LUCY_AUDIT_LIST_PROBE_HEADERS=1",
+      "recordedAt": "2026-12-01T15:09:35.484Z"
+    },
+    "AAT-04": {
+      "result": "PASS",
+      "total": 47612,
+      "pageRows": 50,
+      "kindCounts": {
+        "real": 7,
+        "unreportedQuery": 47605,
+        "sessionVisit": 128
+      },
+      "apiP50Ms": 278,
+      "recordedAt": "2026-12-01T15:09:35.484Z"
+    }
+  },
+  "failures": [
+    "TimeoutError: page.fill: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('input[type=password], input[name=password]')\n"
+  ],
+  "meta": {
+    "health": {
+      "ok": true,
+      "status": "degraded",
+      "gitSha": "a5fe5230f459a88bb886b8c065dc89d36e22b41c",
+      "gitDirty": true
+    }
+  },
+  "endedAt": "2026-12-01T15:10:05.927Z",
+  "summary": {
+    "AAT-02": "PASS",
+    "AAT-04": "PASS"
+  },
+  "suiteVerdict": "FAIL"
+}

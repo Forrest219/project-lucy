@@ -145,7 +145,7 @@ grain:
     await expect(
       publishSemanticAssets(projectRoot, {
         validationId: validate.body.data.validationId,
-        confirmOverwrite: true
+        confirmOverwrite: true, allowManifestShadow: true
       })
     ).rejects.toThrow(/运行镜像/);
 
@@ -193,7 +193,7 @@ grain:
     await expect(
       publishSemanticAssets(projectRoot, {
         validationId: validate.body.data.validationId,
-        confirmOverwrite: true
+        confirmOverwrite: true, allowManifestShadow: true
       }, {
         recordPromoteFailureImpl: async () => {
           const bytes = await readFile(path.join(projectRoot, TARGET), "utf8");

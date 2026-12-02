@@ -12,6 +12,7 @@ import {
   EVENTS_FILE,
   loadChangeEvents,
   loadDiscoveryConfig,
+  loadDiscoveryConfigs,
   loadSnapshotPairs,
   MAX_CONSECUTIVE_FAILURES,
   reconcileConnection,
@@ -278,6 +279,9 @@ describe("Spec 190 — reconciler", () => {
       currentGeneration: () => 0
     });
     const baseline = (await loadSnapshotPairs(projectRoot))[`warehouse\u0000fin`];
+    const successAt = (await loadDiscoveryConfig(projectRoot, "warehouse"))?.schemas.fin?.lastCompletedAt;
+    expect(successAt).not.toBeNull();
+    await new Promise((resolve) => setTimeout(resolve, 5));
 
     // A directory in place of the snapshot file makes every snapshot write fail
     // while the other sidecars keep working. The original file is parked, so the
@@ -293,6 +297,8 @@ describe("Spec 190 — reconciler", () => {
       currentGeneration: () => 0
     });
     expect(broken?.schemas.fin?.lastReason).toBe("SNAPSHOT_WRITE_FAILED");
+    // SC-11 (0167 §9): a failed snapshot write must not advance the last success time.
+    expect(broken?.schemas.fin?.lastCompletedAt).toBe(successAt);
 
     // The baseline never advanced and no event was written.
     const events = (await loadChangeEvents(projectRoot)).warehouse ?? [];
@@ -309,6 +315,28 @@ describe("Spec 190 — reconciler", () => {
     const repaired = (await loadChangeEvents(projectRoot)).warehouse ?? [];
     expect(repaired.map((event) => event.kind)).toContain("added");
     expect(baseline?.current.tables).toEqual([table("ledger", 6)]);
+  });
+
+  it("SC-11: a failed query round keeps the prior success time", async () => {
+    await enableDiscovery();
+    const ok = await reconcileConnection(projectRoot, "warehouse", {
+      readTables: readTablesFrom({ fin: [table("ledger", 6)] }),
+      readConnectionsImpl: async () => connections,
+      currentGeneration: () => 0
+    });
+    const successAt = ok?.schemas.fin?.lastCompletedAt;
+    expect(successAt).not.toBeNull();
+    const failed = await reconcileConnection(projectRoot, "warehouse", {
+      readTables: vi.fn(async () => ({
+        status: "error" as const,
+        tables: [] as LiveTableEntry[],
+        fetchedAt: new Date().toISOString(),
+        reason: "CONNECTION_FAILED" as LiveTableFailureReason
+      })),
+      readConnectionsImpl: async () => connections,
+      currentGeneration: () => 0
+    });
+    expect(failed?.schemas.fin?.lastCompletedAt).toBe(successAt);
   });
 
   it("SC-27: a round without a difference still advances the snapshot", async () => {
@@ -737,5 +765,157 @@ describe("Spec 190 — GET / PUT /api/connections/:connId/discovery", () => {
     expect(stored?.schemas.fin?.consecutiveFailures).toBe(0);
     expect(stored?.schemas.fin?.status).not.toBe("paused");
     await app.close();
+  });
+});
+
+describe("Spec 0167 §4 — write consistency", () => {
+  const baseDeps = {
+    readConnectionsImpl: async () => connections,
+    currentGeneration: () => 0
+  };
+  const okRead = {
+    status: "ok" as const,
+    tables: [table("ledger", 6)],
+    fetchedAt: new Date().toISOString(),
+    provider: "ktx_sql" as const
+  };
+  const failRead = {
+    status: "error" as const,
+    tables: [] as LiveTableEntry[],
+    fetchedAt: new Date().toISOString(),
+    reason: "QUERY_FAILED" as LiveTableFailureReason
+  };
+
+  async function persist(patch: Partial<DiscoveryConfig>): Promise<void> {
+    const current = (await loadDiscoveryConfig(projectRoot, "warehouse"))!;
+    await saveDiscoveryConfig(projectRoot, { ...current, ...patch });
+  }
+
+  it("close during an in-flight round: the read finishes, enabled stays false, no new Schema probe", async () => {
+    await enableDiscovery();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const readTables = vi.fn(async () => {
+      await gate;
+      return okRead;
+    });
+    const round = reconcileConnection(projectRoot, "warehouse", { ...baseDeps, readTables });
+    await vi.waitFor(() => expect(readTables).toHaveBeenCalledTimes(1));
+    await persist({ enabled: false, revision: 1 });
+    release();
+    await round;
+
+    expect(readTables).toHaveBeenCalledTimes(1); // ops / crm never probed
+    const stored = await loadDiscoveryConfig(projectRoot, "warehouse");
+    expect(stored?.enabled).toBe(false);
+    expect(stored?.schemas.fin).toBeUndefined();
+  });
+
+  it("a queued probe re-checks config before connecting and does not connect after close", async () => {
+    await enableDiscovery();
+    const connect = vi.fn(async () => okRead);
+    const readTables: NonNullable<Parameters<typeof reconcileConnection>[2]>["readTables"] = async (input) => {
+      await persist({ enabled: false, revision: 1 }); // closed while the probe was queued
+      if (input.shouldRun && !(await input.shouldRun())) {
+        return { ...failRead, cancelled: true };
+      }
+      return connect();
+    };
+    await reconcileConnection(projectRoot, "warehouse", { ...baseDeps, readTables });
+    expect(connect).not.toHaveBeenCalled();
+    expect((await loadDiscoveryConfig(projectRoot, "warehouse"))?.enabled).toBe(false);
+  });
+
+  it("an old round does not restore a pause the owner cleared", async () => {
+    await enableDiscovery();
+    await persist({
+      schemas: {
+        fin: {
+          status: "paused",
+          lastAttemptAt: "2026-01-01T00:00:00.000Z",
+          lastCompletedAt: null,
+          lastReason: "AUTH_FAILED",
+          consecutiveFailures: 10,
+          nextAttemptAt: null
+        },
+        ops: {
+          status: "error",
+          lastAttemptAt: "2026-01-01T00:00:00.000Z",
+          lastCompletedAt: null,
+          lastReason: "QUERY_FAILED",
+          consecutiveFailures: 9,
+          nextAttemptAt: null
+        }
+      }
+    });
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const readTables = vi.fn(async () => {
+      await gate;
+      return failRead; // would take ops to 10 failures => paused
+    });
+    const round = reconcileConnection(projectRoot, "warehouse", { ...baseDeps, readTables });
+    await vi.waitFor(() => expect(readTables).toHaveBeenCalled());
+    // Owner PUT-equivalent: reset counters, bump revision.
+    await persist({
+      revision: 1,
+      schemas: {
+        fin: { status: "error", lastAttemptAt: "", lastCompletedAt: null, lastReason: null, consecutiveFailures: 0, nextAttemptAt: null },
+        ops: { status: "error", lastAttemptAt: "", lastCompletedAt: null, lastReason: null, consecutiveFailures: 0, nextAttemptAt: null }
+      }
+    });
+    release();
+    await round;
+
+    const stored = await loadDiscoveryConfig(projectRoot, "warehouse");
+    expect(stored?.schemas.fin?.status).not.toBe("paused");
+    expect(stored?.schemas.ops?.consecutiveFailures).toBe(0);
+    expect(stored?.schemas.ops?.status).not.toBe("paused");
+  });
+
+  it("an old round does not overwrite a newer interval", async () => {
+    await enableDiscovery({ intervalMs: 3_600_000 });
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const readTables = vi.fn(async () => {
+      await gate;
+      return okRead;
+    });
+    const round = reconcileConnection(projectRoot, "warehouse", { ...baseDeps, readTables });
+    await vi.waitFor(() => expect(readTables).toHaveBeenCalledTimes(1));
+    await persist({ intervalMs: 300_000, revision: 1 });
+    release();
+    await round;
+    expect((await loadDiscoveryConfig(projectRoot, "warehouse"))?.intervalMs).toBe(300_000);
+  });
+
+  it("round results of one connection do not clobber concurrent writes to another", async () => {
+    await enableDiscovery();
+    await saveDiscoveryConfig(projectRoot, {
+      connectionId: "other",
+      enabled: false,
+      intervalMs: 3_600_000,
+      generation: 0,
+      schemas: {}
+    });
+    const readTables = vi.fn(async () => okRead);
+    const writes = Array.from({ length: 10 }, (_, index) =>
+      saveDiscoveryConfig(projectRoot, {
+        connectionId: `conn-${index}`,
+        enabled: true,
+        intervalMs: 900_000,
+        generation: 0,
+        schemas: {}
+      })
+    );
+    await Promise.all([
+      reconcileConnection(projectRoot, "warehouse", { ...baseDeps, readTables }),
+      ...writes
+    ]);
+    const all = await loadDiscoveryConfigs(projectRoot);
+    expect(Object.keys(all).sort()).toEqual(
+      ["conn-0", "conn-1", "conn-2", "conn-3", "conn-4", "conn-5", "conn-6", "conn-7", "conn-8", "conn-9", "other", "warehouse"].sort()
+    );
+    expect(all.warehouse?.schemas.fin?.status).toBe("ok");
   });
 });

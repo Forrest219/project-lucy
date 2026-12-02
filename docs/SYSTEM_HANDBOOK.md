@@ -14,12 +14,12 @@
 
 | 字段 | 当前值 | 来源 |
 | --- | --- | --- |
-| 产品版本（`VERSION`） | 0.30.0 | `VERSION` |
-| 产品版本标签 | 0.30.0 | `webui/src/lib/lucyVersion.ts` FALLBACK |
-| Helm `appVersion` | 0.30.0 | `deploy/k8s/helm/lucy/Chart.yaml` `appVersion` |
+| 产品版本（`VERSION`） | 0.35.0 | `VERSION` |
+| 产品版本标签 | 0.35.0 | `webui/src/lib/lucyVersion.ts` FALLBACK |
+| Helm `appVersion` | 0.35.0 | `deploy/k8s/helm/lucy/Chart.yaml` `appVersion` |
 | 捆绑 KTX 版本 | 0.16.0 | `Dockerfile` `LUCY_BUNDLED_KTX_VERSION` |
 | 上次手册审计 | 2026-11-09 | 人工维护；下次审计由治理 PR 触发 |
-| 版本号规则 | `0.30.x`（同一版本线按数值递增，见 `docs/governance/version-matrix.md` §1.1） | `docs/governance/version-matrix.md` |
+| 版本号规则 | `0.35.x`（同一版本线按数值递增，见 `docs/governance/version-matrix.md` §1.1） | `docs/governance/version-matrix.md` |
 
 > **不要**手改本表。改完事实源后跑 `npm run lint:handbook-baseline`；脚本会因更新而失败时，按报错提示同步本表，再跑一次。
 
@@ -29,23 +29,25 @@
 
 2026-11-01 起产品版本曾对齐为 `0.25.0`（分支 `lucy-v0.25`）。annotated tag `v0.25.0` 已落地；证据与交付边界见 `docs/releases/v0.25.0.json`（该版无客户交付包／`productionReady`）。`lucy-v0.25` / `v0.25.0` 现在只接 hotfix。
 
-2026-11-07 起，本开发线产品版本为 **`0.30.0`**（分支 `lucy-v0.30`）。界面标签为 `0.30.0`（不带 `v` 前缀）。捆绑 KTX 仍为 `0.16.0`。Helm Chart 包版本为 `0.2.9`（`appVersion` 为 `0.30.0`；存活探针 `/api/livez`，启动与就绪探针 `/api/readyz`）。`v0.30.0` 尚未打 tag；上一已 tag 产品版本为 `v0.25.0`。
+2026-11-07 起产品版本曾对齐为 `0.30.0`（分支 `lucy-v0.30`）。annotated tag `v0.30.0` 已落地（scoped Git；无客户交付包）；证据见 `docs/releases/v0.30.0.json`。`lucy-v0.30` / `v0.30.0` 现在只接 hotfix。
 
-**更正原因**：`2.0.0` 是与 Helm Chart 版本线容易混淆的错误切线；`0.2.0` 又错误地低于历史 `0.17.0`。`0.20.0` 恢复当时 `0.x` 版本线的数值顺序：`0.20.0 > 0.17.0 > 0.2.0`。`v2.0.0` 是已废止的历史切线，不作为当前版本线的承接基准。现行顺序是 `0.30.0 > 0.25.0 > 0.20.0 > 0.17.0 > 0.2.0`。
+2026-11-24 起，本开发线产品版本为 **`0.35.0`**（分支 `lucy-v0.35`）。界面标签为 `0.35.0`（不带 `v` 前缀）。捆绑 KTX 仍为 `0.16.0`。Helm Chart 包版本为 `0.2.10`（`appVersion` 为 `0.35.0`；存活探针 `/api/livez`，启动与就绪探针 `/api/readyz`）。`v0.35.0` 尚未打 tag；上一已 tag 产品版本为 `v0.30.0`。
+
+**更正原因**：`2.0.0` 是与 Helm Chart 版本线容易混淆的错误切线；`0.2.0` 又错误地低于历史 `0.17.0`。`0.20.0` 恢复当时 `0.x` 版本线的数值顺序：`0.20.0 > 0.17.0 > 0.2.0`。`v2.0.0` 是已废止的历史切线，不作为当前版本线的承接基准。现行顺序是 `0.35.0 > 0.30.0 > 0.25.0 > 0.20.0 > 0.17.0 > 0.2.0`。
 
 **版本号规则**（详见 `docs/governance/version-matrix.md`）：产品版本按产品线确定，部署制品各自编号，互不推导。
 
 | 身份 | 何时改变 | 当前 |
 | --- | --- | --- |
-| 产品版本（`VERSION`） | 产品线换代 | `0.30.0`（分支 `lucy-v0.30`） |
-| Helm Chart 包版本 | 安装行为变化 | `0.2.9`。探针改挂 `/api/livez` 与 `/api/readyz`；产品版本仍是 `0.30.0` |
+| 产品版本（`VERSION`） | 产品线换代 | `0.35.0`（分支 `lucy-v0.35`） |
+| Helm Chart 包版本 | 安装行为变化 | `0.2.10`。探针改挂 `/api/livez` 与 `/api/readyz`；产品版本是 `0.35.0` |
 | 捆绑 KTX | 运行时升级 | `0.16.0` |
-| 客户镜像 tag / 交付包修订号 | 真正构建或交付时才有 | `0.30.0` 还没有。形式是 `customer-amd64-<产品版本>-<日期>-<提交>` |
-| 补丁段 | 矩阵另定 hotfix 规则之前保持 `0` | `0.30.1` 暂不启用 |
+| 客户镜像 tag / 交付包修订号 | 真正构建或交付时才有 | `0.35.0` 还没有。形式是 `customer-amd64-<产品版本>-<日期>-<提交>` |
+| 补丁段 | 矩阵另定 hotfix 规则之前保持 `0` | `0.35.1` 暂不启用 |
 
 > **同一产品版本线必须按数值递增。** 不得通过降低版本号表示最新发布。构建提交用于识别具体构建及其与 `main` 的关系，是对产品版本的补充，不能用来允许版本号倒退。
 
-**客户镜像 tag 形式**：`customer-amd64-0.30.0-YYYYMMDD-<gitSha>`。
+**客户镜像 tag 形式**：`customer-amd64-0.35.0-YYYYMMDD-<gitSha>`。
 
 登录后，侧栏左下角只保留一个账户入口；点击可查看完整账户信息、打开「系统手册」或「退出登录」。开放模式或未登录时仍可直接打开系统手册。产品版本、构建提交和随包 KTX 版本常驻在「系统设置 / 版本信息」（`/admin/version`）。产品版本显示为纯数字 `X.Y.Z`，不带 `v` 前缀。构建提交的可见文本是前 12 位；复制内容或 `/api/health` 的 `gitSha` 才是完整 40 位。这不是产品版本，也不能在 Helm 或 `LUCY_VERSION` 里手改；构建时没有写入则显示 `unknown`。工作区脏状态不在客户可见页面展示。对照客户正在跑的 `main` 提交时看这一页的构建提交，而不是只看产品版本号。
 
@@ -75,6 +77,7 @@
 | 我应该改 `manifest` 还是 `overlay`？ | 物理表结构和物理列描述在 `manifest`；`grain`、`measures`、`segments`、派生列和业务补丁在 `overlay`。 | [3.3 业务上下文 · 语义层](#semantic-layer)、[3.7.1 YAML 类型总览](#yaml-type-overview) |
 | 新增指标怎样才算可以交付？ | 不能只看 `reindex` 或单个 `sl validate`；必须通过静态检查、`sl read`、真实 query、`MCP smoke` 和最终 `GO / NO-GO` 门槛。 | [3.7.6 GO / NO-GO 交付 checklist](#yaml-go-no-go-checklist) |
 | 可以用编码代理自动生成语义 / Wiki / 评测用例吗？ | 可以。用**配置作者 Skills**（Claude Code / Codex / Cursor）生成产物；生成后仍须过全包发布前检查与 [3.7.6 GO / NO-GO 交付 checklist](#yaml-go-no-go-checklist)。这不是 MCP 问答运行时 Skill。 | [配置作者 Skills](#config-author-skills) |
+| 如何用 Python／Java 程序化查数？ | 走 MCP HTTP + Agent Bearer。系统间任务把 Agent 标成 `workloadClass=integration` 再发 Token。 | [4.6 用 Python／Java 程序化查数](#mcp-python-java-integration) · [完整接入指引](/api/help/guide/integration-mcp-python-java.html) |
 | `lucy_query` 报 `No join path`？ | 跨 source 查询需要 Manifest/overlay 声明 `joins` + `relationship`，并完成索引重建；有物理外键不等于语义层已连通。 | [6.10 `lucy_query` 报 No join path / 跨表失败](#lucy-query-no-join-path)、[grain、join 与 fanout](#semantic-grain-fanout) |
 | 查询被 fanout / Aggregate locality 拒绝？ | measure 源与 filter/dimension 路径不能靠 `one_to_many` 扇出聚合；换 measure 源、改维度，或拆成多步半连接式查询。 | [6.11 fanout / Aggregate locality 拒绝查询](#lucy-query-fanout-locality) |
 | 评测用例和运行历史在哪里？ | 在 `/eval/cases` 维护套件，用离线跑批生成结果，再上传到 `/eval/runs`。通过率和没答出来的计数在 `/eval/monitor`。 | [3.6 质量评测](#quality-evaluation) |
@@ -362,6 +365,8 @@ curl -s -X POST http://127.0.0.1:5174/api/catalog/reload \
 
 当 `Deployment readiness = 5/5` 时，WebUI 会给出 MCP 配置模板；未完成时会指出下一项阻塞原因。
 
+**运维步骤**（`/admin/ops-steps`，面向 Lucy 运维）：按操作号（`ops_` 开头）查看进行中、已结束的运维步骤，回答「某次运维操作停在哪一步」。每个步骤同时写到容器标准输出（IT 运维看容器日志，不需登录）和 `${LUCY_CONTENT_ROOT}/.lucy/ops-steps.jsonl` 文件副本，两处操作号相同。步骤账写失败不让原操作失败，页面按通道显示标准输出、文件副本和格式化的丢行计数（按当前进程累计，重启归零）。准备表结构失败时，既有错误区域另显操作号，可拿到本页查询。页面只读，只能刷新和筛选；历史超过 2000 行或 1 小时会截断并提示原因。口径见[运维步骤账 Spec](specs/lucy-20261120-ops-step-journal-spec.md)。
+
 #### 系统概览待处理事项
 
 入口：`/overview`（兼容路由 `/onboarding`）。
@@ -510,6 +515,12 @@ curl -s -X POST http://127.0.0.1:5174/api/catalog/reload \
 | 测试连接 | WebUI 或 `ktx connection test` |
 | 维护启用表范围 | WebUI `/connections/enabled-tables` |
 | 让 Agent 可见 | `webui/config/access.yaml` role / ACL |
+
+> 向既有 Schema 新增表：走 `POST /api/schema-manifests/:conn/:schema/tables`（create-only 按表追加，默认 dryRun）；更新既有表走 `POST /api/sources/:conn/:schema/:table/import`；整文件替换走 `POST /api/catalog/assets/upload`。详见 [`webui/docs/03-api-spec.md`](../webui/docs/03-api-spec.md)「Schema Manifest 按表追加」。
+
+> 语义资产发布（`POST /api/semantic-assets/publish`）的 overlay 通道＝**发布独立命名 source**，**不是新表接收入口**。误发的 standalone overlay 可经 `GET /api/semantic-assets/overlays?conn=` 盘点、`DELETE /api/semantic-assets/overlay/:conn/:sourceName` 清理，删除后该表读取回落 Schema Manifest 定义。详见 [`webui/docs/03-api-spec.md`](../webui/docs/03-api-spec.md)「per-table overlay 盘点与受控删除」。
+>
+> **query-bind（REQ-0126）：** validate／publish 会对「语义引用 vs 物理表／列」给出预警与 `acknowledgeQueryBindRisk` 确认链；确认≠已验证可查。API 合同见 [`webui/docs/03-api-spec.md`](../webui/docs/03-api-spec.md)「query-bind 护栏」；场景套件 [`UAT-SUITE-QUERY-BIND-BLAST`](qa/uat/suites/query-bind-blast/suite.md)。
 
 连接信息来自 `ktx.yaml`。WebUI 只暴露 `passwordSource`，不会读取或返回 `password: file:` 指向的密码文件内容。
 
@@ -3243,6 +3254,7 @@ Skill 状态（草稿 / 已发布 / 已停用）只是 frontmatter 字段，**�
 | 你要做的事 | 看哪一章 |
 | --- | --- |
 | 配客户端、拉通连接、决定暴露哪些工具 | **本章** |
+| 用 Python／Java 程序化查数（非对话式 Agent） | [4.6 用 Python／Java 程序化查数](#mcp-python-java-integration) |
 | 建角色、发 token、看权限怎么判 | [3.5 访问治理 · 角色 / Agent / Token](#access-governance) |
 | 按职责勾选工具 | [3.5 角色工具勾选速查](#role-tool-grant-matrix) |
 | 排查 401、upstream 不可用、session 握手 | [6. FAQ 与排障指南](#troubleshooting)、[3.11 MCP 会话与上游连接](#mcp-session-upstream) |
@@ -3487,6 +3499,60 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 
 完整的最小健康检查清单见 [6.9 最小健康检查清单](#health-checklist)。
 
+### 4.6 用 Python／Java 程序化查数
+
+用代码拉数时，Lucy **只支持 MCP HTTP + Agent Bearer**。没有官方 Python／Java SDK，也**没有**独立的 REST 查数 API。Admin OpenAPI 只用于建 Agent／发 Token（管控面）。
+
+[打开完整接入指引](/api/help/guide/integration-mcp-python-java.html) · [Lucy 运维开通与排错](/api/help/guide/integration-mcp-python-java.html#operations)
+
+- 下载代码：[Python](/api/help/guide/lucy_mcp_client.py) · [Java](/api/help/guide/LucyMcpClient.java)
+- 下载参数：[四个业务场景](/api/help/guide/integration-mcp-cases.json) · [分片拉数](/api/help/guide/integration-mcp-shards.json)
+
+**步骤摘要**
+
+1. 在 WebUI 建角色并授权连接、表、行范围与 `lucy_catalog`／`lucy_query` 等工具，再建独立 Agent。
+2. 把系统 Agent 标为 `workloadClass=integration`，读回确认后签发 Token。将完整 `/mcp` 地址和连接信息提供给接入方，Token 通过私密渠道交付。
+3. 客户端发 `initialize`，记录 `Mcp-Session-Id` 和协商的协议版本。发送无 `id` 的 `notifications/initialized` 并处理空的 HTTP `202`，后续请求携带 `Mcp-Session-Id` 和 `MCP-Protocol-Version`。
+4. 先 `lucy_catalog`，再以 `tools/call` 调用 `lucy_query`／`lucy_read_source`。
+
+**`lucy_query` 参数（摘要）**
+
+| 参数 | 必填 | 要点 |
+| --- | --- | --- |
+| `connectionId` | 是 | 先经 catalog 确认可见 |
+| `measures` | 条件 | `source.measure`；指标分析必填 |
+| `dimensions` | 否 | **对象数组** `[{ "field":"source.col" }]`，禁止字符串数组 |
+| `filters` | 否 | 推荐 `{field,op,value}`；也可用表达式字符串 |
+| `segments` | 否 | 如 `superstore_orders.active_rows` |
+| `order_by` | 否 | `{field,direction}`；`orderBy` 仅为别名，勿冲突双传 |
+| `limit` | 否 | 见下行数限制 |
+
+成形明细：已带 `dimensions`／`filters`／`segments` 时可省略业务 `measures`（grain 投影 + 技术列 `_lucy_detail_count`）。禁止原始 SQL。
+
+**行数限制**
+
+| 项 | 出厂 | 环境变量 |
+| --- | --- | --- |
+| 默认 limit | 100 | `LUCY_QUERY_DEFAULT_LIMIT` |
+| 单次上限 | 1000 | `LUCY_QUERY_MAX_LIMIT` |
+
+无原生 offset／游标；超 1000 行按时间或主键过滤手动分片。大响应遇 `response_too_large`／`memory_pressure` 须缩 limit，禁止原样重打。
+
+**失败处理（最低契约）**
+
+| 机读信号 | 正确处理 |
+| --- | --- |
+| `query_concurrency_exceeded`／`capacityScope=workload` | 按 `retryAfterMs` 退避＋抖动后缩并发重试 |
+| `response_too_large`／`memory_pressure` | 禁止无节流原样重打；缩小 `limit` 或改过滤 |
+| HTTP `404`／`upstream_session_required` | 重建 `initialize` 会话后再重试一次 |
+| 非预期 JSON／缺 `result` | 严格抛错；禁止静默返回空 `rows` |
+
+**接入自检**
+
+运行参考客户端后，先核对目录里的连接，再比较单表及跨表的明细和汇总。使用标准 demo 参数时，四个业务场景分别返回 4、3、4、3 行，单表和跨表分片各合并 1,000 行，金额合计为 1459476.0953。换用自己的数据时，以同一权限范围内的独立 SQL 核对行键、列、金额和去重计数。每段 `totalRows` 对应本次返回行数。
+
+[协议和工具参考](/api/help/guide/mcp-reference.html)
+
 ## 5. 配置与环境变量速查
 
 ### 5.1 `webui/config/access.yaml`
@@ -3634,6 +3700,7 @@ setup:
 | `LUCY_AUDIT_COLD_DIR` | `.ktx-ui/audit-cold/query-artifacts` | 覆盖查询原文冷存目录 |
 | `LUCY_EVAL_DB` | `.ktx-ui/eval/runs.sqlite` | 覆盖评测运行库 |
 | `LUCY_ENABLE_INSTRUCTIONS_INJECTION` | 开启 | `false` 时关闭 initialize instructions 注入 |
+| `LUCY_CONTEXT_ADOPTION_INSTRUCTIONS` | 关闭 | `1` 或 `true` 时下发 P1-77「Business Context Adoption」；未设置为候选 A |
 | `LUCY_ENABLE_QUESTION_TOOL` | 开启 | `false` 时不注入 `lucy_begin_question` |
 | `LUCY_STORE_QUESTION_PREVIEW` | 开启 | 是否保存脱敏问题预览 |
 | `LUCY_QUESTION_PREVIEW_MAX_CHARS` | `500` | 问题预览最大长度 |

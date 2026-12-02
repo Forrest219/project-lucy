@@ -30,6 +30,7 @@ const D2: Array<[string, string]> = [
   ["get", "/api/admin/roles"],
   ["post", "/api/admin/roles"],
   ["get", "/api/admin/roles/{roleId}"],
+  ["get", "/api/admin/roles/{roleId}/context-access"],
   ["patch", "/api/admin/roles/{roleId}"],
   ["delete", "/api/admin/roles/{roleId}"]
 ];
@@ -233,6 +234,12 @@ describe("admin OpenAPI discoverability", () => {
     const agentPatch = doc.paths["/api/admin/agents/{userId}"]?.patch;
     expect(bodySchema(agentPost!)?.properties?.dryRun?.default).toBe(true);
     expect(bodySchema(agentPatch!)?.properties?.dryRun?.default).toBe(true);
+    const createWc = (bodySchema(agentPost!)?.properties?.agent as { properties?: Record<string, { enum?: string[] }> } | undefined)
+      ?.properties?.workloadClass;
+    const patchWc = (bodySchema(agentPatch!)?.properties?.patch as { properties?: Record<string, { enum?: string[] }> } | undefined)
+      ?.properties?.workloadClass;
+    expect(createWc?.enum).toEqual(["interactive", "integration"]);
+    expect(patchWc?.enum).toEqual(["interactive", "integration"]);
     expect(bodySchema(doc.paths["/api/admin/agents/{userId}"]?.delete!)?.properties?.dryRun).toBeUndefined();
     expect(bodySchema(doc.paths["/api/admin/roles"]?.post!)?.properties?.dryRun?.default).toBe(true);
     expect(bodySchema(doc.paths["/api/admin/roles/{roleId}"]?.delete!)?.properties?.dryRun).toBeUndefined();

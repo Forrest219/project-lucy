@@ -2,6 +2,11 @@ import type { runCatalogShow } from "./catalog-show";
 import type { SqlResult } from "./ktx";
 import type { MetadataChannel } from "./metadata-channel";
 import type { SchemaColumnRow } from "./schema-structure";
+import {
+  allocateSourceNames,
+  normalizeSourceRef,
+  type ConnectionSourceRegistry
+} from "./source-name-registry";
 
 /** Most tables one `schema-structure` call reads. */
 export const MAX_TABLES_PER_CALL = 50;
@@ -22,6 +27,8 @@ export type BatchOptions = {
   timeoutMs: number;
   budgetMs?: number;
   now: () => number;
+  /** When set, `tables[]` may be allocated sourceNames; misses reverse-map to physical. */
+  sourceNameRegistry?: ConnectionSourceRegistry;
 };
 
 const CONNECTION_OR_TIMEOUT =
@@ -60,6 +67,13 @@ function tablesSql(schema: string, names: string[]): string {
   return (
     `SELECT table_name FROM information_schema.tables WHERE table_schema = ${literal(schema)} ` +
     `AND table_type = 'BASE TABLE' AND LOWER(table_name) IN (${literalList(names.map((name) => name.toLowerCase()))})`
+  );
+}
+
+function allTablesSql(schema: string): string {
+  return (
+    `SELECT table_name FROM information_schema.tables WHERE table_schema = ${literal(schema)} ` +
+    "AND table_type = 'BASE TABLE' ORDER BY table_name"
   );
 }
 
@@ -177,7 +191,8 @@ export async function readMysqlTablesBatch(
       outcomes.set(
         item.requested,
         rows && rows.length > 0
-          ? { columns: rows.map((column) => ({ ...column, table: item.requested })) }
+          // Stamp physical so Manifest `table:` stays schema.physical after sourceName allocation.
+          ? { columns: rows.map((column) => ({ ...column, table: item.physical })) }
           : { reason: "unreadable" }
       );
     }
@@ -213,12 +228,45 @@ async function resolvePhysicalNames(
     physicalByLower.set(key, (physicalByLower.get(key) ?? new Set()).add(name));
   }
   const resolved: Resolved[] = [];
+  const misses: string[] = [];
   for (const name of names) {
     const physical = [...(physicalByLower.get(name.toLowerCase()) ?? [])];
     if (physical.length > 1) outcomes.set(name, { reason: "ambiguous" });
-    else if (physical.length === 0) outcomes.set(name, { reason: "missing" });
-    else resolved.push({ requested: name, physical: physical[0] });
+    else if (physical.length === 0) misses.push(name);
+    else resolved.push({ requested: name, physical: physical[0]! });
   }
+  if (misses.length > 0 && options.sourceNameRegistry) {
+    try {
+      const listed = await run(allTablesSql(schema), {
+        maxRows: options.rowLimit,
+        timeoutMs: options.timeoutMs
+      });
+      if (!listed.truncated) {
+        const allPhysical = listed.rows
+          .map((row) => (Array.isArray(row) ? String(row[0] ?? "").trim() : ""))
+          .filter(Boolean);
+        const assignments = allocateSourceNames(schema, allPhysical, options.sourceNameRegistry);
+        const reverse = new Map<string, string>();
+        for (const [physical, sourceName] of assignments) {
+          reverse.set(normalizeSourceRef(sourceName), physical);
+        }
+        const stillMissing: string[] = [];
+        for (const name of misses) {
+          const physical = reverse.get(normalizeSourceRef(name));
+          if (!physical) {
+            stillMissing.push(name);
+            continue;
+          }
+          resolved.push({ requested: name, physical });
+        }
+        misses.length = 0;
+        misses.push(...stillMissing);
+      }
+    } catch {
+      // Alias resolution is best-effort; remaining misses stay missing below.
+    }
+  }
+  for (const name of misses) outcomes.set(name, { reason: "missing" });
   return resolved;
 }
 

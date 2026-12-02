@@ -1,11 +1,24 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import {
+  clearDisplayUatHolds,
+  getDisplayUatHolds,
+  setDisplayUatHolds,
+  DISPLAY_UAT_HOLD_MAX_MS,
+  type DisplayUatHold,
+  type DisplayUatHoldKind
+} from "../display-snapshot.js";
+import {
   createOpsStepId,
   getOpsStepJournal,
   type OpsStepName
 } from "../runtime/ops-step-journal.js";
 import { setOpsStepReadInjector } from "./ops-steps.js";
+import {
+  armRoleSaveUatPreCommitHold,
+  clearRoleSaveUatPreCommitHold,
+  isRoleSaveUatHoldEnabled
+} from "../runtime/role-save-uat-hold.js";
 
 export type OpsStepUatDiagnosticInput = {
   steps: OpsStepName[];
@@ -43,6 +56,8 @@ export async function applyOpsStepReadFaultForUat(token: string | undefined): Pr
 
 export function resetOpsStepUatStateForTests(): void {
   readFault = undefined;
+  clearDisplayUatHolds();
+  clearRoleSaveUatPreCommitHold();
 }
 
 function integerInRange(value: unknown, min: number, max: number): value is number {
@@ -69,8 +84,58 @@ export function registerOpsStepUatRoutes(
 
   app.post("/api/admin/ops-step-uat/reset", async () => {
     readFault = undefined;
+    clearDisplayUatHolds();
     await getOpsStepJournal().resetForUat();
     return { ok: true };
+  });
+
+  /** 08-B／09-B：进程内具名扣留（真实 Promise，非 HTTP mock）。 */
+  app.post<{ Body: { holds?: Array<{ kind?: string; holdMs?: number }> } }>(
+    "/api/admin/ops-step-uat/display-hold",
+    async (request) => {
+      const raw = request.body?.holds;
+      if (!Array.isArray(raw)) throw badRequest("holds 必须是数组");
+      const allowed = new Set<DisplayUatHoldKind>(["build", "metadata", "digest"]);
+      const holds: DisplayUatHold[] = [];
+      for (const item of raw) {
+        const kind = item?.kind;
+        const holdMs = item?.holdMs;
+        if (typeof kind !== "string" || !allowed.has(kind as DisplayUatHoldKind)) {
+          throw badRequest("holds.kind 须为 build／metadata／digest");
+        }
+        if (!integerInRange(holdMs, 0, DISPLAY_UAT_HOLD_MAX_MS)) throw badRequest("holds.holdMs 超出挡板范围");
+        holds.push({ kind: kind as DisplayUatHoldKind, holdMs });
+      }
+      setDisplayUatHolds(holds);
+      return { ok: true, data: { holds: getDisplayUatHolds() } };
+    }
+  );
+
+  app.get("/api/admin/ops-step-uat/display-hold", async () => {
+    return { ok: true, data: { holds: getDisplayUatHolds() } };
+  });
+
+  app.delete("/api/admin/ops-step-uat/display-hold", async () => {
+    clearDisplayUatHolds();
+    return { ok: true, data: { holds: [] } };
+  });
+
+  /** RSR-02 B：意图已登记、提交前有界扣留（下一次 role／行策略写消费，默认关闭）。 */
+  app.post<{ Body: { holdMs?: number } }>(
+    "/api/admin/ops-step-uat/role-save-hold",
+    async (request) => {
+      if (!isRoleSaveUatHoldEnabled()) throw badRequest("role-save-hold 仅在 UAT 栈启用");
+      const holdMs = request.body?.holdMs ?? 0;
+      if (!integerInRange(holdMs, 0, 30_000)) throw badRequest("holdMs 超出扣留范围（0–30000）");
+      if (holdMs === 0) clearRoleSaveUatPreCommitHold();
+      else armRoleSaveUatPreCommitHold(holdMs);
+      return { ok: true, data: { holdMs: holdMs > 0 ? holdMs : 0, oneShot: true } };
+    }
+  );
+
+  app.delete("/api/admin/ops-step-uat/role-save-hold", async () => {
+    clearRoleSaveUatPreCommitHold();
+    return { ok: true, data: { holdMs: 0 } };
   });
 
   app.post<{ Body: Partial<OpsStepUatDiagnosticInput> }>(

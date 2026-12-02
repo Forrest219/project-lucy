@@ -1,0 +1,53 @@
+{
+  "runId": "20261201104134",
+  "phase": "R0",
+  "startedAt": "2026-12-01T10:41:34.737Z",
+  "webui": "http://127.0.0.1:55396",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "steps": [
+    {
+      "name": "login-page",
+      "url": "/",
+      "ms": 354,
+      "visibility": "visible",
+      "screenshot": "login-page.png"
+    },
+    {
+      "name": "login-submit",
+      "ms": 922,
+      "visibility": "visible"
+    },
+    {
+      "name": "roles-list",
+      "url": "/admin/roles",
+      "ms": 63,
+      "visibility": "visible",
+      "screenshot": "roles-list.png"
+    },
+    {
+      "name": "role-detail",
+      "url": "/admin/roles",
+      "ms": 649,
+      "visibility": "visible",
+      "screenshot": "role-detail.png"
+    },
+    {
+      "name": "connections-overview",
+      "url": "/connections",
+      "ms": 58,
+      "visibility": "visible",
+      "screenshot": "connections-overview.png"
+    },
+    {
+      "name": "agents-roster",
+      "url": "/admin/agents",
+      "ms": 371,
+      "visibility": "visible",
+      "screenshot": "agents-roster.png"
+    }
+  ],
+  "failures": []
+}

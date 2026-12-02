@@ -1,0 +1,173 @@
+/* Feature: Ops / config audit grids.
+   REQ-0123 Batch D / SC-10. */
+
+/* Ops / config audit grids */
+@layer components {
+  .pl-audit-grid-scroll {
+      max-height: clamp(20rem, calc(100vh - 20rem), 44rem);
+      overflow: auto;
+      overscroll-behavior: contain;
+    }
+
+  .pl-audit-grid-scroll .pl-data-grid thead {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+  .pl-audit-grid-scroll .pl-data-grid thead th {
+      @apply bg-bg-base;
+    }
+
+  .pl-audit-table.pl-data-grid tbody td.pl-audit-table-mono,
+    .pl-audit-table.pl-data-grid tbody td.pl-config-audit-table-mono,
+    .pl-config-audit-table tbody td.pl-audit-table-mono,
+    .pl-config-audit-table tbody td.pl-config-audit-table-mono {
+      @apply font-mono font-normal text-fg-body;
+    }
+
+  .pl-audit-table.pl-data-grid tbody td.pl-audit-table-muted,
+    .pl-audit-table.pl-data-grid tbody td.pl-config-audit-table-muted,
+    .pl-config-audit-table tbody td.pl-audit-table-muted,
+    .pl-config-audit-table tbody td.pl-config-audit-table-muted {
+      @apply font-normal text-fg-muted;
+    }
+
+  .pl-audit-table.pl-data-grid tbody td.pl-audit-table-num,
+    .pl-config-audit-table tbody td.pl-audit-table-num {
+      @apply whitespace-nowrap font-normal tabular-nums text-fg-body;
+    }
+
+  .pl-audit-id-copy {
+      @apply inline max-w-[14rem] truncate rounded-sm px-0.5 text-left hover:bg-bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary;
+    }
+
+/* Spec lucy-20261102-audit-turns-column-density: inquiry serial is short; drop UUID-era 14rem reserve. */
+.pl-audit-turns-table {
+    table-layout: fixed;
+    min-width: 90rem;
+  }
+
+  .pl-audit-turns-col-index { width: 3rem; }
+
+  .pl-audit-turns-col-id { width: 7rem; }
+
+  .pl-audit-turns-col-time { width: 6rem; }
+
+  .pl-audit-turns-col-duration { width: 7.5rem; }
+
+  .pl-audit-turns-col-agent { width: 8rem; }
+
+  .pl-audit-turns-col-client { width: 8rem; }
+
+  .pl-audit-turns-col-session { width: 7rem; }
+
+  .pl-audit-turns-col-kind { width: 5.75rem; }
+
+  .pl-audit-turns-col-summary { width: 12rem; }
+
+  .pl-audit-turns-col-calls { width: 3.5rem; }
+
+  .pl-audit-turns-col-budget { width: 3.75rem; }
+
+  .pl-audit-turns-col-tables { width: 10rem; }
+
+  .pl-audit-turns-col-result { width: 9rem; }
+
+  .pl-audit-turns-col-source { width: 6.5rem; }
+
+  .pl-audit-turns-table th.pl-audit-turns-col-calls,
+    .pl-audit-turns-table th.pl-audit-turns-col-budget,
+    .pl-audit-turns-table th.pl-audit-turns-col-client,
+    .pl-audit-turns-table th.pl-audit-turns-col-session,
+    .pl-audit-turns-table th.pl-audit-turns-col-duration {
+      white-space: normal;
+      line-height: 1.25;
+      vertical-align: bottom;
+    }
+
+  .pl-audit-turns-table td.pl-audit-turns-col-session,
+    .pl-audit-turns-table td.pl-audit-turns-col-client {
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      white-space: normal;
+      line-height: 1.25;
+    }
+
+  .pl-audit-duration-stack {
+      @apply grid whitespace-nowrap tabular-nums leading-4;
+    }
+
+  .pl-audit-duration-stack [data-part="exec"] {
+      @apply text-fg-muted;
+    }
+
+  .pl-audit-turn-id-cell {
+      width: 7rem;
+      min-width: 6rem;
+      max-width: 7rem;
+    }
+
+  .pl-audit-turn-id-cell .pl-audit-id-copy {
+      @apply block max-w-none whitespace-normal break-all leading-4;
+    }
+
+  .pl-audit-date-time {
+      @apply grid min-w-[5.5rem] whitespace-nowrap tabular-nums leading-4;
+    }
+
+  .pl-audit-date-time [data-part="time"] {
+      @apply text-fg-muted;
+    }
+
+  .pl-audit-turn-source-cell {
+      min-width: 6.5rem;
+    }
+
+  .pl-audit-turn-source-cell .pl-status-badge {
+      @apply whitespace-nowrap;
+    }
+
+  .pl-audit-drawer-empty {
+      @apply rounded-md border border-border-default bg-bg-muted px-3 py-3 text-sm text-fg-muted;
+    }
+
+  .pl-audit-table th,
+    .pl-audit-table td { @apply px-3 py-2; }
+
+  .pl-audit-row { @apply cursor-pointer border-b border-border-default; }
+
+  .pl-audit-row:hover { @apply bg-bg-muted; }
+
+  .pl-audit-detail { @apply border-b border-border-default bg-bg-muted; }
+
+  .pl-audit-detail-grid { @apply grid gap-2 text-xs; }
+
+  .pl-audit-detail-grid code { @apply break-all rounded bg-bg-base px-2 py-1 font-mono; }
+
+  .pl-audit-access-context { @apply grid gap-0.5 text-xs leading-snug; }
+
+  .pl-audit-access-context-ip { @apply text-fg-default; }
+
+  .pl-audit-access-context-ua { @apply max-w-[12rem] truncate text-fg-muted; }
+
+  .pl-audit-detail-panels { @apply grid gap-3 md:grid-cols-2; }
+
+  .pl-audit-detail-section {
+      @apply grid gap-2 rounded-md border border-border-default bg-bg-base p-3 text-xs;
+    }
+
+  .pl-audit-detail-section--wide { @apply md:col-span-2; }
+
+  .pl-audit-detail-section-title { @apply text-xs font-semibold text-fg-muted; }
+
+  .pl-audit-detail-section-body { @apply grid gap-2; }
+
+  .pl-audit-detail-field { @apply grid gap-0.5; }
+
+  .pl-audit-detail-label { @apply font-medium text-fg-default; }
+
+  .pl-audit-detail-value { @apply text-fg-muted; }
+
+  .pl-audit-detail-value code { @apply break-all rounded bg-bg-muted px-2 py-1 font-mono text-fg-default; }
+}

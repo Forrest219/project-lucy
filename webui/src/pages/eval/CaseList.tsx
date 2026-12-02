@@ -6,6 +6,7 @@ import { ApiError, apiGet, apiDelete, apiPost } from "../../lib/apiClient";
 import type { EvalDomainInfo, EvalCase, EvalRun, EvalRunWithResults } from "../../lib/types";
 import { PageHeader } from "../../components/PageHeader";
 import { MetricCard } from "../../components/MetricCard";
+import { AsyncRegion, asyncStatus, EmptyState, requestConfirm } from "../../components/ui";
 
 type DomainsResponse = { domains: EvalDomainInfo[] };
 type CasesResponse = { cases: EvalCase[] };
@@ -79,19 +80,21 @@ export function CaseList() {
   const navigate = useNavigate();
   const qc = useQueryClient();
 
-  const { data: domainsData, isLoading: loadingDomains } = useQuery({
+  const domainsQuery = useQuery({
     queryKey: ["eval", "domains"],
     queryFn: () => apiGet<DomainsResponse>("/api/eval/domains")
   });
+  const { data: domainsData } = domainsQuery;
 
   const domains = domainsData?.domains ?? [];
   const activeDomain = paramDomain ?? domains[0]?.domain ?? "";
 
-  const { data: casesData, isLoading: loadingCases } = useQuery({
+  const casesQuery = useQuery({
     queryKey: ["eval", "cases", activeDomain],
     queryFn: () => apiGet<CasesResponse>(`/api/eval/cases/${activeDomain}`),
     enabled: Boolean(activeDomain)
   });
+  const { data: casesData } = casesQuery;
 
   const cases = casesData?.cases ?? [];
 
@@ -208,7 +211,9 @@ export function CaseList() {
     toast.success("Eval YAML 已准备，可在本地 runner 中运行");
   }
 
-  if (loadingDomains) return <div className="pl-notice">加载中…</div>;
+  if (domainsQuery.isLoading && !domainsData) {
+    return <AsyncRegion status="pending" label="评测域" minHeight={240} />;
+  }
 
   if (domains.length === 0) {
     return (
@@ -217,7 +222,12 @@ export function CaseList() {
           title="评测用例"
           description="管理数据问答与语义质量的评测用例及预期结果。"
         />
-        <div className="pl-notice">未找到 eval domain，请确认 evals/ 目录下有对应的 cases yaml 文件。</div>
+        <EmptyState
+          kind="no-data"
+          title="未找到评测域"
+          description="请确认 evals/ 目录下有对应的 cases yaml 文件。"
+          data-testid="eval-cases-no-domain"
+        />
       </div>
     );
   }
@@ -246,7 +256,7 @@ export function CaseList() {
               评测套件 <span className="notranslate" translate="no">(YAML)</span> ▾
             </button>
             {suiteMenuOpen && (
-              <div className="absolute right-0 top-10 z-10 min-w-56 rounded border border-border bg-bg p-2 shadow-lg grid gap-1">
+              <div className="absolute right-0 top-10 z-10 min-w-56 rounded border border-border-default bg-bg-elevated p-2 shadow-lg grid gap-1">
                 <button type="button" className="pl-btn pl-btn--ghost text-sm justify-start" onClick={() => { setSuitePanel("import"); setSuiteMenuOpen(false); }}>
                   上传 <span className="notranslate" translate="no">Eval YAML</span>
                 </button>
@@ -270,7 +280,7 @@ export function CaseList() {
       </div>
 
       {suitePanel === "command" && (
-        <div className="border border-border rounded p-4 grid gap-3">
+        <div className="border border-border-default rounded p-4 grid gap-3">
           <div className="flex justify-between gap-3">
             <h2 className="font-medium">本地运行命令</h2>
             <button type="button" className="pl-btn pl-btn--ghost text-xs" onClick={() => setSuitePanel(null)}>关闭</button>
@@ -283,7 +293,7 @@ export function CaseList() {
       )}
 
       {suitePanel === "import" && (
-        <div className="border border-border rounded p-4 grid gap-3">
+        <div className="border border-border-default rounded p-4 grid gap-3">
           <div className="flex justify-between gap-3">
             <h2 className="font-medium">上传 <span className="notranslate" translate="no">Eval YAML</span></h2>
             <button type="button" className="pl-btn pl-btn--ghost text-xs" onClick={() => setSuitePanel(null)}>关闭</button>
@@ -291,7 +301,7 @@ export function CaseList() {
           <textarea
             className="pl-input min-h-52 font-mono text-xs notranslate"
             translate="no"
-            placeholder="粘贴 Eval YAML 内容..."
+            placeholder="粘贴 Eval YAML 内容…"
             value={suiteYaml}
             onChange={(e) => setSuiteYaml(e.target.value)}
           />
@@ -313,7 +323,7 @@ export function CaseList() {
       )}
 
       {suitePanel === "result" && (
-        <div className="border border-border rounded p-4 grid gap-3">
+        <div className="border border-border-default rounded p-4 grid gap-3">
           <div className="flex justify-between gap-3">
             <h2 className="font-medium">上传运行结果</h2>
             <button type="button" className="pl-btn pl-btn--ghost text-xs" onClick={() => setSuitePanel(null)}>关闭</button>
@@ -321,8 +331,7 @@ export function CaseList() {
           <textarea
             className="pl-input min-h-52 font-mono text-xs notranslate"
             translate="no"
-            placeholder="粘贴 Result JSON 内容..."
-            value={resultJson}
+            placeholder="粘贴 Result JSON 内容…"            value={resultJson}
             onChange={(e) => setResultJson(e.target.value)}
           />
           <div className="flex gap-2 justify-end">
@@ -388,15 +397,15 @@ export function CaseList() {
         <MetricCard
           label="Case 总数"
           value={cases.length}
-          help="当前选中 domain 下已配置的评测用例数量。"
-          subValue={<span className="notranslate" translate="no">{activeDomain} domain</span>}
+          help="当前选中评测域下已配置的评测用例数量。"
+          subValue={<span className="notranslate" translate="no">{activeDomain}</span>}
           helpId="case-total"
         />
         {/* Spec 128 D2/Task 5: labels say "最近完成 Run"; formula is pass/total_cases */}
         <MetricCard
           label="最近完成 Run 通过率"
           value={latestRun ? `${Math.round(((latestRun.totalCases ?? 0) > 0 ? latestRun.passCount / latestRun.totalCases : 0) * 100)}%` : "—"}
-          help="该 domain 最近一次已完成（succeeded）评测运行的通过率，分母为 total_cases（含 SKIP）。"
+          help="该评测域最近一次已完成（succeeded）评测运行的通过率，分母为 total_cases（含 SKIP）。"
           subValue={
             latestRun
               ? `PASS ${latestRun.passCount} / total ${latestRun.totalCases}`
@@ -407,7 +416,7 @@ export function CaseList() {
         <MetricCard
           label="最近完成 Run 失败数"
           value={latestRun?.failCount ?? 0}
-          help="该 domain 最近一次已完成（succeeded）评测运行中失败的用例数。"
+          help="该评测域最近一次已完成（succeeded）评测运行中失败的用例数。"
           subValue={
             latestRun
               ? `Run #${latestRun.id} · ${new Date(latestRun.startedAt).toLocaleString("zh-CN")}`
@@ -457,9 +466,13 @@ export function CaseList() {
       </div>
 
       {/* Table */}
-      {loadingCases ? (
-        <div className="pl-notice">加载中…</div>
-      ) : (
+      <AsyncRegion
+        status={activeDomain ? asyncStatus(casesQuery) : "pending"}
+        label="评测用例"
+        error={casesQuery.error}
+        onRetry={() => void casesQuery.refetch()}
+        minHeight={240}
+      >
         <section className="pl-data-grid-frame" data-testid="eval-cases-grid-frame">
           <div
             className="pl-data-grid-scroll"
@@ -514,11 +527,17 @@ export function CaseList() {
                       </button>
                       <button
                         type="button"
-                        className="pl-btn pl-btn--ghost text-xs text-red-500"
+                        className="pl-btn pl-btn--danger-ghost text-xs"
                         onClick={() => {
-                          if (confirm(`确认删除 ${c.id}？`)) {
-                            deleteMutation.mutate(c.id);
-                          }
+                          void requestConfirm({
+                            title: "确认删除 Case",
+                            description: `确认删除 ${c.id}？`,
+                            impactItems: [`将删除 Case ${c.id}`],
+                            confirmLabel: `确认删除 ${c.id}`,
+                            tone: "danger"
+                          }).then((ok) => {
+                            if (ok) deleteMutation.mutate(c.id);
+                          });
                         }}
                       >
                         删除
@@ -532,7 +551,7 @@ export function CaseList() {
           </div>
           <div className="text-xs text-fg-muted mt-2">共 {filteredCases.length} 个 case</div>
         </section>
-      )}
+      </AsyncRegion>
     </div>
   );
 }

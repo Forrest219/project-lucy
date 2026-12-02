@@ -115,6 +115,14 @@ KTX_RELOAD_REQUEST_FILE="${KTX_UI_DIR}/ktx-reload.request"
 KTX_RELOAD_RESULT_FILE="${KTX_UI_DIR}/ktx-reload.result"
 KTX_RELOAD_CAPABILITY_FILE="${KTX_UI_DIR}/ktx-reload.capability"
 KTX_READY_FILE="${KTX_UI_DIR}/ktx-ready"
+WEBUI_REPLACE_BUDGET_CLI="${APP_ROOT}/scripts/runtime/webui-replace-budget.ts"
+WEBUI_REPLACE_TICK_CLI="${APP_ROOT}/scripts/runtime/webui-replace-supervisor-tick.ts"
+WEBUI_SUPERVISOR_STATE_FILE="${KTX_UI_DIR}/webui-replace-supervisor-state.json"
+LUCY_WEBUI_GENERATION="${LUCY_WEBUI_PROCESS_GENERATION:-1}"
+LUCY_KTX_INSTANCE_PID=""
+LUCY_KTX_INSTANCE_STARTED_AT=""
+LUCY_WEBUI_RETRY_AFTER_MS=0
+LUCY_WEBUI_STARTED_MS=0
 # P1-63 — whole-instance drain IPC (no credentials). Parent owns shutdown.
 LUCY_DRAIN_REQUEST_FILE="${KTX_UI_DIR}/lucy-process-drain.request"
 LUCY_DRAIN_ACK_FILE="${KTX_UI_DIR}/lucy-process-drain.ack"
@@ -891,6 +899,256 @@ wait_for_ktx_ready() {
   return 1
 }
 
+# REQ-0143 — remember healthy KTX pid + instance start time for WebUI-only recovery paths.
+lucy_capture_ktx_instance_identity() {
+  local pid started_at=""
+  if [[ -f "${KTX_PID_FILE}" ]]; then
+    pid="$(tr -d '[:space:]' < "${KTX_PID_FILE}" 2>/dev/null || true)"
+  fi
+  if [[ -f "${KTX_RELOAD_CAPABILITY_FILE}" ]]; then
+    started_at="$(node -e '
+      try {
+        const fs = require("node:fs");
+        const parsed = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+        if (parsed && parsed.startedAt) process.stdout.write(String(parsed.startedAt));
+      } catch (_) {}
+    ' "${KTX_RELOAD_CAPABILITY_FILE}" 2>/dev/null || true)"
+  fi
+  LUCY_KTX_INSTANCE_PID="${pid}"
+  LUCY_KTX_INSTANCE_STARTED_AT="${started_at}"
+}
+
+lucy_ktx_instance_unchanged() {
+  local snap_pid="${LUCY_KTX_INSTANCE_PID}" snap_started="${LUCY_KTX_INSTANCE_STARTED_AT}"
+  local pid="" started_at=""
+  [[ -n "${snap_pid}" && -n "${snap_started}" ]] || return 1
+  lucy_capture_ktx_instance_identity
+  pid="${LUCY_KTX_INSTANCE_PID}"
+  started_at="${LUCY_KTX_INSTANCE_STARTED_AT}"
+  [[ "${pid}" == "${snap_pid}" && "${started_at}" == "${snap_started}" ]] || return 1
+  kill -0 "${pid}" >/dev/null 2>&1 && ktx_port_ready
+}
+
+lucy_upstream_supports_local_fault() {
+  lucy_ktx_instance_unchanged
+}
+
+lucy_reset_webui_supervisor_state() {
+  rm -f "${WEBUI_SUPERVISOR_STATE_FILE}" >/dev/null 2>&1 || true
+}
+
+lucy_monotonic_ms() {
+  local whole fraction
+  IFS='. ' read -r whole fraction _ < /proc/uptime
+  printf '%s\n' "$((10#${whole} * 1000 + 10#${fraction} * 10))"
+}
+
+lucy_start_webui() {
+  local gen="${LUCY_WEBUI_GENERATION:-1}"
+  cd "${WEBUI_ROOT}"
+  export LUCY_WEBUI_PROCESS_GENERATION="${gen}"
+  LUCY_WEBUI_PARENT_SUPERVISED=1 node --import tsx server/index.ts &
+  LUCY_PID="$!"
+  LUCY_WEBUI_STARTED_MS="$(lucy_monotonic_ms)"
+  lucy_reset_webui_supervisor_state
+}
+
+# TERM 5s, KILL if needed; confirm exit within 8s total. Parent does not clear writer slot.
+lucy_stop_webui_for_replace() {
+  local target_pid="${1:-${LUCY_PID}}"
+  local waited=0
+  [[ -n "${target_pid}" ]] || return 0
+  kill -0 "${target_pid}" >/dev/null 2>&1 || {
+    wait "${target_pid}" >/dev/null 2>&1 || true
+    return 0
+  }
+  echo "[lucy] webui-replace: TERM pid=${target_pid}" >&2
+  kill -TERM "${target_pid}" >/dev/null 2>&1 || true
+  while [[ "${waited}" -lt 25 ]]; do
+    kill -0 "${target_pid}" >/dev/null 2>&1 || {
+      wait "${target_pid}" >/dev/null 2>&1 || true
+      return 0
+    }
+    waited=$((waited + 1))
+    sleep 0.2
+  done
+  echo "[lucy] webui-replace: KILL pid=${target_pid}" >&2
+  kill -KILL "${target_pid}" >/dev/null 2>&1 || true
+  waited=0
+  while [[ "${waited}" -lt 15 ]]; do
+    kill -0 "${target_pid}" >/dev/null 2>&1 || {
+      wait "${target_pid}" >/dev/null 2>&1 || true
+      return 0
+    }
+    waited=$((waited + 1))
+    sleep 0.2
+  done
+  echo "[lucy] webui-replace: failed to confirm old pid=${target_pid} exit within 8s" >&2
+  return 1
+}
+
+lucy_webui_replace_budget() {
+  local pid="${1:-}" reason="${2:-}"
+  local tsx_bin="${WEBUI_ROOT}/node_modules/.bin/tsx"
+  local cli="${WEBUI_REPLACE_BUDGET_CLI}"
+  if [[ -x "${tsx_bin}" ]]; then
+    "${tsx_bin}" "${cli}" "${PROJECT_ROOT}" "${pid}" "${reason}"
+  else
+    node --import tsx "${cli}" "${PROJECT_ROOT}" "${pid}" "${reason}"
+  fi
+}
+
+lucy_webui_replace_allowed() {
+  local pid="${1:-}" reason="${2:-}" payload allowed next_allowed
+  payload="$(lucy_webui_replace_budget "${pid}" "${reason}" 2>/dev/null || echo '{"allowed":false}')"
+  read -r allowed next_allowed < <(node -e '
+    try {
+      const o = JSON.parse(process.argv[1]);
+      console.log(o.allowed ? 1 : 0, Number.isSafeInteger(o.nextAllowedAtMs) ? o.nextAllowedAtMs : 0);
+    } catch (_) { console.log(0, 0); }
+  ' "${payload}")
+  if [[ "${allowed}" != "1" ]]; then
+    LUCY_WEBUI_RETRY_AFTER_MS="${next_allowed}"
+    echo "[lucy] webui-replace: budget denied reason=${reason} diagnostics=${payload}" >&2
+    return 1
+  fi
+  LUCY_WEBUI_RETRY_AFTER_MS=0
+  return 0
+}
+
+lucy_fetch_liveness_progress() {
+  local dest="${1:-}"
+  local tmp="${dest:-${KTX_UI_DIR}/.liveness-progress.$$.json}"
+  local port="${LUCY_WEBUI_PORT:-5174}"
+  if curl -sf --max-time 1 "http://127.0.0.1:${port}/api/internal/liveness-progress" -o "${tmp}" 2>/dev/null && [[ -s "${tmp}" ]]; then
+    if [[ -n "${dest}" ]]; then
+      return 0
+    fi
+    cat "${tmp}"
+    rm -f "${tmp}" >/dev/null 2>&1 || true
+    return 0
+  fi
+  rm -f "${tmp}" >/dev/null 2>&1 || true
+  return 1
+}
+
+lucy_webui_supervisor_tick() {
+  local schedulable="${1:-0}" progress="${2:--}" write_admitted="${3:-0}" upstream_ok="${4:-0}"
+  local tsx_bin="${WEBUI_ROOT}/node_modules/.bin/tsx"
+  local cli="${WEBUI_REPLACE_TICK_CLI}"
+  if [[ -x "${tsx_bin}" ]]; then
+    "${tsx_bin}" "${cli}" "${PROJECT_ROOT}" "${schedulable}" "${progress}" "${write_admitted}" "${upstream_ok}"
+  else
+    node --import tsx "${cli}" "${PROJECT_ROOT}" "${schedulable}" "${progress}" "${write_admitted}" "${upstream_ok}"
+  fi
+}
+
+lucy_webui_supervisor_replace() {
+  local reason="${1:-stall}" tick_json replace_flag old_pid
+  if ! lucy_webui_replace_allowed "${LUCY_PID}" "${reason}"; then
+    return 1
+  fi
+  old_pid="${LUCY_PID}"
+  if kill -0 "${old_pid}" >/dev/null 2>&1; then
+    if ! lucy_stop_webui_for_replace "${old_pid}"; then
+      return 1
+    fi
+  else
+    wait "${old_pid}" >/dev/null 2>&1 || true
+  fi
+  LUCY_WEBUI_GENERATION=$((LUCY_WEBUI_GENERATION + 1))
+  lucy_start_webui
+  echo "[lucy] webui-replace: started pid=${LUCY_PID} generation=${LUCY_WEBUI_GENERATION} reason=${reason}" >&2
+  return 0
+}
+
+lucy_supervise_webui_and_ktx() {
+  local exit_status=0 cooling=0 startup_ready=0 sched upstream_ok write_admitted tick_json replace_flag
+  local progress_file="${KTX_UI_DIR}/.liveness-progress.$$.json" now next_tick remaining
+  lucy_capture_ktx_instance_identity
+  LUCY_WEBUI_GENERATION="${LUCY_WEBUI_PROCESS_GENERATION:-1}"
+  lucy_start_webui
+  next_tick="$(lucy_monotonic_ms)"
+
+  while :; do
+    if ! kill -0 "${SUPERVISOR_PID}" >/dev/null 2>&1; then
+      wait "${SUPERVISOR_PID}" >/dev/null 2>&1 || exit_status="$?"
+      echo "[lucy] KTX supervisor exited with status ${exit_status}" >&2
+      shutdown "${exit_status}"
+    fi
+
+    now="$(lucy_monotonic_ms)"
+    if [[ "${cooling}" -eq 1 ]]; then
+      if [[ "$(( $(date +%s) * 1000 ))" -ge "${LUCY_WEBUI_RETRY_AFTER_MS}" ]] && lucy_ktx_instance_unchanged; then
+        if lucy_webui_supervisor_replace "cooldown_elapsed"; then
+          cooling=0
+          startup_ready=0
+        fi
+      fi
+    elif ! kill -0 "${LUCY_PID}" >/dev/null 2>&1; then
+      wait "${LUCY_PID}" >/dev/null 2>&1 || true
+      if lucy_ktx_instance_unchanged && lucy_webui_supervisor_replace "unexpected_exit"; then
+        startup_ready=0
+      else
+        cooling=1
+      fi
+    else
+      sched=0
+      write_admitted=0
+      upstream_ok=0
+      if lucy_fetch_liveness_progress "${progress_file}"; then
+        sched=1
+        read -r write_admitted startup_ready < <(node -e '
+          const fs = require("node:fs");
+          try {
+            const p = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            if (p.processGeneration !== Number(process.argv[2])) { console.log(0, process.argv[3]); process.exit(0); }
+            console.log(p.writeAdmitted === true ? 1 : 0, p.startupReady === true ? 1 : process.argv[3]);
+          } catch (_) { console.log(0, process.argv[3]); }
+        ' "${progress_file}" "${LUCY_WEBUI_GENERATION}" "${startup_ready}")
+      fi
+      replace_flag=0
+      if [[ "${startup_ready}" -eq 1 ]]; then
+        if lucy_upstream_supports_local_fault; then upstream_ok=1; fi
+        if [[ "${sched}" -eq 1 ]]; then
+          tick_json="$(lucy_webui_supervisor_tick "1" "@${progress_file}" "${write_admitted}" "${upstream_ok}" 2>/dev/null || echo '{}')"
+        else
+          tick_json="$(lucy_webui_supervisor_tick "0" "-" "0" "${upstream_ok}" 2>/dev/null || echo '{}')"
+        fi
+        replace_flag="$(node -e '
+          try { process.stdout.write(JSON.parse(process.argv[1]).replaceRecommended ? "1" : "0"); }
+          catch (_) { process.stdout.write("0"); }
+        ' "${tick_json}")"
+      elif [[ "$(( now - LUCY_WEBUI_STARTED_MS ))" -ge 55000 ]]; then
+        replace_flag=1
+      fi
+      rm -f "${progress_file}" >/dev/null 2>&1 || true
+      if [[ "${replace_flag}" == "1" ]]; then
+        local reason="confirmed_stall"
+        if [[ "${startup_ready}" -eq 0 ]]; then reason="startup_deadline"; fi
+        if lucy_webui_supervisor_replace "${reason}"; then
+          startup_ready=0
+        else
+          if [[ "${LUCY_WEBUI_RETRY_AFTER_MS}" -gt 0 ]]; then
+            lucy_stop_webui_for_replace "${LUCY_PID}" || true
+          fi
+          cooling=1
+          echo "[lucy] webui-replace: waiting for safe replacement; KTX retained" >&2
+        fi
+      fi
+    fi
+
+    next_tick=$(( next_tick + 2000 ))
+    now="$(lucy_monotonic_ms)"
+    if [[ "${next_tick}" -gt "${now}" ]]; then
+      remaining=$(( next_tick - now ))
+      sleep "$(printf '%d.%03d' "$(( remaining / 1000 ))" "$(( remaining % 1000 ))")"
+    else
+      next_tick="${now}"
+    fi
+  done
+}
+
 # Validate custom stop timeout against the whole-instance budget (no silent shrink).
 lucy_validate_stop_timeout_budget() {
   local stop_s="${KTX_RELOAD_STOP_TIMEOUT_S:-10}"
@@ -1050,6 +1308,13 @@ sync_runtime_mirror
 # 摘要戳写在这之后：它是「daemon 启动前配置已就绪」的证据。
 write_ops_evidence_stamp
 
+# REQ-0142 §3.4 — persist a previously implicit sensitive prefix. Warn and continue on failure.
+if [[ -f "${APP_ROOT}/scripts/upgrade/migrate-implicit-sensitive-prefix.mjs" ]]; then
+  if ! node "${APP_ROOT}/scripts/upgrade/migrate-implicit-sensitive-prefix.mjs" --project-root "${PROJECT_ROOT}"; then
+    echo "[lucy] warn: implicit sensitive prefix migration failed; follow the guidance above. Startup continues." >&2
+  fi
+fi
+
 if [[ "${LUCY_ENTRYPOINT_SEED_ONLY:-0}" == "1" ]]; then
   echo "[lucy] seed-only mode complete"
   exit 0
@@ -1084,17 +1349,9 @@ if ! wait_for_ktx_ready; then
   shutdown "${supervisor_status}"
 fi
 
-cd "${WEBUI_ROOT}"
 # P1-81/82: libuv defaults to 4 threads. Catalog/gate scans and display reconciliation all stat
 # hundreds of files, so one burst starved every other file operation (f5e4b14d). Operators can
 # override; this only affects the Node process, not KTX.
 export UV_THREADPOOL_SIZE="${UV_THREADPOOL_SIZE:-16}"
-# Own the actual server PID. npm/tsx launchers may exit on TERM while their
-# Node child is still draining, which would stop KTX before its RPC settles.
-node --import tsx server/index.ts &
-LUCY_PID="$!"
-
-wait -n "${SUPERVISOR_PID}" "${LUCY_PID}"
-status="$?"
-echo "[lucy] child process exited with status ${status}" >&2
-shutdown "${status}"
+# REQ-0143 — parent owns WebUI replacement; KTX supervisor failure still tears down the stack.
+lucy_supervise_webui_and_ktx

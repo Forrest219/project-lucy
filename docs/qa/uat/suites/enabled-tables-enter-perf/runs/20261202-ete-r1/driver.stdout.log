@@ -1,0 +1,31 @@
+{"step":"login","me":"xingchen"}
+{"step":"connections","count":12,"ids":["demo-mysql","lucy-ops","slow-mysql","hive-doris","uat_t3m_scale","uat_t3m_conn_01","uat_t3m_conn_02","uat_t3m_conn_03","uat_t3m_conn_04","uat_t3m_conn_05","uat_t3m_conn_06","uat_t3m_conn_07"]}
+{"case":"ETE-03","step":"burst-start","marker":"ete03-1796148293317","sampleConn":"demo-mysql","forceMiss":"digest"}
+{"case":"ETE-03","sampleConn":"demo-mysql","forceMiss":"digest_mtime_touch","burstWallsMs":[8,9,9,8,9],"all200":true,"keysSame":true,"healthCodes":[200,200,200],"healthStatus":"healthy","startedUnchanged":true,"coalescedTrue":0,"diskScans":1,"cacheHitTrue":4,"pass":true}
+{"case":"ETE-04","sampleConn":"demo-mysql","forceMiss":"digest_mtime_touch","missTables":5,"hitTables":5,"keysEqual":true,"afterPutEqual":true,"putStatus":200,"putOk":true,"pass":true}
+{"case":"browser-cold-first","wallMs":3395,"networkSettleMs":3349,"apiHits":12,"ready":{"ok":true,"loading":0,"connecting":false,"hasDegradedNotice":false}}
+{"case":"ETE-01","i":0,"wallMs":55,"networkSettleMs":0,"apiHits":0,"ready":{"ok":true,"loading":0,"connecting":false,"hasDegradedNotice":false}}
+{"case":"ETE-01","i":1,"wallMs":115,"networkSettleMs":0,"apiHits":0,"ready":{"ok":true,"loading":0,"connecting":false,"hasDegradedNotice":false}}
+{"case":"ETE-01","i":2,"wallMs":104,"networkSettleMs":0,"apiHits":0,"ready":{"ok":true,"loading":0,"connecting":false,"hasDegradedNotice":false}}
+{"case":"ETE-01","i":3,"wallMs":99,"networkSettleMs":0,"apiHits":0,"ready":{"ok":true,"loading":0,"connecting":false,"hasDegradedNotice":false}}
+{"case":"ETE-01","i":4,"wallMs":112,"networkSettleMs":0,"apiHits":0,"ready":{"ok":true,"loading":0,"connecting":false,"hasDegradedNotice":false}}
+{"case":"ETE-01","i":5,"wallMs":106,"networkSettleMs":0,"apiHits":0,"ready":{"ok":true,"loading":0,"connecting":false,"hasDegradedNotice":false}}
+{"case":"ETE-01","wallsMs":[55,115,104,99,112,106],"networkSettlesMs":[0,0,0,0,0,0],"stats":{"n":6,"min":55,"max":115,"avg":99,"p50":104,"p90":112},"pass":true}
+{"case":"ETE-02","apiPerEnterCounts":[0,0,0,0,0,0],"zeroNetworkEnterIndex":0,"pathB":true,"pathA":false,"networkSettlesMs":[0,0,0,0,0,0],"pass":true,"evidenceNote":"warm enter(s) with 0 /tables network (path B)"}
+{"case":"ETE-05","i":0,"networkSettleMs":2295,"wallMs":2352,"apiHits":12,"forceMiss":"digest_mtime_touch_all_conns"}
+{"case":"ETE-05","i":1,"networkSettleMs":400,"wallMs":490,"apiHits":12,"forceMiss":"digest_mtime_touch_all_conns"}
+{"case":"ETE-05","i":2,"networkSettleMs":2835,"wallMs":2867,"apiHits":12,"forceMiss":"digest_mtime_touch_all_conns"}
+{"case":"ETE-05","i":3,"networkSettleMs":1693,"wallMs":1782,"apiHits":12,"forceMiss":"digest_mtime_touch_all_conns"}
+{"case":"ETE-05","i":4,"networkSettleMs":3246,"wallMs":3303,"apiHits":12,"forceMiss":"digest_mtime_touch_all_conns"}
+{"case":"ETE-05","forceMiss":"digest_mtime_touch (all visible connections before each hard enter)","networkSettlesMs":[2295,400,2835,1693,3246],"browserWallsMs":[2352,490,2867,1782,3303],"networkStats":{"n":5,"min":400,"max":3246,"avg":2094,"p50":2295,"p90":2835},"browserStats":{"n":5,"min":490,"max":3303,"avg":2159,"p50":2352,"p90":2867},"pass":false}
+{"case":"ETE-06","hangConn":"demo-mysql","loadingDuringSeen":true,"errorBanner":true,"errorText":"连接 demo-mysql：表清单读取失败，请重试。重试","missingForHang":0,"filterOk":true,"toolbarOk":true,"pass":true}
+{"case":"ETE-07","sampleConn":"demo-mysql","filteredGroupCount":1,"otherGroupsVisible":0,"allGroupsAfterReset":82,"pass":true}
+file:///Users/zhangxingchen/Projects/project-lucy/docs/qa/uat/suites/enabled-tables-enter-perf/runs/20261202-ete-r1/driver.mjs:205
+  throw new Error(`nav not found: ${wanted.join("|")}`);
+        ^
+
+Error: nav not found: 启用表范围|表范围
+    at clickNavByText (file:///Users/zhangxingchen/Projects/project-lucy/docs/qa/uat/suites/enabled-tables-enter-perf/runs/20261202-ete-r1/driver.mjs:205:9)
+    at async file:///Users/zhangxingchen/Projects/project-lucy/docs/qa/uat/suites/enabled-tables-enter-perf/runs/20261202-ete-r1/driver.mjs:630:3
+
+Node.js v24.13.1

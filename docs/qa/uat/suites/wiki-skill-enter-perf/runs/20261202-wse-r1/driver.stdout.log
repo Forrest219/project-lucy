@@ -1,0 +1,40 @@
+{"kind":"boot","me":"xingchen","gitSha":"367827b86aa8b39adcf6c6629e4204f99371879c","gitDirty":true,"status":"degraded"}
+{"kind":"scale","attempt":1,"wikiCount":502,"skillCount":127,"skillHttp":200}
+{"kind":"prime-done"}
+{"kind":"WSE-01","run":1,"readyMs":28,"requestCount":0,"maxApiWall":0}
+{"kind":"WSE-01","run":2,"readyMs":27,"requestCount":0,"maxApiWall":0}
+{"kind":"WSE-01","run":3,"readyMs":27,"requestCount":0,"maxApiWall":0}
+{"kind":"WSE-01","run":4,"readyMs":27,"requestCount":0,"maxApiWall":0}
+{"kind":"WSE-01","run":5,"readyMs":27,"requestCount":0,"maxApiWall":0}
+{"kind":"WSE-03","run":1,"readyMs":36,"requestCount":0,"maxApiWall":0}
+{"kind":"WSE-03","run":2,"readyMs":21,"requestCount":0,"maxApiWall":0}
+{"kind":"WSE-03","run":3,"readyMs":24,"requestCount":0,"maxApiWall":0}
+{"kind":"WSE-03","run":4,"readyMs":23,"requestCount":0,"maxApiWall":0}
+{"kind":"WSE-03","run":5,"readyMs":31,"requestCount":0,"maxApiWall":0}
+{"kind":"WSE-05-api","run":1,"reloadStatus":201,"apiMs":73,"status":200}
+{"kind":"WSE-05-ready","run":1,"readyMs":110,"status":200}
+{"kind":"WSE-05-api","run":2,"reloadStatus":201,"apiMs":77,"status":200}
+{"kind":"WSE-05-ready","run":2,"readyMs":123,"status":200}
+{"kind":"WSE-05-api","run":3,"reloadStatus":201,"apiMs":138,"status":200}
+{"kind":"WSE-05-ready","run":3,"readyMs":247,"status":200}
+{"kind":"WSE-05-api","run":4,"reloadStatus":201,"apiMs":77,"status":200}
+{"kind":"WSE-05-ready","run":4,"readyMs":121,"status":200}
+{"kind":"WSE-05-api","run":5,"reloadStatus":201,"apiMs":56,"status":200}
+{"kind":"WSE-05-ready","run":5,"readyMs":130,"status":200}
+{"kind":"WSE-06-api","run":1,"invStatus":200,"apiMs":427,"status":200,"invBody":"{\"ok\":true,\"data\":{\"key\":\"global/demo-superstore.md\",\"filePath\":\"wiki/global/demo-superstore.md\",\"currentFileVersion\":\"s"}
+{"kind":"WSE-06-ready","run":1,"readyMs":990,"status":200}
+{"kind":"WSE-06-api","run":2,"invStatus":200,"apiMs":1146,"status":200,"invBody":"{\"ok\":true,\"data\":{\"key\":\"global/demo-superstore.md\",\"filePath\":\"wiki/global/demo-superstore.md\",\"currentFileVersion\":\"s"}
+{"kind":"WSE-06-ready","run":2,"readyMs":582,"status":200}
+{"kind":"WSE-06-api","run":3,"invStatus":200,"apiMs":440,"status":200,"invBody":"{\"ok\":true,\"data\":{\"key\":\"global/demo-superstore.md\",\"filePath\":\"wiki/global/demo-superstore.md\",\"currentFileVersion\":\"s"}
+{"kind":"WSE-06-ready","run":3,"readyMs":1255,"status":200}
+{"kind":"WSE-06-api","run":4,"invStatus":200,"apiMs":532,"status":200,"invBody":"{\"ok\":true,\"data\":{\"key\":\"global/demo-superstore.md\",\"filePath\":\"wiki/global/demo-superstore.md\",\"currentFileVersion\":\"s"}
+{"kind":"WSE-06-ready","run":4,"readyMs":561,"status":200}
+{"kind":"WSE-06-api","run":5,"invStatus":200,"apiMs":372,"status":200,"invBody":"{\"ok\":true,\"data\":{\"key\":\"global/demo-superstore.md\",\"filePath\":\"wiki/global/demo-superstore.md\",\"currentFileVersion\":\"s"}
+{"kind":"WSE-06-ready","run":5,"readyMs":639,"status":200}
+{"kind":"WSE-07","fullStatus":0,"mentions0160":false}
+{"kind":"WSE-08","anchors":5,"infinityHits":"(none)"}
+{"kind":"WSE-09-create","status":201,"body":"{\"ok\":true,\"skill\":{\"name\":\"wse09-mx50jy17\",\"title\":\"WSE09 wse09-mx50jy17\",\"version\":\"1.0.0\",\"domain\":\"generic\",\"status\":\"draft\",\"roles_allowed\":[\"*\"],\"prerequisites\":{\"sources\":[],\"measures\":[],\"wiki_docs\":[]},\"triggers\":[\"uat-wse09\"],\"eva"}
+{"kind":"WSE-09","seenInList":true,"deleted":{"status":200,"body":"{\"ok\":true,\"uri\":\"lucy-skill://generic/wse09-mx50jy17\",\"relativePath\":\"skills/generic/wse09-mx50jy17.md\"}"}}
+{"kind":"WSE-10","wallMs":1803,"results":[{"kind":"wiki","status":200,"wallMs":1106,"bytes":202377},{"kind":"wiki","status":200,"wallMs":1109,"bytes":202377},{"kind":"wiki","status":200,"wallMs":1110,"bytes":202377},{"kind":"wiki","status":200,"wallMs":1109,"bytes":202377},{"kind":"wiki","status":200,"wallMs":1106,"bytes":202377},{"kind":"skills","status":200,"wallMs":592,"bytes":75123},{"kind":"skills","status":200,"wallMs":592,"bytes":75123},{"kind":"skills","status":200,"wallMs":593,"bytes":75123},{"kind":"skills","status":200,"wallMs":593,"bytes":75123},{"kind":"skills","status":200,"wallMs":592,"bytes":75123}],"healthCodes":[200,200,200],"dockerStatus":"Up 2 minutes (healthy)"}
+{"kind":"WSE-11","sessionOk":true,"mcpQueryOk":true,"mcpReadOk":true}
+REPORT_SUMMARY {"verdict":"PASS","failCases":[],"WSE01_p50":27,"WSE02":"A-zero-requests","WSE03_p50":24,"WSE04":"A-zero-requests","WSE05_api_p50":77,"WSE05_ready_p50":123,"WSE06_api_p50":440,"WSE06_ready_p50":639,"WSE07":0,"WSE09_seen":true,"WSE10_health":[200,200,200],"WSE11":{"q":true,"r":true}}

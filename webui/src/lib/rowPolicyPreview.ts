@@ -94,8 +94,9 @@ export function useRowPolicyPreview(params: {
   /** The candidate Role (draft). The preview never reads the committed Role. */
   previewRole?: unknown;
   tables: TableGrant[];
+  enabled?: boolean;
 }) {
-  const { roleId, previewRole, tables } = params;
+  const { roleId, previewRole, tables, enabled = true } = params;
   const previewTables = useMemo(
     () => tables.map((table) => ({ connection: table.connection, schema: table.schema, name: table.name })),
     [tables]
@@ -108,6 +109,6 @@ export function useRowPolicyPreview(params: {
         role: previewRole,
         tables: previewTables
       }),
-    enabled: Boolean(roleId) && previewTables.length > 0
+    enabled: enabled && Boolean(roleId) && previewTables.length > 0
   });
 }

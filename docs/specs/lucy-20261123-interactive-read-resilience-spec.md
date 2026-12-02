@@ -7,9 +7,9 @@
 | 功能编号 | P1-75／REQ-030-096（拟 P1，不入核心分母） |
 | 台账号 | 无 |
 | 阶段 | S3 |
-| 状态 | S3｜实现进行中（既有 SC-01–08：A1／A2 单元＋复审 PASS；A3 判定器 24/24；demo 镜像已含改动）。正式 G1 R0–07／G2 与多页面必做回归尚未封存跑次。2026-11-24 委托人明示定稿扩容设计（Spec v1.4／Plan v1.3／UAT v1.3）：目标「WebUI 全部页面含二级 tab 无 503」，503 按原因登记表判定（附录 A），超宽限的只读展示降级为 200；定稿不含开发授权，SC-09–10 对应运行代码开发未授权，仅设计与登记，测试台 `UAT-READ-RES-09／10` NOT RUN；≠ 功能合同收口；≠ UAT PASS；≠ 可上线。 |
-| 授权边界 | 2026-11-23 委托人批准修订 Spec、UAT 与并行任务；同日明示「完成落地和测试」＝运行代码＋测程开发授权，**范围仅 SC-01–08**。2026-11-24 委托人明示「定稿 Spec、Plan、UAT，不进行开发」：扩容部分按无 Codex 时的委托人明示确权口径登记**设计层终稿确权**，**不含 §2.5／SC-09–10 的开发授权**，须委托人另发。正式 UAT／INDEX 登记仍须实测回执。 |
-| 扩容修订 | 2026-11-24 v1.4：定稿 §2.5 与附录 A（503 原因登记表），关闭 v1.3-draft 的 OQ-1 至 OQ-4；修订 §2.4 构建等待口径；新增 SC-09／SC-10；修订 UAT-READ-RES-08-B 的「可重试 503」口径；登记对 [Spec 195](lucy-20261030-display-snapshot-invalidation-isolation-spec.md)、[Spec 174](../../webui/docs/174-webui-entry-performance-spec.md) 的边界修订指针，并联动修订 [P1-81](lucy-20261124-stuck-state-self-healing-spec.md) §3。2026-11-24 复核修订（同版；委托人确认设计复核通过，进入「待开发授权」，暂定值与原因码命名已接受）：`reconcile_failed` 持续越界转 C 类 503 的状态机；四种 200 状态与待定计时；B 类补上限、`ACCESS_RECOVERY_REQUIRED` 与 `question_budget_unavailable` 改归 C。评审处置见 [Kimi 评审处置](../reviews/2026-11-24-p1-75-v1-3-kimi-review-disposition.md)。**旧 08-B 证据只保留历史意义，不能证明 v1.4 的 08-B。** |
+| 状态 | S3｜实现进行中（既有 SC-01–08：A1／A2 单元＋复审 PASS；A3 判定器 24/24；demo 镜像已含改动）。**开发授权已获得（2026-11-24，委托人明示「授权完成 P1-75／REQ-030-096 的落地」）**：覆盖 Plan X0–X6／SC-09／SC-10 运行代码与测程，含为满足 X3 前置而对 P1-81 `stuck-watchdog`／展示读探针按 Spec v1.4 §2.5.1／P1-81 §3 做失败定义对齐（仅对齐增量，不重开 P1-81 范围）。**运行代码落地进展**：X1 判定器最小升级已落地（`interactive-read-resilience.mjs`＋`check-503-registry.mjs`，旧 08-B 503 合格口径已改）；X3／X4 服务端已落地（10 秒构建等待、`stale`／`pending` 200、`DISPLAY_RECONCILIATION_FAILED`、响应头冻结、自动探测不 503、P1-81 探针对齐）；X5 前端 banner／`pending` 消费已挂主路径页（概览／catalog／Agent／角色／启用表范围）。X1 对账完成（2026-12-01 R1 非作者复核完成且对账一致，[S3 Wave 1 Coder Review](../reviews/2026-12-01-s3-wave1-coder-review.md)）；X2 根因单变量对照报告已入库（2026-11-29，[X2 根因单变量对照报告](../reviews/2026-11-29-p175-x2-root-cause-single-variable.md)）；09-A／09-B 2026-11-30 wave2 PASS（[09-A](../qa/uat/suites/interactive-read-resilience/runs/2026-11-30-cursor-wave2-09a.md)／[09-B](../qa/uat/suites/interactive-read-resilience/runs/2026-11-30-cursor-wave2-09b.md)），但按 D4 决议须在自有隔离 Docker（2C／2GiB、target-3m）以新账本补跑，2026-12-01 补跑 BLOCKED 登记（[登记](../qa/uat/suites/interactive-read-resilience/runs/2026-12-01-kscc-wave2-09ab.md)，旧 wave2 PASS 不再单独作为本轮收口证据结转）；X6 混压 UAT **未跑**。正式 G1／G2 与 09／10 UAT 仍未封存，SC-09／SC-10 未过，测试台 `UAT-READ-RES-09／10` NOT RUN；≠ 功能合同收口；≠ UAT PASS；≠ 可上线。 |
+| 授权边界 | 2026-11-23 委托人批准修订 Spec、UAT 与并行任务；同日明示「完成落地和测试」＝运行代码＋测程开发授权，**范围仅 SC-01–08**。2026-11-24 委托人明示「定稿 Spec、Plan、UAT，不进行开发」：扩容部分按无 Codex 时的委托人明示确权口径登记**设计层终稿确权**，**不含 §2.5／SC-09–10 的开发授权**，须委托人另发。正式 UAT／INDEX 登记仍须实测回执。 **2026-11-24 开发授权（委托人明示「授权完成 P1-75／REQ-030-096 的落地」）**：补发上句所缺的开发授权，覆盖 Plan X0–X6／SC-09／SC-10 运行代码与测程，含为满足 X3 前置而对 P1-81 `stuck-watchdog`／展示读探针按本 Spec v1.4 §2.5.1／P1-81 §3 做失败定义对齐（仅对齐增量，不重开 P1-81 范围）；此前「不含 §2.5／SC-09–10 的开发授权」仅为 2026-11-24 设计定稿时的历史边界，现以本句为准。正式 G1／G2 与 09／10 UAT 仍未封存；授权 ≠ 功能合同收口；≠ UAT PASS；≠ 可上线。 |
+| 扩容修订 | 2026-11-24 v1.4：定稿 §2.5 与附录 A（503 原因登记表），关闭 v1.3-draft 的 OQ-1 至 OQ-4；修订 §2.4 构建等待口径；新增 SC-09／SC-10；修订 UAT-READ-RES-08-B 的「可重试 503」口径；登记对 [Spec 195](lucy-20261030-display-snapshot-invalidation-isolation-spec.md)、[Spec 174](../../webui/docs/174-webui-entry-performance-spec.md) 的边界修订指针，并联动修订 [P1-81](lucy-20261124-stuck-state-self-healing-spec.md) §3。2026-11-24 复核修订（同版；委托人确认设计复核通过，进入「待开发授权」，暂定值与原因码命名已接受）：`reconcile_failed` 持续越界转 C 类 503 的状态机；四种 200 状态与待定计时；B 类补上限、`ACCESS_RECOVERY_REQUIRED` 与 `question_budget_unavailable` 改归 C。评审处置见 [Kimi 评审处置](../reviews/2026-11-24-p1-75-v1-3-kimi-review-disposition.md)。**旧 08-B 证据只保留历史意义，不能证明 v1.4 的 08-B。** 2026-11-24 授权登记：X0 矩阵草稿见 [x0-page-tab-api-503-matrix](../qa/uat/suites/interactive-read-resilience/x0-page-tab-api-503-matrix.md)（待非作者复核者对账）；X3／X5 前置交互合同见 [降级提示交互合同](lucy-20261124-p175-degraded-read-ui-contract-spec.md)；降级提示术语已登记 [术语标准 §4.6.1](../../webui/docs/00-product-terminology-standard.md)。**2026-11-24 X3 承载位置已冻结为响应头**：`X-Lucy-Display-State`（`grace|stale|pending`）、`X-Lucy-Display-Age-Ms`（`pending` 不带）、`X-Lucy-Display-Generation`、`X-Lucy-Display-Pending-Ms`（仅 `pending`）、`X-Lucy-Display-Prolonged: 1`（非错误型越过 D_max），并带 Server-Timing `degraded;desc=<state>`；`grace`／`stale` 保持原响应体，`pending` 为 `{ ok: true, data: null, display: {…} }`；持续 `reconcile_failed` 越界稳定码 `DISPLAY_RECONCILIATION_FAILED`（C 类 503）。实现见 `webui/server/display-http.ts`／`display-snapshot.ts`；X5 前端消费另批。2026-12-01 状态行事实对齐（仅状态陈述，不构成实质修订）：X2 根因单变量对照报告已于 2026-11-29 入库（[报告](../reviews/2026-11-29-p175-x2-root-cause-single-variable.md)），状态行「未做」为过期登记；X0 矩阵非作者复核已于 2026-12-01 由 [R1 coder review](../reviews/2026-12-01-s3-wave1-coder-review.md) 完成且对账一致，自此可宣称 X1 对账完成；09-A／09-B 补跑 2026-12-01 两轮 BLOCKED（宿主隔离窗＋自有栈未就绪；[登记](../qa/uat/suites/interactive-read-resilience/runs/2026-12-01-kscc-09ab-blocked.md)／[wave2 跑次](../qa/uat/suites/interactive-read-resilience/runs/2026-12-01-kscc-wave2-09ab.md)），旧 wave2 PASS 不再单独结转；X6 混压 UAT、G1／G2 封存、SC-09／SC-10 与 `UAT-READ-RES-09／10` 实测仍未完成。 |
 | 需求 / 验收 | [总账 P1-75](../plans/lucy-20261107-lucy-0-30-feature-inventory-pool.md) · [REQ-030-096](../plans/lucy-20261102-lucy-0-30-0-requirement-pool-plan.md#req-030-096mcp-握手与-agent-名册读取长尾治理) · [UAT-SUITE-INTERACTIVE-READ-RESILIENCE](../qa/uat/suites/interactive-read-resilience/suite.md) |
 | 配对计划／评审 | [修复与复现 Plan](../plans/lucy-20261123-interactive-read-resilience-plan.md) · [初审](../reviews/2026-11-23-p1-75-interactive-read-resilience-adversarial-review.md) · [Codex 复审及定稿处理](../reviews/2026-11-23-p1-75-interactive-read-resilience-codex-review.md) · [v1.3 扩容 Kimi 评审](../reviews/2026-11-24-p1-75-v1-3-all-pages-no-503-kimi-review.md) · [评审处置](../reviews/2026-11-24-p1-75-v1-3-kimi-review-disposition.md) |
 
@@ -74,7 +74,7 @@
 
 展示快照构建共用请求级等待截止。v1.2 为 4 秒、到点返回可重试的 `DISPLAY_SNAPSHOT_BUSY`；**v1.4 起取消该 503**：无可服务视图时请求内等待构建至多 10 秒（与 08-A 首构建预算一致），到点返回 200＋显式待定状态，有同代次视图时按 §2.5 返回降级 200，均记录 `build_wait_timeout` 等内部原因。共享构建继续占用原槽位和执行容量，完成后核对当前作用域、新鲜度及代次，通过核验才发布。每个新请求仍执行独立鉴权和读取核验。既有 1.5 秒核验／写入恢复预算继续适用。已实现的 4 秒截止及其 T0 判定器须随 §2.5 升级。
 
-### 2.5 全页面无 503 合同（v1.4 扩容，设计定稿）
+### 2.5 全页面无 503 合同（v1.4 扩容，设计定稿；开发授权已获得 2026-11-24）
 
 **目标。** WebUI 全部页面和页内二级 tab，在正常运行与压力下，用户首读、tab 切换、写后首读及自动重试，都看不到 503。依据：`f5e4b14d` 压力跑次中概览首读 503 为 10/10，停压后 134 秒内展示读有 80 次 503。「零」指冻结样本内 0 次并报告 `0/N`，不外推为普遍保证。
 
@@ -101,7 +101,7 @@ A 类读不再返回 503，而是返回下列四种 200 之一。`fresh` 是正�
 | 状态 | 条件 | 行为 |
 |---|---|---|
 | `fresh` | 在请求内完成核验 | 正常 200，正确内容 |
-| `grace`（既有） | 同代次已提交视图，年龄在宽限内：元数据 120 秒、全量摘要 180 秒 | 立即 200，带 `degraded;desc=grace` |
+| `grace`（既有） | 同代次已提交视图，年龄在宽限内：元数据 120 秒、全量摘要 180 秒。**修订指针（REQ-0141 参数冻结，2026-12-01）**：REQ-0141 取消 1s/30s 轮询改事件驱动后，宽限带宽 120s/180s 不变，但绝对年龄边界随 630s 新鲜窗右移为 750s/810s，实现采用偏移解释；合同见 [REQ-0141 参数冻结记录](../reviews/2026-12-01-req0141-param-freeze-record.md) | 立即 200，带 `degraded;desc=grace` |
 | `stale`（新增） | 同代次已提交视图，年龄已越过宽限，且请求内 1.5 秒恢复等待后仍无法核验 | 200，带降级标记、数据年龄；页面提示数据可能不是最新并提供手动刷新 |
 | `pending`（新增） | 没有可服务的同代次视图：写后代次切换首读、冷启动、`context_mismatch`、`generation_changed` 三次内部重试后、`build_capacity`、`reconcile_failed` | 请求内等待构建或核验至多 10 秒，仍未完成则 200＋显式待定状态，**不含数据字段**，页面显示加载中并自动轮询 |
 
@@ -141,7 +141,7 @@ A 类读不再返回 503，而是返回下列四种 200 之一。`fresh` 是正�
 |---|---|
 | OQ-1 年龄上限 | 持续降级上限 D_max＝180 秒，对齐 P1-81 T_B；非错误型降级越界不以 503 收场，提示升级并计为持续降级失败，同时作为 P1-81 观测输入；持续 `reconcile_failed` 越界转 C 类 503（见 §2.5.1 边界 5）。降级占比上限在 09 首次实测校准后由委托人写入变更行，校准前占比必须报告但不作通过条件，D_max 不得放宽 |
 | OQ-2 无视图首读 | 请求内等待至多 10 秒，仍无结果则 200＋`pending`，不含数据字段；有同代次视图则按 `grace`／`stale` 处理 |
-| OQ-3 降级标记 | 语义字段集合冻结：状态（`grace`／`stale`／`pending`）、数据年龄（毫秒）、视图代次。承载位置（响应头或信封）在 X3 冻结。页面文案先登记术语标准、先补交互合同再实现，这是 X3／X5 的**前置门槛**，不再是开放设计问题 |
+| OQ-3 降级标记 | 语义字段集合冻结：状态（`grace`／`stale`／`pending`）、数据年龄（毫秒）、视图代次。承载位置（响应头或信封）在 X3 冻结。页面文案先登记术语标准、先补交互合同再实现，这是 X3／X5 的**前置门槛**，不再是开放设计问题（2026-11-24 已落盘：[术语标准 §4.6.1](../../webui/docs/00-product-terminology-standard.md)、[交互合同](lucy-20261124-p175-degraded-read-ui-contract-spec.md)；承载位置仍在 X3 冻结） |
 | OQ-4 自动探测 | 页面加载自动探测归 A；用户主动探测归 D；`PROBE_QUEUE_FULL` 与 `PROBE_QUEUE_TIMEOUT` 均登记 |
 
 ## 核心流程（伪代码）
@@ -227,7 +227,7 @@ initialize(request):
 | `DISPLAY_SNAPSHOT_BUSY`／`context_mismatch` | `display-snapshot.ts` | A | 同上 |
 | `DISPLAY_SNAPSHOT_BUSY`／`reconcile_failed` | `display-snapshot.ts` | A（D_max 内） | 不用旧视图，等待至多 10 秒，`pending`（无数据字段）；同一作用域连续超过 D_max 转下一行 |
 | `DISPLAY_RECONCILIATION_FAILED`（拟，X1 冻结） | 同上 | C | 仅在同一作用域持续 `reconcile_failed` 超过 D_max 时返回；保留恢复入口，不返回旧内容；核验成功后清零；压力窗内出现判失败 |
-| `DISPLAY_SNAPSHOT_BUSY`／`write_pending` | `display-snapshot.ts` | B | 至写入终态，**暂定上限 180 秒**（取 D_max，X0 复核）；既有 1.5 秒恢复预算；终态后 10 秒内 `fresh`；仅改备注见 §2.1 |
+| `DISPLAY_SNAPSHOT_BUSY`／`write_pending` | `display-snapshot.ts` | B | **修订指针（REQ-0132 v1.0，2026-11-30）**：走展示快照只读路径的请求在 `write_pending` 期间改为 **HTTP 200 + 上一版已提交快照（原 JSON 体不变）+ `X-Lucy-Display-State: stale` / `X-Lucy-Display-Reason: write_pending`**，不再因该原因返回 503；无已提交快照时沿用 `200 pending`；持续降级受 `D_max=180s` 约束且超限附 `X-Lucy-Display-Prolonged: 1` 并上报 P1-81 假活观测面。豁免路径（`dryRun`／权限预览／编辑页写前首读／在途撤权）不走 SWR 旧快照。合同正文见 [REQ-0132 §2.0–§2.1](lucy-20261130-write-window-zero-503-and-io-relief-spec.md) |
 | `PROBE_QUEUE_FULL`、`PROBE_QUEUE_TIMEOUT`（`purpose=automatic`） | `background-probes.ts` | A | 返回最近结果并标注年龄或 `pending` |
 | 同上（`purpose=manual`） | `background-probes.ts` | D | 503＋`Retry-After` |
 | `warming_up`（`readyz`） | `index.ts` | B | 启动预热窗，**暂定上限 120 秒**（对齐 P1-81 T_A，X0 以冷启动实测复核）；超出判失败 |
@@ -244,8 +244,7 @@ initialize(request):
 | `question_budget_unavailable` | 问数预算持久化（`question-experience.ts`） | C | 持久化存储不可读写时失败关闭，不得记为预算终止凭据；压力窗为 0 |
 | `KTX_CLI_ERROR`（读取路径） | KTX 适配 | C | 真实上游故障 |
 | `KTX_CLI_ERROR`（用户主动测试、验证、重建动作） | KTX 适配 | D | 动作反馈 |
-| `BOOTSTRAP_NOT_PROVISIONED`、`OIDC_NOT_AVAILABLE`、`MCP_ENDPOINT_UNAVAILABLE`、`NOTIFICATION_UNAVAILABLE`、`NOTIFICATION_QUEUE_UNAVAILABLE` | 引导、认证、通知 | D | 用户主动动作或可选能力 |
-| MCP 调试台 `unavailable` | MCP 调试台 | D | 须在 X0 补稳定原因码；无稳定码前按未登记判失败 |
+| `BOOTSTRAP_NOT_PROVISIONED`、`OIDC_NOT_AVAILABLE`、`MCP_ENDPOINT_UNAVAILABLE`、`NOTIFICATION_UNAVAILABLE`、`NOTIFICATION_QUEUE_UNAVAILABLE` | 引导、认证、通知；MCP 调试台 `live-smoke` 本机 Endpoint 缺失／无效（同码） | D | 用户主动动作或可选能力；调试台受控试调与 Token 签发共用 `MCP_ENDPOINT_UNAVAILABLE` |
 | 网关层 HTML 502／503 | 部署网关 | D | 不归 Lucy；UAT 记为环境事件并单独报告 |
 
 ## 受影响画像
@@ -264,11 +263,11 @@ P1 的降级须经主路径可用性复核。合法纯 MCP 仍可在同一入口
 ## 交互合同豁免
 
 - 原因：SC-01–08 不改变用户可见 WebUI 表面，只修订既有请求和快照的数据路径与性能。
-- 不改变：现有路由、导航、布局、控件、错误文案和重试入口。前台浏览器验证与即时计时见 SC-04／05／07／08／09／10。**v1.3 例外**：§2.5 的降级提示（数据年龄、「数据可能不是最新」类文案、手动刷新）是新增的用户可见内容，豁免不适用于该部分；实现前须先补交互合同（位置、触发、样式）与术语标准登记，X3／X5 的前置门槛未满足前不得实现该提示。
+- 不改变：现有路由、导航、布局、控件、错误文案和重试入口。前台浏览器验证与即时计时见 SC-04／05／07／08／09／10。**v1.3 例外**：§2.5 的降级提示（数据年龄、「数据可能不是最新」类文案、手动刷新）是新增的用户可见内容，豁免不适用于该部分；实现前须先补交互合同（位置、触发、样式）与术语标准登记，X3／X5 的前置门槛未满足前不得实现该提示。前置已于 2026-11-24 落盘：[交互合同](lucy-20261124-p175-degraded-read-ui-contract-spec.md)（X5 前置；X3 承载位置实现时冻结）。
 
 ## Terminology Compliance
 
 This feature follows `webui/docs/00-product-terminology-standard.md`.
 
 New terms:
-- 降级展示提示（拟，v1.4）：页面在展示较旧的已核验数据，或尚无可展示数据（待定）时的提示用语，含「数据可能不是最新」「长时间未更新」「正在加载」三类。先登记术语标准再写 UI 文案或测试断言（X3／X5 前置门槛）。`degraded`、`busyReason`、错误码仍只用于 Spec、UAT 与证据，不进入用户可见文案。
+- 降级展示提示（拟，v1.4）：页面在展示较旧的已核验数据，或尚无可展示数据（待定）时的提示用语，含「数据可能不是最新」「长时间未更新」「正在加载」三类。先登记术语标准再写 UI 文案或测试断言（X3／X5 前置门槛）。已登记：[术语标准 §4.6.1](../../webui/docs/00-product-terminology-standard.md)（数据可能不是最新／正在加载／长时间未更新）。`degraded`、`busyReason`、错误码仍只用于 Spec、UAT 与证据，不进入用户可见文案。

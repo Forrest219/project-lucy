@@ -3,7 +3,19 @@ import { canonicalTokenPrefix, hasTokenPrefixCollision, hasUserTokenPrefixCollis
   queryAgentStatsFromDb, queryLastUsedMapFromDb, type AgentAuditReadSnapshot, type AgentStatsSummary, type TokenUsageSnapshot } from "./agent-statistics-queries.js";
 export type { AgentStatsSummary, TokenUsageSnapshot } from "./agent-statistics-queries.js";
 import { readAgentStatisticsInWorker, closeAgentStatisticsWorkers, warmAgentStatisticsWorkers, type AgentStatisticsRead } from "./agent-statistics-display.js";
-import { prepareRolesAgentMutation, rolesAgentResponseAfterPublish, runRolesAgentMutationRequest, runRolesAgentPublishWindow, readRolesAgentCompileInputsDigest, recheckRolesAgentWriteAccess, replayRecordedRolesAgentWrite, rolesAgentRequestDigest } from "./access-roles-agent-concurrent-edit.js";
+import {
+  noteAccessWriteEditPhase,
+  prepareRolesAgentMutation,
+  readRolesAgentCompileInputsDigest,
+  recheckRolesAgentWriteAccess,
+  releaseRolesAgentInFlightClaim,
+  replayRecordedRolesAgentWrite,
+  rolesAgentRequestDigest,
+  rolesAgentResponseAfterPublish,
+  runRolesAgentMutationRequest,
+  runRolesAgentPublishWindow
+} from "./access-roles-agent-concurrent-edit.js";
+import { beginGovernanceListRead, endGovernanceListRead, noteGovernanceReadServed } from "./access-write-status.js";
 import { createHash, randomUUID } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
@@ -33,9 +45,21 @@ import {
   type AccessConfigWriteResult,
   type YamlRole
 } from "./access-config.js";
+import {
+  ADMIN_LIST_PAGE_SIZE,
+  adminListPageErrorBody,
+  parseAdminListPageQuery,
+  sliceAdminListPage
+} from "./admin-list-pagination.js";
+import { filterAgentsListBySearch } from "./admin-list-search.js";
 import { resolveProjectRoot } from "../project.js";
 import { previewDiff } from "../diff.js";
 import { getAuditDb, type ConfigAuditActorType } from "./audit.js";
+import {
+  parseWorkloadClassInput,
+  resolveWorkloadClass,
+  workloadClassForYaml
+} from "../runtime/workload-class.js";
 import {
   build7dWindow,
   buildAgentStatsWindow,
@@ -91,6 +115,7 @@ const DEFAULT_USAGE_CONDITION = defaultUsageConditionSql().sql;
 const EVAL_PROBE_CONDITION = evalProbeConditionSql().sql;
 import { readAuditWriteHealth, type AuditWriteHealthSnapshot } from "../proxy/audit-write-health.js";
 import { countEntryPerf, markDisplayCache, timeAsync, withRequestTiming } from "../entry-performance-timing.js";
+import { canSendWritePendingSnapshot, displayBudgetFor } from "../display-http.js";
 import { readAccessSnapshot, resolvePermissionBatch, type PermissionBatch } from "./permission-display.js";
 import { generationKey, hasPendingDisplayWrite } from "../display-generation.js";
 import {
@@ -200,6 +225,8 @@ export interface YamlUser {
   delegated_from?: string;
   /** Spec 100 Agent Constraints; validated at EffectivePolicy compile. */
   constraints?: unknown;
+  /** REQ-0119 — MCP workload identity; omit / missing → interactive. */
+  workloadClass?: "interactive" | "integration";
 }
 
 /**
@@ -630,6 +657,7 @@ function userToAgent(
     } : undefined,
     // Spec 100 — expose Agent Constraints for Admin editor (Role path forbids this field).
     ...(user.constraints !== undefined ? { constraints: user.constraints } : {}),
+    workloadClass: resolveWorkloadClass(user.workloadClass),
     createdAt: timeline?.createdAt,
     configUpdatedAt: timeline?.configUpdatedAt,
     stats
@@ -820,6 +848,12 @@ async function buildAgentGateInput(args: BuildAgentGateInputArgs) {
     resolveAgentSources(args.oldUser, args.oldRoleOverrides),
     resolveAgentSources(args.newUser, args.newRoleOverrides)
   ]);
+  let sensitiveSourcePrefixes: string[] = [];
+  try {
+    sensitiveSourcePrefixes = (await readAccessYaml(await resolveProjectRoot())).config.defaults?.sensitive_table_prefixes ?? [];
+  } catch {
+    sensitiveSourcePrefixes = [];
+  }
   return {
     targetKind: args.targetKind,
     targetId: args.targetId ?? null,
@@ -830,7 +864,8 @@ async function buildAgentGateInput(args: BuildAgentGateInputArgs) {
     oldSnapshotHash: before.snapshotHash,
     newSnapshotHash: after.snapshotHash,
     addedTools: args.addedTools ?? [],
-    highTrafficCalls7d: args.callsLast7d ?? 0
+    highTrafficCalls7d: args.callsLast7d ?? 0,
+    sensitiveSourcePrefixes
   };
 }
 
@@ -1119,7 +1154,7 @@ async function readAgentPermissionSlot(projectRoot: string, users: YamlUser[], r
     };
     projectionCounters.builds += 1;
     return { payload: JSON.stringify(section), sidecar: JSON.stringify(sidecar) };
-  }, { extraKey: version, budget, committedView });
+  }, { extraKey: version, budget, committedView, requireMatchingStaleInputs: true });
 }
 async function agentPermissionSection(projectRoot: string, users: YamlUser[], raw: string, version: string, budget?: DisplayRequestBudget, committedView?: CommittedDisplayView): Promise<AgentPermissionSection> {
   const slot = await readAgentPermissionSlot(projectRoot, users, raw, version, budget, committedView);
@@ -1175,6 +1210,51 @@ function userToAgentWithBatchPermissions(
     ...agent,
     effectivePermissions: preview?.effectivePermissions,
     permissionWarnings: preview?.permissionWarnings ?? ["permissions_unavailable"]
+  };
+}
+
+/**
+ * REQ-0145 v1.1 — list response rows are list-level: tokens[], allow,
+ * constraints and the full effectivePermissions preview stay behind the
+ * detail path (GET /api/admin/agents/:userId). Row keeps credentialSummary +
+ * permissionSummary, same shapes as view=roster&projection=summary.
+ */
+function agentToListRow(agent: ReturnType<typeof userToAgentWithBatchPermissions>) {
+  const p = agent.effectivePermissions;
+  const known = Boolean(p && Array.isArray(p.sources) && Array.isArray(p.connections)
+    && Array.isArray(p.tools) && Array.isArray(p.capabilities));
+  const available = agent.stats?.availableTokens;
+  return {
+    id: agent.id,
+    name: agent.name,
+    note: agent.note,
+    enabled: agent.enabled,
+    roles: agent.roles,
+    // agentRoleFields 条件展开这些字段，用 in 收窄取值，缺席时为 undefined。
+    role: "role" in agent ? agent.role : undefined,
+    roleResolutionError: "roleResolutionError" in agent ? agent.roleResolutionError : undefined,
+    declaredRole: "declaredRole" in agent ? agent.declaredRole : undefined,
+    declaredRoles: "declaredRoles" in agent ? agent.declaredRoles : undefined,
+    createdAt: agent.createdAt,
+    configUpdatedAt: agent.configUpdatedAt,
+    legacyWildcard: Boolean(agent.allow?.tables?.includes("*") || agent.allow?.tools?.includes("*")),
+    credentialSummary: {
+      state: typeof available === "number" ? "ok" as const : "unavailable" as const,
+      configured: agent.stats?.configuredTokens ?? agent.tokens.length,
+      available: typeof available === "number" ? available : null,
+      evaluatedAt: null
+    },
+    permissionSummary: {
+      state: known ? "ok" as const : "unavailable" as const,
+      sourceCount: known ? p!.sources.length : null,
+      connectionCount: known ? p!.connections.length : null,
+      toolCount: known ? p!.tools.length : null,
+      capabilityCount: known ? p!.capabilities.length : null,
+      snapshotHash: known ? p!.snapshotHash ?? null : null,
+      sourceMapVersion: known ? p!.sourceMapVersion ?? null : null
+    },
+    permissionWarnings: agent.permissionWarnings,
+    stats: agent.stats
   };
 }
 
@@ -1580,14 +1660,16 @@ async function readAgentStatisticsDisplay(
 export function registerAgentRoutes(app: FastifyInstance) {
   app.addHook("onClose", async () => { await closeAgentStatisticsWorkers(); });
   // GET /api/admin/agents
-  app.get<{ Querystring: { range?: string; view?: string; projection?: unknown } }>("/api/admin/agents", async (request, reply) => withRequestTiming(request, async () => {
+  app.get<{ Querystring: { range?: string; view?: string; projection?: unknown; page?: string; pageSize?: string; search?: string } }>("/api/admin/agents", async (request, reply) => withRequestTiming(request, async () => {
+    beginGovernanceListRead();
+    try {
     const projectRoot = await resolveProjectRoot();
     if (Object.keys(request.query).some(k=>k.startsWith("projection[")) ||
       (request.query.projection !== undefined && (request.query.projection !== "summary" || request.query.view !== "roster"))) {
       return reply.status(400).send({ ok: false, error: { code: "BAD_REQUEST", message: "请选择有效的 Agent 名册读取方式。" } });
     }
     if (request.query.view === "roster") {
-      const budget = createDisplayRequestBudget();
+      const budget = displayBudgetFor(request);
       for (;;) {
         const accessGeneration = generationKey(["P", "C"]);
         // P1-75 — during a verified note-only write, bind the response to that ONE committed view.
@@ -1602,7 +1684,11 @@ export function registerAgentRoutes(app: FastifyInstance) {
           throw error;
         }
         if (committed ? committedViewServeValid(committed)
-          : generationKey(["P", "C"]) === accessGeneration && !hasPendingDisplayWrite(["P", "C"])) return listing;
+          : (generationKey(["P", "C"]) === accessGeneration && !hasPendingDisplayWrite(["P", "C"]))
+            || await canSendWritePendingSnapshot(budget)) {
+          noteGovernanceReadServed();
+          return listing;
+        }
         if (budget.attemptsLeft <= 0) break;
       }
       throw new DisplaySnapshotBusyError("generation_changed");
@@ -1612,19 +1698,36 @@ export function registerAgentRoutes(app: FastifyInstance) {
     // if access changes while dynamic stats are read, rebuild the whole batch.
     // Spec 195 §6 — the route and the snapshot layer share ONE request budget:
     // at most three attempts for the whole request, and one recovery wait.
-    const budget = createDisplayRequestBudget();
+    const budget = displayBudgetFor(request);
+    const pageParsed = parseAdminListPageQuery(request.query);
+    if (!pageParsed.ok) {
+      return reply.status(400).send(adminListPageErrorBody(pageParsed));
+    }
     for (;;) {
       // Spec 195 §4 — the permission display depends on P and C; a change to C
       // during the statistics read must reject the old permission result too.
       const accessGeneration = generationKey(["P", "C"]);
-      const listing = await buildAgentList(projectRoot, range, budget);
-      if (generationKey(["P", "C"]) === accessGeneration && !hasPendingDisplayWrite(["P", "C"])) return listing;
+      const listing = await buildAgentList(projectRoot, range, budget, pageParsed, request.query.search);
+      if ((generationKey(["P", "C"]) === accessGeneration && !hasPendingDisplayWrite(["P", "C"]))
+        || await canSendWritePendingSnapshot(budget)) {
+        noteGovernanceReadServed();
+        return listing;
+      }
       if (budget.attemptsLeft <= 0) break;
     }
     throw new DisplaySnapshotBusyError("generation_changed");
+    } finally {
+      endGovernanceListRead();
+    }
   }));
 
-  async function buildAgentList(projectRoot: string, range: AgentStatsRange = "7d", budget?: DisplayRequestBudget) {
+  async function buildAgentList(
+    projectRoot: string,
+    range: AgentStatsRange = "7d",
+    budget?: DisplayRequestBudget,
+    listPage?: { page: number; pageSize: number },
+    search?: string
+  ) {
     const { config, raw, version } = await timeAsync("access", () => readAccessYaml(projectRoot));
     const userIds = config.users.map((user) => user.id);
     const permissionSection = await timeAsync("permissions", () => agentPermissionSection(projectRoot, config.users, raw, version, budget));
@@ -1634,7 +1737,7 @@ export function registerAgentRoutes(app: FastifyInstance) {
     const globalActiveTokenCount = result.globalActiveTokenCount;
     const tokenUsage = new Map(result.tokenUsage.map(([id, tokens]) => [id, new Map(tokens)]));
     const timelineMap = await timeAsync("stats", () => getAgentConfigTimelineMap(userIds));
-    const agents = config.users.map((user) =>
+    const agentsAll = config.users.map((user) =>
       userToAgentWithBatchPermissions(
         user,
         permissionSection.previews[user.id],
@@ -1643,8 +1746,16 @@ export function registerAgentRoutes(app: FastifyInstance) {
         timelineMap.get(user.id)
       )
     );
+    const agentsFiltered = filterAgentsListBySearch(agentsAll, search);
+    const paged = listPage
+      ? sliceAdminListPage(agentsFiltered, listPage.page, listPage.pageSize)
+      : {
+          items: agentsFiltered,
+          page: { page: 1, pageSize: agentsFiltered.length || ADMIN_LIST_PAGE_SIZE, total: agentsFiltered.length }
+        };
+    const agents = paged.items;
     const summary = buildAgentsSummary(
-      agents,
+      agentsAll,
       globalActiveTokenCount,
       hasTokenPrefixCollision(config.users),
       readAuditWriteHealth(),
@@ -1657,7 +1768,12 @@ export function registerAgentRoutes(app: FastifyInstance) {
     return {
       ok: true,
       data: {
-        agents,
+        // REQ-0145 v1.1 — list rows are list-level: tokens[] and the full
+        // effectivePermissions preview are detail-only (GET /api/admin/agents/:userId).
+        // Each row carries credentialSummary + permissionSummary instead
+        // (same shapes as view=roster&projection=summary).
+        agents: agents.map(agentToListRow),
+        page: paged.page,
         version,
         summary,
         meta: {
@@ -1688,6 +1804,8 @@ export function registerAgentRoutes(app: FastifyInstance) {
         allow?: unknown;
         /** L25-16 — 委托人（`admins.yaml` 中的管理员 id）。 */
         delegated_from?: string;
+        /** REQ-0119 — MCP workload identity. */
+        workloadClass?: "interactive" | "integration";
       }
     };
   }>("/api/admin/agents", async (request, reply) => {
@@ -1743,6 +1861,16 @@ export function registerAgentRoutes(app: FastifyInstance) {
       if (!(await requireOwnerForOps(request, reply, "仅所有者可为 Agent 建立委托或授予控制面能力"))) return;
     }
 
+    const parsedWorkload = parseWorkloadClassInput(
+      bodyHasOwn(agentInput, "workloadClass") ? agentInput.workloadClass : undefined
+    );
+    if (!parsedWorkload.ok) {
+      return reply.status(400).send({ ok: false, error: { code: parsedWorkload.code, message: parsedWorkload.message } });
+    }
+    const createWorkload = workloadClassForYaml(
+      parsedWorkload.touched ? parsedWorkload.value : undefined
+    );
+
     const newUser: YamlUser = {
       object_generation: randomUUID(),
       id: agentInput.id,
@@ -1751,7 +1879,8 @@ export function registerAgentRoutes(app: FastifyInstance) {
       enabled: true,
       tokens: [],
       roles: validatedRoles.ids,
-      ...(delegatedFrom.value ? { delegated_from: delegatedFrom.value } : {})
+      ...(delegatedFrom.value ? { delegated_from: delegatedFrom.value } : {}),
+      ...(createWorkload ? { workloadClass: createWorkload } : {})
     };
     const newConfig: YamlAccessConfig = {
       ...config,
@@ -1849,7 +1978,7 @@ export function registerAgentRoutes(app: FastifyInstance) {
       const forceRefresh = request.query.refresh === "true";
       const actor = trustedActorFromRequest(request);
       const principalId = `${actor.accountUid ?? actor.actorId}:${actor.role}`;
-      const budget = createDisplayRequestBudget();
+      const budget = displayBudgetFor(request);
       for (;;) {
         const accessGeneration = generationKey(["P", "C"]);
         const listing = await readAgentStatisticsDisplay(projectRoot, range, principalId, forceRefresh, budget);
@@ -1921,6 +2050,8 @@ export function registerAgentRoutes(app: FastifyInstance) {
         constraints?: unknown;
         /** L25-16 — set / change / revoke the delegation principal. `null` revokes. */
         delegated_from?: string | null;
+        /** REQ-0119 — MCP workload identity. */
+        workloadClass?: "interactive" | "integration";
       };
     };
   }>("/api/admin/agents/:userId", async (request, reply) => {
@@ -2059,6 +2190,16 @@ export function registerAgentRoutes(app: FastifyInstance) {
         }
         updatedUser.constraints = patch.constraints;
       }
+    }
+
+    if (bodyHasOwn(patch, "workloadClass")) {
+      const parsedWorkload = parseWorkloadClassInput(patch.workloadClass);
+      if (!parsedWorkload.ok) {
+        return reply.status(400).send({ ok: false, error: { code: parsedWorkload.code, message: parsedWorkload.message } });
+      }
+      const nextWorkload = workloadClassForYaml(parsedWorkload.value);
+      if (nextWorkload) updatedUser.workloadClass = nextWorkload;
+      else delete updatedUser.workloadClass;
     }
 
     const newUsers = [...config.users];
@@ -2245,7 +2386,8 @@ export function registerAgentRoutes(app: FastifyInstance) {
         role: summaryRole(updatedUser),
         roles: updatedUser.roles,
         hasLegacyAllow: Boolean(updatedUser.allow),
-        hasConstraints: updatedUser.constraints !== undefined
+        hasConstraints: updatedUser.constraints !== undefined,
+        workloadClass: resolveWorkloadClass(updatedUser.workloadClass)
       };
 
       if (racsOp.kind === "racs") {
@@ -2273,6 +2415,7 @@ export function registerAgentRoutes(app: FastifyInstance) {
         });
         const claim = await evaluateRolesAgentRacsIdempotencyClaim(racsOp.operationId, receipt);
         if (claim.kind === "reject") {
+          releaseRolesAgentInFlightClaim(request.body?.operationId);
           const mapped = mapRacsIdempotencyRejectToHttp(claim.code);
           return reply.status(mapped.status).send({
             ok: false,
@@ -2290,6 +2433,7 @@ export function registerAgentRoutes(app: FastifyInstance) {
         newSummaryPayload = attachRacsReceiptToNewSummary(newSummaryPayload, receipt);
       }
 
+      noteAccessWriteEditPhase();
       const writeResult = await writeAccessYaml(
         projectRoot,
         configToWrite,
@@ -2303,7 +2447,8 @@ export function registerAgentRoutes(app: FastifyInstance) {
             role: summaryRole(freshExisting),
             roles: freshExisting.roles,
             hasLegacyAllow: Boolean(freshExisting.allow),
-            hasConstraints: freshExisting.constraints !== undefined
+            hasConstraints: freshExisting.constraints !== undefined,
+            workloadClass: resolveWorkloadClass(freshExisting.workloadClass)
           },
           newSummary: newSummaryPayload,
           diff: freshDiff,
@@ -2316,6 +2461,7 @@ export function registerAgentRoutes(app: FastifyInstance) {
         throw error;
       });
       if (writeResult === null) {
+        releaseRolesAgentInFlightClaim(request.body?.operationId);
         return reply.status(409).send({
           ok: false,
           error: { code: "VERSION_CONFLICT", message: "yaml has been modified by another source, please refresh" }
@@ -2334,11 +2480,15 @@ export function registerAgentRoutes(app: FastifyInstance) {
     };
 
     if (versionMode.mode === "object") {
-      return runRolesAgentPublishWindow("agent_save", projectRoot, reply, commitAgentPatch);
+      return runRolesAgentPublishWindow("agent_save", projectRoot, reply, commitAgentPatch, { mapPublishBusyToAccessWrite: true });
     }
     return commitAgentPatch(reply);
     };
-    return runRolesAgentMutationRequest("agent_save", projectRoot, request, reply, dryRun, executeRequest);
+    return runRolesAgentMutationRequest("agent_save", projectRoot, request, reply, dryRun, executeRequest, {
+      useAccessWriteBusyRefusal: !dryRun,
+      racsObjectKind: "agent",
+      racsObjectId: request.params.userId
+    });
   });
 
   // DELETE /api/admin/agents/:userId

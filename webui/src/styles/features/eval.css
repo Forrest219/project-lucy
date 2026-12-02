@@ -1,0 +1,15 @@
+/* Feature: Quality evaluation surfaces.
+   REQ-0123 Batch D / SC-10. */
+
+/* Quality evaluation surfaces */
+@layer components {
+  .pl-monitor-controls { @apply flex flex-wrap items-end gap-3; }
+
+  .pl-monitor-controls label { @apply grid min-w-40 gap-1.5 text-sm; }
+
+  .pl-monitor-controls label > span { @apply text-xs font-medium text-fg-muted; }
+
+  .pl-monitor-grid { @apply grid grid-cols-[minmax(0,2fr)_minmax(320px,1fr)] gap-4; }
+
+  .pl-monitor-trend { @apply row-span-2; }
+}

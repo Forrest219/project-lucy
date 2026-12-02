@@ -1544,14 +1544,14 @@ describe("MCP proxy smoke", () => {
       expect(deniedRes.status).toBe(200);
       const deniedBody = await deniedRes.json() as { result: { isError?: boolean; content?: Array<{ text: string }> } };
       expect(deniedBody.result.isError).toBe(true);
-      expect(deniedBody.result.content?.[0]?.text).toContain("query_concurrency_exceeded");
+      expect(deniedBody.result.content?.[0]?.text).toContain("question_budget_concurrency_exceeded");
       expect(upstreamSeen).toHaveLength(1);
 
       const deniedAudit = await waitForAuditRow("lucy-query-concurrent-denied");
       expect(deniedAudit.tool).toBe("lucy_query");
       expect(deniedAudit.outcome).toBe("denied");
-      expect(deniedAudit.decision_reason).toBe("query_concurrency_exceeded");
-      expect(String(deniedAudit.error_detail)).toContain("query_concurrency_exceeded");
+      expect(deniedAudit.decision_reason).toBe("question_budget_concurrency_exceeded");
+      expect(String(deniedAudit.error_detail)).toContain("question_budget_concurrency_exceeded");
 
       releaseFirst?.();
       const firstRes = await first;
@@ -1566,7 +1566,8 @@ describe("MCP proxy smoke", () => {
   });
 
   it("P1-82: the per-Token cap also covers lucy_read_source (no bypass of the Token slots)", async () => {
-    process.env.LUCY_QUERY_MAX_INFLIGHT = "1";
+    process.env.LUCY_MCP_META_TOKEN_MAX_INFLIGHT = "1";
+    process.env.LUCY_MCP_META_GLOBAL_MAX_INFLIGHT = "4";
     const upstreamSeen: string[] = [];
     let releaseFirst: (() => void) | undefined;
     const firstCanFinish = new Promise<void>((resolve) => { releaseFirst = resolve; });
@@ -1608,7 +1609,8 @@ describe("MCP proxy smoke", () => {
   });
 
   it("P1-82: a client that disconnects mid-query does not free its slot early; the slot returns after the hold", async () => {
-    process.env.LUCY_MCP_AGENT_MAX_INFLIGHT = "1";
+    process.env.LUCY_MCP_META_TOKEN_MAX_INFLIGHT = "1";
+    process.env.LUCY_MCP_META_GLOBAL_MAX_INFLIGHT = "4";
     process.env.LUCY_MCP_CANCEL_HOLD_MS = "600";
     const upstreamSeen: string[] = [];
     const upstream = createServer(async (req, res) => {
@@ -1622,7 +1624,7 @@ describe("MCP proxy smoke", () => {
     process.env.LUCY_PROXY_UPSTREAM_HOST = "127.0.0.1";
     process.env.LUCY_PROXY_UPSTREAM_PORT = String((upstream.address() as AddressInfo).port);
     const { buildProxy } = await import("../proxy/mcp-proxy");
-    const { getMcpExecutionCapacity } = await import("../runtime/mcp-execution-capacity");
+    const { getMcpMetaExecutionCapacity } = await import("../runtime/mcp-execution-capacity");
     const { server, host } = buildProxy();
     await new Promise<void>((resolve) => server.listen(0, host, resolve));
     const proxyPort = (server.address() as AddressInfo).port;
@@ -1643,11 +1645,11 @@ describe("MCP proxy smoke", () => {
       await new Promise((resolve) => setTimeout(resolve, 100));
       const early = await call("hold-early").then((r) => r.json()) as { result: { isError?: boolean; _meta?: { lucy?: { capacityScope?: string } } } };
       expect(early.result.isError).toBe(true);
-      expect(early.result._meta?.lucy?.capacityScope).toBe("agent");
+      expect(early.result._meta?.lucy?.capacityScope).toBe("token");
       // Real end (upstream finished) plus the hold: the slot comes back and the retry succeeds.
       const until = Date.now() + 5000;
-      while (getMcpExecutionCapacity().snapshot().global.active > 0 && Date.now() < until) await new Promise((resolve) => setTimeout(resolve, 25));
-      expect(getMcpExecutionCapacity().snapshot().global.active).toBe(0);
+      while (getMcpMetaExecutionCapacity().snapshot().globalActive > 0 && Date.now() < until) await new Promise((resolve) => setTimeout(resolve, 25));
+      expect(getMcpMetaExecutionCapacity().snapshot().globalActive).toBe(0);
       const later = await call("hold-later").then((r) => r.json()) as { result: { isError?: boolean } };
       expect(later.result.isError).not.toBe(true);
     } finally {
@@ -1669,7 +1671,7 @@ describe("MCP proxy smoke", () => {
     process.env.LUCY_PROXY_UPSTREAM_HOST = "127.0.0.1";
     process.env.LUCY_PROXY_UPSTREAM_PORT = String((upstream.address() as AddressInfo).port);
     const { buildProxy } = await import("../proxy/mcp-proxy");
-    const { getMcpExecutionCapacity } = await import("../runtime/mcp-execution-capacity");
+    const { getMcpMetaExecutionCapacity } = await import("../runtime/mcp-execution-capacity");
     const { server, host } = buildProxy();
     await new Promise<void>((resolve) => server.listen(0, host, resolve));
     const proxyPort = (server.address() as AddressInfo).port;
@@ -1684,8 +1686,8 @@ describe("MCP proxy smoke", () => {
       void res;
       expect(performance.now() - startedAt).toBeLessThan(5000);
       const settleDeadline = Date.now() + 3000;
-      while (getMcpExecutionCapacity().snapshot().global.active > 0 && Date.now() < settleDeadline) await new Promise((resolve) => setTimeout(resolve, 20));
-      expect(getMcpExecutionCapacity().snapshot().global.active).toBe(0);
+      while (getMcpMetaExecutionCapacity().snapshot().globalActive > 0 && Date.now() < settleDeadline) await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(getMcpMetaExecutionCapacity().snapshot().globalActive).toBe(0);
     } finally {
       dripping = false;
       await new Promise<void>((resolve, reject) => server.close((err) => err ? reject(err) : resolve()));
@@ -1694,8 +1696,8 @@ describe("MCP proxy smoke", () => {
   });
 
   it("P1-82: lucy_read_source shares the Agent budget, refuses fast without upstream work, and the lease returns after the upstream finishes", async () => {
-    process.env.LUCY_QUERY_MAX_INFLIGHT = "4";
-    process.env.LUCY_MCP_AGENT_MAX_INFLIGHT = "1";
+    process.env.LUCY_MCP_META_TOKEN_MAX_INFLIGHT = "1";
+    process.env.LUCY_MCP_META_GLOBAL_MAX_INFLIGHT = "8";
     const upstreamSeen: string[] = [];
     let releaseFirst: (() => void) | undefined;
     const firstCanFinish = new Promise<void>((resolve) => { releaseFirst = resolve; });
@@ -1711,7 +1713,7 @@ describe("MCP proxy smoke", () => {
     process.env.LUCY_PROXY_UPSTREAM_PORT = String((upstream.address() as AddressInfo).port);
 
     const { buildProxy } = await import("../proxy/mcp-proxy");
-    const { getMcpExecutionCapacity } = await import("../runtime/mcp-execution-capacity");
+    const { getMcpMetaExecutionCapacity } = await import("../runtime/mcp-execution-capacity");
     const { server, host } = buildProxy();
     await new Promise<void>((resolve) => server.listen(0, host, resolve));
     const proxyPort = (server.address() as AddressInfo).port;
@@ -1731,26 +1733,26 @@ describe("MCP proxy smoke", () => {
       const deadline = Date.now() + 2000;
       while (upstreamSeen.length === 0 && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 10));
       expect(upstreamSeen).toHaveLength(1);
-      expect(getMcpExecutionCapacity().snapshot().global.active).toBe(1);
+      expect(getMcpMetaExecutionCapacity().snapshot().globalActive).toBe(1);
 
       const startedAt = performance.now();
       const denied = await call("cap-denied");
       const deniedMs = performance.now() - startedAt;
       const deniedBody = await denied.json() as { result: { isError?: boolean; content?: Array<{ text: string }>; _meta?: { lucy?: { capacityScope?: string; retryAfterMs?: number } } } };
       expect(deniedBody.result.isError).toBe(true);
-      expect(deniedBody.result.content?.[0]?.text).toContain("query_concurrency_exceeded");
-      expect(deniedBody.result._meta?.lucy).toMatchObject({ capacityScope: "agent", retryAfterMs: 1000 });
+      expect(deniedBody.result.content?.[0]?.text).toContain("meta_concurrency_exceeded");
+      expect(deniedBody.result._meta?.lucy).toMatchObject({ capacityScope: "token", retryAfterMs: 1_000 });
       expect(deniedMs).toBeLessThan(1000);
       expect(upstreamSeen).toHaveLength(1); // refused before any upstream work
       const deniedAudit = await waitForAuditRow("cap-denied");
       expect(deniedAudit.outcome).toBe("denied");
-      expect(String(deniedAudit.error_detail)).toContain("scope=agent");
+      expect(String(deniedAudit.error_detail)).toContain("scope=token");
 
       releaseFirst?.();
       expect((await first).status).toBe(200);
       const settleDeadline = Date.now() + 2000;
-      while (getMcpExecutionCapacity().snapshot().global.active > 0 && Date.now() < settleDeadline) await new Promise((resolve) => setTimeout(resolve, 10));
-      expect(getMcpExecutionCapacity().snapshot()).toMatchObject({ global: { active: 0 }, activeByAgent: {}, acquired: 1, released: 1 });
+      while (getMcpMetaExecutionCapacity().snapshot().globalActive > 0 && Date.now() < settleDeadline) await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(getMcpMetaExecutionCapacity().snapshot()).toMatchObject({ globalActive: 0, acquired: 1, released: 1 });
 
       const third = await call("cap-after-release");
       expect(third.status).toBe(200);
@@ -2806,6 +2808,7 @@ describe("MCP proxy smoke", () => {
   });
 
   it("enforces Spec 162 question binding, budget, filter pushdown, and applied version", async () => {
+    process.env.LUCY_BUDGET_AUTO_ESCAPE = "0";
     const upstreamIds: string[] = [];
     const pushdownSql = "SELECT STRUCT('month' AS field, '=' AS op, '2026-09' AS val)";
     const upstream = createServer(async (req, res) => {

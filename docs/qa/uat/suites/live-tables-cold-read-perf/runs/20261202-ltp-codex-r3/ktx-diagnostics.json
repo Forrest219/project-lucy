@@ -1,0 +1,290 @@
+{
+  "viewport": [
+    1920,
+    1080
+  ],
+  "layout": "three connection cards after DWS-06 fixture registration",
+  "readMode": "manual refresh=1",
+  "samples": [
+    {
+      "at": "2026-12-02T06:23:29.386Z",
+      "foregroundListReadyMs": 3435,
+      "api": {
+        "kind": "api",
+        "at": "2026-12-02T06:23:29.460Z",
+        "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+        "method": "GET",
+        "httpStatus": 200,
+        "apiMs": 3359,
+        "status": "ok",
+        "servedFrom": "live",
+        "readChannel": "ktx_fallback",
+        "channelReason": "unavailable",
+        "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual&refresh=1",
+        "tables": [
+          "observation_fact"
+        ]
+      },
+      "ktx": {
+        "exitCode": 0,
+        "latencyMs": 3338,
+        "stdoutBytes": 282,
+        "stderrBytes": 46,
+        "parsed": true,
+        "flags": []
+      }
+    },
+    {
+      "at": "2026-12-02T06:23:33.019Z",
+      "foregroundListReadyMs": 562,
+      "api": {
+        "kind": "api",
+        "at": "2026-12-02T06:23:33.020Z",
+        "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+        "method": "GET",
+        "httpStatus": 200,
+        "apiMs": 559,
+        "status": "ok",
+        "servedFrom": "live",
+        "readChannel": "ktx_fallback",
+        "channelReason": "unavailable",
+        "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual&refresh=1",
+        "tables": [
+          "observation_fact"
+        ]
+      },
+      "ktx": {
+        "exitCode": 0,
+        "latencyMs": 549,
+        "stdoutBytes": 282,
+        "stderrBytes": 53,
+        "parsed": true,
+        "flags": []
+      }
+    },
+    {
+      "at": "2026-12-02T06:23:33.785Z",
+      "foregroundListReadyMs": 528,
+      "api": {
+        "kind": "api",
+        "at": "2026-12-02T06:23:33.786Z",
+        "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+        "method": "GET",
+        "httpStatus": 200,
+        "apiMs": 526,
+        "status": "ok",
+        "servedFrom": "live",
+        "readChannel": "ktx_fallback",
+        "channelReason": "unavailable",
+        "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual&refresh=1",
+        "tables": [
+          "observation_fact"
+        ]
+      },
+      "ktx": {
+        "exitCode": 0,
+        "latencyMs": 520,
+        "stdoutBytes": 282,
+        "stderrBytes": 53,
+        "parsed": true,
+        "flags": []
+      }
+    },
+    {
+      "at": "2026-12-02T06:23:34.552Z",
+      "foregroundListReadyMs": 539,
+      "api": {
+        "kind": "api",
+        "at": "2026-12-02T06:23:34.553Z",
+        "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+        "method": "GET",
+        "httpStatus": 200,
+        "apiMs": 535,
+        "status": "ok",
+        "servedFrom": "live",
+        "readChannel": "ktx_fallback",
+        "channelReason": "unavailable",
+        "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual&refresh=1",
+        "tables": [
+          "observation_fact"
+        ]
+      },
+      "ktx": {
+        "exitCode": 0,
+        "latencyMs": 529,
+        "stdoutBytes": 282,
+        "stderrBytes": 53,
+        "parsed": true,
+        "flags": []
+      }
+    },
+    {
+      "at": "2026-12-02T06:23:35.320Z",
+      "foregroundListReadyMs": 592,
+      "api": {
+        "kind": "api",
+        "at": "2026-12-02T06:23:35.330Z",
+        "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+        "method": "GET",
+        "httpStatus": 200,
+        "apiMs": 579,
+        "status": "ok",
+        "servedFrom": "live",
+        "readChannel": "ktx_fallback",
+        "channelReason": "unavailable",
+        "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual&refresh=1",
+        "tables": [
+          "observation_fact"
+        ]
+      },
+      "ktx": {
+        "exitCode": 0,
+        "latencyMs": 566,
+        "stdoutBytes": 282,
+        "stderrBytes": 53,
+        "parsed": true,
+        "flags": []
+      }
+    },
+    {
+      "at": "2026-12-02T06:23:36.093Z",
+      "foregroundListReadyMs": 517,
+      "api": {
+        "kind": "api",
+        "at": "2026-12-02T06:23:36.095Z",
+        "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+        "method": "GET",
+        "httpStatus": 200,
+        "apiMs": 514,
+        "status": "ok",
+        "servedFrom": "live",
+        "readChannel": "ktx_fallback",
+        "channelReason": "unavailable",
+        "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual&refresh=1",
+        "tables": [
+          "observation_fact"
+        ]
+      },
+      "ktx": {
+        "exitCode": 0,
+        "latencyMs": 508,
+        "stdoutBytes": 282,
+        "stderrBytes": 53,
+        "parsed": true,
+        "flags": []
+      }
+    },
+    {
+      "at": "2026-12-02T06:23:36.761Z",
+      "foregroundListReadyMs": 557,
+      "api": {
+        "kind": "api",
+        "at": "2026-12-02T06:23:36.762Z",
+        "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+        "method": "GET",
+        "httpStatus": 200,
+        "apiMs": 553,
+        "status": "ok",
+        "servedFrom": "live",
+        "readChannel": "ktx_fallback",
+        "channelReason": "unavailable",
+        "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual&refresh=1",
+        "tables": [
+          "observation_fact"
+        ]
+      },
+      "ktx": {
+        "exitCode": 0,
+        "latencyMs": 545,
+        "stdoutBytes": 282,
+        "stderrBytes": 53,
+        "parsed": true,
+        "flags": []
+      }
+    },
+    {
+      "at": "2026-12-02T06:23:37.529Z",
+      "foregroundListReadyMs": 541,
+      "api": {
+        "kind": "api",
+        "at": "2026-12-02T06:23:37.530Z",
+        "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+        "method": "GET",
+        "httpStatus": 200,
+        "apiMs": 537,
+        "status": "ok",
+        "servedFrom": "live",
+        "readChannel": "ktx_fallback",
+        "channelReason": "unavailable",
+        "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual&refresh=1",
+        "tables": [
+          "observation_fact"
+        ]
+      },
+      "ktx": {
+        "exitCode": 0,
+        "latencyMs": 521,
+        "stdoutBytes": 282,
+        "stderrBytes": 53,
+        "parsed": true,
+        "flags": []
+      }
+    },
+    {
+      "at": "2026-12-02T06:23:38.308Z",
+      "foregroundListReadyMs": 547,
+      "api": {
+        "kind": "api",
+        "at": "2026-12-02T06:23:38.309Z",
+        "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+        "method": "GET",
+        "httpStatus": 200,
+        "apiMs": 544,
+        "status": "ok",
+        "servedFrom": "live",
+        "readChannel": "ktx_fallback",
+        "channelReason": "unavailable",
+        "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual&refresh=1",
+        "tables": [
+          "observation_fact"
+        ]
+      },
+      "ktx": {
+        "exitCode": 0,
+        "latencyMs": 537,
+        "stdoutBytes": 282,
+        "stderrBytes": 53,
+        "parsed": true,
+        "flags": []
+      }
+    },
+    {
+      "at": "2026-12-02T06:23:39.092Z",
+      "foregroundListReadyMs": 620,
+      "api": {
+        "kind": "api",
+        "at": "2026-12-02T06:23:39.093Z",
+        "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+        "method": "GET",
+        "httpStatus": 200,
+        "apiMs": 614,
+        "status": "ok",
+        "servedFrom": "live",
+        "readChannel": "ktx_fallback",
+        "channelReason": "unavailable",
+        "upstreamPath": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual&refresh=1",
+        "tables": [
+          "observation_fact"
+        ]
+      },
+      "ktx": {
+        "exitCode": 0,
+        "latencyMs": 603,
+        "stdoutBytes": 282,
+        "stderrBytes": 53,
+        "parsed": true,
+        "flags": []
+      }
+    }
+  ]
+}

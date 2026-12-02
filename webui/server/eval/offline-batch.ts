@@ -160,7 +160,7 @@ export async function runOfflineBatch(input: {
   executor: QueryExecutor;
 }): Promise<EvalResultImport> {
   if (!input.roleId || !input.boundRoleIds.includes(input.roleId)) {
-    throw new BatchRejectedError("未指定角色，或角色未绑定到该 domain");
+    throw new BatchRejectedError("未指定角色，或角色未绑定到该评测域");
   }
   const timeZone = resolveTimeZone(input.timeZone);
   const results: BatchCaseResult[] = [];

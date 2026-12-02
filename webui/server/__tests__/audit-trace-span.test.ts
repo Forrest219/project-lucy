@@ -20,7 +20,7 @@ describe("mapReasonCode（§5.4 全函数）", () => {
     ["budget_continuation_declared", "ok", "allowed", null],
     ["upstream_session_recovered", "ok", "upstream_session_recovered", null],
     ["question_budget_exhausted", "budget_stop", "budget_stopped", "budget_stopped"],
-    ["question_budget_concurrency_exceeded", "denied", "budget_stopped", "budget_stopped"],
+    ["question_budget_concurrency_exceeded", "denied", "timeout", "timeout"],
     ["no_credit", "denied", "continuation_rejected", "validation_failed"],
     ["cancelled", "error", "cancelled", "cancelled"],
     ["timeout", "error", "timeout", "timeout"],

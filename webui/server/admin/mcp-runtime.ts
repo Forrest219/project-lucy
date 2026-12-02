@@ -18,6 +18,8 @@ import {
 import { requireOwner } from "../auth/guard.js";
 import { resolveAuthMode } from "../auth/admins-store.js";
 import { auditActorFields, trustedActorFromRequest } from "../security/request-actor.js";
+import { eventLoopDelaySnapshot } from "../runtime/event-loop-delay.js";
+import { recordCausalDiagnostic } from "../runtime/causal-diagnostics.js";
 import type { OpsStepName } from "../runtime/ops-step-journal.js";
 
 export type DiagnosticStepObserver = {
@@ -35,10 +37,21 @@ async function observeDiagnosticStep<T>(
 export type ExecutionRuntimeStatus = "unknown" | "ok" | "stale" | "unavailable" | "error";
 export type CanaryCheckStatus = "pass" | "fail" | "blocked";
 
+/** REQ-0141 §3: non-sensitive timing and local scheduling lag metadata for probe attribution. */
+export type ExecutionProbeTiming = {
+  scheduledAtMs?: number;
+  startedAtMs: number;
+  scheduleLagMs: number;
+  phase: "initialize" | "initialized" | "tools_list" | "done";
+  elapsedMs: number;
+  localCongestion: boolean;
+};
+
 export type ExecutionProbeResult = {
   status: "reachable" | "unavailable" | "error";
   checkedAt: string;
   error?: string;
+  timing?: ExecutionProbeTiming;
 };
 
 type CanaryMode = "connection" | "tools_list" | "catalog" | "query";
@@ -62,6 +75,13 @@ export type McpRuntimeDependencies = {
   /** Test seam: the reload controller talks to the supervisor channel. */
   reloadExecutionRuntime?: typeof import("./mcp-runtime-reload.js").reloadExecutionRuntime;
 };
+
+/** Default per-probe timeout for the 3-step MCP initialize + tools/list handshake. */
+export const DEFAULT_MCP_RUNTIME_PROBE_TIMEOUT_MS = 5_000;
+/** REQ-0141 §3: thresholds for attributing a probe timeout to local event-loop/scheduler lag. */
+// 已冻结（2026-12-01 委托人终裁，见 docs/reviews/2026-12-01-s3-wave1-coder-review.md D1）：500ms/1000ms 拥塞判据，依据 docs/reviews/2026-12-01-req0141-param-freeze-record.md 参数三。
+export const LOCAL_CONGESTION_SCHEDULE_LAG_MS = 500;
+export const LOCAL_CONGESTION_EVENT_LOOP_P99_MS = 1_000;
 
 let cachedProbe: { expiresAt: number; result: ExecutionProbeResult } | undefined;
 
@@ -97,7 +117,7 @@ function parseProbeEnvelope(text: string): Record<string, unknown> | undefined {
 }
 
 export async function probeExecutionRuntime(
-  options: { force?: boolean } = {}
+  options: { force?: boolean; scheduledAtMs?: number } = {}
 ): Promise<ExecutionProbeResult> {
   const now = Date.now();
   if (!options.force && cachedProbe && cachedProbe.expiresAt > now) {
@@ -105,8 +125,11 @@ export async function probeExecutionRuntime(
   }
 
   const checkedAt = new Date(now).toISOString();
+  const startedMono = performance.now();
+  const scheduleLagMs = options.scheduledAtMs !== undefined ? Math.max(0, now - options.scheduledAtMs) : 0;
+  let phase: ExecutionProbeTiming["phase"] = "initialize";
   const controller = new AbortController();
-  const timeoutMs = positiveInteger(process.env.LUCY_MCP_RUNTIME_PROBE_TIMEOUT_MS, 1_500);
+  const timeoutMs = positiveInteger(process.env.LUCY_MCP_RUNTIME_PROBE_TIMEOUT_MS, DEFAULT_MCP_RUNTIME_PROBE_TIMEOUT_MS);
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let result: ExecutionProbeResult;
   try {
@@ -144,6 +167,7 @@ export async function probeExecutionRuntime(
           : `KTX MCP probe returned HTTP ${initializeResponse.status}`
       };
     } else {
+      phase = "initialized";
       const initializedResponse = await probePost(
         { jsonrpc: "2.0", method: "notifications/initialized" },
         sessionId
@@ -156,20 +180,24 @@ export async function probeExecutionRuntime(
           error: `KTX MCP probe returned HTTP ${initializedResponse.status}`
         };
       } else {
+        phase = "tools_list";
         const response = await probePost(
           { jsonrpc: "2.0", id: "lucy-runtime-probe", method: "tools/list", params: {} },
           sessionId
         );
         const envelope = parseProbeEnvelope(await response.text());
-        result = response.ok && envelope && !("error" in envelope)
-          ? { status: "reachable", checkedAt }
-          : {
-              status: "error",
-              checkedAt,
-              error: response.ok
-                ? "KTX MCP probe returned an invalid or error response"
-                : `KTX MCP probe returned HTTP ${response.status}`
-            };
+        if (response.ok && envelope && !("error" in envelope)) {
+          phase = "done";
+          result = { status: "reachable", checkedAt };
+        } else {
+          result = {
+            status: "error",
+            checkedAt,
+            error: response.ok
+              ? "KTX MCP probe returned an invalid or error response"
+              : `KTX MCP probe returned HTTP ${response.status}`
+          };
+        }
       }
     }
   } catch (error) {
@@ -183,6 +211,22 @@ export async function probeExecutionRuntime(
     clearTimeout(timer);
   }
 
+  const elapsedMs = Math.max(0, Math.round(performance.now() - startedMono));
+  const elP99 = eventLoopDelaySnapshot().p99Ms;
+  const localCongestion = Boolean(
+    controller.signal.aborted
+    && (scheduleLagMs >= LOCAL_CONGESTION_SCHEDULE_LAG_MS || elP99 >= LOCAL_CONGESTION_EVENT_LOOP_P99_MS)
+  );
+  result.timing = {
+    ...(options.scheduledAtMs !== undefined ? { scheduledAtMs: options.scheduledAtMs } : {}),
+    startedAtMs: now,
+    scheduleLagMs,
+    phase,
+    elapsedMs,
+    localCongestion
+  };
+  noteLocalProbeCongestion(result);
+
   cachedProbe = {
     expiresAt: now + positiveInteger(process.env.LUCY_MCP_RUNTIME_PROBE_TTL_MS, 5_000),
     result
@@ -194,6 +238,7 @@ export function resetExecutionRuntimeProbeForTests(): void {
   cachedProbe = undefined;
   if (probeRefresh) clearInterval(probeRefresh);
   probeRefresh = undefined;
+  probeRefreshInFlight = false;
 }
 
 /** Last probe, including an expired one. Does not open a connection. */
@@ -201,13 +246,65 @@ export function peekExecutionProbe(): ExecutionProbeResult | undefined {
   return cachedProbe?.result;
 }
 
-let probeRefresh: NodeJS.Timeout | undefined;
+/** Persist a probe that already classified itself as local congestion. Does not alter the probe result. */
+export function noteLocalProbeCongestion(probe: ExecutionProbeResult): void {
+  const timing = probe.timing;
+  if (!timing?.localCongestion) return;
+  recordCausalDiagnostic({
+    kind: "probe_congestion",
+    faultDomain: "local_congestion",
+    origin: "execution_probe",
+    outcome: "aborted",
+    timingsMs: {
+      scheduleLagMs: timing.scheduleLagMs,
+      elapsedMs: timing.elapsedMs,
+      eventLoopP99Ms: eventLoopDelaySnapshot().p99Ms
+    },
+    evidence: { phase: timing.phase }
+  });
+}
 
-/** Refresh the execution probe off the request path. */
+type ProbeTimingView = {
+  localCongestion: boolean;
+  scheduleLagMs: number;
+  phase: ExecutionProbeTiming["phase"];
+  elapsedMs: number;
+};
+
+function withProbeTiming<T extends Record<string, unknown>>(
+  probe: ExecutionProbeResult,
+  body: T
+): T & { timing?: ProbeTimingView } {
+  const timing = probe.timing;
+  if (!timing) return body;
+  return {
+    ...body,
+    timing: {
+      localCongestion: timing.localCongestion,
+      scheduleLagMs: timing.scheduleLagMs,
+      phase: timing.phase,
+      elapsedMs: timing.elapsedMs
+    }
+  };
+}
+
+let probeRefresh: NodeJS.Timeout | undefined;
+let probeRefreshInFlight = false;
+
+/** Refresh the execution probe off the request path (single-flight to prevent pileup). */
 export function startExecutionProbeRefresh(intervalMs = positiveInteger(process.env.LUCY_MCP_RUNTIME_PROBE_TTL_MS, 5_000)): void {
   if (probeRefresh) return;
+  let nextScheduledAt = Date.now();
   const tick = () => {
-    void probeExecutionRuntime({ force: true }).catch(() => undefined);
+    const scheduledAtMs = nextScheduledAt;
+    nextScheduledAt = Date.now() + intervalMs;
+    if (probeRefreshInFlight) return;
+    probeRefreshInFlight = true;
+    void probeExecutionRuntime({ force: true, scheduledAtMs })
+      .catch(() => undefined)
+      .finally(() => {
+        probeRefreshInFlight = false;
+      });
   };
   tick();
   probeRefresh = setInterval(tick, intervalMs);
@@ -217,6 +314,7 @@ export function startExecutionProbeRefresh(intervalMs = positiveInteger(process.
 export function stopExecutionProbeRefresh(): void {
   if (probeRefresh) clearInterval(probeRefresh);
   probeRefresh = undefined;
+  probeRefreshInFlight = false;
 }
 
 function summarizeExecution(
@@ -225,18 +323,18 @@ function summarizeExecution(
   configDigest: string
 ) {
   if (probe.status === "unavailable") {
-    return {
+    return withProbeTiming(probe, {
       status: "unavailable" as const,
       lastCheckedAt: probe.checkedAt,
       lastError: probe.error
-    };
+    });
   }
   if (probe.status === "error") {
-    return {
+    return withProbeTiming(probe, {
       status: "error" as const,
       lastCheckedAt: probe.checkedAt,
       lastError: probe.error
-    };
+    });
   }
 
   const configured = new Set(connectionIds);
@@ -259,14 +357,14 @@ function summarizeExecution(
       : "unknown";
   const staleDetail = observations.find((observation) => observation.status === "stale")?.detail;
 
-  return {
+  return withProbeTiming(probe, {
     status,
     lastCheckedAt: probe.checkedAt,
     ...(loadedConnectionIds.length > 0 ? { loadedConnectionIds } : {}),
     ...(missingConnections.length > 0 ? { missingConnections } : {}),
     ...(unknownConnections.length > 0 ? { unknownConnections } : {}),
     ...(staleDetail ? { lastError: staleDetail } : {})
-  };
+  });
 }
 
 export async function readMcpRuntimeStatus(

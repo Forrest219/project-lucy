@@ -315,10 +315,18 @@ describe("Role delete / create vs Wiki and Skill ACL references (Spec §4.3)", (
     await app.ready();
     await createRole(app, "fresh_role").expect(200);
     const detail = await request(app.server).get("/api/admin/roles/fresh_role").expect(200);
+    // REQ-0151 — 上下文可见范围移到第二路径，不在关键 GET 上。
+    const contextAccess = await request(app.server).get("/api/admin/roles/fresh_role/context-access").expect(200);
     // `*` is visible to every validly assigned role with the channel, so the Role summary lists it.
-    expect(detail.body.data.wikiAccess.declared).toEqual(["global/all.md"]);
-    expect(detail.body.data.wikiAccess.readable).toEqual(["global/all.md"]);
-    expect(detail.body.data.contextPolicyVersion).toMatch(/^ctx-/);
+    expect(detail.body.data.wikiAccess).toBeUndefined();
+    // REQ-0151 SC-04 运行时断言 — 关键 GET 响应不含三项上下文字段；第二路径承载之。
+    expect(detail.body.data.skillAccess).toBeUndefined();
+    expect(detail.body.data.contextPolicyVersion).toBeUndefined();
+    expect(contextAccess.body.data.skillAccess).toBeDefined();
+    expect(contextAccess.body.data.wikiAccess.declared).toEqual(["global/all.md"]);
+    expect(contextAccess.body.data.wikiAccess.readable).toEqual(["global/all.md"]);
+    expect(contextAccess.body.data.contextPolicyVersion).toMatch(/^ctx-/);
+    await request(app.server).get("/api/admin/roles/no_such_role/context-access").expect(404);
     await app.close();
   });
 });

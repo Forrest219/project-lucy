@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 import "@testing-library/jest-dom/vitest";
 import { readFileSync } from "node:fs";
+import { loadAggregatedCss } from "./css";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -22,7 +23,7 @@ const SHORT_SHA = "135b2a8";
 const REMOVED_DESCRIPTION = "核对这次运行对应的产品版本和构建提交。";
 
 const SRC_DIR = path.dirname(fileURLToPath(import.meta.url));
-const APP_CSS = readFileSync(path.join(SRC_DIR, "../app/app.css"), "utf8");
+const APP_CSS = loadAggregatedCss();
 const VERSION_INFO_SOURCE = readFileSync(path.join(SRC_DIR, "../pages/admin/VersionInfo.tsx"), "utf8");
 
 type Health = {

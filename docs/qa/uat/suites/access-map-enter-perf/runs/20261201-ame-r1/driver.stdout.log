@@ -1,0 +1,42 @@
+{"step":"login","me":"xingchen","cookieCount":1}
+{"case":"AME-06-prime","status":200,"wallMs":5678,"bytes":1090348,"hasPathRefsKey":false,"counts":{"agents":180,"roles":70,"connections":12,"schemas":0,"tables":552,"tokens":525,"edges":814,"grantPaths":1553,"grantUsers":174,"accessPaths":7,"accessUsers":7},"cache":null,"snapshotId":null,"headerCache":null}
+{"case":"AME-02-api-warm","i":0,"wallMs":46,"bytes":1090348,"hasPathRefsKey":false}
+{"case":"AME-02-api-warm","i":1,"wallMs":16,"bytes":1090348,"hasPathRefsKey":false}
+{"case":"AME-02-api-warm","i":2,"wallMs":14,"bytes":1090348,"hasPathRefsKey":false}
+{"case":"AME-02-api-warm","i":3,"wallMs":14,"bytes":1090348,"hasPathRefsKey":false}
+{"case":"AME-02-api-warm","i":4,"wallMs":18,"bytes":1090348,"hasPathRefsKey":false}
+{"case":"AME-02-api-warm","i":5,"wallMs":20,"bytes":1090348,"hasPathRefsKey":false}
+{"case":"AME-02-api-warm","i":6,"wallMs":17,"bytes":1090348,"hasPathRefsKey":false}
+{"case":"AME-03","step":"wait-ttl-before-burst","waitMs":61000,"startedAtBefore":"2026-12-01T15:06:33.964084751Z"}
+{"case":"AME-03","step":"burst-start","marker":"ame03-burst-1796137845645"}
+{"case":"AME-03","burstWallsMs":[4142,4147,4165,4155,4168],"all200":true,"countsSame":true,"healthCodes":[200,200,200],"healthStatus":"healthy","startedUnchanged":true,"startedAtBefore":"2026-12-01T15:06:33.964084751Z","startedAtAfter":"2026-12-01T15:06:33.964084751Z","logTail":["{\"level\":30,\"time\":1796137783446,\"pid\":299,\"hostname\":\"b9562d291489\",\"reqId\":\"req-ki\",\"fromCache\":true,\"coalesced\":false,\"buildDurationMs\":0,\"msg\":\"access_map_served\"}","{\"level\":30,\"time\":1796137783463,\"pid\":299,\"hostname\":\"b9562d291489\",\"reqId\":\"req-kj\",\"fromCache\":true,\"coalesced\":false,\"buildDurationMs\":0,\"msg\":\"access_map_served\"}","{\"level\":30,\"time\":17961377
+{"case":"browser-cold-first","wallMs":3133,"ready":{"testId":"access-map-resident-line","text":"关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接\n\n窗口起止：2026-11-24T15:10:45.780Z ~ 2026-12-01T15:10:45.780Z\n\n快照：可关联 2／需复核 6 · 缺失 4低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。\n\nconfig a9816a471a6d503a · policy 9da2902fc0852b55600a3cf34de86df6f2213ebf0b770b233039eb22a78c"},"apiHitCount":1}
+{"case":"AME-01","i":0,"wallMs":22,"ready":"access-map-resident-line","apiHits":0,"apiUrls":[]}
+{"case":"AME-01","i":1,"wallMs":24,"ready":"access-map-resident-line","apiHits":0,"apiUrls":[]}
+{"case":"AME-01","i":2,"wallMs":17,"ready":"access-map-resident-line","apiHits":0,"apiUrls":[]}
+{"case":"AME-01","i":3,"wallMs":46,"ready":"access-map-resident-line","apiHits":0,"apiUrls":[]}
+{"case":"AME-01","i":4,"wallMs":41,"ready":"access-map-resident-line","apiHits":0,"apiUrls":[]}
+{"case":"AME-01","i":5,"wallMs":40,"ready":"access-map-resident-line","apiHits":0,"apiUrls":[]}
+{"case":"AME-07","clicked":"近 24 小时","before":"窗口起止：2026-11-24T15:10:45.780Z ~ 2026-12-01T15:10:45.780Z","after":"窗口起止：2026-11-24T15:10:45.780Z ~ 2026-12-01T15:10:45.780Z","url":"http://127.0.0.1:55176/admin/access-map?window=24h","apiHits":[],"resident":"关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接\n\n窗口起止：2026-11-24T15:10:45.780Z ~ 2026-12-01T15:10:45.780Z\n\n快照：可关联 2／需复核 6 · 缺失 4低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。\n\nconfig a9816a471a6d503a · policy 9da2902fc0852b55600a","pass":false}
+{"case":"AME-08-browser","href":"/admin/audit?view=calls&hours=24&inquiryKind=management&accessGrade=exclude_connect","landedUrl":"http://127.0.0.1:55176/admin/audit?view=calls&hours=24&inquiryKind=management&accessGrade=exclude_connect","pass":true}
+{"case":"AME-05-api-wait-ttl","i":0,"waitMs":61000}
+{"case":"AME-05-api","i":0,"wallMs":13734,"status":200,"bytes":1090348}
+{"case":"AME-05-api-wait-ttl","i":1,"waitMs":61000}
+{"case":"AME-05-api","i":1,"wallMs":6128,"status":200,"bytes":1090348}
+{"case":"AME-05-api-wait-ttl","i":2,"waitMs":61000}
+{"case":"AME-05-api","i":2,"wallMs":25315,"status":200,"bytes":1090348}
+{"case":"AME-05-api-wait-ttl","i":3,"waitMs":61000}
+{"case":"AME-05-api","i":3,"wallMs":7355,"status":200,"bytes":1090348}
+{"case":"AME-05-api-wait-ttl","i":4,"waitMs":61000}
+{"case":"AME-05-api","i":4,"wallMs":25918,"status":200,"bytes":1090348}
+{"case":"AME-05-browser-wait-ttl","i":0,"waitMs":61000}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.goto: Target page, context or browser has been closed
+    at /Users/zhangxingchen/Projects/project-lucy/docs/qa/uat/suites/access-map-enter-perf/runs/20261201-ame-r1/driver.mjs:492:16 {
+  log: []
+}
+
+Node.js v24.13.1

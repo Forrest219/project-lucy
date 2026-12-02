@@ -1,0 +1,10 @@
+{
+  "step": "UEP-07",
+  "step1": [
+    "http://127.0.0.1:55176/api/admin/governance/overview?hours=24",
+    "http://127.0.0.1:55176/api/admin/governance/agents?hours=24&limit=10&projection=rank",
+    "http://127.0.0.1:55176/api/admin/governance/tokens?hours=24"
+  ],
+  "step2": [],
+  "pass": true
+}

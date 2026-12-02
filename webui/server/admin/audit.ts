@@ -78,6 +78,7 @@ import {
 } from "../proxy/audit-classification.js";
 import {
   countPrimaryStatuses,
+  countPrimaryStatusesFromAggregates,
   readAssociationStatus,
   readAuthorizationStatus,
   readDeliveryStatus,
@@ -89,6 +90,7 @@ import {
   emptyPrimaryStatusCounts,
   type PrimaryStatus
 } from "../proxy/audit-derivation.js";
+import { notePublicEntryHeavyWork } from "../public-entry-surface.js";
 
 // Per-user lazy-rebuild debounce: GET /turns can be polled frequently (UI refresh, multiple
 // users in one window); skip re-running the full delete+reinsert rebuild if we just did it.
@@ -1931,6 +1933,8 @@ type TurnFilterQuery = {
 type TurnListResult = {
   total: number;
   entries: TurnEntry[];
+  /** REQ-0153: page-sized fact-enrich count; the route strips it before serializing (probe header only). */
+  enrichedTurnCount?: number;
   kindCounts: {
     real: number;
     unreportedQuery: number;
@@ -1942,7 +1946,7 @@ type TurnListResult = {
     reportedShare: number;
   };
   referenceLatency: {
-    windowHours: 1 | 24 | 168;
+    windowHours: 1 | 24 | 168 | 720;
     p95Ms: number;
     totalCallsInWindow: number;
     slowCallsInFilter: number;
@@ -1953,9 +1957,10 @@ function sinceIsoFromHours(hours: number): string {
   return new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
 }
 
-function parseWindowHours(raw: string | undefined): 1 | 24 | 168 {
+function parseWindowHours(raw: string | undefined): 1 | 24 | 168 | 720 {
   if (raw === "1") return 1;
   if (raw === "24") return 24;
+  if (raw === "720") return 720;
   return 168;
 }
 
@@ -2345,11 +2350,69 @@ function countSlowCallsForFilter(
   return row?.cnt ?? 0;
 }
 
-function matchesTurnIdFilter(entry: TurnEntry, raw: string): boolean {
+function matchesTurnIdFilter(entry: { id: string; inquiryNo?: number | null }, raw: string): boolean {
   if (!raw) return true;
   if (/^\d+$/.test(raw)) return entry.inquiryNo === Number(raw);
   if (raw.includes("lucy_") || raw.includes("inf_")) return entry.id === raw;
   return entry.id.toLowerCase().includes(raw.toLowerCase());
+}
+
+/**
+ * Shared list ordering: started_at DESC with a deterministic id tie-breaker.
+ * REQ-0153 review: index-backed SQL may return equal-timestamp rows in varying
+ * order across runs, which would duplicate/skip rows across offset pages.
+ */
+function compareTurnsByStartedDesc(
+  a: { startedAt: string; id: string },
+  b: { startedAt: string; id: string }
+): number {
+  if (a.startedAt < b.startedAt) return 1;
+  if (a.startedAt > b.startedAt) return -1;
+  if (a.id < b.id) return 1;
+  if (a.id > b.id) return -1;
+  return 0;
+}
+
+/** REQ-0153: p95 needs a full window duration sort per call; cache it briefly within one request burst. */
+const TURN_P95_CACHE_TTL_MS = 30_000;
+// WeakMap keyed by the db instance: a db switch (or per-test db) starts a fresh cache without a reset hook.
+const turnP95Cache = new WeakMap<Database.Database, Map<string, { value: number; at: number }>>();
+function queryP95LatencyMsCached(database: Database.Database, windowHours: 1 | 24 | 168 | 720): number {
+  let perDb = turnP95Cache.get(database);
+  if (!perDb) {
+    perDb = new Map();
+    turnP95Cache.set(database, perDb);
+  }
+  const key = String(windowHours);
+  const cached = perDb.get(key);
+  const now = Date.now();
+  if (cached && now - cached.at < TURN_P95_CACHE_TTL_MS) return cached.value;
+  const value = queryP95LatencyMs(database, windowHours);
+  perDb.set(key, { value, at: now });
+  return value;
+}
+
+/** One window scan for both the total call count and the slow-call count.
+ * totalCallsInWindow counts the default window start; slowCallsInFilter counts the
+ * request's since — merge into one scan only when the two predicates coincide. */
+function loadWindowCallCounts(
+  database: Database.Database,
+  totalSince: string,
+  slowSince: string,
+  p95Ms: number,
+  user: string | null
+): { totalCallsInWindow: number; slowCallsInFilter: number } {
+  if (p95Ms > 0 && !user && totalSince === slowSince) {
+    const row = database
+      .prepare(`SELECT COUNT(*) AS cnt, SUM(CASE WHEN duration_ms > ? THEN 1 ELSE 0 END) AS slow FROM access_log WHERE ts >= ?`)
+      .get(p95Ms, totalSince) as { cnt: number; slow: number | null };
+    return { totalCallsInWindow: row?.cnt ?? 0, slowCallsInFilter: row?.slow ?? 0 };
+  }
+  const totalCallsRow = database
+    .prepare(`SELECT COUNT(*) AS cnt FROM access_log WHERE ts >= ?`)
+    .get(totalSince) as { cnt: number };
+  const slowCallsInFilter = countSlowCallsForFilter(database, slowSince, p95Ms, user);
+  return { totalCallsInWindow: totalCallsRow?.cnt ?? 0, slowCallsInFilter };
 }
 
 const TURN_FACT_COLUMNS = `id, ts, tool, outcome, primary_status, duration_ms, tables, decision_reason, client, client_version, user_agent, reported_client, reported_client_version`;
@@ -2472,6 +2535,648 @@ function attachPresentedInquiries(database: Database.Database, entries: TurnEntr
   });
 }
 
+/**
+ * REQ-0153 probe: size of the fact-enrich set on the paginated list route.
+ * UAT AAT-02 asserts this stays page-sized (≤ limit) instead of window-wide.
+ */
+export const turnListProbe = { lastEnrichedTurnCount: null as number | null };
+
+type InferredTurnRow = {
+  inferred_turn_id: string;
+  user_id: string;
+  client: string | null;
+  session_id: string | null;
+  started_at: string;
+  ended_at: string;
+  business_call_count: number;
+  tool_summary: string;
+  source_summary: string;
+  question_summary: string | null;
+  confidence: string;
+  inquiry_no: number | null;
+};
+
+type ReportedTurnRow = {
+  turn_id: string;
+  session_id: string | null;
+  user_id: string;
+  client: string | null;
+  created_at: string;
+  question_summary: string | null;
+  question_preview: string | null;
+  question_source: string | null;
+  inquiry_no: number | null;
+};
+
+type TurnListWindow = {
+  source: "all" | "inferred" | "reported";
+  windowHours: 1 | 24 | 168 | 720;
+  p95Ms: number;
+  sinceDefault: string;
+};
+
+/** Filter-relevant view of a window turn — built without fact enrichment (REQ-0153). */
+type LightTurnCandidate = {
+  id: string;
+  source: "inferred" | "reported";
+  inquiryNo: number | null;
+  userId: string;
+  startedAt: string;
+  kind: InquiryKind;
+  questionSummary: string | null;
+  questionPreview: string | null;
+  hayTables: string;
+  haySummary: string;
+  deniedCount: number;
+  errorCount: number;
+};
+
+function loadWindowInferredRows(
+  database: Database.Database,
+  source: "all" | "inferred" | "reported",
+  windowParams: { user: string | null; since: string | null; until: string | null }
+): InferredTurnRow[] {
+  if (source === "reported") return [];
+  // REQ-0153: light columns only — evidence_json and other large columns stay off the list path.
+  return database.prepare(
+    `SELECT inferred_turn_id, user_id, client, session_id, started_at, ended_at,
+            business_call_count, tool_summary, source_summary, question_summary, confidence, inquiry_no
+     FROM inferred_turns ${[
+      windowParams.user ? "user_id = @user" : "",
+      windowParams.since ? "started_at >= @since" : "",
+      windowParams.until ? "started_at <= @until" : ""
+    ].filter(Boolean).join(" AND ").replace(/^(.+)$/, "WHERE $1")} ORDER BY started_at DESC`
+  ).all(windowParams) as InferredTurnRow[];
+}
+
+function loadWindowReportedRows(
+  database: Database.Database,
+  source: "all" | "inferred" | "reported",
+  windowParams: { user: string | null; since: string | null; until: string | null }
+): ReportedTurnRow[] {
+  if (source === "inferred") return [];
+  return database.prepare(
+    `SELECT turn_id, user_id, client, session_id, created_at, question_summary,
+            question_preview, question_source, inquiry_no
+     FROM conversation_turns ${[
+      windowParams.user ? "user_id = @user" : "",
+      windowParams.since ? "created_at >= @since" : "",
+      windowParams.until ? "created_at <= @until" : ""
+    ].filter(Boolean).join(" AND ").replace(/^(.+)$/, "WHERE $1")} ORDER BY created_at DESC`
+  ).all(windowParams) as ReportedTurnRow[];
+}
+
+/** Turn-window predicate shared by the filter aggregate subqueries (avoids serializing window ids into json_each). */
+function turnWindowSqlSubquery(
+  table: "inferred_turns" | "conversation_turns",
+  windowParams: { user: string | null; since: string | null; until: string | null },
+  idColumn: string,
+  timeColumn: string
+): string {
+  const conditions = [
+    windowParams.since ? `${timeColumn} >= @since` : "",
+    windowParams.until ? `${timeColumn} <= @until` : "",
+    windowParams.user ? `user_id = @user` : ""
+  ].filter(Boolean);
+  return `SELECT ${idColumn} FROM ${table}${conditions.length > 0 ? ` WHERE ${conditions.join(" AND ")}` : ""}`;
+}
+
+/** Distinct physical tables per window turn: access_log_sources rows + table_forbidden decision reasons. */
+function loadWindowTurnTables(
+  database: Database.Database,
+  windowParams: { user: string | null; since: string | null; until: string | null },
+  source: "all" | "inferred" | "reported"
+): Map<string, Set<string>> {
+  const tables = new Map<string, Set<string>>();
+  const add = (tid: string, tbl: string | null, dr: string | null) => {
+    const forbidden = parseTableForbiddenPhysicalTable(dr);
+    if (!tbl && !forbidden) return;
+    const set = tables.get(tid) ?? new Set<string>();
+    if (tbl) set.add(tbl);
+    if (forbidden) set.add(forbidden);
+    tables.set(tid, set);
+  };
+  const inferredHalf = source === "reported"
+    ? []
+    : (database.prepare(
+      `SELECT l.inferred_turn_id AS tid, als.physical_table AS tbl, al.decision_reason AS dr
+       FROM inferred_turn_access_logs l
+       JOIN access_log al ON al.id = l.access_log_id
+       LEFT JOIN access_log_sources als ON als.access_log_id = al.id
+       WHERE l.inferred_turn_id IN (${turnWindowSqlSubquery("inferred_turns", windowParams, "inferred_turn_id", "started_at")})`
+    ).all(windowParams) as Array<{ tid: string; tbl: string | null; dr: string | null }>);
+  const reportedHalf = source === "inferred"
+    ? []
+    : (database.prepare(
+      `SELECT al.lucy_turn_id AS tid, als.physical_table AS tbl, al.decision_reason AS dr
+       FROM access_log al
+       LEFT JOIN access_log_sources als ON als.access_log_id = al.id
+       WHERE al.lucy_turn_id IN (${turnWindowSqlSubquery("conversation_turns", windowParams, "turn_id", "created_at")})`
+    ).all(windowParams) as Array<{ tid: string; tbl: string | null; dr: string | null }>);
+  const rows = [...inferredHalf, ...reportedHalf];
+  for (const row of rows) add(row.tid, row.tbl, row.dr);
+  return tables;
+}
+
+/** Per-turn denied / error call counts for the outcome filter (SQL aggregate, no enrich). */
+function loadWindowTurnOutcomeCounts(
+  database: Database.Database,
+  windowParams: { user: string | null; since: string | null; until: string | null },
+  source: "all" | "inferred" | "reported"
+): Map<string, { denied: number; error: number }> {
+  const counts = new Map<string, { denied: number; error: number }>();
+  const add = (tid: string, outcome: string, cnt: number) => {
+    if (outcome !== "denied" && outcome !== "error") return;
+    const entry = counts.get(tid) ?? { denied: 0, error: 0 };
+    if (outcome === "denied") entry.denied += cnt;
+    else entry.error += cnt;
+    counts.set(tid, entry);
+  };
+  const inferredHalf = source === "reported"
+    ? []
+    : (database.prepare(
+      `SELECT l.inferred_turn_id AS tid, al.outcome AS outcome, COUNT(*) AS cnt
+       FROM inferred_turn_access_logs l
+       JOIN access_log al ON al.id = l.access_log_id
+       WHERE l.inferred_turn_id IN (${turnWindowSqlSubquery("inferred_turns", windowParams, "inferred_turn_id", "started_at")})
+       GROUP BY tid, outcome`
+    ).all(windowParams) as Array<{ tid: string; outcome: string; cnt: number }>);
+  const reportedHalf = source === "inferred"
+    ? []
+    : (database.prepare(
+      `SELECT al.lucy_turn_id AS tid, al.outcome AS outcome, COUNT(*) AS cnt
+       FROM access_log al
+       WHERE al.lucy_turn_id IN (${turnWindowSqlSubquery("conversation_turns", windowParams, "turn_id", "created_at")})
+       GROUP BY tid, outcome`
+    ).all(windowParams) as Array<{ tid: string; outcome: string; cnt: number }>);
+  const rows = [...inferredHalf, ...reportedHalf];
+  for (const row of rows) add(row.tid, row.outcome, row.cnt);
+  return counts;
+}
+
+/** inquiry_no serials for window turns whose stored column is still null (turnId numeric search). */
+function loadMissingInquiryNos(
+  database: Database.Database,
+  windowParams: { user: string | null; since: string | null; until: string | null }
+): Map<string, number> {
+  const rows = database.prepare(
+    `SELECT correlation_key, inquiry_no FROM inquiry_correlation_serial
+     WHERE correlation_key IN (${turnWindowSqlSubquery("inferred_turns", windowParams, "inferred_turn_id", "started_at")})
+        OR correlation_key IN (${turnWindowSqlSubquery("conversation_turns", windowParams, "turn_id", "created_at")})`
+  ).all(windowParams) as Array<{ correlation_key: string; inquiry_no: number }>;
+  return new Map(rows.map((row) => [row.correlation_key, row.inquiry_no]));
+}
+
+/**
+ * REQ-0153: build the filter/sort/count view of the whole window without fact
+ * enrichment — filter inputs come from stored turn columns plus two SQL
+ * aggregates (tables, outcome counts). Fact bundles are loaded only for the
+ * selected page in `listAuditTurnEntriesPaged`.
+ */
+function buildLightTurnCandidates(
+  database: Database.Database,
+  q: TurnFilterQuery,
+  ctx: TurnListWindow,
+  inferredRows: InferredTurnRow[],
+  reportedRows: ReportedTurnRow[]
+): LightTurnCandidate[] {
+  const tableNeedle = (q.tableSearch ?? "").trim().toLowerCase();
+  const summaryNeedle = (q.q ?? "").trim().toLowerCase();
+  const turnIdRaw = (q.turnId ?? "").trim();
+  const outcomeFilter = q.outcome === "ok" || q.outcome === "error" || q.outcome === "denied" ? q.outcome : "";
+  const needsHay = Boolean(tableNeedle || summaryNeedle);
+  const needsSerials = /^\d+$/.test(turnIdRaw);
+
+  const windowParams = {
+    user: q.user ?? null,
+    since: q.since ?? ctx.sinceDefault,
+    until: q.until ?? null
+  };
+  const tablesByTurn = needsHay ? loadWindowTurnTables(database, windowParams, ctx.source) : new Map<string, Set<string>>();
+  const outcomeCounts = outcomeFilter
+    ? loadWindowTurnOutcomeCounts(database, windowParams, ctx.source)
+    : new Map<string, { denied: number; error: number }>();
+  const serials = needsSerials ? loadMissingInquiryNos(database, windowParams) : new Map<string, number>();
+
+  const candidates: LightTurnCandidate[] = [];
+  const emptyTables = new Set<string>();
+  const buildHay = (summary: string | null, preview: string | null, userId: string, tables: Set<string>): { hayTables: string; haySummary: string } => {
+    const hayTables = [...tables].join(" ").toLowerCase();
+    const haySummary = [summary, preview, userId, [...tables].join(" ")]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    return { hayTables, haySummary };
+  };
+
+  for (const row of inferredRows) {
+    let hay = { hayTables: "", haySummary: "" };
+    if (needsHay) {
+      const storedTables = new Set<string>();
+      for (const source of JSON.parse(row.source_summary) as TurnEntry["sources"]) {
+        storedTables.add(source.physicalTable);
+      }
+      const factsTables = tablesByTurn.get(row.inferred_turn_id);
+      if (factsTables) for (const tbl of factsTables) storedTables.add(tbl);
+      // Session-visit rows display `sessionVisitSummary(client)`; approximate with the
+      // stored turn client so summary search behaves like the enriched path.
+      const summary = row.question_summary?.startsWith(SESSION_VISIT_SUMMARY_PREFIX)
+        ? sessionVisitSummary(row.client)
+        : row.question_summary;
+      hay = buildHay(summary, null, row.user_id, storedTables);
+    }
+    candidates.push({
+      id: row.inferred_turn_id,
+      source: "inferred",
+      inquiryNo: row.inquiry_no ?? serials.get(row.inferred_turn_id) ?? null,
+      userId: row.user_id,
+      startedAt: row.started_at,
+      kind: inquiryKindOfTurn({ source: "inferred", questionSummary: row.question_summary }),
+      questionSummary: row.question_summary,
+      questionPreview: null,
+      hayTables: hay.hayTables,
+      haySummary: hay.haySummary,
+      deniedCount: outcomeCounts.get(row.inferred_turn_id)?.denied ?? 0,
+      errorCount: outcomeCounts.get(row.inferred_turn_id)?.error ?? 0
+    });
+  }
+  for (const row of reportedRows) {
+    let hay = { hayTables: "", haySummary: "" };
+    if (needsHay) {
+      const tables = tablesByTurn.get(row.turn_id) ?? emptyTables;
+      const summary = row.question_summary?.startsWith(SESSION_VISIT_SUMMARY_PREFIX)
+        ? sessionVisitSummary(row.client)
+        : row.question_summary;
+      hay = buildHay(summary, row.question_preview, row.user_id, tables);
+    }
+    candidates.push({
+      id: row.turn_id,
+      source: "reported",
+      inquiryNo: row.inquiry_no ?? serials.get(row.turn_id) ?? null,
+      userId: row.user_id,
+      startedAt: row.created_at,
+      kind: inquiryKindOfTurn({ source: "reported", questionSource: row.question_source, questionSummary: row.question_summary }),
+      questionSummary: row.question_summary,
+      questionPreview: row.question_preview,
+      hayTables: hay.hayTables,
+      haySummary: hay.haySummary,
+      deniedCount: outcomeCounts.get(row.turn_id)?.denied ?? 0,
+      errorCount: outcomeCounts.get(row.turn_id)?.error ?? 0
+    });
+  }
+  return candidates;
+}
+
+/** Default open path (no search / outcome / user): SQL page cut — Spec SC-02. */
+function canUseSqlTurnPage(q: TurnFilterQuery): boolean {
+  const turnIdRaw = (q.turnId ?? "").trim();
+  const tableNeedle = (q.tableSearch ?? "").trim();
+  const summaryNeedle = (q.q ?? "").trim();
+  const outcomeFilter = q.outcome === "ok" || q.outcome === "error" || q.outcome === "denied" ? q.outcome : "";
+  const user = (q.user ?? "").trim();
+  return !turnIdRaw && !tableNeedle && !summaryNeedle && !outcomeFilter && !user;
+}
+
+function sqlSessionVisitPredicate(column: string): string {
+  // Bind @sessionVisitPrefix as `${SESSION_VISIT_SUMMARY_PREFIX}%`.
+  return `${column} LIKE @sessionVisitPrefix`;
+}
+
+function loadInferredRowsByIds(database: Database.Database, ids: string[]): InferredTurnRow[] {
+  if (ids.length === 0) return [];
+  return database
+    .prepare(
+      `SELECT inferred_turn_id, user_id, client, session_id, started_at, ended_at,
+              business_call_count, tool_summary, source_summary, question_summary, confidence, inquiry_no
+       FROM inferred_turns
+       WHERE inferred_turn_id IN (SELECT value FROM json_each(?))`
+    )
+    .all(JSON.stringify(ids)) as InferredTurnRow[];
+}
+
+function loadReportedRowsByIds(database: Database.Database, ids: string[]): ReportedTurnRow[] {
+  if (ids.length === 0) return [];
+  return database
+    .prepare(
+      `SELECT turn_id, user_id, client, session_id, created_at, question_summary,
+              question_preview, question_source, inquiry_no
+       FROM conversation_turns
+       WHERE turn_id IN (SELECT value FROM json_each(?))`
+    )
+    .all(JSON.stringify(ids)) as ReportedTurnRow[];
+}
+
+/**
+ * REQ-0153 Spec 核心流程：total／kindCounts 走聚合；当前页 id 由 SQL LIMIT／OFFSET 切出，
+ * 再只 enrich 本页。搜索／outcome／user 等仍走全窗 light 候选路径。
+ */
+function listAuditTurnEntriesPagedSql(
+  database: Database.Database,
+  q: TurnFilterQuery,
+  options: { limit?: number; offset?: number },
+  ctx: TurnListWindow
+): TurnListResult {
+  const since = q.since ?? ctx.sinceDefault;
+  const until = q.until ?? null;
+  const kindFilter = parseInquiryKindFilter(q.inquiryKind);
+  const offset = options.offset ?? 0;
+  const limit = options.limit ?? 50;
+  const bindBase: Record<string, string | number | null> = {
+    since,
+    until,
+    sessionVisitPrefix: `${SESSION_VISIT_SUMMARY_PREFIX}%`
+  };
+
+  const inferredTime = "started_at";
+  const reportedTime = "created_at";
+  const timeClause = (col: string) =>
+    [`${col} >= @since`, until ? `${col} <= @until` : ""].filter(Boolean).join(" AND ");
+
+  // kindCounts：筛选前全集口径（无 turnId／table／outcome／user 时即整窗）。
+  let real = 0;
+  let unreportedQuery = 0;
+  let sessionVisit = 0;
+  if (ctx.source !== "inferred") {
+    const row = database
+      .prepare(`SELECT COUNT(*) AS cnt FROM conversation_turns WHERE ${timeClause(reportedTime)}`)
+      .get(bindBase) as { cnt: number };
+    real = row?.cnt ?? 0;
+  }
+  if (ctx.source !== "reported") {
+    const row = database
+      .prepare(
+        `SELECT
+           SUM(CASE WHEN ${sqlSessionVisitPredicate("question_summary")} THEN 1 ELSE 0 END) AS sessionVisit,
+           SUM(CASE WHEN ${sqlSessionVisitPredicate("question_summary")} THEN 0 ELSE 1 END) AS unreportedQuery
+         FROM inferred_turns WHERE ${timeClause(inferredTime)}`
+      )
+      .get(bindBase) as { sessionVisit: number | null; unreportedQuery: number | null };
+    sessionVisit = row?.sessionVisit ?? 0;
+    unreportedQuery = row?.unreportedQuery ?? 0;
+  }
+  const kindCounts = { real, unreportedQuery, sessionVisit };
+
+  const inferredVisible =
+    ctx.source === "reported"
+      ? "0"
+      : kindFilter === "real"
+        ? "0"
+        : kindFilter === "session_visit"
+          ? `SELECT inferred_turn_id AS id, 'inferred' AS source, ${inferredTime} AS started_at
+             FROM inferred_turns
+             WHERE ${timeClause(inferredTime)} AND ${sqlSessionVisitPredicate("question_summary")}`
+          : kindFilter === "unreported_query" || kindFilter === "management"
+            ? `SELECT inferred_turn_id AS id, 'inferred' AS source, ${inferredTime} AS started_at
+               FROM inferred_turns
+               WHERE ${timeClause(inferredTime)} AND NOT (${sqlSessionVisitPredicate("question_summary")})`
+            : `SELECT inferred_turn_id AS id, 'inferred' AS source, ${inferredTime} AS started_at
+               FROM inferred_turns
+               WHERE ${timeClause(inferredTime)}`;
+
+  const reportedVisible =
+    ctx.source === "inferred"
+      ? "0"
+      : kindFilter === "unreported_query" || kindFilter === "session_visit"
+        ? "0"
+        : `SELECT turn_id AS id, 'reported' AS source, ${reportedTime} AS started_at
+           FROM conversation_turns
+           WHERE ${timeClause(reportedTime)}`;
+
+  const unionParts = [inferredVisible, reportedVisible].filter((part) => part !== "0");
+  if (unionParts.length === 0) {
+    turnListProbe.lastEnrichedTurnCount = 0;
+    const callCounts = loadWindowCallCounts(database, ctx.sinceDefault, since, ctx.p95Ms, null);
+    return {
+      total: 0,
+      entries: [],
+      enrichedTurnCount: 0,
+      kindCounts,
+      summary: { reportedCount: 0, inferredCount: 0, reportedShare: 0 },
+      referenceLatency: {
+        windowHours: ctx.windowHours,
+        p95Ms: ctx.p95Ms,
+        totalCallsInWindow: callCounts.totalCallsInWindow,
+        slowCallsInFilter: callCounts.slowCallsInFilter
+      }
+    };
+  }
+
+  const unionSql = unionParts.join(" UNION ALL ");
+  const totalRow = database.prepare(`SELECT COUNT(*) AS cnt FROM (${unionSql})`).get(bindBase) as { cnt: number };
+  const total = totalRow?.cnt ?? 0;
+
+  const pageRows = database
+    .prepare(
+      `SELECT id, source, started_at AS startedAt FROM (${unionSql})
+       ORDER BY started_at DESC, id DESC
+       LIMIT @limit OFFSET @offset`
+    )
+    .all({ ...bindBase, limit, offset }) as Array<{ id: string; source: "inferred" | "reported"; startedAt: string }>;
+
+  turnListProbe.lastEnrichedTurnCount = pageRows.length;
+  const inferredIds = pageRows.filter((row) => row.source === "inferred").map((row) => row.id);
+  const reportedIds = pageRows.filter((row) => row.source === "reported").map((row) => row.id);
+  const inferredRows = loadInferredRowsByIds(database, inferredIds);
+  const reportedRows = loadReportedRowsByIds(database, reportedIds);
+  const inferredRowById = new Map(inferredRows.map((row) => [row.inferred_turn_id, row]));
+  const reportedRowById = new Map(reportedRows.map((row) => [row.turn_id, row]));
+  const bundle = loadTurnFactBundle(database, inferredIds, reportedIds);
+
+  const built: TurnEntry[] = [];
+  for (const page of pageRows) {
+    if (page.source === "inferred") {
+      const row = inferredRowById.get(page.id);
+      if (!row) continue;
+      built.push(inferredTurnEntryFromRow(database, row, bundle.inferred.get(page.id) ?? [], ctx.p95Ms));
+    } else {
+      const row = reportedRowById.get(page.id);
+      if (!row) continue;
+      built.push(reportedTurnEntryFromRow(database, row, bundle.reportedByTurn.get(page.id) ?? [], bundle.sources, ctx.p95Ms));
+    }
+  }
+  const entries = attachPresentedInquiries(database, built);
+
+  // summary.reportedCount / inferredCount = 筛选可见全集（非本页）。
+  let visibleReported = 0;
+  let visibleInferred = 0;
+  if (kindFilter === "all" || kindFilter === "management" || kindFilter === "real") {
+    visibleReported = real;
+  }
+  if (kindFilter === "all") {
+    visibleInferred = unreportedQuery + sessionVisit;
+  } else if (kindFilter === "management" || kindFilter === "unreported_query") {
+    visibleInferred = unreportedQuery;
+  } else if (kindFilter === "session_visit") {
+    visibleInferred = sessionVisit;
+  }
+  const reportedShare = total > 0 ? visibleReported / total : 0;
+  const callCounts = loadWindowCallCounts(database, ctx.sinceDefault, since, ctx.p95Ms, null);
+
+  return {
+    total,
+    entries,
+    enrichedTurnCount: pageRows.length,
+    kindCounts,
+    summary: {
+      reportedCount: visibleReported,
+      inferredCount: visibleInferred,
+      reportedShare
+    },
+    referenceLatency: {
+      windowHours: ctx.windowHours,
+      p95Ms: ctx.p95Ms,
+      totalCallsInWindow: callCounts.totalCallsInWindow,
+      slowCallsInFilter: callCounts.slowCallsInFilter
+    }
+  };
+}
+
+async function listAuditTurnEntriesPaged(
+  database: Database.Database,
+  q: TurnFilterQuery,
+  options: { limit?: number; offset?: number },
+  ctx: TurnListWindow
+): Promise<TurnListResult> {
+  if (canUseSqlTurnPage(q)) {
+    return listAuditTurnEntriesPagedSql(database, q, options, ctx);
+  }
+
+  const turnIdRaw = (q.turnId ?? "").trim();
+  const tableNeedle = (q.tableSearch ?? "").trim().toLowerCase();
+  const summaryNeedle = (q.q ?? "").trim().toLowerCase();
+  const outcomeFilter = q.outcome === "ok" || q.outcome === "error" || q.outcome === "denied" ? q.outcome : "";
+  const windowParams = {
+    user: q.user ?? null,
+    since: q.since ?? ctx.sinceDefault,
+    until: q.until ?? null
+  };
+  const inferredRows = loadWindowInferredRows(database, ctx.source, windowParams);
+  const reportedRows = loadWindowReportedRows(database, ctx.source, windowParams);
+
+  const candidates = buildLightTurnCandidates(database, q, ctx, inferredRows, reportedRows);
+  candidates.sort(compareTurnsByStartedDesc);
+
+  const filtered = candidates.filter((candidate) => {
+    if (!matchesTurnIdFilter(candidate, turnIdRaw)) return false;
+    if (tableNeedle && !candidate.hayTables.includes(tableNeedle)) return false;
+    if (summaryNeedle && !candidate.haySummary.includes(summaryNeedle)) return false;
+    if (outcomeFilter === "ok") {
+      if (candidate.deniedCount > 0 || candidate.errorCount > 0) return false;
+    } else if (outcomeFilter === "denied") {
+      if (candidate.deniedCount <= 0) return false;
+    } else if (outcomeFilter === "error") {
+      if (candidate.errorCount <= 0) return false;
+    }
+    return true;
+  });
+
+  const kindCounts = { real: 0, unreportedQuery: 0, sessionVisit: 0 };
+  for (const candidate of filtered) {
+    if (candidate.kind === "real") kindCounts.real += 1;
+    else if (candidate.kind === "unreported_query") kindCounts.unreportedQuery += 1;
+    else if (candidate.kind === "session_visit") kindCounts.sessionVisit += 1;
+  }
+  const kindFilter = parseInquiryKindFilter(q.inquiryKind);
+  const visible = filtered.filter((candidate) => inquiryKindMatches(candidate.kind, kindFilter));
+  const total = visible.length;
+  const reportedCount = visible.filter((candidate) => candidate.source === "reported").length;
+  const inferredCount = visible.filter((candidate) => candidate.source === "inferred").length;
+  const reportedShare = total > 0 ? reportedCount / total : 0;
+  const callCounts = loadWindowCallCounts(database, ctx.sinceDefault, q.since ?? ctx.sinceDefault, ctx.p95Ms, q.user ?? null);
+
+  const offset = options.offset ?? 0;
+  const limit = options.limit ?? 50;
+  const paged = visible.slice(offset, offset + limit);
+  turnListProbe.lastEnrichedTurnCount = paged.length;
+
+  // REQ-0153: fact bundles and enrichment only for the current page ids.
+  const bundle = loadTurnFactBundle(
+    database,
+    paged.filter((candidate) => candidate.source === "inferred").map((candidate) => candidate.id),
+    paged.filter((candidate) => candidate.source === "reported").map((candidate) => candidate.id)
+  );
+  const inferredRowById = new Map(inferredRows.map((row) => [row.inferred_turn_id, row]));
+  const reportedRowById = new Map(reportedRows.map((row) => [row.turn_id, row]));
+  const built: TurnEntry[] = [];
+  for (const candidate of paged) {
+    if (candidate.source === "inferred") {
+      const row = inferredRowById.get(candidate.id);
+      if (!row) continue;
+      built.push(inferredTurnEntryFromRow(database, row, bundle.inferred.get(candidate.id) ?? [], ctx.p95Ms));
+    } else {
+      const row = reportedRowById.get(candidate.id);
+      if (!row) continue;
+      built.push(reportedTurnEntryFromRow(database, row, bundle.reportedByTurn.get(candidate.id) ?? [], bundle.sources, ctx.p95Ms));
+    }
+  }
+  const entries = attachPresentedInquiries(database, built);
+
+  return {
+    total,
+    entries,
+    enrichedTurnCount: paged.length,
+    kindCounts,
+    summary: {
+      reportedCount,
+      inferredCount,
+      reportedShare
+    },
+    referenceLatency: {
+      windowHours: ctx.windowHours,
+      p95Ms: ctx.p95Ms,
+      totalCallsInWindow: callCounts.totalCallsInWindow,
+      slowCallsInFilter: callCounts.slowCallsInFilter
+    }
+  };
+}
+
+function inferredTurnEntryFromRow(database: Database.Database, row: InferredTurnRow, facts: AccessFact[], p95Ms: number): TurnEntry {
+  return enrichTurnEntry(database, {
+    id: row.inferred_turn_id,
+    source: "inferred",
+    inquiryNo: row.inquiry_no ?? undefined,
+    userId: row.user_id,
+    client: row.client ?? undefined,
+    sessionId: row.session_id ?? undefined,
+    startedAt: row.started_at,
+    endedAt: row.ended_at,
+    businessCallCount: row.business_call_count,
+    linkedCallCount: 0,
+    questionSummary: row.question_summary ?? undefined,
+    confidence: row.confidence,
+    tools: JSON.parse(row.tool_summary) as string[],
+    sources: JSON.parse(row.source_summary) as TurnEntry["sources"]
+  }, p95Ms, facts);
+}
+
+function reportedTurnEntryFromRow(
+  database: Database.Database,
+  row: ReportedTurnRow,
+  facts: AccessFact[],
+  sources: Map<number, TurnEntry["sources"]>,
+  p95Ms: number
+): TurnEntry {
+  const accessLogIds = facts.map((fact) => fact.id);
+  return enrichTurnEntry(database, {
+    id: row.turn_id,
+    source: "reported",
+    inquiryNo: row.inquiry_no ?? undefined,
+    questionSource: row.question_source ?? undefined,
+    userId: row.user_id,
+    client: row.client ?? undefined,
+    sessionId: row.session_id ?? undefined,
+    startedAt: row.created_at,
+    endedAt: facts.length > 0 ? facts[facts.length - 1].ts : row.created_at,
+    businessCallCount: facts.length,
+    linkedCallCount: facts.length,
+    questionSummary: row.question_summary ?? undefined,
+    questionPreview: row.question_preview ?? undefined,
+    confidence: "high",
+    tools: [...new Set(facts.map((fact) => fact.tool))],
+    sources: sourcesForLogIds(accessLogIds, sources)
+  }, p95Ms, facts);
+}
+
 async function listAuditTurnEntries(
   database: Database.Database,
   q: TurnFilterQuery,
@@ -2479,11 +3184,7 @@ async function listAuditTurnEntries(
 ): Promise<TurnListResult> {
   const source = q.source === "inferred" || q.source === "reported" ? q.source : "all";
   const windowHours = parseWindowHours(q.hours);
-  const turnIdRaw = (q.turnId ?? "").trim();
-  const tableNeedle = (q.tableSearch ?? "").trim().toLowerCase();
-  const summaryNeedle = (q.q ?? "").trim().toLowerCase();
-  const outcomeFilter = q.outcome === "ok" || q.outcome === "error" || q.outcome === "denied" ? q.outcome : "";
-  const p95Ms = queryP95LatencyMs(database, windowHours);
+  const p95Ms = queryP95LatencyMsCached(database, windowHours);
   const sinceDefault = sinceIsoFromHours(windowHours);
   ensureInquirySerialSchema(database);
   ensureBackfillBeforeAllocate(database);
@@ -2498,97 +3199,43 @@ async function listAuditTurnEntries(
     }
   }
 
-  const built: TurnEntry[] = [];
+  const ctx: TurnListWindow = { source, windowHours, p95Ms, sinceDefault };
+  if (options.paginate) {
+    return listAuditTurnEntriesPaged(database, q, options, ctx);
+  }
+  return listAuditTurnEntriesFull(database, q, ctx);
+}
+
+async function listAuditTurnEntriesFull(
+  database: Database.Database,
+  q: TurnFilterQuery,
+  ctx: TurnListWindow
+): Promise<TurnListResult> {
+  const turnIdRaw = (q.turnId ?? "").trim();
+  const tableNeedle = (q.tableSearch ?? "").trim().toLowerCase();
+  const summaryNeedle = (q.q ?? "").trim().toLowerCase();
+  const outcomeFilter = q.outcome === "ok" || q.outcome === "error" || q.outcome === "denied" ? q.outcome : "";
   const windowParams = {
     user: q.user ?? null,
-    since: q.since ?? sinceDefault,
+    since: q.since ?? ctx.sinceDefault,
     until: q.until ?? null
   };
-  const inferredRows = source === "reported" ? [] : database.prepare(
-    `SELECT * FROM inferred_turns ${[
-      windowParams.user ? "user_id = @user" : "",
-      windowParams.since ? "started_at >= @since" : "",
-      windowParams.until ? "started_at <= @until" : ""
-    ].filter(Boolean).join(" AND ").replace(/^(.+)$/, "WHERE $1")} ORDER BY started_at DESC`
-  ).all(windowParams) as Array<{
-    inferred_turn_id: string;
-    user_id: string;
-    client: string | null;
-    session_id: string | null;
-    started_at: string;
-    ended_at: string;
-    business_call_count: number;
-    tool_summary: string;
-    source_summary: string;
-    question_summary: string | null;
-    confidence: string;
-    inquiry_no: number | null;
-  }>;
-  const reportedRows = source === "inferred" ? [] : database.prepare(
-    `SELECT * FROM conversation_turns ${[
-      windowParams.user ? "user_id = @user" : "",
-      windowParams.since ? "created_at >= @since" : "",
-      windowParams.until ? "created_at <= @until" : ""
-    ].filter(Boolean).join(" AND ").replace(/^(.+)$/, "WHERE $1")} ORDER BY created_at DESC`
-  ).all(windowParams) as Array<{
-    turn_id: string;
-    session_id: string | null;
-    user_id: string;
-    client: string | null;
-    created_at: string;
-    question_summary: string | null;
-    question_preview: string | null;
-    question_source: string | null;
-    inquiry_no: number | null;
-  }>;
+  const inferredRows = loadWindowInferredRows(database, ctx.source, windowParams);
+  const reportedRows = loadWindowReportedRows(database, ctx.source, windowParams);
   const bundle = loadTurnFactBundle(
     database,
     inferredRows.map((row) => row.inferred_turn_id),
     reportedRows.map((row) => row.turn_id)
   );
+  const built: TurnEntry[] = [];
   for (const row of inferredRows) {
-    const facts = bundle.inferred.get(row.inferred_turn_id) ?? [];
-    built.push(enrichTurnEntry(database, {
-      id: row.inferred_turn_id,
-      source: "inferred",
-      inquiryNo: row.inquiry_no ?? undefined,
-      userId: row.user_id,
-      client: row.client ?? undefined,
-      sessionId: row.session_id ?? undefined,
-      startedAt: row.started_at,
-      endedAt: row.ended_at,
-      businessCallCount: row.business_call_count,
-      linkedCallCount: 0,
-      questionSummary: row.question_summary ?? undefined,
-      confidence: row.confidence,
-      tools: JSON.parse(row.tool_summary) as string[],
-      sources: JSON.parse(row.source_summary) as TurnEntry["sources"]
-    }, p95Ms, facts));
+    built.push(inferredTurnEntryFromRow(database, row, bundle.inferred.get(row.inferred_turn_id) ?? [], ctx.p95Ms));
   }
   for (const row of reportedRows) {
-    const facts = bundle.reportedByTurn.get(row.turn_id) ?? [];
-    const accessLogIds = facts.map((fact) => fact.id);
-    built.push(enrichTurnEntry(database, {
-      id: row.turn_id,
-      source: "reported",
-      inquiryNo: row.inquiry_no ?? undefined,
-      questionSource: row.question_source ?? undefined,
-      userId: row.user_id,
-      client: row.client ?? undefined,
-      sessionId: row.session_id ?? undefined,
-      startedAt: row.created_at,
-      endedAt: facts.length > 0 ? facts[facts.length - 1].ts : row.created_at,
-      businessCallCount: facts.length,
-      linkedCallCount: facts.length,
-      questionSummary: row.question_summary ?? undefined,
-      questionPreview: row.question_preview ?? undefined,
-      confidence: "high",
-      tools: [...new Set(facts.map((fact) => fact.tool))],
-      sources: sourcesForLogIds(accessLogIds, bundle.sources)
-    }, p95Ms, facts));
+    built.push(reportedTurnEntryFromRow(database, row, bundle.reportedByTurn.get(row.turn_id) ?? [], bundle.sources, ctx.p95Ms));
   }
   const entries = attachPresentedInquiries(database, built);
-  entries.sort((a, b) => (a.startedAt < b.startedAt ? 1 : a.startedAt > b.startedAt ? -1 : 0));
+  entries.sort(compareTurnsByStartedDesc);
 
   const filtered = entries.filter((entry) => {
     if (!matchesTurnIdFilter(entry, turnIdRaw)) return false;
@@ -2627,17 +3274,11 @@ async function listAuditTurnEntries(
   const reportedCount = visible.filter((entry) => entry.source === "reported").length;
   const inferredCount = visible.filter((entry) => entry.source === "inferred").length;
   const reportedShare = total > 0 ? reportedCount / total : 0;
-  const slowCallsInFilter = countSlowCallsForFilter(database, q.since ?? sinceDefault, p95Ms, q.user ?? null);
-  const totalCallsRow = database
-    .prepare(`SELECT COUNT(*) AS cnt FROM access_log WHERE ts >= ?`)
-    .get(sinceDefault) as { cnt: number };
-  const offset = options.offset ?? 0;
-  const limit = options.limit ?? visible.length;
-  const paged = options.paginate ? visible.slice(offset, offset + limit) : visible;
+  const callCounts = loadWindowCallCounts(database, ctx.sinceDefault, q.since ?? ctx.sinceDefault, ctx.p95Ms, q.user ?? null);
 
   return {
     total,
-    entries: paged,
+    entries: visible,
     kindCounts,
     summary: {
       reportedCount,
@@ -2645,10 +3286,10 @@ async function listAuditTurnEntries(
       reportedShare
     },
     referenceLatency: {
-      windowHours,
-      p95Ms,
-      totalCallsInWindow: totalCallsRow?.cnt ?? 0,
-      slowCallsInFilter
+      windowHours: ctx.windowHours,
+      p95Ms: ctx.p95Ms,
+      totalCallsInWindow: callCounts.totalCallsInWindow,
+      slowCallsInFilter: callCounts.slowCallsInFilter
     }
   };
 }
@@ -2843,6 +3484,167 @@ const TURN_FIELD_METADATA: Record<(typeof TURN_CSV_HEADERS)[number], Omit<CsvFie
 
 function turnSourceLabel(source: TurnEntry["source"]): string {
   return source === "reported" ? "用户原始问询" : "系统推断问询";
+}
+
+/** REQ-0127 A1 — v1 `export-pack` must not be read as A1 formal evidence. */
+/** REQ-0127 A1：v1 包不得作正式审计验收（SC-A1-06）。保留既有 completeness.complete 语义供非 A1 消费者。 */
+export const V1_EXPORT_PACK_A1_LEGACY = {
+  legacyExport: true as const,
+  a1FormalComplete: false as const
+};
+
+/** REQ-0127 A1 — turns for v2 pack: only turns tied to selected calls (not turn-ts-only window). */
+export async function buildTurnCsvForPackExport(
+  database: Database.Database,
+  selectedAccessLogIds: readonly number[]
+): Promise<{ csv: string; rowCount: number }> {
+  const headerOnly = () => {
+    const header = TURN_CSV_HEADERS.join(",");
+    return { csv: `${header}\n`, rowCount: 0 };
+  };
+  if (selectedAccessLogIds.length === 0) return headerOnly();
+
+  const rawCallRows = rowsByJsonEach<QueryRow>(
+    database,
+    `SELECT * FROM access_log WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id ASC`,
+    [...selectedAccessLogIds]
+  );
+  const selectedSet = new Set(selectedAccessLogIds);
+  const turnIds = new Set<string>();
+  for (const row of rawCallRows) {
+    if (row.lucy_turn_id) turnIds.add(row.lucy_turn_id);
+    const record = row as QueryRow & { effective_turn_id?: string | null; original_turn_id?: string | null };
+    if (record.effective_turn_id) turnIds.add(record.effective_turn_id);
+    if (record.original_turn_id) turnIds.add(record.original_turn_id);
+  }
+  try {
+    const links = rowsByJsonEach<{ inferred_turn_id: string }>(
+      database,
+      `SELECT DISTINCT inferred_turn_id FROM inferred_turn_access_logs
+       WHERE access_log_id IN (SELECT value FROM json_each(?))`,
+      [...selectedAccessLogIds]
+    );
+    for (const link of links) {
+      if (link.inferred_turn_id) turnIds.add(link.inferred_turn_id);
+    }
+  } catch {
+    // inferred join table optional on minimal audit fixtures
+  }
+  if (turnIds.size === 0) return headerOnly();
+
+  const turnIdList = [...turnIds];
+  ensureInquirySerialSchema(database);
+
+  let inferredRows: Array<{
+    inferred_turn_id: string;
+    user_id: string;
+    client: string | null;
+    session_id: string | null;
+    started_at: string;
+    ended_at: string;
+    business_call_count: number;
+    tool_summary: string;
+    source_summary: string;
+    question_summary: string | null;
+    confidence: string;
+    inquiry_no: number | null;
+  }> = [];
+  let reportedRows: Array<{
+    turn_id: string;
+    session_id: string | null;
+    user_id: string;
+    client: string | null;
+    created_at: string;
+    question_summary: string | null;
+    question_preview: string | null;
+    question_source: string | null;
+    inquiry_no: number | null;
+  }> = [];
+  try {
+    inferredRows = database
+      .prepare(`SELECT * FROM inferred_turns WHERE inferred_turn_id IN (SELECT value FROM json_each(?)) ORDER BY started_at ASC`)
+      .all(JSON.stringify(turnIdList)) as typeof inferredRows;
+  } catch {
+    inferredRows = [];
+  }
+  try {
+    reportedRows = database
+      .prepare(`SELECT * FROM conversation_turns WHERE turn_id IN (SELECT value FROM json_each(?)) ORDER BY created_at ASC`)
+      .all(JSON.stringify(turnIdList)) as typeof reportedRows;
+  } catch {
+    reportedRows = [];
+  }
+
+  const bundle = loadTurnFactBundle(
+    database,
+    inferredRows.map((r) => r.inferred_turn_id),
+    reportedRows.map((r) => r.turn_id)
+  );
+  const filterFacts = (facts: AccessFact[]) => facts.filter((f) => selectedSet.has(f.id));
+  const built: TurnEntry[] = [];
+
+  for (const row of inferredRows) {
+    const facts = filterFacts(bundle.inferred.get(row.inferred_turn_id) ?? []);
+    if (facts.length === 0) continue;
+    built.push(
+      enrichTurnEntry(
+        database,
+        {
+          id: row.inferred_turn_id,
+          source: "inferred",
+          inquiryNo: row.inquiry_no ?? undefined,
+          userId: row.user_id,
+          client: row.client ?? undefined,
+          sessionId: row.session_id ?? undefined,
+          startedAt: row.started_at,
+          endedAt: row.ended_at,
+          businessCallCount: row.business_call_count,
+          linkedCallCount: 0,
+          questionSummary: row.question_summary ?? undefined,
+          confidence: row.confidence,
+          tools: JSON.parse(row.tool_summary) as string[],
+          sources: JSON.parse(row.source_summary) as TurnEntry["sources"]
+        },
+        0,
+        facts
+      )
+    );
+  }
+  for (const row of reportedRows) {
+    const facts = filterFacts(bundle.reportedByTurn.get(row.turn_id) ?? []);
+    if (facts.length === 0) continue;
+    const accessLogIds = facts.map((fact) => fact.id);
+    built.push(
+      enrichTurnEntry(
+        database,
+        {
+          id: row.turn_id,
+          source: "reported",
+          inquiryNo: row.inquiry_no ?? undefined,
+          questionSource: row.question_source ?? undefined,
+          userId: row.user_id,
+          client: row.client ?? undefined,
+          sessionId: row.session_id ?? undefined,
+          startedAt: row.created_at,
+          endedAt: facts.length > 0 ? facts[facts.length - 1].ts : row.created_at,
+          businessCallCount: facts.length,
+          linkedCallCount: facts.length,
+          questionSummary: row.question_summary ?? undefined,
+          questionPreview: row.question_preview ?? undefined,
+          confidence: "high",
+          tools: [...new Set(facts.map((fact) => fact.tool))],
+          sources: sourcesForLogIds(accessLogIds, bundle.sources)
+        },
+        0,
+        facts
+      )
+    );
+  }
+
+  if (built.length === 0) return headerOnly();
+  const entries = attachPresentedInquiries(database, built);
+  entries.sort((a, b) => (a.startedAt < b.startedAt ? -1 : a.startedAt > b.startedAt ? 1 : 0));
+  return { csv: renderTurnCsv(entries), rowCount: entries.length };
 }
 
 export function renderTurnCsv(rows: TurnEntry[]): string {
@@ -3127,45 +3929,73 @@ function buildAuditCsvFieldMetadataV2(kind: "calls" | "turns", generatedAt = new
  * an auth failure is never re-labelled as a tool call and never enters
  * access_log. `auth_failure_log.csv` in the evidence pack stays its own file.
  */
+function buildAuthFailureWhere(q: {
+  since?: string;
+  until?: string;
+  user?: string;
+  clientIp?: string;
+}): { where: string; params: Array<string | number> } {
+  const conditions: string[] = [];
+  const params: Array<string | number> = [];
+  if (q.since) {
+    conditions.push("ts >= ?");
+    params.push(q.since);
+  }
+  if (q.until) {
+    conditions.push("ts <= ?");
+    params.push(q.until);
+  }
+  if (q.user) {
+    conditions.push("user_id = ?");
+    params.push(q.user);
+  }
+  if (q.clientIp) {
+    conditions.push("IFNULL(client_ip, '') LIKE ?");
+    params.push(`%${q.clientIp}%`);
+  }
+  return {
+    where: conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "",
+    params
+  };
+}
+
+export function countAuthFailures(
+  database: Awaited<ReturnType<typeof getAuditDb>>,
+  q: { since?: string; until?: string; user?: string; clientIp?: string }
+): number {
+  const { where, params } = buildAuthFailureWhere(q);
+  const row = database.prepare(`SELECT COUNT(*) AS cnt FROM auth_failure_log ${where}`).get(...params) as {
+    cnt: number;
+  };
+  return row?.cnt ?? 0;
+}
+
 export function queryAuthFailures(
-database: Awaited<ReturnType<typeof getAuditDb>>,
-q: { since?: string; until?: string; user?: string; clientIp?: string },
-limit = 50
+  database: Awaited<ReturnType<typeof getAuditDb>>,
+  q: { since?: string; until?: string; user?: string; clientIp?: string },
+  limit = 50,
+  offset = 0
 ): Array<{
-id: number;
-ts: string;
-reason: string;
-client_ip: string | null;
-user_agent: string | null;
-token_hash_prefix: string | null;
-user_id: string | null;
-token_label: string | null;
-request_id: string | null;
+  id: number;
+  ts: string;
+  reason: string;
+  client_ip: string | null;
+  user_agent: string | null;
+  token_hash_prefix: string | null;
+  user_id: string | null;
+  token_label: string | null;
+  request_id: string | null;
 }> {
-const conditions: string[] = [];
-const params: Array<string | number> = [];
-if (q.since) {
-  conditions.push("ts >= ?");
-  params.push(q.since);
-}
-if (q.until) {
-  conditions.push("ts <= ?");
-  params.push(q.until);
-}
-if (q.user) {
-  conditions.push("user_id = ?");
-  params.push(q.user);
-}
-if (q.clientIp) {
-  conditions.push("IFNULL(client_ip, '') LIKE ?");
-  params.push(`%${q.clientIp}%`);
-}
-const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
-const suffix = limit > 0 ? " LIMIT ?" : "";
-const sql = `SELECT id, ts, reason, client_ip, user_agent, token_hash_prefix, user_id, token_label, request_id
+  const { where, params } = buildAuthFailureWhere(q);
+  const sqlParams = [...params];
+  let suffix = "";
+  if (limit > 0) {
+    suffix = " LIMIT ? OFFSET ?";
+    sqlParams.push(limit, Math.max(0, offset));
+  }
+  const sql = `SELECT id, ts, reason, client_ip, user_agent, token_hash_prefix, user_id, token_label, request_id
      FROM auth_failure_log ${where} ORDER BY ts DESC, id DESC${suffix}`;
-if (limit > 0) params.push(limit);
-return database.prepare(sql).all(...params) as never;
+  return database.prepare(sql).all(...sqlParams) as never;
 }
 
 /**
@@ -3241,6 +4071,8 @@ function runAuditExportHeavy<T>(
   run: () => Promise<T>,
   options: { deadlineMs?: number } = {}
 ): Promise<T> {
+  // P1-84 SC-07：公开快路径若触发重审计扫描，计数即非 0（无白名单例外）。
+  notePublicEntryHeavyWork("heavyAuditScans");
   return withHeavyWorkPermit({
     class: "audit_export",
     identity: trustedActorFromRequest(request).actorId,
@@ -3248,6 +4080,19 @@ function runAuditExportHeavy<T>(
     revalidate: () => revalidateHeavyExportRequest(request),
     run
   });
+}
+
+/**
+ * REQ-0127 UAT-AEC-02：仅实验室档（`LUCY_WEBUI_TEST_PROFILE=1`）接受
+ * `x-lucy-uat-projection-lag`，把 complete 导出打成未追平。生产默认忽略该头。
+ */
+export function forcedUatProjectionLag(headers: { [key: string]: string | string[] | undefined }): number {
+  if (process.env.LUCY_WEBUI_TEST_PROFILE !== "1") return 0;
+  const raw = headers["x-lucy-uat-projection-lag"];
+  const text = Array.isArray(raw) ? raw[0] : raw;
+  const n = Number(text);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.min(Math.floor(n), 60);
 }
 
 export function registerAuditRoutes(app: FastifyInstance) {
@@ -3681,6 +4526,8 @@ export function registerAuditRoutes(app: FastifyInstance) {
       includeAuthFailures?: string;
     };
   }>("/api/admin/audit", async (request) => {
+    // P1-84 SC-07：列表读含全表扫描（scale 下单同步段秒级），同样属重审计扫描。
+    notePublicEntryHeavyWork("heavyAuditScans");
     const q = request.query;
     const limit = Math.min(parseInt(q.limit ?? "50", 10) || 50, 500);
     const offset = parseInt(q.offset ?? "0", 10) || 0;
@@ -3714,14 +4561,17 @@ export function registerAuditRoutes(app: FastifyInstance) {
     // ─── B27 / E-12：八桶主状态汇总 ────────────────────────────────────────
     //
     // 旧汇总只有 3 桶（ok / denied / error），`budget_stop` 被**完全丢弃**（F01
-    // 根因）。这里按**同一筛选**（baseWhere）统计八桶，与列表 / CSV / v2 导出
-    // **同源同函数**（`countPrimaryStatuses`）。
-    //
-    // 历史行的 `primary_status` 为 NULL → 归 `unknown` 桶（不重解释历史数据）。
-    const primaryStatusRows = database
-      .prepare(`SELECT primary_status, outcome FROM access_log ${baseWhere}`)
-      .all(params) as Array<{ primary_status: string | null; outcome: string | null }>;
-    const primaryStatusCounts = countPrimaryStatuses(primaryStatusRows);
+    // 根因）。这里按**同一筛选**（baseWhere）统计八桶；规模档下用 SQL GROUP BY
+    // 聚合，再经 `countPrimaryStatusesFromAggregates`（与逐行 `readPrimaryStatus`
+    // 同口径：非法／NULL → unknown）。禁止再把整窗 status 行列进 Node。
+    const primaryStatusGroups = database
+      .prepare(
+        `SELECT primary_status, outcome, COUNT(*) AS cnt
+         FROM access_log ${baseWhere}
+         GROUP BY primary_status, outcome`
+      )
+      .all(params) as Array<{ primary_status: string | null; outcome: string | null; cnt: number }>;
+    const primaryStatusCounts = countPrimaryStatusesFromAggregates(primaryStatusGroups);
 
     const entries = rows.map((row) => {
       const shown = presentStoredClient(row);
@@ -3806,10 +4656,9 @@ export function registerAuditRoutes(app: FastifyInstance) {
 
     // SC-21 — auth failures join the same time filter as a separate event
     // type. They stay in auth_failure_log and are never turned into a call.
+    // Page with SQL LIMIT/OFFSET; count with COUNT(*) — never load the full log.
     const authFailureEntries = includeAuthFailures
-      ? queryAuthFailures(database, q, limit + offset)
-        .slice(offset, offset + limit)
-        .map((row) => ({
+      ? queryAuthFailures(database, q, limit, offset).map((row) => ({
           id: row.id,
           eventType: "auth_failure" as const,
           ts: row.ts,
@@ -3822,9 +4671,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
           requestId: row.request_id ?? undefined
         }))
       : [];
-    const authFailureCount = includeAuthFailures
-      ? queryAuthFailures(database, q, 0).length
-      : 0;
+    const authFailureCount = includeAuthFailures ? countAuthFailures(database, q) : 0;
     const merged = [...entries, ...authFailureEntries].sort((a, b) =>
       a.ts === b.ts ? 0 : a.ts < b.ts ? 1 : -1
     );
@@ -4141,6 +4988,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
     const projection = await auditProjectionStatus(database);
     const manifest = {
       schemaVersion: "audit-export-manifest/v1",
+      ...V1_EXPORT_PACK_A1_LEGACY,
       generatedAt: new Date().toISOString(),
       timezone: "UTC",
       appVersion: resolveLucyVersion(),
@@ -4209,16 +5057,23 @@ export function registerAuditRoutes(app: FastifyInstance) {
       limit?: string;
       offset?: string;
     };
-  }>("/api/admin/audit/turns", async (request) => {
+  }>("/api/admin/audit/turns", async (request, reply) => {
     const q = request.query;
     const limit = Math.min(parseInt(q.limit ?? "50", 10) || 50, 500);
     const offset = parseInt(q.offset ?? "0", 10) || 0;
 
     const database = await getAuditDb();
-    const result = await listAuditTurnEntries(database, q, { limit, offset, paginate: true });
+    const { enrichedTurnCount, ...result } = await listAuditTurnEntries(database, q, { limit, offset, paginate: true });
     // 审计同步延迟（投影落后账本的程度）。顶部元条在问询页签也要显示它，
     // 否则两个页签的「同步延迟」口径会不一致。
     const projection = await auditProjectionStatus(database);
+
+    // REQ-0153 AAT-02：实验室档把本次列表请求的事实 enrich 集合大小按请求透出，
+    // 供外部 UAT 脚本断言「只 enrich 当前页」；生产默认不带该头。
+    // 值来自本次请求的返回对象（enrichedTurnCount），不读跨请求共享的全局探针。
+    if (process.env.LUCY_AUDIT_LIST_PROBE_HEADERS === "1" && enrichedTurnCount != null) {
+      reply.header("X-Lucy-Audit-Enriched-Turns", String(enrichedTurnCount));
+    }
 
     return {
       ok: true,
@@ -4289,7 +5144,8 @@ export function registerAuditRoutes(app: FastifyInstance) {
       reply.code(404);
       return { ok: false, error: "not found" };
     }
-    const p95Ms = queryP95LatencyMs(database, windowHours);
+    // REQ-0153 review: the drawer path (SC-05/06) shares the cached p95 with the list path.
+    const p95Ms = queryP95LatencyMsCached(database, windowHours);
 
     const mapAccessLogRow = (
       row: {
@@ -4855,6 +5711,9 @@ export function registerAuditRoutes(app: FastifyInstance) {
         const database = await getAuditDb();
         // N26: waitForProjectionCatchUp returns { caughtUp, lag } relative to S.
         const catchUp = await waitForProjectionCatchUp(database, upperSeq.value, deadlineMs, catchUpStartedAt);
+        const forcedLag = forcedUatProjectionLag(request.headers);
+        const projectionLag = Math.max(catchUp.lag, forcedLag);
+        const caughtUp = catchUp.caughtUp && forcedLag === 0;
 
         try {
           const result = await performExportV2({
@@ -4866,7 +5725,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
               userId: query.userId
             },
             fixedZone: "UTC",
-            projectionLag: catchUp.lag,
+            projectionLag,
             auditStoreAvailable: true,
             securityStoreAvailable: true,
             backupOk: true,
@@ -4884,7 +5743,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
             },
             prevExportId: query.prevExportId ?? null
           });
-          if (mode === "complete" && !catchUp.caughtUp) {
+          if (mode === "complete" && !caughtUp) {
             reply.code(409);
             return {
               ok: false,
@@ -4947,6 +5806,19 @@ export function registerAuditRoutes(app: FastifyInstance) {
         const database = await getAuditDb();
         // N26: waitForProjectionCatchUp returns { caughtUp, lag } relative to S.
         const catchUp = await waitForProjectionCatchUp(database, upperSeq.value, deadlineMs, catchUpStartedAt);
+        const forcedLag = forcedUatProjectionLag(request.headers);
+        const projectionLag = Math.max(catchUp.lag, forcedLag);
+        const caughtUp = catchUp.caughtUp && forcedLag === 0;
+        // REQ-0127 UAT-AEC-02：强制 lag 的 complete 在进入导出构造前直接闭包为
+        // PROJECTION_NOT_CAUGHT_UP；performExportV2/buildExportPackV2 对 lag>0
+        // 会先抛 projection_lag_exceeded，若不提前返回钉死错误码不可达。
+        if (mode === "complete" && forcedLag > 0) {
+          reply.code(409);
+          return {
+            ok: false,
+            error: { code: "PROJECTION_NOT_CAUGHT_UP", message: "projection did not reach the captured ledger watermark" }
+          };
+        }
 
         try {
           const pack = await buildExportPackV2({
@@ -4954,7 +5826,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
             confirmDiagnostic: query.confirmDiagnostic === "true",
             fixedFilter: { from: query.from, until: query.until, userId: query.userId },
             fixedZone: "UTC",
-            projectionLag: catchUp.lag,
+            projectionLag,
             auditStoreAvailable: true,
             securityStoreAvailable: true,
             backupOk: true,
@@ -4972,7 +5844,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
             },
             prevExportId: query.prevExportId ?? null
           });
-          if (mode === "complete" && !catchUp.caughtUp) {
+          if (mode === "complete" && !caughtUp) {
             reply.code(409);
             return {
               ok: false,

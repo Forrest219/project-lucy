@@ -44,15 +44,16 @@ test("entrypoint preserves exit status through drain-first shutdown", async () =
 
 test("entrypoint owns the actual Node PID, not an early-exiting npm launcher", async () => {
   const source = await readEntrypoint();
-  const start = source.lastIndexOf('cd "${WEBUI_ROOT}"');
-  const launchRaw = source.slice(start, source.indexOf("\nwait -n ", start));
+  const fn = source.match(/lucy_start_webui\(\) \{[\s\S]*?\n\}/)?.[0] ?? "";
   // workflow-contracts installs only root deps; do not require webui/node_modules/tsx.
   // Keep background + LUCY_PID ownership shape; swap the loader for a plain Node fixture.
-  assert.match(launchRaw, /node --import tsx server\/index\.ts &/);
-  const launch = launchRaw.replace(
-    /node --import tsx server\/index\.ts &/,
-    "node server/index.mjs &"
-  );
+  assert.match(fn, /node --import tsx server\/index\.ts &/);
+  assert.match(fn, /LUCY_PID="\$!"/);
+  const launch = `
+      cd "$WEBUI_ROOT"
+      node server/index.mjs &
+      LUCY_PID="$!"
+    `;
   const root = await mkdtemp(path.join(tmpdir(), "lucy-drain-pid-"));
   try {
     await mkdir(path.join(root, "server"));

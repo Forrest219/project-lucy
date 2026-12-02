@@ -1,0 +1,108 @@
+{
+  "viewport": [
+    1920,
+    1080
+  ],
+  "visibility": "visible",
+  "empty": {
+    "clickAt": "2026-12-02T06:12:15.018Z",
+    "listReadyMs": 662,
+    "browserApiMs": 659,
+    "labelBefore": "查看表清单",
+    "labelAfter": "查看表清单",
+    "result": "库内表清单为空",
+    "collapsedByEnter": true
+  },
+  "injectedListFailure": {
+    "clickAt": "2026-12-02T06:12:15.934Z",
+    "listReadyMs": 15,
+    "browserApiMs": 1,
+    "retryAt": "2026-12-02T06:12:16.046Z",
+    "retryResult": "observation_fact",
+    "remainedExpanded": true
+  },
+  "configurationRetry": {
+    "observedError": "验收注入：读取暂时失败",
+    "otherActionAvailable": true,
+    "clickAt": "2026-12-02T06:12:22.642Z",
+    "recoveredEnabled": false,
+    "errorDisappeared": true,
+    "opsEvidenceConfigCount": 0,
+    "opsEvidenceListDisabled": true
+  },
+  "transport": [
+    {
+      "kind": "api",
+      "at": "2026-12-02T06:12:15.024Z",
+      "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_empty&purpose=manual",
+      "method": "GET",
+      "httpStatus": 200,
+      "apiMs": 654,
+      "status": "ok",
+      "servedFrom": "live",
+      "readChannel": "ktx_fallback",
+      "tables": []
+    },
+    {
+      "kind": "navigation",
+      "at": "2026-12-02T06:12:15.785Z",
+      "path": "/connections?uat_fault=tables",
+      "mode": "tables"
+    },
+    {
+      "kind": "api",
+      "at": "2026-12-02T06:12:15.884Z",
+      "path": "/api/connections/demo-mysql/discovery",
+      "method": "GET",
+      "httpStatus": 200,
+      "apiMs": 9,
+      "status": "never_run",
+      "enabled": false,
+      "intervalMs": 3600000
+    },
+    {
+      "kind": "injected",
+      "at": "2026-12-02T06:12:15.935Z",
+      "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+      "method": "GET",
+      "httpStatus": 503
+    },
+    {
+      "kind": "api",
+      "at": "2026-12-02T06:12:16.055Z",
+      "path": "/api/connections/demo-mysql/live-tables?schema=uat_s5_long_schema_name_for_discovery_layout_checks&purpose=manual",
+      "method": "GET",
+      "httpStatus": 200,
+      "apiMs": 5,
+      "status": "ok",
+      "servedFrom": "memory_cache",
+      "tables": [
+        null
+      ]
+    },
+    {
+      "kind": "navigation",
+      "at": "2026-12-02T06:12:22.482Z",
+      "path": "/connections?uat_fault=configuration",
+      "mode": "configuration"
+    },
+    {
+      "kind": "injected",
+      "at": "2026-12-02T06:12:22.567Z",
+      "path": "/api/connections/demo-mysql/discovery",
+      "method": "GET",
+      "httpStatus": 503
+    },
+    {
+      "kind": "api",
+      "at": "2026-12-02T06:12:22.655Z",
+      "path": "/api/connections/demo-mysql/discovery",
+      "method": "GET",
+      "httpStatus": 200,
+      "apiMs": 4,
+      "status": "never_run",
+      "enabled": false,
+      "intervalMs": 3600000
+    }
+  ]
+}

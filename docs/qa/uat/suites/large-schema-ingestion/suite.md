@@ -17,6 +17,7 @@
 | 普通 MySQL 单 Schema | 1200 张表 × 10 列，外加 1 张 1000 列的表（13000 行字段，超过 `schema-wide` 的 10000 行） |
 | 外部目录（Doris／SelectDB 指向 Hive）单 Schema | 600 张表 × 30 列，外加宽表 1500／1999／2000／3000／5000 列 |
 | 一次准备 | 勾选 600 张表 |
+| **`target-3m` 扩展看守档（2026-11-30 对齐）** | 引用 [scale-baseline.md §1.3](../../scale-baseline.md#13-未来-3-个月目标生产规模档target-3m归属-req-0138)：≥12 连接 / ≥40 Schema / 跨源 **≥3,200 张启用表**（容器 `CPU ≤ 2C / RAM ≤ 2Gi` 门禁档）；后续大 Schema 迭代与发版前兜底须同步覆盖，不回改既有历史跑次结论 |
 
 任何缩小夹具规模的跑次，判定一律记为 `SKIPPED`，不得记 PASS。规模数字来自 2026-11-15 本机实测，不来自臆测。
 
@@ -24,7 +25,7 @@
 
 | 必做 | 可选 |
 |---|---|
-| UAT-SCALE-R0、UAT-SCALE-01…10 | UAT-SCALE-11（Manifest 写入与热重载，只在隔离 compose project 里跑）、UAT-SCALE-12（MySQL 12000 张表的表清单，对应 `TABLE_NAME_LIMIT`） |
+| UAT-SCALE-R0、UAT-SCALE-01…10 | UAT-SCALE-11（Manifest 写入与热重载，只在隔离 compose project 里跑）、UAT-SCALE-12（MySQL 12000 张表的表清单，对应 `TABLE_NAME_LIMIT`）、**UAT-SCALE-13**（`target-3m` 跨源启用表看守；缺水位＝`BLOCKED`，不回改历史 PASS WITH GAP） |
 
 ## 持续节奏
 

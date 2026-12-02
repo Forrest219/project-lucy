@@ -17,6 +17,8 @@ import { QUESTION_BUDGET_MAX_BUSY_MS, QUESTION_BUDGET_MAX_CALLS } from "../proxy
 // token a valid identity.
 
 const TOKEN = "proxy-instructions-token";
+/** 第二身份：容量满／跨用户不合流场景专用（同 TOKEN 会走 identity 合流）。 */
+const TOKEN_OTHER = "proxy-instructions-token-other";
 const INTERNAL_TOKEN = "internal-instructions-token";
 
 // The instructions text must contain a stable phrase the tests can grep for.
@@ -41,6 +43,22 @@ const ACCESS_YAML = `users:
     tokens:
       - hash: "${tokenHash(TOKEN)}"
         label: instructions-token
+        created: 2026-06-23
+    allow:
+      tables:
+        - dataforai.superstore_orders
+      tools:
+        - lucy_catalog
+        - lucy_read_source
+        - lucy_query
+        - kx_catalog
+        - sl_read_source
+  - id: instructions_agent_other
+    name: Instructions Agent Other
+    enabled: true
+    tokens:
+      - hash: "${tokenHash(TOKEN_OTHER)}"
+        label: instructions-token-other
         created: 2026-06-23
     allow:
       tables:
@@ -79,6 +97,7 @@ let previousInternalToken: string | undefined;
 let previousUpstreamHost: string | undefined;
 let previousUpstreamPort: string | undefined;
 let previousEnableInstructions: string | undefined;
+let previousContextAdoption: string | undefined;
 
 async function makeProject(): Promise<string> {
   const root = await mkdtemp(path.join(os.tmpdir(), "ktx-mcp-proxy-instructions-"));
@@ -117,12 +136,15 @@ beforeEach(async () => {
   previousUpstreamHost = process.env.LUCY_PROXY_UPSTREAM_HOST;
   previousUpstreamPort = process.env.LUCY_PROXY_UPSTREAM_PORT;
   previousEnableInstructions = process.env.LUCY_ENABLE_INSTRUCTIONS_INJECTION;
+  previousContextAdoption = process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS;
   process.env.KTX_PROJECT_ROOT = projectRoot;
   process.env.LUCY_CONTENT_ROOT = ".";
   process.env.LUCY_AUDIT_DB = auditDbPath;
   process.env.KTX_INTERNAL_TOKEN = INTERNAL_TOKEN;
   // Default to enabled; individual tests override as needed.
   delete process.env.LUCY_ENABLE_INSTRUCTIONS_INJECTION;
+  // P1-77 候选 A：未显式打开时不得下发 Business Context Adoption。
+  delete process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS;
 });
 
 afterEach(async () => {
@@ -140,6 +162,8 @@ afterEach(async () => {
   else process.env.LUCY_PROXY_UPSTREAM_PORT = previousUpstreamPort;
   if (previousEnableInstructions === undefined) delete process.env.LUCY_ENABLE_INSTRUCTIONS_INJECTION;
   else process.env.LUCY_ENABLE_INSTRUCTIONS_INJECTION = previousEnableInstructions;
+  if (previousContextAdoption === undefined) delete process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS;
+  else process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS = previousContextAdoption;
   await rm(projectRoot, { recursive: true, force: true });
 });
 
@@ -213,9 +237,9 @@ describe("MCP proxy initialize instructions injection", () => {
       expect(body.result.instructions).toContain("Never substitute forecast");
       expect(body.result.instructions).toContain("labeled hybrid");
       expect(body.result.instructions).toContain("realized unit price");
-      // Spec lucy-20261111 SC-T4：有可见 catalog 的 role-aware 路径也必须是 60／300，不得残留旧 12／120s／8 分钟。
-      expect(body.result.instructions).toContain(`${QUESTION_BUDGET_MAX_CALLS} data-tool calls`);
-      expect(body.result.instructions).toContain(`${QUESTION_BUDGET_MAX_BUSY_MS / 1000} seconds of settled data-processing time`);
+      // REQ-0122／原 SC-T4：有可见 catalog 的 role-aware 路径也必须是 60／900 query-tier，不得残留旧 12／120s／8 分钟。
+      expect(body.result.instructions).toContain(`${QUESTION_BUDGET_MAX_CALLS} query-tier tool calls`);
+      expect(body.result.instructions).toContain(`${QUESTION_BUDGET_MAX_BUSY_MS / 1000} seconds of settled query-tier processing time`);
       expect(body.result.instructions).not.toContain("at most 12 business tool calls");
       expect(body.result.instructions).not.toContain("within 120 seconds");
       expect(body.result.instructions).not.toContain("within 8 minutes");
@@ -631,10 +655,10 @@ function okUpstream(id: string) {
   };
 }
 
-function postInitialize(port: number, id: string, signal?: AbortSignal): Promise<Response> {
+function postInitialize(port: number, id: string, signal?: AbortSignal, token: string = TOKEN): Promise<Response> {
   return fetch(`http://127.0.0.1:${port}/mcp`, {
     method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` },
+    headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
     body: initializeRequest(id),
     signal
   });
@@ -722,7 +746,7 @@ describe("P1-75 §2.2 握手指引：截止、容量、取消与撤权", () => {
       expect(Date.now() - startedAt).toBeLessThan(1500);
       expect(basic).toContain("Tool Discovery");
       expect(basic).toContain("answerability dependency matrix");
-      expect(basic).toContain(`${QUESTION_BUDGET_MAX_CALLS} data-tool calls`);
+      expect(basic).toContain(`${QUESTION_BUDGET_MAX_CALLS} query-tier tool calls`);
       expect(basic).not.toContain(SOURCE_LINE);
       expect(basic).not.toContain("## Visible Scope");
       expect(basic).not.toContain("## Governed Domain Skills");
@@ -779,10 +803,10 @@ describe("P1-75 §2.2 握手指引：截止、容量、取消与撤权", () => {
       const callsAfterDeadline = policyReadCalls;
       expect(callsAfterDeadline).toBeGreaterThan(0); // 完整路径确实触达了卡死的读取
 
-      // 容量满路径（上一条卡死工作仍占用唯一许可）：立即基础指引，且不再触发任何策略读取。
+      // 容量满路径（上一条卡死工作仍占用唯一许可）：须另一 identity，避免同 Token 合流。
       expect(mcp.instructionsWorkActiveCount()).toBe(1);
       const capStartedAt = Date.now();
-      const capacityBasic = await instructionsOf(await postInitialize(proxyPort, "p175-hang-cap"));
+      const capacityBasic = await instructionsOf(await postInitialize(proxyPort, "p175-hang-cap", undefined, TOKEN_OTHER));
       expect(Date.now() - capStartedAt).toBeLessThan(800);
       expect(capacityBasic).toBe(mcp.buildBasicInstructions());
       expect((await waitForAuditRow("p175-hang-cap")).error_detail).toBe("instructions_basic:capacity_full");
@@ -803,28 +827,62 @@ describe("P1-75 §2.2 握手指引：截止、容量、取消与撤权", () => {
       const mcp = await import("../proxy/mcp-proxy");
       expect(mcp.INSTRUCTIONS_WORK_MAX_CONCURRENT).toBe(20);
       expect(mcp.INSTRUCTIONS_DYNAMIC_DEADLINE_MS).toBe(1000);
-      mcp.instructionsDecisionTestHooks.capacity = 2;
+      // capacity=1 + 两 identity：同 Token 会合流占 1 槽，跨用户才触发 capacity_full。
+      mcp.instructionsDecisionTestHooks.capacity = 1;
       let releaseWork!: () => void;
       const workGate = new Promise<void>((resolve) => { releaseWork = resolve; });
       mcp.instructionsDecisionTestHooks.beforeBuild = () => workGate;
 
       const heldA = postInitialize(proxyPort, "p175-cap-a");
-      const heldB = postInitialize(proxyPort, "p175-cap-b");
-      await pollUntil(() => mcp.instructionsWorkActiveCount() === 2);
+      await pollUntil(() => mcp.instructionsWorkActiveCount() === 1);
 
       const startedAt = Date.now();
-      const overflow = await instructionsOf(await postInitialize(proxyPort, "p175-cap-c"));
+      const overflow = await instructionsOf(await postInitialize(proxyPort, "p175-cap-c", undefined, TOKEN_OTHER));
       expect(Date.now() - startedAt).toBeLessThan(800);
       expect(overflow).toContain("Tool Discovery");
       expect(overflow).not.toContain(SOURCE_LINE);
-      expect(mcp.instructionsWorkActiveCount()).toBe(2);
+      expect(mcp.instructionsWorkActiveCount()).toBe(1);
       expect((await waitForAuditRow("p175-cap-c")).error_detail).toBe("instructions_basic:capacity_full");
 
       releaseWork();
-      for (const held of [heldA, heldB]) expect(await instructionsOf(await held)).toContain(SOURCE_LINE);
+      expect(await instructionsOf(await heldA)).toContain(SOURCE_LINE);
       await pollUntil(() => mcp.instructionsWorkActiveCount() === 0);
       mcp.instructionsDecisionTestHooks.beforeBuild = undefined;
       expect(await instructionsOf(await postInitialize(proxyPort, "p175-cap-d"))).toContain(SOURCE_LINE);
+    } finally {
+      await closeAll(upstream, server);
+    }
+  });
+
+  it("同 identity 并发 initialize：合流为一次构建，不触发 capacity_full", async () => {
+    const { upstream, server, proxyPort } = await startProxy(okUpstream("p175-coalesce"));
+    try {
+      const mcp = await import("../proxy/mcp-proxy");
+      mcp.instructionsDecisionTestHooks.capacity = 1;
+      let releaseWork!: () => void;
+      let buildStarts = 0;
+      const workGate = new Promise<void>((resolve) => { releaseWork = resolve; });
+      mcp.instructionsDecisionTestHooks.beforeBuild = async () => {
+        buildStarts += 1;
+        await workGate;
+      };
+
+      const p1 = postInitialize(proxyPort, "p175-coal-1");
+      await pollUntil(() => mcp.instructionsWorkActiveCount() === 1);
+      const p2 = postInitialize(proxyPort, "p175-coal-2");
+      const p3 = postInitialize(proxyPort, "p175-coal-3");
+      await new Promise((r) => setTimeout(r, 50));
+      expect(mcp.instructionsWorkActiveCount()).toBe(1);
+      expect(buildStarts).toBe(1);
+
+      releaseWork();
+      for (const p of [p1, p2, p3]) {
+        expect(await instructionsOf(await p)).toContain(SOURCE_LINE);
+      }
+      expect(buildStarts).toBe(1);
+      await pollUntil(() => mcp.instructionsWorkActiveCount() === 0);
+      mcp.instructionsDecisionTestHooks.beforeBuild = undefined;
+      mcp.instructionsDecisionTestHooks.capacity = undefined;
     } finally {
       await closeAll(upstream, server);
     }
@@ -1064,6 +1122,70 @@ roles:
     expect(md).toContain("question_budget_exhausted");
     expect(md).toContain("tools/list");
   });
+
+  it("REQ-0147 D6／SC-06：staticCoreRuleLines 与 md 事实源写同一命题，删去取数前 entity_details 例外", async () => {
+    const mcp = await import("../proxy/mcp-proxy");
+    const core = mcp.staticCoreRuleLines({
+      catalogTool: "`lucy_catalog`",
+      questionReportingLines: [],
+      budgetExhaustedLine: ""
+    }).join("\n");
+    const { readFile } = await import("node:fs/promises");
+    const md = await readFile(new URL("../../config/data-qa-instructions.md", import.meta.url), "utf8");
+
+    // 同一命题：事实查数的列、粒度、度量只从 lucy_read_source 来；四个全域元数据
+    // 工具只有出现在本次 tools/list 中才可调用。
+    expect(core).toContain("only from `lucy_read_source`");
+    expect(core).toContain("only if they appear in this session's `tools/list`");
+    for (const tool of ["entity_details", "sl_validate", "discover_data", "dictionary_search"]) {
+      expect(core).toContain(`\`${tool}\``);
+    }
+    expect(md).toContain("只从 `lucy_read_source` 读取");
+    expect(md).toContain("只有出现在本次 `tools/list` 中才可调用");
+    for (const tool of ["entity_details", "sl_validate", "discover_data", "dictionary_search"]) {
+      expect(md).toContain(`\`${tool}\``);
+    }
+
+    // 被删掉的例外：两份都不再保留「实体元数据可以在 lucy_query 之前调用 entity_details」。
+    expect(core).not.toContain("unless the user asks for entity metadata");
+    expect(md).not.toContain("用于实体画像");
+
+    // lucy_explain_query 仍只做诊断。
+    expect(core).toContain("permission/guardrail diagnostics");
+    expect(md).toContain("需要解释权限/guardrail 时的诊断");
+  });
+});
+
+describe("P1-77 候选 A：LUCY_CONTEXT_ADOPTION_INSTRUCTIONS 默认关闭", () => {
+  it("未设置时基础指引不含 Business Context Adoption，设为 1 或 true 时下发整段", async () => {
+    const mcp = await import("../proxy/mcp-proxy");
+    const off = mcp.buildBasicInstructions();
+    expect(off).not.toContain("## Business Context Adoption");
+    expect(off).not.toContain("[C1a]");
+    expect(mcp.buildBasicInstructions()).toBe(off);
+
+    process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS = "1";
+    const on = mcp.buildBasicInstructions();
+    expect(on).toContain(mcp.CONTEXT_ADOPTION_RULE_LINES.join("\n"));
+    expect(on).not.toBe(off);
+
+    process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS = "true";
+    expect(mcp.buildBasicInstructions()).toBe(on);
+
+    process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS = "false";
+    expect(mcp.buildBasicInstructions()).toBe(off);
+
+    delete process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS;
+    const { readFile } = await import("node:fs/promises");
+    const md = await readFile(new URL("../../config/data-qa-instructions.md", import.meta.url), "utf8");
+    expect(md).toContain("## 业务上下文默认采用");
+    const fallbackOff = mcp.applyContextAdoptionMarkdown(md);
+    expect(fallbackOff).not.toContain("## 业务上下文默认采用");
+    expect(fallbackOff).not.toContain("[C1a]");
+    expect(fallbackOff).toContain("## 数据回答质量规范");
+    process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS = "1";
+    expect(mcp.applyContextAdoptionMarkdown(md)).toBe(md);
+  });
 });
 
 // ─── P1-77 B1：C1–C4／C6 同源注入（SC-08）──────────────────────────────────────
@@ -1191,6 +1313,7 @@ async function saveB1Snapshot(name: string, text: string): Promise<void> {
 
 describe("P1-77 B1 / SC-08：C1–C4／C6 同源注入到各指引分支", () => {
   beforeEach(async () => {
+    process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS = "1";
     await installRealInstructionsMd();
   });
   afterEach(() => {

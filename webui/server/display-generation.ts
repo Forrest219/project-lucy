@@ -14,6 +14,7 @@
  */
 import { realpathSync } from "node:fs";
 import path from "node:path";
+import { bumpCatalogEpoch, bumpPermissionGeneration } from "./proxy/epoch-counters.js";
 
 export const DISPLAY_SCOPES = ["D", "P", "C", "L"] as const;
 export type DisplayScope = (typeof DISPLAY_SCOPES)[number];
@@ -51,6 +52,9 @@ function bump(scopes: readonly DisplayScope[]): void {
   epoch += 1;
   for (const scope of scopes) generations[scope] += 1;
   for (const listener of changeListeners) listener([...scopes]);
+  // REQ-0132 §2.4: dual epoch — catalog content (D/C) vs permission (P only).
+  if (scopes.includes("D") || scopes.includes("C")) bumpCatalogEpoch();
+  if (scopes.includes("P") && !scopes.includes("D") && !scopes.includes("C")) bumpPermissionGeneration();
 }
 
 /** Post-write / external-change notification (watcher, reconciler, reload). */

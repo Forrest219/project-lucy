@@ -21,6 +21,7 @@ import {
   wikiUploadCommitGuard,
   wikiUploadNeedsExplicitChoice
 } from "../lib/wikiAccess";
+import { isFormalRolesListUrl } from "./helpers/formalRolesListUrl";
 
 const ROLES = ["analyst", "finance_reader"];
 
@@ -33,7 +34,7 @@ function renderWithClient(node: React.ReactNode) {
 function roleEndpoint(mode: "ready" | "error" | "pending") {
   return vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
-    if (url === "/api/admin/roles?includeTemplates=false") {
+    if (isFormalRolesListUrl(url)) {
       if (mode === "pending") {
         return new Promise<Response>(() => undefined);
       }
@@ -108,7 +109,7 @@ describe("ObjectAclField role query status (Spec 193 §11)", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
-        if (String(input) === "/api/admin/roles?includeTemplates=false") {
+        if (isFormalRolesListUrl(String(input))) {
           return new Response(JSON.stringify({ ok: true, data: { roles: [] } }));
         }
         return new Response(JSON.stringify({ ok: false, error: { code: "X", message: "x" } }), {
@@ -326,7 +327,7 @@ describe("WikiAccessDrawer (Spec 193 §6.2)", () => {
     return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       const method = init?.method ?? "GET";
-      if (url === "/api/admin/roles?includeTemplates=false") {
+      if (isFormalRolesListUrl(url)) {
         if (options.roleMode === "pending") {
           return new Promise<Response>(() => undefined);
         }

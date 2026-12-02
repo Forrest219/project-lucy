@@ -1,0 +1,44 @@
+{
+  "case": "AME-02-pathB",
+  "measurement": "SPA warm leave/re-enter",
+  "enters": [
+    {
+      "i": 0,
+      "wallMs": 22,
+      "accessMapRequests": [],
+      "count": 0
+    },
+    {
+      "i": 1,
+      "wallMs": 24,
+      "accessMapRequests": [],
+      "count": 0
+    },
+    {
+      "i": 2,
+      "wallMs": 17,
+      "accessMapRequests": [],
+      "count": 0
+    },
+    {
+      "i": 3,
+      "wallMs": 46,
+      "accessMapRequests": [],
+      "count": 0
+    },
+    {
+      "i": 4,
+      "wallMs": 41,
+      "accessMapRequests": [],
+      "count": 0
+    },
+    {
+      "i": 5,
+      "wallMs": 40,
+      "accessMapRequests": [],
+      "count": 0
+    }
+  ],
+  "accessMapRequestTotal": 0,
+  "pass": true
+}

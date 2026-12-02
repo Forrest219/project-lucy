@@ -112,7 +112,23 @@ async function mirrorDir(srcDir: string, destDir: string, result: ContentMirrorR
       const srcStat = await stat(srcAbs);
       await utimes(destAbs, srcStat.atime, srcStat.mtime);
       result.copied += 1;
-    } catch {
+    } catch (error) {
+      const err = error as NodeJS.ErrnoException;
+      let sameBytes = false;
+      try {
+        const [srcBytes, destBytes] = await Promise.all([readFile(srcAbs), readFile(destAbs)]);
+        sameBytes = srcBytes.equals(destBytes);
+      } catch {
+        sameBytes = false;
+      }
+      // Permission-denied overwrite of an already-identical sibling is not
+      // content drift — count as skip so unrelated host-uid fixtures cannot
+      // fail-close an unrelated Schema/Manifest write.
+      const permissionDenied = err.code === "EACCES" || err.code === "EPERM";
+      if (permissionDenied && sameBytes) {
+        result.skipped += 1;
+        continue;
+      }
       result.failed += 1;
     }
   }
@@ -322,6 +338,42 @@ export async function upsertVerifiedMirrorFiles(
     if (contentBytes === null) {
       result.failed += 1;
       result.failures.push(relPath);
+      continue;
+    }
+    try {
+      await mirrorContentFileToProjectRoot(projectRootReal, relPath, contentBytes);
+      result.copied += 1;
+    } catch {
+      result.failed += 1;
+      result.failures.push(relPath);
+    }
+  }
+  return result;
+}
+
+/**
+ * Sync only the listed targets that still exist in the content root. A deleted
+ * content-root file is left out of the write set so mirror-only siblings survive
+ * (Spec §2.3 general mirror never deletes).
+ */
+export async function syncVerifiedMirrorTargets(
+  projectRoot: string,
+  contentPaths: ContentPaths,
+  relPaths: readonly string[]
+): Promise<{ copied: number; skipped: number; failed: number; failures: string[] }> {
+  const result = { copied: 0, skipped: 0, failed: 0, failures: [] as string[] };
+  const surfaces = await resolvedSurfaces(projectRoot, contentPaths);
+  if (!surfaces) return result;
+  const { contentRootReal, projectRootReal } = surfaces;
+  for (const relPath of relPaths) {
+    if (!isMirrorSafeRelPath(relPath)) {
+      result.failed += 1;
+      result.failures.push(relPath);
+      continue;
+    }
+    const contentBytes = await readFileOrNull(path.join(contentRootReal, relPath));
+    if (contentBytes === null) {
+      result.skipped += 1;
       continue;
     }
     try {

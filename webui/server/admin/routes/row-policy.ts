@@ -10,6 +10,7 @@
  * Endpoints (mounted by the host session in `webui/server/index.ts`):
  *
  *   GET    /api/admin/row-policy/templates          模板读取模型（只读）
+ *   POST   /api/admin/row-policy/templates/batch    批量模板读取（只读，REQ-0131）
  *   POST   /api/admin/row-policy/templates/validate 候选校验（不落盘、不换入策略）
  *   POST   /api/admin/row-policy/templates           新建
  *   PATCH  /api/admin/row-policy/templates/:name     修改 / 改名
@@ -62,7 +63,9 @@ import {
   type RowPolicyTemplateCatalog,
   type RowPolicyTemplateOperation
 } from "../row-policy-templates.js";
+import { adminListPageErrorBody, parseAdminListPageQuery } from "../admin-list-pagination.js";
 import {
+  listRowPolicyFilterOptions,
   listRowPolicyTables,
   readRowPolicyTableView,
   type RowPolicyTableListFilters
@@ -479,17 +482,109 @@ function summaryOfTemplates(config: TemplateConfig): Array<{ name: string; diges
  *   import { registerRowPolicyTemplateRoutes } from "./admin/routes/row-policy.js";
  *   registerRowPolicyTemplateRoutes(app);
  */
+const ROW_POLICY_TEMPLATES_BATCH_MAX = 600;
+
+type TableIdentityInput = { connectionId: string; schema: string; sourceName: string };
+
+export type RowPolicyTemplateBatchItemStatus = "ok" | "no_template" | "not_bindable" | "error";
+
+export type RowPolicyTemplateBatchItem = {
+  status: RowPolicyTemplateBatchItemStatus;
+  summary?: Awaited<ReturnType<typeof buildRowPolicyTemplateListData>>["data"];
+  error?: { code: string; message: string };
+};
+
+export function rowPolicyTemplateTableKey(table: TableIdentityInput): string {
+  return `${table.connectionId}/${table.schema}/${table.sourceName}`;
+}
+
+function sortedTemplateViews(
+  catalog: RowPolicyTemplateCatalog,
+  view: Awaited<ReturnType<typeof readRowPolicyTemplateViewModel>>
+) {
+  return Object.keys(catalog)
+    .sort()
+    .map(
+      (name) =>
+        view.templates.find((item) => item.name === name) ?? {
+          name,
+          description: undefined,
+          predicates: [],
+          digest: "",
+          references: [],
+          usabilityByTable: []
+        }
+    );
+}
+
+async function buildRowPolicyTemplateListData(
+  projectRoot: string,
+  requestedTable: TableIdentityInput | null
+) {
+  const { config } = await readAccessYaml(projectRoot);
+  const templates = asTemplateConfig(config);
+  const { templates: catalog, issues } = validateRowPolicyTemplateCatalog(templates.row_policy_templates);
+  const references = collectRowPolicyTemplateReferences(templates as AccessConfigWithTemplates);
+  const view = await readRowPolicyTemplateViewModel(projectRoot, catalog, references, requestedTable);
+  return {
+    catalog,
+    data: {
+      ...view,
+      templates: sortedTemplateViews(catalog, view),
+      issues
+    }
+  };
+}
+
+function classifyRowPolicyTemplateBatchStatus(
+  catalog: RowPolicyTemplateCatalog,
+  summary: Awaited<ReturnType<typeof buildRowPolicyTemplateListData>>["data"],
+  table: TableIdentityInput
+): Exclude<RowPolicyTemplateBatchItemStatus, "error"> {
+  if (Object.keys(catalog).length === 0) return "no_template";
+  const hasBindable = summary.templates.some((template) =>
+    template.usabilityByTable.some(
+      (entry) =>
+        entry.connectionId === table.connectionId &&
+        entry.schema === table.schema &&
+        entry.sourceName === table.sourceName &&
+        entry.usability.status === "bindable"
+    )
+  );
+  return hasBindable ? "ok" : "not_bindable";
+}
+
+function parseBatchTablesInput(input: unknown): { ok: true; tables: TableIdentityInput[] } | { ok: false; reason: string } {
+  if (!input || typeof input !== "object" || !Array.isArray((input as { tables?: unknown }).tables)) {
+    return { ok: false, reason: "tables must be a non-empty array" };
+  }
+  const tables: TableIdentityInput[] = [];
+  for (const raw of (input as { tables: unknown[] }).tables) {
+    if (!raw || typeof raw !== "object") return { ok: false, reason: "each table entry must be an object" };
+    const connectionId = typeof (raw as { connectionId?: unknown }).connectionId === "string"
+      ? (raw as { connectionId: string }).connectionId.trim()
+      : "";
+    const schema = typeof (raw as { schema?: unknown }).schema === "string"
+      ? (raw as { schema: string }).schema.trim()
+      : "";
+    const sourceName = typeof (raw as { sourceName?: unknown }).sourceName === "string"
+      ? (raw as { sourceName: string }).sourceName.trim()
+      : "";
+    if (!connectionId || !schema || !sourceName) {
+      return { ok: false, reason: "each table entry requires connectionId, schema and sourceName" };
+    }
+    tables.push({ connectionId, schema, sourceName });
+  }
+  if (tables.length === 0) return { ok: false, reason: "tables must be a non-empty array" };
+  return { ok: true, tables };
+}
+
 export function registerRowPolicyTemplateRoutes(app: FastifyInstance): void {
   // GET /api/admin/row-policy/templates — the template read model (P1-1 §3.2).
   app.get<{
     Querystring: { connectionId?: string; schema?: string; sourceName?: string };
   }>("/api/admin/row-policy/templates", async (request) => {
     const projectRoot = await resolveProjectRoot();
-    const { config } = await readAccessYaml(projectRoot);
-    const templates = asTemplateConfig(config);
-    const { templates: catalog, issues } = validateRowPolicyTemplateCatalog(templates.row_policy_templates);
-    const references = collectRowPolicyTemplateReferences(templates as AccessConfigWithTemplates);
-
     const requestedTable =
       request.query.connectionId && request.query.schema && request.query.sourceName
         ? {
@@ -498,18 +593,87 @@ export function registerRowPolicyTemplateRoutes(app: FastifyInstance): void {
             sourceName: request.query.sourceName
           }
         : null;
+    const { data } = await buildRowPolicyTemplateListData(projectRoot, requestedTable);
+    return { ok: true, data };
+  });
 
-    const view = await readRowPolicyTemplateViewModel(projectRoot, catalog, references, requestedTable);
-    return {
-      ok: true,
-      data: {
-        ...view,
-        templates: Object.keys(catalog)
-          .sort()
-          .map((name) => view.templates.find((item) => item.name === name) ?? { name, description: undefined, predicates: [], digest: "", references: [], usabilityByTable: [] }),
-        issues
-      }
+  // POST /api/admin/row-policy/templates/batch — bulk template read model (REQ-0131 §2.1).
+  app.post<{
+    Body: {
+      tables?: unknown;
+      onlyWithTemplates?: unknown;
     };
+  }>("/api/admin/row-policy/templates/batch", async (request, reply) => {
+    const parsed = parseBatchTablesInput(request.body);
+    if (!parsed.ok) return reply.status(400).send(errorBody("BAD_REQUEST", parsed.reason));
+    if (parsed.tables.length > ROW_POLICY_TEMPLATES_BATCH_MAX) {
+      return reply.status(400).send(
+        errorBody(
+          "ROW_POLICY_TEMPLATES_BATCH_LIMIT",
+          `tables.length must be ≤ ${ROW_POLICY_TEMPLATES_BATCH_MAX}`
+        )
+      );
+    }
+    const onlyWithTemplates = request.body?.onlyWithTemplates === true;
+    const projectRoot = await resolveProjectRoot();
+    const items: Record<string, RowPolicyTemplateBatchItem> = {};
+    let missingCount = 0;
+
+    // Load catalog once; per-table work is only usability judgment (REQ-0131 SC-01).
+    let sharedCatalog: RowPolicyTemplateCatalog | null = null;
+    let sharedIssues: Awaited<ReturnType<typeof validateRowPolicyTemplateCatalog>>["issues"] | null = null;
+    let sharedReferences: Map<
+      string,
+      Array<{ roleId: string; connectionId?: string; schema?: string; sourceNames?: string[]; prefixSelector?: boolean }>
+    > | null = null;
+    try {
+      const { config } = await readAccessYaml(projectRoot);
+      const templates = asTemplateConfig(config);
+      const validated = validateRowPolicyTemplateCatalog(templates.row_policy_templates);
+      sharedCatalog = validated.templates;
+      sharedIssues = validated.issues;
+      sharedReferences = collectRowPolicyTemplateReferences(templates as AccessConfigWithTemplates);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      for (const table of parsed.tables) {
+        items[rowPolicyTemplateTableKey(table)] = {
+          status: "error",
+          error: { code: "ROW_POLICY_TEMPLATE_BATCH_ITEM_FAILED", message }
+        };
+      }
+      return { ok: true, data: { items, missingCount } };
+    }
+
+    for (const table of parsed.tables) {
+      const key = rowPolicyTemplateTableKey(table);
+      try {
+        const view = await readRowPolicyTemplateViewModel(
+          projectRoot,
+          sharedCatalog,
+          sharedReferences,
+          table
+        );
+        const data = {
+          ...view,
+          templates: sortedTemplateViews(sharedCatalog, view),
+          issues: sharedIssues
+        };
+        const status = classifyRowPolicyTemplateBatchStatus(sharedCatalog, data, table);
+        if (onlyWithTemplates && status === "no_template") {
+          missingCount += 1;
+          continue;
+        }
+        items[key] = { status, summary: data };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        items[key] = {
+          status: "error",
+          error: { code: "ROW_POLICY_TEMPLATE_BATCH_ITEM_FAILED", message }
+        };
+      }
+    }
+
+    return { ok: true, data: { items, missingCount } };
   });
 
   // POST /api/admin/row-policy/templates/validate — candidate validation only.
@@ -629,8 +793,14 @@ export function registerRowPolicyTemplateRoutes(app: FastifyInstance): void {
       roleId?: string;
       agentId?: string;
       restricted?: string;
+      page?: string;
+      pageSize?: string;
     };
-  }>("/api/admin/row-policy/views/tables", async (request) => {
+  }>("/api/admin/row-policy/views/tables", async (request, reply) => {
+    const pageParsed = parseAdminListPageQuery(request.query);
+    if (!pageParsed.ok) {
+      return reply.status(400).send(adminListPageErrorBody(pageParsed));
+    }
     const projectRoot = await resolveProjectRoot();
     const filters: RowPolicyTableListFilters = {
       connectionId: request.query.connectionId,
@@ -640,8 +810,19 @@ export function registerRowPolicyTemplateRoutes(app: FastifyInstance): void {
       agentId: request.query.agentId,
       restrictedOnly: request.query.restricted === "true" || request.query.restricted === "1"
     };
-    const list = await listRowPolicyTables(projectRoot, filters);
+    const list = await listRowPolicyTables(projectRoot, filters, {
+      page: pageParsed.page,
+      pageSize: pageParsed.pageSize,
+      compileGrants: true
+    });
     return { ok: true, data: list };
+  });
+
+  // GET /api/admin/row-policy/views/filter-options — connections / schemas only (REQ-0145).
+  app.get("/api/admin/row-policy/views/filter-options", async () => {
+    const projectRoot = await resolveProjectRoot();
+    const options = await listRowPolicyFilterOptions(projectRoot);
+    return { ok: true, data: options };
   });
 
   // GET /api/admin/row-policy/views/table — the single-table model (P1-1 §3.3).

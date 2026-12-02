@@ -132,7 +132,8 @@ export async function openLedgerReader(run, { http = new LucyHttp(run.instance.b
       return { entries: res.json?.data?.entries ?? [], projection: res.json?.data?.projection ?? null };
     },
     async contextPolicyVersion(roleId) {
-      const res = await http.request("GET", `/api/admin/roles/${encodeURIComponent(roleId)}`, { cookie: login.cookie });
+      // REQ-0151 — contextPolicyVersion 随上下文可见范围拆到第二路径，不在关键 GET 上。
+      const res = await http.request("GET", `/api/admin/roles/${encodeURIComponent(roleId)}/context-access`, { cookie: login.cookie });
       return res.status === 200 ? (res.json?.data?.contextPolicyVersion ?? null) : null;
     }
   };

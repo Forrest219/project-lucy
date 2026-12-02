@@ -9,6 +9,8 @@ import {
 import { ApiError } from "../../lib/apiClient";
 import { queryKeys } from "../../lib/queryKeys";
 import type {
+  QueryBindRisk,
+  SemanticAssetError,
   SemanticAssetFilePreview,
   SemanticAssetValidateRequest,
   SemanticAssetReleaseRecord,
@@ -16,6 +18,13 @@ import type {
 } from "../../lib/types";
 import { SemanticAssetValidationPanel } from "./SemanticAssetValidationPanel";
 import { DiffViewer } from "../DiffViewer";
+import { QueryBindRiskPanel } from "./QueryBindRiskPanel";
+import {
+  mergeQueryBindRisks,
+  parsePublishGatePayload,
+  validationHasQueryBindExposure,
+  validationRequiresManifestShadowAck
+} from "./query-bind-utils";
 
 export type SemanticAssetPublishDrawerProps = {
   open: boolean;
@@ -167,6 +176,12 @@ export function SemanticAssetPublishDrawer(props: SemanticAssetPublishDrawerProp
   const [validation, setValidation] = useState<SemanticAssetValidateResponse | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [confirmOverwrite, setConfirmOverwrite] = useState(false);
+  const [acknowledgeQueryBindRisk, setAcknowledgeQueryBindRisk] = useState(false);
+  const [allowManifestShadow, setAllowManifestShadow] = useState(false);
+  const [extraQueryBindRisks, setExtraQueryBindRisks] = useState<QueryBindRisk[]>([]);
+  const [publishGateMessage, setPublishGateMessage] = useState<string | null>(null);
+  const [publishNextSteps, setPublishNextSteps] = useState<string[]>([]);
+  const [pendingConfirmations, setPendingConfirmations] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const signatureRef = useRef("");
   const [pollingReleaseId, setPollingReleaseId] = useState<string | null>(null);
@@ -179,6 +194,12 @@ export function SemanticAssetPublishDrawer(props: SemanticAssetPublishDrawerProp
       setValidation(null);
       setValidationError(null);
       setConfirmOverwrite(false);
+      setAcknowledgeQueryBindRisk(false);
+      setAllowManifestShadow(false);
+      setExtraQueryBindRisks([]);
+      setPublishGateMessage(null);
+      setPublishNextSteps([]);
+      setPendingConfirmations([]);
       signatureRef.current = "";
       setPollingReleaseId(null);
     }
@@ -200,31 +221,79 @@ export function SemanticAssetPublishDrawer(props: SemanticAssetPublishDrawerProp
   });
 
   const publishMutation = useMutation({
-    mutationFn: (input: { validationId: string; confirmOverwrite?: boolean }) =>
-      publishSemanticAssets(input),
+    mutationFn: (input: {
+      validationId: string;
+      confirmOverwrite?: boolean;
+      acknowledgeQueryBindRisk?: boolean;
+      allowManifestShadow?: boolean;
+    }) => publishSemanticAssets(input),
     onSuccess: (data) => {
+      setPublishGateMessage(null);
       setStage({ name: "reindexing", release: data.release });
       setPollingReleaseId(data.release.id);
       void queryClient.invalidateQueries({ queryKey: queryKeys.semanticAssetReleases });
     },
     onError: (err) => {
       const apiError = err instanceof ApiError ? err : null;
-      if (apiError?.code === "VALIDATION_GATE_FAILED") {
-        const data = (apiError.data as { errors?: SemanticAssetValidateResponse["errors"] } | undefined) ?? {};
+      if (apiError) {
+        const gate = parsePublishGatePayload(apiError.data);
+        if (gate.queryBindRisks?.length) {
+          setExtraQueryBindRisks((prev) =>
+            mergeQueryBindRisks(validation, [...prev, ...gate.queryBindRisks!])
+          );
+        }
+        if (gate.pendingConfirmations?.length) setPendingConfirmations(gate.pendingConfirmations);
+        if (gate.nextSteps?.length) setPublishNextSteps(gate.nextSteps);
+      }
+      const gateCodes = new Set([
+        "VALIDATION_GATE_FAILED",
+        "QUERY_BIND_ACK_REQUIRED",
+        "OVERLAY_MANIFEST_CONFLICT"
+      ]);
+      if (apiError && gateCodes.has(apiError.code)) {
+        const gate = parsePublishGatePayload(apiError.data);
+        const gateErrors: SemanticAssetError[] =
+          gate.errors?.map((row) => ({
+            code: (row.code ?? apiError.code) as SemanticAssetError["code"],
+            message: row.message
+          })) ?? [
+            {
+              code: apiError.code as SemanticAssetError["code"],
+              message: apiError.message
+            }
+          ];
         const validationFromResponse: SemanticAssetValidateResponse | null = validation
-          ? { ...validation, errors: data.errors ?? [] }
+          ? {
+              ...validation,
+              errors: gateErrors.length > 0 ? gateErrors : validation.errors,
+              queryBindRisks: mergeQueryBindRisks(validation, gate.queryBindRisks)
+            }
           : null;
+        const hardBlocked =
+          apiError.httpStatus === 422 ||
+          (apiError.code === "VALIDATION_GATE_FAILED" &&
+            !(gate.pendingConfirmations && gate.pendingConfirmations.length > 0));
         if (validationFromResponse) {
           setValidation(validationFromResponse);
-          setStage({ name: "blocked", validation: validationFromResponse });
-        } else {
-          setStage({ name: "blocked", validation: validation! });
+          setStage(
+            hardBlocked
+              ? { name: "blocked", validation: validationFromResponse }
+              : { name: "parsed", validation: validationFromResponse }
+          );
+        } else if (validation) {
+          setStage(hardBlocked ? { name: "blocked", validation } : { name: "parsed", validation });
         }
+        setPublishGateMessage(apiError.message);
         toast.error(`发布被阻断：${apiError.message}`);
-      } else if (apiError?.code === "PUBLISH_IN_PROGRESS") {
+        return;
+      }
+      if (apiError?.code === "PUBLISH_IN_PROGRESS") {
         toast.error("已有发布批次正在进行，请等待当前批次完成。");
       } else {
         toast.error(`发布失败：${err instanceof Error ? err.message : "未知错误"}`);
+      }
+      if (validation) {
+        setStage({ name: "parsed", validation });
       }
     }
   });
@@ -275,6 +344,12 @@ export function SemanticAssetPublishDrawer(props: SemanticAssetPublishDrawerProp
         {
           onSuccess: (data) => {
             setValidation(data);
+            setExtraQueryBindRisks([]);
+            setAcknowledgeQueryBindRisk(false);
+            setAllowManifestShadow(false);
+            setPublishGateMessage(null);
+            setPublishNextSteps([]);
+            setPendingConfirmations([]);
             setStage({ name: "parsed", validation: data });
           },
           onError: (err) => {
@@ -321,16 +396,43 @@ export function SemanticAssetPublishDrawer(props: SemanticAssetPublishDrawerProp
     setStage({ name: "publishing" });
     publishMutation.mutate({
       validationId: validation.validationId,
-      confirmOverwrite
+      confirmOverwrite,
+      ...(acknowledgeQueryBindRisk ? { acknowledgeQueryBindRisk: true } : {}),
+      ...(allowManifestShadow ? { allowManifestShadow: true } : {})
     });
   }
 
+  const queryBindRisks = useMemo(
+    () => mergeQueryBindRisks(validation, extraQueryBindRisks),
+    [validation, extraQueryBindRisks]
+  );
+  const hasQueryBindExposure = useMemo(
+    () =>
+      pendingConfirmations.includes("acknowledgeQueryBindRisk") ||
+      validationHasQueryBindExposure(validation, queryBindRisks),
+    [pendingConfirmations, validation, queryBindRisks]
+  );
+  const needsShadowAck =
+    validationRequiresManifestShadowAck(validation) ||
+    pendingConfirmations.includes("allowManifestShadow");
+
   const canPublish = useMemo(() => {
     if (!validation || !validation.valid) return false;
-    if (stage.name === "publishing" || stage.name === "reindexing") return false;
+    if (stage.name === "publishing" || stage.name === "reindexing" || stage.name === "blocked")
+      return false;
     if (validation.files.some((f) => f.exists) && !confirmOverwrite) return false;
+    if (hasQueryBindExposure && !acknowledgeQueryBindRisk) return false;
+    if (needsShadowAck && !allowManifestShadow) return false;
     return true;
-  }, [validation, stage, confirmOverwrite]);
+  }, [
+    validation,
+    stage,
+    confirmOverwrite,
+    hasQueryBindExposure,
+    acknowledgeQueryBindRisk,
+    needsShadowAck,
+    allowManifestShadow
+  ]);
 
   if (!open) return null;
 
@@ -461,6 +563,25 @@ export function SemanticAssetPublishDrawer(props: SemanticAssetPublishDrawerProp
               </label>
             ) : null}
 
+            <QueryBindRiskPanel
+              risks={queryBindRisks}
+              showAcknowledgement={hasQueryBindExposure}
+              acknowledgeQueryBindRisk={acknowledgeQueryBindRisk}
+              onAcknowledgeChange={setAcknowledgeQueryBindRisk}
+            />
+
+            {needsShadowAck ? (
+              <label className="flex items-start gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={allowManifestShadow}
+                  onChange={(e) => setAllowManifestShadow(e.target.checked)}
+                  data-testid="semantic-asset-publish-ack-manifest-shadow"
+                />
+                确认以 standalone shadow 覆盖与 Schema Manifest 同名的 source 定义。
+              </label>
+            ) : null}
+
             {validation?.changedSources && validation.changedSources.length > 0 ? (
               <div className="grid gap-1 text-xs text-fg-muted">
                 <strong>Changed sources</strong>
@@ -483,14 +604,35 @@ export function SemanticAssetPublishDrawer(props: SemanticAssetPublishDrawerProp
               </details>
             ) : null}
 
-            {blockedView ? (
+            {blockedView || publishGateMessage ? (
               <div
                 className="pl-drawer-error"
                 role="alert"
                 data-testid="semantic-asset-publish-blocked"
               >
                 <strong>发布被阻断</strong>
-                <p className="text-xs">{blockedView.validation.errors[0]?.message ?? "请检查上面的错误"}</p>
+                <p className="text-xs">
+                  {publishGateMessage ??
+                    blockedView?.validation.errors[0]?.message ??
+                    "请检查上面的错误"}
+                </p>
+                {publishNextSteps.length > 0 ? (
+                  <ul
+                    className="list-disc pl-4 text-xs text-fg-muted mt-1"
+                    data-testid="semantic-asset-publish-next-steps"
+                  >
+                    {publishNextSteps.map((step) => (
+                      <li key={step} className="notranslate" translate="no">
+                        {step}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {pendingConfirmations.length > 0 ? (
+                  <p className="text-xs mt-1" data-testid="semantic-asset-publish-pending-confirmations">
+                    待确认：{pendingConfirmations.join("、")}
+                  </p>
+                ) : null}
               </div>
             ) : null}
 
