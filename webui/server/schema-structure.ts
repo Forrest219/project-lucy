@@ -713,15 +713,30 @@ async function readMysqlTableColumns(
     let physical = distinctPhysicalNames(matchedRows.rows);
     if (physical.length > 1) return { columns: [], rejection: { table, reason: "ambiguous" } };
     if (physical.length === 0 && registry) {
+      // Source-name aliases may differ from the MySQL bare name. Only adopt an
+      // alias after re-matching it in the library — a Manifest-only hit must
+      // stay `missing` (Spec 190 SC-33 not_in_library), not invent a physical.
       const manifest = registry.manifests.find(
         (item) => normalizeSourceRef(item.schema) === normalizeSourceRef(schema)
       );
+      let alias: string | undefined;
       if (manifest) {
         for (const [sourceName, def] of Object.entries(manifest.tables)) {
           if (normalizeSourceRef(sourceName) !== normalizeSourceRef(table)) continue;
           const bare = physicalTableBareName(def.table);
-          if (bare) physical = [bare];
+          if (bare && normalizeSourceRef(bare) !== normalizeSourceRef(table)) alias = bare;
           break;
+        }
+      }
+      if (alias) {
+        const rematched = await execute(projectRoot, connectionId, mysqlMatchingTablesSql(schema, alias), {
+          maxRows: 10,
+          timeoutMs: CATALOG_SCAN_TIMEOUT_MS
+        });
+        const rematchRows = answeredRows(rematched, 11);
+        if (!("reason" in rematchRows)) {
+          physical = distinctPhysicalNames(rematchRows.rows);
+          if (physical.length > 1) return { columns: [], rejection: { table, reason: "ambiguous" } };
         }
       }
     }

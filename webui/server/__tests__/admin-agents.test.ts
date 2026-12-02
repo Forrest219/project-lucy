@@ -6,7 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as configAuditWrite from "../admin/config-audit-write.js";
 import * as accessRecovery from "../access-recovery.js";
 import * as fsSafe from "../fs-safe.js";
-import { activeCommittedView, startDisplayReconciler, stopDisplayReconciler } from "../display-snapshot.js";
+import { resetDisplayGenerationsForTests } from "../display-generation.js";
+import {
+  activeCommittedView,
+  resetDisplaySnapshotsForTests,
+  startDisplayReconciler,
+  stopDisplayReconciler
+} from "../display-snapshot.js";
 import { agentCommitTestHooks, agentStatisticsDisplayTestState } from "../admin/agents.js";
 import { buildServer } from "../index";
 import { isMcpProtocolMethod } from "../proxy/usage-classification.js";
@@ -245,6 +251,12 @@ beforeEach(async () => {
   process.env.KTX_PROJECT_ROOT = projectRoot;
   process.env.LUCY_CONTENT_ROOT = ".";
   auditRows.length = 0;
+  // Full-suite isolation: a prior file may leave the recovery latch or a stale
+  // display slot, which makes note-only P1-75 capture return null (200 pending).
+  accessRecovery.clearInMemoryRecoveryRequiredSync();
+  resetDisplayGenerationsForTests();
+  resetDisplaySnapshotsForTests();
+  await startDisplayReconciler({ fullDigestIntervalMs: 60_000 });
   agentStatisticsDisplayTestState.setReader(async (input) => {
     const { agentStatsTestExports } = await import("../admin/agents.js");
     const { getAuditDb } = await import("../admin/audit.js");
@@ -263,6 +275,10 @@ afterEach(async () => {
   agentStatisticsDisplayTestState.setReader();
   agentCommitTestHooks.afterCapture = null;
   agentCommitTestHooks.beforeResponse = null;
+  accessRecovery.clearInMemoryRecoveryRequiredSync();
+  stopDisplayReconciler();
+  resetDisplayGenerationsForTests();
+  resetDisplaySnapshotsForTests();
   if (prevRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
   else process.env.KTX_PROJECT_ROOT = prevRoot;
   await rm(projectRoot, { recursive: true, force: true });
