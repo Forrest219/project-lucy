@@ -22,7 +22,7 @@ import { getMcpAgentUsageTracker } from "../runtime/mcp-agent-usage.js";
 import { markUpstreamToolCallResponded } from "../runtime/upstream-liveness.js";
 import { getProcessLifecyclePhase, SERVICE_DRAINING, SERVICE_DRAINING_MESSAGE } from "../runtime/process-drain.js";
 import path from "node:path";
-import { identifyRequestDetailed, setSessionClient, type IdentifyBearer, type Identity } from "./identity.js";
+import { hashRequestBearer, identifyRequestDetailed, setSessionClient, type IdentifyBearer, type Identity } from "./identity.js";
 import { admitMcpRequest, MCP_UPSTREAM_PATH, type AdmissionAudit, type AdmittedRequest } from "./admission.js";
 import {
   AUTHORIZATION_REVOKED_DETAIL,
@@ -88,6 +88,8 @@ import { matchedActivePublishWriteStages } from "../publish-coordinator.js";
 // 工具名单与描述来自 `ops/control-plane.ts`（单一事实源）。
 import { isControlPlaneTool } from "../ops/control-plane.js";
 import { invokeOpsTool, opsToolDescriptors } from "../ops/ops-tools.js";
+import type { ControlToolInvocation } from "../runtime/control-tool-channel.js";
+import type { OpsEnvelope } from "../ops/ops-envelope.js";
 import { opsDeny } from "../ops/ops-envelope.js";
 import { listSources } from "../semantic-layer.js";
 import { detectStandaloneOverlayConflicts } from "../semantic-overlay-lifecycle.js";
@@ -5268,7 +5270,7 @@ async function handlePost(
   res: ServerResponse,
   admitted: AdmittedRequest,
   readWait: SemanticReadWaitContext,
-  invokeControlPlaneTool: typeof invokeOpsTool
+  invokeControlPlaneTool: (invocation: ControlToolInvocation) => Promise<OpsEnvelope>
 ): Promise<void> {
   const trace = new TraceRecorder({ traceId: `trace_${randomUUID()}` });
   const traceContext = new TraceRequestContext(trace);
@@ -5286,7 +5288,7 @@ async function handlePostTraced(
   trace: TraceRecorder,
   traceContext: TraceRequestContext,
   readWait: SemanticReadWaitContext,
-  invokeControlPlaneTool: typeof invokeOpsTool
+  invokeControlPlaneTool: (invocation: ControlToolInvocation) => Promise<OpsEnvelope>
 ): Promise<void> {
   const sessionId = normalizeHeader(req.headers["mcp-session-id"]);
   const explicitTurnId = normalizeHeader(req.headers["x-lucy-turn-id"]);
@@ -6734,6 +6736,7 @@ async function buildDenialRepairPayload(
         toolName,
         args: opsArgs,
         userId: identity.userId,
+        tokenHash: hashRequestBearer(normalizeHeader(req.headers.authorization)),
         projectRoot
       });
       const isError = envelope.ok === false;
@@ -9565,7 +9568,7 @@ export type BuildProxyOptions = {
   dataPlane?: {
     isReady: () => boolean;
     identifyBearer: IdentifyBearer;
-    invokeControlPlaneTool?: typeof invokeOpsTool;
+    invokeControlPlaneTool?: (invocation: ControlToolInvocation) => Promise<OpsEnvelope>;
   };
 };
 
@@ -9716,7 +9719,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     throw new Error("standalone_data_plane_admission_required");
   }
   const identifyBearer = dataPlane ? dataPlane.identifyBearer : identifyRequestDetailed;
-  const invokeControlPlaneTool: typeof invokeOpsTool = dataPlane
+  const invokeControlPlaneTool: (invocation: ControlToolInvocation) => Promise<OpsEnvelope> = dataPlane
     ? dataPlane.invokeControlPlaneTool ?? (async () => opsDeny(
         "ACCESS_CONTROL_WRITER_UNAVAILABLE", { retryable: true }, "配置写入暂不可用，请在服务恢复后重试。"
       ))

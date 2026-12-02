@@ -4,14 +4,16 @@ import { setTimeout as wait } from "node:timers/promises";
 import { deserialize, serialize } from "node:v8";
 import { readAclPreparationFile, writeAclPreparationFile } from "../access-store/acl-preparation-file.js";
 import { createLegacyAccessStore } from "../access-store/legacy.js";
-import { createUdsIpcServer } from "../ipc/uds-provider.js";
+import { createUdsIpcClient, createUdsIpcServer } from "../ipc/uds-provider.js";
+import { invokeOpsTool } from "../ops/ops-tools.js";
 import { resolveProjectRoot } from "../project.js";
 import {
   captureCommittedAclPreparation, commitSplitReadOnlyPolicy, getPolicyRuntimeStatus, installConfirmedAclPreparation,
   type CapturedPreparation
 } from "../proxy/acl.js";
-import { createConfirmedBearerResolver, parseAccessConfigText, type IdentifyBearer } from "../proxy/identity.js";
+import { createConfirmedBearerResolver, createConfirmedTokenHashResolver, parseAccessConfigText, type IdentifyBearer } from "../proxy/identity.js";
 import { createAccessGuardHandlers } from "./access-guard-channel.js";
+import { createControlToolHandlers, forwardControlTool } from "./control-tool-channel.js";
 import { putNarrowingGuard } from "./authorization-write-liveness.js";
 import { startMcpProxyDataPlane } from "./mcp-proxy-start.js";
 import { beginInstanceShutdown, configureProcessDrainIpc, drainIpcPathsForProject, markProcessServing } from "./process-drain.js";
@@ -33,9 +35,10 @@ function installExitHandlers(projectRoot: string, stop: () => Promise<unknown>):
   process.once("SIGINT", close);
 }
 
-async function runControl(projectRoot: string): Promise<void> {
+async function runControl(projectRoot: string, ipcDirectory: string): Promise<void> {
   const { buildServer, startControlPlane } = await import("../index.js");
-  const { control } = createLegacyAccessStore({ projectRoot });
+  const { control, dataPlane } = createLegacyAccessStore({ projectRoot });
+  let closeControlPeer: (() => Promise<void>) | undefined;
   const started = await startControlPlane({
     createApp: () => buildServer({ splitReadOnlyTest: true }),
     displayPrewarm: false,
@@ -48,17 +51,41 @@ async function runControl(projectRoot: string): Promise<void> {
         throw new Error("control_policy_preparation_unverified");
       }
       await writeAclPreparationFile(projectRoot, verified.version, serialize(prepared));
+    },
+    beforeListen: async () => {
+      const peer = await createUdsIpcServer({
+        socketPath: path.join(ipcDirectory, "control.sock"),
+        handlers: createControlToolHandlers({
+          projectRoot,
+          excludeWrites: true,
+          async authenticate(tokenHash) {
+            const proof = await dataPlane.loadColdProof();
+            if (proof.status !== "ok" || proof.snapshot.recovery.required) return null;
+            const active = createConfirmedTokenHashResolver(parseAccessConfigText(proof.snapshot.raw),
+              proof.snapshot.revokedTokens.map((record) => record.tokenHash))(tokenHash);
+            return active.ok ? active.identity.userId : null;
+          },
+          dispatch: invokeOpsTool
+        })
+      });
+      closeControlPeer = () => peer.close();
     }
+  }).catch(async (error: unknown) => {
+    await Promise.allSettled([closeControlPeer?.(), dataPlane.close()]);
+    throw error;
   });
   installExitHandlers(projectRoot, async () => {
     started.app.server.closeAllConnections();
-    await started.app.close();
+    await Promise.all([closeControlPeer?.(), started.app.close(), dataPlane.close()]);
   });
 }
 
 async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void> {
   const { buildProxy } = await import("../proxy/mcp-proxy.js");
   const { dataPlane } = createLegacyAccessStore({ projectRoot });
+  const invokeControlPlaneTool = forwardControlTool(createUdsIpcClient({
+    socketPath: path.join(ipcDirectory, "control.sock"), timeoutMs: 3_000
+  }));
   const peer = await createUdsIpcServer({
     socketPath: path.join(ipcDirectory, "proxy.sock"),
     handlers: createAccessGuardHandlers({
@@ -104,6 +131,7 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
         return buildProxy({
           dataPlane: {
             identifyBearer: identify,
+            invokeControlPlaneTool,
             isReady: () => {
               const status = getPolicyRuntimeStatus();
               return !status.degradedGlobal && status.policyVersion === activePolicyVersion;
@@ -132,7 +160,7 @@ async function main(): Promise<void> {
   const projectRoot = await resolveProjectRoot();
   switch (process.argv[2]) {
     case "lucy-control-plane":
-      return runControl(projectRoot);
+      return runControl(projectRoot, socketDirectory);
     case "lucy-mcp-proxy":
       return runProxy(projectRoot, socketDirectory);
     default:

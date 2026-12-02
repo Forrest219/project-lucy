@@ -318,6 +318,11 @@ function bearerToken(authHeader: string | undefined): string | undefined {
   return authHeader?.startsWith("Bearer ") ? authHeader.slice(7) || undefined : undefined;
 }
 
+export function hashRequestBearer(authHeader: string | undefined): string | undefined {
+  const value = bearerToken(authHeader);
+  return value ? hashToken(value) : undefined;
+}
+
 function identifyMatchedToken(
   { userId, token, workloadClass }: IndexedToken,
   tokenHashPrefix: string,
@@ -345,11 +350,11 @@ function identifyMatchedToken(
   };
 }
 
-/** Immutable Bearer lookup for a single confirmed authority snapshot. */
-export function createConfirmedBearerResolver(
+/** Exact hash lookup for authenticated private IPC, pinned to one confirmed snapshot. */
+export function createConfirmedTokenHashResolver(
   config: AccessConfig,
   revokedTokenHashes: Iterable<string>
-): IdentifyBearer {
+): (tokenHash: string, sessionId?: string) => IdentifyResult {
   const revoked = new Set(revokedTokenHashes);
   const tokenIndex = new Map<string, IndexedToken>();
   for (const user of config.users) {
@@ -373,16 +378,22 @@ export function createConfirmedBearerResolver(
       }
     }
   }
-  return async (authHeader, sessionId) => {
-    const token = bearerToken(authHeader);
-    if (!token) return { ok: false, reason: "missing_bearer" };
-    const tokenHash = hashToken(token);
+  return (tokenHash, sessionId) => {
     const tokenHashPrefix = tokenHash.slice(0, 19);
     if (revoked.has(tokenHash)) return { ok: false, reason: "token_revoked", tokenHashPrefix };
     const matched = tokenIndex.get(tokenHash);
     return matched
       ? identifyMatchedToken(matched, tokenHashPrefix, sessionId)
       : { ok: false, reason: "token_unrecognized", tokenHashPrefix };
+  };
+}
+
+/** Immutable Bearer lookup for a single confirmed authority snapshot. */
+export function createConfirmedBearerResolver(config: AccessConfig, revokedTokenHashes: Iterable<string>): IdentifyBearer {
+  const resolve = createConfirmedTokenHashResolver(config, revokedTokenHashes);
+  return async (authHeader, sessionId) => {
+    const tokenHash = hashRequestBearer(authHeader);
+    return tokenHash ? resolve(tokenHash, sessionId) : { ok: false, reason: "missing_bearer" };
   };
 }
 
