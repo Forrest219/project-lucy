@@ -1,0 +1,81 @@
+{
+  "rounds": [
+    [
+      {
+        "at": "2026-12-02T05:49:38.564Z",
+        "connection": "slow-mysql",
+        "schema": "slow_gauge",
+        "http": 200,
+        "source": "live",
+        "channel": "metadata",
+        "result": "ok",
+        "timing": "queue;dur=701.9, total;dur=771.3, builds;desc=0",
+        "ms": 775
+      },
+      {
+        "at": "2026-12-02T05:49:38.566Z",
+        "connection": "demo-mysql",
+        "schema": "dataforai",
+        "http": 200,
+        "source": "live",
+        "channel": "ktx_fallback",
+        "result": "ok",
+        "timing": "queue;dur=0.1, total;dur=709.0, builds;desc=0",
+        "ms": 713
+      }
+    ],
+    [
+      {
+        "at": "2026-12-02T05:49:39.340Z",
+        "connection": "slow-mysql",
+        "schema": "slow_gauge",
+        "http": 200,
+        "source": "live",
+        "channel": "metadata",
+        "result": "ok",
+        "timing": "queue;dur=0.0, total;dur=52.5, builds;desc=0",
+        "ms": 55
+      },
+      {
+        "at": "2026-12-02T05:49:39.341Z",
+        "connection": "demo-mysql",
+        "schema": "dataforai",
+        "http": 200,
+        "source": "live",
+        "channel": "ktx_fallback",
+        "result": "ok",
+        "timing": "queue;dur=50.0, total;dur=644.3, builds;desc=0",
+        "ms": 646
+      }
+    ],
+    [
+      {
+        "at": "2026-12-02T05:49:39.988Z",
+        "connection": "slow-mysql",
+        "schema": "slow_gauge",
+        "http": 200,
+        "source": "live",
+        "channel": "metadata",
+        "result": "ok",
+        "timing": "queue;dur=0.0, total;dur=57.8, builds;desc=0",
+        "ms": 60
+      },
+      {
+        "at": "2026-12-02T05:49:39.989Z",
+        "connection": "demo-mysql",
+        "schema": "dataforai",
+        "http": 200,
+        "source": "live",
+        "channel": "ktx_fallback",
+        "result": "ok",
+        "timing": "queue;dur=55.5, total;dur=620.8, builds;desc=0",
+        "ms": 623
+      }
+    ]
+  ],
+  "health": [
+    200,
+    200,
+    200
+  ]
+}

@@ -11,6 +11,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0166 | — | 需求 | P1（不入既有核心分母） | 连接概览「查看表清单」冷读性能 | X_DEF | — | [正文](entries/REQ-0166-live-tables-cold-read-perf.md) · [Spec](../specs/lucy-20261202-live-tables-cold-read-perf-spec.md) · [Plan](../plans/lucy-20261202-live-tables-cold-read-perf-plan.md) · [UAT](../qa/uat/suites/live-tables-cold-read-perf/suite.md) |
 | REQ-030-092 | P1-71 | 需求 | P1 | SQLite 风险防范与 PostgreSQL 迁移准备 | X_DEF｜ | — | [Spec](../specs/lucy-20261120-storage-readiness-spec.md) · [Plan](../plans/lucy-20261120-storage-readiness-plan.md) |
 | REQ-030-014 | P1-7 | 需求 | P1 | 行权限模板展开保留 templateRefs | X_DEF｜ | — | [Plan](../plans/lucy-20261107-lucy-0-30-deferred-acceptance-execution-plan.md) |
 | REQ-030-031 | P1-10 | 需求 | P1 | 轻量概念注册表（ontology-lite；上游合同） | X_DEF｜ | — | [Spec](../specs/lucy-20261108-concept-registry-ontology-lite-spec.md) · [Plan](../plans/lucy-20261108-concept-registry-ontology-lite-plan.md) |

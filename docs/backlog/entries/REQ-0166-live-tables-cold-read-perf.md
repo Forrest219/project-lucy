@@ -6,9 +6,9 @@
 | 稳定 ID | `REQ-0166` |
 | 类型 | 需求 |
 | 优先级 | P1（不入既有核心分母） |
-| 阶段 | `S4`（以 Spec 头部「阶段」格为准） |
+| 阶段 | `X_DEF`（以 Spec 头部「阶段」格为准） |
 | 目标版本 | — |
-| 授权边界 | 委托人于 2026-12-02 确认终稿并授予开发授权，范围以 Spec 为准 |
+| 授权边界 | 2026-12-02 终稿确权并授权实施。现按委托人裁定归档，后续工作随恢复决定启动 |
 
 ## 来源与背景
 
@@ -34,7 +34,11 @@
 - 不以清连接／瘦 Schema 冒充性能达标。
 - 同族进入／列表性能：[REQ-0158](REQ-0158-enabled-tables-enter-perf.md)、[REQ-0154](REQ-0154-access-map-enter-perf.md)；库表发现合同：[webui/docs/190-live-table-discovery-and-continuous-sync-spec.md](../../../webui/docs/190-live-table-discovery-and-continuous-sync-spec.md)。
 
+## 延期决定
+
+2026-12-02 委托人认定清单冷读为非核心低频场景，决定暂缓首屏回退故障的后续追因和补验。测试台继续登记 `FAIL`，原失败样本和诊断结果见 [LTP r3](../../qa/uat/suites/live-tables-cold-read-perf/runs/2026-12-02-codex-ltp-r3.md)。
+
 ## 关联
 
-- 常青需求池：[docs/backlog/README.md](../README.md)
+- 常青需求池：[归档](../archive.md)
 - [Spec](../../specs/lucy-20261202-live-tables-cold-read-perf-spec.md) · [Plan](../../plans/lucy-20261202-live-tables-cold-read-perf-plan.md) · [UAT](../../qa/uat/suites/live-tables-cold-read-perf/suite.md)

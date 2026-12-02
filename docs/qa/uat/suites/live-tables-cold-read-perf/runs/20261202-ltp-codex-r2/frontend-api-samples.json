@@ -1,0 +1,504 @@
+{
+  "groups": {
+    "snapshot": [
+      {
+        "clickedAt": "2026-12-02T05:44:43.396Z",
+        "listReadyMs": 24,
+        "browserResourceMs": 23,
+        "visibility": "visible",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "observedResponse": {
+          "sequence": 216,
+          "recordedAt": "2026-12-02T05:44:43.398Z",
+          "url": "/api/connections/slow-mysql/live-tables?schema=slow_gauge&purpose=manual",
+          "method": "GET",
+          "httpStatus": 200,
+          "apiMs": 21,
+          "status": "ok",
+          "servedFrom": "snapshot",
+          "fetchedAt": "2026-12-02T05:41:48.665Z",
+          "tableCount": 1
+        }
+      },
+      {
+        "clickedAt": "2026-12-02T05:44:50.381Z",
+        "listReadyMs": 65,
+        "browserResourceMs": 63,
+        "visibility": "visible",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "observedResponse": {
+          "sequence": 243,
+          "recordedAt": "2026-12-02T05:44:50.383Z",
+          "url": "/api/connections/slow-mysql/live-tables?schema=slow_gauge&purpose=manual",
+          "method": "GET",
+          "httpStatus": 200,
+          "apiMs": 61,
+          "status": "ok",
+          "servedFrom": "snapshot",
+          "fetchedAt": "2026-12-02T05:41:48.665Z",
+          "tableCount": 1
+        }
+      },
+      {
+        "clickedAt": "2026-12-02T05:44:57.449Z",
+        "listReadyMs": 77,
+        "browserResourceMs": 75,
+        "visibility": "visible",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "observedResponse": {
+          "sequence": 270,
+          "recordedAt": "2026-12-02T05:44:57.451Z",
+          "url": "/api/connections/slow-mysql/live-tables?schema=slow_gauge&purpose=manual",
+          "method": "GET",
+          "httpStatus": 200,
+          "apiMs": 73,
+          "status": "ok",
+          "servedFrom": "snapshot",
+          "fetchedAt": "2026-12-02T05:41:48.665Z",
+          "tableCount": 1
+        }
+      },
+      {
+        "clickedAt": "2026-12-02T05:45:04.685Z",
+        "listReadyMs": 74,
+        "browserResourceMs": 71,
+        "visibility": "visible",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "observedResponse": {
+          "sequence": 297,
+          "recordedAt": "2026-12-02T05:45:04.687Z",
+          "url": "/api/connections/slow-mysql/live-tables?schema=slow_gauge&purpose=manual",
+          "method": "GET",
+          "httpStatus": 200,
+          "apiMs": 69,
+          "status": "ok",
+          "servedFrom": "snapshot",
+          "fetchedAt": "2026-12-02T05:41:48.665Z",
+          "tableCount": 1
+        }
+      },
+      {
+        "clickedAt": "2026-12-02T05:45:11.747Z",
+        "listReadyMs": 34,
+        "browserResourceMs": 32,
+        "visibility": "visible",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "observedResponse": {
+          "sequence": 324,
+          "recordedAt": "2026-12-02T05:45:11.748Z",
+          "url": "/api/connections/slow-mysql/live-tables?schema=slow_gauge&purpose=manual",
+          "method": "GET",
+          "httpStatus": 200,
+          "apiMs": 31,
+          "status": "ok",
+          "servedFrom": "snapshot",
+          "fetchedAt": "2026-12-02T05:41:48.665Z",
+          "tableCount": 1
+        }
+      }
+    ],
+    "memory_cache": [
+      {
+        "clickedAt": "2026-12-02T05:48:14.930Z",
+        "listReadyMs": 53,
+        "browserResourceMs": 51,
+        "visibility": "visible",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "observedResponse": {
+          "sequence": 164,
+          "recordedAt": "2026-12-02T05:48:14.931Z",
+          "url": "/api/connections/slow-mysql/live-tables?schema=slow_gauge&purpose=manual",
+          "method": "GET",
+          "httpStatus": 200,
+          "apiMs": 49,
+          "status": "ok",
+          "servedFrom": "memory_cache",
+          "fetchedAt": "2026-12-02T05:47:59.428Z",
+          "tableCount": 1
+        }
+      },
+      {
+        "clickedAt": "2026-12-02T05:48:21.396Z",
+        "listReadyMs": 32,
+        "browserResourceMs": 30,
+        "visibility": "visible",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "observedResponse": {
+          "sequence": 191,
+          "recordedAt": "2026-12-02T05:48:21.397Z",
+          "url": "/api/connections/slow-mysql/live-tables?schema=slow_gauge&purpose=manual",
+          "method": "GET",
+          "httpStatus": 200,
+          "apiMs": 29,
+          "status": "ok",
+          "servedFrom": "memory_cache",
+          "fetchedAt": "2026-12-02T05:47:59.428Z",
+          "tableCount": 1
+        }
+      },
+      {
+        "clickedAt": "2026-12-02T05:48:27.844Z",
+        "listReadyMs": 26,
+        "browserResourceMs": 24,
+        "visibility": "visible",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "observedResponse": {
+          "sequence": 218,
+          "recordedAt": "2026-12-02T05:48:27.845Z",
+          "url": "/api/connections/slow-mysql/live-tables?schema=slow_gauge&purpose=manual",
+          "method": "GET",
+          "httpStatus": 200,
+          "apiMs": 23,
+          "status": "ok",
+          "servedFrom": "memory_cache",
+          "fetchedAt": "2026-12-02T05:47:59.428Z",
+          "tableCount": 1
+        }
+      },
+      {
+        "clickedAt": "2026-12-02T05:48:34.278Z",
+        "listReadyMs": 30,
+        "browserResourceMs": 28,
+        "visibility": "visible",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "observedResponse": {
+          "sequence": 245,
+          "recordedAt": "2026-12-02T05:48:34.280Z",
+          "url": "/api/connections/slow-mysql/live-tables?schema=slow_gauge&purpose=manual",
+          "method": "GET",
+          "httpStatus": 200,
+          "apiMs": 27,
+          "status": "ok",
+          "servedFrom": "memory_cache",
+          "fetchedAt": "2026-12-02T05:47:59.428Z",
+          "tableCount": 1
+        }
+      },
+      {
+        "clickedAt": "2026-12-02T05:48:40.727Z",
+        "listReadyMs": 24,
+        "browserResourceMs": 23,
+        "visibility": "visible",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "observedResponse": {
+          "sequence": 272,
+          "recordedAt": "2026-12-02T05:48:40.728Z",
+          "url": "/api/connections/slow-mysql/live-tables?schema=slow_gauge&purpose=manual",
+          "method": "GET",
+          "httpStatus": 200,
+          "apiMs": 21,
+          "status": "ok",
+          "servedFrom": "memory_cache",
+          "fetchedAt": "2026-12-02T05:47:59.428Z",
+          "tableCount": 1
+        }
+      }
+    ],
+    "metadata": [
+      {
+        "clickedAt": "2026-12-02T05:47:33.595Z",
+        "listReadyMs": 92,
+        "browserResourceMs": 90,
+        "visibility": "visible",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "observedResponse": {
+          "sequence": 27,
+          "recordedAt": "2026-12-02T05:47:33.596Z",
+          "url": "/api/connections/slow-mysql/live-tables?schema=slow_gauge&purpose=manual&refresh=1",
+          "method": "GET",
+          "httpStatus": 200,
+          "apiMs": 89,
+          "status": "ok",
+          "servedFrom": "live",
+          "readChannel": "metadata",
+          "fetchedAt": "2026-12-02T05:47:33.633Z",
+          "tableCount": 1
+        }
+      },
+      {
+        "clickedAt": "2026-12-02T05:47:40.047Z",
+        "listReadyMs": 95,
+        "browserResourceMs": 93,
+        "visibility": "visible",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "observedResponse": {
+          "sequence": 54,
+          "recordedAt": "2026-12-02T05:47:40.049Z",
+          "url": "/api/connections/slow-mysql/live-tables?schema=slow_gauge&purpose=manual&refresh=1",
+          "method": "GET",
+          "httpStatus": 200,
+          "apiMs": 92,
+          "status": "ok",
+          "servedFrom": "live",
+          "readChannel": "metadata",
+          "fetchedAt": "2026-12-02T05:47:40.096Z",
+          "tableCount": 1
+        }
+      },
+      {
+        "clickedAt": "2026-12-02T05:47:46.494Z",
+        "listReadyMs": 70,
+        "browserResourceMs": 67,
+        "visibility": "visible",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "observedResponse": {
+          "sequence": 81,
+          "recordedAt": "2026-12-02T05:47:46.495Z",
+          "url": "/api/connections/slow-mysql/live-tables?schema=slow_gauge&purpose=manual&refresh=1",
+          "method": "GET",
+          "httpStatus": 200,
+          "apiMs": 66,
+          "status": "ok",
+          "servedFrom": "live",
+          "readChannel": "metadata",
+          "fetchedAt": "2026-12-02T05:47:46.516Z",
+          "tableCount": 1
+        }
+      },
+      {
+        "clickedAt": "2026-12-02T05:47:52.946Z",
+        "listReadyMs": 78,
+        "browserResourceMs": 75,
+        "visibility": "visible",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "observedResponse": {
+          "sequence": 108,
+          "recordedAt": "2026-12-02T05:47:52.947Z",
+          "url": "/api/connections/slow-mysql/live-tables?schema=slow_gauge&purpose=manual&refresh=1",
+          "method": "GET",
+          "httpStatus": 200,
+          "apiMs": 72,
+          "status": "ok",
+          "servedFrom": "live",
+          "readChannel": "metadata",
+          "fetchedAt": "2026-12-02T05:47:52.980Z",
+          "tableCount": 1
+        }
+      },
+      {
+        "clickedAt": "2026-12-02T05:47:59.396Z",
+        "listReadyMs": 80,
+        "browserResourceMs": 78,
+        "visibility": "visible",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "observedResponse": {
+          "sequence": 135,
+          "recordedAt": "2026-12-02T05:47:59.397Z",
+          "url": "/api/connections/slow-mysql/live-tables?schema=slow_gauge&purpose=manual&refresh=1",
+          "method": "GET",
+          "httpStatus": 200,
+          "apiMs": 77,
+          "status": "ok",
+          "servedFrom": "live",
+          "readChannel": "metadata",
+          "fetchedAt": "2026-12-02T05:47:59.428Z",
+          "tableCount": 1
+        }
+      }
+    ],
+    "ktx_comparator": [
+      {
+        "clickedAt": "2026-12-02T05:50:47.626Z",
+        "listReadyMs": 870,
+        "browserResourceMs": 866,
+        "visibility": "visible",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "observedResponse": {
+          "sequence": 27,
+          "recordedAt": "2026-12-02T05:50:47.627Z",
+          "url": "/api/connections/slow-mysql/live-tables?schema=slow_gauge&purpose=automatic&refresh=1",
+          "method": "GET",
+          "httpStatus": 200,
+          "apiMs": 864,
+          "status": "ok",
+          "servedFrom": "live",
+          "readChannel": "ktx",
+          "fetchedAt": "2026-12-02T05:50:47.653Z",
+          "tableCount": 1
+        }
+      },
+      {
+        "clickedAt": "2026-12-02T05:50:54.793Z",
+        "listReadyMs": 1124,
+        "browserResourceMs": 1121,
+        "visibility": "visible",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "observedResponse": {
+          "sequence": 54,
+          "recordedAt": "2026-12-02T05:50:54.794Z",
+          "url": "/api/connections/slow-mysql/live-tables?schema=slow_gauge&purpose=automatic&refresh=1",
+          "method": "GET",
+          "httpStatus": 200,
+          "apiMs": 1119,
+          "status": "ok",
+          "servedFrom": "live",
+          "readChannel": "ktx",
+          "fetchedAt": "2026-12-02T05:50:54.829Z",
+          "tableCount": 1
+        }
+      }
+    ]
+  },
+  "summary": {
+    "snapshot": {
+      "samples": 5,
+      "frontP50Ms": 65,
+      "apiP50Ms": 61
+    },
+    "memory_cache": {
+      "samples": 5,
+      "frontP50Ms": 30,
+      "apiP50Ms": 27
+    },
+    "metadata": {
+      "samples": 5,
+      "frontP50Ms": 80,
+      "apiP50Ms": 77
+    },
+    "ktx_comparator": {
+      "samples": 2,
+      "frontP50Ms": 997.0,
+      "apiP50Ms": 991.5
+    }
+  },
+  "freshNavigationDuringRequestFanout": {
+    "api": [
+      {
+        "sequence": 81,
+        "recordedAt": "2026-12-02T05:44:10.812Z",
+        "url": "/api/connections/slow-mysql/live-tables?schema=slow_gauge&purpose=manual",
+        "method": "GET",
+        "httpStatus": 200,
+        "apiMs": 24,
+        "status": "ok",
+        "servedFrom": "snapshot",
+        "fetchedAt": "2026-12-02T05:41:48.665Z",
+        "tableCount": 1
+      },
+      {
+        "sequence": 108,
+        "recordedAt": "2026-12-02T05:44:16.570Z",
+        "url": "/api/connections/slow-mysql/live-tables?schema=slow_gauge&purpose=manual",
+        "method": "GET",
+        "httpStatus": 200,
+        "apiMs": 65,
+        "status": "ok",
+        "servedFrom": "snapshot",
+        "fetchedAt": "2026-12-02T05:41:48.665Z",
+        "tableCount": 1
+      },
+      {
+        "sequence": 135,
+        "recordedAt": "2026-12-02T05:44:20.854Z",
+        "url": "/api/connections/slow-mysql/live-tables?schema=slow_gauge&purpose=manual",
+        "method": "GET",
+        "httpStatus": 200,
+        "apiMs": 108,
+        "status": "ok",
+        "servedFrom": "snapshot",
+        "fetchedAt": "2026-12-02T05:41:48.665Z",
+        "tableCount": 1
+      },
+      {
+        "sequence": 162,
+        "recordedAt": "2026-12-02T05:44:25.056Z",
+        "url": "/api/connections/slow-mysql/live-tables?schema=slow_gauge&purpose=manual",
+        "method": "GET",
+        "httpStatus": 200,
+        "apiMs": 24,
+        "status": "ok",
+        "servedFrom": "snapshot",
+        "fetchedAt": "2026-12-02T05:41:48.665Z",
+        "tableCount": 1
+      },
+      {
+        "sequence": 189,
+        "recordedAt": "2026-12-02T05:44:29.505Z",
+        "url": "/api/connections/slow-mysql/live-tables?schema=slow_gauge&purpose=manual",
+        "method": "GET",
+        "httpStatus": 200,
+        "apiMs": 40,
+        "status": "ok",
+        "servedFrom": "snapshot",
+        "fetchedAt": "2026-12-02T05:41:48.665Z",
+        "tableCount": 1
+      }
+    ],
+    "frontReadyMs": [
+      6189,
+      5337,
+      3883,
+      3434,
+      4102
+    ]
+  },
+  "liveFailure": {
+    "response": {
+      "sequence": 273,
+      "recordedAt": "2026-12-02T05:48:50.967Z",
+      "url": "/api/connections/hive-doris/live-tables?schema=uat_scale_hive&purpose=manual",
+      "method": "GET",
+      "httpStatus": 200,
+      "apiMs": 237,
+      "status": "error",
+      "servedFrom": "live",
+      "readChannel": "ktx",
+      "reason": "QUERY_FAILED",
+      "fetchedAt": "2026-12-02T05:48:51.152Z",
+      "tableCount": 0
+    },
+    "listReadyMs": 242,
+    "rendered": "查询失败"
+  }
+}

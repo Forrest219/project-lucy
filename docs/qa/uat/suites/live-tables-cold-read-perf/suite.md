@@ -12,7 +12,7 @@
 | 关联 | [Spec](../../../../specs/lucy-20261202-live-tables-cold-read-perf-spec.md) v1.0 · [Plan](../../../../plans/lucy-20261202-live-tables-cold-read-perf-plan.md) v1.0 |
 | 环境 | 本机 Docker demo **lean**（`demo:upgrade` healthy），≥1 普通 MySQL 连接与 Schema。真实前台 Chrome 1920×1080。浏览器耗时与接口耗时分列。LTP-08 含一次已授权 MCP 问数。远程公网库／删 Schema 冒充暖路径 → 不得主张通过 |
 | 测试台 | [INDEX](../../INDEX.md) |
-| 结果 | **PASS**（[2026-12-02-cursor-ltp-r1](runs/2026-12-02-cursor-ltp-r1.md)） |
+| 结果 | **FAIL**（[2026-12-02-codex-ltp-r3](runs/2026-12-02-codex-ltp-r3.md)） |
 
 ## 判定
 
@@ -51,5 +51,7 @@
 
 | 跑次 | 判定 | 说明 |
 |---|---|---|
+| [2026-12-02-codex-ltp-r3](runs/2026-12-02-codex-ltp-r3.md) | **FAIL** | 同隔离栈首屏强制冷读，基线 5/5，候选 3/5，两个 KTX 回退查询失败 |
+| [2026-12-02-codex-ltp-r2](runs/2026-12-02-codex-ltp-r2.md) | **BLOCKED** | 首次可展开时的前台性能对照未完成，待隔离 lean demo 复核 |
 | [2026-12-02-cursor-ltp-r1](runs/2026-12-02-cursor-ltp-r1.md) | **PASS** | lean；真实前台 Chrome；LTP-01～08；主样本 `slow-mysql` |
 | — | NOT RUN | 历史登记行 |

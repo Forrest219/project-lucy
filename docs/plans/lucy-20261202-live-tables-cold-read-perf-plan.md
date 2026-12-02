@@ -9,12 +9,12 @@
 | 撰写人 | Cursor Composer |
 | 委托人 | xingchen |
 | 基于材料 | [Spec](../specs/lucy-20261202-live-tables-cold-read-perf-spec.md) v1.0、[REQ-0166](../backlog/entries/REQ-0166-live-tables-cold-read-perf.md)、REQ-0167 共用交互、现场冷读基线 |
-| 适用范围 | 配对 Spec v1.0 的实施记录与待执行验收 |
+| 适用范围 | 配对 Spec v1.0 的实施记录、延期前的验收证据与待恢复事项 |
 | 输出位置 | docs/plans/lucy-20261202-live-tables-cold-read-perf-plan.md |
 | 稳定 ID | REQ-0166 |
-| 状态 | S4｜待验收（2026-12-02）。开发授权已获得。UAT NOT RUN |
-| 授权边界 | 委托人于 2026-12-02 授予开发授权；可改运行代码 |
-| 验收 | SC-01 至 SC-08。测试台 NOT RUN |
+| 状态 | X_DEF｜延期（2026-12-02）。委托人认定为非核心低频场景，暂缓首屏冷读回退追因和补验。测试台判定为失败 |
+| 授权边界 | 2026-12-02 终稿确权并授权实施。现按委托人裁定归档，后续工作随恢复决定启动 |
+| 验收 | SC-01 至 SC-08。最近结果见测试台 LTP r3 |
 
 > **For agentic workers（开发授权之后）:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development（推荐）或 executing-plans。未获开发授权不得执行下列改代码步骤。
 
@@ -94,6 +94,10 @@ Spec SC-01～SC-08 对应 LTP-01～LTP-08，由本套件独立判定。入口与
 - 状态：E1、E2、E3、E4、E5、E6、E7
 - 证据：未执行
 
+## 场景取证
+
+全状态矩阵和冷读回退追因随本条延期。稳定页面样本和通道证据见 [LTP r2](../qa/uat/suites/live-tables-cold-read-perf/runs/2026-12-02-codex-ltp-r2.md)。隔离栈首屏对照、两次回退失败和诊断复测见 [LTP r3](../qa/uat/suites/live-tables-cold-read-perf/runs/2026-12-02-codex-ltp-r3.md)。恢复时沿用现行验收口径。
+
 ## Changelog
 
 | 版本 | 日期 | 说明 |
@@ -103,6 +107,7 @@ Spec SC-01～SC-08 对应 LTP-01～LTP-08，由本套件独立判定。入口与
 | v1.0 | 2026-12-02 | 委托人确认终稿，同步 Spec S2 |
 | — | 2026-12-02 | 委托人授予开发授权，同步 Spec S3 |
 | — | 2026-12-02 | 实现落地并通过合审，同步 Spec S4｜待验收。UAT NOT RUN |
+| — | 2026-12-02 | 委托人裁定暂缓首屏冷读回退追因和补验，同步 Spec X_DEF 并归档。 |
 
 ## 关联
 
