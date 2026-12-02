@@ -106,9 +106,45 @@ describe("batch column read, plain MySQL", () => {
       { table: "Bar", reason: "ambiguous" },
       { table: "ghost", reason: "missing" }
     ]);
+    // Request identity stays in tables[]; column.table is physical case from information_schema.
     expect(read.tables).toEqual(["orders"]);
-    expect(read.columns.every((column) => column.table === "orders")).toBe(true);
+    expect(read.columns.every((column) => column.table === "Orders")).toBe(true);
     expect(read.columns).toHaveLength(4);
+  });
+
+  it("resolves allocated sourceName aliases to physical tables", async () => {
+    const { channel, statements } = mysqlChannel({ load_batch: 3, dim_org: 1 });
+    const registry = {
+      connectionId: "demo",
+      manifests: [
+        {
+          schema: "asset_finance",
+          targetPath: "semantic-layer/demo/_schema/asset_finance.yaml",
+          tables: { load_batch: { table: "asset_finance.load_batch" } }
+        }
+      ]
+    };
+    const { read } = await readBatch(["dw_load_batch"], channel, { sourceNameRegistry: registry });
+    expect(read.status).toBe("ok");
+    if (read.status !== "ok") return;
+    expect(read.rejections ?? []).toEqual([]);
+    expect(read.tables).toEqual(["dw_load_batch"]);
+    expect(read.columns.every((column) => column.table === "load_batch")).toBe(true);
+    expect(read.columns).toHaveLength(3);
+    expect(statements.some((sql) => sql.includes("LOWER(table_name) IN") && sql.includes("'dw_load_batch'"))).toBe(true);
+    expect(statements.some((sql) => !sql.includes("LOWER(table_name) IN") && sql.includes("FROM information_schema.tables"))).toBe(true);
+
+    const preview = await previewSchemaStructure("/project", "demo", "dw", {
+      readConnectionsImpl: async () => [mysqlConn],
+      mode: "per-table",
+      tables: ["dw_load_batch"],
+      openChannelImpl: vi.fn(async () => channel),
+      sourceNameRegistry: registry
+    });
+    expect(preview.yaml).toContain("dw_load_batch:");
+    expect(preview.yaml).toContain("table: dw.load_batch");
+    expect(preview.yaml).not.toContain("table: dw.dw_load_batch");
+    expect(preview.columnCount).toBe(3);
   });
 
   it("LS-03 halves a truncated query and never drops rows", async () => {

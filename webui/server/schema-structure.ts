@@ -27,6 +27,7 @@ import { getOpsStepJournal, opsStepReasonFromError } from "./runtime/ops-step-jo
 import { readSchemaTableRejection } from "../shared/schema-table-rejection.js";
 import {
   allocateSourceNames,
+  normalizeSourceRef,
   readConnectionSourceManifests,
   type ConnectionSourceRegistry
 } from "./source-name-registry";
@@ -201,12 +202,25 @@ export function buildMinimalSchemaManifest(
   ensureTables: string[] = [],
   alloc?: SchemaManifestAllocContext
 ): SchemaStructurePreview {
-  const physicalNames = [
-    ...new Set([
-      ...columns.map((column) => column.table).filter(Boolean),
-      ...ensureTables.filter(Boolean)
-    ])
-  ].sort((a, b) => a.localeCompare(b));
+  // Allocation input is physical names only. `ensureTables` may still carry request identity
+  // (allocated sourceName) after alias resolve — those must not enter allocation as fake physicals.
+  const columnPhysicalNames = [
+    ...new Set(columns.map((column) => column.table).filter(Boolean))
+  ];
+  const allocatedSourceNamesEarly = new Set<string>();
+  // Probe-allocate column physicals first so we can recognize request-identity ensure names.
+  const columnAssignments = alloc?.registry
+    ? allocateSourceNames(schema, columnPhysicalNames, alloc.registry)
+    : new Map(columnPhysicalNames.map((name) => [name, name]));
+  for (const sourceName of columnAssignments.values()) {
+    allocatedSourceNamesEarly.add(normalizeSourceRef(sourceName));
+  }
+  const ensurePhysicalNames = ensureTables.filter(
+    (name) => Boolean(name) && !allocatedSourceNamesEarly.has(normalizeSourceRef(name))
+  );
+  const physicalNames = [...new Set([...columnPhysicalNames, ...ensurePhysicalNames])].sort((a, b) =>
+    a.localeCompare(b)
+  );
   const assignments = alloc?.registry
     ? allocateSourceNames(schema, physicalNames, alloc.registry)
     : new Map(physicalNames.map((name) => [name, name]));
@@ -237,7 +251,7 @@ export function buildMinimalSchemaManifest(
   }
   // External catalogs may list tables while every column probe is rejected.
   // Keep those names in the manifest so "启用表范围" can still select them.
-  for (const name of ensureTables) {
+  for (const name of ensurePhysicalNames) {
     if (!name) continue;
     const sourceName = assignments.get(name) ?? name;
     if (tables[sourceName]) continue;
@@ -681,7 +695,8 @@ async function readMysqlTableColumns(
   connectionId: string,
   schema: string,
   table: string,
-  execute: typeof runSql
+  execute: typeof runSql,
+  registry?: ConnectionSourceRegistry
 ): Promise<{ columns: ColumnInput[]; rejection?: SchemaColumnRejection }> {
   try {
     const matchSql = mysqlMatchingTablesSql(schema, table);
@@ -691,17 +706,36 @@ async function readMysqlTableColumns(
     });
     const matchedRows = answeredRows(matched, 11);
     if ("reason" in matchedRows) return { columns: [], rejection: { table, reason: matchedRows.reason } };
-    const physical = distinctPhysicalNames(matchedRows.rows);
+    let physical = distinctPhysicalNames(matchedRows.rows);
     if (physical.length > 1) return { columns: [], rejection: { table, reason: "ambiguous" } };
-    if (physical.length === 0) return { columns: [], rejection: { table, reason: "missing" } };
-    const columnSql = mysqlOneTableColumnsSql(schema, physical[0]);
+    if (physical.length === 0 && registry) {
+      const listed = await execute(projectRoot, connectionId, mysqlTableNamesSql(schema), {
+        maxRows: CATALOG_TABLE_NAME_LIMIT,
+        timeoutMs: CATALOG_SCAN_TIMEOUT_MS
+      });
+      const listedRows = answeredRows(listed, CATALOG_TABLE_NAME_LIMIT + 1);
+      if (!("reason" in listedRows)) {
+        const assignments = allocateSourceNames(schema, namesFromRows(listedRows.rows), registry);
+        const reverse = new Map<string, string>();
+        for (const [bare, sourceName] of assignments) {
+          reverse.set(normalizeSourceRef(sourceName), bare);
+        }
+        const alias = reverse.get(normalizeSourceRef(table));
+        if (alias) physical = [alias];
+      }
+    }
+    if (physical.length === 0) {
+      return { columns: [], rejection: { table, reason: "missing" } };
+    }
+    const physicalName = physical[0]!;
+    const columnSql = mysqlOneTableColumnsSql(schema, physicalName);
     const result = await execute(projectRoot, connectionId, columnSql, {
       maxRows: COLUMN_READ_ROW_LIMIT,
       timeoutMs: CATALOG_SCAN_TIMEOUT_MS
     });
     const columnRows = answeredRows(result, COLUMN_READ_ROW_LIMIT);
     if ("reason" in columnRows) return { columns: [], rejection: { table, reason: columnRows.reason } };
-    const columns = columnsForOneTable(table, columnRows.rows);
+    const columns = columnsForOneTable(physicalName, columnRows.rows);
     if (columns.length === 0) return { columns: [], rejection: { table, reason: "unreadable" } };
     return { columns };
   } catch (error) {
@@ -1049,6 +1083,10 @@ export async function readSchemaColumns(
     // Postgres has no separate name-list SQL; list-names falls through to schema-wide
     // columns (pre-dual-mode behavior). MySQL per-table is handled above.
     if (resolved.mode === "per-table" && protocol === "mysql") {
+      const readRegistry = deps.readConnectionSourceManifestsImpl ?? readConnectionSourceManifests;
+      const mysqlRegistry =
+        deps.sourceNameRegistry
+        ?? await readRegistry(projectRoot, connectionId);
       const holder = await openBatchChannel(projectRoot, connectionId, deps, deps.runSqlImpl, deadline);
       if (holder) {
         try {
@@ -1056,11 +1094,14 @@ export async function readSchemaColumns(
             rowLimit: deps.columnRowLimit ?? COLUMN_READ_ROW_LIMIT,
             timeoutMs: PER_TABLE_TIMEOUT_MS,
             ...(deps.callBudgetMs !== undefined ? { budgetMs: deps.callBudgetMs } : {}),
-            now: deps.now ?? Date.now
+            now: deps.now ?? Date.now,
+            sourceNameRegistry: mysqlRegistry
           });
           const unread = new Set([...batch.rejections.map((item) => item.table), ...batch.deferred]);
           return {
             status: "ok",
+            // columns[].table is physical (for Manifest table:); tables[] keeps request identity
+            // for partition / deferred accounting (sourceName or physical as requested).
             columns: batch.columns,
             tables: uniqueInOrder(resolved.tables).filter((table) => !unread.has(table)),
             ...(batch.rejections.length > 0 ? { rejections: batch.rejections } : {}),
@@ -1085,7 +1126,8 @@ export async function readSchemaColumns(
           connectionId,
           safeSchema,
           table,
-          execute
+          execute,
+          mysqlRegistry
         );
         if (tableRead.rejection) rejections.push(tableRead.rejection);
         columns.push(...tableRead.columns);

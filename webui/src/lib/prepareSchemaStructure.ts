@@ -182,12 +182,25 @@ export async function readCheckedTableColumns(
       throw new ApiError({ code: "READ_FAILED", message: `读取表「${name}」的字段失败。` });
     };
     if (!Array.isArray(deferred) || !Array.isArray(rejections)) failResponse(batch[0]);
+    const batchKeyByRequested = new Map<string, string>();
+    for (const name of batch) {
+      const yamlKey = matchManifestTableKey(name, readTables);
+      if (yamlKey) batchKeyByRequested.set(name, yamlKey);
+    }
     const outcomes = new Map<string, number>();
     for (const name of [
       ...Object.keys(readTables), ...deferred, ...rejections.map((r) => r?.table)
     ]) {
-      if (typeof name !== "string" || !batch.includes(name)) failResponse(batch[0]);
-      outcomes.set(name, (outcomes.get(name) ?? 0) + 1);
+      if (typeof name !== "string") failResponse(batch[0]);
+      const matchesBatch =
+        batch.includes(name)
+        || [...batchKeyByRequested.entries()].some(([requested, key]) => key === name || requested === name);
+      if (!matchesBatch) failResponse(batch[0]);
+      const outcomeName =
+        batch.includes(name)
+          ? name
+          : ([...batchKeyByRequested.entries()].find(([, key]) => key === name)?.[0] ?? name);
+      outcomes.set(outcomeName, (outcomes.get(outcomeName) ?? 0) + 1);
     }
     // A response is a partition, not merely a list that mentions every table.
     for (const name of batch) {
@@ -198,8 +211,9 @@ export async function readCheckedTableColumns(
         });
       }
       if (outcomes.get(name) !== 1) failResponse(name);
-      if (Object.prototype.hasOwnProperty.call(readTables, name)) {
-        const columns = (readTables[name] as { columns?: unknown } | null)?.columns;
+      const yamlKey = batchKeyByRequested.get(name);
+      if (yamlKey) {
+        const columns = (readTables[yamlKey] as { columns?: unknown } | null)?.columns;
         if (!columns || typeof columns !== "object" || Object.keys(columns).length === 0) failResponse(name);
       }
     }
@@ -232,10 +246,11 @@ export async function readCheckedTableColumns(
     }
     // Terminals reduce pending; otherwise batch size shrinks, or a singleton consumes one
     // of two deferrals. This bounds retries without imposing a global request-count cap.
-    // Accumulate results for tables that were actually read.
+    // Accumulate results for tables that were actually read (YAML keyed by sourceName).
     for (const name of batch) {
       if (!deferredSet.has(name) && !rejections.some((r) => r.table === name) && !dropped.includes(name)) {
-        if (Object.prototype.hasOwnProperty.call(readTables, name)) entries[name] = readTables[name];
+        const yamlKey = batchKeyByRequested.get(name) ?? name;
+        if (Object.prototype.hasOwnProperty.call(readTables, yamlKey)) entries[yamlKey] = readTables[yamlKey];
       }
     }
     failures.push(...rejections.map((rejection) => ({
@@ -292,6 +307,45 @@ function tablesMapping(yaml: string): Record<string, unknown> {
   const tables = (doc as Record<string, unknown>).tables;
   if (!tables || typeof tables !== "object" || Array.isArray(tables)) return {};
   return tables as Record<string, unknown>;
+}
+
+function barePhysicalFromQualified(tableField: string): string {
+  const trimmed = tableField.trim();
+  const dot = trimmed.lastIndexOf(".");
+  return dot >= 0 ? trimmed.slice(dot + 1) : trimmed;
+}
+
+/** Map a requested batch name (sourceName or physical) to the YAML source key. */
+export function matchManifestTableKey(
+  requested: string,
+  readTables: Record<string, unknown>
+): string | undefined {
+  if (Object.prototype.hasOwnProperty.call(readTables, requested)) return requested;
+  for (const [key, def] of Object.entries(readTables)) {
+    if (!def || typeof def !== "object" || Array.isArray(def)) continue;
+    const qualified = (def as { table?: unknown }).table;
+    if (typeof qualified !== "string" || !qualified) continue;
+    if (qualified === requested || barePhysicalFromQualified(qualified) === requested) return key;
+  }
+  return undefined;
+}
+
+export type ManifestTableIdentity = { sourceName: string; physical: string; qualified: string };
+
+/** Dual identity from Schema Manifest YAML: sourceName key + physical `table:` field. */
+export function manifestTableIdentities(yaml: string): ManifestTableIdentity[] {
+  const identities: ManifestTableIdentity[] = [];
+  for (const [sourceName, def] of Object.entries(tablesMapping(yaml))) {
+    if (!def || typeof def !== "object" || Array.isArray(def)) continue;
+    const qualified = (def as { table?: unknown }).table;
+    if (typeof qualified !== "string" || !qualified.trim()) continue;
+    identities.push({
+      sourceName,
+      qualified: qualified.trim(),
+      physical: barePhysicalFromQualified(qualified)
+    });
+  }
+  return identities;
 }
 
 export function manifestTableNames(yaml: string): string[] {

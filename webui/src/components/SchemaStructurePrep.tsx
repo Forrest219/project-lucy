@@ -7,6 +7,7 @@ import {
   fetchExistingSchemaManifest,
   fetchSchemaStructure,
   manifestKnown,
+  manifestTableIdentities,
   manifestTableNames,
   mergeManifestTables,
   newTablesFromGenerated,
@@ -201,12 +202,17 @@ export function SchemaStructurePrep({
     setError(null);
     setProgress(null);
     try {
+      const identities = manifestTableIdentities(refreshPlan.generatedYaml);
+      const physicalBySource = new Map(identities.map((item) => [item.sourceName, item.physical]));
+      const readTargets = refreshPlan.selected.map(
+        (sourceName) => physicalBySource.get(sourceName) ?? sourceName
+      );
       const data = await readCheckedTableColumns(
         connection.id,
         schema,
-        refreshPlan.selected,
+        readTargets,
         (_done, total, table) => {
-          const index = refreshPlan.selected.indexOf(table);
+          const index = readTargets.indexOf(table);
           setProgress(`正在读取字段 ${index + 1}/${total}：${table}`);
         }
       );
