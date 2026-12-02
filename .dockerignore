@@ -1,8 +1,13 @@
 .git
 .DS_Store
+.cursor
 node_modules
 webui/node_modules
 webui/dist
+webui/playwright-report
+webui/test-results
+webui/results.json
+**/*.tsbuildinfo
 inbox
 temp
 release
@@ -21,6 +26,29 @@ docs/design/design-lucy-agent-chat-a3.md
 docs/runbooks/runbook-lucy-agent-chat-a3.md
 scripts/smoke/agent-chat-a3-smoke.mjs
 scripts/smoke/agent-chat-a3-smoke.test.mjs
+
+# Customer runtime only needs help handbook + user-guide. Keep those; drop the
+# rest of docs/ (UAT evidence under docs/qa alone was ~680MB and bloated the
+# 20261202-r1 offline package past GitHub's 2GiB asset limit).
+docs/qa
+docs/plans
+docs/specs
+docs/reviews
+docs/ui-ux-feedback
+docs/backlog
+docs/governance
+docs/lessons
+docs/releases
+docs/runbooks
+docs/design
+docs/access-control
+docs/prompts
+docs/webui
+docs/licensing
+docs/uat
+docs/agent-pipeline.md
+docs/README.md
+docs/user-guide.md
 
 # Internal / per-developer test context — never enter customer image seed path.
 # Demo stacks use examples/*/project-template (still copied). Customer seed uses
