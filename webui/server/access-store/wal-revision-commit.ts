@@ -1,0 +1,116 @@
+import type Database from "better-sqlite3";
+import type { PolicyDependencies, PolicyRevisionNotice } from "./policy-revisions.js";
+
+type AuthorityRevisions = Readonly<{
+  policyRev: number;
+  accessCommitRev: number;
+  catalogRev: number;
+  templateRev: number;
+  guardWatermark: number;
+}>;
+
+export type WalCommitBaseline = Omit<AuthorityRevisions, "guardWatermark">;
+
+export type PreparedWalChange = {
+  operationId: string;
+  actor: string;
+  requestDigest: string;
+  expected: WalCommitBaseline;
+  accessConfigDigest: string;
+  deps: PolicyDependencies;
+  changedRoleIds: readonly string[];
+  changedAgentIds: readonly string[];
+  guardGeneration?: number;
+  /** Recheck objects, actor and cross-object rules against current rows using bounded SQL. */
+  checkRows: (db: Database.Database) => "ok" | "OBJECT_VERSION_CHANGED" | "FORBIDDEN" | "JOINT_COMMIT_REJECTED";
+  /** Apply prepared row values. All compilation and file I/O finish before entering this port. */
+  applyPreparedRows: (db: Database.Database, nextAccessRev: number) => undefined;
+};
+
+type Refusal = "INCONSISTENT_AUTHORITY" | "UNVERIFIED_CLAIM" | "DEPENDENCIES_CHANGED" | "GUARD_UNVERIFIED" |
+  Exclude<ReturnType<PreparedWalChange["checkRows"]>, "ok">;
+
+export type WalCommitOutcome =
+  | { status: "committed"; persisted: true; runtimeAck: false; notice: PolicyRevisionNotice; transactionMs: number }
+  | { status: "not_committed"; code: Refusal }
+  | { status: "uncertain" };
+
+function readRevisions(db: Database.Database): AuthorityRevisions | undefined {
+  return db.prepare(`SELECT policy_rev AS policyRev, access_commit_rev AS accessCommitRev,
+    catalog_rev AS catalogRev, row_policy_template_rev AS templateRev, guard_watermark AS guardWatermark
+    FROM authority_metadata WHERE singleton = 1`).get() as AuthorityRevisions | undefined;
+}
+
+function sameRevisions(left: AuthorityRevisions, right: WalCommitBaseline): boolean {
+  return left.policyRev === right.policyRev && left.accessCommitRev === right.accessCommitRev &&
+    left.catalogRev === right.catalogRev && left.templateRev === right.templateRev;
+}
+
+export function commitPreparedWalRevision(db: Database.Database, change: PreparedWalChange): WalCommitOutcome {
+  if (db.inTransaction) return { status: "not_committed", code: "INCONSISTENT_AUTHORITY" };
+  const { operationId, actor, requestDigest, expected, deps, guardGeneration } = change;
+  const started = performance.now();
+  const notCommitted = (code: Refusal): WalCommitOutcome => ({ status: "not_committed", code });
+  try {
+    const result = db.transaction((): WalCommitOutcome => {
+      const migration = db.prepare("SELECT status FROM migration_state WHERE singleton = 1").pluck().get();
+      const current = readRevisions(db);
+      if (migration !== "completed" || !current) return notCommitted("INCONSISTENT_AUTHORITY");
+      const claim = db.prepare("SELECT actor, request_digest, status FROM idempotency_keys WHERE operation_id = ?")
+        .get(operationId) as { actor: string; request_digest: string; status: string } | undefined;
+      if (claim?.status !== "claimed" || claim.actor !== actor || claim.request_digest !== requestDigest) return notCommitted("UNVERIFIED_CLAIM");
+      if (!sameRevisions(current, expected) || deps.catalogRev < current.catalogRev ||
+          deps.rowPolicyTemplateRev < current.templateRev) return notCommitted("DEPENDENCIES_CHANGED");
+      if (current.policyRev > 0 && current.catalogRev === deps.catalogRev) {
+        const inputs = db.prepare("SELECT source_map_version, enabled_tables_digest FROM policy_revisions WHERE policy_rev = ?")
+          .get(current.policyRev) as { source_map_version: string; enabled_tables_digest: string } | undefined;
+        if (!inputs) return notCommitted("INCONSISTENT_AUTHORITY");
+        if (inputs.source_map_version !== deps.sourceMapVersion || inputs.enabled_tables_digest !== deps.enabledTablesDigest) {
+          return notCommitted("DEPENDENCIES_CHANGED");
+        }
+      }
+      const guard = db.prepare("SELECT writer_generation, state FROM revocation_guards WHERE operation_id = ? AND state = 'pending'")
+        .all(operationId) as { writer_generation: number; state: string }[];
+      if (guardGeneration === undefined ? guard.length > 0 : guard.length !== 1 || guard[0].writer_generation !== guardGeneration) {
+        return notCommitted("GUARD_UNVERIFIED");
+      }
+      const checked = change.checkRows(db);
+      if (checked !== "ok") return notCommitted(checked);
+
+      const newRev = current.policyRev + 1;
+      const nextAccessRev = current.accessCommitRev + 1;
+      const recordedAt = new Date().toISOString();
+      const notice: PolicyRevisionNotice = {
+        operationId, baseRev: current.policyRev, newRev, deps, guardWatermark: current.guardWatermark,
+        changedRoleIds: change.changedRoleIds, changedAgentIds: change.changedAgentIds
+      };
+      if (change.applyPreparedRows(db, nextAccessRev) !== undefined) throw new Error("invalid_prepared_access_mutation");
+      db.prepare(`INSERT INTO policy_revisions
+        (policy_rev, base_rev, access_commit_rev, catalog_rev, row_policy_template_rev, operation_id, access_config_digest,
+         source_map_version, enabled_tables_digest, guard_watermark, changed_role_ids, changed_agent_ids, participating_revs, committed_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .run(newRev, current.policyRev, nextAccessRev, deps.catalogRev, deps.rowPolicyTemplateRev, operationId,
+          change.accessConfigDigest, deps.sourceMapVersion, deps.enabledTablesDigest, current.guardWatermark,
+          JSON.stringify(notice.changedRoleIds), JSON.stringify(notice.changedAgentIds), JSON.stringify(expected), recordedAt);
+      db.prepare(`UPDATE authority_metadata SET policy_rev = ?, access_commit_rev = ?, catalog_rev = ?,
+        row_policy_template_rev = ?, updated_at = ? WHERE singleton = 1`)
+        .run(newRev, nextAccessRev, deps.catalogRev, deps.rowPolicyTemplateRev, recordedAt);
+      if (guardGeneration !== undefined) {
+        db.prepare("UPDATE revocation_guards SET policy_rev = ? WHERE operation_id = ? AND writer_generation = ?")
+          .run(newRev, operationId, guardGeneration);
+      }
+      const receipt = { operationId, persisted: true, runtimeAck: false, policyRev: newRev };
+      const recorded = db.prepare(`UPDATE idempotency_keys SET status = 'committed', policy_rev = ?, persisted = 1,
+        receipt = ?, updated_at = ? WHERE operation_id = ? AND status = 'claimed' AND actor = ? AND request_digest = ?`)
+        .run(newRev, JSON.stringify(receipt), recordedAt, operationId, actor, requestDigest);
+      if (recorded.changes !== 1) throw new Error("access_claim_changed_during_commit");
+      db.prepare("INSERT INTO config_change_log (operation_id, actor, kind, status, summary, recorded_at) VALUES (?, ?, ?, ?, ?, ?)")
+        .run(operationId, actor, "access_policy", "committed", JSON.stringify(receipt), recordedAt);
+      return { status: "committed", persisted: true, runtimeAck: false, notice, transactionMs: 0 };
+    }).immediate();
+    return result.status === "committed" ? { ...result, transactionMs: performance.now() - started } : result;
+  } catch {
+    // The caller must consult an exact durable receipt before deciding whether to release a guard.
+    return { status: "uncertain" };
+  }
+}
