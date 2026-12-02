@@ -12,9 +12,9 @@
 | 适用范围 | 单机故障隔离一期功能合同，附企业级容量目标与 REQ-0139 分阶段验收预案 |
 | 输出位置 | docs/specs/lucy-20261202-control-data-plane-decoupling-spec.md |
 | 稳定 ID | REQ-0171 |
-| 阶段 | S2 |
-| 状态 | S2｜v1.0 终稿已确权（2026-12-02，[Codex CLI 独立终审通过](../reviews/2026-12-02-req0171-v1-final-document-review.md)）。未获开发授权。 |
-| 授权边界 | 终稿已确权。改运行代码须由委托人另发开发授权。 |
+| 阶段 | S3 |
+| 状态 | S3｜v1.0 终稿已确权（[Codex CLI 独立终审](../reviews/2026-12-02-req0171-v1-final-document-review.md)）。开发授权已获得（2026-12-02），实施中。 |
+| 授权边界 | 委托人已授权在 `lucy-v0.40` 独立 worktree 实施 REQ-0171，使用本机 KSXC 分任务开发并逐项审查。企业级多副本按 REQ-0139 独立立项与授权。 |
 | 配对计划 | [Plan](../plans/lucy-20261202-control-data-plane-decoupling-plan.md) |
 
 ## 修订记录
