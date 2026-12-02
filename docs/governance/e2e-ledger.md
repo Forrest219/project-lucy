@@ -29,6 +29,7 @@
 
 | 清单 ID | REQ | 开发台 Spec | 测试台 Suite | 最近 UAT | 备注 |
 |---|---|---|---|---|---|
+| REQ-0161 | REQ-0161 | [Spec](../specs/lucy-20261202-lucy-config-control-plane-role-spec.md) · [Plan](../plans/lucy-20261202-lucy-config-control-plane-role-plan.md) | [UAT-SUITE-LUCY-CONFIG-ROLE](../qa/uat/suites/lucy-config-control-plane-role/suite.md) | [INDEX](../qa/uat/INDEX.md) | S2｜终稿已确权（v0.4，2026-12-02，Codex CLI 终审通过）。方案 A。待开发授权。 |
 | REQ-0160 | REQ-0160 | [Spec](../specs/lucy-20261202-wiki-skill-enter-perf-spec.md) · [Plan](../plans/lucy-20261202-wiki-skill-enter-perf-plan.md) | [UAT-SUITE-WIKI-SKILL-ENTER-PERF](../qa/uat/suites/wiki-skill-enter-perf/suite.md) | [INDEX](../qa/uat/INDEX.md) | **S3｜实现中**（2026-12-02）。实现已落地；Docker 规模档重建后 UAT **PASS**（[wse-r1](../qa/uat/suites/wiki-skill-enter-perf/runs/2026-12-02-cursor-wse-r1.md)，WSE-01–11）。≠ 功能合同收口；≠ 可上线。 |
 | REQ-0159 | REQ-0159 | [Spec](../specs/lucy-20261202-admin-usage-enter-perf-spec.md) · [Plan](../plans/lucy-20261202-admin-usage-enter-perf-plan.md) | [UAT-SUITE-ADMIN-USAGE-ENTER-PERF](../qa/uat/suites/admin-usage-enter-perf/suite.md) | [INDEX](../qa/uat/INDEX.md) | **S2**｜v1.0（2026-12-02）。定稿后实现已入镜像。UAT **FAIL**（[20261202-uep-r1](../qa/uat/suites/admin-usage-enter-perf/runs/20261202-uep-r1/report.md)：UEP-05 冷 miss 超预算）。≠ 功能合同收口；≠ 可上线。 |
 | REQ-0158 | REQ-0158 | [Spec](../specs/lucy-20261202-enabled-tables-enter-perf-spec.md) · [Plan](../plans/lucy-20261202-enabled-tables-enter-perf-plan.md) | [UAT-SUITE-ENABLED-TABLES-ENTER-PERF](../qa/uat/suites/enabled-tables-enter-perf/suite.md) | [INDEX](../qa/uat/INDEX.md) | **S3**｜实现中（2026-12-02）。Docker 已重建；UAT ete-r1 **FAIL**（ETE-05 冷启动超 SC-05；ETE-01∧02 暖进入／03 单飞／06 诚实态／08 MCP PASS）。≠ 功能合同收口；≠ 可上线。 |
@@ -242,6 +243,7 @@ node scripts/uat/check-e2e-ledger.mjs
 
 | 日期 | 内容 |
 |---|---|
+| 2026-12-02 | **REQ-0161 v0.4 终稿确权（S2）**。[Codex CLI 终审复核](../reviews/2026-12-02-req0161-v04-final-review.md)通过，方案 A 保留。开发授权待定。 |
 | 2026-12-02 | **REQ-0153 测试台 PASS（aat-r13）**：Docker 重建后规模档复验；`LUCY_AUDIT_LIST_PROBE_HEADERS=1`；真实前台 Chrome 1920×1080；AAT-01–08 全绿（API p50=190ms／浏览器进页 p50=321ms／深链 meta p50=286ms／点行 30ms／`X-Lucy-Audit-Enriched-Turns:50`／MCP catalog；`gitSha=367827b8`／dirty）。开发台仍 **S3**。≠ 功能合同收口；≠ 可上线 |
 | 2026-12-02 | **REQ-0160 UAT PASS（wse-r1）**：Docker 规模档重建后浏览器＋API 联合取证；WSE-01–11 全绿（Wiki 502／Skill 127；`gitSha=367827b8`／dirty）。开发台仍 S3；≠ 功能合同收口；≠ 可上线 |
 | 2026-12-02 | **REQ-0160 → S3 实现中**：开发授权发生（本轮：代码＋单测＋typecheck／lint）；Wiki 单扫探针＋盘面 summaries 缓存＋写／ACL 失效、Skill TTL=60_000、前端 staleTime=60_000 已落地并过最小相关单测（server 89＋前端 129＋相邻回归 66）与 typecheck；未 Docker 重建；UAT NOT RUN；≠ 可上线 |
