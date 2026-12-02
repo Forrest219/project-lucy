@@ -1,6 +1,6 @@
 # Changelog
 
-All notable user-visible changes to Lucy ship here. Versions follow `<major>.<minor>.<patch>`; the current development line after this release continues on `lucy-v0.40`; the last tagged release candidate in this document is prepared as `0.35.0` from `lucy-v0.35`.
+All notable user-visible changes to Lucy ship here. Versions follow `<major>.<minor>.<patch>`; the tagged release line tip is `0.35.0` (`v0.35.0` @ `731bfa00`); subsequent product-line work continues on `lucy-v0.40`.
 
 > Conventions: `**Breaking**` = action required on upgrade; `**Deprecated**` = still works, will be removed; `**Added**` / `**Changed**` / `**Fixed**` are self-describing.
 
@@ -8,7 +8,7 @@ All notable user-visible changes to Lucy ship here. Versions follow `<major>.<mi
 
 ## 0.35.0
 
-Scoped Git release candidate from product line `lucy-v0.35`／`VERSION=0.35.0`（相对 tag `v0.30.0` @ `fd2074fd`）。对外叙事见 `docs/releases/v0.35.0-user-facing.md`；升级注意见 `docs/releases/drafts/0.35.0-upgrade-notes.md`；台账见 `docs/releases/v0.35.0.json`。**无**客户交付包；**≠** 可上线；**≠** `productionReady`。
+Scoped Git release（tag `v0.35.0` @ `731bfa00`，PR #68 merge of `lucy-v0.35@5bae6101`；相对 tag `v0.30.0` @ `fd2074fd`）。对外叙事见 `docs/releases/v0.35.0-user-facing.md`；升级注意见 `docs/releases/drafts/0.35.0-upgrade-notes.md`；台账见 `docs/releases/v0.35.0.json`。**无**客户交付包；**≠** 可上线；**≠** `productionReady`。
 
 ### Breaking
 - **REQ-0145 治理名单强制分页**：`GET /api/admin/agents|tokens|roles|row-policy/views/tables|ops-steps` 固定 `pageSize=50`；不传参只返回第 1 页；`pageSize≠50` → 400 带迁移指引。
