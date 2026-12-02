@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
+import type Database from "better-sqlite3";
 import { stringifySafe } from "../yaml-safe";
 import { beginConfigAuditIntent, auditedWriteFile, completeConfigAuditTerminal } from "./config-audit-write.js";
 import {
@@ -35,6 +36,8 @@ import {
   narrowAuthorization,
   markNarrowingGuardReleasedInSummary,
   parseNarrowingGuardFromSummary,
+  AWL_GUARD_SUMMARY_KEY,
+  AWL_GUARD_RELEASED_KEY,
   type AccessConfigLike,
   type AccessWriteNarrowingAnalysis
 } from "../proxy/authorization-barrier.js";
@@ -49,6 +52,7 @@ import {
   writerPermitStillValid,
   writerOverdue,
   withWriterPermit,
+  type NarrowingGuard,
   type WriterPermit,
 } from "../runtime/authorization-write-liveness.js";
 import type { PolicyRuntimeStatus } from "../proxy/acl.js";
@@ -926,32 +930,52 @@ export function accessWriteStatusErrorCode(
   }
 }
 
-/** REQ-0143 — restore in-memory narrowing guards before MCP admission opens. */
-export async function rebuildNarrowingGuardsFromAudit(): Promise<number> {
-  const database = await getAuditDb();
+/** Read durable guards without mutating this process's in-memory registry. */
+export function collectPersistedNarrowingGuards(
+  database: Pick<Database.Database, "prepare">,
+  options: { requireProof?: boolean } = {}
+): NarrowingGuard[] {
   const rows = database
     .prepare(
-      `SELECT new_summary, write_status
+      `SELECT new_summary
          FROM config_change_log
-        WHERE file_path = 'webui/config/access.yaml'
+        WHERE file_path = ?
           AND write_status IN ('pending', 'committed')
         ORDER BY id DESC`
     )
-    .all() as Array<{ new_summary: string | null; write_status: string }>;
-  let restored = 0;
+    .all(ACCESS_YAML_REL) as Array<{ new_summary: string | null }>;
+  const collected: NarrowingGuard[] = [];
   for (const row of rows) {
-    if (!row.new_summary) continue;
+    if (row.new_summary === null) continue;
+    let summary: unknown;
     try {
-      const summary = JSON.parse(row.new_summary) as unknown;
-      const guard = parseNarrowingGuardFromSummary(summary);
-      if (!guard) continue;
-      putNarrowingGuard(guard);
-      restored += 1;
+      summary = JSON.parse(row.new_summary);
     } catch {
-      // skip malformed audit summaries
+      if (options.requireProof) throw new Error("malformed_access_audit_summary");
+      continue;
+    }
+    const guard = parseNarrowingGuardFromSummary(summary);
+    if (guard) {
+      collected.push(guard);
+    } else if (
+      options.requireProof && summary && typeof summary === "object" && !Array.isArray(summary) &&
+      Object.hasOwn(summary, AWL_GUARD_SUMMARY_KEY) &&
+      (summary as Record<string, unknown>)[AWL_GUARD_RELEASED_KEY] !== true
+    ) {
+      throw new Error("malformed_persisted_narrowing_guard");
     }
   }
-  return restored;
+  return collected;
+}
+
+/** REQ-0143 — restore in-memory narrowing guards before MCP admission opens. */
+export async function rebuildNarrowingGuardsFromAudit(): Promise<number> {
+  const database = await getAuditDb();
+  const guards = collectPersistedNarrowingGuards(database);
+  for (const guard of guards) {
+    putNarrowingGuard(guard);
+  }
+  return guards.length;
 }
 
 export function accessWriteStatusMessage(status: AccessWriteStatus): string {

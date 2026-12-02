@@ -698,14 +698,45 @@ export function bindMcpAuthorizationRefs(refs: AuthorizationRef[]): void {
   currentBarrierHandle()?.setAuthorizationRefs(refs);
 }
 
+function isGuardEffect(value: unknown): value is NarrowingGuard["effect"] {
+  return value === "revoke" || value === "unverified";
+}
+
+function isStoredAuthorizationRef(value: unknown): value is AuthorizationRef {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const ref = value as Partial<AuthorizationRef>;
+  return typeof ref.subjectId === "string" && ref.subjectId.length > 0 &&
+    typeof ref.tool === "string" && ref.tool.length > 0 &&
+    typeof ref.sourceKey === "string" && ref.sourceKey.length > 0 &&
+    typeof ref.rowGrantRef === "string" &&
+    (ref.effect === undefined || isGuardEffect(ref.effect));
+}
+
+function isOptionalStringArray(value: unknown): boolean {
+  return value === undefined || (Array.isArray(value) &&
+    value.every((item) => typeof item === "string" && item.length > 0));
+}
+
 export function parseNarrowingGuardFromSummary(summary: unknown): NarrowingGuard | null {
   if (!summary || typeof summary !== "object" || Array.isArray(summary)) return null;
   const record = summary as Record<string, unknown>;
   if (record[AWL_GUARD_RELEASED_KEY] === true) return null;
   const raw = record[AWL_GUARD_SUMMARY_KEY];
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const guard = raw as NarrowingGuard;
-  if (guard.schemaVersion !== GUARD_SCHEMA_VERSION) return null;
-  if (!Array.isArray(guard.affected)) return null;
-  return guard;
+  const guard = raw as Partial<NarrowingGuard>;
+  if (
+    guard.schemaVersion !== GUARD_SCHEMA_VERSION ||
+    typeof guard.operationId !== "string" || guard.operationId.length === 0 ||
+    typeof guard.writerGeneration !== "number" || !Number.isSafeInteger(guard.writerGeneration) || guard.writerGeneration < 0 ||
+    typeof guard.versionRef !== "string" || typeof guard.policyRef !== "string" ||
+    !isGuardEffect(guard.effect) || !Array.isArray(guard.affected) ||
+    !guard.affected.every(isStoredAuthorizationRef) ||
+    !isOptionalStringArray(guard.tokenHashes) ||
+    !isOptionalStringArray(guard.revokedSubjects) ||
+    !isOptionalStringArray(guard.unverifiedSubjects) ||
+    (guard.allUnverified !== undefined && typeof guard.allUnverified !== "boolean")
+  ) {
+    return null;
+  }
+  return guard as NarrowingGuard;
 }
