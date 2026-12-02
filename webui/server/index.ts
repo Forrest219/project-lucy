@@ -4290,6 +4290,7 @@ async function startColdControlPlane(options: {
   createApp: () => ControlPlaneApp;
   displayPrewarm?: boolean;
   beforeListen?: () => Promise<void>;
+  preparePolicyAfterRecovery?: () => Promise<void>;
 }): Promise<ColdControlPlaneStartup> {
   const t0 = performance.now();
   // Spec §14.3.1 — the access-configuration recovery is verified BEFORE the
@@ -4331,8 +4332,10 @@ async function startColdControlPlane(options: {
   }
   // Spec 98 §8.3 — compile verified EffectivePolicy before accepting traffic.
   // Empty policyVersion must not be the steady-state after a clean start.
-  const { commitEffectivePolicy } = await import("./proxy/acl.js");
-  await commitEffectivePolicy();
+  if (!options.preparePolicyAfterRecovery) {
+    const { commitEffectivePolicy } = await import("./proxy/acl.js");
+    await commitEffectivePolicy();
+  }
   const t1 = performance.now();
 
   // Perform initial catalog scan so local YAML assets are ready on cold boot
@@ -4367,6 +4370,7 @@ async function startColdControlPlane(options: {
   // P1-39: 审计库两个连接的打开、建表迁移与外键盘点在监听之前完成，
   // 冷盘上不再落进 onReady 钩子（10 秒超时即进程退出）或首个请求。
   await warmAuditDatabases({ since: auditStartupSince });
+  await options.preparePolicyAfterRecovery?.();
   await options.beforeListen?.();
 
   const app = options.createApp();
@@ -4429,6 +4433,7 @@ export async function startControlPlane(options: {
   createApp: () => ControlPlaneApp;
   displayPrewarm?: boolean;
   beforeListen?: () => Promise<void>;
+  preparePolicyAfterRecovery?: () => Promise<void>;
 }): Promise<{
   app: ControlPlaneApp;
   host: string;

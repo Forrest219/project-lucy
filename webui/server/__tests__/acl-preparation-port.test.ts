@@ -159,6 +159,21 @@ afterEach(async () => {
 });
 
 describe("REQ-0171 T05 — composable ACL preparation port", () => {
+  it("prepares referenced roles without composing Agents on split cold start", async () => {
+    projectRoot = await makeProject();
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    const { acl } = await loadAcl();
+
+    await acl.commitSplitReadOnlyPolicy();
+
+    expect(acl.policyRuntimeByUserIdForTests()?.size).toBe(0);
+    expect(acl.policyRoleIndexForTests()?.get("scoped_ok")?.artifact.ok).toBe(true);
+    expect(acl.captureCommittedAclPreparation()?.policyVersion).toBeTruthy();
+    const compiledRoles = acl.policyRoleCompileInvocationsForTests();
+    expect((await acl.effectivePermissions(identity("scoped_agent"))).ok).toBe(true);
+    expect(acl.policyRoleCompileInvocationsForTests()).toBe(compiledRoles);
+  });
+
   it("install pins scoped roles and enabled tables even after catalog files are removed", async () => {
     projectRoot = await makeProject();
     process.env.KTX_PROJECT_ROOT = projectRoot;

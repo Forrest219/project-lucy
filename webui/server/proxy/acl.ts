@@ -3913,7 +3913,10 @@ type StagedPolicyCommit = {
   beforePublish: (status: PolicyRuntimeStatus) => Promise<void>;
 };
 
-async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promise<PolicyRuntimeStatus> {
+async function commitEffectivePolicyUnlocked(
+  staged?: StagedPolicyCommit,
+  prepareRolesOnly = false
+): Promise<PolicyRuntimeStatus> {
   const previous = effectivePolicyRef;
   const configPath = await resolveAccessConfigPath();
 
@@ -4055,7 +4058,7 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
   // REQ-0133 §2.1 Phase A — 快照模式只在进程启动首编（previous === null）生效；
   // Admin 保存走既有全量 / 增量重编译路径。指纹覆盖 access.yaml 全文、语义摘要、
   // 启用表索引、双纪元与双版本号；命中即水合，未命中活跃集优先、其余懒编译。
-  const snapshotMode = !staged && previous === null && policySnapshotEnabled();
+  const snapshotMode = !prepareRolesOnly && !staged && previous === null && policySnapshotEnabled();
   let snapshotFingerprint: string | null = null;
   if (snapshotMode) {
     snapshotFingerprint = buildPolicySnapshotFingerprint({
@@ -4107,7 +4110,7 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
   );
 
   let affectedUsers: Set<string> | null = null;
-  if (globalInputsStable && previousSnapshot) {
+  if (!prepareRolesOnly && globalInputsStable && previousSnapshot) {
     const previousRoles = previousSnapshot.config.roles ?? {};
     const nextRoles = config.roles ?? {};
     const changedRoleIds = new Set<string>();
@@ -4175,6 +4178,7 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
       await touchCompileRoleSlice();
       await compileRoleFromArguments(roleCompileArgs, roleId, config.roles?.[roleId], undefined, 0, roleCompileMemo);
     }
+    if (prepareRolesOnly) return;
     let userSliceStarted = performance.now();
     for (const user of config.users ?? []) {
       if (!user?.id) continue;
@@ -4421,13 +4425,22 @@ export async function prepareAccessCandidateOutsideLock(input: {
   return { ok: true };
 }
 
-export async function commitEffectivePolicy(staged?: StagedPolicyCommit): Promise<PolicyRuntimeStatus> {
-  const run = commitTail.then(() => commitEffectivePolicyUnlocked(staged));
+function queueEffectivePolicyCommit(staged?: StagedPolicyCommit, prepareRolesOnly = false): Promise<PolicyRuntimeStatus> {
+  const run = commitTail.then(() => commitEffectivePolicyUnlocked(staged, prepareRolesOnly));
   commitTail = run.then(
     () => undefined,
     () => undefined
   );
   return run;
+}
+
+export function commitEffectivePolicy(staged?: StagedPolicyCommit): Promise<PolicyRuntimeStatus> {
+  return queueEffectivePolicyCommit(staged);
+}
+
+/** Cold preparation for the read-only split profile. Requests compose their Agent on demand. */
+export function commitSplitReadOnlyPolicy(): Promise<PolicyRuntimeStatus> {
+  return queueEffectivePolicyCommit(undefined, true);
 }
 
 // ─── REQ-0171 T05 — composable ACL preparation port ─────────────────────────

@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 import path from "node:path";
+import { setTimeout as wait } from "node:timers/promises";
 import { deserialize, serialize } from "node:v8";
 import { readAclPreparationFile, writeAclPreparationFile } from "../access-store/acl-preparation-file.js";
 import { createLegacyAccessStore } from "../access-store/legacy.js";
 import { createUdsIpcServer } from "../ipc/uds-provider.js";
 import { resolveProjectRoot } from "../project.js";
 import {
-  captureCommittedAclPreparation, commitEffectivePolicy, getPolicyRuntimeStatus, installConfirmedAclPreparation,
+  captureCommittedAclPreparation, commitSplitReadOnlyPolicy, getPolicyRuntimeStatus, installConfirmedAclPreparation,
   type CapturedPreparation
 } from "../proxy/acl.js";
 import { createConfirmedBearerResolver, parseAccessConfigText, type IdentifyBearer } from "../proxy/identity.js";
@@ -37,9 +38,10 @@ async function runControl(projectRoot: string): Promise<void> {
   const { control } = createLegacyAccessStore({ projectRoot });
   const started = await startControlPlane({
     createApp: () => buildServer({ splitReadOnlyTest: true }),
-    beforeListen: async () => {
+    displayPrewarm: false,
+    preparePolicyAfterRecovery: async () => {
       const before = await control.readConfigVersion();
-      await commitEffectivePolicy();
+      await commitSplitReadOnlyPolicy();
       const prepared = captureCommittedAclPreparation();
       const verified = await control.readConfigVersion();
       if (!prepared || verified.version !== before.version || verified.raw !== before.raw) {
@@ -70,9 +72,24 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
   try {
     const started = await startMcpProxyDataPlane({
       reader: dataPlane,
-      async activateConfirmedPolicy(snapshot) {
-        const bytes = await readAclPreparationFile(projectRoot, snapshot.version);
-        if (!bytes) throw new Error("missing_confirmed_policy_preparation");
+      async activateConfirmedPolicy(initialSnapshot) {
+        const deadline = performance.now() + 22_000;
+        let snapshot = initialSnapshot;
+        let bytes = await readAclPreparationFile(projectRoot, snapshot.version);
+        if (!bytes) {
+          do {
+            const remaining = deadline - performance.now();
+            if (remaining <= 0) throw new Error("missing_confirmed_policy_preparation");
+            await wait(Math.min(remaining, 250));
+            bytes = await readAclPreparationFile(projectRoot, snapshot.version);
+          } while (!bytes);
+          const proof = await dataPlane.loadColdProof();
+          if (proof.status !== "ok" || proof.snapshot.recovery.required || proof.snapshot.version !== snapshot.version ||
+              proof.snapshot.raw !== snapshot.raw) {
+            throw new Error("policy_authority_changed_during_preparation");
+          }
+          snapshot = proof.snapshot;
+        }
         const config = parseAccessConfigText(snapshot.raw);
         const prepared = deserialize(bytes) as CapturedPreparation;
         const installed = installConfirmedAclPreparation(config, prepared);
@@ -125,6 +142,9 @@ async function main(): Promise<void> {
 
 void main().catch((error: unknown) => {
   const stage = error && typeof error === "object" && "stage" in error ? error.stage : "startup";
-  console.error(`[lucy-split-test] child failed during ${String(stage)}`);
+  const reason = error instanceof Error && error.cause instanceof Error ? error.cause.message : "";
+  const knownReasons = ["missing_confirmed_policy_preparation", "cold_policy_preparation_unverified",
+    "policy_authority_changed_during_preparation"];
+  console.error(`[lucy-split-test] child failed during ${String(stage)}${knownReasons.includes(reason) ? ` (${reason})` : ""}`);
   process.exitCode = 1;
 });
