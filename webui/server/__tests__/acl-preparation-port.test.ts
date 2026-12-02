@@ -174,6 +174,34 @@ describe("REQ-0171 T05 — composable ACL preparation port", () => {
     expect(acl.policyRoleCompileInvocationsForTests()).toBe(compiledRoles);
   });
 
+  it("shares an ordered Role composition within a generation and keeps personal constraints separate", async () => {
+    projectRoot = await makeProject();
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    const { acl } = await loadAcl();
+    const config = parse(ACCESS_YAML);
+    config.users.push({ ...config.users[0], id: "peer" },
+      { ...config.users[0], id: "invalid_constraints", constraints: "invalid" },
+      { ...config.users[0], id: "disabled", enabled: false });
+    const { stringify } = await import("yaml");
+    await writeFile(path.join(projectRoot, "webui", "config", "access.yaml"), stringify(config));
+    await acl.commitSplitReadOnlyPolicy();
+    const subjectIds = ["scoped_agent", "peer", "invalid_constraints", "disabled"];
+    const context = await acl.buildAdminPermissionContext(config);
+    const results = await acl.resolveEffectivePermissionsBatchForAdmin(subjectIds, context);
+    expect(results.get("scoped_agent")).toBe(results.get("peer"));
+    expect(results.get("invalid_constraints")?.ok).toBe(false);
+    expect(results.get("disabled")).toMatchObject({ ok: false, reason: "agent_disabled" });
+
+    const [first, second, constrained] = await Promise.all(subjectIds.slice(0, 3).map((id) => acl.effectivePermissions(identity(id))));
+    expect(first.ok).toBe(true);
+    expect(first).toBe(second);
+    expect(constrained.ok).toBe(false);
+    await acl.commitSplitReadOnlyPolicy();
+    const current = await acl.effectivePermissions(identity("peer"));
+    expect(current).toEqual(second);
+    expect(current).not.toBe(second);
+  });
+
   it("install pins scoped roles and enabled tables even after catalog files are removed", async () => {
     projectRoot = await makeProject();
     process.env.KTX_PROJECT_ROOT = projectRoot;

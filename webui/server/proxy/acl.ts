@@ -1594,6 +1594,12 @@ function createAgentMetaIndex(config: AccessConfig): AgentMetaIndex {
   return index;
 }
 
+function unconstrainedRoleSetKey(agent: AgentMetaIndexEntry | undefined): string | undefined {
+  const roleSet = agent?.roleSet;
+  return agent?.enabled && !agent.hasConstraints && roleSet?.ok && roleSet.roleIds.length > 0
+    ? JSON.stringify(roleSet.roleIds) : undefined;
+}
+
 type CompileSliceTracker = {
   sessionStartedMs: number;
   sliceStartedMs: number;
@@ -2970,8 +2976,23 @@ export async function effectivePermissions(identity: Identity): Promise<RoleReso
   }
   const cached = runtime.byUserId.get(identity.userId);
   if (cached) return cached;
+  return resolvePinnedAgent(runtime, identity);
+}
+
+const MAX_LAZY_AGENT_RESULTS = 128;
+
+function resolvePinnedAgent(runtime: EffectivePolicySnapshot, identity: Identity): Promise<RoleResolutionResult> {
+  const subject = runtime.subjectResults;
+  const sharedKey = subject && unconstrainedRoleSetKey(runtime.agentIndex.get(identity.userId));
+  const cacheKey = sharedKey === undefined ? `subject:${identity.userId}` : `roles:${sharedKey}`;
+  const cached = subject?.get(cacheKey);
+  if (cached) {
+    subject?.delete(cacheKey);
+    subject?.set(cacheKey, cached);
+    return cached;
+  }
   const policy = aclPolicy(runtime.config);
-  return resolveEffectivePermissions(identity, runtime.config, policy, {
+  const resolving = resolveEffectivePermissions(identity, runtime.config, policy, {
     sourceMap: runtime.sourceMap,
     agentIndex: runtime.agentIndex,
     // REQ-0171 T02c.2 — 复用本代钉住的参数集与已提交角色索引；角色 miss
@@ -2979,6 +3000,15 @@ export async function effectivePermissions(identity: Identity): Promise<RoleReso
     roleCompileArgs: runtime.roleCompileArgs,
     roleCompileMemo: runtime.roleCompileMemo
   });
+  if (subject) {
+    if (subject.size >= MAX_LAZY_AGENT_RESULTS) {
+      const oldest = subject.keys().next().value;
+      if (oldest !== undefined) subject.delete(oldest);
+    }
+    subject.set(cacheKey, resolving);
+    void resolving.catch(() => { if (subject.get(cacheKey) === resolving) subject.delete(cacheKey); });
+  }
+  return resolving;
 }
 
 export async function permissionSnapshot(identity: Identity): Promise<{
@@ -3205,6 +3235,8 @@ export async function resolveEffectivePermissionsBatchForAdmin(
 ): Promise<Map<string, RoleResolutionResult>> {
   const policy = aclPolicy(context.config);
   const results = new Map<string, RoleResolutionResult>();
+  const agentIndex = createAgentMetaIndex(context.config);
+  const byRoleSet = new Map<string, RoleResolutionResult>();
   // REQ-0171 T02 — Admin 展示趟同样以已提交角色索引为种子（指纹错配即未命中，
   // 候选购件仍在 memo 之前优先）；展示结果只读，不合并回已提交索引。
   const roleCompileMemo = createSeededRoleCompileMemo(
@@ -3212,15 +3244,21 @@ export async function resolveEffectivePermissionsBatchForAdmin(
   ).memo;
   const candidateOperationId = options.reusePreparedRoles ? currentAccessWriteCandidateOperationId() : undefined;
   for (const userId of userIds) {
-    results.set(userId, await resolveEffectivePermissions(
+    // Enabled Agents with the same ordered Roles and no personal constraints
+    // have the same permissions and diagnostic ordinals in this batch.
+    const key = unconstrainedRoleSetKey(agentIndex.get(userId));
+    const cached = key === undefined ? undefined : byRoleSet.get(key);
+    const result = cached ?? await resolveEffectivePermissions(
       { userId, tokenLabel: "admin-preview", tokenHashPrefix: "admin-preview" },
       context.config,
       policy,
       {
         sourceMap: context.sourceMap, enabledTables: context.enabledTables, enabledTablesDigest: context.enabledTablesDigest,
-        roleCompileMemo, candidateOperationId
+        roleCompileMemo, candidateOperationId, agentIndex
       }
-    ));
+    );
+    if (key !== undefined && cached === undefined) byRoleSet.set(key, result);
+    results.set(userId, result);
   }
   return results;
 }
@@ -3490,6 +3528,8 @@ interface EffectivePolicySnapshot {
   config: AccessConfig;
   sourceMap: SourceMapState;
   byUserId: Map<string, RoleResolutionResult>;
+  /** Bounded generation-local composition for the split profile. */
+  subjectResults?: Map<string, Promise<RoleResolutionResult>>;
   /** REQ-0171 T02 — 已提交的按角色不可变编译索引（Spec §2 `RolePolicyIndex` 第一片）。 */
   roleIndex: RolePolicyIndex;
   /**
@@ -3618,21 +3658,9 @@ export async function compileAgentForLazyWarmup(agentId: string): Promise<"compi
   if (runtime.degradedGlobal) throw new Error("policy_degraded_global");
   if (!runtime.agentIndex.has(agentId)) return "unknown_agent";
   if (runtime.byUserId.has(agentId)) return "compiled";
-  const policy = aclPolicy(runtime.config);
-  const resolved = await resolveEffectivePermissions(
-    { userId: agentId, tokenLabel: "policy-compile", tokenHashPrefix: "policy-compile" },
-    runtime.config,
-    policy,
-    {
-      sourceMap: runtime.sourceMap,
-      agentIndex: runtime.agentIndex,
-      // REQ-0171 T02c.2 — 懒编译与请求兜底走同一份代次钉住的参数集与角色
-      // 索引种子：命中已提交工件（零编译），miss 按同值编译并只记入本代。
-      roleCompileArgs: runtime.roleCompileArgs,
-      roleCompileMemo: runtime.roleCompileMemo
-    }
-  );
-  runtime.byUserId.set(agentId, resolved);
+  const resolved = await resolvePinnedAgent(runtime,
+    { userId: agentId, tokenLabel: "policy-compile", tokenHashPrefix: "policy-compile" });
+  if (!runtime.subjectResults) runtime.byUserId.set(agentId, resolved);
   if (!resolved.ok && (
     resolved.reason.startsWith("role_resolution_failed")
     || resolved.reason.startsWith("source_map_compile_failed")
@@ -4259,6 +4287,7 @@ async function commitEffectivePolicyUnlocked(
     config,
     sourceMap: state,
     byUserId,
+    ...(prepareRolesOnly ? { subjectResults: new Map() } : {}),
     roleIndex: committedRoleIndex,
     roleCompileArgs: requestRoleCompileContext.roleCompileArgs,
     roleCompileMemo: requestRoleCompileContext.roleCompileMemo,
@@ -4602,6 +4631,7 @@ export function installConfirmedAclPreparation(
     config,
     sourceMap: confirmedSourceMap,
     byUserId,
+    subjectResults: new Map(),
     roleIndex: confirmedRoles,
     roleCompileArgs: requestRoleCompileContext.roleCompileArgs,
     roleCompileMemo: requestRoleCompileContext.roleCompileMemo,
@@ -4842,7 +4872,7 @@ export async function authorizeAndRewrite(
     }
   }
 
-  const user = config.users.find((u) => u.id === identity.userId);
+  const user = runtime.agentIndex.get(identity.userId)?.user;
   if (!user) return { allowed: false, reason: "tool_forbidden" };
   if (user.enabled === false) {
     return { allowed: false, reason: "agent_disabled" };
@@ -4875,12 +4905,7 @@ export async function authorizeAndRewrite(
   }
   // REQ-0171 T02c.2 — 数据面兜底与 `effectivePermissions` 同源：钉住参数集 +
   // 角色索引种子 memo（代次内记忆），不发起新的来源查询。
-  resolved ??= await resolveEffectivePermissions(identity, config, policy, {
-    sourceMap: runtime.sourceMap,
-    agentIndex: runtime.agentIndex,
-    roleCompileArgs: runtime.roleCompileArgs,
-    roleCompileMemo: runtime.roleCompileMemo
-  });
+  resolved ??= await resolvePinnedAgent(runtime, identity);
 
   // ─── L25-16 控制面门禁（Spec §6.1 步骤 5 / 7） ─────────────────────────
   // 控制面工具**不进入**数据面的能力 / 表级判定：它们的授权维度是 `role.allow.ops`。

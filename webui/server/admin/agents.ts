@@ -75,7 +75,8 @@ import {
   resolveRoleIds,
   runtimeConsistencyForInputs,
   type DisplayPolicyInputs,
-  type EffectivePermissions
+  type EffectivePermissions,
+  type RoleResolutionResult
 } from "../proxy/acl.js";
 import {
   constraintsSourceKey,
@@ -1091,10 +1092,13 @@ type AgentPermissionSection = {
   snapshotVersion: string;
 };
 
-type CachedAgentPermissionSection = Omit<AgentPermissionSection, "snapshotVersion">;
+type CachedAgentPermissionSection = Omit<AgentPermissionSection, "snapshotVersion" | "previews"> & {
+  previews: AgentPermissionPreview[];
+  /** Agent ID to preview ordinal, so repeated wide grants are serialized once. */
+  previewByUserId: Record<string, number>;
+};
 
-function permissionPreviewFromBatch(batch: PermissionBatch, userId: string): AgentPermissionPreview {
-  const resolved = batch.results.get(userId);
+function permissionPreviewForResult(batch: PermissionBatch, resolved: RoleResolutionResult | undefined): AgentPermissionPreview {
   if (!resolved) return { permissionWarnings: [batch.problem ?? "permissions_unavailable"] };
   return {
     effectivePermissions: resolved.ok ? effectivePermissionsToPreview(resolved.permissions) : undefined,
@@ -1144,8 +1148,20 @@ async function readAgentPermissionSlot(projectRoot: string, users: YamlUser[], r
     const accessSnapshot = await readAccessSnapshot(projectRoot, raw, version);
     const userIds = users.map((user) => user.id);
     const batch = await resolvePermissionBatch(accessSnapshot, userIds);
+    const previews: AgentPermissionPreview[] = [];
+    const previewOrdinals = new Map<RoleResolutionResult | undefined, number>();
+    const previewByUserId = Object.fromEntries(userIds.map((id) => {
+      const result = batch.results.get(id);
+      let ordinal = previewOrdinals.get(result);
+      if (ordinal === undefined) {
+        ordinal = previews.length;
+        previews.push(permissionPreviewForResult(batch, result));
+        previewOrdinals.set(result, ordinal);
+      }
+      return [id, ordinal];
+    }));
     const section: CachedAgentPermissionSection = {
-      previews: Object.fromEntries(userIds.map((id) => [id, permissionPreviewFromBatch(batch, id)])),
+      previews, previewByUserId,
       permissionsState: agentPermissionsState(users, batch), policyInputs: batch.policyInputs
     };
     const sidecar: AgentPermissionSidecar = {
@@ -1159,7 +1175,12 @@ async function readAgentPermissionSlot(projectRoot: string, users: YamlUser[], r
 async function agentPermissionSection(projectRoot: string, users: YamlUser[], raw: string, version: string, budget?: DisplayRequestBudget, committedView?: CommittedDisplayView): Promise<AgentPermissionSection> {
   const slot = await readAgentPermissionSlot(projectRoot, users, raw, version, budget, committedView);
   projectionCounters.fullParses += 1;
-  return { ...JSON.parse(slot.payload) as CachedAgentPermissionSection, snapshotVersion: slot.version };
+  const { previews, previewByUserId, ...metadata } = JSON.parse(slot.payload) as CachedAgentPermissionSection;
+  return {
+    ...metadata,
+    previews: Object.fromEntries(Object.entries(previewByUserId).map(([id, ordinal]) => [id, previews[ordinal]])),
+    snapshotVersion: slot.version
+  };
 }
 async function agentPermissionSummarySection(projectRoot: string, users: YamlUser[], raw: string, version: string, budget?: DisplayRequestBudget, committedView?: CommittedDisplayView) {
   for (let attempt = 0; attempt < 2; attempt++) {
