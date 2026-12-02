@@ -620,7 +620,9 @@ test("entrypoint supervises a KTX MCP daemon for reload", async () => {
   assert.match(startBlock, /ktx mcp start \\/);
   assert.match(startBlock, /--foreground &/);
   assert.match(source, /supervise_ktx\(\)/);
-  assert.match(source, /wait -n /);
+  // REQ-0143: parent loop owns WebUI+KTX jointly; no top-level `wait -n`.
+  assert.match(source, /lucy_supervise_webui_and_ktx/);
+  assert.match(source, /supervise_ktx &\nSUPERVISOR_PID="\$!"/);
   assert.match(source, /KTX_RELOAD_REQUEST_FILE/);
   assert.match(source, /KTX_SUPERVISOR_SELF_PID="\$\{BASHPID:-\$\$\}"/);
 });
