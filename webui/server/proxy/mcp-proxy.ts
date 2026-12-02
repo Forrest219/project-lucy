@@ -9549,6 +9549,8 @@ export type BuildProxyOptions = {
   ledger?: ReleaseLedger;
   /** Called after an operation reaches a terminal ledger state (projection trigger). */
   onOperationSettled?: () => void;
+  /** The standalone process reports its locally confirmed admission state. */
+  isDataPlaneReady?: () => boolean;
 };
 
 let pendingMcpCalls = 0;
@@ -9726,10 +9728,45 @@ export function buildProxy(options: BuildProxyOptions = {}) {
   void runStartupRecoveryScan();
 
   const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
+    const phase = getProcessLifecyclePhase();
+    if (options.isDataPlaneReady) {
+      const probePath = req.method === "GET" || req.method === "HEAD"
+        ? req.url?.split("?", 1)[0]
+        : undefined;
+      const liveProbe = probePath === "/livez";
+      let ready = false;
+      if (!liveProbe && phase === "SERVING") {
+        try {
+          ready = options.isDataPlaneReady() === true;
+        } catch {
+          // An unprovable local state cannot admit business traffic.
+        }
+      }
+      if (liveProbe || probePath === "/readyz") {
+        const ok = liveProbe || ready;
+        res.writeHead(ok ? 200 : 503, {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        });
+        res.end(req.method === "HEAD" ? undefined : JSON.stringify({ ok }));
+        return;
+      }
+      if (phase === "BOOTING" || (phase === "SERVING" && !ready)) {
+        res.writeHead(503, {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        });
+        res.end(JSON.stringify({ ok: false, error: {
+          code: "ACCESS_RECOVERY_REQUIRED",
+          message: "访问控制配置尚未就绪，请在服务恢复后重试。"
+        } }));
+        return;
+      }
+    }
+
     // Atomic SERVING check + ticket precedes every async admission/dispatch step.
     // GET is an idle transport subscription, not an accepted business RPC.
     const work = req.method === "GET" ? null : admitMcpProcessWork(res);
-    const phase = getProcessLifecyclePhase();
     if ((work && !work.ok) || phase === "DRAINING" || phase === "STOPPING" || phase === "STOPPED") {
       res.writeHead(503, { "content-type": "application/json", "cache-control": "no-store" });
       const denied = work && !work.ok ? work.error : null;
