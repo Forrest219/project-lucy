@@ -1,0 +1,5 @@
+{
+  "isError": null,
+  "order_count": "1000",
+  "snippet": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"superstore_orders.order_count\"],\"dimensions\":"
+}

@@ -14,6 +14,7 @@
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { readConnections, resolveProjectRoot } from "../project.js";
+import { resolveWireProtocol } from "../live-catalog.js";
 import { displayGenerations } from "../display-generation.js";
 import { addTiming, withRequestTiming } from "../entry-performance-timing.js";
 import {
@@ -29,6 +30,7 @@ import {
   LiveTablesConnectionNotFoundError,
   peekLiveTablesCache,
   readLiveTables,
+  readLiveTablesWarm,
   type LiveTableFailureReason,
   type LiveTablesResponse
 } from "../live-tables.js";
@@ -48,7 +50,7 @@ import {
   loadChangeEvents,
   loadDiscoveryConfig,
   loadSnapshotsForConnection,
-  saveDiscoveryConfig,
+  updateDiscoveryConfig,
   type ChangeEvent,
   type DiscoveryConfig,
   type ReconciliationState,
@@ -172,8 +174,18 @@ async function handleLiveTables(
   const refresh = truthyFlag(request.query?.refresh);
 
   if (!refresh) {
-    const cached = peekLiveTablesCache(projectRoot, connId, schema, generation, purpose);
-    if (cached) return { ok: true, data: cached };
+    if (purpose === "manual") {
+      // Warm path: memory cache, then a fresh successful snapshot. No probe, no database.
+      const connection = (await readConnections(projectRoot)).find((item) => item.id === connId);
+      const wire = connection ? resolveWireProtocol(connection) : "unknown";
+      if (wire === "mysql" || wire === "postgres") {
+        const warm = await readLiveTablesWarm(projectRoot, connId, schema, generation, wire);
+        if (warm) return { ok: true, data: warm };
+      }
+    } else {
+      const cached = peekLiveTablesCache(projectRoot, connId, schema, generation, purpose);
+      if (cached) return { ok: true, data: cached };
+    }
   }
 
   const actor = trustedActorFromRequest(request);
@@ -201,6 +213,16 @@ async function handleLiveTables(
         )
     });
     logProbeTiming(request, "live-tables", purpose, timing);
+    request.log.info(
+      {
+        liveTablesChannel: {
+          channel: value.readChannel ?? "ktx",
+          reason: value.channelReason ?? null,
+          servedFrom: value.servedFrom ?? "live"
+        }
+      },
+      "live tables read channel"
+    );
     await recordDiscoveryAudit({
       actor: actor.actorId,
       connectionId: connId,
@@ -647,31 +669,32 @@ async function handleDiscoveryUpdate(
   }
 
   const generation = displayGenerations().L;
-  const existing = await loadDiscoveryConfig(projectRoot, connId);
-  const config: DiscoveryConfig = existing ?? {
-    connectionId: connId,
-    enabled: false,
-    intervalMs,
-    generation,
-    schemas: {}
-  };
-
-  const previous = {
-    enabled: config.enabled,
-    intervalMs: config.intervalMs
-  };
-  config.enabled = enabled;
-  config.intervalMs = intervalMs;
-  config.generation = generation;
-  // A configuration change is the documented way out of a paused state: the
-  // failure counters reset and automatic retries resume (Spec 190 §8.2).
-  for (const state of Object.values(config.schemas)) {
-    state.consecutiveFailures = 0;
-    state.nextAttemptAt = null;
-    if (state.status === "paused") state.status = "error";
-  }
-
-  await saveDiscoveryConfig(projectRoot, config);
+  let previous = { enabled: false, intervalMs };
+  // Read-modify-write against the latest persisted config, serialised with the
+  // worker's state commits (Spec 0167 §4). The revision bump voids any round
+  // that started under the old config.
+  const config = (await updateDiscoveryConfig(projectRoot, connId, (existing) => {
+    const next: DiscoveryConfig = existing ?? {
+      connectionId: connId,
+      enabled: false,
+      intervalMs,
+      generation,
+      schemas: {}
+    };
+    previous = { enabled: next.enabled, intervalMs: next.intervalMs };
+    next.enabled = enabled;
+    next.intervalMs = intervalMs;
+    next.generation = generation;
+    next.revision = (next.revision ?? 0) + 1;
+    // A configuration change is the documented way out of a paused state: the
+    // failure counters reset and automatic retries resume (Spec 190 §8.2).
+    for (const state of Object.values(next.schemas)) {
+      state.consecutiveFailures = 0;
+      state.nextAttemptAt = null;
+      if (state.status === "paused") state.status = "error";
+    }
+    return next;
+  })) as DiscoveryConfig;
 
   const actor = trustedActorFromRequest(request);
   await recordConfigChange({

@@ -188,6 +188,31 @@
 
   .pl-connection-discovery-notice { @apply text-danger-strong; }
 
+  .pl-connection-discovery-config {
+    @apply border-t border-border-default bg-bg-subtle px-4 py-3 text-sm;
+  }
+
+  .pl-connection-discovery-config-row {
+    @apply flex flex-wrap items-center gap-x-4 gap-y-2;
+  }
+
+  .pl-connection-discovery-switch,
+  .pl-connection-discovery-interval {
+    @apply inline-flex items-center gap-2 text-fg-body;
+  }
+
+  .pl-connection-discovery-config-hint {
+    @apply flex-[1_1_12rem] text-xs;
+  }
+
+  .pl-connection-discovery-config-unsupported {
+    @apply mb-1;
+  }
+
+  .pl-connection-discovery-config-error {
+    @apply flex flex-wrap items-center gap-2;
+  }
+
 /* M13: per-card "last ingest" badge + connection-level trigger button. */
 .pl-ingest-last-run { @apply inline-flex items-center gap-1 rounded-md border border-border-default bg-bg-muted px-2 py-0.5 text-xs text-fg-muted; }
 

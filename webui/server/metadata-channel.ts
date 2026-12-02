@@ -30,6 +30,10 @@ const INFORMATION_SCHEMA_TABLES = new RegExp(
 const INFORMATION_SCHEMA_TABLE_NAMES = new RegExp(
   `^SELECT table_name FROM information_schema\\.tables WHERE table_schema = ${LITERAL} AND table_type = 'BASE TABLE' ORDER BY table_name$`
 );
+const INFORMATION_SCHEMA_TABLE_LIST = new RegExp(
+  "^SELECT table_name, table_type, COALESCE\\(table_comment, ''\\) FROM information_schema\\.tables " +
+    `WHERE table_schema = ${LITERAL} AND table_type = 'BASE TABLE' ORDER BY table_name$`
+);
 const INFORMATION_SCHEMA_COLUMNS = new RegExp(
   "^SELECT table_name, column_name, data_type, is_nullable, column_key, column_comment " +
     `FROM information_schema\\.columns WHERE table_schema = ${LITERAL} AND table_name IN \\(${LITERAL_LIST}\\) ORDER BY table_name, ordinal_position$`
@@ -38,6 +42,7 @@ const INFORMATION_SCHEMA_COLUMNS = new RegExp(
 function allowed(sql: string): boolean {
   return CATALOG_SHOW_STATEMENT.test(sql) || INFORMATION_SCHEMA_TABLES.test(sql) ||
     INFORMATION_SCHEMA_TABLE_NAMES.test(sql) ||
+    INFORMATION_SCHEMA_TABLE_LIST.test(sql) ||
     INFORMATION_SCHEMA_COLUMNS.test(sql);
 }
 

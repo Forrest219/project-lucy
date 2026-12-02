@@ -1,0 +1,27 @@
+{
+  "samples": [
+    {
+      "listReadyMs": 4560,
+      "servedFrom": "memory_cache",
+      "liveCalls": 1
+    },
+    {
+      "listReadyMs": 15,
+      "liveCalls": 0
+    },
+    {
+      "listReadyMs": 17,
+      "liveCalls": 0
+    },
+    {
+      "listReadyMs": 17,
+      "liveCalls": 0
+    },
+    {
+      "listReadyMs": 18,
+      "liveCalls": 0
+    }
+  ],
+  "listReadyP50": 17,
+  "snapshotHits": 0
+}

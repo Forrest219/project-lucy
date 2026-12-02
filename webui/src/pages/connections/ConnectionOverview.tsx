@@ -48,6 +48,8 @@ import {
   triggerCatalogManifestDownload
 } from "../../components/catalog";
 import { ConnectionTestDrawer } from "../../components/connections";
+import { DiscoveryConfigControls } from "../../components/connections/DiscoveryConfigControls";
+import { resolveWireProtocol, supportsTableList } from "../../lib/liveCatalogEligibility";
 import {
   DiscoveryStateCell,
   LiveTableListCell,
@@ -865,7 +867,9 @@ export function ConnectionOverview() {
             );
             const liveQuery = liveByConnectionId.get(conn.id);
             const liveData = liveQuery?.data;
-            const discoveryState = discoveryByConnectionId.get(conn.id)?.data;
+            const discoveryQuery = discoveryByConnectionId.get(conn.id);
+            const discoveryState = discoveryQuery?.data;
+            const discoveryLoadFailed = Boolean(discoveryQuery?.isError);
             const tableDiffState = tableDiffByConnectionId.get(conn.id)?.data;
             const schemaRows = conn.schemas.map((schema) => {
               const enabledTableCountForSchema = countEnabledForSchema(
@@ -874,6 +878,17 @@ export function ConnectionOverview() {
                 semanticTables.filter((table) => table.conn === conn.id),
                 conn.driver === "sqlserver"
               );
+              const liveCount = liveTableCountCell(
+                schema,
+                liveData,
+                Boolean(liveQuery?.isLoading),
+                Boolean(liveQuery?.isFetching),
+                Boolean(liveQuery?.isError)
+              );
+              const liveCatalogRow =
+                liveData?.status === "ok"
+                  ? liveData.schemas?.find((item) => item.schema === schema)
+                  : undefined;
               return {
                 schema,
                 assetState: schemaAssetState(
@@ -884,13 +899,8 @@ export function ConnectionOverview() {
                   localManifestSchemas.has(schemaRefKey(conn.id, schema))
                 ),
                 enabledTableCount: enabledTableCountForSchema,
-                liveCount: liveTableCountCell(
-                  schema,
-                  liveData,
-                  Boolean(liveQuery?.isLoading),
-                  Boolean(liveQuery?.isFetching),
-                  Boolean(liveQuery?.isError)
-                )
+                liveCount,
+                catalogTableCount: liveCatalogRow?.tableCount ?? null
               };
             });
             const missingManifestWarnings = (lastRun?.warnings ?? []).filter(
@@ -925,6 +935,7 @@ export function ConnectionOverview() {
               Boolean(reloadError)
             );
             const showHistoryStatus = !headerTimestamp && !showCatalogRunStatus && (catalogReloadHistoryLoading || Boolean(catalogReloadHistoryError));
+            const listSupported = supportsTableList(resolveWireProtocol(conn));
             return (
               <div className="pl-connection-row" key={conn.id} data-testid={`connection-card-${conn.id}`}>
                 <div className="pl-connection-card-header">
@@ -1240,6 +1251,9 @@ export function ConnectionOverview() {
                     </div>
                   </dl>
                 </div>
+                {discoveryQuery ? (
+                  <DiscoveryConfigControls conn={conn} discoveryQuery={discoveryQuery} />
+                ) : null}
                 <div className="pl-connection-card-body">
                   {discoveryState && (discoveryState.status === "paused" || discoveryState.status === "error") ? (
                     <p
@@ -1305,7 +1319,6 @@ export function ConnectionOverview() {
                         <col className="pl-schema-asset-col-schema" />
                         <col className="pl-schema-asset-col-status" />
                         <col className="pl-schema-asset-col-live-count" />
-                        <col className="pl-schema-asset-col-live-tables" />
                         <col className="pl-schema-asset-col-local-count" />
                         <col className="pl-schema-asset-col-enabled-count" />
                         <col className="pl-schema-asset-col-discovery" />
@@ -1315,11 +1328,8 @@ export function ConnectionOverview() {
                         <tr>
                           <th className="notranslate" translate="no">Schema</th>
                           <th className="notranslate" translate="no">Manifest 状态</th>
-                          <th className="pl-schema-asset-table-num-head notranslate" translate="no" title="物理库中当前账号可见的 BASE TABLE 数量">
+                          <th className="pl-schema-asset-table-num-head notranslate" translate="no" title="物理库中当前账号可见的 BASE TABLE 数量；点击可展开库内表清单">
                             库内表数
-                          </th>
-                          <th className="pl-schema-asset-table-num-head notranslate" translate="no" title="该 Schema 在库内的表清单，可展开查看表名与列数">
-                            库内表清单
                           </th>
                           <th className="pl-schema-asset-table-num-head notranslate" translate="no" title="本地 Schema Manifest 中的表数量">
                             已发现表数
@@ -1334,7 +1344,7 @@ export function ConnectionOverview() {
                         </tr>
                       </thead>
                       <tbody>
-                        {schemaRows.map(({ schema, assetState, enabledTableCount, liveCount }) => {
+                        {schemaRows.map(({ schema, assetState, enabledTableCount, liveCount, catalogTableCount }) => {
                           const hasReadableManifest = schemaHasReadableManifest(assetState);
                           const warning = missingManifestWarningsBySchema.get(schema);
                           const key = warning ? warningKey(conn.id, schema) : "";
@@ -1375,21 +1385,12 @@ export function ConnectionOverview() {
                                     {sourcesReady ? assetState.label : "—"}
                                   </StatusPill>
                                 </td>
-                                <td className="pl-schema-asset-table-num">
-                                  <span
-                                    className="pl-schema-asset-live-count notranslate"
-                                    data-state={liveCount.state}
-                                    data-testid={`schema-live-count-${conn.id}-${schema}`}
-                                    title={liveCount.title}
-                                    translate="no"
-                                  >
-                                    {liveCount.text}
-                                  </span>
-                                </td>
                                 <LiveTableListCell
                                   connectionId={conn.id}
                                   schema={schema}
-                                  tableDiff={tableDiffState}
+                                  catalogCount={catalogTableCount}
+                                  liveCount={liveCount}
+                                  listSupported={listSupported}
                                 />
                                 <td className="pl-schema-asset-table-num">
                                   <span
@@ -1427,6 +1428,7 @@ export function ConnectionOverview() {
                                   schema={schema}
                                   discovery={discoveryState}
                                   tableDiff={tableDiffState}
+                                  discoveryUnavailable={discoveryLoadFailed}
                                 />
                                 <td className="pl-schema-asset-table-action">
                                   {/* Spec 174 §4.1: Manifest-dependent actions wait for real sources facts. */}

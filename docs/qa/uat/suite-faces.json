@@ -801,6 +801,32 @@
         "webui"
       ],
       "tier": "strict"
+    },
+    "UAT-SUITE-DISCOVERY-WEBUI-SWITCH": {
+      "dir": "continuous-discovery-webui-switch",
+      "faces": [
+        "webui",
+        "mcp",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证持续感知的配置、权限和问数存活，问询热路径性能归 UAT-MIP"
+      }
+    },
+    "UAT-SUITE-LIVE-TABLES-COLD-READ-PERF": {
+      "dir": "live-tables-cold-read-perf",
+      "faces": [
+        "webui",
+        "mcp",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证连接概览读表性能和已授权问数存活，问询热路径性能归 UAT-MIP"
+      }
     }
   }
 }

@@ -107,3 +107,23 @@ describe("metadata channel", () => {
     expect(injected.createConnectionImpl).not.toHaveBeenCalled();
   });
 });
+
+describe("REQ-0166 table-list statement", () => {
+  it("allows the name/type/comment list statement and still rejects other grammar", async () => {
+    const root = await fixture();
+    const { conn, createConnectionImpl } = driver();
+    const channel = await openMetadataChannel(root, "db-1", { createConnectionImpl });
+    await channel.run(
+      "SELECT table_name, table_type, COALESCE(table_comment, '') FROM information_schema.tables WHERE table_schema = 'fin' AND table_type = 'BASE TABLE' ORDER BY table_name",
+      { maxRows: 10, timeoutMs: 1000 }
+    );
+    expect(conn.query).toHaveBeenCalledTimes(1);
+    await expect(
+      channel.run(
+        "SELECT table_name, table_type, COALESCE(table_comment, '') FROM information_schema.tables WHERE table_schema = 'fin'; DROP TABLE x",
+        { maxRows: 10, timeoutMs: 1000 }
+      )
+    ).rejects.toThrow("Unsupported catalog statement");
+    channel.close();
+  });
+});

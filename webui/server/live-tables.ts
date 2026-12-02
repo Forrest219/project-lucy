@@ -16,6 +16,8 @@ import { readConnections } from "./project";
 import { KtxCliError, runSql, type SqlResult } from "./ktx";
 import { assertSchemaIdent } from "./schema-structure";
 import { resolveWireProtocol, type CatalogProtocol } from "./live-catalog";
+import { openMetadataChannel, type MetadataChannel } from "./metadata-channel";
+import { loadSuccessfulSnapshot, type LiveTableSnapshot } from "./live-table-discovery";
 import type { ProbePurpose } from "./background-probes";
 import type { ConnectionInfo } from "./model";
 
@@ -58,7 +60,14 @@ export type LiveTablesResponse = {
   latencyMs?: number;
   reason?: LiveTableFailureReason;
   wireProtocol: LiveTableWireProtocol;
+  /** Where the answer came from (REQ-0166). Machine-readable only; never user copy. */
+  servedFrom?: LiveTablesServedFrom;
+  /** Non-user-visible evidence of the live read channel (REQ-0166); only on `servedFrom=live`. */
+  readChannel?: LiveTablesReadChannel;
+  channelReason?: LiveTablesChannelReason;
 };
+
+export type LiveTablesServedFrom = "snapshot" | "memory_cache" | "live";
 
 /**
  * Row ceiling for one table-list answer. A full page means the answer may be
@@ -205,6 +214,7 @@ export type LiveTableProvider = {
     connectionId: string;
     schema: string;
     generation: number;
+    purpose?: ProbePurpose;
   }): Promise<{
     status: "ok" | "error";
     tables: LiveTableEntry[];
@@ -212,6 +222,8 @@ export type LiveTableProvider = {
     reason?: LiveTableFailureReason;
     latencyMs?: number;
     wireProtocol: LiveTableWireProtocol;
+    readChannel?: LiveTablesReadChannel;
+    channelReason?: LiveTablesChannelReason;
   }>;
 };
 
@@ -219,8 +231,75 @@ export type SqlLiveTableProviderDeps = {
   readConnectionsImpl?: typeof readConnections;
   runSqlImpl?: typeof runSql;
   runCatalogShowImpl?: typeof runCatalogShow;
+  openMetadataChannelImpl?: typeof openMetadataChannel;
   now?: () => number;
+  /** Total deadline of one table read. Defaults to the catalog scan timeout. */
+  scanTimeoutMs?: number;
 };
+
+export type LiveTablesReadChannel = "metadata" | "ktx" | "ktx_fallback";
+export type LiveTablesChannelReason = "unavailable" | "query_failed" | "timeout";
+
+type ChannelAttempt =
+  | { outcome: "ok"; result: SqlResult }
+  | { outcome: "fallback"; reason: "unavailable" | "query_failed" }
+  | { outcome: "timeout" };
+
+/**
+ * One name-list statement over the direct metadata channel, bounded by one
+ * shared deadline (`budgetMs`) that covers open + connect + query. A failure
+ * other than timeout lets the caller fall back to `ktx sql`; a timeout means
+ * the budget is spent, so no fallback runs. The channel is always released.
+ */
+async function tryMetadataChannel(
+  open: typeof openMetadataChannel,
+  projectRoot: string,
+  connectionId: string,
+  sql: string,
+  now: () => number,
+  budgetMs: number
+): Promise<ChannelAttempt> {
+  const started = now();
+  let channel: MetadataChannel | null = null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<"timeout">((resolve) => {
+    timer = setTimeout(() => resolve("timeout"), Math.max(budgetMs, 0));
+  });
+  try {
+    const opened = await Promise.race([open(projectRoot, connectionId), expired]);
+    if (opened === "timeout") return { outcome: "timeout" };
+    channel = opened;
+    const remaining = Math.max(budgetMs - (now() - started), 1);
+    let answer: Awaited<ReturnType<MetadataChannel["run"]>> | "timeout";
+    try {
+      answer = await Promise.race([
+        channel.run(sql, { maxRows: TABLE_LIST_MAX_ROWS, timeoutMs: remaining }),
+        expired
+      ]);
+    } catch {
+      return { outcome: "fallback", reason: "query_failed" };
+    }
+    if (answer === "timeout") return { outcome: "timeout" };
+    return {
+      outcome: "ok",
+      result: {
+        ok: true,
+        exitCode: 0,
+        stdout: "",
+        stderr: "",
+        latencyMs: now() - started,
+        command: "metadata-channel",
+        args: [],
+        json: { rows: answer.rows }
+      }
+    };
+  } catch {
+    return { outcome: "fallback", reason: "unavailable" };
+  } finally {
+    clearTimeout(timer);
+    channel?.close();
+  }
+}
 
 /**
  * The raw row count of one answer — the number of rows the database actually
@@ -305,10 +384,13 @@ export function createSqlLiveTableProvider(
   const runSqlImpl = deps.runSqlImpl ?? runSql;
   const runCatalogShowImpl = deps.runCatalogShowImpl ?? runCatalogShow;
   const now = deps.now ?? Date.now;
+  const openChannelImpl = deps.openMetadataChannelImpl ?? openMetadataChannel;
+  const scanTimeoutMs = deps.scanTimeoutMs ?? CATALOG_SCAN_TIMEOUT_MS;
 
   return {
-    async listTables({ projectRoot, connectionId, schema }) {
-      const fetchedAt = new Date(now()).toISOString();
+    async listTables({ projectRoot, connectionId, schema, purpose }) {
+      const startedAt = now();
+      const fetchedAt = new Date(startedAt).toISOString();
       const connections = await readConnectionsImpl(projectRoot);
       const conn = connections.find((item) => item.id === connectionId);
       if (!conn) {
@@ -359,13 +441,49 @@ export function createSqlLiveTableProvider(
         };
       }
       let result: SqlResult;
+      let readChannel: LiveTablesReadChannel = "ktx";
+      let channelReason: LiveTablesChannelReason | undefined;
+      const channelTag = () => ({ readChannel, ...(channelReason ? { channelReason } : {}) });
       try {
-        result = await (catalog ? runCatalogShowImpl : runSqlImpl)(
-          projectRoot,
-          connectionId,
-          listSql,
-          { maxRows: catalog ? CATALOG_TABLE_NAME_LIMIT : TABLE_LIST_MAX_ROWS, timeoutMs: CATALOG_SCAN_TIMEOUT_MS }
-        );
+        // Ordinary MySQL manual reads try the direct metadata channel first and
+        // fall back to `ktx sql` inside the same probe task (REQ-0166). Automatic
+        // reads and external catalogs keep their existing channel.
+        let attempt: ChannelAttempt | null = null;
+        if (purpose === "manual" && protocol === "mysql" && !catalog) {
+          attempt = await tryMetadataChannel(
+            openChannelImpl,
+            projectRoot,
+            connectionId,
+            listSql,
+            now,
+            scanTimeoutMs
+          );
+          if (attempt.outcome === "ok") readChannel = "metadata";
+          else {
+            channelReason = attempt.outcome === "timeout" ? "timeout" : attempt.reason;
+            readChannel = "ktx_fallback";
+          }
+        }
+        const remainingMs = scanTimeoutMs - (now() - startedAt);
+        if (attempt?.outcome === "timeout" || (attempt && attempt.outcome !== "ok" && remainingMs <= 0)) {
+          return {
+            status: "error",
+            tables: [],
+            fetchedAt,
+            reason: "CONNECTION_FAILED",
+            latencyMs: now() - startedAt,
+            wireProtocol: protocol,
+            readChannel: "ktx_fallback",
+            channelReason: "timeout"
+          };
+        }
+        result =
+          attempt?.outcome === "ok"
+            ? attempt.result
+            : await (catalog ? runCatalogShowImpl : runSqlImpl)(projectRoot, connectionId, listSql, {
+                maxRows: catalog ? CATALOG_TABLE_NAME_LIMIT : TABLE_LIST_MAX_ROWS,
+                timeoutMs: Math.max(remainingMs, 1)
+              });
       } catch (err) {
         if (err instanceof KtxCliError) {
           return {
@@ -377,7 +495,8 @@ export function createSqlLiveTableProvider(
               stdout: "",
               stderr: err.message
             }),
-            wireProtocol: protocol
+            wireProtocol: protocol,
+          ...channelTag()
           };
         }
         throw err;
@@ -393,7 +512,8 @@ export function createSqlLiveTableProvider(
             stderr: result.stderr
           }),
           latencyMs: result.latencyMs,
-          wireProtocol: protocol
+          wireProtocol: protocol,
+          ...channelTag()
         };
       }
       if (result.json == null || typeof result.json !== "object") {
@@ -403,7 +523,8 @@ export function createSqlLiveTableProvider(
           fetchedAt,
           reason: "QUERY_FAILED",
           latencyMs: result.latencyMs,
-          wireProtocol: protocol
+          wireProtocol: protocol,
+          ...channelTag()
         };
       }
       const tables = catalog
@@ -426,7 +547,8 @@ export function createSqlLiveTableProvider(
           fetchedAt,
           reason: "TABLE_LIST_TOO_LARGE",
           latencyMs: result.latencyMs,
-          wireProtocol: protocol
+          wireProtocol: protocol,
+          ...channelTag()
         };
       }
       return {
@@ -434,7 +556,8 @@ export function createSqlLiveTableProvider(
         tables,
         fetchedAt,
         latencyMs: result.latencyMs,
-        wireProtocol: protocol
+        wireProtocol: protocol,
+          ...channelTag()
       };
     }
   };
@@ -475,7 +598,56 @@ export function peekLiveTablesCache(
 ): LiveTablesResponse | null {
   const hit = cache.get(cacheKey(projectRoot, connectionId, schema, generation, purpose));
   if (!hit || hit.expiresAt <= now() || hit.generation !== generation) return null;
-  return { ...hit.payload, cached: true };
+  const { readChannel: _c, channelReason: _r, ...rest } = hit.payload;
+  return { ...rest, cached: true, servedFrom: "memory_cache" };
+}
+
+export type LoadSuccessSnapshot = typeof loadSuccessfulSnapshot;
+
+/**
+ * Manual warm path (REQ-0166): memory cache first, then a successful snapshot
+ * no older than the manual TTL. Never touches the database or the probe queue.
+ * Automatic reads never use it.
+ */
+export async function readLiveTablesWarm(
+  projectRoot: string,
+  connectionId: string,
+  schema: string,
+  generation: number,
+  wireProtocol: LiveTableWireProtocol,
+  deps: { now?: () => number; loadSnapshot?: LoadSuccessSnapshot } = {}
+): Promise<LiveTablesResponse | null> {
+  const now = deps.now ?? Date.now;
+  const mem = peekLiveTablesCache(projectRoot, connectionId, schema, generation, "manual", now);
+  if (mem) return mem;
+  const snapshot = await (deps.loadSnapshot ?? loadSuccessfulSnapshot)(
+    projectRoot,
+    connectionId,
+    schema,
+    generation
+  );
+  return snapshot ? snapshotPayload(snapshot, wireProtocol, now) : null;
+}
+
+function snapshotPayload(
+  snapshot: LiveTableSnapshot,
+  wireProtocol: LiveTableWireProtocol,
+  now: () => number
+): LiveTablesResponse | null {
+  const fetchedMs = Date.parse(snapshot.fetchedAt);
+  if (!Number.isFinite(fetchedMs)) return null;
+  const age = now() - fetchedMs;
+  if (age < 0 || age > LIVE_TABLES_MANUAL_TTL_MS) return null;
+  return {
+    status: "ok",
+    connectionId: snapshot.connectionId,
+    schema: snapshot.schema,
+    tables: snapshot.tables,
+    fetchedAt: snapshot.fetchedAt,
+    cached: true,
+    wireProtocol,
+    servedFrom: "snapshot"
+  };
 }
 
 export function liveTablesTtlMs(purpose: ProbePurpose, intervalMs?: number): number {
@@ -502,6 +674,8 @@ export type ReadLiveTablesDeps = {
   provider?: LiveTableProvider;
   now?: () => number;
   currentGeneration?: () => number;
+  loadSnapshot?: LoadSuccessSnapshot;
+  openMetadataChannelImpl?: typeof openMetadataChannel;
 };
 
 function errorPayload(
@@ -559,24 +733,31 @@ export async function readLiveTables(
   }
 
   const generation = deps.currentGeneration ? deps.currentGeneration() : 0;
-  if (!options.refresh) {
-    const hit = peekLiveTablesCache(
-      projectRoot,
-      connectionId,
-      safeSchema,
-      generation,
-      purpose,
-      now
-    );
+  // Manual warm path: memory cache, then a successful snapshot. Automatic reads
+  // and `refresh` always go to the database.
+  if (!options.refresh && purpose === "manual") {
+    const warm = await readLiveTablesWarm(projectRoot, connectionId, safeSchema, generation, wireProtocol as LiveTableWireProtocol, {
+      now,
+      loadSnapshot: deps.loadSnapshot
+    });
+    if (warm) return warm;
+  } else if (!options.refresh) {
+    const hit = peekLiveTablesCache(projectRoot, connectionId, safeSchema, generation, purpose, now);
     if (hit) return hit;
   }
 
-  const provider = deps.provider ?? createSqlLiveTableProvider({ readConnectionsImpl });
+  const provider =
+    deps.provider ??
+    createSqlLiveTableProvider({
+      readConnectionsImpl,
+      openMetadataChannelImpl: deps.openMetadataChannelImpl
+    });
   const result = await provider.listTables({
     projectRoot,
     connectionId,
     schema: safeSchema,
-    generation
+    generation,
+    purpose
   });
 
   if (result.status === "error") {
@@ -589,7 +770,10 @@ export async function readLiveTables(
       cached: false,
       reason: result.reason ?? "QUERY_FAILED",
       ...(result.latencyMs !== undefined ? { latencyMs: result.latencyMs } : {}),
-      wireProtocol: result.wireProtocol
+      wireProtocol: result.wireProtocol,
+      ...(result.readChannel ? { readChannel: result.readChannel } : {}),
+      ...(result.channelReason ? { channelReason: result.channelReason } : {}),
+      servedFrom: "live"
     };
   }
 
@@ -601,7 +785,10 @@ export async function readLiveTables(
     fetchedAt: result.fetchedAt,
     cached: false,
     ...(result.latencyMs !== undefined ? { latencyMs: result.latencyMs } : {}),
-    wireProtocol: result.wireProtocol
+    wireProtocol: result.wireProtocol,
+    ...(result.readChannel ? { readChannel: result.readChannel } : {}),
+    ...(result.channelReason ? { channelReason: result.channelReason } : {}),
+    servedFrom: "live"
   };
   // A result produced under an older connection config never enters the cache.
   if (!deps.currentGeneration || deps.currentGeneration() === generation) {

@@ -160,6 +160,7 @@ POST   /api/semantic-assets/publish
 GET    /api/semantic-assets/releases
 GET    /api/semantic-assets/releases/export.csv
 GET    /api/semantic-assets/releases/:id/status
+POST   /api/semantic-assets/releases/:id/retry-semantic-execution
 GET    /api/semantic-assets/releases/export.csv
 POST   /api/semantic-assets/releases/:id/restore/preview
 POST   /api/semantic-assets/releases/:id/restore
@@ -193,6 +194,9 @@ DELETE /api/admin/agents/:userId/tokens/:label
 GET    /api/admin/access-write-status/:operationId
 GET    /api/admin/roles
 GET    /api/admin/roles/:roleId
+GET    /api/admin/roles/:roleId/context-access
+GET    /api/admin/row-policy/views/filter-options
+GET    /api/admin/diagnostics/causal
 POST   /api/admin/roles/_preview
 POST   /api/admin/roles/preview-row-policy
 POST   /api/admin/roles/:roleId/copy
@@ -580,7 +584,7 @@ REQ-0150：`/overview`「待处理事项」用的轻量 pending 摘要。响应 
 
 `POST /api/connections/:connId/schema-structure` 预览指定 schema 的物理表结构，请求体 `{ schema }`；缺 `schema` 返回 `BAD_REQUEST`。`GET /api/connections/:connectionId/import-scope`（Spec 183）只读返回已发现物理表的导入范围分布。Spec 190 起该端点新增 `discoverySource`（`manual` / `continuous` / `none`）：未传 `discovered` 时改读 `.ktx-ui/live-table-snapshots.json` 中当前代次的成功快照，**不**为填满 `discovered` 而连库。
 
-`GET /api/connections/:connId/live-tables`（Spec 190）只读返回单个 Schema 的库内表清单（表名、表类型、列数、注释）。Query：`schema`（**必填**，标识符白名单）、`refresh=1`（绕过面向人工的 10 分钟 TTL）、`purpose`（`manual` / `automatic`，两套缓存互不命中）。成功与失败均返回 HTTP 200 + `data.status`；失败时 `data.reason` 取封闭词表（`PROTOCOL_UNSUPPORTED` / `TABLE_LIST_UNSUPPORTED` / `CONNECTION_FAILED` / `AUTH_FAILED` / `SCHEMA_NOT_FOUND` / `SCHEMA_NOT_VISIBLE` / `TABLE_LIST_TOO_LARGE` / `QUERY_FAILED` / `PROBE_QUEUE_FULL` / `PROBE_QUEUE_TIMEOUT` / `GENERATION_INVALIDATED` / `PROVIDER_UNAVAILABLE`）。缺 `schema` 或 schema 非法返回 400，连接不存在返回 404。
+`GET /api/connections/:connId/live-tables`（Spec 190）只读返回单个 Schema 的库内表清单（表名、表类型、列数、注释）。Query：`schema`（**必填**，标识符白名单）、`refresh=1`（绕过面向人工的 10 分钟 TTL）、`purpose`（`manual` / `automatic`，两套缓存互不命中）。成功与失败均返回 HTTP 200 + `data.status`；失败时 `data.reason` 取封闭词表（`PROTOCOL_UNSUPPORTED` / `TABLE_LIST_UNSUPPORTED` / `CONNECTION_FAILED` / `AUTH_FAILED` / `SCHEMA_NOT_FOUND` / `SCHEMA_NOT_VISIBLE` / `TABLE_LIST_TOO_LARGE` / `QUERY_FAILED` / `PROBE_QUEUE_FULL` / `PROBE_QUEUE_TIMEOUT` / `GENERATION_INVALIDATED` / `PROVIDER_UNAVAILABLE`）。`data.servedFrom`（REQ-0166，只读机器字段）取 `memory_cache` / `snapshot` / `live`：`purpose=manual` 且无 `refresh=1` 时先查进程内人工缓存，再查 10 分钟内的成功快照（均不连库、不入探测队列），最后才读库；`refresh=1` 与 `purpose=automatic` 不走前两者。普通 MySQL 手动读库优先走 metadata channel，失败回退 `ktx sql`。channel 与回退共用同一个 120 秒总截止，用尽后不再起 `ktx`，返回 `CONNECTION_FAILED`。仅 `servedFrom=live` 时附带非用户可见的 `readChannel`（`metadata` / `ktx` / `ktx_fallback`）与 `channelReason`（`unavailable` / `query_failed` / `timeout`），服务端同时输出 `liveTablesChannel` 日志供取证。缺 `schema` 或 schema 非法返回 400，连接不存在返回 404。
 
 `GET /api/connections/:connId/table-diff`（Spec 190）只读返回**当前对账状态**（按最新成功快照 + Schema Manifest + `enabled_tables` 每次重算，不累积）与**表清单差异**（本轮库 vs 上一份快照）。Query：`schema`（可选，缺省=全部 Schema）、`includeEvents=1`（附带变更事件历史）。连接不存在返回 404 `CONNECTION_NOT_FOUND`；Manifest 与库表的 Schema / 表名比较大小写不敏感（与 Spec 183 的 `normalizeRef` 同口径）。
 
@@ -765,6 +769,8 @@ create-only 按表追加端点（P1-90／REQ-030-111）。合同回链：[`docs/
 **query-bind 护栏（REQ-0126）：** `POST /api/semantic-assets/validate`（及单表 PUT／import／Catalog 上传共用的 `runSemanticTableCheck`）在既有 blocking 之外产出 **warnings** 与机器可读 `queryBindRisks`／`riskDigest`（如 `QUERY_BIND_REF_UNKNOWN`、`QUERY_BIND_TABLE_MISSING`、`QUERY_BIND_COLUMN_MISSING`、`QUERY_BIND_MANIFEST_EXPR`、`QUERY_BIND_DIALECT_HINT`、`QUERY_BIND_IMPORT_DROPPED`）。**不**因 query-bind 单独置 `valid:false`。非 batch `publish` 在 snapshot 含风险且未带 `acknowledgeQueryBindRisk:true` 时，把 `acknowledgeQueryBindRisk` 并入 `pendingConfirmations`；shadow 优先抛 `OVERLAY_MANIFEST_CONFLICT` 时 **仍须**在 `data.queryBindRisks` 透出风险摘要。确认成交后 release 审计含 `queryBindAcknowledged`／`queryBindRiskDigest`。文案与 WebUI 确认面不得暗示「已验证可查」。batch／计划摘要须可见 `queryBindRisks`，但 **不**因 query-bind 单独 409（OQ-1）。合同与 UAT：[`docs/specs/lucy-20261128-semantic-query-bind-guard-spec.md`](../../docs/specs/lucy-20261128-semantic-query-bind-guard-spec.md)、[`UAT-SUITE-QUERY-BIND-BLAST`](../../docs/qa/uat/suites/query-bind-blast/suite.md)。
 
 > 分工（P1-90 交叉引用）：`POST /api/semantic-assets/publish` 的 overlay 通道＝**发布独立命名 source**（per-table overlay / standalone），**不是新表接收入口**；向既有 Schema 新增表走 `POST /api/schema-manifests/:conn/:schema/tables`（见「Schema Manifest 按表追加」节）。
+
+`POST /api/semantic-assets/releases/:id/retry-semantic-execution` 按正式发布的管理员权限，重试这条失败发布的问数面装载。请求不需要 body。找不到发布记录返回 `404 RELEASE_NOT_FOUND`，状态不允许重试时返回 `409 SEMANTIC_RETRY_NOT_FAILED`，冷却期内返回 `429 SEMANTIC_RETRY_COOLING_DOWN` 并带 `Retry-After`。已有装载在途时返回 `reloadStatus: "already_running"`。其余结果报告 `releaseId`、`semanticExecutionStatus`、重载请求 ID 和开始／结束时间。
 
 `POST /api/semantic-assets/export` 生成语义资产导出任务；`GET /api/semantic-assets/exports/:exportId/download` 下载指定导出产物。
 
@@ -1078,7 +1084,9 @@ Access write status（P1-59，只读）：
 Roles：
 
 - `GET /api/admin/roles?includeTemplates=true` 返回 yaml role 与内置模板合并后的列表、工具、连接、展开 source 数与 warnings；返回项含 `source: "yaml" | "template"`，id 冲突时 yaml role 优先。`includeTemplates=false` 时只返回 yaml role。
+- 角色选择器使用 `includeTemplates=false&snapshot=1` 时，成功的分页响应额外返回 `data.snapshotVersion`，标识生成该页的角色目录快照。换页后版本不一致时，从第 1 页重新读取。默认名册响应仍为 `data.roles` 和 `data.page`，每页 50 行。
 - `GET /api/admin/roles/:roleId` 返回单个 role 详情。
+- `GET /api/admin/roles/:roleId/context-access` 读取角色的上下文可见范围，供详情页异步补齐。返回 `skillAccess`、`wikiAccess` 与 `contextPolicyVersion`。角色不存在返回 `404 ROLE_NOT_FOUND`。
 - `POST /api/admin/roles/_preview` dryRun 预览 role 写入结果和权限展开。
 - `POST /api/admin/roles/:roleId/copy` 基于已有 role 复制新 role，默认 dryRun。
 - `GET /api/admin/agents/:userId/effective-permissions` 返回 role 展开后的 `tools`、`connections`、`sources`、`snapshotHash`、`sourceMapVersion`。
@@ -1181,6 +1189,10 @@ Lucy v0.25 / P0-4 §3.4：表以**完整身份** `连接.Schema.表` 标识。�
 
 `GET /api/admin/audit` 查询 MCP access log；支持按 user、tool、outcome、时间范围、tableSearch、sessionId、turnId、platform 过滤。默认不包含协议类工具调用；传 `includeProtocol=true` 可包含 `tools/list`、`initialize`、`notifications/initialized`。
 
+### 因果诊断
+
+`GET /api/admin/diagnostics/causal` 供已登录的所有者或运维读取持久化诊断记录。可按 `kind`、`faultDomain`、`operationId`、`requestId`、`reloadId`、`processRunId`、`sinceMs` 和 `limit` 筛选，返回 `entries`、`totalMatched`、`processRunId` 和 `limits`。
+
 ### 运维步骤（P1-68）
 
 权威契约见 [运维步骤账 Spec](../../docs/specs/lucy-20261120-ops-step-journal-spec.md) §3.4。
@@ -1199,6 +1211,8 @@ Lucy v0.25 / P0-4 §3.4：表以**完整身份** `连接.Schema.表` 标识。�
 - `POST /api/admin/ops-step-uat/display-hold` `{ holds: [{ kind, holdMs }] }`：设置 generation display 的进程内具名扣留（真实 Promise，非 HTTP mock）；`kind` 为 `build`／`metadata`／`digest`，`holdMs` 0–60,000；返回当前 holds。
 - `GET /api/admin/ops-step-uat/display-hold`：读取当前 display 扣留列表。
 - `DELETE /api/admin/ops-step-uat/display-hold`：清空全部 display 扣留。
+- `POST /api/admin/ops-step-uat/role-save-hold`：设置一次角色或行策略写入在登记写入意图后、提交前的扣留，`holdMs` 为 0–30,000，默认 0。0 清除扣留；返回当前 `holdMs` 与 `oneShot: true`。
+- `DELETE /api/admin/ops-step-uat/role-save-hold`：清除尚未消费的扣留，返回 `holdMs: 0`。
 
 ## Lucy v0.25 新增端点
 
@@ -1516,6 +1530,7 @@ type WikiUploadAccessSelection =
 | `/api/admin/row-policy/templates/:name` | PATCH | 改名 / 改定义。请求体 `{ name?, description?, predicates, dryRun?, version?, candidateDigest? }`。默认 dryRun。 |
 | `/api/admin/row-policy/templates/:name` | DELETE | 删除模板。**有引用时拒绝且零写入**；无引用可经 dry-run 保存。请求体 `{ dryRun?, version?, candidateDigest? }`。 |
 | `/api/admin/row-policy/views/tables` | GET | 按表反查清单。Query：`connectionId` / `schema` / `sourceName` / `roleId` / `agentId` / `restricted`。表集合按**规范源键**去重，同名不同连接 / Schema 不合并。 |
+| `/api/admin/row-policy/views/filter-options` | GET | 返回行权限视图的连接与 Schema 筛选项，以及 `snapshot`、`state`、`status` 和 `failures`。不展开逐表行级授予。 |
 | `/api/admin/row-policy/views/table` | GET | 单表反查。Query：`connectionId` / `schema` / `sourceName`（三者齐全才定位单表）。响应含逐 Role 分支、Agent 个人行限制与最终行约束。 |
 
 写入端点的共同约定：

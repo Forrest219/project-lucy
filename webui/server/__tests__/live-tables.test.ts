@@ -406,3 +406,276 @@ describe("Spec 190 — probe failure mapping", () => {
     scheduler.resetForTests();
   });
 });
+
+describe("REQ-0166 — cold-read performance", () => {
+  const NOW = Date.parse("2026-12-02T10:00:00Z");
+  const snapshotAt = (offsetMs: number) => ({
+    connectionId: "warehouse",
+    schema: "fin",
+    generation: 0,
+    provider: "ktx_sql" as const,
+    fetchedAt: new Date(NOW - offsetMs).toISOString(),
+    tables: [{ table: "snap_t", tableType: "BASE TABLE" as const, columnCount: 0 }]
+  });
+  const nameRows = [["ledger", "BASE TABLE", "总账"]];
+
+  function fakeChannel(rows: unknown[][] = nameRows) {
+    const close = vi.fn();
+    const run = vi.fn(async () => ({ rows, truncated: false }));
+    const open = vi.fn(async () => ({ run, close }));
+    return { open, run, close };
+  }
+
+  it("SC-01: manual non-refresh serves a fresh successful snapshot without any database call", async () => {
+    const ch = fakeChannel();
+    const loadSnapshot = vi.fn(async () => snapshotAt(60_000));
+    const res = await readLiveTables(projectRoot, "warehouse", "fin", { purpose: "manual" }, {
+      now: () => NOW,
+      loadSnapshot,
+      openMetadataChannelImpl: ch.open as never
+    });
+    expect(res.servedFrom).toBe("snapshot");
+    expect(res.cached).toBe(true);
+    expect(res.tables.map((t) => t.table)).toEqual(["snap_t"]);
+    expect(ch.open).not.toHaveBeenCalled();
+    expect(runSqlMock).not.toHaveBeenCalled();
+  });
+
+  it("SC-02: order is memory cache, then snapshot, then live", async () => {
+    const ch = fakeChannel();
+    const loadSnapshot = vi.fn(async () => null);
+    const deps = { now: () => NOW, loadSnapshot, openMetadataChannelImpl: ch.open as never };
+    const live = await readLiveTables(projectRoot, "warehouse", "fin", { purpose: "manual" }, deps);
+    expect(live.servedFrom).toBe("live");
+    expect(loadSnapshot).toHaveBeenCalledTimes(1);
+
+    loadSnapshot.mockClear();
+    const mem = await readLiveTables(projectRoot, "warehouse", "fin", { purpose: "manual" }, {
+      ...deps,
+      loadSnapshot: vi.fn(async () => snapshotAt(1000))
+    });
+    expect(mem.servedFrom).toBe("memory_cache");
+    expect(ch.open).toHaveBeenCalledTimes(1);
+  });
+
+  it("SC-04: refresh skips memory cache and snapshot", async () => {
+    const ch = fakeChannel();
+    const loadSnapshot = vi.fn(async () => snapshotAt(1000));
+    const res = await readLiveTables(projectRoot, "warehouse", "fin", { purpose: "manual", refresh: true }, {
+      now: () => NOW,
+      loadSnapshot,
+      openMetadataChannelImpl: ch.open as never
+    });
+    expect(loadSnapshot).not.toHaveBeenCalled();
+    expect(res.servedFrom).toBe("live");
+    expect(res.tables.map((t) => t.table)).toEqual(["ledger"]);
+  });
+
+  it("expired snapshots are not served; a snapshot just inside the TTL is", async () => {
+    const ch = fakeChannel();
+    const expired = await readLiveTables(projectRoot, "warehouse", "fin", { purpose: "manual" }, {
+      now: () => NOW,
+      loadSnapshot: async () => snapshotAt(10 * 60 * 1000 + 1),
+      openMetadataChannelImpl: ch.open as never
+    });
+    expect(expired.servedFrom).toBe("live");
+    clearLiveTablesCache();
+    const inside = await readLiveTables(projectRoot, "warehouse", "fin", { purpose: "manual" }, {
+      now: () => NOW,
+      loadSnapshot: async () => snapshotAt(10 * 60 * 1000),
+      openMetadataChannelImpl: ch.open as never
+    });
+    expect(inside.servedFrom).toBe("snapshot");
+  });
+
+  it("SC-05: a failed-round snapshot never exists for the loader, so a null loader goes live", async () => {
+    const ch = fakeChannel();
+    const res = await readLiveTables(projectRoot, "warehouse", "fin", { purpose: "manual" }, {
+      now: () => NOW,
+      loadSnapshot: async () => null,
+      openMetadataChannelImpl: ch.open as never
+    });
+    expect(res.servedFrom).toBe("live");
+  });
+
+  it("SC-03: manual MySQL cold read uses the metadata channel with 0 ktx sql and releases it", async () => {
+    const ch = fakeChannel();
+    const res = await readLiveTables(projectRoot, "warehouse", "fin", { purpose: "manual", refresh: true }, {
+      openMetadataChannelImpl: ch.open as never
+    });
+    expect(res.status).toBe("ok");
+    expect(runSqlMock).not.toHaveBeenCalled();
+    expect(ch.close).toHaveBeenCalledTimes(1);
+    const sql = String((ch.run.mock.calls[0] as unknown[])[0]);
+    expect(sql).toContain("information_schema.tables");
+  });
+
+  it("SC-03: channel unavailable falls back to ktx sql and still releases", async () => {
+    const close = vi.fn();
+    const open = vi.fn(async () => ({
+      run: async () => {
+        throw new Error("boom");
+      },
+      close
+    }));
+    runSqlMock.mockResolvedValue(okSql([["ledger", "BASE TABLE", ""]]));
+    const res = await readLiveTables(projectRoot, "warehouse", "fin", { purpose: "manual", refresh: true }, {
+      openMetadataChannelImpl: open as never
+    });
+    expect(res.status).toBe("ok");
+    expect(runSqlMock).toHaveBeenCalledTimes(1);
+    expect(close).toHaveBeenCalledTimes(1);
+
+    const openFail = vi.fn(async () => {
+      throw new Error("unavailable");
+    });
+    const res2 = await readLiveTables(projectRoot, "warehouse", "fin", { purpose: "manual", refresh: true }, {
+      openMetadataChannelImpl: openFail as never
+    });
+    expect(res2.status).toBe("ok");
+    expect(runSqlMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("SC-05: a full page over the channel fails closed with TABLE_LIST_TOO_LARGE", async () => {
+    const rows = Array.from({ length: TABLE_LIST_MAX_ROWS }, (_u, i) => [`t${i}`, "BASE TABLE", ""]);
+    const ch = fakeChannel(rows);
+    const res = await readLiveTables(projectRoot, "warehouse", "fin", { purpose: "manual", refresh: true }, {
+      openMetadataChannelImpl: ch.open as never
+    });
+    expect(res.status).toBe("error");
+    expect(res.reason).toBe("TABLE_LIST_TOO_LARGE");
+    expect(res.tables).toEqual([]);
+    expect(ch.close).toHaveBeenCalledTimes(1);
+  });
+
+  it("SC-05: automatic reads use ktx sql only, ignore the snapshot and the manual cache", async () => {
+    const ch = fakeChannel();
+    runSqlMock.mockResolvedValue(okSql([["ledger", "BASE TABLE", ""]]));
+    const loadSnapshot = vi.fn(async () => snapshotAt(1000));
+    const deps = { now: () => NOW, loadSnapshot, openMetadataChannelImpl: ch.open as never };
+    await readLiveTables(projectRoot, "warehouse", "fin", { purpose: "manual", refresh: true }, deps);
+    loadSnapshot.mockClear();
+    ch.open.mockClear();
+    const auto = await readLiveTables(
+      projectRoot,
+      "warehouse",
+      "fin",
+      { purpose: "automatic", refresh: true, intervalMs: 300_000 },
+      deps
+    );
+    expect(auto.status).toBe("ok");
+    expect(ch.open).not.toHaveBeenCalled();
+    expect(loadSnapshot).not.toHaveBeenCalled();
+    expect(runSqlMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("GET live-tables: warm snapshot is served without entering the probe queue or querying", async () => {
+    const { writeSnapshotPair } = await import("../live-table-discovery");
+    await writeSnapshotPair(projectRoot, "warehouse", "fin", {
+      ...snapshotAt(0),
+      fetchedAt: new Date().toISOString()
+    });
+    const app = buildServer();
+    await app.ready();
+    const res = await request(app.server)
+      .get("/api/connections/warehouse/live-tables")
+      .query({ schema: "fin" })
+      .expect(200);
+    expect(res.body.data.servedFrom).toBe("snapshot");
+    expect(res.body.data.tables[0].table).toBe("snap_t");
+    expect(runSqlMock).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it("evidence: readChannel tags metadata vs ktx_fallback vs ktx, never on memory hits", async () => {
+    const ch = fakeChannel();
+    const meta = await readLiveTables(projectRoot, "warehouse", "fin", { purpose: "manual", refresh: true }, {
+      openMetadataChannelImpl: ch.open as never
+    });
+    expect(meta.readChannel).toBe("metadata");
+    const mem = await readLiveTables(projectRoot, "warehouse", "fin", { purpose: "manual" }, {
+      loadSnapshot: async () => null
+    });
+    expect(mem.servedFrom).toBe("memory_cache");
+    expect(mem.readChannel).toBeUndefined();
+
+    runSqlMock.mockResolvedValue(okSql([["ledger", "BASE TABLE", ""]]));
+    const fb = await readLiveTables(projectRoot, "warehouse", "fin", { purpose: "manual", refresh: true }, {
+      openMetadataChannelImpl: (async () => {
+        throw new Error("nope");
+      }) as never
+    });
+    expect(fb.readChannel).toBe("ktx_fallback");
+    expect(fb.channelReason).toBe("unavailable");
+
+    const auto = await readLiveTables(projectRoot, "warehouse", "fin", { purpose: "automatic", refresh: true }, {});
+    expect(auto.readChannel).toBe("ktx");
+  });
+
+  it("deadline: a hanging channel ends within the shared budget and does not spawn ktx", async () => {
+    const close = vi.fn();
+    const open = vi.fn(async () => ({ run: () => new Promise<never>(() => undefined), close }));
+    const provider = createSqlLiveTableProvider({
+      openMetadataChannelImpl: open as never,
+      scanTimeoutMs: 40
+    });
+    const started = Date.now();
+    const res = await provider.listTables({
+      projectRoot,
+      connectionId: "warehouse",
+      schema: "fin",
+      generation: 0,
+      purpose: "manual"
+    });
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect(res.status).toBe("error");
+    expect(res.reason).toBe("CONNECTION_FAILED");
+    expect(res.channelReason).toBe("timeout");
+    expect(runSqlMock).not.toHaveBeenCalled();
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it("deadline: channel failing after the budget is spent does not start the ktx fallback", async () => {
+    let t = 0;
+    const open = vi.fn(async () => ({
+      run: async () => {
+        t += 200;
+        throw new Error("late failure");
+      },
+      close: vi.fn()
+    }));
+    const provider = createSqlLiveTableProvider({
+      openMetadataChannelImpl: open as never,
+      scanTimeoutMs: 100,
+      now: () => t
+    });
+    const res = await provider.listTables({
+      projectRoot,
+      connectionId: "warehouse",
+      schema: "fin",
+      generation: 0,
+      purpose: "manual"
+    });
+    expect(res.reason).toBe("CONNECTION_FAILED");
+    expect(runSqlMock).not.toHaveBeenCalled();
+  });
+
+  it("deadline: fallback ktx receives only the remaining budget", async () => {
+    let t = 0;
+    const open = vi.fn(async () => ({
+      run: async () => {
+        t += 30;
+        throw new Error("fail");
+      },
+      close: vi.fn()
+    }));
+    runSqlMock.mockResolvedValue(okSql([["ledger", "BASE TABLE", ""]]));
+    await createSqlLiveTableProvider({
+      openMetadataChannelImpl: open as never,
+      scanTimeoutMs: 100,
+      now: () => t
+    }).listTables({ projectRoot, connectionId: "warehouse", schema: "fin", generation: 0, purpose: "manual" });
+    const opts = runSqlMock.mock.calls[0]?.[3] as { timeoutMs: number };
+    expect(opts.timeoutMs).toBe(70);
+  });
+});

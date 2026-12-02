@@ -72,6 +72,12 @@ export type DiscoveryConfig = {
   enabled: boolean;
   intervalMs: number;
   generation: number;
+  /**
+   * Bumped by every owner write (switch / interval / pause reset). A round
+   * only commits its state while the revision it started with is still the
+   * persisted one (Spec 0167 §4).
+   */
+  revision?: number;
   schemas: Record<string, DiscoverySchemaState>;
 };
 
@@ -227,6 +233,21 @@ export async function loadSnapshotsForConnection(
   return out;
 }
 
+/**
+ * The current successful snapshot of one Schema for the given generation, or
+ * `null`. Snapshots are only written by successful rounds, so a failed round
+ * never appears here. Read-only; callers apply their own freshness window.
+ */
+export async function loadSuccessfulSnapshot(
+  projectRoot: string,
+  connectionId: string,
+  schema: string,
+  generation: number
+): Promise<LiveTableSnapshot | null> {
+  const pairs = await loadSnapshotsForConnection(projectRoot, connectionId, generation);
+  return pairs[snapshotKey(connectionId, schema)]?.current ?? null;
+}
+
 export async function writeSnapshotPair(
   projectRoot: string,
   connectionId: string,
@@ -309,6 +330,7 @@ function normalizeConfig(value: unknown, connectionId: string): DiscoveryConfig 
     enabled: record.enabled === true,
     intervalMs,
     generation: Number.isFinite(Number(record.generation)) ? Number(record.generation) : 0,
+    revision: Number.isFinite(Number(record.revision)) ? Number(record.revision) : 0,
     schemas
   };
 }
@@ -335,7 +357,21 @@ export async function loadDiscoveryConfig(
   return configs[connectionId] ?? null;
 }
 
-export async function saveDiscoveryConfig(
+/** Serialises read-modify-write of the discovery sidecar within this process. */
+const configLocks = new Map<string, Promise<unknown>>();
+
+function withConfigLock<T>(projectRoot: string, fn: () => Promise<T>): Promise<T> {
+  const previous = configLocks.get(projectRoot) ?? Promise.resolve();
+  const run = previous.then(fn, fn);
+  const tail = run.catch(() => undefined);
+  configLocks.set(projectRoot, tail);
+  void tail.then(() => {
+    if (configLocks.get(projectRoot) === tail) configLocks.delete(projectRoot);
+  });
+  return run;
+}
+
+async function saveDiscoveryConfigUnlocked(
   projectRoot: string,
   config: DiscoveryConfig
 ): Promise<void> {
@@ -343,6 +379,32 @@ export async function saveDiscoveryConfig(
   configs[config.connectionId] = config;
   const file: DiscoveryFile = { version: 1, connections: configs };
   await writeSidecarAtomic(projectRoot, DISCOVERY_FILE, `${JSON.stringify(file, null, 2)}\n`);
+}
+
+export async function saveDiscoveryConfig(
+  projectRoot: string,
+  config: DiscoveryConfig
+): Promise<void> {
+  await withConfigLock(projectRoot, () => saveDiscoveryConfigUnlocked(projectRoot, config));
+}
+
+/**
+ * Atomic read-modify-write against the latest persisted config. `mutate`
+ * receives the current config (or null) and returns the config to persist, or
+ * null to leave the file untouched. Other connections are never overwritten.
+ */
+export async function updateDiscoveryConfig(
+  projectRoot: string,
+  connectionId: string,
+  mutate: (current: DiscoveryConfig | null) => DiscoveryConfig | null
+): Promise<DiscoveryConfig | null> {
+  return withConfigLock(projectRoot, async () => {
+    const current = await loadDiscoveryConfig(projectRoot, connectionId);
+    const next = mutate(current);
+    if (!next) return null;
+    await saveDiscoveryConfigUnlocked(projectRoot, next);
+    return next;
+  });
 }
 
 // ─── change events ───────────────────────────────────────────────────────────
@@ -477,6 +539,8 @@ export type DiscoveryReconcilerDeps = {
     refresh: boolean;
     purpose: "automatic";
     intervalMs: number;
+    /** Re-checked right before connecting; false means the round was cancelled. */
+    shouldRun?: () => Promise<boolean>;
   }) => Promise<{
     status: "ok" | "error";
     tables: LiveTableEntry[];
@@ -484,6 +548,8 @@ export type DiscoveryReconcilerDeps = {
     reason?: LiveTableFailureReason;
     latencyMs?: number;
     provider?: "ktx_sql" | "ktx_scan";
+    /** The probe never connected: config was closed or changed while it queued. */
+    cancelled?: boolean;
   }>;
   currentGeneration?: (connectionId: string) => number;
   readConnectionsImpl?: typeof readConnections;
@@ -515,6 +581,7 @@ async function defaultReadTables(
     refresh: boolean;
     purpose: "automatic";
     intervalMs: number;
+    shouldRun?: () => Promise<boolean>;
   },
   currentGeneration: () => number
 ): Promise<{
@@ -524,6 +591,7 @@ async function defaultReadTables(
   reason?: LiveTableFailureReason;
   latencyMs?: number;
   provider?: "ktx_sql" | "ktx_scan";
+  cancelled?: boolean;
 }> {
   // Imported lazily so the storage module stays usable without the SQL path.
   const { readLiveTables } = await import("./live-tables");
@@ -541,8 +609,10 @@ async function defaultReadTables(
       }),
       generation: input.generation,
       purpose: input.purpose,
-      run: () =>
-        readLiveTables(
+      run: async () => {
+        // A probe that queued before the switch closed must not connect now.
+        if (input.shouldRun && !(await input.shouldRun())) return null;
+        return readLiveTables(
           input.projectRoot,
           input.connectionId,
           input.schema,
@@ -552,8 +622,12 @@ async function defaultReadTables(
             intervalMs: input.intervalMs
           },
           { currentGeneration }
-        )
+        );
+      }
     });
+    if (!value) {
+      return { status: "error", tables: [], fetchedAt: new Date().toISOString(), cancelled: true };
+    }
     return {
       status: value.status,
       tables: value.tables,
@@ -606,12 +680,33 @@ export async function reconcileConnection(
   if (!connection) return null;
 
   const generation = deps.currentGeneration ? deps.currentGeneration(connectionId) : config.generation;
+  const revision = config.revision ?? 0;
+
+  // Spec 0167 §4: the round only acts while the persisted config is still the
+  // one it started under (enabled, same revision).
+  const stillCurrent = async (): Promise<boolean> => {
+    const latest = await loadDiscoveryConfig(projectRoot, connectionId);
+    return Boolean(latest && latest.enabled && (latest.revision ?? 0) === revision);
+  };
+  // Commit one Schema's state onto the latest persisted config, never the
+  // whole stale object. A stale round (closed / changed) commits nothing.
+  const commitSchemaState = async (schema: string, state: DiscoverySchemaState): Promise<boolean> => {
+    const written = await updateDiscoveryConfig(projectRoot, connectionId, (latest) => {
+      if (!latest || !latest.enabled || (latest.revision ?? 0) !== revision) return null;
+      return { ...latest, schemas: { ...latest.schemas, [schema]: { ...state } } };
+    });
+    return written !== null;
+  };
 
   if (config.generation !== generation) {
     // Configuration changed: the old snapshot and its baseline are void.
     await invalidateSnapshots(projectRoot, connectionId);
     config.generation = generation;
-    await saveDiscoveryConfig(projectRoot, config);
+    const written = await updateDiscoveryConfig(projectRoot, connectionId, (latest) => {
+      if (!latest || !latest.enabled || (latest.revision ?? 0) !== revision) return null;
+      return { ...latest, generation };
+    });
+    if (!written) return config;
   }
 
   // The snapshot file is read once per round, not once per Schema; the local
@@ -631,6 +726,9 @@ export async function reconcileConnection(
     config.schemas[schema] = state;
     if (state.status === "paused") continue; // a paused Schema is never retried automatically
 
+    // Not-yet-submitted probe: re-check the latest config before connecting.
+    if (!(await stillCurrent())) break;
+
     const startedAt = new Date(now()).toISOString();
     state.lastAttemptAt = startedAt;
 
@@ -644,8 +742,11 @@ export async function reconcileConnection(
       // stands in for a poll (Spec 190 §6.4).
       refresh: true,
       purpose: "automatic",
-      intervalMs: config.intervalMs
+      intervalMs: config.intervalMs,
+      shouldRun: stillCurrent
     });
+
+    if (live.cancelled) break;
 
     if (live.status === "error") {
       state.status = "error";
@@ -656,7 +757,7 @@ export async function reconcileConnection(
       if (state.consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
         state.status = "paused"; // needs a human; automatic retries stop
       }
-      await saveDiscoveryConfig(projectRoot, config);
+      const committed = await commitSchemaState(schema, state);
       await deps.onAudit?.({
         connectionId,
         schema,
@@ -667,13 +768,13 @@ export async function reconcileConnection(
         tableCount: 0,
         operator: "system"
       });
+      if (!committed) break;
       continue;
     }
 
     state.status = "ok";
     state.lastReason = null;
     state.consecutiveFailures = 0;
-    state.lastCompletedAt = new Date(now()).toISOString();
     state.nextAttemptAt = null;
 
     const previous = pairs[snapshotKeyForSchema]?.current;
@@ -694,6 +795,8 @@ export async function reconcileConnection(
     try {
       await writeSnapshotPair(projectRoot, connectionId, schema, snapshot);
       wroteSnapshot = true;
+      // Only a written snapshot counts as a success time (Spec 0167 SC-11).
+      state.lastCompletedAt = new Date(now()).toISOString();
       // Keep the in-memory view in step with the file for the next Schema.
       pairs[snapshotKeyForSchema] = {
         current: snapshot,
@@ -747,7 +850,7 @@ export async function reconcileConnection(
       }
     }
 
-    await saveDiscoveryConfig(projectRoot, config);
+    const committed = await commitSchemaState(schema, state);
     await deps.onAudit?.({
       connectionId,
       schema,
@@ -758,6 +861,7 @@ export async function reconcileConnection(
       tableCount: live.tables.length,
       operator: "system"
     });
+    if (!committed) break;
   }
 
   return config;

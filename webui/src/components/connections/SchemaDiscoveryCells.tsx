@@ -38,12 +38,11 @@ export function discoveryReasonLabel(reason: string | null | undefined): string 
   return DISCOVERY_REASON_LABELS[reason] ?? reason;
 }
 
-function formatInterval(intervalMs: number): string {
-  const minutes = Math.round(intervalMs / 60_000);
-  if (minutes < 60) return `${minutes} 分钟`;
-  const hours = minutes / 60;
-  return Number.isInteger(hours) ? `${hours} 小时` : `${hours.toFixed(1)} 小时`;
-}
+export type LiveCatalogCountCell = {
+  text: string;
+  title?: string;
+  state: "loading" | "ok" | "missing" | "error";
+};
 
 function formatClock(iso: string | null | undefined): string {
   if (!iso) return "";
@@ -63,27 +62,43 @@ function formatClock(iso: string | null | undefined): string {
   return `${value("month")}-${value("day")} ${value("hour")}:${value("minute")}`;
 }
 
+function catalogHintCopy(
+  liveCount: LiveCatalogCountCell,
+  listSupported: boolean
+): string | null {
+  if (!listSupported) {
+    return discoveryReasonLabel("TABLE_LIST_UNSUPPORTED");
+  }
+  if (liveCount.state === "loading") {
+    return "正在加载库内目录";
+  }
+  if (liveCount.state === "missing" || liveCount.state === "error") {
+    const raw = liveCount.title ?? liveCount.text;
+    return discoveryReasonLabel(raw) || raw;
+  }
+  return null;
+}
+
 /**
- * 库内表清单 cell — the entry that expands one Schema's table list.
+ * 库内表数列 — 同时作为库内表清单的唯一入口（REQ-0167）。
  *
- * The count comes from the persisted successful snapshot (no database round
- * trip on page load); the list itself is read on demand.
+ * 按钮上的数字只来自 live-schemas 库内目录计数，不用清单展开长度或 snapshot
+ * discoveredInLibrary。
  */
 export function LiveTableListCell({
   connectionId,
   schema,
-  tableDiff
+  catalogCount,
+  liveCount,
+  listSupported
 }: {
   connectionId: string;
   schema: string;
-  tableDiff: TableDiffResponse | undefined;
+  catalogCount: number | null;
+  liveCount: LiveCatalogCountCell;
+  listSupported: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
-  // The payload shape is the API contract, but a partial answer must never
-  // take the whole overview page down.
-  const snapshotTableCount =
-    tableDiff?.schemas?.find((entry) => entry.schema === schema)?.reconciliation
-      ?.discoveredInLibrary?.length ?? null;
   const liveTablesQuery = useQuery({
     queryKey: queryKeys.connectionLiveTables(connectionId, schema),
     queryFn: ({ signal }: { signal: AbortSignal }) =>
@@ -91,15 +106,19 @@ export function LiveTableListCell({
         `/api/connections/${encodeURIComponent(connectionId)}/live-tables?schema=${encodeURIComponent(schema)}&purpose=manual`,
         { signal }
       ),
-    enabled: expanded,
+    enabled: expanded && listSupported,
     staleTime: 60_000,
     retry: false
   });
 
   const live = liveTablesQuery.data;
-  const count = live?.status === "ok" ? live.tables.length : snapshotTableCount;
-  const reason =
+  const listReason =
     live?.status === "error" ? discoveryReasonLabel(live.reason) : "";
+
+  const buttonCount =
+    liveCount.state === "ok" && catalogCount !== null ? catalogCount : null;
+  const buttonLabel = buttonCount !== null ? `${buttonCount} 张表` : "查看表清单";
+  const catalogHint = catalogHintCopy(liveCount, listSupported);
 
   return (
     <td className="pl-schema-asset-table-num">
@@ -108,13 +127,30 @@ export function LiveTableListCell({
         className="pl-row-action-link notranslate"
         translate="no"
         aria-expanded={expanded}
-        onClick={() => setExpanded((current) => !current)}
+        aria-label={
+          buttonCount === null ? "查看库内表清单" : `查看库内表清单，${buttonCount} 张表`
+        }
+        disabled={!listSupported}
+        onClick={() => {
+          if (!listSupported) return;
+          setExpanded((current) => !current);
+        }}
         data-testid={`live-table-list-toggle-${connectionId}-${schema}`}
-        title="展开该 Schema 在库内的表清单"
+        data-state={liveCount.state}
+        title={listSupported ? "展开该 Schema 在库内的表清单" : catalogHint ?? undefined}
       >
-        {count === null ? "查看表清单" : `${count} 张表`}
+        {buttonLabel}
       </button>
-      {expanded ? (
+      {catalogHint ? (
+        <span
+          className="pl-schema-live-table-hint notranslate"
+          translate="no"
+          data-testid={`live-catalog-hint-${connectionId}-${schema}`}
+        >
+          {catalogHint}
+        </span>
+      ) : null}
+      {expanded && listSupported ? (
         <div
           className="pl-schema-live-table-list"
           data-testid={`live-table-list-${connectionId}-${schema}`}
@@ -129,7 +165,7 @@ export function LiveTableListCell({
             </span>
           ) : live?.status === "error" ? (
             <span className="pl-schema-live-table-hint notranslate" translate="no">
-              {reason || "读取失败"}
+              {listReason || "读取失败"}
             </span>
           ) : (
             <ul className="pl-schema-live-table-items">
@@ -154,19 +190,20 @@ export function LiveTableListCell({
 }
 
 /**
- * 持续感知 cell — switch state, last sensing time, interval and the
- * table-list difference counters.
+ * 持续感知列 — 只读感知结果（连接级开关在配置条中）。
  */
 export function DiscoveryStateCell({
   connectionId,
   schema,
   discovery,
-  tableDiff
+  tableDiff,
+  discoveryUnavailable
 }: {
   connectionId: string;
   schema: string;
   discovery: DiscoveryStatusResponse | undefined;
   tableDiff: TableDiffResponse | undefined;
+  discoveryUnavailable?: boolean;
 }) {
   const schemaState = discovery?.schemas?.find((entry) => entry.schema === schema);
   const diffRow = tableDiff?.schemas?.find((entry) => entry.schema === schema);
@@ -175,47 +212,70 @@ export function DiscoveryStateCell({
   const columnCountChanged = diffRow?.listDiff?.columnCountChanged?.length ?? 0;
   const hasDiff = added > 0 || missing > 0 || columnCountChanged > 0;
 
-  let stateLabel = "—";
-  let stateTone = "muted";
-  if (discovery) {
-    if (!discovery.enabled) {
-      stateLabel = "未开启";
-    } else if (schemaState?.status === "paused") {
-      stateLabel = "已暂停";
-      stateTone = "danger";
-    } else if (schemaState?.status === "error") {
-      stateLabel = "感知失败";
-      stateTone = "danger";
-    } else {
-      stateLabel = "已开启";
-      stateTone = "success";
-    }
+  const lastCompletedAt = diffRow?.snapshotAt ?? schemaState?.lastCompletedAt ?? null;
+  const lastSuccessSuffix = lastCompletedAt ? ` · 上次成功 ${formatClock(lastCompletedAt)}` : "";
+
+  if (discoveryUnavailable) {
+    return (
+      <td className="pl-schema-asset-table-num">
+        <span
+          className="pl-schema-discovery-meta notranslate"
+          translate="no"
+          data-testid={`discovery-state-${connectionId}-${schema}`}
+        >
+          —
+        </span>
+        <span className="sr-only">持续感知状态暂不可用</span>
+      </td>
+    );
   }
 
-  const lastCompletedAt = schemaState?.lastCompletedAt ?? null;
+  if (!discovery?.enabled) {
+    return (
+      <td className="pl-schema-asset-table-num">
+        <span
+          className="pl-schema-discovery-meta notranslate"
+          translate="no"
+          data-testid={`discovery-state-${connectionId}-${schema}`}
+        >
+          —
+        </span>
+        <span className="sr-only">持续感知未开启</span>
+      </td>
+    );
+  }
+
+  let detail: string | null = null;
+  let reason: string | null = null;
+
+  if (schemaState?.status === "paused") {
+    detail = `持续感知已暂停${lastSuccessSuffix}`;
+    reason = schemaState.lastReason;
+  } else if (schemaState?.status === "error") {
+    detail = `感知失败${lastSuccessSuffix}`;
+    reason = schemaState.lastReason;
+  } else if (lastCompletedAt) {
+    detail = `上次感知 ${formatClock(lastCompletedAt)}`;
+  } else {
+    detail = "尚未感知";
+  }
 
   return (
-    <td className="pl-schema-asset-table-num">
+    <td className="pl-schema-asset-table-num pl-schema-discovery-cell">
       <span
-        className={`pl-schema-discovery-state pl-schema-discovery-state--${stateTone} notranslate`}
-        data-testid={`discovery-state-${connectionId}-${schema}`}
+        className="pl-schema-discovery-meta notranslate"
         translate="no"
+        data-testid={`discovery-state-${connectionId}-${schema}`}
       >
-        {stateLabel}
+        {detail}
       </span>
-      {discovery?.enabled ? (
-        <span className="pl-schema-discovery-meta notranslate" translate="no">
-          {lastCompletedAt ? `上次感知 ${formatClock(lastCompletedAt)}` : "尚未感知"}
-          {` · 间隔 ${formatInterval(discovery.intervalMs)}`}
-        </span>
-      ) : null}
-      {schemaState?.status === "paused" && schemaState.lastReason ? (
+      {reason ? (
         <span
           className="pl-schema-discovery-reason notranslate"
           data-testid={`discovery-paused-reason-${connectionId}-${schema}`}
           translate="no"
         >
-          {discoveryReasonLabel(schemaState.lastReason)}
+          {discoveryReasonLabel(reason)}
         </span>
       ) : null}
       {hasDiff ? (

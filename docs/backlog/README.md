@@ -22,6 +22,8 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0167 | — | 需求 | P1（不入既有核心分母） | 持续感知 WebUI 开关（连接卡） | S4｜ | — | [正文](entries/REQ-0167-continuous-discovery-webui-switch.md) · [Spec](../specs/lucy-20261202-continuous-discovery-webui-switch-spec.md) v1.0 · [Plan](../plans/lucy-20261202-continuous-discovery-webui-switch-plan.md) v1.0 · [UAT](../qa/uat/suites/continuous-discovery-webui-switch/suite.md)。方案 A，关联 Spec 190 §7.9／P6 |
+| REQ-0166 | — | 需求 | P1（不入既有核心分母） | 连接概览「查看表清单」冷读性能 | S4｜ | — | [正文](entries/REQ-0166-live-tables-cold-read-perf.md) · [Spec](../specs/lucy-20261202-live-tables-cold-read-perf-spec.md) v1.0 · [Plan](../plans/lucy-20261202-live-tables-cold-read-perf-plan.md) v1.0 · [UAT](../qa/uat/suites/live-tables-cold-read-perf/suite.md)。清单手动读性能与自动通道回归 |
 | REQ-0165 | — | 需求 | P1（不入既有核心分母） | 授权摘要信息架构去重与渐进披露 | S2 | — | [正文](entries/REQ-0165-authorization-summary-ia-declutter.md) · [Spec](../specs/lucy-20261202-authorization-summary-ia-declutter-spec.md) · [Plan](../plans/lucy-20261202-authorization-summary-ia-declutter-plan.md)。v0.4，测试台 not_registered |
 | REQ-0164 | — | 需求 | P1（不入既有核心分母） | 访问治理详情页布局对齐（Agent／Role） | S1｜ | — | [正文](entries/REQ-0164-access-governance-detail-layout.md) · [Spec](../specs/lucy-20261202-access-governance-detail-layout-spec.md) · [Plan](../plans/lucy-20261202-access-governance-detail-layout-plan.md)。v0.3-draft 补 Agent 普通资料保存与大 Role 提交恢复验收，谓词抽屉沿用现有尺寸。测试台 not_registered。 |
 | REQ-0163 | — | 事故修复 | P1（不入既有核心分母） | 角色选择器须翻页拉齐正式 Role | S3｜实现中 | — | [正文](entries/REQ-0163-admin-role-picker-paginate-all.md) · [Spec](../specs/lucy-20261202-admin-role-picker-paginate-all-spec.md) v1.0。委托人 2026-12-02「修正」＝开发授权。续 REQ-0145 选择器差集。≠ 功能合同收口；≠ 可上线 |

@@ -5,6 +5,8 @@ This directory stores repository-level implementation plans that are not scoped 
 | Plan | Purpose |
 |---|---|
 | [语义配置／MCP 问询工具批次 S5 收口推进](lucy-20261202-semantic-mcp-batch-s5-closure-plan.md) | 批次收口任务单 v1.0（已批准并执行完）。Wave A＝REQ-0147 **S5**；Wave B＝REQ-0148 **S5**／UAT PASS；0128／P1-78 分轨。≠ 可上线。 |
+| [持续感知 WebUI 开关（连接卡）Plan](lucy-20261202-continuous-discovery-webui-switch-plan.md) | REQ-0167，S4｜v1.0。UAT PASS（DWS-01～12）；≠ 功能合同收口；≠ 可上线。连接级配置及清单入口。[Spec](../specs/lucy-20261202-continuous-discovery-webui-switch-spec.md) · [UAT](../qa/uat/suites/continuous-discovery-webui-switch/suite.md) |
+| [连接概览「查看表清单」冷读性能 Plan](lucy-20261202-live-tables-cold-read-perf-plan.md) | REQ-0166，S4｜v1.0。UAT PASS（LTP-01～08）；≠ 功能合同收口；≠ 可上线。手动读性能与自动通道回归。[Spec](../specs/lucy-20261202-live-tables-cold-read-perf-spec.md) · [UAT](../qa/uat/suites/live-tables-cold-read-perf/suite.md) |
 | [授权摘要信息架构去重与渐进披露 Plan](lucy-20261202-authorization-summary-ia-declutter-plan.md) | REQ-0165，S2｜v0.4。配对 Spec 已由委托人于 2026-12-02 明示确权，未获开发授权。 [Spec](../specs/lucy-20261202-authorization-summary-ia-declutter-spec.md) |
 | [访问治理详情页布局对齐（Agent／Role） Plan](lucy-20261202-access-governance-detail-layout-plan.md) | REQ-0164，S1｜v0.3-draft 草案。待终稿确权、导航 IA 独立确认及开发授权。 [Spec](../specs/lucy-20261202-access-governance-detail-layout-spec.md) |
 | [Lucy Config 控制面接通层 Plan](lucy-20261202-lucy-config-control-plane-role-plan.md) | REQ-0161，S2｜终稿已确权（v0.4，2026-12-02，Codex CLI 终审通过）。方案 A。待开发授权。 [Spec](../specs/lucy-20261202-lucy-config-control-plane-role-spec.md) · [UAT](../qa/uat/suites/lucy-config-control-plane-role/suite.md) |
