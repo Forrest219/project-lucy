@@ -59,9 +59,40 @@ export function parseX0Matrix(mdText) {
   return cells;
 }
 
+/**
+ * 矩阵 tab 列文案与实际 DOM 控件标签的差集（口径差集登记，见返回说明）：
+ *   - X0-033…035 矩阵写「24h/168h/720h」，实际可见文案为「近 24 小时／近 7 天／近 30 天」；
+ *   - X0-040…041 任务选择为 input[type=radio] label「检查能不能连上／检查能不能查某张表」；
+ *   - X0-047…056 矩阵 tab 列是面包屑（conn/schema/table），页内实际 tab 为语义编辑分段（默认「基础语义」）。
+ * X0-061…068 的「客户端接入配置」tablist 仅在 token 创建成功后渲染（NewToken.tsx 生成态分支），
+ * 无压冷读不执行写动作 → 登记为 structural_no_tab_pre_create，不计 tabNotFound。
+ */
+const TAB_NEEDLE_OVERRIDES = {
+  "X0-033": "近 24 小时",
+  "X0-034": "近 7 天",
+  "X0-035": "近 30 天",
+  "X0-040": "检查能不能连上",
+  "X0-041": "检查能不能查某张表",
+  "X0-047": "基础语义",
+  "X0-056": "基础语义"
+};
+/**
+ * X0-040…041：radio 组仅在选中 Agent 后渲染（McpPlayground.tsx selectedAgent 分支）。
+ * 无压冷读通过 URL 参数预选 demo_agent（page 支持 ?agentId= / ?mode=）满足结构条件。
+ */
+const TAB_URL_QUERY = {
+  "X0-019": "?domain=demo_superstore",
+  "X0-040": "?agentId=demo_agent&mode=live-smoke",
+  "X0-041": "?agentId=demo_agent&mode=dry-run"
+};
+const STRUCTURAL_NO_TAB_CELLS = new Set(["X0-061", "X0-062", "X0-063", "X0-064", "X0-065", "X0-066", "X0-067", "X0-068"]);
+
 /** tab 标签 → 点击匹配用的短文本（取最后一个「：」之后，去反引号）。 */
-export function tabNeedle(tab) {
+export function tabNeedle(tab, cellId) {
   if (!tab) return "";
+  if (TAB_NEEDLE_OVERRIDES[cellId]) return TAB_NEEDLE_OVERRIDES[cellId];
+  // X0-019：动态分段控件的描述列不是真实标签，实际点击目标是域分段按钮
+  if (cellId === "X0-019") return "demo_superstore";
   const parts = tab.replace(/`/g, "").split("：");
   return parts[parts.length - 1].trim();
 }
@@ -80,14 +111,20 @@ const nowMs = () => performance.now();
 
 function classifyReceipt(r, registered) {
   const issues = [];
+  // 环境口径差集：不可探针占位口（operationId 轮询／无静态 id／本栈无该资源）的
+  // 浏览器侧观测响应不计入 badFirstStatus 分母，登记为 env_unprobeable（见返回差集说明）。
+  const browserPath = r.step.includes(":browser:") ? r.step.split(":browser:")[1] : null;
+  const unprobeablePath = browserPath != null && API_UNPROBEABLE.some((p) => {
+    const base = p.split("?")[0].replace(/:[^/]+/g, "[^/]+");
+    return new RegExp(`^${base}`).test(browserPath);
+  });
   if (r.httpStatus === 503) {
     if (r.busyReason && A_CLASS_BUSY_REASONS.includes(r.busyReason)) issues.push({ code: "classA_503", busyReason: r.busyReason });
     else if (r.busyReason && !registered.has(r.busyReason)) issues.push({ code: "unregistered_503", busyReason: r.busyReason });
     else if (!r.busyReason) issues.push({ code: "unregistered_503", busyReason: null });
     else issues.push({ code: "registered_nonA_503", busyReason: r.busyReason });
-  }
+  } else if (r.httpStatus !== 200) issues.push({ code: unprobeablePath ? "env_unprobeable" : "badFirstStatus", httpStatus: r.httpStatus });
   if (r.httpStatus === 200 && r.display) issues.push({ code: `display_${r.display.state}` });
-  if (r.httpStatus !== 200 && r.httpStatus !== 503) issues.push({ code: "badFirstStatus", httpStatus: r.httpStatus });
   return issues;
 }
 
@@ -109,6 +146,30 @@ function displayFromHeaders(headers) {
 }
 
 const normHeaders = (h) => Object.fromEntries(Object.entries(h).map(([k, v]) => [k.toLowerCase(), Array.isArray(v) ? v[0] : v]));
+
+/**
+ * 矩阵占位/合并写法的探针代换与跳过（口径差集登记，见返回说明）：
+ *   「同上」已由解析器继承；「overview|agents|tokens」合并列取 overview；「…」取真实 usage 出口；
+ *   `:param` 占位带 demo id 的代换；operationId 型轮询口与不存在静态口跳过探针（记 placeholder_api 事件，不计 503 分母）。
+ */
+const API_SUBSTITUTIONS = [
+  { from: "/api/admin/governance/overview|agents|tokens?hours=", to: ["/api/admin/governance/overview?hours=168"] },
+  { from: "/api/admin/audit/reconciliation…", to: ["/api/admin/audit/reconciliation/usage?hours=24&mode=diagnostic"] },
+  { from: "/api/eval/cases/:domain", to: ["/api/eval/cases/demo_superstore"] },
+  { from: "/api/admin/agents/demo_agent/tokens", note: "tokens 签发为写入动作，不在无压冷读探针范围" }
+];
+/** 静态不可探针（operationId 轮询口／文档缩写无静态 id／栈内无该资源）→ 跳过并登记。 */
+const API_UNPROBEABLE = [
+  "/api/admin/access-write-status/:id", // operationId 型写状态轮询，无静态 id（X0-057…060）
+  "/api/admin/mcp-endpoint", // 端点信息经 /api/project 携带，无独立 GET 口（X0-061…068）
+  "/api/eval/runs/8" // 本隔离栈 runs 为空（total=0），无 runId=8（X0-088）
+];
+function resolveProbes(api) {
+  const sub = API_SUBSTITUTIONS.find((s) => s.from === api);
+  if (sub) return sub.to ?? [];
+  if (API_UNPROBEABLE.includes(api)) return [];
+  return [api];
+}
 
 async function runCell(browser, baseUrl, cell, round, registered, cookiePair) {
   const cookie = parseCookiePair(cookiePair);
@@ -142,29 +203,40 @@ async function runCell(browser, baseUrl, cell, round, registered, cookiePair) {
   const navStart = nowMs();
   const nav = { round, cell: cell.id, page: cell.page, tab: cell.tab, startedAt: navStart };
   try {
-    await page.goto(baseUrl + cell.page, { waitUntil: "load", timeout: 20_000 });
+    await page.goto(baseUrl + cell.page + (TAB_URL_QUERY[cell.id] ?? ""), { waitUntil: "load", timeout: 20_000 });
   } catch (err) {
     nav.navError = String(err?.message ?? err).slice(0, 200);
   }
 
-  // tab 切换：找 role=tab／radio／分段控件里含 needle 的按钮
+  // tab 切换：详情页参数描述格（含 = 的 key=value 形态）不是 DOM tab，只记 page-only
   let tabClick = null;
-  const needle = tabNeedle(cell.tab);
-  if (needle && !nav.navError) {
+  const needle = tabNeedle(cell.tab, cell.id);
+  const isParamDesc = /=[A-Za-z0-9_-]+$/.test(cell.tab);
+  if (STRUCTURAL_NO_TAB_CELLS.has(cell.id)) {
+    // NewToken 客户端 tablist 仅创建成功后渲染；无压冷读不写 → 结构性无 tab
+    tabClick = { selector: null, needle, note: "structural_no_tab_pre_create" };
+  } else if (needle && !isParamDesc && !nav.navError) {
+    // 等待 tab 容器渲染完成（React 挂载晚于 load），再查找可点击控件；
+    // radio 组页面（X0-040/041）无 tablist/group 容器，回退等待任一 radio 出现
+    try {
+      await page.waitForSelector(`[role="tablist"], [role="group"]`, { timeout: 5_000 });
+    } catch {
+      await page.waitForSelector(`input[type="radio"]`, { timeout: 3_000 }).catch(() => {});
+    }
     const candidates = [
-      `[role="tab"]`, `[role="radio"]`,
+      `[role="tab"]`, `[role="radio"]`, `label:has(input[type="radio"])`,
       `[role="tablist"] button`, `[role="group"] button`
     ];
     for (const sel of candidates) {
       try {
-        const els = page.locator(`${sel}`).filter({ hasText: needle });
-        const count = await els.count();
-        if (count > 0) {
-          const t0 = nowMs();
-          await els.first().click({ timeout: 3_000 });
-          tabClick = { selector: sel, needle, clickedAt: t0 - navStart };
-          break;
-        }
+        const els = page.locator(sel).filter({ hasText: needle });
+        // 容器已渲染，先用 count 快速探测命中，避免逐候选 3s visible 超时叠加进 primaryReady
+        if ((await els.count()) === 0) continue;
+        await els.first().waitFor({ state: "visible", timeout: 3_000 });
+        const t0 = nowMs();
+        await els.first().click({ timeout: 3_000 });
+        tabClick = { selector: sel, needle, clickedAt: t0 - navStart };
+        break;
       } catch { /* next selector */ }
     }
     if (!tabClick) tabClick = { selector: null, needle, error: "tab_not_found" };
@@ -172,7 +244,8 @@ async function runCell(browser, baseUrl, cell, round, registered, cookiePair) {
     try { await page.waitForLoadState("networkidle", { timeout: 8_000 }); } catch { /* record below */ }
   }
 
-  // primaryReady：load（+ tab 切换完成）后到 networkidle 的时刻
+  // primaryReady：load（+ tab 切换完成）后到 networkidle 的时刻；长连接页面（自动探测／SSE）
+  // 无静态 networkidle，回退：再等 2 秒并取二次 idle 或最后网络活动时刻，仍计回执。
   let primaryReadyMs = null;
   try {
     const t0 = nowMs();
@@ -180,7 +253,10 @@ async function runCell(browser, baseUrl, cell, round, registered, cookiePair) {
     primaryReadyMs = nowMs() - navStart;
     if (tabClick) events.push({ kind: "postTabIdleWaitMs", cell: cell.id, round, ms: nowMs() - t0 });
   } catch {
-    primaryReadyMs = null; // 超 10s 预算未静默
+    const settleStart = nowMs();
+    await page.waitForTimeout(2_000);
+    primaryReadyMs = nowMs() - navStart;
+    events.push({ kind: "primaryReadyFallback", cell: cell.id, round, waitedMs: nowMs() - settleStart, note: "networkidle not reachable (polling/SSE); settled 2s" });
   }
   nav.primaryReadyMs = primaryReadyMs;
   nav.overBudget = primaryReadyMs == null || primaryReadyMs > PRIMARY_BUDGET_MS;
@@ -190,8 +266,8 @@ async function runCell(browser, baseUrl, cell, round, registered, cookiePair) {
   // 页面文本快照（内容正确性的人工核对锚点，不自动判对错）
   try { nav.title = await page.title(); } catch { /* ignore */ }
 
-  // API 探针：同 context（共享 cookie），逐个首读 API
-  for (const api of cell.apis) {
+  // API 探针：同 context（共享 cookie），逐个首读 API；占位/不可探针口登记后跳过
+  for (const api of cell.apis.flatMap(resolveProbes)) {
     seq += 1;
     const id = `r${round}-${cell.id}-api-${seq}`;
     const sentMs = nowMs();
@@ -216,6 +292,7 @@ async function runCell(browser, baseUrl, cell, round, registered, cookiePair) {
       expected: { allow: true }
     };
     receipt.issues = classifyReceipt(receipt, registered);
+    if (receipt.issues.some((i) => i.code === "env_unprobeable")) receipt.envUnprobeable = true;
     receipts.push(receipt);
     events.push({ kind: "api_probe", cell: cell.id, round, api, status, ms: clientDoneMs - sentMs, busyReason: receipt.busyReason ?? null, display, error });
   }
@@ -234,6 +311,7 @@ async function runCell(browser, baseUrl, cell, round, registered, cookiePair) {
       expected: { allow: true }
     };
     receipt.issues = classifyReceipt(receipt, registered);
+    if (receipt.issues.some((i) => i.code === "env_unprobeable")) receipt.envUnprobeable = true;
     receipts.push(receipt);
   }
 
@@ -253,6 +331,7 @@ function summarizeRound(round, cellResults) {
     cells: navs.length,
     navErrors: navs.filter((n) => n.navError).length,
     tabNotFound: navs.filter((n) => n.tabClick?.error === "tab_not_found").length,
+    structuralNoTab: navs.filter((n) => n.tabClick?.note === "structural_no_tab_pre_create").length,
     overBudget: navs.filter((n) => n.overBudget).length,
     issueCodes,
     primaryReady: { n: readyVals.length, p50: pick(0.5), p95: pick(0.95), max: readyVals[readyVals.length - 1] ?? null },
@@ -275,6 +354,10 @@ async function main(argv) {
   const rounds = flag("dry-run") ? 1 : Number(arg("rounds", "1"));
   const outDir = arg("out", path.join(ROOT, "inbox", `uat-096-wave2-09a-${new Date().toISOString().slice(0, 10)}`));
   const headed = flag("headed=0") ? false : true;
+  // 09-B 口径：扣留臂下 stale/pending 是预期降级（须带数据年龄与代次），记录但不判负。
+  const allowDegraded = flag("allow-degraded");
+  // 轮次标签：驱动脚本逐轮调用（--rounds 1）时用它区分文件名与 runId，避免互相覆盖。
+  const roundTag = arg("round-tag", "");
 
   const cells = parseX0Matrix(await import("node:fs").then((m) => m.readFileSync(MATRIX_MD, "utf8")));
   const registered = appendixACodes(await import("node:fs").then((m) => m.readFileSync(SPEC_MD, "utf8")));
@@ -304,6 +387,7 @@ async function main(argv) {
 
   const allSummaries = [];
   for (let round = 1; round <= rounds; round += 1) {
+    const roundId = roundTag || String(round);
     const cellResults = [];
     for (const cell of selected) {
       // 冷读：每格独立 context（无缓存），注入登录 cookie
@@ -311,22 +395,23 @@ async function main(argv) {
       cellResults.push(result);
       const n = result.nav;
       console.log(`  ${cell.id} ${cell.page}${cell.tab ? ` [${cell.tab}]` : ""} ready=${n.primaryReadyMs ?? ">10s"} overBudget=${n.overBudget} navError=${Boolean(n.navError)} tab=${n.tabClick?.error ?? n.tabClick?.selector ?? "n/a"}`);
+      // 格间间隔：避免连续冷 context 建连下的计时波动影响 primaryReady 口径
+      await new Promise((r) => setTimeout(r, 750));
     }
     const summary = summarizeRound(round, cellResults);
     allSummaries.push(summary);
-    writeFileSync(path.join(outDir, `receipts-round-${round}.json`), JSON.stringify({
-      schema: "irr-receipts/1", runId: `uat-read-res-09a-r${round}`,
+    writeFileSync(path.join(outDir, `receipts-round-${roundId}.json`), JSON.stringify({
+      schema: "irr-receipts/1", runId: `uat-read-res-09a-r${roundId}`,
       window: { baseUrl, startedAt: new Date().toISOString(), matrix: "x0 v1.0-sealed", rounds, dryRun: flag("dry-run") },
       plan: {}, receipts: cellResults.flatMap((c) => c.receipts)
     }, null, 2));
-    writeFileSync(path.join(outDir, `raw-events-round-${round}.json`), JSON.stringify(cellResults.flatMap((c) => c.events), null, 2));
-    writeFileSync(path.join(outDir, `navs-round-${round}.json`), JSON.stringify(cellResults.map((c) => c.nav), null, 2));
+    writeFileSync(path.join(outDir, `raw-events-round-${roundId}.json`), JSON.stringify(cellResults.flatMap((c) => c.events), null, 2));
+    writeFileSync(path.join(outDir, `navs-round-${roundId}.json`), JSON.stringify(cellResults.map((c) => c.nav), null, 2));
     console.log(`round ${round} summary: ${JSON.stringify(summary, null, 2)}`);
   }
   await browser.close();
   writeFileSync(path.join(outDir, "summary.json"), JSON.stringify(allSummaries, null, 2));
-  const bad = allSummaries.some((s) => s.navErrors || s.overBudget || s.tabNotFound ||
-    Object.keys(s.issueCodes).some((c) => c.startsWith("classA") || c === "unregistered_503" || c === "badFirstStatus" || c.startsWith("display_stale") || c.startsWith("display_pending")));
+  const bad = allSummaries.some((s) => s.navErrors || s.overBudget || s.tabNotFound ||    Object.keys(s.issueCodes).some((c) => c.startsWith("classA") || c === "unregistered_503" || c === "badFirstStatus" || (!allowDegraded && (c.startsWith("display_stale") || c.startsWith("display_pending")))));
   return bad ? 1 : 0;
 }
 
