@@ -17,6 +17,45 @@
 # Plain docker build / compose do not always inject TARGETPLATFORM — callers
 # must pass it (compose files and demo/rebuild scripts do).
 ARG TARGETPLATFORM=linux/amd64
+# ── REQ-0171 T04: pinned Go 1.27.4 stage building the static PID 1 supervisor.
+#
+# The supervisor binary is shipped at /usr/local/bin/lucy-supervisor but is
+# intentionally NOT wired into the default entrypoint — that lands with
+# T05/T08. The official linux archives below are checksum-pinned for both
+# amd64 and arm64; any download mismatch fails the build. Toolchain stage
+# follows the same TARGETPLATFORM contract as the main stage; cross-arch
+# builds run under QEMU like everything else here.
+FROM --platform=$TARGETPLATFORM debian:bookworm-slim AS lucy-supervisor-build
+ARG TARGETPLATFORM
+ARG TARGETARCH
+ARG GO_VERSION=1.27.4
+ARG GO_SHA256_LINUX_AMD64=7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840
+ARG GO_SHA256_LINUX_ARM64=3392582988a273a87ab5043ee1b2c9c17a2c3c00580bf9326c47a2e0aaaeac92
+ARG GO_DOWNLOAD_BASE=https://dl.google.com/go
+RUN set -eux; \
+  case "${TARGETARCH}" in \
+    amd64) sum="${GO_SHA256_LINUX_AMD64}" ;; \
+    arm64) sum="${GO_SHA256_LINUX_ARM64}" ;; \
+    *) echo "unsupported TARGETARCH=${TARGETARCH}" >&2; exit 1 ;; \
+  esac; \
+  apt-get update; \
+  apt-get install -y --no-install-recommends ca-certificates curl xz-utils; \
+  rm -rf /var/lib/apt/lists/*; \
+  curl -fsSL --retry 3 --retry-delay 2 --max-time 600 \
+    -o /tmp/go.tgz "${GO_DOWNLOAD_BASE}/go${GO_VERSION}.linux-${TARGETARCH}.tar.gz"; \
+  echo "${sum}  /tmp/go.tgz" | sha256sum -c -; \
+  tar -C /usr/local -xzf /tmp/go.tgz; \
+  rm /tmp/go.tgz
+ENV PATH=/usr/local/go/bin:$PATH GOCACHE=/go/cache GOPATH=/go GOTOOLCHAIN=local GOPROXY=off
+WORKDIR /src
+COPY scripts/runtime/lucy-supervisor/ /src/
+# Check formatting, vet and static linking in the runtime image build.
+RUN set -eux; \
+  test -z "$(gofmt -l .)"; \
+  go vet ./...; \
+  CGO_ENABLED=0 go build -trimpath -ldflags='-s -w -buildid=' -o /out/lucy-supervisor .; \
+  ldd /out/lucy-supervisor 2>&1 | grep -q "not a dynamic executable"
+
 FROM --platform=$TARGETPLATFORM node:22-bookworm-slim
 
 ARG KTX_VERSION=0.16.0
@@ -61,6 +100,9 @@ WORKDIR /app
 # when prebuild-install cannot reach GitHub release assets (restricted networks).
 COPY scripts/runtime/docker-build-mirrors.sh /tmp/docker-build-mirrors.sh
 RUN sh /tmp/docker-build-mirrors.sh apt-install bash ca-certificates curl git tini python3 make g++
+
+# REQ-0171 T04: ship the static PID 1 supervisor (entrypoint wiring is T05/T08).
+COPY --from=lucy-supervisor-build /out/lucy-supervisor /usr/local/bin/lucy-supervisor
 
 RUN sh /tmp/docker-build-mirrors.sh npm install -g "@kaelio/ktx@${KTX_VERSION}"
 

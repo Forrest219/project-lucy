@@ -1,0 +1,141 @@
+package supervisor
+
+import (
+	"errors"
+	"testing"
+	"time"
+)
+
+var errProbe = errors.New("probe failed")
+
+// Successive ktx-daemon exits wait 1s, 2s, 4s before respawn.
+func TestBackoffLadder(t *testing.T) {
+	env := newTestEnv(t, nil)
+	env.initSpawns()
+	env.markAllReady()
+
+	expectGaps := []time.Duration{time.Second, 2 * time.Second, 4 * time.Second}
+	for i, gap := range expectGaps {
+		env.procs.kill(stateOf(t, env.sup, ChildKtxDaemon).PID, 137, "KILL")
+		env.advance()
+		if st := stateOf(t, env.sup, ChildKtxDaemon); st.Phase != PhaseBackoff {
+			t.Fatalf("iteration %d: phase=%s", i, st.Phase)
+		}
+		if got := stateOf(t, env.sup, ChildKtxDaemon).NextStartAt; got == "" {
+			t.Fatalf("iteration %d: nextStartAt missing", i)
+		}
+		env.step(gap - time.Millisecond)
+		if n := len(env.procs.argv); n != 3+i {
+			t.Fatalf("respawn before backoff elapsed (iter %d)", i)
+		}
+		env.step(time.Millisecond)
+		if n := len(env.procs.argv); n != 4+i {
+			t.Fatalf("no respawn after backoff (iter %d)", i)
+		}
+	}
+}
+
+// Five failures inside the rolling 30-minute window open the circuit and
+// persist it; a half-open trial follows window slide; clean ready closes.
+func TestRollingCircuitBreaker(t *testing.T) {
+	env := newTestEnv(t, nil)
+	env.initSpawns()
+	env.markAllReady()
+
+	for i := 0; i < 5; i++ {
+		env.procs.kill(stateOf(t, env.sup, ChildKtxDaemon).PID, 137, "KILL")
+		env.advance()
+		env.step(20 * time.Second) // clear max backoff
+	}
+	st := stateOf(t, env.sup, ChildKtxDaemon)
+	if !st.Circuit.Open || st.Phase != PhaseCircuitOpen {
+		t.Fatalf("circuit must open at 5 failures: %+v", st.Circuit)
+	}
+	if !hasEvent(env.eventTypes(), EvCircuitOpen) {
+		t.Fatalf("missing circuit_open event: %v", env.eventTypes())
+	}
+	// Persisted to disk: a fresh load must see the breaker.
+	disk, err := loadChildState(env.sup.cfg.StateDir, ChildKtxDaemon)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !disk.Circuit.Open {
+		t.Fatal("circuit state not persisted")
+	}
+
+	// Circuit holds while the window is still fresh.
+	before := len(env.procs.argv)
+	env.step(time.Minute)
+	if len(env.procs.argv) != before {
+		t.Fatal("circuit-open must not respawn inside the window")
+	}
+
+	// Window slides (31 min): a half-open trial runs.
+	env.step(31 * time.Minute)
+	if len(env.procs.argv) != before+1 {
+		t.Fatal("half-open trial must respawn the child")
+	}
+	env.advance()
+	if st := stateOf(t, env.sup, ChildKtxDaemon); st.Phase != PhaseReady {
+		t.Fatalf("half-open trial did not get ready: %s", st.Phase)
+	}
+	if st := stateOf(t, env.sup, ChildKtxDaemon); st.Circuit.Open || len(st.Circuit.FailureTimes) != 0 {
+		t.Fatalf("circuit must close after clean ready: %+v", st.Circuit)
+	}
+}
+
+// A proxy restart exceeding the 15s recovery deadline records a breach as
+// evidence while recovery still proceeds.
+func TestRecoveryDeadlineBreach(t *testing.T) {
+	env := newTestEnv(t, nil)
+	env.initSpawns()
+	env.markAllReady()
+
+	env.procs.kill(1001, 137, "KILL")
+	env.advance()
+	env.step(time.Second) // first backoff -> spawn pid 1003
+	// 25 failed probes; ready at t0+27s: past the 15s deadline, within the
+	// 30s startup budget.
+	for i := 0; i < 25; i++ {
+		env.probe.push("127.0.0.1:7879", errProbe)
+	}
+	for i := 0; i < 30; i++ {
+		env.step(time.Second)
+	}
+	st := stateOf(t, env.sup, ChildMCPProxy)
+	if !st.Recovery.LastBreached || st.Recovery.BreachCount != 1 {
+		t.Fatalf("recovery breach not recorded: %+v", st.Recovery)
+	}
+	if !hasEvent(env.eventTypes(), EvRecoveryBreached) {
+		t.Fatalf("missing recovery event: %v", env.eventTypes())
+	}
+	if st.Phase == PhaseCircuitOpen {
+		t.Fatalf("breach is evidence only; circuit must stay closed")
+	}
+}
+
+// Probe stall replaces ONLY the control plane.
+func TestProbeStallReplacement(t *testing.T) {
+	env := newTestEnv(t, nil)
+	env.initSpawns()
+	env.markAllReady()
+
+	for i := 0; i < 12; i++ {
+		env.probe.push("http://127.0.0.1:5174/api/health", errProbe)
+	}
+	for i := 0; i < 11; i++ {
+		env.step(2 * time.Second)
+	}
+	st := stateOf(t, env.sup, ChildControl)
+	if st.Generation != 2 {
+		t.Fatalf("stall replacement expected gen 2, got %+v", st)
+	}
+	for _, sig := range env.procs.signals {
+		if sig.pgid == 1000 || sig.pgid == 1001 {
+			t.Fatalf("data path signalled during cp replacement: %+v", sig)
+		}
+	}
+	if !hasEvent(env.eventTypes(), EvReplace) {
+		t.Fatalf("missing replace event: %v", env.eventTypes())
+	}
+}
