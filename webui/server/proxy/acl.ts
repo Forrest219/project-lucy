@@ -1220,7 +1220,7 @@ interface CompiledRole {
 
 type CompiledRoleResult =
   | { ok: true; role: CompiledRole; selectorTraces: RoleCompileStep[] }
-  | { ok: false; reason: string };
+  | { ok: false; reason: string; failureSteps?: readonly RoleCompileStep[] };
 
 function scopedGrantForSource(
   multiSourceGrant: Extract<RowGrant, { kind: "scoped" }>,
@@ -1457,6 +1457,8 @@ function freezeRolePolicyEntry(entry: StoredRoleArtifact<CompiledRoleResult>): R
     }
     Object.freeze(role);
     Object.freeze(artifact.selectorTraces);
+  } else if (artifact.failureSteps) {
+    Object.freeze(artifact.failureSteps);
   }
   Object.freeze(artifact);
   // Scoped grants also depend on field manifests and server proof. Their
@@ -1750,6 +1752,12 @@ async function compileRoleCached(
     defaults?: AccessConfig["defaults"];
   }
 ): Promise<CompiledRoleResult> {
+  const withDiagnostic = (result: CompiledRoleResult): CompiledRoleResult => {
+    if (!result.ok && result.failureSteps && stepOut) {
+      for (const step of result.failureSteps) stepOut.push({ ...step, ordinal });
+    }
+    return result;
+  };
   const templatesDigest = referencedTemplateDigestForRole(role, templates);
   const inputDigest = computeRoleCompileInputDigest({
     roleId,
@@ -1762,7 +1770,7 @@ async function compileRoleCached(
   });
   if (options.candidateOperationId) {
     const candidateHit = lookupRoleArtifact<CompiledRoleResult>(options.candidateOperationId, roleId, inputDigest);
-    if (candidateHit) return candidateHit;
+    if (candidateHit) return withDiagnostic(candidateHit);
     const candidate = options.verifyPreparedDependencies ? currentCandidate() : null;
     if (candidate?.operationId === options.candidateOperationId && candidate.artifacts.some((entry) => entry.roleId === roleId)) {
       const latest = buildPolicyCompileDependencyFingerprint({
@@ -1778,14 +1786,68 @@ async function compileRoleCached(
   }
   const memo = options.memo;
   const memoHit = memo?.get(roleId, inputDigest);
-  if (memoHit) return memoHit;
+  if (memoHit) return withDiagnostic(memoHit);
   policyRoleCompileInvocationCount += 1;
-  const compile = () => compileRole(roleId, role, policy, state, enabledTables, stepOut, ordinal, templates);
+  const failureSteps: RoleCompileStep[] = [];
+  const compile = () => compileRole(roleId, role, policy, state, enabledTables, failureSteps, 0, templates);
   const tracker = compileSlices.getStore() ? undefined : createCompileSliceTracker();
   const compiled = tracker ? await compileSlices.run(tracker, compile) : await compile();
   if (tracker) recordCompileSlices(tracker, "compileRole", { roleId });
-  if (memo) memo.set(roleId, inputDigest, compiled);
-  return compiled;
+  const artifact = compiled.ok ? compiled : { ...compiled, failureSteps };
+  if (memo) memo.set(roleId, inputDigest, artifact);
+  return withDiagnostic(artifact);
+}
+
+/**
+ * REQ-0171 T02c.1（Spec §2）— 同一代次内共享的角色编译参数集：policy、source map、
+ * 启用表、模板目录、defaults、候选操作 ID 与启用表摘要。commit 趟的角色索引预编与
+ * 既有按主体解析路径都从同一份参数集发起 `compileRoleCached`，避免两处各自拼装串代；
+ * 不属于参数集的逐主体量（stepOut 诊断、ordinal、memo）仍由调用方显式传入。
+ */
+type RoleCompileArgumentSet = Readonly<{
+  policy: AclPolicy;
+  state: SourceMapState;
+  enabledTables: Map<string, Set<string>> | undefined;
+  templates: RowPolicyTemplateCatalog;
+  defaults: AccessConfig["defaults"];
+  candidateOperationId?: string;
+  verifyPreparedDependencies?: boolean;
+  enabledTablesDigest: string;
+}>;
+
+function compileRoleFromArguments(
+  args: RoleCompileArgumentSet,
+  roleId: string,
+  role: NonNullable<AccessConfig["roles"]>[string] | undefined,
+  stepOut: RoleCompileStep[] | undefined,
+  ordinal: number,
+  memo?: RoleCompileMemo
+): Promise<CompiledRoleResult> {
+  return compileRoleCached(roleId, role, args.policy, args.state, args.enabledTables, stepOut, ordinal, args.templates, {
+    memo,
+    candidateOperationId: args.candidateOperationId,
+    verifyPreparedDependencies: args.verifyPreparedDependencies,
+    enabledTablesDigest: args.enabledTablesDigest,
+    defaults: args.defaults
+  });
+}
+
+/**
+ * REQ-0171 T02c.1 — 从一份 AgentMetaIndex 去重收集有效引用角色 ID。
+ * 纯遍历轻量元数据，不触发任何权限物化；`include` 过滤与调用方的主体组合趟
+ * 跳过条件保持一致（如快照预热活跃集、增量重编译复用集）。
+ * 导出作为 T02c.1 测试缝：证明唯一角色集合来自元数据遍历而非权限物化。
+ */
+export function collectReferencedRoleIds(
+  agentIndex: AgentMetaIndex,
+  include?: (agentId: string) => boolean
+): Set<string> {
+  const roleIds = new Set<string>();
+  for (const [agentId, meta] of agentIndex) {
+    if (!meta.enabled || !meta.roleSet.ok || (include && !include(agentId))) continue;
+    for (const roleId of meta.roleSet.roleIds) roleIds.add(roleId);
+  }
+  return roleIds;
 }
 
 async function compileRole(
@@ -2210,26 +2272,27 @@ async function resolveEffectivePermissions(
   const roleTemplates = rowPolicyTemplateCatalogOf(config);
   const enabledTablesDigest = options.enabledTablesDigest
     ?? computeEnabledTablesDigest(options.enabledTables ?? new Map());
+  const roleCompileArgs: RoleCompileArgumentSet = {
+    policy,
+    state,
+    enabledTables: options.enabledTables,
+    templates: roleTemplates,
+    defaults: config.defaults,
+    candidateOperationId: options.candidateOperationId,
+    verifyPreparedDependencies: options.verifyPreparedDependencies,
+    enabledTablesDigest
+  };
   const subjectMergeStarted = performance.now();
   for (let ordinal = 0; ordinal < roleSet.roleIds.length; ordinal += 1) {
     await touchCompileRoleSlice();
     const roleId = roleSet.roleIds[ordinal];
-    const compiled = await compileRoleCached(
+    const compiled = await compileRoleFromArguments(
+      roleCompileArgs,
       roleId,
       config.roles?.[roleId],
-      policy,
-      state,
-      options.enabledTables,
       steps,
       ordinal,
-      roleTemplates,
-      {
-        memo: options.roleCompileMemo,
-        candidateOperationId: options.candidateOperationId,
-        verifyPreparedDependencies: options.verifyPreparedDependencies,
-        enabledTablesDigest,
-        defaults: config.defaults
-      }
+      options.roleCompileMemo
     );
     if (!compiled.ok) {
       // Spec 177 — failed role's step is already appended by compileRole with
@@ -2256,7 +2319,7 @@ async function resolveEffectivePermissions(
     // Per-selector traces precede the role-level "compiled" step so a partial
     // match (some names hit, some don't) is reviewable from the diagnostic.
     for (const trace of compiled.selectorTraces) {
-      steps.push(trace);
+      steps.push({ ...trace, ordinal });
     }
     steps.push({ roleId, ordinal, status: "compiled" });
   }
@@ -3972,9 +4035,32 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
   const roleIndexSeed = previous?.roleIndex ?? EMPTY_ROLE_POLICY_INDEX;
   const roleIndexPass = createSeededRoleCompileMemo(roleIndexSeed);
   const roleCompileMemo = roleIndexPass.memo;
+  const roleCompileArgs: RoleCompileArgumentSet = {
+    policy,
+    state,
+    enabledTables: enabledByConnection,
+    templates: rowPolicyTemplateCatalogOf(config),
+    defaults: config.defaults,
+    candidateOperationId: staged?.candidateOperationId,
+    enabledTablesDigest
+  };
   policyRoleCompileInvocationCount = 0;
   const tracker = createCompileSliceTracker();
   await compileSlices.run(tracker, async () => {
+    // REQ-0171 T02c.1（Spec §2）— 角色索引预编趟先于主体组合：从本代 AgentMetaIndex
+    // 去重收集本趟实际参与组合（与下方主体趟同一跳过口径）的有效引用角色，每角色
+    // 至多编译一次（未变更角色由种子 memo 命中、零编译计数）；随后主体组合逐字复用
+    // 同一 memo，角色编译次数与引用 Agent 数解耦。预编不带 stepOut／ordinal——按主体
+    // 的 Spec 177 序数诊断仍在既有主体路径由 memo 命中后的步骤回放维持。
+    const passRoleIds = collectReferencedRoleIds(agentIndex, (agentId) => {
+      if (activeAgentIds && !activeAgentIds.has(agentId)) return false;
+      if (affectedUsers !== null && !affectedUsers.has(agentId)) return false;
+      return true;
+    });
+    for (const roleId of passRoleIds) {
+      await touchCompileRoleSlice();
+      await compileRoleFromArguments(roleCompileArgs, roleId, config.roles?.[roleId], undefined, 0, roleCompileMemo);
+    }
     let userSliceStarted = performance.now();
     for (const user of config.users ?? []) {
       if (!user?.id) continue;
@@ -4185,9 +4271,16 @@ export async function prepareAccessCandidateOutsideLock(input: {
     roleId, role, defaults: config.defaults, templatesDigest, enabledTablesDigest,
     toolClassificationVersion: TOOL_CLASSIFICATION_VERSION, sourceMapVersion: state.version
   });
-  const artifact = await compileRoleCached(
-    roleId, role, aclPolicy(config), state, enabledByConnection, undefined, 0, templates,
-    { enabledTablesDigest, defaults: config.defaults }
+  const artifact = await compileRoleFromArguments(
+    {
+      policy: aclPolicy(config),
+      state,
+      enabledTables: enabledByConnection,
+      templates,
+      defaults: config.defaults,
+      enabledTablesDigest
+    },
+    roleId, role, undefined, 0
   );
   const entry = { roleId, inputDigest, artifact };
   const stored = storeCandidate({

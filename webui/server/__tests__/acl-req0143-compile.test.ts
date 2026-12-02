@@ -356,3 +356,95 @@ describe("REQ-0171 T02b.1 committed agent meta index", () => {
     expect(acl.policyRuntimeByUserIdForTests()?.get("agent_499")?.ok).toBe(true);
   });
 });
+
+describe("REQ-0171 T02c.1 role index pre-pass", () => {
+  it("traverses 500 agent metadata records for unique roles before composition", async () => {
+    const twoRoles = ROLES + `  reader:
+    description: reader role
+    permission_model_version: 2
+    allow:
+      connections:
+        - warehouse
+      tableSelectors:
+        - connection: warehouse
+          schema: fin
+          names:
+            - fin_ledger
+          row_access: all
+      tools:
+        - lucy_query
+`;
+    const users = Array.from({ length: 500 }, (_, index) => {
+      if (index === 498) return `  - id: agent_${index}
+    name: Disabled
+    enabled: false
+    role: never_compiles
+    tokens: []`;
+      if (index === 499) return `  - id: agent_${index}
+    name: Agent ${index}
+    enabled: true
+    role: reader
+    roles:
+      - reader
+    tokens: []`;
+      return `  - id: agent_${index}
+    name: Agent ${index}
+    enabled: true
+    role: ${index < 250 ? "shared" : "reader"}
+    tokens: []`;
+    }).join("\n");
+    projectRoot = await makeProject(
+      `${twoRoles}users:\n${users}\ndefaults:\n  deny_tools: []\n`
+    );
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    const acl = await loadAcl();
+    await acl.commitEffectivePolicy();
+
+    // 500 份轻量元数据 → 去重后的有效引用角色集合；helper 只接收元数据索引，
+    // 不接触 config，也不触发任何 byUserId 级权限物化。
+    const index = acl.policyAgentIndexForTests();
+    expect(index?.size).toBe(500);
+    const unique = acl.collectReferencedRoleIds(index!);
+    expect([...unique].sort()).toEqual(["reader", "shared"]);
+    // 无效 roleSet（role 与 roles 并存）不参与引用遍历。
+    expect(index?.get("agent_499")?.roleSet).toMatchObject({
+      ok: false,
+      reason: "role_resolution_failed:role_and_roles"
+    });
+
+    // 预编趟按唯一角色驱动：恰 2 次编译，与 500 个引用主体无关；无效 roleSet
+    // 的主体仍按既有 fail-closed 降级。
+    expect(acl.policyRoleCompileInvocationsForTests()).toBe(2);
+    expect(acl.policyRuntimeByUserIdForTests()?.get("agent_499")?.ok).toBe(false);
+    expect(acl.policyRuntimeByUserIdForTests()?.size).toBe(500);
+
+    // include 过滤与主体组合趟的跳过口径同语义。
+    const sharedOnly = acl.collectReferencedRoleIds(index!, (agentId) => Number(agentId.slice("agent_".length)) < 250);
+    expect([...sharedOnly]).toEqual(["shared"]);
+  });
+
+  it("keeps the failed role stage and the declared ordinal after a memo hit", async () => {
+    projectRoot = await makeProject(accessYaml(`  - id: mixed
+    name: Mixed
+    enabled: true
+    roles:
+      - shared
+      - missing_role
+    tokens: []`));
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    const acl = await loadAcl();
+    await acl.commitEffectivePolicy();
+    const result = await acl.effectivePermissions({ userId: "mixed", tokenLabel: "t", tokenHashPrefix: "t" });
+    expect(result).toMatchObject({
+      ok: false,
+      failedRoleId: "missing_role",
+      diagnostic: {
+        declaredRoleIds: ["shared", "missing_role"],
+        steps: expect.arrayContaining([
+          expect.objectContaining({ roleId: "shared", ordinal: 0, status: "compiled" }),
+          expect.objectContaining({ roleId: "missing_role", ordinal: 1, status: "failed", stage: "role_declaration" })
+        ])
+      }
+    });
+  });
+});
