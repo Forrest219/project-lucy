@@ -89,7 +89,9 @@ export async function resolvePermissionBatch(snapshot: AccessSnapshot, userIds: 
     return { results: new Map(), context: null, problem: snapshot.problem, policyInputs: null };
   }
   const context = await buildAdminPermissionContext(snapshot.runtimeConfig);
-  const results = await resolvePermissionBatchIncremental(userIds, context);
+  const results = process.env.LUCY_SPLIT_READONLY_TEST === "1"
+    ? await resolveEffectivePermissionsBatchForAdmin(userIds, context)
+    : await resolvePermissionBatchIncremental(userIds, context);
   return { results, context, policyInputs: displayPolicyInputsOf(context) };
 }
 
