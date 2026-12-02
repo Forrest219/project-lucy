@@ -1,57 +1,121 @@
 {
   "productVersion": "0.35.0",
   "releaseTag": "v0.35.0",
-  "commit": "PENDING",
-  "releasedAt": "2026-11-24",
+  "commit": "731bfa0007e75fa7b8639c2b9fa8964ad4e0dcb6",
+  "releasedAt": "2026-12-03",
   "deliveryPackage": null,
-  "noDeliveryReason": "0.35.0 product line opened on branch lucy-v0.35 after scoped Git release of v0.30.0. No formal tag yet; no customer amd64 image／Helm delivery package. This entry only satisfies VERSION-traceable source-side ledger placeholder requirements; does not claim productionReady; ≠ 可上线.",
+  "noDeliveryReason": "Scoped Git release only: annotated tag v0.35.0 and GitHub Release exist at merge commit 731bfa0007e75fa7b8639c2b9fa8964ad4e0dcb6 (PR #68 merge of lucy-v0.35 tip 5bae6101), but this entry records no customer delivery package, image digest claimed as production-ready, or package SHA256. Tag run 46952419679 failed overall: release/spec-and-webui failed at npm test (2 flaky/assertion failures), customer-amd64-native failed at G8 empty-volume cleanup (permission denied), and real-e2e / customer-release-readiness / release-package were skipped. No GitHub release-package chain completed; productionReady must stay unset/false.",
+  "runs": [
+    {
+      "id": "46952265840",
+      "trigger": "push to main at merge commit 731bfa0007e75fa7b8639c2b9fa8964ad4e0dcb6 (merge of lucy-v0.35@5bae6101 via PR #68)",
+      "note": "Completed with overall conclusion failure because non-Required jobs failed (mcp-inquiry-performance-pr, webui-pr-smoke, demo-db-smoke, postgres-demo-db-smoke; ci-required aggregate therefore red). All four Required checks passed on this push: spec-and-webui, docker-smoke, k8s-static and k8s-upgrade-gate. Supporting jobs workflow-contracts, business-eval-catalog, headless-config, ktx-diff-audit, webui-typecheck and event-loop-gate also succeeded."
+    },
+    {
+      "id": "46952419679",
+      "trigger": "push of the v0.35.0 tag at commit 731bfa0007e75fa7b8639c2b9fa8964ad4e0dcb6",
+      "note": "Completed with overall conclusion failure. Among the four Required-named release jobs, release/k8s-static and release/k8s-upgrade-gate succeeded; release/spec-and-webui failed at npm test (2 failed / 644 passed: diagnostic-collector-ops-step.test.ts and ktx-mcp-reload.test.ts assertion mismatches). release/docker-smoke and other daily-style release jobs were skipped after that failure. customer-amd64-native built candidate ghcr.io/forrest219/project-lucy@sha256:7e3c70f661618a6f366621cd7d2a03afb8af1ac18b0de8c1f0d830f62ce0589b then failed at G8 (g8-image-k8s-contract-gate empty-volume entrypoint cleanup with permission-denied removals). real-e2e, customer-release-readiness and release-package were skipped. Do not describe the tag run as fully green or as having passed Required tag checks."
+    },
+    {
+      "id": "46939834768",
+      "trigger": "pull_request #68 on lucy-v0.35 tip 5bae6101 (pre-merge Required evidence)",
+      "note": "PR overall conclusion failure from non-Required mcp-inquiry-performance-pr / webui-pr-smoke / ci-required aggregate. The four branch-protection Required checks (spec-and-webui, docker-smoke, k8s-static, k8s-upgrade-gate) all succeeded and authorized the merge commit. Supporting evidence only; authoritative post-merge Required evidence is main push 46952265840."
+    }
+  ],
   "gates": [
     {
       "name": "Required main checks",
-      "status": "notExecuted",
+      "status": "passed",
       "required": true,
-      "reason": "No formal release commit yet (commit=PENDING). Re-record after the lock candidate is tagged."
+      "run": "46952265840"
     },
     {
       "name": "Required tag checks",
       "status": "notExecuted",
       "required": true,
-      "reason": "v0.35.0 tag not cut; tag-run gates not executed."
+      "reason": "Tag run 46952419679 did not complete the four Required-named release jobs successfully. release/spec-and-webui failed at npm test (AssertionError in diagnostic-collector-ops-step.test.ts and ktx-mcp-reload.test.ts; 2 failed / 644 passed). release/docker-smoke was skipped because it needs release/spec-and-webui. Only release/k8s-static and release/k8s-upgrade-gate succeeded. Ledger rules forbid recording a failed Required check as failed+required; this aggregate is therefore notExecuted and must not be claimed passed. Authoritative Required evidence remains the main push run 46952265840."
+    },
+    {
+      "name": "headless-config",
+      "status": "passed",
+      "required": false,
+      "run": "46952265840"
+    },
+    {
+      "name": "business-eval-catalog",
+      "status": "passed",
+      "required": false,
+      "run": "46952265840"
+    },
+    {
+      "name": "ktx-diff-audit",
+      "status": "passed",
+      "required": false,
+      "run": "46952265840"
+    },
+    {
+      "name": "demo-db-smoke",
+      "status": "failed",
+      "required": false,
+      "run": "46952265840",
+      "reason": "smoke:p0:demo compose build failed: LUCY_GIT_SHA is required to stamp BUILD_REVISION (demo compose path did not forward the build-arg). Not a Required check; recorded honestly; fix belongs on the next product line, not a customer package claim."
+    },
+    {
+      "name": "postgres-demo-db-smoke",
+      "status": "failed",
+      "required": false,
+      "run": "46952265840",
+      "reason": "Same LUCY_GIT_SHA / BUILD_REVISION stamp failure on the postgres demo compose path. Non-Required; recorded as failed."
+    },
+    {
+      "name": "mcp-inquiry-performance-pr",
+      "status": "failed",
+      "required": false,
+      "run": "46952265840",
+      "reason": "Non-Required PR/main MCP inquiry performance job failed (UNSTABLE under branch protection). Does not block Required main checks."
+    },
+    {
+      "name": "webui-pr-smoke",
+      "status": "failed",
+      "required": false,
+      "run": "46952265840",
+      "reason": "Non-Required WebUI @pr-smoke browser suite failed (locator visibility / soft assertions). Does not block Required main checks."
     },
     {
       "name": "customer-amd64-native",
-      "status": "notExecuted",
+      "status": "failed",
       "required": false,
-      "reason": "制品后填：amd64 native build／G1–G8 not run for a locked 0.35.0 release commit."
+      "run": "46952419679",
+      "reason": "Tag run built and pushed candidate ghcr.io/forrest219/project-lucy@sha256:7e3c70f661618a6f366621cd7d2a03afb8af1ac18b0de8c1f0d830f62ce0589b. G1–G4/G4b appeared to progress, but G8 K8s contract gate failed (empty-volume entrypoint cleanup with permission-denied removals under the temp volume). No customer delivery package or productionReady claim is derived from this candidate digest."
     },
     {
       "name": "real-e2e",
       "status": "notExecuted",
-      "required": false,
-      "reason": "制品后填：blocked until a candidate digest exists."
+      "reason": "Skipped in tag run 46952419679 after upstream customer-amd64-native failed / release chain incomplete."
     },
     {
       "name": "customer-release-readiness",
       "status": "notExecuted",
-      "required": false,
-      "reason": "制品后填：no delivery package identity yet."
+      "reason": "Skipped in tag run 46952419679 because its upstream release-chain dependencies did not complete successfully. No automated customer release credential was produced."
     },
     {
       "name": "release-package",
       "status": "notExecuted",
-      "required": false,
-      "reason": "制品后填：no GitHub release-package chain for 0.35.0."
+      "reason": "Skipped in tag run 46952419679 because customer-release-readiness did not execute. No GitHub-gate-produced package, promoted image or release notes artifact exists."
     },
     {
       "name": "customer delivery gates",
       "status": "notExecuted",
-      "required": false,
-      "reason": "制品后填：customer delivery package SHA／digest not produced."
+      "reason": "No customer delivery package exists for this version (scoped Git release; P5 out of scope), so no artifact-specific delivery or production-readiness gate has been executed."
     }
   ],
   "notes": [
-    "Pre-tag ledger placeholder for VERSION=0.35.0 on branch lucy-v0.35 after v0.30.0 scoped Git release. commit remains PENDING until a release lock commit is chosen.",
-    "Does not claim productionReady. Does not substitute for C01–C20 or native upgrade acceptance.",
-    "Hotfixes for the prior tagged line branch from tag v0.30.0, not from this product-line tip."
+    "Scoped Git release (A+X): merge PR #68 into main, annotated tag v0.35.0, honest GitHub Release, ledger backfill. No customer amd64 package, no productionReady, no claim of 0.35 core-upgrade complete.",
+    "Release tip is merge commit 731bfa00 of lucy-v0.35 tip 5bae6101 (advanced from earlier freeze tips only for Required-gate fixes, including p0-smoke LUCY_GIT_SHA stamp and soft-settle / list-contract alignments). Product VERSION=0.35.0; Chart 0.2.10; bundled KTX 0.16.0.",
+    "Main push run 46952265840 is the authoritative Required-check evidence for this commit. Tag run 46952419679 is overall red: Required-named release/spec-and-webui failed (npm test assertions), so Required tag checks are recorded as notExecuted rather than passed.",
+    "Note the workflow split: lucy-ci.yml (main/PR) Required jobs differ from lucy-release.yml tag jobs. Same commit can therefore pass Required main checks and still fail release/spec-and-webui on the tag path.",
+    "customer-amd64-native reached a GHCR candidate digest under the forrest219 namespace, then failed G8. That digest is not claimed as a deliveryPackage identity.",
+    "Subsequent product-line work continues on lucy-v0.40 with VERSION cut to 0.40.0. Hotfixes for 0.35.0 must branch from tag v0.35.0.",
+    "Known product gaps retained in Release narrative: P0-6/7/B frozen; P1-75/83/84 posture; P1-82 PASS WITH GAP; MCP inquiry performance and demo compose LUCY_GIT_SHA stamp remain non-Required reds carried to the next line."
   ]
 }
