@@ -263,7 +263,7 @@ import { recoverInterruptedOperations } from "./security/ledger.js";
 import { AUDIT_PROJECTOR_NAME, createProjectionScheduler, readTargetCursor, registerProjectionTrigger } from "./security/projector.js";
 import { bindInferredTurnMaintainer, createInferredTurnMaintainer, isInferredMaintainerPaused, stopInferredTurnMaintainer } from "./admin/inferred-turn-maintainer.js";
 import { INFERRED_TURN_REBUILD_LOOKBACK_HOURS, rebuildInferredTurns } from "./proxy/audit.js";
-import { isWebuiReady, markWebuiWarmupComplete } from "./runtime/readiness.js";
+import { isWebuiReady, markControlPlaneReady, markWebuiWarmupComplete } from "./runtime/readiness.js";
 import { registerProbeFastPath } from "./runtime/probe-fast-path.js";
 import {
   readHealthObservabilitySnapshot,
@@ -4250,14 +4250,29 @@ export type StartupTimings = {
   displayReadyMs: number | null;
 };
 
-/** Spec 174 T0 — shared startup sequence (also used by the performance fixture server). */
-export async function startServer(options: { displayPrewarm?: boolean } = {}): Promise<{
-  app: ReturnType<typeof buildServer>;
-  proxy: ReturnType<typeof buildProxy>["server"];
+type ControlPlaneApp = ReturnType<typeof buildServer>;
+
+type ColdControlPlaneStartup = {
+  app: ControlPlaneApp;
   host: string;
   port: number;
   timings: StartupTimings;
-}> {
+};
+
+/**
+ * REQ-0171 T05b — cold control-plane start shared by the combined entry
+ * (startServer) and the control-plane-only entry (startControlPlane):
+ * access recovery, ops evidence, EffectivePolicy compile, the initial catalog
+ * scan, notifications, journal/convergence/audit warmup, the WebUI listen,
+ * and display prewarming. Response-ledger recovery belongs to the
+ * process that owns the MCP Proxy.
+ * The caller supplies the app creation callback explicitly: this task does
+ * not enumerate permission write routes.
+ */
+async function startColdControlPlane(options: {
+  createApp: () => ControlPlaneApp;
+  displayPrewarm?: boolean;
+}): Promise<ColdControlPlaneStartup> {
   const t0 = performance.now();
   // Spec §14.3.1 — the access-configuration recovery is verified BEFORE the
   // affected data plane and the access writes are opened. The durable marker
@@ -4335,7 +4350,7 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
   // 冷盘上不再落进 onReady 钩子（10 秒超时即进程退出）或首个请求。
   await warmAuditDatabases({ since: auditStartupSince });
 
-  const app = buildServer();
+  const app = options.createApp();
   const host = process.env.LUCY_WEBUI_HOST ?? "127.0.0.1";
   const port = Number(process.env.LUCY_WEBUI_PORT ?? DEFAULT_WEBUI_PORT);
   await app.listen({ host, port });
@@ -4349,7 +4364,15 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
     displayReadyMs = performance.now() - t3;
   }
 
-  await recoverResponseLedger();
+  return {
+    app,
+    host,
+    port,
+    timings: { policyMs: t1 - t0, catalogScanMs: t2 - t1, listenMs: t3 - t2, displayReadyMs }
+  };
+}
+
+function prepareControlBackgroundWork() {
   const projection = createProjectionScheduler({
     getStore: getSecurityStore,
     getTarget: getAuditDb,
@@ -4362,16 +4385,69 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
     void readKtxRuntimeStatusCached();
   }, 60_000);
   ktxRefresh.unref();
-  const { server: proxy, host: proxyHost, port: proxyPort } = buildProxy({
-    onOperationSettled: () => projection.trigger()
-  });
-  proxy.on("close", () => {
+  const stopBackgroundWork = () => {
     projection.stop();
     registerProjectionTrigger(null);
     stopInferredTurnMaintainer();
     stopExecutionProbeRefresh();
     clearInterval(ktxRefresh);
+  };
+  return { projection, stopBackgroundWork };
+}
+
+/**
+ * REQ-0171 T05b — control-plane-only start. Internal test seam at this
+ * point: no CLI or production wiring starts this entry. It resolves after
+ * its own WebUI readiness, marks readiness through the control-plane-only
+ * mark (never the legacy mark-after-both) and never creates a Proxy
+ * instance. The caller MUST supply an explicit guarded app creation
+ * callback — the mandatory auth fence for the permission write routes is
+ * implemented by the future integration before anything starts this entry
+ * at runtime. Combined-mode callers keep using startServer with buildServer
+ * and never change behavior.
+ */
+export async function startControlPlane(options: {
+  createApp: () => ControlPlaneApp;
+  displayPrewarm?: boolean;
+}): Promise<{
+  app: ControlPlaneApp;
+  host: string;
+  port: number;
+  timings: StartupTimings;
+}> {
+  if (typeof options?.createApp !== "function") {
+    throw new Error(
+      "startControlPlane requires an explicit guarded app creation callback (options.createApp)"
+    );
+  }
+  const { app, host, port, timings } = await startColdControlPlane(options);
+  const { projection, stopBackgroundWork } = prepareControlBackgroundWork();
+  app.server.once("close", stopBackgroundWork);
+  projection.start();
+  markControlPlaneReady();
+  console.log(`Lucy WebUI listening on http://${host}:${port}`);
+  return { app, host, port, timings };
+}
+
+/** Spec 174 T0 — shared startup sequence (also used by the performance fixture server). */
+export async function startServer(options: { displayPrewarm?: boolean } = {}): Promise<{
+  app: ReturnType<typeof buildServer>;
+  proxy: ReturnType<typeof buildProxy>["server"];
+  host: string;
+  port: number;
+  timings: StartupTimings;
+}> {
+  const cold = await startColdControlPlane({
+    createApp: buildServer,
+    displayPrewarm: options.displayPrewarm
   });
+  const { app, host, port, timings } = cold;
+  await recoverResponseLedger();
+  const { projection, stopBackgroundWork } = prepareControlBackgroundWork();
+  const { server: proxy, host: proxyHost, port: proxyPort } = buildProxy({
+    onOperationSettled: () => projection.trigger()
+  });
+  proxy.on("close", stopBackgroundWork);
   projection.start();
   await new Promise<void>((resolve, reject) => {
     proxy.listen(proxyPort, proxyHost, resolve);
@@ -4411,7 +4487,7 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
     proxy,
     host,
     port,
-    timings: { policyMs: t1 - t0, catalogScanMs: t2 - t1, listenMs: t3 - t2, displayReadyMs }
+    timings
   };
 }
 
