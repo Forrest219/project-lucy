@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import type { ClientRequest, ServerResponse } from "node:http";
+import { setTimeout as wait } from "node:timers/promises";
 import { parse } from "yaml";
 import {
   activeNarrowingGuards,
@@ -206,13 +207,31 @@ class GuardedRequest implements BarrierHandle {
     upstream.once("close", () => this.upstreams.delete(upstream));
   }
 
-  /** Abort upstream work and stop the response; idempotent. */
+  /** Close the client side synchronously. Upstream cleanup cannot delay the cutoff. */
   cancel(admission: "revoke" | "unverified" = "revoke"): void {
     this.cancelled = true;
-    for (const upstream of [...this.upstreams]) upstream.destroy(new AuthorizationRevokedError());
+    const upstreams = [...this.upstreams];
     this.upstreams.clear();
-    this.blockSend(admission);
-    this.release();
+    try {
+      this.blockSend(admission);
+      if (this.downstreamCut()) this.release();
+    } finally {
+      if (upstreams.length > 0) setImmediate(() => {
+        for (const upstream of upstreams) {
+          if (upstream.destroyed) continue;
+          const timeout = setTimeout(() => {
+            console.warn("[mcp-guard] upstream cancellation transport remained open for 5000ms");
+          }, 5_000);
+          timeout.unref();
+          upstream.once("close", () => clearTimeout(timeout));
+          upstream.destroy(new AuthorizationRevokedError());
+        }
+      });
+    }
+  }
+
+  downstreamCut(): boolean {
+    return this.res.destroyed || this.res.writableEnded;
   }
 
   release(): void {
@@ -287,6 +306,34 @@ export function closeRequestsCoveredByGuard(guard: NarrowingGuard): void {
   for (const request of [...inflight]) {
     const admission = request.admissionFor(guard);
     if (admission !== "allow") request.cancel(admission);
+  }
+}
+
+/** A local cutoff receipt never waits for an upstream cancellation to complete. */
+export async function awaitAffectedOldStreamsDrained(
+  guard: NarrowingGuard,
+  budgetMs = 2_000
+): Promise<boolean> {
+  const budget = Number.isFinite(budgetMs) ? Math.max(0, Math.min(2_000, budgetMs)) : 2_000;
+  const deadline = performance.now() + budget;
+  for (;;) {
+    const pending = [...inflight].filter((request) =>
+      !request.downstreamCut() && request.admissionFor(guard) !== "allow"
+    );
+    if (pending.length === 0) return true;
+    for (const request of pending) {
+      const admission = request.admissionFor(guard);
+      if (admission === "allow") continue;
+      try {
+        request.cancel(admission);
+      } catch {
+        // Keep the request registered until the local cutoff is provable.
+      }
+    }
+    if (pending.every((request) => request.downstreamCut())) return true;
+    const remaining = deadline - performance.now();
+    if (remaining <= 0) return false;
+    await wait(Math.min(remaining, 20));
   }
 }
 
