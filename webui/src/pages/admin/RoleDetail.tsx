@@ -342,7 +342,29 @@ function initializeDraft(detail: RoleDetailType | null, mode: PageMode): DraftIn
   };
 }
 
-function serializeDraft(draft: RolePermissionDraft): RoleWritePayload {
+/**
+ * REQ-0171 T01B — 同一选择器内剥掉 sourceName 后完全相同的内联谓词只写一次。
+ *
+ * `groupTableGrants` 让同组每张表各带一份写着自己 sourceName 的谓词副本；
+ * HTTP 载荷的谓词语义是「对本选择器内全部 names 生效」（服务端 compileScopedRowGrant
+ * 把整份列表套用到每个匹配源），重复副本是纯冗余——AND 幂等，语义不变。
+ * 宽角色（如 200 张表共享一条 c0 = 1）若不去重会携带 200 份相同谓词，
+ * 行预览与角色 dry-run 会按 names × predicates 展开并触发安全行数上限。
+ * eq / in 与取值类型在 JSON 形状上自然区分，去重不改变类型语义；谓词顺序按首次出现保留。
+ */
+function dedupeInlineRowPolicyPredicates(predicates: RoleRowPolicyPredicate[]): RoleRowPolicyPredicate[] {
+  const seen = new Set<string>();
+  const unique: RoleRowPolicyPredicate[] = [];
+  for (const predicate of predicates) {
+    const key = JSON.stringify(predicate);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(predicate);
+  }
+  return unique;
+}
+
+export function serializeDraft(draft: RolePermissionDraft): RoleWritePayload {
   const partitioned = partitionGrantableTools(draft.tools);
   let allow: RoleAllowPayload;
   if (draft.scope.mode === "catalog_bound") {
@@ -357,7 +379,9 @@ function serializeDraft(draft: RolePermissionDraft): RoleWritePayload {
   } else {
     const built = buildTableAllow({ mode: "names", tables: draft.scope.tables });
     const tableSelectors: RoleSelectorPayload[] = (built.tableSelectors ?? []).map((selector) => {
-      const predicates = selector.row_policy?.predicates?.map(({ sourceName: _sourceName, ...predicate }) => predicate as RoleRowPolicyPredicate);
+      const stripped = selector.row_policy?.predicates?.map(({ sourceName: _sourceName, ...predicate }) => predicate as RoleRowPolicyPredicate);
+      // REQ-0171 T01B：同一选择器内只保留去重后的内联谓词；模板引用不受影响。
+      const predicates = stripped ? dedupeInlineRowPolicyPredicates(stripped) : stripped;
       // P1-1 §3.1：引用形态原样写回——`template` 与内联 `predicates` 可以并存，
       // 只引用模板时 `predicates` 整体缺省（空数组会被服务端判为形状错误）。
       const template = selector.row_policy?.template;
