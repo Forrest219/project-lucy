@@ -26,7 +26,8 @@ import {
   mergeTerminalIntoRacsReceipt,
   parseRacsReceiptFromSummary
 } from "./access-write-status.js";
-import { getAuditDb } from "./audit.js";
+import { getAuditDb, updateConfigChangeRow } from "./audit.js";
+import { stableJson } from "../config-digest.js";
 import { withDisplayWriteBarrier } from "../display-generation.js";
 import {
   analyzeAccessWriteNarrowing,
@@ -307,7 +308,7 @@ export interface AccessConfigAuditIntent {
  *  - `recovery_required` — the affected reads and the subsequent writes are
  *                          blocked; the state could not be proven either way.
  */
-export type AccessWriteStatus = "committed" | "rolled_back" | "recovery_required";
+export type AccessWriteStatus = "committed" | "rolled_back" | "guard_sync_unavailable" | "recovery_required";
 
 export interface AccessConfigWriteResult {
   /** The terminal state. */
@@ -906,12 +907,55 @@ async function writeAccessConfigFileWithAuditClosureInner(
  * whether a partial write happened is disclosed by `attemptedWrite` and the
  * actual digest that is in effect.
  */
+export const ACCESS_GUARD_SYNC_UNAVAILABLE = "ACCESS_GUARD_SYNC_UNAVAILABLE";
+
+/**
+ * Persist the exact pre-write abort after the sole writer fenced the operation
+ * and verified the previous access document. Never infer an abort from an
+ * absent row or rewrite another terminal outcome.
+ */
+export function recordGuardSyncAbort(
+  database: Database.Database,
+  auditId: number,
+  guard: NarrowingGuard
+): boolean {
+  return database.transaction(() => {
+    const row = database.prepare(
+      "SELECT write_status, new_summary FROM config_change_log WHERE id = ? AND file_path = ?"
+    ).get(auditId, ACCESS_YAML_REL) as {
+      write_status: ConfigAuditWriteStatus;
+      new_summary: string | null;
+    } | undefined;
+    if (row?.write_status !== "pending" || !row.new_summary) return false;
+
+    let summary: unknown;
+    try {
+      summary = JSON.parse(row.new_summary);
+    } catch {
+      return false;
+    }
+    const durableGuard = parseNarrowingGuardFromSummary(summary);
+    if (!durableGuard || stableJson(durableGuard) !== stableJson(guard)) return false;
+
+    updateConfigChangeRow(database, {
+      id: auditId,
+      writeStatus: "rolled_back",
+      errorReason: ACCESS_GUARD_SYNC_UNAVAILABLE,
+      newSummary: markNarrowingGuardReleasedInSummary(mergeRacsTerminalIntoAuditNewSummary(summary, {
+        runtimeAck: false, effectiveDigest: guard.versionRef, writeStatus: "rolled_back"
+      }))
+    });
+    return true;
+  }).immediate();
+}
+
 export function accessWriteStatusHttpCode(status: AccessWriteStatus): number {
   switch (status) {
     case "committed":
       return 200;
     case "rolled_back":
       return 500;
+    case "guard_sync_unavailable":
     case "recovery_required":
       return 503;
   }
@@ -925,6 +969,8 @@ export function accessWriteStatusErrorCode(
       return undefined;
     case "rolled_back":
       return "ROW_POLICY_SAVE_ROLLED_BACK";
+    case "guard_sync_unavailable":
+      return ACCESS_GUARD_SYNC_UNAVAILABLE;
     case "recovery_required":
       return "ACCESS_RECOVERY_REQUIRED";
   }
@@ -984,6 +1030,8 @@ export function accessWriteStatusMessage(status: AccessWriteStatus): string {
       return "保存成功：新配置已生效。";
     case "rolled_back":
       return "保存未生效：新变更已回滚，旧配置与旧策略已核验恢复。";
+    case "guard_sync_unavailable":
+      return "访问控制保护暂不可用，本次配置未提交。请核对操作回执后重试。";
     case "recovery_required":
       return "保存中断：受影响读取与后续写入已阻断，需要人工核验恢复。";
   }
@@ -1053,8 +1101,11 @@ export async function respondRacsIdempotencyReplay(
       effectiveDigest: terminal.effectiveDigest
     };
   } else if (row.write_status === "rolled_back") {
+    const guardAbort = row.error_reason === ACCESS_GUARD_SYNC_UNAVAILABLE &&
+      parsedSummary && typeof parsedSummary === "object" &&
+      (parsedSummary as Record<string, unknown>)[AWL_GUARD_RELEASED_KEY] === true;
     accessResult = {
-      status: "rolled_back",
+      status: guardAbort ? "guard_sync_unavailable" : "rolled_back",
       written: false,
       runtimeAck: false,
       recoveryRequired: false,
@@ -1104,6 +1155,7 @@ export function accessWriteResponseBody(
   const base = {
     status: result.status,
     written: result.written,
+    persisted: result.status === "committed" && result.written,
     runtimeAck: result.runtimeAck,
     recoveryRequired: result.recoveryRequired,
     ...extra

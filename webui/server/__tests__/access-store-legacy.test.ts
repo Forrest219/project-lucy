@@ -18,7 +18,7 @@ import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { createLegacyAccessStore } from "../access-store/legacy";
-import { readAccessYamlVersion, ACCESS_YAML_REL, type YamlAccessConfig } from "../admin/access-config";
+import { accessWriteResponseBody, readAccessYamlVersion, recordGuardSyncAbort, ACCESS_GUARD_SYNC_UNAVAILABLE, ACCESS_YAML_REL, type YamlAccessConfig } from "../admin/access-config";
 import { resetAuditDbForTests } from "../admin/audit";
 import { closeAuditDb } from "../proxy/audit";
 import { invalidateAccessConfigCache } from "../proxy/identity";
@@ -189,6 +189,49 @@ describe("legacy AccessStore — data-plane cold proof", () => {
     await expect(dataPlane.readGuardState(key(unknown, 4))).resolves.toBeNull();
     await dataPlane.close();
     await expect(dataPlane.readGuardState(key(pending, 1))).resolves.toBeNull();
+  });
+
+  it("fences only a matching pending guard and provides a durable non-commit receipt", async () => {
+    const affected = makeGuard("write-precommit");
+    const unrelated = makeGuard("write-unrelated");
+    const summary = (guard: NarrowingGuard) => JSON.stringify(embedNarrowingGuardInSummary({}, guard));
+    await seedAuditDb(root, {
+      rows: [
+        { writeStatus: "pending", newSummary: summary(affected) },
+        { writeStatus: "pending", newSummary: summary(unrelated) },
+        { writeStatus: "committed", newSummary: summary(affected) }
+      ]
+    });
+    const { dataPlane } = legacyStore(root);
+    const db = new Database(auditDbPath(root));
+    try {
+      expect(recordGuardSyncAbort(db, 99, affected)).toBe(false);
+      expect(recordGuardSyncAbort(db, 1, { ...affected, writerGeneration: 9 })).toBe(false);
+      expect(recordGuardSyncAbort(db, 2, affected)).toBe(false);
+      expect(recordGuardSyncAbort(db, 3, affected)).toBe(false);
+      expect(recordGuardSyncAbort(db, 1, affected)).toBe(true);
+      expect(recordGuardSyncAbort(db, 1, affected)).toBe(false);
+      expect(db.prepare("SELECT error_reason FROM config_change_log WHERE id = 1").get()).toEqual({
+        error_reason: ACCESS_GUARD_SYNC_UNAVAILABLE
+      });
+      expect(accessWriteResponseBody({
+        status: "guard_sync_unavailable", written: false, runtimeAck: false, recoveryRequired: false,
+        policyVersion: "", policyRuntimeAck: false, auditId: 1, terminalAudit: "rolled_back"
+      })).toMatchObject({
+        statusCode: 503, body: {
+          error: { code: ACCESS_GUARD_SYNC_UNAVAILABLE, detail: { auditId: 1 } },
+          data: { persisted: false, runtimeAck: false }
+        }
+      });
+      const identity = { operationId: affected.operationId, writerGeneration: affected.writerGeneration, legacyAuditId: 1 };
+      await expect(dataPlane.readGuardState(identity)).resolves.toEqual({ state: "not_committed", identity });
+      await expect(dataPlane.readGuardState({
+        operationId: unrelated.operationId, writerGeneration: unrelated.writerGeneration, legacyAuditId: 2
+      })).resolves.toEqual({ state: "pending", guard: unrelated });
+    } finally {
+      db.close();
+      await dataPlane.close();
+    }
   });
 
   it("combines validated ACL, durable revocations and active guards", async () => {
