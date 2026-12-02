@@ -285,7 +285,10 @@ describe("P1-36 真实代理链路 span", () => {
       // P1-75 §2.2：本地协议回退只下发基础指引，账面分开记录。
       const buildSpans = spans.filter((s) => s.stage === "instructions_build");
       const build = [...buildSpans].reverse().find((span) => {
-        const attrs = JSON.parse(span.attrs_json ?? "{}") as { decision?: string };
+        const attrs = JSON.parse(span.attrs_json ?? "{}") as {
+          decision?: string;
+          fallback_reason?: string;
+        };
         return attrs.decision === "basic" && attrs.fallback_reason === "protocol_fallback";
       });
       expect(build).toBeDefined();
