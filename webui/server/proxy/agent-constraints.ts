@@ -442,10 +442,18 @@ export function synthesizeFinalRows(
 /**
  * Build per-source FinalRows for an Agent (compile-time).
  * Fails closed if any source's DNF prunes to empty.
+ *
+ * `internSourceKey` (REQ-0172 Day-0): an optional phase-scoped interner. When
+ * supplied, the per-source record key is the phase-shared string instance for
+ * that (connection, source) pair instead of a fresh allocation, so preview
+ * phases resolving hundreds of Agents over thousands of sources do not retain
+ * one equivalent string copy per (Agent, source). Key equality is unchanged —
+ * interning is a pure allocation-sharing device with no observable semantic.
  */
 export function compileFinalRowsBySource(
   capabilities: CapabilitySourceRef[],
-  constraintsBySource: Map<string, ResolvedRowPolicyPredicate[]> | undefined
+  constraintsBySource: Map<string, ResolvedRowPolicyPredicate[]> | undefined,
+  internSourceKey?: (key: string) => string
 ):
   | { ok: true; finalRowsBySource: Record<string, RowGrant> }
   // REQ-0172 SC-02 — the limit branch carries the exact (post-dedupe) count
@@ -455,7 +463,8 @@ export function compileFinalRowsBySource(
   const out: Record<string, RowGrant> = {};
   const seen = new Set<string>();
   for (const source of capabilities) {
-    const key = constraintsSourceKey(source.connectionId, source.sourceName);
+    const rawKey = constraintsSourceKey(source.connectionId, source.sourceName);
+    const key = internSourceKey ? internSourceKey(rawKey) : rawKey;
     if (seen.has(key)) continue;
     seen.add(key);
     const preds = constraintsBySource?.get(key) ?? [];

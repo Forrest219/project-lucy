@@ -11,8 +11,15 @@
  *   configuration). The old configuration is never read to produce the result, and
  *   nothing is written to disk.
  * - The candidate is compiled through the runtime's own compile path
- *   (`previewSubjectPermissionsForCandidate` → `resolveEffectivePermissions`), so
- *   the preview and the runtime share one permission algebra.
+ *   (`compileRoleForPreview` / `resolvePreviewAgentFinalRows` → the SAME
+ *   `compileRoleFromArguments` + capability build/dedupe + constraints +
+ *   final-rows helpers `resolveEffectivePermissions` runs), so the preview and
+ *   the runtime share one permission algebra. REQ-0172 Day-0: the per-Agent
+ *   resolution retains ONLY each identity's final rows for the phase — the
+ *   full per-subject permission graph (capabilities × tools, snapshot hash,
+ *   resolvedJson, per-Agent diagnostic traces) is NOT materialized into the
+ *   session, which is what keeps one wide-Role editor preview inside the
+ *   control-plane process budget.
  * - The display keeps the DNF shape: the union across Roles is OR-of-AND and is
  *   never flattened into a single AND. Two restricted Roles preview as two OR
  *   branches; only an actual `all` branch makes the union `all`.
@@ -25,13 +32,14 @@
 import { computeCandidateDigest } from "../config-digest.js";
 import {
   buildAdminPermissionContext,
+  compileRoleForPreview,
   computePolicyVersion,
   createPreviewRoleCompileMemo,
-  previewSubjectPermissionsForCandidate,
+  resolvePreviewAgentFinalRows,
   type AdminPermissionContext,
   type EffectiveCapability,
+  type PreviewAgentFinalRowsResolution,
   type RoleCompileMemo,
-  type RoleResolutionResult,
   type SourceMapEntry
 } from "./acl.js";
 import { getAccessConfig, type AccessConfig } from "./identity.js";
@@ -45,7 +53,7 @@ import {
 } from "./row-policy-catalog.js";
 import type { ResolvedCatalogAdapterCapabilities } from "./row-policy-capability.js";
 import { mergeRowGrants, type RowGrant } from "./row-policy.js";
-import { constraintsSourceKey, lookupFinalRows } from "./agent-constraints.js";
+import { constraintsSourceKey, enforceFinalRowsLimits, lookupFinalRows } from "./agent-constraints.js";
 import {
   digestCompileInputs,
   digestImpact,
@@ -204,6 +212,13 @@ export interface RowPolicyPreviewRequest {
    * object (no proof field), and the save path stays strict recompute.
    */
   proof?: RowPolicyPreviewProofOptions;
+  /**
+   * REQ-0172 Day-0 — cooperative abort probe (true once the requesting client
+   * is gone). A superseded/disconnected preview stops fanning out; the preview
+   * is read-only, so abandoning it mid-phase is always safe. The locked save
+   * path never threads a probe.
+   */
+  clientGone?: () => boolean;
 }
 
 /** The route-derived identity a proof mint binds on top of the session digests. */
@@ -519,6 +534,27 @@ function previewCatalogSourceKey(identity: RowPolicyTableIdentity): string {
  */
 type PreviewSourceContext = Partial<Pick<AdminPermissionContext, "sourceMap" | "enabledTables">>;
 
+/**
+ * REQ-0172 Day-0 — cooperative early exit when the requesting client is gone.
+ *
+ * Thrown mid-phase (never caught inside the preview layer) so a superseded or
+ * disconnected preview stops fanning out work immediately. Read-only and
+ * stateless: no write, no durable intent, no gate decision can ever hinge on
+ * it. Callers that must run to a durable conclusion (the locked save window)
+ * simply never pass an `aborted` probe.
+ */
+export class RowPolicyPreviewAbortedError extends Error {
+  constructor() {
+    super("row_policy_preview_client_gone");
+    this.name = "RowPolicyPreviewAbortedError";
+  }
+}
+
+/** Cheap cooperative check; amortized per loop iteration by the callers. */
+function throwIfPreviewAborted(aborted?: () => boolean): void {
+  if (aborted?.()) throw new RowPolicyPreviewAbortedError();
+}
+
 export interface RowPolicyPreviewWindow {
   /** Phase-owned current source map and enabled table set, when pre-read inside the save window. */
   readonly sourceContext?: PreviewSourceContext;
@@ -533,17 +569,32 @@ export interface RowPolicyPreviewWindow {
   capabilityFor(connectionId: string): Promise<ResolvedCatalogAdapterCapabilities>;
   /** The field catalog (with provenance) for a canonical source, read once per window. */
   fieldCatalogFor(identity: RowPolicyTableIdentity): Promise<RowPolicyCatalogResult>;
+  /**
+   * REQ-0172 Day-0 — phase-scoped final-rows key interning: one shared string
+   * instance per (connection, source) key, so per-Agent final-rows records no
+   * longer retain a private copy of every key string. Interning is a pure
+   * allocation-sharing device — key equality (and thus lookup semantics) is
+   * unchanged.
+   */
+  readonly internFinalRowsKey: (key: string) => string;
 }
 
 /** Create one fresh request-scoped preview window. */
 export function createRowPolicyPreviewWindow(sourceContext?: PreviewSourceContext): RowPolicyPreviewWindow {
   const capabilityByConnection = new Map<string, Promise<ResolvedCatalogAdapterCapabilities>>();
   const catalogBySource = new Map<string, Promise<RowPolicyCatalogResult>>();
+  const internedFinalRowsKeys = new Map<string, string>();
   const counts = { capabilityReads: 0, fieldCatalogReads: 0 };
   const window: RowPolicyPreviewWindow = {
     sourceContext,
     roleCompileMemo: createPreviewRoleCompileMemo(),
     counts,
+    internFinalRowsKey(rawKey: string): string {
+      const hit = internedFinalRowsKeys.get(rawKey);
+      if (hit !== undefined) return hit;
+      internedFinalRowsKeys.set(rawKey, rawKey);
+      return rawKey;
+    },
     capabilityFor(connectionId) {
       const key = normalizeRef(connectionId);
       let pending = capabilityByConnection.get(key);
@@ -667,6 +718,13 @@ export async function buildRowPolicyPreviewSession(params: {
    * dropped with the session (the standalone-preview behavior — W2a).
    */
   window?: RowPolicyPreviewWindow;
+  /**
+   * REQ-0172 Day-0 — optional cooperative abort probe (client gone / superseded
+   * preview). Checked between work units; throws RowPolicyPreviewAbortedError.
+   * Read-only phases only: the locked write path never passes a probe, so a
+   * save still runs to its durable conclusion.
+   */
+  aborted?: () => boolean;
 }): Promise<RowPolicyPreviewSession> {
   const { roleId, role, removeRole, baseConfig, baseAccessVersion } = params;
   const candidate: AccessConfig = removeRole
@@ -702,7 +760,7 @@ export async function buildRowPolicyPreviewSession(params: {
   // REQ-0172 W2b — a locked write phase hands its OWN window in, so the strict
   // recompute reuses the window's reads and role-compile memo instead of
   // opening a second phase window.
-  const compiledRoles = await compileCandidateRoles(candidate, context, window.roleCompileMemo);
+  const compiledRoles = await compileCandidateRoles(candidate, context, window.roleCompileMemo, params.aborted);
   const impact = computeCompleteImpact(baseConfig, candidate, [roleId], context, compiledRoles);
 
   // The compile inputs are read FRESH: the Manifest / overlay CONTENT digests and
@@ -711,6 +769,7 @@ export async function buildRowPolicyPreviewSession(params: {
   // per phase.
   const compileInputTables: RowPolicyCompileInputTable[] = [];
   for (const table of impact.tables) {
+    throwIfPreviewAborted(params.aborted);
     const capability = await window.capabilityFor(table.connectionId);
     const catalog = await window.fieldCatalogFor({
       connectionId: table.connectionId,
@@ -818,6 +877,23 @@ function indexCapabilityGrants(capabilities: EffectiveCapability[] | undefined):
  * the compilation is shared: the preview never re-compiles with a different
  * input than the impact surface was derived from.
  *
+ * REQ-0172 W2a — the request/phase-scoped `roleCompileMemo`: a role with an
+ * identical compile-input digest is compiled once per phase and shared by
+ * every table and every Agent holding it, while personal constraints, legacy
+ * handling and denial remain per-Agent.
+ *
+ * REQ-0172 Day-0 — the per-Role compile goes through `compileRoleForPreview`
+ * (the runtime's own compiler + the same capability build/dedupe/sort the
+ * subject merge produces), NOT through a synthetic full subject merge. The one
+ * additional failure the synthetic-subject path could surface is the
+ * single-Role final-rows limit check: a lone subject holding the Role fails
+ * `compileFinalRowsBySource` exactly when one of the Role's capability sources
+ * breaks `enforceFinalRowsLimits` with empty personal constraints (the
+ * no-constraints `synthesizeFinalRows` never fails, and a single Role grants
+ * every source the same rowGrant under every tool, so per-source the check is
+ * tool-independent). That check is reproduced here per unique source with the
+ * same fail reason.
+ *
  * REQ-0172 W2a — when the caller passes the session's request-scoped
  * `roleCompileMemo`, these compilations are recorded so every later Agent
  * resolution of the same phase reuses them (same effective role combination ⇒
@@ -826,26 +902,42 @@ function indexCapabilityGrants(capabilities: EffectiveCapability[] | undefined):
 export async function compileCandidateRoles(
   candidate: AccessConfig,
   context: AdminPermissionContext,
-  roleCompileMemo?: RoleCompileMemo
+  roleCompileMemo?: RoleCompileMemo,
+  aborted?: () => boolean
 ): Promise<Map<string, CompiledRole>> {
   const compiledRoles = new Map<string, CompiledRole>();
   const roleIds = Object.keys(candidate.roles ?? {}).sort();
+  // Mirrors `resolveEffectivePermissions`, which returns this reason BEFORE any
+  // role compile when the source map itself failed to compile.
+  if (context.sourceMap.compileError) {
+    for (const id of roleIds) {
+      compiledRoles.set(id, { error: `source_map_compile_failed:${context.sourceMap.compileError}` });
+    }
+    return compiledRoles;
+  }
   for (const id of roleIds) {
-    const resolved = await previewSubjectPermissionsForCandidate(
-      candidate,
-      { userId: `__row_policy_role_preview__:${id}`, role: id, enabled: true },
-      {
-        sourceMap: context.sourceMap,
-        enabledTables: context.enabledTables,
-        enabledTablesDigest: context.enabledTablesDigest,
-        roleCompileMemo
-      }
-    );
-    if (!resolved.ok) {
-      compiledRoles.set(id, { error: resolved.reason });
+    throwIfPreviewAborted(aborted);
+    const { compiled, capabilities } = await compileRoleForPreview(id, context, roleCompileMemo, candidate);
+    if (!compiled.ok) {
+      compiledRoles.set(id, { error: compiled.reason });
       continue;
     }
-    compiledRoles.set(id, { capabilities: resolved.permissions.capabilities });
+    let limitExceeded = false;
+    const seenSources = new Set<string>();
+    for (const capability of capabilities ?? []) {
+      const sourceKey = constraintsSourceKey(capability.connectionId, capability.sourceName);
+      if (seenSources.has(sourceKey)) continue;
+      seenSources.add(sourceKey);
+      if (enforceFinalRowsLimits(capability, [])) {
+        limitExceeded = true;
+        break;
+      }
+    }
+    if (limitExceeded) {
+      compiledRoles.set(id, { error: "final_rows_limit_exceeded" });
+      continue;
+    }
+    compiledRoles.set(id, { capabilities });
   }
   return compiledRoles;
 }
@@ -897,7 +989,11 @@ function errorMentionsTable(error: string, table: { connection: string; name: st
  * preview, so the two can never diverge.
  */
 export async function previewSessionTables(
-  session: RowPolicyPreviewSession
+  session: RowPolicyPreviewSession,
+  options?: {
+    /** REQ-0172 Day-0 — cooperative abort probe (read-only phases only). */
+    aborted?: () => boolean;
+  }
 ): Promise<RowPolicyPreviewTableOutcome[]> {
   const { candidate, context, impact, window } = session;
 
@@ -931,31 +1027,30 @@ export async function previewSessionTables(
   // session's request-scoped memo, while personal constraints / denial /
   // disabled results stay an individual per-record resolution outcome. Nothing
   // crosses requests.
+  //
+  // REQ-0172 Day-0 — the per-Agent resolution is the LEAN final-rows projection
+  // (`resolvePreviewAgentFinalRows`): the very same algebra and failure reasons
+  // as the runtime's per-subject merge, but the phase retains ONLY each Agent's
+  // `finalRowsBySource` (with window-interned keys) instead of the whole
+  // EffectivePermissions graph (capabilities × tools, snapshot hash input,
+  // resolvedJson and per-Agent selector-trace copies) that the preview never
+  // reads. This is what keeps one legitimate wide-Role preview — and two
+  // overlapping ones — inside the control-plane process budget.
   const usersWithRoles = (candidate.users ?? []).map((user, index) => ({ user, index, roleIds: roleIdsOf(user) }));
-  const agentResolutions = new Map<number, RoleResolutionResult>();
+  const agentResolutions = new Map<number, PreviewAgentFinalRowsResolution>();
   const resolveAgentOnce = async (
     index: number,
     agent: AccessConfig["users"][number]
-  ): Promise<RoleResolutionResult> => {
+  ): Promise<PreviewAgentFinalRowsResolution> => {
     const cached = agentResolutions.get(index);
     if (cached) return cached;
-    const resolved = await previewSubjectPermissionsForCandidate(
-      candidate,
-      {
-        userId: agent.id,
-        name: agent.name,
-        enabled: agent.enabled,
-        role: agent.role,
-        roles: agent.roles,
-        constraints: agent.constraints
-      },
-      {
-        sourceMap: context.sourceMap,
-        enabledTables: context.enabledTables,
-        enabledTablesDigest: context.enabledTablesDigest,
-        roleCompileMemo: window.roleCompileMemo
-      }
-    );
+    const resolved = await resolvePreviewAgentFinalRows({
+      config: candidate,
+      user: agent,
+      context,
+      roleCompileMemo: window.roleCompileMemo,
+      internSourceKey: window.internFinalRowsKey
+    });
     agentResolutions.set(index, resolved);
     return resolved;
   };
@@ -964,6 +1059,7 @@ export async function previewSessionTables(
   const outcomes: RowPolicyPreviewTableOutcome[] = [];
 
   for (const table of impact.tables) {
+    throwIfPreviewAborted(options?.aborted);
     const entry: SourceMapEntry | undefined = lookupSourceMapEntry(sourceMapIndex, {
       connection: table.connectionId,
       schema: table.schema,
@@ -1072,6 +1168,7 @@ export async function previewSessionTables(
     const agentInputs: PreviewAgentInput[] = [];
     for (const { user: agent, index, roleIds: agentRoleIds } of usersWithRoles) {
       if (!agentRoleIds.some((id) => grantingRoleIds.has(id))) continue;
+      throwIfPreviewAborted(options?.aborted);
       const resolved = await resolveAgentOnce(index, agent);
       if (!resolved.ok) {
         tableOutcome.error = {
@@ -1084,7 +1181,7 @@ export async function previewSessionTables(
       }
       agentInputs.push({
         agentId: agent.id,
-        finalRowsBySource: resolved.permissions.finalRowsBySource
+        finalRowsBySource: resolved.finalRowsBySource
       });
     }
     if (tableOutcome.error) {
@@ -1134,10 +1231,11 @@ export async function previewRowPolicyDraft(
     role: request.removeRole ? undefined : request.role,
     removeRole: request.removeRole,
     baseConfig: currentConfig,
-    baseAccessVersion: baseline.version
+    baseAccessVersion: baseline.version,
+    ...(request.clientGone ? { aborted: request.clientGone } : {})
   });
 
-  const tables = await previewSessionTables(session);
+  const tables = await previewSessionTables(session, request.clientGone ? { aborted: request.clientGone } : undefined);
   const ok = tables.every((outcome) => previewOutcomeAcceptsConfirmation(outcome, request.removeRole === true));
 
   let confirmation: RowPolicyPreviewConfirmation | undefined = ok

@@ -14,9 +14,15 @@
  * run in parallel with a publish — spec §5.3 / D6).
  */
 import type { FastifyInstance } from "fastify";
+import { Readable } from "node:stream";
 import { ROLE_ID_RE, type YamlAccessConfig } from "./access-config.js";
 import { normalizeRoleForSave, validateRoleShape, type RowPolicySaveDiagnostics } from "./roles.js";
-import { previewRowPolicyDraft, type RowPolicyPreviewProofOptions } from "../proxy/row-policy-preview.js";
+import {
+  previewRowPolicyDraft,
+  RowPolicyPreviewAbortedError,
+  type RowPolicyPreviewOutcome,
+  type RowPolicyPreviewProofOptions
+} from "../proxy/row-policy-preview.js";
 import {
   PREVIEW_PROOF_OPERATIONS,
   proofActorFields,
@@ -59,6 +65,58 @@ export type RowPolicyAuthorityLookup = () => Promise<{
   raw: string;
   version: string;
 } | null>;
+
+/**
+ * REQ-0172 Day-0 — incremental payload assembly for the preview response.
+ *
+ * Yields the SAME JSON bytes the historical `return { ok: true, data: {...} }`
+ * produced (same `JSON.stringify` per part, same property order, same omission
+ * of `undefined` fields), but one table at a time, so a wide impact surface
+ * (thousands of tables × reachable Agents) never requires a single in-memory
+ * response string dwarfing the retained working set. Exported for the
+ * byte-equality regression test — the contract here is the byte stream.
+ */
+export async function* serializeRowPolicyPreviewSuccessBody(
+  outcome: RowPolicyPreviewOutcome,
+  rowPolicyDiagnostics?: RowPolicySaveDiagnostics,
+  clientGone?: () => boolean
+): AsyncGenerator<string> {
+  const headJson = JSON.stringify({
+    ok: true,
+    data: {
+      /** False when at least one table could not be previewed. */
+      ok: outcome.ok,
+      /** Digest of the in-memory candidate the preview was computed from. */
+      candidateDigest: outcome.candidateDigest,
+      /** The policy version the preview was based on; a changed baseline needs a fresh preview. */
+      basePolicyVersion: outcome.basePolicyVersion,
+      /**
+       * The save confirmation. Present ONLY when every affected table produced
+       * its final row constraints (spec §14.2.1). A failed table is reported
+       * as a diagnostic and never as material a save could accept.
+       */
+      confirmation: outcome.confirmation,
+      ...(rowPolicyDiagnostics ? { rowPolicyDiagnostics } : {})
+    }
+  });
+  // Strip the closing `}}` of {"ok":true,"data":{...}} so the tables array can
+  // be appended INSIDE `data`, then close array + data + envelope.
+  yield headJson.slice(0, -2);
+  yield ',"tables":[';
+  for (let index = 0; index < outcome.tables.length; index += 1) {
+    if (clientGone?.()) return;
+    const table = outcome.tables[index]!;
+    if (index > 0) yield ",";
+    yield JSON.stringify({
+      requested: table.requested,
+      tableKey: table.tableKey,
+      catalog: table.catalog,
+      preview: table.preview,
+      error: table.error
+    });
+  }
+  yield "]}}";
+}
 
 export function registerRowPolicyRoutes(app: FastifyInstance, readAuthority?: RowPolicyAuthorityLookup): void {
   // POST /api/admin/roles/preview-row-policy — final row constraints before saving.
@@ -180,34 +238,36 @@ export function registerRowPolicyRoutes(app: FastifyInstance, readAuthority?: Ro
       };
     }
 
-    const outcome = await previewRowPolicyDraft({
-      roleId, role, removeRole, tables, proof,
-      authorityBaseline: authority ? { config: parseAccessConfigText(authority.raw), version: authority.version } : undefined
+    // REQ-0172 Day-0 — the preview is read-only and the impact surface can be
+    // large (thousands of tables × hundreds of Agents). Two cooperating
+    // protections keep ONE legitimate editor preview inside the control-plane
+    // process budget:
+    // 1) a cooperative abort probe so a superseded / disconnected request stops
+    //    fanning out instead of finishing a result nobody will read;
+    let clientGone = false;
+    reply.raw.on("close", () => {
+      if (!reply.raw.writableEnded) clientGone = true;
     });
-    return {
-      ok: true,
-      data: {
-        /** False when at least one table could not be previewed. */
-        ok: outcome.ok,
-        /** Digest of the in-memory candidate the preview was computed from. */
-        candidateDigest: outcome.candidateDigest,
-        /** The policy version the preview was based on. */
-        basePolicyVersion: outcome.basePolicyVersion,
-        /**
-         * The save confirmation. Present ONLY when every affected table produced
-         * its final row constraints (spec §14.2.1). A failed table is reported
-         * as a diagnostic and never as material a save could accept.
-         */
-        confirmation: outcome.confirmation,
-        ...(rowPolicyDiagnostics ? { rowPolicyDiagnostics } : {}),
-        tables: outcome.tables.map((table) => ({
-          requested: table.requested,
-          tableKey: table.tableKey,
-          catalog: table.catalog,
-          preview: table.preview,
-          error: table.error
-        }))
-      }
-    };
+    let outcome: RowPolicyPreviewOutcome;
+    try {
+      outcome = await previewRowPolicyDraft({
+        roleId, role, removeRole, tables, proof,
+        authorityBaseline: authority ? { config: parseAccessConfigText(authority.raw), version: authority.version } : undefined,
+        clientGone: () => clientGone
+      });
+    } catch (error) {
+      // The requesting client is gone: nothing to deliver and nowhere to
+      // deliver it to. No write, no intent — just release the phase.
+      if (error instanceof RowPolicyPreviewAbortedError || clientGone) return reply;
+      throw error;
+    }
+    // 2) incremental payload assembly: the SAME JSON bytes as
+    //    `reply.send({...})` (same `JSON.stringify` per part, same property
+    //    order, same omission of undefined fields), serialized per table into a
+    //    backpressured stream instead of one giant in-memory string. Wide
+    //    surfaces (tables × reachable Agents) no longer require the response
+    //    buffer to dwarf the retained working set.
+    reply.type("application/json; charset=utf-8");
+    return reply.send(Readable.from(serializeRowPolicyPreviewSuccessBody(outcome, rowPolicyDiagnostics, () => clientGone), { objectMode: false }));
   });
 }

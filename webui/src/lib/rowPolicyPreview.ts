@@ -1,5 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef } from "react";
 import { apiPost } from "./apiClient";
 import type { TableGrant } from "./rolePermissionDraft";
 
@@ -118,15 +118,45 @@ export function useRowPolicyPreview(params: {
     () => tables.map((table) => ({ connection: table.connection, schema: table.schema, name: table.name })),
     [tables]
   );
+  const queryKey = useMemo(
+    () => ["row-policy-preview", roleId ?? "", operation ?? "", copySourceRoleId ?? "", previewRole ?? null, previewTables] as const,
+    [roleId, operation, copySourceRoleId, previewRole, previewTables]
+  );
+  // REQ-0172 Day-0 — a draft change invalidates the query key and starts a NEW
+  // candidate preview; the previous one is factually superseded (its
+  // confirmation can never be reused: the key binds the candidate). Cancel the
+  // stale in-flight query so the browser drops the HTTP request and the server
+  // can abandon the work mid-phase (see the route's client-gone probe) instead
+  // of finishing a result nobody will read. A query that is still actively
+  // observed elsewhere is left untouched, and the save path always consumes the
+  // CURRENT key's confirmation, so cancellation cannot bind stale evidence.
+  const queryClient = useQueryClient();
+  const previousKeyRef = useRef<typeof queryKey | null>(null);
+  useEffect(() => {
+    const previous = previousKeyRef.current;
+    previousKeyRef.current = queryKey;
+    if (previous === null || previous === queryKey) return;
+    const staleKey = previous;
+    // Defer past the commit so every observer of this hook (page + panel share
+    // one key) has moved to the new key before judging the old key abandoned.
+    const timer = setTimeout(() => {
+      void queryClient.cancelQueries({
+        queryKey: staleKey,
+        exact: true,
+        predicate: (query) => !query.isActive()
+      });
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [queryClient, queryKey]);
   return useQuery<RowPolicyPreviewResponse>({
-    queryKey: ["row-policy-preview", roleId ?? "", operation ?? "", copySourceRoleId ?? "", previewRole ?? null, previewTables],
-    queryFn: () =>
+    queryKey,
+    queryFn: ({ signal }) =>
       apiPost<RowPolicyPreviewResponse>("/api/admin/roles/preview-row-policy", {
         roleId,
         role: previewRole,
         tables: previewTables,
         ...(operation ? { operation, ...(copySourceRoleId ? { copySourceRoleId } : {}) } : {})
-      }),
+      }, { signal }),
     enabled: enabled && Boolean(roleId) && previewTables.length > 0
   });
 }

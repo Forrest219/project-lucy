@@ -3259,6 +3259,7 @@ export async function previewSubjectPermissionsForCandidate(
   } = {}
 ): Promise<RoleResolutionResult> {
   const policy = aclPolicy(candidate);
+  previewFullSubjectMergeCount += 1;
   const previewUser = {
     id: subject.userId,
     name: subject.name ?? subject.userId,
@@ -3284,6 +3285,195 @@ export async function previewSubjectPermissionsForCandidate(
       roleCompileMemo: options.roleCompileMemo
     }
   );
+}
+
+/**
+ * REQ-0172 Day-0 — preview-phase allocation evidence counters (test seam).
+ *
+ * `previewFullSubjectMergeCount`: full runtime subject merges triggered through
+ * `previewSubjectPermissionsForCandidate` (capabilities materialization +
+ * snapshot hash + resolvedJson + per-Agent diagnostic steps). The row-policy
+ * preview must NOT consume this path any more (its per-Agent product is final
+ * rows only); other Admin surfaces still may.
+ *
+ * `previewFinalRowsOnlyResolutionCount`: lean per-Agent final-rows resolutions
+ * performed by `resolvePreviewAgentFinalRows`.
+ */
+let previewFullSubjectMergeCount = 0;
+let previewFinalRowsOnlyResolutionCount = 0;
+
+export function previewFullSubjectMergeCountForTests(): number {
+  return previewFullSubjectMergeCount;
+}
+
+export function previewFinalRowsOnlyResolutionCountForTests(): number {
+  return previewFinalRowsOnlyResolutionCount;
+}
+
+/**
+ * REQ-0172 Day-0 — the row-policy preview's LEAN per-Agent resolution.
+ *
+ * The preview needs, per affected Agent, exactly two observables: the failure
+ * reason (fail-closed) and `finalRowsBySource`. The historical implementation
+ * ran the FULL runtime subject merge per Agent (`resolveEffectivePermissions`
+ * via `previewSubjectPermissionsForCandidate`): it materializes Tool×Source
+ * capability tuples, computes the `makePermissions` snapshot hash (a stable-JSON
+ * serialization of the whole capability array + resolvedJson, hashed), builds
+ * `resolvedJson` / `rolesJson` / per-Agent copies of every Role's selector
+ * traces, clones the candidate's users array per call and re-scans it — then the
+ * preview session RETAINED that whole tree per Agent until the phase ended.
+ * At Day-0 scale (≈2,800 sources × ≈500 cohort Agents) this retention alone
+ * pushed the control-plane process past the supervised RSS replacement
+ * threshold; two legitimate overlapping editor previews doubled it.
+ *
+ * This function runs the IDENTICAL permission algebra through the IDENTICAL
+ * helpers, in the IDENTICAL branch order, as `resolveEffectivePermissions`:
+ *   enabled → source-map compile error → role-set shape → legacy / role loop
+ *   (same memoized `compileRoleFromArguments`) → capability build + dedupe →
+ *   personal constraints compile → per-source final rows + limit enforcement.
+ * Only the final product is returned; every intermediate (capabilities, refs,
+ * diagnostics) becomes collectable garbage instead of session-retained
+ * structure. Nothing crosses requests; the caller-owned role-compile memo and
+ * key interner are phase-scoped.
+ */
+export type PreviewAgentFinalRowsResolution =
+  | { ok: true; finalRowsBySource: Record<string, RowGrant> | undefined }
+  | { ok: false; reason: string };
+
+export async function resolvePreviewAgentFinalRows(input: {
+  /** The candidate configuration the preview runs on. */
+  config: AccessConfig;
+  /**
+   * The Agent's record in `config.users` — the same record
+   * `resolveEffectivePermissions` would select for this subject.
+   */
+  user: AccessConfig["users"][number];
+  context: AdminPermissionContext;
+  roleCompileMemo?: RoleCompileMemo;
+  /** Phase-scoped key interner (see compileFinalRowsBySource). */
+  internSourceKey?: (key: string) => string;
+}): Promise<PreviewAgentFinalRowsResolution> {
+  previewFinalRowsOnlyResolutionCount += 1;
+  const { config, user, context } = input;
+  const selected = buildAgentMeta(user);
+  if (!selected.enabled) return { ok: false, reason: "agent_disabled" };
+  const state = context.sourceMap;
+  if (state.compileError) {
+    return { ok: false, reason: `source_map_compile_failed:${state.compileError}` };
+  }
+  const roleSet = selected.roleSet;
+  if (!roleSet.ok) return { ok: false, reason: roleSet.reason };
+  if (roleSet.roleIds.length === 0) {
+    if (selected.hasConstraints) {
+      // Spec 100: constraints require DataPlane capability sources from Role Set.
+      return { ok: false, reason: "constraints_source_not_in_capability" };
+    }
+    // Legacy single-`allow` Agents carry no role-based FinalRows — the runtime
+    // merge returns permissions WITHOUT `finalRowsBySource`; mirror exactly
+    // that absence (the preview fails closed per table through
+    // `row_policy_no_applicable_grant`, unchanged).
+    return { ok: true, finalRowsBySource: undefined };
+  }
+
+  const roleCompileArgs: RoleCompileArgumentSet = {
+    policy: aclPolicy(config),
+    state,
+    enabledTables: context.enabledTables,
+    templates: rowPolicyTemplateCatalogOf(config),
+    defaults: config.defaults,
+    enabledTablesDigest: context.enabledTablesDigest
+  };
+  const compiledRoles: CompiledRole[] = [];
+  for (let ordinal = 0; ordinal < roleSet.roleIds.length; ordinal += 1) {
+    await touchCompileRoleSlice();
+    const roleId = roleSet.roleIds[ordinal];
+    const compiled = await compileRoleFromArguments(
+      roleCompileArgs,
+      roleId,
+      config.roles?.[roleId],
+      undefined,
+      ordinal,
+      input.roleCompileMemo
+    );
+    if (!compiled.ok) return { ok: false, reason: compiled.reason };
+    compiledRoles.push(compiled.role);
+  }
+  await touchCompileRoleSlice();
+  const capabilities = dedupeCapabilities(
+    compiledRoles.flatMap((role) => buildCapabilities(role.dataPlaneTools, role.sources, role.sourceGrants))
+  );
+  await touchCompileRoleSlice();
+  const capabilityRefs = capabilities.map((capability) => ({
+    connectionId: capability.connectionId,
+    sourceName: capability.sourceName,
+    schema: capability.schema,
+    physicalTable: capability.physicalTable,
+    rowGrant: capability.rowGrant
+  }));
+  let constraintsMap: Map<string, ResolvedRowPolicyPredicate[]> | undefined;
+  if (selected.hasConstraints) {
+    const compiledConstraints = await compileAgentConstraints(selected.constraints, capabilityRefs);
+    if (!compiledConstraints.ok) return { ok: false, reason: compiledConstraints.reason };
+    constraintsMap = compiledConstraints.constraints.bySource;
+  }
+  const compiledFinalRows = compileFinalRowsBySource(capabilityRefs, constraintsMap, input.internSourceKey);
+  if (!compiledFinalRows.ok) return { ok: false, reason: compiledFinalRows.reason };
+  return { ok: true, finalRowsBySource: compiledFinalRows.finalRowsBySource };
+}
+
+/**
+ * REQ-0172 Day-0 — one candidate Role compiled for the PREVIEW impact surface.
+ *
+ * The preview previously compiled each candidate Role through a full synthetic
+ * SUBJECT merge (it built a synthetic user holding that Role and ran the whole
+ * per-subject pipeline, diagnostics and snapshot hash included) only to read
+ * `permissions.capabilities` off the result. This is the same compile through
+ * the runtime's own `compileRoleCached` (same memo, same invocation counting),
+ * returning the Role's capabilities directly — no synthetic subject, no
+ * diagnostic fan-out, and NEVER bound to an ambient write candidate (same as
+ * the historical preview path, which did not forward a candidate operation).
+ */
+export interface PreviewRoleCompilation {
+  compiled: CompiledRoleResult;
+  /** The Role's own capabilities (tool × source × rowGrant) when it compiled. */
+  capabilities?: EffectiveCapability[];
+}
+
+export async function compileRoleForPreview(
+  roleId: string,
+  context: AdminPermissionContext,
+  roleCompileMemo?: RoleCompileMemo,
+  /**
+   * The configuration the role definition is read from. Defaults to the
+   * context's config; preview sessions pass their CANDIDATE (draft overlaid on
+   * the baseline), exactly like the historical synthetic-subject path read the
+   * role from its candidate config.
+   */
+  config: AccessConfig = context.config
+): Promise<PreviewRoleCompilation> {
+  const compiled = await compileRoleCached(
+    roleId,
+    config.roles?.[roleId],
+    aclPolicy(config),
+    context.sourceMap,
+    context.enabledTables,
+    undefined,
+    0,
+    rowPolicyTemplateCatalogOf(config),
+    {
+      defaults: config.defaults,
+      enabledTablesDigest: context.enabledTablesDigest,
+      memo: roleCompileMemo
+    }
+  );
+  if (!compiled.ok) return { compiled };
+  return {
+    compiled,
+    // The same build + dedupe + canonical sort `resolveEffectivePermissions`
+    // produces for `permissions.capabilities`, so alias attribution and any
+    // first-registration rule downstream see the identical sequence.
+    capabilities: dedupeCapabilities(buildCapabilities(compiled.role.dataPlaneTools, compiled.role.sources, compiled.role.sourceGrants))
+  };
 }
 
 /**
