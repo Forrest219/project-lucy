@@ -110,3 +110,19 @@ export function auditActorFields(actor: TrustedActor | undefined): {
     sessionId: resolved.sessionId
   };
 }
+
+/**
+ * REQ-0171 T09 R3 — the durable idempotency actor key for WAL operations.
+ *
+ * The key is derived ONLY from the server-verified `TrustedActor`, never from
+ * the request body, and is stable across sessions and request ids:
+ * an authenticated admin maps to `accountUid` (the identity that survives
+ * admin-id/display changes); open mode maps to the explicit deployment-local
+ * identity. An authenticated admin without an account uid (legacy row) falls
+ * back to the server-side admin id — still never client-supplied.
+ */
+export function stableWalOperationActorKey(actor: TrustedActor): string {
+  if (actor.accountUid) return `account:${actor.accountUid}`;
+  if (actor.authMode === "open") return `open:${OPEN_MODE_ACTOR_ID}`;
+  return `admin:${actor.actorId}`;
+}

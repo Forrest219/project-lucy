@@ -190,6 +190,7 @@ import { registerAuthorizationSummaryRoutes } from "./admin/routes/authorization
 // Lucy v0.25 / L25-08 — 访问关系图（P1-3）。
 import { registerAccessMapRoutes } from "./admin/routes/access-map.js";
 import { beginGovernanceListRead, endGovernanceListRead, noteGovernanceReadServed, registerAccessWriteStatusRoutes } from "./admin/access-write-status.js";
+import type { WalOperationReceiptLookup } from "./access-store/wal-receipt-status.js";
 import { registerCausalDiagnosticsRoutes } from "./admin/causal-diagnostics-routes.js";
 // Lucy v0.25 / L25-10 — Hive 直连的配置面（P1-4，仅编译侧）。
 import { registerHiveConnectionRoutes } from "./admin/routes/hive.js";
@@ -1020,6 +1021,12 @@ const SPLIT_GOVERNANCE_READ = /^\/api\/admin\/(roles|agents)(?:\/[A-Za-z0-9_-]+)
 export function buildServer(options: {
   splitReadOnlyTest?: boolean;
   controlAdmissionPaused?: () => Promise<boolean>;
+  /**
+   * REQ-0171 T09 — caller-validated authoritative WAL receipt lookup for this
+   * app instance only. Pure pass-through: no enablement logic and no startup
+   * wiring here; the split-plane starter opens and closes the actual source.
+   */
+  accessWriteStatusWalLookup?: WalOperationReceiptLookup | null;
 } = {}) {
   assertStartupPolicy(); // invalid mode, Chart-mode override or insecure customer cookie refuses to start
   const app = Fastify({ logger: true });
@@ -4181,8 +4188,9 @@ export function buildServer(options: {
   registerAuthorizationSummaryRoutes(app);
   // Lucy v0.25 / L25-08 — 访问关系图（只读）。
   registerAccessMapRoutes(app);
-  // P1-59 RACS — read-only save outcome by client operationId.
-  registerAccessWriteStatusRoutes(app);
+  // P1-59 RACS — read-only save outcome by client operationId; REQ-0171 T09
+  // injects the caller-validated WAL receipt authority for this app only.
+  registerAccessWriteStatusRoutes(app, options.accessWriteStatusWalLookup ?? null);
   // REQ-0141 SC-06 — persistent causal diagnostic ring (admin-only).
   registerCausalDiagnosticsRoutes(app);
   // Lucy v0.25 / L25-10 — Hive 连接配置面（凭据只存引用；本轮不含 JDBC 执行）。
