@@ -554,6 +554,26 @@
       "reason": null
     },
     {
+      "path": "scripts/e2e/__tests__/req0171-controlled-load-scheduler.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none",
+      "command": "node --test scripts/e2e/__tests__/req0171-controlled-load-scheduler.test.mjs",
+      "gate": "k8s-static",
+      "gateCommand": "npm run test:e2e-harness",
+      "reason": null
+    },
+    {
+      "path": "scripts/e2e/__tests__/req0171-enterprise-schedule.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none",
+      "command": "node --test scripts/e2e/__tests__/req0171-enterprise-schedule.test.mjs",
+      "gate": "k8s-static",
+      "gateCommand": "npm run test:e2e-harness",
+      "reason": null
+    },
+    {
       "path": "scripts/e2e/__tests__/row-policy-pack.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
