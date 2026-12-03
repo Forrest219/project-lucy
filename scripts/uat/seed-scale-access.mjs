@@ -190,11 +190,10 @@ function tokenHash(agentId, label) {
     .digest("hex");
 }
 
-function genAgentYaml(n) {
+function genAgentYaml(n, roleIds) {
   const id = String(n).padStart(3, "0");
   const agentId = `uat_agent_${id}`;
-  const roleN = ((n - 1) % (TARGET_ROLES - 3)) + 1; // 分布在 197 个 UAT 角色上
-  const roleId = `uat_role_${String(roleN).padStart(3, "0")}`;
+  const roleId = roleIds[(n - 1) % roleIds.length]; // 仅在本次实际生成的角色上轮转
   const lines = [];
   lines.push(`  - id: ${agentId}`);
   lines.push(`    name: UAT Agent ${id}`);
@@ -288,9 +287,20 @@ function main() {
       throw new Error("基座数量已超过目标，拒绝生成");
     }
 
+    const generatedRoleIds = Array.from(
+      { length: needRoles },
+      (_, i) => `uat_role_${String(i + 1).padStart(3, "0")}`,
+    );
+    if (needAgents > 0 && generatedRoleIds.length === 0) {
+      throw new Error(
+        `夹具错误：需新增 ${needAgents} 个 Agent，但本次不生成任何 uat_role_* ` +
+        "（基座角色数已等于 UAT_TARGET_ROLES）；请增大 UAT_TARGET_ROLES 再重跑",
+      );
+    }
+
     const stripped = stripGenerated(original).replace(/\s+$/, "");
     const roleBlock = Array.from({ length: needRoles }, (_, i) => genRoleYaml(i + 1)).join("\n");
-    const userBlock = Array.from({ length: needAgents }, (_, i) => genAgentYaml(i + 1)).join("\n");
+    const userBlock = Array.from({ length: needAgents }, (_, i) => genAgentYaml(i + 1, generatedRoleIds)).join("\n");
 
     // 插入位置：新角色加在 roles: 块内第一个 demo 角色之前无必要，直接追加在 defaults: 之前的 users 段尾部
     let out = topUpBaseTokens(stripped);
@@ -314,7 +324,10 @@ function main() {
     'const y=require("/app/node_modules/yaml"),fs=require("fs");',
     `const c=y.parse(fs.readFileSync("${ACCESS_YAML}","utf8"));`,
     'const us=c.users||[];const tk=u=>(u.tokens||[]).length;',
+    "const rk=new Set(Object.keys(c.roles||{}));",
+    "const dang=us.filter(u=>/^uat_agent_/.test(u.id||\"\")&&!rk.has(u.role)).length;",
     "console.log(JSON.stringify({roles:Object.keys(c.roles||{}).length,agents:us.length,",
+    "dangling:dang,",
     "minTokens:us.length?Math.min.apply(null,us.map(tk)):0,",
     "totalTokens:us.reduce((s,u)=>s+tk(u),0)}));",
   ].join("");
@@ -331,8 +344,9 @@ function main() {
   const r2 = JSON.parse(
     execFileSync("docker", ["exec", LUCY, "node", "-e", verifyJs2], { stdio: ["pipe", "pipe", "pipe"] }).toString(),
   );
-  console.log(`[seed-access] 复核：角色 ${r.roles}／Agent ${r.agents}／足凭据 Agent ${r2.full}／总凭据 ${r2.total}`);
+  console.log(`[seed-access] 复核：角色 ${r.roles}／Agent ${r.agents}／悬空角色引用 ${r.dangling}／足凭据 Agent ${r2.full}／总凭据 ${r2.total}`);
   const ok = r.roles >= TARGET_ROLES && r.agents >= TARGET_AGENTS &&
+    r.dangling === 0 &&
     r2.full >= TARGET_AGENTS && r2.total >= TARGET_AGENTS * TOKENS_PER_AGENT;
   console.log(ok ? "[seed-access] 完成，基线达标" : "[seed-access] 复核未达标，请检查");
   process.exit(ok ? 0 : 1);
