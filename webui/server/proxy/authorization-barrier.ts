@@ -812,6 +812,7 @@ export function parseNarrowingGuardFromSummary(summary: unknown): NarrowingGuard
     typeof guard.versionRef !== "string" || typeof guard.policyRef !== "string" ||
     !isGuardEffect(guard.effect) || !Array.isArray(guard.affected) ||
     !guard.affected.every(isStoredAuthorizationRef) ||
+    !isOptionalStringArray(guard.catalogSourceKeys) ||
     !isOptionalStringArray(guard.tokenHashes) ||
     !isOptionalStringArray(guard.revokedSubjects) ||
     !isOptionalStringArray(guard.unverifiedSubjects) ||

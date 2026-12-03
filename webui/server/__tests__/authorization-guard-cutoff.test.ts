@@ -3,8 +3,8 @@ import type { ClientRequest, ServerResponse } from "node:http";
 import { setImmediate as immediate } from "node:timers/promises";
 import { describe, expect, it, vi } from "vitest";
 import {
-  awaitAffectedOldStreamsDrained, beginAuthorizationAdmission, beginGuardedRequest,
-  currentAuthorizationSequence, fenceCommittedGuard
+  AWL_GUARD_SUMMARY_KEY, awaitAffectedOldStreamsDrained, beginAuthorizationAdmission, beginGuardedRequest,
+  currentAuthorizationSequence, fenceCommittedGuard, parseNarrowingGuardFromSummary
 } from "../proxy/authorization-barrier.js";
 import { GUARD_SCHEMA_VERSION, type NarrowingGuard } from "../runtime/authorization-write-liveness.js";
 
@@ -34,6 +34,37 @@ function requestFor(userId: string, response: ReturnType<typeof downstream>) {
 }
 
 describe("REQ-0171 downstream authorization cutoff", () => {
+  it("fences the exact catalog source for all subjects and leaves other confirmed sources open", async () => {
+    const changedSource = "warehouse-a|fin|orders|fin.orders";
+    const catalogGuard: NarrowingGuard = {
+      ...guard, operationId: "catalog-fixture", effect: "unverified", revokedSubjects: [], catalogSourceKeys: [changedSource]
+    };
+    const marker = { [AWL_GUARD_SUMMARY_KEY]: catalogGuard };
+    expect(parseNarrowingGuardFromSummary(marker)).toEqual(catalogGuard);
+    expect(parseNarrowingGuardFromSummary({
+      [AWL_GUARD_SUMMARY_KEY]: { ...catalogGuard, catalogSourceKeys: [null] }
+    })).toBeNull();
+
+    const affected = downstream();
+    const unrelated = downstream();
+    const unresolved = downstream();
+    const attach = (subjectId: string, response: ReturnType<typeof downstream>, sourceKey: string) =>
+      requestFor(subjectId, response).setAuthorizationRef({ subjectId, tool: "lucy_query", sourceKey, rowGrantRef: "all" });
+    attach("affected-agent", affected, changedSource);
+    attach("unrelated-agent", unrelated, "warehouse-b|fin|orders|fin.orders");
+    requestFor("unresolved-agent", unresolved);
+
+    try {
+      await expect(awaitAffectedOldStreamsDrained(catalogGuard)).resolves.toBe(true);
+      expect(affected.destroyed).toBe(true);
+      expect(unresolved.destroyed).toBe(true);
+      expect(unrelated.destroyed).toBe(false);
+      expect(unrelated.write("legitimate data")).toBe(true);
+    } finally {
+      for (const response of [affected, unrelated, unresolved]) response.emit("close");
+    }
+  });
+
   it("fences an identity resolving across committed guard release without denying other subjects", () => {
     const affectedStamp = beginAuthorizationAdmission();
     const unrelatedStamp = beginAuthorizationAdmission();

@@ -388,6 +388,8 @@ export type NarrowingGuard = {
   policyRef: string;
   effect: "revoke" | "unverified";
   affected: AuthorizationRef[];
+  /** Canonical sources whose catalog is changing for every subject. */
+  catalogSourceKeys?: string[];
   tokenHashes?: string[];
   revokedSubjects?: string[];
   unverifiedSubjects?: string[];
@@ -412,10 +414,11 @@ export function releaseNarrowingGuard(operationId: string, writerGeneration: num
 }
 
 export function guardMatches(guard: NarrowingGuard, ref: AuthorizationRef): boolean {
-  return guard.affected.some((item) => item.subjectId === ref.subjectId
-    && item.tool === ref.tool
-    && item.sourceKey === ref.sourceKey
-    && item.rowGrantRef === ref.rowGrantRef);
+  return guard.catalogSourceKeys?.includes(ref.sourceKey) === true ||
+    guard.affected.some((item) => item.subjectId === ref.subjectId
+      && item.tool === ref.tool
+      && item.sourceKey === ref.sourceKey
+      && item.rowGrantRef === ref.rowGrantRef);
 }
 
 export function admissionAgainstGuard(
@@ -423,6 +426,14 @@ export function admissionAgainstGuard(
 ): "allow" | "revoke" | "unverified" {
   if (guard.tokenHashes?.includes(tokenHash) || guard.revokedSubjects?.includes(subjectId)) return "revoke";
   let unverified = Boolean(guard.allUnverified || guard.unverifiedSubjects?.includes(subjectId));
+  const catalogSourceKeys = guard.catalogSourceKeys;
+  if (catalogSourceKeys?.length) {
+    if (refs.some((ref) => catalogSourceKeys.includes(ref.sourceKey))) {
+      if (guard.effect === "revoke") return "revoke";
+      unverified = true;
+    }
+    if (refs.length === 0 || refs.some((ref) => ref.sourceKey === "*")) unverified = true;
+  }
   for (const affected of guard.affected) {
     if (affected.subjectId !== subjectId) continue;
     if (refs.length === 0) unverified = true;
