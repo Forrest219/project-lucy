@@ -188,7 +188,8 @@ import {
   type BudgetAutoEscapeRound,
 } from "./question-experience.js";
 import { bindQuestionBudgetSettlement } from "./question-budget-lifecycle.js";
-import { applyLucyCallGuard, countWithoutSourceBeforeAcl, loadAmbiguityCatalogFromDir, loadPublishedAmbiguityCatalog, queryGuardrailsEnabled } from "./query-guardrails.js";
+import { applyLucyCallGuard, buildVisibleSourceGrant, countWithoutSourceBeforeAcl, loadAmbiguityCatalogFromDir, queryGuardrailsEnabled } from "./query-guardrails.js";
+import { resolveAmbiguityCatalogForGuard, type GuardCatalogOutcome } from "./ambiguity-catalog-share.js";
 import {
   lookupReportTemplate,
   resolveCertifiedRoute,
@@ -5359,7 +5360,16 @@ async function handlePostTraced(
     argsSummary = { ...(argsSummary ?? {}), budgetSettlement: { ...previous, ...facts } };
   };
 
-  const revalidateSemanticRead = async (): Promise<{ code: string; message: string } | null> => {
+  /**
+   * REQ-0173 T01 — 发布后/语义恢复等待后的严格重验链：从原始参数按当前事实
+   * 重跑授权（aclCheck → forcedFilters → 当前 effectivePermissions 快照的规范
+   * 化授权视图）与目录护栏。`strictOnly` 关闭任何跨请求共享（单级陈旧回收的
+   * 降级出口），否则在发布证明＋内容围栏俱验时可并入同代在途构建（不命中已
+   * 完成缓存）；证明缺失／未知／未托管一律严格当前读取。
+   */
+  const runSemanticReadRevalidation = async (options: {
+    strictOnly?: boolean;
+  } = {}): Promise<{ code: string; message: string } | null> => {
     if (readWait.signal.aborted || ["DRAINING", "STOPPING", "STOPPED"].includes(getProcessLifecyclePhase())) {
       return { code: SERVICE_DRAINING, message: SERVICE_DRAINING_MESSAGE };
     }
@@ -5372,23 +5382,40 @@ async function handlePostTraced(
     let next = toolName === "lucy_query" ? applyLucyQueryForcedFilters(original, current.forcedFilters) : original;
     if (queryGuardrailsEnabled() && (toolName === "lucy_query" || toolName === "lucy_read_source")) {
       const resolved = await effectivePermissions(identity);
-      const readable = new Set<string>();
-      if (resolved.ok) {
-        if (resolved.permissions.tables.includes("*")) readable.add("*");
-        for (const source of resolved.permissions.sources) {
-          if (source.sourceName) readable.add(source.sourceName);
-          if (source.table) readable.add(source.table);
-          if (source.connectionId && source.sourceName) readable.add(`${source.connectionId}.${source.sourceName}`);
-        }
-      }
+      // REQ-0173 T01：恢复重验使用当前授权的规范化视图；目录事实按规范
+      // （连接＋Schema＋逻辑来源）键索引，同名不再跨连接或 Schema 扩展可见性。
+      const visibleGrant = resolved.ok ? buildVisibleSourceGrant(resolved.permissions) : null;
       // P1-70: the observed writer changed this directory. The ordinary 60s
-      // published-catalog cache cannot prove the post-wait semantic generation.
-      // Bypass it only here; other requests retain their existing cache policy.
+      // published-catalog cache cannot prove the post-wait semantic generation,
+      // so the legacy TTL cache never participates in this path (and no longer
+      // participates in the ordinary entry either — REQ-0173 T01).
       const contentPaths = await loadContentPaths();
       const projectRoot = await resolveProjectRoot();
-      const catalog = await loadAmbiguityCatalogFromDir(path.resolve(projectRoot, contentPaths.semanticLayer));
-      const guard = applyLucyCallGuard({ toolName, args: next,
-        readableSourceNames: resolved.ok ? readable : null, catalog });
+      const semanticLayerDir = path.resolve(projectRoot, contentPaths.semanticLayer);
+      const resolution: GuardCatalogOutcome = options.strictOnly
+        ? {
+            catalog: await loadAmbiguityCatalogFromDir(semanticLayerDir),
+            provenance: "strict",
+            expectation: null,
+            confirmCurrent: async () => true
+          }
+        : await resolveAmbiguityCatalogForGuard({
+            scope: "afterRecovery",
+            projectRoot,
+            contentPaths,
+            semanticLayerDir,
+            signal: readWait.signal,
+            deadlineMs: readWait.budgetDeadlineMonoMs,
+            now: questionBudget.monoNow
+          });
+      if ("cancelled" in resolution) {
+        return { code: "semantic_recovery_required", message: "本次等待已结束，请在维护完成后重试原问题。" };
+      }
+      const sharedCatalogCurrent = resolution.provenance !== "shared" || await resolution.confirmCurrent();
+      if (barrier && !barrier.isCurrent()) throw new AuthorizationRevokedError();
+      // A superseded catalog may not contribute a repair hint, alias or forwarded request.
+      if (!sharedCatalogCurrent) return runSemanticReadRevalidation({ strictOnly: true });
+      const guard = applyLucyCallGuard({ toolName, args: next, visibleGrant, catalog: resolution.catalog });
       if (guard.action === "stop") return { code: guard.reason, message: guard.repair };
       next = guard.args;
     }
@@ -5411,6 +5438,9 @@ async function handlePostTraced(
     );
     return null;
   };
+
+  const revalidateSemanticRead = async (): Promise<{ code: string; message: string } | null> =>
+    runSemanticReadRevalidation();
 
   try {
     const parsed = JSON.parse(body.toString()) as Record<string, unknown>;
@@ -8369,24 +8399,119 @@ async function buildDenialRepairPayload(
     && toolArgs
     && typeof toolArgs === "object"
   ) {
+    // REQ-0173 T01：普通入口逐请求以当前 IPC 建立的数据面快照裁决授权；目录
+    // 事实仅在「发布证明＋内容围栏」俱验时并入同代共享构建（有界 singleflight，
+    // digest 核实的字节），证明缺失／未知／未托管一律严格当前读取——进程 TTL、
+    // mtime、watcher 均不能作为权威，不为普通问数新增控制面依赖。
+    const barrierOnEntry = currentBarrierHandle();
+    if (barrierOnEntry && !barrierOnEntry.isCurrent()) throw new AuthorizationRevokedError();
     const resolvedPermissions = await effectivePermissions(identity).catch(() => null);
-    const readable = new Set<string>();
-    if (resolvedPermissions?.ok) {
-      if (resolvedPermissions.permissions.tables.includes("*")) readable.add("*");
-      for (const source of resolvedPermissions.permissions.sources) {
-        if (source.sourceName) readable.add(source.sourceName);
-        if (source.table) readable.add(source.table);
-        if (source.connectionId && source.sourceName) readable.add(`${source.connectionId}.${source.sourceName}`);
-      }
+    // REQ-0173 T01：普通入口同样逐请求以当前规范化授权过滤修复提示与别名目标。
+    const visibleGrant = resolvedPermissions?.ok ? buildVisibleSourceGrant(resolvedPermissions.permissions) : null;
+    const projectRoot = await resolveProjectRoot();
+    const contentPaths = await loadContentPaths();
+    const semanticLayerDir = path.resolve(projectRoot, contentPaths.semanticLayer);
+    const resolution: GuardCatalogOutcome = await resolveAmbiguityCatalogForGuard({
+      scope: "ordinary",
+      projectRoot,
+      contentPaths,
+      semanticLayerDir,
+      signal: readWait.signal,
+      deadlineMs: readWait.budgetDeadlineMonoMs,
+      now: questionBudget.monoNow
+    });
+    if ("cancelled" in resolution) {
+      // 合并等待已按原请求截止／取消结束：沿用既有「等待已结束」反馈。
+      const responseBody = jsonRpcToolResult(requestId, JSON.stringify({
+        code: "semantic_recovery_required",
+        message: "本次等待已结束，请在维护完成后重试原问题。"
+      }), { isError: true });
+      res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+      res.end(responseBody);
+      recordRequestAudit({
+        ts: new Date().toISOString(),
+        userId: identity.userId,
+        client: identity.client,
+        tool: toolName,
+        tables: queryTables.length > 0 ? queryTables : undefined,
+        argsSummary,
+        ...queryMeta,
+        outcome: "error",
+        decisionReason: "semantic_recovery_required",
+        errorDetail: "本次等待已结束，请在维护完成后重试原问题。",
+        durationMs: Date.now() - start,
+        responseBytes: Buffer.byteLength(responseBody),
+        requestId,
+        ...requestMeta,
+        ...(await auditMeta(identity, "semantic_recovery_required")),
+      });
+      recordMcpTraceForTool({
+        traceId,
+        identity,
+        toolName,
+        status: "error",
+        startedAt: new Date(start).toISOString(),
+        turnId: requestMeta.lucyTurnId ?? null,
+        sessionId: requestMeta.lucySessionId ?? null,
+        requestId,
+        argsSummary,
+        allowed: false,
+        reason: "semantic_recovery_required",
+        policySource: "other"
+      });
+      return;
     }
-    const catalog = await loadPublishedAmbiguityCatalog();
     const guard = applyLucyCallGuard({
       toolName,
       args: toolArgs,
-      readableSourceNames: resolvedPermissions?.ok ? readable : null,
-      catalog
+      visibleGrant,
+      catalog: resolution.catalog
     });
-    if (guard.action === "stop") {
+    const sharedCatalogCurrent = resolution.provenance !== "shared" || await resolution.confirmCurrent();
+    const barrierOnDecision = currentBarrierHandle();
+    if (barrierOnDecision && !barrierOnDecision.isCurrent()) throw new AuthorizationRevokedError();
+    // Discard decisions from a superseded catalog before forwarding or returning a repair hint.
+    if (!sharedCatalogCurrent) {
+      const block = await runSemanticReadRevalidation({ strictOnly: true });
+      if (block) {
+        const responseBody = jsonRpcToolResult(requestId, JSON.stringify({ code: block.code, message: block.message }), { isError: true });
+        res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+        res.end(responseBody);
+        recordRequestAudit({
+          ts: new Date().toISOString(),
+          userId: identity.userId,
+          client: identity.client,
+          tool: toolName,
+          tables: queryTables.length > 0 ? queryTables : undefined,
+          argsSummary,
+          ...queryMeta,
+          outcome: "error",
+          decisionReason: block.code,
+          errorDetail: block.message,
+          durationMs: Date.now() - start,
+          responseBytes: Buffer.byteLength(responseBody),
+          requestId,
+          ...requestMeta,
+          ...(await auditMeta(identity, block.code)),
+        });
+        recordMcpTraceForTool({
+          traceId,
+          identity,
+          toolName,
+          status: "error",
+          startedAt: new Date(start).toISOString(),
+          turnId: requestMeta.lucyTurnId ?? null,
+          sessionId: requestMeta.lucySessionId ?? null,
+          requestId,
+          argsSummary,
+          allowed: false,
+          reason: block.code,
+          policySource: "other"
+        });
+        return;
+      }
+      // 重验成功已改写 toolArgs/params/argsSummary（含目录护栏复判）；继续既有流程。
+    } else if (guard.action === "stop") {
       const responseBody = jsonRpcToolResult(requestId, JSON.stringify({
         reason: guard.reason,
         repair: guard.repair,
@@ -8427,12 +8552,13 @@ async function buildDenialRepairPayload(
         policySource: "other"
       });
       return;
+    } else {
+      toolArgs = guard.args;
+      argsSummary = preserveBudgetAuditArgs(
+        argsSummary,
+        summarizeArgsForAudit(toolName, guard.args)
+      );
     }
-    toolArgs = guard.args;
-    argsSummary = preserveBudgetAuditArgs(
-      argsSummary,
-      summarizeArgsForAudit(toolName, guard.args)
-    );
   }
 
   // L25-11 §7.2 / D3 — an unresolved semantic write closes the affected Lucy
