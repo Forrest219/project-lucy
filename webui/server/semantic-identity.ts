@@ -43,13 +43,24 @@
  *
  * Every unresolved or ambiguous situation is a hard error. This module never
  * picks a default connection, a default schema or a "most likely" candidate.
+ *
+ * ── Per-phase read deduplication (REQ-0173 SC-02) ──────────────────────────
+ * ONE operation phase (one impact build, one closure resolution, one
+ * lock-held check) shares one `SemanticPhaseReadContext`: the content root is
+ * resolved exactly once and every canonical YAML path is read and parsed at
+ * most once — including the absent and broken outcomes, with their
+ * diagnostics. Each NEW phase creates a fresh context. Nothing is cached
+ * globally and there is no TTL, so a file changed, removed or broken after a
+ * phase is always re-observed by the next one. Callers that pass no context
+ * get a fresh one per call and observe exactly the previous standalone
+ * behavior.
  */
 
 import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { parseDocument } from "yaml";
 import { ENABLED_TABLE_NAME_RE } from "../src/lib/enabled-table-identity.js";
-import { resolveContentPaths } from "./paths";
+import { resolveContentPaths, type ContentPaths } from "./paths";
 
 /** The complete identity of one physical table. Never a bare table string. */
 export interface SemanticTableIdentity {
@@ -188,8 +199,18 @@ async function fileExists(absPath: string): Promise<boolean> {
  * would otherwise make an incomplete model look unambiguous and dependency-free
  * instead of blocking the operation.
  */
-type YamlReadResult =
-  | { status: "ok"; value: Record<string, unknown> }
+export type YamlReadResult =
+  | {
+      status: "ok";
+      /** The document projected as a record (non-record documents flatten to `{}`). */
+      value: Record<string, unknown>;
+      /**
+       * The document's raw value as parsed. Shared with consumers that must
+       * keep `parse YamlText → record-or-null` semantics exactly: an empty /
+       * scalar / array document is distinguishable from a real record here.
+       */
+      jsonValue: unknown;
+    }
   | { status: "absent" }
   | { status: "broken"; reason: string };
 
@@ -204,7 +225,8 @@ async function readYamlRecordDetailed(absPath: string): Promise<YamlReadResult> 
   try {
     const doc = parseDocument(text, { prettyErrors: true });
     if (doc.errors.length > 0) return { status: "broken", reason: "yaml_parse_failed" };
-    return { status: "ok", value: valueAsRecord(doc.toJSON()) };
+    const jsonValue: unknown = doc.toJSON();
+    return { status: "ok", value: valueAsRecord(jsonValue), jsonValue };
   } catch {
     return { status: "broken", reason: "yaml_parse_failed" };
   }
@@ -216,15 +238,64 @@ async function readYamlRecord(absPath: string): Promise<Record<string, unknown> 
 }
 
 /**
+ * REQ-0173 SC-02 — the read context of ONE operation phase.
+ *
+ * The project content root is resolved exactly once when the context is
+ * created. Every detailed YAML read/parse is cached by canonical resolved
+ * path for the rest of the phase: the `ok` value as well as the `absent` and
+ * `broken` outcomes (diagnostics preserved), so a shared Manifest of 200
+ * tables costs one read + one parse attempt per phase. Concurrent consumers
+ * inside the phase share the same in-flight attempt.
+ *
+ * There is deliberately no global state, no TTL and no cross-phase reuse.
+ * Each separate phase — in particular a lock-held check — creates a fresh
+ * context and re-observes the files as they are NOW; an earlier phase's reads
+ * are never accepted as authority for a later one (drift keeps hitting the
+ * existing reject / re-validate paths).
+ */
+export interface SemanticPhaseReadContext {
+  /** The phase's stable, exactly-once-resolved content paths. */
+  readonly contentPaths: ContentPaths;
+  /**
+   * Read and parse one YAML file with at most one real attempt per canonical
+   * path within this phase; the outcome (`ok` / `absent` / `broken` + reason)
+   * is the same for every consumer of this phase.
+   */
+  readYamlDetailed(absPath: string): Promise<YamlReadResult>;
+}
+
+/** Open the read context for one new operation phase. See {@link SemanticPhaseReadContext}. */
+export async function createSemanticPhaseReadContext(
+  projectRoot: string
+): Promise<SemanticPhaseReadContext> {
+  const contentPaths = await resolveContentPaths(projectRoot);
+  const attempts = new Map<string, Promise<YamlReadResult>>();
+  return {
+    contentPaths,
+    readYamlDetailed(absPath: string): Promise<YamlReadResult> {
+      const key = path.resolve(absPath);
+      const inFlight = attempts.get(key);
+      if (inFlight) return inFlight;
+      const attempt = readYamlRecordDetailed(key);
+      attempts.set(key, attempt);
+      return attempt;
+    }
+  };
+}
+
+/**
  * Build the model index from the Schema Manifests on disk.
  *
  * Reads the resolved content root (`resolveContentPaths`), never a hard-coded
  * repository path, so the default, a custom content root and the legacy
  * sibling layout all behave the same (V19).
  */
-export async function buildSemanticModelIndex(projectRoot: string): Promise<SemanticModelIndex> {
-  const contentPaths = await resolveContentPaths(projectRoot);
-  const semanticRoot = contentPaths.semanticLayer;
+export async function buildSemanticModelIndex(
+  projectRoot: string,
+  context?: SemanticPhaseReadContext
+): Promise<SemanticModelIndex> {
+  const phase = context ?? (await createSemanticPhaseReadContext(projectRoot));
+  const semanticRoot = phase.contentPaths.semanticLayer;
 
   const entries: SemanticIdentityEntry[] = [];
   const byKey = new Map<string, SemanticIdentityEntry>();
@@ -250,7 +321,7 @@ export async function buildSemanticModelIndex(projectRoot: string): Promise<Sema
         "_schema",
         schemaFile.name
       );
-      const manifestRead = await readYamlRecordDetailed(path.join(schemaDir, schemaFile.name));
+      const manifestRead = await phase.readYamlDetailed(path.join(schemaDir, schemaFile.name));
       if (manifestRead.status === "absent") continue;
       if (manifestRead.status === "broken") {
         // The Manifest EXISTS but cannot be parsed. Treating it as absent would
@@ -370,13 +441,14 @@ export function resolveSemanticIdentity(
 /** Read the join references declared for one identity (manifest + overlay). */
 export async function readSemanticJoinReferences(
   projectRoot: string,
-  entry: SemanticIdentityEntry
+  entry: SemanticIdentityEntry,
+  context?: SemanticPhaseReadContext
 ): Promise<string[]> {
-  const contentPaths = await resolveContentPaths(projectRoot);
+  const phase = context ?? (await createSemanticPhaseReadContext(projectRoot));
   const refs = new Set<string>();
 
-  const manifestRead = await readYamlRecordDetailed(
-    path.join(contentPaths.semanticLayer, entry.identity.connectionId, "_schema", `${entry.identity.schema}.yaml`)
+  const manifestRead = await phase.readYamlDetailed(
+    path.join(phase.contentPaths.semanticLayer, entry.identity.connectionId, "_schema", `${entry.identity.schema}.yaml`)
   );
   if (manifestRead.status === "broken") {
     // The Manifest exists but cannot be parsed. Reading it as "no joins" would
@@ -396,8 +468,8 @@ export async function readSemanticJoinReferences(
     if (typeof to === "string" && to.trim()) refs.add(to.trim());
   }
 
-  const overlayRead = await readYamlRecordDetailed(
-    path.join(contentPaths.semanticLayer, entry.identity.connectionId, `${entry.sourceName}.yaml`)
+  const overlayRead = await phase.readYamlDetailed(
+    path.join(phase.contentPaths.semanticLayer, entry.identity.connectionId, `${entry.sourceName}.yaml`)
   );
   if (overlayRead.status === "broken") {
     throw new SemanticIdentityError(
@@ -509,8 +581,10 @@ function resolveDependencyReference(
 export async function resolveSemanticDependencyClosure(
   projectRoot: string,
   index: SemanticModelIndex,
-  selected: readonly SemanticTableIdentity[]
+  selected: readonly SemanticTableIdentity[],
+  context?: SemanticPhaseReadContext
 ): Promise<SemanticDependencyClosure> {
+  let phase = context;
   const selectedIdentities = sortUniqueSemanticIdentities(selected);
   const selectedKeys = new Set(selectedIdentities.map(semanticIdentityKey));
 
@@ -534,7 +608,8 @@ export async function resolveSemanticDependencyClosure(
       );
     }
 
-    const references = await readSemanticJoinReferences(projectRoot, entry);
+    phase ??= await createSemanticPhaseReadContext(projectRoot);
+    const references = await readSemanticJoinReferences(projectRoot, entry, phase);
     for (const reference of references) {
       const resolved = resolveDependencyReference(index, reference, current);
       const depKey = semanticIdentityKey(resolved.identity);

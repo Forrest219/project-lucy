@@ -3,11 +3,17 @@ import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
 import { stringifySafe } from "../yaml-safe";
-import type { FastifyInstance, FastifyRequest } from "fastify";
-import { auditedWriteFile } from "./config-audit-write.js";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import {
+  recheckRolesAgentWriteAccess,
+  runRolesAgentPublishWindow
+} from "./access-roles-agent-concurrent-edit.js";
+import { auditedWriteFile, beginConfigAuditIntent, completeConfigAuditTerminal } from "./config-audit-write.js";
+import { markAccessRecoveryRequired } from "../access-recovery.js";
 import { withDisplayWriteBarrier } from "../display-generation.js";
 import { adminListPageErrorBody, parseAdminListPageQuery, sliceAdminListPage } from "./admin-list-pagination.js";
 import { resolveProjectRoot } from "../project.js";
+import { roleSetHasWaveAWriteBinding } from "./req0161-first-grant.js";
 import { getAuditDb } from "./audit.js";
 import type { TokenUsageSnapshot, YamlAccessConfig, YamlToken, YamlUser } from "./agents.js";
 import { getLastBusinessUseMap, getLastUsedMap } from "./agents.js";
@@ -23,7 +29,7 @@ import { resolveRoleIds } from "../proxy/acl.js";
 import { invalidateAccessConfigCache, isTokenExpired } from "../proxy/identity.js";
 import { narrowAuthorization, tokenHashPrefixOf } from "../proxy/authorization-barrier.js";
 import { actorIdFromRequest, requireOwnerForOps } from "../auth/guard.js";
-import { auditActorFields, trustedActorFromRequest } from "../security/request-actor.js";
+import { auditActorFields, stableWalOperationActorKey, trustedActorFromRequest } from "../security/request-actor.js";
 import {
   assertStrictExtension,
   expiryNormalizedEqual,
@@ -34,24 +40,61 @@ import {
 import { buildTokenDisplayHint, isValidTokenDisplayHint } from "./token-display-hint.js";
 import { resolveMcpEndpoint } from "../runtime-config.js";
 import { buildClientConfigs } from "../../src/lib/setupAssistant.js";
+import { sha256Hex, stableJson } from "../config-digest.js";
+import type { WalTokenChange } from "../access-store/wal-joint-rows.js";
 
 const ACCESS_YAML_REL = "webui/config/access.yaml";
 
-// Serialize token create/revoke read-modify-write against access.yaml.
-// agents/roles writers are out of scope for this lock.
-let tokenWriteTail: Promise<unknown> = Promise.resolve();
-
-function withTokenWriteLock<T>(fn: () => Promise<T>): Promise<T> {
-  const run = tokenWriteTail.then(fn, fn);
-  tokenWriteTail = run.then(
-    () => undefined,
-    () => undefined
-  );
-  return run;
-}
-
 function hashToken(token: string): string {
   return "sha256:" + createHash("sha256").update(token).digest("hex");
+}
+
+/** Token 签发/续期的响应头口径；recheck 的第二道 auth 钩会以 no-store 覆盖，须在复核后重施。 */
+function applyTokenCredentialNoStoreHeaders(reply: FastifyReply): void {
+  reply.header("Cache-Control", "private, no-store");
+  reply.header("Pragma", "no-cache");
+  reply.header("Expires", "0");
+}
+
+/**
+ * REQ-0161（Spec `lucy-20261202-lucy-config-control-plane-role-spec` §5.1，复审 1）—
+ * 目标 Agent 按**共享窗口内最新已提交 ACL** 解析全部正式 Role（多角色并集、
+ * 无 `delegated_from` 同样判定、停用 Agent 也不豁免），以
+ * `roleSetHasWaveAWriteBinding` 的**结构精确声明域**口径判定是否绑定任一项
+ * Wave-1 控制面写授权：同一条 grant 同时列出写工具名、覆盖资产种类并给出显式
+ * 连接清单（无通配、非 `read_only`）即计为绑定，**即使该连接当前不在 ktx.yaml**
+ * （休眠声明不可绕开管理面门禁）；复制候选与真实 MCP 执行仍按实际连接精确核对。
+ */
+function agentHoldsWaveAWriteGrant(config: YamlAccessConfig, user: YamlUser): boolean {
+  const resolved = resolveRoleIds(user);
+  if (!resolved.ok || resolved.roleIds.length === 0) return false;
+  return roleSetHasWaveAWriteBinding(config, resolved.roleIds);
+}
+
+/** access.yaml 当前字节是否仍等于写入前快照（先态可证明），用于区分「未落盘」与「未知闭环」。 */
+async function accessYamlMatchesPriorBytes(projectRoot: string, priorRaw: string): Promise<boolean> {
+  try {
+    return (await readFile(path.join(projectRoot, ACCESS_YAML_REL), "utf-8")) === priorRaw;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * REQ-0161（复审 3）— W-A 凭据模糊失败的统一收束：先持久精确恢复标记，再写终态；
+ * 标记未能持久化时保持原 durable pending 意图（进程内 latch 已关闭，重启后由
+ * pending 收束），不提前终结意图、不声明成功。
+ */
+async function markWaveARecoveryOrKeepPending(
+  projectRoot: string,
+  markerReason: string
+): Promise<boolean> {
+  try {
+    await markAccessRecoveryRequired(projectRoot, { reason: markerReason });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 type TokenListRow = {
@@ -115,6 +158,230 @@ export function projectTokenListRow(
     distinct_ips_7d: usage?.distinctIps7d,
     status
   };
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+ * REQ-0171 T09 / REQ-0161 §5.2 — 可选的显式 WAL 路由端口。
+ *
+ * 默认（未注入端口）行为与既有 access.yaml 路径字节级一致；唯有当集成方在
+ * 路由注册处显式传入 `options.wal` 时，规范化请求才改经 WAL 执行：
+ * GET /api/admin/tokens（快照/凭据读）、POST issue、DELETE revoke、
+ * POST renew（被端口精确覆盖的原子签发/吊销/续期）。既有的持久化意图/回滚
+ * 收束路径（REQ-0161 §5.2.4）只在缺省模式下存在，WAL 模式一律不经 yaml 写。
+ *
+ * 端口合同（lead 以 WalAccessWriteService 接线时须满足）：
+ * - `readSnapshot` 返回 WAL 读连接上**已提交、经校验**的快照；
+ *   `holdsWaveAWrite` 必须由端口按 REQ-0161 §4/§5.1 的共享谓词
+ *   （`hasWaveAWriteGrant` 口径）就已提交 Role 集求值，不允许第二套匹配规则；
+ *   `objectVersion` 为该 Agent 行当前已提交的 object_version。返回 null 或
+ *   抛错即视为 WAL 不可用：路由一律 503 安全失败，绝不回退文件源，也绝不
+ *   冒称空清单。
+ * - `mutateToken` 一次性原子提交（全有或全无）所覆盖的签发/吊销/续期，仅携带
+ *   哈希（绝不含明文）；`change` 的结构即 access-store 的 `WalTokenChange`，
+ *   端口内部以其构造 `prepareWalJointRows` 的 `tokens[]`。
+ * - 幂等：`operationId` + `actor` + `requestDigest` 唯一标识一次规范请求；
+ *   同一三元组的重放必须返回前次已证明的命运（已提交 ⇒ `replayed`，回显同一
+ *   非敏感结果，且回显绝不含明文），不得二次生效；异名同 ID ⇒ `conflict`。
+ * - `expectedVersion` 是快照读出的目标 Agent object_version；端口须把它连同
+ *   `change` 内封存的旧行身份作为 CAS 基线，无法证明先态时返回 `conflict`。
+ *   `forbidden` / `joint_commit_rejected` 对应内核的同源拒绝。
+ * - `unavailable` 只允许在可证明未发生任何持久写入时返回；提交中途的不确定
+ *   失败应由操作认领核对命运，不得谎报 unavailable。
+ * - 回执里的 `ack` 为运行策略确认；`null` 表示该确认不在本端口证明范围——
+ *   真实 WAL 持久化与运行确认（含会话收窄、ACL 缓存失效）由写管线另行承担，
+ *   本路由 WAL 分支不直接调用 `narrowAuthorization` / `invalidateAccessConfigCache`。
+ *
+ * 生命周期口径：expires 策略、校验与字段语义完全沿用现有实现，WAL 分支不做
+ * 任何变更；仅当端口返回 `committed` / `replayed`（可证明已提交）路由才交付
+ * 结果；明文只在首次成功签发（`committed`）的响应中按既有策略交付一次，
+ * 绝不进入持久重放回执或日志。
+ */
+export interface WalTokenSnapshotToken {
+  readonly hash: string;
+  readonly label: string;
+  readonly created: string;
+  readonly expires_at: string | null;
+  readonly token_hint: string | null;
+  readonly device_name: string | null;
+  /** 端口联查持久吊销记录的结果；缺省视为 false（WAL 语义下已吊销行通常已不可见）。 */
+  readonly durablyRevoked?: boolean;
+}
+
+export interface WalTokenSnapshotAgent {
+  readonly id: string;
+  readonly name: string;
+  readonly enabled: boolean;
+  readonly roles: readonly string[];
+  readonly delegated_from?: string;
+  /** 见 `WalTokenRoutePort` 合同：共享 REQ-0161 §4/§5.1 谓词的求值结论。 */
+  readonly holdsWaveAWrite: boolean;
+  /** 该 Agent 行当前已提交的 object_version（路由原样回传为期望版本）。 */
+  readonly objectVersion: number;
+  readonly tokens: readonly WalTokenSnapshotToken[];
+}
+
+export interface WalTokenSnapshot {
+  readonly agents: readonly WalTokenSnapshotAgent[];
+}
+
+export interface WalTokenPolicyAck {
+  readonly policyVersion: string;
+  readonly policyRuntimeAck: boolean;
+}
+
+/** 已提交事实的非敏感回显；绝不含明文。 */
+export interface WalTokenMutationResult {
+  readonly agentId: string;
+  readonly label: string;
+  readonly hashPrefix?: string;
+  readonly expires_at?: string | null;
+  readonly revokedAt?: string;
+}
+
+export type WalTokenMutationConflictReason = "object_version_changed" | "forbidden" | "joint_commit_rejected";
+
+export type WalTokenMutationOutcome =
+  | {
+      readonly status: "committed" | "replayed";
+      readonly policyRev: number;
+      readonly ack: WalTokenPolicyAck | null;
+      readonly result: WalTokenMutationResult;
+    }
+  | { readonly status: "conflict"; readonly reason: WalTokenMutationConflictReason }
+  | { readonly status: "unavailable"; readonly reason: string };
+
+export interface WalTokenRouteMutation {
+  /** 稳定操作 ID：同一规范请求（同 actor、同元组、同状态缝）的重放产生同一 ID。 */
+  readonly operationId: string;
+  /** `stableWalOperationActorKey` 派生的稳定可信操作者键，不取客户端入参。 */
+  readonly actor: string;
+  /** 路由按既有 `requireOwnerForOps` 语义封存的所有者资格；内核在提交事务内复核。 */
+  readonly actorIsOwner: boolean;
+  /** 规范请求元组的 sha256：不含明文、不含运行期随机生成的时间戳。 */
+  readonly requestDigest: string;
+  /** 快照读出的目标 Agent 已提交 object_version，作为该变更的期望版本。 */
+  readonly expectedVersion: number;
+  /** 覆盖的原子变更；结构即 `WalTokenChange`，仅含哈希（旧+新身份），绝不含明文。 */
+  readonly change: WalTokenChange;
+}
+
+export interface WalTokenRoutePort {
+  readSnapshot(): Promise<WalTokenSnapshot | null>;
+  mutateToken(mutation: WalTokenRouteMutation): Promise<WalTokenMutationOutcome>;
+}
+
+export interface AdminTokenRoutesOptions {
+  /** 可选 WAL 端口；缺省时所有路径保持既有 access.yaml 行为。 */
+  readonly wal?: WalTokenRoutePort;
+}
+
+function walSnapshotAgentToYamlUser(agent: WalTokenSnapshotAgent): YamlUser {
+  return {
+    id: agent.id,
+    name: agent.name,
+    enabled: agent.enabled,
+    roles: [...agent.roles],
+    ...(agent.delegated_from ? { delegated_from: agent.delegated_from } : {}),
+    tokens: agent.tokens.map((token) => ({
+      hash: token.hash,
+      label: token.label,
+      created: token.created,
+      expires_at: token.expires_at,
+      token_hint: token.token_hint,
+      device_name: token.device_name
+    }))
+  };
+}
+
+/** WAL 读取安全失败：不可用即 503，绝不回退文件源、绝不冒称空清单。 */
+async function readWalSnapshotSafe(reply: FastifyReply, walPort: WalTokenRoutePort): Promise<WalTokenSnapshot | null> {
+  try {
+    const snapshot = await walPort.readSnapshot();
+    if (snapshot && Array.isArray(snapshot.agents)) return snapshot;
+  } catch {
+    // fall through — fail safe
+  }
+  await reply.status(503).send({
+    ok: false,
+    error: { code: "WAL_TOKEN_ROUTE_UNAVAILABLE", message: "凭据 WAL 读库暂不可用，未读取或修改任何凭据；请稍后重试" }
+  });
+  return null;
+}
+
+/** 稳定可信操作者键 + 所有者资格封存（与 requireOwnerForOps 完全同口径）。 */
+function walActorSeal(request: FastifyRequest): { actor: string; actorIsOwner: boolean } {
+  const trusted = trustedActorFromRequest(request);
+  const ctx = request.lucyAdmin;
+  return {
+    actor: stableWalOperationActorKey(trusted),
+    // open 模式的唯一管理者即实例所有者本人（requireOwnerForOps 同款判定）。
+    actorIsOwner: ctx?.authMode === "open" || ctx?.admin?.role === "owner"
+  };
+}
+
+/**
+ * 稳定操作身份：同一 actor 对同一规范请求元组的重放得到同一 operationId。
+ * 元组含状态缝（签发为目标 Agent 当前已提交哈希全集；吊销/续期为旧凭据哈希），
+ * 使「吊销后重新签发」等真实新操作获得新 ID，而纯重放自然去重。运行期生成的
+ * 随机时间戳（created / revokedAt）不参与——重放不得因时钟漂移产生新操作。
+ */
+function walOperationIdentity(
+  actor: string,
+  kind: WalTokenChange["op"],
+  tuple: Record<string, unknown>
+): { operationId: string; requestDigest: string } {
+  const requestDigest = sha256Hex(stableJson({ scope: "lucy-admin-tokens", kind, ...tuple }));
+  const bytes = Buffer.from(sha256Hex(`${actor}\n${requestDigest}`).slice(0, 32), "hex");
+  // RFC 9562 UUIDv8 leaves these bits available for the hash-based identity.
+  bytes[6] = (bytes[6] & 0x0f) | 0x80;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = bytes.toString("hex");
+  const operationId = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  return { operationId, requestDigest };
+}
+
+function walAckFields(ack: WalTokenPolicyAck | null): Record<string, unknown> {
+  // 运行确认不可证明时不出键，绝不把未知状态写成已确认。
+  return ack
+    ? { policyVersion: ack.policyVersion, policyRuntimeAck: ack.policyRuntimeAck, runtimeAck: ack.policyRuntimeAck }
+    : {};
+}
+
+async function callWalPortMutation(
+  walPort: WalTokenRoutePort,
+  mutation: WalTokenRouteMutation
+): Promise<WalTokenMutationOutcome> {
+  try {
+    return await walPort.mutateToken(mutation);
+  } catch {
+    return { status: "unavailable", reason: "wal_port_error" };
+  }
+}
+
+function walUnconfirmedMutationReply(reply: FastifyReply, operationId: string, persisted?: true) {
+  return reply.status(503).send({
+    ok: false,
+    error: { code: "WAL_TOKEN_WRITE_UNCONFIRMED", message: "凭据操作结果待确认，请使用操作编号核对。" },
+    data: { operationId, ...(persisted ? { persisted, runtimeAck: false } : {}) }
+  });
+}
+
+function walConflictReply(reply: FastifyReply, reason: WalTokenMutationConflictReason) {
+  return reply.status(409).send({
+    ok: false,
+    error: {
+      code: "OBJECT_VERSION_CHANGED",
+      message: "目标凭据或代理状态已变化，请重新读取、重新预览后重试",
+      detail: { reason }
+    }
+  });
+}
+
+function walUnavailableReply(reply: FastifyReply, message: string) {
+  return reply.status(503).send({
+    ok: false,
+    error: { code: "WAL_TOKEN_ROUTE_UNAVAILABLE", message }
+  });
 }
 
 function defaultActor(request?: FastifyRequest): AccessGovernanceApprover {
@@ -197,7 +464,9 @@ async function agentCallsLast7d(userId: string): Promise<number> {
   }
 }
 
-export function registerTokenRoutes(app: FastifyInstance) {
+export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRoutesOptions) {
+  // REQ-0171 T09 — 缺省为 undefined：既有 access.yaml 行为一字节不变。
+  const walPort = options?.wal;
   // GET /api/admin/tokens
   app.get<{
     Querystring: {
@@ -213,17 +482,23 @@ export function registerTokenRoutes(app: FastifyInstance) {
       return reply.status(400).send(adminListPageErrorBody(pageParsed));
     }
     const projectRoot = await resolveProjectRoot();
-    const filePath = path.join(projectRoot, ACCESS_YAML_REL);
-    let config: YamlAccessConfig = { users: [] };
-    try {
-      const raw = await readFile(filePath, "utf-8");
-      config = parse(raw) as YamlAccessConfig;
-      if (!config.users) config.users = [];
-    } catch {
-      config = { users: [] };
+    let users: YamlUser[];
+    if (walPort) {
+      const snapshot = await readWalSnapshotSafe(reply, walPort);
+      if (!snapshot) return;
+      users = snapshot.agents.map(walSnapshotAgentToYamlUser);
+    } else {
+      const filePath = path.join(projectRoot, ACCESS_YAML_REL);
+      let config: YamlAccessConfig = { users: [] };
+      try {
+        const raw = await readFile(filePath, "utf-8");
+        config = parse(raw) as YamlAccessConfig;
+        if (!config.users) config.users = [];
+      } catch {
+        config = { users: [] };
+      }
+      users = config.users || [];
     }
-
-    const users = config.users || [];
     const userIds = users.map((u) => u.id);
     const [lastUsedMap, lastBusinessUseMap] = await Promise.all([
       getLastUsedMap(userIds),
@@ -360,9 +635,7 @@ export function registerTokenRoutes(app: FastifyInstance) {
     const deviceNameRaw = request.body?.device_name;
     const dryRun = request.body?.dryRun === true;
     const includeClientConfigs = request.body?.includeClientConfigs === true;
-    reply.header("Cache-Control", "private, no-store");
-    reply.header("Pragma", "no-cache");
-    reply.header("Expires", "0");
+    applyTokenCredentialNoStoreHeaders(reply);
 
     let expires_at: string;
     try {
@@ -386,12 +659,22 @@ export function registerTokenRoutes(app: FastifyInstance) {
         ? deviceNameRaw.trim().slice(0, 128)
         : null;
 
-    return withTokenWriteLock(async () => {
-      const projectRoot = await resolveProjectRoot();
-      const filePath = path.join(projectRoot, ACCESS_YAML_REL);
-      const raw = await readFile(filePath, "utf-8");
-      const config = parse(raw) as YamlAccessConfig;
-      if (!config.users) config.users = [];
+    const projectRoot = await resolveProjectRoot();
+    const executeIssue = async (reply: FastifyReply) => {
+      let raw = "";
+      let config: YamlAccessConfig;
+      let walAgents: readonly WalTokenSnapshotAgent[] = [];
+      if (walPort) {
+        const snapshot = await readWalSnapshotSafe(reply, walPort);
+        if (!snapshot) return;
+        walAgents = snapshot.agents;
+        config = { users: walAgents.map(walSnapshotAgentToYamlUser) };
+      } else {
+        const filePath = path.join(projectRoot, ACCESS_YAML_REL);
+        raw = await readFile(filePath, "utf-8");
+        config = parse(raw) as YamlAccessConfig;
+        if (!config.users) config.users = [];
+      }
 
       const userIndex = config.users.findIndex((u) => u.id === userId);
       if (userIndex === -1) {
@@ -399,6 +682,18 @@ export function registerTokenRoutes(app: FastifyInstance) {
       }
 
       const user = config.users[userIndex];
+      const walAgent = walPort ? walAgents.find((a) => a.id === userId) : undefined;
+
+      // REQ-0161 §5.1 — 绑定 Wave-1 写授权的 Agent 的 Token 仅所有者可签发：
+      // 门禁先于重复标签提示与任何签发写入，避免向运维泄露既有凭据信息。
+      // WAL 模式下该判定来自端口按共享谓词求值的已提交快照（见端口合同）。
+      const holdsWaveAWrite = walPort
+        ? Boolean(walAgent?.holdsWaveAWrite)
+        : agentHoldsWaveAWriteGrant(config, user);
+      if (holdsWaveAWrite) {
+        if (!(await requireOwnerForOps(request, reply, "仅所有者可为绑定控制面写授权的 Agent 签发 Token"))) return;
+      }
+
       const taken = user.tokens.find((t) => t.label === label);
       if (taken) {
         const [lastUsedMap, lastBusinessUseMap] = await Promise.all([
@@ -516,11 +811,208 @@ export function registerTokenRoutes(app: FastifyInstance) {
         expires_at
       };
 
+      // REQ-0171 T09 — WAL 模式：候选生成不变，持久化改由端口一次性原子提交。
+      // 不写 yaml、不走持久化意图/回滚收束；明文随本次端口调用终结，
+      // 只在 committed 的响应中按既有策略交付一次。
+      if (walPort) {
+        if (!walAgent) {
+          return walUnavailableReply(reply, "凭据 WAL 快照缺少目标代理，本次未签发 Token");
+        }
+        const { actor, actorIsOwner } = walActorSeal(request);
+        const identity = walOperationIdentity(actor, "issue", {
+          agentId: userId,
+          label,
+          device_name: deviceName,
+          expires_at,
+          // 状态缝：本次读到的已提交凭据哈希全集；「吊销后重新签发」自然得到新操作。
+          committedTokenHashes: user.tokens.map((t) => t.hash).sort()
+        });
+        const outcome = await callWalPortMutation(walPort, {
+          ...identity,
+          actor,
+          actorIsOwner,
+          expectedVersion: walAgent.objectVersion,
+          change: {
+            op: "issue",
+            tokenHash,
+            agentId: userId,
+            issuedAt: created,
+            expiresAt: expires_at,
+            metadata: {
+              label,
+              token_hint: tokenHint,
+              ...(deviceName ? { device_name: deviceName } : {})
+            }
+          }
+        });
+        if (outcome.status === "committed") {
+          if (walAgent.holdsWaveAWrite && outcome.ack?.policyRuntimeAck !== true) {
+            return walUnconfirmedMutationReply(reply, identity.operationId, true);
+          }
+          return {
+            ok: true,
+            data: {
+              written: true,
+              token: plainToken,
+              hash: tokenHash,
+              token_hint: tokenHint,
+              label,
+              device_name: deviceName,
+              created,
+              expires_at,
+              operationId: identity.operationId,
+              policyRev: outcome.policyRev,
+              ...walAckFields(outcome.ack),
+              gate,
+              ...(clientConfigEndpoint
+                ? { clientConfigs: buildClientConfigs(clientConfigEndpoint, plainToken) }
+                : {})
+            }
+          };
+        }
+        if (outcome.status === "replayed") {
+          // 幂等重放：丢弃本次新候选，不回包任何明文或新哈希。
+          return {
+            ok: true,
+            data: {
+              written: true,
+              replayed: true,
+              label: outcome.result.label ?? label,
+              device_name: deviceName,
+              expires_at: outcome.result.expires_at ?? expires_at,
+              operationId: identity.operationId,
+              policyRev: outcome.policyRev,
+              ...walAckFields(outcome.ack),
+              gate
+            }
+          };
+        }
+        if (outcome.status === "conflict") return walConflictReply(reply, outcome.reason);
+        return walUnconfirmedMutationReply(reply, identity.operationId);
+      }
+
       const updatedUser = { ...user, tokens: [...user.tokens, newToken] };
       const newUsers = [...config.users];
       newUsers[userIndex] = updatedUser;
       const newConfig: YamlAccessConfig = { ...config, users: newUsers };
       const content = stringifySafe(newConfig, { lineWidth: 0 });
+
+      // REQ-0161 §5.2.4（复审 3）— W-1 写授权凭据：先持久化意图，再写 ACL，再确认
+      // 运行态，最后写终态；运行确认前不交付明文（不回包 token/hash/clientConfigs、
+      // 不声明完成）。模糊失败分两类收束：写入字节级未落盘 ⇒ 先态可证明，按
+      // rolled_back 终态返回（不留凭据行）；磁盘已经为候选或不可证明 ⇒ 先持久精确
+      // 恢复标记、再写终态；标记未能持久化时保留原 durable pending 意图，重启后由
+      // pending 意图收束，任何路径都不交付明文。
+      if (holdsWaveAWrite) {
+        const oldSummary = { tokenCount: user.tokens.length };
+        const newSummary = {
+          tokenCount: updatedUser.tokens.length,
+          label,
+          device_name: deviceName,
+          hashPrefix: tokenHash.slice(0, 19),
+          token_hint: tokenHint,
+          expires_at
+        };
+        const intent = await beginConfigAuditIntent(
+          projectRoot,
+          ACCESS_YAML_REL,
+          {
+            enabled: true,
+            changeType: "token_create",
+            assetKind: "governance",
+            ...auditActorFields(trustedActorFromRequest(request)),
+            source: "admin_tokens_api",
+            targetId: userId,
+            oldSummary,
+            newSummary
+          },
+          { newText: content }
+        );
+        if (intent.intentId === undefined) {
+          return reply.status(500).send({
+            ok: false,
+            error: {
+              code: "AUDIT_INTENT_UNAVAILABLE",
+              message: "签发意图未能持久化，未写入任何凭据或配置"
+            }
+          });
+        }
+        const intentId = intent.intentId;
+        try {
+          const runtime = await withDisplayWriteBarrier(["P"], async () => {
+            await auditedWriteFile(projectRoot, ACCESS_YAML_REL, content, undefined, {
+              intentId,
+              deferTerminal: true
+            });
+            invalidateAccessConfigCache();
+            return commitPolicyRuntimeAck(content);
+          });
+          if (runtime.runtimeAck !== true) {
+            throw new Error("runtime ack not confirmed for Wave-1 credential issue");
+          }
+          await completeConfigAuditTerminal(intentId, { writeStatus: "committed", oldSummary, newSummary });
+          return {
+            ok: true,
+            data: {
+              written: true,
+              token: plainToken,
+              hash: tokenHash,
+              token_hint: tokenHint,
+              label,
+              device_name: deviceName,
+              created,
+              expires_at,
+              ...runtime,
+              gate,
+              ...(clientConfigEndpoint
+                ? { clientConfigs: buildClientConfigs(clientConfigEndpoint, plainToken) }
+                : {})
+            }
+          };
+        } catch (error) {
+          const reason = error instanceof Error ? error.message : String(error);
+          if (await accessYamlMatchesPriorBytes(projectRoot, raw)) {
+            // 写入未落盘：先态可证明，等价于可证明回滚，终态记 failed 即可。
+            await completeConfigAuditTerminal(intentId, { writeStatus: "failed", errorReason: reason }).catch(
+              () => undefined
+            );
+            return reply.status(503).send({
+              ok: false,
+              error: {
+                code: "RUNTIME_ACK_FAILED",
+                message: "凭据未写入、配置保持签发前状态，明文未交付；请重试签发",
+                detail: { label, expires_at, runtimeAck: false }
+              }
+            });
+          }
+          const marked = await markWaveARecoveryOrKeepPending(projectRoot, `token_create_unconfirmed:${userId}:${label}`);
+          if (!marked) {
+            // 标记未持久化：保留 pending 意图，重启后凭 pending 收束。
+            return reply.status(503).send({
+              ok: false,
+              error: {
+                code: "ACCESS_RECOVERY_REQUIRED",
+                message: "凭据写入闭环不可证明且恢复标记未能持久化；实例已按待恢复处理，请完成既有恢复核验",
+                detail: { label, expires_at, runtimeAck: false, recoveryRequired: true }
+              }
+            });
+          }
+          await completeConfigAuditTerminal(intentId, { writeStatus: "failed", errorReason: reason }).catch(
+            () => undefined
+          );
+          return reply.status(503).send({
+            ok: false,
+            error: {
+              code: "ACCESS_RECOVERY_REQUIRED",
+              message:
+                "凭据可能已写入但运行策略未确认，控制面写授权明文凭据不在未确认时交付；" +
+                "实例已标记访问配置待恢复，请完成既有恢复核验后吊销该凭据并由所有者重新签发",
+              detail: { label, expires_at, runtimeAck: false, recoveryRequired: true }
+            }
+          });
+        }
+      }
+
       // Spec 174 §3.2 — display barrier spans write + runtime commit.
       const runtime = await withDisplayWriteBarrier(["P"], async () => {
         await auditedWriteFile(projectRoot, ACCESS_YAML_REL, content, {
@@ -562,7 +1054,18 @@ export function registerTokenRoutes(app: FastifyInstance) {
             : {})
         }
       };
-    });
+    };
+    // REQ-0161 §5.2 — 预览不进共享窗口；提交动作与 Role/Agent 共用 agent_save 发布窗口，
+    // 窗口起于读取当前配置与委托 owner 复核之前，覆盖写盘与运行态确认。
+    return dryRun
+      ? executeIssue(reply)
+      : runRolesAgentPublishWindow("agent_save", projectRoot, reply, async (deferred) => {
+          // REQ-0161 §5.2 — 共享窗口内先重读当前管理员权限与待恢复状态，再执行签发。
+          if (!(await recheckRolesAgentWriteAccess(request, deferred, projectRoot))) return;
+          // 复核钩的第二道 auth 会以 no-store 覆盖响应头，复核通过后按原口径重施。
+          applyTokenCredentialNoStoreHeaders(deferred);
+          return executeIssue(deferred);
+        });
   });
 
   // DELETE /api/admin/agents/:userId/tokens/:label
@@ -571,12 +1074,21 @@ export function registerTokenRoutes(app: FastifyInstance) {
     Body?: { override?: AccessGovernanceOverrideRequest };
   }>("/api/admin/agents/:userId/tokens/:label", async (request, reply) => {
     const { userId, label } = request.params;
-    return withTokenWriteLock(async () => {
-      const projectRoot = await resolveProjectRoot();
-      const filePath = path.join(projectRoot, ACCESS_YAML_REL);
-      const raw = await readFile(filePath, "utf-8");
-      const config = parse(raw) as YamlAccessConfig;
-      if (!config.users) config.users = [];
+    const projectRoot = await resolveProjectRoot();
+    const executeRevoke = async (reply: FastifyReply) => {
+      let config: YamlAccessConfig;
+      let walAgents: readonly WalTokenSnapshotAgent[] = [];
+      if (walPort) {
+        const snapshot = await readWalSnapshotSafe(reply, walPort);
+        if (!snapshot) return;
+        walAgents = snapshot.agents;
+        config = { users: walAgents.map(walSnapshotAgentToYamlUser) };
+      } else {
+        const filePath = path.join(projectRoot, ACCESS_YAML_REL);
+        const raw = await readFile(filePath, "utf-8");
+        config = parse(raw) as YamlAccessConfig;
+        if (!config.users) config.users = [];
+      }
 
       const userIndex = config.users.findIndex((u) => u.id === userId);
       if (userIndex === -1) {
@@ -584,6 +1096,18 @@ export function registerTokenRoutes(app: FastifyInstance) {
       }
 
       const user = config.users[userIndex];
+      const walAgent = walPort ? walAgents.find((a) => a.id === userId) : undefined;
+
+      // REQ-0161 §5.1 — 绑定 Wave-1 写授权的 Agent 的 Token 仅所有者可吊销：
+      // 门禁先于凭据存在性提示与任何吊销写入。
+      // WAL 模式下该判定来自端口按共享谓词求值的已提交快照（见端口合同）。
+      const holdsWaveAWrite = walPort
+        ? Boolean(walAgent?.holdsWaveAWrite)
+        : agentHoldsWaveAWriteGrant(config, user);
+      if (holdsWaveAWrite) {
+        if (!(await requireOwnerForOps(request, reply, "仅所有者可吊销绑定控制面写授权的 Agent 的 Token"))) return;
+      }
+
       const token = user.tokens.find((t) => t.label === label);
       if (!token) {
         return reply.status(404).send({ ok: false, error: { code: "TOKEN_NOT_FOUND", message: `Token '${label}' not found` } });
@@ -628,17 +1152,171 @@ export function registerTokenRoutes(app: FastifyInstance) {
 
       const revokedAt = new Date().toISOString();
 
-      // Write revoked_tokens to sqlite — must succeed before yaml is updated
-      const db = await getAuditDb();
-      db.prepare("INSERT OR REPLACE INTO revoked_tokens (token_hash, revoked_at, reason) VALUES (?, ?, ?)").run(
-        token.hash, revokedAt, "manual_revoke"
-      );
+      // REQ-0171 T09 — WAL 模式：吊销行与 ACL 移除由端口在同一事务内原子完成，
+      // 不经本路由的 revoked_tokens 直插、yaml 写与持久化意图/回滚收束；
+      // 会话收窄与运行确认由 WAL 写管线承担（ack 不可证明时不出键）。
+      if (walPort) {
+        if (!walAgent) {
+          return walUnavailableReply(reply, "凭据 WAL 快照缺少目标代理，未执行任何吊销");
+        }
+        const { actor, actorIsOwner } = walActorSeal(request);
+        const identity = walOperationIdentity(actor, "revoke", {
+          agentId: userId,
+          label,
+          oldTokenHash: token.hash
+        });
+        const outcome = await callWalPortMutation(walPort, {
+          ...identity,
+          actor,
+          actorIsOwner,
+          expectedVersion: walAgent.objectVersion,
+          change: {
+            op: "revoke",
+            tokenHash: token.hash,
+            expect: { agentId: userId, issuedAt: token.created, expiresAt: token.expires_at ?? null },
+            reason: "manual_revoke"
+          }
+        });
+        if (outcome.status === "committed" || outcome.status === "replayed") {
+          return {
+            ok: true,
+            data: {
+              written: true,
+              ...(outcome.status === "replayed" ? { replayed: true } : {}),
+              revokedAt: outcome.result.revokedAt ?? revokedAt,
+              operationId: identity.operationId,
+              policyRev: outcome.policyRev,
+              ...walAckFields(outcome.ack),
+              gate
+            }
+          };
+        }
+        if (outcome.status === "conflict") return walConflictReply(reply, outcome.reason);
+        return walUnconfirmedMutationReply(reply, identity.operationId);
+      }
 
       const updatedUser = { ...user, tokens: user.tokens.filter((t) => t.label !== label) };
       const newUsers = [...config.users];
       newUsers[userIndex] = updatedUser;
       const newConfig: YamlAccessConfig = { ...config, users: newUsers };
       const content = stringifySafe(newConfig, { lineWidth: 0 });
+
+      // REQ-0161 §5.2.4 — W-1 写授权凭据吊销：先持久化意图，再持久化吊销（吊销失败
+      // 不推进 ACL/授权），再更新 ACL、确认运行策略并使会话失效，最后写持久终态。
+      // 吊销一旦持久绝不回滚；运行/审计闭环失败标记精确恢复状态并阻断受影响写。
+      if (holdsWaveAWrite) {
+        const oldSummary = { tokenCount: user.tokens.length, label, hashPrefix: token.hash.slice(0, 19) };
+        const newSummary = { tokenCount: updatedUser.tokens.length, label };
+        const intent = await beginConfigAuditIntent(
+          projectRoot,
+          ACCESS_YAML_REL,
+          {
+            enabled: true,
+            changeType: "token_revoke",
+            assetKind: "governance",
+            ...auditActorFields(trustedActorFromRequest(request)),
+            source: "admin_tokens_api",
+            targetId: userId,
+            oldSummary,
+            newSummary
+          },
+          { newText: content }
+        );
+        if (intent.intentId === undefined) {
+          return reply.status(500).send({
+            ok: false,
+            error: { code: "AUDIT_INTENT_UNAVAILABLE", message: "吊销意图未能持久化，未执行任何吊销或配置变更" }
+          });
+        }
+        const intentId = intent.intentId;
+
+        // 不可撤销一步：吊销落盘。失败时尚无任何配置变更，闭环可证明，直接失败返回。
+        try {
+          const db = await getAuditDb();
+          db.prepare("INSERT OR REPLACE INTO revoked_tokens (token_hash, revoked_at, reason) VALUES (?, ?, ?)").run(
+            token.hash, revokedAt, "manual_revoke"
+          );
+        } catch (error) {
+          const reason = error instanceof Error ? error.message : String(error);
+          await completeConfigAuditTerminal(intentId, { writeStatus: "failed", errorReason: reason }).catch(
+            () => undefined
+          );
+          return reply.status(500).send({
+            ok: false,
+            error: { code: "TOKEN_REVOKE_WRITE_FAILED", message: "吊销未能持久化，未推进 ACL 或运行授权" }
+          });
+        }
+
+        const failUnconfirmedRevoke = async (cause: unknown): Promise<unknown> => {
+          const reason = cause instanceof Error ? cause.message : String(cause);
+          // 尽力先收窄会话：吊销不回滚，已吊销 Token 必须继续拒绝。
+          try {
+            const revokedHash = tokenHashPrefixOf(token);
+            await narrowAuthorization({
+              kind: "subjects",
+              agentIds: revokedHash ? [] : [userId],
+              tokenHashes: revokedHash ? [revokedHash] : []
+            });
+          } catch {
+            // 收窄失败并入待恢复闭环。
+          }
+          // 复审 3：先持久精确恢复标记，再写终态；标记失败保留原 durable pending。
+          const marked = await markWaveARecoveryOrKeepPending(projectRoot, `token_revoke_unconfirmed:${userId}:${label}`);
+          if (marked) {
+            await completeConfigAuditTerminal(intentId, { writeStatus: "failed", errorReason: reason }).catch(
+              () => undefined
+            );
+          }
+          return reply.status(503).send({
+            ok: false,
+            error: {
+              code: "ACCESS_RECOVERY_REQUIRED",
+              message: "吊销已持久但未能确认运行终态，实例已标记访问配置待恢复；请完成既有恢复核验后重试",
+              detail: { label, runtimeAck: false, recoveryRequired: true }
+            }
+          });
+        };
+
+        let runtime: Awaited<ReturnType<typeof commitPolicyRuntimeAck>>;
+        try {
+          runtime = await withDisplayWriteBarrier(["P"], async () => {
+            await auditedWriteFile(projectRoot, ACCESS_YAML_REL, content, undefined, {
+              intentId,
+              deferTerminal: true
+            });
+            invalidateAccessConfigCache();
+            return commitPolicyRuntimeAck(content);
+          });
+        } catch (error) {
+          return failUnconfirmedRevoke(error);
+        }
+        if (runtime.runtimeAck !== true) {
+          return failUnconfirmedRevoke(new Error("runtime ack not confirmed for Wave-1 credential revoke"));
+        }
+        try {
+          const revokedHash = tokenHashPrefixOf(token);
+          await narrowAuthorization({
+            kind: "subjects",
+            agentIds: revokedHash ? [] : [userId],
+            tokenHashes: revokedHash ? [revokedHash] : []
+          });
+        } catch (error) {
+          return failUnconfirmedRevoke(error);
+        }
+        try {
+          await completeConfigAuditTerminal(intentId, { writeStatus: "committed", oldSummary, newSummary });
+        } catch (error) {
+          return failUnconfirmedRevoke(error);
+        }
+        return { ok: true, data: { written: true, revokedAt, ...runtime, gate } };
+      }
+
+      // Write revoked_tokens to sqlite — must succeed before yaml is updated
+      const db = await getAuditDb();
+      db.prepare("INSERT OR REPLACE INTO revoked_tokens (token_hash, revoked_at, reason) VALUES (?, ?, ?)").run(
+        token.hash, revokedAt, "manual_revoke"
+      );
+
       // Spec 174 §3.2 — display barrier spans write + runtime commit.
       const runtime = await withDisplayWriteBarrier(["P"], async () => {
         await auditedWriteFile(projectRoot, ACCESS_YAML_REL, content, {
@@ -665,6 +1343,13 @@ export function registerTokenRoutes(app: FastifyInstance) {
       });
 
       return { ok: true, data: { written: true, revokedAt, ...runtime, gate } };
+    };
+    // REQ-0161 §5.2 — 吊销与 Role/Agent 共用 agent_save 发布窗口，覆盖吊销落盘、
+    // ACL 更新与运行态确认完成。
+    return runRolesAgentPublishWindow("agent_save", projectRoot, reply, async (deferred) => {
+      // REQ-0161 §5.2 — 共享窗口内先重读当前管理员权限与待恢复状态，再执行吊销。
+      if (!(await recheckRolesAgentWriteAccess(request, deferred, projectRoot))) return;
+      return executeRevoke(deferred);
     });
   });
 
@@ -682,9 +1367,7 @@ export function registerTokenRoutes(app: FastifyInstance) {
     const { userId, label } = request.params;
     const dryRun = request.body?.dryRun === true;
     const repairRequested = request.body?.repair === true;
-    reply.header("Cache-Control", "private, no-store");
-    reply.header("Pragma", "no-cache");
-    reply.header("Expires", "0");
+    applyTokenCredentialNoStoreHeaders(reply);
 
     let expires_at: string;
     try {
@@ -699,12 +1382,21 @@ export function registerTokenRoutes(app: FastifyInstance) {
       });
     }
 
-    return withTokenWriteLock(async () => {
-      const projectRoot = await resolveProjectRoot();
-      const filePath = path.join(projectRoot, ACCESS_YAML_REL);
-      const raw = await readFile(filePath, "utf-8");
-      const config = parse(raw) as YamlAccessConfig;
-      if (!config.users) config.users = [];
+    const projectRoot = await resolveProjectRoot();
+    const executeRenew = async (reply: FastifyReply) => {
+      let config: YamlAccessConfig;
+      let walAgents: readonly WalTokenSnapshotAgent[] = [];
+      if (walPort) {
+        const snapshot = await readWalSnapshotSafe(reply, walPort);
+        if (!snapshot) return;
+        walAgents = snapshot.agents;
+        config = { users: walAgents.map(walSnapshotAgentToYamlUser) };
+      } else {
+        const filePath = path.join(projectRoot, ACCESS_YAML_REL);
+        const raw = await readFile(filePath, "utf-8");
+        config = parse(raw) as YamlAccessConfig;
+        if (!config.users) config.users = [];
+      }
 
       const userIndex = config.users.findIndex((u) => u.id === userId);
       if (userIndex === -1) {
@@ -715,6 +1407,18 @@ export function registerTokenRoutes(app: FastifyInstance) {
       }
 
       const user = config.users[userIndex];
+      const walAgent = walPort ? walAgents.find((a) => a.id === userId) : undefined;
+
+      // REQ-0161 §5.1 — 绑定 Wave-1 写授权的 Agent 的 Token 仅所有者可续期：
+      // 门禁先于凭据存在性提示、吊销核对与任何状态写入。
+      // WAL 模式下该判定来自端口按共享谓词求值的已提交快照（见端口合同）。
+      const holdsWaveAWrite = walPort
+        ? Boolean(walAgent?.holdsWaveAWrite)
+        : agentHoldsWaveAWriteGrant(config, user);
+      if (holdsWaveAWrite) {
+        if (!(await requireOwnerForOps(request, reply, "仅所有者可续期绑定控制面写授权的 Agent 的 Token"))) return;
+      }
+
       const token = user.tokens.find((t) => t.label === label);
       if (!token) {
         return reply.status(404).send({
@@ -724,20 +1428,25 @@ export function registerTokenRoutes(app: FastifyInstance) {
       }
 
       let revokedHit = false;
-      try {
-        const db = await getAuditDb();
-        const row = db
-          .prepare("SELECT 1 AS hit FROM revoked_tokens WHERE token_hash = ?")
-          .get(token.hash) as { hit?: number } | undefined;
-        revokedHit = Boolean(row);
-      } catch (error) {
-        return reply.status(500).send({
-          ok: false,
-          error: {
-            code: "REVOKED_LOOKUP_FAILED",
-            message: error instanceof Error ? error.message : "revoked_tokens lookup failed"
-          }
-        });
+      if (walPort) {
+        // WAL 模式：吊销核对由快照的持久吊销联查承担；快照不可用已在读取处 503。
+        revokedHit = walAgent?.tokens.find((t) => t.label === label)?.durablyRevoked === true;
+      } else {
+        try {
+          const db = await getAuditDb();
+          const row = db
+            .prepare("SELECT 1 AS hit FROM revoked_tokens WHERE token_hash = ?")
+            .get(token.hash) as { hit?: number } | undefined;
+          revokedHit = Boolean(row);
+        } catch (error) {
+          return reply.status(500).send({
+            ok: false,
+            error: {
+              code: "REVOKED_LOOKUP_FAILED",
+              message: error instanceof Error ? error.message : "revoked_tokens lookup failed"
+            }
+          });
+        }
       }
       if (revokedHit) {
         return reply.status(409).send({
@@ -831,6 +1540,53 @@ export function registerTokenRoutes(app: FastifyInstance) {
         await writeGateTrace(gate, undefined, undefined, defaultActor(request));
       }
 
+      // REQ-0171 T09 — WAL 模式：续期由端口一次性原子提交；expires 语义
+      // （严格延长 / repair）在上方共用段已按既有策略先行判定，此处不放宽。
+      if (walPort) {
+        if (!walAgent) {
+          return walUnavailableReply(reply, "凭据 WAL 快照缺少目标代理，未写入任何续期");
+        }
+        const { actor, actorIsOwner } = walActorSeal(request);
+        const identity = walOperationIdentity(actor, "renew", {
+          agentId: userId,
+          label,
+          oldTokenHash: token.hash,
+          newExpiresAt: expires_at,
+          repair: isRepair
+        });
+        const outcome = await callWalPortMutation(walPort, {
+          ...identity,
+          actor,
+          actorIsOwner,
+          expectedVersion: walAgent.objectVersion,
+          change: {
+            op: "renew",
+            tokenHash: token.hash,
+            expect: { agentId: userId, issuedAt: token.created, expiresAt: token.expires_at ?? null },
+            expiresAt: expires_at
+          }
+        });
+        if (outcome.status === "committed" || outcome.status === "replayed") {
+          return {
+            ok: true,
+            data: {
+              written: true,
+              ...(outcome.status === "replayed" ? { replayed: true } : {}),
+              label,
+              old_expires_at: oldExpires,
+              expires_at: outcome.result.expires_at ?? expires_at,
+              repair: isRepair,
+              operationId: identity.operationId,
+              policyRev: outcome.policyRev,
+              ...walAckFields(outcome.ack),
+              gate
+            }
+          };
+        }
+        if (outcome.status === "conflict") return walConflictReply(reply, outcome.reason);
+        return walUnconfirmedMutationReply(reply, identity.operationId);
+      }
+
       const updatedTokens = user.tokens.map((t) =>
         t.label === label ? { ...t, expires_at } : t
       );
@@ -839,6 +1595,79 @@ export function registerTokenRoutes(app: FastifyInstance) {
       newUsers[userIndex] = updatedUser;
       const newConfig: YamlAccessConfig = { ...config, users: newUsers };
       const content = stringifySafe(newConfig, { lineWidth: 0 });
+
+      // REQ-0161 §5.2.4 — W-1 写授权凭据续期：意图先行，ACL 与运行确认后写终态。
+      // 运行态或审计闭环失败属于未知闭环：标记恢复状态并阻断受影响写，不走普通
+      // repair 快路，不声明成功。
+      if (holdsWaveAWrite) {
+        const oldSummary = { label, hashPrefix: token.hash.slice(0, 19), expires_at: oldExpires };
+        const newSummary = { label, hashPrefix: token.hash.slice(0, 19), expires_at, repair: isRepair };
+        const intent = await beginConfigAuditIntent(
+          projectRoot,
+          ACCESS_YAML_REL,
+          {
+            enabled: true,
+            changeType: "token_renew",
+            assetKind: "governance",
+            ...auditActorFields(trustedActorFromRequest(request)),
+            source: "admin_tokens_api",
+            targetId: userId,
+            oldSummary,
+            newSummary
+          },
+          { newText: content }
+        );
+        if (intent.intentId === undefined) {
+          return reply.status(500).send({
+            ok: false,
+            error: { code: "AUDIT_INTENT_UNAVAILABLE", message: "续期意图未能持久化，未写入任何凭据或配置" }
+          });
+        }
+        const intentId = intent.intentId;
+        try {
+          const runtime = await withDisplayWriteBarrier(["P"], async () => {
+            await auditedWriteFile(projectRoot, ACCESS_YAML_REL, content, undefined, {
+              intentId,
+              deferTerminal: true
+            });
+            invalidateAccessConfigCache();
+            return commitPolicyRuntimeAck(content);
+          });
+          if (runtime.runtimeAck !== true) {
+            throw new Error("runtime ack not confirmed for Wave-1 credential renew");
+          }
+          await completeConfigAuditTerminal(intentId, { writeStatus: "committed", oldSummary, newSummary });
+          return {
+            ok: true,
+            data: {
+              written: true,
+              label,
+              old_expires_at: oldExpires,
+              expires_at,
+              repair: isRepair,
+              ...runtime,
+              gate
+            }
+          };
+        } catch (error) {
+          const reason = error instanceof Error ? error.message : String(error);
+          // 复审 3：先持久精确恢复标记，再写终态；标记失败保留原 durable pending。
+          const marked = await markWaveARecoveryOrKeepPending(projectRoot, `token_renew_unconfirmed:${userId}:${label}`);
+          if (marked) {
+            await completeConfigAuditTerminal(intentId, { writeStatus: "failed", errorReason: reason }).catch(
+              () => undefined
+            );
+          }
+          return reply.status(503).send({
+            ok: false,
+            error: {
+              code: "ACCESS_RECOVERY_REQUIRED",
+              message: "续期未能确认运行终态，实例已标记访问配置待恢复；请完成既有恢复核验后由所有者重试",
+              detail: { label, runtimeAck: false, recoveryRequired: true }
+            }
+          });
+        }
+      }
 
       try {
         const runtime = await withDisplayWriteBarrier(["P"], async () => {
@@ -906,6 +1735,17 @@ export function registerTokenRoutes(app: FastifyInstance) {
           }
         });
       }
-    });
+    };
+    // REQ-0161 §5.2 — 续期与 Role/Agent 共用 agent_save 发布窗口，覆盖吊销核对、
+    // ACL 更新与运行态确认完成；预览不进窗口。
+    return dryRun
+      ? executeRenew(reply)
+      : runRolesAgentPublishWindow("agent_save", projectRoot, reply, async (deferred) => {
+          // REQ-0161 §5.2 — 共享窗口内先重读当前管理员权限与待恢复状态，再执行续期。
+          if (!(await recheckRolesAgentWriteAccess(request, deferred, projectRoot))) return;
+          // 复核钩的第二道 auth 会以 no-store 覆盖响应头，复核通过后按原口径重施。
+          applyTokenCredentialNoStoreHeaders(deferred);
+          return executeRenew(deferred);
+        });
   });
 }

@@ -31,6 +31,7 @@ import {
   classifyTool,
   compileRoleForAdmin,
   computeAccessConfigDigest,
+  createAdminSummaryRoleCompileMemo,
   previewSubjectPermissionsForCandidate,
   resolveEffectivePermissionsBatchForAdmin,
   type AdminPermissionContext,
@@ -566,10 +567,20 @@ export function deriveAuthorizationSummary(input: AuthorizationDerivationInput):
 
   // ── role attribution (per-role compilation, never inferred from the union) ──
   const roleIdsByTableKey = new Map<string, Set<string>>();
+  // REQ-0172 SC-06：每个角色贡献预建 first-match 索引（规范源键 → 首个能力）。
+  // 键复用 `tableCountKey` 正典（connection\0schema\0source），与旧 `.find()`
+  // 的精确命中谓词与「首个命中」语义逐项等价；索引随本次派生请求构建与销毁，
+  // 不跨请求共享。O(T × R × C) 的嵌套 `.find()` 降为 O(1) 查表。
+  const contributionFirstHitByTableKey: Array<Map<string, EffectiveCapability> | null> = [];
   for (const contribution of input.roleContributions) {
-    if (!contribution.ok) continue;
+    if (!contribution.ok) {
+      contributionFirstHitByTableKey.push(null);
+      continue;
+    }
+    const firstHit = new Map<string, EffectiveCapability>();
     for (const capability of contribution.capabilities) {
       const key = tableCountKey(capability);
+      if (!firstHit.has(key)) firstHit.set(key, capability);
       const bucket = roleIdsByTableKey.get(key);
       if (!bucket) {
         roleIdsByTableKey.set(key, new Set([contribution.roleId]));
@@ -577,6 +588,7 @@ export function deriveAuthorizationSummary(input: AuthorizationDerivationInput):
       }
       bucket.add(contribution.roleId);
     }
+    contributionFirstHitByTableKey.push(firstHit);
   }
 
   // ── resource tree: connection → schema → table ─────────────────────────────
@@ -605,11 +617,9 @@ export function deriveAuthorizationSummary(input: AuthorizationDerivationInput):
     };
 
     const roleGrants: PreviewRoleGrant[] = [];
-    for (const contribution of input.roleContributions) {
+    for (const [contributionIndex, contribution] of input.roleContributions.entries()) {
       if (!contribution.ok) continue;
-      const hit = contribution.capabilities.find(
-        (capability) => tableCountKey(capability) === tableKey
-      );
+      const hit = contributionFirstHitByTableKey[contributionIndex]?.get(tableKey);
       if (!hit) continue;
       roleGrants.push({ roleId: contribution.roleId, grant: hit.rowGrant });
     }
@@ -914,6 +924,12 @@ export async function buildAuthorizationSummary(
           accessConfigDigest: computeAccessConfigDigest(candidate)
         };
 
+  // REQ-0172 W3（SC-06 / CR-05）— 本次摘要内主体解析与逐角色贡献编译共享一个
+  // 请求级 memo：同一角色在完全相同的编译输入下实际编译至多一次。memo 只缓存
+  // 角色级工件；旧式 `user.allow` 直配不经角色编译，Agent 个人约束照旧逐身份
+  // 施加，失败回执的 ordinal／stepOut 回放与失败原因顺序不受影响。
+  const roleCompileMemo = createAdminSummaryRoleCompileMemo();
+
   const failures: Array<{ subjectId: string; reason: string }> = [];
   const diagnostics: Array<{ code: string; detail: string }> = [];
 
@@ -928,7 +944,7 @@ export async function buildAuthorizationSummary(
     // subject out of `context.config`, so the legacy `allow` block survives.
     // (`previewSubjectPermissionsForCandidate` rebuilds the user from a fixed
     // field list and would silently drop it.)
-    const batch = await resolveEffectivePermissionsBatchForAdmin([subject.id], context);
+    const batch = await resolveEffectivePermissionsBatchForAdmin([subject.id], context, { roleCompileMemo });
     const result = batch.get(subject.id);
     resolved = !result
       ? { ok: false, reason: "role_resolution_failed:agent_not_found", declaredRoleIds: [] }
@@ -947,7 +963,12 @@ export async function buildAuthorizationSummary(
     const previewed = await previewSubjectPermissionsForCandidate(
       candidate,
       { userId: ROLE_PREVIEW_USER_ID, role: subject.id, enabled: true },
-      { sourceMap: context.sourceMap, enabledTables: context.enabledTables }
+      {
+        sourceMap: context.sourceMap,
+        enabledTables: context.enabledTables,
+        enabledTablesDigest: context.enabledTablesDigest,
+        roleCompileMemo
+      }
     );
     resolved = previewed.ok
       ? { ok: true, permissions: previewed.permissions }
@@ -970,7 +991,7 @@ export async function buildAuthorizationSummary(
 
   const roleContributions: AuthorizationRoleContribution[] = [];
   for (const roleId of roleIdsToCompile) {
-    const compiled = await compileRoleForAdmin(roleId, context);
+    const compiled = await compileRoleForAdmin(roleId, context, { roleCompileMemo });
     roleContributions.push({
       roleId,
       ok: compiled.ok,
@@ -1199,17 +1220,20 @@ function templateRefsBySourceKeyOf(
     const role = config.roles?.[contribution.roleId];
     const selectors = role?.allow?.tableSelectors ?? [];
     if (!Array.isArray(selectors)) continue;
+    const templateSelectors: Array<{ selector: (typeof selectors)[number]; templateName: string }> = [];
     for (const selector of selectors) {
       const rowPolicy = selector.row_policy as { template?: unknown } | undefined;
       const templateName = typeof rowPolicy?.template === "string" ? rowPolicy.template : "";
       if (!templateName) continue;
+      templateSelectors.push({ selector, templateName });
+    }
+    if (templateSelectors.length === 0) continue;
+    // REQ-0172 SC-06 — 每个角色贡献只建一次精确身份索引，之后的每个带模板的
+    // 选择器按候选桶收窄，不再逐选择器全扫能力列表（O(R × S × C) → O(C + Σ 命中)）。
+    const capabilityIndex = buildCapabilityExactIndex(contribution.capabilities);
+    for (const { selector, templateName } of templateSelectors) {
       const names = (selector.names ?? []).filter((value): value is string => typeof value === "string");
-      for (const capability of contribution.capabilities) {
-        const selectorConnection =
-          typeof selector.connection === "string" ? selector.connection.toLowerCase() : undefined;
-        if (selectorConnection && selectorConnection !== capability.connectionId) continue;
-        if (typeof selector.schema === "string" && selector.schema.toLowerCase() !== capability.schema) continue;
-        if (names.length > 0 && !names.some((name) => name.toLowerCase() === capability.sourceName)) continue;
+      for (const capability of matchTemplateSelectorCapabilities(capabilityIndex, selector, names)) {
         const key = tableCountKey(capability);
         const bucket = refs.get(key) ?? [];
         if (!bucket.includes(templateName)) bucket.push(templateName);
@@ -1218,6 +1242,96 @@ function templateRefsBySourceKeyOf(
     }
   }
   return refs;
+}
+
+/**
+ * REQ-0172 SC-06 — 角色贡献能力的精确身份索引。
+ *
+ * 桶的键就是参与旧线性比较的确切字段（不再二次规范化）：`sourceName`、
+ * `connectionId`、`schema` 原值；`connectionId\0schema` 复合键沿用 `counting.ts`
+ * 规范源键的 `\0` 连接约法。键与输出键 `tableCountKey(capability)` 同源——
+ * 规范源三元组的逐字符串全等正是旧谓词的命中条件。
+ */
+type CapabilityExactIndex = {
+  /** 按 `capability.sourceName` 原值分桶。 */
+  bySourceName: Map<string, EffectiveCapability[]>;
+  /** 按 `connectionId\0schema` 复合键分桶。 */
+  byConnectionSchema: Map<string, EffectiveCapability[]>;
+  /** 按 `capability.connectionId` 原值分桶。 */
+  byConnection: Map<string, EffectiveCapability[]>;
+  /** 按 `capability.schema` 原值分桶。 */
+  bySchema: Map<string, EffectiveCapability[]>;
+  all: EffectiveCapability[];
+};
+
+function buildCapabilityExactIndex(capabilities: EffectiveCapability[]): CapabilityExactIndex {
+  const index: CapabilityExactIndex = {
+    bySourceName: new Map(),
+    byConnectionSchema: new Map(),
+    byConnection: new Map(),
+    bySchema: new Map(),
+    all: capabilities
+  };
+  const push = (bucket: Map<string, EffectiveCapability[]>, key: string, capability: EffectiveCapability) => {
+    const existing = bucket.get(key);
+    if (existing) {
+      existing.push(capability);
+    } else {
+      bucket.set(key, [capability]);
+    }
+  };
+  for (const capability of capabilities) {
+    push(index.bySourceName, capability.sourceName, capability);
+    push(index.byConnectionSchema, `${capability.connectionId}\0${capability.schema}`, capability);
+    push(index.byConnection, capability.connectionId, capability);
+    push(index.bySchema, capability.schema, capability);
+  }
+  return index;
+}
+
+/**
+ * 用索引收窄后的候选上应用与旧实现逐项相同的谓词。
+ *
+ * 谓词（必须保持逐项等价，逐字出自旧版内层循环）：
+ * - connection 仅当配置为**非空**字符串时过滤（小写化后与能力 `connectionId` 全等）；
+ * - schema 只要配置类型是字符串（空串也过滤）即生效（小写化后全等）；
+ * - names 非空时，能力的 `sourceName` 需与某一名称小写化后全等（名称间为 OR）。
+ *
+ * 窄化规则本身只是候选集合的**安全**缩小：names 非空 → 仅名称桶内能力可能命中；
+ * names 为空 → 按实际生效的 connection／schema 组合桶；全无过滤 → 全量。
+ */
+function matchTemplateSelectorCapabilities(
+  index: CapabilityExactIndex,
+  selector: { connection?: unknown; schema?: unknown },
+  names: string[]
+): EffectiveCapability[] {
+  const selectorConnection = typeof selector.connection === "string" ? selector.connection.toLowerCase() : undefined;
+  const connectionFilter = selectorConnection || undefined;
+  const schemaFilter = typeof selector.schema === "string" ? selector.schema.toLowerCase() : undefined;
+
+  let candidates: EffectiveCapability[];
+  if (names.length > 0) {
+    const hits = new Set<EffectiveCapability>();
+    for (const name of names) {
+      const bucket = index.bySourceName.get(name.toLowerCase());
+      if (!bucket) continue;
+      for (const capability of bucket) hits.add(capability);
+    }
+    candidates = [...hits];
+  } else if (connectionFilter !== undefined && schemaFilter !== undefined) {
+    candidates = index.byConnectionSchema.get(`${connectionFilter}\0${schemaFilter}`) ?? [];
+  } else if (connectionFilter !== undefined) {
+    candidates = index.byConnection.get(connectionFilter) ?? [];
+  } else if (schemaFilter !== undefined) {
+    candidates = index.bySchema.get(schemaFilter) ?? [];
+  } else {
+    candidates = index.all;
+  }
+  return candidates.filter(
+    (capability) =>
+      (connectionFilter === undefined || connectionFilter === capability.connectionId) &&
+      (schemaFilter === undefined || schemaFilter === capability.schema)
+  );
 }
 
 /**

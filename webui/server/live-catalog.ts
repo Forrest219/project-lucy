@@ -1,5 +1,12 @@
-import { catalogSchemataSql, catalogTablesSql, CATALOG_SCAN_TIMEOUT_MS, CATALOG_TABLE_NAME_LIMIT, splitCatalogDatabase } from "./catalog-database";
-import { runCatalogShow } from "./catalog-show";
+import { catalogSchemataSql, catalogTablesSql, CATALOG_SCAN_TIMEOUT_MS, CATALOG_TABLE_NAME_LIMIT, externalCatalogName, splitCatalogDatabase } from "./catalog-database";
+import {
+  CatalogProbeTimeoutError,
+  createExternalProbeClock,
+  EXTERNAL_CATALOG_PROBE_BUDGET_MS,
+  openExternalCatalogSession,
+  type ExternalCatalogSession,
+  type OpenExternalCatalogSessionOptions
+} from "./catalog-show";
 import { readConnections } from "./project";
 import { KtxCliError, runSql, type SqlResult } from "./ktx";
 import type { ConnectionInfo, LiveSchemaSummary, LiveSchemasResponse } from "./model";
@@ -64,7 +71,20 @@ const cache = new Map<string, CacheEntry>();
 export type ListLiveSchemasDeps = {
   readConnectionsImpl?: typeof readConnections;
   runSqlImpl?: typeof runSql;
-  runCatalogShowImpl?: typeof runCatalogShow;
+  /**
+   * REQ-0173 T05 — factory of the single-connection external catalog probe;
+   * injected by tests, default probe opens exactly one direct connection.
+   */
+  openExternalCatalogSessionImpl?: (
+    projectRoot: string,
+    connectionId: string,
+    options: OpenExternalCatalogSessionOptions
+  ) => Promise<ExternalCatalogSession>;
+  /**
+   * REQ-0173 T05 — test seam for the monotonic probe clock (absolute budget,
+   * in milliseconds). `now` stays the wall/TTL clock.
+   */
+  monotonicNow?: () => number;
   now?: () => number;
   ttlMs?: number;
   /** Spec 174 §5 — only reuse / store results of this config generation. */
@@ -143,12 +163,12 @@ function rowCount(json: unknown): number {
 /**
  * Each external schema's table count is the row count of one direct SHOW TABLES.
  * A failed count fails the whole catalog read. It is not published as zero.
+ * REQ-0173 T05 — every statement runs on the probe's single connection.
  */
 async function countExternalCatalogTables(
-  projectRoot: string,
   conn: ConnectionInfo,
   schemas: LiveSchemaSummary[],
-  runShow: typeof runCatalogShow
+  runShow: (sql: string, options?: { maxRows?: number; timeoutMs?: number }) => Promise<SqlResult>
 ): Promise<{ ok: true; schemas: LiveSchemaSummary[] } | { ok: false; reason: string }> {
   const catalog = splitCatalogDatabase(conn.database);
   if (!catalog) return { ok: true, schemas };
@@ -160,7 +180,7 @@ async function countExternalCatalogTables(
     } catch {
       return { ok: false, reason: `无法读取目录 ${catalog.catalog}.${item.schema} 的表。` };
     }
-    const result = await runShow(projectRoot, conn.id, sql, {
+    const result = await runShow(sql, {
       maxRows: CATALOG_TABLE_NAME_LIMIT,
       timeoutMs: CATALOG_SCAN_TIMEOUT_MS
     });
@@ -265,73 +285,144 @@ export async function listLiveSchemas(
     }
   }
 
-  const connections = await readConnectionsImpl(projectRoot);
-  const conn = connections.find((c) => c.id === connId);
-  if (!conn) {
-    throw new LiveCatalogConnectionNotFoundError(connId);
-  }
-
-  const wireProtocol = resolveWireProtocol(conn);
-  if (wireProtocol === "unknown") {
-    return errorPayload(
-      connId,
-      "当前连接的 wire protocol 无法识别，无法查询库内目录。",
-      "unknown",
-      fetchedAt
-    );
-  }
-
-  const external = wireProtocol === "mysql" && splitCatalogDatabase(conn.database) !== null;
-  const execute = external ? (deps.runCatalogShowImpl ?? runCatalogShow) : runSqlImpl;
-  let sqlResult: SqlResult;
+  // REQ-0173 T05 — one monotonic absolute deadline for the whole external
+  // discovery starts here, before the connection list read; config reads are
+  // bound to it even when their promise never settles. The non-external flow
+  // below is unchanged apart from sharing this already-started clock.
+  const probeClock = createExternalProbeClock(EXTERNAL_CATALOG_PROBE_BUDGET_MS, deps.monotonicNow);
+  let session: ExternalCatalogSession | undefined;
   try {
-    sqlResult = await execute(projectRoot, connId, sqlForConnection(conn, wireProtocol), {
-      maxRows: 2000,
-      timeoutMs: CATALOG_SCAN_TIMEOUT_MS
-    });
-  } catch (err) {
-    if (err instanceof KtxCliError) {
-      return errorPayload(connId, err.message, wireProtocol, fetchedAt);
+    let connections: ConnectionInfo[];
+    try {
+      connections = await probeClock.bound(readConnectionsImpl(projectRoot));
+    } catch (readError) {
+      if (readError instanceof CatalogProbeTimeoutError) {
+        return errorPayload(connId, readError.message, "unknown", fetchedAt);
+      }
+      throw readError;
     }
-    throw err;
-  }
-
-  if (!sqlResult.ok) {
-    const reason =
-      (sqlResult.stderr || sqlResult.stdout).trim() ||
-      `ktx sql failed (exit ${sqlResult.exitCode})`;
-    return errorPayload(connId, reason, wireProtocol, fetchedAt);
-  }
-
-  if (sqlResult.json == null || typeof sqlResult.json !== "object") {
-    return errorPayload(
-      connId,
-      "ktx sql 返回无法解析为 JSON，库内目录不可用。",
-      wireProtocol,
-      fetchedAt
-    );
-  }
-
-  let schemas = filterSystemSchemas(parseRows(sqlResult.json), wireProtocol);
-  if (wireProtocol === "mysql" && splitCatalogDatabase(conn.database)) {
-    const counted = await countExternalCatalogTables(projectRoot, conn, schemas, deps.runCatalogShowImpl ?? runCatalogShow);
-    if (!counted.ok) {
-      return errorPayload(connId, counted.reason, wireProtocol, fetchedAt);
+    const conn = connections.find((c) => c.id === connId);
+    if (!conn) {
+      throw new LiveCatalogConnectionNotFoundError(connId);
     }
-    schemas = counted.schemas;
+
+    const wireProtocol = resolveWireProtocol(conn);
+    if (wireProtocol === "unknown") {
+      return errorPayload(
+        connId,
+        "当前连接的 wire protocol 无法识别，无法查询库内目录。",
+        "unknown",
+        fetchedAt
+      );
+    }
+
+    const external = wireProtocol === "mysql" && splitCatalogDatabase(conn.database) !== null;
+    // REQ-0173 T05 — one external probe opens exactly one already authorized
+    // readonly direct connection for `SHOW DATABASES` and all `SHOW TABLES`.
+    if (external) {
+      // The list read consumed part of the absolute budget: never open a driver past it.
+      try {
+        probeClock.check();
+      } catch (checkError) {
+        return errorPayload(connId, checkError instanceof Error ? checkError.message : "Catalog connection/query timed out", wireProtocol, fetchedAt);
+      }
+      const openSession = deps.openExternalCatalogSessionImpl ?? openExternalCatalogSession;
+      try {
+        session = await openSession(projectRoot, connId, {
+          clock: probeClock,
+          expected: {
+            host: conn.host,
+            port: conn.port,
+            database: conn.database,
+            externalCatalogName: externalCatalogName(conn.database)
+          }
+        });
+      } catch (error) {
+        return errorPayload(
+          connId,
+          error instanceof Error && error.message ? error.message : "读取库内目录失败。",
+          wireProtocol,
+          fetchedAt
+        );
+      }
+    }
+    let sqlResult: SqlResult;
+    if (session) {
+      sqlResult = await session.run(sqlForConnection(conn, wireProtocol), {
+        maxRows: 2000,
+        timeoutMs: CATALOG_SCAN_TIMEOUT_MS
+      });
+    } else {
+      try {
+        sqlResult = await runSqlImpl(projectRoot, connId, sqlForConnection(conn, wireProtocol), {
+          maxRows: 2000,
+          timeoutMs: CATALOG_SCAN_TIMEOUT_MS
+        });
+      } catch (err) {
+        if (err instanceof KtxCliError) {
+          return errorPayload(connId, err.message, wireProtocol, fetchedAt);
+        }
+        throw err;
+      }
+    }
+
+    if (!sqlResult.ok) {
+      const reason =
+        (sqlResult.stderr || sqlResult.stdout).trim() ||
+        `ktx sql failed (exit ${sqlResult.exitCode})`;
+      return errorPayload(connId, reason, wireProtocol, fetchedAt);
+    }
+
+    if (sqlResult.json == null || typeof sqlResult.json !== "object") {
+      return errorPayload(
+        connId,
+        "ktx sql 返回无法解析为 JSON，库内目录不可用。",
+        wireProtocol,
+        fetchedAt
+      );
+    }
+
+    let schemas = filterSystemSchemas(parseRows(sqlResult.json), wireProtocol);
+    if (session) {
+      const probe = session;
+      const counted = await countExternalCatalogTables(conn, schemas, (sql, options) => probe.run(sql, options));
+      if (!counted.ok) {
+        return errorPayload(connId, counted.reason, wireProtocol, fetchedAt);
+      }
+      schemas = counted.schemas;
+    }
+    const payload: LiveSchemasResponse = {
+      status: "ok",
+      connectionId: connId,
+      schemas,
+      fetchedAt,
+      cached: false,
+      latencyMs: sqlResult.latencyMs,
+      wireProtocol
+    };
+    // REQ-0173 T05 — final monotonic check immediately before publishing: a
+    // result that completed past the absolute deadline is late and neither
+    // enters the cache nor returns ok.
+    if (session) {
+      try {
+        probeClock.check();
+      } catch (lateError) {
+        return errorPayload(
+          connId,
+          lateError instanceof Error ? lateError.message : "Catalog connection/query timed out",
+          wireProtocol,
+          fetchedAt
+        );
+      }
+    }
+    // A result produced under an older connection config never enters the new cache.
+    if (deps.currentGeneration === undefined || deps.currentGeneration() === deps.generation) {
+      cache.set(key, { expiresAt: now() + ttlMs, payload: { ...payload, cached: false }, generation: deps.generation });
+    }
+    return payload;
+  } finally {
+    // Cleanup exactly once; partial results above were never published.
+    session?.close();
+    probeClock.dispose();
   }
-  const payload: LiveSchemasResponse = {
-    status: "ok",
-    connectionId: connId,
-    schemas,
-    fetchedAt,
-    cached: false,
-    latencyMs: sqlResult.latencyMs,
-    wireProtocol
-  };
-  // A result produced under an older connection config never enters the new cache.
-  if (deps.currentGeneration === undefined || deps.currentGeneration() === deps.generation) {
-    cache.set(key, { expiresAt: now() + ttlMs, payload: { ...payload, cached: false }, generation: deps.generation });
-  }
-  return payload;
 }

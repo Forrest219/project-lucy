@@ -17,12 +17,14 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   SemanticIdentityError,
   buildSemanticModelIndex,
   computeUnselectedSharedTargets,
+  createSemanticPhaseReadContext,
   formatSemanticIdentity,
+  readSemanticJoinReferences,
   resolveSemanticDependencyClosure,
   resolveSemanticIdentity,
   sortUniqueSemanticIdentities,
@@ -39,6 +41,61 @@ import {
   assertYamlEntryLimit,
   assertZipLimit
 } from "../semantic-limits";
+import { resolveSemanticScope } from "../semantic-scopes";
+
+// REQ-0173 SC-02 — real, per-path read/parse counters around the REAL fs, YAML
+// parser and content-root resolver. The module graph is untouched apart from
+// counting pass-throughs, so every assertion below is on real attempts against
+// real temp files.
+const phaseCounters = vi.hoisted(() => {
+  const state = {
+    contentRootResolutions: 0,
+    parseAttempts: 0,
+    yamlReads: new Map<string, number>(),
+    reset(): void {
+      state.contentRootResolutions = 0;
+      state.parseAttempts = 0;
+      state.yamlReads.clear();
+    }
+  };
+  return state;
+});
+
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:fs/promises")>();
+  return {
+    ...actual,
+    readFile: async (file: unknown, options?: unknown) => {
+      const name = String(file);
+      if (options === "utf8" && name.includes("/semantic-layer/")) {
+        phaseCounters.yamlReads.set(name, (phaseCounters.yamlReads.get(name) ?? 0) + 1);
+      }
+      return (actual.readFile as (target: unknown, opts?: unknown) => Promise<unknown>)(file, options);
+    }
+  };
+});
+
+vi.mock("yaml", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("yaml")>();
+  return {
+    ...actual,
+    parseDocument: (...args: Parameters<typeof actual.parseDocument>) => {
+      phaseCounters.parseAttempts += 1;
+      return actual.parseDocument(...args);
+    }
+  };
+});
+
+vi.mock("../paths", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../paths")>();
+  return {
+    ...actual,
+    resolveContentPaths: async (root: string) => {
+      phaseCounters.contentRootResolutions += 1;
+      return actual.resolveContentPaths(root);
+    }
+  };
+});
 
 let projectRoot: string;
 let previousContentRoot: string | undefined;
@@ -383,6 +440,216 @@ joins:
         { connectionId: "shop-db", schema: "public", table: "orders" }
       ])
     ).rejects.toThrowError(/同名歧义必须阻断/);
+  });
+});
+
+describe("SC-02 (REQ-0173) per-phase semantic read deduplication", () => {
+  function readAttempts(relPath: string): number {
+    return phaseCounters.yamlReads.get(path.join(projectRoot, relPath)) ?? 0;
+  }
+
+  function totalReadAttempts(): number {
+    return [...phaseCounters.yamlReads.values()].reduce((sum, count) => sum + count, 0);
+  }
+
+  it("200 tables share one Manifest: one content-root resolution, ≤1 read/parse per path per phase", async () => {
+    const names = Array.from({ length: 200 }, (_, index) => `t${String(index).padStart(3, "0")}`);
+    await writeFileAt(
+      "semantic-layer/shop-db/_schema/public.yaml",
+      `tables:\n${names.map((name) => `  ${name}:\n    table: public.${name}\n`).join("")}`
+    );
+    for (const name of names) {
+      await writeFileAt(
+        `semantic-layer/shop-db/${name}.yaml`,
+        name === "t000"
+          ? `name: t000\ntable: public.t000\n`
+          : `name: ${name}\ntable: public.${name}\njoins:\n  - to: t000\n    on: ${name}.id = t000.id\n`
+      );
+    }
+    const selected: SemanticTableIdentity[] = names.map((name) => ({
+      connectionId: "shop-db",
+      schema: "public",
+      table: name
+    }));
+
+    phaseCounters.reset();
+    const phase = await createSemanticPhaseReadContext(projectRoot);
+    const index = await buildSemanticModelIndex(projectRoot, phase);
+    expect(index.entries).toHaveLength(200);
+    const closure = await resolveSemanticDependencyClosure(projectRoot, index, selected, phase);
+
+    // The shared Manifest and every overlay were read and parsed exactly once.
+    expect(phaseCounters.contentRootResolutions).toBe(1);
+    expect(readAttempts("semantic-layer/shop-db/_schema/public.yaml")).toBe(1);
+    for (const name of names) {
+      expect(readAttempts(`semantic-layer/shop-db/${name}.yaml`)).toBe(1);
+    }
+    expect(totalReadAttempts()).toBe(201);
+    expect(phaseCounters.parseAttempts).toBe(201);
+
+    // A context-free call is its own fresh phase: identical closure, its own
+    // reads — an earlier phase's results are never served as authority.
+    const control = await resolveSemanticDependencyClosure(projectRoot, index, selected);
+    expect(control.dependencies).toEqual(closure.dependencies);
+    expect(control.dependencyIdentities).toEqual(closure.dependencyIdentities);
+    expect(control.unselectedImpact).toEqual(closure.unselectedImpact);
+    expect(phaseCounters.contentRootResolutions).toBe(2);
+    expect(readAttempts("semantic-layer/shop-db/_schema/public.yaml")).toBe(2);
+    expect(totalReadAttempts()).toBe(402);
+  });
+
+  it("caches absent and broken outcomes once per canonical path with diagnostics, and re-observes them in a fresh phase", async () => {
+    // Two schemas of one connection share each of the two overlay files.
+    await writeFileAt(
+      "semantic-layer/shop-db/_schema/public.yaml",
+      `tables:\n  ghost:\n    table: public.ghost\n  bad:\n    table: public.bad\n`
+    );
+    await writeFileAt(
+      "semantic-layer/shop-db/_schema/archive.yaml",
+      `tables:\n  ghost:\n    table: archive.ghost\n  bad:\n    table: archive.bad\n`
+    );
+    await writeFileAt("semantic-layer/shop-db/bad.yaml", "::: not yaml :::\n");
+
+    phaseCounters.reset();
+    const phase = await createSemanticPhaseReadContext(projectRoot);
+    const index = await buildSemanticModelIndex(projectRoot, phase);
+    const publicGhost = resolveSemanticIdentity(index, {
+      connectionId: "shop-db",
+      schema: "public",
+      table: "ghost"
+    });
+    const archiveGhost = resolveSemanticIdentity(index, {
+      connectionId: "shop-db",
+      schema: "archive",
+      table: "ghost"
+    });
+    const publicBad = resolveSemanticIdentity(index, {
+      connectionId: "shop-db",
+      schema: "public",
+      table: "bad"
+    });
+    const archiveBad = resolveSemanticIdentity(index, {
+      connectionId: "shop-db",
+      schema: "archive",
+      table: "bad"
+    });
+
+    // Absent overlay: both schema owners share one real read attempt.
+    expect(await readSemanticJoinReferences(projectRoot, publicGhost, phase)).toEqual([]);
+    expect(await readSemanticJoinReferences(projectRoot, archiveGhost, phase)).toEqual([]);
+    expect(readAttempts("semantic-layer/shop-db/ghost.yaml")).toBe(1);
+
+    // Broken overlay: diagnostics preserved for every consumer, one attempt.
+    for (const entry of [publicBad, archiveBad]) {
+      try {
+        await readSemanticJoinReferences(projectRoot, entry, phase);
+        expect.unreachable("a broken overlay must block");
+      } catch (error) {
+        expect(error).toBeInstanceOf(SemanticIdentityError);
+        expect((error as SemanticIdentityError).code).toBe("SEMANTIC_MODEL_UNREADABLE");
+        expect((error as SemanticIdentityError).message).toContain("bad.yaml");
+        expect((error as SemanticIdentityError).message).toContain("yaml_parse_failed");
+      }
+    }
+    expect(readAttempts("semantic-layer/shop-db/bad.yaml")).toBe(1);
+    // 2 manifest parses + 1 failed overlay parse — nothing re-parsed.
+    expect(phaseCounters.parseAttempts).toBe(3);
+    expect(totalReadAttempts()).toBe(4);
+    expect(phaseCounters.contentRootResolutions).toBe(1);
+
+    // A fresh phase re-observes the file instead of serving the broken cache.
+    await writeFileAt(
+      "semantic-layer/shop-db/bad.yaml",
+      "name: bad\njoins:\n  - to: ghost\n    on: bad.id = ghost.id\n"
+    );
+    const fresh = await createSemanticPhaseReadContext(projectRoot);
+    expect(await readSemanticJoinReferences(projectRoot, publicBad, fresh)).toEqual(["ghost"]);
+    expect(readAttempts("semantic-layer/shop-db/bad.yaml")).toBe(2);
+    expect(phaseCounters.contentRootResolutions).toBe(2);
+  });
+
+  it("a fresh phase re-reads a changed Manifest/overlay instead of an earlier phase's view", async () => {
+    await writeFileAt(
+      "semantic-layer/shop-db/_schema/public.yaml",
+      `tables:\n  orders:\n    table: public.orders\n  customers:\n    table: public.customers\n  refunds:\n    table: public.refunds\n`
+    );
+    await writeFileAt(
+      "semantic-layer/shop-db/orders.yaml",
+      "name: orders\ntable: public.orders\njoins:\n  - to: customers\n    on: orders.id = customers.id\n"
+    );
+    await writeFileAt("semantic-layer/shop-db/customers.yaml", "name: customers\ntable: public.customers\n");
+
+    phaseCounters.reset();
+    const phase1 = await createSemanticPhaseReadContext(projectRoot);
+    const index1 = await buildSemanticModelIndex(projectRoot, phase1);
+    const closure1 = await resolveSemanticDependencyClosure(
+      projectRoot,
+      index1,
+      [{ connectionId: "shop-db", schema: "public", table: "orders" }],
+      phase1
+    );
+    expect(closure1.dependencyIdentities.map(formatSemanticIdentity)).toEqual([
+      "shop-db/public/customers"
+    ]);
+    expect(readAttempts("semantic-layer/shop-db/orders.yaml")).toBe(1);
+
+    // The overlay changes AFTER the preview phase; the next phase must see it.
+    await writeFileAt(
+      "semantic-layer/shop-db/orders.yaml",
+      "name: orders\ntable: public.orders\njoins:\n  - to: refunds\n    on: orders.id = refunds.id\n"
+    );
+    const phase2 = await createSemanticPhaseReadContext(projectRoot);
+    const index2 = await buildSemanticModelIndex(projectRoot, phase2);
+    const closure2 = await resolveSemanticDependencyClosure(
+      projectRoot,
+      index2,
+      [{ connectionId: "shop-db", schema: "public", table: "orders" }],
+      phase2
+    );
+    expect(closure2.dependencyIdentities.map(formatSemanticIdentity)).toEqual([
+      "shop-db/public/refunds"
+    ]);
+    // Every path was re-read exactly once in the fresh phase.
+    expect(readAttempts("semantic-layer/shop-db/_schema/public.yaml")).toBe(2);
+    expect(readAttempts("semantic-layer/shop-db/orders.yaml")).toBe(2);
+    expect(readAttempts("semantic-layer/shop-db/refunds.yaml")).toBe(1);
+  });
+
+  it("resolveSemanticScope builds the index and closure in one phase (≤1 read/parse per path)", async () => {
+    const names = ["t000", "t001", "t002"];
+    await writeFileAt(
+      "semantic-layer/shop-db/_schema/public.yaml",
+      `tables:\n${names.map((name) => `  ${name}:\n    table: public.${name}\n`).join("")}`
+    );
+    await writeFileAt("semantic-layer/shop-db/t000.yaml", "name: t000\ntable: public.t000\n");
+    await writeFileAt(
+      "semantic-layer/shop-db/t001.yaml",
+      "name: t001\ntable: public.t001\njoins:\n  - to: t000\n    on: t001.id = t000.id\n"
+    );
+    await writeFileAt(
+      "semantic-layer/shop-db/t002.yaml",
+      "name: t002\ntable: public.t002\njoins:\n  - to: t000\n    on: t002.id = t000.id\n"
+    );
+
+    phaseCounters.reset();
+    const { scope } = await resolveSemanticScope(projectRoot, {
+      actor: "tester",
+      instanceId: "inst_sc02",
+      refs: [
+        { connectionId: "shop-db", schema: "public", table: "t001" },
+        { connectionId: "shop-db", schema: "public", table: "t002" }
+      ]
+    });
+
+    expect(scope.refs.map(formatSemanticIdentity)).toEqual(["shop-db/public/t001", "shop-db/public/t002"]);
+    expect(scope.dependencies.map(formatSemanticIdentity)).toEqual(["shop-db/public/t000"]);
+    // The shared Manifest and every overlay entered the YAML phase exactly
+    // once — the per-target digest reads are raw bytes and stay out of this.
+    expect(readAttempts("semantic-layer/shop-db/_schema/public.yaml")).toBe(1);
+    expect(readAttempts("semantic-layer/shop-db/t000.yaml")).toBe(1);
+    expect(readAttempts("semantic-layer/shop-db/t001.yaml")).toBe(1);
+    expect(readAttempts("semantic-layer/shop-db/t002.yaml")).toBe(1);
+    expect(phaseCounters.parseAttempts).toBe(4);
   });
 });
 

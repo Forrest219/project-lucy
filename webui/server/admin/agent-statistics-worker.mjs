@@ -22,8 +22,15 @@ parentPort.on("message", (job) => {
       databaseIdentity = undefined;
       observations.clear();
       database = new Database(job.dbPath, { readonly: true, fileMustExist: true, timeout: 9000 });
-      database.pragma("temp_store = MEMORY");
-      database.pragma("cache_size = -16384");
+      if (process.env.LUCY_SPLIT_READONLY_TEST === "1") {
+        // Full 3m-window order/group operations can spill under the split RSS cap.
+        database.pragma("temp_store = FILE");
+        database.pragma("cache_size = -8192");
+        database.pragma("temp.cache_size = -8192");
+      } else {
+        database.pragma("temp_store = MEMORY");
+        database.pragma("cache_size = -16384");
+      }
       databasePath = job.dbPath;
       databaseIdentity = identity;
       observations.clear();

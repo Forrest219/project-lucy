@@ -27,7 +27,7 @@ import {
   type AccessMapResponse
 } from "../access-map.js";
 import { resolveProjectRoot } from "../../project.js";
-import { ACCESS_YAML_REL } from "../permission-display.js";
+import { ACCESS_YAML_REL, unavailableWALAccessSnapshot, type AccessSnapshot } from "../permission-display.js";
 import { resolveAccessConfigPath } from "../../proxy/identity.js";
 import { contentVersionOf, currentPolicyGeneration } from "../snapshot-identity.js";
 import {
@@ -97,6 +97,14 @@ export type AccessMapRouteOptions = {
   identitySource?: () => Promise<AccessMapCacheIdentity>;
   /** 可注入时钟（测试假时钟）。 */
   now?: () => number;
+  /**
+   * REQ-0171/0172 WAL 剖面：按请求的已验证快照查阅，由应用接线方从**同一个**
+   * `AccessDataPlaneReader` 供货。设置后每次请求只读**一份**快照——同一对象同时
+   * 决定缓存键身份与构图授权面（不存在第二份快照）；positional `provider` 与
+   * `identitySource` 不再生效。查阅失败（返回 `null`）安全降级：授权面不可用、
+   * 响应不进缓存，绝不回落 legacy `access.yaml` 探测。
+   */
+  snapshotSource?: () => Promise<AccessSnapshot | null>;
 };
 
 /**
@@ -136,6 +144,25 @@ export function registerAccessMapRoutes(
     }
 
     try {
+      if (options.snapshotSource) {
+        // 一份请求一份快照：捕获 policy 代际＋同一快照算身份；内容变 → 键变 → 重建，
+        // legacy／新旧任一身份都不会跨视图复用缓存键。
+        const generation = currentPolicyGeneration();
+        // 查阅抛错视同权威不可用（与 YAML 不可读的既有降级语义对齐），不再 500。
+        const snapshot = (await options.snapshotSource().catch(() => null)) ?? unavailableWALAccessSnapshot();
+        const key = accessMapCacheKey(parsed.query, {
+          configVersion: contentVersionOf(snapshot.raw),
+          policyVersion: generation.policyVersion,
+          sourceMapVersion: generation.sourceMapVersion
+        });
+        const requestProvider = createAdminAccessMapProvider({ snapshot });
+        const { response, fromCache, coalesced, buildDurationMs } = await cache.run(key, async () =>
+          stripPathRefs(await buildAccessMap(requestProvider, parsed.query))
+        );
+        request.log.info({ fromCache, coalesced, buildDurationMs }, "access_map_served");
+        return reply.send({ ok: true, data: response });
+      }
+
       // 每次请求重算身份摘要：授权代际变化 → 新键 → 重建（SC-04/SC-07 逃生）。
       const key = accessMapCacheKey(parsed.query, await identitySource());
       // single-flight：同键并发共用同一次 buildAccessMap（in-process）。

@@ -221,7 +221,7 @@ describe("行策略模板：草稿到 access.yaml 的映射", () => {
     });
     expect(built.tableSelectors?.[0]?.row_policy?.template).toBe("by_region");
     expect(built.tableSelectors?.[0]?.row_policy?.predicates).toEqual([
-      { sourceName: "orders", field: "status", op: "eq", value: "SETTLED" }
+      { field: "status", op: "eq", value: "SETTLED" }
     ]);
   });
 
@@ -231,7 +231,7 @@ describe("行策略模板：草稿到 access.yaml 的映射", () => {
       tables: [{ connection: "c", schema: "s", name: "orders", predicates: [{ field: "region", op: "eq", value: "East" }] }]
     });
     expect(built.tableSelectors?.[0]?.row_policy).toEqual({
-      predicates: [{ sourceName: "orders", field: "region", op: "eq", value: "East" }]
+      predicates: [{ field: "region", op: "eq", value: "East" }]
     });
     expect(built.tableSelectors?.[0]?.row_policy).not.toHaveProperty("template");
   });

@@ -42,11 +42,11 @@ export interface RowPolicyDnfPredicate {
   values?: Array<string | number | boolean>;
 }
 
-/** Inline draft predicates from Role editor (value may be string | string[]). */
+/** Inline draft predicates from Role editor. Scalar members keep their read-back types. */
 export interface RowPolicyThisRolePredicate {
   field: string;
   op: "eq" | "in";
-  value?: string | number | boolean | string[];
+  value?: string | number | boolean | Array<string | number | boolean>;
   values?: Array<string | number | boolean>;
 }
 

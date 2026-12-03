@@ -11,12 +11,20 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   applyLucyCallGuard,
+  buildVisibleSourceGrant,
   countWithoutSourceBeforeAcl,
   loadAmbiguityCatalogFromDir,
   queryGuardrailsEnabled,
+  readAmbiguityScanCounters,
+  resetAmbiguityScanCounters,
   type AmbiguityCatalog
 } from "../proxy/query-guardrails.js";
-import type { AmbiguityCandidateInput } from "../proxy/source-ambiguity.js";
+import {
+  buildCatalogFactIndex,
+  indexedAmbiguousFieldHint,
+  type AmbiguityCandidateInput,
+  type VisibleSourceGrant
+} from "../proxy/source-ambiguity.js";
 
 const AD_SOURCES: AmbiguityCandidateInput[] = [
   {
@@ -366,5 +374,291 @@ describe("proxy call order", () => {
     delete process.env.LUCY_QUERY_GUARDRAILS;
     expect(queryGuardrailsEnabled()).toBe(true);
     if (previous !== undefined) process.env.LUCY_QUERY_GUARDRAILS = previous;
+  });
+});
+
+/**
+ * REQ-0173 T01 — normalized per-request grants over canonical
+ * (connection, schema, source) keys, indexed candidate sets, and the
+ * closed bare-name scope expansion across connections / schemas.
+ * B-2 immutable proofs are out of scope: all inputs are strict current reads.
+ */
+describe("REQ-0173 T01 canonical grants and indexed lookups", () => {
+  const grantFor = (
+    entries: Array<{ connectionId: string; schema: string; sourceName: string; table: string }>,
+    tables: string[] = []
+  ): VisibleSourceGrant => buildVisibleSourceGrant({ tables, sources: entries });
+
+  // `daily` exists in conn-a/ads, conn-b/ads and conn-a/ops with the same name.
+  const SHARED: AmbiguityCatalog = {
+    sources: [
+      { connectionId: "conn-a", schema: "ads", sourceName: "daily", columns: [{ name: "region" }], measures: [] },
+      { connectionId: "conn-a", schema: "ads", sourceName: "daily_mirror", columns: [{ name: "region" }], measures: [] },
+      { connectionId: "conn-b", schema: "ads", sourceName: "daily", columns: [{ name: "region" }], measures: [] },
+      { connectionId: "conn-a", schema: "ops", sourceName: "daily", columns: [{ name: "region" }], measures: [] }
+    ],
+    aliases: [
+      { physicalTable: "ads.daily_tbl_b", sourceName: "daily", connectionId: "conn-b", schema: "ads" },
+      { physicalTable: "ops.daily_tbl", sourceName: "daily", connectionId: "conn-a", schema: "ops" }
+    ],
+    aggregatedMeasures: [{ source: "daily", name: "spend" }]
+  };
+  const GRANT_A = grantFor([{ connectionId: "conn-a", schema: "ads", sourceName: "daily", table: "ads.daily_tbl_a" }]);
+
+  it("builds a normalized grant whose names set preserves every accepted form", () => {
+    const grant = buildVisibleSourceGrant({
+      tables: ["*"],
+      sources: [{ connectionId: "Conn-A", schema: "Ads", sourceName: "daily", table: "ads.daily_tbl" }]
+    });
+    expect(grant.all).toBe(true);
+    expect([...grant.names].sort()).toEqual(["*", "Conn-A.daily", "ads.daily_tbl", "daily"].sort());
+    expect(grant.canonical.has("conn-a\0ads\0daily")).toBe(true);
+    expect(grant.connectionNames.has("conn-a\0daily")).toBe(true);
+    // Structured grants carry no bare-name dimension: that is what prevents
+    // a same-named source in another connection or schema from leaking in.
+    expect(grant.bareNames.size).toBe(0);
+  });
+
+  it("does not resolve an alias that targets a same-named source in another connection", () => {
+    const denied = applyLucyCallGuard({
+      toolName: "lucy_read_source",
+      args: { sourceName: "ads.daily_tbl_b" },
+      visibleGrant: GRANT_A,
+      catalog: SHARED
+    });
+    expect(denied.action).toBe("stop");
+    if (denied.action !== "stop") return;
+    expect(denied.reason).toBe("source_not_found");
+    expect(denied.repair).toContain("ads.daily_tbl_b");
+    expect(denied.repair).toContain("无权读取");
+    expect(denied.repair).not.toContain("conn-b");
+
+    // Grant authorizes conn-b.ads.daily canonically, without carrying the
+    // physical table among the accepted name forms, so the alias path decides.
+    const grantBForAlias: VisibleSourceGrant = {
+      all: false,
+      names: new Set(["daily", "conn-b.daily"]),
+      canonical: new Set(["conn-b\0ads\0daily"]),
+      connectionNames: new Set(["conn-b\0daily"]),
+      bareNames: new Set()
+    };
+    const resolved = applyLucyCallGuard({
+      toolName: "lucy_read_source",
+      args: { sourceName: "ads.daily_tbl_b" },
+      visibleGrant: grantBForAlias,
+      catalog: SHARED
+    });
+    expect(resolved.action).toBe("allow");
+    if (resolved.action !== "allow") return;
+    expect(resolved.args.sourceName).toBe("daily");
+    expect(resolved.args.connectionId).toBe("conn-b");
+    expect(resolved.args.schema).toBe("ads");
+  });
+
+  it("does not resolve an alias that targets a same-named source in another schema", () => {
+    const financeOnly = grantFor([{ connectionId: "conn-a", schema: "finance", sourceName: "daily", table: "finance.daily" }]);
+    const denied = applyLucyCallGuard({
+      toolName: "lucy_read_source",
+      args: { sourceName: "ops.daily_tbl" },
+      visibleGrant: financeOnly,
+      catalog: SHARED
+    });
+    expect(denied.action).toBe("stop");
+    if (denied.action !== "stop") return;
+    expect(denied.reason).toBe("source_not_found");
+    expect(denied.repair).toContain("无权读取");
+
+    const opsGranted: VisibleSourceGrant = {
+      all: false,
+      names: new Set(["daily", "conn-a.daily"]),
+      canonical: new Set(["conn-a\0ops\0daily"]),
+      connectionNames: new Set(["conn-a\0daily"]),
+      bareNames: new Set()
+    };
+    const resolved = applyLucyCallGuard({
+      toolName: "lucy_read_source",
+      args: { sourceName: "ops.daily_tbl" },
+      visibleGrant: opsGranted,
+      catalog: SHARED
+    });
+    expect(resolved.action).toBe("allow");
+  });
+
+  it("keeps name-form acceptance for authorized sources on lucy_read_source", () => {
+    for (const sourceName of ["daily", "ads.daily_tbl_a", "conn-a.daily"]) {
+      const guard = applyLucyCallGuard({
+        toolName: "lucy_read_source",
+        args: { sourceName },
+        visibleGrant: GRANT_A,
+        catalog: SHARED
+      });
+      expect(guard.action).toBe("allow");
+    }
+  });
+
+  it("filters ambiguity candidates by the current grant, per connection", () => {
+    const index = buildCatalogFactIndex(SHARED);
+    // Only conn-a/daily authorized: the conn-b fact never surfaces.
+    expect(indexedAmbiguousFieldHint({ kind: "column", field: "region", index, grant: GRANT_A })).toBeNull();
+
+    // conn-b/daily + conn-a/daily_mirror authorized: exactly those two surface.
+    const mixed = buildVisibleSourceGrant({
+      tables: [],
+      sources: [
+        { connectionId: "conn-b", schema: "ads", sourceName: "daily", table: "ads.daily_tbl_b" },
+        { connectionId: "conn-a", schema: "ads", sourceName: "daily_mirror", table: "ads.daily_mirror" }
+      ]
+    });
+    const hint = indexedAmbiguousFieldHint({ kind: "column", field: "region", index, grant: mixed });
+    expect(hint).not.toBeNull();
+    expect(hint?.candidates.map((candidate) => candidate.name).sort()).toEqual(["daily.region", "daily_mirror.region"]);
+    expect(hint?.candidates.find((candidate) => candidate.name === "daily.region")).toMatchObject({
+      connectionId: "conn-b",
+      schema: "ads"
+    });
+    expect(hint?.repair).toContain("daily.region");
+    expect(hint?.repair).toContain("daily_mirror.region");
+  });
+
+  it("produces the same hint for a legacy name set and the equivalent structured grant", () => {
+    const legacy = applyLucyCallGuard({
+      toolName: "lucy_query",
+      args: { dimensions: [{ field: "region" }] },
+      readableSourceNames: new Set(["daily", "daily_mirror"]),
+      catalog: SHARED
+    });
+    const structured = applyLucyCallGuard({
+      toolName: "lucy_query",
+      args: { dimensions: [{ field: "region" }] },
+      visibleGrant: buildVisibleSourceGrant({
+        tables: [],
+        sources: [
+          { connectionId: "conn-a", schema: "ads", sourceName: "daily", table: "ads.daily_tbl_a" },
+          { connectionId: "conn-a", schema: "ads", sourceName: "daily_mirror", table: "ads.daily_mirror" }
+        ]
+      }),
+      catalog: SHARED
+    });
+    expect(legacy.action).toBe("stop");
+    expect(structured.action).toBe("stop");
+    if (legacy.action !== "stop" || structured.action !== "stop") return;
+    expect(structured.reason).toBe(legacy.reason);
+    expect(structured.repair).toBe(legacy.repair);
+  });
+
+  it("keeps schema-less overlay facts visible to their connection grant", () => {
+    const overlayMixed: AmbiguityCatalog = {
+      sources: [
+        { connectionId: "conn-a", sourceName: "oa", columns: [{ name: "f" }], measures: [] },
+        { connectionId: "conn-a", schema: "fin", sourceName: "ob", columns: [{ name: "f" }], measures: [] }
+      ],
+      aliases: [],
+      aggregatedMeasures: []
+    };
+    const bothGrants = buildVisibleSourceGrant({
+      tables: [],
+      sources: [
+        { connectionId: "conn-a", schema: "fin", sourceName: "oa", table: "fin.oa_tbl" },
+        { connectionId: "conn-a", schema: "fin", sourceName: "ob", table: "fin.ob_tbl" }
+      ]
+    });
+    const hint = indexedAmbiguousFieldHint({
+      kind: "column",
+      field: "f",
+      index: buildCatalogFactIndex(overlayMixed),
+      grant: bothGrants
+    });
+    expect(hint?.candidates.map((candidate) => candidate.name).sort()).toEqual(["oa.f", "ob.f"]);
+
+    const obOnly = buildVisibleSourceGrant({
+      tables: [],
+      sources: [{ connectionId: "conn-a", schema: "fin", sourceName: "ob", table: "fin.ob_tbl" }]
+    });
+    expect(indexedAmbiguousFieldHint({
+      kind: "column",
+      field: "f",
+      index: buildCatalogFactIndex(overlayMixed),
+      grant: obOnly
+    })).toBeNull();
+  });
+
+  it("finds aggregated measures for a qualified source name via the index", () => {
+    const guard = applyLucyCallGuard({
+      toolName: "lucy_query",
+      args: { sourceName: "conn-a.daily", measures: ["sum(spend)"] },
+      visibleGrant: GRANT_A,
+      catalog: SHARED
+    });
+    expect(guard.action).toBe("stop");
+    if (guard.action !== "stop") return;
+    expect(guard.reason).toBe("aggregate_of_aggregate");
+  });
+
+  it("never scans non-candidate sources: qualified queries do zero checks, unqualified hit only the candidate set", () => {
+    const filler: AmbiguityCandidateInput[] = [];
+    for (let index = 0; index < 3_000; index += 1) {
+      filler.push({
+        connectionId: "conn-x",
+        schema: "bulk",
+        sourceName: `src_${index}`,
+        columns: [{ name: `f_${index}` }],
+        measures: []
+      });
+    }
+    const big: AmbiguityCatalog = {
+      sources: [
+        ...filler,
+        { connectionId: "conn-y", schema: "ads", sourceName: "m1", columns: [{ name: "region" }], measures: [] },
+        { connectionId: "conn-y", schema: "ads", sourceName: "m2", columns: [{ name: "region" }], measures: [] }
+      ],
+      aliases: [],
+      aggregatedMeasures: []
+    };
+    const grants = buildVisibleSourceGrant({ tables: ["*"], sources: [] });
+
+    resetAmbiguityScanCounters();
+    const qualified = applyLucyCallGuard({
+      toolName: "lucy_query",
+      args: { sourceName: "m1", measures: ["m1.total"], dimensions: [{ field: "m1.region" }] },
+      visibleGrant: grants,
+      catalog: big
+    });
+    expect(qualified.action).toBe("allow");
+    expect(readAmbiguityScanCounters()).toMatchObject({ fieldIndexLookups: 0, visibilityChecks: 0 });
+
+    resetAmbiguityScanCounters();
+    const hit = applyLucyCallGuard({
+      toolName: "lucy_query",
+      args: { dimensions: [{ field: "region" }] },
+      visibleGrant: grants,
+      catalog: big
+    });
+    expect(hit.action).toBe("stop");
+    if (hit.action === "stop") expect(hit.reason).toBe("ambiguous_field");
+    expect(readAmbiguityScanCounters()).toMatchObject({ fieldIndexLookups: 1, visibilityChecks: 2 });
+
+    resetAmbiguityScanCounters();
+    const miss = applyLucyCallGuard({
+      toolName: "lucy_query",
+      args: { dimensions: [{ field: "no_such_field" }] },
+      visibleGrant: grants,
+      catalog: big
+    });
+    expect(miss.action).toBe("allow");
+    expect(readAmbiguityScanCounters()).toMatchObject({ fieldIndexLookups: 1, visibilityChecks: 0 });
+
+    resetAmbiguityScanCounters();
+    const limited = buildVisibleSourceGrant({
+      tables: [],
+      sources: [{ connectionId: "conn-y", schema: "ads", sourceName: "m1", table: "ads.m1" }]
+    });
+    const aliasMiss = applyLucyCallGuard({
+      toolName: "lucy_read_source",
+      args: { sourceName: "unpublished_physical_table" },
+      visibleGrant: limited,
+      catalog: big
+    });
+    expect(aliasMiss.action).toBe("stop");
+    expect(readAmbiguityScanCounters()).toMatchObject({ aliasIndexLookups: 1, visibilityChecks: 0, fieldIndexLookups: 0 });
   });
 });

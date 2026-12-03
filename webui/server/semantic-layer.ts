@@ -1113,6 +1113,25 @@ export async function planSourceYamlImport(
   assertSafeSegment(table, "table");
   const relPath = await resolveSchemaManifestPath(projectRoot, conn, schema);
   const { doc } = await readYamlDocument(projectRoot, relPath);
+  return planSourceYamlImportDelta({ relPath, doc }, { conn, schema, table, yaml });
+}
+
+/**
+ * REQ-0173 T07 — `planSourceYamlImport` 的**已解析文档**变体。
+ *
+ * 与公开版共享同一份合并规则：调用方在本阶段已按规范路径完成一次
+ * `resolveSchemaManifestPath` + `readYamlDocument`（含缺失／语法错误的既有语义），
+ * 即可让同一份 Manifest 文档服务多个目标，避免逐目标重复读盘与解析。
+ *
+ * ⚠️ 只读契约：本函数**不修改**传入的 `doc`（经 `doc.toJSON()` 取值），
+ * 允许调用方在同阶段内跨目标共享该文档。
+ */
+export function planSourceYamlImportDelta(
+  loaded: { relPath: string; doc: Document },
+  target: { conn: string; schema: string; table: string; yaml: string }
+): SourceYamlImportDelta {
+  const { relPath, doc } = loaded;
+  const { conn, schema, table, yaml } = target;
   const existingTables = valueAsRecord(valueAsRecord(doc.toJSON()).tables);
   const existingTable = valueAsRecord(existingTables[table]);
   if (!existingTables[table]) {
@@ -1201,6 +1220,28 @@ export async function planSourceYamlImport(
 }
 
 /**
+ * REQ-0173 T07 — `readSource` 返回的 `rawYaml` 部分（已解析文档变体）。
+ *
+ * 与 `readSource` 使用同一个 `tableYaml` 实现；调用方负责在同一阶段边界内
+ * 从当前磁盘取得 `doc` 与 Overlay 记录（缺失 Overlay 传 `{}`），以便批处理
+ * 只在每规范路径读／解析一次。缺失表的错误与 `readSource` 一致。
+ */
+export function readSourceTableRawYaml(
+  doc: Document,
+  conn: string,
+  schema: string,
+  table: string,
+  overlay: Record<string, unknown> = {}
+): string {
+  const root = valueAsRecord(doc.toJSON());
+  const tables = valueAsRecord(root.tables);
+  if (!tables[table]) {
+    throw new SourceNotFoundError(`Source ${conn}/${schema}/${table} was not found`);
+  }
+  return tableYaml(doc, schema, table, overlay);
+}
+
+/**
  * L25-16 — 把**同一 Manifest 文件**上的多个导入增量合并成**一次**文件写入。
  *
  * 同连接同 Schema 的多表共享 `semantic-layer/<conn>/_schema/<schema>.yaml`——
@@ -1213,10 +1254,23 @@ export async function applySourceYamlImportDeltas(
   deltas: ReadonlyArray<{ table: string; merged: Record<string, unknown> }>
 ): Promise<string> {
   const { doc } = await readYamlDocument(projectRoot, manifestRelPath);
+  return serialize(applySourceYamlImportDeltasToDocument(doc, deltas));
+}
+
+/**
+ * REQ-0173 T07 — `applySourceYamlImportDeltas` 的**已解析文档**变体。
+ *
+ * ⚠️ 调用方必须传入本阶段**独占的可变副本**（例如共享基线文档 `doc.clone()` 的产物）——
+ * 本函数就地修改 `doc`，使同阶段的共享基线不被逐目标改动污染。
+ */
+export function applySourceYamlImportDeltasToDocument(
+  doc: Document,
+  deltas: ReadonlyArray<{ table: string; merged: Record<string, unknown> }>
+): Document {
   for (const delta of deltas) {
     doc.setIn(["tables", delta.table], doc.createNode(delta.merged));
   }
-  return serialize(doc);
+  return doc;
 }
 
 export async function previewSourceYamlImport(

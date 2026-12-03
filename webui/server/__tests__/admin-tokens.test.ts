@@ -1,14 +1,34 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdirSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { normalizeNewTokenExpiry, presetExpiryDateString } from "../admin/token-expiry-policy.js";
+import { acquirePublishCoordinatorLock, inProcessPublishWaitersForTests, releasePublishCoordinatorLock } from "../publish-coordinator.js";
+import { resetAdminsCache } from "../auth/admins-store.js";
+import { resetSessionSecretCache } from "../auth/session.js";
+import {
+  clearAccessRecoveryRequired,
+  clearInMemoryRecoveryRequiredSync,
+  readAccessRecoveryState
+} from "../access-recovery.js";
+import * as acl from "../proxy/acl.js";
 import { buildServer } from "../index";
 import { stubAuditStatement } from "./helpers/audit-db-stub.js";
+import type { FastifyInstance } from "fastify";
 
 const revokedRows: Array<{ token_hash: string; revoked_at: string; reason: string }> = [];
 const traceWriteFailure = vi.hoisted(() => ({ enabled: false }));
+
+/** REQ-0161 — 审计意图/终态与吊销行的落盘时序与失败注入。 */
+const auditSequence = vi.hoisted(() => ({
+  events: [] as string[],
+  failRevokeInsert: false,
+  /** 意图账本：标记故障用例须核对 durable pending 未被提前终结。 */
+  intents: new Map<number, { filePath: string; status: string }>(),
+  nextIntentId: 1
+}));
 
 vi.mock("../admin/audit.js", () => ({
   getAuditDb: vi.fn(() => ({
@@ -16,9 +36,42 @@ vi.mock("../admin/audit.js", () => ({
       if (traceWriteFailure.enabled && sql.includes("INSERT INTO trace_events")) {
         throw new Error("trace write unavailable");
       }
+      if (sql.includes("FROM config_change_log") && sql.includes("write_status = 'pending'")) {
+        if (sql.includes("WHERE id = ?")) {
+          return {
+            get: vi.fn((id: number, filePath: string) => {
+              const row = auditSequence.intents.get(id);
+              return { count: row && row.filePath === filePath && row.status === "pending" ? 1 : 0 };
+            }),
+            all: vi.fn(() => []),
+            run: vi.fn(() => ({ lastInsertRowid: 1 }))
+          };
+        }
+        return {
+          get: vi.fn((filePath: string) => ({
+            count: [...auditSequence.intents.values()].filter(
+              (intent) => intent.filePath === filePath && intent.status === "pending"
+            ).length
+          })),
+          all: vi.fn((filePath: string) =>
+            [...auditSequence.intents.entries()]
+              .filter(([, intent]) => intent.filePath === filePath && intent.status === "pending")
+              .map(([id]) => ({ id, new_summary: null }))
+          ),
+          run: vi.fn(() => ({ lastInsertRowid: 1 }))
+        };
+      }
       if (sql.includes("INSERT OR REPLACE INTO revoked_tokens")) {
+        if (auditSequence.failRevokeInsert) {
+          return {
+            run: vi.fn(() => {
+              throw new Error("revoked_tokens unavailable");
+            })
+          };
+        }
         return {
           run: vi.fn((hash: string, revokedAt: string, reason: string) => {
+            auditSequence.events.push("revoke_row");
             revokedRows.push({ token_hash: hash, revoked_at: revokedAt, reason });
             return { lastInsertRowid: revokedRows.length };
           })
@@ -37,8 +90,17 @@ vi.mock("../admin/audit.js", () => ({
     pragma: vi.fn(),
     transaction: vi.fn((fn: (...args: unknown[]) => unknown) => fn)
   })),
-  recordConfigChange: vi.fn(async () => 1),
-  updateConfigChangeStatus: vi.fn(async () => undefined),
+  recordConfigChange: vi.fn(async (input: { filePath?: string }) => {
+    auditSequence.events.push("audit_intent");
+    const id = auditSequence.nextIntentId++;
+    auditSequence.intents.set(id, { filePath: input?.filePath ?? "", status: "pending" });
+    return id;
+  }),
+  updateConfigChangeStatus: vi.fn(async (input: { id?: number; writeStatus?: string }) => {
+    auditSequence.events.push(`audit_terminal:${input?.writeStatus ?? "unknown"}`);
+    const row = input?.id !== undefined ? auditSequence.intents.get(input.id) : undefined;
+    if (row) row.status = input?.writeStatus ?? "unknown";
+  }),
   registerAgentAuditRoutes: vi.fn(),
   registerAuditRoutes: vi.fn()
 }));
@@ -84,6 +146,10 @@ beforeEach(async () => {
   process.env.LUCY_CONTENT_ROOT = ".";
   revokedRows.length = 0;
   traceWriteFailure.enabled = false;
+  auditSequence.events.length = 0;
+  auditSequence.failRevokeInsert = false;
+  auditSequence.intents.clear();
+  auditSequence.nextIntentId = 1;
 });
 
 afterEach(async () => {
@@ -574,6 +640,153 @@ defaults:
   });
 });
 
+// REQ-0161 §5.2 — Token 提交动作与 Role/Agent 共用同一 per-project 发布协调器。
+describe("REQ-0161 shared publish window for committed token writes", () => {
+  const HOLDER_YAML = `users:
+  - id: zhangsan
+    name: 张三
+    enabled: true
+    tokens:
+      - hash: "sha256:aaaa0000"
+        label: hermes-laptop
+        created: 2026-06-18
+      - hash: "sha256:cccc0000"
+        label: holder-write
+        created: 2026-06-19
+    allow:
+      tables:
+        - dataforai.superstore_orders
+      tools:
+        - sl_query
+defaults:
+  deny_tools:
+    - sql_execution
+`;
+
+  async function withShortWaitBudget<T>(fn: () => Promise<T>): Promise<T> {
+    const prev = process.env.LUCY_PUBLISH_WAIT_BUDGET_MS;
+    process.env.LUCY_PUBLISH_WAIT_BUDGET_MS = "120";
+    try {
+      return await fn();
+    } finally {
+      if (prev === undefined) delete process.env.LUCY_PUBLISH_WAIT_BUDGET_MS;
+      else process.env.LUCY_PUBLISH_WAIT_BUDGET_MS = prev;
+    }
+  }
+
+  it("blocks a committed issue behind a held access publication until a fresh config read", async () => {
+    const app = buildServer();
+    await app.ready();
+    const { acquired, holder } = await acquirePublishCoordinatorLock(projectRoot, "role_policy_save");
+    expect(acquired).toBe(true);
+    let released = false;
+    try {
+      const pending = request(app.server)
+        .post("/api/admin/agents/zhangsan/tokens")
+        .send({ label: "window-create", expires_at: expiryInDays(30) });
+      // 窗口被其他访问配置写持有期间，持有者先落盘自己的变更。
+      await writeFile(path.join(projectRoot, "webui/config/access.yaml"), HOLDER_YAML, "utf8");
+      await releasePublishCoordinatorLock(projectRoot, holder);
+      released = true;
+      const res = await pending;
+      expect(res.status).toBe(200);
+      expect(res.body.ok).toBe(true);
+      // 提交在窗口内重读最新配置，持有者的落盘不被旧快照覆盖。
+      const yaml = await readFile(path.join(projectRoot, "webui/config/access.yaml"), "utf8");
+      expect(yaml).toContain("label: holder-write");
+      expect(yaml).toContain("label: window-create");
+      expect(yaml).toContain("label: hermes-laptop");
+    } finally {
+      if (!released) await releasePublishCoordinatorLock(projectRoot, holder);
+    }
+    await app.close();
+  });
+
+  it("refuses a committed issue with the shared busy mapping while publication stays held", () =>
+    withShortWaitBudget(async () => {
+      const app = buildServer();
+      await app.ready();
+      const { acquired, holder } = await acquirePublishCoordinatorLock(projectRoot, "role_policy_save");
+      expect(acquired).toBe(true);
+      try {
+        const res = await request(app.server)
+          .post("/api/admin/agents/zhangsan/tokens")
+          .send({ label: "busy-create", expires_at: expiryInDays(30) });
+        expect(res.status).toBe(503);
+        expect(res.body.ok).toBe(false);
+        expect(res.body.error.code).toBe("PUBLISH_COORDINATOR_BUSY");
+        expect(res.headers["retry-after"]).toBeTruthy();
+        expect(res.body.error.detail.requestedKind).toBe("agent_save");
+        expect(res.body.error.detail.holder.kind).toBe("role_policy_save");
+        const yaml = await readFile(path.join(projectRoot, "webui/config/access.yaml"), "utf8");
+        expect(yaml).not.toContain("busy-create");
+      } finally {
+        await releasePublishCoordinatorLock(projectRoot, holder);
+      }
+      // 普通签发回归：窗口释放后同一请求照常成交。
+      const after = await request(app.server)
+        .post("/api/admin/agents/zhangsan/tokens")
+        .send({ label: "busy-create", expires_at: expiryInDays(30) })
+        .expect(200);
+      expect(after.body.data.written).toBe(true);
+      await app.close();
+    }));
+
+  it("revoke and renew join the same shared window", () =>
+    withShortWaitBudget(async () => {
+      const app = buildServer();
+      await app.ready();
+      const { acquired, holder } = await acquirePublishCoordinatorLock(projectRoot, "agent_save");
+      expect(acquired).toBe(true);
+      try {
+        const revoke = await request(app.server)
+          .delete("/api/admin/agents/zhangsan/tokens/hermes-laptop");
+        expect(revoke.status).toBe(503);
+        expect(revoke.body.error.code).toBe("PUBLISH_COORDINATOR_BUSY");
+        const renew = await request(app.server)
+          .post("/api/admin/agents/zhangsan/tokens/hermes-laptop/renew")
+          .send({ expires_at: expiryInDays(90) });
+        expect(renew.status).toBe(503);
+        expect(renew.body.error.code).toBe("PUBLISH_COORDINATOR_BUSY");
+        // 忙拒绝不产生任何吊销记录或 ACL 变更。
+        expect(revokedRows).toHaveLength(0);
+        const yaml = await readFile(path.join(projectRoot, "webui/config/access.yaml"), "utf8");
+        expect(yaml).toContain("hermes-laptop");
+      } finally {
+        await releasePublishCoordinatorLock(projectRoot, holder);
+      }
+      const revokeAfter = await request(app.server)
+        .delete("/api/admin/agents/zhangsan/tokens/hermes-laptop")
+        .expect(200);
+      expect(revokeAfter.body.data.written).toBe(true);
+      await app.close();
+    }));
+
+  it("keeps dry-run previews outside the shared window", async () => {
+    const app = buildServer();
+    await app.ready();
+    const before = await readFile(path.join(projectRoot, "webui/config/access.yaml"), "utf8");
+    const { acquired, holder } = await acquirePublishCoordinatorLock(projectRoot, "batch_import");
+    expect(acquired).toBe(true);
+    try {
+      const preview = await request(app.server)
+        .post("/api/admin/agents/zhangsan/tokens")
+        .send({ dryRun: true, label: "preview-window", expires_at: expiryInDays(30) });
+      expect(preview.status).toBe(200);
+      expect(preview.body.data.dryRun).toBe(true);
+      const renewPreview = await request(app.server)
+        .post("/api/admin/agents/zhangsan/tokens/hermes-laptop/renew")
+        .send({ dryRun: true, expires_at: expiryInDays(90) });
+      expect(renewPreview.status).toBe(200);
+      expect(renewPreview.body.data.dryRun).toBe(true);
+      expect(await readFile(path.join(projectRoot, "webui/config/access.yaml"), "utf8")).toBe(before);
+    } finally {
+      await releasePublishCoordinatorLock(projectRoot, holder);
+    }
+    await app.close();
+  });
+});
+
 describe("GET /api/admin/tokens", () => {
   it("returns aggregated tokens across agents with stats", async () => {
     const app = buildServer();
@@ -838,6 +1051,517 @@ describe("token issue discoverability", () => {
       .send({ label: "real-year", expires_in: "90d" })
       .expect(200);
     expect(issued.body.data.expires_at).toBe(expectedPreset(90));
+    await app.close();
+  });
+});
+
+// REQ-0161 Spec §5.1 — 绑定 Wave-1 写授权的 Agent 的 Token 仅所有者可签发/吊销/续期；
+// 明文仅在运行策略确认后交付。本组用例用 `app.inject`（不监听端口）。
+describe("REQ-0161 §5.1 Wave-A write-grant token owner gate", () => {
+  const WAVE_A_KTX_YAML = `connections:
+  demo-mysql:
+    driver: mysql
+    host: 127.0.0.1
+    database: demo
+`;
+
+  function waveAAccessYaml(options?: {
+    scope?: string;
+    multiRole?: boolean;
+    legacyRole?: boolean;
+    disabled?: boolean;
+  }): string {
+    const scope = options?.scope ?? "demo-mysql";
+    const binding = options?.legacyRole
+      ? "    role: lucy_config\n"
+      : options?.multiRole
+        ? "    roles:\n      - viewer\n      - lucy_config\n"
+        : "    roles:\n      - lucy_config\n";
+    return `roles:
+  viewer:
+    description: 普通问数
+    allow:
+      tables:
+        - dataforai.superstore_orders
+      tools:
+        - sl_query
+  lucy_config:
+    description: 配置运维（Wave-1 写授权）
+    allow:
+      ops:
+        - tools:
+            - lucy_ops_connection_tables
+          asset_kinds:
+            - governance
+          connections:
+            - ${scope}
+        - tools:
+            - lucy_ops_source_import
+          asset_kinds:
+            - semantic
+          connections:
+            - ${scope}
+users:
+  - id: demo_config
+    name: 配置运维 Agent
+    enabled: ${options?.disabled ? "false" : "true"}
+${binding}    tokens:
+      - hash: "sha256:cccc0000"
+        label: cfg-laptop
+        created: 2026-06-18
+  - id: zhangsan
+    name: 张三
+    enabled: true
+    tokens: []
+    allow:
+      tables:
+        - dataforai.superstore_orders
+      tools:
+        - sl_query
+defaults:
+  deny_tools: []
+`;
+  }
+
+  let prevAuth: string | undefined;
+  let prevAdmins: string | undefined;
+  let prevSecret: string | undefined;
+
+  function accessYamlPath(): string {
+    return path.join(projectRoot, "webui", "config", "access.yaml");
+  }
+
+  async function mountWaveA(options?: Parameters<typeof waveAAccessYaml>[0]): Promise<void> {
+    await writeFile(path.join(projectRoot, "ktx.yaml"), WAVE_A_KTX_YAML, "utf8");
+    await writeFile(accessYamlPath(), waveAAccessYaml(options), "utf8");
+  }
+
+  function useRequiredAuth(): void {
+    process.env.LUCY_WEBUI_AUTH = "required";
+    process.env.LUCY_ADMINS_CONFIG_PATH = path.join(projectRoot, "webui", "config", "admins.yaml");
+    process.env.LUCY_WEBUI_SESSION_SECRET = "test-session-secret-32bytes-min!!";
+    resetAdminsCache();
+    resetSessionSecretCache();
+  }
+
+  function setCookieOf(headers: Record<string, unknown>): string {
+    const raw = headers["set-cookie"];
+    return String(Array.isArray(raw) ? raw[0] : raw).split(";")[0];
+  }
+
+  async function loginCookies(app: FastifyInstance): Promise<{ owner: string; operator: string }> {
+    const boot = await app.inject({
+      method: "POST",
+      url: "/api/auth/bootstrap",
+      payload: { adminId: "owner_1", displayName: "owner", password: "owner-password-1" }
+    });
+    expect(boot.statusCode).toBe(200);
+    const owner = setCookieOf(boot.headers);
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/admin/admins",
+      headers: { cookie: owner },
+      payload: { adminId: "op_1", displayName: "op", password: "operator-password-1", role: "operator" }
+    });
+    expect(created.statusCode).toBe(200);
+    const login = await app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { adminId: "op_1", password: "operator-password-1" }
+    });
+    expect(login.statusCode).toBe(200);
+    return { owner, operator: setCookieOf(login.headers) };
+  }
+
+  function issueToken(app: FastifyInstance, cookie: string, userId: string, label: string) {
+    return app.inject({
+      method: "POST",
+      url: `/api/admin/agents/${userId}/tokens`,
+      headers: { cookie },
+      payload: { label, expires_at: expiryInDays(30) }
+    });
+  }
+
+  function revokeToken(app: FastifyInstance, cookie: string, userId: string, label: string) {
+    return app.inject({
+      method: "DELETE",
+      url: `/api/admin/agents/${userId}/tokens/${label}`,
+      headers: { cookie }
+    });
+  }
+
+  beforeEach(() => {
+    prevAuth = process.env.LUCY_WEBUI_AUTH;
+    prevAdmins = process.env.LUCY_ADMINS_CONFIG_PATH;
+    prevSecret = process.env.LUCY_WEBUI_SESSION_SECRET;
+  });
+
+  afterEach(() => {
+    if (prevAuth === undefined) delete process.env.LUCY_WEBUI_AUTH;
+    else process.env.LUCY_WEBUI_AUTH = prevAuth;
+    if (prevAdmins === undefined) delete process.env.LUCY_ADMINS_CONFIG_PATH;
+    else process.env.LUCY_ADMINS_CONFIG_PATH = prevAdmins;
+    if (prevSecret === undefined) delete process.env.LUCY_WEBUI_SESSION_SECRET;
+    else process.env.LUCY_WEBUI_SESSION_SECRET = prevSecret;
+    clearInMemoryRecoveryRequiredSync();
+    resetAdminsCache();
+    resetSessionSecretCache();
+  });
+
+  it("rejects operator issue/revoke with OWNER_REQUIRED and keeps the owner path working", async () => {
+    await mountWaveA();
+    useRequiredAuth();
+    const app = buildServer();
+    await app.ready();
+    const cookies = await loginCookies(app);
+    const before = await readFile(accessYamlPath(), "utf8");
+
+    const deniedIssue = await issueToken(app, cookies.operator, "demo_config", "op-token");
+    expect(deniedIssue.statusCode).toBe(403);
+    expect(deniedIssue.json().error.code).toBe("OWNER_REQUIRED");
+
+    const deniedRevoke = await revokeToken(app, cookies.operator, "demo_config", "cfg-laptop");
+    expect(deniedRevoke.statusCode).toBe(403);
+    expect(deniedRevoke.json().error.code).toBe("OWNER_REQUIRED");
+
+    // 拒绝不产生任何凭据变更或吊销记录。
+    expect(await readFile(accessYamlPath(), "utf8")).toBe(before);
+    expect(revokedRows).toHaveLength(0);
+
+    const issued = await issueToken(app, cookies.owner, "demo_config", "owner-token");
+    expect(issued.statusCode).toBe(200);
+    // recheck 的第二道 auth 不得覆盖路由原始的 private, no-store 口径。
+    expect(issued.headers["cache-control"]).toBe("private, no-store");
+    expect(issued.headers.pragma).toBe("no-cache");
+    expect(issued.headers.expires).toBe("0");
+    expect(issued.json().data.token).toMatch(/^[0-9a-f]{64}$/);
+    expect(issued.json().data.runtimeAck).toBe(true);
+
+    const revoked = await revokeToken(app, cookies.owner, "demo_config", "owner-token");
+    expect(revoked.statusCode).toBe(200);
+    expect(revoked.json().data.written).toBe(true);
+    expect(revokedRows.some((row) => row.reason === "manual_revoke")).toBe(true);
+    await app.close();
+  });
+
+  it("rejects the operator before exposing the duplicate-label hint", async () => {
+    await mountWaveA();
+    useRequiredAuth();
+    const app = buildServer();
+    await app.ready();
+    const cookies = await loginCookies(app);
+
+    const res = await issueToken(app, cookies.operator, "demo_config", "cfg-laptop");
+    expect(res.statusCode).toBe(403);
+    expect(res.json().error.code).toBe("OWNER_REQUIRED");
+    expect(res.json().error.detail?.existingToken).toBeUndefined();
+    await app.close();
+  });
+
+  it("covers multi-role, legacy single role and disabled agents without delegated_from", async () => {
+    useRequiredAuth();
+    const app = buildServer();
+    await app.ready();
+    const cookies = await loginCookies(app);
+
+    for (const variant of [{ multiRole: true }, { legacyRole: true }, { disabled: true }] as const) {
+      await mountWaveA(variant);
+      const label = `op-${Object.keys(variant)[0]}`;
+      const res = await issueToken(app, cookies.operator, "demo_config", label);
+      expect(res.statusCode).toBe(403);
+      expect(res.json().error.code).toBe("OWNER_REQUIRED");
+      const yaml = await readFile(accessYamlPath(), "utf8");
+      expect(yaml).not.toContain(label);
+    }
+    await app.close();
+  });
+
+  it("does not gate grants whose connections are absent from the actual project", async () => {
+    await mountWaveA({ scope: "ghost-conn" });
+    useRequiredAuth();
+    const app = buildServer();
+    await app.ready();
+    const cookies = await loginCookies(app);
+
+    // 复审 1：声明域结构精确即计为 W-A 绑定，即使授权连接当前不在 ktx.yaml——
+    // 连接新增不经 ACL 发布窗口，休眠声明不可绕开管理面门禁。
+    const denied = await issueToken(app, cookies.operator, "demo_config", "ghost-scope");
+    expect(denied.statusCode).toBe(403);
+    expect(denied.json().error.code).toBe("OWNER_REQUIRED");
+
+    const issued = await issueToken(app, cookies.owner, "demo_config", "ghost-scope");
+    expect(issued.statusCode).toBe(200);
+    expect(issued.json().data.token).toMatch(/^[0-9a-f]{64}$/);
+    await app.close();
+  });
+
+  it("keeps the existing operator path for ordinary inquiry agents", async () => {
+    await mountWaveA();
+    useRequiredAuth();
+    const app = buildServer();
+    await app.ready();
+    const cookies = await loginCookies(app);
+
+    // 普通问数 Agent 的 Token 管理沿用现行规则（§5.1 第四行），运维可执行成功路径。
+    const issued = await issueToken(app, cookies.operator, "zhangsan", "op-ordinary");
+    expect(issued.statusCode).toBe(200);
+    expect(issued.json().data.token).toMatch(/^[0-9a-f]{64}$/);
+    expect(issued.json().data.runtimeAck).toBe(true);
+
+    const revoked = await revokeToken(app, cookies.operator, "zhangsan", "op-ordinary");
+    expect(revoked.statusCode).toBe(200);
+    expect(revoked.json().data.written).toBe(true);
+    await app.close();
+  });
+
+  it("withholds plaintext on failed runtime ack, marks durable recovery and keeps the revocation path", async () => {
+    await mountWaveA();
+    useRequiredAuth();
+    const app = buildServer();
+    await app.ready();
+    const cookies = await loginCookies(app);
+
+    const ackSpy = vi.spyOn(acl, "evaluateRuntimeAck").mockReturnValueOnce(false);
+    const res = await issueToken(app, cookies.owner, "demo_config", "wa-ack-failed");
+    ackSpy.mockRestore();
+
+    // 复审 3：写入已落盘但运行策略未确认属未知闭环——明文不交付，实例进入持久恢复。
+    expect(res.statusCode).toBe(503);
+    const body = res.json();
+    expect(body.ok).toBe(false);
+    expect(body.error.code).toBe("ACCESS_RECOVERY_REQUIRED");
+    expect(body.error.detail.runtimeAck).toBe(false);
+    expect(body.error.detail.recoveryRequired).toBe(true);
+    expect(body.error.message).toContain("恢复");
+    const serialized = JSON.stringify(body);
+    expect(serialized).not.toMatch(/"token"\s*:/);
+    expect(serialized).not.toMatch(/"hash"\s*:/);
+    expect(serialized).not.toContain("clientConfigs");
+    expect(serialized).not.toContain('"written":true');
+    // 精确恢复标记已持久化且先于终态写入；受影响写被既有 recheck 阻断。
+    expect((await readAccessRecoveryState(projectRoot)).required).toBe(true);
+    expect(auditSequence.events).toContain("audit_intent");
+    expect(auditSequence.events).toContain("audit_terminal:failed");
+    const blocked = await issueToken(app, cookies.owner, "demo_config", "blocked-after-marker");
+    expect(blocked.statusCode).toBe(503);
+    expect(blocked.json().error.code).toBe("ACCESS_RECOVERY_REQUIRED");
+    expect(await readFile(accessYamlPath(), "utf8")).not.toContain("blocked-after-marker");
+
+    // 磁盘凭据行保持持久；恢复核验后可沿既有路径吊销未确认凭据。
+    const yamlAfterWrite = await readFile(accessYamlPath(), "utf8");
+    expect(yamlAfterWrite).toContain("label: wa-ack-failed");
+    const persistedHash = yamlAfterWrite.match(/hash:\s*"?(sha256:[0-9a-f]{64})"?/)?.[1];
+    expect(persistedHash).toBeTruthy();
+
+    await clearAccessRecoveryRequired(projectRoot);
+    const revoked = await revokeToken(app, cookies.owner, "demo_config", "wa-ack-failed");
+    expect(revoked.statusCode).toBe(200);
+    expect(revoked.json().data.written).toBe(true);
+    expect(revokedRows.some((row) => row.token_hash === persistedHash)).toBe(true);
+
+    // 运行策略恢复后由所有者重新签发同一标签并交付明文。
+    const reissued = await issueToken(app, cookies.owner, "demo_config", "wa-ack-failed");
+    expect(reissued.statusCode).toBe(200);
+    expect(reissued.json().data.token).toMatch(/^[0-9a-f]{64}$/);
+    expect(reissued.json().data.runtimeAck).toBe(true);
+    await app.close();
+  });
+
+  it("W-A revoke persists the audit intent before the irrevocable revocation", async () => {
+    await mountWaveA();
+    useRequiredAuth();
+    const app = buildServer();
+    await app.ready();
+    const cookies = await loginCookies(app);
+
+    const res = await revokeToken(app, cookies.owner, "demo_config", "cfg-laptop");
+    expect(res.statusCode).toBe(200);
+    expect(res.json().data.written).toBe(true);
+    expect(res.json().data.runtimeAck).toBe(true);
+    expect(revokedRows.some((row) => row.token_hash === "sha256:cccc0000")).toBe(true);
+    const intentAt = auditSequence.events.indexOf("audit_intent");
+    const revokeAt = auditSequence.events.indexOf("revoke_row");
+    // 意图先于不可撤销的吊销落盘；运行确认完成后写 committed 终态。
+    expect(intentAt).toBeGreaterThanOrEqual(0);
+    expect(revokeAt).toBeGreaterThan(intentAt);
+    expect(auditSequence.events).toContain("audit_terminal:committed");
+    expect((await readAccessRecoveryState(projectRoot)).required).toBe(false);
+    await app.close();
+  });
+
+  it("W-A revoke without durable revocation never touches ACL and needs no marker", async () => {
+    await mountWaveA();
+    useRequiredAuth();
+    const app = buildServer();
+    await app.ready();
+    const cookies = await loginCookies(app);
+    const before = await readFile(accessYamlPath(), "utf8");
+
+    auditSequence.failRevokeInsert = true;
+    const res = await revokeToken(app, cookies.owner, "demo_config", "cfg-laptop");
+    expect(res.statusCode).toBe(500);
+    expect(res.json().error.code).toBe("TOKEN_REVOKE_WRITE_FAILED");
+    // 闭环可证明：意图已持久，吊销未落实，ACL 完全不动，也无需恢复标记。
+    expect(await readFile(accessYamlPath(), "utf8")).toBe(before);
+    expect(revokedRows).toHaveLength(0);
+    expect(auditSequence.events).toContain("audit_intent");
+    expect((await readAccessRecoveryState(projectRoot)).required).toBe(false);
+    await app.close();
+  });
+
+  it("W-A revoke with unconfirmed runtime never rolls back and blocks writes via the recovery marker", async () => {
+    await mountWaveA();
+    useRequiredAuth();
+    const app = buildServer();
+    await app.ready();
+    const cookies = await loginCookies(app);
+
+    const ackSpy = vi.spyOn(acl, "evaluateRuntimeAck").mockReturnValueOnce(false);
+    const res = await revokeToken(app, cookies.owner, "demo_config", "cfg-laptop");
+    ackSpy.mockRestore();
+
+    expect(res.statusCode).toBe(503);
+    expect(res.json().ok).toBe(false);
+    expect(res.json().error.code).toBe("ACCESS_RECOVERY_REQUIRED");
+    expect(res.json().error.detail.recoveryRequired).toBe(true);
+    // 已知持久的吊销绝不回滚。
+    expect(revokedRows.some((row) => row.token_hash === "sha256:cccc0000")).toBe(true);
+    expect(await readFile(accessYamlPath(), "utf8")).not.toContain("cfg-laptop");
+    // 精确恢复标记已写；受影响写（含本 W-A 后续写）被既有 recheck 阻断。
+    expect((await readAccessRecoveryState(projectRoot)).required).toBe(true);
+    const blocked = await issueToken(app, cookies.owner, "demo_config", "after-marker");
+    expect(blocked.statusCode).toBe(503);
+    expect(blocked.json().error.code).toBe("ACCESS_RECOVERY_REQUIRED");
+    expect(await readFile(accessYamlPath(), "utf8")).not.toContain("after-marker");
+    await clearAccessRecoveryRequired(projectRoot);
+    await app.close();
+  });
+
+  it("ordinary revoke keeps the legacy outcome on unconfirmed ack and sets no marker", async () => {
+    // 普通 Agent 沿用既有行为：ack 未确认不构成失败返回，也不触发恢复标记。
+    useRequiredAuth();
+    const app = buildServer();
+    await app.ready();
+    const cookies = await loginCookies(app);
+
+    const ackSpy = vi.spyOn(acl, "evaluateRuntimeAck").mockReturnValueOnce(false);
+    const res = await revokeToken(app, cookies.owner, "zhangsan", "hermes-laptop");
+    ackSpy.mockRestore();
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json().ok).toBe(true);
+    expect(res.json().data.written).toBe(true);
+    expect(res.json().data.runtimeAck).toBe(false);
+    expect(revokedRows.some((row) => row.token_hash === "sha256:aaaa0000")).toBe(true);
+    expect((await readAccessRecoveryState(projectRoot)).required).toBe(false);
+    await app.close();
+  });
+
+  it("keeps the durable pending intent when the recovery marker itself cannot persist (real fs fault)", async () => {
+    await mountWaveA();
+    useRequiredAuth();
+    const app = buildServer();
+    await app.ready();
+    const cookies = await loginCookies(app);
+    // 真实故障注入：窗口内运行确认返回 false 的瞬间，把恢复标记路径换成目录，
+    // 标记的原子 tmp+rename 必然失败；此前窗口入口的恢复核验已通过（目录尚未存在）。
+    const markerAbs = path.join(projectRoot, ".ktx-ui", "access-recovery.json");
+
+    let res: Awaited<ReturnType<typeof issueToken>>;
+    try {
+      const ackSpy = vi.spyOn(acl, "evaluateRuntimeAck").mockImplementationOnce(() => {
+        mkdirSync(markerAbs, { recursive: true });
+        return false;
+      });
+      res = await issueToken(app, cookies.owner, "demo_config", "wa-marker-fault");
+      ackSpy.mockRestore();
+    } finally {
+      await rm(markerAbs, { recursive: true, force: true }).catch(() => undefined);
+    }
+
+    expect(res.statusCode).toBe(503);
+    const body = res.json();
+    expect(body.ok).toBe(false);
+    expect(body.error.code).toBe("ACCESS_RECOVERY_REQUIRED");
+    expect(body.error.detail.recoveryRequired).toBe(true);
+    const serialized = JSON.stringify(body);
+    // 未知闭环绝不交付明文，也不返回存储层原文。
+    expect(serialized).not.toMatch(/"token"\s*:/);
+    expect(serialized).not.toMatch(/"hash"\s*:/);
+    expect(serialized).not.toContain('"written":true');
+    // 标记未持久化 ⇒ 保持原 durable pending 意图，不提前写终态。
+    expect(auditSequence.events).toContain("audit_intent");
+    const accessIntents = [...auditSequence.intents.entries()].filter(
+      ([, intent]) => intent.filePath === "webui/config/access.yaml"
+    );
+    expect(accessIntents).toHaveLength(1);
+    expect(accessIntents[0][1].status).toBe("pending");
+    // 模拟重启：进程内 latch 无效后按持久记录重读——pending 意图关闭恢复门禁。
+    clearInMemoryRecoveryRequiredSync();
+    expect((await readAccessRecoveryState(projectRoot)).required).toBe(true);
+    // 恢复闸关闭期间新的写被 recheck 阻断（不留隐式开放窗口）。
+    const blocked = await issueToken(app, cookies.owner, "demo_config", "after-marker-fault");
+    expect(blocked.statusCode).toBe(503);
+    expect(blocked.json().error.code).toBe("ACCESS_RECOVERY_REQUIRED");
+
+    await clearAccessRecoveryRequired(projectRoot);
+    await app.close();
+  });
+
+  it("re-gates an Agent lifecycle write when the owner session is demoted while queued", async () => {
+    await mountWaveA();
+    useRequiredAuth();
+    const app = buildServer();
+    await app.ready();
+    const cookies = await loginCookies(app);
+    const before = await readFile(accessYamlPath(), "utf8");
+
+    const { acquired, holder } = await acquirePublishCoordinatorLock(projectRoot, "agent_save");
+    expect(acquired).toBe(true);
+    let released = false;
+    try {
+      // owner 会话发起停用 W-A 绑定 Agent 的提交，请求持有合法会话但在窗口外排队。
+      const pending = app.inject({
+        method: "PATCH",
+        url: "/api/admin/agents/demo_config",
+        headers: { cookie: cookies.owner },
+        payload: { dryRun: false, patch: { enabled: false } }
+      });
+      // 排队期间 owner_1 被降级为 operator（会话本身仍有效），复审 2 要求提交窗口重判。
+      await vi.waitFor(() => expect(inProcessPublishWaitersForTests()).toBe(1));
+      const adminsPath = path.join(projectRoot, "webui", "config", "admins.yaml");
+      const adminsYaml = await readFile(adminsPath, "utf8");
+      const stagedAdminsPath = `${adminsPath}.demoted`;
+      await writeFile(stagedAdminsPath, adminsYaml.replace("role: owner", "role: operator"), "utf8");
+      await rename(stagedAdminsPath, adminsPath);
+      resetAdminsCache();
+      await releasePublishCoordinatorLock(projectRoot, holder);
+      released = true;
+      const res = await pending;
+      expect(res.statusCode).toBe(403);
+      expect(res.json().error.code).toBe("OWNER_REQUIRED");
+      expect(await readFile(accessYamlPath(), "utf8")).toBe(before);
+    } finally {
+      if (!released) await releasePublishCoordinatorLock(projectRoot, holder);
+    }
+    await app.close();
+  });
+
+  it("grants the same lifecycle write when the owner session stays current", async () => {
+    await mountWaveA();
+    useRequiredAuth();
+    const app = buildServer();
+    await app.ready();
+    const cookies = await loginCookies(app);
+
+    const res = await app.inject({
+      method: "PATCH",
+      url: "/api/admin/agents/demo_config",
+      headers: { cookie: cookies.owner },
+      payload: { dryRun: false, patch: { enabled: false } }
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().data.written).toBe(true);
     await app.close();
   });
 });

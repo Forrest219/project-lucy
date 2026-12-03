@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import {
   loadSourceFieldCatalogWithProvenance,
   normalizeRef,
+  type RowPolicyCatalogPhase,
   type RowPolicyAdapterCapabilities,
   type RowPolicyCatalogStage,
   type RowPolicyCatalogStatus,
@@ -19,6 +20,7 @@ import {
  */
 export {
   addProvenOverlayFields,
+  createRowPolicyCatalogPhase,
   isProvenRowLevelExpr,
   loadPhysicalColumnsFromSchema,
   loadSourceFieldCatalog,
@@ -27,6 +29,8 @@ export {
   resolveManifestFilePath,
   type OverlayField,
   type RowPolicyAdapterCapabilities,
+  type RowPolicyCatalogPhase,
+  type ResolvedManifestFile,
   type RowPolicyCatalogResult,
   type RowPolicyCatalogStage,
   type RowPolicyCatalogStatus,
@@ -61,6 +65,14 @@ export type RowGrant =
       predicates: ResolvedRowPolicyPredicate[];
       /** OR arms: each arm is one Role's AND predicates. */
       orArms: ResolvedRowPolicyPredicate[][];
+      /**
+       * REQ-0172 SC-01 — bound AND arms bucketed ONCE at compile time, keyed
+       * by {@link rowGrantSourceScopeKey}. Per-source lookups hit their bucket
+       * directly instead of rescanning {@link predicates} per matched source,
+       * and same-named tables on a different schema/connection never mix.
+       * Absent on merged grants — those keep the legacy sourceName filter.
+       */
+      bySource?: ReadonlyMap<string, ResolvedRowPolicyPredicate[]>;
     };
 
 export interface ForcedFiltersPayload {
@@ -279,6 +291,94 @@ export function rowGrantDigest(predicates: ResolvedRowPolicyPredicate[]): string
 }
 
 /**
+ * REQ-0172 SC-01 — canonical bucket key for one bound source: normalized
+ * (connection, schema, source). Compile-time bucketing and the per-source
+ * lookup share this exact key so a table name that reappears under another
+ * schema or connection always lands in a different bucket.
+ */
+export function rowGrantSourceScopeKey(
+  connectionId: string,
+  schema: string | undefined,
+  sourceName: string
+): string {
+  return `${normalizeRef(connectionId)}\0${normalizeRef(schema ?? "")}\0${normalizeRef(sourceName)}`;
+}
+
+type TypedScalarTuple = ["s" | "n" | "b", string | boolean];
+
+/**
+ * REQ-0172 SC-01 — canonical string form of a JS number inside the exact key.
+ * `String()` is injective over finite doubles (shortest round-trip form) and
+ * names every non-finite value exactly ("NaN" / "Infinity" / "-Infinity");
+ * only `-0` needs an explicit case because String(-0) === "0". Serializing the
+ * raw number through JSON.stringify would conflate NaN/+Infinity/-Infinity
+ * into `null` and `-0` into `0`, silently folding granted predicates that
+ * carry distinct accepted values.
+ */
+function canonicalNumberKey(value: number): string {
+  return Object.is(value, -0) ? "-0" : String(value);
+}
+
+function typedScalarTuple(value: string | number | boolean): TypedScalarTuple {
+  if (typeof value === "string") return ["s", value];
+  if (typeof value === "boolean") return ["b", value];
+  return ["n", canonicalNumberKey(value)];
+}
+
+/**
+ * REQ-0172 SC-01 — EXACT predicate identity, never a value-normalizing digest
+ * (rowGrantDigest is deliberately NOT used for equality): field, operator and
+ * the ORIGINAL scalar type & value; `in` keeps its values in original order.
+ * Strings keep case/whitespace; number `1`, string `"1"` and boolean `true`
+ * stay distinct; `eq` vs single-value `in` and reordered `in` lists survive.
+ * The field compares as stored — pre-bind the raw spelling, post-bind the
+ * exact string the binder returned (forced_filters forwards it verbatim) —
+ * and numbers serialize through {@link canonicalNumberKey} so NaN, +Infinity,
+ * -Infinity, `0` and `-0` all stay distinct accepted values.
+ */
+function exactRowPredicateKey(
+  pred: {
+    field: string;
+    op: RowPolicyOp;
+    value?: string | number | boolean;
+    values?: Array<string | number | boolean>;
+  }
+): string {
+  const values = pred.op === "eq"
+    ? [pred.value === undefined ? null : typedScalarTuple(pred.value)]
+    : (pred.values ?? []).map(typedScalarTuple);
+  return JSON.stringify([pred.field, pred.op, values]);
+}
+
+/**
+ * REQ-0172 SC-01 — collapse ONLY duplicates provably identical under
+ * {@link exactRowPredicateKey}, keeping the first occurrence. This folds the
+ * shared-group serialization fan-out (byte-identical clones) without ever
+ * widening, reordering or value-normalizing distinct predicates.
+ *
+ * Exported for the write path (`admin/roles.ts`): the Role save/preview
+ * candidate folds its inline AND lists with the SAME exact rule the compiler
+ * applies defensively, so the persisted configuration and the runtime product
+ * can never disagree about what "one predicate" means.
+ */
+export function exactDistinctRowPolicyPredicates<T extends {
+  field: string;
+  op: RowPolicyOp;
+  value?: string | number | boolean;
+  values?: Array<string | number | boolean>;
+}>(predicates: T[]): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const predicate of predicates) {
+    const key = exactRowPredicateKey(predicate);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(predicate);
+  }
+  return out;
+}
+
+/**
  * Spec 99 §3.2 — compile one scoped row grant.
  *
  * Lucy v0.25 (L25-14 §3.5): the field catalog is loaded WITH its provenance so a
@@ -295,13 +395,30 @@ export async function compileScopedRowGrant(
     /** Schema as it appears on disk — used for diagnostics only, never for the manifest path. */
     schemaDisplay?: string;
   }>,
-  options?: { adapterCapabilities?: RowPolicyAdapterCapabilities }
+  options?: {
+    adapterCapabilities?: RowPolicyAdapterCapabilities;
+    /**
+     * REQ-0172 Day-0 follow-up — the caller phase's manifest read/parse memo
+     * (preview / strict save phases only): one fresh read per resolved
+     * manifest file per phase instead of per-table reads, never the
+     * process-global stat/epoch display cache.
+     */
+    catalogPhase?: RowPolicyCatalogPhase;
+  }
 ): Promise<
   | { ok: true; grant: RowGrant }
   | { ok: false; reason: string; attribution?: RowPolicyFieldAttribution }
 > {
   const parsed = parseRowPolicyShape(rowPolicyRaw);
   if (!parsed.ok) return parsed;
+
+  // REQ-0172 SC-01 — defensive EXACT dedupe of THIS selector's AND list after
+  // shape validation and before binding: identical clones produced by the old
+  // shared-group serialization fan-out collapse to the first occurrence, so a
+  // 200-table group carrying one shared predicate binds 200 times, not
+  // 200 × duplication. Only provably identical predicates fold — real overflow
+  // still fails closed at enforceFinalRowsLimits with the deduped count.
+  const inputPredicates = exactDistinctRowPolicyPredicates(parsed.predicates);
 
   // REQ-0132 §2.3: bounded concurrent catalog loading (default 8) — avoids serial stat() storms
   // when compiling row grants for many sources in one pass.
@@ -318,17 +435,26 @@ export async function compileScopedRowGrant(
           schema: source.schema ?? "",
           sourceName: source.sourceName
         },
-        options?.adapterCapabilities
+        options?.adapterCapabilities,
+        options?.catalogPhase
       ));
     }
   }
   await Promise.all(Array.from({ length: Math.min(CATALOG_CONCURRENCY, sources.length) }, () => loadNext()));
 
   const resolved: ResolvedRowPolicyPredicate[] = [];
+  // REQ-0172 SC-01 — one bucketing pass while binding: each canonical source
+  // gets its own AND arm in `bySource`. Per-source consumers later take the
+  // arm by {@link rowGrantSourceScopeKey} in O(1) instead of rescanning the
+  // whole flat list per matched source (200 tables × 200 predicates was
+  // 40,000 visits), and same-named tables across schemas/connections never
+  // share a bucket.
+  const bySource = new Map<string, ResolvedRowPolicyPredicate[]>();
   for (let i = 0; i < sources.length; i++) {
     const source = sources[i];
     const catalogResult = catalogResults.get(i)!;
-    for (const pred of parsed.predicates) {
+    const arm: ResolvedRowPolicyPredicate[] = [];
+    for (const pred of inputPredicates) {
       const bound = bindRowPolicyField(pred.field, source.sourceName, catalogResult.catalog, {
         connectionId: source.connectionId,
         schema: source.schemaDisplay ?? source.schema ?? "",
@@ -337,7 +463,7 @@ export async function compileScopedRowGrant(
           catalogResult.status === "manifest_unavailable" ? catalogResult.stage : undefined
       });
       if (!bound.ok) return { ok: false, reason: bound.reason, attribution: bound.attribution };
-      resolved.push({
+      arm.push({
         field: bound.field,
         sourceName: bound.sourceName,
         op: pred.op,
@@ -345,6 +471,19 @@ export async function compileScopedRowGrant(
         values: pred.values
       });
     }
+    // Same canonical source / same AND group: fold bindings proven identical
+    // after binding, keyed on the EXACT field string the binder returned —
+    // forced_filters forwards that string verbatim, so only predicates that
+    // forward the identical filter may fold. `fin_ledger.region` and `region`
+    // fold (the binder strips the qualifier and returns the same field);
+    // `region` and `REGION` both bind but forward different strings and both
+    // survive — folding them would silently drop a granted restriction.
+    const distinctArm = exactDistinctRowPolicyPredicates(arm);
+    // A repeated (connection, schema, source) entry keeps its first arm —
+    // both arms are exact-folded from the same inputs, so they are identical.
+    const scopeKey = rowGrantSourceScopeKey(source.connectionId, source.schema, source.sourceName);
+    if (!bySource.has(scopeKey)) bySource.set(scopeKey, distinctArm);
+    resolved.push(...distinctArm);
   }
 
   // Multi-source selector: digest over all (source, predicate) pairs; runtime injects per requested source.
@@ -354,7 +493,8 @@ export async function compileScopedRowGrant(
       kind: "scoped",
       digest: rowGrantDigest(resolved),
       predicates: resolved,
-      orArms: [resolved]
+      orArms: [resolved],
+      bySource
     }
   };
 }

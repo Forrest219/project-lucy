@@ -14,10 +14,21 @@
  *
  * ⚠️ 本模块**不**持有 ktx 写锁，也不做任何文件写——写路径全部在
  * `ops-batch.ts` 的组级执行里（锁内完成）。
+ *
+ * REQ-0171 T08：`authority`（{@link OpsToolAuthority}）为内部快照权威端口——
+ * 拆分运行时控制面按**同一份已验证快照**传入身份＋Role grant＋吊销判定；
+ * 显式提供即禁止 `getAccessConfig()` YAML 回落，不可用即 fail closed。
  */
 
 import { getOpsToolSpec, type OpsToolSpec } from "./control-plane.js";
-import { runOpsCommit, runOpsPreview, type OpsToolAdapter } from "./ops-batch.js";
+import {
+  runOpsCommit,
+  runOpsPreview,
+  type OpsAuthorityRecheckDecision,
+  type OpsDataPlaneRuntimeHook,
+  type OpsGroupAuthorityRecheck,
+  type OpsToolAdapter
+} from "./ops-batch.js";
 import { authorizeOpsTargets, collectOpsGrants, opsToolsFromGrants, type OpsGrant } from "./ops-grants.js";
 import { enforceOwnerOnly } from "./ops-delegation.js";
 import { opsDeny, opsOk, type OpsEnvelope } from "./ops-envelope.js";
@@ -262,6 +273,250 @@ export async function resolveOpsActorContext(userId: string): Promise<
   };
 }
 
+// ─── 快照权威端口（REQ-0171 T08 / REQ-0161 纯 MCP 控制面写前置，P0）────────────────
+
+/**
+ * 权威不可用的稳定拒绝码——与转发层 `unavailable` 同码，客户端按可重试处理
+ * （保留原幂等键重试）。
+ */
+export const OPS_AUTHORITY_UNAVAILABLE = "ACCESS_CONTROL_WRITER_UNAVAILABLE";
+
+/** 权威解析调用者上下文的结果；判定码与 {@link resolveOpsActorContext} 对齐。 */
+export type OpsAuthorityActorContextResult =
+  | { ok: true; context: OpsActorContext }
+  | { ok: false; code: string; message?: string; detail?: Record<string, unknown> };
+
+/**
+ * 内部权威端口：**只在控制面进程内构造与流转**——不跨 IPC 序列化、不含原始 Token、
+ * 不向工具层外暴露任何权威字段。
+ *
+ * 背景：拆分运行时里，`controlTool.invoke` 处理端按**已验证快照**复核 token 身份，
+ * 而旧路径的 `invokeOpsTool` 仍独立读取运行时 `getAccessConfig()`（YAML）解析角色
+ * 授权——两个权威来源可能不一致（陈旧 YAML 误放行／误拒）。本端口把**同一份**
+ * 已验证快照同时用于 ① token 身份复核、② 当前已提交 Role grant、③ 吊销判定，
+ * 再交给既有 `authorizeOpsTargets` 授权链路与 `runOpsCommit`。
+ *
+ * 合同：显式提供的权威**禁止 YAML 回落**；权威不可用 → fail closed
+ * （{@link OPS_AUTHORITY_UNAVAILABLE}，可重试），绝不放行。
+ */
+export interface OpsToolAuthority {
+  /** 快照内复核 token 身份（含吊销）；吊销／未知／快照不可解析 → `null`。 */
+  authenticateToken(tokenHash: string): Promise<string | null>;
+  /** 快照内解析调用者当前已提交的角色 grant；绝不读取运行时 YAML。 */
+  resolveActor(userId: string): Promise<OpsAuthorityActorContextResult>;
+  /**
+   * 写组权威终判（可选；REQ-0171 T08 生产权威审查）：在写前早拒与适配器持锁
+   * 后的后锁终判两处被调用。**实现方必须重载当前已选中的权威**（最新现读），
+   * 复核 ① 最新已提交＋已激活证明在场、② 原始 tokenHash → 同一 Agent、
+   * ③ 精确工具授权（逐对象完整匹配）。
+   *
+   * 合同：
+   * - fail closed：读不到当前权威／活跃证明不可用 → 可重试不可用拒绝
+   *   （{@link OPS_AUTHORITY_UNAVAILABLE}，retryable: true）；吊销／改判／
+   *   授权漂移 → 不可重试拒绝；判定只携带稳定原因码＋可重试位（不得含内部
+   *   路径、摘要或异常细节——resource output 保持不变）；
+   * - 只读、不取任何锁（该端口同时服务适配器已持锁位置的后锁回调）；
+   * - **不得**以启动期快照／绑定初始快照充当当前权威证明；
+   * - 预览与读路径**不使用**本方法——它们由 `resolveActor` 的调用初始快照
+   *   合同服务（「初始快照 auth/role 即预览的当前」）。
+   */
+  confirmWrite?(input: OpsWriteConfirmationInput): Promise<OpsAuthorityRecheckDecision>;
+}
+
+/** {@link OpsToolAuthority.confirmWrite} 的输入：全部来自本次调用绑定。 */
+export interface OpsWriteConfirmationInput {
+  /** 原始调用者（与原始 tokenHash 同源，通道已验证一致）。 */
+  actor: string;
+  /** 本次提交的工具（逐对象完整匹配的判定对象）。 */
+  tool: OpsToolSpec;
+  /** 本组本次 attempt 认领成员的授权判定目标。 */
+  targets: ReadonlyArray<{ id: string; connectionId: string }>;
+}
+
+/** `createSnapshotOpsAuthority` 的输入：一份已通过冷读证明验证的快照原文。 */
+export interface OpsAuthoritySnapshotSource {
+  /** 已验证快照的 `access.yaml` 原文（与 token 复核同一份，不得另读）。 */
+  raw: string;
+  /**
+   * 同一快照内**已验证**的吊销 Token 哈希集合——必填。
+   * 空数组表示「已验证的空集」（与权威存储的空集语义一致）；**禁止省略**，
+   * 杜绝把「没读到吊销表」静默当成「没有吊销」。
+   */
+  revokedTokenHashes: Iterable<string>;
+}
+
+function authorityUnavailable(): OpsAuthorityActorContextResult {
+  return { ok: false, code: OPS_AUTHORITY_UNAVAILABLE, detail: { retryable: true } };
+}
+
+/**
+ * 显式不可用的权威——一切解析 fail closed：身份不可确认、授权不可用，
+ * **绝不**回落运行时 YAML。
+ */
+export function unavailableOpsAuthority(): OpsToolAuthority {
+  return {
+    async authenticateToken() {
+      return null;
+    },
+    async resolveActor() {
+      return authorityUnavailable();
+    }
+  };
+}
+
+/**
+ * 从**一份已验证快照**创建权威：身份、角色 grant 与吊销全部同源。
+ * 快照原文解析失败 → 该权威整体不可用（fail closed），不误判为「身份无效」。
+ */
+export function createSnapshotOpsAuthority(snapshot: OpsAuthoritySnapshotSource): OpsToolAuthority {
+  interface LoadedAuthority {
+    resolveToken(tokenHash: string): string | null;
+    config: import("../proxy/identity.js").AccessConfig;
+  }
+  let loaded: Promise<LoadedAuthority | null> | undefined;
+  const load = (): Promise<LoadedAuthority | null> => {
+    loaded ??= (async () => {
+      try {
+        const identity = await import("../proxy/identity.js");
+        const config = identity.parseAccessConfigText(snapshot.raw);
+        const verifier = identity.createConfirmedTokenHashResolver(
+          config,
+          snapshot.revokedTokenHashes
+        );
+        return {
+          config,
+          resolveToken(tokenHash: string): string | null {
+            const result = verifier(tokenHash);
+            return result.ok ? result.identity.userId : null;
+          }
+        };
+      } catch {
+        return null;
+      }
+    })();
+    return loaded;
+  };
+
+  return {
+    async authenticateToken(tokenHash) {
+      const resolved = await load();
+      if (!resolved) return null;
+      return resolved.resolveToken(tokenHash);
+    },
+    async resolveActor(userId) {
+      const resolved = await load();
+      if (!resolved) return authorityUnavailable();
+      const config = resolved.config;
+      const user = (config.users ?? []).find(
+        (item) => (item as OpsAccessUserLike).id === userId
+      ) as OpsAccessUserLike | undefined;
+      if (!user) return { ok: false, code: OPS_TOOL_CODES.agentDisabled };
+      if (user.enabled === false) return { ok: false, code: OPS_TOOL_CODES.agentDisabled };
+      try {
+        const { resolveRoleIds } = await import("../proxy/acl.js");
+        const roleIds = resolveRoleIds(user as { role?: string | null; roles?: unknown });
+        if (!roleIds.ok) {
+          return { ok: false, code: roleIds.reason, message: "角色解析失败" };
+        }
+        const grants = collectOpsGrants(
+          config as unknown as Parameters<typeof collectOpsGrants>[0],
+          roleIds.roleIds
+        );
+        return {
+          ok: true,
+          context: {
+            actor: userId,
+            delegatedFrom: typeof user.delegated_from === "string" ? user.delegated_from : null,
+            grants
+          }
+        };
+      } catch {
+        return authorityUnavailable();
+      }
+    }
+  };
+}
+
+/**
+ * 逐次刷新的权威：每次解析都重新读取权威后端（即「当前已验证快照」），
+ * 读取失败 → 不可用 fail closed；**绝不回退到任何既有／陈旧快照**。
+ *
+ * 与 {@link createSnapshotOpsAuthority} 的分工：
+ * - `createSnapshotOpsAuthority` 绑定**一份**已验证快照——用于把同一份证据贯穿
+ *   身份复核与授权解析（以及测试）；
+ * - `createRefreshingOpsAuthority` 每次现读——用于 commit 阶段逐组复核
+ *   （写前早拒与适配器后锁回调）需要的「当前已提交」判定。
+ */
+export function createRefreshingOpsAuthority(reader: {
+  /** 读取当前已验证快照；不可解析 / 未验证 / 需要恢复 → `null`（一律按不可用处理）。 */
+  readSnapshot:
+    | (() => Promise<OpsAuthoritySnapshotSource | null>)
+    | (() => OpsAuthoritySnapshotSource | null);
+}): OpsToolAuthority {
+  const readCurrent = async (): Promise<OpsToolAuthority | null> => {
+    let source: OpsAuthoritySnapshotSource | null;
+    try {
+      source = await reader.readSnapshot();
+    } catch {
+      return null;
+    }
+    if (!source) return null;
+    return createSnapshotOpsAuthority(source);
+  };
+  return {
+    async authenticateToken(tokenHash) {
+      const authority = await readCurrent();
+      if (!authority) return null;
+      return authority.authenticateToken(tokenHash);
+    },
+    async resolveActor(userId) {
+      const authority = await readCurrent();
+      if (!authority) return authorityUnavailable();
+      return authority.resolveActor(userId);
+    }
+  };
+}
+
+/**
+ * 逐组权威复核的规范实现（REQ-0171 T08）：以权威当前解析结果逐对象完整匹配
+ * 本组目标。只读、不取任何锁——可安全用于适配器已持锁位置的后锁回调。
+ * 判定为窄结果：稳定原因码 + 可重试位，不携带内部异常、路径或摘要。
+ *
+ * 权威提供 {@link OpsToolAuthority.confirmWrite}（生产权威缝）时，写前早拒与
+ * 后锁终判**都委托给它**——由它在回调现场重载当前已选中权威，闭合等锁窗口
+ * （冻结快照对象不得充当当前权威）。旧权威（无 `confirmWrite`）保持原行为：
+ * 以 `resolveActor` 现解析＋逐对象完整匹配。
+ */
+export function createOpsAuthorityGroupRecheck(
+  authority: OpsToolAuthority,
+  actor: string,
+  tool: OpsToolSpec
+): OpsGroupAuthorityRecheck {
+  return async (input) => {
+    try {
+      if (authority.confirmWrite) {
+        return await authority.confirmWrite({ actor, tool, targets: input.targets });
+      }
+      const fresh = await authority.resolveActor(actor);
+      if (!fresh.ok) {
+        return {
+          ok: false,
+          code: fresh.code,
+          retryable: fresh.code === OPS_AUTHORITY_UNAVAILABLE
+        };
+      }
+      const decision = authorizeOpsTargets(fresh.context.grants, tool, input.targets);
+      if (!decision.ok) {
+        return { ok: false, code: "ops_grant_unmatched", retryable: false };
+      }
+      return { ok: true };
+    } catch {
+      // fail closed：复核异常绝不放行。
+      return { ok: false, code: OPS_AUTHORITY_UNAVAILABLE, retryable: true };
+    }
+  };
+}
+
 // ─── 调用入口 ─────────────────────────────────────────────────────────────────
 
 export interface OpsToolInvocation {
@@ -269,6 +524,18 @@ export interface OpsToolInvocation {
   args: Record<string, unknown>;
   userId: string;
   projectRoot: string;
+  /**
+   * 内部权威（REQ-0171 T08）：控制面按已验证快照构造后随调用传入。
+   * 显式提供 → 禁止 YAML 回落（不可用即 fail closed）；缺省 → 旧 YAML 路径。
+   */
+  authority?: OpsToolAuthority;
+  /**
+   * 数据面运行时 hook（REQ-0171 T08 / REQ-0173 T07）：控制面按「同一份已验证快照」
+   * 构造后随调用传入——提供保留查询守卫的已验证当前配置与 catalog/semantic 依赖
+   * 经唯一 WAL 写者的激活/完成回调（实际回调由 lead 注入）。显式提供即禁止
+   * YAML／`commitEffectivePolicy` 回落；缺省 → 旧路径，行为逐字节不变。
+   */
+  dataPlane?: OpsDataPlaneRuntimeHook;
 }
 
 /**
@@ -297,9 +564,21 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
   }
 
   // 身份 → 角色 → ops grant
-  const actorContext = await resolveOpsActorContext(invocation.userId);
+  // 显式提供权威 → 只用权威解析，禁止 YAML 回落；权威解析异常同样 fail closed。
+  let actorContext:
+    | { ok: true; context: OpsActorContext }
+    | { ok: false; code: string; message?: string; detail?: Record<string, unknown> };
+  if (invocation.authority === undefined) {
+    actorContext = await resolveOpsActorContext(invocation.userId);
+  } else {
+    try {
+      actorContext = await invocation.authority.resolveActor(invocation.userId);
+    } catch {
+      actorContext = { ok: false, code: OPS_AUTHORITY_UNAVAILABLE, detail: { retryable: true } };
+    }
+  }
   if (!actorContext.ok) {
-    return opsDeny(actorContext.code, undefined, actorContext.message);
+    return opsDeny(actorContext.code, actorContext.detail, actorContext.message);
   }
   const { actor, delegatedFrom, grants } = actorContext.context;
 
@@ -411,7 +690,8 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
       projectRoot: invocation.projectRoot,
       actor,
       delegatedFrom,
-      request: args
+      request: args,
+      ...(invocation.dataPlane === undefined ? {} : { dataPlane: invocation.dataPlane })
     });
   }
   if (invocation.toolName.startsWith("lucy_ops_concept_")) {
@@ -438,7 +718,16 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
     confirmDigest: (args.confirm_digest as string).trim(),
     requestTargetIds,
     grants,
-    tool: spec
+    tool: spec,
+    // REQ-0171 T08：显式权威 → 逐组复核「当前已提交」grant（写前早拒 +
+    // 适配器持锁后的后锁终判，见 ops-batch C6.1b / C6.2）；
+    // 未提供 → 不挂复核，旧路径按 C2 再授权，行为不变。
+    ...(invocation.authority === undefined
+      ? {}
+      : { recheckGroupAuthority: createOpsAuthorityGroupRecheck(invocation.authority, actor, spec) }),
+    // REQ-0171 T08 / REQ-0173 T07：数据面 hook 原样透传（守卫已验证当前配置 +
+    // catalog/semantic 依赖经唯一 WAL 写者激活）；未提供 → 旧路径。
+    ...(invocation.dataPlane === undefined ? {} : { dataPlane: invocation.dataPlane })
   });
 }
 

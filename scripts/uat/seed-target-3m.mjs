@@ -215,31 +215,41 @@ export function upsertTarget3mRoles(accessText, targets = T3M_SEED) {
   return text;
 }
 
-export function mergePrimaryConnection(rawYamlText, enabledList, targets = T3M_SEED) {
+export function mergePrimaryConnection(rawYamlText, enabledList, targets = T3M_SEED, connectionsToAdd = []) {
   const doc = YAML.parse(rawYamlText || "{}") || {};
-  if (!doc.connections || typeof doc.connections !== "object") doc.connections = {};
-  const base = {
+  doc.connections ??= {};
+  const demo = doc.connections["demo-mysql"] ?? {
     driver: "mysql",
     host: "demo-db",
     port: 3306,
-    database: targets.mysqlDb,
     username: "lucy",
     password: "lucy_demo",
-    schemas: [targets.mysqlDb],
-    enabled_tables: enabledList,
   };
-  for (const id of [targets.primaryConnId, ...Object.keys(doc.connections).filter((k) =>
-    k.startsWith(targets.connPrefix),
-  )]) {
-    if (!doc.connections[id]) {
-      doc.connections[id] = { ...base, enabled_tables: id === targets.primaryConnId ? enabledList : [`${targets.mysqlDb}.${tableName(1)}`] };
-    } else if (id === targets.primaryConnId) {
-      doc.connections[id] = {
-        ...doc.connections[id],
-        ...base,
-        enabled_tables: enabledList,
-      };
-    }
+  if (demo.driver !== "mysql") {
+    throw new Error("[seed-target-3m] demo-mysql 连接不是 MySQL");
+  }
+  const transport = {
+    driver: demo.driver,
+    host: demo.host,
+    port: demo.port,
+    username: demo.username,
+    password: demo.password,
+    ...(demo.ssl === undefined ? {} : { ssl: demo.ssl }),
+    ...(demo.sslmode === undefined ? {} : { sslmode: demo.sslmode }),
+  };
+  const aliasIds = new Set([...Object.keys(doc.connections), ...connectionsToAdd]
+    .filter((id) => id.startsWith(targets.connPrefix)));
+  for (const id of [targets.primaryConnId, ...aliasIds]) {
+    const existing = doc.connections[id];
+    doc.connections[id] = {
+      ...existing,
+      ...transport,
+      database: targets.mysqlDb,
+      schemas: [targets.mysqlDb],
+      enabled_tables: id === targets.primaryConnId
+        ? enabledList
+        : existing?.enabled_tables ?? [`${targets.mysqlDb}.${tableName(1)}`],
+    };
   }
   return YAML.stringify(doc);
 }
@@ -248,7 +258,7 @@ function createRealDeps(env = process.env) {
   const LUCY = env.UAT_LUCY_CONTAINER || "compose-lucy-1";
   const DB = env.UAT_DEMO_DB_CONTAINER || "compose-demo-db-1";
   const MYSQL_ROOT_PW = env.UAT_DEMO_DB_ROOT_PASSWORD || "lucy_demo_root";
-  const APP_USER = env.UAT_SCALE_MYSQL_APP_USER || "lucy";
+  const APP_USER = env.UAT_SCALE_MYSQL_APP_USER;
   const HEALTH_URL = `http://127.0.0.1:${env.LUCY_DEMO_WEBUI_HOST_PORT || 55176}/api/health`;
 
   const dockerOut = (args, input) =>
@@ -354,7 +364,11 @@ function createRealDeps(env = process.env) {
       ]).trim();
       return Number(out) || 0;
     },
-    seedMysqlTables(db, targetTables, cols, wideCols) {
+    seedMysqlTables(db, targetTables, cols, wideCols, demoUsername) {
+      const appUser = APP_USER || demoUsername || "lucy";
+      if (typeof appUser !== "string" || !/^[A-Za-z0-9_.-]+$/.test(appUser)) {
+        throw new Error("[seed-target-3m] 无法确认实验 MySQL 账号");
+      }
       const lines = [`CREATE DATABASE IF NOT EXISTS \`${db}\`;`, `USE \`${db}\`;`];
       const colDefs = Array.from({ length: cols }, (_, j) => `c${j} INT`).join(", ");
       for (let i = 1; i <= targetTables; i += 1) {
@@ -364,7 +378,7 @@ function createRealDeps(env = process.env) {
         const wideDefs = Array.from({ length: wideCols }, (_, j) => `c${j} INT`).join(", ");
         lines.push(`CREATE TABLE IF NOT EXISTS w_${wideCols} (${wideDefs});`);
       }
-      lines.push(`GRANT SELECT ON \`${db}\`.* TO '${APP_USER}'@'%';`);
+      lines.push(`GRANT SELECT ON \`${db}\`.* TO '${appUser}'@'%';`);
       lines.push("FLUSH PRIVILEGES;");
       dockerOut(["exec", "-i", DB, "mysql", "-uroot", `-p${MYSQL_ROOT_PW}`], `${lines.join("\n")}\n`);
     },
@@ -525,31 +539,17 @@ export async function runSeed(argv, deps, io = { log: console.log, error: consol
     return 0;
   }
 
+  // Resolve the existing demo transport before applying any fixture changes.
+  const ktxText = mergePrimaryConnection(rawKtx, plan.enabledList, targets, plan.connectionsToAdd);
+
   if (plan.tablesNeeded > 0 || opts.force) {
     io.log(`[seed-target-3m] seeding MySQL ${targets.mysqlDb} → ${plan.targetTables} tables…`);
-    deps.seedMysqlTables(targets.mysqlDb, plan.targetTables, targets.mysqlCols, targets.wideCols);
+    deps.seedMysqlTables(
+      targets.mysqlDb, plan.targetTables, targets.mysqlCols, targets.wideCols,
+      parsedKtx.connections?.["demo-mysql"]?.username,
+    );
   }
 
-  // Merge connections + enabled_tables
-  let ktxText = rawKtx;
-  for (const id of plan.connectionsToAdd) {
-    const doc = YAML.parse(ktxText || "{}") || {};
-    if (!doc.connections) doc.connections = {};
-    if (!doc.connections[id]) {
-      doc.connections[id] = {
-        driver: "mysql",
-        host: "demo-db",
-        port: 3306,
-        database: targets.mysqlDb,
-        username: "lucy",
-        password: "lucy_demo",
-        schemas: [targets.mysqlDb],
-        enabled_tables: [`${targets.mysqlDb}.${tableName(1)}`],
-      };
-      ktxText = YAML.stringify(doc);
-    }
-  }
-  ktxText = mergePrimaryConnection(ktxText, plan.enabledList, targets);
   deps.writeKtxYaml(ktxText);
   io.log(`[seed-target-3m] ktx.yaml updated（primary=${targets.primaryConnId} enabled=${plan.enabledList.length}）`);
 
@@ -575,16 +575,19 @@ export async function runSeed(argv, deps, io = { log: console.log, error: consol
         }),
       };
     });
-    // Primary schema manifest：抽样 500 表写入（全量 3200 会撑爆单文件；启用表以 ktx.enabled_tables 为准）。
+    // Primary schema manifest：全量写入 t_00001…t_N，列 c0..c{mysqlCols-1}（type number、nullable、无 pk）
+    // 与 seedMysqlTables 物理定义一一对应；启用表以 ktx.enabled_tables 为准。每张表用全新列对象，
+    // 共享引用会让 YAML.stringify 输出 anchor/alias。
     const primaryTables = {};
-    for (let i = 1; i <= Math.min(500, targets.mysqlTables); i += 1) {
+    for (let i = 1; i <= targets.mysqlTables; i += 1) {
       const n = tableName(i);
       primaryTables[n] = {
         table: `${targets.mysqlDb}.${n}`,
-        columns: [
-          { name: "c0", type: "number", pk: true, nullable: false },
-          { name: "c1", type: "number" },
-        ],
+        columns: Array.from({ length: targets.mysqlCols }, (_, j) => ({
+          name: `c${j}`,
+          type: "number",
+          nullable: true,
+        })),
       };
     }
     entries.push({

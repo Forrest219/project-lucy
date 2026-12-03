@@ -34,6 +34,7 @@ import {
   formatRowPolicyAttribution,
   mergeRowGrants,
   rowGrantDigest,
+  rowGrantSourceScopeKey,
   validateProtectedLucyQueryArgs,
   type ForcedFiltersPayload,
   type RowGrant,
@@ -44,6 +45,7 @@ import {
   compileFinalRowsBySource,
   lookupFinalRows
 } from "./agent-constraints.js";
+import { createRowPolicyCatalogPhase, type RowPolicyCatalogPhase } from "./row-policy-catalog.js";
 import { UNSCOPED_METADATA_DENIAL, UNSCOPED_METADATA_GATE_TOOLS } from "./unscoped-metadata-denial.js";
 import {
   expandRowPolicySelector as expandRowPolicyTemplateSelector,
@@ -460,7 +462,19 @@ async function buildSourceMapFromDisk(now: number): Promise<SourceMapState | nul
     }
   }
 
-  const version = createHash("sha256")
+  const version = sourceMapDigest(forward);
+
+  return {
+    forward,
+    reverse,
+    version,
+    loadedAt: now,
+    compileError
+  };
+}
+
+function sourceMapDigest(forward: Map<string, SourceMapEntry>): string {
+  return createHash("sha256")
     .update(JSON.stringify(
       [...forward.entries()]
         .sort(([a], [b]) => a.localeCompare(b))
@@ -478,13 +492,6 @@ async function buildSourceMapFromDisk(now: number): Promise<SourceMapState | nul
     .digest("hex")
     .slice(0, 16);
 
-  return {
-    forward,
-    reverse,
-    version,
-    loadedAt: now,
-    compileError
-  };
 }
 
 /** Test / Admin hook: current source map diagnostics (WP-I1). */
@@ -959,6 +966,8 @@ export type RoleResolutionResult = {
   reason: string;
   diagnostic: IdentityCompileDiagnostic;
   failedRoleId?: string;
+  /** REQ-0172 SC-02 — exact count + limit on `final_rows_limit_exceeded`; never predicate values. */
+  detail?: Record<string, unknown>;
 };
 
 function allowedConnections(user: AccessConfig["users"][number]): string[] {
@@ -1013,20 +1022,36 @@ export interface SelectorShape {
   row_policy?: unknown;
 }
 
-function selectorMatches(
-  selector: SelectorShape,
-  entry: SourceMapEntry
-): boolean {
+/**
+ * REQ-0172 SC-01 — compile a selector's match predicates ONCE.
+ *
+ * A `names` selector previously re-normalized its whole name list for every
+ * candidate source-map entry (`selectorMatches` ran `names.map(normalizeRef)`
+ * per call → O(entries × names)). The hoisted matcher normalizes connection /
+ * schema / prefix / names exactly once per selector and compares via a `Set`.
+ *
+ * Semantics are bit-for-bit unchanged: source-map entries store
+ * `connectionId` / `schema` / `sourceName` / `physicalTable` already
+ * normalized by the same `normalizeRef`, so the per-entry side needs no
+ * work — SQL Server case-insensitive and mixed-case matching, and the
+ * sourceName-or-physicalTable alias rule, keep their existing behavior.
+ */
+function compileSelectorMatcher(
+  selector: SelectorShape
+): (entry: SourceMapEntry) => boolean {
   const connection = selector.connection ? normalizeRef(selector.connection) : undefined;
   const schema = selector.schema ? normalizeRef(selector.schema) : undefined;
-  if (connection && entry.connectionId !== connection) return false;
-  if (schema && entry.schema !== schema) return false;
-  if (selector.prefix) return entry.sourceName.startsWith(normalizeRef(selector.prefix));
-  if (Array.isArray(selector.names)) {
-    const names = selector.names.map(normalizeRef);
-    return names.includes(entry.sourceName) || names.includes(entry.physicalTable);
-  }
-  return false;
+  // The same branch order as the legacy `selectorMatches`: when a malformed
+  // selector carries both `prefix` and `names`, prefix wins — exactly as before.
+  const prefix = selector.prefix ? normalizeRef(selector.prefix) : undefined;
+  const names = Array.isArray(selector.names) ? new Set(selector.names.map(normalizeRef)) : undefined;
+  return (entry) => {
+    if (connection && entry.connectionId !== connection) return false;
+    if (schema && entry.schema !== schema) return false;
+    if (prefix) return entry.sourceName.startsWith(prefix);
+    if (names) return names.has(entry.sourceName) || names.has(entry.physicalTable);
+    return false;
+  };
 }
 
 function sourcesForTables(tables: string[], state: SourceMapState): EffectiveSource[] {
@@ -1195,9 +1220,10 @@ export async function expandSelectorSourceNames(
   options: { fresh?: boolean } = {}
 ): Promise<string[]> {
   const state = await loadSourceMap({ fresh: options.fresh ?? true });
+  const matches = compileSelectorMatcher(selector);
   return uniqueSorted(
     [...state.forward.values()]
-      .filter((entry) => selectorMatches(selector, entry))
+      .filter((entry) => matches(entry))
       .map((entry) => entry.sourceName)
   );
 }
@@ -1220,14 +1246,44 @@ interface CompiledRole {
 
 type CompiledRoleResult =
   | { ok: true; role: CompiledRole; selectorTraces: RoleCompileStep[] }
-  | { ok: false; reason: string };
+  | { ok: false; reason: string; failureSteps?: readonly RoleCompileStep[] };
 
-function scopedGrantForSource(
+/**
+ * REQ-0172 SC-01 — project one matched source's AND grant out of a
+ * multi-source scoped grant. Bound arms are bucketed by canonical
+ * (connection, schema, source) at compile time, so this is one key lookup per
+ * match instead of a full rescan of `multiScoped.predicates` — and the key
+ * choice makes same-named tables under another schema/connection unmixable.
+ * A bucket miss means NO predicate was bound for this exact source: fail
+ * closed with an empty DNF (zero OR arms → forced_filters empty → deny at the
+ * gate), never widening to all rows and never falling back to a
+ * sourceName-only scan (which is exactly the old mixing bug). Grants without
+ * `bySource` (merged grants and legacy callers) keep the old filter path.
+ */
+export function scopedGrantForSource(
   multiSourceGrant: Extract<RowGrant, { kind: "scoped" }>,
-  sourceName: string
+  source: { connectionId: string; schema: string; sourceName: string }
 ): RowGrant {
+  const bySource = multiSourceGrant.bySource;
+  if (bySource) {
+    const arm = bySource.get(rowGrantSourceScopeKey(source.connectionId, source.schema, source.sourceName));
+    if (arm) {
+      return {
+        kind: "scoped",
+        digest: rowGrantDigest(arm),
+        predicates: arm,
+        orArms: [arm]
+      };
+    }
+    return {
+      kind: "scoped",
+      digest: rowGrantDigest([]),
+      predicates: [],
+      orArms: []
+    };
+  }
   const predicates = multiSourceGrant.predicates.filter(
-    (predicate) => normalizeRef(predicate.sourceName) === normalizeRef(sourceName)
+    (predicate) => normalizeRef(predicate.sourceName) === normalizeRef(source.sourceName)
   );
   return {
     kind: "scoped",
@@ -1410,7 +1466,234 @@ function expandTemplateSelectorsForCompile(
   return { ok: true, selectors: changed ? next : selectors };
 }
 
-type RoleCompileMemo = ReturnType<typeof createRoleCompileMemo<CompiledRoleResult>>;
+export type RoleCompileMemo = ReturnType<typeof createRoleCompileMemo<CompiledRoleResult>> & {
+  /**
+   * REQ-0172 Day-0 follow-up — the phase's OWN Schema Manifest read/parse
+   * memo, attached ONLY to request-scoped preview memos created with
+   * `createPreviewRoleCompileMemo(catalogPhase)`. A memo hit short-circuits
+   * before any catalog I/O; on a MISS this steers the fresh reads of EVERY
+   * compile through this memo — including callers that never thread an
+   * explicit `catalogPhase` (e.g. the strict write path's
+   * `resolveRoleForWrite` → `previewRolePermissionsForAdmin` →
+   * `resolveEffectivePermissions` semantic validation) — so nothing can
+   * populate the memo from the process-global stat/epoch display cache.
+   * Seeded / candidate / summary memos never carry it.
+   */
+  readonly catalogPhase?: RowPolicyCatalogPhase;
+};
+
+/**
+ * REQ-0172 W2a — a strictly REQUEST-SCOPED role-compile memo for preview phases.
+ *
+ * One preview phase (a standalone preview, or one strict recompute inside the
+ * publish window) creates exactly one memo and drops it when the phase ends:
+ * nothing is seeded from the committed policy index and nothing outlives the
+ * request — no cross-request TTL and no authority fast path. Within the phase,
+ * a role whose compile-input digest matches is compiled at most once and the
+ * artifact is reused across tables and across Agents with the same effective
+ * role combination; personal constraints, legacy handling and denial stay
+ * per-Agent in `resolveEffectivePermissions`.
+ *
+ * `catalogPhase` (Day-0 follow-up): when the creating phase hands in its own
+ * manifest read/parse memo, it rides on the returned object, so ANY compile
+ * miss charged to this memo reads through that phase's fresh bytes — no
+ * matter which entry point initiated the compile.
+ */
+export function createPreviewRoleCompileMemo(catalogPhase?: RowPolicyCatalogPhase): RoleCompileMemo {
+  const memo = createRoleCompileMemo<CompiledRoleResult>();
+  return catalogPhase ? { ...memo, catalogPhase } : memo;
+}
+
+/**
+ * REQ-0171 T02（Spec §2）— 已提交的按角色不可变索引（`RolePolicyIndex` 第一片）。
+ *
+ * 角色编译工件（既有 `CompiledRoleResult`）以 `(roleId, inputDigest)` 指纹寻址，随
+ * `EffectivePolicySnapshot` 原子提交；后续提交仅在指纹完全命中（归一化角色 ＋ defaults
+ * ＋ 引用模板摘要 ＋ 启用表摘要 ＋ 工具分类版本 ＋ sourceMap 版本）时按引用复用，未命中
+ * 即按现有路径重编。已验证、无行限制的工件可跨提交复用。有行限制的工件依赖字段清单与目录
+ * 能力证明，每趟重新绑定。索引只是
+ * 运行时结构：不回写 YAML／快照水合线格式，不改变 `byUserId` 预物化与撤销、候选购件、
+ * 预热门控的既有行为；`byUserId` 迁往轻量 `AgentMetaIndex` 属于后续切片。
+ */
+type RolePolicyIndexEntry = Readonly<StoredRoleArtifact<CompiledRoleResult> & {
+  reuseAcrossCommits: boolean;
+}>;
+type RolePolicyIndex = ReadonlyMap<string, RolePolicyIndexEntry>;
+
+const EMPTY_ROLE_POLICY_INDEX: RolePolicyIndex = Object.freeze(
+  new Map<string, RolePolicyIndexEntry>()
+) as RolePolicyIndex;
+
+/**
+ * 冻结一条索引条目及其角色工件（编译期一次性产出，运行期只读）。Map 结构本身靠
+ * 「每提交新建、旧图不再持有可变别名」保证不可变；对象与数组字段以 freeze 兜底。
+ */
+function freezeRolePolicyEntry(entry: StoredRoleArtifact<CompiledRoleResult>): RolePolicyIndexEntry {
+  const artifact = entry.artifact;
+  if (artifact.ok) {
+    const role = artifact.role;
+    Object.freeze(role.dataPlaneTools);
+    Object.freeze(role.metaTools);
+    Object.freeze(role.deniedTools);
+    Object.freeze(role.opsTools);
+    Object.freeze(role.opsGrants);
+    Object.freeze(role.sources);
+    Object.freeze(role.declaredConnections);
+    Object.freeze(role.sourceGrants);
+    for (const grant of role.sourceGrants.values()) {
+      if (grant.kind === "scoped") {
+        Object.freeze(grant.predicates);
+        Object.freeze(grant.orArms);
+      }
+      Object.freeze(grant);
+    }
+    Object.freeze(role);
+    Object.freeze(artifact.selectorTraces);
+  } else if (artifact.failureSteps) {
+    Object.freeze(artifact.failureSteps);
+  }
+  Object.freeze(artifact);
+  // Scoped grants also depend on field manifests and server proof. Their
+  // changes can leave the source mapping version unchanged.
+  const reuseAcrossCommits = artifact.ok &&
+    [...artifact.role.sourceGrants.values()].every((grant) => grant.kind === "all");
+  return Object.freeze({ ...entry, reuseAcrossCommits });
+}
+
+/**
+ * 一次编译趟（pass）的种子化角色编译 memo：先查本趟已编译，再读上一已提交索引
+ * （仅指纹完全一致才命中），未命中照常编译并记入本趟。提交路径随后用
+ * `commitRolePolicyIndex` 合并为新快照的不可变索引；只读路径（Admin 预览）不合并。
+ *
+ * `options.sameGeneration`：种子即**本代已提交索引**（REQ-0171 T02c.2 请求时路径）——
+ * 同代内字段清单／目录能力证明与提交时逐字一致（字段绑定证明按代次钉住），故命中
+ * 不再要求 `reuseAcrossCommits`；跨提交种子仍必须全部静默重绑（默认 false）。
+ */
+function createSeededRoleCompileMemo(seed: RolePolicyIndex, options: { sameGeneration?: boolean } = {}): {
+  memo: RoleCompileMemo;
+  touched: Map<string, StoredRoleArtifact<CompiledRoleResult>>;
+} {
+  const touched = new Map<string, StoredRoleArtifact<CompiledRoleResult>>();
+  return {
+    touched,
+    memo: {
+      get(roleId, inputDigest) {
+        const local = touched.get(roleId);
+        if (local && local.inputDigest === inputDigest) return local.artifact;
+        const seeded = seed.get(roleId);
+        if (seeded && seeded.inputDigest === inputDigest && (options.sameGeneration || seeded.reuseAcrossCommits)) {
+          return seeded.artifact;
+        }
+        return undefined;
+      },
+      set(roleId, inputDigest, value) {
+        touched.set(roleId, { roleId, inputDigest, artifact: value });
+      },
+      compileCount() {
+        return touched.size;
+      }
+    }
+  };
+}
+
+/** 合并上一已提交索引与本趟新编工件，裁剪到当前配置角色，产出新的不可变索引。 */
+function commitRolePolicyIndex(
+  seed: RolePolicyIndex,
+  touched: Map<string, StoredRoleArtifact<CompiledRoleResult>>,
+  config: AccessConfig
+): RolePolicyIndex {
+  const merged = new Map<string, RolePolicyIndexEntry>();
+  for (const [roleId, entry] of seed) {
+    if (config.roles && Object.hasOwn(config.roles, roleId)) merged.set(roleId, entry);
+  }
+  for (const [roleId, entry] of touched) {
+    if (config.roles && Object.hasOwn(config.roles, roleId)) merged.set(roleId, freezeRolePolicyEntry(entry));
+  }
+  return Object.freeze(merged) as RolePolicyIndex;
+}
+
+/**
+ * REQ-0171 T02b.1（Spec §2 `AgentMetaIndex` 第一片）— 按 Agent 的每代轻量元数据索引。
+ *
+ * 事实源是同一代 `config.users`：首个匹配 id 生效（与既有 `users.find` 同语义）；
+ * `enabled` 保持「仅 `enabled === false` 为禁用」的既有口径；角色集合沿用
+ * `resolveRoleIds` 的归一化结果／错误；旧式 `allow` 读授权与原始 `constraints` 按
+ * 引用持有（同一代配置内不会产生陈旧派生别名）。Token 哈希仅按 `UserToken.hash`
+ * 的类型形状登记字符串引用，本切片不消费。
+ *
+ * 索引只是每代配置的运行时结构：不改公开 API、不写 YAML／快照水合线格式；
+ * `byUserId` 预物化与撤销的既有行为不变，迁移属于后续切片。
+ */
+type AgentMetaRoleSet =
+  | Readonly<{ ok: true; roleIds: readonly string[] }>
+  | Readonly<{ ok: false; reason: string }>;
+
+type AgentMetaIndexEntry = Readonly<{
+  userId: string;
+  /** Exact current semantics: disabled iff `enabled === false`. */
+  enabled: boolean;
+  /** Existing `resolveRoleIds` outcome, computed once at index build. */
+  roleSet: AgentMetaRoleSet;
+  /** Legacy read grant: raw `user.allow` reference, as configured. */
+  allow: AccessConfig["users"][number]["allow"];
+  /** Mirrors `hasOwnProperty(user, "constraints")`; `constraints` is the raw value. */
+  hasConstraints: boolean;
+  constraints: unknown;
+  /** Token hash references (type-consulted only); not consumed in this slice. */
+  tokenHashes: readonly string[];
+  /** 首个匹配 id 的配置记录本体；仍是编译输入（如 `allowedConnections`）的唯一来源。 */
+  user: AccessConfig["users"][number];
+}>;
+type AgentMetaIndex = ReadonlyMap<string, AgentMetaIndexEntry>;
+
+const EMPTY_AGENT_META_INDEX: AgentMetaIndex = Object.freeze(
+  new Map<string, AgentMetaIndexEntry>()
+) as AgentMetaIndex;
+
+/**
+ * REQ-0172 Day-0 memory repair — also exported for the row-policy preview's
+ * lean per-Agent FinalRows retention: the preview reuses THIS exact-ordered,
+ * identity-independent meta builder + {@link unconstrainedRoleSetKey} so its
+ * phase-scoped "same Role Set ⇒ same resolution" sharing follows the very
+ * same eligibility rule the committed Admin batch display already proves
+ * (enabled AND unconstrained AND resolved non-empty Role Set).
+ */
+export function buildAgentMeta(user: AccessConfig["users"][number]): AgentMetaIndexEntry {
+  const roleSet = resolveRoleIds(user);
+  return Object.freeze({
+    userId: user.id,
+    enabled: user.enabled !== false,
+    roleSet: roleSet.ok
+      ? Object.freeze({ ok: true as const, roleIds: Object.freeze([...roleSet.roleIds]) })
+      : Object.freeze({ ok: false as const, reason: roleSet.reason }),
+    allow: user.allow,
+    hasConstraints: Object.hasOwn(user, "constraints"),
+    constraints: (user as { constraints?: unknown }).constraints,
+    tokenHashes: Object.freeze(
+      (Array.isArray(user.tokens) ? user.tokens : [])
+        .map((token) => (token && typeof token.hash === "string" ? token.hash : undefined))
+        .filter((hash): hash is string => typeof hash === "string")
+    ),
+    user
+  });
+}
+
+/** 构建属于本次策略提交的索引，保留同一 ID 首次出现的配置。 */
+function createAgentMetaIndex(config: AccessConfig): AgentMetaIndex {
+  const index = new Map<string, AgentMetaIndexEntry>();
+  for (const user of config.users) {
+    if (user?.id && !index.has(user.id)) {
+      index.set(user.id, buildAgentMeta(user));
+    }
+  }
+  return index;
+}
+
+export function unconstrainedRoleSetKey(agent: AgentMetaIndexEntry | undefined): string | undefined {
+  const roleSet = agent?.roleSet;
+  return agent?.enabled && !agent.hasConstraints && roleSet?.ok && roleSet.roleIds.length > 0
+    ? JSON.stringify(roleSet.roleIds) : undefined;
+}
 
 type CompileSliceTracker = {
   sessionStartedMs: number;
@@ -1547,6 +1830,21 @@ export function policyRoleCompileInvocationsForTests(): number {
   return policyRoleCompileInvocationCount;
 }
 
+/** REQ-0171 T02 test hook — 当前已提交的按角色不可变编译索引。 */
+export function policyRoleIndexForTests(): RolePolicyIndex | null {
+  return effectivePolicyRef ? new Map(effectivePolicyRef.roleIndex) : null;
+}
+
+/** REQ-0171 T02b.1 test hook — 当前已提交的按 Agent 轻量元数据索引。 */
+export function policyAgentIndexForTests(): AgentMetaIndex | null {
+  return effectivePolicyRef ? new Map(effectivePolicyRef.agentIndex) : null;
+}
+
+/** REQ-0171 T02c.2 test hook — 本代请求时角色 memo 的 miss 记录数（随代次更换归零）。 */
+export function policyRoleGenerationMemoSizeForTests(): number | null {
+  return effectivePolicyRef?.roleCompileMemo.compileCount() ?? null;
+}
+
 /** REQ-0143 test hook — bounded wait when the listener is up but policy is not confirmed yet. */
 export function acquirePolicyRuntimeForQueryForTests(): Promise<
   EffectivePolicySnapshot | "policy_runtime_preparing"
@@ -1569,8 +1867,25 @@ async function compileRoleCached(
     verifyPreparedDependencies?: boolean;
     enabledTablesDigest: string;
     defaults?: AccessConfig["defaults"];
+    /**
+     * REQ-0172 Day-0 follow-up — the caller phase's manifest read/parse memo
+     * (preview / strict save phases only). A memo hit short-circuits before
+     * any catalog I/O, so this only steers MISSES: their fresh reads share the
+     * phase's resolved-file memo instead of the process-global stat/epoch
+     * display cache. The effective phase is `catalogPhase ??
+     * memo?.catalogPhase`, so a phase-carrying memo stays fresh even when the
+     * initiating caller (e.g. a strict-write semantic validation) never
+     * threads an explicit phase.
+     */
+    catalogPhase?: RowPolicyCatalogPhase;
   }
 ): Promise<CompiledRoleResult> {
+  const withDiagnostic = (result: CompiledRoleResult): CompiledRoleResult => {
+    if (!result.ok && result.failureSteps && stepOut) {
+      for (const step of result.failureSteps) stepOut.push({ ...step, ordinal });
+    }
+    return result;
+  };
   const templatesDigest = referencedTemplateDigestForRole(role, templates);
   const inputDigest = computeRoleCompileInputDigest({
     roleId,
@@ -1583,7 +1898,7 @@ async function compileRoleCached(
   });
   if (options.candidateOperationId) {
     const candidateHit = lookupRoleArtifact<CompiledRoleResult>(options.candidateOperationId, roleId, inputDigest);
-    if (candidateHit) return candidateHit;
+    if (candidateHit) return withDiagnostic(candidateHit);
     const candidate = options.verifyPreparedDependencies ? currentCandidate() : null;
     if (candidate?.operationId === options.candidateOperationId && candidate.artifacts.some((entry) => entry.roleId === roleId)) {
       const latest = buildPolicyCompileDependencyFingerprint({
@@ -1599,14 +1914,110 @@ async function compileRoleCached(
   }
   const memo = options.memo;
   const memoHit = memo?.get(roleId, inputDigest);
-  if (memoHit) return memoHit;
+  if (memoHit) return withDiagnostic(memoHit);
   policyRoleCompileInvocationCount += 1;
-  const compile = () => compileRole(roleId, role, policy, state, enabledTables, stepOut, ordinal, templates);
+  const failureSteps: RoleCompileStep[] = [];
+  const compile = () => compileRole(roleId, role, policy, state, enabledTables, failureSteps, 0, templates, options.catalogPhase ?? memo?.catalogPhase);
   const tracker = compileSlices.getStore() ? undefined : createCompileSliceTracker();
   const compiled = tracker ? await compileSlices.run(tracker, compile) : await compile();
   if (tracker) recordCompileSlices(tracker, "compileRole", { roleId });
-  if (memo) memo.set(roleId, inputDigest, compiled);
-  return compiled;
+  const artifact = compiled.ok ? compiled : { ...compiled, failureSteps };
+  if (memo) memo.set(roleId, inputDigest, artifact);
+  return withDiagnostic(artifact);
+}
+
+/**
+ * REQ-0171 T02c.1（Spec §2）— 同一代次内共享的角色编译参数集：policy、source map、
+ * 启用表、模板目录、defaults、候选操作 ID 与启用表摘要。commit 趟的角色索引预编与
+ * 既有按主体解析路径都从同一份参数集发起 `compileRoleCached`，避免两处各自拼装串代；
+ * 不属于参数集的逐主体量（stepOut 诊断、ordinal、memo）仍由调用方显式传入。
+ */
+type RoleCompileArgumentSet = Readonly<{
+  policy: AclPolicy;
+  state: SourceMapState;
+  enabledTables: Map<string, Set<string>> | undefined;
+  templates: RowPolicyTemplateCatalog;
+  defaults: AccessConfig["defaults"];
+  candidateOperationId?: string;
+  verifyPreparedDependencies?: boolean;
+  enabledTablesDigest: string;
+  /**
+   * REQ-0172 Day-0 follow-up — set ONLY by preview / strict save phases so
+   * their compile misses read manifests through the phase memo; generation /
+   * runtime argument sets leave it unset (legacy global display cache).
+   * The one commit-side exception: the control-plane prepareRolesOnly pass
+   * attaches a throwaway phase to its LOCAL argument set (dropped with the
+   * pass, never published into the committed generation).
+   */
+  catalogPhase?: RowPolicyCatalogPhase;
+}>;
+
+function compileRoleFromArguments(
+  args: RoleCompileArgumentSet,
+  roleId: string,
+  role: NonNullable<AccessConfig["roles"]>[string] | undefined,
+  stepOut: RoleCompileStep[] | undefined,
+  ordinal: number,
+  memo?: RoleCompileMemo
+): Promise<CompiledRoleResult> {
+  return compileRoleCached(roleId, role, args.policy, args.state, args.enabledTables, stepOut, ordinal, args.templates, {
+    memo,
+    candidateOperationId: args.candidateOperationId,
+    verifyPreparedDependencies: args.verifyPreparedDependencies,
+    enabledTablesDigest: args.enabledTablesDigest,
+    defaults: args.defaults,
+    catalogPhase: args.catalogPhase
+  });
+}
+
+/**
+ * REQ-0171 T02c.2（Spec §2）— 请求时（`effectivePermissions` 兜底／懒编译／数据面
+ * 兜底解析）的代次角色编译上下文。
+ *
+ * 参数集逐字取自本次提交捕获的输入：policy、确切 sourceMap、启用表 map/digest、
+ * 模板目录、defaults，以及有行限制工件的字段绑定证明（行限制工件在本代内按代次
+ * 复用，不再向清单能力／启用表发起新的来源查询）；请求侧永不携带候选操作 ID。
+ * memo 以本代已提交索引为种子（`sameGeneration` 命中跳过 `reuseAcrossCommits`
+ * 闸），miss 按同一 pinned 参数集编译并只记入本代 memo——memo 随快照对象原子
+ * 更换被丢弃，绝不跨 revision。
+ */
+function createGenerationRoleCompileContext(input: {
+  config: AccessConfig;
+  state: SourceMapState;
+  enabledTables: Map<string, Set<string>> | undefined;
+  enabledTablesDigest: string;
+  committedIndex: RolePolicyIndex;
+}): { roleCompileArgs: RoleCompileArgumentSet; roleCompileMemo: RoleCompileMemo } {
+  const roleCompileArgs: RoleCompileArgumentSet = {
+    policy: aclPolicy(input.config),
+    state: input.state,
+    enabledTables: input.enabledTables,
+    templates: rowPolicyTemplateCatalogOf(input.config),
+    defaults: input.config.defaults,
+    enabledTablesDigest: input.enabledTablesDigest
+  };
+  return {
+    roleCompileArgs,
+    roleCompileMemo: createSeededRoleCompileMemo(input.committedIndex, { sameGeneration: true }).memo
+  };
+}
+
+/**
+ * REQ-0171 T02c.1 — 从一份 AgentMetaIndex 去重收集有效引用角色 ID。
+ * 纯遍历轻量元数据，不触发任何权限物化；`include` 过滤与调用方的主体组合趟
+ * 跳过条件保持一致（如快照预热活跃集、增量重编译复用集）。
+ * 导出作为 T02c.1 测试缝：证明唯一角色集合来自元数据遍历而非权限物化。
+ */
+export function collectReferencedRoleIds(
+  agentIndex: AgentMetaIndex,
+  include?: (agentId: string) => boolean
+): Set<string> {
+  const roleIds = new Set<string>();
+  for (const [agentId, meta] of agentIndex) {
+    if (!meta.enabled || !meta.roleSet.ok || (include && !include(agentId))) continue;
+    for (const roleId of meta.roleSet.roleIds) roleIds.add(roleId);
+  }
+  return roleIds;
 }
 
 async function compileRole(
@@ -1617,7 +2028,8 @@ async function compileRole(
   enabledTables: Map<string, Set<string>> | undefined,
   stepOut: RoleCompileStep[] | undefined,
   ordinal: number,
-  templates: RowPolicyTemplateCatalog
+  templates: RowPolicyTemplateCatalog,
+  catalogPhase?: RowPolicyCatalogPhase
 ): Promise<CompiledRoleResult> {
   const recordStep = (step: Omit<RoleCompileStep, "roleId" | "ordinal">) => {
     if (stepOut) stepOut.push({ roleId, ordinal, ...step });
@@ -1739,10 +2151,14 @@ async function compileRole(
         recordStep({ status: "failed", code: `role_resolution_failed:${versionFailure}`, stage: "selector_match", selectorIndex });
         return { ok: false, reason: `role_resolution_failed:${roleId}:${versionFailure}` };
       }
+      // REQ-0172 SC-01 — normalize the selector's names/alias ONCE per
+      // selector, then intersect the (pre-normalized) source map entries;
+      // the enabled-table intersection below is unchanged.
+      const selectorMatcher = compileSelectorMatcher(selector);
       const rawMatches: SourceMapEntry[] = [];
       for (const entry of state.forward.values()) {
         await touchCompileRoleSlice();
-        if (selectorMatches(selector, entry)) rawMatches.push(entry);
+        if (selectorMatcher(entry)) rawMatches.push(entry);
       }
       // Spec 182 — intersect with enabled_tables AFTER selectorMatches and
       // BEFORE the zero-match check. Source-map hit but not in
@@ -1788,7 +2204,8 @@ async function compileRole(
             sourceName: entry.sourceName,
             schema: entry.schema,
             schemaDisplay: entry.schemaDisplay
-          }))
+          })),
+          catalogPhase ? { catalogPhase } : undefined
         );
         if (!compiled.ok) {
           // Lucy v0.25 (L25-14 §3.5) — the failure reason carries the four-tuple
@@ -1817,7 +2234,11 @@ async function compileRole(
           break;
         }
         const grant: RowGrant = multiScoped
-          ? scopedGrantForSource(multiScoped, entry.sourceName)
+          ? scopedGrantForSource(multiScoped, {
+              connectionId: entry.connectionId,
+              schema: entry.schema,
+              sourceName: entry.sourceName
+            })
           : { kind: "all" };
         const key = sourceIndexKey(entry.connectionId, entry.physicalTable);
         const existing = sourceGrants.get(key);
@@ -1923,11 +2344,24 @@ async function resolveEffectivePermissions(
     candidateOperationId?: string;
     verifyPreparedDependencies?: boolean;
     enabledTablesDigest?: string;
+    /**
+     * REQ-0171 T02b.1 — 调用方提供的 `AgentMetaIndex` 为权威主体查询；
+     * 独立预览省略时仅从传入的 `config` 计算被请求的主体。
+     */
+    agentIndex?: AgentMetaIndex;
+    /**
+     * REQ-0171 T02c.2 — 调用方提供的代次钉住角色编译参数集；省略时按上述
+     * 逐项输入现场拼装（Admin 预览／独立解析路径的既有行为不变）。
+     */
+    roleCompileArgs?: RoleCompileArgumentSet;
   } = {}
 ): Promise<RoleResolutionResult> {
-  const user = config.users.find((u) => u.id === identity.userId);
+  const previewUser = options.agentIndex ? undefined : config.users.find((user) => user.id === identity.userId);
+  const selected = options.agentIndex
+    ? options.agentIndex.get(identity.userId)
+    : previewUser && buildAgentMeta(previewUser);
   const { contentRoot, contentRootSource } = await buildContentRootDiagnostic();
-  if (!user) {
+  if (!selected) {
     return {
       ok: false,
       reason: "tool_forbidden",
@@ -1940,7 +2374,7 @@ async function resolveEffectivePermissions(
       }
     };
   }
-  if (user.enabled === false) {
+  if (!selected.enabled) {
     return {
       ok: false,
       reason: "agent_disabled",
@@ -1953,6 +2387,7 @@ async function resolveEffectivePermissions(
       }
     };
   }
+  const user = selected.user;
   const state = options.sourceMap ?? await loadSourceMap({ fresh: options.freshSourceMap ?? true });
   const sourceMapVersion = state.version;
   const sourceMapConnectionIds = uniqueSorted([...state.forward.values()].map((entry) => entry.connectionId));
@@ -1971,20 +2406,20 @@ async function resolveEffectivePermissions(
       diagnostic: baseDiagnostic
     };
   }
-  const roleSet = resolveRoleIds(user);
+  const roleSet = selected.roleSet;
   if (!roleSet.ok) {
     return { ok: false, reason: roleSet.reason, diagnostic: baseDiagnostic };
   }
 
   if (roleSet.roleIds.length === 0) {
-    if (Object.prototype.hasOwnProperty.call(user, "constraints")) {
+    if (selected.hasConstraints) {
       // Spec 100: constraints require DataPlane capability sources from Role Set.
       return { ok: false, reason: "constraints_source_not_in_capability", diagnostic: baseDiagnostic };
     }
-    const tools = configList(user.allow?.tools, []).filter(
+    const tools = configList(selected.allow?.tools, []).filter(
       (tool) => tool === "*" || !absoluteDenyOrUnclassifiedReason(tool)
     );
-    const tables = configList(user.allow?.tables, [], { normalize: true });
+    const tables = configList(selected.allow?.tables, [], { normalize: true });
     const connections = allowedConnections(user);
     const grantedSources = isWildcardList(tables) ? [] : sourcesForTables(tables, state);
     // Legacy single allow block: capabilities are the same cartesian the table allowlist already implied.
@@ -2022,26 +2457,27 @@ async function resolveEffectivePermissions(
   const roleTemplates = rowPolicyTemplateCatalogOf(config);
   const enabledTablesDigest = options.enabledTablesDigest
     ?? computeEnabledTablesDigest(options.enabledTables ?? new Map());
+  const roleCompileArgs: RoleCompileArgumentSet = options.roleCompileArgs ?? {
+    policy,
+    state,
+    enabledTables: options.enabledTables,
+    templates: roleTemplates,
+    defaults: config.defaults,
+    candidateOperationId: options.candidateOperationId,
+    verifyPreparedDependencies: options.verifyPreparedDependencies,
+    enabledTablesDigest
+  };
   const subjectMergeStarted = performance.now();
   for (let ordinal = 0; ordinal < roleSet.roleIds.length; ordinal += 1) {
     await touchCompileRoleSlice();
     const roleId = roleSet.roleIds[ordinal];
-    const compiled = await compileRoleCached(
+    const compiled = await compileRoleFromArguments(
+      roleCompileArgs,
       roleId,
       config.roles?.[roleId],
-      policy,
-      state,
-      options.enabledTables,
       steps,
       ordinal,
-      roleTemplates,
-      {
-        memo: options.roleCompileMemo,
-        candidateOperationId: options.candidateOperationId,
-        verifyPreparedDependencies: options.verifyPreparedDependencies,
-        enabledTablesDigest,
-        defaults: config.defaults
-      }
+      options.roleCompileMemo
     );
     if (!compiled.ok) {
       // Spec 177 — failed role's step is already appended by compileRole with
@@ -2068,7 +2504,7 @@ async function resolveEffectivePermissions(
     // Per-selector traces precede the role-level "compiled" step so a partial
     // match (some names hit, some don't) is reviewable from the diagnostic.
     for (const trace of compiled.selectorTraces) {
-      steps.push(trace);
+      steps.push({ ...trace, ordinal });
     }
     steps.push({ roleId, ordinal, status: "compiled" });
   }
@@ -2089,9 +2525,9 @@ async function resolveEffectivePermissions(
     rowGrant: capability.rowGrant
   }));
 
-  if (Object.prototype.hasOwnProperty.call(user, "constraints")) {
+  if (selected.hasConstraints) {
     const compiledConstraints = await compileAgentConstraints(
-      (user as { constraints?: unknown }).constraints,
+      selected.constraints,
       capabilityRefs
     );
     if (!compiledConstraints.ok) {
@@ -2118,6 +2554,7 @@ async function resolveEffectivePermissions(
     return {
       ok: false,
       reason: compiledFinalRows.reason,
+      ...(compiledFinalRows.detail ? { detail: compiledFinalRows.detail } : {}),
       diagnostic: {
         declaredRoleIds: [...roleSet.roleIds],
         steps,
@@ -2175,7 +2612,7 @@ async function resolveEffectivePermissions(
   return {
     ok: true,
     permissions: makePermissions({
-      roleIds: roleSet.roleIds,
+      roleIds: [...roleSet.roleIds],
       tools,
       tables,
       connections,
@@ -2666,8 +3103,39 @@ export async function effectivePermissions(identity: Identity): Promise<RoleReso
   }
   const cached = runtime.byUserId.get(identity.userId);
   if (cached) return cached;
+  return resolvePinnedAgent(runtime, identity);
+}
+
+const MAX_LAZY_AGENT_RESULTS = 128;
+
+function resolvePinnedAgent(runtime: EffectivePolicySnapshot, identity: Identity): Promise<RoleResolutionResult> {
+  const subject = runtime.subjectResults;
+  const sharedKey = subject && unconstrainedRoleSetKey(runtime.agentIndex.get(identity.userId));
+  const cacheKey = sharedKey === undefined ? `subject:${identity.userId}` : `roles:${sharedKey}`;
+  const cached = subject?.get(cacheKey);
+  if (cached) {
+    subject?.delete(cacheKey);
+    subject?.set(cacheKey, cached);
+    return cached;
+  }
   const policy = aclPolicy(runtime.config);
-  return resolveEffectivePermissions(identity, runtime.config, policy, { sourceMap: runtime.sourceMap });
+  const resolving = resolveEffectivePermissions(identity, runtime.config, policy, {
+    sourceMap: runtime.sourceMap,
+    agentIndex: runtime.agentIndex,
+    // REQ-0171 T02c.2 — 复用本代钉住的参数集与已提交角色索引；角色 miss
+    // 只记入本代 memo，既不重读 live config 也不发起新的来源查询。
+    roleCompileArgs: runtime.roleCompileArgs,
+    roleCompileMemo: runtime.roleCompileMemo
+  });
+  if (subject) {
+    if (subject.size >= MAX_LAZY_AGENT_RESULTS) {
+      const oldest = subject.keys().next().value;
+      if (oldest !== undefined) subject.delete(oldest);
+    }
+    subject.set(cacheKey, resolving);
+    void resolving.catch(() => { if (subject.get(cacheKey) === resolving) subject.delete(cacheKey); });
+  }
+  return resolving;
 }
 
 export async function permissionSnapshot(identity: Identity): Promise<{
@@ -2713,9 +3181,22 @@ export async function previewRolePermissionsForAdmin(
     sourceMap?: SourceMapState;
     enabledTables?: Map<string, Set<string>>;
     role?: NonNullable<AccessConfig["roles"]>[string];
+    /**
+     * REQ-0171 T09 — the caller's OWN verified authority config. Supplied by the
+     * split-WAL test profile writes so the preview never re-reads the legacy
+     * access.yaml; legacy callers leave it unset and keep the file-based read.
+     */
+    config?: AccessConfig;
+    /**
+     * Reuse only the existing role compilation facts from this write window.
+     * REQ-0172 Day-0 follow-up — when omitted, this call compiles through ONE
+     * fresh `createPreviewRoleCompileMemo(createRowPolicyCatalogPhase())`
+     * created below; an explicitly supplied memo is forwarded verbatim.
+     */
+    roleCompileMemo?: RoleCompileMemo;
   } = {}
 ): Promise<RoleResolutionResult> {
-  const config = await getAccessConfig({ fresh: true });
+  const config = options.config ?? await getAccessConfig({ fresh: true });
   const policy = aclPolicy(config);
   const previewUserId = "__role_preview__";
   const candidateOperationId = currentAccessWriteCandidateOperationId();
@@ -2733,12 +3214,28 @@ export async function previewRolePermissionsForAdmin(
       { id: previewUserId, role: roleId, enabled: true, tokens: [] }
     ]
   };
+  // REQ-0172 Day-0 follow-up — a standalone call without an explicit memo
+  // (the Role detail read path, the strict write path's semantic validation)
+  // still compiles through ONE request-scoped preview memo carrying its own
+  // catalogPhase: scoped selectors of this one call share a single fresh
+  // Schema Manifest read/parse per resolved file instead of per-table whole
+  // catalog reads against the process-global stat/epoch display cache (the
+  // 3,200-table / 655MiB control-plane blow-up of the GET detail path). The
+  // memo is created fresh per call and dropped with it: it is NEVER seeded
+  // from the committed role index and crosses neither requests nor
+  // generations, so the compilation stays an independent observation of the
+  // current configuration. The candidate pre-application verification is
+  // unaffected — `compileRoleCached` checks the candidate digest BEFORE any
+  // memo lookup, so a stale candidate still fails closed.
+  const roleCompileMemo = options.roleCompileMemo
+    ?? createPreviewRoleCompileMemo(createRowPolicyCatalogPhase());
   return resolveEffectivePermissions({ userId: previewUserId, tokenLabel: "admin-preview", tokenHashPrefix: "admin-preview" }, previewConfig, policy, {
     freshSourceMap: options.freshSourceMap ?? true,
     candidateOperationId,
     verifyPreparedDependencies: true,
     ...(options.sourceMap ? { sourceMap: options.sourceMap } : {}),
-    enabledTables
+    enabledTables,
+    roleCompileMemo
   });
 }
 
@@ -2822,9 +3319,19 @@ export async function previewSubjectPermissionsForCandidate(
     freshSourceMap?: boolean;
     sourceMap?: SourceMapState;
     enabledTables?: Map<string, Set<string>>;
+    /** Caller-provided digest of `enabledTables`; recomputed when omitted. */
+    enabledTablesDigest?: string;
+    /**
+     * REQ-0172 W2a — optional request-scoped role-compile memo. When supplied,
+     * role compilations with an identical input digest within the same preview
+     * phase are performed once and reused. The caller owns the memo lifecycle;
+     * omitting it keeps the historical per-call independent compilation.
+     */
+    roleCompileMemo?: RoleCompileMemo;
   } = {}
 ): Promise<RoleResolutionResult> {
   const policy = aclPolicy(candidate);
+  previewFullSubjectMergeCount += 1;
   const previewUser = {
     id: subject.userId,
     name: subject.name ?? subject.userId,
@@ -2845,9 +3352,214 @@ export async function previewSubjectPermissionsForCandidate(
     {
       freshSourceMap: options.freshSourceMap ?? true,
       sourceMap: options.sourceMap,
-      enabledTables: options.enabledTables
+      enabledTables: options.enabledTables,
+      enabledTablesDigest: options.enabledTablesDigest,
+      roleCompileMemo: options.roleCompileMemo
     }
   );
+}
+
+/**
+ * REQ-0172 Day-0 — preview-phase allocation evidence counters (test seam).
+ *
+ * `previewFullSubjectMergeCount`: full runtime subject merges triggered through
+ * `previewSubjectPermissionsForCandidate` (capabilities materialization +
+ * snapshot hash + resolvedJson + per-Agent diagnostic steps). The row-policy
+ * preview must NOT consume this path any more (its per-Agent product is final
+ * rows only); other Admin surfaces still may.
+ *
+ * `previewFinalRowsOnlyResolutionCount`: lean per-Agent final-rows resolutions
+ * performed by `resolvePreviewAgentFinalRows`.
+ */
+let previewFullSubjectMergeCount = 0;
+let previewFinalRowsOnlyResolutionCount = 0;
+
+export function previewFullSubjectMergeCountForTests(): number {
+  return previewFullSubjectMergeCount;
+}
+
+export function previewFinalRowsOnlyResolutionCountForTests(): number {
+  return previewFinalRowsOnlyResolutionCount;
+}
+
+/**
+ * REQ-0172 Day-0 — the row-policy preview's LEAN per-Agent resolution.
+ *
+ * The preview needs, per affected Agent, exactly two observables: the failure
+ * reason (fail-closed) and `finalRowsBySource`. The historical implementation
+ * ran the FULL runtime subject merge per Agent (`resolveEffectivePermissions`
+ * via `previewSubjectPermissionsForCandidate`): it materializes Tool×Source
+ * capability tuples, computes the `makePermissions` snapshot hash (a stable-JSON
+ * serialization of the whole capability array + resolvedJson, hashed), builds
+ * `resolvedJson` / `rolesJson` / per-Agent copies of every Role's selector
+ * traces, clones the candidate's users array per call and re-scans it — then the
+ * preview session RETAINED that whole tree per Agent until the phase ended.
+ * At Day-0 scale (≈2,800 sources × ≈500 cohort Agents) this retention alone
+ * pushed the control-plane process past the supervised RSS replacement
+ * threshold; two legitimate overlapping editor previews doubled it.
+ *
+ * This function runs the IDENTICAL permission algebra through the IDENTICAL
+ * helpers, in the IDENTICAL branch order, as `resolveEffectivePermissions`:
+ *   enabled → source-map compile error → role-set shape → legacy / role loop
+ *   (same memoized `compileRoleFromArguments`) → capability build + dedupe →
+ *   personal constraints compile → per-source final rows + limit enforcement.
+ * Only the final product is returned; every intermediate (capabilities, refs,
+ * diagnostics) becomes collectable garbage instead of session-retained
+ * structure. Nothing crosses requests; the caller-owned role-compile memo and
+ * key interner are phase-scoped.
+ */
+export type PreviewAgentFinalRowsResolution =
+  | { ok: true; finalRowsBySource: Record<string, RowGrant> | undefined }
+  | { ok: false; reason: string };
+
+export async function resolvePreviewAgentFinalRows(input: {
+  /** The candidate configuration the preview runs on. */
+  config: AccessConfig;
+  /**
+   * The Agent's record in `config.users` — the same record
+   * `resolveEffectivePermissions` would select for this subject.
+   */
+  user: AccessConfig["users"][number];
+  context: AdminPermissionContext;
+  roleCompileMemo?: RoleCompileMemo;
+  /** Phase-scoped key interner (see compileFinalRowsBySource). */
+  internSourceKey?: (key: string) => string;
+  /**
+   * REQ-0172 Day-0 follow-up — the phase's manifest read/parse memo,
+   * forwarded to role-compile misses and to the personal-constraints compile,
+   * so this resolution never leans on the process-global stat/epoch cache.
+   */
+  catalogPhase?: RowPolicyCatalogPhase;
+}): Promise<PreviewAgentFinalRowsResolution> {
+  previewFinalRowsOnlyResolutionCount += 1;
+  const { config, user, context } = input;
+  const selected = buildAgentMeta(user);
+  if (!selected.enabled) return { ok: false, reason: "agent_disabled" };
+  const state = context.sourceMap;
+  if (state.compileError) {
+    return { ok: false, reason: `source_map_compile_failed:${state.compileError}` };
+  }
+  const roleSet = selected.roleSet;
+  if (!roleSet.ok) return { ok: false, reason: roleSet.reason };
+  if (roleSet.roleIds.length === 0) {
+    if (selected.hasConstraints) {
+      // Spec 100: constraints require DataPlane capability sources from Role Set.
+      return { ok: false, reason: "constraints_source_not_in_capability" };
+    }
+    // Legacy single-`allow` Agents carry no role-based FinalRows — the runtime
+    // merge returns permissions WITHOUT `finalRowsBySource`; mirror exactly
+    // that absence (the preview fails closed per table through
+    // `row_policy_no_applicable_grant`, unchanged).
+    return { ok: true, finalRowsBySource: undefined };
+  }
+
+  const roleCompileArgs: RoleCompileArgumentSet = {
+    policy: aclPolicy(config),
+    state,
+    enabledTables: context.enabledTables,
+    templates: rowPolicyTemplateCatalogOf(config),
+    defaults: config.defaults,
+    enabledTablesDigest: context.enabledTablesDigest,
+    catalogPhase: input.catalogPhase
+  };
+  const compiledRoles: CompiledRole[] = [];
+  for (let ordinal = 0; ordinal < roleSet.roleIds.length; ordinal += 1) {
+    await touchCompileRoleSlice();
+    const roleId = roleSet.roleIds[ordinal];
+    const compiled = await compileRoleFromArguments(
+      roleCompileArgs,
+      roleId,
+      config.roles?.[roleId],
+      undefined,
+      ordinal,
+      input.roleCompileMemo
+    );
+    if (!compiled.ok) return { ok: false, reason: compiled.reason };
+    compiledRoles.push(compiled.role);
+  }
+  await touchCompileRoleSlice();
+  const capabilities = dedupeCapabilities(
+    compiledRoles.flatMap((role) => buildCapabilities(role.dataPlaneTools, role.sources, role.sourceGrants))
+  );
+  await touchCompileRoleSlice();
+  const capabilityRefs = capabilities.map((capability) => ({
+    connectionId: capability.connectionId,
+    sourceName: capability.sourceName,
+    schema: capability.schema,
+    physicalTable: capability.physicalTable,
+    rowGrant: capability.rowGrant
+  }));
+  let constraintsMap: Map<string, ResolvedRowPolicyPredicate[]> | undefined;
+  if (selected.hasConstraints) {
+    const compiledConstraints = await compileAgentConstraints(selected.constraints, capabilityRefs, input.catalogPhase);
+    if (!compiledConstraints.ok) return { ok: false, reason: compiledConstraints.reason };
+    constraintsMap = compiledConstraints.constraints.bySource;
+  }
+  const compiledFinalRows = compileFinalRowsBySource(capabilityRefs, constraintsMap, input.internSourceKey);
+  if (!compiledFinalRows.ok) return { ok: false, reason: compiledFinalRows.reason };
+  return { ok: true, finalRowsBySource: compiledFinalRows.finalRowsBySource };
+}
+
+/**
+ * REQ-0172 Day-0 — one candidate Role compiled for the PREVIEW impact surface.
+ *
+ * The preview previously compiled each candidate Role through a full synthetic
+ * SUBJECT merge (it built a synthetic user holding that Role and ran the whole
+ * per-subject pipeline, diagnostics and snapshot hash included) only to read
+ * `permissions.capabilities` off the result. This is the same compile through
+ * the runtime's own `compileRoleCached` (same memo, same invocation counting),
+ * returning the Role's capabilities directly — no synthetic subject, no
+ * diagnostic fan-out, and NEVER bound to an ambient write candidate (same as
+ * the historical preview path, which did not forward a candidate operation).
+ */
+export interface PreviewRoleCompilation {
+  compiled: CompiledRoleResult;
+  /** The Role's own capabilities (tool × source × rowGrant) when it compiled. */
+  capabilities?: EffectiveCapability[];
+}
+
+export async function compileRoleForPreview(
+  roleId: string,
+  context: AdminPermissionContext,
+  roleCompileMemo?: RoleCompileMemo,
+  /**
+   * The configuration the role definition is read from. Defaults to the
+   * context's config; preview sessions pass their CANDIDATE (draft overlaid on
+   * the baseline), exactly like the historical synthetic-subject path read the
+   * role from its candidate config.
+   */
+  config: AccessConfig = context.config,
+  /**
+   * REQ-0172 Day-0 follow-up — the preview phase's manifest read/parse memo,
+   * steering compile misses to fresh phase reads instead of the process-global
+   * stat/epoch display cache.
+   */
+  catalogPhase?: RowPolicyCatalogPhase
+): Promise<PreviewRoleCompilation> {
+  const compiled = await compileRoleCached(
+    roleId,
+    config.roles?.[roleId],
+    aclPolicy(config),
+    context.sourceMap,
+    context.enabledTables,
+    undefined,
+    0,
+    rowPolicyTemplateCatalogOf(config),
+    {
+      defaults: config.defaults,
+      enabledTablesDigest: context.enabledTablesDigest,
+      memo: roleCompileMemo,
+      catalogPhase
+    }
+  );
+  if (!compiled.ok) return { compiled };
+  return {
+    compiled,
+    // The same build + dedupe + canonical sort `resolveEffectivePermissions`
+    // produces for `permissions.capabilities`, so alias attribution and any
+    // first-registration rule downstream see the identical sequence.
+    capabilities: dedupeCapabilities(buildCapabilities(compiled.role.dataPlaneTools, compiled.role.sources, compiled.role.sourceGrants))
+  };
 }
 
 /**
@@ -2886,26 +3598,55 @@ export async function buildAdminPermissionContext(
   };
 }
 
+/**
+ * REQ-0172 W3（Spec §4 授权摘要）— 单次授权摘要请求内共享的角色编译 memo。
+ *
+ * 种子与 `resolveEffectivePermissionsBatchForAdmin` 的历史内部 memo 完全一致：
+ * 以当前已提交按角色索引为种子（输入摘要错配即 miss，跨提交命中仍受
+ * `reuseAcrossCommits` 闸约束）。本趟 miss 只记入这个实例，请求结束随引用一起
+ * 丢弃，绝不回写已提交索引，也没有跨请求 TTL。同一请求内的主体解析
+ * （`resolveEffectivePermissionsBatchForAdmin`／`previewSubjectPermissionsForCandidate`）
+ * 与逐角色贡献编译（`compileRoleForAdmin`）持同一实例时，同一角色在完全相同
+ * 的编译输入下实际编译至多一次——消除授权摘要 CR-05 的双编译。
+ */
+export function createAdminSummaryRoleCompileMemo(): RoleCompileMemo {
+  return createSeededRoleCompileMemo(effectivePolicyRef?.roleIndex ?? EMPTY_ROLE_POLICY_INDEX).memo;
+}
+
 /** Spec 174 §3.1 — one context, the existing per-Agent resolver for every id. */
 export async function resolveEffectivePermissionsBatchForAdmin(
   userIds: string[],
   context: AdminPermissionContext,
-  options: { reusePreparedRoles?: boolean } = {}
+  options: { reusePreparedRoles?: boolean; roleCompileMemo?: RoleCompileMemo } = {}
 ): Promise<Map<string, RoleResolutionResult>> {
   const policy = aclPolicy(context.config);
   const results = new Map<string, RoleResolutionResult>();
-  const roleCompileMemo = createRoleCompileMemo<CompiledRoleResult>();
+  const agentIndex = createAgentMetaIndex(context.config);
+  const byRoleSet = new Map<string, RoleResolutionResult>();
+  // REQ-0171 T02 — Admin 展示趟同样以已提交角色索引为种子（指纹错配即未命中，
+  // 候选购件仍在 memo 之前优先）；展示结果只读，不合并回已提交索引。
+  // REQ-0172 W3 — 调用方可共享一个请求级 memo（与上方 helper 同一种子）；
+  // 省略时保持本函数既有行为：每趟自建独立种子 memo。
+  const roleCompileMemo = options.roleCompileMemo ?? createSeededRoleCompileMemo(
+    effectivePolicyRef?.roleIndex ?? EMPTY_ROLE_POLICY_INDEX
+  ).memo;
   const candidateOperationId = options.reusePreparedRoles ? currentAccessWriteCandidateOperationId() : undefined;
   for (const userId of userIds) {
-    results.set(userId, await resolveEffectivePermissions(
+    // Enabled Agents with the same ordered Roles and no personal constraints
+    // have the same permissions and diagnostic ordinals in this batch.
+    const key = unconstrainedRoleSetKey(agentIndex.get(userId));
+    const cached = key === undefined ? undefined : byRoleSet.get(key);
+    const result = cached ?? await resolveEffectivePermissions(
       { userId, tokenLabel: "admin-preview", tokenHashPrefix: "admin-preview" },
       context.config,
       policy,
       {
         sourceMap: context.sourceMap, enabledTables: context.enabledTables, enabledTablesDigest: context.enabledTablesDigest,
-        roleCompileMemo, candidateOperationId
+        roleCompileMemo, candidateOperationId, agentIndex
       }
-    ));
+    );
+    if (key !== undefined && cached === undefined) byRoleSet.set(key, result);
+    results.set(userId, result);
   }
   return results;
 }
@@ -2941,10 +3682,14 @@ export interface PerRoleCompilation {
  *
  * Shares the exact compiler the runtime uses, so the contribution shown in the
  * Admin surfaces is the contribution the runtime enforces.
+ *
+ * REQ-0172 W3 — `options.roleCompileMemo` 让调用方在同一请求内共享角色编译；
+ * 省略时保持既有行为（每次调用独立编译，不读任何 memo）。
  */
 export async function compileRoleForAdmin(
   roleId: string,
-  context: AdminPermissionContext
+  context: AdminPermissionContext,
+  options: { roleCompileMemo?: RoleCompileMemo } = {}
 ): Promise<PerRoleCompilation> {
   const policy = aclPolicy(context.config);
   const compiled = await compileRoleCached(
@@ -2959,7 +3704,8 @@ export async function compileRoleForAdmin(
     {
       defaults: context.config.defaults,
       enabledTablesDigest: context.enabledTablesDigest,
-      candidateOperationId: currentAccessWriteCandidateOperationId()
+      candidateOperationId: currentAccessWriteCandidateOperationId(),
+      memo: options.roleCompileMemo
     }
   );
   if (!compiled.ok) return { roleId, ok: false, reason: compiled.reason };
@@ -2978,7 +3724,12 @@ export async function compileRoleForAdmin(
  * a new matching source or enabled membership changes this closure, whereas an
  * unrelated source outside an explicit selector does not invalidate a preview.
  */
-export async function roleCompileInputClosureForAdmin(roleId: string, context: AdminPermissionContext): Promise<unknown> {
+export async function roleCompileInputClosureForAdmin(
+  roleId: string,
+  context: AdminPermissionContext,
+  /** REQ-0172 W2b — optional request/window-scoped role-compile memo (see compileRoleForAdmin). */
+  roleCompileMemo?: RoleCompileMemo
+): Promise<unknown> {
   const role = context.config.roles?.[roleId];
   const model = normalizePermissionModelVersion(role);
   const expansion = expandTemplateSelectorsForCompile(
@@ -2990,10 +3741,13 @@ export async function roleCompileInputClosureForAdmin(roleId: string, context: A
   const connections = catalogBound
     ? resolveCatalogConnections(roleId, declared, context.enabledTables)
     : { ok: true as const, connections: declared };
+  const selectorMatchers = !catalogBound && expansion.ok
+    ? expansion.selectors.map((selector) => compileSelectorMatcher(selector))
+    : [];
   const entries = [...context.sourceMap.forward.values()].filter((entry) =>
     catalogBound
       ? connections.ok && connections.connections.includes(entry.connectionId)
-      : expansion.ok && expansion.selectors.some((selector) => selectorMatches(selector, entry))
+      : expansion.ok && selectorMatchers.some((matches) => matches(entry))
   ).map((entry) => ({ ...entry, enabled: isInEnabledTableRange(entry, context.enabledTables) }))
     .sort((a, b) => canonicalSourceKeyDisplay({ ...a, physicalTable: a.physicalTable }).localeCompare(
       canonicalSourceKeyDisplay({ ...b, physicalTable: b.physicalTable })
@@ -3002,7 +3756,7 @@ export async function roleCompileInputClosureForAdmin(roleId: string, context: A
     classification: context.toolClassificationVersion,
     sourceCompileError: context.sourceMap.compileError ?? null,
     connections, entries,
-    compiled: await compileRoleForAdmin(roleId, context)
+    compiled: await compileRoleForAdmin(roleId, context, { roleCompileMemo })
   };
 }
 
@@ -3175,6 +3929,23 @@ interface EffectivePolicySnapshot {
   config: AccessConfig;
   sourceMap: SourceMapState;
   byUserId: Map<string, RoleResolutionResult>;
+  /** Bounded generation-local composition for the split profile. */
+  subjectResults?: Map<string, Promise<RoleResolutionResult>>;
+  /** REQ-0171 T02 — 已提交的按角色不可变编译索引（Spec §2 `RolePolicyIndex` 第一片）。 */
+  roleIndex: RolePolicyIndex;
+  /**
+   * REQ-0171 T02c.2 — 本代钉住的角色编译参数集（policy／确切 sourceMap／启用表
+   * map/digest／模板目录／defaults／字段绑定证明），请求时路径只用它编译，
+   * 不读 live config、不发起新的来源查询。
+   */
+  roleCompileArgs: RoleCompileArgumentSet;
+  /**
+   * REQ-0171 T02c.2 — 本代请求时角色编译 memo：以 `roleIndex` 为种子，miss 的
+   * 编译只记入本代；随快照更换被丢弃（绝不跨 revision）。
+   */
+  roleCompileMemo: RoleCompileMemo;
+  /** REQ-0171 T02b.1 — 已提交的按 Agent 轻量元数据索引（Spec §2 `AgentMetaIndex` 第一片）。 */
+  agentIndex: AgentMetaIndex;
   /** Spec 131 — expandable Roles (v1 prefix / catalog_bound): canonical source keys at last commit. */
   expandableScopeSourceKeys: Map<string, Set<string>>;
 }
@@ -3286,16 +4057,11 @@ export function policyRuntimeHasCompiledAgent(agentId: string): boolean {
 export async function compileAgentForLazyWarmup(agentId: string): Promise<"compiled" | "unknown_agent"> {
   const runtime = await ensurePolicyRuntime();
   if (runtime.degradedGlobal) throw new Error("policy_degraded_global");
-  if (!runtime.config.users.some((user) => user?.id === agentId)) return "unknown_agent";
+  if (!runtime.agentIndex.has(agentId)) return "unknown_agent";
   if (runtime.byUserId.has(agentId)) return "compiled";
-  const policy = aclPolicy(runtime.config);
-  const resolved = await resolveEffectivePermissions(
-    { userId: agentId, tokenLabel: "policy-compile", tokenHashPrefix: "policy-compile" },
-    runtime.config,
-    policy,
-    { sourceMap: runtime.sourceMap }
-  );
-  runtime.byUserId.set(agentId, resolved);
+  const resolved = await resolvePinnedAgent(runtime,
+    { userId: agentId, tokenLabel: "policy-compile", tokenHashPrefix: "policy-compile" });
+  if (!runtime.subjectResults) runtime.byUserId.set(agentId, resolved);
   if (!resolved.ok && (
     resolved.reason.startsWith("role_resolution_failed")
     || resolved.reason.startsWith("source_map_compile_failed")
@@ -3360,8 +4126,9 @@ function expandableScopeSourceKeys(
     for (const selector of selectors) {
       if (selector?.prefix === undefined) continue;
       hasPrefix = true;
+      const matches = compileSelectorMatcher(selector);
       for (const entry of state.forward.values()) {
-        if (!selectorMatches(selector, entry)) continue;
+        if (!matches(entry)) continue;
         keys.add(canonicalSourceKeyDisplay(entry));
       }
     }
@@ -3495,6 +4262,7 @@ async function hydratePolicyRuntimeFromSnapshot(
     state: SourceMapState;
     policyVersion: string;
     accessConfigDigest: string;
+    enabledTables: Map<string, Set<string>>;
     enabledTablesDigest: string;
     enabledSourceKeys: string[];
     expandableScopeKeys: Map<string, Set<string>>;
@@ -3505,6 +4273,16 @@ async function hydratePolicyRuntimeFromSnapshot(
     await deletePolicySnapshotFile().catch(() => undefined);
     return false;
   }
+  // The v1 envelope proves mapping identity, but does not prove the field catalog
+  // used by scoped grants. Rebind from source for any snapshot with field-bound ACL.
+  const fieldBound = Object.values(context.config.roles ?? {}).some((role) => {
+    const selectors = role?.allow?.tableSelectors;
+    return Array.isArray(selectors) && selectors.some((selector) =>
+      typeof selector?.row_access === "string" && normalizeRef(selector.row_access) === "scoped"
+    );
+  }) || context.config.users.some((user) => user?.constraints != null);
+  if (fieldBound) return false;
+
   const configIds = configUserIds(context.config);
   const byUserId = new Map<string, RoleResolutionResult>();
   const degradedAgents = new Set<string>();
@@ -3517,6 +4295,13 @@ async function hydratePolicyRuntimeFromSnapshot(
     byUserId.set(agentId, verified.result);
     if (verified.compileFailed) degradedAgents.add(agentId);
   }
+  const roleCompileContext = createGenerationRoleCompileContext({
+    config: context.config,
+    state: context.state,
+    enabledTables: context.enabledTables,
+    enabledTablesDigest: context.enabledTablesDigest,
+    committedIndex: EMPTY_ROLE_POLICY_INDEX
+  });
   effectivePolicyRef = {
     policyVersion: context.policyVersion,
     accessConfigDigest: context.accessConfigDigest,
@@ -3529,6 +4314,10 @@ async function hydratePolicyRuntimeFromSnapshot(
     config: context.config,
     sourceMap: context.state,
     byUserId,
+    roleIndex: EMPTY_ROLE_POLICY_INDEX,
+    roleCompileArgs: roleCompileContext.roleCompileArgs,
+    roleCompileMemo: roleCompileContext.roleCompileMemo,
+    agentIndex: createAgentMetaIndex(context.config),
     expandableScopeSourceKeys: context.expandableScopeKeys
   };
   if (degradedAgents.size > 0) {
@@ -3554,14 +4343,18 @@ type StagedPolicyCommit = {
   beforePublish: (status: PolicyRuntimeStatus) => Promise<void>;
 };
 
-async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promise<PolicyRuntimeStatus> {
+async function commitEffectivePolicyUnlocked(
+  staged?: StagedPolicyCommit,
+  prepareRolesOnly = false,
+  confirmedReadOnlyContent?: string
+): Promise<PolicyRuntimeStatus> {
   const previous = effectivePolicyRef;
   const configPath = await resolveAccessConfigPath();
 
   let accessYamlContent = "";
   let config: AccessConfig;
   try {
-    const content = staged?.content ?? await readFile(configPath, "utf-8");
+    const content = staged?.content ?? confirmedReadOnlyContent ?? await readFile(configPath, "utf-8");
     accessYamlContent = content;
     let parsed: unknown;
     try {
@@ -3575,6 +4368,15 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
     config = parsed as AccessConfig;
   } catch (err) {
     if (staged) throw err;
+    const degradedRoleContext = previous
+      ? { roleCompileArgs: previous.roleCompileArgs, roleCompileMemo: previous.roleCompileMemo }
+      : createGenerationRoleCompileContext({
+          config: { users: [] },
+          state: emptySourceMapState(Date.now()),
+          enabledTables: undefined,
+          enabledTablesDigest: "",
+          committedIndex: EMPTY_ROLE_POLICY_INDEX
+        });
     const degraded: EffectivePolicySnapshot = {
       policyVersion: previous?.policyVersion ?? "",
       accessConfigDigest: previous?.accessConfigDigest ?? "",
@@ -3587,6 +4389,10 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
       config: previous?.config ?? { users: [] },
       sourceMap: previous?.sourceMap ?? emptySourceMapState(Date.now()),
       byUserId: previous?.byUserId ?? new Map(),
+      roleIndex: previous?.roleIndex ?? EMPTY_ROLE_POLICY_INDEX,
+      roleCompileArgs: degradedRoleContext.roleCompileArgs,
+      roleCompileMemo: degradedRoleContext.roleCompileMemo,
+      agentIndex: previous?.agentIndex ?? EMPTY_AGENT_META_INDEX,
       expandableScopeSourceKeys: previous?.expandableScopeSourceKeys ?? new Map()
     };
     const wasDegraded = Boolean(previous?.degradedGlobal);
@@ -3622,6 +4428,15 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
   const recoveryState = await readAccessRecoveryMarkerState(await resolveProjectRoot());
   if (recoveryState.required) {
     if (staged) throw new Error("access_recovery_required");
+    const recoveryRoleContext = previous
+      ? { roleCompileArgs: previous.roleCompileArgs, roleCompileMemo: previous.roleCompileMemo }
+      : createGenerationRoleCompileContext({
+          config: { users: [] },
+          state: emptySourceMapState(Date.now()),
+          enabledTables: undefined,
+          enabledTablesDigest: "",
+          committedIndex: EMPTY_ROLE_POLICY_INDEX
+        });
     const recoveryDegraded: EffectivePolicySnapshot = {
       policyVersion: previous?.policyVersion ?? "",
       accessConfigDigest: previous?.accessConfigDigest ?? "",
@@ -3634,6 +4449,10 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
       config: previous?.config ?? { users: [] },
       sourceMap: previous?.sourceMap ?? emptySourceMapState(Date.now()),
       byUserId: previous?.byUserId ?? new Map(),
+      roleIndex: previous?.roleIndex ?? EMPTY_ROLE_POLICY_INDEX,
+      roleCompileArgs: recoveryRoleContext.roleCompileArgs,
+      roleCompileMemo: recoveryRoleContext.roleCompileMemo,
+      agentIndex: previous?.agentIndex ?? EMPTY_AGENT_META_INDEX,
       expandableScopeSourceKeys: previous?.expandableScopeSourceKeys ?? new Map()
     };
     effectivePolicyRef = recoveryDegraded;
@@ -3670,7 +4489,7 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
   // REQ-0133 §2.1 Phase A — 快照模式只在进程启动首编（previous === null）生效；
   // Admin 保存走既有全量 / 增量重编译路径。指纹覆盖 access.yaml 全文、语义摘要、
   // 启用表索引、双纪元与双版本号；命中即水合，未命中活跃集优先、其余懒编译。
-  const snapshotMode = !staged && previous === null && policySnapshotEnabled();
+  const snapshotMode = !prepareRolesOnly && !staged && previous === null && policySnapshotEnabled();
   let snapshotFingerprint: string | null = null;
   if (snapshotMode) {
     snapshotFingerprint = buildPolicySnapshotFingerprint({
@@ -3685,6 +4504,7 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
         state,
         policyVersion,
         accessConfigDigest,
+        enabledTables: enabledByConnection,
         enabledTablesDigest,
         enabledSourceKeys,
         expandableScopeKeys
@@ -3721,7 +4541,7 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
   );
 
   let affectedUsers: Set<string> | null = null;
-  if (globalInputsStable && previousSnapshot) {
+  if (!prepareRolesOnly && globalInputsStable && previousSnapshot) {
     const previousRoles = previousSnapshot.config.roles ?? {};
     const nextRoles = config.roles ?? {};
     const changedRoleIds = new Set<string>();
@@ -3751,7 +4571,9 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
       const beforeRoleList = resolveRoleIds(before);
       const currentIds = roleList.ok ? roleList.roleIds : [];
       const beforeIds = beforeRoleList.ok ? beforeRoleList.roleIds : [];
-      if (stableJson(currentIds) !== stableJson(beforeIds) || currentIds.some((id) => changedRoleIds.has(id))) {
+      if (stableJson(currentIds) !== stableJson(beforeIds) || currentIds.some((id) =>
+        changedRoleIds.has(id) || previousSnapshot.roleIndex.get(id)?.reuseAcrossCommits !== true
+      )) {
         affectedUsers.add(user.id);
       }
     }
@@ -3760,10 +4582,41 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
   const compileStarted = performance.now();
   let compiledUsers = 0;
   let reusedUsers = 0;
-  const roleCompileMemo = createRoleCompileMemo<CompiledRoleResult>();
+  // REQ-0171 T02 — 以「上一已提交角色索引」为种子的本趟编译 memo 取代手建空 memo：
+  // 未变更的归一化角色（指纹一致）跨提交按引用复用，仍保持单趟内同角色只编一次。
+  // 指纹闸既保证安全，也让降级快照携带的索引条目仅在内容相容时才命中。
+  const agentIndex = createAgentMetaIndex(config);
+  const roleIndexSeed = previous?.roleIndex ?? EMPTY_ROLE_POLICY_INDEX;
+  const roleIndexPass = createSeededRoleCompileMemo(roleIndexSeed);
+  const roleCompileMemo = roleIndexPass.memo;
+  const roleCompileArgs: RoleCompileArgumentSet = {
+    policy,
+    state,
+    enabledTables: enabledByConnection,
+    templates: rowPolicyTemplateCatalogOf(config),
+    defaults: config.defaults,
+    candidateOperationId: staged?.candidateOperationId,
+    enabledTablesDigest,
+    // REQ-0172 Day-0 follow-up — 控制面 prepareRolesOnly（commitSplitReadOnlyPolicy）
+    // 的本趟角色重绑会对每个 scoped 表重新绑定字段清单；挂上一次性 phase memo 后，
+    // 同一份 Schema Manifest 在本趟内按文件只物理读/解析一次（避免 3,200 表 ×
+    // 整份清单重读），且读到的是当前字节而非旧 display cache。该对象只挂在本地
+    // 参数集上、随本趟结束即弃：已提交代次使用下方另行构造的 requestRoleCompileContext
+    // （保持无 phase），数据面请求永不复用它；其余提交路径不挂，行为不变。
+    catalogPhase: prepareRolesOnly ? createRowPolicyCatalogPhase() : undefined
+  };
   policyRoleCompileInvocationCount = 0;
   const tracker = createCompileSliceTracker();
   await compileSlices.run(tracker, async () => {
+    // Rebind each referenced role for this generation before any Agent composes
+    // it. Cold Agents remain lazy, but their roles cannot consult newer fields
+    // while authorizing against this older generation.
+    const passRoleIds = collectReferencedRoleIds(agentIndex);
+    for (const roleId of passRoleIds) {
+      await touchCompileRoleSlice();
+      await compileRoleFromArguments(roleCompileArgs, roleId, config.roles?.[roleId], undefined, 0, roleCompileMemo);
+    }
+    if (prepareRolesOnly) return;
     let userSliceStarted = performance.now();
     for (const user of config.users ?? []) {
       if (!user?.id) continue;
@@ -3784,6 +4637,7 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
       }
       const resolved = await resolveEffectivePermissions(previewIdentity(user.id), config, policy, {
         sourceMap: state,
+        agentIndex,
         enabledTables: enabledByConnection,
         enabledTablesDigest,
         roleCompileMemo,
@@ -3821,6 +4675,16 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
   const addedAgents = nextAgents.filter((id) => !previousAgents.has(id));
   const removedAgents = [...previousAgents].filter((id) => !degradedAgents.has(id)).sort();
 
+  // REQ-0171 T02c.2 — 请求时路径的代次角色编译上下文与本次提交同输入、同索引；
+  // 与上面的提交趟参数集分开构造：请求侧永不携带候选操作 ID。
+  const committedRoleIndex = commitRolePolicyIndex(roleIndexSeed, roleIndexPass.touched, config);
+  const requestRoleCompileContext = createGenerationRoleCompileContext({
+    config,
+    state,
+    enabledTables: enabledByConnection,
+    enabledTablesDigest,
+    committedIndex: committedRoleIndex
+  });
   const nextPolicy: EffectivePolicySnapshot = {
     policyVersion,
     accessConfigDigest,
@@ -3833,6 +4697,11 @@ async function commitEffectivePolicyUnlocked(staged?: StagedPolicyCommit): Promi
     config,
     sourceMap: state,
     byUserId,
+    ...(prepareRolesOnly ? { subjectResults: new Map() } : {}),
+    roleIndex: committedRoleIndex,
+    roleCompileArgs: requestRoleCompileContext.roleCompileArgs,
+    roleCompileMemo: requestRoleCompileContext.roleCompileMemo,
+    agentIndex,
     expandableScopeSourceKeys: expandableScopeKeys
   };
   if (staged) await staged.beforePublish(policyRuntimeStatus(nextPolicy));
@@ -3971,9 +4840,16 @@ export async function prepareAccessCandidateOutsideLock(input: {
     roleId, role, defaults: config.defaults, templatesDigest, enabledTablesDigest,
     toolClassificationVersion: TOOL_CLASSIFICATION_VERSION, sourceMapVersion: state.version
   });
-  const artifact = await compileRoleCached(
-    roleId, role, aclPolicy(config), state, enabledByConnection, undefined, 0, templates,
-    { enabledTablesDigest, defaults: config.defaults }
+  const artifact = await compileRoleFromArguments(
+    {
+      policy: aclPolicy(config),
+      state,
+      enabledTables: enabledByConnection,
+      templates,
+      defaults: config.defaults,
+      enabledTablesDigest
+    },
+    roleId, role, undefined, 0
   );
   const entry = { roleId, inputDigest, artifact };
   const stored = storeCandidate({
@@ -3988,13 +4864,197 @@ export async function prepareAccessCandidateOutsideLock(input: {
   return { ok: true };
 }
 
-export async function commitEffectivePolicy(staged?: StagedPolicyCommit): Promise<PolicyRuntimeStatus> {
-  const run = commitTail.then(() => commitEffectivePolicyUnlocked(staged));
+function queueEffectivePolicyCommit(staged?: StagedPolicyCommit, prepareRolesOnly = false, confirmedReadOnlyContent?: string): Promise<PolicyRuntimeStatus> {
+  const run = commitTail.then(() => commitEffectivePolicyUnlocked(staged, prepareRolesOnly, confirmedReadOnlyContent));
   commitTail = run.then(
     () => undefined,
     () => undefined
   );
   return run;
+}
+
+export function commitEffectivePolicy(staged?: StagedPolicyCommit): Promise<PolicyRuntimeStatus> {
+  return queueEffectivePolicyCommit(staged);
+}
+
+/** Cold preparation for the read-only split profile. Requests compose their Agent on demand. */
+export function commitSplitReadOnlyPolicy(confirmedContent?: string): Promise<PolicyRuntimeStatus> {
+  return queueEffectivePolicyCommit(undefined, true, confirmedContent);
+}
+
+// ─── REQ-0171 T05 — composable ACL preparation port ─────────────────────────
+
+/**
+ * REQ-0171 T05 — 从「已确认的提交代次」提取的可组合安装工件（仅内存）。
+ *
+ * 只携带代次钉住所需的轻量数据：格式版本（快照的 `toolClassificationVersion`）、
+ * `policyVersion`、`accessConfigDigest`、sourceMap 本体（map/state 引用）、
+ * 启用表 map/digest、已提交的 `RolePolicyIndex`，以及轻量降级元数据（降级
+ * Agent id 列表）。显式**不**携带 YAML 原文、`AccessConfig` 本体或预物化的
+ * `byUserId`——安装侧另行接收鉴权的 exact config，并自建全新 `AgentMetaIndex`
+ * 与空的逐 Agent 结果表（全 Agent 懒编译）。
+ *
+ * 本切片只在内存中传递类/类型实例：不做反序列化、不读盘、不持久化；Verified
+ * persistence 与实际进程入口由后续切片承载。
+ */
+export interface CapturedPreparation {
+  /** 捕获代次的 `toolClassificationVersion`（快照格式版本）。 */
+  readonly formatVersion: string;
+  readonly policyVersion: string;
+  readonly accessConfigDigest: string;
+  readonly sourceMapVersion: string;
+  /** 提交代次钉住的 source map 状态（按引用持有，同代内不会陈旧）。 */
+  readonly sourceMap: SourceMapState;
+  /** 提交代次钉住的启用表 map（取自代次 `roleCompileArgs`，与 digest 同源）。 */
+  readonly enabledTables: Map<string, Set<string>>;
+  readonly enabledTablesDigest: string;
+  /** 已提交的按角色不可变编译索引（含 scoped 行权限工件的代次字段绑定证明）。 */
+  readonly roleIndex: RolePolicyIndex;
+  /** 轻量降级元数据：本代已登记的降级 Agent id（不携带逐 Agent 编译结果）。 */
+  readonly degradedAgents: readonly string[];
+}
+
+export type AclPreparationInstallResult =
+  | { ok: true; policyVersion: string }
+  | { ok: false; reason: string };
+
+/**
+ * REQ-0171 T05 — 从当前已确认（非全局降级、带 policyVersion）的
+ * `effectivePolicyRef` 提取安装工件；代次未确认或启用表 map 缺席（无法绑定
+ * 代次）时返回 null。纯读取：不改变任何运行时状态。
+ */
+export function captureCommittedAclPreparation(): CapturedPreparation | null {
+  const snapshot = effectivePolicyRef;
+  if (!policyRuntimeConfirmed(snapshot)) return null;
+  const enabledTables = snapshot.roleCompileArgs.enabledTables;
+  if (!enabledTables) return null;
+  return Object.freeze({
+    formatVersion: snapshot.toolClassificationVersion,
+    policyVersion: snapshot.policyVersion,
+    accessConfigDigest: snapshot.accessConfigDigest,
+    sourceMapVersion: snapshot.sourceMapVersion,
+    sourceMap: snapshot.sourceMap,
+    enabledTables,
+    enabledTablesDigest: snapshot.enabledTablesDigest,
+    roleIndex: snapshot.roleIndex,
+    degradedAgents: Object.freeze([...snapshot.degradedAgents].sort())
+  });
+}
+
+/**
+ * REQ-0171 T05 — 将捕获工件 + 另行鉴权的 **exact** 冷 AccessStore 快照
+ * （`config`，调用方已证明其权威性）安装为本进程接管数据面的提交代次。
+ *
+ * 一致性闸（任一不满足即 fail-closed，绝不发布）：
+ *  - tool：`formatVersion` 必须等于本进程 `TOOL_CLASSIFICATION_VERSION`；
+ *  - config：`computeAccessConfigDigest(config)` 必须复现捕获值；
+ *  - source：sourceMap state 本体须与捕获版本一致且无编译错误；
+ *  - catalog/enable：`computeEnabledTablesDigest(enabledTables)` 必须复现捕获
+ *    digest（目录与启用表的逐字绑定），聚合 `policyVersion` 必须复现；
+ *  - generation：**启用且角色集合法**的 Agent 引用的全部角色必须已收录于捕获
+ *    代次的 `RolePolicyIndex`（同代内 scoped 工件按代次复用，命中不再重扫字段
+ *    目录；角色缺席意味着捕获代次不完整）。
+ *
+ * 发布形态：全新 `AgentMetaIndex`（事实源是本份 config）、以捕获索引为种子的
+ * 代次编译 memo、`byUserId` 初始为空（全量 Agent 登记懒编译）。本函数**不**
+ * 调用 `loadSourceMap`、不做字段目录扫描、不读取或刷新任何 config/YAML、不做
+ * 权威写入（审计/降级事件）或回滚式变更；LKG identity 缓存与持久化由后续
+ * 切片负责。
+ */
+export function installConfirmedAclPreparation(
+  config: AccessConfig,
+  prepared: CapturedPreparation
+): AclPreparationInstallResult {
+  if (!prepared || prepared.formatVersion !== TOOL_CLASSIFICATION_VERSION ||
+    !(prepared.enabledTables instanceof Map) || !(prepared.roleIndex instanceof Map) ||
+    !Array.isArray(prepared.degradedAgents)) {
+    return { ok: false, reason: "acl_preparation_format_mismatch" };
+  }
+  if (computeAccessConfigDigest(config) !== prepared.accessConfigDigest) {
+    return { ok: false, reason: "access_config_digest_mismatch" };
+  }
+  const { sourceMap } = prepared;
+  if (!sourceMap || sourceMap.compileError || !(sourceMap.forward instanceof Map) ||
+    sourceMap.version !== prepared.sourceMapVersion || sourceMapDigest(sourceMap.forward) !== prepared.sourceMapVersion) {
+    return { ok: false, reason: "acl_preparation_source_map_mismatch" };
+  }
+  const reverse = new Map<string, SourceMapEntry>();
+  for (const [key, source] of sourceMap.forward) {
+    if (key !== forwardSourceKey(source.connectionId, source.sourceName)) {
+      return { ok: false, reason: "acl_preparation_source_map_mismatch" };
+    }
+    reverse.set(reverseSourceKey(source.connectionId, source.physicalTable), source);
+  }
+  const confirmedSourceMap = { ...sourceMap, reverse };
+  if (computeEnabledTablesDigest(prepared.enabledTables) !== prepared.enabledTablesDigest) {
+    return { ok: false, reason: "acl_preparation_enabled_tables_mismatch" };
+  }
+  if (computePolicyVersion(
+    prepared.accessConfigDigest,
+    prepared.sourceMapVersion,
+    prepared.formatVersion,
+    prepared.enabledTablesDigest
+  ) !== prepared.policyVersion) {
+    return { ok: false, reason: "acl_preparation_policy_version_mismatch" };
+  }
+
+  const agentIndex = createAgentMetaIndex(config);
+  const confirmedRoles = new Map<string, RolePolicyIndexEntry>();
+  const templates = rowPolicyTemplateCatalogOf(config);
+  for (const roleId of collectReferencedRoleIds(agentIndex)) {
+    const role = config.roles?.[roleId];
+    if (!role) continue; // The regular admission gate rejects undeclared Roles per Agent.
+    const entry = prepared.roleIndex.get(roleId);
+    const digest = computeRoleCompileInputDigest({
+      roleId, role, defaults: config.defaults,
+      templatesDigest: referencedTemplateDigestForRole(role, templates),
+      enabledTablesDigest: prepared.enabledTablesDigest,
+      toolClassificationVersion: prepared.formatVersion,
+      sourceMapVersion: prepared.sourceMapVersion
+    });
+    if (!entry || entry.roleId !== roleId || entry.inputDigest !== digest) {
+      return { ok: false, reason: `acl_preparation_role_missing:${roleId}` };
+    }
+    confirmedRoles.set(roleId, freezeRolePolicyEntry(entry));
+  }
+
+  // 请求时代次编译上下文：policy／模板目录／defaults 取自 exact config（摘要已
+  // 复核逐字一致），sourceMap 与启用表按引用钉住捕获代次；memo 以捕获索引为
+  // 种子（sameGeneration —— scoped 行权限工件按代次复用，绝不重扫字段目录）。
+  const requestRoleCompileContext = createGenerationRoleCompileContext({
+    config,
+    state: confirmedSourceMap,
+    enabledTables: prepared.enabledTables,
+    enabledTablesDigest: prepared.enabledTablesDigest,
+    committedIndex: confirmedRoles
+  });
+  const byUserId = new Map<string, RoleResolutionResult>();
+  const nextPolicy: EffectivePolicySnapshot = {
+    policyVersion: prepared.policyVersion,
+    accessConfigDigest: prepared.accessConfigDigest,
+    sourceMapVersion: prepared.sourceMapVersion,
+    toolClassificationVersion: prepared.formatVersion,
+    enabledTablesDigest: prepared.enabledTablesDigest,
+    enabledSourceKeys: computeEnabledSourceKeys(confirmedSourceMap, prepared.enabledTables),
+    degradedGlobal: false,
+    degradedAgents: new Set(prepared.degradedAgents),
+    config,
+    sourceMap: confirmedSourceMap,
+    byUserId,
+    subjectResults: new Map(),
+    roleIndex: confirmedRoles,
+    roleCompileArgs: requestRoleCompileContext.roleCompileArgs,
+    roleCompileMemo: requestRoleCompileContext.roleCompileMemo,
+    agentIndex,
+    expandableScopeSourceKeys: expandableScopeSourceKeys(config, confirmedSourceMap, prepared.enabledTables)
+  };
+  effectivePolicyRef = nextPolicy;
+  registerWarmupAgents({
+    totalAgents: agentIndex.size,
+    compiledAgentIds: [],
+    pendingAgentIds: [...agentIndex.keys()]
+  });
+  return { ok: true, policyVersion: prepared.policyVersion };
 }
 
 /**
@@ -4127,10 +5187,10 @@ export async function resolveAdmissionSubject(
   | { ok: false; reason: string; diagnostic?: IdentityCompileDiagnostic }
 > {
   const runtime = await ensurePolicyRuntime();
-  const user = runtime.config.users.find((u) => u.id === userId);
-  if (!user) return { ok: false, reason: "agent_unresolved" };
-  if (user.enabled === false) return { ok: false, reason: "agent_disabled" };
-  const roleSet = resolveRoleIds(user);
+  const agent = runtime.agentIndex.get(userId);
+  if (!agent) return { ok: false, reason: "agent_unresolved" };
+  if (!agent.enabled) return { ok: false, reason: "agent_disabled" };
+  const { roleSet, user } = agent;
   if (!roleSet.ok) return { ok: false, reason: roleSet.reason };
   for (const roleId of roleSet.roleIds) {
     const declared = runtime.config.roles?.[roleId];
@@ -4153,7 +5213,7 @@ export async function resolveAdmissionSubject(
       };
     }
   }
-  if (roleSet.roleIds.length > 0) return { ok: true, subject: { roleIds: roleSet.roleIds, legacyDirectAllow: false } };
+  if (roleSet.roleIds.length > 0) return { ok: true, subject: { roleIds: [...roleSet.roleIds], legacyDirectAllow: false } };
   if (!hasLegacyDirectAllow(user)) return { ok: false, reason: "role_resolution_failed:no_role_or_direct_allow" };
   return { ok: true, subject: { roleIds: [], legacyDirectAllow: true } };
 }
@@ -4222,7 +5282,7 @@ export async function authorizeAndRewrite(
     }
   }
 
-  const user = config.users.find((u) => u.id === identity.userId);
+  const user = runtime.agentIndex.get(identity.userId)?.user;
   if (!user) return { allowed: false, reason: "tool_forbidden" };
   if (user.enabled === false) {
     return { allowed: false, reason: "agent_disabled" };
@@ -4253,7 +5313,9 @@ export async function authorizeAndRewrite(
     }
     resolved = runtime.byUserId.get(identity.userId);
   }
-  resolved ??= await resolveEffectivePermissions(identity, config, policy, { sourceMap: runtime.sourceMap });
+  // REQ-0171 T02c.2 — 数据面兜底与 `effectivePermissions` 同源：钉住参数集 +
+  // 角色索引种子 memo（代次内记忆），不发起新的来源查询。
+  resolved ??= await resolvePinnedAgent(runtime, identity);
 
   // ─── L25-16 控制面门禁（Spec §6.1 步骤 5 / 7） ─────────────────────────
   // 控制面工具**不进入**数据面的能力 / 表级判定：它们的授权维度是 `role.allow.ops`。

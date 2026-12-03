@@ -19,9 +19,13 @@ import { DISPLAY_REGION_PATHS, sourcesQueryOptions } from "../../lib/displayQuer
 import { connectionTablesQueryOptions, connectionsQueryOptions } from "../../lib/connectionQueries";
 import { useDisplayInfo } from "../../lib/displayState";
 import {
+  applyVisibleRowsBatch,
   canonicalEnabledTables,
   enabledNameMatchesRow,
-  type TableIdentityEntry
+  projectScannedTableEnabled,
+  type TableIdentityEntry,
+  type VisibleBatchMode,
+  type VisibleTableRowRef
 } from "../../lib/enabled-table-identity";
 
 function missingManifestSummaryCopy(items: Array<{ schema: string }>): string {
@@ -325,39 +329,42 @@ export function TableWhitelist() {
         return { conn, rows: [] as WhitelistTableRow[], tablesLoadState: "loading" as const };
       }
       const tablesData = query.data;
-      const tables = tablesData.tables ?? [];
-      const scannedSet = new Set(tables);
       const persisted = conn.enabledTables;
       const draft = draftByConnection[conn.id] ?? persisted;
       const caseInsensitive = conn.driver === "sqlserver";
-      const rows: WhitelistTableRow[] = tables.map((logicalName) => {
-        const { schema, table } = parseQualifiedName(logicalName);
-        const key = `${conn.id}.${schema}.${table}`;
-        const source = sourceByKey.get(key);
-        const physicalName = tablesData?.physicalNames?.[logicalName] ?? logicalName;
-        const matches = (name: string) =>
-          enabledNameMatchesRow(name, logicalName, physicalName, caseInsensitive);
-        for (const name of persisted) if (matches(name)) scannedSet.add(name);
-        for (const name of draft) if (matches(name)) scannedSet.add(name);
-        return {
-          connectionId: conn.id,
-          schema,
-          table,
-          logicalName,
-          qualifiedName: physicalName,
-          enabledPersisted: persisted.some(matches),
-          enabledDraft: draft.some(matches),
-          invalidEnabled: false,
-          columnCount: source?.columnCount,
-          hasTableDesc: source?.hasTableDesc,
-          completion: source?.completion
-        };
+      // REQ-0173 SC-04: persisted／draft 各折叠为一次别名键集合，行级启用判定与
+      // 无效启用检出只做常数次键探测；重复／互撞别名数量不参与逐行检查。
+      const projection = projectScannedTableEnabled({
+        logicalNames: tablesData.tables ?? [],
+        physicalNames: tablesData.physicalNames,
+        persisted,
+        draft,
+        caseInsensitive
       });
+      const rows: WhitelistTableRow[] = projection.rows.map(
+        ({ logicalName, physicalName, enabledPersisted, enabledDraft }) => {
+          const { schema, table } = parseQualifiedName(logicalName);
+          const key = `${conn.id}.${schema}.${table}`;
+          const source = sourceByKey.get(key);
+          return {
+            connectionId: conn.id,
+            schema,
+            table,
+            logicalName,
+            qualifiedName: physicalName,
+            enabledPersisted,
+            enabledDraft,
+            invalidEnabled: false,
+            columnCount: source?.columnCount,
+            hasTableDesc: source?.hasTableDesc,
+            completion: source?.completion
+          };
+        }
+      );
       // Spec 116: surface invalid enabled (enabled but not in local Manifest).
-      const invalidCandidates = new Set<string>();
-      for (const name of persisted) if (!scannedSet.has(name)) invalidCandidates.add(name);
-      for (const name of draft) if (!scannedSet.has(name)) invalidCandidates.add(name);
-      for (const qualifiedName of Array.from(invalidCandidates).sort()) {
+      const persistedRaw = new Set(persisted);
+      const draftRaw = new Set(draft);
+      for (const qualifiedName of projection.invalidCandidates) {
         const { schema, table } = parseQualifiedName(qualifiedName);
         rows.push({
           connectionId: conn.id,
@@ -365,8 +372,8 @@ export function TableWhitelist() {
           table,
           logicalName: qualifiedName,
           qualifiedName,
-          enabledPersisted: persisted.includes(qualifiedName),
-          enabledDraft: draft.includes(qualifiedName),
+          enabledPersisted: persistedRaw.has(qualifiedName),
+          enabledDraft: draftRaw.has(qualifiedName),
           invalidEnabled: true
         });
       }
@@ -615,15 +622,7 @@ export function TableWhitelist() {
     setPreviewOpen(false);
     setDraftByConnection((prev) => {
       const next = { ...prev };
-      for (const { conn, rows } of visibleGroups) {
-        const caseInsensitive = conn.driver === "sqlserver";
-        let names = [...(next[conn.id] ?? conn.enabledTables)];
-        for (const row of rows) {
-          names = withoutRow(names, row, caseInsensitive);
-          names.push(row.qualifiedName);
-        }
-        next[conn.id] = names;
-      }
+      applyVisibleBatch(next, "selectAll");
       return next;
     });
   }
@@ -632,22 +631,37 @@ export function TableWhitelist() {
     setPreviewOpen(false);
     setDraftByConnection((prev) => {
       const next = { ...prev };
-      for (const { conn, rows } of visibleGroups) {
-        const caseInsensitive = conn.driver === "sqlserver";
-        let names = [...(next[conn.id] ?? conn.enabledTables)];
-        for (const row of rows) {
-          const enabled = names.some((name) =>
-            row.invalidEnabled
-              ? name === row.qualifiedName
-              : enabledNameMatchesRow(name, row.logicalName, row.qualifiedName, caseInsensitive)
-          );
-          names = withoutRow(names, row, caseInsensitive);
-          if (!enabled) names.push(row.qualifiedName);
-        }
-        next[conn.id] = names;
-      }
+      applyVisibleBatch(next, "invert");
       return next;
     });
+  }
+
+  /**
+   * REQ-0173 SC-04: 同一连接的可见行合并成一次批量草稿更新，按既有顺序
+   * 逐行处理别名重叠／SQLServer 大小写／三段名，等价于旧的逐行循环。
+   */
+  function applyVisibleBatch(
+    next: Record<string, string[]>,
+    mode: VisibleBatchMode
+  ) {
+    const grouped = new Map<string, { conn: ConnectionInfo; rows: VisibleTableRowRef[] }>();
+    // 保持 visibleGroups 的连接／Schema 组序与行序；同连接多组在行序上拼接。
+    for (const { conn, rows } of visibleGroups) {
+      let entry = grouped.get(conn.id);
+      if (!entry) {
+        entry = { conn, rows: [] };
+        grouped.set(conn.id, entry);
+      }
+      for (const row of rows) entry.rows.push(row);
+    }
+    for (const { conn, rows } of grouped.values()) {
+      next[conn.id] = applyVisibleRowsBatch(
+        next[conn.id] ?? conn.enabledTables,
+        rows,
+        conn.driver === "sqlserver",
+        mode
+      );
+    }
   }
 
   function resetDraft() {

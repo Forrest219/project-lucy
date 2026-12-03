@@ -669,6 +669,26 @@ export async function openProxyAuditDb(): Promise<void> {
   await getDb();
 }
 
+/**
+ * REQ-0171 T03 — the PURE audit-db file resolution shared by every carrier.
+ *
+ * `LUCY_AUDIT_DB` (when non-blank) wins; otherwise the audit database lives at
+ * `<projectRoot>/.ktx-ui/audit.sqlite`. This helper performs no I/O at all: no
+ * mkdir, no open, no schema touch — so a read-only caller (the data-plane
+ * `AccessStore` cold proof) can agree on the authority location WITHOUT the
+ * mutable `getDb()` startup and without being able to create anything.
+ */
+export function resolveAuditDbFilePath(
+  projectRoot: string,
+  env: NodeJS.ProcessEnv = process.env
+): string {
+  const envDbPath = env.LUCY_AUDIT_DB;
+  if (envDbPath && envDbPath.trim().length > 0) {
+    return path.resolve(envDbPath);
+  }
+  return path.join(projectRoot, ".ktx-ui", "audit.sqlite");
+}
+
 async function getDb(): Promise<Database.Database> {
   if (db) return db;
   const envDbPath = process.env.LUCY_AUDIT_DB;

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DiagnosticSnapshotService,
   type DiagnosticSnapshotUatTrigger
@@ -55,6 +55,63 @@ describe("DiagnosticSnapshotService UAT hooks", () => {
     await service.waitUntilIdle();
     service.setBackgroundEnabledForUat(true);
     expect(service.isBackgroundEnabled()).toBe(true);
+    await service.close();
+  });
+});
+
+describe("DiagnosticSnapshotService deferred first tick (split startup)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("deferFirstTick holds the first collect until the first interval tick, cadence unchanged after", async () => {
+    vi.useFakeTimers();
+    let mono = 0;
+    let collectCount = 0;
+    const service = new DiagnosticSnapshotService({
+      intervalMs: 10_000,
+      monotonicNow: () => mono,
+      wallNow: () => new Date("2026-12-03T00:00:00.000Z"),
+      collect: async () => {
+        collectCount += 1;
+        return { status: "ok" };
+      }
+    });
+
+    service.start({ deferFirstTick: true });
+    expect(service.isBackgroundEnabled()).toBe(true);
+    await Promise.resolve();
+    expect(collectCount).toBe(0);
+    expect(service.readPublished().diagnostics.freshness).toBe("unknown");
+
+    mono = 10_000;
+    await vi.advanceTimersByTimeAsync(10_000);
+    await service.waitUntilIdle();
+    expect(collectCount).toBe(1);
+    expect(service.readPublished().diagnostics.freshness).toBe("fresh");
+
+    mono = 20_000;
+    await vi.advanceTimersByTimeAsync(10_000);
+    await service.waitUntilIdle();
+    expect(collectCount).toBe(2);
+    await service.close();
+  });
+
+  it("default start keeps the immediate first collect (legacy mode)", async () => {
+    vi.useFakeTimers();
+    let collectCount = 0;
+    const service = new DiagnosticSnapshotService({
+      intervalMs: 10_000,
+      monotonicNow: () => 0,
+      wallNow: () => new Date("2026-12-03T00:00:00.000Z"),
+      collect: async () => {
+        collectCount += 1;
+        return { status: "ok" };
+      }
+    });
+
+    service.start();
+    expect(collectCount).toBe(1);
     await service.close();
   });
 });

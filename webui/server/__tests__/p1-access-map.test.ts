@@ -22,6 +22,7 @@ import {
   buildAccessMap,
   buildGrantLayer,
   countOrphanGrants,
+  foldAccessMapGraph,
   mergeLayers,
   parseAccessMapQuery,
   splitTableParam,
@@ -792,6 +793,161 @@ describe("P1-3 访问关系图 · 孤儿授权（§4.8）", () => {
       enabledTables: new Map([["mysql_main", new Set()]])
     });
     expect(orphans).toBe(0);
+  });
+
+  it("REQ-0172 SC-07 — 同名表跨 Schema/连接不串键：孤儿计数逐连接独立判定", () => {
+    // 同名 orders 出现在 mysql_main/finance、mysql_main/staging 与 pg_dw/finance。
+    // 无连接限定的选择器命中两个连接的 finance/orders，但不命中 staging/orders；
+    // 每张候选表只对所属连接的 enabledTables 求值。
+    const orphans = countOrphanGrants({
+      roleIds: ["role_reader"],
+      roles: {
+        role_reader: {
+          allow: { tableSelectors: [{ schema: "finance", names: ["orders"] }] }
+        }
+      },
+      sourceMapEntries: [
+        { connectionId: "mysql_main", schema: "finance", sourceName: "orders", physicalTable: "finance.orders" },
+        { connectionId: "mysql_main", schema: "staging", sourceName: "orders", physicalTable: "staging.orders" },
+        { connectionId: "pg_dw", schema: "finance", sourceName: "orders", physicalTable: "finance.orders" }
+      ],
+      enabledTables: new Map([
+        ["mysql_main", new Set(["finance.orders", "staging.orders"])],
+        ["pg_dw", new Set()]
+      ])
+    });
+    // 仅 pg_dw/finance/orders 未启用 → 恰好 1 个孤儿；同名不同 Schema/连接互不相干。
+    expect(orphans).toBe(1);
+  });
+
+  it("REQ-0172 SC-07 — 连接限定选择器只命中本连接；大小写/引号归一化后仍精确命中", () => {
+    const orphans = countOrphanGrants({
+      roleIds: ["role_reader"],
+      roles: {
+        role_reader: {
+          allow: {
+            tableSelectors: [{ connection: "`PG_DW`", schema: "FINANCE", names: ["`orders`"] }]
+          }
+        }
+      },
+      sourceMapEntries: [
+        { connectionId: "mysql_main", schema: "finance", sourceName: "orders", physicalTable: "finance.orders" },
+        { connectionId: "pg_dw", schema: "finance", sourceName: "orders", physicalTable: "finance.orders" }
+      ],
+      enabledTables: new Map([
+        ["mysql_main", new Set()],
+        ["pg_dw", new Set(["finance.orders"])]
+      ])
+    });
+    // 归一化后仅 pg_dw/finance/orders 命中且已启用 → 0；mysql_main 未启用但不是候选项。
+    expect(orphans).toBe(0);
+  });
+
+  it("keeps the source and schema components independent in orphan lookups", () => {
+    expect(countOrphanGrants({
+      roleIds: ["reader"],
+      roles: { reader: { allow: { tableSelectors: [{ schema: "a\u0000b", names: ["c"] }] } } },
+      enabledTables: new Map([["mysql", new Set(["enabled"])]]),
+      sourceMapEntries: [
+        { connectionId: "mysql", schema: "a\u0000b", sourceName: "c", physicalTable: "enabled" },
+        { connectionId: "mysql", schema: "a", sourceName: "b\u0000c", physicalTable: "disabled" }
+      ]
+    })).toBe(0);
+  });
+});
+
+describe("REQ-0172 SC-07 · 访问关系图折叠索引等价（§5.4）", () => {
+  // 两个连接下放同名表（标签重复、节点 id 唯一）：ledger/orders 在 mysql_main 被折，
+  // 折叠索引必须按 id 精确找受害者，pg_dw 的同名表计数与归属不受影响。
+  function duplicateLabelGraph() {
+    const side: AccessMapGrantSide = {
+      state: "ok",
+      problem: null,
+      failures: [],
+      identity: {
+        configVersion: "cfg",
+        policyVersion: "pol",
+        sourceMapVersion: "smap",
+        capabilityDigest: "cap"
+      },
+      agents: [{ id: "agent_a", name: "Agent A", enabled: true, roleIds: ["role_reader"], tokens: [] }],
+      contributions: [
+        {
+          agentId: "agent_a",
+          roleId: "role_reader",
+          sources: [
+            { connectionId: "mysql_main", schema: "finance", sourceName: "ledger", physicalTable: "finance.ledger" },
+            { connectionId: "mysql_main", schema: "finance", sourceName: "orders", physicalTable: "finance.orders" },
+            { connectionId: "mysql_main", schema: "finance", sourceName: "refunds", physicalTable: "finance.refunds" },
+            { connectionId: "pg_dw", schema: "finance", sourceName: "ledger", physicalTable: "finance.ledger" },
+            { connectionId: "pg_dw", schema: "finance", sourceName: "orders", physicalTable: "finance.orders" },
+            { connectionId: "pg_dw", schema: "finance", sourceName: "refunds", physicalTable: "finance.refunds" }
+          ]
+        }
+      ],
+      orphanGrants: 0,
+      enabledConnections: ["mysql_main", "pg_dw"]
+    };
+    const layer = buildGrantLayer({ side, withSchema: false });
+    return { nodes: [...layer.nodes.values()], edges: [...layer.edges.values()] };
+  }
+
+  it("同名跨连接标签重复时：受害成员、其他节点、边重映射与计数全量等价", () => {
+    const graph = duplicateLabelGraph();
+    const folded = foldAccessMapGraph(graph, { nodeBudget: 8, edgeBudget: 400 });
+
+    // 受害序：深度 3 表列内 grantPaths/accessPaths 全同 → 按 id 字典序取前两个。
+    expect(folded.folded).toEqual({ nodes: 2, edges: 2 });
+    expect(folded.nodes.map((node) => node.id)).toEqual([
+      "agent:agent_a",
+      "role:role_reader",
+      "conn:mysql_main",
+      "table:mysql_main::finance::refunds",
+      "conn:pg_dw",
+      "table:pg_dw::finance::ledger",
+      "table:pg_dw::finance::orders",
+      "table:pg_dw::finance::refunds",
+      "other:table:3"
+    ]);
+    // pg_dw 的同名 orders 仍是独立节点；标签撞名不并入「其他」。
+    expect(folded.nodes.filter((node) => node.label === "orders").map((node) => node.id)).toEqual([
+      "table:pg_dw::finance::orders"
+    ]);
+
+    const other = folded.nodes.find((node) => node.id === "other:table:3");
+    expect(other?.label).toBe("其他（2）");
+    expect(other?.meta.foldedMemberIds).toEqual([
+      "table:mysql_main::finance::ledger",
+      "table:mysql_main::finance::orders"
+    ]);
+    expect(other?.grantPaths).toBe(2);
+    expect(other?.accessPaths).toBe(0);
+
+    expect(folded.edges.map((edge) => edge.id)).toEqual([
+      "e|agent:agent_a|role:role_reader",
+      "e|role:role_reader|conn:mysql_main",
+      "e|conn:mysql_main|other:table:3",
+      "e|conn:mysql_main|table:mysql_main::finance::refunds",
+      "e|role:role_reader|conn:pg_dw",
+      "e|conn:pg_dw|table:pg_dw::finance::ledger",
+      "e|conn:pg_dw|table:pg_dw::finance::orders",
+      "e|conn:pg_dw|table:pg_dw::finance::refunds"
+    ]);
+    const merged = folded.edges.find((edge) => edge.id === "e|conn:mysql_main|other:table:3");
+    expect(merged?.grantPaths).toBe(2);
+    expect(merged?.accessCallIds.size).toBe(0);
+    // 守恒不变式：折叠只改渲染形状。
+    expect(folded.edges.reduce((sum, edge) => sum + edge.grantPaths, 0)).toBe(
+      graph.edges.reduce((sum, edge) => sum + edge.grantPaths, 0)
+    );
+  });
+
+  it("无预算超限时原样返回（noop），索引不影响零折叠路径", () => {
+    const graph = duplicateLabelGraph();
+    const folded = foldAccessMapGraph(graph, { nodeBudget: 150, edgeBudget: 400 });
+    expect(folded.folded).toEqual({ nodes: 0, edges: 0 });
+    expect(folded.nodes).toBe(graph.nodes);
+    expect(folded.edges).toBe(graph.edges);
   });
 });
 

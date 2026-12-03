@@ -128,4 +128,154 @@ describe("Role permission draft helpers", () => {
     expect(digest).toContain("orders 已配置行级策略");
     expect(digest).toContain("不能授予直接执行 SQL");
   });
+
+  // REQ-0172 SC-01 / CR-01 — 上游单写序列化：组级谓词只存一份（长度 = P），
+  // 不按 names[] 表数复制 N × P，也不注入伪 sourceName；单表覆写独立成组。
+  describe("REQ-0172 SC-01 — groupTableGrants / buildTableAllow 组级单写序列化", () => {
+    const wideTables = (count: number, predicates: TableGrant["predicates"]): TableGrant[] =>
+      Array.from({ length: count }, (_, index) => ({
+        connection: "mysql-aliyun",
+        schema: "dataforai",
+        name: `orders_${String(index).padStart(3, "0")}`,
+        predicates,
+      }));
+
+    it("groupTableGrants: 200 表共享 1 条谓词只输出 1 条组级谓词，无 sourceName", () => {
+      const grouped = groupTableGrants(wideTables(200, [{ field: "c0", op: "eq", value: "1" }]));
+      expect(grouped).toHaveLength(1);
+      expect(grouped[0]?.names).toHaveLength(200);
+      expect(grouped[0]?.row_access).toBe("scoped");
+      // 断言的是 RoleDetail 出口去重之前的原始输出（SC-01 计数口径）。
+      expect(grouped[0]?.row_policy?.predicates).toEqual([{ field: "c0", op: "eq", value: "1" }]);
+      expect(JSON.stringify(grouped)).not.toContain("sourceName");
+    });
+
+    it("buildTableAllow: 200 表共享 5 条谓词只输出 5 条，顺序按首次出现保留", () => {
+      const predicates: TableGrant["predicates"] = [
+        { field: "c0", op: "eq", value: "1" },
+        { field: "c1", op: "in", value: ["a", "b"] },
+        { field: "c2", op: "eq", value: "East Region" },
+        { field: "c3", op: "in", value: ["10", "20", "30"] },
+        { field: "c4", op: "eq", value: "ACTIVE" },
+      ];
+      const built = buildTableAllow({ mode: "names", tables: wideTables(200, predicates) });
+      expect(built.tableSelectors).toHaveLength(1);
+      const selector = built.tableSelectors?.[0];
+      expect(selector?.names).toHaveLength(200);
+      expect(selector?.row_access).toBe("scoped");
+      expect(selector?.row_policy?.predicates).toHaveLength(5);
+      expect(selector?.row_policy?.predicates).toEqual([
+        { field: "c0", op: "eq", value: "1" },
+        { field: "c1", op: "in", values: ["a", "b"] },
+        { field: "c2", op: "eq", value: "East Region" },
+        { field: "c3", op: "in", values: ["10", "20", "30"] },
+        { field: "c4", op: "eq", value: "ACTIVE" },
+      ]);
+    });
+
+    it("单表覆写与全行表各自独立成组，共享组保持组级谓词", () => {
+      const tables: TableGrant[] = [
+        ...wideTables(199, [{ field: "c0", op: "eq", value: "1" }]),
+        { connection: "mysql-aliyun", schema: "dataforai", name: "orders_override", predicates: [{ field: "c9", op: "in", value: ["x", "y"] }] },
+        { connection: "mysql-aliyun", schema: "dataforai", name: "orders_open" },
+      ];
+      const grouped = groupTableGrants(tables);
+      expect(grouped).toHaveLength(3);
+      const sharedGroup = grouped.find((selector) => selector.names.length === 199);
+      expect(sharedGroup?.row_policy?.predicates).toEqual([{ field: "c0", op: "eq", value: "1" }]);
+      const override = grouped.find((selector) => selector.names.includes("orders_override"));
+      expect(override?.names).toEqual(["orders_override"]);
+      expect(override?.row_policy?.predicates).toEqual([{ field: "c9", op: "in", values: ["x", "y"] }]);
+      const open = grouped.find((selector) => selector.names.includes("orders_open"));
+      expect(open?.names).toEqual(["orders_open"]);
+      expect(open?.row_access).toBeUndefined();
+      expect(open?.row_policy).toBeUndefined();
+    });
+
+    it("精确类型/value 等价：eq 与单值 in、值顺序不同、大小写不同的表互不合并", () => {
+      const grouped = groupTableGrants([
+        { connection: "c", schema: "s", name: "eq_table", predicates: [{ field: "c0", op: "eq", value: "1" }] },
+        { connection: "c", schema: "s", name: "in_single", predicates: [{ field: "c0", op: "in", value: ["1"] }] },
+        { connection: "c", schema: "s", name: "in_ab", predicates: [{ field: "c0", op: "in", value: ["a", "b"] }] },
+        { connection: "c", schema: "s", name: "in_ba", predicates: [{ field: "c0", op: "in", value: ["b", "a"] }] },
+        { connection: "c", schema: "s", name: "case_diff", predicates: [{ field: "C0", op: "eq", value: "1" }] },
+        { connection: "c", schema: "s", name: "eq_table_2", predicates: [{ field: "c0", op: "eq", value: "1" }] },
+      ]);
+      expect(grouped).toHaveLength(5);
+      const merged = grouped.find((selector) => selector.names.length === 2);
+      expect(merged?.names).toEqual(["eq_table", "eq_table_2"]);
+      expect(merged?.row_policy?.predicates).toEqual([{ field: "c0", op: "eq", value: "1" }]);
+    });
+
+    it("模板引用参与分组且原样保留；宽组模板 + 内联谓词仍为组级单份", () => {
+      const built = buildTableAllow({
+        mode: "names",
+        tables: wideTables(200, [{ field: "c0", op: "eq", value: "1" }]).map((table) => ({ ...table, rowPolicyTemplate: "region_lock" })),
+      });
+      const selector = built.tableSelectors?.[0];
+      expect(selector?.names).toHaveLength(200);
+      expect(selector?.row_policy?.template).toBe("region_lock");
+      expect(selector?.row_policy?.predicates).toEqual([{ field: "c0", op: "eq", value: "1" }]);
+
+      const mixed = groupTableGrants([
+        { connection: "c", schema: "s", name: "tpl_a", rowPolicyTemplate: "region_lock" },
+        { connection: "c", schema: "s", name: "tpl_b", rowPolicyTemplate: "region_lock" },
+        { connection: "c", schema: "s", name: "tpl_other", rowPolicyTemplate: "by_status" },
+      ]);
+      expect(mixed).toHaveLength(2);
+      expect(mixed[0]?.names).toEqual(["tpl_a", "tpl_b"]);
+      expect(mixed[0]?.row_policy).toEqual({ template: "region_lock" });
+      expect(mixed[1]?.row_policy).toEqual({ template: "by_status" });
+    });
+
+    // REQ-0172 CR-02 — 标量保全：组级单写不得 String 强转；
+    // hash/影响比较不得把类型差异当作没改。回显侧（服务端 → 草稿）的对应回归
+    // 在 role-detail-serialize-draft.test.ts 走真实 initializeDraft，本文件不再平行模拟。
+    it("混合标量经分组与 buildTableAllow 原样透传：number/boolean/空白字符串/有序 in 零损耗", () => {
+      const predicates: TableGrant["predicates"] = [
+        { field: "amount", op: "eq", value: 100.5 },
+        { field: "flag", op: "eq", value: false },
+        { field: "status", op: "eq", value: "  PAID  " },
+        { field: "level", op: "in", value: [3, 1, 2] },
+        { field: "region", op: "in", value: ["East", 1, true, " West "] },
+      ];
+      const built = buildTableAllow({ mode: "names", tables: wideTables(200, predicates) });
+      expect(built.tableSelectors).toHaveLength(1);
+      expect(built.tableSelectors?.[0]?.names).toHaveLength(200);
+      expect(built.tableSelectors?.[0]?.row_policy?.predicates).toEqual([
+        { field: "amount", op: "eq", value: 100.5 },
+        { field: "flag", op: "eq", value: false },
+        { field: "status", op: "eq", value: "  PAID  " },
+        { field: "level", op: "in", values: [3, 1, 2] },
+        { field: "region", op: "in", values: ["East", 1, true, " West "] },
+      ]);
+    });
+
+    it("hash 与影响比较保留标量类型且不误丢 0/false：类型差异计为变更", () => {
+      const draftWith = (predicates: TableGrant["predicates"]): RolePermissionDraft => ({
+        roleId: "r",
+        description: "",
+        scope: { mode: "names", tables: [{ connection: "c", schema: "s", name: "t", predicates }] },
+        tools: ["lucy_query"],
+      });
+      const numeric = draftWith([{ field: "n", op: "eq", value: 1 }]);
+      const stringified = draftWith([{ field: "n", op: "eq", value: "1" }]);
+      expect(rolePermissionDraftHash(numeric)).not.toBe(rolePermissionDraftHash(stringified));
+      expect(derivePermissionImpact(numeric, stringified).rowPoliciesChanged).toEqual(["c/s/t"]);
+      expect(derivePermissionImpact(numeric, numeric).rowPoliciesChanged).toEqual([]);
+
+      const boolean = draftWith([{ field: "n", op: "eq", value: false }]);
+      const booleanAsString = draftWith([{ field: "n", op: "eq", value: "false" }]);
+      expect(rolePermissionDraftHash(boolean)).not.toBe(rolePermissionDraftHash(booleanAsString));
+
+      // in 成员类型区分，且 0/false 成员不被空值过滤吞掉
+      const mixedIn = draftWith([{ field: "n", op: "in", value: [1, "1", false] }]);
+      const mixedInStrings = draftWith([{ field: "n", op: "in", value: ["1", "false"] }]);
+      expect(rolePermissionDraftHash(mixedIn)).not.toBe(rolePermissionDraftHash(mixedInStrings));
+      expect(derivePermissionImpact(mixedIn, mixedInStrings).rowPoliciesChanged).toEqual(["c/s/t"]);
+      const zeroFalse = draftWith([{ field: "n", op: "in", value: [0, false] }]);
+      const emptyIn = draftWith([{ field: "n", op: "in", value: [] }]);
+      expect(rolePermissionDraftHash(zeroFalse)).not.toBe(rolePermissionDraftHash(emptyIn));
+    });
+  });
 });

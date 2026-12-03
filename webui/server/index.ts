@@ -54,7 +54,7 @@ import { previewSchemaStructure, SchemaStructureError } from "./schema-structure
 import { readSchemaTableRejection } from "../shared/schema-table-rejection.js";
 import { SCHEMA_REQUEST_TIMEOUT_MS } from "./schema-read-deadline.js";
 import { CALL_BUDGET_MS, parseRequestedTables } from "./schema-structure-batch";
-import { withHeavyWorkPermit } from "./runtime/heavy-work-capacity.js";
+import { withHeavyWorkPermit, WorkloadCapacityBusyError } from "./runtime/heavy-work-capacity.js";
 import { hashSessionJti } from "./security/store.js";
 import {
   addSchema,
@@ -181,7 +181,7 @@ import {
   createProductionAuditCoveragePort,
   productionPrimaryStatusPort
 } from "./admin/reconciliation-ports.js";
-import { registerRowPolicyRoutes } from "./admin/row-policy-routes.js";
+import { registerRowPolicyRoutes, type RowPolicyAuthorityLookup } from "./admin/row-policy-routes.js";
 import { registerRowPolicySetupWizardRoutes } from "./admin/row-policy-setup-wizard.js";
 // Lucy v0.25 / L25-14 R1 — 行策略模板与按表反查（P1-1）。
 import { registerRowPolicyTemplateRoutes } from "./admin/routes/row-policy.js";
@@ -189,7 +189,9 @@ import { registerRowPolicyTemplateRoutes } from "./admin/routes/row-policy.js";
 import { registerAuthorizationSummaryRoutes } from "./admin/routes/authorization-summary.js";
 // Lucy v0.25 / L25-08 — 访问关系图（P1-3）。
 import { registerAccessMapRoutes } from "./admin/routes/access-map.js";
+import { makeWALAccessSnapshot } from "./admin/permission-display.js";
 import { beginGovernanceListRead, endGovernanceListRead, noteGovernanceReadServed, registerAccessWriteStatusRoutes } from "./admin/access-write-status.js";
+import type { WalOperationReceiptLookup } from "./access-store/wal-receipt-status.js";
 import { registerCausalDiagnosticsRoutes } from "./admin/causal-diagnostics-routes.js";
 // Lucy v0.25 / L25-10 — Hive 直连的配置面（P1-4，仅编译侧）。
 import { registerHiveConnectionRoutes } from "./admin/routes/hive.js";
@@ -259,11 +261,10 @@ import {
 } from "./wiki-access-batch.js";
 import { loadWikiAccessConfigSnapshot } from "./wiki-access-effects.js";
 import { recoverWikiAccessOperations } from "./wiki-access-recovery.js";
-import { recoverInterruptedOperations } from "./security/ledger.js";
-import { AUDIT_PROJECTOR_NAME, createProjectionScheduler, readTargetCursor, registerProjectionTrigger } from "./security/projector.js";
+import { createProjectionScheduler, registerProjectionTrigger } from "./security/projector.js";
 import { bindInferredTurnMaintainer, createInferredTurnMaintainer, isInferredMaintainerPaused, stopInferredTurnMaintainer } from "./admin/inferred-turn-maintainer.js";
 import { INFERRED_TURN_REBUILD_LOOKBACK_HOURS, rebuildInferredTurns } from "./proxy/audit.js";
-import { isWebuiReady, markWebuiWarmupComplete } from "./runtime/readiness.js";
+import { isWebuiReady, markControlPlaneReady, markWebuiWarmupComplete } from "./runtime/readiness.js";
 import { registerProbeFastPath } from "./runtime/probe-fast-path.js";
 import {
   readHealthObservabilitySnapshot,
@@ -287,7 +288,7 @@ import {
   type DiagnosticData,
   type DiagnosticsMeta
 } from "./runtime/diagnostic-snapshot.js";
-import { recoverProjectionCursor } from "./security/recovery.js";
+import { recoverControlProjectionCursor, recoverProxyResponseLedger } from "./runtime/response-ledger-startup.js";
 import { recordProjectionStatus } from "./proxy/audit-write-health.js";
 import { registerWebSecurity } from "./web-security.js";
 import { registerSkillsRoutes } from "./admin/skills.js";
@@ -1012,9 +1013,95 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
   return results;
 }
 
-export function buildServer() {
+const SPLIT_TEST_READS = new Set([
+  "/api/health", "/api/livez", "/api/readyz", "/api/auth/me", "/api/auth/status",
+  "/api/admin/roles", "/api/admin/agents", "/api/admin/policy-runtime"
+]);
+const SPLIT_GOVERNANCE_READ = /^\/api\/admin\/(roles|agents)(?:\/[A-Za-z0-9_-]+)?$/;
+const SPLIT_WAL_ROLE_DESCRIPTION_WRITE = /^\/api\/admin\/roles\/[A-Za-z0-9_-]+$/;
+const SPLIT_WAL_SUMMARY = /^\/api\/admin\/authorization-summary\/(agent|role)\/[A-Za-z0-9_-]+$/;
+const SPLIT_WAL_ADDITIONAL_READS = [
+  /^\/api\/admin\/roles\/[A-Za-z0-9_-]+\/context-access$/,
+  /^\/api\/admin\/agents\/[A-Za-z0-9_-]+\/effective-permissions$/,
+  /^\/api\/admin\/tokens$/,
+  /^\/api\/admin\/row-policy\/templates$/,
+  /^\/api\/admin\/mcp-tools$/,
+  /^\/api\/connections(?:\/[^/]+\/tables)?$/,
+  // REQ-0173 集成验收：WAL 分进程候选必须能服务下列既有受治理读面——使用概况
+  // 完整明细与显式排行（同一路径的两种投影）、手动/自动 live-schemas 守护探测，
+  // 以及观察受守护 Ops 来源导入/恢复结果的来源读端点。收窄到精确路径：这些路径
+  // 不携带写（import/restore/validate/PUT 仍被门禁拦截），只读剖面维持关闭，
+  // 上述重读与其他治理读一样受控制准入暂停约束。
+  /^\/api\/admin\/governance\/agents$/,
+  /^\/api\/connections\/[^/]+\/live-schemas$/,
+  /^\/api\/sources(?:\/[^/]+\/[^/]+\/[^/]+(?:\/versions(?:\/[^/]+)?)?)?$/
+];
+const SPLIT_WAL_MUTATIONS: Record<string, RegExp[]> = {
+  POST: [
+    /^\/api\/admin\/(roles|agents)$/,
+    /^\/api\/admin\/roles\/(?:_preview|[A-Za-z0-9_-]+\/copy)$/,
+    /^\/api\/admin\/agents\/[A-Za-z0-9_-]+\/tokens(?:\/[^/]+\/renew)?$/,
+    /^\/api\/admin\/row-policy\/templates(?:\/(?:batch|validate))?$/
+  ],
+  PATCH: [
+    /^\/api\/admin\/(roles|agents)\/[A-Za-z0-9_-]+$/,
+    /^\/api\/admin\/row-policy\/templates\/[^/]+$/
+  ],
+  DELETE: [
+    /^\/api\/admin\/(roles|agents)\/[A-Za-z0-9_-]+$/,
+    /^\/api\/admin\/agents\/[A-Za-z0-9_-]+\/tokens\/[^/]+$/,
+    /^\/api\/admin\/row-policy\/templates\/[^/]+$/
+  ]
+};
+
+export function buildServer(options: {
+  splitReadOnlyTest?: boolean;
+  controlAdmissionPaused?: () => Promise<boolean>;
+  /**
+   * REQ-0171 T09 — caller-validated authoritative WAL receipt lookup for this
+   * app instance only. Pure pass-through: no enablement logic and no startup
+   * wiring here; the split-plane starter opens and closes the actual source.
+   */
+  accessWriteStatusWalLookup?: WalOperationReceiptLookup | null;
+  rowPolicyPreviewAuthority?: RowPolicyAuthorityLookup;
+  splitWalRoleWrite?: import("./runtime/split-wal-role-write.js").SplitWalRoleWritePort;
+  splitWalWrite?: import("./runtime/split-wal-write-runtime.js").SplitWalWriteRuntimePorts;
+} = {}) {
   assertStartupPolicy(); // invalid mode, Chart-mode override or insecure customer cookie refuses to start
   const app = Fastify({ logger: true });
+  if (options.splitReadOnlyTest) {
+    app.addHook("onRequest", async (request, reply) => {
+      const route = request.url.split("?", 1)[0];
+      const read = request.method === "GET" || request.method === "HEAD";
+      if (read && options.accessWriteStatusWalLookup && /^\/api\/admin\/access-write-status\/[^/]+$/.test(route)) return;
+      const governanceRead = read && SPLIT_GOVERNANCE_READ.test(route);
+      const walGovernanceRead = read && (
+        (options.rowPolicyPreviewAuthority && (route === "/api/admin/access-map" || SPLIT_WAL_SUMMARY.test(route))) ||
+        (options.splitWalWrite && SPLIT_WAL_ADDITIONAL_READS.some((allowed) => allowed.test(route)))
+      );
+      if ((governanceRead || walGovernanceRead) && await options.controlAdmissionPaused?.()) {
+        const error = new WorkloadCapacityBusyError();
+        await reply.header("Retry-After", String(error.retryAfterSeconds)).code(error.statusCode).send({
+          ok: false,
+          error: { code: error.code, message: error.message }
+        });
+        return;
+      }
+      if (read && (!route.startsWith("/api/") || SPLIT_TEST_READS.has(route) || governanceRead || walGovernanceRead)) return;
+      if (request.method === "POST" && (route === "/api/auth/login" || route === "/api/auth/logout")) return;
+      if (request.method === "POST" && options.rowPolicyPreviewAuthority && (
+        route === "/api/admin/roles/preview-row-policy" || route === "/api/admin/row-policy/setup-wizard" ||
+        (route.endsWith("/preview") && SPLIT_WAL_SUMMARY.test(route.slice(0, -"/preview".length)))
+      )) return;
+      // REQ-0171 T09 — 单独显式开关放行的唯一写口：既有正式 Role 的 description-only PATCH。
+      if (request.method === "PATCH" && options.splitWalRoleWrite && SPLIT_WAL_ROLE_DESCRIPTION_WRITE.test(route)) return;
+      if (options.splitWalWrite && SPLIT_WAL_MUTATIONS[request.method]?.some((allowed) => allowed.test(route))) return;
+      await reply.code(503).send({
+        ok: false,
+        error: { code: "ACCESS_GUARD_SYNC_UNAVAILABLE", message: "配置写入暂不可用，请在服务恢复后重试。" }
+      });
+    });
+  }
   // Capture process identity once at server build so probe handlers never read VERSION/git.
   const processIdentity = {
     lucyVersion: resolveLucyVersion(),
@@ -1023,7 +1110,10 @@ export function buildServer() {
   };
   // P1-61 — background diagnostic snapshot; probe routes only read memory.
   const diagnosticSnapshot = new DiagnosticSnapshotService({
-    collect: collectDependencyDiagnostics
+    async collect(signal, uatTrigger) {
+      if (await options.controlAdmissionPaused?.()) throw new WorkloadCapacityBusyError();
+      return collectDependencyDiagnostics(signal, uatTrigger);
+    }
   });
   bindDiagnosticSnapshotService(diagnosticSnapshot);
   let inferredMaintainer: ReturnType<typeof createInferredTurnMaintainer> | null = null;
@@ -1054,7 +1144,9 @@ export function buildServer() {
     await inferredMaintainer.start({ awaitInitial: underTest, after: underTest ? undefined : listening });
   });
   app.addHook("onReady", async () => {
-    diagnosticSnapshot.start();
+    // 分进程剖面首轮等一个 interval tick 再采集，避开首次控制面就绪与诊断 worker
+    // 同框的内存尖峰；legacy 剖面保持立即首轮。
+    diagnosticSnapshot.start({ deferFirstTick: options.splitReadOnlyTest === true });
   });
   app.addHook("onClose", async () => {
     inferredMaintainer?.stop();
@@ -4127,9 +4219,12 @@ export function buildServer() {
   registerOidcRoutes(app);
   registerBrandingRoutes(app);
   registerResponseCompression(app);
-  registerAgentRoutes(app);
-  registerRoleRoutes(app);
-  registerTokenRoutes(app);
+  registerAgentRoutes(app, options.splitWalWrite?.agents);
+  registerRoleRoutes(app, {
+    splitWalRoleWrite: options.splitWalRoleWrite,
+    walRoleRoutes: options.splitWalWrite?.roles
+  });
+  registerTokenRoutes(app, options.splitWalWrite?.tokens ? { wal: options.splitWalWrite.tokens } : undefined);
   registerPolicyRuntimeRoutes(app);
   registerAuditRoutes(app);
   registerAgentAuditRoutes(app);
@@ -4140,17 +4235,23 @@ export function buildServer() {
     auditCoverage: createProductionAuditCoveragePort()
   });
   // Lucy v0.25 / L25-14 R2 — 行级策略预览（只读，不进入发布协调器）。
-  registerRowPolicyRoutes(app);
+  registerRowPolicyRoutes(app, options.rowPolicyPreviewAuthority);
   // REQ-0125 — 行权限配置任务向导编排。
-  registerRowPolicySetupWizardRoutes(app);
+  registerRowPolicySetupWizardRoutes(app, options.rowPolicyPreviewAuthority);
   // Lucy v0.25 / L25-14 R1 — 行策略模板管理 + 按表反查（模板写入口走共享协调器）。
-  registerRowPolicyTemplateRoutes(app);
+  registerRowPolicyTemplateRoutes(app, { walTemplateStore: options.splitWalWrite?.templates });
   // Lucy v0.25 / L25-01 — Agent 与角色授权摘要（只读）。
-  registerAuthorizationSummaryRoutes(app);
+  const readGovernanceAuthority = options.rowPolicyPreviewAuthority;
+  const governanceSnapshotSource = readGovernanceAuthority && (async () => {
+    const snapshot = await readGovernanceAuthority();
+    return snapshot ? makeWALAccessSnapshot({ raw: snapshot.raw, version: snapshot.version }) : null;
+  });
+  registerAuthorizationSummaryRoutes(app, { snapshotSource: governanceSnapshotSource });
   // Lucy v0.25 / L25-08 — 访问关系图（只读）。
-  registerAccessMapRoutes(app);
-  // P1-59 RACS — read-only save outcome by client operationId.
-  registerAccessWriteStatusRoutes(app);
+  registerAccessMapRoutes(app, undefined, { snapshotSource: governanceSnapshotSource });
+  // P1-59 RACS — read-only save outcome by client operationId; REQ-0171 T09
+  // injects the caller-validated WAL receipt authority for this app only.
+  registerAccessWriteStatusRoutes(app, options.accessWriteStatusWalLookup ?? null);
   // REQ-0141 SC-06 — persistent causal diagnostic ring (admin-only).
   registerCausalDiagnosticsRoutes(app);
   // Lucy v0.25 / L25-10 — Hive 连接配置面（凭据只存引用；本轮不含 JDBC 执行）。
@@ -4250,33 +4351,59 @@ export type StartupTimings = {
   displayReadyMs: number | null;
 };
 
-/** Spec 174 T0 — shared startup sequence (also used by the performance fixture server). */
-export async function startServer(options: { displayPrewarm?: boolean } = {}): Promise<{
-  app: ReturnType<typeof buildServer>;
-  proxy: ReturnType<typeof buildProxy>["server"];
+type ControlPlaneApp = ReturnType<typeof buildServer>;
+
+type ColdControlPlaneStartup = {
+  app: ControlPlaneApp;
   host: string;
   port: number;
   timings: StartupTimings;
-}> {
+};
+
+/**
+ * REQ-0171 T05b — cold control-plane start shared by the combined entry
+ * (startServer) and the control-plane-only entry (startControlPlane):
+ * access recovery, ops evidence, EffectivePolicy compile, the initial catalog
+ * scan, notifications, journal/convergence/audit warmup, the WebUI listen,
+ * and display prewarming. Response-ledger recovery belongs to the
+ * process that owns the MCP Proxy.
+ * The caller supplies the app creation callback explicitly: this task does
+ * not enumerate permission write routes.
+ */
+async function startColdControlPlane(options: {
+  createApp: () => ControlPlaneApp;
+  displayPrewarm?: boolean;
+  beforeListen?: () => Promise<void>;
+  preparePolicyAfterRecovery?: () => Promise<void>;
+  /**
+   * REQ-0171 T09 — WAL write profile only: the WAL store IS the access
+   * authority, so the legacy interrupted-access-write YAML reconciliation must
+   * NOT run against it. Default (unset) preserves every other mode's
+   * existing recovery chain.
+   */
+  skipLegacyAccessRecovery?: boolean;
+}): Promise<ColdControlPlaneStartup> {
   const t0 = performance.now();
   // Spec §14.3.1 — the access-configuration recovery is verified BEFORE the
   // affected data plane and the access writes are opened. The durable marker
   // AND the unterminated row-policy intents are both checked; a source that
   // cannot be read, is corrupt or cannot be decided closes the gate
   // conservatively. A corrupt marker is never overwritten automatically.
-  try {
-    const recoveryRoot = await resolveProjectRoot();
-    await reconcileInterruptedAccessWrite(recoveryRoot);
-    const verification = await verifyAccessRecoveryOnStartup(recoveryRoot);
-    await rebuildNarrowingGuardsFromAudit();
-    if (!verification.ok) {
-      console.error(
-        `[access-recovery] access configuration recovery is required (${verification.reason ?? "unknown"}); the affected data plane and the access writes stay closed until an administrator verifies the recovery`
-      );
+  if (!options.skipLegacyAccessRecovery) {
+    try {
+      const recoveryRoot = await resolveProjectRoot();
+      await reconcileInterruptedAccessWrite(recoveryRoot);
+      const verification = await verifyAccessRecoveryOnStartup(recoveryRoot);
+      await rebuildNarrowingGuardsFromAudit();
+      if (!verification.ok) {
+        console.error(
+          `[access-recovery] access configuration recovery is required (${verification.reason ?? "unknown"}); the affected data plane and the access writes stay closed until an administrator verifies the recovery`
+        );
+      }
+    } catch (error) {
+      setInMemoryRecoveryRequiredSync({ reason: "recovery_state_unprovable:awl_startup" });
+      console.error("[access-recovery] the recovery state could not be established:", error);
     }
-  } catch (error) {
-    setInMemoryRecoveryRequiredSync({ reason: "recovery_state_unprovable:awl_startup" });
-    console.error("[access-recovery] the recovery state could not be established:", error);
   }
   // Spec 149 §8 — 运维问数连接的确保在**策略编译之前**：
   // 视图、连接块、内容根资产与项目根镜像都要在 EffectivePolicy 提交前就位，
@@ -4298,8 +4425,10 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
   }
   // Spec 98 §8.3 — compile verified EffectivePolicy before accepting traffic.
   // Empty policyVersion must not be the steady-state after a clean start.
-  const { commitEffectivePolicy } = await import("./proxy/acl.js");
-  await commitEffectivePolicy();
+  if (!options.preparePolicyAfterRecovery) {
+    const { commitEffectivePolicy } = await import("./proxy/acl.js");
+    await commitEffectivePolicy();
+  }
   const t1 = performance.now();
 
   // Perform initial catalog scan so local YAML assets are ready on cold boot
@@ -4334,8 +4463,10 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
   // P1-39: 审计库两个连接的打开、建表迁移与外键盘点在监听之前完成，
   // 冷盘上不再落进 onReady 钩子（10 秒超时即进程退出）或首个请求。
   await warmAuditDatabases({ since: auditStartupSince });
+  await options.preparePolicyAfterRecovery?.();
+  await options.beforeListen?.();
 
-  const app = buildServer();
+  const app = options.createApp();
   const host = process.env.LUCY_WEBUI_HOST ?? "127.0.0.1";
   const port = Number(process.env.LUCY_WEBUI_PORT ?? DEFAULT_WEBUI_PORT);
   await app.listen({ host, port });
@@ -4349,29 +4480,100 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
     displayReadyMs = performance.now() - t3;
   }
 
-  await recoverResponseLedger();
+  return {
+    app,
+    host,
+    port,
+    timings: { policyMs: t1 - t0, catalogScanMs: t2 - t1, listenMs: t3 - t2, displayReadyMs }
+  };
+}
+
+function prepareControlBackgroundWork(controlAdmissionPaused?: () => Promise<boolean>) {
   const projection = createProjectionScheduler({
     getStore: getSecurityStore,
     getTarget: getAuditDb,
     onStatus: recordProjectionStatus
   });
   registerProjectionTrigger(() => projection.trigger());
-  startExecutionProbeRefresh();
-  void readKtxRuntimeStatusCached();
-  const ktxRefresh = setInterval(() => {
-    void readKtxRuntimeStatusCached();
-  }, 60_000);
+  startExecutionProbeRefresh(undefined, controlAdmissionPaused);
+  const refreshKtx = () => {
+    void (async () => {
+      if (!await controlAdmissionPaused?.()) await readKtxRuntimeStatusCached();
+    })().catch(() => undefined);
+  };
+  refreshKtx();
+  const ktxRefresh = setInterval(refreshKtx, 60_000);
   ktxRefresh.unref();
-  const { server: proxy, host: proxyHost, port: proxyPort } = buildProxy({
-    onOperationSettled: () => projection.trigger()
-  });
-  proxy.on("close", () => {
+  const stopBackgroundWork = () => {
     projection.stop();
     registerProjectionTrigger(null);
     stopInferredTurnMaintainer();
     stopExecutionProbeRefresh();
     clearInterval(ktxRefresh);
+  };
+  return { projection, stopBackgroundWork };
+}
+
+/**
+ * REQ-0171 T05b — control-plane-only start. Internal test seam at this
+ * point: no CLI or production wiring starts this entry. It resolves after
+ * its own WebUI readiness, marks readiness through the control-plane-only
+ * mark (never the legacy mark-after-both) and never creates a Proxy
+ * instance. The caller MUST supply an explicit guarded app creation
+ * callback — the mandatory auth fence for the permission write routes is
+ * implemented by the future integration before anything starts this entry
+ * at runtime. Combined-mode callers keep using startServer with buildServer
+ * and never change behavior.
+ */
+export async function startControlPlane(options: {
+  createApp: () => ControlPlaneApp;
+  controlAdmissionPaused?: () => Promise<boolean>;
+  displayPrewarm?: boolean;
+  beforeListen?: () => Promise<void>;
+  preparePolicyAfterRecovery?: () => Promise<void>;
+  /** REQ-0171 T09 — optional recovery seam for the WAL write profile (see startColdControlPlane). */
+  skipLegacyAccessRecovery?: boolean;
+}): Promise<{
+  app: ControlPlaneApp;
+  host: string;
+  port: number;
+  timings: StartupTimings;
+}> {
+  if (typeof options?.createApp !== "function") {
+    throw new Error(
+      "startControlPlane requires an explicit guarded app creation callback (options.createApp)"
+    );
+  }
+  const { app, host, port, timings } = await startColdControlPlane(options);
+  await recoverControlProjectionCursor();
+  const { projection, stopBackgroundWork } = prepareControlBackgroundWork(options.controlAdmissionPaused);
+  app.server.once("close", stopBackgroundWork);
+  projection.start();
+  markControlPlaneReady();
+  console.log(`Lucy WebUI listening on http://${host}:${port}`);
+  return { app, host, port, timings };
+}
+
+/** Spec 174 T0 — shared startup sequence (also used by the performance fixture server). */
+export async function startServer(options: { displayPrewarm?: boolean } = {}): Promise<{
+  app: ReturnType<typeof buildServer>;
+  proxy: ReturnType<typeof buildProxy>["server"];
+  host: string;
+  port: number;
+  timings: StartupTimings;
+}> {
+  const cold = await startColdControlPlane({
+    createApp: buildServer,
+    displayPrewarm: options.displayPrewarm
   });
+  const { app, host, port, timings } = cold;
+  await recoverProxyResponseLedger();
+  await recoverControlProjectionCursor();
+  const { projection, stopBackgroundWork } = prepareControlBackgroundWork();
+  const { server: proxy, host: proxyHost, port: proxyPort } = buildProxy({
+    onOperationSettled: () => projection.trigger()
+  });
+  proxy.on("close", stopBackgroundWork);
   projection.start();
   await new Promise<void>((resolve, reject) => {
     proxy.listen(proxyPort, proxyHost, resolve);
@@ -4411,37 +4613,8 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
     proxy,
     host,
     port,
-    timings: { policyMs: t1 - t0, catalogScanMs: t2 - t1, listenMs: t3 - t2, displayReadyMs }
+    timings
   };
-}
-
-/**
- * T07 boot recovery, before the proxy listens: close operations the previous
- * process left open as `interrupted` (never `delivered`), and re-sync the ledger's
- * projection cursor with what the audit database proves. A failure is logged and
- * leaves the stricter state: the proxy still fails closed per request.
- */
-async function recoverResponseLedger(): Promise<void> {
-  const store = await getSecurityStore();
-  if (!store.ok) {
-    console.error(`[lucy-audit] ledger recovery skipped: ${store.code}/${store.reason}`);
-    return;
-  }
-  const interrupted = await recoverInterruptedOperations(store.value);
-  if (!interrupted.ok) console.error(`[lucy-audit] interrupted-operation recovery failed: ${interrupted.code}`);
-  else if (interrupted.value.interrupted.length > 0) {
-    console.warn(
-      `[lucy-audit] closed ${interrupted.value.interrupted.length} operation(s) as interrupted ` +
-        `(${interrupted.value.preparedUnconfirmed.length} had a durable response_prepared)`
-    );
-  }
-  try {
-    const target = await getAuditDb();
-    const cursor = await recoverProjectionCursor(store.value, AUDIT_PROJECTOR_NAME, () => readTargetCursor(target));
-    if (!cursor.ok) console.error(`[lucy-audit] projection cursor recovery failed: ${cursor.code}`);
-  } catch (error) {
-    console.error("[lucy-audit] projection cursor recovery failed", error instanceof Error ? error.message : "unknown");
-  }
 }
 
 /**

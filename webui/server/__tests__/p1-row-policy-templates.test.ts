@@ -1731,3 +1731,88 @@ describe("W8 回归 — a rolled-back write is never reported as saved (Spec §5
     }
   });
 });
+
+/**
+ * REQ-0172 SC-05 — 全量模板列表跨引用共享字段目录。
+ *
+ * 无 `table` 参数时可用性投影遍历全部模板引用；同一张被多个模板引用的表只读
+ * 一次字段目录。计数口径：一个角色两个 scoped 选择器各自编译加载一次（2），
+ * 视图侧两个模板对同一张 `fin_ledger` 共享一次加载（1），合计 3（修复前为
+ * 2 + 2 = 4）；`compileRoleForAdmin` 每角色整个请求一次。
+ */
+describe("REQ-0172 SC-05 — 全量模板列表共享每规范来源目录", () => {
+  const TWO_TEMPLATE_ROLE = `  east_role:
+    permission_model_version: 2
+    allow:
+      connections: [warehouse]
+      tableSelectors:
+        - connection: warehouse
+          schema: fin
+          names: [fin_ledger]
+          row_access: scoped
+          row_policy:
+            template: by_region
+        - connection: warehouse
+          schema: fin
+          names: [fin_ledger]
+          row_access: scoped
+          row_policy:
+            template: by_status
+      tools:
+        - lucy_query
+`;
+
+  it("one catalog load per canonical source across template references", async () => {
+    projectRoot = await makeProject(
+      accessYaml({
+        templates: `${TEMPLATE_BY_REGION}  by_status:\n    description: 按状态限定行\n    predicates:\n      - field: status\n        op: eq\n        value: SETTLED\n`,
+        roles: `${TWO_TEMPLATE_ROLE}\n`
+      })
+    );
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    // 本文件早先用例重置过模块登记处：动态重进当前实例再挂计数探针。
+    vi.resetModules();
+    const rowPolicy = await import("../proxy/row-policy");
+    rowPolicy.resetRowPolicyCatalogCacheForTests();
+    const aclModule = await import("../proxy/acl");
+    const catalogModule = await import("../proxy/row-policy-catalog");
+    const routes = await import("../admin/routes/row-policy");
+    const compileSpy = vi.spyOn(aclModule, "compileRoleForAdmin");
+    const catalogSpy = vi.spyOn(catalogModule, "loadSourceFieldCatalogWithProvenance");
+    const app = buildApp();
+    routes.registerRowPolicyTemplateRoutes(app);
+    await app.ready();
+
+    const res = await app.inject({ method: "GET", url: "/api/admin/row-policy/templates" });
+    expect(res.statusCode).toBe(200);
+    const templates = res.json().data.templates as Array<{
+      name: string;
+      references: Array<{ roleId: string }>;
+      usabilityByTable: Array<{
+        connectionId: string;
+        schema: string;
+        sourceName: string;
+        usability: { status: string };
+      }>;
+    }>;
+
+    // 输出等价：名称按规范序、引用与逐表可用性完整。
+    expect(templates.map((template) => template.name)).toEqual(["by_region", "by_status"]);
+    for (const template of templates) {
+      expect(template.references.map((reference) => reference.roleId)).toEqual(["east_role"]);
+      expect(template.usabilityByTable).toEqual([
+        {
+          connectionId: "warehouse",
+          schema: "fin",
+          sourceName: "fin_ledger",
+          usability: { status: "bindable" }
+        }
+      ]);
+    }
+
+    // 实际计数：一次基座（1 个角色编译一次）；目录 2 次编译加载 + 1 次视图共享。
+    expect(compileSpy).toHaveBeenCalledTimes(1);
+    expect(catalogSpy).toHaveBeenCalledTimes(3);
+    await app.close();
+  });
+});

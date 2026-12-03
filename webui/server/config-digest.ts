@@ -33,15 +33,29 @@ export const DIGEST_VOCABULARY_VERSION = "v0.25-digest-1";
 
 /** Canonical JSON: object keys sorted, array order preserved. */
 export function stableJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
+  if (Array.isArray(value)) return `[${value.map((entry) => (isOmittedByJson(entry) ? "null" : stableJson(entry))).join(",")}]`;
   if (value && typeof value === "object") {
     const record = value as Record<string, unknown>;
     return `{${Object.keys(record)
+      .filter((key) => !isOmittedByJson(record[key]))
       .sort()
       .map((key) => `${JSON.stringify(key)}:${stableJson(record[key])}`)
       .join(",")}}`;
   }
   return JSON.stringify(value);
+}
+
+/**
+ * `JSON.stringify` omission parity: an `undefined` / function / symbol value is
+ * dropped as an object property and becomes `null` as an array element. Without
+ * this, an explicitly-present optional key (e.g. a validated Role spec carrying
+ * `ops: undefined`) would concatenate into the literal text `"ops":undefined`,
+ * which is not JSON — the stable output feeds BOTH digests and durable WAL rows,
+ * and the strict `JSON.parse` re-proof of those rows rejects such bytes.
+ * For every value `JSON.stringify` already serialized, the output is unchanged.
+ */
+function isOmittedByJson(value: unknown): boolean {
+  return value === undefined || typeof value === "function" || typeof value === "symbol";
 }
 
 export function sha256Hex(input: string): string {

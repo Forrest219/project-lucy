@@ -234,6 +234,13 @@ export class ProbeScheduler {
       if (!task) return;
       if (task.timer) clearTimeout(task.timer);
       if (task.subscribers.size === 0) continue;
+      // REQ-0173 T05: the queue timer is a ceiling, not the alarm source — when
+      // the event loop wakes late, the expire timer may not have been processed
+      // yet; never start an already expired queued task.
+      if (this.now() - task.enqueuedAt >= this.queueTimeoutMs) {
+        this.dropQueued(task, this.queueTimeoutError());
+        continue;
+      }
       this.start(task);
     }
   }

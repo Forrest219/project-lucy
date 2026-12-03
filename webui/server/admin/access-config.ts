@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
+import type Database from "better-sqlite3";
 import { stringifySafe } from "../yaml-safe";
 import { beginConfigAuditIntent, auditedWriteFile, completeConfigAuditTerminal } from "./config-audit-write.js";
 import {
@@ -25,7 +26,8 @@ import {
   mergeTerminalIntoRacsReceipt,
   parseRacsReceiptFromSummary
 } from "./access-write-status.js";
-import { getAuditDb } from "./audit.js";
+import { getAuditDb, updateConfigChangeRow } from "./audit.js";
+import { stableJson } from "../config-digest.js";
 import { withDisplayWriteBarrier } from "../display-generation.js";
 import {
   analyzeAccessWriteNarrowing,
@@ -35,6 +37,8 @@ import {
   narrowAuthorization,
   markNarrowingGuardReleasedInSummary,
   parseNarrowingGuardFromSummary,
+  AWL_GUARD_SUMMARY_KEY,
+  AWL_GUARD_RELEASED_KEY,
   type AccessConfigLike,
   type AccessWriteNarrowingAnalysis
 } from "../proxy/authorization-barrier.js";
@@ -49,9 +53,11 @@ import {
   writerPermitStillValid,
   writerOverdue,
   withWriterPermit,
+  type NarrowingGuard,
   type WriterPermit,
 } from "../runtime/authorization-write-liveness.js";
 import type { PolicyRuntimeStatus } from "../proxy/acl.js";
+import type { GuardAck } from "../runtime/access-guard-ack.js";
 
 export const ACCESS_YAML_REL = "webui/config/access.yaml";
 
@@ -303,7 +309,7 @@ export interface AccessConfigAuditIntent {
  *  - `recovery_required` — the affected reads and the subsequent writes are
  *                          blocked; the state could not be proven either way.
  */
-export type AccessWriteStatus = "committed" | "rolled_back" | "recovery_required";
+export type AccessWriteStatus = "committed" | "rolled_back" | "guard_sync_unavailable" | "recovery_required";
 
 export interface AccessConfigWriteResult {
   /** The terminal state. */
@@ -386,7 +392,8 @@ function mergeRacsTerminalIntoAuditNewSummary(
 async function writeAccessYamlInBarrier(
   projectRoot: string,
   config: YamlAccessConfig,
-  audit?: AccessConfigAuditIntent
+  audit?: AccessConfigAuditIntent,
+  guardSync?: AccessWriteGuardSync
 ): Promise<AccessConfigWriteResult> {
   const toWrite: YamlAccessConfig = {
     ...config,
@@ -399,10 +406,17 @@ async function writeAccessYamlInBarrier(
   return writeAccessConfigFileWithAuditClosure(projectRoot, ACCESS_YAML_REL, content, audit, {
     source: audit?.source ?? "admin_access_config_api",
     expectedVersion: audit?.expectedVersion,
+    guardSync,
     onCommitted: async () => {
       // REQ-0143 narrowing is applied inside the shared audit closure after guard activation.
     }
   });
+}
+
+/** Cross-process guard contract for audited access.yaml writes. */
+export interface AccessWriteGuardSync {
+  activate(guard: NarrowingGuard, auditId: number): Promise<GuardAck>;
+  releaseUncommitted(guard: NarrowingGuard, auditId: number): Promise<void>;
 }
 
 /**
@@ -430,6 +444,7 @@ export async function writeAccessConfigFileWithAuditClosure(
     kind?: PublishEntryKind;
     expectedVersion?: string;
     onCommitted?: (previousRaw: string | undefined) => Promise<void>;
+    guardSync?: AccessWriteGuardSync;
     /**
      * P1-75 — synchronous hook run on any failure BEFORE the rollback / recovery
      * gate touches disk or runtime, so read eligibility is withdrawn first.
@@ -469,6 +484,7 @@ async function writeAccessConfigFileWithAuditClosureInner(
     expectedVersion?: string;
     onCommitted?: (previousRaw: string | undefined) => Promise<void>;
     onFailureBeforeRollback?: () => void;
+    guardSync?: AccessWriteGuardSync;
   },
   writerPermit: WriterPermit
 ): Promise<AccessConfigWriteResult> {
@@ -693,6 +709,41 @@ async function writeAccessConfigFileWithAuditClosureInner(
     };
   };
 
+  // A failed remote activation must never fall into rollbackOrClose(), which
+  // would itself replace the authority file. No business write has started.
+  if (options.guardSync && activeNarrowingGuard && intentId !== undefined) {
+    const sync = options.guardSync;
+    const guard = activeNarrowingGuard;
+    const auditId = intentId;
+    const ack = await sync.activate(guard, auditId).catch((): GuardAck => ({ status: "unknown" }));
+    if (ack.status !== "active") {
+      retireWriterPermit(writerPermit);
+      options.onFailureBeforeRollback?.();
+      let aborted = false;
+      try {
+        const current = await readFile(accessPath, "utf8");
+        if (current === recoveryPoint.raw) aborted = recordGuardSyncAbort(await getAuditDb(), auditId, guard);
+      } catch {
+        // Only a positive durable comparison can produce a confirmed no-commit receipt.
+      }
+      if (!aborted) {
+        return closeForRecovery(new Error(ACCESS_GUARD_SYNC_UNAVAILABLE), new Error("guard_abort_unconfirmed"));
+      }
+      releaseInFlightAccessConfigIntent(auditId);
+      await clearRecoveryPoint();
+      releasePersistedNarrowingGuard();
+      await sync.releaseUncommitted(guard, auditId).catch(() => {
+        console.warn("[access-guard] aborted operation needs remote guard reconciliation");
+      });
+      return {
+        status: "guard_sync_unavailable", written: false, runtimeAck: false, recoveryRequired: false,
+        auditId, policyVersion: "", policyRuntimeAck: false, candidateDigest: expectedDigest,
+        effectiveDigest: recoveryPoint.accessConfigDigest, terminalAudit: "rolled_back",
+        failureReason: ACCESS_GUARD_SYNC_UNAVAILABLE
+      };
+    }
+  }
+
   /**
    * Spec §14.3.1 — `rollbackOrClose`.
    *
@@ -902,12 +953,55 @@ async function writeAccessConfigFileWithAuditClosureInner(
  * whether a partial write happened is disclosed by `attemptedWrite` and the
  * actual digest that is in effect.
  */
+export const ACCESS_GUARD_SYNC_UNAVAILABLE = "ACCESS_GUARD_SYNC_UNAVAILABLE";
+
+/**
+ * Persist the exact pre-write abort after the sole writer fenced the operation
+ * and verified the previous access document. Never infer an abort from an
+ * absent row or rewrite another terminal outcome.
+ */
+export function recordGuardSyncAbort(
+  database: Database.Database,
+  auditId: number,
+  guard: NarrowingGuard
+): boolean {
+  return database.transaction(() => {
+    const row = database.prepare(
+      "SELECT write_status, new_summary FROM config_change_log WHERE id = ? AND file_path = ?"
+    ).get(auditId, ACCESS_YAML_REL) as {
+      write_status: ConfigAuditWriteStatus;
+      new_summary: string | null;
+    } | undefined;
+    if (row?.write_status !== "pending" || !row.new_summary) return false;
+
+    let summary: unknown;
+    try {
+      summary = JSON.parse(row.new_summary);
+    } catch {
+      return false;
+    }
+    const durableGuard = parseNarrowingGuardFromSummary(summary);
+    if (!durableGuard || stableJson(durableGuard) !== stableJson(guard)) return false;
+
+    updateConfigChangeRow(database, {
+      id: auditId,
+      writeStatus: "rolled_back",
+      errorReason: ACCESS_GUARD_SYNC_UNAVAILABLE,
+      newSummary: markNarrowingGuardReleasedInSummary(mergeRacsTerminalIntoAuditNewSummary(summary, {
+        runtimeAck: false, effectiveDigest: guard.versionRef, writeStatus: "rolled_back"
+      }))
+    });
+    return true;
+  }).immediate();
+}
+
 export function accessWriteStatusHttpCode(status: AccessWriteStatus): number {
   switch (status) {
     case "committed":
       return 200;
     case "rolled_back":
       return 500;
+    case "guard_sync_unavailable":
     case "recovery_required":
       return 503;
   }
@@ -921,37 +1015,59 @@ export function accessWriteStatusErrorCode(
       return undefined;
     case "rolled_back":
       return "ROW_POLICY_SAVE_ROLLED_BACK";
+    case "guard_sync_unavailable":
+      return ACCESS_GUARD_SYNC_UNAVAILABLE;
     case "recovery_required":
       return "ACCESS_RECOVERY_REQUIRED";
   }
 }
 
-/** REQ-0143 — restore in-memory narrowing guards before MCP admission opens. */
-export async function rebuildNarrowingGuardsFromAudit(): Promise<number> {
-  const database = await getAuditDb();
+/** Read durable guards without mutating this process's in-memory registry. */
+export function collectPersistedNarrowingGuards(
+  database: Pick<Database.Database, "prepare">,
+  options: { requireProof?: boolean } = {}
+): NarrowingGuard[] {
   const rows = database
     .prepare(
-      `SELECT new_summary, write_status
+      `SELECT new_summary
          FROM config_change_log
-        WHERE file_path = 'webui/config/access.yaml'
+        WHERE file_path = ?
           AND write_status IN ('pending', 'committed')
         ORDER BY id DESC`
     )
-    .all() as Array<{ new_summary: string | null; write_status: string }>;
-  let restored = 0;
+    .all(ACCESS_YAML_REL) as Array<{ new_summary: string | null }>;
+  const collected: NarrowingGuard[] = [];
   for (const row of rows) {
-    if (!row.new_summary) continue;
+    if (row.new_summary === null) continue;
+    let summary: unknown;
     try {
-      const summary = JSON.parse(row.new_summary) as unknown;
-      const guard = parseNarrowingGuardFromSummary(summary);
-      if (!guard) continue;
-      putNarrowingGuard(guard);
-      restored += 1;
+      summary = JSON.parse(row.new_summary);
     } catch {
-      // skip malformed audit summaries
+      if (options.requireProof) throw new Error("malformed_access_audit_summary");
+      continue;
+    }
+    const guard = parseNarrowingGuardFromSummary(summary);
+    if (guard) {
+      collected.push(guard);
+    } else if (
+      options.requireProof && summary && typeof summary === "object" && !Array.isArray(summary) &&
+      Object.hasOwn(summary, AWL_GUARD_SUMMARY_KEY) &&
+      (summary as Record<string, unknown>)[AWL_GUARD_RELEASED_KEY] !== true
+    ) {
+      throw new Error("malformed_persisted_narrowing_guard");
     }
   }
-  return restored;
+  return collected;
+}
+
+/** REQ-0143 — restore in-memory narrowing guards before MCP admission opens. */
+export async function rebuildNarrowingGuardsFromAudit(): Promise<number> {
+  const database = await getAuditDb();
+  const guards = collectPersistedNarrowingGuards(database);
+  for (const guard of guards) {
+    putNarrowingGuard(guard);
+  }
+  return guards.length;
 }
 
 export function accessWriteStatusMessage(status: AccessWriteStatus): string {
@@ -960,6 +1076,8 @@ export function accessWriteStatusMessage(status: AccessWriteStatus): string {
       return "保存成功：新配置已生效。";
     case "rolled_back":
       return "保存未生效：新变更已回滚，旧配置与旧策略已核验恢复。";
+    case "guard_sync_unavailable":
+      return "访问控制保护暂不可用，本次配置未提交。请核对操作回执后重试。";
     case "recovery_required":
       return "保存中断：受影响读取与后续写入已阻断，需要人工核验恢复。";
   }
@@ -1029,8 +1147,11 @@ export async function respondRacsIdempotencyReplay(
       effectiveDigest: terminal.effectiveDigest
     };
   } else if (row.write_status === "rolled_back") {
+    const guardAbort = row.error_reason === ACCESS_GUARD_SYNC_UNAVAILABLE &&
+      parsedSummary && typeof parsedSummary === "object" &&
+      (parsedSummary as Record<string, unknown>)[AWL_GUARD_RELEASED_KEY] === true;
     accessResult = {
-      status: "rolled_back",
+      status: guardAbort ? "guard_sync_unavailable" : "rolled_back",
       written: false,
       runtimeAck: false,
       recoveryRequired: false,
@@ -1080,6 +1201,7 @@ export function accessWriteResponseBody(
   const base = {
     status: result.status,
     written: result.written,
+    persisted: result.status === "committed" && result.written,
     runtimeAck: result.runtimeAck,
     recoveryRequired: result.recoveryRequired,
     ...extra

@@ -561,3 +561,145 @@ describe("W8 回归 — RTV-04 表身份键、RTV-05 降级口径", () => {
     expect(view.roles.every((branch) => branch.rowGrant === null)).toBe(true);
   });
 });
+
+/**
+ * REQ-0172 SC-06 — 清单读面：同角色 × 同表的逐工具重复授权只折叠精确相同项，
+ * Agent 可达数按授权角色组合的并集一次算出。
+ *
+ * 计数口径：清单的「Agent 数」是 P1-1 §6.2 的「涉及 Agent 数」——授权角色的
+ * **配置成员**并集，禁用 Agent 保持计入（与单表详情面把禁用 Agent 连同
+ * `enabled` 标记一起展示一致）；「仅启用」的有效授权数是另一张面的口径，不
+ * 得混入本列。
+ */
+describe("REQ-0172 SC-06 — 清单授权折叠与角色组合并集", () => {
+  const MULTI_TOOL_ROLE = `  east_role:
+    permission_model_version: 2
+    allow:
+      connections: [warehouse]
+      tableSelectors:
+        - connection: warehouse
+          schema: fin
+          names: [fin_ledger]
+          row_access: scoped
+          row_policy:
+            predicates:
+              - field: region
+                op: eq
+                value: East
+      tools:
+        - lucy_query
+        - lucy_read_source
+`;
+
+  function disabledAgent(id: string, roleIds: string[]): string {
+    return `  - id: ${id}
+    name: ${id}
+    roles: [${roleIds.join(", ")}]
+    enabled: false
+    tokens: []
+`;
+  }
+
+  it("同一角色的逐工具重复授权折叠为一条，有效并集保持单分支", async () => {
+    projectRoot = await makeProject(
+      accessYaml(`${MULTI_TOOL_ROLE}\n`, agent("agent_a", ["east_role"]))
+    );
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    const { listRowPolicyTables } = await loadViews();
+    const aclModule = await import("../proxy/acl");
+    const compileSpy = vi.spyOn(aclModule, "compileRoleForAdmin");
+
+    const list = await listRowPolicyTables(projectRoot);
+
+    // 实际计数：整个请求 1 次基座构建，唯一角色恰编译一次。
+    expect(compileSpy).toHaveBeenCalledTimes(1);
+    expect(list.tables).toHaveLength(1);
+    const row = list.tables[0];
+    expect(row.roleCount).toBe(1);
+    expect(row.agentCount).toBe(1);
+    expect(row.grantStatus).toBe("scoped");
+    // 该角色持有 2 个数据面工具：展开为 2 条 (tool, source) 能力、同一个
+    // RowGrant。SC-06 允许折叠精确相同的授予——修复前并集里是 2 条相同 OR
+    // 分支，修复后是 1 条；行语义（region = East 受限）不变。
+    expect(row.effectiveRowGrant?.kind).toBe("scoped");
+    if (row.effectiveRowGrant?.kind !== "scoped") return;
+    expect(row.effectiveRowGrant.orArms).toHaveLength(1);
+    expect(row.effectiveRowGrant.orArms[0]).toEqual([
+      expect.objectContaining({ field: "region", op: "eq", value: "East" })
+    ]);
+  });
+
+  it("Agent 数＝授权角色组合的配置成员并集；禁用 Agent 仍计入，重叠角色只计一次", async () => {
+    projectRoot = await makeProject(
+      accessYaml(
+        `${scopedRole("east_role", "East")}\n${`  west_role:
+    permission_model_version: 2
+    allow:
+      connections: [warehouse]
+      tableSelectors:
+        - connection: warehouse
+          schema: fin
+          names: [fin_ledger, fin_budget]
+          row_access: all
+      tools:
+        - lucy_query
+`}\n`,
+        `${agent("agent_a", ["east_role"])}${disabledAgent("agent_b", ["west_role"])}${agent("agent_c", ["east_role", "west_role"])}`
+      )
+    );
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    // 第二张表只由 west_role 授予 → 两个真实角色组合 {east,west} 与 {west}。
+    await writeFile(
+      path.join(projectRoot, "ktx.yaml"),
+      `connections:
+  warehouse:
+    driver: mysql
+    enabled_tables:
+      - fin.fin_ledger
+      - fin.fin_budget
+`,
+      "utf8"
+    );
+    await writeFile(
+      path.join(projectRoot, "semantic-layer", "warehouse", "_schema", "fin.yaml"),
+      `tables:
+  fin_ledger:
+    table: fin.fin_ledger
+    columns:
+      - name: region
+      - name: status
+  fin_budget:
+    table: fin.fin_budget
+    columns:
+      - name: region
+      - name: status
+`,
+      "utf8"
+    );
+    await writeFile(path.join(projectRoot, "semantic-layer", "warehouse", "fin_budget.yaml"), overlayYaml(), "utf8");
+    const { listRowPolicyTables } = await loadViews();
+
+    // 组合 {east_role, west_role}（fin_ledger）：agent_a + agent_b + agent_c = 3
+    // ——禁用 agent_b 仍在配置可达口径内；多角色 agent_c 只计一次。
+    const list = await listRowPolicyTables(projectRoot);
+    expect(list.tables).toHaveLength(2);
+    const ledgerRow = list.tables.find((table) => table.sourceName === "fin_ledger");
+    const budgetRow = list.tables.find((table) => table.sourceName === "fin_budget");
+    expect(ledgerRow?.roleCount).toBe(2);
+    expect(ledgerRow?.agentCount).toBe(3);
+
+    // 组合 {west_role}（fin_budget）：agent_b + agent_c = 2。
+    expect(budgetRow?.roleCount).toBe(1);
+    expect(budgetRow?.agentCount).toBe(2);
+
+    // 筛选只筛行：行内的角色数／Agent 数仍是完整组合的计数，不随筛选改写。
+    const westOnly = await listRowPolicyTables(projectRoot, { roleId: "west_role" });
+    expect(westOnly.tables).toHaveLength(2);
+    expect(westOnly.tables.find((table) => table.sourceName === "fin_ledger")?.roleCount).toBe(2);
+
+    // 禁用 Agent 的可查性不因其状态消失（配置成员口径）。
+    const byAgent = await listRowPolicyTables(projectRoot, { agentId: "agent_b" });
+    expect(byAgent.tables).toHaveLength(2);
+    expect(byAgent.tables.find((table) => table.sourceName === "fin_budget")?.agentCount).toBe(2);
+  });
+});

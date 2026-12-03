@@ -21,13 +21,24 @@
 import type { FastifyInstance } from "fastify";
 import { computeCandidateDigest } from "../../config-digest.js";
 import { resolveProjectRoot } from "../../project.js";
-import { readAccessSnapshot } from "../permission-display.js";
+import { readAccessSnapshot, unavailableWALAccessSnapshot, type AccessSnapshot } from "../permission-display.js";
 import { validateRoleShape } from "../roles.js";
 import {
   buildAuthorizationSummary,
   overlayAgentDraft,
   overlayRoleDraft
 } from "../authorization-summary.js";
+
+export type AuthorizationSummaryRouteOptions = {
+  /**
+   * REQ-0171/0172 WAL 剖面：按请求的已验证快照查阅，由应用接线方从**同一个**
+   * `AccessDataPlaneReader` 供货。设置后**全部**摘要路由（已提交读取与草稿预览
+   * 叠加一律在内）只消费这份快照，经共享的 `buildAuthorizationSummary` 既有
+   * `options.snapshot` 传入；查阅失败（返回 `null`）按既有降级合同产出
+   * `unavailable` 摘要，绝不回落 legacy `access.yaml` 探测。
+   */
+  snapshotSource?: () => Promise<AccessSnapshot | null>;
+};
 
 /**
  * Register the authorization-summary Admin routes.
@@ -37,14 +48,27 @@ import {
  *   import { registerAuthorizationSummaryRoutes } from "./admin/routes/authorization-summary.js";
  *   registerAuthorizationSummaryRoutes(app);
  */
-export function registerAuthorizationSummaryRoutes(app: FastifyInstance): void {
+export function registerAuthorizationSummaryRoutes(
+  app: FastifyInstance,
+  options: AuthorizationSummaryRouteOptions = {}
+): void {
+  // 一份请求一份快照：WAL 剖面下绝不读 legacy 路径，查阅失败即安全不可用语义。
+  const loadSnapshot = (projectRoot: string): Promise<AccessSnapshot> =>
+    options.snapshotSource
+      ? options
+          .snapshotSource()
+          .catch(() => null)
+          .then((snapshot) => snapshot ?? unavailableWALAccessSnapshot())
+      : readAccessSnapshot(projectRoot);
+
   // GET /api/admin/authorization-summary/agent/:userId — the committed Agent summary.
   app.get<{ Params: { userId: string } }>(
     "/api/admin/authorization-summary/agent/:userId",
     async (request, reply) => {
       const projectRoot = await resolveProjectRoot();
-      const snapshot = await readAccessSnapshot(projectRoot);
-      if (!snapshot.runtimeConfig?.users?.some((user) => user.id === request.params.userId)) {
+      const snapshot = await loadSnapshot(projectRoot);
+      if ((!options.snapshotSource || snapshot.runtimeConfig) &&
+          !snapshot.runtimeConfig?.users?.some((user) => user.id === request.params.userId)) {
         return reply.status(404).send({
           ok: false,
           error: { code: "AGENT_NOT_FOUND", message: `Agent '${request.params.userId}' not found` }
@@ -65,8 +89,8 @@ export function registerAuthorizationSummaryRoutes(app: FastifyInstance): void {
     "/api/admin/authorization-summary/role/:roleId",
     async (request, reply) => {
       const projectRoot = await resolveProjectRoot();
-      const snapshot = await readAccessSnapshot(projectRoot);
-      if (!snapshot.runtimeConfig?.roles?.[request.params.roleId]) {
+      const snapshot = await loadSnapshot(projectRoot);
+      if ((!options.snapshotSource || snapshot.runtimeConfig) && !snapshot.runtimeConfig?.roles?.[request.params.roleId]) {
         return reply.status(404).send({
           ok: false,
           error: { code: "ROLE_NOT_FOUND", message: `Role '${request.params.roleId}' not found` }
@@ -100,7 +124,7 @@ export function registerAuthorizationSummaryRoutes(app: FastifyInstance): void {
     };
   }>("/api/admin/authorization-summary/agent/:userId/preview", async (request, reply) => {
     const projectRoot = await resolveProjectRoot();
-    const snapshot = await readAccessSnapshot(projectRoot);
+    const snapshot = await loadSnapshot(projectRoot);
     const committed = snapshot.runtimeConfig;
     if (!committed) {
       // The configuration itself is unreadable — the summary model carries that
@@ -145,7 +169,7 @@ export function registerAuthorizationSummaryRoutes(app: FastifyInstance): void {
     Body: { role?: unknown };
   }>("/api/admin/authorization-summary/role/:roleId/preview", async (request, reply) => {
     const projectRoot = await resolveProjectRoot();
-    const snapshot = await readAccessSnapshot(projectRoot);
+    const snapshot = await loadSnapshot(projectRoot);
     const committed = snapshot.runtimeConfig;
     if (!committed) {
       const summary = await buildAuthorizationSummary({

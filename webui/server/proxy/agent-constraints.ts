@@ -11,6 +11,7 @@ import {
   type RowGrant,
   type RowPolicyPredicateInput
 } from "./row-policy.js";
+import type { RowPolicyCatalogPhase } from "./row-policy-catalog.js";
 
 /** Spec 100 §6 — exact integers. */
 export const MAX_ROLE_ARMS_PER_SOURCE = 16;
@@ -191,47 +192,85 @@ function roleArmsForGrant(grant: RowGrant): number {
 }
 
 /**
+ * REQ-0172 SC-02 — a limit breach names the breached axis, the FINAL count
+ * (post exact-dedupe / post bind) and the hard limit. Counts only: predicate
+ * values never travel in this detail. The machine `reason` string is unchanged
+ * so every existing contract keyed on `final_rows_limit_exceeded` still holds.
+ */
+export interface FinalRowsLimitFailure {
+  reason: "final_rows_limit_exceeded";
+  axis:
+    | "role_arms_per_source"
+    | "constraint_predicates_per_source"
+    | "predicates_per_dnf_arm"
+    | "dnf_arms_per_source"
+    | "dnf_predicates_total_per_source";
+  count: number;
+  limit: number;
+}
+
+/**
  * Spec 100 §6 — hard limits per sourceKey, counted after field bind / before EffectivePolicy write.
  * Applies with or without Agent `constraints` (absorbed R / C / R∧C).
  */
 export function enforceFinalRowsLimits(
   source: CapabilitySourceRef,
   constraintPreds: ResolvedRowPolicyPredicate[]
-): string | null {
+): FinalRowsLimitFailure | null {
+  const fail = (
+    axis: FinalRowsLimitFailure["axis"],
+    count: number,
+    limit: number
+  ): FinalRowsLimitFailure => ({ reason: "final_rows_limit_exceeded", axis, count, limit });
   const roleArms = roleArmsForGrant(source.rowGrant);
-  if (roleArms > MAX_ROLE_ARMS_PER_SOURCE) return "final_rows_limit_exceeded";
-  if (constraintPreds.length > MAX_CONSTRAINT_PREDICATES_PER_SOURCE) return "final_rows_limit_exceeded";
+  if (roleArms > MAX_ROLE_ARMS_PER_SOURCE) return fail("role_arms_per_source", roleArms, MAX_ROLE_ARMS_PER_SOURCE);
+  if (constraintPreds.length > MAX_CONSTRAINT_PREDICATES_PER_SOURCE) {
+    return fail("constraint_predicates_per_source", constraintPreds.length, MAX_CONSTRAINT_PREDICATES_PER_SOURCE);
+  }
 
   // FinalRows=TRUE — no DNF arm/predicate size checks.
   if (source.rowGrant.kind === "all" && constraintPreds.length === 0) return null;
 
   // Absorbed C: all ∧ Constraints → single arm C.
   if (source.rowGrant.kind === "all") {
-    if (constraintPreds.length > MAX_PREDICATES_PER_DNF_ARM) return "final_rows_limit_exceeded";
-    if (constraintPreds.length > MAX_DNF_PREDICATES_TOTAL_PER_SOURCE) return "final_rows_limit_exceeded";
+    if (constraintPreds.length > MAX_PREDICATES_PER_DNF_ARM) {
+      return fail("predicates_per_dnf_arm", constraintPreds.length, MAX_PREDICATES_PER_DNF_ARM);
+    }
+    if (constraintPreds.length > MAX_DNF_PREDICATES_TOTAL_PER_SOURCE) {
+      return fail("dnf_predicates_total_per_source", constraintPreds.length, MAX_DNF_PREDICATES_TOTAL_PER_SOURCE);
+    }
     return null;
   }
 
   // Absorbed R (C≡TRUE) or R∧C — count pre-prune DNF on Role arms.
   const dnfArms = source.rowGrant.orArms.length;
-  if (dnfArms > MAX_DNF_ARMS_PER_SOURCE) return "final_rows_limit_exceeded";
+  if (dnfArms > MAX_DNF_ARMS_PER_SOURCE) return fail("dnf_arms_per_source", dnfArms, MAX_DNF_ARMS_PER_SOURCE);
   let total = 0;
   for (const arm of source.rowGrant.orArms) {
     const perArm = arm.length + constraintPreds.length;
-    if (perArm > MAX_PREDICATES_PER_DNF_ARM) return "final_rows_limit_exceeded";
+    if (perArm > MAX_PREDICATES_PER_DNF_ARM) {
+      return fail("predicates_per_dnf_arm", perArm, MAX_PREDICATES_PER_DNF_ARM);
+    }
     total += perArm;
   }
-  if (total > MAX_DNF_PREDICATES_TOTAL_PER_SOURCE) return "final_rows_limit_exceeded";
+  if (total > MAX_DNF_PREDICATES_TOTAL_PER_SOURCE) {
+    return fail("dnf_predicates_total_per_source", total, MAX_DNF_PREDICATES_TOTAL_PER_SOURCE);
+  }
   return null;
 }
 
 /**
  * Compile Agent `constraints` (Spec 100 §3–§6).
  * Caller must already have Role Set capabilities (for source-in-capability checks).
+ *
+ * An optional {@link RowPolicyCatalogPhase} pins catalog reads to that phase's
+ * fresh memo (preview / strict save phases only); without it the historical
+ * process-global display cache applies.
  */
 export async function compileAgentConstraints(
   raw: unknown,
-  capabilities: CapabilitySourceRef[]
+  capabilities: CapabilitySourceRef[],
+  catalogPhase?: RowPolicyCatalogPhase
 ): Promise<CompileAgentConstraintsResult> {
   const parsed = parseAgentConstraintsShape(raw);
   if (!parsed.ok) return parsed;
@@ -256,7 +295,7 @@ export async function compileAgentConstraints(
     }
 
     for (const source of matchedKeys.values()) {
-      const catalog = await loadSourceFieldCatalog(source.connectionId, source.sourceName, source.schema);
+      const catalog = await loadSourceFieldCatalog(source.connectionId, source.sourceName, source.schema, catalogPhase);
       const resolved: ResolvedRowPolicyPredicate[] = [];
       for (const pred of binding.predicates) {
         const bound = bindRowPolicyField(pred.field, source.sourceName, catalog);
@@ -288,7 +327,7 @@ export async function compileAgentConstraints(
     );
     if (!source) continue;
     const limitFail = enforceFinalRowsLimits(source, preds);
-    if (limitFail) return { ok: false, reason: limitFail };
+    if (limitFail) return { ok: false, reason: limitFail.reason };
   }
 
   // Role-arm overflow even when this source has no constraints (Spec 100 §6).
@@ -409,21 +448,35 @@ export function synthesizeFinalRows(
 /**
  * Build per-source FinalRows for an Agent (compile-time).
  * Fails closed if any source's DNF prunes to empty.
+ *
+ * `internSourceKey` (REQ-0172 Day-0): an optional phase-scoped interner. When
+ * supplied, the per-source record key is the phase-shared string instance for
+ * that (connection, source) pair instead of a fresh allocation, so preview
+ * phases resolving hundreds of Agents over thousands of sources do not retain
+ * one equivalent string copy per (Agent, source). Key equality is unchanged —
+ * interning is a pure allocation-sharing device with no observable semantic.
  */
 export function compileFinalRowsBySource(
   capabilities: CapabilitySourceRef[],
-  constraintsBySource: Map<string, ResolvedRowPolicyPredicate[]> | undefined
-): { ok: true; finalRowsBySource: Record<string, RowGrant> } | { ok: false; reason: string } {
+  constraintsBySource: Map<string, ResolvedRowPolicyPredicate[]> | undefined,
+  internSourceKey?: (key: string) => string
+):
+  | { ok: true; finalRowsBySource: Record<string, RowGrant> }
+  // REQ-0172 SC-02 — the limit branch carries the exact (post-dedupe) count
+  // and the hard limit so Admin write routes can echo them in `error.detail`.
+  // No predicate values ever ride this detail.
+  | { ok: false; reason: string; detail?: { reason: "final_rows_limit_exceeded"; axis: FinalRowsLimitFailure["axis"]; count: number; limit: number } } {
   const out: Record<string, RowGrant> = {};
   const seen = new Set<string>();
   for (const source of capabilities) {
-    const key = constraintsSourceKey(source.connectionId, source.sourceName);
+    const rawKey = constraintsSourceKey(source.connectionId, source.sourceName);
+    const key = internSourceKey ? internSourceKey(rawKey) : rawKey;
     if (seen.has(key)) continue;
     seen.add(key);
     const preds = constraintsBySource?.get(key) ?? [];
     // Spec 100 §6 — enforce even when Agent has no `constraints` key (absorbed R).
     const limitFail = enforceFinalRowsLimits(source, preds);
-    if (limitFail) return { ok: false, reason: limitFail };
+    if (limitFail) return { ok: false, reason: limitFail.reason, detail: { reason: limitFail.reason, axis: limitFail.axis, count: limitFail.count, limit: limitFail.limit } };
     const synthesized = synthesizeFinalRows(source.rowGrant, preds.length > 0 ? preds : undefined);
     if (!synthesized.ok) return synthesized;
     out[key] = synthesized.finalRows;

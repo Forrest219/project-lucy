@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { formatIdentityCompilerReason, resolveAdmissionSubject, type AdmissionSubject } from "./acl.js";
 import { writeAuthFailureLog, type IngressRefusalReason, type writeLog } from "./audit.js";
-import { identifyRequestDetailed, type Identity } from "./identity.js";
+import { identifyRequestDetailed, type IdentifyBearer, type Identity } from "./identity.js";
 import { extractRequestClientMeta } from "./request-client-meta.js";
 /**
  * T04-1 / Spec §3.3 — the single MCP admission gate.
@@ -75,6 +75,7 @@ export type AdmissionOutcome = AdmittedRequest | { ok: false };
 
 export type AdmissionOptions = {
   skillsPassthroughEnabled: boolean;
+  identifyBearer?: IdentifyBearer;
   readBody: (req: IncomingMessage) => Promise<Buffer>;
   /**
    * Lucy v0.25 / L25-09 S02 / B6 / B22 —— **入口持久化屏障**回调。
@@ -282,7 +283,7 @@ export async function admitMcpRequest(
   }
 
   const sessionId = headerValue(req.headers["mcp-session-id"]);
-  const identify = await identifyRequestDetailed(req.headers.authorization, sessionId);
+  const identify = await (options.identifyBearer ?? identifyRequestDetailed)(req.headers.authorization, sessionId);
   if (!identify.ok) {
     recordAuthFailure(req, identify);
     writeJson(res, 401, rpcError(null, -32001, "Unauthorized"));

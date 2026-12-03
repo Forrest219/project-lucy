@@ -68,6 +68,192 @@ export function manifestTableIsEnabled(
   );
 }
 
+/**
+ * 匹配／规范化访问计数。
+ * REQ-0173 SC-04：1,500→3,000 固定比例夹具的合计访问增长须 ≤ 2.5 倍，
+ * 回归成逐表全扫（O(n²)）时计数会按量级超限。
+ */
+export type EnabledMatchStats = {
+  /** aliasKey 规范化计算次数。 */
+  normalizations: number;
+  /** 键集合探测次数（Set.has 成员判定）。 */
+  indexProbes: number;
+};
+
+export type ScannedTableEnabledProjection = {
+  logicalName: string;
+  physicalName: string;
+  enabledPersisted: boolean;
+  enabledDraft: boolean;
+};
+
+/**
+ * 一个连接的启用状态投影：persisted / draft 各折叠为一次性 aliasKey 键集合，
+ * 逐扫描表只做常数次集合探测，同时把行的逻辑键／物理键并入一个 scannedKeys 集合；
+ * 之后每个 raw 启用名各做一次成员判定得到 `invalidCandidates`。
+ * 行级检查不回取命中桶，重复／大小写互撞的 raw 别名数量不参与行级成本，
+ * 总工作量随行数＋raw 名数线性。命中语义与 `enabledNameMatchesRow` 完全一致：
+ * 逻辑名或物理名任一键相等即命中；`invalidCandidates`（已排序）为未命中
+ * 任何扫描表的原始启用名（raw 原样保留）。
+ */
+export function projectScannedTableEnabled(input: {
+  logicalNames: readonly string[];
+  physicalNames?: Record<string, string>;
+  persisted: readonly string[];
+  draft: readonly string[];
+  caseInsensitive: boolean;
+  stats?: EnabledMatchStats;
+}): { rows: ScannedTableEnabledProjection[]; invalidCandidates: string[] } {
+  const physicalNames = input.physicalNames ?? {};
+  const stats = input.stats;
+  const normalize = (value: string): string => {
+    if (stats) stats.normalizations += 1;
+    return aliasKey(value, input.caseInsensitive);
+  };
+  const keyedNames = (names: readonly string[]): { keys: string[]; set: Set<string> } => {
+    const keys: string[] = [];
+    const set = new Set<string>();
+    for (const name of names) {
+      const key = normalize(name);
+      keys.push(key);
+      set.add(key);
+    }
+    return { keys, set };
+  };
+  const persistedKeys = keyedNames(input.persisted);
+  const draftKeys = keyedNames(input.draft);
+  const probe = (enabledKeys: Set<string>, logicalKey: string, physicalKey: string): boolean => {
+    if (stats) stats.indexProbes += 1;
+    if (enabledKeys.has(logicalKey)) return true;
+    if (physicalKey === logicalKey) return false;
+    if (stats) stats.indexProbes += 1;
+    return enabledKeys.has(physicalKey);
+  };
+  const scannedKeys = new Set<string>();
+  const rows: ScannedTableEnabledProjection[] = input.logicalNames.map((logicalName) => {
+    const physicalName = physicalNames[logicalName] ?? logicalName;
+    const logicalKey = normalize(logicalName);
+    const physicalKey = normalize(physicalName);
+    scannedKeys.add(logicalKey);
+    scannedKeys.add(physicalKey);
+    return {
+      logicalName,
+      physicalName,
+      enabledPersisted: probe(persistedKeys.set, logicalKey, physicalKey),
+      enabledDraft: probe(draftKeys.set, logicalKey, physicalKey)
+    };
+  });
+  const invalidCandidates = new Set<string>();
+  const collectInvalid = (names: readonly string[], keys: readonly string[]) => {
+    for (let i = 0; i < names.length; i += 1) {
+      if (stats) stats.indexProbes += 1;
+      if (!scannedKeys.has(keys[i])) invalidCandidates.add(names[i]);
+    }
+  };
+  collectInvalid(input.persisted, persistedKeys.keys);
+  collectInvalid(input.draft, draftKeys.keys);
+  return { rows, invalidCandidates: Array.from(invalidCandidates).sort() };
+}
+
+export type VisibleTableRowRef = {
+  logicalName: string;
+  qualifiedName: string;
+  invalidEnabled: boolean;
+};
+
+export type VisibleBatchMode = "selectAll" | "invert";
+
+/**
+ * 批量选择／反选的一次性草稿计算。
+ * 与旧逐行实现严格等价：按行序对「有序多重集合」做移除／追加——
+ * 无效启用项按原始串精确移除，其余按逻辑名或物理名的别名键移除；
+ * selectAll 先移除该行的全部匹配再追加 `qualifiedName`；
+ * invert 先判定移除前是否已匹配，未匹配才追加。
+ * 因此保留未选中范围的既有顺序、历史无效项，以及重复别名出现规则。
+ */
+export function applyVisibleRowsBatch(
+  initialNames: readonly string[],
+  rows: readonly VisibleTableRowRef[],
+  caseInsensitive: boolean,
+  mode: VisibleBatchMode,
+  stats?: EnabledMatchStats
+): string[] {
+  // 追加顺序即输出顺序；alive=false 模拟旧实现 filter 的移除。
+  const entries: Array<{ name: string; alive: boolean }> = [];
+  const byAlias = new Map<string, Map<string, number[]>>();
+  const normalize = (value: string): string => {
+    if (stats) stats.normalizations += 1;
+    return aliasKey(value, caseInsensitive);
+  };
+  const push = (name: string) => {
+    const key = normalize(name);
+    const index = entries.length;
+    entries.push({ name, alive: true });
+    let bucket = byAlias.get(key);
+    if (!bucket) {
+      bucket = new Map();
+      byAlias.set(key, bucket);
+    }
+    const list = bucket.get(name);
+    if (list) list.push(index);
+    else bucket.set(name, [index]);
+  };
+  const killIndices = (list: number[]) => {
+    for (const index of list) entries[index].alive = false;
+  };
+  for (const name of initialNames) push(name);
+  const hasRowMatch = (row: VisibleTableRowRef): boolean => {
+    if (row.invalidEnabled) {
+      const key = normalize(row.qualifiedName);
+      if (stats) stats.indexProbes += 1;
+      return (byAlias.get(key)?.get(row.qualifiedName)?.length ?? 0) > 0;
+    }
+    const logicalKey = normalize(row.logicalName);
+    const physicalKey = normalize(row.qualifiedName);
+    if (stats) stats.indexProbes += 1;
+    const logicalBucket = byAlias.get(logicalKey);
+    if (logicalBucket !== undefined && logicalBucket.size > 0) return true;
+    if (physicalKey === logicalKey) return false;
+    if (stats) stats.indexProbes += 1;
+    const physicalBucket = byAlias.get(physicalKey);
+    return physicalBucket !== undefined && physicalBucket.size > 0;
+  };
+  const removeRowMatches = (row: VisibleTableRowRef) => {
+    if (row.invalidEnabled) {
+      const key = normalize(row.qualifiedName);
+      if (stats) stats.indexProbes += 1;
+      const bucket = byAlias.get(key);
+      const list = bucket?.get(row.qualifiedName);
+      if (bucket && list) {
+        killIndices(list);
+        bucket.delete(row.qualifiedName);
+      }
+      return;
+    }
+    const logicalKey = normalize(row.logicalName);
+    const physicalKey = normalize(row.qualifiedName);
+    if (stats) stats.indexProbes += 1;
+    const logicalBucket = byAlias.get(logicalKey);
+    if (logicalBucket) {
+      for (const list of logicalBucket.values()) killIndices(list);
+      byAlias.delete(logicalKey);
+    }
+    if (physicalKey === logicalKey) return;
+    if (stats) stats.indexProbes += 1;
+    const physicalBucket = byAlias.get(physicalKey);
+    if (physicalBucket) {
+      for (const list of physicalBucket.values()) killIndices(list);
+      byAlias.delete(physicalKey);
+    }
+  };
+  for (const row of rows) {
+    const enabled = mode === "invert" ? hasRowMatch(row) : true;
+    removeRowMatches(row);
+    if (mode === "selectAll" || !enabled) push(row.qualifiedName);
+  }
+  return entries.filter((entry) => entry.alive).map((entry) => entry.name);
+}
+
 type AliasHit = { physicalName: string; ambiguous: boolean };
 
 function buildAliasIndex(
