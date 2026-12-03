@@ -1,11 +1,11 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { mkdirSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { normalizeNewTokenExpiry, presetExpiryDateString } from "../admin/token-expiry-policy.js";
-import { acquirePublishCoordinatorLock, releasePublishCoordinatorLock } from "../publish-coordinator.js";
+import { acquirePublishCoordinatorLock, inProcessPublishWaitersForTests, releasePublishCoordinatorLock } from "../publish-coordinator.js";
 import { resetAdminsCache } from "../auth/admins-store.js";
 import { resetSessionSecretCache } from "../auth/session.js";
 import {
@@ -1528,9 +1528,12 @@ defaults:
         payload: { dryRun: false, patch: { enabled: false } }
       });
       // 排队期间 owner_1 被降级为 operator（会话本身仍有效），复审 2 要求提交窗口重判。
+      await vi.waitFor(() => expect(inProcessPublishWaitersForTests()).toBe(1));
       const adminsPath = path.join(projectRoot, "webui", "config", "admins.yaml");
       const adminsYaml = await readFile(adminsPath, "utf8");
-      await writeFile(adminsPath, adminsYaml.replace("role: owner", "role: operator"), "utf8");
+      const stagedAdminsPath = `${adminsPath}.demoted`;
+      await writeFile(stagedAdminsPath, adminsYaml.replace("role: owner", "role: operator"), "utf8");
+      await rename(stagedAdminsPath, adminsPath);
       resetAdminsCache();
       await releasePublishCoordinatorLock(projectRoot, holder);
       released = true;
