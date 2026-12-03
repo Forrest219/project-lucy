@@ -1,0 +1,839 @@
+/**
+ * REQ-0171 T09 / Spec §2 / REQ-0161 §5.2 — cross-object prepared row kernel.
+ *
+ * Scope guard for THIS slice: turn ONE validated Role / Agent / Token mutation
+ * batch into ONE sealed `PreparedWalChange` (see `wal-revision-commit.ts`), the
+ * existing sole-writer commit port consumes. Nothing else:
+ *
+ *   - NO operation claiming (`wal-operation-claims.ts`), NO narrowing guards,
+ *     NO runtime acks, NO route / endpoint / `AccessStore` wiring, NO admins
+ *     authority, NO DDL changes (the physical schema is `wal-schema.ts`).
+ *   - The resulting-doc digest (`accessConfigDigest`) is CALLER-SEALED: the
+ *     writer pipeline computes it over the resulting WAL document (see
+ *     `wal-document.ts`) before preparing. This kernel never recomputes the
+ *     whole document.
+ *   - Owner qualification is CALLER-SEALED: `actorIsOwner` is proven outside
+ *     from the admins authority (route-side `requireOwnerForOps` semantics)
+ *     and is only RE-CHECKED here against the sealed, byte-compared snapshot.
+ *
+ * Boundary rules (Spec §4 事务外编译、事务内短提交):
+ *   - OUTSIDE `BEGIN IMMEDIATE`: identifier / shape validation, full row
+ *     reads and full-row comparisons, affected-subject enumeration, the W-A
+ *     (control-plane write authorization) evaluation, all prepared values.
+ *   - INSIDE the commit transaction (via `checkRows`): bounded PK lookups
+ *     and one tail scan, exact durable byte compares of every consumed row,
+ *     object-version CAS, the REQ-0161 §5.2 joint invariants on CURRENT
+ *     `tokens` / `revoked_tokens`. No compilation, no filesystem, no network.
+ *   - `applyPreparedRows` only writes the prepared parameterized rows.
+ *
+ * W-A reuse contract (NO alternate matching rule): "usable write
+ * authorization" is decided ONLY by the shared REQ-0161 §4/§5.1 predicate
+ * `hasWaveAWriteGrant` (`ops/ops-grants.ts`) — exactly the two named
+ * connection-scoped write tools `lucy_ops_connection_tables` and
+ * `lucy_ops_source_import` — evaluated through the existing exact
+ * non-delegation logic (`collectOpsGrants` / `matchOpsGrantForTarget`).
+ * Legacy `user.allow` direct grants never produce ops authorization
+ * (Spec §3.2.2 规则 3). This kernel cannot read the project connection list
+ * from the access store, so it evaluates with `connectionIds = null`: the
+ * union of grant-DECLARED connections (dormant ones included) is the
+ * candidate set, `*` carries no wildcard semantics (literal name only),
+ * rule 2 (one grant fully covers tool + asset kinds + connection, no
+ * cross-grant stitching) and the `read_only` write denial are inherited
+ * verbatim. No OTHER registry write tool (e.g. the concept write tools)
+ * counts as W-A here, so the ordinary Token path of unrelated tools is
+ * never narrowed.
+ *
+ * Owner-gate widths (REQ-0161 §5.1, aligned with the legacy admin gate):
+ *   - Token issue / renew / revoke on a W-A Agent (pre OR post) — W-A only.
+ *   - Agent enable / disable / delete on a W-A Agent (pre OR post) — W-A
+ *     only for the lifecycle flip; delete is also a binding change (below).
+ *   - Agent BINDING changes (create / role-set change) whose pre OR post
+ *     role set TOUCHES the control plane — ANY non-empty `allow.ops`, the
+ *     `rolesTouchControlPlane` parity — broader than W-A.
+ *   - Role writes whose pre OR post spec CARRIES a non-empty `allow.ops`
+ *     (the `roleCarriesOpsGrant` parity), independent of the enabled flag —
+ *     broader than W-A.
+ *
+ * Joint invariants enforced here (REQ-0161 §5.2 / REQ-0171 §2):
+ *   1. FIRST W-A GRANT — for every affected Agent whose evaluated W-A flips
+ *      false → true (whole role set; multi-Agent sharing a role are checked
+ *      ONE BY ONE), every historical issued Token row of that Agent — expired
+ *      AND non-expired, of enabled AND disabled Agents — must ALREADY be
+ *      durably present in `revoked_tokens` in pre-change durable state.
+ *      Revocations inside the same change do NOT satisfy this: revokes commit
+ *      first, the grant separately (先完成吊销，再单独授予). A live ordinary
+ *      Token therefore blocks the subsequent W-A grant until it is durably
+ *      revoked (`JOINT_COMMIT_REJECTED`).
+ *   2. OWNER GATES — Token issue / renew / revoke targeting an Agent with
+ *      W-A (pre OR post state) requires the sealed owner qualification, as
+ *      do Agent enable / disable / delete on a W-A Agent. Retained broader
+ *      than W-A, aligned with the existing admin gate: Agent BINDING
+ *      changes whose pre OR post role set touches the control plane (any
+ *      non-empty `allow.ops`), and Role writes whose pre OR post spec
+ *      carries `allow.ops`. After a W-A grant commits, a concurrently
+ *      prepared non-owner Token change re-hits the gates inside the commit
+ *      transaction (`FORBIDDEN`, mapped by routes to `403 OWNER_REQUIRED`).
+ *
+ * All-or-nothing: any violated invariant or CAS rejects the WHOLE change;
+ * `commitPreparedWalRevision` rolls back every prepared row, the revision row
+ * and the receipt together.
+ *
+ * Secrecy contract: this module never logs and never sees plaintext Tokens
+ * (hashes only); refusal details carry field NAMES and row indexes only.
+ */
+
+import { stableJson } from "../config-digest.js";
+import { hasWaveAWriteGrant } from "../ops/ops-grants.js";
+import type { PolicyDependencies } from "./policy-revisions.js";
+import type { PreparedWalChange, WalCommitBaseline } from "./wal-revision-commit.js";
+import type { WalConnection } from "./wal-schema.js";
+
+const MAX_IDENTIFIER_LENGTH = 256;
+const MAX_REASON_LENGTH = 1_024;
+const MAX_METADATA_BYTES = 2_048;
+const TOKEN_HASH_RE = /^sha256:[0-9a-f]{64}$/;
+
+/** Display-only Token metadata fields (mirrors the migration import allowlist). */
+const TOKEN_METADATA_FIELDS = new Set([
+  "label", "token_hint", "device_name", "actor_id", "actor_kind", "eval_mark", "last_used", "ordinal"
+]);
+
+export type WalJointRowsRefusalReason =
+  | "open_transaction"
+  | "invalid_input"
+  | "dependencies_changed"
+  | "object_version_changed"
+  | "unresolved_reference"
+  | "forbidden"
+  | "joint_commit_rejected";
+
+export type WalRoleChange =
+  | {
+      readonly op: "upsert";
+      readonly roleId: string;
+      /** `null` = the role must NOT exist yet (insert); otherwise exact current `object_version`. */
+      readonly expectVersion: number | null;
+      readonly enabled: boolean;
+      readonly spec: Record<string, unknown>;
+    }
+  | { readonly op: "delete"; readonly roleId: string; readonly expectVersion: number };
+
+export type WalAgentChange =
+  | {
+      readonly op: "upsert";
+      readonly agentId: string;
+      /** `null` = the Agent must NOT exist yet (insert); otherwise exact current `object_version`. */
+      readonly expectVersion: number | null;
+      readonly enabled: boolean;
+      readonly bindings: Record<string, unknown>;
+    }
+  | { readonly op: "delete"; readonly agentId: string; readonly expectVersion: number };
+
+/** Preview binding for an EXISTING Token row; the kernel seals and recompares the full stored row. */
+export interface WalTokenExpectation {
+  readonly agentId: string;
+  readonly issuedAt: string;
+  readonly expiresAt: string | null;
+}
+
+export type WalTokenChange =
+  | {
+      readonly op: "issue";
+      readonly tokenHash: string;
+      readonly agentId: string;
+      readonly issuedAt: string;
+      readonly expiresAt: string | null;
+      readonly metadata?: Record<string, unknown>;
+    }
+  | {
+      readonly op: "renew";
+      readonly tokenHash: string;
+      readonly expect: WalTokenExpectation;
+      /** Defaults to keeping the stored issuance time. */
+      readonly issuedAt?: string;
+      readonly expiresAt: string | null;
+      /** When provided, REPLACES the stored display metadata (canonicalized). */
+      readonly metadata?: Record<string, unknown>;
+    }
+  | {
+      readonly op: "revoke";
+      readonly tokenHash: string;
+      readonly expect: WalTokenExpectation;
+      readonly reason?: string;
+    };
+
+export interface WalJointRowsInput {
+  readonly operationId: string;
+  readonly actor: string;
+  /** Sealed owner qualification, proven by the caller OUTSIDE this kernel. */
+  readonly actorIsOwner: boolean;
+  readonly requestDigest: string;
+  /** Digest of the RESULTING full access document (caller-computed). */
+  readonly accessConfigDigest: string;
+  readonly expected: WalCommitBaseline;
+  readonly deps: PolicyDependencies;
+  readonly roles?: readonly WalRoleChange[];
+  readonly agents?: readonly WalAgentChange[];
+  readonly tokens?: readonly WalTokenChange[];
+}
+
+export type WalJointRowsOutcome =
+  | {
+      readonly status: "prepared";
+      readonly change: PreparedWalChange;
+      /** Every Agent whose authorization view this change can move (bound to a changed Role, mutated, Token-targeted). */
+      readonly affectedAgentIds: readonly string[];
+      /** Agents whose W-A flips false → true under this change. */
+      readonly writeGrantAgentIds: readonly string[];
+      readonly changedRoleIds: readonly string[];
+      readonly changedAgentIds: readonly string[];
+    }
+  | { readonly status: "refused"; readonly reason: WalJointRowsRefusalReason; readonly detail: string };
+
+/** Legacy `roleCarriesOpsGrant` parity: a non-empty `allow.ops` array, independent of enablement. */
+function specCarriesOpsGrants(spec: Record<string, unknown>): boolean {
+  const ops = (spec as { allow?: { ops?: unknown } }).allow?.ops;
+  return Array.isArray(ops) && ops.length > 0;
+}
+
+
+
+type RoleRow = { role_id: string; enabled: 0 | 1; object_version: number; spec: string };
+type AgentRow = { agent_id: string; enabled: 0 | 1; object_version: number; bindings: string };
+type TokenRow = {
+  token_hash: string; agent_id: string; issued_at: string; expires_at: string | null;
+  issued_rev: number; metadata: string;
+};
+
+type Refusal = { status: "refused"; reason: WalJointRowsRefusalReason; detail: string };
+const refuse = (reason: WalJointRowsRefusalReason, detail: string): Refusal => ({ status: "refused", reason, detail });
+
+class PreparedRefusal extends Error {
+  constructor(readonly refusal: Refusal) {
+    super(refusal.detail);
+    this.name = "PreparedRefusal";
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function requireIdentifier(field: string, value: unknown): asserts value is string {
+  if (typeof value !== "string" || value.length === 0 || value.length > MAX_IDENTIFIER_LENGTH) {
+    throw new PreparedRefusal(refuse("invalid_input", `${field} must be a non-empty string of at most ${MAX_IDENTIFIER_LENGTH} characters`));
+  }
+}
+
+function requireRevision(field: string, value: unknown): asserts value is number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
+    throw new PreparedRefusal(refuse("invalid_input", `${field} must be a non-negative safe integer`));
+  }
+}
+
+function requireVersion(field: string, value: unknown, nullable: boolean): asserts value is number | null {
+  if (nullable && value === null) return;
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1) {
+    throw new PreparedRefusal(refuse("invalid_input", `${field} must be ${nullable ? "null or " : ""}an object_version (integer >= 1)`));
+  }
+}
+
+function requireIsoTimestamp(field: string, value: unknown): asserts value is string {
+  if (typeof value !== "string" || value.length === 0 || !Number.isFinite(Date.parse(value))) {
+    throw new PreparedRefusal(refuse("invalid_input", `${field} must be a parseable ISO-8601 timestamp`));
+  }
+}
+
+function requireNullableIsoTimestamp(field: string, value: unknown): asserts value is string | null {
+  if (value === null) return;
+  requireIsoTimestamp(field, value);
+}
+
+function requireCanonicalRecord(field: string, value: unknown): string {
+  if (!isRecord(value)) {
+    throw new PreparedRefusal(refuse("invalid_input", `${field} must be a JSON object`));
+  }
+  let canonical: string;
+  try {
+    canonical = stableJson(value);
+  } catch {
+    throw new PreparedRefusal(refuse("invalid_input", `${field} must be JSON-serializable`));
+  }
+  return canonical;
+}
+
+function requireTokenMetadata(field: string, value: unknown): string {
+  const canonical = requireCanonicalRecord(field, value);
+  const record = value as Record<string, unknown>;
+  for (const key of Object.keys(record)) {
+    if (!TOKEN_METADATA_FIELDS.has(key)) {
+      throw new PreparedRefusal(refuse("invalid_input", `${field}.${key} is not a permitted display field`));
+    }
+  }
+  if (canonical.length > MAX_METADATA_BYTES) {
+    throw new PreparedRefusal(refuse("invalid_input", `${field} exceeds ${MAX_METADATA_BYTES} canonical bytes`));
+  }
+  return canonical;
+}
+
+function requireTokenHash(field: string, value: unknown): asserts value is string {
+  if (typeof value !== "string" || !TOKEN_HASH_RE.test(value)) {
+    throw new PreparedRefusal(refuse("invalid_input", `${field} must be a sha256 Token hash`));
+  }
+}
+
+function requireBindingsRoleIds(field: string, bindings: Record<string, unknown>): void {
+  for (const key of Object.keys(bindings)) {
+    if (key.toLowerCase() === "tokens") {
+      throw new PreparedRefusal(refuse("invalid_input", `${field} must never carry credentials (tokens)`));
+    }
+  }
+  const single = bindings.role;
+  if (single !== undefined && (typeof single !== "string" || single.length > MAX_IDENTIFIER_LENGTH)) {
+    throw new PreparedRefusal(refuse("invalid_input", `${field}.role must be a Role id string`));
+  }
+  const multi = bindings.roles;
+  if (multi !== undefined) {
+    if (!Array.isArray(multi) || multi.some((id) => typeof id !== "string" || id.length > MAX_IDENTIFIER_LENGTH)) {
+      throw new PreparedRefusal(refuse("invalid_input", `${field}.roles must be a list of Role id strings`));
+    }
+  }
+}
+
+/** Role ids an Agent row binds (legacy singular `role` + multi `roles`), exact same read inside and outside. */
+function agentRoleIds(bindings: Record<string, unknown>): string[] {
+  const out: string[] = [];
+  const single = bindings.role;
+  if (typeof single === "string" && single.length > 0) out.push(single);
+  const multi = bindings.roles;
+  if (Array.isArray(multi)) {
+    for (const id of multi) if (typeof id === "string" && id.length > 0 && !out.includes(id)) out.push(id);
+  }
+  return out;
+}
+
+type RoleView = ReadonlyMap<string, { enabled: boolean; spec: Record<string, unknown> }>;
+
+function parseRecord(json: string): Record<string, unknown> {
+  const parsed: unknown = JSON.parse(json);
+  if (!isRecord(parsed)) throw new Error("stored_access_row_unverified");
+  return parsed;
+}
+
+function agentHasWriteAuthorization(
+  agent: { enabled: boolean; bindings: Record<string, unknown> } | undefined,
+  roles: RoleView
+): boolean {
+  if (!agent) return false;
+  const roleIds = agentRoleIds(agent.bindings);
+  if (roleIds.length === 0) return false;
+  const view: Record<string, { allow?: { ops?: unknown } } | undefined> = {};
+  for (const roleId of roleIds) {
+    const row = roles.get(roleId);
+    if (!row || !row.enabled) continue;
+    const allow = (row.spec as { allow?: { ops?: unknown } }).allow;
+    view[roleId] = allow ? { allow: { ops: allow.ops } } : { allow: undefined };
+  }
+  return hasWaveAWriteGrant({ roles: view }, roleIds, null);
+}
+
+/** Legacy `rolesTouchControlPlane` parity: any bound role carries a non-empty `allow.ops`. */
+function bindingsTouchControlPlane(bindings: Record<string, unknown>, roles: RoleView): boolean {
+  for (const roleId of agentRoleIds(bindings)) {
+    const row = roles.get(roleId);
+    if (row && specCarriesOpsGrants(row.spec)) return true;
+  }
+  return false;
+}
+
+interface SealedRoleRow { roleId: string; enabled: 0 | 1; objectVersion: number; spec: string }
+interface SealedAgentRow { agentId: string; enabled: 0 | 1; objectVersion: number; bindings: string }
+interface SealedTokenRow { tokenHash: string; agentId: string; issuedAt: string; expiresAt: string | null; metadata: string }
+
+interface PreparedRoleRow {
+  change: WalRoleChange;
+  canonicalSpec?: string;
+  prior?: SealedRoleRow;
+  carriesOpsBefore: boolean;
+  carriesOpsAfter: boolean;
+}
+
+interface PreparedAgentRow {
+  change: WalAgentChange;
+  canonicalBindings?: string;
+  prior?: SealedAgentRow;
+  /** Create, or the bound role-set changed (excluding a plain enable flip). */
+  bindingsChanged: boolean;
+}
+
+interface PreparedTokenRow {
+  change: WalTokenChange;
+  prior?: SealedTokenRow;
+  nextIssuedAt?: string;
+  nextExpiresAt?: string | null;
+  nextMetadata?: string;
+}
+
+export function prepareWalJointRows(connection: WalConnection, input: WalJointRowsInput): WalJointRowsOutcome {
+  if (connection.role !== "control-writer") throw new Error("access_writer_connection_required");
+  const db = connection.db;
+  try {
+    if (db.inTransaction) return refuse("open_transaction", "prepare must run outside any open transaction");
+    return db.transaction((): WalJointRowsOutcome => prepareInsideSnapshot(connection, input))();
+  } catch (error) {
+    if (error instanceof PreparedRefusal) return error.refusal;
+    throw error;
+  }
+}
+
+function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInput): WalJointRowsOutcome {
+  const db = connection.db;
+  if (!isRecord(input)) throw new PreparedRefusal(refuse("invalid_input", "input must be an object"));
+  requireIdentifier("operationId", input.operationId);
+  requireIdentifier("actor", input.actor);
+  requireIdentifier("requestDigest", input.requestDigest);
+  requireIdentifier("accessConfigDigest", input.accessConfigDigest);
+  if (typeof input.actorIsOwner !== "boolean") {
+    throw new PreparedRefusal(refuse("invalid_input", "actorIsOwner must be a sealed boolean"));
+  }
+  for (const field of ["policyRev", "accessCommitRev", "catalogRev", "templateRev"] as const) {
+    requireRevision(`expected.${field}`, input.expected?.[field]);
+  }
+  requireRevision("deps.catalogRev", input.deps?.catalogRev);
+  requireRevision("deps.rowPolicyTemplateRev", input.deps?.rowPolicyTemplateRev);
+  requireIdentifier("deps.sourceMapVersion", input.deps?.sourceMapVersion);
+  requireIdentifier("deps.enabledTablesDigest", input.deps?.enabledTablesDigest);
+
+  const authority = db.prepare(`SELECT policy_rev AS policyRev, access_commit_rev AS accessCommitRev,
+    catalog_rev AS catalogRev, row_policy_template_rev AS templateRev FROM authority_metadata WHERE singleton = 1`)
+    .get() as WalCommitBaseline | undefined;
+  if (!authority) throw new PreparedRefusal(refuse("dependencies_changed", "authority_metadata singleton is missing"));
+  if (authority.policyRev !== input.expected.policyRev || authority.accessCommitRev !== input.expected.accessCommitRev ||
+      authority.catalogRev !== input.expected.catalogRev || authority.templateRev !== input.expected.templateRev) {
+    throw new PreparedRefusal(refuse("dependencies_changed", "authority revisions moved past the sealed baseline"));
+  }
+
+  const roleChanges = [...(input.roles ?? [])];
+  const agentChanges = [...(input.agents ?? [])];
+  const tokenChanges = [...(input.tokens ?? [])];
+  if (roleChanges.length + agentChanges.length + tokenChanges.length === 0) {
+    throw new PreparedRefusal(refuse("invalid_input", "at least one role, agent or token change is required"));
+  }
+  const seenRoles = new Set<string>();
+  const seenAgents = new Set<string>();
+  const seenTokens = new Set<string>();
+
+  const currentRoles = new Map<string, RoleRow>();
+  const currentAgents = new Map<string, AgentRow>();
+  for (const row of db.prepare("SELECT role_id, enabled, object_version, spec FROM roles").all() as RoleRow[]) {
+    currentRoles.set(row.role_id, row);
+  }
+  for (const row of db.prepare("SELECT agent_id, enabled, object_version, bindings FROM agents").all() as AgentRow[]) {
+    currentAgents.set(row.agent_id, row);
+  }
+  const selectToken = db.prepare(`SELECT token_hash, agent_id, issued_at, expires_at, issued_rev, metadata
+    FROM tokens WHERE token_hash = ?`);
+  const selectAgentTokens = db.prepare(`SELECT token_hash, agent_id, issued_at, expires_at, issued_rev, metadata
+    FROM tokens WHERE agent_id = ?`);
+  const selectRevoked = db.prepare("SELECT 1 FROM revoked_tokens WHERE token_hash = ?");
+
+  // ── 1. Validate every change and seal the exact consumed rows (full-row compare happens HERE, outside).
+  const preparedRoles: PreparedRoleRow[] = [];
+  for (const change of roleChanges) {
+    requireIdentifier("roles[].roleId", change?.roleId);
+    if (seenRoles.has(change.roleId)) throw new PreparedRefusal(refuse("invalid_input", "roles[] duplicates roleId"));
+    seenRoles.add(change.roleId);
+    const priorRow = currentRoles.get(change.roleId);
+    const prior = priorRow && {
+      roleId: priorRow.role_id, enabled: priorRow.enabled, objectVersion: priorRow.object_version, spec: priorRow.spec
+    };
+    if (change.op === "upsert") {
+      requireVersion("roles[].expectVersion", change.expectVersion, true);
+      if (typeof change.enabled !== "boolean") throw new PreparedRefusal(refuse("invalid_input", "roles[].enabled must be boolean"));
+      const canonicalSpec = requireCanonicalRecord("roles[].spec", change.spec);
+      if (change.expectVersion === null ? prior !== undefined : prior?.objectVersion !== change.expectVersion) {
+        throw new PreparedRefusal(refuse("object_version_changed", `role object_version mismatch (expected sealed null/or explicit version)`));
+      }
+      preparedRoles.push({
+        change, canonicalSpec, ...(prior ? { prior } : {}),
+        carriesOpsBefore: prior ? specCarriesOpsGrants(parseRecord(prior.spec)) : false,
+        carriesOpsAfter: specCarriesOpsGrants(change.spec)
+      });
+    } else if (change.op === "delete") {
+      requireVersion("roles[].expectVersion", change.expectVersion, false);
+      if (prior?.objectVersion !== change.expectVersion) {
+        throw new PreparedRefusal(refuse("object_version_changed", "role object_version mismatch"));
+      }
+      preparedRoles.push({ change, prior, carriesOpsBefore: specCarriesOpsGrants(parseRecord(prior.spec)), carriesOpsAfter: false });
+    } else {
+      throw new PreparedRefusal(refuse("invalid_input", "roles[].op must be upsert or delete"));
+    }
+  }
+
+  const preparedAgents: PreparedAgentRow[] = [];
+  for (const change of agentChanges) {
+    requireIdentifier("agents[].agentId", change?.agentId);
+    if (seenAgents.has(change.agentId)) throw new PreparedRefusal(refuse("invalid_input", "agents[] duplicates agentId"));
+    seenAgents.add(change.agentId);
+    const priorRow = currentAgents.get(change.agentId);
+    const prior = priorRow && {
+      agentId: priorRow.agent_id, enabled: priorRow.enabled, objectVersion: priorRow.object_version, bindings: priorRow.bindings
+    };
+    if (change.op === "upsert") {
+      requireVersion("agents[].expectVersion", change.expectVersion, true);
+      if (typeof change.enabled !== "boolean") throw new PreparedRefusal(refuse("invalid_input", "agents[].enabled must be boolean"));
+      requireBindingsRoleIds("agents[].bindings", change.bindings);
+      const canonicalBindings = requireCanonicalRecord("agents[].bindings", change.bindings);
+      if (change.expectVersion === null ? prior !== undefined : prior?.objectVersion !== change.expectVersion) {
+        throw new PreparedRefusal(refuse("object_version_changed", "agent object_version mismatch"));
+      }
+      const bindingsChanged = !prior ||
+        JSON.stringify(agentRoleIds(parseRecord(prior.bindings))) !== JSON.stringify(agentRoleIds(change.bindings));
+      preparedAgents.push({ change, canonicalBindings, ...(prior ? { prior } : {}), bindingsChanged });
+    } else if (change.op === "delete") {
+      requireVersion("agents[].expectVersion", change.expectVersion, false);
+      if (prior?.objectVersion !== change.expectVersion) {
+        throw new PreparedRefusal(refuse("object_version_changed", "agent object_version mismatch"));
+      }
+      preparedAgents.push({ change, prior, bindingsChanged: true });
+    } else {
+      throw new PreparedRefusal(refuse("invalid_input", "agents[].op must be upsert or delete"));
+    }
+  }
+
+  const preparedTokens: PreparedTokenRow[] = [];
+  for (const change of tokenChanges) {
+    requireTokenHash("tokens[].tokenHash", change?.tokenHash);
+    if (seenTokens.has(change.tokenHash)) throw new PreparedRefusal(refuse("invalid_input", "tokens[] duplicates tokenHash"));
+    seenTokens.add(change.tokenHash);
+    const priorRow = selectToken.get(change.tokenHash) as TokenRow | undefined;
+    const prior = priorRow && {
+      tokenHash: priorRow.token_hash, agentId: priorRow.agent_id, issuedAt: priorRow.issued_at,
+      expiresAt: priorRow.expires_at, metadata: priorRow.metadata
+    };
+    if (change.op === "issue") {
+      requireIdentifier("tokens[].agentId", change.agentId);
+      requireIsoTimestamp("tokens[].issuedAt", change.issuedAt);
+      requireNullableIsoTimestamp("tokens[].expiresAt", change.expiresAt);
+      const metadata = requireTokenMetadata("tokens[].metadata", change.metadata ?? {});
+      if (prior !== undefined || selectRevoked.get(change.tokenHash) !== undefined) {
+        throw new PreparedRefusal(refuse("object_version_changed", "token hash is already occupied (active or durably revoked)"));
+      }
+      preparedTokens.push({ change, nextIssuedAt: change.issuedAt, nextExpiresAt: change.expiresAt, nextMetadata: metadata });
+    } else {
+      requireIdentifier("tokens[].expect.agentId", change.expect?.agentId);
+      requireIsoTimestamp("tokens[].expect.issuedAt", change.expect?.issuedAt);
+      requireNullableIsoTimestamp("tokens[].expect.expiresAt", change.expect?.expiresAt);
+      const matchesPrior = prior !== undefined && prior.agentId === change.expect.agentId &&
+        prior.issuedAt === change.expect.issuedAt && prior.expiresAt === change.expect.expiresAt;
+      if (!matchesPrior) throw new PreparedRefusal(refuse("object_version_changed", "token row moved past the previewed identity"));
+      if (change.op === "renew") {
+        if (change.issuedAt !== undefined) requireIsoTimestamp("tokens[].issuedAt", change.issuedAt);
+        requireNullableIsoTimestamp("tokens[].expiresAt", change.expiresAt);
+        const metadata = change.metadata === undefined ? prior.metadata : requireTokenMetadata("tokens[].metadata", change.metadata);
+        preparedTokens.push({ change, prior, nextIssuedAt: change.issuedAt ?? prior.issuedAt, nextExpiresAt: change.expiresAt, nextMetadata: metadata });
+      } else {
+        if (change.reason !== undefined && (typeof change.reason !== "string" || change.reason.length > MAX_REASON_LENGTH)) {
+          throw new PreparedRefusal(refuse("invalid_input", `tokens[].reason must be a string of at most ${MAX_REASON_LENGTH} characters`));
+        }
+        preparedTokens.push({ change, prior });
+      }
+    }
+  }
+
+  // ── 2. Cross-reference integrity over the post-state object sets.
+  const postRoles = new Set(currentRoles.keys());
+  for (const row of preparedRoles) {
+    if (row.change.op === "delete") postRoles.delete(row.change.roleId);
+    else postRoles.add(row.change.roleId);
+  }
+  const postAgents = new Set(currentAgents.keys());
+  for (const row of preparedAgents) {
+    if (row.change.op === "delete") postAgents.delete(row.change.agentId);
+    else postAgents.add(row.change.agentId);
+  }
+  for (const row of preparedAgents) {
+    if (row.change.op !== "upsert") continue;
+    for (const roleId of agentRoleIds(row.change.bindings)) {
+      if (!postRoles.has(roleId)) throw new PreparedRefusal(refuse("unresolved_reference", "agent bindings reference an absent role"));
+    }
+  }
+  for (const row of preparedRoles) {
+    if (row.change.op !== "delete") continue;
+    for (const agent of currentAgents.values()) {
+      if (postAgents.has(agent.agent_id) && agentRoleIds(parseRecord(agent.bindings)).includes(row.change.roleId) &&
+          !preparedAgents.some((candidate) => candidate.change.agentId === agent.agent_id)) {
+        throw new PreparedRefusal(refuse("unresolved_reference", "role is still bound by an agent"));
+      }
+    }
+    for (const candidate of preparedAgents) {
+      if (candidate.change.op === "upsert" && agentRoleIds(candidate.change.bindings).includes(row.change.roleId)) {
+        throw new PreparedRefusal(refuse("unresolved_reference", "role is still bound by an agent"));
+      }
+    }
+  }
+  for (const row of preparedTokens) {
+    if (row.change.op === "issue" && !postAgents.has(row.change.agentId)) {
+      throw new PreparedRefusal(refuse("unresolved_reference", "token issue targets an absent agent"));
+    }
+  }
+  // Agent deletion must be coupled with a durable revoke of EVERY remaining active Token.
+  for (const row of preparedAgents) {
+    if (row.change.op !== "delete") continue;
+    for (const token of selectAgentTokens.all(row.change.agentId) as TokenRow[]) {
+      const covered = preparedTokens.some((candidate) => candidate.change.op === "revoke" && candidate.change.tokenHash === token.token_hash);
+      if (!covered) throw new PreparedRefusal(refuse("unresolved_reference", "agent delete requires a durable revoke of every active token"));
+    }
+  }
+
+  // ── 3. Affected-subject enumeration and the W-A evaluation (pure evaluation, outside the write lock).
+  const changedRoleIds = preparedRoles.map((row) => row.change.roleId);
+  const changedRoleSet = new Set(changedRoleIds);
+  const agentOverlay = new Map<string, { enabled: boolean; bindings: Record<string, unknown> } | undefined>();
+  for (const row of preparedAgents) {
+    agentOverlay.set(row.change.agentId, row.change.op === "upsert" ? { enabled: row.change.enabled, bindings: row.change.bindings } : undefined);
+  }
+  const affectedAgentIds = [...new Set([
+    ...[...currentAgents.values()]
+      .filter((agent) => agentRoleIds(parseRecord(agent.bindings)).some((id) => changedRoleSet.has(id)))
+      .map((agent) => agent.agent_id),
+    ...preparedAgents.map((row) => row.change.agentId),
+    ...preparedAgents
+      .filter((row) => row.change.op === "upsert" && agentRoleIds(row.change.bindings).some((id) => changedRoleSet.has(id)))
+      .map((row) => row.change.agentId),
+    ...preparedTokens.map((row) => (row.change.op === "issue" ? row.change.agentId : row.prior!.agentId))
+  ])].sort();
+
+  const roleOverlay = new Map<string, { enabled: boolean; spec: Record<string, unknown> } | undefined>();
+  for (const row of preparedRoles) {
+    roleOverlay.set(row.change.roleId, row.change.op === "upsert" ? { enabled: row.change.enabled, spec: row.change.spec } : undefined);
+  }
+  const rolesBefore: RoleView = new Map([...currentRoles.entries()]
+    .map(([id, row]) => [id, { enabled: row.enabled === 1, spec: parseRecord(row.spec) }]));
+  const rolesAfter: Map<string, { enabled: boolean; spec: Record<string, unknown> }> = new Map(rolesBefore);
+  for (const [roleId, overlay] of roleOverlay) {
+    if (overlay) rolesAfter.set(roleId, overlay);
+    else rolesAfter.delete(roleId);
+  }
+
+  const writeGrantAgentIds: string[] = [];
+  const waByAgent = new Map<string, { before: boolean; after: boolean }>();
+  for (const agentId of affectedAgentIds) {
+    const current = currentAgents.get(agentId);
+    const before = agentHasWriteAuthorization(
+      current && { enabled: current.enabled === 1, bindings: parseRecord(current.bindings) }, rolesBefore);
+    const after = !agentOverlay.has(agentId)
+      ? agentHasWriteAuthorization(current && { enabled: current.enabled === 1, bindings: parseRecord(current.bindings) }, rolesAfter)
+      : agentHasWriteAuthorization(agentOverlay.get(agentId), rolesAfter);
+    waByAgent.set(agentId, { before, after });
+    if (!before && after) writeGrantAgentIds.push(agentId);
+  }
+
+  // ── 4a. First-W-A-grant rule on the sealed snapshot (fail fast; re-verified inside the commit).
+  const selectAgentTokenHashes = db.prepare("SELECT token_hash FROM tokens WHERE agent_id = ?");
+  const transitioningTokenHashes = new Map<string, string[]>();
+  for (const agentId of writeGrantAgentIds) {
+    const hashes = (selectAgentTokenHashes.all(agentId) as { token_hash: string }[]).map((row) => row.token_hash);
+    transitioningTokenHashes.set(agentId, hashes);
+    const unrevoked = hashes.filter((hash) => selectRevoked.get(hash) === undefined);
+    if (unrevoked.length > 0) {
+      throw new PreparedRefusal(refuse("joint_commit_rejected",
+        "first write-authorization grant requires every historical token of every affected agent to be durably revoked"));
+    }
+  }
+
+  // ── 4b. Owner gates on the sealed snapshot (fail fast; re-verified inside the commit).
+  //        Token gates and Agent enable/disable are W-A-only (the two named SC write
+  //        tools, shared predicate); Agent BINDING changes and Role writes keep the
+  //        legacy broader requirement (any non-empty `allow.ops`).
+  const ownerViolations: string[] = [];
+  for (const row of preparedTokens) {
+    const agentId = row.change.op === "issue" ? row.change.agentId : row.prior!.agentId;
+    const wa = waByAgent.get(agentId);
+    if (wa?.before || wa?.after) ownerViolations.push("token mutation on a write-authorized agent");
+  }
+  for (const row of preparedAgents) {
+    const wa = waByAgent.get(row.change.agentId);
+    if (row.change.op === "delete") {
+      if (bindingsTouchControlPlane(parseRecord(row.prior!.bindings), rolesBefore) || wa?.before) {
+        ownerViolations.push("agent delete affecting control-plane reach");
+      }
+      continue;
+    }
+    if (row.bindingsChanged) {
+      const touchBefore = row.prior ? bindingsTouchControlPlane(parseRecord(row.prior.bindings), rolesBefore) : false;
+      const touchAfter = bindingsTouchControlPlane(row.change.bindings, rolesAfter);
+      if (touchBefore || touchAfter) ownerViolations.push("agent binding change affecting control-plane reach");
+    }
+    const enabledFlipped = row.prior !== undefined && (row.prior.enabled === 1) !== row.change.enabled;
+    if (enabledFlipped && (wa?.before || wa?.after)) {
+      ownerViolations.push("agent enable/disable on a write-authorized agent");
+    }
+  }
+  for (const row of preparedRoles) {
+    if (row.carriesOpsBefore || row.carriesOpsAfter) ownerViolations.push("role carrying control-plane grants (allow.ops)");
+  }
+  if (ownerViolations.length > 0 && !input.actorIsOwner) {
+    throw new PreparedRefusal(refuse("forbidden", ownerViolations[0]));
+  }
+
+  // ── 5. Seal everything the commit transaction will durably compare.
+  const consumedRoleRows = new Map<string, SealedRoleRow>();
+  const referencedRoleIds = new Set<string>(changedRoleIds);
+  for (const agentId of affectedAgentIds) {
+    const current = currentAgents.get(agentId);
+    if (current) for (const roleId of agentRoleIds(parseRecord(current.bindings))) referencedRoleIds.add(roleId);
+    const overlay = agentOverlay.get(agentId);
+    if (overlay) for (const roleId of agentRoleIds(overlay.bindings)) referencedRoleIds.add(roleId);
+  }
+  for (const roleId of referencedRoleIds) {
+    const row = currentRoles.get(roleId);
+    if (row) consumedRoleRows.set(roleId, { roleId: row.role_id, enabled: row.enabled, objectVersion: row.object_version, spec: row.spec });
+  }
+  const consumedAgentRows = new Map<string, SealedAgentRow>();
+  for (const agentId of affectedAgentIds) {
+    const row = currentAgents.get(agentId);
+    if (row) consumedAgentRows.set(agentId, { agentId: row.agent_id, enabled: row.enabled, objectVersion: row.object_version, bindings: row.bindings });
+  }
+  const sealedAffectedAgentIds = affectedAgentIds;
+
+  const checkRows: PreparedWalChange["checkRows"] = (txDb) => {
+    // Exact durable byte compare of every consumed row (small bounded SQL only).
+    const selectRole = txDb.prepare("SELECT role_id, enabled, object_version, spec FROM roles WHERE role_id = ?");
+    for (const sealed of consumedRoleRows.values()) {
+      const row = selectRole.get(sealed.roleId) as RoleRow | undefined;
+      if (!row || row.enabled !== sealed.enabled || row.object_version !== sealed.objectVersion || row.spec !== sealed.spec) {
+        return "OBJECT_VERSION_CHANGED";
+      }
+    }
+    const selectAgent = txDb.prepare("SELECT agent_id, enabled, object_version, bindings FROM agents WHERE agent_id = ?");
+    for (const sealed of consumedAgentRows.values()) {
+      const row = selectAgent.get(sealed.agentId) as AgentRow | undefined;
+      if (!row || row.enabled !== sealed.enabled || row.object_version !== sealed.objectVersion || row.bindings !== sealed.bindings) {
+        return "OBJECT_VERSION_CHANGED";
+      }
+    }
+    const selectTokenRow = txDb.prepare(`SELECT token_hash, agent_id, issued_at, expires_at, metadata FROM tokens WHERE token_hash = ?`);
+    const selectRevokedRow = txDb.prepare("SELECT 1 FROM revoked_tokens WHERE token_hash = ?");
+    for (const prepared of preparedTokens) {
+      if (prepared.change.op === "issue") {
+        // The occupation check consumed `revoked_tokens` at prepare time; re-verify the absence durably
+        // so a historical revocation can never be silently lost between the snapshot and the commit.
+        if (selectTokenRow.get(prepared.change.tokenHash) !== undefined) return "OBJECT_VERSION_CHANGED";
+        if (selectRevokedRow.get(prepared.change.tokenHash) !== undefined) return "OBJECT_VERSION_CHANGED";
+        continue;
+      }
+      const sealed = prepared.prior!;
+      const row = selectTokenRow.get(sealed.tokenHash) as Omit<TokenRow, "issued_rev"> | undefined;
+      if (!row || row.agent_id !== sealed.agentId || row.issued_at !== sealed.issuedAt ||
+          row.expires_at !== sealed.expiresAt || row.metadata !== sealed.metadata) {
+        return "OBJECT_VERSION_CHANGED";
+      }
+    }
+    // Re-enumerate affected subjects from CURRENT bindings with the same pure read.
+    const scanned = txDb.prepare("SELECT agent_id, bindings FROM agents").all() as Pick<AgentRow, "agent_id" | "bindings">[];
+    const reEnumerated = [...new Set([
+      ...scanned
+        .filter((agent) => agentRoleIds(parseRecord(agent.bindings)).some((id) => changedRoleSet.has(id)))
+        .map((agent) => agent.agent_id),
+      ...preparedAgents.map((row) => row.change.agentId),
+      ...preparedTokens.map((row) => (row.change.op === "issue" ? row.change.agentId : row.prior!.agentId))
+    ])].sort();
+    if (reEnumerated.length !== sealedAffectedAgentIds.length ||
+        reEnumerated.some((id, index) => sealedAffectedAgentIds[index] !== id)) {
+      return "OBJECT_VERSION_CHANGED";
+    }
+    // REQ-0161 §5.2 first-W-A invariant against CURRENT durable token state.
+    const selectHashes = txDb.prepare("SELECT token_hash FROM tokens WHERE agent_id = ?");
+    for (const [agentId, sealedHashes] of transitioningTokenHashes) {
+      const currentHashes = (selectHashes.all(agentId) as { token_hash: string }[]).map((row) => row.token_hash);
+      if (sealedHashes.some((hash) => !currentHashes.includes(hash))) return "OBJECT_VERSION_CHANGED";
+      const unrevoked = currentHashes.filter((hash) => selectRevokedRow.get(hash) === undefined);
+      if (unrevoked.length > 0) return "JOINT_COMMIT_REJECTED";
+    }
+    // Owner gates were evaluated on the sealed snapshot; byte compares above keep the seal exact.
+    if (ownerViolations.length > 0 && !input.actorIsOwner) return "FORBIDDEN";
+    return "ok";
+  };
+
+  const applyPreparedRows: PreparedWalChange["applyPreparedRows"] = (txDb, nextAccessRev) => {
+    const recordedAt = new Date().toISOString();
+    const requireOne = (changes: number): undefined => {
+      if (changes !== 1) throw new Error("prepared_access_row_changed");
+      return undefined;
+    };
+    const insertRole = txDb.prepare(`INSERT INTO roles (role_id, enabled, object_version, spec, updated_commit_rev, created_at, updated_at)
+      VALUES (?, ?, 1, ?, ?, ?, ?)`);
+    const updateRole = txDb.prepare(`UPDATE roles SET enabled = ?, spec = ?, object_version = object_version + 1,
+      updated_commit_rev = ?, updated_at = ? WHERE role_id = ? AND object_version = ?`);
+    const deleteRole = txDb.prepare("DELETE FROM roles WHERE role_id = ? AND object_version = ?");
+    const insertAgent = txDb.prepare(`INSERT INTO agents (agent_id, enabled, object_version, bindings, updated_commit_rev, created_at, updated_at)
+      VALUES (?, ?, 1, ?, ?, ?, ?)`);
+    const updateAgent = txDb.prepare(`UPDATE agents SET enabled = ?, bindings = ?, object_version = object_version + 1,
+      updated_commit_rev = ?, updated_at = ? WHERE agent_id = ? AND object_version = ?`);
+    const deleteAgent = txDb.prepare("DELETE FROM agents WHERE agent_id = ? AND object_version = ?");
+    const insertToken = txDb.prepare(`INSERT INTO tokens (token_hash, agent_id, issued_at, expires_at, issued_rev, metadata)
+      VALUES (?, ?, ?, ?, ?, ?)`);
+    const updateToken = txDb.prepare(`UPDATE tokens SET issued_at = ?, expires_at = ?, metadata = ?, issued_rev = ?
+      WHERE token_hash = ? AND agent_id = ? AND issued_at = ?`);
+    const deleteToken = txDb.prepare("DELETE FROM tokens WHERE token_hash = ? AND agent_id = ? AND issued_at = ?");
+    const insertRevocation = txDb.prepare("INSERT INTO revoked_tokens (token_hash, revoked_at, reason) VALUES (?, ?, ?)");
+
+    for (const row of preparedRoles) {
+      if (row.change.op !== "upsert") continue;
+      if (row.change.expectVersion === null) {
+        insertRole.run(row.change.roleId, row.change.enabled ? 1 : 0, row.canonicalSpec!, nextAccessRev, recordedAt, recordedAt);
+      } else {
+        requireOne(updateRole.run(row.change.enabled ? 1 : 0, row.canonicalSpec!, nextAccessRev, recordedAt,
+          row.change.roleId, row.change.expectVersion).changes);
+      }
+    }
+    for (const row of preparedAgents) {
+      if (row.change.op !== "upsert") continue;
+      if (row.change.expectVersion === null) {
+        insertAgent.run(row.change.agentId, row.change.enabled ? 1 : 0, row.canonicalBindings!, nextAccessRev, recordedAt, recordedAt);
+      } else {
+        requireOne(updateAgent.run(row.change.enabled ? 1 : 0, row.canonicalBindings!, nextAccessRev, recordedAt,
+          row.change.agentId, row.change.expectVersion).changes);
+      }
+    }
+    for (const row of preparedTokens) {
+      if (row.change.op === "issue") {
+        insertToken.run(row.change.tokenHash, row.change.agentId, row.nextIssuedAt!, row.nextExpiresAt!, nextAccessRev, row.nextMetadata!);
+      } else if (row.change.op === "renew") {
+        requireOne(updateToken.run(row.nextIssuedAt!, row.nextExpiresAt!, row.nextMetadata!, nextAccessRev,
+          row.change.tokenHash, row.prior!.agentId, row.prior!.issuedAt).changes);
+      }
+    }
+    for (const row of preparedTokens) {
+      if (row.change.op !== "revoke") continue;
+      requireOne(deleteToken.run(row.change.tokenHash, row.prior!.agentId, row.prior!.issuedAt).changes);
+      insertRevocation.run(row.change.tokenHash, recordedAt, row.change.reason ?? null);
+    }
+    for (const row of preparedAgents) {
+      if (row.change.op === "delete") requireOne(deleteAgent.run(row.change.agentId, row.change.expectVersion).changes);
+    }
+    for (const row of preparedRoles) {
+      if (row.change.op === "delete") requireOne(deleteRole.run(row.change.roleId, row.change.expectVersion).changes);
+    }
+    return undefined;
+  };
+
+  const changedAgentIds = [...new Set([
+    ...preparedAgents.map((row) => row.change.agentId),
+    ...affectedAgentIds
+  ])].sort();
+  const change: PreparedWalChange = {
+    operationId: input.operationId,
+    actor: input.actor,
+    requestDigest: input.requestDigest,
+    expected: input.expected,
+    accessConfigDigest: input.accessConfigDigest,
+    deps: input.deps,
+    changedRoleIds: [...changedRoleIds].sort(),
+    changedAgentIds,
+    checkRows,
+    applyPreparedRows
+  };
+  return { status: "prepared", change, affectedAgentIds: sealedAffectedAgentIds, writeGrantAgentIds, changedRoleIds: change.changedRoleIds, changedAgentIds };
+}
