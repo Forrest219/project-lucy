@@ -7,6 +7,7 @@ import {
   parseProbePurpose,
   ProbeAbortedError,
   ProbeQueueFullError,
+  ProbeQueueTimeoutError,
   ProbeScheduler,
   PROBE_CONCURRENCY,
   PROBE_MAX_QUEUED
@@ -114,6 +115,23 @@ describe("Spec 174 T5 — probe scheduler (SC-09/10/20)", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("never starts a queued task whose deadline passed while the event loop slept (REQ-0173 T05)", async () => {
+    let clock = 0;
+    const scheduler = new ProbeScheduler({
+      concurrency: 1,
+      now: () => clock,
+      queueTimeoutError: () => new ProbeQueueTimeoutError()
+    });
+    const blocker = deferred();
+    const first = scheduler.submit({ key: "k1:test", generation: 0, purpose: "automatic", run: () => blocker.promise });
+    const expiredTask = scheduler.submit({ key: "k2:test", generation: 0, purpose: "automatic", run: async () => "started" });
+    clock = 61_000; // past the 60 s queue deadline; the expire timer itself has not been processed yet
+    blocker.resolve("first"); // frees the permit and pumps — the expired task must be dropped, not started
+    await expect(expiredTask).rejects.toBeInstanceOf(ProbeQueueTimeoutError);
+    await expect(first).resolves.toMatchObject({ value: "first" });
+    expect(scheduler.stats().running).toBe(0);
   });
 
   it("cancelling one subscriber neither fails others nor releases the permit early", async () => {

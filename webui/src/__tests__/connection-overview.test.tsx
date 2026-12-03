@@ -5,10 +5,81 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { readFileSync } from "node:fs";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { toast } from "sonner";
 import { AuthProvider } from "../lib/auth";
+import { queryKeys } from "../lib/queryKeys";
 import type { ConnectionInfo } from "../lib/types";
 import { ConnectionOverview } from "../pages/connections/ConnectionOverview";
 import { assertNoForbiddenTerms } from "./forbidden-terms";
+
+// REQ-0173 T05 tests assert toast feedback; every method is a spy.
+vi.mock("sonner", () => {
+  const spies = new Map<string, unknown>();
+  const toast = new Proxy(
+    {},
+    {
+      get: (_target, property) => {
+        const name = String(property);
+        if (!spies.has(name)) spies.set(name, vi.fn());
+        return spies.get(name);
+      }
+    }
+  );
+  return { toast };
+});
+
+/** Manual refresh requests hang but honor the abort signal, like a slow server. */
+function stubHangingRefreshFetch() {
+  const base = stubOverviewFetch();
+  const baseImpl = base.getMockImplementation();
+  const hanging = vi.fn((input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const url = String(input);
+    if (url.includes("/live-schemas?") && url.includes("refresh=1")) {
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () =>
+          reject(new DOMException("The operation was aborted.", "AbortError"))
+        );
+      });
+    }
+    return baseImpl?.(input, init) as unknown as Promise<Response>;
+  });
+  vi.stubGlobal("fetch", hanging);
+  return hanging;
+}
+
+/** Manual refresh answers 200 with the given payload; every other request uses the base stub. */
+function stubRefreshResponse(payload: Record<string, unknown>, baseArgs?: Parameters<typeof stubOverviewFetch>[0]) {
+  const base = stubOverviewFetch(baseArgs);
+  const baseImpl = base.getMockImplementation();
+  const stub = vi.fn((input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const url = String(input);
+    if (url.includes("/live-schemas?") && url.includes("refresh=1")) {
+      return Promise.resolve(new Response(JSON.stringify({ ok: true, data: payload })));
+    }
+    return baseImpl?.(input, init) as unknown as Promise<Response>;
+  });
+  vi.stubGlobal("fetch", stub);
+  return stub;
+}
+
+/** Manual refresh waits on a test-held promise the test resolves manually. */
+function stubHeldRefreshFetch() {
+  const base = stubOverviewFetch();
+  const baseImpl = base.getMockImplementation();
+  let resolveRefresh: (response: Response) => void = () => undefined;
+  const held = new Promise<Response>((resolve) => {
+    resolveRefresh = resolve;
+  });
+  const stub = vi.fn((input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const url = String(input);
+    if (url.includes("/live-schemas?") && url.includes("refresh=1")) {
+      return held;
+    }
+    return baseImpl?.(input, init) as unknown as Promise<Response>;
+  });
+  vi.stubGlobal("fetch", stub);
+  return { resolveRefresh: (response: Response) => resolveRefresh(response) };
+}
 
 function expectReadStructureRow(connectionId: string, schema: string) {
   const row = screen.getByTestId(`schema-row-${connectionId}-${schema}`);
@@ -2191,6 +2262,177 @@ describe("ConnectionOverview grid visual consistency (M72)", () => {
     expect(screen.getByTestId("live-table-list-toggle-mysql-aliyun-openclaw_db")).toHaveTextContent("9 张表");
     expect(screen.getByTestId("schema-local-count-mysql-aliyun-openclaw_db")).toHaveTextContent("0 张表");
     expect(screen.getByRole("button", { name: "重新拉取库内目录" })).toBeInTheDocument();
+  });
+
+  it("REQ-0173 T05: manual live-catalog refresh sends an abort signal and restores the action", async () => {
+    stubOverviewFetch();
+    renderOverview();
+    const button = await screen.findByRole("button", { name: "重新拉取库内目录" });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    await waitFor(() =>
+      expect(
+        vi.mocked(fetch).mock.calls.some(
+          ([input, init]) =>
+            String(input).includes("/live-schemas?refresh=1&purpose=manual") && init?.signal instanceof AbortSignal
+        )
+      ).toBe(true)
+    );
+    // 完整结果写入既有 query key，按钮恢复可用。
+    await waitFor(() => expect(screen.getByRole("button", { name: "重新拉取库内目录" })).toBeEnabled());
+  });
+
+  it("REQ-0173 T05: the manual refresh is bounded at 185 s with retryable feedback", async () => {
+    vi.mocked(toast.error).mockClear();
+    stubHangingRefreshFetch();
+    renderOverview();
+    const button = await screen.findByRole("button", { name: "重新拉取库内目录" });
+    await waitFor(() => expect(button).toBeEnabled());
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(button);
+      expect(screen.getByRole("button", { name: "拉取库内目录..." })).toBeDisabled();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(185_000);
+      });
+      expect(vi.mocked(toast.error)).toHaveBeenCalledWith("重新拉取库内目录超时，请稍后重试。");
+      expect(screen.getByRole("button", { name: "重新拉取库内目录" })).toBeEnabled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("REQ-0173 T05: leaving the page cancels the in-flight refresh without feedback", async () => {
+    vi.mocked(toast.error).mockClear();
+    stubHangingRefreshFetch();
+    renderOverview();
+    const button = await screen.findByRole("button", { name: "重新拉取库内目录" });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    expect(screen.getByRole("button", { name: "拉取库内目录..." })).toBeInTheDocument();
+    // 卸载终止旧等待；晚到的中止回执被丢弃，不再触发错误反馈。
+    await act(async () => {
+      cleanup();
+      await Promise.resolve();
+    });
+    expect(vi.mocked(toast.error)).not.toHaveBeenCalled();
+  });
+
+  it("REQ-0173 T05: a 200 error payload keeps the previous complete catalog and shows the retryable reason", async () => {
+    vi.mocked(toast.error).mockClear();
+    stubRefreshResponse({
+      status: "error",
+      connectionId: "mysql-aliyun",
+      schemas: [],
+      fetchedAt: "2026-08-06T00:10:00.000Z",
+      cached: false,
+      reason: "Access denied for database dw",
+      wireProtocol: "mysql"
+    });
+    const client = renderOverview();
+    const key = queryKeys.connectionLiveSchemas("mysql-aliyun");
+    const button = await screen.findByRole("button", { name: "重新拉取库内目录" });
+    await waitFor(() => expect(button).toBeEnabled());
+    await waitFor(() =>
+      expect((client.getQueryData(key) as { status?: string } | undefined)?.status).toBe("ok")
+    );
+    fireEvent.click(button);
+    // 失败回执给出现有可重试反馈，按钮恢复；错误回执不覆盖完整缓存。
+    await waitFor(() => expect(vi.mocked(toast.error)).toHaveBeenCalledWith("Access denied for database dw"));
+    expect(screen.getByRole("button", { name: "重新拉取库内目录" })).toBeEnabled();
+    const cached = client.getQueryData(key) as {
+      status: string;
+      schemas: Array<{ schema: string; tableCount: number }>;
+    };
+    expect(cached.status).toBe("ok");
+    expect(cached.schemas.map((row) => `${row.schema}:${row.tableCount}`)).toContain("dataforai:28");
+  });
+
+  it("REQ-0173 T05: without previous complete data a 200 error payload is written as the error state", async () => {
+    vi.mocked(toast.error).mockClear();
+    stubRefreshResponse(
+      {
+        status: "error",
+        connectionId: "mysql-aliyun",
+        schemas: [],
+        fetchedAt: "2026-08-06T00:11:00.000Z",
+        cached: false,
+        reason: "Access denied for database dw",
+        wireProtocol: "mysql"
+      },
+      {
+        liveSchemasResponse: {
+          status: "error",
+          connectionId: "mysql-aliyun",
+          schemas: [],
+          fetchedAt: "2026-08-06T00:01:00.000Z",
+          cached: false,
+          reason: "Catalog connection/query timed out",
+          wireProtocol: "mysql"
+        }
+      }
+    );
+    const client = renderOverview();
+    const key = queryKeys.connectionLiveSchemas("mysql-aliyun");
+    const button = await screen.findByRole("button", { name: "重新拉取库内目录" });
+    await waitFor(() => expect(button).toBeEnabled());
+    await waitFor(() =>
+      expect((client.getQueryData(key) as { reason?: string } | undefined)?.reason).toBe(
+        "Catalog connection/query timed out"
+      )
+    );
+    fireEvent.click(button);
+    // 无完整数据时写入错误态，卡片呈现最新失败原因，操作可重试。
+    await waitFor(() => expect(vi.mocked(toast.error)).toHaveBeenCalledWith("Access denied for database dw"));
+    expect(screen.getByRole("button", { name: "重新拉取库内目录" })).toBeEnabled();
+    const cached = client.getQueryData(key) as { status: string; reason?: string };
+    expect(cached.status).toBe("error");
+    expect(cached.reason).toBe("Access denied for database dw");
+  });
+
+  it("REQ-0173 T05: a response landing past the 185 s absolute bound is discarded before its timer fires", async () => {
+    vi.mocked(toast.error).mockClear();
+    const held = stubHeldRefreshFetch();
+    let nowMs = 1_000_000;
+    const clock = vi.spyOn(performance, "now").mockImplementation(() => nowMs);
+    try {
+      const client = renderOverview();
+      const key = queryKeys.connectionLiveSchemas("mysql-aliyun");
+      const button = await screen.findByRole("button", { name: "重新拉取库内目录" });
+      await waitFor(() => expect(button).toBeEnabled());
+      await waitFor(() =>
+        expect((client.getQueryData(key) as { status?: string } | undefined)?.status).toBe("ok")
+      );
+      fireEvent.click(button);
+      expect(screen.getByRole("button", { name: "拉取库内目录..." })).toBeDisabled();
+      // 回执在绝对上限之后到达，但 185 s 定时器回调尚未被处理（真实定时器）。
+      nowMs += 186_000;
+      await act(async () => {
+        held.resolveRefresh(
+          new Response(
+            JSON.stringify({
+              ok: true,
+              data: {
+                status: "ok",
+                connectionId: "mysql-aliyun",
+                schemas: [{ schema: "late_schema", tableCount: 999 }],
+                fetchedAt: "2026-08-06T00:15:00.000Z",
+                cached: false,
+                wireProtocol: "mysql"
+              }
+            })
+          )
+        );
+      });
+      // 晚到回执按超时反馈处理：丢弃、不写缓存、恢复可重试操作。
+      await waitFor(() => expect(vi.mocked(toast.error)).toHaveBeenCalledWith("重新拉取库内目录超时，请稍后重试。"));
+      expect(screen.getByRole("button", { name: "重新拉取库内目录" })).toBeEnabled();
+      const cached = client.getQueryData(key) as { schemas: Array<{ schema: string }> };
+      expect(cached.schemas.map((row) => row.schema)).toContain("dataforai");
+      expect(cached.schemas.map((row) => row.schema)).not.toContain("late_schema");
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it("Spec 108: probes each connection on mount and shows health summary on the card", async () => {
