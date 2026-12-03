@@ -13,10 +13,11 @@
  */
 
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { getAccessConfig, invalidateAccessConfigCache } from "../../proxy/identity";
+import { getAccessConfig, invalidateAccessConfigCache, parseAccessConfigText } from "../../proxy/identity";
 import {
   buildAdminPermissionContext,
   loadSourceMapSnapshot,
@@ -28,7 +29,17 @@ import {
   resetKtxYamlPatchParseCountsForTests
 } from "../../enabled-tables";
 import { getOpsToolSpec } from "../control-plane";
-import { runOpsCommit, runOpsPreview, type OpsGroupContext, type OpsPlanTarget } from "../ops-batch";
+import {
+  OPS_DATA_PLANE_ACTIVATION_UNWIRED,
+  OPS_DATA_PLANE_DEPENDENCY_UNCONFIRMED,
+  requireAuthorityContractAdapter,
+  runOpsCommit,
+  runOpsPreview,
+  type OpsCapturedDataPlaneDependency,
+  type OpsDataPlaneRuntimeHook,
+  type OpsGroupContext,
+  type OpsPlanTarget
+} from "../ops-batch";
 import { getOpsDatabase } from "../ops-idempotency";
 import type { OpsGrant } from "../ops-grants";
 import { OpsConnectionTablesAdapter, parseConnectionTableTargets } from "../ops-ktx-batch";
@@ -1002,5 +1013,397 @@ users:
     expect(
       [...new Set(legacy.permissions.capabilities.map((cap) => cap.physicalTable))].sort()
     ).toEqual(["s1.orders"]);
+  });
+});
+
+// ─── REQ-0171 T08 + REQ-0173 T07 —— 权威执行契约与数据面依赖接线 ────────────────
+
+function sha256Hex(content: string): string {
+  return createHash("sha256").update(content).digest("hex");
+}
+
+/** 已验证空配置（无 Agent）——hook 模式守卫的最小证据。 */
+function verifiedEmptyHook(currentAccessConfigOverride?: () => Promise<import("../../proxy/identity").AccessConfig | null>): OpsDataPlaneRuntimeHook {
+  return {
+    currentAccessConfig: currentAccessConfigOverride ?? (async () => parseAccessConfigText("roles: {}\nusers: []\n"))
+  };
+}
+
+describe("REQ-0171 T08 权威执行契约（KTX 适配器）", () => {
+  it("适配器声明权威执行契约；携带权威成交 → 写前早拒与后锁终判各调用一次", async () => {
+    const adapter = new OpsConnectionTablesAdapter();
+    expect(() => requireAuthorityContractAdapter(adapter)).not.toThrow();
+
+    const { planId, digest } = await preview(adapter, [
+      { connectionId: "conn_a", enabledTables: ["s1.orders"] }
+    ]);
+    let recheckCalls = 0;
+    const envelope = await runOpsCommit({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      idempotencyKey: "idem-ktx-contract",
+      planId,
+      confirmDigest: digest,
+      requestTargetIds: ["tables:conn_a"],
+      grants: GRANTS,
+      tool: getOpsToolSpec(TOOL),
+      recheckGroupAuthority: async () => {
+        recheckCalls += 1;
+        return { ok: true };
+      }
+    });
+    expect(envelope.ok).toBe(true);
+    if (!envelope.ok) return;
+    const data = envelope.data as { operation_state: string };
+    expect(data.operation_state).toBe("succeeded");
+    // C6.1b 写前早拒 + C6.2 适配器持锁后的后锁终判——恰好两次。
+    expect(recheckCalls).toBe(2);
+  });
+
+  it("后锁复核拒绝（等锁期间撤权）→ 零写入零效果；权威恢复后同键重试成交", async () => {
+    const adapter = new OpsConnectionTablesAdapter();
+    const beforeText = await readFile(ktxPath, "utf8");
+    // 实际改变：清空 conn_a 的启用列表。
+    const { planId, digest } = await preview(adapter, [
+      { connectionId: "conn_a", enabledTables: [] }
+    ]);
+
+    let recheckCalls = 0;
+    const first = await runOpsCommit({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      idempotencyKey: "idem-ktx-after-lock",
+      planId,
+      confirmDigest: digest,
+      requestTargetIds: ["tables:conn_a"],
+      grants: GRANTS,
+      tool: getOpsToolSpec(TOOL),
+      recheckGroupAuthority: async () => {
+        recheckCalls += 1;
+        // 写前早拒放行；后锁终判（等锁期间撤权）拒。
+        return recheckCalls === 1
+          ? { ok: true }
+          : { ok: false, code: "ops_grant_unmatched", retryable: false };
+      }
+    });
+    expect(recheckCalls).toBe(2);
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    const firstData = first.data as {
+      per_target: Array<{ id: string; kind: string; code: string | null; stage: string | null }>;
+      failed: number;
+    };
+    expect(firstData.failed).toBe(1);
+    expect(firstData.per_target).toHaveLength(1);
+    expect(firstData.per_target[0]).toMatchObject({
+      id: "tables:conn_a",
+      kind: "failed",
+      code: "ops_grant_unmatched",
+      stage: "authority_after_lock"
+    });
+    // 零效果：ktx.yaml 保持字节不变（后锁拒绝绝不走回滚——本来就没有任何写）。
+    expect(await readFile(ktxPath, "utf8")).toBe(beforeText);
+
+    // 同键重试：权威恢复 → 成交（失败组进入新 attempt，编排层幂等语义不变）。
+    const second = await runOpsCommit({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      idempotencyKey: "idem-ktx-after-lock",
+      planId,
+      confirmDigest: digest,
+      requestTargetIds: ["tables:conn_a"],
+      grants: GRANTS,
+      tool: getOpsToolSpec(TOOL),
+      recheckGroupAuthority: async () => ({ ok: true })
+    });
+    expect(second.ok).toBe(true);
+    if (!second.ok) return;
+    const secondData = second.data as { operation_state: string };
+    expect(secondData.operation_state).toBe("succeeded");
+    expect(parseKtxConnectionStates(await readFile(ktxPath, "utf8")).get("conn_a")?.enabledTables).toEqual([]);
+  });
+});
+
+describe("REQ-0171 T08 / REQ-0173 T07 数据面依赖接线（KTX catalog 路径）", () => {
+  it("显式 hook 未携依赖激活回调 → 首个写之前 fail closed；接线修好后同键重试成交", async () => {
+    const adapter = new OpsConnectionTablesAdapter();
+    const beforeText = await readFile(ktxPath, "utf8");
+    const { planId, digest } = await preview(adapter, [
+      { connectionId: "conn_a", enabledTables: [] }
+    ]);
+
+    const unwiredHook = verifiedEmptyHook(); // 缺 commitDependency
+    const first = await runOpsCommit({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      idempotencyKey: "idem-ktx-unwired",
+      planId,
+      confirmDigest: digest,
+      requestTargetIds: ["tables:conn_a"],
+      grants: GRANTS,
+      tool: getOpsToolSpec(TOOL),
+      dataPlane: unwiredHook
+    });
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    const firstData = first.data as {
+      per_target: Array<{ id: string; kind: string; code: string | null }>;
+      failed: number;
+      operation_state: string;
+    };
+    expect(firstData.failed).toBe(1);
+    expect(firstData.operation_state).toBe("failed");
+    // 组内失败持久化：接线失败码保留在结果明细原始失败中（对外不暴露内部路径）。
+    const database = await getOpsDatabase();
+    const row = database
+      .prepare("SELECT status, result FROM ops_targets WHERE target_id = ?")
+      .get("tables:conn_a") as { status: string; result: string };
+    expect(row.status).toBe("failed");
+    expect(row.result).toContain(OPS_DATA_PLANE_ACTIVATION_UNWIRED);
+    // fail closed：零写入——ktx.yaml 字节不变（撤销按「从未写过」空载收尾）。
+    expect(await readFile(ktxPath, "utf8")).toBe(beforeText);
+
+    // 接线修好（lead 注入依赖激活回调）→ 同键重试成交。
+    const captured: OpsCapturedDataPlaneDependency[] = [];
+    const wiredHook: OpsDataPlaneRuntimeHook = {
+      ...verifiedEmptyHook(),
+      commitDependency: async (dependency) => {
+        captured.push(dependency);
+        return { committed: true };
+      }
+    };
+    const second = await runOpsCommit({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      idempotencyKey: "idem-ktx-unwired",
+      planId,
+      confirmDigest: digest,
+      requestTargetIds: ["tables:conn_a"],
+      grants: GRANTS,
+      tool: getOpsToolSpec(TOOL),
+      dataPlane: wiredHook
+    });
+    expect(second.ok).toBe(true);
+    if (!second.ok) return;
+    const secondData = second.data as { operation_state: string };
+    expect(secondData.operation_state).toBe("succeeded");
+    expect(captured).toHaveLength(1);
+  });
+
+  it("选定路径：文件实际改变 → catalog 依赖经唯一 hook 提交一次，payload 精确同窗口字节", async () => {
+    const adapter = new OpsConnectionTablesAdapter();
+    const beforeText = await readFile(ktxPath, "utf8");
+    const { planId, digest } = await preview(adapter, [
+      { connectionId: "conn_a", enabledTables: [] }
+    ]);
+
+    const captured: OpsCapturedDataPlaneDependency[] = [];
+    const hook: OpsDataPlaneRuntimeHook = {
+      ...verifiedEmptyHook(),
+      commitDependency: async (dependency) => {
+        captured.push(dependency);
+        return { committed: true, rev: 1 };
+      }
+    };
+    const envelope = await runOpsCommit({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      idempotencyKey: "idem-ktx-wal-committed",
+      planId,
+      confirmDigest: digest,
+      requestTargetIds: ["tables:conn_a"],
+      grants: GRANTS,
+      tool: getOpsToolSpec(TOOL),
+      dataPlane: hook
+    });
+    expect(envelope.ok).toBe(true);
+    if (!envelope.ok) return;
+    const data = envelope.data as { operation_state: string };
+    expect(data.operation_state).toBe("succeeded");
+
+    const writtenText = await readFile(ktxPath, "utf8");
+    expect(writtenText).not.toBe(beforeText);
+    expect(captured).toHaveLength(1);
+    const dependency = captured[0];
+    expect(typeof dependency.executionId).toBe("string");
+    expect(dependency.executionId.length).toBeGreaterThan(0);
+    expect(dependency.kind).toBe("catalog");
+    expect(dependency.connections).toEqual(["conn_a"]);
+    // exact by same host：依赖载体的精确字节摘要 == 实际落盘内容。
+    expect(dependency.files).toEqual([{ path: "ktx.yaml", sha256: sha256Hex(writtenText) }]);
+  });
+
+  it("内容未实际改变 → 不做依赖换代（hook 不调用），行为与旧路径一致", async () => {
+    const adapter = new OpsConnectionTablesAdapter();
+    const beforeText = await readFile(ktxPath, "utf8");
+    const { planId, digest } = await preview(adapter, [
+      { connectionId: "conn_a", enabledTables: ["s1.orders"] }
+    ]);
+
+    let calls = 0;
+    const hook: OpsDataPlaneRuntimeHook = {
+      ...verifiedEmptyHook(),
+      commitDependency: async () => {
+        calls += 1;
+        return { committed: true };
+      }
+    };
+    const envelope = await runOpsCommit({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      idempotencyKey: "idem-ktx-wal-unchanged",
+      planId,
+      confirmDigest: digest,
+      requestTargetIds: ["tables:conn_a"],
+      grants: GRANTS,
+      tool: getOpsToolSpec(TOOL),
+      dataPlane: hook
+    });
+    expect(envelope.ok).toBe(true);
+    if (!envelope.ok) return;
+    const data = envelope.data as { operation_state: string };
+    expect(data.operation_state).toBe("succeeded");
+    expect(calls).toBe(0);
+    expect(await readFile(ktxPath, "utf8")).toBe(beforeText);
+  });
+
+  it("hook 激活未确认 → 转 recovery_required：文件保留写后内容、不重写不回滚", async () => {
+    const adapter = new OpsConnectionTablesAdapter();
+    const beforeText = await readFile(ktxPath, "utf8");
+    const { planId, digest } = await preview(adapter, [
+      { connectionId: "conn_a", enabledTables: [] }
+    ]);
+
+    const failingHook: OpsDataPlaneRuntimeHook = {
+      ...verifiedEmptyHook(),
+      commitDependency: async () => {
+        throw new Error("wal writer down");
+      }
+    };
+    const envelope = await runOpsCommit({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      idempotencyKey: "idem-ktx-wal-unconfirmed",
+      planId,
+      confirmDigest: digest,
+      requestTargetIds: ["tables:conn_a"],
+      grants: GRANTS,
+      tool: getOpsToolSpec(TOOL),
+      dataPlane: failingHook
+    });
+    expect(envelope.ok).toBe(true);
+    if (!envelope.ok) return;
+    const data = envelope.data as {
+      per_target: Array<{ id: string; kind: string }>;
+      blocked_groups: string[];
+      operation_state: string;
+    };
+    expect(data.operation_state).toBe("recovery_required");
+    expect(data.per_target).toHaveLength(1);
+    expect(data.per_target[0]).toMatchObject({ id: "tables:conn_a", kind: "recovery_required" });
+    expect(data.blocked_groups).toContain("ktx");
+    // 写已生效（效果的持久性未被静默收回）；恢复路径据此续完。
+    expect(await readFile(ktxPath, "utf8")).not.toBe(beforeText);
+    const row = (await getOpsDatabase())
+      .prepare("SELECT status, result FROM ops_targets WHERE target_id = ?")
+      .get("tables:conn_a") as { status: string; result: string };
+    expect(row.status).toBe("recovery_required");
+    expect(row.result).toContain(OPS_DATA_PLANE_DEPENDENCY_UNCONFIRMED);
+  });
+});
+
+describe("REQ-0171 T08 / REQ-0173 T07 数据面 hook —— 保留查询守卫证据锚点", () => {
+  afterEach(async () => {
+    await restoreGuardFixture();
+  });
+
+  it("hook 在场时守卫只认 hook 的已验证当前配置（磁盘 YAML 反之）⇒ 禁 YAML 回落", async () => {
+    // 磁盘配置本来会「选择器零匹配拖累整个 Role」→ 预审否决；hook 证据则放行。
+    await installGuardFixture(ACCESS_TWO_ROLES);
+    const adapter = new OpsConnectionTablesAdapter();
+    const hook = verifiedEmptyHook(async () => parseAccessConfigText(ACCESS_ROLE_PAIR));
+
+    const envelope = await runOpsPreview({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      request: { targets: [{ connectionId: "conn_a", enabledTables: ["s1.returns"] }] },
+      dataPlane: hook
+    });
+    expect(envelope.ok).toBe(true);
+    if (!envelope.ok) return;
+    const data = envelope.data as {
+      blockers: string[];
+      per_target: Array<{ id: string; blockers: string[] }>;
+    };
+    expect(data.blockers).toEqual([]);
+    expect(data.per_target).toHaveLength(1);
+    expect(data.per_target[0]?.blockers).toEqual([]);
+    // 守卫确实用 hook 的主体证据走过两侧批量编译（1 主体 × 2 态）。
+    expect(opsKtxSharedInputCountsForTests().guardSubjectResolutions).toBe(2);
+
+    // 反方向：同一磁盘配置已经可判定过（恢复后）……本轮先装回原状，让磁盘**允许**，
+    // 而 hook 的当前证据收紧——预览必须按 hook 阻断，而非回落 YAML 放行。
+    await installGuardFixture(ACCESS_ROLE_PAIR);
+    const denyingHook = verifiedEmptyHook(async () => parseAccessConfigText(ACCESS_TWO_ROLES));
+    const denied = await runOpsPreview({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      request: { targets: [{ connectionId: "conn_a", enabledTables: ["s1.returns"] }] },
+      dataPlane: denyingHook
+    });
+    expect(denied.ok).toBe(true);
+    if (!denied.ok) return;
+    const deniedData = denied.data as { blockers: string[] };
+    expect(deniedData.blockers).toEqual([OPS_RETAINED_QUERY_DENIED]);
+  });
+
+  it("hook 读不到当前权威（null / 抛错）→ 守卫证据不可用安全失败", async () => {
+    await installGuardFixture(ACCESS_ROLE_PAIR);
+    const beforeText = await readFile(ktxPath, "utf8");
+    const maps = {
+      current: enabledMapFromKtxText(beforeText),
+      candidate: enabledMapFromKtxText(beforeText.replace("      - s1.orders\n", "")),
+      removed: new Map([["conn_a", new Set(["s1.orders"])]])
+    };
+    const nullConfigVerdict = await evaluateRetainedQueryGuard({
+      ...maps,
+      dataPlane: verifiedEmptyHook(async () => null)
+    });
+    expect(nullConfigVerdict).toEqual({
+      ok: false,
+      code: OPS_RETAINED_QUERY_EVIDENCE_UNAVAILABLE,
+      reason: "evidence_unavailable"
+    });
+    const throwingVerdict = await evaluateRetainedQueryGuard({
+      ...maps,
+      dataPlane: verifiedEmptyHook(async () => {
+        throw new Error("reader down");
+      })
+    });
+    expect(throwingVerdict).toEqual({
+      ok: false,
+      code: OPS_RETAINED_QUERY_EVIDENCE_UNAVAILABLE,
+      reason: "evidence_unavailable"
+    });
   });
 });

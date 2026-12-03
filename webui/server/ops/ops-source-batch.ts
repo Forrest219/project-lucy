@@ -31,6 +31,16 @@
  *   解析）完成之后、首个不可逆效果（`safeWriteAtomic`）之前；拒绝时抛
  *   `OpsAuthorityRecheckDeniedError`，编排层按「组未写」收尾（零效果、不走回滚）。
  * - `ctx.recheckAuthorityAfterLock` 不存在（旧路径未携带权威）时保持既有行为不变。
+ *
+ * REQ-0171 T08 / REQ-0173 T07 — **数据面依赖激活接线**：
+ *
+ * - `ctx.dataPlane`（数据面运行时 hook）显式在场时：组内**实际改变**的语义内容文件
+ *   （写后精确摘要，同宿主同持锁窗口现算）以 `semantic` 依赖经 hook 的**唯一 WAL
+ *   写者**提交并等待激活完成（lead 注入实际激活/完成回调）；激活未确认 → 转
+ *   `recovery_required`（写已生效，交恢复路径核验）。
+ * - hook 在场而 `commitDependency` 缺省 → 锁内任何读取开始**之前** fail closed
+ *   （`ops_data_plane_activation_unwired`，前像为空 → 组级撤销零写入）；
+ * - hook 缺省（旧路径）→ 不做任何额外动作，既有行为逐字节不变。
  */
 
 import { createHash } from "node:crypto";
@@ -62,7 +72,13 @@ import { validateSource } from "../ktx.js";
 import { detectOpsSourceWriteConflicts, formOpsSourceGroups } from "./ops-manifest-groups.js";
 import { withOpsWriteLocks } from "./ops-locks.js";
 import { Outcome } from "./ops-outcome.js";
-import { OPS_AUTHORITY_EXECUTION_CONTRACT, OpsAuthorityRecheckDeniedError } from "./ops-batch.js";
+import {
+  OPS_AUTHORITY_EXECUTION_CONTRACT,
+  OpsAuthorityRecheckDeniedError,
+  opsDataPlaneActivationUnwiredError,
+  opsDataPlaneDependencyUnconfirmedError,
+  type OpsCapturedDataPlaneDependency
+} from "./ops-batch.js";
 import type {
   OpsGroupContext,
   OpsGroupVerifyResult,
@@ -683,6 +699,14 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
           deferredPruneTables: []
         };
         GROUP_STATES.set(ctx.executionId, state);
+        // 数据面接线门（REQ-0171 T08 / REQ-0173 T07）：显式 hook 在场但未携依赖
+        // 激活/完成回调 → 锁内任何读取与首个不可逆写**之前** fail closed——
+        // 前像仍为空，组级撤销零写入（不动任何已有字节）。
+        if (ctx.dataPlane && typeof ctx.dataPlane.commitDependency !== "function") {
+          throw opsDataPlaneActivationUnwiredError();
+        }
+        /** 本组实际改变的内容文件（写后精确摘要，同宿主同持锁窗口现算）——数据面依赖捕获悉源。 */
+        const changedFiles: Array<{ path: string; sha256: string }> = [];
         // 锁内执行是独立边界：一律从当前磁盘重新取证（不复用 preview 数据），
         // 但同一路径在**本阶段内**只读一次、只算一次摘要（REQ-0173 T07 / SC-07）。
         const phase = new SourceBatchStageInputs(ctx.projectRoot, "execute", this.statsSink);
@@ -790,6 +814,11 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
           const { safeWriteAtomic } = await import("../fs-safe.js");
           await safeWriteAtomic(paths, ctx.projectRoot, filePath, content);
           state.postHashes.set(filePath, hashContent(content));
+          // 数据面依赖捕获：只有字节**实际改变**（或新建）才计入（exact by same host）。
+          const preImage = state.preImages.get(filePath);
+          if (preImage?.existed !== true || preImage.content !== content) {
+            changedFiles.push({ path: filePath, sha256: hashContent(content) });
+          }
           phase.noteManifestWritten(filePath, writeDoc, content);
         }
         for (const [filePath, byTarget] of overlayFiles) {
@@ -797,6 +826,10 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
           const { safeWriteAtomic } = await import("../fs-safe.js");
           await safeWriteAtomic(paths, ctx.projectRoot, filePath, content);
           state.postHashes.set(filePath, hashContent(content));
+          const preImage = state.preImages.get(filePath);
+          if (preImage?.existed !== true || preImage.content !== content) {
+            changedFiles.push({ path: filePath, sha256: hashContent(content) });
+          }
           const writtenDoc = overlayWrittenDocs.get(filePath);
           if (writtenDoc) phase.noteOverlayWritten(filePath, writtenDoc, content);
         }
@@ -854,6 +887,30 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
 
         for (const member of ctx.members) {
           ctx.setEffectPhase(member.id, "activated");
+        }
+
+        // ── REQ-0171 T08 / REQ-0173 T07 数据面依赖激活（guarded current state）────────
+        // 工作锁＋发布窗口仍持有：此刻现算的写后捕获就是「被守护的当前态」。
+        // hook 在场且本组**实际改变**了内容文件 ⇒ 经唯一 WAL 写者提交并等待激活完成
+        // （lead 注入激活/完成回调）；激活未确认 ⇒ 转恢复（不重写，不回滚——与
+        // `catalog_reload_failed`／`policy_commit_failed` 同口径，交恢复核验）。
+        // hook 缺省（旧路径）→ 不做任何额外动作，既有行为逐字节不变。
+        if (ctx.dataPlane && changedFiles.length > 0) {
+          const commitDependency = ctx.dataPlane.commitDependency;
+          if (!commitDependency) throw opsDataPlaneActivationUnwiredError();
+          const dependency: OpsCapturedDataPlaneDependency = {
+            kind: "semantic",
+            executionId: ctx.executionId,
+            connections: [...new Set(members.map((member) => member.connectionId))],
+            files: changedFiles
+          };
+          let receipt: unknown;
+          try {
+            receipt = await commitDependency(dependency);
+          } catch (dependencyErr) {
+            throw opsDataPlaneDependencyUnconfirmedError(dependencyErr);
+          }
+          if (!receipt) throw opsDataPlaneDependencyUnconfirmedError();
         }
       }
     );

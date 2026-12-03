@@ -24,12 +24,22 @@
  * Agent／Role 身份。为了不在模块加载期把重型 ACL 模块引入 Ops 批量适配器
  * （也避免 `proxy/acl.js` 与 `ops/*` 之间的静态环），ACL／身份模块在守卫
  * 实际触发时动态加载。
+ *
+ * **REQ-0171 T08 / REQ-0173 T07（数据面运行时 hook）**：调用方显式携带
+ * `dataPlane` 时，守卫的身份证据改为 hook 的「已验证当前 AccessConfig」
+ * （`currentAccessConfig()`），**禁止**回落 `getAccessConfig()` YAML；hook 读不到
+ * 当前权威（返回 `null`／抛错）即按证据不可用安全失败。来源图证据仍只认
+ * `loadSourceMapSnapshot({ fresh: true })` 的现取结果，两侧依旧只经
+ * `buildAdminPermissionContext` 编译——hook 只替换身份证据锚点，不改变语义图
+ * 取证与 ACL 编译口径。hook 缺省 → 旧路径逐字节不变。
  */
 
 import { parseDocument } from "yaml";
 import { scannedTableCatalog, type ScannedTableCatalog } from "../enabled-tables.js";
 import { normalizeSourceRef } from "../source-name-registry.js";
+import type { AccessConfig } from "../proxy/identity.js";
 import type { EffectiveCapability } from "../proxy/acl.js";
+import type { OpsDataPlaneRuntimeHook } from "./ops-batch.js";
 
 /** §4.1 守卫稳定拒绝码：候选会使现有问数 Agent 失去仍保留的合法查询。 */
 export const OPS_RETAINED_QUERY_DENIED = "ops_retained_query_denied";
@@ -264,11 +274,22 @@ function capabilityGrantToken(grant: EffectiveCapability["rowGrant"]): string {
  * 3. 候选态整体编译失败时，只有当该 Agent **全部**现有能力都在显式停用集合内
  *    才放行；否则按「保留能力被连带丢失」阻断。
  * 4. 身份配置／来源图取不到或带编译错误 ⇒ `evidence_unavailable` 安全失败。
+ *
+ * 身份证据锚点（REQ-0171 T08 / REQ-0173 T07）：显式 `dataPlane` 在场时改为 hook 的
+ * 「已验证当前 AccessConfig」，禁止 YAML 回落；锚点改变**不**改上面的判定规则。
  */
 export async function evaluateRetainedQueryGuard(input: {
   current: ReadonlyMap<string, Set<string>>;
   candidate: ReadonlyMap<string, Set<string>>;
   removed: ReadonlyMap<string, Set<string>>;
+  /**
+   * 数据面运行时 hook（可选；REQ-0171 T08 / REQ-0173 T07）。在场时身份证据一律取
+   * `dataPlane.currentAccessConfig()`（已验证**当前**配置），**禁止**
+   * `getAccessConfig()` YAML 回落；hook 读不到当前权威（`null`／抛错）→ 证据不可用
+   * 安全失败。来源图照旧现取（`loadSourceMapSnapshot({ fresh: true })`）并经
+   * `buildAdminPermissionContext` 编译。hook 缺省 → 旧 YAML 路径逐字节不变。
+   */
+  dataPlane?: OpsDataPlaneRuntimeHook;
 }): Promise<OpsRetainedQueryGuardVerdict> {
   const removesAnything = [...input.removed.values()].some((set) => set.size > 0);
   if (!removesAnything) return { ok: true };
@@ -280,18 +301,36 @@ export async function evaluateRetainedQueryGuard(input: {
   };
 
   let acl: typeof import("../proxy/acl.js");
-  let identity: typeof import("../proxy/identity.js");
   try {
-    [acl, identity] = await Promise.all([import("../proxy/acl.js"), import("../proxy/identity.js")]);
+    acl = await import("../proxy/acl.js");
   } catch {
     return evidenceUnavailable;
   }
 
-  let config: Awaited<ReturnType<typeof identity.getAccessConfig>>;
-  try {
-    config = await identity.getAccessConfig({ fresh: true });
-  } catch {
-    return evidenceUnavailable;
+  let config: AccessConfig;
+  if (input.dataPlane !== undefined) {
+    // 显式数据面 hook 在场：身份证据只认 hook 注入的「已验证当前 AccessConfig」——
+    // 绝不回落运行时 YAML；读不到当前权威即证据不可用（safe fail）。
+    let current: AccessConfig | null = null;
+    try {
+      current = await input.dataPlane.currentAccessConfig();
+    } catch {
+      return evidenceUnavailable;
+    }
+    if (!current) return evidenceUnavailable;
+    config = current;
+  } else {
+    let identity: typeof import("../proxy/identity.js");
+    try {
+      identity = await import("../proxy/identity.js");
+    } catch {
+      return evidenceUnavailable;
+    }
+    try {
+      config = await identity.getAccessConfig({ fresh: true });
+    } catch {
+      return evidenceUnavailable;
+    }
   }
   let sourceMap: Awaited<ReturnType<typeof acl.loadSourceMapSnapshot>>;
   try {

@@ -25,6 +25,7 @@ import {
   runOpsCommit,
   runOpsPreview,
   type OpsAuthorityRecheckDecision,
+  type OpsDataPlaneRuntimeHook,
   type OpsGroupAuthorityRecheck,
   type OpsToolAdapter
 } from "./ops-batch.js";
@@ -528,6 +529,13 @@ export interface OpsToolInvocation {
    * 显式提供 → 禁止 YAML 回落（不可用即 fail closed）；缺省 → 旧 YAML 路径。
    */
   authority?: OpsToolAuthority;
+  /**
+   * 数据面运行时 hook（REQ-0171 T08 / REQ-0173 T07）：控制面按「同一份已验证快照」
+   * 构造后随调用传入——提供保留查询守卫的已验证当前配置与 catalog/semantic 依赖
+   * 经唯一 WAL 写者的激活/完成回调（实际回调由 lead 注入）。显式提供即禁止
+   * YAML／`commitEffectivePolicy` 回落；缺省 → 旧路径，行为逐字节不变。
+   */
+  dataPlane?: OpsDataPlaneRuntimeHook;
 }
 
 /**
@@ -682,7 +690,8 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
       projectRoot: invocation.projectRoot,
       actor,
       delegatedFrom,
-      request: args
+      request: args,
+      ...(invocation.dataPlane === undefined ? {} : { dataPlane: invocation.dataPlane })
     });
   }
   if (invocation.toolName.startsWith("lucy_ops_concept_")) {
@@ -715,7 +724,10 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
     // 未提供 → 不挂复核，旧路径按 C2 再授权，行为不变。
     ...(invocation.authority === undefined
       ? {}
-      : { recheckGroupAuthority: createOpsAuthorityGroupRecheck(invocation.authority, actor, spec) })
+      : { recheckGroupAuthority: createOpsAuthorityGroupRecheck(invocation.authority, actor, spec) }),
+    // REQ-0171 T08 / REQ-0173 T07：数据面 hook 原样透传（守卫已验证当前配置 +
+    // catalog/semantic 依赖经唯一 WAL 写者激活）；未提供 → 旧路径。
+    ...(invocation.dataPlane === undefined ? {} : { dataPlane: invocation.dataPlane })
   });
 }
 

@@ -26,10 +26,18 @@
  * 在**任何认领/效果之前**类型化拒绝（{@link OpsAuthorityContractUnsupportedError}，
  * 零认领零效果零回执残留）。已成交同键重放在 C4 早路径返回原回执，pre-admission
  * 语义不变；中断 attempt 的恢复收敛属已受理延续，不被重新守门。
+ *
+ * REQ-0171 T08 / REQ-0173 T07：数据面运行时 hook（{@link OpsDataPlaneRuntimeHook}）
+ * 为可选内部端口，随 plan（buildPlan）／commit（组上下文 OpsGroupContext）透传到
+ * 适配器：提供**已验证的当前 AccessConfig**（保留查询守卫证据）与 catalog/semantic
+ * 依赖激活回调（经唯一 WAL 写者，由 lead 注入实际激活/完成回调）。hook 显式在场
+ * 即禁止 YAML／commitEffectivePolicy 回落；hook 未携依赖激活回调时适配器必须在
+ * 首个不可逆写之前 fail closed（{@link opsDataPlaneActivationUnwiredError}，零效果）。
  */
 
 import type Database from "better-sqlite3";
 import type { ConfigAuditAssetKind } from "../admin/audit.js";
+import type { AccessConfig } from "../proxy/identity.js";
 import { getOpsToolSpec, type OpsToolSpec } from "./control-plane.js";
 import {
   aggregateOperationState,
@@ -167,6 +175,11 @@ export interface OpsPlanBuildContext {
   actor: string;
   delegatedFrom: string | null;
   request: Record<string, unknown>;
+  /**
+   * 数据面运行时 hook（可选，见 {@link OpsDataPlaneRuntimeHook}；REQ-0171 T08 / REQ-0173 T07）。
+   * 仅当调用方显式注入时存在；计划阶段的保留查询守卫用它替代 YAML `getAccessConfig()`。
+   */
+  dataPlane?: OpsDataPlaneRuntimeHook;
 }
 
 export interface OpsPlanDraft {
@@ -191,6 +204,15 @@ export interface OpsGroupContext {
   executionId: string;
   /** 记录目标的效果阶段（`none` / `written` / `activated`）——崩溃恢复的依据。 */
   setEffectPhase: (targetId: string, phase: OpsEffectPhase) => void;
+  /** 数据面运行时 hook（可选；REQ-0171 T08 / REQ-0173 T07）。仅当调用方显式注入时存在；
+   * 拆分运行时按「已验证快照」注入，旧路径缺省且行为逐字节不变。
+   * 合同：`currentAccessConfig()` 只读、不取任何锁——可在适配器持锁位置调用；
+   * `commitDependency(...)` 由 lead 注入（唯一 WAL 写者＋数据面激活/完成）；显式 hook 在场
+   * 即禁止 YAML／`commitEffectivePolicy` 回落，`commitDependency` 缺省时适配器必须在
+   * 首个不可逆写之前 fail closed（零效果）；依赖激活只在文件实际改变时发生，捕获必须为
+   * 同宿主同持锁窗口的精确字节。
+   */
+  dataPlane?: OpsDataPlaneRuntimeHook;
   /**
    * REQ-0171 T08 后锁权威复核（仅当本次提交显式携带权威时存在）。
    *
@@ -301,6 +323,8 @@ export interface OpsPreviewOptions {
   actor: string;
   delegatedFrom: string | null;
   request: Record<string, unknown>;
+  /** 数据面运行时 hook（可选；透传到 buildPlan——守卫的已验证当前配置来源）。 */
+  dataPlane?: OpsDataPlaneRuntimeHook;
   now?: () => number;
 }
 
@@ -315,7 +339,8 @@ export async function runOpsPreview(options: OpsPreviewOptions): Promise<OpsEnve
     projectRoot: options.projectRoot,
     actor: options.actor,
     delegatedFrom: options.delegatedFrom,
-    request: options.request
+    request: options.request,
+    ...(options.dataPlane ? { dataPlane: options.dataPlane } : {})
   });
 
   const createdAtMs = now();
@@ -496,6 +521,95 @@ export function requireAuthorityContractAdapter(
   if (declared !== true) throw new OpsAuthorityContractUnsupportedError(adapter.toolName);
 }
 
+// ─── 数据面运行时 hook（REQ-0171 T08 / REQ-0173 T07；可选内部端口）──────────────────
+
+/**
+ * 适配器在持锁窗口内**按实际写入字节**捕获的 catalog/semantic 依赖。
+ *
+ * - `exact by same host`：`files` 的摘要必须是本进程本次持锁内实际落盘（或写后）
+ *   内容的 sha256——同宿主同窗口现算，绝不允许用计划快照／外部重读代替；
+ * - `guarded current state`：只在工作锁＋发布窗口持有期间产生并提交（在
+ *   `OpsGroupContext` 内调用），提交失败不得回落 YAML／`commitEffectivePolicy`。
+ */
+export interface OpsCapturedDataPlaneDependency {
+  /** 依赖类：`catalog`（KTX 启用表范围换代）／`semantic`（语义层内容换代）。 */
+  kind: "catalog" | "semantic";
+  /** 本组执行身份（operation_key + attempt + group id）——WAL 侧幂等映射的证据键。 */
+  executionId: string;
+  /** 本组触碰的连接（原始目标序去重；精确性由 files 承载）。 */
+  connections: readonly string[];
+  /** 实际改变的文件：规范相对路径＋写后内容 sha256（逐文件）。 */
+  files: ReadonlyArray<{ path: string; sha256: string }>;
+}
+
+/**
+ * 数据面运行时 hook——可选内部端口，不跨 IPC 序列化、不含原始 Token。
+ *
+ * 背景：拆分运行时里 Ops 适配器仍是「控制面进程内持锁写」，但**权威与依赖激活**
+ * 必须由唯一 WAL 写者完成。本 hook 由 lead 的启动接线按「同一份已验证快照」构造
+ * 并随 `OpsToolInvocation.dataPlane` 注入；编排层原样透传到 plan（buildPlan）与
+ * commit（OpsGroupContext），适配器做两件事：
+ * 1. `currentAccessConfig()`：保留查询守卫的**已验证当前**身份证据（替代 YAML
+ *    `getAccessConfig()`——hook 在场禁止 YAML 回落）；
+ * 2. `commitDependency(...)`：把捕获的 catalog/semantic 依赖经唯一 WAL 写者提交
+ *    并完成数据面激活（替代旧 `commitEffectivePolicy()`）。
+ */
+export interface OpsDataPlaneRuntimeHook {
+  /**
+   * 已验证的**当前** AccessConfig（保留查询守卫的主体证据）。
+   * 只读、不取任何 ktx 写锁／publish coordinator；读不到当前权威 → `null`
+   * （守卫按证据不可用安全失败）。
+   */
+  currentAccessConfig(): Promise<AccessConfig | null>;
+  /**
+   * 把捕获的依赖经**唯一 WAL 写者**提交并完成数据面激活（lead 注入实际激活/完成
+   * 回调）。返回值真 ⇒ 激活已确认；假值／抛错 ⇒ 未确认（适配器按「生效未确认」
+   * 转恢复，绝不回落 YAML／`commitEffectivePolicy`）。缺省 ⇒ 接线未完成：显式 hook
+   * 在场而本回调不可用 → 适配器必须在**首个不可逆写之前** fail closed（零效果）。
+   */
+  commitDependency?(dependency: OpsCapturedDataPlaneDependency): Promise<unknown>;
+}
+
+/** 数据面依赖激活接线缺失的稳定失败码（接线级——接线修好前重试无益）。 */
+export const OPS_DATA_PLANE_ACTIVATION_UNWIRED = "ops_data_plane_activation_unwired";
+/** 数据面依赖提交后激活未确认的恢复标记（持久化结果的 `detail`，同 `policy_commit_failed` 口径）。 */
+export const OPS_DATA_PLANE_DEPENDENCY_UNCONFIRMED = "data_plane_dependency_unconfirmed";
+
+/**
+ * 显式数据面 hook 在场但未携依赖激活/完成回调 → 类型化失败（只能用于**首个不可逆
+ * 效果之前**）。经既有四分类走失败/撤销分支；编排结果对外仍是组级失败，零效果。
+ */
+export function opsDataPlaneActivationUnwiredError(): Error {
+  return Object.assign(
+    new Error(
+      `${OPS_DATA_PLANE_ACTIVATION_UNWIRED}：显式数据面 hook 未携依赖激活/完成回调，已在首个不可逆效果之前拒绝`
+    ),
+    {
+      code: OPS_DATA_PLANE_ACTIVATION_UNWIRED,
+      opsOutcome: Outcome.failed(OPS_DATA_PLANE_ACTIVATION_UNWIRED, {
+        stage: "data_plane_activation_wiring",
+        // 组回滚包装（`ops_group_rolled_back.original_failure`）只保留 outcome.detail——
+        // 稳定码必须跟随 detail，避免在持久化结果里丢失（与守卫 `next_action` 同做法）。
+        detail: { code: OPS_DATA_PLANE_ACTIVATION_UNWIRED }
+      })
+    }
+  );
+}
+
+/** 数据面依赖激活未确认（写已生效但经 hook 的 WAL 提交/激活未确认）→ 转恢复。 */
+export function opsDataPlaneDependencyUnconfirmedError(cause?: unknown): Error {
+  return Object.assign(
+    new Error(
+      `${OPS_DATA_PLANE_DEPENDENCY_UNCONFIRMED}：捕获的数据面依赖提交/激活未确认` +
+        (cause === undefined ? "" : `（${String(cause)}）`)
+    ),
+    {
+      code: OPS_DATA_PLANE_DEPENDENCY_UNCONFIRMED,
+      opsOutcome: Outcome.recoveryRequired({ detail: OPS_DATA_PLANE_DEPENDENCY_UNCONFIRMED })
+    }
+  );
+}
+
 export interface OpsCommitOptions {
   adapter: OpsToolAdapter;
   projectRoot: string;
@@ -513,6 +627,12 @@ export interface OpsCommitOptions {
    * 缺省保持旧路径（仅 C2 计划对象再授权）。
    */
   recheckGroupAuthority?: OpsGroupAuthorityRecheck;
+  /**
+   * 数据面运行时 hook（可选）。仅当调用方显式提供时透传到
+   * {@link OpsGroupContext.dataPlane}；缺省保持旧路径（YAML／`commitEffectivePolicy`
+   * 行为逐字节不变）。
+   */
+  dataPlane?: OpsDataPlaneRuntimeHook;
   now?: () => number;
 }
 
@@ -833,6 +953,8 @@ export async function runOpsCommit(options: OpsCommitOptions): Promise<OpsEnvelo
       actor: options.actor,
       delegatedFrom: options.delegatedFrom,
       executionId: opsExecutionId(opKey, attempt, group.id),
+      // 数据面 hook（可选）：旧路径缺省 → 适配器保留 YAML／commitEffectivePolicy 旧行为。
+      ...(options.dataPlane ? { dataPlane: options.dataPlane } : {}),
       setEffectPhase: (targetId, phase) => {
         const member = claimed.find((item) => item.target.id === targetId);
         if (!member) return;

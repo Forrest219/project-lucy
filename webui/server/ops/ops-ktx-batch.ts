@@ -20,8 +20,22 @@
  * 已提交态与候选态；只有被显式停用的目标允许失去访问，保留的合法查询因候选
  * 失效（哪怕是选择器零匹配拖累整个 Role）即预览阻断、提交拒绝写入；证据不可用
  * 时安全失败。守卫在**写入之前**发生，因此撤销不产生任何写。
+ *
+ * **REQ-0171 T08 / REQ-0173 T07**：
+ *
+ * - 本适配器声明 {@link OPS_AUTHORITY_EXECUTION_CONTRACT}；后锁权威终判
+ *   （`ctx.recheckAuthorityAfterLock`）位于锁内全部预检读取（重读、基线比较、
+ *   补丁生成、守卫复核）完成之后、`ktx.yaml` 合并写（首个不可逆效果）之前；
+ *   拒绝时抛 `OpsAuthorityRecheckDeniedError`，编排层按「组未写」收尾（零效果、
+ *   不走回滚）。hook 不存在（未携带权威）时保持既有行为不变。
+ * - 数据面运行时 hook（`ctx.dataPlane`）在场时：保留查询守卫改用 hook 的已验证
+ *   当前配置；激活改为把捕获的 catalog 依赖（ktx.yaml 写后精确摘要）经 hook 的
+ *   唯一 WAL 写者提交并等待激活完成——**禁止** YAML／`commitEffectivePolicy` 回落；
+ *   `commitDependency` 缺省 → 首个写之前 fail closed（零效果）。hook 缺省 → 旧
+ *   路径（`commitEffectivePolicy`）逐字节不变。
  */
 
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { reloadCatalog } from "../catalog-reload.js";
@@ -46,6 +60,13 @@ import {
 import { withOpsWriteLocks } from "./ops-locks.js";
 import { Outcome } from "./ops-outcome.js";
 import { createOpsStepId, getOpsStepJournal } from "../runtime/ops-step-journal.js";
+import {
+  OPS_AUTHORITY_EXECUTION_CONTRACT,
+  OpsAuthorityRecheckDeniedError,
+  opsDataPlaneActivationUnwiredError,
+  opsDataPlaneDependencyUnconfirmedError,
+  type OpsCapturedDataPlaneDependency
+} from "./ops-batch.js";
 import type {
   OpsGroupContext,
   OpsGroupVerifyResult,
@@ -205,6 +226,13 @@ export class OpsConnectionTableError extends Error {
  */
 export class OpsConnectionTablesAdapter implements OpsToolAdapter {
   readonly toolName = OPS_CONNECTION_TABLES;
+
+  /**
+   * REQ-0171 T08：显式权威在场时的执行契约声明——本适配器在已取得工作锁／
+   * 发布窗口之后、首个不可逆效果（`ktx.yaml` 合并写）之前调用一次
+   * `recheckAuthorityAfterLock`（C6.2 终判），拒绝时于任何效果之前抛出类型化拒绝。
+   */
+  readonly [OPS_AUTHORITY_EXECUTION_CONTRACT] = true as const;
 
   operationAudit() {
     return {
@@ -372,7 +400,9 @@ export class OpsConnectionTablesAdapter implements OpsToolAdapter {
       const verdict = await evaluateRetainedQueryGuard({
         current: normalizedEnabledTablesByConnection(states),
         candidate: normalizedEnabledTablesByConnection(states, changes.overrides),
-        removed: changes.removed
+        removed: changes.removed,
+        // 数据面 hook（可选）：在场时守卫身份证据改认「已验证当前配置」，禁 YAML 回落。
+        ...(ctx.dataPlane ? { dataPlane: ctx.dataPlane } : {})
       });
       if (!verdict.ok) {
         blockers.push(verdict.code);
@@ -398,6 +428,10 @@ export class OpsConnectionTablesAdapter implements OpsToolAdapter {
     const journal = getOpsStepJournal();
     const opId = createOpsStepId();
 
+    // 锁内写后视图（激活段用）：合并补丁文本与「是否真的改变了 ktx.yaml 字节」。
+    let mergedYaml: string | undefined;
+    let yamlChanged = false;
+
     await withOpsWriteLocks(
       {
         projectRoot: ctx.projectRoot,
@@ -415,6 +449,14 @@ export class OpsConnectionTablesAdapter implements OpsToolAdapter {
             // 组级暂存：写入前的内容 + 「是否真的写过」。
             const state: KtxGroupState = { preImage: currentText, wrote: false };
             KTX_GROUP_STATES.set(ctx.executionId, state);
+
+            // 数据面接线门（REQ-0171 T08 / REQ-0173 T07）：显式 hook 在场但未携依赖
+            // 激活/完成回调 → 首个不可逆效果之前 fail closed（零写入、零效果），
+            // 绝不退回 YAML／`commitEffectivePolicy`。经既有四分类记组级失败；
+            // 组级撤销按「未写过」（`wrote === false`）空载收尾，不动任何文件。
+            if (ctx.dataPlane && typeof ctx.dataPlane.commitDependency !== "function") {
+              throw opsDataPlaneActivationUnwiredError();
+            }
 
             // T07：锁内把当前 ktx.yaml 只解析一次，逐目标按索引复核漂移。
             const states = parseKtxConnectionStates(currentText);
@@ -472,12 +514,29 @@ export class OpsConnectionTablesAdapter implements OpsToolAdapter {
               const verdict = await evaluateRetainedQueryGuard({
                 current: normalizedEnabledTablesByConnection(states),
                 candidate: normalizedEnabledTablesByConnection(candidateStates),
-                removed: changes.removed
+                removed: changes.removed,
+                // 数据面 hook（可选）：提交边界守卫同样只认已验证当前配置。
+                ...(ctx.dataPlane ? { dataPlane: ctx.dataPlane } : {})
               });
               if (!verdict.ok) {
                 // 失败发生在**写入之前**：组级撤销不得写任何文件。
                 throw retainedQueryGuardError(verdict);
               }
+            }
+
+            mergedYaml = proposedYaml;
+            yamlChanged = proposedYaml !== currentText;
+
+            // ── REQ-0171 T08 / C6.2 后锁权威终判 ────────────────────────────────
+            // 位置合同：工作锁已持有（`withOpsWriteLocks` 回调内），锁内全部预检读取
+            // （重读、漂移复核、补丁生成、守卫复核）至此全部完成——最近公共点之后到
+            // 首个不可逆效果之间不再有任何异步读取，锁在判定期间持续持有。回调只读
+            // 当前权威、不再取锁，无嵌套。
+            // 旧路径（提交未携带权威）hook 不存在 → 跳过本判定，既有行为不变。
+            const authorityDecision = await ctx.recheckAuthorityAfterLock?.();
+            if (authorityDecision && !authorityDecision.ok) {
+              // 首个不可逆效果之前抛出：编排层按「组未写」收尾（零效果、不走回滚）。
+              throw new OpsAuthorityRecheckDeniedError(authorityDecision);
             }
 
             // 写入（一次）。
@@ -509,16 +568,46 @@ export class OpsConnectionTablesAdapter implements OpsToolAdapter {
           );
         }
         try {
-          await journal.runStep({
-            op: "runtime_reload",
-            opId,
-            step: "policy_commit",
-            body: async () => {
-              const { commitEffectivePolicy } = await import("../proxy/acl.js");
-              await commitEffectivePolicy();
+          if (ctx.dataPlane) {
+            // REQ-0171 T08 / REQ-0173 T07：显式 WAL 权威在场——激活不在本进程落成
+            // `commitEffectivePolicy`；改为把捕获的 catalog 依赖（ktx.yaml 写后精确
+            // 摘要，同宿主同持锁窗口现算）经 hook 的唯一 WAL 写者提交并等待激活完成。
+            // 文件未实际改变 ⇒ 无依赖换代，不提交；激活未确认 ⇒ 转恢复（零 YAML 回落）。
+            if (yamlChanged) {
+              const commitDependency = ctx.dataPlane.commitDependency;
+              if (!commitDependency) throw opsDataPlaneActivationUnwiredError();
+              const dependency: OpsCapturedDataPlaneDependency = {
+                kind: "catalog",
+                executionId: ctx.executionId,
+                connections: [...new Set(targets.map((target) => target.connectionId))],
+                files: [
+                  {
+                    path: "ktx.yaml",
+                    sha256: createHash("sha256").update(mergedYaml ?? "").digest("hex")
+                  }
+                ]
+              };
+              let receipt: unknown;
+              try {
+                receipt = await commitDependency(dependency);
+              } catch (dependencyErr) {
+                throw opsDataPlaneDependencyUnconfirmedError(dependencyErr);
+              }
+              if (!receipt) throw opsDataPlaneDependencyUnconfirmedError();
             }
-          });
+          } else {
+            await journal.runStep({
+              op: "runtime_reload",
+              opId,
+              step: "policy_commit",
+              body: async () => {
+                const { commitEffectivePolicy } = await import("../proxy/acl.js");
+                await commitEffectivePolicy();
+              }
+            });
+          }
         } catch (err) {
+          if ((err as { opsOutcome?: unknown }).opsOutcome !== undefined) throw err;
           throw Object.assign(
             new Error(`策略提交失败：${String(err)}`),
             { opsOutcome: Outcome.recoveryRequired({ detail: "policy_commit_failed" }) }
