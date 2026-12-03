@@ -196,12 +196,12 @@ describe("GET /api/admin/roles", () => {
     await app.ready();
     const res = await request(app.server).get("/api/admin/roles").expect(200);
 
-    expect(res.body.data.roles).toHaveLength(8);
     expect(res.body.data.roles.map((role: { id: string }) => role.id).sort()).toEqual([
       "dev_superstore",
       "guard_test",
       "kx_readonly",
       "lucy_admin",
+      "lucy_config",
       "lucy_ops_reader",
       "lucy_r1_exact_readonly",
       "superstore_readonly",
@@ -257,7 +257,7 @@ describe("GET /api/admin/roles", () => {
     await app.ready();
     const res = await request(app.server).get("/api/admin/roles").expect(200);
 
-    expect(res.body.data.roles).toHaveLength(8);
+    expect(res.body.data.roles.filter((role: { id: string }) => role.id === "kx_readonly")).toHaveLength(1);
     expect(res.body.data.roles.find((role: { id: string }) => role.id === "kx_readonly")).toMatchObject({
       source: "yaml",
       description: "Custom yaml KX role",
