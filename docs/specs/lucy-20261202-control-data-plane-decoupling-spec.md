@@ -8,17 +8,18 @@
 | 撰写日期 | 2026-12-02 |
 | 撰写人 | Gemini |
 | 委托人 | xingchen |
-| 基于材料 | 2026-12-02 架构复盘、v0.1 独立评审与 v0.2 独立复审；[REQ-0143](lucy-20261201-authorization-write-liveness-spec.md) v1.0；[REQ-0161](lucy-20261202-lucy-config-control-plane-role-spec.md) v0.4；[P1-78](lucy-20261123-mcp-inquiry-performance-baseline-spec.md) v1.0；[规模基线](../qa/uat/scale-baseline.md)；[REQ-0134](../backlog/entries/REQ-0134-control-plane-domain-locks-and-ktx-bluegreen.md)；[REQ-0139](../backlog/entries/REQ-0139-state-externalization-and-multi-replica-ha.md)；[503 事故复盘](../lessons/2026-12-01-lean-uat-missed-scale-process-stall.md) |
+| 基于材料 | 2026-12-02 架构复盘、v0.1 独立评审与 v0.2 独立复审；[REQ-0143](lucy-20261201-authorization-write-liveness-spec.md) v1.0；[REQ-0161](lucy-20261202-lucy-config-control-plane-role-spec.md) **v0.5 §5.2.1**；[P1-78](lucy-20261123-mcp-inquiry-performance-baseline-spec.md) v1.0；[规模基线](../qa/uat/scale-baseline.md)；[REQ-0134](../backlog/entries/REQ-0134-control-plane-domain-locks-and-ktx-bluegreen.md)；[REQ-0139](../backlog/entries/REQ-0139-state-externalization-and-multi-replica-ha.md)；[503 事故复盘](../lessons/2026-12-01-lean-uat-missed-scale-process-stall.md) |
 | 适用范围 | 单机故障隔离一期功能合同，附企业级容量目标与 REQ-0139 分阶段验收预案 |
 | 输出位置 | docs/specs/lucy-20261202-control-data-plane-decoupling-spec.md |
 | 稳定 ID | REQ-0171 |
 | 阶段 | S3 |
-| 状态 | S3｜v1.0 终稿已确权（[Codex CLI 独立终审](../reviews/2026-12-02-req0171-v1-final-document-review.md)）。开发授权已获得（2026-12-02），实施中。 |
+| 状态 | S3｜v1.0 终稿已确权（[Codex CLI 独立终审](../reviews/2026-12-02-req0171-v1-final-document-review.md)）。开发授权已获得（2026-12-02），实施中。Batch 4／TB-D2（2026-12-03）：跨对象共同提交与 SC-05 写权转换对齐 [REQ-0161 §5.2.1](lucy-20261202-lucy-config-control-plane-role-spec.md#521-协议复用边界)；G-DOC-B1 仍待 TB-D4。 |
 | 授权边界 | 委托人已授权在 `lucy-v0.40` 独立 worktree 实施 REQ-0171，使用本机 KSXC 分任务开发并逐项审查。企业级多副本按 REQ-0139 独立立项与授权。 |
 | 配对计划 | [Plan](../plans/lucy-20261202-control-data-plane-decoupling-plan.md) |
 
 ## 修订记录
 
+- v1.0／TB-D2（2026-12-03）。Batch 4：共同提交边界与 SC-05 不再按「仅 Wave-1／W-A」单独判首次；消费 [REQ-0161 §5.2.1](lucy-20261202-lucy-config-control-plane-role-spec.md#521-协议复用边界) 三组统一预期（含扩权不重复整钥吊销、失权重授与恢复围栏）。不升阶段；≠ G-DOC-B1。
 - v1.0（2026-12-02）。Codex CLI 独立终审通过，按同一候选正文确权为 S2。
 - v1.0-rc1（2026-12-02）。登记 REQ-0171。冻结 SQLite 权威存储与按需 YAML 投影、Unix Domain Socket IPC 和 Go 静态监督器。补齐控制面资源预算、高压分母、保护确认与下游排空的超时及恢复边界。
 - v0.5（2026-12-02）。按委托人给定的活跃 Agent 水位与 20–30 秒平均在途时间，增加企业级容量目标和分阶段验收预案。将单机 SC-09 的 WebUI 故障隔离和高压有效吞吐 `≥90%` 门槛带到企业级负载档。
@@ -26,7 +27,7 @@
 - v0.3（2026-12-02）。按 v0.2 独立复审闭合三项授权一致性 P0、一项双回执／回退 P1 及性能硬门槛：
   1. 修正收窄保护生命周期：先认领 `operationId` 并复核幂等、对象底稿、提交者权限与依赖代次，再安装保护；明确确认未提交时仅释放本操作保护、结果不明时保留保护并进入恢复、切换成功后须待受影响旧流取消或退出再释放保护；
   2. 修正跨进程增量同步缺口：增量消息必须携带基准代次 `baseRev`，遇缺口（`baseRev != currentRev`）强制从权威源补齐连续变更或重建同代次完整快照与保护，完整应用后才确认激活；
-  3. 明确跨对象共同提交校验边界：覆盖多角色并发移除同一权限导致的净撤权，以及 REQ-0161 §5.2 首次授予控制面写权限（W-A）与普通 Token 签发的并发竞争；
+  3. 明确跨对象共同提交校验边界：覆盖多角色并发移除同一权限导致的净撤权，以及 REQ-0161 §5.2／§5.2.1 首次授予控制面写权限与普通 Token 签发的并发竞争（历史用语「W-A」；现按通用写权谓词）；
   4. 补齐 `persisted=true, runtimeAck=false` 与「写者已提交、转发回包丢失」的核对／恢复合同，以及 SQLite 回退对已吊销 Token、未完成保护与操作回执的前置条件；
   5. 将 SC-01、SC-02 转为可判定的通过／失败门槛（引用完整 `target-3m` 基线、P1-78 D8 相对退化阈值与 §5.1 绝对预算、保存收敛／激活／恢复时限及故障注入负载强度）。
 - v0.2（2026-12-02）。按独立评审修订定位与合同：明确一期定位为「单机故障隔离」，诚实界定容器资源争用与 KTX 单点边界；补齐跨进程撤权受理前保护与双回执；补齐 7879 纯 MCP 配置转发与依赖代次绑定；改写复杂度承诺为角色编译去重不变式；SQLite WAL 改为事务外编译、事务内短提交并补迁移回滚；补齐治理页交互合同与 Day-0 浏览器验证。
@@ -61,7 +62,7 @@
 ## 与既有合同的边界及退场原则
 
 - **与 REQ-0143（0.35 止血）**：本条面向下一期迭代，不替代 REQ-0143 在当前版本的交付。**所有旧保护机制必须在新替代方案通过故障注入验收之后才可退场**，禁止先删旧保护再建新通道。
-- **与 REQ-0161（纯 MCP 控制面配置）**：保持 `7879` 端口、既有 MCP 客户端与 Token 用法不变；纯 MCP 配置写工具转交唯一控制面写者执行，并严格继承 REQ-0161 §5.2 的 Token／Agent／Role 共同提交与撤权规则。
+- **与 REQ-0161（纯 MCP 控制面配置）**：保持 `7879` 端口、既有 MCP 客户端与 Token 用法不变；纯 MCP 配置写工具转交唯一控制面写者执行，并严格继承 REQ-0161 §5.2 共同提交窗口与 [§5.2.1](lucy-20261202-lucy-config-control-plane-role-spec.md#521-协议复用边界) 通用写权转换谓词（禁止再按「仅 Wave-1」单独判首次；扩权／失权重授／恢复围栏同节）。
 - **与 REQ-0134（语义域锁与 KTX 蓝绿）**：本条将权限域（`access`）迁出全局 `publish-coordinator` 文件锁，同时把目录／启用表／模板的已确认代次显式绑定到策略快照；语义域内部增量发布与 KTX 蓝绿切换仍归 REQ-0134。
 - **与 REQ-0141（自愈归因与诊断）**：保持 REQ-0141 第 4 条（本地拥塞不触发 KTX 重载）与第 5 条（`.ktx-ui/causal-diagnostics.jsonl` 格式与保留期）。
 - **与权限代数合同（Spec 98/99/100、REQ-0142/0147）**：严禁改变任何权限裁决语义（能力元组、多角色行策略 `OR`、Agent 行限制 `AND`、全库清单门禁与字段暴露裁决必须与现行行为逐条等价）。
@@ -93,7 +94,7 @@
 |---|---|
 | 数据面（7879）不直接写配置、不做全量目录扫描，配置写统一转交唯一控制面写者 | 控制面故障时，在线业务问数继续成交；纯 MCP 配置调用返回明确可重试错误，并可凭原幂等键核对已提交结果 |
 | 跨进程撤权须先认领操作 ID 并复核底稿，再建保护；确认未提交只释放本操作保护，切换后待受影响旧流退出再释放 | 通知丢失、漏代次或提交后退出都不会放行旧权限；提交冲突或失败不会残留保护误拒合法查询 |
-| 权限权威存储迁入 SQLite WAL 且事务外编译、事务内按共同提交边界做短提交 | 读不阻塞写、写不阻塞读；跨对象并发不会产生未受保护的净撤权或绕过 W-A 吊销规则；回退有明确状态承接前置条件 |
+| 权限权威存储迁入 SQLite WAL 且事务外编译、事务内按共同提交边界做短提交 | 读不阻塞写、写不阻塞读；跨对象并发不会产生未受保护的净撤权或绕过 [0161 §5.2.1](lucy-20261202-lucy-config-control-plane-role-spec.md#521-协议复用边界) 写权转换／吊销规则；回退有明确状态承接前置条件 |
 
 ## 目标架构与功能合同
 
@@ -122,7 +123,10 @@
   - 每份不可变 `PolicySnapshot` 显式绑定已确认依赖代次（`policyRev`、`catalogRev`、`sourceMapVersion`、`enabledTablesDigest`、`rowPolicyTemplateRev`）。语义发布、启用表变更或行策略模板变更必须推进对应依赖代次；拆锁后严禁按旧目录或旧启用表校验并发布新权限。
   - `Role`、`Agent`、`Token` 与 `row_policy_templates` 共享同一**权限域共同提交校验边界（`accessCommitRev`）**：
     1. **多角色并发移除同一权限**：事务外计算受影响 Agent 的实际权限差分与收窄范围时，必须读取最新已提交的关联角色、Agent 绑定、模板与目录代次，并记录所有参与计算的跨对象版本／代次集合 `participatingRevs`；安装保护前复核收窄范围与提交者权限，短提交事务内再次校验 `participatingRevs` 均未变化。若并发的另一笔角色修改已先提交导致参与代次变化，必须中止提交并返回 `409 DEPENDENCY_CHANGED`（要求重新预览或重新校验），严禁基于陈旧快照各自判定「另一角色仍保留权限」而合并出未受保护的净撤权。
-    2. **首次授予控制面写权限（W-A）与普通 Token 签发并发竞争（继承 REQ-0161 §5.2）**：Token 签发／续期／吊销、Agent 绑定／启停／删除与 Role 授权写共享同一提交窗口。当任意 Agent 从「无 W-A 写权限」变为「拥有 W-A 写权限」时（按该 Agent 全部角色集合整体计算，多 Agent 共享角色须一次原子满足所有受影响 Agent），所有历史已签发 Token（含已过期及禁用 Agent 的 Token）必须已持久化进入 `revoked_tokens`。若普通 Token 签发先提交，后续首次授予 W-A 必须校验失败直至该新 Token 也被吊销；若 W-A 授予先提交，并发 Token 操作在提交事务内必须重新命中控制面 Agent 所有者门禁（`403 OWNER_REQUIRED`）。
+    2. **控制面写权转换与普通 Token 签发并发竞争（继承 REQ-0161 §5.2／[§5.2.1](lucy-20261202-lucy-config-control-plane-role-spec.md#521-协议复用边界)）**：Token 签发／续期／吊销、Agent 绑定／启停／删除与 Role 授权写共享同一提交窗口。写权判定按 Agent **完整授权集**上全部有效且 `write: true` 的控制面能力聚合（含 Wave-1 连接写与已登记概念写；仅概念只读／`write: false` 不算已有写权）——**禁止**再按「仅 Wave-1／旧称 W-A」单独判首次。
+       - **组 1（首次获写）／组 3（失权重授）**：任一受影响 Agent 从「无任何有效控制面写」变为「可写」（或多 Agent 共享 Role 须一次原子满足全部受影响 Agent）时，转换前已签发 Token（含到期与停用 Agent）必须已持久化进入 `revoked_tokens` 后才可授予；普通凭据先提交则后续首次授予须失败直至新 Token 亦吊销；授予先提交则并发 Token 操作须在事务内重命中所有者门禁（`403 OWNER_REQUIRED`）。
+       - **组 2（已有有效写权后扩权）**：属所有者复核扩权，**不**重复整钥吊销；原有效单钥在复核生效后可继续用于新增写面。本条事务校验不得把扩权误标为首次并强制吊销。
+       - **恢复围栏**：部分失败／待恢复时，未确认写权与受影响的概念写调用受与 §5.2.1 第 3 组同一围栏约束；已吊销 Token 不复活。
 - **可验证的性能与复杂度承诺**：
   - **角色编译去重不变式**：固定角色内容，将引用该角色的 Agent 数量从 50 增至 500+ 时，单次角色编辑触发的 `compileRole` 次数保持为 **1**（与引用 Agent 数无关）。
   - **求值与尾延迟分别计量**：请求期按 Agent 绑定的角色列表、涉及数据源与行策略求值（`lucy_catalog` 按当前调用主体即时生成清单）；验收分别测量**事务提交耗时**、**端到端保存收敛耗时**、**跨进程激活耗时**与**业务请求 P95／P99 尾延迟**，并与 REQ-0143 同负载基线及 P1-78 门槛对照。
@@ -157,7 +161,7 @@
 - **YAML 投影选型**：SQLite 切换后，`access.yaml` 只用于显式导入、按需导出及经校验的旧版本回退。导入走唯一控制面写者的正常授权校验、事务与回执，导出以确认的一致快照生成。运行时以 SQLite 为权威，保存时无需同步生成 YAML 镜像，旧文件也不作为运行时热更新入口。
 - **事务外编译、事务内短提交**：
   - SQLite WAL 允许单机并发读，但仍只允许**一个并发写事务**。严禁在 `BEGIN IMMEDIATE` 事务内执行角色编译、目录扫描或权限差分。
-  - 写路径固定为：**事务外**认领操作 ID、读取依赖与跨对象快照、执行校验与角色编译 → 必要时安装并确认收窄保护 → **事务内**仅执行 `UNIQUE(operation_id)` 幂等复核、对象 `object_version` CAS、跨对象 `participatingRevs` 与 REQ-0161 §5.2 不变量校验、写入目标行与递增 `policy_rev`／`access_commit_rev`、落盘审计终态，将锁表时长压到毫秒级。
+  - 写路径固定为：**事务外**认领操作 ID、读取依赖与跨对象快照、执行校验与角色编译 → 必要时安装并确认收窄保护 → **事务内**仅执行 `UNIQUE(operation_id)` 幂等复核、对象 `object_version` CAS、跨对象 `participatingRevs` 与 REQ-0161 §5.2／[§5.2.1](lucy-20261202-lucy-config-control-plane-role-spec.md#521-协议复用边界) 写权不变量校验、写入目标行与递增 `policy_rev`／`access_commit_rev`、落盘审计终态，将锁表时长压到毫秒级。
 - **可移植存储接口**：控制面与数据面通过抽象 `AccessStore` 仓库接口访问存储（不把 `better-sqlite3` SQL 散落在路由与 ACL 热路径），为未来 REQ-0139 切换共享权威存储预留同一契约面。
 - **迁移、备份与安全回退前置条件合同**：
   - **幂等迁移与中断恢复**：首次启动检测到 `access.yaml` 存在且 SQLite 权限表为空时，先生成带时间戳的只读备份文件 `access.yaml.pre-migration.bak`，在单事务内完成配置与既有 `revoked_tokens`／恢复状态的解析、全量能力摘要校验与导入，写入迁移完成标记；若中途崩溃，事务自动回滚，重启后可幂等重试，绝不留半迁移态。
@@ -225,7 +229,7 @@ onAdminAccessMutation(actor, opId, objectKind, objectId, expectedVersion, patch)
       return 503 ACCESS_RECOVERY_REQUIRED { operationId: opId }
     guardInstalled = true
 
-  # Step 3: 短提交事务（仅校验 CAS、跨对象共同提交边界与 REQ-0161 §5.2，不做编译）
+  # Step 3: 短提交事务（仅校验 CAS、跨对象共同提交边界与 REQ-0161 §5.2／§5.2.1，不做编译）
   commitOutcome = tryCommitInImmediateTx(opId, objectKind, objectId, expectedVersion, participatingRevs, patch):
     reverifyIdempotency(opId)
     reverifySubmitterAuthorityInTx(actor)
@@ -319,7 +323,7 @@ onPolicySync(baseRev, newRev, changedRoleIds, changedAgentIds, deps, activeGuard
 | SC-02 | 固定角色内容，引用 Agent 数从 50 增至 500+ 时，单次宽角色编辑 `compileRole` 次数恒为 **1**。对照 REQ-0143 同负载基线，硬门槛如下：① 符合 [P1-78](lucy-20261123-mcp-inquiry-performance-baseline-spec.md) D8（MCP P95 增幅 `>20%` 且 `>50ms` 判 `FAIL`；Agent 中位或 P95 增幅 `>20%` 且 `>2s` 判 `FAIL`；缺失基线字段判 `BLOCKED`）与 §5.1 绝对预算（热 `initialize` `P50 ≤ 200ms`、`P99 ≤ 2s`、`>30s = 0`；预期拒绝 `P95 ≤ 500ms`、`P99 ≤ 2s`；`simple` 首次正确结果 `P95 ≤ 5s`、热态全链路 `P95 ≤ 10s`；`complex` 首次正确结果 `P95 ≤ 30s`、热态全链路 `P95 ≤ 30s`）；② 宽角色保存事务提交 `P95 ≤ 200ms`，端到端保存收敛 `P95 ≤ 2s`，跨进程策略激活 `P95 ≤ 500ms`（`P99 ≤ 1s`）；③ `stability-sentinel.mjs --mode=gate` 退出码 `0`（无连续 3 次 `eventLoop.p99Ms > 250ms` 或单次 `maxMs > 1000ms`）。另在 `4C/8Gi` 留存容量摸高数据 | 基线对照压测（`2C/2Gi` 门禁 + `4C/8Gi` 摸高） |
 | SC-03 | 7879 纯 MCP 配置工具（REQ-0161 启用表／导入）经唯一控制面写者复核身份、授权与幂等后成交；覆盖「写者已提交、7879 转发回包丢失」场景——凭原 `idempotency_key` 重试返回权威回执且不重复写入；控制面故障时，纯 MCP 配置写返回可执行重试提示，同窗业务问数继续成交 | 纯 MCP 配置与问数混压 + 控制面／转发故障注入 |
 | SC-04 | 纯增补期间合法在途 MCP 零 403。撤权或行策略收窄按 §3 的确认、提交、停止旧流输出、保护释放顺序执行，回执分列 `persisted` 与 `runtimeAck`。覆盖通知丢失、提交后控制面退出、旧代次迟到、漏代次补齐、提交冲突无残留、结果不明和回执超时恢复，以及 Proxy 重启先加载安全状态。另验证保护确认超过 `3s` 时配置未提交且迟到 ACK 无效；KTX 取消卡住时 `2s` 内切断客户端旧流并按时释放，若切断无法确认则保护不提前释放。所有撤权场景均回证未收窄范围的合法请求继续成交 | 跨进程撤权故障注入 + 正反对照 |
-| SC-05 | 权限裁决等价性：全量既有 ACL 回归集（Spec 98/99/100、REQ-0142/0147、多角色 `OR`、模板、`catalog_bound`、`AgentConstraints`、行摘要变更但原范围保留）100% 通过；依赖代次（目录／启用表／模板）变更时不会按旧目录发布新权限；覆盖**两角色并发移除同一权限**与**首次授予 W-A 写权限并发签发普通 Token（REQ-0161 §5.2）**两类跨对象竞争对照 | 自动化等价回归 + 跨对象并发竞争测试 |
+| SC-05 | 权限裁决等价性：全量既有 ACL 回归集（Spec 98/99/100、REQ-0142/0147、多角色 `OR`、模板、`catalog_bound`、`AgentConstraints`、行摘要变更但原范围保留）100% 通过；依赖代次（目录／启用表／模板）变更时不会按旧目录发布新权限；覆盖**两角色并发移除同一权限**与**控制面写权转换×普通 Token 签发并发**（消费 [REQ-0161 §5.2.1](lucy-20261202-lucy-config-control-plane-role-spec.md#521-协议复用边界)）：至少含组 1 首次获写两顺序、组 2 扩权不重复整钥吊销对照、组 3 失权重授／共享 Role 多 Agent 中与共同提交相关的子项；不得按「仅 Wave-1」单独判首次 | 自动化等价回归 + 跨对象并发竞争测试 |
 | SC-06 | 并发执行 `batch_import`（语义域）与多笔不同角色／Agent 保存（权限域），两者互不阻塞；`BEGIN IMMEDIATE` 事务内不含编译工作且锁表耗时满足 SC-02 提交门槛；同对象并发保存返回 409 版本冲突；跨对象共同提交边界冲突返回 `409 DEPENDENCY_CHANGED` 并要求重新预览；同 `operation_id` 并发重放至多提交一次 | 并发压测 + 事务耗时埋点 + 跨对象冲突验证 |
 | SC-07 | 存量 `access.yaml` 升级迁移幂等无损，迁移前后全量 Agent 能力摘要 100% 一致；覆盖迁移中断恢复、只读备份保留；验证安全回退前置条件——存在活跃保护或未确认操作时拒绝回退，待收敛后导出最新 `access.yaml` 与 `revoked_tokens` 载体回退旧版本，核验新写入不丢失且已吊销 Token 仍被拒绝 | 升级与回退故障注入测试 |
 | SC-08 | 前台 Chrome（1920×1080）完成 Day-0 与 E1 至 E30 浏览器验证（角色／Agent 编辑保存与三类列表在并发写入下的真实体验），页面耗时与 API 耗时分列；结构化监督器单测覆盖三进程拉起、单进程替换、断路器与排空关停 | 真实浏览器验证 + 监督器单测 |

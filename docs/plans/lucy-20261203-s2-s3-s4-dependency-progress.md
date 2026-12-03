@@ -4,9 +4,9 @@
 |---|---|
 | 角色 | **连续作战的活进度**（本文件改状态）；合同编排见 [Taskboard v1.1 定稿](lucy-20261203-s2-s3-s4-dependency-taskboard.md) |
 | 更新日期 | 2026-12-03 |
-| 当前焦点 Batch | **Batch 3 文档出口已核**：Codex [首轮](../reviews/2026-12-03-batch3-ops-satellite-docs-codex-review.md)→[复审](../reviews/2026-12-03-batch3-ops-satellite-docs-codex-rereview.md)→[残项复审](../reviews/2026-12-03-batch3-ops-satellite-docs-codex-rereview2.md)（有条件通过＋§5 再修）；仍 S1／NOT RUN／未开发授权；下一拍 TB-D2（0171）∥ 后 D4→G-DOC-B1 |
-| 授权记录 | 委托人 2026-12-03「批准第三批」＝本 Batch 3（0175–0179 Spec／Plan／UAT／设计登记＋Codex；**不含**运行开发、demo split、D2、push）。0170／概念**运行**仍待另授权 |
-| 下一门禁 | **G-DOC-B1**仍须 D2∥D3→D4（D2＝0171 仍 TODO）；Docker 复验另轨 |
+| 当前焦点 Batch | **Batch 4 文档出口已核**（G-DOC-B1 DONE）；下一拍主列车门禁／Docker 复验／demo split 另批 |
+| 授权记录 | 委托人 2026-12-03「开启下一波」＝Batch 4（0171 写权文档对齐＋D4→G-DOC-B1；**不含**运行大改、demo split、0170／0175–0179 开发、push）。0170／概念**运行**仍待另授权 |
+| 下一门禁 | G-171-FENCE／WRITE、G-172-B2、G-SUITE-*、Docker 复验；0170 另授权 |
 | 状态码 | `TODO` 未领 · `DOING` 进行中 · `BLOCKED` 卡门禁／缺证 · `REVIEW` 待审合入 · `DONE` 本项出口已核 · `N/A` 本波不做 |
 
 **纪律：** 改本表 ≠ Spec 阶段升格 ≠ UAT PASS。门禁勾选须带证据路径。开发台／测试台现值仍以 Spec 头部与 [UAT INDEX](../qa/uat/INDEX.md) 为准；本板只跟踪 **TB-\***／门禁作战态。
@@ -17,7 +17,7 @@
 
 | 门禁 | 状态 | 证据／备注 | 更新 |
 |---|---|---|---|
-| G-DOC-B1 | TODO | D1＋D3 文档已核；仍须 **D2（0171）＋D4** 复审后放行 | 2026-12-03 |
+| G-DOC-B1 | DONE | [Batch 4 Codex 通过](../reviews/2026-12-03-batch4-tb-d2-d4-codex-review.md)；D2／D4 对照；阻塞 0。仅文档门禁；≠ UAT PASS | 2026-12-03 |
 | G-ID-CLEAN | DONE | N1／N2 改号落地（0180／0181／0182）；主列车 0172／0173 未动；总计划 0174＝恢复／0182＝助手。历史审阅文件名保留旧号属证据。N3 抽检无活草稿仍占旧稳定 ID | 2026-12-03 |
 | G-171-FENCE | TODO | 围栏接口未按门禁取证闭合 | 2026-12-03 |
 | G-171-WRITE | TODO | 两工具公共 MCP＋回执正式取证未闭 | 2026-12-03 |
@@ -35,10 +35,10 @@
 
 | Lane | 一句话 | 阻塞 |
 |---|---|---|
-| D 文档 B1 | D1＋D3 文档已核；D2 仍 TODO | 未过 G-DOC-B1 前禁矛盾转换合入／LCR 整套 PASS |
+| D 文档 B1 | D1–D4 文档出口已核；**G-DOC-B1 DONE** | 实现／UAT 仍另轨 |
 | N 清号 | N1／N2 DONE；G-ID-CLEAN 抽检绿 | 作者包／0182／0175–0179 仍未入活跃主表（有意） |
 | T 主列车 | 实施中；UAT 多 FAIL／BLOCKED | 共享写串行；07C／B2／围栏门禁 |
-| S 卫星 | Batch 3：0175–0179 Codex 复审有条件通过（M-01–M-03 残项已修）；0165／0170 运行多未授权 | 0170 另授权；0175–0179 ≠ 开发授权；G-DOC-B1 未过 |
+| S 卫星 | Batch 3：0175–0179 草稿登记；0165／0170 运行多未授权 | 0170 另授权；0175–0179 ≠ 开发授权 |
 
 ---
 
@@ -48,10 +48,10 @@
 
 | TB-ID | 状态 | Owner | 证据 | 备注 |
 |---|---|---|---|---|
-| TB-D1 | DONE | 主会话 | [REQ-0161 Spec v0.5 §5.2.1](../specs/lucy-20261202-lucy-config-control-plane-role-spec.md#521-协议复用边界)；REQ／Plan Step 2。会话标识：`aebdaba7-a30b-4777-bc88-4e492bcd33e5`（非仓库证据链接）。G-DOC-B1 仍待 D2／D3／D4 | Batch 0 |
-| TB-D2 | TODO | | | 0171 本批未改；∥ D3 |
-| TB-D3 | DONE | 主会话 Batch 2 | [D3 对照](../reviews/2026-12-03-tb-d3-write-right-alignment.md)；[Codex 有条件通过→修订](../reviews/2026-12-03-batch2-tb-d3-codex-review.md)；0170 v1.10／概念 v0.7／术语／架构 | 文档出口已核；≠ G-DOC-B1 |
-| TB-D4 | TODO | | | 唯一放行 G-DOC-B1；须 D2＋D3 |
+| TB-D1 | DONE | 主会话 | [REQ-0161 Spec v0.5 §5.2.1](../specs/lucy-20261202-lucy-config-control-plane-role-spec.md#521-协议复用边界)；REQ／Plan Step 2。会话标识：`aebdaba7-a30b-4777-bc88-4e492bcd33e5`（非仓库证据链接） | Batch 0 |
+| TB-D2 | DONE | 主会话 Batch 4 | [D2 对照](../reviews/2026-12-03-tb-d2-write-right-alignment.md)；[Codex 通过](../reviews/2026-12-03-batch4-tb-d2-d4-codex-review.md) | 0171 对齐 §5.2.1 |
+| TB-D3 | DONE | 主会话 Batch 2 | [D3 对照](../reviews/2026-12-03-tb-d3-write-right-alignment.md)；[Codex 有条件通过→修订](../reviews/2026-12-03-batch2-tb-d3-codex-review.md)；0170 v1.10／概念 v0.7／术语／架构 | 文档出口已核 |
+| TB-D4 | DONE | 主会话 Batch 4 | [D4 闭合](../reviews/2026-12-03-tb-d4-g-doc-b1-closure.md)；[Codex 通过](../reviews/2026-12-03-batch4-tb-d2-d4-codex-review.md) | → **G-DOC-B1 DONE** |
 
 ### 3.2 Lane N
 
@@ -125,7 +125,8 @@
 | 3 | 宽 Role 预览触发控制面替换（CDP／WRC／RWD 同因） | 172-W1／171-A | 主会话；会话标识：`af983906-5b99-4b16-a9e2-7808c3debb53` | **REVIEW**（B-01～B-04 正确性闭合；未 Docker UAT） |
 | 4 | Codex CLI code review＋debug 修正（Batch 0 预览） | REVIEW | 主会话 | B-01～B-04 闭合；见 batch0 codex reviews |
 | 5 | Batch 2＝TB-D3 文档对齐＋Codex 修订定稿 | D3 | 主会话 | **DONE**（文档）；≠ G-DOC-B1 |
-| 6 | Batch 3＝0175–0179 登记＋Codex | S-0182／0179 | 主会话 | **DONE**（文档；有条件通过＋rereview2 §5 再修）；仍 S1／NOT RUN／≠ 开发授权／G-DOC-B1 未过 |
+| 6 | Batch 3＝0175–0179 登记＋Codex | S-0182／0179 | 主会话 | **DONE**（文档；有条件通过＋rereview2 §5 再修）；仍 S1／NOT RUN／≠ 开发授权 |
+| 7 | Batch 4＝TB-D2＋D4 → G-DOC-B1 | D2／D4 | 主会话 | **DONE**（Codex 通过；G-DOC-B1 勾选）；≠ UAT PASS／可上线 |
 
 ---
 
