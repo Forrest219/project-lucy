@@ -84,6 +84,45 @@ export async function readAccessSnapshot(projectRoot: string, raw?: string, vers
   }
 }
 
+/**
+ * REQ-0171/0172 — 由 WAL 权威构造 Admin 展示快照。
+ *
+ * 输入必须来自**同一次已验证冷读**（`AccessDataPlaneReader.loadColdProof()` 的
+ * `ok` 快照）：`raw` 是已与权威摘要比对过的规范字节，`version` 是载体原生版本
+ * （`wal-<rev>-<digest>`）。`config` 可选——传入同一次读取里已解析的规范
+ * AccessConfig 可跳过重复解析。本函数绝不探测文件系统；`readAccessSnapshot`
+ * 仍以 legacy `access.yaml` 路径为准，不得在此复用。
+ */
+export function makeWALAccessSnapshot(input: {
+  raw: string;
+  version: string;
+  config?: AccessConfig;
+}): AccessSnapshot {
+  let runtimeConfig: AccessConfig | null = null;
+  let problem: AccessSnapshot["problem"] | undefined;
+  try {
+    runtimeConfig = input.config ?? parseAccessConfigText(input.raw);
+  } catch {
+    problem = "access_invalid";
+  }
+  return {
+    adminPath: "",
+    runtimePath: "",
+    raw: input.raw,
+    version: input.version,
+    runtimeConfig,
+    ...(problem ? { problem } : {})
+  };
+}
+
+/**
+ * WAL 权威无法解析（不可用 / 未验证 / 恢复中）时的安全不可用快照：
+ * 不带任何配置、显式携带 `access_unreadable`，绝不伪装成「空授权但有效」。
+ */
+export function unavailableWALAccessSnapshot(): AccessSnapshot {
+  return { adminPath: "", runtimePath: "", raw: "", version: "", runtimeConfig: null, problem: "access_unreadable" };
+}
+
 export async function resolvePermissionBatch(snapshot: AccessSnapshot, userIds: string[]): Promise<PermissionBatch> {
   if (!snapshot.runtimeConfig) {
     return { results: new Map(), context: null, problem: snapshot.problem, policyInputs: null };

@@ -2060,6 +2060,12 @@ export type AdminAccessMapProviderOptions = {
   /** 注入用：审计库访问。 */
   openAuditDb?: () => Promise<unknown>;
   /**
+   * REQ-0171/0172：注入**本次请求**的已验证快照（WAL 权威接线由路由按请求供货）。
+   * 设置后授权面只读这份快照，绝不探测 legacy `access.yaml` 路径；
+   * 快照对象必须与缓存键身份同源（一份请求一份快照，不存在第二份）。
+   */
+  snapshot?: AccessSnapshot;
+  /**
    * Spec 20261102 D6：与审计问询列表同序的推断重建准备。
    * 注入 openAuditDb 时默认 no-op（夹具自备 inferred_*）；生产路径走 defaultEnsureInquiryRebuild。
    */
@@ -2205,8 +2211,8 @@ export function createAdminAccessMapProvider(
 
   return {
     async loadGrantSide(): Promise<AccessMapGrantSide> {
-      const projectRoot = options.projectRoot ?? (await resolveProjectRoot());
-      const snapshot = await readAccessSnapshot(projectRoot);
+      const snapshot =
+        options.snapshot ?? (await readAccessSnapshot(options.projectRoot ?? (await resolveProjectRoot())));
       const enabledUserIds = enabledUserIdsFromRaw(snapshot);
 
       if (!snapshot.runtimeConfig) {
