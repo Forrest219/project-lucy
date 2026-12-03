@@ -30,7 +30,7 @@
  */
 
 import type { NarrowingGuard } from "../runtime/authorization-write-liveness.js";
-import { commitGuardedWalChange, type WalDataPlaneActivation } from "./guarded-wal-commit.js";
+import { commitGuardedWalChange, commitGuardedWalEffect, type WalDataPlaneActivation } from "./guarded-wal-commit.js";
 import type { PolicyDependencies } from "./policy-revisions.js";
 import type { PreparedWalChange, WalCommitBaseline } from "./wal-revision-commit.js";
 import type { WalConnection } from "./wal-schema.js";
@@ -80,14 +80,29 @@ function identifier(value: unknown): value is string {
  * Pre-claim candidate validation: `false` means the malformed input is refused
  * without claiming an operation row or installing a guard.
  */
-function validCandidate(candidate: AuthorizedCatalogDependencyPublication): boolean {
-  const { expected, compileProof } = candidate;
+function validPublicationIdentity(candidate: {
+  operationId: unknown; actor: unknown; requestDigest: unknown;
+  expected: unknown; accessConfigDigest: unknown;
+}): boolean {
+  const { expected } = candidate;
   return identifier(candidate.operationId) && identifier(candidate.actor) && identifier(candidate.requestDigest) &&
-    revision(expected.policyRev) && revision(expected.accessCommitRev) && revision(expected.catalogRev) &&
-    revision(expected.templateRev) && identifier(candidate.accessConfigDigest) &&
+    expected !== null && typeof expected === "object" &&
+    revision((expected as WalCommitBaseline).policyRev) && revision((expected as WalCommitBaseline).accessCommitRev) &&
+    revision((expected as WalCommitBaseline).catalogRev) && revision((expected as WalCommitBaseline).templateRev) &&
+    identifier(candidate.accessConfigDigest);
+}
+
+function validCompileProof(compileProof: unknown): compileProof is CatalogCompileProof {
+  return (
     compileProof !== null && typeof compileProof === "object" &&
-    compileProof.compiledOutsideStoreTransaction === true &&
-    identifier(compileProof.sourceMapVersion) && identifier(compileProof.enabledTablesDigest);
+    (compileProof as CatalogCompileProof).compiledOutsideStoreTransaction === true &&
+    identifier((compileProof as CatalogCompileProof).sourceMapVersion) &&
+    identifier((compileProof as CatalogCompileProof).enabledTablesDigest)
+  );
+}
+
+function validCandidate(candidate: AuthorizedCatalogDependencyPublication): boolean {
+  return validPublicationIdentity(candidate) && validCompileProof(candidate.compileProof);
 }
 
 function prepareCatalogDependencyPublication(candidate: AuthorizedCatalogDependencyPublication): PreparedWalChange {
@@ -128,4 +143,57 @@ export async function commitAuthorizedCatalogDependencyPublication(connection: W
     return { status: "not_committed", operationId: candidate.operationId, reason: "INVALID_CATALOG_PUBLICATION_CANDIDATE" };
   }
   return commitGuardedWalChange(connection, prepareCatalogDependencyPublication(candidate), guard, dataPlane);
+}
+
+/**
+ * Candidate for the guarded external-effect variant (REQ-0171 / REQ-0161):
+ * identical to the static publication EXCEPT the compile proof, which is
+ * produced by the caller's `effectAndCompile` callback AFTER the durable
+ * claim, the persisted WAL guard and the independent data plane's active ack —
+ * and never before.
+ */
+export type AuthorizedCatalogDependencyEffectPublication =
+  Omit<AuthorizedCatalogDependencyPublication, "compileProof">;
+
+/**
+ * The Ops host's protected-directory effect: invoked at most once per
+ * operation identity, inside its own publish / dependency locks and strictly
+ * OUTSIDE any SQLite transaction. Writes the catalog bytes / engine compile
+ * and returns the exact compile proof. A throw or any value failing the proof
+ * validation resolves to the recovery point (guard kept pending, durable
+ * claim `recovery_required`, nothing committed, next attempt refused with
+ * zero effect) — never to `not_committed`.
+ */
+export type CatalogEffectAndCompile =
+  (candidate: AuthorizedCatalogDependencyEffectPublication) => Promise<CatalogCompileProof>;
+
+/**
+ * Guarded variant of the catalog dependency publication for protected
+ * directory effects. The narrowing guard is REQUIRED: it protects the whole
+ * window from acceptance until the new revision is cut over downstream. All
+ * static-path semantics (exact baseline CAS, monotonic catalog generations,
+ * unchanged access digest, separate persisted / runtimeAck stages, receipt
+ * replay) are preserved; only the compile timing moves inside the guard.
+ */
+export async function commitCatalogDependencyPublicationWithEffect(connection: WalConnection,
+  candidate: AuthorizedCatalogDependencyEffectPublication, guard: NarrowingGuard,
+  effectAndCompile: CatalogEffectAndCompile,
+  dataPlane: WalDataPlaneActivation): Promise<CatalogPublicationCommitResult> {
+  if (!validPublicationIdentity(candidate)) {
+    return { status: "not_committed", operationId: candidate.operationId, reason: "INVALID_CATALOG_PUBLICATION_CANDIDATE" };
+  }
+  return commitGuardedWalEffect(connection, {
+    operationId: candidate.operationId, actor: candidate.actor, requestDigest: candidate.requestDigest,
+    accessConfigDigest: candidate.accessConfigDigest, expected: candidate.expected
+  }, guard, async () => {
+    let compileProof: CatalogCompileProof;
+    try {
+      compileProof = await effectAndCompile(candidate);
+    } catch {
+      return null;
+    }
+    return validCompileProof(compileProof)
+      ? prepareCatalogDependencyPublication({ ...candidate, compileProof })
+      : null;
+  }, dataPlane);
 }

@@ -3,7 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { GUARD_SCHEMA_VERSION, type NarrowingGuard } from "../runtime/authorization-write-liveness.js";
-import { commitGuardedWalChange, type WalDataPlaneActivation } from "./guarded-wal-commit.js";
+import {
+  commitGuardedWalChange, commitGuardedWalEffect, type GuardedWalEffectIdentity, type WalDataPlaneActivation
+} from "./guarded-wal-commit.js";
 import { importLegacyMigration } from "./wal-migration-import.js";
 import { openPrivateAccessReader, openPrivateAccessWriter } from "./wal-location.js";
 import type { PreparedWalChange } from "./wal-revision-commit.js";
@@ -122,5 +124,138 @@ it("does not open a guard or claim a fresh operation over a pending runtime rece
       .get(next.operationId)).toBeUndefined();
     expect(await commitGuardedWalChange(writer, change, undefined, first))
       .toMatchObject({ status: "claim_refused", claim: { status: "committed", policyRev: 2 } });
+  });
+});
+
+describe("WAL guarded external effect commit", () => {
+  const effectIdentity = (operationId: string): GuardedWalEffectIdentity => ({
+    operationId, actor: "test-owner", requestDigest: "request", accessConfigDigest: candidate,
+    expected: { policyRev: 1, accessCommitRev: 1, catalogRev: 0, templateRev: 0 }
+  });
+
+  it("runs the effect only inside the durable guard window and finishes with the exact cutoff", async () => {
+    await withAuthority(async (writer, reader) => {
+      const peer = activation();
+      let observedInTransaction: boolean | undefined;
+      let observedGuard: ReturnType<typeof readWalGuardState>;
+      let observedClaim: unknown;
+      const prepare = vi.fn(async () => {
+        observedInTransaction = writer.db.inTransaction;
+        observedGuard = readWalGuardState(reader.db, guard);
+        observedClaim = reader.db.prepare("SELECT status FROM idempotency_keys WHERE operation_id = ?")
+          .pluck().get(guard.operationId);
+        return roleChange();
+      });
+      const result = await commitGuardedWalEffect(writer, effectIdentity(guard.operationId), guard, prepare, peer);
+      expect(result).toMatchObject({ status: "committed",
+        receipt: { operationId: guard.operationId, policyRev: 2, persisted: true, runtimeAck: true } });
+      // Barrier before the effect: durable claim + durable guard + active ack, outside any SQLite transaction.
+      expect(prepare).toHaveBeenCalledTimes(1);
+      expect(observedInTransaction).toBe(false);
+      expect(observedClaim).toBe("claimed");
+      expect(observedGuard!).toMatchObject({ state: "pending", guard: { operationId: guard.operationId } });
+      expect(peer.installGuard.mock.invocationCallOrder[0]!).toBeLessThan(prepare.mock.invocationCallOrder[0]!);
+      expect(prepare.mock.invocationCallOrder[0]!).toBeLessThan(peer.activatePolicy.mock.invocationCallOrder[0]!);
+      // Exact activation and cutoff of the committed revision only.
+      expect(reader.db.prepare("SELECT object_version FROM roles").pluck().get()).toBe(2);
+      expect(peer.confirmCutoff).toHaveBeenCalledWith(guard, 2);
+      expect(readWalGuardState(reader.db, guard)).toMatchObject({ state: "committed_and_drained", policyRev: 2 });
+    });
+  });
+
+  it("fences the effect behind a pending runtime receipt without claiming the operation", async () => {
+    await withAuthority(async (writer) => {
+      const first = activation();
+      first.activatePolicy.mockResolvedValue(false);
+      expect(await commitGuardedWalChange(writer, roleChange(), undefined, first))
+        .toMatchObject({ status: "committed", receipt: { persisted: true, runtimeAck: false, policyRev: 2 } });
+      const fenced = { ...guard, operationId: "fenced-effect" };
+      const prepare = vi.fn(async () => roleChange());
+      const peer = activation();
+      expect(await commitGuardedWalEffect(writer,
+        { ...effectIdentity(fenced.operationId), expected: { policyRev: 2, accessCommitRev: 2, catalogRev: 0, templateRev: 0 } },
+        fenced, prepare, peer))
+        .toEqual({ status: "not_committed", operationId: fenced.operationId, reason: "RUNTIME_ACK_PENDING" });
+      expect(prepare).not.toHaveBeenCalled();
+      expect(peer.installGuard).not.toHaveBeenCalled();
+      expect(writer.db.prepare("SELECT 1 FROM idempotency_keys WHERE operation_id = ?").get(fenced.operationId)).toBeUndefined();
+      expect(writer.db.prepare("SELECT 1 FROM revocation_guards WHERE operation_id = ?").get(fenced.operationId)).toBeUndefined();
+    });
+  });
+
+  it("replays the exact durable receipt with zero repeated effect", async () => {
+    await withAuthority(async (writer) => {
+      const peer = activation();
+      const prepare = vi.fn(async () => roleChange());
+      expect(await commitGuardedWalEffect(writer, effectIdentity(guard.operationId), guard, prepare, peer))
+        .toMatchObject({ status: "committed", receipt: { policyRev: 2, runtimeAck: true } });
+      const replay = vi.fn(async () => roleChange());
+      expect(await commitGuardedWalEffect(writer, effectIdentity(guard.operationId), guard, replay, peer))
+        .toMatchObject({ status: "claim_refused",
+          claim: { status: "committed", policyRev: 2, receipt: { persisted: true, runtimeAck: true } } });
+      expect(replay).not.toHaveBeenCalled();
+      expect(prepare).toHaveBeenCalledTimes(1);
+      expect(peer.activatePolicy).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("keeps the guard pending and records a queryable recovery point when the effect throws", async () => {
+    await withAuthority(async (writer, reader) => {
+      const peer = activation();
+      const crashed = vi.fn(async (): Promise<PreparedWalChange | null> => {
+        throw new Error("compile crashed");
+      });
+      expect(await commitGuardedWalEffect(writer, effectIdentity(guard.operationId), guard, crashed, peer))
+        .toEqual({ status: "recovery_required", operationId: guard.operationId });
+      expect(writer.db.prepare("SELECT status FROM idempotency_keys WHERE operation_id = ?").pluck().get(guard.operationId))
+        .toBe("recovery_required");
+      expect(reader.db.prepare("SELECT state, policy_rev FROM revocation_guards WHERE operation_id = ?").get(guard.operationId))
+        .toEqual({ state: "pending", policy_rev: null });
+      expect(peer.activatePolicy).not.toHaveBeenCalled();
+      expect(peer.reconcileGuard).not.toHaveBeenCalled();
+      expect(reader.db.prepare("SELECT object_version FROM roles").pluck().get()).toBe(1);
+      // The next attempt with the same identity is refused at the claim with zero effect.
+      const retry = vi.fn(async () => roleChange());
+      expect(await commitGuardedWalEffect(writer, effectIdentity(guard.operationId), guard, retry, peer))
+        .toEqual({ status: "claim_refused", claim: { status: "recovery_required" } });
+      expect(retry).not.toHaveBeenCalled();
+      expect(peer.installGuard).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("claims neither fate and keeps the guard when the post-effect commit refuses", async () => {
+    await withAuthority(async (writer) => {
+      // Baseline went stale while the effect ran: the exact commit CAS must refuse.
+      const identity: GuardedWalEffectIdentity = {
+        ...effectIdentity(guard.operationId),
+        expected: { policyRev: 1, accessCommitRev: 1, catalogRev: 0, templateRev: 1 }
+      };
+      const peer = activation();
+      const prepare = vi.fn(async () => ({ ...roleChange(), expected: identity.expected }));
+      expect(await commitGuardedWalEffect(writer, identity, guard, prepare, peer))
+        .toEqual({ status: "recovery_required", operationId: guard.operationId });
+      expect(prepare).toHaveBeenCalledTimes(1);
+      expect(writer.db.prepare("SELECT status FROM idempotency_keys WHERE operation_id = ?").pluck().get(guard.operationId))
+        .toBe("recovery_required");
+      expect(writer.db.prepare("SELECT state FROM revocation_guards WHERE operation_id = ?").pluck().get(guard.operationId))
+        .toBe("pending");
+      expect(peer.activatePolicy).not.toHaveBeenCalled();
+      expect(peer.confirmCutoff).not.toHaveBeenCalled();
+      expect(peer.reconcileGuard).not.toHaveBeenCalled();
+    });
+  });
+
+  it("aborts with zero effect when the independent guard is not acked active", async () => {
+    await withAuthority(async (writer, reader) => {
+      const peer = activation();
+      peer.installGuard.mockResolvedValue({ status: "unknown" });
+      const prepare = vi.fn(async () => roleChange());
+      expect(await commitGuardedWalEffect(writer, effectIdentity(guard.operationId), guard, prepare, peer))
+        .toEqual({ status: "not_committed", operationId: guard.operationId, reason: "ACCESS_GUARD_SYNC_UNAVAILABLE" });
+      expect(prepare).not.toHaveBeenCalled();
+      expect(readWalGuardState(reader.db, guard)).toMatchObject({ state: "not_committed" });
+      expect(reader.db.prepare("SELECT object_version FROM roles").pluck().get()).toBe(1);
+      expect(peer.activatePolicy).not.toHaveBeenCalled();
+    });
   });
 });
