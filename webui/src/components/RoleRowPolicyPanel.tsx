@@ -18,6 +18,7 @@ import {
   useRowPolicyPreview,
   type RowPolicyPreviewConfirmation,
   type RowPolicyPreviewEntry,
+  type RowPolicyPreviewOperation,
 } from "../lib/rowPolicyPreview";
 import {
   RowPolicyDnfPreview,
@@ -38,6 +39,14 @@ export interface RoleRowPolicyPanelProps {
   catalogBound?: boolean;
   roleId?: string;
   previewRole?: unknown;
+  /**
+   * REQ-0172 (B-1) — the write operation the page's save flow will take.
+   * Passed verbatim into the preview query so the panel and the save entry
+   * point stay on ONE shared preview request (and one proof).
+   */
+  previewOperation?: RowPolicyPreviewOperation;
+  /** Required exactly for `previewOperation: "role.copy"`: the source Role id. */
+  copySourceRoleId?: string;
   onConfirmation?: (confirmation: RowPolicyPreviewConfirmation | null) => void;
 }
 
@@ -149,6 +158,8 @@ export function RoleRowPolicyPanel({
   catalogBound = false,
   roleId,
   previewRole,
+  previewOperation,
+  copySourceRoleId,
   onConfirmation,
 }: RoleRowPolicyPanelProps) {
   const [activeKey, setActiveKey] = useState<string | null>(null);
@@ -195,6 +206,8 @@ export function RoleRowPolicyPanel({
     previewRole,
     tables: previewTables,
     enabled: !catalogBound,
+    operation: previewOperation,
+    copySourceRoleId,
   });
 
   const previewEntries = previewQuery.data?.tables ?? [];

@@ -50,15 +50,27 @@ import {
   digestCompileInputs,
   digestImpact,
   describeRowPolicyPreviewRejection,
+  hasExplicitPreviewProofField,
   normalizeAffectedAgentIds,
   normalizeAffectedTables,
   parseRowPolicyConfirmation,
   rowPolicyTableKey,
+  sharedPreviewProofLifecycle,
   ROW_POLICY_CONFIRMATION_VOCABULARY_VERSION,
+  type PreviewProofClaimFailureReason,
+  type PreviewProofObjectRef,
+  type PreviewProofOperation,
+  type PreviewProofTerminal,
   type RowPolicyConfirmationTable,
   type RowPolicyPreviewConfirmation,
   type RowPolicyPreviewRejectionReason
 } from "../admin/row-policy-confirmation.js";
+import {
+  computeRoleBaseObjectVersion,
+  serializeBaseObjectVersion,
+  type BaseObjectVersion
+} from "../admin/access-object-version.js";
+import type { YamlRole } from "../admin/access-config.js";
 
 /** The table a preview is computed for: connection / schema / table. */
 export interface RowPolicyPreviewTableKey {
@@ -184,6 +196,22 @@ export interface RowPolicyPreviewRequest {
   removeRole?: boolean;
   /** The tables the caller is interested in. The COMPLETE impact set is derived. */
   tables: Array<{ connection: string; schema: string; name: string }>;
+  /**
+   * REQ-0172 (B-1): when present AND the preview fully succeeds, mint a
+   * `previewProof` onto the confirmation. Absent → the legacy confirmation
+   * object (no proof field), and the save path stays strict recompute.
+   */
+  proof?: RowPolicyPreviewProofOptions;
+}
+
+/** The route-derived identity a proof mint binds on top of the session digests. */
+export interface RowPolicyPreviewProofOptions {
+  operation: PreviewProofOperation;
+  /** Required exactly for `role.copy`: the source Role id. */
+  copySourceRoleId?: string;
+  projectId: string;
+  actorAccountId: string;
+  actorIdentityId: string;
 }
 
 export interface RowPolicyPreviewTableOutcome {
@@ -1091,11 +1119,60 @@ export async function previewRowPolicyDraft(
   const tables = await previewSessionTables(session);
   const ok = tables.every((outcome) => previewOutcomeAcceptsConfirmation(outcome, request.removeRole === true));
 
+  let confirmation: RowPolicyPreviewConfirmation | undefined = ok
+    ? makeRowPolicyPreviewConfirmation(session)
+    : undefined;
+  if (confirmation && request.proof) {
+    const proof = request.proof;
+    const targetVersion = roleObjectVersionForProof(currentConfig, request.roleId) ?? null;
+    const source: PreviewProofObjectRef | null =
+      proof.operation === "role.copy" && typeof proof.copySourceRoleId === "string" && proof.copySourceRoleId
+        ? (() => {
+            const version = roleObjectVersionForProof(currentConfig, proof.copySourceRoleId!);
+            return version ? { roleId: proof.copySourceRoleId!, version } : null;
+          })()
+        : null;
+    // Mint preconditions mirror the object-existence contract per operation
+    // (spec B-1 凭据绑定表): create / copy targets must be absent, patch /
+    // delete targets must exist, copy needs a live source. When they cannot be
+    // bound the confirmation simply carries NO proof → the save degrades to
+    // the legacy strict recompute; a mint failure never fails a good preview.
+    const binds =
+      proof.operation === "role.create"
+        ? targetVersion === null
+        : proof.operation === "role.copy"
+          ? targetVersion === null && source !== null
+          : targetVersion !== null;
+    if (binds) {
+      try {
+        const issue = sharedPreviewProofLifecycle.mint({
+          projectId: proof.projectId,
+          actorAccountId: proof.actorAccountId,
+          actorIdentityId: proof.actorIdentityId,
+          operation: proof.operation,
+          target: { roleId: request.roleId, version: targetVersion },
+          source,
+          candidateDigest: confirmation.candidateDigest,
+          baseAccessVersion: confirmation.baseAccessVersion,
+          basePolicyVersion: confirmation.basePolicyVersion,
+          compileInputsDigest: confirmation.compileInputsDigest,
+          impactDigest: confirmation.impactDigest,
+          affectedTables: confirmation.affectedTables,
+          affectedAgentIds: confirmation.affectedAgentIds
+        });
+        confirmation = { ...confirmation, previewProof: issue.previewProof };
+      } catch {
+        // Degrade: the confirmation stays proof-less, so the save takes the
+        // legacy strict recompute path (never fails a legitimate preview).
+      }
+    }
+  }
+
   return {
     ok,
     candidateDigest: session.candidateDigest,
     basePolicyVersion: session.basePolicyVersion,
-    confirmation: ok ? makeRowPolicyPreviewConfirmation(session) : undefined,
+    confirmation,
     tables
   };
 }
@@ -1321,4 +1398,104 @@ export async function verifyRowPolicyPreviewConfirmation(params: {
   }
 
   return { ok: true, session, outcomes };
+}
+
+// ─── REQ-0172 (B-1) — preview proof admission at the save path ────────────────
+
+/**
+ * The current object version a proof binds: the serialized
+ * `BaseObjectVersion` of the Role as it lives in access.yaml. Roles that live
+ * only in templates cannot be bound here — a proof is simply not minted for
+ * them and the save stays on the legacy strict recompute.
+ */
+export function roleObjectVersionForProof(
+  config: { roles?: Record<string, unknown> | undefined },
+  roleId: string
+): string | undefined {
+  const role = config.roles?.[roleId] as YamlRole | undefined;
+  if (!role || !role.allow) return undefined;
+  return serializeBaseObjectVersion(computeRoleBaseObjectVersion(roleId, role));
+}
+
+/** Handle for ONE admitted proof: settle EXACTLY once (later calls no-op). */
+export interface RowPolicyPreviewProofHandle {
+  settle(terminal: PreviewProofTerminal): void;
+}
+
+export type RowPolicyPreviewProofAdmission =
+  | { kind: "legacy" } // no proof on the wire → the legacy strict recompute path
+  | { kind: "claimed"; claim: RowPolicyPreviewProofHandle }
+  | { kind: "rejected"; reason: PreviewProofClaimFailureReason };
+
+/** The route-side binding a save must reproduce — see spec B-1 凭据绑定表. */
+export interface RowPolicyPreviewProofRouteBinding {
+  operation: PreviewProofOperation;
+  projectId: string;
+  actorAccountId: string;
+  actorIdentityId: string;
+  target: PreviewProofObjectRef;
+  source: PreviewProofObjectRef | null;
+  /** RACS write-attempt identity; `null` / `null` for legacy entry points. */
+  operationId: string | null;
+  requestDigest: string | null;
+}
+
+/**
+ * Admit an echoed confirmation's `previewProof` INSIDE the publish window,
+ * after authentication + RACS receipt replay and after the fresh CAS decode —
+ * and BEFORE any durable intent. The echoed confirmation is untrusted: the
+ * claim binds its digests / affected arrays against the minted record, so
+ * tampering, drift, expiry, eviction, restart or cross-actor reuse reject
+ * with 409 (`ROW_POLICY_PREVIEW_REQUIRED`). A valid-format proof that was
+ * never issued is "unknown" and is NEVER silently accepted — but even an
+ * admitted proof runs the normal strict recompute in this slice (B-2 will
+ * later admit the authority-evidence fast path using the stored evidence).
+ *
+ * `committed` / `uncertain` consume; an explicit `confirmed_not_committed`
+ * re-arms ONLY non-empty-operation-ID entries for a same-ID + same-request
+ * retry. Proof bytes never surface: not in RACS digests, audit, receipts or
+ * error payloads.
+ */
+export function admitRowPolicyPreviewProof(
+  confirmation: unknown,
+  binding: RowPolicyPreviewProofRouteBinding
+): RowPolicyPreviewProofAdmission {
+  const parsed = parseRowPolicyConfirmation(confirmation);
+  if (parsed?.previewProof) {
+    const admission = sharedPreviewProofLifecycle.claim(parsed.previewProof, {
+      projectId: binding.projectId,
+      actorAccountId: binding.actorAccountId,
+      actorIdentityId: binding.actorIdentityId,
+      operation: binding.operation,
+      target: binding.target,
+      source: binding.source,
+      candidateDigest: parsed.candidateDigest,
+      baseAccessVersion: parsed.baseAccessVersion,
+      basePolicyVersion: parsed.basePolicyVersion,
+      compileInputsDigest: parsed.compileInputsDigest,
+      impactDigest: parsed.impactDigest,
+      affectedTables: parsed.affectedTables,
+      affectedAgentIds: parsed.affectedAgentIds,
+      operationId: binding.operationId,
+      requestDigest: binding.requestDigest
+    });
+    if (!admission.ok) return { kind: "rejected", reason: admission.reason };
+    let settled = false;
+    return {
+      kind: "claimed",
+      claim: {
+        settle(terminal: PreviewProofTerminal): void {
+          if (settled) return;
+          settled = true;
+          sharedPreviewProofLifecycle.settle(admission.claim, terminal);
+        }
+      }
+    };
+  }
+  // An explicitly present `previewProof` that did not survive parsing (a
+  // malformed proof field or a malformed envelope around it) must NOT fall
+  // through to the legacy path: reject BEFORE any durable intent, even where
+  // the confirmation itself is not required.
+  if (hasExplicitPreviewProofField(confirmation)) return { kind: "rejected", reason: "malformed" };
+  return { kind: "legacy" };
 }

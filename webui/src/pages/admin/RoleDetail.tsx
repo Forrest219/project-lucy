@@ -27,6 +27,7 @@ import { RoleRowPolicyPanel } from "../../components/RoleRowPolicyPanel";
 import {
   useRowPolicyPreview,
   type RowPolicyPreviewConfirmation,
+  type RowPolicyPreviewOperation,
   type RowPolicyPreviewResponse
 } from "../../lib/rowPolicyPreview";
 import {
@@ -840,11 +841,22 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
    *
    * The query is shared with the row-policy panel, so the confirmation the save
    * carries is the confirmation of the preview the operator actually saw.
+   *
+   * REQ-0172 (B-1) — the preview declares the write operation it signs for.
+   * The query key binds the intent, the panel receives the SAME key parts,
+   * and the issued `previewProof` rides inside the confirmation object
+   * through dryRun / review / save unchanged. A legacy confirmation without
+   * the field keeps saving via the strict recompute on the server.
    */
+  const previewOperation: RowPolicyPreviewOperation =
+    mode === "create" ? "role.create" : mode === "copy" ? "role.copy" : "role.patch";
+  const previewCopySourceRoleId = mode === "copy" ? roleId : undefined;
   const rowPolicyPreview = useRowPolicyPreview({
     roleId: draft.roleId,
     previewRole: rowPolicyPreviewRole,
     tables: rowPolicyPreviewTables,
+    operation: previewOperation,
+    copySourceRoleId: previewCopySourceRoleId,
   });
   const rowPolicyConfirmation: RowPolicyPreviewConfirmation | null =
     rowPolicyPreview.data?.confirmation ?? null;
@@ -1208,7 +1220,10 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
           const preview = await apiPost<RowPolicyPreviewResponse>("/api/admin/roles/preview-row-policy", {
             roleId,
             removeRole: true,
-            tables
+            tables,
+            // REQ-0172 (B-1) — the delete declares its operation so the
+            // complete preview signs the proof the DELETE below consumes.
+            operation: "role.delete"
           });
           if (!preview.ok || !preview.confirmation) {
             toast.error("最终行约束预览失败，无法删除带行级策略的 Role。请先解决预览报错。");
@@ -1562,7 +1577,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
                   本复制合同不含行级策略——复制品不授予任何数据表，无需也无法配置行级策略。
                 </p>
               ) : (
-                <RoleRowPolicyPanel tables={tables} onChange={(nextTables) => updateDraft({ ...draft, scope: { mode: "names", tables: nextTables } })} disabled={isReadOnlyTemplate} catalogBound={draft.scope.mode === "catalog_bound"} roleId={draft.roleId} previewRole={rowPolicyPreviewRole} />
+                <RoleRowPolicyPanel tables={tables} onChange={(nextTables) => updateDraft({ ...draft, scope: { mode: "names", tables: nextTables } })} disabled={isReadOnlyTemplate} catalogBound={draft.scope.mode === "catalog_bound"} roleId={draft.roleId} previewRole={rowPolicyPreviewRole} previewOperation={previewOperation} copySourceRoleId={previewCopySourceRoleId} />
               )}
             </div>
           ) : null}

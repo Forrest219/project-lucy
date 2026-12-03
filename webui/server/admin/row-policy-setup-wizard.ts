@@ -13,6 +13,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { ROLE_ID_RE, readAccessYaml } from "./access-config.js";
 import { normalizeRoleForSave, roleCarriesRowPolicy } from "./roles.js";
 import { previewRowPolicyDraft } from "../proxy/row-policy-preview.js";
+import { proofActorFields } from "./row-policy-confirmation.js";
 import { resolveProjectRoot } from "../project.js";
 import { recordConfigChange } from "./audit.js";
 import { auditActorFields, trustedActorFromRequest } from "../security/request-actor.js";
@@ -301,7 +302,14 @@ export function registerRowPolicySetupWizardRoutes(app: FastifyInstance): void {
     const preview = await previewRowPolicyDraft({
       roleId: allocated.roleId,
       role: normalized.value,
-      tables: [{ connection: connectionId, schema, name: sourceName }]
+      tables: [{ connection: connectionId, schema, name: sourceName }],
+      // REQ-0172 (B-1): the wizard signs for the SAME operation it forwards
+      // verbatim into POST /api/admin/roles (role.create) at apply time.
+      proof: {
+        operation: "role.create",
+        projectId: projectRoot,
+        ...proofActorFields(trustedActorFromRequest(request))
+      }
     });
 
     const rawConstraints = (agent as { constraints?: unknown }).constraints;

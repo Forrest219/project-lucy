@@ -16,7 +16,14 @@
 import type { FastifyInstance } from "fastify";
 import { ROLE_ID_RE } from "./access-config.js";
 import { normalizeRoleForSave, validateRoleShape, type RowPolicySaveDiagnostics } from "./roles.js";
-import { previewRowPolicyDraft } from "../proxy/row-policy-preview.js";
+import { previewRowPolicyDraft, type RowPolicyPreviewProofOptions } from "../proxy/row-policy-preview.js";
+import {
+  PREVIEW_PROOF_OPERATIONS,
+  proofActorFields,
+  type PreviewProofOperation
+} from "./row-policy-confirmation.js";
+import { resolveProjectRoot } from "../project.js";
+import { trustedActorFromRequest } from "../security/request-actor.js";
 
 interface PreviewTableInput {
   connection?: unknown;
@@ -56,6 +63,14 @@ export function registerRowPolicyRoutes(app: FastifyInstance): void {
       /** Candidate is the configuration with this Role removed. */
       removeRole?: boolean;
       tables?: PreviewTableInput[];
+      /**
+       * REQ-0172 (B-1): the intended write operation. When present and the
+       * preview fully succeeds, the confirmation carries a `previewProof`.
+       * Absent → the legacy confirmation object (dry previews stay unchanged).
+       */
+      operation?: unknown;
+      /** Required exactly for `operation: "role.copy"`: the source Role id. */
+      copySourceRoleId?: unknown;
     };
   }>("/api/admin/roles/preview-row-policy", async (request, reply) => {
     const body = request.body ?? {};
@@ -113,7 +128,46 @@ export function registerRowPolicyRoutes(app: FastifyInstance): void {
       }
     }
 
-    const outcome = await previewRowPolicyDraft({ roleId, role, removeRole, tables });
+    let proof: RowPolicyPreviewProofOptions | undefined;
+    if (body.operation !== undefined && body.operation !== null) {
+      if (typeof body.operation !== "string" || !(PREVIEW_PROOF_OPERATIONS as readonly string[]).includes(body.operation)) {
+        return reply.status(400).send({
+          ok: false,
+          error: {
+            code: "INVALID_PREVIEW_OPERATION",
+            message: `operation must be one of ${PREVIEW_PROOF_OPERATIONS.join(", ")}`
+          }
+        });
+      }
+      const operation = body.operation as PreviewProofOperation;
+      if ((operation === "role.delete") !== removeRole) {
+        return reply.status(400).send({
+          ok: false,
+          error: {
+            code: "INVALID_PREVIEW_OPERATION",
+            message: "removeRole previews must use operation \"role.delete\"; other operations preview a Role write"
+          }
+        });
+      }
+      const copySourceRoleId = typeof body.copySourceRoleId === "string" ? body.copySourceRoleId.trim() : "";
+      if (operation === "role.copy" ? !copySourceRoleId : copySourceRoleId !== "") {
+        return reply.status(400).send({
+          ok: false,
+          error: {
+            code: "INVALID_PREVIEW_OPERATION",
+            message: "copySourceRoleId is required exactly for operation \"role.copy\""
+          }
+        });
+      }
+      proof = {
+        operation,
+        ...(copySourceRoleId ? { copySourceRoleId } : {}),
+        projectId: await resolveProjectRoot(),
+        ...proofActorFields(trustedActorFromRequest(request))
+      };
+    }
+
+    const outcome = await previewRowPolicyDraft({ roleId, role, removeRole, tables, proof });
     return {
       ok: true,
       data: {

@@ -37,7 +37,17 @@ import { exactDistinctRowPolicyPredicates, parseRowPolicyShape } from "../proxy/
 // L25-16 — 控制面工具登记表（角色保存路径校验 `allow.ops` 用）。
 import { isControlPlaneTool, isOpsAssetKind, getOpsToolSpec } from "../ops/control-plane.js";
 import { requireOwnerForOps } from "../auth/guard.js";
-import { verifyRowPolicyPreviewConfirmation } from "../proxy/row-policy-preview.js";
+import {
+  admitRowPolicyPreviewProof,
+  roleObjectVersionForProof,
+  verifyRowPolicyPreviewConfirmation
+} from "../proxy/row-policy-preview.js";
+import {
+  describePreviewProofClaimFailure,
+  hasExplicitPreviewProofField,
+  proofActorFields,
+  type PreviewProofTerminal
+} from "./row-policy-confirmation.js";
 import { readAccessRecoveryState } from "../access-recovery.js";
 import { computeCandidateDigest, stableJson } from "../config-digest.js";
 import {
@@ -1891,6 +1901,43 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
     };
   });
 
+  // REQ-0172 (B-1) — preview proof admission at the row-policy write entries.
+
+  /**
+   * The write-attempt identity a proof binds on its FIRST claim: the RACS
+   * operation ID + the RACS business request digest — exactly what the
+   * recorded-receipt replay keys on. Legacy entry points bind `null` / `null`
+   * (single-use). Proof bytes never reach `rolesAgentRequestDigest`: that
+   * digest covers baseObjectVersion + previewToken + normalized patch only.
+   */
+  function rowPolicyProofAttemptIdentity(fields: Record<string, unknown>): {
+    operationId: string | null;
+    requestDigest: string | null;
+  } {
+    try {
+      const mode = resolveAccessWriteVersionMode(fields);
+      const racs = resolveRolesAgentRacsOperation(mode, (fields as { operationId?: string }).operationId);
+      if (racs.kind === "racs") {
+        return { operationId: racs.operationId, requestDigest: rolesAgentRequestDigest(fields) };
+      }
+    } catch {
+      // Mixed / invalid protocol fields are rejected by the EXISTING path
+      // afterwards; binding the legacy identity is fail-closed-correct here.
+    }
+    return { operationId: null, requestDigest: null };
+  }
+
+  /**
+   * Terminal classification for settling a claimed proof: committed consumes;
+   * rolled_back is PROVEN not-committed (same operation ID + identical request
+   * may retry); everything else is uncertain and consumes.
+   */
+  function rowPolicyProofTerminalFor(writeResult: AccessConfigWriteResult): PreviewProofTerminal {
+    if (writeResult.status === "committed") return "committed";
+    if (writeResult.status === "rolled_back") return "confirmed_not_committed";
+    return "uncertain";
+  }
+
   // POST /api/admin/roles — create role (dryRun-first)
   app.post<{
     Body: {
@@ -2035,6 +2082,8 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
     // ── the create runs INSIDE the shared publish window (spec §14.2.2) ─────
     return runRolesAgentPublishWindow("role_policy_save", projectRoot, reply, async (reply) => {
       if (!(await recheckRolesAgentWriteAccess(request, reply, projectRoot))) return;
+      /** REQ-0172 (B-1): settled exactly once; undefined when no proof rode the confirmation. */
+      let settleRowPolicyProof: ((terminal: PreviewProofTerminal) => void) | undefined;
       // 0) Spec §14.2.2 — the recovery gate comes first: an unresolved recovery
       //    fails the write closed before any candidate is rebuilt.
       const recovery = await accessRecoveryRejection(projectRoot);
@@ -2051,8 +2100,39 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
         });
       }
 
+      if (roleCarriesOpsGrant(validated.value) && !(await requireOwnerForOps(request, reply))) return;
+
       // Spec §14.2.1 — a create that carries a row policy consumes the same
       // confirmation the PATCH entry point requires.
+      // REQ-0172 (B-1) — the proof admission runs even when the candidate
+      // carries NO row policy: an explicitly present previewProof that is
+      // malformed / unknown / bound to another action rejects 409 here —
+      // post auth + RACS receipt replay, post fresh CAS decode, and BEFORE
+      // any durable intent — never falling through to the legacy path.
+      {
+        const admission = admitRowPolicyPreviewProof(request.body?.rowPolicyConfirmation, {
+          operation: "role.create",
+          projectId: projectRoot,
+          ...proofActorFields(trustedActorFromRequest(request)),
+          target: { roleId, version: null },
+          source: null,
+          ...rowPolicyProofAttemptIdentity({
+            ...request.body,
+            patch: { action: "create", value: validated.value, copySourceId: null }
+          })
+        });
+        if (admission.kind === "rejected") {
+          return reply.status(409).send({
+            ok: false,
+            error: {
+              code: "ROW_POLICY_PREVIEW_REQUIRED",
+              message: describePreviewProofClaimFailure(admission.reason),
+              detail: { reason: admission.reason }
+            }
+          });
+        }
+        if (admission.kind === "claimed") settleRowPolicyProof = admission.claim.settle;
+      }
       if (roleCarriesRowPolicy(validated.value)) {
         const verification = await verifyRowPolicyPreviewConfirmation({
           roleId,
@@ -2062,6 +2142,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
           baseAccessVersion: fresh.version
         });
         if (!verification.ok) {
+          settleRowPolicyProof?.("confirmed_not_committed");
           return reply.status(409).send({
             ok: false,
             error: {
@@ -2087,12 +2168,20 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
       );
 
       const freshGuard = await guardRoleIdForCreate(roleId, request.body?.acknowledgeContextReferences === true);
-      if (freshGuard) return reply.status(freshGuard.status).send({ ok: false, error: freshGuard });
+      if (freshGuard) {
+        settleRowPolicyProof?.("confirmed_not_committed");
+        return reply.status(freshGuard.status).send({ ok: false, error: freshGuard });
+      }
       const freshGate = evaluateAccessGovernanceGate(await buildRoleGateInput({ targetKind: "role", targetId: roleId, newRole: validated.value }));
-      if (roleCarriesOpsGrant(validated.value) && !(await requireOwnerForOps(request, reply))) return;
       const protocol = await prepareRolesAgentMutation({ request, reply, kind: "role", objectId: roleId, action: "create", dryRun: false,
         config: freshConfig, candidate: freshConfigWithRole, gate: freshGate, fields: request.body ?? {}, value: validated.value });
-      if (!protocol) return;
+      if (!protocol) {
+        // prepareRolesAgentMutation already REPLIED (gate block / protocol
+        // reject / idempotency reject). A replay response is unreachable
+        // here: a matching recorded receipt would have consumed this proof.
+        settleRowPolicyProof?.("confirmed_not_committed");
+        return;
+      }
       const writeResult = await writeAccessYaml(projectRoot, freshConfigWithRole, {
       enabled: true,
       idempotencyKey: protocol.audit.idempotencyKey,
@@ -2131,7 +2220,11 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
       diff: freshDiff,
       ...auditActorFields(trustedActorFromRequest(request)),
       source: "admin_roles_api"
+    }).catch((error: unknown) => {
+      settleRowPolicyProof?.("uncertain");
+      throw error;
     });
+    settleRowPolicyProof?.(rowPolicyProofTerminalFor(writeResult));
 
       const detail = await readAccessYaml(projectRoot);
       const finalResolved = findRole(detail.config, roleId);
@@ -2404,6 +2497,8 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
     // re-check may NOT be moved outside of it.
     return runRolesAgentPublishWindow("role_policy_save", projectRoot, reply, async (reply) => {
       if (!(await recheckRolesAgentWriteAccess(request, reply, projectRoot))) return;
+      /** REQ-0172 (B-1): settled exactly once; undefined when no proof rode the confirmation. */
+      let settleRowPolicyProof: ((terminal: PreviewProofTerminal) => void) | undefined;
       // 0) Spec §14.2.2 — the recovery gate comes first: an unresolved recovery
       //    fails the write closed before any candidate is rebuilt.
       const recovery = await accessRecoveryRejection(projectRoot);
@@ -2463,9 +2558,41 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
         });
       }
 
+      if ((roleCarriesOpsGrant(freshExisting) || roleCarriesOpsGrant(freshValidated.value)) &&
+          !(await requireOwnerForOps(request, reply))) return;
+
       // 2) The preview confirmation (spec §14.2.1). Every rejection happens
       //    BEFORE the durable intent and before any configuration write:
       //    zero configuration write, zero row-policy intent.
+      {
+        // REQ-0172 (B-1) — an explicitly carried `previewProof` is admitted
+        // here even when NO row-policy confirmation is required: post auth +
+        // RACS receipt replay, post fresh CAS decode, before any durable
+        // intent. A refused proof rejects the save; an ADMITTED proof STILL
+        // runs the strict recompute below in this slice (no fast path yet).
+        const admission = admitRowPolicyPreviewProof(request.body?.rowPolicyConfirmation, {
+          operation: "role.patch",
+          projectId: projectRoot,
+          ...proofActorFields(trustedActorFromRequest(request)),
+          target: {
+            roleId: request.params.roleId,
+            version: roleObjectVersionForProof(freshConfig, request.params.roleId) ?? null
+          },
+          source: null,
+          ...rowPolicyProofAttemptIdentity(request.body ?? {})
+        });
+        if (admission.kind === "rejected") {
+          return reply.status(409).send({
+            ok: false,
+            error: {
+              code: "ROW_POLICY_PREVIEW_REQUIRED",
+              message: describePreviewProofClaimFailure(admission.reason),
+              detail: { reason: admission.reason }
+            }
+          });
+        }
+        if (admission.kind === "claimed") settleRowPolicyProof = admission.claim.settle;
+      }
       if (rowPolicyConfirmationRequired) {
         const verification = await verifyRowPolicyPreviewConfirmation({
           roleId: request.params.roleId,
@@ -2475,6 +2602,8 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
           baseAccessVersion: fresh.version
         });
         if (!verification.ok) {
+          // Verification failed BEFORE the durable intent: proven not-committed.
+          settleRowPolicyProof?.("confirmed_not_committed");
           return reply.status(409).send({
             ok: false,
             error: {
@@ -2492,9 +2621,9 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
       }));
       const verifyDoneAt = performance.now();
       if (freshGate.decision === "block" || (freshGate.decision === "override_required" && !evaluateGovernanceOverride(request.body?.override, freshGate).ok)) {
+        settleRowPolicyProof?.("confirmed_not_committed");
         return reply.status(409).send({ ok: false, error: { code: "GOVERNANCE_GATE_BLOCKED", message: "当前权限影响已变化，请重新预览并确认。", detail: { gate: freshGate } } });
       }
-      if ((roleCarriesOpsGrant(freshExisting) || roleCarriesOpsGrant(freshValidated.value)) && !(await requireOwnerForOps(request, reply))) return;
       // REQ-0161 §5.2 — 本 Role 变更若使任一绑定 Agent 首次获得 Wave-1 写权限（含失权
       // 后重新授予、多角色并集、休眠声明域同判），其全部既有 Token（含已过期、停用
       // 期间签发）须已持久吊销；对所有受影响 Agent 逐项核对，任一未满足即整笔拒绝，
@@ -2519,7 +2648,10 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
               };
             })
           });
-          if (!firstGrant.ok) return sendFirstGrantRejection(reply, firstGrant);
+          if (!firstGrant.ok) {
+            settleRowPolicyProof?.("confirmed_not_committed");
+            return sendFirstGrantRejection(reply, firstGrant);
+          }
         }
       }
       let publishPreviewEffectDigest: string | undefined;
@@ -2540,6 +2672,8 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
         } catch (error) {
           const mapped = mapConcurrentEditError(error);
           if (mapped) {
+            // Refused BEFORE the durable intent: proven not-committed.
+            settleRowPolicyProof?.("confirmed_not_committed");
             return reply.status(mapped.status).send({
               ok: false,
               error: { code: mapped.code, message: mapped.message, ...(mapped.detail ? { detail: mapped.detail } : {}) }
@@ -2559,6 +2693,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
 
       const racsOp = resolveRolesAgentRacsOperation(versionMode, request.body?.operationId);
       if (racsOp.kind === "reject") {
+        settleRowPolicyProof?.("confirmed_not_committed");
         return reply.status(racsOp.status).send({
           ok: false,
           error: { code: racsOp.code, message: racsOp.message }
@@ -2607,6 +2742,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
         });
         const claim = await evaluateRolesAgentRacsIdempotencyClaim(racsOp.operationId, receipt);
         if (claim.kind === "reject") {
+          settleRowPolicyProof?.("confirmed_not_committed");
           releaseRolesAgentInFlightClaim(request.body?.operationId);
           const mapped = mapRacsIdempotencyRejectToHttp(claim.code);
           return reply.status(mapped.status).send({
@@ -2615,6 +2751,10 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
           });
         }
         if (claim.kind === "replay") {
+          // Defensive: a matching recorded receipt means the ORIGINAL attempt
+          // already consumed its proof at commit — this branch is unreachable
+          // for a live claim, but consume on principle: replayed == committed.
+          settleRowPolicyProof?.("committed");
           const replay = await respondRacsIdempotencyReplay(claim.auditId, {
             operationId: racsOp.operationId,
             baseObjectVersion: serializeBaseObjectVersion(
@@ -2656,15 +2796,20 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
         source: "admin_roles_api"
       }).catch((error: unknown) => {
         if ((error as { code?: string }).code === "VERSION_CONFLICT") return null;
+        settleRowPolicyProof?.("uncertain");
         throw error;
       });
       if (writeResult === null) {
+        // CAS refused BEFORE writing: the write is proven not committed.
+        settleRowPolicyProof?.("confirmed_not_committed");
         releaseRolesAgentInFlightClaim(request.body?.operationId);
         return reply.status(409).send({
           ok: false,
           error: { code: "VERSION_CONFLICT", message: "yaml has been modified by another source, please refresh" }
         });
       }
+
+      settleRowPolicyProof?.(rowPolicyProofTerminalFor(writeResult));
 
       const commitDoneAt = performance.now();
       recordCausalDiagnostic({
@@ -2737,6 +2882,8 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
       const dryRun = request.body?.dryRun !== false;
       const projectRoot = await resolveProjectRoot();
       const executeDelete = async (reply: FastifyReply) => {
+      /** REQ-0172 (B-1): settled exactly once; undefined when no proof rode the confirmation. */
+      let settleRowPolicyProof: ((terminal: PreviewProofTerminal) => void) | undefined;
       if (!dryRun && !(await recheckRolesAgentWriteAccess(request, reply, projectRoot))) return;
       if (!dryRun && request.body?.baseObjectVersion && await replayRecordedRolesAgentWrite(request, reply,
         resolveAccessWriteVersionMode(request.body), "role", request.params.roleId,
@@ -2786,7 +2933,12 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
         });
       }
       const existingRole = config.roles[request.params.roleId];
-      if (!dryRun && roleCarriesRowPolicy(existingRole)) {
+      if (!dryRun && roleCarriesOpsGrant(existingRole) && !(await requireOwnerForOps(request, reply))) return;
+      // REQ-0172 (B-1) — the proof admission also runs off the row-policy
+      // branch: an explicitly present previewProof that is malformed /
+      // unknown / bound to another action rejects 409 before any durable
+      // intent instead of being silently ignored.
+      if (!dryRun && (roleCarriesRowPolicy(existingRole) || hasExplicitPreviewProofField(request.body?.rowPolicyConfirmation))) {
         const fresh = await readAccessYaml(projectRoot);
         if (request.body?.version && request.body.version !== fresh.version) {
           return reply.status(409).send({
@@ -2795,22 +2947,52 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
           });
         }
         const freshConfig = (await import("yaml")).parse(fresh.raw) as YamlAccessConfig;
-        const verification = await verifyRowPolicyPreviewConfirmation({
-          roleId: request.params.roleId,
-          removeRole: true,
-          confirmation: request.body?.rowPolicyConfirmation,
-          baseConfig: freshConfig as never,
-          baseAccessVersion: fresh.version
+        // REQ-0172 (B-1): admit a carried previewProof — post auth + RACS
+        // receipt replay, post fresh CAS decode, before the durable intent.
+        const admission = admitRowPolicyPreviewProof(request.body?.rowPolicyConfirmation, {
+          operation: "role.delete",
+          projectId: projectRoot,
+          ...proofActorFields(trustedActorFromRequest(request)),
+          target: {
+            roleId: request.params.roleId,
+            version: roleObjectVersionForProof(freshConfig, request.params.roleId) ?? null
+          },
+          source: null,
+          ...rowPolicyProofAttemptIdentity({
+            ...request.body,
+            patch: { action: "delete", value: null, copySourceId: null }
+          })
         });
-        if (!verification.ok) {
+        if (admission.kind === "rejected") {
           return reply.status(409).send({
             ok: false,
             error: {
               code: "ROW_POLICY_PREVIEW_REQUIRED",
-              message: verification.message ?? "最终行约束预览确认缺失或已失效",
-              detail: { reason: verification.reason, ...(verification.detail ?? {}) }
+              message: describePreviewProofClaimFailure(admission.reason),
+              detail: { reason: admission.reason }
             }
           });
+        }
+        if (admission.kind === "claimed") settleRowPolicyProof = admission.claim.settle;
+        if (roleCarriesRowPolicy(existingRole)) {
+          const verification = await verifyRowPolicyPreviewConfirmation({
+            roleId: request.params.roleId,
+            removeRole: true,
+            confirmation: request.body?.rowPolicyConfirmation,
+            baseConfig: freshConfig as never,
+            baseAccessVersion: fresh.version
+          });
+          if (!verification.ok) {
+            settleRowPolicyProof?.("confirmed_not_committed");
+            return reply.status(409).send({
+              ok: false,
+              error: {
+                code: "ROW_POLICY_PREVIEW_REQUIRED",
+                message: verification.message ?? "最终行约束预览确认缺失或已失效",
+                detail: { reason: verification.reason, ...(verification.detail ?? {}) }
+              }
+            });
+          }
         }
       }
       const newConfig: YamlAccessConfig = {
@@ -2840,6 +3022,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
 
       if (gate.decision === "block") {
         await writeGateTrace(gate, undefined, undefined, defaultActor(request));
+        settleRowPolicyProof?.("confirmed_not_committed");
         return reply.status(409).send({
           ok: false,
           error: {
@@ -2854,6 +3037,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
         const override = evaluateGovernanceOverride(request.body?.override, gate);
         if (!override.ok) {
           await writeGateTrace(gate, override, request.body?.override, defaultActor(request));
+          settleRowPolicyProof?.("confirmed_not_committed");
           return reply.status(409).send({
             ok: false,
             error: {
@@ -2870,12 +3054,18 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
 
       const protocol = await prepareRolesAgentMutation({ request, reply, kind: "role", objectId: request.params.roleId, action: "delete", dryRun: false,
         config, candidate: newConfig, gate, fields: request.body ?? {} });
-      if (!protocol) return;
+      if (!protocol) {
+        // prepareRolesAgentMutation already REPLIED (gate block / protocol or
+        // idempotency reject; a replay is unreachable for a LIVE proof).
+        settleRowPolicyProof?.("confirmed_not_committed");
+        return;
+      }
       // Spec §4.3: retire the id durably BEFORE the config write; a failed write leaves the
       // stricter state (id retired), never a reusable id.
       const retireStore = await getSecurityStore();
       const retired = retireStore.ok ? retireStore.value.tombstoneRoleId(request.params.roleId, "role_deleted") : retireStore;
       if (!retireStore.ok || !retired.ok) {
+        settleRowPolicyProof?.("confirmed_not_committed");
         return reply.status(503).send({
           ok: false,
           error: { code: "SECURITY_STORE_UNAVAILABLE", message: "Role id retirement could not be recorded; the role was not deleted" }
@@ -2891,7 +3081,11 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
         diff,
         ...auditActorFields(trustedActorFromRequest(request)),
         source: "admin_roles_api"
+      }).catch((error: unknown) => {
+        settleRowPolicyProof?.("uncertain");
+        throw error;
       });
+      settleRowPolicyProof?.(rowPolicyProofTerminalFor(writeResult));
       // Spec §14.3.2 — only `committed` is a success. `recovery_required` is
       // 503 with written:false; a rollback is not a saved deletion.
       const response = accessWriteResponseBody(writeResult, {
@@ -3079,6 +3273,8 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
     // ── the copy runs INSIDE the shared publish window (spec §14.2.2) ────────
     return runRolesAgentPublishWindow("role_policy_save", projectRoot, reply, async (reply) => {
       if (!(await recheckRolesAgentWriteAccess(request, reply, projectRoot))) return;
+      /** REQ-0172 (B-1): settled exactly once; undefined when no proof rode the confirmation. */
+      let settleRowPolicyProof: ((terminal: PreviewProofTerminal) => void) | undefined;
       // 0) Spec §14.2.2 — the recovery gate comes first: an unresolved recovery
       //    fails the write closed before any candidate is rebuilt.
       const recovery = await accessRecoveryRejection(projectRoot);
@@ -3095,8 +3291,54 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
         });
       }
 
+      const freshSource = findRole(freshConfig, request.params.roleId);
+      if (!freshSource) {
+        return reply.status(409).send({ ok: false, error: { code: "OBJECT_TARGET_CHANGED", message: "复制源已删除，请重新选择。" } });
+      }
+      if ((isConfigCopy || roleCarriesOpsGrant(validated.value)) && !(await requireOwnerForOps(request, reply))) return;
+      // REQ-0161 §5.3 — use the current copy source and connection list inside the publish window.
+      if (isConfigCopy) {
+        const freshConnections = new Set((await readConnections(projectRoot)).map((connection) => connection.id));
+        const verdict = validateLucyConfigCopyCandidate(validated.value, freshSource.role, freshConnections);
+        if (!verdict.ok) {
+          return reply.status(409).send({ ok: false, error: { code: "OBJECT_TARGET_CHANGED", message: verdict.message } });
+        }
+      }
+
       // Spec §14.2.1 — a copy that carries a row policy consumes the same
       // confirmation the PATCH entry point requires.
+      {
+        // REQ-0172 (B-1) — admit a carried previewProof (post auth + replay,
+        // post fresh CAS decode, pre-intent); it binds the SOURCE id+version
+        // and requires the new id to be absent. Runs even when the copy
+        // carries NO row policy: an explicitly present previewProof that is
+        // malformed / unknown / bound to another action rejects 409 here.
+        const admission = admitRowPolicyPreviewProof(request.body?.rowPolicyConfirmation, {
+          operation: "role.copy",
+          projectId: projectRoot,
+          ...proofActorFields(trustedActorFromRequest(request)),
+          target: { roleId: newRoleId, version: null },
+          source: {
+            roleId: request.params.roleId,
+            version: roleObjectVersionForProof(freshConfig, request.params.roleId) ?? null
+          },
+          ...rowPolicyProofAttemptIdentity({
+            ...request.body,
+            patch: { action: "create", value: validated.value, copySourceId: request.params.roleId }
+          })
+        });
+        if (admission.kind === "rejected") {
+          return reply.status(409).send({
+            ok: false,
+            error: {
+              code: "ROW_POLICY_PREVIEW_REQUIRED",
+              message: describePreviewProofClaimFailure(admission.reason),
+              detail: { reason: admission.reason }
+            }
+          });
+        }
+        if (admission.kind === "claimed") settleRowPolicyProof = admission.claim.settle;
+      }
       if (roleCarriesRowPolicy(validated.value)) {
         const verification = await verifyRowPolicyPreviewConfirmation({
           roleId: newRoleId,
@@ -3106,6 +3348,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
           baseAccessVersion: fresh.version
         });
         if (!verification.ok) {
+          settleRowPolicyProof?.("confirmed_not_committed");
           return reply.status(409).send({
             ok: false,
             error: {
@@ -3124,24 +3367,19 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
       const freshDiff = makeDiff(fresh.raw, stringifySafe(freshConfigWithRole, { lineWidth: 0 }));
 
       const freshGuard = await guardRoleIdForCreate(newRoleId, request.body?.acknowledgeContextReferences === true);
-      if (freshGuard) return reply.status(freshGuard.status).send({ ok: false, error: freshGuard });
-      const freshSource = findRole(freshConfig, request.params.roleId);
-      if (!freshSource) return reply.status(409).send({ ok: false, error: { code: "OBJECT_TARGET_CHANGED", message: "复制源已删除，请重新选择。" } });
-      // REQ-0161 §5.3 — 提交边界复核：在共享窗口内按最新基线重新判断来源、连接
-      // 与所有者身份；来源授权面或连接自预览以来漂移时拒写，可保留草稿重新预览。
-      if (isConfigCopy) {
-        if (!(await requireOwnerForOps(request, reply))) return;
-        const freshConnections = new Set((await readConnections(projectRoot)).map((connection) => connection.id));
-        const reverdict = validateLucyConfigCopyCandidate(validated.value, freshSource.role, freshConnections);
-        if (!reverdict.ok) {
-          return reply.status(409).send({ ok: false, error: { code: "OBJECT_TARGET_CHANGED", message: reverdict.message } });
-        }
+      if (freshGuard) {
+        settleRowPolicyProof?.("confirmed_not_committed");
+        return reply.status(freshGuard.status).send({ ok: false, error: freshGuard });
       }
-      if (roleCarriesOpsGrant(validated.value) && !(await requireOwnerForOps(request, reply))) return;
       const freshGate = evaluateAccessGovernanceGate(await buildRoleGateInput({ targetKind: "role", targetId: newRoleId, oldRole: freshSource.role, newRole: validated.value }));
       const protocol = await prepareRolesAgentMutation({ request, reply, kind: "role", objectId: newRoleId, action: "create", dryRun: false,
         config: freshConfig, candidate: freshConfigWithRole, gate: freshGate, fields: request.body ?? {}, value: validated.value, copySourceId: request.params.roleId });
-      if (!protocol) return;
+      if (!protocol) {
+        // prepareRolesAgentMutation already REPLIED (gate block / protocol or
+        // idempotency reject; a replay is unreachable for a LIVE proof).
+        settleRowPolicyProof?.("confirmed_not_committed");
+        return;
+      }
       const writeResult = await writeAccessYaml(projectRoot, freshConfigWithRole, {
       enabled: true,
       idempotencyKey: protocol.audit.idempotencyKey,
@@ -3152,7 +3390,11 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
       diff: freshDiff,
       ...auditActorFields(trustedActorFromRequest(request)),
       source: "admin_roles_api"
+    }).catch((error: unknown) => {
+      settleRowPolicyProof?.("uncertain");
+      throw error;
     });
+    settleRowPolicyProof?.(rowPolicyProofTerminalFor(writeResult));
     const detail = await readAccessYaml(projectRoot);
     const finalResolved = findRole(detail.config, newRoleId);
     if (!finalResolved) {

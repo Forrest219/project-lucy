@@ -68,7 +68,16 @@ export type RowPolicyPreviewConfirmation = {
   impactDigest: string;
   affectedTables: Array<{ connectionId: string; schema: string; sourceName: string }>;
   affectedAgentIds: string[];
+  /**
+   * REQ-0172 (B-1) — the optional preview proof: minted by a successful
+   * COMPLETE preview that declared its write operation, echoed VERBATIM into
+   * the save body. Absent → the save takes the legacy strict recompute.
+   */
+  previewProof?: string;
 };
+
+/** REQ-0172 (B-1) — the write operation a preview proof binds. */
+export type RowPolicyPreviewOperation = "role.create" | "role.patch" | "role.delete" | "role.copy";
 
 export type RowPolicyPreviewResponse = {
   /** False when at least one table could not be previewed. */
@@ -95,19 +104,28 @@ export function useRowPolicyPreview(params: {
   previewRole?: unknown;
   tables: TableGrant[];
   enabled?: boolean;
+  /**
+   * REQ-0172 (B-1) — the intended write operation. When present, a complete
+   * preview mints a `previewProof` onto the confirmation; the query key binds
+   * the intent so different operations never share a cached confirmation.
+   */
+  operation?: RowPolicyPreviewOperation;
+  /** Required exactly for `operation: "role.copy"`: the source Role id. */
+  copySourceRoleId?: string;
 }) {
-  const { roleId, previewRole, tables, enabled = true } = params;
+  const { roleId, previewRole, tables, enabled = true, operation, copySourceRoleId } = params;
   const previewTables = useMemo(
     () => tables.map((table) => ({ connection: table.connection, schema: table.schema, name: table.name })),
     [tables]
   );
   return useQuery<RowPolicyPreviewResponse>({
-    queryKey: ["row-policy-preview", roleId ?? "", previewRole ?? null, previewTables],
+    queryKey: ["row-policy-preview", roleId ?? "", operation ?? "", copySourceRoleId ?? "", previewRole ?? null, previewTables],
     queryFn: () =>
       apiPost<RowPolicyPreviewResponse>("/api/admin/roles/preview-row-policy", {
         roleId,
         role: previewRole,
-        tables: previewTables
+        tables: previewTables,
+        ...(operation ? { operation, ...(copySourceRoleId ? { copySourceRoleId } : {}) } : {})
       }),
     enabled: enabled && Boolean(roleId) && previewTables.length > 0
   });

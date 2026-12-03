@@ -1880,7 +1880,7 @@ describe("REQ-0161 §5.3 — 普通编辑保留已存 allow.ops", () => {
     await app.close();
   });
 
-  it("运维对携带控制面授权 Role 的 PATCH 仍 403（保留逻辑未放开权限）", async () => {
+  it("运维不能修改或删除携带控制面授权的正式角色", async () => {
     await seedOfficialConfigRole();
     const restore = await withRequiredAdmins();
     try {
@@ -1895,6 +1895,14 @@ describe("REQ-0161 §5.3 — 普通编辑保留已存 allow.ops", () => {
       });
       expect(res.statusCode).toBe(403);
       expect(res.json().error.code).toBe("OWNER_REQUIRED");
+      const deletion = await app.inject({
+        method: "DELETE",
+        url: "/api/admin/roles/lucy_config",
+        headers: { cookie: opCookie },
+        payload: { dryRun: false }
+      });
+      expect(deletion.statusCode).toBe(403);
+      expect(deletion.json().error.code).toBe("OWNER_REQUIRED");
       const persisted = await readPersistedRoleAllow("lucy_config");
       expect(persisted?.description).toBe("配置运维正式 Role");
       await app.close();
