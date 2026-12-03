@@ -249,6 +249,75 @@ describe("split-wal-write-runtime (REQ-0171 T09 full write integration)", () => 
     }
   });
 
+  it("Role patch with explicit-undefined optional spec fields persists strict-parseable canonical bytes", async () => {
+    const fixture = await createFixture();
+    try {
+      const snapshot = await readRoleSnapshot(fixture.runtime);
+      // 真实复现路径：`validateRoleShape` 给出的被验证候选自带 own-enumerable 的
+      // 显式 `undefined` 可选键（无控制面授权的角色 = `allow.ops: undefined`，
+      // 顶层 `permission_model_version: undefined`，未用的 `source_scope` 亦然）。
+      const tableSelectors = Array.from({ length: 20 }, (_, index) => ({
+        connection: "mysql",
+        schema: "demo",
+        names: [`table_${String(index + 1).padStart(2, "0")}`]
+      }));
+      const changedRole = {
+        description: "Analyst role",
+        permission_model_version: undefined,
+        allow: {
+          connections: ["mysql"],
+          source_scope: undefined,
+          tableSelectors,
+          tools: ["lucy_query", "lucy_explain_query"],
+          ops: undefined
+        }
+      } as unknown as YamlRole;
+      const command = roleCommand(snapshot, {
+        kind: "patch", roleId: "analyst", operationId: "op-role-undefined-optionals",
+        actorIsOwner: true,
+        previousRole: ANALYST_ROLE,
+        changedRole
+      });
+      const committed = await fixture.runtime.ports.roles.commitRoleWrite(command);
+      expect(committed).toMatchObject({
+        kind: "committed", operationId: "op-role-undefined-optionals", policyRev: 2, runtimeAck: true
+      });
+
+      // Persist：durable 行内容必须是严格 parse 通过的规范 JSON ——
+      // 事故字节 `"ops":undefined` 不得进入权威存储。
+      const row = fixture.writer.db
+        .prepare("SELECT spec FROM roles WHERE role_id = ?")
+        .get("analyst") as { spec: string };
+      expect(row.spec).not.toContain("undefined");
+      const persisted = JSON.parse(row.spec) as { description?: unknown; allow?: Record<string, unknown> };
+      expect(persisted.description).toBe("Analyst role");
+      expect(persisted.allow?.tools).toEqual(["lucy_query", "lucy_explain_query"]);
+      expect(Object.hasOwn(persisted.allow as object, "ops")).toBe(false);
+      expect(Object.hasOwn(persisted.allow as object, "source_scope")).toBe(false);
+      expect(Object.hasOwn(persisted, "permission_model_version")).toBe(false);
+
+      // Round trip：验证过的读路径重新投射出同一逻辑形状，指纹与候选绑定一致。
+      const after = await readRoleSnapshot(fixture.runtime);
+      const role = after.config.roles?.analyst;
+      expect(role?.allow?.tools).toEqual(["lucy_query", "lucy_explain_query"]);
+      expect(Object.hasOwn(role?.allow as object, "ops")).toBe(false);
+      expect(after.version).toBe(`wal-2-${command.candidateAccessDigest}`);
+      expect(fixture.activatePolicy).toHaveBeenCalledTimes(1);
+
+      // 同一 operationId 精确复读：直出既有持久回执，修订与回执均不移动。
+      const replayed = await fixture.runtime.ports.roles.commitRoleWrite(command);
+      expect(replayed).toMatchObject({
+        kind: "replayed", operationId: "op-role-undefined-optionals", policyRev: 2, runtimeAck: true
+      });
+      expect(readWalOperationReceipt(fixture.writer.db, "op-role-undefined-optionals"))
+        .toMatchObject({ kind: "committed", policyRev: 2, runtimeAck: true });
+      expect(fixture.writer.db.prepare("SELECT policy_rev FROM authority_metadata WHERE singleton = 1").pluck().get())
+        .toBe(2);
+    } finally {
+      await fixture.close();
+    }
+  });
+
   it("Agent adapter preserves ordinal and joins Token revocations atomically", async () => {
     const fixture = await createFixture();
     try {

@@ -14,6 +14,39 @@ describe("canonical digest vocabulary", () => {
     expect(stableJson({ a: [1, 2] })).not.toBe(stableJson({ a: [2, 1] }));
   });
 
+  it("matches JSON.stringify for undefined optional properties, deep", () => {
+    // Explicitly-present optional keys (e.g. a validated Role spec carrying
+    // `ops: undefined`) serialize exactly like an absent key: object properties
+    // are omitted, array elements become null, and the output stays valid JSON
+    // under a strict parse (the WAL durable-row re-proof depends on this).
+    const withUndefined = {
+      description: undefined,
+      allow: { connections: ["mysql"], ops: undefined, tools: ["lucy_query", "lucy_explain_query"] },
+      nested: { list: [undefined, "x"] }
+    };
+    expect(stableJson(withUndefined)).toBe(JSON.stringify(JSON.parse(JSON.stringify(withUndefined)) as unknown));
+    const parsed: unknown = JSON.parse(stableJson(withUndefined));
+    expect(parsed).toEqual({
+      allow: { connections: ["mysql"], tools: ["lucy_query", "lucy_explain_query"] },
+      nested: { list: [null, "x"] }
+    });
+    // Omission is not normalization drift: undefined and absent digest identically.
+    expect(computeCandidateDigest(withUndefined)).toBe(computeCandidateDigest({
+      allow: { connections: ["mysql"], tools: ["lucy_query", "lucy_explain_query"] },
+      nested: { list: [null, "x"] }
+    }));
+  });
+
+  it("keeps byte-identical output for values already valid before", () => {
+    const value = {
+      b: { "q\"": [1, null, true, "x"] },
+      a: { inner: [{ z: 1, y: [null, 2] }] }
+    };
+    expect(stableJson(value)).toBe(
+      `{"a":{"inner":[{"y":[null,2],"z":1}]},"b":{"q\\"":[1,null,true,"x"]}}`
+    );
+  });
+
   it("computes the same digest for the same logical configuration", () => {
     const one = { users: [{ id: "a", tokens: [] }], roles: { r: { description: "x" } } };
     const two = { roles: { r: { description: "x" } }, users: [{ tokens: [], id: "a" }] };
