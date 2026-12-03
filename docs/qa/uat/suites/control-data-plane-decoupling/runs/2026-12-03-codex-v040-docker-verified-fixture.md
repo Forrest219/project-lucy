@@ -12,3 +12,11 @@
 | 回归 | 接线前代表性组合 63/63，控制通道和授权屏障组合 44/44。冻结候选并行构建时一次测试超时，单独复跑锁内与屏障 9/9。测试注解随后修正，类型检查通过。 `ca4b5ea5` 仅测试文件差异，复用原运行镜像。 |
 
 正式 4 核分档压测仍等待宽 Role 快验。原始脱敏记录位于本机 `inbox/v040-simulation/gate3-bd4d4fd3`、`inbox/v040-simulation/gate4-bd4d4fd3` 及 `fixture-role217-{repair.json,wal-stage.log}`。
+
+### 补齐列目录后的冷启动诊断
+
+完整 MySQL 实例有 3,200 张规模表，每表 10 列。数据库列元数据证明旧种子只为前 500 张表写了 Schema Manifest。`t_00501` 的预览被明确拒绝。隔离卷补齐实际列目录后，离线 WAL 导入 225 Role、560 Agent、1,680 Token，事务 8.226 ms。旧镜像的单次角色编译诊断为 268,131 ms。相同修正种子用旧镜像正常启动时，控制面超过 60 秒就绪时限，Proxy 未取得已确认的策略准备工件。
+
+复用同一镜像挂载本次编译阶段内的 Schema Manifest 解析复用代码，首次策略编译 3,296 ms，三个进程达到就绪，首轮控制面进程树峰值 704 MiB 后由监督器替换。新控制面策略编译 3,898 ms，KTX 与 Proxy 仍为原 PID 271／277。替换后健康、登录与角色读取均 HTTP 200，合法纯 MCP 在 5,129 ms 返回 1,000，非法凭据 HTTP 401。该轮为只读代码挂载诊断，正式 Day-0 判定沿用 **FAIL**。原始记录见本机 `inbox/v040-simulation/gate5-bd4d4fd3`、`prepare-diagnostic` 与 `fixture-full-manifest-wal-stage.log`。
+
+同一诊断容器追加加载宽预览内存改动后，控制面在普通 `GET /api/admin/roles/uat_role_wide_3k` 达到 655 MiB 并被替换，请求断开，实际预览尚未提交。直接从同一隔离种子取这条合成 Role，登录后调用同一正式预览接口，2,800 张授权表与 200 个 scoped 选择器得到 HTTP 200、`ok:true` 和有效确认，API 耗时 9,097 ms。此轮已验证真实宽预览接口，正常详情入口和宽 Role 最终保存仍待证。记录见本机 `inbox/v040-simulation/prepare-diagnostic/wide-preview-isolated-seed.json` 与 `preview-runtime.log`。
