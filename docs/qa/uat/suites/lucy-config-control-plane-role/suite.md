@@ -13,7 +13,7 @@
 | 环境 | 具名独立 Compose 项目和全新 Docker demo lean 卷，另备有模板但没有同名正式 Role 的隔离测试实例。真实 Public MCP、Admin API、前台 Chrome 1920×1080。 |
 | MCP 性能 | **linked** · [UAT-MIP-04／05／06](../mcp-inquiry-performance/cases.md)，同候选跑次待执行 |
 | 测试台 | [INDEX](../../INDEX.md) |
-| 结果 | **NOT RUN** |
+| 结果 | **BLOCKED**（[2026-12-03 Docker 集成跑次](runs/2026-12-03-codex-v040-docker-integration.md)） |
 
 ## 夹具和顺序
 
@@ -48,4 +48,4 @@
 
 ## 跑次
 
-尚无。
+[2026-12-03 Docker 集成跑次](runs/2026-12-03-codex-v040-docker-integration.md)
