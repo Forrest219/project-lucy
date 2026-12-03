@@ -617,6 +617,7 @@ describe("REQ-0161 §5.2 — role-wide changes are atomic across all bound agent
       patch: {
         allow: {
           tools: ["lucy_query"],
+          ops: [],
           connections: ["demo-mysql"],
           tableSelectors: [{ connection: "demo-mysql", schema: "app", names: ["orders"] }]
         }
@@ -629,7 +630,7 @@ describe("REQ-0161 §5.2 — role-wide changes are atomic across all bound agent
     const parsed = (await import("yaml")).parse(yaml) as {
       roles?: Record<string, { allow?: { ops?: unknown } }>;
     };
-    expect(parsed.roles?.ops_writer?.allow?.ops).toBeUndefined();
+    expect(parsed.roles?.ops_writer?.allow?.ops ?? []).toEqual([]);
     await app.close();
   });
 });

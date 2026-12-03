@@ -285,7 +285,9 @@ describe("readWalOperationReceipt (REQ-0171 T06/T09 authoritative receipt lookup
       const reader = await openPrivateAccessReader(root);
       try {
         seedSchemaBaseline(writer);
-        commitRoleEdit(writer, "OP-EXACTC", "uid-owner", GENESIS);
+        const committedRev = commitRoleEdit(writer, "OP-EXACTC", "uid-owner", GENESIS);
+        expect(recordWalRuntimeAck(writer.db, { operationId: "OP-EXACTC", activePolicyRev: committedRev }))
+          .toMatchObject({ runtimeAck: true });
         commitRoleEdit(writer, "OP-EXACTP", "uid-owner", { ...GENESIS, policyRev: 1, accessCommitRev: 1 });
         // A committed marker claiming activation is a contradiction, not a faster ack.
         writer.db.prepare(
