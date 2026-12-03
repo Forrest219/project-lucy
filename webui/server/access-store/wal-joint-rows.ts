@@ -8,10 +8,14 @@
  *   - NO operation claiming (`wal-operation-claims.ts`), NO narrowing guards,
  *     NO runtime acks, NO route / endpoint / `AccessStore` wiring, NO admins
  *     authority, NO DDL changes (the physical schema is `wal-schema.ts`).
- *   - The resulting-doc digest (`accessConfigDigest`) is CALLER-SEALED: the
- *     writer pipeline computes it over the resulting WAL document (see
- *     `wal-document.ts`) before preparing. This kernel never recomputes the
- *     whole document.
+ *   - The resulting WAL document is projected PURELY from the same sealed rows
+ *     this kernel prepares (`projectedDocument` in the prepared reply, §6) via
+ *     the ONE canonical `projectWalAccessDocument` shared with
+ *     `readWalAccessDocument` (`wal-document.ts`) — no rollback-only
+ *     write-transaction probe is ever needed. The caller computes
+ *     `accessConfigDigest` over that document OUTSIDE any write lock and seals
+ *     it onto the SAME prepared plan (`change.accessConfigDigest`) before
+ *     committing; sealing it upfront in the input remains accepted.
  *   - Owner qualification is CALLER-SEALED: `actorIsOwner` is proven outside
  *     from the admins authority (route-side `requireOwnerForOps` semantics)
  *     and is only RE-CHECKED here against the sealed, byte-compared snapshot.
@@ -19,7 +23,9 @@
  * Boundary rules (Spec §4 事务外编译、事务内短提交):
  *   - OUTSIDE `BEGIN IMMEDIATE`: identifier / shape validation, full row
  *     reads and full-row comparisons, affected-subject enumeration, the W-A
- *     (control-plane write authorization) evaluation, all prepared values.
+ *     (control-plane write authorization) evaluation, all prepared values, and
+ *     the pure resulting-document projection (all inside a DEFERRED read
+ *     transaction; no preview INSERT/UPDATE and no write reservation).
  *   - INSIDE the commit transaction (via `checkRows`): bounded PK lookups
  *     and one tail scan, exact durable byte compares of every consumed row,
  *     object-version CAS, the REQ-0161 §5.2 joint invariants on CURRENT
@@ -85,6 +91,13 @@
 import { stableJson } from "../config-digest.js";
 import { hasWaveAWriteGrant } from "../ops/ops-grants.js";
 import type { PolicyDependencies } from "./policy-revisions.js";
+import {
+  projectWalAccessDocument,
+  type WalDocumentAgentRow,
+  type WalDocumentRoleRow,
+  type WalDocumentTemplateRow,
+  type WalDocumentTokenRow
+} from "./wal-document.js";
 import type { PreparedWalChange, WalCommitBaseline } from "./wal-revision-commit.js";
 import type { WalConnection } from "./wal-schema.js";
 
@@ -168,8 +181,13 @@ export interface WalJointRowsInput {
   /** Sealed owner qualification, proven by the caller OUTSIDE this kernel. */
   readonly actorIsOwner: boolean;
   readonly requestDigest: string;
-  /** Digest of the RESULTING full access document (caller-computed). */
-  readonly accessConfigDigest: string;
+  /**
+   * Digest of the RESULTING full access document (caller-computed). Optional: when
+   * omitted, compute it over the returned `projectedDocument` OUTSIDE the write lock
+   * and seal it onto `change.accessConfigDigest` of the SAME prepared plan before
+   * committing — no full re-prepare, no rollback-only probe write transaction.
+   */
+  readonly accessConfigDigest?: string;
   readonly expected: WalCommitBaseline;
   readonly deps: PolicyDependencies;
   readonly roles?: readonly WalRoleChange[];
@@ -181,6 +199,15 @@ export type WalJointRowsOutcome =
   | {
       readonly status: "prepared";
       readonly change: PreparedWalChange;
+      /**
+       * The pure projection of the RESULTING access document over the exact sealed
+       * Role/Agent/Token rows this plan commits — byte-parity with
+       * `readWalAccessDocument` after a successful commit (ordering, enabled-role
+       * filter, template omission and `tokens: []` rules all come from the ONE
+       * canonical `projectWalAccessDocument`). Compute `accessConfigDigest` from
+       * THIS document, outside the write lock.
+       */
+      readonly projectedDocument: Record<string, unknown>;
       /** Every Agent whose authorization view this change can move (bound to a changed Role, mutated, Token-targeted). */
       readonly affectedAgentIds: readonly string[];
       /** Agents whose W-A flips false → true under this change. */
@@ -392,7 +419,7 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
   requireIdentifier("operationId", input.operationId);
   requireIdentifier("actor", input.actor);
   requireIdentifier("requestDigest", input.requestDigest);
-  requireIdentifier("accessConfigDigest", input.accessConfigDigest);
+  if (input.accessConfigDigest !== undefined) requireIdentifier("accessConfigDigest", input.accessConfigDigest);
   if (typeof input.actorIsOwner !== "boolean") {
     throw new PreparedRefusal(refuse("invalid_input", "actorIsOwner must be a sealed boolean"));
   }
@@ -405,8 +432,9 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
   requireIdentifier("deps.enabledTablesDigest", input.deps?.enabledTablesDigest);
 
   const authority = db.prepare(`SELECT policy_rev AS policyRev, access_commit_rev AS accessCommitRev,
-    catalog_rev AS catalogRev, row_policy_template_rev AS templateRev FROM authority_metadata WHERE singleton = 1`)
-    .get() as WalCommitBaseline | undefined;
+    catalog_rev AS catalogRev, row_policy_template_rev AS templateRev,
+    access_document_metadata AS accessDocumentMetadata FROM authority_metadata WHERE singleton = 1`)
+    .get() as (WalCommitBaseline & { accessDocumentMetadata: string }) | undefined;
   if (!authority) throw new PreparedRefusal(refuse("dependencies_changed", "authority_metadata singleton is missing"));
   if (authority.policyRev !== input.expected.policyRev || authority.accessCommitRev !== input.expected.accessCommitRev ||
       authority.catalogRev !== input.expected.catalogRev || authority.templateRev !== input.expected.templateRev) {
@@ -431,10 +459,15 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
   for (const row of db.prepare("SELECT agent_id, enabled, object_version, bindings FROM agents").all() as AgentRow[]) {
     currentAgents.set(row.agent_id, row);
   }
-  const selectToken = db.prepare(`SELECT token_hash, agent_id, issued_at, expires_at, issued_rev, metadata
-    FROM tokens WHERE token_hash = ?`);
-  const selectAgentTokens = db.prepare(`SELECT token_hash, agent_id, issued_at, expires_at, issued_rev, metadata
-    FROM tokens WHERE agent_id = ?`);
+  // ONE authenticated snapshot of every row the resulting document descends from:
+  // consumed below for preparation, the W-A evaluation AND the pure projection (§6).
+  const currentTokens = new Map<string, TokenRow>();
+  for (const row of db.prepare(`SELECT token_hash, agent_id, issued_at, expires_at, issued_rev, metadata
+    FROM tokens`).all() as TokenRow[]) {
+    currentTokens.set(row.token_hash, row);
+  }
+  const currentTemplates = db.prepare("SELECT template_id, spec FROM row_policy_templates")
+    .all() as WalDocumentTemplateRow[];
   const selectRevoked = db.prepare("SELECT 1 FROM revoked_tokens WHERE token_hash = ?");
 
   // ── 1. Validate every change and seal the exact consumed rows (full-row compare happens HERE, outside).
@@ -506,7 +539,7 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
     requireTokenHash("tokens[].tokenHash", change?.tokenHash);
     if (seenTokens.has(change.tokenHash)) throw new PreparedRefusal(refuse("invalid_input", "tokens[] duplicates tokenHash"));
     seenTokens.add(change.tokenHash);
-    const priorRow = selectToken.get(change.tokenHash) as TokenRow | undefined;
+    const priorRow = currentTokens.get(change.tokenHash);
     const prior = priorRow && {
       tokenHash: priorRow.token_hash, agentId: priorRow.agent_id, issuedAt: priorRow.issued_at,
       expiresAt: priorRow.expires_at, metadata: priorRow.metadata
@@ -580,7 +613,8 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
   // Agent deletion must be coupled with a durable revoke of EVERY remaining active Token.
   for (const row of preparedAgents) {
     if (row.change.op !== "delete") continue;
-    for (const token of selectAgentTokens.all(row.change.agentId) as TokenRow[]) {
+    for (const token of currentTokens.values()) {
+      if (token.agent_id !== row.change.agentId) continue;
       const covered = preparedTokens.some((candidate) => candidate.change.op === "revoke" && candidate.change.tokenHash === token.token_hash);
       if (!covered) throw new PreparedRefusal(refuse("unresolved_reference", "agent delete requires a durable revoke of every active token"));
     }
@@ -630,10 +664,9 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
   }
 
   // ── 4a. First-W-A-grant rule on the sealed snapshot (fail fast; re-verified inside the commit).
-  const selectAgentTokenHashes = db.prepare("SELECT token_hash FROM tokens WHERE agent_id = ?");
   const transitioningTokenHashes = new Map<string, string[]>();
   for (const agentId of writeGrantAgentIds) {
-    const hashes = (selectAgentTokenHashes.all(agentId) as { token_hash: string }[]).map((row) => row.token_hash);
+    const hashes = [...currentTokens.values()].filter((row) => row.agent_id === agentId).map((row) => row.token_hash);
     transitioningTokenHashes.set(agentId, hashes);
     const unrevoked = hashes.filter((hash) => selectRevoked.get(hash) === undefined);
     if (unrevoked.length > 0) {
@@ -823,17 +856,80 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
     ...preparedAgents.map((row) => row.change.agentId),
     ...affectedAgentIds
   ])].sort();
+
+  // ── 6. Project the RESULTING document purely from the SAME sealed rows the commit
+  //       transaction durably writes (`applyPreparedRows`): the canonical patch values
+  //       reseat here, making the projected document the single-source-of-truth
+  //       post-state. Runs inside the DEFERRED read transaction — no preview
+  //       INSERT/UPDATE, no write reservation, no full serialize / compile / digest.
+  //       The caller digests this document OUTSIDE any lock and seals
+  //       `change.accessConfigDigest` on THIS plan before committing.
+  const projectedRoles = new Map<string, WalDocumentRoleRow>();
+  for (const row of currentRoles.values()) {
+    projectedRoles.set(row.role_id, { role_id: row.role_id, enabled: row.enabled, spec: row.spec });
+  }
+  for (const row of preparedRoles) {
+    if (row.change.op === "delete") projectedRoles.delete(row.change.roleId);
+    else projectedRoles.set(row.change.roleId, {
+      role_id: row.change.roleId, enabled: row.change.enabled ? 1 : 0, spec: row.canonicalSpec!
+    });
+  }
+  const projectedAgents = new Map<string, WalDocumentAgentRow>();
+  for (const row of currentAgents.values()) {
+    projectedAgents.set(row.agent_id, { agent_id: row.agent_id, enabled: row.enabled, bindings: row.bindings });
+  }
+  for (const row of preparedAgents) {
+    if (row.change.op === "delete") projectedAgents.delete(row.change.agentId);
+    else projectedAgents.set(row.change.agentId, {
+      agent_id: row.change.agentId, enabled: row.change.enabled ? 1 : 0, bindings: row.canonicalBindings!
+    });
+  }
+  const projectedTokens = new Map<string, WalDocumentTokenRow>();
+  for (const row of currentTokens.values()) {
+    projectedTokens.set(row.token_hash, {
+      token_hash: row.token_hash, agent_id: row.agent_id, issued_at: row.issued_at,
+      expires_at: row.expires_at, metadata: row.metadata
+    });
+  }
+  for (const row of preparedTokens) {
+    if (row.change.op === "revoke") {
+      projectedTokens.delete(row.change.tokenHash);
+      continue;
+    }
+    // issue + renew: `applyPreparedRows` inserts / reseats the same next* values; a
+    // renewal keeps the stored agent identity, exactly like the UPDATE.
+    projectedTokens.set(row.change.tokenHash, {
+      token_hash: row.change.tokenHash,
+      agent_id: row.change.op === "issue" ? row.change.agentId : row.prior!.agentId,
+      issued_at: row.nextIssuedAt!,
+      expires_at: row.nextExpiresAt!,
+      metadata: row.nextMetadata!
+    });
+  }
+  const projectedDocument = projectWalAccessDocument({
+    metadataJson: authority.accessDocumentMetadata,
+    roles: [...projectedRoles.values()],
+    agents: [...projectedAgents.values()],
+    tokens: [...projectedTokens.values()],
+    templates: currentTemplates
+  });
+
   const change: PreparedWalChange = {
     operationId: input.operationId,
     actor: input.actor,
     requestDigest: input.requestDigest,
     expected: input.expected,
-    accessConfigDigest: input.accessConfigDigest,
+    // Possibly empty when the input omitted it — sealed by the caller from
+    // `projectedDocument` on THIS prepared plan before committing (no re-prepare).
+    accessConfigDigest: input.accessConfigDigest ?? "",
     deps: input.deps,
     changedRoleIds: [...changedRoleIds].sort(),
     changedAgentIds,
     checkRows,
     applyPreparedRows
   };
-  return { status: "prepared", change, affectedAgentIds: sealedAffectedAgentIds, writeGrantAgentIds, changedRoleIds: change.changedRoleIds, changedAgentIds };
+  return {
+    status: "prepared", change, projectedDocument, affectedAgentIds: sealedAffectedAgentIds,
+    writeGrantAgentIds, changedRoleIds: change.changedRoleIds, changedAgentIds
+  };
 }
