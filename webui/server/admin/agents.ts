@@ -15,7 +15,7 @@ import {
   runRolesAgentMutationRequest,
   runRolesAgentPublishWindow
 } from "./access-roles-agent-concurrent-edit.js";
-import { beginGovernanceListRead, endGovernanceListRead, noteGovernanceReadServed } from "./access-write-status.js";
+import { beginGovernanceListRead, endGovernanceListRead, isValidClientOperationId, noteGovernanceReadServed } from "./access-write-status.js";
 import { createHash, randomUUID } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
@@ -97,7 +97,7 @@ import {
 import { invalidateAccessConfigCache } from "../proxy/identity.js";
 import { narrowAuthorization, narrowingScopeForWrite } from "../proxy/authorization-barrier.js";
 import { actorIdFromRequest, requireOwnerForOps } from "../auth/guard.js";
-import { auditActorFields, trustedActorFromRequest, type TrustedActor } from "../security/request-actor.js";
+import { auditActorFields, stableWalOperationActorKey, trustedActorFromRequest, type TrustedActor } from "../security/request-actor.js";
 import {
   enforceFirstGrantRevocationInvariant,
   roleSetHasWaveAWriteBinding,
@@ -196,6 +196,8 @@ export const agentCommitTestHooks: {
 type AgentProjection = Awaited<ReturnType<typeof userToAgentWithPermissions>>;
 type AgentAccessWriteResult = AccessConfigWriteResult & {
   after?: { agent: AgentProjection; version: string };
+  /** WAL mode: the validated operation identity the receipt was claimed under. */
+  operationId?: string;
 };
 
 export interface YamlToken {
@@ -1753,6 +1755,19 @@ export interface WalAgentTokenRevocation {
 export interface WalAgentPersistInput {
   readonly projectRoot: string;
   /**
+   * The validated write identity the WAL claims kernel arbitrates on: the
+   * client UUID verbatim (object protocol), or a server-minted UUID when the
+   * legacy protocol carries none. NEVER the legacy audit idempotency key.
+   */
+  readonly operationId: string;
+  /**
+   * sha256 of the canonical request payload (`rolesAgentRequestDigest` over the
+   * original request fields + the scoped patch). The receipt binds exactly
+   * this; server-generated fields (revocation times, normalized objects)
+   * never enter it, so an honest retry of the same request matches.
+   */
+  readonly requestDigest: string;
+  /**
    * The exact snapshot the whole route validation read and re-checked. The port
    * must reject when the current WAL head no longer matches it (same `version`
    * AND same `raw`); this is the CAS token of the shared publish window.
@@ -1778,6 +1793,8 @@ export interface WalAgentPersistInput {
 export type WalAgentPersistResult =
   | {
       readonly status: "committed";
+      /** The identity the durable receipt was claimed under — echoed to the caller. */
+      readonly operationId: string;
       /** The verified WAL head AFTER the commit; it also binds the response version. */
       readonly snapshot: WalAgentSnapshot;
       readonly policyVersion: string;
@@ -1786,8 +1803,11 @@ export type WalAgentPersistResult =
       readonly candidateDigest?: string;
       readonly effectiveDigest?: string;
     }
+  | Readonly<{ status: "replayed"; operationId: string; policyRev: number; runtimeAck: boolean }>
   | {
       readonly status: "refused";
+      /** The identity the refusal was arbitrated under (echoed when known). */
+      readonly operationId?: string;
       /** HTTP status the route relays verbatim (e.g. 409 VERSION_CONFLICT, 403 OWNER_REQUIRED). */
       readonly statusCode: number;
       readonly code: string;
@@ -1795,10 +1815,38 @@ export type WalAgentPersistResult =
       readonly detail?: Record<string, unknown>;
     };
 
+/** Exact (operationId, actor, requestDigest) triple the claims kernel arbitrates on. */
+export type WalAgentReplayIdentity = Readonly<{
+  operationId: string;
+  actor: string;
+  requestDigest: string;
+}>;
+
+/**
+ * Durable-replay recognition consulted BEFORE the current object is read or an
+ * uncertain preview proof is consumed. `replayed.runtimeAck` mirrors the
+ * durable receipt — the route reports it verbatim and never upgrades it.
+ */
+export type WalAgentReplayOutcome =
+  | Readonly<{ kind: "none" }>
+  | Readonly<{ kind: "replayed"; operationId: string; policyRev: number; runtimeAck: boolean; receipt: unknown }>
+  | Readonly<{ kind: "in_progress" }>
+  | Readonly<{ kind: "not_committed" }>
+  | Readonly<{ kind: "actor_mismatch" }>
+  | Readonly<{ kind: "payload_mismatch" }>
+  | Readonly<{ kind: "authority_unavailable" }>
+  | Readonly<{ kind: "recovery_required" }>;
+
 /** The Agent WAL port consumed at route registration; absent ⇒ byte-identical legacy file behavior. */
 export interface WalAgentRoutePort {
   /** Verified WAL head for Agent reads / validation; `null` when the authority cannot be verified. */
   readSnapshot(projectRoot: string): Promise<WalAgentSnapshot | null>;
+  /**
+   * Durable replay arbitration for a client-supplied operation identity,
+   * consulted before any object validation / preview-proof consumption; the
+   * legacy audit carrier is never consulted here.
+   */
+  replayAgentWrite(identity: WalAgentReplayIdentity): Promise<WalAgentReplayOutcome>;
   /** Atomically persist one validated Agent change + joined Token revocations against the exact expected snapshot. */
   persistValidatedCandidate(input: WalAgentPersistInput): Promise<WalAgentPersistResult>;
 }
@@ -1815,6 +1863,111 @@ async function sendAgentAccessAuthorityUnavailable(reply: FastifyReply): Promise
   await reply.status(503).send({
     ok: false,
     error: { code: "ACCESS_AUTHORITY_UNAVAILABLE", message: "权威访问配置暂不可用，请稍后重试。" }
+  });
+}
+
+/** The one write identity (operationId + canonical request digest) a WAL Agent write binds to. */
+type WalAgentWriteIdentity = Readonly<{
+  operationId: string;
+  requestDigest: string;
+}>;
+
+/**
+ * WAL mode operation identity: the validated client UUID in the object
+ * protocol (required there), else the validated client UUID or a
+ * server-minted UUID in the legacy protocol. The canonical digest pins the
+ * scope/object of the ORIGINAL request (`rolesAgentRequestDigest`), never
+ * server-generated fields; a refusal / commit echoes the identity so the
+ * client can query `/api/admin/access-write-status/:operationId`. Legacy
+ * audit idempotency keys never reach the port.
+ */
+function resolveWalAgentWriteIdentity(
+  versionMode: ReturnType<typeof resolveAccessWriteVersionMode>,
+  body: Record<string, unknown>,
+  target: { action: "create" | "patch" | "delete"; agentId: string; change?: unknown },
+  reply: FastifyReply
+): WalAgentWriteIdentity | undefined {
+  let operationId: string;
+  if (versionMode.mode === "object") {
+    const resolution = resolveRolesAgentRacsOperation(versionMode, typeof body.operationId === "string" ? body.operationId : undefined);
+    if (resolution.kind === "reject") {
+      void reply.status(resolution.status).send({ ok: false, error: { code: resolution.code, message: resolution.message } });
+      return undefined;
+    }
+    operationId = (resolution as { operationId: string }).operationId;
+  } else if (body.operationId === undefined) {
+    operationId = randomUUID();
+  } else if (typeof body.operationId !== "string" || !isValidClientOperationId(body.operationId.trim())) {
+    void reply.status(400).send({
+      ok: false,
+      error: { code: "INVALID_OPERATION_ID", message: "operationId 必须是客户端 UUID。" }
+    });
+    return undefined;
+  } else {
+    operationId = body.operationId.trim();
+  }
+  return {
+    operationId,
+    requestDigest: rolesAgentRequestDigest({
+      ...(body as { baseObjectVersion?: string; previewToken?: string }),
+      patch: { objectKind: "agent", ...target, version: body.version, override: body.override }
+    })
+  };
+}
+
+/**
+ * Durable-replay recognition BEFORE any current-object validation or uncertain
+ * preview-proof consumption (mirrors the Role WAL replay gate). Returns true
+ * when NO durable claim blocks this attempt; otherwise the reply is already
+ * sent. Unconfirmed states (in_progress / not_committed) are explicit, never
+ * upgraded to a success shape.
+ */
+async function walAgentReplayGate(
+  port: WalAgentRoutePort,
+  identity: WalAgentReplayIdentity,
+  reply: FastifyReply
+): Promise<boolean> {
+  const outcome = await port.replayAgentWrite(identity);
+  const send = (status: number, code: string, message: string) =>
+    reply.status(status).send({ ok: false, error: { code, message, detail: { operationId: identity.operationId } } });
+  switch (outcome.kind) {
+    case "none":
+      return true;
+    case "replayed":
+      sendWalAgentReplay(reply, outcome);
+      return false;
+    case "in_progress":
+      await send(409, "OPERATION_IN_PROGRESS", "相同请求正在处理中，请稍后查询结果。");
+      return false;
+    case "actor_mismatch": {
+      const mapped = mapRacsIdempotencyRejectToHttp("idempotency_actor_mismatch");
+      await send(mapped.status, mapped.code, mapped.message);
+      return false;
+    }
+    case "payload_mismatch": {
+      const mapped = mapRacsIdempotencyRejectToHttp("idempotency_payload_mismatch");
+      await send(mapped.status, mapped.code, mapped.message);
+      return false;
+    }
+    case "not_committed":
+      await send(409, "OPERATION_NOT_COMMITTED", "该 operationId 此前的提交未生效，请使用新的 operationId 重试。");
+      return false;
+    case "recovery_required":
+      await send(503, "ACCESS_RECOVERY_REQUIRED", "访问控制配置处于待恢复状态，请先完成恢复核验后重试。");
+      return false;
+    case "authority_unavailable":
+      await send(503, "ACCESS_GUARD_SYNC_UNAVAILABLE", "配置写入暂不可用，请在服务恢复后重试。");
+      return false;
+  }
+}
+
+function sendWalAgentReplay(reply: FastifyReply, receipt: { operationId: string; policyRev: number; runtimeAck: boolean }): void {
+  reply.send({
+    ok: true,
+    data: {
+      status: "committed", written: true, persisted: true, replayed: true,
+      runtimeAck: receipt.runtimeAck, operationId: receipt.operationId, policyRev: receipt.policyRev
+    }
   });
 }
 
@@ -1860,6 +2013,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
     reply: FastifyReply,
     projectRoot: string,
     request: FastifyRequest,
+    identity: WalAgentWriteIdentity,
     expectedSnapshot: { config: YamlAccessConfig; raw: string; version: string },
     audit: AccessConfigAuditIntent,
     committedAgent: YamlUser | null,
@@ -1867,6 +2021,8 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
   ): Promise<AgentAccessWriteResult | null> => {
     const result = await walPort!.persistValidatedCandidate({
       projectRoot,
+      operationId: identity.operationId,
+      requestDigest: identity.requestDigest,
       expectedSnapshot: {
         config: expectedSnapshot.config,
         raw: expectedSnapshot.raw,
@@ -1877,13 +2033,19 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       agent: committedAgent,
       revokeTokens
     });
+    if (result.status === "replayed") {
+      sendWalAgentReplay(reply, result);
+      return null;
+    }
     if (result.status === "refused") {
       await reply.status(result.statusCode).send({
         ok: false,
         error: {
           code: result.code,
           message: result.message,
-          ...(result.detail ? { detail: result.detail } : {})
+          ...(result.detail || result.operationId
+            ? { detail: { ...(result.detail ?? {}), ...(result.operationId ? { operationId: result.operationId } : {}) } }
+            : {})
         }
       });
       return null;
@@ -1907,6 +2069,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       written: true,
       runtimeAck: result.runtimeAck,
       recoveryRequired: false,
+      operationId: result.operationId,
       policyVersion: result.policyVersion,
       policyRuntimeAck: result.policyRuntimeAck,
       candidateDigest: result.candidateDigest,
@@ -2094,7 +2257,20 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
     if (bodyHasOwn(agentInput, "allow")) {
       return reply.status(400).send({ ok: false, error: { code: "LEGACY_ALLOW_READONLY", message: "agent.allow is deprecated and read-only; choose a role" } });
     }
-    if (!dryRun && request.body?.baseObjectVersion && await replayRecordedRolesAgentWrite(request, reply,
+    let walIdentity: WalAgentWriteIdentity | undefined;
+    if (walPort && !dryRun) {
+      // WAL mode (REQ-0171 T09): the validated client UUID (object protocol) or
+      // a server-minted UUID IS the claims identity; the durable replay gate is
+      // consulted BEFORE any object read / preview-proof consumption and NEVER
+      // touches the legacy audit carrier.
+      const versionMode = resolveAccessWriteVersionMode(request.body ?? {});
+      walIdentity = resolveWalAgentWriteIdentity(versionMode, request.body ?? {},
+        { action: "create", agentId: agentInput.id, change: agentInput }, reply);
+      if (!walIdentity) return;
+      if (request.body?.operationId !== undefined &&
+        !(await walAgentReplayGate(walPort, { ...walIdentity, actor: stableWalOperationActorKey(trustedActorFromRequest(request)) }, reply))) return;
+    }
+    if (!walPort && !dryRun && request.body?.baseObjectVersion && await replayRecordedRolesAgentWrite(request, reply,
       resolveAccessWriteVersionMode(request.body), "agent", agentInput.id,
       { ...request.body, patch: { action: "create", value: agentInput, copySourceId: null } })) return;
     const authority = await authoritySnapshotOr503(projectRoot, reply);
@@ -2219,7 +2395,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       const freshGate = evaluateAccessGovernanceGate(await buildAgentGateInput({ targetKind: "agent", targetId: newUser.id,
         oldUser: { id: newUser.id }, newUser, newRoleOverrides: fresh.config.roles }));
       const protocol = await prepareRolesAgentMutation({ request, reply, kind: "agent", objectId: newUser.id, action: "create", dryRun: false,
-        config: fresh.config, candidate, gate: freshGate, fields: request.body ?? {}, value: agentInput });
+        config: fresh.config, candidate, gate: freshGate, fields: request.body ?? {}, value: agentInput, skipLegacyClaim: Boolean(walPort) });
       if (!protocol) return;
       const createAudit: AccessConfigAuditIntent = {
         enabled: true,
@@ -2234,15 +2410,17 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       };
       if (walPort) {
         // WAL mode (REQ-0171 T09): owner/lifecycle rechecks above already ran; persist ONLY via port, no file/audit side effects.
-        const written = await persistAgentCandidateViaPort(reply, projectRoot, request, fresh, createAudit, newUser, []);
+        const written = await persistAgentCandidateViaPort(reply, projectRoot, request, walIdentity!, fresh, createAudit, newUser, []);
         if (!written) return;
-        return finishConfirmedAgentWrite(reply, written, { gate });
+        return finishConfirmedAgentWrite(reply, written, { gate, operationId: written.operationId });
       }
       const writeResult = await writeAccessYaml(projectRoot, candidate, createAudit, newUser);
       return finishConfirmedAgentWrite(reply, writeResult, { gate });
     });
     };
-    return runRolesAgentMutationRequest("agent_save", projectRoot, request, reply, dryRun, executeRequest);
+    return runRolesAgentMutationRequest("agent_save", projectRoot, request, reply, dryRun, executeRequest, {
+      walAuthority: Boolean(walPort)
+    });
   });
 
   // GET /api/admin/agents/statistics — must register before /:userId (P1-58 SC-07).
@@ -2347,7 +2525,18 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       }
       throw error;
     }
-    if (!dryRun && await replayRecordedRolesAgentWrite(request, reply, versionMode, "agent", request.params.userId, request.body ?? {})) return;
+    let walIdentity: WalAgentWriteIdentity | undefined;
+    if (walPort && !dryRun) {
+      // WAL mode (REQ-0171 T09): validated client UUID (object protocol) or
+      // server-minted UUID; durable replay arbitration BEFORE any current
+      // object read / preview-proof consumption, never the legacy audit carrier.
+      walIdentity = resolveWalAgentWriteIdentity(versionMode, request.body ?? {},
+        { action: "patch", agentId: request.params.userId, change: request.body?.patch ?? {} }, reply);
+      if (!walIdentity) return;
+      if (request.body?.operationId !== undefined &&
+        !(await walAgentReplayGate(walPort, { ...walIdentity, actor: stableWalOperationActorKey(trustedActorFromRequest(request)) }, reply))) return;
+    }
+    if (!walPort && !dryRun && await replayRecordedRolesAgentWrite(request, reply, versionMode, "agent", request.params.userId, request.body ?? {})) return;
     let raw: string;
     let currentVersion: string;
     if (walPort) {
@@ -2766,33 +2955,36 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
             error: { code: "BAD_REQUEST", message: "baseObjectVersion is required for RACS saves" }
           });
         }
-        const receipt = buildRolesAgentRacsReceipt({
-          actor: trustedActorFromRequest(request),
-          objectKind: "agent",
-          objectId: updatedUser.id,
-          previewEffectDigest: publishPreviewEffectDigest,
-          baseObjectVersionSerialized: serializeBaseObjectVersion(objectBase),
-          requestDigest: rolesAgentRequestDigest(request.body ?? {}),
-          candidateConfig: configToWrite
-        });
-        const claim = await evaluateRolesAgentRacsIdempotencyClaim(racsOp.operationId, receipt);
-        if (claim.kind === "reject") {
-          releaseRolesAgentInFlightClaim(request.body?.operationId);
-          const mapped = mapRacsIdempotencyRejectToHttp(claim.code);
-          return reply.status(mapped.status).send({
-            ok: false,
-            error: { code: mapped.code, message: mapped.message }
+        // WAL 模式：identity replay 已由端口 gate 承担，绝不读 legacy 审计认领。
+        if (!walPort) {
+          const receipt = buildRolesAgentRacsReceipt({
+            actor: trustedActorFromRequest(request),
+            objectKind: "agent",
+            objectId: updatedUser.id,
+            previewEffectDigest: publishPreviewEffectDigest,
+            baseObjectVersionSerialized: serializeBaseObjectVersion(objectBase),
+            requestDigest: rolesAgentRequestDigest(request.body ?? {}),
+            candidateConfig: configToWrite
           });
+          const claim = await evaluateRolesAgentRacsIdempotencyClaim(racsOp.operationId, receipt);
+          if (claim.kind === "reject") {
+            releaseRolesAgentInFlightClaim(request.body?.operationId);
+            const mapped = mapRacsIdempotencyRejectToHttp(claim.code);
+            return reply.status(mapped.status).send({
+              ok: false,
+              error: { code: mapped.code, message: mapped.message }
+            });
+          }
+          if (claim.kind === "replay") {
+            const replay = await respondRacsIdempotencyReplay(claim.auditId, {
+              operationId: racsOp.operationId,
+              baseObjectVersion: serializeBaseObjectVersion(computeAgentBaseObjectVersion(updatedUser.id, updatedUser))
+            });
+            return reply.status(replay.statusCode).send(replay.body);
+          }
+          racsIdempotencyKey = claim.idempotencyKey;
+          newSummaryPayload = attachRacsReceiptToNewSummary(newSummaryPayload, receipt);
         }
-        if (claim.kind === "replay") {
-          const replay = await respondRacsIdempotencyReplay(claim.auditId, {
-            operationId: racsOp.operationId,
-            baseObjectVersion: serializeBaseObjectVersion(computeAgentBaseObjectVersion(updatedUser.id, updatedUser))
-          });
-          return reply.status(replay.statusCode).send(replay.body);
-        }
-        racsIdempotencyKey = claim.idempotencyKey;
-        newSummaryPayload = attachRacsReceiptToNewSummary(newSummaryPayload, receipt);
       }
 
       noteAccessWriteEditPhase();
@@ -2819,7 +3011,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
         // WAL mode (REQ-0171 T09): the owner/lifecycle/joint-invariant rechecks above
         // ran against `commitSnapshot`; persist ONLY via the port, with the exact
         // expected snapshot as the CAS token — never fall through to the file writer.
-        writeResult = await persistAgentCandidateViaPort(reply, projectRoot, request, commitSnapshot!,
+        writeResult = await persistAgentCandidateViaPort(reply, projectRoot, request, walIdentity!, commitSnapshot!,
           patchAudit, updatedUser, []);
         if (writeResult === null) {
           releaseRolesAgentInFlightClaim(request.body?.operationId);
@@ -2849,9 +3041,11 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
         ...(versionMode.mode === "object"
           ? {
               baseObjectVersion: serializeBaseObjectVersion(computeAgentBaseObjectVersion(updatedUser.id, updatedUser)),
-              operationId: request.body?.operationId
+              operationId: walPort ? writeResult.operationId : request.body?.operationId
             }
-          : {})
+          : {}),
+        // WAL 模式：无论协议，应答回传本次持久认领的 operationId（服务器 UUID 亦然）。
+        ...(walPort && versionMode.mode !== "object" ? { operationId: writeResult.operationId } : {})
       });
     };
 
@@ -2861,6 +3055,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
     return commitAgentPatch(reply);
     };
     return runRolesAgentMutationRequest("agent_save", projectRoot, request, reply, dryRun, executeRequest, {
+      walAuthority: Boolean(walPort),
       useAccessWriteBusyRefusal: !dryRun,
       racsObjectKind: "agent",
       racsObjectId: request.params.userId
@@ -2876,7 +3071,19 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
     const dryRun = request.body?.dryRun === true;
     const executeDelete = async (reply: FastifyReply) => {
     if (!dryRun && !(await recheckRolesAgentWriteAccess(request, reply, projectRoot))) return;
-    if (!dryRun && request.body?.baseObjectVersion && await replayRecordedRolesAgentWrite(request, reply,
+    let walIdentity: WalAgentWriteIdentity | undefined;
+    if (walPort && !dryRun) {
+      // WAL mode (REQ-0171 T09): validated client UUID or server-minted UUID is
+      // the claims identity; durable replay arbitration BEFORE the current
+      // object read / preview consumption, never the legacy audit carrier.
+      const versionMode = resolveAccessWriteVersionMode(request.body ?? {});
+      walIdentity = resolveWalAgentWriteIdentity(versionMode, request.body ?? {},
+        { action: "delete", agentId: request.params.userId }, reply);
+      if (!walIdentity) return;
+      if (request.body?.operationId !== undefined &&
+        !(await walAgentReplayGate(walPort, { ...walIdentity, actor: stableWalOperationActorKey(trustedActorFromRequest(request)) }, reply))) return;
+    }
+    if (!walPort && !dryRun && request.body?.baseObjectVersion && await replayRecordedRolesAgentWrite(request, reply,
       resolveAccessWriteVersionMode(request.body), "agent", request.params.userId,
       { ...request.body, patch: { action: "delete", value: null, copySourceId: null } })) return;
     const deleteSnapshot = await authoritySnapshotOr503(projectRoot, reply);
@@ -2948,7 +3155,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
 
     const candidate: YamlAccessConfig = { ...config, users: config.users.filter((u) => u.id !== request.params.userId) };
     const protocol = await prepareRolesAgentMutation({ request, reply, kind: "agent", objectId: user.id, action: "delete", dryRun,
-      config, candidate, gate, fields: request.body ?? {} });
+      config, candidate, gate, fields: request.body ?? {}, skipLegacyClaim: Boolean(walPort) });
     if (!protocol) return;
     if (dryRun) return { ok: true, data: { ...agentWritePreview(walPort ? deleteSnapshot.raw : (await readAccessYaml(projectRoot)).raw, candidate), gate, ...protocol.preview } };
     const revokedAt = new Date().toISOString();
@@ -2971,7 +3178,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
         revokedAt,
         reason: "agent_deleted"
       }));
-      const written = await persistAgentCandidateViaPort(reply, projectRoot, request, deleteSnapshot,
+      const written = await persistAgentCandidateViaPort(reply, projectRoot, request, walIdentity!, deleteSnapshot,
         deleteAudit, null, revokeTokens);
       if (!written) return;
       writeResult = written;
@@ -3001,7 +3208,9 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
         policyVersion: writeResult.policyVersion,
         policyRuntimeAck: writeResult.policyRuntimeAck,
         runtimeAck: writeResult.runtimeAck,
-        gate
+        gate,
+        // WAL 模式：应答回传本次持久认领的 operationId（服务器 UUID 亦然）。
+        ...(walPort ? { operationId: writeResult.operationId } : {})
       }
     };
     };

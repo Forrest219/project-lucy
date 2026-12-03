@@ -8,6 +8,9 @@
  *  - 持久拒绝由链路精确映射（不部分写入、不静默回落文件写）。
  *  - Agent 删除把已知吊销集随同一变更交给 port；不在旧审计库落 revoked_tokens。
  *  - 未挂端口为逐字节相同的旧行为（POST 仍写 access.yaml）。
+ *  - 认领身份：经验证的客户端 UUID（或服务器 UUID）是唯一 operationId，随
+ *    失败/提交应答回传；规范请求摘要不派生字段时间（revokedAt）影响；
+ *    持久回执的 replay 早于任何现行对象校验，绝不读 legacy 审计回执。
  *
  * 注：本切片对对象协议（RACS/共同提交语义面）的裁决在 wal-joint-rows.test.ts；
  * 这里覆盖既有的 legacy 协议路由行为。
@@ -31,6 +34,7 @@ import {
 } from "../display-snapshot.js";
 import { requireWebuiAuthHook } from "../auth/guard.js";
 import { rolesAgentRequestDigest } from "../admin/access-roles-agent-concurrent-edit.js";
+import { stableWalOperationActorKey } from "../security/request-actor.js";
 import {
   buildRacsReceipt,
   embedRacsReceiptInSummary,
@@ -129,6 +133,8 @@ let walState: { raw: string; rev: number; version: string };
 let persistLog: WalAgentPersistInput[];
 let failNextPersist: ((input: WalAgentPersistInput) => WalAgentPersistResult) | null;
 let forceSnapshotUnavailable: boolean;
+/** 内存 claims 核：模拟 WAL service.replay 的持久认领/回执。 */
+let fakeClaims: Map<string, { actor: string; requestDigest: string; policyRev: number; runtimeAck: boolean; notCommitted?: boolean }>;
 
 function walVersion(raw: string, rev: number): string {
   return `wal-${rev}-${createHash("sha256").update(raw).digest("hex").slice(0, 16)}`;
@@ -144,24 +150,63 @@ function resetWalState(raw = WAL_HEAD_YAML): void {
   walState = { raw, rev: 1, version: walVersion(raw, 1) };
 }
 
-/** 真实摄入请求同步的单写者替身：严格 CAS、合并候选并随同一变更收起吊销。 */
+/** 真实摄入请求同步的单写者替身：严格 CAS、合并候选并随同一变更收起吊销；claims 仲裁与真实 service.replay 同形。 */
 function fakeWalPort(): WalAgentRoutePort {
   return {
     async readSnapshot() {
       if (forceSnapshotUnavailable) return null;
       return { config: parseWalConfig(walState.raw), raw: walState.raw, version: walState.version } satisfies WalAgentSnapshot as WalAgentSnapshot;
     },
+    async replayAgentWrite(identity) {
+      expect(identity.operationId).toMatch(/^[0-9a-f-]{36}$/);
+      expect(identity.requestDigest).toMatch(/^[0-9a-f]{64}$/);
+      expect(identity.actor.length).toBeGreaterThan(0);
+      const claim = fakeClaims.get(identity.operationId);
+      if (!claim) return { kind: "none" } as const;
+      if (claim.actor !== identity.actor) return { kind: "actor_mismatch" } as const;
+      if (claim.requestDigest !== identity.requestDigest) return { kind: "payload_mismatch" } as const;
+      if (claim.notCommitted) return { kind: "not_committed" } as const;
+      return {
+        kind: "replayed",
+        operationId: identity.operationId,
+        policyRev: claim.policyRev,
+        runtimeAck: claim.runtimeAck,
+        receipt: { operationId: identity.operationId, policyRev: claim.policyRev, runtimeAck: claim.runtimeAck }
+      } as const;
+    },
     async persistValidatedCandidate(input) {
+      // 认领契约：经验证的 UUID operationId + 规范请求摘要（64-hex），绝非 legacy 审计幂等键。
+      expect(input.operationId).toMatch(/^[0-9a-f-]{36}$/);
+      expect(input.operationId.startsWith("racs-v1:")).toBe(false);
+      expect(input.requestDigest).toMatch(/^[0-9a-f]{64}$/);
       if (failNextPersist) {
         const refusal = failNextPersist(input);
         failNextPersist = null;
         return refusal;
       }
       persistLog.push(input);
+      // commit 前再仲裁：同 operationId 已有持久认领时,与真实 service 一样按
+      // actor+payload 一致回放（不移动修订号）,否则冲突拒绝。
+      const prior = fakeClaims.get(input.operationId);
+      if (prior && !prior.notCommitted) {
+        const actorKey = stableWalOperationActorKey(input.actor);
+        if (prior.actor !== actorKey || prior.requestDigest !== input.requestDigest) {
+          return { status: "refused", operationId: input.operationId, statusCode: 409, code: "OPERATION_CONFLICT", message: "操作标识冲突,请更换 operationId 重试。" };
+        }
+        return {
+          status: "committed",
+          operationId: input.operationId,
+          snapshot: { config: parseWalConfig(walState.raw), raw: walState.raw, version: walState.version },
+          policyVersion: `wal-${walState.rev}`,
+          policyRuntimeAck: prior.runtimeAck,
+          runtimeAck: prior.runtimeAck
+        };
+      }
       const expected = input.expectedSnapshot;
       if (expected.version !== walState.version || expected.raw !== walState.raw) {
         return {
           status: "refused",
+          operationId: input.operationId,
           statusCode: 409,
           code: "VERSION_CONFLICT",
           message: "yaml has been modified by another source, please refresh"
@@ -182,8 +227,15 @@ function fakeWalPort(): WalAgentRoutePort {
       const nextConfig: YamlAccessConfig = { ...config, users };
       const nextRaw = stringifySafe(nextConfig, { lineWidth: 0 });
       walState = { raw: nextRaw, rev: walState.rev + 1, version: walVersion(nextRaw, walState.rev + 1) };
+      fakeClaims.set(input.operationId, {
+        actor: stableWalOperationActorKey(input.actor),
+        requestDigest: input.requestDigest,
+        policyRev: walState.rev,
+        runtimeAck: false
+      });
       return {
         status: "committed",
+        operationId: input.operationId,
         snapshot: { config: nextConfig, raw: nextRaw, version: walState.version },
         policyVersion: `wal-${walState.rev}`,
         policyRuntimeAck: false,
@@ -218,6 +270,7 @@ beforeEach(async () => {
   resetWalState();
   auditSeeds.racsRowsByOperation.clear();
   auditSeeds.racsTerminalById.clear();
+  fakeClaims = new Map();
   persistLog = [];
   failNextPersist = null;
   forceSnapshotUnavailable = false;
@@ -401,6 +454,8 @@ describe("写代表（持久唯一经由 port，早于它的副作用为 0）", 
     app = await buildApp(port);
     const staleExpected: WalAgentPersistInput = {
       projectRoot,
+      operationId: "9f2b7e2a-1c2d-4b3c-8e9f-1a2b3c4d5e6f",
+      requestDigest: "a".repeat(64),
       expectedSnapshot: {
         config: parseWalConfig(WAL_HEAD_YAML),
         raw: WAL_HEAD_YAML,
@@ -429,41 +484,160 @@ describe("写代表（持久唯一经由 port，早于它的副作用为 0）", 
     if (refusal.status === "refused") expect(refusal.code).toBe("VERSION_CONFLICT");
   });
 
-  it("同 operationId 已提交回执：以既有去重机制回放 200，且 port 永不再次被调用", async () => {
-    const operationId = "510a6c2d-2f0d-4f10-9c36-6d4db7d00171";
-    const walUser = parseWalConfig(WAL_HEAD_YAML).users.find((user) => user.id === "wal_only_agent")!;
-    const body = {
+describe("WAL 认领身份与持久回执 replay（早于对象校验，绝不读 legacy 回执）", () => {
+  function walPatchDigest(body: Record<string, unknown>, agentId = "wal_only_agent") {
+    return rolesAgentRequestDigest({
+      ...body,
+      patch: { objectKind: "agent", action: "patch", agentId, change: body.patch, version: body.version, override: body.override }
+    });
+  }
+
+  function racsBodyFor(userId: string, overrides: Record<string, unknown> = {}) {
+    const walUser = parseWalConfig(walState.raw).users.find((user) => user.id === userId)!;
+    return {
       dryRun: false,
       baseObjectVersion: serializeBaseObjectVersion(computeAgentBaseObjectVersion(walUser.id, walUser)),
       previewToken: "p".repeat(64),
-      operationId,
-      patch: { note: "回包丢失后的客户端重试" }
+      operationId: "510a6c2d-2f0d-4f10-9c36-6d4db7d00171",
+      patch: { note: "WAL 口径重试" },
+      ...overrides
     };
+  }
+
+  /** 同步播种 legacy 审计行 —— 用来证明 WAL 模式绝不读它。 */
+  function seedLegacyReceipt(operationId: string, body: Record<string, unknown>) {
     const receipt = buildRacsReceipt({
-      submitterAccountUid: null, // open 模式可信 actor 无 account uid
+      submitterAccountUid: null,
       submitterActorId: "local-admin",
       objectKind: "agent",
       objectId: "wal_only_agent",
       requestDigest: rolesAgentRequestDigest(body),
-      baseObjectVersion: body.baseObjectVersion,
+      baseObjectVersion: String(body.baseObjectVersion),
       candidateConfigDigest: "c".repeat(64)
     });
     const new_summary = JSON.stringify(embedRacsReceiptInSummary({ label: "wal_only_agent" },
       mergeTerminalIntoRacsReceipt(receipt, { writeStatus: "committed", runtimeAck: true, effectiveDigest: "e".repeat(64) })));
     auditSeeds.racsRowsByOperation.set(racsIdempotencyKey(operationId), { id: 7, new_summary });
     auditSeeds.racsTerminalById.set(7, { write_status: "committed", new_summary, error_reason: null });
+  }
 
+  it("同 operationId + 同规范摘要：WAL 持久回执先行回放 200（现行对象已移除也不例外），persist 不再被调用；legacy 审计行未被读取", async () => {
+    const body = racsBodyFor("wal_only_agent");
+    fakeClaims.set(body.operationId, {
+      actor: "open:local-admin",
+      requestDigest: walPatchDigest(body),
+      policyRev: 7,
+      runtimeAck: true
+    });
+    seedLegacyReceipt(body.operationId, body); // 若误读 legacy，将以 racsReplay 形态应答
     app = await buildApp(fakeWalPort());
-    const beforeState = { ...walState };
+    // 模拟历史已删除该 Agent：现行校验若先于回放，这里会以 OBJECT_TARGET_CHANGED 409 告终。
+    const withoutUser = WAL_HEAD_YAML.replace(/users:[\s\S]*?(?=defaults:)/, "users: []\n");
+    walState = { raw: withoutUser, rev: 9, version: walVersion(withoutUser, 9) };
     const response = await app.inject({ method: "PATCH", url: "/api/admin/agents/wal_only_agent", payload: body });
     expect(response.statusCode).toBe(200);
     const data = response.json().data;
-    expect(data.racsReplay).toBe(true);
+    expect(data.replayed).toBe(true);
+    expect(data.racsReplay).toBeUndefined();
     expect(data.written).toBe(true);
-    // 回放是只读的：持久端口未被再调用，WAL 头字节不变。
+    expect(data.persisted).toBe(true);
+    expect(data.runtimeAck).toBe(true);
+    expect(data.operationId).toBe(body.operationId);
+    expect(data.policyRev).toBe(7);
     expect(persistLog).toHaveLength(0);
-    expect(walState).toEqual(beforeState);
+    expect(walState.rev).toBe(9);
   });
+
+  it("同 operationId 不同请求摘要：RACS_IDEMPOTENCY_PAYLOAD_MISMATCH 409", async () => {
+    const body = racsBodyFor("wal_only_agent");
+    fakeClaims.set(body.operationId, {
+      actor: "open:local-admin",
+      requestDigest: walPatchDigest({ ...body, patch: { note: "另一个请求" } }),
+      policyRev: 7,
+      runtimeAck: true
+    });
+    app = await buildApp(fakeWalPort());
+    const response = await app.inject({ method: "PATCH", url: "/api/admin/agents/wal_only_agent", payload: body });
+    expect(response.statusCode).toBe(409);
+    expect(response.json().error.code).toBe("RACS_IDEMPOTENCY_PAYLOAD_MISMATCH");
+    expect(persistLog).toHaveLength(0);
+  });
+
+  it("认领未提交：显式 409 OPERATION_NOT_COMMITTED，绝不升级为成功", async () => {
+    app = await buildApp(fakeWalPort());
+    const body = racsBodyFor("wal_only_agent", { operationId: "11111111-2222-4333-8444-555555555555" });
+    fakeClaims.set(body.operationId, {
+      actor: "open:local-admin",
+      requestDigest: walPatchDigest(body),
+      policyRev: 0,
+      runtimeAck: false,
+      notCommitted: true
+    });
+    const blocked = await app.inject({
+      method: "PATCH", url: "/api/admin/agents/wal_only_agent",
+      payload: body
+    });
+    expect(blocked.statusCode).toBe(409);
+    expect(blocked.json().error.code).toBe("OPERATION_NOT_COMMITTED");
+    expect(persistLog).toHaveLength(0);
+  });
+
+  it("WAL 模式不读 legacy 回执：只播种 legacy 审计行时请求继续按现行协议校验（无 racsReplay）", async () => {
+    const body = racsBodyFor("wal_only_agent");
+    seedLegacyReceipt(body.operationId, body);
+    app = await buildApp(fakeWalPort());
+    const response = await app.inject({ method: "PATCH", url: "/api/admin/agents/wal_only_agent", payload: body });
+    // 不走 legacy racsReplay(200)；预览证明(previewToken 伪造)走现行校验被拒。
+    expect(response.statusCode).not.toBe(200);
+    expect(response.json().data?.racsReplay).toBeUndefined();
+    expect(persistLog).toHaveLength(0);
+  });
+
+  it("binds a legacy-version client UUID to its original Agent and replays it before checking today's object", async () => {
+    app = await buildApp(fakeWalPort());
+    const payload = { dryRun: false, operationId: "510a6c2d-2f0d-4f10-9c36-6d4db7d00171", patch: { note: "scope fixture" } };
+    const original = { method: "PATCH" as const, url: "/api/admin/agents/wal_only_agent", payload };
+    expect((await app.inject(original)).statusCode).toBe(200);
+    const replay = await app.inject(original);
+    expect(replay.statusCode).toBe(200);
+    expect(replay.json().data).toMatchObject({ operationId: payload.operationId, replayed: true });
+
+    const otherAgent = await app.inject({ ...original, url: "/api/admin/agents/another_agent" });
+    expect(otherAgent.statusCode).toBe(409);
+    expect(otherAgent.json().error.code).toBe("RACS_IDEMPOTENCY_PAYLOAD_MISMATCH");
+    expect(persistLog).toHaveLength(1);
+  });
+
+  it("无客户端 UUID 的 legacy 协议写：服务器 UUID operationId 随提交应答回传", async () => {
+    app = await buildApp(fakeWalPort());
+    const response = await app.inject({
+      method: "PATCH",
+      url: "/api/admin/agents/wal_only_agent",
+      payload: { dryRun: false, patch: { note: "无 operationId 的写" } }
+    });
+    expect(response.statusCode).toBe(200);
+    const data = response.json().data;
+    expect(data.operationId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(persistLog[0].operationId).toBe(data.operationId);
+  });
+
+  it("非法 operationId：400 INVALID_OPERATION_ID；对象协议缺少 operationId：400", async () => {
+    app = await buildApp(fakeWalPort());
+    const bad = await app.inject({
+      method: "PATCH", url: "/api/admin/agents/wal_only_agent",
+      payload: { dryRun: false, operationId: "not-a-uuid", patch: { note: "x" } }
+    });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json().error.code).toBe("INVALID_OPERATION_ID");
+    const missing = await app.inject({
+      method: "PATCH", url: "/api/admin/agents/wal_only_agent",
+      payload: (() => { const { operationId: _omit, ...rest } = racsBodyFor("wal_only_agent"); return rest; })()
+    });
+    expect(missing.statusCode).toBe(400);
+    expect(missing.json().error.code).toBe("OPERATION_ID_REQUIRED");
+    expect(persistLog).toHaveLength(0);
+  });
+});
 });
 
 describe("legacy 模式（未挂端口）：行为逐字节不变", () => {

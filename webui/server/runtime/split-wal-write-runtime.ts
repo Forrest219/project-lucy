@@ -39,15 +39,15 @@
  * Docker/network changes.
  */
 
-import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { serialize } from "node:v8";
-import { sha256Hex, stableJson } from "../config-digest.js";
 import type { YamlAccessConfig, YamlUser } from "../admin/access-config.js";
 import { roleSetHasWaveAWriteBinding } from "../admin/req0161-first-grant.js";
 import type {
   WalAgentPersistInput,
   WalAgentPersistResult,
+  WalAgentReplayIdentity,
+  WalAgentReplayOutcome,
   WalAgentRoutePort,
   WalAgentSnapshot
 } from "../admin/agents.js";
@@ -602,11 +602,13 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
   type AgentRefusalKind = "unavailable" | "recovery" | "version_conflict" | "object_conflict" |
     "owner_required" | "joint_rejected" | "pending";
 
-  function agentRefused(kind: AgentRefusalKind): WalAgentPersistResult {
+  function agentRefused(kind: AgentRefusalKind, operationId?: string): WalAgentPersistResult {
+    const echo = operationId ? { operationId } : {};
     switch (kind) {
       case "version_conflict":
         return {
           status: "refused",
+          ...echo,
           statusCode: 409,
           code: "VERSION_CONFLICT",
           message: "yaml has been modified by another source, please refresh"
@@ -614,6 +616,7 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
       case "object_conflict":
         return {
           status: "refused",
+          ...echo,
           statusCode: 409,
           code: "OBJECT_VERSION_CHANGED",
           message: "目标凭据或代理状态已变化，请重新读取、重新预览后重试"
@@ -621,6 +624,7 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
       case "owner_required":
         return {
           status: "refused",
+          ...echo,
           statusCode: 403,
           code: "OWNER_REQUIRED",
           message: "仅所有者可管理委托与控制面授权"
@@ -628,6 +632,7 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
       case "joint_rejected":
         return {
           status: "refused",
+          ...echo,
           statusCode: 409,
           code: "JOINT_COMMIT_REJECTED",
           message: "首次授予控制面写授权要求该 Agent 的历史凭据已全部持久吊销"
@@ -635,6 +640,7 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
       case "pending":
         return {
           status: "refused",
+          ...echo,
           statusCode: 503,
           code: "RUNTIME_CONFIRMATION_PENDING",
           message: "上一笔保存结果待确认，请稍后重试。"
@@ -642,12 +648,13 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
       case "recovery":
         return {
           status: "refused",
+          ...echo,
           statusCode: 503,
           code: "ACCESS_RECOVERY_REQUIRED",
           message: "访问控制配置处于待恢复状态，请先完成恢复核验后重试。"
         };
       case "unavailable":
-        return { status: "refused", ...writeUnavailable };
+        return { status: "refused", ...writeUnavailable, ...echo };
     }
   }
 
@@ -668,146 +675,170 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
       return { config, raw, version };
     },
 
+    async replayAgentWrite(identity: WalAgentReplayIdentity): Promise<WalAgentReplayOutcome> {
+      let replayed: ReturnType<WalAccessWriteService["replay"]>;
+      try {
+        replayed = service.replay(identity);
+      } catch {
+        return { kind: "recovery_required" };
+      }
+      switch (replayed.status) {
+        case "missing":
+          return { kind: "none" };
+        case "committed":
+          return {
+            kind: "replayed",
+            operationId: identity.operationId,
+            policyRev: replayed.receipt.policyRev,
+            runtimeAck: replayed.receipt.runtimeAck,
+            receipt: replayed.receipt
+          };
+        case "claimed":
+          return { kind: "in_progress" };
+        case "not_committed":
+          return { kind: "not_committed" };
+        case "actor_mismatch":
+          return { kind: "actor_mismatch" };
+        case "payload_mismatch":
+          return { kind: "payload_mismatch" };
+        case "recovery_required":
+          return { kind: "recovery_required" };
+      }
+    },
+
     async persistValidatedCandidate(input: WalAgentPersistInput): Promise<WalAgentPersistResult> {
       const { expectedSnapshot, actor, audit, agent, revokeTokens } = input;
       const operationActor = stableWalOperationActorKey(actor);
       const actorIsOwner = actor.role === "owner";
-      const requestDigest = sha256Hex(stableJson({
-        scope: "lucy-admin-agent-write",
-        changeType: audit.changeType,
-        targetId: audit.targetId ?? agent?.id ?? null,
-        agent: agent ?? null,
-        revocations: revokeTokens
-      }));
-      const operationId = typeof audit.idempotencyKey === "string" &&
-        audit.idempotencyKey.length > 0 && audit.idempotencyKey.length <= 256
-        ? audit.idempotencyKey
-        : randomUUID();
+      // 经验证的原 operationId（客户端 UUID 或服务器 UUID）+ 按原请求固定
+      // scope/对象的规范请求摘要由路由给出；legacy 审计幂等键绝不进入认领核。
+      const requestDigest = input.requestDigest;
+      const operationId = input.operationId;
 
       // Exact durable replay arbitration BEFORE any state-dependent building:
       // a retried delete finds its revocations already drained, so only the
       // claims kernel can honestly answer it.
-      let durableReplay: WalRuntimeReceipt | undefined;
       try {
         const prior = service.replay({ operationId, actor: operationActor, requestDigest });
-        if (prior.status === "committed") durableReplay = prior.receipt;
-        else if (prior.status === "actor_mismatch" || prior.status === "payload_mismatch") {
-          return { status: "refused", statusCode: 409, code: "OPERATION_CONFLICT", message: "操作标识冲突，请更换 operationId 重试。" };
+        if (prior.status === "committed") {
+          return { status: "replayed", operationId, policyRev: prior.receipt.policyRev, runtimeAck: prior.receipt.runtimeAck };
+        }
+        if (prior.status === "actor_mismatch" || prior.status === "payload_mismatch") {
+          return { status: "refused", operationId, statusCode: 409, code: "OPERATION_CONFLICT", message: "操作标识冲突，请更换 operationId 重试。" };
         } else if (prior.status === "claimed") {
-          return { status: "refused", statusCode: 409, code: "OPERATION_IN_PROGRESS", message: "相同请求正在处理中，请稍后查询结果。" };
+          return { status: "refused", operationId, statusCode: 409, code: "OPERATION_IN_PROGRESS", message: "相同请求正在处理中，请稍后查询结果。" };
+        } else if (prior.status === "not_committed") {
+          return { status: "refused", operationId, statusCode: 409, code: "OPERATION_NOT_COMMITTED", message: "该 operationId 此前的提交未生效，请使用新的 operationId 重试。" };
         } else if (prior.status === "recovery_required") {
-          return agentRefused("recovery");
+          return agentRefused("recovery", operationId);
         }
       } catch {
-        return agentRefused("unavailable");
+        return agentRefused("unavailable", operationId);
       }
 
       const consistent = await readConsistentState();
-      if (consistent.status === "recovery_required") return agentRefused("recovery");
-      if (consistent.status !== "ok") return agentRefused("unavailable");
+      if (consistent.status === "recovery_required") return agentRefused("recovery", operationId);
+      if (consistent.status !== "ok") return agentRefused("unavailable", operationId);
       const { snapshot, state } = consistent;
       if (snapshot.version !== expectedSnapshot.version || snapshot.raw !== expectedSnapshot.raw) {
-        return agentRefused("version_conflict");
+        return agentRefused("version_conflict", operationId);
       }
       const deps = snapshot.policyRevision!.deps;
       const baselineUsers = expectedSnapshot.config.users ?? [];
 
       let receipt: WalRuntimeReceipt;
-      if (durableReplay) {
-        receipt = durableReplay;
+      // Convert the validated candidate into the exact sealed row change,
+      // preserving ordinal position and joining every Token revocation.
+      let agentChange: WalAgentChange;
+      const tokenChanges: WalTokenChange[] = [];
+      if (agent !== null) {
+        const { id, enabled, tokens: _tokens, ...rest } = agent;
+        const existingIndex = baselineUsers.findIndex((user) => user.id === id);
+        const ordinal = existingIndex >= 0 ? existingIndex : baselineUsers.length;
+        const priorRow = state.agents.get(id);
+        agentChange = {
+          op: "upsert",
+          agentId: id,
+          expectVersion: priorRow ? priorRow.objectVersion : null,
+          enabled: enabled !== false,
+          bindings: { ...rest, ordinal }
+        };
       } else {
-        // Convert the validated candidate into the exact sealed row change,
-        // preserving ordinal position and joining every Token revocation.
-        let agentChange: WalAgentChange;
-        const tokenChanges: WalTokenChange[] = [];
-        if (agent !== null) {
-          const { id, enabled, tokens: _tokens, ...rest } = agent;
-          const existingIndex = baselineUsers.findIndex((user) => user.id === id);
-          const ordinal = existingIndex >= 0 ? existingIndex : baselineUsers.length;
-          const priorRow = state.agents.get(id);
-          agentChange = {
-            op: "upsert",
-            agentId: id,
-            expectVersion: priorRow ? priorRow.objectVersion : null,
-            enabled: enabled !== false,
-            bindings: { ...rest, ordinal }
-          };
-        } else {
-          const targetId = audit.targetId;
-          const priorRow = typeof targetId === "string" ? state.agents.get(targetId) : undefined;
-          if (!targetId || !priorRow) return agentRefused("object_conflict");
-          agentChange = { op: "delete", agentId: targetId, expectVersion: priorRow.objectVersion };
-          for (const revocation of revokeTokens) {
-            const tokenRow = state.tokens.get(revocation.tokenHash);
-            if (!tokenRow) return agentRefused("object_conflict");
-            tokenChanges.push({
-              op: "revoke",
-              tokenHash: revocation.tokenHash,
-              expect: { agentId: tokenRow.agentId, issuedAt: tokenRow.issuedAt, expiresAt: tokenRow.expiresAt },
-              reason: revocation.reason
-            });
-          }
+        const targetId = audit.targetId;
+        const priorRow = typeof targetId === "string" ? state.agents.get(targetId) : undefined;
+        if (!targetId || !priorRow) return agentRefused("object_conflict", operationId);
+        agentChange = { op: "delete", agentId: targetId, expectVersion: priorRow.objectVersion };
+        for (const revocation of revokeTokens) {
+          const tokenRow = state.tokens.get(revocation.tokenHash);
+          if (!tokenRow) return agentRefused("object_conflict", operationId);
+          tokenChanges.push({
+            op: "revoke",
+            tokenHash: revocation.tokenHash,
+            expect: { agentId: tokenRow.agentId, issuedAt: tokenRow.issuedAt, expiresAt: tokenRow.expiresAt },
+            reason: revocation.reason
+          });
         }
+      }
 
-        // Whole-candidate digest compare against the service's own projection:
-        // the resulting document MUST be byte-faithful to what the route validated.
-        const candidateConfig: YamlAccessConfig = agent !== null
-          ? { ...expectedSnapshot.config, users: mergeUsersPreservingOrder(baselineUsers, agent) }
-          : { ...expectedSnapshot.config, users: baselineUsers.filter((user) => user.id !== audit.targetId) };
-        let candidateDigest: string;
-        try {
-          candidateDigest = digestCandidateConfig(candidateConfig);
-        } catch {
-          return agentRefused("unavailable");
-        }
+      // Whole-candidate digest compare against the service's own projection:
+      // the resulting document MUST be byte-faithful to what the route validated.
+      const candidateConfig: YamlAccessConfig = agent !== null
+        ? { ...expectedSnapshot.config, users: mergeUsersPreservingOrder(baselineUsers, agent) }
+        : { ...expectedSnapshot.config, users: baselineUsers.filter((user) => user.id !== audit.targetId) };
+      let candidateDigest: string;
+      try {
+        candidateDigest = digestCandidateConfig(candidateConfig);
+      } catch {
+        return agentRefused("unavailable", operationId);
+      }
 
-        const outcome = await service.submit(
-          { actor: operationActor, actorIsOwner },
-          {
-            operationId,
-            requestDigest,
-            writerGeneration: ++writerEpoch,
-            baselineDigest: state.digest,
-            expectedResultDigest: candidateDigest,
-            deps,
-            changes: { agents: [agentChange], tokens: tokenChanges }
-          }
-        );
-        switch (outcome.status) {
-          case "committed":
-          case "replayed":
-            receipt = outcome.receipt;
-            break;
-          case "in_progress":
-            return { status: "refused", statusCode: 409, code: "OPERATION_IN_PROGRESS", message: "相同请求正在处理中，请稍后查询结果。" };
-          case "refused":
-            switch (outcome.reason) {
-              case "stale_baseline":
-              case "dependencies_changed":
-              case "result_digest_mismatch":
-                return agentRefused("version_conflict");
-              case "object_version_changed":
-              case "unresolved_reference":
-                return agentRefused("object_conflict");
-              case "forbidden":
-                return agentRefused("owner_required");
-              case "joint_commit_rejected":
-                return agentRefused("joint_rejected");
-              case "access_recovery_required":
-                return agentRefused("recovery");
-              case "conflict":
-                return { status: "refused", statusCode: 409, code: "OPERATION_CONFLICT", message: "操作标识冲突，请更换 operationId 重试。" };
-              default:
-                return agentRefused("unavailable");
-            }
-          case "not_committed":
-            if (outcome.reason === "RUNTIME_ACK_PENDING" || outcome.reason === "GUARD_CUTOFF_PENDING") {
-              return agentRefused("pending");
-            }
-            return agentRefused("unavailable");
-          case "recovery_required":
-            return agentRefused("recovery");
+      const outcome = await service.submit(
+        { actor: operationActor, actorIsOwner },
+        {
+          operationId,
+          requestDigest,
+          writerGeneration: ++writerEpoch,
+          baselineDigest: state.digest,
+          expectedResultDigest: candidateDigest,
+          deps,
+          changes: { agents: [agentChange], tokens: tokenChanges }
         }
+      );
+      switch (outcome.status) {
+        case "replayed":
+          return { status: "replayed", operationId, policyRev: outcome.receipt.policyRev, runtimeAck: outcome.receipt.runtimeAck };
+        case "committed":
+          receipt = outcome.receipt;
+          break;
+        case "in_progress":
+          return { status: "refused", operationId, statusCode: 409, code: "OPERATION_IN_PROGRESS", message: "相同请求正在处理中，请稍后查询结果。" };
+        case "refused":
+          switch (outcome.reason) {
+            case "stale_baseline":
+            case "dependencies_changed":
+            case "result_digest_mismatch":
+              return agentRefused("version_conflict", operationId);
+            case "object_version_changed":
+            case "unresolved_reference":
+              return agentRefused("object_conflict", operationId);
+            case "forbidden":
+              return agentRefused("owner_required", operationId);
+            case "joint_commit_rejected":
+              return agentRefused("joint_rejected", operationId);
+            case "access_recovery_required":
+              return agentRefused("recovery", operationId);
+            case "conflict":
+              return { status: "refused", operationId, statusCode: 409, code: "OPERATION_CONFLICT", message: "操作标识冲突，请更换 operationId 重试。" };
+            default:
+              return agentRefused("unavailable", operationId);
+          }
+        case "not_committed":
+          if (outcome.reason === "RUNTIME_ACK_PENDING" || outcome.reason === "GUARD_CUTOFF_PENDING") {
+            return agentRefused("pending", operationId);
+          }
+          return agentRefused("unavailable", operationId);
+        case "recovery_required":
+          return agentRefused("recovery", operationId);
       }
 
       // Verified post-commit head: binds the response version; the receipt's
@@ -817,9 +848,10 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
         head.snapshot.policyRev === receipt.policyRev
         ? head.snapshot
         : undefined;
-      if (!post) return agentRefused("unavailable");
+      if (!post) return agentRefused("unavailable", operationId);
       return {
         status: "committed",
+        operationId,
         snapshot: { config: post.config, raw: post.raw, version: post.version },
         policyVersion: post.version,
         policyRuntimeAck: receipt.runtimeAck,

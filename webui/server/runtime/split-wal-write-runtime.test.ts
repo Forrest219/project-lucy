@@ -36,6 +36,7 @@ import type { WalDataPlaneActivation } from "../access-store/guarded-wal-commit.
 import { importLegacyMigration } from "../access-store/wal-migration-import.js";
 import { openPrivateAccessWriter } from "../access-store/wal-location.js";
 import { openWalDataPlaneReader } from "../access-store/wal-reader.js";
+import { readWalOperationReceipt } from "../access-store/wal-receipt-status.js";
 import { recordWalRuntimeAck } from "../access-store/wal-runtime-receipts.js";
 import type { YamlRole } from "../admin/access-config.js";
 import type { WalRoleRouteWriteCommand } from "../admin/roles.js";
@@ -254,40 +255,106 @@ describe("split-wal-write-runtime (REQ-0171 T09 full write integration)", () => 
       const snapshot = await fixture.runtime.ports.agents.readSnapshot(fixture.root);
       if (!snapshot) throw new Error("agent snapshot unavailable");
 
+      const createOp = "517f3e6e-6b73-47f0-b1d7-3a4c7bdb8f01";
+      const createDigest = sha256Hex("agent-create-payload");
       const NEW_AGENT = { id: "agent-2", name: "Agent Two", role: "analyst", enabled: true, tokens: [] };
       const created = await fixture.runtime.ports.agents.persistValidatedCandidate({
         projectRoot: fixture.root,
         expectedSnapshot: snapshot,
         actor: OWNER,
-        audit: { enabled: true, changeType: "agent_create", targetId: "agent-2", idempotencyKey: "op-agent-create" },
+        operationId: createOp,
+        requestDigest: createDigest,
+        audit: { enabled: true, changeType: "agent_create", targetId: "agent-2" },
         agent: NEW_AGENT,
         revokeTokens: []
       });
       if (created.status !== "committed") throw new Error(`create refused: ${JSON.stringify(created)}`);
+      // 提交/失败应答回传经验证的 operationId（access-write-status 可用客户端 UUID 查到）。
+      expect(created.operationId).toBe(createOp);
       expect(created.snapshot.config.users?.map((user) => user.id)).toEqual(["agent-1", "agent-2"]);
       expect(created.runtimeAck).toBe(true);
+      expect(readWalOperationReceipt(fixture.writer.db, createOp)).toMatchObject({
+        kind: "committed", operationId: createOp, policyRev: 2, runtimeAck: true
+      });
       const bindings = fixture.writer.db.prepare("SELECT bindings FROM agents WHERE agent_id = 'agent-2'").pluck().get() as string;
       expect(JSON.parse(bindings)).toMatchObject({ name: "Agent Two", role: "analyst", ordinal: 1 });
+
+      // 端口级 replay：同 actor+payload 的持久回执先行应答；actor/payload 不符显式拒绝。
+      const replayed = await fixture.runtime.ports.agents.replayAgentWrite({
+        operationId: createOp, actor: "account:acc-1", requestDigest: createDigest
+      });
+      expect(replayed).toMatchObject({ kind: "replayed", operationId: createOp, policyRev: expect.any(Number), runtimeAck: true });
+      expect(await fixture.runtime.ports.agents.replayAgentWrite({
+        operationId: createOp, actor: "account:acc-1", requestDigest: sha256Hex("other-payload")
+      })).toEqual({ kind: "payload_mismatch" });
+      expect(await fixture.runtime.ports.agents.replayAgentWrite({
+        operationId: createOp, actor: "account:someone-else", requestDigest: createDigest
+      })).toEqual({ kind: "actor_mismatch" });
+      expect(await fixture.runtime.ports.agents.replayAgentWrite({
+        operationId: "0f5d3c0c-8619-4c4f-9d1c-4d2a4f7a5a9f", actor: "account:acc-1", requestDigest: createDigest
+      })).toEqual({ kind: "none" });
+
+      // 同 actor+payload 的提交复读：直接给出既有回执，不移动修订号。
+      const revBeforeReplay = fixture.writer.db
+        .prepare("SELECT policy_rev FROM authority_metadata WHERE singleton = 1").pluck().get() as number;
+      const replayPersist = await fixture.runtime.ports.agents.persistValidatedCandidate({
+        projectRoot: fixture.root,
+        expectedSnapshot: snapshot,
+        actor: OWNER,
+        operationId: createOp,
+        requestDigest: createDigest,
+        audit: { enabled: true, changeType: "agent_create", targetId: "agent-2" },
+        agent: NEW_AGENT,
+        revokeTokens: []
+      });
+      expect(replayPersist).toEqual({ status: "replayed", operationId: createOp, policyRev: 2, runtimeAck: true });
+      expect(fixture.writer.db
+        .prepare("SELECT policy_rev FROM authority_metadata WHERE singleton = 1").pluck().get() as number)
+        .toBe(revBeforeReplay);
+
+      // 同 operationId 不同 payload：409 冲突，且回传 operationId。
+      const conflictPayload = await fixture.runtime.ports.agents.persistValidatedCandidate({
+        projectRoot: fixture.root,
+        expectedSnapshot: snapshot,
+        actor: OWNER,
+        operationId: createOp,
+        requestDigest: sha256Hex("tampered-payload"),
+        audit: { enabled: true, changeType: "agent_create", targetId: "agent-2" },
+        agent: NEW_AGENT,
+        revokeTokens: []
+      });
+      expect(conflictPayload).toMatchObject({
+        status: "refused", statusCode: 409, code: "OPERATION_CONFLICT", operationId: createOp
+      });
 
       // The expected-snapshot CAS refuses a stale base exactly.
       const stale = await fixture.runtime.ports.agents.persistValidatedCandidate({
         projectRoot: fixture.root,
         expectedSnapshot: snapshot,
         actor: OWNER,
-        audit: { enabled: true, changeType: "agent_delete", targetId: "agent-2", idempotencyKey: "op-agent-stale" },
+        operationId: "39d1d865-9d54-48dc-8be9-2a4be3719f01",
+        requestDigest: sha256Hex("agent-stale-delete-payload"),
+        audit: { enabled: true, changeType: "agent_delete", targetId: "agent-2" },
         agent: null,
         revokeTokens: []
       });
-      expect(stale).toMatchObject({ status: "refused", statusCode: 409, code: "VERSION_CONFLICT" });
+      expect(stale).toMatchObject({
+        status: "refused", statusCode: 409, code: "VERSION_CONFLICT",
+        operationId: "39d1d865-9d54-48dc-8be9-2a4be3719f01"
+      });
 
       // Deleting agent-1 joins its remaining Token revocation into the SAME commit.
+      const deleteOp = "44e5386d-0f7b-406e-b4f8-08a0cc5f2de1";
+      const deleteDigest = sha256Hex("agent-delete-payload");
       const head = await fixture.runtime.ports.agents.readSnapshot(fixture.root);
       if (!head) throw new Error("agent snapshot unavailable");
       const deleted = await fixture.runtime.ports.agents.persistValidatedCandidate({
         projectRoot: fixture.root,
         expectedSnapshot: head,
         actor: OWNER,
-        audit: { enabled: true, changeType: "agent_delete", targetId: "agent-1", idempotencyKey: "op-agent-delete" },
+        operationId: deleteOp,
+        requestDigest: deleteDigest,
+        audit: { enabled: true, changeType: "agent_delete", targetId: "agent-1" },
         agent: null,
         revokeTokens: [{ tokenHash: hash(1), revokedAt: T0, reason: "agent_deleted" }]
       });
@@ -295,6 +362,20 @@ describe("split-wal-write-runtime (REQ-0171 T09 full write integration)", () => 
       expect(deleted.snapshot.config.users?.map((user) => user.id)).toEqual(["agent-2"]);
       expect(fixture.writer.db.prepare("SELECT 1 FROM tokens WHERE token_hash = ?").get(hash(1))).toBeUndefined();
       expect(fixture.writer.db.prepare("SELECT 1 FROM revoked_tokens WHERE token_hash = ?").get(hash(1))).toBeDefined();
+
+      // 删除复读：吊销时间戳是本次派生字段，绝不进入请求摘要 ——
+      // 换了一个 revokedAt 的重试仍由持久回执先行应答（不再读现行对象）。
+      const deleteReplay = await fixture.runtime.ports.agents.persistValidatedCandidate({
+        projectRoot: fixture.root,
+        expectedSnapshot: head,
+        actor: OWNER,
+        operationId: deleteOp,
+        requestDigest: deleteDigest,
+        audit: { enabled: true, changeType: "agent_delete", targetId: "agent-1" },
+        agent: null,
+        revokeTokens: [{ tokenHash: hash(1), revokedAt: LATER, reason: "agent_deleted" }]
+      });
+      expect(deleteReplay).toEqual({ status: "replayed", operationId: deleteOp, policyRev: 3, runtimeAck: true });
     } finally {
       await fixture.close();
     }
