@@ -360,6 +360,48 @@ describe("R2 previewRowPolicyDraft — the in-memory candidate", () => {
     expect(table.preview?.effectiveRowGrant).toEqual({ kind: "all" });
   });
 
+  it("shares only eligible peers with the same Role Set and preserves the constrained Agent's rows", async () => {
+    const users = `  - id: plain_a
+    roles: [east_role, west_role]
+    enabled: true
+    tokens: []
+  - id: limited
+    roles: [east_role, west_role]
+    enabled: true
+    constraints:
+      sources:
+        - connection: warehouse
+          schema: fin
+          names: [fin_ledger]
+          predicates:
+            - field: region
+              op: eq
+              value: East
+    tokens: []
+  - id: plain_b
+    roles: [east_role, west_role]
+    enabled: true
+    tokens: []`;
+    projectRoot = await makeProject(accessYaml(`${scopedRole("east_role", "East")}\n${scopedRole("west_role", "West")}`, users));
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    process.env.LUCY_CONTENT_ROOT = ".";
+    const { preview, acl } = await loadPreviewModules();
+    const before = acl.previewFinalRowsOnlyResolutionCountForTests();
+    const outcome = await preview.previewRowPolicyDraft({ roleId: "east_role", tables: [TABLE] });
+
+    expect(outcome.ok).toBe(true);
+    expect(outcome.confirmation).toBeDefined();
+    expect(acl.previewFinalRowsOnlyResolutionCountForTests() - before).toBe(2);
+    const rows = outcome.tables[0]?.preview?.finalRowsByAgent;
+    expect(rows?.map((entry) => entry.agentId)).toEqual(["plain_a", "limited", "plain_b"]);
+    expect(rows?.[0]?.finalRows).toMatchObject({ kind: "scoped", orArms: [expect.any(Array), expect.any(Array)] });
+    expect(rows?.[2]?.finalRows).toEqual(rows?.[0]?.finalRows);
+    expect(rows?.[1]?.finalRows).toMatchObject({
+      kind: "scoped",
+      orArms: [[expect.objectContaining({ value: "East" }), expect.objectContaining({ value: "East" })]]
+    });
+  });
+
   it("leaves the disk unchanged", async () => {
     projectRoot = await makeProject(TWO_RESTRICTED_ROLES);
     process.env.KTX_PROJECT_ROOT = projectRoot;

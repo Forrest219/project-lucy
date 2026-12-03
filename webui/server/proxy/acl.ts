@@ -3187,7 +3187,12 @@ export async function previewRolePermissionsForAdmin(
      * access.yaml; legacy callers leave it unset and keep the file-based read.
      */
     config?: AccessConfig;
-    /** Reuse only the existing role compilation facts from this write window. */
+    /**
+     * Reuse only the existing role compilation facts from this write window.
+     * REQ-0172 Day-0 follow-up — when omitted, this call compiles through ONE
+     * fresh `createPreviewRoleCompileMemo(createRowPolicyCatalogPhase())`
+     * created below; an explicitly supplied memo is forwarded verbatim.
+     */
     roleCompileMemo?: RoleCompileMemo;
   } = {}
 ): Promise<RoleResolutionResult> {
@@ -3209,13 +3214,28 @@ export async function previewRolePermissionsForAdmin(
       { id: previewUserId, role: roleId, enabled: true, tokens: [] }
     ]
   };
+  // REQ-0172 Day-0 follow-up — a standalone call without an explicit memo
+  // (the Role detail read path, the strict write path's semantic validation)
+  // still compiles through ONE request-scoped preview memo carrying its own
+  // catalogPhase: scoped selectors of this one call share a single fresh
+  // Schema Manifest read/parse per resolved file instead of per-table whole
+  // catalog reads against the process-global stat/epoch display cache (the
+  // 3,200-table / 655MiB control-plane blow-up of the GET detail path). The
+  // memo is created fresh per call and dropped with it: it is NEVER seeded
+  // from the committed role index and crosses neither requests nor
+  // generations, so the compilation stays an independent observation of the
+  // current configuration. The candidate pre-application verification is
+  // unaffected — `compileRoleCached` checks the candidate digest BEFORE any
+  // memo lookup, so a stale candidate still fails closed.
+  const roleCompileMemo = options.roleCompileMemo
+    ?? createPreviewRoleCompileMemo(createRowPolicyCatalogPhase());
   return resolveEffectivePermissions({ userId: previewUserId, tokenLabel: "admin-preview", tokenHashPrefix: "admin-preview" }, previewConfig, policy, {
     freshSourceMap: options.freshSourceMap ?? true,
     candidateOperationId,
     verifyPreparedDependencies: true,
     ...(options.sourceMap ? { sourceMap: options.sourceMap } : {}),
     enabledTables,
-    ...(options.roleCompileMemo ? { roleCompileMemo: options.roleCompileMemo } : {})
+    roleCompileMemo
   });
 }
 
