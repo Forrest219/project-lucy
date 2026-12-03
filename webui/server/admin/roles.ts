@@ -33,7 +33,7 @@ import {
 } from "../proxy/acl.js";
 import { recordCausalDiagnostic } from "../runtime/causal-diagnostics.js";
 import { eventLoopDelaySnapshot } from "../runtime/event-loop-delay.js";
-import { parseRowPolicyShape } from "../proxy/row-policy.js";
+import { exactDistinctRowPolicyPredicates, parseRowPolicyShape } from "../proxy/row-policy.js";
 // L25-16 — 控制面工具登记表（角色保存路径校验 `allow.ops` 用）。
 import { isControlPlaneTool, isOpsAssetKind, getOpsToolSpec } from "../ops/control-plane.js";
 import { requireOwnerForOps } from "../auth/guard.js";
@@ -1189,6 +1189,67 @@ function templateIssueCodeOf(reason: string): string | undefined {
 }
 
 /**
+ * REQ-0172 SC-02 — 目标角色本次内联序列化的谓词计数诊断。
+ *
+ * 三个计数只覆盖目标角色的**内联** `predicates` 列表（模板引用不参与计数，
+ * 引用形态原样保留），不含任何行规则值或凭据，可安全出现在响应与日志中。
+ */
+export interface RowPolicySaveDiagnostics {
+  /** 形状验证后、精确去重前的内联谓词总数（跨本角色全部选择器求和）。 */
+  inputPredicateCount: number;
+  /** 精确去重后的内联谓词总数。 */
+  normalizedPredicateCount: number;
+  /** 被折叠的同形重复条数（= inputPredicateCount − normalizedPredicateCount）。 */
+  duplicatePredicatesRemoved: number;
+}
+
+/**
+ * REQ-0172 SC-01/SC-02 — 写路径内联谓词规范化。
+ *
+ * 输入必须是已通过 `validateRoleShape` + `migrateRoleToV2` 形状验证的候选
+ * （先验证全部输入，再去重）：每条选择器的 AND 列表独立按
+ * `exactDistinctRowPolicyPredicates` 折叠同形重复项，保留值类型、字符串
+ * 大小写/空白、`in` 的原始有序列表，且不做跨选择器折叠。模板引用
+ * （`row_policy.template`）、不同运算与不同值类型原样保留。
+ *
+ * 只重写本角色自己的内联列表；不触碰配置里的其它角色，也不对旧 YAML 做
+ * 读时写回或批量迁移。无内联谓词列表的角色不产生诊断（响应字段保持可选）。
+ */
+function normalizeInlineRowPolicyPredicatesOfRole(role: YamlRole): {
+  role: YamlRole;
+  diagnostics?: RowPolicySaveDiagnostics;
+} {
+  const selectors = role.allow?.tableSelectors;
+  if (!selectors) return { role };
+  let inputPredicateCount = 0;
+  let normalizedPredicateCount = 0;
+  let hasInline = false;
+  let changed = false;
+  const nextSelectors = selectors.map((selector) => {
+    const rowPolicy = selector.row_policy;
+    if (!rowPolicy || !Array.isArray(rowPolicy.predicates)) return selector;
+    hasInline = true;
+    inputPredicateCount += rowPolicy.predicates.length;
+    const distinct = exactDistinctRowPolicyPredicates(rowPolicy.predicates);
+    normalizedPredicateCount += distinct.length;
+    if (distinct.length === rowPolicy.predicates.length) return selector;
+    changed = true;
+    return { ...selector, row_policy: { ...rowPolicy, predicates: distinct } };
+  });
+  if (!hasInline) return { role };
+  const diagnostics = {
+    inputPredicateCount,
+    normalizedPredicateCount,
+    duplicatePredicatesRemoved: inputPredicateCount - normalizedPredicateCount
+  };
+  if (!changed) return { role, diagnostics };
+  return {
+    role: { ...role, allow: { ...role.allow, tableSelectors: nextSelectors } },
+    diagnostics
+  };
+}
+
+/**
  * Spec §14.2.1 — normalize a Role draft the way the WRITE path normalizes it.
  *
  * The preview and the save must build the SAME candidate, otherwise the
@@ -1199,12 +1260,12 @@ export async function normalizeRoleForSave(
   roleId: string,
   role: unknown
 ): Promise<
-  { ok: true; value: YamlRole }
-  | { ok: false; code: string; message: string; status: number }
+  { ok: true; value: YamlRole; rowPolicyDiagnostics?: RowPolicySaveDiagnostics }
+  | { ok: false; code: string; message: string; status: number; detail?: Record<string, unknown> }
 > {
   const resolved = await resolveRoleForWrite(roleId, role as YamlRole, { allowTemplateId: true });
   if (!resolved.ok) return resolved;
-  return { ok: true, value: resolved.value };
+  return { ok: true, value: resolved.value, ...(resolved.rowPolicyDiagnostics ? { rowPolicyDiagnostics: resolved.rowPolicyDiagnostics } : {}) };
 }
 
 /**
@@ -1245,8 +1306,8 @@ async function resolveRoleForWrite(
   role: YamlRole,
   options: { allowTemplateId?: boolean; reuse?: RoleCatalogReuse } = {}
 ): Promise<
-  { ok: true; value: YamlRole; migration: RoleMigration }
-  | { ok: false; code: string; message: string; status: number }
+  { ok: true; value: YamlRole; migration: RoleMigration; rowPolicyDiagnostics?: RowPolicySaveDiagnostics }
+  | { ok: false; code: string; message: string; status: number; detail?: Record<string, unknown> }
 > {  if (!ROLE_ID_RE.test(roleId)) {
     return {
       ok: false,
@@ -1266,6 +1327,13 @@ async function resolveRoleForWrite(
   if (!migrated.ok) {
     return { ok: false, code: "INVALID_ROLE", message: migrated.reason, status: 400 };
   }
+  // REQ-0172 SC-01/SC-02 — 形状验证之后、预览编译之前做精确去重：预览
+  // （normalizeRoleForSave → previewRowPolicyDraft）与提交（本函数的
+  // validated.value）消费同一份规范化候选，候选摘要在两侧天然一致；
+  // 落盘的即是这份唯一结果。上限仍由最终约束入口（enforceFinalRowsLimits
+  // 经 preview 编译）判定，去重只折叠逐字节相同的谓词。
+  const inlineNormalization = normalizeInlineRowPolicyPredicatesOfRole(migrated.value);
+  migrated.value = inlineNormalization.role;
   const allow = migrated.value.allow;
   if (allow?.connections?.includes("*") && roleId !== LUCY_ADMIN_ROLE_ID) {
     return { ok: false, code: "INVALID_ROLE", message: "connections '*' is only valid on lucy_admin", status: 400 };
@@ -1286,13 +1354,21 @@ async function resolveRoleForWrite(
       ok: false,
       code: templateIssueCodeOf(resolved.reason) ?? "INVALID_ROLE",
       message: resolved.reason,
-      status: 400
+      status: 400,
+      // REQ-0172 SC-02 — 真实超限保留现行错误码与原因串，仅在 detail 附
+      // 精确（去重后）分支计数与上限；detail 永远不含谓词值。
+      ...(resolved.detail ? { detail: resolved.detail } : {})
     };
   }
   if (resolved.permissions.sources.length === 0 && (migrated.value.allow?.tableSelectors?.length ?? 0) > 0) {
     return { ok: false, code: "INVALID_ROLE", message: "role resolves to 0 source", status: 400 };
   }
-  return { ok: true, value: migrated.value, migration: migrated.migration };
+  return {
+    ok: true,
+    value: migrated.value,
+    migration: migrated.migration,
+    ...(inlineNormalization.diagnostics ? { rowPolicyDiagnostics: inlineNormalization.diagnostics } : {})
+  };
 }
 
 type RoleContextGuardFailure = { status: number; code: string; message: string; detail?: unknown };
@@ -1841,7 +1917,14 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
     }
     const validated = await resolveRoleForWrite(roleId, role as YamlRole, { allowTemplateId: true });
     if (!validated.ok) {
-      return reply.status(validated.status).send({ ok: false, error: { code: validated.code, message: validated.message } });
+      return reply.status(validated.status).send({
+        ok: false,
+        error: {
+          code: validated.code,
+          message: validated.message,
+          ...(validated.detail ? { detail: validated.detail } : {})
+        }
+      });
     }
     if (!dryRun && request.body?.baseObjectVersion && await replayRecordedRolesAgentWrite(request, reply,
       resolveAccessWriteVersionMode(request.body), "role", roleId,
@@ -1895,7 +1978,18 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
     if (dryRun) {
       const protocol = await prepareRolesAgentMutation({ request, reply, kind: "role", objectId: roleId, action: "create", dryRun: true,
         config, candidate: newConfig, gate, fields: request.body ?? {}, value: validated.value });
-      return { ok: true, data: { diff, proposedYaml, gate, migration: validated.migration, templateWarnings: templateDiagnostics.warnings, ...protocol?.preview } };
+      return {
+        ok: true,
+        data: {
+          diff,
+          proposedYaml,
+          gate,
+          migration: validated.migration,
+          templateWarnings: templateDiagnostics.warnings,
+          ...(validated.rowPolicyDiagnostics ? { rowPolicyDiagnostics: validated.rowPolicyDiagnostics } : {}),
+          ...protocol?.preview
+        }
+      };
     }
 
     if (gate.decision === "block") {
@@ -2055,6 +2149,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
         gate,
         templateWarnings: templateDiagnostics.warnings,
         operationId,
+        ...(validated.rowPolicyDiagnostics ? { rowPolicyDiagnostics: validated.rowPolicyDiagnostics } : {}),
         role: {
           ...summary,
           sourceCount: preview.ok ? preview.permissions.sources.length : 0,
@@ -2187,7 +2282,14 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
     const preWindowCatalog = await resolveCatalogReuseForRolePatch(existing, next);
     const validated = await resolveRoleForWrite(request.params.roleId, next, { allowTemplateId: true, reuse: preWindowCatalog.reuse });
     if (!validated.ok) {
-      return reply.status(validated.status).send({ ok: false, error: { code: validated.code, message: validated.message } });
+      return reply.status(validated.status).send({
+        ok: false,
+        error: {
+          code: validated.code,
+          message: validated.message,
+          ...(validated.detail ? { detail: validated.detail } : {})
+        }
+      });
     }
     const newConfig: YamlAccessConfig = {
       ...config,
@@ -2243,6 +2345,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
           gate,
           migration: validated.migration,
           templateWarnings: templateDiagnostics.warnings,
+          ...(validated.rowPolicyDiagnostics ? { rowPolicyDiagnostics: validated.rowPolicyDiagnostics } : {}),
           ...(versionMode.mode === "object"
             ? {
                 baseObjectVersion: serializeBaseObjectVersion(versionMode.baseObjectVersion),
@@ -2352,7 +2455,11 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
       if (!freshValidated.ok) {
         return reply.status(freshValidated.status).send({
           ok: false,
-          error: { code: freshValidated.code, message: freshValidated.message }
+          error: {
+            code: freshValidated.code,
+            message: freshValidated.message,
+            ...(freshValidated.detail ? { detail: freshValidated.detail } : {})
+          }
         });
       }
 
@@ -2594,6 +2701,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
         gate,
         templateWarnings: templateDiagnostics.warnings,
         operationId: request.body?.operationId ?? operationId,
+        ...(freshValidated.rowPolicyDiagnostics ? { rowPolicyDiagnostics: freshValidated.rowPolicyDiagnostics } : {}),
         ...(versionMode.mode === "object"
           ? {
               baseObjectVersion: serializeBaseObjectVersion(
@@ -2861,7 +2969,14 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
     }
     const validated = await resolveRoleForWrite(newRoleId, clonedRole, { allowTemplateId: true });
     if (!validated.ok) {
-      return reply.status(validated.status).send({ ok: false, error: { code: validated.code, message: validated.message } });
+      return reply.status(validated.status).send({
+        ok: false,
+        error: {
+          code: validated.code,
+          message: validated.message,
+          ...(validated.detail ? { detail: validated.detail } : {})
+        }
+      });
     }
     // REQ-0161 §5.3 — 对省略或替换 `allow.ops` 的提交执行同一份固定合同检查：
     // 两项工具与资产种类必须与复制源一致，授权连接为实例内精确连接 ID；
@@ -2917,7 +3032,18 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
     if (dryRun) {
       const protocol = await prepareRolesAgentMutation({ request, reply, kind: "role", objectId: newRoleId, action: "create", dryRun: true,
         config, candidate: newConfig, gate, fields: request.body ?? {}, value: validated.value, copySourceId: request.params.roleId });
-      return { ok: true, data: { diff, proposedYaml, gate, migration: validated.migration, templateWarnings: templateDiagnostics.warnings, ...protocol?.preview } };
+      return {
+        ok: true,
+        data: {
+          diff,
+          proposedYaml,
+          gate,
+          migration: validated.migration,
+          templateWarnings: templateDiagnostics.warnings,
+          ...(validated.rowPolicyDiagnostics ? { rowPolicyDiagnostics: validated.rowPolicyDiagnostics } : {}),
+          ...protocol?.preview
+        }
+      };
     }
 
     if (gate.decision === "block") {
@@ -3041,6 +3167,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
         gate,
         /** Catalog-level template issues — reported, never blocking (P2-2). */
         templateWarnings: templateDiagnostics.warnings,
+        ...(validated.rowPolicyDiagnostics ? { rowPolicyDiagnostics: validated.rowPolicyDiagnostics } : {}),
         role: {
           ...summary,
           sourceCount: preview.ok ? preview.permissions.sources.length : 0,

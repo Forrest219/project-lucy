@@ -284,7 +284,11 @@ export function registerRowPolicySetupWizardRoutes(app: FastifyInstance): void {
     if (!normalized.ok) {
       return reply.status(normalized.status).send({
         ok: false,
-        error: { code: normalized.code, message: normalized.message }
+        error: {
+          code: normalized.code,
+          message: normalized.message,
+          ...(normalized.detail ? { detail: normalized.detail } : {})
+        }
       });
     }
     if (!roleCarriesRowPolicy(normalized.value)) {
@@ -313,6 +317,8 @@ export function registerRowPolicySetupWizardRoutes(app: FastifyInstance): void {
       roleId: allocated.roleId,
       roleIdConflict: allocated.conflict,
       role: normalized.value,
+      // REQ-0172 SC-02 — 与正式写入口同一规范化候选的内联计数诊断（可选字段）。
+      ...(normalized.rowPolicyDiagnostics ? { rowPolicyDiagnostics: normalized.rowPolicyDiagnostics } : {}),
       agentId,
       agentRolesBefore: rolesBefore,
       agentRolesAfter: [allocated.roleId],
@@ -449,6 +455,7 @@ export function registerRowPolicySetupWizardRoutes(app: FastifyInstance): void {
         dryRun: false,
         written: true,
         roleId: allocated.roleId,
+        ...(normalized.rowPolicyDiagnostics ? { rowPolicyDiagnostics: normalized.rowPolicyDiagnostics } : {}),
         roleHref: `/admin/roles/${encodeURIComponent(allocated.roleId)}`,
         agentId,
         agentRolesBefore: rolesBefore,

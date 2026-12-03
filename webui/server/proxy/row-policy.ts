@@ -351,8 +351,13 @@ function exactRowPredicateKey(
  * {@link exactRowPredicateKey}, keeping the first occurrence. This folds the
  * shared-group serialization fan-out (byte-identical clones) without ever
  * widening, reordering or value-normalizing distinct predicates.
+ *
+ * Exported for the write path (`admin/roles.ts`): the Role save/preview
+ * candidate folds its inline AND lists with the SAME exact rule the compiler
+ * applies defensively, so the persisted configuration and the runtime product
+ * can never disagree about what "one predicate" means.
  */
-function exactDistinctRowPredicates<T extends {
+export function exactDistinctRowPolicyPredicates<T extends {
   field: string;
   op: RowPolicyOp;
   value?: string | number | boolean;
@@ -400,7 +405,7 @@ export async function compileScopedRowGrant(
   // 200-table group carrying one shared predicate binds 200 times, not
   // 200 × duplication. Only provably identical predicates fold — real overflow
   // still fails closed at enforceFinalRowsLimits with the deduped count.
-  const inputPredicates = exactDistinctRowPredicates(parsed.predicates);
+  const inputPredicates = exactDistinctRowPolicyPredicates(parsed.predicates);
 
   // REQ-0132 §2.3: bounded concurrent catalog loading (default 8) — avoids serial stat() storms
   // when compiling row grants for many sources in one pass.
@@ -459,7 +464,7 @@ export async function compileScopedRowGrant(
     // fold (the binder strips the qualifier and returns the same field);
     // `region` and `REGION` both bind but forward different strings and both
     // survive — folding them would silently drop a granted restriction.
-    const distinctArm = exactDistinctRowPredicates(arm);
+    const distinctArm = exactDistinctRowPolicyPredicates(arm);
     // A repeated (connection, schema, source) entry keeps its first arm —
     // both arms are exact-folded from the same inputs, so they are identical.
     const scopeKey = rowGrantSourceScopeKey(source.connectionId, source.schema, source.sourceName);

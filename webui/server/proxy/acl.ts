@@ -965,6 +965,8 @@ export type RoleResolutionResult = {
   reason: string;
   diagnostic: IdentityCompileDiagnostic;
   failedRoleId?: string;
+  /** REQ-0172 SC-02 — exact count + limit on `final_rows_limit_exceeded`; never predicate values. */
+  detail?: Record<string, unknown>;
 };
 
 function allowedConnections(user: AccessConfig["users"][number]): string[] {
@@ -1019,20 +1021,36 @@ export interface SelectorShape {
   row_policy?: unknown;
 }
 
-function selectorMatches(
-  selector: SelectorShape,
-  entry: SourceMapEntry
-): boolean {
+/**
+ * REQ-0172 SC-01 — compile a selector's match predicates ONCE.
+ *
+ * A `names` selector previously re-normalized its whole name list for every
+ * candidate source-map entry (`selectorMatches` ran `names.map(normalizeRef)`
+ * per call → O(entries × names)). The hoisted matcher normalizes connection /
+ * schema / prefix / names exactly once per selector and compares via a `Set`.
+ *
+ * Semantics are bit-for-bit unchanged: source-map entries store
+ * `connectionId` / `schema` / `sourceName` / `physicalTable` already
+ * normalized by the same `normalizeRef`, so the per-entry side needs no
+ * work — SQL Server case-insensitive and mixed-case matching, and the
+ * sourceName-or-physicalTable alias rule, keep their existing behavior.
+ */
+function compileSelectorMatcher(
+  selector: SelectorShape
+): (entry: SourceMapEntry) => boolean {
   const connection = selector.connection ? normalizeRef(selector.connection) : undefined;
   const schema = selector.schema ? normalizeRef(selector.schema) : undefined;
-  if (connection && entry.connectionId !== connection) return false;
-  if (schema && entry.schema !== schema) return false;
-  if (selector.prefix) return entry.sourceName.startsWith(normalizeRef(selector.prefix));
-  if (Array.isArray(selector.names)) {
-    const names = selector.names.map(normalizeRef);
-    return names.includes(entry.sourceName) || names.includes(entry.physicalTable);
-  }
-  return false;
+  // The same branch order as the legacy `selectorMatches`: when a malformed
+  // selector carries both `prefix` and `names`, prefix wins — exactly as before.
+  const prefix = selector.prefix ? normalizeRef(selector.prefix) : undefined;
+  const names = Array.isArray(selector.names) ? new Set(selector.names.map(normalizeRef)) : undefined;
+  return (entry) => {
+    if (connection && entry.connectionId !== connection) return false;
+    if (schema && entry.schema !== schema) return false;
+    if (prefix) return entry.sourceName.startsWith(prefix);
+    if (names) return names.has(entry.sourceName) || names.has(entry.physicalTable);
+    return false;
+  };
 }
 
 function sourcesForTables(tables: string[], state: SourceMapState): EffectiveSource[] {
@@ -1201,9 +1219,10 @@ export async function expandSelectorSourceNames(
   options: { fresh?: boolean } = {}
 ): Promise<string[]> {
   const state = await loadSourceMap({ fresh: options.fresh ?? true });
+  const matches = compileSelectorMatcher(selector);
   return uniqueSorted(
     [...state.forward.values()]
-      .filter((entry) => selectorMatches(selector, entry))
+      .filter((entry) => matches(entry))
       .map((entry) => entry.sourceName)
   );
 }
@@ -2081,10 +2100,14 @@ async function compileRole(
         recordStep({ status: "failed", code: `role_resolution_failed:${versionFailure}`, stage: "selector_match", selectorIndex });
         return { ok: false, reason: `role_resolution_failed:${roleId}:${versionFailure}` };
       }
+      // REQ-0172 SC-01 — normalize the selector's names/alias ONCE per
+      // selector, then intersect the (pre-normalized) source map entries;
+      // the enabled-table intersection below is unchanged.
+      const selectorMatcher = compileSelectorMatcher(selector);
       const rawMatches: SourceMapEntry[] = [];
       for (const entry of state.forward.values()) {
         await touchCompileRoleSlice();
-        if (selectorMatches(selector, entry)) rawMatches.push(entry);
+        if (selectorMatcher(entry)) rawMatches.push(entry);
       }
       // Spec 182 — intersect with enabled_tables AFTER selectorMatches and
       // BEFORE the zero-match check. Source-map hit but not in
@@ -2479,6 +2502,7 @@ async function resolveEffectivePermissions(
     return {
       ok: false,
       reason: compiledFinalRows.reason,
+      ...(compiledFinalRows.detail ? { detail: compiledFinalRows.detail } : {}),
       diagnostic: {
         declaredRoleIds: [...roleSet.roleIds],
         steps,
@@ -3411,10 +3435,13 @@ export async function roleCompileInputClosureForAdmin(roleId: string, context: A
   const connections = catalogBound
     ? resolveCatalogConnections(roleId, declared, context.enabledTables)
     : { ok: true as const, connections: declared };
+  const selectorMatchers = !catalogBound && expansion.ok
+    ? expansion.selectors.map((selector) => compileSelectorMatcher(selector))
+    : [];
   const entries = [...context.sourceMap.forward.values()].filter((entry) =>
     catalogBound
       ? connections.ok && connections.connections.includes(entry.connectionId)
-      : expansion.ok && expansion.selectors.some((selector) => selectorMatches(selector, entry))
+      : expansion.ok && selectorMatchers.some((matches) => matches(entry))
   ).map((entry) => ({ ...entry, enabled: isInEnabledTableRange(entry, context.enabledTables) }))
     .sort((a, b) => canonicalSourceKeyDisplay({ ...a, physicalTable: a.physicalTable }).localeCompare(
       canonicalSourceKeyDisplay({ ...b, physicalTable: b.physicalTable })
@@ -3793,8 +3820,9 @@ function expandableScopeSourceKeys(
     for (const selector of selectors) {
       if (selector?.prefix === undefined) continue;
       hasPrefix = true;
+      const matches = compileSelectorMatcher(selector);
       for (const entry of state.forward.values()) {
-        if (!selectorMatches(selector, entry)) continue;
+        if (!matches(entry)) continue;
         keys.add(canonicalSourceKeyDisplay(entry));
       }
     }

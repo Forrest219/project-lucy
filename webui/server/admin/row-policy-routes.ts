@@ -15,7 +15,7 @@
  */
 import type { FastifyInstance } from "fastify";
 import { ROLE_ID_RE } from "./access-config.js";
-import { normalizeRoleForSave, validateRoleShape } from "./roles.js";
+import { normalizeRoleForSave, validateRoleShape, type RowPolicySaveDiagnostics } from "./roles.js";
 import { previewRowPolicyDraft } from "../proxy/row-policy-preview.js";
 
 interface PreviewTableInput {
@@ -82,6 +82,9 @@ export function registerRowPolicyRoutes(app: FastifyInstance): void {
     }
 
     let role: unknown;
+    // REQ-0172 SC-02 — 内联谓词计数诊断随预览成功响应返回（可选项，无内联
+    // 谓词或删除候选时不出现）；计数只覆盖目标角色内联序列化，不含谓词值。
+    let rowPolicyDiagnostics: RowPolicySaveDiagnostics | undefined;
     if (!removeRole && body.role !== undefined && body.role !== null) {
       const shape = validateRoleShape(body.role);
       if (!shape.ok) {
@@ -97,10 +100,17 @@ export function registerRowPolicyRoutes(app: FastifyInstance): void {
       if (!normalized.ok) {
         return reply.status(normalized.status).send({
           ok: false,
-          error: { code: normalized.code, message: normalized.message }
+          error: {
+            code: normalized.code,
+            message: normalized.message,
+            ...(normalized.detail ? { detail: normalized.detail } : {})
+          }
         });
       }
       role = normalized.value;
+      if (normalized.rowPolicyDiagnostics) {
+        rowPolicyDiagnostics = normalized.rowPolicyDiagnostics;
+      }
     }
 
     const outcome = await previewRowPolicyDraft({ roleId, role, removeRole, tables });
@@ -119,6 +129,7 @@ export function registerRowPolicyRoutes(app: FastifyInstance): void {
          * as a diagnostic and never as material a save could accept.
          */
         confirmation: outcome.confirmation,
+        ...(rowPolicyDiagnostics ? { rowPolicyDiagnostics } : {}),
         tables: outcome.tables.map((table) => ({
           requested: table.requested,
           tableKey: table.tableKey,
