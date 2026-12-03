@@ -1,0 +1,141 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { UdsIpcCallOptions, UdsIpcClient } from "../ipc/uds-provider.js";
+import type { PolicyRevisionNotice } from "../access-store/policy-revisions.js";
+import { GUARD_SCHEMA_VERSION, type NarrowingGuard } from "./authorization-write-liveness.js";
+import { ACCESS_GUARD_CUTOFF, ACCESS_GUARD_PROCESS, ACCESS_GUARD_RELEASE } from "./access-guard-channel.js";
+import {
+  ACCESS_POLICY_ACTIVATE, ACCESS_POLICY_CONFIRM_CURRENT, confirmCurrentWalPolicy, createAccessWriteGuardSync,
+  createWalDataPlaneActivation
+} from "./access-guard-client.js";
+
+const dataPlaneEpoch = "proxy-generation";
+const notice: PolicyRevisionNotice = {
+  operationId: "op-activate", baseRev: 3, newRev: 4,
+  changedRoleIds: ["role-a"], changedAgentIds: [],
+  deps: { catalogRev: 0, sourceMapVersion: "sources", enabledTablesDigest: "tables", rowPolicyTemplateRev: 0 },
+  guardWatermark: 1
+};
+const activated = { status: "activated", operationId: notice.operationId, rev: notice.newRev, dataPlaneEpoch };
+
+function activationPeer(reply: (payload: unknown, options?: UdsIpcCallOptions) => unknown) {
+  const call = vi.fn(async (method: string, payload?: unknown, options?: UdsIpcCallOptions) => {
+    if (method === ACCESS_GUARD_PROCESS) return { dataPlaneEpoch };
+    if (method === ACCESS_POLICY_ACTIVATE) return reply(payload, options);
+    throw new Error(`unexpected_method:${method}`);
+  });
+  return { client: { call: call as UdsIpcClient["call"] }, call };
+}
+
+afterEach(() => vi.useRealTimers());
+
+/**
+ * REQ-0171 T09 R2 — a same-epoch reply that lands only after the ABSOLUTE
+ * monotonic deadline carries no authority: the timeout signal's callback may
+ * still be queued behind a stalled event loop. These regressions freeze
+ * `performance.now` (not the timer queue) so every matching envelope above
+ * arrives "on time" for the timers but too late for the deadline.
+ */
+describe("IPC exchanges refuse replies that land after their absolute monotonic deadline", () => {
+  function deadlinePeer(method: string, pastDeadline: number, envelope: unknown) {
+    let tick = 1_000;
+    const now = vi.spyOn(performance, "now").mockImplementation(() => tick);
+    const call = vi.fn(async (requestMethod: string) => {
+      if (requestMethod === ACCESS_GUARD_PROCESS) return { dataPlaneEpoch };
+      if (requestMethod === method) {
+        // 事件循环卡滞：回包到达时单调时钟已越过绝对截止，但 3s/2s/250ms 计时器尚未触发。
+        tick = pastDeadline;
+        return envelope;
+      }
+      throw new Error(`unexpected_method:${requestMethod}`);
+    });
+    return { now, client: { call: call as UdsIpcClient["call"] } };
+  }
+
+  it("activatePolicy refuses a matching envelope returning after its 3s deadline", async () => {
+    const { now, client } = deadlinePeer(ACCESS_POLICY_ACTIVATE, 5_000, activated);
+    try {
+      await expect(createWalDataPlaneActivation(client).activatePolicy(notice)).resolves.toBe(false);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it("confirmCurrentWalPolicy refuses a matching envelope returning after its 3s deadline", async () => {
+    const expected = { operationId: "op-confirm", rev: 7, version: "wal-7-digest" };
+    const { now, client } = deadlinePeer(ACCESS_POLICY_CONFIRM_CURRENT, 5_000,
+      { status: "active", ...expected, dataPlaneEpoch });
+    try {
+      await expect(confirmCurrentWalPolicy(client, expected, new AbortController().signal)).resolves.toBe(false);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it("confirmCutoff refuses a matching envelope returning after its 2s deadline", async () => {
+    const guard: NarrowingGuard = { schemaVersion: GUARD_SCHEMA_VERSION, operationId: "op-cutoff", writerGeneration: 9,
+      versionRef: "before", policyRef: "after", affected: [], effect: "revoke", revokedSubjects: ["alice"] };
+    const { now, client } = deadlinePeer(ACCESS_GUARD_CUTOFF, 4_000,
+      { status: "downstream_cut", operationId: guard.operationId, writerGeneration: guard.writerGeneration,
+        policyRev: 12, dataPlaneEpoch });
+    try {
+      await expect(createWalDataPlaneActivation(client).confirmCutoff(guard, 12)).resolves.toBe(false);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it("releaseUncommitted throws when the matching release lands after the 250ms deadline", async () => {
+    const guard: NarrowingGuard = { schemaVersion: GUARD_SCHEMA_VERSION, operationId: "op-release", writerGeneration: 4,
+      versionRef: "before", policyRef: "after", affected: [], effect: "revoke", revokedSubjects: ["alice"] };
+    const { now, client } = deadlinePeer(ACCESS_GUARD_RELEASE, 2_000,
+      { status: "released", operationId: guard.operationId, writerGeneration: guard.writerGeneration, dataPlaneEpoch });
+    try {
+      await expect(createAccessWriteGuardSync(client).releaseUncommitted(guard))
+        .rejects.toThrow("access_guard_release_unconfirmed");
+    } finally {
+      now.mockRestore();
+    }
+  });
+});
+
+describe("createWalDataPlaneActivation.activatePolicy", () => {
+  it("accepts only the exact activated envelope from the same data plane generation", async () => {
+    const { client, call } = activationPeer(() => activated);
+    await expect(createWalDataPlaneActivation(client).activatePolicy(notice)).resolves.toBe(true);
+    expect(call).toHaveBeenLastCalledWith(
+      ACCESS_POLICY_ACTIVATE, { dataPlaneEpoch, notice }, expect.objectContaining({ signal: expect.any(AbortSignal) })
+    );
+  });
+
+  it("refuses an envelope from a retired data plane generation or one without an epoch", async () => {
+    const { status, operationId, rev } = activated;
+    for (const reply of [{ ...activated, dataPlaneEpoch: "retired-proxy" }, { status, operationId, rev }]) {
+      const { client } = activationPeer(() => reply);
+      await expect(createWalDataPlaneActivation(client).activatePolicy(notice)).resolves.toBe(false);
+    }
+  });
+
+  it("refuses an envelope pinned to another operation, revision or a non-activated status", async () => {
+    for (const reply of [
+      { ...activated, operationId: "other-operation" },
+      { ...activated, rev: notice.newRev - 1 },
+      { status: "unavailable", currentRev: notice.newRev, dataPlaneEpoch }
+    ]) {
+      const { client } = activationPeer(() => reply);
+      await expect(createWalDataPlaneActivation(client).activatePolicy(notice)).resolves.toBe(false);
+    }
+  });
+
+  it("ignores an exact envelope that lands only after the activation deadline aborts", async () => {
+    vi.useFakeTimers();
+    let signalSeen: AbortSignal | undefined;
+    const { client } = activationPeer((_payload, options) => new Promise((resolve) => {
+      signalSeen = options?.signal;
+      options?.signal?.addEventListener("abort", () => resolve(activated));
+    }));
+    const result = createWalDataPlaneActivation(client).activatePolicy(notice);
+    await vi.advanceTimersByTimeAsync(3_000);
+    await expect(result).resolves.toBe(false);
+    expect(signalSeen?.aborted).toBe(true);
+  });
+});

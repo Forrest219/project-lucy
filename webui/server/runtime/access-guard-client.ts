@@ -15,6 +15,11 @@ async function readEpoch(client: Pick<UdsIpcClient, "call">, timeoutMs: number, 
   return result.dataPlaneEpoch;
 }
 
+/** The exchange is over once the absolute monotonic deadline passes, even if the timeout callback is still queued (event-loop stall). */
+function beforeDeadline(deadline: number): boolean {
+  return performance.now() < deadline;
+}
+
 /** The epoch handshake and install share one absolute three-second budget. */
 export function createAccessWriteGuardSync(client: Pick<UdsIpcClient, "call">) {
   return {
@@ -39,7 +44,8 @@ export function createAccessWriteGuardSync(client: Pick<UdsIpcClient, "call">) {
       const result = await client.call<{
         status?: unknown; operationId?: unknown; writerGeneration?: unknown; dataPlaneEpoch?: unknown;
       }>(ACCESS_GUARD_RELEASE, { dataPlaneEpoch, operationId, writerGeneration, legacyAuditId }, { timeoutMs, signal });
-      if (result?.status !== "released" || result.operationId !== operationId ||
+      if (!beforeDeadline(deadline) ||
+          result?.status !== "released" || result.operationId !== operationId ||
           result.writerGeneration !== writerGeneration || result.dataPlaneEpoch !== dataPlaneEpoch) {
         throw new Error("access_guard_release_unconfirmed");
       }
@@ -62,7 +68,7 @@ export async function confirmCurrentWalPolicy(
   const result = await client.call<{
     status?: unknown; operationId?: unknown; rev?: unknown; version?: unknown; dataPlaneEpoch?: unknown;
   }>(ACCESS_POLICY_CONFIRM_CURRENT, { ...expected, dataPlaneEpoch }, { timeoutMs, signal });
-  return !signal.aborted && result?.status === "active" && result.dataPlaneEpoch === dataPlaneEpoch &&
+  return !signal.aborted && beforeDeadline(deadline) && result?.status === "active" && result.dataPlaneEpoch === dataPlaneEpoch &&
     result.operationId === expected.operationId && result.rev === expected.rev && result.version === expected.version;
 }
 
@@ -74,19 +80,22 @@ export function createWalDataPlaneActivation(client: Pick<UdsIpcClient, "call">)
     const dataPlaneEpoch = await readEpoch(client, budgetMs, signal);
     const timeoutMs = Math.floor(deadline - performance.now());
     if (timeoutMs <= 0) throw new Error("access_activation_deadline");
-    return { dataPlaneEpoch, result: await client.call<T>(method, { dataPlaneEpoch, ...payload }, { timeoutMs, signal }) };
+    return { dataPlaneEpoch, deadline, signal, result: await client.call<T>(method, { dataPlaneEpoch, ...payload }, { timeoutMs, signal }) };
   }
   return {
     installGuard: (guard) => guardSync.activate(guard),
     async activatePolicy(notice) {
-      const { result } = await request<{ status?: unknown; operationId?: unknown; rev?: unknown }>(ACCESS_POLICY_ACTIVATE, { notice }, 3_000);
-      return result?.status === "activated" && result.operationId === notice.operationId && result.rev === notice.newRev;
+      const { dataPlaneEpoch, deadline, signal, result } = await request<{
+        status?: unknown; operationId?: unknown; rev?: unknown; dataPlaneEpoch?: unknown;
+      }>(ACCESS_POLICY_ACTIVATE, { notice }, 3_000);
+      return !signal.aborted && beforeDeadline(deadline) && result?.status === "activated" && result.dataPlaneEpoch === dataPlaneEpoch &&
+        result.operationId === notice.operationId && result.rev === notice.newRev;
     },
     async confirmCutoff({ operationId, writerGeneration }, policyRev) {
-      const { result, dataPlaneEpoch } = await request<{
+      const { result, dataPlaneEpoch, deadline } = await request<{
         status?: unknown; operationId?: unknown; writerGeneration?: unknown; dataPlaneEpoch?: unknown; policyRev?: unknown;
       }>(ACCESS_GUARD_CUTOFF, { operationId, writerGeneration, policyRev }, 2_000);
-      return result?.status === "downstream_cut" && result.operationId === operationId &&
+      return beforeDeadline(deadline) && result?.status === "downstream_cut" && result.operationId === operationId &&
         result.writerGeneration === writerGeneration && result.policyRev === policyRev && result.dataPlaneEpoch === dataPlaneEpoch;
     },
     reconcileGuard: (guard) => guardSync.releaseUncommitted(guard)
