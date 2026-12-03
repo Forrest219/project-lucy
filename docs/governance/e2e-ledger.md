@@ -29,6 +29,7 @@
 
 | 清单 ID | REQ | 开发台 Spec | 测试台 Suite | 最近 UAT | 备注 |
 |---|---|---|---|---|---|
+| REQ-0170 | REQ-0170 | [Spec](../specs/lucy-20261203-enterprise-admin-ops-consumer-roles-spec.md) · [Plan](../plans/lucy-20261203-enterprise-admin-ops-consumer-roles-plan.md) | [UAT-SUITE-ENTERPRISE-AOC-ROLES](../qa/uat/suites/enterprise-admin-ops-consumer-roles/suite.md) | [INDEX](../qa/uat/INDEX.md) | S2｜终稿已确权（v1.8，2026-12-03，委托人确认过渡期单钥；双钥远期；承接 v1.6 宽包 Admin 发权）。待开发授权。UAT：NOT RUN。 |
 | REQ-0167 | REQ-0167 | [Spec](../specs/lucy-20261202-continuous-discovery-webui-switch-spec.md) · [Plan](../plans/lucy-20261202-continuous-discovery-webui-switch-plan.md) | [UAT-SUITE-DISCOVERY-WEBUI-SWITCH](../qa/uat/suites/continuous-discovery-webui-switch/suite.md) | [2026-12-02-codex-dws-r3](../qa/uat/suites/continuous-discovery-webui-switch/runs/2026-12-02-codex-dws-r3.md) | v1.0，DWS-01～12 |
 | REQ-0166 | REQ-0166 | [Spec](../specs/lucy-20261202-live-tables-cold-read-perf-spec.md) · [Plan](../plans/lucy-20261202-live-tables-cold-read-perf-plan.md) | [UAT-SUITE-LIVE-TABLES-COLD-READ-PERF](../qa/uat/suites/live-tables-cold-read-perf/suite.md) | [2026-12-02-codex-ltp-r3](../qa/uat/suites/live-tables-cold-read-perf/runs/2026-12-02-codex-ltp-r3.md) | v1.0，LTP-01～08。2026-12-02 委托人裁定延期（X_DEF），首屏冷读回退追因和补验暂缓。UAT 判定为 FAIL。 |
 | REQ-0165 | REQ-0165 | [Spec](../specs/lucy-20261202-authorization-summary-ia-declutter-spec.md) · [Plan](../plans/lucy-20261202-authorization-summary-ia-declutter-plan.md) | `not_registered` | [INDEX](../qa/uat/INDEX.md) | 测试方案见 Plan。终稿状态见 Spec。 |

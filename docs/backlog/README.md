@@ -22,6 +22,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0170 | — | 需求 | P1（不入既有核心分母） | 企业三档角色模型（Admin／Ops／Explorer） | S2｜ | — | [正文](entries/REQ-0170-enterprise-admin-ops-consumer-roles.md) · [Spec](../specs/lucy-20261203-enterprise-admin-ops-consumer-roles-spec.md) v1.8 · [Plan](../plans/lucy-20261203-enterprise-admin-ops-consumer-roles-plan.md) · [UAT](../qa/uat/suites/enterprise-admin-ops-consumer-roles/suite.md)。S2｜终稿已确权（v1.8，2026-12-03，委托人确认过渡期单钥；双钥远期；承接 v1.6 宽包 Admin 发权）。待开发授权。UAT：NOT RUN。 [v1.8](../reviews/2026-12-03-req0170-v18-single-key-interim.md) |
 | REQ-0169 | — | 事故修复 | P1（工程门禁） | 收紧 UAT 证据与三台账勾连校验 | S4｜ | — | [正文](entries/REQ-0169-uat-evidence-ledger-validation.md)。委托人已授权工程门禁和文档修复。 |
 | REQ-0168 | — | 事故修复 | P1（工程门禁） | 对齐日常和发布 Spec 门禁及 Git hooks 的检查对象 | S4｜ | — | [正文](entries/REQ-0168-spec-ci-hook-alignment.md)。已实现并通过本地隔离门禁。 |
 | REQ-0167 | — | 需求 | P1（不入既有核心分母） | 持续感知 WebUI 开关（连接卡） | S4｜ | — | [正文](entries/REQ-0167-continuous-discovery-webui-switch.md) · [Spec](../specs/lucy-20261202-continuous-discovery-webui-switch-spec.md) v1.0 · [Plan](../plans/lucy-20261202-continuous-discovery-webui-switch-plan.md) v1.0 · [UAT](../qa/uat/suites/continuous-discovery-webui-switch/suite.md)。方案 A，关联 Spec 190 §7.9／P6 |

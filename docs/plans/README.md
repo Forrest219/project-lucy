@@ -4,6 +4,7 @@ This directory stores repository-level implementation plans that are not scoped 
 
 | Plan | Purpose |
 |---|---|
+| [企业三档角色模型（Admin／Ops／Explorer）Plan](lucy-20261203-enterprise-admin-ops-consumer-roles-plan.md) | REQ-0170，S2｜终稿已确权（v1.8，2026-12-03，委托人确认过渡期单钥；双钥远期；承接 v1.6 宽包 Admin 发权）。待开发授权。UAT：NOT RUN。 [Spec](../specs/lucy-20261203-enterprise-admin-ops-consumer-roles-spec.md) · [UAT](../qa/uat/suites/enterprise-admin-ops-consumer-roles/suite.md) |
 | [语义配置／MCP 问询工具批次 S5 收口推进](lucy-20261202-semantic-mcp-batch-s5-closure-plan.md) | 批次收口任务单 v1.0（已批准并执行完）。Wave A＝REQ-0147 **S5**；Wave B＝REQ-0148 **S5**／UAT PASS；0128／P1-78 分轨。≠ 可上线。 |
 | [持续感知 WebUI 开关（连接卡）Plan](lucy-20261202-continuous-discovery-webui-switch-plan.md) | REQ-0167，S4｜v1.0。待验收；开发授权已获得；DWS-12 显式 0 计数待真实目录验证。连接级配置及清单入口。[Spec](../specs/lucy-20261202-continuous-discovery-webui-switch-spec.md) · [UAT](../qa/uat/suites/continuous-discovery-webui-switch/suite.md) |
 | [连接概览「查看表清单」冷读性能 Plan](lucy-20261202-live-tables-cold-read-perf-plan.md) | REQ-0166，X_DEF｜v1.0。延期，暂缓首屏冷读回退追因和补验。测试台判定为失败。[Spec](../specs/lucy-20261202-live-tables-cold-read-perf-spec.md) · [UAT](../qa/uat/suites/live-tables-cold-read-perf/suite.md) |

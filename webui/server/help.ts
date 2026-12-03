@@ -110,6 +110,8 @@ export const SECTION_ID_CONTRACT = new Map<string, string>([
   ["业务上下文 · 语义层", "semantic-layer"],
   ["业务上下文 · Wiki", "business-wiki"],
   ["访问治理 · 角色 / Agent / Token", "access-governance"],
+  ["Lucy 权限管理体系总览", "permission-management-overview"],
+  ["权限管理常见问题（10 问）", "permission-management-faq-10"],
   ["质量评测", "quality-evaluation"],
   ["YAML 规范与交付验收", "yaml-delivery-standard"],
   ["访问治理 · 角色列表与权限预览", "role-list-preview"],
