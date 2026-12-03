@@ -15,6 +15,8 @@ import { MetricCard } from "../../components/MetricCard";
 import { RoleDeleteBlockedNotice } from "../../components/RoleDeleteBlockedNotice";
 import { buildObjectDetailSearch } from "../../lib/objectDetail";
 import { isDeleteProtectedRole } from "../../lib/lucyAdminRole";
+import { canCopyControlPlaneRole } from "../../lib/lucyConfigRole";
+import { useAuthOptional } from "../../lib/auth";
 import { roleDeleteBlockedMessage } from "../../lib/roleDeleteBlock";
 import { RowMoreMenu } from "../../components/RowMoreMenu";
 
@@ -102,6 +104,10 @@ export function roleStatusBadges(role: Role): Array<{ key: string; label: string
   } else {
     badges.push({ key: "source-yaml", label: "正式", tone: "done" });
   }
+  // REQ-0161 — 携带控制面授权（allow.ops）的行可辨认；复制该类 Role 仅所有者可用。
+  if (role.carriesOps) {
+    badges.push({ key: "carries-ops", label: "控制面授权", tone: "neutral", testId: `role-status-${role.id}-ops` });
+  }
   if (role.invalid) {
     badges.push({
       key: "invalid",
@@ -170,6 +176,10 @@ function badgeClass(tone: string): string {
 export function RoleList() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const auth = useAuthOptional();
+  // REQ-0161 §5.3 — 运维无法发起控制面写复制（服务端仍是最终口径：403 OWNER_REQUIRED）。
+  // 会话身份未就绪前同样视为受限。
+  const controlPlaneCopyRestricted = auth ? (auth.loading || !canCopyControlPlaneRole(auth.status)) : false;
   const page = parseAdminListPageParam(searchParams.get("page"));
   const search = searchParams.get("search") ?? "";
   const searchMirror = useUrlMirroredField({
@@ -599,12 +609,26 @@ export function RoleList() {
                             <RowMoreMenu
                               ariaLabel={`${role.id} 的更多操作`}
                               items={[
-                                {
-                                  kind: "link",
-                                  label: "基于此新建",
-                                  href: `/admin/roles/${encodeURIComponent(role.id)}?mode=copy`,
-                                  testId: `role-menu-copy-${role.id}`
-                                },
+                                // REQ-0161 §5.3 — 携带控制面授权的行：运维可辨认但
+                                // 不能发起写复制；其余行沿用既有复制入口。
+                                controlPlaneCopyRestricted && role.carriesOps === true
+                                  ? {
+                                      kind: "action" as const,
+                                      label: "基于此新建",
+                                      testId: `role-menu-copy-${role.id}`,
+                                      disabled: true,
+                                      disabledReason: "需所有者",
+                                      onSelect: () => undefined,
+                                      onBlocked: () => {
+                                        toast.message("该 Role 携带控制面授权，仅所有者可发起复制。可请所有者复制为正式配置运维 Role。");
+                                      }
+                                    }
+                                  : {
+                                      kind: "link" as const,
+                                      label: "基于此新建",
+                                      href: `/admin/roles/${encodeURIComponent(role.id)}?mode=copy`,
+                                      testId: `role-menu-copy-${role.id}`
+                                    },
                                 ...(isTemplate || deleteProtected
                                   ? []
                                   : [

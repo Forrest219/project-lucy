@@ -1165,6 +1165,8 @@ export type Role = {
   connections: string[];
   /** Spec 131 — present when Role uses catalog_bound. */
   source_scope?: "catalog_bound";
+  /** REQ-0161 — 行携带控制面授权（allow.ops）；复制入口仅所有者可用（服务端为最终口径）。 */
+  carriesOps?: boolean;
   /** REQ-0145 v1.1 — list rows omit sourceNames (server-side table filtering instead); detail responses keep the full inventory. */
   sourceNames?: string[];
   sourceCount: number;
@@ -1219,6 +1221,16 @@ export type RoleAllowConfig = {
   source_scope?: "catalog_bound";
   tableSelectors?: RoleSelector[];
   tools?: string[];
+  /** REQ-0161 — 控制面授权（配置运维 Role 使用）；详情响应原样回传。 */
+  ops?: RoleOpsGrant[];
+};
+
+/** L25-16 / REQ-0161 — `allow.ops[]` 单条 grant 的线上形状。 */
+export type RoleOpsGrant = {
+  tools: string[];
+  asset_kinds: string[];
+  connections?: string[];
+  instance_scope?: "read_only";
 };
 
 export type RoleDetail = Role & {

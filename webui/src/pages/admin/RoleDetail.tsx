@@ -10,12 +10,14 @@ import type {
   ConnectionsResponse,
   McpToolInfo,
   RoleDetail as RoleDetailType,
+  RoleOpsGrant,
   RoleRowPolicyPredicate,
   RoleSelector,
 } from "../../lib/types";
 import { PageHeader } from "../../components/PageHeader";
 import { AsyncRegion } from "../../components/ui";
 import { AuthorizationSummarySection } from "../../components/admin/AuthorizationSummarySection";
+import { CheckboxCandidatePicker } from "../../components/CheckboxCandidatePicker";
 import { RoleDeleteBlockedNotice } from "../../components/RoleDeleteBlockedNotice";
 import { PolicyDegradeRepairText } from "../../components/PolicyDegradeBanner";
 import { TagInput } from "../../components/TagInput";
@@ -48,6 +50,13 @@ import {
   type TableGrant,
 } from "../../lib/rolePermissionDraft";
 import { isDeleteProtectedRole, LUCY_ADMIN_ROLE_ID } from "../../lib/lucyAdminRole";
+import {
+  LUCY_CONFIG_ROLE_ID,
+  buildConfigCopyRolePayload,
+  canCopyControlPlaneRole,
+  configCopyFixedGrants
+} from "../../lib/lucyConfigRole";
+import { useAuthOptional } from "../../lib/auth";
 import { isOpsEvidenceRole, OPS_EVIDENCE_ROLE_WARNING } from "../../lib/opsEvidence";
 import { queryKeys } from "../../lib/queryKeys";
 import { AccessWriteRecoveryPanel } from "../../components/admin/AccessWriteRecoveryPanel";
@@ -101,6 +110,8 @@ type RoleAllowPayload = {
   source_scope?: "catalog_bound";
   tableSelectors?: RoleSelectorPayload[];
   tools?: string[];
+  /** REQ-0161 §5.3 — 配置运维复制载荷携带的控制面授权。 */
+  ops?: RoleOpsGrant[];
 };
 
 type RoleWritePayload = {
@@ -347,6 +358,9 @@ export function initializeDraft(detail: RoleDetailType | null, mode: PageMode): 
       description: detail.role.description ?? "",
       scope,
       tools: partitioned.grantable,
+      // REQ-0161 §5.3 — 配置运维复制：授权连接初始待选（空），由所有者显式选择。
+      // 按同 ID 识别（源授权面畸形时同样进入合同路径，由专用恢复显示拦下）。
+      ...(mode === "copy" && detail.id === LUCY_CONFIG_ROLE_ID ? { opsConnections: [] as string[] } : {}),
     },
     rejectedTools: partitioned.rejected,
     migrationBlocked: prefix.blocked,
@@ -463,7 +477,11 @@ function canonicalSection(raw: string | null): PermissionSection {
   return "overview";
 }
 
-function validateDraft(draft: RolePermissionDraft, migrationBlocked: string | null): DraftValidation | null {
+function validateDraft(
+  draft: RolePermissionDraft,
+  migrationBlocked: string | null,
+  options: { allowEmptyGrantableTools?: boolean } = {}
+): DraftValidation | null {
   if (migrationBlocked) return { section: "tables", message: migrationBlocked };
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(draft.roleId)) {
     return { section: "overview", message: "角色标识必须匹配 ^[A-Za-z0-9_-]{1,64}$" };
@@ -472,7 +490,9 @@ function validateDraft(draft: RolePermissionDraft, migrationBlocked: string | nu
     return { section: "tools", message: "允许的 MCP 工具禁止使用 * 通配符" };
   }
   // Spec 194 §4.2 — 空可授予工具的校验排在通配符之后、数据范围与行级策略之前。
-  if (partitionGrantableTools(draft.tools).grantable.length === 0) {
+  // REQ-0161 §5.3 — 纯配置运维正式 Role 的普通编辑（如说明）不授予数据面工具，
+  // 允许空工具草稿；服务端保留已存 `allow.ops`。
+  if (!options.allowEmptyGrantableTools && partitionGrantableTools(draft.tools).grantable.length === 0) {
     return { section: "tools", message: EMPTY_GRANTABLE_TOOLS_MESSAGE, kind: "no-grantable-tools" };
   }
   if (draft.scope.mode === "catalog_bound" && draft.scope.connections.length === 0) {
@@ -627,6 +647,19 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
     enabled: needsDetail && roleId.length > 0,
   });
   const detail = detailQuery.data ?? null;
+  // REQ-0161 §5.3 — 配置运维复制按同 ID 源识别：正式 Role 同 ID 覆盖参考模板；
+  // 同 ID 正式源的授权面畸形（缺失／越域）时不落回通用复制——固定授权校验失败，
+  // 基本信息区进入本合同的专用恢复显示（先修复正式 Role 或改用参考模板）。
+  const isConfigCopy = mode === "copy" && detail?.id === LUCY_CONFIG_ROLE_ID;
+  const configGrants = useMemo(() => (isConfigCopy ? configCopyFixedGrants(detail) : null), [isConfigCopy, detail]);
+  const auth = useAuthOptional();
+  // 运维可查看列表、详情与现有权限范围；控制面写复制动作不开放（服务端仍是最终口径）。
+  // 会话身份未知／未就绪（Provider 内 loading 或 status 未解析）一律视为不可写：
+  // 授权连接选择与保存都不可操作；open／owner 路径在会话就绪后照常可用。
+  const configCopyAuthPending = auth !== null && (auth.loading || auth.status == null);
+  const canManageConfigCopy = auth === null ? true : !configCopyAuthPending && canCopyControlPlaneRole(auth.status);
+  // REQ-0161 — 正式 Role 详情展示控制面授权摘要（只读，来自详情原样字段）。
+  const detailOpsGrants = mode === "edit" ? (detail?.role.allow.ops ?? []) : [];
   // REQ-0151 SC-08a — enrichment 调度门闩：detail 就绪且首帧提交（双 rAF）后才启用，
   // 禁止仅以 detail 返回同刻 enabled=true（易与 primaryReady 测量竞态并与 summary 抢事件循环）。
   const [firstPaintCommitted, setFirstPaintCommitted] = useState(false);
@@ -682,7 +715,8 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
 
   const connectionsQuery = useQuery({ queryKey: ["connections"], queryFn: () => apiGet<ConnectionsResponse>("/api/connections") });
   // REQ-0151 v1.5 — mcp-tools 不属于概览主路径：仅在「允许的 MCP 工具」tab 启用拉取。
-  const toolsNeeded = activeSection === "tools";
+  // REQ-0161 — 配置运维复制的固定工具说明也读同一份候选元数据。
+  const toolsNeeded = activeSection === "tools" || isConfigCopy;
   const toolsQuery = useQuery({
     queryKey: ["admin", "mcp-tools"],
     queryFn: () => apiGet<{ tools: McpToolInfo[] }>("/api/admin/mcp-tools"),
@@ -1081,7 +1115,52 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   }, [deleteIntent, detail, searchParams, setSearchParams]);
 
   function requestSave() {
-    const validation = validateDraft(draft, migrationBlocked);
+    // REQ-0161 §5.3 — 配置运维复制：沿用现有 copy API 与确认流程，载荷为
+    // 固定两项工具＋资产种类＋所有者选择的精确授权连接。
+    if (isConfigCopy) {
+      if (!canManageConfigCopy) {
+        toast.error("复制配置运维 Role 会写入控制面授权，仅所有者可保存。");
+        return;
+      }
+      if (!configGrants) {
+        toast.error("复制源的控制面授权不完整，无法复制。请先修复正式 Role 或改用参考模板。");
+        return;
+      }
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(draft.roleId)) {
+        toast.error("角色标识必须匹配 ^[A-Za-z0-9_-]{1,64}$");
+        setActiveSection("overview");
+        setTimeout(() => document.getElementById("role-id-input")?.focus(), 0);
+        return;
+      }
+      if (connectionsQuery.isError) {
+        toast.error("连接候选读取失败，请先在下方重试，再保存。");
+        return;
+      }
+      if ((draft.opsConnections ?? []).length === 0) {
+        toast.error("请至少选择一个授权连接（本实例内已配置的精确连接 ID）。");
+        setActiveSection("overview");
+        setTimeout(() => document.getElementById("config-copy-connections")?.focus(), 0);
+        return;
+      }
+      const payload = buildConfigCopyRolePayload(draft.description, configGrants, draft.opsConnections ?? []);
+      copyMutation.mutate({
+        dryRun: true,
+        roleId: draft.roleId,
+        payload,
+        draftHash: rolePermissionDraftHash(draft),
+        impact
+      });
+      return;
+    }
+    // REQ-0161 §5.3 — 纯配置运维正式 Role（无数据面字段）的普通编辑允许空工具草稿，
+    // 服务端会保留已存 `allow.ops`。
+    const pureConfigRoleEdit = mode === "edit"
+      && (detail?.role.allow.ops?.length ?? 0) > 0
+      && (detail?.role.allow.tools?.length ?? 0) === 0
+      && (detail?.role.allow.tableSelectors?.length ?? 0) === 0
+      && (detail?.role.allow.connections?.length ?? 0) === 0
+      && detail?.role.allow.source_scope !== "catalog_bound";
+    const validation = validateDraft(draft, migrationBlocked, { allowEmptyGrantableTools: pureConfigRoleEdit });
     if (validation) {
       setActiveSection(validation.section);
       toast.error(validation.message);
@@ -1322,6 +1401,101 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
                 <span className="text-sm font-medium">说明</span>
                 <input id="role-description-input" className="pl-input" value={draft.description} disabled={isReadOnlyTemplate} onChange={(event) => updateDraft({ ...draft, description: event.target.value })} placeholder="例如：POC 只读问答角色" />
               </label>
+              {isConfigCopy ? (
+                <>
+                  <p className="text-xs text-fg-muted" data-testid="config-copy-source-note">
+                    复制来源：{detail?.source === "template" ? "参考模板" : "正式 Role"}{" "}
+                    <code className="notranslate" translate="no">{detail?.id}</code>
+                  </p>
+                  <section className="grid gap-2" aria-label="固定控制面授权" data-testid="config-copy-fixed-grants">
+                    <h3 className="text-sm font-semibold">固定控制面授权（只读）</h3>
+                    <p className="text-xs text-fg-muted">配置运维 Role 固定授予两项工具及各自资产种类；复制时不可更改。</p>
+                    {configGrants ? (
+                      <ul className="grid gap-2">
+                        {configGrants.map((grant) => (
+                          <li key={grant.tools.join(",")} className="rounded-md border border-border-default p-3 text-xs">
+                            <p className="font-medium"><code className="notranslate" translate="no">{grant.tools.join("、")}</code></p>
+                            <p className="mt-1 text-fg-muted">资产种类：<code className="notranslate" translate="no">{grant.asset_kinds.join("、")}</code></p>
+                            {grant.tools.map((toolName) => {
+                              const meta = toolsQuery.data?.tools?.find((tool) => tool.name === toolName);
+                              return meta?.description
+                                ? <p key={toolName} className="mt-1 text-fg-muted" data-testid={`config-copy-tool-desc-${toolName}`}>{meta.description}</p>
+                                : null;
+                            })}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="rounded-md border border-danger-strong bg-danger-soft p-3 text-xs text-danger" role="alert" data-testid="config-copy-grants-invalid">
+                        复制源的控制面授权不完整，无法复制。请先修复正式 Role 或改用参考模板。
+                      </p>
+                    )}
+                  </section>
+                  <section className="grid gap-2" aria-label="授权连接" id="config-copy-connections" tabIndex={-1} data-testid="config-copy-connections">
+                    <h3 className="text-sm font-semibold">授权连接</h3>
+                    <p className="text-xs text-fg-muted">至少勾选一个本实例已配置的精确连接 ID；空、未知 ID 或通配符都不能保存。</p>
+                    {connectionsQuery.isError ? (
+                      <div className="rounded-md border border-warning-strong bg-warning-soft p-3 text-xs text-warning-strong" data-testid="config-copy-connections-error">
+                        <p>连接候选读取失败：{connectionsQuery.error instanceof Error ? connectionsQuery.error.message : "未知错误"}</p>
+                        <button type="button" className="pl-btn pl-btn--ghost mt-2 text-xs" onClick={() => void connectionsQuery.refetch()}>重试</button>
+                      </div>
+                    ) : connectionsQuery.isPending ? (
+                      <p className="text-xs text-fg-muted" data-testid="config-copy-connections-loading">连接候选加载中…</p>
+                    ) : connectionCandidates.length === 0 ? (
+                      <div className="rounded-md border border-warning-strong bg-warning-soft p-3 text-xs text-warning-strong" data-testid="config-copy-no-connections">
+                        当前实例没有可授权的连接。请到<Link to="/connections" className="underline">连接概览</Link>核对连接后，再回到本页重新选择。
+                      </div>
+                    ) : (
+                      <CheckboxCandidatePicker
+                        items={connectionCandidates.map((connection) => ({
+                          id: connection.id,
+                          label: <span className="notranslate" translate="no">{connection.id}</span>
+                        }))}
+                        value={draft.opsConnections ?? []}
+                        onChange={(next) => updateDraft({ ...draft, opsConnections: next })}
+                        ariaLabel="授权连接候选"
+                        testIdPrefix="config-copy-connection"
+                        disabled={!canManageConfigCopy}
+                      />
+                    )}
+                    {(draft.opsConnections ?? []).length === 0 && connectionCandidates.length > 0 && !connectionsQuery.isError ? (
+                      <p className="text-xs text-fg-muted" data-testid="config-copy-connections-blank">授权连接待选：保存前至少勾选一项。</p>
+                    ) : null}
+                  </section>
+                  {!canManageConfigCopy && configCopyAuthPending ? (
+                    <div className="rounded-md border border-border-default p-3 text-sm text-fg-muted" data-testid="config-copy-auth-pending">
+                      正在核对当前管理会话，就绪后才能发起复制；来源与授权范围可先查看。
+                    </div>
+                  ) : null}
+                  {!canManageConfigCopy && !configCopyAuthPending ? (
+                    <div className="rounded-md border border-warning-strong bg-warning-soft p-3 text-sm text-warning-strong" data-testid="config-copy-owner-required">
+                      复制配置运维 Role 会写入控制面授权（allow.ops），仅所有者可发起并保存；当前可查看来源与授权范围。
+                    </div>
+                  ) : null}
+                  {detail?.description ? (
+                    <p className="text-xs text-fg-muted" data-testid="config-copy-source-description">{detail.description}</p>
+                  ) : null}
+                </>
+              ) : null}
+              {detailOpsGrants.length > 0 ? (
+                <section className="grid gap-2 rounded-md border border-border-default p-3" aria-label="控制面授权摘要" data-testid="role-ops-summary">
+                  <h3 className="text-sm font-semibold">控制面授权（只读）</h3>
+                  <ul className="grid gap-2 text-xs">
+                    {detailOpsGrants.map((grant, index) => (
+                      <li key={`${grant.tools.join(",")}-${index}`}>
+                        <p className="font-medium"><code className="notranslate" translate="no">{grant.tools.join("、")}</code></p>
+                        <p className="mt-1 text-fg-muted">资产种类：<code className="notranslate" translate="no">{grant.asset_kinds.join("、")}</code></p>
+                        <p className="mt-1 text-fg-muted">
+                          授权连接：
+                          {grant.connections?.length
+                            ? <code className="notranslate" translate="no">{grant.connections.join("、")}</code>
+                            : "未配置"}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
               {isReadOnlyTemplate ? <p className="rounded-md border border-warning-strong bg-warning-soft p-3 text-sm text-warning-strong">参考模板不会直接写入 <span className="notranslate" translate="no">access.yaml</span>，请基于模板创建正式 Role。</p> : null}
               {mode === "create" ? (
                 /* Spec 194 §4.2 — 新建时的默认能力引导。 */
@@ -1335,14 +1509,30 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
           {activeSection === "tables" ? (
             <div className="grid gap-4 pb-28">
               <h2 className="text-base font-semibold">可访问的表</h2>
-              {connectionsQuery.isError ? <p className="text-sm text-warning-strong">连接候选暂不可用，不能修改表范围。</p> : null}
-              <RoleTableGrants value={draft.scope} connections={connectionCandidates.map((connection) => ({ id: connection.id, schemas: connection.schemas ?? [] }))} candidateTablesByKey={candidateTablesByKey} candidatesLoaded={candidatesLoaded} failedConnectionIds={failedConnectionIds} onChange={(scope) => updateDraft({ ...draft, scope })} disabled={isReadOnlyTemplate || connectionsQuery.isError} grantAllConnections={draft.roleId === LUCY_ADMIN_ROLE_ID} />
+              {isConfigCopy ? (
+                /* REQ-0161 §5.3 — 既有 Tab 原样保留；配置运维复制下数据面页只读展示浓缩范围。 */
+                <p className="rounded-md border border-border-default p-3 text-sm text-fg-muted" data-testid="config-copy-tables-scope">
+                  配置运维复制品不授予任何数据表——权限范围固定为「基本信息」页列出的两项控制面授权与所选授权连接；本页不可编辑。
+                </p>
+              ) : (
+                <>
+                  {connectionsQuery.isError ? <p className="text-sm text-warning-strong">连接候选暂不可用，不能修改表范围。</p> : null}
+                  <RoleTableGrants value={draft.scope} connections={connectionCandidates.map((connection) => ({ id: connection.id, schemas: connection.schemas ?? [] }))} candidateTablesByKey={candidateTablesByKey} candidatesLoaded={candidatesLoaded} failedConnectionIds={failedConnectionIds} onChange={(scope) => updateDraft({ ...draft, scope })} disabled={isReadOnlyTemplate || connectionsQuery.isError} grantAllConnections={draft.roleId === LUCY_ADMIN_ROLE_ID} />
+                </>
+              )}
             </div>
           ) : null}
 
           {activeSection === "tools" ? (
             <div className="grid max-w-2xl gap-4 pb-28" data-testid="role-tools-field">
-              <div><h2 className="notranslate text-base font-semibold" translate="no">允许的 MCP 工具</h2><p className="mt-1 text-sm text-fg-muted">可用职责预设，或在下方勾选具体 <span className="notranslate" translate="no">MCP</span> 工具。全选会授予当前全部可授予工具。</p></div>
+              <div><h2 className="notranslate text-base font-semibold" translate="no">允许的 MCP 工具</h2>{isConfigCopy ? null : <p className="mt-1 text-sm text-fg-muted">可用职责预设，或在下方勾选具体 <span className="notranslate" translate="no">MCP</span> 工具。全选会授予当前全部可授予工具。</p>}</div>
+              {isConfigCopy ? (
+                /* REQ-0161 §5.3 — 既有 Tab 原样保留；配置运维复制下数据面页只读展示浓缩范围。 */
+                <p className="rounded-md border border-border-default p-3 text-sm text-fg-muted" data-testid="config-copy-tools-scope">
+                  配置运维复制品不授予数据面 <span className="notranslate" translate="no">MCP</span> 工具；固定两项工具及各自资产种类以「基本信息」页的固定控制面授权为准，复制时不可更改。
+                </p>
+              ) : (
+                <>
               {toolGrantError ? (
                 /* Spec 194 §4.2 — 空可授予工具的页内提示；焦点由保存失败触发。 */
                 <p
@@ -1358,13 +1548,22 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
               {rejectedTools.length > 0 ? <div className="rounded-md border border-warning-strong bg-warning-soft p-3 text-sm text-warning-strong">旧配置包含 {rejectedTools.length} 个系统禁止工具，保存时将移除。</div> : null}
               <RoleToolGrants candidates={toolsQuery.data?.tools ?? []} candidatesLoading={toolsNeeded && toolsQuery.isLoading} value={draft.tools} onChange={(tools) => updateDraft({ ...draft, tools })} disabled={isReadOnlyTemplate} />
               {toolsQuery.isError ? <><p className="text-xs text-warning-strong">工具候选暂不可用，可手工填写工具 ID。</p><TagInput value={draft.tools} onChange={(tools) => updateDraft({ ...draft, tools })} placeholder="输入工具 ID 后回车" /></> : null}
+                </>
+              )}
             </div>
           ) : null}
 
           {activeSection === "rowPolicy" ? (
             <div className="grid max-w-3xl gap-4 pb-28">
-              <div><h2 className="text-base font-semibold">行级策略（可选）</h2><p className="mt-1 text-sm text-fg-muted">只为必须限制行的表配置静态条件；其余表保持全部行。</p></div>
-              <RoleRowPolicyPanel tables={tables} onChange={(nextTables) => updateDraft({ ...draft, scope: { mode: "names", tables: nextTables } })} disabled={isReadOnlyTemplate} catalogBound={draft.scope.mode === "catalog_bound"} roleId={draft.roleId} previewRole={rowPolicyPreviewRole} />
+              <div><h2 className="text-base font-semibold">行级策略（可选）</h2>{isConfigCopy ? null : <p className="mt-1 text-sm text-fg-muted">只为必须限制行的表配置静态条件；其余表保持全部行。</p>}</div>
+              {isConfigCopy ? (
+                /* REQ-0161 §5.3 — 既有 Tab 原样保留；配置运维复制下数据面页只读展示浓缩范围。 */
+                <p className="rounded-md border border-border-default p-3 text-sm text-fg-muted" data-testid="config-copy-rowpolicy-scope">
+                  本复制合同不含行级策略——复制品不授予任何数据表，无需也无法配置行级策略。
+                </p>
+              ) : (
+                <RoleRowPolicyPanel tables={tables} onChange={(nextTables) => updateDraft({ ...draft, scope: { mode: "names", tables: nextTables } })} disabled={isReadOnlyTemplate} catalogBound={draft.scope.mode === "catalog_bound"} roleId={draft.roleId} previewRole={rowPolicyPreviewRole} />
+              )}
             </div>
           ) : null}
 
@@ -1387,7 +1586,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
           <span className="pl-floating-action-bar-text">您有未保存的修改</span>
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className="pl-btn pl-btn--ghost" onClick={discardChanges}>放弃修改</button>
-            <button type="button" className="pl-btn pl-btn--primary" onClick={(event) => { reviewTriggerRef.current = event.currentTarget; requestSave(); }} disabled={mutationPending || Boolean(migrationBlocked)}>{mutationPending ? "检查中…" : "保存权限配置"}</button>
+            <button type="button" className="pl-btn pl-btn--primary" onClick={(event) => { reviewTriggerRef.current = event.currentTarget; requestSave(); }} disabled={mutationPending || Boolean(migrationBlocked) || (isConfigCopy && !canManageConfigCopy)}>{mutationPending ? "检查中…" : "保存权限配置"}</button>
           </div>
         </div>
       ) : null}
@@ -1397,6 +1596,9 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
         impact={review?.impact ?? impact}
         diff={review?.diff ?? ""}
         proposedYaml={review?.proposedYaml}
+        controlPlaneCopy={review?.kind === "copy" && (review.payload?.allow.ops?.length ?? 0) > 0
+          ? { roleId: review.roleId ?? "", grants: review.payload!.allow.ops! }
+          : undefined}
         onClose={() => setReview(null)}
         onConfirm={confirmReview}
         pending={mutationPending}

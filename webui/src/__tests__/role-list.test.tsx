@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes, useParams, useSearchParams } from "react-r
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 import { RoleList } from "../pages/admin/RoleList";
+import { AuthProvider } from "../lib/auth";
 import type { Role } from "../lib/types";
 
 vi.mock("sonner", () => ({
@@ -597,6 +598,73 @@ describe("RoleList", () => {
       { timeout: 3000 }
     );
     expect((screen.getByLabelText("搜索 role") as HTMLInputElement).value).toBe("");
+  });
+});
+
+describe("REQ-0161 E2/E5 — 控制面授权行的复制入口", () => {
+  function renderWithOperatorAuth() {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === "/api/auth/status") {
+        return new Response(JSON.stringify({
+          ok: true,
+          data: {
+            mode: "required",
+            authEnabled: true,
+            methods: ["local"],
+            me: { id: "op_1", displayName: "运维", role: "operator", enabled: true, createdAt: null }
+          }
+        }));
+      }
+      const parsed = new URL(url, "http://localhost");
+      if (parsed.pathname === "/api/admin/roles") {
+        return new Response(JSON.stringify({
+          ok: true,
+          data: {
+            roles: [makeRole({ id: "lucy_config", description: "配置运维", carriesOps: true, tools: [], connections: [] })],
+            page: { page: 1, pageSize: 50, total: 1 }
+          }
+        }));
+      }
+      return new Response(JSON.stringify({ ok: false, error: { code: "NOT_FOUND", message: url } }), { status: 404 });
+    }));
+    return render(
+      <QueryClientProvider client={client}>
+        <AuthProvider>
+          <MemoryRouter initialEntries={["/admin/roles"]}>
+            <Routes>
+              <Route path="/admin/roles" element={<RoleList />} />
+              <Route path="/admin/roles/:roleId" element={<RoleDetailProbe />} />
+            </Routes>
+          </MemoryRouter>
+        </AuthProvider>
+      </QueryClientProvider>
+    );
+  }
+
+  it("运维可辨认但未开放：复制项禁用，点击解释限制原因且不跳转", async () => {
+    renderWithOperatorAuth();
+    const row = await screen.findByTestId("role-row-lucy_config");
+    // E5 — 控制面授权徽标使该行的携带面可辨认
+    expect(within(row).getByTestId("role-status-lucy_config-ops")).toHaveTextContent("控制面授权");
+
+    fireEvent.click(within(row).getByRole("button", { name: "lucy_config 的更多操作" }));
+    const copyItem = await screen.findByRole("menuitem", { name: "基于此新建" });
+    expect(copyItem).toHaveAttribute("aria-disabled", "true");
+    expect(copyItem).toHaveTextContent("需所有者");
+    fireEvent.click(copyItem);
+    expect(toast.message).toHaveBeenCalled();
+    expect(screen.queryByTestId("role-detail")).not.toBeInTheDocument();
+  });
+
+  it("开放式实例（默认）沿用既有复制入口", async () => {
+    stubRoles([makeRole({ id: "lucy_config", carriesOps: true, tools: [], connections: [] })]);
+    renderRoleList();
+    const row = await screen.findByTestId("role-row-lucy_config");
+    fireEvent.click(within(row).getByRole("button", { name: "lucy_config 的更多操作" }));
+    expect(screen.getByRole("menuitem", { name: "基于此新建" }))
+      .toHaveAttribute("href", "/admin/roles/lucy_config?mode=copy");
   });
 });
 

@@ -2,11 +2,22 @@ import * as Dialog from "@radix-ui/react-dialog";
 import type { RefObject } from "react";
 import type { PermissionImpactSummary } from "../lib/rolePermissionDraft";
 
+/** REQ-0161 §5.3 — 配置运维复制在确认面展示的控制面授权摘要（完整连接 ID 可核对）。 */
+export type ControlPlaneCopySummary = {
+  roleId: string;
+  grants: Array<{
+    tools: string[];
+    asset_kinds: string[];
+    connections?: string[];
+  }>;
+};
+
 export type RolePermissionReviewDrawerProps = {
   open: boolean;
   impact: PermissionImpactSummary;
   diff: string;
   proposedYaml?: string;
+  controlPlaneCopy?: ControlPlaneCopySummary;
   onClose: () => void;
   onConfirm: () => void;
   pending?: boolean;
@@ -39,6 +50,7 @@ export function RolePermissionReviewDrawer({
   impact,
   diff,
   proposedYaml,
+  controlPlaneCopy,
   onClose,
   onConfirm,
   pending = false,
@@ -69,6 +81,24 @@ export function RolePermissionReviewDrawer({
           </header>
 
           <div className="pl-drawer-body min-h-0 flex-1 content-start overflow-auto">
+            {controlPlaneCopy ? (
+              <section className="mb-3 grid gap-2" aria-label="控制面授权" data-testid="role-review-ops-summary">
+                <h3 className="text-sm font-semibold">控制面授权</h3>
+                <p className="text-xs text-fg-muted">
+                  新 Role <code className="notranslate" translate="no">{controlPlaneCopy.roleId}</code>
+                  将授予如下固定工具与授权连接；保存后落入正式配置。
+                </p>
+                <ul className="grid gap-2">
+                  {controlPlaneCopy.grants.map((grant) => (
+                    <li key={grant.tools.join(",")} className="rounded-md border border-border-default p-3 text-xs">
+                      <p className="font-medium"><code className="notranslate" translate="no">{grant.tools.join("、")}</code></p>
+                      <p className="mt-1 text-fg-muted">资产种类：<code className="notranslate" translate="no">{grant.asset_kinds.join("、")}</code></p>
+                      <p className="mt-1 text-fg-muted">授权连接：<code className="notranslate" translate="no">{grant.connections?.join("、") || "未配置"}</code></p>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
             <section className="grid gap-3" aria-label="结构化变化">
               <h3 className="text-sm font-semibold">结构化变化</h3>
               <div className="grid gap-3 sm:grid-cols-2">

@@ -141,6 +141,11 @@ export type RolePermissionDraft = {
     | { mode: "names"; tables: TableGrant[] }
     | { mode: "catalog_bound"; connections: string[] };
   tools: string[];
+  /**
+   * REQ-0161 §5.3 — 配置运维复制的授权连接选择（精确连接 ID，初始待选）。
+   * 仅 lucy_config 复制模式使用；普通新建／编辑／复制保持缺省，不参与序列化。
+   */
+  opsConnections?: string[];
 };
 
 export type PermissionRisk = "expanded" | "contracted" | "mixed" | "unchanged";
@@ -522,6 +527,11 @@ function normalizedPredicate(predicate: RowPolicyPredicateDraft): RowPolicyPredi
 
 export function normalizeRolePermissionDraft(draft: RolePermissionDraft): RolePermissionDraft {
   const tools = [...new Set(draft.tools.map((tool) => tool.trim()).filter(Boolean))].sort();
+  // REQ-0161 §5.3 — 授权连接选择参与草稿指纹：连接变化必须使确认面失效并重新预览。
+  const opsConnections = draft.opsConnections === undefined
+    ? undefined
+    : [...new Set(draft.opsConnections.map((connection) => connection.trim()).filter(Boolean))].sort();
+  const opsPart = opsConnections === undefined ? {} : { opsConnections };
   if (draft.scope.mode === "catalog_bound") {
     return {
       roleId: draft.roleId.trim(),
@@ -531,6 +541,7 @@ export function normalizeRolePermissionDraft(draft: RolePermissionDraft): RolePe
         connections: [...new Set(draft.scope.connections.map((connection) => connection.trim()).filter(Boolean))].sort(),
       },
       tools,
+      ...opsPart,
     };
   }
 
@@ -555,6 +566,7 @@ export function normalizeRolePermissionDraft(draft: RolePermissionDraft): RolePe
     description: draft.description.trim(),
     scope: { mode: "names", tables },
     tools,
+    ...opsPart,
   };
 }
 

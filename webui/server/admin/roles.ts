@@ -71,6 +71,7 @@ import {
   serializeBaseObjectVersion,
   type AccessConfigWriteResult,
   type YamlAccessConfig,
+  type YamlOpsGrant,
   type YamlPermissionModelVersion,
   type YamlRole,
   type YamlRowAccess,
@@ -126,6 +127,25 @@ type ResolvedRole = {
 
 function bodyHasOwn(value: unknown, key: string): boolean {
   return Boolean(value && typeof value === "object" && Object.prototype.hasOwnProperty.call(value, key));
+}
+
+/**
+ * REQ-0161 §5.3 — 普通编辑保留已存的 `allow.ops`。
+ *
+ * 表单化草稿整体替换 `allow` 且不携带 `ops` 键：直接采用草稿会静默丢掉控制面
+ * 授权，规格明确禁止（「普通编辑若支持保存其他字段，必须保留原 allow.ops」）。
+ * 合并规则：键缺省 ⇒ 沿用已存 grant；键在 ⇒ 尊重显式编辑（既有的所有者门禁与
+ * 通用校验照常生效）。不改 PATCH 的 WAL、预览绑定或更广权限语义，提交前与窗口内
+ * 两处构造候选时使用同一个函数，保证预览与提交看到同一候选。
+ */
+function mergeStoredOpsForPatch(patchAllow: unknown, storedAllow: YamlRole["allow"]): YamlRole["allow"] {
+  if (patchAllow === undefined) return storedAllow;
+  if (bodyHasOwn(patchAllow, "ops")) return patchAllow as YamlRole["allow"];
+  const storedOps = storedAllow && Array.isArray(storedAllow.ops) && storedAllow.ops.length > 0
+    ? storedAllow.ops
+    : undefined;
+  if (!storedOps) return patchAllow as YamlRole["allow"];
+  return { ...(patchAllow as Record<string, unknown>), ops: storedOps } as YamlRole["allow"];
 }
 
 function findRole(config: YamlAccessConfig, roleId: string): ResolvedRole | undefined {
@@ -610,6 +630,196 @@ export function roleGrantsOwnerOnlyTool(role: YamlRole | undefined): boolean {
 export function roleCarriesOpsGrant(role: YamlRole | undefined): boolean {
   const ops = role?.allow?.ops;
   return Array.isArray(ops) && ops.length > 0;
+}
+
+// ── REQ-0161 §5.3 — 配置运维（lucy_config）角色复制合同 ──────────────────────
+//
+// 同一入口两种来源：已落盘的正式 `lucy_config`（yaml 正式 Role 同 ID 覆盖参考
+// 模板的列表规则沿用），或同 ID 参考模板。两者同合同：产物只含固定两项 Ops 工具
+// 及各自资产种类的 `allow.ops`，授权连接必须是实例内已配置的精确 ID（空、未知、
+// `*` 一律拒绝）。「固定授权面」的事实源是 lucy_config 参考模板，并以控制面
+// 工具登记表交叉核对（登记为连接域写类、资产种类与托管种类一致）；复制源只是
+// 身份锚点——携带域外注册工具、多出资产种类或 read_only 实例范围的正式源不能
+// 被规范化成写授权，一律按来源不可用拒绝。省略、替换、新增 grant 或混入数据面
+// 授权都不允许；来源或连接在预览与提交之间漂移时在共享窗口内拒写。
+
+const LUCY_CONFIG_ROLE_ID = "lucy_config";
+
+type LucyConfigCopyVerdict =
+  | { ok: true; ops: YamlOpsGrant[] }
+  | { ok: false; status: number; code: string; message: string };
+
+function lucyConfigContractError(status: number, code: string, message: string): LucyConfigCopyVerdict {
+  return { ok: false, status, code, message };
+}
+
+function canonicalOpsGrantKey(grant: Pick<YamlOpsGrant, "tools" | "asset_kinds">): string {
+  return `${[...grant.tools].sort().join(",")} ${[...grant.asset_kinds].sort().join(",")}`;
+}
+
+/**
+ * 复制合同的固定授权面：以 lucy_config 参考模板为准，并用控制面工具登记表
+ * 交叉核对——每条 grant 的工具必须登记为「连接域写类」工具，模板列出的资产
+ * 种类必须与该工具的托管种类逐一相等。模板与登记表不一致时视为内部配置错配，
+ * 整个合同不可用（不允许静默降级为「信任复制源」）。
+ */
+function lucyConfigCanonicalGrants(): { ok: true; grants: YamlOpsGrant[] } | { ok: false; message: string } {
+  const template = expandTemplate(LUCY_CONFIG_ROLE_ID);
+  const ops = template?.allow?.ops;
+  if (!Array.isArray(ops) || ops.length === 0) {
+    return { ok: false, message: "lucy_config 参考模板缺少 allow.ops，复制合同不可用" };
+  }
+  const grants: YamlOpsGrant[] = [];
+  for (const grant of ops) {
+    if (!Array.isArray(grant.tools) || grant.tools.length !== 1
+      || typeof grant.tools[0] !== "string" || !grant.tools[0]
+      || !Array.isArray(grant.asset_kinds) || grant.asset_kinds.length === 0
+      || grant.asset_kinds.some((kind) => typeof kind !== "string" || !kind)) {
+      return { ok: false, message: "lucy_config 参考模板的 allow.ops grant 形状不符合合同（每条固定单一工具与资产种类）" };
+    }
+    const tool = grant.tools[0];
+    const spec = getOpsToolSpec(tool);
+    if (!spec || !spec.connectionScoped || !spec.write) {
+      return { ok: false, message: `lucy_config 参考模板中的 ${tool} 未登记为连接域写类控制面工具` };
+    }
+    const templateKinds = [...grant.asset_kinds].sort();
+    const specKinds = [...spec.managedAssetKinds].sort();
+    if (templateKinds.length !== specKinds.length || templateKinds.some((kind, index) => kind !== specKinds[index])) {
+      return { ok: false, message: `lucy_config 参考模板中 ${tool} 的资产种类与工具注册表的托管种类不一致` };
+    }
+    grants.push({ tools: [...grant.tools], asset_kinds: [...grant.asset_kinds] });
+  }
+  return { ok: true, grants };
+}
+
+/**
+ * 复制源门禁：正式 `lucy_config` 或同 ID 参考模板必须严格等于固定授权面
+ * （工具＋资产种类的多重集合一致）。复制源自身携带的授权连接不参与比较
+ * （连接由发起者在复制时重选），但携带注册但域外的工具、同一工具上多出
+ * 资产种类、`instance_scope: "read_only"`，或 `allow.ops` 缺失／畸形的正式
+ * 源都不视为本合同来源——不能被规范化成写授权；一律拒绝，由使用者先修复
+ * 正式 Role 或改用参考模板，不回落为通用复制。
+ */
+function validateLucyConfigCopySource(source: YamlRole, canonical: YamlOpsGrant[]): string | null {
+  const ops = source.allow?.ops;
+  if (!Array.isArray(ops) || ops.length === 0) {
+    return "复制源没有控制面授权（allow.ops），无法按配置运维合同复制";
+  }
+  const seen = new Set<string>();
+  for (const grant of ops) {
+    if (!grant || typeof grant !== "object"
+      || !Array.isArray(grant.tools) || grant.tools.length === 0
+      || !Array.isArray(grant.asset_kinds) || grant.asset_kinds.length === 0
+      || grant.tools.some((tool) => typeof tool !== "string" || !tool)
+      || grant.asset_kinds.some((kind) => typeof kind !== "string" || !kind)) {
+      return "复制源的 allow.ops grant 缺少 tools 或 asset_kinds，请先修复正式 Role";
+    }
+    if (grant.instance_scope !== undefined) {
+      return "复制源的 allow.ops 携带 instance_scope（read_only 实例范围），不属于本复制合同；请先修复正式 Role 或改用参考模板";
+    }
+    const key = canonicalOpsGrantKey(grant);
+    if (seen.has(key)) {
+      return "复制源的 allow.ops 含重复 grant，请先修复正式 Role";
+    }
+    seen.add(key);
+  }
+  const expectedKeys = canonical.map(canonicalOpsGrantKey).sort();
+  const actualKeys = [...seen].sort();
+  if (expectedKeys.length !== actualKeys.length || expectedKeys.some((key, index) => key !== actualKeys[index])) {
+    return "复制源的 allow.ops 与配置运维合同的固定授权面（两项工具及各自资产种类）不一致；携带域外工具或多出资产种类的正式源不能复制为写授权，请先修复正式 Role 或改用参考模板";
+  }
+  return null;
+}
+
+/**
+ * 校验并规范化配置运维复制候选。
+ *
+ * - 固定授权面取参考模板 × 工具登记表（与复制源无关）；复制源本身先过来源
+ *   门禁——畸形或越域的同 ID 正式源不能被规范化成写授权；
+ * - 候选必须保留 `allow.ops`，且 grant 集合（工具＋资产种类）与固定授权面逐条
+ *   一致：省略、替换、新增都不允许——这是把「复制」静默降级为普通授权的唯一口子；
+ * - 不携带数据面授权（`tools` / `connections` / `tableSelectors` / `source_scope`）；
+ * - 每条 grant 的授权连接至少一项，逐项为实例内已配置的精确连接 ID；
+ * - 通过时返回连接去重后的 grant（幂等规范化，预览与提交共用）。
+ */
+export function validateLucyConfigCopyCandidate(
+  candidate: YamlRole,
+  source: YamlRole,
+  presentConnections: ReadonlySet<string>
+): LucyConfigCopyVerdict {
+  const canonical = lucyConfigCanonicalGrants();
+  if (!canonical.ok) {
+    return lucyConfigContractError(500, "CONFIG_ROLE_CONTRACT_UNAVAILABLE", canonical.message);
+  }
+  const sourceError = validateLucyConfigCopySource(source, canonical.grants);
+  if (sourceError) {
+    return lucyConfigContractError(409, "CONFIG_ROLE_SOURCE_CHANGED", sourceError);
+  }
+  const allow = candidate.allow;
+  if (!allow || !Array.isArray(allow.ops) || allow.ops.length === 0) {
+    return lucyConfigContractError(
+      400,
+      "CONFIG_ROLE_OPS_CONTRACT_INVALID",
+      "配置运维复制品必须保留 allow.ops 授权；省略 allow.ops 或静默降级为普通授权不被允许"
+    );
+  }
+  if ((allow.tools?.length ?? 0) > 0 || (allow.connections?.length ?? 0) > 0
+    || (allow.tableSelectors?.length ?? 0) > 0 || allow.source_scope !== undefined) {
+    return lucyConfigContractError(
+      400,
+      "CONFIG_ROLE_OPS_CONTRACT_INVALID",
+      "配置运维复制品只允许 allow.ops，不能混入数据面授权（tools / connections / tableSelectors / source_scope）"
+    );
+  }
+  const expectedKeys = canonical.grants.map(canonicalOpsGrantKey).sort();
+  const actualKeys = allow.ops.map(canonicalOpsGrantKey).sort();
+  if (expectedKeys.length !== actualKeys.length || expectedKeys.some((key, index) => key !== actualKeys[index])) {
+    return lucyConfigContractError(
+      400,
+      "CONFIG_ROLE_OPS_CONTRACT_INVALID",
+      "配置运维复制品的 allow.ops grant 必须与固定授权面完全一致（两项工具及各自资产种类），不允许替换、新增或删减"
+    );
+  }
+  const normalized: YamlOpsGrant[] = [];
+  for (const grant of allow.ops) {
+    if (grant.instance_scope !== undefined) {
+      return lucyConfigContractError(
+        400,
+        "CONFIG_ROLE_OPS_CONTRACT_INVALID",
+        "配置运维复制品的 allow.ops 固定为精确连接授权，不允许 instance_scope"
+      );
+    }
+    const connections = grant.connections ?? [];
+    if (connections.length === 0) {
+      return lucyConfigContractError(
+        400,
+        "CONFIG_ROLE_OPS_CONNECTION_INVALID",
+        "每条 allow.ops grant 至少选择一个授权连接；空连接列表不允许提交"
+      );
+    }
+    for (const connectionId of connections) {
+      if (connectionId === "*") {
+        return lucyConfigContractError(
+          400,
+          "CONFIG_ROLE_OPS_CONNECTION_INVALID",
+          "授权连接必须逐项精确给出实例内连接 ID，不允许通配符 *"
+        );
+      }
+      if (!presentConnections.has(connectionId)) {
+        return lucyConfigContractError(
+          400,
+          "CONFIG_ROLE_OPS_CONNECTION_INVALID",
+          `授权连接 ${connectionId} 不是本实例已配置的连接 ID，请到连接概览核对后重新填写`
+        );
+      }
+    }
+    normalized.push({
+      tools: [...grant.tools],
+      asset_kinds: [...grant.asset_kinds],
+      connections: [...new Set(connections)]
+    });
+  }
+  return { ok: true, ops: normalized };
 }
 
 export function validateRoleShape(role: unknown): { ok: true; value: YamlRole } | { ok: false; reason: string } {
@@ -1967,9 +2177,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
       description: patch.description !== undefined
         ? (typeof patch.description === "string" ? patch.description : existing.description)
         : existing.description,
-      allow: patch.allow !== undefined
-        ? (patch.allow as YamlRole["allow"])
-        : existing.allow
+      allow: mergeStoredOpsForPatch(patch.allow, existing.allow)
     };
     // L25-16 / G13 — 旧角色或改完后的角色带 allow.ops，都必须是 owner。
     // 检查放在合并之后：只看修改前会漏掉「普通角色被 PATCH 进控制面工具」。
@@ -2136,9 +2344,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
         description: patch.description !== undefined
           ? (typeof patch.description === "string" ? patch.description : freshExisting.description)
           : freshExisting.description,
-        allow: patch.allow !== undefined
-          ? (patch.allow as YamlRole["allow"])
-          : freshExisting.allow
+        allow: mergeStoredOpsForPatch(patch.allow, freshExisting.allow)
       };
       const savePhaseStart = performance.now();
       const windowCatalog = await resolveCatalogReuseForRolePatch(freshExisting, freshNext);
@@ -2623,15 +2829,49 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
     if (!source) {
       return reply.status(404).send({ ok: false, error: { code: "ROLE_NOT_FOUND", message: `role '${request.params.roleId}' not found` } });
     }
+    // REQ-0161 §5.3 — 配置运维复制合同：按仓库解出的复制源（正式 lucy_config 或
+    // 同 ID 参考模板）识别。预览与提交都要求所有者身份；运维可以查看列表、详情和
+    // 现有权限范围，但控制面写复制动作不开放（服务端是最终口径）。
+    // 按同 ID 识别而非「源恰好带 ops」：畸形（缺失／越域）的同 ID 正式源也必须走
+    // 本合同并被来源门禁拒绝（409 CONFIG_ROLE_SOURCE_CHANGED），不得回落通用复制。
+    const isConfigCopy = request.params.roleId === LUCY_CONFIG_ROLE_ID;
+    if (isConfigCopy && !(await requireOwnerForOps(request, reply, "仅所有者可复制配置运维角色（控制面授权）"))) return;
     const clonedRole: YamlRole = role === undefined
       ? {
           description: description ?? source.role.description,
           allow: source.role.allow
         }
       : (role as YamlRole);
+    // REQ-0161 §5.3 — 合同结构预检（未规范化载荷）：省略／替换 `allow.ops` 的提交
+    // 必须按本合同拒绝，不能落到通用编译器的 INVALID_ROLE 才拦下。
+    let configCopyConnections: ReadonlySet<string> | undefined;
+    if (isConfigCopy) {
+      try {
+        configCopyConnections = new Set((await readConnections(projectRoot)).map((connection) => connection.id));
+      } catch {
+        return reply.status(503).send({
+          ok: false,
+          error: { code: "CONNECTIONS_UNAVAILABLE", message: "连接候选读取失败，请稍后重试或到连接概览核对配置。" }
+        });
+      }
+      const pre = validateLucyConfigCopyCandidate(clonedRole, source.role, configCopyConnections);
+      if (!pre.ok) {
+        return reply.status(pre.status).send({ ok: false, error: { code: pre.code, message: pre.message } });
+      }
+    }
     const validated = await resolveRoleForWrite(newRoleId, clonedRole, { allowTemplateId: true });
     if (!validated.ok) {
       return reply.status(validated.status).send({ ok: false, error: { code: validated.code, message: validated.message } });
+    }
+    // REQ-0161 §5.3 — 对省略或替换 `allow.ops` 的提交执行同一份固定合同检查：
+    // 两项工具与资产种类必须与复制源一致，授权连接为实例内精确连接 ID；
+    // 规范化后再跑一遍以获得去重后的落盘形状。
+    if (isConfigCopy) {
+      const verdict = validateLucyConfigCopyCandidate(validated.value, source.role, configCopyConnections!);
+      if (!verdict.ok) {
+        return reply.status(verdict.status).send({ ok: false, error: { code: verdict.code, message: verdict.message } });
+      }
+      validated.value = { ...validated.value, allow: { ...validated.value.allow, ops: verdict.ops } };
     }
     if (!dryRun && request.body?.baseObjectVersion && await replayRecordedRolesAgentWrite(request, reply,
       resolveAccessWriteVersionMode(request.body), "role", newRoleId,
@@ -2761,6 +3001,16 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
       if (freshGuard) return reply.status(freshGuard.status).send({ ok: false, error: freshGuard });
       const freshSource = findRole(freshConfig, request.params.roleId);
       if (!freshSource) return reply.status(409).send({ ok: false, error: { code: "OBJECT_TARGET_CHANGED", message: "复制源已删除，请重新选择。" } });
+      // REQ-0161 §5.3 — 提交边界复核：在共享窗口内按最新基线重新判断来源、连接
+      // 与所有者身份；来源授权面或连接自预览以来漂移时拒写，可保留草稿重新预览。
+      if (isConfigCopy) {
+        if (!(await requireOwnerForOps(request, reply))) return;
+        const freshConnections = new Set((await readConnections(projectRoot)).map((connection) => connection.id));
+        const reverdict = validateLucyConfigCopyCandidate(validated.value, freshSource.role, freshConnections);
+        if (!reverdict.ok) {
+          return reply.status(409).send({ ok: false, error: { code: "OBJECT_TARGET_CHANGED", message: reverdict.message } });
+        }
+      }
       if (roleCarriesOpsGrant(validated.value) && !(await requireOwnerForOps(request, reply))) return;
       const freshGate = evaluateAccessGovernanceGate(await buildRoleGateInput({ targetKind: "role", targetId: newRoleId, oldRole: freshSource.role, newRole: validated.value }));
       const protocol = await prepareRolesAgentMutation({ request, reply, kind: "role", objectId: newRoleId, action: "create", dryRun: false,

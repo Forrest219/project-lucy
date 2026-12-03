@@ -231,6 +231,8 @@ export type RoleListDisplayRow = {
   tools: string[];
   connections: string[];
   source_scope?: "catalog_bound";
+  /** REQ-0161 §5.3 — 行携带控制面授权（allow.ops）；复制这类角色仅所有者可用。 */
+  carriesOps: boolean;
   usageCount: number;
   users: Array<{ id: string; name?: string; enabled: boolean; tokenCount: number }>;
   sourceCount: number;
@@ -308,6 +310,7 @@ export async function compileAdminRoleListRows(
       tools: allow?.tools ?? [],
       connections: allow?.connections ?? [],
       ...(allow?.source_scope ? { source_scope: allow.source_scope } : {}),
+      carriesOps: Array.isArray(allow?.ops) && (allow?.ops?.length ?? 0) > 0,
       usageCount: users.length,
       users: users.map((user) => ({
         id: user.id,

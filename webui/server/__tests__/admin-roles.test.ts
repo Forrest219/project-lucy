@@ -1,11 +1,17 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import request from "supertest";
+import { parse as parseYaml } from "yaml";
+import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildServer } from "../index";
 import { LUCY_R1_EXACT_TOOLS, ROLE_TEMPLATES } from "../admin/role-templates";
 import { createEmptyAuditDbStub } from "./helpers/audit-db-stub.js";
+import { hashPassword } from "../auth/password.js";
+import { resetAdminsCache } from "../auth/admins-store.js";
+import { resetSessionSecretCache } from "../auth/session.js";
 
 vi.mock("../admin/audit.js", () => ({
   getAuditDb: vi.fn(() => createEmptyAuditDbStub()),
@@ -1160,6 +1166,741 @@ describe("POST /api/admin/roles/:roleId/copy", () => {
       .expect(404);
     expect(res.body.error.code).toBe("ROLE_NOT_FOUND");
     await app.close();
+  });
+});
+
+// ─── REQ-0161 §5.3 — 配置运维（lucy_config）角色复制合同 ─────────────────────
+
+const LUCY_CONFIG_OFFICIAL_ACCESS_YAML = `roles:
+  lucy_config:
+    description: 配置运维正式 Role
+    permission_model_version: 2
+    allow:
+      ops:
+        - tools:
+            - lucy_ops_connection_tables
+          asset_kinds:
+            - governance
+          connections:
+            - mysql-aliyun
+        - tools:
+            - lucy_ops_source_import
+          asset_kinds:
+            - semantic
+          connections:
+            - mysql-aliyun
+users: []
+defaults:
+  deny_tools:
+    - sql_execution
+    - sql_dialect_notes
+`;
+
+function lucyConfigCopyRole(connections: string[] = ["mysql-aliyun"]): unknown {
+  return {
+    description: "配置运维副本",
+    permission_model_version: 2,
+    allow: {
+      ops: [
+        { tools: ["lucy_ops_connection_tables"], asset_kinds: ["governance"], connections: [...connections] },
+        { tools: ["lucy_ops_source_import"], asset_kinds: ["semantic"], connections: [...connections] }
+      ]
+    }
+  };
+}
+
+async function seedOfficialConfigRole() {
+  await writeFile(path.join(projectRoot, "webui", "config", "access.yaml"), LUCY_CONFIG_OFFICIAL_ACCESS_YAML, "utf8");
+}
+
+/** 真实 demo 种子（examples/docker-demo/project-template）：只读引用，不落盘改动。 */
+const DEMO_ACCESS_YAML_PATH = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../../../examples/docker-demo/project-template/webui/config/access.yaml"
+);
+
+async function readPersistedRoleAllow(roleId: string) {
+  const raw = await readFile(path.join(projectRoot, "webui", "config", "access.yaml"), "utf8");
+  const parsed = parseYaml(raw) as { roles?: Record<string, { description?: string; allow?: Record<string, unknown> }> };
+  return parsed.roles?.[roleId];
+}
+
+/**
+ * 真实 owner/operator 会话：共享发布窗口内会按会话重新核验管理员身份
+ * （access-roles-agent-concurrent-edit.recheckRolesAgentWriteAccess），
+ * 注入式的 actor stub 过不了那道复核，所以这里走完整 login。
+ */
+async function withRequiredAdmins(): Promise<() => Promise<void>> {
+  const previousAuth = process.env.LUCY_WEBUI_AUTH;
+  const previousAdminsPath = process.env.LUCY_ADMINS_CONFIG_PATH;
+  const previousSecret = process.env.LUCY_WEBUI_SESSION_SECRET;
+  await writeFile(
+    path.join(projectRoot, "webui", "config", "admins.yaml"),
+    `version: "1"\nadmins:\n  - id: owner_1\n    display_name: Owner\n    password_hash: "${await hashPassword("owner-pass")}"\n    role: owner\n    enabled: true\n    created_at: "2026-01-01T00:00:00.000Z"\n  - id: op_1\n    display_name: Operator\n    password_hash: "${await hashPassword("operator-pass")}"\n    role: operator\n    enabled: true\n    created_at: "2026-01-01T00:00:00.000Z"\n`,
+    "utf8"
+  );
+  process.env.LUCY_WEBUI_AUTH = "required";
+  process.env.LUCY_ADMINS_CONFIG_PATH = path.join(projectRoot, "webui", "config", "admins.yaml");
+  process.env.LUCY_WEBUI_SESSION_SECRET = "test-session-secret-32bytes-min!!";
+  resetAdminsCache();
+  resetSessionSecretCache();
+  return async () => {
+    if (previousAuth === undefined) delete process.env.LUCY_WEBUI_AUTH;
+    else process.env.LUCY_WEBUI_AUTH = previousAuth;
+    if (previousAdminsPath === undefined) delete process.env.LUCY_ADMINS_CONFIG_PATH;
+    else process.env.LUCY_ADMINS_CONFIG_PATH = previousAdminsPath;
+    if (previousSecret === undefined) delete process.env.LUCY_WEBUI_SESSION_SECRET;
+    else process.env.LUCY_WEBUI_SESSION_SECRET = previousSecret;
+    resetAdminsCache();
+    resetSessionSecretCache();
+  };
+}
+
+async function loginSessionCookie(app: FastifyInstance, adminId: string, password: string): Promise<string> {
+  const res = await app.inject({ method: "POST", url: "/api/auth/login", payload: { adminId, password } });
+  expect(res.statusCode).toBe(200);
+  const setCookie = res.headers["set-cookie"];
+  const raw = Array.isArray(setCookie) ? setCookie[0] : setCookie;
+  expect(raw).toBeTruthy();
+  return String(raw).split(";")[0];
+}
+
+describe("REQ-0161 §5.3 — lucy_config 复制合同（参考模板来源）", () => {
+  it("所有者预览＋提交：固定两项工具、资产种类与精确连接落盘，不携带数据面键", async () => {
+    const app = buildServer();
+    await app.ready();
+    const dry = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_config/copy",
+      payload: { dryRun: true, newRoleId: "config_copy_1", role: lucyConfigCopyRole() }
+    });
+    expect(dry.statusCode).toBe(200);
+    const applied = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_config/copy",
+      payload: { dryRun: false, newRoleId: "config_copy_1", role: lucyConfigCopyRole() }
+    });
+    expect(applied.statusCode).toBe(200);
+    expect(applied.json().data.written).toBe(true);
+    // 响应回显正常 Role 的线上形状（含 allow.ops）
+    expect(applied.json().data.role.role.allow.ops).toHaveLength(2);
+    // 落盘只含确认过的 allow.ops：两条 grant、精确连接，无数据面键。
+    const persisted = await readPersistedRoleAllow("config_copy_1");
+    expect(persisted?.allow).toEqual({
+      ops: [
+        { tools: ["lucy_ops_connection_tables"], asset_kinds: ["governance"], connections: ["mysql-aliyun"] },
+        { tools: ["lucy_ops_source_import"], asset_kinds: ["semantic"], connections: ["mysql-aliyun"] }
+      ]
+    });
+    expect(persisted?.allow !== undefined && "tools" in persisted.allow).toBe(false);
+    expect(persisted?.allow !== undefined && "connections" in persisted.allow).toBe(false);
+    expect(persisted?.allow !== undefined && "tableSelectors" in persisted.allow).toBe(false);
+    // 详情可读（E8）
+    const detail = await app.inject({ method: "GET", url: "/api/admin/roles/config_copy_1" });
+    expect(detail.statusCode).toBe(200);
+    expect(detail.json().data.role.allow.ops).toHaveLength(2);
+    await app.close();
+  });
+
+  it("省略 allow.ops 的提交按同一合同拒绝（不得静默降级为普通授权）", async () => {
+    const app = buildServer();
+    await app.ready();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_config/copy",
+      payload: { dryRun: false, newRoleId: "config_clone", role: { description: "d", allow: {} } }
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error.code).toBe("CONFIG_ROLE_OPS_CONTRACT_INVALID");
+    expect(await readPersistedRoleAllow("config_clone")).toBeUndefined();
+    await app.close();
+  });
+
+  it("替换固定工具或资产种类的 grant 被拒绝", async () => {
+    const app = buildServer();
+    await app.ready();
+    const replaced = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_config/copy",
+      payload: {
+        dryRun: false,
+        newRoleId: "config_clone",
+        role: {
+          allow: {
+            ops: [
+              { tools: ["lucy_ops_concept_scan"], asset_kinds: ["governance"], connections: ["mysql-aliyun"] },
+              { tools: ["lucy_ops_source_import"], asset_kinds: ["semantic"], connections: ["mysql-aliyun"] }
+            ]
+          }
+        }
+      }
+    });
+    expect(replaced.statusCode).toBe(400);
+    expect(replaced.json().error.code).toBe("CONFIG_ROLE_OPS_CONTRACT_INVALID");
+
+    const swappedKinds = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_config/copy",
+      payload: {
+        dryRun: false,
+        newRoleId: "config_clone",
+        role: {
+          allow: {
+            ops: [
+              { tools: ["lucy_ops_connection_tables"], asset_kinds: ["semantic"], connections: ["mysql-aliyun"] },
+              { tools: ["lucy_ops_source_import"], asset_kinds: ["governance"], connections: ["mysql-aliyun"] }
+            ]
+          }
+        }
+      }
+    });
+    expect(swappedKinds.statusCode).toBe(400);
+    expect(swappedKinds.json().error.code).toBe("CONFIG_ROLE_OPS_CONTRACT_INVALID");
+    await app.close();
+  });
+
+  it("新增第三条 grant 或删减固定 grant 被拒绝", async () => {
+    const app = buildServer();
+    await app.ready();
+    const base = lucyConfigCopyRole() as { allow: { ops: Array<Record<string, unknown>> } };
+    const extra = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_config/copy",
+      payload: {
+        dryRun: false,
+        newRoleId: "config_clone",
+        role: { allow: { ops: [...base.allow.ops, { tools: ["lucy_ops_concept_scan"], asset_kinds: ["governance"], connections: ["mysql-aliyun"] }] } }
+      }
+    });
+    expect(extra.statusCode).toBe(400);
+    expect(extra.json().error.code).toBe("CONFIG_ROLE_OPS_CONTRACT_INVALID");
+
+    const missing = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_config/copy",
+      payload: { dryRun: false, newRoleId: "config_clone", role: { allow: { ops: [base.allow.ops[0]] } } }
+    });
+    expect(missing.statusCode).toBe(400);
+    expect(missing.json().error.code).toBe("CONFIG_ROLE_OPS_CONTRACT_INVALID");
+    await app.close();
+  });
+
+  it("混入数据面授权（tools/connections/tableSelectors）被拒绝", async () => {
+    const app = buildServer();
+    await app.ready();
+    const withTools = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_config/copy",
+      payload: {
+        dryRun: false,
+        newRoleId: "config_clone",
+        role: { allow: { ...(lucyConfigCopyRole() as { allow: Record<string, unknown> }).allow, tools: ["wiki_read"] } }
+      }
+    });
+    expect(withTools.statusCode).toBe(400);
+    expect(withTools.json().error.code).toBe("CONFIG_ROLE_OPS_CONTRACT_INVALID");
+
+    const withConnections = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_config/copy",
+      payload: {
+        dryRun: false,
+        newRoleId: "config_clone",
+        role: { allow: { ...(lucyConfigCopyRole() as { allow: Record<string, unknown> }).allow, connections: ["mysql-aliyun"] } }
+      }
+    });
+    expect(withConnections.statusCode).toBe(400);
+    expect(withConnections.json().error.code).toBe("CONFIG_ROLE_OPS_CONTRACT_INVALID");
+    await app.close();
+  });
+
+  it("空、通配、未知、空白授权连接均不能提交（AC7）", async () => {
+    const app = buildServer();
+    await app.ready();
+    const empty = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_config/copy",
+      payload: { dryRun: false, newRoleId: "config_clone", role: lucyConfigCopyRole([]) }
+    });
+    expect(empty.statusCode).toBe(400);
+    expect(empty.json().error.code).toBe("CONFIG_ROLE_OPS_CONNECTION_INVALID");
+
+    const wildcard = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_config/copy",
+      payload: { dryRun: false, newRoleId: "config_clone", role: lucyConfigCopyRole(["*"]) }
+    });
+    expect(wildcard.statusCode).toBe(400);
+    expect(wildcard.json().error.code).toBe("CONFIG_ROLE_OPS_CONNECTION_INVALID");
+
+    const unknown = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_config/copy",
+      payload: { dryRun: false, newRoleId: "config_clone", role: lucyConfigCopyRole(["no-such-connection"]) }
+    });
+    expect(unknown.statusCode).toBe(400);
+    expect(unknown.json().error.code).toBe("CONFIG_ROLE_OPS_CONNECTION_INVALID");
+    expect(String(unknown.json().error.message)).toContain("no-such-connection");
+
+    const blankOnly = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_config/copy",
+      payload: { dryRun: false, newRoleId: "config_clone", role: lucyConfigCopyRole([""]) }
+    });
+    expect(blankOnly.statusCode).toBe(400);
+    expect(blankOnly.json().error.code).toBe("CONFIG_ROLE_OPS_CONNECTION_INVALID");
+    expect(await readPersistedRoleAllow("config_clone")).toBeUndefined();
+    await app.close();
+  });
+
+  it("候选到提交之间连接被移除（漂移）→ 提交拒绝，无业务写入", async () => {
+    const app = buildServer();
+    await app.ready();
+    const dry = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_config/copy",
+      payload: { dryRun: true, newRoleId: "config_clone", role: lucyConfigCopyRole() }
+    });
+    expect(dry.statusCode).toBe(200);
+    // 漂移：移除 mysql-aliyun 连接配置
+    await writeFile(
+      path.join(projectRoot, "ktx.yaml"),
+      `connections:
+  poc-mysql-aliyun:
+    driver: mysql
+    enabled_tables:
+      - data_agent_poc.poc_metric_catalog
+  lucy-ops:
+    driver: sqlite
+    readonly: true
+    enabled_tables:
+      - ops_calls
+`,
+      "utf8"
+    );
+    const applied = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_config/copy",
+      payload: { dryRun: false, newRoleId: "config_clone", role: lucyConfigCopyRole() }
+    });
+    expect(applied.statusCode).toBe(400);
+    expect(applied.json().error.code).toBe("CONFIG_ROLE_OPS_CONNECTION_INVALID");
+    expect(await readPersistedRoleAllow("config_clone")).toBeUndefined();
+    await app.close();
+  });
+
+  it("候选到提交之间复制源授权面变化（漂移）→ 提交按同合同拒绝", async () => {
+    await seedOfficialConfigRole();
+    const app = buildServer();
+    await app.ready();
+    const dry = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_config/copy",
+      payload: { dryRun: true, newRoleId: "config_clone", role: lucyConfigCopyRole() }
+    });
+    expect(dry.statusCode).toBe(200);
+    // 漂移:来源 lucy_config 的固定工具集合被改掉
+    await writeFile(
+      path.join(projectRoot, "webui", "config", "access.yaml"),
+      LUCY_CONFIG_OFFICIAL_ACCESS_YAML.replace("lucy_ops_source_import", "lucy_ops_concept_scan"),
+      "utf8"
+    );
+    const applied = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_config/copy",
+      payload: { dryRun: false, newRoleId: "config_clone", role: lucyConfigCopyRole() }
+    });
+    // 替换为非连接域工具——复制源本身已不满足配置运维合同
+    expect(applied.statusCode).toBe(409);
+    expect(applied.json().error.code).toBe("CONFIG_ROLE_SOURCE_CHANGED");
+    expect(await readPersistedRoleAllow("config_clone")).toBeUndefined();
+    await app.close();
+  });
+});
+
+describe("REQ-0161 §5.3 — lucy_config 复制合同（正式 Role 来源与权限）", () => {
+  it("正式 lucy_config 行来源可正常复制（同 ID 覆盖参考模板）", async () => {
+    await seedOfficialConfigRole();
+    const app = buildServer();
+    await app.ready();
+    const applied = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_config/copy",
+      payload: { dryRun: false, newRoleId: "config_copy_ops", role: lucyConfigCopyRole(["poc-mysql-aliyun"]) }
+    });
+    expect(applied.statusCode).toBe(200);
+    const persisted = await readPersistedRoleAllow("config_copy_ops");
+    expect(persisted?.allow).toEqual({
+      ops: [
+        { tools: ["lucy_ops_connection_tables"], asset_kinds: ["governance"], connections: ["poc-mysql-aliyun"] },
+        { tools: ["lucy_ops_source_import"], asset_kinds: ["semantic"], connections: ["poc-mysql-aliyun"] }
+      ]
+    });
+    await app.close();
+  });
+
+  it("运维可查看列表与详情，但预览与提交均拒绝（403 OWNER_REQUIRED）", async () => {
+    await seedOfficialConfigRole();
+    const restore = await withRequiredAdmins();
+    try {
+      const app = buildServer();
+      await app.ready();
+      const opCookie = await loginSessionCookie(app, "op_1", "operator-pass");
+      const list = await app.inject({ method: "GET", url: "/api/admin/roles", headers: { cookie: opCookie } });
+      expect(list.statusCode).toBe(200);
+      const detail = await app.inject({ method: "GET", url: "/api/admin/roles/lucy_config", headers: { cookie: opCookie } });
+      expect(detail.statusCode).toBe(200);
+
+      const dry = await app.inject({
+        method: "POST",
+        url: "/api/admin/roles/lucy_config/copy",
+        headers: { cookie: opCookie },
+        payload: { dryRun: true, newRoleId: "config_clone", role: lucyConfigCopyRole() }
+      });
+      expect(dry.statusCode).toBe(403);
+      expect(dry.json().error.code).toBe("OWNER_REQUIRED");
+      const applied = await app.inject({
+        method: "POST",
+        url: "/api/admin/roles/lucy_config/copy",
+        headers: { cookie: opCookie },
+        payload: { dryRun: false, newRoleId: "config_clone", role: lucyConfigCopyRole() }
+      });
+      expect(applied.statusCode).toBe(403);
+      expect(applied.json().error.code).toBe("OWNER_REQUIRED");
+      expect(await readPersistedRoleAllow("config_clone")).toBeUndefined();
+
+      const ownerCookie = await loginSessionCookie(app, "owner_1", "owner-pass");
+      const ok = await app.inject({
+        method: "POST",
+        url: "/api/admin/roles/lucy_config/copy",
+        headers: { cookie: ownerCookie },
+        payload: { dryRun: false, newRoleId: "config_clone", role: lucyConfigCopyRole() }
+      });
+      expect(ok.statusCode).toBe(200);
+      expect(ok.json().data.written).toBe(true);
+      await app.close();
+    } finally {
+      await restore();
+    }
+  });
+
+  it("默认克隆（无 role 载荷）缺少授权连接也按合同拒绝", async () => {
+    const app = buildServer();
+    await app.ready();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_config/copy",
+      payload: { dryRun: false, newRoleId: "config_clone" }
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error.code).toBe("CONFIG_ROLE_OPS_CONNECTION_INVALID");
+    await app.close();
+  });
+
+  it("通用复制不受影响：携带 allow.ops 的普通来源走既有路径", async () => {
+    await seedOfficialConfigRole();
+    const app = buildServer();
+    await app.ready();
+    const first = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_config/copy",
+      payload: { dryRun: false, newRoleId: "config_copy_1", role: lucyConfigCopyRole() }
+    });
+    expect(first.statusCode).toBe(200);
+    // 从复制产物再复制（非 lucy_config 同 ID 源）——既有通用路径
+    const second = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/config_copy_1/copy",
+      payload: { dryRun: false, newRoleId: "config_copy_2" }
+    });
+    expect(second.statusCode).toBe(200);
+    const persisted = await readPersistedRoleAllow("config_copy_2");
+    expect((persisted?.allow as { ops?: unknown[] } | undefined)?.ops).toHaveLength(2);
+    await app.close();
+  });
+});
+
+describe("REQ-0161 §5.3 — 复制源门禁（同 ID 正式源越域／畸形不落成写授权）", () => {
+  it("正向：真实 demo 种子中的正式 lucy_config 通过合同并可复制", async () => {
+    // 种子形状直接读自 examples/docker-demo/project-template（只读引用）。
+    const demoRaw = await readFile(DEMO_ACCESS_YAML_PATH, "utf8");
+    const demo = parseYaml(demoRaw) as { roles?: Record<string, unknown> };
+    const seeded = demo.roles?.lucy_config;
+    expect(seeded).toBeTruthy();
+    await writeFile(
+      path.join(projectRoot, "webui", "config", "access.yaml"),
+      `roles:\n  lucy_config: ${JSON.stringify(seeded)}\nusers: []\ndefaults:\n  deny_tools:\n    - sql_execution\n    - sql_dialect_notes\n`,
+      "utf8"
+    );
+    // 夹具补种子授权连接 demo-mysql（空启用表，不触碰其余目录）。
+    const ktx = await readFile(path.join(projectRoot, "ktx.yaml"), "utf8");
+    await writeFile(path.join(projectRoot, "ktx.yaml"), `${ktx}  demo-mysql:\n    driver: mysql\n    enabled_tables: []\n`, "utf8");
+    await mkdir(path.join(projectRoot, "semantic-layer", "demo-mysql", "_schema"), { recursive: true });
+    await writeFile(path.join(projectRoot, "semantic-layer", "demo-mysql", "_schema", "demo.yaml"), "tables: {}\n", "utf8");
+
+    const app = buildServer();
+    await app.ready();
+    const dry = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_config/copy",
+      payload: { dryRun: true, newRoleId: "config_seed_copy", role: lucyConfigCopyRole(["demo-mysql"]) }
+    });
+    expect(dry.statusCode).toBe(200);
+    const applied = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_config/copy",
+      payload: { dryRun: false, newRoleId: "config_seed_copy", role: lucyConfigCopyRole(["demo-mysql"]) }
+    });
+    expect(applied.statusCode).toBe(200);
+    const persisted = await readPersistedRoleAllow("config_seed_copy");
+    expect(persisted?.allow).toEqual({
+      ops: [
+        { tools: ["lucy_ops_connection_tables"], asset_kinds: ["governance"], connections: ["demo-mysql"] },
+        { tools: ["lucy_ops_source_import"], asset_kinds: ["semantic"], connections: ["demo-mysql"] }
+      ]
+    });
+    await app.close();
+  });
+
+  it("正式源携带注册但域外的工具：候选完全固定也拒绝（不规范化成写授权）", async () => {
+    await seedOfficialConfigRole();
+    // 漂移：source_import 换成注册但不属本合同工具域的 concept_scan。
+    await writeFile(
+      path.join(projectRoot, "webui", "config", "access.yaml"),
+      LUCY_CONFIG_OFFICIAL_ACCESS_YAML.replaceAll("lucy_ops_source_import", "lucy_ops_concept_scan"),
+      "utf8"
+    );
+    const app = buildServer();
+    await app.ready();
+    for (const dryRun of [true, false]) {
+      const res = await app.inject({
+        method: "POST",
+        url: "/api/admin/roles/lucy_config/copy",
+        // 候选本身完全固定——也不能救回畸形源
+        payload: { dryRun, newRoleId: "config_clone", role: lucyConfigCopyRole() }
+      });
+      expect(res.statusCode).toBe(409);
+      expect(res.json().error.code).toBe("CONFIG_ROLE_SOURCE_CHANGED");
+    }
+    expect(await readPersistedRoleAllow("config_clone")).toBeUndefined();
+    await app.close();
+  });
+
+  it("正式源在固定工具上多出资产种类：预览与提交均拒绝", async () => {
+    await writeFile(
+      path.join(projectRoot, "webui", "config", "access.yaml"),
+      `roles:
+  lucy_config:
+    description: 多出资产种类的正式 Role
+    permission_model_version: 2
+    allow:
+      ops:
+        - tools:
+            - lucy_ops_connection_tables
+          asset_kinds:
+            - governance
+            - semantic
+          connections:
+            - mysql-aliyun
+        - tools:
+            - lucy_ops_source_import
+          asset_kinds:
+            - semantic
+          connections:
+            - mysql-aliyun
+users: []
+defaults:
+  deny_tools:
+    - sql_execution
+    - sql_dialect_notes
+`,
+      "utf8"
+    );
+    const app = buildServer();
+    await app.ready();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_config/copy",
+      payload: { dryRun: false, newRoleId: "config_clone", role: lucyConfigCopyRole() }
+    });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error.code).toBe("CONFIG_ROLE_SOURCE_CHANGED");
+    expect(await readPersistedRoleAllow("config_clone")).toBeUndefined();
+    await app.close();
+  });
+
+  it("正式源携带 read_only instance_scope：不属于精确连接授权合同，拒绝复制", async () => {
+    await writeFile(
+      path.join(projectRoot, "webui", "config", "access.yaml"),
+      LUCY_CONFIG_OFFICIAL_ACCESS_YAML.replaceAll(
+        "connections:\n            - mysql-aliyun",
+        "connections:\n            - mysql-aliyun\n          instance_scope: read_only"
+      ),
+      "utf8"
+    );
+    const app = buildServer();
+    await app.ready();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_config/copy",
+      payload: { dryRun: false, newRoleId: "config_clone", role: lucyConfigCopyRole() }
+    });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error.code).toBe("CONFIG_ROLE_SOURCE_CHANGED");
+    expect(await readPersistedRoleAllow("config_clone")).toBeUndefined();
+    await app.close();
+  });
+
+  it("正式源缺失 allow.ops：不回落通用复制，合法普通载荷同样拒绝且源可正常查看", async () => {
+    await writeFile(
+      path.join(projectRoot, "webui", "config", "access.yaml"),
+      `roles:
+  lucy_config:
+    description: 被破坏的正式 Role
+    permission_model_version: 2
+    allow:
+      connections:
+        - mysql-aliyun
+      tableSelectors:
+        - connection: mysql-aliyun
+          schema: dataforai
+          names:
+            - superstore_orders
+      tools:
+        - lucy_query
+users: []
+defaults:
+  deny_tools:
+    - sql_execution
+    - sql_dialect_notes
+`,
+      "utf8"
+    );
+    const app = buildServer();
+    await app.ready();
+    const detail = await app.inject({ method: "GET", url: "/api/admin/roles/lucy_config" });
+    expect(detail.statusCode).toBe(200);
+    // 即便载荷是完全合法的普通角色，也不允许把同 ID 复制降级为通用复制
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_config/copy",
+      payload: {
+        dryRun: false,
+        newRoleId: "config_clone",
+        role: {
+          description: "普通角色",
+          allow: {
+            connections: ["mysql-aliyun"],
+            tableSelectors: [{ connection: "mysql-aliyun", schema: "dataforai", names: ["superstore_orders"], row_access: "all" }],
+            tools: ["lucy_query"]
+          }
+        }
+      }
+    });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error.code).toBe("CONFIG_ROLE_SOURCE_CHANGED");
+    expect(await readPersistedRoleAllow("config_clone")).toBeUndefined();
+    await app.close();
+  });
+
+  it("候选携带 instance_scope 拒绝（候选侧 read_only 同样不成写授权）", async () => {
+    const app = buildServer();
+    await app.ready();
+    const role = lucyConfigCopyRole() as { allow: { ops: Array<Record<string, unknown>> } };
+    role.allow.ops = role.allow.ops.map((grant) => ({ ...grant, instance_scope: "read_only" }));
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_config/copy",
+      payload: { dryRun: false, newRoleId: "config_clone", role }
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error.code).toBe("CONFIG_ROLE_OPS_CONTRACT_INVALID");
+    await app.close();
+  });
+});
+
+describe("REQ-0161 §5.3 — 普通编辑保留已存 allow.ops", () => {
+  it("仅改说明的 PATCH 保留 lucy_config 的 allow.ops", async () => {
+    await seedOfficialConfigRole();
+    const app = buildServer();
+    await app.ready();
+    const res = await app.inject({
+      method: "PATCH",
+      url: "/api/admin/roles/lucy_config",
+      payload: { dryRun: false, patch: { description: "更新的配置运维说明" } }
+    });
+    expect(res.statusCode).toBe(200);
+    const persisted = await readPersistedRoleAllow("lucy_config");
+    expect(persisted?.description).toBe("更新的配置运维说明");
+    expect(persisted?.allow?.ops).toHaveLength(2);
+    await app.close();
+  });
+
+  it("表单化 allow（不带 ops 键）的 PATCH 保留已存 grant", async () => {
+    await seedOfficialConfigRole();
+    const app = buildServer();
+    await app.ready();
+    const res = await app.inject({
+      method: "PATCH",
+      url: "/api/admin/roles/lucy_config",
+      payload: { dryRun: false, patch: { allow: { tools: ["wiki_read"] } } }
+    });
+    expect(res.statusCode).toBe(200);
+    const persisted = await readPersistedRoleAllow("lucy_config");
+    expect(persisted?.allow?.tools).toEqual(["wiki_read"]);
+    expect(persisted?.allow?.ops).toHaveLength(2);
+    await app.close();
+  });
+
+  it("显式编辑 ops 键的既有 API 行为保留（不被保留逻辑覆盖）", async () => {
+    await seedOfficialConfigRole();
+    const app = buildServer();
+    await app.ready();
+    const res = await app.inject({
+      method: "PATCH",
+      url: "/api/admin/roles/lucy_config",
+      payload: {
+        dryRun: false,
+        patch: {
+          allow: {
+            ops: [
+              { tools: ["lucy_ops_connection_tables"], asset_kinds: ["governance"], connections: ["poc-mysql-aliyun"] },
+              { tools: ["lucy_ops_source_import"], asset_kinds: ["semantic"], connections: ["poc-mysql-aliyun"] }
+            ]
+          }
+        }
+      }
+    });
+    expect(res.statusCode).toBe(200);
+    const persisted = await readPersistedRoleAllow("lucy_config");
+    expect(persisted?.allow?.ops).toEqual([
+      { tools: ["lucy_ops_connection_tables"], asset_kinds: ["governance"], connections: ["poc-mysql-aliyun"] },
+      { tools: ["lucy_ops_source_import"], asset_kinds: ["semantic"], connections: ["poc-mysql-aliyun"] }
+    ]);
+    await app.close();
+  });
+
+  it("运维对携带控制面授权 Role 的 PATCH 仍 403（保留逻辑未放开权限）", async () => {
+    await seedOfficialConfigRole();
+    const restore = await withRequiredAdmins();
+    try {
+      const app = buildServer();
+      await app.ready();
+      const opCookie = await loginSessionCookie(app, "op_1", "operator-pass");
+      const res = await app.inject({
+        method: "PATCH",
+        url: "/api/admin/roles/lucy_config",
+        headers: { cookie: opCookie },
+        payload: { dryRun: false, patch: { description: "运维改说明" } }
+      });
+      expect(res.statusCode).toBe(403);
+      expect(res.json().error.code).toBe("OWNER_REQUIRED");
+      const persisted = await readPersistedRoleAllow("lucy_config");
+      expect(persisted?.description).toBe("配置运维正式 Role");
+      await app.close();
+    } finally {
+      await restore();
+    }
   });
 });
 
