@@ -3135,6 +3135,8 @@ export async function previewRolePermissionsForAdmin(
      * access.yaml; legacy callers leave it unset and keep the file-based read.
      */
     config?: AccessConfig;
+    /** Reuse only the existing role compilation facts from this write window. */
+    roleCompileMemo?: RoleCompileMemo;
   } = {}
 ): Promise<RoleResolutionResult> {
   const config = options.config ?? await getAccessConfig({ fresh: true });
@@ -3160,7 +3162,8 @@ export async function previewRolePermissionsForAdmin(
     candidateOperationId,
     verifyPreparedDependencies: true,
     ...(options.sourceMap ? { sourceMap: options.sourceMap } : {}),
-    enabledTables
+    enabledTables,
+    ...(options.roleCompileMemo ? { roleCompileMemo: options.roleCompileMemo } : {})
   });
 }
 
@@ -3445,7 +3448,12 @@ export async function compileRoleForAdmin(
  * a new matching source or enabled membership changes this closure, whereas an
  * unrelated source outside an explicit selector does not invalidate a preview.
  */
-export async function roleCompileInputClosureForAdmin(roleId: string, context: AdminPermissionContext): Promise<unknown> {
+export async function roleCompileInputClosureForAdmin(
+  roleId: string,
+  context: AdminPermissionContext,
+  /** REQ-0172 W2b — optional request/window-scoped role-compile memo (see compileRoleForAdmin). */
+  roleCompileMemo?: RoleCompileMemo
+): Promise<unknown> {
   const role = context.config.roles?.[roleId];
   const model = normalizePermissionModelVersion(role);
   const expansion = expandTemplateSelectorsForCompile(
@@ -3472,7 +3480,7 @@ export async function roleCompileInputClosureForAdmin(roleId: string, context: A
     classification: context.toolClassificationVersion,
     sourceCompileError: context.sourceMap.compileError ?? null,
     connections, entries,
-    compiled: await compileRoleForAdmin(roleId, context)
+    compiled: await compileRoleForAdmin(roleId, context, { roleCompileMemo })
   };
 }
 

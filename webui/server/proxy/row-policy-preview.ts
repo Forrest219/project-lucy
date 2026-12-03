@@ -515,7 +515,11 @@ function previewCatalogSourceKey(identity: RowPolicyTableIdentity): string {
  * recompute therefore re-reads the same round of CURRENT evidence within its
  * own window.
  */
+type PreviewSourceContext = Partial<Pick<AdminPermissionContext, "sourceMap" | "enabledTables">>;
+
 export interface RowPolicyPreviewWindow {
+  /** Phase-owned current source map and enabled table set, when pre-read inside the save window. */
+  readonly sourceContext?: PreviewSourceContext;
   /** The request-scoped role-compile memo shared by the candidate compile and every Agent resolution of this phase. */
   readonly roleCompileMemo: RoleCompileMemo;
   /**
@@ -530,11 +534,12 @@ export interface RowPolicyPreviewWindow {
 }
 
 /** Create one fresh request-scoped preview window. */
-export function createRowPolicyPreviewWindow(): RowPolicyPreviewWindow {
+export function createRowPolicyPreviewWindow(sourceContext?: PreviewSourceContext): RowPolicyPreviewWindow {
   const capabilityByConnection = new Map<string, Promise<ResolvedCatalogAdapterCapabilities>>();
   const catalogBySource = new Map<string, Promise<RowPolicyCatalogResult>>();
   const counts = { capabilityReads: 0, fieldCatalogReads: 0 };
   const window: RowPolicyPreviewWindow = {
+    sourceContext,
     roleCompileMemo: createPreviewRoleCompileMemo(),
     counts,
     capabilityFor(connectionId) {
@@ -651,6 +656,15 @@ export async function buildRowPolicyPreviewSession(params: {
   baseConfig: AccessConfig;
   /** The access.yaml version of `baseConfig` (the CAS baseline). */
   baseAccessVersion: string;
+  /**
+   * REQ-0172 W2b — optional caller-owned phase window. When supplied, the
+   * session SHARES it instead of creating its own: capability / field-catalog
+   * reads and role compilations reuse the caller's window, the returned
+   * session's `window` IS this object, and the caller keeps observing its
+   * counters. When omitted, one fresh request-scoped window is created and
+   * dropped with the session (the standalone-preview behavior — W2a).
+   */
+  window?: RowPolicyPreviewWindow;
 }): Promise<RowPolicyPreviewSession> {
   const { roleId, role, removeRole, baseConfig, baseAccessVersion } = params;
   const candidate: AccessConfig = removeRole
@@ -670,7 +684,8 @@ export async function buildRowPolicyPreviewSession(params: {
         }
       : baseConfig;
 
-  const context = await buildAdminPermissionContext(baseConfig);
+  const window = params.window ?? createRowPolicyPreviewWindow();
+  const context = await buildAdminPermissionContext(baseConfig, window.sourceContext);
   const basePolicyVersion = computePolicyVersion(
     context.accessConfigDigest,
     context.sourceMapVersion,
@@ -682,8 +697,9 @@ export async function buildRowPolicyPreviewSession(params: {
   // compile-inputs reads below and every later per-table read of this session
   // share the SAME capability / field catalog snapshot (matching provenance),
   // and role compilations are memoized per compile-input digest.
-  const window = createRowPolicyPreviewWindow();
-
+  // REQ-0172 W2b — a locked write phase hands its OWN window in, so the strict
+  // recompute reuses the window's reads and role-compile memo instead of
+  // opening a second phase window.
   const compiledRoles = await compileCandidateRoles(candidate, context, window.roleCompileMemo);
   const impact = computeCompleteImpact(baseConfig, candidate, [roleId], context, compiledRoles);
 
@@ -1235,6 +1251,16 @@ export async function verifyRowPolicyPreviewConfirmation(params: {
   baseConfig: AccessConfig;
   /** The FRESH access.yaml version, read inside the publish window. */
   baseAccessVersion: string;
+  /**
+   * REQ-0172 W2b — the locked write phase's OWN window. When supplied, the
+   * strict recompute (session build + final preview) shares the window's
+   * capability / field-catalog reads and role-compile memo with the other
+   * checks of the same phase (role resolve, governance gate, RACS digest).
+   * The comparison order, rejection reasons and the strict-recompute
+   * semantics are unchanged; omitting it keeps the historical per-call
+   * standalone window.
+   */
+  window?: RowPolicyPreviewWindow;
 }): Promise<RowPolicyConfirmationVerification> {
   const { roleId, role, removeRole, confirmation, baseConfig, baseAccessVersion } = params;
 
@@ -1277,7 +1303,8 @@ export async function verifyRowPolicyPreviewConfirmation(params: {
     role: removeRole ? undefined : role,
     removeRole,
     baseConfig,
-    baseAccessVersion
+    baseAccessVersion,
+    ...(params.window ? { window: params.window } : {})
   });
 
   // 3) Re-run the SAME final preview over the complete impact surface.

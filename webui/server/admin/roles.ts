@@ -27,8 +27,10 @@ import {
   normalizePermissionModelVersion,
   previewRolePermissionsForAdmin,
   absoluteDenyOrUnclassifiedReason,
+  buildAdminPermissionContext,
   resolveRoleIds,
   type EffectivePermissions,
+  type RoleCompileMemo,
   type SourceMapState
 } from "../proxy/acl.js";
 import { recordCausalDiagnostic } from "../runtime/causal-diagnostics.js";
@@ -39,6 +41,7 @@ import { isControlPlaneTool, isOpsAssetKind, getOpsToolSpec } from "../ops/contr
 import { requireOwnerForOps } from "../auth/guard.js";
 import {
   admitRowPolicyPreviewProof,
+  createRowPolicyPreviewWindow,
   roleObjectVersionForProof,
   verifyRowPolicyPreviewConfirmation
 } from "../proxy/row-policy-preview.js";
@@ -227,9 +230,14 @@ export function isToolOnlyRoleChange(before: YamlRole | undefined, after: YamlRo
 
 async function resolveCatalogReuseForRolePatch(
   before: YamlRole | undefined,
-  after: YamlRole | undefined
+  after: YamlRole | undefined,
+  strictBaseConfig?: YamlAccessConfig
 ): Promise<{ reuse: RoleCatalogReuse; toolOnly: boolean; reusedCommittedCatalog: boolean }> {
   const toolOnly = isToolOnlyRoleChange(before, after);
+  if (strictBaseConfig) {
+    const { sourceMap, enabledTables } = await buildAdminPermissionContext(strictBaseConfig as never);
+    return { reuse: { sourceMap, enabledTables }, toolOnly, reusedCommittedCatalog: false };
+  }
   const committed = toolOnly && !hasPendingDisplayWrite(["C"]) ? getVerifiedCommittedSourceMap() : null;
   const [sourceMap, enabledTables] = await Promise.all([
     committed ? Promise.resolve(committed) : loadSourceMapSnapshot({ fresh: true }),
@@ -245,7 +253,8 @@ async function resolveCatalogReuseForRolePatch(
 async function resolveRoleSources(
   roleId: string,
   role?: YamlRole,
-  reuse?: RoleCatalogReuse
+  reuse?: RoleCatalogReuse,
+  roleCompileMemo?: RoleCompileMemo
 ): Promise<{
   sources: string[];
   snapshotHash: string | null;
@@ -256,7 +265,8 @@ async function resolveRoleSources(
   const resolved = await previewRolePermissionsForAdmin(roleId, {
     ...(role ? { role } : {}),
     ...(reuse?.sourceMap ? { sourceMap: reuse.sourceMap } : {}),
-    ...(reuse?.enabledTables ? { enabledTables: reuse.enabledTables } : {})
+    ...(reuse?.enabledTables ? { enabledTables: reuse.enabledTables } : {}),
+    ...(roleCompileMemo ? { roleCompileMemo } : {})
   });
   if (!resolved.ok) return { sources: [], snapshotHash: null, tools: [], denyTools: [], sensitiveTablePrefixes: [] };
   return {
@@ -280,6 +290,8 @@ interface BuildRoleGateInputArgs {
   oldSnapshotHash?: string | null;
   newSnapshotHash?: string | null;
   reuse?: RoleCatalogReuse;
+  /** REQ-0172 W2b — the locked PATCH phase window's role-compile memo. */
+  roleCompileMemo?: RoleCompileMemo;
 }
 
 async function buildRoleGateInput(args: BuildRoleGateInputArgs) {
@@ -292,12 +304,12 @@ async function buildRoleGateInput(args: BuildRoleGateInputArgs) {
   let oldPrefixes: string[] | undefined;
   let newPrefixes: string[] | undefined;
   if (oldSources === undefined && args.oldRole) {
-    const before = await resolveRoleSources(args.targetId, args.oldRole, args.reuse);
+    const before = await resolveRoleSources(args.targetId, args.oldRole, args.reuse, args.roleCompileMemo);
     oldSources = before.sources;
     oldHash = before.snapshotHash;
   }
   if (newSources === undefined) {
-    const after = await resolveRoleSources(args.targetId, args.newRole, args.reuse);
+    const after = await resolveRoleSources(args.targetId, args.newRole, args.reuse, args.roleCompileMemo);
     newSources = after.sources;
     newHash = after.snapshotHash;
   }
@@ -1314,7 +1326,7 @@ async function accessRecoveryRejection(
 async function resolveRoleForWrite(
   roleId: string,
   role: YamlRole,
-  options: { allowTemplateId?: boolean; reuse?: RoleCatalogReuse } = {}
+  options: { allowTemplateId?: boolean; reuse?: RoleCatalogReuse; roleCompileMemo?: RoleCompileMemo } = {}
 ): Promise<
   { ok: true; value: YamlRole; migration: RoleMigration; rowPolicyDiagnostics?: RowPolicySaveDiagnostics }
   | { ok: false; code: string; message: string; status: number; detail?: Record<string, unknown> }
@@ -1354,7 +1366,8 @@ async function resolveRoleForWrite(
   const resolved = await previewRolePermissionsForAdmin(roleId, {
     role: migrated.value,
     ...(options.reuse?.sourceMap ? { sourceMap: options.reuse.sourceMap } : {}),
-    ...(options.reuse?.enabledTables ? { enabledTables: options.reuse.enabledTables } : {})
+    ...(options.reuse?.enabledTables ? { enabledTables: options.reuse.enabledTables } : {}),
+    ...(options.roleCompileMemo ? { roleCompileMemo: options.roleCompileMemo } : {})
   });
   if (!resolved.ok) {
     // A Role that references a template which cannot be resolved gets the
@@ -2545,8 +2558,22 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
         allow: mergeStoredOpsForPatch(patch.allow, freshExisting.allow)
       };
       const savePhaseStart = performance.now();
-      const windowCatalog = await resolveCatalogReuseForRolePatch(freshExisting, freshNext);
-      const freshValidated = await resolveRoleForWrite(request.params.roleId, freshNext, { allowTemplateId: true, reuse: windowCatalog.reuse });
+      const freshRowPolicyConfirmationRequired = roleCarriesRowPolicy(freshExisting) || roleCarriesRowPolicy(freshNext);
+      // REQ-0172 W2b（Spec §2 锁内工作复用）— create the ONE phase window of
+      // this locked PATCH AFTER the fresh actor / recovery / baseline reads
+      // and BEFORE any audit / gate / RACS work: one shared catalog /
+      // provenance / capability read window plus one role-compile memo,
+      // consumed by resolveRoleForWrite, verifyRowPolicyPreviewConfirmation,
+      // buildRoleGateInput and the RACS compile-inputs digest below. Compile
+      // identities are exact per candidate / base configuration, so identical
+      // inputs compile at most once while a drifted candidate compiles
+      // separately. The UNLOCKED preflight phase above keeps its own
+      // independent state; nothing is carried across the window boundary.
+      const windowCatalog = await resolveCatalogReuseForRolePatch(
+        freshExisting, freshNext, freshRowPolicyConfirmationRequired ? freshConfig : undefined
+      );
+      const phaseWindow = createRowPolicyPreviewWindow(windowCatalog.reuse);
+      const freshValidated = await resolveRoleForWrite(request.params.roleId, freshNext, { allowTemplateId: true, reuse: windowCatalog.reuse, roleCompileMemo: phaseWindow.roleCompileMemo });
       if (!freshValidated.ok) {
         return reply.status(freshValidated.status).send({
           ok: false,
@@ -2593,13 +2620,14 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
         }
         if (admission.kind === "claimed") settleRowPolicyProof = admission.claim.settle;
       }
-      if (rowPolicyConfirmationRequired) {
+      if (freshRowPolicyConfirmationRequired) {
         const verification = await verifyRowPolicyPreviewConfirmation({
           roleId: request.params.roleId,
           role: freshValidated.value,
           confirmation: request.body?.rowPolicyConfirmation,
           baseConfig: freshConfig as never,
-          baseAccessVersion: fresh.version
+          baseAccessVersion: fresh.version,
+          window: phaseWindow
         });
         if (!verification.ok) {
           // Verification failed BEFORE the durable intent: proven not-committed.
@@ -2617,7 +2645,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
 
       const freshConfigWithRole = mergeConfigWithRole(freshConfig, request.params.roleId, freshValidated.value);
       const freshGate = evaluateAccessGovernanceGate(await buildRoleGateInput({
-        targetKind: "role", targetId: request.params.roleId, oldRole: freshExisting, newRole: freshValidated.value, reuse: windowCatalog.reuse
+        targetKind: "role", targetId: request.params.roleId, oldRole: freshExisting, newRole: freshValidated.value, reuse: windowCatalog.reuse, roleCompileMemo: phaseWindow.roleCompileMemo
       }));
       const verifyDoneAt = performance.now();
       if (freshGate.decision === "block" || (freshGate.decision === "override_required" && !evaluateGovernanceOverride(request.body?.override, freshGate).ok)) {
@@ -2663,7 +2691,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
             baseObjectVersion: versionMode.baseObjectVersion,
             config: freshConfigWithRole,
             patch: request.body?.patch ?? {},
-            compileInputsDigest: await readRolesAgentCompileInputsDigest("role", request.params.roleId, freshConfigWithRole, { role: freshExisting }, windowCatalog.reuse),
+            compileInputsDigest: await readRolesAgentCompileInputsDigest("role", request.params.roleId, freshConfigWithRole, { role: freshExisting }, { ...windowCatalog.reuse, roleCompileMemo: phaseWindow.roleCompileMemo }),
             actor: trustedActorFromRequest(request),
             gate: freshGate
           });
@@ -2831,6 +2859,9 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
         evidence: {
           toolOnly: windowCatalog.toolOnly,
           reusedCommittedCatalog: windowCatalog.reusedCommittedCatalog,
+          windowRoleCompiles: phaseWindow.roleCompileMemo.compileCount(),
+          windowCapabilityReads: phaseWindow.counts.capabilityReads,
+          windowFieldCatalogReads: phaseWindow.counts.fieldCatalogReads,
           policyRuntimeAck: writeResult.policyRuntimeAck
         }
       });

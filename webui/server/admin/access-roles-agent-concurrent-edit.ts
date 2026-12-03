@@ -26,7 +26,7 @@ import {
 import { getAuditDb } from "./audit.js";
 import { computeCandidateConfigDigest } from "./access-object-version.js";
 import { trustedActorFromRequest, type TrustedActor } from "../security/request-actor.js";
-import { buildAdminPermissionContext, roleCompileInputClosureForAdmin, resolveRoleIds, type SourceMapState } from "../proxy/acl.js";
+import { buildAdminPermissionContext, roleCompileInputClosureForAdmin, resolveRoleIds, type RoleCompileMemo, type SourceMapState } from "../proxy/acl.js";
 import { parseAccessConfigText } from "../proxy/identity.js";
 import { stringifySafe } from "../yaml-safe";
 import { requireWebuiAuthHook } from "../auth/guard.js";
@@ -207,7 +207,7 @@ export function governanceFactsFromGate(gate: AccessGovernanceGateDecision): Gov
 export async function readRolesAgentCompileInputsDigest(
   kind: "role" | "agent", objectId: string, config: YamlAccessConfig,
   before?: { role?: YamlRole; user?: YamlUser },
-  reuse?: { sourceMap?: SourceMapState; enabledTables?: Map<string, Set<string>> }
+  reuse?: { sourceMap?: SourceMapState; enabledTables?: Map<string, Set<string>>; roleCompileMemo?: RoleCompileMemo }
 ): Promise<string> {
   const context = await buildAdminPermissionContext(parseAccessConfigText(stringifySafe(config)), reuse);
   const subject = config.users.find((user) => user.id === objectId);
@@ -217,11 +217,12 @@ export async function readRolesAgentCompileInputsDigest(
     ...(resolved?.ok ? resolved.roleIds : []), ...(previousRoles?.ok ? previousRoles.roleIds : [])
   ])];
   const roles = await Promise.all([...ids].sort().map(async (id) => ({
-    id, inputs: await roleCompileInputClosureForAdmin(id, context)
+    id, inputs: await roleCompileInputClosureForAdmin(id, context, reuse?.roleCompileMemo)
   })));
   const previousRole = kind === "role" && before?.role
     ? await roleCompileInputClosureForAdmin(objectId, { ...context,
-        config: parseAccessConfigText(stringifySafe({ ...config, roles: { ...config.roles, [objectId]: before.role } })) })
+        config: parseAccessConfigText(stringifySafe({ ...config, roles: { ...config.roles, [objectId]: before.role } })) },
+        reuse?.roleCompileMemo)
     : undefined;
   return sha256Hex(stableJson({ roles, previousRole,
     // Legacy inline grants cannot prove a narrower compiler closure.
