@@ -24,6 +24,7 @@ import { getOpsToolSpec, type OpsToolSpec } from "./control-plane.js";
 import {
   runOpsCommit,
   runOpsPreview,
+  type OpsAuthorityRecheckDecision,
   type OpsGroupAuthorityRecheck,
   type OpsToolAdapter
 } from "./ops-batch.js";
@@ -302,6 +303,33 @@ export interface OpsToolAuthority {
   authenticateToken(tokenHash: string): Promise<string | null>;
   /** 快照内解析调用者当前已提交的角色 grant；绝不读取运行时 YAML。 */
   resolveActor(userId: string): Promise<OpsAuthorityActorContextResult>;
+  /**
+   * 写组权威终判（可选；REQ-0171 T08 生产权威审查）：在写前早拒与适配器持锁
+   * 后的后锁终判两处被调用。**实现方必须重载当前已选中的权威**（最新现读），
+   * 复核 ① 最新已提交＋已激活证明在场、② 原始 tokenHash → 同一 Agent、
+   * ③ 精确工具授权（逐对象完整匹配）。
+   *
+   * 合同：
+   * - fail closed：读不到当前权威／活跃证明不可用 → 可重试不可用拒绝
+   *   （{@link OPS_AUTHORITY_UNAVAILABLE}，retryable: true）；吊销／改判／
+   *   授权漂移 → 不可重试拒绝；判定只携带稳定原因码＋可重试位（不得含内部
+   *   路径、摘要或异常细节——resource output 保持不变）；
+   * - 只读、不取任何锁（该端口同时服务适配器已持锁位置的后锁回调）；
+   * - **不得**以启动期快照／绑定初始快照充当当前权威证明；
+   * - 预览与读路径**不使用**本方法——它们由 `resolveActor` 的调用初始快照
+   *   合同服务（「初始快照 auth/role 即预览的当前」）。
+   */
+  confirmWrite?(input: OpsWriteConfirmationInput): Promise<OpsAuthorityRecheckDecision>;
+}
+
+/** {@link OpsToolAuthority.confirmWrite} 的输入：全部来自本次调用绑定。 */
+export interface OpsWriteConfirmationInput {
+  /** 原始调用者（与原始 tokenHash 同源，通道已验证一致）。 */
+  actor: string;
+  /** 本次提交的工具（逐对象完整匹配的判定对象）。 */
+  tool: OpsToolSpec;
+  /** 本组本次 attempt 认领成员的授权判定目标。 */
+  targets: ReadonlyArray<{ id: string; connectionId: string }>;
 }
 
 /** `createSnapshotOpsAuthority` 的输入：一份已通过冷读证明验证的快照原文。 */
@@ -452,6 +480,11 @@ export function createRefreshingOpsAuthority(reader: {
  * 逐组权威复核的规范实现（REQ-0171 T08）：以权威当前解析结果逐对象完整匹配
  * 本组目标。只读、不取任何锁——可安全用于适配器已持锁位置的后锁回调。
  * 判定为窄结果：稳定原因码 + 可重试位，不携带内部异常、路径或摘要。
+ *
+ * 权威提供 {@link OpsToolAuthority.confirmWrite}（生产权威缝）时，写前早拒与
+ * 后锁终判**都委托给它**——由它在回调现场重载当前已选中权威，闭合等锁窗口
+ * （冻结快照对象不得充当当前权威）。旧权威（无 `confirmWrite`）保持原行为：
+ * 以 `resolveActor` 现解析＋逐对象完整匹配。
  */
 export function createOpsAuthorityGroupRecheck(
   authority: OpsToolAuthority,
@@ -460,6 +493,9 @@ export function createOpsAuthorityGroupRecheck(
 ): OpsGroupAuthorityRecheck {
   return async (input) => {
     try {
+      if (authority.confirmWrite) {
+        return await authority.confirmWrite({ actor, tool, targets: input.targets });
+      }
       const fresh = await authority.resolveActor(actor);
       if (!fresh.ok) {
         return {

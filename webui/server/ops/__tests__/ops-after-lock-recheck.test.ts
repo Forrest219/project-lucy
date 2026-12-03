@@ -26,6 +26,7 @@ import {
   requireAuthorityContractAdapter,
   runOpsCommit,
   runOpsPreview,
+  type OpsAuthorityRecheckDecision,
   type OpsGroupContext,
   type OpsPlanBuildContext,
   type OpsPlanDraft,
@@ -613,6 +614,144 @@ describe("C4.9 权威执行契约守门（显式权威在场，先于任何认�
       }
     });
     await expect(readFile(path.join(projectRoot, EFFECT), "utf8")).resolves.toBe("written");
+  });
+});
+
+describe("confirmWrite 终判端口（REQ-0171 T08 生产权威审查）", () => {
+  /**
+   * 携带 `confirmWrite` 终判端口的权威（生产缝的派发权威形体）：复核工厂把
+   * 写前早拒与后锁终判都委托给它，回调现场由它重载当前权威——不再消费
+   * `resolveActor` 的冻结解析。
+   */
+  function confirmingAuthority(
+    decisions: OpsAuthorityRecheckDecision[],
+    calls: Array<{ actor: string; tool: string; targets: ReadonlyArray<{ id: string; connectionId: string }> }>
+  ): OpsToolAuthority {
+    const base = createSnapshotOpsAuthority({ raw: GRANTING_SNAPSHOT, revokedTokenHashes: [] });
+    return {
+      authenticateToken: (hash) => base.authenticateToken(hash),
+      resolveActor: (userId) => base.resolveActor(userId),
+      async confirmWrite(input) {
+        calls.push({ actor: input.actor, tool: input.tool.name, targets: input.targets });
+        return decisions[Math.min(calls.length - 1, decisions.length - 1)]!;
+      }
+    };
+  }
+
+  it("写前早拒与后锁终判都委托 confirmWrite：等锁期间翻转为拒绝 → 后锁拦截，组不写、不回滚", async () => {
+    const adapter = new LockAwareAdapter();
+    adapter.primeAttempt();
+    const calls: Array<{ actor: string; tool: string; targets: ReadonlyArray<{ id: string; connectionId: string }> }> = [];
+    // 第一次（写前早拒）放行；第二次（后锁终判，等锁窗口后）拒绝。
+    const authority = confirmingAuthority(
+      [{ ok: true }, { ok: false, code: "ops_grant_unmatched", retryable: false }],
+      calls
+    );
+    const { planId, digest } = await preview(adapter);
+
+    const commitPromise = commit(adapter, "confirm-write-delegation", planId, digest, authority);
+    await adapter.waitUntilQueued(); // 写前早拒已用第 1 个判定（ok）
+    adapter.releaseLock(); // 持锁 → 后锁终判用第 2 个判定（deny）
+    const envelope = await commitPromise;
+
+    expect(envelope).toMatchObject({
+      ok: true,
+      data: {
+        operation_state: "failed",
+        per_target: [
+          { id: "t-1", kind: "failed", code: "ops_grant_unmatched", stage: "authority_after_lock" }
+        ]
+      }
+    });
+    await expect(access(path.join(projectRoot, EFFECT))).rejects.toThrow();
+    expect(adapter.rolledBack).toEqual([]); // 组未写 → 不走回滚
+    // 两次回调的输入与组语义一致（actor / tool / 逐对象判定目标）。
+    expect(calls).toHaveLength(2);
+    for (const call of calls) {
+      expect(call).toEqual({ actor: ACTOR, tool: TOOL, targets: [{ id: "t-1", connectionId: "conn_a" }] });
+    }
+  });
+
+  it("confirmWrite 的不可用判定原样透传（可重试码）；确认放行则成交", async () => {
+    const adapter = new LockAwareAdapter();
+    adapter.primeAttempt();
+    const calls: Array<{ actor: string; tool: string; targets: ReadonlyArray<{ id: string; connectionId: string }> }> = [];
+    const authority = confirmingAuthority(
+      [{ ok: true }, { ok: false, code: "ACCESS_CONTROL_WRITER_UNAVAILABLE", retryable: true }],
+      calls
+    );
+    const { planId, digest } = await preview(adapter);
+
+    const commitPromise = commit(adapter, "confirm-write-unavailable", planId, digest, authority);
+    await adapter.waitUntilQueued();
+    adapter.releaseLock();
+    const envelope = await commitPromise;
+    expect(envelope).toMatchObject({
+      ok: true,
+      data: {
+        operation_state: "failed",
+        per_target: [
+          {
+            id: "t-1",
+            kind: "failed",
+            code: "ACCESS_CONTROL_WRITER_UNAVAILABLE",
+            stage: "authority_after_lock",
+            attempt: 1
+          }
+        ]
+      }
+    });
+    await expect(access(path.join(projectRoot, EFFECT))).rejects.toThrow();
+
+    // 终判确认放行后同键重试：新 attempt 成交。
+    const granting = confirmingAuthority([{ ok: true }], calls);
+    adapter.primeAttempt();
+    const retryPromise = commit(adapter, "confirm-write-unavailable", planId, digest, granting);
+    await adapter.waitUntilQueued();
+    adapter.releaseLock();
+    expect(await retryPromise).toMatchObject({
+      ok: true,
+      data: {
+        operation_state: "succeeded",
+        per_target: [{ id: "t-1", kind: "succeeded", attempt: 2 }]
+      }
+    });
+    await expect(readFile(path.join(projectRoot, EFFECT), "utf8")).resolves.toBe("written");
+  });
+
+  it("confirmWrite 自身异常 → 复核工厂 fail closed（可重试不可用），绝不放行", async () => {
+    const adapter = new LockAwareAdapter();
+    adapter.primeAttempt();
+    const base = createSnapshotOpsAuthority({ raw: GRANTING_SNAPSHOT, revokedTokenHashes: [] });
+    const throwing: OpsToolAuthority = {
+      authenticateToken: (hash) => base.authenticateToken(hash),
+      resolveActor: (userId) => base.resolveActor(userId),
+      async confirmWrite() {
+        throw new Error("authority seam broken");
+      }
+    };
+    const { planId, digest } = await preview(adapter);
+
+    const envelope = await commit(adapter, "confirm-write-throws", planId, digest, throwing);
+    expect(envelope).toMatchObject({
+      ok: true,
+      data: {
+        operation_state: "failed",
+        per_target: [
+          {
+            id: "t-1",
+            kind: "failed",
+            code: "ACCESS_CONTROL_WRITER_UNAVAILABLE",
+            stage: "authority_recheck"
+          }
+        ]
+      }
+    });
+    expect(adapter.executedGroups).toEqual([]);
+    await expect(access(path.join(projectRoot, EFFECT))).rejects.toThrow();
+    const serialized = JSON.stringify(envelope);
+    expect(serialized).not.toContain("authority seam broken");
+    expect(serialized).not.toContain(projectRoot);
   });
 });
 
