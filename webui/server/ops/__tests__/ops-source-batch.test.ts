@@ -17,6 +17,10 @@
  *
  * `validateSource` 会 shell out 到 `ktx` CLI——本文件把它替换成可控的桩，
  * 以便精确注入「某个目标校验失败」。
+ *
+ * REQ-0171 T08 / C6.2 另覆盖：适配器在锁内首个不可逆效果之前兑现一次
+ * `recheckAuthorityAfterLock`——预检通过后撤权 ⇒ 后锁终判拒绝，零文件、零版本、
+ * 零副作用；权威保持 ⇒ 既有合法提交照常落盘。
  */
 
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -25,12 +29,13 @@ import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { validateSource } from "../../ktx";
 import { getOpsToolSpec } from "../control-plane";
-import { runOpsCommit, runOpsPreview } from "../ops-batch";
-import type { OpsPlanTarget } from "../ops-batch";
+import { OPS_AUTHORITY_EXECUTION_CONTRACT, runOpsCommit, runOpsPreview } from "../ops-batch";
+import type { OpsGroupAuthorityRecheck, OpsPlanTarget } from "../ops-batch";
 import { getOpsDatabase } from "../ops-idempotency";
 import type { OpsGrant } from "../ops-grants";
 import { OPS_SOURCE_NOT_FOUND, OPS_SOURCE_WRITE_SET_CONFLICT, OpsSourceImportAdapter } from "../ops-source-batch";
 import type { OpsSourceBatchStatsSink } from "../ops-source-batch";
+import { isInsidePublishCoordinator } from "../../publish-coordinator";
 import {
   createTableYamlVersionSnapshotDeferred,
   TABLE_YAML_VERSION_RETENTION_LIMIT
@@ -1203,6 +1208,174 @@ describe("SC-07 终稿修订：歧义元组缓存与危险段拒绝", () => {
   });
 });
 
+// ─── REQ-0171 T08 — 后锁权威终判（C6.2） ───────────────────────────────────
+
+describe("REQ-0171 T08 后锁权威终判（C6.2）", () => {
+  it("适配器声明权威执行契约（opt-in 标记）", () => {
+    const adapter = new OpsSourceImportAdapter();
+    expect((adapter as unknown as Record<symbol, unknown>)[OPS_AUTHORITY_EXECUTION_CONTRACT]).toBe(true);
+  });
+
+  it("预检通过后撤权：后锁终判拒绝 ⇒ 零文件、零版本、零副作用，原因码与阶段精确", async () => {
+    const adapter = new OpsSourceImportAdapter();
+    const manifestAbs = path.join(projectRoot, "semantic-layer", "conn_b", "_schema", "s1.yaml");
+    const manifestBefore = await readFile(manifestAbs, "utf8");
+    const { planId, digest } = await preview(adapter, [
+      { connectionId: "conn_b", schema: "s1", table: "orders", yaml: overlayImport(["t08_revoked"]) }
+    ]);
+
+    // 活动策略（测试替身）：回调每次都从「当前」策略取证，不做启动期快照；
+    // 预检（C6.1b）放行后撤权，后锁终判（C6.2）必须拒绝同连接的本组认领目标。
+    const activePolicy = new Set(["conn_b"]);
+    const invocations: Array<{
+      tool: string;
+      groupId: string;
+      connectionIds: string[];
+      insidePublishWindow: boolean;
+    }> = [];
+    const recheckGroupAuthority: OpsGroupAuthorityRecheck = async (input) => {
+      invocations.push({
+        tool: input.tool.name,
+        groupId: input.group.id,
+        connectionIds: input.targets.map((target) => target.connectionId),
+        insidePublishWindow: isInsidePublishCoordinator()
+      });
+      const stillAuthorized = input.targets.every((target) => activePolicy.has(target.connectionId));
+      if (!stillAuthorized) {
+        return { ok: false, code: "ops_test_authority_revoked", retryable: false };
+      }
+      // 预检与后锁终判之间撤权：TOCTOU 窗口只能由持锁终判闭合。
+      if (invocations.length === 1) activePolicy.delete("conn_b");
+      return { ok: true };
+    };
+
+    const envelope = await runOpsCommit({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      idempotencyKey: "idem-source-t08-revoked",
+      planId,
+      confirmDigest: digest,
+      requestTargetIds: ["conn_b:s1:orders"],
+      grants: GRANTS,
+      tool: getOpsToolSpec(TOOL),
+      recheckGroupAuthority
+    });
+    expect(envelope.ok).toBe(true);
+    if (!envelope.ok) return;
+    const data = envelope.data as {
+      per_target: Array<{ id: string; kind: string; code: string | null; stage: string | null }>;
+      succeeded: number;
+      failed: number;
+      operation_state: string;
+    };
+    expect(data.succeeded).toBe(0);
+    expect(data.failed).toBe(1);
+    expect(data.operation_state).toBe("failed");
+    const [receipt] = data.per_target;
+    // 类型化拒绝精确透传：稳定原因码 + authority_after_lock 阶段（组未写）。
+    expect(receipt.kind).toBe("failed");
+    expect(receipt.code).toBe("ops_test_authority_revoked");
+    expect(receipt.stage).toBe("authority_after_lock");
+
+    // 同一组恰好两级判定：预检在锁外、终判在真实发布窗口内（锁在判定期间仍持有），
+    // 逐对象携带本组认领目标的连接标识予以复核。
+    expect(invocations).toHaveLength(2);
+    expect(invocations[0]).toMatchObject({
+      tool: TOOL,
+      connectionIds: ["conn_b"],
+      insidePublishWindow: false
+    });
+    expect(invocations[1]).toMatchObject({
+      tool: TOOL,
+      connectionIds: ["conn_b"],
+      insidePublishWindow: true
+    });
+    expect(invocations[0]?.groupId).toBe(invocations[1]?.groupId);
+
+    // 零文件写入：Manifest 原样保留（未被漂移保护之外的逻辑触碰），Overlay 从未创建。
+    expect(await readFile(manifestAbs, "utf8")).toBe(manifestBefore);
+    await expect(
+      readFile(path.join(projectRoot, "semantic-layer", "conn_b", "orders.yaml"), "utf8")
+    ).rejects.toMatchObject({ code: "ENOENT" });
+    // 零版本快照：历史索引没有本组任何条目。
+    expect(await listSnapshotFiles("conn_b", "s1", "orders")).toEqual([]);
+    // 零副作用残留：同键重试不被当成已成交重放，而是按新 attempt 重新判定。
+    const retry = await runOpsCommit({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      idempotencyKey: "idem-source-t08-revoked",
+      planId,
+      confirmDigest: digest,
+      requestTargetIds: ["conn_b:s1:orders"],
+      grants: GRANTS,
+      tool: getOpsToolSpec(TOOL),
+      recheckGroupAuthority
+    });
+    expect(retry.ok).toBe(true);
+    if (!retry.ok) return;
+    const retryData = retry.data as { replayed?: boolean; failed: number };
+    expect(retryData.replayed ?? false).toBe(false);
+    expect(retryData.failed).toBe(1);
+    expect(await readFile(manifestAbs, "utf8")).toBe(manifestBefore);
+  });
+
+  it("权威保持：既有合法提交照常落盘（含版本快照），终判发生在发布窗口内", async () => {
+    const adapter = new OpsSourceImportAdapter();
+    const manifestAbs = path.join(projectRoot, "semantic-layer", "conn_b", "_schema", "s1.yaml");
+
+    const { planId, digest } = await preview(adapter, [
+      { connectionId: "conn_b", schema: "s1", table: "orders", yaml: schemaImport("orders", "t08_legal") }
+    ]);
+
+    const windowFlags: boolean[] = [];
+    // 始终放行的合法权威：提交语义与旧路径完全一致。
+    const recheckGroupAuthority: OpsGroupAuthorityRecheck = async () => {
+      windowFlags.push(isInsidePublishCoordinator());
+      return { ok: true };
+    };
+
+    const envelope = await runOpsCommit({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      idempotencyKey: "idem-source-t08-legal",
+      planId,
+      confirmDigest: digest,
+      requestTargetIds: ["conn_b:s1:orders"],
+      grants: GRANTS,
+      tool: getOpsToolSpec(TOOL),
+      recheckGroupAuthority
+    });
+    expect(envelope.ok).toBe(true);
+    if (!envelope.ok) return;
+    const data = envelope.data as {
+      per_target: Array<{ id: string; kind: string }>;
+      succeeded: number;
+      failed: number;
+    };
+    expect(data.succeeded).toBe(1);
+    expect(data.failed).toBe(0);
+    expect(data.per_target[0]?.kind).toBe("succeeded");
+
+    // 恰好两级判定：预检在锁外、后锁终判在发布窗口内——契约未被绕过。
+    expect(windowFlags).toEqual([false, true]);
+
+    // 合法提交照常落盘：Manifest 写入新列，版本快照按旧语义创建。
+    expect(await readFile(manifestAbs, "utf8")).toContain("t08_legal");
+    expect(await listSnapshotFiles("conn_b", "s1", "orders")).toHaveLength(1);
+  });
+});
+
+/**
+ * 列出某表的历史快照文件（相对路径）。
+ *
+ * 快照目录名是 `sha256(conn/schema/table)` 的前 16 位——与实现同源。
+ */
 /**
  * 列出某表的历史快照文件（相对路径）。
  *

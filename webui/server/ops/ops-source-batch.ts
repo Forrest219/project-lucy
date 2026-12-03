@@ -22,6 +22,15 @@
  *   解析与修改分离：共享基线文档只读，写入一律作用于克隆副本。
  * - 组冲突检测**复用计划循环已算好的导入增量**（不再二次规划），
  *   按「目标 id → 增量」「文件 → 提议目标」两级索引定位到实际成员，整组阻断。
+ *
+ * REQ-0171 T08 / C6.2 — **后锁权威终判**：
+ *
+ * - 本适配器声明 {@link OPS_AUTHORITY_EXECUTION_CONTRACT}（显式权威在场时的
+ *   opt-in 执行契约）；编排层据此放行携带权威的提交进入执行。
+ * - 终判点位于锁内全部预检读取（基线复算、增量解析、冲突复算、前像留存与内容根
+ *   解析）完成之后、首个不可逆效果（`safeWriteAtomic`）之前；拒绝时抛
+ *   `OpsAuthorityRecheckDeniedError`，编排层按「组未写」收尾（零效果、不走回滚）。
+ * - `ctx.recheckAuthorityAfterLock` 不存在（旧路径未携带权威）时保持既有行为不变。
  */
 
 import { createHash } from "node:crypto";
@@ -53,6 +62,7 @@ import { validateSource } from "../ktx.js";
 import { detectOpsSourceWriteConflicts, formOpsSourceGroups } from "./ops-manifest-groups.js";
 import { withOpsWriteLocks } from "./ops-locks.js";
 import { Outcome } from "./ops-outcome.js";
+import { OPS_AUTHORITY_EXECUTION_CONTRACT, OpsAuthorityRecheckDeniedError } from "./ops-batch.js";
 import type {
   OpsGroupContext,
   OpsGroupVerifyResult,
@@ -432,6 +442,13 @@ const GROUP_STATES = new Map<string, SourceGroupState>();
 export class OpsSourceImportAdapter implements OpsToolAdapter {
   readonly toolName = OPS_SOURCE_IMPORT;
 
+  /**
+   * REQ-0171 T08：显式权威在场时的执行契约声明——本适配器在已取得工作锁／
+   * 发布窗口之后、首个不可逆效果之前调用一次 `recheckAuthorityAfterLock`
+   * （C6.2 终判），拒绝时于任何效果之前抛出类型化拒绝。
+   */
+  readonly [OPS_AUTHORITY_EXECUTION_CONTRACT] = true as const;
+
   private readonly statsSink: OpsSourceBatchStatsSink | undefined;
 
   /**
@@ -753,6 +770,19 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
         }
 
         const paths = await resolveContentPaths(ctx.projectRoot);
+
+        // ── REQ-0171 T08 / C6.2 后锁权威终判 ────────────────────────────────
+        // 位置合同：工作锁与发布窗口已持有（`withOpsWriteLocks` 回调内），锁内
+        // 全部预检读取（基线复算／增量解析／冲突复算／前像留存／内容根解析）至此
+        // 全部完成——最近公共点之后到首个不可逆效果之间不再有任何异步读取与权威
+        // 判定交错，锁在判定期间持续持有。回调只读当前权威、不再取锁，无嵌套。
+        // 旧路径（提交未携带权威）hook 不存在 → 跳过本判定，既有行为不变。
+        const authorityDecision = await ctx.recheckAuthorityAfterLock?.();
+        if (authorityDecision && !authorityDecision.ok) {
+          // 首个不可逆效果之前抛出：编排层按「组未写」收尾（记 failed、不走回滚）。
+          throw new OpsAuthorityRecheckDeniedError(authorityDecision);
+        }
+
         for (const [filePath, list] of manifestFiles) {
           // 共享基线的可写克隆：基线文档全程只读，各表增量依次应用一次。
           const writeDoc = await phase.manifestWriteDraft(filePath);
