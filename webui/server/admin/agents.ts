@@ -42,6 +42,7 @@ import {
   runInAccessPublishWindow,
   serializeBaseObjectVersion,
   writeAccessConfigFileWithAuditClosure,
+  type AccessConfigAuditIntent,
   type AccessConfigWriteResult,
   type YamlRole
 } from "./access-config.js";
@@ -96,7 +97,7 @@ import {
 import { invalidateAccessConfigCache } from "../proxy/identity.js";
 import { narrowAuthorization, narrowingScopeForWrite } from "../proxy/authorization-barrier.js";
 import { actorIdFromRequest, requireOwnerForOps } from "../auth/guard.js";
-import { auditActorFields, trustedActorFromRequest } from "../security/request-actor.js";
+import { auditActorFields, trustedActorFromRequest, type TrustedActor } from "../security/request-actor.js";
 import {
   enforceFirstGrantRevocationInvariant,
   roleSetHasWaveAWriteBinding,
@@ -1524,14 +1525,25 @@ function agentListSnapshotVersion(permissionSection: Pick<AgentPermissionSection
  * One committed revision for the whole response: during an eligible note-only
  * write the access text comes from the committed view, never from the live file.
  */
-async function readRosterAccess(projectRoot: string, committed?: CommittedDisplayView<RosterCommittedInputs>) {
-  if (!committed) return readAccessYaml(projectRoot);
+type AgentAuthorityReader = (projectRoot: string) => Promise<{ config: YamlAccessConfig; raw: string; version: string }>;
+
+async function readRosterAccess(
+  projectRoot: string,
+  committed?: CommittedDisplayView<RosterCommittedInputs>,
+  readAuthority: AgentAuthorityReader = readAccessYaml
+) {
+  if (!committed) return readAuthority(projectRoot);
   const { raw, version } = committed.companion;
   return { config: committedRosterConfig(committed.companion), raw, version };
 }
 
-async function buildAgentRoster(projectRoot: string, budget?: DisplayRequestBudget, committed?: CommittedDisplayView<RosterCommittedInputs>) {
-  const { config, raw, version } = await timeAsync("access", () => readRosterAccess(projectRoot, committed));
+async function buildAgentRoster(
+  projectRoot: string,
+  budget?: DisplayRequestBudget,
+  committed?: CommittedDisplayView<RosterCommittedInputs>,
+  readAuthority: AgentAuthorityReader = readAccessYaml
+) {
+  const { config, raw, version } = await timeAsync("access", () => readRosterAccess(projectRoot, committed, readAuthority));
   const userIds = config.users.map((user) => user.id);
   const permissionSection = await timeAsync("permissions", () => agentPermissionSection(projectRoot, config.users, raw, version, budget, committed));
   const timelineMap = await timeAsync("permissions", () => getAgentConfigTimelineMap(userIds));
@@ -1560,8 +1572,13 @@ async function buildAgentRoster(projectRoot: string, budget?: DisplayRequestBudg
   };
 }
 
-async function buildAgentRosterSummary(projectRoot: string, budget?: DisplayRequestBudget, committed?: CommittedDisplayView<RosterCommittedInputs>) {
-  const { config, raw, version } = await timeAsync("access", () => readRosterAccess(projectRoot, committed));
+async function buildAgentRosterSummary(
+  projectRoot: string,
+  budget?: DisplayRequestBudget,
+  committed?: CommittedDisplayView<RosterCommittedInputs>,
+  readAuthority: AgentAuthorityReader = readAccessYaml
+) {
+  const { config, raw, version } = await timeAsync("access", () => readRosterAccess(projectRoot, committed, readAuthority));
   const section = await timeAsync("permissions", () => agentPermissionSummarySection(projectRoot, config.users, raw, version, budget, committed));
   const timelines = await getAgentConfigTimelineMap(config.users.map((u) => u.id));
   const now = Date.now();
@@ -1683,8 +1700,222 @@ async function readAgentStatisticsDisplay(
   };
 }
 
-export function registerAgentRoutes(app: FastifyInstance) {
+/**
+ * REQ-0171 T09 / REQ-0161 §5.2 — optional Agent WAL route port.
+ *
+ * When a port is attached, the canonical Agent snapshot for POST / PATCH /
+ * DELETE validation and for GET list / detail readback is the VERIFIED WAL
+ * head, never `access.yaml`. The port is narrow on purpose: one snapshot read
+ * plus one persistence of an already-validated Agent candidate. All existing
+ * validation (shape, role-set, owner / lifecycle rechecks inside the shared
+ * publish window, governance gate, RACS preview binding, first-grant joint
+ * invariant) keeps running against the WAL snapshot; the port is only consumed
+ * AFTER those checks — it never sees an unvalidated request.
+ *
+ * Contract:
+ * - NO silent fallback: when the port cannot verify the authority the route
+ *   refuses (503 ACCESS_AUTHORITY_UNAVAILABLE) instead of reading the file;
+ *   a persistence that cannot apply the exact expected snapshot is refused,
+ *   never partially written and never rerouted to the file writer.
+ * - NO legacy file/audit side effects in WAL mode: the route does not call the
+ *   `access.yaml` writer or its audit closure at all, and does not write
+ *   `revoked_tokens` through the legacy audit store. The port receives the
+ *   SAME audit intent the legacy writer would persist (including the RACS
+ *   idempotency key) and owns the durable intent → commit → durable terminal
+ *   sequence itself.
+ * - operationId replay / dedupe stays with the existing claim machinery
+ *   (`replayRecordedRolesAgentWrite` / `evaluateRolesAgentRacsIdempotencyClaim`),
+ *   which runs unchanged BEFORE the port is touched, so a replay never reaches
+ *   the port a second time.
+ *
+ * The production port is assembled by the route-registration integrator and
+ * backed by the WAL sole writer (`WalAccessWriteService`); this module never
+ * opens WAL handles itself. Row-level change types live in
+ * `access-store/wal-joint-rows.ts` (`WalAgentChange` / `WalTokenChange`).
+ */
+
+/** One verified Agent authority snapshot: what every in-scope route read is bound to. */
+export interface WalAgentSnapshot {
+  readonly config: YamlAccessConfig;
+  readonly raw: string;
+  /** Snapshot version token — the ONLY version the route binds to reads and CAS in WAL mode. */
+  readonly version: string;
+}
+
+/** A Token revocation that must commit atomically WITH the Agent change (hash only, never plaintext). */
+export interface WalAgentTokenRevocation {
+  readonly tokenHash: string;
+  readonly revokedAt: string;
+  readonly reason: string;
+}
+
+/** Everything the port needs to persist ONE already-validated Agent mutation. */
+export interface WalAgentPersistInput {
+  readonly projectRoot: string;
+  /**
+   * The exact snapshot the whole route validation read and re-checked. The port
+   * must reject when the current WAL head no longer matches it (same `version`
+   * AND same `raw`); this is the CAS token of the shared publish window.
+   */
+  readonly expectedSnapshot: WalAgentSnapshot;
+  /** Server-trusted actor resolved from the request, never client-supplied fields. */
+  readonly actor: TrustedActor;
+  /** The existing access-config audit intent the legacy file writer would persist. */
+  readonly audit: AccessConfigAuditIntent;
+  /**
+   * The final validated Agent candidate (`null` = the Agent is deleted; the
+   * deletion target is `audit.targetId`). The port's resulting document MUST be
+   * byte-faithful to what the route validated and diffed:
+   * `mergeConfigWithAgent(expectedSnapshot.config, agent)` (replace-by-id
+   * preserving position, append when absent) for upserts, and
+   * `users.filter((u) => u.id !== audit.targetId)` for deletes.
+   */
+  readonly agent: YamlUser | null;
+  /** Known Token revocations joined to this change (Agent delete); empty otherwise. */
+  readonly revokeTokens: readonly WalAgentTokenRevocation[];
+}
+
+export type WalAgentPersistResult =
+  | {
+      readonly status: "committed";
+      /** The verified WAL head AFTER the commit; it also binds the response version. */
+      readonly snapshot: WalAgentSnapshot;
+      readonly policyVersion: string;
+      readonly policyRuntimeAck: boolean;
+      readonly runtimeAck: boolean;
+      readonly candidateDigest?: string;
+      readonly effectiveDigest?: string;
+    }
+  | {
+      readonly status: "refused";
+      /** HTTP status the route relays verbatim (e.g. 409 VERSION_CONFLICT, 403 OWNER_REQUIRED). */
+      readonly statusCode: number;
+      readonly code: string;
+      readonly message: string;
+      readonly detail?: Record<string, unknown>;
+    };
+
+/** The Agent WAL port consumed at route registration; absent ⇒ byte-identical legacy file behavior. */
+export interface WalAgentRoutePort {
+  /** Verified WAL head for Agent reads / validation; `null` when the authority cannot be verified. */
+  readSnapshot(projectRoot: string): Promise<WalAgentSnapshot | null>;
+  /** Atomically persist one validated Agent change + joined Token revocations against the exact expected snapshot. */
+  persistValidatedCandidate(input: WalAgentPersistInput): Promise<WalAgentPersistResult>;
+}
+
+/** The WAL authority could not be verified for this read; never fall back to access.yaml. */
+class AgentWalSnapshotUnavailableError extends Error {
+  constructor(readonly authority: string) {
+    super(`unverified ${authority} authority snapshot`);
+    this.name = "AgentWalSnapshotUnavailableError";
+  }
+}
+
+async function sendAgentAccessAuthorityUnavailable(reply: FastifyReply): Promise<void> {
+  await reply.status(503).send({
+    ok: false,
+    error: { code: "ACCESS_AUTHORITY_UNAVAILABLE", message: "权威访问配置暂不可用，请稍后重试。" }
+  });
+}
+
+export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRoutePort) {
   app.addHook("onClose", async () => { await closeAgentStatisticsWorkers(); });
+
+  // ── Agent authority snapshot selection (REQ-0171 T09) ─────────────────────
+  // Legacy (no port): read access.yaml byte-for-byte as before. With a port the
+  // ONLY source for Agent validation / readback is the verified WAL snapshot.
+  const readAuthoritySnapshot = async (
+    projectRoot: string
+  ): Promise<{ config: YamlAccessConfig; raw: string; version: string }> => {
+    if (!walPort) return readAccessYaml(projectRoot);
+    const snapshot = await walPort.readSnapshot(projectRoot);
+    if (!snapshot) throw new AgentWalSnapshotUnavailableError("agent");
+    return snapshot;
+  };
+
+  /** Snapshot read for handlers: send the refusal response and return null instead of falling back to the file. */
+  const authoritySnapshotOr503 = async (
+    projectRoot: string,
+    reply: FastifyReply
+  ): Promise<{ config: YamlAccessConfig; raw: string; version: string } | null> => {
+    try {
+      return await readAuthoritySnapshot(projectRoot);
+    } catch (error) {
+      if (error instanceof AgentWalSnapshotUnavailableError) {
+        await sendAgentAccessAuthorityUnavailable(reply);
+        return null;
+      }
+      throw error;
+    }
+  };
+
+  /**
+   * Persist ONE already-validated Agent candidate through the WAL port inside
+   * the existing publish window (after every owner / lifecycle recheck). The
+   * return value mirrors the legacy `AgentAccessWriteResult` so the shared
+   * response builders stay byte-for-byte; `null` means the port refused and
+   * the HTTP refusal has already been sent.
+   */
+  const persistAgentCandidateViaPort = async (
+    reply: FastifyReply,
+    projectRoot: string,
+    request: FastifyRequest,
+    expectedSnapshot: { config: YamlAccessConfig; raw: string; version: string },
+    audit: AccessConfigAuditIntent,
+    committedAgent: YamlUser | null,
+    revokeTokens: readonly WalAgentTokenRevocation[]
+  ): Promise<AgentAccessWriteResult | null> => {
+    const result = await walPort!.persistValidatedCandidate({
+      projectRoot,
+      expectedSnapshot: {
+        config: expectedSnapshot.config,
+        raw: expectedSnapshot.raw,
+        version: expectedSnapshot.version
+      },
+      actor: trustedActorFromRequest(request),
+      audit,
+      agent: committedAgent,
+      revokeTokens
+    });
+    if (result.status === "refused") {
+      await reply.status(result.statusCode).send({
+        ok: false,
+        error: {
+          code: result.code,
+          message: result.message,
+          ...(result.detail ? { detail: result.detail } : {})
+        }
+      });
+      return null;
+    }
+    let after: AgentAccessWriteResult["after"];
+    if (committedAgent) {
+      let agent: AgentProjection;
+      try {
+        agent = await userToAgentWithPermissions(committedAgent);
+      } catch {
+        agent = {
+          ...userToAgent(committedAgent),
+          effectivePermissions: undefined,
+          permissionWarnings: ["after_projection_fallback"]
+        };
+      }
+      after = { agent, version: result.snapshot.version };
+    }
+    return {
+      status: "committed",
+      written: true,
+      runtimeAck: result.runtimeAck,
+      recoveryRequired: false,
+      policyVersion: result.policyVersion,
+      policyRuntimeAck: result.policyRuntimeAck,
+      candidateDigest: result.candidateDigest,
+      effectiveDigest: result.effectiveDigest,
+      terminalAudit: "persisted",
+      ...(after ? { after } : {})
+    };
+  };
+
   // GET /api/admin/agents
   app.get<{ Querystring: { range?: string; view?: string; projection?: unknown; page?: string; pageSize?: string; search?: string } }>("/api/admin/agents", async (request, reply) => withRequestTiming(request, async () => {
     beginGovernanceListRead();
@@ -1699,11 +1930,13 @@ export function registerAgentRoutes(app: FastifyInstance) {
       for (;;) {
         const accessGeneration = generationKey(["P", "C"]);
         // P1-75 — during a verified note-only write, bind the response to that ONE committed view.
-        const committed = activeCommittedView<RosterCommittedInputs>(AGENT_PERMISSIONS_SNAPSHOT) ?? undefined;
+        // WAL mode: never bind a file-based committed view; the WAL snapshot is the ONE authority.
+        const committed = walPort ? undefined : (activeCommittedView<RosterCommittedInputs>(AGENT_PERMISSIONS_SNAPSHOT) ?? undefined);
         let listing;
         try {
           listing = request.query.projection === "summary"
-            ? await buildAgentRosterSummary(projectRoot, budget, committed) : await buildAgentRoster(projectRoot, budget, committed);
+            ? await buildAgentRosterSummary(projectRoot, budget, committed, readAuthoritySnapshot)
+            : await buildAgentRoster(projectRoot, budget, committed, readAuthoritySnapshot);
         } catch (error) {
           // The committed view stopped being valid mid-read: retry on the normal path.
           if (committed && error instanceof DisplaySnapshotBusyError && budget.attemptsLeft > 0) continue;
@@ -1742,6 +1975,12 @@ export function registerAgentRoutes(app: FastifyInstance) {
       if (budget.attemptsLeft <= 0) break;
     }
     throw new DisplaySnapshotBusyError("generation_changed");
+    } catch (error) {
+      if (error instanceof AgentWalSnapshotUnavailableError) {
+        await sendAgentAccessAuthorityUnavailable(reply);
+        return;
+      }
+      throw error;
     } finally {
       endGovernanceListRead();
     }
@@ -1754,7 +1993,7 @@ export function registerAgentRoutes(app: FastifyInstance) {
     listPage?: { page: number; pageSize: number },
     search?: string
   ) {
-    const { config, raw, version } = await timeAsync("access", () => readAccessYaml(projectRoot));
+    const { config, raw, version } = await timeAsync("access", () => readAuthoritySnapshot(projectRoot));
     const userIds = config.users.map((user) => user.id);
     const permissionSection = await timeAsync("permissions", () => agentPermissionSection(projectRoot, config.users, raw, version, budget));
     const result = await timeAsync("stats", () => readDisplayStatistics(projectRoot, config, version, agentListSnapshotVersion(permissionSection), range, false));
@@ -1858,7 +2097,9 @@ export function registerAgentRoutes(app: FastifyInstance) {
     if (!dryRun && request.body?.baseObjectVersion && await replayRecordedRolesAgentWrite(request, reply,
       resolveAccessWriteVersionMode(request.body), "agent", agentInput.id,
       { ...request.body, patch: { action: "create", value: agentInput, copySourceId: null } })) return;
-    const { config, raw } = await readAccessYaml(projectRoot);
+    const authority = await authoritySnapshotOr503(projectRoot, reply);
+    if (!authority) return;
+    const { config, raw } = authority;
     const parsedRoles = parseRoleSetInput(agentInput);
     if (!parsedRoles.touched) {
       return reply.status(400).send({ ok: false, error: { code: "ROLE_REQUIRED", message: "agent.roles is required and must reference an existing role" } });
@@ -1968,7 +2209,8 @@ export function registerAgentRoutes(app: FastifyInstance) {
 
     return runRolesAgentPublishWindow("agent_save", projectRoot, reply, async (reply) => {
       if (!(await recheckRolesAgentWriteAccess(request, reply, projectRoot))) return;
-      const fresh = await readAccessYaml(projectRoot);
+      const fresh = await authoritySnapshotOr503(projectRoot, reply);
+      if (!fresh) return;
       if (fresh.config.users.some((user) => user.id === newUser.id)) return reply.status(409).send({ ok: false, error: { code: "AGENT_ID_TAKEN", message: "Agent 已存在，请使用新的 ID。" } });
       const freshRoles = await validateRoleSetForWrite(fresh.config, parsedRoles.ids);
       if (!freshRoles.ok) return reply.status(freshRoles.status).send({ ok: false, error: freshRoles.error });
@@ -1979,18 +2221,25 @@ export function registerAgentRoutes(app: FastifyInstance) {
       const protocol = await prepareRolesAgentMutation({ request, reply, kind: "agent", objectId: newUser.id, action: "create", dryRun: false,
         config: fresh.config, candidate, gate: freshGate, fields: request.body ?? {}, value: agentInput });
       if (!protocol) return;
-      const writeResult = await writeAccessYaml(projectRoot, candidate, {
-      enabled: true,
-      idempotencyKey: protocol.audit.idempotencyKey,
-      changeType: "agent_create",
-      targetId: newUser.id,
-      oldSummary: { userIds: config.users.map((user) => user.id) },
-      newSummary: {
-        ...(protocol.audit.racsReceipt ? { racsReceipt: protocol.audit.racsReceipt } : {}), userIds: newConfig.users.map((user) => user.id), role: summaryRole(newUser), roles: newUser.roles },
-      diff,
-      ...auditActorFields(trustedActorFromRequest(request))
-    }, newUser);
-    return finishConfirmedAgentWrite(reply, writeResult, { gate });
+      const createAudit: AccessConfigAuditIntent = {
+        enabled: true,
+        idempotencyKey: protocol.audit.idempotencyKey,
+        changeType: "agent_create",
+        targetId: newUser.id,
+        oldSummary: { userIds: config.users.map((user) => user.id) },
+        newSummary: {
+          ...(protocol.audit.racsReceipt ? { racsReceipt: protocol.audit.racsReceipt } : {}), userIds: newConfig.users.map((user) => user.id), role: summaryRole(newUser), roles: newUser.roles },
+        diff,
+        ...auditActorFields(trustedActorFromRequest(request))
+      };
+      if (walPort) {
+        // WAL mode (REQ-0171 T09): owner/lifecycle rechecks above already ran; persist ONLY via port, no file/audit side effects.
+        const written = await persistAgentCandidateViaPort(reply, projectRoot, request, fresh, createAudit, newUser, []);
+        if (!written) return;
+        return finishConfirmedAgentWrite(reply, written, { gate });
+      }
+      const writeResult = await writeAccessYaml(projectRoot, candidate, createAudit, newUser);
+      return finishConfirmedAgentWrite(reply, writeResult, { gate });
     });
     };
     return runRolesAgentMutationRequest("agent_save", projectRoot, request, reply, dryRun, executeRequest);
@@ -2018,7 +2267,9 @@ export function registerAgentRoutes(app: FastifyInstance) {
   // GET /api/admin/agents/:userId
   app.get<{ Params: { userId: string }; Querystring: { range?: string } }>("/api/admin/agents/:userId", async (request, reply) => {
     const projectRoot = await resolveProjectRoot();
-    const { config, version } = await readAccessYaml(projectRoot);
+    const authority = await authoritySnapshotOr503(projectRoot, reply);
+    if (!authority) return;
+    const { config, version } = authority;
     const user = config.users.find((u) => u.id === request.params.userId);
     if (!user) {
       return reply.status(404).send({ ok: false, error: { code: "AGENT_NOT_FOUND", message: `Agent '${request.params.userId}' not found` } });
@@ -2041,7 +2292,9 @@ export function registerAgentRoutes(app: FastifyInstance) {
   // GET /api/admin/agents/:userId/effective-permissions
   app.get<{ Params: { userId: string } }>("/api/admin/agents/:userId/effective-permissions", async (request, reply) => {
     const projectRoot = await resolveProjectRoot();
-    const { config } = await readAccessYaml(projectRoot);
+    const authority = await authoritySnapshotOr503(projectRoot, reply);
+    if (!authority) return;
+    const { config } = authority;
     if (!config.users.some((user) => user.id === request.params.userId)) {
       return reply.status(404).send({ ok: false, error: { code: "AGENT_NOT_FOUND", message: `Agent '${request.params.userId}' not found` } });
     }
@@ -2095,10 +2348,19 @@ export function registerAgentRoutes(app: FastifyInstance) {
       throw error;
     }
     if (!dryRun && await replayRecordedRolesAgentWrite(request, reply, versionMode, "agent", request.params.userId, request.body ?? {})) return;
-    const filePath = path.join(projectRoot, ACCESS_YAML_REL);
-    const raw = await readFile(filePath, "utf-8");
-    const s = await stat(filePath);
-    const currentVersion = computeVersion(raw, s.mtimeMs);
+    let raw: string;
+    let currentVersion: string;
+    if (walPort) {
+      const authority = await authoritySnapshotOr503(projectRoot, reply);
+      if (!authority) return;
+      raw = authority.raw;
+      currentVersion = authority.version;
+    } else {
+      const filePath = path.join(projectRoot, ACCESS_YAML_REL);
+      raw = await readFile(filePath, "utf-8");
+      const s = await stat(filePath);
+      currentVersion = computeVersion(raw, s.mtimeMs);
+    }
 
     if (versionMode.mode === "legacy" && request.body?.version && request.body.version !== currentVersion) {
       return reply.status(409).send({ ok: false, error: { code: "VERSION_CONFLICT", message: "yaml has been modified by another source, please refresh" } });
@@ -2354,8 +2616,13 @@ export function registerAgentRoutes(app: FastifyInstance) {
       let freshDiff = diff;
       let expectedVersion: string | undefined = currentVersion;
       let publishPreviewEffectDigest: string | undefined;
+      // The exact snapshot all commit-window validation ran against; the WAL port binds its CAS to it.
+      let commitSnapshot: { config: YamlAccessConfig; raw: string; version: string } | null = null;
       if (versionMode.mode === "object") {
-        const fresh = await readAccessYaml(projectRoot);
+        const freshSnapshot = await authoritySnapshotOr503(projectRoot, reply);
+        if (!freshSnapshot) return;
+        const fresh = freshSnapshot;
+        commitSnapshot = freshSnapshot;
         const freshConfig = fresh.config;
         firstGrantPrevConfig = freshConfig;
         try {
@@ -2409,7 +2676,10 @@ export function registerAgentRoutes(app: FastifyInstance) {
       } else {
         // legacy 协议：共同提交窗口内重读权威配置并先验初始 CAS，先于任何意图或分支。
         // 版本不符即沿用既有的熟悉 409；会话权限在窗口内已重挂（recheck），下述复核按现值判定。
-        const fresh = await readAccessYaml(projectRoot);
+        const freshSnapshot = await authoritySnapshotOr503(projectRoot, reply);
+        if (!freshSnapshot) return;
+        const fresh = freshSnapshot;
+        commitSnapshot = freshSnapshot;
         if (fresh.version !== currentVersion) {
           return reply.status(409).send({
             ok: false,
@@ -2523,32 +2793,46 @@ export function registerAgentRoutes(app: FastifyInstance) {
       }
 
       noteAccessWriteEditPhase();
-      const writeResult = await writeAccessYaml(
-        projectRoot,
-        configToWrite,
-        {
-          enabled: true,
-          expectedVersion,
-          changeType: "agent_patch",
-          targetId: updatedUser.id,
-          oldSummary: {
-            enabled: freshExisting.enabled !== false,
-            role: summaryRole(freshExisting),
-            roles: freshExisting.roles,
-            hasLegacyAllow: Boolean(freshExisting.allow),
-            hasConstraints: freshExisting.constraints !== undefined,
-            workloadClass: resolveWorkloadClass(freshExisting.workloadClass)
-          },
-          newSummary: newSummaryPayload,
-          diff: freshDiff,
-          idempotencyKey: racsIdempotencyKey,
-          ...auditActorFields(trustedActorFromRequest(request))
+      const patchAudit: AccessConfigAuditIntent = {
+        enabled: true,
+        expectedVersion,
+        changeType: "agent_patch",
+        targetId: updatedUser.id,
+        oldSummary: {
+          enabled: freshExisting.enabled !== false,
+          role: summaryRole(freshExisting),
+          roles: freshExisting.roles,
+          hasLegacyAllow: Boolean(freshExisting.allow),
+          hasConstraints: freshExisting.constraints !== undefined,
+          workloadClass: resolveWorkloadClass(freshExisting.workloadClass)
         },
-        updatedUser
-      ).catch((error: unknown) => {
-        if ((error as { code?: string }).code === "VERSION_CONFLICT") return null;
-        throw error;
-      });
+        newSummary: newSummaryPayload,
+        diff: freshDiff,
+        idempotencyKey: racsIdempotencyKey,
+        ...auditActorFields(trustedActorFromRequest(request))
+      };
+      let writeResult: AgentAccessWriteResult | null;
+      if (walPort) {
+        // WAL mode (REQ-0171 T09): the owner/lifecycle/joint-invariant rechecks above
+        // ran against `commitSnapshot`; persist ONLY via the port, with the exact
+        // expected snapshot as the CAS token — never fall through to the file writer.
+        writeResult = await persistAgentCandidateViaPort(reply, projectRoot, request, commitSnapshot!,
+          patchAudit, updatedUser, []);
+        if (writeResult === null) {
+          releaseRolesAgentInFlightClaim(request.body?.operationId);
+          return;
+        }
+      } else {
+        writeResult = await writeAccessYaml(
+          projectRoot,
+          configToWrite,
+          patchAudit,
+          updatedUser
+        ).catch((error: unknown) => {
+          if ((error as { code?: string }).code === "VERSION_CONFLICT") return null;
+          throw error;
+        });
+      }
       if (writeResult === null) {
         releaseRolesAgentInFlightClaim(request.body?.operationId);
         return reply.status(409).send({
@@ -2592,7 +2876,9 @@ export function registerAgentRoutes(app: FastifyInstance) {
     if (!dryRun && request.body?.baseObjectVersion && await replayRecordedRolesAgentWrite(request, reply,
       resolveAccessWriteVersionMode(request.body), "agent", request.params.userId,
       { ...request.body, patch: { action: "delete", value: null, copySourceId: null } })) return;
-    const { config } = await readAccessYaml(projectRoot);
+    const deleteSnapshot = await authoritySnapshotOr503(projectRoot, reply);
+    if (!deleteSnapshot) return;
+    const { config } = deleteSnapshot;
     const user = config.users.find((u) => u.id === request.params.userId);
     if (!user) {
       if (request.body?.baseObjectVersion) return reply.status(409).send({ ok: false, error: { code: "OBJECT_TARGET_CHANGED", message: "目标 Agent 已删除或变化，请保留草稿并读取最新状态。" } });
@@ -2661,26 +2947,43 @@ export function registerAgentRoutes(app: FastifyInstance) {
     const protocol = await prepareRolesAgentMutation({ request, reply, kind: "agent", objectId: user.id, action: "delete", dryRun,
       config, candidate, gate, fields: request.body ?? {} });
     if (!protocol) return;
-    if (dryRun) return { ok: true, data: { ...agentWritePreview((await readAccessYaml(projectRoot)).raw, candidate), gate, ...protocol.preview } };
-    // Revoke all tokens in sqlite — must succeed before yaml is updated
-    const db = await getAuditDb();
+    if (dryRun) return { ok: true, data: { ...agentWritePreview(walPort ? deleteSnapshot.raw : (await readAccessYaml(projectRoot)).raw, candidate), gate, ...protocol.preview } };
     const revokedAt = new Date().toISOString();
-    for (const token of user.tokens) {
-      db.prepare("INSERT OR REPLACE INTO revoked_tokens (token_hash, revoked_at, reason) VALUES (?, ?, ?)").run(
-        token.hash, revokedAt, "agent_deleted"
-      );
-    }
-
-    const newConfig: YamlAccessConfig = { ...config, users: config.users.filter((u) => u.id !== request.params.userId) };
-    const writeResult = await writeAccessYaml(projectRoot, newConfig, {
+    const deleteAudit: AccessConfigAuditIntent = {
       enabled: true,
       idempotencyKey: protocol.audit.idempotencyKey,
       changeType: "agent_delete",
       targetId: user.id,
       oldSummary: { userIds: config.users.map((item) => item.id), tokenCount: user.tokens.length },
-      newSummary: { userIds: newConfig.users.map((item) => item.id), ...(protocol.audit.racsReceipt ? { racsReceipt: protocol.audit.racsReceipt } : {}) },
+      newSummary: { userIds: candidate.users.map((item) => item.id), ...(protocol.audit.racsReceipt ? { racsReceipt: protocol.audit.racsReceipt } : {}) },
       ...auditActorFields(trustedActorFromRequest(request))
-    });
+    };
+    let writeResult: AgentAccessWriteResult;
+    if (walPort) {
+      // WAL mode (REQ-0171 T09): owner/gate rechecks above ran on the WAL snapshot;
+      // the joined Token revocations commit WITH the Agent removal via the port.
+      // NO legacy revoked_tokens / access.yaml / audit-closure side effects.
+      const revokeTokens: WalAgentTokenRevocation[] = user.tokens.map((token) => ({
+        tokenHash: token.hash,
+        revokedAt,
+        reason: "agent_deleted"
+      }));
+      const written = await persistAgentCandidateViaPort(reply, projectRoot, request, deleteSnapshot,
+        deleteAudit, null, revokeTokens);
+      if (!written) return;
+      writeResult = written;
+    } else {
+      // Revoke all tokens in sqlite — must succeed before yaml is updated
+      const db = await getAuditDb();
+      for (const token of user.tokens) {
+        db.prepare("INSERT OR REPLACE INTO revoked_tokens (token_hash, revoked_at, reason) VALUES (?, ?, ?)").run(
+          token.hash, revokedAt, "agent_deleted"
+        );
+      }
+
+      const newConfig: YamlAccessConfig = { ...config, users: config.users.filter((u) => u.id !== request.params.userId) };
+      writeResult = await writeAccessYaml(projectRoot, newConfig, deleteAudit);
+    }
     invalidateAccessConfigCache();
     // Spec §14.3.2 — only `committed` is a success. A rolled-back or
     // recovery-required delete must never be reported as `written: true`.
