@@ -22,7 +22,7 @@ npm run demo:upgrade
 
 - 未设置时默认 `NPM_REGISTRY=mirrors.cloud.tencent.com/npm`、`UV_INDEX_URL=https://mirrors.cloud.tencent.com/pypi/simple/`，避免 KTX 层 cache miss 时先卡官方源。
 - 关闭默认镜像：`LUCY_DEMO_BUILD_MIRRORS=0`，或显式导出空的 `NPM_REGISTRY=` / `UV_INDEX_URL=`（走 Dockerfile 官方优先阶梯）。
-- compose `cache_from: project-lucy:demo`；构建结束打印 `ktx install layer: CACHED|MISS|UNKNOWN`。
+- **禁止** demo compose 使用 `cache_from: project-lucy:demo`（BuildKit 会经 DaoCloud／registry 做 HEAD → 403 或长时间挂起）。依赖层复用靠 BuildKit 本地 cache；构建结束打印 `ktx install layer: CACHED|MISS|UNKNOWN`。
 
 **依赖层默认复用**（正文见 `docs/governance/DEVELOPMENT.md`「镜像依赖层缓存原则」）：
 

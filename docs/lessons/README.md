@@ -45,6 +45,7 @@
 
 | 日期 | 一句话错题 | 标签 | 文件 |
 |---|---|---|---|
+| 2026-12-03 | demo `cache_from: project-lucy:demo` 经 DaoCloud／registry HEAD 403 或长时间挂起，重建像卡死 | `ops-delivery` `gate-gap` `sev-med` | [2026-12-03-demo-cache-from-registry-hang.md](2026-12-03-demo-cache-from-registry-hang.md) |
 | 2026-12-03 | 明文 HTTP 下新建／保存 Agent／角色报「保存结果待确认」：实为浏览器无 `crypto.randomUUID`，请求未发出 | `ux-regression` `gate-gap` `ops-delivery` `sev-high` | [2026-12-03-http-randomuuid-agent-role-save.md](2026-12-03-http-randomuuid-agent-role-save.md) |
 | 2026-12-02 | 客户 amd64 镜像打入 docs/qa UAT 证据（~680MB），离线包超 GitHub 2 GiB 无法发布 | `ops-delivery` `gate-gap` `sev-med` | [2026-12-02-customer-image-docs-qa-bloat.md](2026-12-02-customer-image-docs-qa-bloat.md) |
 | 2026-12-02 | Role 行权限 WebUI 保存把「多表共用 1 谓词」写成 N 条，触发 `final_rows_limit_exceeded`（≥33 张 scoped 同组才爆） | `ux-regression` `contract-stack` `gate-gap` `sev-med` | [2026-12-02-role-row-policy-webui-save-predicate-multiply.md](2026-12-02-role-row-policy-webui-save-predicate-multiply.md) |

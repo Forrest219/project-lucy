@@ -1,0 +1,34 @@
+# Overlay for a local REQ-0171 split-process stack.
+# Does not change the default demo path. Use with:
+#   npm run demo:upgrade:split
+# or:
+#   COMPOSE_PROJECT_NAME=lucy-demo-split \
+#   LUCY_DEMO_WEBUI_HOST_PORT=55177 \
+#   LUCY_DEMO_PROXY_HOST_PORT=57882 \
+#   LUCY_DEMO_MYSQL_HOST_PORT=53307 \
+#   LUCY_PUBLIC_MCP_URL=http://127.0.0.1:57882/mcp \
+#   bash scripts/upgrade/upgrade-lucy.sh \
+#     -f deploy/compose/docker-compose.demo.split.yml \
+#     -f deploy/compose/docker-compose.demo.yml
+#
+# (Last -f must be the full demo compose: upgrade-lucy volume detection.)
+#
+# Requires a demo image that ships /usr/local/bin/lucy-supervisor.
+# Entrypoint flips to lucy-supervisor only when LUCY_SPLIT_READONLY_TEST=1
+# (and LUCY_WEBUI_TEST_PROFILE=1, already set by the base demo compose).
+
+services:
+  lucy:
+    build:
+      # Empty cache_from overrides any inherited list. Never re-add
+      # project-lucy:demo here (DaoCloud/registry HEAD hang) — see
+      # docs/lessons/2026-12-03-demo-cache-from-registry-hang.md.
+      cache_from: []
+      args:
+        # Host/CN-friendly Go archive mirror (same checksum gate as Dockerfile).
+        GO_DOWNLOAD_BASE: "${LUCY_GO_DOWNLOAD_BASE:-https://mirrors.aliyun.com/golang}"
+    environment:
+      LUCY_SPLIT_READONLY_TEST: "1"
+      # Keep Public MCP advertise URL aligned with the split host port defaults
+      # used by scripts/demo/upgrade-demo-split.sh (57882). Override both together.
+      LUCY_PUBLIC_MCP_URL: "${LUCY_PUBLIC_MCP_URL:-http://127.0.0.1:57882/mcp}"

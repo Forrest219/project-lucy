@@ -53,11 +53,17 @@ Examples:
 EOF
 }
 
+# First -f replaces the built-in default compose list; later -f flags append
+# (so `-f demo.yml -f override.yml` keeps both). Previously every -f cleared
+# when the sole entry was still the default path, dropping earlier -f files.
+DEFAULT_COMPOSE_REPLACED=0
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -f|--compose-file)
-      if [[ ${#COMPOSE_FILES[@]} -eq 1 && "${COMPOSE_FILES[0]}" == "deploy/compose/docker-compose.demo.yml" ]]; then
+      if [[ "${DEFAULT_COMPOSE_REPLACED}" -eq 0 && ${#COMPOSE_FILES[@]} -eq 1 && "${COMPOSE_FILES[0]}" == "deploy/compose/docker-compose.demo.yml" ]]; then
         COMPOSE_FILES=()
+        DEFAULT_COMPOSE_REPLACED=1
       fi
       COMPOSE_FILES+=("$2")
       shift 2
@@ -116,6 +122,17 @@ case "${BUILDX_BUILDER:-}" in
 esac
 
 export BUILDX_BUILDER="${BUILDX_BUILDER:-default}"
+
+# Prefer the current user's Docker Desktop socket when the default docker.sock
+# is unreachable (e.g. leftover symlink to another account's socket).
+if [[ -z "${DOCKER_HOST:-}" ]]; then
+  _lucy_user_sock="${HOME}/.docker/run/docker.sock"
+  if [[ -S "${_lucy_user_sock}" ]] && ! docker info >/dev/null 2>&1; then
+    export DOCKER_HOST="unix://${_lucy_user_sock}"
+    echo "[lucy-upgrade] DOCKER_HOST=${DOCKER_HOST} (default docker.sock unreachable)"
+  fi
+  unset _lucy_user_sock
+fi
 
 case "$(uname -m)" in
   arm64|aarch64)

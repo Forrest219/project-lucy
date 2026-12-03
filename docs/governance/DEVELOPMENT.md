@@ -190,7 +190,7 @@ Lucy 当前只支持**单实例、单副本**部署，不支持多个 WebUI / MC
 **Day-0 怎么验（口径强制）：**
 
 1. **按用例核心逻辑做有针对性的快速验证。** 每个相关用例只打其核心断言与主路径动作，不扩成全套件、不凑无关覆盖。墙钟靠「收敛动作」，不是靠缩小到证明不了问题的玩具数据。
-2. **高度还原案发现场。** 触发条件、入口、角色／Agent 绑定形态、目录或名册量级、资源档（如 2C/2Gi）与错题／客户／当次事故记录对齐；WebUI 可见面须真实前台浏览器。不得用「只打健康检查／只打无关 API／lean 冒充规模现场」代替案发现场复现。
+2. **高度还原案发现场。** 触发条件、入口、角色／Agent 绑定形态、目录或名册量级、资源档（UAT 门禁如 2C/4Gi；客户 Helm 默认仍可能为 2C/2Gi）与错题／客户／当次事故记录对齐；WebUI 可见面须真实前台浏览器。不得用「只打健康检查／只打无关 API／lean 冒充规模现场」代替案发现场复现。
 3. **合同收口 ≠ 症状收口。** Spec／INDEX 绿不能代替「与本次修复同族的已知回归探针」；错题本或客户已登记的主路径症状，相关修复后须纳入当次 Day-0。
 4. **授权写必做子集。** 凡触及访问治理、角色／Agent 授权写、发布协调或展示快照，或错题已登记授权写 503 族：Day-0 须在**干净写窗**（无并行长跑占发布协调锁，或显式记录争用）下完成至少一笔「加表或加 MCP 工具并确认保存」，并确认写路径未把运行时打死（如 ktx mcp 被杀）。MCP 工具授权与加表同属该子集。
 
@@ -631,12 +631,14 @@ WebUI 的 UI/UX 约束分散在下表几处；**各自只有一份正文**，本
 | 集团或现场强制镜像源 | 用构建参数 `NPM_REGISTRY` / `UV_INDEX_URL` / `APT_MIRROR`，**不要**为换源去改 `RUN` 安装命令文案 |
 | 明确要求无缓存 | 才用 `--no-cache` |
 
-落地约束（`Dockerfile`）：
+落地约束（`Dockerfile`／demo compose）：
 
 1. **依赖层 lockfile 驱动**：`COPY package*.json` → `npm ci`；安装命令与 flags **冻结**，不因临时排障随意改 `RUN`（改一行即作废该层及之后所有层）。
 2. **下载缓存可复用**：npm 安装步骤使用 BuildKit `--mount=type=cache,id=lucy-npm,target=/root/.npm`。即使 lockfile 变更必须重跑 `npm ci`，也应尽量吃本地包缓存，而不是每次从镜像站完整重下。
 3. **WebUI 安装策略冻结为** `npm ci --include=dev --include=optional`（`NODE_ENV=production` 否则会丢掉 `@tailwindcss/oxide-*` 等 optional 原生包）。需要调整时单独评审，并接受一次依赖层失效。
 4. Agent / 文档操作默认走 `npm run demo:upgrade`（有缓存），禁止把「改 Dockerfile 安装参数」当成同步代码的常规手段。
+5. **禁止** demo／split compose 对 `project-lucy:demo` 使用 `cache_from`：Compose Bake 会把该标签当成 registry 引用，经 DaoCloud 等镜像站 `HEAD` → 403 或长时间停在 `importing cache manifest`。层复用依赖 BuildKit **本地** cache；门禁见 `scripts/upgrade/upgrade-lucy.test.mjs`。错题：[`docs/lessons/2026-12-03-demo-cache-from-registry-hang.md`](../lessons/2026-12-03-demo-cache-from-registry-hang.md)。
+6. **`APT_MIRROR` 勿在排障时默认打开**：debian slim 装 `ca-certificates` 之前走 HTTPS 镜像会证书失败；优先官方 `deb.debian.org` 或确认镜像脚本阶梯已覆盖。
 
 ## 语义层（semantic-layer）分层
 

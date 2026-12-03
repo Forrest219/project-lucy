@@ -308,9 +308,20 @@ test("demo compose files mount the bootstrap secret as a file secret", () => {
   }
 });
 
-test("demo compose declares cache_from for project-lucy:demo", () => {
+test("demo compose must not cache_from bare project-lucy:demo (registry hang)", () => {
   const text = readFileSync(path.join(repoRoot, "deploy/compose/docker-compose.demo.yml"), "utf8");
-  assert.match(text, /cache_from:\s*\n\s*-\s*project-lucy:demo/);
+  assert.doesNotMatch(
+    text,
+    /cache_from:\s*\n\s*-\s*project-lucy:demo/,
+    "cache_from: project-lucy:demo triggers DaoCloud/registry HEAD 403/hang; rely on BuildKit local cache"
+  );
+});
+
+test("upgrade-lucy.sh clears default compose only once so later -f append", () => {
+  const text = readFileSync(path.join(repoRoot, "scripts/upgrade/upgrade-lucy.sh"), "utf8");
+  assert.ok(text.includes("DEFAULT_COMPOSE_REPLACED=0"));
+  assert.ok(text.includes('"${DEFAULT_COMPOSE_REPLACED}" -eq 0'));
+  assert.ok(text.includes('DOCKER_HOST="unix://${_lucy_user_sock}"'));
 });
 
 test("parseKtxInstallLayerStatus detects CACHED and MISS", () => {

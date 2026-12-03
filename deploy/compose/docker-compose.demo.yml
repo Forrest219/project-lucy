@@ -2,11 +2,12 @@
 # The init service overrides entrypoint/user; lucy keeps the image USER (10001).
 x-lucy-build: &lucy-build
   context: ../..
-  # Reuse the previous local demo image as a BuildKit cache source so early
-  # layers (apt / ktx install / ktx-runtime) survive Desktop cache pruning.
-  # Missing image is ignored by BuildKit.
-  cache_from:
-    - project-lucy:demo
+  # Do NOT set cache_from to project-lucy:demo (or any bare local tag).
+  # Compose/BuildKit resolves that name via registry mirrors (e.g. DaoCloud
+  # docker.io rewrite) → HEAD 403 or multi-minute hang on
+  # "importing cache manifest". Layer reuse comes from BuildKit's local cache
+  # and the existing project-lucy:demo image tag for `up`, not cache_from.
+  # See docs/lessons/2026-12-03-demo-cache-from-registry-hang.md.
   args:
     KTX_VERSION: "${KTX_VERSION:-0.16.0}"
     # Dockerfile pins `--platform=$TARGETPLATFORM` (not BUILDPLATFORM) so image
