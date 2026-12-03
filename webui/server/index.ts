@@ -189,6 +189,7 @@ import { registerRowPolicyTemplateRoutes } from "./admin/routes/row-policy.js";
 import { registerAuthorizationSummaryRoutes } from "./admin/routes/authorization-summary.js";
 // Lucy v0.25 / L25-08 — 访问关系图（P1-3）。
 import { registerAccessMapRoutes } from "./admin/routes/access-map.js";
+import { makeWALAccessSnapshot } from "./admin/permission-display.js";
 import { beginGovernanceListRead, endGovernanceListRead, noteGovernanceReadServed, registerAccessWriteStatusRoutes } from "./admin/access-write-status.js";
 import type { WalOperationReceiptLookup } from "./access-store/wal-receipt-status.js";
 import { registerCausalDiagnosticsRoutes } from "./admin/causal-diagnostics-routes.js";
@@ -1018,6 +1019,7 @@ const SPLIT_TEST_READS = new Set([
 ]);
 const SPLIT_GOVERNANCE_READ = /^\/api\/admin\/(roles|agents)(?:\/[A-Za-z0-9_-]+)?$/;
 const SPLIT_WAL_ROLE_DESCRIPTION_WRITE = /^\/api\/admin\/roles\/[A-Za-z0-9_-]+$/;
+const SPLIT_WAL_SUMMARY = /^\/api\/admin\/authorization-summary\/(agent|role)\/[A-Za-z0-9_-]+$/;
 
 export function buildServer(options: {
   splitReadOnlyTest?: boolean;
@@ -1039,7 +1041,9 @@ export function buildServer(options: {
       const read = request.method === "GET" || request.method === "HEAD";
       if (read && options.accessWriteStatusWalLookup && /^\/api\/admin\/access-write-status\/[^/]+$/.test(route)) return;
       const governanceRead = read && SPLIT_GOVERNANCE_READ.test(route);
-      if (governanceRead && await options.controlAdmissionPaused?.()) {
+      const walGovernanceRead = read && options.rowPolicyPreviewAuthority !== undefined &&
+        (route === "/api/admin/access-map" || SPLIT_WAL_SUMMARY.test(route));
+      if ((governanceRead || walGovernanceRead) && await options.controlAdmissionPaused?.()) {
         const error = new WorkloadCapacityBusyError();
         await reply.header("Retry-After", String(error.retryAfterSeconds)).code(error.statusCode).send({
           ok: false,
@@ -1047,8 +1051,12 @@ export function buildServer(options: {
         });
         return;
       }
-      if (read && (!route.startsWith("/api/") || SPLIT_TEST_READS.has(route) || governanceRead)) return;
+      if (read && (!route.startsWith("/api/") || SPLIT_TEST_READS.has(route) || governanceRead || walGovernanceRead)) return;
       if (request.method === "POST" && (route === "/api/auth/login" || route === "/api/auth/logout")) return;
+      if (request.method === "POST" && options.rowPolicyPreviewAuthority && (
+        route === "/api/admin/roles/preview-row-policy" || route === "/api/admin/row-policy/setup-wizard" ||
+        (route.endsWith("/preview") && SPLIT_WAL_SUMMARY.test(route.slice(0, -"/preview".length)))
+      )) return;
       // REQ-0171 T09 — 单独显式开关放行的唯一写口：既有正式 Role 的 description-only PATCH。
       if (request.method === "PATCH" && options.splitWalRoleWrite && SPLIT_WAL_ROLE_DESCRIPTION_WRITE.test(route)) return;
       await reply.code(503).send({
@@ -4191,9 +4199,14 @@ export function buildServer(options: {
   // Lucy v0.25 / L25-14 R1 — 行策略模板管理 + 按表反查（模板写入口走共享协调器）。
   registerRowPolicyTemplateRoutes(app);
   // Lucy v0.25 / L25-01 — Agent 与角色授权摘要（只读）。
-  registerAuthorizationSummaryRoutes(app);
+  const readGovernanceAuthority = options.rowPolicyPreviewAuthority;
+  const governanceSnapshotSource = readGovernanceAuthority && (async () => {
+    const snapshot = await readGovernanceAuthority();
+    return snapshot ? makeWALAccessSnapshot({ raw: snapshot.raw, version: snapshot.version }) : null;
+  });
+  registerAuthorizationSummaryRoutes(app, { snapshotSource: governanceSnapshotSource });
   // Lucy v0.25 / L25-08 — 访问关系图（只读）。
-  registerAccessMapRoutes(app);
+  registerAccessMapRoutes(app, undefined, { snapshotSource: governanceSnapshotSource });
   // P1-59 RACS — read-only save outcome by client operationId; REQ-0171 T09
   // injects the caller-validated WAL receipt authority for this app only.
   registerAccessWriteStatusRoutes(app, options.accessWriteStatusWalLookup ?? null);

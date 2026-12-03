@@ -67,7 +67,8 @@ export function registerAuthorizationSummaryRoutes(
     async (request, reply) => {
       const projectRoot = await resolveProjectRoot();
       const snapshot = await loadSnapshot(projectRoot);
-      if (!snapshot.runtimeConfig?.users?.some((user) => user.id === request.params.userId)) {
+      if ((!options.snapshotSource || snapshot.runtimeConfig) &&
+          !snapshot.runtimeConfig?.users?.some((user) => user.id === request.params.userId)) {
         return reply.status(404).send({
           ok: false,
           error: { code: "AGENT_NOT_FOUND", message: `Agent '${request.params.userId}' not found` }
@@ -89,7 +90,7 @@ export function registerAuthorizationSummaryRoutes(
     async (request, reply) => {
       const projectRoot = await resolveProjectRoot();
       const snapshot = await loadSnapshot(projectRoot);
-      if (!snapshot.runtimeConfig?.roles?.[request.params.roleId]) {
+      if ((!options.snapshotSource || snapshot.runtimeConfig) && !snapshot.runtimeConfig?.roles?.[request.params.roleId]) {
         return reply.status(404).send({
           ok: false,
           error: { code: "ROLE_NOT_FOUND", message: `Role '${request.params.roleId}' not found` }

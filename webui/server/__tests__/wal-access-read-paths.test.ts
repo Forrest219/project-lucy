@@ -217,6 +217,7 @@ describe("REQ-0171/0172 访问关系图 · WAL 快照剖面（真实路由）", 
 
 describe("REQ-0171/0172 授权摘要 · WAL 快照剖面（真实路由）", () => {
   const agentUrl = "/api/admin/authorization-summary/agent/agent-1";
+  const roleUrl = "/api/admin/authorization-summary/role/analyst";
 
   it("已提交摘要与草稿预览叠加都只消费注入快照", async () => {
     const app = Fastify();
@@ -232,7 +233,7 @@ describe("REQ-0171/0172 授权摘要 · WAL 快照剖面（真实路由）", () 
     expect(JSON.stringify(committedBody.data.summary.resources)).toContain("fin_ledger");
     expect(JSON.stringify(committedBody.data.summary.resources)).not.toContain("fin_budget");
 
-    const roleCommitted = await app.inject({ method: "GET", url: "/api/admin/authorization-summary/role/analyst" });
+    const roleCommitted = await app.inject({ method: "GET", url: roleUrl });
     expect(roleCommitted.statusCode).toBe(200);
     expect(roleCommitted.json().data.summary.summaryContext.configVersion).toBe(contentVersionOf(rev1Raw));
 
@@ -251,7 +252,7 @@ describe("REQ-0171/0172 授权摘要 · WAL 快照剖面（真实路由）", () 
 
     const rolePreview = await app.inject({
       method: "POST",
-      url: "/api/admin/authorization-summary/role/analyst/preview",
+      url: `${roleUrl}/preview`,
       payload: {
         role: {
           permission_model_version: 2,
@@ -268,7 +269,7 @@ describe("REQ-0171/0172 授权摘要 · WAL 快照剖面（真实路由）", () 
     await app.close();
   });
 
-  it("权威查阅失败 → 预览按既有合同降级为 unavailable 摘要，绝不回落 YAML", async () => {
+  it("权威查阅失败时，已提交和预览摘要均明确不可用", async () => {
     const app = Fastify();
     registerAuthorizationSummaryRoutes(app, { snapshotSource });
     current = null;
@@ -279,6 +280,11 @@ describe("REQ-0171/0172 授权摘要 · WAL 快照剖面（真实路由）", () 
     expect(body.data.summary.summaryContext.state).toBe("unavailable");
     expect(body.data.summary.summaryContext.problem).toBe("access_unreadable");
     expect(body.data.candidateDigest).toBeNull();
+    for (const url of [agentUrl, roleUrl]) {
+      const committed = await app.inject({ method: "GET", url });
+      expect(committed.statusCode).toBe(200);
+      expect(committed.json().data.summary.summaryContext.state).toBe("unavailable");
+    }
     await app.close();
   });
 });
