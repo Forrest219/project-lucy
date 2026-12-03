@@ -12,7 +12,7 @@
 
 ## 环境门槛
 
-- 本机隔离 Docker `target-3m`（`2C/2Gi`），须满足 [规模基线](../../scale-baseline.md) §1.3，并包含宽角色 `uat_role_wide_3k`（至少 200 张表共享同一条行策略谓词，且被 ≥ 20 个 Agent 引用）。
+- 本机隔离 Docker `target-3m`（`2C/4Gi`），须满足 [规模基线](../../scale-baseline.md) §1.3，并包含宽角色 `uat_role_wide_3k`（至少 200 张表共享同一条行策略谓词，且被 ≥ 20 个 Agent 引用）。
 - 真实前台 Chrome `1920×1080`，浏览器里程碑耗时与接口耗时分列记录；`lean` 或共享表数 `< 33` 的小夹具一律记 `BLOCKED`，不得主张 PASS。
 - 跑次须记录 `gitSha`、`gitDirty`、镜像摘要与改前／改后同负载对照数据。
 - 每个有延迟硬门的条件至少 40 个有效样本，冷暖、快确认与严格复算分别统计。单题／单次冒烟只能作为分项证据。真实 MCP 回归关联 [MCP 问询性能套件](../mcp-inquiry-performance/suite.md) 与 [REQ-0171](../control-data-plane-decoupling/suite.md)。

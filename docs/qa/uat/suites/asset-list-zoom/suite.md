@@ -41,7 +41,7 @@
 
 | ID | 对应 Spec / 水位 | 要点 |
 |---|---|---|
-| `UAT-ALZ-14` | SC-01–SC-15 × **`target-3m`** | 在隔离栈 `target-3m` 档位（[scale-baseline.md §1.3](../../scale-baseline.md#13-未来-3-个月目标生产规模档target-3m归属-req-0138)：≥3,200 启用表 / 12+ 连接 / 40+ Schema / 200 Role / 500 Agent，`CPU ≤ 2 核 / RAM ≤ 2Gi`）复验启用表、Catalog、连接概览与 Role 表授权页：DOM 节点 ≤1,500、Long Task Max ≤200ms、首屏可交互 ≤1000ms。**不得在 lean 档主张本条 PASS**（lean 下记 `BLOCKED`）。 |
+| `UAT-ALZ-14` | SC-01–SC-15 × **`target-3m`** | 在隔离栈 `target-3m` 档位（[scale-baseline.md §1.3](../../scale-baseline.md#13-未来-3-个月目标生产规模档target-3m归属-req-0138)：≥3,200 启用表 / 12+ 连接 / 40+ Schema / 200 Role / 500 Agent，`CPU ≤ 2 核 / RAM ≤ 4Gi`）复验启用表、Catalog、连接概览与 Role 表授权页：DOM 节点 ≤1,500、Long Task Max ≤200ms、首屏可交互 ≤1000ms。**不得在 lean 档主张本条 PASS**（lean 下记 `BLOCKED`）。 |
 
 **SC-10 证据规则**：SC-10 为 Spec 收口出口成员。lean 下可登录 Agent 且权限预览表名行 >50 时 `UAT-ALZ-13` 必跑；不可达时跑次记 `SKIPPED` 并写明原因，SC-10 由 Plan Task 5 单测证据支撑、Spec 收口时点名复核——不得在无证据时主张 SC-10 PASS。
 

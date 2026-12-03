@@ -17,7 +17,7 @@
 
 | 必做 | 可选 |
 |---|---|
-| UAT-QDS-R0、UAT-QDS-01～06 | UAT-QDS-07（2C2Gi 强制臂，若本机未限资源则 SKIPPED 并声明） |
+| UAT-QDS-R0、UAT-QDS-01～06 | UAT-QDS-07（2C4Gi 强制臂，若本机未限资源则 SKIPPED 并声明） |
 
 ## 可复用演进规则（强制）
 

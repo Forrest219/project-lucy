@@ -3,7 +3,7 @@
 ## 隔离环境
 
 - 两套隔离 Docker compose 使用相同的合成数据源、配置及状态卷初始副本，分别跑事故提交 `f5f2eb95c600493f314ed39c918040ffada6246b` 和干净候选。每个破坏性子用例从独立副本起跑，标记镜像摘要、提交、是否含探针／快照修补、KTX 版本、进程开始时间、限额和实际自愈参数。
-- 用已有 [target-3m 基线](../../scale-baseline.md#13-未来-3-个月目标生产规模档target-3m归属-req-0138) 和 [REQ-0138 环境搭建合同](../../../../specs/lucy-20261130-target-3m-scale-perf-test-infra-spec.md) 校验至少 3,200 启用表、200 角色、500 Agent、200 行级策略表。校验命令为 `npm run uat:scale-baseline:check:target-3m`。固定 Lucy `2C/2Gi`。浏览器与驱动脚本不消耗 Lucy 的资源限额。
+- 用已有 [target-3m 基线](../../scale-baseline.md#13-未来-3-个月目标生产规模档target-3m归属-req-0138) 和 [REQ-0138 环境搭建合同](../../../../specs/lucy-20261130-target-3m-scale-perf-test-infra-spec.md) 校验至少 3,200 启用表、200 角色、500 Agent、200 行级策略表。校验命令为 `npm run uat:scale-baseline:check:target-3m`。固定 Lucy `2C/4Gi`。浏览器与驱动脚本不消耗 Lucy 的资源限额。
 - 浏览器使用真实前台 Chrome，桌面 1920×1080，记录 `visibilityState=visible`。用另一个管理员会话调用 API。纯 MCP 通过公开代理路径与真实 KTX，独立于浏览器登录和管理身份。
 
 ## 合成身份与数据

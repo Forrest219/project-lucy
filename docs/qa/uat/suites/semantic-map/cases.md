@@ -23,8 +23,8 @@
 
 ### 前置
 
-- 隔离栈 **`target-3m`**（[scale-baseline.md §1.3](../../scale-baseline.md#13-未来-3-个月目标生产规模档target-3m归属-req-0138)）：≥3,200 启用表／12+ 连接／40+ Schema；`CPU ≤ 2C / RAM ≤ 2Gi`。优先 `--profile target-3m`；未落地手核。lean／仅 §1.2＝**`BLOCKED`**。
-- 最低可接受替代：`customer-stability` ≥3,500 发现表 + `2C/2Gi`（跑次须写明档位）；仍不得用 lean 冒充。
+- 隔离栈 **`target-3m`**（[scale-baseline.md §1.3](../../scale-baseline.md#13-未来-3-个月目标生产规模档target-3m归属-req-0138)）：≥3,200 启用表／12+ 连接／40+ Schema；`CPU ≤ 2C / RAM ≤ 4Gi`。优先 `--profile target-3m`；未落地手核。lean／仅 §1.2＝**`BLOCKED`**。
+- 最低可接受替代：`customer-stability` ≥3,500 发现表 + `2C/4Gi`（跑次须写明档位）；仍不得用 lean 冒充。
 
 ### 步骤
 

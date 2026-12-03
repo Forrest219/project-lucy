@@ -684,7 +684,7 @@ test("profile：默认档不受 profile 失败项影响——去掉 perf 身份�
 
 // ---- customer-stability profile（§1.2 客户超标稳定性基线档） -------------------
 
-test("customer-stability profile：满足 >=10 连接 / >=30 Schema / >=3500 表 / <=2C 2Gi 时 exit 0", async () => {
+test("customer-stability profile：满足 >=10 连接 / >=30 Schema / >=3500 表 / <=2C 4Gi 时 exit 0", async () => {
   const deps = greenDeps({
     env: {},
     running: () => true,
@@ -698,7 +698,7 @@ test("customer-stability profile：满足 >=10 连接 / >=30 Schema / >=3500 表
     },
     readKtxConnectionIds: () => Array.from({ length: 10 }, (_, i) => `conn-${i + 1}`),
     countConfiguredSchemas: () => 30,
-    containerResourceLimits: () => ({ memoryBytes: 2 * 1024 * 1024 * 1024, nanoCpus: 2 * 1e9 }),
+    containerResourceLimits: () => ({ memoryBytes: 4 * 1024 * 1024 * 1024, nanoCpus: 2 * 1e9 }),
   });
   const { code, out } = await runMain(["--profile", "customer-stability"], deps);
   assert.equal(code, 0, out);
@@ -805,6 +805,27 @@ test("countRoleExplicitTables／countScopedRlsTables：宽 Role 与 RLS 计数",
   assert.equal(TARGET_3M.wideRoleId, "uat_role_wide_3k");
 });
 
+test("customer-stability profile：容器内存 >4Gi 时 exit 1", async () => {
+  const deps = greenDeps({
+    env: {},
+    running: () => true,
+    mysql: (sql) => {
+      if (sql.includes("information_schema.tables")) return "2900";
+      if (sql.includes("information_schema.columns")) return "1000";
+      if (sql.includes("dataforai.superstore_orders")) return "1000";
+      if (sql.includes("dataforai.superstore_returns")) return "60";
+      if (sql.includes("dataforai.superstore_people")) return "4";
+      throw new Error(`unexpected mysql: ${sql}`);
+    },
+    readKtxConnectionIds: () => Array.from({ length: 10 }, (_, i) => `conn-${i + 1}`),
+    countConfiguredSchemas: () => 30,
+    containerResourceLimits: () => ({ memoryBytes: 8 * 1024 * 1024 * 1024, nanoCpus: 2 * 1e9 }),
+  });
+  const { code, out } = await runMain(["--profile", "customer-stability"], deps);
+  assert.equal(code, 1, out);
+  assert.match(rowOf(out, "CUST-STAB 容器内存上限"), /\| FAIL/);
+});
+
 test("target-3m profile：水位与夹具齐备时 exit 0", async () => {
   const config = target3mConfig();
   const deps = greenDeps({
@@ -817,7 +838,7 @@ test("target-3m profile：水位与夹具齐备时 exit 0", async () => {
     countSkillsLoader: () => 120,
     countTraceEvidenceRows: () => 550000,
     baseAuditCounts: () => ({ total: 1000000, win30: 200000, active: 500 }),
-    containerResourceLimits: () => ({ memoryBytes: 2 * 1024 * 1024 * 1024, nanoCpus: 2 * 1e9 }),
+    containerResourceLimits: () => ({ memoryBytes: 4 * 1024 * 1024 * 1024, nanoCpus: 2 * 1e9 }),
     mysql: (sql) => {
       if (sql.includes("information_schema.tables")) return "3200";
       if (sql.includes("information_schema.columns")) return "1000";

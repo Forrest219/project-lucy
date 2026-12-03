@@ -6,7 +6,7 @@
 | 文档版本 | v0.1 草案 |
 | 总账 | REQ-0141 |
 | 关联 | [Spec](../../../../specs/lucy-20261130-role-save-resilience-spec.md) · [Plan](../../../../plans/lucy-20261130-role-save-resilience-plan.md) |
-| 环境 | 本机隔离 Docker compose、真实 KTX 和合成数据，`target-3m`、Lucy `2C/2Gi`、前台 Chrome、管理员 API 与独立 Token 的纯 MCP |
+| 环境 | 本机隔离 Docker compose、真实 KTX 和合成数据，`target-3m`、Lucy `2C/4Gi`、前台 Chrome、管理员 API 与独立 Token 的纯 MCP |
 | 测试台 | [INDEX](../../INDEX.md)，尚无跑次 |
 | 剧本 | [cases.md](cases.md) · [fixtures.md](fixtures.md) · [runs/](runs/README.md) |
 

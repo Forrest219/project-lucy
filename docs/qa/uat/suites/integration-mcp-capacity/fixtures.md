@@ -16,7 +16,7 @@ Token 与 Agent 一对多时，integration 合计仍受 borrowMax 约束。
 
 | 项 | 值 | 冻结人／日期 |
 |---|---|---|
-| 硬件档 | Docker demo（≈2C2Gi 对齐） | xingchen／2026-11-28 |
+| 硬件档 | Docker demo（≈2C4Gi UAT 门禁对齐；2026-12-03 起） | xingchen／2026-11-28 |
 | T2 主并发 | 10（加压 20） | 同左 |
 | T1 success／p95 | UAT-IMC-R0／08 实测回填；公式已预注册 | 同左 |
 | OQ-A3 成功率下限 | max(95%, T1_success−2pp)；开跑前按 95% | 同左 |

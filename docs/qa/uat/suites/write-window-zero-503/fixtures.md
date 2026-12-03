@@ -7,7 +7,7 @@
 | 项 | 要求 |
 |---|---|
 | 规模档 | [`scale-baseline.md` §1.3 Target-3m](../../scale-baseline.md#13-未来-3-个月目标生产规模档target-3m归属-req-0138) |
-| 容器 | 隔离 compose 栈，`2C` / `2Gi`（NanoCpus ≤ 2e9，Memory ≤ 2Gi） |
+| 容器 | 隔离 compose 栈，`2C` / `4Gi`（NanoCpus ≤ 2e9，Memory ≤ 4Gi） |
 | 目录水位 | ≥12 连接、≥40 Schema、≥3,200 **启用**表、≥200 张 RLS 表、≥200 Role、≥500 Agent、≥1,500 Token |
 | RLS 覆盖 | ≥200 张带行级策略的表，覆盖 ≥60 个 Role |
 | 造数／断言 | `REQ-0138` 落地后的 `target-3m` seed + `check-uat-scale-baseline.mjs --profile target-3m`；未落地前手核 COUNT，缺任一项＝整套 **`BLOCKED`** |

@@ -71,13 +71,15 @@
 ### 1.2 客户超标稳定性基线档（`customer-stability`）与常规伴随哨兵门禁
 
 > 登记于 2026-11-26（委托人确认：未来 UAT 基准线须高于已知客户现网水位，并将外部拨测升级为常规伴随门禁）。本档位是对标客户现网（8 连接／25 Schema／2691 张已发现表／Helm 默认 `2C / 2Gi`）按 **1.2×–1.3×** 抬升后的稳定性前置与门禁，通过 `node scripts/uat/check-uat-scale-baseline.mjs --profile customer-stability` 校验，不降低 §1 与 §1.1 任何既有下限。
+>
+> **2026-12-03 资源门禁修订（委托人批准）**：UAT 容器资源门禁由 `2C / 2Gi` 调整为 **`2C / 4Gi`**（Compose：`docker-compose.customer-stability.yml`）。**推荐／容量摸高档**为 **`4C / 8Gi`**。本次**不**改 Helm Chart 客户默认（仍为 `2C / 2Gi`），避免无声明抬升影响吃默认 values 的新装／升级。历史以 `2C / 2Gi` 取证的跑次仍有效（更严），新正式门禁跑次须按 `2C / 4Gi` 取证。
 
 | 维度 | 本 profile 下限 / 红线 | 已知客户现网参考 | 计数口径与核验方式 |
 |---|---|---|---|
 | 数据连接数 | **≥ 10** | 8 个连接 | `ktx.yaml` `connections` 键数（含 `driver`/`username`/`schemas`/`enabled_tables` 完整契约） |
 | Schema 数 | **≥ 30** | 25 个 Schema | `semantic-layer/<conn>/_schema/*.yaml` 文件计数（与 `webui/server/semantic-layer.ts` 真实加载口径一致） |
 | 跨源已发现表数 | **≥ 3500** | 2691 张表 | MySQL + Hive（及扩展夹具库）合计表数；仅靠 MySQL 不足时须启用 Hive 或 XL 档，不再以 `SKIPPED` 放行 |
-| 容器资源上限 | **CPU ≤ 2 核、内存 ≤ 2Gi** | Helm 默认 `2C / 2Gi` | Docker `HostConfig.Memory` / `NanoCpus` 只读校验；防止本机大内存掩盖 V8 Full GC 与 OOMKill |
+| 容器资源上限（UAT 门禁） | **CPU ≤ 2 核、内存 ≤ 4Gi** | Helm 客户默认仍为 `2C / 2Gi`（交付默认未改）；UAT 推荐摸高见 §1.3 `4C / 8Gi` | Docker `HostConfig.Memory` / `NanoCpus` 只读校验；正式门禁用 `customer-stability` overlay（`cpus: 2` / `mem_limit: 4g`）；防止本机无限制内存掩盖 V8 Full GC 与 OOMKill |
 | 常规伴随哨兵门禁 | **`stability-sentinel.mjs --mode=gate` 退出码 0** | 外部 `monitor.log` 拨测 | 压测／Soak 期间以 **15s** 频率全程采样 `/api/livez`、`/api/readyz`、`/api/health`（含顶层 `data.uptimeS`、`selfHeal`、`eventLoop.{p99Ms,maxMs}`、`displayBusy.{busy,graceServes}`、`mcpCapacity`）及周期性 `/api/auth/login`（`1883-soak` 自动注入隔离栈管理员 0600 凭据；`mip-uat` 透传 `LUCY_SENTINEL_ADMIN_ID`/`PASSWORD_FILE`）；任一非预期 502/503、`readyz != 200`、登录失败、`uptimeS` 回退、`selfHeal.phase !== normal`、连续 3 轮 `eventLoop.p99Ms > 250ms` 或单次 `maxMs > 1000ms` 判 FAIL（单纯 `health.status=degraded` 且 `readyz=200` 仅作观测统计，不误杀预期 KTX reload 窗口） |
 
 - **双模式复用**：`scripts/uat/stability-sentinel.mjs` 同时支持 `--mode=observe`（线上 30s 观测，输出 JSONL 与单行告警）与 `--mode=gate`（UAT 15s 伴随门禁，输出 `summary.json` 并按红线返回退出码 0/1），消除线上拨测与 UAT 门禁的观测割裂。
@@ -85,7 +87,7 @@
 
 ### 1.3 未来 3 个月目标生产规模档（`target-3m`，归属 `REQ-0138`）
 
-> 登记于 2026-11-30（委托人批准 UAT 分层方案，将未来 3 个月生产水位前置为规模敏感型 Spec 的收口防线）。本档位叠加于 §1／§1.1／§1.2 之上，**不降低**任何既有下限；机器断言／ensure 归 [`REQ-0138` MVP Spec](../../specs/lucy-20261130-target-3m-scale-perf-test-infra-spec.md)（**S5｜功能合同已收口**｜v1.0；[收口](../../reviews/2026-11-30-req0138-s5-closure-record.md)）。入口：`npm run uat:scale-baseline:ensure:target-3m`／`npm run uat:scale-baseline:check:target-3m`。正式门禁须 **2C／2Gi**（`docker-compose.customer-stability.yml`）且**勿**设 `UAT_T3M_RELAX_RESOURCE`。
+> 登记于 2026-11-30（委托人批准 UAT 分层方案，将未来 3 个月生产水位前置为规模敏感型 Spec 的收口防线）。本档位叠加于 §1／§1.1／§1.2 之上，**不降低**任何既有下限；机器断言／ensure 归 [`REQ-0138` MVP Spec](../../specs/lucy-20261130-target-3m-scale-perf-test-infra-spec.md)（**S5｜功能合同已收口**｜v1.0；[收口](../../reviews/2026-11-30-req0138-s5-closure-record.md)）。入口：`npm run uat:scale-baseline:ensure:target-3m`／`npm run uat:scale-baseline:check:target-3m`。正式门禁须 **2C／4Gi**（`docker-compose.customer-stability.yml`；2026-12-03 起）且**勿**设 `UAT_T3M_RELAX_RESOURCE`。Helm 客户默认仍为 `2C／2Gi`，与本 UAT 门禁解耦。
 
 | 维度 | `target-3m` 下限 | 计数口径与核验方式 |
 |---|---:|---|
@@ -95,7 +97,7 @@
 | 正式角色 / 配置 Agent / 凭据 | **≥ 200 Role / ≥ 500 Agent / ≥ 1,500 Token** | 沿用 §1 口径；权限呈长尾分布（5% 宽权限 1,500–3,000 表 / 25% 中等 / 70% 窄权限） |
 | Wiki / Skill | **≥ 500 Wiki / ≥ 120 Skill** | 沿用 §1 与 §1.1 实读核验口径 |
 | 审计与追踪存量 | **≥ 1,000,000 审计行** + **≥ 550,000 追踪行**（`trace_events`+`evidence_events`） | 逼近并越过 `TRACE_MAX_ROWS=500,000` 临界点，含 `reviewer_override`/`promoted` 保护行 |
-| 资源双档解耦 | **门禁档（必做）**：`CPU ≤ 2 核 / RAM ≤ 2Gi`；**测量档（容量摸高）**：`4 核 / 8Gi / 50Gi PVC` | 回归与功能合同收口**强制在 `2C/2Gi` 门禁档通过**；`4C/8Gi` 仅用于摸清单 Pod 天花板与 `REQ-0139` 触发决策 |
+| 资源双档解耦 | **门禁档（必做）**：`CPU ≤ 2 核 / RAM ≤ 4Gi`；**推荐／测量档（容量摸高）**：`4 核 / 8Gi / 50Gi PVC` | 回归与功能合同收口**强制在 `2C/4Gi` 门禁档通过**；`4C/8Gi` 为推荐配置与摸清单 Pod 天花板、`REQ-0139` 触发决策；**不**据此改 Helm 客户默认 |
 | 伴随哨兵门禁 | **`stability-sentinel.mjs --mode=gate` 退出码 0** | 沿用 §1.2 全部红线（0 非预期 502/503、readyz 100% 200、无连续 3 轮 `p99Ms > 250ms` 或单次 `maxMs > 1000ms`） |
 
 ## 2. 表分布口径（合计 ≥2000）

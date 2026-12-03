@@ -1,12 +1,12 @@
 # Cases — UAT-SUITE-WRITE-WINDOW-ZERO-503
 
-规模前置见 [fixtures.md](fixtures.md) 与 [scale-baseline.md §1.3](../../scale-baseline.md#13-未来-3-个月目标生产规模档target-3m归属-req-0138)。全部必做用例须在隔离栈 **`target-3m` + `2C/2Gi`** 下执行。缺水位、缺 `REQ-0138` 造数／断言、或 Spec 开发未落地 → 记 **`BLOCKED`**，禁止缩夹具凑绿。
+规模前置见 [fixtures.md](fixtures.md) 与 [scale-baseline.md §1.3](../../scale-baseline.md#13-未来-3-个月目标生产规模档target-3m归属-req-0138)。全部必做用例须在隔离栈 **`target-3m` + `2C/4Gi`** 下执行。缺水位、缺 `REQ-0138` 造数／断言、或 Spec 开发未落地 → 记 **`BLOCKED`**，禁止缩夹具凑绿。
 
 响应头合同对齐 Spec v0.3：**只用** `X-Lucy-Display-State: stale` + `X-Lucy-Display-Reason: write_pending`（及可选 `X-Lucy-Display-Age-Ms`／`X-Lucy-Display-Generation`／`Server-Timing: degraded;desc=stale`）。**禁止**断言 `X-Lucy-Snapshot-State` 或 JSON `snapshotState: "stale_write_pending"`。
 
 ## UAT-WWZ-R0 — 环境与 `target-3m` 门禁前置
 
-1. 核对隔离栈容器 `HostConfig.NanoCpus ≤ 2e9` 且 `HostConfig.Memory ≤ 2Gi`，记录 `gitSha`、`gitDirty`、`lucyVersion`。
+1. 核对隔离栈容器 `HostConfig.NanoCpus ≤ 2e9` 且 `HostConfig.Memory ≤ 4Gi`，记录 `gitSha`、`gitDirty`、`lucyVersion`。
 2. 核对目录水位：≥12 连接、≥40 Schema、≥3,200 **启用**表、≥200 张 RLS 表（覆盖 ≥60 Role）、≥200 Role、≥500 Agent、≥1,500 Token。优先 `node scripts/uat/check-uat-scale-baseline.mjs --profile target-3m`；若 profile 尚未落地（`REQ-0138`），须手核 COUNT 并在跑次写明「手核」——任一项不足＝本套件 **`BLOCKED`**。
 3. 启动 `node scripts/uat/stability-sentinel.mjs --mode=gate`（15s 采样）贯穿整套用例。
 4. 期望：环境健康，水位达标，哨兵正常起跑。

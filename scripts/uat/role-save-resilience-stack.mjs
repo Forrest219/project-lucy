@@ -2,7 +2,7 @@
  * role-save-resilience-stack.mjs — REQ-0141 UAT-SUITE-ROLE-SAVE-RESILIENCE 隔离 compose 栈编排。
  *
  * 复用 `deploy/compose/docker-compose.demo.yml` + `docker-compose.customer-stability.yml`
- * （2C/2Gi，对齐 REQ-0138 target-3m 档）+ inbox 镜像覆盖（候选镜像 `project-lucy:rsr-20261130`，
+ * （2C/4Gi，对齐 REQ-0138 target-3m UAT 门禁档；2026-12-03 起）+ inbox 镜像覆盖（候选镜像 `project-lucy:rsr-20261130`，
  * 不覆盖共享 `project-lucy:demo` 标签）。独立项目名 `lucy-rsr-uat` 获得专用网络与卷；
  * 端口经环境变量覆盖，不与共享 demo / 既有 UAT 栈冲突。清理 `down -v` 删除专用卷。
  *

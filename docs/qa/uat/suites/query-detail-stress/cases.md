@@ -12,7 +12,7 @@
 | UAT-QDS-04 | 会话形态（短／长） | 是 | M10／M11 不拖死握手／不串会话 |
 | UAT-QDS-05 | Hive 慢查询同窗 | 是 | H1／H2 真实慢在途；与快路径混压 |
 | UAT-QDS-06 | interactive 探针护栏＋回落 | 是 | 稳态成功率／p95；停压后回落 |
-| UAT-QDS-07 | 2C2Gi 资源锁 | 否 | 未限流 → SKIPPED＋声明 |
+| UAT-QDS-07 | 2C4Gi 资源锁 | 否 | 未限流 → SKIPPED＋声明 |
 
 ---
 

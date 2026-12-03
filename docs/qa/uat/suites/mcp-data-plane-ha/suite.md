@@ -61,4 +61,4 @@ R0 无法证明夹具、独立 SQL、真实在途和故障注入有效时，依�
 ## 2026-11-30 Target-3M 水位对齐增量（下期 `SC-06` 与收口补跑前置）
 
 - 保留 2026-11-24 既有跑次记录不回改。
-- 后续执行 `UAT-MCPHA-03` 残余收口、`UAT-MCPHA-05`（下期 `SC-06`）及 `UAT-MCPHA-09` 时，夹具水位须对齐 [scale-baseline.md §1.3](../../scale-baseline.md#13-未来-3-个月目标生产规模档target-3m归属-req-0138)（`target-3m`：≥3,200 启用表 / **≥200 张 RLS 表** / 500 Agent / `CPU ≤ 2C / RAM ≤ 2Gi` 门禁档），重点验证 200 RLS 表叠加慢查询并发冲击下 `token=8 / agent=16 / connection=32 / global=48` 舱壁的公平隔离与容量恢复。
+- 后续执行 `UAT-MCPHA-03` 残余收口、`UAT-MCPHA-05`（下期 `SC-06`）及 `UAT-MCPHA-09` 时，夹具水位须对齐 [scale-baseline.md §1.3](../../scale-baseline.md#13-未来-3-个月目标生产规模档target-3m归属-req-0138)（`target-3m`：≥3,200 启用表 / **≥200 张 RLS 表** / 500 Agent / `CPU ≤ 2C / RAM ≤ 4Gi` 门禁档），重点验证 200 RLS 表叠加慢查询并发冲击下 `token=8 / agent=16 / connection=32 / global=48` 舱壁的公平隔离与容量恢复。

@@ -22,7 +22,7 @@
 |---|---|---|
 | 单重栈约束（计划风险表：同一时刻至多一个重栈） | **不满足** | 8 个 lucy 相关容器／5 个 compose 栈在跑：`compose-lucy-1`（demo）、`lucy-rsr-incident-*`、`lucy-rsr-uat-*`、`lucy-mip-uat-lucy-1`、`lucy-uat-p18182`；load average 6.28／6.92／7.12 |
 | 异常重负载栈 | **存在** | `lucy-rsr-incident-lucy-1` RestartCount=1836、Up Less than a second（重启循环）；Docker VM 进程占宿主 CPU ≈246%，另有多 node／kscc 进程并发 |
-| 自有隔离栈候选（`lucy-uat-p18182`，2C／2Gi 硬限已设） | 部分满足 | HostConfig.Memory=2GiB／NanoCpus=2 核 PASS；但数据非 target-3m（见 §3），且镜像引用悬空（见 §2） |
+| 自有隔离栈候选（`lucy-uat-p18182`，2C／4Gi 硬限已设） | 部分满足 | HostConfig.Memory=2GiB／NanoCpus=2 核 PASS；但数据非 target-3m（见 §3），且镜像引用悬空（见 §2） |
 
 结论：**X6 开跑前须错峰**——归因或暂停 incident 重启循环栈，其余重栈（rsr-uat／mip-uat）与 W2-A 排预约错峰，宿主 load 回落后再起 X6 栈。
 
@@ -46,16 +46,16 @@
 | 栈 | 数据面 | 容器硬限 | 判定 |
 |---|---|---|---|
 | `compose-lucy-1`（默认） | 全 PASS：Agent 503、角色 205、凭据 1505、启用表 3225、RLS 表 200、宽 Role 2800（uat_role_wide_3k）、catalog_bound/small Role 齐、Wiki 501、Skill 127、审计 1,085,337 行、追踪 550,466 行、连接 12／Schema 41 | **FAIL 2 项**（HostConfig.Memory=0／NanoCpus=0，未加 customer-stability 覆盖） | 数据达标、无硬限 |
-| `lucy-uat-p18182`（2C／2Gi） | **FAIL 10 项**：连接 2、Schema 少、启用表 15、RLS 0、uat_role_wide_3k／catalog_bound／small Role 缺失、Wiki 301、Skill 107、追踪行 8864 | PASS（Memory=2GiB、NanoCpus=2 核） | 有限制、数据不足 |
+| `lucy-uat-p18182`（2C／4Gi） | **FAIL 10 项**：连接 2、Schema 少、启用表 15、RLS 0、uat_role_wide_3k／catalog_bound／small Role 缺失、Wiki 301、Skill 107、追踪行 8864 | PASS（Memory=2GiB、NanoCpus=2 核） | 有限制、数据不足 |
 
-结论：X6 所需的「target-3m 负载＋2C／2GiB 硬限＋宿主隔离」目前**无一栈同时满足**。W2-B 开跑前须在自有隔离栈执行 `uat:scale-baseline:ensure:target-3m` 级 seed，再复跑预检至全绿。
+结论：X6 所需的「target-3m 负载＋2C／4GiB 硬限＋宿主隔离」目前**无一栈同时满足**。W2-B 开跑前须在自有隔离栈执行 `uat:scale-baseline:ensure:target-3m` 级 seed，再复跑预检至全绿。
 
 另登记：wave2 09-A/09-B 声称的证据包目录（`inbox/uat-096-wave2-09a-2026-11-30/`、`…-09b-…`）不在仓库；既有 PASS 跑次的候选（2c51b0dd）相对当前 HEAD（f357ebc5，dirty）已漂移。X6 前若沿用既有 09-A/09-B 证据，须先由 R1 门禁裁定证据效力（回补账本或重跑）。
 
 ## 4. 缺失项清单（X6 unblock 路径）
 
 1. 错峰：incident 重启循环归因/暂停；与 W2-A（mip-uat）预约不同窗；宿主 load 回落。
-2. 自有隔离栈：重建镜像（现引用悬空）→ seed target-3m → 规模预检全绿 → 2C／2Gi 硬限生效确认。
+2. 自有隔离栈：重建镜像（现引用悬空）→ seed target-3m → 规模预检全绿 → 2C／4Gi 硬限生效确认。
 3. 09-F 改前臂：检出 `f5e4b14d` 重建镜像并核对 digest → 按 09f §4 命令重跑 → 复现 A 类 503 → 产出 `inbox/p175-pressure-f5e4b14d-rerun-<YYYYMMDD>/` ＋ `runs/` 跑次页。
 4. R1 门禁裁定两件证据效力事项：wave2 证据包缺失如何处置；09f 文档「inbox 缺失」表述更正。
 

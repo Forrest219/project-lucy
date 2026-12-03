@@ -10,7 +10,7 @@
 | Suite ID | `UAT-SUITE-SEMANTIC-PUBLISH-EXECUTION` |
 | 总账 | REQ-0148 |
 | 关联 | [Spec](../../../../specs/lucy-20261201-semantic-publish-execution-reload-spec.md) · [Plan](../../../../plans/lucy-20261201-semantic-publish-execution-reload-plan.md) · [用例](cases.md) · [夹具](fixtures.md) |
-| 环境 | 本机 Docker **`target-3m`**。开跑前 `npm run uat:scale-baseline:check:target-3m` 退出码 0。容器 CPU ≤ 2 核、内存 ≤ 2Gi。伴随 `stability-sentinel.mjs --mode=gate`。lean 与未达 `target-3m` 的 scale 不能主张通过 |
+| 环境 | 本机 Docker **`target-3m`**。开跑前 `npm run uat:scale-baseline:check:target-3m` 退出码 0。容器 CPU ≤ 2 核、内存 ≤ 4Gi。伴随 `stability-sentinel.mjs --mode=gate`。lean 与未达 `target-3m` 的 scale 不能主张通过 |
 | 测试台 | [INDEX](../../INDEX.md)。[2026-12-02-cursor-spx-waveb](runs/2026-12-02-cursor-spx-waveb.md) |
 | 结果 | **PASS**（2026-12-02 Wave B。R0／01–07 全绿；开发台 S5 已收口。≠ 可上线） |
 
@@ -27,7 +27,7 @@
 
 | 用例 | 对应 | 所需证据 |
 |---|---|---|
-| SPX-R0 | SC-06 | `target-3m` 检查退出码 0，2C／2Gi，三个角色三枚 Token 的身份核对。未达则整套 `BLOCKED`，不得改跑 lean |
+| SPX-R0 | SC-06 | `target-3m` 检查退出码 0，2C／4Gi，三个角色三枚 Token 的身份核对。未达则整套 `BLOCKED`，不得改跑 lean |
 | SPX-01 | SC-01 | 新度量只写入独立源文件并正式发布。确认前内部读回的定义一致。再只改过滤，SQL 带上新过滤后才可确认。宽角色可问；窄角色的 `lucy_query` 仍被拒；对照角色对未改源得到事实行 |
 | SPX-02 | SC-02 | 窗内至少一次 503 的 `requestId` 对上这条 release。在途旧请求不能代替它。窗后未改源恢复。记下窗长和窗后第一次成功的耗时 |
 | SPX-03 | SC-03 | 无定义且无描述变化的校验、上传、刷新、重建都不重启。冷启动没有结果文件时，操作后仍没有。有定义变化的「同步索引并生效」和恢复走到索引确认时，进入同一套装载 |

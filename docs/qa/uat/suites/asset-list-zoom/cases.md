@@ -16,7 +16,7 @@
 | `UAT-ALZ-11` | 零命中空态 | 必做 | 引导改关键词 |
 | `UAT-ALZ-12` | 浏览器计时纪律 | 必做 | 各 WebUI 用例计时分列 |
 | `UAT-ALZ-13` | Agent 预览分页 | 可选 | 表名行 >50 分页 |
-| `UAT-ALZ-14` | Target-3m 规模收口 | 规模必做 | `target-3m`＋`2C/2Gi` 复验启用表／Catalog／连接概览／Role；lean＝`BLOCKED` |
+| `UAT-ALZ-14` | Target-3m 规模收口 | 规模必做 | `target-3m`＋`2C/4Gi` 复验启用表／Catalog／连接概览／Role；lean＝`BLOCKED` |
 
 ## UAT-ALZ-R0
 
@@ -121,7 +121,7 @@
 
 ### 前置
 
-- 隔离栈 **`target-3m`**（[scale-baseline.md §1.3](../../scale-baseline.md#13-未来-3-个月目标生产规模档target-3m归属-req-0138)）：≥3,200 启用表／12+ 连接／40+ Schema／200 Role／500 Agent；容器 `CPU ≤ 2C / RAM ≤ 2Gi`。
+- 隔离栈 **`target-3m`**（[scale-baseline.md §1.3](../../scale-baseline.md#13-未来-3-个月目标生产规模档target-3m归属-req-0138)）：≥3,200 启用表／12+ 连接／40+ Schema／200 Role／500 Agent；容器 `CPU ≤ 2C / RAM ≤ 4Gi`。
 - 优先 `check-uat-scale-baseline.mjs --profile target-3m`；未落地则手核 COUNT。lean／§1.2 档＝本条 **`BLOCKED`**，不得主张规模 PASS。
 - 开发未落地＝`BLOCKED`（实现未授权／未落地）。
 

@@ -22,7 +22,7 @@
  *     Schema／跨源表／容器 CPU·内存上限）。常规伴随哨兵门禁由
  *     `stability-sentinel.mjs --mode=gate` 单独执行，本脚本不内嵌。
  *   - `--profile target-3m`：追加 §1.3 未来 3 个月目标生产规模档（REQ-0138）：
- *     连接／Schema／启用表／RLS／宽 Role 夹具／Wiki·Skill·审计·追踪／2C·2Gi。
+ *     连接／Schema／启用表／RLS／宽 Role 夹具／Wiki·Skill·审计·追踪／2C·4Gi。
  *
  * profile 身份口径：access.yaml 中 id 以 UAT_MCP_PERF_AGENT_PREFIX（默认
  * uat_perf_）开头的 Agent。运行时凭据从仓外 0600 JSON 文件注入
@@ -42,12 +42,13 @@ import { pathToFileURL } from "node:url";
 
 const PROFILES = new Set(["mcp-perf", "customer-stability", "target-3m"]);
 
-/** §1.2 customer-stability 下限／红线（与 scale-baseline.md 同步，不得降低）。 */
+/** §1.2 customer-stability 下限／红线（与 scale-baseline.md 同步，不得降低）。
+ *  2026-12-03：UAT 内存门禁上限 2Gi → 4Gi；CPU 仍 ≤2 核。Helm 客户默认未改。 */
 const CUST_STAB = Object.freeze({
   minConnections: 10,
   minSchemas: 30,
   minTables: 3500,
-  maxMemoryBytes: 2 * 1024 * 1024 * 1024,
+  maxMemoryBytes: 4 * 1024 * 1024 * 1024,
   maxNanoCpus: 2 * 1e9,
 });
 
@@ -71,7 +72,7 @@ export const TARGET_3M = Object.freeze({
   wideTablesMax: 3000,
   smallTablesMin: 10,
   smallTablesMax: 50,
-  maxMemoryBytes: 2 * 1024 * 1024 * 1024,
+  maxMemoryBytes: 4 * 1024 * 1024 * 1024,
   maxNanoCpus: 2 * 1e9,
 });
 
@@ -984,7 +985,7 @@ export function evaluateRuntime(probe, identities, roles, o) {
 /**
  * §1.2 customer-stability：连接／Schema／跨源表／容器资源上限。
  * 跨源表在本档不得以 Hive SKIPPED 放行——MySQL+Hive（及扩展）合计须 ≥3500。
- * 容器 Memory／NanoCpus 为 0 视为未限制（FAIL）；超出 2Gi／2 核亦 FAIL。
+ * 容器 Memory／NanoCpus 为 0 视为未限制（FAIL）；超出 4Gi／2 核亦 FAIL。
  */
 export function collectCustomerStabilityResults(deps, ctx, floors = CUST_STAB) {
   const results = [];
@@ -1031,9 +1032,10 @@ export function collectCustomerStabilityResults(deps, ctx, floors = CUST_STAB) {
   const cpu = Number(limits.nanoCpus) || 0;
   const memOk = mem > 0 && mem <= floors.maxMemoryBytes;
   const cpuOk = cpu > 0 && cpu <= floors.maxNanoCpus;
+  const memGi = floors.maxMemoryBytes / (1024 * 1024 * 1024);
   record(
     "CUST-STAB 容器内存上限",
-    `<=${floors.maxMemoryBytes}（2Gi）且已限制`,
+    `<=${floors.maxMemoryBytes}（${memGi}Gi）且已限制`,
     mem,
     memOk ? "PASS" : "FAIL",
     mem === 0 ? "HostConfig.Memory=0（未限制）" : "Docker HostConfig.Memory",
@@ -1051,7 +1053,7 @@ export function collectCustomerStabilityResults(deps, ctx, floors = CUST_STAB) {
 
 /**
  * §1.3 target-3m（REQ-0138）：连接／Schema／启用表／RLS／宽 Role 夹具／
- * Wiki·Skill 抬档／审计·追踪硬门禁／2C·2Gi。
+ * Wiki·Skill 抬档／审计·追踪硬门禁／2C·4Gi。
  */
 export function collectTarget3mResults(deps, ctx = {}, floors = TARGET_3M) {
   const results = [];
@@ -1172,13 +1174,14 @@ export function collectTarget3mResults(deps, ctx = {}, floors = TARGET_3M) {
     String(deps.env?.UAT_T3M_RELAX_RESOURCE || process.env.UAT_T3M_RELAX_RESOURCE || "") === "1";
   const memStatus = memOk ? "PASS" : relax ? "WARN" : "FAIL";
   const cpuStatus = cpuOk ? "PASS" : relax ? "WARN" : "FAIL";
+  const memGi = floors.maxMemoryBytes / (1024 * 1024 * 1024);
   record(
     "T3M 容器内存上限",
-    `<=${floors.maxMemoryBytes}（2Gi）且已限制`,
+    `<=${floors.maxMemoryBytes}（${memGi}Gi）且已限制`,
     mem,
     memStatus,
     mem === 0
-      ? (relax ? "HostConfig.Memory=0（RELAX；正式 UAT 须 2Gi 门禁档）" : "HostConfig.Memory=0（未限制）")
+      ? (relax ? "HostConfig.Memory=0（RELAX；正式 UAT 须 4Gi 门禁档）" : "HostConfig.Memory=0（未限制）")
       : "Docker HostConfig.Memory",
   );
   record(

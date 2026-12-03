@@ -1,12 +1,12 @@
 # Cases — UAT-SUITE-COLD-START-CATALOG-TRACE-PURGE
 
-规模前置与慢盘红线见 [fixtures.md](fixtures.md) 与 [scale-baseline.md §1.3](../../scale-baseline.md#13-未来-3-个月目标生产规模档target-3m归属-req-0138)。全部必做用例须在隔离栈 **`target-3m` + 550,000 追踪行 + 慢盘 + `2C/2Gi`** 下执行。缺水位、缺 `REQ-0138` 造数／断言、或对应 Phase 开发未落地 → 记 **`BLOCKED`**，禁止缩夹具凑绿。Phase A／B／C **独立记账**，禁止互相冒充。
+规模前置与慢盘红线见 [fixtures.md](fixtures.md) 与 [scale-baseline.md §1.3](../../scale-baseline.md#13-未来-3-个月目标生产规模档target-3m归属-req-0138)。全部必做用例须在隔离栈 **`target-3m` + 550,000 追踪行 + 慢盘 + `2C/4Gi`** 下执行。缺水位、缺 `REQ-0138` 造数／断言、或对应 Phase 开发未落地 → 记 **`BLOCKED`**，禁止缩夹具凑绿。Phase A／B／C **独立记账**，禁止互相冒充。
 
 双纪元语义对齐 Spec v0.3：`catalogEpoch`（目录）× `permissionGeneration`（权限）正交；引用 REQ-0132 §2.4，本套件不另起第三套代次。
 
 ## UAT-CSCP-R0 — 环境与 `target-3m`＋超限追踪库前置
 
-1. 核对容器限额 `CPU ≤ 2C / RAM ≤ 2Gi`，慢盘 blkio 限速（参考 `cold-start-slow-disk`：读 30MB/s、写 30MB/s、读 300 / 写 100 IOPS），记录 `gitSha`、`gitDirty`、`lucyVersion`。
+1. 核对容器限额 `CPU ≤ 2C / RAM ≤ 4Gi`，慢盘 blkio 限速（参考 `cold-start-slow-disk`：读 30MB/s、写 30MB/s、读 300 / 写 100 IOPS），记录 `gitSha`、`gitDirty`、`lucyVersion`。
 2. 核对目录水位：≥12 连接、≥40 Schema、≥3,200 **启用**表、≥200 张 RLS 表、≥200 Role、≥500 Agent。优先 `node scripts/uat/check-uat-scale-baseline.mjs --profile target-3m`；未落地则手核 COUNT——任一项不足＝整套 **`BLOCKED`**。
 3. 核对 `audit.sqlite`：`trace_events + evidence_events ≥ 550,000`（超过 `TRACE_MAX_ROWS=500,000`），其中 ≥100 条带 `reviewer_override`／`promoted` 或受保护 `trace_id`。
 4. 启动 `scripts/uat/stability-sentinel.mjs --mode=gate`（15s 采样）伴随全程。

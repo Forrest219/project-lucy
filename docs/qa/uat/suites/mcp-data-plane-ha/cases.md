@@ -12,7 +12,7 @@
 | UAT-MCPHA-07 | 权限、撤权与审计守恒 | 是 | SC-08 | 容量拒绝不冒充权限拒绝或成功；撤权只影响目标身份；无未提交内容、无直连 KTX 旁路、无重复不确定执行 |
 | UAT-MCPHA-08 | 混压后容量回落与主路径恢复 | 是 | SC-08 | 同一候选完成混压和撤压观察，约束生效时合法用户仍成交；容量归零并恢复，不依赖手工重启 |
 | UAT-MCPHA-09 | 持续公平性与恢复观察 | 否 | 稳健性补充 | 延长合法混合负载，观察公平性、重启次数、容量泄漏和恢复趋势，不改变必做判定 |
-| UAT-MCPHA-10 | Target-3m 水位补跑前置 | 下期／收口补跑 | §1.3 | `target-3m`＋≥200 RLS＋`2C/2Gi` 下复验舱壁；历史 PASS WITH GAP 不回改 |
+| UAT-MCPHA-10 | Target-3m 水位补跑前置 | 下期／收口补跑 | §1.3 | `target-3m`＋≥200 RLS＋`2C/4Gi` 下复验舱壁；历史 PASS WITH GAP 不回改 |
 
 ---
 
@@ -200,7 +200,7 @@
 
 ### 前置
 
-- [scale-baseline.md §1.3](../../scale-baseline.md#13-未来-3-个月目标生产规模档target-3m归属-req-0138)：≥3,200 启用表、**≥200 张 RLS 表**、≥500 Agent、`CPU ≤ 2C / RAM ≤ 2Gi`。
+- [scale-baseline.md §1.3](../../scale-baseline.md#13-未来-3-个月目标生产规模档target-3m归属-req-0138)：≥3,200 启用表、**≥200 张 RLS 表**、≥500 Agent、`CPU ≤ 2C / RAM ≤ 4Gi`。
 - 缺 `--profile target-3m`／手核失败／缺 200 RLS＝本条及依赖用例 **`BLOCKED`**。
 
 ### 步骤

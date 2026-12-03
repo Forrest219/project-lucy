@@ -67,7 +67,7 @@
 
 对齐 Spec **v1.0** SC-01–SC-06。缺 `target-3m` 造数／断言（`REQ-0138`）或开发未落地 → **`BLOCKED`**，禁止 lean／<2,000 表夹具冒充 PASS。
 
-- **前置**：隔离栈 `target-3m` + `CPU ≤ 2 核 / RAM ≤ 2Gi`；目录 ≥3,200 启用表、≥200 RLS；目标 Role 显式授权 **2,500–3,000** 表（其中 ≥100 张已配置行权限）。另备：`catalog_bound` Role；10–50 表小 Role。
+- **前置**：隔离栈 `target-3m` + `CPU ≤ 2 核 / RAM ≤ 4Gi`；目录 ≥3,200 启用表、≥200 RLS；目标 Role 显式授权 **2,500–3,000** 表（其中 ≥100 张已配置行权限）。另备：`catalog_bound` Role；10–50 表小 Role。
 - **步骤**：
   1. 前台 Chrome 1920×1080（`visibilityState=visible`）布防网络捕获与 `PerformanceObserver(longtask)`，导航打开目标 Role 详情并切换行权限面板；记录导航→主工作区可交互计时，与 API **分列**。
   2. 统计加载期 `/api/admin/row-policy/templates*`（含 `…/templates/batch`）请求次数；**另账**其它管理读（Role 本体、候选表摘要等）与页面总并发 HTTP——后者**仅观测，不作硬失败**。

@@ -5,7 +5,7 @@
 | 项 | 要求 |
 |---|---|
 | 栈 | 本机 demo compose；默认 **lean**（`npm run demo:upgrade`） |
-| 规模项 | `UAT-SM-13` 须 **`target-3m`**（优先）或至少 `customer-stability` ≥3,500 发现表 + `2C/2Gi`；开跑前 `--profile target-3m`／手核或对应 baseline 退出 0；lean＝`BLOCKED` |
+| 规模项 | `UAT-SM-13` 须 **`target-3m`**（优先）或至少 `customer-stability` ≥3,500 发现表 + `2C/4Gi`；开跑前 `--profile target-3m`／手核或对应 baseline 退出 0；lean＝`BLOCKED` |
 | 账号 | 可登录管理员 |
 | 视口 | 1920×1080 前台 |
 
@@ -26,7 +26,7 @@
 | UAT-SM-07 | **首选**：Playwright／浏览器 DevTools 对投影 `GET` route.abort 或返回 503；**单岛失败**：使单 Schema Manifest 不可读（隔离卷临时损坏该 `_schema` 文件后刷新，跑后还原）；stale／pending：按 `display-snapshot` 合同触发 grace／stale（判定：降级组件文案出现） | 无法注入 → BLOCKED；降级须委托人授权（CONVENTIONS） |
 | UAT-SM-11 | 隔离 project／临时卷：在 `semantic-layer/<conn>/_schema/<schema>.yaml` 与 `<source>.yaml` 为同 `(from,to)` 写入不同 `on` 的 formal joins；等待快照代次推进后再打开地图；跑次末还原文件并 reindex／刷新 | 无隔离卷 → SKIPPED／BLOCKED 并写原因 |
 | UAT-SM-12 | 默认 demo 已有 `demo-mysql`＋`lucy-ops`；在临时 overlay 用限定名指向另一连接表；或延迟全站索引注入「未判定」 | **第二连接不可用** → SKIPPED（不得写「单连接环境」——与默认 demo 事实不符） |
-| UAT-SM-13 | `target-3m`（§1.3）或 customer-stability ≥3,500 + `2C/2Gi` | lean → **`BLOCKED`**，不得 PASS |
+| UAT-SM-13 | `target-3m`（§1.3）或 customer-stability ≥3,500 + `2C/4Gi` | lean → **`BLOCKED`**，不得 PASS |
 
 ## 写请求断言（UAT-SM-09）
 

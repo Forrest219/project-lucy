@@ -15,7 +15,7 @@
 开跑命令：
 
 - 检查：`npm run uat:scale-baseline:check:target-3m`
-- 资源：`docker-compose.customer-stability.yml` 的 2 核 / 2Gi 门禁档。不设 `UAT_T3M_RELAX_RESOURCE`
+- 资源：`docker-compose.customer-stability.yml` 的 2 核 / 4Gi 门禁档。不设 `UAT_T3M_RELAX_RESOURCE`
 - 哨兵：`node scripts/uat/stability-sentinel.mjs --mode=gate`
 
 未达检查退出码 0 时，套件记 `BLOCKED`。

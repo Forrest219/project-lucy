@@ -7,13 +7,13 @@
 | 项 | 要求 |
 |---|---|
 | 规模档 | [`scale-baseline.md` §1.3 Target-3m](../../scale-baseline.md#13-未来-3-个月目标生产规模档target-3m归属-req-0138) |
-| 容器 | 隔离 compose，`2C` / `2Gi` |
+| 容器 | 隔离 compose，`2C` / `4Gi` |
 | 目录水位 | ≥12 连接、≥40 Schema、≥3,200 **启用**表、≥200 RLS、≥200 Role、≥500 Agent |
 | 追踪库 | `trace_events + evidence_events ≥ 550,000`；≥100 条保护行（`reviewer_override`／`promoted`／受保护 ID） |
 | 慢盘 | blkio：读/写 30MB/s、读 300 / 写 100 IOPS（与 `cold-start-slow-disk` 同口径） |
 | 造数／断言 | `REQ-0138` 落地后的 `target-3m` seed + `--profile target-3m`；未落地前手核，缺任一项＝**`BLOCKED`** |
 
-可选测量档 `4C / 8Gi` 仅作容量对比，**不能**替代 `2C/2Gi` 门禁档 PASS。
+可选测量档 `4C / 8Gi` 仅作容量对比，**不能**替代 `2C/4Gi` 门禁档 PASS。
 
 ## 2. Phase 夹具
 

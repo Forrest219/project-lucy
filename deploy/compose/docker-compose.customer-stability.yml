@@ -1,4 +1,8 @@
-# customer-stability 资源约束覆盖层（对齐 Helm values.yaml 默认 2C / 2Gi）
+# customer-stability 资源约束覆盖层（UAT 门禁：2C / 4Gi）
+#
+# 2026-12-03：UAT 门禁由 2C/2Gi 调整为 2C/4Gi（委托人批准）。
+# Helm Chart 客户默认仍为 2C/2Gi，本 overlay 仅约束 UAT／规模门禁栈，不代表交付默认。
+# 推荐／容量摸高档为 4C/8Gi（另用 override，不在本文件）。
 #
 # 用法：
 #   docker compose \
@@ -11,4 +15,4 @@
 services:
   lucy:
     cpus: "2.0"
-    mem_limit: 2g
+    mem_limit: 4g

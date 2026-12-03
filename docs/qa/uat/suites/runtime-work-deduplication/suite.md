@@ -10,7 +10,7 @@
 | 关联套件 | [REQ-0171 控制面与数据面](../control-data-plane-decoupling/suite.md) · [REQ-0172 权限治理](../wide-role-cartesian-elimination/suite.md) · [REQ-0161 配置写授权](../lucy-config-control-plane-role/suite.md) · [UAT-MIP](../mcp-inquiry-performance/suite.md) |
 | 判定 | [测试台](../../INDEX.md) |
 
-在 `lucy-v0.40` 的隔离 Docker `target-3m` 栈做基线与候选分时对照。`2C/2Gi` 为正式档，`4C/8Gi` 单列。使用真实前台 Chrome 1920×1080，页面里程碑与 API 耗时分列。纯 MCP 使用独立身份、固定题库和预期答案。改后镜像核验摘要后先做 RWD-D0，再进入长时间或高频验证。镜像、夹具、冷暖条件、负载窗口及不成功样本写入具名跑次。
+在 `lucy-v0.40` 的隔离 Docker `target-3m` 栈做基线与候选分时对照。`2C/4Gi` 为正式档，`4C/8Gi` 单列。使用真实前台 Chrome 1920×1080，页面里程碑与 API 耗时分列。纯 MCP 使用独立身份、固定题库和预期答案。改后镜像核验摘要后先做 RWD-D0，再进入长时间或高频验证。镜像、夹具、冷暖条件、负载窗口及不成功样本写入具名跑次。
 
 ## 候选能力矩阵
 

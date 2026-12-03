@@ -13,7 +13,7 @@
 ## SPX-R0 开跑门禁
 
 1. 在隔离栈执行 `npm run uat:scale-baseline:check:target-3m`。
-2. 核对容器 CPU ≤ 2 核、内存 ≤ 2Gi。
+2. 核对容器 CPU ≤ 2 核、内存 ≤ 4Gi。
 3. 核对宽、窄、对照三个角色来自该池已有正式角色，三枚 Token 的 Agent ID 互不相同。
 4. 任一步不满足：整套 `BLOCKED`。不得改到 lean 再主张通过。
 

@@ -20,7 +20,7 @@
 | Hive | `UAT_SCALE_INCLUDE_HIVE=1` 灌数；对齐 `deploy/compose/docker-compose.uat-hive-local.yml`／`doris-hive-uat.yml` 与 large-schema 路径；Hive 项 SKIPPED → **BLOCKED** |
 | 慢对照（可选辅助） | MySQL `slow_gauge`／`v_sleep`（见 budget-analyst-ux fixtures）可作标定，**不能替代** Hive 慢臂 |
 | 身份 | ≥ `concurrency.targetInFlight` 个只读 Token；建议分「快路径／分析／探索／短会话／长会话／Hive／探针」标签；明文不入库 |
-| 资源 | `baseline.environment.suggestedResourceCap`（默认 2C2Gi）；未限流须在跑次写明 |
+| 资源 | `baseline.environment.suggestedResourceCap`（默认 2C4Gi UAT 门禁）；未限流须在跑次写明 |
 
 ## 如何升数据量
 
