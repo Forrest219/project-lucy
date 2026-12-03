@@ -520,43 +520,38 @@ async function queryAgentWindowStats(hours: number): Promise<Map<string, AgentWi
   return result;
 }
 
-/** Per-agent p95 over ALL calls in the window (not denied-only). */
+/** REQ-0173 T06. Per-Agent nearest-rank P95 of Default Usage calls in one SQLite snapshot. */
 async function queryAgentP95LatencyMs(hours: number): Promise<Map<string, number>> {
   const result = new Map<string, number>();
   const win = buildMetricWindow(hours);
   try {
     const db = await getAuditDb();
-    const users = db.prepare(`
-      SELECT DISTINCT user_id
-      FROM access_log
-      WHERE ts >= ? AND ts < ?
-        AND user_id IS NOT NULL
-        AND user_id != ''
-        AND ${DEFAULT_USAGE_CONDITION}
-    `).all(win.startIso, win.endIso) as Array<{ user_id: string }>;
-
-    const countStmt = db.prepare(`
-      SELECT COUNT(*) AS count
-      FROM access_log
-      WHERE ts >= ? AND ts < ? AND user_id = ? AND ${DEFAULT_USAGE_CONDITION}
-    `);
-    const p95Stmt = db.prepare(`
-      SELECT duration_ms
-      FROM access_log
-      WHERE ts >= ? AND ts < ? AND user_id = ? AND ${DEFAULT_USAGE_CONDITION}
-      ORDER BY duration_ms ASC
-      LIMIT 1 OFFSET ?
-    `);
-
-    for (const { user_id } of users) {
-      const count = (countStmt.get(win.startIso, win.endIso, user_id) as CountRow | undefined)?.count ?? 0;
-      if (count <= 0) {
-        result.set(user_id, 0);
-        continue;
-      }
-      const offset = Math.min(count - 1, Math.ceil(count * 0.95) - 1);
-      const row = p95Stmt.get(win.startIso, win.endIso, user_id, offset) as { duration_ms: number } | undefined;
-      result.set(user_id, row?.duration_ms ?? 0);
+    // Both windows use the same ordering so SQLite can share the sort.
+    // Integer division makes n - floor(n / 20) equal to ceil(n * 0.95).
+    const rows = db.prepare(`
+      SELECT user_id, duration_ms
+      FROM (
+        SELECT
+          user_id,
+          duration_ms,
+          ROW_NUMBER() OVER (
+            PARTITION BY user_id
+            ORDER BY duration_ms ASC
+          ) AS duration_rank,
+          COUNT(*) OVER (
+            PARTITION BY user_id ORDER BY duration_ms ASC
+            ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
+          ) AS window_calls
+        FROM access_log
+        WHERE ts >= ? AND ts < ?
+          AND user_id IS NOT NULL
+          AND user_id != ''
+          AND ${DEFAULT_USAGE_CONDITION}
+      )
+      WHERE duration_rank = window_calls - window_calls / 20
+    `).all(win.startIso, win.endIso) as Array<{ user_id: string; duration_ms: number | null }>;
+    for (const row of rows) {
+      result.set(row.user_id, row.duration_ms ?? 0);
     }
   } catch {
     // empty map
