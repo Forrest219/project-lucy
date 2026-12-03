@@ -575,16 +575,19 @@ export async function runSeed(argv, deps, io = { log: console.log, error: consol
         }),
       };
     });
-    // Primary schema manifest：抽样 500 表写入（全量 3200 会撑爆单文件；启用表以 ktx.enabled_tables 为准）。
+    // Primary schema manifest：全量写入 t_00001…t_N，列 c0..c{mysqlCols-1}（type number、nullable、无 pk）
+    // 与 seedMysqlTables 物理定义一一对应；启用表以 ktx.enabled_tables 为准。每张表用全新列对象，
+    // 共享引用会让 YAML.stringify 输出 anchor/alias。
     const primaryTables = {};
-    for (let i = 1; i <= Math.min(500, targets.mysqlTables); i += 1) {
+    for (let i = 1; i <= targets.mysqlTables; i += 1) {
       const n = tableName(i);
       primaryTables[n] = {
         table: `${targets.mysqlDb}.${n}`,
-        columns: [
-          { name: "c0", type: "number", pk: true, nullable: false },
-          { name: "c1", type: "number" },
-        ],
+        columns: Array.from({ length: targets.mysqlCols }, (_, j) => ({
+          name: `c${j}`,
+          type: "number",
+          nullable: true,
+        })),
       };
     }
     entries.push({

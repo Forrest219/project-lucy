@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, utimes, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -157,6 +157,42 @@ describe("REQ-0143 compile dedupe and candidate prep", () => {
     const outcome = await acl.acquirePolicyRuntimeForQueryForTests();
     vi.mocked(performance.now).mockRestore();
     expect(outcome).toBe("policy_runtime_preparing");
+  });
+
+  it("REQ-0172 Day-0 follow-up — standalone role preview reads fresh manifest bytes and fails closed on same-signature drift", async () => {
+    const scoped = accessYaml(`  - id: agent_reader
+    name: Reader
+    enabled: true
+    role: shared
+    tokens: []`).replace(
+      "          row_access: all",
+      "          row_access: scoped\n          row_policy:\n            predicates:\n              - field: c00000\n                op: eq\n                value: 1"
+    );
+    projectRoot = await makeProject(scoped);
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    const schemaPath = path.join(projectRoot, "semantic-layer", "warehouse", "_schema", "fin.yaml");
+    const FIXED_MTIME = new Date("2026-12-03T00:00:00.000Z");
+    const schemaWith = (field: string) =>
+      `${SCHEMA}    columns:\n      - name: ${field}\n        type: number\n        nullable: false\n`;
+    // `c00000` → `c11111`: byte-identical length at a fixed mtime, so the
+    // process-global display cache's stat signature never changes — a stale
+    // stat-trusted answer would still report `c00000` as present.
+    const writeSchema = async (field: string) => {
+      await writeFile(schemaPath, schemaWith(field), "utf8");
+      await utimes(schemaPath, FIXED_MTIME, FIXED_MTIME);
+    };
+    await writeSchema("c00000");
+    const acl = await loadAcl();
+
+    // 独立 Role 详情读路径（未显式传 roleCompileMemo）：每趟调用一串新鲜
+    // memo＋phase，从当前字节独立观测目录，不读进程级 display cache。
+    const first = await acl.previewRolePermissionsForAdmin("shared");
+    expect(first.ok).toBe(true);
+
+    await writeSchema("c11111");
+    const second = await acl.previewRolePermissionsForAdmin("shared");
+    expect(second.ok).toBe(false);
+    if (!second.ok) expect(second.reason).toContain("row_policy_field_unknown");
   });
 });
 
