@@ -3319,11 +3319,26 @@ export async function buildAdminPermissionContext(
   };
 }
 
+/**
+ * REQ-0172 W3（Spec §4 授权摘要）— 单次授权摘要请求内共享的角色编译 memo。
+ *
+ * 种子与 `resolveEffectivePermissionsBatchForAdmin` 的历史内部 memo 完全一致：
+ * 以当前已提交按角色索引为种子（输入摘要错配即 miss，跨提交命中仍受
+ * `reuseAcrossCommits` 闸约束）。本趟 miss 只记入这个实例，请求结束随引用一起
+ * 丢弃，绝不回写已提交索引，也没有跨请求 TTL。同一请求内的主体解析
+ * （`resolveEffectivePermissionsBatchForAdmin`／`previewSubjectPermissionsForCandidate`）
+ * 与逐角色贡献编译（`compileRoleForAdmin`）持同一实例时，同一角色在完全相同
+ * 的编译输入下实际编译至多一次——消除授权摘要 CR-05 的双编译。
+ */
+export function createAdminSummaryRoleCompileMemo(): RoleCompileMemo {
+  return createSeededRoleCompileMemo(effectivePolicyRef?.roleIndex ?? EMPTY_ROLE_POLICY_INDEX).memo;
+}
+
 /** Spec 174 §3.1 — one context, the existing per-Agent resolver for every id. */
 export async function resolveEffectivePermissionsBatchForAdmin(
   userIds: string[],
   context: AdminPermissionContext,
-  options: { reusePreparedRoles?: boolean } = {}
+  options: { reusePreparedRoles?: boolean; roleCompileMemo?: RoleCompileMemo } = {}
 ): Promise<Map<string, RoleResolutionResult>> {
   const policy = aclPolicy(context.config);
   const results = new Map<string, RoleResolutionResult>();
@@ -3331,7 +3346,9 @@ export async function resolveEffectivePermissionsBatchForAdmin(
   const byRoleSet = new Map<string, RoleResolutionResult>();
   // REQ-0171 T02 — Admin 展示趟同样以已提交角色索引为种子（指纹错配即未命中，
   // 候选购件仍在 memo 之前优先）；展示结果只读，不合并回已提交索引。
-  const roleCompileMemo = createSeededRoleCompileMemo(
+  // REQ-0172 W3 — 调用方可共享一个请求级 memo（与上方 helper 同一种子）；
+  // 省略时保持本函数既有行为：每趟自建独立种子 memo。
+  const roleCompileMemo = options.roleCompileMemo ?? createSeededRoleCompileMemo(
     effectivePolicyRef?.roleIndex ?? EMPTY_ROLE_POLICY_INDEX
   ).memo;
   const candidateOperationId = options.reusePreparedRoles ? currentAccessWriteCandidateOperationId() : undefined;
@@ -3386,10 +3403,14 @@ export interface PerRoleCompilation {
  *
  * Shares the exact compiler the runtime uses, so the contribution shown in the
  * Admin surfaces is the contribution the runtime enforces.
+ *
+ * REQ-0172 W3 — `options.roleCompileMemo` 让调用方在同一请求内共享角色编译；
+ * 省略时保持既有行为（每次调用独立编译，不读任何 memo）。
  */
 export async function compileRoleForAdmin(
   roleId: string,
-  context: AdminPermissionContext
+  context: AdminPermissionContext,
+  options: { roleCompileMemo?: RoleCompileMemo } = {}
 ): Promise<PerRoleCompilation> {
   const policy = aclPolicy(context.config);
   const compiled = await compileRoleCached(
@@ -3404,7 +3425,8 @@ export async function compileRoleForAdmin(
     {
       defaults: context.config.defaults,
       enabledTablesDigest: context.enabledTablesDigest,
-      candidateOperationId: currentAccessWriteCandidateOperationId()
+      candidateOperationId: currentAccessWriteCandidateOperationId(),
+      memo: options.roleCompileMemo
     }
   );
   if (!compiled.ok) return { roleId, ok: false, reason: compiled.reason };

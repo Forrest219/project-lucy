@@ -15,6 +15,8 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   commitEffectivePolicy,
+  compileRoleForAdmin,
+  policyRoleCompileInvocationsForTests,
   resetEffectivePolicyForTests
 } from "../proxy/acl";
 import { invalidateAccessConfigCache } from "../proxy/identity";
@@ -1275,4 +1277,184 @@ describe("P1-2 §8 — ASV-07 模板与内联行策略", () => {
     expect(templateTable.rowSummary.orArms.join(" | ")).not.toContain("east_only");
     expect(templateTable.rowSummary.constraintSummary).not.toContain("east_only");
   });
+});
+
+// ─── REQ-0172 W3 / SC-06 — 授权摘要共享请求级角色 memo：编译计数与等价 ───────
+//
+// 400 个来源 = 200 个共享来源 × 2 个连接（`warehouse` 与 `mirror` 各有一个 fin
+// Schema，表名逐一同名——规范源键按连接精确区分）+ 一个带模板行策略的宽角色：
+// - 主体解析、逐角色贡献编译与模板溯源共用同一请求级 memo，同一角色按完全相同
+//   的编译输入实际编译一次（SC-06；旧的「先解析、后贡献」双编译已消除）；
+// - memo 不跨请求泄漏：下一个摘要请求对同一角色仍恰编译一次；
+// - memo 命中的贡献与独立新编译产出的行授予逐字相等；
+// - 跨连接同名表按规范源键精确归属，模板溯源不串连接；
+// - 旧式 `user.allow` 直配主体不经角色编译，一份摘要期间零次角色编译。
+
+const WIDE_NAMES = Array.from({ length: 200 }, (_, index) => `t${String(index).padStart(4, "0")}`);
+
+function wideManifest(schema: string): string {
+  return `tables:\n${WIDE_NAMES.map(
+    (name) =>
+      `  ${name}:\n    table: ${schema}.${name}\n    columns:\n      - name: id\n        type: number\n      - name: region\n        type: string\n`
+  ).join("")}`;
+}
+
+const WIDE_KTX_YAML = `connections:
+  warehouse:
+    driver: mysql
+    enabled_tables:
+${WIDE_NAMES.map((name) => `      - fin.${name}`).join("\n")}
+      - fin.legacy_pin
+  mirror:
+    driver: mysql
+    enabled_tables:
+${WIDE_NAMES.map((name) => `      - fin.${name}`).join("\n")}
+`;
+
+const WIDE_ACCESS_YAML = `roles:
+  wide_scoped:
+    permission_model_version: 2
+    allow:
+      connections: [warehouse, mirror]
+      tableSelectors:
+        - connection: warehouse
+          schema: fin
+          names: [${WIDE_NAMES.join(", ")}]
+          row_access: scoped
+          row_policy:
+            template: shared_policy
+        - connection: mirror
+          schema: fin
+          names: [${WIDE_NAMES.join(", ")}]
+          row_access: all
+      tools: [lucy_query]
+row_policy_templates:
+  shared_policy:
+    description: 宽角色共享行策略
+    predicates:
+      - { field: region, op: eq, value: East }
+users:
+  - { id: a_wide, name: A Wide, enabled: true, roles: [wide_scoped], tokens: [] }
+  - { id: a_wide_second, name: A Wide Second, enabled: true, roles: [wide_scoped], tokens: [] }
+  - { id: a_legacy_direct, name: A Legacy Direct, enabled: true, allow: { connections: [warehouse], tables: [fin.legacy_pin], tools: [lucy_query] }, tokens: [] }
+defaults:
+  known_tools: [lucy_query, lucy_catalog, wiki_search]
+  table_touching_tools: [lucy_query]
+`;
+
+/** 把 beforeEach 的基线项目替换为 200 共享来源的宽角色夹具。 */
+async function useWideFixture(): Promise<void> {
+  await writeFile(path.join(projectRoot, "ktx.yaml"), WIDE_KTX_YAML, "utf8");
+  // `legacy_pin` 只存在于 warehouse 的 fin Schema：旧式扁平 `fin.<name>` 直配
+  // 会按 (schema, name) 跨连接匹配，同名 t0000 会扇出到两个连接；唯一名保证
+  // 旧式直配主体恰好 1 张表，等价断言不受扇出干扰。
+  await writeFile(
+    path.join(projectRoot, "semantic-layer", "warehouse", "_schema", "fin.yaml"),
+    wideManifest("fin") +
+      "  legacy_pin:\n    table: fin.legacy_pin\n    columns:\n      - name: id\n        type: number\n      - name: region\n        type: string\n",
+    "utf8"
+  );
+  await mkdir(path.join(projectRoot, "semantic-layer", "mirror", "_schema"), { recursive: true });
+  await writeFile(
+    path.join(projectRoot, "semantic-layer", "mirror", "_schema", "fin.yaml"),
+    wideManifest("fin"),
+    "utf8"
+  );
+  await writeFile(path.join(projectRoot, "webui", "config", "access.yaml"), WIDE_ACCESS_YAML, "utf8");
+  invalidateAccessConfigCache();
+  await commitEffectivePolicy();
+}
+
+describe("REQ-0172 W3 / SC-06 — 授权摘要共享角色 memo（200 共享来源）", () => {
+  it("同一请求内每个唯一角色实际编译一次，memo 不跨请求泄漏", async () => {
+    await useWideFixture();
+
+    // Agent 视图：主体解析 + 贡献编译 + 模板溯源全程共享一个 memo。
+    const beforeAgent = policyRoleCompileInvocationsForTests();
+    const summary = await summaryFor("agent", "a_wide");
+    expect(summary.summaryContext.state).toBe("ok");
+    // 双编译已消除：宽角色恰编译一次（旧行为为主体解析一次 + 贡献再编译一次）。
+    expect(policyRoleCompileInvocationsForTests() - beforeAgent).toBe(1);
+
+    // 跨 Schema 同名表互不合并：200 fin + 200 ops = 400 张规范表。
+    expect(summary.headline.tableCount).toBe(400);
+
+    // 下一请求重新计数（memo 随请求结束释放，不跨请求泄漏——但每请求仍至多一次）。
+    const beforeSecond = policyRoleCompileInvocationsForTests();
+    const second = await summaryFor("agent", "a_wide_second");
+    expect(second.summaryContext.state).toBe("ok");
+    expect(policyRoleCompileInvocationsForTests() - beforeSecond).toBe(1);
+
+    // Role 视图（previewSubjectPermissionsForCandidate + 贡献编译）同样只编译一次。
+    const beforeRole = policyRoleCompileInvocationsForTests();
+    const roleSummary = await summaryFor("role", "wide_scoped");
+    expect(roleSummary.summaryContext.state).toBe("ok");
+    expect(policyRoleCompileInvocationsForTests() - beforeRole).toBe(1);
+
+    // memo 命中的贡献与独立新编译逐字相等（same 编译输入 → same 行授予）。
+    const snapshot = await readAccessSnapshot(projectRoot);
+    const context = await buildAdminPermissionContext(snapshot.runtimeConfig!);
+    const reference = await compileRoleForAdmin("wide_scoped", context);
+    expect(reference.ok).toBe(true);
+    const referenceFin = reference.capabilities?.find(
+      (capability) => capability.connectionId === "warehouse" && capability.sourceName === "t0000"
+    );
+    if (referenceFin?.rowGrant.kind !== "scoped") {
+      throw new Error("expected the reference compile to produce a scoped grant");
+    }
+    // Role 视图的行边界就是该 Role 自身的编译产物口径（effective_row_grant）；
+    // 摘要贡献走的是 memo 命中，其 digest 必须与独立新编译逐字相等。
+    const roleFinTable = tableOf(roleSummary).find(
+      (table) => table.connectionId === "warehouse" && table.sourceName === "t0000"
+    );
+    expect(roleFinTable?.rowSummary.kind).toBe("scoped");
+    expect(roleFinTable?.rowSummary.digest).toBe(referenceFin.rowGrant.digest);
+  }, 30000);
+
+  it("跨连接同名表按规范源键精确归属：模板溯源不串连接", async () => {
+    await useWideFixture();
+
+    const summary = await summaryFor("agent", "a_wide");
+    expect(summary.summaryContext.state).toBe("ok");
+
+    const warehouseTables = tableOf(summary).filter((table) => table.connectionId === "warehouse");
+    const mirrorTables = tableOf(summary).filter((table) => table.connectionId === "mirror");
+    expect(warehouseTables).toHaveLength(200);
+    expect(mirrorTables).toHaveLength(200);
+
+    for (const table of warehouseTables) {
+      expect(table.roleIds).toEqual(["wide_scoped"]);
+      expect(table.rowSummary.templateRefs).toEqual(["shared_policy"]);
+      expect(table.rowSummary.kind).toBe("scoped");
+    }
+    for (const table of mirrorTables) {
+      expect(table.roleIds).toEqual(["wide_scoped"]);
+      // 同名表在另一连接的模板行策略不得错配到本键。
+      expect(table.rowSummary.templateRefs).toEqual([]);
+      expect(table.rowSummary.kind).toBe("all");
+    }
+    // 受限表按 Agent 最终行约束口径计：200（仅 warehouse），mirror 不混入。
+    expect(summary.headline.scopedTableCount).toBe(200);
+    expect(summary.headline.scopedTableCountBasis).toBe("final_rows");
+  }, 30000);
+
+  it("旧式直配主体不触发任何角色编译，输出等价于其既有无角色形态", async () => {
+    await useWideFixture();
+
+    const before = policyRoleCompileInvocationsForTests();
+    const legacy = await summaryFor("agent", "a_legacy_direct");
+    expect(policyRoleCompileInvocationsForTests() - before).toBe(0);
+
+    expect(legacy.summaryContext.state).toBe("ok");
+    expect(legacy.legacyAllow).toBe(true);
+    expect(legacy.headline.tableCount).toBe(1);
+    expect(legacy.roleContributions).toEqual([]);
+    const tables = tableOf(legacy);
+    expect(tables).toHaveLength(1);
+    expect(tables[0].schema).toBe("fin");
+    expect(tables[0].sourceName).toBe("legacy_pin");
+    // 旧式直配没有任何 Role 分支：无角色归属、无模板溯源。
+    expect(tables[0].roleIds).toEqual([]);
+    expect(tables[0].rowSummary.templateRefs).toEqual([]);
+  }, 30000);
 });
