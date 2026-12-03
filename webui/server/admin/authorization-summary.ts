@@ -566,10 +566,20 @@ export function deriveAuthorizationSummary(input: AuthorizationDerivationInput):
 
   // ── role attribution (per-role compilation, never inferred from the union) ──
   const roleIdsByTableKey = new Map<string, Set<string>>();
+  // REQ-0172 SC-06：每个角色贡献预建 first-match 索引（规范源键 → 首个能力）。
+  // 键复用 `tableCountKey` 正典（connection\0schema\0source），与旧 `.find()`
+  // 的精确命中谓词与「首个命中」语义逐项等价；索引随本次派生请求构建与销毁，
+  // 不跨请求共享。O(T × R × C) 的嵌套 `.find()` 降为 O(1) 查表。
+  const contributionFirstHitByTableKey: Array<Map<string, EffectiveCapability> | null> = [];
   for (const contribution of input.roleContributions) {
-    if (!contribution.ok) continue;
+    if (!contribution.ok) {
+      contributionFirstHitByTableKey.push(null);
+      continue;
+    }
+    const firstHit = new Map<string, EffectiveCapability>();
     for (const capability of contribution.capabilities) {
       const key = tableCountKey(capability);
+      if (!firstHit.has(key)) firstHit.set(key, capability);
       const bucket = roleIdsByTableKey.get(key);
       if (!bucket) {
         roleIdsByTableKey.set(key, new Set([contribution.roleId]));
@@ -577,6 +587,7 @@ export function deriveAuthorizationSummary(input: AuthorizationDerivationInput):
       }
       bucket.add(contribution.roleId);
     }
+    contributionFirstHitByTableKey.push(firstHit);
   }
 
   // ── resource tree: connection → schema → table ─────────────────────────────
@@ -605,11 +616,9 @@ export function deriveAuthorizationSummary(input: AuthorizationDerivationInput):
     };
 
     const roleGrants: PreviewRoleGrant[] = [];
-    for (const contribution of input.roleContributions) {
+    for (const [contributionIndex, contribution] of input.roleContributions.entries()) {
       if (!contribution.ok) continue;
-      const hit = contribution.capabilities.find(
-        (capability) => tableCountKey(capability) === tableKey
-      );
+      const hit = contributionFirstHitByTableKey[contributionIndex]?.get(tableKey);
       if (!hit) continue;
       roleGrants.push({ roleId: contribution.roleId, grant: hit.rowGrant });
     }

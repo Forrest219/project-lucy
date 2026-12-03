@@ -1342,10 +1342,16 @@ export function foldAccessMapGraph(
   // 把被折叠的节点并入同层的「其他」节点。
   const otherByDepth = new Map<number, InternalNode>();
   const removedIds = new Set(graph.nodes.filter((node) => !kept.has(node.id)).map((node) => node.id));
+  // REQ-0172 SC-07：`id -> node` 索引一次建成，消除边循环内的 `graph.nodes.find`；
+  // 重复 id 时保留旧 `.find()` 的首次命中语义（取首个节点）。
+  const nodeById = new Map<string, InternalNode>();
+  for (const node of graph.nodes) {
+    if (!nodeById.has(node.id)) nodeById.set(node.id, node);
+  }
   const remap = (id: string): string => {
     if (kept.has(id)) return id;
     if (!removedIds.has(id)) return id;
-    const victim = graph.nodes.find((item) => item.id === id);
+    const victim = nodeById.get(id);
     if (!victim) return id;
     const depth = victim.depth;
     let other = otherByDepth.get(depth);
@@ -2136,6 +2142,23 @@ export function countOrphanGrants(input: {
   sourceMapEntries: Array<{ connectionId: string; schema: string; sourceName: string; physicalTable: string }>;
   enabledTables: Map<string, Set<string>>;
 }): number {
+  type SourceMapEntry = (typeof input.sourceMapEntries)[number];
+  // REQ-0172 SC-07：预建多键索引，消除每个声明表名对 sourceMapEntries 的线性 filter。
+  // 元组键保留旧谓词的独立比较语义，桶内保持源条目顺序。
+  const entriesBySchemaAndName = new Map<string, SourceMapEntry[]>();
+  const entriesByConnectionSchemaAndName = new Map<string, SourceMapEntry[]>();
+  for (const entry of input.sourceMapEntries) {
+    const schema = normalizeRefLike(entry.schema);
+    const name = normalizeRefLike(entry.sourceName);
+    const schemaAndNameKey = JSON.stringify([schema, name]);
+    const schemaBucket = entriesBySchemaAndName.get(schemaAndNameKey);
+    if (schemaBucket) schemaBucket.push(entry);
+    else entriesBySchemaAndName.set(schemaAndNameKey, [entry]);
+    const connectionKey = JSON.stringify([normalizeRefLike(entry.connectionId), schema, name]);
+    const connectionBucket = entriesByConnectionSchemaAndName.get(connectionKey);
+    if (connectionBucket) connectionBucket.push(entry);
+    else entriesByConnectionSchemaAndName.set(connectionKey, [entry]);
+  }
   const orphans = new Set<string>();
   for (const roleId of input.roleIds) {
     const role = input.roles[roleId];
@@ -2143,14 +2166,13 @@ export function countOrphanGrants(input: {
     // catalog_bound 的范围就是「这些连接上已启用的表」，不存在未启用的孤儿。
     if (role.allow.source_scope === "catalog_bound") continue;
     for (const selector of role.allow.tableSelectors ?? []) {
+      const schema = normalizeRefLike(selector.schema ?? "");
+      const connection = selector.connection ? normalizeRefLike(selector.connection) : undefined;
       for (const name of selector.names ?? []) {
-        const candidates = input.sourceMapEntries.filter(
-          (entry) =>
-            normalizeRefLike(entry.schema) === normalizeRefLike(selector.schema ?? "") &&
-            normalizeRefLike(entry.sourceName) === normalizeRefLike(name) &&
-            (!selector.connection ||
-              normalizeRefLike(entry.connectionId) === normalizeRefLike(selector.connection))
-        );
+        const normalizedName = normalizeRefLike(name);
+        const candidates = (connection === undefined
+          ? entriesBySchemaAndName.get(JSON.stringify([schema, normalizedName]))
+          : entriesByConnectionSchemaAndName.get(JSON.stringify([connection, schema, normalizedName]))) ?? [];
         for (const entry of candidates) {
           const enabled = input.enabledTables.get(entry.connectionId);
           if (enabled?.has(normalizeRefLike(entry.physicalTable))) continue;

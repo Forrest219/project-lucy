@@ -671,6 +671,129 @@ describe("P1-2 §2.1 / §4.3 — 快照身份与秘密保护（ASV-08、ASV-13�
     expect(summary.resources[0].schemas[0].tables).toHaveLength(1);
     expect(summary.resources[0].schemas[0].tables[0].capabilities).toHaveLength(2);
   });
+
+  it("REQ-0172 SC-06 — 同名表跨 Schema/连接的角色贡献按规范源键精确命中，且保留首个命中", () => {
+    const input: AuthorizationDerivationInput = {
+      subject: { kind: "role", id: "r_wide" },
+      basis: "committed",
+      configVersion: "cfg",
+      policyVersion: "pol",
+      sourceMapVersion: "src",
+      state: "ok",
+      problem: null,
+      failures: [],
+      capabilities: [
+        {
+          tool: "lucy_query",
+          connectionId: "warehouse",
+          schema: "fin",
+          sourceName: "orders",
+          physicalTable: "fin.orders",
+          rowGrant: { kind: "all" }
+        },
+        {
+          tool: "lucy_query",
+          connectionId: "warehouse",
+          schema: "ops",
+          sourceName: "orders",
+          physicalTable: "ops.orders",
+          rowGrant: { kind: "all" }
+        },
+        {
+          tool: "lucy_query",
+          connectionId: "lake",
+          schema: "fin",
+          sourceName: "orders",
+          physicalTable: "fin.orders",
+          rowGrant: { kind: "all" }
+        }
+      ],
+      roleContributions: [
+        {
+          roleId: "r1",
+          ok: true,
+          capabilities: [
+            // 同键多条能力：旧 `.find()` 取首个命中（scoped 早于 all），索引必须保持。
+            {
+              tool: "lucy_query",
+              connectionId: "warehouse",
+              schema: "fin",
+              sourceName: "orders",
+              physicalTable: "fin.orders",
+              rowGrant: {
+                kind: "scoped",
+                digest: "dg-east",
+                predicates: [{ field: "region", sourceName: "orders", op: "eq", value: "East" }],
+                orArms: [[{ field: "region", sourceName: "orders", op: "eq", value: "East" }]]
+              }
+            },
+            {
+              tool: "lucy_read_source",
+              connectionId: "warehouse",
+              schema: "fin",
+              sourceName: "orders",
+              physicalTable: "fin.orders",
+              rowGrant: { kind: "all" }
+            }
+          ]
+        },
+        {
+          roleId: "r2",
+          ok: true,
+          capabilities: [
+            {
+              tool: "lucy_query",
+              connectionId: "lake",
+              schema: "fin",
+              sourceName: "orders",
+              physicalTable: "fin.orders",
+              rowGrant: {
+                kind: "scoped",
+                digest: "dg-west",
+                predicates: [{ field: "region", sourceName: "orders", op: "eq", value: "West" }],
+                orArms: [[{ field: "region", sourceName: "orders", op: "eq", value: "West" }]]
+              }
+            }
+          ]
+        }
+      ],
+      tools: ["lucy_query", "lucy_read_source"],
+      legacyAllow: false,
+      snapshotHash: "hash",
+      enabledTableDenominator: { count: 3 }
+    };
+    const summary = deriveAuthorizationSummary(input);
+    // 三张同名表不合并、不串键；路径计数按 (role × 规范源键) 去重。
+    expect(summary.headline.tableCount).toBe(3);
+    expect(summary.headline.grantPathCount).toBe(2);
+    expect(summary.roleContributions.map((entry) => [entry.roleId, entry.tableCount])).toEqual([
+      ["r1", 1],
+      ["r2", 1]
+    ]);
+    const finOrders = summary.resources
+      .find((connection) => connection.connectionId === "warehouse")
+      ?.schemas.find((schema) => schema.schema === "fin")
+      ?.tables.find((table) => table.sourceName === "orders");
+    const opsOrders = summary.resources
+      .find((connection) => connection.connectionId === "warehouse")
+      ?.schemas.find((schema) => schema.schema === "ops")
+      ?.tables.find((table) => table.sourceName === "orders");
+    const lakeOrders = summary.resources
+      .find((connection) => connection.connectionId === "lake")
+      ?.schemas.find((schema) => schema.schema === "fin")
+      ?.tables.find((table) => table.sourceName === "orders");
+    // 归属按 (connection, schema, source) 精确分离：r1 只认领 warehouse/fin，r2 只认领 lake/fin。
+    expect(finOrders?.roleIds).toEqual(["r1"]);
+    expect(opsOrders?.roleIds).toEqual([]);
+    expect(lakeOrders?.roleIds).toEqual(["r2"]);
+    // 首个命中保留：同键后到的 all 不得覆盖先到的 scoped；跨连接授予不得错配。
+    expect(finOrders?.rowSummary.kind).toBe("scoped");
+    expect(finOrders?.rowSummary.digest).toBe("dg-east");
+    expect(lakeOrders?.rowSummary.kind).toBe("scoped");
+    expect(lakeOrders?.rowSummary.digest).toBe("dg-west");
+    // 无任何角色命中 → 不可判定，而不是安插同名其他 Schema/连接的授予。
+    expect(opsOrders?.rowSummary.kind).toBe("unknown");
+  });
 });
 
 describe("P1-2 §4.2 — Role 概览", () => {
