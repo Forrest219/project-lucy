@@ -50,13 +50,17 @@ import {
 } from "../access-config.js";
 import { buildAdminPermissionContext, compileRoleForAdmin } from "../../proxy/acl.js";
 import { computeFinalRowsForTable } from "../../proxy/row-policy-preview.js";
-import type { RowGrant } from "../../proxy/row-policy.js";
+import { rowGrantSourceScopeKey, type RowGrant } from "../../proxy/row-policy.js";
+import {
+  loadSourceFieldCatalogWithProvenance,
+  type RowPolicyCatalogResult
+} from "../../proxy/row-policy-catalog.js";
 import {
   applyRowPolicyTemplateOperation,
   collectRowPolicyTemplateReferences,
   expandRowPolicyTemplatesInConfig,
   roleIdsOf,
-  rowPolicyTemplateUsabilityForTable,
+  rowPolicyTemplateUsability,
   selectorsOfRole,
   validateRowPolicyTemplateCatalog,
   type AccessConfigWithTemplates,
@@ -68,6 +72,7 @@ import {
   listRowPolicyFilterOptions,
   listRowPolicyTables,
   readRowPolicyTableView,
+  readRowPolicyViewSummary,
   type RowPolicyTableListFilters
 } from "../row-policy-views.js";
 
@@ -521,11 +526,12 @@ async function buildRowPolicyTemplateListData(
   projectRoot: string,
   requestedTable: TableIdentityInput | null
 ) {
-  const { config } = await readAccessYaml(projectRoot);
-  const templates = asTemplateConfig(config);
+  const accessFile = await readAccessYaml(projectRoot);
+  const templates = asTemplateConfig(accessFile.config);
   const { templates: catalog, issues } = validateRowPolicyTemplateCatalog(templates.row_policy_templates);
   const references = collectRowPolicyTemplateReferences(templates as AccessConfigWithTemplates);
-  const view = await readRowPolicyTemplateViewModel(projectRoot, catalog, references, requestedTable);
+  const context = await makeRowPolicyTemplateReadContext(projectRoot, accessFile);
+  const view = await readRowPolicyTemplateViewModel(catalog, references, requestedTable, context);
   return {
     catalog,
     data: {
@@ -626,13 +632,19 @@ export function registerRowPolicyTemplateRoutes(app: FastifyInstance): void {
       string,
       Array<{ roleId: string; connectionId?: string; schema?: string; sourceNames?: string[]; prefixSelector?: boolean }>
     > | null = null;
+    // REQ-0172 SC-05 — the view base is built ONCE for the whole batch and the
+    // field catalog is shared per canonical source; per-table work is only the
+    // applicability projection (was: one full base rebuild per requested table,
+    // O(B × T_all × R), up to 600 tables worth).
+    let sharedContext: RowPolicyTemplateReadContext | null = null;
     try {
-      const { config } = await readAccessYaml(projectRoot);
-      const templates = asTemplateConfig(config);
+      const accessFile = await readAccessYaml(projectRoot);
+      const templates = asTemplateConfig(accessFile.config);
       const validated = validateRowPolicyTemplateCatalog(templates.row_policy_templates);
       sharedCatalog = validated.templates;
       sharedIssues = validated.issues;
       sharedReferences = collectRowPolicyTemplateReferences(templates as AccessConfigWithTemplates);
+      sharedContext = await makeRowPolicyTemplateReadContext(projectRoot, accessFile);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       for (const table of parsed.tables) {
@@ -648,10 +660,10 @@ export function registerRowPolicyTemplateRoutes(app: FastifyInstance): void {
       const key = rowPolicyTemplateTableKey(table);
       try {
         const view = await readRowPolicyTemplateViewModel(
-          projectRoot,
           sharedCatalog,
           sharedReferences,
-          table
+          table,
+          sharedContext
         );
         const data = {
           ...view,
@@ -874,12 +886,7 @@ function parseOperation(raw: unknown): { ok: true; value: RowPolicyTemplateOpera
  * template alone: a template carries no table identity, so 「可绑定」is a
  * per-table answer with four distinct outcomes (RTP-08).
  */
-async function readRowPolicyTemplateViewModel(
-  projectRoot: string,
-  catalog: RowPolicyTemplateCatalog,
-  references: Map<string, Array<{ roleId: string; connectionId?: string; schema?: string; sourceNames?: string[]; prefixSelector?: boolean }>>,
-  requestedTable: { connectionId: string; schema: string; sourceName: string } | null
-): Promise<{
+type RowPolicyTemplateViewModel = {
   snapshot: Awaited<ReturnType<typeof listRowPolicyTables>>["snapshot"];
   state: Awaited<ReturnType<typeof listRowPolicyTables>>["state"];
   templates: Array<{
@@ -895,8 +902,69 @@ async function readRowPolicyTemplateViewModel(
       usability: { status: string; fields?: string[]; reason?: string };
     }>;
   }>;
-}> {
-  const list = await listRowPolicyTables(projectRoot);
+};
+
+/**
+ * REQ-0172 SC-05 — the read context of ONE template-list request.
+ *
+ * The view base (snapshot → expanded config → admin context → per-Role
+ * compile) is built exactly ONCE per request and every table / template /
+ * reference projects from it; the field catalog is loaded at most once per
+ * canonical source key (connection / schema / source) and shared across every
+ * template referencing that source. Before this, the batch endpoint re-ran
+ * the whole base per requested table (O(B × T_all × R)) and the full list
+ * re-loaded the same source per referencing template.
+ */
+type RowPolicyTemplateReadContext = {
+  summary: {
+    snapshot: RowPolicyTemplateViewModel["snapshot"];
+    state: RowPolicyTemplateViewModel["state"];
+  };
+  catalogs: Map<string, Promise<RowPolicyCatalogResult>>;
+};
+
+async function makeRowPolicyTemplateReadContext(
+  projectRoot: string,
+  accessFile: { raw: string; version: string }
+): Promise<RowPolicyTemplateReadContext> {
+  return {
+    summary: await readRowPolicyViewSummary(projectRoot, accessFile),
+    catalogs: new Map<string, Promise<RowPolicyCatalogResult>>()
+  };
+}
+
+/**
+ * One catalog load per canonical source for the WHOLE request. The key is the
+ * same canonical scope key the compiler buckets bound predicates by, so the
+ * same-named table of another connection / schema and an alias spelled
+ * differently never share a bucket.
+ */
+function catalogOfTable(
+  context: RowPolicyTemplateReadContext,
+  table: { connectionId: string; schema: string; sourceName: string }
+): Promise<RowPolicyCatalogResult> {
+  const key = rowGrantSourceScopeKey(table.connectionId, table.schema, table.sourceName);
+  const hit = context.catalogs.get(key);
+  if (hit) return hit;
+  const pending = loadSourceFieldCatalogWithProvenance({
+    connectionId: table.connectionId,
+    schema: table.schema,
+    sourceName: table.sourceName
+  });
+  context.catalogs.set(key, pending);
+  // A rejected load must surface as THIS table's documented failure to every
+  // later consumer of the same source, never as an unhandled rejection before
+  // the first consumer attaches.
+  pending.catch(() => {});
+  return pending;
+}
+
+async function readRowPolicyTemplateViewModel(
+  catalog: RowPolicyTemplateCatalog,
+  references: Map<string, Array<{ roleId: string; connectionId?: string; schema?: string; sourceNames?: string[]; prefixSelector?: boolean }>>,
+  requestedTable: { connectionId: string; schema: string; sourceName: string } | null,
+  context: RowPolicyTemplateReadContext
+): Promise<RowPolicyTemplateViewModel> {
   const templates = [];
   for (const name of Object.keys(catalog).sort()) {
     const definition = catalog[name];
@@ -913,7 +981,7 @@ async function readRowPolicyTemplateViewModel(
         );
     for (const table of tables) {
       if (!table.connectionId || !table.schema || !table.sourceName) continue;
-      const usability = await rowPolicyTemplateUsabilityForTable(definition, table);
+      const usability = rowPolicyTemplateUsability(definition, await catalogOfTable(context, table));
       usabilityByTable.push({
         connectionId: table.connectionId,
         schema: table.schema,
@@ -930,7 +998,7 @@ async function readRowPolicyTemplateViewModel(
       usabilityByTable
     });
   }
-  return { snapshot: list.snapshot, state: list.state, templates };
+  return { snapshot: context.summary.snapshot, state: context.summary.state, templates };
 }
 
 export { ACCESS_YAML_REL, roleIdsOf, selectorsOfRole };
