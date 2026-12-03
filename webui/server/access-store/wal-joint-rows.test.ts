@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { prepareWalJointRows, type WalJointRowsInput, type WalJointRowsOutcome } from "./wal-joint-rows.js";
 import { openPrivateAccessReader, openPrivateAccessWriter } from "./wal-location.js";
 import { commitPreparedWalRevision, type WalCommitBaseline } from "./wal-revision-commit.js";
+import { recordWalRuntimeAck } from "./wal-runtime-receipts.js";
 import type { WalConnection } from "./wal-schema.js";
 
 type Context = { root: string; writer: WalConnection; reader: WalConnection };
@@ -129,7 +130,13 @@ function revokeInput(hash: string, agentId: string, issuedAt: string, expiresAt:
 function committed(writer: WalConnection, operationId: string, outcome: WalJointRowsOutcome, actor?: string) {
   if (outcome.status !== "prepared") throw new Error(`expected a prepared plan, got ${outcome.status}`);
   claim(writer, operationId, actor);
-  return commitPreparedWalRevision(writer.db, outcome.change);
+  const result = commitPreparedWalRevision(writer.db, outcome.change);
+  if (result.status === "committed") {
+    expect(recordWalRuntimeAck(writer.db, {
+      operationId, activePolicyRev: result.notice.newRev
+    })).toMatchObject({ operationId, runtimeAck: true });
+  }
+  return result;
 }
 
 describe("cross-object prepared rows (REQ-0161 §5.2)", () => {

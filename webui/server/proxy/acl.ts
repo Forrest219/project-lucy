@@ -3105,9 +3105,15 @@ export async function previewRolePermissionsForAdmin(
     sourceMap?: SourceMapState;
     enabledTables?: Map<string, Set<string>>;
     role?: NonNullable<AccessConfig["roles"]>[string];
+    /**
+     * REQ-0171 T09 — the caller's OWN verified authority config. Supplied by the
+     * split-WAL test profile writes so the preview never re-reads the legacy
+     * access.yaml; legacy callers leave it unset and keep the file-based read.
+     */
+    config?: AccessConfig;
   } = {}
 ): Promise<RoleResolutionResult> {
-  const config = await getAccessConfig({ fresh: true });
+  const config = options.config ?? await getAccessConfig({ fresh: true });
   const policy = aclPolicy(config);
   const previewUserId = "__role_preview__";
   const candidateOperationId = currentAccessWriteCandidateOperationId();

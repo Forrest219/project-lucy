@@ -155,4 +155,29 @@ describe("short SQLite authority commit", () => {
       }
     });
   });
+
+  it("refuses a fresh commit while the current revision's runtime receipt is unacknowledged", async () => {
+    await withAuthority(async (root) => {
+      const writer = await openPrivateAccessWriter(root);
+      try {
+        const db = writer.db;
+        db.exec(`UPDATE migration_state SET status = 'completed';
+          INSERT INTO roles VALUES ('reporting', 1, 1, '{}', 1, 'initial', 'initial');
+          INSERT INTO idempotency_keys (operation_id, actor, request_digest, status, created_at, updated_at)
+          VALUES ('A', 'owner', 'request-A', 'claimed', 'initial', 'initial'), ('B', 'owner', 'request-B', 'claimed', 'initial', 'initial');`);
+        expect(commitPreparedWalRevision(db, roleEdit("A"))).toMatchObject({ status: "committed", notice: { newRev: 1 } });
+        // The pending CURRENT runtime confirmation fences the next fresh commit…
+        expect(commitPreparedWalRevision(db, { ...roleEdit("B"), expected: { ...initial, policyRev: 1, accessCommitRev: 1 } }))
+          .toEqual({ status: "not_committed", code: "RUNTIME_ACK_PENDING" });
+        expect(db.prepare("SELECT status FROM idempotency_keys WHERE operation_id = 'B'").pluck().get()).toBe("claimed");
+        expect(db.prepare("SELECT COUNT(*) FROM policy_revisions").pluck().get()).toBe(1);
+        // …and only the exact durable ack of the current revision unblocks it.
+        expect(recordWalRuntimeAck(db, { operationId: "A", activePolicyRev: 1 })?.runtimeAck).toBe(true);
+        expect(commitPreparedWalRevision(db, { ...roleEdit("B"), expected: { ...initial, policyRev: 1, accessCommitRev: 1 } }))
+          .toMatchObject({ status: "committed", notice: { baseRev: 1, newRev: 2 } });
+      } finally {
+        writer.close();
+      }
+    });
+  });
 });

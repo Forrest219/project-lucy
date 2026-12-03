@@ -2,7 +2,7 @@ import type { NarrowingGuard } from "../runtime/authorization-write-liveness.js"
 import type { GuardAck } from "../runtime/access-guard-ack.js";
 import { createOperationClaimWriter, type OperationClaimOutcome } from "./wal-operation-claims.js";
 import { persistWalNarrowingGuard } from "./wal-guard-authority.js";
-import { commitPreparedWalRevision, type PreparedWalChange } from "./wal-revision-commit.js";
+import { commitPreparedWalRevision, currentReceiptRuntimeUnproved, type PreparedWalChange } from "./wal-revision-commit.js";
 import { recordWalRuntimeAck, releaseWalGuardAfterCutoff, type WalRuntimeReceipt } from "./wal-runtime-receipts.js";
 import type { PolicyRevisionNotice } from "./policy-revisions.js";
 import type { WalConnection } from "./wal-schema.js";
@@ -10,6 +10,13 @@ import type { WalConnection } from "./wal-schema.js";
 export type WalDataPlaneActivation = {
   installGuard: (guard: NarrowingGuard) => Promise<GuardAck>;
   activatePolicy: (notice: PolicyRevisionNotice) => Promise<boolean>;
+  /**
+   * Optional exact CURRENT proof (REQ-0171 T09 R3): true only when the data
+   * plane confirms this exact (operationId, rev, version) triple IS its
+   * current active revision. Used by the bounded runtime-ack reconciliation;
+   * the receipt may advance only after this proof or an exact activation ack.
+   */
+  confirmCurrent?: (expected: { operationId: string; rev: number; version: string }) => Promise<boolean>;
   confirmCutoff: (guard: NarrowingGuard, policyRev: number) => Promise<boolean>;
   reconcileGuard: (guard: NarrowingGuard) => Promise<void>;
 };
@@ -31,7 +38,17 @@ export async function commitGuardedWalChange(connection: WalConnection, change: 
   }
   const operations = createOperationClaimWriter(connection);
   let claim: OperationClaimOutcome;
-  try { claim = operations.claim(change); } catch { return recovery(); }
+  try {
+    const current = db.prepare("SELECT policy_rev FROM authority_metadata WHERE singleton = 1").pluck().get() as number | undefined;
+    if (current !== undefined && current > 0 &&
+        !db.prepare("SELECT 1 FROM idempotency_keys WHERE operation_id = ?").get(operationId) &&
+        currentReceiptRuntimeUnproved(db, current)) {
+      return { status: "not_committed", operationId, reason: "RUNTIME_ACK_PENDING" };
+    }
+    claim = operations.claim(change);
+  } catch {
+    return recovery();
+  }
   if (claim.status !== "claimed") return { status: "claim_refused", claim };
 
   let installed = false;

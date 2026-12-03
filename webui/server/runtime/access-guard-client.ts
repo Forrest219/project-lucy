@@ -98,6 +98,7 @@ export function createWalDataPlaneActivation(client: Pick<UdsIpcClient, "call">)
       return beforeDeadline(deadline) && result?.status === "downstream_cut" && result.operationId === operationId &&
         result.writerGeneration === writerGeneration && result.policyRev === policyRev && result.dataPlaneEpoch === dataPlaneEpoch;
     },
+    confirmCurrent: (expected) => confirmCurrentWalPolicy(client, expected, new AbortController().signal),
     reconcileGuard: (guard) => guardSync.releaseUncommitted(guard)
   };
 }

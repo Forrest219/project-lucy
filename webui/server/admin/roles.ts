@@ -9,7 +9,7 @@ import {
   runRolesAgentMutationRequest,
   runRolesAgentPublishWindow
 } from "./access-roles-agent-concurrent-edit.js";
-import { beginGovernanceListRead, endGovernanceListRead, noteGovernanceReadServed } from "./access-write-status.js";
+import { beginGovernanceListRead, endGovernanceListRead, isValidClientOperationId, noteGovernanceReadServed } from "./access-write-status.js";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { randomUUID } from "node:crypto";
 import { stringifySafe } from "../yaml-safe.js";
@@ -88,7 +88,7 @@ import {
 import { ROW_POLICY_TEMPLATE_NAME_PATTERN } from "./row-policy-types.js";
 import { expandRowPolicyTemplatesInConfig, type AccessConfigWithTemplates } from "./row-policy-templates.js";
 import { actorIdFromRequest } from "../auth/guard.js";
-import { auditActorFields, trustedActorFromRequest } from "../security/request-actor.js";
+import { auditActorFields, stableWalOperationActorKey, trustedActorFromRequest } from "../security/request-actor.js";
 import type { FastifyRequest } from "fastify";
 import { summarizeRoleSkillAccess } from "../proxy/skill-acl.js";
 import {
@@ -114,6 +114,7 @@ import {
   type RoleListDisplayRow,
   type RoleListDisplaySource
 } from "./permission-display.js";
+import type { SplitWalRoleWritePort } from "../runtime/split-wal-role-write.js";
 
 type RoleSource = RoleListDisplaySource;
 
@@ -1194,9 +1195,12 @@ async function buildRolesListResponse(
   listPage?: { page: number; pageSize: number },
   search?: string,
   table?: string,
-  includeSnapshotVersion = false
+  includeSnapshotVersion = false,
+  /** REQ-0171 T09 R2 — split-WAL profile: the caller's verified authority file; no YAML re-read. */
+  verifiedAccess?: { config: YamlAccessConfig; raw: string; version: string; mtimeMs: number }
 ) {
-  const { config, raw, version, mtimeMs } = await timeAsync("access", () => readAccessYaml(projectRoot));
+  const { config, raw, version, mtimeMs } =
+    verifiedAccess ?? await timeAsync("access", () => readAccessYaml(projectRoot));
   const configUpdatedAt = new Date(mtimeMs).toISOString();
   const section = await timeAsync("permissions", () =>
     roleListSection(projectRoot, config, raw, version, includeTemplates, budget)
@@ -1239,7 +1243,218 @@ registerDisplayPrewarmer("role-list", async () => {
   await roleListSection(projectRoot, config, raw, version, true);
 });
 
-export function registerRoleRoutes(app: FastifyInstance) {
+const SPLIT_WAL_DESCRIPTION_MAX_LENGTH = 2_048;
+
+/**
+ * REQ-0171 T09 — 隔离 split-WAL 测试剖面的唯一写口：既有正式 Role 的
+ * description-only PATCH。真正的写入链全部由 `SplitWalRoleWritePort`
+ * 承载（唯一控制写者 → SQLite 短事务 → 精确 WAL 回执 → KTX/ACL 准备 → 私有
+ * UDS 激活回执 → policyRev receipt）；本函数只做请求面校验、既有 admin
+ * 认证／发布窗口辅助与结果映射。patch 面上除 `description` 外的任何字段、
+ * 以及本剖面不支持的其他变更，都在此被拒绝。
+ */
+async function handleSplitWalRoleDescriptionPatch(
+  port: SplitWalRoleWritePort,
+  roleId: string,
+  bodyValue: unknown,
+  request: FastifyRequest,
+  reply: FastifyReply
+): Promise<unknown> {
+  const body: Record<string, unknown> =
+    bodyValue && typeof bodyValue === "object" && !Array.isArray(bodyValue) ? bodyValue as Record<string, unknown> : {};
+  for (const key of Object.keys(body)) {
+    if (key !== "dryRun" && key !== "version" && key !== "operationId" && key !== "patch") {
+      return reply.status(400).send({ ok: false, error: { code: "BAD_REQUEST", message: `body.${key} is not editable` } });
+    }
+  }
+  const patchInput = body.patch ?? {};
+  if (!patchInput || typeof patchInput !== "object" || Array.isArray(patchInput)) {
+    return reply.status(400).send({ ok: false, error: { code: "BAD_REQUEST", message: "patch must be an object" } });
+  }
+  if (bodyHasOwn(patchInput, "id") || bodyHasOwn(patchInput, "roleId")) {
+    return reply.status(400).send({ ok: false, error: { code: "BAD_REQUEST", message: "role id cannot be changed" } });
+  }
+  for (const key of Object.keys(patchInput)) {
+    if (key !== "description") {
+      return reply.status(400).send({ ok: false, error: { code: "BAD_REQUEST", message: `patch.${key} is not editable` } });
+    }
+  }
+  const patch = patchInput as { description?: unknown };
+  if (typeof patch.description !== "string" || patch.description.length > SPLIT_WAL_DESCRIPTION_MAX_LENGTH) {
+    return reply.status(400).send({
+      ok: false,
+      error: { code: "BAD_REQUEST", message: `patch.description must be a string of at most ${SPLIT_WAL_DESCRIPTION_MAX_LENGTH} characters` }
+    });
+  }
+  const description = patch.description;
+  const version = body.version;
+  if (version !== undefined && typeof version !== "string") {
+    return reply.status(400).send({ ok: false, error: { code: "BAD_REQUEST", message: "version must be a string" } });
+  }
+  let operationId: string | undefined;
+  if (body.operationId !== undefined) {
+    if (typeof body.operationId !== "string" || !isValidClientOperationId(body.operationId.trim())) {
+      return reply.status(400).send({ ok: false, error: { code: "INVALID_OPERATION_ID", message: "operationId 必须是客户端 UUID。" } });
+    }
+    operationId = body.operationId.trim();
+  }
+  // 既有 admin 认证辅助：本写口要求 authenticated owner（open 模式视作已满足）。
+  if (!(await requireOwnerForOps(request, reply))) return;
+  // 本模式的读路径只以验证过的 WAL 快照为准；快照不可用 = 关闭写入。
+  const snapshot = await port.readSnapshot();
+  if (!snapshot) {
+    return reply.status(503).send({
+      ok: false,
+      error: { code: "ACCESS_GUARD_SYNC_UNAVAILABLE", message: "配置写入暂不可用，请在服务恢复后重试。" }
+    });
+  }
+  const existing = snapshot.config.roles?.[roleId];
+  if (!existing?.allow) {
+    if (ROLE_TEMPLATES[roleId]) {
+      return reply.status(400).send({ ok: false, error: { code: "TEMPLATE_ROLE_READONLY", message: "template roles are read-only" } });
+    }
+    return reply.status(404).send({ ok: false, error: { code: "ROLE_NOT_FOUND", message: `role '${roleId}' not found` } });
+  }
+  if (roleCarriesRowPolicy(existing)) {
+    return reply.status(400).send({
+      ok: false,
+      error: { code: "BAD_REQUEST", message: "当前测试剖面仅支持修改无行级策略角色的 description。" }
+    });
+  }
+  const dryRun = body.dryRun !== false;
+  if (dryRun) {
+    if (typeof version === "string" && version !== snapshot.version) {
+      return reply.status(409).send({
+        ok: false,
+        error: { code: "VERSION_CONFLICT", message: "yaml has been modified by another source, please refresh" }
+      });
+    }
+    const proposedYaml = stringifySafe(
+      { ...snapshot.config, roles: { ...(snapshot.config.roles ?? {}), [roleId]: { ...existing, description } } },
+      { lineWidth: 0 }
+    );
+    return {
+      ok: true,
+      data: { diff: makeDiff(snapshot.raw, proposedYaml), proposedYaml, version: snapshot.version, policyRev: snapshot.policyRev }
+    };
+  }
+  if (typeof version !== "string" || !version) {
+    return reply.status(400).send({ ok: false, error: { code: "BAD_REQUEST", message: "version is required" } });
+  }
+  const projectRoot = await resolveProjectRoot();
+  // 与 legacy 写路径同一个发布窗口辅助：窗口内重验认证与恢复态，落盘与运行时
+  // 交接全部串行化后才放行响应。
+  return runRolesAgentPublishWindow("role_policy_save", projectRoot, reply, async (deferred) => {
+    if (!(await recheckRolesAgentWriteAccess(request, deferred, projectRoot))) return;
+    // 窗口内二次 owner 复核（REQ-0171 T09 R2）：等待发布窗口期间 owner 可能已被
+    // 降级为 operator——刚才的认证复核已按活态会话重解上下文；任何 claim/SQL
+    // 变更都只发生在这之后。
+    if (!(await requireOwnerForOps(request, deferred))) return;
+    const outcome = await port.commitDescriptionPatch({
+      ...(operationId ? { operationId } : {}),
+      actor: stableWalOperationActorKey(trustedActorFromRequest(request)),
+      roleId,
+      description,
+      expectedVersion: version
+    });
+    switch (outcome.kind) {
+      case "authority_unavailable":
+        return deferred.status(503).send({
+          ok: false,
+          error: { code: "ACCESS_GUARD_SYNC_UNAVAILABLE", message: "配置写入暂不可用，请在服务恢复后重试。" }
+        });
+      case "recovery_required":
+        return deferred.status(503).send({
+          ok: false,
+          error: { code: "ACCESS_RECOVERY_REQUIRED", message: "访问控制配置处于待恢复状态，请先完成恢复核验后重试。" }
+        });
+      case "runtime_confirmation_pending":
+        return deferred.status(503).send({
+          ok: false,
+          error: { code: "RUNTIME_CONFIRMATION_PENDING", message: "上一笔保存结果待确认，请稍后重试。" }
+        });
+      case "version_conflict":
+        return deferred.status(409).send({
+          ok: false,
+          error: { code: "VERSION_CONFLICT", message: "yaml has been modified by another source, please refresh" }
+        });
+      case "role_changed":
+        return deferred.status(409).send({
+          ok: false,
+          error: { code: "ROLE_CHANGED", message: "role changed while saving, please refresh" }
+        });
+      case "slice_refused":
+        return deferred.status(400).send({
+          ok: false,
+          error: { code: "BAD_REQUEST", message: "当前测试剖面仅支持修改无行级策略角色的 description。" }
+        });
+      case "claim_refused": {
+        const message = outcome.code === "OPERATION_IN_PROGRESS" ? "相同请求正在处理中，请稍后查询结果。"
+          : outcome.code === "OPERATION_NOT_COMMITTED" ? "该 operationId 此前的提交未生效，请使用新的 operationId 重试。"
+          : "操作标识冲突，请更换 operationId 重试。";
+        return deferred.status(409).send({ ok: false, error: { code: outcome.code, message } });
+      }
+      case "not_committed": {
+        if (outcome.reason === "OBJECT_VERSION_CHANGED") {
+          return deferred.status(409).send({
+            ok: false,
+            error: { code: "OBJECT_TARGET_CHANGED", message: "目标角色已删除或变化，请保留草稿并读取最新状态。" }
+          });
+        }
+        if (outcome.reason === "DEPENDENCIES_CHANGED") {
+          return deferred.status(409).send({
+            ok: false,
+            error: { code: "VERSION_CONFLICT", message: "yaml has been modified by another source, please refresh" }
+          });
+        }
+        if (outcome.reason === "INVALID_ROLE_UPDATE_CANDIDATE") {
+          return deferred.status(400).send({ ok: false, error: { code: "BAD_REQUEST", message: "invalid role update candidate" } });
+        }
+        if (outcome.reason === "FORBIDDEN") {
+          return deferred.status(403).send({ ok: false, error: { code: "FORBIDDEN", message: "role update rejected by the commit recheck" } });
+        }
+        return deferred.status(503).send({
+          ok: false,
+          error: { code: "ACCESS_GUARD_SYNC_UNAVAILABLE", message: "配置写入暂不可用，请在服务恢复后重试。" }
+        });
+      }
+      case "replayed": {
+        const receipt = outcome.receipt as { runtimeAck?: unknown } | undefined;
+        return {
+          ok: true,
+          data: {
+            status: "committed",
+            written: true,
+            persisted: true,
+            replayed: true,
+            runtimeAck: receipt?.runtimeAck === true,
+            recoveryRequired: false,
+            operationId: outcome.operationId,
+            policyRev: outcome.policyRev
+          }
+        };
+      }
+      case "committed":
+        return {
+          ok: true,
+          data: {
+            status: "committed",
+            written: true,
+            persisted: true,
+            runtimeAck: outcome.runtimeAck,
+            recoveryRequired: false,
+            operationId: outcome.operationId,
+            policyRev: outcome.policyRev,
+            version: outcome.version,
+            roleId,
+            role: outcome.role
+          }
+        };
+    }
+  }, { mapPublishBusyToAccessWrite: true });
+}
+
+export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRoleWrite?: SplitWalRoleWritePort }) {
   // GET /api/admin/roles — list with usageCount and users
   app.get<{ Querystring: { includeTemplates?: string; page?: string; pageSize?: string; search?: string; table?: string; snapshot?: string } }>("/api/admin/roles", async (request, reply) => withRequestTiming(request, async () => {
     beginGovernanceListRead();
@@ -1251,11 +1466,21 @@ export function registerRoleRoutes(app: FastifyInstance) {
     const projectRoot = await resolveProjectRoot();
     const includeTemplates = request.query.includeTemplates !== "false";
     const budget = displayBudgetFor(request);
+    // REQ-0171 T09 R2 — split-WAL 模式下的治理列表同样只消费验证过的 WAL
+    // 配置（同一 display 链路直传 raw/version，不回读 legacy access.yaml）；
+    // 权威不可用时本列表关闭。
+    const verifiedAccess = options?.splitWalRoleWrite ? await options.splitWalRoleWrite.readSnapshot() : undefined;
+    if (options?.splitWalRoleWrite && !verifiedAccess) {
+      return reply.status(503).send({
+        ok: false,
+        error: { code: "ACCESS_GUARD_SYNC_UNAVAILABLE", message: "配置读取暂不可用，请在服务恢复后重试。" }
+      });
+    }
     for (;;) {
       const accessGeneration = generationKey(["P", "C"]);
       const listing = await buildRolesListResponse(
         projectRoot, includeTemplates, budget, pageParsed, request.query.search, request.query.table,
-        request.query.snapshot === "1"
+        request.query.snapshot === "1", verifiedAccess
       );
       if ((generationKey(["P", "C"]) === accessGeneration && !hasPendingDisplayWrite(["P", "C"]))
         || await canSendWritePendingSnapshot(budget)) {
@@ -1273,15 +1498,32 @@ export function registerRoleRoutes(app: FastifyInstance) {
   // GET /api/admin/roles/:roleId — single role detail
   app.get<{ Params: { roleId: string } }>("/api/admin/roles/:roleId", async (request, reply) => {
     const projectRoot = await resolveProjectRoot();
-    const { config, version, mtimeMs } = await readAccessYaml(projectRoot);
+    let accessFile: { config: YamlAccessConfig; version: string; mtimeMs: number } | undefined;
+    if (options?.splitWalRoleWrite) {
+      accessFile = await options.splitWalRoleWrite.readSnapshot();
+    } else {
+      accessFile = await readAccessYaml(projectRoot);
+    }
+    if (!accessFile) {
+      return reply.status(503).send({
+        ok: false,
+        error: { code: "ACCESS_GUARD_SYNC_UNAVAILABLE", message: "配置读取暂不可用，请在服务恢复后重试。" }
+      });
+    }
+    const { config, version, mtimeMs } = accessFile;
     const resolved = findRole(config, request.params.roleId);
     if (!resolved) {
       return reply.status(404).send({ ok: false, error: { code: "ROLE_NOT_FOUND", message: `Role '${request.params.roleId}' not found` } });
     }
     const summary = buildRoleSummary(config, resolved);
+    // REQ-0171 T09 R2 — 本模式下字段与权限出自同一份验证过的 WAL 配置；
+    // 预览不得回读 legacy access.yaml。legacy 模式仍走既有文件读取。
     const preview = await previewRolePermissionsForAdmin(
       resolved.id,
-      resolved.source === "template" ? { role: resolved.role } : undefined
+      {
+        ...(resolved.source === "template" ? { role: resolved.role } : {}),
+        ...(options?.splitWalRoleWrite ? { config } : {})
+      }
     );
     const sourceNames = sourceNamesFromPreview(preview);
     // REQ-0151 SC-04 — 全量 Skill／Wiki／上下文清单扫描移出关键 GET；
@@ -1642,6 +1884,11 @@ export function registerRoleRoutes(app: FastifyInstance) {
       rowPolicyConfirmation?: unknown;
     };
   }>("/api/admin/roles/:roleId", async (request, reply) => {
+    // REQ-0171 T09 — 单独显式开关存在时，正式 Role 的 description-only PATCH
+    // 走 WAL 唯一写者链；本模块其余变更及 legacy 原路径完全不受影响。
+    if (options?.splitWalRoleWrite) {
+      return handleSplitWalRoleDescriptionPatch(options.splitWalRoleWrite, request.params.roleId, request.body, request, reply);
+    }
     const dryRun = request.body?.dryRun !== false;
     const projectRoot = await resolveProjectRoot();
     const executeRequest = async (reply: FastifyReply) => {

@@ -1017,6 +1017,7 @@ const SPLIT_TEST_READS = new Set([
   "/api/admin/roles", "/api/admin/agents", "/api/admin/policy-runtime"
 ]);
 const SPLIT_GOVERNANCE_READ = /^\/api\/admin\/(roles|agents)(?:\/[A-Za-z0-9_-]+)?$/;
+const SPLIT_WAL_ROLE_DESCRIPTION_WRITE = /^\/api\/admin\/roles\/[A-Za-z0-9_-]+$/;
 
 export function buildServer(options: {
   splitReadOnlyTest?: boolean;
@@ -1027,6 +1028,7 @@ export function buildServer(options: {
    * wiring here; the split-plane starter opens and closes the actual source.
    */
   accessWriteStatusWalLookup?: WalOperationReceiptLookup | null;
+  splitWalRoleWrite?: import("./runtime/split-wal-role-write.js").SplitWalRoleWritePort;
 } = {}) {
   assertStartupPolicy(); // invalid mode, Chart-mode override or insecure customer cookie refuses to start
   const app = Fastify({ logger: true });
@@ -1034,6 +1036,7 @@ export function buildServer(options: {
     app.addHook("onRequest", async (request, reply) => {
       const route = request.url.split("?", 1)[0];
       const read = request.method === "GET" || request.method === "HEAD";
+      if (read && options.accessWriteStatusWalLookup && /^\/api\/admin\/access-write-status\/[^/]+$/.test(route)) return;
       const governanceRead = read && SPLIT_GOVERNANCE_READ.test(route);
       if (governanceRead && await options.controlAdmissionPaused?.()) {
         const error = new WorkloadCapacityBusyError();
@@ -1045,6 +1048,8 @@ export function buildServer(options: {
       }
       if (read && (!route.startsWith("/api/") || SPLIT_TEST_READS.has(route) || governanceRead)) return;
       if (request.method === "POST" && (route === "/api/auth/login" || route === "/api/auth/logout")) return;
+      // REQ-0171 T09 — 单独显式开关放行的唯一写口：既有正式 Role 的 description-only PATCH。
+      if (request.method === "PATCH" && options.splitWalRoleWrite && SPLIT_WAL_ROLE_DESCRIPTION_WRITE.test(route)) return;
       await reply.code(503).send({
         ok: false,
         error: { code: "ACCESS_GUARD_SYNC_UNAVAILABLE", message: "配置写入暂不可用，请在服务恢复后重试。" }
@@ -4167,7 +4172,7 @@ export function buildServer(options: {
   registerBrandingRoutes(app);
   registerResponseCompression(app);
   registerAgentRoutes(app);
-  registerRoleRoutes(app);
+  registerRoleRoutes(app, { splitWalRoleWrite: options.splitWalRoleWrite });
   registerTokenRoutes(app);
   registerPolicyRuntimeRoutes(app);
   registerAuditRoutes(app);

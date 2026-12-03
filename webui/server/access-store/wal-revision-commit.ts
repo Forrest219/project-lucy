@@ -28,7 +28,24 @@ export type PreparedWalChange = {
 };
 
 type Refusal = "INCONSISTENT_AUTHORITY" | "UNVERIFIED_CLAIM" | "DEPENDENCIES_CHANGED" | "GUARD_UNVERIFIED" |
-  Exclude<ReturnType<PreparedWalChange["checkRows"]>, "ok">;
+  "RUNTIME_ACK_PENDING" | Exclude<ReturnType<PreparedWalChange["checkRows"]>, "ok">;
+
+/**
+ * REQ-0171 T09 R3 — a FRESH revision may only commit on top of a current
+ * revision whose durable receipt is runtime-acknowledged. While the current
+ * WAL runtime confirmation is unproved (`persisted = 1 AND runtime_ack = 0`)
+ * every later write is refused with RUNTIME_ACK_PENDING, which keeps the
+ * pending revision equal to the CURRENT latest revision: the bounded exact
+ * activation reconciliation always targets the current revision and can never
+ * be stranded behind a newer one, and the rollback gate
+ * (`readWalRollbackProof`, unsettled receipts) can settle again.
+ */
+export function currentReceiptRuntimeUnproved(db: Database.Database, policyRev: number): boolean {
+  const current = db.prepare(`SELECT k.runtime_ack AS runtimeAck FROM policy_revisions r
+    JOIN idempotency_keys k ON k.operation_id = r.operation_id AND k.status = 'committed' AND k.persisted = 1
+    WHERE r.policy_rev = ?`).get(policyRev) as { runtimeAck: number } | undefined;
+  return !current || current.runtimeAck !== 1;
+}
 
 export type WalCommitOutcome =
   | { status: "committed"; persisted: true; runtimeAck: false; notice: PolicyRevisionNotice; transactionMs: number }
@@ -76,6 +93,9 @@ export function commitPreparedWalRevision(db: Database.Database, change: Prepare
       }
       const checked = change.checkRows(db);
       if (checked !== "ok") return notCommitted(checked);
+      if (current.policyRev > 0 && currentReceiptRuntimeUnproved(db, current.policyRev)) {
+        return notCommitted("RUNTIME_ACK_PENDING");
+      }
 
       const newRev = current.policyRev + 1;
       const nextAccessRev = current.accessCommitRev + 1;

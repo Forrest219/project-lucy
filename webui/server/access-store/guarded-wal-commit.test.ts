@@ -7,7 +7,7 @@ import { commitGuardedWalChange, type WalDataPlaneActivation } from "./guarded-w
 import { importLegacyMigration } from "./wal-migration-import.js";
 import { openPrivateAccessReader, openPrivateAccessWriter } from "./wal-location.js";
 import type { PreparedWalChange } from "./wal-revision-commit.js";
-import { readWalGuardState } from "./wal-runtime-receipts.js";
+import { readWalGuardState, recordWalRuntimeAck } from "./wal-runtime-receipts.js";
 
 const deps = { catalogRev: 0, sourceMapVersion: "sources", enabledTablesDigest: "tables", rowPolicyTemplateRev: 0 };
 const prior = "a".repeat(64);
@@ -25,6 +25,8 @@ async function withAuthority(run: (writer: Awaited<ReturnType<typeof openPrivate
       sourceDigest: "1".repeat(64), recoveryRequired: false, guards: [], documentMetadata: {},
       roles: [{ id: "demo", enabled: true, spec: {} }], agents: [], tokens: [], rowPolicyTemplates: [], revokedTokens: [], deps
     }, { accessConfigDigest: prior, capabilityDigest: prior }).status).toBe("imported");
+    // Mirrors the startup reconciliation: the imported rev-1 receipt is runtime-settled before any fresh commit.
+    recordWalRuntimeAck(writer.db, { operationId: `migration-import-${"1".repeat(64)}`, activePolicyRev: 1 });
     await run(writer, reader);
   } finally {
     reader.close();
@@ -98,5 +100,27 @@ describe("WAL control writer orchestration", () => {
       expect(peer.activatePolicy).toHaveBeenCalledTimes(1);
       expect(peer.reconcileGuard).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+it("does not open a guard or claim a fresh operation over a pending runtime receipt", async () => {
+  await withAuthority(async (writer) => {
+    const first = activation();
+    first.activatePolicy.mockResolvedValue(false);
+    const change = roleChange();
+    expect(await commitGuardedWalChange(writer, change, undefined, first))
+      .toMatchObject({ status: "committed", receipt: { persisted: true, runtimeAck: false, policyRev: 2 } });
+    const next = { ...change, operationId: "next-operation", expected: {
+      ...change.expected, policyRev: 2, accessCommitRev: 2
+    } };
+    const nextGuard = { ...guard, operationId: next.operationId };
+    const nextActivation = activation();
+    expect(await commitGuardedWalChange(writer, next, nextGuard, nextActivation))
+      .toMatchObject({ status: "not_committed", reason: "RUNTIME_ACK_PENDING" });
+    expect(nextActivation.installGuard).not.toHaveBeenCalled();
+    expect(writer.db.prepare("SELECT operation_id FROM idempotency_keys WHERE operation_id = ?")
+      .get(next.operationId)).toBeUndefined();
+    expect(await commitGuardedWalChange(writer, change, undefined, first))
+      .toMatchObject({ status: "claim_refused", claim: { status: "committed", policyRev: 2 } });
   });
 });

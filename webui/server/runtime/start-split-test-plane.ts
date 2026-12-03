@@ -8,6 +8,7 @@ import { readAclPreparationFile, writeAclPreparationFile } from "../access-store
 import { createLegacyAccessStore } from "../access-store/legacy.js";
 import { openPrivateAccessWriter } from "../access-store/wal-location.js";
 import { openWalDataPlaneReader } from "../access-store/wal-reader.js";
+import { openWalReceiptStatusSource, type WalReceiptStatusSource } from "../access-store/wal-receipt-status.js";
 import { recordWalRuntimeAck } from "../access-store/wal-runtime-receipts.js";
 import type { AccessColdSnapshot, AccessDataPlaneReader } from "../access-store/types.js";
 import { createPolicyRevisionSync, type ConfirmedPolicyRevision } from "../access-store/policy-revisions.js";
@@ -28,9 +29,17 @@ import { putNarrowingGuard } from "./authorization-write-liveness.js";
 import { startMcpProxyDataPlane } from "./mcp-proxy-start.js";
 import { beginInstanceShutdown, configureProcessDrainIpc, drainIpcPathsForProject, markProcessServing } from "./process-drain.js";
 import { recoverProxyResponseLedger } from "./response-ledger-startup.js";
+import {
+  createProductionSplitWalRoleWritePort, SPLIT_WAL_ROLE_DESCRIPTION_WRITE_ENV, type SplitWalRoleWritePort
+} from "./split-wal-role-write.js";
 
 function usesWalAuthority(): boolean {
   return process.env.LUCY_SPLIT_WAL_READONLY_TEST === "1";
+}
+
+/** The description-only Role PATCH slice is a separate explicit opt-in on top of the read-only WAL profile. */
+function usesWalRoleDescriptionWrite(): boolean {
+  return process.env[SPLIT_WAL_ROLE_DESCRIPTION_WRITE_ENV] === "1";
 }
 
 function installExitHandlers(projectRoot: string, stop: () => Promise<unknown>): void {
@@ -101,10 +110,49 @@ function confirmColdWalActivation(projectRoot: string, ipcDirectory: string, exp
   };
 }
 
+/**
+ * REQ-0171 T09 R3 — in the write profile the startup reconciliation REUSES
+ * the port's own writer, reader and UDS activation chain
+ * (`reconcilePendingReceipt`) instead of opening a second private writer:
+ * the pending persisted receipt is always the CURRENT revision, and the
+ * durable ack may only follow an exact current or exact activation proof.
+ */
+function confirmWritePortWalActivation(port: SplitWalRoleWritePort): () => Promise<void> {
+  const cancel = new AbortController();
+  const signal = AbortSignal.any([cancel.signal, AbortSignal.timeout(60_000)]);
+  const settled = (async () => {
+    while (!signal.aborted) {
+      if (await port.reconcilePendingReceipt().catch(() => false)) return;
+      await wait(1_000, undefined, { signal, ref: false });
+    }
+  })().catch(() => {
+    if (!cancel.signal.aborted) console.warn("[lucy-split-test] the cold WAL runtime receipt is pending");
+  });
+  return async () => {
+    cancel.abort();
+    await settled;
+  };
+}
+
 async function runControl(projectRoot: string, ipcDirectory: string): Promise<void> {
   const { buildServer, startControlPlane } = await import("../index.js");
   const legacy = createLegacyAccessStore({ projectRoot });
+  if (usesWalRoleDescriptionWrite() && !usesWalAuthority()) {
+    throw new Error("split_wal_role_description_write_requires_wal_authority");
+  }
   const dataPlane = usesWalAuthority() ? await openWalDataPlaneReader(projectRoot) : legacy.dataPlane;
+  let walReceiptSource: WalReceiptStatusSource | undefined;
+  let splitWalRoleWrite: SplitWalRoleWritePort | undefined;
+  try {
+    if (usesWalAuthority()) walReceiptSource = await openWalReceiptStatusSource(projectRoot);
+    if (usesWalRoleDescriptionWrite()) {
+      splitWalRoleWrite = await createProductionSplitWalRoleWritePort({ projectRoot, ipcDirectory, reader: dataPlane });
+    }
+  } catch (error) {
+    walReceiptSource?.close();
+    await dataPlane.close();
+    throw error;
+  }
   const readVersion = async (): Promise<{
     raw: string; version: string; policyRevision?: AccessColdSnapshot["policyRevision"];
   }> => {
@@ -125,7 +173,9 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
     }
   };
   const started = await startControlPlane({
-    createApp: () => buildServer({ splitReadOnlyTest: true, controlAdmissionPaused }),
+    createApp: () => buildServer({
+      splitReadOnlyTest: true, controlAdmissionPaused, splitWalRoleWrite, accessWriteStatusWalLookup: walReceiptSource
+    }),
     controlAdmissionPaused,
     displayPrewarm: false,
     preparePolicyAfterRecovery: async () => {
@@ -161,14 +211,23 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
       closeControlPeer = () => peer.close();
     }
   }).catch(async (error: unknown) => {
+    splitWalRoleWrite?.close();
+    walReceiptSource?.close();
     await Promise.allSettled([closeControlPeer?.(), dataPlane.close()]);
     throw error;
   });
   const stopTraceMaintenance = scheduleTraceMaintenance(projectRoot);
-  const stopWalConfirmation = coldRevision ? confirmColdWalActivation(projectRoot, ipcDirectory, coldRevision) : undefined;
+  const stopWalConfirmation = coldRevision
+    ? splitWalRoleWrite ? confirmWritePortWalActivation(splitWalRoleWrite)
+      : confirmColdWalActivation(projectRoot, ipcDirectory, coldRevision)
+    : undefined;
   installExitHandlers(projectRoot, async () => {
     started.app.server.closeAllConnections();
-    await Promise.all([closeControlPeer?.(), started.app.close(), dataPlane.close(), stopTraceMaintenance(), stopWalConfirmation?.()]);
+    await Promise.all([closeControlPeer?.(), started.app.close(), stopTraceMaintenance(), stopWalConfirmation?.()]);
+    // 先停收请求，再依次释放写者连接与共享读面：在途 PATCH 不会写到已关闭的连接。
+    splitWalRoleWrite?.close();
+    walReceiptSource?.close();
+    await dataPlane.close();
   });
 }
 
@@ -216,10 +275,10 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
         hasActivatedPolicy: supportsPolicy,
         canReleaseCommitted: (_identity, rev) => supportsPolicy(rev)
       }),
-      [ACCESS_POLICY_ACTIVATE]: (payload, { signal }) => {
+      [ACCESS_POLICY_ACTIVATE]: async (payload, { signal }) => {
         const request = payload as { dataPlaneEpoch?: unknown; notice?: unknown } | undefined;
         if (!revisionSync || request?.dataPlaneEpoch !== epoch) throw new IpcError("POLICY_ACTIVATION_UNAVAILABLE", "策略同步暂不可用");
-        return revisionSync.advance(request.notice, signal);
+        return { ...await revisionSync.advance(request.notice, signal), dataPlaneEpoch: epoch };
       },
       [ACCESS_POLICY_CONFIRM_CURRENT]: (payload) => {
         const request = payload as { dataPlaneEpoch?: unknown; operationId?: unknown; rev?: unknown; version?: unknown } | undefined;

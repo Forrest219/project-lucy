@@ -139,3 +139,32 @@ describe("createWalDataPlaneActivation.activatePolicy", () => {
     expect(signalSeen?.aborted).toBe(true);
   });
 });
+
+describe("createWalDataPlaneActivation.confirmCurrent", () => {
+  const expected = { operationId: "op-confirm", rev: 7, version: "wal-7-digest" };
+
+  function confirmPeer(reply: unknown) {
+    const call = vi.fn(async (method: string) => {
+      if (method === ACCESS_GUARD_PROCESS) return { dataPlaneEpoch };
+      if (method === ACCESS_POLICY_CONFIRM_CURRENT) return reply;
+      throw new Error(`unexpected_method:${method}`);
+    });
+    return { client: { call: call as UdsIpcClient["call"] }, call };
+  }
+
+  it("accepts only the exact current envelope of the same data plane generation", async () => {
+    const { client, call } = confirmPeer({ status: "active", ...expected, dataPlaneEpoch });
+    await expect(createWalDataPlaneActivation(client).confirmCurrent?.(expected)).resolves.toBe(true);
+    expect(call).toHaveBeenLastCalledWith(
+      ACCESS_POLICY_CONFIRM_CURRENT, { ...expected, dataPlaneEpoch }, expect.objectContaining({ signal: expect.any(AbortSignal) })
+    );
+    for (const reply of [
+      { status: "active", ...expected, dataPlaneEpoch: "retired-proxy" },
+      { status: "active", ...expected, rev: expected.rev - 1, dataPlaneEpoch },
+      { status: "active", ...expected, operationId: "other-operation", dataPlaneEpoch },
+      { status: "inactive", ...expected, dataPlaneEpoch }
+    ]) {
+      await expect(createWalDataPlaneActivation(confirmPeer(reply).client).confirmCurrent?.(expected)).resolves.toBe(false);
+    }
+  });
+});
