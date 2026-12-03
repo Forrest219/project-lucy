@@ -172,6 +172,8 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
   const { reader, writer, activate, prepareCommittedPolicy, confirmCurrent } = deps;
   const { db } = writer;
   let closed = false;
+  const activeActivations = new Set<string>();
+  const activeCutoffs = new Set<string>();
   // Server-side write epoch sequence for guard identity (operationId-qualified);
   // never derived from client input.
   let writerEpoch = 0;
@@ -194,7 +196,25 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
     return activate.activatePolicy(notice);
   }
 
-  const activation: WalDataPlaneActivation = { ...activate, activatePolicy: activateCommittedRevision };
+  const activation: WalDataPlaneActivation = {
+    ...activate,
+    async activatePolicy(notice) {
+      activeActivations.add(notice.operationId);
+      try {
+        return await activateCommittedRevision(notice);
+      } finally {
+        activeActivations.delete(notice.operationId);
+      }
+    },
+    async confirmCutoff(guard, policyRev) {
+      activeCutoffs.add(guard.operationId);
+      try {
+        return await activate.confirmCutoff(guard, policyRev);
+      } finally {
+        activeCutoffs.delete(guard.operationId);
+      }
+    }
+  };
 
   const service: WalAccessWriteService = createWalAccessWriteService(writer, {
     dataPlane: activation,
@@ -326,6 +346,7 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
     if (!baseline || baseline.policyRev <= 0) return "none";
     const pending = currentReceiptRow(baseline.policyRev);
     if (!pending || pending.runtimeAck === 1) return "none";
+    if (activeActivations.has(pending.operationId)) return "unproved";
     const proof = await reader.loadColdProof().catch(() => undefined);
     if (proof?.status !== "ok" || proof.snapshot.recovery.required) return "unproved";
     const snapshot = proof.snapshot;
@@ -351,6 +372,7 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
   async function settlePendingCutoff(): Promise<boolean> {
     const pending = unresolvedCommittedGuardCutoff(db);
     if (!pending) return true;
+    if (activeCutoffs.has(pending.operationId)) return false;
     const currentRev = readPolicyRevBaseline()?.policyRev;
     if (pending.policyRev !== currentRev || currentRev === undefined) return false;
     const outcome = await reconcileCommittedGuardCutoff(db, {

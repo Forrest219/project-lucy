@@ -412,6 +412,31 @@ describe("split-wal-write-runtime (REQ-0171 T09 full write integration)", () => 
     }
   });
 
+  it("leaves a live activation to its writer and reconciles only after it finishes", async () => {
+    const fixture = await createFixture();
+    let release = () => {};
+    const pendingActivation = new Promise<boolean>((resolve) => { release = () => resolve(false); });
+    fixture.activatePolicy.mockImplementationOnce(() => pendingActivation);
+    const snapshot = await readRoleSnapshot(fixture.runtime);
+    const write = fixture.runtime.ports.roles.commitRoleWrite(roleCommand(snapshot, {
+      kind: "create", roleId: "live_activation", operationId: "op-live-activation",
+      actorIsOwner: true, changedRole: ANALYST_ROLE
+    }));
+    try {
+      await vi.waitFor(() => expect(fixture.activatePolicy).toHaveBeenCalledTimes(1));
+      expect(await fixture.runtime.reconcilePendingAuthority()).toBe(false);
+      expect(fixture.confirmCurrent).not.toHaveBeenCalled();
+      release();
+      expect(await write).toMatchObject({ kind: "committed", runtimeAck: false });
+      expect(await fixture.runtime.reconcilePendingAuthority()).toBe(true);
+      expect(fixture.confirmCurrent).toHaveBeenCalledTimes(1);
+    } finally {
+      release();
+      await write.catch(() => undefined);
+      await fixture.close();
+    }
+  });
+
   it("receipts stay honest: pending until exact CURRENT proof; confirmActive needs durable ack + current UDS", async () => {
     const fixture = await createFixture();
     try {

@@ -149,22 +149,30 @@ function confirmWritePortWalActivation(port: SplitWalRoleWritePort): () => Promi
 }
 
 /**
- * REQ-0171 T09 full write profile — the startup reconciliation REUSES the
- * runtime's own writer, reader and UDS activation chain
- * (`reconcilePendingAuthority`): pending receipts settle only after an exact
- * CURRENT or exact ACTIVATION proof of the CURRENT revision, and a committed
- * guard cutoff reconciles only under its exact identity at the same revision.
+ * Reconcile the current revision at startup and after a lost activation or
+ * cutoff reply, using the writer and UDS connection already owned by the runtime.
  */
-function confirmSplitWalWriteActivation(runtime: SplitWalWriteRuntime): () => Promise<void> {
+function monitorSplitWalWriteActivation(runtime: SplitWalWriteRuntime): () => Promise<void> {
   const cancel = new AbortController();
-  const signal = AbortSignal.any([cancel.signal, AbortSignal.timeout(60_000)]);
+  const { signal } = cancel;
   const settled = (async () => {
+    let pendingSince: number | undefined;
+    let warned = false;
     while (!signal.aborted) {
-      if (await runtime.reconcilePendingAuthority().catch(() => false)) return;
+      if (await runtime.reconcilePendingAuthority().catch(() => false)) {
+        pendingSince = undefined;
+        warned = false;
+      } else {
+        pendingSince ??= performance.now();
+        if (!warned && performance.now() - pendingSince > 60_000) {
+          console.warn("[lucy-split-test] the current WAL runtime receipt or cutoff is pending");
+          warned = true;
+        }
+      }
       await wait(1_000, undefined, { signal, ref: false });
     }
   })().catch(() => {
-    if (!cancel.signal.aborted) console.warn("[lucy-split-test] the cold WAL runtime receipt is pending");
+    if (!cancel.signal.aborted) console.warn("[lucy-split-test] WAL runtime receipt monitoring stopped");
   });
   return async () => {
     cancel.abort();
@@ -288,7 +296,7 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
   });
   const stopTraceMaintenance = scheduleTraceMaintenance(projectRoot);
   const stopWalConfirmation = coldRevision
-    ? splitWalWrite ? confirmSplitWalWriteActivation(splitWalWrite)
+    ? splitWalWrite ? monitorSplitWalWriteActivation(splitWalWrite)
       : splitWalRoleWrite ? confirmWritePortWalActivation(splitWalRoleWrite)
         : confirmColdWalActivation(projectRoot, ipcDirectory, coldRevision)
     : undefined;

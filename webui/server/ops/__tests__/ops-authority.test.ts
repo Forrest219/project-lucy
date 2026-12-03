@@ -293,7 +293,7 @@ describe("invokeOpsTool + authority：陈旧 YAML 不得左右授权", () => {
 });
 
 describe("写路径 commit：逐组复核与幂等回执", () => {
-  it("真实适配器未声明权威执行契约 → 在任何认领/效果之前类型化拒绝（零残留；接线归配对任务）", async () => {
+  it("真实适配器按当前权威提交并用原幂等键复读已成交回执", async () => {
     await writeDiskAccessYaml(STALE_DENY_YAML); // 磁盘 YAML 与权威冲突也不影响
     const authority = createSnapshotOpsAuthority({ raw: GRANTING_SNAPSHOT, revokedTokenHashes: [] });
     const { planId, digest } = await previewWith(authority);
@@ -306,26 +306,23 @@ describe("写路径 commit：逐组复核与幂等回执", () => {
       confirm_digest: digest
     };
     const commit = await invokeOpsTool(invocation(commitArgs, authority));
-    // OpsConnectionTablesAdapter 的契约声明接线归配对任务；在此之前编排层必须在
-    // 任何认领/效果**之前**类型化拒绝（不再允许「先执行、后熔断收回」）。
     expect(commit).toMatchObject({
-      ok: false,
-      error: { code: "ops_authority_contract_unsupported", detail: { retryable: false } }
+      ok: true, data: { operation_state: "succeeded", succeeded: 1 }
     });
-    await expect(readFile(ktxPath, "utf8")).resolves.toBe(before);
-    await expect(claimedRowCounts()).resolves.toEqual({ operations: 0, targets: 0 });
+    const committed = await readFile(ktxPath, "utf8");
+    expect(committed).not.toBe(before);
+    expect(committed).not.toContain("s1.legacy");
+    await expect(claimedRowCounts()).resolves.toEqual({ operations: 1, targets: 1 });
 
-    // 同键重试：一致地再次写前拒绝，仍零认领（拒绝不消耗 attempt、不留残留）。
     const retried = await invokeOpsTool(invocation(commitArgs, authority));
     expect(retried).toMatchObject({
-      ok: false,
-      error: { code: "ops_authority_contract_unsupported" }
+      ok: true, data: { operation_state: "succeeded", succeeded: 1, replayed: true }
     });
-    await expect(readFile(ktxPath, "utf8")).resolves.toBe(before);
-    await expect(claimedRowCounts()).resolves.toEqual({ operations: 0, targets: 0 });
+    await expect(readFile(ktxPath, "utf8")).resolves.toBe(committed);
+    await expect(claimedRowCounts()).resolves.toEqual({ operations: 1, targets: 1 });
   });
 
-  it("守门先于任何逐组复核端口：权威翻转/不可用均不被触达（完整决议只消费入口那一次）", async () => {
+  it("入口后撤回授权时，逐组复核拒绝实际写入", async () => {
     const granting = createSnapshotOpsAuthority({ raw: GRANTING_SNAPSHOT, revokedTokenHashes: [] });
     const revoked = createSnapshotOpsAuthority({ raw: REVOKED_GRANTS_SNAPSHOT, revokedTokenHashes: [] });
     const unavailable = unavailableOpsAuthority();
@@ -355,21 +352,15 @@ describe("写路径 commit：逐组复核与幂等回执", () => {
         flipAtRecheck
       )
     );
-    // 真实适配器未接契约 → C4.9 守门拒绝；契约守门先于 C6.1b/C6.2，
-    // 逐组复核端口一次都不被调用（只发生 invoke 入口的那一次解析）。
-    expect(resolveCalls).toBe(1);
+    expect(resolveCalls).toBe(2);
     expect(denied).toMatchObject({
-      ok: false,
-      error: { code: "ops_authority_contract_unsupported" }
+      ok: true, data: { operation_state: "failed", failed: 1, per_target: [{ stage: "authority_recheck" }] }
     });
     await expect(readFile(ktxPath, "utf8")).resolves.toBe(before);
-    await expect(claimedRowCounts()).resolves.toEqual({ operations: 0, targets: 0 });
-
-    // 逐组复核路径的行为覆盖（撤权/不可用拦截、同键重试成交）以带契约的假适配器
-    // 闭合在 ops-after-lock-recheck.test.ts。
+    await expect(claimedRowCounts()).resolves.toEqual({ operations: 1, targets: 1 });
   });
 
-  it("confirm_digest 不匹配直接拒绝且不认领；正确 digest 同键重试同样零认领地拒绝", async () => {
+  it("confirm_digest 不匹配直接拒绝且不认领，修正摘要后可用同键提交", async () => {
     const granting = createSnapshotOpsAuthority({ raw: GRANTING_SNAPSHOT, revokedTokenHashes: [] });
     const { planId, digest } = await previewWith(granting);
     const before = await readFile(ktxPath, "utf8");
@@ -390,6 +381,7 @@ describe("写路径 commit：逐组复核与幂等回执", () => {
       error: { code: "ops_confirm_digest_mismatch" }
     });
     await expect(readFile(ktxPath, "utf8")).resolves.toBe(before);
+    await expect(claimedRowCounts()).resolves.toEqual({ operations: 0, targets: 0 });
 
     const retried = await invokeOpsTool(
       invocation(
@@ -402,13 +394,11 @@ describe("写路径 commit：逐组复核与幂等回执", () => {
         granting
       )
     );
-    // digest 失配的拒绝与契约守门都发生在认领之前：两次调用后仍无任何 ops 行。
     expect(retried).toMatchObject({
-      ok: false,
-      error: { code: "ops_authority_contract_unsupported" }
+      ok: true, data: { operation_state: "succeeded", succeeded: 1 }
     });
-    await expect(readFile(ktxPath, "utf8")).resolves.toBe(before);
-    await expect(claimedRowCounts()).resolves.toEqual({ operations: 0, targets: 0 });
+    expect(await readFile(ktxPath, "utf8")).not.toContain("s1.legacy");
+    await expect(claimedRowCounts()).resolves.toEqual({ operations: 1, targets: 1 });
   });
 
   it("撤权后同键调用在入口被重新拒绝（重放不成为放行旁路）", async () => {
@@ -421,11 +411,9 @@ describe("写路径 commit：逐组复核与幂等回执", () => {
       plan_id: planId,
       confirm_digest: digest
     };
-    // 真实适配器未声明契约 → 守门拒绝；撤权快照的同键调用在更早的入口授权即被拒。
     const commit = await invokeOpsTool(invocation(commitArgs, granting));
     expect(commit).toMatchObject({
-      ok: false,
-      error: { code: "ops_authority_contract_unsupported" }
+      ok: true, data: { operation_state: "succeeded", succeeded: 1 }
     });
 
     const deniedReplay = await invokeOpsTool(invocation(commitArgs, revoked));
@@ -433,5 +421,6 @@ describe("写路径 commit：逐组复核与幂等回执", () => {
       ok: false,
       error: { code: `ops_not_granted:${TOOL}` }
     });
+    await expect(claimedRowCounts()).resolves.toEqual({ operations: 1, targets: 1 });
   });
 });
