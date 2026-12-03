@@ -181,7 +181,7 @@ import {
   createProductionAuditCoveragePort,
   productionPrimaryStatusPort
 } from "./admin/reconciliation-ports.js";
-import { registerRowPolicyRoutes } from "./admin/row-policy-routes.js";
+import { registerRowPolicyRoutes, type RowPolicyAuthorityLookup } from "./admin/row-policy-routes.js";
 import { registerRowPolicySetupWizardRoutes } from "./admin/row-policy-setup-wizard.js";
 // Lucy v0.25 / L25-14 R1 — 行策略模板与按表反查（P1-1）。
 import { registerRowPolicyTemplateRoutes } from "./admin/routes/row-policy.js";
@@ -1028,6 +1028,7 @@ export function buildServer(options: {
    * wiring here; the split-plane starter opens and closes the actual source.
    */
   accessWriteStatusWalLookup?: WalOperationReceiptLookup | null;
+  rowPolicyPreviewAuthority?: RowPolicyAuthorityLookup;
   splitWalRoleWrite?: import("./runtime/split-wal-role-write.js").SplitWalRoleWritePort;
 } = {}) {
   assertStartupPolicy(); // invalid mode, Chart-mode override or insecure customer cookie refuses to start
@@ -4184,9 +4185,9 @@ export function buildServer(options: {
     auditCoverage: createProductionAuditCoveragePort()
   });
   // Lucy v0.25 / L25-14 R2 — 行级策略预览（只读，不进入发布协调器）。
-  registerRowPolicyRoutes(app);
+  registerRowPolicyRoutes(app, options.rowPolicyPreviewAuthority);
   // REQ-0125 — 行权限配置任务向导编排。
-  registerRowPolicySetupWizardRoutes(app);
+  registerRowPolicySetupWizardRoutes(app, options.rowPolicyPreviewAuthority);
   // Lucy v0.25 / L25-14 R1 — 行策略模板管理 + 按表反查（模板写入口走共享协调器）。
   registerRowPolicyTemplateRoutes(app);
   // Lucy v0.25 / L25-01 — Agent 与角色授权摘要（只读）。

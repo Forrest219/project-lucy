@@ -14,7 +14,7 @@
  * run in parallel with a publish — spec §5.3 / D6).
  */
 import type { FastifyInstance } from "fastify";
-import { ROLE_ID_RE } from "./access-config.js";
+import { ROLE_ID_RE, type YamlAccessConfig } from "./access-config.js";
 import { normalizeRoleForSave, validateRoleShape, type RowPolicySaveDiagnostics } from "./roles.js";
 import { previewRowPolicyDraft, type RowPolicyPreviewProofOptions } from "../proxy/row-policy-preview.js";
 import {
@@ -22,6 +22,7 @@ import {
   proofActorFields,
   type PreviewProofOperation
 } from "./row-policy-confirmation.js";
+import { parseAccessConfigText } from "../proxy/identity.js";
 import { resolveProjectRoot } from "../project.js";
 import { trustedActorFromRequest } from "../security/request-actor.js";
 
@@ -53,7 +54,13 @@ function normalizeTables(input: unknown): Array<{ connection: string; schema: st
  *   import { registerRowPolicyRoutes } from "./admin/row-policy-routes.js";
  *   registerRowPolicyRoutes(app);
  */
-export function registerRowPolicyRoutes(app: FastifyInstance): void {
+export type RowPolicyAuthorityLookup = () => Promise<{
+  config: YamlAccessConfig;
+  raw: string;
+  version: string;
+} | null>;
+
+export function registerRowPolicyRoutes(app: FastifyInstance, readAuthority?: RowPolicyAuthorityLookup): void {
   // POST /api/admin/roles/preview-row-policy — final row constraints before saving.
   app.post<{
     Body: {
@@ -96,6 +103,12 @@ export function registerRowPolicyRoutes(app: FastifyInstance): void {
       });
     }
 
+    const authority = readAuthority ? await readAuthority().catch(() => null) : null;
+    if (readAuthority && !authority) {
+      return reply.status(503).send({
+        ok: false, error: { code: "ACCESS_AUTHORITY_UNAVAILABLE", message: "访问配置暂不可用，请稍后重试。" }
+      });
+    }
     let role: unknown;
     // REQ-0172 SC-02 — 内联谓词计数诊断随预览成功响应返回（可选项，无内联
     // 谓词或删除候选时不出现）；计数只覆盖目标角色内联序列化，不含谓词值。
@@ -111,7 +124,7 @@ export function registerRowPolicyRoutes(app: FastifyInstance): void {
       // Spec §14.2.1 — the preview and the save must build the SAME candidate.
       // The draft is therefore normalized exactly the way the write path
       // normalizes it, so the candidate digests can match.
-      const normalized = await normalizeRoleForSave(roleId, shape.value);
+      const normalized = await normalizeRoleForSave(roleId, shape.value, authority ? { accessConfig: authority.config } : undefined);
       if (!normalized.ok) {
         return reply.status(normalized.status).send({
           ok: false,
@@ -167,7 +180,10 @@ export function registerRowPolicyRoutes(app: FastifyInstance): void {
       };
     }
 
-    const outcome = await previewRowPolicyDraft({ roleId, role, removeRole, tables, proof });
+    const outcome = await previewRowPolicyDraft({
+      roleId, role, removeRole, tables, proof,
+      authorityBaseline: authority ? { config: parseAccessConfigText(authority.raw), version: authority.version } : undefined
+    });
     return {
       ok: true,
       data: {

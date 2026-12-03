@@ -185,6 +185,8 @@ export interface RowPolicyPreviewCatalogSummary {
 }
 
 export interface RowPolicyPreviewRequest {
+  /** The control plane supplies one verified WAL snapshot for the complete standalone preview. */
+  authorityBaseline?: { config: AccessConfig; version: string };
   /** The Role the draft belongs to. */
   roleId: string;
   /** The candidate Role (draft). When absent the committed Role is previewed. */
@@ -1120,16 +1122,19 @@ export async function previewSessionTables(
 export async function previewRowPolicyDraft(
   request: RowPolicyPreviewRequest
 ): Promise<RowPolicyPreviewOutcome> {
-  const { readAccessYamlVersion } = await import("../admin/access-config.js");
-  const currentVersion = await readAccessYamlVersion(await resolveProjectRootSafe());
-  const currentConfig = await getAccessConfig({ fresh: true });
+  const baseline = request.authorityBaseline ?? await (async () => {
+    const { readAccessYamlVersion } = await import("../admin/access-config.js");
+    const current = await readAccessYamlVersion(await resolveProjectRootSafe());
+    return { config: await getAccessConfig({ fresh: true }), version: current.version };
+  })();
+  const currentConfig = baseline.config;
 
   const session = await buildRowPolicyPreviewSession({
     roleId: request.roleId,
     role: request.removeRole ? undefined : request.role,
     removeRole: request.removeRole,
     baseConfig: currentConfig,
-    baseAccessVersion: currentVersion.version
+    baseAccessVersion: baseline.version
   });
 
   const tables = await previewSessionTables(session);

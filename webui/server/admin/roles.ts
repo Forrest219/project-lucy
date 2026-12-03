@@ -1,5 +1,7 @@
 import {
   noteAccessWriteEditPhase,
+  AccessObjectTargetChangedError,
+  MixedVersionProtocolError,
   prepareRolesAgentMutation,
   readRolesAgentCompileInputsDigest,
   recheckRolesAgentWriteAccess,
@@ -24,6 +26,7 @@ import {
   getVerifiedCommittedSourceMap,
   loadEnabledTablesByConnection,
   loadSourceMapSnapshot,
+  computeAccessConfigDigest,
   normalizePermissionModelVersion,
   previewRolePermissionsForAdmin,
   absoluteDenyOrUnclassifiedReason,
@@ -33,6 +36,7 @@ import {
   type RoleCompileMemo,
   type SourceMapState
 } from "../proxy/acl.js";
+import { parseAccessConfigText } from "../proxy/identity.js";
 import { recordCausalDiagnostic } from "../runtime/causal-diagnostics.js";
 import { eventLoopDelaySnapshot } from "../runtime/event-loop-delay.js";
 import { exactDistinctRowPolicyPredicates, parseRowPolicyShape } from "../proxy/row-policy.js";
@@ -52,7 +56,7 @@ import {
   type PreviewProofTerminal
 } from "./row-policy-confirmation.js";
 import { readAccessRecoveryState } from "../access-recovery.js";
-import { computeCandidateDigest, stableJson } from "../config-digest.js";
+import { computeCandidateDigest, sha256Hex, stableJson } from "../config-digest.js";
 import {
   enforceFirstGrantRevocationInvariant,
   sendFirstGrantRejection
@@ -73,11 +77,14 @@ import {
   runInAccessPublishWindow,
   writeAccessYaml,
   assertPreviewTokenMatches,
+  assertRoleCreateAbsenceBaseline,
   assertRoleObjectBaseline,
+  baseObjectVersionForAbsence,
   computeRoleAgentPreviewBinding,
   computeRoleBaseObjectVersion,
   mapConcurrentEditError,
   mergeConfigWithRole,
+  readRoleBaseObjectVersion,
   resolveAccessWriteVersionMode,
   resolveCompileInputsDigest,
   resolveRolesAgentRacsOperation,
@@ -89,7 +96,8 @@ import {
   type YamlRole,
   type YamlRowAccess,
   type YamlRowPolicy,
-  type YamlTableSelector
+  type YamlTableSelector,
+  type YamlUser
 } from "./access-config.js";
 import {
   evaluateAccessGovernanceGate,
@@ -129,6 +137,7 @@ import {
   type RoleListDisplaySource
 } from "./permission-display.js";
 import type { SplitWalRoleWritePort } from "../runtime/split-wal-role-write.js";
+import type { PolicyDependencies } from "../access-store/policy-revisions.js";
 
 type RoleSource = RoleListDisplaySource;
 
@@ -210,6 +219,13 @@ function effectivePermissionsToPreview(permissions: EffectivePermissions) {
 type RoleCatalogReuse = {
   sourceMap?: SourceMapState;
   enabledTables?: Map<string, Set<string>>;
+  /**
+   * REQ-0171 T09 full route slice — the caller's OWN verified authority
+   * config. WAL-profile callers inject the verified WAL projection so the
+   * preview never re-reads the legacy access.yaml; legacy callers leave it
+   * unset and keep the file-based read.
+   */
+  accessConfig?: YamlAccessConfig;
 };
 
 /**
@@ -266,7 +282,8 @@ async function resolveRoleSources(
     ...(role ? { role } : {}),
     ...(reuse?.sourceMap ? { sourceMap: reuse.sourceMap } : {}),
     ...(reuse?.enabledTables ? { enabledTables: reuse.enabledTables } : {}),
-    ...(roleCompileMemo ? { roleCompileMemo } : {})
+    ...(roleCompileMemo ? { roleCompileMemo } : {}),
+    ...(reuse?.accessConfig ? { config: reuse.accessConfig } : {})
   });
   if (!resolved.ok) return { sources: [], snapshotHash: null, tools: [], denyTools: [], sensitiveTablePrefixes: [] };
   return {
@@ -1280,12 +1297,14 @@ function normalizeInlineRowPolicyPredicatesOfRole(role: YamlRole): {
  */
 export async function normalizeRoleForSave(
   roleId: string,
-  role: unknown
+  role: unknown,
+  /** REQ-0171 T09 full route slice — WAL 剖面可选注入调用方自带权威配置。 */
+  reuse?: RoleCatalogReuse
 ): Promise<
   { ok: true; value: YamlRole; rowPolicyDiagnostics?: RowPolicySaveDiagnostics }
   | { ok: false; code: string; message: string; status: number; detail?: Record<string, unknown> }
 > {
-  const resolved = await resolveRoleForWrite(roleId, role as YamlRole, { allowTemplateId: true });
+  const resolved = await resolveRoleForWrite(roleId, role as YamlRole, { allowTemplateId: true, ...(reuse ? { reuse } : {}) });
   if (!resolved.ok) return resolved;
   return { ok: true, value: resolved.value, ...(resolved.rowPolicyDiagnostics ? { rowPolicyDiagnostics: resolved.rowPolicyDiagnostics } : {}) };
 }
@@ -1367,7 +1386,8 @@ async function resolveRoleForWrite(
     role: migrated.value,
     ...(options.reuse?.sourceMap ? { sourceMap: options.reuse.sourceMap } : {}),
     ...(options.reuse?.enabledTables ? { enabledTables: options.reuse.enabledTables } : {}),
-    ...(options.roleCompileMemo ? { roleCompileMemo: options.roleCompileMemo } : {})
+    ...(options.roleCompileMemo ? { roleCompileMemo: options.roleCompileMemo } : {}),
+    ...(options.reuse?.accessConfig ? { config: options.reuse.accessConfig } : {})
   });
   if (!resolved.ok) {
     // A Role that references a template which cannot be resolved gets the
@@ -1553,6 +1573,426 @@ registerDisplayPrewarmer("role-list", async () => {
 });
 
 const SPLIT_WAL_DESCRIPTION_MAX_LENGTH = 2_048;
+
+// ── REQ-0171 T09 full route slice — opt-in typed WAL port for canonical Role routes ──
+//
+// Scope: while wired, EVERY access read of the six canonical Role flows (list,
+// detail incl. the context-access second path, draft preview, POST create,
+// PATCH description/bindings, DELETE, POST copy) is served from the verified
+// WAL projection supplied here, and every write commits through the sole WAL
+// writer chain the runtime builder maps onto the validated
+// `WalAccessWriteService`. The selected branch NEVER falls back to legacy
+// `access.yaml` reads, legacy idempotency/receipt rows
+// (`config_change_log`-carried) or materialization writes; the audit-closure
+// write path is bypassed in favour of the WAL claims kernel + policy revision
+// receipts owned by the service.
+//
+// Route-layer semantics preserved bit-for-bit: request shape validation,
+// semantic validation (`resolveRoleForWrite`), existing permission checks
+// (incl. `requireOwnerForOps` and the RoleCopy owner restriction), governance
+// gate evaluation + traces + overrides, legacy `version` CAS, object-mode
+// `baseObjectVersion`/`previewToken` CAS, the pending-runtime-confirmation
+// delay, the tombstoned-id + Wiki/Skill context-reference contract, the
+// REQ-0161 first-grant revocation invariant and the REQ-0172 preview-proof
+// admission (durable replay is recognized BEFORE an uncertain proof claim is
+// consumed). Only the storage boundary underneath changes.
+
+/** The verified WAL projection serving the route read path while this profile is active. */
+export type WalRoleRouteSnapshot = Readonly<{
+  /** Validated ACL of the committed WAL projection (`users` normalized). */
+  config: YamlAccessConfig;
+  /** Exact serialized bytes of the projection (the digest input). */
+  raw: string;
+  /** Projection content version (the WAL-owned `wal-<policyRev>-<digest>` value). */
+  version: string;
+  mtimeMs: number;
+  /** Monotonic WAL policy revision — the shared lock writer generation. */
+  policyRev: number;
+  /** Dependency generations the commit transaction re-pins. */
+  deps: PolicyDependencies;
+}>;
+
+export type WalRoleRouteReadResult =
+  | Readonly<{ status: "ok"; snapshot: WalRoleRouteSnapshot }>
+  | Readonly<{ status: "unavailable" }>
+  | Readonly<{ status: "recovery_required" }>;
+
+export type WalRoleRouteWriteKind = "create" | "patch" | "delete" | "copy";
+
+/**
+ * One fully authorized + compiled Role write. Everything the service needs to
+ * commit (or honestly refuse) is frozen in this command; the service re-proves
+ * the digests itself and MUST NOT trust the caller beyond the reviewed seam.
+ */
+export type WalRoleRouteWriteCommand = Readonly<{
+  /** Which canonical Role entry point authorized this command. */
+  kind: WalRoleRouteWriteKind;
+  /** Target role id (for `copy`: the NEW role id). */
+  roleId: string;
+  /** `copy` only: the role id cloned from, for revision attribution. */
+  copySourceRoleId?: string;
+  /** Stable trusted actor: `stableWalOperationActorKey(trustedActorFromRequest(request))`. */
+  actor: string;
+  actorIsOwner: boolean;
+  /**
+   * Exact operation identity: the validated client UUID when supplied, else a
+   * server-minted `randomUUID()` for this attempt.
+   */
+  operationId: string;
+  /**
+   * Exact request identity for replay arbitration: `rolesAgentRequestDigest`
+   * over the original protocol fields, with the same normalized
+   * `{ action, value, copySourceId }` patch envelope the legacy receipt keys on.
+   */
+  requestDigest: string;
+  /**
+   * The committed-projection version the candidate was built from, read FRESH
+   * inside the shared publish window. Refuse `version_conflict` unless the
+   * current verified projection still equals it.
+   */
+  expectedVersion: string;
+  /**
+   * The shared lock writer generation (WAL policyRev) the candidate was built
+   * from, from the same fresh read as `expectedVersion`.
+   */
+  expectedPolicyRev: number;
+  /** Dependency generations pinned inside the commit transaction. */
+  expectedDeps: PolicyDependencies;
+  /** Fresh candidate configuration with THE change applied (already validated). */
+  candidateConfig: YamlAccessConfig;
+  /**
+   * `computeAccessConfigDigest(parseAccessConfigText(stringifySafe(candidateConfig, { lineWidth: 0 })))`
+   * — the digest through the EXACT path the WAL reader re-proofs after commit.
+   * The service MUST recompute and refuse a mismatch before claiming.
+   */
+  candidateAccessDigest: string;
+  /**
+   * The exact validated Role spec after the change (`patch` re-check tolerates
+   * NO other drift). `undefined` iff `kind === "delete"`.
+   */
+  changedRole?: YamlRole;
+  /**
+   * Delete/patch context: the exact Role spec stored in the fresh snapshot the
+   * change was authorized against. `undefined` iff `kind` is `create`/`copy`
+   * (their CAS context is target ABSENCE).
+   */
+  previousRole?: YamlRole;
+  /** Enabled agents bound to the target role in the fresh candidate (revision attribution). */
+  changedAgentIds: readonly string[];
+}>;
+
+/**
+ * WAL write outcomes. `committed.runtimeAck` mirrors the DURABLE receipt:
+ * `false` means persisted-but-runtime-unconfirmed (the caller reports a save
+ * result awaiting confirmation — never a false runtime acknowledgement).
+ */
+export type WalRoleRouteWriteOutcome =
+  | Readonly<{ kind: "authority_unavailable" }>
+  | Readonly<{ kind: "recovery_required" }>
+  | Readonly<{ kind: "runtime_confirmation_pending" }>
+  | Readonly<{ kind: "version_conflict" }>
+  | Readonly<{ kind: "object_conflict"; roleId: string }>
+  | Readonly<{ kind: "replayed"; operationId: string; policyRev: number; runtimeAck: boolean; receipt: unknown }>
+  | Readonly<{
+      kind: "claim_refused";
+      code:
+        | "OPERATION_IN_PROGRESS"
+        | "OPERATION_CONFLICT"
+        | "OPERATION_NOT_COMMITTED"
+        | "IDEMPOTENCY_ACTOR_MISMATCH"
+        | "IDEMPOTENCY_PAYLOAD_MISMATCH";
+    }>
+  | Readonly<{ kind: "not_committed"; operationId: string; reason: string }>
+  | Readonly<{
+      kind: "committed";
+      operationId: string;
+      policyRev: number;
+      version: string;
+      runtimeAck: boolean;
+    }>;
+
+/** Exact (operationId, actor, requestDigest) triple the claims kernel arbitrates on. */
+export type WalRoleRouteReplayIdentity = Readonly<{
+  operationId: string;
+  actor: string;
+  requestDigest: string;
+}>;
+
+/**
+ * Durable-replay recognition consulted BEFORE any uncertain preview proof is
+ * consumed. `replayed.runtimeAck` mirrors the durable receipt — the route
+ * reports it verbatim and never upgrades it.
+ */
+export type WalRoleRouteReplayOutcome =
+  | Readonly<{ kind: "none" }>
+  | Readonly<{ kind: "replayed"; operationId: string; policyRev: number; runtimeAck: boolean; receipt: unknown }>
+  | Readonly<{ kind: "in_progress" }>
+  | Readonly<{ kind: "actor_mismatch" }>
+  | Readonly<{ kind: "payload_mismatch" }>
+  | Readonly<{ kind: "not_committed" }>
+  | Readonly<{ kind: "authority_unavailable" }>
+  | Readonly<{ kind: "recovery_required" }>;
+
+/**
+ * The opt-in typed boundary the runtime builder maps onto the validated
+ * `WalAccessWriteService`. Route holds the shared publish window; the service
+ * owns claims arbitration, the commit transaction and the two-phase receipt.
+ */
+export type WalRoleRoutePort = Readonly<{
+  /** Fresh verified WAL projection; `unavailable` / `recovery_required` fail the route closed. */
+  readSnapshot(): Promise<WalRoleRouteReadResult>;
+  /**
+   * Durable replay arbitration for a client-supplied operation identity,
+   * consulted before the publish window and before any proof consumption.
+   */
+  replayRoleWrite(identity: WalRoleRouteReplayIdentity): Promise<WalRoleRouteReplayOutcome>;
+  /**
+   * Orchestrate ONE fully authorized Role commit against the supplied fresh
+   * candidate. Replay arbitration is re-run by the service inside the commit
+   * claim, so a concurrent exact retry resolves as `replayed`.
+   */
+  commitRoleWrite(command: WalRoleRouteWriteCommand): Promise<WalRoleRouteWriteOutcome>;
+}>;
+
+/** Enabled agents bound to the role — revision attribution (mirrors the sole writer's listing). */
+function walChangedAgentIds(config: YamlAccessConfig, roleId: string): string[] {
+  const referencer = (user: YamlUser) =>
+    user.role === roleId || (Array.isArray(user.roles) && user.roles.includes(roleId));
+  return (config.users ?? [])
+    .filter((user) => user.enabled !== false && referencer(user))
+    .map((user) => user.id)
+    .sort();
+}
+
+/** Candidate raw bytes + digest through the exact re-proof path (route-computed, service-verified). */
+function walCandidateAccessDigest(config: YamlAccessConfig): { raw: string; digest: string } {
+  const raw = stringifySafe(config, { lineWidth: 0 });
+  return { raw, digest: computeAccessConfigDigest(parseAccessConfigText(raw)) };
+}
+
+/** Read failure reply shared by the WAL-profile routes (writes distinguish recovery from outage). */
+function walReadRefusal(
+  read: WalRoleRouteReadResult,
+  reply: FastifyReply,
+  phase: "read" | "write"
+): FastifyReply | undefined {
+  if (read.status === "ok") return undefined;
+  if (read.status === "recovery_required" && phase === "write") {
+    return reply.status(503).send({
+      ok: false,
+      error: {
+        code: "ACCESS_RECOVERY_REQUIRED",
+        message: "访问控制配置处于待恢复状态，已阻断后续写入；请先完成恢复核验。"
+      }
+    });
+  }
+  return reply.status(503).send({
+    ok: false,
+    error: {
+      code: "ACCESS_GUARD_SYNC_UNAVAILABLE",
+      message: phase === "write" ? "配置写入暂不可用，请在服务恢复后重试。" : "配置读取暂不可用，请在服务恢复后重试。"
+    }
+  });
+}
+
+/**
+ * Validate a client-supplied operationId; mint a fresh one otherwise. The WAL
+ * profile requires a UUID identity for the claims kernel in BOTH version
+ * protocols (legacy YAML mode had no durable idempotency at all).
+ */
+function walOperationIdOrReject(body: Record<string, unknown>, reply: FastifyReply): string | undefined {
+  if (body.operationId === undefined) return randomUUID();
+  if (typeof body.operationId !== "string" || !isValidClientOperationId(body.operationId.trim())) {
+    reply.status(400).send({
+      ok: false,
+      error: { code: "INVALID_OPERATION_ID", message: "operationId 必须是客户端 UUID。" }
+    });
+    return undefined;
+  }
+  return body.operationId.trim();
+}
+
+/**
+ * Durable-replay recognition BEFORE any uncertain preview-proof consumption.
+ * Returns the identity when NO durable claim blocks this attempt; otherwise the
+ * reply is already sent. `settleProof` is the REQ-0172 claim settle callback.
+ */
+async function walReplayGate(
+  port: WalRoleRoutePort,
+  identity: WalRoleRouteReplayIdentity,
+  reply: FastifyReply,
+  settleProof?: (terminal: PreviewProofTerminal) => void
+): Promise<boolean> {
+  const outcome = await port.replayRoleWrite(identity);
+  const send = (status: number, code: string, message: string) =>
+    reply.status(status).send({ ok: false, error: { code, message } });
+  switch (outcome.kind) {
+    case "none":
+      return true;
+    case "replayed":
+      // A matching durable receipt means the ORIGINAL attempt already consumed
+      // its proof at commit: replayed == committed, never "uncertain".
+      settleProof?.("committed");
+      reply.send({
+        ok: true,
+        data: {
+          status: "committed",
+          written: true,
+          persisted: true,
+          replayed: true,
+          runtimeAck: outcome.runtimeAck === true,
+          recoveryRequired: false,
+          operationId: outcome.operationId,
+          policyRev: outcome.policyRev
+        }
+      });
+      return false;
+    case "in_progress":
+      await send(409, "OPERATION_IN_PROGRESS", "相同请求正在处理中，请稍后查询结果。");
+      return false;
+    case "actor_mismatch": {
+      const mapped = mapRacsIdempotencyRejectToHttp("idempotency_actor_mismatch");
+      await send(mapped.status, mapped.code, mapped.message);
+      return false;
+    }
+    case "payload_mismatch": {
+      const mapped = mapRacsIdempotencyRejectToHttp("idempotency_payload_mismatch");
+      await send(mapped.status, mapped.code, mapped.message);
+      return false;
+    }
+    case "not_committed":
+      await send(409, "OPERATION_NOT_COMMITTED", "该 operationId 此前的提交未生效，请使用新的 operationId 重试。");
+      return false;
+    case "recovery_required":
+      await send(503, "ACCESS_RECOVERY_REQUIRED", "访问控制配置处于待恢复状态，请先完成恢复核验后重试。");
+      return false;
+    case "authority_unavailable":
+      await send(503, "ACCESS_GUARD_SYNC_UNAVAILABLE", "配置写入暂不可用，请在服务恢复后重试。");
+      return false;
+  }
+}
+
+/** REQ-0172 (B-1) — terminal classification for a claimed proof from a WAL write outcome. */
+function walProofTerminalFor(outcome: WalRoleRouteWriteOutcome): PreviewProofTerminal {
+  switch (outcome.kind) {
+    case "committed":
+    case "replayed":
+      return "committed";
+    case "version_conflict":
+    case "object_conflict":
+    case "claim_refused":
+    case "not_committed":
+    case "runtime_confirmation_pending":
+      // Every refusal above leaves the attempt PROVEN not-committed.
+      return "confirmed_not_committed";
+    case "authority_unavailable":
+    case "recovery_required":
+      // The commit drain could not be proven either way: consume, never reuse.
+      return "uncertain";
+  }
+}
+
+/** Commit outcome → HTTP, mirroring the legacy tri-state vocabulary (Spec §14.3.2). */
+function walRefusalOutcomeReply(
+  outcome: Exclude<WalRoleRouteWriteOutcome, { kind: "committed" } | { kind: "replayed" }>,
+  reply: FastifyReply
+): void {
+  const send = (status: number, code: string, message: string) =>
+    reply.status(status).send({ ok: false, error: { code, message } });
+  switch (outcome.kind) {
+    case "authority_unavailable":
+      return void send(503, "ACCESS_GUARD_SYNC_UNAVAILABLE", "配置写入暂不可用，请在服务恢复后重试。");
+    case "recovery_required":
+      return void send(503, "ACCESS_RECOVERY_REQUIRED", "访问控制配置处于待恢复状态，请先完成恢复核验后重试。");
+    case "runtime_confirmation_pending":
+      return void send(503, "RUNTIME_CONFIRMATION_PENDING", "上一笔保存结果待确认，请稍后重试。");
+    case "version_conflict":
+      return void send(409, "VERSION_CONFLICT", "yaml has been modified by another source, please refresh");
+    case "object_conflict":
+      return void send(409, "OBJECT_TARGET_CHANGED", "目标角色已删除或变化，请保留草稿并读取最新状态。");
+    case "claim_refused": {
+      if (outcome.code === "IDEMPOTENCY_ACTOR_MISMATCH" || outcome.code === "IDEMPOTENCY_PAYLOAD_MISMATCH") {
+        const mapped = mapRacsIdempotencyRejectToHttp(
+          outcome.code === "IDEMPOTENCY_ACTOR_MISMATCH" ? "idempotency_actor_mismatch" : "idempotency_payload_mismatch"
+        );
+        return void send(mapped.status, mapped.code, mapped.message);
+      }
+      const message = outcome.code === "OPERATION_IN_PROGRESS" ? "相同请求正在处理中，请稍后查询结果。"
+        : outcome.code === "OPERATION_NOT_COMMITTED" ? "该 operationId 此前的提交未生效，请使用新的 operationId 重试。"
+        : "操作标识冲突，请更换 operationId 重试。";
+      return void send(409, outcome.code, message);
+    }
+    case "not_committed": {
+      if (outcome.reason === "OBJECT_VERSION_CHANGED") {
+        return void send(409, "OBJECT_TARGET_CHANGED", "目标角色已删除或变化，请保留草稿并读取最新状态。");
+      }
+      if (outcome.reason === "DEPENDENCIES_CHANGED") {
+        return void send(409, "VERSION_CONFLICT", "yaml has been modified by another source, please refresh");
+      }
+      if (outcome.reason === "INVALID_ROLE_UPDATE_CANDIDATE") {
+        return void send(400, "BAD_REQUEST", "invalid role update candidate");
+      }
+      if (outcome.reason === "FORBIDDEN") {
+        return void send(403, "FORBIDDEN", "role update rejected by the commit recheck");
+      }
+      return void send(503, "ACCESS_GUARD_SYNC_UNAVAILABLE", "配置写入暂不可用，请在服务恢复后重试。");
+    }
+  }
+}
+
+/** Replay outcome reported from INSIDE the commit (a concurrent exact retry). */
+function walReplayedResponseBody(outcome: { operationId: string; policyRev: number; runtimeAck: boolean }) {
+  return {
+    ok: true,
+    data: {
+      status: "committed",
+      written: true,
+      persisted: true,
+      replayed: true,
+      runtimeAck: outcome.runtimeAck === true,
+      recoveryRequired: false,
+      operationId: outcome.operationId,
+      policyRev: outcome.policyRev
+    }
+  };
+}
+
+// REQ-0172 (B-1) — preview proof admission at the row-policy write entries.
+
+/**
+ * The write-attempt identity a proof binds on its FIRST claim: the RACS
+ * operation ID + the RACS business request digest — exactly what the
+ * recorded-receipt replay keys on. Legacy entry points bind `null` / `null`
+ * (single-use). Proof bytes never reach `rolesAgentRequestDigest`: that
+ * digest covers baseObjectVersion + previewToken + normalized patch only.
+ */
+function rowPolicyProofAttemptIdentity(fields: Record<string, unknown>): {
+  operationId: string | null;
+  requestDigest: string | null;
+} {
+  try {
+    const mode = resolveAccessWriteVersionMode(fields);
+    const racs = resolveRolesAgentRacsOperation(mode, (fields as { operationId?: string }).operationId);
+    if (racs.kind === "racs") {
+      return { operationId: racs.operationId, requestDigest: rolesAgentRequestDigest(fields) };
+    }
+  } catch {
+    // Mixed / invalid protocol fields are rejected by the EXISTING path
+    // afterwards; binding the legacy identity is fail-closed-correct here.
+  }
+  return { operationId: null, requestDigest: null };
+}
+
+/**
+ * Terminal classification for settling a claimed proof: committed consumes;
+ * rolled_back is PROVEN not-committed (same operation ID + identical request
+ * may retry); everything else is uncertain and consumes.
+ */
+function rowPolicyProofTerminalFor(writeResult: AccessConfigWriteResult): PreviewProofTerminal {
+  if (writeResult.status === "committed") return "committed";
+  if (writeResult.status === "rolled_back") return "confirmed_not_committed";
+  return "uncertain";
+}
 
 /**
  * REQ-0171 T09 — 隔离 split-WAL 测试剖面的唯一写口：既有正式 Role 的
@@ -1763,7 +2203,1502 @@ async function handleSplitWalRoleDescriptionPatch(
   }, { mapPublishBusyToAccessWrite: true });
 }
 
-export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRoleWrite?: SplitWalRoleWritePort }) {
+/**
+ * REQ-0171 T09 full route slice — PATCH /api/admin/roles/:roleId through the
+ * WAL route port. Covers BOTH description and binding edits (incl. row
+ * policy); the verified WAL projection is the only read of access, the WAL
+ * port the only write (no YAML reads, no legacy idempotency/receipt, no
+ * materialization writes in this branch).
+ */
+async function handleWalRolePatch(
+  port: WalRoleRoutePort,
+  roleId: string,
+  bodyValue: unknown,
+  request: FastifyRequest,
+  reply: FastifyReply
+): Promise<unknown> {
+  const body: Record<string, unknown> =
+    bodyValue && typeof bodyValue === "object" && !Array.isArray(bodyValue) ? bodyValue as Record<string, unknown> : {};
+  const projectRoot = await resolveProjectRoot();
+  const dryRun = body.dryRun !== false;
+  let versionMode;
+  try {
+    versionMode = resolveAccessWriteVersionMode(body);
+  } catch (error) {
+    const mapped = mapConcurrentEditError(error);
+    if (mapped) {
+      return reply.status(mapped.status).send({ ok: false, error: { code: mapped.code, message: mapped.message, ...(mapped.detail ? { detail: mapped.detail } : {}) } });
+    }
+    throw error;
+  }
+  // RACS-mode operation identity is validated BEFORE the durable replay check —
+  // exactly the order of the legacy replayRecordedRolesAgentWrite path.
+  // dryRun 仅取预览，不需要 RACS 操作身份；非 dryRun 的对象模式才解析/拒绝。
+  const racsOp: ReturnType<typeof resolveRolesAgentRacsOperation> | undefined = !dryRun && versionMode.mode === "object"
+    ? resolveRolesAgentRacsOperation(versionMode, typeof body.operationId === "string" ? body.operationId : undefined)
+    : undefined;
+  if (racsOp?.kind === "reject") {
+    return reply.status(racsOp.status).send({ ok: false, error: { code: racsOp.code, message: racsOp.message } });
+  }
+  const actorKey = stableWalOperationActorKey(trustedActorFromRequest(request));
+  const patchIdentity = rolesAgentRequestDigest(body);
+  // Recognize a durable replay BEFORE any uncertain preview proof is consumed.
+  if (racsOp?.kind === "racs") {
+    if (!(await walReplayGate(port, { operationId: racsOp.operationId, actor: actorKey, requestDigest: patchIdentity }, reply))) return;
+  }
+  // The verified WAL projection is the ONLY read of access while wired.
+  const initialRead = await port.readSnapshot();
+  if (walReadRefusal(initialRead, reply, "write")) return;
+  const initial = (initialRead as { status: "ok"; snapshot: WalRoleRouteSnapshot }).snapshot;
+  if (versionMode.mode === "legacy" && typeof body.version === "string" && body.version && body.version !== initial.version) {
+    return reply.status(409).send({ ok: false, error: { code: "VERSION_CONFLICT", message: "yaml has been modified by another source, please refresh" } });
+  }
+  const existing = initial.config.roles?.[roleId];
+  if (!existing || !existing.allow) {
+    if (versionMode.mode === "object") {
+      return reply.status(409).send({ ok: false, error: { code: "OBJECT_TARGET_CHANGED", message: "目标角色已删除或变化，请保留草稿并读取最新状态。" } });
+    }
+    if (ROLE_TEMPLATES[roleId]) {
+      return reply.status(400).send({ ok: false, error: { code: "TEMPLATE_ROLE_READONLY", message: "template roles are read-only" } });
+    }
+    return reply.status(404).send({ ok: false, error: { code: "ROLE_NOT_FOUND", message: `role '${roleId}' not found` } });
+  }
+  if (versionMode.mode === "object") {
+    try {
+      assertRoleObjectBaseline(initial.config, roleId, versionMode.baseObjectVersion);
+    } catch (error) {
+      const mapped = mapConcurrentEditError(error);
+      if (mapped) {
+        return reply.status(mapped.status).send({ ok: false, error: { code: mapped.code, message: mapped.message, ...(mapped.detail ? { detail: mapped.detail } : {}) } });
+      }
+      throw error;
+    }
+  }
+  const rowPolicyConfirmationRequired =
+    roleCarriesRowPolicy(existing) ||
+    roleCarriesRowPolicy(
+      (body.patch as { allow?: unknown } | undefined)?.allow
+        ? ({ allow: (body.patch as { allow?: unknown }).allow } as YamlRole)
+        : undefined
+    );
+  const patch: { description?: unknown; allow?: unknown; permission_model_version?: unknown } = {
+    ...((body.patch ?? {}) as Record<string, unknown>)
+  };
+  if (bodyHasOwn(patch, "id") || bodyHasOwn(patch, "roleId")) {
+    return reply.status(400).send({ ok: false, error: { code: "BAD_REQUEST", message: "role id cannot be changed" } });
+  }
+  if (
+    bodyHasOwn(patch, "permission_model_version")
+    && existing.permission_model_version !== undefined
+    && patch.permission_model_version === existing.permission_model_version
+  ) {
+    delete patch.permission_model_version;
+  }
+  for (const key of Object.keys(patch)) {
+    if (key !== "description" && key !== "allow") {
+      return reply.status(400).send({ ok: false, error: { code: "BAD_REQUEST", message: `patch.${key} is not editable` } });
+    }
+  }
+  const next: YamlRole = {
+    ...existing,
+    description: patch.description !== undefined
+      ? (typeof patch.description === "string" ? patch.description : existing.description)
+      : existing.description,
+    allow: mergeStoredOpsForPatch(patch.allow, existing.allow)
+  };
+  // L25-16 / G13 — 旧角色或改完后的角色带 allow.ops，都必须是 owner。
+  if (roleCarriesOpsGrant(existing) || roleCarriesOpsGrant(next)) {
+    if (!(await requireOwnerForOps(request, reply, "仅所有者可修改带控制面授权（allow.ops）的角色"))) return;
+  }
+  const preWindowCatalog = await resolveCatalogReuseForRolePatch(existing, next);
+  const preWindowReuse = { ...preWindowCatalog.reuse, accessConfig: initial.config };
+  const validated = await resolveRoleForWrite(roleId, next, { allowTemplateId: true, reuse: preWindowReuse });
+  if (!validated.ok) {
+    return reply.status(validated.status).send({
+      ok: false,
+      error: {
+        code: validated.code,
+        message: validated.message,
+        ...(validated.detail ? { detail: validated.detail } : {})
+      }
+    });
+  }
+  const newConfig = mergeConfigWithRole(initial.config, roleId, validated.value);
+  const templateDiagnostics = roleTemplateDiagnostics(newConfig);
+  if (templateDiagnostics.blocking) {
+    return reply.status(400).send({
+      ok: false,
+      error: { code: templateDiagnostics.blocking.code, message: templateDiagnostics.blocking.message }
+    });
+  }
+  const proposedYaml = stringifySafe(newConfig, { lineWidth: 0 });
+  const diff = makeDiff(initial.raw, proposedYaml);
+  const gateInput = await buildRoleGateInput({
+    targetKind: "role",
+    targetId: roleId,
+    oldRole: existing,
+    newRole: validated.value,
+    reuse: preWindowReuse
+  });
+  const gate = evaluateAccessGovernanceGate(gateInput);
+  const compileInputsDigest = versionMode.mode === "object"
+    ? await readRolesAgentCompileInputsDigest("role", roleId, newConfig, { role: existing }, preWindowReuse) : "";
+  const racsPreviewArgs = versionMode.mode === "object"
+    ? {
+        kind: "role" as const,
+        objectId: roleId,
+        baseObjectVersion: versionMode.baseObjectVersion,
+        config: newConfig,
+        patch: body.patch ?? {},
+        compileInputsDigest,
+        actor: trustedActorFromRequest(request),
+        gate
+      }
+    : undefined;
+  const racsPreview = racsPreviewArgs ? computeRoleAgentPreviewBinding(racsPreviewArgs) : undefined;
+  if (dryRun) {
+    return {
+      ok: true,
+      data: {
+        diff,
+        proposedYaml,
+        version: initial.version,
+        gate,
+        migration: validated.migration,
+        templateWarnings: templateDiagnostics.warnings,
+        ...(validated.rowPolicyDiagnostics ? { rowPolicyDiagnostics: validated.rowPolicyDiagnostics } : {}),
+        ...(versionMode.mode === "object"
+          ? {
+              baseObjectVersion: serializeBaseObjectVersion(versionMode.baseObjectVersion),
+              previewToken: racsPreview!.previewToken,
+              compileInputsDigest
+            }
+          : {})
+      }
+    };
+  }
+  if (gate.decision === "block") {
+    await writeGateTrace(gate, undefined, undefined, defaultActor(request));
+    return reply.status(409).send({
+      ok: false,
+      error: {
+        code: "GOVERNANCE_GATE_BLOCKED",
+        message: "Access Governance Gate blocked this role patch",
+        detail: { gate }
+      }
+    });
+  }
+  if (gate.decision === "override_required") {
+    const override = evaluateGovernanceOverride(body.override as AccessGovernanceOverrideRequest | undefined, gate);
+    if (!override.ok) {
+      await writeGateTrace(gate, override, body.override as AccessGovernanceOverrideRequest | undefined, defaultActor(request));
+      return reply.status(409).send({
+        ok: false,
+        error: {
+          code: "GOVERNANCE_GATE_OVERRIDE_REQUIRED",
+          message: `Override required: ${override.reason ?? "missing override fields"}`,
+          detail: { gate, override }
+        }
+      });
+    }
+    await writeGateTrace(gate, override, body.override as AccessGovernanceOverrideRequest | undefined, defaultActor(request));
+  } else {
+    await writeGateTrace(gate, undefined, undefined, defaultActor(request));
+  }
+  // 与 legacy 写路径同一个共享发布窗口的写侧：窗口内重验认证与恢复态，
+  // 读写全部串行化，候选从窗口内的「新鲜」WAL 快照重建。
+  return runRolesAgentPublishWindow("role_policy_save", projectRoot, reply, async (deferred) => {
+    if (!(await recheckRolesAgentWriteAccess(request, deferred, projectRoot))) return;
+    /** REQ-0172 (B-1): settled exactly once; undefined when no proof rode the confirmation. */
+    let settleRowPolicyProof: ((terminal: PreviewProofTerminal) => void) | undefined;
+    const freshRead = await port.readSnapshot();
+    if (walReadRefusal(freshRead, deferred, "write")) return;
+    const fresh = (freshRead as { status: "ok"; snapshot: WalRoleRouteSnapshot }).snapshot;
+    if (versionMode.mode === "legacy" && typeof body.version === "string" && body.version && body.version !== fresh.version) {
+      return deferred.status(409).send({
+        ok: false,
+        error: { code: "VERSION_CONFLICT", message: "yaml has been modified by another source, please refresh" }
+      });
+    }
+    if (versionMode.mode === "object") {
+      try {
+        assertRoleObjectBaseline(fresh.config, roleId, versionMode.baseObjectVersion);
+      } catch (error) {
+        const mapped = mapConcurrentEditError(error);
+        if (mapped) {
+          return deferred.status(mapped.status).send({
+            ok: false,
+            error: { code: mapped.code, message: mapped.message, ...(mapped.detail ? { detail: mapped.detail } : {}) }
+          });
+        }
+        throw error;
+      }
+    }
+    const freshExisting = fresh.config.roles?.[roleId];
+    if (!freshExisting || !freshExisting.allow) {
+      return deferred.status(409).send({
+        ok: false,
+        error: { code: "ROLE_CHANGED", message: "role changed while saving, please refresh" }
+      });
+    }
+    const freshNext: YamlRole = {
+      ...freshExisting,
+      description: patch.description !== undefined
+        ? (typeof patch.description === "string" ? patch.description : freshExisting.description)
+        : freshExisting.description,
+      allow: mergeStoredOpsForPatch(patch.allow, freshExisting.allow)
+    };
+    const savePhaseStart = performance.now();
+    const freshRowPolicyConfirmationRequired = roleCarriesRowPolicy(freshExisting) || roleCarriesRowPolicy(freshNext);
+    const windowCatalog = await resolveCatalogReuseForRolePatch(
+      freshExisting, freshNext, freshRowPolicyConfirmationRequired ? fresh.config : undefined
+    );
+    const windowReuse = { ...windowCatalog.reuse, accessConfig: fresh.config };
+    const phaseWindow = createRowPolicyPreviewWindow(windowReuse);
+    const freshValidated = await resolveRoleForWrite(roleId, freshNext, {
+      allowTemplateId: true, reuse: windowReuse, roleCompileMemo: phaseWindow.roleCompileMemo
+    });
+    if (!freshValidated.ok) {
+      return deferred.status(freshValidated.status).send({
+        ok: false,
+        error: {
+          code: freshValidated.code,
+          message: freshValidated.message,
+          ...(freshValidated.detail ? { detail: freshValidated.detail } : {})
+        }
+      });
+    }
+    if ((roleCarriesOpsGrant(freshExisting) || roleCarriesOpsGrant(freshValidated.value)) &&
+        !(await requireOwnerForOps(request, deferred))) return;
+    // 2) The preview confirmation (spec §14.2.1). Every rejection happens BEFORE
+    //    the durable intent and before any WAL claim: identical posture to the
+    //    legacy path.
+    {
+      const admission = admitRowPolicyPreviewProof(body.rowPolicyConfirmation, {
+        operation: "role.patch",
+        projectId: projectRoot,
+        ...proofActorFields(trustedActorFromRequest(request)),
+        target: {
+          roleId,
+          version: roleObjectVersionForProof(fresh.config, roleId) ?? null
+        },
+        source: null,
+        ...rowPolicyProofAttemptIdentity(body)
+      });
+      if (admission.kind === "rejected") {
+        return deferred.status(409).send({
+          ok: false,
+          error: {
+            code: "ROW_POLICY_PREVIEW_REQUIRED",
+            message: describePreviewProofClaimFailure(admission.reason),
+            detail: { reason: admission.reason }
+          }
+        });
+      }
+      if (admission.kind === "claimed") settleRowPolicyProof = admission.claim.settle;
+    }
+    if (freshRowPolicyConfirmationRequired) {
+      const verification = await verifyRowPolicyPreviewConfirmation({
+        roleId,
+        role: freshValidated.value,
+        confirmation: body.rowPolicyConfirmation,
+        baseConfig: fresh.config as never,
+        baseAccessVersion: fresh.version,
+        window: phaseWindow
+      });
+      if (!verification.ok) {
+        settleRowPolicyProof?.("confirmed_not_committed");
+        return deferred.status(409).send({
+          ok: false,
+          error: {
+            code: "ROW_POLICY_PREVIEW_REQUIRED",
+            message: verification.message ?? "最终行约束预览确认缺失或已失效",
+            detail: { reason: verification.reason, ...(verification.detail ?? {}) }
+          }
+        });
+      }
+    }
+    const freshConfigWithRole = mergeConfigWithRole(fresh.config, roleId, freshValidated.value);
+    const freshGate = evaluateAccessGovernanceGate(await buildRoleGateInput({
+      targetKind: "role", targetId: roleId, oldRole: freshExisting, newRole: freshValidated.value,
+      reuse: windowReuse, roleCompileMemo: phaseWindow.roleCompileMemo
+    }));
+    const verifyDoneAt = performance.now();
+    if (freshGate.decision === "block" || (freshGate.decision === "override_required"
+        && !evaluateGovernanceOverride(body.override as AccessGovernanceOverrideRequest | undefined, freshGate).ok)) {
+      settleRowPolicyProof?.("confirmed_not_committed");
+      return deferred.status(409).send({
+        ok: false,
+        error: { code: "GOVERNANCE_GATE_BLOCKED", message: "当前权限影响已变化，请重新预览并确认。", detail: { gate: freshGate } }
+      });
+    }
+    // The sole writer checks first-grant revocations over the current WAL rows.
+    if (versionMode.mode === "object") {
+      try {
+        const freshCompileInputsDigest = await readRolesAgentCompileInputsDigest(
+          "role", roleId, freshConfigWithRole, { role: freshExisting },
+          { ...windowReuse, roleCompileMemo: phaseWindow.roleCompileMemo }
+        );
+        const freshBinding = computeRoleAgentPreviewBinding({
+          kind: "role",
+          objectId: roleId,
+          baseObjectVersion: versionMode.baseObjectVersion,
+          config: freshConfigWithRole,
+          patch: body.patch ?? {},
+          compileInputsDigest: freshCompileInputsDigest,
+          actor: trustedActorFromRequest(request),
+          gate: freshGate
+        });
+        assertPreviewTokenMatches(typeof body.previewToken === "string" ? body.previewToken : undefined, freshBinding.previewEffectDigest);
+      } catch (error) {
+        const mapped = mapConcurrentEditError(error);
+        if (mapped) {
+          settleRowPolicyProof?.("confirmed_not_committed");
+          return deferred.status(mapped.status).send({
+            ok: false,
+            error: { code: mapped.code, message: mapped.message, ...(mapped.detail ? { detail: mapped.detail } : {}) }
+          });
+        }
+        throw error;
+      }
+    }
+    const operationId = racsOp?.kind === "racs" ? racsOp.operationId : walOperationIdOrReject(body, deferred);
+    if (!operationId) return;
+    const freshAttribution = buildRowPolicyAuditAttribution(
+      roleId,
+      freshExisting,
+      freshValidated.value,
+      fresh.config,
+      operationId
+    );
+    const candidate = walCandidateAccessDigest(freshConfigWithRole);
+    const commitDoneBase = performance.now();
+    const outcome = await port.commitRoleWrite({
+      kind: "patch",
+      roleId,
+      actor: actorKey,
+      actorIsOwner: trustedActorFromRequest(request).role === "owner",
+      operationId,
+      requestDigest: patchIdentity,
+      expectedVersion: fresh.version,
+      expectedPolicyRev: fresh.policyRev,
+      expectedDeps: fresh.deps,
+      candidateConfig: freshConfigWithRole,
+      candidateAccessDigest: candidate.digest,
+      changedRole: freshValidated.value,
+      previousRole: freshExisting,
+      changedAgentIds: walChangedAgentIds(fresh.config, roleId)
+    });
+    settleRowPolicyProof?.(walProofTerminalFor(outcome));
+    const commitDoneAt = performance.now();
+    if (outcome.kind === "replayed") {
+      return deferred.send(walReplayedResponseBody(outcome));
+    }
+    if (outcome.kind !== "committed") {
+      return walRefusalOutcomeReply(outcome, deferred);
+    }
+    recordCausalDiagnostic({
+      kind: "role_save",
+      faultDomain: "role_save",
+      projectRoot,
+      roleId,
+      requestId: request.id,
+      operationId,
+      origin: "admin_roles_patch",
+      outcome: outcome.runtimeAck ? "committed" : "unconfirmed",
+      timingsMs: {
+        verifyMs: verifyDoneAt - savePhaseStart,
+        compileMs: commitDoneBase - verifyDoneAt,
+        commitMs: commitDoneAt - commitDoneBase,
+        totalMs: commitDoneAt - savePhaseStart,
+        eventLoopP99Ms: eventLoopDelaySnapshot().p99Ms
+      },
+      evidence: {
+        toolOnly: windowCatalog.toolOnly,
+        reusedCommittedCatalog: windowCatalog.reusedCommittedCatalog,
+        policyRuntimeAck: outcome.runtimeAck
+      }
+    });
+    return {
+      ok: true,
+      data: {
+        status: "committed",
+        written: true,
+        persisted: true,
+        runtimeAck: outcome.runtimeAck === true,
+        recoveryRequired: false,
+        version: outcome.version,
+        policyRev: outcome.policyRev,
+        policyVersion: outcome.version,
+        policyRuntimeAck: outcome.runtimeAck === true,
+        rowPolicy: freshAttribution,
+        gate,
+        templateWarnings: templateDiagnostics.warnings,
+        operationId,
+        ...(freshValidated.rowPolicyDiagnostics ? { rowPolicyDiagnostics: freshValidated.rowPolicyDiagnostics } : {}),
+        ...(versionMode.mode === "object"
+          ? {
+              baseObjectVersion: serializeBaseObjectVersion(
+                computeRoleBaseObjectVersion(roleId, freshValidated.value)
+              )
+            }
+          : {})
+      }
+    };
+  }, { mapPublishBusyToAccessWrite: true });
+}
+
+/**
+ * REQ-0171 T09 full route slice — RACS dryRun preview keys for create/copy/
+ * delete, mirroring prepareRolesAgentMutation's dry-run preview exactly:
+ * absence/object baseline assert, preview binding over the SAME config the
+ * commit binds, minted previewToken + compileInputsDigest. Throws the
+ * concurrent-edit error classes; callers map with mapConcurrentEditError.
+ */
+async function walRacsPreviewKeys(args: {
+  action: "create" | "delete";
+  objectId: string;
+  config: YamlAccessConfig;
+  candidate: YamlAccessConfig;
+  fields: Record<string, unknown>;
+  gate: AccessGovernanceGateDecision;
+  request?: FastifyRequest;
+  value?: unknown;
+  copySourceId?: string;
+}): Promise<Record<string, string>> {
+  const { fields } = args;
+  if (typeof fields.baseObjectVersion !== "string" || !fields.baseObjectVersion.trim()) return {};
+  const baseline = args.action === "create"
+    ? baseObjectVersionForAbsence("role", args.objectId)
+    : readRoleBaseObjectVersion(args.config, args.objectId);
+  if (!baseline) throw new AccessObjectTargetChangedError();
+  const mode = resolveAccessWriteVersionMode({ ...fields, baseObjectVersion: fields.baseObjectVersion });
+  if (mode.mode !== "object") throw new MixedVersionProtocolError();
+  if (args.action === "create") {
+    assertRoleCreateAbsenceBaseline(args.config, args.objectId, mode.baseObjectVersion);
+  } else {
+    assertRoleObjectBaseline(args.config, args.objectId, mode.baseObjectVersion);
+  }
+  const bindingConfig = args.action === "create" ? args.candidate : args.config;
+  const compileInputsDigest = await readRolesAgentCompileInputsDigest("role", args.objectId, bindingConfig);
+  const binding = computeRoleAgentPreviewBinding({
+    kind: "role",
+    objectId: args.objectId,
+    baseObjectVersion: mode.baseObjectVersion,
+    config: bindingConfig,
+    patch: { action: args.action, value: args.value ?? null, copySourceId: args.copySourceId ?? null },
+    compileInputsDigest,
+    gate: args.gate,
+    ...(args.request ? { actor: trustedActorFromRequest(args.request) } : {}),
+    absence: args.action === "create",
+    ...(args.copySourceId ? { copySourceObjectVersion: readRoleBaseObjectVersion(args.config, args.copySourceId) ?? null } : {})
+  });
+  return {
+    baseObjectVersion: serializeBaseObjectVersion(mode.baseObjectVersion),
+    previewToken: binding.previewToken,
+    compileInputsDigest
+  };
+}
+
+/**
+ * In-window object-mode proof: baseline assert + preview-token assert over the
+ * FRESH bind config (identical semantics to prepareRolesAgentMutation's commit
+ * branch). Returns the freshly computed previewEffectDigest on success.
+ */
+async function walAssertObjectPreview(args: {
+  action: "create" | "delete";
+  objectId: string;
+  config: YamlAccessConfig;
+  candidate: YamlAccessConfig;
+  fields: Record<string, unknown>;
+  gate: AccessGovernanceGateDecision;
+  request?: FastifyRequest;
+  value?: unknown;
+  copySourceId?: string;
+}): Promise<string> {
+  const baseline = args.action === "create"
+    ? baseObjectVersionForAbsence("role", args.objectId)
+    : readRoleBaseObjectVersion(args.config, args.objectId);
+  if (!baseline) throw new AccessObjectTargetChangedError();
+  const mode = resolveAccessWriteVersionMode({ ...args.fields, baseObjectVersion: typeof args.fields.baseObjectVersion === "string" ? args.fields.baseObjectVersion : undefined });
+  if (mode.mode !== "object") throw new MixedVersionProtocolError();
+  if (args.action === "create") {
+    assertRoleCreateAbsenceBaseline(args.config, args.objectId, mode.baseObjectVersion);
+  } else {
+    assertRoleObjectBaseline(args.config, args.objectId, mode.baseObjectVersion);
+  }
+  const bindingConfig = args.action === "create" ? args.candidate : args.config;
+  const binding = computeRoleAgentPreviewBinding({
+    kind: "role",
+    objectId: args.objectId,
+    baseObjectVersion: mode.baseObjectVersion,
+    config: bindingConfig,
+    patch: { action: args.action, value: args.value ?? null, copySourceId: args.copySourceId ?? null },
+    compileInputsDigest: await readRolesAgentCompileInputsDigest("role", args.objectId, bindingConfig),
+    gate: args.gate,
+    ...(args.request ? { actor: trustedActorFromRequest(args.request) } : {}),
+    absence: args.action === "create",
+    ...(args.copySourceId ? { copySourceObjectVersion: readRoleBaseObjectVersion(args.config, args.copySourceId) ?? null } : {})
+  });
+  assertPreviewTokenMatches(
+    typeof args.fields.previewToken === "string" ? args.fields.previewToken : undefined,
+    binding.previewEffectDigest
+  );
+  return binding.previewEffectDigest;
+}
+
+/**
+ * REQ-0171 T09 full route slice — POST /api/admin/roles through the WAL route
+ * port. Same create contract as the legacy entry; reads and writes stay on the
+ * verified WAL projection + WAL port.
+ */
+async function handleWalRoleCreate(
+  port: WalRoleRoutePort,
+  bodyValue: unknown,
+  request: FastifyRequest,
+  reply: FastifyReply
+): Promise<unknown> {
+  const body: Record<string, unknown> =
+    bodyValue && typeof bodyValue === "object" && !Array.isArray(bodyValue) ? bodyValue as Record<string, unknown> : {};
+  const projectRoot = await resolveProjectRoot();
+  const dryRun = body.dryRun !== false;
+  const roleId = typeof body.roleId === "string" ? body.roleId : undefined;
+  if (!roleId || !roleId.trim()) {
+    return reply.status(400).send({ ok: false, error: { code: "BAD_REQUEST", message: "roleId is required" } });
+  }
+  let versionMode: ReturnType<typeof resolveAccessWriteVersionMode> = { mode: "legacy" };
+  if (typeof body.baseObjectVersion === "string" && body.baseObjectVersion.trim().length > 0) {
+    try {
+      versionMode = resolveAccessWriteVersionMode(body);
+    } catch (error) {
+      const mapped = mapConcurrentEditError(error);
+      if (mapped) {
+        return reply.status(mapped.status).send({ ok: false, error: { code: mapped.code, message: mapped.message, ...(mapped.detail ? { detail: mapped.detail } : {}) } });
+      }
+      throw error;
+    }
+  }
+  const initialRead = await port.readSnapshot();
+  if (walReadRefusal(initialRead, reply, "write")) return;
+  const initial = (initialRead as { status: "ok"; snapshot: WalRoleRouteSnapshot }).snapshot;
+  const validated = await resolveRoleForWrite(roleId, body.role as YamlRole, { allowTemplateId: true, reuse: { accessConfig: initial.config } });
+  if (!validated.ok) {
+    return reply.status(validated.status).send({
+      ok: false,
+      error: {
+        code: validated.code,
+        message: validated.message,
+        ...(validated.detail ? { detail: validated.detail } : {})
+      }
+    });
+  }
+  const actorKey = stableWalOperationActorKey(trustedActorFromRequest(request));
+  const createIdentity = rolesAgentRequestDigest({
+    ...body,
+    patch: { action: "create", value: validated.value, copySourceId: null }
+  });
+  if (!dryRun && versionMode.mode === "object") {
+    const racsOp = resolveRolesAgentRacsOperation(versionMode, typeof body.operationId === "string" ? body.operationId : undefined);
+    if (racsOp.kind === "reject") {
+      return reply.status(racsOp.status).send({ ok: false, error: { code: racsOp.code, message: racsOp.message } });
+    }
+    if (racsOp.kind === "racs" && !(await walReplayGate(port, { operationId: racsOp.operationId, actor: actorKey, requestDigest: createIdentity }, reply))) return;
+  }
+  if (initial.config.roles?.[roleId]) {
+    return reply.status(409).send({ ok: false, error: { code: "ROLE_ID_TAKEN", message: `role '${roleId}' already exists` } });
+  }
+  // L25-16 / G13 — 任何 allow.ops 的创建必须 owner。
+  if (roleCarriesOpsGrant(validated.value)) {
+    if (!(await requireOwnerForOps(request, reply, "仅所有者可授予控制面授权（allow.ops）"))) return;
+  }
+  const contextGuard = await guardRoleIdForCreate(roleId, body.acknowledgeContextReferences === true);
+  if (contextGuard) {
+    return reply.status(contextGuard.status).send({
+      ok: false,
+      error: { code: contextGuard.code, message: contextGuard.message, ...(contextGuard.detail ? { detail: contextGuard.detail } : {}) }
+    });
+  }
+  const newConfig = mergeConfigWithRole(initial.config, roleId, validated.value);
+  const templateDiagnostics = roleTemplateDiagnostics(newConfig);
+  if (templateDiagnostics.blocking) {
+    return reply.status(400).send({
+      ok: false,
+      error: { code: templateDiagnostics.blocking.code, message: templateDiagnostics.blocking.message }
+    });
+  }
+  const proposedYaml = stringifySafe(newConfig, { lineWidth: 0 });
+  const diff = makeDiff(initial.raw, proposedYaml);
+  const gateInput = await buildRoleGateInput({
+    targetKind: "role",
+    targetId: roleId,
+    oldRole: undefined,
+    newRole: validated.value,
+    reuse: { accessConfig: initial.config }
+  });
+  const gate = evaluateAccessGovernanceGate(gateInput);
+  if (dryRun) {
+    let preview: Record<string, string> = {};
+    try {
+      preview = await walRacsPreviewKeys({
+        action: "create", objectId: roleId, config: initial.config, candidate: newConfig,
+        fields: body, gate, request, value: validated.value
+      });
+    } catch (error) {
+      const mapped = mapConcurrentEditError(error);
+      if (mapped) {
+        return reply.status(mapped.status).send({ ok: false, error: { code: mapped.code, message: mapped.message, ...(mapped.detail ? { detail: mapped.detail } : {}) } });
+      }
+      throw error;
+    }
+    return {
+      ok: true,
+      data: {
+        diff,
+        proposedYaml,
+        gate,
+        migration: validated.migration,
+        templateWarnings: templateDiagnostics.warnings,
+        ...(validated.rowPolicyDiagnostics ? { rowPolicyDiagnostics: validated.rowPolicyDiagnostics } : {}),
+        ...preview
+      }
+    };
+  }
+  if (gate.decision === "block") {
+    await writeGateTrace(gate, undefined, undefined, defaultActor(request));
+    return reply.status(409).send({
+      ok: false,
+      error: {
+        code: "GOVERNANCE_GATE_BLOCKED",
+        message: "Access Governance Gate blocked this role create",
+        detail: { gate }
+      }
+    });
+  }
+  if (gate.decision === "override_required") {
+    const override = evaluateGovernanceOverride(body.override as AccessGovernanceOverrideRequest | undefined, gate);
+    if (!override.ok) {
+      await writeGateTrace(gate, override, body.override as AccessGovernanceOverrideRequest | undefined, defaultActor(request));
+      return reply.status(409).send({
+        ok: false,
+        error: {
+          code: "GOVERNANCE_GATE_OVERRIDE_REQUIRED",
+          message: `Override required: ${override.reason ?? "missing override fields"}`,
+          detail: { gate, override }
+        }
+      });
+    }
+    await writeGateTrace(gate, override, body.override as AccessGovernanceOverrideRequest | undefined, defaultActor(request));
+  } else {
+    await writeGateTrace(gate, undefined, undefined, defaultActor(request));
+  }
+  // ── the create runs INSIDE the shared publish window (spec §14.2.2) ─────
+  return runRolesAgentPublishWindow("role_policy_save", projectRoot, reply, async (deferred) => {
+    if (!(await recheckRolesAgentWriteAccess(request, deferred, projectRoot))) return;
+    let settleRowPolicyProof: ((terminal: PreviewProofTerminal) => void) | undefined;
+    const freshRead = await port.readSnapshot();
+    if (walReadRefusal(freshRead, deferred, "write")) return;
+    const fresh = (freshRead as { status: "ok"; snapshot: WalRoleRouteSnapshot }).snapshot;
+    if (fresh.config.roles?.[roleId]) {
+      return deferred.status(409).send({
+        ok: false,
+        error: { code: "ROLE_ID_TAKEN", message: `role '${roleId}' already exists` }
+      });
+    }
+    if (roleCarriesOpsGrant(validated.value) && !(await requireOwnerForOps(request, deferred))) return;
+    {
+      const admission = admitRowPolicyPreviewProof(body.rowPolicyConfirmation, {
+        operation: "role.create",
+        projectId: projectRoot,
+        ...proofActorFields(trustedActorFromRequest(request)),
+        target: { roleId, version: null },
+        source: null,
+        ...rowPolicyProofAttemptIdentity({ ...body, patch: { action: "create", value: validated.value, copySourceId: null } })
+      });
+      if (admission.kind === "rejected") {
+        return deferred.status(409).send({
+          ok: false,
+          error: {
+            code: "ROW_POLICY_PREVIEW_REQUIRED",
+            message: describePreviewProofClaimFailure(admission.reason),
+            detail: { reason: admission.reason }
+          }
+        });
+      }
+      if (admission.kind === "claimed") settleRowPolicyProof = admission.claim.settle;
+    }
+    if (roleCarriesRowPolicy(validated.value)) {
+      const verification = await verifyRowPolicyPreviewConfirmation({
+        roleId,
+        role: validated.value,
+        confirmation: body.rowPolicyConfirmation,
+        baseConfig: fresh.config as never,
+        baseAccessVersion: fresh.version
+      });
+      if (!verification.ok) {
+        settleRowPolicyProof?.("confirmed_not_committed");
+        return deferred.status(409).send({
+          ok: false,
+          error: {
+            code: "ROW_POLICY_PREVIEW_REQUIRED",
+            message: verification.message ?? "最终行约束预览确认缺失或已失效",
+            detail: { reason: verification.reason, ...(verification.detail ?? {}) }
+          }
+        });
+      }
+    }
+    const freshGuard = await guardRoleIdForCreate(roleId, body.acknowledgeContextReferences === true);
+    if (freshGuard) {
+      settleRowPolicyProof?.("confirmed_not_committed");
+      return deferred.status(freshGuard.status).send({ ok: false, error: freshGuard });
+    }
+    const freshConfigWithRole = mergeConfigWithRole(fresh.config, roleId, validated.value);
+    const freshGate = evaluateAccessGovernanceGate(await buildRoleGateInput({
+      targetKind: "role", targetId: roleId, newRole: validated.value, reuse: { accessConfig: fresh.config }
+    }));
+    if (freshGate.decision === "block" || (freshGate.decision === "override_required"
+        && !evaluateGovernanceOverride(body.override as AccessGovernanceOverrideRequest | undefined, freshGate).ok)) {
+      settleRowPolicyProof?.("confirmed_not_committed");
+      return deferred.status(409).send({
+        ok: false,
+        error: { code: "GOVERNANCE_GATE_BLOCKED", message: "当前权限影响已变化，请重新预览并确认。" }
+      });
+    }
+    if (versionMode.mode === "object") {
+      try {
+        await walAssertObjectPreview({
+          action: "create", objectId: roleId, config: fresh.config, candidate: freshConfigWithRole,
+          fields: body, gate: freshGate, request, value: validated.value
+        });
+      } catch (error) {
+        const mapped = mapConcurrentEditError(error);
+        if (mapped) {
+          settleRowPolicyProof?.("confirmed_not_committed");
+          return deferred.status(mapped.status).send({
+            ok: false,
+            error: { code: mapped.code, message: mapped.message, ...(mapped.detail ? { detail: mapped.detail } : {}) }
+          });
+        }
+        throw error;
+      }
+    }
+    const operationId = versionMode.mode === "object"
+      ? (resolveRolesAgentRacsOperation(versionMode, typeof body.operationId === "string" ? body.operationId : undefined) as { operationId: string }).operationId
+      : walOperationIdOrReject(body, deferred);
+    if (!operationId) return;
+    const candidate = walCandidateAccessDigest(freshConfigWithRole);
+    const outcome = await port.commitRoleWrite({
+      kind: "create",
+      roleId,
+      actor: actorKey,
+      actorIsOwner: trustedActorFromRequest(request).role === "owner",
+      operationId,
+      requestDigest: createIdentity,
+      expectedVersion: fresh.version,
+      expectedPolicyRev: fresh.policyRev,
+      expectedDeps: fresh.deps,
+      candidateConfig: freshConfigWithRole,
+      candidateAccessDigest: candidate.digest,
+      changedRole: validated.value,
+      changedAgentIds: walChangedAgentIds(fresh.config, roleId)
+    });
+    settleRowPolicyProof?.(walProofTerminalFor(outcome));
+    if (outcome.kind === "replayed") {
+      return deferred.send(walReplayedResponseBody(outcome));
+    }
+    if (outcome.kind !== "committed") {
+      return walRefusalOutcomeReply(outcome, deferred);
+    }
+    const committedRow: ResolvedRole = { id: roleId, role: validated.value, source: "yaml" };
+    const summary = buildRoleSummary(freshConfigWithRole, committedRow);
+    const preview = await previewRolePermissionsForAdmin(roleId, { role: validated.value, config: freshConfigWithRole });
+    return {
+      ok: true,
+      data: {
+        status: "committed",
+        written: true,
+        persisted: true,
+        runtimeAck: outcome.runtimeAck === true,
+        recoveryRequired: false,
+        version: outcome.version,
+        policyRev: outcome.policyRev,
+        policyVersion: outcome.version,
+        policyRuntimeAck: outcome.runtimeAck === true,
+        rowPolicy: buildRowPolicyAuditAttribution(roleId, undefined, validated.value, fresh.config, operationId),
+        gate,
+        templateWarnings: templateDiagnostics.warnings,
+        operationId,
+        ...(validated.rowPolicyDiagnostics ? { rowPolicyDiagnostics: validated.rowPolicyDiagnostics } : {}),
+        role: {
+          ...summary,
+          sourceCount: preview.ok ? preview.permissions.sources.length : 0,
+          sourceNames: sourceNamesFromPreview(preview),
+          invalid: !preview.ok,
+          warnings: preview.ok ? [] : [preview.reason],
+          role: {
+            description: validated.value.description,
+            allow: validated.value.allow ?? {}
+          },
+          effectivePermissions: preview.ok ? effectivePermissionsToPreview(preview.permissions) : undefined
+        }
+      }
+    };
+  });
+}
+
+/**
+ * REQ-0171 T09 full route slice — POST /api/admin/roles/:roleId/copy through
+ * the WAL route port. The lucy_config copy contract and owner restriction are
+ * enforced route-side exactly as before; storage stays on the WAL projection.
+ */
+async function handleWalRoleCopy(
+  port: WalRoleRoutePort,
+  sourceRoleId: string,
+  bodyValue: unknown,
+  request: FastifyRequest,
+  reply: FastifyReply
+): Promise<unknown> {
+  const body: Record<string, unknown> =
+    bodyValue && typeof bodyValue === "object" && !Array.isArray(bodyValue) ? bodyValue as Record<string, unknown> : {};
+  const projectRoot = await resolveProjectRoot();
+  const dryRun = body.dryRun !== false;
+  let versionMode: ReturnType<typeof resolveAccessWriteVersionMode> = { mode: "legacy" };
+  if (typeof body.baseObjectVersion === "string" && body.baseObjectVersion.trim().length > 0) {
+    try {
+      versionMode = resolveAccessWriteVersionMode(body);
+    } catch (error) {
+      const mapped = mapConcurrentEditError(error);
+      if (mapped) {
+        return reply.status(mapped.status).send({ ok: false, error: { code: mapped.code, message: mapped.message, ...(mapped.detail ? { detail: mapped.detail } : {}) } });
+      }
+      throw error;
+    }
+  }
+  const initialRead = await port.readSnapshot();
+  if (walReadRefusal(initialRead, reply, "write")) return;
+  const initial = (initialRead as { status: "ok"; snapshot: WalRoleRouteSnapshot }).snapshot;
+  const newRoleId = typeof body.newRoleId === "string" ? body.newRoleId : undefined;
+  if (!newRoleId || !newRoleId.trim()) {
+    return reply.status(400).send({ ok: false, error: { code: "BAD_REQUEST", message: "newRoleId is required" } });
+  }
+  const source = findRole(initial.config, sourceRoleId);
+  if (!source) {
+    return reply.status(404).send({ ok: false, error: { code: "ROLE_NOT_FOUND", message: `role '${sourceRoleId}' not found` } });
+  }
+  // REQ-0161 §5.3 — 配置运维复制合同入口识别与所有者门禁，同 legacy。
+  const isConfigCopy = sourceRoleId === LUCY_CONFIG_ROLE_ID;
+  if (isConfigCopy && !(await requireOwnerForOps(request, reply, "仅所有者可复制配置运维角色（控制面授权）"))) return;
+  const description = typeof body.description === "string" ? body.description : undefined;
+  const clonedRole: YamlRole = body.role === undefined
+    ? {
+        description: description ?? source.role.description,
+        allow: source.role.allow
+      }
+    : (body.role as YamlRole);
+  let configCopyConnections: ReadonlySet<string> | undefined;
+  if (isConfigCopy) {
+    try {
+      configCopyConnections = new Set((await readConnections(projectRoot)).map((connection) => connection.id));
+    } catch {
+      return reply.status(503).send({
+        ok: false,
+        error: { code: "CONNECTIONS_UNAVAILABLE", message: "连接候选读取失败，请稍后重试或到连接概览核对配置。" }
+      });
+    }
+    const pre = validateLucyConfigCopyCandidate(clonedRole, source.role, configCopyConnections);
+    if (!pre.ok) {
+      return reply.status(pre.status).send({ ok: false, error: { code: pre.code, message: pre.message } });
+    }
+  }
+  const validated = await resolveRoleForWrite(newRoleId, clonedRole, { allowTemplateId: true, reuse: { accessConfig: initial.config } });
+  if (!validated.ok) {
+    return reply.status(validated.status).send({
+      ok: false,
+      error: {
+        code: validated.code,
+        message: validated.message,
+        ...(validated.detail ? { detail: validated.detail } : {})
+      }
+    });
+  }
+  if (isConfigCopy) {
+    const verdict = validateLucyConfigCopyCandidate(validated.value, source.role, configCopyConnections!);
+    if (!verdict.ok) {
+      return reply.status(verdict.status).send({ ok: false, error: { code: verdict.code, message: verdict.message } });
+    }
+    validated.value = { ...validated.value, allow: { ...validated.value.allow, ops: verdict.ops } };
+  }
+  const actorKey = stableWalOperationActorKey(trustedActorFromRequest(request));
+  const copyIdentity = rolesAgentRequestDigest({
+    ...body,
+    patch: { action: "create", value: validated.value, copySourceId: sourceRoleId }
+  });
+  if (!dryRun && versionMode.mode === "object") {
+    const racsOp = resolveRolesAgentRacsOperation(versionMode, typeof body.operationId === "string" ? body.operationId : undefined);
+    if (racsOp.kind === "reject") {
+      return reply.status(racsOp.status).send({ ok: false, error: { code: racsOp.code, message: racsOp.message } });
+    }
+    if (racsOp.kind === "racs" && !(await walReplayGate(port, { operationId: racsOp.operationId, actor: actorKey, requestDigest: copyIdentity }, reply))) return;
+  }
+  if (initial.config.roles?.[newRoleId]) {
+    return reply.status(409).send({ ok: false, error: { code: "ROLE_ID_TAKEN", message: `role '${newRoleId}' already exists` } });
+  }
+  const copyGuard = await guardRoleIdForCreate(newRoleId, body.acknowledgeContextReferences === true);
+  if (copyGuard) {
+    return reply.status(copyGuard.status).send({
+      ok: false,
+      error: { code: copyGuard.code, message: copyGuard.message, ...(copyGuard.detail ? { detail: copyGuard.detail } : {}) }
+    });
+  }
+  const newConfig = mergeConfigWithRole(initial.config, newRoleId, validated.value);
+  const templateDiagnostics = roleTemplateDiagnostics(newConfig);
+  if (templateDiagnostics.blocking) {
+    return reply.status(400).send({
+      ok: false,
+      error: { code: templateDiagnostics.blocking.code, message: templateDiagnostics.blocking.message }
+    });
+  }
+  const proposedYaml = stringifySafe(newConfig, { lineWidth: 0 });
+  const diff = makeDiff(initial.raw, proposedYaml);
+  const gateInput = await buildRoleGateInput({
+    targetKind: "role",
+    targetId: newRoleId,
+    oldRole: source.role,
+    newRole: validated.value,
+    reuse: { accessConfig: initial.config }
+  });
+  const gate = evaluateAccessGovernanceGate(gateInput);
+  if (dryRun) {
+    let preview: Record<string, string> = {};
+    try {
+      preview = await walRacsPreviewKeys({
+        action: "create", objectId: newRoleId, config: initial.config, candidate: newConfig,
+        fields: body, gate, request, value: validated.value, copySourceId: sourceRoleId
+      });
+    } catch (error) {
+      const mapped = mapConcurrentEditError(error);
+      if (mapped) {
+        return reply.status(mapped.status).send({ ok: false, error: { code: mapped.code, message: mapped.message, ...(mapped.detail ? { detail: mapped.detail } : {}) } });
+      }
+      throw error;
+    }
+    return {
+      ok: true,
+      data: {
+        diff,
+        proposedYaml,
+        gate,
+        migration: validated.migration,
+        templateWarnings: templateDiagnostics.warnings,
+        ...(validated.rowPolicyDiagnostics ? { rowPolicyDiagnostics: validated.rowPolicyDiagnostics } : {}),
+        ...preview
+      }
+    };
+  }
+  if (gate.decision === "block") {
+    await writeGateTrace(gate, undefined, undefined, defaultActor(request));
+    return reply.status(409).send({
+      ok: false,
+      error: {
+        code: "GOVERNANCE_GATE_BLOCKED",
+        message: "Access Governance Gate blocked this role copy",
+        detail: { gate }
+      }
+    });
+  }
+  if (gate.decision === "override_required") {
+    const override = evaluateGovernanceOverride(body.override as AccessGovernanceOverrideRequest | undefined, gate);
+    if (!override.ok) {
+      await writeGateTrace(gate, override, body.override as AccessGovernanceOverrideRequest | undefined, defaultActor(request));
+      return reply.status(409).send({
+        ok: false,
+        error: {
+          code: "GOVERNANCE_GATE_OVERRIDE_REQUIRED",
+          message: `Override required: ${override.reason ?? "missing override fields"}`,
+          detail: { gate, override }
+        }
+      });
+    }
+    await writeGateTrace(gate, override, body.override as AccessGovernanceOverrideRequest | undefined, defaultActor(request));
+  } else {
+    await writeGateTrace(gate, undefined, undefined, defaultActor(request));
+  }
+  // ── the copy runs INSIDE the shared publish window (spec §14.2.2) ────────
+  return runRolesAgentPublishWindow("role_policy_save", projectRoot, reply, async (deferred) => {
+    if (!(await recheckRolesAgentWriteAccess(request, deferred, projectRoot))) return;
+    let settleRowPolicyProof: ((terminal: PreviewProofTerminal) => void) | undefined;
+    const freshRead = await port.readSnapshot();
+    if (walReadRefusal(freshRead, deferred, "write")) return;
+    const fresh = (freshRead as { status: "ok"; snapshot: WalRoleRouteSnapshot }).snapshot;
+    if (fresh.config.roles?.[newRoleId]) {
+      return deferred.status(409).send({
+        ok: false,
+        error: { code: "ROLE_ID_TAKEN", message: `role '${newRoleId}' already exists` }
+      });
+    }
+    const freshSource = findRole(fresh.config, sourceRoleId);
+    if (!freshSource) {
+      return deferred.status(409).send({ ok: false, error: { code: "OBJECT_TARGET_CHANGED", message: "复制源已删除，请重新选择。" } });
+    }
+    if ((isConfigCopy || roleCarriesOpsGrant(validated.value)) && !(await requireOwnerForOps(request, deferred))) return;
+    if (isConfigCopy) {
+      const freshConnections = new Set((await readConnections(projectRoot)).map((connection) => connection.id));
+      const verdict = validateLucyConfigCopyCandidate(validated.value, freshSource.role, freshConnections);
+      if (!verdict.ok) {
+        settleRowPolicyProof?.("confirmed_not_committed");
+        return deferred.status(409).send({ ok: false, error: { code: "OBJECT_TARGET_CHANGED", message: verdict.message } });
+      }
+    }
+    {
+      const admission = admitRowPolicyPreviewProof(body.rowPolicyConfirmation, {
+        operation: "role.copy",
+        projectId: projectRoot,
+        ...proofActorFields(trustedActorFromRequest(request)),
+        target: { roleId: newRoleId, version: null },
+        source: {
+          roleId: sourceRoleId,
+          version: roleObjectVersionForProof(fresh.config, sourceRoleId) ?? null
+        },
+        ...rowPolicyProofAttemptIdentity({ ...body, patch: { action: "create", value: validated.value, copySourceId: sourceRoleId } })
+      });
+      if (admission.kind === "rejected") {
+        return deferred.status(409).send({
+          ok: false,
+          error: {
+            code: "ROW_POLICY_PREVIEW_REQUIRED",
+            message: describePreviewProofClaimFailure(admission.reason),
+            detail: { reason: admission.reason }
+          }
+        });
+      }
+      if (admission.kind === "claimed") settleRowPolicyProof = admission.claim.settle;
+    }
+    if (roleCarriesRowPolicy(validated.value)) {
+      const verification = await verifyRowPolicyPreviewConfirmation({
+        roleId: newRoleId,
+        role: validated.value,
+        confirmation: body.rowPolicyConfirmation,
+        baseConfig: fresh.config as never,
+        baseAccessVersion: fresh.version
+      });
+      if (!verification.ok) {
+        settleRowPolicyProof?.("confirmed_not_committed");
+        return deferred.status(409).send({
+          ok: false,
+          error: {
+            code: "ROW_POLICY_PREVIEW_REQUIRED",
+            message: verification.message ?? "最终行约束预览确认缺失或已失效",
+            detail: { reason: verification.reason, ...(verification.detail ?? {}) }
+          }
+        });
+      }
+    }
+    const freshConfigWithRole = mergeConfigWithRole(fresh.config, newRoleId, validated.value);
+    const freshGate = evaluateAccessGovernanceGate(await buildRoleGateInput({
+      targetKind: "role", targetId: newRoleId, oldRole: freshSource.role, newRole: validated.value, reuse: { accessConfig: fresh.config }
+    }));
+    if (freshGate.decision === "block" || (freshGate.decision === "override_required"
+        && !evaluateGovernanceOverride(body.override as AccessGovernanceOverrideRequest | undefined, freshGate).ok)) {
+      settleRowPolicyProof?.("confirmed_not_committed");
+      return deferred.status(409).send({
+        ok: false,
+        error: { code: "GOVERNANCE_GATE_BLOCKED", message: "当前权限影响已变化，请重新预览并确认。" }
+      });
+    }
+    if (versionMode.mode === "object") {
+      try {
+        await walAssertObjectPreview({
+          action: "create", objectId: newRoleId, config: fresh.config, candidate: freshConfigWithRole,
+          fields: body, gate: freshGate, request, value: validated.value, copySourceId: sourceRoleId
+        });
+      } catch (error) {
+        const mapped = mapConcurrentEditError(error);
+        if (mapped) {
+          settleRowPolicyProof?.("confirmed_not_committed");
+          return deferred.status(mapped.status).send({
+            ok: false,
+            error: { code: mapped.code, message: mapped.message, ...(mapped.detail ? { detail: mapped.detail } : {}) }
+          });
+        }
+        throw error;
+      }
+    }
+    const freshGuard = await guardRoleIdForCreate(newRoleId, body.acknowledgeContextReferences === true);
+    if (freshGuard) {
+      settleRowPolicyProof?.("confirmed_not_committed");
+      return deferred.status(freshGuard.status).send({ ok: false, error: freshGuard });
+    }
+    const operationId = versionMode.mode === "object"
+      ? (resolveRolesAgentRacsOperation(versionMode, typeof body.operationId === "string" ? body.operationId : undefined) as { operationId: string }).operationId
+      : walOperationIdOrReject(body, deferred);
+    if (!operationId) return;
+    const candidate = walCandidateAccessDigest(freshConfigWithRole);
+    const outcome = await port.commitRoleWrite({
+      kind: "copy",
+      roleId: newRoleId,
+      copySourceRoleId: sourceRoleId,
+      actor: actorKey,
+      actorIsOwner: trustedActorFromRequest(request).role === "owner",
+      operationId,
+      requestDigest: copyIdentity,
+      expectedVersion: fresh.version,
+      expectedPolicyRev: fresh.policyRev,
+      expectedDeps: fresh.deps,
+      candidateConfig: freshConfigWithRole,
+      candidateAccessDigest: candidate.digest,
+      changedRole: validated.value,
+      changedAgentIds: walChangedAgentIds(fresh.config, newRoleId)
+    });
+    settleRowPolicyProof?.(walProofTerminalFor(outcome));
+    if (outcome.kind === "replayed") {
+      return deferred.send(walReplayedResponseBody(outcome));
+    }
+    if (outcome.kind !== "committed") {
+      return walRefusalOutcomeReply(outcome, deferred);
+    }
+    const committedRow: ResolvedRole = { id: newRoleId, role: validated.value, source: "yaml" };
+    const summary = buildRoleSummary(freshConfigWithRole, committedRow);
+    const preview = await previewRolePermissionsForAdmin(newRoleId, { role: validated.value, config: freshConfigWithRole });
+    return {
+      ok: true,
+      data: {
+        status: "committed",
+        written: true,
+        persisted: true,
+        runtimeAck: outcome.runtimeAck === true,
+        recoveryRequired: false,
+        version: outcome.version,
+        policyRev: outcome.policyRev,
+        policyVersion: outcome.version,
+        policyRuntimeAck: outcome.runtimeAck === true,
+        gate,
+        templateWarnings: templateDiagnostics.warnings,
+        ...(validated.rowPolicyDiagnostics ? { rowPolicyDiagnostics: validated.rowPolicyDiagnostics } : {}),
+        operationId,
+        role: {
+          ...summary,
+          sourceCount: preview.ok ? preview.permissions.sources.length : 0,
+          sourceNames: sourceNamesFromPreview(preview),
+          invalid: !preview.ok,
+          warnings: preview.ok ? [] : [preview.reason],
+          role: {
+            description: validated.value.description,
+            allow: validated.value.allow ?? {}
+          },
+          effectivePermissions: preview.ok ? effectivePermissionsToPreview(preview.permissions) : undefined
+        }
+      }
+    };
+  });
+}
+
+/**
+ * REQ-0171 T09 full route slice — DELETE /api/admin/roles/:roleId through the
+ * WAL route port. Tombstoned id retires BEFORE the WAL commit (Spec §4.3):
+ * a failed commit leaves the stricter state (id retired), never a reusable id.
+ */
+async function handleWalRoleDelete(
+  port: WalRoleRoutePort,
+  roleId: string,
+  bodyValue: unknown,
+  request: FastifyRequest,
+  reply: FastifyReply
+): Promise<unknown> {
+  const body: Record<string, unknown> =
+    bodyValue && typeof bodyValue === "object" && !Array.isArray(bodyValue) ? bodyValue as Record<string, unknown> : {};
+  const projectRoot = await resolveProjectRoot();
+  const dryRun = body.dryRun !== false;
+  let versionMode: ReturnType<typeof resolveAccessWriteVersionMode> = { mode: "legacy" };
+  if (typeof body.baseObjectVersion === "string" && body.baseObjectVersion.trim().length > 0) {
+    try {
+      versionMode = resolveAccessWriteVersionMode(body);
+    } catch (error) {
+      const mapped = mapConcurrentEditError(error);
+      if (mapped) {
+        return reply.status(mapped.status).send({ ok: false, error: { code: mapped.code, message: mapped.message, ...(mapped.detail ? { detail: mapped.detail } : {}) } });
+      }
+      throw error;
+    }
+  }
+  const actorKey = stableWalOperationActorKey(trustedActorFromRequest(request));
+  const deleteIdentity = rolesAgentRequestDigest({
+    ...body,
+    patch: { action: "delete", value: null, copySourceId: null }
+  });
+  if (!dryRun && versionMode.mode === "object") {
+    const racsOp = resolveRolesAgentRacsOperation(versionMode, typeof body.operationId === "string" ? body.operationId : undefined);
+    if (racsOp.kind === "reject") {
+      return reply.status(racsOp.status).send({ ok: false, error: { code: racsOp.code, message: racsOp.message } });
+    }
+    if (racsOp.kind === "racs" && !(await walReplayGate(port, { operationId: racsOp.operationId, actor: actorKey, requestDigest: deleteIdentity }, reply))) return;
+  }
+  const executeDelete = async (effectiveReply: FastifyReply) => {
+    /** REQ-0172 (B-1): settled exactly once; undefined when no proof rode the confirmation. */
+    let settleRowPolicyProof: ((terminal: PreviewProofTerminal) => void) | undefined;
+    const read = await port.readSnapshot();
+    if (walReadRefusal(read, effectiveReply, "write")) return;
+    const snapshot = (read as { status: "ok"; snapshot: WalRoleRouteSnapshot }).snapshot;
+    if (typeof body.version === "string" && body.version && body.version !== snapshot.version) {
+      return effectiveReply.status(409).send({ ok: false, error: { code: "VERSION_CONFLICT", message: "yaml has been modified by another source, please refresh" } });
+    }
+    if (!snapshot.config.roles?.[roleId] || !snapshot.config.roles[roleId].allow) {
+      if (versionMode.mode === "object") {
+        return effectiveReply.status(409).send({ ok: false, error: { code: "OBJECT_TARGET_CHANGED", message: "目标角色已删除或变化，请保留草稿并读取最新状态。" } });
+      }
+      if (ROLE_TEMPLATES[roleId]) {
+        return effectiveReply.status(400).send({ ok: false, error: { code: "TEMPLATE_ROLE_READONLY", message: "template roles are read-only" } });
+      }
+      return effectiveReply.status(404).send({ ok: false, error: { code: "ROLE_NOT_FOUND", message: `role '${roleId}' not found` } });
+    }
+    if (isDeleteProtectedRole(roleId)) {
+      return effectiveReply.status(403).send({
+        ok: false,
+        error: {
+          code: "PROTECTED_ROLE",
+          message: `role '${roleId}' is a protected system role and cannot be deleted`
+        }
+      });
+    }
+    const users = usersReferencingRole(snapshot.config, roleId);
+    if (users.length > 0) {
+      return effectiveReply.status(409).send({
+        ok: false,
+        error: {
+          code: "ROLE_IN_USE",
+          message: `role '${roleId}' is used by ${users.length} agent(s)`,
+          detail: {
+            users: users.map((user) => ({ id: user.id, name: user.name, enabled: user.enabled !== false }))
+          }
+        }
+      });
+    }
+    const contextRefs = contextReferencesToRole(await listContextInventory(), roleId);
+    if (hasContextReferences(contextRefs)) {
+      return effectiveReply.status(409).send({
+        ok: false,
+        error: {
+          code: "ROLE_REFERENCED_BY_CONTEXT",
+          message: `role '${roleId}' is named by ${contextRefs.skills.length + contextRefs.wiki.length} Wiki/Skill ACL(s); remove them first`,
+          detail: contextRefs
+        }
+      });
+    }
+    const existingRole = snapshot.config.roles[roleId];
+    if (!dryRun && roleCarriesOpsGrant(existingRole) && !(await requireOwnerForOps(request, effectiveReply))) return;
+    if (!dryRun && (roleCarriesRowPolicy(existingRole) || hasExplicitPreviewProofField(body.rowPolicyConfirmation))) {
+      const admission = admitRowPolicyPreviewProof(body.rowPolicyConfirmation, {
+        operation: "role.delete",
+        projectId: projectRoot,
+        ...proofActorFields(trustedActorFromRequest(request)),
+        target: {
+          roleId,
+          version: roleObjectVersionForProof(snapshot.config, roleId) ?? null
+        },
+        source: null,
+        ...rowPolicyProofAttemptIdentity({ ...body, patch: { action: "delete", value: null, copySourceId: null } })
+      });
+      if (admission.kind === "rejected") {
+        return effectiveReply.status(409).send({
+          ok: false,
+          error: {
+            code: "ROW_POLICY_PREVIEW_REQUIRED",
+            message: describePreviewProofClaimFailure(admission.reason),
+            detail: { reason: admission.reason }
+          }
+        });
+      }
+      if (admission.kind === "claimed") settleRowPolicyProof = admission.claim.settle;
+      if (roleCarriesRowPolicy(existingRole)) {
+        const verification = await verifyRowPolicyPreviewConfirmation({
+          roleId,
+          removeRole: true,
+          confirmation: body.rowPolicyConfirmation,
+          baseConfig: snapshot.config as never,
+          baseAccessVersion: snapshot.version
+        });
+        if (!verification.ok) {
+          settleRowPolicyProof?.("confirmed_not_committed");
+          return effectiveReply.status(409).send({
+            ok: false,
+            error: {
+              code: "ROW_POLICY_PREVIEW_REQUIRED",
+              message: verification.message ?? "最终行约束预览确认缺失或已失效",
+              detail: { reason: verification.reason, ...(verification.detail ?? {}) }
+            }
+          });
+        }
+      }
+    }
+    const newConfig: YamlAccessConfig = {
+      ...snapshot.config,
+      roles: Object.fromEntries(
+        Object.entries(snapshot.config.roles ?? {}).filter(([id]) => id !== roleId)
+      )
+    };
+    const proposedYaml = stringifySafe(newConfig, { lineWidth: 0 });
+    const diff = makeDiff(snapshot.raw, proposedYaml);
+    const gateInput = await buildRoleGateInput({
+      targetKind: "role",
+      targetId: roleId,
+      oldRole: existingRole,
+      newRole: { description: existingRole.description },
+      reuse: { accessConfig: snapshot.config }
+    });
+    const gate = evaluateAccessGovernanceGate(gateInput);
+    if (dryRun) {
+      let preview: Record<string, string> = {};
+      try {
+        preview = await walRacsPreviewKeys({
+          action: "delete", objectId: roleId, config: snapshot.config, candidate: newConfig,
+          fields: body, gate, request
+        });
+      } catch (error) {
+        const mapped = mapConcurrentEditError(error);
+        if (mapped) {
+          return effectiveReply.status(mapped.status).send({ ok: false, error: { code: mapped.code, message: mapped.message, ...(mapped.detail ? { detail: mapped.detail } : {}) } });
+        }
+        throw error;
+      }
+      return { ok: true, data: { diff, proposedYaml, version: snapshot.version, gate, ...preview } };
+    }
+    if (gate.decision === "block") {
+      await writeGateTrace(gate, undefined, undefined, defaultActor(request));
+      settleRowPolicyProof?.("confirmed_not_committed");
+      return effectiveReply.status(409).send({
+        ok: false,
+        error: {
+          code: "GOVERNANCE_GATE_BLOCKED",
+          message: "Access Governance Gate blocked this role delete",
+          detail: { gate }
+        }
+      });
+    }
+    if (gate.decision === "override_required") {
+      const override = evaluateGovernanceOverride(body.override as AccessGovernanceOverrideRequest | undefined, gate);
+      if (!override.ok) {
+        await writeGateTrace(gate, override, body.override as AccessGovernanceOverrideRequest | undefined, defaultActor(request));
+        settleRowPolicyProof?.("confirmed_not_committed");
+        return effectiveReply.status(409).send({
+          ok: false,
+          error: {
+            code: "GOVERNANCE_GATE_OVERRIDE_REQUIRED",
+            message: `Override required: ${override.reason ?? "missing override fields"}`,
+            detail: { gate, override }
+          }
+        });
+      }
+      await writeGateTrace(gate, override, body.override as AccessGovernanceOverrideRequest | undefined, defaultActor(request));
+    } else {
+      await writeGateTrace(gate, undefined, undefined, defaultActor(request));
+    }
+    if (versionMode.mode === "object") {
+      try {
+        await walAssertObjectPreview({
+          action: "delete", objectId: roleId, config: snapshot.config, candidate: newConfig,
+          fields: body, gate
+        });
+      } catch (error) {
+        const mapped = mapConcurrentEditError(error);
+        if (mapped) {
+          settleRowPolicyProof?.("confirmed_not_committed");
+          return effectiveReply.status(mapped.status).send({
+            ok: false,
+            error: { code: mapped.code, message: mapped.message, ...(mapped.detail ? { detail: mapped.detail } : {}) }
+          });
+        }
+        throw error;
+      }
+    }
+    // Spec §4.3: retire the id durably BEFORE the WAL commit; a failed commit
+    // leaves the stricter state (id retired), never a reusable id.
+    const retireStore = await getSecurityStore();
+    const retired = retireStore.ok ? retireStore.value.tombstoneRoleId(roleId, "role_deleted") : retireStore;
+    if (!retireStore.ok || !retired.ok) {
+      settleRowPolicyProof?.("confirmed_not_committed");
+      return effectiveReply.status(503).send({
+        ok: false,
+        error: { code: "SECURITY_STORE_UNAVAILABLE", message: "Role id retirement could not be recorded; the role was not deleted" }
+      });
+    }
+    const operationId = versionMode.mode === "object"
+      ? (resolveRolesAgentRacsOperation(versionMode, typeof body.operationId === "string" ? body.operationId : undefined) as { operationId: string }).operationId
+      : walOperationIdOrReject(body, effectiveReply);
+    if (!operationId) return;
+    const candidate = walCandidateAccessDigest(newConfig);
+    const outcome = await port.commitRoleWrite({
+      kind: "delete",
+      roleId,
+      actor: actorKey,
+      actorIsOwner: trustedActorFromRequest(request).role === "owner",
+      operationId,
+      requestDigest: deleteIdentity,
+      expectedVersion: snapshot.version,
+      expectedPolicyRev: snapshot.policyRev,
+      expectedDeps: snapshot.deps,
+      candidateConfig: newConfig,
+      candidateAccessDigest: candidate.digest,
+      previousRole: existingRole,
+      changedAgentIds: []
+    });
+    settleRowPolicyProof?.(walProofTerminalFor(outcome));
+    if (outcome.kind === "replayed") {
+      return effectiveReply.send(walReplayedResponseBody(outcome));
+    }
+    if (outcome.kind !== "committed") {
+      return walRefusalOutcomeReply(outcome, effectiveReply);
+    }
+    return {
+      ok: true,
+      data: {
+        status: "committed",
+        written: true,
+        persisted: true,
+        runtimeAck: outcome.runtimeAck === true,
+        recoveryRequired: false,
+        version: outcome.version,
+        policyRev: outcome.policyRev,
+        policyVersion: outcome.version,
+        policyRuntimeAck: outcome.runtimeAck === true,
+        gate,
+        operationId
+      }
+    };
+  };
+  return dryRun ? executeDelete(reply) : runRolesAgentPublishWindow("role_policy_save", projectRoot, reply, executeDelete);
+}
+
+export type RegisterRoleRoutesOptions = {
+  /**
+   * REQ-0171 T09 narrow test profile (legacy toggle, unchanged): a
+   * description-only PATCH of an existing formal Role through the WAL writer
+   * chain plus verified WAL reads on list/detail. When `walRoleRoutes` is ALSO
+   * present, this port keeps ownership of PATCH exactly as before.
+   */
+  splitWalRoleWrite?: SplitWalRoleWritePort;
+  /**
+   * REQ-0171 T09 full route slice: verified-WAL reads + WAL-port commits for
+   * ALL canonical Role flows (list / detail / context-access / draft preview /
+   * create / patch / delete / copy). The runtime builder maps this port onto
+   * the validated WalAccessWriteService.
+   */
+  walRoleRoutes?: WalRoleRoutePort;
+};
+
+export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleRoutesOptions) {
+  // Verified WAL read adapter shared by the read routes while either WAL
+  // profile is wired (the narrow profile keeps bit-for-bit ownership when it
+  // is the only profile present).
+  const walVerifiedReader: { readSnapshot(): Promise<{ config: YamlAccessConfig; raw: string; version: string; mtimeMs: number; policyRev: number } | undefined> } | undefined =
+    options?.splitWalRoleWrite
+      ? options.splitWalRoleWrite
+      : options?.walRoleRoutes
+        ? {
+            async readSnapshot() {
+              const read = await options.walRoleRoutes!.readSnapshot();
+              return read.status === "ok" ? read.snapshot : undefined;
+            }
+          }
+        : undefined;
+
   // GET /api/admin/roles — list with usageCount and users
   app.get<{ Querystring: { includeTemplates?: string; page?: string; pageSize?: string; search?: string; table?: string; snapshot?: string } }>("/api/admin/roles", async (request, reply) => withRequestTiming(request, async () => {
     beginGovernanceListRead();
@@ -1775,11 +3710,11 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
     const projectRoot = await resolveProjectRoot();
     const includeTemplates = request.query.includeTemplates !== "false";
     const budget = displayBudgetFor(request);
-    // REQ-0171 T09 R2 — split-WAL 模式下的治理列表同样只消费验证过的 WAL
-    // 配置（同一 display 链路直传 raw/version，不回读 legacy access.yaml）；
-    // 权威不可用时本列表关闭。
-    const verifiedAccess = options?.splitWalRoleWrite ? await options.splitWalRoleWrite.readSnapshot() : undefined;
-    if (options?.splitWalRoleWrite && !verifiedAccess) {
+    // REQ-0171 T09 R2 — split-WAL / WAL 路由剖面下的治理列表同样只消费验证
+    // 过的 WAL 配置（同一 display 链路直传 raw/version，不回读 legacy
+    // access.yaml）；权威不可用时本列表关闭。
+    const verifiedAccess = walVerifiedReader ? await walVerifiedReader.readSnapshot() : undefined;
+    if (walVerifiedReader && !verifiedAccess) {
       return reply.status(503).send({
         ok: false,
         error: { code: "ACCESS_GUARD_SYNC_UNAVAILABLE", message: "配置读取暂不可用，请在服务恢复后重试。" }
@@ -1808,8 +3743,8 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
   app.get<{ Params: { roleId: string } }>("/api/admin/roles/:roleId", async (request, reply) => {
     const projectRoot = await resolveProjectRoot();
     let accessFile: { config: YamlAccessConfig; version: string; mtimeMs: number } | undefined;
-    if (options?.splitWalRoleWrite) {
-      accessFile = await options.splitWalRoleWrite.readSnapshot();
+    if (walVerifiedReader) {
+      accessFile = await walVerifiedReader.readSnapshot();
     } else {
       accessFile = await readAccessYaml(projectRoot);
     }
@@ -1831,7 +3766,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
       resolved.id,
       {
         ...(resolved.source === "template" ? { role: resolved.role } : {}),
-        ...(options?.splitWalRoleWrite ? { config } : {})
+        ...(walVerifiedReader ? { config } : {})
       }
     );
     const sourceNames = sourceNamesFromPreview(preview);
@@ -1867,7 +3802,21 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
   // 全量 Skill／Wiki／上下文清单扫描只在此处执行，不阻塞角色关键读路径。
   app.get<{ Params: { roleId: string } }>("/api/admin/roles/:roleId/context-access", async (request, reply) => {
     const projectRoot = await resolveProjectRoot();
-    const { config } = await readAccessYaml(projectRoot);
+    // REQ-0171 T09 full route slice — the second-path read stays on the SAME
+    // verified WAL projection; no legacy access.yaml fallback while wired.
+    let config: YamlAccessConfig;
+    if (options?.walRoleRoutes) {
+      const read = await options.walRoleRoutes.readSnapshot();
+      if (read.status !== "ok") {
+        return reply.status(503).send({
+          ok: false,
+          error: { code: "ACCESS_GUARD_SYNC_UNAVAILABLE", message: "配置读取暂不可用，请在服务恢复后重试。" }
+        });
+      }
+      config = read.snapshot.config;
+    } else {
+      ({ config } = await readAccessYaml(projectRoot));
+    }
     const resolved = findRole(config, request.params.roleId);
     if (!resolved) {
       return reply.status(404).send({ ok: false, error: { code: "ROLE_NOT_FOUND", message: `Role '${request.params.roleId}' not found` } });
@@ -1901,7 +3850,20 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
     if (!shape.ok) {
       return reply.status(400).send({ ok: false, error: { code: "INVALID_ROLE", message: shape.reason } });
     }
-    const resolved = await previewRolePermissionsForAdmin(roleId, { role: shape.value });
+    // REQ-0171 T09 full route slice — the draft preview compiles against the
+    // verified WAL projection, never a legacy access.yaml read.
+    let walConfig: YamlAccessConfig | undefined;
+    if (options?.walRoleRoutes) {
+      const read = await options.walRoleRoutes.readSnapshot();
+      if (read.status !== "ok") {
+        return reply.status(503).send({
+          ok: false,
+          error: { code: "ACCESS_GUARD_SYNC_UNAVAILABLE", message: "配置读取暂不可用，请在服务恢复后重试。" }
+        });
+      }
+      walConfig = read.snapshot.config;
+    }
+    const resolved = await previewRolePermissionsForAdmin(roleId, { role: shape.value, ...(walConfig ? { config: walConfig } : {}) });
     if (!resolved.ok) {
       return reply.status(400).send({ ok: false, error: { code: "INVALID_ROLE", message: resolved.reason } });
     }
@@ -1913,43 +3875,6 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
       }
     };
   });
-
-  // REQ-0172 (B-1) — preview proof admission at the row-policy write entries.
-
-  /**
-   * The write-attempt identity a proof binds on its FIRST claim: the RACS
-   * operation ID + the RACS business request digest — exactly what the
-   * recorded-receipt replay keys on. Legacy entry points bind `null` / `null`
-   * (single-use). Proof bytes never reach `rolesAgentRequestDigest`: that
-   * digest covers baseObjectVersion + previewToken + normalized patch only.
-   */
-  function rowPolicyProofAttemptIdentity(fields: Record<string, unknown>): {
-    operationId: string | null;
-    requestDigest: string | null;
-  } {
-    try {
-      const mode = resolveAccessWriteVersionMode(fields);
-      const racs = resolveRolesAgentRacsOperation(mode, (fields as { operationId?: string }).operationId);
-      if (racs.kind === "racs") {
-        return { operationId: racs.operationId, requestDigest: rolesAgentRequestDigest(fields) };
-      }
-    } catch {
-      // Mixed / invalid protocol fields are rejected by the EXISTING path
-      // afterwards; binding the legacy identity is fail-closed-correct here.
-    }
-    return { operationId: null, requestDigest: null };
-  }
-
-  /**
-   * Terminal classification for settling a claimed proof: committed consumes;
-   * rolled_back is PROVEN not-committed (same operation ID + identical request
-   * may retry); everything else is uncertain and consumes.
-   */
-  function rowPolicyProofTerminalFor(writeResult: AccessConfigWriteResult): PreviewProofTerminal {
-    if (writeResult.status === "committed") return "committed";
-    if (writeResult.status === "rolled_back") return "confirmed_not_committed";
-    return "uncertain";
-  }
 
   // POST /api/admin/roles — create role (dryRun-first)
   app.post<{
@@ -1970,6 +3895,10 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
   }>("/api/admin/roles", async (request, reply) => {
     const dryRun = request.body?.dryRun !== false;
     const projectRoot = await resolveProjectRoot();
+    // REQ-0171 T09 full route slice — WAL 投影上的 create。
+    if (options?.walRoleRoutes) {
+      return handleWalRoleCreate(options.walRoleRoutes, request.body, request, reply);
+    }
     const executeRequest = async (reply: FastifyReply) => {
     const { roleId, role } = request.body ?? {};
     if (typeof roleId !== "string" || !roleId.trim()) {
@@ -2299,6 +4228,11 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
     // 走 WAL 唯一写者链；本模块其余变更及 legacy 原路径完全不受影响。
     if (options?.splitWalRoleWrite) {
       return handleSplitWalRoleDescriptionPatch(options.splitWalRoleWrite, request.params.roleId, request.body, request, reply);
+    }
+    // REQ-0171 T09 full route slice — 全量 Role 路由剖面：PATCH 覆盖
+    // description 与绑定（含行级策略）两类编辑，读写在验证过的 WAL 投影上。
+    if (options?.walRoleRoutes) {
+      return handleWalRolePatch(options.walRoleRoutes, request.params.roleId, request.body, request, reply);
     }
     const dryRun = request.body?.dryRun !== false;
     const projectRoot = await resolveProjectRoot();
@@ -2912,6 +4846,10 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
     async (request, reply) => {
       const dryRun = request.body?.dryRun !== false;
       const projectRoot = await resolveProjectRoot();
+      // REQ-0171 T09 full route slice — WAL 投影上的 delete。
+      if (options?.walRoleRoutes) {
+        return handleWalRoleDelete(options.walRoleRoutes, request.params.roleId, request.body, request, reply);
+      }
       const executeDelete = async (reply: FastifyReply) => {
       /** REQ-0172 (B-1): settled exactly once; undefined when no proof rode the confirmation. */
       let settleRowPolicyProof: ((terminal: PreviewProofTerminal) => void) | undefined;
@@ -3152,6 +5090,10 @@ export function registerRoleRoutes(app: FastifyInstance, options?: { splitWalRol
   }>("/api/admin/roles/:roleId/copy", async (request, reply) => {
     const dryRun = request.body?.dryRun !== false;
     const projectRoot = await resolveProjectRoot();
+    // REQ-0171 T09 full route slice — WAL 投影上的 copy。
+    if (options?.walRoleRoutes) {
+      return handleWalRoleCopy(options.walRoleRoutes, request.params.roleId, request.body, request, reply);
+    }
     const executeRequest = async (reply: FastifyReply) => {
     const { newRoleId, description, role } = request.body ?? {};
     if (typeof newRoleId !== "string" || !newRoleId.trim()) {

@@ -12,6 +12,8 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { ROLE_ID_RE, readAccessYaml } from "./access-config.js";
 import { normalizeRoleForSave, roleCarriesRowPolicy } from "./roles.js";
+import { parseAccessConfigText } from "../proxy/identity.js";
+import type { RowPolicyAuthorityLookup } from "./row-policy-routes.js";
 import { previewRowPolicyDraft } from "../proxy/row-policy-preview.js";
 import { proofActorFields } from "./row-policy-confirmation.js";
 import { resolveProjectRoot } from "../project.js";
@@ -149,7 +151,7 @@ function forwardHeaders(request: FastifyRequest): Record<string, string> {
   return headers;
 }
 
-export function registerRowPolicySetupWizardRoutes(app: FastifyInstance): void {
+export function registerRowPolicySetupWizardRoutes(app: FastifyInstance, readAuthority?: RowPolicyAuthorityLookup): void {
   app.get<{
     Querystring: {
       connectionId?: string;
@@ -222,7 +224,13 @@ export function registerRowPolicySetupWizardRoutes(app: FastifyInstance): void {
     }
 
     const projectRoot = await resolveProjectRoot();
-    const { config } = await readAccessYaml(projectRoot);
+    const authority = readAuthority ? await readAuthority().catch(() => null) : null;
+    if (readAuthority && !authority) {
+      return reply.status(503).send({
+        ok: false, error: { code: "ACCESS_AUTHORITY_UNAVAILABLE", message: "访问配置暂不可用，请稍后重试。" }
+      });
+    }
+    const { config } = authority ?? await readAccessYaml(projectRoot);
     const agent = (config.users ?? []).find((user) => user.id === agentId);
     if (!agent) {
       return reply.status(400).send({
@@ -281,7 +289,7 @@ export function registerRowPolicySetupWizardRoutes(app: FastifyInstance): void {
       predicates,
       agentId
     });
-    const normalized = await normalizeRoleForSave(allocated.roleId, roleDraft);
+    const normalized = await normalizeRoleForSave(allocated.roleId, roleDraft, authority ? { accessConfig: authority.config } : undefined);
     if (!normalized.ok) {
       return reply.status(normalized.status).send({
         ok: false,
@@ -302,6 +310,7 @@ export function registerRowPolicySetupWizardRoutes(app: FastifyInstance): void {
     const preview = await previewRowPolicyDraft({
       roleId: allocated.roleId,
       role: normalized.value,
+      authorityBaseline: authority ? { config: parseAccessConfigText(authority.raw), version: authority.version } : undefined,
       tables: [{ connection: connectionId, schema, name: sourceName }],
       // REQ-0172 (B-1): the wizard signs for the SAME operation it forwards
       // verbatim into POST /api/admin/roles (role.create) at apply time.
