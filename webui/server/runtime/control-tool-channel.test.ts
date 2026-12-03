@@ -140,6 +140,23 @@ defaults:
     expect(dispatch).toHaveBeenCalledTimes(1);
   });
 
+  it("limits writes to the profile's registered tools while keeping authorized reads available", async () => {
+    const authority = createSnapshotOpsAuthority({ raw: SNAPSHOT, revokedTokenHashes: [] });
+    const dispatch = vi.fn(async () => opsOk({ entries: [] }));
+    const handler = handlerFor({
+      projectRoot, excludeWrites: false, writeTools: new Set([write.toolName]),
+      authenticate: async () => "a",
+      authority: async () => ({ ok: true, userId: "a", authority, writeActiveProof: true }),
+      dispatch
+    });
+    await expect(handler(writePayload, context)).resolves.toMatchObject({ ok: true });
+    await expect(handler(readPayload, context)).resolves.toMatchObject({ ok: true });
+    await expect(handler({ ...writePayload, toolName: "lucy_ops_concept_reject" }, context)).resolves.toMatchObject({
+      error: { code: "ACCESS_CONTROL_WRITER_UNAVAILABLE" }
+    });
+    expect(dispatch).toHaveBeenCalledTimes(2);
+  });
+
   it("身份不匹配 / 撤销 / 权威不可用的分支语义", async () => {
     let resolution: ControlToolAuthorityResolution = {
       ok: true,

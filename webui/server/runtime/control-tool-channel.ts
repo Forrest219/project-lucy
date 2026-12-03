@@ -54,6 +54,7 @@ export function forwardControlTool(client: Pick<UdsIpcClient, "call">) {
 export function createControlToolHandlers(input: {
   projectRoot: string;
   excludeWrites: boolean;
+  writeTools?: ReadonlySet<string>;
   authenticate: (tokenHash: string) => Promise<string | null>;
   /**
    * 可选：快照权威解析。提供后走同一快照的身份＋授权链路（dispatch 收到带
@@ -75,6 +76,8 @@ export function createControlToolHandlers(input: {
       const { toolName, userId, tokenHash, args } = payload;
       const spec = getOpsToolSpec(toolName);
       if (!spec || signal.aborted) return opsDeny("ops_tool_unregistered");
+      const writeExcluded = spec.write && (input.excludeWrites ||
+        (input.writeTools !== undefined && !input.writeTools.has(toolName)));
       if (input.authority) {
         let resolved: ControlToolAuthorityResolution;
         try {
@@ -87,7 +90,7 @@ export function createControlToolHandlers(input: {
           return resolved.reason === "unavailable" ? unavailable(args) : opsDeny("ops_actor_unconfirmed");
         }
         if (resolved.userId !== userId) return opsDeny("ops_actor_unconfirmed");
-        if (spec.write && input.excludeWrites) return unavailable(args);
+        if (writeExcluded) return unavailable(args);
         // 精确活跃证明缺失 → 只阻断写；授权读路径照常 dispatch。
         if (spec.write && !resolved.writeActiveProof) return unavailable(args);
         return input.dispatch({
@@ -101,7 +104,7 @@ export function createControlToolHandlers(input: {
       const verifiedUserId = await input.authenticate(tokenHash);
       if (signal.aborted) return unavailable(args);
       if (verifiedUserId !== userId) return opsDeny("ops_actor_unconfirmed");
-      if (spec.write && input.excludeWrites) return unavailable(args);
+      if (writeExcluded) return unavailable(args);
       return input.dispatch({ toolName, userId: verifiedUserId, projectRoot: input.projectRoot, args });
     }
   };
