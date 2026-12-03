@@ -34,6 +34,7 @@ import {
   OPS_AUTHORITY_EXECUTION_CONTRACT,
   OPS_DATA_PLANE_ACTIVATION_UNWIRED,
   OPS_DATA_PLANE_DEPENDENCY_UNCONFIRMED,
+  OPS_DATA_PLANE_GUARD_REJECTED,
   runOpsCommit,
   runOpsPreview
 } from "../ops-batch";
@@ -41,6 +42,7 @@ import type {
   OpsCapturedDataPlaneDependency,
   OpsDataPlaneRuntimeHook,
   OpsGroupAuthorityRecheck,
+  OpsGuardedDependencyChangeInput,
   OpsPlanTarget
 } from "../ops-batch";
 import { getOpsDatabase } from "../ops-idempotency";
@@ -1423,13 +1425,13 @@ function verifiedEmptyHook(
   };
 }
 
-describe("REQ-0171 T08 / REQ-0173 T07 数据面依赖接线（Source semantic）", () => {
-  async function previewOverlay(): Promise<{ planId: string; digest: string }> {
-    return preview(new OpsSourceImportAdapter(), [
-      { connectionId: "conn_a", schema: "s1", table: "orders", yaml: overlayImport(["id"]) }
-    ]);
-  }
+function previewOverlay(): Promise<{ planId: string; digest: string }> {
+  return preview(new OpsSourceImportAdapter(), [
+    { connectionId: "conn_a", schema: "s1", table: "orders", yaml: overlayImport(["id"]) }
+  ]);
+}
 
+describe("REQ-0171 T08 / REQ-0173 T07 数据面依赖接线（Source semantic）", () => {
   it("选定路径：内容文件实际改变 → semantic 依赖经唯一 hook 提交一次，payload 精确同窗口字节", async () => {
     const adapter = new OpsSourceImportAdapter();
     const { planId, digest } = await previewOverlay();
@@ -1624,5 +1626,111 @@ describe("REQ-0171 T08 / REQ-0173 T07 数据面依赖接线（Source semantic）
       .get("conn_a:s1:orders") as { status: string; result: string };
     expect(row.status).toBe("recovery_required");
     expect(row.result).toContain(OPS_DATA_PLANE_DEPENDENCY_UNCONFIRMED);
+  });
+});
+
+describe("REQ-0171 T08 / REQ-0173 T07 pre-effect 守卫接线（Source semantic）", () => {
+  const MANIFEST_REL = "semantic-layer/conn_a/_schema/s1.yaml";
+
+  function manifestAbs(): string {
+    return path.join(projectRoot, MANIFEST_REL);
+  }
+
+  it("守卫拒绝（effect 未运行）→ 零字节拒绝（零文件零版本）；同键重试授权 → effect 恰好一次＋input 精确捕获", async () => {
+    const adapter = new OpsSourceImportAdapter();
+    const { planId, digest } = await previewOverlay();
+    const manifestBefore = await readFile(manifestAbs(), "utf8");
+
+    let fallbackCalls = 0;
+    const denyingHook: OpsDataPlaneRuntimeHook = {
+      ...verifiedEmptyHook(),
+      // commitDependency 在守卫在场时**绝不**允许回落（计数必须为 0）。
+      commitDependency: async () => {
+        fallbackCalls += 1;
+        return { committed: true };
+      },
+      runGuardedDependencyChange: async () => false // 拒绝：绝不运行 effect
+    };
+    const first = await runOpsCommit({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      idempotencyKey: "idem-wal-src-guard",
+      planId,
+      confirmDigest: digest,
+      requestTargetIds: ["conn_a:s1:orders"],
+      grants: GRANTS,
+      tool: getOpsToolSpec(TOOL),
+      dataPlane: denyingHook
+    });
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    const firstData = first.data as {
+      per_target: Array<{ id: string; kind: string }>;
+      operation_state: string;
+    };
+    expect(firstData.operation_state).toBe("failed");
+    expect(firstData.per_target).toHaveLength(1);
+    expect(firstData.per_target[0]).toMatchObject({ id: "conn_a:s1:orders", kind: "failed" });
+    // 未调用 effect ⇒ 零字节零版本：overlay 不存在、Manifest 字节不变、无快照；旧零回落。
+    await expect(readFile(sourceOverlayAbs(), "utf8")).rejects.toThrow();
+    expect(await readFile(manifestAbs(), "utf8")).toBe(manifestBefore);
+    expect(await listSnapshotFiles("conn_a")).toHaveLength(0);
+    expect(fallbackCalls).toBe(0);
+    const deniedRow = (await getOpsDatabase())
+      .prepare("SELECT status, result FROM ops_targets WHERE target_id = ?")
+      .get("conn_a:s1:orders") as { status: string; result: string };
+    expect(deniedRow.status).toBe("failed");
+    expect(deniedRow.result).toContain(OPS_DATA_PLANE_GUARD_REJECTED);
+
+    // 同键重试：守卫授权 → effect 恰好一次，input 为写前候选字节的精确捕获。
+    const captured: OpsGuardedDependencyChangeInput[] = [];
+    let effectRuns = 0;
+    const allowingHook: OpsDataPlaneRuntimeHook = {
+      ...verifiedEmptyHook(),
+      commitDependency: async () => {
+        fallbackCalls += 1;
+        return { committed: true };
+      },
+      runGuardedDependencyChange: async (input, effect) => {
+        captured.push(input);
+        effectRuns += 1;
+        await effect();
+        return true;
+      }
+    };
+    const second = await runOpsCommit({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      idempotencyKey: "idem-wal-src-guard",
+      planId,
+      confirmDigest: digest,
+      requestTargetIds: ["conn_a:s1:orders"],
+      grants: GRANTS,
+      tool: getOpsToolSpec(TOOL),
+      dataPlane: allowingHook
+    });
+    expect(second.ok).toBe(true);
+    if (!second.ok) return;
+    expect((second.data as { operation_state: string }).operation_state).toBe("succeeded");
+    expect(effectRuns).toBe(1);
+    expect(fallbackCalls).toBe(0);
+    expect(captured).toHaveLength(1);
+    const input = captured[0];
+    expect(typeof input.executionId).toBe("string");
+    expect(input.executionId.length).toBeGreaterThan(0);
+    expect(input.kind).toBe("semantic");
+    expect(input.connections).toEqual(["conn_a"]);
+    // exact by same host：写前候选字节摘要 == 实际落盘内容（本组即新建 overlay）。
+    const writtenText = await readFile(sourceOverlayAbs(), "utf8");
+    expect(writtenText).toContain("grain");
+    expect(input.files).toEqual([{ path: OVERLAY_REL, sha256: sha256Hex(writtenText) }]);
+    // narrowing 精确交接：本组目标变更的表（connectionId + schema + table）。
+    expect(input.narrowingTables).toEqual([{ connectionId: "conn_a", schema: "s1", table: "orders" }]);
+    // effect 内含同一原有发布流水：版本快照照常创建。
+    expect(await listSnapshotFiles("conn_a")).toHaveLength(1);
   });
 });

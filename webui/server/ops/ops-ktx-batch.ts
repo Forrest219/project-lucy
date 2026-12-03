@@ -33,6 +33,13 @@
  *   唯一 WAL 写者提交并等待激活完成——**禁止** YAML／`commitEffectivePolicy` 回落；
  *   `commitDependency` 缺省 → 首个写之前 fail closed（零效果）。hook 缺省 → 旧
  *   路径（`commitEffectivePolicy`）逐字节不变。
+ * - pre-effect 接线（`runGuardedDependencyChange` 在场）：后锁权威终判之后、
+ *   首个外部效果之前，把同一原有「ktx.yaml 合并写＋catalog 重载」流水作为
+ *   effect 移交运行时授权一次（仍在同一持锁窗口内）；`input.files` 是最终候选
+ *   合并字节的写前精确摘要，`narrowingTables` 逐表给出净缩减。守卫拒绝
+ *   （false／抛错且 effect 未运行）→ 零字节拒绝；effect 已运行却未获授权 →
+ *   转恢复；守卫在场**绝不**回落旧 `commitDependency`。候选字节无实际变化 ⇒
+ *   无效 no-op：守卫不调用，不虚报目录代次。
  */
 
 import { createHash } from "node:crypto";
@@ -65,7 +72,10 @@ import {
   OpsAuthorityRecheckDeniedError,
   opsDataPlaneActivationUnwiredError,
   opsDataPlaneDependencyUnconfirmedError,
-  type OpsCapturedDataPlaneDependency
+  opsDataPlaneGuardRejectedError,
+  type OpsCapturedDataPlaneDependency,
+  type OpsDataPlaneNarrowingTable,
+  type OpsGuardedDependencyChangeInput
 } from "./ops-batch.js";
 import type {
   OpsGroupContext,
@@ -436,10 +446,49 @@ export class OpsConnectionTablesAdapter implements OpsToolAdapter {
       {
         projectRoot: ctx.projectRoot,
         scopes: ["D", "P", "C", "L"],
-        publishWindow: false
+        publishWindow: Boolean(ctx.dataPlane?.runGuardedDependencyChange)
       },
       async () => {
-        await journal.runStep({
+        // pre-effect 守卫（可选）：在场且候选字节真实变化时，「写入＋catalog 重载」
+        // 移交运行时授权后运行一次；缺省或无变化 → 旧路径逐字节不变。
+        const runGuarded = ctx.dataPlane?.runGuardedDependencyChange;
+        /** 组级暂存（write_config 内赋值，守卫 effect 复用同一实例）。 */
+        let groupState: KtxGroupState | undefined;
+        /** 守卫交接输入（write_config 内组装；非空即走守卫路径）。 */
+        let guardInput: OpsGuardedDependencyChangeInput | null = null;
+
+        // 写入（一次）——旧路径与守卫 effect 共用同一段落盘＋阶段标记。
+        const writeOnce = async (content: string): Promise<void> => {
+          const paths = await resolveContentPaths(ctx.projectRoot);
+          await safeWriteAtomic(paths, ctx.projectRoot, "ktx.yaml", content);
+          if (groupState) groupState.wrote = true;
+          for (const target of targets) {
+            // 持久态按目标 id 索引（`tables:<conn>` / `schema:<conn>:<schema>`），
+            // 不能传 connectionId，否则崩溃恢复会把已写入当成「无效果」。
+            ctx.setEffectPhase(connectionTableTargetId(target), "written");
+          }
+        };
+
+        // catalog 重载——旧路径与守卫 effect 共用同一段生效确认。
+        const reloadCatalogs = async (): Promise<void> => {
+          try {
+            for (const connectionId of new Set(targets.map((target) => target.connectionId))) {
+              await journal.runStep({
+                op: "runtime_reload",
+                opId,
+                step: "catalog_reload",
+                body: () => reloadCatalog(ctx.projectRoot, { connectionId })
+              });
+            }
+          } catch (err) {
+            throw Object.assign(
+              new Error(`catalog 重载失败：${String(err)}`),
+              { opsOutcome: Outcome.recoveryRequired({ detail: "catalog_reload_failed" }) }
+            );
+          }
+        };
+
+        const writeConfigStep = {
           op: "runtime_reload",
           opId,
           step: "write_config",
@@ -449,12 +498,17 @@ export class OpsConnectionTablesAdapter implements OpsToolAdapter {
             // 组级暂存：写入前的内容 + 「是否真的写过」。
             const state: KtxGroupState = { preImage: currentText, wrote: false };
             KTX_GROUP_STATES.set(ctx.executionId, state);
+            groupState = state;
 
             // 数据面接线门（REQ-0171 T08 / REQ-0173 T07）：显式 hook 在场但未携依赖
             // 激活/完成回调 → 首个不可逆效果之前 fail closed（零写入、零效果），
             // 绝不退回 YAML／`commitEffectivePolicy`。经既有四分类记组级失败；
             // 组级撤销按「未写过」（`wrote === false`）空载收尾，不动任何文件。
-            if (ctx.dataPlane && typeof ctx.dataPlane.commitDependency !== "function") {
+            if (
+              ctx.dataPlane &&
+              typeof runGuarded !== "function" &&
+              typeof ctx.dataPlane.commitDependency !== "function"
+            ) {
               throw opsDataPlaneActivationUnwiredError();
             }
 
@@ -539,34 +593,95 @@ export class OpsConnectionTablesAdapter implements OpsToolAdapter {
               throw new OpsAuthorityRecheckDeniedError(authorityDecision);
             }
 
-            // 写入（一次）。
-            const paths = await resolveContentPaths(ctx.projectRoot);
-            await safeWriteAtomic(paths, ctx.projectRoot, "ktx.yaml", proposedYaml);
-            state.wrote = true;
-            for (const target of targets) {
-              // 持久态按目标 id 索引（`tables:<conn>` / `schema:<conn>:<schema>`），
-              // 不能传 connectionId，否则崩溃恢复会把已写入当成「无效果」。
-              ctx.setEffectPhase(connectionTableTargetId(target), "written");
+            // ── pre-effect 守卫接线（REQ-0171 T08 / REQ-0173 T07）────────────────
+            // 位置合同：后锁权威终判之后、首个外部效果之前。候选字节无实际变化 ⇒
+            // 无效 no-op：守卫不调用、不产生目录代次，落入旧写入尾巴。
+            if (typeof runGuarded === "function" && yamlChanged) {
+              const rawConnByNormalized = new Map<string, string>();
+              for (const target of targets) {
+                rawConnByNormalized.set(normalizeSourceRef(target.connectionId), target.connectionId);
+              }
+              const narrowingTables: OpsDataPlaneNarrowingTable[] = [];
+              for (const [connKey, removedSet] of changes.removed) {
+                for (const entry of removedSet) {
+                  const dot = entry.indexOf(".");
+                  narrowingTables.push({
+                    connectionId: rawConnByNormalized.get(connKey) ?? connKey,
+                    schema: dot === -1 ? "" : entry.slice(0, dot),
+                    table: dot === -1 ? entry : entry.slice(dot + 1)
+                  });
+                }
+              }
+              for (const { connId, schema } of schemaRemovals) {
+                narrowingTables.push({ connectionId: connId, schema, table: "" });
+              }
+              guardInput = {
+                kind: "catalog",
+                executionId: ctx.executionId,
+                connections: [...new Set(targets.map((target) => target.connectionId))],
+                // 写前精确摘要：候选合并字节即将要落盘的字节（同宿主同持锁窗口）。
+                files: [
+                  {
+                    path: "ktx.yaml",
+                    sha256: createHash("sha256").update(mergedYaml ?? "").digest("hex")
+                  }
+                ],
+                ...(narrowingTables.length > 0 ? { narrowingTables } : {})
+              };
+              return;
             }
+
+            // 写入（一次）。
+            if (typeof runGuarded !== "function") await writeOnce(proposedYaml);
           }
-        });
+        } as const;
+        if (typeof runGuarded === "function") await writeConfigStep.body();
+        else await journal.runStep(writeConfigStep);
+
+        // 守卫路径：同一原有「写入＋catalog 重载」流水作为 effect，授权后运行一次。
+        if (guardInput) {
+          if (typeof runGuarded !== "function") {
+            // 防御：guardInput 只在 runGuarded 在场时组装，此处不可达；fail closed。
+            throw opsDataPlaneActivationUnwiredError();
+          }
+          let effectInvoked = false;
+          const effect = async (): Promise<void> => {
+            if (effectInvoked) throw new Error("catalog_effect_already_invoked");
+            effectInvoked = true;
+            await journal.runStep({ ...writeConfigStep, body: () => writeOnce(mergedYaml ?? "") });
+            await reloadCatalogs();
+          };
+          let authorized: boolean | "replayed";
+          try {
+            authorized = await runGuarded(guardInput, effect);
+          } catch (guardErr) {
+            // effect 自身抛出的已分类错误（如 catalog_reload_failed）原样穿透；
+            // 守卫在 effect 运行后失败 → 有实际效果，转恢复；未运行 → 零字节拒绝。
+            if (effectInvoked && (guardErr as { opsOutcome?: unknown }).opsOutcome !== undefined) {
+              throw guardErr;
+            }
+            if (effectInvoked) throw opsDataPlaneDependencyUnconfirmedError(guardErr);
+            throw opsDataPlaneGuardRejectedError(guardErr);
+          }
+          if (!authorized) {
+            if (effectInvoked) throw opsDataPlaneDependencyUnconfirmedError();
+            throw opsDataPlaneGuardRejectedError();
+          }
+          if (authorized === "replayed" && effectInvoked) throw opsDataPlaneDependencyUnconfirmedError();
+          if (authorized === true && !effectInvoked) {
+            // 接线违约：声称授权却从未运行 effect——效果缺失，零字节拒绝（不虚报代次）。
+            throw opsDataPlaneGuardRejectedError(new Error("guard authorized without running effect"));
+          }
+          // 守卫已确认依赖换代＋数据面激活（禁止 commitDependency 回落）。
+          for (const target of targets) {
+            ctx.setEffectPhase(connectionTableTargetId(target), "activated");
+          }
+          return;
+        }
+        if (typeof runGuarded === "function") return;
 
         // 生效确认：catalog 重载 + 策略提交。
-        try {
-          for (const connectionId of new Set(targets.map((target) => target.connectionId))) {
-            await journal.runStep({
-              op: "runtime_reload",
-              opId,
-              step: "catalog_reload",
-              body: () => reloadCatalog(ctx.projectRoot, { connectionId })
-            });
-          }
-        } catch (err) {
-          throw Object.assign(
-            new Error(`catalog 重载失败：${String(err)}`),
-            { opsOutcome: Outcome.recoveryRequired({ detail: "catalog_reload_failed" }) }
-          );
-        }
+        await reloadCatalogs();
         try {
           if (ctx.dataPlane) {
             // REQ-0171 T08 / REQ-0173 T07：显式 WAL 权威在场——激活不在本进程落成

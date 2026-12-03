@@ -32,12 +32,14 @@ import { getOpsToolSpec } from "../control-plane";
 import {
   OPS_DATA_PLANE_ACTIVATION_UNWIRED,
   OPS_DATA_PLANE_DEPENDENCY_UNCONFIRMED,
+  OPS_DATA_PLANE_GUARD_REJECTED,
   requireAuthorityContractAdapter,
   runOpsCommit,
   runOpsPreview,
   type OpsCapturedDataPlaneDependency,
   type OpsDataPlaneRuntimeHook,
   type OpsGroupContext,
+  type OpsGuardedDependencyChangeInput,
   type OpsPlanTarget
 } from "../ops-batch";
 import { getOpsDatabase } from "../ops-idempotency";
@@ -1325,6 +1327,105 @@ describe("REQ-0171 T08 / REQ-0173 T07 数据面依赖接线（KTX catalog 路径
       .get("tables:conn_a") as { status: string; result: string };
     expect(row.status).toBe("recovery_required");
     expect(row.result).toContain(OPS_DATA_PLANE_DEPENDENCY_UNCONFIRMED);
+  });
+});
+
+describe("REQ-0171 T08 / REQ-0173 T07 pre-effect 守卫接线（KTX catalog 路径）", () => {
+  it("守卫拒绝（effect 未运行）→ 零字节拒绝零回落；同键重试授权 → effect 恰好一次＋input 精确捕获", async () => {
+    const adapter = new OpsConnectionTablesAdapter();
+    const beforeText = await readFile(ktxPath, "utf8");
+    // 实际变化：清空 conn_a 的启用列表（s1.orders 净缩减 → narrowingTables 精确交接）。
+    const { planId, digest } = await preview(adapter, [
+      { connectionId: "conn_a", enabledTables: [] }
+    ]);
+
+    let fallbackCalls = 0;
+    const denyingHook: OpsDataPlaneRuntimeHook = {
+      ...verifiedEmptyHook(),
+      // commitDependency 在守卫在场时**绝不**允许回落（计数必须为 0）。
+      commitDependency: async () => {
+        fallbackCalls += 1;
+        return { committed: true };
+      },
+      runGuardedDependencyChange: async () => false // 拒绝：绝不运行 effect
+    };
+    const first = await runOpsCommit({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      idempotencyKey: "idem-ktx-guard",
+      planId,
+      confirmDigest: digest,
+      requestTargetIds: ["tables:conn_a"],
+      grants: GRANTS,
+      tool: getOpsToolSpec(TOOL),
+      dataPlane: denyingHook
+    });
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    const firstData = first.data as {
+      per_target: Array<{ id: string; kind: string }>;
+      operation_state: string;
+    };
+    expect(firstData.operation_state).toBe("failed");
+    expect(firstData.per_target).toHaveLength(1);
+    expect(firstData.per_target[0]).toMatchObject({ id: "tables:conn_a", kind: "failed" });
+    // 未调用 effect ⇒ 零字节：ktx.yaml 保持字节不变；旧 commitDependency 零回落。
+    expect(await readFile(ktxPath, "utf8")).toBe(beforeText);
+    expect(fallbackCalls).toBe(0);
+    const deniedRow = (await getOpsDatabase())
+      .prepare("SELECT status, result FROM ops_targets WHERE target_id = ?")
+      .get("tables:conn_a") as { status: string; result: string };
+    expect(deniedRow.status).toBe("failed");
+    expect(deniedRow.result).toContain(OPS_DATA_PLANE_GUARD_REJECTED);
+
+    // 同键重试：守卫授权 → effect 恰好一次，input 为写前候选字节的精确捕获。
+    const captured: OpsGuardedDependencyChangeInput[] = [];
+    let effectRuns = 0;
+    const allowingHook: OpsDataPlaneRuntimeHook = {
+      ...verifiedEmptyHook(),
+      commitDependency: async () => {
+        fallbackCalls += 1;
+        return { committed: true };
+      },
+      runGuardedDependencyChange: async (input, effect) => {
+        captured.push(input);
+        effectRuns += 1;
+        await effect();
+        return true;
+      }
+    };
+    const second = await runOpsCommit({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      idempotencyKey: "idem-ktx-guard",
+      planId,
+      confirmDigest: digest,
+      requestTargetIds: ["tables:conn_a"],
+      grants: GRANTS,
+      tool: getOpsToolSpec(TOOL),
+      dataPlane: allowingHook
+    });
+    expect(second.ok).toBe(true);
+    if (!second.ok) return;
+    expect((second.data as { operation_state: string }).operation_state).toBe("succeeded");
+    const writtenText = await readFile(ktxPath, "utf8");
+    expect(writtenText).not.toBe(beforeText);
+    expect(effectRuns).toBe(1);
+    expect(fallbackCalls).toBe(0);
+    expect(captured).toHaveLength(1);
+    const input = captured[0];
+    expect(typeof input.executionId).toBe("string");
+    expect(input.executionId.length).toBeGreaterThan(0);
+    expect(input.kind).toBe("catalog");
+    expect(input.connections).toEqual(["conn_a"]);
+    // exact by same host：写前候选字节摘要 == 实际落盘内容。
+    expect(input.files).toEqual([{ path: "ktx.yaml", sha256: sha256Hex(writtenText) }]);
+    // narrowing 精确交接：本组净缩减的表（connectionId + schema/table）。
+    expect(input.narrowingTables).toEqual([{ connectionId: "conn_a", schema: "s1", table: "orders" }]);
   });
 });
 

@@ -41,6 +41,13 @@
  * - hook 在场而 `commitDependency` 缺省 → 锁内任何读取开始**之前** fail closed
  *   （`ops_data_plane_activation_unwired`，前像为空 → 组级撤销零写入）；
  * - hook 缺省（旧路径）→ 不做任何额外动作，既有行为逐字节不变。
+ *
+ * REQ-0171 T08 / REQ-0173 T07 — **pre-effect 守卫接线**（`runGuardedDependencyChange`
+ * 在场）：候选字节在锁内首个写之前预生成并现算精确摘要；后锁权威终判之后、首个
+ * 外部效果之前，把同一原有「写入＋校验＋版本快照」流水作为 effect 移交运行时授权
+ * 一次（仍在同一持锁窗口内）。守卫拒绝（false／抛错且 effect 未运行）→ 零字节
+ * 拒绝；effect 已运行却未获授权 → 转恢复；守卫在场**绝不**回落旧
+ * `commitDependency`。无实际字节改变 ⇒ 无效 no-op：守卫不调用，不虚报目录代次。
  */
 
 import { createHash } from "node:crypto";
@@ -77,7 +84,9 @@ import {
   OpsAuthorityRecheckDeniedError,
   opsDataPlaneActivationUnwiredError,
   opsDataPlaneDependencyUnconfirmedError,
-  type OpsCapturedDataPlaneDependency
+  opsDataPlaneGuardRejectedError,
+  type OpsCapturedDataPlaneDependency,
+  type OpsGuardedDependencyChangeInput
 } from "./ops-batch.js";
 import type {
   OpsGroupContext,
@@ -702,11 +711,14 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
         // 数据面接线门（REQ-0171 T08 / REQ-0173 T07）：显式 hook 在场但未携依赖
         // 激活/完成回调 → 锁内任何读取与首个不可逆写**之前** fail closed——
         // 前像仍为空，组级撤销零写入（不动任何已有字节）。
-        if (ctx.dataPlane && typeof ctx.dataPlane.commitDependency !== "function") {
+        const runGuarded = ctx.dataPlane?.runGuardedDependencyChange;
+        if (
+          ctx.dataPlane &&
+          typeof runGuarded !== "function" &&
+          typeof ctx.dataPlane.commitDependency !== "function"
+        ) {
           throw opsDataPlaneActivationUnwiredError();
         }
-        /** 本组实际改变的内容文件（写后精确摘要，同宿主同持锁窗口现算）——数据面依赖捕获悉源。 */
-        const changedFiles: Array<{ path: string; sha256: string }> = [];
         // 锁内执行是独立边界：一律从当前磁盘重新取证（不复用 preview 数据），
         // 但同一路径在**本阶段内**只读一次、只算一次摘要（REQ-0173 T07 / SC-07）。
         const phase = new SourceBatchStageInputs(ctx.projectRoot, "execute", this.statsSink);
@@ -795,11 +807,37 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
 
         const paths = await resolveContentPaths(ctx.projectRoot);
 
+        // ── 3.5 预生成最终候选字节（锁内首个写之前现算） ─────────────────
+        // Manifest：共享基线的可写克隆一次＋增量应用一次＋序列化一次（T07：复用本阶段
+        // 已解析的基线文档，不重复解析）；Overlay：第 3 步已算好的提议文本。
+        // 写出的字节即这里所摘要的字节——守卫输入与旧路径依赖捕获同源。
+        const pendingWrites: Array<
+          | { kind: "manifest"; filePath: string; content: string; writeDoc: Document }
+          | { kind: "overlay"; filePath: string; content: string }
+        > = [];
+        for (const [filePath, list] of manifestFiles) {
+          const writeDoc = await phase.manifestWriteDraft(filePath);
+          const content = serialize(applySourceYamlImportDeltasToDocument(writeDoc, list));
+          pendingWrites.push({ kind: "manifest", filePath, content, writeDoc });
+        }
+        for (const [filePath, byTarget] of overlayFiles) {
+          pendingWrites.push({ kind: "overlay", filePath, content: [...byTarget.values()][0] });
+        }
+        /** 本组实际改变的内容文件（候选字节 vs 留存的写入前像，写前现算）——数据面依赖捕获悉源。 */
+        const changedFiles: Array<{ path: string; sha256: string }> = [];
+        for (const pending of pendingWrites) {
+          const preImage = state.preImages.get(pending.filePath);
+          if (preImage?.existed !== true || preImage.content !== pending.content) {
+            changedFiles.push({ path: pending.filePath, sha256: hashContent(pending.content) });
+          }
+        }
+
         // ── REQ-0171 T08 / C6.2 后锁权威终判 ────────────────────────────────
         // 位置合同：工作锁与发布窗口已持有（`withOpsWriteLocks` 回调内），锁内
-        // 全部预检读取（基线复算／增量解析／冲突复算／前像留存／内容根解析）至此
-        // 全部完成——最近公共点之后到首个不可逆效果之间不再有任何异步读取与权威
-        // 判定交错，锁在判定期间持续持有。回调只读当前权威、不再取锁，无嵌套。
+        // 全部预检读取（基线复算／增量解析／冲突复算／前像留存／内容根解析／候选
+        // 字节预生成）至此全部完成——最近公共点之后到首个不可逆效果之间不再有
+        // 任何异步读取与权威判定交错，锁在判定期间持续持有。回调只读当前权威、
+        // 不再取锁，无嵌套。
         // 旧路径（提交未携带权威）hook 不存在 → 跳过本判定，既有行为不变。
         const authorityDecision = await ctx.recheckAuthorityAfterLock?.();
         if (authorityDecision && !authorityDecision.ok) {
@@ -807,87 +845,125 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
           throw new OpsAuthorityRecheckDeniedError(authorityDecision);
         }
 
-        for (const [filePath, list] of manifestFiles) {
-          // 共享基线的可写克隆：基线文档全程只读，各表增量依次应用一次。
-          const writeDoc = await phase.manifestWriteDraft(filePath);
-          const content = serialize(applySourceYamlImportDeltasToDocument(writeDoc, list));
+        // 同一原有「写入＋校验＋版本快照」流水——守卫模式下整段作为 effect 移交，
+        // 旧路径顺序直跑；两路径逐语句同源。
+        const writeAndPublish = async (): Promise<void> => {
           const { safeWriteAtomic } = await import("../fs-safe.js");
-          await safeWriteAtomic(paths, ctx.projectRoot, filePath, content);
-          state.postHashes.set(filePath, hashContent(content));
-          // 数据面依赖捕获：只有字节**实际改变**（或新建）才计入（exact by same host）。
-          const preImage = state.preImages.get(filePath);
-          if (preImage?.existed !== true || preImage.content !== content) {
-            changedFiles.push({ path: filePath, sha256: hashContent(content) });
-          }
-          phase.noteManifestWritten(filePath, writeDoc, content);
-        }
-        for (const [filePath, byTarget] of overlayFiles) {
-          const content = [...byTarget.values()][0];
-          const { safeWriteAtomic } = await import("../fs-safe.js");
-          await safeWriteAtomic(paths, ctx.projectRoot, filePath, content);
-          state.postHashes.set(filePath, hashContent(content));
-          const preImage = state.preImages.get(filePath);
-          if (preImage?.existed !== true || preImage.content !== content) {
-            changedFiles.push({ path: filePath, sha256: hashContent(content) });
-          }
-          const writtenDoc = overlayWrittenDocs.get(filePath);
-          if (writtenDoc) phase.noteOverlayWritten(filePath, writtenDoc, content);
-        }
-        for (const member of ctx.members) {
-          ctx.setEffectPhase(member.id, "written");
-        }
-
-        // ── 4. 逐目标校验（复用既有 validateSource） ───────────────────────
-        for (const target of members) {
-          const validation = await validateSource(ctx.projectRoot, target.connectionId, target.schema, target.table);
-          if (validation && typeof validation === "object" && "ok" in validation && validation.ok === false) {
-            throw new OpsSourceImportError(
-              OPS_SOURCE_VALIDATION_FAILED,
-              `源表 '${target.connectionId}/${target.schema}/${target.table}' 校验未通过`
-            );
-          }
-        }
-
-        // ── 5. 逐目标版本快照（裁剪延后到组终结之后） ─────────────────────
-        for (const target of members) {
-          const id = sourceImportTargetId(target);
-          // 快照内容 = 本次锁内实际写后的文档（同一阶段输入，不再重读磁盘）。
-          const rawYaml = await phase.sourceRawYaml(target.connectionId, target.schema, target.table);
-          const affectedFiles = [
-            deltas.get(id)?.manifest?.relPath,
-            deltas.get(id)?.overlay?.relPath
-          ].filter((file): file is string => typeof file === "string");
-          const created = await createTableYamlVersionSnapshotDeferred(
-            ctx.projectRoot,
-            target.connectionId,
-            target.schema,
-            target.table,
-            rawYaml,
-            {
-              operation: target.action === "restore" ? "restore" : "import",
-              ...(target.sourceFileName ? { sourceFileName: target.sourceFileName } : {}),
-              ...(target.action === "restore" ? { restoredFromVersionId: target.versionId } : {}),
-              affectedFiles
+          for (const pending of pendingWrites) {
+            await safeWriteAtomic(paths, ctx.projectRoot, pending.filePath, pending.content);
+            state.postHashes.set(pending.filePath, hashContent(pending.content));
+            if (pending.kind === "manifest") {
+              // 写后登记权威视图（快照与后续读取只认这个视图，不重读）。
+              phase.noteManifestWritten(pending.filePath, pending.writeDoc, pending.content);
+            } else {
+              const writtenDoc = overlayWrittenDocs.get(pending.filePath);
+              if (writtenDoc) phase.noteOverlayWritten(pending.filePath, writtenDoc, pending.content);
             }
-          );
-          if (created.version) {
-            state.versionEntries.push({
+          }
+          for (const member of ctx.members) {
+            ctx.setEffectPhase(member.id, "written");
+          }
+
+          // ── 4. 逐目标校验（复用既有 validateSource） ───────────────────────
+          for (const target of members) {
+            const validation = await validateSource(ctx.projectRoot, target.connectionId, target.schema, target.table);
+            if (validation && typeof validation === "object" && "ok" in validation && validation.ok === false) {
+              throw new OpsSourceImportError(
+                OPS_SOURCE_VALIDATION_FAILED,
+                `源表 '${target.connectionId}/${target.schema}/${target.table}' 校验未通过`
+              );
+            }
+          }
+
+          // ── 5. 逐目标版本快照（裁剪延后到组终结之后） ─────────────────────
+          for (const target of members) {
+            const id = sourceImportTargetId(target);
+            // 快照内容 = 本次锁内实际写后的文档（同一阶段输入，不再重读磁盘）。
+            const rawYaml = await phase.sourceRawYaml(target.connectionId, target.schema, target.table);
+            const affectedFiles = [
+              deltas.get(id)?.manifest?.relPath,
+              deltas.get(id)?.overlay?.relPath
+            ].filter((file): file is string => typeof file === "string");
+            const created = await createTableYamlVersionSnapshotDeferred(
+              ctx.projectRoot,
+              target.connectionId,
+              target.schema,
+              target.table,
+              rawYaml,
+              {
+                operation: target.action === "restore" ? "restore" : "import",
+                ...(target.sourceFileName ? { sourceFileName: target.sourceFileName } : {}),
+                ...(target.action === "restore" ? { restoredFromVersionId: target.versionId } : {}),
+                affectedFiles
+              }
+            );
+            if (created.version) {
+              state.versionEntries.push({
+                conn: target.connectionId,
+                schema: target.schema,
+                table: target.table,
+                versionId: created.version.versionId
+              });
+            }
+            state.deferredPruneTables.push({
               conn: target.connectionId,
               schema: target.schema,
-              table: target.table,
-              versionId: created.version.versionId
+              table: target.table
             });
           }
-          state.deferredPruneTables.push({
-            conn: target.connectionId,
-            schema: target.schema,
-            table: target.table
-          });
+
+        };
+        const markActivated = () => {
+          for (const member of ctx.members) ctx.setEffectPhase(member.id, "activated");
+        };
+
+        // ── pre-effect 守卫接线（REQ-0171 T08 / REQ-0173 T07）────────────────
+        // 位置合同：后锁权威终判之后、首个外部效果之前。守卫在场 ⇒ effect 移交
+        // 授权后运行一次，依赖换代与数据面激活由守卫确认（绝不回落 commitDependency）。
+        if (typeof runGuarded === "function") {
+          if (changedFiles.length === 0) return;
+          const guardInput: OpsGuardedDependencyChangeInput = {
+            kind: "semantic",
+            executionId: ctx.executionId,
+            connections: [...new Set(members.map((member) => member.connectionId))],
+            files: changedFiles,
+            // 精确交接：本组目标变更的表（原样 connectionId/schema/table）。
+            narrowingTables: members.map((member) => ({
+              connectionId: member.connectionId,
+              schema: member.schema,
+              table: member.table
+            }))
+          };
+          let effectInvoked = false;
+          const effect = async (): Promise<void> => {
+            if (effectInvoked) throw new Error("semantic_effect_already_invoked");
+            effectInvoked = true;
+            await writeAndPublish();
+          };
+          let authorized: boolean | "replayed";
+          try {
+            authorized = await runGuarded(guardInput, effect);
+          } catch (guardErr) {
+            if (effectInvoked && (guardErr as { opsOutcome?: unknown }).opsOutcome !== undefined) {
+              throw guardErr;
+            }
+            if (effectInvoked) throw opsDataPlaneDependencyUnconfirmedError(guardErr);
+            throw opsDataPlaneGuardRejectedError(guardErr);
+          }
+          if (!authorized) {
+            if (effectInvoked) throw opsDataPlaneDependencyUnconfirmedError();
+            throw opsDataPlaneGuardRejectedError();
+          }
+          if (authorized === "replayed" && effectInvoked) throw opsDataPlaneDependencyUnconfirmedError();
+          if (authorized === true && !effectInvoked) {
+            // 接线违约：声称授权却从未运行 effect——效果缺失，零字节拒绝（不虚报代次）。
+            throw opsDataPlaneGuardRejectedError(new Error("guard authorized without running effect"));
+          }
+          markActivated();
+          return;
         }
 
-        for (const member of ctx.members) {
-          ctx.setEffectPhase(member.id, "activated");
-        }
+        await writeAndPublish();
 
         // ── REQ-0171 T08 / REQ-0173 T07 数据面依赖激活（guarded current state）────────
         // 工作锁＋发布窗口仍持有：此刻现算的写后捕获就是「被守护的当前态」。
@@ -912,6 +988,7 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
           }
           if (!receipt) throw opsDataPlaneDependencyUnconfirmedError();
         }
+        markActivated();
       }
     );
   }

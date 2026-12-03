@@ -33,6 +33,11 @@
  * 依赖激活回调（经唯一 WAL 写者，由 lead 注入实际激活/完成回调）。hook 显式在场
  * 即禁止 YAML／commitEffectivePolicy 回落；hook 未携依赖激活回调时适配器必须在
  * 首个不可逆写之前 fail closed（{@link opsDataPlaneActivationUnwiredError}，零效果）。
+ * pre-effect 接线：hook 另可携 `runGuardedDependencyChange`——适配器在后锁终判
+ * 之后、首个外部效果之前，把同一原有「写入＋目录／语义发布流水」作为 effect
+ * 移交运行时授权一次（input.files 为最终候选字节的写前精确摘要）；守卫在场即
+ * 取代旧 `commitDependency`（绝不回落），拒绝时按 effect 是否已运行分流为
+ * 零字节拒绝或转恢复。
  */
 
 import type Database from "better-sqlite3";
@@ -543,6 +548,32 @@ export interface OpsCapturedDataPlaneDependency {
 }
 
 /**
+ * narrowing 精确交接（可选）：逐表描述本组被**停用或内容变更**的对象。
+ *
+ * - KTX catalog 路径：启用范围净缩减（整表替换丢失项＋Schema 移除裁剪项），
+ *   `schema`/`table` 按规范化条目的首个 `.` 拆分（与 `removeSchema` 的
+ *   `<schema>.` 前缀同口径）；
+ * - Source semantic 路径：本组目标变更的表（原样 connectionId/schema/table）。
+ */
+export interface OpsDataPlaneNarrowingTable {
+  connectionId: string;
+  schema: string;
+  table: string;
+}
+
+/**
+ * pre-effect 守卫交接输入。
+ *
+ * 复用 {@link OpsCapturedDataPlaneDependency} 的执行身份、依赖类与连接清单；
+ * 差别只在 `files` 的取证时刻——守卫输入的摘要是**已验证的最终候选字节**在锁内、
+ * 首个写之前现算（同宿主同持锁窗口；写出的字节即所摘要的字节，提交侧无需重读）。
+ */
+export interface OpsGuardedDependencyChangeInput extends OpsCapturedDataPlaneDependency {
+  /** 被停用／内容变更的精确表清单（可选；无净缩减时省略）。 */
+  narrowingTables?: readonly OpsDataPlaneNarrowingTable[];
+}
+
+/**
  * 数据面运行时 hook——可选内部端口，不跨 IPC 序列化、不含原始 Token。
  *
  * 背景：拆分运行时里 Ops 适配器仍是「控制面进程内持锁写」，但**权威与依赖激活**
@@ -568,12 +599,40 @@ export interface OpsDataPlaneRuntimeHook {
    * 在场而本回调不可用 → 适配器必须在**首个不可逆写之前** fail closed（零效果）。
    */
   commitDependency?(dependency: OpsCapturedDataPlaneDependency): Promise<unknown>;
+  /**
+   * pre-effect 守卫（可选；REQ-0171 T08 / REQ-0173 T07 pre-effect 接线）。
+   *
+   * 适配器在后锁权威终判之后、**首个外部效果之前**调用一次，把同一原有
+   * 「写入＋目录／语义发布流水」作为 `effect` 移交运行时：
+   *
+   * - `effect` 仍在适配器已持有的工作锁／发布窗口内运行，且只在回调授权后
+   *   运行恰好一次；
+   * - 回调自身在持锁窗口内执行——**不得**再取 ktx 写锁／publish coordinator
+   *   （自等待／锁序倒置）；判定只读当前态，不得静默回落任何快照；
+   * - 返回 `true` ⇒ 授权且 `effect` 已运行：依赖换代＋数据面激活由本回调一并
+   *   完成（**禁止** `commitDependency`／`commitEffectivePolicy` 回落）；
+   * - 返回 `replayed` ⇒ 同一操作的持久回执已确认，本次不执行 effect；
+   * - 返回 `false`／抛错：适配器按 effect 是否已运行分流——已运行（有实际
+   *   效果）转恢复（{@link opsDataPlaneDependencyUnconfirmedError} 同口径），
+   *   未运行（明确无效果）零字节拒绝（{@link opsDataPlaneGuardRejectedError}）；
+   * - 返回 `true` 却从未运行 `effect` ⇒ 接线违约——效果缺失，同按零字节拒绝
+   *   （绝不虚报目录代次）。
+   *
+   * 本回调在场 ⇒ 守卫优先：旧 `commitDependency` 通道被取代；本回调缺省 ⇒
+   * 旧通道行为逐字节不变。
+   */
+  runGuardedDependencyChange?(
+    input: OpsGuardedDependencyChangeInput,
+    effect: () => Promise<void>
+  ): Promise<boolean | "replayed">;
 }
 
 /** 数据面依赖激活接线缺失的稳定失败码（接线级——接线修好前重试无益）。 */
 export const OPS_DATA_PLANE_ACTIVATION_UNWIRED = "ops_data_plane_activation_unwired";
 /** 数据面依赖提交后激活未确认的恢复标记（持久化结果的 `detail`，同 `policy_commit_failed` 口径）。 */
 export const OPS_DATA_PLANE_DEPENDENCY_UNCONFIRMED = "data_plane_dependency_unconfirmed";
+/** pre-effect 守卫拒绝的稳定失败码（回调 false／抛错／违约未运行 effect，且明确零实际效果）。 */
+export const OPS_DATA_PLANE_GUARD_REJECTED = "ops_data_plane_guard_rejected";
 
 /**
  * 显式数据面 hook 在场但未携依赖激活/完成回调 → 类型化失败（只能用于**首个不可逆
@@ -608,6 +667,13 @@ export function opsDataPlaneDependencyUnconfirmedError(cause?: unknown): Error {
       opsOutcome: Outcome.recoveryRequired({ detail: OPS_DATA_PLANE_DEPENDENCY_UNCONFIRMED })
     }
   );
+}
+
+/** Report a rejection before the first external effect using the existing zero-write path. */
+export function opsDataPlaneGuardRejectedError(cause?: unknown): Error {
+  return Object.assign(new OpsAuthorityRecheckDeniedError({
+    ok: false, code: OPS_DATA_PLANE_GUARD_REJECTED, retryable: true
+  }), { code: OPS_DATA_PLANE_GUARD_REJECTED, cause });
 }
 
 export interface OpsCommitOptions {

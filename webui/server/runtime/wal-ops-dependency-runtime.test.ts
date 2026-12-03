@@ -186,7 +186,7 @@ describe("WAL Ops dependency runtime", () => {
       });
       const hook = runtime.hookForInvocation({ userId: "alice" });
       await expect(hook.runGuardedDependencyChange(dependency, apply)).resolves.toBe(true);
-      await expect(hook.runGuardedDependencyChange(dependency, apply)).resolves.toBe(true);
+      await expect(hook.runGuardedDependencyChange(dependency, apply)).resolves.toBe("replayed");
       expect(apply).toHaveBeenCalledTimes(1);
       expect(peer.confirmCutoff).toHaveBeenCalledTimes(1);
       expect(revisionCount(fixture.writer)).toBe(2);

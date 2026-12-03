@@ -19,7 +19,8 @@ import { sha256Hex, stableJson } from "../config-digest.js";
 import { readContextFile } from "../fs-safe.js";
 import type {
   OpsCapturedDataPlaneDependency,
-  OpsDataPlaneRuntimeHook
+  OpsDataPlaneRuntimeHook,
+  OpsGuardedDependencyChangeInput
 } from "../ops/ops-batch.js";
 import {
   canonicalSourceKeyDisplay,
@@ -69,14 +70,10 @@ export interface WalOpsDependencyRuntimeDeps {
   readonly readCommittedSourceMap?: () => SourceMapState | null;
 }
 
-type GuardedDependency = OpsCapturedDataPlaneDependency & {
-  narrowingTables?: readonly { connectionId: string; schema?: string; table?: string }[];
-};
-
 export interface WalOpsDependencyRuntime {
   /** 按受信 invocation `userId` 构造本次调用的 hook（主体钉入闭包，replay 只答同一主体）。 */
   hookForInvocation(invocation: { userId: string }): OpsDataPlaneRuntimeHook & {
-    runGuardedDependencyChange(dependency: GuardedDependency, effect: () => Promise<void>): Promise<boolean>;
+    runGuardedDependencyChange: NonNullable<OpsDataPlaneRuntimeHook["runGuardedDependencyChange"]>;
   };
 }
 
@@ -174,7 +171,7 @@ function committedAccessDigest(connection: WalConnection, policyRev: number): st
     .pluck().get(policyRev) as string | undefined;
 }
 
-function scopeSourceKeys(sourceMap: SourceMapState, dependency: GuardedDependency): string[] | null {
+function scopeSourceKeys(sourceMap: SourceMapState, dependency: OpsGuardedDependencyChangeInput): string[] | null {
   if (dependency.kind === "catalog" && dependency.narrowingTables === undefined) return [];
   const connections = new Set(dependency.connections.map(normalizeSourceRef));
   const targets = new Map<string, Set<string>>();
@@ -305,8 +302,9 @@ export function createWalOpsDependencyRuntime(deps: WalOpsDependencyRuntimeDeps)
               return proof;
             }, deps.activate);
             if (result.status === "committed") return result.receipt.persisted && result.receipt.runtimeAck;
-            return result.status === "claim_refused" && replayedReceiptConfirmed(operationId, result.claim) &&
+            const replayed = result.status === "claim_refused" && replayedReceiptConfirmed(operationId, result.claim) &&
               !deps.writer.db.prepare("SELECT 1 FROM revocation_guards WHERE operation_id = ? AND state = 'pending'").get(operationId);
+            return replayed ? "replayed" : false;
           } catch {
             return false;
           }
