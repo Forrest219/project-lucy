@@ -122,6 +122,7 @@
     "demo:rebuild": "bash scripts/demo/rebuild-demo-lucy.sh",
     "demo:upgrade": "bash scripts/upgrade/upgrade-lucy.sh -f deploy/compose/docker-compose.demo.yml",
     "demo:upgrade:scale": "bash scripts/upgrade/upgrade-lucy.sh -f deploy/compose/docker-compose.demo.yml --scale",
+    "demo:upgrade:split": "bash scripts/demo/upgrade-demo-split.sh",
     "lucy:upgrade": "bash scripts/upgrade/upgrade-lucy.sh -f docker-compose.yml",
     "lucy:upgrade:customer": "bash scripts/upgrade/upgrade-lucy.sh -f docker-compose.yml -f deploy/compose/docker-compose.customer-config.yml",
     "smoke:p0:upgrade-lucy:test": "node --test scripts/upgrade/upgrade-lucy.test.mjs scripts/smoke/ensure-webui-bootstrap-token.test.mjs scripts/uat/ensure-scale-baseline.test.mjs",
