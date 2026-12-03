@@ -45,6 +45,7 @@
 
 | 日期 | 一句话错题 | 标签 | 文件 |
 |---|---|---|---|
+| 2026-12-03 | 明文 HTTP 下新建／保存 Agent／角色报「保存结果待确认」：实为浏览器无 `crypto.randomUUID`，请求未发出 | `ux-regression` `gate-gap` `ops-delivery` `sev-high` | [2026-12-03-http-randomuuid-agent-role-save.md](2026-12-03-http-randomuuid-agent-role-save.md) |
 | 2026-12-02 | 客户 amd64 镜像打入 docs/qa UAT 证据（~680MB），离线包超 GitHub 2 GiB 无法发布 | `ops-delivery` `gate-gap` `sev-med` | [2026-12-02-customer-image-docs-qa-bloat.md](2026-12-02-customer-image-docs-qa-bloat.md) |
 | 2026-12-02 | Role 行权限 WebUI 保存把「多表共用 1 谓词」写成 N 条，触发 `final_rows_limit_exceeded`（≥33 张 scoped 同组才爆） | `ux-regression` `contract-stack` `gate-gap` `sev-med` | [2026-12-02-role-row-policy-webui-save-predicate-multiply.md](2026-12-02-role-row-policy-webui-save-predicate-multiply.md) |
 | 2026-12-01 | 已知授权写 503 族被排进夜间高压；修复／升级后日间未跑 day-0，浏览器第一笔加表即 503／500（ktx mcp Killed） | `gate-gap` `ux-regression` `ops-delivery` `sev-high` | [2026-12-01-fix-day0-probe-deferred-to-night.md](2026-12-01-fix-day0-probe-deferred-to-night.md) |

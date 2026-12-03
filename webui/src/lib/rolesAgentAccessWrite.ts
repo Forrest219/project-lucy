@@ -52,15 +52,42 @@ export const MSG_SAVE_PENDING = "保存结果待确认：提交终态尚未核�
 export const MSG_DRAFT_MATCHES_CURRENT =
   "当前配置与您的草稿一致，不能据此认定本次保存已成功，请继续核对或重新预览。";
 
+/**
+ * RACS operationId for Role／Agent formal writes.
+ * Must work on intranet-HTTP (non-secure context) where `crypto.randomUUID` is
+ * often missing — same constraint as clipboard / Wiki batch idempotency keys.
+ */
 export function newRolesAgentOperationId(): string {
-  return crypto.randomUUID();
+  const globalCrypto = typeof globalThis !== "undefined" ? globalThis.crypto : undefined;
+  if (globalCrypto && typeof globalCrypto.randomUUID === "function") {
+    return globalCrypto.randomUUID();
+  }
+  const bytes = new Uint8Array(16);
+  if (globalCrypto && typeof globalCrypto.getRandomValues === "function") {
+    globalCrypto.getRandomValues(bytes);
+  } else {
+    for (let index = 0; index < bytes.length; index += 1) {
+      bytes[index] = Math.floor(Math.random() * 256);
+    }
+  }
+  // RFC 4122 version 4 / variant 10xx
+  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40;
+  bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
+
+/** Fetch／gateway transport uncertainty — not programming TypeErrors. */
+const NETWORK_TYPE_ERROR =
+  /failed to fetch|networkerror|load failed|network request failed|fetch failed/i;
 
 export function isTransportUncertainError(error: unknown): boolean {
   if (error instanceof ApiError) {
     return error.code === GATEWAY_UNAVAILABLE;
   }
-  if (error instanceof TypeError) return true;
+  if (error instanceof TypeError) {
+    return NETWORK_TYPE_ERROR.test(error.message || "");
+  }
   if (error instanceof DOMException && error.name === "AbortError") return true;
   return false;
 }

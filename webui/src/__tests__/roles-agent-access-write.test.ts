@@ -62,6 +62,15 @@ describe("classifyRolesAgentWriteError (P1-59 / 58-ERR)", () => {
     expect(classified.userMessage).toBe(MSG_SAVE_PENDING);
   });
 
+  it("does not map programming TypeError (e.g. missing randomUUID) to 保存结果待确认", () => {
+    const classified = classifyRolesAgentWriteError(
+      new TypeError("crypto.randomUUID is not a function")
+    );
+    expect(classified.kind).toBe("other");
+    expect(classified.userMessage).not.toBe(MSG_SAVE_PENDING);
+    expect(classified.userMessage).toContain("randomUUID");
+  });
+
   it.each([502, 503])("treats an HTML gateway %s as an uncertain write, preserving status diagnostics", (status) => {
     const error = new ApiError({ code: GATEWAY_UNAVAILABLE, message: "gateway" });
     error.httpStatus = status;
@@ -101,6 +110,19 @@ describe("RACS write helpers", () => {
     const id = newRolesAgentOperationId();
     expect(id).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+    );
+  });
+
+  it("still generates UUID operation ids when crypto.randomUUID is unavailable (intranet-HTTP)", () => {
+    vi.stubGlobal("crypto", {
+      getRandomValues: (bytes: Uint8Array) => {
+        for (let i = 0; i < bytes.length; i += 1) bytes[i] = (i * 17 + 3) & 0xff;
+        return bytes;
+      }
+    });
+    const id = newRolesAgentOperationId();
+    expect(id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
     );
   });
 
