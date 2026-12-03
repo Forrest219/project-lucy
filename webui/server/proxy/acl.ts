@@ -43,7 +43,9 @@ import {
 import {
   compileAgentConstraints,
   compileFinalRowsBySource,
-  lookupFinalRows
+  constraintsSourceKey,
+  lookupFinalRows,
+  type CapabilitySourceRef
 } from "./agent-constraints.js";
 import { createRowPolicyCatalogPhase, type RowPolicyCatalogPhase } from "./row-policy-catalog.js";
 import { UNSCOPED_METADATA_DENIAL, UNSCOPED_METADATA_GATE_TOOLS } from "./unscoped-metadata-denial.js";
@@ -1086,6 +1088,118 @@ function grantDigestToken(grant: RowGrant): string {
   return grant.kind === "all" ? "TRUE" : grant.digest;
 }
 
+type CapabilityProjectionRole = {
+  dataPlaneTools: string[];
+  sources: EffectiveSource[];
+  sourceGrants: Map<string, RowGrant>;
+};
+
+/**
+ * REQ-0172 Day-0 / Batch-0 — project one compiled Role into source-grain refs
+ * WITHOUT allocating the Tools×Sources `EffectiveCapability[]`.
+ *
+ * Must match the survivor set / order that
+ * `dedupeCapabilities(buildCapabilities(...))` would feed the preview grant
+ * index after the first tool's canonical walk:
+ *   - zero DataPlane tools → no data grants (Meta／ops-only Roles stay empty);
+ *   - fold by (connectionId, physicalTable): first identity wins, OR grants;
+ *   - sort by `canonicalSourceKeyDisplay` (same secondary key as dedupe).
+ */
+function capabilitySourceRefsFromRole(role: CapabilityProjectionRole): CapabilitySourceRef[] {
+  if (role.dataPlaneTools.length === 0) return [];
+  type Acc = {
+    connectionId: string;
+    sourceName: string;
+    schema: string;
+    physicalTable: string;
+    rowGrant: RowGrant;
+  };
+  const byPhysical = new Map<string, Acc>();
+  for (const source of role.sources) {
+    const physicalKey = sourceIndexKey(source.connectionId, source.table);
+    const grant = role.sourceGrants.get(physicalKey) ?? { kind: "all" };
+    const existing = byPhysical.get(physicalKey);
+    if (!existing) {
+      byPhysical.set(physicalKey, {
+        connectionId: source.connectionId,
+        sourceName: source.sourceName,
+        schema: source.schema,
+        physicalTable: source.table,
+        rowGrant: grant
+      });
+      continue;
+    }
+    existing.rowGrant = mergeRowGrants(existing.rowGrant, grant);
+  }
+  return [...byPhysical.values()].sort((a, b) =>
+    canonicalSourceKeyDisplay(a).localeCompare(canonicalSourceKeyDisplay(b))
+  );
+}
+
+/**
+ * Project a Role Set into one `CapabilitySourceRef` per FinalRows source key,
+ * preserving:
+ *   buildCapabilities → dedupeCapabilities (tool＋physical identity, OR grant)
+ *   → tool／canonical sort → first survivor per (connection, sourceName).
+ *
+ * Avoids retaining the full `EffectiveCapability[]` for preview Agent resolution.
+ * Intermediate merge is still keyed by (tool, physical) so alias collapse stays
+ * identical to the runtime path (Codex B-01／B-02／B-03).
+ */
+function mergeCapabilitySourceRefs(roles: CapabilityProjectionRole[]): CapabilitySourceRef[] {
+  type Acc = {
+    tool: string;
+    connectionId: string;
+    sourceName: string;
+    schema: string;
+    physicalTable: string;
+    rowGrant: RowGrant;
+  };
+  const merged = new Map<string, Acc>();
+  for (const role of roles) {
+    if (role.dataPlaneTools.length === 0) continue;
+    for (const tool of role.dataPlaneTools) {
+      for (const source of role.sources) {
+        const grant = role.sourceGrants.get(sourceIndexKey(source.connectionId, source.table)) ?? { kind: "all" };
+        const key = capabilityIndexKey(tool, source.connectionId, source.table);
+        const existing = merged.get(key);
+        if (!existing) {
+          merged.set(key, {
+            tool,
+            connectionId: source.connectionId,
+            sourceName: source.sourceName,
+            schema: source.schema,
+            physicalTable: source.table,
+            rowGrant: grant
+          });
+          continue;
+        }
+        existing.rowGrant = mergeRowGrants(existing.rowGrant, grant);
+      }
+    }
+  }
+  const sorted = [...merged.values()].sort(
+    (a, b) =>
+      a.tool.localeCompare(b.tool) ||
+      canonicalSourceKeyDisplay(a).localeCompare(canonicalSourceKeyDisplay(b))
+  );
+  const out: CapabilitySourceRef[] = [];
+  const seenSource = new Set<string>();
+  for (const item of sorted) {
+    const sourceKey = constraintsSourceKey(item.connectionId, item.sourceName);
+    if (seenSource.has(sourceKey)) continue;
+    seenSource.add(sourceKey);
+    out.push({
+      connectionId: item.connectionId,
+      sourceName: item.sourceName,
+      schema: item.schema,
+      physicalTable: item.physicalTable,
+      rowGrant: item.rowGrant
+    });
+  }
+  return out;
+}
+
 /** RoleCapabilities(r) = (r.allow.tools ∩ DataPlane) \ AbsoluteDeny × SourcesGrantedBy(r). */
 function buildCapabilities(
   dataPlaneTools: string[],
@@ -1127,6 +1241,42 @@ function dedupeCapabilities(capabilities: EffectiveCapability[]): EffectiveCapab
   return [...merged.values()].sort((a, b) =>
     a.tool.localeCompare(b.tool) || canonicalSourceKeyDisplay(a).localeCompare(canonicalSourceKeyDisplay(b))
   );
+}
+
+/** Classic build→dedupe→source-first oracle for Batch-0 projection tests. */
+function classicMergedCapabilitySourceRefs(roles: CapabilityProjectionRole[]): CapabilitySourceRef[] {
+  const capabilities = dedupeCapabilities(
+    roles.flatMap((role) => buildCapabilities(role.dataPlaneTools, role.sources, role.sourceGrants))
+  );
+  const out: CapabilitySourceRef[] = [];
+  const seenSource = new Set<string>();
+  for (const capability of capabilities) {
+    const sourceKey = constraintsSourceKey(capability.connectionId, capability.sourceName);
+    if (seenSource.has(sourceKey)) continue;
+    seenSource.add(sourceKey);
+    out.push({
+      connectionId: capability.connectionId,
+      sourceName: capability.sourceName,
+      schema: capability.schema,
+      physicalTable: capability.physicalTable,
+      rowGrant: capability.rowGrant
+    });
+  }
+  return out;
+}
+
+export function capabilitySourceRefsFromRoleForTests(role: CapabilityProjectionRole): CapabilitySourceRef[] {
+  return capabilitySourceRefsFromRole(role);
+}
+
+export function mergeCapabilitySourceRefsForTests(roles: CapabilityProjectionRole[]): CapabilitySourceRef[] {
+  return mergeCapabilitySourceRefs(roles);
+}
+
+export function classicMergedCapabilitySourceRefsForTests(
+  roles: CapabilityProjectionRole[]
+): CapabilitySourceRef[] {
+  return classicMergedCapabilitySourceRefs(roles);
 }
 
 /**
@@ -3478,17 +3628,15 @@ export async function resolvePreviewAgentFinalRows(input: {
     compiledRoles.push(compiled.role);
   }
   await touchCompileRoleSlice();
-  const capabilities = dedupeCapabilities(
-    compiledRoles.flatMap((role) => buildCapabilities(role.dataPlaneTools, role.sources, role.sourceGrants))
-  );
+  // REQ-0172 Day-0 / Batch-0 — FinalRows are source-keyed. Building the
+  // Tools×Sources capability cartesian here (then immediately collapsing it
+  // with `seen.has(key)` inside `compileFinalRowsBySource`) only amplified
+  // peak RSS on wide Roles (≈2,800 sources × N tools) and pushed the
+  // control-plane process past the supervised replacement threshold. OR-merge
+  // row grants across the Role Set at source grain — identical algebra to
+  // `dedupeCapabilities` + per-source collapse, without the cartesian.
+  const capabilityRefs = mergeCapabilitySourceRefs(compiledRoles);
   await touchCompileRoleSlice();
-  const capabilityRefs = capabilities.map((capability) => ({
-    connectionId: capability.connectionId,
-    sourceName: capability.sourceName,
-    schema: capability.schema,
-    physicalTable: capability.physicalTable,
-    rowGrant: capability.rowGrant
-  }));
   let constraintsMap: Map<string, ResolvedRowPolicyPredicate[]> | undefined;
   if (selected.hasConstraints) {
     const compiledConstraints = await compileAgentConstraints(selected.constraints, capabilityRefs, input.catalogPhase);
@@ -3514,8 +3662,14 @@ export async function resolvePreviewAgentFinalRows(input: {
  */
 export interface PreviewRoleCompilation {
   compiled: CompiledRoleResult;
-  /** The Role's own capabilities (tool × source × rowGrant) when it compiled. */
-  capabilities?: EffectiveCapability[];
+  /**
+   * REQ-0172 Day-0 / Batch-0 — source-keyed row grants for the preview impact
+   * surface and per-table attribution. Intentionally NOT the Tools×Sources
+   * capability cartesian: preview grant lookup and final-rows limit checks are
+   * source-keyed, and retaining `tools × sources` per candidate Role pushed
+   * wide-Role preview phases past the control-plane RSS budget.
+   */
+  sourceRefs?: CapabilitySourceRef[];
 }
 
 export async function compileRoleForPreview(
@@ -3555,10 +3709,10 @@ export async function compileRoleForPreview(
   if (!compiled.ok) return { compiled };
   return {
     compiled,
-    // The same build + dedupe + canonical sort `resolveEffectivePermissions`
-    // produces for `permissions.capabilities`, so alias attribution and any
-    // first-registration rule downstream see the identical sequence.
-    capabilities: dedupeCapabilities(buildCapabilities(compiled.role.dataPlaneTools, compiled.role.sources, compiled.role.sourceGrants))
+    // Source-grain projection of the same compiled Role `buildCapabilities`
+    // would expand — one entry per granted source, identical rowGrant per
+    // physical/source alias attribution downstream.
+    sourceRefs: capabilitySourceRefsFromRole(compiled.role)
   };
 }
 

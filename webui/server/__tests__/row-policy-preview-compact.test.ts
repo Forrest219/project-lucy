@@ -477,3 +477,80 @@ describe("row-policy preview — compact (retention-bounded) traversal", () => {
     );
   });
 });
+
+describe("row-policy preview — Batch-0 wide-Role memory shape (no Tools×Sources)", () => {
+  it("compileCandidateRoles retains one sourceRef per source, not tools × sources", async () => {
+    const multiToolRole = `  wide_role:
+    permission_model_version: 2
+    allow:
+      connections: [warehouse]
+      tableSelectors:
+        - connection: warehouse
+          schema: fin
+          names: [fin_ledger]
+          row_access: scoped
+          row_policy:
+            predicates:
+              - field: region
+                op: eq
+                value: East
+      tools:
+        - lucy_query
+        - lucy_read_source
+        - lucy_catalog
+`;
+    projectRoot = await makeProject(
+      accessYaml(
+        multiToolRole,
+        `  - id: agent_a
+    roles: [wide_role]
+    enabled: true
+    tokens: []
+`
+      )
+    );
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    process.env.LUCY_CONTENT_ROOT = ".";
+    const { preview, readAccessYamlVersion } = await loadPreviewModules();
+    const fresh = await readAccessYamlVersion(projectRoot);
+    const freshConfig = parse(fresh.raw) as AccessConfig;
+    const session = await preview.buildRowPolicyPreviewSession({
+      roleId: "wide_role",
+      baseConfig: freshConfig,
+      baseAccessVersion: fresh.version
+    });
+    const compiled = session.compiledRoles.get("wide_role");
+    expect(compiled?.error).toBeUndefined();
+    expect(compiled?.sourceRefs).toBeDefined();
+    // One granted source → exactly one sourceRef (3 tools must NOT multiply).
+    expect(compiled!.sourceRefs!.length).toBe(1);
+    expect(compiled!.sourceRefs![0]?.sourceName).toBe("fin_ledger");
+    expect("capabilities" in (compiled as object)).toBe(false);
+  });
+
+  it("confirmationOnly still matches display digests after digest-phase catalog release", async () => {
+    projectRoot = await makeProject(TWO_RESTRICTED_ROLES);
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    process.env.LUCY_CONTENT_ROOT = ".";
+    const { preview } = await loadPreviewModules();
+
+    const full = await preview.previewRowPolicyDraft({
+      roleId: "west_role",
+      role: GRANTING_DRAFT,
+      tables: [TABLE]
+    });
+    const compact = await preview.previewRowPolicyDraft({
+      roleId: "west_role",
+      role: GRANTING_DRAFT,
+      tables: [TABLE],
+      confirmationOnly: true
+    });
+    expect(compact.ok).toBe(true);
+    expect(full.ok).toBe(true);
+    expect(compact.confirmation?.candidateDigest).toBe(full.confirmation?.candidateDigest);
+    expect(compact.confirmation?.compileInputsDigest).toBe(full.confirmation?.compileInputsDigest);
+    expect(compact.confirmation?.impactDigest).toBe(full.confirmation?.impactDigest);
+    expect(compact.confirmation?.affectedTables).toEqual(full.confirmation?.affectedTables);
+    expect(compact.confirmation?.affectedAgentIds).toEqual(full.confirmation?.affectedAgentIds);
+  });
+});

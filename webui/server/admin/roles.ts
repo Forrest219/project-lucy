@@ -189,7 +189,20 @@ function usersReferencingRole(config: YamlAccessConfig, roleId: string) {
   });
 }
 
+/**
+ * REQ-0172 Day-0 / Batch-0 — Role detail only displays capability *count* +
+ * digest (see RoleDetail). Serializing the full Tools×Sources cartesian into
+ * the HTTP reply (and thus the control-plane response buffer) for a wide Role
+ * (≈2,800 sources × N tools) was enough — on top of compile peak — to trip the
+ * supervised RSS replacement before the operator even reached preview. Above
+ * this threshold keep sources / digest / count and omit the tuple array;
+ * grant editing continues to use `role.allow`, not the capability dump.
+ */
+const WIDE_ROLE_CAPABILITY_OMIT_THRESHOLD = 512;
+
 function effectivePermissionsToPreview(permissions: EffectivePermissions) {
+  const capabilityCount = permissions.capabilities.length;
+  const includeCapabilities = capabilityCount <= WIDE_ROLE_CAPABILITY_OMIT_THRESHOLD;
   return {
     roleIds: permissions.roleIds,
     snapshotHash: permissions.snapshotHash,
@@ -199,15 +212,20 @@ function effectivePermissionsToPreview(permissions: EffectivePermissions) {
     sources: permissions.sources,
     legacyAllow: permissions.legacyAllow,
     capabilityDigest: permissions.capabilityDigest,
-    capabilities: permissions.capabilities.map((capability) => ({
-      tool: capability.tool,
-      connectionId: capability.connectionId,
-      schema: capability.schema,
-      sourceName: capability.sourceName,
-      physicalTable: capability.physicalTable,
-      sourceKey: `${capability.connectionId}|${capability.schema}|${capability.sourceName}|${capability.physicalTable}`,
-      rowGrant: capability.rowGrant
-    }))
+    capabilityCount,
+    ...(includeCapabilities
+      ? {
+          capabilities: permissions.capabilities.map((capability) => ({
+            tool: capability.tool,
+            connectionId: capability.connectionId,
+            schema: capability.schema,
+            sourceName: capability.sourceName,
+            physicalTable: capability.physicalTable,
+            sourceKey: `${capability.connectionId}|${capability.schema}|${capability.sourceName}|${capability.physicalTable}`,
+            rowGrant: capability.rowGrant
+          }))
+        }
+      : {})
   };
 }
 

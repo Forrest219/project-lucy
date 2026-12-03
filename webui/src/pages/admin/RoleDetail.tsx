@@ -583,7 +583,13 @@ function RoleBoundarySummary({
         <details>
           <summary className="notranslate cursor-pointer text-xs font-medium" translate="no">Data Capability Preview</summary>
           <div className="mt-2 text-xs text-fg-muted">
-            <p>服务器当前解析：{detail.effectivePermissions.capabilities?.length ?? 0} 个能力元组</p>
+            <p>
+              服务器当前解析：
+              {detail.effectivePermissions.capabilityCount
+                ?? detail.effectivePermissions.capabilities?.length
+                ?? 0}{" "}
+              个能力元组
+            </p>
             {detail.effectivePermissions.capabilityDigest ? <code className="notranslate mt-1 block break-all" translate="no">{detail.effectivePermissions.capabilityDigest}</code> : null}
           </div>
         </details>

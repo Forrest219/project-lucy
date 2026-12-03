@@ -42,7 +42,6 @@ import {
   resolvePreviewAgentFinalRows,
   unconstrainedRoleSetKey,
   type AdminPermissionContext,
-  type EffectiveCapability,
   type RoleCompileMemo,
   type SourceMapEntry
 } from "./acl.js";
@@ -59,7 +58,12 @@ import {
 } from "./row-policy-catalog.js";
 import type { ResolvedCatalogAdapterCapabilities } from "./row-policy-capability.js";
 import { mergeRowGrants, type RowGrant } from "./row-policy.js";
-import { constraintsSourceKey, enforceFinalRowsLimits, lookupFinalRows } from "./agent-constraints.js";
+import {
+  constraintsSourceKey,
+  enforceFinalRowsLimits,
+  lookupFinalRows,
+  type CapabilitySourceRef
+} from "./agent-constraints.js";
 import {
   digestCompileInputs,
   digestImpact,
@@ -310,8 +314,12 @@ export interface RowPolicyPreviewOutcome {
  * the compilation happens exactly once per session and is shared by both.
  */
 export interface CompiledRole {
-  /** The compiled capabilities. Absent when the Role failed to compile. */
-  capabilities?: EffectiveCapability[];
+  /**
+   * REQ-0172 Day-0 / Batch-0 — source-keyed grants (NOT Tools×Sources). Absent
+   * when the Role failed to compile. Preview attribution and limit checks only
+   * need per-source rowGrant.
+   */
+  sourceRefs?: CapabilitySourceRef[];
   /** The compile failure. Present → the Role grants nothing provable. */
   error?: string;
 }
@@ -526,8 +534,8 @@ export function computeCompleteImpact(
   const grantingRoleIds = new Set<string>();
   for (const [roleId, compiled] of compiledRoles) {
     if (compiled.error) continue;
-    if (!compiled.capabilities) continue;
-    for (const key of indexCapabilityGrants(compiled.capabilities).keys()) {
+    if (!compiled.sourceRefs) continue;
+    for (const key of indexSourceGrantRefs(compiled.sourceRefs).keys()) {
       if (affectedIdentities.has(key)) {
         grantingRoleIds.add(roleId);
         break;
@@ -627,6 +635,15 @@ export interface RowPolicyPreviewWindow {
    */
   readonly internFinalRowsKey: (key: string) => string;
   /**
+   * REQ-0172 Day-0 / Batch-0 — drop the window's outer field-catalog Promise
+   * Map after Agent binding／traversal no longer needs display probes.
+   *
+   * Does NOT clear `catalogPhase.entries／files`: those memos are the sealed
+   * compile-input snapshot for personal-constraint binding and any caller-owned
+   * post-verify consumers (Codex B-04). Phase lifetime ends with the window.
+   */
+  releaseFieldCatalogs(): void;
+  /**
    * REQ-0172 Day-0 follow-up — the phase's OWN Schema Manifest read/parse
    * memo. One physical read/parse per resolved manifest file per phase backs
    * this window's `fieldCatalogFor`, the candidate role compilation and every
@@ -682,6 +699,9 @@ export function createRowPolicyPreviewWindow(sourceContext?: PreviewSourceContex
         catalogBySource.set(key, pending);
       }
       return pending;
+    },
+    releaseFieldCatalogs() {
+      catalogBySource.clear();
     }
   };
   return window;
@@ -914,27 +934,28 @@ function capabilityIdentityKey(connectionId: string, schema: string, name: strin
 
 /**
  * An exact per-Role grant index: canonical (connection, schema, name) → the
- * FIRST capability claiming it.
+ * FIRST source ref's rowGrant claiming it.
  *
- * Each capability registers under its SOURCE name AND its PHYSICAL-table
- * alias — the same two names the historical alias predicate consulted, at the
- * same first-hit outcome: registrations happen in capability order and only
- * the first insertion of a key survives, so the lookup returns exactly what
- * the previous `capabilities.find(...)` returned (with schema now honored).
+ * Each source registers under its SOURCE name AND its PHYSICAL-table alias —
+ * the same two names the historical alias predicate consulted, at the same
+ * first-hit outcome: registrations happen in source order and only the first
+ * insertion of a key survives (with schema honored).
  *
  * One index per Role per phase replaces the O(tables × capabilities) nested
  * `find` / `some` scans; the impact surface and the final preview build and
  * consult it identically, so they agree on what a Role grants BY CONSTRUCTION.
+ *
+ * REQ-0172 Day-0 / Batch-0 — indexed from sourceRefs (no Tools×Sources).
  */
-type CapabilityGrantIndex = ReadonlyMap<string, EffectiveCapability>;
+type CapabilityGrantIndex = ReadonlyMap<string, RowGrant>;
 
-function indexCapabilityGrants(capabilities: EffectiveCapability[] | undefined): CapabilityGrantIndex {
-  const index = new Map<string, EffectiveCapability>();
-  for (const capability of capabilities ?? []) {
-    const bySourceName = capabilityIdentityKey(capability.connectionId, capability.schema, capability.sourceName);
-    if (!index.has(bySourceName)) index.set(bySourceName, capability);
-    const byPhysicalName = capabilityIdentityKey(capability.connectionId, capability.schema, capability.physicalTable);
-    if (!index.has(byPhysicalName)) index.set(byPhysicalName, capability);
+function indexSourceGrantRefs(sourceRefs: CapabilitySourceRef[] | undefined): CapabilityGrantIndex {
+  const index = new Map<string, RowGrant>();
+  for (const ref of sourceRefs ?? []) {
+    const bySourceName = capabilityIdentityKey(ref.connectionId, ref.schema ?? "", ref.sourceName);
+    if (!index.has(bySourceName)) index.set(bySourceName, ref.rowGrant);
+    const byPhysicalName = capabilityIdentityKey(ref.connectionId, ref.schema ?? "", ref.physicalTable);
+    if (!index.has(byPhysicalName)) index.set(byPhysicalName, ref.rowGrant);
   }
   return index;
 }
@@ -987,18 +1008,15 @@ export async function compileCandidateRoles(
   }
   for (const id of roleIds) {
     throwIfPreviewAborted(aborted);
-    const { compiled, capabilities } = await compileRoleForPreview(id, context, roleCompileMemo, candidate, catalogPhase);
+    const { compiled, sourceRefs } = await compileRoleForPreview(id, context, roleCompileMemo, candidate, catalogPhase);
     if (!compiled.ok) {
       compiledRoles.set(id, { error: compiled.reason });
       continue;
     }
     let limitExceeded = false;
-    const seenSources = new Set<string>();
-    for (const capability of capabilities ?? []) {
-      const sourceKey = constraintsSourceKey(capability.connectionId, capability.sourceName);
-      if (seenSources.has(sourceKey)) continue;
-      seenSources.add(sourceKey);
-      if (enforceFinalRowsLimits(capability, [])) {
+    for (const ref of sourceRefs ?? []) {
+      // sourceRefs are already unique per source — no tool-dimension collapse needed.
+      if (enforceFinalRowsLimits(ref, [])) {
         limitExceeded = true;
         break;
       }
@@ -1007,7 +1025,7 @@ export async function compileCandidateRoles(
       compiledRoles.set(id, { error: "final_rows_limit_exceeded" });
       continue;
     }
-    compiledRoles.set(id, { capabilities });
+    compiledRoles.set(id, { sourceRefs });
   }
   return compiledRoles;
 }
@@ -1104,6 +1122,13 @@ async function traverseSessionTables(
   options?: {
     /** REQ-0172 Day-0 — cooperative abort probe (read-only phases only). */
     aborted?: () => boolean;
+    /**
+     * REQ-0172 Day-0 / Batch-0 — confirmation-only / compact sinks never read
+     * the per-table catalog summary. Skipping the window field-catalog probe
+     * avoids re-materializing ≈2,800 Manifest results during traversal after
+     * `releaseFieldCatalogs()` freed the digest-phase cache.
+     */
+    skipCatalog?: boolean;
   }
 ): Promise<void> {
   const { candidate, context, impact, window } = session;
@@ -1119,14 +1144,14 @@ async function traverseSessionTables(
   // re-scanning it per table; matching still mirrors the sourceMapEntryMatchesTable predicate.
   const sourceMapIndex = indexSourceMapEntries(context.sourceMap);
   // One exact grant index per compiled Role, built ONCE per phase: canonical
-  // (connection, schema, name) → capability. Every table below is attributed
+  // (connection, schema, name) → rowGrant. Every table below is attributed
   // through the SAME indexed rule the impact surface used, instead of
-  // re-scanning each Role's capability list per table.
+  // re-scanning each Role's source list per table.
   const grantIndexByRole = new Map<string, CapabilityGrantIndex>();
   for (const id of roleIds) {
     const compiled = compiledRoles.get(id);
-    if (compiled?.capabilities) {
-      grantIndexByRole.set(id, indexCapabilityGrants(compiled.capabilities));
+    if (compiled?.sourceRefs) {
+      grantIndexByRole.set(id, indexSourceGrantRefs(compiled.sourceRefs));
     }
   }
   // The Agent roster is parsed ONCE (config order kept — that is the
@@ -1267,31 +1292,43 @@ async function traverseSessionTables(
     // the runtime agree on 「清单不可用」 (D-03 policy: the requested path only).
     // REQ-0172 W2a — capability / field catalog come from the session window:
     // the exact reads (and provenance) the compile-inputs digest was built on.
-    const capability = await window.capabilityFor(runtimeTableKey.connectionId);
-    const catalogResult = await window.fieldCatalogFor({
-      connectionId: runtimeTableKey.connectionId,
-      schema: runtimeSchema,
-      sourceName: runtimeTableKey.sourceName
-    });
-    const catalog: RowPolicyPreviewCatalogSummary = {
-      status: catalogResult.status,
-      catalogLoaded: catalogResult.catalogLoaded,
-      stage: catalogResult.status === "manifest_unavailable" ? catalogResult.stage : undefined,
-      reason:
-        catalogResult.status === "loaded"
-          ? undefined
-          : catalogResult.status === "manifest_unavailable"
-            ? `row_policy_catalog_unavailable:${catalogResult.stage}:${catalogResult.reason}`
-            : `row_policy_catalog_capability_unknown:${catalogResult.reason}`,
-      manifestPathDigest:
-        catalogResult.status === "loaded" ? catalogResult.manifestPathDigest : undefined,
-      manifestContentDigest:
-        catalogResult.status === "loaded" ? catalogResult.manifestContentDigest : undefined,
-      overlayContentDigest:
-        catalogResult.status === "loaded" ? catalogResult.overlayContentDigest : undefined,
-      catalogCapability: capability.status,
-      catalogCapabilityReason: capability.reason
-    };
+    // REQ-0172 Day-0 / Batch-0 — compact / confirmation-only sinks skip this
+    // probe: they never retain the summary, and the digest-phase cache was
+    // already released.
+    let catalog: RowPolicyPreviewCatalogSummary;
+    if (options?.skipCatalog) {
+      catalog = {
+        status: "loaded",
+        catalogLoaded: true,
+        catalogCapability: "supported"
+      };
+    } else {
+      const capability = await window.capabilityFor(runtimeTableKey.connectionId);
+      const catalogResult = await window.fieldCatalogFor({
+        connectionId: runtimeTableKey.connectionId,
+        schema: runtimeSchema,
+        sourceName: runtimeTableKey.sourceName
+      });
+      catalog = {
+        status: catalogResult.status,
+        catalogLoaded: catalogResult.catalogLoaded,
+        stage: catalogResult.status === "manifest_unavailable" ? catalogResult.stage : undefined,
+        reason:
+          catalogResult.status === "loaded"
+            ? undefined
+            : catalogResult.status === "manifest_unavailable"
+              ? `row_policy_catalog_unavailable:${catalogResult.stage}:${catalogResult.reason}`
+              : `row_policy_catalog_capability_unknown:${catalogResult.reason}`,
+        manifestPathDigest:
+          catalogResult.status === "loaded" ? catalogResult.manifestPathDigest : undefined,
+        manifestContentDigest:
+          catalogResult.status === "loaded" ? catalogResult.manifestContentDigest : undefined,
+        overlayContentDigest:
+          catalogResult.status === "loaded" ? catalogResult.overlayContentDigest : undefined,
+        catalogCapability: capability.status,
+        catalogCapabilityReason: capability.reason
+      };
+    }
 
     // Which Roles grant this table?
     const roleGrants: PreviewRoleGrant[] = [];
@@ -1318,8 +1355,7 @@ async function traverseSessionTables(
       }
       const grant = grantIndexByRole
         .get(id)
-        ?.get(capabilityIdentityKey(runtimeTableKey.connectionId, runtimeTableKey.schema, runtimeTableKey.sourceName))
-        ?.rowGrant;
+        ?.get(capabilityIdentityKey(runtimeTableKey.connectionId, runtimeTableKey.schema, runtimeTableKey.sourceName));
       if (!grant) continue;
       roleGrants.push({ roleId: id, grant });
       grantingRoleIds.add(id);
@@ -1432,6 +1468,7 @@ export async function previewSessionTables(
   }
 ): Promise<RowPolicyPreviewTableOutcome[]> {
   const outcomes: RowPolicyPreviewTableOutcome[] = [];
+  // Display retention always needs truthful per-table catalog summaries.
   await traverseSessionTables(session, (outcome) => {
     outcomes.push(outcome);
   }, options);
@@ -1494,6 +1531,7 @@ export async function observeSessionTables(
   const agentIds: string[] = [];
   let acceptsConfirmation = true;
   let firstRejection: RowPolicyPreviewRejection | undefined;
+  // Compact sink never retains catalog summaries — skip the per-table probe.
   await traverseSessionTables(session, (outcome) => {
     tableKeys.push(outcome.tableKey);
     for (const entry of outcome.preview?.finalRowsByAgent ?? []) {
@@ -1509,7 +1547,7 @@ export async function observeSessionTables(
       tableKey: outcome.tableKey,
       error: outcome.error!
     };
-  }, options);
+  }, { aborted: options.aborted, skipCatalog: true });
   return { tableKeys, agentIds, acceptsConfirmation, firstRejection };
 }
 
@@ -1545,16 +1583,22 @@ export async function previewRowPolicyDraft(
 
   // Confirmation-only mode runs the SAME complete traversal through the
   // compact sink: the per-table / per-Agent validation, denial, personal
-  // constraints, catalog provenance reads and early failures are identical
-  // and in the same order; only the display retention is dropped.
+  // constraints and early failures are identical and in the same order; only
+  // the display retention (and per-table catalog summary probes) are dropped.
   let tables: RowPolicyPreviewTableOutcome[] = [];
   let ok: boolean;
   let failure: RowPolicyPreviewOutcome["failure"];
   if (request.confirmationOnly === true) {
+    // Compact sink skips per-table catalog probes (`skipCatalog`). Release the
+    // outer display wrapper only AFTER Agent binding／traversal so personal
+    // constraints still see the sealed phase snapshot (Codex B-04).
     const observation = await observeSessionTables(session, {
       removeRole: request.removeRole === true,
       ...(request.clientGone ? { aborted: request.clientGone } : {})
     });
+    if (!request.window) {
+      session.window.releaseFieldCatalogs();
+    }
     ok = observation.acceptsConfirmation;
     if (observation.firstRejection) {
       failure = {
@@ -1770,6 +1814,11 @@ export async function verifyRowPolicyPreviewConfirmation(params: {
   const observation = retention === "compact"
     ? await observeSessionTables(session, { removeRole: removeRole === true })
     : undefined;
+  // Outer display-wrapper only; never clear caller-owned phase before governance
+  //／compile-input consumers finish (Codex B-04).
+  if (retention === "compact" && !params.window) {
+    session.window.releaseFieldCatalogs();
+  }
   const failed = outcomes
     ? outcomes.find((outcome) => !previewOutcomeAcceptsConfirmation(outcome, removeRole === true))
     : !observation!.acceptsConfirmation

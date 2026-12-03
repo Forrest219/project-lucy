@@ -1303,6 +1303,12 @@ export type EffectivePermissionsPreview = {
   legacyAllow: boolean;
   /** Spec 98 §5 — capability digest for audit correlation. */
   capabilityDigest?: string;
+  /**
+   * REQ-0172 Day-0 / Batch-0 — total Tools×Sources tuple count. Present even
+   * when the server omits the `capabilities` array for wide Roles (to keep the
+   * control-plane reply inside the RSS budget).
+   */
+  capabilityCount?: number;
   /** Spec 14/15 — Data Capability Preview (tool × canonical source key). */
   capabilities?: EffectiveCapabilityPreview[];
 };

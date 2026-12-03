@@ -4,6 +4,8 @@ This directory stores repository-level implementation plans that are not scoped 
 
 | Plan | Purpose |
 |---|---|
+| [S2／S3／S4 依赖闭合 Taskboard](lucy-20261203-s2-s3-s4-dependency-taskboard.md) | v1.1，Codex CLI 审阅后定稿（2026-12-03）。按 Lane／门禁／Batch 编排；不新增开发授权，不改变 UAT 现值。 |
+| [S2／S3／S4 依赖闭合 · 作战进度板](lucy-20261203-s2-s3-s4-dependency-progress.md) | **连续作战活进度**（门禁＋TB 状态）。合同仍以 Taskboard 为准；开发台／UAT 仍以 Spec／INDEX 为准。 |
 | [Lucy 0.40 架构优化总实施计划](lucy-20261203-v040-architecture-integration-plan.md) | v1.1，委托人已确认开工。KSXC CLI 实施，Codex 审查并监督 UAT。全部实现后以共享镜像进行 Docker 全真模拟，配对比较 4C/4Gi 与 4C/8Gi。 |
 | [访问治理 Agent／Role 治理分组目录 Plan](lucy-20261203-governance-group-directory-plan.md) | 原 lucy-v0.40 误标 REQ-0171（与控制面解耦冲突，待改号），S1｜v0.1-draft 草案。方案 A 仅导航；暂不开发。测试台 not_registered。≠ 终稿确权；≠ 可上线。[Spec](../specs/lucy-20261203-governance-group-directory-spec.md) · [正文](../backlog/entries/REQ-0171-governance-group-directory.md) |
 | [企业三档角色模型（Admin／Ops／Explorer）Plan](lucy-20261203-enterprise-admin-ops-consumer-roles-plan.md) | REQ-0170，S2｜终稿已确权（v1.8，2026-12-03，委托人确认过渡期单钥；双钥远期；承接 v1.6 宽包 Admin 发权）。待开发授权。UAT：NOT RUN。 [Spec](../specs/lucy-20261203-enterprise-admin-ops-consumer-roles-spec.md) · [UAT](../qa/uat/suites/enterprise-admin-ops-consumer-roles/suite.md) |

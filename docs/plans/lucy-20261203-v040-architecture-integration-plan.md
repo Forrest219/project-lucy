@@ -25,7 +25,7 @@
 | **现有行为与回归基线** | 0143 的授权写防护、0148 的语义发布运行态确认、0156 的增量扫描与写前旁路作为回归项。0158 列表进入、0162 大批量写及 0159 排行按各自合同验既有行为。0159 已知排行冷缓存失败须单独保留和归因，本批 173 的完整明细取证单列。回归发现新差集按对应需求归属处理。[0143](../specs/lucy-20261201-authorization-write-liveness-spec.md) · [0148](../specs/lucy-20261201-semantic-publish-execution-reload-spec.md) · [0156](../specs/lucy-20261202-publish-content-scan-hotpath-spec.md) · [0158](../specs/lucy-20261202-enabled-tables-enter-perf-spec.md) · [0162](../specs/lucy-20261202-bulk-table-onboard-write-resilience-spec.md) · [0159](../specs/lucy-20261202-admin-usage-enter-perf-spec.md) |
 | **规模与 MCP 性能基线** | 使用 0138 的 `target-3m` 和资源双档。既有 MCP 容量、会话和元数据隔离按 P1-82 复验。P1-78 提供正确性与测程判据。优先核对 0161 AC11 的两项匹配正式基线 `SIMPLE_WARM`、`DENIAL_NO_QUERY_WARM`，缺证据的分项单独登记并按 P1-78 规则补测。[0138](../specs/lucy-20261130-target-3m-scale-perf-test-infra-spec.md) · [P1-82](../specs/lucy-20261124-mcp-data-plane-isolation-ha-spec.md) · [P1-78](../specs/lucy-20261123-mcp-inquiry-performance-baseline-spec.md) |
 
-独立排期项为 REQ-0134 的域锁与 KTX 平滑切换、REQ-0174 的整实例恢复、REQ-0118 的资产身份迁移，以及 REQ-0139 的多副本扩容。当前批次落实 172 B-2 所需的发布围栏接口与 171 的 ACL 迁移回退。KTX 通过现有 CLI／MCP 接口接入。客户交付和导航调整按各自规则单独确认。
+独立排期项为 REQ-0134 的域锁与 KTX 平滑切换、REQ-0174 的整实例恢复、REQ-0118 的资产身份迁移，以及 REQ-0139 的多副本扩容。**编号澄清（2026-12-03／TB-N2）：** `REQ-0174` 仍保留给「整实例恢复」指代／待入池，活跃池与归档池当前均无 0174 行，不得据此主张池级双重分配；WIP「完整配置助手」草稿改用 `REQ-0182`（见 `docs/backlog/entries/REQ-0182-ops-full-config-assistant-mcp.md`），本轮不伪造池行、不把作者包／配置助手挂入活跃池主表。当前批次落实 172 B-2 所需的发布围栏接口与 171 的 ACL 迁移回退。KTX 通过现有 CLI／MCP 接口接入。客户交付和导航调整按各自规则单独确认。
 
 ## 开工前置
 
