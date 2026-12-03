@@ -6,7 +6,7 @@ import {
   AWL_GUARD_SUMMARY_KEY, awaitAffectedOldStreamsDrained, beginAuthorizationAdmission, beginGuardedRequest,
   currentAuthorizationSequence, fenceCommittedGuard, parseNarrowingGuardFromSummary
 } from "../proxy/authorization-barrier.js";
-import { GUARD_SCHEMA_VERSION, type NarrowingGuard } from "../runtime/authorization-write-liveness.js";
+import { type AuthorizationRef, GUARD_SCHEMA_VERSION, type NarrowingGuard } from "../runtime/authorization-write-liveness.js";
 
 const guard: NarrowingGuard = {
   schemaVersion: GUARD_SCHEMA_VERSION, operationId: "detach-fixture", writerGeneration: 1,
@@ -172,7 +172,7 @@ describe("REQ-0171 downstream authorization cutoff", () => {
     };
     const wildcard = { subjectId: "ops-writer", tool: "lucy_ops_source_import", sourceKey: "*", rowGrantRef: "all" } as const;
     const admissions: string[] = [];
-    const marked = (guardUnderTest: NarrowingGuard, refs = [wildcard]) => {
+    const marked = (guardUnderTest: NarrowingGuard, refs: AuthorizationRef[] = [wildcard]) => {
       const response = downstream();
       try {
         const handle = requestFor("ops-writer", response);
