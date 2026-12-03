@@ -1446,7 +1446,23 @@ function expandTemplateSelectorsForCompile(
   return { ok: true, selectors: changed ? next : selectors };
 }
 
-type RoleCompileMemo = ReturnType<typeof createRoleCompileMemo<CompiledRoleResult>>;
+export type RoleCompileMemo = ReturnType<typeof createRoleCompileMemo<CompiledRoleResult>>;
+
+/**
+ * REQ-0172 W2a — a strictly REQUEST-SCOPED role-compile memo for preview phases.
+ *
+ * One preview phase (a standalone preview, or one strict recompute inside the
+ * publish window) creates exactly one memo and drops it when the phase ends:
+ * nothing is seeded from the committed policy index and nothing outlives the
+ * request — no cross-request TTL and no authority fast path. Within the phase,
+ * a role whose compile-input digest matches is compiled at most once and the
+ * artifact is reused across tables and across Agents with the same effective
+ * role combination; personal constraints, legacy handling and denial stay
+ * per-Agent in `resolveEffectivePermissions`.
+ */
+export function createPreviewRoleCompileMemo(): RoleCompileMemo {
+  return createRoleCompileMemo<CompiledRoleResult>();
+}
 
 /**
  * REQ-0171 T02（Spec §2）— 已提交的按角色不可变索引（`RolePolicyIndex` 第一片）。
@@ -3198,6 +3214,15 @@ export async function previewSubjectPermissionsForCandidate(
     freshSourceMap?: boolean;
     sourceMap?: SourceMapState;
     enabledTables?: Map<string, Set<string>>;
+    /** Caller-provided digest of `enabledTables`; recomputed when omitted. */
+    enabledTablesDigest?: string;
+    /**
+     * REQ-0172 W2a — optional request-scoped role-compile memo. When supplied,
+     * role compilations with an identical input digest within the same preview
+     * phase are performed once and reused. The caller owns the memo lifecycle;
+     * omitting it keeps the historical per-call independent compilation.
+     */
+    roleCompileMemo?: RoleCompileMemo;
   } = {}
 ): Promise<RoleResolutionResult> {
   const policy = aclPolicy(candidate);
@@ -3221,7 +3246,9 @@ export async function previewSubjectPermissionsForCandidate(
     {
       freshSourceMap: options.freshSourceMap ?? true,
       sourceMap: options.sourceMap,
-      enabledTables: options.enabledTables
+      enabledTables: options.enabledTables,
+      enabledTablesDigest: options.enabledTablesDigest,
+      roleCompileMemo: options.roleCompileMemo
     }
   );
 }

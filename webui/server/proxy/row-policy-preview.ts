@@ -26,10 +26,12 @@ import { computeCandidateDigest } from "../config-digest.js";
 import {
   buildAdminPermissionContext,
   computePolicyVersion,
+  createPreviewRoleCompileMemo,
   previewSubjectPermissionsForCandidate,
-  sourceMapEntryMatchesTable,
   type AdminPermissionContext,
   type EffectiveCapability,
+  type RoleCompileMemo,
+  type RoleResolutionResult,
   type SourceMapEntry
 } from "./acl.js";
 import { getAccessConfig, type AccessConfig } from "./identity.js";
@@ -37,8 +39,11 @@ import {
   loadSourceFieldCatalogWithProvenance,
   resolveServerCatalogCapability,
   type RowPolicyCatalogStage,
-  type RowPolicyCatalogStatus
+  type RowPolicyCatalogStatus,
+  type RowPolicyCatalogResult,
+  type RowPolicyTableIdentity
 } from "./row-policy-catalog.js";
+import type { ResolvedCatalogAdapterCapabilities } from "./row-policy-capability.js";
 import { mergeRowGrants, type RowGrant } from "./row-policy.js";
 import { constraintsSourceKey, lookupFinalRows } from "./agent-constraints.js";
 import {
@@ -306,25 +311,24 @@ function tablesGrantedByRole(
  *
  * The runtime reads the Manifest under the schema the source map carries, so the
  * impact set must use the same schema — otherwise the preview and the save would
- * look at two different Manifest files.
+ * look at two different Manifest files. The lookup consults a bucket index whose
+ * matching mirrors the sourceMapEntryMatchesTable predicate exactly.
  */
 function resolveRuntimeTableKey(
-  context: AdminPermissionContext,
+  sourceMapIndex: SourceMapTableIndex,
   identity: RowPolicyConfirmationTable
 ): RowPolicyConfirmationTable | undefined {
-  const requested = {
+  const entry = lookupSourceMapEntry(sourceMapIndex, {
     connection: identity.connectionId,
     schema: identity.schema,
     name: identity.sourceName
-  };
-  for (const entry of context.sourceMap.forward.values()) {
-    if (sourceMapEntryMatchesTable(entry, requested)) {
-      return {
-        connectionId: entry.connectionId,
-        schema: entry.schema,
-        sourceName: entry.sourceName
-      };
-    }
+  });
+  if (entry) {
+    return {
+      connectionId: entry.connectionId,
+      schema: entry.schema,
+      sourceName: entry.sourceName
+    };
   }
   if (!identity.connectionId || !identity.schema || !identity.sourceName) return undefined;
   return identity;
@@ -357,11 +361,29 @@ export function computeCompleteImpact(
   const tables: RowPolicyConfirmationTable[] = [];
   const agentIds: string[] = [];
 
+  // REQ-0172 W2a — request-scoped sharing of the declarative expansions:
+  // - one source-map exact-name index for the whole pass;
+  // - the transient identity list is pushed ONCE per participating
+  //   (config, Role) pair (stable first-occurrence order), so 500 Agents sharing
+  //   one Role contribute one expansion of that Role instead of 500 identical
+  //   copies — the downstream canonical normalize + sort makes the union result
+  //   identical to the historical per-Agent recomputation;
+  // - one runtime-key resolution per declared identity triple.
+  const sourceMapIndex = indexSourceMapEntries(context.sourceMap);
+  const expandedPairs = new Set<string>();
+  // Unambiguous tuple key: JSON encoding of the (config ordinal, Role id) pair.
+  const pushGranted = (configOrdinal: number, roleId: string): void => {
+    const key = JSON.stringify([configOrdinal, roleId]);
+    if (expandedPairs.has(key)) return;
+    expandedPairs.add(key);
+    const config = configOrdinal === 0 ? before : after;
+    tables.push(...tablesGrantedByRole(config.roles?.[roleId] as RoleLike | undefined, context));
+  };
+
   // 1) the tables the changed Roles grant (before and after)
   for (const roleId of roleIds) {
-    for (const config of [before, after]) {
-      tables.push(...tablesGrantedByRole(config.roles?.[roleId] as RoleLike | undefined, context));
-    }
+    pushGranted(0, roleId);
+    pushGranted(1, roleId);
   }
 
   // 2) every table the Agents holding a changed Role can reach (before and after)
@@ -374,16 +396,24 @@ export function computeCompleteImpact(
   }
   for (const roles of users.values()) {
     if (!roles.some((id) => roleIds.has(id))) continue;
-    for (const config of [before, after]) {
-      for (const roleId of roles) {
-        tables.push(...tablesGrantedByRole(config.roles?.[roleId] as RoleLike | undefined, context));
-      }
+    for (const roleId of roles) {
+      pushGranted(0, roleId);
+      pushGranted(1, roleId);
     }
   }
 
+  const resolvedCache = new Map<string, RowPolicyConfirmationTable | undefined>();
   const resolved: RowPolicyConfirmationTable[] = [];
   for (const identity of tables) {
-    const runtime = resolveRuntimeTableKey(context, identity);
+    // The memo key is the RAW identity triple as an unambiguous JSON tuple, so
+    // case-variant identities keep their own (identical-input ⇒ identical-output)
+    // resolution results.
+    const cacheKey = JSON.stringify([identity.connectionId, identity.schema, identity.sourceName]);
+    let runtime = resolvedCache.get(cacheKey);
+    if (runtime === undefined && !resolvedCache.has(cacheKey)) {
+      runtime = resolveRuntimeTableKey(sourceMapIndex, identity);
+      resolvedCache.set(cacheKey, runtime);
+    }
     if (runtime) resolved.push(runtime);
   }
   const normalizedTables = normalizeAffectedTables(resolved);
@@ -392,11 +422,21 @@ export function computeCompleteImpact(
   //    grants — the same grants the final preview reports. The compiled grants
   //    are mandatory: without them the Agent set cannot be proven, and an empty
   //    set would silently understate the impact.
+  //
+  // REQ-0172 W2a review — grant attribution goes through the affected identity
+  // SET: one exact (connection, schema, name) index per Role, probed against
+  // the canonical identity of every affected table — O(grants + tables),
+  // never O(tables × capabilities), and the SAME indexed attribution the final
+  // preview applies in `previewSessionTables`.
+  const affectedIdentities = new Set(
+    normalizedTables.map((table) => capabilityIdentityKey(table.connectionId, table.schema, table.sourceName))
+  );
   const grantingRoleIds = new Set<string>();
   for (const [roleId, compiled] of compiledRoles) {
     if (compiled.error) continue;
-    for (const capability of compiled.capabilities ?? []) {
-      if (normalizedTables.some((table) => capabilityGrantsTable(capability, table))) {
+    if (!compiled.capabilities) continue;
+    for (const key of indexCapabilityGrants(compiled.capabilities).keys()) {
+      if (affectedIdentities.has(key)) {
         grantingRoleIds.add(roleId);
         break;
       }
@@ -414,6 +454,125 @@ export function computeCompleteImpact(
 }
 
 // ─── the preview session ─────────────────────────────────────────────────────────
+
+/**
+ * Canonical key of one field-catalog read: an unambiguous JSON tuple of the
+ * normalized (connection, source, schema) triple — the same normalization and
+ * field order the runtime catalog cache applies (`catalogCacheKey`).
+ */
+function previewCatalogSourceKey(identity: RowPolicyTableIdentity): string {
+  return JSON.stringify([
+    normalizeRef(identity.connectionId),
+    normalizeRef(identity.sourceName),
+    normalizeRef(identity.schema)
+  ]);
+}
+
+/**
+ * REQ-0172 W2a — the request/phase-scoped preview window.
+ *
+ * One preview phase (a standalone preview, or one strict recompute inside the
+ * publish window) holds ONE window:
+ * - each connection's server-resolved catalog capability is read at most once;
+ * - each canonical source's field catalog is read at most once, and the SAME
+ *   read (with its provenance digests) backs both the compile-inputs digest of
+ *   the session builder and the per-table catalog summary of the final preview;
+ * - role compilation goes through a request-scoped memo: a role with an
+ *   identical compile-input digest is compiled once per phase and shared by
+ *   every table and every Agent holding it, while personal constraints, legacy
+ *   handling and denial remain per-Agent.
+ *
+ * The window is dropped with the session: nothing crosses requests, nothing is
+ * seeded from committed state, and no authority fast path is taken. Strict
+ * recompute therefore re-reads the same round of CURRENT evidence within its
+ * own window.
+ */
+export interface RowPolicyPreviewWindow {
+  /** The request-scoped role-compile memo shared by the candidate compile and every Agent resolution of this phase. */
+  readonly roleCompileMemo: RoleCompileMemo;
+  /**
+   * Truthful per-phase read counts: each counter increments exactly when the
+   * window invokes the underlying loader (a memo miss). Hits perform none.
+   */
+  readonly counts: { capabilityReads: number; fieldCatalogReads: number };
+  /** The server-resolved catalog capability for a connection, read once per window. */
+  capabilityFor(connectionId: string): Promise<ResolvedCatalogAdapterCapabilities>;
+  /** The field catalog (with provenance) for a canonical source, read once per window. */
+  fieldCatalogFor(identity: RowPolicyTableIdentity): Promise<RowPolicyCatalogResult>;
+}
+
+/** Create one fresh request-scoped preview window. */
+export function createRowPolicyPreviewWindow(): RowPolicyPreviewWindow {
+  const capabilityByConnection = new Map<string, Promise<ResolvedCatalogAdapterCapabilities>>();
+  const catalogBySource = new Map<string, Promise<RowPolicyCatalogResult>>();
+  const counts = { capabilityReads: 0, fieldCatalogReads: 0 };
+  const window: RowPolicyPreviewWindow = {
+    roleCompileMemo: createPreviewRoleCompileMemo(),
+    counts,
+    capabilityFor(connectionId) {
+      const key = normalizeRef(connectionId);
+      let pending = capabilityByConnection.get(key);
+      if (!pending) {
+        counts.capabilityReads += 1;
+        pending = resolveServerCatalogCapability(connectionId);
+        capabilityByConnection.set(key, pending);
+      }
+      return pending;
+    },
+    fieldCatalogFor(identity) {
+      const key = previewCatalogSourceKey(identity);
+      let pending = catalogBySource.get(key);
+      if (!pending) {
+        counts.fieldCatalogReads += 1;
+        // The window-resolved capability is handed to the loader explicitly, so
+        // probing is not repeated inside the catalog read either (the same
+        // server resolution, with matching provenance).
+        pending = window
+          .capabilityFor(identity.connectionId)
+          .then((capability) => loadSourceFieldCatalogWithProvenance(identity, capability));
+        catalogBySource.set(key, pending);
+      }
+      return pending;
+    }
+  };
+  return window;
+}
+
+/**
+ * An exact-name index over the source map: (connection, schema) bucket →
+ * exact name → entry.
+ *
+ * Matching mirrors the sourceMapEntryMatchesTable predicate exactly: the query
+ * side (connection / schema / name) is normalized, entry fields are compared as
+ * stored, and the FIRST entry in forward-iteration order wins — the inner map
+ * registers each sourceName AND each physicalTable on first insertion only, so
+ * the registration order is the forward order and the first hit survives.
+ */
+type SourceMapTableIndex = ReadonlyMap<string, ReadonlyMap<string, SourceMapEntry>>;
+
+function indexSourceMapEntries(sourceMap: AdminPermissionContext["sourceMap"]): SourceMapTableIndex {
+  const index = new Map<string, Map<string, SourceMapEntry>>();
+  for (const entry of sourceMap.forward.values()) {
+    const bucketKey = JSON.stringify([entry.connectionId, entry.schema]);
+    let bucket = index.get(bucketKey);
+    if (!bucket) {
+      bucket = new Map();
+      index.set(bucketKey, bucket);
+    }
+    if (!bucket.has(entry.sourceName)) bucket.set(entry.sourceName, entry);
+    if (!bucket.has(entry.physicalTable)) bucket.set(entry.physicalTable, entry);
+  }
+  return index;
+}
+
+function lookupSourceMapEntry(
+  index: SourceMapTableIndex,
+  table: { connection: string; schema: string; name: string }
+): SourceMapEntry | undefined {
+  const bucket = index.get(JSON.stringify([normalizeRef(table.connection), normalizeRef(table.schema)]));
+  if (!bucket) return undefined;
+  return bucket.get(normalizeRef(table.name));
+}
 
 /** One affected table's compile inputs (spec §14.2.1). */
 export interface RowPolicyCompileInputTable {
@@ -433,6 +592,11 @@ export interface RowPolicyPreviewSession {
   context: AdminPermissionContext;
   /** The candidate Roles compiled ONCE — shared by the impact surface and the preview. */
   compiledRoles: Map<string, CompiledRole>;
+  /**
+   * REQ-0172 W2a — the request/phase-scoped window: shared capability / field
+   * catalog reads and the role-compile memo. Session-bound; dropped with it.
+   */
+  window: RowPolicyPreviewWindow;
   impact: RowPolicyImpact;
   compileInputTables: RowPolicyCompileInputTable[];
   candidateDigest: string;
@@ -486,20 +650,23 @@ export async function buildRowPolicyPreviewSession(params: {
     context.enabledTablesDigest
   );
 
-  const compiledRoles = await compileCandidateRoles(candidate, context);
+  // REQ-0172 W2a — one request/phase-scoped window: the candidate compile, the
+  // compile-inputs reads below and every later per-table read of this session
+  // share the SAME capability / field catalog snapshot (matching provenance),
+  // and role compilations are memoized per compile-input digest.
+  const window = createRowPolicyPreviewWindow();
+
+  const compiledRoles = await compileCandidateRoles(candidate, context, window.roleCompileMemo);
   const impact = computeCompleteImpact(baseConfig, candidate, [roleId], context, compiledRoles);
 
   // The compile inputs are read FRESH: the Manifest / overlay CONTENT digests and
-  // the server-resolved catalog capability of every affected table.
-  const capabilityCache = new Map<string, Awaited<ReturnType<typeof resolveServerCatalogCapability>>>();
+  // the server-resolved catalog capability of every affected table — each
+  // canonical source / connection through the session window, at most once
+  // per phase.
   const compileInputTables: RowPolicyCompileInputTable[] = [];
   for (const table of impact.tables) {
-    let capability = capabilityCache.get(table.connectionId);
-    if (!capability) {
-      capability = await resolveServerCatalogCapability(table.connectionId);
-      capabilityCache.set(table.connectionId, capability);
-    }
-    const catalog = await loadSourceFieldCatalogWithProvenance({
+    const capability = await window.capabilityFor(table.connectionId);
+    const catalog = await window.fieldCatalogFor({
       connectionId: table.connectionId,
       schema: table.schema,
       sourceName: table.sourceName
@@ -531,6 +698,7 @@ export async function buildRowPolicyPreviewSession(params: {
     candidate,
     context,
     compiledRoles,
+    window,
     impact,
     compileInputTables,
     candidateDigest,
@@ -557,30 +725,44 @@ export function makeRowPolicyPreviewConfirmation(
   };
 }
 
-function capabilityGrantForTable(
-  capabilities: EffectiveCapability[] | undefined,
-  tableKey: RowPolicyPreviewTableKey
-): RowGrant | undefined {
-  const hit = (capabilities ?? []).find(
-    (capability) =>
-      capability.connectionId === tableKey.connectionId &&
-      (capability.sourceName === tableKey.sourceName || capability.physicalTable === tableKey.sourceName)
-  );
-  return hit?.rowGrant;
+/**
+ * Canonical identity key of one granted source: an unambiguous JSON tuple of
+ * the normalized (connection, schema, name) triple.
+ *
+ * REQ-0172 W2a review fix — schema is part of the identity. The historical
+ * connection+name predicates ignored it, so a same-named source from a
+ * DIFFERENT schema of the same connection would have been attributed to (and
+ * its row grant leaked into) the requested table.
+ */
+function capabilityIdentityKey(connectionId: string, schema: string, name: string): string {
+  return JSON.stringify([normalizeRef(connectionId), normalizeRef(schema ?? ""), normalizeRef(name)]);
 }
 
 /**
- * Does a compiled capability grant the given (normalized) runtime table?
+ * An exact per-Role grant index: canonical (connection, schema, name) → the
+ * FIRST capability claiming it.
  *
- * The comparison mirrors `capabilityGrantForTable` exactly — the impact surface
- * and the final preview must agree on what a Role grants.
+ * Each capability registers under its SOURCE name AND its PHYSICAL-table
+ * alias — the same two names the historical alias predicate consulted, at the
+ * same first-hit outcome: registrations happen in capability order and only
+ * the first insertion of a key survives, so the lookup returns exactly what
+ * the previous `capabilities.find(...)` returned (with schema now honored).
+ *
+ * One index per Role per phase replaces the O(tables × capabilities) nested
+ * `find` / `some` scans; the impact surface and the final preview build and
+ * consult it identically, so they agree on what a Role grants BY CONSTRUCTION.
  */
-function capabilityGrantsTable(
-  capability: EffectiveCapability,
-  table: RowPolicyConfirmationTable
-): boolean {
-  if (capability.connectionId !== table.connectionId) return false;
-  return capability.sourceName === table.sourceName || capability.physicalTable === table.sourceName;
+type CapabilityGrantIndex = ReadonlyMap<string, EffectiveCapability>;
+
+function indexCapabilityGrants(capabilities: EffectiveCapability[] | undefined): CapabilityGrantIndex {
+  const index = new Map<string, EffectiveCapability>();
+  for (const capability of capabilities ?? []) {
+    const bySourceName = capabilityIdentityKey(capability.connectionId, capability.schema, capability.sourceName);
+    if (!index.has(bySourceName)) index.set(bySourceName, capability);
+    const byPhysicalName = capabilityIdentityKey(capability.connectionId, capability.schema, capability.physicalTable);
+    if (!index.has(byPhysicalName)) index.set(byPhysicalName, capability);
+  }
+  return index;
 }
 
 /**
@@ -589,10 +771,16 @@ function capabilityGrantsTable(
  * The impact surface and the final preview MUST talk about the same grants, so
  * the compilation is shared: the preview never re-compiles with a different
  * input than the impact surface was derived from.
+ *
+ * REQ-0172 W2a — when the caller passes the session's request-scoped
+ * `roleCompileMemo`, these compilations are recorded so every later Agent
+ * resolution of the same phase reuses them (same effective role combination ⇒
+ * no repeated role compile); the memo is dropped with the session.
  */
 export async function compileCandidateRoles(
   candidate: AccessConfig,
-  context: AdminPermissionContext
+  context: AdminPermissionContext,
+  roleCompileMemo?: RoleCompileMemo
 ): Promise<Map<string, CompiledRole>> {
   const compiledRoles = new Map<string, CompiledRole>();
   const roleIds = Object.keys(candidate.roles ?? {}).sort();
@@ -600,7 +788,12 @@ export async function compileCandidateRoles(
     const resolved = await previewSubjectPermissionsForCandidate(
       candidate,
       { userId: `__row_policy_role_preview__:${id}`, role: id, enabled: true },
-      { sourceMap: context.sourceMap, enabledTables: context.enabledTables }
+      {
+        sourceMap: context.sourceMap,
+        enabledTables: context.enabledTables,
+        enabledTablesDigest: context.enabledTablesDigest,
+        roleCompileMemo
+      }
     );
     if (!resolved.ok) {
       compiledRoles.set(id, { error: resolved.reason });
@@ -660,7 +853,7 @@ function errorMentionsTable(error: string, table: { connection: string; name: st
 export async function previewSessionTables(
   session: RowPolicyPreviewSession
 ): Promise<RowPolicyPreviewTableOutcome[]> {
-  const { candidate, context, impact } = session;
+  const { candidate, context, impact, window } = session;
 
   // ── 1) the candidate Roles, compiled ONCE by the session builder ────────────
   // The SAME compilation backs the impact surface, so the affected Agent set and
@@ -668,18 +861,68 @@ export async function previewSessionTables(
   const compiledRoles = session.compiledRoles;
   const roleIds = Object.keys(candidate.roles ?? {}).sort();
 
-  // ── 2) per table: union across Roles + per-Agent intersection ──────────────
+  // ── 2) shared per-phase lookups ─────────────────────────────────────────────
+  // REQ-0172 W2a — the source map is scanned ONCE into a bucket index instead of
+  // re-scanning it per table; matching still mirrors the sourceMapEntryMatchesTable predicate.
+  const sourceMapIndex = indexSourceMapEntries(context.sourceMap);
+  // One exact grant index per compiled Role, built ONCE per phase: canonical
+  // (connection, schema, name) → capability. Every table below is attributed
+  // through the SAME indexed rule the impact surface used, instead of
+  // re-scanning each Role's capability list per table.
+  const grantIndexByRole = new Map<string, CapabilityGrantIndex>();
+  for (const id of roleIds) {
+    const compiled = compiledRoles.get(id);
+    if (compiled?.capabilities) {
+      grantIndexByRole.set(id, indexCapabilityGrants(compiled.capabilities));
+    }
+  }
+  // The Agent roster is parsed ONCE (config order kept — that is the
+  // `finalRowsByAgent` output order), and every affected Agent is resolved AT
+  // MOST ONCE per phase: the resolution memo is keyed by the record's index in
+  // `candidate.users` (so a pathological duplicate id still yields one entry
+  // per record, exactly like the historical per-table re-resolution, while the
+  // result is shared across tables); role compilations are shared through the
+  // session's request-scoped memo, while personal constraints / denial /
+  // disabled results stay an individual per-record resolution outcome. Nothing
+  // crosses requests.
+  const usersWithRoles = (candidate.users ?? []).map((user, index) => ({ user, index, roleIds: roleIdsOf(user) }));
+  const agentResolutions = new Map<number, RoleResolutionResult>();
+  const resolveAgentOnce = async (
+    index: number,
+    agent: AccessConfig["users"][number]
+  ): Promise<RoleResolutionResult> => {
+    const cached = agentResolutions.get(index);
+    if (cached) return cached;
+    const resolved = await previewSubjectPermissionsForCandidate(
+      candidate,
+      {
+        userId: agent.id,
+        name: agent.name,
+        enabled: agent.enabled,
+        role: agent.role,
+        roles: agent.roles,
+        constraints: agent.constraints
+      },
+      {
+        sourceMap: context.sourceMap,
+        enabledTables: context.enabledTables,
+        enabledTablesDigest: context.enabledTablesDigest,
+        roleCompileMemo: window.roleCompileMemo
+      }
+    );
+    agentResolutions.set(index, resolved);
+    return resolved;
+  };
+
+  // ── 3) per table: union across Roles + per-Agent intersection ──────────────
   const outcomes: RowPolicyPreviewTableOutcome[] = [];
 
   for (const table of impact.tables) {
-    const entry: SourceMapEntry | undefined = [...context.sourceMap.forward.values()].find(
-      (candidateEntry) =>
-        sourceMapEntryMatchesTable(candidateEntry, {
-          connection: table.connectionId,
-          schema: table.schema,
-          name: table.sourceName
-        })
-    );
+    const entry: SourceMapEntry | undefined = lookupSourceMapEntry(sourceMapIndex, {
+      connection: table.connectionId,
+      schema: table.schema,
+      name: table.sourceName
+    });
     const runtimeSchema = entry?.schema ?? table.schema;
     const runtimeTableKey: RowPolicyPreviewTableKey = {
       connectionId: table.connectionId,
@@ -689,8 +932,10 @@ export async function previewSessionTables(
 
     // The catalog status uses the SAME schema the runtime uses, so the preview and
     // the runtime agree on 「清单不可用」 (D-03 policy: the requested path only).
-    const capability = await resolveServerCatalogCapability(runtimeTableKey.connectionId);
-    const catalogResult = await loadSourceFieldCatalogWithProvenance({
+    // REQ-0172 W2a — capability / field catalog come from the session window:
+    // the exact reads (and provenance) the compile-inputs digest was built on.
+    const capability = await window.capabilityFor(runtimeTableKey.connectionId);
+    const catalogResult = await window.fieldCatalogFor({
       connectionId: runtimeTableKey.connectionId,
       schema: runtimeSchema,
       sourceName: runtimeTableKey.sourceName
@@ -738,9 +983,10 @@ export async function previewSessionTables(
         }
         continue;
       }
-      const grant = compiled?.capabilities
-        ? capabilityGrantForTable(compiled.capabilities, runtimeTableKey)
-        : undefined;
+      const grant = grantIndexByRole
+        .get(id)
+        ?.get(capabilityIdentityKey(runtimeTableKey.connectionId, runtimeTableKey.schema, runtimeTableKey.sourceName))
+        ?.rowGrant;
       if (!grant) continue;
       roleGrants.push({ roleId: id, grant });
       grantingRoleIds.add(id);
@@ -777,25 +1023,10 @@ export async function previewSessionTables(
     }
 
     // Agents that can reach this table: their Role Set intersects the granting Roles.
-    const reachableAgents = (candidate.users ?? []).filter((user) => {
-      const userRoleIds = roleIdsOf(user);
-      return userRoleIds.some((id) => grantingRoleIds.has(id));
-    });
-
     const agentInputs: PreviewAgentInput[] = [];
-    for (const agent of reachableAgents) {
-      const resolved = await previewSubjectPermissionsForCandidate(
-        candidate,
-        {
-          userId: agent.id,
-          name: agent.name,
-          enabled: agent.enabled,
-          role: agent.role,
-          roles: agent.roles,
-          constraints: agent.constraints
-        },
-        { sourceMap: context.sourceMap, enabledTables: context.enabledTables }
-      );
+    for (const { user: agent, index, roleIds: agentRoleIds } of usersWithRoles) {
+      if (!agentRoleIds.some((id) => grantingRoleIds.has(id))) continue;
+      const resolved = await resolveAgentOnce(index, agent);
       if (!resolved.ok) {
         tableOutcome.error = {
           code: "ROW_POLICY_PREVIEW_FAILED",

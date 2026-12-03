@@ -6,6 +6,8 @@ import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { computeCandidateDigest } from "../config-digest";
 import { buildServer } from "../index";
+import type { AccessConfig } from "../proxy/identity";
+import type { RowGrant } from "../proxy/row-policy";
 
 /**
  * Lucy v0.25 — L25-14 R2 最终行约束预览 (§3.2 / §5.2 / §5.3, V08–V13).
@@ -28,6 +30,40 @@ vi.mock("../admin/audit.js", () => ({
   registerAgentAuditRoutes: vi.fn(),
   registerAuditRoutes: vi.fn()
 }));
+
+/**
+ * REQ-0172 W2a evidence — passthrough wrappers over `node:fs/promises` counting
+ * the REAL underlying probes (`readFile` content read, `readdir` listing,
+ * `stat` metadata touch), so the scale test can assert them truthfully instead
+ * of reasoning about intermediate caches. Every call delegates to the actual
+ * implementation unchanged.
+ */
+const fsProbeCounts = { readFile: 0, readdir: 0, stat: 0 };
+
+function resetFsProbeCounts(): void {
+  fsProbeCounts.readFile = 0;
+  fsProbeCounts.readdir = 0;
+  fsProbeCounts.stat = 0;
+}
+
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:fs/promises")>();
+  return {
+    ...actual,
+    readFile: (...args: Parameters<typeof actual.readFile>) => {
+      fsProbeCounts.readFile += 1;
+      return actual.readFile(...args);
+    },
+    readdir: (...args: Parameters<typeof actual.readdir>) => {
+      fsProbeCounts.readdir += 1;
+      return actual.readdir(...args);
+    },
+    stat: (...args: Parameters<typeof actual.stat>) => {
+      fsProbeCounts.stat += 1;
+      return actual.stat(...args);
+    }
+  };
+});
 
 const FIN_SCHEMA_YAML = `tables:
   fin_ledger:
@@ -479,5 +515,605 @@ describe("R2 preview route — POST /api/admin/roles/preview-row-policy", () => 
       .post("/api/admin/roles/preview-row-policy")
       .send({ roleId: "east_role", tables: [] })
       .expect(400);
+  });
+});
+
+// ─── REQ-0172 W2a — request-scoped strict preview memo ──────────────────────────
+//
+// Focused evidence for the Wave 2a contract:
+// - 200 tables × 500 same-Role Agents (each with DIFFERENT personal constraints):
+//   the shared Role compiles exactly ONCE per phase; every canonical source's
+//   field catalog and every connection's capability are read AT MOST once per
+//   phase through the session window, which backs BOTH the compile-inputs digest
+//   and the per-table preview (matching provenance);
+// - equal preview/strict: the strict recompute of the SAME candidate succeeds,
+//   produces the identical outcome and re-reads within ITS OWN fresh window —
+//   while drift drafts / baselines keep their exact mismatch diagnostics;
+// - output ordering: tables in canonical order, Agents in configuration order;
+// - disabled / unsatisfiable-denial / absent-Role semantics stay per-Agent and
+//   never merge across identities.
+
+const WIDE_TABLE_COUNT = 200;
+const WIDE_AGENT_COUNT = 500;
+
+function wideTableName(index: number): string {
+  return `t${String(index).padStart(3, "0")}`;
+}
+
+function wideAgentId(index: number): string {
+  return `agent_${String(index).padStart(3, "0")}`;
+}
+
+function wideSchemaYaml(): string {
+  const lines = ["tables:"];
+  for (let index = 1; index <= WIDE_TABLE_COUNT; index += 1) {
+    lines.push(`  ${wideTableName(index)}:`);
+    lines.push(`    table: fin.${wideTableName(index)}`);
+    lines.push(`    columns:`);
+    lines.push(`      - name: region`);
+  }
+  return `${lines.join("\n")}\n`;
+}
+
+function wideKtxYaml(): string {
+  const names = Array.from({ length: WIDE_TABLE_COUNT }, (_, index) => wideTableName(index + 1));
+  return `connections:\n  warehouse:\n    driver: mysql\n    enabled_tables:\n${names
+    .map((name) => `      - fin.${name}`)
+    .join("\n")}\n`;
+}
+
+function wideAccessYaml(): string {
+  const names = Array.from({ length: WIDE_TABLE_COUNT }, (_, index) => wideTableName(index + 1));
+  // Selector names are REVERSED on purpose: the impact surface must still come
+  // out in canonical (sorted) order.
+  const roleBlock = `  wide_role:
+    permission_model_version: 2
+    allow:
+      connections: [warehouse]
+      tableSelectors:
+        - connection: warehouse
+          schema: fin
+          names: [${[...names].reverse().join(", ")}]
+          row_access: scoped
+          row_policy:
+            predicates:
+              - field: region
+                op: eq
+                value: East
+      tools:
+        - lucy_query`;
+  const userLines: string[] = [];
+  // Agents are registered in DESCENDING id order on purpose: the preview must
+  // report them in CONFIGURATION order, not sorted order.
+  for (let index = WIDE_AGENT_COUNT; index >= 1; index -= 1) {
+    userLines.push(`  - id: ${wideAgentId(index)}`);
+    userLines.push(`    roles: [wide_role]`);
+    userLines.push(`    enabled: true`);
+    userLines.push(`    constraints:`);
+    userLines.push(`      sources:`);
+    userLines.push(`        - connection: warehouse`);
+    userLines.push(`          schema: fin`);
+    userLines.push(`          names: [${wideTableName(1)}]`);
+    userLines.push(`          predicates:`);
+    userLines.push(`            - field: region`);
+    userLines.push(`              op: in`);
+    userLines.push(`              values: ["East", "extra_${index}"]`);
+    userLines.push(`    tokens: []`);
+  }
+  return `roles:\n${roleBlock}\nusers:\n${userLines.join("\n")}\ndefaults:\n  deny_tools: []\n`;
+}
+
+async function makeWideProject(): Promise<string> {
+  const root = await mkdtemp(path.join(os.tmpdir(), "lucy-row-policy-preview-wide-"));
+  await mkdir(path.join(root, "webui", "config"), { recursive: true });
+  await mkdir(path.join(root, "semantic-layer", "warehouse", "_schema"), { recursive: true });
+  await writeFile(path.join(root, "ktx.yaml"), wideKtxYaml(), "utf8");
+  await writeFile(path.join(root, "webui", "config", "access.yaml"), wideAccessYaml(), "utf8");
+  await writeFile(
+    path.join(root, "semantic-layer", "warehouse", "_schema", "fin.yaml"),
+    wideSchemaYaml(),
+    "utf8"
+  );
+  return root;
+}
+
+async function loadPreviewModules() {
+  vi.resetModules();
+  const preview = await import("../proxy/row-policy-preview");
+  const rowPolicy = await import("../proxy/row-policy");
+  rowPolicy.resetRowPolicyCatalogCacheForTests();
+  const acl = await import("../proxy/acl.js");
+  const { getAccessConfig } = await import("../proxy/identity.js");
+  const { readAccessYamlVersion } = await import("../admin/access-config.js");
+  return { preview, acl, getAccessConfig, readAccessYamlVersion };
+}
+
+// ─── twin same-named-table fixture ──────────────────────────────────────────────
+//
+// The source map keys sources by (connection, sourceName), so ONE connection
+// can never declare the same source name under two schemas. The cross-schema
+// same-name surface therefore materializes as the same `ledger` source under
+// different schema/connection pairs: primary/fin/ledger, mirror/fin/ledger and
+// archive/dw/ledger. Each gets its OWN Role and Agents; the attribution must
+// keep them independent by canonical (connection, schema, name) identity.
+
+const TWIN_KTX_YAML = `connections:
+  primary:
+    driver: mysql
+    enabled_tables:
+      - fin.ledger
+  mirror:
+    driver: mysql
+    enabled_tables:
+      - fin.ledger
+  archive:
+    driver: mysql
+    enabled_tables:
+      - dw.ledger
+`;
+
+function twinSchemaYaml(physical: string): string {
+  return `tables:
+  ledger:
+    table: ${physical}
+    columns:
+      - name: region
+`;
+}
+
+function twinRole(roleId: string, connection: string, schema: string, value: string): string {
+  return `  ${roleId}:
+    permission_model_version: 2
+    allow:
+      connections: [${connection}]
+      tableSelectors:
+        - connection: ${connection}
+          schema: ${schema}
+          names: [ledger]
+          row_access: scoped
+          row_policy:
+            predicates:
+              - field: region
+                op: eq
+                value: ${value}
+      tools:
+        - lucy_query`;
+}
+
+const TWIN_ACCESS_YAML = accessYaml(
+  `${twinRole("primary_fin_role", "primary", "fin", "East")}\n${twinRole(
+    "mirror_fin_role",
+    "mirror",
+    "fin",
+    "West"
+  )}\n${twinRole("archive_dw_role", "archive", "dw", "North")}`,
+  `  - id: agent_primary
+    roles: [primary_fin_role]
+    enabled: true
+    tokens: []
+  - id: agent_mirror
+    roles: [mirror_fin_role]
+    enabled: true
+    tokens: []
+  - id: agent_archive
+    roles: [archive_dw_role]
+    enabled: true
+    tokens: []
+  - id: agent_dual
+    roles: [primary_fin_role, mirror_fin_role]
+    enabled: true
+    tokens: []
+`
+);
+
+async function makeTwinProject(): Promise<string> {
+  const root = await mkdtemp(path.join(os.tmpdir(), "lucy-row-policy-preview-twin-"));
+  await mkdir(path.join(root, "webui", "config"), { recursive: true });
+  await mkdir(path.join(root, "semantic-layer", "primary", "_schema"), { recursive: true });
+  await mkdir(path.join(root, "semantic-layer", "mirror", "_schema"), { recursive: true });
+  await mkdir(path.join(root, "semantic-layer", "archive", "_schema"), { recursive: true });
+  await writeFile(path.join(root, "ktx.yaml"), TWIN_KTX_YAML, "utf8");
+  await writeFile(path.join(root, "webui", "config", "access.yaml"), TWIN_ACCESS_YAML, "utf8");
+  await writeFile(path.join(root, "semantic-layer", "primary", "_schema", "fin.yaml"), twinSchemaYaml("fin.ledger"), "utf8");
+  await writeFile(path.join(root, "semantic-layer", "mirror", "_schema", "fin.yaml"), twinSchemaYaml("fin.ledger"), "utf8");
+  await writeFile(path.join(root, "semantic-layer", "archive", "_schema", "dw.yaml"), twinSchemaYaml("dw.ledger"), "utf8");
+  return root;
+}
+
+describe("REQ-0172 W2a — request-scoped strict preview memo", () => {
+  it(
+    "200 tables × 500 same-Role Agents: one role compile, one catalog read per source, ordered per-Agent output",
+    { timeout: 120_000 },
+    async () => {
+      projectRoot = await makeWideProject();
+      process.env.KTX_PROJECT_ROOT = projectRoot;
+      process.env.LUCY_CONTENT_ROOT = ".";
+      const { preview, acl, getAccessConfig, readAccessYamlVersion } = await loadPreviewModules();
+
+      const baseConfig = await getAccessConfig({ fresh: true });
+      const baseVersion = await readAccessYamlVersion(projectRoot);
+
+      // Underlying-probe evidence: every readFile / readdir / stat from here on
+      // is attributed to the preview phase under measurement.
+      resetFsProbeCounts();
+      const session = await preview.buildRowPolicyPreviewSession({
+        roleId: "wide_role",
+        baseConfig,
+        baseAccessVersion: baseVersion.version
+      });
+      const buildProbes = { ...fsProbeCounts };
+
+      // The COMPLETE impact surface: 200 tables × all 500 Agents.
+      expect(session.impact.tables).toHaveLength(WIDE_TABLE_COUNT);
+      expect(session.impact.agentIds).toHaveLength(WIDE_AGENT_COUNT);
+
+      // Session build: one capability read for the single connection and one
+      // field-catalog read per canonical source for the compile-inputs digest.
+      expect(session.window.counts).toEqual({ capabilityReads: 1, fieldCatalogReads: WIDE_TABLE_COUNT });
+      // Exactly ONE shared Role exists: ONE truthful compile for the whole phase.
+      expect(session.window.roleCompileMemo.compileCount()).toBe(1);
+      expect(acl.policyRoleCompileInvocationsForTests()).toBe(1);
+
+      resetFsProbeCounts();
+      const outcomes = await preview.previewSessionTables(session);
+      const tableProbes = { ...fsProbeCounts };
+
+      // 200 tables × 500 Agents later: still exactly one role compile and no
+      // second round of per-table catalog / capability reads.
+      expect(acl.policyRoleCompileInvocationsForTests()).toBe(1);
+      expect(session.window.roleCompileMemo.compileCount()).toBe(1);
+      expect(session.window.counts).toEqual({ capabilityReads: 1, fieldCatalogReads: WIDE_TABLE_COUNT });
+
+      // TRUE underlying probes of the warm per-table phase (200 tables × 500
+      // Agents, measured via the fs/promises probe wrappers above):
+      // - readFile = 0 — ZERO content re-reads: every window hit and every
+      //   module catalog-cache hit serves from memory;
+      // - readdir = 500, stat = 1,500 — exactly the file-signature revalidation
+      //   of the 500 per-Agent constraint bindings (1 schema-dir listing + 3
+      //   stats each); ZERO per-table listings, since the 200 window hits touch
+      //   no fs at all. Residual work is O(constraint bindings), never
+      //   O(tables × Agents).
+      expect(tableProbes.readFile).toBe(0);
+      expect(tableProbes.readdir).toBe(WIDE_AGENT_COUNT);
+      expect(tableProbes.stat).toBe(3 * WIDE_AGENT_COUNT);
+
+      // The build phase reads field content AT MOST once per canonical source
+      // (measured: 410 readFile = 200 manifest + 200 overlay-attempt + ~10
+      // config/infra; 600 readdir = 400 signature listings + 200
+      // resolve-Manifest scans; 1,203 stat ≈ 400 signatures × 3).
+      expect(buildProbes.readFile).toBeLessThanOrEqual(2 * WIDE_TABLE_COUNT + 16);
+      expect(buildProbes.readdir).toBeLessThanOrEqual(3 * WIDE_TABLE_COUNT);
+
+      // Every table produced its constraints.
+      expect(outcomes).toHaveLength(WIDE_TABLE_COUNT);
+      for (const outcome of outcomes) {
+        expect(outcome.error).toBeUndefined();
+        expect(outcome.preview).toBeDefined();
+      }
+
+      // Output ordering — tables in canonical order (YAML order was reversed),
+      // Agents in configuration order (ids were registered descending).
+      expect(outcomes.map((outcome) => outcome.tableKey.sourceName)).toEqual(
+        Array.from({ length: WIDE_TABLE_COUNT }, (_, index) => wideTableName(index + 1))
+      );
+      const constrainedTable = outcomes[0]!;
+      expect(constrainedTable.tableKey.sourceName).toBe(wideTableName(1));
+      const agentOrder = constrainedTable.preview!.finalRowsByAgent.map((entry) => entry.agentId);
+      expect(agentOrder).toEqual(
+        Array.from({ length: WIDE_AGENT_COUNT }, (_, index) => wideAgentId(WIDE_AGENT_COUNT - index))
+      );
+
+      // Per-Agent independence on the constrained table: every Agent's final
+      // rows carry THEIR OWN constraint values and never a neighbour's.
+      for (const index of [WIDE_AGENT_COUNT, WIDE_AGENT_COUNT - 1, 1]) {
+        const entry = constrainedTable.preview!.finalRowsByAgent.find(
+          (item) => item.agentId === wideAgentId(index)
+        );
+        expect(entry).toBeDefined();
+        expect(entry!.finalRows.kind).toBe("scoped");
+        if (entry!.finalRows.kind !== "scoped") continue;
+        expect(entry!.finalRows.orArms).toHaveLength(1);
+        const ownConstraint = entry!.finalRows.orArms[0]!.find((pred) => pred.op === "in");
+        expect(ownConstraint?.values).toEqual(["East", `extra_${index}`]);
+      }
+
+      // An unconstrained table keeps exactly the Role's grant for every Agent.
+      const plainTable = outcomes.find((outcome) => outcome.tableKey.sourceName === wideTableName(2))!;
+      for (const entry of plainTable.preview!.finalRowsByAgent) {
+        expect(entry.finalRows.kind).toBe("scoped");
+        if (entry.finalRows.kind !== "scoped") continue;
+        expect(entry.finalRows.orArms).toEqual([
+          [expect.objectContaining({ field: "region", sourceName: wideTableName(2), op: "eq", value: "East" })]
+        ]);
+      }
+    }
+  );
+
+  it("equal preview/strict: the SAME candidate verifies byte-identically; drift keeps exact diagnostics", async () => {
+    projectRoot = await makeProject(TWO_RESTRICTED_ROLES);
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    process.env.LUCY_CONTENT_ROOT = ".";
+    const { preview, acl, readAccessYamlVersion } = await loadPreviewModules();
+
+    const draftWest = {
+      permission_model_version: 2,
+      allow: {
+        connections: ["warehouse"],
+        tableSelectors: [
+          {
+            connection: "warehouse",
+            schema: "fin",
+            names: ["fin_ledger"],
+            row_access: "scoped",
+            row_policy: { predicates: [{ field: "region", op: "in", values: ["West", "WestExcluded"] }] }
+          }
+        ],
+        tools: ["lucy_query"]
+      }
+    };
+
+    const previewOutcome = await preview.previewRowPolicyDraft({
+      roleId: "west_role",
+      role: draftWest,
+      tables: [TABLE]
+    });
+    expect(previewOutcome.ok).toBe(true);
+    expect(previewOutcome.confirmation).toBeDefined();
+    // Phase 1 compiled each candidate Role exactly once (east + west).
+    const compilesAfterPreview = acl.policyRoleCompileInvocationsForTests();
+    expect(compilesAfterPreview).toBe(2);
+
+    const fresh = await readAccessYamlVersion(projectRoot);
+    const freshConfig = parse(fresh.raw) as AccessConfig;
+
+    // The strict recompute of the SAME candidate.
+    const verification = await preview.verifyRowPolicyPreviewConfirmation({
+      roleId: "west_role",
+      role: draftWest,
+      confirmation: previewOutcome.confirmation,
+      baseConfig: freshConfig,
+      baseAccessVersion: fresh.version
+    });
+    expect(verification.ok).toBe(true);
+    expect(verification.session?.candidateDigest).toBe(previewOutcome.candidateDigest);
+    expect(JSON.parse(JSON.stringify(verification.outcomes))).toEqual(
+      JSON.parse(JSON.stringify(previewOutcome.tables))
+    );
+    // Phase independence: the strict window re-read (1 catalog + 1 capability)
+    // and re-compiled (2 roles) with ITS OWN fresh window — no cross-phase reuse.
+    expect(verification.session?.window.counts).toEqual({ capabilityReads: 1, fieldCatalogReads: 1 });
+    expect(verification.session?.window.roleCompileMemo.compileCount()).toBe(2);
+    expect(acl.policyRoleCompileInvocationsForTests()).toBe(compilesAfterPreview + 2);
+
+    // A drifted draft keeps the exact candidate-mismatch diagnostic.
+    const drifted = await preview.verifyRowPolicyPreviewConfirmation({
+      roleId: "west_role",
+      role: {
+        ...draftWest,
+        allow: {
+          ...draftWest.allow,
+          tableSelectors: [
+            {
+              ...draftWest.allow.tableSelectors[0]!,
+              row_policy: { predicates: [{ field: "region", op: "eq", value: "South" }] }
+            }
+          ]
+        }
+      },
+      confirmation: previewOutcome.confirmation,
+      baseConfig: freshConfig,
+      baseAccessVersion: fresh.version
+    });
+    expect(drifted.ok).toBe(false);
+    expect(drifted.reason).toBe("candidate_mismatch");
+
+    // A stale baseline keeps the exact baseline diagnostic.
+    const staleBaseline = await preview.verifyRowPolicyPreviewConfirmation({
+      roleId: "west_role",
+      role: draftWest,
+      confirmation: previewOutcome.confirmation,
+      baseConfig: freshConfig,
+      baseAccessVersion: "not-the-current-version"
+    });
+    expect(staleBaseline.ok).toBe(false);
+    expect(staleBaseline.reason).toBe("baseline_changed");
+  });
+
+  it("per-Agent semantics stay independent: disabled / unsatisfiable denial / absent Role", async () => {
+    // A) a disabled Agent fails the tables IT reaches with its own reason.
+    projectRoot = await makeProject(
+      accessYaml(
+        `${scopedRole("east_role", "East")}\n${scopedRole("west_role", "West")}`,
+        `  - id: disabled_agent
+    role: east_role
+    enabled: false
+    tokens: []
+  - id: ok_agent
+    role: east_role
+    enabled: true
+    tokens: []
+`
+      )
+    );
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    process.env.LUCY_CONTENT_ROOT = ".";
+    const first = await loadPreviewModules();
+    const disabledOutcome = await first.preview.previewRowPolicyDraft({ roleId: "east_role", tables: [TABLE] });
+    expect(disabledOutcome.ok).toBe(false);
+    expect(disabledOutcome.confirmation).toBeUndefined();
+    const disabledTable = disabledOutcome.tables.find((table) => table.tableKey.sourceName === "fin_ledger");
+    expect(disabledTable?.error?.code).toBe("ROW_POLICY_PREVIEW_FAILED");
+    expect(disabledTable?.error?.reason).toBe("agent_disabled");
+    await rm(projectRoot, { recursive: true, force: true });
+
+    // B) an unsatisfiable personal constraint fails closed with its own reason.
+    projectRoot = await makeProject(
+      accessYaml(
+        `${scopedRole("east_role", "East")}\n${scopedRole("west_role", "West")}`,
+        `  - id: unsat_agent
+    role: east_role
+    enabled: true
+    constraints:
+      sources:
+        - connection: warehouse
+          schema: fin
+          names: [fin_ledger]
+          predicates:
+            - field: region
+              op: eq
+              value: West
+    tokens: []
+  - id: ok_agent
+    role: east_role
+    enabled: true
+    tokens: []
+`
+      )
+    );
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    const second = await loadPreviewModules();
+    const deniedOutcome = await second.preview.previewRowPolicyDraft({ roleId: "east_role", tables: [TABLE] });
+    expect(deniedOutcome.ok).toBe(false);
+    const deniedTable = deniedOutcome.tables.find((table) => table.tableKey.sourceName === "fin_ledger");
+    expect(deniedTable?.error?.code).toBe("ROW_POLICY_PREVIEW_FAILED");
+    expect(deniedTable?.error?.reason).toBe("final_rows_unsatisfiable");
+    await rm(projectRoot, { recursive: true, force: true });
+
+    // C) an Agent whose only Roles are ABSENT from the config never enters the surface.
+    projectRoot = await makeProject(
+      accessYaml(
+        `${scopedRole("east_role", "East")}\n${scopedRole("west_role", "West")}`,
+        `  - id: ghost_agent
+    roles: [ghost_role]
+    enabled: true
+    tokens: []
+  - id: ok_agent
+    role: east_role
+    enabled: true
+    tokens: []
+`
+      )
+    );
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    const third = await loadPreviewModules();
+    const absentOutcome = await third.preview.previewRowPolicyDraft({ roleId: "east_role", tables: [TABLE] });
+    expect(absentOutcome.ok).toBe(true);
+    const absentTable = absentOutcome.tables.find((table) => table.tableKey.sourceName === "fin_ledger");
+    expect(absentTable?.preview?.finalRowsByAgent.map((entry) => entry.agentId)).toEqual(["ok_agent"]);
+  });
+
+  it("same-named tables in two schemas/connections keep independent Role/Agent attribution; both preview paths succeed", async () => {
+    projectRoot = await makeTwinProject();
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    process.env.LUCY_CONTENT_ROOT = ".";
+    const { preview, getAccessConfig, readAccessYamlVersion } = await loadPreviewModules();
+    const baseConfig = await getAccessConfig({ fresh: true });
+    const baseVersion = await readAccessYamlVersion(projectRoot);
+
+    const expectSingleScopedArm = (grant: RowGrant | undefined, value: string): void => {
+      expect(grant?.kind).toBe("scoped");
+      if (grant?.kind !== "scoped") return;
+      expect(grant.orArms).toHaveLength(1);
+      expect(grant.orArms[0]).toEqual([
+        expect.objectContaining({ field: "region", sourceName: "ledger", op: "eq", value })
+      ]);
+    };
+
+    // Change mirror_fin_role: agent_dual ALSO reaches primary/fin/ledger through
+    // its other Role, so the complete impact covers the two same-named
+    // fin.ledger twins — while the same-named archive/dw/ledger is untouched.
+    const session = await preview.buildRowPolicyPreviewSession({
+      roleId: "mirror_fin_role",
+      baseConfig,
+      baseAccessVersion: baseVersion.version
+    });
+    expect(session.impact.tables).toEqual([
+      { connectionId: "mirror", schema: "fin", sourceName: "ledger" },
+      { connectionId: "primary", schema: "fin", sourceName: "ledger" }
+    ]);
+    // Schema-aware attribution: archive_dw_role's same-named table is NOT among
+    // the affected, so agent_archive must NOT enter the affected Agent set.
+    expect(session.impact.agentIds).toEqual(["agent_dual", "agent_mirror", "agent_primary"]);
+
+    const outcomes = await preview.previewSessionTables(session);
+    expect(outcomes).toHaveLength(2);
+    for (const outcome of outcomes) {
+      expect(outcome.error).toBeUndefined();
+      expect(outcome.preview).toBeDefined();
+    }
+
+    const primaryOutcome = outcomes.find((outcome) => outcome.tableKey.connectionId === "primary")!;
+    const mirrorOutcome = outcomes.find((outcome) => outcome.tableKey.connectionId === "mirror")!;
+
+    // Each twin is granted by exactly ITS OWN Role and reached by exactly the
+    // Agents holding that Role — no cross-twin attribution.
+    expect(primaryOutcome.preview!.roleIds).toEqual(["primary_fin_role"]);
+    expect(primaryOutcome.preview!.finalRowsByAgent.map((entry) => entry.agentId)).toEqual([
+      "agent_primary",
+      "agent_dual"
+    ]);
+    expect(mirrorOutcome.preview!.roleIds).toEqual(["mirror_fin_role"]);
+    expect(mirrorOutcome.preview!.finalRowsByAgent.map((entry) => entry.agentId)).toEqual([
+      "agent_mirror",
+      "agent_dual"
+    ]);
+
+    // The union carries exactly ONE branch — the owning Role's own value; the
+    // twin's branch never bleeds across the (connection, schema, name) identity,
+    // and agent_dual's per-table FinalRows keep THEIR OWN branch per twin.
+    expectSingleScopedArm(primaryOutcome.preview!.effectiveRowGrant, "East");
+    expectSingleScopedArm(mirrorOutcome.preview!.effectiveRowGrant, "West");
+    for (const entry of primaryOutcome.preview!.finalRowsByAgent) {
+      expectSingleScopedArm(entry.finalRows, "East");
+    }
+    for (const entry of mirrorOutcome.preview!.finalRowsByAgent) {
+      expectSingleScopedArm(entry.finalRows, "West");
+    }
+
+    // The window read each affected connection/source exactly once for BOTH the
+    // compile-inputs digest and the per-table preview; `archive` was never
+    // touched, and the THREE candidate Roles compiled exactly once for the phase.
+    expect(session.window.counts).toEqual({ capabilityReads: 2, fieldCatalogReads: 2 });
+    expect(session.window.roleCompileMemo.compileCount()).toBe(3);
+
+    // The third same-named table previews on its OWN identity too.
+    const archiveSession = await preview.buildRowPolicyPreviewSession({
+      roleId: "archive_dw_role",
+      baseConfig,
+      baseAccessVersion: baseVersion.version
+    });
+    expect(archiveSession.impact.tables).toEqual([{ connectionId: "archive", schema: "dw", sourceName: "ledger" }]);
+    expect(archiveSession.impact.agentIds).toEqual(["agent_archive"]);
+    const archiveOutcomes = await preview.previewSessionTables(archiveSession);
+    expect(archiveOutcomes).toHaveLength(1);
+    expect(archiveOutcomes[0]!.error).toBeUndefined();
+    expect(archiveOutcomes[0]!.preview!.roleIds).toEqual(["archive_dw_role"]);
+    expect(archiveOutcomes[0]!.preview!.finalRowsByAgent.map((entry) => entry.agentId)).toEqual(["agent_archive"]);
+    expectSingleScopedArm(archiveOutcomes[0]!.preview!.effectiveRowGrant, "North");
+
+    // Both legitimate paths: the standalone preview signs a confirmation and the
+    // strict pre-save recompute of the SAME candidate verifies it byte-identical.
+    const draftOutcome = await preview.previewRowPolicyDraft({
+      roleId: "mirror_fin_role",
+      tables: [
+        { connection: "mirror", schema: "fin", name: "ledger" },
+        { connection: "primary", schema: "fin", name: "ledger" }
+      ]
+    });
+    expect(draftOutcome.ok).toBe(true);
+    expect(draftOutcome.confirmation).toBeDefined();
+
+    const fresh = await readAccessYamlVersion(projectRoot);
+    const freshConfig = parse(fresh.raw) as AccessConfig;
+    const verification = await preview.verifyRowPolicyPreviewConfirmation({
+      roleId: "mirror_fin_role",
+      confirmation: draftOutcome.confirmation,
+      baseConfig: freshConfig,
+      baseAccessVersion: fresh.version
+    });
+    expect(verification.ok).toBe(true);
+    expect(JSON.parse(JSON.stringify(verification.outcomes))).toEqual(
+      JSON.parse(JSON.stringify(draftOutcome.tables))
+    );
   });
 });
