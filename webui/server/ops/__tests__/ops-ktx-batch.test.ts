@@ -15,12 +15,33 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { getAccessConfig, invalidateAccessConfigCache } from "../../proxy/identity";
+import {
+  buildAdminPermissionContext,
+  loadSourceMapSnapshot,
+  previewSubjectPermissionsForCandidate,
+  resolveEffectivePermissionsBatchForAdmin
+} from "../../proxy/acl";
+import {
+  ktxYamlPatchParseCountsForTests,
+  resetKtxYamlPatchParseCountsForTests
+} from "../../enabled-tables";
 import { getOpsToolSpec } from "../control-plane";
-import { runOpsCommit, runOpsPreview } from "../ops-batch";
+import { runOpsCommit, runOpsPreview, type OpsGroupContext, type OpsPlanTarget } from "../ops-batch";
 import { getOpsDatabase } from "../ops-idempotency";
 import type { OpsGrant } from "../ops-grants";
 import { OpsConnectionTablesAdapter, parseConnectionTableTargets } from "../ops-ktx-batch";
+import {
+  createPhaseCatalogLoader,
+  evaluateRetainedQueryGuard,
+  normalizedEnabledTablesByConnection,
+  OPS_RETAINED_QUERY_DENIED,
+  OPS_RETAINED_QUERY_EVIDENCE_UNAVAILABLE,
+  opsKtxSharedInputCountsForTests,
+  parseKtxConnectionStates,
+  resetOpsKtxSharedInputCountsForTests
+} from "../ops-ktx-shared-inputs";
 
 const TOOL = "lucy_ops_connection_tables";
 
@@ -289,5 +310,697 @@ describe("L25-16 S3 连接表整批全成或全拒", () => {
     } finally {
       reload.mockRestore();
     }
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// REQ-0161 §4.1「问数可用性」保留查询守卫 + REQ-0173 T07 阶段共享输入。
+//
+// 确定性证明（全部经真实 ACL 编译入口，不打桩）：
+// - 同一角色保留成功：选择器在候选态仍匹配保留表 ⇒ 守卫放行；
+// - 显式停用拒绝：停用表按现有策略失去能力，保留表继续可用；
+// - 整 Role 失效：一个选择器零匹配拖累整个 Role（跨 Role 保留能力连带丢失）⇒
+//   预览阻断 + 提交拒绝 + ktx.yaml 零写入；
+// - 漂移后拒绝：预览之后身份配置变化使保留授权落空 ⇒ 锁内提交边界拒绝写入；
+//   恢复合法配置后同一计划/幂等键重试成交（eligible recovery）。
+// - T07 计数：每阶段 ktx.yaml 只解析一次、磁盘目录按规范连接每阶段只现取一次。
+// ─────────────────────────────────────────────────────────────────────────────
+
+const DEFAULT_ACCESS_YAML = "roles: {}\nusers: []\n";
+
+const GUARD_KTX_YAML = `connections:
+  conn_a:
+    driver: duckdb
+    schemas:
+      - s1
+    enabled_tables:
+      - s1.orders
+      - s1.returns
+  conn_b:
+    driver: duckdb
+    schemas:
+      - s1
+    enabled_tables:
+      - s1.orders
+`;
+
+const GUARD_MANIFEST_PAIR = `tables:
+  orders:
+    table: s1.orders
+    columns:
+      - name: id
+        type: integer
+  returns:
+    table: s1.returns
+    columns:
+      - name: id
+        type: integer
+`;
+
+/** 一个选择器同时覆盖两张表——停用其一仍保留另一张的匹配。 */
+const ACCESS_ROLE_PAIR = `roles:
+  reader_pair:
+    allow:
+      tools: [lucy_query, lucy_read_source]
+      connections: [conn_a]
+      tableSelectors:
+        - connection: conn_a
+          schema: s1
+          names: [orders, returns]
+users:
+  - id: agent_pair
+    enabled: true
+    roles: [reader_pair]
+    tokens: []
+`;
+
+/** 两个独立角色：窄角色只覆盖 orders，停用后零匹配 ⇒ 整个 Role 失效拖累主体。 */
+const ACCESS_TWO_ROLES = `roles:
+  narrow_orders:
+    allow:
+      tools: [lucy_query]
+      connections: [conn_a]
+      tableSelectors:
+        - connection: conn_a
+          schema: s1
+          names: [orders]
+  broad_returns:
+    allow:
+      tools: [lucy_query]
+      connections: [conn_a]
+      tableSelectors:
+        - connection: conn_a
+          schema: s1
+          names: [returns]
+users:
+  - id: agent_two_roles
+    enabled: true
+    roles: [narrow_orders, broad_returns]
+    tokens: []
+`;
+
+/** 主体的全部访问就是将被显式停用的表——失去它们是被允许的。 */
+const ACCESS_ONLY_ORDERS = `roles:
+  only_orders:
+    allow:
+      tools: [lucy_query]
+      connections: [conn_a]
+      tableSelectors:
+        - connection: conn_a
+          schema: s1
+          names: [orders]
+users:
+  - id: agent_only_orders
+    enabled: true
+    roles: [only_orders]
+    tokens: []
+`;
+
+function accessConfigPath(): string {
+  return path.join(projectRoot, "webui", "config", "access.yaml");
+}
+
+/** 权威内容根是 `<projectRoot>/config/`（paths.ts）；ACL 来源图只从这里读。 */
+function guardSchemaDir(conn: string): string {
+  return path.join(projectRoot, "config", "semantic-layer", conn, "_schema");
+}
+
+function schemaFilePath(conn: string, name: string): string {
+  return path.join(guardSchemaDir(conn), name);
+}
+
+async function installGuardFixture(accessYaml: string): Promise<void> {
+  await writeFile(ktxPath, GUARD_KTX_YAML, "utf8");
+  await mkdir(guardSchemaDir("conn_a"), { recursive: true });
+  await writeFile(schemaFilePath("conn_a", "s1.yaml"), GUARD_MANIFEST_PAIR, "utf8");
+  await writeFile(accessConfigPath(), accessYaml, "utf8");
+  invalidateAccessConfigCache();
+  resetOpsKtxSharedInputCountsForTests();
+}
+
+async function restoreGuardFixture(): Promise<void> {
+  await writeFile(ktxPath, KTX_YAML, "utf8");
+  await writeFile(accessConfigPath(), DEFAULT_ACCESS_YAML, "utf8");
+  await rm(path.join(projectRoot, "config", "semantic-layer"), { recursive: true, force: true });
+  invalidateAccessConfigCache();
+  resetOpsKtxSharedInputCountsForTests();
+  resetKtxYamlPatchParseCountsForTests();
+}
+
+function enabledMapFromKtxText(text: string): Map<string, Set<string>> {
+  return normalizedEnabledTablesByConnection(parseKtxConnectionStates(text));
+}
+
+describe("REQ-0161 §4.1 / REQ-0173 T07 保留查询守卫与阶段共享输入", () => {
+  afterEach(async () => {
+    await restoreGuardFixture();
+  });
+
+  it("同一选择器保留匹配 ⇒ 守卫放行；显式停用的表按现有 ACL 口径失去能力", async () => {
+    await installGuardFixture(ACCESS_ROLE_PAIR);
+    const adapter = new OpsConnectionTablesAdapter();
+    const beforeText = await readFile(ktxPath, "utf8");
+
+    const { planId, digest } = await preview(adapter, [
+      { connectionId: "conn_a", enabledTables: ["s1.returns"] }
+    ]);
+    // T07：计划阶段 ktx.yaml 只解析一次；conn_a 磁盘目录只现取一次；守卫 1 主体 × 2 态。
+    let counts = opsKtxSharedInputCountsForTests();
+    expect(counts.ktxTextParses).toBe(1);
+    expect(counts.diskCatalogScans).toBe(1);
+    expect(counts.guardSubjectResolutions).toBe(2);
+
+    const envelope = await runOpsCommit({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      idempotencyKey: "idem-guard-retained",
+      planId,
+      confirmDigest: digest,
+      requestTargetIds: ["tables:conn_a"],
+      grants: GRANTS,
+      tool: getOpsToolSpec(TOOL)
+    });
+    expect(envelope.ok).toBe(true);
+    if (!envelope.ok) return;
+    const data = envelope.data as { per_target: Array<{ id: string; kind: string }>; operation_state: string };
+    expect(data.operation_state).toBe("succeeded");
+    expect(data.per_target.map((item) => item.kind)).toEqual(["succeeded"]);
+    // T07：锁内执行重读并解析当前配置一次 + 唯最终候选解析一次；不再扫目录。
+    counts = opsKtxSharedInputCountsForTests();
+    expect(counts.ktxTextParses).toBe(3);
+    expect(counts.diskCatalogScans).toBe(1);
+    expect(counts.guardSubjectResolutions).toBe(4);
+
+    const written = await readFile(ktxPath, "utf8");
+    expect(written).not.toBe(beforeText);
+    // conn_a 的实际启用列表只剩保留范围（按连接精确核对，不靠整文件子串）。
+    expect(parseKtxConnectionStates(written).get("conn_a")?.enabledTables).toEqual(["s1.returns"]);
+    expect(parseKtxConnectionStates(written).get("conn_b")?.enabledTables).toEqual(["s1.orders"]);
+
+    // 同一 Agent 的保留能力用真实 ACL 口径核对（不计入上方计数断言）。
+    const config = await getAccessConfig({ fresh: true });
+    const sourceMap = await loadSourceMapSnapshot({ fresh: true });
+    const subject = { userId: "agent_pair", roles: ["reader_pair"] };
+
+    const beforeResolution = await previewSubjectPermissionsForCandidate(config, subject, {
+      sourceMap,
+      enabledTables: enabledMapFromKtxText(beforeText)
+    });
+    if (!beforeResolution.ok) throw new Error(`写前应可编译：${beforeResolution.reason}`);
+    expect(
+      [...new Set(beforeResolution.permissions.capabilities.map((cap) => cap.physicalTable))].sort()
+    ).toEqual(["s1.orders", "s1.returns"]);
+
+    const afterResolution = await previewSubjectPermissionsForCandidate(config, subject, {
+      sourceMap,
+      enabledTables: enabledMapFromKtxText(written)
+    });
+    if (!afterResolution.ok) throw new Error(`保留范围写后必须仍可编译：${afterResolution.reason}`);
+    // 显式停用：s1.orders 的全部能力消失；s1.returns 的逐工具能力完整保留。
+    expect(
+      [...new Set(afterResolution.permissions.capabilities.map((cap) => cap.physicalTable))].sort()
+    ).toEqual(["s1.returns"]);
+    expect(
+      [...new Set(afterResolution.permissions.capabilities.map((cap) => cap.tool))].sort()
+    ).toEqual(["lucy_query", "lucy_read_source"]);
+  });
+
+  it("选择器零匹配拖累整个 Role ⇒ 预览阻断、提交拒绝且 ktx.yaml 字节不变", async () => {
+    await installGuardFixture(ACCESS_TWO_ROLES);
+    const adapter = new OpsConnectionTablesAdapter();
+    const beforeText = await readFile(ktxPath, "utf8");
+
+    const envelope = await runOpsPreview({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      request: { targets: [{ connectionId: "conn_a", enabledTables: ["s1.returns"] }] }
+    });
+    expect(envelope.ok).toBe(true);
+    if (!envelope.ok) return;
+    const data = envelope.data as {
+      plan_id: string;
+      confirm_digest: string;
+      blockers: string[];
+      per_target: Array<{ id: string; blockers: string[] }>;
+    };
+    expect(data.blockers).toEqual([OPS_RETAINED_QUERY_DENIED]);
+    expect(data.per_target).toHaveLength(1);
+    expect(data.per_target[0]?.id).toBe("tables:conn_a");
+    expect(data.per_target[0]?.blockers).toEqual([OPS_RETAINED_QUERY_DENIED]);
+    // 不暴露身份：对外只有目标范围内的信息。
+    expect(JSON.stringify(data)).not.toContain("agent_two_roles");
+    expect(JSON.stringify(data)).not.toContain("narrow_orders");
+    expect(JSON.stringify(data)).not.toContain("broad_returns");
+
+    // 守卫的稳定失败分类：候选使主体整体编不过，且不能证明失去的全在显式停用范围内。
+    const verdict = await evaluateRetainedQueryGuard({
+      current: enabledMapFromKtxText(beforeText),
+      candidate: enabledMapFromKtxText(beforeText.replace("      - s1.orders\n", "")),
+      removed: new Map([["conn_a", new Set(["s1.orders"])]])
+    });
+    expect(verdict).toEqual({
+      ok: false,
+      code: OPS_RETAINED_QUERY_DENIED,
+      reason: "retained_resolution_loss"
+    });
+
+    // 提交边界：被阻断的计划在任何写入之前被拒绝。
+    const commit = await runOpsCommit({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      idempotencyKey: "idem-guard-whole-role",
+      planId: data.plan_id,
+      confirmDigest: data.confirm_digest,
+      requestTargetIds: ["tables:conn_a"],
+      grants: GRANTS,
+      tool: getOpsToolSpec(TOOL)
+    });
+    expect(commit.ok).toBe(false);
+    if (commit.ok) return;
+    expect(commit.error.code).toBe("ops_plan_blocked");
+    expect(await readFile(ktxPath, "utf8")).toBe(beforeText);
+  });
+
+  it("主体失去的访问全部位于显式停用范围 ⇒ 允许预览并提交", async () => {
+    await installGuardFixture(ACCESS_ONLY_ORDERS);
+    const adapter = new OpsConnectionTablesAdapter();
+    const beforeText = await readFile(ktxPath, "utf8");
+
+    // 守卫判定：候选让 only_orders 整体编不过，但它失去的能力全部 ∈ 显式停用集合。
+    const verdict = await evaluateRetainedQueryGuard({
+      current: enabledMapFromKtxText(beforeText),
+      candidate: enabledMapFromKtxText(beforeText.replace("      - s1.orders\n", "")),
+      removed: new Map([["conn_a", new Set(["s1.orders"])]])
+    });
+    expect(verdict).toEqual({ ok: true });
+
+    const { planId, digest } = await preview(adapter, [
+      { connectionId: "conn_a", enabledTables: ["s1.returns"] }
+    ]);
+    const envelope = await runOpsCommit({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      idempotencyKey: "idem-guard-explicit-loss",
+      planId,
+      confirmDigest: digest,
+      requestTargetIds: ["tables:conn_a"],
+      grants: GRANTS,
+      tool: getOpsToolSpec(TOOL)
+    });
+    expect(envelope.ok).toBe(true);
+    if (!envelope.ok) return;
+    const data = envelope.data as { operation_state: string };
+    expect(data.operation_state).toBe("succeeded");
+    const written = await readFile(ktxPath, "utf8");
+    expect(parseKtxConnectionStates(written).get("conn_a")?.enabledTables).toEqual(["s1.returns"]);
+  });
+
+  it("预览后身份配置变化使保留授权落空 ⇒ 提交边界拒绝写入；恢复后同计划重试成交", async () => {
+    await installGuardFixture(ACCESS_ROLE_PAIR);
+    const adapter = new OpsConnectionTablesAdapter();
+    const beforeText = await readFile(ktxPath, "utf8");
+
+    // 预览时：agent_pair 的保留查询不受影响，计划有效。
+    const { planId, digest } = await preview(adapter, [
+      { connectionId: "conn_a", enabledTables: ["s1.returns"] }
+    ]);
+    const countsAfterPreview = opsKtxSharedInputCountsForTests();
+    expect(countsAfterPreview.guardSubjectResolutions).toBe(2);
+
+    // 预览之后：配置变化（另一 Agent 的角色组变成零匹配会拖累整个 Role 的形态）。
+    await writeFile(accessConfigPath(), ACCESS_TWO_ROLES, "utf8");
+    invalidateAccessConfigCache();
+
+    const first = await runOpsCommit({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      idempotencyKey: "idem-guard-race",
+      planId,
+      confirmDigest: digest,
+      requestTargetIds: ["tables:conn_a"],
+      grants: GRANTS,
+      tool: getOpsToolSpec(TOOL)
+    });
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    const firstData = first.data as {
+      per_target: Array<{ id: string; kind: string; code: string | null }>;
+      succeeded: number;
+      failed: number;
+    };
+    expect(firstData.succeeded).toBe(0);
+    expect(firstData.failed).toBe(1);
+    // 锁内复核在写入之前 ⇒ ktx.yaml 字节不变（无任何写，更无回滚覆盖）。
+    expect(await readFile(ktxPath, "utf8")).toBe(beforeText);
+
+    // 提交边界守卫的 T07 行为：当前配置 + 唯最终候选各解析一次。
+    const countsAfterRefusedCommit = opsKtxSharedInputCountsForTests();
+    expect(countsAfterRefusedCommit.ktxTextParses).toBe(
+      countsAfterPreview.ktxTextParses + 2
+    );
+
+    // 持久化结果保留稳定守卫码与可重试下一步，且不暴露身份。
+    const database = await getOpsDatabase();
+    const row = database
+      .prepare("SELECT status, result FROM ops_targets WHERE target_id = ?")
+      .get("tables:conn_a") as { status: string; result: string };
+    expect(row.status).toBe("failed");
+    expect(row.result).toContain(OPS_RETAINED_QUERY_DENIED);
+    expect(row.result).toContain("next_action");
+    expect(row.result).not.toContain("agent_two_roles");
+    expect(row.result).not.toContain("narrow_orders");
+
+    // 合法恢复路径：所有者把授权形态调整回去 ⇒ 同计划同幂等键重试成交。
+    await writeFile(accessConfigPath(), ACCESS_ROLE_PAIR, "utf8");
+    invalidateAccessConfigCache();
+    const second = await runOpsCommit({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      idempotencyKey: "idem-guard-race",
+      planId,
+      confirmDigest: digest,
+      requestTargetIds: ["tables:conn_a"],
+      grants: GRANTS,
+      tool: getOpsToolSpec(TOOL)
+    });
+    expect(second.ok).toBe(true);
+    if (!second.ok) return;
+    const secondData = second.data as {
+      per_target: Array<{ id: string; kind: string; attempt: number }>;
+      operation_state: string;
+    };
+    expect(secondData.operation_state).toBe("succeeded");
+    expect(secondData.per_target.map((item) => item.kind)).toEqual(["succeeded"]);
+    expect(secondData.per_target.map((item) => item.attempt)).toEqual([2]);
+    const written = await readFile(ktxPath, "utf8");
+    expect(parseKtxConnectionStates(written).get("conn_a")?.enabledTables).toEqual(["s1.returns"]);
+  });
+
+  it("来源图证据不可用 ⇒ 受影响的缩减变更安全失败；修复证据后重新预览放行", async () => {
+    await installGuardFixture(ACCESS_ROLE_PAIR);
+    // 同连接重名来源 ⇒ source map compileError（守卫无法证明 `s2.yaml` 的影响）。
+    await writeFile(
+      schemaFilePath("conn_a", "s2.yaml"),
+      "tables:\n  orders:\n    table: s2.orders_dup\n",
+      "utf8"
+    );
+    const adapter = new OpsConnectionTablesAdapter();
+    const denied = await runOpsPreview({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      request: { targets: [{ connectionId: "conn_a", enabledTables: ["s1.returns"] }] }
+    });
+    expect(denied.ok).toBe(true);
+    if (!denied.ok) return;
+    const deniedData = denied.data as {
+      blockers: string[];
+      per_target: Array<{ id: string; blockers: string[] }>;
+    };
+    expect(deniedData.blockers).toEqual([OPS_RETAINED_QUERY_EVIDENCE_UNAVAILABLE]);
+    expect(deniedData.per_target[0]?.blockers).toEqual([OPS_RETAINED_QUERY_EVIDENCE_UNAVAILABLE]);
+    expect(JSON.stringify(deniedData)).not.toContain("agent_pair");
+
+    // 修复证据（移除重名来源）后：同一变更可重新预览且不再被阻断。
+    await rm(schemaFilePath("conn_a", "s2.yaml"), { force: true });
+    const allowed = await runOpsPreview({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      request: { targets: [{ connectionId: "conn_a", enabledTables: ["s1.returns"] }] }
+    });
+    expect(allowed.ok).toBe(true);
+    if (!allowed.ok) return;
+    const allowedData = allowed.data as { blockers: string[] };
+    expect(allowedData.blockers).toEqual([]);
+  });
+
+  it("候选不缩减任何启用范围 ⇒ 不读身份配置、不评估主体（既有路径零守卫成本）", async () => {
+    await installGuardFixture(ACCESS_ROLE_PAIR);
+    const adapter = new OpsConnectionTablesAdapter();
+
+    const { planId, digest } = await preview(adapter, [
+      { connectionId: "conn_a", enabledTables: ["s1.orders", "s1.returns"] },
+      { connectionId: "conn_b", enabledTables: ["s1.orders"] }
+    ]);
+    let counts = opsKtxSharedInputCountsForTests();
+    expect(counts.ktxTextParses).toBe(1);
+    expect(counts.diskCatalogScans).toBe(2); // 每规范连接一次
+    expect(counts.guardSubjectResolutions).toBe(0);
+
+    const envelope = await runOpsCommit({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      idempotencyKey: "idem-guard-no-shrink",
+      planId,
+      confirmDigest: digest,
+      requestTargetIds: ["tables:conn_a", "tables:conn_b"],
+      grants: GRANTS,
+      tool: getOpsToolSpec(TOOL)
+    });
+    expect(envelope.ok).toBe(true);
+    if (!envelope.ok) return;
+    const data = envelope.data as { operation_state: string };
+    expect(data.operation_state).toBe("succeeded");
+    counts = opsKtxSharedInputCountsForTests();
+    // 无缩减 ⇒ 锁内只重读/解析当前配置一次（不解析候选、不评估主体）。
+    expect(counts.ktxTextParses).toBe(2);
+    expect(counts.diskCatalogScans).toBe(2);
+    expect(counts.guardSubjectResolutions).toBe(0);
+  });
+
+  it("恢复核验阶段对共享 ktx.yaml 同样只解析一次", async () => {
+    const adapter = new OpsConnectionTablesAdapter();
+    resetOpsKtxSharedInputCountsForTests();
+    const member = (connectionId: string): OpsPlanTarget => ({
+      id: `tables:${connectionId}`,
+      groupId: "ktx",
+      connectionId,
+      payload: {
+        connectionId,
+        enabledTables: ["s1.orders"],
+        baseline: { connectionId, enabledTables: ["s1.orders"], schemas: ["s1"] }
+      },
+      before: null,
+      after: { enabledTables: ["s1.orders"] },
+      blockers: [],
+      writeSet: ["ktx.yaml"],
+      audit: {
+        changeType: "enabled_tables_update",
+        assetKind: "governance",
+        targetId: connectionId,
+        filePath: "ktx.yaml"
+      }
+    });
+    const ctx: OpsGroupContext = {
+      projectRoot,
+      group: { id: "ktx", memberIds: ["tables:conn_a", "tables:conn_b"], sharedFiles: ["ktx.yaml"] },
+      members: [member("conn_a"), member("conn_b")],
+      actor: "ops_agent",
+      delegatedFrom: null,
+      executionId: "verify-once",
+      setEffectPhase: () => undefined
+    };
+    const result = await adapter.verifyGroup(ctx);
+    expect(result.members.map((item) => item.state)).toEqual(["succeeded", "succeeded"]);
+    expect(opsKtxSharedInputCountsForTests().ktxTextParses).toBe(1);
+  });
+
+  it("阶段目录加载器：同一规范连接每阶段只现取一次磁盘目录", async () => {
+    resetOpsKtxSharedInputCountsForTests();
+    const loader = createPhaseCatalogLoader(projectRoot);
+    const [first, second, other] = await Promise.all([
+      loader("conn_a"),
+      loader("conn_a"),
+      loader("conn_b")
+    ]);
+    expect(first).toEqual(second);
+    expect(opsKtxSharedInputCountsForTests().diskCatalogScans).toBe(2);
+    // 下一阶段（新加载器）重新现取——阶段之间不复用旧结果。
+    await createPhaseCatalogLoader(projectRoot)("conn_a");
+    expect(opsKtxSharedInputCountsForTests().diskCatalogScans).toBe(3);
+  });
+
+  it("多目标合并补丁：整批只做一次 CST 解析 + 一次最终校验，注释与无关字段保留", async () => {
+    // 含顶级注释与无关字段的交付形态；conn_b 的 removeSchema 会触发 CST 序列化。
+    const commentedKtx = `# 交付配置（顶级注释必须保留）
+connections:
+  conn_a:
+    driver: duckdb
+    password: keep-me
+    schemas:
+      - s1
+    enabled_tables:
+      - s1.orders
+  conn_b:
+    driver: duckdb
+    schemas:
+      - s1
+    enabled_tables:
+      - s1.orders
+`;
+    await writeFile(ktxPath, commentedKtx, "utf8");
+    resetOpsKtxSharedInputCountsForTests();
+    resetKtxYamlPatchParseCountsForTests();
+
+    const adapter = new OpsConnectionTablesAdapter();
+    const { planId, digest } = await preview(adapter, [
+      { connectionId: "conn_a", enabledTables: ["s1.orders"] },
+      { connectionId: "conn_b", removeSchema: "s1" }
+    ]);
+    const envelope = await runOpsCommit({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      idempotencyKey: "idem-batch-cst-once",
+      planId,
+      confirmDigest: digest,
+      requestTargetIds: ["tables:conn_a", "schema:conn_b:s1"],
+      grants: GRANTS,
+      tool: getOpsToolSpec(TOOL)
+    });
+    expect(envelope.ok).toBe(true);
+    if (!envelope.ok) return;
+    const data = envelope.data as { operation_state: string; per_target: Array<{ id: string; kind: string }> };
+    expect(data.operation_state).toBe("succeeded");
+    expect(data.per_target.map((item) => item.kind)).toEqual(["succeeded", "succeeded"]);
+
+    // T07：锁内当前配置解析一次 + 唯最终候选解析一次（守卫因 conn_b 缩减而触发）；
+    // 合并补丁本身一次 CST 解析（removeSchema）+ 一次终验，不随目标数放大。
+    const counts = opsKtxSharedInputCountsForTests();
+    expect(counts.ktxTextParses).toBe(3);
+    const patchCounts = ktxYamlPatchParseCountsForTests();
+    expect(patchCounts.batchDocParses).toBe(1);
+    expect(patchCounts.batchValidationParses).toBe(1);
+
+    const written = await readFile(ktxPath, "utf8");
+    // 注释与无关字段在 CST 序列化后仍在；连接级状态按索引核对。
+    expect(written).toContain("# 交付配置（顶级注释必须保留）");
+    expect(written).toContain("password: keep-me");
+    const states = parseKtxConnectionStates(written);
+    expect(states.get("conn_a")?.enabledTables).toEqual(["s1.orders"]);
+    expect(states.get("conn_b")?.schemas).toEqual([]);
+    expect(states.get("conn_b")?.enabledTables).toEqual([]);
+  });
+
+  it("纯启用表批量：补丁零 CST 解析、一次终验；不缩减则锁内不解析候选", async () => {
+    resetOpsKtxSharedInputCountsForTests();
+    resetKtxYamlPatchParseCountsForTests();
+    const adapter = new OpsConnectionTablesAdapter();
+
+    // 两个启用表目标（取值与当前一致 → 无缩减）。
+    const { planId, digest } = await preview(adapter, [
+      { connectionId: "conn_a", enabledTables: ["s1.orders"] },
+      { connectionId: "conn_b", enabledTables: ["s1.orders"] }
+    ]);
+    const envelope = await runOpsCommit({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      idempotencyKey: "idem-batch-enable-only",
+      planId,
+      confirmDigest: digest,
+      requestTargetIds: ["tables:conn_a", "tables:conn_b"],
+      grants: GRANTS,
+      tool: getOpsToolSpec(TOOL)
+    });
+    expect(envelope.ok).toBe(true);
+    if (!envelope.ok) return;
+    const data = envelope.data as { operation_state: string };
+    expect(data.operation_state).toBe("succeeded");
+
+    const counts = opsKtxSharedInputCountsForTests();
+    expect(counts.ktxTextParses).toBe(2); // 计划一次 + 锁内当前一次；无缩减不解析候选
+    expect(counts.guardSubjectResolutions).toBe(0);
+    const patchCounts = ktxYamlPatchParseCountsForTests();
+    expect(patchCounts.batchDocParses).toBe(0); // 无 removeSchema ⇒ 不建 CST
+    expect(patchCounts.batchValidationParses).toBe(1);
+
+    const states = parseKtxConnectionStates(await readFile(ktxPath, "utf8"));
+    expect(states.get("conn_a")?.enabledTables).toEqual(["s1.orders"]);
+    expect(states.get("conn_b")?.enabledTables).toEqual(["s1.orders"]);
+  });
+
+  it("守卫按整条 Agent 记录批量解析：含旧式 allow 的主体也计入，整批解析后才判定", async () => {
+    // 首个主体（双角色，零匹配拖累整 Role ⇒ 拒绝）在前、携带旧式 `allow` 的主体在后。
+    // 批量实现的计数 = 2 主体 × 2 态 = 4；逐主体提前退出的旧实现只会计 2。
+    await installGuardFixture(`roles:
+  narrow_orders:
+    allow:
+      tools: [lucy_query]
+      connections: [conn_a]
+      tableSelectors:
+        - connection: conn_a
+          schema: s1
+          names: [orders]
+  broad_returns:
+    allow:
+      tools: [lucy_query]
+      connections: [conn_a]
+      tableSelectors:
+        - connection: conn_a
+          schema: s1
+          names: [returns]
+users:
+  - id: agent_two_roles
+    enabled: true
+    roles: [narrow_orders, broad_returns]
+    tokens: []
+  - id: agent_legacy
+    enabled: true
+    tokens: []
+    allow:
+      tools: [lucy_query]
+      connections: [conn_a]
+      tables:
+        - s1.orders
+`);
+    const beforeText = await readFile(ktxPath, "utf8");
+
+    const verdict = await evaluateRetainedQueryGuard({
+      current: enabledMapFromKtxText(beforeText),
+      candidate: enabledMapFromKtxText(beforeText.replace("      - s1.orders\n", "")),
+      removed: new Map([["conn_a", new Set(["s1.orders"])]])
+    });
+    expect(verdict).toEqual({
+      ok: false,
+      code: OPS_RETAINED_QUERY_DENIED,
+      reason: "retained_resolution_loss"
+    });
+    expect(opsKtxSharedInputCountsForTests().guardSubjectResolutions).toBe(4);
+    expect(JSON.stringify(verdict)).not.toContain("agent_legacy");
+
+    // 对照（不计入上方计数断言）：守卫同款正式批量入口确实把旧式 allow 主体的
+    // 整条记录解析出真实能力——两侧启用表态下相同，故不参与拒绝。
+    const config = await getAccessConfig({ fresh: true });
+    const sourceMap = await loadSourceMapSnapshot({ fresh: true });
+    const context = await buildAdminPermissionContext(config, {
+      sourceMap,
+      enabledTables: enabledMapFromKtxText(beforeText)
+    });
+    const legacyBatch = await resolveEffectivePermissionsBatchForAdmin(["agent_legacy"], context);
+    const legacy = legacyBatch.get("agent_legacy");
+    if (!legacy?.ok) throw new Error(`旧式 allow 主体应可编译：${legacy?.ok === false ? legacy.reason : "missing"}`);
+    expect(
+      [...new Set(legacy.permissions.capabilities.map((cap) => cap.physicalTable))].sort()
+    ).toEqual(["s1.orders"]);
   });
 });

@@ -9,22 +9,40 @@
  *
  * **控制面不删语义文件**：工具不接受 `deleteManifest` / `deleteOverlays`，
  * 参数里出现这两个字段即拒绝，原因码 `ops_schema_content_delete_unsupported`。
+ *
+ * **REQ-0173 T07**：计划／锁内执行／恢复核验三个阶段各把 `ktx.yaml` 文本**只解析
+ * 一次**（`parseKtxConnectionStates`），磁盘目录按规范连接每阶段只现取一次
+ * （`createPhaseCatalogLoader`）。锁内合并补丁走 `patchKtxYamlBatch`——整批共享一次
+ * CST 解析 + 一次最终校验，不再随目标数逐条重解析。
+ *
+ * **REQ-0161 §4.1**：启用表整表替换／移除 Schema 的预览与锁内提交边界都会过
+ * **保留查询守卫**（`evaluateRetainedQueryGuard`）——用现有 ACL 编译口径比较
+ * 已提交态与候选态；只有被显式停用的目标允许失去访问，保留的合法查询因候选
+ * 失效（哪怕是选择器零匹配拖累整个 Role）即预览阻断、提交拒绝写入；证据不可用
+ * 时安全失败。守卫在**写入之前**发生，因此撤销不产生任何写。
  */
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { parseDocument } from "yaml";
 import { reloadCatalog } from "../catalog-reload.js";
 import {
-  patchConnectionsEnabledTablesYaml,
-  patchRemoveSchemaYaml,
-  scannedTableCatalog,
+  patchKtxYamlBatch,
   validateEnabledTables
 } from "../enabled-tables.js";
 import { isSqlServerDriver, normalizeEnabledTableNames } from "../../src/lib/enabled-table-identity.js";
 import { safeWriteAtomic } from "../fs-safe.js";
 import { readHiveConnections } from "../hive/config.js";
 import { resolveContentPaths } from "../paths.js";
+import { normalizeSourceRef } from "../source-name-registry.js";
+import {
+  createPhaseCatalogLoader,
+  evaluateRetainedQueryGuard,
+  normalizedEnabledTablesByConnection,
+  type OpsRetainedQueryGuardCode,
+  type OpsRetainedQueryGuardVerdict,
+  parseKtxConnectionStates,
+  planEnabledListChanges
+} from "./ops-ktx-shared-inputs.js";
 import { withOpsWriteLocks } from "./ops-locks.js";
 import { Outcome } from "./ops-outcome.js";
 import { createOpsStepId, getOpsStepJournal } from "../runtime/ops-step-journal.js";
@@ -43,6 +61,7 @@ import type {
 export const OPS_CONNECTION_ORIGIN_UNSUPPORTED = "ops_connection_origin_unsupported";
 export const OPS_SCHEMA_CONTENT_DELETE_UNSUPPORTED = "ops_schema_content_delete_unsupported";
 export const OPS_EXTERNAL_MODIFICATION_DETECTED = "ops_external_modification_detected";
+export { OPS_RETAINED_QUERY_DENIED, OPS_RETAINED_QUERY_EVIDENCE_UNAVAILABLE } from "./ops-ktx-shared-inputs.js";
 
 export const OPS_CONNECTION_TABLES = "lucy_ops_connection_tables";
 
@@ -64,6 +83,24 @@ interface KtxBaseline {
   schemas: string[];
 }
 
+/** 锁内提交边界的守卫失败——抛出时**尚未写入**，组级撤销无事可做（不得回滚覆盖）。 */
+function retainedQueryGuardError(verdict: OpsRetainedQueryGuardVerdict & { ok: false }): Error {
+  return Object.assign(
+    new Error(`${verdict.code}：候选会使现有问数 Agent 失去仍保留的查询能力，已拒绝写入`),
+    {
+      code: verdict.code as OpsRetainedQueryGuardCode,
+      opsOutcome: Outcome.failed(verdict.code, {
+        // 只暴露本操作范围内的下一步；不暴露任何 Agent／Role 身份。
+        detail: {
+          code: verdict.code,
+          reason: verdict.reason,
+          next_action: "narrow_targets_or_owner_adjusts_authorization_then_re_preview"
+        }
+      })
+    }
+  );
+}
+
 /**
  * 组执行状态（供组级撤销使用）。
  *
@@ -83,35 +120,6 @@ interface KtxGroupState {
 
 /** 组级暂存——按 `executionId` 绑定到具体的一次 attempt。 */
 const KTX_GROUP_STATES = new Map<string, KtxGroupState>();
-
-function readConnectionState(
-  text: string,
-  connectionId: string
-): { enabledTables: string[]; schemas: string[]; driver: string } | undefined {
-  const doc = parseDocument(text, { keepSourceTokens: true });
-  const connections = doc.get("connections", true) as
-    | { get?: (key: string, keepScalar?: boolean) => unknown }
-    | undefined;
-  if (!connections || typeof connections.get !== "function") return undefined;
-  const conn = connections.get(connectionId, true) as
-    | { get?: (key: string, keepScalar?: boolean) => unknown }
-    | undefined;
-  if (!conn || typeof conn.get !== "function") return undefined;
-  const seqOf = (key: string): string[] => {
-    const node = conn.get?.(key, true) as { items?: unknown[] } | undefined;
-    if (!node || !Array.isArray(node.items)) return [];
-    return node.items
-      .map((item) => {
-        if (typeof item === "string") return item;
-        const value = (item as { value?: unknown } | undefined)?.value;
-        return typeof value === "string" ? value : null;
-      })
-      .filter((value): value is string => value !== null);
-  };
-  const driverNode = conn.get?.("driver");
-  const driver = typeof driverNode === "string" ? driverNode : "";
-  return { enabledTables: seqOf("enabled_tables"), schemas: seqOf("schemas"), driver };
-}
 
 function sameList(left: string[], right: string[]): boolean {
   if (left.length !== right.length) return false;
@@ -222,6 +230,10 @@ export class OpsConnectionTablesAdapter implements OpsToolAdapter {
     const targets = parseConnectionTableTargets(ctx.request);
     const ktxPath = path.join(ctx.projectRoot, "ktx.yaml");
     const ktxText = await readFile(ktxPath, "utf8");
+    // T07：计划阶段把共享的 ktx.yaml 文本只解析一次，目标按索引定位。
+    const states = parseKtxConnectionStates(ktxText);
+    // T07：磁盘目录按规范连接本阶段只现取一次。
+    const catalogForConnection = createPhaseCatalogLoader(ctx.projectRoot);
 
     // R15：连接来源边界——Hive 来源连接在 preview 阶段就拒绝。
     const hive = await readHiveConnections(ctx.projectRoot);
@@ -257,7 +269,7 @@ export class OpsConnectionTablesAdapter implements OpsToolAdapter {
         continue;
       }
 
-      const state = readConnectionState(ktxText, target.connectionId);
+      const state = states.get(target.connectionId);
       if (!state) {
         blockers.push("ops_connection_not_found");
         perTarget.push({
@@ -308,7 +320,7 @@ export class OpsConnectionTablesAdapter implements OpsToolAdapter {
         };
       } else {
         // 写盘前校验默认直扫磁盘、不经读入口短缓存（REQ-0158），不得脏读。
-        const catalog = await scannedTableCatalog(ctx.projectRoot, target.connectionId);
+        const catalog = await catalogForConnection(target.connectionId);
         const normalized = normalizeEnabledTableNames(
           target.enabledTables,
           catalog.entries,
@@ -352,6 +364,30 @@ export class OpsConnectionTablesAdapter implements OpsToolAdapter {
       { id: "ktx", memberIds: perTarget.map((target) => target.id), sharedFiles: ["ktx.yaml"] }
     ];
 
+    // REQ-0161 §4.1：保留查询守卫——任一目标本身已不可执行时本批注定被拒，
+    // 候选不完整，守卫不再评估（修正后重新预览再评估）。
+    const allTargetsExecutable = perTarget.every((target) => target.blockers.length === 0);
+    if (allTargetsExecutable) {
+      const changes = planEnabledListChanges(states, targets);
+      const verdict = await evaluateRetainedQueryGuard({
+        current: normalizedEnabledTablesByConnection(states),
+        candidate: normalizedEnabledTablesByConnection(states, changes.overrides),
+        removed: changes.removed
+      });
+      if (!verdict.ok) {
+        blockers.push(verdict.code);
+        // 只标注本操作中使某连接启用范围缩减的目标——不暴露任何 Agent／Role 身份。
+        const affectedIds = new Set(
+          targets
+            .filter((target) => (changes.removed.get(normalizeSourceRef(target.connectionId))?.size ?? 0) > 0)
+            .map((target) => connectionTableTargetId(target))
+        );
+        for (const target of perTarget) {
+          if (affectedIds.has(target.id)) target.blockers.push(verdict.code);
+        }
+      }
+    }
+
     return { perTarget, groups, blockers };
   }
 
@@ -380,11 +416,12 @@ export class OpsConnectionTablesAdapter implements OpsToolAdapter {
             const state: KtxGroupState = { preImage: currentText, wrote: false };
             KTX_GROUP_STATES.set(ctx.executionId, state);
 
-            // 锁内逐连接复算基线——检测到外部修改即整批拒绝。
+            // T07：锁内把当前 ktx.yaml 只解析一次，逐目标按索引复核漂移。
+            const states = parseKtxConnectionStates(currentText);
             for (const target of targets) {
               const baseline = target.baseline;
               if (!baseline) continue;
-              const state = readConnectionState(currentText, target.connectionId);
+              const state = states.get(target.connectionId);
               if (!state) {
                 throw new OpsConnectionTableError(
                   "ops_connection_not_found",
@@ -403,24 +440,44 @@ export class OpsConnectionTablesAdapter implements OpsToolAdapter {
             }
 
             // 一次合并补丁（内存），最后只写一次。
-            // 顺序：先把各连接的 enabled_tables 行级补丁合并好，再处理 Schema 移除
+            // 顺序：先把各连接的 enabled_tables 整表替换合并好，再处理 Schema 移除
             // （Schema 移除要裁剪 enabled_tables，必须在最后生效）。
-            let proposedYaml = currentText;
+            // REQ-0173 T07：整批补丁只做一次 CST 解析 + 一次最终校验，不随目标数重解析。
             const tableEntries: Array<{ connId: string; enabledTables: string[] }> = [];
+            const schemaRemovals: Array<{ connId: string; schema: string }> = [];
             for (const target of targets) {
-              if (target.removeSchema) continue;
+              if (target.removeSchema) {
+                schemaRemovals.push({ connId: target.connectionId, schema: target.removeSchema });
+                continue;
+              }
               tableEntries.push({
                 connId: target.connectionId,
                 enabledTables: target.enabledTables ?? []
               });
             }
-            if (tableEntries.length > 0) {
-              proposedYaml = patchConnectionsEnabledTablesYaml(proposedYaml, tableEntries).proposedYaml;
+            let proposedYaml = currentText;
+            if (tableEntries.length > 0 || schemaRemovals.length > 0) {
+              proposedYaml = patchKtxYamlBatch(currentText, {
+                enabledTables: tableEntries,
+                removeSchemas: schemaRemovals
+              }).proposedYaml;
             }
-            for (const target of targets) {
-              if (!target.removeSchema) continue;
-              proposedYaml = patchRemoveSchemaYaml(proposedYaml, target.connectionId, target.removeSchema)
-                .proposedYaml;
+
+            // REQ-0161 §4.1 提交边界复核：以锁内新基线为「已提交态」、整组**唯一最终候选**
+            // （将要落盘的合并补丁文本）为「候选态」，复核保留查询守卫。
+            const changes = planEnabledListChanges(states, targets);
+            const removesAnything = [...changes.removed.values()].some((set) => set.size > 0);
+            if (removesAnything) {
+              const candidateStates = parseKtxConnectionStates(proposedYaml);
+              const verdict = await evaluateRetainedQueryGuard({
+                current: normalizedEnabledTablesByConnection(states),
+                candidate: normalizedEnabledTablesByConnection(candidateStates),
+                removed: changes.removed
+              });
+              if (!verdict.ok) {
+                // 失败发生在**写入之前**：组级撤销不得写任何文件。
+                throw retainedQueryGuardError(verdict);
+              }
             }
 
             // 写入（一次）。
@@ -514,11 +571,13 @@ export class OpsConnectionTablesAdapter implements OpsToolAdapter {
     try {
       const ktxPath = path.join(ctx.projectRoot, "ktx.yaml");
       const currentText = await readFile(ktxPath, "utf8");
+      // T07：恢复核验阶段同样只解析一次共享输入。
+      const states = parseKtxConnectionStates(currentText);
       const members = ctx.members.map((member) => {
         const target = member.payload as unknown as OpsConnectionTableTargetInput & {
           baseline?: KtxBaseline;
         };
-        const state = readConnectionState(currentText, target.connectionId);
+        const state = states.get(target.connectionId);
         if (!state) {
           return { id: member.id, state: "unknown" as const, detail: "connection_missing" };
         }
