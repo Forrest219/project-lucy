@@ -4,6 +4,7 @@ This directory stores repository-level implementation plans that are not scoped 
 
 | Plan | Purpose |
 |---|---|
+| [访问治理 Agent／Role 治理分组目录 Plan](lucy-20261203-governance-group-directory-plan.md) | REQ-0171，S1｜v0.1-draft 草案。方案 A 仅导航；暂不开发。测试台 not_registered。≠ 终稿确权；≠ 可上线。[Spec](../specs/lucy-20261203-governance-group-directory-spec.md) · [正文](../backlog/entries/REQ-0171-governance-group-directory.md) |
 | [企业三档角色模型（Admin／Ops／Explorer）Plan](lucy-20261203-enterprise-admin-ops-consumer-roles-plan.md) | REQ-0170，S2｜终稿已确权（v1.8，2026-12-03，委托人确认过渡期单钥；双钥远期；承接 v1.6 宽包 Admin 发权）。待开发授权。UAT：NOT RUN。 [Spec](../specs/lucy-20261203-enterprise-admin-ops-consumer-roles-spec.md) · [UAT](../qa/uat/suites/enterprise-admin-ops-consumer-roles/suite.md) |
 | [语义配置／MCP 问询工具批次 S5 收口推进](lucy-20261202-semantic-mcp-batch-s5-closure-plan.md) | 批次收口任务单 v1.0（已批准并执行完）。Wave A＝REQ-0147 **S5**；Wave B＝REQ-0148 **S5**／UAT PASS；0128／P1-78 分轨。≠ 可上线。 |
 | [持续感知 WebUI 开关（连接卡）Plan](lucy-20261202-continuous-discovery-webui-switch-plan.md) | REQ-0167，S4｜v1.0。待验收；开发授权已获得；DWS-12 显式 0 计数待真实目录验证。连接级配置及清单入口。[Spec](../specs/lucy-20261202-continuous-discovery-webui-switch-spec.md) · [UAT](../qa/uat/suites/continuous-discovery-webui-switch/suite.md) |

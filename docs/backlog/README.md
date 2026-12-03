@@ -22,6 +22,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0171 | — | 需求 | P2（不入既有核心分母） | 访问治理 Agent／Role 治理分组目录（仅导航） | S1｜ | — | [正文](entries/REQ-0171-governance-group-directory.md) · [Spec](../specs/lucy-20261203-governance-group-directory-spec.md) v0.1-draft · [Plan](../plans/lucy-20261203-governance-group-directory-plan.md) v0.1-draft。方案 A；暂不开发。测试台 not_registered。≠ 终稿确权；≠ 可上线 |
 | REQ-0170 | — | 需求 | P1（不入既有核心分母） | 企业三档角色模型（Admin／Ops／Explorer） | S2｜ | — | [正文](entries/REQ-0170-enterprise-admin-ops-consumer-roles.md) · [Spec](../specs/lucy-20261203-enterprise-admin-ops-consumer-roles-spec.md) v1.8 · [Plan](../plans/lucy-20261203-enterprise-admin-ops-consumer-roles-plan.md) · [UAT](../qa/uat/suites/enterprise-admin-ops-consumer-roles/suite.md)。S2｜终稿已确权（v1.8，2026-12-03，委托人确认过渡期单钥；双钥远期；承接 v1.6 宽包 Admin 发权）。待开发授权。UAT：NOT RUN。 [v1.8](../reviews/2026-12-03-req0170-v18-single-key-interim.md) |
 | REQ-0169 | — | 事故修复 | P1（工程门禁） | 收紧 UAT 证据与三台账勾连校验 | S4｜ | — | [正文](entries/REQ-0169-uat-evidence-ledger-validation.md)。委托人已授权工程门禁和文档修复。 |
 | REQ-0168 | — | 事故修复 | P1（工程门禁） | 对齐日常和发布 Spec 门禁及 Git hooks 的检查对象 | S4｜ | — | [正文](entries/REQ-0168-spec-ci-hook-alignment.md)。已实现并通过本地隔离门禁。 |
