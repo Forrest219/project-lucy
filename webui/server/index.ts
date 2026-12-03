@@ -1026,7 +1026,15 @@ const SPLIT_WAL_ADDITIONAL_READS = [
   /^\/api\/admin\/tokens$/,
   /^\/api\/admin\/row-policy\/templates$/,
   /^\/api\/admin\/mcp-tools$/,
-  /^\/api\/connections(?:\/[^/]+\/tables)?$/
+  /^\/api\/connections(?:\/[^/]+\/tables)?$/,
+  // REQ-0173 集成验收：WAL 分进程候选必须能服务下列既有受治理读面——使用概况
+  // 完整明细与显式排行（同一路径的两种投影）、手动/自动 live-schemas 守护探测，
+  // 以及观察受守护 Ops 来源导入/恢复结果的来源读端点。收窄到精确路径：这些路径
+  // 不携带写（import/restore/validate/PUT 仍被门禁拦截），只读剖面维持关闭，
+  // 上述重读与其他治理读一样受控制准入暂停约束。
+  /^\/api\/admin\/governance\/agents$/,
+  /^\/api\/connections\/[^/]+\/live-schemas$/,
+  /^\/api\/sources(?:\/[^/]+\/[^/]+\/[^/]+(?:\/versions(?:\/[^/]+)?)?)?$/
 ];
 const SPLIT_WAL_MUTATIONS: Record<string, RegExp[]> = {
   POST: [

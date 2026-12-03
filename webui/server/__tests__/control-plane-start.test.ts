@@ -158,3 +158,134 @@ describe("REQ-0171 T05b startControlPlane (control-plane-only start seam)", () =
   });
 
 });
+
+/**
+ * REQ-0173 集成验收 — WAL 写剖面已接线后必须放行的既有受治理 GET/HEAD 读面：
+ * 使用概况完整明细与显式排行、手动/自动 live-schemas 守护探测、观察受守护 Ops
+ * 来源导入/恢复的 /api/sources 读端点。这里只做 split 门禁级断言（真值桩占位
+ * 四个正式路由口，路由口契约由 split-wal-write-runtime.test.ts 覆盖），既有
+ * 授权钩子与控制准入暂停保持原样，只读剖面维持关闭。
+ */
+describe("REQ-0173 split WAL write profile governed read surface (admission gate)", () => {
+  const gateStub = {} as import("../runtime/split-wal-write-runtime.js").SplitWalWriteRuntimePorts;
+
+  it("admits the exact REQ-0173 reads into their existing handlers in the WAL write profile", async () => {
+    const { buildServer } = await import("../index.js");
+    const { resetAuditDbForTests } = await import("../admin/audit.js");
+    resetAuditDbForTests();
+    const app = buildServer({ splitReadOnlyTest: true, splitWalWrite: gateStub });
+    try {
+      // 完整明细与显式排行共用同一路径的两种投影形状。
+      for (const url of ["/api/admin/governance/agents?hours=168",
+        "/api/admin/governance/agents?hours=168&limit=10&projection=rank"]) {
+        const res = await app.inject({ method: "GET", url });
+        expect(res.statusCode).toBe(200);
+        expect(res.json().ok).toBe(true);
+      }
+      const liveSchemas = await app.inject({
+        method: "GET", url: "/api/connections/missing/live-schemas?refresh=1&purpose=manual"
+      });
+      expect(liveSchemas.statusCode).toBe(404);
+      expect(liveSchemas.json()).toMatchObject({ error: { code: "CONNECTION_NOT_FOUND" } });
+      const sources = await app.inject({ method: "GET", url: "/api/sources" });
+      expect(sources.statusCode).toBe(200);
+      expect(sources.json().ok).toBe(true);
+      const headSources = await app.inject({ method: "HEAD", url: "/api/sources" });
+      expect(headSources.statusCode).toBe(200);
+      const source = await app.inject({ method: "GET", url: "/api/sources/mysql/dataforai/orders" });
+      expect(source.statusCode).toBe(404);
+      expect(source.json()).toMatchObject({ error: { code: "SCHEMA_MANIFEST_NOT_FOUND" } });
+      const versions = await app.inject({ method: "GET", url: "/api/sources/mysql/dataforai/orders/versions" });
+      expect(versions.statusCode).toBe(200);
+      expect(versions.json().ok).toBe(true);
+      const version = await app.inject({ method: "GET", url: "/api/sources/mysql/dataforai/orders/versions/v1" });
+      expect(version.statusCode).toBe(404);
+      expect(version.json()).toMatchObject({ error: { code: "SCHEMA_MANIFEST_NOT_FOUND" } });
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("keeps mutations on those paths and out-of-scope reads closed in the WAL write profile", async () => {
+    const { buildServer } = await import("../index.js");
+    const app = buildServer({ splitReadOnlyTest: true, splitWalWrite: gateStub });
+    try {
+      const closed = { status: 503, code: "ACCESS_GUARD_SYNC_UNAVAILABLE" };
+      const mutations = [
+        { method: "PUT", url: "/api/sources/mysql/dataforai/orders", payload: { patch: {} } },
+        { method: "POST", url: "/api/sources/mysql/dataforai/orders/import", payload: { yaml: "" } },
+        { method: "POST", url: "/api/sources/mysql/dataforai/orders/validate", payload: {} },
+        { method: "POST", url: "/api/sources/mysql/dataforai/orders/versions/v1/restore", payload: {} },
+        { method: "POST", url: "/api/sources/mysql/dataforai/orders/versions/v1/restore/preview", payload: {} },
+        { method: "PUT", url: "/api/connections/mysql/enabled-tables", payload: { enabledTables: [] } }
+      ] as const;
+      for (const attempt of mutations) {
+        const res = await app.inject(attempt);
+        expect(res.statusCode).toBe(closed.status);
+        expect(res.json()).toMatchObject({ error: { code: closed.code } });
+      }
+      // 收窄证据：非本次范围的治理读与写路径形状（即使 GET）同样不放行。
+      const outOfScopeReads = [
+        "/api/admin/governance/overview?hours=24",
+        "/api/admin/governance/roles?hours=24",
+        "/api/sources/mysql/dataforai/orders/import"
+      ];
+      for (const url of outOfScopeReads) {
+        const res = await app.inject({ method: "GET", url });
+        expect(res.statusCode).toBe(closed.status);
+        expect(res.json()).toMatchObject({ error: { code: closed.code } });
+      }
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("keeps the same reads closed in the plain read-only split profile", async () => {
+    const { buildServer } = await import("../index.js");
+    const app = buildServer({ splitReadOnlyTest: true });
+    try {
+      const reads = [
+        "/api/admin/governance/agents?hours=168",
+        "/api/connections/mysql/live-schemas?purpose=automatic",
+        "/api/sources",
+        "/api/sources/mysql/dataforai/orders",
+        "/api/sources/mysql/dataforai/orders/versions"
+      ];
+      for (const url of reads) {
+        const res = await app.inject({ method: "GET", url });
+        expect(res.statusCode).toBe(503);
+        expect(res.json()).toMatchObject({ error: { code: "ACCESS_GUARD_SYNC_UNAVAILABLE" } });
+      }
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("subjects the admitted heavy reads to the control admission pause", async () => {
+    const { buildServer } = await import("../index.js");
+    const { resetAuditDbForTests } = await import("../admin/audit.js");
+    resetAuditDbForTests();
+    const controlAdmissionPaused = vi.fn(async () => false);
+    const app = buildServer({ splitReadOnlyTest: true, splitWalWrite: gateStub, controlAdmissionPaused });
+    try {
+      const heavyReads = [
+        "/api/admin/governance/agents?hours=168",
+        "/api/connections/mysql/live-schemas?refresh=1&purpose=manual",
+        "/api/sources"
+      ];
+      controlAdmissionPaused.mockResolvedValue(true);
+      for (const url of heavyReads) {
+        const paused = await app.inject({ method: "GET", url });
+        expect(paused.statusCode).toBe(429);
+        expect(paused.headers["retry-after"]).toBe("1");
+        expect(paused.json()).toMatchObject({ error: { code: "WORKLOAD_CAPACITY_BUSY" } });
+      }
+      expect((await app.inject({ method: "GET", url: "/api/livez" })).statusCode).toBe(200);
+      controlAdmissionPaused.mockResolvedValue(false);
+      expect((await app.inject({ method: "GET", url: "/api/sources" })).statusCode).toBe(200);
+    } finally {
+      await app.close();
+    }
+  });
+
+});
