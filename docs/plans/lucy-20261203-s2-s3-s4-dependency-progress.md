@@ -4,8 +4,8 @@
 |---|---|
 | 角色 | **连续作战的活进度**（本文件改状态）；合同编排见 [Taskboard v1.1 定稿](lucy-20261203-s2-s3-s4-dependency-taskboard.md) |
 | 更新日期 | 2026-12-03 |
-| 当前焦点 Batch | **Batch 2（TB-D3）文档出口已核**；下一拍 TB-D2（0171）∥ 后 D4→G-DOC-B1；运行／demo split／0175–0179 另批 |
-| 授权记录 | 委托人 2026-12-03「拆出第 2 批，落地＋Codex review／修复定稿」＝本 Batch 2（文档）。0170／概念**运行**仍待另授权 |
+| 当前焦点 Batch | **Batch 3 文档出口已核**：Codex [首轮](../reviews/2026-12-03-batch3-ops-satellite-docs-codex-review.md)→[复审](../reviews/2026-12-03-batch3-ops-satellite-docs-codex-rereview.md)→[残项复审](../reviews/2026-12-03-batch3-ops-satellite-docs-codex-rereview2.md)（有条件通过＋§5 再修）；仍 S1／NOT RUN／未开发授权；下一拍 TB-D2（0171）∥ 后 D4→G-DOC-B1 |
+| 授权记录 | 委托人 2026-12-03「批准第三批」＝本 Batch 3（0175–0179 Spec／Plan／UAT／设计登记＋Codex；**不含**运行开发、demo split、D2、push）。0170／概念**运行**仍待另授权 |
 | 下一门禁 | **G-DOC-B1**仍须 D2∥D3→D4（D2＝0171 仍 TODO）；Docker 复验另轨 |
 | 状态码 | `TODO` 未领 · `DOING` 进行中 · `BLOCKED` 卡门禁／缺证 · `REVIEW` 待审合入 · `DONE` 本项出口已核 · `N/A` 本波不做 |
 
@@ -35,10 +35,10 @@
 
 | Lane | 一句话 | 阻塞 |
 |---|---|---|
-| D 文档 B1 | D1 DONE；D3 Batch 2 文档对齐中；D2 仍 TODO | 未过 G-DOC-B1 前禁矛盾转换合入／LCR 整套 PASS |
-| N 清号 | N1／N2 DONE；G-ID-CLEAN 抽检绿 | 作者包仍未入活跃池（有意） |
+| D 文档 B1 | D1＋D3 文档已核；D2 仍 TODO | 未过 G-DOC-B1 前禁矛盾转换合入／LCR 整套 PASS |
+| N 清号 | N1／N2 DONE；G-ID-CLEAN 抽检绿 | 作者包／0182／0175–0179 仍未入活跃主表（有意） |
 | T 主列车 | 实施中；UAT 多 FAIL／BLOCKED | 共享写串行；07C／B2／围栏门禁 |
-| S 卫星 | 0165／0170 等运行多未授权或独立取证 | 0170 另授权 |
+| S 卫星 | Batch 3：0175–0179 Codex 复审有条件通过（M-01–M-03 残项已修）；0165／0170 运行多未授权 | 0170 另授权；0175–0179 ≠ 开发授权；G-DOC-B1 未过 |
 
 ---
 
@@ -108,6 +108,8 @@
 | TB-S-165 | TODO | | | 仅文档／待授权 |
 | TB-S-170 | TODO | | | **待开发授权** |
 | TB-S-CONCEPT | TODO | | | 挂 0170 W-B |
+| TB-S-0182／0175–0178 | DONE | 主会话 Batch 3 | [landing](../reviews/2026-12-03-batch3-ops-satellite-docs-landing.md)；Codex 三轮审阅；INDEX NOT RUN×4 | 文档登记出口；≠终稿≠开发授权；G-DOC-B1 未过 |
+| TB-S-0179 | DONE | 主会话 Batch 3 | INDEX NOT RUN；**非** 0182 子波；同上 | 同上 |
 | TB-S-PERF | DOING | | 各套 INDEX | 分项独立 |
 | TB-S-0143 | DOING | | | 退场前保留 |
 | TB-S-0120／0121 | TODO | | | 待授权 |
@@ -123,6 +125,7 @@
 | 3 | 宽 Role 预览触发控制面替换（CDP／WRC／RWD 同因） | 172-W1／171-A | 主会话；会话标识：`af983906-5b99-4b16-a9e2-7808c3debb53` | **REVIEW**（B-01～B-04 正确性闭合；未 Docker UAT） |
 | 4 | Codex CLI code review＋debug 修正（Batch 0 预览） | REVIEW | 主会话 | B-01～B-04 闭合；见 batch0 codex reviews |
 | 5 | Batch 2＝TB-D3 文档对齐＋Codex 修订定稿 | D3 | 主会话 | **DONE**（文档）；≠ G-DOC-B1 |
+| 6 | Batch 3＝0175–0179 登记＋Codex | S-0182／0179 | 主会话 | **DONE**（文档；有条件通过＋rereview2 §5 再修）；仍 S1／NOT RUN／≠ 开发授权／G-DOC-B1 未过 |
 
 ---
 

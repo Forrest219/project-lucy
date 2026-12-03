@@ -4,6 +4,12 @@ This directory stores repository-level implementation plans that are not scoped 
 
 | Plan | Purpose |
 |---|---|
+| [完整配置助手 MCP 产品线 Program Plan](lucy-20261203-ops-full-config-assistant-program-plan.md) | REQ-0182，S1｜v0.1-draft。仅评审；未开发授权。[Spec](../specs/lucy-20261203-ops-full-config-assistant-program-spec.md) |
+| [配置助手 C1a Wiki 正文 Plan](lucy-20261203-ops-config-assistant-wiki-content-plan.md) | REQ-0175，S1｜仅评审，不开发。[Spec](../specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md) · [UAT](../qa/uat/suites/ops-config-assistant-wiki-content/suite.md) |
+| [配置助手 C1b 语义发布 Plan](lucy-20261203-ops-config-assistant-semantic-publish-plan.md) | REQ-0176，S1｜仅评审；前置未满足。[Spec](../specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md) · [UAT](../qa/uat/suites/ops-config-assistant-semantic-publish/suite.md) |
+| [配置助手 C2 授权面 Plan](lucy-20261203-ops-config-assistant-access-governance-plan.md) | REQ-0177，S1｜仅评审，不开发。[Spec](../specs/lucy-20261203-ops-config-assistant-access-governance-spec.md) · [UAT](../qa/uat/suites/ops-config-assistant-access-governance/suite.md) |
+| [配置助手 C3 凭证面 Plan](lucy-20261203-ops-config-assistant-credentials-plan.md) | REQ-0178，S1｜仅评审，不开发。[Spec](../specs/lucy-20261203-ops-config-assistant-credentials-spec.md) · [UAT](../qa/uat/suites/ops-config-assistant-credentials/suite.md) |
+| [MCP initialize Current Identity Plan](lucy-20261203-mcp-initialize-current-identity-plan.md) | REQ-0179，S1｜仅评审，不开发；非 0182 子波。[Spec](../specs/lucy-20261203-mcp-initialize-current-identity-spec.md) · [UAT](../qa/uat/suites/mcp-initialize-current-identity/suite.md) |
 | [S2／S3／S4 依赖闭合 Taskboard](lucy-20261203-s2-s3-s4-dependency-taskboard.md) | v1.1，Codex CLI 审阅后定稿（2026-12-03）。按 Lane／门禁／Batch 编排；不新增开发授权，不改变 UAT 现值。 |
 | [S2／S3／S4 依赖闭合 · 作战进度板](lucy-20261203-s2-s3-s4-dependency-progress.md) | **连续作战活进度**（门禁＋TB 状态）。合同仍以 Taskboard 为准；开发台／UAT 仍以 Spec／INDEX 为准。 |
 | [Lucy 0.40 架构优化总实施计划](lucy-20261203-v040-architecture-integration-plan.md) | v1.1，委托人已确认开工。KSXC CLI 实施，Codex 审查并监督 UAT。全部实现后以共享镜像进行 Docker 全真模拟，配对比较 4C/4Gi 与 4C/8Gi。 |

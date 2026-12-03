@@ -1,0 +1,36 @@
+# REQ-0179 MCP initialize 注入 Current Identity（问数方 whoami）
+
+| 元数据 | 内容 |
+|---|---|
+| 文档类型 | 常青需求池单条正文（一需一档）。**不是**功能 Spec，**不构成**开发授权 |
+| 稳定 ID | `REQ-0179` |
+| 类型 | 需求 |
+| 优先级 | P1（建议，不入既有核心分母） |
+| 阶段 | S1 |
+| 目标版本 | — |
+| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。委托人 2026-12-03：先完成 Spec 套件评审，**暂不开发**。本条**未入活跃池主表**；**不是** REQ-0182 子波。Batch 3（2026-12-03）登记。 |
+
+## 来源与背景
+
+- 提出日期 / 来源：2026-12-03／现场使用反馈（xingchen）
+- 现象：问数方经常不知道当前 MCP Token 对应 Lucy 上哪一个 Agent、绑了哪些授权角色；治理侧有名册，问数主路径（纯 MCP）无自助身份卡
+- 现网：`initialize` instructions 有 Visible Scope（连接／来源），**无** Agent 显示名／id／角色列表；WebUI 侧栏是站点角色，与 ACL 角色不是同一身份面
+
+## 期望方向（非实现承诺）
+
+- 在 MCP `initialize` 注入的 instructions 中增加 `## Current Identity`：Agent 显示名 + Agent id + 角色列表（有说明则 `说明 (角色标识)`）
+- 完整指引与基础指引（截止／容量降级）**都必须**带身份段；不依赖 catalog
+- 本轮不做 WebUI、不做 `lucy_whoami` 工具、不把宿主是否展开 instructions 纳入验收
+
+## 非目标与边界
+
+- 不解决 WebUI「站点角色 vs ACL 角色」混淆（可另立需求；与 REQ-0170 术语面相关）
+- 不写 Token 原文／权限散文／表工具清单（能力仍看 Visible Scope）
+- 不改 ACL 编译语义、不改 Visible Scope 四元组行格式
+
+## 关联
+
+- 常青需求池：[docs/backlog/README.md](../README.md)
+- [Spec](../../specs/lucy-20261203-mcp-initialize-current-identity-spec.md) · [Plan](../../plans/lucy-20261203-mcp-initialize-current-identity-plan.md)
+- [UAT](../../qa/uat/suites/mcp-initialize-current-identity/suite.md)
+- 相关（非本条出口）：[REQ-0135 Visible Scope 摘要](REQ-0135-visible-scope-summary-and-long-followup-wall.md)；Proxy 指引机制见 `webui/docs/07-mcp-auth-proxy-spec.md` §4.4

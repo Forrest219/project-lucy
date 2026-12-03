@@ -1,0 +1,24 @@
+# REQ-0176 配置助手 C1b：语义发布 MCP
+
+| 元数据 | 内容 |
+|---|---|
+| 稳定 ID | `REQ-0176` |
+| 类型 | 需求 |
+| 优先级 | P1（建议，不入既有核心分母） |
+| 阶段 | S1 |
+| 目标版本 | — |
+| 授权边界 | 仅 Spec 套件评审；**开发前置未满足**（L25-11／G30／G31）。历史意图承接归档 REQ-030-004。本条**未入活跃池主表**。Batch 3（2026-12-03）登记。 |
+
+## 来源与目标
+
+经 MCP 做语义批量发布／索引；整批阻断；D8 批次交接。
+
+## 期望结果
+
+前置关闭后实现 `lucy_ops_semantic_publish`；不挡 C1a／C2／C3。
+
+## 关联
+
+- [REQ-0182](REQ-0182-ops-full-config-assistant-mcp.md)
+- [Spec](../../specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md) · [Plan](../../plans/lucy-20261203-ops-config-assistant-semantic-publish-plan.md)
+- [UAT](../../qa/uat/suites/ops-config-assistant-semantic-publish/suite.md)

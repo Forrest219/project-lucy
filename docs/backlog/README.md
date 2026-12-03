@@ -182,3 +182,18 @@
 | REQ-TE-007 | — | 需求 | P2 | 结论与数据绑定 | S1｜ | — | [原池](../plans/lucy-20261115-post-030-trust-evidence-requirement-pool.md#req-te-007结论与数据绑定) |
 | REQ-TE-008 | — | 需求 | P2 | 宿主强制渲染可信证据 | S1｜ | — | [原池](../plans/lucy-20261115-post-030-trust-evidence-requirement-pool.md#req-te-008宿主强制渲染可信证据) |
 | REQ-CAL-001 | — | 概念 | P2 | 同名异域「收入」双口径选择（概念） | S1｜ | — | [原池](../plans/lucy-20261116-post-030-dual-caliber-selection-concept-pool.md#req-cal-001同名异域收入双口径选择试点-mvp-概念) |
+
+## 草稿／评审中（未入活跃主表）
+
+> 下列条目仅落盘 entries／Spec 套件供评审；**不计入活跃完成率分母**；**入池叙事 ≠ 终稿确权 ≠ 开发授权**。阶段以各 Spec 头部为准。Batch 0 清号后的 0180–0182 与 Batch 3 登记的 0175–0179 同此纪律。主列车 `REQ-0172`／`REQ-0173` 仍只在上表。
+
+| 稳定 ID | 标题 | Spec 阶段 | 关联 |
+|---|---|---|---|
+| REQ-0175 | 配置助手 C1a：Wiki 正文 MCP | S1｜v0.1-draft | [正文](entries/REQ-0175-ops-config-assistant-wiki-content.md) · [Spec](../specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md) · [UAT](../qa/uat/suites/ops-config-assistant-wiki-content/suite.md)；伞形 [REQ-0182](entries/REQ-0182-ops-full-config-assistant-mcp.md) |
+| REQ-0176 | 配置助手 C1b：语义发布 MCP | S1｜v0.1-draft | [正文](entries/REQ-0176-ops-config-assistant-semantic-publish.md) · [Spec](../specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md) · [UAT](../qa/uat/suites/ops-config-assistant-semantic-publish/suite.md)；开发前置未满足 |
+| REQ-0177 | 配置助手 C2：授权面 MCP | S1｜v0.1-draft | [正文](entries/REQ-0177-ops-config-assistant-access-governance.md) · [Spec](../specs/lucy-20261203-ops-config-assistant-access-governance-spec.md) · [UAT](../qa/uat/suites/ops-config-assistant-access-governance/suite.md) |
+| REQ-0178 | 配置助手 C3：凭证面 MCP | S1｜v0.1-draft | [正文](entries/REQ-0178-ops-config-assistant-credentials.md) · [Spec](../specs/lucy-20261203-ops-config-assistant-credentials-spec.md) · [UAT](../qa/uat/suites/ops-config-assistant-credentials/suite.md) |
+| REQ-0179 | MCP initialize 注入 Current Identity | S1｜v0.1-draft | [正文](entries/REQ-0179-mcp-initialize-current-identity.md) · [Spec](../specs/lucy-20261203-mcp-initialize-current-identity-spec.md) · [UAT](../qa/uat/suites/mcp-initialize-current-identity/suite.md)；**非** 0182 子波 |
+| REQ-0182 | 完整配置助手 MCP（伞形） | S1｜v0.1-draft | [正文](entries/REQ-0182-ops-full-config-assistant-mcp.md) · [Program Spec](../specs/lucy-20261203-ops-full-config-assistant-program-spec.md) · [设计](../design/design-2026-12-03-ops-full-config-assistant-mcp.md)；子条 0175–0178 |
+| REQ-0180 | 客户配置作者 Skill（Wave A） | S1｜ | [正文](entries/REQ-0180-customer-authoring-skills.md) · [Spec](../specs/lucy-20261203-customer-authoring-skills-spec.md) · [UAT](../qa/uat/suites/customer-authoring-skills/suite.md)；旧撞号≠正式池 0172 |
+| REQ-0181 | 作者工具包扩展兼容 | S1｜ | [正文](entries/REQ-0181-authoring-skills-extended-compatibility.md)；跟踪扩展，未终稿 |
