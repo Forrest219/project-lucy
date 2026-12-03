@@ -4,6 +4,7 @@ import path from "node:path";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { normalizeNewTokenExpiry, presetExpiryDateString } from "../admin/token-expiry-policy.js";
+import { acquirePublishCoordinatorLock, releasePublishCoordinatorLock } from "../publish-coordinator.js";
 import { buildServer } from "../index";
 import { stubAuditStatement } from "./helpers/audit-db-stub.js";
 
@@ -570,6 +571,153 @@ defaults:
       .expect(200);
     expect(repair.body.data.repair).toBe(true);
     expect(repair.body.data.token).toBeUndefined();
+    await app.close();
+  });
+});
+
+// REQ-0161 §5.2 — Token 提交动作与 Role/Agent 共用同一 per-project 发布协调器。
+describe("REQ-0161 shared publish window for committed token writes", () => {
+  const HOLDER_YAML = `users:
+  - id: zhangsan
+    name: 张三
+    enabled: true
+    tokens:
+      - hash: "sha256:aaaa0000"
+        label: hermes-laptop
+        created: 2026-06-18
+      - hash: "sha256:cccc0000"
+        label: holder-write
+        created: 2026-06-19
+    allow:
+      tables:
+        - dataforai.superstore_orders
+      tools:
+        - sl_query
+defaults:
+  deny_tools:
+    - sql_execution
+`;
+
+  async function withShortWaitBudget<T>(fn: () => Promise<T>): Promise<T> {
+    const prev = process.env.LUCY_PUBLISH_WAIT_BUDGET_MS;
+    process.env.LUCY_PUBLISH_WAIT_BUDGET_MS = "120";
+    try {
+      return await fn();
+    } finally {
+      if (prev === undefined) delete process.env.LUCY_PUBLISH_WAIT_BUDGET_MS;
+      else process.env.LUCY_PUBLISH_WAIT_BUDGET_MS = prev;
+    }
+  }
+
+  it("blocks a committed issue behind a held access publication until a fresh config read", async () => {
+    const app = buildServer();
+    await app.ready();
+    const { acquired, holder } = await acquirePublishCoordinatorLock(projectRoot, "role_policy_save");
+    expect(acquired).toBe(true);
+    let released = false;
+    try {
+      const pending = request(app.server)
+        .post("/api/admin/agents/zhangsan/tokens")
+        .send({ label: "window-create", expires_at: expiryInDays(30) });
+      // 窗口被其他访问配置写持有期间，持有者先落盘自己的变更。
+      await writeFile(path.join(projectRoot, "webui/config/access.yaml"), HOLDER_YAML, "utf8");
+      await releasePublishCoordinatorLock(projectRoot, holder);
+      released = true;
+      const res = await pending;
+      expect(res.status).toBe(200);
+      expect(res.body.ok).toBe(true);
+      // 提交在窗口内重读最新配置，持有者的落盘不被旧快照覆盖。
+      const yaml = await readFile(path.join(projectRoot, "webui/config/access.yaml"), "utf8");
+      expect(yaml).toContain("label: holder-write");
+      expect(yaml).toContain("label: window-create");
+      expect(yaml).toContain("label: hermes-laptop");
+    } finally {
+      if (!released) await releasePublishCoordinatorLock(projectRoot, holder);
+    }
+    await app.close();
+  });
+
+  it("refuses a committed issue with the shared busy mapping while publication stays held", () =>
+    withShortWaitBudget(async () => {
+      const app = buildServer();
+      await app.ready();
+      const { acquired, holder } = await acquirePublishCoordinatorLock(projectRoot, "role_policy_save");
+      expect(acquired).toBe(true);
+      try {
+        const res = await request(app.server)
+          .post("/api/admin/agents/zhangsan/tokens")
+          .send({ label: "busy-create", expires_at: expiryInDays(30) });
+        expect(res.status).toBe(503);
+        expect(res.body.ok).toBe(false);
+        expect(res.body.error.code).toBe("PUBLISH_COORDINATOR_BUSY");
+        expect(res.headers["retry-after"]).toBeTruthy();
+        expect(res.body.error.detail.requestedKind).toBe("agent_save");
+        expect(res.body.error.detail.holder.kind).toBe("role_policy_save");
+        const yaml = await readFile(path.join(projectRoot, "webui/config/access.yaml"), "utf8");
+        expect(yaml).not.toContain("busy-create");
+      } finally {
+        await releasePublishCoordinatorLock(projectRoot, holder);
+      }
+      // 普通签发回归：窗口释放后同一请求照常成交。
+      const after = await request(app.server)
+        .post("/api/admin/agents/zhangsan/tokens")
+        .send({ label: "busy-create", expires_at: expiryInDays(30) })
+        .expect(200);
+      expect(after.body.data.written).toBe(true);
+      await app.close();
+    }));
+
+  it("revoke and renew join the same shared window", () =>
+    withShortWaitBudget(async () => {
+      const app = buildServer();
+      await app.ready();
+      const { acquired, holder } = await acquirePublishCoordinatorLock(projectRoot, "agent_save");
+      expect(acquired).toBe(true);
+      try {
+        const revoke = await request(app.server)
+          .delete("/api/admin/agents/zhangsan/tokens/hermes-laptop");
+        expect(revoke.status).toBe(503);
+        expect(revoke.body.error.code).toBe("PUBLISH_COORDINATOR_BUSY");
+        const renew = await request(app.server)
+          .post("/api/admin/agents/zhangsan/tokens/hermes-laptop/renew")
+          .send({ expires_at: expiryInDays(90) });
+        expect(renew.status).toBe(503);
+        expect(renew.body.error.code).toBe("PUBLISH_COORDINATOR_BUSY");
+        // 忙拒绝不产生任何吊销记录或 ACL 变更。
+        expect(revokedRows).toHaveLength(0);
+        const yaml = await readFile(path.join(projectRoot, "webui/config/access.yaml"), "utf8");
+        expect(yaml).toContain("hermes-laptop");
+      } finally {
+        await releasePublishCoordinatorLock(projectRoot, holder);
+      }
+      const revokeAfter = await request(app.server)
+        .delete("/api/admin/agents/zhangsan/tokens/hermes-laptop")
+        .expect(200);
+      expect(revokeAfter.body.data.written).toBe(true);
+      await app.close();
+    }));
+
+  it("keeps dry-run previews outside the shared window", async () => {
+    const app = buildServer();
+    await app.ready();
+    const before = await readFile(path.join(projectRoot, "webui/config/access.yaml"), "utf8");
+    const { acquired, holder } = await acquirePublishCoordinatorLock(projectRoot, "batch_import");
+    expect(acquired).toBe(true);
+    try {
+      const preview = await request(app.server)
+        .post("/api/admin/agents/zhangsan/tokens")
+        .send({ dryRun: true, label: "preview-window", expires_at: expiryInDays(30) });
+      expect(preview.status).toBe(200);
+      expect(preview.body.data.dryRun).toBe(true);
+      const renewPreview = await request(app.server)
+        .post("/api/admin/agents/zhangsan/tokens/hermes-laptop/renew")
+        .send({ dryRun: true, expires_at: expiryInDays(90) });
+      expect(renewPreview.status).toBe(200);
+      expect(renewPreview.body.data.dryRun).toBe(true);
+      expect(await readFile(path.join(projectRoot, "webui/config/access.yaml"), "utf8")).toBe(before);
+    } finally {
+      await releasePublishCoordinatorLock(projectRoot, holder);
+    }
     await app.close();
   });
 });

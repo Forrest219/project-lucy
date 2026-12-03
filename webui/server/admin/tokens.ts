@@ -3,7 +3,8 @@ import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
 import { stringifySafe } from "../yaml-safe";
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { runRolesAgentPublishWindow } from "./access-roles-agent-concurrent-edit.js";
 import { auditedWriteFile } from "./config-audit-write.js";
 import { withDisplayWriteBarrier } from "../display-generation.js";
 import { adminListPageErrorBody, parseAdminListPageQuery, sliceAdminListPage } from "./admin-list-pagination.js";
@@ -36,19 +37,6 @@ import { resolveMcpEndpoint } from "../runtime-config.js";
 import { buildClientConfigs } from "../../src/lib/setupAssistant.js";
 
 const ACCESS_YAML_REL = "webui/config/access.yaml";
-
-// Serialize token create/revoke read-modify-write against access.yaml.
-// agents/roles writers are out of scope for this lock.
-let tokenWriteTail: Promise<unknown> = Promise.resolve();
-
-function withTokenWriteLock<T>(fn: () => Promise<T>): Promise<T> {
-  const run = tokenWriteTail.then(fn, fn);
-  tokenWriteTail = run.then(
-    () => undefined,
-    () => undefined
-  );
-  return run;
-}
 
 function hashToken(token: string): string {
   return "sha256:" + createHash("sha256").update(token).digest("hex");
@@ -386,8 +374,8 @@ export function registerTokenRoutes(app: FastifyInstance) {
         ? deviceNameRaw.trim().slice(0, 128)
         : null;
 
-    return withTokenWriteLock(async () => {
-      const projectRoot = await resolveProjectRoot();
+    const projectRoot = await resolveProjectRoot();
+    const executeIssue = async (reply: FastifyReply) => {
       const filePath = path.join(projectRoot, ACCESS_YAML_REL);
       const raw = await readFile(filePath, "utf-8");
       const config = parse(raw) as YamlAccessConfig;
@@ -562,7 +550,12 @@ export function registerTokenRoutes(app: FastifyInstance) {
             : {})
         }
       };
-    });
+    };
+    // REQ-0161 §5.2 — 预览不进共享窗口；提交动作与 Role/Agent 共用 agent_save 发布窗口，
+    // 窗口起于读取当前配置与委托 owner 复核之前，覆盖写盘与运行态确认。
+    return dryRun
+      ? executeIssue(reply)
+      : runRolesAgentPublishWindow("agent_save", projectRoot, reply, executeIssue);
   });
 
   // DELETE /api/admin/agents/:userId/tokens/:label
@@ -571,8 +564,8 @@ export function registerTokenRoutes(app: FastifyInstance) {
     Body?: { override?: AccessGovernanceOverrideRequest };
   }>("/api/admin/agents/:userId/tokens/:label", async (request, reply) => {
     const { userId, label } = request.params;
-    return withTokenWriteLock(async () => {
-      const projectRoot = await resolveProjectRoot();
+    const projectRoot = await resolveProjectRoot();
+    const executeRevoke = async (reply: FastifyReply) => {
       const filePath = path.join(projectRoot, ACCESS_YAML_REL);
       const raw = await readFile(filePath, "utf-8");
       const config = parse(raw) as YamlAccessConfig;
@@ -665,7 +658,10 @@ export function registerTokenRoutes(app: FastifyInstance) {
       });
 
       return { ok: true, data: { written: true, revokedAt, ...runtime, gate } };
-    });
+    };
+    // REQ-0161 §5.2 — 吊销与 Role/Agent 共用 agent_save 发布窗口，覆盖吊销落盘、
+    // ACL 更新与运行态确认完成。
+    return runRolesAgentPublishWindow("agent_save", projectRoot, reply, executeRevoke);
   });
 
   // POST /api/admin/agents/:userId/tokens/:label/renew
@@ -699,8 +695,8 @@ export function registerTokenRoutes(app: FastifyInstance) {
       });
     }
 
-    return withTokenWriteLock(async () => {
-      const projectRoot = await resolveProjectRoot();
+    const projectRoot = await resolveProjectRoot();
+    const executeRenew = async (reply: FastifyReply) => {
       const filePath = path.join(projectRoot, ACCESS_YAML_REL);
       const raw = await readFile(filePath, "utf-8");
       const config = parse(raw) as YamlAccessConfig;
@@ -906,6 +902,11 @@ export function registerTokenRoutes(app: FastifyInstance) {
           }
         });
       }
-    });
+    };
+    // REQ-0161 §5.2 — 续期与 Role/Agent 共用 agent_save 发布窗口，覆盖吊销核对、
+    // ACL 更新与运行态确认完成；预览不进窗口。
+    return dryRun
+      ? executeRenew(reply)
+      : runRolesAgentPublishWindow("agent_save", projectRoot, reply, executeRenew);
   });
 }
