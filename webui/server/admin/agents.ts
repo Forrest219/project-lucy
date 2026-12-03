@@ -2718,17 +2718,20 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
           && (roleSetHasWaveAWriteBinding(firstGrantPrevConfig, commitPreviousRoleIds)
             || roleSetHasWaveAWriteBinding(configToWrite, nextRoleIds))
           && !(await requireOwnerForOps(request, reply))) return;
-        const firstGrant = await enforceFirstGrantRevocationInvariant({
-          previousConfig: firstGrantPrevConfig,
-          candidateConfig: configToWrite,
-          agents: [{
-            agentId: updatedUser.id,
-            previousRoleIds: commitPreviousRoleIds,
-            candidateRoleIds: nextRoleIds,
-            tokens: freshExisting.tokens ?? []
-          }]
-        });
-        if (!firstGrant.ok) return sendFirstGrantRejection(reply, firstGrant);
+        // The WAL writer checks this invariant over the current durable revocations.
+        if (!walPort) {
+          const firstGrant = await enforceFirstGrantRevocationInvariant({
+            previousConfig: firstGrantPrevConfig,
+            candidateConfig: configToWrite,
+            agents: [{
+              agentId: updatedUser.id,
+              previousRoleIds: commitPreviousRoleIds,
+              candidateRoleIds: nextRoleIds,
+              tokens: freshExisting.tokens ?? []
+            }]
+          });
+          if (!firstGrant.ok) return sendFirstGrantRejection(reply, firstGrant);
+        }
       }
 
       const racsOp = resolveRolesAgentRacsOperation(versionMode, request.body?.operationId);
