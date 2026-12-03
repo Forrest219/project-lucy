@@ -30,6 +30,18 @@
 
 - LCR-03 的 Schema 移除、LCR-06 的全部非法连接输入、LCR-07 至 LCR-07B 的运维拒绝、凭据竞态、吊销持久化故障及恢复需独立重放。
 - LCR-09 的运维复制负控、LCR-10 的零匹配独立选择器及 Schema 恢复待执行。已验证范围限启用表切换与恢复，来源越权负控需独立核验 `lucy_ops_source_import`。
-- LCR-11 正式相对线缺 `SIMPLE_WARM` 和 `DENIAL_NO_QUERY_WARM` 同指纹、已具名接受的基线。现有候选基线为 `SEED_ONLY`。本跑次的单次查询时延不参与 AC11 判定。 [P1-78 基线台账](../../mcp-inquiry-performance/baselines/README.md)
+- LCR-11 正式相对线缺 `SIMPLE_WARM` 和 `DENIAL_NO_QUERY_WARM` 同指纹、已具名接受的基线。现有候选基线为 `SEED_ONLY`。 [P1-78 基线台账](../../mcp-inquiry-performance/baselines/README.md)
+
+## LCR-11 绝对门槛采样
+
+同镜像 `/api/health` 确认完整 Git 提交和 `gitDirty=false` 后，用题库原身份夹具执行 P1-78 `nightly` 的指定两场景。跑次 `mip-mx795cxl-rivjiq`，`SEED_ONLY`。首次采样将测程所在的文档提交记录成候选指纹，以下采用已重采并核对 Docker 应用身份的 300 个尝试。各组绝对线达标，AC11 相对判定仍阻塞。
+
+| 场景 | 预期结果／尝试 | 旅程或拒绝 P95／P99 | 暖态初始化 P50／P99 |
+|---|---:|---:|---:|
+| `SIMPLE_WARM` | 100／100 | 1,366.6／3,064.3 ms | 17.6／152.8 ms |
+| `DENIAL_NO_QUERY_WARM` | 100／100 | 224.3／696.5 ms | 27.8／421.9 ms |
+| 拒绝场景的合法对照 | 100／100 | 1,721.3／3,468.5 ms | 32.1／422.0 ms |
+
+`SIMPLE_WARM` 首条正确结果 P95 为 1,366.6 ms，最大旅程 3,751.6 ms。原始样本为 `inbox/v040-simulation/lcr-mip-docker-evidence/mip-mx795cxl-rivjiq/attempts.ndjson`，SHA-256 `f301059ac6f7fb8de3ae2453c03645b0f3587b60942c7a730f7d50bc7997f3b9`，环境指纹 `sha256:cc497314247c89ec305f6a4d1371ff53006d3fe8a49616965fc39ffeda8854e0`。
 
 原始本机脱敏结果保留于工作树 `inbox/v040-simulation` 的 `lcr-identity-probe-v2.json`、`lcr-write-restore.json`、`lcr-revoke-recheck.json`、`lcr-source-restore.json`、`lcr-browser-formal.json`、`lcr-browser-template-retry.json` 和两份 `lcr-browser-*-agent.json`。
