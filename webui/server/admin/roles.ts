@@ -40,6 +40,10 @@ import { requireOwnerForOps } from "../auth/guard.js";
 import { verifyRowPolicyPreviewConfirmation } from "../proxy/row-policy-preview.js";
 import { readAccessRecoveryState } from "../access-recovery.js";
 import { computeCandidateDigest, stableJson } from "../config-digest.js";
+import {
+  enforceFirstGrantRevocationInvariant,
+  sendFirstGrantRejection
+} from "./req0161-first-grant.js";
 import { expandTemplate, isDeleteProtectedRole, LUCY_ADMIN_ROLE_ID, ROLE_TEMPLATES } from "./role-templates.js";
 import {
   ACCESS_YAML_REL,
@@ -1931,6 +1935,33 @@ export function registerRoleRoutes(app: FastifyInstance) {
         return reply.status(409).send({ ok: false, error: { code: "GOVERNANCE_GATE_BLOCKED", message: "当前权限影响已变化，请重新预览并确认。", detail: { gate: freshGate } } });
       }
       if ((roleCarriesOpsGrant(freshExisting) || roleCarriesOpsGrant(freshValidated.value)) && !(await requireOwnerForOps(request, reply))) return;
+      // REQ-0161 §5.2 — 本 Role 变更若使任一绑定 Agent 首次获得 Wave-1 写权限（含失权
+      // 后重新授予、多角色并集、休眠声明域同判），其全部既有 Token（含已过期、停用
+      // 期间签发）须已持久吊销；对所有受影响 Agent 逐项核对，任一未满足即整笔拒绝，
+      // 先于任何写入与持久意图。新建无历史 Role 在此之前就被引用校验拦下，天然无受影响 Agent。
+      {
+        const affectedAgents = freshConfig.users.filter((user) => {
+          const resolved = resolveRoleIds(user);
+          return resolved.ok && resolved.roleIds.includes(request.params.roleId);
+        });
+        if (affectedAgents.length > 0) {
+          const firstGrant = await enforceFirstGrantRevocationInvariant({
+            previousConfig: freshConfig,
+            candidateConfig: freshConfigWithRole,
+            agents: affectedAgents.map((user) => {
+              const resolved = resolveRoleIds(user);
+              const roleIds = resolved.ok ? resolved.roleIds : [];
+              return {
+                agentId: user.id,
+                previousRoleIds: roleIds,
+                candidateRoleIds: roleIds,
+                tokens: user.tokens ?? []
+              };
+            })
+          });
+          if (!firstGrant.ok) return sendFirstGrantRejection(reply, firstGrant);
+        }
+      }
       let publishPreviewEffectDigest: string | undefined;
       if (versionMode.mode === "object") {
         try {

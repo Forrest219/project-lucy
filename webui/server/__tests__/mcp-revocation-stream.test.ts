@@ -69,6 +69,7 @@ const ENV_KEYS = [
   "LUCY_PROXY_SKILLS_PASSTHROUGH",
   "LUCY_DEPLOYMENT_MODE",
   "LUCY_CHART_DEPLOYMENT_MODE",
+  "LUCY_WEBUI_AUTH",
   "LUCY_WEBUI_COOKIE_SECURE"
 ] as const;
 
@@ -602,14 +603,14 @@ describe("MCP revocation send barrier (T04-3)", () => {
     it("revoking a Token through the admin route cuts that Token's stream before answering 200", async () => {
       await startProxy();
       const { registerTokenRoutes } = await import("../admin/tokens.js");
+      const { requireWebuiAuthHook } = await import("../auth/guard.js");
       const app = Fastify();
-      app.addHook("onRequest", async (request) => {
-        // Stand-in for requireWebuiAuthHook: this harness runs in open mode.
-        request.lucyAdmin = { session: null, admin: null, stateUnavailable: false, authMode: "open" };
-      });
+      process.env.LUCY_DEPLOYMENT_MODE = "development";
+      process.env.LUCY_WEBUI_AUTH = "off";
+      app.addHook("onRequest", requireWebuiAuthHook);
       registerTokenRoutes(app);
-      await app.ready();
       try {
+        await app.ready();
         const alice = openStream(ALICE_TOKEN);
         const bob = openStream(BOB_TOKEN);
         await waitFor(() => streamOpened === 2, "both streams open upstream");

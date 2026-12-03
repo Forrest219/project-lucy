@@ -97,6 +97,11 @@ import { invalidateAccessConfigCache } from "../proxy/identity.js";
 import { narrowAuthorization, narrowingScopeForWrite } from "../proxy/authorization-barrier.js";
 import { actorIdFromRequest, requireOwnerForOps } from "../auth/guard.js";
 import { auditActorFields, trustedActorFromRequest } from "../security/request-actor.js";
+import {
+  enforceFirstGrantRevocationInvariant,
+  roleSetHasWaveAWriteBinding,
+  sendFirstGrantRejection
+} from "./req0161-first-grant.js";
 import { isTokenExpired } from "../proxy/identity.js";
 import { protocolConditionSql, defaultUsageConditionSql, evalProbeConditionSql } from "../proxy/usage-classification.js";
 
@@ -2178,6 +2183,18 @@ export function registerAgentRoutes(app: FastifyInstance) {
         if (!(await requireOwnerForOps(request, reply, "仅所有者可变更影响控制面可达范围的角色"))) return;
       }
     }
+    // REQ-0161 §5.1 — 停用/启用绑定 Wave-1 写授权的 Agent ⇒ owner。按当前完整 ACL 的
+    // 结构精确声明域判定（休眠声明同样算绑定）；前/后角色集任一可写即收紧。
+    const enabledToggle = bodyHasOwn(patch, "enabled")
+      && Boolean(patch.enabled) !== (existingUser.enabled !== false);
+    if (enabledToggle) {
+      const resolvedPrevious = resolveRoleIds(existingUser);
+      const previousRoleIds = resolvedPrevious.ok ? resolvedPrevious.roleIds : [];
+      if (roleSetHasWaveAWriteBinding(config, previousRoleIds)
+        || roleSetHasWaveAWriteBinding(config, nextRoleIds)) {
+        if (!(await requireOwnerForOps(request, reply, "仅所有者可停用或启用绑定控制面写授权的 Agent"))) return;
+      }
+    }
     let nextDelegatedFrom = existingUser.delegated_from;
     if (delegatedPatchTouched) {
       const validated = await validateDelegatedFrom(patch.delegated_from === null ? undefined : patch.delegated_from);
@@ -2333,12 +2350,14 @@ export function registerAgentRoutes(app: FastifyInstance) {
       if (!(await recheckRolesAgentWriteAccess(request, reply, projectRoot))) return;
       let configToWrite = newConfig;
       let freshExisting = existingUser;
+      let firstGrantPrevConfig: YamlAccessConfig = config;
       let freshDiff = diff;
       let expectedVersion: string | undefined = currentVersion;
       let publishPreviewEffectDigest: string | undefined;
       if (versionMode.mode === "object") {
         const fresh = await readAccessYaml(projectRoot);
         const freshConfig = fresh.config;
+        firstGrantPrevConfig = freshConfig;
         try {
           assertAgentObjectBaseline(freshConfig, request.params.userId, versionMode.baseObjectVersion);
         } catch (error) {
@@ -2362,10 +2381,6 @@ export function registerAgentRoutes(app: FastifyInstance) {
         if (freshGate.decision === "block" || (freshGate.decision === "override_required" && !evaluateGovernanceOverride(request.body?.override, freshGate).ok)) {
           return reply.status(409).send({ ok: false, error: { code: "GOVERNANCE_GATE_BLOCKED", message: "当前权限影响已变化，请重新预览并确认。", detail: { gate: freshGate } } });
         }
-        const freshPreviousRoles = resolveRoleIds(freshExisting);
-        if ((delegatedPatchTouched || Boolean(freshExisting.delegated_from)
-          || rolesTouchControlPlane(freshConfig.roles, freshPreviousRoles.ok ? freshPreviousRoles.roleIds : [])
-          || rolesTouchControlPlane(freshConfig.roles, nextRoleIds)) && !(await requireOwnerForOps(request, reply))) return;
         const freshBinding = computeRoleAgentPreviewBinding({
           kind: "agent",
           objectId: updatedUser.id,
@@ -2391,6 +2406,59 @@ export function registerAgentRoutes(app: FastifyInstance) {
         }
         freshDiff = agentWritePreview(fresh.raw, configToWrite).diff;
         expectedVersion = undefined;
+      } else {
+        // legacy 协议：共同提交窗口内重读权威配置并先验初始 CAS，先于任何意图或分支。
+        // 版本不符即沿用既有的熟悉 409；会话权限在窗口内已重挂（recheck），下述复核按现值判定。
+        const fresh = await readAccessYaml(projectRoot);
+        if (fresh.version !== currentVersion) {
+          return reply.status(409).send({
+            ok: false,
+            error: { code: "VERSION_CONFLICT", message: "yaml has been modified by another source, please refresh" }
+          });
+        }
+        firstGrantPrevConfig = fresh.config;
+        freshExisting = fresh.config.users.find((u) => u.id === request.params.userId) ?? existingUser;
+        configToWrite = mergeConfigWithAgent(fresh.config, updatedUser);
+      }
+
+      // REQ-0161 §5.1/§5.2 与 L25-16 G13 — 锁内统一 owner 复核（两协议同挂点）：
+      //   ① 委托设置／撤销 ⇒ owner；
+      //   ② 已有委托的 Agent 的任何授权面变更 ⇒ owner（对象协议沿用既有更严口径）；
+      //   ③ 角色集变更触及控制面可达范围 ⇒ owner（legacy 与窗口前置判定同口径）；
+      //   ④ 启停绑定 W-A 写授权的 Agent ⇒ owner（结构精确声明域，休眠声明同判）；
+      //   ⑤ 首次获得 W-A 写权限 ⇒ 全部既有 Token 已持久吊销，拒绝先于写入与意图。
+      {
+        const resolvedCommitPrevious = resolveRoleIds(freshExisting);
+        const commitPreviousRoleIds = resolvedCommitPrevious.ok ? resolvedCommitPrevious.roleIds : [];
+        if (delegatedPatchTouched || (versionMode.mode === "object" && Boolean(freshExisting.delegated_from))) {
+          if (!(await requireOwnerForOps(request, reply))) return;
+        }
+        if (parsedRoles.touched
+          && (rolesTouchControlPlane(firstGrantPrevConfig.roles, commitPreviousRoleIds)
+            || rolesTouchControlPlane(configToWrite.roles, nextRoleIds))
+          && !(await requireOwnerForOps(request, reply))) return;
+        if (versionMode.mode === "object"
+          && !parsedRoles.touched
+          && (rolesTouchControlPlane(firstGrantPrevConfig.roles, commitPreviousRoleIds)
+            || rolesTouchControlPlane(configToWrite.roles, nextRoleIds))
+          && !(await requireOwnerForOps(request, reply))) return;
+        const commitEnabledToggle = bodyHasOwn(patch, "enabled")
+          && Boolean(patch.enabled) !== (freshExisting.enabled !== false);
+        if (commitEnabledToggle
+          && (roleSetHasWaveAWriteBinding(firstGrantPrevConfig, commitPreviousRoleIds)
+            || roleSetHasWaveAWriteBinding(configToWrite, nextRoleIds))
+          && !(await requireOwnerForOps(request, reply))) return;
+        const firstGrant = await enforceFirstGrantRevocationInvariant({
+          previousConfig: firstGrantPrevConfig,
+          candidateConfig: configToWrite,
+          agents: [{
+            agentId: updatedUser.id,
+            previousRoleIds: commitPreviousRoleIds,
+            candidateRoleIds: nextRoleIds,
+            tokens: freshExisting.tokens ?? []
+          }]
+        });
+        if (!firstGrant.ok) return sendFirstGrantRejection(reply, firstGrant);
       }
 
       const racsOp = resolveRolesAgentRacsOperation(versionMode, request.body?.operationId);
@@ -2529,6 +2597,17 @@ export function registerAgentRoutes(app: FastifyInstance) {
     if (!user) {
       if (request.body?.baseObjectVersion) return reply.status(409).send({ ok: false, error: { code: "OBJECT_TARGET_CHANGED", message: "目标 Agent 已删除或变化，请保留草稿并读取最新状态。" } });
       return reply.status(404).send({ ok: false, error: { code: "AGENT_NOT_FOUND", message: `Agent '${request.params.userId}' not found` } });
+    }
+
+    // REQ-0161 §5.1 — 删除绑定 Wave-1 写授权的 Agent ⇒ owner。删除在共享发布窗口内
+    // 执行，按窗口内重读的最新完整 ACL 的声明域精确判定 W-A 绑定（休眠声明同判）。
+    {
+      const resolvedDeleteRoles = resolveRoleIds(user);
+      const deleteRoleIds = resolvedDeleteRoles.ok ? resolvedDeleteRoles.roleIds : [];
+      if (deleteRoleIds.length > 0) {
+        if (roleSetHasWaveAWriteBinding(config, deleteRoleIds)
+          && !(await requireOwnerForOps(request, reply, "仅所有者可删除绑定控制面写授权的 Agent"))) return;
+      }
     }
 
     // Access Governance Gate — Agent deletion. Removing a high-traffic Agent

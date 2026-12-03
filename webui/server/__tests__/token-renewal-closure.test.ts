@@ -93,6 +93,13 @@ import { buildServer } from "../index";
 import { identifyRequestDetailed, invalidateAccessConfigCache, isTokenExpired } from "../proxy/identity.js";
 import * as acl from "../proxy/acl.js";
 import * as gate from "../access-governance-gate.js";
+import { resetAdminsCache } from "../auth/admins-store.js";
+import { resetSessionSecretCache } from "../auth/session.js";
+import {
+  clearAccessRecoveryRequired,
+  clearInMemoryRecoveryRequiredSync,
+  readAccessRecoveryState
+} from "../access-recovery.js";
 import type { ConfigChangeInput } from "../admin/audit.js";
 import type { FastifyInstance } from "fastify";
 
@@ -119,6 +126,8 @@ defaults:
 let projectRoot: string;
 let prevRoot: string | undefined;
 let prevAuth: string | undefined;
+let prevAdmins: string | undefined;
+let prevSecret: string | undefined;
 
 function expiryInDays(days: number): string {
   return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
@@ -175,22 +184,45 @@ function renewCalls(): RenewAuditEntry[] {
   });
 }
 
-function asActor(app: FastifyInstance, role: "owner" | "operator") {
-  app.addHook("onRequest", async (request) => {
-    request.lucyAdmin = {
-      session: null,
-      admin: {
-        id: role === "owner" ? "owner_1" : "op_1",
-        account_uid: "uid",
-        display_name: role,
-        role,
-        enabled: true,
-        created_at: "2026-01-01T00:00:00.000Z"
-      },
-      stateUnavailable: false,
-      authMode: "required"
-    };
+/**
+ * 提交路径在共享窗口内重读管理员权限（REQ-0161 §5.2 recheck），注入式身份会被
+ * 服务器侧复核覆盖，owner 门禁测试必须使用真实会话夹具（bootstrap + login）。
+ */
+function useRequiredAuth(): void {
+  process.env.LUCY_WEBUI_AUTH = "required";
+  process.env.LUCY_ADMINS_CONFIG_PATH = path.join(projectRoot, "webui", "config", "admins.yaml");
+  process.env.LUCY_WEBUI_SESSION_SECRET = "test-session-secret-32bytes-min!!";
+  resetAdminsCache();
+  resetSessionSecretCache();
+}
+
+function setCookieOf(headers: Record<string, unknown>): string {
+  const raw = headers["set-cookie"];
+  return String(Array.isArray(raw) ? raw[0] : raw).split(";")[0];
+}
+
+async function loginCookies(app: FastifyInstance): Promise<{ owner: string; operator: string }> {
+  const boot = await app.inject({
+    method: "POST",
+    url: "/api/auth/bootstrap",
+    payload: { adminId: "owner_1", displayName: "owner", password: "owner-password-1" }
   });
+  expect(boot.statusCode).toBe(200);
+  const owner = setCookieOf(boot.headers);
+  const created = await app.inject({
+    method: "POST",
+    url: "/api/admin/admins",
+    headers: { cookie: owner },
+    payload: { adminId: "op_1", displayName: "op", password: "operator-password-1", role: "operator" }
+  });
+  expect(created.statusCode).toBe(200);
+  const login = await app.inject({
+    method: "POST",
+    url: "/api/auth/login",
+    payload: { adminId: "op_1", password: "operator-password-1" }
+  });
+  expect(login.statusCode).toBe(200);
+  return { owner, operator: setCookieOf(login.headers) };
 }
 
 function validOverride() {
@@ -209,6 +241,8 @@ beforeEach(async () => {
   projectRoot = await makeProject(accessYaml(`expires_at: "${expiryInDays(30)}"`));
   prevRoot = process.env.KTX_PROJECT_ROOT;
   prevAuth = process.env.LUCY_WEBUI_AUTH;
+  prevAdmins = process.env.LUCY_ADMINS_CONFIG_PATH;
+  prevSecret = process.env.LUCY_WEBUI_SESSION_SECRET;
   process.env.KTX_PROJECT_ROOT = projectRoot;
   process.env.LUCY_CONTENT_ROOT = ".";
   process.env.LUCY_WEBUI_AUTH = "off";
@@ -225,6 +259,13 @@ afterEach(async () => {
   else process.env.KTX_PROJECT_ROOT = prevRoot;
   if (prevAuth === undefined) delete process.env.LUCY_WEBUI_AUTH;
   else process.env.LUCY_WEBUI_AUTH = prevAuth;
+  if (prevAdmins === undefined) delete process.env.LUCY_ADMINS_CONFIG_PATH;
+  else process.env.LUCY_ADMINS_CONFIG_PATH = prevAdmins;
+  if (prevSecret === undefined) delete process.env.LUCY_WEBUI_SESSION_SECRET;
+  else process.env.LUCY_WEBUI_SESSION_SECRET = prevSecret;
+  clearInMemoryRecoveryRequiredSync();
+  resetAdminsCache();
+  resetSessionSecretCache();
   vi.restoreAllMocks();
   await rm(projectRoot, { recursive: true, force: true });
 });
@@ -347,26 +388,163 @@ defaults:
   it("SC-06 rejects an operator on a delegated agent and lets the owner renew", async () => {
     await useYaml(accessYaml(`expires_at: "${expiryInDays(30)}"`, "owner_1"));
     const before = await yamlNow();
-    const operator = buildServer();
-    asActor(operator, "operator");
-    await operator.ready();
-    const denied = await request(operator.server)
-      .post("/api/admin/agents/zhangsan/tokens/hermes-laptop/renew")
-      .send({ expires_at: expiryInDays(120) })
-      .expect(403);
-    expect(denied.body.error.code).toBe("OWNER_REQUIRED");
-    expect(await yamlNow()).toBe(before);
-    await operator.close();
+    // 提交路径经共享窗口 recheck 重读管理员权限，须用真实会话夹具。
+    useRequiredAuth();
+    const app = buildServer();
+    await app.ready();
+    const cookies = await loginCookies(app);
 
-    const owner = buildServer();
-    asActor(owner, "owner");
-    await owner.ready();
-    await request(owner.server)
-      .post("/api/admin/agents/zhangsan/tokens/hermes-laptop/renew")
-      .send({ expires_at: expiryInDays(120) })
-      .expect(200);
+    const denied = await app.inject({
+      method: "POST",
+      url: "/api/admin/agents/zhangsan/tokens/hermes-laptop/renew",
+      headers: { cookie: cookies.operator },
+      payload: { expires_at: expiryInDays(120) }
+    });
+    expect(denied.statusCode).toBe(403);
+    expect(denied.json().error.code).toBe("OWNER_REQUIRED");
+    expect(await yamlNow()).toBe(before);
+
+    const allowed = await app.inject({
+      method: "POST",
+      url: "/api/admin/agents/zhangsan/tokens/hermes-laptop/renew",
+      headers: { cookie: cookies.owner },
+      payload: { expires_at: expiryInDays(120) }
+    });
+    expect(allowed.statusCode).toBe(200);
     expect(await yamlNow()).not.toBe(before);
-    await owner.close();
+    await app.close();
+  });
+
+  it("SC-06b rejects an operator renewing a Wave-A-bound agent without delegated_from", async () => {
+    // REQ-0161 §5.1 — 多角色、无 delegated_from 的写授权绑定同样只放行所有者；
+    // 目标级匹配以 ktx.yaml 实际连接为准。
+    await writeFile(
+      path.join(projectRoot, "ktx.yaml"),
+      `connections:\n  demo-mysql:\n    driver: mysql\n    host: 127.0.0.1\n    database: demo\n`,
+      "utf8"
+    );
+    await useYaml(`roles:
+  lucy_config:
+    description: 配置运维（Wave-1 写授权）
+    allow:
+      ops:
+        - tools:
+            - lucy_ops_connection_tables
+          asset_kinds:
+            - governance
+          connections:
+            - demo-mysql
+users:
+  - id: demo_config
+    name: 配置运维 Agent
+    enabled: true
+    roles:
+      - lucy_config
+    tokens:
+      - hash: "sha256:aaaa0000"
+        label: hermes-laptop
+        created: 2026-06-18
+        expires_at: "${expiryInDays(30)}"
+defaults:
+  deny_tools: []
+`);
+    const before = await yamlNow();
+    useRequiredAuth();
+    const app = buildServer();
+    await app.ready();
+    const cookies = await loginCookies(app);
+
+    const denied = await app.inject({
+      method: "POST",
+      url: "/api/admin/agents/demo_config/tokens/hermes-laptop/renew",
+      headers: { cookie: cookies.operator },
+      payload: { expires_at: expiryInDays(120) }
+    });
+    expect(denied.statusCode).toBe(403);
+    expect(denied.json().error.code).toBe("OWNER_REQUIRED");
+    expect(await yamlNow()).toBe(before);
+    expect(renewCalls().some((call) => call.changeType === "token_renew")).toBe(false);
+
+    const allowed = await app.inject({
+      method: "POST",
+      url: "/api/admin/agents/demo_config/tokens/hermes-laptop/renew",
+      headers: { cookie: cookies.owner },
+      payload: { expires_at: expiryInDays(120) }
+    });
+    expect(allowed.statusCode).toBe(200);
+    // recheck 的第二道 auth 不得覆盖路由原始的 private, no-store 口径。
+    expect(allowed.headers["cache-control"]).toBe("private, no-store");
+    expect(allowed.headers.pragma).toBe("no-cache");
+    expect(allowed.headers.expires).toBe("0");
+    expect(await yamlNow()).not.toBe(before);
+    await app.close();
+  });
+
+  it("SC-06c W-A renew with unconfirmed runtime marks recovery and blocks further writes", async () => {
+    // REQ-0161 §5.2.4 — 运行确认前不得成功；未知闭环 → 精确恢复标记并阻断受影响写。
+    await writeFile(
+      path.join(projectRoot, "ktx.yaml"),
+      `connections:\n  demo-mysql:\n    driver: mysql\n    host: 127.0.0.1\n    database: demo\n`,
+      "utf8"
+    );
+    await useYaml(`roles:
+  lucy_config:
+    description: 配置运维（Wave-1 写授权）
+    allow:
+      ops:
+        - tools:
+            - lucy_ops_connection_tables
+          asset_kinds:
+            - governance
+          connections:
+            - demo-mysql
+users:
+  - id: demo_config
+    name: 配置运维 Agent
+    enabled: true
+    roles:
+      - lucy_config
+    tokens:
+      - hash: "sha256:aaaa0000"
+        label: hermes-laptop
+        created: 2026-06-18
+        expires_at: "${expiryInDays(30)}"
+defaults:
+  deny_tools: []
+`);
+    useRequiredAuth();
+    const app = buildServer();
+    await app.ready();
+    const cookies = await loginCookies(app);
+
+    const next = expiryInDays(200);
+    const ackSpy = vi.spyOn(acl, "evaluateRuntimeAck").mockReturnValueOnce(false);
+    const denied = await app.inject({
+      method: "POST",
+      url: "/api/admin/agents/demo_config/tokens/hermes-laptop/renew",
+      headers: { cookie: cookies.owner },
+      payload: { expires_at: next }
+    });
+    ackSpy.mockRestore();
+
+    expect(denied.statusCode).toBe(503);
+    expect(denied.json().ok).toBe(false);
+    expect(denied.json().error.code).toBe("ACCESS_RECOVERY_REQUIRED");
+    expect(denied.json().error.detail.recoveryRequired).toBe(true);
+    // 候选已落盘但从未被确认：不走 repair 口径、不声称成功，标记待恢复。
+    expect(await yamlNow()).toContain(next);
+    expect((await readAccessRecoveryState(projectRoot)).required).toBe(true);
+
+    const blocked = await app.inject({
+      method: "POST",
+      url: "/api/admin/agents/demo_config/tokens/hermes-laptop/renew",
+      headers: { cookie: cookies.owner },
+      payload: { expires_at: next, repair: true }
+    });
+    expect(blocked.statusCode).toBe(503);
+    expect(blocked.json().error.code).toBe("ACCESS_RECOVERY_REQUIRED");
+    await clearAccessRecoveryRequired(projectRoot);
+    await app.close();
   });
 
   it("SC-08 dryRun returns the gate and does not write or audit", async () => {
