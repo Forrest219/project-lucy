@@ -4,7 +4,7 @@
 |---|---|
 | 角色 | **连续作战的活进度**（本文件改状态）；合同编排见 [Taskboard v1.1 定稿](lucy-20261203-s2-s3-s4-dependency-taskboard.md) |
 | 更新日期 | 2026-12-03 |
-| 当前焦点 Batch | **Batch 4 文档出口已核**（G-DOC-B1 DONE）；下一拍主列车门禁／Docker 复验／demo split 另批 |
+| 当前焦点 Batch | **Batch 0 本机 Day-0 预览臂已取证**（局部 PASS，确认落盘未闭）；G-DOC-B1 仍 DONE；全量镜像重建与 G-SUITE-* 升格另拍 |
 | 授权记录 | 委托人 2026-12-03「开启下一波」＝Batch 4（0171 写权文档对齐＋D4→G-DOC-B1；**不含**运行大改、demo split、0170／0175–0179 开发、push）。0170／概念**运行**仍待另授权 |
 | 下一门禁 | G-171-FENCE／WRITE、G-172-B2、G-SUITE-*、Docker 复验；0170 另授权 |
 | 状态码 | `TODO` 未领 · `DOING` 进行中 · `BLOCKED` 卡门禁／缺证 · `REVIEW` 待审合入 · `DONE` 本项出口已核 · `N/A` 本波不做 |
@@ -22,11 +22,11 @@
 | G-171-FENCE | TODO | 围栏接口未按门禁取证闭合 | 2026-12-03 |
 | G-171-WRITE | TODO | 两工具公共 MCP＋回执正式取证未闭 | 2026-12-03 |
 | G-172-B2 | TODO | B-2 接口审查／交付未记 | 2026-12-03 |
-| G-DAY0（最终共享候选） | TODO | 各条有局部 Day-0／复验，≠ 最终集成候选 Day-0 | 2026-12-03 |
-| G-SUITE-CDP | BLOCKED | INDEX：**FAIL**（宽 Role 预览替换等） | 2026-12-03 |
+| G-DAY0（最终共享候选） | TODO | 本机 Batch 0 预览臂局部 PASS（[跑次](../qa/uat/suites/control-data-plane-decoupling/runs/2026-12-03-cursor-batch0-demo-day0.md)）；≠ 最终集成候选 Day-0 | 2026-12-03 |
+| G-SUITE-CDP | BLOCKED | INDEX 仍 FAIL；Batch 0 预览臂正向证据见上跑次（确认落盘未闭） | 2026-12-03 |
 | G-SUITE-LCR | BLOCKED | INDEX：**BLOCKED**（AC11／部分分支） | 2026-12-03 |
-| G-SUITE-WRC | BLOCKED | INDEX：**FAIL** | 2026-12-03 |
-| G-SUITE-RWD | BLOCKED | INDEX：**FAIL** | 2026-12-03 |
+| G-SUITE-WRC | BLOCKED | INDEX 仍 FAIL；同上预览臂证据 | 2026-12-03 |
+| G-SUITE-RWD | BLOCKED | INDEX 仍 FAIL；同上预览臂证据 | 2026-12-03 |
 | G-SUITE-AOC | N/A | 0170 待开发授权；UAT NOT RUN | 2026-12-03 |
 
 ---
@@ -66,7 +66,7 @@
 | TB-ID | 状态 | Owner | 证据 | 备注 |
 |---|---|---|---|---|
 | TB-171-0 | DOING | | | 预检／登记；按现场补 |
-| TB-171-A | REVIEW | 主会话；会话标识：`af983906-5b99-4b16-a9e2-7808c3debb53` | 本机单测绿；预览热路径去笛卡尔；Codex B-01～B-04 闭合 | 等 Docker Day-0；套件仍 FAIL |
+| TB-171-A | REVIEW | 主会话；会话标识：`af983906-5b99-4b16-a9e2-7808c3debb53` | 本机单测绿；预览热路径去笛卡尔；Codex B-01～B-04 闭合；[Batch 0 demo Day-0 预览臂](../qa/uat/suites/control-data-plane-decoupling/runs/2026-12-03-cursor-batch0-demo-day0.md) | 预览局部 PASS；确认落盘／套件仍未闭 |
 | TB-171-B | DOING | | | 与 172 同文件须串行 |
 | TB-171-C | DOING | | | T05 等 T02–T04 |
 | TB-171-D | DOING | | | → FENCE／WRITE |
