@@ -1,4 +1,5 @@
 import type Database from "better-sqlite3";
+import { readPendingCutoffAtRevision } from "./wal-runtime-receipts.js";
 import type { PolicyDependencies, PolicyRevisionNotice } from "./policy-revisions.js";
 
 type AuthorityRevisions = Readonly<{
@@ -28,7 +29,7 @@ export type PreparedWalChange = {
 };
 
 type Refusal = "INCONSISTENT_AUTHORITY" | "UNVERIFIED_CLAIM" | "DEPENDENCIES_CHANGED" | "GUARD_UNVERIFIED" |
-  "RUNTIME_ACK_PENDING" | Exclude<ReturnType<PreparedWalChange["checkRows"]>, "ok">;
+  "RUNTIME_ACK_PENDING" | "GUARD_CUTOFF_PENDING" | Exclude<ReturnType<PreparedWalChange["checkRows"]>, "ok">;
 
 /**
  * REQ-0171 T09 R3 — a FRESH revision may only commit on top of a current
@@ -95,6 +96,9 @@ export function commitPreparedWalRevision(db: Database.Database, change: Prepare
       if (checked !== "ok") return notCommitted(checked);
       if (current.policyRev > 0 && currentReceiptRuntimeUnproved(db, current.policyRev)) {
         return notCommitted("RUNTIME_ACK_PENDING");
+      }
+      if (readPendingCutoffAtRevision(db, current.policyRev)) {
+        return notCommitted("GUARD_CUTOFF_PENDING");
       }
 
       const newRev = current.policyRev + 1;

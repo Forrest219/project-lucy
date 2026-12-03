@@ -3,7 +3,7 @@ import type { GuardAck } from "../runtime/access-guard-ack.js";
 import { createOperationClaimWriter, type OperationClaimOutcome } from "./wal-operation-claims.js";
 import { persistWalNarrowingGuard } from "./wal-guard-authority.js";
 import { commitPreparedWalRevision, currentReceiptRuntimeUnproved, type PreparedWalChange } from "./wal-revision-commit.js";
-import { recordWalRuntimeAck, releaseWalGuardAfterCutoff, type WalRuntimeReceipt } from "./wal-runtime-receipts.js";
+import { readPendingCutoffAtRevision, recordWalRuntimeAck, releaseWalGuardAfterCutoff, type WalRuntimeReceipt } from "./wal-runtime-receipts.js";
 import type { PolicyRevisionNotice } from "./policy-revisions.js";
 import type { WalConnection } from "./wal-schema.js";
 
@@ -41,9 +41,13 @@ export async function commitGuardedWalChange(connection: WalConnection, change: 
   try {
     const current = db.prepare("SELECT policy_rev FROM authority_metadata WHERE singleton = 1").pluck().get() as number | undefined;
     if (current !== undefined && current > 0 &&
-        !db.prepare("SELECT 1 FROM idempotency_keys WHERE operation_id = ?").get(operationId) &&
-        currentReceiptRuntimeUnproved(db, current)) {
-      return { status: "not_committed", operationId, reason: "RUNTIME_ACK_PENDING" };
+        !db.prepare("SELECT 1 FROM idempotency_keys WHERE operation_id = ?").get(operationId)) {
+      if (currentReceiptRuntimeUnproved(db, current)) {
+        return { status: "not_committed", operationId, reason: "RUNTIME_ACK_PENDING" };
+      }
+      if (readPendingCutoffAtRevision(db, current)) {
+        return { status: "not_committed", operationId, reason: "GUARD_CUTOFF_PENDING" };
+      }
     }
     claim = operations.claim(change);
   } catch {
@@ -94,7 +98,7 @@ export async function commitGuardedWalChange(connection: WalConnection, change: 
     persistedReceipt = receipt;
     if (guard) {
       const downstreamCut = await dataPlane.confirmCutoff(guard, policyRev).catch(() => false);
-      if (!releaseWalGuardAfterCutoff(db, { operationId, writerGeneration: guard.writerGeneration, activePolicyRev: policyRev, downstreamCut })) {
+      if (!releaseWalGuardAfterCutoff(db, { operationId, writerGeneration: guard.writerGeneration, activePolicyRev: policyRev, downstreamCut, expectedAuthorityRev: policyRev })) {
         return recovery(receipt);
       }
       await dataPlane.reconcileGuard(guard).catch(() => undefined);

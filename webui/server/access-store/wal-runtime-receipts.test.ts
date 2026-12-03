@@ -232,16 +232,21 @@ describe("committed guard cutoff reconcile", () => {
       expect(peer.confirmCutoff).not.toHaveBeenCalled();
       expect(readWalGuardState(reader.db, guard)).toMatchObject({ state: "committed_pending_cutoff", policyRev: 2 });
 
-      // The settled receipt admits a successor revision; afterwards no stale
-      // confirmation may release the earlier guard, and the current-guarantee
-      // fence is scoped to the current revision only.
+      expect(await commitGuardedWalChange(writer, secondChange(), undefined, activation())).toMatchObject({
+        status: "not_committed", reason: "GUARD_CUTOFF_PENDING"
+      });
+      expect(writer.db.prepare("SELECT 1 FROM idempotency_keys WHERE operation_id = ?")
+        .get(secondChange().operationId)).toBeUndefined();
+      expect(unresolvedCommittedGuardCutoff(writer.db)).toMatchObject({ policyRev: 2 });
+      await expect(reconcileCommittedGuardCutoff(writer.db, identity, cutoffPeer())).resolves
+        .toEqual({ status: "released", policyRev: 2 });
       expect(await commitGuardedWalChange(writer, secondChange(), undefined, activation()))
         .toMatchObject({ status: "committed", receipt: { policyRev: 3, runtimeAck: true } });
       expect(unresolvedCommittedGuardCutoff(writer.db)).toBeNull();
       await expect(reconcileCommittedGuardCutoff(writer.db, identity, cutoffPeer())).resolves
         .toEqual({ status: "unresolved", reason: "later_revision", policyRev: 2 });
-      expect(readWalGuardState(reader.db, guard)).toMatchObject({ state: "committed_pending_cutoff", policyRev: 2 });
-      expect(writer.db.prepare("SELECT COUNT(*) FROM revocation_guards WHERE state = 'released'").pluck().get()).toBe(0);
+      expect(readWalGuardState(reader.db, guard)).toMatchObject({ state: "committed_and_drained", policyRev: 2 });
+      expect(writer.db.prepare("SELECT COUNT(*) FROM revocation_guards WHERE state = 'released'").pluck().get()).toBe(1);
     });
   });
 });

@@ -225,13 +225,15 @@ export function unresolvedCommittedGuardCutoff(db: Database.Database): Unresolve
   if (db.inTransaction) return null;
   return db.transaction((): UnresolvedCommittedGuardCutoff | null => {
     const current = db.prepare("SELECT policy_rev FROM authority_metadata WHERE singleton = 1").pluck().get() as number | undefined;
-    if (current === undefined) return null;
-    const row = db.prepare(`SELECT g.operation_id AS operationId, g.writer_generation AS writerGeneration, g.policy_rev AS policyRev
-      FROM revocation_guards g JOIN idempotency_keys k ON k.operation_id = g.operation_id AND k.status = 'committed' AND k.persisted = 1
-      WHERE g.state = 'pending' AND g.policy_rev = ? LIMIT 1`).get(current) as
-      { operationId: string; writerGeneration: number; policyRev: number } | undefined;
-    return row ?? null;
+    return current === undefined ? null : readPendingCutoffAtRevision(db, current);
   })();
+}
+
+export function readPendingCutoffAtRevision(db: Database.Database, policyRev: number): UnresolvedCommittedGuardCutoff | null {
+  const row = db.prepare(`SELECT g.operation_id AS operationId, g.writer_generation AS writerGeneration, g.policy_rev AS policyRev
+    FROM revocation_guards g JOIN idempotency_keys k ON k.operation_id = g.operation_id AND k.status = 'committed' AND k.persisted = 1
+    WHERE g.state = 'pending' AND g.policy_rev = ? LIMIT 1`).get(policyRev) as UnresolvedCommittedGuardCutoff | undefined;
+  return row ?? null;
 }
 
 /**
