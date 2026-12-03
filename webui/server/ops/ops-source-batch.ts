@@ -12,19 +12,35 @@
  *   必须仍然可读。
  * - **restore 走 import 写服务**（R14）：读版本候选 → 预检 → 调 import 写服务落盘，
  *   并透传 `restoredFromVersionId`；不得直接包装只返回草稿的 restore 端点。
+ *
+ * REQ-0173 T07 / SC-07 — **阶段内已验证输入只取一次**：
+ *
+ * - 计划、锁内执行、恢复核验是**三个独立边界**，各自从当前磁盘重新取证，
+ *   绝不把 preview 阶段的数据带进锁内或恢复阶段。
+ * - 同一阶段内，每个**规范路径**（Manifest / Overlay，含缺失与损坏分支）只加载一次、
+ *   只解析一次、基线摘要只算一次，由 {@link SourceBatchStageInputs} 按实例（= 阶段）去重。
+ *   解析与修改分离：共享基线文档只读，写入一律作用于克隆副本。
+ * - 组冲突检测**复用计划循环已算好的导入增量**（不再二次规划），
+ *   按「目标 id → 增量」「文件 → 提议目标」两级索引定位到实际成员，整组阻断。
  */
 
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { parseDocument } from "yaml";
+import { parseDocument, Document } from "yaml";
 import { assertReadable } from "../fs-safe.js";
 import { resolveContentPaths } from "../paths.js";
-import { previewOverlayUpdate } from "../overlay.js";
+import { parseOverlayDocument, proposeOverlayUpdateFromDocument } from "../overlay.js";
 import {
-  applySourceYamlImportDeltas,
-  planSourceYamlImport,
-  readSource,
+  applySourceYamlImportDeltasToDocument,
+  assertSafeSegment,
+  planSourceYamlImportDelta,
+  readSourceTableRawYaml,
+  resolveSchemaManifestPath,
+  serialize,
+  SourceNotFoundError,
+  valueAsRecord,
+  YamlParseError,
   type SourceYamlImportDelta
 } from "../semantic-layer.js";
 import {
@@ -132,22 +148,258 @@ export function parseSourceImportTargets(request: Record<string, unknown>): OpsS
   return targets;
 }
 
-// ─── 文件读写辅助 ─────────────────────────────────────────────────────────────
-
-async function readContentFile(projectRoot: string, relPath: string): Promise<{ content: string; existed: boolean }> {
-  try {
-    // 按本次 operation 的 projectRoot 解析内容根——不用全局缓存路径，
-    // 否则多内容根部署下会写到别的项目根去。
-    const paths = await resolveContentPaths(projectRoot);
-    const abs = await assertReadable(paths, projectRoot, relPath);
-    return { content: await readFile(abs, "utf8"), existed: true };
-  } catch {
-    return { content: "", existed: false };
-  }
-}
-
 function hashContent(content: string): string {
   return createHash("sha256").update(content).digest("hex");
+}
+
+// ─── 阶段级已验证输入（REQ-0173 T07 / SC-07） ───────────────────────────────
+
+/**
+ * 阶段计数的观测口（测试夹具注入，生产不注入即为空操作）。
+ *
+ * 事件键一律 `<阶段>.<类别>`，`key` 为规范路径或目标标识：
+ * - `plan|execute.readText` — 本模块对共享内容文件的一次实际读取（每规范路径每阶段一次）；
+ * - `plan|execute|recovery.hash` — 本阶段为该规范路径计算的一次基线／核验摘要；
+ * - `plan|execute.planner` — 调用一次 `planSourceYamlImport`（按目标计）；
+ * - `plan|execute.restoreDraft` — 调用一次版本草稿解析（按 `目标 id@versionId` 计）；
+ * - `plan|execute.overlayProposal` — 为一个目标计算一次 Overlay 提议文本。
+ */
+export type OpsSourceBatchStatsKind = `${"plan" | "execute" | "recovery"}.${
+  | "readText"
+  | "hash"
+  | "parse"
+  | "planner"
+  | "restoreDraft"
+  | "overlayProposal"}`;
+
+export interface OpsSourceBatchStatsSink {
+  bump(kind: OpsSourceBatchStatsKind, key: string): void;
+}
+
+type SourceBatchStagePhase = "plan" | "execute" | "recovery";
+
+/**
+ * **一个实例只服务一个阶段边界**（plan / 锁内 execute / 恢复 verify 各自新建）。
+ *
+ * 同一规范路径在本阶段内**只加载一次**（fs 读取，含缺失／权限失败的一次性尝试）
+ * 且**只解析一次**（Manifest 严格解析、Overlay 基线解析各自缓存，含损坏错误）；
+ * 阶段之间不共享——锁内执行与恢复核验必须从**当前**磁盘重新取证（SC-07：禁止复用
+ * preview 数据），所以不存在跨阶段的缓存字段。
+ *
+ * **解析与修改分离**：共享基线 Document 全程只读；写入内容一律作用于
+ * `doc.clone()` 副本（`applySourceYamlImportDeltasToDocument` /
+ * `proposeOverlayUpdateFromDocument`），逐目标改动绝不回流共享基线。
+ */
+class SourceBatchStageInputs {
+  /** 内容根解析结果（每阶段一次）。 */
+  private readonly contentPaths: ReturnType<typeof resolveContentPaths>;
+
+  /** Manifest 原始文本（严格 fs 读取；错误缓存 ⇒ 缺失／损坏也只尝试一次）。 */
+  private readonly manifestTexts = new Map<string, Promise<string>>();
+  /** Manifest 基线文档（严格解析；与 `readYamlDocument` 同错误语义）。 */
+  private readonly manifestDocs = new Map<string, Promise<{ text: string; doc: Document }>>();
+  /** Overlay 原始文本（严格 fs 读取；ENOENT 仅在派生层归一化）。 */
+  private readonly overlayTexts = new Map<string, Promise<string>>();
+  /** Overlay 基线文档（容忍式解析：与历史 `parseOverlay` 完全同语义）。 */
+  private readonly overlayDocs = new Map<string, Promise<Document>>();
+  /** Overlay 严格 JSON 记录（restore 基线／快照用；损坏抛 `YamlParseError`）。 */
+  private readonly overlayRecords = new Map<string, Promise<Record<string, unknown>>>();
+  /** 每规范路径一次基线摘要（基于本阶段的原始字节）。 */
+  private readonly hashes = new Map<string, Promise<string>>();
+  /**
+   * Schema Manifest 路径解析（每连接 ×Schema 一次目录扫描；错误缓存）。
+   *
+   * 键为 `JSON.stringify([conn, schema])` 元组——裸拼接无法区分
+   * `("a", "bc")` 与 `("ab", "c")` 这类两种**都合法**的段组合，
+   * 后到的元组会命中前者的缓存、拿到错误连接的 Manifest。
+   */
+  private readonly manifestPaths = new Map<string, Promise<string>>();
+  /** 本阶段已成功落盘的写后视图（内容即我们写出的字节与文档，不是重读）。 */
+  private readonly writtenManifests = new Map<string, { text: string; doc: Document }>();
+  private readonly writtenOverlays = new Map<string, { text: string; doc: Document }>();
+
+  constructor(
+    private readonly projectRoot: string,
+    private readonly phase: SourceBatchStagePhase,
+    private readonly stats: OpsSourceBatchStatsSink | undefined
+  ) {
+    this.contentPaths = resolveContentPaths(projectRoot);
+  }
+
+  private bump(kind: OpsSourceBatchStatsKind, key: string): void {
+    this.stats?.bump(kind, key);
+  }
+
+  /** 严格读取一份内容文件的原始文本（每路径仅一次 fs 尝试，失败也缓存）。 */
+  private readRawText(relPath: string): Promise<string> {
+    const cache = relPath.includes("/_schema/") ? this.manifestTexts : this.overlayTexts;
+    let cached = cache.get(relPath);
+    if (!cached) {
+      this.bump(`${this.phase}.readText`, relPath);
+      cached = this.contentPaths
+        .then((paths) => assertReadable(paths, this.projectRoot, relPath))
+        .then((abs) => readFile(abs, "utf8"));
+      cache.set(relPath, cached);
+    }
+    return cached;
+  }
+
+  /**
+   * 基线／前像视图：任何读取失败都归一化为「不存在」（沿用历史 readContentFile
+   * 的全量兜底语义），缺失文件以空内容参与摘要。
+   */
+  read(relPath: string): Promise<{ content: string; existed: boolean }> {
+    return this.readRawText(relPath).then(
+      (content) => ({ content, existed: true }),
+      () => ({ content: "", existed: false })
+    );
+  }
+
+  /** 每规范路径每阶段只算一次摘要（基于本阶段读到的原始字节）。 */
+  hashOf(relPath: string): Promise<string> {
+    let cached = this.hashes.get(relPath);
+    if (!cached) {
+      this.bump(`${this.phase}.hash`, relPath);
+      cached = this.read(relPath).then((entry) => hashContent(entry.content));
+      this.hashes.set(relPath, cached);
+    }
+    return cached;
+  }
+
+  /** `semantic-layer/<conn>/_schema/` 目录扫描：每 连接×Schema 一次。 */
+  private manifestPath(conn: string, schema: string): Promise<string> {
+    const key = JSON.stringify([conn, schema]);
+    let cached = this.manifestPaths.get(key);
+    if (!cached) {
+      cached = resolveSchemaManifestPath(this.projectRoot, conn, schema);
+      this.manifestPaths.set(key, cached);
+    }
+    return cached;
+  }
+
+  /**
+   * Manifest 基线文档：文本来自 {@link readRawText}，解析与 `readYamlDocument`
+   * 逐行同款（prettyErrors + 语法错误抛 `YamlParseError`），每路径一次尝试（含失败）。
+   */
+  private manifestDoc(relPath: string): Promise<{ text: string; doc: Document }> {
+    let cached = this.manifestDocs.get(relPath);
+    if (!cached) {
+      this.bump(`${this.phase}.parse`, relPath);
+      cached = this.readRawText(relPath).then((text) => {
+        const doc = parseDocument(text, { prettyErrors: true });
+        if (doc.errors.length > 0) {
+          throw new YamlParseError(`Failed to parse ${relPath}: ${doc.errors[0].message}`);
+        }
+        return { text, doc };
+      });
+      this.manifestDocs.set(relPath, cached);
+    }
+    return cached;
+  }
+
+  /** Overlay 原始文本：`readOverlayText` 同款语义（ENOENT ⇒ 空文本，其余上抛）。 */
+  private overlayText(relPath: string): Promise<string> {
+    return this.readRawText(relPath).catch((error) => {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return "";
+      throw error;
+    });
+  }
+
+  /** Overlay 基线文档：共享 `parseOverlayDocument`（tolerant），每路径一次。 */
+  private overlayDoc(relPath: string): Promise<Document> {
+    let cached = this.overlayDocs.get(relPath);
+    if (!cached) {
+      this.bump(`${this.phase}.parse`, relPath);
+      cached = this.overlayText(relPath).then((text) => parseOverlayDocument(text));
+      this.overlayDocs.set(relPath, cached);
+    }
+    return cached;
+  }
+
+  /**
+   * Overlay 的严格 JSON 记录（restore 基线／版本快照的 `readSource` 语义）：
+   * `readCatalogYaml(..., {json:true})` 同款——语法错误抛 `YamlParseError`，
+   * 缺失文件返回 `{}`；与 {@link overlayDoc} 共享同一次解析（错误门槛不同，
+   * 不重复解析）；本阶段已写出的 Overlay 直接取写后文档（字节即我们所写）。
+   */
+  private overlayRecord(conn: string, table: string): Promise<Record<string, unknown>> {
+    const relPath = path.posix.join("semantic-layer", conn, `${table}.yaml`);
+    const written = this.writtenOverlays.get(relPath);
+    if (written) return Promise.resolve(valueAsRecord(written.doc.toJSON()));
+    let cached = this.overlayRecords.get(relPath);
+    if (!cached) {
+      cached = this.overlayDoc(relPath).then((doc) => {
+        if (doc.errors.length > 0) {
+          throw new YamlParseError(`Failed to parse ${relPath}: ${doc.errors[0].message}`);
+        }
+        return valueAsRecord(doc.toJSON());
+      });
+      this.overlayRecords.set(relPath, cached);
+    }
+    return cached;
+  }
+
+  /**
+   * 目标导入增量：共享 `planSourceYamlImportDelta`（纯函数、只读基线文档），
+   * 语义与 `planSourceYamlImport` 完全一致，但共享 Manifest 每阶段只读／解析一次。
+   */
+  async planDelta(
+    conn: string,
+    schema: string,
+    table: string,
+    yaml: string
+  ): Promise<SourceYamlImportDelta> {
+    // 与 `planSourceYamlImport` 同款段校验：先拒危险段，再解析任何文件。
+    assertSafeSegment(table, "table");
+    this.bump(`${this.phase}.planner`, `${conn}:${schema}:${table}`);
+    const relPath = await this.manifestPath(conn, schema);
+    const { doc } = await this.manifestDoc(relPath);
+    return planSourceYamlImportDelta({ relPath, doc }, { conn, schema, table, yaml });
+  }
+
+  /**
+   * 一次 Overlay 写入提议：共享 `proposeOverlayUpdateFromDocument`——基线文档每路径
+   * 解析一次，各目标作用于克隆副本，基线绝不被逐目标改动。
+   */
+  async overlayProposal(relPath: string, conn: string, table: string, update: NonNullable<SourceYamlImportDelta["overlay"]>): Promise<{ doc: Document; proposedText: string } | null> {
+    this.bump(`${this.phase}.overlayProposal`, `${conn}:${table}`);
+    const base = await this.overlayDoc(relPath);
+    return proposeOverlayUpdateFromDocument(base, table, update);
+  }
+
+  /**
+   * `readSource` 的 `rawYaml`：表存在性优先判定（与 `readSource` 错误次序一致），
+   * 再取 Overlay 记录；写后优先取本阶段写后视图。
+   */
+  async sourceRawYaml(conn: string, schema: string, table: string): Promise<string> {
+    // 与 `readSource` 同款段校验：先拒危险段，再解析任何文件。
+    assertSafeSegment(table, "table");
+    const relPath = await this.manifestPath(conn, schema);
+    const { doc } = await this.manifestDoc(relPath);
+    const view = this.writtenManifests.get(relPath) ?? { doc };
+    // 与 readSource 同次序：Manifest 解析 → 表存在性 → Overlay 解析。
+    const tables = valueAsRecord(valueAsRecord(view.doc.toJSON()).tables);
+    if (!tables[table]) {
+      throw new SourceNotFoundError(`Source ${conn}/${schema}/${table} was not found`);
+    }
+    const overlay = await this.overlayRecord(conn, table);
+    return readSourceTableRawYaml(view.doc, conn, schema, table, overlay);
+  }
+
+  /** 目标 Manifest 的可写副本：共享基线的克隆（写后登记权威视图）。 */
+  async manifestWriteDraft(relPath: string): Promise<Document> {
+    const { doc } = await this.manifestDoc(relPath);
+    return doc.clone();
+  }
+
+  /** 登记本阶段写后的权威内容（快照与后续读取只认这个视图，不重读）。 */
+  noteManifestWritten(relPath: string, doc: Document, text: string): void {
+    this.writtenManifests.set(relPath, { doc, text });
+  }
+
+  noteOverlayWritten(relPath: string, doc: Document, text: string): void {
+    this.writtenOverlays.set(relPath, { doc, text });
+  }
 }
 
 // ─── 组执行状态（供组级撤销使用） ────────────────────────────────────────────
@@ -180,6 +432,16 @@ const GROUP_STATES = new Map<string, SourceGroupState>();
 export class OpsSourceImportAdapter implements OpsToolAdapter {
   readonly toolName = OPS_SOURCE_IMPORT;
 
+  private readonly statsSink: OpsSourceBatchStatsSink | undefined;
+
+  /**
+   * @param options.statsSink 可选的阶段计数观测口（REQ-0173 T07 计数夹具用）；
+   *   生产注册（`ops-tools.ts`）不注入，零开销。
+   */
+  constructor(options?: { statsSink?: OpsSourceBatchStatsSink }) {
+    this.statsSink = options?.statsSink;
+  }
+
   operationAudit() {
     return {
       filePath: "semantic-layer",
@@ -202,8 +464,14 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
 
   async buildPlan(ctx: OpsPlanBuildContext): Promise<OpsPlanDraft> {
     const targets = parseSourceImportTargets(ctx.request);
+    const phase = new SourceBatchStageInputs(ctx.projectRoot, "plan", this.statsSink);
     const perTarget: OpsPlanTarget[] = [];
     const blockers: string[] = [];
+    /** 目标 id → 已建好的导入增量（冲突检测直接复用，不再二次规划）。 */
+    const plannedById = new Map<
+      string,
+      { input: OpsSourceImportTargetInput; delta: SourceYamlImportDelta }
+    >();
 
     for (const target of targets) {
       const id = sourceImportTargetId(target);
@@ -213,14 +481,15 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
       let probeYaml = payload.yaml ?? "";
       if (payload.action === "restore") {
         try {
-          const current = await readSource(ctx.projectRoot, payload.connectionId, payload.schema, payload.table);
+          const currentYaml = await phase.sourceRawYaml(payload.connectionId, payload.schema, payload.table);
+          this.statsSink?.bump("plan.restoreDraft", `${id}@${payload.versionId as string}`);
           const draft = await restoreTableYamlVersionDraft(
             ctx.projectRoot,
             payload.connectionId,
             payload.schema,
             payload.table,
             payload.versionId as string,
-            current.rawYaml
+            currentYaml
           );
           probeYaml = draft.rawYaml;
         } catch (err) {
@@ -247,8 +516,7 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
 
       let delta: SourceYamlImportDelta;
       try {
-        delta = await planSourceYamlImport(
-          ctx.projectRoot,
+        delta = await phase.planDelta(
           payload.connectionId,
           payload.schema,
           payload.table,
@@ -281,11 +549,12 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
       );
 
       // 基线：共享内容文件的当前内容摘要（执行时刻在锁内复算，检测外部修改）。
+      // T07：同一规范路径在计划阶段只读一次、只算一次摘要。
       const beforeFiles: Array<{ filePath: string; contentHash: string }> = [];
       for (const filePath of contentFiles) {
-        const current = await readContentFile(ctx.projectRoot, filePath);
-        beforeFiles.push({ filePath, contentHash: hashContent(current.content) });
+        beforeFiles.push({ filePath, contentHash: await phase.hashOf(filePath) });
       }
+      plannedById.set(id, { input: payload, delta });
 
       perTarget.push({
         id,
@@ -310,23 +579,56 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
       perTarget.map((target) => ({ id: target.id, contentFiles: target.writeSet }))
     );
     const groupOf = new Map<string, string>();
+    const membersOf = new Map<string, OpsPlanTarget[]>();
+    const targetById = new Map(perTarget.map((target) => [target.id, target]));
     for (const group of groups) {
       for (const memberId of group.memberIds) groupOf.set(memberId, group.id);
+      membersOf.set(
+        group.id,
+        group.memberIds
+          .map((memberId) => targetById.get(memberId))
+          .filter((member): member is OpsPlanTarget => member !== undefined)
+      );
     }
     for (const target of perTarget) {
       target.groupId = groupOf.get(target.id) ?? target.groupId;
     }
 
-    // 组内共享文件的内容冲突：同一文件被组内多个目标写入不同内容 → 整组不可执行。
-    const conflicts = await this.detectGroupConflicts(ctx.projectRoot, perTarget, groups);
-    if (conflicts.length > 0) {
-      for (const group of groups) {
-        const members = perTarget.filter((target) => group.memberIds.includes(target.id));
-        const hit = members.some((member) =>
-          conflicts.some((conflict) => member.writeSet.includes(conflict))
+    // 组内共享文件的内容冲突检测：复用上方已建好的导入增量（REQ-0173 T07，
+    // 不再对全体目标二次规划），旧 Overlay 文本经阶段存储每路径只读一次。
+    // 只对 **Overlay** 判定：Manifest 的多目标写入是**合并**（各改各的表），不冲突；
+    // Overlay 是整份替换（grain / measures / segments），两个目标写同一文件且内容不同
+    // 必然互相覆盖 ⇒ 冲突。
+    const proposals = new Map<string, Map<string, string>>();
+    for (const group of groups) {
+      for (const memberId of group.memberIds) {
+        const planned = plannedById.get(memberId);
+        if (!planned?.delta.overlay) continue;
+        const proposal = await phase.overlayProposal(
+          planned.delta.overlay.relPath,
+          planned.input.connectionId,
+          planned.input.table,
+          planned.delta.overlay
         );
-        if (!hit) continue;
-        for (const member of members) {
+        if (!proposal) continue;
+        const byTarget = proposals.get(planned.delta.overlay.relPath) ?? new Map<string, string>();
+        byTarget.set(memberId, proposal.proposedText);
+        proposals.set(planned.delta.overlay.relPath, byTarget);
+      }
+    }
+    const conflicts = detectOpsSourceWriteConflicts(proposals);
+    if (conflicts.length > 0) {
+      // 冲突文件 → 实际提出写入内容的目标 → 所属组（写集不相交的组不受影响）。
+      // 冲突的整组全部阻断——组级原子性：共享文件不可部分回滚。
+      const hitGroups = new Set<string>();
+      for (const conflict of conflicts) {
+        for (const memberId of proposals.get(conflict)?.keys() ?? []) {
+          const groupId = groupOf.get(memberId);
+          if (groupId) hitGroups.add(groupId);
+        }
+      }
+      for (const groupId of hitGroups) {
+        for (const member of membersOf.get(groupId) ?? []) {
           if (!member.blockers.includes(OPS_SOURCE_WRITE_SET_CONFLICT)) {
             member.blockers.push(OPS_SOURCE_WRITE_SET_CONFLICT);
           }
@@ -342,59 +644,6 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
     }));
 
     return { perTarget, groups: planGroups, blockers };
-  }
-
-  /**
-   * 组内共享文件的写入内容冲突检测。
-   *
-   * 只对 **Overlay** 文件判定：Manifest 的多目标写入是**合并**（各改各的表），
-   * 不冲突；Overlay 是整份替换（grain / measures / segments），两个目标写同一文件
-   * 必然互相覆盖 ⇒ 冲突。
-   */
-  private async detectGroupConflicts(
-    projectRoot: string,
-    perTarget: OpsPlanTarget[],
-    groups: OpsSourceGroupLike[]
-  ): Promise<string[]> {
-    const proposals = new Map<string, Map<string, string>>();
-    for (const group of groups) {
-      const members = perTarget.filter((target) => group.memberIds.includes(target.id));
-      for (const member of members) {
-        const target = member.payload as unknown as OpsSourceImportTargetInput;
-        let probeYaml = target.yaml ?? "";
-        if (target.action === "restore") {
-          const current = await readSource(projectRoot, target.connectionId, target.schema, target.table);
-          probeYaml = (
-            await restoreTableYamlVersionDraft(
-              projectRoot,
-              target.connectionId,
-              target.schema,
-              target.table,
-              target.versionId as string,
-              current.rawYaml
-            )
-          ).rawYaml;
-        }
-        const delta = await planSourceYamlImport(
-          projectRoot,
-          target.connectionId,
-          target.schema,
-          target.table,
-          probeYaml
-        );
-        if (!delta.overlay) continue;
-        const preview = await previewOverlayUpdate(projectRoot, target.connectionId, target.table, {
-          grain: delta.overlay.grain,
-          measures: delta.overlay.measures,
-          segments: delta.overlay.segments
-        });
-        if (!preview) continue;
-        const byTarget = proposals.get(preview.relPath) ?? new Map<string, string>();
-        byTarget.set(member.id, preview.proposedText);
-        proposals.set(preview.relPath, byTarget);
-      }
-    }
-    return detectOpsSourceWriteConflicts(proposals);
   }
 
   async executeGroup(ctx: OpsGroupContext): Promise<void> {
@@ -417,6 +666,9 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
           deferredPruneTables: []
         };
         GROUP_STATES.set(ctx.executionId, state);
+        // 锁内执行是独立边界：一律从当前磁盘重新取证（不复用 preview 数据），
+        // 但同一路径在**本阶段内**只读一次、只算一次摘要（REQ-0173 T07 / SC-07）。
+        const phase = new SourceBatchStageInputs(ctx.projectRoot, "execute", this.statsSink);
 
         // ── 1. 锁内基线复算：检测到外部修改即整组拒绝 ────────────────────
         const expectedHashes = new Map<string, string>();
@@ -425,8 +677,7 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
           for (const file of before?.files ?? []) expectedHashes.set(file.filePath, file.contentHash);
         }
         for (const [filePath, expected] of expectedHashes) {
-          const current = await readContentFile(ctx.projectRoot, filePath);
-          if (hashContent(current.content) !== expected) {
+          if ((await phase.hashOf(filePath)) !== expected) {
             throw new OpsSourceImportError(
               OPS_SOURCE_EXTERNAL_MODIFICATION,
               `文件 '${filePath}' 在预览后被外部修改，整组拒绝`
@@ -441,27 +692,27 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
           const id = sourceImportTargetId(target);
           let yaml = target.yaml ?? "";
           if (target.action === "restore") {
-            const current = await readSource(ctx.projectRoot, target.connectionId, target.schema, target.table);
+            const currentYaml = await phase.sourceRawYaml(target.connectionId, target.schema, target.table);
+            this.statsSink?.bump("execute.restoreDraft", `${id}@${target.versionId as string}`);
             const draft = await restoreTableYamlVersionDraft(
               ctx.projectRoot,
               target.connectionId,
               target.schema,
               target.table,
               target.versionId as string,
-              current.rawYaml
+              currentYaml
             );
             yaml = draft.rawYaml;
           }
           resolvedYaml.set(id, yaml);
-          deltas.set(
-            id,
-            await planSourceYamlImport(ctx.projectRoot, target.connectionId, target.schema, target.table, yaml)
-          );
+          deltas.set(id, await phase.planDelta(target.connectionId, target.schema, target.table, yaml));
         }
 
         // ── 3. 按共享文件合并：每个文件只写一次 ───────────────────────────
         const manifestFiles = new Map<string, Array<{ table: string; merged: Record<string, unknown> }>>();
         const overlayFiles = new Map<string, Map<string, string>>();
+        /** Overlay 写后文档（提议即写后状态，快照复用，不再重读）。 */
+        const overlayWrittenDocs = new Map<string, Document>();
         for (const member of ctx.members) {
           const id = member.id;
           const delta = deltas.get(id);
@@ -472,20 +723,19 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
             manifestFiles.set(delta.manifest.relPath, list);
           }
           if (delta.overlay) {
-            const preview = await previewOverlayUpdate(
-              ctx.projectRoot,
+            // 提议仍按**实际路径**分键（绝不合并不路径的内容）；基线文档每路径
+            // 只解析一次，各目标在克隆副本上算自己的提议。
+            const proposal = await phase.overlayProposal(
+              delta.overlay.relPath,
               (member.payload as unknown as OpsSourceImportTargetInput).connectionId,
               (member.payload as unknown as OpsSourceImportTargetInput).table,
-              {
-                grain: delta.overlay.grain,
-                measures: delta.overlay.measures,
-                segments: delta.overlay.segments
-              }
+              delta.overlay
             );
-            if (!preview) continue;
-            const byTarget = overlayFiles.get(preview.relPath) ?? new Map<string, string>();
-            byTarget.set(id, preview.proposedText);
-            overlayFiles.set(preview.relPath, byTarget);
+            if (!proposal) continue;
+            const byTarget = overlayFiles.get(delta.overlay.relPath) ?? new Map<string, string>();
+            byTarget.set(id, proposal.proposedText);
+            overlayFiles.set(delta.overlay.relPath, byTarget);
+            overlayWrittenDocs.set(delta.overlay.relPath, proposal.doc);
           }
         }
 
@@ -497,24 +747,28 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
           );
         }
 
-        // 写入前留前像（组级撤销用）。
+        // 写入前留前像（组级撤销用）。与基线复算共用本阶段已读内容，不重复读盘。
         for (const filePath of [...manifestFiles.keys(), ...overlayFiles.keys()]) {
-          const current = await readContentFile(ctx.projectRoot, filePath);
-          state.preImages.set(filePath, current);
+          state.preImages.set(filePath, await phase.read(filePath));
         }
 
         const paths = await resolveContentPaths(ctx.projectRoot);
         for (const [filePath, list] of manifestFiles) {
-          const content = await applySourceYamlImportDeltas(ctx.projectRoot, filePath, list);
+          // 共享基线的可写克隆：基线文档全程只读，各表增量依次应用一次。
+          const writeDoc = await phase.manifestWriteDraft(filePath);
+          const content = serialize(applySourceYamlImportDeltasToDocument(writeDoc, list));
           const { safeWriteAtomic } = await import("../fs-safe.js");
           await safeWriteAtomic(paths, ctx.projectRoot, filePath, content);
           state.postHashes.set(filePath, hashContent(content));
+          phase.noteManifestWritten(filePath, writeDoc, content);
         }
         for (const [filePath, byTarget] of overlayFiles) {
           const content = [...byTarget.values()][0];
           const { safeWriteAtomic } = await import("../fs-safe.js");
           await safeWriteAtomic(paths, ctx.projectRoot, filePath, content);
           state.postHashes.set(filePath, hashContent(content));
+          const writtenDoc = overlayWrittenDocs.get(filePath);
+          if (writtenDoc) phase.noteOverlayWritten(filePath, writtenDoc, content);
         }
         for (const member of ctx.members) {
           ctx.setEffectPhase(member.id, "written");
@@ -534,7 +788,8 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
         // ── 5. 逐目标版本快照（裁剪延后到组终结之后） ─────────────────────
         for (const target of members) {
           const id = sourceImportTargetId(target);
-          const source = await readSource(ctx.projectRoot, target.connectionId, target.schema, target.table);
+          // 快照内容 = 本次锁内实际写后的文档（同一阶段输入，不再重读磁盘）。
+          const rawYaml = await phase.sourceRawYaml(target.connectionId, target.schema, target.table);
           const affectedFiles = [
             deltas.get(id)?.manifest?.relPath,
             deltas.get(id)?.overlay?.relPath
@@ -544,7 +799,7 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
             target.connectionId,
             target.schema,
             target.table,
-            source.rawYaml,
+            rawYaml,
             {
               operation: target.action === "restore" ? "restore" : "import",
               ...(target.sourceFileName ? { sourceFileName: target.sourceFileName } : {}),
@@ -616,13 +871,20 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
       for (const file of before?.files ?? []) expectedHashes.set(file.filePath, file.contentHash);
     }
 
+    // 恢复核验是第三阶段边界：从当前磁盘取证，但同一路径本次核验只读一次、
+    // 只算一次摘要——成员判定改为按路径查表（REQ-0173 T07 / SC-07）。
+    const phase = new SourceBatchStageInputs(ctx.projectRoot, "recovery", this.statsSink);
+    const currentHashes = new Map<string, string>();
+    for (const filePath of expectedHashes.keys()) {
+      currentHashes.set(filePath, await phase.hashOf(filePath));
+    }
+
     const members: OpsGroupVerifyResult["members"] = [];
     for (const member of ctx.members) {
       let verdict: "succeeded" | "failed" | "unknown" = "unknown";
       let detail: unknown;
       for (const [filePath, beforeHash] of expectedHashes) {
-        const current = await readContentFile(ctx.projectRoot, filePath);
-        const currentHash = hashContent(current.content);
+        const currentHash = currentHashes.get(filePath) as string;
         const postHash = state?.postHashes.get(filePath);
         if (postHash) {
           if (currentHash === postHash) {
@@ -666,12 +928,6 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
     }
     GROUP_STATES.delete(ctx.executionId);
   }
-}
-
-interface OpsSourceGroupLike {
-  id: string;
-  memberIds: string[];
-  sharedFiles: string[];
 }
 
 export { Outcome };
