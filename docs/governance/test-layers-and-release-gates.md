@@ -103,6 +103,18 @@ P1-58／59 首批入口：`RACS_WEB=http://127.0.0.1:<port> RACS_CONTAINER=lucy-
 | `cd webui && npx vitest run server/__tests__/memory-probe-diagnostics.test.ts server/__tests__/heavy-work-capacity.test.ts server/__tests__/process-drain.test.ts` | unit／component（P1-61／62／63，本机） | 核心可用性三组：探针零请求 I/O 与诊断快照、重任务容量许可生命周期、进程关停准入屏障。只证明单元／组件合同；**不代替**测试台 `UAT-SUITE-CORE-AVAILABILITY`（F61／F62／F63／R-CAV），不进 PR 专用新 job（已由 `cd webui && npm test` 覆盖）。通过 ≠ UAT PASS ≠ 可上线 |
 | `node --test scripts/runtime/process-drain.test.mjs scripts/runtime/docker-entrypoint.test.mjs scripts/runtime/ktx-reload-deadline.test.mjs` | platform／runtime（P1-63／69，本机） | entrypoint drain-first、退出码、预算、实际PID等待，以及重载过期请求不迟到重启／实际子进程剩余截止。`smoke:p0:docker-entrypoint:test`复用现有入口追加新deadline文件，无新增CI job；真实Docker TERM／重载仍须具名执行。通过 ≠ UAT PASS ≠ 可上线 |
 
+### REQ-0180 作者工具命令与 CI（计划登记，尚未实现）
+
+以下是 [Spec](../specs/lucy-20261203-customer-authoring-skills-spec.md) v0.3 的拟实施合同；不是当前可用命令，不能从此表推断代码或 CI 已存在。
+
+| 拟建命令 | 固定入口与判定 | CI Mapping |
+|---|---|---|
+| `npm run authoring:check` | `node authoring-skills/scripts/check-kit.mjs --repo-root .`；只读比较源与五作者副本的文件集合／SHA，不能先重生成消差；检查器测试含改 reference、缺文件、多文件负例 | 授权后接入 `.github/workflows/lucy-ci.yml` 现有 `spec-and-webui` job；无模型调用，失败阻断；SC-02 |
+| `npm run authoring:pack` | `node authoring-skills/scripts/pack-kit.mjs`；先执行同一只读源／副本检查，再构建制品并以 `--kit-root` 验解包清单／SHA；不改产品镜像 | 本机／作者包打包前硬门禁；SC-01／02，不新增客户发布 job |
+| `npm run authoring:eval -- --suite <yaml> --expectations <json> --mcp-config <private-file> --output <result>` | `node authoring-skills/scripts/run-authoring-eval.mjs`；当前 canonical YAML＋摘要绑定 sidecar、精确工具映射、原始成功调用／服务端对应、参数指纹及数值；退出 0 不能替代通过 | 本条具名 UAT 本机执行，不进无模型的 daily CI；SC-08／09 |
+
+已有 `scripts/eval/eval-runner.mjs` 和 `scripts/eval/lucy-eval-runner.mjs` 不承担本条 PASS；本轮不修改它们或 package.json／workflow。实现后须将本计划登记改成真实可执行状态并保留同次输出。
+
 ### 2.1 Local Node / Native Addon Baseline
 
 CI runs fresh installs on Node 22 (`actions/setup-node@v4 node-version: 22`), and local verification should use the same baseline. After switching Node versions or inheriting a stale `webui/node_modules`, run `npm --prefix webui ci` once to rebuild native addons such as `better-sqlite3`; then `npm --prefix webui test` should pass without a custom `PATH`. This was reverified on 2026-06-29 with local Node `v22.22.2`.

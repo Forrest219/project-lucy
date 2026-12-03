@@ -6,6 +6,7 @@
 | 文档类型 | System-wide Product Language / Terminology Standard |
 | 版本 | v0.2；2026-10-19 v0.2-draft：增补 Spec 173 v0.3 / 2026-10-19 audit-trust 新增术语（凭证主体 / 已确认关联 / 候选关联 / 归属待核验 / 客户端采集范围 / 工具调用数 / 原文登记分组占比 / 证据校验），登记于 §4.7.1，与 `inbox/audit-trust/audit-trust-2026-10-19-r1/T00-r2/` 同批生效；2026-10-25 增补 §4.11 OIDC 单点登录术语；同日增补 §4.10 Skill 负责人和 §4.12 SMTP 通知术语；2026-10-30 增补发布工作台三栏术语（最近发布 / 涉及的表 / 影响原因 / 变更来源 / Schema 级变更 / 关联与校验范围 / 影响范围待核对 / 首次核对 / 待核对 / 生效状态待核验），并把「待发布变更」由禁止文案改为左栏主术语（§4.3 与 §3）；2026-11-04 §4.8 增补「关联口径」，退役「问询计入」作访问关系图产品句（指向 `lucy-20261102-access-map-audit-echo`）；2026-11-24 增补 §4.6.1 读取降级提示（数据可能不是最新 / 正在加载… / 长时间未更新 / 刷新），对应 P1-75 扩容 X3／X5 前置 |
 | 撰写日期 | 2026-07-31；2026-08-01 v0.2（新增 Data Agent Ops Control Plane / Data Agent 运维控制台，标记『语义维护工作台』与『运维控制面』为弃用别名）；2026-08-05 增补 §4.8 MCP 调试台术语（Spec 99）；同日 Spec 100 交叉审阅补齐 incomplete / impact / evidence / 裁决双行；2026-08-06 Spec 109 增补目录重命名术语；2026-08-06 Spec 114/115 增补表 YAML 导入与工作台校验披露术语；2026-08-06 Spec 117 增补 Remove Schema 术语；2026-08-20 增补 §4.7.1 Trace Read Model 术语（Spec 62 v0.5）；2026-08-25 Spec 127 增补 Delete Connection 术语；2026-08-26 增补 §4.9 可选 Agent Chat（A3）术语；2026-09-03 Spec 140 增补访问日志双粒度 CSV 导出术语；2026-09-03 Spec 141 增补访问日志 CSV 字段说明与本地时间术语；2026-09-04 Spec 143 增补调用监控与运行状态分组术语；2026-09-11 Spec 142 为 `/overview` 聚焦精简；2026-09-23 Spec 144 增补 Skill / 业务 Skill；Spec 145 增补待同步文件与表语义校验分计；同日 Spec 144 v1.1 增补导航组名「业务上下文」（原「语义建模」组更名，「语义建模」保留为概念词）；2026-09-24 Spec 148 增补界面使用、页面访问、访问账户、活跃菜单与分组/菜单/页面访问排行；同日 Spec 149 增补运维问数连接与运维问数角色；2026-10-12 增补启用表范围「状态筛选」筛选维术语；2026-10-19 Spec 99 v1.3 明确调试台裁决卡与访问日志双行分工；同日 v1.5 连上检查只回答能连上或不能连上；2026-10-30 访问日志「统计时间」改为上下文条内只出现一次；同日名册 Spec 登记仅连接、闲置、无可用 Token 与 Agent 列表 Token 列；2026-10-30 发布工作台三栏 Spec 登记待发布变更 / 最近发布 / 涉及的表 / 影响原因 / 变更来源 / Schema 级变更 / 关联与校验范围 / 影响范围待核对 / 首次核对 / 待核对 / 生效状态待核验；2026-11-01 名册 Spec v1.4 增补顶卡「暂时不能查数」，并下调名册顶卡与「可用 Token」的绑定；2026-11-02 增补 Token Display Hint／Token 核对提示（`lucy-20261102-token-display-hint`） |
+| 本次增补 | 2026-12-03：§4.17 站点／授权分轴、全启用表、平台用量与控制面分档文档定稿；不表示运行显示名或凭据转换已交付 |
 | 适用范围 | Lucy WebUI、API 用户可见错误、Toast、Modal、Drawer、表格列名、导航、测试断言、Spec、Plan、Runbook、交付文档 |
 | 维护者 | Product / UX / Architecture Review |
 | 优先级 | 高于单模块 Spec。单模块 Spec 可新增术语，但不得覆盖本标准中的固定术语 |
@@ -195,7 +196,7 @@ Chrome / Edge / 浏览器翻译插件可能会篡改 DOM 文本，造成专业�
 | Role Table Selector | 可访问的表范围 | 表授权范围 | Table Selectors（裸露）、selector（主按钮文案） | `allow.tableSelectors` |
 | Confirm Permission Changes | 确认权限变更 | 权限变更确认 | 变更预览（作为一级页签）、权限审批 | Role dryRun 成功后、正式写入前的结构化确认 Drawer（Spec 150） |
 | Catalog Bound Scope | 启用目录绑定 | catalog_bound、目录通配 | `tables: ["*"]`、静默 prefix 扩权、全连接 `*` | Spec 131：`allow.source_scope: catalog_bound`；仅已声明 connections ∩ enabled_tables |
-| Lucy Admin Role | Lucy 运维数据面角色 | lucy_admin | WebUI 所有者、登录管理员、超管（作本 Role 主称） | Spec 131 参考模板 + [`lucy-20261105-customer-default-system-roles-spec.md`](../../docs/specs/lucy-20261105-customer-default-system-roles-spec.md) 客户种子／ensure 可落盘正式 Role；与 WebUI Admin 正交 |
+| All Enabled Tables Role | 全启用表 | 平台探索、Platform Explorer、Lucy 运维数据面角色（兼容旧称）；`lucy_admin` | WebUI 所有者、登录管理员、超管（作本 Role 主称） | 当前全部业务已启用表，不含平台用量。2026-12-03 文档定稿主称；运行展示切换待开发验收，现有种子／机器 ID 保留，见 §4.17 |
 | Exact Table Names | 指定表名 | 精确授权这些表 | names（裸露 radio） | selector `names` |
 | Table Name Prefix | 按前缀匹配 | 前缀批量授权 | prefix（裸露 radio） | selector `prefix`；UI 标为高级 |
 | Role Capability Filter | 按能力筛选 | 按连接 / 工具 / 表筛选 | 功能筛选（与状态筛选混淆） | `/admin/roles` 次级筛选维 |
@@ -732,8 +733,8 @@ Protected terms（DOM 需 `translate="no"` + `notranslate`）：`Agent`、`Token
 | Query Artifact Ref | 查询原文引用 | artifact ref | 把 ref 当生成 SQL 展示 | Spec 124 legacy 指针 |
 | View Query Artifact | 查看查询原文 | — | 作为生成 SQL 的唯一入口 | Spec 124 legacy；Spec 125 改为列表直展 |
 | Generated SQL | 生成 SQL | compiled SQL | 热库 SQL 原文（过宽）、raw SQL | Spec 125：`lucy_query` 编译结果；热库 `generated_sql`；调用流水列 / CSV |
-| Ops Evidence Connection | 运维问数连接 | 连接 ID `lucy-ops` | 管理员连接、默认业务连接、审计库连接（作卡片主称） | Spec 149：指向审计热库只读视图的系统连接；不进入 `database_connection_ids` |
-| Ops Evidence Role | 运维问数角色 | `lucy_ops_reader` | Lucy 运维数据面角色、WebUI 所有者、登录管理员（作本 Role 主称） | Spec 149 + 可问治理面：参考模板须列出全部运维问数 sourceName；与 `lucy_admin` 正交。ensure **不改已存在**正式 Role；缺失时缺则创建见 [`lucy-20261105-customer-default-system-roles-spec.md`](../../docs/specs/lucy-20261105-customer-default-system-roles-spec.md)。旧句「ensure 永不写 access.yaml」作为**绝对值已作废，不得当作现值** |
+| Platform Usage Connection | 平台用量 | 运维问数连接（兼容旧称）；连接 ID `lucy-ops` | 管理员连接、默认业务连接、审计库连接（作卡片主称） | 系统内置的显式授权连接，不进全启用表通配；运行主称切换待开发验收。`lucy-usage` 仅为另行迁移方向；当前机器 ID 不变，见 §4.17 |
+| Platform Usage Analysis | 平台用量分析 | 运维问数角色（兼容旧称）；`lucy_ops_reader` | 全启用表、WebUI 所有者、登录管理员（作本 Role 主称） | 完整路径须表／源、问数工具和配套 Skill／Wiki 对象 ACL；运行主称切换待开发验收。`lucy_usage_analysis` 为迁移方向；ensure **不改已存在**正式 Role，缺失时缺则创建沿用客户默认角色 Spec；见 §4.17 |
 | Ops Evidence Skill | 运维问数 Skill | Skill 名 `ops-questioning` | 业务 Skill（作本篇主称）、全局 Skill | Spec 149 v1.2 + 可问治理面：只授权给运维问数角色的已发布 Skill；口径不进全局 Wiki。禁止 `token_label` 去重称为业务活跃 Token 或可用 Token 人口 |
 | Demo Ops Agent | 演示运维问数 Agent | 用户 ID `demo_ops` | 把 `demo_readonly` 或 `lucy_admin` 当作本 Agent | Spec 149 v1.2：只存在于 Docker demo 模板；不在启动时创建 |
 
@@ -1062,7 +1063,7 @@ Protected terms（DOM 须 `translate="no"` + `notranslate`）：`semantic-releas
 
 ### 4.16 概念注册表（Concept Registry / P1-10）
 
-内容根 `concepts/` 下的人机共读概念盘点层。一期仅 CLI；不改查询执行语义，不把 Concept 当作第二公式源。
+内容根 `concepts/` 下的人机共读概念盘点层。历史一期以 CLI 定义共享数据模型，当前产品交付面为概念 Ops MCP，CLI 保留共享库／急救用途；不改查询执行语义，不把 Concept 当作第二公式源。概念只读／写与实例范围术语见 §4.17。
 
 | Canonical Term | UI 主术语 | 允许补充说法 | 禁止文案 | 说明 |
 |---|---|---|---|---|
@@ -1073,6 +1074,34 @@ Protected terms（DOM 须 `translate="no"` + `notranslate`）：`semantic-releas
 | Conflict | 概念冲突 | 冲突 | 图谱不一致 | 派生状态（多候选未定权威、权威悬空等），可计算 |
 
 Protected terms（DOM 须 `translate="no"` + `notranslate`）：`conceptId`、`bindingId`、`canonical`、`confidence`、`needs_authority`、`broken_canonical`、路径与文件名。
+
+### 4.17 站点角色、授权角色与 MCP 能力（2026-12-03 文档定稿）
+
+事实源：[权限与 MCP 授权架构 v0.9](../../docs/design/design-2026-12-03-permission-and-mcp-grant-architecture.md)、[REQ-0170](../../docs/specs/lucy-20261203-enterprise-admin-ops-consumer-roles-spec.md)。本节冻结文档与后续实现的主称；用途向导、显示名迁移、所有者高危发权及统一首次写权转换仍待开发／验收。不得据术语登记宣称产品已交付，不改现有导航或机器 ID。
+
+| Canonical Term | UI 主术语 | 允许补充说法 | 禁止混称 | 说明 |
+|---|---|---|---|---|
+| Site Role | 站点角色 | 成员档 | 授权角色、Agent 类型 | 所有者／运维／Explorer 三档；控制台登录枚举仍只有 `owner`／`operator`，旧 `admin` 归一化为 `operator` |
+| Site Owner | 所有者 | Admin（站点角色） | `lucy_admin`、全启用表 | WebUI 全局治理与高危发权；无自动全局 MCP Token |
+| Site Operator | 运维 | Ops（站点角色） | 平台用量、控制面包 | 日常站点治理；不因登录身份自动获得 MCP 权限 |
+| Site Explorer | Explorer（探索者） | Consumer（仅弃用别名说明） | 配置助手、Tableau Explorer | 通常无 WebUI 账户；默认仅显式数据面授权，可另获控制面且人的站点档不变 |
+| Access Role | 授权角色 | Role；页面名沿用「角色权限」 | 裸称「角色」作身份与权限包的唯一说明 | 给 Agent 的能力包；数据面按能力元组并集，控制面按逐目标完整 grant |
+| Asking Agent | 问数 Agent | 数据面能力称呼 | 第四站点角色、互斥 Agent 类型 | 表示问数能力；同一 Agent 还可获控制面授权 |
+| Configuration Assistant | 配置助手 | 含控制面写的 Agent | 站点 Ops、第四档、授权角色本身 | 按有效控制面写能力展示；可同时问数。仅概念只读不算写权，也不单凭只读标为配置助手 |
+| All Enabled Tables | 全启用表 | Platform Explorer／平台探索（兼容旧称） | 全实例所有连接、自动包含平台用量 | 当前全部业务已启用表，动态随启用范围变化；仍受 deny、行限制与对象 ACL 约束；所有者发权 |
+| Platform Usage | 平台用量 | 系统内置用量连接；运维问数连接（旧称） | 控制面、站点运维身份 | 显式授权的只读问数源；不吃全启用表通配 |
+| Platform Usage Analysis | 平台用量分析 | 运维问数角色（旧称） | 配置助手、控制面写 | 表／源＋问数工具＋配套 Skill／Wiki 对象 ACL；配置成功与真实 MCP 验收分开 |
+| Control Plane Pack | 控制面包 | 控制面用途 | 运维包（同时指身份、问数与写权限） | 分为连接配置、概念只读、概念写入；用途本身不参与运行时鉴权 |
+| Connection Configuration | 控制面·连接配置 | 连接配置写 | 概念的连接范围 | Wave-1 两工具，精确连接授权 |
+| Concept Read | 控制面·概念只读 | 概念只读 | 概念写入 | list／show／summary；实例级，不受所选业务连接限域，不计已有写权 |
+| Concept Write | 控制面·概念写入 | 概念写入 | 选中连接内的概念、默认勾选的概念治理 | scan／set_canonical／reject；实例级，须单独显式授权，默认关 |
+| First Control Plane Write Grant | 首次控制面写权 | 统一首次写权转换 | 每个工具族分别首次、改名即获权 | 全部有效控制面写能力从无到有；旧 Token 持久吊销后授予并显式重签。已有有效控制面写权后新增工具／范围须所有者复核；本次扩权不重复整钥吊销，原有效单钥在复核生效后继续可用 |
+
+用途模板称「问数／全启用表／控制面／自定义」，与站点档及 Agent 能力分轴。问数／全启用表用途硬拒绝控制面字段；同一 Agent 绑定不同用途的 Role 不构成混用。用途恢复须先预览将改写的字段。
+
+**兼容边界：** `lucy_admin`、`lucy_ops_reader`、`lucy-ops`、`allow.ops`、`lucy_config` 现有机器标识保留；`lucy_all_enabled`、`lucy_usage_analysis`、`lucy-usage` 仅为架构 D4 的迁移方向，须另获实施授权并完成别名窗及升级预检。旧发布界面的上述历史显示名在迁移完成前为兼容展示，不构成已完成新主称切换。
+
+Protected terms（DOM 须 `translate="no"` + `notranslate`）：`Admin`、`Ops`、`Explorer`、`Agent`、`Role`、`Token`、`Platform Explorer`、上述机器 ID、工具 ID、路径与 URL。
 
 ## 5. 新术语登记流程
 
