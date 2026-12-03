@@ -25,6 +25,7 @@ import { resolveAuditDbFilePath } from "../proxy/audit.js";
 import { createAccessGuardHandlers } from "./access-guard-channel.js";
 import { ACCESS_POLICY_ACTIVATE, ACCESS_POLICY_CONFIRM_CURRENT, confirmCurrentWalPolicy } from "./access-guard-client.js";
 import { createControlToolHandlers, forwardControlTool } from "./control-tool-channel.js";
+import { bindControlOpsAuthority, createChannelAuthorityResolver } from "./ops-authority-seam.js";
 import { putNarrowingGuard } from "./authorization-write-liveness.js";
 import { startMcpProxyDataPlane } from "./mcp-proxy-start.js";
 import { beginInstanceShutdown, configureProcessDrainIpc, drainIpcPathsForProject, markProcessServing } from "./process-drain.js";
@@ -193,11 +194,17 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
       }
     },
     beforeListen: async () => {
+      // REQ-0171 T08 权威缝：初始快照权威＋活复读闭包均取自**同一个已选中**
+      // AccessStore 读面（`dataPlane`，legacy 或 WAL 由 `usesWalAuthority()` 决定）；
+      // 绑定失败（冷读未通过/恢复中）→ 解析层 fail closed。`excludeWrites` 保持
+      // true——只读实验运行时任何模式均不可写，权威只服务授权读与写阻断判定。
+      const opsAuthorityBinding = await bindControlOpsAuthority({ reader: dataPlane });
       const peer = await createUdsIpcServer({
         socketPath: path.join(ipcDirectory, "control.sock"),
         handlers: createControlToolHandlers({
           projectRoot,
           excludeWrites: true,
+          authority: createChannelAuthorityResolver(opsAuthorityBinding),
           async authenticate(tokenHash) {
             const proof = await dataPlane.loadColdProof();
             if (proof.status !== "ok" || proof.snapshot.recovery.required) return null;

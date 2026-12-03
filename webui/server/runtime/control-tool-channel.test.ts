@@ -3,8 +3,14 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { createUdsIpcClient, createUdsIpcServer } from "../ipc/uds-provider.js";
 import { opsOk } from "../ops/ops-envelope.js";
+import { createSnapshotOpsAuthority } from "../ops/ops-tools.js";
 import { hashRequestBearer } from "../proxy/identity.js";
-import { createControlToolHandlers, forwardControlTool, INVOKE_CONTROL_TOOL } from "./control-tool-channel.js";
+import {
+  createControlToolHandlers,
+  forwardControlTool,
+  INVOKE_CONTROL_TOOL,
+  type ControlToolAuthorityResolution
+} from "./control-tool-channel.js";
 
 async function withPeer(
   deps: Parameters<typeof createControlToolHandlers>[0],
@@ -64,5 +70,181 @@ describe("private control tool forwarding", () => {
     expect(call).toHaveBeenCalledWith(INVOKE_CONTROL_TOOL, {
       toolName: write.toolName, userId: "a", tokenHash, args: write.args
     });
+  });
+});
+
+describe("snapshot authority path (REQ-0171 T08)", () => {
+  const SNAPSHOT = `roles:
+  ops_writer:
+    allow:
+      ops:
+        - tools:
+            - lucy_ops_connection_tables
+          asset_kinds:
+            - governance
+users:
+  - id: a
+    enabled: true
+    roles:
+      - ops_writer
+    tokens:
+      - value: local-test-credential
+defaults:
+  deny_tools: []
+`;
+
+  // 直接调用控制面侧 handler：权威分支的行为覆盖不依赖真实 UDS 传输
+  // （传输与旧 authenticate 链路的事实在上面的 withPeer 用例中已有覆盖）。
+  function handlerFor(deps: Parameters<typeof createControlToolHandlers>[0]) {
+    const handlers = createControlToolHandlers(deps);
+    return handlers[INVOKE_CONTROL_TOOL];
+  }
+
+  const context = { id: "req-1", method: INVOKE_CONTROL_TOOL, signal: new AbortController().signal };
+  // 直接调 handler：载荷必须恰为 `{ toolName, userId, tokenHash, args }`（多余键被拒）。
+  const readPayload = { toolName: read.toolName, userId: "a", tokenHash, args: {} };
+  const writePayload = {
+    toolName: write.toolName,
+    userId: "a",
+    tokenHash,
+    args: write.args
+  };
+
+  it("同一快照解析身份与授权：dispatch 收到带 authority 的调用，IPC 载荷不含权威字段", async () => {
+    let resolution: ControlToolAuthorityResolution = {
+      ok: true,
+      userId: "a",
+      authority: createSnapshotOpsAuthority({ raw: SNAPSHOT, revokedTokenHashes: [] }),
+      writeActiveProof: true
+    };
+    const resolve = vi.fn(async () => resolution);
+    const authenticate = vi.fn(async () => {
+      throw new Error("legacy path must not be used when authority is supplied");
+    });
+    const dispatch = vi.fn(async () => opsOk({ entries: [] }));
+    const handler = handlerFor({ projectRoot, excludeWrites: false, authenticate, authority: resolve, dispatch });
+    await expect(handler({ ...readPayload }, context)).resolves.toEqual(opsOk({ entries: [] }));
+    expect(resolve).toHaveBeenCalledWith(tokenHash);
+    expect(authenticate).not.toHaveBeenCalled();
+    expect(dispatch).toHaveBeenCalledWith({
+      toolName: read.toolName,
+      userId: "a",
+      projectRoot,
+      args: {},
+      authority: (resolution as { ok: true; authority: unknown }).authority
+    });
+    // IPC 载荷拒绝外部权威字段（不扩工具可见面）。
+    await expect(handler({ ...readPayload, authority: {} }, context)).resolves.toMatchObject({
+      error: { code: "ops_actor_unconfirmed" }
+    });
+    expect(dispatch).toHaveBeenCalledTimes(1);
+  });
+
+  it("身份不匹配 / 撤销 / 权威不可用的分支语义", async () => {
+    let resolution: ControlToolAuthorityResolution = {
+      ok: true,
+      userId: "a",
+      authority: createSnapshotOpsAuthority({ raw: SNAPSHOT, revokedTokenHashes: [] }),
+      writeActiveProof: true
+    };
+    const resolve = vi.fn(async () => resolution);
+    const dispatch = vi.fn(async () => opsOk({ entries: [] }));
+    const handler = handlerFor({
+      projectRoot,
+      excludeWrites: false,
+      authenticate: async () => "a",
+      authority: resolve,
+      dispatch
+    });
+    // 快照身份与调用声称不一致 → unconfirmed，不 dispatch。
+    await expect(handler({ ...readPayload, userId: "another" }, context)).resolves.toMatchObject({
+      error: { code: "ops_actor_unconfirmed" }
+    });
+    // 快照判定身份无效（token 吊销 / 未知）→ unconfirmed。
+    resolution = { ok: false, reason: "unconfirmed" };
+    await expect(handler({ ...readPayload }, context)).resolves.toMatchObject({
+      error: { code: "ops_actor_unconfirmed" }
+    });
+    // 权威不可用 → fail closed，可重试；写保留原幂等键。
+    resolution = { ok: false, reason: "unavailable" };
+    await expect(handler({ ...writePayload }, context)).resolves.toMatchObject({
+      error: {
+        code: "ACCESS_CONTROL_WRITER_UNAVAILABLE",
+        detail: { retryable: true, idempotency_key: "stable-original-key" }
+      }
+    });
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it("权威路径同样保留只读实验镜像的写阻断", async () => {
+    const resolution: ControlToolAuthorityResolution = {
+      ok: true,
+      userId: "a",
+      authority: createSnapshotOpsAuthority({ raw: SNAPSHOT, revokedTokenHashes: [] }),
+      writeActiveProof: true
+    };
+    const dispatch = vi.fn(async () => opsOk({ entries: [] }));
+    const handler = handlerFor({
+      projectRoot,
+      excludeWrites: true,
+      authenticate: async () => "a",
+      authority: async () => resolution,
+      dispatch
+    });
+    await expect(handler({ ...readPayload }, context)).resolves.toEqual(opsOk({ entries: [] }));
+    await expect(handler({ ...writePayload }, context)).resolves.toMatchObject({
+      error: {
+        code: "ACCESS_CONTROL_WRITER_UNAVAILABLE",
+        detail: { retryable: true, idempotency_key: "stable-original-key" }
+      }
+    });
+    expect(dispatch).toHaveBeenCalledTimes(1);
+  });
+
+  it("精确活跃证明缺失 → 只阻断写（写不可用可重试），授权读照常 dispatch", async () => {
+    let writeActiveProof = false;
+    const resolution = (): ControlToolAuthorityResolution => ({
+      ok: true,
+      userId: "a",
+      authority: createSnapshotOpsAuthority({ raw: SNAPSHOT, revokedTokenHashes: [] }),
+      writeActiveProof
+    });
+    const dispatch = vi.fn(async () => opsOk({ entries: [] }));
+    const handler = handlerFor({
+      projectRoot,
+      excludeWrites: false,
+      authenticate: async () => "a",
+      authority: async () => resolution(),
+      dispatch
+    });
+    // 证明缺失：读路径不受影响，写被阻断并可带原幂等键重试。
+    await expect(handler({ ...readPayload }, context)).resolves.toEqual(opsOk({ entries: [] }));
+    await expect(handler({ ...writePayload }, context)).resolves.toMatchObject({
+      error: { code: "ACCESS_CONTROL_WRITER_UNAVAILABLE", detail: { retryable: true, idempotency_key: "stable-original-key" } }
+    });
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    // 证明在场：写照常 dispatch（只读实验镜像的 excludeWrites 阻断另有上一条覆盖）。
+    writeActiveProof = true;
+    await expect(handler({ ...writePayload }, context)).resolves.toEqual(opsOk({ entries: [] }));
+    expect(dispatch).toHaveBeenCalledTimes(2);
+  });
+
+  it("权威解析自身抛错 → fail closed（可重试），不回落 legacy authenticate", async () => {
+    const authenticate = vi.fn(async () => "a");
+    const dispatch = vi.fn(async () => opsOk({ entries: [] }));
+    const handler = handlerFor({
+      projectRoot,
+      excludeWrites: false,
+      authenticate,
+      authority: async () => {
+        throw new Error("authority backend lost");
+      },
+      dispatch
+    });
+    await expect(handler({ ...readPayload }, context)).resolves.toMatchObject({
+      error: { code: "ACCESS_CONTROL_WRITER_UNAVAILABLE", detail: { retryable: true } }
+    });
+    expect(authenticate).not.toHaveBeenCalled();
+    expect(dispatch).not.toHaveBeenCalled();
   });
 });

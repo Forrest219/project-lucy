@@ -15,6 +15,17 @@
  *    组回滚**只**由 `kind === "failed"` 触发。
  * 3. **五态聚合唯一（Q02 / F6-01）**：`aggregateOperationState` 只有本模块的
  *    `ops-outcome.ts` 一处实现，重入分派、终结与恢复后聚合三处共用。
+ *
+ * REQ-0171 T08：逐组权威复核为可选端口（{@link OpsGroupAuthorityRecheck}），
+ * 缺省不启用，旧路径不变。两处检查点：C6.1b 写前早拒（编排层不持锁处）＋
+ * C6.2 后锁终判（适配器持锁后、首个不可逆效果前，经
+ * `OpsGroupContext.recheckAuthorityAfterLock`，hook 被忽略即 fail closed）。
+ *
+ * REQ-0171 T08 契约守门（C4.9）：显式权威在场时，接受执行的适配器必须声明
+ * {@link OPS_AUTHORITY_EXECUTION_CONTRACT}（内部 opt-in 执行契约）；未声明 →
+ * 在**任何认领/效果之前**类型化拒绝（{@link OpsAuthorityContractUnsupportedError}，
+ * 零认领零效果零回执残留）。已成交同键重放在 C4 早路径返回原回执，pre-admission
+ * 语义不变；中断 attempt 的恢复收敛属已受理延续，不被重新守门。
  */
 
 import type Database from "better-sqlite3";
@@ -180,6 +191,20 @@ export interface OpsGroupContext {
   executionId: string;
   /** 记录目标的效果阶段（`none` / `written` / `activated`）——崩溃恢复的依据。 */
   setEffectPhase: (targetId: string, phase: OpsEffectPhase) => void;
+  /**
+   * REQ-0171 T08 后锁权威复核（仅当本次提交显式携带权威时存在）。
+   *
+   * 携带权威接受执行的适配器**必须**在自己已取得工作锁／发布窗口之后、
+   * 首个不可逆效果之前调用一次：
+   * - 放行 → 继续执行；
+   * - 拒绝 → 抛出 {@link OpsAuthorityRecheckDeniedError}（此后不得再产生任何效果）；
+   * - 一次都不调用 → 编排层按「hook 被忽略」fail closed（组执行视同失败并回滚）。
+   *
+   * 回调实现只读**当前**权威状态、不取任何 ktx 写锁／publish coordinator——
+   * 在适配器已持锁的位置调用无嵌套；回调由编排层绑定本组判定目标，适配器
+   * 也不得另传目标。
+   */
+  recheckAuthorityAfterLock?: () => Promise<OpsAuthorityRecheckDecision>;
 }
 
 /**
@@ -349,6 +374,128 @@ function publicTarget(target: OpsPlanTarget): Record<string, unknown> {
 
 // ─── commit ──────────────────────────────────────────────────────────────────
 
+// ─── 逐组写前权威复核端口（REQ-0171 T08 / REQ-0161 纯 MCP 控制面写前置）─────────
+
+export interface OpsGroupAuthorityRecheckInput {
+  /** 本次提交的工具（复核方据此做逐对象完整匹配）。 */
+  tool: OpsToolSpec;
+  /** 即将执行的组。 */
+  group: OpsPlanGroup;
+  /** 本组本次 attempt 认领成员的授权判定目标。 */
+  targets: ReadonlyArray<{ id: string; connectionId: string }>;
+}
+
+export type OpsAuthorityRecheckDecision =
+  | { ok: true }
+  | { ok: false; code: string; retryable: boolean };
+
+/**
+ * 逐组权威复核端口（可选；内部类型，不跨 IPC，不含原始 Token）。
+ *
+ * 合同：
+ * - 提供方必须 fail-closed 且**只读当前权威状态**（不得用启动期／陈旧快照代替
+ *   当前判定；读不到当前权威 → 按不可用拒绝），不得静默回落到任何既有快照；
+ * - 提供方**不得**在复核内取 ktx 写锁／publish coordinator：该端口同时用于
+ *   适配器已持锁位置的后锁回调（`OpsGroupContext.recheckAuthorityAfterLock`），
+ *   取锁即自等待／锁序倒置；
+ * - 复核拒绝按「组未写」收尾：本组成员记 `failed`，不写文件、不触发回滚
+ *   （该组尚无效果），幂等回执照常落库，同键重试走新 attempt。
+ */
+export type OpsGroupAuthorityRecheck = (
+  input: OpsGroupAuthorityRecheckInput
+) => Promise<OpsAuthorityRecheckDecision>;
+
+/** 复核端口自身异常时的 fail-closed 原因码（与转发层 `unavailable` 同码，客户端按可重试处理）。 */
+export const OPS_GROUP_RECHECK_UNAVAILABLE = "ACCESS_CONTROL_WRITER_UNAVAILABLE";
+
+/**
+ * 适配器在后锁复核（`recheckAuthorityAfterLock`）返回拒绝时抛出本错误——
+ * **只能在任何不可逆效果之前**抛出。编排层据此按「组未写」记 `failed`
+ * （`stage = "authority_after_lock"`）并尽力丢弃暂存，**不走回滚**；
+ * 若抛出前已有效果被记录（`setEffectPhase` 非 `none`），保守转入恢复分支。
+ *
+ * `decision` 只允许携带稳定原因码与可重试位（见 {@link OpsAuthorityRecheckDecision}）。
+ */
+export class OpsAuthorityRecheckDeniedError extends Error {
+  readonly decision: Extract<OpsAuthorityRecheckDecision, { ok: false }>;
+
+  constructor(decision: Extract<OpsAuthorityRecheckDecision, { ok: false }>) {
+    super(decision.code);
+    this.name = "OpsAuthorityRecheckDeniedError";
+    this.decision = decision;
+  }
+}
+
+/**
+ * 内部信号：适配器在携带权威的组上从未调用后锁复核（hook 被忽略）。
+ * 经既有四分类（`opsOutcome`）走失败/回滚分支——fail closed，不静默放行。
+ */
+class OpsAuthorityAfterLockIgnoredError extends Error {
+  readonly opsOutcome = Outcome.failed("ops_authority_after_lock_unchecked", {
+    stage: "authority_after_lock"
+  });
+
+  constructor() {
+    super("ops_authority_after_lock_unchecked");
+    this.name = "OpsAuthorityAfterLockIgnoredError";
+  }
+}
+
+/**
+ * 适配器权威执行契约的**内部 opt-in 标记**（REQ-0171 T08）。
+ *
+ * 合同：声明本标记的适配器**必须**在自己已取得工作锁／发布窗口之后、首个
+ * 不可逆效果之前调用一次 `OpsGroupContext.recheckAuthorityAfterLock()`，并在
+ * 复核拒绝时于任何效果之前抛出 {@link OpsAuthorityRecheckDeniedError}。
+ * 声明却未兑现回调 → 编排层仍按「hook 被忽略」fail closed（收回效果）。
+ *
+ * 真实适配器（OpsTables / OpsSource 等）的声明接线归配对任务；本 orchestrator
+ * 只认标记、不认类型名——任何第三方适配器以同一标记声明即可。
+ */
+export const OPS_AUTHORITY_EXECUTION_CONTRACT: unique symbol = Symbol(
+  "lucy.ops.authorityExecutionContract.v1"
+);
+
+/** 声明了权威执行契约的适配器（见 {@link OPS_AUTHORITY_EXECUTION_CONTRACT}）。 */
+export interface OpsAuthorityContractAdapter extends OpsToolAdapter {
+  readonly [OPS_AUTHORITY_EXECUTION_CONTRACT]: true;
+}
+
+/**
+ * 显式权威在场时适配器未声明执行契约 → 收口前的类型化拒绝原因码。
+ * 部署/接线级失败，同码不可重试（修好适配器或降回旧路径前重试无益）。
+ */
+export const OPS_AUTHORITY_CONTRACT_UNSUPPORTED = "ops_authority_contract_unsupported";
+
+/**
+ * 类型化失败：显式权威在场而适配器未声明权威执行契约。
+ * 只在**任何认领/效果之前**由守门抛出，绝不携带内部路径/摘要/异常细节。
+ */
+export class OpsAuthorityContractUnsupportedError extends Error {
+  readonly code = OPS_AUTHORITY_CONTRACT_UNSUPPORTED;
+  readonly toolName: string;
+
+  constructor(toolName: string) {
+    super(OPS_AUTHORITY_CONTRACT_UNSUPPORTED);
+    this.name = "OpsAuthorityContractUnsupportedError";
+    this.toolName = toolName;
+  }
+}
+
+/**
+ * 守门入口（内部）：显式权威在场的 commit 在**任何认领/效果之前**调用一次。
+ * 适配器未声明契约 → 抛出 {@link OpsAuthorityContractUnsupportedError}；
+ * 已声明 → 收窄为 {@link OpsAuthorityContractAdapter} 返回。
+ */
+export function requireAuthorityContractAdapter(
+  adapter: OpsToolAdapter
+): asserts adapter is OpsAuthorityContractAdapter {
+  const declared = (adapter as { [OPS_AUTHORITY_EXECUTION_CONTRACT]?: unknown })[
+    OPS_AUTHORITY_EXECUTION_CONTRACT
+  ];
+  if (declared !== true) throw new OpsAuthorityContractUnsupportedError(adapter.toolName);
+}
+
 export interface OpsCommitOptions {
   adapter: OpsToolAdapter;
   projectRoot: string;
@@ -361,6 +508,11 @@ export interface OpsCommitOptions {
   requestTargetIds: string[];
   grants: OpsGrant[];
   tool?: OpsToolSpec;
+  /**
+   * 逐组写前权威复核（可选）。仅在调用方显式提供时启用；
+   * 缺省保持旧路径（仅 C2 计划对象再授权）。
+   */
+  recheckGroupAuthority?: OpsGroupAuthorityRecheck;
   now?: () => number;
 }
 
@@ -521,6 +673,22 @@ export async function runOpsCommit(options: OpsCommitOptions): Promise<OpsEnvelo
     attempt = opRec.attempt + 1;
   }
 
+  // ── C4.9 契约守门（REQ-0171 T08）【必须在任何认领/效果之前】 ─────────────
+  // 显式权威在场而适配器未声明权威执行契约 → 类型化拒绝：零认领、零执行、零效果、
+  // 零回执残留（同键重试仍被拒，修好适配器前重试无益——`retryable: false`）。
+  // 时序保证：已成交同键重放已在 C4 早路径返回原回执（pre-admission 语义不变）；
+  // 中断 attempt 的恢复收敛已在 C4 内完成，属已受理延续，不被本门重新拦截。
+  if (options.recheckGroupAuthority) {
+    try {
+      requireAuthorityContractAdapter(adapter);
+    } catch (err) {
+      if (err instanceof OpsAuthorityContractUnsupportedError) {
+        return opsDeny(err.code, { retryable: false }, "控制面写适配器尚未接入权威执行契约，写已拒绝且未产生任何效果");
+      }
+      throw err;
+    }
+  }
+
   // ── C5. 逐对象分流：只分类，不写库 ───────────────────────────────────────
   const toClaim: MemberRuntime[] = [];
   for (const member of members) {
@@ -622,7 +790,42 @@ export async function runOpsCommit(options: OpsCommitOptions): Promise<OpsEnvelo
       continue;
     }
 
+    // C6.1b 写前早拒（REQ-0171 T08）：位于适配器锁与发布窗口之外，只做提前拒绝
+    // （避免明显已撤权的组白排锁队列）；授权终判在适配器持锁后的
+    // `recheckAuthorityAfterLock`（C6.2），那里才闭合 TOCTOU 窗口。
+    if (options.recheckGroupAuthority) {
+      let recheck: OpsAuthorityRecheckDecision;
+      try {
+        recheck = await options.recheckGroupAuthority({
+          tool,
+          group,
+          targets: claimed.map((member) => ({
+            id: member.target.id,
+            connectionId: member.target.connectionId
+          }))
+        });
+      } catch {
+        // 复核端口自身异常必须 fail-closed，绝不放行写。
+        recheck = {
+          ok: false,
+          code: OPS_GROUP_RECHECK_UNAVAILABLE,
+          retryable: true
+        };
+      }
+      if (!recheck.ok) {
+        for (const member of claimed) {
+          member.result = Outcome.failed(recheck.code, {
+            stage: "authority_recheck",
+            detail: { retryable: recheck.retryable }
+          });
+          member.state = "failed";
+        }
+        continue;
+      }
+    }
+
     // C6.2 组级执行 + 撤销 + 核验 + 结论（同一 try 边界）。
+    let afterLockRecheckInvoked = false;
     const groupContext: OpsGroupContext = {
       projectRoot: options.projectRoot,
       group,
@@ -636,10 +839,40 @@ export async function runOpsCommit(options: OpsCommitOptions): Promise<OpsEnvelo
         member.effectPhase = phase;
         if (member.prior) member.prior.effectPhase = phase;
         setTargetEffectPhase(database, member.targetKey, phase);
-      }
+      },
+      // 后锁权威复核：编排层把本组判定目标绑定进零参回调——适配器不得也无法
+      // 另传目标；是否被实际调用会被记录（携带权威却一次未调 → fail closed）。
+      ...(options.recheckGroupAuthority
+        ? {
+            recheckAuthorityAfterLock: async (): Promise<OpsAuthorityRecheckDecision> => {
+              afterLockRecheckInvoked = true;
+              const recheckPort = options.recheckGroupAuthority;
+              if (!recheckPort) {
+                return { ok: false, code: OPS_GROUP_RECHECK_UNAVAILABLE, retryable: true };
+              }
+              try {
+                return await recheckPort({
+                  tool,
+                  group,
+                  targets: claimed.map((member) => ({
+                    id: member.target.id,
+                    connectionId: member.target.connectionId
+                  }))
+                });
+              } catch {
+                return { ok: false, code: OPS_GROUP_RECHECK_UNAVAILABLE, retryable: true };
+              }
+            }
+          }
+        : {})
     };
     try {
       await adapter.executeGroup(groupContext);
+      if (options.recheckGroupAuthority && !afterLockRecheckInvoked) {
+        // 适配器接受权威执行却从未兑现后锁复核——不依赖「可能被忽略的 hook」，
+        // 视同组执行失败，进入既有失败/回滚分支收回效果（fail closed）。
+        throw new OpsAuthorityAfterLockIgnoredError();
+      }
       for (const member of claimed) {
         member.result = Outcome.succeeded(keepOf(member.result));
         member.state = "succeeded";
@@ -661,6 +894,71 @@ export async function runOpsCommit(options: OpsCommitOptions): Promise<OpsEnvelo
         }
       }
     } catch (err) {
+      if (err instanceof OpsAuthorityAfterLockIgnoredError) {
+        // hook 被忽略：效果可能已发生但未获权威终判 → 收回效果，保住稳定原因码。
+        let uncheckedRollback: OpsRollbackResult = { complete: true };
+        try {
+          uncheckedRollback = await adapter.rollbackGroup(groupContext);
+        } catch (rollbackErr) {
+          uncheckedRollback = { complete: false, detail: String(rollbackErr) };
+        }
+        if (!uncheckedRollback.complete) {
+          runtime.blockedGroups.add(group.id);
+          for (const member of claimed) {
+            member.result = Outcome.recoveryRequired({
+              keep: keepOf(member.result),
+              detail: { code: "ops_authority_after_lock_unchecked", rollback: uncheckedRollback }
+            });
+            member.state = "recovery_required";
+          }
+          continue;
+        }
+        if (adapter.discardGroup) {
+          try {
+            await adapter.discardGroup(groupContext);
+          } catch {
+            // 清理失败只影响暂存，不改变熔断结论。
+          }
+        }
+        for (const member of claimed) {
+          member.result = Outcome.failed("ops_authority_after_lock_unchecked", {
+            stage: "authority_after_lock"
+          });
+          member.state = "failed";
+        }
+        continue;
+      }
+      if (err instanceof OpsAuthorityRecheckDeniedError) {
+        // 契约内：适配器在任何不可逆效果之前被后锁复核拒绝 → 组未写：
+        // 记 failed、尽力丢弃暂存、**不走回滚**（没有需要撤销的效果）。
+        if (!claimed.some((member) => member.effectPhase !== "none")) {
+          if (adapter.discardGroup) {
+            try {
+              await adapter.discardGroup(groupContext);
+            } catch {
+              // 清理失败只影响暂存，不改变拒绝结论。
+            }
+          }
+          for (const member of claimed) {
+            member.result = Outcome.failed(err.decision.code, {
+              stage: "authority_after_lock",
+              detail: { retryable: err.decision.retryable }
+            });
+            member.state = "failed";
+          }
+          continue;
+        }
+        // 契约外：已记录效果后才抛出拒绝 → 无法证明无残留，保守转入恢复分支。
+        runtime.blockedGroups.add(group.id);
+        for (const member of claimed) {
+          member.result = Outcome.recoveryRequired({
+            keep: keepOf(member.result),
+            detail: { code: err.decision.code, stage: "authority_after_lock" }
+          });
+          member.state = "recovery_required";
+        }
+        continue;
+      }
       const outcome = outcomeOfError(err);
       if (outcome.kind === "failed") {
         // 明确失败且确认无残留效果 → 组级撤销。

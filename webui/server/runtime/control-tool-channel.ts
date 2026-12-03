@@ -1,11 +1,26 @@
 import { getOpsToolSpec } from "../ops/control-plane.js";
 import { opsDeny, type OpsEnvelope } from "../ops/ops-envelope.js";
-import type { OpsToolInvocation } from "../ops/ops-tools.js";
+import type { OpsToolAuthority, OpsToolInvocation } from "../ops/ops-tools.js";
 import type { IpcMethodHandler, UdsIpcClient } from "../ipc/uds-provider.js";
 
 export const INVOKE_CONTROL_TOOL = "controlTool.invoke";
 
 export type ControlToolInvocation = OpsToolInvocation & { tokenHash?: string };
+
+/**
+ * 控制面侧一次性权威解析（REQ-0171 T08 / REQ-0161 写前置）。
+ *
+ * 身份（`userId`）与授权载体（`authority`）必须来自**同一份已验证快照**；
+ * `authority` 只在控制面进程内流转——IPC 载荷仍只有
+ * `toolName / userId / tokenHash / args`，不新增外部权威字段，不传原始 Token。
+ *
+ * `writeActiveProof`：写所需的**精确活跃证明**是否在场（复读快照与权威基线
+ * 逐字节一致，见 runtime/ops-authority-seam）。缺失时**只阻断写工具**
+ * （`unavailable`，可带原幂等键重试）；授权的常规查询与读路径不受影响。
+ */
+export type ControlToolAuthorityResolution =
+  | { ok: true; userId: string; authority: OpsToolAuthority; writeActiveProof: boolean }
+  | { ok: false; reason: "unconfirmed" | "unavailable" };
 
 function record(input: unknown): input is Record<string, unknown> {
   return Boolean(input && typeof input === "object" && !Array.isArray(input));
@@ -40,6 +55,12 @@ export function createControlToolHandlers(input: {
   projectRoot: string;
   excludeWrites: boolean;
   authenticate: (tokenHash: string) => Promise<string | null>;
+  /**
+   * 可选：快照权威解析。提供后走同一快照的身份＋授权链路（dispatch 收到带
+   * `authority` 的调用）；`unavailable` → fail closed（可重试）。
+   * 缺省时保持旧路径：`authenticate`＋运行时 YAML 解析授权。
+   */
+  authority?: (tokenHash: string) => Promise<ControlToolAuthorityResolution>;
   dispatch: (invocation: OpsToolInvocation) => Promise<OpsEnvelope>;
 }): Record<string, IpcMethodHandler> {
   return {
@@ -54,6 +75,29 @@ export function createControlToolHandlers(input: {
       const { toolName, userId, tokenHash, args } = payload;
       const spec = getOpsToolSpec(toolName);
       if (!spec || signal.aborted) return opsDeny("ops_tool_unregistered");
+      if (input.authority) {
+        let resolved: ControlToolAuthorityResolution;
+        try {
+          resolved = await input.authority(tokenHash);
+        } catch {
+          return unavailable(args);
+        }
+        if (signal.aborted) return unavailable(args);
+        if (!resolved.ok) {
+          return resolved.reason === "unavailable" ? unavailable(args) : opsDeny("ops_actor_unconfirmed");
+        }
+        if (resolved.userId !== userId) return opsDeny("ops_actor_unconfirmed");
+        if (spec.write && input.excludeWrites) return unavailable(args);
+        // 精确活跃证明缺失 → 只阻断写；授权读路径照常 dispatch。
+        if (spec.write && !resolved.writeActiveProof) return unavailable(args);
+        return input.dispatch({
+          toolName,
+          userId: resolved.userId,
+          projectRoot: input.projectRoot,
+          args,
+          authority: resolved.authority
+        });
+      }
       const verifiedUserId = await input.authenticate(tokenHash);
       if (signal.aborted) return unavailable(args);
       if (verifiedUserId !== userId) return opsDeny("ops_actor_unconfirmed");
