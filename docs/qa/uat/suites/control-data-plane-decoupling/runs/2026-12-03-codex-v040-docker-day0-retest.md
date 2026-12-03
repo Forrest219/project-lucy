@@ -15,3 +15,9 @@
 | 全量回归 | 704 文件，8,539 项通过、1 项失败、4 项跳过。失败项为用量跨页对账 HTTP 401。同提交该文件独立复跑 8/8。 |
 
 两个 4 核资源档的同源卷已预建，正式测量等待 Day-0 通过。已保留原始脱敏文件 `gate2-container.log`、`gate2-scale-baseline.log`、`gate2-smoke.json`、`gate2-browser-day0.json`、`gate2-browser-small-role.json`、`gate2-observed-runtime.log`、`gate2-lcr.json`、`gate2-ops-source.json`、`gate2-ops-security-observation.json`、`gate2-wal-revisions-observation.json` 及用量独立复跑日志于本机 `inbox/v040-simulation`。
+
+## WAL 序列化补丁单点诊断
+
+16:50 在同镜像的独立卷中，只读挂载 `5377a768` 的 `config-digest.ts` 快照，复用 2C/2Gi。独立组合回归 40/40。20 表 Role 在前台 2,366 ms 可编辑，确认抽屉 1,178 ms，预览 API 1,130 ms。最终保存 API HTTP 200、7,255 ms，写后脏标记消失耗时 7,390 ms。运行态返回 `runtimeAck: true`、`policyRev: 2`。确认为保存发起的同窗合法纯 MCP 在 1,034 ms 返回正确 1,000。停机卷独立读取同一操作 `2734ade2-4f24-4066-a437-391594c7107d`，20 张表保持、工具存在、`persisted=1`、`runtime_ack=1`。
+
+保存回到概览页，测程仍在原工具页等待复选框。后续测程在重新打开工具页后检查持久选中。此轮控制面随后在 668 MiB 被替换。该轮为挂载补丁诊断，Day-0 判定沿用上节。原始证据位于本机 `inbox/v040-simulation/role-json-diagnostic`。
