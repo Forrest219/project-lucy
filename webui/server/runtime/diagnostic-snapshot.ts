@@ -43,6 +43,15 @@ const DEFAULT_INTERVAL_MS = 10_000;
 const DEFAULT_DEADLINE_MS = 5_000;
 const DEFAULT_STALE_AFTER_MS = 30_000;
 
+export type DiagnosticSnapshotStartOptions = {
+  /**
+   * When true, the first collect waits for the first interval tick instead of
+   * firing immediately. Subsequent cadence, on-demand ticks, failure state,
+   * explicit readiness and close semantics are unchanged.
+   */
+  deferFirstTick?: boolean;
+};
+
 type PublishedRecord = {
   readonly generation: number;
   readonly data: DiagnosticData;
@@ -124,10 +133,10 @@ export class DiagnosticSnapshotService {
     return { data: this.published.data, diagnostics };
   }
 
-  /** Start periodic collection (idempotent). Fires one attempt immediately. */
-  start(): void {
+  /** Start periodic collection (idempotent). Fires one attempt immediately unless deferFirstTick. */
+  start(options: DiagnosticSnapshotStartOptions = {}): void {
     if (this.closed || this.timer) return;
-    this.tick();
+    if (!options.deferFirstTick) this.tick();
     this.timer = setInterval(() => this.tick(), this.intervalMs);
     this.timer.unref?.();
   }

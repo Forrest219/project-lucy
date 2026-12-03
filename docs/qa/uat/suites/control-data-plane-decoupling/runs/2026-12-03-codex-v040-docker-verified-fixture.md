@@ -20,3 +20,7 @@
 复用同一镜像挂载本次编译阶段内的 Schema Manifest 解析复用代码，首次策略编译 3,296 ms，三个进程达到就绪，首轮控制面进程树峰值 704 MiB 后由监督器替换。新控制面策略编译 3,898 ms，KTX 与 Proxy 仍为原 PID 271／277。替换后健康、登录与角色读取均 HTTP 200，合法纯 MCP 在 5,129 ms 返回 1,000，非法凭据 HTTP 401。该轮为只读代码挂载诊断，正式 Day-0 判定沿用 **FAIL**。原始记录见本机 `inbox/v040-simulation/gate5-bd4d4fd3`、`prepare-diagnostic` 与 `fixture-full-manifest-wal-stage.log`。
 
 同一诊断容器追加加载宽预览内存改动后，控制面在普通 `GET /api/admin/roles/uat_role_wide_3k` 达到 655 MiB 并被替换，请求断开，实际预览尚未提交。直接从同一隔离种子取这条合成 Role，登录后调用同一正式预览接口，2,800 张授权表与 200 个 scoped 选择器得到 HTTP 200、`ok:true` 和有效确认，API 耗时 9,097 ms。此轮已验证真实宽预览接口，正常详情入口和宽 Role 最终保存仍待证。记录见本机 `inbox/v040-simulation/prepare-diagnostic/wide-preview-isolated-seed.json` 与 `preview-runtime.log`。
+
+真实 Chrome 158、1920×1080 挂载新前台与详情路径后，已可打开宽 Role。页面 8,626 ms 可编辑，详情 API HTTP 200、5,121 ms。编辑预览已实际到达服务端，控制面在 680 MiB 被监督器替换，90 秒内浏览器没有收到预览回包，最终保存未发出。该次浏览器、页面与 API 证据位于 `prepare-diagnostic/browser-wide-role.json`、`browser-runtime.log`。正常详情读取关联回归独立 43/43，类型检查通过。
+
+分进程剖面将第一次后台诊断安排到原有首个周期后，又重复挂载诊断。控制面策略编译 3,227 ms，控制面／Proxy／KTX PID 分别为 252／246／245。该次健康核对前，进程树到 633 MiB 并暂停重治理准入，日志未见硬替换。健康、登录、角色列表均 HTTP 200，非法凭据 HTTP 401，合法纯 MCP 在 4,749 ms 返回 1,000。诊断用例组合 14/14。该次未执行正式宽 Role 保存或容量压测。证据见本机 `prepare-diagnostic/cold-delay-runtime.log` 与 `cold-delay-smoke.json`。

@@ -1144,7 +1144,9 @@ export function buildServer(options: {
     await inferredMaintainer.start({ awaitInitial: underTest, after: underTest ? undefined : listening });
   });
   app.addHook("onReady", async () => {
-    diagnosticSnapshot.start();
+    // 分进程剖面首轮等一个 interval tick 再采集，避开首次控制面就绪与诊断 worker
+    // 同框的内存尖峰；legacy 剖面保持立即首轮。
+    diagnosticSnapshot.start({ deferFirstTick: options.splitReadOnlyTest === true });
   });
   app.addHook("onClose", async () => {
     inferredMaintainer?.stop();
