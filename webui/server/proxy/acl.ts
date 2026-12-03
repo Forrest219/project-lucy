@@ -34,6 +34,7 @@ import {
   formatRowPolicyAttribution,
   mergeRowGrants,
   rowGrantDigest,
+  rowGrantSourceScopeKey,
   validateProtectedLucyQueryArgs,
   type ForcedFiltersPayload,
   type RowGrant,
@@ -1227,12 +1228,42 @@ type CompiledRoleResult =
   | { ok: true; role: CompiledRole; selectorTraces: RoleCompileStep[] }
   | { ok: false; reason: string; failureSteps?: readonly RoleCompileStep[] };
 
-function scopedGrantForSource(
+/**
+ * REQ-0172 SC-01 — project one matched source's AND grant out of a
+ * multi-source scoped grant. Bound arms are bucketed by canonical
+ * (connection, schema, source) at compile time, so this is one key lookup per
+ * match instead of a full rescan of `multiScoped.predicates` — and the key
+ * choice makes same-named tables under another schema/connection unmixable.
+ * A bucket miss means NO predicate was bound for this exact source: fail
+ * closed with an empty DNF (zero OR arms → forced_filters empty → deny at the
+ * gate), never widening to all rows and never falling back to a
+ * sourceName-only scan (which is exactly the old mixing bug). Grants without
+ * `bySource` (merged grants and legacy callers) keep the old filter path.
+ */
+export function scopedGrantForSource(
   multiSourceGrant: Extract<RowGrant, { kind: "scoped" }>,
-  sourceName: string
+  source: { connectionId: string; schema: string; sourceName: string }
 ): RowGrant {
+  const bySource = multiSourceGrant.bySource;
+  if (bySource) {
+    const arm = bySource.get(rowGrantSourceScopeKey(source.connectionId, source.schema, source.sourceName));
+    if (arm) {
+      return {
+        kind: "scoped",
+        digest: rowGrantDigest(arm),
+        predicates: arm,
+        orArms: [arm]
+      };
+    }
+    return {
+      kind: "scoped",
+      digest: rowGrantDigest([]),
+      predicates: [],
+      orArms: []
+    };
+  }
   const predicates = multiSourceGrant.predicates.filter(
-    (predicate) => normalizeRef(predicate.sourceName) === normalizeRef(sourceName)
+    (predicate) => normalizeRef(predicate.sourceName) === normalizeRef(source.sourceName)
   );
   return {
     kind: "scoped",
@@ -2112,7 +2143,11 @@ async function compileRole(
           break;
         }
         const grant: RowGrant = multiScoped
-          ? scopedGrantForSource(multiScoped, entry.sourceName)
+          ? scopedGrantForSource(multiScoped, {
+              connectionId: entry.connectionId,
+              schema: entry.schema,
+              sourceName: entry.sourceName
+            })
           : { kind: "all" };
         const key = sourceIndexKey(entry.connectionId, entry.physicalTable);
         const existing = sourceGrants.get(key);
