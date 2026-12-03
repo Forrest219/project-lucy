@@ -9995,10 +9995,13 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         }
       });
       if (!admitted.ok || res.destroyed || res.writableEnded) return;
-      const barrier = beginGuardedRequest(admitted.identity, res, authorizationStamp);
       // T07 / Spec §5.1: durable `request_admitted` before any upstream work;
       // content is released only after a durable `response_prepared`.
       const shape = ledgerRequestShape(req, admitted.body);
+      // initialize can include the Agent's visible sources in its instructions.
+      const protocolOnly = admitted.route === "mcp" && req.method === "POST" &&
+        (shape.method === "notifications/initialized" || shape.method === "ping");
+      const barrier = beginGuardedRequest(admitted.identity, res, authorizationStamp, { checksCatalogScope: !protocolOnly });
       if (req.method === "POST" && shape.method === "tools/call") {
         pendingMcpCalls += 1;
         setChannelDemand("mcp", true);

@@ -422,12 +422,12 @@ export function guardMatches(guard: NarrowingGuard, ref: AuthorizationRef): bool
 }
 
 export function admissionAgainstGuard(
-  guard: NarrowingGuard, subjectId: string, tokenHash: string, refs: readonly AuthorizationRef[]
+  guard: NarrowingGuard, subjectId: string, tokenHash: string, refs: readonly AuthorizationRef[], checksCatalogScope = true
 ): "allow" | "revoke" | "unverified" {
   if (guard.tokenHashes?.includes(tokenHash) || guard.revokedSubjects?.includes(subjectId)) return "revoke";
   let unverified = Boolean(guard.allUnverified || guard.unverifiedSubjects?.includes(subjectId));
   const catalogSourceKeys = guard.catalogSourceKeys;
-  if (catalogSourceKeys?.length) {
+  if (checksCatalogScope && catalogSourceKeys?.length) {
     if (refs.some((ref) => catalogSourceKeys.includes(ref.sourceKey))) {
       if (guard.effect === "revoke") return "revoke";
       unverified = true;

@@ -48,11 +48,14 @@ describe("REQ-0171 downstream authorization cutoff", () => {
     const affected = downstream();
     const unrelated = downstream();
     const unresolved = downstream();
+    const protocol = downstream();
     const attach = (subjectId: string, response: ReturnType<typeof downstream>, sourceKey: string) =>
       requestFor(subjectId, response).setAuthorizationRef({ subjectId, tool: "lucy_query", sourceKey, rowGrantRef: "all" });
     attach("affected-agent", affected, changedSource);
     attach("unrelated-agent", unrelated, "warehouse-b|fin|orders|fin.orders");
     requestFor("unresolved-agent", unresolved);
+    beginGuardedRequest({ userId: "cutoff-agent", tokenHashPrefix: "fixture" },
+      protocol as unknown as ServerResponse, currentAuthorizationSequence(), { checksCatalogScope: false });
 
     try {
       await expect(awaitAffectedOldStreamsDrained(catalogGuard)).resolves.toBe(true);
@@ -60,8 +63,11 @@ describe("REQ-0171 downstream authorization cutoff", () => {
       expect(unresolved.destroyed).toBe(true);
       expect(unrelated.destroyed).toBe(false);
       expect(unrelated.write("legitimate data")).toBe(true);
+      expect(protocol.destroyed).toBe(false);
+      await expect(awaitAffectedOldStreamsDrained(guard)).resolves.toBe(true);
+      expect(protocol.destroyed).toBe(true);
     } finally {
-      for (const response of [affected, unrelated, unresolved]) response.emit("close");
+      for (const response of [affected, unrelated, unresolved, protocol]) response.emit("close");
     }
   });
 

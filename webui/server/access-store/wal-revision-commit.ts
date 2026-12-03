@@ -1,5 +1,6 @@
 import type Database from "better-sqlite3";
 import { readPendingCutoffAtRevision } from "./wal-runtime-receipts.js";
+import { hasOtherPendingCatalogGuard } from "./wal-guard-authority.js";
 import type { PolicyDependencies, PolicyRevisionNotice } from "./policy-revisions.js";
 
 type AuthorityRevisions = Readonly<{
@@ -100,6 +101,7 @@ export function commitPreparedWalRevision(db: Database.Database, change: Prepare
       if (readPendingCutoffAtRevision(db, current.policyRev)) {
         return notCommitted("GUARD_CUTOFF_PENDING");
       }
+      if (hasOtherPendingCatalogGuard(db, operationId)) return notCommitted("GUARD_CUTOFF_PENDING");
 
       const newRev = current.policyRev + 1;
       const nextAccessRev = current.accessCommitRev + 1;

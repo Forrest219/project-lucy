@@ -106,6 +106,34 @@ function markers(writer: Awaited<ReturnType<typeof openPrivateAccessWriter>>) {
 }
 
 describe("committed guard cutoff reconcile", () => {
+  it("prevents another revision from moving the catalog baseline during an external effect", async () => {
+    await withAuthority(async (writer, reader) => {
+      const catalog = {
+        ...guard, operationId: "catalog-publication", policyRef: prior,
+        revokedSubjects: [], catalogSourceKeys: []
+      };
+      const operations = createOperationClaimWriter(writer);
+      const actor = "test-owner";
+      const requestDigest = "catalog-request";
+      for (const op of [catalog, { ...catalog, operationId: "competing-catalog-publication" }]) {
+        expect(operations.claim({ operationId: op.operationId, actor, requestDigest })).toEqual({ status: "claimed" });
+        expect(persistWalNarrowingGuard(writer.db, { guard: op, currentPolicyRev: 1, actor, requestDigest }))
+          .toBe(op === catalog);
+      }
+      const peer = activation();
+      expect(await commitGuardedWalChange(writer, roleChange(), undefined, peer)).toMatchObject({
+        status: "not_committed", reason: "GUARD_CUTOFF_PENDING"
+      });
+      expect(peer.activatePolicy).not.toHaveBeenCalled();
+      expect(reader.db.prepare("SELECT policy_rev FROM authority_metadata WHERE singleton = 1").pluck().get()).toBe(1);
+
+      expect(operations.confirmNotCommitted({ operationId: catalog.operationId, writerGeneration: catalog.writerGeneration }))
+        .toMatchObject({ status: "not_committed" });
+      expect(await commitGuardedWalChange(writer, { ...roleChange(), operationId: "new-role-attempt" }, undefined, peer))
+        .toMatchObject({ status: "committed", receipt: { policyRev: 2, runtimeAck: true } });
+    });
+  });
+
   it("releases the exact committed cutoff once the dropped acknowledgement is recovered, and an exact retry only re-reconciles the local copy", async () => {
     await withAuthority(async (writer, reader) => {
       await commitWithDroppedCutoff(writer);

@@ -21,7 +21,8 @@ export function createCurrentWalWriteProof(input: {
         return false;
       }
       const receipt = input.receipts.lookupOperationReceipt(operationId);
-      return receipt.kind === "committed" && receipt.policyRev === policyRev && receipt.runtimeAck;
+      return receipt.kind === "committed" && receipt.operationId === operationId &&
+        receipt.policyRev === policyRev && receipt.runtimeAck;
     };
 
     try {

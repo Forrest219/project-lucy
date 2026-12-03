@@ -164,7 +164,8 @@ class GuardedRequest implements BarrierHandle {
     readonly tokenHash: string,
     private readonly stamp: number,
     private readonly res: ServerResponse,
-    private readonly retiredGuards: NarrowingGuard[]
+    private readonly retiredGuards: NarrowingGuard[],
+    private readonly checksCatalogScope: boolean
   ) {
     const target = res as unknown as SendMethods;
     this.send = {
@@ -227,7 +228,7 @@ class GuardedRequest implements BarrierHandle {
   }
 
   admissionFor(guard: NarrowingGuard): "allow" | "revoke" | "unverified" {
-    return admissionAgainstGuard(guard, this.agentId, this.tokenHash, this.authorizationRefs);
+    return admissionAgainstGuard(guard, this.agentId, this.tokenHash, this.authorizationRefs, this.checksCatalogScope);
   }
 
   trackUpstream(upstream: ClientRequest): void {
@@ -306,9 +307,11 @@ class GuardedRequest implements BarrierHandle {
  * `stamp` must have been read via `currentAuthorizationSequence()` before the
  * identity it belongs to was resolved.
  */
-export function beginGuardedRequest(subject: BarrierSubject, res: ServerResponse, stamp: number | AdmissionStamp): BarrierHandle {
+export function beginGuardedRequest(subject: BarrierSubject, res: ServerResponse, stamp: number | AdmissionStamp,
+  options: { checksCatalogScope?: boolean } = {}): BarrierHandle {
   const request = new GuardedRequest(subject.userId, subject.tokenHashPrefix,
-    typeof stamp === "number" ? stamp : stamp.sequence, res, typeof stamp === "number" ? [] : stamp.retiredGuards);
+    typeof stamp === "number" ? stamp : stamp.sequence, res,
+    typeof stamp === "number" ? [] : stamp.retiredGuards, options.checksCatalogScope !== false);
   inflight.add(request);
   if (typeof stamp !== "number") stamp.release();
   const release = () => request.release();

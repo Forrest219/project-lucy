@@ -3,6 +3,11 @@ import { stableJson } from "../config-digest.js";
 import { AWL_GUARD_SUMMARY_KEY, parseNarrowingGuardFromSummary } from "../proxy/authorization-barrier.js";
 import type { NarrowingGuard } from "../runtime/authorization-write-liveness.js";
 
+export function hasOtherPendingCatalogGuard(db: Database.Database, operationId: string): boolean {
+  return db.prepare(`SELECT 1 FROM revocation_guards WHERE state = 'pending' AND operation_id <> ?
+    AND json_type(guard, '$.catalogSourceKeys') = 'array' LIMIT 1`).get(operationId) !== undefined;
+}
+
 /** Persist only an exact operation's protection, after claim, authorization and baseline checks. */
 export function persistWalNarrowingGuard(db: Database.Database, input: {
   guard: NarrowingGuard;
@@ -23,6 +28,7 @@ export function persistWalNarrowingGuard(db: Database.Database, input: {
     if (authority?.policy_rev !== currentPolicyRev || guard.versionRef !== authority.access_config_digest) return false;
     if (!db.prepare(`SELECT 1 FROM idempotency_keys WHERE operation_id = ? AND status = 'claimed'
         AND actor = ? AND request_digest = ?`).get(guard.operationId, actor, requestDigest)) return false;
+    if (guard.catalogSourceKeys && hasOtherPendingCatalogGuard(db, guard.operationId)) return false;
     const existing = db.prepare(`SELECT writer_generation, state, guard FROM revocation_guards WHERE operation_id = ?`)
       .all(guard.operationId) as { writer_generation: number; state: string; guard: string }[];
     if (existing.length > 0) {
