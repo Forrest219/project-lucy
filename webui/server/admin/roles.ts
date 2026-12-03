@@ -1299,12 +1299,25 @@ export async function normalizeRoleForSave(
   roleId: string,
   role: unknown,
   /** REQ-0171 T09 full route slice — WAL 剖面可选注入调用方自带权威配置。 */
-  reuse?: RoleCatalogReuse
+  reuse?: RoleCatalogReuse,
+  /**
+   * REQ-0172 W2a follow-up — optional request-scoped preview window's
+   * role-compile memo. The standalone preview route hands in the memo of the
+   * ONE window it created for the validated request, so the semantic
+   * validation compile inside `resolveRoleForWrite` is recorded for the
+   * preview session that follows: the same candidate compiles ONCE per
+   * request instead of in two successive windows. Forwarded verbatim to
+   * `resolveRoleForWrite` (which already threads it into
+   * `previewRolePermissionsForAdmin`); the migration / shape / authorization
+   * validation order is untouched. Omitting it keeps the historical
+   * behavior (legacy callers and every strict write path).
+   */
+  roleCompileMemo?: RoleCompileMemo
 ): Promise<
   { ok: true; value: YamlRole; rowPolicyDiagnostics?: RowPolicySaveDiagnostics }
   | { ok: false; code: string; message: string; status: number; detail?: Record<string, unknown> }
 > {
-  const resolved = await resolveRoleForWrite(roleId, role as YamlRole, { allowTemplateId: true, ...(reuse ? { reuse } : {}) });
+  const resolved = await resolveRoleForWrite(roleId, role as YamlRole, { allowTemplateId: true, ...(reuse ? { reuse } : {}), ...(roleCompileMemo ? { roleCompileMemo } : {}) });
   if (!resolved.ok) return resolved;
   return { ok: true, value: resolved.value, ...(resolved.rowPolicyDiagnostics ? { rowPolicyDiagnostics: resolved.rowPolicyDiagnostics } : {}) };
 }
@@ -2504,7 +2517,8 @@ async function handleWalRolePatch(
         confirmation: body.rowPolicyConfirmation,
         baseConfig: fresh.config as never,
         baseAccessVersion: fresh.version,
-        window: phaseWindow
+        window: phaseWindow,
+        retention: "compact"
       });
       if (!verification.ok) {
         settleRowPolicyProof?.("confirmed_not_committed");
@@ -2932,7 +2946,8 @@ async function handleWalRoleCreate(
         role: validated.value,
         confirmation: body.rowPolicyConfirmation,
         baseConfig: fresh.config as never,
-        baseAccessVersion: fresh.version
+        baseAccessVersion: fresh.version,
+        retention: "compact"
       });
       if (!verification.ok) {
         settleRowPolicyProof?.("confirmed_not_committed");
@@ -3278,7 +3293,8 @@ async function handleWalRoleCopy(
         role: validated.value,
         confirmation: body.rowPolicyConfirmation,
         baseConfig: fresh.config as never,
-        baseAccessVersion: fresh.version
+        baseAccessVersion: fresh.version,
+        retention: "compact"
       });
       if (!verification.ok) {
         settleRowPolicyProof?.("confirmed_not_committed");
@@ -3513,7 +3529,8 @@ async function handleWalRoleDelete(
           removeRole: true,
           confirmation: body.rowPolicyConfirmation,
           baseConfig: snapshot.config as never,
-          baseAccessVersion: snapshot.version
+          baseAccessVersion: snapshot.version,
+          retention: "compact"
         });
         if (!verification.ok) {
           settleRowPolicyProof?.("confirmed_not_committed");
@@ -4081,7 +4098,8 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
           role: validated.value,
           confirmation: request.body?.rowPolicyConfirmation,
           baseConfig: freshConfig as never,
-          baseAccessVersion: fresh.version
+          baseAccessVersion: fresh.version,
+          retention: "compact"
         });
         if (!verification.ok) {
           settleRowPolicyProof?.("confirmed_not_committed");
@@ -4561,7 +4579,8 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
           confirmation: request.body?.rowPolicyConfirmation,
           baseConfig: freshConfig as never,
           baseAccessVersion: fresh.version,
-          window: phaseWindow
+          window: phaseWindow,
+          retention: "compact"
         });
         if (!verification.ok) {
           // Verification failed BEFORE the durable intent: proven not-committed.
@@ -4949,7 +4968,8 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
             removeRole: true,
             confirmation: request.body?.rowPolicyConfirmation,
             baseConfig: freshConfig as never,
-            baseAccessVersion: fresh.version
+            baseAccessVersion: fresh.version,
+            retention: "compact"
           });
           if (!verification.ok) {
             settleRowPolicyProof?.("confirmed_not_committed");
@@ -5318,7 +5338,8 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
           role: validated.value,
           confirmation: request.body?.rowPolicyConfirmation,
           baseConfig: freshConfig as never,
-          baseAccessVersion: fresh.version
+          baseAccessVersion: fresh.version,
+          retention: "compact"
         });
         if (!verification.ok) {
           settleRowPolicyProof?.("confirmed_not_committed");

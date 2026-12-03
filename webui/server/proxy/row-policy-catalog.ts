@@ -248,6 +248,47 @@ export function resetRowPolicyCatalogCacheForTests(): void {
   catalogCache.clear();
 }
 
+/**
+ * REQ-0172 Day-0 follow-up — optional phase-owned Schema Manifest memo.
+ *
+ * One preview or strict save/lock phase reads MANY tables out of the SAME
+ * Schema Manifest file; reading + parsing the whole manifest per individual
+ * table is what blew up the wide-Role phase (≈2,800 tables × one manifest →
+ * ≈2,800 full reads + parses). A phase carries each RESOLVED file's fresh
+ * bytes, parsed + root-validated document and actual-content digest, so the
+ * phase pays one physical read/parse per resolved file while every table
+ * keeps its own pick/validation and failure-attribution branches.
+ *
+ * Contract:
+ * - Phase-owned only: created per preview / save phase and dropped with it.
+ *   Nothing crosses a phase, a request or a mutable reload.
+ * - Fresh bytes only: a memo record is filled by an actual read + parse in
+ *   THIS phase — phase freshness never derives from a stat / epoch signature,
+ *   and phase facts are NEVER written into the process-global
+ *   `catalogCache` display cache.
+ * - The recorded digest is SHA-256 over the actual content read — exactly
+ *   what the direct (non-phase) path reports.
+ */
+export interface RowPolicyCatalogPhase {
+  /**
+   * The per-source fresh catalog reads of THIS phase, keyed exactly like the
+   * process-global cache. Entries are built fresh inside the phase and shared
+   * only within it — the phase never reads from or writes to `catalogCache`.
+   */
+  readonly entries: Map<string, Promise<CachedCatalog>>;
+  /** Read/parse memo keyed by the RESOLVED absolute manifest file path. */
+  readonly files: Map<string, Promise<ResolvedManifestFile>>;
+  /**
+   * Truthful read count: increments exactly when the phase invokes a physical
+   * manifest read/parse (a `files` memo miss). Hits perform none.
+   */
+  manifestFileReads: number;
+}
+
+export function createRowPolicyCatalogPhase(): RowPolicyCatalogPhase {
+  return { entries: new Map(), files: new Map(), manifestFileReads: 0 };
+}
+
 function catalogCacheKey(connectionId: string, sourceName: string, schema?: string): string {
   return `${normalizeRef(connectionId)}\0${normalizeRef(sourceName)}\0${normalizeRef(schema ?? "")}`;
 }
@@ -351,20 +392,49 @@ function validateManifestRoot(
 /**
  * Pick the target table entry. A missing target is a `catalog` failure — the
  * document is well-formed, the table simply is not in it.
+ *
+ * When a first-wins normalized-name index is supplied (built once per parsed
+ * manifest), the normalized fallback consults it instead of re-scanning every
+ * key — same first-match outcome as the historical scan, in O(1).
  */
 function pickManifestTableEntry(
   tables: Record<string, unknown>,
-  sourceName: string
+  sourceName: string,
+  normalizedIndex?: ReadonlyMap<string, unknown>
 ): { ok: true; entry: unknown } | { ok: false; failure: ShapeFailure } {
   const direct = tables[sourceName];
   if (direct !== undefined) return { ok: true, entry: direct };
   const want = normalizeRef(sourceName);
-  const found = Object.entries(tables).find(([key]) => normalizeRef(key) === want);
-  if (found) return { ok: true, entry: found[1] };
+  if (normalizedIndex) {
+    // `.has`, not a truthy `.get`: a key present with an `undefined` entry
+    // still wins — exactly like the historical `Object.entries(...).find(...)`
+    // scan, which returns such a [key, undefined] pair.
+    if (normalizedIndex.has(want)) return { ok: true, entry: normalizedIndex.get(want) };
+  } else {
+    const found = Object.entries(tables).find(([key]) => normalizeRef(key) === want);
+    if (found) return { ok: true, entry: found[1] };
+  }
   return {
     ok: false,
     failure: { stage: "catalog", reason: `manifest_table_absent:${normalizeRef(sourceName)}` }
   };
+}
+
+/**
+ * First-wins normalized-name index over a validated `tables` record.
+ *
+ * Registers the FIRST entry per normalized key, in insertion order, exactly
+ * like the historical `Object.entries(...).find(...)` scan it replaces. The
+ * values are the immutable parsed YAML nodes — callers only ever read them
+ * through `validateManifestTableEntry`.
+ */
+function indexManifestTables(tables: Record<string, unknown>): ReadonlyMap<string, unknown> {
+  const index = new Map<string, unknown>();
+  for (const [key, entry] of Object.entries(tables)) {
+    const normalized = normalizeRef(key);
+    if (!index.has(normalized)) index.set(normalized, entry);
+  }
+  return index;
 }
 
 /**
@@ -429,16 +499,110 @@ function contentDigestOf(content: string): string {
 }
 
 /**
+ * One RESOLVED manifest file as read and parsed ONCE in a phase.
+ *
+ * Immutable after construction: the `tables` record and the first-wins
+ * normalized-name index are shared read-only across the tables parsed out of
+ * this file; per-table validation still builds each caller's own column set.
+ */
+export interface ResolvedManifestFile {
+  /** Semantic-layer-relative path (used verbatim in reasons / manifestPath). */
+  readonly relPath: string;
+  /** The root-validated document's `tables` record; absent when `failure` is set. */
+  readonly tables?: Record<string, unknown>;
+  /**
+   * The first-wins index over `tables`; attached ONLY by
+   * `phaseResolvedManifestFile` (the legacy direct read never pays the index
+   * build for its single table pick) and absent when `failure` is set.
+   */
+  readonly tableIndex?: ReadonlyMap<string, unknown>;
+  /** SHA-256 digest over the actual content read (absent on read failure). */
+  readonly contentDigest?: string;
+  /** The attributed read/parse/root failure, when the file could not be used. */
+  readonly failure?: ShapeFailure;
+}
+
+/**
+ * The single copy of the resolved-file pipeline: read fresh bytes → digest
+ * the actual content → parse → root-validate. Every failure keeps its
+ * historical stage + attributed reason. The first-wins table index is built
+ * ONLY by the phase memo below (once per resolved file per phase); a legacy
+ * direct read keeps the historical per-lookup normalized scan.
+ */
+async function readResolvedManifestFile(absPath: string, relPath: string): Promise<ResolvedManifestFile> {
+  let content: string;
+  try {
+    content = await readFile(absPath, "utf-8");
+  } catch (error) {
+    return {
+      relPath,
+      failure: {
+        stage: isMissingFileError(error) ? "resolve" : "read",
+        reason: `manifest_unreadable:${relPath}:${errorMessage(error)}`
+      }
+    };
+  }
+  const contentDigest = contentDigestOf(content);
+  let manifest: unknown;
+  try {
+    manifest = parse(content);
+  } catch (error) {
+    return {
+      relPath,
+      contentDigest,
+      failure: { stage: "parse", reason: `manifest_unparsable:${relPath}:${errorMessage(error)}` }
+    };
+  }
+  const root = validateManifestRoot(manifest);
+  if (!root.ok) {
+    return {
+      relPath,
+      contentDigest,
+      failure: { stage: root.failure.stage, reason: `${root.failure.reason}:${relPath}` }
+    };
+  }
+  return { relPath, contentDigest, tables: root.tables };
+}
+
+/**
+ * Phase-memoized variant: at most ONE physical read/parse per resolved file
+ * per phase (the memo stores the PROMISE so concurrent first loads share the
+ * same read). Fresh bytes always — never a stat/epoch-trusted answer. The
+ * first-wins table index is built here, once per resolved file, because the
+ * phase shares the file across MANY table picks.
+ */
+function phaseResolvedManifestFile(
+  phase: RowPolicyCatalogPhase,
+  absPath: string,
+  relPath: string
+): Promise<ResolvedManifestFile> {
+  let pending = phase.files.get(absPath);
+  if (!pending) {
+    phase.manifestFileReads += 1;
+    pending = readResolvedManifestFile(absPath, relPath).then((resolved) =>
+      resolved.tables ? { ...resolved, tableIndex: indexManifestTables(resolved.tables) } : resolved
+    );
+    phase.files.set(absPath, pending);
+  }
+  return pending;
+}
+
+/**
  * Read the physical columns of one table out of the Schema Manifest, with the
  * stage of any failure. When a schema is requested, ONLY the requested path is
  * read (D-03 policy). When no schema is requested, the schema directory is
  * scanned — the legacy behaviour — and every file is still read by its exact
  * disk name.
+ *
+ * An optional {@link RowPolicyCatalogPhase} memoizes the resolved-file
+ * read/parse across the tables of one phase; the per-table pick / validation
+ * branches and their failure attribution run unchanged for every table.
  */
 async function loadPhysicalColumnsWithProvenance(
   connectionId: string,
   sourceName: string,
-  schema?: string
+  schema?: string,
+  phase?: RowPolicyCatalogPhase
 ): Promise<PhysicalColumnsOutcome> {
   const empty = new Set<string>();
   const semanticLayer = (await loadContentPaths()).semanticLayer;
@@ -451,38 +615,18 @@ async function loadPhysicalColumnsWithProvenance(
     // the real relative path so the reason and manifestPath point at the file
     // that was actually read.
     const relPath = `${relDir}/${path.basename(file)}`;
-    let content: string;
-    try {
-      content = await readFile(file, "utf-8");
-    } catch (error) {
+    const resolved = phase
+      ? await phaseResolvedManifestFile(phase, file, relPath)
+      : await readResolvedManifestFile(file, relPath);
+    if (resolved.failure) {
       return {
         columns: empty,
         status: "manifest_unavailable",
-        stage: isMissingFileError(error) ? "resolve" : "read",
-        reason: `manifest_unreadable:${relPath}:${errorMessage(error)}`
+        stage: resolved.failure.stage,
+        reason: resolved.failure.reason
       };
     }
-    let manifest: unknown;
-    try {
-      manifest = parse(content);
-    } catch (error) {
-      return {
-        columns: empty,
-        status: "manifest_unavailable",
-        stage: "parse",
-        reason: `manifest_unparsable:${relPath}:${errorMessage(error)}`
-      };
-    }
-    const root = validateManifestRoot(manifest);
-    if (!root.ok) {
-      return {
-        columns: empty,
-        status: "manifest_unavailable",
-        stage: root.failure.stage,
-        reason: `${root.failure.reason}:${relPath}`
-      };
-    }
-    const entry = pickManifestTableEntry(root.tables, sourceName);
+    const entry = pickManifestTableEntry(resolved.tables!, sourceName, resolved.tableIndex);
     if (!entry.ok) {
       return {
         columns: empty,
@@ -503,8 +647,8 @@ async function loadPhysicalColumnsWithProvenance(
     return {
       columns: validated.columns,
       status: "loaded",
-      manifestPath: relPath,
-      contentDigest: contentDigestOf(content)
+      manifestPath: resolved.relPath,
+      contentDigest: resolved.contentDigest
     };
   }
 
@@ -526,35 +670,14 @@ async function loadPhysicalColumnsWithProvenance(
   let firstFailure: { stage: RowPolicyCatalogStage; reason: string } | undefined;
   for (const fileName of files) {
     const relPath = `${relDir}/${fileName}`;
-    let content: string;
-    try {
-      content = await readFile(path.join(schemaDir, fileName), "utf-8");
-    } catch (error) {
-      firstFailure ??= {
-        stage: isMissingFileError(error) ? "resolve" : "read",
-        reason: `manifest_unreadable:${relPath}:${errorMessage(error)}`
-      };
+    const resolved = phase
+      ? await phaseResolvedManifestFile(phase, path.join(schemaDir, fileName), relPath)
+      : await readResolvedManifestFile(path.join(schemaDir, fileName), relPath);
+    if (resolved.failure) {
+      firstFailure ??= resolved.failure;
       continue;
     }
-    let manifest: unknown;
-    try {
-      manifest = parse(content);
-    } catch (error) {
-      firstFailure ??= {
-        stage: "parse",
-        reason: `manifest_unparsable:${relPath}:${errorMessage(error)}`
-      };
-      continue;
-    }
-    const root = validateManifestRoot(manifest);
-    if (!root.ok) {
-      firstFailure ??= {
-        stage: root.failure.stage,
-        reason: `${root.failure.reason}:${relPath}`
-      };
-      continue;
-    }
-    const entry = pickManifestTableEntry(root.tables, sourceName);
+    const entry = pickManifestTableEntry(resolved.tables!, sourceName, resolved.tableIndex);
     if (!entry.ok) {
       firstFailure ??= {
         stage: entry.failure.stage,
@@ -575,8 +698,8 @@ async function loadPhysicalColumnsWithProvenance(
     return {
       columns,
       status: "loaded",
-      manifestPath: relPath,
-      contentDigest: contentDigestOf(content)
+      manifestPath: resolved.relPath,
+      contentDigest: resolved.contentDigest
     };
   }
   return {
@@ -707,9 +830,10 @@ async function loadOverlayWithProvenance(
 async function buildCachedCatalog(
   connectionId: string,
   sourceName: string,
-  schema?: string
+  schema?: string,
+  phase?: RowPolicyCatalogPhase
 ): Promise<CachedCatalog> {
-  const physical = await loadPhysicalColumnsWithProvenance(connectionId, sourceName, schema);
+  const physical = await loadPhysicalColumnsWithProvenance(connectionId, sourceName, schema, phase);
   const columns = new Set<string>(physical.columns);
   const measures = new Set<string>();
 
@@ -757,8 +881,24 @@ async function buildCachedCatalog(
 async function cachedCatalogEntry(
   connectionId: string,
   sourceName: string,
-  schema?: string
+  schema?: string,
+  phase?: RowPolicyCatalogPhase
 ): Promise<CachedCatalog> {
+  if (phase) {
+    // Phase-owned freshness: the phase NEVER consults the process-global
+    // display cache — not as a stat/epoch-trusted source of truth, and not as
+    // a sink for this phase's fresh reads. Within the phase each canonical
+    // source is still read at most once (fresh bytes, phase-scoped memo).
+    // Manifest table pick gives exact spelling precedence, so the phase memo
+    // keys by exact spelling — sources differing only by case stay distinct.
+    const key = JSON.stringify([connectionId, sourceName, schema ?? ""]);
+    let pending = phase.entries.get(key);
+    if (!pending) {
+      pending = buildCachedCatalog(connectionId, sourceName, schema, phase);
+      phase.entries.set(key, pending);
+    }
+    return pending;
+  }
   const key = catalogCacheKey(connectionId, sourceName, schema);
   const hit = catalogCache.get(key);
   // REQ-0132 §2.3: same catalogEpoch → serve from memory, skip readdir + serial stat().
@@ -827,13 +967,17 @@ export async function loadPhysicalColumnsFromSchema(
  *
  * Legacy shape, kept unchanged for existing callers: `null` when the table
  * exposes neither columns nor measures.
+ *
+ * An optional {@link RowPolicyCatalogPhase} pins the read to that phase's own
+ * fresh memo, bypassing the process-global stat/epoch display cache.
  */
 export async function loadSourceFieldCatalog(
   connectionId: string,
   sourceName: string,
-  schema?: string
+  schema?: string,
+  phase?: RowPolicyCatalogPhase
 ): Promise<SourceFieldCatalog | null> {
-  const entry = await cachedCatalogEntry(connectionId, sourceName, schema);
+  const entry = await cachedCatalogEntry(connectionId, sourceName, schema, phase);
   return entry.catalog;
 }
 
@@ -848,10 +992,16 @@ export async function loadSourceFieldCatalog(
  * Spec §14.4.1: the capability is resolved BY THE SERVER. When the caller does
  * not pass an explicit capability, the server resolves it from the adapter and
  * the deployment — a missing argument is never interpreted as `proven`.
+ *
+ * An optional {@link RowPolicyCatalogPhase} pins the read to that phase's own
+ * fresh memo: the read/parse is shared by every table resolving to the same
+ * manifest file inside the phase, and nothing is served from (or persisted
+ * into) the process-global stat/epoch display cache.
  */
 export async function loadSourceFieldCatalogWithProvenance(
   tableKey: RowPolicyTableIdentity,
-  adapterCapabilities?: RowPolicyAdapterCapabilities
+  adapterCapabilities?: RowPolicyAdapterCapabilities,
+  phase?: RowPolicyCatalogPhase
 ): Promise<RowPolicyCatalogResult> {
   const identity = {
     connectionId: tableKey.connectionId,
@@ -874,7 +1024,8 @@ export async function loadSourceFieldCatalogWithProvenance(
   const entry = await cachedCatalogEntry(
     tableKey.connectionId,
     tableKey.sourceName,
-    tableKey.schema || undefined
+    tableKey.schema || undefined,
+    phase
   );
 
   if (entry.status === "loaded") {

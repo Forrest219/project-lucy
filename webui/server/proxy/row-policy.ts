@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import {
   loadSourceFieldCatalogWithProvenance,
   normalizeRef,
+  type RowPolicyCatalogPhase,
   type RowPolicyAdapterCapabilities,
   type RowPolicyCatalogStage,
   type RowPolicyCatalogStatus,
@@ -19,6 +20,7 @@ import {
  */
 export {
   addProvenOverlayFields,
+  createRowPolicyCatalogPhase,
   isProvenRowLevelExpr,
   loadPhysicalColumnsFromSchema,
   loadSourceFieldCatalog,
@@ -27,6 +29,8 @@ export {
   resolveManifestFilePath,
   type OverlayField,
   type RowPolicyAdapterCapabilities,
+  type RowPolicyCatalogPhase,
+  type ResolvedManifestFile,
   type RowPolicyCatalogResult,
   type RowPolicyCatalogStage,
   type RowPolicyCatalogStatus,
@@ -391,7 +395,16 @@ export async function compileScopedRowGrant(
     /** Schema as it appears on disk — used for diagnostics only, never for the manifest path. */
     schemaDisplay?: string;
   }>,
-  options?: { adapterCapabilities?: RowPolicyAdapterCapabilities }
+  options?: {
+    adapterCapabilities?: RowPolicyAdapterCapabilities;
+    /**
+     * REQ-0172 Day-0 follow-up — the caller phase's manifest read/parse memo
+     * (preview / strict save phases only): one fresh read per resolved
+     * manifest file per phase instead of per-table reads, never the
+     * process-global stat/epoch display cache.
+     */
+    catalogPhase?: RowPolicyCatalogPhase;
+  }
 ): Promise<
   | { ok: true; grant: RowGrant }
   | { ok: false; reason: string; attribution?: RowPolicyFieldAttribution }
@@ -422,7 +435,8 @@ export async function compileScopedRowGrant(
           schema: source.schema ?? "",
           sourceName: source.sourceName
         },
-        options?.adapterCapabilities
+        options?.adapterCapabilities,
+        options?.catalogPhase
       ));
     }
   }

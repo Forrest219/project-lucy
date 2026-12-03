@@ -63,6 +63,15 @@ export interface BarrierHandle {
   /** Bind a checked authorization tuple for REQ-0143 narrowing guards. */
   setAuthorizationRef(ref: AuthorizationRef): void;
   setAuthorizationRefs(refs: AuthorizationRef[]): void;
+  /**
+   * REQ-0171 §3 双阶段回执合同：声明本请求的响应是控制面写通道已校验的终态
+   * 回执（已登记写工具的 typed envelope，不含任何查询／目录字节）。仅豁免
+   * 「语义目录守卫（catalogSourceKeys）把没有具体元组的在途请求判为
+   * unverified」这一条误切——主体／Token／全局收窄与显式元组判定（含 ops
+   * 工具元组被吊销本身）全部保留生效。一旦绑定过具体（非通配）授权元组，
+   * 本声明立即失效，目录围栏对携带数据面语义的响应保持全力。
+   */
+  markControlPlaneReceipt(): void;
   /** Best-effort admission at send time: legacy stamp, revoke, or unverified scope. */
   sendAdmission(): "allow" | "revoke" | "unverified";
   /** Register an upstream call so a narrowing can abort it. */
@@ -156,6 +165,7 @@ type SendMethods = {
 class GuardedRequest implements BarrierHandle {
   private cancelled = false;
   private authorizationRefs: AuthorizationRef[] = [];
+  private controlPlaneReceipt = false;
   private readonly upstreams = new Set<ClientRequest>();
   private readonly send: SendMethods;
 
@@ -201,6 +211,10 @@ class GuardedRequest implements BarrierHandle {
     this.authorizationRefs = refs;
   }
 
+  markControlPlaneReceipt(): void {
+    this.controlPlaneReceipt = true;
+  }
+
   isCurrent(): boolean {
     return !this.cancelled && !narrowedAfter(this.agentId, this.tokenHash, this.stamp);
   }
@@ -228,7 +242,17 @@ class GuardedRequest implements BarrierHandle {
   }
 
   admissionFor(guard: NarrowingGuard): "allow" | "revoke" | "unverified" {
-    return admissionAgainstGuard(guard, this.agentId, this.tokenHash, this.authorizationRefs, this.checksCatalogScope);
+    const against = admissionAgainstGuard(guard, this.agentId, this.tokenHash, this.authorizationRefs, this.checksCatalogScope);
+    if (against !== "unverified" || !this.controlPlaneReceipt ||
+      this.authorizationRefs.some((ref) => ref.sourceKey !== "*")) {
+      return against;
+    }
+    // 终态控制面回执仅屏蔽目录范围（catalogSourceKeys）对通配／无元组请求的
+    // 未验判定；主体／Token／全局收窄与逐主体受影响元组（含 ops 工具本身被
+    // 吊销）按 `checksCatalogScope = false` 的评估继续全部生效。
+    return admissionAgainstGuard(guard, this.agentId, this.tokenHash, this.authorizationRefs, false) === "allow"
+      ? "allow"
+      : "unverified";
   }
 
   trackUpstream(upstream: ClientRequest): void {

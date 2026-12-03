@@ -125,4 +125,81 @@ describe("REQ-0171 downstream authorization cutoff", () => {
       affected.emit("close");
     }
   });
+
+  it("releases a control-plane write receipt through its own catalog guard while every real revocation stays armed", async () => {
+    // REQ-0171 §3 双阶段回执：写者已提交、守卫已在位时，typed 终态回执仍须送达。
+    const changedSource = "demo-mysql|app|orders|app.orders";
+    const ownCatalogGuard: NarrowingGuard = {
+      ...guard, operationId: "ops-own-catalog", effect: "unverified", revokedSubjects: [],
+      affected: [], catalogSourceKeys: [changedSource]
+    };
+    const receipt = downstream();
+    const handle = requestFor("ops-writer", receipt);
+    // 控制面工具在 ACL `allow()` 处绑定的是通配占位元组（无数据面字节）。
+    handle.setAuthorizationRefs([{ subjectId: "ops-writer", tool: "lucy_ops_source_import", sourceKey: "*", rowGrantRef: "all" }]);
+    handle.markControlPlaneReceipt();
+    try {
+      await expect(awaitAffectedOldStreamsDrained(ownCatalogGuard)).resolves.toBe(true);
+      // 本写自身安装的目录守卫不得再切断本次回执；回执字节照常发送。
+      expect(receipt.destroyed).toBe(false);
+      expect(handle.sendAdmission()).toBe("allow");
+      expect(receipt.write(JSON.stringify({ ok: true, data: { mode: "preview" } }))).toBe(true);
+    } finally {
+      receipt.emit("close");
+    }
+  });
+
+  it("still cuts a marked receipt on subject, token, tool-tuple revocation and once concrete refs are bound", async () => {
+    const changedSource = "demo-mysql|app|orders|app.orders";
+    const subjectRevoke: NarrowingGuard = {
+      ...guard, operationId: "ops-subject-revoke", revokedSubjects: ["ops-writer"]
+    };
+    const tokenRevoke: NarrowingGuard = {
+      ...guard, operationId: "ops-token-revoke", revokedSubjects: [], tokenHashes: ["fixture"]
+    };
+    const toolTupleRevoke: NarrowingGuard = {
+      ...guard, operationId: "ops-tool-tuple-revoke", revokedSubjects: [],
+      affected: [{ subjectId: "ops-writer", tool: "lucy_ops_source_import", sourceKey: "*", rowGrantRef: "all", effect: "revoke" }]
+    };
+    const queryTupleNarrowing: NarrowingGuard = {
+      ...guard, operationId: "ops-query-tuple-narrowing", effect: "revoke", revokedSubjects: [],
+      affected: [{ subjectId: "ops-writer", tool: "lucy_query", sourceKey: changedSource, rowGrantRef: "all", effect: "revoke" }],
+      catalogSourceKeys: [changedSource]
+    };
+    const catalogGuard: NarrowingGuard = {
+      ...guard, operationId: "ops-catalog-concrete", effect: "unverified", revokedSubjects: [],
+      affected: [], catalogSourceKeys: [changedSource]
+    };
+    const wildcard = { subjectId: "ops-writer", tool: "lucy_ops_source_import", sourceKey: "*", rowGrantRef: "all" } as const;
+    const admissions: string[] = [];
+    const marked = (guardUnderTest: NarrowingGuard, refs = [wildcard]) => {
+      const response = downstream();
+      try {
+        const handle = requestFor("ops-writer", response);
+        handle.setAuthorizationRefs([...refs]);
+        handle.markControlPlaneReceipt();
+        fenceCommittedGuard(guardUnderTest);
+        return handle.sendAdmission();
+      } finally {
+        response.emit("close");
+      }
+    };
+    admissions.push(marked(subjectRevoke));          // 主体真实吊销 → 仍截断
+    admissions.push(marked(tokenRevoke));            // Token 真实吊销 → 仍截断
+    admissions.push(marked(toolTupleRevoke));        // ops 工具元组被吊销 → 仍截断
+    admissions.push(marked(queryTupleNarrowing));    // 收窄的是 lucy_query 数据面元组 → 与无查询字节的回执无关，放行
+    // 一旦绑定过具体授权元组，回执声明失效，目录围栏恢复全力。
+    admissions.push(marked(catalogGuard, [wildcard, { subjectId: "ops-writer", tool: "lucy_query", sourceKey: changedSource, rowGrantRef: "all" }]));
+    expect(admissions).toEqual(["revoke", "revoke", "revoke", "allow", "unverified"]);
+    // 未声明控制面回执的同等请求（纯通配元组）在目录守卫下仍被切断。
+    const unmarked = downstream();
+    try {
+      const handle = requestFor("ops-writer", unmarked);
+      handle.setAuthorizationRefs([{ ...wildcard }]);
+      fenceCommittedGuard(catalogGuard);
+      expect(handle.sendAdmission()).toBe("unverified");
+    } finally {
+      unmarked.emit("close");
+    }
+  });
 });

@@ -88,6 +88,20 @@ export type RowPolicyPreviewResponse = {
   basePolicyVersion: string;
   /** The save confirmation — present only when every affected table succeeded. */
   confirmation?: RowPolicyPreviewConfirmation;
+  /**
+   * Confirmation-only mode: the first confirming-rejecting table — the same
+   * snapshot the strict recompute reports. Absent in display mode / fully
+   * successful previews.
+   */
+  failure?: {
+    table: { connection: string; schema: string; name: string };
+    error: { code: string; message: string; reason: string };
+  };
+  /**
+   * Per-table display outcomes. EMPTY when the request opted into
+   * `confirmationOnly` (the page-level save flow consumes only
+   * `ok` / `confirmation`); always populated by the default display mode.
+   */
   tables: RowPolicyPreviewEntry[];
 };
 
@@ -112,15 +126,23 @@ export function useRowPolicyPreview(params: {
   operation?: RowPolicyPreviewOperation;
   /** Required exactly for `operation: "role.copy"`: the source Role id. */
   copySourceRoleId?: string;
+  /**
+   * Confirmation-only mode for callers that consume nothing but
+   * `ok` / `confirmation` (the Role detail page's save entry). The server
+   * runs the SAME complete preview but neither retains nor returns the N×M
+   * per-table display structs; the key binds the mode, so a compact response
+   * can never be served to a display consumer (the row-policy panel).
+   */
+  confirmationOnly?: boolean;
 }) {
-  const { roleId, previewRole, tables, enabled = true, operation, copySourceRoleId } = params;
+  const { roleId, previewRole, tables, enabled = true, operation, copySourceRoleId, confirmationOnly } = params;
   const previewTables = useMemo(
     () => tables.map((table) => ({ connection: table.connection, schema: table.schema, name: table.name })),
     [tables]
   );
   const queryKey = useMemo(
-    () => ["row-policy-preview", roleId ?? "", operation ?? "", copySourceRoleId ?? "", previewRole ?? null, previewTables] as const,
-    [roleId, operation, copySourceRoleId, previewRole, previewTables]
+    () => ["row-policy-preview", roleId ?? "", operation ?? "", copySourceRoleId ?? "", confirmationOnly === true, previewRole ?? null, previewTables] as const,
+    [roleId, operation, copySourceRoleId, confirmationOnly, previewRole, previewTables]
   );
   // REQ-0172 Day-0 — a draft change invalidates the query key and starts a NEW
   // candidate preview; the previous one is factually superseded (its
@@ -155,6 +177,7 @@ export function useRowPolicyPreview(params: {
         roleId,
         role: previewRole,
         tables: previewTables,
+        ...(confirmationOnly ? { confirmationOnly: true } : {}),
         ...(operation ? { operation, ...(copySourceRoleId ? { copySourceRoleId } : {}) } : {})
       }, { signal }),
     enabled: enabled && Boolean(roleId) && previewTables.length > 0

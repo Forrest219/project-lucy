@@ -18,6 +18,7 @@ import { Readable } from "node:stream";
 import { ROLE_ID_RE, type YamlAccessConfig } from "./access-config.js";
 import { normalizeRoleForSave, validateRoleShape, type RowPolicySaveDiagnostics } from "./roles.js";
 import {
+  createRowPolicyPreviewWindow,
   previewRowPolicyDraft,
   RowPolicyPreviewAbortedError,
   type RowPolicyPreviewOutcome,
@@ -96,6 +97,12 @@ export async function* serializeRowPolicyPreviewSuccessBody(
        * as a diagnostic and never as material a save could accept.
        */
       confirmation: outcome.confirmation,
+      /**
+       * Confirmation-only mode: the first confirming-rejecting table — the
+       * same snapshot the strict recompute reports. Absent in display mode /
+       * fully successful previews.
+       */
+      ...(outcome.failure ? { failure: outcome.failure } : {}),
       ...(rowPolicyDiagnostics ? { rowPolicyDiagnostics } : {})
     }
   });
@@ -136,6 +143,15 @@ export function registerRowPolicyRoutes(app: FastifyInstance, readAuthority?: Ro
       operation?: unknown;
       /** Required exactly for `operation: "role.copy"`: the source Role id. */
       copySourceRoleId?: unknown;
+      /**
+       * Confirmation-only mode (opt-in): the SAME complete preview runs, but
+       * the per-table display outcomes are not retained server-side and the
+       * response carries `tables: []` (plus a first-rejection `failure`
+       * summary when the preview does not fully succeed). Only consumers that
+       * need nothing but `ok` / `confirmation` (the Role detail page) set
+       * this; the default stays the historical full JSON.
+       */
+      confirmationOnly?: unknown;
     };
   }>("/api/admin/roles/preview-row-policy", async (request, reply) => {
     const body = request.body ?? {};
@@ -153,6 +169,7 @@ export function registerRowPolicyRoutes(app: FastifyInstance, readAuthority?: Ro
       });
     }
     const removeRole = body.removeRole === true;
+    const confirmationOnly = body.confirmationOnly === true;
     const tables = normalizeTables(body.tables);
     if (tables.length === 0 && !removeRole) {
       return reply.status(400).send({
@@ -171,6 +188,17 @@ export function registerRowPolicyRoutes(app: FastifyInstance, readAuthority?: Ro
     // REQ-0172 SC-02 — 内联谓词计数诊断随预览成功响应返回（可选项，无内联
     // 谓词或删除候选时不出现）；计数只覆盖目标角色内联序列化，不含谓词值。
     let rowPolicyDiagnostics: RowPolicySaveDiagnostics | undefined;
+    // REQ-0172 W2a follow-up — ONE request-scoped preview window per validated
+    // preview HTTP request. Historically the session opened a SECOND window, so
+    // the normalization compile below and the session's candidate compile ran
+    // in two successive windows (the same candidate compiled twice, the first
+    // window's reads and allocation thrown away). Sharing THIS window's
+    // roleCompileMemo with the normalization and the window itself with the
+    // preview makes them one phase. Pure allocation with no I/O: every
+    // validation / rejection order below stays exactly as before. The window is
+    // request-local — never shared across requests, write phases or actor
+    // identities — and dropped when the request ends.
+    const previewWindow = createRowPolicyPreviewWindow();
     if (!removeRole && body.role !== undefined && body.role !== null) {
       const shape = validateRoleShape(body.role);
       if (!shape.ok) {
@@ -182,7 +210,7 @@ export function registerRowPolicyRoutes(app: FastifyInstance, readAuthority?: Ro
       // Spec §14.2.1 — the preview and the save must build the SAME candidate.
       // The draft is therefore normalized exactly the way the write path
       // normalizes it, so the candidate digests can match.
-      const normalized = await normalizeRoleForSave(roleId, shape.value, authority ? { accessConfig: authority.config } : undefined);
+      const normalized = await normalizeRoleForSave(roleId, shape.value, authority ? { accessConfig: authority.config } : undefined, previewWindow.roleCompileMemo);
       if (!normalized.ok) {
         return reply.status(normalized.status).send({
           ok: false,
@@ -252,7 +280,9 @@ export function registerRowPolicyRoutes(app: FastifyInstance, readAuthority?: Ro
     try {
       outcome = await previewRowPolicyDraft({
         roleId, role, removeRole, tables, proof,
+        confirmationOnly,
         authorityBaseline: authority ? { config: parseAccessConfigText(authority.raw), version: authority.version } : undefined,
+        window: previewWindow,
         clientGone: () => clientGone
       });
     } catch (error) {

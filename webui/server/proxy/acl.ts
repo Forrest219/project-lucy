@@ -45,6 +45,7 @@ import {
   compileFinalRowsBySource,
   lookupFinalRows
 } from "./agent-constraints.js";
+import type { RowPolicyCatalogPhase } from "./row-policy-catalog.js";
 import { UNSCOPED_METADATA_DENIAL, UNSCOPED_METADATA_GATE_TOOLS } from "./unscoped-metadata-denial.js";
 import {
   expandRowPolicySelector as expandRowPolicyTemplateSelector,
@@ -1465,7 +1466,21 @@ function expandTemplateSelectorsForCompile(
   return { ok: true, selectors: changed ? next : selectors };
 }
 
-export type RoleCompileMemo = ReturnType<typeof createRoleCompileMemo<CompiledRoleResult>>;
+export type RoleCompileMemo = ReturnType<typeof createRoleCompileMemo<CompiledRoleResult>> & {
+  /**
+   * REQ-0172 Day-0 follow-up — the phase's OWN Schema Manifest read/parse
+   * memo, attached ONLY to request-scoped preview memos created with
+   * `createPreviewRoleCompileMemo(catalogPhase)`. A memo hit short-circuits
+   * before any catalog I/O; on a MISS this steers the fresh reads of EVERY
+   * compile through this memo — including callers that never thread an
+   * explicit `catalogPhase` (e.g. the strict write path's
+   * `resolveRoleForWrite` → `previewRolePermissionsForAdmin` →
+   * `resolveEffectivePermissions` semantic validation) — so nothing can
+   * populate the memo from the process-global stat/epoch display cache.
+   * Seeded / candidate / summary memos never carry it.
+   */
+  readonly catalogPhase?: RowPolicyCatalogPhase;
+};
 
 /**
  * REQ-0172 W2a — a strictly REQUEST-SCOPED role-compile memo for preview phases.
@@ -1478,9 +1493,15 @@ export type RoleCompileMemo = ReturnType<typeof createRoleCompileMemo<CompiledRo
  * artifact is reused across tables and across Agents with the same effective
  * role combination; personal constraints, legacy handling and denial stay
  * per-Agent in `resolveEffectivePermissions`.
+ *
+ * `catalogPhase` (Day-0 follow-up): when the creating phase hands in its own
+ * manifest read/parse memo, it rides on the returned object, so ANY compile
+ * miss charged to this memo reads through that phase's fresh bytes — no
+ * matter which entry point initiated the compile.
  */
-export function createPreviewRoleCompileMemo(): RoleCompileMemo {
-  return createRoleCompileMemo<CompiledRoleResult>();
+export function createPreviewRoleCompileMemo(catalogPhase?: RowPolicyCatalogPhase): RoleCompileMemo {
+  const memo = createRoleCompileMemo<CompiledRoleResult>();
+  return catalogPhase ? { ...memo, catalogPhase } : memo;
 }
 
 /**
@@ -1838,6 +1859,17 @@ async function compileRoleCached(
     verifyPreparedDependencies?: boolean;
     enabledTablesDigest: string;
     defaults?: AccessConfig["defaults"];
+    /**
+     * REQ-0172 Day-0 follow-up — the caller phase's manifest read/parse memo
+     * (preview / strict save phases only). A memo hit short-circuits before
+     * any catalog I/O, so this only steers MISSES: their fresh reads share the
+     * phase's resolved-file memo instead of the process-global stat/epoch
+     * display cache. The effective phase is `catalogPhase ??
+     * memo?.catalogPhase`, so a phase-carrying memo stays fresh even when the
+     * initiating caller (e.g. a strict-write semantic validation) never
+     * threads an explicit phase.
+     */
+    catalogPhase?: RowPolicyCatalogPhase;
   }
 ): Promise<CompiledRoleResult> {
   const withDiagnostic = (result: CompiledRoleResult): CompiledRoleResult => {
@@ -1877,7 +1909,7 @@ async function compileRoleCached(
   if (memoHit) return withDiagnostic(memoHit);
   policyRoleCompileInvocationCount += 1;
   const failureSteps: RoleCompileStep[] = [];
-  const compile = () => compileRole(roleId, role, policy, state, enabledTables, failureSteps, 0, templates);
+  const compile = () => compileRole(roleId, role, policy, state, enabledTables, failureSteps, 0, templates, options.catalogPhase ?? memo?.catalogPhase);
   const tracker = compileSlices.getStore() ? undefined : createCompileSliceTracker();
   const compiled = tracker ? await compileSlices.run(tracker, compile) : await compile();
   if (tracker) recordCompileSlices(tracker, "compileRole", { roleId });
@@ -1901,6 +1933,12 @@ type RoleCompileArgumentSet = Readonly<{
   candidateOperationId?: string;
   verifyPreparedDependencies?: boolean;
   enabledTablesDigest: string;
+  /**
+   * REQ-0172 Day-0 follow-up — set ONLY by preview / strict save phases so
+   * their compile misses read manifests through the phase memo; generation /
+   * runtime argument sets leave it unset (legacy global display cache).
+   */
+  catalogPhase?: RowPolicyCatalogPhase;
 }>;
 
 function compileRoleFromArguments(
@@ -1916,7 +1954,8 @@ function compileRoleFromArguments(
     candidateOperationId: args.candidateOperationId,
     verifyPreparedDependencies: args.verifyPreparedDependencies,
     enabledTablesDigest: args.enabledTablesDigest,
-    defaults: args.defaults
+    defaults: args.defaults,
+    catalogPhase: args.catalogPhase
   });
 }
 
@@ -1978,7 +2017,8 @@ async function compileRole(
   enabledTables: Map<string, Set<string>> | undefined,
   stepOut: RoleCompileStep[] | undefined,
   ordinal: number,
-  templates: RowPolicyTemplateCatalog
+  templates: RowPolicyTemplateCatalog,
+  catalogPhase?: RowPolicyCatalogPhase
 ): Promise<CompiledRoleResult> {
   const recordStep = (step: Omit<RoleCompileStep, "roleId" | "ordinal">) => {
     if (stepOut) stepOut.push({ roleId, ordinal, ...step });
@@ -2153,7 +2193,8 @@ async function compileRole(
             sourceName: entry.sourceName,
             schema: entry.schema,
             schemaDisplay: entry.schemaDisplay
-          }))
+          })),
+          catalogPhase ? { catalogPhase } : undefined
         );
         if (!compiled.ok) {
           // Lucy v0.25 (L25-14 §3.5) — the failure reason carries the four-tuple
@@ -3352,6 +3393,12 @@ export async function resolvePreviewAgentFinalRows(input: {
   roleCompileMemo?: RoleCompileMemo;
   /** Phase-scoped key interner (see compileFinalRowsBySource). */
   internSourceKey?: (key: string) => string;
+  /**
+   * REQ-0172 Day-0 follow-up — the phase's manifest read/parse memo,
+   * forwarded to role-compile misses and to the personal-constraints compile,
+   * so this resolution never leans on the process-global stat/epoch cache.
+   */
+  catalogPhase?: RowPolicyCatalogPhase;
 }): Promise<PreviewAgentFinalRowsResolution> {
   previewFinalRowsOnlyResolutionCount += 1;
   const { config, user, context } = input;
@@ -3381,7 +3428,8 @@ export async function resolvePreviewAgentFinalRows(input: {
     enabledTables: context.enabledTables,
     templates: rowPolicyTemplateCatalogOf(config),
     defaults: config.defaults,
-    enabledTablesDigest: context.enabledTablesDigest
+    enabledTablesDigest: context.enabledTablesDigest,
+    catalogPhase: input.catalogPhase
   };
   const compiledRoles: CompiledRole[] = [];
   for (let ordinal = 0; ordinal < roleSet.roleIds.length; ordinal += 1) {
@@ -3412,7 +3460,7 @@ export async function resolvePreviewAgentFinalRows(input: {
   }));
   let constraintsMap: Map<string, ResolvedRowPolicyPredicate[]> | undefined;
   if (selected.hasConstraints) {
-    const compiledConstraints = await compileAgentConstraints(selected.constraints, capabilityRefs);
+    const compiledConstraints = await compileAgentConstraints(selected.constraints, capabilityRefs, input.catalogPhase);
     if (!compiledConstraints.ok) return { ok: false, reason: compiledConstraints.reason };
     constraintsMap = compiledConstraints.constraints.bySource;
   }
@@ -3449,7 +3497,13 @@ export async function compileRoleForPreview(
    * the baseline), exactly like the historical synthetic-subject path read the
    * role from its candidate config.
    */
-  config: AccessConfig = context.config
+  config: AccessConfig = context.config,
+  /**
+   * REQ-0172 Day-0 follow-up — the preview phase's manifest read/parse memo,
+   * steering compile misses to fresh phase reads instead of the process-global
+   * stat/epoch display cache.
+   */
+  catalogPhase?: RowPolicyCatalogPhase
 ): Promise<PreviewRoleCompilation> {
   const compiled = await compileRoleCached(
     roleId,
@@ -3463,7 +3517,8 @@ export async function compileRoleForPreview(
     {
       defaults: config.defaults,
       enabledTablesDigest: context.enabledTablesDigest,
-      memo: roleCompileMemo
+      memo: roleCompileMemo,
+      catalogPhase
     }
   );
   if (!compiled.ok) return { compiled };

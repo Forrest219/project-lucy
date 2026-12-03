@@ -851,12 +851,25 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   const previewOperation: RowPolicyPreviewOperation =
     mode === "create" ? "role.create" : mode === "copy" ? "role.copy" : "role.patch";
   const previewCopySourceRoleId = mode === "copy" ? roleId : undefined;
+  /**
+   * The page-level entry point consumes nothing but `ok` / `confirmation`
+   * (the per-table display belongs to the row-policy panel), so outside the
+   * row-policy section it opts into the confirmation-only mode: the server
+   * runs the SAME complete preview but neither retains nor returns the N×M
+   * per-table display structs — with a wide Role this keeps the
+   * control-plane preview phase memory-bounded. While the row-policy
+   * section is active, the panel below requests the SAME inputs with the
+   * full display, so this entry point drops the compact flag and reuses
+   * the panel's default display query key — one server traversal serves
+   * both consumers instead of two.
+   */
   const rowPolicyPreview = useRowPolicyPreview({
     roleId: draft.roleId,
     previewRole: rowPolicyPreviewRole,
     tables: rowPolicyPreviewTables,
     operation: previewOperation,
     copySourceRoleId: previewCopySourceRoleId,
+    confirmationOnly: activeSection !== "rowPolicy",
   });
   const rowPolicyConfirmation: RowPolicyPreviewConfirmation | null =
     rowPolicyPreview.data?.confirmation ?? null;
@@ -1223,7 +1236,10 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
             tables,
             // REQ-0172 (B-1) — the delete declares its operation so the
             // complete preview signs the proof the DELETE below consumes.
-            operation: "role.delete"
+            operation: "role.delete",
+            // This flow consumes nothing but `ok` / `confirmation` — same
+            // confirmation-only retention as the page-level preview query.
+            confirmationOnly: true
           });
           if (!preview.ok || !preview.confirmation) {
             toast.error("最终行约束预览失败，无法删除带行级策略的 Role。请先解决预览报错。");

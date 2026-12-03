@@ -44,8 +44,10 @@ import {
 } from "./acl.js";
 import { getAccessConfig, type AccessConfig } from "./identity.js";
 import {
+  createRowPolicyCatalogPhase,
   loadSourceFieldCatalogWithProvenance,
   resolveServerCatalogCapability,
+  type RowPolicyCatalogPhase,
   type RowPolicyCatalogStage,
   type RowPolicyCatalogStatus,
   type RowPolicyCatalogResult,
@@ -219,6 +221,31 @@ export interface RowPolicyPreviewRequest {
    * path never threads a probe.
    */
   clientGone?: () => boolean;
+  /**
+   * Confirmation-only mode (opt-in for callers that consume NOTHING but
+   * `ok` / `confirmation` / the failure summary — the Role detail page). The
+   * traversal is the SAME complete one: every affected table and reachable
+   * Agent is still validated in the same order and the confirmation (and any
+   * proof) is minted from the same session digests. Only the retention
+   * changes: the N×M per-table display structs are not kept, `tables`
+   * returns EMPTY, and a not-fully-successful preview reports its first
+   * rejection via `failure`.
+   */
+  confirmationOnly?: boolean;
+  /**
+   * REQ-0172 W2a follow-up — optional caller-owned request-scoped window for
+   * THIS standalone preview. When supplied, the session SHARES it (through
+   * `buildRowPolicyPreviewSession`'s existing `window` parameter) instead of
+   * opening a second window, so the preview route's pre-preview role
+   * normalization compile (`normalizeRoleForSave` ← the window's
+   * `roleCompileMemo`) and the session's candidate compile / catalog reads
+   * charge ONE memo and ONE manifest phase for the same candidate. One window
+   * per validated preview HTTP request ONLY: never shared across requests,
+   * write phases or actor identities, and dropped with the request. Omitting
+   * it keeps the historical per-call standalone window (legacy callers,
+   * behavior unchanged).
+   */
+  window?: RowPolicyPreviewWindow;
 }
 
 /** The route-derived identity a proof mint binds on top of the session digests. */
@@ -251,6 +278,22 @@ export interface RowPolicyPreviewOutcome {
    * final row constraints (spec §14.2.1).
    */
   confirmation?: RowPolicyPreviewConfirmation;
+  /**
+   * Confirmation-only mode (`request.confirmationOnly`): the first table that
+   * does not accept a confirmation — the same snapshot the strict recompute
+   * reports for the same candidate. Absent in display mode and when the
+   * preview fully succeeded.
+   */
+  failure?: {
+    table: { connection: string; schema: string; name: string };
+    error: { code: string; message: string; reason: string };
+  };
+  /**
+   * The per-table display outcomes, one per affected table. EMPTY when the
+   * request opted into `confirmationOnly` (the display structs were not
+   * retained); the complete impacted table/Agent coverage is carried by the
+   * session digests and the confirmation.
+   */
   tables: RowPolicyPreviewTableOutcome[];
 }
 
@@ -501,16 +544,13 @@ export function computeCompleteImpact(
 // ─── the preview session ─────────────────────────────────────────────────────────
 
 /**
- * Canonical key of one field-catalog read: an unambiguous JSON tuple of the
- * normalized (connection, source, schema) triple — the same normalization and
- * field order the runtime catalog cache applies (`catalogCacheKey`).
+ * Key of one field-catalog read inside the window: an unambiguous JSON tuple
+ * of the RAW (connection, source, schema) triple — exact spelling preserved,
+ * no normalization. Case-variant spellings stay distinct window entries, while
+ * the lower catalog layer still shares one parsed Manifest read across them.
  */
 function previewCatalogSourceKey(identity: RowPolicyTableIdentity): string {
-  return JSON.stringify([
-    normalizeRef(identity.connectionId),
-    normalizeRef(identity.sourceName),
-    normalizeRef(identity.schema)
-  ]);
+  return JSON.stringify([identity.connectionId, identity.sourceName, identity.schema]);
 }
 
 /**
@@ -558,7 +598,12 @@ function throwIfPreviewAborted(aborted?: () => boolean): void {
 export interface RowPolicyPreviewWindow {
   /** Phase-owned current source map and enabled table set, when pre-read inside the save window. */
   readonly sourceContext?: PreviewSourceContext;
-  /** The request-scoped role-compile memo shared by the candidate compile and every Agent resolution of this phase. */
+  /**
+   * The request-scoped role-compile memo shared by the candidate compile and
+   * every Agent resolution of this phase. It carries `catalogPhase`, so ANY
+   * compile miss charged to it — including strict-write semantic validation
+   * that never threads an explicit phase — reads fresh phase bytes.
+   */
   readonly roleCompileMemo: RoleCompileMemo;
   /**
    * Truthful per-phase read counts: each counter increments exactly when the
@@ -577,6 +622,14 @@ export interface RowPolicyPreviewWindow {
    * unchanged.
    */
   readonly internFinalRowsKey: (key: string) => string;
+  /**
+   * REQ-0172 Day-0 follow-up — the phase's OWN Schema Manifest read/parse
+   * memo. One physical read/parse per resolved manifest file per phase backs
+   * this window's `fieldCatalogFor`, the candidate role compilation and every
+   * lean per-Agent resolution. Fresh bytes only (never the process-global
+   * stat/epoch display cache); dropped with the window.
+   */
+  readonly catalogPhase: RowPolicyCatalogPhase;
 }
 
 /** Create one fresh request-scoped preview window. */
@@ -584,10 +637,16 @@ export function createRowPolicyPreviewWindow(sourceContext?: PreviewSourceContex
   const capabilityByConnection = new Map<string, Promise<ResolvedCatalogAdapterCapabilities>>();
   const catalogBySource = new Map<string, Promise<RowPolicyCatalogResult>>();
   const internedFinalRowsKeys = new Map<string, string>();
+  const catalogPhase = createRowPolicyCatalogPhase();
   const counts = { capabilityReads: 0, fieldCatalogReads: 0 };
   const window: RowPolicyPreviewWindow = {
     sourceContext,
-    roleCompileMemo: createPreviewRoleCompileMemo(),
+    // The phase rides on the memo, so even a compile initiated through an
+    // entry point that never threads an explicit `catalogPhase` (the strict
+    // write path's role semantic validation) still populates this memo from
+    // fresh phase bytes — a later strict recompile then reuses THAT artifact.
+    roleCompileMemo: createPreviewRoleCompileMemo(catalogPhase),
+    catalogPhase,
     counts,
     internFinalRowsKey(rawKey: string): string {
       const hit = internedFinalRowsKeys.get(rawKey);
@@ -615,7 +674,7 @@ export function createRowPolicyPreviewWindow(sourceContext?: PreviewSourceContex
         // server resolution, with matching provenance).
         pending = window
           .capabilityFor(identity.connectionId)
-          .then((capability) => loadSourceFieldCatalogWithProvenance(identity, capability));
+          .then((capability) => loadSourceFieldCatalogWithProvenance(identity, capability, catalogPhase));
         catalogBySource.set(key, pending);
       }
       return pending;
@@ -760,7 +819,13 @@ export async function buildRowPolicyPreviewSession(params: {
   // REQ-0172 W2b — a locked write phase hands its OWN window in, so the strict
   // recompute reuses the window's reads and role-compile memo instead of
   // opening a second phase window.
-  const compiledRoles = await compileCandidateRoles(candidate, context, window.roleCompileMemo, params.aborted);
+  const compiledRoles = await compileCandidateRoles(
+    candidate,
+    context,
+    window.roleCompileMemo,
+    params.aborted,
+    window.catalogPhase
+  );
   const impact = computeCompleteImpact(baseConfig, candidate, [roleId], context, compiledRoles);
 
   // The compile inputs are read FRESH: the Manifest / overlay CONTENT digests and
@@ -903,7 +968,8 @@ export async function compileCandidateRoles(
   candidate: AccessConfig,
   context: AdminPermissionContext,
   roleCompileMemo?: RoleCompileMemo,
-  aborted?: () => boolean
+  aborted?: () => boolean,
+  catalogPhase?: RowPolicyCatalogPhase
 ): Promise<Map<string, CompiledRole>> {
   const compiledRoles = new Map<string, CompiledRole>();
   const roleIds = Object.keys(candidate.roles ?? {}).sort();
@@ -917,7 +983,7 @@ export async function compileCandidateRoles(
   }
   for (const id of roleIds) {
     throwIfPreviewAborted(aborted);
-    const { compiled, capabilities } = await compileRoleForPreview(id, context, roleCompileMemo, candidate);
+    const { compiled, capabilities } = await compileRoleForPreview(id, context, roleCompileMemo, candidate, catalogPhase);
     if (!compiled.ok) {
       compiledRoles.set(id, { error: compiled.reason });
       continue;
@@ -985,16 +1051,22 @@ function errorMentionsTable(error: string, table: { connection: string; name: st
 /**
  * Compute the per-table preview for every affected table of a session.
  *
- * The SAME function serves the standalone preview and the pre-save final
- * preview, so the two can never diverge.
+ * The SAME traversal serves the standalone preview and the pre-save final
+ * preview, so the two can never diverge. Both retention modes (the full
+ * display sink of `previewSessionTables` and the compact aggregation sink of
+ * `observeSessionTables`) share THIS single traversal: identical table order,
+ * identical window reads, identical per-Agent resolution and memoization,
+ * identical `computeFinalRowsForTable` per table and identical early-failure
+ * semantics — only what the sink RETAINS differs.
  */
-export async function previewSessionTables(
+async function traverseSessionTables(
   session: RowPolicyPreviewSession,
+  sink: (outcome: RowPolicyPreviewTableOutcome) => void,
   options?: {
     /** REQ-0172 Day-0 — cooperative abort probe (read-only phases only). */
     aborted?: () => boolean;
   }
-): Promise<RowPolicyPreviewTableOutcome[]> {
+): Promise<void> {
   const { candidate, context, impact, window } = session;
 
   // ── 1) the candidate Roles, compiled ONCE by the session builder ────────────
@@ -1049,15 +1121,14 @@ export async function previewSessionTables(
       user: agent,
       context,
       roleCompileMemo: window.roleCompileMemo,
-      internSourceKey: window.internFinalRowsKey
+      internSourceKey: window.internFinalRowsKey,
+      catalogPhase: window.catalogPhase
     });
     agentResolutions.set(index, resolved);
     return resolved;
   };
 
   // ── 3) per table: union across Roles + per-Agent intersection ──────────────
-  const outcomes: RowPolicyPreviewTableOutcome[] = [];
-
   for (const table of impact.tables) {
     throwIfPreviewAborted(options?.aborted);
     const entry: SourceMapEntry | undefined = lookupSourceMapEntry(sourceMapIndex, {
@@ -1150,7 +1221,7 @@ export async function previewSessionTables(
         message: roleFailure,
         reason: roleFailure
       };
-      outcomes.push(tableOutcome);
+      sink(tableOutcome);
       continue;
     }
 
@@ -1160,7 +1231,7 @@ export async function previewSessionTables(
         message: "row_policy_no_applicable_grant",
         reason: "row_policy_no_applicable_grant"
       };
-      outcomes.push(tableOutcome);
+      sink(tableOutcome);
       continue;
     }
 
@@ -1185,7 +1256,7 @@ export async function previewSessionTables(
       });
     }
     if (tableOutcome.error) {
-      outcomes.push(tableOutcome);
+      sink(tableOutcome);
       continue;
     }
 
@@ -1196,14 +1267,109 @@ export async function previewSessionTables(
         message: computed.reason,
         reason: computed.reason
       };
-      outcomes.push(tableOutcome);
+      sink(tableOutcome);
       continue;
     }
     tableOutcome.preview = computed.preview;
-    outcomes.push(tableOutcome);
+    sink(tableOutcome);
   }
+}
 
+/**
+ * The DISPLAY retention of the shared traversal — the historical behavior:
+ * one full RowPolicyPreviewTableOutcome per affected table is retained for
+ * the whole phase and returned.
+ *
+ * The SAME function serves the standalone preview and the pre-save final
+ * preview, so the two can never diverge.
+ */
+export async function previewSessionTables(
+  session: RowPolicyPreviewSession,
+  options?: {
+    /** REQ-0172 Day-0 — cooperative abort probe (read-only phases only). */
+    aborted?: () => boolean;
+  }
+): Promise<RowPolicyPreviewTableOutcome[]> {
+  const outcomes: RowPolicyPreviewTableOutcome[] = [];
+  await traverseSessionTables(session, (outcome) => {
+    outcomes.push(outcome);
+  }, options);
   return outcomes;
+}
+
+/** The FIRST rejecting table's failure snapshot — the same (requested, error) pair the display path reports. */
+export interface RowPolicyPreviewRejection {
+  /** The table identity as the Admin asked for it (case preserved). */
+  requested: { connection: string; schema: string; name: string };
+  tableKey: RowPolicyPreviewTableKey;
+  error: { code: string; message: string; reason: string };
+}
+
+/**
+ * The COMPACT aggregation of the shared traversal — every observation the
+ * confirmation / strict verification needs, WITHOUT retaining the N×M
+ * display structs (per-table union grants, roleIds, catalog summaries and
+ * the per-(table, Agent) finalRows entries). Each table's outcome is still
+ * computed (one table at a time, through the very same
+ * `computeFinalRowsForTable`) and then released, so a wide impact surface
+ * (thousands of tables × hundreds of reachable Agents) no longer requires
+ * retaining every display struct simultaneously.
+ */
+export interface RowPolicyPreviewObservation {
+  /** The runtime-resolved key of EVERY affected table, in impact order (the same sequence the display sink emits). */
+  tableKeys: RowPolicyPreviewTableKey[];
+  /** Every Agent id appearing in any table's `finalRowsByAgent`, de-duplicated in first-observation order. */
+  agentIds: string[];
+  /** True iff EVERY affected table accepted a confirmation under this removeRole mode. */
+  acceptsConfirmation: boolean;
+  /** The first rejecting table in impact order — present iff `acceptsConfirmation` is false. */
+  firstRejection?: RowPolicyPreviewRejection;
+}
+
+/**
+ * The same complete traversal as `previewSessionTables` — every affected
+ * table, every Role membership check, denial, personal constraint, catalog /
+ * capability provenance read and early-failure branch in the same order —
+ * aggregated into a `RowPolicyPreviewObservation` instead of retaining the
+ * display outcomes.
+ *
+ * Acceptance uses the SAME `previewOutcomeAcceptsConfirmation` rule against
+ * the same transient per-table outcome, so `acceptsConfirmation` /
+ * `firstRejection` equal the display mode's `every(...)` / first failing
+ * outcome for the same session, and normalizing `tableKeys` / `agentIds`
+ * yields exactly the display mode's coverage sets.
+ */
+export async function observeSessionTables(
+  session: RowPolicyPreviewSession,
+  options: {
+    /** Whether the candidate REMOVES the Role — the legacy acceptance rule (a grant-less table accepts a Role deletion). */
+    removeRole: boolean;
+    /** REQ-0172 Day-0 — cooperative abort probe (read-only phases only). */
+    aborted?: () => boolean;
+  }
+): Promise<RowPolicyPreviewObservation> {
+  const tableKeys: RowPolicyPreviewTableKey[] = [];
+  const agentIdSet = new Set<string>();
+  const agentIds: string[] = [];
+  let acceptsConfirmation = true;
+  let firstRejection: RowPolicyPreviewRejection | undefined;
+  await traverseSessionTables(session, (outcome) => {
+    tableKeys.push(outcome.tableKey);
+    for (const entry of outcome.preview?.finalRowsByAgent ?? []) {
+      if (agentIdSet.has(entry.agentId)) continue;
+      agentIdSet.add(entry.agentId);
+      agentIds.push(entry.agentId);
+    }
+    if (previewOutcomeAcceptsConfirmation(outcome, options.removeRole)) return;
+    acceptsConfirmation = false;
+    // Every non-preview outcome carries its error (see the traversal).
+    firstRejection ??= {
+      requested: outcome.requested,
+      tableKey: outcome.tableKey,
+      error: outcome.error!
+    };
+  }, options);
+  return { tableKeys, agentIds, acceptsConfirmation, firstRejection };
 }
 
 /**
@@ -1232,11 +1398,33 @@ export async function previewRowPolicyDraft(
     removeRole: request.removeRole,
     baseConfig: currentConfig,
     baseAccessVersion: baseline.version,
+    ...(request.window ? { window: request.window } : {}),
     ...(request.clientGone ? { aborted: request.clientGone } : {})
   });
 
-  const tables = await previewSessionTables(session, request.clientGone ? { aborted: request.clientGone } : undefined);
-  const ok = tables.every((outcome) => previewOutcomeAcceptsConfirmation(outcome, request.removeRole === true));
+  // Confirmation-only mode runs the SAME complete traversal through the
+  // compact sink: the per-table / per-Agent validation, denial, personal
+  // constraints, catalog provenance reads and early failures are identical
+  // and in the same order; only the display retention is dropped.
+  let tables: RowPolicyPreviewTableOutcome[] = [];
+  let ok: boolean;
+  let failure: RowPolicyPreviewOutcome["failure"];
+  if (request.confirmationOnly === true) {
+    const observation = await observeSessionTables(session, {
+      removeRole: request.removeRole === true,
+      ...(request.clientGone ? { aborted: request.clientGone } : {})
+    });
+    ok = observation.acceptsConfirmation;
+    if (observation.firstRejection) {
+      failure = {
+        table: observation.firstRejection.requested,
+        error: observation.firstRejection.error
+      };
+    }
+  } else {
+    tables = await previewSessionTables(session, request.clientGone ? { aborted: request.clientGone } : undefined);
+    ok = tables.every((outcome) => previewOutcomeAcceptsConfirmation(outcome, request.removeRole === true));
+  }
 
   let confirmation: RowPolicyPreviewConfirmation | undefined = ok
     ? makeRowPolicyPreviewConfirmation(session)
@@ -1292,6 +1480,7 @@ export async function previewRowPolicyDraft(
     candidateDigest: session.candidateDigest,
     basePolicyVersion: session.basePolicyVersion,
     confirmation,
+    ...(failure ? { failure } : {}),
     tables
   };
 }
@@ -1310,8 +1499,10 @@ export interface RowPolicyConfirmationVerification {
   detail?: Record<string, unknown>;
   /** The rebuilt session — present when the verification reached the preview step. */
   session?: RowPolicyPreviewSession;
-  /** The final per-table preview — present when the verification reached it. */
+  /** The final per-table preview — present in FULL-retention mode when the verification reached it. */
   outcomes?: RowPolicyPreviewTableOutcome[];
+  /** The compact traversal aggregation — present in COMPACT-retention mode when the verification reached it. */
+  observation?: RowPolicyPreviewObservation;
 }
 
 /**
@@ -1364,6 +1555,23 @@ export async function verifyRowPolicyPreviewConfirmation(params: {
    * standalone window.
    */
   window?: RowPolicyPreviewWindow;
+  /**
+   * Retention of the strict recompute's per-table products:
+   * - "full" (default, historical): every RowPolicyPreviewTableOutcome is
+   *   retained and returned as `outcomes`.
+   * - "compact": the SAME complete traversal (every affected table, every
+   *   Role membership, denial, personal constraint, digest / provenance read
+   *   and early failure, in the same order) is aggregated into `observation`
+   *   — the table coverage keys and unique Agent coverage ids are computed
+   *   exactly as the display mode produces them, but the N×M display structs
+   *   are NOT retained.
+   *
+   * The comparison order, digest semantics, rejection reasons and the
+   * preview-failed vs digest-mismatch precedence are IDENTICAL in both modes.
+   * Callers that consume nothing but `ok` / `reason` / `message` / `detail`
+   * (every save route) should pass "compact".
+   */
+  retention?: "full" | "compact";
 }): Promise<RowPolicyConfirmationVerification> {
   const { roleId, role, removeRole, confirmation, baseConfig, baseAccessVersion } = params;
 
@@ -1414,8 +1622,18 @@ export async function verifyRowPolicyPreviewConfirmation(params: {
   //    Spec §14.2.2 — the preview runs BEFORE the digest comparisons: a preview
   //    that cannot be produced is the real reason and must not be reported as a
   //    changed digest.
-  const outcomes = await previewSessionTables(session);
-  const failed = outcomes.find((outcome) => !previewOutcomeAcceptsConfirmation(outcome, removeRole === true));
+  //    Exactly one of `outcomes` (full retention) / `observation` (compact
+  //    retention) is populated below; both come from the SAME traversal.
+  const retention = params.retention ?? "full";
+  const outcomes = retention === "full" ? await previewSessionTables(session) : undefined;
+  const observation = retention === "compact"
+    ? await observeSessionTables(session, { removeRole: removeRole === true })
+    : undefined;
+  const failed = outcomes
+    ? outcomes.find((outcome) => !previewOutcomeAcceptsConfirmation(outcome, removeRole === true))
+    : !observation!.acceptsConfirmation
+      ? observation!.firstRejection
+      : undefined;
   if (failed) {
     return {
       ok: false,
@@ -1426,7 +1644,8 @@ export async function verifyRowPolicyPreviewConfirmation(params: {
         error: failed.error ?? null
       },
       session,
-      outcomes
+      ...(outcomes ? { outcomes } : {}),
+      ...(observation ? { observation } : {})
     };
   }
 
@@ -1488,17 +1707,25 @@ export async function verifyRowPolicyPreviewConfirmation(params: {
   }
 
   // 5) The final preview must cover EXACTLY the confirmed impact surface.
+  //    Both retention modes aggregate the SAME coverage: table keys in
+  //    traversal order and the union of per-table Agent ids; the canonical
+  //    normalize + sort below makes the compact observation identical to the
+  //    display mode's flatMap result.
   const previewedTables = normalizeAffectedTables(
-    outcomes.map((outcome) => ({
-      connectionId: outcome.tableKey.connectionId,
-      schema: outcome.tableKey.schema,
-      sourceName: outcome.tableKey.sourceName
-    }))
+    outcomes
+      ? outcomes.map((outcome) => ({
+          connectionId: outcome.tableKey.connectionId,
+          schema: outcome.tableKey.schema,
+          sourceName: outcome.tableKey.sourceName
+        }))
+      : observation!.tableKeys
   );
   const previewedAgentIds = normalizeAffectedAgentIds(
-    outcomes.flatMap((outcome) =>
-      (outcome.preview?.finalRowsByAgent ?? []).map((entry) => entry.agentId)
-    )
+    outcomes
+      ? outcomes.flatMap((outcome) =>
+          (outcome.preview?.finalRowsByAgent ?? []).map((entry) => entry.agentId)
+        )
+      : observation!.agentIds
   );
   const expectedTables = normalizeAffectedTables(parsed.affectedTables);
   const expectedAgentIds = normalizeAffectedAgentIds(parsed.affectedAgentIds);
@@ -1523,11 +1750,17 @@ export async function verifyRowPolicyPreviewConfirmation(params: {
         previewedAgentIds
       },
       session,
-      outcomes
+      ...(outcomes ? { outcomes } : {}),
+      ...(observation ? { observation } : {})
     };
   }
 
-  return { ok: true, session, outcomes };
+  return {
+    ok: true,
+    session,
+    ...(outcomes ? { outcomes } : {}),
+    ...(observation ? { observation } : {})
+  };
 }
 
 // ─── REQ-0172 (B-1) — preview proof admission at the save path ────────────────

@@ -11,6 +11,7 @@ import {
   type RowGrant,
   type RowPolicyPredicateInput
 } from "./row-policy.js";
+import type { RowPolicyCatalogPhase } from "./row-policy-catalog.js";
 
 /** Spec 100 §6 — exact integers. */
 export const MAX_ROLE_ARMS_PER_SOURCE = 16;
@@ -261,10 +262,15 @@ export function enforceFinalRowsLimits(
 /**
  * Compile Agent `constraints` (Spec 100 §3–§6).
  * Caller must already have Role Set capabilities (for source-in-capability checks).
+ *
+ * An optional {@link RowPolicyCatalogPhase} pins catalog reads to that phase's
+ * fresh memo (preview / strict save phases only); without it the historical
+ * process-global display cache applies.
  */
 export async function compileAgentConstraints(
   raw: unknown,
-  capabilities: CapabilitySourceRef[]
+  capabilities: CapabilitySourceRef[],
+  catalogPhase?: RowPolicyCatalogPhase
 ): Promise<CompileAgentConstraintsResult> {
   const parsed = parseAgentConstraintsShape(raw);
   if (!parsed.ok) return parsed;
@@ -289,7 +295,7 @@ export async function compileAgentConstraints(
     }
 
     for (const source of matchedKeys.values()) {
-      const catalog = await loadSourceFieldCatalog(source.connectionId, source.sourceName, source.schema);
+      const catalog = await loadSourceFieldCatalog(source.connectionId, source.sourceName, source.schema, catalogPhase);
       const resolved: ResolvedRowPolicyPredicate[] = [];
       for (const pred of binding.predicates) {
         const bound = bindRowPolicyField(pred.field, source.sourceName, catalog);

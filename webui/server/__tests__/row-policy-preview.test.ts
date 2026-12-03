@@ -767,20 +767,21 @@ describe("REQ-0172 W2a — request-scoped strict preview memo", () => {
       // TRUE underlying probes of the warm per-table phase (200 tables × 500
       // Agents, measured via the fs/promises probe wrappers above):
       // - readFile = 0 — ZERO content re-reads: every window hit and every
-      //   module catalog-cache hit serves from memory;
-      // - readdir = 500, stat = 1,500 — exactly the file-signature revalidation
-      //   of the 500 per-Agent constraint bindings (1 schema-dir listing + 3
-      //   stats each); ZERO per-table listings, since the 200 window hits touch
-      //   no fs at all. Residual work is O(constraint bindings), never
-      //   O(tables × Agents).
+      //   phase-catalog hit serves from memory;
+      // - readdir = 0, stat = 0 — since the Day-0 follow-up phase memo, the
+      //   per-Agent constraint bindings hit the PHASE's per-source entries
+      //   (fresh phase facts); no per-binding stat/epoch signature
+      //   revalidation against the process-global display cache at all.
+      //   Residual work is O(1) memo lookups, never O(tables × Agents).
       expect(tableProbes.readFile).toBe(0);
-      expect(tableProbes.readdir).toBe(WIDE_AGENT_COUNT);
-      expect(tableProbes.stat).toBe(3 * WIDE_AGENT_COUNT);
+      expect(tableProbes.readdir).toBe(0);
+      expect(tableProbes.stat).toBe(0);
 
       // The build phase reads field content AT MOST once per canonical source
-      // (measured: 410 readFile = 200 manifest + 200 overlay-attempt + ~10
-      // config/infra; 600 readdir = 400 signature listings + 200
-      // resolve-Manifest scans; 1,203 stat ≈ 400 signatures × 3).
+      // (measured after the phase memo: ~211 readFile = 1 shared manifest
+      // read/parse + 200 overlay-attempts + ~10 config/infra; ~200 readdir =
+      // one resolve-Manifest scan per source; ~0 stat — the strict phase no
+      // longer performs per-source signature revalidation).
       expect(buildProbes.readFile).toBeLessThanOrEqual(2 * WIDE_TABLE_COUNT + 16);
       expect(buildProbes.readdir).toBeLessThanOrEqual(3 * WIDE_TABLE_COUNT);
 

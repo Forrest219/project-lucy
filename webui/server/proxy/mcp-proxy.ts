@@ -88,6 +88,7 @@ import { matchedActivePublishWriteStages } from "../publish-coordinator.js";
 // 工具名单与描述来自 `ops/control-plane.ts`（单一事实源）。
 import { isControlPlaneTool } from "../ops/control-plane.js";
 import { invokeOpsTool, opsToolDescriptors } from "../ops/ops-tools.js";
+import { WAVE_A_OPS_WRITE_TOOL_NAMES } from "../ops/ops-grants.js";
 import type { ControlToolInvocation } from "../runtime/control-tool-channel.js";
 import type { OpsEnvelope } from "../ops/ops-envelope.js";
 import { opsDeny } from "../ops/ops-envelope.js";
@@ -6762,6 +6763,30 @@ async function buildDenialRepairPayload(
       const opsArgs = toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)
         ? (toolArgs as Record<string, unknown>)
         : {};
+      // REQ-0171 §3 回执合同：仅两个 Wave-A WAL 路由写工具
+      // （WAVE_A_OPS_WRITE_TOOL_NAMES）的**显式提交**响应是写通道校验后的
+      // 终态回执，不含查询字节——concept_scan / set_canonical / reject 的回执
+      // 合同不同，dry-run 预览也不是终态提交，均不在此标记。提前声明，避免
+      // 本次写入自身安装的语义目录守卫在回执发送时把无具体元组的在途请求
+      // 误判 unverified 而截断（写入已提交、回执被切是 REQ-0171 §3 明确要堵
+      // 的「双阶段回执」缺口）；主体／Token 真实吊销、全局收窄与显式元组判定
+      // 不受影响，仍会在 writeHead/write/end 发送点拦截。
+      const receiptBarrier = currentBarrierHandle();
+      // 「显式提交」与 invokeOpsTool 写类 commit 前置同口径：args 为已校验
+      // plain record、dry_run === false，且 idempotency_key / plan_id /
+      // confirm_digest 均为非空字符串（均为 dispatcher 既有必填，本守卫不
+      // 新增任何强制项）。
+      if (
+        receiptBarrier &&
+        WAVE_A_OPS_WRITE_TOOL_NAMES.includes(toolName) &&
+        toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs) &&
+        opsArgs.dry_run === false &&
+        typeof opsArgs.idempotency_key === "string" && opsArgs.idempotency_key.trim() !== "" &&
+        typeof opsArgs.plan_id === "string" && opsArgs.plan_id.trim() !== "" &&
+        typeof opsArgs.confirm_digest === "string" && opsArgs.confirm_digest.trim() !== ""
+      ) {
+        receiptBarrier.markControlPlaneReceipt();
+      }
       const envelope = await invokeControlPlaneTool({
         toolName,
         args: opsArgs,
