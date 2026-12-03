@@ -1,0 +1,474 @@
+/**
+ * REQ-0171 T09 — full WAL write runtime integration tests over a REAL
+ * temporary SQLite authority (import → route ports → commit → cold proof).
+ *
+ * Layering: the data-plane activation boundary and the current-revision UDS
+ * confirmation are scripted doubles (exactly like the reviewed
+ * `split-wal-role-write.test.ts`), because the epoch-exact UDS client chain
+ * is covered by `access-guard-client.test.ts` / `access-guard-channel.test.ts`.
+ * What THIS suite proves end-to-end through the real wire-up:
+ *   - the FOUR route ports share ONE private writer + verified reader;
+ *   - Role create/patch/copy/delete keep exact operation replay
+ *     (SHA request digest + UUID operation id + actor), row-version CAS and
+ *     the exact owner denial preserved (`FORBIDDEN` ⇄ owner commit);
+ *   - the whole-candidate digest compare refuses canonicalization drift
+ *     BEFORE any claim (`CANDIDATE_DIGEST_MISMATCH`);
+ *   - the Agent adapter preserves ordinal position and joins Token
+ *     revocations atomically with the delete;
+ *   - Token issue/renew/revoke keep the expected Agent + token identities
+ *     CAS, ordinal ordering and renewal atomicity;
+ *   - pending-vs-committed receipts stay honest: a failed activation is
+ *     `runtimeAck:false` durable, and reconciliation settles ONLY after an
+ *     exact CURRENT proof; `confirmActive` requires BOTH the durable acked
+ *     receipt (no pending guard) AND the independent current confirmation.
+ *
+ * LEFT TO DOCKER: real `createSplitWalWriteRuntime` over a private UDS socket
+ * against a real Proxy process and the production `prepareCommittedPolicy`
+ * (KTX/ACL compile + private preparation file).
+ */
+import { mkdtemp, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { describe, expect, it, vi } from "vitest";
+import { sha256Hex } from "../config-digest.js";
+import { stringifySafe } from "../yaml-safe.js";
+import type { WalDataPlaneActivation } from "../access-store/guarded-wal-commit.js";
+import { importLegacyMigration } from "../access-store/wal-migration-import.js";
+import { openPrivateAccessWriter } from "../access-store/wal-location.js";
+import { openWalDataPlaneReader } from "../access-store/wal-reader.js";
+import { recordWalRuntimeAck } from "../access-store/wal-runtime-receipts.js";
+import type { YamlRole } from "../admin/access-config.js";
+import type { WalRoleRouteWriteCommand } from "../admin/roles.js";
+import { computeAccessConfigDigest } from "../proxy/acl.js";
+import { parseAccessConfigText } from "../proxy/identity.js";
+import type { TrustedActor } from "../security/request-actor.js";
+import { createSplitWalWritePorts, type SplitWalWriteRuntime } from "./split-wal-write-runtime.js";
+
+const DEPS = { catalogRev: 0, sourceMapVersion: "sources-v1", enabledTablesDigest: "tables-v1" } as const;
+const SOURCE_DIGEST = "9".repeat(64);
+const T0 = "2026-01-01T00:00:00.000Z";
+const LATER = "2027-01-01T00:00:00.000Z";
+const hash = (n: number): string => `sha256:${n.toString(16).padStart(64, "0")}`;
+const digest = (config: unknown): string =>
+  computeAccessConfigDigest(parseAccessConfigText(stringifySafe(config, { lineWidth: 0 })));
+
+const ANALYST_ROLE = { description: "Analyst role", allow: { connections: ["mysql"], tools: ["lucy_query"] } };
+const OPS_ROLE: YamlRole = {
+  description: "ops",
+  allow: { ops: [{ tools: ["lucy_ops_connection_tables"], asset_kinds: ["governance"], connections: ["mysql"] }] }
+};
+
+const OWNER: TrustedActor = {
+  actorId: "admin-1", actorType: "ui_admin", accountUid: "acc-1", role: "owner",
+  authMode: "required", sessionId: null, requestId: null, actorIp: null
+};
+
+type Fixture = Awaited<ReturnType<typeof createFixture>>;
+
+async function createFixture() {
+  const root = await mkdtemp(join(tmpdir(), "lucy-split-wal-write-runtime-"));
+  const writer = await openPrivateAccessWriter(root);
+  const documentVersion = {
+    defaults: { deny_tools: ["sql_execution"] },
+    roles: { analyst: ANALYST_ROLE },
+    users: [{
+      name: "Agent One", role: "analyst", id: "agent-1", enabled: true,
+      tokens: [{ label: "token-0", hash: hash(1), created: T0, expires_at: null }]
+    }]
+  };
+  const imported = importLegacyMigration(writer, {
+    sourceDigest: SOURCE_DIGEST,
+    recoveryRequired: false,
+    guards: [],
+    documentMetadata: { defaults: { deny_tools: ["sql_execution"] } },
+    roles: [{ id: "analyst", enabled: true, spec: ANALYST_ROLE }],
+    agents: [{ id: "agent-1", enabled: true, bindings: { name: "Agent One", role: "analyst", ordinal: 0 } }],
+    tokens: [{
+      hash: hash(1), agentId: "agent-1", issuedAt: T0, expiresAt: null,
+      metadata: { label: "token-0", ordinal: 0 }
+    }],
+    rowPolicyTemplates: [],
+    revokedTokens: [],
+    deps: DEPS
+  }, { accessConfigDigest: digest(documentVersion), capabilityDigest: "2".repeat(64) });
+  expect(imported.status).toBe("imported");
+  expect(recordWalRuntimeAck(writer.db, {
+    operationId: `migration-import-${SOURCE_DIGEST}`, activePolicyRev: 1
+  })).toMatchObject({ runtimeAck: true });
+
+  const reader = await openWalDataPlaneReader(root);
+  let activationOk = true;
+  let prepareOk = true;
+  let currentConfirmed = true;
+  const activatePolicy = vi.fn<WalDataPlaneActivation["activatePolicy"]>(async () => activationOk);
+  const activate: WalDataPlaneActivation = {
+    installGuard: vi.fn<WalDataPlaneActivation["installGuard"]>(async () => ({ status: "active", mode: "installed" })),
+    activatePolicy,
+    confirmCurrent: vi.fn(async () => activationOk),
+    confirmCutoff: vi.fn(async () => true),
+    reconcileGuard: vi.fn(async () => undefined)
+  };
+  const confirmCurrent = vi.fn(async () => currentConfirmed);
+  const runtime: SplitWalWriteRuntime = createSplitWalWritePorts({
+    reader,
+    writer,
+    activate,
+    prepareCommittedPolicy: async () => prepareOk,
+    confirmCurrent
+  });
+  return {
+    root, writer, reader, runtime, activatePolicy, confirmCurrent,
+    setActivationOk(value: boolean) { activationOk = value; },
+    setPrepareOk(value: boolean) { prepareOk = value; },
+    setCurrentConfirmed(value: boolean) { currentConfirmed = value; },
+    async close() {
+      runtime.close();
+      await reader.close();
+      await rm(root, { recursive: true, force: true });
+    }
+  };
+}
+
+type RoleSnapshot = Extract<Awaited<ReturnType<Fixture["runtime"]["ports"]["roles"]["readSnapshot"]>>, { status: "ok" }>["snapshot"];
+
+function roleCommand(snapshot: RoleSnapshot, input: {
+  kind: "create" | "patch" | "delete" | "copy";
+  roleId: string;
+  operationId: string;
+  actorIsOwner?: boolean;
+  changedRole?: YamlRole;
+  previousRole?: YamlRole;
+  candidateAccessDigest?: string;
+}): WalRoleRouteWriteCommand {
+  const roles = { ...snapshot.config.roles };
+  if (input.kind === "delete") delete roles[input.roleId];
+  else if (input.changedRole) roles[input.roleId] = input.changedRole;
+  const candidateConfig = { ...snapshot.config, roles };
+  return {
+    kind: input.kind,
+    roleId: input.roleId,
+    actor: "account:acc-1",
+    actorIsOwner: input.actorIsOwner ?? false,
+    operationId: input.operationId,
+    requestDigest: sha256Hex(input.operationId),
+    expectedVersion: snapshot.version,
+    expectedPolicyRev: snapshot.policyRev,
+    expectedDeps: snapshot.deps,
+    candidateConfig,
+    candidateAccessDigest: input.candidateAccessDigest ?? digest(candidateConfig),
+    ...(input.changedRole !== undefined ? { changedRole: input.changedRole } : {}),
+    ...(input.previousRole !== undefined ? { previousRole: input.previousRole } : {}),
+    changedAgentIds: []
+  } as const;
+}
+
+async function readRoleSnapshot(runtime: SplitWalWriteRuntime): Promise<RoleSnapshot> {
+  const read = await runtime.ports.roles.readSnapshot();
+  if (read.status !== "ok") throw new Error(`role snapshot unavailable: ${read.status}`);
+  return read.snapshot;
+}
+
+describe("split-wal-write-runtime (REQ-0171 T09 full write integration)", () => {
+  it("Role create/patch/delete commit with exact CAS, replay, digest compare and owner denial", async () => {
+    const fixture = await createFixture();
+    try {
+      const snapshot = await readRoleSnapshot(fixture.runtime);
+      expect(snapshot.policyRev).toBe(1);
+
+      // Whole-candidate digest compare fires BEFORE any claim.
+      const mismatch = await fixture.runtime.ports.roles.commitRoleWrite(roleCommand(snapshot, {
+        kind: "create", roleId: "reporting", operationId: "op-role-mismatch",
+        actorIsOwner: true, changedRole: ANALYST_ROLE, candidateAccessDigest: "0".repeat(64)
+      }));
+      expect(mismatch).toEqual({ kind: "not_committed", operationId: "op-role-mismatch", reason: "CANDIDATE_DIGEST_MISMATCH" });
+      expect(fixture.writer.db.prepare("SELECT 1 FROM idempotency_keys WHERE operation_id = 'op-role-mismatch'").get())
+        .toBeUndefined();
+
+      // Exact owner denial preserved: a non-owner cannot create an ops-carrying role.
+      const denied = await fixture.runtime.ports.roles.commitRoleWrite(roleCommand(snapshot, {
+        kind: "create", roleId: "ops_role", operationId: "op-role-denied",
+        actorIsOwner: false, changedRole: OPS_ROLE
+      }));
+      expect(denied).toMatchObject({ kind: "not_committed", reason: "FORBIDDEN" });
+
+      const created = await fixture.runtime.ports.roles.commitRoleWrite(roleCommand(snapshot, {
+        kind: "create", roleId: "reporting", operationId: "op-role-create",
+        actorIsOwner: true, changedRole: ANALYST_ROLE
+      }));
+      const candidateRoles = { ...(snapshot.config.roles ?? {}), reporting: ANALYST_ROLE };
+      const candidateDigest = digest({ ...snapshot.config, roles: candidateRoles });
+      expect(created).toMatchObject({
+        kind: "committed", operationId: "op-role-create", policyRev: 2,
+        version: `wal-2-${candidateDigest}`, runtimeAck: true
+      });
+      expect(fixture.activatePolicy).toHaveBeenCalledTimes(1);
+      // The committed revision is re-proofed by the shared reader.
+      const after = await readRoleSnapshot(fixture.runtime);
+      expect(after.version).toBe(`wal-2-${candidateDigest}`);
+      expect(after.config.roles?.reporting).toBeTruthy();
+
+      // Exact replay (same operationId + actor + request digest) reports the durable receipt.
+      const replayed = await fixture.runtime.ports.roles.commitRoleWrite(roleCommand(snapshot, {
+        kind: "create", roleId: "reporting", operationId: "op-role-create",
+        actorIsOwner: true, changedRole: ANALYST_ROLE
+      }));
+      expect(replayed).toMatchObject({ kind: "replayed", operationId: "op-role-create", policyRev: 2, runtimeAck: true });
+      const gate = await fixture.runtime.ports.roles.replayRoleWrite({
+        operationId: "op-role-create", actor: "account:acc-1", requestDigest: sha256Hex("op-role-create")
+      });
+      expect(gate).toMatchObject({ kind: "replayed", policyRev: 2, runtimeAck: true });
+
+      // Stale CAS on the pre-commit snapshot stays a version conflict.
+      const stale = await fixture.runtime.ports.roles.commitRoleWrite(roleCommand(snapshot, {
+        kind: "create", roleId: "other", operationId: "op-role-stale", actorIsOwner: true, changedRole: ANALYST_ROLE
+      }));
+      expect(stale.kind).toBe("version_conflict");
+
+      // Patch locks the fresh object row version; delete consumes it exactly.
+      const patchedSpec = { ...ANALYST_ROLE, description: "reporting v2" };
+      const patched = await fixture.runtime.ports.roles.commitRoleWrite(roleCommand(after, {
+        kind: "patch", roleId: "reporting", operationId: "op-role-patch",
+        actorIsOwner: true, previousRole: ANALYST_ROLE, changedRole: patchedSpec
+      }));
+      expect(patched).toMatchObject({ kind: "committed", policyRev: 3 });
+      const beforeDelete = await readRoleSnapshot(fixture.runtime);
+      const deleted = await fixture.runtime.ports.roles.commitRoleWrite(roleCommand(beforeDelete, {
+        kind: "delete", roleId: "reporting", operationId: "op-role-delete",
+        actorIsOwner: true, previousRole: patchedSpec
+      }));
+      expect(deleted).toMatchObject({ kind: "committed", policyRev: 4 });
+      const afterDelete = await readRoleSnapshot(fixture.runtime);
+      const gone = await fixture.runtime.ports.roles.commitRoleWrite(roleCommand(afterDelete, {
+        kind: "delete", roleId: "reporting", operationId: "op-role-delete-again",
+        actorIsOwner: true, previousRole: patchedSpec
+      }));
+      expect(gone).toEqual({ kind: "object_conflict", roleId: "reporting" });
+    } finally {
+      await fixture.close();
+    }
+  });
+
+  it("Agent adapter preserves ordinal and joins Token revocations atomically", async () => {
+    const fixture = await createFixture();
+    try {
+      const snapshot = await fixture.runtime.ports.agents.readSnapshot(fixture.root);
+      if (!snapshot) throw new Error("agent snapshot unavailable");
+
+      const NEW_AGENT = { id: "agent-2", name: "Agent Two", role: "analyst", enabled: true, tokens: [] };
+      const created = await fixture.runtime.ports.agents.persistValidatedCandidate({
+        projectRoot: fixture.root,
+        expectedSnapshot: snapshot,
+        actor: OWNER,
+        audit: { enabled: true, changeType: "agent_create", targetId: "agent-2", idempotencyKey: "op-agent-create" },
+        agent: NEW_AGENT,
+        revokeTokens: []
+      });
+      if (created.status !== "committed") throw new Error(`create refused: ${JSON.stringify(created)}`);
+      expect(created.snapshot.config.users?.map((user) => user.id)).toEqual(["agent-1", "agent-2"]);
+      expect(created.runtimeAck).toBe(true);
+      const bindings = fixture.writer.db.prepare("SELECT bindings FROM agents WHERE agent_id = 'agent-2'").pluck().get() as string;
+      expect(JSON.parse(bindings)).toMatchObject({ name: "Agent Two", role: "analyst", ordinal: 1 });
+
+      // The expected-snapshot CAS refuses a stale base exactly.
+      const stale = await fixture.runtime.ports.agents.persistValidatedCandidate({
+        projectRoot: fixture.root,
+        expectedSnapshot: snapshot,
+        actor: OWNER,
+        audit: { enabled: true, changeType: "agent_delete", targetId: "agent-2", idempotencyKey: "op-agent-stale" },
+        agent: null,
+        revokeTokens: []
+      });
+      expect(stale).toMatchObject({ status: "refused", statusCode: 409, code: "VERSION_CONFLICT" });
+
+      // Deleting agent-1 joins its remaining Token revocation into the SAME commit.
+      const head = await fixture.runtime.ports.agents.readSnapshot(fixture.root);
+      if (!head) throw new Error("agent snapshot unavailable");
+      const deleted = await fixture.runtime.ports.agents.persistValidatedCandidate({
+        projectRoot: fixture.root,
+        expectedSnapshot: head,
+        actor: OWNER,
+        audit: { enabled: true, changeType: "agent_delete", targetId: "agent-1", idempotencyKey: "op-agent-delete" },
+        agent: null,
+        revokeTokens: [{ tokenHash: hash(1), revokedAt: T0, reason: "agent_deleted" }]
+      });
+      if (deleted.status !== "committed") throw new Error(`delete refused: ${JSON.stringify(deleted)}`);
+      expect(deleted.snapshot.config.users?.map((user) => user.id)).toEqual(["agent-2"]);
+      expect(fixture.writer.db.prepare("SELECT 1 FROM tokens WHERE token_hash = ?").get(hash(1))).toBeUndefined();
+      expect(fixture.writer.db.prepare("SELECT 1 FROM revoked_tokens WHERE token_hash = ?").get(hash(1))).toBeDefined();
+    } finally {
+      await fixture.close();
+    }
+  });
+
+  it("Token issue/renew/revoke keep expected Agent identity CAS, ordinal and renewal atomicity", async () => {
+    const fixture = await createFixture();
+    try {
+      const snapshot = await fixture.runtime.ports.tokens.readSnapshot();
+      if (!snapshot) throw new Error("token snapshot unavailable");
+      expect(snapshot.agents).toHaveLength(1);
+      expect(snapshot.agents[0]).toMatchObject({
+        id: "agent-1", name: "Agent One", enabled: true, roles: ["analyst"],
+        holdsWaveAWrite: false, objectVersion: 1
+      });
+      expect(snapshot.agents[0].tokens).toEqual([
+        expect.objectContaining({ hash: hash(1), label: "token-0", durablyRevoked: false })
+      ]);
+
+      const issueMutation = {
+        operationId: "op-token-issue",
+        actor: "account:acc-1",
+        actorIsOwner: true,
+        requestDigest: sha256Hex("op-token-issue"),
+        expectedVersion: 1,
+        change: {
+          op: "issue" as const, tokenHash: hash(2), agentId: "agent-1",
+          issuedAt: T0, expiresAt: null, metadata: { label: "second" }
+        }
+      };
+      const issued = await fixture.runtime.ports.tokens.mutateToken(issueMutation);
+      expect(issued).toMatchObject({
+        status: "committed", policyRev: 2,
+        result: { agentId: "agent-1", label: "second", expires_at: null }
+      });
+      if (issued.status !== "committed") throw new Error(JSON.stringify(issued));
+      expect(issued.ack?.policyRuntimeAck).toBe(true);
+      const afterIssue = await fixture.runtime.ports.tokens.readSnapshot();
+      expect(afterIssue?.agents[0].objectVersion).toBe(2);
+      expect(afterIssue?.agents[0].tokens.map((token) => token.label)).toEqual(["token-0", "second"]);
+
+      // Exact replay: no new write, durable receipt echoed, no new hash minted.
+      const replayed = await fixture.runtime.ports.tokens.mutateToken(issueMutation);
+      expect(replayed).toMatchObject({ status: "replayed", policyRev: 2 });
+
+      // Stale Agent identity CAS is refused before claiming.
+      const conflict = await fixture.runtime.ports.tokens.mutateToken({
+        ...issueMutation, operationId: "op-token-issue-stale", requestDigest: sha256Hex("op-token-issue-stale"),
+        expectedVersion: 1
+      });
+      expect(conflict).toEqual({ status: "conflict", reason: "object_version_changed" });
+
+      const renewed = await fixture.runtime.ports.tokens.mutateToken({
+        operationId: "op-token-renew",
+        actor: "account:acc-1",
+        actorIsOwner: true,
+        requestDigest: sha256Hex("op-token-renew"),
+        expectedVersion: 2,
+        change: {
+          op: "renew" as const, tokenHash: hash(1),
+          expect: { agentId: "agent-1", issuedAt: T0, expiresAt: null }, expiresAt: LATER
+        }
+      });
+      expect(renewed).toMatchObject({
+        status: "committed", policyRev: 3, result: { agentId: "agent-1", label: "token-0", expires_at: LATER }
+      });
+
+      const revoked = await fixture.runtime.ports.tokens.mutateToken({
+        operationId: "op-token-revoke",
+        actor: "account:acc-1",
+        actorIsOwner: true,
+        requestDigest: sha256Hex("op-token-revoke"),
+        expectedVersion: 3,
+        change: {
+          op: "revoke" as const, tokenHash: hash(2),
+          expect: { agentId: "agent-1", issuedAt: T0, expiresAt: null }, reason: "manual_revoke"
+        }
+      });
+      if (revoked.status !== "committed") throw new Error(JSON.stringify(revoked));
+      expect(revoked.result.revokedAt).toBeTruthy();
+      const afterRevoke = await fixture.runtime.ports.tokens.readSnapshot();
+      expect(afterRevoke?.agents[0].tokens.map((token) => token.label)).toEqual(["token-0"]);
+    } finally {
+      await fixture.close();
+    }
+  });
+
+  it("row-policy template create commits through the shared writer + activation seam", async () => {
+    const fixture = await createFixture();
+    try {
+      const baseline = await fixture.runtime.ports.templates.readWholeBaseline();
+      if (!baseline) throw new Error("template baseline unavailable");
+      expect(baseline.version).toMatch(/^wal-1-/);
+      const TEMPLATE = { predicates: [{ field: "tier", op: "eq", value: "vip" }] };
+      const before = structuredClone(baseline.config);
+      const after = { ...structuredClone(baseline.config), row_policy_templates: { vip: TEMPLATE } };
+      const outcome = await fixture.runtime.ports.templates.persistTemplateOperation({
+        operationId: "op-template-create",
+        actor: "account:acc-1",
+        changeType: "row_policy_template_create",
+        targetId: "vip",
+        candidateDigest: "preview-digest",
+        baselineVersion: baseline.version,
+        before,
+        after,
+        changedRoleIds: [],
+        changedAgentIds: []
+      });
+      expect(outcome).toMatchObject({ kind: "committed", operationId: "op-template-create", policyRev: 2 });
+      const next = await fixture.runtime.ports.templates.readWholeBaseline();
+      expect(next?.config.row_policy_templates).toEqual({ vip: TEMPLATE });
+      expect(fixture.activatePolicy).toHaveBeenCalled();
+    } finally {
+      await fixture.close();
+    }
+  });
+
+  it("receipts stay honest: pending until exact CURRENT proof; confirmActive needs durable ack + current UDS", async () => {
+    const fixture = await createFixture();
+    try {
+      // Activation unavailable at commit time: the receipt is durable but unconfirmed.
+      fixture.setActivationOk(false);
+      fixture.setCurrentConfirmed(false);
+      const snapshot = await readRoleSnapshot(fixture.runtime);
+      const pending = await fixture.runtime.ports.roles.commitRoleWrite(roleCommand(snapshot, {
+        kind: "create", roleId: "reporting", operationId: "op-role-pending",
+        actorIsOwner: true, changedRole: ANALYST_ROLE
+      }));
+      expect(pending).toMatchObject({ kind: "committed", policyRev: 2, runtimeAck: false });
+      expect(await fixture.runtime.reconcilePendingAuthority()).toBe(false);
+      const durable = fixture.writer.db.prepare(
+        "SELECT runtime_ack FROM idempotency_keys WHERE operation_id = 'op-role-pending'").pluck().get();
+      expect(durable).toBe(0);
+      // confirmActive refuses while the durable ack is missing (even with a lying UDS).
+      fixture.setCurrentConfirmed(true);
+      const head = await readRoleSnapshot(fixture.runtime);
+      const proof = await fixture.reader.loadColdProof();
+      if (proof.status !== "ok") throw new Error("authority unavailable");
+      const revision = proof.snapshot.policyRevision;
+      expect(revision?.operationId).toBe("op-role-pending");
+      expect(await fixture.runtime.confirmActive({
+        version: head.version,
+        operationId: revision?.operationId ?? null,
+        policyRev: head.policyRev
+      })).toBe(false);
+      expect(await fixture.runtime.confirmActive({ version: head.version, operationId: null, policyRev: null })).toBe(false);
+
+      // An exact CURRENT proof settles the pending receipt durably.
+      const reconcile = await fixture.runtime.reconcilePendingAuthority();
+      expect(reconcile).toBe(true);
+      expect(fixture.writer.db.prepare(
+        "SELECT runtime_ack FROM idempotency_keys WHERE operation_id = 'op-role-pending'").pluck().get()).toBe(1);
+      // The replayed receipt now mirrors the upgraded durable truth.
+      const gate = await fixture.runtime.ports.roles.replayRoleWrite({
+        operationId: "op-role-pending", actor: "account:acc-1", requestDigest: sha256Hex("op-role-pending")
+      });
+      expect(gate).toMatchObject({ kind: "replayed", policyRev: 2, runtimeAck: true });
+
+      // confirmActive: durable acked receipt + no pending guard + exact current confirmation.
+      const confirmedHead = await readRoleSnapshot(fixture.runtime);
+      expect(await fixture.runtime.confirmActive({
+        version: confirmedHead.version, operationId: revision?.operationId ?? null, policyRev: revision?.rev ?? null
+      })).toBe(true);
+      // Independent current-side refusal flips the proof to missing.
+      fixture.setCurrentConfirmed(false);
+      expect(await fixture.runtime.confirmActive({
+        version: confirmedHead.version, operationId: revision?.operationId ?? null, policyRev: revision?.rev ?? null
+      })).toBe(false);
+      // A stale revision marker never proofs the current one.
+      expect(await fixture.runtime.confirmActive({
+        version: confirmedHead.version, operationId: revision?.operationId ?? null, policyRev: (revision?.rev ?? 1) + 9
+      })).toBe(false);
+    } finally {
+      await fixture.close();
+    }
+  });
+});

@@ -33,6 +33,9 @@ import { recoverProxyResponseLedger } from "./response-ledger-startup.js";
 import {
   createProductionSplitWalRoleWritePort, SPLIT_WAL_ROLE_DESCRIPTION_WRITE_ENV, type SplitWalRoleWritePort
 } from "./split-wal-role-write.js";
+import {
+  createSplitWalWriteRuntime, SPLIT_WAL_WRITE_TEST_ENV, type SplitWalWriteRuntime
+} from "./split-wal-write-runtime.js";
 
 function usesWalAuthority(): boolean {
   return process.env.LUCY_SPLIT_WAL_READONLY_TEST === "1";
@@ -41,6 +44,16 @@ function usesWalAuthority(): boolean {
 /** The description-only Role PATCH slice is a separate explicit opt-in on top of the read-only WAL profile. */
 function usesWalRoleDescriptionWrite(): boolean {
   return process.env[SPLIT_WAL_ROLE_DESCRIPTION_WRITE_ENV] === "1";
+}
+
+/**
+ * The FULL write profile (canonical Role / Agent / Token / row-policy-template
+ * routes over the sole WAL writer) is a separate explicit opt-in on top of the
+ * read-only WAL profile. It is mutually exclusive with the narrow
+ * description-only profile: both own the ONE control-writer connection.
+ */
+function usesWalWriteProfile(): boolean {
+  return process.env[SPLIT_WAL_WRITE_TEST_ENV] === "1";
 }
 
 function installExitHandlers(projectRoot: string, stop: () => Promise<unknown>): void {
@@ -135,21 +148,56 @@ function confirmWritePortWalActivation(port: SplitWalRoleWritePort): () => Promi
   };
 }
 
+/**
+ * REQ-0171 T09 full write profile — the startup reconciliation REUSES the
+ * runtime's own writer, reader and UDS activation chain
+ * (`reconcilePendingAuthority`): pending receipts settle only after an exact
+ * CURRENT or exact ACTIVATION proof of the CURRENT revision, and a committed
+ * guard cutoff reconciles only under its exact identity at the same revision.
+ */
+function confirmSplitWalWriteActivation(runtime: SplitWalWriteRuntime): () => Promise<void> {
+  const cancel = new AbortController();
+  const signal = AbortSignal.any([cancel.signal, AbortSignal.timeout(60_000)]);
+  const settled = (async () => {
+    while (!signal.aborted) {
+      if (await runtime.reconcilePendingAuthority().catch(() => false)) return;
+      await wait(1_000, undefined, { signal, ref: false });
+    }
+  })().catch(() => {
+    if (!cancel.signal.aborted) console.warn("[lucy-split-test] the cold WAL runtime receipt is pending");
+  });
+  return async () => {
+    cancel.abort();
+    await settled;
+  };
+}
+
 async function runControl(projectRoot: string, ipcDirectory: string): Promise<void> {
   const { buildServer, startControlPlane } = await import("../index.js");
   const legacy = createLegacyAccessStore({ projectRoot });
   if (usesWalRoleDescriptionWrite() && !usesWalAuthority()) {
     throw new Error("split_wal_role_description_write_requires_wal_authority");
   }
+  if (usesWalWriteProfile() && !usesWalAuthority()) {
+    throw new Error("split_wal_write_requires_wal_authority");
+  }
+  if (usesWalWriteProfile() && usesWalRoleDescriptionWrite()) {
+    throw new Error("split_wal_write_profiles_are_mutually_exclusive");
+  }
   const dataPlane = usesWalAuthority() ? await openWalDataPlaneReader(projectRoot) : legacy.dataPlane;
   let walReceiptSource: WalReceiptStatusSource | undefined;
   let splitWalRoleWrite: SplitWalRoleWritePort | undefined;
+  let splitWalWrite: SplitWalWriteRuntime | undefined;
   try {
     if (usesWalAuthority()) walReceiptSource = await openWalReceiptStatusSource(projectRoot);
     if (usesWalRoleDescriptionWrite()) {
       splitWalRoleWrite = await createProductionSplitWalRoleWritePort({ projectRoot, ipcDirectory, reader: dataPlane });
     }
+    if (usesWalWriteProfile()) {
+      splitWalWrite = await createSplitWalWriteRuntime({ projectRoot, ipcDirectory, reader: dataPlane });
+    }
   } catch (error) {
+    splitWalWrite?.close();
     walReceiptSource?.close();
     await dataPlane.close();
     throw error;
@@ -173,12 +221,21 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
       return (error as NodeJS.ErrnoException).code !== "ENOENT";
     }
   };
+  const walRoles = splitWalWrite?.ports.roles;
   const started = await startControlPlane({
     createApp: () => buildServer({
-      splitReadOnlyTest: true, controlAdmissionPaused, splitWalRoleWrite, accessWriteStatusWalLookup: walReceiptSource
+      splitReadOnlyTest: true, controlAdmissionPaused, splitWalRoleWrite,
+      splitWalWrite: splitWalWrite?.ports, accessWriteStatusWalLookup: walReceiptSource,
+      rowPolicyPreviewAuthority: walRoles && (async () => {
+        const read = await walRoles.readSnapshot();
+        return read.status === "ok" ? read.snapshot : null;
+      })
     }),
     controlAdmissionPaused,
     displayPrewarm: false,
+    // WAL 写剖面：WAL 库才是访问权威，不得再以 legacy 中断写恢复的名义改写 access.yaml；
+    // 其他模式（legacy / 只读 / 窄剖面）照旧执行既有恢复链。
+    skipLegacyAccessRecovery: usesWalWriteProfile(),
     preparePolicyAfterRecovery: async () => {
       const before = await readVersion();
       await commitSplitReadOnlyPolicy(usesWalAuthority() ? before.raw : undefined);
@@ -198,7 +255,12 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
       // AccessStore 读面（`dataPlane`，legacy 或 WAL 由 `usesWalAuthority()` 决定）；
       // 绑定失败（冷读未通过/恢复中）→ 解析层 fail closed。`excludeWrites` 保持
       // true——只读实验运行时任何模式均不可写，权威只服务授权读与写阻断判定。
-      const opsAuthorityBinding = await bindControlOpsAuthority({ reader: dataPlane });
+      // 写剖面（T09）注入独立 confirmActive：durable committed+acked 回执无未决
+      // guard，且经独立 UDS 现查仍为当前激活代次，写证明才在场；excludeWrites 不变。
+      const opsAuthorityBinding = await bindControlOpsAuthority({
+        reader: dataPlane,
+        ...(splitWalWrite ? { confirmActive: splitWalWrite.confirmActive } : {})
+      });
       const peer = await createUdsIpcServer({
         socketPath: path.join(ipcDirectory, "control.sock"),
         handlers: createControlToolHandlers({
@@ -218,6 +280,7 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
       closeControlPeer = () => peer.close();
     }
   }).catch(async (error: unknown) => {
+    splitWalWrite?.close();
     splitWalRoleWrite?.close();
     walReceiptSource?.close();
     await Promise.allSettled([closeControlPeer?.(), dataPlane.close()]);
@@ -225,13 +288,15 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
   });
   const stopTraceMaintenance = scheduleTraceMaintenance(projectRoot);
   const stopWalConfirmation = coldRevision
-    ? splitWalRoleWrite ? confirmWritePortWalActivation(splitWalRoleWrite)
-      : confirmColdWalActivation(projectRoot, ipcDirectory, coldRevision)
+    ? splitWalWrite ? confirmSplitWalWriteActivation(splitWalWrite)
+      : splitWalRoleWrite ? confirmWritePortWalActivation(splitWalRoleWrite)
+        : confirmColdWalActivation(projectRoot, ipcDirectory, coldRevision)
     : undefined;
   installExitHandlers(projectRoot, async () => {
     started.app.server.closeAllConnections();
     await Promise.all([closeControlPeer?.(), started.app.close(), stopTraceMaintenance(), stopWalConfirmation?.()]);
     // 先停收请求，再依次释放写者连接与共享读面：在途 PATCH 不会写到已关闭的连接。
+    splitWalWrite?.close();
     splitWalRoleWrite?.close();
     walReceiptSource?.close();
     await dataPlane.close();

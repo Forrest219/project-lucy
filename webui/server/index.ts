@@ -1020,6 +1020,31 @@ const SPLIT_TEST_READS = new Set([
 const SPLIT_GOVERNANCE_READ = /^\/api\/admin\/(roles|agents)(?:\/[A-Za-z0-9_-]+)?$/;
 const SPLIT_WAL_ROLE_DESCRIPTION_WRITE = /^\/api\/admin\/roles\/[A-Za-z0-9_-]+$/;
 const SPLIT_WAL_SUMMARY = /^\/api\/admin\/authorization-summary\/(agent|role)\/[A-Za-z0-9_-]+$/;
+const SPLIT_WAL_ADDITIONAL_READS = [
+  /^\/api\/admin\/roles\/[A-Za-z0-9_-]+\/context-access$/,
+  /^\/api\/admin\/agents\/[A-Za-z0-9_-]+\/effective-permissions$/,
+  /^\/api\/admin\/tokens$/,
+  /^\/api\/admin\/row-policy\/templates$/,
+  /^\/api\/admin\/mcp-tools$/,
+  /^\/api\/connections(?:\/[^/]+\/tables)?$/
+];
+const SPLIT_WAL_MUTATIONS: Record<string, RegExp[]> = {
+  POST: [
+    /^\/api\/admin\/(roles|agents)$/,
+    /^\/api\/admin\/roles\/(?:_preview|[A-Za-z0-9_-]+\/copy)$/,
+    /^\/api\/admin\/agents\/[A-Za-z0-9_-]+\/tokens(?:\/[^/]+\/renew)?$/,
+    /^\/api\/admin\/row-policy\/templates(?:\/(?:batch|validate))?$/
+  ],
+  PATCH: [
+    /^\/api\/admin\/(roles|agents)\/[A-Za-z0-9_-]+$/,
+    /^\/api\/admin\/row-policy\/templates\/[^/]+$/
+  ],
+  DELETE: [
+    /^\/api\/admin\/(roles|agents)\/[A-Za-z0-9_-]+$/,
+    /^\/api\/admin\/agents\/[A-Za-z0-9_-]+\/tokens\/[^/]+$/,
+    /^\/api\/admin\/row-policy\/templates\/[^/]+$/
+  ]
+};
 
 export function buildServer(options: {
   splitReadOnlyTest?: boolean;
@@ -1032,6 +1057,7 @@ export function buildServer(options: {
   accessWriteStatusWalLookup?: WalOperationReceiptLookup | null;
   rowPolicyPreviewAuthority?: RowPolicyAuthorityLookup;
   splitWalRoleWrite?: import("./runtime/split-wal-role-write.js").SplitWalRoleWritePort;
+  splitWalWrite?: import("./runtime/split-wal-write-runtime.js").SplitWalWriteRuntimePorts;
 } = {}) {
   assertStartupPolicy(); // invalid mode, Chart-mode override or insecure customer cookie refuses to start
   const app = Fastify({ logger: true });
@@ -1041,8 +1067,10 @@ export function buildServer(options: {
       const read = request.method === "GET" || request.method === "HEAD";
       if (read && options.accessWriteStatusWalLookup && /^\/api\/admin\/access-write-status\/[^/]+$/.test(route)) return;
       const governanceRead = read && SPLIT_GOVERNANCE_READ.test(route);
-      const walGovernanceRead = read && options.rowPolicyPreviewAuthority !== undefined &&
-        (route === "/api/admin/access-map" || SPLIT_WAL_SUMMARY.test(route));
+      const walGovernanceRead = read && (
+        (options.rowPolicyPreviewAuthority && (route === "/api/admin/access-map" || SPLIT_WAL_SUMMARY.test(route))) ||
+        (options.splitWalWrite && SPLIT_WAL_ADDITIONAL_READS.some((allowed) => allowed.test(route)))
+      );
       if ((governanceRead || walGovernanceRead) && await options.controlAdmissionPaused?.()) {
         const error = new WorkloadCapacityBusyError();
         await reply.header("Retry-After", String(error.retryAfterSeconds)).code(error.statusCode).send({
@@ -1059,6 +1087,7 @@ export function buildServer(options: {
       )) return;
       // REQ-0171 T09 — 单独显式开关放行的唯一写口：既有正式 Role 的 description-only PATCH。
       if (request.method === "PATCH" && options.splitWalRoleWrite && SPLIT_WAL_ROLE_DESCRIPTION_WRITE.test(route)) return;
+      if (options.splitWalWrite && SPLIT_WAL_MUTATIONS[request.method]?.some((allowed) => allowed.test(route))) return;
       await reply.code(503).send({
         ok: false,
         error: { code: "ACCESS_GUARD_SYNC_UNAVAILABLE", message: "配置写入暂不可用，请在服务恢复后重试。" }
@@ -4180,9 +4209,12 @@ export function buildServer(options: {
   registerOidcRoutes(app);
   registerBrandingRoutes(app);
   registerResponseCompression(app);
-  registerAgentRoutes(app);
-  registerRoleRoutes(app, { splitWalRoleWrite: options.splitWalRoleWrite });
-  registerTokenRoutes(app);
+  registerAgentRoutes(app, options.splitWalWrite?.agents);
+  registerRoleRoutes(app, {
+    splitWalRoleWrite: options.splitWalRoleWrite,
+    walRoleRoutes: options.splitWalWrite?.roles
+  });
+  registerTokenRoutes(app, options.splitWalWrite?.tokens ? { wal: options.splitWalWrite.tokens } : undefined);
   registerPolicyRuntimeRoutes(app);
   registerAuditRoutes(app);
   registerAgentAuditRoutes(app);
@@ -4197,7 +4229,7 @@ export function buildServer(options: {
   // REQ-0125 — 行权限配置任务向导编排。
   registerRowPolicySetupWizardRoutes(app, options.rowPolicyPreviewAuthority);
   // Lucy v0.25 / L25-14 R1 — 行策略模板管理 + 按表反查（模板写入口走共享协调器）。
-  registerRowPolicyTemplateRoutes(app);
+  registerRowPolicyTemplateRoutes(app, { walTemplateStore: options.splitWalWrite?.templates });
   // Lucy v0.25 / L25-01 — Agent 与角色授权摘要（只读）。
   const readGovernanceAuthority = options.rowPolicyPreviewAuthority;
   const governanceSnapshotSource = readGovernanceAuthority && (async () => {
@@ -4333,6 +4365,13 @@ async function startColdControlPlane(options: {
   displayPrewarm?: boolean;
   beforeListen?: () => Promise<void>;
   preparePolicyAfterRecovery?: () => Promise<void>;
+  /**
+   * REQ-0171 T09 — WAL write profile only: the WAL store IS the access
+   * authority, so the legacy interrupted-access-write YAML reconciliation must
+   * NOT run against it. Default (unset) preserves every other mode's
+   * existing recovery chain.
+   */
+  skipLegacyAccessRecovery?: boolean;
 }): Promise<ColdControlPlaneStartup> {
   const t0 = performance.now();
   // Spec §14.3.1 — the access-configuration recovery is verified BEFORE the
@@ -4340,19 +4379,21 @@ async function startColdControlPlane(options: {
   // AND the unterminated row-policy intents are both checked; a source that
   // cannot be read, is corrupt or cannot be decided closes the gate
   // conservatively. A corrupt marker is never overwritten automatically.
-  try {
-    const recoveryRoot = await resolveProjectRoot();
-    await reconcileInterruptedAccessWrite(recoveryRoot);
-    const verification = await verifyAccessRecoveryOnStartup(recoveryRoot);
-    await rebuildNarrowingGuardsFromAudit();
-    if (!verification.ok) {
-      console.error(
-        `[access-recovery] access configuration recovery is required (${verification.reason ?? "unknown"}); the affected data plane and the access writes stay closed until an administrator verifies the recovery`
-      );
+  if (!options.skipLegacyAccessRecovery) {
+    try {
+      const recoveryRoot = await resolveProjectRoot();
+      await reconcileInterruptedAccessWrite(recoveryRoot);
+      const verification = await verifyAccessRecoveryOnStartup(recoveryRoot);
+      await rebuildNarrowingGuardsFromAudit();
+      if (!verification.ok) {
+        console.error(
+          `[access-recovery] access configuration recovery is required (${verification.reason ?? "unknown"}); the affected data plane and the access writes stay closed until an administrator verifies the recovery`
+        );
+      }
+    } catch (error) {
+      setInMemoryRecoveryRequiredSync({ reason: "recovery_state_unprovable:awl_startup" });
+      console.error("[access-recovery] the recovery state could not be established:", error);
     }
-  } catch (error) {
-    setInMemoryRecoveryRequiredSync({ reason: "recovery_state_unprovable:awl_startup" });
-    console.error("[access-recovery] the recovery state could not be established:", error);
   }
   // Spec 149 §8 — 运维问数连接的确保在**策略编译之前**：
   // 视图、连接块、内容根资产与项目根镜像都要在 EffectivePolicy 提交前就位，
@@ -4480,6 +4521,8 @@ export async function startControlPlane(options: {
   displayPrewarm?: boolean;
   beforeListen?: () => Promise<void>;
   preparePolicyAfterRecovery?: () => Promise<void>;
+  /** REQ-0171 T09 — optional recovery seam for the WAL write profile (see startColdControlPlane). */
+  skipLegacyAccessRecovery?: boolean;
 }): Promise<{
   app: ControlPlaneApp;
   host: string;
