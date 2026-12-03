@@ -71,7 +71,7 @@ W0 与治理源 **查询分支分离**：旧源不走治理快照、拒绝任何
 
 ## 旧 Role 扩权（D22）
 
-ensure／升级只扩展 `lucy-ops.enabled_tables` 与标准语义／Skill／Wiki；**永不写 access.yaml**。参考模板已列全部 sourceName；已落盘正式 Role（含 demo 故意只留 W0 两表作 SC-17c）须管理员显式扩表或从模板新建。未扩权时新源应 **deny**，不得静默空结果冒充无能。
+ensure／升级只扩展 `lucy-ops.enabled_tables` 与标准语义／Skill／Wiki；**不**改已落盘正式 Role 的 `names`（D22）。参考模板与 Docker demo 种子已列全部 sourceName；存量客户 Role 若仍停在 W0，须管理员显式扩表或从模板新建。W0-only 负例用独立 UAT frozen 夹具。未扩权时新源应 **deny**，不得静默空结果冒充无能。
 
 ## W0 流水口径
 

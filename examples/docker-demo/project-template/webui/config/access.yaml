@@ -24,11 +24,11 @@ roles:
         - lucy_skill_read
         - lucy_skill_search
 
-  # Spec 149 §6.1 — 运维问数角色：只授权运维问数连接（lucy-ops）的两张视图。
-  # SC-17c 夹具：正式 Role **故意**只列 W0 两表；参考模板（role-templates）已列
-  # 全部 sourceName。ensure / 升级永不改本 Role 字节（D22）；新源须运营显式扩权。
+  # Spec 149 §6.1 — 运维问数角色：Docker demo 最佳实践种子＝lucy-ops 全部 12 源
+  # （W0∪W1∪W2，与 role-templates 参考模板同集）。W0-only 负例／SC-17c 指纹
+  # 用独立 UAT frozen 夹具，不钉死本 Role。已落盘定制 Role 仍不由 ensure 覆盖（D22）。
   lucy_ops_reader:
-    description: 运维问数角色（只读调用流水，可查看生成 SQL）
+    description: 运维问数角色（只读调用流水与可问治理面，可查看生成 SQL）
     allow:
       connections:
         - lucy-ops
@@ -38,6 +38,16 @@ roles:
           names:
             - ops_calls
             - ops_call_tables
+            - ops_agents
+            - ops_tokens
+            - ops_agent_activity
+            - ops_question_kpi_agents
+            - ops_grant_paths
+            - ops_access_paths
+            - ops_edge_signals
+            - ops_map_nodes
+            - ops_map_meta
+            - ops_table_adoption
           row_access: all
       tools:
         - lucy_catalog

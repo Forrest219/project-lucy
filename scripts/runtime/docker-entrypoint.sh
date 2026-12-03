@@ -213,6 +213,7 @@ seed_project() {
   fi
   sync_context_from_template
   patch_demo_skill_tools
+  patch_demo_ops_showcase
   # 客户与 demo 都在对外服务前补齐正式 lucy_admin。已存在只追加缺失工具名。
   ensure_system_formal_role lucy_admin
   mkdir -p "${PROJECT_ROOT}/.ktx/secrets" "${PROJECT_ROOT}/.ktx-ui" "${SEED_STATE_DIR}"
@@ -318,6 +319,107 @@ if (inserted === 0) process.exit(0);
 const out = text.slice(0, roleStart) + roleBlock + text.slice(roleBlockEnd);
 fs.writeFileSync(path, out);
 console.log(`[lucy] patched demo_readonly tools (+${inserted}) in ${path}`);
+JS
+}
+
+# Docker demo 运维问数最佳实践：平滑升级保留 access.yaml 时，幂等补回 demo_ops，
+# 并将规范 W0 指纹的 lucy_ops_reader.names 升到 12 源全集（定制 Role 不碰）。
+patch_demo_ops_showcase() {
+  case "${TEMPLATE_ROOT}" in
+    */examples/docker-demo/project-template) ;;
+    *) return 0 ;;
+  esac
+  local access_yaml="${PROJECT_ROOT}/webui/config/access.yaml"
+  [[ -f "${access_yaml}" ]] || return 0
+  node - "${access_yaml}" <<'JS'
+const fs = require("fs");
+const path = process.argv[2];
+const text = fs.readFileSync(path, "utf8");
+const FULL_NAMES = [
+  "ops_calls",
+  "ops_call_tables",
+  "ops_agents",
+  "ops_tokens",
+  "ops_agent_activity",
+  "ops_question_kpi_agents",
+  "ops_grant_paths",
+  "ops_access_paths",
+  "ops_edge_signals",
+  "ops_map_nodes",
+  "ops_map_meta",
+  "ops_table_adoption"
+];
+const W0_NAMES = ["ops_calls", "ops_call_tables"];
+const DEMO_OPS_HASH =
+  "sha256:493dadbc029220d9f5ed3af0b5793e5b25c9d13c4ef24bfd84dba446bf0c88fc";
+const DEMO_OPS_BLOCK = `  - id: demo_ops
+    name: 演示运维问数
+    enabled: true
+    note: "Demo 运维问数账号，请勿用于生产。"
+    tokens:
+      - hash: "${DEMO_OPS_HASH}"
+        label: demo-ops
+        created: 2026-10-29
+    role: lucy_ops_reader
+`;
+
+function extractRoleBlock(src, roleId) {
+  const re = new RegExp(`^(\\s*)${roleId}:\\s*$`, "m");
+  const match = re.exec(src);
+  if (!match) return null;
+  const indent = match[1] ?? "";
+  const start = match.index;
+  const after = src.slice(start + match[0].length);
+  const next = after.search(new RegExp(`^${indent}\\S`, "m"));
+  const end = next === -1 ? src.length : start + match[0].length + next;
+  return { start, end, block: src.slice(start, end), indent };
+}
+
+let out = text;
+const notes = [];
+
+const role = extractRoleBlock(out, "lucy_ops_reader");
+if (role) {
+  const namesMatch = role.block.match(/names:\s*\n((?:\s*-\s+[^\n]+\n)+)/);
+  if (namesMatch) {
+    const names = [...namesMatch[1].matchAll(/-\s+([^\n]+)/g)].map((m) => m[1].trim());
+    const isW0 =
+      names.length === W0_NAMES.length && W0_NAMES.every((n, i) => names[i] === n);
+    if (isW0) {
+      const namesIndent = (namesMatch[1].match(/^(\s*)-/) || [, "            "])[1];
+      const namesYaml = FULL_NAMES.map((n) => `${namesIndent}- ${n}`).join("\n") + "\n";
+      const newBlock = role.block.replace(namesMatch[0], `names:\n${namesYaml}`);
+      out = out.slice(0, role.start) + newBlock + out.slice(role.end);
+      notes.push("lucy_ops_reader names W0→12");
+    }
+  }
+}
+
+if (!/\bid:\s*demo_ops\b/.test(out)) {
+  if (/^users:\s*$/m.test(out)) {
+    // Insert after the users: header's first agent block end, or append under users:
+    const usersMatch = /^users:\s*$/m.exec(out);
+    if (usersMatch) {
+      const insertAt = usersMatch.index + usersMatch[0].length;
+      // Prefer after first user if present; else right after users:
+      const afterUsers = out.slice(insertAt);
+      const firstUser = /^(\s*-\s*id:\s*\S[\s\S]*?)(?=^\s*-\s*id:|\ndefaults:|\nroles:|$)/m.exec(
+        afterUsers
+      );
+      if (firstUser) {
+        const pos = insertAt + firstUser.index + firstUser[1].length;
+        out = out.slice(0, pos) + (out[pos - 1] === "\n" ? "" : "\n") + DEMO_OPS_BLOCK + out.slice(pos);
+      } else {
+        out = out.slice(0, insertAt) + "\n" + DEMO_OPS_BLOCK + out.slice(insertAt);
+      }
+      notes.push("demo_ops restored");
+    }
+  }
+}
+
+if (notes.length === 0) process.exit(0);
+fs.writeFileSync(path, out);
+console.log(`[lucy] patched demo ops showcase (${notes.join(", ")}) in ${path}`);
 JS
 }
 

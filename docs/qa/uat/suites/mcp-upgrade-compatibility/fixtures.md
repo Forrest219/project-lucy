@@ -8,7 +8,7 @@
 |---|---|
 | 连接 | `demo-mysql`、`lucy-ops` |
 | 语义 | superstore 三表＋已声明 join；ops W0∪W1∪W2 覆盖题目引用 |
-| 当前 Role | `demo_readonly`、`lucy_ops_reader`（W0 仅两表）指纹可核 |
+| 当前 Role | `demo_readonly`、`lucy_ops_reader`（demo 种子＝12 源全集；W0-only 负例用 frozen 夹具） |
 | 受控夹具 | 无 `lucy_query`；表 A／B；字段差分；**frozen W0-only**（永久负例）；**双连接只读编排**（禁 `lucy_admin`）；W1／W2 放行；通用车道**不做**行隔离成交（另：03b-gate 测 proven 门） |
 | Ops | 扩展题 snapshot／投影就绪；W0 禁 `gov.*`；W1／W2 MCP 对照含约定 `gov.*` |
 | 生命周期 | 应用前备份指纹；用后还原；失败即停 |
@@ -24,8 +24,8 @@
 
 ## Lucy Ops
 
-- **当前车道**：`demo_ops` 仅 W0 → QB-OPS-01–05；禁止 `gov.*`。
-- **扩展车道**：须 profile 显式放行 W1／W2 与 `snapshot_id`／投影；当前未放行只跑权限负例，不删扩展题。
+- **当前车道**：`demo_ops`／`lucy_ops_reader`＝12 源全集 → QB-OPS-01–05（W0 表）及 W1／W2 扩展题；W0 源禁止 `gov.*`。
+- **W0-only 负例**：frozen 夹具（非正式 `lucy_ops_reader`）问 W1／W2 → deny；不依赖把 demo 种子钉死在两表。
 
 ## 客户实例（`captureInstanceBaseline`／`certifyInstanceUpgrade`）
 

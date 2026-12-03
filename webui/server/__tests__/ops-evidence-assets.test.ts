@@ -171,8 +171,26 @@ describe("Spec 20261104 §4.1 — 官方历史 stock digest 与自愈升级", ()
     ).toBe(true);
     expect(
       stock.isOpsEvidenceStockDigest(
+        "skills/ops-questioning",
+        "5789f67c309da6f8777aef1c88a1ea2498a3ba1b02533d13ab5ae09f784686e9"
+      )
+    ).toBe(true);
+    expect(
+      stock.isOpsEvidenceStockDigest(
+        "skills/ops-questioning",
+        "4421b61ea1317be9312d6409b67e2f8064481f6b6588de604a8a2715394b4bc3"
+      )
+    ).toBe(true);
+    expect(
+      stock.isOpsEvidenceStockDigest(
         "wiki/ops-questioning",
         "a286bcda4a18f0f4af28691b7e4d75f4d9973d7bb22a86d9001235ecc3fff2fe"
+      )
+    ).toBe(true);
+    expect(
+      stock.isOpsEvidenceStockDigest(
+        "wiki/ops-questioning",
+        "d20b81b38c7eb62eefc3d3fbe3383e6adad1f17241557bd7701888ea8d53bb34"
       )
     ).toBe(true);
 

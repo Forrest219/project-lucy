@@ -28,10 +28,17 @@ export const OPS_EVIDENCE_STOCK_DIGESTS: Readonly<Record<string, readonly string
     "ed5f9f8b952950366fe563982e5c1ef98b127992195483a82552880cbac43ec4"
   ],
   "skills/ops-questioning": [
-    "03c43e7b258a9116cc48e73a60fa3d37d0bf41bff998fd9f5a9c4317d5fbd4a4"
+    // W0 初版 Skill（runtime 残留可见）。
+    "03c43e7b258a9116cc48e73a60fa3d37d0bf41bff998fd9f5a9c4317d5fbd4a4",
+    // 2026-11 可问治理面过渡稿（触发词仍含「僵尸授权」）；未入 stock 时 ensure 误判定制不升级。
+    "5789f67c309da6f8777aef1c88a1ea2498a3ba1b02533d13ab5ae09f784686e9",
+    // 2026-11-07 v1.2.0（「闲置授权」）— 演示种子口径修订前的当前模板。
+    "4421b61ea1317be9312d6409b67e2f8064481f6b6588de604a8a2715394b4bc3"
   ],
   "wiki/ops-questioning": [
-    "a286bcda4a18f0f4af28691b7e4d75f4d9973d7bb22a86d9001235ecc3fff2fe"
+    "a286bcda4a18f0f4af28691b7e4d75f4d9973d7bb22a86d9001235ecc3fff2fe",
+    // 演示种子口径修订前的 Wiki（与 2026-11 Docker volume 一致）。
+    "d20b81b38c7eb62eefc3d3fbe3383e6adad1f17241557bd7701888ea8d53bb34"
   ]
 };
 
