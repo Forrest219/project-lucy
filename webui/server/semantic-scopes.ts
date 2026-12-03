@@ -37,6 +37,7 @@ import { readConnections } from "./project";
 import {
   assertNoUnselectedSharedTargets,
   buildSemanticModelIndex,
+  createSemanticPhaseReadContext,
   resolveSemanticDependencyClosure,
   resolveSemanticIdentity,
   semanticIdentityKey,
@@ -552,7 +553,12 @@ export async function resolveSemanticScope(
   projectRoot: string,
   input: ResolveSemanticScopeInput
 ): Promise<ResolvedSemanticScope> {
-  const index = await buildSemanticModelIndex(projectRoot);
+  // REQ-0173 SC-02 — index building and the dependency closure are ONE
+  // operation phase: one content-root resolution, one read/parse per path.
+  // The baseline digests below remain raw per-target byte reads (write
+  // validation evidence, REQ-0156) and are deliberately NOT cached.
+  const readContext = await createSemanticPhaseReadContext(projectRoot);
+  const index = await buildSemanticModelIndex(projectRoot, readContext);
 
   const entries = input.refs.map((ref) => {
     // Throws on a missing / ambiguous identity.
@@ -567,7 +573,7 @@ export async function resolveSemanticScope(
   const selected = sortUniqueSemanticIdentities(entries.map((entry) => entry.identity));
   assertSelectedTableLimit(selected.length);
 
-  const closure = await resolveSemanticDependencyClosure(projectRoot, index, selected);
+  const closure = await resolveSemanticDependencyClosure(projectRoot, index, selected, readContext);
   assertDependencyLimit(closure.dependencyIdentities.length);
   // A shared overlay file would change tables that were not selected.
   assertNoUnselectedSharedTargets(index, selected, closure);
