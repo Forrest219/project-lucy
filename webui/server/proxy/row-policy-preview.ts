@@ -18,8 +18,11 @@
  *   resolution retains ONLY each identity's final rows for the phase — the
  *   full per-subject permission graph (capabilities × tools, snapshot hash,
  *   resolvedJson, per-Agent diagnostic traces) is NOT materialized into the
- *   session, which is what keeps one wide-Role editor preview inside the
- *   control-plane process budget.
+ *   session — and (memory repair) even those final rows are retained LEANLY
+ *   (one phase-shared resolution per exact-ordered unconstrained Role Set +
+ *   membership/sparse compression, see `traverseSessionTables`), which is
+ *   what keeps one wide-Role editor preview inside the control-plane process
+ *   budget.
  * - The display keeps the DNF shape: the union across Roles is OR-of-AND and is
  *   never flattened into a single AND. Two restricted Roles preview as two OR
  *   branches; only an actual `all` branch makes the union `all`.
@@ -31,14 +34,15 @@
  */
 import { computeCandidateDigest } from "../config-digest.js";
 import {
+  buildAgentMeta,
   buildAdminPermissionContext,
   compileRoleForPreview,
   computePolicyVersion,
   createPreviewRoleCompileMemo,
   resolvePreviewAgentFinalRows,
+  unconstrainedRoleSetKey,
   type AdminPermissionContext,
   type EffectiveCapability,
-  type PreviewAgentFinalRowsResolution,
   type RoleCompileMemo,
   type SourceMapEntry
 } from "./acl.js";
@@ -1048,6 +1052,41 @@ function errorMentionsTable(error: string, table: { connection: string; name: st
   return lower.includes(name) || lower.includes(connection);
 }
 
+// ─── lean per-Agent FinalRows retention (REQ-0172 Day-0 memory repair) ──────────
+
+/**
+ * REQ-0172 Day-0 memory repair — the LEAN retained shape of one Agent's
+ * `finalRowsBySource` inside a preview phase.
+ *
+ * `RowGrant` is a two-variant union ({@link RowGrant}: `all` | `scoped`), so a
+ * full `Record<string, RowGrant>` is losslessly split into:
+ * - `allMembership`: one membership BYTE per phase-owned universe index — set
+ *   iff the full record held `{kind:"all"}` under that index's key;
+ * - `scoped`: the sparse non-`all` grants, one Map entry per universe index.
+ *
+ * A `Uint8Array` shorter than the universe is VALID: indexes beyond its length
+ * were assigned (to other resolutions' keys) only AFTER this record was
+ * retained — every key this record ever contained was registered BEFORE its
+ * array was sized — and read back as "absent", exactly like a missing record
+ * property. This is what lets a ~2,800-source cohort phase retain per-source
+ * membership without one ~2,800-key dictionary per retained Agent resolution.
+ */
+type LeanFinalRowsBySource = {
+  readonly allMembership: Uint8Array;
+  readonly scoped: Map<number, RowGrant>;
+};
+
+/**
+ * The phase-retained per-Agent outcome: EXACTLY the two observables of
+ * `PreviewAgentFinalRowsResolution` — the failure reason (fail-closed) and
+ * the FinalRows product — with the product in the lean retained shape. The
+ * SAME `resolvePreviewAgentFinalRows` computation (full per-source binding
+ * and limit enforcement, nothing approximated) still produces it.
+ */
+type LeanAgentResolution =
+  | { ok: true; finalRows: LeanFinalRowsBySource | undefined }
+  | { ok: false; reason: string };
+
 /**
  * Compute the per-table preview for every affected table of a session.
  *
@@ -1092,30 +1131,107 @@ async function traverseSessionTables(
   }
   // The Agent roster is parsed ONCE (config order kept — that is the
   // `finalRowsByAgent` output order), and every affected Agent is resolved AT
-  // MOST ONCE per phase: the resolution memo is keyed by the record's index in
-  // `candidate.users` (so a pathological duplicate id still yields one entry
-  // per record, exactly like the historical per-table re-resolution, while the
-  // result is shared across tables); role compilations are shared through the
-  // session's request-scoped memo, while personal constraints / denial /
-  // disabled results stay an individual per-record resolution outcome. Nothing
-  // crosses requests.
+  // MOST ONCE per phase.
   //
   // REQ-0172 Day-0 — the per-Agent resolution is the LEAN final-rows projection
   // (`resolvePreviewAgentFinalRows`): the very same algebra and failure reasons
   // as the runtime's per-subject merge, but the phase retains ONLY each Agent's
-  // `finalRowsBySource` (with window-interned keys) instead of the whole
-  // EffectivePermissions graph (capabilities × tools, snapshot hash input,
-  // resolvedJson and per-Agent selector-trace copies) that the preview never
-  // reads. This is what keeps one legitimate wide-Role preview — and two
-  // overlapping ones — inside the control-plane process budget.
+  // FinalRows product instead of the whole EffectivePermissions graph
+  // (capabilities × tools, snapshot hash input, resolvedJson and per-Agent
+  // selector-trace copies) that the preview never reads.
+  //
+  // REQ-0172 Day-0 memory repair — that product itself is now retained LEANLY:
+  //
+  // 1) PHASE-SHARED RESOLUTIONS. An Agent eligible under
+  //    `unconstrainedRoleSetKey(buildAgentMeta(user))` — enabled, carrying no
+  //    personal constraints, with a resolved non-empty Role Set — has a
+  //    resolution outcome that is a pure function of (candidate, context and
+  //    the exact-ordered Role Set): the lean resolver reads nothing else from
+  //    the user record (its constraints are never compiled when the key is
+  //    defined; neither the user id, legacy `allow` nor tokens enter the
+  //    algebra), so every peer with the SAME identity-independent key resolves
+  //    to the SAME `ok` / reason / product and ONE retained instance serves
+  //    them all (the sharing the Admin display batch already proves, phase-
+  //    scoped here). Every other Agent — disabled, personally constrained,
+  //    a legacy direct grant or a malformed Role list — keeps
+  //    the historical PER-RECORD memo keyed by its index in `candidate.users`:
+  //    denial, personal limits and legacy handling stay exactly per-Agent,
+  //    with identical resolver inputs, failure reasons and output rows.
+  //
+  // 2) COMPRESSED RETAINED MAP. The resolver still runs the FULL per-source
+  //    validation inside `compileFinalRowsBySource` (actual per-source binding
+  //    plus `enforceFinalRowsLimits` over every capability — the correctness
+  //    path is NOT approximated); only the RETAINED shape changes. Each
+  //    `{kind:"all"}` row collapses into a membership byte per phase-owned
+  //    universe index and scoped rows into a sparse map (see
+  //    LeanFinalRowsBySource), so a ~2,800-source cohort no longer retains one
+  //    ~2,800-key dictionary per Agent resolution. The per-table outcome
+  //    builder queries this phase-owned store through EXACTLY the full
+  //    record's read key — see the record VIEW inside the table loop below.
+  //
+  // Role compilations are still shared through the session's request-scoped
+  // memo; NOTHING crosses requests or phases.
   const usersWithRoles = (candidate.users ?? []).map((user, index) => ({ user, index, roleIds: roleIdsOf(user) }));
-  const agentResolutions = new Map<number, PreviewAgentFinalRowsResolution>();
+  /** One immutable `{kind:"all"}` — the only value the membership byte ever materializes into. */
+  const FINAL_ROWS_ALL_GRANT: RowGrant = Object.freeze({ kind: "all" });
+  /** The record VIEW for an Agent whose retained store lacks this table's key. */
+  const EMPTY_FINAL_ROWS_VIEW: Record<string, RowGrant> = Object.freeze({} as Record<string, RowGrant>);
+  // The phase-owned FinalRows key universe: every retained record registers
+  // EVERY key it holds (window-interned) exactly once before its membership
+  // array is sized. Lookups probe WITHOUT inserting, so probing an unrelated
+  // table's key can never grow the universe behind an existing resolution.
+  const finalRowsUniverse = new Map<string, number>();
+  const universeIndexOf = (rawKey: string): number => {
+    const key = window.internFinalRowsKey(rawKey);
+    let universeIndex = finalRowsUniverse.get(key);
+    if (universeIndex === undefined) {
+      universeIndex = finalRowsUniverse.size;
+      finalRowsUniverse.set(key, universeIndex);
+    }
+    return universeIndex;
+  };
+  /** Retain the resolved FULL record in the lean shape (validation already ran inside the resolver). */
+  const retainLeanFinalRows = (
+    record: Record<string, RowGrant> | undefined
+  ): LeanFinalRowsBySource | undefined => {
+    if (record === undefined) return undefined;
+    const scoped = new Map<number, RowGrant>();
+    const allIndexes: number[] = [];
+    for (const key of Object.keys(record)) {
+      const universeIndex = universeIndexOf(key);
+      const grant = record[key]!;
+      if (grant.kind === "all") allIndexes.push(universeIndex);
+      else scoped.set(universeIndex, grant);
+    }
+    const allMembership = new Uint8Array(finalRowsUniverse.size);
+    for (const universeIndex of allIndexes) allMembership[universeIndex] = 1;
+    return { allMembership, scoped };
+  };
+  /**
+   * The phase-owned lookup: EXACTLY the full record's `record[key]` read —
+   * every key the record held reads back the identical grant (the sparse
+   * scoped map first, then the membership byte materialized as the phase
+   * singleton), and every absent key stays absent.
+   */
+  const lookupLeanFinalRows = (lean: LeanFinalRowsBySource, rawKey: string): RowGrant | undefined => {
+    const universeIndex = finalRowsUniverse.get(rawKey);
+    if (universeIndex === undefined) return undefined;
+    const scoped = lean.scoped.get(universeIndex);
+    if (scoped !== undefined) return scoped;
+    return lean.allMembership[universeIndex] === 1 ? FINAL_ROWS_ALL_GRANT : undefined;
+  };
+  const agentResolutions = new Map<number, LeanAgentResolution>();
+  const sharedResolutions = new Map<string, LeanAgentResolution>();
   const resolveAgentOnce = async (
     index: number,
     agent: AccessConfig["users"][number]
-  ): Promise<PreviewAgentFinalRowsResolution> => {
-    const cached = agentResolutions.get(index);
-    if (cached) return cached;
+  ): Promise<LeanAgentResolution> => {
+    const sharedKey = unconstrainedRoleSetKey(buildAgentMeta(agent));
+    const shared = sharedKey === undefined ? undefined : sharedResolutions.get(sharedKey);
+    if (shared !== undefined) {
+      agentResolutions.set(index, shared);
+      return shared;
+    }
     const resolved = await resolvePreviewAgentFinalRows({
       config: candidate,
       user: agent,
@@ -1124,8 +1240,12 @@ async function traverseSessionTables(
       internSourceKey: window.internFinalRowsKey,
       catalogPhase: window.catalogPhase
     });
-    agentResolutions.set(index, resolved);
-    return resolved;
+    const lean: LeanAgentResolution = resolved.ok
+      ? { ok: true, finalRows: retainLeanFinalRows(resolved.finalRowsBySource) }
+      : resolved;
+    agentResolutions.set(index, lean);
+    if (sharedKey !== undefined) sharedResolutions.set(sharedKey, lean);
+    return lean;
   };
 
   // ── 3) per table: union across Roles + per-Agent intersection ──────────────
@@ -1237,10 +1357,21 @@ async function traverseSessionTables(
 
     // Agents that can reach this table: their Role Set intersects the granting Roles.
     const agentInputs: PreviewAgentInput[] = [];
+    // EXACTLY the read key `computeFinalRowsForTable` applies to each input
+    // (the membership probe and `lookupFinalRows` both read THIS key only).
+    const inputSourceKey = constraintsSourceKey(runtimeTableKey.connectionId, runtimeTableKey.sourceName);
+    // One one-key record VIEW per (table, retained resolution): group peers
+    // share it, and `computeFinalRowsForTable` observes through it exactly the
+    // full record's single-key read — a present key reads back the identical
+    // grant (the original scoped reference, or the phase `{kind:"all"}`
+    // singleton in place of that key's historical `{kind:"all"}` value), an
+    // absent key reads `undefined`, and a legacy resolution's absent record
+    // stays `undefined`. Outputs are and remain value-shaped throughout.
+    const inputViewByResolution = new Map<LeanAgentResolution, Record<string, RowGrant> | undefined>();
     for (const { user: agent, index, roleIds: agentRoleIds } of usersWithRoles) {
       if (!agentRoleIds.some((id) => grantingRoleIds.has(id))) continue;
       throwIfPreviewAborted(options?.aborted);
-      const resolved = await resolveAgentOnce(index, agent);
+      const resolved = agentResolutions.get(index) ?? await resolveAgentOnce(index, agent);
       if (!resolved.ok) {
         tableOutcome.error = {
           code: "ROW_POLICY_PREVIEW_FAILED",
@@ -1250,9 +1381,19 @@ async function traverseSessionTables(
         agentInputs.length = 0;
         break;
       }
+      let inputView = inputViewByResolution.get(resolved);
+      if (inputView === undefined && !inputViewByResolution.has(resolved)) {
+        if (resolved.finalRows === undefined) {
+          inputView = undefined;
+        } else {
+          const own = lookupLeanFinalRows(resolved.finalRows, inputSourceKey);
+          inputView = own === undefined ? EMPTY_FINAL_ROWS_VIEW : { [inputSourceKey]: own };
+        }
+        inputViewByResolution.set(resolved, inputView);
+      }
       agentInputs.push({
         agentId: agent.id,
-        finalRowsBySource: resolved.finalRowsBySource
+        finalRowsBySource: inputView
       });
     }
     if (tableOutcome.error) {

@@ -222,6 +222,32 @@ describe("RoleDetail — preview proof roundtrip (REQ-0172 B-1)", () => {
     await waitFor(() => expect(vi.mocked(toast.success)).toHaveBeenCalled());
   });
 
+  it("edit: a pristine draft on overview/tools issues no proactive proof; the first modification starts it", async () => {
+    const captured = installFetch(makeScopedRole(), "/api/admin/roles/analyst", "PATCH");
+    renderAt("/admin/roles/analyst");
+
+    // Default overview tab: wait until the server detail has hydrated the draft
+    // (the empty placeholder draft would trivially skip the query), give the
+    // query layer a beat, then prove no preview POST left the page.
+    await waitFor(() => expect(screen.getByLabelText("说明")).toHaveValue("Analyst role"));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(captured.previewBodies).toEqual([]);
+
+    // The tools tab shows no preview details either — still no proof while pristine.
+    fireEvent.click(screen.getByRole("tab", { name: /允许的 MCP 工具/ }));
+    await screen.findByTestId("role-tools-field");
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(captured.previewBodies).toEqual([]);
+
+    // Back on overview, the first modification dirties the draft and starts
+    // the legitimate proof.
+    fireEvent.click(screen.getByRole("tab", { name: "概览" }));
+    fireEvent.change(screen.getByLabelText("说明"), { target: { value: "Changed" } });
+    await waitFor(() => expect(captured.previewBodies.length).toBeGreaterThan(0));
+    expect(captured.previewBodies.every((body) => body.operation === "role.patch")).toBe(true);
+    expect(captured.previewBodies.every((body) => body.confirmationOnly === true)).toBe(true);
+  });
+
   it("copy: binds the preview to role.copy with the source role id and echoes the proofed confirmation", async () => {
     const captured = installFetch(makeScopedRole(), "/api/admin/roles/analyst/copy", "POST");
     renderAt("/admin/roles/analyst?mode=copy");

@@ -45,7 +45,7 @@ import {
   compileFinalRowsBySource,
   lookupFinalRows
 } from "./agent-constraints.js";
-import type { RowPolicyCatalogPhase } from "./row-policy-catalog.js";
+import { createRowPolicyCatalogPhase, type RowPolicyCatalogPhase } from "./row-policy-catalog.js";
 import { UNSCOPED_METADATA_DENIAL, UNSCOPED_METADATA_GATE_TOOLS } from "./unscoped-metadata-denial.js";
 import {
   expandRowPolicySelector as expandRowPolicyTemplateSelector,
@@ -1650,7 +1650,15 @@ const EMPTY_AGENT_META_INDEX: AgentMetaIndex = Object.freeze(
   new Map<string, AgentMetaIndexEntry>()
 ) as AgentMetaIndex;
 
-function buildAgentMeta(user: AccessConfig["users"][number]): AgentMetaIndexEntry {
+/**
+ * REQ-0172 Day-0 memory repair — also exported for the row-policy preview's
+ * lean per-Agent FinalRows retention: the preview reuses THIS exact-ordered,
+ * identity-independent meta builder + {@link unconstrainedRoleSetKey} so its
+ * phase-scoped "same Role Set ⇒ same resolution" sharing follows the very
+ * same eligibility rule the committed Admin batch display already proves
+ * (enabled AND unconstrained AND resolved non-empty Role Set).
+ */
+export function buildAgentMeta(user: AccessConfig["users"][number]): AgentMetaIndexEntry {
   const roleSet = resolveRoleIds(user);
   return Object.freeze({
     userId: user.id,
@@ -1681,7 +1689,7 @@ function createAgentMetaIndex(config: AccessConfig): AgentMetaIndex {
   return index;
 }
 
-function unconstrainedRoleSetKey(agent: AgentMetaIndexEntry | undefined): string | undefined {
+export function unconstrainedRoleSetKey(agent: AgentMetaIndexEntry | undefined): string | undefined {
   const roleSet = agent?.roleSet;
   return agent?.enabled && !agent.hasConstraints && roleSet?.ok && roleSet.roleIds.length > 0
     ? JSON.stringify(roleSet.roleIds) : undefined;
@@ -1937,6 +1945,9 @@ type RoleCompileArgumentSet = Readonly<{
    * REQ-0172 Day-0 follow-up — set ONLY by preview / strict save phases so
    * their compile misses read manifests through the phase memo; generation /
    * runtime argument sets leave it unset (legacy global display cache).
+   * The one commit-side exception: the control-plane prepareRolesOnly pass
+   * attaches a throwaway phase to its LOCAL argument set (dropped with the
+   * pass, never published into the committed generation).
    */
   catalogPhase?: RowPolicyCatalogPhase;
 }>;
@@ -4565,7 +4576,14 @@ async function commitEffectivePolicyUnlocked(
     templates: rowPolicyTemplateCatalogOf(config),
     defaults: config.defaults,
     candidateOperationId: staged?.candidateOperationId,
-    enabledTablesDigest
+    enabledTablesDigest,
+    // REQ-0172 Day-0 follow-up — 控制面 prepareRolesOnly（commitSplitReadOnlyPolicy）
+    // 的本趟角色重绑会对每个 scoped 表重新绑定字段清单；挂上一次性 phase memo 后，
+    // 同一份 Schema Manifest 在本趟内按文件只物理读/解析一次（避免 3,200 表 ×
+    // 整份清单重读），且读到的是当前字节而非旧 display cache。该对象只挂在本地
+    // 参数集上、随本趟结束即弃：已提交代次使用下方另行构造的 requestRoleCompileContext
+    // （保持无 phase），数据面请求永不复用它；其余提交路径不挂，行为不变。
+    catalogPhase: prepareRolesOnly ? createRowPolicyCatalogPhase() : undefined
   };
   policyRoleCompileInvocationCount = 0;
   const tracker = createCompileSliceTracker();

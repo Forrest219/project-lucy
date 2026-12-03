@@ -851,6 +851,10 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   const previewOperation: RowPolicyPreviewOperation =
     mode === "create" ? "role.create" : mode === "copy" ? "role.copy" : "role.patch";
   const previewCopySourceRoleId = mode === "copy" ? roleId : undefined;
+  const dirty = mode === "copy"
+    || migratedPrefix
+    || rejectedTools.length > 0
+    || rolePermissionDraftHash(draft) !== rolePermissionDraftHash(baseline);
   /**
    * The page-level entry point consumes nothing but `ok` / `confirmation`
    * (the per-table display belongs to the row-policy panel), so outside the
@@ -862,6 +866,11 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
    * full display, so this entry point drops the compact flag and reuses
    * the panel's default display query key — one server traversal serves
    * both consumers instead of two.
+   *
+   * Outside the row-policy section the confirmation only becomes consumable
+   * once `dirty` makes the save bar reachable, so a pristine draft skips the
+   * proactive proof there — the row-policy section keeps its automatic
+   * display query regardless of dirty.
    */
   const rowPolicyPreview = useRowPolicyPreview({
     roleId: draft.roleId,
@@ -870,6 +879,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
     operation: previewOperation,
     copySourceRoleId: previewCopySourceRoleId,
     confirmationOnly: activeSection !== "rowPolicy",
+    enabled: dirty || activeSection === "rowPolicy",
   });
   const rowPolicyConfirmation: RowPolicyPreviewConfirmation | null =
     rowPolicyPreview.data?.confirmation ?? null;
@@ -883,10 +893,6 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       (selector) => selector.row_access === "scoped" || selector.row_policy !== undefined
     );
   }, [rowPolicyPreviewRole]);
-  const dirty = mode === "copy"
-    || migratedPrefix
-    || rejectedTools.length > 0
-    || rolePermissionDraftHash(draft) !== rolePermissionDraftHash(baseline);
   const isReadOnlyTemplate = mode === "edit" && detail?.source === "template";
   useRolesAgentDraftGuard(!isReadOnlyTemplate && (dirty || Boolean(pendingOperation)), Boolean(pendingOperation));
 
