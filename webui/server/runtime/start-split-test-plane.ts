@@ -13,6 +13,7 @@ import { recordWalRuntimeAck } from "../access-store/wal-runtime-receipts.js";
 import type { AccessColdSnapshot, AccessDataPlaneReader } from "../access-store/types.js";
 import { createPolicyRevisionSync, type ConfirmedPolicyRevision } from "../access-store/policy-revisions.js";
 import { createUdsIpcClient, createUdsIpcServer, IpcError } from "../ipc/uds-provider.js";
+import { WAVE_A_OPS_WRITE_TOOL_NAMES } from "../ops/ops-grants.js";
 import { invokeOpsTool } from "../ops/ops-tools.js";
 import { warmAuditDatabases } from "../admin/audit-warmup.js";
 import { resolveProjectRoot } from "../project.js";
@@ -259,12 +260,8 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
       }
     },
     beforeListen: async () => {
-      // REQ-0171 T08 权威缝：初始快照权威＋活复读闭包均取自**同一个已选中**
-      // AccessStore 读面（`dataPlane`，legacy 或 WAL 由 `usesWalAuthority()` 决定）；
-      // 绑定失败（冷读未通过/恢复中）→ 解析层 fail closed。`excludeWrites` 保持
-      // true——只读实验运行时任何模式均不可写，权威只服务授权读与写阻断判定。
-      // 写剖面（T09）注入独立 confirmActive：durable committed+acked 回执无未决
-      // guard，且经独立 UDS 现查仍为当前激活代次，写证明才在场；excludeWrites 不变。
+      const ops = splitWalWrite?.ops;
+      const writeTools = new Set(WAVE_A_OPS_WRITE_TOOL_NAMES);
       const opsAuthorityBinding = await bindControlOpsAuthority({
         reader: dataPlane,
         ...(splitWalWrite ? { confirmActive: splitWalWrite.confirmActive } : {})
@@ -273,7 +270,8 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
         socketPath: path.join(ipcDirectory, "control.sock"),
         handlers: createControlToolHandlers({
           projectRoot,
-          excludeWrites: true,
+          excludeWrites: !ops,
+          writeTools,
           authority: createChannelAuthorityResolver(opsAuthorityBinding),
           async authenticate(tokenHash) {
             const proof = await dataPlane.loadColdProof();
@@ -282,7 +280,12 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
               proof.snapshot.revokedTokens.map((record) => record.tokenHash))(tokenHash);
             return active.ok ? active.identity.userId : null;
           },
-          dispatch: invokeOpsTool
+          dispatch(invocation) {
+            if (!ops || !writeTools.has(invocation.toolName)) return invokeOpsTool(invocation);
+            const { currentAccessConfig, runGuardedDependencyChange } = ops.hookForInvocation(invocation);
+            const dataPlane = { currentAccessConfig, runGuardedDependencyChange };
+            return invokeOpsTool({ ...invocation, dataPlane });
+          }
         })
       });
       closeControlPeer = () => peer.close();

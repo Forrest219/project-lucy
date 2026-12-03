@@ -27,6 +27,14 @@ type Result =
   | { status: "recovery_required"; operationId: string; receipt?: WalRuntimeReceipt }
   | { status: "committed"; receipt: WalRuntimeReceipt };
 
+function closeClaimWithoutGuard(db: WalConnection["db"], identity: { operationId: string; actor: string; requestDigest: string }): boolean {
+  const { operationId, actor, requestDigest } = identity;
+  return db.transaction(() => db.prepare(`UPDATE idempotency_keys SET status = 'not_committed', updated_at = ?
+    WHERE operation_id = ? AND actor = ? AND request_digest = ? AND status = 'claimed'
+      AND NOT EXISTS (SELECT 1 FROM revocation_guards WHERE operation_id = ? AND state = 'pending')`)
+    .run(new Date().toISOString(), operationId, actor, requestDigest, operationId).changes === 1).immediate();
+}
+
 /** Commit an already authorized and compiled mutation through the sole writer and its independent data plane. */
 export async function commitGuardedWalChange(connection: WalConnection, change: PreparedWalChange,
   guard: NarrowingGuard | undefined, dataPlane: WalDataPlaneActivation): Promise<Result> {
@@ -63,10 +71,7 @@ export async function commitGuardedWalChange(connection: WalConnection, change: 
       confirmed = operations.confirmNotCommitted({ operationId, writerGeneration: guard.writerGeneration }).status === "not_committed";
       if (confirmed) await dataPlane.reconcileGuard(guard).catch(() => undefined);
     } else {
-      confirmed = db.transaction(() => db.prepare(`UPDATE idempotency_keys SET status = 'not_committed', updated_at = ?
-          WHERE operation_id = ? AND actor = ? AND request_digest = ? AND status = 'claimed'
-            AND NOT EXISTS (SELECT 1 FROM revocation_guards WHERE operation_id = ? AND state = 'pending')`)
-        .run(new Date().toISOString(), operationId, actor, requestDigest, operationId).changes === 1).immediate();
+      confirmed = closeClaimWithoutGuard(db, change);
     }
     return confirmed ? { status: "not_committed", operationId, reason } : recovery();
   };
@@ -195,10 +200,12 @@ export async function commitGuardedWalEffect(connection: WalConnection, identity
   if (claim.status !== "claimed") return { status: "claim_refused", claim };
 
   /** Guarded abort: legal ONLY before the effect ran. */
+  let installed = false;
   const confirmNoCommit = async (reason: string): Promise<Result> => {
-    const confirmed =
-      operations.confirmNotCommitted({ operationId, writerGeneration: guard.writerGeneration }).status === "not_committed";
-    if (confirmed) await dataPlane.reconcileGuard(guard).catch(() => undefined);
+    const confirmed = installed
+      ? operations.confirmNotCommitted({ operationId, writerGeneration: guard.writerGeneration }).status === "not_committed"
+      : closeClaimWithoutGuard(db, identity);
+    if (confirmed && installed) await dataPlane.reconcileGuard(guard).catch(() => undefined);
     return confirmed ? { status: "not_committed", operationId, reason } : recovery();
   };
   /** Queryable recovery point after the effect ran: guard kept pending, claim flipped, no fate claimed. */
@@ -210,10 +217,19 @@ export async function commitGuardedWalEffect(connection: WalConnection, identity
 
   let persistedReceipt: WalRuntimeReceipt | undefined;
   try {
-    const installed = persistWalNarrowingGuard(db, { guard, currentPolicyRev: expected.policyRev, actor, requestDigest });
+    installed = persistWalNarrowingGuard(db, { guard, currentPolicyRev: expected.policyRev, actor, requestDigest });
     if (!installed) return await confirmNoCommit("GUARD_UNVERIFIED");
     const ack = await dataPlane.installGuard(guard).catch((): GuardAck => ({ status: "unknown" }));
     if (ack.status !== "active") return await confirmNoCommit("ACCESS_GUARD_SYNC_UNAVAILABLE");
+    const anchored = db.prepare(`SELECT 1 FROM authority_metadata a
+      JOIN policy_revisions r ON r.policy_rev = a.policy_rev
+      JOIN migration_state m ON m.singleton = 1 AND m.status = 'completed'
+      JOIN revocation_guards g ON g.operation_id = ? AND g.writer_generation = ? AND g.state = 'pending' AND g.policy_rev IS NULL
+      WHERE a.singleton = 1 AND a.policy_rev = ? AND a.access_commit_rev = ? AND a.catalog_rev = ?
+        AND a.row_policy_template_rev = ? AND r.access_config_digest = ?`)
+      .get(operationId, guard.writerGeneration, expected.policyRev, expected.accessCommitRev, expected.catalogRev,
+        expected.templateRev, guard.versionRef);
+    if (!anchored) return await confirmNoCommit("DEPENDENCIES_CHANGED");
 
     // The effect window: claim durable, guard durable and active, no SQLite transaction open.
     let prepared: PreparedWalChange | null;

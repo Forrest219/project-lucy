@@ -183,6 +183,23 @@ describe("WAL guarded external effect commit", () => {
     });
   });
 
+  it("rechecks the anchored baseline after guard acknowledgement and runs no stale effect", async () => {
+    await withAuthority(async (writer, reader) => {
+      const peer = activation();
+      peer.installGuard.mockImplementationOnce(async () => {
+        writer.db.prepare("UPDATE authority_metadata SET catalog_rev = 1 WHERE singleton = 1").run();
+        return { status: "active", mode: "installed" };
+      });
+      const prepare = vi.fn(async () => roleChange());
+      expect(await commitGuardedWalEffect(writer, effectIdentity(guard.operationId), guard, prepare, peer)).toEqual({
+        status: "not_committed", operationId: guard.operationId, reason: "DEPENDENCIES_CHANGED"
+      });
+      expect(prepare).not.toHaveBeenCalled();
+      expect(peer.activatePolicy).not.toHaveBeenCalled();
+      expect(readWalGuardState(reader.db, guard)).toMatchObject({ state: "not_committed" });
+    });
+  });
+
   it("replays the exact durable receipt with zero repeated effect", async () => {
     await withAuthority(async (writer) => {
       const peer = activation();
@@ -226,12 +243,12 @@ describe("WAL guarded external effect commit", () => {
   it("claims neither fate and keeps the guard when the post-effect commit refuses", async () => {
     await withAuthority(async (writer) => {
       // Baseline went stale while the effect ran: the exact commit CAS must refuse.
-      const identity: GuardedWalEffectIdentity = {
-        ...effectIdentity(guard.operationId),
-        expected: { policyRev: 1, accessCommitRev: 1, catalogRev: 0, templateRev: 1 }
-      };
+      const identity = effectIdentity(guard.operationId);
       const peer = activation();
-      const prepare = vi.fn(async () => ({ ...roleChange(), expected: identity.expected }));
+      const prepare = vi.fn(async () => {
+        writer.db.prepare("UPDATE authority_metadata SET row_policy_template_rev = 1 WHERE singleton = 1").run();
+        return roleChange();
+      });
       expect(await commitGuardedWalEffect(writer, identity, guard, prepare, peer))
         .toEqual({ status: "recovery_required", operationId: guard.operationId });
       expect(prepare).toHaveBeenCalledTimes(1);

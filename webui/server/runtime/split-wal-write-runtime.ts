@@ -108,6 +108,7 @@ import { createUdsIpcClient } from "../ipc/uds-provider.js";
 import { confirmCurrentWalPolicy, createWalDataPlaneActivation } from "./access-guard-client.js";
 import type { ControlActiveConfirmation } from "./ops-authority-seam.js";
 import { createCurrentWalWriteProof } from "./wal-current-write-proof.js";
+import { createWalOpsDependencyRuntime, type WalOpsDependencyRuntime } from "./wal-ops-dependency-runtime.js";
 
 export const SPLIT_WAL_WRITE_TEST_ENV = "LUCY_SPLIT_WAL_WRITE_TEST";
 
@@ -121,6 +122,7 @@ export type SplitWalWriteRuntimePorts = Readonly<{
 
 export type SplitWalWriteRuntime = Readonly<{
   ports: SplitWalWriteRuntimePorts;
+  ops?: WalOpsDependencyRuntime;
   /**
    * `bindControlOpsAuthority` write-profile confirmation: true only when the
    * checked markers are BOTH the exact durable committed+acked receipt with
@@ -141,6 +143,7 @@ export type SplitWalWriteRuntime = Readonly<{
 }>;
 
 export type SplitWalWriteRuntimeDeps = Readonly<{
+  projectRoot?: string;
   reader: AccessDataPlaneReader;
   /** The sole control-writer connection the runtime owns and closes. */
   writer: WalConnection;
@@ -1029,9 +1032,11 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
   // ── Template rows port (existing reviewed adapter) ───────────────────────
 
   const templates = createWalTemplateRowsPort({ writer, activate: activation });
+  const ops = deps.projectRoot && createWalOpsDependencyRuntime({ projectRoot: deps.projectRoot, writer, reader, activate: activation });
 
   return {
     ports: { roles, agents, tokens, templates },
+    ...(ops ? { ops } : {}),
     confirmActive,
     async reconcilePendingAuthority(): Promise<boolean> {
       if (closed) return false;
@@ -1067,6 +1072,7 @@ export async function createSplitWalWriteRuntime(options: {
     const activate = createWalDataPlaneActivation(createUdsIpcClient({ socketPath, timeoutMs: 3_000 }));
     const confirmClient = createUdsIpcClient({ socketPath, timeoutMs: 3_000 });
     return createSplitWalWritePorts({
+      projectRoot,
       reader,
       writer,
       activate,

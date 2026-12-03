@@ -334,9 +334,13 @@ describe("guarded protected-directory effect publication", () => {
       const staleGuard: NarrowingGuard = { ...guard, operationId: staleOperation };
       const effects = await mkdtemp(join(tmpdir(), "lucy-catalog-effect-"));
       try {
-        const stale = compileEffect(effects);
-        const candidate = effectCandidate(staleOperation,
-          { expected: { policyRev: 1, accessCommitRev: 1, catalogRev: 0, templateRev: 1 } });
+        const compile = compileEffect(effects);
+        const candidate = effectCandidate(staleOperation);
+        const stale = vi.fn(async () => {
+          const proof = await compile();
+          writer.db.prepare("UPDATE authority_metadata SET row_policy_template_rev = 1 WHERE singleton = 1").run();
+          return proof;
+        });
         expect(await commitCatalogDependencyPublicationWithEffect(writer, candidate, staleGuard, stale, peer))
           .toEqual({ status: "recovery_required", operationId: staleOperation });
         expect(stale).toHaveBeenCalledTimes(1);
@@ -347,7 +351,7 @@ describe("guarded protected-directory effect publication", () => {
       } finally {
         await rm(effects, { recursive: true, force: true });
       }
-      expect(authorityRevisions(reader)).toEqual({ policyRev: 1, accessCommitRev: 1, catalogRev: 0, templateRev: 0 });
+      expect(authorityRevisions(reader)).toEqual({ policyRev: 1, accessCommitRev: 1, catalogRev: 0, templateRev: 1 });
       expect(publishedRevision(reader, 2)).toBeUndefined();
       expect(peer.activatePolicy).not.toHaveBeenCalled();
       expect(peer.confirmCutoff).not.toHaveBeenCalled();
