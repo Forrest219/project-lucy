@@ -25,6 +25,8 @@ import {
   SCALE_SEED,
   SCALE_SOT,
   formatMarker,
+  markerMatchesProfile,
+  mergeMarkerFields,
   parseMarker,
   shouldReseed,
 } from "./ensure-scale-baseline-lib.mjs";
@@ -47,9 +49,10 @@ function resolveProfile(args) {
   return process.env.ENSURE_SCALE_PROFILE || "global";
 }
 const PROFILE = resolveProfile(rawArgv);
-if (PROFILE && PROFILE !== "global" && PROFILE !== "target-3m") {
+const KNOWN_PROFILES = new Set(["global", "target-3m", "target-10k"]);
+if (PROFILE && !KNOWN_PROFILES.has(PROFILE)) {
   console.error(
-    `[ensure-scale] 未知 profile：${PROFILE}（支持 global（默认）、target-3m）`,
+    `[ensure-scale] 未知 profile：${PROFILE}（支持 global（默认）、target-3m、target-10k）`,
   );
   process.exit(2);
 }
@@ -150,15 +153,18 @@ function writeMarker() {
     if (DRY_RUN) console.log(`[ensure-scale] DRY_RUN would write ${MARKER_PATH}`);
     return;
   }
-  const body = formatMarker({
-    profile: PROFILE === "target-3m" ? "target-3m" : "global",
+  // Merge with existing marker so target-10k / target-3m coexist (REQ-0186 CR).
+  const existing = readMarker();
+  const seededAt = new Date().toISOString();
+  const merged = mergeMarkerFields(existing, PROFILE, {
     sot: SCALE_SOT,
     seed: String(SCALE_SEED),
-    seeded_at: new Date().toISOString(),
+    seeded_at: seededAt,
     include_mysql: "1",
     include_hive: INCLUDE_HIVE ? "1" : "0",
     container: LUCY,
   });
+  const body = formatMarker(merged);
   const b64 = Buffer.from(body, "utf8").toString("base64");
   execFileSync(
     "docker",
@@ -171,14 +177,15 @@ function writeMarker() {
     ],
     { stdio: ["pipe", "pipe", "pipe"] },
   );
-  console.log(`[ensure-scale] wrote ${MARKER_PATH}`);
+  console.log(`[ensure-scale] wrote ${MARKER_PATH} profile=${merged.profile} profiles=${merged.profiles || merged.profile}`);
 }
 
 function checkBaseline() {
   // Always run the real read-only check so DRY_RUN still prints an accurate
   // reseed decision; only seed / marker writes are skipped under DRY_RUN.
   const checkArgs = [path.join(ROOT, "scripts/uat/check-uat-scale-baseline.mjs")];
-  if (PROFILE === "target-3m") checkArgs.push("--profile", "target-3m");
+  if (PROFILE === "target-10k") checkArgs.push("--profile", "target-10k");
+  else if (PROFILE === "target-3m") checkArgs.push("--profile", "target-3m");
   const r = spawnSync(process.execPath, checkArgs, {
     cwd: ROOT,
     env: {
@@ -222,6 +229,17 @@ function seedTarget3m() {
   return runNode("scripts/uat/seed-target-3m.mjs", {}, extra);
 }
 
+function seedTarget10k() {
+  console.log("[ensure-scale] seeding target-10k（REQ-0186）…");
+  const extra = FORCE ? ["--force"] : [];
+  // XL 优先；seed-target-10k 在缺 XL 时会扩主库。隔离栈可设 UAT_SCALE_XL=0 强制主库路径。
+  return runNode(
+    "scripts/uat/seed-target-10k.mjs",
+    { UAT_SCALE_XL: process.env.UAT_SCALE_XL || "1" },
+    extra,
+  );
+}
+
 function main() {
   console.log(
     `[ensure-scale] lucy=${LUCY} db=${DB} profile=${PROFILE} force=${FORCE ? 1 : 0} check_only=${CHECK_ONLY ? 1 : 0}`,
@@ -237,7 +255,7 @@ function main() {
   const marker = readMarker();
   if (marker) {
     console.log(
-      `[ensure-scale] marker present seed=${marker.seed || "?"} seeded_at=${marker.seeded_at || "?"}`,
+      `[ensure-scale] marker present profile=${marker.profile || "?"} seed=${marker.seed || "?"} seeded_at=${marker.seeded_at || "?"}`,
     );
   } else {
     console.log("[ensure-scale] marker absent");
@@ -249,26 +267,31 @@ function main() {
   }
 
   const checkRc = checkBaseline();
-  const markerProfileOk =
-    PROFILE !== "target-3m" || (marker && marker.profile === "target-3m");
+  const markerProfileOk = markerMatchesProfile(marker, PROFILE);
   const decision = shouldReseed({
     force: FORCE,
     checkOk: checkRc === 0 && markerProfileOk,
-    hasMarker: Boolean(marker),
+    hasMarker: Boolean(marker) && markerProfileOk,
   });
   console.log(`[ensure-scale] decision=${decision.action} (${decision.reason})`);
 
   if (decision.action === "skip") {
-    if (!marker && !SKIP_MARKER && !DRY_RUN) writeMarker();
+    // global：达标但无 marker 时补写；专用 profile：跳过时 marker 已匹配，无需补写。
+    if (PROFILE === "global" && !marker && !SKIP_MARKER && !DRY_RUN) writeMarker();
     console.log(
-      PROFILE === "target-3m"
-        ? "[ensure-scale] already at target-3m baseline"
-        : "[ensure-scale] already at scale baseline",
+      PROFILE === "target-10k"
+        ? "[ensure-scale] already at target-10k baseline"
+        : PROFILE === "target-3m"
+          ? "[ensure-scale] already at target-3m baseline"
+          : "[ensure-scale] already at scale baseline",
     );
     process.exit(0);
   }
 
-  const seedRc = PROFILE === "target-3m" ? seedTarget3m() : seedAll();
+  const seedRc =
+    PROFILE === "target-10k" ? seedTarget10k()
+      : PROFILE === "target-3m" ? seedTarget3m()
+        : seedAll();
   if (seedRc !== 0) {
     console.error(`[ensure-scale] seed failed (exit ${seedRc})`);
     process.exit(seedRc);

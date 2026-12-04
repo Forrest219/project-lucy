@@ -4,6 +4,7 @@ This directory stores repository-level implementation plans that are not scoped 
 
 | Plan | Purpose |
 |---|---|
+| [Target-10k 规模档夹具基建 Plan（MVP）](lucy-20261204-target-10k-scale-baseline-plan.md) | REQ-0186（P0，0.40 波次 2）。**S4｜实现已落地，待验收**。开发授权已获得；Task 1–6／8 已落地；Task 7 隔离栈待跑；UAT NOT RUN。≠ 功能合同收口；≠ 可上线。[Spec](../specs/lucy-20261204-target-10k-scale-baseline-spec.md) · [UAT](../qa/uat/suites/target-10k-scale-baseline/suite.md) · [审阅](../reviews/2026-12-04-req0186-target-10k-codex-review.md)。 |
 | [Help MCP 架构与问询链路技术答疑 Plan](lucy-20261204-help-mcp-technical-faq-plan.md) | REQ-0184，S5｜功能合同已收口。以固定 HEAD 核查并加入现有 Help；[Spec](../specs/lucy-20261204-help-mcp-technical-faq-spec.md) · [UAT](../qa/uat/suites/help-mcp-technical-faq/suite.md) · [验证记录](../reviews/2026-12-04-help-mcp-technical-faq-validation.md)。本条收口不表示可上线。 |
 | [MCP 明细 grain 对齐与过滤值来源引用诚实 Plan](lucy-20261204-mcp-detail-grain-and-filter-ref-honesty-plan.md) | REQ-0183，S4｜v1.0。开发授权已获得；实现已落地，待验收。20 SC 与 Day-0／候选取证。[Spec](../specs/lucy-20261204-mcp-detail-grain-and-filter-ref-honesty-spec.md) · [UAT](../qa/uat/suites/mcp-detail-grain-filter-ref/suite.md) · [修订记录](../reviews/2026-12-04-req0183-document-revision.md) |
 | [完整配置助手 MCP 产品线 Program Plan](lucy-20261203-ops-full-config-assistant-program-plan.md) | REQ-0182，S1｜v0.1-draft。仅评审；未开发授权。[Spec](../specs/lucy-20261203-ops-full-config-assistant-program-spec.md) |

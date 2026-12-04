@@ -8,6 +8,7 @@
 
 | Suite | 总账 ID | 路径 | 必做环境 | 最近跑次 | 结果 |
 |---|---|---|---|---|---|
+| `UAT-SUITE-TARGET-10K-SCALE-BASELINE` | **REQ-0186** | [suites/target-10k-scale-baseline](suites/target-10k-scale-baseline/suite.md) | 隔离 Docker **2C／4Gi**；`ensure`／`check --profile target-10k`；无 WebUI 必做臂。lean／仅 `target-3m` 不得 PASS | — | **NOT RUN**（套件已登记。开发台 **S4｜实现已落地，待验收**；开发授权已获得；单测绿；隔离栈 Task 7 待跑。登记≠执行。≠ 功能合同收口；≠ 0187 PASS；≠ 可上线） |
 | `UAT-SUITE-HELP-MCP-TECHNICAL` | **REQ-0184** | [suites/help-mcp-technical-faq](suites/help-mcp-technical-faq/suite.md) | 独立 Docker lean；前台 Chrome＋API 分列计时；不改 MCP 面 | [2026-12-04 Codex](suites/help-mcp-technical-faq/runs/2026-12-04-codex.md) | **PASS**（HT-01–04 全必做通过；仅 Help 交付，不证明问数或发布通过） |
 | `UAT-SUITE-MCP-DETAIL-FILTER-REF` | **REQ-0183** | [suites/mcp-detail-grain-filter-ref](suites/mcp-detail-grain-filter-ref/suite.md) | 本机／Docker lean；纯 MCP；必备可信／无 grain、重复行、隐藏列及过滤字面夹具；无 WebUI／客户现场要求 | [2026-12-04 Day-0 子集](suites/mcp-detail-grain-filter-ref/runs/2026-12-04-codex-review-fixes-day0.md) | **NOT PASS**（S4｜v1.0 开发授权已获得、实现已落地，待验收；Day-0 子集通过，20 SC 必做臂未跑齐，suite-faces strict／mcp 已登记。登记≠执行。≠ 可上线） |
 | `UAT-SUITE-OPS-CA-WIKI` | **REQ-0175** | [suites/ops-config-assistant-wiki-content](suites/ops-config-assistant-wiki-content/suite.md) | 隔离 Docker lean；真实 Public MCP；对照问数 Agent；WebUI 回归臂 | — | **NOT RUN**（Batch 3 登记；Spec S1 草稿；未终稿／未开发授权。登记≠执行。≠ 可上线） |

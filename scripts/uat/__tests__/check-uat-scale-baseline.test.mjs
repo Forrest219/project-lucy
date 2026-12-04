@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   collectTarget3mResults,
+  collectTarget10kResults,
   evaluateBoundaryShapes,
   evaluatePerfIdentityConfig,
   extractConnections,
@@ -19,6 +20,7 @@ import {
   parseArgs,
   perfOptions,
   TARGET_3M,
+  TARGET_10K,
   countRoleExplicitTables,
   countScopedRlsTables,
 } from "../check-uat-scale-baseline.mjs";
@@ -243,6 +245,8 @@ test("parseArgs：默认／strict／两种 profile 写法／未知参数与未�
   assert.deepEqual(parseArgs(["--profile=customer-stability"]), { strict: false, profile: "customer-stability" });
   assert.deepEqual(parseArgs(["--profile", "target-3m"]), { strict: false, profile: "target-3m" });
   assert.deepEqual(parseArgs(["--profile=target-3m"]), { strict: false, profile: "target-3m" });
+  assert.deepEqual(parseArgs(["--profile", "target-10k"]), { strict: false, profile: "target-10k" });
+  assert.deepEqual(parseArgs(["--profile=target-10k"]), { strict: false, profile: "target-10k" });
   assert.ok(parseArgs(["--profile", "bogus"]).error);
   assert.ok(parseArgs(["--bogus"]).error);
   assert.ok(parseArgs(["--profile"]).error);
@@ -899,4 +903,155 @@ test("collectTarget3mResults：纯函数在缺口时返回 FAIL 行", () => {
     { accessConfig: { roles: {} }, wikiFiles: 10, skillCount: 10 },
   );
   assert.ok(rows.some((r) => r.dim.startsWith("T3M") && r.status === "FAIL"));
+});
+
+// ---- target-10k profile（§1.4／REQ-0186） ------------------------------------
+
+function target10kConfig() {
+  const config = target3mConfig();
+  const wideNames = Array.from({ length: 5000 }, (_, i) => `t_${String(i + 1).padStart(5, "0")}`);
+  config.roles.uat_role_wide_5k = {
+    description: "UAT target-10k wide role",
+    permission_model_version: 2,
+    allow: {
+      connections: ["uat_t3m_scale"],
+      tableSelectors: [
+        {
+          connection: "uat_t3m_scale",
+          schema: "uat_scale_mysql",
+          names: wideNames.slice(0, 100),
+          row_access: "scoped",
+          row_policy: { predicates: [{ field: "c0", op: "eq", value: 1 }] },
+        },
+        {
+          connection: "uat_t3m_scale",
+          schema: "uat_scale_mysql",
+          names: wideNames.slice(100),
+          row_access: "all",
+        },
+      ],
+      tools: ["lucy_catalog", "lucy_query"],
+    },
+  };
+  return config;
+}
+
+function target10kGreenDeps(overrides = {}) {
+  const config = target10kConfig();
+  return greenDeps({
+    env: {},
+    readAccessConfig: () => config,
+    readKtxConnectionIds: () => Array.from({ length: 12 }, (_, i) => `c${i + 1}`),
+    countConfiguredSchemas: () => 40,
+    countEnabledTables: () => 8000,
+    countWikiFiles: () => 500,
+    countSkillsLoader: () => 120,
+    countTraceEvidenceRows: () => 550000,
+    baseAuditCounts: () => ({ total: 1000000, win30: 200000, active: 500 }),
+    containerResourceLimits: () => ({ memoryBytes: 4 * 1024 * 1024 * 1024, nanoCpus: 2 * 1e9 }),
+    countMysqlSchemaTables: (db) => {
+      if (db === "uat_scale_mysql") return 3200;
+      if (db === "uat_scale_mysql_xl") return 12000;
+      return 0;
+    },
+    mysql: (sql) => {
+      if (sql.includes("information_schema.tables")) return "3200";
+      if (sql.includes("information_schema.columns")) return "1000";
+      if (sql.includes("dataforai.superstore_orders")) return "1000";
+      if (sql.includes("dataforai.superstore_returns")) return "60";
+      if (sql.includes("dataforai.superstore_people")) return "4";
+      throw new Error(`unexpected mysql: ${sql}`);
+    },
+    ...overrides,
+  });
+}
+
+test("TARGET_10K 常量与宽 Role 计数", () => {
+  assert.equal(TARGET_10K.minDiscoveryTables, 10000);
+  assert.equal(TARGET_10K.minEnabledTables, 8000);
+  assert.equal(TARGET_10K.minWideTables, 5000);
+  assert.equal(TARGET_10K.wideRoleId, "uat_role_wide_5k");
+  const config = target10kConfig();
+  assert.equal(countRoleExplicitTables(config.roles.uat_role_wide_5k), 5000);
+  assert.equal(countRoleExplicitTables(config.roles.uat_role_wide_3k), 2800);
+});
+
+test("target-10k profile：水位与夹具齐备时 exit 0", async () => {
+  const deps = target10kGreenDeps();
+  const { code, out } = await runMain(["--profile", "target-10k"], deps);
+  assert.equal(code, 0, out);
+  assert.match(rowOf(out, "T10K 发现表合计"), /\| PASS/);
+  assert.match(rowOf(out, "T10K 启用表数"), /\| PASS/);
+  assert.match(rowOf(out, "T10K 宽 Role 授权表"), /\| PASS/);
+  assert.match(rowOf(out, "T10K catalog_bound Role"), /\| PASS/);
+  assert.match(rowOf(out, "T10K 小 Role"), /\| PASS/);
+  assert.match(rowOf(out, "T10K 容器内存上限"), /\| PASS/);
+  assert.match(rowOf(out, "T10K 容器 CPU 上限"), /\| PASS/);
+  assert.match(rowOf(out, "T3M 启用表数"), /\| PASS/);
+});
+
+test("target-10k profile：仅 target-3m 水位时 exit 1（SC-04）", async () => {
+  const config = target3mConfig();
+  const deps = greenDeps({
+    env: {},
+    readAccessConfig: () => config,
+    readKtxConnectionIds: () => Array.from({ length: 12 }, (_, i) => `c${i + 1}`),
+    countConfiguredSchemas: () => 40,
+    countEnabledTables: () => 3200,
+    countWikiFiles: () => 500,
+    countSkillsLoader: () => 120,
+    countTraceEvidenceRows: () => 550000,
+    baseAuditCounts: () => ({ total: 1000000, win30: 200000, active: 500 }),
+    containerResourceLimits: () => ({ memoryBytes: 4 * 1024 * 1024 * 1024, nanoCpus: 2 * 1e9 }),
+    countMysqlSchemaTables: (db) => (db === "uat_scale_mysql" ? 3200 : 0),
+    mysql: (sql) => {
+      if (sql.includes("information_schema.tables")) return "3200";
+      if (sql.includes("information_schema.columns")) return "1000";
+      if (sql.includes("dataforai.superstore_orders")) return "1000";
+      if (sql.includes("dataforai.superstore_returns")) return "60";
+      if (sql.includes("dataforai.superstore_people")) return "4";
+      throw new Error(`unexpected mysql: ${sql}`);
+    },
+  });
+  const { code, out } = await runMain(["--profile=target-10k"], deps);
+  assert.equal(code, 1, out);
+  assert.match(rowOf(out, "T10K 发现表合计"), /\| FAIL/);
+  assert.match(rowOf(out, "T10K 启用表数"), /\| FAIL/);
+  assert.match(rowOf(out, "T10K 宽 Role 授权表"), /\| FAIL/);
+  // §1.3 仍可通过，证明不是整档崩坏而是 10k 抬档未达标
+  assert.match(rowOf(out, "T3M 启用表数"), /\| PASS/);
+  assert.match(rowOf(out, "T3M 宽 Role 授权表"), /\| PASS/);
+});
+
+test("target-10k profile：缺宽 Role／发现／启用时 exit 1", async () => {
+  const deps = target10kGreenDeps({
+    countEnabledTables: () => 100,
+    countMysqlSchemaTables: () => 100,
+    readAccessConfig: () => target3mConfig(),
+  });
+  const { code, out } = await runMain(["--profile", "target-10k"], deps);
+  assert.equal(code, 1, out);
+  assert.match(rowOf(out, "T10K 发现表合计"), /\| FAIL/);
+  assert.match(rowOf(out, "T10K 启用表数"), /\| FAIL/);
+  assert.match(rowOf(out, "T10K 宽 Role 授权表"), /\| FAIL/);
+});
+
+test("collectTarget10kResults：纯函数在缺口时返回 FAIL 行", () => {
+  const rows = collectTarget10kResults(
+    {
+      env: {},
+      readKtxConnectionIds: () => ["x"],
+      countConfiguredSchemas: () => 1,
+      countEnabledTables: () => 10,
+      countWikiFiles: () => 10,
+      countSkillsLoader: () => 10,
+      countTraceEvidenceRows: () => 0,
+      countMysqlSchemaTables: () => 0,
+      containerResourceLimits: () => ({ memoryBytes: 0, nanoCpus: 0 }),
+      readAccessConfig: () => ({ roles: {} }),
+      baseAuditCounts: () => ({ total: 0 }),
+    },
+    { accessConfig: { roles: {} }, wikiFiles: 10, skillCount: 10, mysqlTables: 0 },
+  );
+  assert.ok(rows.some((r) => r.dim.startsWith("T10K") && r.status === "FAIL"));
 });

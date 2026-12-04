@@ -3,7 +3,7 @@
   "version": "0.40.0",
   "private": true,
   "type": "module",
-  "description": "Project Lucy eval runner \u2014 wraps Claude Code CLI to exercise KTX MCP tools against evals/superstore/eval cases.",
+  "description": "Project Lucy eval runner — wraps Claude Code CLI to exercise KTX MCP tools against evals/superstore/eval cases.",
   "engines": {
     "node": ">=22"
   },
@@ -99,7 +99,7 @@
     "uat:button-feedback": "node scripts/uat/button-feedback-download-probe.mjs",
     "uat:cold-start": "node scripts/uat/cold-start-slow-disk.mjs",
     "uat:scale-baseline": "node scripts/uat/check-uat-scale-baseline.mjs",
-    "uat:scale-baseline:test": "node --test scripts/uat/__tests__/check-uat-scale-baseline.test.mjs scripts/uat/__tests__/seed-target-3m.test.mjs",
+    "uat:scale-baseline:test": "node --test scripts/uat/__tests__/check-uat-scale-baseline.test.mjs scripts/uat/__tests__/seed-target-3m.test.mjs scripts/uat/__tests__/seed-target-10k.test.mjs scripts/uat/ensure-scale-baseline.test.mjs",
     "uat:stability-sentinel": "node scripts/uat/stability-sentinel.mjs",
     "uat:stability-sentinel:test": "node --test scripts/uat/__tests__/stability-sentinel.test.mjs",
     "uat:customer-stability:seed": "node scripts/uat/seed-customer-stability.mjs",
@@ -110,6 +110,9 @@
     "uat:scale-baseline:ensure": "node scripts/uat/ensure-scale-baseline.mjs",
     "uat:scale-baseline:ensure:target-3m": "node scripts/uat/ensure-scale-baseline.mjs --profile target-3m",
     "uat:scale-baseline:check:target-3m": "node scripts/uat/check-uat-scale-baseline.mjs --profile target-3m",
+    "uat:scale-baseline:ensure:target-10k": "node scripts/uat/ensure-scale-baseline.mjs --profile target-10k",
+    "uat:scale-baseline:check:target-10k": "node scripts/uat/check-uat-scale-baseline.mjs --profile target-10k",
+    "uat:scale-baseline:seed:target-10k": "node scripts/uat/seed-target-10k.mjs",
     "uat:scale-baseline:seed:target-3m": "node scripts/uat/seed-target-3m.mjs",
     "uat:scale-baseline:seed:access": "node scripts/uat/seed-scale-access.mjs",
     "uat:scale-baseline:seed:wiki-skills": "node scripts/uat/seed-scale-wiki-skills.mjs",

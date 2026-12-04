@@ -100,6 +100,21 @@
 | 资源双档解耦 | **门禁档（必做）**：`CPU ≤ 2 核 / RAM ≤ 4Gi`；**推荐／测量档（容量摸高）**：`4 核 / 8Gi / 50Gi PVC` | 回归与功能合同收口**强制在 `2C/4Gi` 门禁档通过**；`4C/8Gi` 为推荐配置与摸清单 Pod 天花板、`REQ-0139` 触发决策；**不**据此改 Helm 客户默认 |
 | 伴随哨兵门禁 | **`stability-sentinel.mjs --mode=gate` 退出码 0** | 沿用 §1.2 全部红线（0 非预期 502/503、readyz 100% 200、无连续 3 轮 `p99Ms > 250ms` 或单次 `maxMs > 1000ms`） |
 
+### 1.4 0.40 B 档规模闸（`target-10k`，归属 `REQ-0186`）
+
+> 登记于 2026-12-04（委托人授权创 Spec／Plan／UAT）。本档位叠加于 §1／§1.1／§1.2／§1.3 之上，**不降低**任何既有下限；对应 [REQ-0186 Spec](../../specs/lucy-20261204-target-10k-scale-baseline-spec.md)（**S4｜实现已落地，待验收**；终稿已确权；**开发授权已获得** 2026-12-05）。入口：`npm run uat:scale-baseline:ensure:target-10k`／`npm run uat:scale-baseline:check:target-10k`／`npm run uat:scale-baseline:seed:target-10k`。正式门禁须 **2C／4Gi**。不得用 lean／§1／仅 `target-3m` 冒充本档。
+
+| 维度 | `target-10k` 下限 | 计数口径与核验方式 |
+|---|---:|---|
+| 跨源发现／目录可见表 | **≥ 10,000** | 跨源物理表合计；优先 `uat_scale_mysql_xl`（默认 12,000）；缺 XL 则扩主库；**不强制** Hive（Spec OQ-1） |
+| 正式启用表（跨源合计） | **≥ 8,000** | `enabled_tables` 全集 |
+| 宽角色显式关联表 | **≥ 5,000**（≥1 个测试 Role） | `tableSelectors.names` 去重；不计 `prefix`；Role id＝`uat_role_wide_5k` |
+| 连接／Schema／Role／Agent／Token／Wiki／Skill／审计／追踪 | **至少满足 §1.3 `target-3m`** | 不强制再抬（Spec OQ-2） |
+| 资源门禁档 | **CPU ≤ 2／RAM ≤ 4Gi** | 与 §1.3 同；推荐摸高 4C／8Gi 另账 |
+| Marker | `profile=target-10k`（可与 3m 并存；check 只认本字段） | 失败不得写成功 marker |
+
+- **现状**：`--profile target-10k`／ensure／seed／npm **已落地**（单测绿）；隔离栈 ensure→check 与测试台跑次仍待 Task 7。测试台 [`UAT-SUITE-TARGET-10K-SCALE-BASELINE`](suites/target-10k-scale-baseline/suite.md)＝**NOT RUN**。S4 ≠ UAT PASS ≠ 可上线。
+
 ## 2. 表分布口径（合计 ≥2000）
 
 | 夹具库 | 下限 | 结构 |
@@ -124,6 +139,7 @@
 npm run uat:scale-baseline            # 只读 COUNT，逐项 EXPECTED/ACTUAL
 node scripts/uat/check-uat-scale-baseline.mjs --strict   # SKIPPED（如 Hive 未起）也判非零退出
 npm run uat:scale-baseline:check:target-3m   # §1.3／REQ-0138（须已灌 target-3m）
+npm run uat:scale-baseline:check:target-10k  # §1.4／REQ-0186（须已灌 target-10k）
 ```
 
 **推荐入口（幂等，避免每次手工初始化）**：
@@ -132,6 +148,7 @@ npm run uat:scale-baseline:check:target-3m   # §1.3／REQ-0138（须已灌 targ
 npm run demo:upgrade:scale            # 平滑升级镜像后 ensure §1 水位；已达标则跳过
 npm run uat:scale-baseline:ensure     # 仅 ensure §1（栈须已 healthy）；--force 强制重灌
 npm run uat:scale-baseline:ensure:target-3m   # REQ-0138：ensure §1.3（断言＋造数＋marker profile=target-3m）
+npm run uat:scale-baseline:ensure:target-10k  # REQ-0186：ensure §1.4（断言＋造数＋marker profile=target-10k）
 ```
 
 - 默认 **lean demo 模板不变**；规模档是显式 opt-in（`--scale`／`demo:upgrade:scale`），不是默认 seed。

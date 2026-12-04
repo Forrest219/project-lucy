@@ -23,6 +23,8 @@
  *     `stability-sentinel.mjs --mode=gate` 单独执行，本脚本不内嵌。
  *   - `--profile target-3m`：追加 §1.3 未来 3 个月目标生产规模档（REQ-0138）：
  *     连接／Schema／启用表／RLS／宽 Role 夹具／Wiki·Skill·审计·追踪／2C·4Gi。
+ *   - `--profile target-10k`：追加 §1.4 0.40 B 档规模闸（REQ-0186）：
+ *     发现 ≥10k／启用 ≥8k／宽 Role ≥5k，并叠加 §1.3 下限／2C·4Gi。
  *
  * profile 身份口径：access.yaml 中 id 以 UAT_MCP_PERF_AGENT_PREFIX（默认
  * uat_perf_）开头的 Agent。运行时凭据从仓外 0600 JSON 文件注入
@@ -40,7 +42,7 @@ import { pathToFileURL } from "node:url";
 
 // ---- 参数与环境 -------------------------------------------------------------
 
-const PROFILES = new Set(["mcp-perf", "customer-stability", "target-3m"]);
+const PROFILES = new Set(["mcp-perf", "customer-stability", "target-3m", "target-10k"]);
 
 /** §1.2 customer-stability 下限／红线（与 scale-baseline.md 同步，不得降低）。
  *  2026-12-03：UAT 内存门禁上限 2Gi → 4Gi；CPU 仍 ≤2 核。Helm 客户默认未改。 */
@@ -76,10 +78,26 @@ export const TARGET_3M = Object.freeze({
   maxNanoCpus: 2 * 1e9,
 });
 
+/** §1.4 target-10k 下限／夹具 id（与 scale-baseline.md／REQ-0186 Spec 同步，不得降低）。 */
+export const TARGET_10K = Object.freeze({
+  minDiscoveryTables: 10_000,
+  minEnabledTables: 8_000,
+  minWideTables: 5_000,
+  wideRoleId: "uat_role_wide_5k",
+  catalogBoundRoleId: "uat_role_catalog_bound",
+  smallRoleId: "uat_role_small",
+  smallTablesMin: 10,
+  smallTablesMax: 50,
+  mysqlXlDb: "uat_scale_mysql_xl",
+  maxMemoryBytes: 4 * 1024 * 1024 * 1024,
+  maxNanoCpus: 2 * 1e9,
+});
+
 const LUCY = process.env.UAT_LUCY_CONTAINER || "compose-lucy-1";
 const DB = process.env.UAT_DEMO_DB_CONTAINER || "compose-demo-db-1";
 const HS2 = process.env.UAT_SCALE_HS2_CONTAINER || "lucy-uat-hive-hs2";
 const MYSQL_DB = process.env.UAT_MYSQL_DB || "uat_scale_mysql";
+const MYSQL_XL_DB = process.env.UAT_SCALE_MYSQL_XL_DB || TARGET_10K.mysqlXlDb;
 const HIVE_DB = process.env.UAT_HIVE_DB || "uat_scale_hive";
 const MYSQL_ROOT_PW = process.env.UAT_DEMO_DB_ROOT_PASSWORD || "lucy_demo_root";
 
@@ -93,10 +111,10 @@ export function parseArgs(argv) {
     if (a === "--strict") strict = true;
     else if (a === "--profile") profile = argv[++i] ?? "";
     else if (a.startsWith("--profile=")) profile = a.slice("--profile=".length);
-    else return { error: `未知参数：${a}（支持 --strict、--profile mcp-perf|customer-stability|target-3m）` };
+    else return { error: `未知参数：${a}（支持 --strict、--profile mcp-perf|customer-stability|target-3m|target-10k）` };
   }
   if (profile !== null && !PROFILES.has(profile)) {
-    return { error: `未知 profile：${profile || "(空)"}（可选：mcp-perf、customer-stability、target-3m）` };
+    return { error: `未知 profile：${profile || "(空)"}（可选：mcp-perf、customer-stability、target-3m、target-10k）` };
   }
   return { strict, profile };
 }
@@ -305,6 +323,22 @@ function createRealDeps(env = process.env) {
         "exec", DB,
         "mysql", `-uroot`, `-p${MYSQL_ROOT_PW}`, "-N", "-B", "-e", sql,
       ]);
+    },
+    /** §1.4：按 schema 计物理表；库不存在返回 0。 */
+    countMysqlSchemaTables(dbName) {
+      const id = String(dbName || "").trim();
+      if (!/^[A-Za-z0-9_]+$/.test(id)) return 0;
+      try {
+        return Number(
+          dockerOut([
+            "exec", DB,
+            "mysql", `-uroot`, `-p${MYSQL_ROOT_PW}`, "-N", "-B", "-e",
+            `SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='${id}'`,
+          ]),
+        ) || 0;
+      } catch {
+        return 0;
+      }
     },
     hiveShowTablesRaw(dbName) {
       return dockerOut([
@@ -1197,6 +1231,109 @@ export function collectTarget3mResults(deps, ctx = {}, floors = TARGET_3M) {
   return results;
 }
 
+/**
+ * §1.4 target-10k（REQ-0186）：发现／启用／宽 Role 抬档，并叠加 §1.3。
+ * 仅达 target-3m 水位时本函数必出 FAIL（SC-04）。
+ */
+export function collectTarget10kResults(deps, ctx = {}, floors = TARGET_10K, t3mFloors = TARGET_3M) {
+  const results = [];
+  const record = (dim, floor, actual, status, note) => {
+    results.push({ dim, floor, actual, status, note: note || "" });
+  };
+
+  // 先断言 §1.3 叠加面（不降低既有下限）。
+  results.push(...collectTarget3mResults(deps, ctx, t3mFloors));
+
+  const primaryDb = deps.env?.UAT_MYSQL_DB || MYSQL_DB;
+  const xlDb = deps.env?.UAT_SCALE_MYSQL_XL_DB || floors.mysqlXlDb || MYSQL_XL_DB;
+  const primaryN = Number(
+    deps.countMysqlSchemaTables?.(primaryDb)
+      ?? (Number.isFinite(ctx.mysqlTables) ? ctx.mysqlTables : 0),
+  ) || 0;
+  const xlN = Number(deps.countMysqlSchemaTables?.(xlDb) ?? 0) || 0;
+  const hiveN = Number.isFinite(ctx.hiveTables) ? Number(ctx.hiveTables) : 0;
+  const discoveryN = primaryN + xlN + hiveN;
+  const discoveryNote = Number.isFinite(ctx.hiveTables)
+    ? `MySQL ${primaryN} + XL ${xlN} + Hive ${hiveN}`
+    : `MySQL ${primaryN} + XL ${xlN}（Hive 未计入；OQ-1 不强制）`;
+  record(
+    "T10K 发现表合计",
+    `>=${floors.minDiscoveryTables}`,
+    discoveryN,
+    discoveryN >= floors.minDiscoveryTables ? "PASS" : "FAIL",
+    discoveryNote,
+  );
+
+  const enabledN = Number(deps.countEnabledTables?.() ?? 0);
+  record(
+    "T10K 启用表数",
+    `>=${floors.minEnabledTables}`,
+    enabledN,
+    enabledN >= floors.minEnabledTables ? "PASS" : "FAIL",
+    "ktx.yaml enabled_tables 去重",
+  );
+
+  const config = ctx.accessConfig || deps.readAccessConfig?.() || { roles: {} };
+  const roles = config.roles || {};
+  const wide = roles[floors.wideRoleId];
+  const wideN = wide ? countRoleExplicitTables(wide) : 0;
+  record(
+    "T10K 宽 Role 授权表",
+    `>=${floors.minWideTables}（${floors.wideRoleId}）`,
+    wide ? wideN : "缺失",
+    wide && wideN >= floors.minWideTables ? "PASS" : "FAIL",
+    "tableSelectors.names 去重；不计 prefix",
+  );
+
+  const cb = roles[floors.catalogBoundRoleId];
+  const cbOk = Boolean(cb?.allow?.source_scope === "catalog_bound");
+  record(
+    "T10K catalog_bound Role",
+    floors.catalogBoundRoleId,
+    cbOk ? "ok" : "缺失或未绑定",
+    cbOk ? "PASS" : "FAIL",
+  );
+
+  const small = roles[floors.smallRoleId];
+  const smallN = small ? countRoleExplicitTables(small) : 0;
+  const smallOk = smallN >= floors.smallTablesMin && smallN <= floors.smallTablesMax;
+  record(
+    "T10K 小 Role",
+    `${floors.smallTablesMin}–${floors.smallTablesMax}（${floors.smallRoleId}）`,
+    small ? smallN : "缺失",
+    small && smallOk ? "PASS" : "FAIL",
+  );
+
+  const limits = deps.containerResourceLimits?.() ?? { memoryBytes: 0, nanoCpus: 0 };
+  const mem = Number(limits.memoryBytes) || 0;
+  const cpu = Number(limits.nanoCpus) || 0;
+  const memOk = mem > 0 && mem <= floors.maxMemoryBytes;
+  const cpuOk = cpu > 0 && cpu <= floors.maxNanoCpus;
+  const relax =
+    String(deps.env?.UAT_T3M_RELAX_RESOURCE || process.env.UAT_T3M_RELAX_RESOURCE || "") === "1";
+  const memGi = floors.maxMemoryBytes / (1024 * 1024 * 1024);
+  record(
+    "T10K 容器内存上限",
+    `<=${floors.maxMemoryBytes}（${memGi}Gi）且已限制`,
+    mem,
+    memOk ? "PASS" : relax ? "WARN" : "FAIL",
+    mem === 0
+      ? (relax ? "HostConfig.Memory=0（RELAX；正式 UAT 须 4Gi 门禁档）" : "HostConfig.Memory=0（未限制）")
+      : "Docker HostConfig.Memory",
+  );
+  record(
+    "T10K 容器 CPU 上限",
+    `<=${floors.maxNanoCpus}（2 核）且已限制`,
+    cpu,
+    cpuOk ? "PASS" : relax ? "WARN" : "FAIL",
+    cpu === 0
+      ? (relax ? "HostConfig.NanoCpus=0（RELAX；正式 UAT 须 2C 门禁档）" : "HostConfig.NanoCpus=0（未限制）")
+      : "Docker HostConfig.NanoCpus",
+  );
+
+  return results;
+}
+
 /** §1.1 表合计行：§2 既有 per-库下限已在默认档 FAIL 兜底，本行只做合计观察（WARN 不卡退出码）。 */
 export function evaluateTableTotal(ctx, o) {
   const mysql = ctx.mysqlTables;
@@ -1550,6 +1687,8 @@ export async function main(argv, deps, io = { log: console.log, error: console.e
     results.push(...collectCustomerStabilityResults(deps, ctx));
   } else if (args.profile === "target-3m") {
     results.push(...collectTarget3mResults(deps, ctx));
+  } else if (args.profile === "target-10k") {
+    results.push(...collectTarget10kResults(deps, ctx));
   }
   return summarize(results, { strict: args.strict }, io);
 }
