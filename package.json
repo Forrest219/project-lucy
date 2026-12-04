@@ -3,7 +3,7 @@
   "version": "0.40.0",
   "private": true,
   "type": "module",
-  "description": "Project Lucy eval runner — wraps Claude Code CLI to exercise KTX MCP tools against evals/superstore/eval cases.",
+  "description": "Project Lucy eval runner \u2014 wraps Claude Code CLI to exercise KTX MCP tools against evals/superstore/eval cases.",
   "engines": {
     "node": ">=22"
   },
@@ -113,6 +113,8 @@
     "uat:scale-baseline:ensure:target-10k": "node scripts/uat/ensure-scale-baseline.mjs --profile target-10k",
     "uat:scale-baseline:check:target-10k": "node scripts/uat/check-uat-scale-baseline.mjs --profile target-10k",
     "uat:scale-baseline:seed:target-10k": "node scripts/uat/seed-target-10k.mjs",
+    "uat:b-tier-journey-ux:preflight": "node scripts/uat/b-tier-journey-ux-preflight.mjs",
+    "uat:b-tier-journey-ux:preflight:test": "node --test scripts/uat/__tests__/b-tier-journey-ux-preflight.test.mjs",
     "uat:scale-baseline:seed:target-3m": "node scripts/uat/seed-target-3m.mjs",
     "uat:scale-baseline:seed:access": "node scripts/uat/seed-scale-access.mjs",
     "uat:scale-baseline:seed:wiki-skills": "node scripts/uat/seed-scale-wiki-skills.mjs",
