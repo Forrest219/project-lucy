@@ -186,7 +186,7 @@
         </tbody>
       </table>
       <div class="callout warning">
-        以 <code class="notranslate" translate="no">sl_</code> 为前缀的是上游 <span translate="no" class="notranslate">KTX</span> 内部工具名，<strong>对 <span translate="no" class="notranslate">Agent</span> 一律拒绝</strong>，无条件生效、不受角色配置影响。语义查询与语义源读取请走 <code class="notranslate" translate="no">lucy_query</code> 与 <code class="notranslate" translate="no">lucy_read_source</code> 这两个稳定包装名。
+        <code class="notranslate" translate="no">sl_query</code> 与 <code class="notranslate" translate="no">sl_read_source</code> 是上游 <span translate="no" class="notranslate">KTX</span> 内部调用名，外部直接调用会被绝对拒绝。请使用 <code class="notranslate" translate="no">lucy_query</code> 与 <code class="notranslate" translate="no">lucy_read_source</code>。这不适用于全部同前缀工具，例如 <code class="notranslate" translate="no">sl_validate</code> 仍按独立授权决定是否可用。完整职责与执行链见 <a href="/help?section=mcp-technical-faq"><span class="notranslate" translate="no">MCP</span> 技术答疑</a>。
       </div>
       <p>上下文类工具（<code class="notranslate" translate="no">wiki_search</code>、<code class="notranslate" translate="no">wiki_read</code>、<code class="notranslate" translate="no">lucy_skill_search</code>、<code class="notranslate" translate="no">lucy_skill_read</code>）只有角色显式列出才可见；元数据类工具（<code class="notranslate" translate="no">dictionary_search</code>、<code class="notranslate" translate="no">discover_data</code>）需要完整的敏感表授权才会放行。</p>
     </section>

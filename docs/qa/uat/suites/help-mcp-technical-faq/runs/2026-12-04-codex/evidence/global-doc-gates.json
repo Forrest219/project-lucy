@@ -1,0 +1,12 @@
+[
+  {
+    "command": "npm run lint:spec-docs",
+    "exitCode": 1,
+    "output": "\n> project-lucy-eval@0.40.0 lint:spec-docs\n> node scripts/lint-spec-docs.mjs\n\nSpec/Plan doc lint FAILED — 以下为新增形态违规（基线外）：\n  docs/specs/lucy-20261203-customer-authoring-skills-spec.md [index] Spec 未被 docs/README.md 索引登记\n  docs/plans/lucy-20261203-customer-authoring-skills-plan.md [index] Plan 未被 docs/plans/README.md 索引登记\n  docs/plans/lucy-20261203-s2-s3-s4-dependency-progress.md [filename] Plan 文件名必须是 lucy-YYYYMMDD-<slug>-plan.md，且与对应 Spec 的 lucy-YYYYMMDD-<slug> 相同\n  docs/plans/lucy-20261203-s2-s3-s4-dependency-progress.md [plan-parts] Plan 缺少「目标」类小节\n  docs/plans/lucy-20261203-s2-s3-s4-dependency-progress.md [plan-parts] Plan 缺少「开工前置」类小节\n  docs/plans/lucy-20261203-s2-s3-s4-dependency-progress.md [plan-parts] Plan 缺少「验收」类小节\n  docs/plans/lucy-20261203-s2-s3-s4-dependency-progress.md [plan-parts] Plan 缺少「完成定义」类小节\n  docs/plans/lucy-20261203-s2-s3-s4-dependency-progress.md [plan-parts] Plan 缺少「风险」类小节\n  docs/plans/lucy-20261203-s2-s3-s4-dependency-progress.md [metadata] Plan 头部元数据缺少「状态」「授权边界」或「验收」\n  docs/plans/lucy-20261203-s2-s3-s4-dependency-taskboard.md [filename] Plan 文件名必须是 lucy-YYYYMMDD-<slug>-plan.md，且与对应 Spec 的 lucy-YYYYMMDD-<slug> 相同\n\n修法：见 docs/governance/DEVELOPMENT.md「新增 Spec / Plan 的落盘清单」。\n若确认某项为存量豁免而非遗漏，请把它写进 docs/governance/spec-plan-doc-baseline.json 并说明理由 —— 基线只减不增。\n"
+  },
+  {
+    "command": "npm run lint:e2e-ledger",
+    "exitCode": 1,
+    "output": "\n> project-lucy-eval@0.40.0 lint:e2e-ledger\n> node scripts/uat/check-e2e-ledger.mjs\n\n[e2e-ledger][FAIL] REQ-0175 缺少与 UAT-SUITE-OPS-CA-WIKI 对应的勾连表主行\n[e2e-ledger][FAIL] REQ-0176 缺少与 UAT-SUITE-OPS-CA-SEMANTIC-PUBLISH 对应的勾连表主行\n[e2e-ledger][FAIL] REQ-0177 缺少与 UAT-SUITE-OPS-CA-ACCESS 对应的勾连表主行\n[e2e-ledger][FAIL] REQ-0178 缺少与 UAT-SUITE-OPS-CA-CREDENTIALS 对应的勾连表主行\n[e2e-ledger][FAIL] REQ-0179 缺少与 UAT-SUITE-MCP-INIT-IDENTITY 对应的勾连表主行\n[e2e-ledger] 勾连行 119；违规 5\n"
+  }
+]

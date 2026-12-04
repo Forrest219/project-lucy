@@ -1,0 +1,8 @@
+{
+  "head": "bfb2582c7af7ab3e0a75272bf3cab9e648207f47",
+  "imageId": "sha256:5342699f3793ae7a4b5e87ea8a2afab9eb5f10c4f33c0af3bc6c450083979eed",
+  "container": "lucy-help-req0184",
+  "publicHelp": "http://127.0.0.1:55179/help?section=mcp-technical-faq",
+  "isolated": true,
+  "baseDependenciesAndHelpFrontendMatchHead": true
+}

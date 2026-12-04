@@ -1,0 +1,78 @@
+[
+  {
+    "path": "/api/help/handbook",
+    "status": 200,
+    "ms": 23.448,
+    "sha256": "6cce47b865882e893490eb974ff5e45f7ea2a6361c28249789ae41959d9792e3",
+    "etag": "sha256:67e37b1aabda6069c63b4375151092998aa31097888f6c072765ab7bd0c7f5f9",
+    "markdownHashMatches": true
+  },
+  {
+    "path": "/api/help/search?q=%E6%84%8F%E5%9B%BE%E8%AF%86%E5%88%AB",
+    "status": 200,
+    "ms": 16.305,
+    "sha256": "32dcafad9605536cc20cb293379aa51222ce2dca50a151a9b9893c85c8d51bab",
+    "sectionIds": [
+      "mcp-technical-intent",
+      "available-tools-pitfalls",
+      "faq-agent-integration",
+      "product-architecture-diagrams"
+    ]
+  },
+  {
+    "path": "/api/help/search?q=SQL+%E7%94%9F%E6%88%90",
+    "status": 200,
+    "ms": 7.72,
+    "sha256": "190b173dd8584e111c698e21783099fd5a7429f926ecdf7d3570c59dd406621d",
+    "sectionIds": [
+      "mcp-technical-sql",
+      "faq-agent-integration",
+      "product-architecture-diagrams"
+    ]
+  },
+  {
+    "path": "/api/help/search?q=%E8%A1%8C%E6%9D%83%E9%99%90",
+    "status": 200,
+    "ms": 8.238,
+    "sha256": "6929b88860cf49cf303e6e88da407725e68ec6cc8b8549830e72dbc9fbb108cc",
+    "sectionIds": [
+      "admin-row-policy-view",
+      "role-agent-token-scenarios",
+      "mcp-technical-roles",
+      "mcp-technical-permissions",
+      "mcp-technical-failures",
+      "admin-authorization-summary",
+      "webui-entry-map",
+      "permission-management-faq-10"
+    ]
+  },
+  {
+    "path": "/api/help/search?q=%E7%BB%93%E6%9E%9C%E5%9B%9E%E4%BC%A0",
+    "status": 200,
+    "ms": 6.66,
+    "sha256": "1277dc82b53bc252ff9779df3e55b3aadf3672906a6a76441b6c966419beaa1e",
+    "sectionIds": [
+      "mcp-technical-results",
+      "faq-agent-integration",
+      "mcp-technical-journey"
+    ]
+  },
+  {
+    "path": "/api/help/diagrams/lucy-architecture-diagram",
+    "status": 200,
+    "ms": 2.095,
+    "sha256": "437d478f5f9bc3c198adeb6b366b50a29617f26e935a0a68ab347df8304a7d3c"
+  },
+  {
+    "path": "/api/help/diagrams/lucy-docs-flows",
+    "status": 200,
+    "ms": 2.251,
+    "sha256": "7a45d9df83b3ca3b2a6b8dfc89753f3f4975ebe1db519108c3491f21bb83f875"
+  },
+  {
+    "path": "/api/help/guide/mcp-reference.html",
+    "status": 200,
+    "ms": 2.749,
+    "sha256": "dc2a09774876974e2c3b8eb25c894349dc84f9a6f10d58ea52b98db581afcd7e"
+  }
+]

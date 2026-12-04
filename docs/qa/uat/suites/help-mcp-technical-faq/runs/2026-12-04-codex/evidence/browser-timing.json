@@ -1,0 +1,9 @@
+{
+  "navigationFirstObservedMs": 2022,
+  "navigationVerifiedUpperBoundMs": 12240,
+  "searchObservedMs": 3591,
+  "clickToSectionObservedMs": 2924,
+  "viewport": "1440x900",
+  "foreground": true,
+  "method": "native UI action to screenshot observation; includes automation and capture overhead; no p95 or performance acceptance"
+}

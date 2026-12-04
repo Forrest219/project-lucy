@@ -1,0 +1,94 @@
+{
+  "head": "bfb2582c7af7ab3e0a75272bf3cab9e648207f47",
+  "checks": [
+    {
+      "path": "examples/docker-demo/project-template/semantic-layer/demo-mysql/superstore_orders.yaml",
+      "existsAtHead": true
+    },
+    {
+      "path": "webui/config/data-qa-instructions.md",
+      "existsAtHead": true
+    },
+    {
+      "path": "webui/server/help.ts",
+      "existsAtHead": true
+    },
+    {
+      "path": "webui/server/hive/compile-bridge.ts",
+      "existsAtHead": true
+    },
+    {
+      "path": "webui/server/ops/control-plane.ts",
+      "existsAtHead": true
+    },
+    {
+      "path": "webui/server/proxy/acl.ts",
+      "existsAtHead": true
+    },
+    {
+      "path": "webui/server/proxy/caliber-binding.ts",
+      "existsAtHead": true
+    },
+    {
+      "path": "webui/server/proxy/context-acl.ts",
+      "existsAtHead": true
+    },
+    {
+      "path": "webui/server/proxy/identity.ts",
+      "existsAtHead": true
+    },
+    {
+      "path": "webui/server/proxy/mcp-proxy.ts",
+      "existsAtHead": true
+    },
+    {
+      "path": "webui/src/components/MarkdownPreview.tsx",
+      "existsAtHead": true
+    },
+    {
+      "path": "webui/src/pages/HelpCenter.tsx",
+      "existsAtHead": true
+    },
+    {
+      "path": "webui/server/proxy/mcp-proxy.ts",
+      "symbolsAtHead": {
+        "buildRoleAwareInstructionsUntimed": true,
+        "lucyQueryTool": true,
+        "filterAndAddAllowedTools": true,
+        "lucyQueryUpstreamArgs": true,
+        "rewriteToolCall": true,
+        "generatedSqlAuditFields": true,
+        "writeLucySemanticResponse": true
+      }
+    },
+    {
+      "path": "webui/server/proxy/acl.ts",
+      "symbolsAtHead": {
+        "authorizeAndRewrite": true,
+        "raw_query_forbidden": true,
+        "ABSOLUTE_DENY_TOOLS": true
+      }
+    },
+    {
+      "path": "webui/server/proxy/row-policy.ts",
+      "symbolsAtHead": {
+        "applyLucyQueryForcedFilters": true,
+        "record.filters = [...forcedExprs, ...existing]": true
+      }
+    },
+    {
+      "path": "webui/server/proxy/caliber-binding.ts",
+      "symbolsAtHead": {
+        "bindingMatchesText": true,
+        "normalizedIntent.includes(trigger)": true
+      }
+    },
+    {
+      "path": "webui/server/proxy/context-acl.ts",
+      "symbolsAtHead": {
+        "authorizeContext": true,
+        "snapshot.roleChannels[roleId]?.includes(tool)": true
+      }
+    }
+  ]
+}

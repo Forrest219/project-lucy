@@ -113,6 +113,7 @@
 | --- | --- | --- |
 | `MCP` 返回 401 是什么原因？ | 通常是未带 `Bearer` `token`、`token` hash 不匹配、`token` 已撤销、`expires_at` 已到期、环境变量未展开或进程读取了另一份 `access` 配置。 | [6.5 MCP 返回 401](#mcp-401) |
 | Lucy 整体架构是什么样的？ | 先看两张产品架构图：一张是控制面/运行时总览，一张是摄取流与服务流。WebUI 内打开 `/help?section=product-architecture-diagrams`，或点开下方全屏图。 | [1.6 产品架构图（摄取与服务）](#product-architecture-diagrams) |
+| 一次问询如何经过意图识别、权限检查、SQL 生成和结果回传？ | Agent 选择工具并构造语义参数；Lucy 检查授权与约束；KTX 编译 SQL 并由对应执行路径取数，结果返回 Agent 组织答案。 | [1.7 MCP 技术答疑](#mcp-technical-faq) |
 | 本地开发应该访问哪个端口？ | 页面端口以启动日志为准；常见开发入口是 `Vite 5173`，`API 5174`，`Lucy MCP Proxy 7879`。`Docker` / demo 宿主端口可能是 `55176` 等映射端口。 | [2.2 本地启动](#local-startup)、[4.1 接入地址](#mcp-endpoint) |
 | 为什么 Visible Scope 没有我刚启用的表？ | 检查 `enabled_tables`、`role` 的 `tableSelectors`、以及是否**新开** MCP session；扩权后旧 session 不会自动刷新 Scope。 | [Agent 可见性与 ACL 同步](#database-connection-acl-sync)、[6.2 JSON-RPC `Access denied` / `decision_reason` 怎么查？](#json-rpc-access-denied-decision-reason) |
 | `order_by` 为什么没按我想的降序？ | 结构化参数请用 `direction: desc|asc`；仅写 `dir` 可能被忽略，导致默认升序。 | [6.12 `order_by` 排序无效或排反](#lucy-query-order-by) |
@@ -261,6 +262,236 @@ KTX CLI / MCP daemon
 2. **服务**：Agent 只经 Lucy MCP Proxy 拿上下文并跑只读查询；不直连业务库。
 
 部署端口与进程拓扑见上文 [1.2 架构拓扑](#architecture-topology)。侧栏入口地图见 [1.5 WebUI 入口速查](#webui-entry-map)。
+
+需要理解协议、意图识别、SQL 生成与实际实现的关系，继续阅读下方 [MCP 技术答疑](#mcp-technical-faq)。
+
+### 1.7 MCP 技术答疑（连接、工具与问询链路）
+
+本节面向希望理解实现的问数用户、治理人员与接入开发者。阅读顺序：先看职责与连接，再跟随一次问询，最后按错误阶段和源码索引核对。
+
+**技术基线：** 2026-12-04，`lucy-v0.40` 的已提交 HEAD `bfb2582c7af7ab3e0a75272bf3cab9e648207f47`；`Dockerfile` 捆绑 `@kaelio/ktx@0.16.0`。这里解释该提交的实现，不把其他未提交代码、设计草案或后续版本目标当作已交付能力。运行实例是否包含这些实现，还须核对其构建来源；版本号相同不代表源码相同。升级时按本节末尾的实现索引重新核查。
+
+#### Q1：Agent、Lucy、KTX 和数据库分别负责什么？
+
+| 参与者 | 在一轮问询中的职责 |
+| --- | --- |
+| 用户 | 提出问题，必要时确认业务口径、日期、对象和数据来源 |
+| Agent／宿主应用 | 理解自然语言与会话上下文，拆解问题，选择可用工具，构造工具参数，读取结果并组织最终回答 |
+| Lucy MCP Proxy | 识别调用身份，发布当前可见的工具与指导，检查连接／来源／行权限和口径等约束，改写参数、分流调用、处理返回结果并记审计 |
+| KTX | 加载语义定义，提供语义与检索能力；常规语义查询由其编译 SQL 并经相应连接执行；Hive 使用其编译能力后另走 Lucy 执行链 |
+| 数据库 | 按数据库账号权限执行 SQL，返回列与结果行；不会因为 Agent 的自然语言描述就自动授予更多权限 |
+| WebUI | 维护与检查连接、语义、Wiki、Skill、权限和审计；外部纯 MCP 问数不要求每次打开 WebUI |
+
+```text
+用户 --自然语言--> Agent／宿主
+                      |
+                      | MCP：发现工具、读取上下文、提交结构化语义查询
+                      v
+                Lucy MCP Proxy
+                  |         |
+       常规查询    |         | Hive 分支
+                  v         v
+              KTX MCP     KTX 语义编译 → Lucy 检查／JDBC worker
+                  |                         |
+                  v                         v
+                数据库                  HiveServer2
+
+列／结果行 → Lucy 工具结果与可核对信息 → Agent → 用户答案
+```
+
+这是逻辑职责图。默认一体化启动与控制／数据面分离的实验入口不能混成同一种部署实况；本节不据此宣称多副本或所有隔离方案已交付。
+
+#### Q2：Lucy 连接 Agent 与连接数据库，是同一种连接吗？
+
+不是同一种连接。它们解决不同问题，使用不同凭据。
+
+| 链路 | 协议／入口 | 身份与作用 |
+| --- | --- | --- |
+| Agent → Lucy | HTTP `/mcp`，JSON-RPC；响应可能为 JSON 或 SSE | Agent Bearer Token 识别调用方；Lucy 按该身份裁决工具和数据范围 |
+| Lucy → KTX MCP | 内部上游 `/mcp`；默认监听 `7878`，外部入口以配置为准 | 使用内部上游凭据与传输会话；不把外部 Agent Token 当成数据库密码 |
+| KTX／Lucy 执行器 → 数据库 | 按连接配置选择数据库 driver／wire protocol；Hive 使用 JDBC 执行链 | 数据库账号和本地凭据引用决定数据库侧能力 |
+| 浏览器 → WebUI API | `/api/...` 与页面会话 | 负责站点操作身份；登录身份不会自动变成全库 MCP 授权 |
+
+`ktx.yaml` 定义连接 ID、driver、host、port、database／schema、凭据引用与启用表范围；语义查询只引用 `connectionId`，Agent 不需要携带数据库口令。正式接入地址用 WebUI 展示的 `LUCY_PUBLIC_MCP_URL`，不要把图中的内部端口当成任意部署的对外地址。
+
+`readonly` 配置不能替代数据库账号的实际只读权限。MCP Token 被允许查询，也不能让数据库账号读取其自身无权访问的对象。反过来，数据库账号能读一张表，也不代表所有 Agent 都获授该表。
+
+#### Q3：数据准备与用户查询分别发生什么？
+
+准备阶段建立可查询、可解释的资产：接入连接，发现并启用表，用 Manifest 表达物理结构，用 overlay 声明 `grain`、指标、维度、关联和过滤片段，维护 Wiki／业务 Skill，配置角色与 Agent，再按发布流程使内容进入检索和查询运行时。
+
+查询阶段读取这些**已生效**定义，按本次身份执行查询。`source` 是语义源标识，不应直接等同于任意同名物理表；Lucy 用连接、schema、source 与物理表映射定位和授权。这里的准备不等于把整个业务数据库复制给模型，查询结果也不代表库内所有数据。
+
+文件保存、WebUI 目录可见、检索索引刷新、查询运行时装载是不同事件。仅看页面有新指标，不能证明问数端已经使用它。变更生效检查见 [配置文件改动后什么时候生效](#config-change-effective-timeline)。
+
+#### Q4：这些 MCP 工具分别用来做什么？
+
+先问自己需要“发现范围、理解定义、取得事实、补充口径、诊断故障，还是修改配置”。下面是按任务组织的阅读地图；完整可授予清单仍只在 [可用工具面](#available-tools)，实际可用项以本次 `tools/list` 和调用裁决为准。
+
+| 要完成的事 | 工具与边界 |
+| --- | --- |
+| 确认可见连接和语义源 | `lucy_catalog`；目录不是事实查询结果 |
+| 读取字段、粒度、指标和关联 | `lucy_read_source`；应先理解定义再构造查询，不把样例或描述当成已取到的业务事实 |
+| 获取事实数据 | `lucy_query`；提交语义参数，不能传任意完整 SQL |
+| 排查授权和查询护栏 | `lucy_explain_query`；不执行查询，也不是数据库的 `EXPLAIN` 执行计划，不作为每次简单查数的必经步骤 |
+| 核对新鲜度披露 | `lucy_freshness`；语义文件更新时间不等于物理业务数据截止期，未探测项保持未确认 |
+| 补充业务定义／分析规程 | `wiki_search`／`wiki_read`、`lucy_skill_search`／`lucy_skill_read`；取到规程不会自动执行其中所有动作或获得数据权限 |
+| 声明问询／恢复预算 | `lucy_begin_question`、`lucy_continue_question`；用于关联、绑定与预算处理，不是数据库访问凭证 |
+| 校验语义／专门发现／认证路线 | `sl_validate`、`discover_data`、`dictionary_search`、`lucy_certified_route` 等按需能力；不因存在工具名就默认全部开放 |
+| 修改受治理配置 | `lucy_ops_*`；控制面走 `allow.ops` 的独立授权与提交合同，不属于普通查数的必要步骤 |
+
+`sl_query`、`sl_read_source` 是 Lucy 包装后的上游内部调用名，外部直接调用会被绝对拒绝。不要把这个规则扩成“所有 `sl_*` 都禁止”：`sl_validate` 就有单独的可授予分类。
+
+#### Q5：initialize 与工具发现给 Agent 什么信息？
+
+典型客户端先发送 `initialize`，完成协议握手，再按客户端流程发现并调用工具。Lucy 在握手响应的 `instructions` 中提供问数规则，并按当前身份生成可见连接／source、示例和可发现的业务 Skill 信息。角色化生成无法在决策时限内完成或失败时，使用不含角色化名单的基础指导；Agent 再从实际工具与目录发现范围。
+
+`tools/list` 返回工具名称、描述与输入 JSON Schema，Lucy 会过滤并补入当前身份可见的工具。它不是“客户端得到清单后即可永久绕过服务端检查”的授权票据，每次 `tools/call` 仍要重新裁决。
+
+初始化里的 Visible Scope 是握手时快照。授权或内容变化后，应按工具重新发现；不能只凭模型记忆中的旧表名继续使用。instructions 是给模型的行为指导，真正的访问控制在服务端执行；模型声称“我已获准”没有授权效力。
+
+#### Q6：意图识别由谁做，Lucy 如何配合？
+
+主问数接口不是一个“输入自然语言，服务端自动完成所有推理”的接口。Agent／客户端把“看某地区销售额”拆成连接、来源、指标、期间、维度与过滤条件，再调用 `lucy_query`。程序化客户端也能直接构造这些参数，不需要每次启动一个新的自然语言模型。
+
+Lucy 提供工具描述、语义定义、Wiki／Skill 和初始化指导，帮助 Agent 做映射。可见时，Agent 还可通过 `lucy_begin_question` 上报 `question`、`intentSummary` 和实体等信息；其中 `intentSummary` 由调用方提供。漏调不阻止普通查数，也不会绕过查询本身的权限和来源硬检查。
+
+Lucy 还有确定性规则：例如问题类型口径绑定会对规范化后的问询／意图摘要匹配已发布触发词，并在生效时检查查询是否符合绑定口径。这不等于一个通用的自然语言意图分类模型。歧义、指代、多个业务口径仍需要 Agent 结合可见证据判断或向用户澄清；不要把触发词命中当成理解必然正确。
+
+#### Q7：一个典型问询具体经过哪些调用？
+
+以“按地区看销售额”为例，先在 demo 中确认所见 `superstore_orders` 定义。下面参数对应仓库 demo 的 `total_sales` 与 `active_rows`；客户环境必须替换为自身**已授权、已生效**的连接与指标。
+
+| 步骤 | 调用／处理 | 产物与下一步 |
+| --- | --- | --- |
+| 1 | 用户把问题交给 Agent；Agent 确认统计对象、时间和口径 | 拆出所需事实；日期不明且影响结论时先确认，不擅自补一个统计期间 |
+| 2 | 完成握手与 `tools/list`；可见时按需 `lucy_begin_question` | 可调用工具、规则与问询关联；这些不是数据行 |
+| 3 | `lucy_catalog`，再 `lucy_read_source` | 确认连接、source、`total_sales`、`region` 和 `active_rows` 的含义 |
+| 4 | 必要时读取可见 Wiki／Skill | 补定义或规程；已有治理口径的简单事实题不强制额外检索 |
+| 5 | Agent 发送下方 `lucy_query` | 结构化语义请求进入 Lucy |
+| 6 | Lucy 检查身份、工具／连接／来源、口径、行与字段约束及预算等适用门禁 | 拒绝则返回原因与可执行下一步；放行后使用受约束参数 |
+| 7 | 常规路径改写为内部 `sl_query`；KTX 编译并经对应连接取数 | SQL 和数据库结果；Hive 在共同授权后分流到独立编译／检查／JDBC 链 |
+| 8 | Lucy 处理上游响应，补充可核对信息、限制／错误披露并记录审计 | MCP 工具结果回传 Agent；一次工具返回并不等于整题已结束 |
+| 9 | Agent 核对结果，必要时继续查询，最终回答用户 | 结果、口径、来源、期间及限制；失败子问题不能靠想象补数 |
+
+MCP `tools/call` 请求示例，外层 HTTP 还需携带有效 Agent Bearer；示例不包含凭据：
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 7,
+  "method": "tools/call",
+  "params": {
+    "name": "lucy_query",
+    "arguments": {
+      "connectionId": "demo-mysql",
+      "measures": ["superstore_orders.total_sales"],
+      "dimensions": [{ "field": "superstore_orders.region" }],
+      "segments": ["superstore_orders.active_rows"],
+      "order_by": [{ "field": "superstore_orders.region", "direction": "asc" }],
+      "limit": 20
+    }
+  }
+}
+```
+
+`total_sales` 在 demo overlay 定义为 `sum(sales)`；`active_rows` 定义为 `is_deleted = 0`。它们可帮助理解编译后的含义：
+
+```sql
+-- 等价含义示意；不是从本次 MCP 响应提取的逐字编译 SQL。
+-- 实际 SQL 还受方言、别名、已生效语义与行约束影响。
+SELECT region, SUM(sales) AS total_sales
+FROM dataforai.superstore_orders
+WHERE is_deleted = 0
+GROUP BY region
+ORDER BY region ASC
+LIMIT 20;
+```
+
+示例没有预设查询数值，也未声明每个实例都已执行成功。真实核对时，应把同一调用的参数、返回列／行数、生成 SQL 和审计记录一起对照。若角色还限定只能看某地区，最终 SQL／结果必须体现该约束，不能拿上述无行约束的示意冒充实际执行。
+
+#### Q8：权限管理在哪些位置执行？
+
+权限既影响发现，也影响每次调用；语义定义、Wiki 和 Skill 内容不能自行给 Agent 提权。
+
+| 层次 | 当前实现的检查含义 |
+| --- | --- |
+| 身份 | Bearer Token 是否可识别、撤销或到期，所属 Agent 是否可用 |
+| 工具 | 绝对禁止／未分类工具、全局禁用、角色工具通道；控制面使用独立 `allow.ops` |
+| 连接与来源 | 请求引用是否能解析为授权连接和规范来源，是否满足启用范围及有效角色能力；看到目录不等于可任意换来源 |
+| 字段与口径 | 查询涉及字段和来源须满足适用暴露规则；生效口径绑定会检查请求的指标／维度／过滤等约束 |
+| 行权限 | 对支持的受保护查询形状，Lucy 生成最终行约束并注入；不支持的组合拒绝，不能声称任意多表查询都能安全改写 |
+| Wiki／Skill 对象 | 同一个角色既授予相应工具通道，又匹配对象 ACL；Skill 还须已发布。对象可读不等于它引用的业务表可查 |
+| 数据库账号 | 数据库本身继续检查连接账号权限；这是 Lucy 授权之外的一道实际边界 |
+
+行约束不是让 Agent 自觉补 `WHERE`：Lucy 会剥除调用方伪造的 `forced_filters`／`forcedFilters`，使用服务端生成的约束。该基线的 KTX 不直接依靠未知 `forced_filters` 字段执行约束，Lucy 将编译后的必选谓词放入上游实际接收的 `filters`，与用户条件共同生效。
+
+因此，排查时要区分 Token 无效、工具无权、连接／来源无权、字段或查询形状不支持、行约束与用户筛选交集为空。返回空行不一定是没有权限，返回拒绝也不能当成业务数值为零。
+
+#### Q9：SQL 生成、改写与数据库执行如何分工？
+
+Agent 首先生成**语义参数**，Lucy 做参数规范化、适用门禁和系统约束注入，再由 KTX 语义编译器把指标表达式、维度、关联、过滤和粒度转成 SQL。普通指标查询不要求 Agent 从零拼出整条 SQL。
+
+`lucy_query` 会将结构化过滤转换成上游可处理的表达式，统一兼容参数、限制结果量，并要求上游返回编译 SQL 供审计。它也支持受约束的临时聚合表达式等参数形态；这不等于开放原始 SQL 执行接口。传入完整 `query`／`sql` 的旁路会被拒绝。
+
+SQL 执行有分支：常规路径转到 KTX MCP；Hive 使用 KTX `semantic-query` 编译，经过 Lucy 的来源闭包、AST／策略、分区等检查后再由 JDBC worker 执行。编译成功只能证明编译阶段通过，不能代替数据库实际执行成功，更不能证明结果口径正确。
+
+无业务指标的明细请求还有适配路径，依赖可用 `grain` 并披露 `detailMode`。该基线已有拒绝与兼容模式，但不能据此承诺所有无可靠粒度的表都能返回真明细。指标聚合、真行明细、兼容聚合投影须按响应区分。
+
+#### Q10：结果回传给 Agent 的是什么，谁写最终答案？
+
+数据库先返回列与结果行，执行层封装后由 Lucy 处理为 MCP 工具结果；可能包含 `content` 中的文本／JSON、结构化内容及 `_meta`。客户端应按实际响应读取，不能把工具结果和用户最终答案混为一层。
+
+成功的 `lucy_query` 会携带 `answer_verifiability`，用于说明来源身份、所用口径、系统约束和数据截止期披露。`cutoff.status=not_checked` 就是“数据截止期未校验”；有块不等于已证实业务数据最新，也不代表宿主界面自动显示了这些内容。
+
+Agent 消费工具结果，组织自然语言、表格或图表，并按指导把来源、指标、期间、关键筛选与限制写给用户。若结果有截断、部分缺失或前序工具失败，最终答案须披露影响；不能只展示一个看似完整的数。
+
+数据流边界也在这里：工具返回给 Agent／宿主的结果会进入其后续处理；宿主是否、如何将内容发给其模型服务，取决于宿主配置。不要把“数据库口令不交给 Agent”理解成“查询结果永远不离开 Lucy”。
+
+#### Q11：失败后如何判断该修哪一段？
+
+| 现象／原因 | 所在阶段与处理 |
+| --- | --- |
+| HTTP `401` | 先查 Bearer、Token 撤销／到期与实际连接入口；还没到“数据库查不到数据”的判断 |
+| 工具不可见／`tool_forbidden` | 重新 `tools/list`，核对角色工具通道；不要猜一个内部工具名绕过 |
+| 来源／连接拒绝、`source_ambiguity_gate` | 按返回的可见目标与下一步修正来源；跨连接分析可分别查后在 Agent 汇总，不能硬拼跨连接请求 |
+| `raw_query_forbidden`／参数形态错误 | 改为已授权语义参数；`lucy_explain_query` 用于授权／护栏诊断，不能拿来执行原始 SQL |
+| 行权限／字段／口径绑定拒绝 | 按具体原因修查询或由有权治理人员调整配置；预算续查不会增加权限 |
+| `question_budget_exhausted`／并发超限 | 按 `continuable`、`continueToken`、`next_step` 静默续查／重开或缩并发；只有硬停止或无效循环时交付已验证的部分结果 |
+| 上游会话／KTX 不可用 | 检查上游连接和阶段；Lucy 按 Agent＋Token 持有／恢复上游 session，不能借别人的 session，也不要把目录可见当成数据库取数已通 |
+| 编译／数据库超时或失败 | 查看编译与执行阶段、同次生成 SQL 及错误；区分未执行、可能已执行、已返回事实行，不盲目循环重试 |
+| 成功但零行 | 核对期间、过滤、粒度、行约束交集；看响应的 `next_step`，不自动解释成销售额为零 |
+
+HTTP `200` 也可能带 JSON-RPC `error` 或工具 `result.isError=true`，所以不能只按 HTTP 状态判断查数成功。部分子问题成功时，保留这些事实；失败的子结论标明不可得及影响，不用 Wiki 文本编造数值。
+
+#### Q12：审计能还原什么，哪些内容不会自动留下？
+
+问询记录看一次业务问题的关联，调用流水看每次工具调用；通过问询／session／请求等标识关联。显式 `lucy_begin_question` 有助于保留用户问题与意图摘要，漏调时可存在推断关联；它不能凭空恢复模型未上报的全部用户对话。
+
+当前热库可明文保存 `lucy_query` 上游编译出的 `generated_sql`，并记录身份、工具、来源、授权／执行结果、耗时及摘要等，便于从“这个答案”追到“哪次调用、什么 SQL”。拒绝路径的原始 SQL 攻击载荷、完整结果行和 Token 明文不能因这条留存规则而写入审计。
+
+这些记录不等于完整保存 Agent 的推理过程、宿主对话或最终答案。核对最终答复还需宿主侧证据；关于热／冷库存储边界，见 [审计热库与冷库](#admin-audit-hot-cold-store)。
+
+#### Q13：如何核对实现，升级后怎样避免文档漂移？
+
+以下路径均相对仓库根目录，函数名比易漂移的行号更适合后续检索。先检出本节声明的完整提交再阅读；不要用工作区新增代码倒推该 HEAD 已具备相应能力。
+
+| 要核对的事实 | 实现入口／定位 |
+| --- | --- |
+| 捆绑依赖与连接字段 | `Dockerfile` 的 `KTX_VERSION`；`ktx.yaml.example`；demo 模板中的连接配置 |
+| 身份与 Token | `webui/server/proxy/identity.ts` 的 `identifyRequestDetailed`；`token-expiry.ts` |
+| 工具全集和分类 | `webui/server/proxy/acl.ts` 的 `ABSOLUTE_DENY_TOOLS`、`DATA_PLANE_TOOLS`、`META_TOOLS`；`webui/server/ops/control-plane.ts` |
+| 指导与工具参数 | `webui/server/proxy/mcp-proxy.ts` 的 `buildRoleAwareInstructionsUntimed`、`staticCoreRuleLines`、`lucyQueryTool`、`filterAndAddAllowedTools`；`webui/config/data-qa-instructions.md` |
+| 调用授权与行约束 | `webui/server/proxy/acl.ts` 的 `authorizeAndRewrite`；`row-policy.ts` 的 `applyLucyQueryForcedFilters` |
+| 问询触发与口径 | `webui/server/proxy/caliber-binding.ts` 的 `bindingMatchesText`、`checkCaliberBindingGate`；`source-ambiguity-gate.ts` |
+| Wiki／Skill 授权 | `webui/server/proxy/context-acl.ts` 的 `authorizeContext`；`wiki-acl.ts`、`skill-acl.ts` |
+| 上游改写与会话 | `webui/server/proxy/mcp-proxy.ts` 的 `rewriteToolCall`、`lucyQueryUpstreamArgs`；`upstream-session.ts` |
+| Hive 编译与执行 | `webui/server/hive/compile-bridge.ts`、`proxy-hook.ts`、`execution.ts`、`jdbc-worker.ts` |
+| 结果与审计 | `webui/server/proxy/mcp-proxy.ts` 的 `writeLucySemanticResponse`、`generatedSqlAuditFields`；`answer-verifiability.ts`、`audit.ts` |
+| 示例口径 | `examples/docker-demo/project-template/semantic-layer/demo-mysql/superstore_orders.yaml` 与 `_schema/dataforai.yaml` |
+| Help 展示／搜索 | `webui/server/help.ts`；`webui/src/pages/HelpCenter.tsx`；`webui/src/components/MarkdownPreview.tsx` |
+
+本节解释 Lucy 的调用边界，不替代 KTX 编译器内部完整实现说明，也不把某一驱动的文档配置当成全部引擎已通过实测。将来修改工具合同、授权、指引、SQL 编译／执行接口或结果披露时，应同批更新对应答疑与基线，复核示例，并执行 Help 搜索／深链／浏览器验证。手册工具面与锚点门禁只能检查部分一致性，不能自动证明技术叙述全部正确。
 
 ## 2. 快速上手
 
@@ -3575,7 +3806,7 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 | `sl_validate` | 数据面 | 语义配置校验（建模用），不读业务数据 |
 | `lucy_catalog` | 元信息面 | 列出当前 `token` 可见的 connection / source 与安全示例；取数前首选 |
 | `lucy_begin_question` | 元信息面 | 上报一次自然语言问询，用于审计关联；可用 `LUCY_ENABLE_QUESTION_TOOL=false` 关闭 |
-| `lucy_continue_question` | 元信息面 | 问询预算用尽后凭 `continueToken` 继续本轮问询；同一问询只能继续一次 |
+| `lucy_continue_question` | 元信息面 | 问询预算用尽后凭 `continueToken` 续查；默认未显式 begin 可续至多 5 次、begin active 可续 3 次；是否继续／重开以响应的 `continuable` 和 `next_step` 为准 |
 | `dictionary_search` | 元信息面 | 在已采样字典值里定位业务值所在的源列 |
 | `discover_data` | 元信息面 | 跨 wiki、语义层、原始表与列做自然语言发现 |
 | `kx_catalog` | 元信息面 | 列出上游 `KTX` 侧可见的连接与源 |
@@ -3602,7 +3833,7 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 不要一上来就把 27 个全开。三个最容易踩的点：
 
 1. **上下文面必须显式授予。** `wiki_search` / `wiki_read` / `lucy_skill_search` / `lucy_skill_read` 不在角色里显式列出就没有——业务 `Skill` 明明已发布，`Agent` 却查不到。这是「配置了也不生效」的头号原因。
-2. **只读与业务问答的差别就在上下文面和问询协议。** 只回答「这张表怎么定义的」，最小只读集就够（`lucy_catalog`、`lucy_read_source`、`lucy_query`、`lucy_explain_query`、`lucy_freshness`）；一旦回答里要引用业务口径或 `Skill` 规程，就得把上下文面连同 `lucy_begin_question` / `lucy_continue_question` 一起勾上——否则审计里看不到这次问询，问询预算也接不上。
+2. **按任务补上下文通道。** 引用 Wiki 业务定义或 Skill 规程时，需要相应工具通道与对象 ACL；简单语义事实题不强制额外检索。`lucy_begin_question` 是可选问询上报，漏调不阻止查数；预算及推断关联仍按运行时规则处理，不应宣称未勾 begin 就没有审计。详见 [意图识别](#mcp-technical-intent) 与 [审计边界](#mcp-technical-audit)。
 3. **控制面走 `allow.ops`，且与问数分档。** 连接配置（Wave-1 两项）与概念只读／写入分授；概念工具是实例级，不被所选业务连接限域。过渡期可以把控制面授权角色绑到**同一**问数 `Agent`（单钥），但**不要**把 `lucy_ops_*` 写进普通问数角色的 `allow.tools`——那样不会生效。首次获得控制面写权时，须先持久吊销旧 Token 再签发（自动转换未交付前由所有者手工完成）。
 
 `entity_details`、`discover_data`、`dictionary_search`、`kx_catalog`、`connection_list`、`sl_validate`、`lucy_certified_route`、`lucy_report_template` 属于按需工具，默认不开；每个工具的推荐开合档位见 [角色工具勾选速查](#role-tool-grant-matrix)。
@@ -3636,7 +3867,7 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 | `dimensions` / `order_by` 用对象数组 | `Proxy` 会校验 shape |
 | 不传 `query` / `sql` 原始 `SQL` | raw query 默认拒绝 |
 | `limit` 默认 `LUCY_QUERY_DEFAULT_LIMIT`，最大 `LUCY_QUERY_MAX_LIMIT` | 防止过大结果 |
-| 每 token 并发 `lucy_query` 默认最多 4 个 | 超限 `query_concurrency_exceeded` |
+| 问询作用域重查询并发默认上限 8，另受实例／工作负载容量约束 | 问询并发超限 `question_budget_concurrency_exceeded`；按返回的 `next_step.max_inflight` 缩并发重试 |
 
 ### 4.4 平台用量与可问治理面
 

@@ -1,5 +1,7 @@
 # docs/ 文档地图
 
+- [Help MCP 架构与问询链路技术答疑 Spec](specs/lucy-20261204-help-mcp-technical-faq-spec.md)：REQ-0184；[Plan](plans/lucy-20261204-help-mcp-technical-faq-plan.md) · [UAT](qa/uat/suites/help-mcp-technical-faq/suite.md)。用户入口在系统手册 1.7。
+
 > 本页是 `docs/` 的分类导航索引。自 2026-09-25 二级分类起，平铺文档已归入
 > `governance/ design/ specs/ runbooks/ reviews/ uat/ webui/` 等子目录，
 > 与既有 `access-control/ licensing/ plans/ qa/ ui-ux-feedback/ user-guide/` 并列；

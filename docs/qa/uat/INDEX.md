@@ -8,6 +8,7 @@
 
 | Suite | 总账 ID | 路径 | 必做环境 | 最近跑次 | 结果 |
 |---|---|---|---|---|---|
+| `UAT-SUITE-HELP-MCP-TECHNICAL` | **REQ-0184** | [suites/help-mcp-technical-faq](suites/help-mcp-technical-faq/suite.md) | 独立 Docker lean；前台 Chrome＋API 分列计时；不改 MCP 面 | [2026-12-04 Codex](suites/help-mcp-technical-faq/runs/2026-12-04-codex.md) | **PASS**（HT-01–04 全必做通过；仅 Help 交付，不证明问数或发布通过） |
 | `UAT-SUITE-OPS-CA-WIKI` | **REQ-0175** | [suites/ops-config-assistant-wiki-content](suites/ops-config-assistant-wiki-content/suite.md) | 隔离 Docker lean；真实 Public MCP；对照问数 Agent；WebUI 回归臂 | — | **NOT RUN**（Batch 3 登记；Spec S1 草稿；未终稿／未开发授权。登记≠执行。≠ 可上线） |
 | `UAT-SUITE-OPS-CA-SEMANTIC-PUBLISH` | **REQ-0176** | [suites/ops-config-assistant-semantic-publish](suites/ops-config-assistant-semantic-publish/suite.md) | 隔离 Docker lean；语义发布前置未满足时不得主张 PASS | — | **NOT RUN**（Batch 3 登记；开发前置未满足。≠ 可上线） |
 | `UAT-SUITE-OPS-CA-ACCESS` | **REQ-0177** | [suites/ops-config-assistant-access-governance](suites/ops-config-assistant-access-governance/suite.md) | 隔离 Docker lean；真实 MCP；对照 0170 窄包／宽包门禁 | — | **NOT RUN**（Batch 3 登记；S1 草稿。≠ 可上线） |

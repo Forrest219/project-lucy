@@ -1,0 +1,11 @@
+{
+  "head": "bfb2582c7af7ab3e0a75272bf3cab9e648207f47",
+  "excluded": "other uncommitted runtime changes",
+  "overlaidFiles": {
+    "docs/SYSTEM_HANDBOOK.md": "67e37b1aabda6069c63b4375151092998aa31097888f6c072765ab7bd0c7f5f9",
+    "docs/governance/project-overview.md": "ff4fec3ebc68e753438f41f84ce76da58fab547ffcdb149eda8fe0cb19527235",
+    "docs/user-guide/mcp-reference.html": "dc2a09774876974e2c3b8eb25c894349dc84f9a6f10d58ea52b98db581afcd7e",
+    "docs/user-guide/lucy-docs-flows.html": "7a45d9df83b3ca3b2a6b8dfc89753f3f4975ebe1db519108c3491f21bb83f875",
+    "webui/server/help.ts": "4684e67dcbffb8153d15286c63a86e170cc95ee9d5c5277292c1e906e8004c76"
+  }
+}

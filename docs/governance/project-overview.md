@@ -213,11 +213,11 @@ project-lucy/
 
 数据问答运行时遵循 Lucy MCP Proxy `initialize` 注入的 instructions，正文来源为 `webui/config/data-qa-instructions.md`：
 
-1. 先查 KTX semantic layer：`sl_read` / `sl_query`。
-2. 再查 KTX wiki / reference docs：`wiki_search`。
-3. 语义层和 wiki 都不能覆盖时才允许 raw SQL fallback，并必须声明假设。
-4. 财务指标、跨表 JOIN、领导汇报、因果分析触发 reviewer 检查。
-5. 最终回答必须附 Provenance Footer。
+1. Agent 通过当前可见的 `lucy_catalog`／`lucy_read_source` 确认来源与口径，再以结构化参数调用 `lucy_query`。
+2. Lucy 按身份执行工具、连接／来源、行权限及适用口径等检查，再改写为 KTX 内部调用；Hive 有独立执行分支。
+3. 已有治理口径的简单事实题走最短路径；需要缺失定义或规程时按授权读取 Wiki／Skill，不把检索设为每题强制前置。
+4. 原始 `query`／`sql` 旁路被拒绝；外部直接调用 `sl_query`／`sl_read_source` 同样被绝对拒绝。能力不足时交付已验证部分与缺口。
+5. Agent 根据工具结果组织答案，并披露 `answer_verifiability` 中的来源、口径和未校验项。完整时序与实现基线见 [系统手册 1.7](../SYSTEM_HANDBOOK.md#mcp-technical-faq)。
 
 ## 5. 语义层现状
 
