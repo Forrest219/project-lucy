@@ -4,7 +4,7 @@
 |---|---|
 | 角色 | **连续作战的活进度**（本文件改状态）；合同编排见 [Taskboard v1.1 定稿](lucy-20261203-s2-s3-s4-dependency-taskboard.md) |
 | 更新日期 | 2026-12-04 |
-| 当前焦点 | **R2 出口已核＋待 commit**：三核心门禁 **DONE**（运行分项转 R3）；委托人 2026-12-04 明示 **不再 CR2**、无阻塞则 commit。下一动作：本批 `git commit` 后开 **R3**（另启） |
+| 当前焦点 | **R2 已 commit**：`f6547869`（出口）＋`f550b693`（detail-grain 接线补丁）。三核心门禁 **DONE**；171-SC-04／172-SC-04 → R3。下一动作：开 **R3**（另启；须另领） |
 | 调度合同 | 见 **§5 多批多 Agent 计划**。主会话＝全局调度＋进度板＋每轮开发与第一轮 CR／修正；Codex＝第二轮 CR＋兜底修正＋定稿；定稿后再开下一 R 批次 |
 | 授权记录 | 委托人 2026-12-04：**授权开启 R2、R3、R4 开发落地**；按计划分批执行；每 R 结束后 commit 再开下一批。含主列车 0161／0171／0172／0173，以及 **R4＝0170／概念**运行开发。0165／012x／0175–0179 仍各依自身授权／终稿，不因本条自动获准。历史 Batch 4 文档波已 DONE。**同日另批：批准下一步计划**＝T08／N-01→FENCE／WRITE→172-W2→R2 commit。**同日再批开工**：连接围栏生产持有＋T07·T08 取证冲三门禁。**同日出口授权**：路径 1 补证后 **不再继续 CR2**；无阻塞项则 **R2 commit**（本条＝对出口 CR2「三门 REVIEW」的委托人终裁转承：接口／W6／path1 证据勾 DONE；切源后完整 171-SC-04、172-SC-04 运行 P95 等 **显式 BLOCKED→R3**） |
 | 阶段目标 | 主列车由 **S3（实施中）→ S4（实现已落地／待验收）**；各套 G-SUITE-* 与合同收口证据齐备后才可主张 **S5**。改本表 ≠ 自动升 Spec 阶段 |
@@ -152,7 +152,7 @@
 | 20 | 委托人选路径 1：补证冲 DONE（拒放宽 §5.8） | R2 出口 | 委托人→主会话 | **DONE（调度）**；开 Day-0／UDS 丢包／B2 mint 补证 |
 | 21 | 路径 1 三残项取证：Day-0／私有 UDS／B2 夹具 | FENCE／WRITE／B2 | 主会话＋并行 Agent | Day-0 [证据](../qa/uat/suites/control-data-plane-decoupling/runs/2026-12-04-codex-r2-w6/evidence/path1-day0-browser-evidence.json)；UDS [CR1](../reviews/2026-12-04-r2-path1-uds-lost-reply-cr1.md)（54 测）；B2 [CR1](../reviews/2026-12-04-r2-path1-b2-mint-fixture-cr1.md)（90 测） |
 | 22 | 路径 1 出口 Codex CR2 | R2 出口 | Codex o3＋主会话落盘 | [出口 CR2](../reviews/2026-12-04-r2-path1-exit-codex-cr2.md)：144 测绿；初裁三门 REVIEW |
-| 23 | 委托人止住继续 CR2；无阻塞则 R2 commit | R2 出口 | 委托人→主会话 | **DONE（授权）**：三门勾 **DONE**；171-SC-04／172-SC-04 **BLOCKED→R3**；执行 R2 commit |
+| 23 | 委托人止住继续 CR2；无阻塞则 R2 commit | R2 出口 | 委托人→主会话 | **DONE**：三门 **DONE**；commit `f6547869`＋`f550b693`；171-SC-04／172-SC-04 **BLOCKED→R3**；未 push |
 
 ---
 
@@ -297,6 +297,6 @@
 | 前台 Day-0／浏览器计时 | DONE | [path1 Day-0](../qa/uat/suites/control-data-plane-decoupling/runs/2026-12-04-codex-r2-w6/evidence/path1-day0-browser-evidence.json)：scoped W6 真实保存；≠ G-DAY0 最终共享候选（仍 R3） |
 | B2 快路径生产与规模证据 | DONE（接口）／BLOCKED（运行） | 接口：[夹具 CR1](../reviews/2026-12-04-r2-path1-b2-mint-fixture-cr1.md)；**172-SC-04** 运行 **BLOCKED→R3** |
 | 仓库文档门禁 | BLOCKED | 既有 spec-docs／e2e-ledger 缺口仍在；不增 baseline、不放宽；不挡 R2 接口出口 commit |
-| R2 commit／R3 开工 | DOING | 三门 DONE＋委托人止住 CR2；本批执行 commit；R3 另启 |
+| R2 commit／R3 开工 | DONE（commit）／TODO（R3） | R2 commit 已落本机 `lucy-v0.40`（ahead origin）；**未 push**；R3 另启 |
 
 171-SC-04（撤权／输出）与 172-SC-04（快确认性能）分开记证；R3 切源后的完整 171-SC-04 不能用本轮切源前证据替代。0170／概念仍排 R4，不因本轮扩大运行范围。
