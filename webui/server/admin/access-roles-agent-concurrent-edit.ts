@@ -33,6 +33,7 @@ import { requireWebuiAuthHook } from "../auth/guard.js";
 import { readAccessRecoveryState } from "../access-recovery.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { withPublishCoordinator, PublishCoordinatorBusyError, type PublishEntryKind, type PublishLockHolder } from "../publish-coordinator.js";
+import { withConnectionCapabilityFence } from "./connection-capability-fence.js";
 import { prepareAccessCandidateOutsideLock } from "../proxy/acl.js";
 import {
   accessWriteBusyRefusal,
@@ -305,11 +306,11 @@ export async function runRolesAgentPublishWindow<T>(
   });
   let result: T;
   try {
-    result = await withPublishCoordinator(kind, () => fn(facade), {
+    result = await withConnectionCapabilityFence(() => withPublishCoordinator(kind, () => fn(facade), {
       projectRoot,
       deadlineAt: options?.deadlineAt,
       ...(options?.deadlineAt === undefined ? {} : { wait: { maxWaiters: 1, retryAfterSeconds: 5 } })
-    });
+    }), { ifBusy: () => { throw new PublishCoordinatorBusyError(null, kind, 5); } });
   }
   catch (error) {
     if ((error as { code?: string }).code !== "PUBLISH_COORDINATOR_BUSY") throw error;

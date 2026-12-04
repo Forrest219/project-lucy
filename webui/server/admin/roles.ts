@@ -27,6 +27,9 @@ import {
   loadEnabledTablesByConnection,
   loadSourceMapSnapshot,
   computeAccessConfigDigest,
+  computeEnabledTablesDigest,
+  captureCommittedAclPreparation,
+  TOOL_CLASSIFICATION_VERSION,
   normalizePermissionModelVersion,
   previewRolePermissionsForAdmin,
   absoluteDenyOrUnclassifiedReason,
@@ -52,9 +55,20 @@ import {
 import {
   describePreviewProofClaimFailure,
   hasExplicitPreviewProofField,
+  parseRowPolicyConfirmation,
   proofActorFields,
   type PreviewProofTerminal
 } from "./row-policy-confirmation.js";
+import {
+  buildPermissionAuthorityBindingFromLockBaseline,
+  connectionIdsFromRowPolicyConfirmation,
+  digestRolesAgentsAuthorityInputs,
+  digestTemplateAuthorityInput,
+  resolveRowPolicyAuthorityEvidence,
+  type AuthoritativeCompositeVerdict,
+  type LockInternalPermissionBaseline,
+  type PermissionAuthorityBinding
+} from "./row-policy-authority-generation.js";
 import { readAccessRecoveryState } from "../access-recovery.js";
 import { computeCandidateDigest, sha256Hex, stableJson } from "../config-digest.js";
 import {
@@ -1772,6 +1786,8 @@ export type WalRoleRouteReplayOutcome =
 export type WalRoleRoutePort = Readonly<{
   /** Fresh verified WAL projection; `unavailable` / `recovery_required` fail the route closed. */
   readSnapshot(): Promise<WalRoleRouteReadResult>;
+  /** Exact confirmed WAL baseline; absent/unproved always uses strict verification. */
+  readPermissionAuthority?(snapshot: WalRoleRouteSnapshot): Promise<PermissionAuthorityBinding | null>;
   /**
    * Durable replay arbitration for a client-supplied operation identity,
    * consulted before the publish window and before any proof consumption.
@@ -2023,6 +2039,84 @@ function rowPolicyProofTerminalFor(writeResult: AccessConfigWriteResult): Previe
   if (writeResult.status === "committed") return "committed";
   if (writeResult.status === "rolled_back") return "confirmed_not_committed";
   return "uncertain";
+}
+
+/**
+ * REQ-0172 B-2 — honest permission carrier from lock-internal baseline.
+ *
+ * Prefers a caller-supplied WAL confirmed revision when every field proves;
+ * otherwise builds the compat CAS / content / roles·agents / template /
+ * enabled-tables / tool-classification binding from access.yaml + committed
+ * ACL prep (or a live enabled-tables digest). Incomplete → null (strict
+ * recompute). Never invents CAS, revs, or digests.
+ */
+async function permissionBindingFromLockInternalBaseline(
+  projectRoot: string,
+  walBaseline?: LockInternalPermissionBaseline | null
+): Promise<PermissionAuthorityBinding | null> {
+  if (walBaseline?.carrier === "wal") {
+    const wal = buildPermissionAuthorityBindingFromLockBaseline(walBaseline);
+    if (wal) return wal;
+  }
+  try {
+    const access = await readAccessYaml(projectRoot);
+    const accessContentDigest = computeAccessConfigDigest(
+      parseAccessConfigText(access.raw)
+    );
+    const prepared = captureCommittedAclPreparation();
+    const enabledTablesDigest =
+      prepared?.enabledTablesDigest && prepared.enabledTablesDigest.trim()
+        ? prepared.enabledTablesDigest
+        : computeEnabledTablesDigest(await loadEnabledTablesByConnection());
+    const toolClassificationVersion =
+      prepared?.formatVersion && prepared.formatVersion.trim()
+        ? prepared.formatVersion
+        : TOOL_CLASSIFICATION_VERSION;
+    const templates = (access.config as YamlAccessConfig & { row_policy_templates?: unknown })
+      .row_policy_templates;
+    return buildPermissionAuthorityBindingFromLockBaseline({
+      carrier: "compat",
+      accessCasVersion: access.version,
+      accessContentDigest,
+      rolesAgentsDigest: digestRolesAgentsAuthorityInputs({
+        roles: access.config.roles,
+        users: access.config.users
+      }),
+      templateDigest: digestTemplateAuthorityInput(templates),
+      enabledTablesDigest,
+      toolClassificationVersion
+    });
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * REQ-0172 B-2 — fence-fresh composite for save-path confirmExactCurrentProof.
+ *
+ * Inside `runRolesAgentPublishWindow` publish + connection fences answer
+ * `managed`. Content immutability still defaults to `not_managed` until a
+ * protected fixture or content-fence producer answers `managed` — ALS locks
+ * alone never invent an immutable generation. Unmanaged / incomplete evidence
+ * yields an unavailable composite → verify stays on strict_recompute.
+ * Permission is built from lock-internal baseline (compat CAS/version or WAL).
+ */
+async function authorityCompositeForRowPolicySave(
+  projectRoot: string,
+  confirmation: unknown,
+  wal?: { port: WalRoleRoutePort; snapshot: WalRoleRouteSnapshot }
+): Promise<AuthoritativeCompositeVerdict> {
+  const parsed = parseRowPolicyConfirmation(confirmation);
+  // A missing WAL proof must NEVER fall back to the unrelated access.yaml.
+  const permission = wal
+    ? await wal.port.readPermissionAuthority?.(wal.snapshot).catch(() => null) ?? null
+    : await permissionBindingFromLockInternalBaseline(projectRoot);
+  const evidence = await resolveRowPolicyAuthorityEvidence({
+    projectRoot,
+    connectionIds: connectionIdsFromRowPolicyConfirmation(parsed),
+    permission
+  });
+  return evidence.composite;
 }
 
 /**
@@ -2442,6 +2536,7 @@ async function handleWalRolePatch(
     if (!(await recheckRolesAgentWriteAccess(request, deferred, projectRoot))) return;
     /** REQ-0172 (B-1): settled exactly once; undefined when no proof rode the confirmation. */
     let settleRowPolicyProof: ((terminal: PreviewProofTerminal) => void) | undefined;
+    let claimedAuthorityProof: string | null | undefined;
     const freshRead = await port.readSnapshot();
     if (walReadRefusal(freshRead, deferred, "write")) return;
     const fresh = (freshRead as { status: "ok"; snapshot: WalRoleRouteSnapshot }).snapshot;
@@ -2526,7 +2621,10 @@ async function handleWalRolePatch(
           }
         });
       }
-      if (admission.kind === "claimed") settleRowPolicyProof = admission.claim.settle;
+      if (admission.kind === "claimed") {
+        settleRowPolicyProof = admission.claim.settle;
+        claimedAuthorityProof = admission.claim.authorityProof;
+      }
     }
     if (freshRowPolicyConfirmationRequired) {
       const verification = await verifyRowPolicyPreviewConfirmation({
@@ -2536,7 +2634,9 @@ async function handleWalRolePatch(
         baseConfig: fresh.config as never,
         baseAccessVersion: fresh.version,
         window: phaseWindow,
-        retention: "compact"
+        retention: "compact",
+        authorityProof: claimedAuthorityProof,
+        authorityComposite: await authorityCompositeForRowPolicySave(projectRoot, body.rowPolicyConfirmation, { port, snapshot: fresh })
       });
       if (!verification.ok) {
         settleRowPolicyProof?.("confirmed_not_committed");
@@ -2927,6 +3027,7 @@ async function handleWalRoleCreate(
   return runRolesAgentPublishWindow("role_policy_save", projectRoot, reply, async (deferred) => {
     if (!(await recheckRolesAgentWriteAccess(request, deferred, projectRoot))) return;
     let settleRowPolicyProof: ((terminal: PreviewProofTerminal) => void) | undefined;
+    let claimedAuthorityProof: string | null | undefined;
     const freshRead = await port.readSnapshot();
     if (walReadRefusal(freshRead, deferred, "write")) return;
     const fresh = (freshRead as { status: "ok"; snapshot: WalRoleRouteSnapshot }).snapshot;
@@ -2956,7 +3057,10 @@ async function handleWalRoleCreate(
           }
         });
       }
-      if (admission.kind === "claimed") settleRowPolicyProof = admission.claim.settle;
+      if (admission.kind === "claimed") {
+        settleRowPolicyProof = admission.claim.settle;
+        claimedAuthorityProof = admission.claim.authorityProof;
+      }
     }
     if (roleCarriesRowPolicy(validated.value)) {
       const verification = await verifyRowPolicyPreviewConfirmation({
@@ -2965,7 +3069,9 @@ async function handleWalRoleCreate(
         confirmation: body.rowPolicyConfirmation,
         baseConfig: fresh.config as never,
         baseAccessVersion: fresh.version,
-        retention: "compact"
+        retention: "compact",
+        authorityProof: claimedAuthorityProof,
+        authorityComposite: await authorityCompositeForRowPolicySave(projectRoot, body.rowPolicyConfirmation, { port, snapshot: fresh })
       });
       if (!verification.ok) {
         settleRowPolicyProof?.("confirmed_not_committed");
@@ -3259,6 +3365,7 @@ async function handleWalRoleCopy(
   return runRolesAgentPublishWindow("role_policy_save", projectRoot, reply, async (deferred) => {
     if (!(await recheckRolesAgentWriteAccess(request, deferred, projectRoot))) return;
     let settleRowPolicyProof: ((terminal: PreviewProofTerminal) => void) | undefined;
+    let claimedAuthorityProof: string | null | undefined;
     const freshRead = await port.readSnapshot();
     if (walReadRefusal(freshRead, deferred, "write")) return;
     const fresh = (freshRead as { status: "ok"; snapshot: WalRoleRouteSnapshot }).snapshot;
@@ -3303,7 +3410,10 @@ async function handleWalRoleCopy(
           }
         });
       }
-      if (admission.kind === "claimed") settleRowPolicyProof = admission.claim.settle;
+      if (admission.kind === "claimed") {
+        settleRowPolicyProof = admission.claim.settle;
+        claimedAuthorityProof = admission.claim.authorityProof;
+      }
     }
     if (roleCarriesRowPolicy(validated.value)) {
       const verification = await verifyRowPolicyPreviewConfirmation({
@@ -3312,7 +3422,9 @@ async function handleWalRoleCopy(
         confirmation: body.rowPolicyConfirmation,
         baseConfig: fresh.config as never,
         baseAccessVersion: fresh.version,
-        retention: "compact"
+        retention: "compact",
+        authorityProof: claimedAuthorityProof,
+        authorityComposite: await authorityCompositeForRowPolicySave(projectRoot, body.rowPolicyConfirmation, { port, snapshot: fresh })
       });
       if (!verification.ok) {
         settleRowPolicyProof?.("confirmed_not_committed");
@@ -3468,6 +3580,7 @@ async function handleWalRoleDelete(
   const executeDelete = async (effectiveReply: FastifyReply) => {
     /** REQ-0172 (B-1): settled exactly once; undefined when no proof rode the confirmation. */
     let settleRowPolicyProof: ((terminal: PreviewProofTerminal) => void) | undefined;
+    let claimedAuthorityProof: string | null | undefined;
     const read = await port.readSnapshot();
     if (walReadRefusal(read, effectiveReply, "write")) return;
     const snapshot = (read as { status: "ok"; snapshot: WalRoleRouteSnapshot }).snapshot;
@@ -3540,7 +3653,10 @@ async function handleWalRoleDelete(
           }
         });
       }
-      if (admission.kind === "claimed") settleRowPolicyProof = admission.claim.settle;
+      if (admission.kind === "claimed") {
+        settleRowPolicyProof = admission.claim.settle;
+        claimedAuthorityProof = admission.claim.authorityProof;
+      }
       if (roleCarriesRowPolicy(existingRole)) {
         const verification = await verifyRowPolicyPreviewConfirmation({
           roleId,
@@ -3548,7 +3664,9 @@ async function handleWalRoleDelete(
           confirmation: body.rowPolicyConfirmation,
           baseConfig: snapshot.config as never,
           baseAccessVersion: snapshot.version,
-          retention: "compact"
+          retention: "compact",
+          authorityProof: claimedAuthorityProof,
+          authorityComposite: await authorityCompositeForRowPolicySave(projectRoot, body.rowPolicyConfirmation, { port, snapshot: snapshot })
         });
         if (!verification.ok) {
           settleRowPolicyProof?.("confirmed_not_committed");
@@ -4061,6 +4179,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       if (!(await recheckRolesAgentWriteAccess(request, reply, projectRoot))) return;
       /** REQ-0172 (B-1): settled exactly once; undefined when no proof rode the confirmation. */
       let settleRowPolicyProof: ((terminal: PreviewProofTerminal) => void) | undefined;
+      let claimedAuthorityProof: string | null | undefined;
       // 0) Spec §14.2.2 — the recovery gate comes first: an unresolved recovery
       //    fails the write closed before any candidate is rebuilt.
       const recovery = await accessRecoveryRejection(projectRoot);
@@ -4108,7 +4227,10 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
             }
           });
         }
-        if (admission.kind === "claimed") settleRowPolicyProof = admission.claim.settle;
+        if (admission.kind === "claimed") {
+          settleRowPolicyProof = admission.claim.settle;
+          claimedAuthorityProof = admission.claim.authorityProof;
+        }
       }
       if (roleCarriesRowPolicy(validated.value)) {
         const verification = await verifyRowPolicyPreviewConfirmation({
@@ -4117,7 +4239,9 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
           confirmation: request.body?.rowPolicyConfirmation,
           baseConfig: freshConfig as never,
           baseAccessVersion: fresh.version,
-          retention: "compact"
+          retention: "compact",
+          authorityProof: claimedAuthorityProof,
+          authorityComposite: await authorityCompositeForRowPolicySave(projectRoot, request.body?.rowPolicyConfirmation)
         });
         if (!verification.ok) {
           settleRowPolicyProof?.("confirmed_not_committed");
@@ -4482,6 +4606,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       if (!(await recheckRolesAgentWriteAccess(request, reply, projectRoot))) return;
       /** REQ-0172 (B-1): settled exactly once; undefined when no proof rode the confirmation. */
       let settleRowPolicyProof: ((terminal: PreviewProofTerminal) => void) | undefined;
+      let claimedAuthorityProof: string | null | undefined;
       // 0) Spec §14.2.2 — the recovery gate comes first: an unresolved recovery
       //    fails the write closed before any candidate is rebuilt.
       const recovery = await accessRecoveryRejection(projectRoot);
@@ -4562,11 +4687,11 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       //    BEFORE the durable intent and before any configuration write:
       //    zero configuration write, zero row-policy intent.
       {
-        // REQ-0172 (B-1) — an explicitly carried `previewProof` is admitted
+        // REQ-0172 (B-1／B-2) — an explicitly carried `previewProof` is admitted
         // here even when NO row-policy confirmation is required: post auth +
         // RACS receipt replay, post fresh CAS decode, before any durable
-        // intent. A refused proof rejects the save; an ADMITTED proof STILL
-        // runs the strict recompute below in this slice (no fast path yet).
+        // intent. A refused proof rejects the save; an admitted proof may
+        // fast-confirm via B-2 authority evidence, otherwise strict recompute.
         const admission = admitRowPolicyPreviewProof(request.body?.rowPolicyConfirmation, {
           operation: "role.patch",
           projectId: projectRoot,
@@ -4588,7 +4713,10 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
             }
           });
         }
-        if (admission.kind === "claimed") settleRowPolicyProof = admission.claim.settle;
+        if (admission.kind === "claimed") {
+          settleRowPolicyProof = admission.claim.settle;
+          claimedAuthorityProof = admission.claim.authorityProof;
+        }
       }
       if (freshRowPolicyConfirmationRequired) {
         const verification = await verifyRowPolicyPreviewConfirmation({
@@ -4598,7 +4726,9 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
           baseConfig: freshConfig as never,
           baseAccessVersion: fresh.version,
           window: phaseWindow,
-          retention: "compact"
+          retention: "compact",
+          authorityProof: claimedAuthorityProof,
+          authorityComposite: await authorityCompositeForRowPolicySave(projectRoot, request.body?.rowPolicyConfirmation)
         });
         if (!verification.ok) {
           // Verification failed BEFORE the durable intent: proven not-committed.
@@ -4890,6 +5020,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       const executeDelete = async (reply: FastifyReply) => {
       /** REQ-0172 (B-1): settled exactly once; undefined when no proof rode the confirmation. */
       let settleRowPolicyProof: ((terminal: PreviewProofTerminal) => void) | undefined;
+      let claimedAuthorityProof: string | null | undefined;
       if (!dryRun && !(await recheckRolesAgentWriteAccess(request, reply, projectRoot))) return;
       if (!dryRun && request.body?.baseObjectVersion && await replayRecordedRolesAgentWrite(request, reply,
         resolveAccessWriteVersionMode(request.body), "role", request.params.roleId,
@@ -4979,7 +5110,10 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
             }
           });
         }
-        if (admission.kind === "claimed") settleRowPolicyProof = admission.claim.settle;
+        if (admission.kind === "claimed") {
+          settleRowPolicyProof = admission.claim.settle;
+          claimedAuthorityProof = admission.claim.authorityProof;
+        }
         if (roleCarriesRowPolicy(existingRole)) {
           const verification = await verifyRowPolicyPreviewConfirmation({
             roleId: request.params.roleId,
@@ -4987,7 +5121,9 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
             confirmation: request.body?.rowPolicyConfirmation,
             baseConfig: freshConfig as never,
             baseAccessVersion: fresh.version,
-            retention: "compact"
+            retention: "compact",
+            authorityProof: claimedAuthorityProof,
+            authorityComposite: await authorityCompositeForRowPolicySave(projectRoot, request.body?.rowPolicyConfirmation)
           });
           if (!verification.ok) {
             settleRowPolicyProof?.("confirmed_not_committed");
@@ -5286,6 +5422,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       if (!(await recheckRolesAgentWriteAccess(request, reply, projectRoot))) return;
       /** REQ-0172 (B-1): settled exactly once; undefined when no proof rode the confirmation. */
       let settleRowPolicyProof: ((terminal: PreviewProofTerminal) => void) | undefined;
+      let claimedAuthorityProof: string | null | undefined;
       // 0) Spec §14.2.2 — the recovery gate comes first: an unresolved recovery
       //    fails the write closed before any candidate is rebuilt.
       const recovery = await accessRecoveryRejection(projectRoot);
@@ -5348,7 +5485,10 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
             }
           });
         }
-        if (admission.kind === "claimed") settleRowPolicyProof = admission.claim.settle;
+        if (admission.kind === "claimed") {
+          settleRowPolicyProof = admission.claim.settle;
+          claimedAuthorityProof = admission.claim.authorityProof;
+        }
       }
       if (roleCarriesRowPolicy(validated.value)) {
         const verification = await verifyRowPolicyPreviewConfirmation({
@@ -5357,7 +5497,9 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
           confirmation: request.body?.rowPolicyConfirmation,
           baseConfig: freshConfig as never,
           baseAccessVersion: fresh.version,
-          retention: "compact"
+          retention: "compact",
+          authorityProof: claimedAuthorityProof,
+          authorityComposite: await authorityCompositeForRowPolicySave(projectRoot, request.body?.rowPolicyConfirmation)
         });
         if (!verification.ok) {
           settleRowPolicyProof?.("confirmed_not_committed");

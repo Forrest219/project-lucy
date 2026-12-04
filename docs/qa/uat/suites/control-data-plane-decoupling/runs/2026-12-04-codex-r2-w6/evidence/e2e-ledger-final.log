@@ -1,0 +1,10 @@
+
+> project-lucy-eval@0.40.0 lint:e2e-ledger
+> node scripts/uat/check-e2e-ledger.mjs
+
+[e2e-ledger][FAIL] REQ-0175 缺少与 UAT-SUITE-OPS-CA-WIKI 对应的勾连表主行
+[e2e-ledger][FAIL] REQ-0176 缺少与 UAT-SUITE-OPS-CA-SEMANTIC-PUBLISH 对应的勾连表主行
+[e2e-ledger][FAIL] REQ-0177 缺少与 UAT-SUITE-OPS-CA-ACCESS 对应的勾连表主行
+[e2e-ledger][FAIL] REQ-0178 缺少与 UAT-SUITE-OPS-CA-CREDENTIALS 对应的勾连表主行
+[e2e-ledger][FAIL] REQ-0179 缺少与 UAT-SUITE-MCP-INIT-IDENTITY 对应的勾连表主行
+[e2e-ledger] 勾连行 117；违规 5

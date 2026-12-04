@@ -71,6 +71,90 @@ describe("private control tool forwarding", () => {
       toolName: write.toolName, userId: "a", tokenHash, args: write.args
     });
   });
+
+  it("private UDS lost-reply after sole-writer dispatch: retry keeps original key and does not double-commit", async () => {
+    let dropNextWriteReply = true;
+    let commits = 0;
+    const receipts = new Map<string, { attempt: number; payload: ReturnType<typeof opsOk> }>();
+    const authenticate = vi.fn(async () => "a");
+    const dispatch = vi.fn(async (invocation) => {
+      const key = typeof invocation.args.idempotency_key === "string"
+        ? invocation.args.idempotency_key
+        : "";
+      const prior = receipts.get(key);
+      if (prior) {
+        return {
+          ...prior.payload,
+          data: { ...prior.payload.data as object, replayed: true, attempt: prior.attempt }
+        };
+      }
+      commits += 1;
+      const payload = opsOk({
+        operation_state: "succeeded",
+        succeeded: 1,
+        persisted: true,
+        runtimeAck: true,
+        operationId: key,
+        attempt: commits
+      });
+      receipts.set(key, { attempt: commits, payload });
+      return payload;
+    });
+
+    const directory = await mkdtemp("/tmp/lucy-control-tool-uds-drop-");
+    const socketPath = join(directory, "control.sock");
+    try {
+      const server = await createUdsIpcServer({
+        socketPath,
+        shouldDropSuccessfulReply: ({ method, params }) => {
+          if (!dropNextWriteReply || method !== INVOKE_CONTROL_TOOL) return false;
+          if (!params || typeof params !== "object" || Array.isArray(params)) return false;
+          const args = (params as { args?: unknown }).args;
+          if (!args || typeof args !== "object" || Array.isArray(args)) return false;
+          if ((args as { dry_run?: unknown }).dry_run === true) return false;
+          dropNextWriteReply = false;
+          return true;
+        },
+        handlers: createControlToolHandlers({
+          projectRoot,
+          excludeWrites: false,
+          authenticate,
+          dispatch
+        })
+      });
+      try {
+        const forward = forwardControlTool(createUdsIpcClient({ socketPath, timeoutMs: 5_000 }));
+        const lost = await forward(write);
+        expect(lost).toMatchObject({
+          error: {
+            code: "ACCESS_CONTROL_WRITER_UNAVAILABLE",
+            detail: { retryable: true, idempotency_key: "stable-original-key" }
+          }
+        });
+        expect(commits).toBe(1);
+        expect(dispatch).toHaveBeenCalledTimes(1);
+
+        const retry = await forward(write);
+        expect(retry).toMatchObject({
+          ok: true,
+          data: {
+            operation_state: "succeeded",
+            replayed: true,
+            persisted: true,
+            runtimeAck: true,
+            operationId: "stable-original-key",
+            attempt: 1
+          }
+        });
+        expect(commits).toBe(1);
+        expect(dispatch).toHaveBeenCalledTimes(2);
+      } finally {
+        await server.close();
+      }
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
 });
 
 describe("snapshot authority path (REQ-0171 T08)", () => {

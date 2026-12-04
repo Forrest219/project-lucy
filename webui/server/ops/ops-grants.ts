@@ -16,7 +16,9 @@
  * 仅走 `user.allow` 旧式直配的用户（`hasLegacyDirectAllow`）**不获得任何 ops 授权**。
  */
 
-import { getOpsToolSpec, isOpsAssetKind, type OpsAssetKind, type OpsToolSpec } from "./control-plane.js";
+import {
+  CONTROL_PLANE_TOOLS, getOpsToolSpec, isOpsAssetKind, type OpsAssetKind, type OpsToolSpec
+} from "./control-plane.js";
 
 export interface OpsGrant {
   tools: string[];
@@ -263,6 +265,40 @@ export function hasWaveAWriteGrant(
     for (const connection of grant.connections ?? []) declared.add(connection);
   }
   for (const tool of waveAOpsWriteTools()) {
+    const candidates = tool.connectionScoped ? connectionIds ?? [...declared].sort() : [""];
+    for (const connectionId of candidates) {
+      if (matchOpsGrantForTarget(grants, tool, connectionId).matched) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * REQ-0161 §5.2.1 — 完整有效控制面写集合：登记表中任一 `write: true` 工具
+ * （Wave-1 连接写 **与** 已登记概念写）经同一精确 grant 匹配即视为「已有写权」。
+ * 仅概念只读／`write: false` 不算。供共同提交首次／扩权／失权重授谓词复用；
+ * Wave-1 专用门禁继续用 `hasWaveAWriteGrant`。
+ */
+export function controlPlaneWriteTools(): OpsToolSpec[] {
+  const tools: OpsToolSpec[] = [];
+  for (const tool of CONTROL_PLANE_TOOLS) {
+    if (tool.write) tools.push(tool);
+  }
+  return tools;
+}
+
+export function hasEffectiveControlPlaneWriteGrant(
+  config: OpsAccessConfigLike | undefined,
+  roleIds: readonly string[],
+  connectionIds: readonly string[] | null
+): boolean {
+  const grants = collectOpsGrants(config, roleIds);
+  if (grants.length === 0) return false;
+  const declared = new Set<string>();
+  for (const grant of grants) {
+    for (const connection of grant.connections ?? []) declared.add(connection);
+  }
+  for (const tool of controlPlaneWriteTools()) {
     const candidates = tool.connectionScoped ? connectionIds ?? [...declared].sort() : [""];
     for (const connectionId of candidates) {
       if (matchOpsGrantForTarget(grants, tool, connectionId).matched) return true;

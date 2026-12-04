@@ -23,6 +23,10 @@ import { getAuditDb, recordConfigChange, resetAuditDbForTests, updateConfigChang
 import { trustedActorFromRequest } from "../security/request-actor.js";
 import { buildServer } from "../index.js";
 import { closeSecurityStore } from "../security/instance.js";
+import {
+  markCutoffRecoveryRequiredInSummary,
+  markProxyPolicyActivatedInSummary
+} from "../proxy/authorization-barrier.js";
 
 let projectRoot: string;
 let prevRoot: string | undefined;
@@ -362,6 +366,74 @@ describe("Wave2 integrator — idempotency replay and status", () => {
     expect((response.body.data as { racsReplay?: boolean }).racsReplay).toBe(true);
     const countAfter = (db.prepare("SELECT COUNT(*) AS c FROM config_change_log").get() as { c: number }).c;
     expect(countAfter).toBe(countBefore);
+  });
+
+  it("N-01 CR2: cutoff-fail durable marker replays as recovery_required, not settled committed", async () => {
+    const receipt = sampleReceipt();
+    const terminal = mergeTerminalIntoRacsReceipt(receipt, {
+      runtimeAck: true,
+      effectiveDigest: receipt.candidateConfigDigest,
+      writeStatus: "committed"
+    });
+    const id = await seedIntent(OPERATION_ID, receipt, "pending");
+    await updateConfigChangeStatus({
+      id,
+      writeStatus: "committed",
+      newSummary: markCutoffRecoveryRequiredInSummary(
+        markProxyPolicyActivatedInSummary(
+          embedRacsReceiptInSummary({ label: receipt.objectId }, terminal),
+          9
+        )
+      )
+    });
+    const response = await respondRacsIdempotencyReplay(id, { operationId: OPERATION_ID });
+    expect(response.statusCode).toBe(503);
+    expect(response.body.ok).toBe(false);
+    expect(response.body).toMatchObject({
+      written: true,
+      runtimeAck: true,
+      recoveryRequired: true,
+      data: { status: "recovery_required", persisted: true, runtimeAck: true, recoveryRequired: true }
+    });
+    const status = await queryAccessWriteStatus(OPERATION_ID);
+    expect(status).toMatchObject({
+      outcome: "unknown",
+      persisted: true,
+      runtimeAck: true,
+      disclosure: "recovery_required"
+    });
+  });
+
+  it("N-01 CR2: committed + runtimeAck false replays as pollable persisted receipt", async () => {
+    const receipt = sampleReceipt();
+    const terminal = mergeTerminalIntoRacsReceipt(receipt, {
+      runtimeAck: false,
+      effectiveDigest: receipt.candidateConfigDigest,
+      writeStatus: "committed"
+    });
+    const id = await seedIntent(OPERATION_ID, receipt, "pending");
+    await updateConfigChangeStatus({
+      id,
+      writeStatus: "committed",
+      newSummary: embedRacsReceiptInSummary({ label: receipt.objectId }, terminal)
+    });
+    const response = await respondRacsIdempotencyReplay(id, { operationId: OPERATION_ID });
+    expect(response.statusCode).toBe(200);
+    expect(response.body.ok).toBe(true);
+    expect(response.body.data).toMatchObject({
+      status: "committed",
+      written: true,
+      persisted: true,
+      runtimeAck: false,
+      recoveryRequired: false
+    });
+    const status = await queryAccessWriteStatus(OPERATION_ID);
+    expect(status).toMatchObject({
+      outcome: "committed",
+      persisted: true,
+      runtimeAck: false,
+      disclosure: "runtime_activation_pending"
+    });
   });
 
   it("rejects a different request digest for the same operationId", async () => {

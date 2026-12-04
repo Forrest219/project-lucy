@@ -109,6 +109,8 @@ import { confirmCurrentWalPolicy, createWalDataPlaneActivation } from "./access-
 import type { ControlActiveConfirmation } from "./ops-authority-seam.js";
 import { createCurrentWalWriteProof } from "./wal-current-write-proof.js";
 import { createWalOpsDependencyRuntime, type WalOpsDependencyRuntime } from "./wal-ops-dependency-runtime.js";
+import { readPublishAuthority } from "../publish-authority.js";
+import { buildWalAuthorityBinding, digestRolesAgentsAuthorityInputs } from "../admin/row-policy-authority-generation.js";
 
 export const SPLIT_WAL_WRITE_TEST_ENV = "LUCY_SPLIT_WAL_WRITE_TEST";
 
@@ -468,6 +470,30 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
   }
 
   const roles: WalRoleRoutePort = {
+    async readPermissionAuthority(baseline) {
+      if (!deps.projectRoot) return null;
+      const read = await reader.loadColdProof();
+      if (read.status !== "ok" || read.snapshot.recovery.required || read.snapshot.guards.length > 0 ||
+          read.snapshot.version !== baseline.version || read.snapshot.policyRev !== baseline.policyRev ||
+          !read.snapshot.policyRevision) return null;
+      if (!(await confirmActive({ version: baseline.version, policyRev: baseline.policyRev,
+        operationId: read.snapshot.policyRevision.operationId }))) return null;
+      const publish = await readPublishAuthority(deps.projectRoot);
+      if (publish.state !== "proven") return null;
+      const current = await reader.loadColdProof();
+      if (current.status !== "ok" || current.snapshot.recovery.required || current.snapshot.guards.length > 0 ||
+          current.snapshot.version !== baseline.version || current.snapshot.policyRev !== baseline.policyRev ||
+          !current.snapshot.policyRevision) return null;
+      const currentDeps = current.snapshot.policyRevision.deps;
+      return buildWalAuthorityBinding({
+        policyRev: current.snapshot.policyRev,
+        rowPolicyTemplateRev: currentDeps.rowPolicyTemplateRev,
+        catalogRev: currentDeps.catalogRev,
+        publishGeneration: publish.generation,
+        enabledTablesDigest: currentDeps.enabledTablesDigest,
+        rolesAgentsDigest: digestRolesAgentsAuthorityInputs(current.snapshot.config)
+      });
+    },
     async readSnapshot(): Promise<WalRoleRouteReadResult> {
       const proof = await reader.loadColdProof().catch(() => undefined);
       if (proof?.status !== "ok") return { status: "unavailable" };

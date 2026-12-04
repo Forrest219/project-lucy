@@ -505,6 +505,34 @@ describe("invalid input handling", () => {
   });
 });
 
+describe("controlled successful-reply drop (private UDS lost-reply harness)", () => {
+  it("destroys the response after the handler returns so the dialer sees UNAVAILABLE", async () => {
+    let ran = 0;
+    let dropOnce = true;
+    track(
+      await createUdsIpcServer({
+        socketPath: socketPath(),
+        shouldDropSuccessfulReply: () => {
+          if (!dropOnce) return false;
+          dropOnce = false;
+          return true;
+        },
+        handlers: {
+          ping: () => {
+            ran += 1;
+            return "pong";
+          }
+        }
+      })
+    );
+    const client = createUdsIpcClient({ socketPath: socketPath(), timeoutMs: 1_000 });
+    await expect(client.call("ping")).rejects.toMatchObject({ code: "UNAVAILABLE", retryable: true });
+    expect(ran).toBe(1);
+    await expect(client.call("ping")).resolves.toBe("pong");
+    expect(ran).toBe(2);
+  });
+});
+
 describe("close lifecycle", () => {
   it("unlinks its socket on close and refuses further calls", async () => {
     const target = socketPath();

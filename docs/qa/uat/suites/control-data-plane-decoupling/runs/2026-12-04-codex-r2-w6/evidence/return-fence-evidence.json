@@ -1,0 +1,1157 @@
+[
+  {
+    "action": "query",
+    "id": 2,
+    "status": 403,
+    "atMs": 711.716416,
+    "hasRows": false,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": null,
+      "error": {
+        "code": -32003,
+        "message": "Access denied: authorization_revoked"
+      }
+    }
+  },
+  {
+    "action": "query",
+    "id": 1,
+    "status": 403,
+    "atMs": 712.732458,
+    "hasRows": false,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": null,
+      "error": {
+        "code": -32003,
+        "message": "Access denied: authorization_revoked"
+      }
+    }
+  },
+  {
+    "action": "query",
+    "id": 4,
+    "status": 403,
+    "atMs": 713.094583,
+    "hasRows": false,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": null,
+      "error": {
+        "code": -32003,
+        "message": "Access denied: authorization_revoked"
+      }
+    }
+  },
+  {
+    "action": "query",
+    "id": 3,
+    "status": 403,
+    "atMs": 713.490375,
+    "hasRows": false,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": null,
+      "error": {
+        "code": -32003,
+        "message": "Access denied: authorization_revoked"
+      }
+    }
+  },
+  {
+    "action": "patch",
+    "enabled": false,
+    "status": 200,
+    "atMs": 920.396833,
+    "body": {
+      "ok": true,
+      "data": {
+        "written": true,
+        "policyVersion": "wal-18-30dbe478bed05d9700d5eac35472da68f035d0d8e4429de809d42c2bc616d368",
+        "policyRuntimeAck": true,
+        "runtimeAck": true,
+        "after": {
+          "agent": {
+            "id": "demo_agent",
+            "name": "Demo Agent",
+            "note": "Demo 烟测账号，请勿用于生产。",
+            "enabled": false,
+            "roles": [
+              "demo_readonly"
+            ],
+            "role": "demo_readonly",
+            "tokens": "[redacted]",
+            "workloadClass": "interactive",
+            "effectivePermissions": {
+              "roleIds": [
+                "demo_readonly"
+              ],
+              "snapshotHash": "24bcb74a4c14d6d3dd08b1a8114235fb524f8a56d90b998c3e713de6a4f3ff2f",
+              "sourceMapVersion": "bb0f011a48e80af5",
+              "tools": [
+                "connection_list",
+                "lucy_begin_question",
+                "lucy_catalog",
+                "lucy_continue_question",
+                "lucy_explain_query",
+                "lucy_query",
+                "lucy_read_source",
+                "lucy_skill_read",
+                "lucy_skill_search",
+                "wiki_read",
+                "wiki_search"
+              ],
+              "connections": [
+                "demo-mysql"
+              ],
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "table": "dataforai.superstore_orders"
+                },
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_people",
+                  "table": "dataforai.superstore_people"
+                },
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_returns",
+                  "table": "dataforai.superstore_returns"
+                }
+              ],
+              "legacyAllow": false,
+              "capabilityDigest": "760e570a81f9ad5e",
+              "capabilities": [
+                {
+                  "tool": "lucy_explain_query",
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "physicalTable": "dataforai.superstore_orders",
+                  "sourceKey": "demo-mysql|dataforai|superstore_orders|dataforai.superstore_orders",
+                  "rowGrant": "all",
+                  "finalRows": "all",
+                  "protected": false
+                },
+                {
+                  "tool": "lucy_explain_query",
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_people",
+                  "physicalTable": "dataforai.superstore_people",
+                  "sourceKey": "demo-mysql|dataforai|superstore_people|dataforai.superstore_people",
+                  "rowGrant": "all",
+                  "finalRows": "all",
+                  "protected": false
+                },
+                {
+                  "tool": "lucy_explain_query",
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_returns",
+                  "physicalTable": "dataforai.superstore_returns",
+                  "sourceKey": "demo-mysql|dataforai|superstore_returns|dataforai.superstore_returns",
+                  "rowGrant": "all",
+                  "finalRows": "all",
+                  "protected": false
+                },
+                {
+                  "tool": "lucy_query",
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "physicalTable": "dataforai.superstore_orders",
+                  "sourceKey": "demo-mysql|dataforai|superstore_orders|dataforai.superstore_orders",
+                  "rowGrant": "all",
+                  "finalRows": "all",
+                  "protected": false
+                },
+                {
+                  "tool": "lucy_query",
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_people",
+                  "physicalTable": "dataforai.superstore_people",
+                  "sourceKey": "demo-mysql|dataforai|superstore_people|dataforai.superstore_people",
+                  "rowGrant": "all",
+                  "finalRows": "all",
+                  "protected": false
+                },
+                {
+                  "tool": "lucy_query",
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_returns",
+                  "physicalTable": "dataforai.superstore_returns",
+                  "sourceKey": "demo-mysql|dataforai|superstore_returns|dataforai.superstore_returns",
+                  "rowGrant": "all",
+                  "finalRows": "all",
+                  "protected": false
+                },
+                {
+                  "tool": "lucy_read_source",
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "physicalTable": "dataforai.superstore_orders",
+                  "sourceKey": "demo-mysql|dataforai|superstore_orders|dataforai.superstore_orders",
+                  "rowGrant": "all",
+                  "finalRows": "all",
+                  "protected": false
+                },
+                {
+                  "tool": "lucy_read_source",
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_people",
+                  "physicalTable": "dataforai.superstore_people",
+                  "sourceKey": "demo-mysql|dataforai|superstore_people|dataforai.superstore_people",
+                  "rowGrant": "all",
+                  "finalRows": "all",
+                  "protected": false
+                },
+                {
+                  "tool": "lucy_read_source",
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_returns",
+                  "physicalTable": "dataforai.superstore_returns",
+                  "sourceKey": "demo-mysql|dataforai|superstore_returns|dataforai.superstore_returns",
+                  "rowGrant": "all",
+                  "finalRows": "all",
+                  "protected": false
+                }
+              ]
+            },
+            "permissionWarnings": []
+          },
+          "version": "wal-18-30dbe478bed05d9700d5eac35472da68f035d0d8e4429de809d42c2bc616d368"
+        },
+        "agent": {
+          "id": "demo_agent",
+          "name": "Demo Agent",
+          "note": "Demo 烟测账号，请勿用于生产。",
+          "enabled": false,
+          "roles": [
+            "demo_readonly"
+          ],
+          "role": "demo_readonly",
+          "tokens": "[redacted]",
+          "workloadClass": "interactive",
+          "effectivePermissions": {
+            "roleIds": [
+              "demo_readonly"
+            ],
+            "snapshotHash": "24bcb74a4c14d6d3dd08b1a8114235fb524f8a56d90b998c3e713de6a4f3ff2f",
+            "sourceMapVersion": "bb0f011a48e80af5",
+            "tools": [
+              "connection_list",
+              "lucy_begin_question",
+              "lucy_catalog",
+              "lucy_continue_question",
+              "lucy_explain_query",
+              "lucy_query",
+              "lucy_read_source",
+              "lucy_skill_read",
+              "lucy_skill_search",
+              "wiki_read",
+              "wiki_search"
+            ],
+            "connections": [
+              "demo-mysql"
+            ],
+            "sources": [
+              {
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_orders",
+                "table": "dataforai.superstore_orders"
+              },
+              {
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_people",
+                "table": "dataforai.superstore_people"
+              },
+              {
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_returns",
+                "table": "dataforai.superstore_returns"
+              }
+            ],
+            "legacyAllow": false,
+            "capabilityDigest": "760e570a81f9ad5e",
+            "capabilities": [
+              {
+                "tool": "lucy_explain_query",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_orders",
+                "physicalTable": "dataforai.superstore_orders",
+                "sourceKey": "demo-mysql|dataforai|superstore_orders|dataforai.superstore_orders",
+                "rowGrant": "all",
+                "finalRows": "all",
+                "protected": false
+              },
+              {
+                "tool": "lucy_explain_query",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_people",
+                "physicalTable": "dataforai.superstore_people",
+                "sourceKey": "demo-mysql|dataforai|superstore_people|dataforai.superstore_people",
+                "rowGrant": "all",
+                "finalRows": "all",
+                "protected": false
+              },
+              {
+                "tool": "lucy_explain_query",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_returns",
+                "physicalTable": "dataforai.superstore_returns",
+                "sourceKey": "demo-mysql|dataforai|superstore_returns|dataforai.superstore_returns",
+                "rowGrant": "all",
+                "finalRows": "all",
+                "protected": false
+              },
+              {
+                "tool": "lucy_query",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_orders",
+                "physicalTable": "dataforai.superstore_orders",
+                "sourceKey": "demo-mysql|dataforai|superstore_orders|dataforai.superstore_orders",
+                "rowGrant": "all",
+                "finalRows": "all",
+                "protected": false
+              },
+              {
+                "tool": "lucy_query",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_people",
+                "physicalTable": "dataforai.superstore_people",
+                "sourceKey": "demo-mysql|dataforai|superstore_people|dataforai.superstore_people",
+                "rowGrant": "all",
+                "finalRows": "all",
+                "protected": false
+              },
+              {
+                "tool": "lucy_query",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_returns",
+                "physicalTable": "dataforai.superstore_returns",
+                "sourceKey": "demo-mysql|dataforai|superstore_returns|dataforai.superstore_returns",
+                "rowGrant": "all",
+                "finalRows": "all",
+                "protected": false
+              },
+              {
+                "tool": "lucy_read_source",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_orders",
+                "physicalTable": "dataforai.superstore_orders",
+                "sourceKey": "demo-mysql|dataforai|superstore_orders|dataforai.superstore_orders",
+                "rowGrant": "all",
+                "finalRows": "all",
+                "protected": false
+              },
+              {
+                "tool": "lucy_read_source",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_people",
+                "physicalTable": "dataforai.superstore_people",
+                "sourceKey": "demo-mysql|dataforai|superstore_people|dataforai.superstore_people",
+                "rowGrant": "all",
+                "finalRows": "all",
+                "protected": false
+              },
+              {
+                "tool": "lucy_read_source",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_returns",
+                "physicalTable": "dataforai.superstore_returns",
+                "sourceKey": "demo-mysql|dataforai|superstore_returns|dataforai.superstore_returns",
+                "rowGrant": "all",
+                "finalRows": "all",
+                "protected": false
+              }
+            ]
+          },
+          "permissionWarnings": []
+        },
+        "gate": {
+          "traceId": "gate-6b5850ff-b7e7-40e7-8305-d402af8ee14c",
+          "targetKind": "agent",
+          "targetId": "demo_agent",
+          "decision": "allow",
+          "tierSummary": {
+            "P0": {
+              "count": 0,
+              "reasons": []
+            },
+            "P1": {
+              "count": 0,
+              "reasons": []
+            },
+            "P2": {
+              "count": 0,
+              "reasons": []
+            }
+          },
+          "findings": [],
+          "evidenceRefs": [
+            {
+              "kind": "permission_snapshot",
+              "ref": "24bcb74a4c14d6d3dd08b1a8114235fb524f8a56d90b998c3e713de6a4f3ff2f",
+              "relation": "observed"
+            },
+            {
+              "kind": "role_diff_hash",
+              "ref": "58a17f85ed3b11b7ac9559d5f66e376b",
+              "relation": "observed"
+            }
+          ]
+        },
+        "operationId": "450cc88f-efb6-460a-a27f-eada305e4517"
+      }
+    }
+  },
+  {
+    "action": "unaffected-config",
+    "status": 200
+  },
+  {
+    "action": "patch",
+    "enabled": true,
+    "status": 200,
+    "atMs": 1311.148458,
+    "body": {
+      "ok": true,
+      "data": {
+        "written": true,
+        "policyVersion": "wal-19-b0ff50f135f1d16394203fd219c1f4e66c755a157b88035774bf5bd1468a2f6f",
+        "policyRuntimeAck": true,
+        "runtimeAck": true,
+        "after": {
+          "agent": {
+            "id": "demo_agent",
+            "name": "Demo Agent",
+            "note": "Demo 烟测账号，请勿用于生产。",
+            "enabled": true,
+            "roles": [
+              "demo_readonly"
+            ],
+            "role": "demo_readonly",
+            "tokens": "[redacted]",
+            "workloadClass": "interactive",
+            "effectivePermissions": {
+              "roleIds": [
+                "demo_readonly"
+              ],
+              "snapshotHash": "24bcb74a4c14d6d3dd08b1a8114235fb524f8a56d90b998c3e713de6a4f3ff2f",
+              "sourceMapVersion": "bb0f011a48e80af5",
+              "tools": [
+                "connection_list",
+                "lucy_begin_question",
+                "lucy_catalog",
+                "lucy_continue_question",
+                "lucy_explain_query",
+                "lucy_query",
+                "lucy_read_source",
+                "lucy_skill_read",
+                "lucy_skill_search",
+                "wiki_read",
+                "wiki_search"
+              ],
+              "connections": [
+                "demo-mysql"
+              ],
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "table": "dataforai.superstore_orders"
+                },
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_people",
+                  "table": "dataforai.superstore_people"
+                },
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_returns",
+                  "table": "dataforai.superstore_returns"
+                }
+              ],
+              "legacyAllow": false,
+              "capabilityDigest": "760e570a81f9ad5e",
+              "capabilities": [
+                {
+                  "tool": "lucy_explain_query",
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "physicalTable": "dataforai.superstore_orders",
+                  "sourceKey": "demo-mysql|dataforai|superstore_orders|dataforai.superstore_orders",
+                  "rowGrant": "all",
+                  "finalRows": "all",
+                  "protected": false
+                },
+                {
+                  "tool": "lucy_explain_query",
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_people",
+                  "physicalTable": "dataforai.superstore_people",
+                  "sourceKey": "demo-mysql|dataforai|superstore_people|dataforai.superstore_people",
+                  "rowGrant": "all",
+                  "finalRows": "all",
+                  "protected": false
+                },
+                {
+                  "tool": "lucy_explain_query",
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_returns",
+                  "physicalTable": "dataforai.superstore_returns",
+                  "sourceKey": "demo-mysql|dataforai|superstore_returns|dataforai.superstore_returns",
+                  "rowGrant": "all",
+                  "finalRows": "all",
+                  "protected": false
+                },
+                {
+                  "tool": "lucy_query",
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "physicalTable": "dataforai.superstore_orders",
+                  "sourceKey": "demo-mysql|dataforai|superstore_orders|dataforai.superstore_orders",
+                  "rowGrant": "all",
+                  "finalRows": "all",
+                  "protected": false
+                },
+                {
+                  "tool": "lucy_query",
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_people",
+                  "physicalTable": "dataforai.superstore_people",
+                  "sourceKey": "demo-mysql|dataforai|superstore_people|dataforai.superstore_people",
+                  "rowGrant": "all",
+                  "finalRows": "all",
+                  "protected": false
+                },
+                {
+                  "tool": "lucy_query",
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_returns",
+                  "physicalTable": "dataforai.superstore_returns",
+                  "sourceKey": "demo-mysql|dataforai|superstore_returns|dataforai.superstore_returns",
+                  "rowGrant": "all",
+                  "finalRows": "all",
+                  "protected": false
+                },
+                {
+                  "tool": "lucy_read_source",
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "physicalTable": "dataforai.superstore_orders",
+                  "sourceKey": "demo-mysql|dataforai|superstore_orders|dataforai.superstore_orders",
+                  "rowGrant": "all",
+                  "finalRows": "all",
+                  "protected": false
+                },
+                {
+                  "tool": "lucy_read_source",
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_people",
+                  "physicalTable": "dataforai.superstore_people",
+                  "sourceKey": "demo-mysql|dataforai|superstore_people|dataforai.superstore_people",
+                  "rowGrant": "all",
+                  "finalRows": "all",
+                  "protected": false
+                },
+                {
+                  "tool": "lucy_read_source",
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_returns",
+                  "physicalTable": "dataforai.superstore_returns",
+                  "sourceKey": "demo-mysql|dataforai|superstore_returns|dataforai.superstore_returns",
+                  "rowGrant": "all",
+                  "finalRows": "all",
+                  "protected": false
+                }
+              ]
+            },
+            "permissionWarnings": []
+          },
+          "version": "wal-19-b0ff50f135f1d16394203fd219c1f4e66c755a157b88035774bf5bd1468a2f6f"
+        },
+        "agent": {
+          "id": "demo_agent",
+          "name": "Demo Agent",
+          "note": "Demo 烟测账号，请勿用于生产。",
+          "enabled": true,
+          "roles": [
+            "demo_readonly"
+          ],
+          "role": "demo_readonly",
+          "tokens": "[redacted]",
+          "workloadClass": "interactive",
+          "effectivePermissions": {
+            "roleIds": [
+              "demo_readonly"
+            ],
+            "snapshotHash": "24bcb74a4c14d6d3dd08b1a8114235fb524f8a56d90b998c3e713de6a4f3ff2f",
+            "sourceMapVersion": "bb0f011a48e80af5",
+            "tools": [
+              "connection_list",
+              "lucy_begin_question",
+              "lucy_catalog",
+              "lucy_continue_question",
+              "lucy_explain_query",
+              "lucy_query",
+              "lucy_read_source",
+              "lucy_skill_read",
+              "lucy_skill_search",
+              "wiki_read",
+              "wiki_search"
+            ],
+            "connections": [
+              "demo-mysql"
+            ],
+            "sources": [
+              {
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_orders",
+                "table": "dataforai.superstore_orders"
+              },
+              {
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_people",
+                "table": "dataforai.superstore_people"
+              },
+              {
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_returns",
+                "table": "dataforai.superstore_returns"
+              }
+            ],
+            "legacyAllow": false,
+            "capabilityDigest": "760e570a81f9ad5e",
+            "capabilities": [
+              {
+                "tool": "lucy_explain_query",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_orders",
+                "physicalTable": "dataforai.superstore_orders",
+                "sourceKey": "demo-mysql|dataforai|superstore_orders|dataforai.superstore_orders",
+                "rowGrant": "all",
+                "finalRows": "all",
+                "protected": false
+              },
+              {
+                "tool": "lucy_explain_query",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_people",
+                "physicalTable": "dataforai.superstore_people",
+                "sourceKey": "demo-mysql|dataforai|superstore_people|dataforai.superstore_people",
+                "rowGrant": "all",
+                "finalRows": "all",
+                "protected": false
+              },
+              {
+                "tool": "lucy_explain_query",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_returns",
+                "physicalTable": "dataforai.superstore_returns",
+                "sourceKey": "demo-mysql|dataforai|superstore_returns|dataforai.superstore_returns",
+                "rowGrant": "all",
+                "finalRows": "all",
+                "protected": false
+              },
+              {
+                "tool": "lucy_query",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_orders",
+                "physicalTable": "dataforai.superstore_orders",
+                "sourceKey": "demo-mysql|dataforai|superstore_orders|dataforai.superstore_orders",
+                "rowGrant": "all",
+                "finalRows": "all",
+                "protected": false
+              },
+              {
+                "tool": "lucy_query",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_people",
+                "physicalTable": "dataforai.superstore_people",
+                "sourceKey": "demo-mysql|dataforai|superstore_people|dataforai.superstore_people",
+                "rowGrant": "all",
+                "finalRows": "all",
+                "protected": false
+              },
+              {
+                "tool": "lucy_query",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_returns",
+                "physicalTable": "dataforai.superstore_returns",
+                "sourceKey": "demo-mysql|dataforai|superstore_returns|dataforai.superstore_returns",
+                "rowGrant": "all",
+                "finalRows": "all",
+                "protected": false
+              },
+              {
+                "tool": "lucy_read_source",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_orders",
+                "physicalTable": "dataforai.superstore_orders",
+                "sourceKey": "demo-mysql|dataforai|superstore_orders|dataforai.superstore_orders",
+                "rowGrant": "all",
+                "finalRows": "all",
+                "protected": false
+              },
+              {
+                "tool": "lucy_read_source",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_people",
+                "physicalTable": "dataforai.superstore_people",
+                "sourceKey": "demo-mysql|dataforai|superstore_people|dataforai.superstore_people",
+                "rowGrant": "all",
+                "finalRows": "all",
+                "protected": false
+              },
+              {
+                "tool": "lucy_read_source",
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_returns",
+                "physicalTable": "dataforai.superstore_returns",
+                "sourceKey": "demo-mysql|dataforai|superstore_returns|dataforai.superstore_returns",
+                "rowGrant": "all",
+                "finalRows": "all",
+                "protected": false
+              }
+            ]
+          },
+          "permissionWarnings": []
+        },
+        "gate": {
+          "traceId": "gate-5def0637-5893-4b88-9655-4bf4ae5c18e9",
+          "targetKind": "agent",
+          "targetId": "demo_agent",
+          "decision": "warn",
+          "tierSummary": {
+            "P0": {
+              "count": 0,
+              "reasons": []
+            },
+            "P1": {
+              "count": 1,
+              "reasons": [
+                "PERMISSION_EXPANSION_NON_SENSITIVE: Role/Agent selector widens into non-sensitive source(s): dataforai.superstore_orders, dataforai.superstore_people, dataforai.superstore_returns"
+              ]
+            },
+            "P2": {
+              "count": 0,
+              "reasons": []
+            }
+          },
+          "findings": [
+            {
+              "tier": "P1",
+              "code": "PERMISSION_EXPANSION_NON_SENSITIVE",
+              "message": "Role/Agent selector widens into non-sensitive source(s): dataforai.superstore_orders, dataforai.superstore_people, dataforai.superstore_returns"
+            }
+          ],
+          "evidenceRefs": [
+            {
+              "kind": "permission_snapshot",
+              "ref": "24bcb74a4c14d6d3dd08b1a8114235fb524f8a56d90b998c3e713de6a4f3ff2f",
+              "relation": "used"
+            },
+            {
+              "kind": "role_diff_hash",
+              "ref": "f93127a2bf304d7f047368586b277112",
+              "relation": "observed"
+            }
+          ]
+        },
+        "operationId": "3a8c7e83-91fc-4455-a71b-1880a686fba4"
+      }
+    }
+  },
+  {
+    "action": "query",
+    "id": 10,
+    "status": 200,
+    "atMs": 1846.633458,
+    "hasRows": true,
+    "body": {
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"superstore_orders.total_sales\"],\"dimensions\":[\"superstore_orders.region\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"region\",\"total_sales\"],\"rows\":[[\"Central South\",\"363958.9831\"],[\"East\",\"550670.8159\"],[\"Northeast\",\"302200.0925\"],[\"Southwest\",\"242646.2038\"]],\"totalRows\":4,\"sql\":\"SELECT superstore_orders.region AS region, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_orders AS superstore_orders GROUP BY superstore_orders.region ORDER BY 1 LIMIT 5\"}"
+          }
+        ],
+        "structuredContent": {
+          "answer_verifiability": {
+            "schema_version": "1",
+            "sources": [
+              {
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_orders",
+                "table": "dataforai.superstore_orders",
+                "display": "demo-mysql.dataforai.superstore_orders"
+              }
+            ],
+            "caliber": {
+              "measures": [
+                "superstore_orders.total_sales"
+              ],
+              "dimensions": [
+                "superstore_orders.region"
+              ],
+              "segments": [],
+              "orderBy": [],
+              "userFilters": [],
+              "systemConstraints": [],
+              "caliberBinding": {
+                "status": "none"
+              },
+              "omissions": {}
+            },
+            "cutoff": {
+              "status": "not_checked",
+              "note": "数据截止期未校验"
+            },
+            "carriers": {
+              "structuredContent": "projected"
+            }
+          },
+          "connectionId": "demo-mysql",
+          "dialect": "mysql",
+          "headers": [
+            "region",
+            "total_sales"
+          ],
+          "rows": [
+            [
+              "Central South",
+              "363958.9831"
+            ],
+            [
+              "East",
+              "550670.8159"
+            ],
+            [
+              "Northeast",
+              "302200.0925"
+            ],
+            [
+              "Southwest",
+              "242646.2038"
+            ]
+          ],
+          "totalRows": 4,
+          "sql": "SELECT superstore_orders.region AS region, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_orders AS superstore_orders GROUP BY superstore_orders.region ORDER BY 1 LIMIT 5"
+        },
+        "_meta": {
+          "lucy": {
+            "contract": "lucy-r1-controlled-data-service",
+            "tool": "lucy_query",
+            "upstreamTool": "sl_query",
+            "sources": [
+              {
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_orders",
+                "physicalTable": "dataforai.superstore_orders",
+                "extractionMethod": "field_ref",
+                "confidence": "high"
+              }
+            ],
+            "guardrails": {
+              "rawSqlAllowed": false,
+              "writeOperationsAllowed": false,
+              "defaultLimit": 100,
+              "maxLimit": 1000,
+              "maxConcurrentQueries": 8,
+              "effectiveLimit": 5
+            },
+            "result": {
+              "rowCount": 4,
+              "columnCount": 2,
+              "truncated": false
+            },
+            "provenance": {
+              "connectionId": "demo-mysql",
+              "sourceName": "superstore_orders",
+              "measures": [
+                "superstore_orders.total_sales"
+              ],
+              "dimensions": [
+                {
+                  "field": "superstore_orders.region"
+                }
+              ],
+              "filters": null,
+              "segments": null,
+              "orderBy": null,
+              "sourceResolution": "acl_source_map",
+              "freshness": {
+                "status": "not_checked",
+                "tool": "lucy_freshness",
+                "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+              },
+              "truncation": "unknown; upstream did not expose a truncated flag"
+            },
+            "answer_verifiability": {
+              "schema_version": "1",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "table": "dataforai.superstore_orders",
+                  "display": "demo-mysql.dataforai.superstore_orders"
+                }
+              ],
+              "caliber": {
+                "measures": [
+                  "superstore_orders.total_sales"
+                ],
+                "dimensions": [
+                  "superstore_orders.region"
+                ],
+                "segments": [],
+                "orderBy": [],
+                "userFilters": [],
+                "systemConstraints": [],
+                "caliberBinding": {
+                  "status": "none"
+                },
+                "omissions": {}
+              },
+              "cutoff": {
+                "status": "not_checked",
+                "note": "数据截止期未校验"
+              },
+              "carriers": {
+                "structuredContent": "projected"
+              }
+            }
+          }
+        }
+      },
+      "jsonrpc": "2.0",
+      "id": 10
+    }
+  },
+  {
+    "action": "query",
+    "id": 10,
+    "status": 200,
+    "atMs": 1846.633458,
+    "hasRows": true,
+    "body": {
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"superstore_orders.total_sales\"],\"dimensions\":[\"superstore_orders.region\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"region\",\"total_sales\"],\"rows\":[[\"Central South\",\"363958.9831\"],[\"East\",\"550670.8159\"],[\"Northeast\",\"302200.0925\"],[\"Southwest\",\"242646.2038\"]],\"totalRows\":4,\"sql\":\"SELECT superstore_orders.region AS region, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_orders AS superstore_orders GROUP BY superstore_orders.region ORDER BY 1 LIMIT 5\"}"
+          }
+        ],
+        "structuredContent": {
+          "answer_verifiability": {
+            "schema_version": "1",
+            "sources": [
+              {
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_orders",
+                "table": "dataforai.superstore_orders",
+                "display": "demo-mysql.dataforai.superstore_orders"
+              }
+            ],
+            "caliber": {
+              "measures": [
+                "superstore_orders.total_sales"
+              ],
+              "dimensions": [
+                "superstore_orders.region"
+              ],
+              "segments": [],
+              "orderBy": [],
+              "userFilters": [],
+              "systemConstraints": [],
+              "caliberBinding": {
+                "status": "none"
+              },
+              "omissions": {}
+            },
+            "cutoff": {
+              "status": "not_checked",
+              "note": "数据截止期未校验"
+            },
+            "carriers": {
+              "structuredContent": "projected"
+            }
+          },
+          "connectionId": "demo-mysql",
+          "dialect": "mysql",
+          "headers": [
+            "region",
+            "total_sales"
+          ],
+          "rows": [
+            [
+              "Central South",
+              "363958.9831"
+            ],
+            [
+              "East",
+              "550670.8159"
+            ],
+            [
+              "Northeast",
+              "302200.0925"
+            ],
+            [
+              "Southwest",
+              "242646.2038"
+            ]
+          ],
+          "totalRows": 4,
+          "sql": "SELECT superstore_orders.region AS region, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_orders AS superstore_orders GROUP BY superstore_orders.region ORDER BY 1 LIMIT 5"
+        },
+        "_meta": {
+          "lucy": {
+            "contract": "lucy-r1-controlled-data-service",
+            "tool": "lucy_query",
+            "upstreamTool": "sl_query",
+            "sources": [
+              {
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_orders",
+                "physicalTable": "dataforai.superstore_orders",
+                "extractionMethod": "field_ref",
+                "confidence": "high"
+              }
+            ],
+            "guardrails": {
+              "rawSqlAllowed": false,
+              "writeOperationsAllowed": false,
+              "defaultLimit": 100,
+              "maxLimit": 1000,
+              "maxConcurrentQueries": 8,
+              "effectiveLimit": 5
+            },
+            "result": {
+              "rowCount": 4,
+              "columnCount": 2,
+              "truncated": false
+            },
+            "provenance": {
+              "connectionId": "demo-mysql",
+              "sourceName": "superstore_orders",
+              "measures": [
+                "superstore_orders.total_sales"
+              ],
+              "dimensions": [
+                {
+                  "field": "superstore_orders.region"
+                }
+              ],
+              "filters": null,
+              "segments": null,
+              "orderBy": null,
+              "sourceResolution": "acl_source_map",
+              "freshness": {
+                "status": "not_checked",
+                "tool": "lucy_freshness",
+                "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+              },
+              "truncation": "unknown; upstream did not expose a truncated flag"
+            },
+            "answer_verifiability": {
+              "schema_version": "1",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "table": "dataforai.superstore_orders",
+                  "display": "demo-mysql.dataforai.superstore_orders"
+                }
+              ],
+              "caliber": {
+                "measures": [
+                  "superstore_orders.total_sales"
+                ],
+                "dimensions": [
+                  "superstore_orders.region"
+                ],
+                "segments": [],
+                "orderBy": [],
+                "userFilters": [],
+                "systemConstraints": [],
+                "caliberBinding": {
+                  "status": "none"
+                },
+                "omissions": {}
+              },
+              "cutoff": {
+                "status": "not_checked",
+                "note": "数据截止期未校验"
+              },
+              "carriers": {
+                "structuredContent": "projected"
+              }
+            }
+          }
+        }
+      },
+      "jsonrpc": "2.0",
+      "id": 10
+    }
+  },
+  {
+    "action": "post-ack-old-output",
+    "ackAtMs": 920.455666,
+    "leaked": 0
+  }
+]

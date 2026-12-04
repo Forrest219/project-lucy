@@ -5,6 +5,7 @@ This directory stores repository-level implementation plans that are not scoped 
 | Plan | Purpose |
 |---|---|
 | [Help MCP 架构与问询链路技术答疑 Plan](lucy-20261204-help-mcp-technical-faq-plan.md) | REQ-0184，S5｜功能合同已收口。以固定 HEAD 核查并加入现有 Help；[Spec](../specs/lucy-20261204-help-mcp-technical-faq-spec.md) · [UAT](../qa/uat/suites/help-mcp-technical-faq/suite.md) · [验证记录](../reviews/2026-12-04-help-mcp-technical-faq-validation.md)。本条收口不表示可上线。 |
+| [MCP 明细 grain 对齐与过滤值来源引用诚实 Plan](lucy-20261204-mcp-detail-grain-and-filter-ref-honesty-plan.md) | REQ-0183，S3｜v1.0。开发授权已获得；实施中。20 SC 与 Day-0／候选取证。[Spec](../specs/lucy-20261204-mcp-detail-grain-and-filter-ref-honesty-spec.md) · [UAT](../qa/uat/suites/mcp-detail-grain-filter-ref/suite.md) · [修订记录](../reviews/2026-12-04-req0183-document-revision.md) |
 | [完整配置助手 MCP 产品线 Program Plan](lucy-20261203-ops-full-config-assistant-program-plan.md) | REQ-0182，S1｜v0.1-draft。仅评审；未开发授权。[Spec](../specs/lucy-20261203-ops-full-config-assistant-program-spec.md) |
 | [配置助手 C1a Wiki 正文 Plan](lucy-20261203-ops-config-assistant-wiki-content-plan.md) | REQ-0175，S1｜仅评审，不开发。[Spec](../specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md) · [UAT](../qa/uat/suites/ops-config-assistant-wiki-content/suite.md) |
 | [配置助手 C1b 语义发布 Plan](lucy-20261203-ops-config-assistant-semantic-publish-plan.md) | REQ-0176，S1｜仅评审；前置未满足。[Spec](../specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md) · [UAT](../qa/uat/suites/ops-config-assistant-semantic-publish/suite.md) |

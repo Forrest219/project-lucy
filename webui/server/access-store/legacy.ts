@@ -40,7 +40,14 @@ import {
 } from "../access-recovery.js";
 import { resolveAuditDbFilePath } from "../proxy/audit.js";
 import { parseAccessConfigText } from "../proxy/identity.js";
-import { AWL_GUARD_RELEASED_KEY, AWL_GUARD_SUMMARY_KEY, parseNarrowingGuardFromSummary } from "../proxy/authorization-barrier.js";
+import {
+  AWL_DOWNSTREAM_DRAINED_KEY,
+  AWL_GUARD_RELEASED_KEY,
+  AWL_GUARD_SUMMARY_KEY,
+  AWL_PROXY_POLICY_ACTIVATED_KEY,
+  AWL_PROXY_POLICY_REV_KEY,
+  parseNarrowingGuardFromSummary
+} from "../proxy/authorization-barrier.js";
 import type { NarrowingGuard } from "../runtime/authorization-write-liveness.js";
 import type {
   AccessColdProof,
@@ -261,8 +268,19 @@ class LegacyAccessDataPlaneReader implements AccessDataPlaneReader {
       if (row.write_status === "rolled_back" && parsed[AWL_GUARD_RELEASED_KEY] === true) {
         return { state: "not_committed", identity };
       }
-      // The legacy committed receipt cannot prove that a separate Proxy has
-      // activated the replacement policy and drained old downstream streams.
+      if (row.write_status === "committed") {
+        // Committed alone is insufficient — require durable Proxy activation markers (N-01).
+        const activated = parsed[AWL_PROXY_POLICY_ACTIVATED_KEY] === true;
+        const policyRev = parsed[AWL_PROXY_POLICY_REV_KEY];
+        if (!activated || typeof policyRev !== "number" || !Number.isSafeInteger(policyRev) || policyRev < 1) {
+          return null;
+        }
+        if (parsed[AWL_DOWNSTREAM_DRAINED_KEY] === true) {
+          return { state: "committed_and_drained", identity, policyRev };
+        }
+        if (parsed[AWL_GUARD_RELEASED_KEY] === true) return null;
+        return { state: "committed_pending_cutoff", guard, policyRev };
+      }
       return null;
     } catch {
       return null;

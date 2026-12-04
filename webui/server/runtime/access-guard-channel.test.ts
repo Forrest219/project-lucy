@@ -141,4 +141,54 @@ describe("access guard channel over Unix Domain Socket", () => {
       expect(activeNarrowingGuards()).toEqual([expected]);
     });
   });
+
+  it("T07: ACCESS_GUARD_CUTOFF drains an affected in-flight stream inside 2s and keeps the guard", async () => {
+    const { EventEmitter } = await import("node:events");
+    const { beginGuardedRequest, currentAuthorizationSequence, inflightRequestCount } =
+      await import("../proxy/authorization-barrier.js");
+    const expected = guard("inflight-cutoff");
+    const response = Object.assign(new EventEmitter(), {
+      destroyed: false,
+      headersSent: true,
+      writableEnded: false,
+      writeHead: vi.fn(),
+      write: vi.fn(() => true),
+      end: vi.fn(),
+      destroy() { response.destroyed = true; }
+    });
+    let durable: DurableState = { state: "pending", guard: expected };
+    try {
+      await withPeer({
+        readDurableState: async () => durable,
+        canReleaseCommitted: () => false,
+        hasActivatedPolicy: (rev) => rev === 3
+      }, async (client) => {
+        await client.call(ACCESS_GUARD_INSTALL, { dataPlaneEpoch, guard: expected });
+        // Old stream still open after activation: Step 4 cutoff must prove drain ≤2s.
+        const handle = beginGuardedRequest(
+          { userId: "affected", tokenHashPrefix: "fixture" },
+          response as never,
+          currentAuthorizationSequence()
+        );
+        expect(inflightRequestCount({ agentId: "affected" })).toBe(1);
+        durable = { state: "committed_pending_cutoff", guard: expected, policyRev: 3 };
+        const started = performance.now();
+        const cutoff = {
+          dataPlaneEpoch,
+          operationId: expected.operationId,
+          writerGeneration: expected.writerGeneration,
+          policyRev: 3
+        };
+        await expect(client.call(ACCESS_GUARD_CUTOFF, cutoff))
+          .resolves.toMatchObject({ ...cutoff, status: "downstream_cut" });
+        expect(performance.now() - started).toBeLessThan(2_000);
+        expect(response.destroyed).toBe(true);
+        expect(handle.isCurrent()).toBe(false);
+        expect(inflightRequestCount({ agentId: "affected" })).toBe(0);
+        expect(activeNarrowingGuards()).toEqual([expected]);
+      });
+    } finally {
+      response.emit("close");
+    }
+  });
 });

@@ -1,0 +1,15 @@
+{
+  "node": "v24.14.1",
+  "source": "webui/server/admin/roles.ts",
+  "expressionMatchedCurrentSource": true,
+  "methodMissing": {
+    "threw": false,
+    "result": null
+  },
+  "promiseRejected": {
+    "result": null
+  },
+  "promiseResolved": {
+    "returnedOriginalValue": true
+  }
+}

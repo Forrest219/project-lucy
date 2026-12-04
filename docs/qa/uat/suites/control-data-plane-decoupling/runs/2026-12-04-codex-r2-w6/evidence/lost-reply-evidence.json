@@ -1,0 +1,116 @@
+[
+  {
+    "action": "upstream-receipt-before-delivery-loss",
+    "status": 200,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"per_target\": [\n    {\n      \"id\": \"tables:demo-mysql\",\n      \"group_id\": \"ktx\",\n      \"attempt\": 1,\n      \"kind\": \"succeeded\",\n      \"ok\": true,\n      \"code\": null,\n      \"stage\": null\n    }\n  ],\n  \"succeeded\": 1,\n  \"failed\": 0,\n  \"pending\": 0,\n  \"operation_state\": \"succeeded\",\n  \"blocked_groups\": [],\n  \"operationId\": \"r2-w6-final-lost-client-reply-narrow\",\n  \"persisted\": true,\n  \"runtimeAck\": true\n}"
+          }
+        ],
+        "data": {
+          "per_target": [
+            {
+              "id": "tables:demo-mysql",
+              "group_id": "ktx",
+              "attempt": 1,
+              "kind": "succeeded",
+              "ok": true,
+              "code": null,
+              "stage": null
+            }
+          ],
+          "succeeded": 1,
+          "failed": 0,
+          "pending": 0,
+          "operation_state": "succeeded",
+          "blocked_groups": [],
+          "operationId": "r2-w6-final-lost-client-reply-narrow",
+          "persisted": true,
+          "runtimeAck": true
+        }
+      }
+    }
+  },
+  {
+    "action": "client-lost-reply",
+    "name": "TypeError"
+  },
+  {
+    "action": "same-key-authoritative-replay",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 3,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"per_target\": [\n    {\n      \"id\": \"tables:demo-mysql\",\n      \"group_id\": \"ktx\",\n      \"attempt\": 1,\n      \"kind\": \"succeeded\",\n      \"ok\": true,\n      \"code\": null,\n      \"stage\": null\n    }\n  ],\n  \"succeeded\": 1,\n  \"failed\": 0,\n  \"pending\": 0,\n  \"operation_state\": \"succeeded\",\n  \"blocked_groups\": [],\n  \"replayed\": true,\n  \"operationId\": \"r2-w6-final-lost-client-reply-narrow\",\n  \"persisted\": true,\n  \"runtimeAck\": true\n}"
+          }
+        ],
+        "data": {
+          "per_target": [
+            {
+              "id": "tables:demo-mysql",
+              "group_id": "ktx",
+              "attempt": 1,
+              "kind": "succeeded",
+              "ok": true,
+              "code": null,
+              "stage": null
+            }
+          ],
+          "succeeded": 1,
+          "failed": 0,
+          "pending": 0,
+          "operation_state": "succeeded",
+          "blocked_groups": [],
+          "replayed": true,
+          "operationId": "r2-w6-final-lost-client-reply-narrow",
+          "persisted": true,
+          "runtimeAck": true
+        }
+      }
+    }
+  },
+  {
+    "action": "restore",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 5,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"per_target\": [\n    {\n      \"id\": \"tables:demo-mysql\",\n      \"group_id\": \"ktx\",\n      \"attempt\": 1,\n      \"kind\": \"succeeded\",\n      \"ok\": true,\n      \"code\": null,\n      \"stage\": null\n    }\n  ],\n  \"succeeded\": 1,\n  \"failed\": 0,\n  \"pending\": 0,\n  \"operation_state\": \"succeeded\",\n  \"blocked_groups\": [],\n  \"operationId\": \"r2-w6-final-lost-reply-restore\",\n  \"persisted\": true,\n  \"runtimeAck\": true\n}"
+          }
+        ],
+        "data": {
+          "per_target": [
+            {
+              "id": "tables:demo-mysql",
+              "group_id": "ktx",
+              "attempt": 1,
+              "kind": "succeeded",
+              "ok": true,
+              "code": null,
+              "stage": null
+            }
+          ],
+          "succeeded": 1,
+          "failed": 0,
+          "pending": 0,
+          "operation_state": "succeeded",
+          "blocked_groups": [],
+          "operationId": "r2-w6-final-lost-reply-restore",
+          "persisted": true,
+          "runtimeAck": true
+        }
+      }
+    }
+  }
+]

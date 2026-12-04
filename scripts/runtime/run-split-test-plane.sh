@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ "${LUCY_SPLIT_READONLY_TEST:-0}" != "1" || "${LUCY_WEBUI_TEST_PROFILE:-0}" != "1" ]]; then
-  echo "[lucy] standalone test process requires the read-only test profile" >&2
+# R2-W1／T05: LUCY_SPLIT_READONLY_TEST=1 plus either LUCY_SPLIT_RUNTIME=1
+# (demo.split) or LUCY_WEBUI_TEST_PROFILE=1 (legacy harness).
+if [[ "${LUCY_SPLIT_READONLY_TEST:-0}" != "1" ]]; then
+  echo "[lucy] standalone split process requires LUCY_SPLIT_READONLY_TEST=1" >&2
+  exit 2
+fi
+if [[ "${LUCY_SPLIT_RUNTIME:-0}" != "1" && "${LUCY_WEBUI_TEST_PROFILE:-0}" != "1" ]]; then
+  echo "[lucy] standalone split process requires LUCY_SPLIT_RUNTIME=1 or LUCY_WEBUI_TEST_PROFILE=1" >&2
   exit 2
 fi
 

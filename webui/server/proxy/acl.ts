@@ -72,6 +72,7 @@ import {
   SENSITIVE_META_PASSTHROUGH_TOOLS,
   TABLE_TOUCHING_PASSTHROUGH_TOOLS,
   validateQueryFieldsAgainstExposure,
+  type ActivatedSnapshot,
   type SourceMapLookup
 } from "./field-exposure.js";
 import {
@@ -612,18 +613,56 @@ function addTableRefsFromText(
   tables.add(sourceNameToTable(candidate, state, options.connectionId));
 }
 
-function collectTableRefs(value: unknown, tables: Set<string>, state: SourceMapState, connectionId?: string): void {
+/**
+ * REQ-0183 D-F1：识别结构化 filter／where 叶子。此类对象的 `value`／`values`
+ * 是比较字面，不是来源引用位；不得按键名全局跳过任意名为 value 的字段。
+ */
+function isStructuredFilterOrWhereLeaf(obj: Record<string, unknown>): boolean {
+  const hasField = "field" in obj || "column" in obj;
+  const hasLiteral = "value" in obj || "values" in obj;
+  return hasField && hasLiteral;
+}
+
+type QueryRefVisitMode = "generic" | "filter_or_where";
+
+function visitQueryRefContainer(
+  value: unknown,
+  onString: (text: string) => void,
+  mode: QueryRefVisitMode
+): void {
   if (typeof value === "string") {
-    addTableRefsFromText(value, tables, state, { fallbackUnknown: false, connectionId });
+    onString(value);
     return;
   }
   if (Array.isArray(value)) {
-    for (const item of value) collectTableRefs(item, tables, state, connectionId);
+    for (const item of value) visitQueryRefContainer(item, onString, mode);
     return;
   }
   if (value && typeof value === "object") {
-    for (const item of Object.values(value as Record<string, unknown>)) collectTableRefs(item, tables, state, connectionId);
+    const obj = value as Record<string, unknown>;
+    if (mode === "filter_or_where" && isStructuredFilterOrWhereLeaf(obj)) {
+      for (const [key, item] of Object.entries(obj)) {
+        if (key === "value" || key === "values") continue;
+        visitQueryRefContainer(item, onString, mode);
+      }
+      return;
+    }
+    for (const item of Object.values(obj)) visitQueryRefContainer(item, onString, mode);
   }
+}
+
+function collectTableRefs(
+  value: unknown,
+  tables: Set<string>,
+  state: SourceMapState,
+  connectionId?: string,
+  mode: QueryRefVisitMode = "generic"
+): void {
+  visitQueryRefContainer(
+    value,
+    (text) => addTableRefsFromText(text, tables, state, { fallbackUnknown: false, connectionId }),
+    mode
+  );
 }
 
 function collectGenericToolTableRefs(value: unknown, tables: Set<string>, state: SourceMapState, connectionId?: string): void {
@@ -1662,8 +1701,9 @@ export function createPreviewRoleCompileMemo(catalogPhase?: RowPolicyCatalogPhas
  * ＋ 引用模板摘要 ＋ 启用表摘要 ＋ 工具分类版本 ＋ sourceMap 版本）时按引用复用，未命中
  * 即按现有路径重编。已验证、无行限制的工件可跨提交复用。有行限制的工件依赖字段清单与目录
  * 能力证明，每趟重新绑定。索引只是
- * 运行时结构：不回写 YAML／快照水合线格式，不改变 `byUserId` 预物化与撤销、候选购件、
- * 预热门控的既有行为；`byUserId` 迁往轻量 `AgentMetaIndex` 属于后续切片。
+ * 运行时结构：不回写 YAML／快照水合线格式。角色编译去重由本索引承担（SC-02）；
+ * `AgentMetaIndex` 驱动唯一角色遍历；兼容提交路径仍预物化 `byUserId` 解析结果。
+ * 拆分准备路径只编译角色，安装后按需解析主体；两条路径的预热策略并不相同。
  */
 type RolePolicyIndexEntry = Readonly<StoredRoleArtifact<CompiledRoleResult> & {
   reuseAcrossCommits: boolean;
@@ -1772,7 +1812,7 @@ function commitRolePolicyIndex(
  * 的类型形状登记字符串引用，本切片不消费。
  *
  * 索引只是每代配置的运行时结构：不改公开 API、不写 YAML／快照水合线格式；
- * `byUserId` 预物化与撤销的既有行为不变，迁移属于后续切片。
+ * 本索引负责主体遍历与唯一角色收集；兼容路径的 `byUserId` 预物化仍保留。
  */
 type AgentMetaRoleSet =
   | Readonly<{ ok: true; roleIds: readonly string[] }>
@@ -2868,8 +2908,12 @@ export async function extractTables(
       for (const d of (a.dimensions as Array<{ field?: string }> | undefined) ?? []) {
         if (d?.field) addTableRefsFromText(d.field, tables, state, { connectionId });
       }
-      for (const key of ["filters", "where", "segments", "joins", "join", "orderBy", "order_by", "sort", "sorts", "having", "groupBy", "group_by"]) {
-        collectTableRefs(a[key], tables, state, connectionId);
+      // REQ-0183：filters／where 跳过结构化叶子的 value／values；其余容器仍全量扫描。
+      for (const key of ["filters", "where"]) {
+        collectTableRefs(a[key], tables, state, connectionId, "filter_or_where");
+      }
+      for (const key of ["segments", "joins", "join", "orderBy", "order_by", "sort", "sorts", "having", "groupBy", "group_by"]) {
+        collectTableRefs(a[key], tables, state, connectionId, "generic");
       }
       break;
     }
@@ -2939,6 +2983,28 @@ export async function committedSourceMap(): Promise<SourceMapState> {
 }
 
 /**
+ * REQ-0183 D-G5：明细 grain／dimensions 展开后、访问上游前，按同代暴露快照复核最终字段引用。
+ */
+export type QueryFieldExposureView = { sourceMap: SourceMapState; exposureSnapshot: ActivatedSnapshot };
+
+export async function recheckQueryFieldExposureAfterAdaptation(
+  args: unknown,
+  options: { view: QueryFieldExposureView; userFilters: unknown; forcedFilters?: ForcedFiltersPayload }
+): Promise<{ denyReason: string | null }> {
+  // The policy compiler already owns a typed predicate. Never parse its emitted SQL literals
+  // as column names (e.g. tenant='tenant.example'). Check all final fields and typed predicates.
+  const filters = options.userFilters === undefined ? []
+    : Array.isArray(options.userFilters) ? options.userFilters : [options.userFilters];
+  const finalArgs = args && typeof args === "object" && !Array.isArray(args)
+    ? { ...args as Record<string, unknown>, filters: [...filters, ...(options.forcedFilters?.or.flat() ?? [])] }
+    : args;
+  const verdict = validateQueryFieldsAgainstExposure(
+    finalArgs, sourceMapLookup(options.view.sourceMap), options.view.exposureSnapshot
+  );
+  return { denyReason: verdict.denyReason };
+}
+
+/**
  * P0-1（Spec D7②）— 请求侧的规范源键采集。
  *
  * 采集集与 ACL 对 query／explain 的键集**同源**（复用 `extractTables`），
@@ -2963,32 +3029,26 @@ function collectUnresolvedDottedRefs(
   if (!a) return [];
   const connectionId = firstString(a, ["connectionId", "connection_id", "connection", "database"]);
   const unresolved = new Set<string>();
-  const visit = (value: unknown): void => {
-    if (typeof value === "string") {
-      const entries = sourceMapEntries(state);
-      let matchedKnownRef = false;
-      for (const { source, physical, connectionId: entryConnection } of entries) {
-        if (connectionId && entryConnection !== normalizeRef(connectionId)) continue;
-        if (hasDelimitedRef(value, physical) || hasDelimitedRef(value, source)) {
-          matchedKnownRef = true;
-          break;
-        }
+  const onString = (value: string): void => {
+    const entries = sourceMapEntries(state);
+    let matchedKnownRef = false;
+    for (const { source, physical, connectionId: entryConnection } of entries) {
+      if (connectionId && entryConnection !== normalizeRef(connectionId)) continue;
+      if (hasDelimitedRef(value, physical) || hasDelimitedRef(value, source)) {
+        matchedKnownRef = true;
+        break;
       }
-      if (matchedKnownRef) return;
-      const dottedRef = normalizeRef(value).match(/[A-Za-z_][\w]*(?:\.[A-Za-z_][\w]*)+/);
-      if (dottedRef?.[0]) unresolved.add(dottedRef[0]);
-      return;
     }
-    if (Array.isArray(value)) {
-      for (const item of value) visit(item);
-      return;
-    }
-    if (value && typeof value === "object") {
-      for (const item of Object.values(value as Record<string, unknown>)) visit(item);
-    }
+    if (matchedKnownRef) return;
+    const dottedRef = normalizeRef(value).match(/[A-Za-z_][\w]*(?:\.[A-Za-z_][\w]*)+/);
+    if (dottedRef?.[0]) unresolved.add(dottedRef[0]);
   };
-  for (const key of ["filters", "where", "segments", "joins", "join", "orderBy", "order_by", "sort", "sorts", "having", "groupBy", "group_by"]) {
-    visit(a[key]);
+  // REQ-0183：与 extractTables／collectTableRefs 共用引用位规则。
+  for (const key of ["filters", "where"]) {
+    visitQueryRefContainer(a[key], onString, "filter_or_where");
+  }
+  for (const key of ["segments", "joins", "join", "orderBy", "order_by", "sort", "sorts", "having", "groupBy", "group_by"]) {
+    visitQueryRefContainer(a[key], onString, "generic");
   }
   return [...unresolved];
 }

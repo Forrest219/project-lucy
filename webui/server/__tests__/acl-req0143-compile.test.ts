@@ -396,6 +396,51 @@ describe("REQ-0171 T02b.1 committed agent meta index", () => {
     expect(status.degradedAgents).toContain("bad_roles");
   });
 
+  it("recompiles the shared role once when enabled_tables digest changes (500 agents)", async () => {
+    // R2-W1／T02：依赖代次（enabledTablesDigest）进入角色 inputDigest；
+    // 启用表变更时不得跨提交复用旧索引工件，且仍与引用 Agent 数解耦。
+    const agentsBlock = (count: number) => Array.from({ length: count }, (_, index) => `  - id: agent_${index}
+    name: Agent ${index}
+    enabled: true
+    role: shared
+    tokens: []`).join("\n");
+    projectRoot = await makeProject(accessYaml(agentsBlock(500)));
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    // Keep the source mapping fixed so this case isolates enabledTablesDigest.
+    await writeFile(
+      path.join(projectRoot, "semantic-layer", "warehouse", "_schema", "fin.yaml"),
+      `${SCHEMA}  fin_extra:
+    table: fin.fin_extra
+`,
+      "utf8"
+    );
+    const acl = await loadAcl();
+    const firstStatus = await acl.commitEffectivePolicy();
+    expect(acl.policyRoleCompileInvocationsForTests()).toBe(1);
+    const firstEntry = acl.policyRoleIndexForTests()?.get("shared");
+    expect(firstEntry?.artifact.ok).toBe(true);
+
+    await writeFile(
+      path.join(projectRoot, "ktx.yaml"),
+      `connections:
+  warehouse:
+    driver: mysql
+    enabled_tables:
+      - fin.fin_ledger
+      - fin.fin_extra
+`,
+      "utf8"
+    );
+    const secondStatus = await acl.commitEffectivePolicy();
+    expect(secondStatus.sourceMapVersion).toBe(firstStatus.sourceMapVersion);
+    expect(secondStatus.accessConfigDigest).toBe(firstStatus.accessConfigDigest);
+    expect(acl.policyRoleCompileInvocationsForTests()).toBe(1);
+    const secondEntry = acl.policyRoleIndexForTests()?.get("shared");
+    expect(secondEntry).not.toBe(firstEntry);
+    expect(secondEntry?.inputDigest).not.toBe(firstEntry?.inputDigest);
+    expect(acl.policyRuntimeByUserIdForTests()?.size).toBe(500);
+  });
+
   it("rebuilds the index per generation with the same 50 → 500 role compile result", async () => {
     const agentsYaml = (count: number) => Array.from({ length: count }, (_, index) => `  - id: agent_${index}
     name: Agent ${index}

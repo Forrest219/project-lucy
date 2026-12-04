@@ -167,8 +167,11 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   const { resetAuditDbForTests } = await import("../admin/audit");
   resetAuditDbForTests();
+  const accessConfig = await import("../admin/access-config.js");
+  accessConfig.configureAccessWriteGuardSync(undefined);
   if (previousRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
   else process.env.KTX_PROJECT_ROOT = previousRoot;
   if (previousContentRoot === undefined) delete process.env.LUCY_CONTENT_ROOT;
@@ -179,6 +182,261 @@ afterEach(async () => {
 });
 
 describe("access configuration durable-audit closure", () => {
+  it("CR2: releases the remote guard only after a verified, durable rollback", async () => {
+    const { accessConfig } = await loadModules();
+    const { config, raw, version } = await accessConfig.readAccessYaml(projectRoot);
+    config.users[0]!.enabled = false;
+    hooks.failTerminalAt = 1;
+    let remoteGuardInstalled = false;
+    let releaseObservation: { writeStatus: string | undefined; raw: string } | undefined;
+    const activate = vi.fn<AccessWriteGuardSync["activate"]>(async () => {
+      remoteGuardInstalled = true;
+      return { status: "active", mode: "installed" };
+    });
+    const releaseUncommitted = vi.fn<AccessWriteGuardSync["releaseUncommitted"]>(async (_guard, auditId) => {
+      releaseObservation = {
+        writeStatus: (await auditRows()).find((row) => row.id === auditId)?.write_status,
+        raw: (await accessConfig.readAccessYamlVersion(projectRoot)).raw
+      };
+      remoteGuardInstalled = false;
+    });
+    accessConfig.configureAccessWriteGuardSync({ activate, releaseUncommitted });
+
+    const result = await accessConfig.writeAccessYaml(projectRoot, config, {
+      enabled: true, changeType: "agent_patch", actor: "tester", expectedVersion: version
+    });
+
+    expect(result).toMatchObject({ status: "rolled_back", terminalAudit: "rolled_back", recoveryRequired: false });
+    expect(activate).toHaveBeenCalledTimes(1);
+    expect(releaseUncommitted).toHaveBeenCalledWith(expect.any(Object), result.auditId);
+    expect(releaseObservation).toEqual({ writeStatus: "rolled_back", raw });
+    expect(remoteGuardInstalled).toBe(false);
+  });
+
+  it("CR2: keeps the remote guard when the rollback terminal is unconfirmed", async () => {
+    const { accessConfig } = await loadModules();
+    const { config, raw, version } = await accessConfig.readAccessYaml(projectRoot);
+    config.users[0]!.enabled = false;
+    hooks.forceNoAck = true;
+    hooks.failTerminalAt = 1;
+    const activate = vi.fn<AccessWriteGuardSync["activate"]>(async () => ({ status: "active", mode: "installed" }));
+    const releaseUncommitted = vi.fn<AccessWriteGuardSync["releaseUncommitted"]>(async () => undefined);
+    accessConfig.configureAccessWriteGuardSync({ activate, releaseUncommitted });
+
+    const result = await accessConfig.writeAccessYaml(projectRoot, config, {
+      enabled: true, changeType: "agent_patch", actor: "tester", expectedVersion: version
+    });
+
+    expect(result).toMatchObject({ status: "rolled_back", terminalAudit: "unconfirmed", runtimeAck: false });
+    expect(activate).toHaveBeenCalledTimes(1);
+    expect(releaseUncommitted).not.toHaveBeenCalled();
+    expect((await accessConfig.readAccessYamlVersion(projectRoot)).raw).toBe(raw);
+  });
+
+  it("CR2/N-01: pure additions skip the fence but do not claim runtimeAck without Proxy confirm", async () => {
+    const { accessConfig } = await loadModules();
+    const { config, version } = await accessConfig.readAccessYaml(projectRoot);
+    config.users.push({ id: "added_agent", name: "Added Agent", enabled: true, role: "ok_role", tokens: [] });
+    const activate = vi.fn<AccessWriteGuardSync["activate"]>(async () => ({ status: "unknown" }));
+    const releaseUncommitted = vi.fn<AccessWriteGuardSync["releaseUncommitted"]>(async () => undefined);
+    accessConfig.configureAccessWriteGuardSync({ activate, releaseUncommitted });
+
+    const result = await accessConfig.writeAccessYaml(projectRoot, config, {
+      enabled: true, changeType: "agent_create", actor: "tester", expectedVersion: version
+    });
+
+    // Persisted without confirmCommittedPolicy ⇒ honesty keeps runtimeAck false (N-01).
+    expect(result).toMatchObject({ status: "committed", written: true, runtimeAck: false });
+    expect((await accessConfig.readAccessYaml(projectRoot)).config.users).toHaveLength(2);
+    expect(activate).not.toHaveBeenCalled();
+    expect(releaseUncommitted).not.toHaveBeenCalled();
+  });
+
+  it("N-01: narrowing success claims runtimeAck only after confirmCommittedPolicy + cutoff + releaseCommitted", async () => {
+    const { accessConfig } = await loadModules();
+    const { config, version } = await accessConfig.readAccessYaml(projectRoot);
+    config.users[0]!.enabled = false;
+    const activate = vi.fn<AccessWriteGuardSync["activate"]>(async () => ({ status: "active", mode: "installed" }));
+    const releaseUncommitted = vi.fn<AccessWriteGuardSync["releaseUncommitted"]>(async () => undefined);
+    const confirmCommittedPolicy = vi.fn<NonNullable<AccessWriteGuardSync["confirmCommittedPolicy"]>>(
+      async () => ({ runtimeAck: true, policyRev: 1 })
+    );
+    const confirmCutoff = vi.fn<NonNullable<AccessWriteGuardSync["confirmCutoff"]>>(async () => true);
+    const releaseCommitted = vi.fn<NonNullable<AccessWriteGuardSync["releaseCommitted"]>>(async () => undefined);
+    accessConfig.configureAccessWriteGuardSync({
+      activate, releaseUncommitted, confirmCommittedPolicy, confirmCutoff, releaseCommitted
+    });
+
+    const result = await accessConfig.writeAccessYaml(projectRoot, config, {
+      enabled: true, changeType: "agent_patch", actor: "tester", expectedVersion: version
+    });
+
+    expect(result).toMatchObject({ status: "committed", written: true, runtimeAck: true, recoveryRequired: false });
+    expect(activate).toHaveBeenCalledTimes(1);
+    expect(confirmCommittedPolicy).toHaveBeenCalledTimes(1);
+    expect(confirmCutoff).toHaveBeenCalledTimes(1);
+    expect(releaseCommitted).toHaveBeenCalledWith(expect.any(Object), result.auditId);
+    expect(releaseUncommitted).not.toHaveBeenCalled();
+  });
+
+  it("N-01: activated but failed cutoff keeps the remote guard and reports recovery", async () => {
+    const { accessConfig } = await loadModules();
+    const { config, version } = await accessConfig.readAccessYaml(projectRoot);
+    config.users[0]!.enabled = false;
+    const activate = vi.fn<AccessWriteGuardSync["activate"]>(async () => ({ status: "active", mode: "installed" }));
+    const releaseUncommitted = vi.fn<AccessWriteGuardSync["releaseUncommitted"]>(async () => undefined);
+    const confirmCommittedPolicy = vi.fn<NonNullable<AccessWriteGuardSync["confirmCommittedPolicy"]>>(
+      async () => ({ runtimeAck: true, policyRev: 2 })
+    );
+    const confirmCutoff = vi.fn<NonNullable<AccessWriteGuardSync["confirmCutoff"]>>(async () => false);
+    const releaseCommitted = vi.fn<NonNullable<AccessWriteGuardSync["releaseCommitted"]>>(async () => undefined);
+    accessConfig.configureAccessWriteGuardSync({
+      activate, releaseUncommitted, confirmCommittedPolicy, confirmCutoff, releaseCommitted
+    });
+
+    const result = await accessConfig.writeAccessYaml(projectRoot, config, {
+      enabled: true, changeType: "agent_patch", actor: "tester", expectedVersion: version
+    });
+
+    expect(result).toMatchObject({
+      status: "recovery_required", written: true, runtimeAck: true, recoveryRequired: true
+    });
+    expect(confirmCutoff).toHaveBeenCalledTimes(1);
+    expect(releaseCommitted).not.toHaveBeenCalled();
+    expect(releaseUncommitted).not.toHaveBeenCalled();
+    const { getAuditDb } = await import("../admin/audit");
+    const row = (await getAuditDb())
+      .prepare("SELECT new_summary FROM config_change_log WHERE id = ?")
+      .get(result.auditId) as { new_summary: string | null } | undefined;
+    const summary = JSON.parse(String(row?.new_summary ?? "{}")) as Record<string, unknown>;
+    expect(summary.awlCutoffRecoveryRequired).toBe(true);
+    expect(summary.awlProxyPolicyActivated).toBe(true);
+    expect(summary.awlDownstreamDrained).not.toBe(true);
+    expect(summary.awlNarrowingGuardReleased).not.toBe(true);
+  });
+
+  it("N-01 Codex P1: releaseCommitted failure does not durable-mark the guard released", async () => {
+    const { accessConfig } = await loadModules();
+    const { config, version } = await accessConfig.readAccessYaml(projectRoot);
+    config.users[0]!.enabled = false;
+    const activate = vi.fn<AccessWriteGuardSync["activate"]>(async () => ({ status: "active", mode: "installed" }));
+    const releaseUncommitted = vi.fn<AccessWriteGuardSync["releaseUncommitted"]>(async () => undefined);
+    const confirmCommittedPolicy = vi.fn<NonNullable<AccessWriteGuardSync["confirmCommittedPolicy"]>>(
+      async () => ({ runtimeAck: true, policyRev: 3 })
+    );
+    const confirmCutoff = vi.fn<NonNullable<AccessWriteGuardSync["confirmCutoff"]>>(async () => true);
+    const releaseCommitted = vi.fn<NonNullable<AccessWriteGuardSync["releaseCommitted"]>>(async () => {
+      throw new Error("access_guard_release_unconfirmed");
+    });
+    accessConfig.configureAccessWriteGuardSync({
+      activate, releaseUncommitted, confirmCommittedPolicy, confirmCutoff, releaseCommitted
+    });
+
+    const result = await accessConfig.writeAccessYaml(projectRoot, config, {
+      enabled: true, changeType: "agent_patch", actor: "tester", expectedVersion: version
+    });
+
+    expect(result).toMatchObject({
+      status: "recovery_required", written: true, runtimeAck: true, recoveryRequired: true
+    });
+    expect(releaseCommitted).toHaveBeenCalledTimes(1);
+    const { getAuditDb } = await import("../admin/audit");
+    const row = (await getAuditDb())
+      .prepare("SELECT new_summary FROM config_change_log WHERE id = ?")
+      .get(result.auditId) as { new_summary: string | null } | undefined;
+    const summary = JSON.parse(String(row?.new_summary ?? "{}")) as Record<string, unknown>;
+    expect(summary.awlProxyPolicyActivated).toBe(true);
+    expect(summary.awlDownstreamDrained).toBe(true);
+    expect(summary.awlNarrowingGuardReleased).not.toBe(true);
+  });
+
+  it("CR2: rejects a stale baseline before persisting intent or contacting the remote fence", async () => {
+    const { accessConfig } = await loadModules();
+    const { config, raw, version } = await accessConfig.readAccessYaml(projectRoot);
+    config.users[0]!.enabled = false;
+    const activate = vi.fn<AccessWriteGuardSync["activate"]>(async () => ({ status: "unknown" }));
+    const releaseUncommitted = vi.fn<AccessWriteGuardSync["releaseUncommitted"]>(async () => undefined);
+    accessConfig.configureAccessWriteGuardSync({ activate, releaseUncommitted });
+
+    await expect(accessConfig.writeAccessYaml(projectRoot, config, {
+      enabled: true, changeType: "agent_patch", actor: "tester", expectedVersion: "stale-version"
+    })).rejects.toMatchObject({ code: "VERSION_CONFLICT" });
+
+    expect(activate).not.toHaveBeenCalled();
+    expect(releaseUncommitted).not.toHaveBeenCalled();
+    expect(await auditRows()).toHaveLength(0);
+    expect(await accessConfig.readAccessYamlVersion(projectRoot)).toEqual({ raw, version });
+  });
+
+  it("CR2: the shared Agent closure uses the default while an explicit sync takes precedence", async () => {
+    const { accessConfig } = await loadModules();
+    const { stringify } = await import("yaml");
+    const { config, raw, version } = await accessConfig.readAccessYaml(projectRoot);
+    config.users[0]!.enabled = false;
+    const activate = vi.fn<AccessWriteGuardSync["activate"]>(async () => ({ status: "unknown" }));
+    const releaseUncommitted = vi.fn<AccessWriteGuardSync["releaseUncommitted"]>(async () => undefined);
+    const configured = { activate, releaseUncommitted };
+    accessConfig.configureAccessWriteGuardSync(configured);
+    const audit = { enabled: true, changeType: "agent_patch", actor: "tester", expectedVersion: version };
+
+    const shared = await accessConfig.writeAccessConfigFileWithAuditClosure(
+      projectRoot, accessConfig.ACCESS_YAML_REL, stringify(config), audit,
+      { source: "admin_agents_api", kind: "agent_save", expectedVersion: version }
+    );
+    expect(shared.status).toBe("guard_sync_unavailable");
+    expect(activate).toHaveBeenCalledTimes(1);
+
+    const explicit = {
+      activate: vi.fn<AccessWriteGuardSync["activate"]>(async () => ({ status: "unknown" })),
+      releaseUncommitted: vi.fn<AccessWriteGuardSync["releaseUncommitted"]>(async () => undefined)
+    };
+    const overridden = await accessConfig.writeAccessYaml(projectRoot, config, audit, explicit);
+    expect(overridden.status).toBe("guard_sync_unavailable");
+    expect(explicit.activate).toHaveBeenCalledTimes(1);
+    expect(activate).toHaveBeenCalledTimes(1);
+    expect(await accessConfig.readAccessYamlVersion(projectRoot)).toEqual({ raw, version });
+  });
+
+  it("R2-W2: uses configured process-wide guardSync without an explicit argument", async () => {
+    const { accessConfig } = await loadModules();
+    const { config, raw, version } = await accessConfig.readAccessYaml(projectRoot);
+    config.users[0]!.enabled = false;
+    hooks.afterWrite = vi.fn(async () => { throw new Error("candidate reached the write step"); });
+    const activate = vi.fn<AccessWriteGuardSync["activate"]>(async () => ({ status: "unknown" }));
+    const releaseUncommitted = vi.fn<AccessWriteGuardSync["releaseUncommitted"]>(async () => undefined);
+    accessConfig.configureAccessWriteGuardSync({ activate, releaseUncommitted });
+
+    const result = await accessConfig.writeAccessYaml(projectRoot, config, {
+      enabled: true, changeType: "agent_patch", actor: "tester", expectedVersion: version
+    });
+
+    expect(activate).toHaveBeenCalledTimes(1);
+    expect(result.status).toBe("guard_sync_unavailable");
+    expect(await accessConfig.readAccessYamlVersion(projectRoot)).toEqual({ raw, version });
+  });
+
+  it("R2-W2: does not install a local narrowing guard before remote ACK", async () => {
+    const { accessConfig } = await loadModules();
+    const liveness = await import("../runtime/authorization-write-liveness.js");
+    const putSpy = vi.spyOn(liveness, "putNarrowingGuard");
+    const { config, version } = await accessConfig.readAccessYaml(projectRoot);
+    config.users[0]!.enabled = false;
+    hooks.afterWrite = vi.fn(async () => { throw new Error("candidate reached the write step"); });
+    const activate = vi.fn<AccessWriteGuardSync["activate"]>(async () => {
+      expect(putSpy).not.toHaveBeenCalled();
+      return { status: "unknown" };
+    });
+    const releaseUncommitted = vi.fn<AccessWriteGuardSync["releaseUncommitted"]>(async () => undefined);
+
+    await accessConfig.writeAccessYaml(projectRoot, config, {
+      enabled: true, changeType: "agent_patch", actor: "tester", expectedVersion: version
+    }, { activate, releaseUncommitted });
+
+    expect(activate).toHaveBeenCalledTimes(1);
+    expect(putSpy).not.toHaveBeenCalled();
+    putSpy.mockRestore();
+  });
+
   it("fences an unacknowledged narrowing before replacing the access file", async () => {
     const { accessConfig, acl } = await loadModules();
     const before = await acl.commitEffectivePolicy();

@@ -789,12 +789,50 @@ export function narrowingScopeForWrite(previousRaw: string | undefined, next: Ac
 
 export const AWL_GUARD_SUMMARY_KEY = "awlNarrowingGuard";
 export const AWL_GUARD_RELEASED_KEY = "awlNarrowingGuardReleased";
+/** Durable Proxy activation proof for legacy YAML writes (REQ-0171 N-01). */
+export const AWL_PROXY_POLICY_ACTIVATED_KEY = "awlProxyPolicyActivated";
+export const AWL_PROXY_POLICY_REV_KEY = "awlProxyPolicyRev";
+/** Durable downstream-cutoff proof; required before remote releaseCommitted. */
+export const AWL_DOWNSTREAM_DRAINED_KEY = "awlDownstreamDrained";
+/**
+ * Durable cutoff-fail recovery proof (Spec §3 Step 4): authority stays committed /
+ * runtimeAck may be true, but the remote guard must not be treated as fully settled.
+ */
+export const AWL_CUTOFF_RECOVERY_REQUIRED_KEY = "awlCutoffRecoveryRequired";
 
 export function markNarrowingGuardReleasedInSummary(summary: unknown): Record<string, unknown> {
   const base = summary && typeof summary === "object" && !Array.isArray(summary)
     ? { ...(summary as Record<string, unknown>) }
     : {};
   base[AWL_GUARD_RELEASED_KEY] = true;
+  return base;
+}
+
+export function markProxyPolicyActivatedInSummary(
+  summary: unknown,
+  policyRev: number
+): Record<string, unknown> {
+  const base = summary && typeof summary === "object" && !Array.isArray(summary)
+    ? { ...(summary as Record<string, unknown>) }
+    : {};
+  base[AWL_PROXY_POLICY_ACTIVATED_KEY] = true;
+  base[AWL_PROXY_POLICY_REV_KEY] = policyRev;
+  return base;
+}
+
+export function markDownstreamDrainedInSummary(summary: unknown): Record<string, unknown> {
+  const base = summary && typeof summary === "object" && !Array.isArray(summary)
+    ? { ...(summary as Record<string, unknown>) }
+    : {};
+  base[AWL_DOWNSTREAM_DRAINED_KEY] = true;
+  return base;
+}
+
+export function markCutoffRecoveryRequiredInSummary(summary: unknown): Record<string, unknown> {
+  const base = summary && typeof summary === "object" && !Array.isArray(summary)
+    ? { ...(summary as Record<string, unknown>) }
+    : {};
+  base[AWL_CUTOFF_RECOVERY_REQUIRED_KEY] = true;
   return base;
 }
 

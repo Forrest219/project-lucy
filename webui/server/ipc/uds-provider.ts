@@ -276,6 +276,12 @@ function writeRaw(res: ServerResponse, statusCode: number, body: Buffer): void {
   }
 }
 
+export type UdsIpcSuccessfulReplyDrop = {
+  method: string;
+  params: unknown;
+  result: unknown;
+};
+
 export type UdsIpcServerOptions = {
   /** Absolute path of the Unix Domain Socket. Its parent dir must not be a symlink. */
   socketPath: string;
@@ -283,6 +289,13 @@ export type UdsIpcServerOptions = {
   handlers: Readonly<Record<string, IpcMethodHandler>>;
   maxRequestBytes?: number;
   maxResponseBytes?: number;
+  /**
+   * Controlled fault hook (tests / injection harnesses only). Called after a
+   * method handler returns successfully. Returning true destroys the HTTP
+   * response without writing — simulating a private UDS lost-reply after the
+   * sole writer has already committed. Must not be used as a product feature.
+   */
+  shouldDropSuccessfulReply?: (info: UdsIpcSuccessfulReplyDrop) => boolean;
 };
 
 export type UdsIpcServer = {
@@ -362,7 +375,20 @@ export async function createUdsIpcServer(options: UdsIpcServerOptions): Promise<
     }
     try {
       const result = await handler(envelope.params, { id: envelope.id, method: envelope.method, signal });
-      writeResponse(res, 200, { v: IPC_PROTOCOL_VERSION, id: envelope.id, ok: true, result: result ?? null });
+      const normalized = result ?? null;
+      if (
+        options.shouldDropSuccessfulReply?.({
+          method: envelope.method,
+          params: envelope.params,
+          result: normalized
+        }) === true
+      ) {
+        // Handler already finished (e.g. sole-writer commit). Destroy without a
+        // body so the dialer sees an ambiguous transport failure, not an app error.
+        if (!res.destroyed) res.destroy();
+        return;
+      }
+      writeResponse(res, 200, { v: IPC_PROTOCOL_VERSION, id: envelope.id, ok: true, result: normalized });
     } catch (err) {
       if (err instanceof IpcError && ERROR_CODE_RE.test(err.code) && err.message.length <= MAX_ERROR_MESSAGE_LENGTH) {
         writeResponse(res, 200, errorEnvelope(envelope.id, err.code, err.message, err.retryable));

@@ -29,7 +29,13 @@ import {
   type OpsGroupAuthorityRecheck,
   type OpsToolAdapter
 } from "./ops-batch.js";
-import { authorizeOpsTargets, collectOpsGrants, opsToolsFromGrants, type OpsGrant } from "./ops-grants.js";
+import {
+  authorizeOpsTargets,
+  collectOpsGrants,
+  opsToolsFromGrants,
+  WAVE_A_OPS_WRITE_TOOL_NAMES,
+  type OpsGrant
+} from "./ops-grants.js";
 import { enforceOwnerOnly } from "./ops-delegation.js";
 import { opsDeny, opsOk, type OpsEnvelope } from "./ops-envelope.js";
 import { OpsConnectionTablesAdapter } from "./ops-ktx-batch.js";
@@ -61,6 +67,22 @@ export const OPS_TOOL_CODES = {
   planIdRequired: "ops_plan_id_required",
   confirmDigestRequired: "ops_confirm_digest_required"
 } as const;
+
+/**
+ * 幂等键与 `forwardControlTool`／`unavailable()` 回落对齐：trim 后非空且 ≤256，
+ * 且不含控制字符。超限或非法键在写者入口早拒，避免成交回执 `operationId`
+ * 与丢包 UNAVAILABLE 详情（仅透传 ≤256）对账分裂。
+ */
+export const OPS_IDEMPOTENCY_KEY_MAX_LENGTH = 256;
+
+export function normalizeOpsIdempotencyKey(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const key = raw.trim();
+  if (!key || key.length > OPS_IDEMPOTENCY_KEY_MAX_LENGTH) return null;
+  // 拒绝 C0／DEL，避免写进回执／日志；允许 Unicode 可打印业务键。
+  if (/[\u0000-\u001F\u007F]/.test(key)) return null;
+  return key;
+}
 
 const ADAPTERS = new Map<string, OpsToolAdapter>([
   [OPS_TOOL_CONNECTION_TABLES, new OpsConnectionTablesAdapter()],
@@ -672,10 +694,13 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
   }
 
   // 写类前置（Spec §6.1 步骤 9）
+  let idempotencyKey = "";
   if (!dryRun) {
-    if (typeof args.idempotency_key !== "string" || !args.idempotency_key.trim()) {
+    const normalizedKey = normalizeOpsIdempotencyKey(args.idempotency_key);
+    if (normalizedKey === null) {
       return opsDeny(OPS_TOOL_CODES.idempotencyKeyRequired);
     }
+    idempotencyKey = normalizedKey;
     if (typeof args.plan_id !== "string" || !args.plan_id.trim()) {
       return opsDeny(OPS_TOOL_CODES.planIdRequired);
     }
@@ -708,12 +733,12 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
       );
     }
   }
-  return await runOpsCommit({
+  const committed = await runOpsCommit({
     adapter,
     projectRoot: invocation.projectRoot,
     actor,
     delegatedFrom,
-    idempotencyKey: (args.idempotency_key as string).trim(),
+    idempotencyKey,
     planId: (args.plan_id as string).trim(),
     confirmDigest: (args.confirm_digest as string).trim(),
     requestTargetIds,
@@ -729,6 +754,45 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
     // catalog/semantic 依赖经唯一 WAL 写者激活）；未提供 → 旧路径。
     ...(invocation.dataPlane === undefined ? {} : { dataPlane: invocation.dataPlane })
   });
+  // REQ-0171 §3／T08／G-171-WRITE：Wave-A 纯 MCP 配置写回执分列
+  // persisted／runtimeAck，并用申请者幂等键作为可核对的 operationId，
+  // 以便「写者已提交、转发回包丢失」重放与控制面接收／落盘／激活同操作核对。
+  if (
+    committed.ok &&
+    WAVE_A_OPS_WRITE_TOOL_NAMES.includes(invocation.toolName)
+  ) {
+    return opsOk(
+      annotateWaveAWriteReceipt(committed.data as Record<string, unknown>, idempotencyKey)
+    );
+  }
+  return committed;
+}
+
+/**
+ * Wave-A 写回执的双阶段字段（REQ-0171 §3）。
+ * `succeeded` ⇒ 本进程已落盘且生效确认完成；`pending_activation`／
+ * `recovery_required`／`failed`（已认领）⇒ 已落盘但运行面未完全确认；
+ * `pending`／未知态 ⇒ 显式 `persisted:false, runtimeAck:false`（不留给消费方猜）。
+ *
+ * 诚实边界：本进程 `runtimeAck:true` ≠ Docker／跨进程 Proxy 激活代次证明。
+ */
+export function annotateWaveAWriteReceipt(
+  data: Record<string, unknown>,
+  operationId: string
+): Record<string, unknown> {
+  const state = data.operation_state;
+  const base = { ...data, operationId };
+  if (state === "succeeded") {
+    return { ...base, persisted: true, runtimeAck: true };
+  }
+  if (
+    state === "pending_activation" ||
+    state === "recovery_required" ||
+    state === "failed"
+  ) {
+    return { ...base, persisted: true, runtimeAck: false };
+  }
+  return { ...base, persisted: false, runtimeAck: false };
 }
 
 export { opsOk, opsDeny, type OpsEnvelope };

@@ -1436,8 +1436,13 @@ rm -f "${KTX_RELOAD_CAPABILITY_FILE}" "${KTX_RELOAD_RESULT_FILE}" \
   >/dev/null 2>&1 || true
 
 if [[ "${LUCY_SPLIT_READONLY_TEST:-0}" == "1" ]]; then
-  if [[ "$$" != "1" || "${LUCY_WEBUI_TEST_PROFILE:-0}" != "1" ]]; then
-    echo "[lucy] standalone supervisor requires the local test profile and PID 1" >&2
+  # R2-W1／T05: PID 1 + (LUCY_SPLIT_RUNTIME=1 | LUCY_WEBUI_TEST_PROFILE=1)
+  if [[ "$$" != "1" ]]; then
+    echo "[lucy] standalone supervisor requires PID 1" >&2
+    exit 2
+  fi
+  if [[ "${LUCY_SPLIT_RUNTIME:-0}" != "1" && "${LUCY_WEBUI_TEST_PROFILE:-0}" != "1" ]]; then
+    echo "[lucy] standalone supervisor requires LUCY_SPLIT_RUNTIME=1 or LUCY_WEBUI_TEST_PROFILE=1" >&2
     exit 2
   fi
   export KTX_MCP_HOST KTX_MCP_PORT

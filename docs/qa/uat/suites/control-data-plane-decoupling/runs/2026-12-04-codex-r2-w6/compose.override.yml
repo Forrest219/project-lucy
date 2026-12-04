@@ -1,0 +1,11 @@
+services:
+  lucy:
+    image: project-lucy:r2-w6-final
+    cpus: 2
+    mem_limit: 4g
+    memswap_limit: 4g
+    environment:
+      LUCY_SPLIT_READONLY_TEST: "1"
+      LUCY_SPLIT_RUNTIME: "1"
+      LUCY_SPLIT_WAL_READONLY_TEST: "1"
+      LUCY_SPLIT_WAL_WRITE_TEST: "1"

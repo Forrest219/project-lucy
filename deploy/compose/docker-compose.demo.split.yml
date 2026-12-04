@@ -14,8 +14,9 @@
 # (Last -f must be the full demo compose: upgrade-lucy volume detection.)
 #
 # Requires a demo image that ships /usr/local/bin/lucy-supervisor.
-# Entrypoint flips to lucy-supervisor only when LUCY_SPLIT_READONLY_TEST=1
-# (and LUCY_WEBUI_TEST_PROFILE=1, already set by the base demo compose).
+# Entrypoint flips to lucy-supervisor when LUCY_SPLIT_READONLY_TEST=1 and
+# LUCY_SPLIT_RUNTIME=1 (R2-W1／T05). Legacy LUCY_WEBUI_TEST_PROFILE=1 pair
+# still works for harnesses; default monolithic demo stays untouched.
 
 services:
   lucy:
@@ -29,6 +30,7 @@ services:
         GO_DOWNLOAD_BASE: "${LUCY_GO_DOWNLOAD_BASE:-https://mirrors.aliyun.com/golang}"
     environment:
       LUCY_SPLIT_READONLY_TEST: "1"
+      LUCY_SPLIT_RUNTIME: "1"
       # Keep Public MCP advertise URL aligned with the split host port defaults
       # used by scripts/demo/upgrade-demo-split.sh (57882). Override both together.
       LUCY_PUBLIC_MCP_URL: "${LUCY_PUBLIC_MCP_URL:-http://127.0.0.1:57882/mcp}"

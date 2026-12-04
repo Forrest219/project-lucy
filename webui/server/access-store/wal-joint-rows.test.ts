@@ -2,6 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { hasEffectiveControlPlaneWriteGrant } from "../ops/ops-grants.js";
 import { prepareWalJointRows, type WalJointRowsInput, type WalJointRowsOutcome } from "./wal-joint-rows.js";
 import { openPrivateAccessReader, openPrivateAccessWriter } from "./wal-location.js";
 import { commitPreparedWalRevision, type WalCommitBaseline } from "./wal-revision-commit.js";
@@ -62,6 +63,35 @@ const HASH_E3 = `sha256:${"8".repeat(64)}`;
 
 const WRITER_SPEC = JSON.stringify({
   allow: { ops: [{ tools: ["lucy_ops_connection_tables"], asset_kinds: ["governance"], connections: ["demo"] }] }
+});
+
+describe("§5.2.1 effective control-plane write predicate", () => {
+  it.each([
+    ["lucy_ops_concept_scan", true],
+    ["lucy_ops_concept_set_canonical", true],
+    ["lucy_ops_concept_reject", true],
+    ["lucy_ops_concept_list", false],
+    ["lucy_ops_concept_show", false],
+    ["lucy_ops_concept_summary", false]
+  ] as const)("classifies %s without a connection scope", (tool, expected) => {
+    expect(hasEffectiveControlPlaneWriteGrant({
+      roles: { concept: { allow: { ops: [{ tools: [tool], asset_kinds: ["governance"] }] } } }
+    }, ["concept"], [])).toBe(expected);
+  });
+
+  it("does not count read_only, cross-grant stitching or unbound concept writes", () => {
+    const write = { tools: ["lucy_ops_concept_set_canonical"], asset_kinds: ["governance"] };
+    expect(hasEffectiveControlPlaneWriteGrant({ roles: {
+      concept: { allow: { ops: [{ ...write, instance_scope: "read_only" }] } }
+    } }, ["concept"], null)).toBe(false);
+    expect(hasEffectiveControlPlaneWriteGrant({ roles: {
+      tool: { allow: { ops: [{ ...write, asset_kinds: [] }] } },
+      kind: { allow: { ops: [{ tools: ["lucy_ops_concept_list"], asset_kinds: ["governance"] }] } }
+    } }, ["tool", "kind"], null)).toBe(false);
+    expect(hasEffectiveControlPlaneWriteGrant({ roles: {
+      concept: { allow: { ops: [write] } }
+    } }, ["reader"], null)).toBe(false);
+  });
 });
 
 function seed(writer: WalConnection) {
@@ -497,51 +527,120 @@ describe("cross-object prepared rows (REQ-0161 §5.2)", () => {
     });
   });
 
-  it("never narrows the ordinary Token path over non-declared registry write tools", async () => {
+  it("R2-W3／§5.2.1: concept write is a first control-plane write grant (fences tokens)", async () => {
     await withAuthority(async ({ writer }) => {
-      // Role writes carrying allow.ops stay owner-only under the broader gate…
+      // §5.2.1 group 1: concept write counts — erin's live token fences the grant
+      // (non-owner may refuse as forbidden OR joint_commit_rejected; owner proves fence).
       expect(prepareWalJointRows(writer, intent(writer, "C1", false, {
         roles: [{ op: "upsert", roleId: "svc", expectVersion: null, enabled: true, spec: CONCEPT_WRITE_SPEC }]
-      }))).toMatchObject({ status: "refused", reason: "forbidden" });
-      // …but a concept WRITE tool is not one of the two declared W-A tools: erin's live
-      // token must NOT fence the grant, and the grant must NOT flip erin into a W-A agent.
-      const grant = prepareWalJointRows(writer, intent(writer, "C2", true, {
+      })).status).toBe("refused");
+      expect(prepareWalJointRows(writer, intent(writer, "C2", true, {
+        roles: [{ op: "upsert", roleId: "svc", expectVersion: null, enabled: true, spec: CONCEPT_WRITE_SPEC }]
+      }))).toMatchObject({ status: "refused", reason: "joint_commit_rejected" });
+
+      const drain = prepareWalJointRows(writer, intent(writer, "C3", false, {
+        tokens: [revokeInput(HASH_E1, "erin", T0, "2027-01-01T00:00:00.000Z")]
+      }));
+      expect(committed(writer, "C3", drain, "ops-admin")).toMatchObject({ status: "committed" });
+
+      const grant = prepareWalJointRows(writer, intent(writer, "C4", true, {
         roles: [{ op: "upsert", roleId: "svc", expectVersion: null, enabled: true, spec: CONCEPT_WRITE_SPEC }]
       }));
-      expect(grant).toMatchObject({ status: "prepared", writeGrantAgentIds: [] });
-      expect(committed(writer, "C2", grant)).toMatchObject({ status: "committed" });
+      expect(grant).toMatchObject({ status: "prepared", writeGrantAgentIds: ["erin"] });
+      expect(committed(writer, "C4", grant)).toMatchObject({ status: "committed" });
 
-      // Ordinary Token issue / renew / revoke for a concept-write agent needs no owner.
-      const issue = prepareWalJointRows(writer, intent(writer, "C3", false, {
+      // After concept write, Token issue needs owner (effective write set non-empty).
+      expect(prepareWalJointRows(writer, intent(writer, "C5", false, {
+        tokens: [{ op: "issue", tokenHash: HASH_C2, agentId: "erin", issuedAt: T0, expiresAt: null }]
+      }))).toMatchObject({ status: "refused", reason: "forbidden" });
+      const ownerIssue = prepareWalJointRows(writer, intent(writer, "C6", true, {
         tokens: [{ op: "issue", tokenHash: HASH_C2, agentId: "erin", issuedAt: T0, expiresAt: null }]
       }));
-      expect(committed(writer, "C3", issue, "ops-admin")).toMatchObject({ status: "committed" });
-      const renew = prepareWalJointRows(writer, intent(writer, "C4", false, {
-        tokens: [{
-          op: "renew", tokenHash: HASH_C2,
-          expect: { agentId: "erin", issuedAt: T0, expiresAt: null }, expiresAt: "2028-01-01T00:00:00.000Z"
-        }]
-      }));
-      expect(committed(writer, "C4", renew, "ops-admin")).toMatchObject({ status: "committed" });
-      const revoke = prepareWalJointRows(writer, intent(writer, "C5", false, {
-        tokens: [revokeInput(HASH_C2, "erin", T0, "2028-01-01T00:00:00.000Z")]
-      }));
-      expect(committed(writer, "C5", revoke, "ops-admin")).toMatchObject({ status: "committed" });
+      expect(committed(writer, "C6", ownerIssue)).toMatchObject({ status: "committed" });
+    });
+  });
 
-      // Enable/disable gates are W-A-only: a non-W-A concept agent stays ordinary…
-      const disable = prepareWalJointRows(writer, intent(writer, "C6", false, {
-        agents: [{ op: "upsert", agentId: "erin", expectVersion: 1, enabled: false, bindings: { name: "Erin", roles: ["svc"], ordinal: 4 } }]
+  it("R2-W3／§5.2.1 group 2: expansion while already writable does not force mass revoke", async () => {
+    await withAuthority(async ({ writer }) => {
+      // carol already has Wave-1 write via `writer` role and keeps HASH_C1 live.
+      const expanded = {
+        description: "wave-a plus concept",
+        allow: {
+          ops: [
+            { tools: ["lucy_ops_connection_tables"], asset_kinds: ["governance"], connections: ["demo"] },
+            { tools: ["lucy_ops_concept_set_canonical"], asset_kinds: ["governance"] }
+          ]
+        }
+      };
+      const grant = prepareWalJointRows(writer, intent(writer, "X1", true, {
+        roles: [{ op: "upsert", roleId: "writer", expectVersion: 1, enabled: true, spec: expanded }]
       }));
-      expect(committed(writer, "C6", disable, "ops-admin")).toMatchObject({ status: "committed" });
+      // Already writable → not a first-grant transition; live token stays.
+      expect(grant).toMatchObject({ status: "prepared", writeGrantAgentIds: [] });
+      expect(committed(writer, "X1", grant)).toMatchObject({ status: "committed" });
+      expect(writer.db.prepare("SELECT COUNT(*) FROM tokens WHERE token_hash = ?").pluck().get(HASH_C1)).toBe(1);
+    });
+  });
 
-      // …while BINDING changes whose role set touches the control plane remain owner-only.
-      expect(prepareWalJointRows(writer, intent(writer, "C7", false, {
-        agents: [{ op: "upsert", agentId: "erin", expectVersion: 2, enabled: false, bindings: { name: "Erin", roles: ["reader"], ordinal: 4 } }]
-      }))).toMatchObject({ status: "refused", reason: "forbidden" });
-      const ownerRebind = prepareWalJointRows(writer, intent(writer, "C8", true, {
-        agents: [{ op: "upsert", agentId: "erin", expectVersion: 2, enabled: false, bindings: { name: "Erin", roles: ["reader"], ordinal: 4 } }]
+  it.each([WRITE_SPEC, CONCEPT_WRITE_SPEC])("requires a separate confirmed first grant before issuing its Token (%j)", async (spec) => {
+    await withAuthority(async ({ writer }) => {
+      // dave has no historical Token: an empty pre-state must not allow issuance
+      // in the same batch as his first grant, even for the owner.
+      expect(prepareWalJointRows(writer, intent(writer, "FIRST-ISSUE", true, {
+        roles: [{ op: "upsert", roleId: "reader", expectVersion: 1, enabled: true, spec }],
+        tokens: [{ op: "issue", tokenHash: HASH_D1, agentId: "dave", issuedAt: T0, expiresAt: null }]
+      }))).toMatchObject({ status: "refused", reason: "joint_commit_rejected" });
+      expect(writer.db.prepare("SELECT spec FROM roles WHERE role_id = 'reader'").pluck().get()).toBe("{}");
+      expect(writer.db.prepare("SELECT COUNT(*) FROM tokens WHERE agent_id = 'dave'").pluck().get()).toBe(0);
+      expect(writer.db.prepare("SELECT COUNT(*) FROM policy_revisions").pluck().get()).toBe(0);
+
+      // Another Agent's ordinary issuance can share the batch. After the grant
+      // has committed and been acknowledged, dave's explicit owner issuance works.
+      const grant = prepareWalJointRows(writer, intent(writer, "FIRST", true, {
+        roles: [{ op: "upsert", roleId: "reader", expectVersion: 1, enabled: true, spec }],
+        tokens: [{ op: "issue", tokenHash: HASH_D1, agentId: "alice", issuedAt: T0, expiresAt: null }]
       }));
-      expect(committed(writer, "C8", ownerRebind)).toMatchObject({ status: "committed" });
+      expect(grant).toMatchObject({ status: "prepared", writeGrantAgentIds: ["dave"] });
+      expect(committed(writer, "FIRST", grant)).toMatchObject({ status: "committed" });
+      const issue = prepareWalJointRows(writer, intent(writer, "AFTER-FIRST", true, {
+        tokens: [{ op: "issue", tokenHash: HASH_C2, agentId: "dave", issuedAt: T0, expiresAt: null }]
+      }));
+      expect(committed(writer, "AFTER-FIRST", issue)).toMatchObject({ status: "committed" });
+    });
+  });
+
+  it("counts concept write in another bound Role before Wave-1 expansion, then fences a grant after total loss", async () => {
+    await withAuthority(async ({ writer }) => {
+      const initial = prepareWalJointRows(writer, intent(writer, "REVERSE-SETUP", true, {
+        roles: [{ op: "upsert", roleId: "concept", expectVersion: null, enabled: true, spec: CONCEPT_WRITE_SPEC }],
+        agents: [{ op: "upsert", agentId: "dave", expectVersion: 1, enabled: true, bindings: { roles: ["reader", "concept"] } }]
+      }));
+      expect(committed(writer, "REVERSE-SETUP", initial)).toMatchObject({ status: "committed" });
+      const issue = prepareWalJointRows(writer, intent(writer, "REVERSE-KEY", true, {
+        tokens: [{ op: "issue", tokenHash: HASH_D1, agentId: "dave", issuedAt: T0, expiresAt: null }]
+      }));
+      expect(committed(writer, "REVERSE-KEY", issue)).toMatchObject({ status: "committed" });
+      const expansion = {
+        roles: [{ op: "upsert" as const, roleId: "reader", expectVersion: 1, enabled: true, spec: WRITE_SPEC }]
+      };
+      expect(prepareWalJointRows(writer, intent(writer, "REVERSE-OPS", false, expansion)))
+        .toMatchObject({ status: "refused", reason: "forbidden" });
+      const grant = prepareWalJointRows(writer, intent(writer, "REVERSE-OWNER", true, expansion));
+      expect(grant).toMatchObject({ status: "prepared", writeGrantAgentIds: [] });
+      expect(committed(writer, "REVERSE-OWNER", grant)).toMatchObject({ status: "committed" });
+      expect(writer.db.prepare("SELECT COUNT(*) FROM tokens WHERE token_hash = ?").pluck().get(HASH_D1)).toBe(1);
+      expect(writer.db.prepare("SELECT COUNT(*) FROM revoked_tokens WHERE token_hash = ?").pluck().get(HASH_D1)).toBe(0);
+
+      const loss = prepareWalJointRows(writer, intent(writer, "LOSE-ALL", true, {
+        roles: [
+          { op: "upsert", roleId: "reader", expectVersion: 2, enabled: true, spec: {} },
+          { op: "upsert", roleId: "concept", expectVersion: 1, enabled: true, spec: {} }
+        ]
+      }));
+      expect(committed(writer, "LOSE-ALL", loss)).toMatchObject({ status: "committed" });
+      expect(prepareWalJointRows(writer, intent(writer, "REGRANT-CONCEPT", true, {
+        roles: [{ op: "upsert", roleId: "concept", expectVersion: 2, enabled: true, spec: CONCEPT_WRITE_SPEC }]
+      }))).toMatchObject({ status: "refused", reason: "joint_commit_rejected" });
     });
   });
 });

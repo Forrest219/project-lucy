@@ -1,0 +1,17 @@
+{
+  "status": 200,
+  "body": {
+    "ok": true,
+    "data": {
+      "mode": "required",
+      "me": {
+        "id": "r2-owner",
+        "displayName": "R2 验收所有者",
+        "role": "owner",
+        "enabled": true,
+        "createdAt": "2026-12-04T04:02:52.538Z",
+        "email": null
+      }
+    }
+  }
+}

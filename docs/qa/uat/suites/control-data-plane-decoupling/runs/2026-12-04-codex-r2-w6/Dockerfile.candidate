@@ -1,0 +1,9 @@
+FROM project-lucy:demo
+USER root
+COPY --chown=10001:10001 webui/server/ /app/webui/server/
+COPY --chown=10001:10001 scripts/runtime/ /app/scripts/runtime/
+COPY --chown=10001:10001 examples/docker-demo/project-template/ /app/examples/docker-demo/project-template/
+ARG LUCY_GIT_SHA
+ARG LUCY_GIT_DIRTY=1
+RUN cd /app && node scripts/release/lucy-build-revision.mjs
+USER 10001:10001

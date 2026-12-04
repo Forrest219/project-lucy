@@ -11,6 +11,7 @@ import {
   setChannelDemand,
   type InFlightClaim
 } from "../runtime/authorization-write-liveness.js";
+import { AWL_CUTOFF_RECOVERY_REQUIRED_KEY } from "../proxy/authorization-barrier.js";
 
 /**
  * P1-59 RACS — read-only access-configuration write status by client operationId.
@@ -275,11 +276,36 @@ function mapRowToOutcome(row: ConfigAuditRow, receipt: RacsReceipt | null): Acce
   }
   if (row.write_status === "committed") {
     const terminal = receipt.terminal;
-    if (!terminal || terminal.writeStatus !== "committed" || !terminal.runtimeAck || !receipt.committedObjectVersion) {
+    if (!terminal || terminal.writeStatus !== "committed" || !receipt.committedObjectVersion) {
       return {
         ...base,
         ...common,
         disclosure: "committed_terminal_evidence_missing"
+      };
+    }
+    const summary = parseStoredSummary(row.new_summary);
+    const cutoffRecovery =
+      summary && typeof summary === "object" && !Array.isArray(summary) &&
+      (summary as Record<string, unknown>)[AWL_CUTOFF_RECOVERY_REQUIRED_KEY] === true;
+    if (cutoffRecovery) {
+      // Spec §3 Step 4: do not present cutoff-fail as a settled committed outcome.
+      return {
+        ...base,
+        ...common,
+        outcome: "unknown",
+        persisted: true,
+        runtimeAck: terminal.runtimeAck === true,
+        disclosure: "recovery_required"
+      };
+    }
+    if (!terminal.runtimeAck) {
+      return {
+        ...base,
+        ...common,
+        outcome: "committed",
+        persisted: true,
+        runtimeAck: false,
+        disclosure: "runtime_activation_pending"
       };
     }
     return {

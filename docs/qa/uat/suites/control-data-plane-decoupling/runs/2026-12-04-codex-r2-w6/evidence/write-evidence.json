@@ -1,0 +1,553 @@
+[
+  {
+    "name": "lucy_ops_connection_tables",
+    "args": {
+      "targets": [
+        {
+          "connectionId": "demo-mysql",
+          "enabledTables": [
+            "dataforai.superstore_orders",
+            "dataforai.superstore_returns"
+          ]
+        }
+      ],
+      "dry_run": true
+    },
+    "status": 200,
+    "ms": 107,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"mode\": \"preview\",\n  \"plan_id\": \"plan_db382c3c-1ce7-41aa-aa5a-c26f2f951e64\",\n  \"confirm_digest\": \"d20e9713cbde6dce4c9a8ef142b7dfd63cdccf08c1d212bb6802f8d7dc6ea220\",\n  \"expires_at\": \"2026-12-04T04:42:11.961Z\",\n  \"per_target\": [\n    {\n      \"id\": \"tables:demo-mysql\",\n      \"group_id\": \"ktx\",\n      \"connection_id\": \"demo-mysql\",\n      \"before\": {\n        \"enabledTables\": [\n          \"dataforai.superstore_orders\",\n          \"dataforai.superstore_returns\",\n          \"dataforai.superstore_people\"\n        ],\n        \"warnings\": []\n      },\n      \"after\": {\n        \"enabledTables\": [\n          \"dataforai.superstore_orders\",\n          \"dataforai.superstore_returns\"\n        ],\n        \"warnings\": []\n      },\n      \"blockers\": [],\n      \"write_set\": [\n        \"ktx.yaml\"\n      ]\n    }\n  ],\n  \"groups\": [\n    {\n      \"id\": \"ktx\",\n      \"members\": [\n        \"tables:demo-mysql\"\n      ],\n      \"shared_files\": [\n        \"ktx.yaml\"\n      ]\n    }\n  ],\n  \"blockers\": []\n}"
+          }
+        ],
+        "data": {
+          "mode": "preview",
+          "plan_id": "plan_db382c3c-1ce7-41aa-aa5a-c26f2f951e64",
+          "confirm_digest": "d20e9713cbde6dce4c9a8ef142b7dfd63cdccf08c1d212bb6802f8d7dc6ea220",
+          "expires_at": "2026-12-04T04:42:11.961Z",
+          "per_target": [
+            {
+              "id": "tables:demo-mysql",
+              "group_id": "ktx",
+              "connection_id": "demo-mysql",
+              "before": {
+                "enabledTables": [
+                  "dataforai.superstore_orders",
+                  "dataforai.superstore_returns",
+                  "dataforai.superstore_people"
+                ],
+                "warnings": []
+              },
+              "after": {
+                "enabledTables": [
+                  "dataforai.superstore_orders",
+                  "dataforai.superstore_returns"
+                ],
+                "warnings": []
+              },
+              "blockers": [],
+              "write_set": [
+                "ktx.yaml"
+              ]
+            }
+          ],
+          "groups": [
+            {
+              "id": "ktx",
+              "members": [
+                "tables:demo-mysql"
+              ],
+              "shared_files": [
+                "ktx.yaml"
+              ]
+            }
+          ],
+          "blockers": []
+        }
+      }
+    }
+  },
+  {
+    "name": "lucy_ops_connection_tables",
+    "args": {
+      "targets": [
+        {
+          "connectionId": "demo-mysql",
+          "enabledTables": [
+            "dataforai.superstore_orders",
+            "dataforai.superstore_returns"
+          ]
+        }
+      ],
+      "dry_run": false,
+      "plan_id": "plan_db382c3c-1ce7-41aa-aa5a-c26f2f951e64",
+      "confirm_digest": "d20e9713cbde6dce4c9a8ef142b7dfd63cdccf08c1d212bb6802f8d7dc6ea220",
+      "idempotency_key": "r2-w6-final-tables-narrow"
+    },
+    "status": 200,
+    "ms": 174,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"per_target\": [\n    {\n      \"id\": \"tables:demo-mysql\",\n      \"group_id\": \"ktx\",\n      \"attempt\": 1,\n      \"kind\": \"succeeded\",\n      \"ok\": true,\n      \"code\": null,\n      \"stage\": null\n    }\n  ],\n  \"succeeded\": 1,\n  \"failed\": 0,\n  \"pending\": 0,\n  \"operation_state\": \"succeeded\",\n  \"blocked_groups\": [],\n  \"operationId\": \"r2-w6-final-tables-narrow\",\n  \"persisted\": true,\n  \"runtimeAck\": true\n}"
+          }
+        ],
+        "data": {
+          "per_target": [
+            {
+              "id": "tables:demo-mysql",
+              "group_id": "ktx",
+              "attempt": 1,
+              "kind": "succeeded",
+              "ok": true,
+              "code": null,
+              "stage": null
+            }
+          ],
+          "succeeded": 1,
+          "failed": 0,
+          "pending": 0,
+          "operation_state": "succeeded",
+          "blocked_groups": [],
+          "operationId": "r2-w6-final-tables-narrow",
+          "persisted": true,
+          "runtimeAck": true
+        }
+      }
+    }
+  },
+  {
+    "name": "lucy_ops_connection_tables",
+    "args": {
+      "targets": [
+        {
+          "connectionId": "demo-mysql",
+          "enabledTables": [
+            "dataforai.superstore_orders",
+            "dataforai.superstore_returns"
+          ]
+        }
+      ],
+      "dry_run": false,
+      "plan_id": "plan_db382c3c-1ce7-41aa-aa5a-c26f2f951e64",
+      "confirm_digest": "d20e9713cbde6dce4c9a8ef142b7dfd63cdccf08c1d212bb6802f8d7dc6ea220",
+      "idempotency_key": "r2-w6-final-tables-narrow"
+    },
+    "status": 200,
+    "ms": 24,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 3,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"per_target\": [\n    {\n      \"id\": \"tables:demo-mysql\",\n      \"group_id\": \"ktx\",\n      \"attempt\": 1,\n      \"kind\": \"succeeded\",\n      \"ok\": true,\n      \"code\": null,\n      \"stage\": null\n    }\n  ],\n  \"succeeded\": 1,\n  \"failed\": 0,\n  \"pending\": 0,\n  \"operation_state\": \"succeeded\",\n  \"blocked_groups\": [],\n  \"replayed\": true,\n  \"operationId\": \"r2-w6-final-tables-narrow\",\n  \"persisted\": true,\n  \"runtimeAck\": true\n}"
+          }
+        ],
+        "data": {
+          "per_target": [
+            {
+              "id": "tables:demo-mysql",
+              "group_id": "ktx",
+              "attempt": 1,
+              "kind": "succeeded",
+              "ok": true,
+              "code": null,
+              "stage": null
+            }
+          ],
+          "succeeded": 1,
+          "failed": 0,
+          "pending": 0,
+          "operation_state": "succeeded",
+          "blocked_groups": [],
+          "replayed": true,
+          "operationId": "r2-w6-final-tables-narrow",
+          "persisted": true,
+          "runtimeAck": true
+        }
+      }
+    }
+  },
+  {
+    "name": "lucy_query",
+    "args": {
+      "connectionId": "demo-mysql",
+      "measures": [
+        "superstore_orders.total_sales"
+      ],
+      "dimensions": [
+        {
+          "field": "superstore_orders.region"
+        }
+      ],
+      "segments": [
+        "superstore_orders.active_rows"
+      ],
+      "limit": 5
+    },
+    "status": 200,
+    "ms": 438,
+    "body": {
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"superstore_orders.total_sales\"],\"dimensions\":[\"superstore_orders.region\"],\"segments\":[\"superstore_orders.active_rows\"],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"region\",\"total_sales\"],\"rows\":[[\"Central South\",\"363958.9831\"],[\"East\",\"550670.8159\"],[\"Northeast\",\"302200.0925\"],[\"Southwest\",\"242646.2038\"]],\"totalRows\":4,\"sql\":\"SELECT superstore_orders.region AS region, SUM(CASE WHEN superstore_orders.is_deleted = 0 THEN superstore_orders.sales END) AS total_sales FROM dataforai.superstore_orders AS superstore_orders GROUP BY superstore_orders.region ORDER BY 1 LIMIT 5\"}"
+          }
+        ],
+        "structuredContent": {
+          "answer_verifiability": {
+            "schema_version": "1",
+            "sources": [
+              {
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_orders",
+                "table": "dataforai.superstore_orders",
+                "display": "demo-mysql.dataforai.superstore_orders"
+              }
+            ],
+            "caliber": {
+              "measures": [
+                "superstore_orders.total_sales"
+              ],
+              "dimensions": [
+                "superstore_orders.region"
+              ],
+              "segments": [
+                "superstore_orders.active_rows"
+              ],
+              "orderBy": [],
+              "userFilters": [],
+              "systemConstraints": [],
+              "caliberBinding": {
+                "status": "none"
+              },
+              "omissions": {}
+            },
+            "cutoff": {
+              "status": "not_checked",
+              "note": "数据截止期未校验"
+            },
+            "carriers": {
+              "structuredContent": "projected"
+            }
+          },
+          "connectionId": "demo-mysql",
+          "dialect": "mysql",
+          "headers": [
+            "region",
+            "total_sales"
+          ],
+          "rows": [
+            [
+              "Central South",
+              "363958.9831"
+            ],
+            [
+              "East",
+              "550670.8159"
+            ],
+            [
+              "Northeast",
+              "302200.0925"
+            ],
+            [
+              "Southwest",
+              "242646.2038"
+            ]
+          ],
+          "totalRows": 4,
+          "sql": "SELECT superstore_orders.region AS region, SUM(CASE WHEN superstore_orders.is_deleted = 0 THEN superstore_orders.sales END) AS total_sales FROM dataforai.superstore_orders AS superstore_orders GROUP BY superstore_orders.region ORDER BY 1 LIMIT 5"
+        },
+        "_meta": {
+          "lucy": {
+            "contract": "lucy-r1-controlled-data-service",
+            "tool": "lucy_query",
+            "upstreamTool": "sl_query",
+            "sources": [
+              {
+                "connectionId": "demo-mysql",
+                "schema": "dataforai",
+                "sourceName": "superstore_orders",
+                "physicalTable": "dataforai.superstore_orders",
+                "extractionMethod": "field_ref",
+                "confidence": "high"
+              }
+            ],
+            "guardrails": {
+              "rawSqlAllowed": false,
+              "writeOperationsAllowed": false,
+              "defaultLimit": 100,
+              "maxLimit": 1000,
+              "maxConcurrentQueries": 8,
+              "effectiveLimit": 5
+            },
+            "result": {
+              "rowCount": 4,
+              "columnCount": 2,
+              "truncated": false
+            },
+            "provenance": {
+              "connectionId": "demo-mysql",
+              "sourceName": "superstore_orders",
+              "measures": [
+                "superstore_orders.total_sales"
+              ],
+              "dimensions": [
+                {
+                  "field": "superstore_orders.region"
+                }
+              ],
+              "filters": null,
+              "segments": [
+                "superstore_orders.active_rows"
+              ],
+              "orderBy": null,
+              "sourceResolution": "acl_source_map",
+              "freshness": {
+                "status": "not_checked",
+                "tool": "lucy_freshness",
+                "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+              },
+              "truncation": "unknown; upstream did not expose a truncated flag"
+            },
+            "answer_verifiability": {
+              "schema_version": "1",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "table": "dataforai.superstore_orders",
+                  "display": "demo-mysql.dataforai.superstore_orders"
+                }
+              ],
+              "caliber": {
+                "measures": [
+                  "superstore_orders.total_sales"
+                ],
+                "dimensions": [
+                  "superstore_orders.region"
+                ],
+                "segments": [
+                  "superstore_orders.active_rows"
+                ],
+                "orderBy": [],
+                "userFilters": [],
+                "systemConstraints": [],
+                "caliberBinding": {
+                  "status": "none"
+                },
+                "omissions": {}
+              },
+              "cutoff": {
+                "status": "not_checked",
+                "note": "数据截止期未校验"
+              },
+              "carriers": {
+                "structuredContent": "projected"
+              }
+            }
+          }
+        }
+      },
+      "jsonrpc": "2.0",
+      "id": 4
+    }
+  },
+  {
+    "name": "lucy_ops_connection_tables",
+    "args": {
+      "targets": [
+        {
+          "connectionId": "demo-mysql",
+          "enabledTables": [
+            "dataforai.superstore_orders",
+            "dataforai.superstore_returns",
+            "dataforai.superstore_people"
+          ]
+        }
+      ],
+      "dry_run": true
+    },
+    "status": 200,
+    "ms": 29,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 5,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"mode\": \"preview\",\n  \"plan_id\": \"plan_3362ce65-9f1a-46c3-8cd1-6f9016f55813\",\n  \"confirm_digest\": \"c91da367ee5b3421a258430b729b87b257a85fc99ba4f082100dcf5d9f534ad4\",\n  \"expires_at\": \"2026-12-04T04:42:12.630Z\",\n  \"per_target\": [\n    {\n      \"id\": \"tables:demo-mysql\",\n      \"group_id\": \"ktx\",\n      \"connection_id\": \"demo-mysql\",\n      \"before\": {\n        \"enabledTables\": [\n          \"dataforai.superstore_orders\",\n          \"dataforai.superstore_returns\"\n        ],\n        \"warnings\": []\n      },\n      \"after\": {\n        \"enabledTables\": [\n          \"dataforai.superstore_orders\",\n          \"dataforai.superstore_returns\",\n          \"dataforai.superstore_people\"\n        ],\n        \"warnings\": []\n      },\n      \"blockers\": [],\n      \"write_set\": [\n        \"ktx.yaml\"\n      ]\n    }\n  ],\n  \"groups\": [\n    {\n      \"id\": \"ktx\",\n      \"members\": [\n        \"tables:demo-mysql\"\n      ],\n      \"shared_files\": [\n        \"ktx.yaml\"\n      ]\n    }\n  ],\n  \"blockers\": []\n}"
+          }
+        ],
+        "data": {
+          "mode": "preview",
+          "plan_id": "plan_3362ce65-9f1a-46c3-8cd1-6f9016f55813",
+          "confirm_digest": "c91da367ee5b3421a258430b729b87b257a85fc99ba4f082100dcf5d9f534ad4",
+          "expires_at": "2026-12-04T04:42:12.630Z",
+          "per_target": [
+            {
+              "id": "tables:demo-mysql",
+              "group_id": "ktx",
+              "connection_id": "demo-mysql",
+              "before": {
+                "enabledTables": [
+                  "dataforai.superstore_orders",
+                  "dataforai.superstore_returns"
+                ],
+                "warnings": []
+              },
+              "after": {
+                "enabledTables": [
+                  "dataforai.superstore_orders",
+                  "dataforai.superstore_returns",
+                  "dataforai.superstore_people"
+                ],
+                "warnings": []
+              },
+              "blockers": [],
+              "write_set": [
+                "ktx.yaml"
+              ]
+            }
+          ],
+          "groups": [
+            {
+              "id": "ktx",
+              "members": [
+                "tables:demo-mysql"
+              ],
+              "shared_files": [
+                "ktx.yaml"
+              ]
+            }
+          ],
+          "blockers": []
+        }
+      }
+    }
+  },
+  {
+    "name": "lucy_ops_connection_tables",
+    "args": {
+      "targets": [
+        {
+          "connectionId": "demo-mysql",
+          "enabledTables": [
+            "dataforai.superstore_orders",
+            "dataforai.superstore_returns",
+            "dataforai.superstore_people"
+          ]
+        }
+      ],
+      "dry_run": false,
+      "plan_id": "plan_3362ce65-9f1a-46c3-8cd1-6f9016f55813",
+      "confirm_digest": "c91da367ee5b3421a258430b729b87b257a85fc99ba4f082100dcf5d9f534ad4",
+      "idempotency_key": "r2-w6-final-tables-restore"
+    },
+    "status": 200,
+    "ms": 99,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 6,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"per_target\": [\n    {\n      \"id\": \"tables:demo-mysql\",\n      \"group_id\": \"ktx\",\n      \"attempt\": 1,\n      \"kind\": \"succeeded\",\n      \"ok\": true,\n      \"code\": null,\n      \"stage\": null\n    }\n  ],\n  \"succeeded\": 1,\n  \"failed\": 0,\n  \"pending\": 0,\n  \"operation_state\": \"succeeded\",\n  \"blocked_groups\": [],\n  \"operationId\": \"r2-w6-final-tables-restore\",\n  \"persisted\": true,\n  \"runtimeAck\": true\n}"
+          }
+        ],
+        "data": {
+          "per_target": [
+            {
+              "id": "tables:demo-mysql",
+              "group_id": "ktx",
+              "attempt": 1,
+              "kind": "succeeded",
+              "ok": true,
+              "code": null,
+              "stage": null
+            }
+          ],
+          "succeeded": 1,
+          "failed": 0,
+          "pending": 0,
+          "operation_state": "succeeded",
+          "blocked_groups": [],
+          "operationId": "r2-w6-final-tables-restore",
+          "persisted": true,
+          "runtimeAck": true
+        }
+      }
+    }
+  },
+  {
+    "name": "lucy_ops_connection_tables",
+    "args": {
+      "targets": [
+        {
+          "connectionId": "demo-mysql",
+          "enabledTables": [
+            "dataforai.superstore_orders",
+            "dataforai.superstore_returns",
+            "dataforai.superstore_people"
+          ]
+        }
+      ],
+      "dry_run": false,
+      "plan_id": "plan_3362ce65-9f1a-46c3-8cd1-6f9016f55813",
+      "confirm_digest": "c91da367ee5b3421a258430b729b87b257a85fc99ba4f082100dcf5d9f534ad4",
+      "idempotency_key": "r2-w6-final-tables-restore"
+    },
+    "status": 200,
+    "ms": 28,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 7,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"per_target\": [\n    {\n      \"id\": \"tables:demo-mysql\",\n      \"group_id\": \"ktx\",\n      \"attempt\": 1,\n      \"kind\": \"succeeded\",\n      \"ok\": true,\n      \"code\": null,\n      \"stage\": null\n    }\n  ],\n  \"succeeded\": 1,\n  \"failed\": 0,\n  \"pending\": 0,\n  \"operation_state\": \"succeeded\",\n  \"blocked_groups\": [],\n  \"replayed\": true,\n  \"operationId\": \"r2-w6-final-tables-restore\",\n  \"persisted\": true,\n  \"runtimeAck\": true\n}"
+          }
+        ],
+        "data": {
+          "per_target": [
+            {
+              "id": "tables:demo-mysql",
+              "group_id": "ktx",
+              "attempt": 1,
+              "kind": "succeeded",
+              "ok": true,
+              "code": null,
+              "stage": null
+            }
+          ],
+          "succeeded": 1,
+          "failed": 0,
+          "pending": 0,
+          "operation_state": "succeeded",
+          "blocked_groups": [],
+          "replayed": true,
+          "operationId": "r2-w6-final-tables-restore",
+          "persisted": true,
+          "runtimeAck": true
+        }
+      }
+    }
+  }
+]

@@ -91,7 +91,9 @@ export type RowPolicyPreviewRejectionReason =
   | "candidate_mismatch"
   | "baseline_changed"
   | "compile_inputs_changed"
-  | "impact_changed";
+  | "impact_changed"
+  /** REQ-0172 B-2 — proven authority composite drifted or the proof token was tampered. */
+  | "authority_drift";
 
 export const ROW_POLICY_PREVIEW_REQUIRED_CODE = "ROW_POLICY_PREVIEW_REQUIRED";
 
@@ -279,6 +281,8 @@ export function describeRowPolicyPreviewRejection(reason: RowPolicyPreviewReject
       return "编译输入已变化（源映射／启用表／清单／overlay／工具分类／目录能力），请重新预览后再保存。";
     case "impact_changed":
       return "受影响表或 Agent 集合已变化，请重新预览后再保存。";
+    case "authority_drift":
+      return "权威代次已变化或预览证明已失效，请重新预览后再保存。";
   }
 }
 

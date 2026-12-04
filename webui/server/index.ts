@@ -1089,6 +1089,10 @@ export function buildServer(options: {
       }
       if (read && (!route.startsWith("/api/") || SPLIT_TEST_READS.has(route) || governanceRead || walGovernanceRead)) return;
       if (request.method === "POST" && (route === "/api/auth/login" || route === "/api/auth/logout")) return;
+      // The writable split profile must support first-owner claim on a fresh
+      // volume. This endpoint writes the independent WebUI identity store;
+      // its bootstrap-token, first-owner and auth-audit gates remain intact.
+      if (request.method === "POST" && options.splitWalWrite && route === "/api/auth/bootstrap") return;
       if (request.method === "POST" && options.rowPolicyPreviewAuthority && (
         route === "/api/admin/roles/preview-row-policy" || route === "/api/admin/row-policy/setup-wizard" ||
         (route.endsWith("/preview") && SPLIT_WAL_SUMMARY.test(route.slice(0, -"/preview".length)))

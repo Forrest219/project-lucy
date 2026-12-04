@@ -1,0 +1,9 @@
+{
+  "observedAt": "2026-12-04T06:19:57.152391+00:00",
+  "scope": "Supplemental review correction; no product source changes or stage/gate upgrades",
+  "image": "sha256:c92566927737a704b4b2b979598e04659578e1a6d866c22c6eddbb837f82619e",
+  "probe": "../sse-close-detail-probe.mjs",
+  "probeSha256": "964330b0ff3ec9f88bc4be516973ec432c963d835018faa18caa8c42465c57a2",
+  "originalEvidencePreserved": true,
+  "timingBoundary": "from management PATCH start, not from internal Proxy activation ACK"
+}

@@ -5,8 +5,22 @@
   "suites": {
     "UAT-SUITE-HELP-MCP-TECHNICAL": {
       "dir": "help-mcp-technical-faq",
-      "faces": ["webui", "api"],
+      "faces": [
+        "webui",
+        "api"
+      ],
       "tier": "strict"
+    },
+    "UAT-SUITE-MCP-DETAIL-FILTER-REF": {
+      "dir": "mcp-detail-grain-filter-ref",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验收 REQ-0183 明细 grain、字段暴露与过滤引用的形状、门禁及结果语义；范围不含问数暖态性能主张。MCP 功能收口不依赖 UAT-MIP；若未来主张问数暖态性能，须另挂 mcp-inquiry-performance 对照与可比基线，缺证不得主张该性能收口。"
+      }
     },
     "UAT-SUITE-OPS-CA-WIKI": {
       "dir": "ops-config-assistant-wiki-content",

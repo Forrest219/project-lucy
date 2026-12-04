@@ -775,6 +775,37 @@ describe("KX financial domain ACL guardrails", () => {
     })).resolves.toEqual({ allowed: true });
   });
 
+  it("REQ-0183：结构化 filter value／values 中的表名字面不进实际来源或 unresolved", async () => {
+    const { extractTables, collectCanonicalSourceKeys } = await loadAcl();
+
+    const args = {
+      connectionId: "mysql-aliyun",
+      measures: ["sum(kx_fact_financial_amount.amount)"],
+      filters: [
+        { field: "kx_fact_financial_amount.note", op: "contains", value: "SELECT * FROM biz.ceo_report" },
+        { field: "kx_fact_financial_amount.tags", op: "in", values: ["dataforai.superstore_orders", "ghost.unknown_table"] }
+      ]
+    };
+
+    const tables = await extractTables("lucy_query", args, { fresh: true });
+    expect(tables.every((t) => !/ceo_report|ghost\.unknown/i.test(t))).toBe(true);
+    expect(tables.some((t) => /kx_fact_financial_amount|financial_amount/i.test(t))).toBe(true);
+
+    const collected = await collectCanonicalSourceKeys("lucy_query", args, { fresh: true });
+    expect(collected.unresolved.every((u) => !/ceo_report|ghost\.unknown/i.test(u))).toBe(true);
+  });
+
+  it("REQ-0183：引用位上的未知 dotted 仍进 unresolved（filter field 负控）", async () => {
+    const { collectCanonicalSourceKeys } = await loadAcl();
+
+    const collected = await collectCanonicalSourceKeys("lucy_query", {
+      connectionId: "mysql-aliyun",
+      measures: ["sum(kx_fact_financial_amount.amount)"],
+      filters: [{ field: "ghost.ceo_report", op: "eq", value: "ok" }]
+    }, { fresh: true });
+    expect(collected.unresolved.some((u) => /ghost/i.test(u))).toBe(true);
+  });
+
   it("denies disabled agents even when their table and tool allowlists would otherwise match", async () => {
     const { check, kxCatalog, permissionSnapshot } = await loadAcl();
 

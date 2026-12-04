@@ -652,6 +652,288 @@ describe("MCP revocation send barrier (T04-3)", () => {
     });
   });
 
+  describe("T07 durable SSE subscription (authorized session)", () => {
+    function initializeBody(id: string) {
+      return JSON.stringify({
+        jsonrpc: "2.0",
+        id,
+        method: "initialize",
+        params: {
+          protocolVersion: "2024-11-05",
+          capabilities: {},
+          clientInfo: { name: "t07-sse", version: "0.0.1" }
+        }
+      });
+    }
+
+    it("keeps an owned-session GET SSE open past the finite buffer wall-clock (no 504)", async () => {
+      let sseWriter: ServerResponse | undefined;
+      upstream = createServer(async (req, res) => {
+        if (req.method === "GET") {
+          streamOpened += 1;
+          sseWriter = res;
+          res.writeHead(200, { "content-type": "text/event-stream" });
+          // Segment validation only admits keep-alives and list_changed notifications.
+          res.write(": keep-alive\n\n");
+          const timer = setInterval(() => {
+            res.write('data: {"jsonrpc":"2.0","method":"notifications/tools/list_changed"}\n\n');
+          }, 40);
+          res.on("close", () => {
+            clearInterval(timer);
+            streamClosedUpstream += 1;
+          });
+          return;
+        }
+        const raw = await readRequestBody(req);
+        const body = JSON.parse(raw || "{}") as { id?: string | number; method?: string };
+        if (body.method === "initialize") {
+          res.writeHead(200, {
+            "content-type": "application/json",
+            "mcp-session-id": "t07-owned-session"
+          });
+          res.end(JSON.stringify({
+            jsonrpc: "2.0",
+            id: body.id ?? 1,
+            result: {
+              protocolVersion: "2024-11-05",
+              serverInfo: { name: "ktx", version: "0" },
+              capabilities: { tools: {} }
+            }
+          }));
+          return;
+        }
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id ?? 1, result: {} }));
+      });
+      await new Promise<void>((resolve) => upstream!.listen(0, "127.0.0.1", resolve));
+      process.env.LUCY_PROXY_UPSTREAM_HOST = "127.0.0.1";
+      process.env.LUCY_PROXY_UPSTREAM_PORT = String((upstream.address() as AddressInfo).port);
+      process.env.LUCY_PROXY_LUCY_SKILLS_PORT = process.env.LUCY_PROXY_UPSTREAM_PORT;
+      const { buildProxy } = await import("../proxy/mcp-proxy.js");
+      // Wall-clock that would 504 the finite buffered GET path within this test.
+      const built = buildProxy({ responseCommit: { maxBufferBytes: 1024 * 1024, wallClockMs: 150 } });
+      proxy = built.server;
+      await new Promise<void>((resolve) => proxy!.listen(0, built.host, resolve));
+      proxyPort = (proxy.address() as AddressInfo).port;
+
+      const init = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${ALICE_TOKEN}`,
+          accept: "application/json, text/event-stream",
+          "content-type": "application/json"
+        },
+        body: initializeBody("t07-init")
+      });
+      expect(init.status).toBe(200);
+
+      // Authorized session may omit Mcp-Session-Id; Proxy supplies the Token default.
+      const controller = new AbortController();
+      const responsePromise = fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
+        method: "GET",
+        headers: { authorization: `Bearer ${ALICE_TOKEN}`, accept: "text/event-stream" },
+        signal: controller.signal
+      });
+      await waitFor(() => streamOpened === 1, "durable SSE open upstream");
+      await sleep(220); // past finite buffer wall-clock
+      expect(sseWriter?.writableEnded).toBe(false);
+      expect(streamClosedUpstream).toBe(0);
+
+      const barrier = await import("../proxy/authorization-barrier.js");
+      expect(barrier.inflightRequestCount({ agentId: "alice" })).toBe(1);
+      const cutStarted = performance.now();
+      await barrier.narrowAuthorization({ kind: "subjects", agentIds: ["alice"], tokenHashes: [] });
+      expect(performance.now() - cutStarted).toBeLessThan(2_000);
+      expect(barrier.inflightRequestCount({ agentId: "alice" })).toBe(0);
+      await waitFor(() => streamClosedUpstream === 1, "Alice durable SSE cut upstream");
+      // Durable handshake already flushed 200; cutoff destroys the live stream.
+      // Must settle quickly (not hang until the finite buffer's 504 wall-clock).
+      const settled = await Promise.race([
+        responsePromise
+          .then(async (res) => ({ kind: "headers" as const, status: res.status, text: await res.text() }))
+          .catch(() => ({ kind: "closed" as const })),
+        sleep(800).then(() => ({ kind: "hang" as const }))
+      ]);
+      expect(settled.kind).not.toBe("hang");
+      if (settled.kind === "headers") expect(settled.status).toBe(200);
+      controller.abort();
+    });
+
+    it("delivers validated SSE frames on an owned session and resumes with Last-Event-ID", async () => {
+      let getCount = 0;
+      let lastEventIds: Array<string | undefined> = [];
+      upstream = createServer(async (req, res) => {
+        if (req.method === "GET") {
+          getCount += 1;
+          lastEventIds.push(typeof req.headers["last-event-id"] === "string" ? req.headers["last-event-id"] : undefined);
+          res.writeHead(200, { "content-type": "text/event-stream" });
+          res.write('data: {"jsonrpc":"2.0","method":"notifications/tools/list_changed"}\n\n');
+          // Finite upstream end so the subscription can settle after one frame.
+          res.end();
+          return;
+        }
+        const raw = await readRequestBody(req);
+        const body = JSON.parse(raw || "{}") as { id?: string | number; method?: string };
+        if (body.method === "initialize") {
+          res.writeHead(200, {
+            "content-type": "application/json",
+            "mcp-session-id": "t07-resume-session"
+          });
+          res.end(JSON.stringify({
+            jsonrpc: "2.0",
+            id: body.id ?? 1,
+            result: {
+              protocolVersion: "2024-11-05",
+              serverInfo: { name: "ktx", version: "0" },
+              capabilities: { tools: {} }
+            }
+          }));
+          return;
+        }
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id ?? 1, result: {} }));
+      });
+      await new Promise<void>((resolve) => upstream!.listen(0, "127.0.0.1", resolve));
+      process.env.LUCY_PROXY_UPSTREAM_HOST = "127.0.0.1";
+      process.env.LUCY_PROXY_UPSTREAM_PORT = String((upstream.address() as AddressInfo).port);
+      process.env.LUCY_PROXY_LUCY_SKILLS_PORT = process.env.LUCY_PROXY_UPSTREAM_PORT;
+      const { buildProxy } = await import("../proxy/mcp-proxy.js");
+      const built = buildProxy({ responseCommit: { maxBufferBytes: 1024 * 1024, wallClockMs: 120 } });
+      proxy = built.server;
+      await new Promise<void>((resolve) => proxy!.listen(0, built.host, resolve));
+      proxyPort = (proxy.address() as AddressInfo).port;
+
+      expect((await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${BOB_TOKEN}`,
+          accept: "application/json, text/event-stream",
+          "content-type": "application/json"
+        },
+        body: initializeBody("t07-resume-init")
+      })).status).toBe(200);
+
+      const first = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
+        method: "GET",
+        headers: {
+          authorization: `Bearer ${BOB_TOKEN}`,
+          accept: "text/event-stream",
+          "mcp-session-id": "t07-resume-session"
+        }
+      });
+      expect(first.status).toBe(200);
+      expect(first.headers.get("content-type")).toContain("text/event-stream");
+      expect(await first.text()).toContain("notifications/tools/list_changed");
+
+      const resumed = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
+        method: "GET",
+        headers: {
+          authorization: `Bearer ${BOB_TOKEN}`,
+          accept: "text/event-stream",
+          "mcp-session-id": "t07-resume-session",
+          "last-event-id": "42"
+        }
+      });
+      expect(resumed.status).toBe(200);
+      expect(await resumed.text()).toContain("notifications/tools/list_changed");
+      expect(getCount).toBe(2);
+      expect(lastEventIds).toEqual([undefined, "42"]);
+    });
+
+    it("still 504s a GET SSE that has no owned Token session (finite buffer path)", async () => {
+      // Negative control for the durable fix: without initialize / Token default,
+      // public MCP must keep the bounded response-commit wall-clock (baseline 504).
+      upstream = createServer((_req, res) => {
+        streamOpened += 1;
+        res.writeHead(200, { "content-type": "text/event-stream" });
+        res.write(": keep-alive\n\n");
+        // Never end — finite buffer must time out.
+      });
+      await new Promise<void>((resolve) => upstream!.listen(0, "127.0.0.1", resolve));
+      process.env.LUCY_PROXY_UPSTREAM_HOST = "127.0.0.1";
+      process.env.LUCY_PROXY_UPSTREAM_PORT = String((upstream.address() as AddressInfo).port);
+      process.env.LUCY_PROXY_LUCY_SKILLS_PORT = process.env.LUCY_PROXY_UPSTREAM_PORT;
+      const { buildProxy } = await import("../proxy/mcp-proxy.js");
+      const built = buildProxy({ responseCommit: { maxBufferBytes: 1024 * 1024, wallClockMs: 120 } });
+      proxy = built.server;
+      await new Promise<void>((resolve) => proxy!.listen(0, built.host, resolve));
+      proxyPort = (proxy.address() as AddressInfo).port;
+
+      const probe = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
+        method: "GET",
+        headers: { authorization: `Bearer ${ALICE_TOKEN}`, accept: "text/event-stream" }
+      });
+      expect(probe.status).toBe(504);
+      expect(await probe.text()).toMatch(/RESPONSE_TIMEOUT|response_timeout|504/i);
+      expect(streamOpened).toBe(1);
+    });
+
+    it("drops uncorrelated business result frames on the durable subscription", async () => {
+      const BUSINESS = 'data: {"jsonrpc":"2.0","id":1,"result":{"rows":[["REVOCATION_CANARY_MUST_NOT_REACH_CLIENT"]]}}\n\n';
+      upstream = createServer(async (req, res) => {
+        if (req.method === "GET") {
+          streamOpened += 1;
+          res.writeHead(200, { "content-type": "text/event-stream" });
+          res.write(": keep-alive\n\n");
+          res.write('data: {"jsonrpc":"2.0","method":"notifications/tools/list_changed"}\n\n');
+          // Business result must not pass segment validation on GET SSE.
+          res.write(BUSINESS);
+          return;
+        }
+        const raw = await readRequestBody(req);
+        const body = JSON.parse(raw || "{}") as { id?: string | number; method?: string };
+        if (body.method === "initialize") {
+          res.writeHead(200, {
+            "content-type": "application/json",
+            "mcp-session-id": "t07-segment-session"
+          });
+          res.end(JSON.stringify({
+            jsonrpc: "2.0",
+            id: body.id ?? 1,
+            result: {
+              protocolVersion: "2024-11-05",
+              serverInfo: { name: "ktx", version: "0" },
+              capabilities: { tools: {} }
+            }
+          }));
+          return;
+        }
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id ?? 1, result: {} }));
+      });
+      await new Promise<void>((resolve) => upstream!.listen(0, "127.0.0.1", resolve));
+      process.env.LUCY_PROXY_UPSTREAM_HOST = "127.0.0.1";
+      process.env.LUCY_PROXY_UPSTREAM_PORT = String((upstream.address() as AddressInfo).port);
+      process.env.LUCY_PROXY_LUCY_SKILLS_PORT = process.env.LUCY_PROXY_UPSTREAM_PORT;
+      const { buildProxy } = await import("../proxy/mcp-proxy.js");
+      const built = buildProxy({ responseCommit: { maxBufferBytes: 1024 * 1024, wallClockMs: 150 } });
+      proxy = built.server;
+      await new Promise<void>((resolve) => proxy!.listen(0, built.host, resolve));
+      proxyPort = (proxy.address() as AddressInfo).port;
+
+      expect((await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${ALICE_TOKEN}`,
+          accept: "application/json, text/event-stream",
+          "content-type": "application/json"
+        },
+        body: initializeBody("t07-segment-init")
+      })).status).toBe(200);
+
+      const response = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
+        method: "GET",
+        headers: { authorization: `Bearer ${ALICE_TOKEN}`, accept: "text/event-stream" }
+      });
+      // Durable handshake may already be 200; segment reject aborts the live stream.
+      // Either way the canary business rows must never reach the client.
+      const text = await response.text().catch(() => "");
+      expect(text).not.toContain(CANARY);
+      expect(text).not.toContain('"rows"');
+      expect(text).not.toMatch(/"result"\s*:/);
+    });
+  });
+
   describe("customer-mode /mcp/skills passthrough", () => {
     it("fails startup preflight when the legacy passthrough is enabled in customer mode (the default)", async () => {
       process.env.LUCY_PROXY_SKILLS_PASSTHROUGH = "1";

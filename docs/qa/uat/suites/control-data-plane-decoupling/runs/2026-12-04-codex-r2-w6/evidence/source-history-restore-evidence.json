@@ -1,0 +1,188 @@
+[
+  {
+    "name": "lucy_ops_source_import",
+    "args": {
+      "targets": [
+        {
+          "connectionId": "demo-mysql",
+          "schema": "dataforai",
+          "table": "superstore_orders",
+          "action": "restore",
+          "versionId": "20261204T041214327Z-f5dd84d2"
+        }
+      ],
+      "dry_run": true
+    },
+    "status": 200,
+    "ms": 58,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"mode\": \"preview\",\n  \"plan_id\": \"plan_ba0c49e6-7a26-4a03-9eec-563466f819e8\",\n  \"confirm_digest\": \"a8eaeb39fd7378df4bd726bbc590ef972f2de71b526250fed107862f1c21e9a6\",\n  \"expires_at\": \"2026-12-04T04:45:38.639Z\",\n  \"per_target\": [\n    {\n      \"id\": \"demo-mysql:dataforai:superstore_orders\",\n      \"group_id\": \"demo-mysql:dataforai:superstore_orders\",\n      \"connection_id\": \"demo-mysql\",\n      \"before\": {\n        \"files\": [\n          {\n            \"filePath\": \"semantic-layer/demo-mysql/_schema/dataforai.yaml\",\n            \"contentHash\": \"0ec1ce02071177d4b9d59f54bb2f1c3c6c5ce6dadfbded67fd6850587fb0732a\"\n          },\n          {\n            \"filePath\": \"semantic-layer/demo-mysql/superstore_orders.yaml\",\n            \"contentHash\": \"de2d2715b339407155c32081d746b0198851a4d2d160d6b6071a3442d2f2ad50\"\n          }\n        ]\n      },\n      \"after\": {\n        \"files\": [\n          \"semantic-layer/demo-mysql/_schema/dataforai.yaml\",\n          \"semantic-layer/demo-mysql/superstore_orders.yaml\"\n        ],\n        \"operation\": \"restore\"\n      },\n      \"blockers\": [],\n      \"write_set\": [\n        \"semantic-layer/demo-mysql/_schema/dataforai.yaml\",\n        \"semantic-layer/demo-mysql/superstore_orders.yaml\"\n      ]\n    }\n  ],\n  \"groups\": [\n    {\n      \"id\": \"demo-mysql:dataforai:superstore_orders\",\n      \"members\": [\n        \"demo-mysql:dataforai:superstore_orders\"\n      ],\n      \"shared_files\": [\n        \"semantic-layer/demo-mysql/_schema/dataforai.yaml\",\n        \"semantic-layer/demo-mysql/superstore_orders.yaml\"\n      ]\n    }\n  ],\n  \"blockers\": []\n}"
+          }
+        ],
+        "data": {
+          "mode": "preview",
+          "plan_id": "plan_ba0c49e6-7a26-4a03-9eec-563466f819e8",
+          "confirm_digest": "a8eaeb39fd7378df4bd726bbc590ef972f2de71b526250fed107862f1c21e9a6",
+          "expires_at": "2026-12-04T04:45:38.639Z",
+          "per_target": [
+            {
+              "id": "demo-mysql:dataforai:superstore_orders",
+              "group_id": "demo-mysql:dataforai:superstore_orders",
+              "connection_id": "demo-mysql",
+              "before": {
+                "files": [
+                  {
+                    "filePath": "semantic-layer/demo-mysql/_schema/dataforai.yaml",
+                    "contentHash": "0ec1ce02071177d4b9d59f54bb2f1c3c6c5ce6dadfbded67fd6850587fb0732a"
+                  },
+                  {
+                    "filePath": "semantic-layer/demo-mysql/superstore_orders.yaml",
+                    "contentHash": "de2d2715b339407155c32081d746b0198851a4d2d160d6b6071a3442d2f2ad50"
+                  }
+                ]
+              },
+              "after": {
+                "files": [
+                  "semantic-layer/demo-mysql/_schema/dataforai.yaml",
+                  "semantic-layer/demo-mysql/superstore_orders.yaml"
+                ],
+                "operation": "restore"
+              },
+              "blockers": [],
+              "write_set": [
+                "semantic-layer/demo-mysql/_schema/dataforai.yaml",
+                "semantic-layer/demo-mysql/superstore_orders.yaml"
+              ]
+            }
+          ],
+          "groups": [
+            {
+              "id": "demo-mysql:dataforai:superstore_orders",
+              "members": [
+                "demo-mysql:dataforai:superstore_orders"
+              ],
+              "shared_files": [
+                "semantic-layer/demo-mysql/_schema/dataforai.yaml",
+                "semantic-layer/demo-mysql/superstore_orders.yaml"
+              ]
+            }
+          ],
+          "blockers": []
+        }
+      }
+    }
+  },
+  {
+    "name": "lucy_ops_source_import",
+    "args": {
+      "targets": [
+        {
+          "connectionId": "demo-mysql",
+          "schema": "dataforai",
+          "table": "superstore_orders",
+          "action": "restore",
+          "versionId": "20261204T041214327Z-f5dd84d2"
+        }
+      ],
+      "dry_run": false,
+      "plan_id": "plan_ba0c49e6-7a26-4a03-9eec-563466f819e8",
+      "confirm_digest": "a8eaeb39fd7378df4bd726bbc590ef972f2de71b526250fed107862f1c21e9a6",
+      "idempotency_key": "r2-w6-final-source-history-restore"
+    },
+    "status": 200,
+    "ms": 101,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"per_target\": [\n    {\n      \"id\": \"demo-mysql:dataforai:superstore_orders\",\n      \"group_id\": \"demo-mysql:dataforai:superstore_orders\",\n      \"attempt\": 1,\n      \"kind\": \"succeeded\",\n      \"ok\": true,\n      \"code\": null,\n      \"stage\": null\n    }\n  ],\n  \"succeeded\": 1,\n  \"failed\": 0,\n  \"pending\": 0,\n  \"operation_state\": \"succeeded\",\n  \"blocked_groups\": [],\n  \"operationId\": \"r2-w6-final-source-history-restore\",\n  \"persisted\": true,\n  \"runtimeAck\": true\n}"
+          }
+        ],
+        "data": {
+          "per_target": [
+            {
+              "id": "demo-mysql:dataforai:superstore_orders",
+              "group_id": "demo-mysql:dataforai:superstore_orders",
+              "attempt": 1,
+              "kind": "succeeded",
+              "ok": true,
+              "code": null,
+              "stage": null
+            }
+          ],
+          "succeeded": 1,
+          "failed": 0,
+          "pending": 0,
+          "operation_state": "succeeded",
+          "blocked_groups": [],
+          "operationId": "r2-w6-final-source-history-restore",
+          "persisted": true,
+          "runtimeAck": true
+        }
+      }
+    }
+  },
+  {
+    "name": "lucy_ops_source_import",
+    "args": {
+      "targets": [
+        {
+          "connectionId": "demo-mysql",
+          "schema": "dataforai",
+          "table": "superstore_orders",
+          "action": "restore",
+          "versionId": "20261204T041214327Z-f5dd84d2"
+        }
+      ],
+      "dry_run": false,
+      "plan_id": "plan_ba0c49e6-7a26-4a03-9eec-563466f819e8",
+      "confirm_digest": "a8eaeb39fd7378df4bd726bbc590ef972f2de71b526250fed107862f1c21e9a6",
+      "idempotency_key": "r2-w6-final-source-history-restore"
+    },
+    "status": 200,
+    "ms": 22,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 3,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"per_target\": [\n    {\n      \"id\": \"demo-mysql:dataforai:superstore_orders\",\n      \"group_id\": \"demo-mysql:dataforai:superstore_orders\",\n      \"attempt\": 1,\n      \"kind\": \"succeeded\",\n      \"ok\": true,\n      \"code\": null,\n      \"stage\": null\n    }\n  ],\n  \"succeeded\": 1,\n  \"failed\": 0,\n  \"pending\": 0,\n  \"operation_state\": \"succeeded\",\n  \"blocked_groups\": [],\n  \"replayed\": true,\n  \"operationId\": \"r2-w6-final-source-history-restore\",\n  \"persisted\": true,\n  \"runtimeAck\": true\n}"
+          }
+        ],
+        "data": {
+          "per_target": [
+            {
+              "id": "demo-mysql:dataforai:superstore_orders",
+              "group_id": "demo-mysql:dataforai:superstore_orders",
+              "attempt": 1,
+              "kind": "succeeded",
+              "ok": true,
+              "code": null,
+              "stage": null
+            }
+          ],
+          "succeeded": 1,
+          "failed": 0,
+          "pending": 0,
+          "operation_state": "succeeded",
+          "blocked_groups": [],
+          "replayed": true,
+          "operationId": "r2-w6-final-source-history-restore",
+          "persisted": true,
+          "runtimeAck": true
+        }
+      }
+    }
+  }
+]

@@ -1,0 +1,34 @@
+DEPRECATED: The legacy builder is deprecated and will be removed in a future release.
+            BuildKit is currently disabled; enable it by removing the DOCKER_BUILDKIT=0
+            environment-variable.
+
+Sending build context to Docker daemon  41.24MB
+Step 1/9 : FROM project-lucy:demo
+ ---> 441aa8438f89
+Step 2/9 : USER root
+ ---> Using cache
+ ---> 54cebfc5561c
+Step 3/9 : COPY --chown=10001:10001 webui/server/ /app/webui/server/
+ ---> a1e59d616092
+Step 4/9 : COPY --chown=10001:10001 scripts/runtime/ /app/scripts/runtime/
+ ---> 2b7cc694bf0b
+Step 5/9 : COPY --chown=10001:10001 examples/docker-demo/project-template/ /app/examples/docker-demo/project-template/
+ ---> 9aaa326a3331
+Step 6/9 : ARG LUCY_GIT_SHA
+ ---> Running in 747c895a7ba5
+ ---> Removed intermediate container 747c895a7ba5
+ ---> 3f01509f4966
+Step 7/9 : ARG LUCY_GIT_DIRTY=1
+ ---> Running in 36dbd4b124ee
+ ---> Removed intermediate container 36dbd4b124ee
+ ---> 7293b62421f3
+Step 8/9 : RUN cd /app && node scripts/release/lucy-build-revision.mjs
+ ---> Running in ce0bc8204526
+ ---> Removed intermediate container ce0bc8204526
+ ---> 74f3aee08b48
+Step 9/9 : USER 10001:10001
+ ---> Running in 8eb46c094f1a
+ ---> Removed intermediate container 8eb46c094f1a
+ ---> c92566927737
+Successfully built c92566927737
+Successfully tagged project-lucy:r2-w6-final

@@ -1,0 +1,14 @@
+[
+  {
+    "pid": 238,
+    "role": "ktx-daemon"
+  },
+  {
+    "pid": 245,
+    "role": "lucy-mcp-proxy"
+  },
+  {
+    "pid": 252,
+    "role": "lucy-control-plane"
+  }
+]

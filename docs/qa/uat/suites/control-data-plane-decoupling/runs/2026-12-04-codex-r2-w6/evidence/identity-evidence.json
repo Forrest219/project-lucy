@@ -1,0 +1,178 @@
+[
+  {
+    "path": "/api/admin/agents/demo_config/tokens",
+    "status": 200,
+    "ms": 194,
+    "body": {
+      "ok": true,
+      "data": {
+        "written": true,
+        "token": "[redacted]",
+        "hash": "[redacted]",
+        "token_hint": "[redacted]",
+        "label": "r2-w6-owner",
+        "device_name": null,
+        "created": "2026-12-04",
+        "expires_at": "2026-12-05T04:02:57.214Z",
+        "operationId": "c89550d1-49f4-870b-9a40-85b5ca123e0a",
+        "policyRev": 2,
+        "policyVersion": "wal-2-74fa42be19f5335461750b6ec1d4b70c24c0f8be6032451b65a06c465e649e47",
+        "policyRuntimeAck": true,
+        "runtimeAck": true,
+        "gate": {
+          "traceId": "gate-acd6ff0c-8226-490f-a53a-3977e2ff52e3",
+          "targetKind": "token",
+          "targetId": "demo_config:r2-w6-owner",
+          "decision": "allow",
+          "tierSummary": {
+            "P0": {
+              "count": 0,
+              "reasons": []
+            },
+            "P1": {
+              "count": 0,
+              "reasons": []
+            },
+            "P2": {
+              "count": 0,
+              "reasons": []
+            }
+          },
+          "findings": [],
+          "evidenceRefs": [
+            {
+              "kind": "role_diff_hash",
+              "ref": "439eb9426e8ed6c0c45bf315c28cffdd",
+              "relation": "observed"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "path": "/api/admin/agents/demo_agent/tokens",
+    "status": 200,
+    "ms": 104,
+    "body": {
+      "ok": true,
+      "data": {
+        "written": true,
+        "token": "[redacted]",
+        "hash": "[redacted]",
+        "token_hint": "[redacted]",
+        "label": "r2-w6-owner",
+        "device_name": null,
+        "created": "2026-12-04",
+        "expires_at": "2026-12-05T04:02:57.409Z",
+        "operationId": "8cbf8f98-699d-88f3-9f69-62e6567a5028",
+        "policyRev": 3,
+        "policyVersion": "wal-3-b0ff50f135f1d16394203fd219c1f4e66c755a157b88035774bf5bd1468a2f6f",
+        "policyRuntimeAck": true,
+        "runtimeAck": true,
+        "gate": {
+          "traceId": "gate-462d7977-8408-41c4-939c-8c0793d75b6a",
+          "targetKind": "token",
+          "targetId": "demo_agent:r2-w6-owner",
+          "decision": "allow",
+          "tierSummary": {
+            "P0": {
+              "count": 0,
+              "reasons": []
+            },
+            "P1": {
+              "count": 0,
+              "reasons": []
+            },
+            "P2": {
+              "count": 0,
+              "reasons": []
+            }
+          },
+          "findings": [],
+          "evidenceRefs": [
+            {
+              "kind": "role_diff_hash",
+              "ref": "439eb9426e8ed6c0c45bf315c28cffdd",
+              "relation": "observed"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "path": "/api/admin/roles/lucy_config",
+    "status": 200,
+    "ms": 8,
+    "body": {
+      "ok": true,
+      "data": {
+        "id": "lucy_config",
+        "description": "配置运维角色：经 allow.ops 在 demo-mysql 执行配置写入——lucy_ops_connection_tables 设置启用表范围、移除 Schema；lucy_ops_source_import 导入表语义、恢复历史版本",
+        "source": "yaml",
+        "tools": [],
+        "connections": [],
+        "usageCount": 1,
+        "users": [
+          {
+            "id": "demo_config",
+            "name": "演示配置运维",
+            "enabled": true,
+            "tokenCount": 1
+          }
+        ],
+        "version": "wal-3-b0ff50f135f1d16394203fd219c1f4e66c755a157b88035774bf5bd1468a2f6f",
+        "sourceCount": 0,
+        "sourceNames": [],
+        "invalid": false,
+        "warnings": [],
+        "configUpdatedAt": "2026-12-04T04:02:57.450Z",
+        "role": {
+          "description": "配置运维角色：经 allow.ops 在 demo-mysql 执行配置写入——lucy_ops_connection_tables 设置启用表范围、移除 Schema；lucy_ops_source_import 导入表语义、恢复历史版本",
+          "allow": {
+            "ops": [
+              {
+                "tools": [
+                  "lucy_ops_connection_tables"
+                ],
+                "asset_kinds": [
+                  "governance"
+                ],
+                "connections": [
+                  "demo-mysql"
+                ]
+              },
+              {
+                "tools": [
+                  "lucy_ops_source_import"
+                ],
+                "asset_kinds": [
+                  "semantic"
+                ],
+                "connections": [
+                  "demo-mysql"
+                ]
+              }
+            ]
+          }
+        },
+        "effectivePermissions": {
+          "roleIds": [
+            "lucy_config"
+          ],
+          "snapshotHash": "c9e8644bc838110b539d638729e504d3d2ea644935b7545d8789fecb3dabd132",
+          "sourceMapVersion": "bb0f011a48e80af5",
+          "tools": [],
+          "connections": [],
+          "sources": [],
+          "legacyAllow": false,
+          "capabilityDigest": "e3b0c44298fc1c14",
+          "capabilityCount": 0,
+          "capabilities": []
+        },
+        "baseObjectVersion": "role:lucy_config:8c7428885284b0f6ff78e8e9eb83806f940bb84839641418e8ff2a8525548aa6"
+      }
+    }
+  }
+]

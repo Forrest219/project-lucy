@@ -1,0 +1,35 @@
+{
+  "image": "sha256:c92566927737a704b4b2b979598e04659578e1a6d866c22c6eddbb837f82619e",
+  "name": "/lucy-r2-w6-lucy-1",
+  "nanoCpus": 2000000000,
+  "memory": 4294967296,
+  "memorySwap": 4294967296,
+  "splitFlags": [
+    "LUCY_SPLIT_WAL_WRITE_TEST=1",
+    "LUCY_SPLIT_RUNTIME=1",
+    "LUCY_SPLIT_WAL_READONLY_TEST=1",
+    "LUCY_SPLIT_READONLY_TEST=1"
+  ],
+  "ports": {
+    "5174/tcp": [
+      {
+        "HostIp": "0.0.0.0",
+        "HostPort": "55178"
+      },
+      {
+        "HostIp": "::",
+        "HostPort": "55178"
+      }
+    ],
+    "7879/tcp": [
+      {
+        "HostIp": "0.0.0.0",
+        "HostPort": "57883"
+      },
+      {
+        "HostIp": "::",
+        "HostPort": "57883"
+      }
+    ]
+  }
+}

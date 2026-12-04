@@ -1,0 +1,377 @@
+{
+  "revisions": [
+    {
+      "policy_rev": 1,
+      "operation_id": "migration-import-5facec40272ffebf140e528f0221f303893127914dfc7e98977bb69c7a4d2ac3",
+      "catalog_rev": 0,
+      "committed_at": "2026-12-04T04:00:44.578Z"
+    },
+    {
+      "policy_rev": 2,
+      "operation_id": "c89550d1-49f4-870b-9a40-85b5ca123e0a",
+      "catalog_rev": 0,
+      "committed_at": "2026-12-04T04:02:57.334Z"
+    },
+    {
+      "policy_rev": 3,
+      "operation_id": "8cbf8f98-699d-88f3-9f69-62e6567a5028",
+      "catalog_rev": 0,
+      "committed_at": "2026-12-04T04:02:57.450Z"
+    },
+    {
+      "policy_rev": 4,
+      "operation_id": "8c2e8f68-73db-8c30-a571-b7c0626a28fb",
+      "catalog_rev": 1,
+      "committed_at": "2026-12-04T04:04:04.200Z"
+    },
+    {
+      "policy_rev": 5,
+      "operation_id": "5f9414ec-2a62-8b95-b2a9-0c1581642db5",
+      "catalog_rev": 2,
+      "committed_at": "2026-12-04T04:04:04.846Z"
+    },
+    {
+      "policy_rev": 6,
+      "operation_id": "c0396ea3-8b3a-8616-b6da-8212a88d7e7f",
+      "catalog_rev": 3,
+      "committed_at": "2026-12-04T04:04:40.485Z"
+    },
+    {
+      "policy_rev": 7,
+      "operation_id": "6c48ac21-5415-87cd-9181-ce9aa670fd31",
+      "catalog_rev": 4,
+      "committed_at": "2026-12-04T04:04:42.039Z"
+    },
+    {
+      "policy_rev": 8,
+      "operation_id": "f89670a7-3aa9-4e3d-8298-7c5f82287a80",
+      "catalog_rev": 4,
+      "committed_at": "2026-12-04T04:06:15.943Z"
+    },
+    {
+      "policy_rev": 9,
+      "operation_id": "197023e7-8001-42be-b720-83738db35d6a",
+      "catalog_rev": 4,
+      "committed_at": "2026-12-04T04:06:16.109Z"
+    },
+    {
+      "policy_rev": 10,
+      "operation_id": "86556408-7a51-87e8-8cfc-1407c01d0de7",
+      "catalog_rev": 5,
+      "committed_at": "2026-12-04T04:12:12.095Z"
+    },
+    {
+      "policy_rev": 11,
+      "operation_id": "4b996d63-94ca-8649-a51d-67490b0a53f6",
+      "catalog_rev": 6,
+      "committed_at": "2026-12-04T04:12:12.694Z"
+    },
+    {
+      "policy_rev": 12,
+      "operation_id": "5d918c8a-6385-8570-b99b-5c096c4315f0",
+      "catalog_rev": 7,
+      "committed_at": "2026-12-04T04:12:13.576Z"
+    },
+    {
+      "policy_rev": 13,
+      "operation_id": "26a97a75-c420-8f05-a9d7-2d9d5fea9083",
+      "catalog_rev": 8,
+      "committed_at": "2026-12-04T04:12:14.329Z"
+    },
+    {
+      "policy_rev": 14,
+      "operation_id": "9203ab37-92c4-4b80-8278-af3e0de5c361",
+      "catalog_rev": 8,
+      "committed_at": "2026-12-04T04:12:46.644Z"
+    },
+    {
+      "policy_rev": 15,
+      "operation_id": "b604d151-00c4-4ca3-a131-289b60540e59",
+      "catalog_rev": 8,
+      "committed_at": "2026-12-04T04:12:46.770Z"
+    },
+    {
+      "policy_rev": 16,
+      "operation_id": "a14669be-b795-85f3-bcde-2bba3d783fe2",
+      "catalog_rev": 9,
+      "committed_at": "2026-12-04T04:14:16.933Z"
+    },
+    {
+      "policy_rev": 17,
+      "operation_id": "ec35ce74-f922-86aa-bb4f-6a6e85b29e09",
+      "catalog_rev": 10,
+      "committed_at": "2026-12-04T04:14:17.120Z"
+    },
+    {
+      "policy_rev": 18,
+      "operation_id": "450cc88f-efb6-460a-a27f-eada305e4517",
+      "catalog_rev": 10,
+      "committed_at": "2026-12-04T04:14:34.016Z"
+    },
+    {
+      "policy_rev": 19,
+      "operation_id": "3a8c7e83-91fc-4455-a71b-1880a686fba4",
+      "catalog_rev": 10,
+      "committed_at": "2026-12-04T04:14:34.506Z"
+    }
+  ],
+  "guards": [
+    {
+      "operation_id": "8c2e8f68-73db-8c30-a571-b7c0626a28fb",
+      "state": "released",
+      "policy_rev": 4,
+      "resolved_at": "2026-12-04T04:04:04.244Z"
+    },
+    {
+      "operation_id": "5f9414ec-2a62-8b95-b2a9-0c1581642db5",
+      "state": "released",
+      "policy_rev": 5,
+      "resolved_at": "2026-12-04T04:04:04.877Z"
+    },
+    {
+      "operation_id": "c0396ea3-8b3a-8616-b6da-8212a88d7e7f",
+      "state": "released",
+      "policy_rev": 6,
+      "resolved_at": "2026-12-04T04:04:40.539Z"
+    },
+    {
+      "operation_id": "6c48ac21-5415-87cd-9181-ce9aa670fd31",
+      "state": "released",
+      "policy_rev": 7,
+      "resolved_at": "2026-12-04T04:04:42.070Z"
+    },
+    {
+      "operation_id": "f89670a7-3aa9-4e3d-8298-7c5f82287a80",
+      "state": "released",
+      "policy_rev": 8,
+      "resolved_at": "2026-12-04T04:06:16.020Z"
+    },
+    {
+      "operation_id": "197023e7-8001-42be-b720-83738db35d6a",
+      "state": "released",
+      "policy_rev": 9,
+      "resolved_at": "2026-12-04T04:06:16.137Z"
+    },
+    {
+      "operation_id": "94fe7c1d-49ca-419f-a28c-53999186994e",
+      "state": "not_committed",
+      "policy_rev": null,
+      "resolved_at": "2026-12-04T04:08:29.417Z"
+    },
+    {
+      "operation_id": "86556408-7a51-87e8-8cfc-1407c01d0de7",
+      "state": "released",
+      "policy_rev": 10,
+      "resolved_at": "2026-12-04T04:12:12.131Z"
+    },
+    {
+      "operation_id": "4b996d63-94ca-8649-a51d-67490b0a53f6",
+      "state": "released",
+      "policy_rev": 11,
+      "resolved_at": "2026-12-04T04:12:12.725Z"
+    },
+    {
+      "operation_id": "5d918c8a-6385-8570-b99b-5c096c4315f0",
+      "state": "released",
+      "policy_rev": 12,
+      "resolved_at": "2026-12-04T04:12:13.609Z"
+    },
+    {
+      "operation_id": "26a97a75-c420-8f05-a9d7-2d9d5fea9083",
+      "state": "released",
+      "policy_rev": 13,
+      "resolved_at": "2026-12-04T04:12:14.364Z"
+    },
+    {
+      "operation_id": "9203ab37-92c4-4b80-8278-af3e0de5c361",
+      "state": "released",
+      "policy_rev": 14,
+      "resolved_at": "2026-12-04T04:12:46.681Z"
+    },
+    {
+      "operation_id": "b604d151-00c4-4ca3-a131-289b60540e59",
+      "state": "released",
+      "policy_rev": 15,
+      "resolved_at": "2026-12-04T04:12:46.795Z"
+    },
+    {
+      "operation_id": "82dc639a-c72a-4d29-aa58-740ba693a76b",
+      "state": "not_committed",
+      "policy_rev": null,
+      "resolved_at": "2026-12-04T04:12:52.617Z"
+    },
+    {
+      "operation_id": "a14669be-b795-85f3-bcde-2bba3d783fe2",
+      "state": "released",
+      "policy_rev": 16,
+      "resolved_at": "2026-12-04T04:14:16.991Z"
+    },
+    {
+      "operation_id": "ec35ce74-f922-86aa-bb4f-6a6e85b29e09",
+      "state": "released",
+      "policy_rev": 17,
+      "resolved_at": "2026-12-04T04:14:17.148Z"
+    },
+    {
+      "operation_id": "450cc88f-efb6-460a-a27f-eada305e4517",
+      "state": "released",
+      "policy_rev": 18,
+      "resolved_at": "2026-12-04T04:14:34.205Z"
+    },
+    {
+      "operation_id": "3a8c7e83-91fc-4455-a71b-1880a686fba4",
+      "state": "released",
+      "policy_rev": 19,
+      "resolved_at": "2026-12-04T04:14:34.601Z"
+    }
+  ],
+  "receipts": [
+    {
+      "operation_id": "migration-import-5facec40272ffebf140e528f0221f303893127914dfc7e98977bb69c7a4d2ac3",
+      "status": "committed",
+      "persisted": 1,
+      "runtime_ack": 1,
+      "policy_rev": 1
+    },
+    {
+      "operation_id": "c89550d1-49f4-870b-9a40-85b5ca123e0a",
+      "status": "committed",
+      "persisted": 1,
+      "runtime_ack": 1,
+      "policy_rev": 2
+    },
+    {
+      "operation_id": "8cbf8f98-699d-88f3-9f69-62e6567a5028",
+      "status": "committed",
+      "persisted": 1,
+      "runtime_ack": 1,
+      "policy_rev": 3
+    },
+    {
+      "operation_id": "8c2e8f68-73db-8c30-a571-b7c0626a28fb",
+      "status": "committed",
+      "persisted": 1,
+      "runtime_ack": 1,
+      "policy_rev": 4
+    },
+    {
+      "operation_id": "5f9414ec-2a62-8b95-b2a9-0c1581642db5",
+      "status": "committed",
+      "persisted": 1,
+      "runtime_ack": 1,
+      "policy_rev": 5
+    },
+    {
+      "operation_id": "c0396ea3-8b3a-8616-b6da-8212a88d7e7f",
+      "status": "committed",
+      "persisted": 1,
+      "runtime_ack": 1,
+      "policy_rev": 6
+    },
+    {
+      "operation_id": "6c48ac21-5415-87cd-9181-ce9aa670fd31",
+      "status": "committed",
+      "persisted": 1,
+      "runtime_ack": 1,
+      "policy_rev": 7
+    },
+    {
+      "operation_id": "f89670a7-3aa9-4e3d-8298-7c5f82287a80",
+      "status": "committed",
+      "persisted": 1,
+      "runtime_ack": 1,
+      "policy_rev": 8
+    },
+    {
+      "operation_id": "197023e7-8001-42be-b720-83738db35d6a",
+      "status": "committed",
+      "persisted": 1,
+      "runtime_ack": 1,
+      "policy_rev": 9
+    },
+    {
+      "operation_id": "94fe7c1d-49ca-419f-a28c-53999186994e",
+      "status": "not_committed",
+      "persisted": 0,
+      "runtime_ack": 0,
+      "policy_rev": null
+    },
+    {
+      "operation_id": "86556408-7a51-87e8-8cfc-1407c01d0de7",
+      "status": "committed",
+      "persisted": 1,
+      "runtime_ack": 1,
+      "policy_rev": 10
+    },
+    {
+      "operation_id": "4b996d63-94ca-8649-a51d-67490b0a53f6",
+      "status": "committed",
+      "persisted": 1,
+      "runtime_ack": 1,
+      "policy_rev": 11
+    },
+    {
+      "operation_id": "5d918c8a-6385-8570-b99b-5c096c4315f0",
+      "status": "committed",
+      "persisted": 1,
+      "runtime_ack": 1,
+      "policy_rev": 12
+    },
+    {
+      "operation_id": "26a97a75-c420-8f05-a9d7-2d9d5fea9083",
+      "status": "committed",
+      "persisted": 1,
+      "runtime_ack": 1,
+      "policy_rev": 13
+    },
+    {
+      "operation_id": "9203ab37-92c4-4b80-8278-af3e0de5c361",
+      "status": "committed",
+      "persisted": 1,
+      "runtime_ack": 1,
+      "policy_rev": 14
+    },
+    {
+      "operation_id": "b604d151-00c4-4ca3-a131-289b60540e59",
+      "status": "committed",
+      "persisted": 1,
+      "runtime_ack": 1,
+      "policy_rev": 15
+    },
+    {
+      "operation_id": "82dc639a-c72a-4d29-aa58-740ba693a76b",
+      "status": "not_committed",
+      "persisted": 0,
+      "runtime_ack": 0,
+      "policy_rev": null
+    },
+    {
+      "operation_id": "a14669be-b795-85f3-bcde-2bba3d783fe2",
+      "status": "committed",
+      "persisted": 1,
+      "runtime_ack": 1,
+      "policy_rev": 16
+    },
+    {
+      "operation_id": "ec35ce74-f922-86aa-bb4f-6a6e85b29e09",
+      "status": "committed",
+      "persisted": 1,
+      "runtime_ack": 1,
+      "policy_rev": 17
+    },
+    {
+      "operation_id": "450cc88f-efb6-460a-a27f-eada305e4517",
+      "status": "committed",
+      "persisted": 1,
+      "runtime_ack": 1,
+      "policy_rev": 18
+    },
+    {
+      "operation_id": "3a8c7e83-91fc-4455-a71b-1880a686fba4",
+      "status": "committed",
+      "persisted": 1,
+      "runtime_ack": 1,
+      "policy_rev": 19
+    }
+  ]
+}

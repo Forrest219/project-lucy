@@ -23,8 +23,12 @@ import {
 } from "../proxy/acl.js";
 import { createConfirmedBearerResolver, createConfirmedTokenHashResolver, parseAccessConfigText, type IdentifyBearer } from "../proxy/identity.js";
 import { resolveAuditDbFilePath } from "../proxy/audit.js";
+import { configureAccessWriteGuardSync } from "../admin/access-config.js";
 import { createAccessGuardHandlers } from "./access-guard-channel.js";
-import { ACCESS_POLICY_ACTIVATE, ACCESS_POLICY_CONFIRM_CURRENT, confirmCurrentWalPolicy } from "./access-guard-client.js";
+import {
+  ACCESS_POLICY_ACTIVATE, ACCESS_POLICY_CONFIRM_CURRENT, ACCESS_POLICY_LEGACY_SWITCH,
+  confirmCurrentWalPolicy, createAccessWriteGuardSync
+} from "./access-guard-client.js";
 import { createControlToolHandlers, forwardControlTool } from "./control-tool-channel.js";
 import { bindControlOpsAuthority, createChannelAuthorityResolver } from "./ops-authority-seam.js";
 import { putNarrowingGuard } from "./authorization-write-liveness.js";
@@ -37,6 +41,7 @@ import {
 import {
   createSplitWalWriteRuntime, SPLIT_WAL_WRITE_TEST_ENV, type SplitWalWriteRuntime
 } from "./split-wal-write-runtime.js";
+import { assertLucySplitRuntimeEnabled } from "./split-runtime-gate.js";
 
 function usesWalAuthority(): boolean {
   return process.env.LUCY_SPLIT_WAL_READONLY_TEST === "1";
@@ -221,6 +226,13 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
   };
   let closeControlPeer: (() => Promise<void>) | undefined;
   let coldRevision: { operationId: string; rev: number; version: string } | undefined;
+  // R2-W2／T06: control → proxy.sock remote fence for legacy access.yaml writes.
+  // WAL write profile uses its own activation client; still safe to configure.
+  const proxyGuardClient = createUdsIpcClient({
+    socketPath: path.join(ipcDirectory, "proxy.sock"),
+    timeoutMs: 3_000
+  });
+  configureAccessWriteGuardSync(createAccessWriteGuardSync(proxyGuardClient));
   const pauseMarker = path.join(projectRoot, ".ktx-ui", "lucy-control-plane.admission-pause");
   const controlAdmissionPaused = async () => {
     try {
@@ -307,6 +319,7 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
     started.app.server.closeAllConnections();
     await Promise.all([closeControlPeer?.(), started.app.close(), stopTraceMaintenance(), stopWalConfirmation?.()]);
     // 先停收请求，再依次释放写者连接与共享读面：在途 PATCH 不会写到已关闭的连接。
+    configureAccessWriteGuardSync(undefined);
     splitWalWrite?.close();
     splitWalRoleWrite?.close();
     walReceiptSource?.close();
@@ -322,6 +335,8 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
     socketPath: path.join(ipcDirectory, "control.sock"), timeoutMs: 3_000
   }));
   let activeRevision: number | undefined;
+  /** Monotonic switch generation for legacy YAML authority (no policyRevision). */
+  let legacySwitchSeq = 0;
   const epoch = randomUUID();
   type ActivatablePolicy = { snapshot: AccessColdSnapshot; prepared: CapturedPreparation };
   let revisionSync: ReturnType<typeof createPolicyRevisionSync<ActivatablePolicy>> | undefined;
@@ -374,6 +389,48 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
         }
         return { status: "active", operationId: current.operationId, rev: current.rev,
           version: current.state.snapshot.version, dataPlaneEpoch: epoch };
+      },
+      // REQ-0171 N-01 — legacy YAML cold snapshots lack policyRevision; switch by digest/version.
+      [ACCESS_POLICY_LEGACY_SWITCH]: async (payload) => {
+        const request = payload as {
+          dataPlaneEpoch?: unknown; expectedVersion?: unknown; expectedDigest?: unknown;
+          operationId?: unknown; legacyAuditId?: unknown;
+        } | undefined;
+        if (!listening || request?.dataPlaneEpoch !== epoch ||
+            typeof request.expectedVersion !== "string" || request.expectedVersion.length === 0 ||
+            typeof request.expectedDigest !== "string" || request.expectedDigest.length === 0) {
+          throw new IpcError("POLICY_ACTIVATION_UNAVAILABLE", "策略同步暂不可用");
+        }
+        const proof = await dataPlane.loadColdProof();
+        if (proof.status !== "ok" || proof.snapshot.recovery.required ||
+            proof.snapshot.version !== request.expectedVersion) {
+          throw new IpcError("POLICY_ACTIVATION_UNAVAILABLE", "策略同步暂不可用");
+        }
+        const bytes = await readAclPreparationFile(projectRoot, proof.snapshot.version);
+        if (!bytes) throw new IpcError("POLICY_ACTIVATION_UNAVAILABLE", "策略同步暂不可用");
+        const prepared = deserialize(bytes) as CapturedPreparation;
+        if (prepared.accessConfigDigest !== request.expectedDigest) {
+          throw new IpcError("POLICY_ACTIVATION_UNAVAILABLE", "策略同步暂不可用");
+        }
+        if (!activate({ snapshot: proof.snapshot, prepared })) {
+          throw new IpcError("POLICY_ACTIVATION_UNAVAILABLE", "策略同步暂不可用");
+        }
+        const status = getPolicyRuntimeStatus();
+        if (status.degradedGlobal || status.policyVersion !== activePolicyVersion ||
+            status.accessConfigDigest !== request.expectedDigest) {
+          throw new IpcError("POLICY_ACTIVATION_UNAVAILABLE", "策略同步暂不可用");
+        }
+        legacySwitchSeq += 1;
+        activeRevision = legacySwitchSeq;
+        return {
+          status: "activated",
+          version: proof.snapshot.version,
+          digest: prepared.accessConfigDigest,
+          policyRev: legacySwitchSeq,
+          operationId: typeof request.operationId === "string" ? request.operationId : undefined,
+          legacyAuditId: request.legacyAuditId,
+          dataPlaneEpoch: epoch
+        };
       }
     }
   });
@@ -437,9 +494,9 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
 }
 
 async function main(): Promise<void> {
-  if (process.env.LUCY_SPLIT_READONLY_TEST !== "1" || process.env.LUCY_WEBUI_TEST_PROFILE !== "1") {
-    throw new Error("split_test_profile_required");
-  }
+  // R2-W1／T05: allow explicit LUCY_SPLIT_RUNTIME=1 (demo.split) without
+  // requiring LUCY_WEBUI_TEST_PROFILE; legacy test-profile pair still works.
+  assertLucySplitRuntimeEnabled();
   const projectRoot = await resolveProjectRoot();
   if (process.argv[2] === "stage-access-wal" && usesWalAuthority()) {
     const { stageWalAuthorityMigration } = await import("../access-store/wal-migrate.js");

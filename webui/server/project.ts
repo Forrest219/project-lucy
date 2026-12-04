@@ -2399,6 +2399,10 @@ export async function updateConnectionEndpoint(
     }
     await writeKtxYaml(root, mutator, { dryRun: false, lockHeld: true });
     yamlWritten = true;
+    // REQ-0172 B-2 — connection config change invalidates fence-registered
+    // capability snapshots before any new authority proof may be minted.
+    const { invalidateConnectionCapabilityAuthority } = await import("./proxy/row-policy-capability.js");
+    invalidateConnectionCapabilityAuthority(connId);
   } catch (error) {
     await rollback();
     throw error;

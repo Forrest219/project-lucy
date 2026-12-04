@@ -35,8 +35,12 @@ import {
   closeRequestsCoveredByGuard,
   embedNarrowingGuardInSummary,
   narrowAuthorization,
+  markCutoffRecoveryRequiredInSummary,
+  markDownstreamDrainedInSummary,
   markNarrowingGuardReleasedInSummary,
+  markProxyPolicyActivatedInSummary,
   parseNarrowingGuardFromSummary,
+  AWL_CUTOFF_RECOVERY_REQUIRED_KEY,
   AWL_GUARD_SUMMARY_KEY,
   AWL_GUARD_RELEASED_KEY,
   type AccessConfigLike,
@@ -406,7 +410,7 @@ async function writeAccessYamlInBarrier(
   return writeAccessConfigFileWithAuditClosure(projectRoot, ACCESS_YAML_REL, content, audit, {
     source: audit?.source ?? "admin_access_config_api",
     expectedVersion: audit?.expectedVersion,
-    guardSync,
+    guardSync: resolveAccessWriteGuardSync(guardSync),
     onCommitted: async () => {
       // REQ-0143 narrowing is applied inside the shared audit closure after guard activation.
     }
@@ -417,6 +421,72 @@ async function writeAccessYamlInBarrier(
 export interface AccessWriteGuardSync {
   activate(guard: NarrowingGuard, auditId: number): Promise<GuardAck>;
   releaseUncommitted(guard: NarrowingGuard, auditId: number): Promise<void>;
+  /**
+   * REQ-0171 N-01 — Proxy must confirm the committed policy is active before
+   * `runtimeAck:true`. Missing method ⇒ honesty keeps runtimeAck false.
+   */
+  confirmCommittedPolicy?(input: {
+    expectedVersion: string;
+    expectedDigest: string;
+    operationId?: string;
+    legacyAuditId?: number;
+  }): Promise<{ runtimeAck: boolean; policyRev?: number }>;
+  confirmCutoff?(guard: NarrowingGuard, auditId: number, policyRev: number): Promise<boolean>;
+  /** Release only after durable drained proof is readable by the Proxy. */
+  releaseCommitted?(guard: NarrowingGuard, auditId: number): Promise<void>;
+}
+
+/** Patch a committed audit summary in place (activation / drain / release markers). */
+function patchCommittedAuditSummary(
+  database: Database.Database,
+  auditId: number,
+  mutate: (summary: Record<string, unknown>) => Record<string, unknown>
+): boolean {
+  return database.transaction(() => {
+    const row = database.prepare(
+      "SELECT write_status, new_summary FROM config_change_log WHERE id = ? AND file_path = ?"
+    ).get(auditId, ACCESS_YAML_REL) as {
+      write_status: ConfigAuditWriteStatus;
+      new_summary: string | null;
+    } | undefined;
+    if (row?.write_status !== "committed" || !row.new_summary) return false;
+    let summary: unknown;
+    try {
+      summary = JSON.parse(row.new_summary);
+    } catch {
+      return false;
+    }
+    if (!summary || typeof summary !== "object" || Array.isArray(summary)) return false;
+    updateConfigChangeRow(database, {
+      id: auditId,
+      writeStatus: "committed",
+      newSummary: mutate({ ...(summary as Record<string, unknown>) })
+    });
+    return true;
+  }).immediate();
+}
+
+/**
+ * REQ-0171 R2-W2／T06 — process-wide default remote guard sync for the sole
+ * control-plane writer (split runtime). Explicit `guardSync` on a write still
+ * wins. Cleared on split shutdown so monolithic tests stay local-only.
+ */
+let configuredAccessWriteGuardSync: AccessWriteGuardSync | undefined;
+
+export function configureAccessWriteGuardSync(
+  sync: AccessWriteGuardSync | undefined
+): void {
+  configuredAccessWriteGuardSync = sync;
+}
+
+export function getConfiguredAccessWriteGuardSync(): AccessWriteGuardSync | undefined {
+  return configuredAccessWriteGuardSync;
+}
+
+function resolveAccessWriteGuardSync(
+  explicit: AccessWriteGuardSync | undefined
+): AccessWriteGuardSync | undefined {
+  return explicit ?? configuredAccessWriteGuardSync;
 }
 
 /**
@@ -585,14 +655,27 @@ async function writeAccessConfigFileWithAuditClosureInner(
     };
   }
 
+  // R2-W2／T06: when a remote data-plane guardSync is present, the live fence
+  // lives on the proxy after ACK — do not putNarrowingGuard on the control
+  // process before remote activate (Spec §3 pre-admit ordering).
+  const guardSync = resolveAccessWriteGuardSync(options.guardSync);
+  let localNarrowingGuardInstalled = false;
+
   const activatePersistedNarrowingGuard = (): void => {
     if (!activeNarrowingGuard) return;
     putNarrowingGuard(activeNarrowingGuard);
+    localNarrowingGuardInstalled = true;
   };
 
   const releasePersistedNarrowingGuard = (): boolean => {
     if (!activeNarrowingGuard) return true;
-    return releaseNarrowingGuard(activeNarrowingGuard.operationId, activeNarrowingGuard.writerGeneration);
+    if (!localNarrowingGuardInstalled) return true;
+    const released = releaseNarrowingGuard(
+      activeNarrowingGuard.operationId,
+      activeNarrowingGuard.writerGeneration
+    );
+    if (released) localNarrowingGuardInstalled = false;
+    return released;
   };
 
   // ── durable intent: persisted BEFORE any configuration is written ──────────
@@ -627,7 +710,7 @@ async function writeAccessConfigFileWithAuditClosureInner(
       throw new Error("audit_intent_unavailable: 配置审计意图未持久化，本次未写入任何配置");
     }
     registerInFlightAccessConfigIntent(intentId);
-    activatePersistedNarrowingGuard();
+    if (!guardSync) activatePersistedNarrowingGuard();
   }
 
   /**
@@ -711,8 +794,8 @@ async function writeAccessConfigFileWithAuditClosureInner(
 
   // A failed remote activation must never fall into rollbackOrClose(), which
   // would itself replace the authority file. No business write has started.
-  if (options.guardSync && activeNarrowingGuard && intentId !== undefined) {
-    const sync = options.guardSync;
+  if (guardSync && activeNarrowingGuard && intentId !== undefined) {
+    const sync = guardSync;
     const guard = activeNarrowingGuard;
     const auditId = intentId;
     const ack = await sync.activate(guard, auditId).catch((): GuardAck => ({ status: "unknown" }));
@@ -808,6 +891,13 @@ async function writeAccessConfigFileWithAuditClosureInner(
       await clearRecoveryPoint();
       if (writerPermitStillValid(writerPermit)) {
         releasePersistedNarrowingGuard();
+        // The durable rolled_back terminal proves no candidate remains effective.
+        // A split writer must also clear the exact guard it installed on Proxy.
+        if (guardSync && activeNarrowingGuard && intentId !== undefined) {
+          await guardSync.releaseUncommitted(activeNarrowingGuard, intentId).catch(() => {
+            console.warn("[access-guard] rolled-back operation needs remote guard reconciliation");
+          });
+        }
       }
     } catch {
       terminalAudit = "unconfirmed";
@@ -885,15 +975,20 @@ async function writeAccessConfigFileWithAuditClosureInner(
           { intentId, deferTerminal: true }
         );
         requirePermit();
+        // Remote guardSync: keep the narrowing guard unreleased and do not claim
+        // runtimeAck from the local control-plane commit alone (REQ-0171 N-01).
+        const terminalSummary = mergeRacsTerminalIntoAuditNewSummary(effectiveAudit?.newSummary, {
+          runtimeAck: !guardSync,
+          effectiveDigest: candidateStatus.accessConfigDigest,
+          writeStatus: "committed"
+        });
         await completeConfigAuditTerminal(intentId, {
           writeStatus: "committed",
           diff: effectiveAudit?.diff,
           oldSummary: effectiveAudit?.oldSummary,
-          newSummary: markNarrowingGuardReleasedInSummary(mergeRacsTerminalIntoAuditNewSummary(effectiveAudit?.newSummary, {
-            runtimeAck: true,
-            effectiveDigest: candidateStatus.accessConfigDigest,
-            writeStatus: "committed"
-          }))
+          newSummary: guardSync
+            ? terminalSummary
+            : markNarrowingGuardReleasedInSummary(terminalSummary)
         });
         requirePermit(true);
       }
@@ -912,24 +1007,117 @@ async function writeAccessConfigFileWithAuditClosureInner(
     return rollbackOrClose(error);
   }
 
-  if (activeNarrowingGuard) {
-    closeRequestsCoveredByGuard(activeNarrowingGuard);
-  } else if (narrowingAnalysis.scope) {
-    await narrowAuthorization(narrowingAnalysis.scope);
-  }
-  await options.onCommitted?.(previousRaw);
-  if (writerPermitStillValid(writerPermit)) {
-    releasePersistedNarrowingGuard();
+  let runtimeAck = !guardSync;
+  let recoveryRequired = false;
+  let writeStatus: AccessWriteStatus = "committed";
+
+  if (guardSync) {
+    const sync = guardSync;
+    let activatedPolicyRev: number | undefined;
+    try {
+      const { captureCommittedAclPreparation } = await import("../proxy/acl.js");
+      const { writeAclPreparationFile } = await import("../access-store/acl-preparation-file.js");
+      const { serialize } = await import("node:v8");
+      const prepared = captureCommittedAclPreparation();
+      const verified = await readAccessYamlVersion(projectRoot);
+      if (prepared && prepared.accessConfigDigest === expectedDigest) {
+        await writeAclPreparationFile(projectRoot, verified.version, serialize(prepared));
+      }
+      if (typeof sync.confirmCommittedPolicy === "function") {
+        const confirmed = await sync.confirmCommittedPolicy({
+          expectedVersion: verified.version,
+          expectedDigest,
+          operationId: activeNarrowingGuard?.operationId,
+          legacyAuditId: intentId
+        }).catch(() => ({ runtimeAck: false as const, policyRev: undefined }));
+        runtimeAck = confirmed.runtimeAck === true;
+        if (runtimeAck && typeof confirmed.policyRev === "number") {
+          activatedPolicyRev = confirmed.policyRev;
+        }
+      }
+    } catch {
+      runtimeAck = false;
+    }
+
+    if (runtimeAck && activatedPolicyRev !== undefined && intentId !== undefined) {
+      const database = await getAuditDb();
+      patchCommittedAuditSummary(database, intentId, (summary) =>
+        markProxyPolicyActivatedInSummary(
+          mergeRacsTerminalIntoAuditNewSummary(summary, {
+            runtimeAck: true,
+            effectiveDigest: expectedDigest,
+            writeStatus: "committed"
+          }),
+          activatedPolicyRev!
+        )
+      );
+    }
+
+    if (runtimeAck && activeNarrowingGuard && intentId !== undefined) {
+      const cutoff = sync.confirmCutoff;
+      const drained = activatedPolicyRev !== undefined && typeof cutoff === "function"
+        ? await cutoff(activeNarrowingGuard, intentId, activatedPolicyRev).catch(() => false)
+        : false;
+      if (!drained) {
+        // Spec §3: activated but cutoff unproven — keep remote guard; authority stays committed.
+        // Persist a durable recovery marker so idempotency replay / status cannot fake full success.
+        patchCommittedAuditSummary(await getAuditDb(), intentId, (summary) =>
+          markCutoffRecoveryRequiredInSummary(summary)
+        );
+        writeStatus = "recovery_required";
+        recoveryRequired = true;
+      } else {
+        const database = await getAuditDb();
+        patchCommittedAuditSummary(database, intentId, (summary) =>
+          markDownstreamDrainedInSummary(summary)
+        );
+        // Spec §3 Step 4: only durable-mark release after the remote release is confirmed.
+        // A failed or missing releaseCommitted must not claim awlNarrowingGuardReleased.
+        let remoteReleased = false;
+        if (typeof sync.releaseCommitted === "function") {
+          try {
+            await sync.releaseCommitted(activeNarrowingGuard, intentId);
+            remoteReleased = true;
+          } catch {
+            console.warn("[access-guard] committed operation needs remote guard reconciliation after cutoff");
+          }
+        } else {
+          console.warn("[access-guard] committed drain lacks releaseCommitted; keeping remote guard");
+        }
+        if (remoteReleased) {
+          patchCommittedAuditSummary(await getAuditDb(), intentId, (summary) =>
+            markNarrowingGuardReleasedInSummary(summary)
+          );
+          if (writerPermitStillValid(writerPermit)) {
+            releasePersistedNarrowingGuard();
+          }
+        } else {
+          writeStatus = "recovery_required";
+          recoveryRequired = true;
+        }
+      }
+    }
+  } else {
+    if (activeNarrowingGuard) {
+      closeRequestsCoveredByGuard(activeNarrowingGuard);
+    } else if (narrowingAnalysis.scope) {
+      await narrowAuthorization(narrowingAnalysis.scope);
+    }
+    if (writerPermitStillValid(writerPermit)) {
+      releasePersistedNarrowingGuard();
+    }
   }
 
+  await options.onCommitted?.(previousRaw);
+
   return {
-    status: "committed",
+    status: writeStatus,
     written: true,
-    runtimeAck: true,
-    recoveryRequired: false,
+    runtimeAck,
+    recoveryRequired,
     auditId: intentId,
     policyVersion: committedStatus?.policyVersion ?? "",
-    policyRuntimeAck: true,
+    policyRuntimeAck: runtimeAck,
     candidateDigest: expectedDigest,
     effectiveDigest: committedStatus?.accessConfigDigest,
     recoveryMarker: undefined,
@@ -1134,7 +1322,26 @@ export async function respondRacsIdempotencyReplay(
     };
   }
   let accessResult: AccessConfigWriteResult;
-  if (row.write_status === "committed" && terminal?.writeStatus === "committed" && terminal.runtimeAck) {
+  const summaryRecord =
+    parsedSummary && typeof parsedSummary === "object" && !Array.isArray(parsedSummary)
+      ? (parsedSummary as Record<string, unknown>)
+      : null;
+  const cutoffRecoveryRequired = summaryRecord?.[AWL_CUTOFF_RECOVERY_REQUIRED_KEY] === true;
+  if (row.write_status === "committed" && terminal?.writeStatus === "committed" && cutoffRecoveryRequired) {
+    // Spec §3 Step 4 cutoff-fail: persisted + runtimeAck may both be true, but not settled success.
+    accessResult = {
+      status: "recovery_required",
+      written: true,
+      runtimeAck: terminal.runtimeAck === true,
+      recoveryRequired: true,
+      auditId,
+      policyVersion: "",
+      policyRuntimeAck: terminal.runtimeAck === true,
+      candidateDigest: receipt?.candidateConfigDigest,
+      effectiveDigest: terminal.effectiveDigest,
+      terminalAudit: "persisted"
+    };
+  } else if (row.write_status === "committed" && terminal?.writeStatus === "committed" && terminal.runtimeAck) {
     accessResult = {
       status: "committed",
       written: true,
@@ -1145,6 +1352,20 @@ export async function respondRacsIdempotencyReplay(
       policyRuntimeAck: true,
       candidateDigest: receipt?.candidateConfigDigest,
       effectiveDigest: terminal.effectiveDigest
+    };
+  } else if (row.write_status === "committed" && terminal?.writeStatus === "committed") {
+    // Spec §3: persisted=true, runtimeAck=false — return the durable receipt for poll / MCP replay.
+    accessResult = {
+      status: "committed",
+      written: true,
+      runtimeAck: false,
+      recoveryRequired: false,
+      auditId,
+      policyVersion: "",
+      policyRuntimeAck: false,
+      candidateDigest: receipt?.candidateConfigDigest,
+      effectiveDigest: terminal.effectiveDigest,
+      terminalAudit: "persisted"
     };
   } else if (row.write_status === "rolled_back") {
     const guardAbort = row.error_reason === ACCESS_GUARD_SYNC_UNAVAILABLE &&
@@ -1201,7 +1422,9 @@ export function accessWriteResponseBody(
   const base = {
     status: result.status,
     written: result.written,
-    persisted: result.status === "committed" && result.written,
+    // Spec §3 cutoff-fail recovery keeps authority committed (persisted:true) with runtimeAck.
+    persisted: result.written === true &&
+      (result.status === "committed" || result.status === "recovery_required"),
     runtimeAck: result.runtimeAck,
     recoveryRequired: result.recoveryRequired,
     ...extra

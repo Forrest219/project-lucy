@@ -23,6 +23,13 @@
  * evidence must still be taken through the Admin preview / save API, never by
  * injecting a function argument.
  */
+import { isInsideConnectionCapabilityFence, withConnectionCapabilityFence, withConnectionCapabilityFenceSync } from "../admin/connection-capability-fence.js";
+import { isInsidePublishCoordinator } from "../publish-coordinator.js";
+import {
+  sharedConnectionCapabilitySnapshotRegistry,
+  type ConnectionCapabilitySnapshotRecord
+} from "../admin/connection-capability-snapshot.js";
+import { sha256Hex, stableJson } from "../config-digest.js";
 import { readConnections } from "../project.js";
 
 /** The deployment forms Lucy can run in. */
@@ -217,6 +224,89 @@ const capabilityCache = new Map<string, RowPolicyCatalogCapability>();
 
 export function resetRowPolicyCapabilityCacheForTests(): void {
   capabilityCache.clear();
+  // REQ-0172 B-2 — live-probe cache clears must also drop fence-registered
+  // capability snapshots; otherwise a stale proof could outlive the probe.
+  // Synchronous: mint-after-invalidate must observe the cleared registry
+  // immediately (async dynamic import left a race window).
+  sharedConnectionCapabilitySnapshotRegistry.invalidate("*");
+}
+
+/**
+ * REQ-0172 B-2 — invalidate the fence-registered capability snapshot for one
+ * connection (or `"*"`). Call on capability diagnosis, connection config
+ * change, and failure recovery BEFORE any new authority proof may be minted.
+ * Invalidation is synchronous so subsequent mint/read cannot observe a stale
+ * snapshot.
+ */
+export function invalidateConnectionCapabilityAuthority(
+  connectionIdOrAll: string = "*"
+): void {
+  if (connectionIdOrAll === "*") {
+    capabilityCache.clear();
+  } else {
+    capabilityCache.delete(connectionIdOrAll.trim().toLowerCase());
+  }
+  sharedConnectionCapabilitySnapshotRegistry.invalidate(connectionIdOrAll);
+}
+
+/**
+ * REQ-0172 B-2 — fence-owned register of a proven capability snapshot.
+ *
+ * Only `status: "proven"` may be registered as authority. `unknown` must never
+ * be written as a proven snapshot — callers invalidate instead. Register runs
+ * inside {@link withConnectionCapabilityFenceSync} so the producer holds the
+ * connection-capability fence for the write.
+ */
+export function registerProvenConnectionCapabilitySnapshot(input: {
+  connectionId: string;
+  configVersion: string;
+  driver?: string;
+  reason: string;
+}): ConnectionCapabilitySnapshotRecord {
+  return withConnectionCapabilityFenceSync(() =>
+    sharedConnectionCapabilitySnapshotRegistry.register({
+      connectionId: input.connectionId,
+      configVersion: input.configVersion,
+      driver: input.driver ?? "",
+      status: "proven",
+      reason: input.reason
+    })
+  );
+}
+
+function capabilityConfigVersionFor(capability: RowPolicyCatalogCapability): string {
+  return sha256Hex(
+    stableJson({
+      connectionId: capability.connectionId.trim().toLowerCase(),
+      driver: capability.driver ?? "",
+      engine: capability.engine ?? "",
+      deploymentForm: capability.deploymentForm,
+      reason: capability.reason
+    })
+  );
+}
+
+/**
+ * After a successful diagnosis/probe: register proven snapshots under the
+ * connection fence. On unknown / failure recovery: invalidate any prior
+ * proven snapshot and do NOT register unknown as proven.
+ */
+function settleConnectionCapabilityAuthority(
+  capability: RowPolicyCatalogCapability
+): void {
+  const connectionId = capability.connectionId.trim();
+  if (!connectionId) return;
+  if (capability.status === "proven") {
+    registerProvenConnectionCapabilitySnapshot({
+      connectionId,
+      configVersion: capabilityConfigVersionFor(capability),
+      driver: capability.driver,
+      reason: capability.reason
+    });
+    return;
+  }
+  // Failure recovery / unproven diagnosis — drop stale fence proofs first.
+  sharedConnectionCapabilitySnapshotRegistry.invalidate(connectionId);
 }
 
 export async function resolveCatalogCapabilityForConnection(
@@ -225,9 +315,18 @@ export async function resolveCatalogCapabilityForConnection(
   const key = connectionId.trim().toLowerCase();
   const cached = capabilityCache.get(key);
   if (cached) return cached;
-  const resolved = await resolveCatalogCapabilityForConnectionUncached(connectionId);
-  capabilityCache.set(key, resolved);
-  return resolved;
+  const resolve = async (register: boolean) => {
+    const resolved = await resolveCatalogCapabilityForConnectionUncached(connectionId);
+    if (register) {
+      settleConnectionCapabilityAuthority(resolved);
+      capabilityCache.set(key, resolved);
+    }
+    return resolved;
+  };
+  // Legacy semantic callers may already own publish without the connection
+  // fence. They retain strict compilation and never reverse the lock order.
+  if (isInsidePublishCoordinator() && !isInsideConnectionCapabilityFence()) return resolve(false);
+  return withConnectionCapabilityFence(() => resolve(true));
 }
 
 async function resolveCatalogCapabilityForConnectionUncached(

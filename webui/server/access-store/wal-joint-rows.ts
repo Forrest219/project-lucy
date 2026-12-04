@@ -22,7 +22,7 @@
  *
  * Boundary rules (Spec §4 事务外编译、事务内短提交):
  *   - OUTSIDE `BEGIN IMMEDIATE`: identifier / shape validation, full row
- *     reads and full-row comparisons, affected-subject enumeration, the W-A
+ *     reads and full-row comparisons, affected-subject enumeration, the effective
  *     (control-plane write authorization) evaluation, all prepared values, and
  *     the pure resulting-document projection (all inside a DEFERRED read
  *     transaction; no preview INSERT/UPDATE and no write reservation).
@@ -32,53 +32,40 @@
  *     `tokens` / `revoked_tokens`. No compilation, no filesystem, no network.
  *   - `applyPreparedRows` only writes the prepared parameterized rows.
  *
- * W-A reuse contract (NO alternate matching rule): "usable write
- * authorization" is decided ONLY by the shared REQ-0161 §4/§5.1 predicate
- * `hasWaveAWriteGrant` (`ops/ops-grants.ts`) — exactly the two named
- * connection-scoped write tools `lucy_ops_connection_tables` and
- * `lucy_ops_source_import` — evaluated through the existing exact
- * non-delegation logic (`collectOpsGrants` / `matchOpsGrantForTarget`).
- * Legacy `user.allow` direct grants never produce ops authorization
- * (Spec §3.2.2 规则 3). This kernel cannot read the project connection list
- * from the access store, so it evaluates with `connectionIds = null`: the
- * union of grant-DECLARED connections (dormant ones included) is the
- * candidate set, `*` carries no wildcard semantics (literal name only),
- * rule 2 (one grant fully covers tool + asset kinds + connection, no
- * cross-grant stitching) and the `read_only` write denial are inherited
- * verbatim. No OTHER registry write tool (e.g. the concept write tools)
- * counts as W-A here, so the ordinary Token path of unrelated tools is
- * never narrowed.
+ * §5.2.1 write-set contract (R2-W3／T09): "usable write authorization" is
+ * decided by `hasEffectiveControlPlaneWriteGrant` (`ops/ops-grants.ts`) —
+ * the full registry of `write: true` control-plane tools (Wave-1 connection
+ * writes **and** registered concept writes). Only-concept-read / `write:
+ * false` never counts. Evaluation still uses exact non-delegation
+ * (`collectOpsGrants` / `matchOpsGrantForTarget`) with `connectionIds =
+ * null` (declared connections, dormant included; `*` is literal). Legacy
+ * `user.allow` never produces ops authorization. Wave-1-only admin gates
+ * elsewhere continue to use `hasWaveAWriteGrant`.
  *
- * Owner-gate widths (REQ-0161 §5.1, aligned with the legacy admin gate):
- *   - Token issue / renew / revoke on a W-A Agent (pre OR post) — W-A only.
- *   - Agent enable / disable / delete on a W-A Agent (pre OR post) — W-A
- *     only for the lifecycle flip; delete is also a binding change (below).
+ * Owner-gate widths (REQ-0161 §5.1／§5.2.1):
+ *   - Token issue / renew / revoke on an effective-write Agent (pre OR post).
+ *   - Agent enable / disable / delete on an effective-write Agent (pre OR
+ *     post); delete is also a binding change (below).
  *   - Agent BINDING changes (create / role-set change) whose pre OR post
  *     role set TOUCHES the control plane — ANY non-empty `allow.ops`, the
- *     `rolesTouchControlPlane` parity — broader than W-A.
+ *     `rolesTouchControlPlane` parity — broader than effective write.
  *   - Role writes whose pre OR post spec CARRIES a non-empty `allow.ops`
  *     (the `roleCarriesOpsGrant` parity), independent of the enabled flag —
- *     broader than W-A.
+ *     broader than effective write.
  *
- * Joint invariants enforced here (REQ-0161 §5.2 / REQ-0171 §2):
- *   1. FIRST W-A GRANT — for every affected Agent whose evaluated W-A flips
- *      false → true (whole role set; multi-Agent sharing a role are checked
- *      ONE BY ONE), every historical issued Token row of that Agent — expired
- *      AND non-expired, of enabled AND disabled Agents — must ALREADY be
- *      durably present in `revoked_tokens` in pre-change durable state.
- *      Revocations inside the same change do NOT satisfy this: revokes commit
- *      first, the grant separately (先完成吊销，再单独授予). A live ordinary
- *      Token therefore blocks the subsequent W-A grant until it is durably
- *      revoked (`JOINT_COMMIT_REJECTED`).
- *   2. OWNER GATES — Token issue / renew / revoke targeting an Agent with
- *      W-A (pre OR post state) requires the sealed owner qualification, as
- *      do Agent enable / disable / delete on a W-A Agent. Retained broader
- *      than W-A, aligned with the existing admin gate: Agent BINDING
- *      changes whose pre OR post role set touches the control plane (any
- *      non-empty `allow.ops`), and Role writes whose pre OR post spec
- *      carries `allow.ops`. After a W-A grant commits, a concurrently
- *      prepared non-owner Token change re-hits the gates inside the commit
- *      transaction (`FORBIDDEN`, mapped by routes to `403 OWNER_REQUIRED`).
+ * Joint invariants enforced here (REQ-0161 §5.2／§5.2.1 / REQ-0171 §2):
+ *   1. FIRST CONTROL-PLANE WRITE GRANT (§5.2.1 group 1／3) — for every
+ *      affected Agent whose evaluated effective write set flips false → true
+ *      (Wave-1 or concept write; multi-Agent sharing a role checked ONE BY
+ *      ONE), every historical issued Token of that Agent must ALREADY be in
+ *      `revoked_tokens` pre-change. Same-change revokes do NOT satisfy this.
+ *      Same-change issuance to a transitioning Agent is also refused: the
+ *      owner may issue only AFTER a separate grant is confirmed effective.
+ *      Expansion while already writable (§5.2.1 group 2) is NOT a first
+ *      grant and does not force mass revoke.
+ *   2. OWNER GATES — Token / Agent lifecycle on an Agent with effective write
+ *      (pre OR post) requires sealed owner qualification; binding／Role ops
+ *      touch gates remain broader (`allow.ops` presence).
  *
  * All-or-nothing: any violated invariant or CAS rejects the WHOLE change;
  * `commitPreparedWalRevision` rolls back every prepared row, the revision row
@@ -89,7 +76,7 @@
  */
 
 import { stableJson } from "../config-digest.js";
-import { hasWaveAWriteGrant } from "../ops/ops-grants.js";
+import { hasEffectiveControlPlaneWriteGrant } from "../ops/ops-grants.js";
 import type { PolicyDependencies } from "./policy-revisions.js";
 import {
   projectWalAccessDocument,
@@ -361,7 +348,7 @@ function agentHasWriteAuthorization(
     const allow = (row.spec as { allow?: { ops?: unknown } }).allow;
     view[roleId] = allow ? { allow: { ops: allow.ops } } : { allow: undefined };
   }
-  return hasWaveAWriteGrant({ roles: view }, roleIds, null);
+  return hasEffectiveControlPlaneWriteGrant({ roles: view }, roleIds, null);
 }
 
 /** Legacy `rolesTouchControlPlane` parity: any bound role carries a non-empty `allow.ops`. */
@@ -460,7 +447,7 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
     currentAgents.set(row.agent_id, row);
   }
   // ONE authenticated snapshot of every row the resulting document descends from:
-  // consumed below for preparation, the W-A evaluation AND the pure projection (§6).
+  // consumed below for preparation, the effective-write evaluation AND the pure projection (§6).
   const currentTokens = new Map<string, TokenRow>();
   for (const row of db.prepare(`SELECT token_hash, agent_id, issued_at, expires_at, issued_rev, metadata
     FROM tokens`).all() as TokenRow[]) {
@@ -620,7 +607,7 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
     }
   }
 
-  // ── 3. Affected-subject enumeration and the W-A evaluation (pure evaluation, outside the write lock).
+  // ── 3. Affected-subject enumeration and effective-write evaluation (outside the write lock).
   const changedRoleIds = preparedRoles.map((row) => row.change.roleId);
   const changedRoleSet = new Set(changedRoleIds);
   const agentOverlay = new Map<string, { enabled: boolean; bindings: Record<string, unknown> } | undefined>();
@@ -663,9 +650,13 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
     if (!before && after) writeGrantAgentIds.push(agentId);
   }
 
-  // ── 4a. First-W-A-grant rule on the sealed snapshot (fail fast; re-verified inside the commit).
+  // ── 4a. First-write-grant rule on the sealed snapshot (fail fast; re-verified inside the commit).
   const transitioningTokenHashes = new Map<string, string[]>();
   for (const agentId of writeGrantAgentIds) {
+    if (preparedTokens.some((row) => row.change.op === "issue" && row.change.agentId === agentId)) {
+      throw new PreparedRefusal(refuse("joint_commit_rejected",
+        "first write-authorization grant must be confirmed separately before token issuance"));
+    }
     const hashes = [...currentTokens.values()].filter((row) => row.agent_id === agentId).map((row) => row.token_hash);
     transitioningTokenHashes.set(agentId, hashes);
     const unrevoked = hashes.filter((hash) => selectRevoked.get(hash) === undefined);
@@ -676,8 +667,8 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
   }
 
   // ── 4b. Owner gates on the sealed snapshot (fail fast; re-verified inside the commit).
-  //        Token gates and Agent enable/disable are W-A-only (the two named SC write
-  //        tools, shared predicate); Agent BINDING changes and Role writes keep the
+  //        Token gates and Agent enable/disable use the full effective-write set;
+  //        Agent BINDING changes and Role writes keep the
   //        legacy broader requirement (any non-empty `allow.ops`).
   const ownerViolations: string[] = [];
   for (const row of preparedTokens) {
@@ -776,7 +767,7 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
         reEnumerated.some((id, index) => sealedAffectedAgentIds[index] !== id)) {
       return "OBJECT_VERSION_CHANGED";
     }
-    // REQ-0161 §5.2 first-W-A invariant against CURRENT durable token state.
+    // REQ-0161 §5.2／§5.2.1 first-write invariant against CURRENT durable token state.
     const selectHashes = txDb.prepare("SELECT token_hash FROM tokens WHERE agent_id = ?");
     for (const [agentId, sealedHashes] of transitioningTokenHashes) {
       const currentHashes = (selectHashes.all(agentId) as { token_hash: string }[]).map((row) => row.token_hash);

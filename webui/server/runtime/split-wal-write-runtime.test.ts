@@ -30,6 +30,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { describe, expect, it, vi } from "vitest";
+import * as publishAuthority from "../publish-authority.js";
 import { sha256Hex } from "../config-digest.js";
 import { stringifySafe } from "../yaml-safe.js";
 import type { WalDataPlaneActivation } from "../access-store/guarded-wal-commit.js";
@@ -66,7 +67,7 @@ const OWNER: TrustedActor = {
 
 type Fixture = Awaited<ReturnType<typeof createFixture>>;
 
-async function createFixture() {
+async function createFixture(withAuthority = false) {
   const root = await mkdtemp(join(tmpdir(), "lucy-split-wal-write-runtime-"));
   const writer = await openPrivateAccessWriter(root);
   const documentVersion = {
@@ -111,6 +112,7 @@ async function createFixture() {
   };
   const confirmCurrent = vi.fn(async () => currentConfirmed);
   const runtime: SplitWalWriteRuntime = createSplitWalWritePorts({
+    ...(withAuthority ? { projectRoot: root } : {}),
     reader,
     writer,
     activate,
@@ -170,6 +172,34 @@ async function readRoleSnapshot(runtime: SplitWalWriteRuntime): Promise<RoleSnap
 }
 
 describe("split-wal-write-runtime (REQ-0171 T09 full write integration)", () => {
+  it("binds B2 only to the exact confirmed WAL generation and verified publication", async () => {
+    const fixture = await createFixture(true);
+    const publish = vi.spyOn(publishAuthority, "readPublishAuthority").mockResolvedValue({
+      state: "proven", generation: 7, instanceId: "test-instance", contentRootId: "test-root",
+      attemptId: "att_test", releaseId: "rel_test", manifestDigest: "a".repeat(64),
+      servingGenerationId: "gen-rel_test", coveredFiles: {}, confirmedAt: T0
+    });
+    try {
+      const imported = await readRoleSnapshot(fixture.runtime);
+      expect(await fixture.runtime.ports.roles.commitRoleWrite(roleCommand(imported, {
+        kind: "create", roleId: "b2_baseline", operationId: "op-b2-confirmed",
+        actorIsOwner: true, changedRole: ANALYST_ROLE
+      }))).toMatchObject({ kind: "committed", runtimeAck: true });
+      const snapshot = await readRoleSnapshot(fixture.runtime);
+      const binding = await fixture.runtime.ports.roles.readPermissionAuthority!(snapshot);
+      expect(binding).toMatchObject({ carrier: "wal", policyRev: 2, publishGeneration: 7,
+        catalogRev: snapshot.deps.catalogRev, rowPolicyTemplateRev: snapshot.deps.rowPolicyTemplateRev });
+      expect(await fixture.runtime.ports.roles.readPermissionAuthority!({ ...snapshot, policyRev: 99 })).toBeNull();
+      fixture.setCurrentConfirmed(false);
+      expect(await fixture.runtime.ports.roles.readPermissionAuthority!(snapshot)).toBeNull();
+      fixture.setCurrentConfirmed(true);
+      publish.mockResolvedValue({ state: "unavailable", reason: "baseline_missing" });
+      expect(await fixture.runtime.ports.roles.readPermissionAuthority!(snapshot)).toBeNull();
+    } finally {
+      publish.mockRestore();
+      await fixture.close();
+    }
+  });
   it("Role create/patch/delete commit with exact CAS, replay, digest compare and owner denial", async () => {
     const fixture = await createFixture();
     try {

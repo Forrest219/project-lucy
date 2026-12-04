@@ -1,0 +1,168 @@
+[
+  {
+    "key": "r2-w6-final-tables-narrow",
+    "tool": "lucy_ops_connection_tables",
+    "actor": "agent:demo_config",
+    "status": "succeeded",
+    "attempt": 1,
+    "groups": [
+      {
+        "group": "ktx",
+        "executionId": "f4f7c3c1075658b450b4d56a5c2a5906865dbd14cdf1311183a8609d7b39859f:1:ktx",
+        "wal": {
+          "operation_id": "86556408-7a51-87e8-8cfc-1407c01d0de7",
+          "status": "committed",
+          "persisted": 1,
+          "runtime_ack": 1,
+          "policy_rev": 10
+        },
+        "audits": [
+          {
+            "status": "committed",
+            "recorded_at": "2026-12-04T04:12:12.095Z"
+          },
+          {
+            "status": "runtime_activated",
+            "recorded_at": "2026-12-04T04:12:12.126Z"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "r2-w6-final-tables-restore",
+    "tool": "lucy_ops_connection_tables",
+    "actor": "agent:demo_config",
+    "status": "succeeded",
+    "attempt": 1,
+    "groups": [
+      {
+        "group": "ktx",
+        "executionId": "8e5b4b41198160b8d67f85c55974c8081bfb32aba608588522c00cf08f9736d4:1:ktx",
+        "wal": {
+          "operation_id": "4b996d63-94ca-8649-a51d-67490b0a53f6",
+          "status": "committed",
+          "persisted": 1,
+          "runtime_ack": 1,
+          "policy_rev": 11
+        },
+        "audits": [
+          {
+            "status": "committed",
+            "recorded_at": "2026-12-04T04:12:12.694Z"
+          },
+          {
+            "status": "runtime_activated",
+            "recorded_at": "2026-12-04T04:12:12.721Z"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "r2-w6-final-source-import",
+    "tool": "lucy_ops_source_import",
+    "actor": "agent:demo_config",
+    "status": "succeeded",
+    "attempt": 1,
+    "groups": [
+      {
+        "group": "demo-mysql:dataforai:superstore_orders",
+        "executionId": "712a102b9f51489c4cc2461a154b17ad77223c3b73d4ae5b073ce4fa466f0db4:1:demo-mysql:dataforai:superstore_orders",
+        "wal": {
+          "operation_id": "5d918c8a-6385-8570-b99b-5c096c4315f0",
+          "status": "committed",
+          "persisted": 1,
+          "runtime_ack": 1,
+          "policy_rev": 12
+        },
+        "audits": [
+          {
+            "status": "committed",
+            "recorded_at": "2026-12-04T04:12:13.576Z"
+          },
+          {
+            "status": "runtime_activated",
+            "recorded_at": "2026-12-04T04:12:13.604Z"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "r2-w6-final-source-restore",
+    "tool": "lucy_ops_source_import",
+    "actor": "agent:demo_config",
+    "status": "succeeded",
+    "attempt": 1,
+    "groups": [
+      {
+        "group": "demo-mysql:dataforai:superstore_orders",
+        "executionId": "d1b49f0e53291da46296f9c216a6ed2986b8a31596c181118d1364a98233a60b:1:demo-mysql:dataforai:superstore_orders",
+        "wal": {
+          "operation_id": "26a97a75-c420-8f05-a9d7-2d9d5fea9083",
+          "status": "committed",
+          "persisted": 1,
+          "runtime_ack": 1,
+          "policy_rev": 13
+        },
+        "audits": [
+          {
+            "status": "committed",
+            "recorded_at": "2026-12-04T04:12:14.329Z"
+          },
+          {
+            "status": "runtime_activated",
+            "recorded_at": "2026-12-04T04:12:14.358Z"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "r2-w6-final-source-history-restore",
+    "tool": "lucy_ops_source_import",
+    "actor": "agent:demo_config",
+    "status": "succeeded",
+    "attempt": 1,
+    "groups": [
+      {
+        "group": "demo-mysql:dataforai:superstore_orders",
+        "executionId": "103bae0ae97668152cf0b7b2ea8a7c714f4ed4b1c94b60515328ac6ad05308f0:1:demo-mysql:dataforai:superstore_orders",
+        "wal": null,
+        "audits": []
+      }
+    ],
+    "note": "本次恢复选中当前内容对应的历史版本；无实际字节变化，无新依赖提交；不以该项证明新 WAL 提交。"
+  },
+  {
+    "key": "r2-w6-final-lost-client-reply-narrow",
+    "tool": "lucy_ops_connection_tables",
+    "actor": "agent:demo_config",
+    "status": "succeeded",
+    "attempt": 1,
+    "groups": [
+      {
+        "group": "ktx",
+        "executionId": "5301dd5ba3270e1dd8c0376ece38050ff3ca6c88989a7daafd2fc3870073ef1d:1:ktx",
+        "wal": {
+          "operation_id": "a14669be-b795-85f3-bcde-2bba3d783fe2",
+          "status": "committed",
+          "persisted": 1,
+          "runtime_ack": 1,
+          "policy_rev": 16
+        },
+        "audits": [
+          {
+            "status": "committed",
+            "recorded_at": "2026-12-04T04:14:16.933Z"
+          },
+          {
+            "status": "runtime_activated",
+            "recorded_at": "2026-12-04T04:14:16.987Z"
+          }
+        ]
+      }
+    ]
+  }
+]

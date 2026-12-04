@@ -277,7 +277,7 @@ describe("SC-05 必然被拒的形状在转发前返回", () => {
     }
   });
 
-  it("REQ-0124 SC-TD-05：无 grain 时 fail-closed，禁止静默伪明细", async () => {
+  it("REQ-0124／REQ-0183 SC-G05：真无 grain（无 overlay 且 schema 无主键）fail-closed", async () => {
     await rm(path.join(projectRoot, "semantic-layer", "mysql-aliyun", "superstore_orders.yaml"), { force: true });
     const seen: Seen[] = [];
     const proxy = await startProxy(seen);
@@ -290,9 +290,85 @@ describe("SC-05 必然被拒的形状在转发前返回", () => {
         { connectionId: "mysql-aliyun", dimensions: [{ field: "superstore_orders.region" }] }
       );
       expect(out.text).toContain("detail_true_rows_unavailable");
+      expect(out.text).toContain("detail_reason=no_grain");
       expect(seen.filter((s) => s.toolName === "sl_query")).toHaveLength(0);
       const row = await auditRow("s05-detail-no-grain");
       expect(row.error_category).toBe("client_schema_failure");
+    } finally {
+      await proxy.close();
+    }
+  });
+
+  it("REQ-0183 SC-G01：无 overlay 时回退 manifest 主键 grain 并转发上游", async () => {
+    await rm(path.join(projectRoot, "semantic-layer", "mysql-aliyun", "superstore_orders.yaml"), { force: true });
+    await writeFile(
+      path.join(projectRoot, "semantic-layer", "mysql-aliyun", "_schema", "dataforai.yaml"),
+      `tables:
+  superstore_orders:
+    table: dataforai.superstore_orders
+    columns:
+      - name: row_id
+        type: string
+        pk: true
+      - name: region
+        type: string
+`,
+      "utf8"
+    );
+    const seen: Seen[] = [];
+    const proxy = await startProxy(seen);
+    try {
+      const out = await call(
+        proxy.port,
+        TOKEN_A,
+        "s05-detail-manifest-pk",
+        "lucy_query",
+        { connectionId: "mysql-aliyun", dimensions: [{ field: "superstore_orders.region" }] }
+      );
+      expect(out.text).not.toContain("detail_true_rows_unavailable");
+      expect(out.text).not.toContain("Invalid arguments");
+      const upstream = seen.filter((s) => s.toolName === "sl_query");
+      expect(upstream.length).toBe(1);
+      const args = upstream[0]!.args as { measures?: unknown[]; dimensions?: Array<{ field?: string }> };
+      const first = args.measures![0] as { expr?: string; name?: string };
+      expect(first.name).toBe("_lucy_detail_count");
+      expect(String(first.expr)).toContain("count(superstore_orders.row_id)");
+      const dimFields = (args.dimensions ?? []).map((d) => d.field);
+      expect(dimFields).toContain("superstore_orders.row_id");
+      expect(dimFields).toContain("superstore_orders.region");
+    } finally {
+      await proxy.close();
+    }
+  });
+
+  it("REQ-0183 SC-G07：无主键仅全列时诚实拒绝 row_identity_unproven", async () => {
+    await rm(path.join(projectRoot, "semantic-layer", "mysql-aliyun", "superstore_orders.yaml"), { force: true });
+    await writeFile(
+      path.join(projectRoot, "semantic-layer", "mysql-aliyun", "_schema", "dataforai.yaml"),
+      `tables:
+  superstore_orders:
+    table: dataforai.superstore_orders
+    columns:
+      - name: region
+        type: string
+      - name: sales
+        type: number
+`,
+      "utf8"
+    );
+    const seen: Seen[] = [];
+    const proxy = await startProxy(seen);
+    try {
+      const out = await call(
+        proxy.port,
+        TOKEN_A,
+        "s05-detail-unproven",
+        "lucy_query",
+        { connectionId: "mysql-aliyun", dimensions: [{ field: "superstore_orders.region" }] }
+      );
+      expect(out.text).toContain("detail_true_rows_unavailable");
+      expect(out.text).toContain("detail_reason=row_identity_unproven");
+      expect(seen.filter((s) => s.toolName === "sl_query")).toHaveLength(0);
     } finally {
       await proxy.close();
     }

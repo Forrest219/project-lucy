@@ -25,9 +25,11 @@
  * (quietly); on success `handle.close()` closes the HTTP server and then the
  * reader, idempotently.
  *
- * This slice intentionally does NOT wire a production entrypoint or change any
- * default configuration. The actual policy port and the independent
- * control-plane / data-plane readiness probes land in the next slice.
+ * Entrypoint wiring lives in `start-split-test-plane.ts` + supervisor and
+ * requires `LUCY_SPLIT_READONLY_TEST=1` plus either `LUCY_SPLIT_RUNTIME=1` or
+ * `LUCY_WEBUI_TEST_PROFILE=1`. Default monolithic demo stays unchanged.
+ * This helper owns cold-proof → activate → listen; the standalone Proxy's
+ * `/livez` and `/readyz` handlers live in `mcp-proxy.ts`.
  */
 import type { Server } from "node:http";
 

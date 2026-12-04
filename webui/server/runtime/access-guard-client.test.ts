@@ -4,8 +4,8 @@ import type { PolicyRevisionNotice } from "../access-store/policy-revisions.js";
 import { GUARD_SCHEMA_VERSION, type NarrowingGuard } from "./authorization-write-liveness.js";
 import { ACCESS_GUARD_CUTOFF, ACCESS_GUARD_PROCESS, ACCESS_GUARD_RELEASE } from "./access-guard-channel.js";
 import {
-  ACCESS_POLICY_ACTIVATE, ACCESS_POLICY_CONFIRM_CURRENT, confirmCurrentWalPolicy, createAccessWriteGuardSync,
-  createWalDataPlaneActivation
+  ACCESS_POLICY_ACTIVATE, ACCESS_POLICY_CONFIRM_CURRENT, ACCESS_POLICY_LEGACY_SWITCH,
+  confirmCurrentWalPolicy, createAccessWriteGuardSync, createWalDataPlaneActivation
 } from "./access-guard-client.js";
 
 const dataPlaneEpoch = "proxy-generation";
@@ -165,6 +165,45 @@ describe("createWalDataPlaneActivation.confirmCurrent", () => {
       { status: "inactive", ...expected, dataPlaneEpoch }
     ]) {
       await expect(createWalDataPlaneActivation(confirmPeer(reply).client).confirmCurrent?.(expected)).resolves.toBe(false);
+    }
+  });
+});
+
+describe("createAccessWriteGuardSync.confirmCommittedPolicy (N-01)", () => {
+  const expected = { expectedVersion: "yaml-v1", expectedDigest: "digest-v1", operationId: "op-legacy", legacyAuditId: 42 };
+
+  function switchPeer(reply: unknown) {
+    const call = vi.fn(async (method: string) => {
+      if (method === ACCESS_GUARD_PROCESS) return { dataPlaneEpoch };
+      if (method === ACCESS_POLICY_LEGACY_SWITCH) return reply;
+      throw new Error(`unexpected_method:${method}`);
+    });
+    return { client: { call: call as UdsIpcClient["call"] }, call };
+  }
+
+  it("accepts only an exact activated envelope for the expected digest/version", async () => {
+    const { client, call } = switchPeer({
+      status: "activated", version: expected.expectedVersion, digest: expected.expectedDigest,
+      policyRev: 3, dataPlaneEpoch
+    });
+    await expect(createAccessWriteGuardSync(client).confirmCommittedPolicy(expected))
+      .resolves.toEqual({ runtimeAck: true, policyRev: 3 });
+    expect(call).toHaveBeenLastCalledWith(
+      ACCESS_POLICY_LEGACY_SWITCH,
+      { dataPlaneEpoch, ...expected },
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    );
+  });
+
+  it("refuses mismatched digest, version, epoch or a non-activated status", async () => {
+    for (const reply of [
+      { status: "activated", version: expected.expectedVersion, digest: "other", policyRev: 1, dataPlaneEpoch },
+      { status: "activated", version: "other", digest: expected.expectedDigest, policyRev: 1, dataPlaneEpoch },
+      { status: "activated", version: expected.expectedVersion, digest: expected.expectedDigest, policyRev: 1, dataPlaneEpoch: "retired" },
+      { status: "unavailable", version: expected.expectedVersion, digest: expected.expectedDigest, policyRev: 1, dataPlaneEpoch }
+    ]) {
+      await expect(createAccessWriteGuardSync(switchPeer(reply).client).confirmCommittedPolicy(expected))
+        .resolves.toEqual({ runtimeAck: false });
     }
   });
 });

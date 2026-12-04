@@ -126,6 +126,83 @@ describe("REQ-0171 downstream authorization cutoff", () => {
     }
   });
 
+  it("SC-04 / T07: proves affected downstream cutoff inside the 2s budget", async () => {
+    const affected = downstream();
+    const unrelated = downstream();
+    requestFor("cutoff-agent", affected);
+    requestFor("unrelated-agent", unrelated);
+    const started = performance.now();
+    try {
+      await expect(awaitAffectedOldStreamsDrained(guard)).resolves.toBe(true);
+      expect(performance.now() - started).toBeLessThan(2_000);
+      expect(affected.destroyed).toBe(true);
+      expect(unrelated.destroyed).toBe(false);
+      expect(unrelated.write("still authorized")).toBe(true);
+    } finally {
+      affected.emit("close");
+      unrelated.emit("close");
+    }
+  });
+
+  it("SC-04 / T07: clamps cutoff budget to ≤2s and keeps the guard when close is unproven", async () => {
+    const affected = downstream(false);
+    requestFor("cutoff-agent", affected);
+    const started = performance.now();
+    try {
+      // Callers may pass a larger budget; Spec §3 Step 4 hard-caps at 2s.
+      await expect(awaitAffectedOldStreamsDrained(guard, 5_000)).resolves.toBe(false);
+      const elapsed = performance.now() - started;
+      expect(elapsed).toBeGreaterThanOrEqual(1_800);
+      expect(elapsed).toBeLessThan(2_500);
+      expect(affected.destroyed).toBe(false);
+      expect(affected.write("late data")).toBe(false);
+    } finally {
+      affected.emit("close");
+    }
+  });
+
+  it("G-171-FENCE consumer: generation switch before return, in-flight revoke, then legal retry", () => {
+    // 返回前换代：admission stamp captured before fence sees the retired guard.
+    const priorStamp = beginAuthorizationAdmission();
+    const peerStamp = beginAuthorizationAdmission();
+    fenceCommittedGuard(guard);
+    const revoked = downstream();
+    const peer = downstream();
+    const retried = downstream();
+    try {
+      // 在途撤权：旧代次请求在返回前被判 revoke。
+      expect(
+        beginGuardedRequest(
+          { userId: "cutoff-agent", tokenHashPrefix: "fixture" },
+          revoked as unknown as ServerResponse,
+          priorStamp
+        ).sendAdmission()
+      ).toBe("revoke");
+      // 未收窄主体继续放行。
+      expect(
+        beginGuardedRequest(
+          { userId: "unrelated-agent", tokenHashPrefix: "fixture" },
+          peer as unknown as ServerResponse,
+          peerStamp
+        ).sendAdmission()
+      ).toBe("allow");
+      // 合法重试：新代次 admission 对同一主体放行（保护已证明释放后的路径）。
+      expect(
+        beginGuardedRequest(
+          { userId: "cutoff-agent", tokenHashPrefix: "fixture" },
+          retried as unknown as ServerResponse,
+          beginAuthorizationAdmission()
+        ).sendAdmission()
+      ).toBe("allow");
+    } finally {
+      revoked.emit("close");
+      peer.emit("close");
+      retried.emit("close");
+      priorStamp.release();
+      peerStamp.release();
+    }
+  });
+
   it("releases a control-plane write receipt through its own catalog guard while every real revocation stays armed", async () => {
     // REQ-0171 §3 双阶段回执：写者已提交、守卫已在位时，typed 终态回执仍须送达。
     const changedSource = "demo-mysql|app|orders|app.orders";

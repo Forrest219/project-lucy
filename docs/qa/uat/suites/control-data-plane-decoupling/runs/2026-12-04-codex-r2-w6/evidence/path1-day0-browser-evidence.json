@@ -1,0 +1,69 @@
+{
+  "run": "2026-12-04-path1-day0-browser",
+  "env": {
+    "webui": "http://127.0.0.1:55178",
+    "mcpProxy": "http://127.0.0.1:57883",
+    "composeProject": "lucy-r2-w6",
+    "ownerId": "r2-owner",
+    "roleId": "lucy_config",
+    "method": "browser_real_frontend",
+    "note": "AX+Screen Recording granted; Cursor browser MCP; not HTTP-only substitute"
+  },
+  "steps": [
+    {
+      "step": "login",
+      "result": "PASS",
+      "account": "r2-owner"
+    },
+    {
+      "step": "open_role",
+      "result": "PASS",
+      "url": "http://127.0.0.1:55178/admin/roles/lucy_config?tab=overview"
+    },
+    {
+      "step": "edit_description",
+      "result": "PASS",
+      "marker": "[R2-Day0 2026-12-04]"
+    },
+    {
+      "step": "dryRun_drawer",
+      "result": "PASS",
+      "risk": "未检测到范围变化"
+    },
+    {
+      "step": "confirm_save",
+      "result": "PASS",
+      "dirtyBarCleared": true,
+      "drawerClosed": true
+    }
+  ],
+  "timingsMs": {
+    "previewApi": {
+      "path": "/api/admin/roles/lucy_config",
+      "approxDurationMs": 74,
+      "responseBytes": 14957,
+      "note": "dryRun/proposed payload observed via PerformanceResourceTiming; method inferred by large transfer before confirm"
+    },
+    "confirmPatchApi": {
+      "path": "PATCH /api/admin/roles/lucy_config",
+      "durationMs": 279,
+      "responseStatus": 200,
+      "responseBytes": 1409,
+      "source": "PerformanceResourceTiming"
+    },
+    "pageFromConfirmClickToSettledApproxMs": 589,
+    "split": "page≠api; API 279ms; page≈589ms including post-save GETs"
+  },
+  "postcondition": {
+    "descriptionPersisted": true,
+    "version": "wal-22-7fdad90e5531a97219d9a327a9fec72de57cd2c2b426ce8506287f965078d209",
+    "configUpdatedAt": "2026-12-04T07:08:07.731Z",
+    "controlPlaneOpsPreserved": true
+  },
+  "limits": [
+    "Scoped W6 split Day-0 (description-only confirm save); ≠ G-DAY0 final shared candidate",
+    "≠ full suite PASS; branding/ui-usage 503 under split fence expected",
+    "Does not alone close G-171-FENCE/WRITE or G-172-B2"
+  ],
+  "capturedAt": "2026-12-04T07:08:50Z"
+}

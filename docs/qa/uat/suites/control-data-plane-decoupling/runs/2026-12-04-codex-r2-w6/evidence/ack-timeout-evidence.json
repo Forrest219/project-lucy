@@ -1,0 +1,23 @@
+[
+  {
+    "action": "proxy-ack-timeout",
+    "status": 503,
+    "ms": 3356,
+    "body": {
+      "ok": false,
+      "error": {
+        "code": "ACCESS_GUARD_SYNC_UNAVAILABLE",
+        "message": "配置写入暂不可用，请在服务恢复后重试。",
+        "detail": {
+          "operationId": "82dc639a-c72a-4d29-aa58-740ba693a76b"
+        }
+      }
+    }
+  },
+  {
+    "action": "authority-not-committed",
+    "before": 15,
+    "after": 15,
+    "same": true
+  }
+]

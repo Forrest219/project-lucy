@@ -6,6 +6,8 @@ import type { NarrowingGuard } from "./authorization-write-liveness.js";
 
 export const ACCESS_POLICY_ACTIVATE = "policyRevision.activate";
 export const ACCESS_POLICY_CONFIRM_CURRENT = "policyRevision.confirmCurrent";
+/** Legacy YAML authority: activate by digest/version when cold snapshots lack policyRevision. */
+export const ACCESS_POLICY_LEGACY_SWITCH = "policyLegacy.switch";
 
 async function readEpoch(client: Pick<UdsIpcClient, "call">, timeoutMs: number, signal?: AbortSignal): Promise<string> {
   const result = await client.call<{ dataPlaneEpoch?: unknown }>(ACCESS_GUARD_PROCESS, undefined, { timeoutMs, signal });
@@ -18,6 +20,46 @@ async function readEpoch(client: Pick<UdsIpcClient, "call">, timeoutMs: number, 
 /** The exchange is over once the absolute monotonic deadline passes, even if the timeout callback is still queued (event-loop stall). */
 function beforeDeadline(deadline: number): boolean {
   return performance.now() < deadline;
+}
+
+async function requestWithEpoch<T>(
+  client: Pick<UdsIpcClient, "call">,
+  method: string,
+  payload: Record<string, unknown>,
+  budgetMs: number
+): Promise<{ dataPlaneEpoch: string; deadline: number; signal: AbortSignal; result: T }> {
+  const deadline = performance.now() + budgetMs;
+  const signal = AbortSignal.timeout(budgetMs);
+  const dataPlaneEpoch = await readEpoch(client, budgetMs, signal);
+  const timeoutMs = Math.floor(deadline - performance.now());
+  if (timeoutMs <= 0) throw new Error("access_guard_deadline");
+  return {
+    dataPlaneEpoch,
+    deadline,
+    signal,
+    result: await client.call<T>(method, { dataPlaneEpoch, ...payload }, { timeoutMs, signal })
+  };
+}
+
+async function releaseGuardViaProxy(
+  client: Pick<UdsIpcClient, "call">,
+  guard: NarrowingGuard,
+  legacyAuditId?: number
+): Promise<void> {
+  const deadline = performance.now() + 250;
+  const signal = AbortSignal.timeout(250);
+  const dataPlaneEpoch = await readEpoch(client, 250, signal);
+  const timeoutMs = Math.floor(deadline - performance.now());
+  if (timeoutMs <= 0) throw new Error("access_guard_release_unconfirmed");
+  const { operationId, writerGeneration } = guard;
+  const result = await client.call<{
+    status?: unknown; operationId?: unknown; writerGeneration?: unknown; dataPlaneEpoch?: unknown;
+  }>(ACCESS_GUARD_RELEASE, { dataPlaneEpoch, operationId, writerGeneration, legacyAuditId }, { timeoutMs, signal });
+  if (!beforeDeadline(deadline) ||
+      result?.status !== "released" || result.operationId !== operationId ||
+      result.writerGeneration !== writerGeneration || result.dataPlaneEpoch !== dataPlaneEpoch) {
+    throw new Error("access_guard_release_unconfirmed");
+  }
 }
 
 /** The epoch handshake and install share one absolute three-second budget. */
@@ -35,20 +77,49 @@ export function createAccessWriteGuardSync(client: Pick<UdsIpcClient, "call">) {
       }
     },
     async releaseUncommitted(guard: NarrowingGuard, legacyAuditId?: number) {
-      const deadline = performance.now() + 250;
-      const signal = AbortSignal.timeout(250);
-      const dataPlaneEpoch = await readEpoch(client, 250, signal);
-      const timeoutMs = Math.floor(deadline - performance.now());
-      if (timeoutMs <= 0) throw new Error("access_guard_release_unconfirmed");
-      const { operationId, writerGeneration } = guard;
-      const result = await client.call<{
-        status?: unknown; operationId?: unknown; writerGeneration?: unknown; dataPlaneEpoch?: unknown;
-      }>(ACCESS_GUARD_RELEASE, { dataPlaneEpoch, operationId, writerGeneration, legacyAuditId }, { timeoutMs, signal });
-      if (!beforeDeadline(deadline) ||
-          result?.status !== "released" || result.operationId !== operationId ||
-          result.writerGeneration !== writerGeneration || result.dataPlaneEpoch !== dataPlaneEpoch) {
-        throw new Error("access_guard_release_unconfirmed");
+      await releaseGuardViaProxy(client, guard, legacyAuditId);
+    },
+    async confirmCommittedPolicy(input: {
+      expectedVersion: string;
+      expectedDigest: string;
+      operationId?: string;
+      legacyAuditId?: number;
+    }): Promise<{ runtimeAck: boolean; policyRev?: number }> {
+      try {
+        const { dataPlaneEpoch, deadline, signal, result } = await requestWithEpoch<{
+          status?: unknown; version?: unknown; digest?: unknown; policyRev?: unknown; dataPlaneEpoch?: unknown;
+        }>(client, ACCESS_POLICY_LEGACY_SWITCH, {
+          expectedVersion: input.expectedVersion,
+          expectedDigest: input.expectedDigest,
+          operationId: input.operationId,
+          legacyAuditId: input.legacyAuditId
+        }, 3_000);
+        const policyRev = result?.policyRev;
+        const ok = !signal.aborted && beforeDeadline(deadline) && result?.status === "activated" &&
+          result.dataPlaneEpoch === dataPlaneEpoch &&
+          result.version === input.expectedVersion &&
+          result.digest === input.expectedDigest &&
+          typeof policyRev === "number" && Number.isSafeInteger(policyRev) && policyRev >= 1;
+        return ok ? { runtimeAck: true, policyRev } : { runtimeAck: false };
+      } catch {
+        return { runtimeAck: false };
       }
+    },
+    async confirmCutoff(guard: NarrowingGuard, legacyAuditId: number, policyRev: number): Promise<boolean> {
+      try {
+        const { operationId, writerGeneration } = guard;
+        const { result, dataPlaneEpoch, deadline, signal } = await requestWithEpoch<{
+          status?: unknown; operationId?: unknown; writerGeneration?: unknown; dataPlaneEpoch?: unknown; policyRev?: unknown;
+        }>(client, ACCESS_GUARD_CUTOFF, { operationId, writerGeneration, policyRev, legacyAuditId }, 2_000);
+        return !signal.aborted && beforeDeadline(deadline) && result?.status === "downstream_cut" &&
+          result.operationId === operationId && result.writerGeneration === writerGeneration &&
+          result.policyRev === policyRev && result.dataPlaneEpoch === dataPlaneEpoch;
+      } catch {
+        return false;
+      }
+    },
+    async releaseCommitted(guard: NarrowingGuard, legacyAuditId?: number): Promise<void> {
+      await releaseGuardViaProxy(client, guard, legacyAuditId);
     }
   };
 }
@@ -74,29 +145,29 @@ export async function confirmCurrentWalPolicy(
 
 export function createWalDataPlaneActivation(client: Pick<UdsIpcClient, "call">): WalDataPlaneActivation {
   const guardSync = createAccessWriteGuardSync(client);
-  async function request<T>(method: string, payload: Record<string, unknown>, budgetMs: number) {
-    const deadline = performance.now() + budgetMs;
-    const signal = AbortSignal.timeout(budgetMs);
-    const dataPlaneEpoch = await readEpoch(client, budgetMs, signal);
-    const timeoutMs = Math.floor(deadline - performance.now());
-    if (timeoutMs <= 0) throw new Error("access_activation_deadline");
-    return { dataPlaneEpoch, deadline, signal, result: await client.call<T>(method, { dataPlaneEpoch, ...payload }, { timeoutMs, signal }) };
-  }
   return {
     installGuard: (guard) => guardSync.activate(guard),
     async activatePolicy(notice) {
-      const { dataPlaneEpoch, deadline, signal, result } = await request<{
-        status?: unknown; operationId?: unknown; rev?: unknown; dataPlaneEpoch?: unknown;
-      }>(ACCESS_POLICY_ACTIVATE, { notice }, 3_000);
-      return !signal.aborted && beforeDeadline(deadline) && result?.status === "activated" && result.dataPlaneEpoch === dataPlaneEpoch &&
-        result.operationId === notice.operationId && result.rev === notice.newRev;
+      try {
+        const { dataPlaneEpoch, deadline, signal, result } = await requestWithEpoch<{
+          status?: unknown; operationId?: unknown; rev?: unknown; dataPlaneEpoch?: unknown;
+        }>(client, ACCESS_POLICY_ACTIVATE, { notice }, 3_000);
+        return !signal.aborted && beforeDeadline(deadline) && result?.status === "activated" && result.dataPlaneEpoch === dataPlaneEpoch &&
+          result.operationId === notice.operationId && result.rev === notice.newRev;
+      } catch {
+        return false;
+      }
     },
     async confirmCutoff({ operationId, writerGeneration }, policyRev) {
-      const { result, dataPlaneEpoch, deadline } = await request<{
-        status?: unknown; operationId?: unknown; writerGeneration?: unknown; dataPlaneEpoch?: unknown; policyRev?: unknown;
-      }>(ACCESS_GUARD_CUTOFF, { operationId, writerGeneration, policyRev }, 2_000);
-      return beforeDeadline(deadline) && result?.status === "downstream_cut" && result.operationId === operationId &&
-        result.writerGeneration === writerGeneration && result.policyRev === policyRev && result.dataPlaneEpoch === dataPlaneEpoch;
+      try {
+        const { result, dataPlaneEpoch, deadline, signal } = await requestWithEpoch<{
+          status?: unknown; operationId?: unknown; writerGeneration?: unknown; dataPlaneEpoch?: unknown; policyRev?: unknown;
+        }>(client, ACCESS_GUARD_CUTOFF, { operationId, writerGeneration, policyRev }, 2_000);
+        return !signal.aborted && beforeDeadline(deadline) && result?.status === "downstream_cut" && result.operationId === operationId &&
+          result.writerGeneration === writerGeneration && result.policyRev === policyRev && result.dataPlaneEpoch === dataPlaneEpoch;
+      } catch {
+        return false;
+      }
     },
     confirmCurrent: (expected) => confirmCurrentWalPolicy(client, expected, new AbortController().signal),
     reconcileGuard: (guard) => guardSync.releaseUncommitted(guard)

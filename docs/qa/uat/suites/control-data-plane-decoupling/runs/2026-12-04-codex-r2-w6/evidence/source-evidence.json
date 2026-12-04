@@ -1,0 +1,354 @@
+[
+  {
+    "name": "lucy_ops_source_import",
+    "args": {
+      "targets": [
+        {
+          "connectionId": "demo-mysql",
+          "schema": "dataforai",
+          "table": "superstore_orders",
+          "yaml": "name: superstore_orders\n\ngrain:\n  - row_id\n\ncolumns:\n  - name: order_year\n    type: time\n    role: time\n    expr: YEAR(order_date)\n    descriptions:\n      db: 订单年份\n      ai: Year extracted from order_date.\n\nmeasures:\n  - name: total_sales\n    expr: sum(sales)\n    description: 销售总额（折扣后实收金额），R2-W6 验证。\n\n  - name: total_profit\n    expr: sum(profit)\n    description: 利润总额。可为负值（亏损行不可排除，否则高估利润）。\n\n  - name: profit_margin\n    expr: sum(profit) / nullif(sum(sales), 0)\n    description: 利润率。必须用 SUM/SUM 重算，禁止 AVG(profit/sales)。\n\n  - name: order_count\n    expr: count(distinct order_id)\n    description: 订单数。必须用 COUNT(DISTINCT order_id)，禁止 COUNT(*)。\n\nsegments:\n  - name: active_rows\n    expr: is_deleted = 0\n    description: 排除逻辑删除行。所有分析查询的基础过滤条件。\n\n  - name: high_discount\n    expr: discount > 0.2\n    description: 折扣超过 20% 的行。高折扣区间通常对应亏损。\n\n  - name: loss_rows\n    expr: profit < 0\n    description: 亏损明细行（profit 为负值）。\n\njoins:\n  - to: superstore_returns\n    \"on\": superstore_orders.order_id = superstore_returns.order_id\n    relationship: many_to_one\n    source: formal\n\n  - to: superstore_people\n    \"on\": superstore_orders.region = superstore_people.region\n    relationship: many_to_one\n    source: formal\n"
+        }
+      ],
+      "dry_run": true
+    },
+    "status": 200,
+    "ms": 52,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"mode\": \"preview\",\n  \"plan_id\": \"plan_300ab1a2-df9c-41eb-a026-73ad19f2595b\",\n  \"confirm_digest\": \"7f11ecc502b61ea9d634b92d70413cd5943b6cb753eb927cb191947a6c0caa89\",\n  \"expires_at\": \"2026-12-04T04:42:12.854Z\",\n  \"per_target\": [\n    {\n      \"id\": \"demo-mysql:dataforai:superstore_orders\",\n      \"group_id\": \"demo-mysql:dataforai:superstore_orders\",\n      \"connection_id\": \"demo-mysql\",\n      \"before\": {\n        \"files\": [\n          {\n            \"filePath\": \"semantic-layer/demo-mysql/superstore_orders.yaml\",\n            \"contentHash\": \"de2d2715b339407155c32081d746b0198851a4d2d160d6b6071a3442d2f2ad50\"\n          }\n        ]\n      },\n      \"after\": {\n        \"files\": [\n          \"semantic-layer/demo-mysql/superstore_orders.yaml\"\n        ],\n        \"operation\": \"import\"\n      },\n      \"blockers\": [],\n      \"write_set\": [\n        \"semantic-layer/demo-mysql/superstore_orders.yaml\"\n      ]\n    }\n  ],\n  \"groups\": [\n    {\n      \"id\": \"demo-mysql:dataforai:superstore_orders\",\n      \"members\": [\n        \"demo-mysql:dataforai:superstore_orders\"\n      ],\n      \"shared_files\": [\n        \"semantic-layer/demo-mysql/superstore_orders.yaml\"\n      ]\n    }\n  ],\n  \"blockers\": []\n}"
+          }
+        ],
+        "data": {
+          "mode": "preview",
+          "plan_id": "plan_300ab1a2-df9c-41eb-a026-73ad19f2595b",
+          "confirm_digest": "7f11ecc502b61ea9d634b92d70413cd5943b6cb753eb927cb191947a6c0caa89",
+          "expires_at": "2026-12-04T04:42:12.854Z",
+          "per_target": [
+            {
+              "id": "demo-mysql:dataforai:superstore_orders",
+              "group_id": "demo-mysql:dataforai:superstore_orders",
+              "connection_id": "demo-mysql",
+              "before": {
+                "files": [
+                  {
+                    "filePath": "semantic-layer/demo-mysql/superstore_orders.yaml",
+                    "contentHash": "de2d2715b339407155c32081d746b0198851a4d2d160d6b6071a3442d2f2ad50"
+                  }
+                ]
+              },
+              "after": {
+                "files": [
+                  "semantic-layer/demo-mysql/superstore_orders.yaml"
+                ],
+                "operation": "import"
+              },
+              "blockers": [],
+              "write_set": [
+                "semantic-layer/demo-mysql/superstore_orders.yaml"
+              ]
+            }
+          ],
+          "groups": [
+            {
+              "id": "demo-mysql:dataforai:superstore_orders",
+              "members": [
+                "demo-mysql:dataforai:superstore_orders"
+              ],
+              "shared_files": [
+                "semantic-layer/demo-mysql/superstore_orders.yaml"
+              ]
+            }
+          ],
+          "blockers": []
+        }
+      }
+    }
+  },
+  {
+    "name": "lucy_ops_source_import",
+    "args": {
+      "targets": [
+        {
+          "connectionId": "demo-mysql",
+          "schema": "dataforai",
+          "table": "superstore_orders",
+          "yaml": "name: superstore_orders\n\ngrain:\n  - row_id\n\ncolumns:\n  - name: order_year\n    type: time\n    role: time\n    expr: YEAR(order_date)\n    descriptions:\n      db: 订单年份\n      ai: Year extracted from order_date.\n\nmeasures:\n  - name: total_sales\n    expr: sum(sales)\n    description: 销售总额（折扣后实收金额），R2-W6 验证。\n\n  - name: total_profit\n    expr: sum(profit)\n    description: 利润总额。可为负值（亏损行不可排除，否则高估利润）。\n\n  - name: profit_margin\n    expr: sum(profit) / nullif(sum(sales), 0)\n    description: 利润率。必须用 SUM/SUM 重算，禁止 AVG(profit/sales)。\n\n  - name: order_count\n    expr: count(distinct order_id)\n    description: 订单数。必须用 COUNT(DISTINCT order_id)，禁止 COUNT(*)。\n\nsegments:\n  - name: active_rows\n    expr: is_deleted = 0\n    description: 排除逻辑删除行。所有分析查询的基础过滤条件。\n\n  - name: high_discount\n    expr: discount > 0.2\n    description: 折扣超过 20% 的行。高折扣区间通常对应亏损。\n\n  - name: loss_rows\n    expr: profit < 0\n    description: 亏损明细行（profit 为负值）。\n\njoins:\n  - to: superstore_returns\n    \"on\": superstore_orders.order_id = superstore_returns.order_id\n    relationship: many_to_one\n    source: formal\n\n  - to: superstore_people\n    \"on\": superstore_orders.region = superstore_people.region\n    relationship: many_to_one\n    source: formal\n"
+        }
+      ],
+      "dry_run": false,
+      "plan_id": "plan_300ab1a2-df9c-41eb-a026-73ad19f2595b",
+      "confirm_digest": "7f11ecc502b61ea9d634b92d70413cd5943b6cb753eb927cb191947a6c0caa89",
+      "idempotency_key": "r2-w6-final-source-import"
+    },
+    "status": 200,
+    "ms": 757,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"per_target\": [\n    {\n      \"id\": \"demo-mysql:dataforai:superstore_orders\",\n      \"group_id\": \"demo-mysql:dataforai:superstore_orders\",\n      \"attempt\": 1,\n      \"kind\": \"succeeded\",\n      \"ok\": true,\n      \"code\": null,\n      \"stage\": null\n    }\n  ],\n  \"succeeded\": 1,\n  \"failed\": 0,\n  \"pending\": 0,\n  \"operation_state\": \"succeeded\",\n  \"blocked_groups\": [],\n  \"operationId\": \"r2-w6-final-source-import\",\n  \"persisted\": true,\n  \"runtimeAck\": true\n}"
+          }
+        ],
+        "data": {
+          "per_target": [
+            {
+              "id": "demo-mysql:dataforai:superstore_orders",
+              "group_id": "demo-mysql:dataforai:superstore_orders",
+              "attempt": 1,
+              "kind": "succeeded",
+              "ok": true,
+              "code": null,
+              "stage": null
+            }
+          ],
+          "succeeded": 1,
+          "failed": 0,
+          "pending": 0,
+          "operation_state": "succeeded",
+          "blocked_groups": [],
+          "operationId": "r2-w6-final-source-import",
+          "persisted": true,
+          "runtimeAck": true
+        }
+      }
+    }
+  },
+  {
+    "name": "lucy_ops_source_import",
+    "args": {
+      "targets": [
+        {
+          "connectionId": "demo-mysql",
+          "schema": "dataforai",
+          "table": "superstore_orders",
+          "yaml": "name: superstore_orders\n\ngrain:\n  - row_id\n\ncolumns:\n  - name: order_year\n    type: time\n    role: time\n    expr: YEAR(order_date)\n    descriptions:\n      db: 订单年份\n      ai: Year extracted from order_date.\n\nmeasures:\n  - name: total_sales\n    expr: sum(sales)\n    description: 销售总额（折扣后实收金额），R2-W6 验证。\n\n  - name: total_profit\n    expr: sum(profit)\n    description: 利润总额。可为负值（亏损行不可排除，否则高估利润）。\n\n  - name: profit_margin\n    expr: sum(profit) / nullif(sum(sales), 0)\n    description: 利润率。必须用 SUM/SUM 重算，禁止 AVG(profit/sales)。\n\n  - name: order_count\n    expr: count(distinct order_id)\n    description: 订单数。必须用 COUNT(DISTINCT order_id)，禁止 COUNT(*)。\n\nsegments:\n  - name: active_rows\n    expr: is_deleted = 0\n    description: 排除逻辑删除行。所有分析查询的基础过滤条件。\n\n  - name: high_discount\n    expr: discount > 0.2\n    description: 折扣超过 20% 的行。高折扣区间通常对应亏损。\n\n  - name: loss_rows\n    expr: profit < 0\n    description: 亏损明细行（profit 为负值）。\n\njoins:\n  - to: superstore_returns\n    \"on\": superstore_orders.order_id = superstore_returns.order_id\n    relationship: many_to_one\n    source: formal\n\n  - to: superstore_people\n    \"on\": superstore_orders.region = superstore_people.region\n    relationship: many_to_one\n    source: formal\n"
+        }
+      ],
+      "dry_run": false,
+      "plan_id": "plan_300ab1a2-df9c-41eb-a026-73ad19f2595b",
+      "confirm_digest": "7f11ecc502b61ea9d634b92d70413cd5943b6cb753eb927cb191947a6c0caa89",
+      "idempotency_key": "r2-w6-final-source-import"
+    },
+    "status": 200,
+    "ms": 25,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 3,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"per_target\": [\n    {\n      \"id\": \"demo-mysql:dataforai:superstore_orders\",\n      \"group_id\": \"demo-mysql:dataforai:superstore_orders\",\n      \"attempt\": 1,\n      \"kind\": \"succeeded\",\n      \"ok\": true,\n      \"code\": null,\n      \"stage\": null\n    }\n  ],\n  \"succeeded\": 1,\n  \"failed\": 0,\n  \"pending\": 0,\n  \"operation_state\": \"succeeded\",\n  \"blocked_groups\": [],\n  \"replayed\": true,\n  \"operationId\": \"r2-w6-final-source-import\",\n  \"persisted\": true,\n  \"runtimeAck\": true\n}"
+          }
+        ],
+        "data": {
+          "per_target": [
+            {
+              "id": "demo-mysql:dataforai:superstore_orders",
+              "group_id": "demo-mysql:dataforai:superstore_orders",
+              "attempt": 1,
+              "kind": "succeeded",
+              "ok": true,
+              "code": null,
+              "stage": null
+            }
+          ],
+          "succeeded": 1,
+          "failed": 0,
+          "pending": 0,
+          "operation_state": "succeeded",
+          "blocked_groups": [],
+          "replayed": true,
+          "operationId": "r2-w6-final-source-import",
+          "persisted": true,
+          "runtimeAck": true
+        }
+      }
+    }
+  },
+  {
+    "name": "lucy_ops_source_import",
+    "args": {
+      "targets": [
+        {
+          "connectionId": "demo-mysql",
+          "schema": "dataforai",
+          "table": "superstore_orders",
+          "yaml": "name: superstore_orders\n\ngrain:\n  - row_id\n\ncolumns:\n  - name: order_year\n    type: time\n    role: time\n    expr: YEAR(order_date)\n    descriptions:\n      db: 订单年份\n      ai: Year extracted from order_date.\n\nmeasures:\n  - name: total_sales\n    expr: sum(sales)\n    description: 销售总额（折扣后实收金额）。\n\n  - name: total_profit\n    expr: sum(profit)\n    description: 利润总额。可为负值（亏损行不可排除，否则高估利润）。\n\n  - name: profit_margin\n    expr: sum(profit) / nullif(sum(sales), 0)\n    description: 利润率。必须用 SUM/SUM 重算，禁止 AVG(profit/sales)。\n\n  - name: order_count\n    expr: count(distinct order_id)\n    description: 订单数。必须用 COUNT(DISTINCT order_id)，禁止 COUNT(*)。\n\nsegments:\n  - name: active_rows\n    expr: is_deleted = 0\n    description: 排除逻辑删除行。所有分析查询的基础过滤条件。\n\n  - name: high_discount\n    expr: discount > 0.2\n    description: 折扣超过 20% 的行。高折扣区间通常对应亏损。\n\n  - name: loss_rows\n    expr: profit < 0\n    description: 亏损明细行（profit 为负值）。\n\njoins:\n  - to: superstore_returns\n    \"on\": superstore_orders.order_id = superstore_returns.order_id\n    relationship: many_to_one\n    source: formal\n\n  - to: superstore_people\n    \"on\": superstore_orders.region = superstore_people.region\n    relationship: many_to_one\n    source: formal\n"
+        }
+      ],
+      "dry_run": true
+    },
+    "status": 200,
+    "ms": 27,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 4,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"mode\": \"preview\",\n  \"plan_id\": \"plan_e3a77a21-e149-4eb4-ae29-287f1f90a7eb\",\n  \"confirm_digest\": \"ecb706c5a0c57f1ea90699b251115728573a30672a40dc8be14155ffa8619ad6\",\n  \"expires_at\": \"2026-12-04T04:42:13.668Z\",\n  \"per_target\": [\n    {\n      \"id\": \"demo-mysql:dataforai:superstore_orders\",\n      \"group_id\": \"demo-mysql:dataforai:superstore_orders\",\n      \"connection_id\": \"demo-mysql\",\n      \"before\": {\n        \"files\": [\n          {\n            \"filePath\": \"semantic-layer/demo-mysql/superstore_orders.yaml\",\n            \"contentHash\": \"b7af3d5af76bcfc90fb8d6f0fa2d594bde1c200ba09a6a8d9cec5a35c74beff7\"\n          }\n        ]\n      },\n      \"after\": {\n        \"files\": [\n          \"semantic-layer/demo-mysql/superstore_orders.yaml\"\n        ],\n        \"operation\": \"import\"\n      },\n      \"blockers\": [],\n      \"write_set\": [\n        \"semantic-layer/demo-mysql/superstore_orders.yaml\"\n      ]\n    }\n  ],\n  \"groups\": [\n    {\n      \"id\": \"demo-mysql:dataforai:superstore_orders\",\n      \"members\": [\n        \"demo-mysql:dataforai:superstore_orders\"\n      ],\n      \"shared_files\": [\n        \"semantic-layer/demo-mysql/superstore_orders.yaml\"\n      ]\n    }\n  ],\n  \"blockers\": []\n}"
+          }
+        ],
+        "data": {
+          "mode": "preview",
+          "plan_id": "plan_e3a77a21-e149-4eb4-ae29-287f1f90a7eb",
+          "confirm_digest": "ecb706c5a0c57f1ea90699b251115728573a30672a40dc8be14155ffa8619ad6",
+          "expires_at": "2026-12-04T04:42:13.668Z",
+          "per_target": [
+            {
+              "id": "demo-mysql:dataforai:superstore_orders",
+              "group_id": "demo-mysql:dataforai:superstore_orders",
+              "connection_id": "demo-mysql",
+              "before": {
+                "files": [
+                  {
+                    "filePath": "semantic-layer/demo-mysql/superstore_orders.yaml",
+                    "contentHash": "b7af3d5af76bcfc90fb8d6f0fa2d594bde1c200ba09a6a8d9cec5a35c74beff7"
+                  }
+                ]
+              },
+              "after": {
+                "files": [
+                  "semantic-layer/demo-mysql/superstore_orders.yaml"
+                ],
+                "operation": "import"
+              },
+              "blockers": [],
+              "write_set": [
+                "semantic-layer/demo-mysql/superstore_orders.yaml"
+              ]
+            }
+          ],
+          "groups": [
+            {
+              "id": "demo-mysql:dataforai:superstore_orders",
+              "members": [
+                "demo-mysql:dataforai:superstore_orders"
+              ],
+              "shared_files": [
+                "semantic-layer/demo-mysql/superstore_orders.yaml"
+              ]
+            }
+          ],
+          "blockers": []
+        }
+      }
+    }
+  },
+  {
+    "name": "lucy_ops_source_import",
+    "args": {
+      "targets": [
+        {
+          "connectionId": "demo-mysql",
+          "schema": "dataforai",
+          "table": "superstore_orders",
+          "yaml": "name: superstore_orders\n\ngrain:\n  - row_id\n\ncolumns:\n  - name: order_year\n    type: time\n    role: time\n    expr: YEAR(order_date)\n    descriptions:\n      db: 订单年份\n      ai: Year extracted from order_date.\n\nmeasures:\n  - name: total_sales\n    expr: sum(sales)\n    description: 销售总额（折扣后实收金额）。\n\n  - name: total_profit\n    expr: sum(profit)\n    description: 利润总额。可为负值（亏损行不可排除，否则高估利润）。\n\n  - name: profit_margin\n    expr: sum(profit) / nullif(sum(sales), 0)\n    description: 利润率。必须用 SUM/SUM 重算，禁止 AVG(profit/sales)。\n\n  - name: order_count\n    expr: count(distinct order_id)\n    description: 订单数。必须用 COUNT(DISTINCT order_id)，禁止 COUNT(*)。\n\nsegments:\n  - name: active_rows\n    expr: is_deleted = 0\n    description: 排除逻辑删除行。所有分析查询的基础过滤条件。\n\n  - name: high_discount\n    expr: discount > 0.2\n    description: 折扣超过 20% 的行。高折扣区间通常对应亏损。\n\n  - name: loss_rows\n    expr: profit < 0\n    description: 亏损明细行（profit 为负值）。\n\njoins:\n  - to: superstore_returns\n    \"on\": superstore_orders.order_id = superstore_returns.order_id\n    relationship: many_to_one\n    source: formal\n\n  - to: superstore_people\n    \"on\": superstore_orders.region = superstore_people.region\n    relationship: many_to_one\n    source: formal\n"
+        }
+      ],
+      "dry_run": false,
+      "plan_id": "plan_e3a77a21-e149-4eb4-ae29-287f1f90a7eb",
+      "confirm_digest": "ecb706c5a0c57f1ea90699b251115728573a30672a40dc8be14155ffa8619ad6",
+      "idempotency_key": "r2-w6-final-source-restore"
+    },
+    "status": 200,
+    "ms": 701,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 5,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"per_target\": [\n    {\n      \"id\": \"demo-mysql:dataforai:superstore_orders\",\n      \"group_id\": \"demo-mysql:dataforai:superstore_orders\",\n      \"attempt\": 1,\n      \"kind\": \"succeeded\",\n      \"ok\": true,\n      \"code\": null,\n      \"stage\": null\n    }\n  ],\n  \"succeeded\": 1,\n  \"failed\": 0,\n  \"pending\": 0,\n  \"operation_state\": \"succeeded\",\n  \"blocked_groups\": [],\n  \"operationId\": \"r2-w6-final-source-restore\",\n  \"persisted\": true,\n  \"runtimeAck\": true\n}"
+          }
+        ],
+        "data": {
+          "per_target": [
+            {
+              "id": "demo-mysql:dataforai:superstore_orders",
+              "group_id": "demo-mysql:dataforai:superstore_orders",
+              "attempt": 1,
+              "kind": "succeeded",
+              "ok": true,
+              "code": null,
+              "stage": null
+            }
+          ],
+          "succeeded": 1,
+          "failed": 0,
+          "pending": 0,
+          "operation_state": "succeeded",
+          "blocked_groups": [],
+          "operationId": "r2-w6-final-source-restore",
+          "persisted": true,
+          "runtimeAck": true
+        }
+      }
+    }
+  },
+  {
+    "name": "lucy_ops_source_import",
+    "args": {
+      "targets": [
+        {
+          "connectionId": "demo-mysql",
+          "schema": "dataforai",
+          "table": "superstore_orders",
+          "yaml": "name: superstore_orders\n\ngrain:\n  - row_id\n\ncolumns:\n  - name: order_year\n    type: time\n    role: time\n    expr: YEAR(order_date)\n    descriptions:\n      db: 订单年份\n      ai: Year extracted from order_date.\n\nmeasures:\n  - name: total_sales\n    expr: sum(sales)\n    description: 销售总额（折扣后实收金额）。\n\n  - name: total_profit\n    expr: sum(profit)\n    description: 利润总额。可为负值（亏损行不可排除，否则高估利润）。\n\n  - name: profit_margin\n    expr: sum(profit) / nullif(sum(sales), 0)\n    description: 利润率。必须用 SUM/SUM 重算，禁止 AVG(profit/sales)。\n\n  - name: order_count\n    expr: count(distinct order_id)\n    description: 订单数。必须用 COUNT(DISTINCT order_id)，禁止 COUNT(*)。\n\nsegments:\n  - name: active_rows\n    expr: is_deleted = 0\n    description: 排除逻辑删除行。所有分析查询的基础过滤条件。\n\n  - name: high_discount\n    expr: discount > 0.2\n    description: 折扣超过 20% 的行。高折扣区间通常对应亏损。\n\n  - name: loss_rows\n    expr: profit < 0\n    description: 亏损明细行（profit 为负值）。\n\njoins:\n  - to: superstore_returns\n    \"on\": superstore_orders.order_id = superstore_returns.order_id\n    relationship: many_to_one\n    source: formal\n\n  - to: superstore_people\n    \"on\": superstore_orders.region = superstore_people.region\n    relationship: many_to_one\n    source: formal\n"
+        }
+      ],
+      "dry_run": false,
+      "plan_id": "plan_e3a77a21-e149-4eb4-ae29-287f1f90a7eb",
+      "confirm_digest": "ecb706c5a0c57f1ea90699b251115728573a30672a40dc8be14155ffa8619ad6",
+      "idempotency_key": "r2-w6-final-source-restore"
+    },
+    "status": 200,
+    "ms": 29,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 6,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"per_target\": [\n    {\n      \"id\": \"demo-mysql:dataforai:superstore_orders\",\n      \"group_id\": \"demo-mysql:dataforai:superstore_orders\",\n      \"attempt\": 1,\n      \"kind\": \"succeeded\",\n      \"ok\": true,\n      \"code\": null,\n      \"stage\": null\n    }\n  ],\n  \"succeeded\": 1,\n  \"failed\": 0,\n  \"pending\": 0,\n  \"operation_state\": \"succeeded\",\n  \"blocked_groups\": [],\n  \"replayed\": true,\n  \"operationId\": \"r2-w6-final-source-restore\",\n  \"persisted\": true,\n  \"runtimeAck\": true\n}"
+          }
+        ],
+        "data": {
+          "per_target": [
+            {
+              "id": "demo-mysql:dataforai:superstore_orders",
+              "group_id": "demo-mysql:dataforai:superstore_orders",
+              "attempt": 1,
+              "kind": "succeeded",
+              "ok": true,
+              "code": null,
+              "stage": null
+            }
+          ],
+          "succeeded": 1,
+          "failed": 0,
+          "pending": 0,
+          "operation_state": "succeeded",
+          "blocked_groups": [],
+          "replayed": true,
+          "operationId": "r2-w6-final-source-restore",
+          "persisted": true,
+          "runtimeAck": true
+        }
+      }
+    }
+  }
+]

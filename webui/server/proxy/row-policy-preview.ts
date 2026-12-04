@@ -89,6 +89,15 @@ import {
   type BaseObjectVersion
 } from "../admin/access-object-version.js";
 import type { YamlRole } from "../admin/access-config.js";
+import {
+  confirmExactCurrentProof,
+  resolveRowPolicyAuthorityEvidence,
+  type AuthoritativeCompositeVerdict,
+  type FenceManagedAnswer,
+  type PermissionAuthorityBinding
+} from "../admin/row-policy-authority-generation.js";
+import type { ConnectionCapabilitySnapshotRegistry } from "../admin/connection-capability-snapshot.js";
+import type { PublishAuthorityReadOptions, PublishAuthorityVerdict } from "../publish-authority.js";
 
 /** The table a preview is computed for: connection / schema / table. */
 export interface RowPolicyPreviewTableKey {
@@ -256,6 +265,25 @@ export interface RowPolicyPreviewRequest {
   window?: RowPolicyPreviewWindow;
 }
 
+/**
+ * REQ-0172 B-2 — fence-owned inputs for managed mint. When publish +
+ * connection + content fences all answer `managed` and the permission /
+ * capability / publish legs prove, the mint embeds `encodeAuthorityProof`.
+ * Otherwise the mint stays authority-less (honest strict_recompute). Never
+ * fabricates `managed`; ALS locks alone cannot invent content immutability.
+ */
+export interface RowPolicyPreviewAuthorityMintOptions {
+  connectionIds: readonly string[];
+  permission: PermissionAuthorityBinding;
+  publishFenceManaged?: FenceManagedAnswer;
+  connectionFenceManaged?: FenceManagedAnswer;
+  /** Protected immutable content fence. Default honest answer is not_managed. */
+  contentFenceManaged?: FenceManagedAnswer;
+  capabilityRegistry?: ConnectionCapabilitySnapshotRegistry;
+  publishVerdict?: PublishAuthorityVerdict;
+  publish?: PublishAuthorityReadOptions;
+}
+
 /** The route-derived identity a proof mint binds on top of the session digests. */
 export interface RowPolicyPreviewProofOptions {
   operation: PreviewProofOperation;
@@ -264,6 +292,19 @@ export interface RowPolicyPreviewProofOptions {
   projectId: string;
   actorAccountId: string;
   actorIdentityId: string;
+  /**
+   * REQ-0172 B-2 — optional server-held authority proof token from
+   * `encodeAuthorityProof` / `mintAuthorityProofFromSnapshot`. Absent → mint
+   * stores null authority evidence → save stays on strict recompute until a
+   * producer can prove the composite under exclusive fences.
+   * When both this and {@link authorityMint} are set, the explicit token wins.
+   */
+  authorityProof?: string | null;
+  /**
+   * REQ-0172 B-2 — managed-mint inputs. Resolved under honest fence answers
+   * (ALS or explicit). Unmanaged fences → null authorityProof.
+   */
+  authorityMint?: RowPolicyPreviewAuthorityMintOptions;
 }
 
 export interface RowPolicyPreviewTableOutcome {
@@ -1637,6 +1678,12 @@ export async function previewRowPolicyDraft(
           : targetVersion !== null;
     if (binds) {
       try {
+        // REQ-0172 B-2 — optional authority evidence at mint.
+        // Explicit token wins; otherwise resolve under honest fence answers
+        // (publish ALS / connection-capability ALS or explicit mint flags).
+        // Unmanaged fences → null → save stays on strict recompute. Incomplete
+        // evidence must NOT fail a good preview.
+        const authorityProof = await resolveAuthorityProofForPreviewMint(proof);
         const issue = sharedPreviewProofLifecycle.mint({
           projectId: proof.projectId,
           actorAccountId: proof.actorAccountId,
@@ -1650,7 +1697,8 @@ export async function previewRowPolicyDraft(
           compileInputsDigest: confirmation.compileInputsDigest,
           impactDigest: confirmation.impactDigest,
           affectedTables: confirmation.affectedTables,
-          affectedAgentIds: confirmation.affectedAgentIds
+          affectedAgentIds: confirmation.affectedAgentIds,
+          authorityProof
         });
         confirmation = { ...confirmation, previewProof: issue.previewProof };
       } catch {
@@ -1675,6 +1723,33 @@ async function resolveProjectRootSafe(): Promise<string> {
   return resolveProjectRoot();
 }
 
+/**
+ * REQ-0172 B-2 — resolve the server-held authority proof for a preview mint.
+ * Explicit `authorityProof` wins; otherwise managed-mint inputs are resolved
+ * under honest fence answers. Unmanaged / incomplete → null (strict).
+ */
+export async function resolveAuthorityProofForPreviewMint(
+  proof: RowPolicyPreviewProofOptions
+): Promise<string | null> {
+  if (typeof proof.authorityProof === "string" && proof.authorityProof.trim()) {
+    return proof.authorityProof.trim();
+  }
+  const mint = proof.authorityMint;
+  if (!mint) return null;
+  const evidence = await resolveRowPolicyAuthorityEvidence({
+    projectRoot: proof.projectId,
+    connectionIds: mint.connectionIds,
+    permission: mint.permission,
+    publishFenceManaged: mint.publishFenceManaged,
+    connectionFenceManaged: mint.connectionFenceManaged,
+    contentFenceManaged: mint.contentFenceManaged,
+    capabilityRegistry: mint.capabilityRegistry,
+    publishVerdict: mint.publishVerdict,
+    publish: mint.publish
+  });
+  return evidence.authorityProof;
+}
+
 // ─── the pre-save final preview ───────────────────────────────────────────────────
 
 export interface RowPolicyConfirmationVerification {
@@ -1688,6 +1763,12 @@ export interface RowPolicyConfirmationVerification {
   outcomes?: RowPolicyPreviewTableOutcome[];
   /** The compact traversal aggregation — present in COMPACT-retention mode when the verification reached it. */
   observation?: RowPolicyPreviewObservation;
+  /**
+   * REQ-0172 B-2 — how confirmation was admitted.
+   * - `fast`: confirmExactCurrentProof matched; zero per-table catalog I/O.
+   * - `strict`: full recompute (legacy / missing / incomplete authority).
+   */
+  path?: "fast" | "strict";
 }
 
 /**
@@ -1701,6 +1782,12 @@ export interface RowPolicyConfirmationVerification {
  * The comparison order is the contract's order (spec §14.2.2):
  *   baseline → final preview → policy baseline → compile inputs → impact →
  *   candidate → final preview coverage.
+ *
+ * REQ-0172 B-2 — when a claimed `authorityProof` is supplied together with a
+ * fence-fresh composite verdict, {@link confirmExactCurrentProof} may admit a
+ * fast path (zero per-table catalog I/O). Missing / incomplete evidence falls
+ * through to the strict recompute below; known drift rejects with
+ * `authority_drift` before any durable intent.
  *
  * Every rejection happens BEFORE the durable intent and before any
  * configuration write: zero configuration write, zero row-policy intent.
@@ -1757,6 +1844,17 @@ export async function verifyRowPolicyPreviewConfirmation(params: {
    * (every save route) should pass "compact".
    */
   retention?: "full" | "compact";
+  /**
+   * REQ-0172 B-2 — server-held authority evidence from the admitted proof
+   * claim. Absent / null → strict recompute (legacy or incomplete mint).
+   */
+  authorityProof?: string | null;
+  /**
+   * REQ-0172 B-2 — fence-fresh composite verdict for `confirmExactCurrentProof`.
+   * When omitted, an authority-bearing claim cannot fast-confirm and falls
+   * through to strict recompute (honest incomplete evidence).
+   */
+  authorityComposite?: AuthoritativeCompositeVerdict;
 }): Promise<RowPolicyConfirmationVerification> {
   const { roleId, role, removeRole, confirmation, baseConfig, baseAccessVersion } = params;
 
@@ -1793,7 +1891,65 @@ export async function verifyRowPolicyPreviewConfirmation(params: {
     };
   }
 
-  // 2) Rebuild the candidate from the fresh configuration.
+  // 1b) REQ-0172 B-2 — optional fast path via confirmExactCurrentProof.
+  //     Only when the claim carried a NON-EMPTY authority proof string AND
+  //     the fence owner supplied a fresh composite. Explicit `null` / `""` /
+  //     whitespace (unmanaged mint) must NEVER enter the fast-path branch —
+  //     fall straight to strict recompute. Known drift → reject before any
+  //     session / catalog I/O.
+  const claimedAuthorityProof =
+    typeof params.authorityProof === "string" ? params.authorityProof.trim() : "";
+  if (claimedAuthorityProof) {
+    const current: AuthoritativeCompositeVerdict =
+      params.authorityComposite ??
+      ({ state: "unavailable", reason: "permission_incomplete" } as const);
+    const exact = confirmExactCurrentProof(claimedAuthorityProof, current);
+    if (exact.kind === "reject") {
+      return {
+        ok: false,
+        reason: "authority_drift",
+        message: describeRowPolicyPreviewRejection("authority_drift"),
+        detail: { confirm: exact.reason, ...(exact.detail ?? {}) },
+        path: "fast"
+      };
+    }
+    if (exact.kind === "fast_confirm") {
+      // Cheap in-memory candidate digest check — still no per-table catalog I/O.
+      const candidate: AccessConfig = removeRole
+        ? {
+            ...baseConfig,
+            roles: Object.fromEntries(
+              Object.entries(baseConfig.roles ?? {}).filter(([id]) => id !== roleId)
+            )
+          }
+        : role
+          ? {
+              ...baseConfig,
+              roles: {
+                ...(baseConfig.roles ?? {}),
+                [roleId]: role as NonNullable<AccessConfig["roles"]>[string]
+              }
+            }
+          : baseConfig;
+      const candidateDigest = computeCandidateDigest(candidate);
+      if (candidateDigest !== parsed.candidateDigest) {
+        return {
+          ok: false,
+          reason: "candidate_mismatch",
+          message: describeRowPolicyPreviewRejection("candidate_mismatch"),
+          detail: {
+            expectedCandidateDigest: parsed.candidateDigest,
+            actualCandidateDigest: candidateDigest
+          },
+          path: "fast"
+        };
+      }
+      return { ok: true, path: "fast" };
+    }
+    // strict_recompute — fall through.
+  }
+
+  // 2) Rebuild the candidate from the fresh configuration (strict recompute).
   const session = await buildRowPolicyPreviewSession({
     roleId,
     role: removeRole ? undefined : role,
@@ -1947,6 +2103,7 @@ export async function verifyRowPolicyPreviewConfirmation(params: {
 
   return {
     ok: true,
+    path: "strict",
     session,
     ...(outcomes ? { outcomes } : {}),
     ...(observation ? { observation } : {})
@@ -1973,6 +2130,12 @@ export function roleObjectVersionForProof(
 /** Handle for ONE admitted proof: settle EXACTLY once (later calls no-op). */
 export interface RowPolicyPreviewProofHandle {
   settle(terminal: PreviewProofTerminal): void;
+  /**
+   * REQ-0172 B-2 — server-held authority evidence captured at mint. `null`
+   * means the mint could not prove a complete composite → save stays on
+   * strict recompute. Never logged / never on the wire.
+   */
+  authorityProof: string | null;
 }
 
 export type RowPolicyPreviewProofAdmission =
@@ -2000,9 +2163,9 @@ export interface RowPolicyPreviewProofRouteBinding {
  * claim binds its digests / affected arrays against the minted record, so
  * tampering, drift, expiry, eviction, restart or cross-actor reuse reject
  * with 409 (`ROW_POLICY_PREVIEW_REQUIRED`). A valid-format proof that was
- * never issued is "unknown" and is NEVER silently accepted — but even an
- * admitted proof runs the normal strict recompute in this slice (B-2 will
- * later admit the authority-evidence fast path using the stored evidence).
+ * never issued is "unknown" and is NEVER silently accepted. An admitted
+ * proof carries optional B-2 `authorityProof` for {@link confirmExactCurrentProof};
+ * missing / incomplete authority evidence falls through to strict recompute.
  *
  * `committed` / `uncertain` consume; an explicit `confirmed_not_committed`
  * re-arms ONLY non-empty-operation-ID entries for a same-ID + same-request
@@ -2037,6 +2200,7 @@ export function admitRowPolicyPreviewProof(
     return {
       kind: "claimed",
       claim: {
+        authorityProof: admission.authorityProof,
         settle(terminal: PreviewProofTerminal): void {
           if (settled) return;
           settled = true;

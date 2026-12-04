@@ -25,7 +25,9 @@ import { invalidateAccessConfigCache } from "../proxy/identity";
 import { invalidateContentPathsCache } from "../paths";
 import {
   embedNarrowingGuardInSummary,
-  markNarrowingGuardReleasedInSummary
+  markDownstreamDrainedInSummary,
+  markNarrowingGuardReleasedInSummary,
+  markProxyPolicyActivatedInSummary
 } from "../proxy/authorization-barrier";
 import {
   activeNarrowingGuards,
@@ -167,12 +169,27 @@ describe("legacy AccessStore — data-plane cold proof", () => {
     const rolledBack = makeGuard("aborted-operation");
     const committed = makeGuard("committed-operation");
     const unknown = makeGuard("unknown-operation");
+    const pendingCutoff = makeGuard("activated-pending-cutoff");
+    const drained = makeGuard("activated-and-drained");
     await seedAuditDb(root, {
       rows: [
         { writeStatus: "pending", newSummary: JSON.stringify(embedNarrowingGuardInSummary({}, pending)) },
         { writeStatus: "rolled_back", newSummary: JSON.stringify(markNarrowingGuardReleasedInSummary(embedNarrowingGuardInSummary({}, rolledBack))) },
+        // Committed without Proxy activation markers — still not proof of remote switch/drain.
         { writeStatus: "committed", newSummary: JSON.stringify(markNarrowingGuardReleasedInSummary(embedNarrowingGuardInSummary({}, committed))) },
-        { writeStatus: "failed", newSummary: JSON.stringify(markNarrowingGuardReleasedInSummary(embedNarrowingGuardInSummary({}, unknown))) }
+        { writeStatus: "failed", newSummary: JSON.stringify(markNarrowingGuardReleasedInSummary(embedNarrowingGuardInSummary({}, unknown))) },
+        {
+          writeStatus: "committed",
+          newSummary: JSON.stringify(markProxyPolicyActivatedInSummary(embedNarrowingGuardInSummary({}, pendingCutoff), 7))
+        },
+        {
+          writeStatus: "committed",
+          newSummary: JSON.stringify(
+            markDownstreamDrainedInSummary(
+              markProxyPolicyActivatedInSummary(embedNarrowingGuardInSummary({}, drained), 8)
+            )
+          )
+        }
       ]
     });
     const { dataPlane } = legacyStore(root);
@@ -187,6 +204,12 @@ describe("legacy AccessStore — data-plane cold proof", () => {
     await expect(dataPlane.readGuardState({ ...key(pending, 1), writerGeneration: 2 })).resolves.toBeNull();
     await expect(dataPlane.readGuardState(key(committed, 3))).resolves.toBeNull();
     await expect(dataPlane.readGuardState(key(unknown, 4))).resolves.toBeNull();
+    await expect(dataPlane.readGuardState(key(pendingCutoff, 5))).resolves.toEqual({
+      state: "committed_pending_cutoff", guard: pendingCutoff, policyRev: 7
+    });
+    await expect(dataPlane.readGuardState(key(drained, 6))).resolves.toEqual({
+      state: "committed_and_drained", identity: key(drained, 6), policyRev: 8
+    });
     await dataPlane.close();
     await expect(dataPlane.readGuardState(key(pending, 1))).resolves.toBeNull();
   });
