@@ -14,9 +14,9 @@
 
 | 字段 | 内容 |
 |---|---|
-| 状态 | S2｜终稿已确权（v0.4，2026-12-02，Codex CLI 终审通过）。方案 A。待开发授权。 |
+| 状态 | S3｜v0.4 终稿已确权。方案 A。开发授权已获得（2026-12-03，委托人确认按总实施计划开工），实施中。 |
 | 关联 Spec | [Lucy Config 控制面接通层 Spec](../specs/lucy-20261202-lucy-config-control-plane-role-spec.md) |
-| 授权边界 | 本轮为文档修订和确权。获得开发授权后方可实施以下步骤。 |
+| 授权边界 | 按[总实施计划](lucy-20261203-v040-architecture-integration-plan.md)在 `lucy-v0.40` 实施和验收，KSXC CLI 分任务开发，Codex 审查与监督。 |
 | 验收 | Spec AC1–AC11，[UAT-SUITE-LUCY-CONFIG-ROLE](../qa/uat/suites/lucy-config-control-plane-role/suite.md)，以及 AC11 引用的同候选 MCP 性能跑次。 |
 
 ## 目标

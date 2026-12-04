@@ -1,0 +1,216 @@
+# Lucy 运行路径的重复计算与读取治理 Spec
+
+| 元数据 | 内容 |
+|---|---|
+| 文档名称 | Lucy 运行路径的重复计算与读取治理 |
+| 文档类型 | Spec（功能合同） |
+| 版本 | v1.0 |
+| 撰写日期 | 2026-12-02 |
+| 撰写人 | Codex |
+| 委托人 | xingchen |
+| 基于材料 | 基线 `lucy-v0.40@8e04624b` 全库筛查及本机计数；[REQ-0171](lucy-20261202-control-data-plane-decoupling-spec.md)；[REQ-0172](lucy-20261202-wide-role-cartesian-elimination-spec.md)；[规模基线](../qa/uat/scale-baseline.md) |
+| 适用范围 | 0.40 隔离候选的 MCP、语义发布、启用表、外部目录、使用概况与 Ops 确认存在的重复工作 |
+| 输出位置 | docs/specs/lucy-20261202-runtime-work-deduplication-spec.md |
+| 稳定 ID | REQ-0173 |
+| 台账号 | 无 |
+| 阶段 | S3 |
+| 状态 | S3｜v1.0 终稿已确权，见 [Codex CLI 独立终审](../reviews/2026-12-03-req0173-v1-final-review.md)。开发授权已获得（2026-12-03，委托人确认按总实施计划开工），实施中。 |
+| 授权边界 | 按[总实施计划](../plans/lucy-20261203-v040-architecture-integration-plan.md)在 `lucy-v0.40` 实施和验收，由 KSXC CLI 分任务开发，Codex 审查与监督。 |
+| 配对计划 | [Plan](../plans/lucy-20261202-runtime-work-deduplication-plan.md) |
+
+## 修订记录
+
+- v1.0（2026-12-03）。冻结通过独立终审的候选，明确发布证明及逐请求授权、外部目录截止与恢复、审计冷对照、Ops 写前置和候选能力矩阵。
+- v0.2-draft（2026-12-03）。按 [v0.1 评审](../reviews/2026-12-03-req0173-v01-spec-review.md) 修订目录代次与授权交接、外部目录的成功门槛、局部并压与发布取证边界，并补齐用例。
+- v0.1-draft（2026-12-02）。登记两批七条路径及探索性基线。
+
+## 背景与范围
+
+| 波次 | 路径 | 基线证据 |
+|---|---|---|
+| 首批 | MCP `lucy_query`／`lucy_read_source` 歧义护栏 | 20 个同代冷调用构建 20 份目录对象。文件级缓存让共享 Manifest 实际只读一次。3,000 来源时，全限定字段仍扫描 3,000 个来源，5 个未限定字段在无匹配时另检查 15,000 个候选 |
+| 首批 | 语义依赖闭包、发布影响与校验 | 200 表共用一份 Manifest，建索引及解析闭包时该文件与内容根配置各读 201 次。50 表对照各读 51 次 |
+| 首批 | MCP `lucy_catalog` 描述索引 | 200 个不带 Schema 的 Overlay 与 200 个来源，查找匹配 Schema 访问 40,000 个 Manifest 键，显式 Schema 对照为零 |
+| 首批 | 启用表 WebUI | 3,000 张表全部启用，本机按现有页面投影和生产匹配函数计数为 27,003,000 次比较。页面耗时待测 |
+| 第二批 | 外部 Doris／StarRocks 目录 | 200 Schema 的驱动替身记录 201 条串行语句。生产通道每条重新解析连接配置并建立直连 |
+| 第二批 | 使用概况完整 Agent 明细 | 冷 miss 中 1 次列用户＋每用户 2 次同步 P95 查询，500 活跃 Agent 静态计数为 1,001 条。既有排行轻量投影不调用该路径 |
+| 第二批 | Ops 批量配置、来源导入和恢复 | 静态确认同一配置逐目标重解析，共享 Manifest 逐目标反复读取及计算摘要，分组冲突检测回扫全体目标 |
+
+本机计数为探索证据。正式跑次统一记录调用计数、客户端和 API 耗时、RSS、事件循环延迟与正确成交。评测域详情与 Wiki／Skill 元数据已登记为后续观察，待有规模和使用频率证据时选排期。
+
+## 既有合同与闭口
+
+- 权限序列化、角色授权编译及预览归 REQ-0172。173 复用其 v0.4-draft 冻结并由 v1.0 保留的[权威代次（B-2）](lucy-20261202-wide-role-cartesian-elimination-spec.md#快路径权威代次b-2)。172 消费用于控制面确认及编译的复合快照，173 只消费项目、内容根和语义发布文件证据，并在 MCP 入口逐请求裁决授权。
+- 语义发布侧在既有发布围栏内确认及失效该证据，控制面和问数入口共用证明读取。REQ-0171 继续负责策略激活及撤权围栏。跨域提交的证据接口沿用 REQ-0172 B-2，[REQ-0134](../backlog/entries/REQ-0134-control-plane-domain-locks-and-ktx-bluegreen.md) 的域锁与执行层切换另行立项。
+- 发布扫描的文件级增量哈希及写前旁路沿用 [REQ-0156](lucy-20261202-publish-content-scan-hotpath-spec.md)。本条处理语义依赖解析过程中对相同输入的重复读取。
+- Ops 以 [REQ-0161 §4／§5](lucy-20261202-lucy-config-control-plane-role-spec.md) 核对两工具的正式 Role 授权、目标连接和凭据。真实分进程验收使用已启用写转发的 REQ-0171 候选。支持现行合同的兼容载体可独立取证。缺合法身份或写转发的分项记 `BLOCKED`，其余分项继续。
+- [REQ-0158](lucy-20261202-enabled-tables-enter-perf-spec.md) 的列表进入缓存、[REQ-0162](lucy-20261202-bulk-table-onboard-write-resilience-spec.md) 的大批量写合同、[REQ-0159](lucy-20261202-admin-usage-enter-perf-spec.md) 的使用概况排行及 [P1-82](lucy-20261124-mcp-data-plane-isolation-ha-spec.md) 的文件级合并各自保留其判定；本条验收新增的投影、完整明细或构建层重复工作。
+
+## 闭口层级
+
+- 层级：功能合同
+- 本条承诺：七条运行路径降低重复工作，同时保持现有权限、诊断、用户操作与写入一致性。
+- 本条出口：SC-01 至 SC-08 在 [UAT](../qa/uat/suites/runtime-work-deduplication/suite.md) 取得正式证据，第二批有独立分项判定。SC-08 验证 173 改动路径并行时的正确性、权限、收敛与延迟回归。
+- 正式候选按 [UAT 候选能力矩阵](../qa/uat/suites/runtime-work-deduplication/suite.md#候选能力矩阵) 逐一说明实际入场能力。只读校准候选用于读路径探索，Day-0 保存、权限与发布换代、完整明细及 Ops 缺入口时须逐项记 `BLOCKED`。可写兼容载体和可写 WAL 分进程候选的证据分别登记。
+- 不在本条出口：REQ-0171 的控制面卡死／重启、持续高压吞吐保有率及 200／300／500 活跃 Agent 容量，和 REQ-0139 的扩容。候选可复用镜像与题组，测试台关联具名跑次，各项独立判定。
+- 上线关系：本条收口不表示可上线。
+
+## 受影响画像
+
+依据 [Lucy 用户画像与体验判定模型](../governance/user-personas.md)。
+
+| 画像 | 变更前体验 | 优化后的效果 | 判定 | 验收 | 负向补偿 |
+|---|---|---|---|---|---|
+| 问数方 | 问数面：同代冷请求重复构建目录。报告面：经既有 Live Report 固定 URL 取数 | 问数面：复用目录，合法问数、目录和修复提示在换代后可用。报告面：沿用独立 Report Viewer 和刷新入口 | 问数面 ↑／报告面 ＝ | SC-01、03、08。[Live Report 入口](../../webui/src/app/App.tsx)仍适用 | — |
+| 治理方 | 语义口径面：发布与目录读面重复扫描。权限授权面：依现有权限操作和换代 | 语义口径面：同输入复用，保留发布与失败诊断。权限授权面：合法身份可继续启用表、执行 Ops 与问数，已撤权结果不可见 | 语义口径面 ↑／权限授权面 ＝ | SC-01、02、04、05、07 | — |
+| 运维方 | 运行观察面：目录探测、审计读写与锁争用难以分辨。交付运维面：沿用现有部署与恢复 | 运行观察面：能区分队列、连接探测、读构建和恢复结果。交付运维面：沿用 Docker 部署、升级与备份入口，Ops 业务恢复仍按原流程 | 运行观察面 ↑／交付运维面 ＝ | SC-02、05、06、07、08。[Docker 入口](../../deploy/compose/)仍适用 | — |
+| 管理层 | 使用概况页面消费轻量排行，完整 API 内部查询 P95 | 页面仍消费同口径排行。完整 API 的查询性能单独取证，统计与分母可复核 | ＝ | SC-06 分开验证页面、排行 API 与完整 API。本条不涉及对外报表和交付材料 | — |
+
+## 第一性原理与实施合同
+
+- 目标入口包含普通 WebUI、管理 API，以及无需 WebUI 登录、宿主证明或专有扩展的纯 MCP（正式跑次使用 Cursor MCP，也可用 Claude Code 真实 MCP 作同场景复测）。保留现有权限、工具语义和可重试路径。
+- **MCP 目录权威来源**。兼容载体和 WAL 模式共同复用 REQ-0172 B-2 的 `PublishBaseline.generation`、项目／内容根身份和已验证发布清单摘要。发布侧仅在现行发布围栏内完成真实消费及确认后推进基线。目录构建以清单证明的 Manifest／Overlay 实际字节和不存在标记为输入，优先复用 [发布基线与按摘要读取](../../webui/server/publish-workbench-state.ts) 的既有入口。读取时核对实际字节与清单，缺文件、摘要不符、不完整或无法证明仍由发布围栏管理时走严格重验。WAL 的 `catalogRev` 可以辅助识别权限激活，TTL、mtime、watcher、`sourceMapVersion` 或单独的权限版本均不能作为语义目录权威凭据。
+- **发布证明的就绪条件**。读取 `baseline.json` 及其 `complete` 标志只取得候选。普通入口、恢复入口和缓存命中均须确认对应发布尝试的已提交终态、当前激活证据与基线精确匹配，且清单覆盖本次目录构建的全部权威输入。只有执行层及目录读取确实使用同一受保护的已激活内容视图，所有活动内容写入均受发布围栏管理并在切换前使旧证明失效，才启用跨请求复用。缓存命中仍重读该视图的证明及围栏状态，无需逐文件重扫不可变视图。实际读取按摘要核对，未知路径与已证明不存在分别处理。基线指针先换代而终态未落盘、恢复中、新写入未确认，或当前内容根允许围栏外改盘时，走既有恢复门禁及严格重验，包括已有同代缓存的普通入口。严格重验读取当前事实，仍以规范来源逐请求鉴权并使用同一输出保护。
+- **同代共享与授权交接**。共享键绑定项目、内容根、generation 与清单摘要。共享结果只含字段、度量、别名等目录事实。以连接、Schema、逻辑来源的规范身份索引，逐请求用当前授权过滤修复提示及别名目标。同名的裸表名不能使权限跨连接或 Schema 扩展。保留合法限定名、度量护栏及来源读取别名行为。成功条目沿用既有有界缓存约束。失败或旧代构建从在途表按实例条件移除，防止删掉后续同键重试，调用方取消只结束本次等待。请求返回可见提示或转发前复核目录证明与本请求的授权围栏；任一变化即丢弃已计算的提示、别名选择和参数改写，从原始参数按当前事实严格重验，仍受原请求截止限制。已撤权的请求走现有拒绝路径。所有本地提示及转发后的业务结果沿用 REQ-0171 对受影响请求的下游输出保护。
+- **两条 MCP 路径**。普通入口用已验证证据命中或合并同代构建，缺证据走现有重验路径。发布或语义恢复等待后的入口继续绕过普通结果缓存，先重验恢复状态、已消费内容与当前授权。仅当严格重验确认当前不可变证据且围栏允许时，可加入该份快照的在途构建。仍无法确认时沿用现有严格读取和独立重验，进入等待超时、仍未收敛或撤权时返回现有拒绝／重试反馈。在原请求预算内重验，超出预算后提示纯 MCP 客户端在恢复后重试原请求。
+- **描述索引**。每次实际构建只生成一次连接＋规范来源到 Schema 的反向索引。无显式 Schema 的健康 Overlay 和损坏 Overlay 分支共用索引。显式 Schema、同连接跨 Schema、其它连接同名、缺文件及损坏时按来源或连接的诊断沿用现行口径。复用既有文件级缓存和在途合并。
+- **语义解析**。当前操作阶段按规范路径复用稳定内容根、读取与解析。文件缺失或损坏单独缓存为本阶段的诊断，下阶段重新取证。实际依赖及每表字段独立校验。提交锁内重新核对当前基线、文件集合、摘要、共享 Overlay 冲突与范围，保留 REQ-0156 写路径旁路。发现漂移走现有拒绝／重校验路径。
+- 启用表页按连接规范化逻辑／物理名一次，复用现有驱动规则与索引。批量选择／反选以集合差计算并一次更新草稿，调用现有保存和运行态回执。当前清单未加载或失败时保留错误与重试语义，禁止把未验证的范围当作无效启用项清理。
+- **外部目录刷新**。`live-schemas` 继续走现有探测调度器。手动刷新合并到同连接配置代次的在途探测时按一次实际探测计数。服务端排队上限 60 秒、起跑到关闭连接的整体探测预算 120 秒，首次入队到结束总上限 180 秒。合并订阅者共享原截止。探测包括读取配置、建连、所有元数据语句及连接清理。单条执行受原时限与整体剩余预算的较小值约束，截止时终止连接，实际结束后归还调度名额。浏览器从点击起 185 秒内显示完整计数或既有错误反馈并恢复原刷新操作，上限含 5 秒传输和渲染余量。超时或新刷新替代旧请求时，终止旧等待并丢弃旧响应。每个失败分支丢弃部分或旧代结果，保留同代上一次完整缓存。健康真实源及同源配对中原来能完成的慢源，必须在预算内经一次已授权只读直连，返回 200 个 Schema 的完整计数。瞬时超时后用同一身份、配置和按钮重试。若原合法慢源持续超出新预算，SC-05 判失败。先在同源对照改进执行，或依据实测重新确权预算，再验收该路径。保持 Schema 上限、源库权限及既有失败分类。批量语句以真实兼容性和完整计数对照为前提。
+- **使用概况完整 API**。`GET /api/admin/governance/agents` 无 `limit`／`projection=rank` 时，用同一 SQLite 读快照内一条查询求各 Agent 的 P95，保留既有窗口、Default Usage Call 过滤、最近秩、并列、缺失时长的排序与归零、空结果和输出字段。保留 `/admin/usage` 显式排行的轻量查询，排行执行 P95 SQL 为 0。用冷 miss 的完整 API 耗时、事件循环门、RSS 和同窗审计写共同验证。
+- **Ops 批量**。`lucy_ops_connection_tables` 和 `lucy_ops_source_import` 在计划、锁内执行及所需恢复阶段分别读取／解析一次共享输入，按阶段以目标和文件索引定位。同一阶段每个规范文件只算一次基线摘要。锁内从新基线复核漂移，再按既有组级单写、校验、撤销、恢复及审计处理。前者继续把全部目标作为一个 `ktx.yaml` 原子组，后者按实际写集交集分组并分别留存组结果。每目标的权限、幂等边界和同一操作重放保持原合同。
+
+## 核心流程（伪代码）
+
+```text
+guardMcpRead(request, mode):
+  if mode == afterPublishRecovery:
+    proof = revalidateRecoveryAndReadConfirmedProof(request)
+    reuse = inflightOnly
+  else:
+    proof = readConfirmedPublishProof(request.project, request.contentRoot)
+    reuse = completedOrInflight
+  if proof unavailable:
+    return strictCurrentReadAndGuardWithinOriginalBudget(request)
+  shared = joinOrBuild(proof.key, reuse, buildFromDigestVerifiedBytes)
+  result = awaitThisSubscriber(shared, request.signal, request.originalDeadline)
+  if request cancelled or deadline elapsed:
+    return existingCancellationOrRetry(request)
+  if result failed or proof no longer current:
+    discardFailedOrObsoleteBuild(proof.key)
+    return strictCurrentReadAndGuardWithinOriginalBudget(request)
+  authorization = readCurrentAuthorizationForCanonicalSources(request)
+  if revoked:
+    return existingDenial(request)
+  decision = runExistingGuards(request, result.catalog, authorization)
+  if proof or authorization changed before publication or dispatch:
+    return strictCurrentReadAndGuardWithinOriginalBudget(request.originalArgs)
+  return publishDecisionOrForwardUsingExistingOutputFence(decision, proof, authorization)
+
+resolveSemanticOperation(phase, selectedTables):
+  context = openVerifiedInputsForThisPhase(phase)
+  graph = traverseDependencies(selectedTables, context.readEachFileOnce)
+  if phase.isWrite:
+    verifyCurrentWriteBaselineUnderExistingFence(context, graph)
+  return graph
+
+buildEnabledTableDraft(connection, requestedRows, action):
+  index = buildCanonicalEnabledNameIndex(connection)
+  return applyOneSetOperation(index, requestedRows, action)
+
+refreshExternalSchemas(scheduledProbe):
+  budget = originalProbeDeadline(scheduledProbe)
+  connection = openAuthorizedReadOnlyConnectionWithin(budget)
+  try:
+    schemas = listSchemasWithin(connection, budget)
+    counts = readAllAllowedCountsWithin(connection, schemas, budget)
+  finally:
+    closeConnectionWithin(connection, budget)
+  if failed, incomplete or configuration generation changed:
+    return existingFailureOrStaleProbeResult()
+  return publishCompleteCountsIfCurrent(counts, scheduledProbe.generation)
+```
+
+共享构建在回填前必须复核同一已验证证据。丢弃旧代或失败结果时只移除对应构建条目。严格重验和写阶段分别从当前事实取证。
+
+## 验收标准
+
+| 编号 | 硬门槛 | 验证 |
+|---|---|---|
+| SC-01 | 有已验证发布证据时，20 个同项目同代合法冷调用全部得到预期结果，完整构建 = 1。3,000 来源下全限定字段的歧义候选全扫 = 0，未限定仅访问索引候选。兼容载体和 WAL 各覆盖普通入口的提前返回、发布恢复后入口、跨连接／Schema 同名、未确认发布终态、缺失／不完整证据、同代改盘、失败重试、取消与旧代迟到。在途撤权覆盖等待、本地提示将输出、已真实转发到 KTX 但首个业务结果尚未输出三个边界。持久提交但尚未激活时禁止快命中。无越权结果或提示，未被收窄的身份用原参数完成查询或来源读取 | 调用计数＋真实 MCP＋权威证据与重验分支 |
+| SC-02 | 200 表共用 1 份 Manifest，单操作阶段的内容根解析 = 1、每个规范路径读取及解析尝试各 ≤ 1，含损坏和缺失路径的实际尝试。锁内从当前证据重新验证。链、环、同名跨 Schema、预览后变更／删除、坏文件和共享 Overlay 冲突保持原判 | 调用计数＋前台发布工作台、校验及安全复验 |
+| SC-03 | 每次实际目录构建反向索引 = 1。200 个无显式 Schema 的健康 Overlay 和对照损坏 Overlay 分支均无逐项 Manifest 索引全量遍历。显式 Schema、同连接跨 Schema、跨连接同名、缺少及损坏诊断与真实目录结果等价 | 分支计数＋真实 `lucy_catalog` |
+| SC-04 | 一连接 3,000 张全部启用的投影和批量选择／反选中逐表全量扫描已启用列表 = 0。1,500→3,000 固定比例夹具的匹配／规范化访问计数增长 ≤ 2.5 倍。前台浏览器显示、别名、错误态、草稿和保存回执等价 | 组件计数＋前台 Chrome |
+| SC-05 | 健康真实兼容源和已有可成功的合法慢源在 200 Schema 下手动强制刷新。排队 ≤ 60 秒、探测 ≤ 120 秒、服务端总计 ≤ 180 秒，且一次直连返回与独立对照一致的完整计数。前台在点击后 ≤ 185 秒显示当前轮完整结果或既有可重试反馈并恢复操作。接近排队上限、超时、权限不足、超限、配置换代及旧响应迟到分别留证。失败后核对连接释放、无部分或旧代缓存写入，同配置瞬时故障恢复后能重试成功。暖态缓存单列 | 探测计数＋真实 Doris／StarRocks＋前台连接页与 API 分列 |
+| SC-06 | 500 个活跃 Agent 的固定审计窗口，完整 API 冷 miss 每次 P95 统计 SQL = 1，字段逐项等价。每臂至少 40 个冷样本，冷响应 P95 相对增幅 > 20% 且绝对增量 > 50 ms 判失败。两臂分别取至少 60 秒的有效冷读与审计写重叠窗，按 15 秒间隔取至少 4 个连续有效控制面事件循环样本。样本不足记 `BLOCKED`。现有稳定性门须通过，至少 20 次同窗合法调用的审计写在末次调用后 30 秒排空内全部提交，逐条对账。报告 RSS、执行计划、磁盘临时排序和写入延迟。浏览器排行与显式 API 均验统计口径，排行 P95 统计 SQL = 0 | SQLite 固定夹具、完整／排行 API、前台排行与审计写 |
+| SC-07 | 两类 Ops 生产入口均验每阶段各共享配置／Manifest 只读和解析一次、每规范文件基线摘要一次、组冲突定位按实际成员。通过正式 Role 授权身份完成写入和回执核对。验证未授权／漂移零写入、成功写入一次、同操作重放返回既有结果、失败组原子恢复及审计。连接表入口验证整批原子性，来源入口另验证不相交组的独立结果。分进程候选另核对同一操作确由控制面接收，兼容载体的成功记录单列 | 同文件多目标计数＋真实纯 MCP Ops |
+| SC-08 | `target-3m`、`2C/2Gi`，冻结同一 171／172 基线，以相同输入对照 173 改前／改后。在局部并压窗口各发出 20 个合法问数，最多 4 个在途。发布与启用表、外部目录与完整 API、Ops 分场景施压，比较受影响操作的结果、范围、回执及收敛，合法问数全部正确，零非预期断连或 502／503。按 [P1-78](lucy-20261123-mcp-inquiry-performance-baseline-spec.md) 的工具级 D8 阈值判该局部对照的 MCP P95 回退。样本未按计划发齐，或基线差异无法归因时记该用例 BLOCKED | 173 改前／改后隔离栈＋前台 Chrome＋真实纯 MCP，关联 UAT-MIP |
+
+交互合同适用
+
+## 交互合同
+
+- 路由：/publish/workbench、/connections/enabled-tables、/connections、/admin/usage
+- 基准页：/connections/enabled-tables
+- 一件事：治理方在规模数据下核对影响范围、修改启用表、读取目录和明细。
+- 状态：首访：沿用现有页面入口与待就绪反馈；空：沿用无内容或无可用对象的空态；加载：待结果期间保留进度状态；错误：沿用原因、范围和可用的重试路径；0 条：真实零结果保持现有呈现；成功：显示完整结果或原有回执；部分：沿用该页已有分项状态与既有提交边界
+- 主动作：沿用现有刷新、校验、启用表批量选择、保存及重新读取动作和原有 primary 层级，不做新增动作。
+- 决定信息：影响范围、基线冲突、启用表状态、失败原因和运行态回执。
+- 术语：沿用已登记的发布、启用表、库内目录与使用概况术语。
+- 台账：无新台账
+- 状态维度：在途加载、权威版本、保存结果和运行态回执各自判定，同一状态维度不得互相否定。
+
+## 元素清单
+
+- E1｜/publish/workbench｜首访｜工作区｜变更摘要到达后可核对影响范围
+- E2｜/publish/workbench｜空｜变更清单｜无待发布内容时显示原有空态
+- E3｜/publish/workbench｜加载｜校验区｜校验进行中显示原有反馈
+- E4｜/publish/workbench｜错误｜校验与提交区｜基线漂移保留原因和重校验入口
+- E5｜/publish/workbench｜0 条｜变更摘要｜无变更时显示现有零结果
+- E6｜/publish/workbench｜成功｜校验区｜同输入显示一致的影响与依赖
+- E7｜/publish/workbench｜部分｜校验区｜按原口径区分可读结果与问题项
+- E8｜/publish/workbench｜主动作｜工作区｜用既有动作发起校验并查看结果
+- E9｜/publish/workbench｜决定信息｜影响区｜受影响范围、基线冲突与校验结果可核对
+- E10｜/connections/enabled-tables｜首访｜启用表清单｜现行范围可核对
+- E11｜/connections/enabled-tables｜空｜表清单｜无目录对象时显示原有空态
+- E12｜/connections/enabled-tables｜加载｜表清单｜目录未就绪时保持加载状态
+- E13｜/connections/enabled-tables｜错误｜表清单与草稿区｜保留失败原因、合法草稿与重试
+- E14｜/connections/enabled-tables｜0 条｜筛选与清单｜实际无匹配时显示既有零结果
+- E15｜/connections/enabled-tables｜成功｜保存反馈｜回执对应正确的草稿与运行态范围
+- E16｜/connections/enabled-tables｜部分｜保存反馈｜按旧回执区分受影响与失败的项目
+- E17｜/connections/enabled-tables｜主动作｜表清单与保存区｜批量选择、反选和保存行为等价
+- E18｜/connections/enabled-tables｜决定信息｜草稿与保存区｜当前启用范围、草稿差异和运行态回执可核对
+- E19｜/connections｜首访｜连接列表｜可进入现有库内目录面板
+- E20｜/connections｜空｜库内目录｜没有目录项时保留正常空态
+- E21｜/connections｜加载｜库内目录｜刷新在途时使用既有反馈
+- E22｜/connections｜错误｜库内目录｜超时或错误沿用现有重试动作
+- E23｜/connections｜0 条｜库内目录｜真实空 Schema 显示零表
+- E24｜/connections｜成功｜库内目录｜刷新后显示完整且准确的表计数
+- E25｜/connections｜部分｜库内目录｜单次失败按既有状态展示，未完成计数不可作为成功
+- E26｜/connections｜主动作｜库内目录｜使用原刷新入口
+- E27｜/connections｜决定信息｜库内目录｜Schema、表计数和失败状态可区分
+- E28｜/admin/usage｜首访｜使用概况｜现有排行和窗口可见
+- E29｜/admin/usage｜空｜排行区｜无排行样本沿用原有空态
+- E30｜/admin/usage｜加载｜排行区｜获取当前窗口数据期间保留原反馈
+- E31｜/admin/usage｜错误｜使用概况｜排行查询失败继续使用既有反馈
+- E32｜/admin/usage｜0 条｜使用统计｜真实零调用沿用原口径
+- E33｜/admin/usage｜成功｜排行区｜展示旧口径对应的排序和统计
+- E34｜/admin/usage｜部分｜使用概况｜各查询按原有状态呈现，可用结果与失败状态可区分
+- E35｜/admin/usage｜主动作｜窗口选择｜切换现有统计窗口并查看排行
+- E36｜/admin/usage｜决定信息｜排行区｜当前窗口和排行口径可核对
+
+## 交互评审
+
+- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：通过
+- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：通过
+- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：通过
+- Q4 决定信息是否足够；截断或隐藏时能否看见原因：通过
+- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：通过
+- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：通过
+
+## Terminology Compliance
+
+This feature follows [webui/docs/00-product-terminology-standard.md](../../webui/docs/00-product-terminology-standard.md).
+
+New terms: None. 技术计数仅记录在诊断和验收证据中。
+
