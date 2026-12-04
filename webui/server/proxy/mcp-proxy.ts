@@ -60,7 +60,7 @@ import {
 import { extractRequestClientMeta, resolveClientIdentity, resolveClientIpEvidence } from "./request-client-meta.js";
 import { ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, type AccessLogSourceRecord } from "./audit.js";
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
-import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveCanonicalSourceKey, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type SourceRef } from "./acl.js";
+import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type SourceRef } from "./acl.js";
 import { isUnscopedMetadataDenial, UNSCOPED_METADATA_GATE_TOOLS } from "./unscoped-metadata-denial.js";
 import { cachedLucyCatalog } from "./catalog-cache.js";
 import {
@@ -95,7 +95,10 @@ import { opsDeny } from "../ops/ops-envelope.js";
 import { listSources } from "../semantic-layer.js";
 import { detectStandaloneOverlayConflicts } from "../semantic-overlay-lifecycle.js";
 import { SEMANTIC_EXECUTION_STALE_MESSAGE, SEMANTIC_EXECUTION_STALE_REASON } from "../semantic-execution-settle.js";
-import { readCatalogYaml } from "../catalog-yaml-cache.js";
+import {
+  captureDetailGrainView, detailGrainViewIsCurrent, resolvePublishedDetailGrain,
+  type DetailGrainView, type DetailGrainOrigin, type DetailGrainFailure
+} from "./detail-grain.js";
 import { caliberBindingsPath, loadContentPaths } from "../paths.js";
 import {
   firstConnectionIdFromArgs,
@@ -139,7 +142,7 @@ import { extractSqlFromToolResult, mergeIncludeSql } from "../audit/query-artifa
 import { canonicalizeLucyQueryArgs } from "./lucy-query-normalization.js";
 import { recallObservedToolNames, rememberObservedToolNames } from "./observed-tool-names.js";
 import { REPEAT_REJECTION_HINT, computeRejectionFingerprint, repeatRejections } from "./rejection-guard.js";
-import { applyLucyQueryForcedFilters, buildExplainForcedPredicateDiagnostics, isScopeIntersectionEmpty } from "./row-policy.js";
+import { applyLucyQueryForcedFilters, buildExplainForcedPredicateDiagnostics, isScopeIntersectionEmpty, type ForcedFiltersPayload } from "./row-policy.js";
 import { TurnCorrelationRegistry } from "./turn-correlation.js";
 import { beginAuditWrite, completeAuditWrite, failAuditWrite } from "./audit-write-health.js";
 import { TraceRequestContext, currentTrace, currentTraceContext, runWithTrace } from "./audit-trace-context.js";
@@ -1951,17 +1954,9 @@ const LUCY_QUERY_DETAIL_TRUE_ROWS_HINT =
 
 const LUCY_DETAIL_COUNT_MEASURE_NAME = "_lucy_detail_count";
 
-type LucyDetailGrainOrigin = "governed_overlay" | "catalog_governed" | "manifest_pk";
+type LucyDetailGrainOrigin = DetailGrainOrigin;
 
-type LucyDetailGrainDenyReason =
-  | "no_grain"
-  | "row_identity_unproven"
-  | "definition_invalid"
-  | "definition_or_generation_unavailable";
-
-type LucyDetailGrainResolution =
-  | { status: "ok"; columns: string[]; grainOrigin: LucyDetailGrainOrigin }
-  | { status: "deny"; detailReason: LucyDetailGrainDenyReason };
+type LucyDetailGrainDenyReason = DetailGrainFailure | "grain_not_exposed";
 
 type LucyDetailQueryAdaptation = {
   mode: "grain_row_projection" | "technical_projection";
@@ -2189,134 +2184,92 @@ function prepareLucyQueryForUpstream(
 function hintForDetailGrainDenial(reason: LucyDetailGrainDenyReason): string {
   switch (reason) {
     case "row_identity_unproven":
-      return "Disclosed grain is scan-filled column set without a proven row identity (no overlay grain and no manifest primary key). Use lucy_read_source / lucy_explain_query to diagnose, or pass business measures for analysis.";
+      return "The disclosed column set does not prove a row identity. A governed grain or primary key must be published before row retrieval is available. This row request has not completed.";
     case "definition_invalid":
-      return "Source grain definition is invalid (malformed overlay grain). Fix and publish the source definition, or pass business measures for analysis.";
+      return "Source grain definition is invalid. Correct and publish the complete grain; invalid members cannot be omitted or replaced by a fallback.";
     case "definition_or_generation_unavailable":
-      return "Published source definition or serving generation is unavailable for detail grain resolution. Retry after recovery, or pass business measures for analysis.";
+      return "The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed.";
+    case "grain_not_exposed":
+      return "The complete row grain is not available under the current field exposure policy. A safe complete grain must be published; do not drop grain columns or enable a compatibility mode to bypass it.";
     case "no_grain":
     default:
       return LUCY_QUERY_DETAIL_TRUE_ROWS_HINT;
   }
 }
 
-function normalizeGrainColumnNames(grain: unknown): string[] | null {
-  if (!Array.isArray(grain)) return null;
-  const columns = grain
-    .map((item) => (typeof item === "string" ? item.trim() : ""))
-    .filter((item) => Boolean(item) && !item.includes("."));
-  return columns.length > 0 ? columns : [];
+function detailPlanDenial(args: unknown, detailReason: LucyDetailGrainDenyReason) {
+  return {
+    args, detailReason,
+    denyReason: detailReason === "grain_not_exposed" ? "field_not_exposed"
+      : detailReason === "definition_or_generation_unavailable" ? "field_exposure_unavailable"
+        : "invalid_arguments:lucy_query:detail_true_rows_unavailable",
+    hint: hintForDetailGrainDenial(detailReason)
+  };
 }
 
-/**
- * REQ-0183／REQ-0124：同代解析 overlay grain，合法缺失时回退 manifest 主键／治理 grain；
- * 扫描全列补全不得当作真明细依据。
- */
-async function resolveDetailGrain(args: unknown): Promise<LucyDetailGrainResolution | null> {
-  if (!args || typeof args !== "object" || Array.isArray(args)) return null;
-  const record = args as Record<string, unknown>;
-  const connectionId = typeof record.connectionId === "string" ? record.connectionId.trim() : "";
+type LucyPreparedDetailPlan = ReturnType<typeof prepareLucyQueryForUpstream> & { view?: DetailGrainView };
+
+/** One planner for query/explain, including compatibility and final typed policy predicates. */
+async function planLucyDetailQuery(
+  args: unknown,
+  options: { userFilters: unknown; forcedFilters?: ForcedFiltersPayload }
+): Promise<LucyPreparedDetailPlan> {
+  if (hasNonEmptyLucyMeasures(args) || !lucyDetailQueryEscapeEnabled()) return prepareLucyQueryForUpstream(args);
+  // Planning is in-flight too: Strat-B must drain it before changing the shared index.
+  trackUpstreamSemanticEnter();
+  const tracked = onMcpWorkSettled(() => trackUpstreamSemanticLeave());
+  try {
+    const view = await captureDetailGrainView();
+    if (!view) return detailPlanDenial(args, "definition_or_generation_unavailable");
+    let grainOptions: Parameters<typeof prepareLucyQueryForUpstream>[1];
+    if (!lucyDetailTechnicalProjectionEnabled()) {
+      const record = args as Record<string, unknown>;
+      const anchor = firstDetailAnchorField(record);
+      const parts = anchor ? semanticFieldRefParts(anchor) : null;
+      if (!parts || typeof record.connectionId !== "string") return prepareLucyQueryForUpstream(args);
+      const grain = await resolvePublishedDetailGrain(view, record.connectionId, parts.source);
+      if (grain.status === "deny") return detailPlanDenial(args, grain.detailReason);
+      grainOptions = { grainColumnNames: grain.columns, grainOrigin: grain.grainOrigin };
+    }
+    const prepared = prepareLucyQueryForUpstream(args, grainOptions);
+    if (prepared.denyReason) return prepared;
+    if (prepared.adaptation) {
+      const exposure = await recheckQueryFieldExposureAfterAdaptation(prepared.args, { ...options, view });
+      if (exposure.denyReason) return detailPlanDenial(args,
+        exposure.denyReason === "field_not_exposed" ? "grain_not_exposed" : "definition_or_generation_unavailable");
+    }
+    if (!await detailGrainViewIsCurrent(view)) return detailPlanDenial(args, "definition_or_generation_unavailable");
+    return { ...prepared, view };
+  } finally {
+    if (!tracked) trackUpstreamSemanticLeave();
+  }
+}
+
+async function detailFailureData(identity: Identity, args: unknown, reason: LucyDetailGrainDenyReason) {
+  const record = isPlainRecord(args) ? args : {};
   const anchor = firstDetailAnchorField(record);
   const parts = anchor ? semanticFieldRefParts(anchor) : null;
-  if (!connectionId || !parts?.source) return null;
-
-  const paths = await loadContentPaths();
-  const overlayPath = path.join(paths.semanticLayer, connectionId, `${parts.source}.yaml`);
-
-  let overlayMissing = false;
-  try {
-    const parsed = await readCatalogYaml(overlayPath);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return { status: "deny", detailReason: "definition_invalid" };
-    }
-    if (!Object.prototype.hasOwnProperty.call(parsed, "grain")) {
-      // 合法缺失 grain 键 → 允许回退
-    } else {
-      const normalized = normalizeGrainColumnNames((parsed as Record<string, unknown>).grain);
-      if (normalized === null) {
-        return { status: "deny", detailReason: "definition_invalid" };
-      }
-      if (normalized.length > 0) {
-        return { status: "ok", columns: normalized, grainOrigin: "governed_overlay" };
-      }
-      // 合法空数组 → 回退
-    }
-  } catch (error) {
-    const code = error && typeof error === "object" && "code" in error
-      ? String((error as { code?: unknown }).code ?? "")
-      : "";
-    if (code === "ENOENT") {
-      overlayMissing = true;
-    } else {
-      return { status: "deny", detailReason: "definition_invalid" };
+  const calls: Array<{ tool: string; arguments: Record<string, unknown> }> = [];
+  const listed = new Set(await allowedToolNames(identity).catch(() => []));
+  if (typeof record.connectionId === "string" && parts) {
+    const candidates = [
+      { tool: "lucy_read_source", arguments: { connectionId: record.connectionId, sourceName: parts.source } },
+      { tool: "lucy_explain_query", arguments: record }
+    ];
+    for (const candidate of candidates) {
+      if (!listed.has(candidate.tool)) continue;
+      const decision = await aclCheck(identity, candidate.tool, candidate.arguments).catch(() => null);
+      if (decision?.allowed) calls.push(candidate);
     }
   }
-
-  const identity = await resolveCanonicalSourceKey(connectionId, parts.source).catch(() => null);
-  if (!identity?.schema) {
-    // 无 schema 身份时：缺 overlay 等同无 grain；有坏定义已在上方拒绝
-    return overlayMissing
-      ? { status: "deny", detailReason: "no_grain" }
-      : { status: "deny", detailReason: "definition_or_generation_unavailable" };
-  }
-
-  const schemaPath = path.join(paths.semanticLayer, connectionId, "_schema", `${identity.schema}.yaml`);
-  try {
-    const schemaYaml = await readCatalogYaml(schemaPath);
-    if (!schemaYaml || typeof schemaYaml !== "object" || Array.isArray(schemaYaml)) {
-      return { status: "deny", detailReason: "definition_or_generation_unavailable" };
+  return {
+    detail_reason: reason,
+    next_step: {
+      action: calls.length ? "diagnose_source" : "contact_governance", calls,
+      message: hintForDetailGrainDenial(reason),
+      retryable: reason === "definition_or_generation_unavailable"
     }
-    const tables = (schemaYaml as Record<string, unknown>).tables;
-    if (!tables || typeof tables !== "object" || Array.isArray(tables)) {
-      return { status: "deny", detailReason: "no_grain" };
-    }
-    const tableDef = (tables as Record<string, unknown>)[parts.source]
-      ?? (tables as Record<string, unknown>)[identity.sourceName];
-    if (!tableDef || typeof tableDef !== "object" || Array.isArray(tableDef)) {
-      return { status: "deny", detailReason: "no_grain" };
-    }
-    const def = tableDef as Record<string, unknown>;
-
-    if (Object.prototype.hasOwnProperty.call(def, "grain")) {
-      const catalogGrain = normalizeGrainColumnNames(def.grain);
-      if (catalogGrain === null) {
-        return { status: "deny", detailReason: "definition_invalid" };
-      }
-      if (catalogGrain.length > 0) {
-        return { status: "ok", columns: catalogGrain, grainOrigin: "catalog_governed" };
-      }
-    }
-
-    const columns = Array.isArray(def.columns) ? def.columns : [];
-    const pkColumns: string[] = [];
-    const allColumns: string[] = [];
-    for (const col of columns) {
-      if (!col || typeof col !== "object" || Array.isArray(col)) continue;
-      const name = typeof (col as Record<string, unknown>).name === "string"
-        ? String((col as Record<string, unknown>).name).trim()
-        : "";
-      if (!name || name.includes(".")) continue;
-      allColumns.push(name);
-      if ((col as Record<string, unknown>).pk === true) pkColumns.push(name);
-    }
-    if (pkColumns.length > 0) {
-      return { status: "ok", columns: pkColumns, grainOrigin: "manifest_pk" };
-    }
-    if (allColumns.length > 0) {
-      // 与 hive projectManifestEntry 全列补全同形：不可证明行标识
-      return { status: "deny", detailReason: "row_identity_unproven" };
-    }
-    return { status: "deny", detailReason: "no_grain" };
-  } catch {
-    return { status: "deny", detailReason: "definition_or_generation_unavailable" };
-  }
-}
-
-/** @deprecated Prefer resolveDetailGrain — kept for narrow call sites／测试别名。 */
-async function resolveDetailGrainColumnNames(args: unknown): Promise<string[] | null> {
-  const resolved = await resolveDetailGrain(args);
-  if (!resolved) return null;
-  return resolved.status === "ok" ? resolved.columns : null;
+  };
 }
 
 /** @deprecated Prefer prepareLucyQueryForUpstream — kept for narrow call sites／测试别名。 */
@@ -2385,7 +2338,7 @@ function validateLucyToolArgs(toolName: string, args: unknown): string | undefin
   return undefined;
 }
 
-async function lucyExplainQuery(identity: Identity, args: unknown): Promise<Record<string, unknown>> {
+async function lucyExplainQuery(identity: Identity, args: unknown, forcedFilters?: ForcedFiltersPayload): Promise<Record<string, unknown>> {
   const sourceRefs = await extractSourceRefs("lucy_explain_query", args, { fresh: true });
   const permissions = await effectivePermissions(identity);
   const requestedLimit = args && typeof args === "object" && !Array.isArray(args)
@@ -2423,61 +2376,21 @@ async function lucyExplainQuery(identity: Identity, args: unknown): Promise<Reco
   // OQ-3 — 检测同名 standalone per-table 文件遮蔽 Schema Manifest 的冲突（仅冲突时输出加法字段）
   const sourceConflicts = await detectStandaloneOverlayConflicts(requestedSources).catch(() => []);
 
-  // REQ-0183 D-G6：与 lucy_query 共用明细规划（不执行／不取数）。
+  // REQ-0183 D-G6: the execution planner also owns the diagnostic contract.
   let detailPlanning: Record<string, unknown> | undefined;
-  if (
-    !hasNonEmptyLucyMeasures(args)
-    && lucyDetailQueryEscapeEnabled()
-    && args
-    && typeof args === "object"
-    && !Array.isArray(args)
-    && isFormedLucyDetailQuery(args as Record<string, unknown>)
-  ) {
-    if (lucyDetailTechnicalProjectionEnabled()) {
-      detailPlanning = {
-        available: true,
-        mode: "technical_projection",
-        note: "Compatibility technical projection enabled; not a governed row identity proof."
-      };
-    } else {
-      const resolvedGrain = await resolveDetailGrain(args);
-      if (resolvedGrain?.status === "ok") {
-        const prepared = prepareLucyQueryForUpstream(args, {
-          grainColumnNames: resolvedGrain.columns,
-          grainOrigin: resolvedGrain.grainOrigin
-        });
-        if (prepared.adaptation) {
-          const exposure = await recheckQueryFieldExposureAfterAdaptation(prepared.args);
-          if (exposure.denyReason) {
-            detailPlanning = {
-              available: false,
-              detail_reason: "grain_not_exposed",
-              denyReason: exposure.denyReason
-            };
-          } else {
-            detailPlanning = {
-              available: true,
-              mode: prepared.adaptation.mode,
-              grainOrigin: resolvedGrain.grainOrigin,
-              grainFields: prepared.adaptation.grainFields ?? [],
-              expandedDimensions: prepared.adaptation.expandedDimensions ?? []
-            };
-          }
-        } else if (prepared.denyReason) {
-          detailPlanning = {
-            available: false,
-            detail_reason: prepared.detailReason ?? "no_grain",
-            denyReason: prepared.denyReason
-          };
+  if (!hasNonEmptyLucyMeasures(args) && isPlainRecord(args) && isFormedLucyDetailQuery(args)) {
+    const prepared = await planLucyDetailQuery(args, { userFilters: args.filters, forcedFilters });
+    detailPlanning = prepared.denyReason
+      ? {
+          available: false, denyReason: prepared.denyReason,
+          ...(prepared.detailReason ? await detailFailureData(identity, args, prepared.detailReason) : {})
         }
-      } else {
-        detailPlanning = {
-          available: false,
-          detail_reason: resolvedGrain?.detailReason ?? "no_grain",
-          denyReason: "invalid_arguments:lucy_query:detail_true_rows_unavailable"
+      : {
+          available: true, mode: prepared.adaptation?.mode,
+          ...(prepared.adaptation?.grainOrigin ? { grainOrigin: prepared.adaptation.grainOrigin } : {}),
+          grainFields: prepared.adaptation?.grainFields ?? [],
+          expandedDimensions: prepared.adaptation?.expandedDimensions ?? []
         };
-      }
-    }
   }
 
   return {
@@ -5523,6 +5436,7 @@ async function handlePostTraced(
   let forcedFiltersForAv: unknown;
   /** P1-89 §2.4：拉数技术性投影披露（仅 lucy_query）。 */
   let detailQueryAdaptation: LucyDetailQueryAdaptation | undefined;
+  let detailExecutionView: DetailGrainView | undefined;
   let requestId: string | number = "";
   let argsSummary: Record<string, unknown> | undefined;
   let queryMeta: Partial<Parameters<typeof writeLog>[0]> = {};
@@ -5849,10 +5763,13 @@ async function handlePostTraced(
       ? validateLucyToolArgs(toolName, toolArgs)
       : undefined
   );
-  const respondInvalidArguments = async (invalidArgumentsReason: string, baseHint?: string): Promise<void> => {
+  const respondInvalidArguments = async (invalidArgumentsReason: string, baseHint?: string, data?: Record<string, unknown>): Promise<void> => {
     const tracked = await trackRejection(traceContext, invalidArgumentsReason);
     const hint = [baseHint, tracked.repeated ? REPEAT_REJECTION_HINT : undefined].filter(Boolean).join(" ") || undefined;
-    const responseBody = jsonRpcToolResult(requestId, `Invalid arguments: ${invalidArgumentsReason}${hint ? `. ${hint}` : ""}`, { isError: true });
+    const text = `${data && !invalidArgumentsReason.startsWith("invalid_arguments:") ? "Access denied" : "Invalid arguments"}: ${invalidArgumentsReason}${hint ? `. ${hint}` : ""}`;
+    const responseBody = data
+      ? JSON.stringify({ jsonrpc: "2.0", id: requestId, result: { isError: true, content: [{ type: "text", text }], data } })
+      : jsonRpcToolResult(requestId, text, { isError: true });
     res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
     res.end(responseBody);
     recordRequestAudit({
@@ -7561,7 +7478,7 @@ async function buildDenialRepairPayload(
         }
       }
       const data = toolName === "lucy_explain_query"
-        ? await lucyExplainQuery(identity, toolArgs)
+        ? await lucyExplainQuery(identity, toolArgs, decision.forcedFilters)
         : await lucyFreshness(identity, toolArgs);
       const responseBody = jsonRpcToolResult(requestId, JSON.stringify(data, null, 2));
       const sourceRefs = await extractSourceRefs(toolName, toolArgs).catch(() => []);
@@ -9029,98 +8946,22 @@ async function buildDenialRepairPayload(
     if (hiveHandled) return;
   }
 
-  // P1-89 §2.4 D9(a)／PRE-Q1＋REQ-0124／REQ-0183：KTX `sl_query` 仍硬要非空 measures。
-  // 成形拉数默认 grain 行投影（overlay 或可信 manifest PK）；兼容开关才恢复旧 technical_projection。
-  // 非成形请求仍以 Lucy 工具名拒绝，避免泄露 `sl_query`。
+  // REQ-0183: plan against activated bytes, then check every final field.
   if (rpcMethod === "tools/call" && toolName === "lucy_query") {
-    let grainOptions: {
-      grainColumnNames?: string[] | null;
-      grainOrigin?: LucyDetailGrainOrigin;
-      detailReason?: LucyDetailGrainDenyReason;
-    } = { grainColumnNames: null };
-    if (
-      !hasNonEmptyLucyMeasures(toolArgs)
-      && lucyDetailQueryEscapeEnabled()
-      && !lucyDetailTechnicalProjectionEnabled()
-    ) {
-      const resolvedGrain = await resolveDetailGrain(toolArgs);
-      if (resolvedGrain?.status === "ok") {
-        grainOptions = {
-          grainColumnNames: resolvedGrain.columns,
-          grainOrigin: resolvedGrain.grainOrigin
-        };
-      } else if (resolvedGrain?.status === "deny") {
-        grainOptions = { detailReason: resolvedGrain.detailReason };
-      } else {
-        grainOptions = { grainColumnNames: null };
-      }
-    }
-    const prepared = prepareLucyQueryForUpstream(toolArgs, grainOptions);
+    const prepared = await planLucyDetailQuery(toolArgs, {
+      userFilters: originalUserFilters,
+      forcedFilters: forcedFiltersForAv as ForcedFiltersPayload | undefined
+    });
     if (prepared.denyReason) {
-      const detailSuffix = prepared.detailReason ? ` detail_reason=${prepared.detailReason}` : "";
-      await respondInvalidArguments(
-        prepared.denyReason,
-        `${prepared.hint ?? LUCY_QUERY_MEASURES_HINT}${detailSuffix}`
-      );
+      const data = prepared.detailReason
+        ? await detailFailureData(identity, argsBeforeRewrite ?? toolArgs, prepared.detailReason)
+        : undefined;
+      await respondInvalidArguments(prepared.denyReason, prepared.hint, data);
       return;
-    }
-    // REQ-0183 D-G5：展开后字段暴露复核（零上游）。
-    if (prepared.adaptation) {
-      const exposure = await recheckQueryFieldExposureAfterAdaptation(prepared.args);
-      if (exposure.denyReason) {
-        const responseBody = JSON.stringify({
-          jsonrpc: "2.0",
-          id: requestId,
-          result: {
-            isError: true,
-            content: [{
-              type: "text",
-              text: `Access denied: ${exposure.denyReason}`
-            }],
-            data: { detail_reason: "grain_not_exposed" }
-          }
-        });
-        res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
-        res.end(responseBody);
-        recordRequestAudit({
-          ts: new Date().toISOString(),
-          userId: identity.userId,
-          client: identity.client,
-          tool: toolName,
-          tables: queryTables.length > 0 ? queryTables : undefined,
-          argsSummary,
-          ...queryMeta,
-          outcome: "denied",
-          errorDetail: exposure.denyReason,
-          executionEvidence: executionEvidenceFromObservation({
-            notExecuted: true,
-            authorizationAllowed: true
-          }),
-          durationMs: Date.now() - start,
-          responseBytes: Buffer.byteLength(responseBody),
-          requestId,
-          ...requestMeta,
-          ...(await auditMeta(identity, exposure.denyReason))
-        });
-        recordMcpTraceForTool({
-          traceId,
-          identity,
-          toolName,
-          status: "denied",
-          startedAt: new Date(start).toISOString(),
-          turnId: requestMeta.lucyTurnId ?? null,
-          sessionId: requestMeta.lucySessionId ?? null,
-          requestId,
-          argsSummary,
-          allowed: false,
-          reason: exposure.denyReason,
-          policySource: "other"
-        });
-        return;
-      }
     }
     toolArgs = prepared.args;
     detailQueryAdaptation = prepared.adaptation;
+    detailExecutionView = prepared.view;
   }
 
   let outboundBody = body;
@@ -9158,6 +8999,12 @@ async function buildDenialRepairPayload(
       ingressMonoMs: readWait.ingressMonoMs,
       clientSignal: readWait.signal
     });
+  }
+  if (detailExecutionView && !await detailGrainViewIsCurrent(detailExecutionView)) {
+    const reason = "definition_or_generation_unavailable";
+    await respondInvalidArguments("field_exposure_unavailable", hintForDetailGrainDenial(reason),
+      await detailFailureData(identity, argsBeforeRewrite ?? toolArgs, reason));
+    return;
   }
   if (trackKtxUpstream) trackUpstreamSemanticEnter();
   try {
