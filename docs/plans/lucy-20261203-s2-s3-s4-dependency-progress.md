@@ -4,7 +4,7 @@
 |---|---|
 | 角色 | **连续作战的活进度**（本文件改状态）；合同编排见 [Taskboard v1.1 定稿](lucy-20261203-s2-s3-s4-dependency-taskboard.md) |
 | 更新日期 | 2026-12-04 |
-| 当前焦点 | **R2 已 commit**：`f6547869`（出口）＋`f550b693`（detail-grain 接线补丁）。三核心门禁 **DONE**；171-SC-04／172-SC-04 → R3。下一动作：开 **R3**（另启；须另领） |
+| 当前焦点 | **R3-W1 有条件通过（CR2 定稿）**：[CR2](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-codex-cr2.md) 四项全过；脚本实跑取证 → **R3-W2**。注意 N-04 工作区隔离 + N-02 `LUCY_UAT_READONLY_ROLE` 确认 |
 | 调度合同 | 见 **§5 多批多 Agent 计划**。主会话＝全局调度＋进度板＋每轮开发与第一轮 CR／修正；Codex＝第二轮 CR＋兜底修正＋定稿；定稿后再开下一 R 批次 |
 | 授权记录 | 委托人 2026-12-04：**授权开启 R2、R3、R4 开发落地**；按计划分批执行；每 R 结束后 commit 再开下一批。含主列车 0161／0171／0172／0173，以及 **R4＝0170／概念**运行开发。0165／012x／0175–0179 仍各依自身授权／终稿，不因本条自动获准。历史 Batch 4 文档波已 DONE。**同日另批：批准下一步计划**＝T08／N-01→FENCE／WRITE→172-W2→R2 commit。**同日再批开工**：连接围栏生产持有＋T07·T08 取证冲三门禁。**同日出口授权**：路径 1 补证后 **不再继续 CR2**；无阻塞项则 **R2 commit**（本条＝对出口 CR2「三门 REVIEW」的委托人终裁转承：接口／W6／path1 证据勾 DONE；切源后完整 171-SC-04、172-SC-04 运行 P95 等 **显式 BLOCKED→R3**） |
 | 阶段目标 | 主列车由 **S3（实施中）→ S4（实现已落地／待验收）**；各套 G-SUITE-* 与合同收口证据齐备后才可主张 **S5**。改本表 ≠ 自动升 Spec 阶段 |
@@ -81,7 +81,7 @@
 | TB-171-C | DOING | 主会话 | 同上；`LUCY_SPLIT_RUNTIME`＋`docker-init` B-01 已修 | W1 接线定稿；**N-02** Docker split 实跑／冷启连续性未闭 |
 | TB-171-D | DONE | Codex＋主会话 | [W6](../reviews/2026-12-04-r2-w6-codex-remediation.md)；T06／N-01／T07／T08 CR2；[path1 UDS](../reviews/2026-12-04-r2-path1-uds-lost-reply-cr1.md)；[出口 CR2](../reviews/2026-12-04-r2-path1-exit-codex-cr2.md) | → **G-171-FENCE／WRITE DONE**；切源后完整 171-SC-04 → R3 |
 | TB-171-E | REVIEW | 主会话（R2-W3） | [CR1](../reviews/2026-12-04-r2-w3-171e-s521-cr1.md)；[CR2 有条件通过](../reviews/2026-12-04-r2-w3-171e-s521-codex-cr2.md)；joint 19 绿 | §5.2.1 写集合切片定稿；整项仍等 FENCE／Docker／SC-05 |
-| TB-171-F | TODO | | | **R3**；切源后 SC-04 |
+| TB-171-F | REVIEW | 主会话 | [CR1](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-cr1.md)；[CR2 有条件通过](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-codex-cr2.md) | R3-W1 前置定稿；Docker 完整 SC-04 待 W2 实跑 |
 | TB-171-G | BLOCKED | | INDEX FAIL | **R3**；等最终候选 |
 
 ### 3.4 Lane T · 161
@@ -91,7 +91,7 @@
 | TB-161-A | DOING | Codex（PM 跟踪；本轮未实施该项） | [LCR 集成跑次](../qa/uat/suites/lucy-config-control-plane-role/runs/2026-12-03-codex-v040-docker-integration.md) | R2 可并行非共享 |
 | TB-161-B | TODO | | | R3／续作：171 提交／激活接口已齐（G-171-FENCE／WRITE DONE） |
 | TB-161-C | DOING | Codex（PM 跟踪；本轮未实施该项） | 同上集成跑次 | R2；复制／写入；共享写后合 |
-| TB-161-D | BLOCKED | | INDEX BLOCKED | **R3**；07C／AC11 |
+| TB-161-D | REVIEW | 主会话 | [CR1](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-cr1.md)；[CR2 有条件通过](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-codex-cr2.md)（N-02：确认 `LUCY_UAT_READONLY_ROLE`） | R3-W1 前置定稿；demo 实际 seed 待 W2/W3 |
 
 ### 3.5 Lane T · 172
 
@@ -99,7 +99,7 @@
 |---|---|---|---|---|
 | TB-172-W1 | REVIEW | 主会话；会话标识：`af983906-5b99-4b16-a9e2-7808c3debb53` | Codex rereview2：**通过**（B-01～B-04）；相关单测绿；证据见 `docs/reviews/2026-12-03-batch0-wide-role-preview-fix-codex-rereview2.md` | R2 收口确认落盘；INDEX 仍 FAIL；H-01／M-01 内存未闭 |
 | TB-172-W2 | DONE | Codex＋主会话 | [W6](../reviews/2026-12-04-r2-w6-codex-remediation.md)；B-2 CR2；[夹具 CR1](../reviews/2026-12-04-r2-path1-b2-mint-fixture-cr1.md)；[出口 CR2](../reviews/2026-12-04-r2-path1-exit-codex-cr2.md) | → **G-172-B2 DONE**（接口）；**172-SC-04** → R3 |
-| TB-172-W3 | TODO | | | **R3**；等 171-B；∥ 165（165 另授权） |
+| TB-172-W3 | REVIEW | 主会话 | [CR1](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-cr1.md)；[CR2 有条件通过](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-codex-cr2.md) | R3-W1 前置定稿；target-3m 实际导出待 W2/W3 |
 
 ### 3.6 Lane T · 173
 
@@ -153,6 +153,8 @@
 | 21 | 路径 1 三残项取证：Day-0／私有 UDS／B2 夹具 | FENCE／WRITE／B2 | 主会话＋并行 Agent | Day-0 [证据](../qa/uat/suites/control-data-plane-decoupling/runs/2026-12-04-codex-r2-w6/evidence/path1-day0-browser-evidence.json)；UDS [CR1](../reviews/2026-12-04-r2-path1-uds-lost-reply-cr1.md)（54 测）；B2 [CR1](../reviews/2026-12-04-r2-path1-b2-mint-fixture-cr1.md)（90 测） |
 | 22 | 路径 1 出口 Codex CR2 | R2 出口 | Codex o3＋主会话落盘 | [出口 CR2](../reviews/2026-12-04-r2-path1-exit-codex-cr2.md)：144 测绿；初裁三门 REVIEW |
 | 23 | 委托人止住继续 CR2；无阻塞则 R2 commit | R2 出口 | 委托人→主会话 | **DONE**：三门 **DONE**；commit `f6547869`＋`f550b693`；171-SC-04／172-SC-04 **BLOCKED→R3**；未 push |
+| 24 | R3-W1 开工：171-F SC-04 WAL 测试＋切源脚本；172-W3 金样本脚本；161-D LCR-07C 夹具脚本 | 171-F／172-W3／161-D | 主会话 | **CR1 落盘**：[R3-W1 CR1](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-cr1.md)；41 files／392 tests 绿；typecheck 新增 0 err；待 Codex CR2 → Docker 取证 |
+| 25 | R3-W1 CR2 定稿：委托人授权代理 Codex 独立审阅（Gemini） | 171-F／172-W3／161-D | 代理 Codex→主会话回写 | **有条件通过**：[CR2](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-codex-cr2.md) 四项全过；CR2 独立复跑 2 files／11 tests 绿；N-01 实跑→W2/W3；N-02 `LUCY_UAT_READONLY_ROLE` 确认；N-03 CR1 描述已对齐；N-04 工作区隔离；**放行 R3-W2** |
 
 ---
 
