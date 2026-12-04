@@ -790,9 +790,11 @@ describe("KX financial domain ACL guardrails", () => {
     const tables = await extractTables("lucy_query", args, { fresh: true });
     expect(tables.every((t) => !/ceo_report|ghost\.unknown/i.test(t))).toBe(true);
     expect(tables.some((t) => /kx_fact_financial_amount|financial_amount/i.test(t))).toBe(true);
+    expect(tables.some((t) => /superstore_orders/i.test(t))).toBe(false);
 
     const collected = await collectCanonicalSourceKeys("lucy_query", args, { fresh: true });
     expect(collected.unresolved.every((u) => !/ceo_report|ghost\.unknown/i.test(u))).toBe(true);
+    expect(collected.keys.some((key) => /superstore_orders/i.test(key.sourceName))).toBe(false);
   });
 
   it("REQ-0183：引用位上的未知 dotted 仍进 unresolved（filter field 负控）", async () => {

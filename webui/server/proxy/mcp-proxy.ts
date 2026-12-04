@@ -2137,9 +2137,7 @@ function prepareLucyQueryForUpstream(
     };
   }
 
-  const grainColumns = (options?.grainColumnNames ?? [])
-    .map((name) => String(name ?? "").trim())
-    .filter((name) => Boolean(name) && !name.includes("."));
+  const grainColumns = options?.grainColumnNames ?? [];
   if (grainColumns.length === 0) {
     return {
       args,
@@ -2215,19 +2213,19 @@ async function planLucyDetailQuery(
   options: { userFilters: unknown; forcedFilters?: ForcedFiltersPayload }
 ): Promise<LucyPreparedDetailPlan> {
   if (hasNonEmptyLucyMeasures(args) || !lucyDetailQueryEscapeEnabled()) return prepareLucyQueryForUpstream(args);
+  if (!isPlainRecord(args) || !isFormedLucyDetailQuery(args)) return prepareLucyQueryForUpstream(args);
+  const anchor = firstDetailAnchorField(args);
+  const parts = anchor ? semanticFieldRefParts(anchor) : null;
+  if (!parts || typeof args.connectionId !== "string") return prepareLucyQueryForUpstream(args);
   // Planning is in-flight too: Strat-B must drain it before changing the shared index.
   trackUpstreamSemanticEnter();
   const tracked = onMcpWorkSettled(() => trackUpstreamSemanticLeave());
   try {
-    const view = await captureDetailGrainView();
+    const view = await captureDetailGrainView(args.connectionId, parts.source);
     if (!view) return detailPlanDenial(args, "definition_or_generation_unavailable");
     let grainOptions: Parameters<typeof prepareLucyQueryForUpstream>[1];
     if (!lucyDetailTechnicalProjectionEnabled()) {
-      const record = args as Record<string, unknown>;
-      const anchor = firstDetailAnchorField(record);
-      const parts = anchor ? semanticFieldRefParts(anchor) : null;
-      if (!parts || typeof record.connectionId !== "string") return prepareLucyQueryForUpstream(args);
-      const grain = await resolvePublishedDetailGrain(view, record.connectionId, parts.source);
+      const grain = await resolvePublishedDetailGrain(view, args.connectionId, parts.source);
       if (grain.status === "deny") return detailPlanDenial(args, grain.detailReason);
       grainOptions = { grainColumnNames: grain.columns, grainOrigin: grain.grainOrigin };
     }
@@ -5770,6 +5768,7 @@ async function handlePostTraced(
     const responseBody = data
       ? JSON.stringify({ jsonrpc: "2.0", id: requestId, result: { isError: true, content: [{ type: "text", text }], data } })
       : jsonRpcToolResult(requestId, text, { isError: true });
+    const fieldDenied = data?.detail_reason === "grain_not_exposed";
     res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
     res.end(responseBody);
     recordRequestAudit({
@@ -5780,13 +5779,13 @@ async function handlePostTraced(
       tables: queryTables.length > 0 ? queryTables : undefined,
       argsSummary,
       ...queryMeta,
-      outcome: "error",
+      outcome: fieldDenied ? "denied" : "error",
       errorDetail: invalidArgumentsReason,
       // 入参 / 语义校验失败发生在上游调用之前 → 本次尝试**未执行**，
       // 不是执行失败（notExecuted 先于 verifiedFailure 判定）。
       executionEvidence: executionEvidenceFromObservation({
         notExecuted: true,
-        authorizationAllowed: true
+        ...(fieldDenied ? { authorizationDenied: true } : { authorizationAllowed: true })
       }),
       durationMs: Date.now() - start,
       responseBytes: Buffer.byteLength(responseBody),
@@ -5798,7 +5797,7 @@ async function handlePostTraced(
       traceId,
       identity,
       toolName: toolName ?? "tools/call",
-      status: "error",
+      status: fieldDenied ? "denied" : "error",
       startedAt: new Date(start).toISOString(),
       turnId: requestMeta.lucyTurnId ?? null,
       sessionId: requestMeta.lucySessionId ?? null,

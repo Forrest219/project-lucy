@@ -24,6 +24,7 @@ export type DetailGrainResolution =
 export type DetailGrainView = QueryFieldExposureView & {
   projectRoot: string;
   proof: PublishAuthorityProof;
+  executionSource: { connectionId: string; sourceName: string };
 };
 
 function exposureKey(view: QueryFieldExposureView): string {
@@ -37,16 +38,19 @@ function exposureKey(view: QueryFieldExposureView): string {
 }
 
 /** The caller holds a semantic-work lease until its real MCP work settles. */
-export async function captureDetailGrainView(): Promise<DetailGrainView | null> {
+export async function captureDetailGrainView(connectionId: string, sourceName: string): Promise<DetailGrainView | null> {
   try {
     const projectRoot = await resolveProjectRoot();
-    const proof = await readPublishAuthority(projectRoot);
-    if (proof.state !== "proven") return null;
     const sourceMap = await committedSourceMap();
+    const identity = await resolveCanonicalSourceKey(connectionId, sourceName, { sourceMap });
+    if (!identity) return null;
+    const executionSource = { connectionId: identity.connectionId, sourceName: identity.sourceName };
+    const proof = await readPublishAuthority(projectRoot, { executionSource });
+    if (proof.state !== "proven") return null;
     const exposureSnapshot = await loadServingGeneration({ projectRoot, forceReload: true });
     if (exposureSnapshot.generationId !== proof.servingGenerationId
       || !admitToolsCallEntry("lucy_query", exposureSnapshot).allow) return null;
-    const view = { projectRoot, proof, sourceMap, exposureSnapshot };
+    const view = { projectRoot, proof, sourceMap, exposureSnapshot, executionSource };
     return await detailGrainViewIsCurrent(view) ? view : null;
   } catch {
     return null;
@@ -55,7 +59,7 @@ export async function captureDetailGrainView(): Promise<DetailGrainView | null> 
 
 export async function detailGrainViewIsCurrent(view: DetailGrainView): Promise<boolean> {
   try {
-    const current = await readPublishAuthority(view.projectRoot);
+    const current = await readPublishAuthority(view.projectRoot, { executionSource: view.executionSource });
     if (comparePublishAuthority(current, expectationFromProof(view.proof)) !== "match") return false;
     const exposureSnapshot = await loadServingGeneration({ projectRoot: view.projectRoot, forceReload: true });
     return admitToolsCallEntry("lucy_query", exposureSnapshot).allow

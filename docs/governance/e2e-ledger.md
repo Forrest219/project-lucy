@@ -29,7 +29,7 @@
 
 | 清单 ID | REQ | 开发台 Spec | 测试台 Suite | 最近 UAT | 备注 |
 |---|---|---|---|---|---|
-| REQ-0183 | REQ-0183 | [Spec](../specs/lucy-20261204-mcp-detail-grain-and-filter-ref-honesty-spec.md) · [Plan](../plans/lucy-20261204-mcp-detail-grain-and-filter-ref-honesty-plan.md) | [UAT-SUITE-MCP-DETAIL-FILTER-REF](../qa/uat/suites/mcp-detail-grain-filter-ref/suite.md) | [INDEX](../qa/uat/INDEX.md) | S3｜v1.0。终稿确权＋开发授权已获得（2026-12-04）；实施中。可信 grain／最终字段复核／实际来源与 unresolved 统一；20 SC，suite-faces 已登记，UAT NOT RUN。[修订记录](../reviews/2026-12-04-req0183-document-revision.md)。不入既有核心分母。≠ 可上线。 |
+| REQ-0183 | REQ-0183 | [Spec](../specs/lucy-20261204-mcp-detail-grain-and-filter-ref-honesty-spec.md) · [Plan](../plans/lucy-20261204-mcp-detail-grain-and-filter-ref-honesty-plan.md) | [UAT-SUITE-MCP-DETAIL-FILTER-REF](../qa/uat/suites/mcp-detail-grain-filter-ref/suite.md) | [INDEX](../qa/uat/INDEX.md) | S4｜v1.0。终稿确权＋开发授权已获得（2026-12-04）；实现已落地，待验收。可信 grain／最终字段复核／实际来源与 unresolved 统一；20 SC，suite-faces 已登记，UAT NOT PASS（Day-0 子集通过，必做臂未跑齐）。[修订记录](../reviews/2026-12-04-req0183-document-revision.md)。[CR 修复](../reviews/2026-12-04-req0183-code-remediation.md)。不入既有核心分母。≠ 可上线。 |
 | REQ-0184 | REQ-0184 | [Spec](../specs/lucy-20261204-help-mcp-technical-faq-spec.md) · [Plan](../plans/lucy-20261204-help-mcp-technical-faq-plan.md) | [UAT-SUITE-HELP-MCP-TECHNICAL](../qa/uat/suites/help-mcp-technical-faq/suite.md) | [INDEX](../qa/uat/INDEX.md) | 现有 Help 技术答疑；不改变 MCP 行为，页面与 API 验收。 |
 | REQ-0173 | REQ-0173 | [Spec](../specs/lucy-20261202-runtime-work-deduplication-spec.md) · [Plan](../plans/lucy-20261202-runtime-work-deduplication-plan.md) | [UAT-SUITE-RUNTIME-WORK-DEDUPLICATION](../qa/uat/suites/runtime-work-deduplication/suite.md) · [用例](../qa/uat/suites/runtime-work-deduplication/cases.md) | [INDEX](../qa/uat/INDEX.md) | S3｜v1.0 终稿已确权，开发授权已获得，实施中。功能合同独立判定，可关联 171／172 同候选证据。[终审](../reviews/2026-12-03-req0173-v1-final-review.md) |
 | REQ-0172 | REQ-0172 | [Spec](../specs/lucy-20261202-wide-role-cartesian-elimination-spec.md) · [Plan](../plans/lucy-20261202-wide-role-cartesian-elimination-plan.md) | [UAT-SUITE-WIDE-ROLE-CARTESIAN](../qa/uat/suites/wide-role-cartesian-elimination/suite.md) | [INDEX](../qa/uat/INDEX.md) | **S3**｜v1.0（2026-12-03，`lucy-v0.40`）。承接 REQ-0157、补充 REQ-0171 T01B，含全链路 6 处笛卡尔积排查。终稿已确权；开发授权已获得，实施中；UAT NOT RUN。≠ 功能合同收口；≠ 可上线。 |
@@ -258,6 +258,7 @@ npm run lint:e2e-ledger
 
 | 日期 | 内容 |
 |---|---|
+| 2026-12-04 | **REQ-0183 → S4 待验收**：委托人授权的四项 CR 修复落地；129/129 回归与定向类型检查通过；独立镜像 Day-0 子集已取证，INDEX 记 NOT PASS（必做臂未跑齐）。[修复记录](../reviews/2026-12-04-req0183-code-remediation.md)。≠ 功能合同收口；≠ 可上线 |
 | 2026-12-04 | **REQ-0183 → S3／v1.0 终稿确权＋开发授权**：委托人明示「授权定稿，进入开发」；台账／镜像升 S3；进入 Plan 实施。UAT NOT RUN；≠ 可上线 |
 | 2026-12-04 | **REQ-0183 → v0.2-draft 文档修订待复核**：五项审阅意见已回写 Spec／Plan／UAT；SC 扩至 G01–G10／F01–F10（20）；suite-faces strict／mcp 已登记；INDEX／常青池／docs／plans README／e2e 勾连同步。定向形态／术语／IA／UAT 登记检查通过；整库 `lint:spec-docs` 10 项与 `lint:e2e-ledger` 5 项（0175–0179）为无关既有缺口，保留。[修订记录](../reviews/2026-12-04-req0183-document-revision.md)。未终稿确权；未获开发授权；UAT NOT RUN；≠ 可上线 |
 | 2026-12-04 | **REQ-0183 入池／S1 草案**：MCP 明细 grain 对齐与过滤值来源引用诚实；本地 Docker 复现定性产品缺陷；Spec／Plan／UAT 已挂。终稿未确权；未获开发授权；≠ 可上线 |

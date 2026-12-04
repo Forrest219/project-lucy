@@ -1,0 +1,2847 @@
+{
+  "candidate": {
+    "time": "2026-12-04T15:42:51.071134+08:00",
+    "candidateHead": "7504e20645b83ce9ae5e29af4c4bb099482592a0",
+    "imageId": "sha256:768cb8ff855fb3ed43313cd83ef3e84429295050995820c85a0c8af15808e49c",
+    "baseImageId": "sha256:e279f0a22dd2f0fdf550f2b1e14f8f5a1a39a7d4c4c184ce06763a905e7c8864",
+    "buildStampLimitation": "base BUILD_REVISION 33b32325-dirty retained; candidate authority is image ID plus source digests, not inherited health gitSha",
+    "container": "lucy-req0183-fixes-d2161c79",
+    "checks": {
+      "superstore_people": "PASS: 3 rows match direct readonly SQL; query/explain origin manifest_pk",
+      "superstore_returns": "PASS: 3 rows match direct readonly SQL; query/explain origin manifest_pk",
+      "superstore_orders": "PASS: 3 rows match direct readonly SQL; query/explain origin governed_overlay",
+      "contains_positive": "PASS: exact rows and sums match direct readonly SQL",
+      "in_mixed_literals": "PASS: exact rows and sums match direct readonly SQL",
+      "literal_empty": "PASS: actual empty SELECT result; no ambiguity denial",
+      "unpublished_draft": "PASS: query/explain keep activated row_id",
+      "blob_recovery": "PASS: structured query/explain denial and restored identical successful query"
+    },
+    "sourceSha256": {
+      "webui/server/proxy/mcp-proxy.ts": "c8fb55766fd36451ef79a1fe9e1d95086910e5c825313b1c7965238715ad80d7",
+      "webui/server/proxy/acl.ts": "7322762bbb636235b795d28dc588d7da6a74ec97751ab9c5b55556a6a63fa3a7",
+      "webui/server/proxy/detail-grain.ts": "3f8224ca34d96301843eaa3b3b97bdc5dc6586a21dae648aadaafdabf71995da",
+      "webui/server/publish-authority.ts": "e78961f805d399ea43d7222643880e8217cf5722464a74158a1160e9c7c182f0"
+    },
+    "noSourceBindOrWritablePatch": true,
+    "fullSuite": "NOT PASS: remaining mandatory SC are NOT RUN"
+  },
+  "containerHealth": "healthy",
+  "proof": {
+    "state": "proven",
+    "generation": 53,
+    "servingGenerationId": "gen-rel_20261201_185046_794_94e1b63f",
+    "manifestDigest": "25a077b6c0c324f2281e8bb9b61bfa65291663bbea2826eee3553a2e0d2a36d7",
+    "overlayDigest": "633317e935fa4adbc31c76c33663aec25480f2733ad608905c62b5c4386b7b71",
+    "executionScope": "demo-mysql/superstore_orders"
+  },
+  "oracle": {
+    "people": {
+      "sql": "SELECT region,regional_manager FROM dataforai.superstore_people ORDER BY region,regional_manager LIMIT 3",
+      "rows": [
+        [
+          "Central South",
+          "Bob"
+        ],
+        [
+          "East",
+          "Alice"
+        ],
+        [
+          "Northeast",
+          "Cathy"
+        ]
+      ]
+    },
+    "returns": {
+      "sql": "SELECT id,order_id FROM dataforai.superstore_returns ORDER BY id,order_id LIMIT 3",
+      "rows": [
+        [
+          1,
+          "D-10047"
+        ],
+        [
+          2,
+          "D-10052"
+        ],
+        [
+          3,
+          "D-10056"
+        ]
+      ]
+    },
+    "orders": {
+      "sql": "SELECT row_id,order_id FROM dataforai.superstore_orders ORDER BY row_id,order_id LIMIT 3",
+      "rows": [
+        [
+          1,
+          "D-10001"
+        ],
+        [
+          2,
+          "D-10002"
+        ],
+        [
+          3,
+          "D-10003"
+        ]
+      ]
+    },
+    "contains_positive": {
+      "sql": "SELECT product_name,SUM(sales) FROM dataforai.superstore_orders WHERE product_name LIKE '%Binders%' GROUP BY product_name ORDER BY product_name LIMIT 3",
+      "rows": [
+        [
+          "Binders Lite",
+          "13850.7131"
+        ],
+        [
+          "Binders Max",
+          "25494.7292"
+        ],
+        [
+          "Binders Premium",
+          "27544.4676"
+        ]
+      ]
+    },
+    "in_mixed_literals": {
+      "sql": "SELECT product_name,SUM(sales) FROM dataforai.superstore_orders WHERE product_name IN ('SELECT * FROM biz.ceo_report','Binders Standard') GROUP BY product_name ORDER BY product_name LIMIT 3",
+      "rows": [
+        [
+          "Binders Standard",
+          "28237.9165"
+        ]
+      ]
+    },
+    "empty_literal": {
+      "sql": "SELECT product_name,SUM(sales) FROM dataforai.superstore_orders WHERE product_name LIKE '%SELECT * FROM biz.ceo_report%' GROUP BY product_name ORDER BY product_name LIMIT 3",
+      "rows": []
+    }
+  },
+  "receipts": [
+    {
+      "label": "superstore_people:read",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/call",
+        "params": {
+          "name": "lucy_read_source",
+          "arguments": {
+            "connectionId": "demo-mysql",
+            "sourceName": "superstore_people"
+          }
+        }
+      },
+      "http": 200,
+      "ms": 123,
+      "response": {
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"sourceName\":\"superstore_people\",\"yaml\":\"name: superstore_people\\ntable: dataforai.superstore_people\\ndescriptions:\\n  db: Demo 超市区域人员表\\n  ai: Demo region-manager mapping.\\ngrain:\\n  - region\\ncolumns:\\n  - name: region\\n    type: string\\n    descriptions:\\n      db: 区域\\n      ai: Geographic sales region name.\\n  - name: regional_manager\\n    type: string\\n    descriptions:\\n      db: 区域经理\\n      ai: Manager responsible for the region.\\n  - name: source_system\\n    type: string\\n  - name: source_file\\n    type: string\\n  - name: source_sheet\\n    type: string\\n  - name: source_row_number\\n    type: number\\n  - name: batch_id\\n    type: string\\n  - name: row_hash\\n    type: string\\n  - name: is_deleted\\n    type: number\\n  - name: created_at\\n    type: time\\n    role: time\\n  - name: updated_at\\n    type: time\\n    role: time\\njoins: []\\nmeasures: []\\n\"}"
+            }
+          ],
+          "structuredContent": {
+            "sourceName": "superstore_people",
+            "yaml": "name: superstore_people\ntable: dataforai.superstore_people\ndescriptions:\n  db: Demo 超市区域人员表\n  ai: Demo region-manager mapping.\ngrain:\n  - region\ncolumns:\n  - name: region\n    type: string\n    descriptions:\n      db: 区域\n      ai: Geographic sales region name.\n  - name: regional_manager\n    type: string\n    descriptions:\n      db: 区域经理\n      ai: Manager responsible for the region.\n  - name: source_system\n    type: string\n  - name: source_file\n    type: string\n  - name: source_sheet\n    type: string\n  - name: source_row_number\n    type: number\n  - name: batch_id\n    type: string\n  - name: row_hash\n    type: string\n  - name: is_deleted\n    type: number\n  - name: created_at\n    type: time\n    role: time\n  - name: updated_at\n    type: time\n    role: time\njoins: []\nmeasures: []\n"
+          },
+          "_meta": {
+            "lucy": {
+              "contract": "lucy-r1-controlled-data-service",
+              "tool": "lucy_read_source",
+              "upstreamTool": "sl_read_source",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_people",
+                  "physicalTable": "dataforai.superstore_people",
+                  "extractionMethod": "args_source_name",
+                  "confidence": "high"
+                }
+              ],
+              "guardrails": {
+                "rawSqlAllowed": false,
+                "writeOperationsAllowed": false,
+                "defaultLimit": 100,
+                "maxLimit": 1000,
+                "maxConcurrentQueries": 8
+              },
+              "result": {
+                "rowCount": null,
+                "columnCount": null,
+                "truncated": null
+              },
+              "provenance": {
+                "connectionId": "demo-mysql",
+                "sourceName": "superstore_people",
+                "measures": null,
+                "dimensions": null,
+                "filters": null,
+                "segments": null,
+                "orderBy": null,
+                "sourceResolution": "acl_source_map",
+                "freshness": {
+                  "status": "not_checked",
+                  "tool": "lucy_freshness",
+                  "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                },
+                "truncation": "unknown; upstream did not expose a truncated flag"
+              }
+            }
+          }
+        },
+        "jsonrpc": "2.0",
+        "id": 2
+      }
+    },
+    {
+      "label": "superstore_people:detail",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "tools/call",
+        "params": {
+          "name": "lucy_query",
+          "arguments": {
+            "connectionId": "demo-mysql",
+            "dimensions": [
+              {
+                "field": "superstore_people.regional_manager"
+              }
+            ],
+            "limit": 3
+          }
+        }
+      },
+      "http": 200,
+      "ms": 2200,
+      "response": {
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_people\",\"table\":\"dataforai.superstore_people\",\"display\":\"demo-mysql.dataforai.superstore_people\"}],\"caliber\":{\"measures\":[],\"dimensions\":[\"superstore_people.regional_manager\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"region\",\"regional_manager\",\"_lucy_detail_count\"],\"rows\":[[\"Central South\",\"Bob\",1],[\"East\",\"Alice\",1],[\"Northeast\",\"Cathy\",1]],\"totalRows\":3,\"sql\":\"SELECT superstore_people.region AS region, superstore_people.regional_manager AS regional_manager, COUNT(superstore_people.region) AS _lucy_detail_count FROM dataforai.superstore_people AS superstore_people GROUP BY superstore_people.region, superstore_people.regional_manager ORDER BY 1, 2 LIMIT 3\"}"
+            }
+          ],
+          "structuredContent": {
+            "answer_verifiability": {
+              "schema_version": "1",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_people",
+                  "table": "dataforai.superstore_people",
+                  "display": "demo-mysql.dataforai.superstore_people"
+                }
+              ],
+              "caliber": {
+                "measures": [],
+                "dimensions": [
+                  "superstore_people.regional_manager"
+                ],
+                "segments": [],
+                "orderBy": [],
+                "userFilters": [],
+                "systemConstraints": [],
+                "caliberBinding": {
+                  "status": "none"
+                },
+                "omissions": {}
+              },
+              "cutoff": {
+                "status": "not_checked",
+                "note": "数据截止期未校验"
+              },
+              "carriers": {
+                "structuredContent": "projected"
+              }
+            },
+            "connectionId": "demo-mysql",
+            "dialect": "mysql",
+            "headers": [
+              "region",
+              "regional_manager",
+              "_lucy_detail_count"
+            ],
+            "rows": [
+              [
+                "Central South",
+                "Bob",
+                1
+              ],
+              [
+                "East",
+                "Alice",
+                1
+              ],
+              [
+                "Northeast",
+                "Cathy",
+                1
+              ]
+            ],
+            "totalRows": 3,
+            "sql": "SELECT superstore_people.region AS region, superstore_people.regional_manager AS regional_manager, COUNT(superstore_people.region) AS _lucy_detail_count FROM dataforai.superstore_people AS superstore_people GROUP BY superstore_people.region, superstore_people.regional_manager ORDER BY 1, 2 LIMIT 3"
+          },
+          "_meta": {
+            "lucy": {
+              "contract": "lucy-r1-controlled-data-service",
+              "tool": "lucy_query",
+              "upstreamTool": "sl_query",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_people",
+                  "physicalTable": "dataforai.superstore_people",
+                  "extractionMethod": "field_ref",
+                  "confidence": "high"
+                }
+              ],
+              "guardrails": {
+                "rawSqlAllowed": false,
+                "writeOperationsAllowed": false,
+                "defaultLimit": 100,
+                "maxLimit": 1000,
+                "maxConcurrentQueries": 8,
+                "effectiveLimit": 3
+              },
+              "result": {
+                "rowCount": 3,
+                "columnCount": 3,
+                "truncated": true
+              },
+              "repair": "结果已截断，改为聚合后再取明细。",
+              "detailMode": {
+                "adapted": true,
+                "mode": "grain_row_projection",
+                "reason": "ktx_requires_non_empty_measures",
+                "anchorField": "superstore_people.region",
+                "injectedMeasure": {
+                  "expr": "count(superstore_people.region)",
+                  "name": "_lucy_detail_count"
+                },
+                "grainFields": [
+                  "superstore_people.region"
+                ],
+                "expandedDimensions": [
+                  "superstore_people.region",
+                  "superstore_people.regional_manager"
+                ],
+                "grainOrigin": "manifest_pk",
+                "note": "Grain-expanded row projection for detail retrieval; technical count is not a business measure."
+              },
+              "provenance": {
+                "connectionId": "demo-mysql",
+                "sourceName": "superstore_people",
+                "measures": null,
+                "dimensions": [
+                  {
+                    "field": "superstore_people.regional_manager"
+                  }
+                ],
+                "filters": null,
+                "segments": null,
+                "orderBy": null,
+                "sourceResolution": "acl_source_map",
+                "freshness": {
+                  "status": "not_checked",
+                  "tool": "lucy_freshness",
+                  "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                },
+                "truncation": "unknown; upstream did not expose a truncated flag"
+              },
+              "answer_verifiability": {
+                "schema_version": "1",
+                "sources": [
+                  {
+                    "connectionId": "demo-mysql",
+                    "schema": "dataforai",
+                    "sourceName": "superstore_people",
+                    "table": "dataforai.superstore_people",
+                    "display": "demo-mysql.dataforai.superstore_people"
+                  }
+                ],
+                "caliber": {
+                  "measures": [],
+                  "dimensions": [
+                    "superstore_people.regional_manager"
+                  ],
+                  "segments": [],
+                  "orderBy": [],
+                  "userFilters": [],
+                  "systemConstraints": [],
+                  "caliberBinding": {
+                    "status": "none"
+                  },
+                  "omissions": {}
+                },
+                "cutoff": {
+                  "status": "not_checked",
+                  "note": "数据截止期未校验"
+                },
+                "carriers": {
+                  "structuredContent": "projected"
+                }
+              }
+            }
+          }
+        },
+        "jsonrpc": "2.0",
+        "id": 3
+      }
+    },
+    {
+      "label": "superstore_people:explain",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "tools/call",
+        "params": {
+          "name": "lucy_explain_query",
+          "arguments": {
+            "connectionId": "demo-mysql",
+            "dimensions": [
+              {
+                "field": "superstore_people.regional_manager"
+              }
+            ],
+            "limit": 3
+          }
+        }
+      },
+      "http": 200,
+      "ms": 216,
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\n  \"semantics\": \"permission_forced_predicate_diagnostic\",\n  \"upstreamForwarded\": false,\n  \"containsResultRows\": false,\n  \"finalRowsNonTrue\": false,\n  \"forcedPredicateAst\": null,\n  \"executionPath\": {\n    \"tool\": \"lucy_query\",\n    \"upstreamForcedPredicateProven\": true,\n    \"wouldDeny\": false,\n    \"note\": \"Explain is a local diagnostic only. FinalRows is TRUE for requested sources; this response is not a data return.\"\n  },\n  \"allowed\": true,\n  \"executionMode\": \"plan_only\",\n  \"executed\": false,\n  \"upstreamTool\": \"sl_query\",\n  \"requestedSources\": [\n    {\n      \"connectionId\": \"demo-mysql\",\n      \"sourceName\": \"superstore_people\",\n      \"physicalTable\": \"dataforai.superstore_people\"\n    }\n  ],\n  \"detailPlanning\": {\n    \"available\": true,\n    \"mode\": \"grain_row_projection\",\n    \"grainOrigin\": \"manifest_pk\",\n    \"grainFields\": [\n      \"superstore_people.region\"\n    ],\n    \"expandedDimensions\": [\n      \"superstore_people.region\",\n      \"superstore_people.regional_manager\"\n    ]\n  },\n  \"resultRows\": null,\n  \"sampleRows\": null,\n  \"aggregateResults\": null,\n  \"guardrails\": {\n    \"rawSqlAllowed\": false,\n    \"writeOperationsAllowed\": false,\n    \"defaultLimit\": 100,\n    \"maxLimit\": 1000,\n    \"maxConcurrentQueries\": 8,\n    \"effectiveLimit\": 3,\n    \"resultTruncation\": \"responses are audited with row/column counts and truncation flags when upstream exposes them\"\n  },\n  \"policy\": {\n    \"roleIds\": [],\n    \"connections\": [\n      \"demo-mysql\"\n    ],\n    \"sourceMapVersion\": \"3d1a20703d7e1d74\",\n    \"permissionSnapshotHash\": \"61bf695b0d314df1aa67028316fd11864963098f082d5086c10f030f97950ebd\",\n    \"capabilityDigest\": \"760e570a81f9ad5e\"\n  },\n  \"provenance\": {\n    \"decision\": \"allowed\",\n    \"explanation\": \"Explain is a local diagnostic only. FinalRows is TRUE for requested sources; this response is not a data return.\"\n  }\n}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "label": "superstore_returns:read",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "method": "tools/call",
+        "params": {
+          "name": "lucy_read_source",
+          "arguments": {
+            "connectionId": "demo-mysql",
+            "sourceName": "superstore_returns"
+          }
+        }
+      },
+      "http": 200,
+      "ms": 102,
+      "response": {
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"sourceName\":\"superstore_returns\",\"yaml\":\"name: superstore_returns\\ntable: dataforai.superstore_returns\\ndescriptions:\\n  db: Demo 超市退货表\\n  ai: Demo return status records.\\ngrain:\\n  - id\\ncolumns:\\n  - name: id\\n    type: number\\n  - name: order_id\\n    type: string\\n  - name: returned\\n    type: string\\n  - name: source_system\\n    type: string\\n  - name: source_file\\n    type: string\\n  - name: source_sheet\\n    type: string\\n  - name: source_row_number\\n    type: number\\n  - name: batch_id\\n    type: string\\n  - name: row_hash\\n    type: string\\n  - name: is_deleted\\n    type: number\\n  - name: created_at\\n    type: time\\n    role: time\\n  - name: updated_at\\n    type: time\\n    role: time\\njoins: []\\nmeasures: []\\n\"}"
+            }
+          ],
+          "structuredContent": {
+            "sourceName": "superstore_returns",
+            "yaml": "name: superstore_returns\ntable: dataforai.superstore_returns\ndescriptions:\n  db: Demo 超市退货表\n  ai: Demo return status records.\ngrain:\n  - id\ncolumns:\n  - name: id\n    type: number\n  - name: order_id\n    type: string\n  - name: returned\n    type: string\n  - name: source_system\n    type: string\n  - name: source_file\n    type: string\n  - name: source_sheet\n    type: string\n  - name: source_row_number\n    type: number\n  - name: batch_id\n    type: string\n  - name: row_hash\n    type: string\n  - name: is_deleted\n    type: number\n  - name: created_at\n    type: time\n    role: time\n  - name: updated_at\n    type: time\n    role: time\njoins: []\nmeasures: []\n"
+          },
+          "_meta": {
+            "lucy": {
+              "contract": "lucy-r1-controlled-data-service",
+              "tool": "lucy_read_source",
+              "upstreamTool": "sl_read_source",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_returns",
+                  "physicalTable": "dataforai.superstore_returns",
+                  "extractionMethod": "args_source_name",
+                  "confidence": "high"
+                }
+              ],
+              "guardrails": {
+                "rawSqlAllowed": false,
+                "writeOperationsAllowed": false,
+                "defaultLimit": 100,
+                "maxLimit": 1000,
+                "maxConcurrentQueries": 8
+              },
+              "result": {
+                "rowCount": null,
+                "columnCount": null,
+                "truncated": null
+              },
+              "provenance": {
+                "connectionId": "demo-mysql",
+                "sourceName": "superstore_returns",
+                "measures": null,
+                "dimensions": null,
+                "filters": null,
+                "segments": null,
+                "orderBy": null,
+                "sourceResolution": "acl_source_map",
+                "freshness": {
+                  "status": "not_checked",
+                  "tool": "lucy_freshness",
+                  "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                },
+                "truncation": "unknown; upstream did not expose a truncated flag"
+              }
+            }
+          }
+        },
+        "jsonrpc": "2.0",
+        "id": 5
+      }
+    },
+    {
+      "label": "superstore_returns:detail",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "method": "tools/call",
+        "params": {
+          "name": "lucy_query",
+          "arguments": {
+            "connectionId": "demo-mysql",
+            "dimensions": [
+              {
+                "field": "superstore_returns.order_id"
+              }
+            ],
+            "limit": 3
+          }
+        }
+      },
+      "http": 200,
+      "ms": 499,
+      "response": {
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_returns\",\"table\":\"dataforai.superstore_returns\",\"display\":\"demo-mysql.dataforai.superstore_returns\"}],\"caliber\":{\"measures\":[],\"dimensions\":[\"superstore_returns.order_id\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"id\",\"order_id\",\"_lucy_detail_count\"],\"rows\":[[1,\"D-10047\",1],[2,\"D-10052\",1],[3,\"D-10056\",1]],\"totalRows\":3,\"sql\":\"SELECT superstore_returns.id AS id, superstore_returns.order_id AS order_id, COUNT(superstore_returns.id) AS _lucy_detail_count FROM dataforai.superstore_returns AS superstore_returns GROUP BY superstore_returns.id, superstore_returns.order_id ORDER BY 1, 2 LIMIT 3\"}"
+            }
+          ],
+          "structuredContent": {
+            "answer_verifiability": {
+              "schema_version": "1",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_returns",
+                  "table": "dataforai.superstore_returns",
+                  "display": "demo-mysql.dataforai.superstore_returns"
+                }
+              ],
+              "caliber": {
+                "measures": [],
+                "dimensions": [
+                  "superstore_returns.order_id"
+                ],
+                "segments": [],
+                "orderBy": [],
+                "userFilters": [],
+                "systemConstraints": [],
+                "caliberBinding": {
+                  "status": "none"
+                },
+                "omissions": {}
+              },
+              "cutoff": {
+                "status": "not_checked",
+                "note": "数据截止期未校验"
+              },
+              "carriers": {
+                "structuredContent": "projected"
+              }
+            },
+            "connectionId": "demo-mysql",
+            "dialect": "mysql",
+            "headers": [
+              "id",
+              "order_id",
+              "_lucy_detail_count"
+            ],
+            "rows": [
+              [
+                1,
+                "D-10047",
+                1
+              ],
+              [
+                2,
+                "D-10052",
+                1
+              ],
+              [
+                3,
+                "D-10056",
+                1
+              ]
+            ],
+            "totalRows": 3,
+            "sql": "SELECT superstore_returns.id AS id, superstore_returns.order_id AS order_id, COUNT(superstore_returns.id) AS _lucy_detail_count FROM dataforai.superstore_returns AS superstore_returns GROUP BY superstore_returns.id, superstore_returns.order_id ORDER BY 1, 2 LIMIT 3"
+          },
+          "_meta": {
+            "lucy": {
+              "contract": "lucy-r1-controlled-data-service",
+              "tool": "lucy_query",
+              "upstreamTool": "sl_query",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_returns",
+                  "physicalTable": "dataforai.superstore_returns",
+                  "extractionMethod": "field_ref",
+                  "confidence": "high"
+                }
+              ],
+              "guardrails": {
+                "rawSqlAllowed": false,
+                "writeOperationsAllowed": false,
+                "defaultLimit": 100,
+                "maxLimit": 1000,
+                "maxConcurrentQueries": 8,
+                "effectiveLimit": 3
+              },
+              "result": {
+                "rowCount": 3,
+                "columnCount": 3,
+                "truncated": true
+              },
+              "repair": "结果已截断，改为聚合后再取明细。",
+              "detailMode": {
+                "adapted": true,
+                "mode": "grain_row_projection",
+                "reason": "ktx_requires_non_empty_measures",
+                "anchorField": "superstore_returns.id",
+                "injectedMeasure": {
+                  "expr": "count(superstore_returns.id)",
+                  "name": "_lucy_detail_count"
+                },
+                "grainFields": [
+                  "superstore_returns.id"
+                ],
+                "expandedDimensions": [
+                  "superstore_returns.id",
+                  "superstore_returns.order_id"
+                ],
+                "grainOrigin": "manifest_pk",
+                "note": "Grain-expanded row projection for detail retrieval; technical count is not a business measure."
+              },
+              "provenance": {
+                "connectionId": "demo-mysql",
+                "sourceName": "superstore_returns",
+                "measures": null,
+                "dimensions": [
+                  {
+                    "field": "superstore_returns.order_id"
+                  }
+                ],
+                "filters": null,
+                "segments": null,
+                "orderBy": null,
+                "sourceResolution": "acl_source_map",
+                "freshness": {
+                  "status": "not_checked",
+                  "tool": "lucy_freshness",
+                  "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                },
+                "truncation": "unknown; upstream did not expose a truncated flag"
+              },
+              "answer_verifiability": {
+                "schema_version": "1",
+                "sources": [
+                  {
+                    "connectionId": "demo-mysql",
+                    "schema": "dataforai",
+                    "sourceName": "superstore_returns",
+                    "table": "dataforai.superstore_returns",
+                    "display": "demo-mysql.dataforai.superstore_returns"
+                  }
+                ],
+                "caliber": {
+                  "measures": [],
+                  "dimensions": [
+                    "superstore_returns.order_id"
+                  ],
+                  "segments": [],
+                  "orderBy": [],
+                  "userFilters": [],
+                  "systemConstraints": [],
+                  "caliberBinding": {
+                    "status": "none"
+                  },
+                  "omissions": {}
+                },
+                "cutoff": {
+                  "status": "not_checked",
+                  "note": "数据截止期未校验"
+                },
+                "carriers": {
+                  "structuredContent": "projected"
+                }
+              }
+            }
+          }
+        },
+        "jsonrpc": "2.0",
+        "id": 6
+      }
+    },
+    {
+      "label": "superstore_returns:explain",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "method": "tools/call",
+        "params": {
+          "name": "lucy_explain_query",
+          "arguments": {
+            "connectionId": "demo-mysql",
+            "dimensions": [
+              {
+                "field": "superstore_returns.order_id"
+              }
+            ],
+            "limit": 3
+          }
+        }
+      },
+      "http": 200,
+      "ms": 276,
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\n  \"semantics\": \"permission_forced_predicate_diagnostic\",\n  \"upstreamForwarded\": false,\n  \"containsResultRows\": false,\n  \"finalRowsNonTrue\": false,\n  \"forcedPredicateAst\": null,\n  \"executionPath\": {\n    \"tool\": \"lucy_query\",\n    \"upstreamForcedPredicateProven\": true,\n    \"wouldDeny\": false,\n    \"note\": \"Explain is a local diagnostic only. FinalRows is TRUE for requested sources; this response is not a data return.\"\n  },\n  \"allowed\": true,\n  \"executionMode\": \"plan_only\",\n  \"executed\": false,\n  \"upstreamTool\": \"sl_query\",\n  \"requestedSources\": [\n    {\n      \"connectionId\": \"demo-mysql\",\n      \"sourceName\": \"superstore_returns\",\n      \"physicalTable\": \"dataforai.superstore_returns\"\n    }\n  ],\n  \"detailPlanning\": {\n    \"available\": true,\n    \"mode\": \"grain_row_projection\",\n    \"grainOrigin\": \"manifest_pk\",\n    \"grainFields\": [\n      \"superstore_returns.id\"\n    ],\n    \"expandedDimensions\": [\n      \"superstore_returns.id\",\n      \"superstore_returns.order_id\"\n    ]\n  },\n  \"resultRows\": null,\n  \"sampleRows\": null,\n  \"aggregateResults\": null,\n  \"guardrails\": {\n    \"rawSqlAllowed\": false,\n    \"writeOperationsAllowed\": false,\n    \"defaultLimit\": 100,\n    \"maxLimit\": 1000,\n    \"maxConcurrentQueries\": 8,\n    \"effectiveLimit\": 3,\n    \"resultTruncation\": \"responses are audited with row/column counts and truncation flags when upstream exposes them\"\n  },\n  \"policy\": {\n    \"roleIds\": [],\n    \"connections\": [\n      \"demo-mysql\"\n    ],\n    \"sourceMapVersion\": \"3d1a20703d7e1d74\",\n    \"permissionSnapshotHash\": \"61bf695b0d314df1aa67028316fd11864963098f082d5086c10f030f97950ebd\",\n    \"capabilityDigest\": \"760e570a81f9ad5e\"\n  },\n  \"provenance\": {\n    \"decision\": \"allowed\",\n    \"explanation\": \"Explain is a local diagnostic only. FinalRows is TRUE for requested sources; this response is not a data return.\"\n  }\n}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "label": "superstore_orders:read",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 8,
+        "method": "tools/call",
+        "params": {
+          "name": "lucy_read_source",
+          "arguments": {
+            "connectionId": "demo-mysql",
+            "sourceName": "superstore_orders"
+          }
+        }
+      },
+      "http": 200,
+      "ms": 131,
+      "response": {
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"sourceName\":\"superstore_orders\",\"yaml\":\"name: superstore_orders\\ntable: dataforai.superstore_orders\\ndescriptions:\\n  db: Demo 超市订单 ODS 明细表\\n  ai: Demo superstore order line items for Lucy Docker smoke tests.\\ngrain:\\n  - row_id\\ncolumns:\\n  - name: row_id\\n    type: number\\n    descriptions:\\n      db: 行 ID\\n      ai: Surrogate integer key uniquely identifying each order line item row.\\n  - name: order_id\\n    type: string\\n    descriptions:\\n      db: 订单 ID\\n      ai: Business key grouping multiple line items belonging to one order.\\n  - name: order_date\\n    type: time\\n    role: time\\n    descriptions:\\n      db: 订单日期\\n      ai: Date the customer placed the order.\\n  - name: ship_date\\n    type: time\\n    role: time\\n    descriptions:\\n      db: 发货日期\\n      ai: Date the order was dispatched for delivery.\\n  - name: ship_mode\\n    type: string\\n    descriptions:\\n      db: 装运模式\\n      ai: Delivery speed tier chosen for the shipment.\\n  - name: customer_id\\n    type: string\\n    descriptions:\\n      db: 客户 ID\\n      ai: Unique business identifier for the purchasing customer.\\n  - name: customer_name\\n    type: string\\n    descriptions:\\n      db: 客户名称\\n      ai: Full name of the purchasing customer.\\n  - name: segment\\n    type: string\\n    descriptions:\\n      db: 细分\\n      ai: Market segment of the customer.\\n  - name: city\\n    type: string\\n    descriptions:\\n      db: 城市\\n      ai: City of the delivery destination.\\n  - name: province\\n    type: string\\n    descriptions:\\n      db: 省/自治区\\n      ai: Province or autonomous region of the delivery address.\\n  - name: country_region\\n    type: string\\n    descriptions:\\n      db: 国家/地区\\n      ai: Country or territory of the delivery destination.\\n  - name: region\\n    type: string\\n    descriptions:\\n      db: 区域\\n      ai: Broad geographic sales region grouping multiple provinces.\\n  - name: product_id\\n    type: string\\n    descriptions:\\n      db: 产品 ID\\n      ai: Unique identifier for the ordered product SKU.\\n  - name: category\\n    type: string\\n    descriptions:\\n      db: 类别\\n      ai: Top-level product classification.\\n  - name: sub_category\\n    type: string\\n    descriptions:\\n      db: 子类别\\n      ai: Second-level product classification.\\n  - name: product_name\\n    type: string\\n    descriptions:\\n      db: 产品名称\\n      ai: Full descriptive name of the ordered product.\\n  - name: sales\\n    type: number\\n    descriptions:\\n      db: 销售额\\n      ai: Total revenue for the line item after discount is applied.\\n  - name: quantity\\n    type: number\\n    descriptions:\\n      db: 数量\\n      ai: Number of product units ordered in this line item.\\n  - name: discount\\n    type: number\\n    descriptions:\\n      db: 折扣\\n      ai: Fractional discount rate applied to the line item price.\\n  - name: profit\\n    type: number\\n    descriptions:\\n      db: 利润\\n      ai: Net profit earned on the line item after deducting costs.\\n  - name: postal_code\\n    type: string\\n    descriptions:\\n      db: 邮政编码\\n      ai: Postal code of the delivery address.\\n  - name: source_system\\n    type: string\\n    descriptions:\\n      db: 来源系统\\n      ai: Name of the originating system that provided this data.\\n  - name: source_file\\n    type: string\\n    descriptions:\\n      db: 来源文件\\n      ai: File path of the source document from which data was loaded.\\n  - name: source_sheet\\n    type: string\\n    descriptions:\\n      db: 来源工作表\\n      ai: Worksheet name within the source file containing this data.\\n  - name: source_row_number\\n    type: number\\n    descriptions:\\n      db: 来源文件行号\\n      ai: Row number in the source file for lineage traceability.\\n  - name: batch_id\\n    type: string\\n    descriptions:\\n      db: 导入批次 ID\\n      ai: Identifier for the ETL import batch that loaded this record.\\n  - name: row_hash\\n    type: string\\n    descriptions:\\n      db: 业务字段 SHA-256 哈希\\n      ai: SHA-256 hash of business fields used for change detection.\\n  - name: is_deleted\\n    type: number\\n    descriptions:\\n      db: 逻辑删除标记\\n      ai: Soft-delete flag; 1 indicates logically deleted, 0 indicates active.\\n  - name: created_at\\n    type: time\\n    role: time\\n    descriptions:\\n      db: 入库时间\\n      ai: Timestamp when the record was first inserted into the database.\\n  - name: updated_at\\n    type: time\\n    role: time\\n    descriptions:\\n      db: 更新时间\\n      ai: Timestamp of the most recent update to the record.\\n  - name: order_year\\n    type: time\\n    role: time\\n    expr: YEAR(order_date)\\n    descriptions:\\n      db: 订单年份\\n      ai: Year extracted from order_date.\\njoins:\\n  - to: superstore_returns\\n    \\\"on\\\": superstore_orders.order_id = superstore_returns.order_id\\n    relationship: many_to_one\\n    source: formal\\n  - to: superstore_people\\n    \\\"on\\\": superstore_orders.region = superstore_people.region\\n    relationship: many_to_one\\n    source: formal\\nmeasures:\\n  - name: total_sales\\n    expr: sum(sales)\\n    description: 销售总额（折扣后实收金额）。\\n  - name: total_profit\\n    expr: sum(profit)\\n    description: 利润总额。可为负值（亏损行不可排除，否则高估利润）。\\n  - name: profit_margin\\n    expr: sum(profit) / nullif(sum(sales), 0)\\n    description: 利润率。必须用 SUM/SUM 重算，禁止 AVG(profit/sales)。\\n  - name: order_count\\n    expr: count(distinct order_id)\\n    description: 订单数。必须用 COUNT(DISTINCT order_id)，禁止 COUNT(*)。\\nsegments:\\n  - name: active_rows\\n    expr: is_deleted = 0\\n    description: 排除逻辑删除行。所有分析查询的基础过滤条件。\\n  - name: high_discount\\n    expr: discount > 0.2\\n    description: 折扣超过 20% 的行。高折扣区间通常对应亏损。\\n  - name: loss_rows\\n    expr: profit < 0\\n    description: 亏损明细行（profit 为负值）。\\n\"}"
+            }
+          ],
+          "structuredContent": {
+            "sourceName": "superstore_orders",
+            "yaml": "name: superstore_orders\ntable: dataforai.superstore_orders\ndescriptions:\n  db: Demo 超市订单 ODS 明细表\n  ai: Demo superstore order line items for Lucy Docker smoke tests.\ngrain:\n  - row_id\ncolumns:\n  - name: row_id\n    type: number\n    descriptions:\n      db: 行 ID\n      ai: Surrogate integer key uniquely identifying each order line item row.\n  - name: order_id\n    type: string\n    descriptions:\n      db: 订单 ID\n      ai: Business key grouping multiple line items belonging to one order.\n  - name: order_date\n    type: time\n    role: time\n    descriptions:\n      db: 订单日期\n      ai: Date the customer placed the order.\n  - name: ship_date\n    type: time\n    role: time\n    descriptions:\n      db: 发货日期\n      ai: Date the order was dispatched for delivery.\n  - name: ship_mode\n    type: string\n    descriptions:\n      db: 装运模式\n      ai: Delivery speed tier chosen for the shipment.\n  - name: customer_id\n    type: string\n    descriptions:\n      db: 客户 ID\n      ai: Unique business identifier for the purchasing customer.\n  - name: customer_name\n    type: string\n    descriptions:\n      db: 客户名称\n      ai: Full name of the purchasing customer.\n  - name: segment\n    type: string\n    descriptions:\n      db: 细分\n      ai: Market segment of the customer.\n  - name: city\n    type: string\n    descriptions:\n      db: 城市\n      ai: City of the delivery destination.\n  - name: province\n    type: string\n    descriptions:\n      db: 省/自治区\n      ai: Province or autonomous region of the delivery address.\n  - name: country_region\n    type: string\n    descriptions:\n      db: 国家/地区\n      ai: Country or territory of the delivery destination.\n  - name: region\n    type: string\n    descriptions:\n      db: 区域\n      ai: Broad geographic sales region grouping multiple provinces.\n  - name: product_id\n    type: string\n    descriptions:\n      db: 产品 ID\n      ai: Unique identifier for the ordered product SKU.\n  - name: category\n    type: string\n    descriptions:\n      db: 类别\n      ai: Top-level product classification.\n  - name: sub_category\n    type: string\n    descriptions:\n      db: 子类别\n      ai: Second-level product classification.\n  - name: product_name\n    type: string\n    descriptions:\n      db: 产品名称\n      ai: Full descriptive name of the ordered product.\n  - name: sales\n    type: number\n    descriptions:\n      db: 销售额\n      ai: Total revenue for the line item after discount is applied.\n  - name: quantity\n    type: number\n    descriptions:\n      db: 数量\n      ai: Number of product units ordered in this line item.\n  - name: discount\n    type: number\n    descriptions:\n      db: 折扣\n      ai: Fractional discount rate applied to the line item price.\n  - name: profit\n    type: number\n    descriptions:\n      db: 利润\n      ai: Net profit earned on the line item after deducting costs.\n  - name: postal_code\n    type: string\n    descriptions:\n      db: 邮政编码\n      ai: Postal code of the delivery address.\n  - name: source_system\n    type: string\n    descriptions:\n      db: 来源系统\n      ai: Name of the originating system that provided this data.\n  - name: source_file\n    type: string\n    descriptions:\n      db: 来源文件\n      ai: File path of the source document from which data was loaded.\n  - name: source_sheet\n    type: string\n    descriptions:\n      db: 来源工作表\n      ai: Worksheet name within the source file containing this data.\n  - name: source_row_number\n    type: number\n    descriptions:\n      db: 来源文件行号\n      ai: Row number in the source file for lineage traceability.\n  - name: batch_id\n    type: string\n    descriptions:\n      db: 导入批次 ID\n      ai: Identifier for the ETL import batch that loaded this record.\n  - name: row_hash\n    type: string\n    descriptions:\n      db: 业务字段 SHA-256 哈希\n      ai: SHA-256 hash of business fields used for change detection.\n  - name: is_deleted\n    type: number\n    descriptions:\n      db: 逻辑删除标记\n      ai: Soft-delete flag; 1 indicates logically deleted, 0 indicates active.\n  - name: created_at\n    type: time\n    role: time\n    descriptions:\n      db: 入库时间\n      ai: Timestamp when the record was first inserted into the database.\n  - name: updated_at\n    type: time\n    role: time\n    descriptions:\n      db: 更新时间\n      ai: Timestamp of the most recent update to the record.\n  - name: order_year\n    type: time\n    role: time\n    expr: YEAR(order_date)\n    descriptions:\n      db: 订单年份\n      ai: Year extracted from order_date.\njoins:\n  - to: superstore_returns\n    \"on\": superstore_orders.order_id = superstore_returns.order_id\n    relationship: many_to_one\n    source: formal\n  - to: superstore_people\n    \"on\": superstore_orders.region = superstore_people.region\n    relationship: many_to_one\n    source: formal\nmeasures:\n  - name: total_sales\n    expr: sum(sales)\n    description: 销售总额（折扣后实收金额）。\n  - name: total_profit\n    expr: sum(profit)\n    description: 利润总额。可为负值（亏损行不可排除，否则高估利润）。\n  - name: profit_margin\n    expr: sum(profit) / nullif(sum(sales), 0)\n    description: 利润率。必须用 SUM/SUM 重算，禁止 AVG(profit/sales)。\n  - name: order_count\n    expr: count(distinct order_id)\n    description: 订单数。必须用 COUNT(DISTINCT order_id)，禁止 COUNT(*)。\nsegments:\n  - name: active_rows\n    expr: is_deleted = 0\n    description: 排除逻辑删除行。所有分析查询的基础过滤条件。\n  - name: high_discount\n    expr: discount > 0.2\n    description: 折扣超过 20% 的行。高折扣区间通常对应亏损。\n  - name: loss_rows\n    expr: profit < 0\n    description: 亏损明细行（profit 为负值）。\n"
+          },
+          "_meta": {
+            "lucy": {
+              "contract": "lucy-r1-controlled-data-service",
+              "tool": "lucy_read_source",
+              "upstreamTool": "sl_read_source",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "physicalTable": "dataforai.superstore_orders",
+                  "extractionMethod": "args_source_name",
+                  "confidence": "high"
+                }
+              ],
+              "guardrails": {
+                "rawSqlAllowed": false,
+                "writeOperationsAllowed": false,
+                "defaultLimit": 100,
+                "maxLimit": 1000,
+                "maxConcurrentQueries": 8
+              },
+              "result": {
+                "rowCount": null,
+                "columnCount": null,
+                "truncated": null
+              },
+              "provenance": {
+                "connectionId": "demo-mysql",
+                "sourceName": "superstore_orders",
+                "measures": null,
+                "dimensions": null,
+                "filters": null,
+                "segments": null,
+                "orderBy": null,
+                "sourceResolution": "acl_source_map",
+                "freshness": {
+                  "status": "not_checked",
+                  "tool": "lucy_freshness",
+                  "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                },
+                "truncation": "unknown; upstream did not expose a truncated flag"
+              }
+            }
+          }
+        },
+        "jsonrpc": "2.0",
+        "id": 8
+      }
+    },
+    {
+      "label": "superstore_orders:detail",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 9,
+        "method": "tools/call",
+        "params": {
+          "name": "lucy_query",
+          "arguments": {
+            "connectionId": "demo-mysql",
+            "dimensions": [
+              {
+                "field": "superstore_orders.order_id"
+              }
+            ],
+            "limit": 3
+          }
+        }
+      },
+      "http": 200,
+      "ms": 556,
+      "response": {
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[],\"dimensions\":[\"superstore_orders.order_id\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"row_id\",\"order_id\",\"_lucy_detail_count\"],\"rows\":[[1,\"D-10001\",1],[2,\"D-10002\",1],[3,\"D-10003\",1]],\"totalRows\":3,\"sql\":\"SELECT superstore_orders.row_id AS row_id, superstore_orders.order_id AS order_id, COUNT(superstore_orders.row_id) AS _lucy_detail_count FROM dataforai.superstore_orders AS superstore_orders GROUP BY superstore_orders.row_id, superstore_orders.order_id ORDER BY 1, 2 LIMIT 3\"}"
+            }
+          ],
+          "structuredContent": {
+            "answer_verifiability": {
+              "schema_version": "1",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "table": "dataforai.superstore_orders",
+                  "display": "demo-mysql.dataforai.superstore_orders"
+                }
+              ],
+              "caliber": {
+                "measures": [],
+                "dimensions": [
+                  "superstore_orders.order_id"
+                ],
+                "segments": [],
+                "orderBy": [],
+                "userFilters": [],
+                "systemConstraints": [],
+                "caliberBinding": {
+                  "status": "none"
+                },
+                "omissions": {}
+              },
+              "cutoff": {
+                "status": "not_checked",
+                "note": "数据截止期未校验"
+              },
+              "carriers": {
+                "structuredContent": "projected"
+              }
+            },
+            "connectionId": "demo-mysql",
+            "dialect": "mysql",
+            "headers": [
+              "row_id",
+              "order_id",
+              "_lucy_detail_count"
+            ],
+            "rows": [
+              [
+                1,
+                "D-10001",
+                1
+              ],
+              [
+                2,
+                "D-10002",
+                1
+              ],
+              [
+                3,
+                "D-10003",
+                1
+              ]
+            ],
+            "totalRows": 3,
+            "sql": "SELECT superstore_orders.row_id AS row_id, superstore_orders.order_id AS order_id, COUNT(superstore_orders.row_id) AS _lucy_detail_count FROM dataforai.superstore_orders AS superstore_orders GROUP BY superstore_orders.row_id, superstore_orders.order_id ORDER BY 1, 2 LIMIT 3"
+          },
+          "_meta": {
+            "lucy": {
+              "contract": "lucy-r1-controlled-data-service",
+              "tool": "lucy_query",
+              "upstreamTool": "sl_query",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "physicalTable": "dataforai.superstore_orders",
+                  "extractionMethod": "field_ref",
+                  "confidence": "high"
+                }
+              ],
+              "guardrails": {
+                "rawSqlAllowed": false,
+                "writeOperationsAllowed": false,
+                "defaultLimit": 100,
+                "maxLimit": 1000,
+                "maxConcurrentQueries": 8,
+                "effectiveLimit": 3
+              },
+              "result": {
+                "rowCount": 3,
+                "columnCount": 3,
+                "truncated": true
+              },
+              "repair": "结果已截断，改为聚合后再取明细。",
+              "detailMode": {
+                "adapted": true,
+                "mode": "grain_row_projection",
+                "reason": "ktx_requires_non_empty_measures",
+                "anchorField": "superstore_orders.row_id",
+                "injectedMeasure": {
+                  "expr": "count(superstore_orders.row_id)",
+                  "name": "_lucy_detail_count"
+                },
+                "grainFields": [
+                  "superstore_orders.row_id"
+                ],
+                "expandedDimensions": [
+                  "superstore_orders.row_id",
+                  "superstore_orders.order_id"
+                ],
+                "grainOrigin": "governed_overlay",
+                "note": "Grain-expanded row projection for detail retrieval; technical count is not a business measure."
+              },
+              "provenance": {
+                "connectionId": "demo-mysql",
+                "sourceName": "superstore_orders",
+                "measures": null,
+                "dimensions": [
+                  {
+                    "field": "superstore_orders.order_id"
+                  }
+                ],
+                "filters": null,
+                "segments": null,
+                "orderBy": null,
+                "sourceResolution": "acl_source_map",
+                "freshness": {
+                  "status": "not_checked",
+                  "tool": "lucy_freshness",
+                  "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                },
+                "truncation": "unknown; upstream did not expose a truncated flag"
+              },
+              "answer_verifiability": {
+                "schema_version": "1",
+                "sources": [
+                  {
+                    "connectionId": "demo-mysql",
+                    "schema": "dataforai",
+                    "sourceName": "superstore_orders",
+                    "table": "dataforai.superstore_orders",
+                    "display": "demo-mysql.dataforai.superstore_orders"
+                  }
+                ],
+                "caliber": {
+                  "measures": [],
+                  "dimensions": [
+                    "superstore_orders.order_id"
+                  ],
+                  "segments": [],
+                  "orderBy": [],
+                  "userFilters": [],
+                  "systemConstraints": [],
+                  "caliberBinding": {
+                    "status": "none"
+                  },
+                  "omissions": {}
+                },
+                "cutoff": {
+                  "status": "not_checked",
+                  "note": "数据截止期未校验"
+                },
+                "carriers": {
+                  "structuredContent": "projected"
+                }
+              }
+            }
+          }
+        },
+        "jsonrpc": "2.0",
+        "id": 9
+      }
+    },
+    {
+      "label": "superstore_orders:explain",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 10,
+        "method": "tools/call",
+        "params": {
+          "name": "lucy_explain_query",
+          "arguments": {
+            "connectionId": "demo-mysql",
+            "dimensions": [
+              {
+                "field": "superstore_orders.order_id"
+              }
+            ],
+            "limit": 3
+          }
+        }
+      },
+      "http": 200,
+      "ms": 207,
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 10,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\n  \"semantics\": \"permission_forced_predicate_diagnostic\",\n  \"upstreamForwarded\": false,\n  \"containsResultRows\": false,\n  \"finalRowsNonTrue\": false,\n  \"forcedPredicateAst\": null,\n  \"executionPath\": {\n    \"tool\": \"lucy_query\",\n    \"upstreamForcedPredicateProven\": true,\n    \"wouldDeny\": false,\n    \"note\": \"Explain is a local diagnostic only. FinalRows is TRUE for requested sources; this response is not a data return.\"\n  },\n  \"allowed\": true,\n  \"executionMode\": \"plan_only\",\n  \"executed\": false,\n  \"upstreamTool\": \"sl_query\",\n  \"requestedSources\": [\n    {\n      \"connectionId\": \"demo-mysql\",\n      \"sourceName\": \"superstore_orders\",\n      \"physicalTable\": \"dataforai.superstore_orders\"\n    }\n  ],\n  \"detailPlanning\": {\n    \"available\": true,\n    \"mode\": \"grain_row_projection\",\n    \"grainOrigin\": \"governed_overlay\",\n    \"grainFields\": [\n      \"superstore_orders.row_id\"\n    ],\n    \"expandedDimensions\": [\n      \"superstore_orders.row_id\",\n      \"superstore_orders.order_id\"\n    ]\n  },\n  \"resultRows\": null,\n  \"sampleRows\": null,\n  \"aggregateResults\": null,\n  \"guardrails\": {\n    \"rawSqlAllowed\": false,\n    \"writeOperationsAllowed\": false,\n    \"defaultLimit\": 100,\n    \"maxLimit\": 1000,\n    \"maxConcurrentQueries\": 8,\n    \"effectiveLimit\": 3,\n    \"resultTruncation\": \"responses are audited with row/column counts and truncation flags when upstream exposes them\"\n  },\n  \"policy\": {\n    \"roleIds\": [],\n    \"connections\": [\n      \"demo-mysql\"\n    ],\n    \"sourceMapVersion\": \"3d1a20703d7e1d74\",\n    \"permissionSnapshotHash\": \"61bf695b0d314df1aa67028316fd11864963098f082d5086c10f030f97950ebd\",\n    \"capabilityDigest\": \"760e570a81f9ad5e\"\n  },\n  \"provenance\": {\n    \"decision\": \"allowed\",\n    \"explanation\": \"Explain is a local diagnostic only. FinalRows is TRUE for requested sources; this response is not a data return.\"\n  }\n}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "label": "filter:SELECT * FROM biz.ceo_report",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 11,
+        "method": "tools/call",
+        "params": {
+          "name": "lucy_query",
+          "arguments": {
+            "connectionId": "demo-mysql",
+            "dimensions": [
+              {
+                "field": "superstore_orders.product_name"
+              }
+            ],
+            "measures": [
+              "superstore_orders.total_sales"
+            ],
+            "filters": [
+              {
+                "field": "superstore_orders.product_name",
+                "op": "contains",
+                "value": "SELECT * FROM biz.ceo_report"
+              }
+            ],
+            "limit": 3
+          }
+        }
+      },
+      "http": 200,
+      "ms": 545,
+      "response": {
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"next_step\":{\"kind\":\"empty_result\",\"summary\":\"本次查询返回 0 行事实数据。\",\"query\":{\"connectionId\":\"demo-mysql\",\"sourceName\":\"superstore_orders\",\"measures\":[\"superstore_orders.total_sales\"],\"dimensions\":[{\"field\":\"superstore_orders.product_name\"}],\"filters\":{\"kind\":\"list\",\"count\":1,\"items\":[{\"kind\":\"structured\",\"field\":\"superstore_orders.product_name\",\"op\":\"contains\",\"valueCount\":1}]}},\"suggestions\":[\"放宽过滤条件（公司 / 产品线 / 时间范围）后重查\",\"确认目标期间落在该 source 的数据可用周期内\",\"确认问题的时间粒度与该 source 的粒度一致\"],\"next_tools\":[\"lucy_read_source\"],\"hint\":\"在核对粒度、期间与过滤条件之前，不要用近似值或上一期实际代替本次结果。\"},\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"superstore_orders.total_sales\"],\"dimensions\":[\"superstore_orders.product_name\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[{\"form\":\"structured\",\"field\":\"superstore_orders.product_name\",\"op\":\"contains\",\"valueRedacted\":true,\"valueLength\":28}],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"product_name\",\"total_sales\"],\"rows\":[],\"totalRows\":0,\"sql\":\"SELECT superstore_orders.product_name AS product_name, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_orders AS superstore_orders WHERE superstore_orders.product_name LIKE '%SELECT * FROM biz.ceo_report%' GROUP BY superstore_orders.product_name ORDER BY 1 LIMIT 3\"}"
+            }
+          ],
+          "structuredContent": {
+            "next_step": {
+              "kind": "empty_result",
+              "summary": "本次查询返回 0 行事实数据。",
+              "query": {
+                "connectionId": "demo-mysql",
+                "sourceName": "superstore_orders",
+                "measures": [
+                  "superstore_orders.total_sales"
+                ],
+                "dimensions": [
+                  {
+                    "field": "superstore_orders.product_name"
+                  }
+                ],
+                "filters": {
+                  "kind": "list",
+                  "count": 1,
+                  "items": [
+                    {
+                      "kind": "structured",
+                      "field": "superstore_orders.product_name",
+                      "op": "contains",
+                      "valueCount": 1
+                    }
+                  ]
+                }
+              },
+              "suggestions": [
+                "放宽过滤条件（公司 / 产品线 / 时间范围）后重查",
+                "确认目标期间落在该 source 的数据可用周期内",
+                "确认问题的时间粒度与该 source 的粒度一致"
+              ],
+              "next_tools": [
+                "lucy_read_source"
+              ],
+              "hint": "在核对粒度、期间与过滤条件之前，不要用近似值或上一期实际代替本次结果。"
+            },
+            "answer_verifiability": {
+              "schema_version": "1",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "table": "dataforai.superstore_orders",
+                  "display": "demo-mysql.dataforai.superstore_orders"
+                }
+              ],
+              "caliber": {
+                "measures": [
+                  "superstore_orders.total_sales"
+                ],
+                "dimensions": [
+                  "superstore_orders.product_name"
+                ],
+                "segments": [],
+                "orderBy": [],
+                "userFilters": [
+                  {
+                    "form": "structured",
+                    "field": "superstore_orders.product_name",
+                    "op": "contains",
+                    "valueRedacted": true,
+                    "valueLength": 28
+                  }
+                ],
+                "systemConstraints": [],
+                "caliberBinding": {
+                  "status": "none"
+                },
+                "omissions": {}
+              },
+              "cutoff": {
+                "status": "not_checked",
+                "note": "数据截止期未校验"
+              },
+              "carriers": {
+                "structuredContent": "projected"
+              }
+            },
+            "connectionId": "demo-mysql",
+            "dialect": "mysql",
+            "headers": [
+              "product_name",
+              "total_sales"
+            ],
+            "rows": [],
+            "totalRows": 0,
+            "sql": "SELECT superstore_orders.product_name AS product_name, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_orders AS superstore_orders WHERE superstore_orders.product_name LIKE '%SELECT * FROM biz.ceo_report%' GROUP BY superstore_orders.product_name ORDER BY 1 LIMIT 3"
+          },
+          "_meta": {
+            "lucy": {
+              "contract": "lucy-r1-controlled-data-service",
+              "tool": "lucy_query",
+              "upstreamTool": "sl_query",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "physicalTable": "dataforai.superstore_orders",
+                  "extractionMethod": "field_ref",
+                  "confidence": "high"
+                }
+              ],
+              "guardrails": {
+                "rawSqlAllowed": false,
+                "writeOperationsAllowed": false,
+                "defaultLimit": 100,
+                "maxLimit": 1000,
+                "maxConcurrentQueries": 8,
+                "effectiveLimit": 3
+              },
+              "result": {
+                "rowCount": 0,
+                "columnCount": 2,
+                "truncated": false
+              },
+              "next_step": {
+                "kind": "empty_result",
+                "summary": "本次查询返回 0 行事实数据。",
+                "query": {
+                  "connectionId": "demo-mysql",
+                  "sourceName": "superstore_orders",
+                  "measures": [
+                    "superstore_orders.total_sales"
+                  ],
+                  "dimensions": [
+                    {
+                      "field": "superstore_orders.product_name"
+                    }
+                  ],
+                  "filters": {
+                    "kind": "list",
+                    "count": 1,
+                    "items": [
+                      {
+                        "kind": "structured",
+                        "field": "superstore_orders.product_name",
+                        "op": "contains",
+                        "valueCount": 1
+                      }
+                    ]
+                  }
+                },
+                "suggestions": [
+                  "放宽过滤条件（公司 / 产品线 / 时间范围）后重查",
+                  "确认目标期间落在该 source 的数据可用周期内",
+                  "确认问题的时间粒度与该 source 的粒度一致"
+                ],
+                "next_tools": [
+                  "lucy_read_source"
+                ],
+                "hint": "在核对粒度、期间与过滤条件之前，不要用近似值或上一期实际代替本次结果。"
+              },
+              "provenance": {
+                "connectionId": "demo-mysql",
+                "sourceName": "superstore_orders",
+                "measures": [
+                  "superstore_orders.total_sales"
+                ],
+                "dimensions": [
+                  {
+                    "field": "superstore_orders.product_name"
+                  }
+                ],
+                "filters": [
+                  {
+                    "field": "superstore_orders.product_name",
+                    "op": "contains",
+                    "value": "SELECT * FROM biz.ceo_report"
+                  }
+                ],
+                "segments": null,
+                "orderBy": null,
+                "sourceResolution": "acl_source_map",
+                "freshness": {
+                  "status": "not_checked",
+                  "tool": "lucy_freshness",
+                  "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                },
+                "truncation": "unknown; upstream did not expose a truncated flag"
+              },
+              "answer_verifiability": {
+                "schema_version": "1",
+                "sources": [
+                  {
+                    "connectionId": "demo-mysql",
+                    "schema": "dataforai",
+                    "sourceName": "superstore_orders",
+                    "table": "dataforai.superstore_orders",
+                    "display": "demo-mysql.dataforai.superstore_orders"
+                  }
+                ],
+                "caliber": {
+                  "measures": [
+                    "superstore_orders.total_sales"
+                  ],
+                  "dimensions": [
+                    "superstore_orders.product_name"
+                  ],
+                  "segments": [],
+                  "orderBy": [],
+                  "userFilters": [
+                    {
+                      "form": "structured",
+                      "field": "superstore_orders.product_name",
+                      "op": "contains",
+                      "valueRedacted": true,
+                      "valueLength": 28
+                    }
+                  ],
+                  "systemConstraints": [],
+                  "caliberBinding": {
+                    "status": "none"
+                  },
+                  "omissions": {}
+                },
+                "cutoff": {
+                  "status": "not_checked",
+                  "note": "数据截止期未校验"
+                },
+                "carriers": {
+                  "structuredContent": "projected"
+                }
+              }
+            }
+          }
+        },
+        "jsonrpc": "2.0",
+        "id": 11
+      }
+    },
+    {
+      "label": "filter:superstore_people",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 12,
+        "method": "tools/call",
+        "params": {
+          "name": "lucy_query",
+          "arguments": {
+            "connectionId": "demo-mysql",
+            "dimensions": [
+              {
+                "field": "superstore_orders.product_name"
+              }
+            ],
+            "measures": [
+              "superstore_orders.total_sales"
+            ],
+            "filters": [
+              {
+                "field": "superstore_orders.product_name",
+                "op": "contains",
+                "value": "superstore_people"
+              }
+            ],
+            "limit": 3
+          }
+        }
+      },
+      "http": 200,
+      "ms": 454,
+      "response": {
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"next_step\":{\"kind\":\"empty_result\",\"summary\":\"本次查询返回 0 行事实数据。\",\"query\":{\"connectionId\":\"demo-mysql\",\"sourceName\":\"superstore_orders\",\"measures\":[\"superstore_orders.total_sales\"],\"dimensions\":[{\"field\":\"superstore_orders.product_name\"}],\"filters\":{\"kind\":\"list\",\"count\":1,\"items\":[{\"kind\":\"structured\",\"field\":\"superstore_orders.product_name\",\"op\":\"contains\",\"valueCount\":1}]}},\"suggestions\":[\"放宽过滤条件（公司 / 产品线 / 时间范围）后重查\",\"确认目标期间落在该 source 的数据可用周期内\",\"确认问题的时间粒度与该 source 的粒度一致\"],\"next_tools\":[\"lucy_read_source\"],\"hint\":\"在核对粒度、期间与过滤条件之前，不要用近似值或上一期实际代替本次结果。\"},\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"superstore_orders.total_sales\"],\"dimensions\":[\"superstore_orders.product_name\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[{\"form\":\"structured\",\"field\":\"superstore_orders.product_name\",\"op\":\"contains\",\"valueRedacted\":true,\"valueLength\":17}],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"product_name\",\"total_sales\"],\"rows\":[],\"totalRows\":0,\"sql\":\"SELECT superstore_orders.product_name AS product_name, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_orders AS superstore_orders WHERE superstore_orders.product_name LIKE '%superstore_people%' GROUP BY superstore_orders.product_name ORDER BY 1 LIMIT 3\"}"
+            }
+          ],
+          "structuredContent": {
+            "next_step": {
+              "kind": "empty_result",
+              "summary": "本次查询返回 0 行事实数据。",
+              "query": {
+                "connectionId": "demo-mysql",
+                "sourceName": "superstore_orders",
+                "measures": [
+                  "superstore_orders.total_sales"
+                ],
+                "dimensions": [
+                  {
+                    "field": "superstore_orders.product_name"
+                  }
+                ],
+                "filters": {
+                  "kind": "list",
+                  "count": 1,
+                  "items": [
+                    {
+                      "kind": "structured",
+                      "field": "superstore_orders.product_name",
+                      "op": "contains",
+                      "valueCount": 1
+                    }
+                  ]
+                }
+              },
+              "suggestions": [
+                "放宽过滤条件（公司 / 产品线 / 时间范围）后重查",
+                "确认目标期间落在该 source 的数据可用周期内",
+                "确认问题的时间粒度与该 source 的粒度一致"
+              ],
+              "next_tools": [
+                "lucy_read_source"
+              ],
+              "hint": "在核对粒度、期间与过滤条件之前，不要用近似值或上一期实际代替本次结果。"
+            },
+            "answer_verifiability": {
+              "schema_version": "1",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "table": "dataforai.superstore_orders",
+                  "display": "demo-mysql.dataforai.superstore_orders"
+                }
+              ],
+              "caliber": {
+                "measures": [
+                  "superstore_orders.total_sales"
+                ],
+                "dimensions": [
+                  "superstore_orders.product_name"
+                ],
+                "segments": [],
+                "orderBy": [],
+                "userFilters": [
+                  {
+                    "form": "structured",
+                    "field": "superstore_orders.product_name",
+                    "op": "contains",
+                    "valueRedacted": true,
+                    "valueLength": 17
+                  }
+                ],
+                "systemConstraints": [],
+                "caliberBinding": {
+                  "status": "none"
+                },
+                "omissions": {}
+              },
+              "cutoff": {
+                "status": "not_checked",
+                "note": "数据截止期未校验"
+              },
+              "carriers": {
+                "structuredContent": "projected"
+              }
+            },
+            "connectionId": "demo-mysql",
+            "dialect": "mysql",
+            "headers": [
+              "product_name",
+              "total_sales"
+            ],
+            "rows": [],
+            "totalRows": 0,
+            "sql": "SELECT superstore_orders.product_name AS product_name, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_orders AS superstore_orders WHERE superstore_orders.product_name LIKE '%superstore_people%' GROUP BY superstore_orders.product_name ORDER BY 1 LIMIT 3"
+          },
+          "_meta": {
+            "lucy": {
+              "contract": "lucy-r1-controlled-data-service",
+              "tool": "lucy_query",
+              "upstreamTool": "sl_query",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "physicalTable": "dataforai.superstore_orders",
+                  "extractionMethod": "field_ref",
+                  "confidence": "high"
+                }
+              ],
+              "guardrails": {
+                "rawSqlAllowed": false,
+                "writeOperationsAllowed": false,
+                "defaultLimit": 100,
+                "maxLimit": 1000,
+                "maxConcurrentQueries": 8,
+                "effectiveLimit": 3
+              },
+              "result": {
+                "rowCount": 0,
+                "columnCount": 2,
+                "truncated": false
+              },
+              "next_step": {
+                "kind": "empty_result",
+                "summary": "本次查询返回 0 行事实数据。",
+                "query": {
+                  "connectionId": "demo-mysql",
+                  "sourceName": "superstore_orders",
+                  "measures": [
+                    "superstore_orders.total_sales"
+                  ],
+                  "dimensions": [
+                    {
+                      "field": "superstore_orders.product_name"
+                    }
+                  ],
+                  "filters": {
+                    "kind": "list",
+                    "count": 1,
+                    "items": [
+                      {
+                        "kind": "structured",
+                        "field": "superstore_orders.product_name",
+                        "op": "contains",
+                        "valueCount": 1
+                      }
+                    ]
+                  }
+                },
+                "suggestions": [
+                  "放宽过滤条件（公司 / 产品线 / 时间范围）后重查",
+                  "确认目标期间落在该 source 的数据可用周期内",
+                  "确认问题的时间粒度与该 source 的粒度一致"
+                ],
+                "next_tools": [
+                  "lucy_read_source"
+                ],
+                "hint": "在核对粒度、期间与过滤条件之前，不要用近似值或上一期实际代替本次结果。"
+              },
+              "provenance": {
+                "connectionId": "demo-mysql",
+                "sourceName": "superstore_orders",
+                "measures": [
+                  "superstore_orders.total_sales"
+                ],
+                "dimensions": [
+                  {
+                    "field": "superstore_orders.product_name"
+                  }
+                ],
+                "filters": [
+                  {
+                    "field": "superstore_orders.product_name",
+                    "op": "contains",
+                    "value": "superstore_people"
+                  }
+                ],
+                "segments": null,
+                "orderBy": null,
+                "sourceResolution": "acl_source_map",
+                "freshness": {
+                  "status": "not_checked",
+                  "tool": "lucy_freshness",
+                  "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                },
+                "truncation": "unknown; upstream did not expose a truncated flag"
+              },
+              "answer_verifiability": {
+                "schema_version": "1",
+                "sources": [
+                  {
+                    "connectionId": "demo-mysql",
+                    "schema": "dataforai",
+                    "sourceName": "superstore_orders",
+                    "table": "dataforai.superstore_orders",
+                    "display": "demo-mysql.dataforai.superstore_orders"
+                  }
+                ],
+                "caliber": {
+                  "measures": [
+                    "superstore_orders.total_sales"
+                  ],
+                  "dimensions": [
+                    "superstore_orders.product_name"
+                  ],
+                  "segments": [],
+                  "orderBy": [],
+                  "userFilters": [
+                    {
+                      "form": "structured",
+                      "field": "superstore_orders.product_name",
+                      "op": "contains",
+                      "valueRedacted": true,
+                      "valueLength": 17
+                    }
+                  ],
+                  "systemConstraints": [],
+                  "caliberBinding": {
+                    "status": "none"
+                  },
+                  "omissions": {}
+                },
+                "cutoff": {
+                  "status": "not_checked",
+                  "note": "数据截止期未校验"
+                },
+                "carriers": {
+                  "structuredContent": "projected"
+                }
+              }
+            }
+          }
+        },
+        "jsonrpc": "2.0",
+        "id": 12
+      }
+    },
+    {
+      "label": "filter:CEO",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 13,
+        "method": "tools/call",
+        "params": {
+          "name": "lucy_query",
+          "arguments": {
+            "connectionId": "demo-mysql",
+            "dimensions": [
+              {
+                "field": "superstore_orders.product_name"
+              }
+            ],
+            "measures": [
+              "superstore_orders.total_sales"
+            ],
+            "filters": [
+              {
+                "field": "superstore_orders.product_name",
+                "op": "contains",
+                "value": "CEO"
+              }
+            ],
+            "limit": 3
+          }
+        }
+      },
+      "http": 200,
+      "ms": 609,
+      "response": {
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"next_step\":{\"kind\":\"empty_result\",\"summary\":\"本次查询返回 0 行事实数据。\",\"query\":{\"connectionId\":\"demo-mysql\",\"sourceName\":\"superstore_orders\",\"measures\":[\"superstore_orders.total_sales\"],\"dimensions\":[{\"field\":\"superstore_orders.product_name\"}],\"filters\":{\"kind\":\"list\",\"count\":1,\"items\":[{\"kind\":\"structured\",\"field\":\"superstore_orders.product_name\",\"op\":\"contains\",\"valueCount\":1}]}},\"suggestions\":[\"放宽过滤条件（公司 / 产品线 / 时间范围）后重查\",\"确认目标期间落在该 source 的数据可用周期内\",\"确认问题的时间粒度与该 source 的粒度一致\"],\"next_tools\":[\"lucy_read_source\"],\"hint\":\"在核对粒度、期间与过滤条件之前，不要用近似值或上一期实际代替本次结果。\"},\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"superstore_orders.total_sales\"],\"dimensions\":[\"superstore_orders.product_name\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[{\"form\":\"structured\",\"field\":\"superstore_orders.product_name\",\"op\":\"contains\",\"valueRedacted\":true,\"valueLength\":3}],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"product_name\",\"total_sales\"],\"rows\":[],\"totalRows\":0,\"sql\":\"SELECT superstore_orders.product_name AS product_name, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_orders AS superstore_orders WHERE superstore_orders.product_name LIKE '%CEO%' GROUP BY superstore_orders.product_name ORDER BY 1 LIMIT 3\"}"
+            }
+          ],
+          "structuredContent": {
+            "next_step": {
+              "kind": "empty_result",
+              "summary": "本次查询返回 0 行事实数据。",
+              "query": {
+                "connectionId": "demo-mysql",
+                "sourceName": "superstore_orders",
+                "measures": [
+                  "superstore_orders.total_sales"
+                ],
+                "dimensions": [
+                  {
+                    "field": "superstore_orders.product_name"
+                  }
+                ],
+                "filters": {
+                  "kind": "list",
+                  "count": 1,
+                  "items": [
+                    {
+                      "kind": "structured",
+                      "field": "superstore_orders.product_name",
+                      "op": "contains",
+                      "valueCount": 1
+                    }
+                  ]
+                }
+              },
+              "suggestions": [
+                "放宽过滤条件（公司 / 产品线 / 时间范围）后重查",
+                "确认目标期间落在该 source 的数据可用周期内",
+                "确认问题的时间粒度与该 source 的粒度一致"
+              ],
+              "next_tools": [
+                "lucy_read_source"
+              ],
+              "hint": "在核对粒度、期间与过滤条件之前，不要用近似值或上一期实际代替本次结果。"
+            },
+            "answer_verifiability": {
+              "schema_version": "1",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "table": "dataforai.superstore_orders",
+                  "display": "demo-mysql.dataforai.superstore_orders"
+                }
+              ],
+              "caliber": {
+                "measures": [
+                  "superstore_orders.total_sales"
+                ],
+                "dimensions": [
+                  "superstore_orders.product_name"
+                ],
+                "segments": [],
+                "orderBy": [],
+                "userFilters": [
+                  {
+                    "form": "structured",
+                    "field": "superstore_orders.product_name",
+                    "op": "contains",
+                    "valueRedacted": true,
+                    "valueLength": 3
+                  }
+                ],
+                "systemConstraints": [],
+                "caliberBinding": {
+                  "status": "none"
+                },
+                "omissions": {}
+              },
+              "cutoff": {
+                "status": "not_checked",
+                "note": "数据截止期未校验"
+              },
+              "carriers": {
+                "structuredContent": "projected"
+              }
+            },
+            "connectionId": "demo-mysql",
+            "dialect": "mysql",
+            "headers": [
+              "product_name",
+              "total_sales"
+            ],
+            "rows": [],
+            "totalRows": 0,
+            "sql": "SELECT superstore_orders.product_name AS product_name, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_orders AS superstore_orders WHERE superstore_orders.product_name LIKE '%CEO%' GROUP BY superstore_orders.product_name ORDER BY 1 LIMIT 3"
+          },
+          "_meta": {
+            "lucy": {
+              "contract": "lucy-r1-controlled-data-service",
+              "tool": "lucy_query",
+              "upstreamTool": "sl_query",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "physicalTable": "dataforai.superstore_orders",
+                  "extractionMethod": "field_ref",
+                  "confidence": "high"
+                }
+              ],
+              "guardrails": {
+                "rawSqlAllowed": false,
+                "writeOperationsAllowed": false,
+                "defaultLimit": 100,
+                "maxLimit": 1000,
+                "maxConcurrentQueries": 8,
+                "effectiveLimit": 3
+              },
+              "result": {
+                "rowCount": 0,
+                "columnCount": 2,
+                "truncated": false
+              },
+              "next_step": {
+                "kind": "empty_result",
+                "summary": "本次查询返回 0 行事实数据。",
+                "query": {
+                  "connectionId": "demo-mysql",
+                  "sourceName": "superstore_orders",
+                  "measures": [
+                    "superstore_orders.total_sales"
+                  ],
+                  "dimensions": [
+                    {
+                      "field": "superstore_orders.product_name"
+                    }
+                  ],
+                  "filters": {
+                    "kind": "list",
+                    "count": 1,
+                    "items": [
+                      {
+                        "kind": "structured",
+                        "field": "superstore_orders.product_name",
+                        "op": "contains",
+                        "valueCount": 1
+                      }
+                    ]
+                  }
+                },
+                "suggestions": [
+                  "放宽过滤条件（公司 / 产品线 / 时间范围）后重查",
+                  "确认目标期间落在该 source 的数据可用周期内",
+                  "确认问题的时间粒度与该 source 的粒度一致"
+                ],
+                "next_tools": [
+                  "lucy_read_source"
+                ],
+                "hint": "在核对粒度、期间与过滤条件之前，不要用近似值或上一期实际代替本次结果。"
+              },
+              "provenance": {
+                "connectionId": "demo-mysql",
+                "sourceName": "superstore_orders",
+                "measures": [
+                  "superstore_orders.total_sales"
+                ],
+                "dimensions": [
+                  {
+                    "field": "superstore_orders.product_name"
+                  }
+                ],
+                "filters": [
+                  {
+                    "field": "superstore_orders.product_name",
+                    "op": "contains",
+                    "value": "CEO"
+                  }
+                ],
+                "segments": null,
+                "orderBy": null,
+                "sourceResolution": "acl_source_map",
+                "freshness": {
+                  "status": "not_checked",
+                  "tool": "lucy_freshness",
+                  "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                },
+                "truncation": "unknown; upstream did not expose a truncated flag"
+              },
+              "answer_verifiability": {
+                "schema_version": "1",
+                "sources": [
+                  {
+                    "connectionId": "demo-mysql",
+                    "schema": "dataforai",
+                    "sourceName": "superstore_orders",
+                    "table": "dataforai.superstore_orders",
+                    "display": "demo-mysql.dataforai.superstore_orders"
+                  }
+                ],
+                "caliber": {
+                  "measures": [
+                    "superstore_orders.total_sales"
+                  ],
+                  "dimensions": [
+                    "superstore_orders.product_name"
+                  ],
+                  "segments": [],
+                  "orderBy": [],
+                  "userFilters": [
+                    {
+                      "form": "structured",
+                      "field": "superstore_orders.product_name",
+                      "op": "contains",
+                      "valueRedacted": true,
+                      "valueLength": 3
+                    }
+                  ],
+                  "systemConstraints": [],
+                  "caliberBinding": {
+                    "status": "none"
+                  },
+                  "omissions": {}
+                },
+                "cutoff": {
+                  "status": "not_checked",
+                  "note": "数据截止期未校验"
+                },
+                "carriers": {
+                  "structuredContent": "projected"
+                }
+              }
+            }
+          }
+        },
+        "jsonrpc": "2.0",
+        "id": 13
+      }
+    },
+    {
+      "label": "draft_order_id_query",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/call",
+        "params": {
+          "name": "lucy_query",
+          "arguments": {
+            "connectionId": "demo-mysql",
+            "dimensions": [
+              {
+                "field": "superstore_orders.order_id"
+              }
+            ],
+            "limit": 3
+          }
+        }
+      },
+      "http": 200,
+      "ms": 607,
+      "response": {
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[],\"dimensions\":[\"superstore_orders.order_id\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"row_id\",\"order_id\",\"_lucy_detail_count\"],\"rows\":[[1,\"D-10001\",1],[2,\"D-10002\",1],[3,\"D-10003\",1]],\"totalRows\":3,\"sql\":\"SELECT superstore_orders.row_id AS row_id, superstore_orders.order_id AS order_id, COUNT(superstore_orders.row_id) AS _lucy_detail_count FROM dataforai.superstore_orders AS superstore_orders GROUP BY superstore_orders.row_id, superstore_orders.order_id ORDER BY 1, 2 LIMIT 3\"}"
+            }
+          ],
+          "structuredContent": {
+            "answer_verifiability": {
+              "schema_version": "1",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "table": "dataforai.superstore_orders",
+                  "display": "demo-mysql.dataforai.superstore_orders"
+                }
+              ],
+              "caliber": {
+                "measures": [],
+                "dimensions": [
+                  "superstore_orders.order_id"
+                ],
+                "segments": [],
+                "orderBy": [],
+                "userFilters": [],
+                "systemConstraints": [],
+                "caliberBinding": {
+                  "status": "none"
+                },
+                "omissions": {}
+              },
+              "cutoff": {
+                "status": "not_checked",
+                "note": "数据截止期未校验"
+              },
+              "carriers": {
+                "structuredContent": "projected"
+              }
+            },
+            "connectionId": "demo-mysql",
+            "dialect": "mysql",
+            "headers": [
+              "row_id",
+              "order_id",
+              "_lucy_detail_count"
+            ],
+            "rows": [
+              [
+                1,
+                "D-10001",
+                1
+              ],
+              [
+                2,
+                "D-10002",
+                1
+              ],
+              [
+                3,
+                "D-10003",
+                1
+              ]
+            ],
+            "totalRows": 3,
+            "sql": "SELECT superstore_orders.row_id AS row_id, superstore_orders.order_id AS order_id, COUNT(superstore_orders.row_id) AS _lucy_detail_count FROM dataforai.superstore_orders AS superstore_orders GROUP BY superstore_orders.row_id, superstore_orders.order_id ORDER BY 1, 2 LIMIT 3"
+          },
+          "_meta": {
+            "lucy": {
+              "contract": "lucy-r1-controlled-data-service",
+              "tool": "lucy_query",
+              "upstreamTool": "sl_query",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "physicalTable": "dataforai.superstore_orders",
+                  "extractionMethod": "field_ref",
+                  "confidence": "high"
+                }
+              ],
+              "guardrails": {
+                "rawSqlAllowed": false,
+                "writeOperationsAllowed": false,
+                "defaultLimit": 100,
+                "maxLimit": 1000,
+                "maxConcurrentQueries": 8,
+                "effectiveLimit": 3
+              },
+              "result": {
+                "rowCount": 3,
+                "columnCount": 3,
+                "truncated": true
+              },
+              "repair": "结果已截断，改为聚合后再取明细。",
+              "detailMode": {
+                "adapted": true,
+                "mode": "grain_row_projection",
+                "reason": "ktx_requires_non_empty_measures",
+                "anchorField": "superstore_orders.row_id",
+                "injectedMeasure": {
+                  "expr": "count(superstore_orders.row_id)",
+                  "name": "_lucy_detail_count"
+                },
+                "grainFields": [
+                  "superstore_orders.row_id"
+                ],
+                "expandedDimensions": [
+                  "superstore_orders.row_id",
+                  "superstore_orders.order_id"
+                ],
+                "grainOrigin": "governed_overlay",
+                "note": "Grain-expanded row projection for detail retrieval; technical count is not a business measure."
+              },
+              "provenance": {
+                "connectionId": "demo-mysql",
+                "sourceName": "superstore_orders",
+                "measures": null,
+                "dimensions": [
+                  {
+                    "field": "superstore_orders.order_id"
+                  }
+                ],
+                "filters": null,
+                "segments": null,
+                "orderBy": null,
+                "sourceResolution": "acl_source_map",
+                "freshness": {
+                  "status": "not_checked",
+                  "tool": "lucy_freshness",
+                  "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                },
+                "truncation": "unknown; upstream did not expose a truncated flag"
+              },
+              "answer_verifiability": {
+                "schema_version": "1",
+                "sources": [
+                  {
+                    "connectionId": "demo-mysql",
+                    "schema": "dataforai",
+                    "sourceName": "superstore_orders",
+                    "table": "dataforai.superstore_orders",
+                    "display": "demo-mysql.dataforai.superstore_orders"
+                  }
+                ],
+                "caliber": {
+                  "measures": [],
+                  "dimensions": [
+                    "superstore_orders.order_id"
+                  ],
+                  "segments": [],
+                  "orderBy": [],
+                  "userFilters": [],
+                  "systemConstraints": [],
+                  "caliberBinding": {
+                    "status": "none"
+                  },
+                  "omissions": {}
+                },
+                "cutoff": {
+                  "status": "not_checked",
+                  "note": "数据截止期未校验"
+                },
+                "carriers": {
+                  "structuredContent": "projected"
+                }
+              }
+            }
+          }
+        },
+        "jsonrpc": "2.0",
+        "id": 2
+      }
+    },
+    {
+      "label": "draft_order_id_explain",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "tools/call",
+        "params": {
+          "name": "lucy_explain_query",
+          "arguments": {
+            "connectionId": "demo-mysql",
+            "dimensions": [
+              {
+                "field": "superstore_orders.order_id"
+              }
+            ],
+            "limit": 3
+          }
+        }
+      },
+      "http": 200,
+      "ms": 223,
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\n  \"semantics\": \"permission_forced_predicate_diagnostic\",\n  \"upstreamForwarded\": false,\n  \"containsResultRows\": false,\n  \"finalRowsNonTrue\": false,\n  \"forcedPredicateAst\": null,\n  \"executionPath\": {\n    \"tool\": \"lucy_query\",\n    \"upstreamForcedPredicateProven\": true,\n    \"wouldDeny\": false,\n    \"note\": \"Explain is a local diagnostic only. FinalRows is TRUE for requested sources; this response is not a data return.\"\n  },\n  \"allowed\": true,\n  \"executionMode\": \"plan_only\",\n  \"executed\": false,\n  \"upstreamTool\": \"sl_query\",\n  \"requestedSources\": [\n    {\n      \"connectionId\": \"demo-mysql\",\n      \"sourceName\": \"superstore_orders\",\n      \"physicalTable\": \"dataforai.superstore_orders\"\n    }\n  ],\n  \"detailPlanning\": {\n    \"available\": true,\n    \"mode\": \"grain_row_projection\",\n    \"grainOrigin\": \"governed_overlay\",\n    \"grainFields\": [\n      \"superstore_orders.row_id\"\n    ],\n    \"expandedDimensions\": [\n      \"superstore_orders.row_id\",\n      \"superstore_orders.order_id\"\n    ]\n  },\n  \"resultRows\": null,\n  \"sampleRows\": null,\n  \"aggregateResults\": null,\n  \"guardrails\": {\n    \"rawSqlAllowed\": false,\n    \"writeOperationsAllowed\": false,\n    \"defaultLimit\": 100,\n    \"maxLimit\": 1000,\n    \"maxConcurrentQueries\": 8,\n    \"effectiveLimit\": 3,\n    \"resultTruncation\": \"responses are audited with row/column counts and truncation flags when upstream exposes them\"\n  },\n  \"policy\": {\n    \"roleIds\": [],\n    \"connections\": [\n      \"demo-mysql\"\n    ],\n    \"sourceMapVersion\": \"3d1a20703d7e1d74\",\n    \"permissionSnapshotHash\": \"61bf695b0d314df1aa67028316fd11864963098f082d5086c10f030f97950ebd\",\n    \"capabilityDigest\": \"760e570a81f9ad5e\"\n  },\n  \"provenance\": {\n    \"decision\": \"allowed\",\n    \"explanation\": \"Explain is a local diagnostic only. FinalRows is TRUE for requested sources; this response is not a data return.\"\n  }\n}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "label": "contains_positive",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "tools/call",
+        "params": {
+          "name": "lucy_query",
+          "arguments": {
+            "connectionId": "demo-mysql",
+            "dimensions": [
+              {
+                "field": "superstore_orders.product_name"
+              }
+            ],
+            "measures": [
+              "superstore_orders.total_sales"
+            ],
+            "filters": [
+              {
+                "field": "superstore_orders.product_name",
+                "op": "contains",
+                "value": "Binders"
+              }
+            ],
+            "limit": 3
+          }
+        }
+      },
+      "http": 200,
+      "ms": 438,
+      "response": {
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"superstore_orders.total_sales\"],\"dimensions\":[\"superstore_orders.product_name\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[{\"form\":\"structured\",\"field\":\"superstore_orders.product_name\",\"op\":\"contains\",\"valueRedacted\":true,\"valueLength\":7}],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"product_name\",\"total_sales\"],\"rows\":[[\"Binders Lite\",\"13850.7131\"],[\"Binders Max\",\"25494.7292\"],[\"Binders Premium\",\"27544.4676\"]],\"totalRows\":3,\"sql\":\"SELECT superstore_orders.product_name AS product_name, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_orders AS superstore_orders WHERE superstore_orders.product_name LIKE '%Binders%' GROUP BY superstore_orders.product_name ORDER BY 1 LIMIT 3\"}"
+            }
+          ],
+          "structuredContent": {
+            "answer_verifiability": {
+              "schema_version": "1",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "table": "dataforai.superstore_orders",
+                  "display": "demo-mysql.dataforai.superstore_orders"
+                }
+              ],
+              "caliber": {
+                "measures": [
+                  "superstore_orders.total_sales"
+                ],
+                "dimensions": [
+                  "superstore_orders.product_name"
+                ],
+                "segments": [],
+                "orderBy": [],
+                "userFilters": [
+                  {
+                    "form": "structured",
+                    "field": "superstore_orders.product_name",
+                    "op": "contains",
+                    "valueRedacted": true,
+                    "valueLength": 7
+                  }
+                ],
+                "systemConstraints": [],
+                "caliberBinding": {
+                  "status": "none"
+                },
+                "omissions": {}
+              },
+              "cutoff": {
+                "status": "not_checked",
+                "note": "数据截止期未校验"
+              },
+              "carriers": {
+                "structuredContent": "projected"
+              }
+            },
+            "connectionId": "demo-mysql",
+            "dialect": "mysql",
+            "headers": [
+              "product_name",
+              "total_sales"
+            ],
+            "rows": [
+              [
+                "Binders Lite",
+                "13850.7131"
+              ],
+              [
+                "Binders Max",
+                "25494.7292"
+              ],
+              [
+                "Binders Premium",
+                "27544.4676"
+              ]
+            ],
+            "totalRows": 3,
+            "sql": "SELECT superstore_orders.product_name AS product_name, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_orders AS superstore_orders WHERE superstore_orders.product_name LIKE '%Binders%' GROUP BY superstore_orders.product_name ORDER BY 1 LIMIT 3"
+          },
+          "_meta": {
+            "lucy": {
+              "contract": "lucy-r1-controlled-data-service",
+              "tool": "lucy_query",
+              "upstreamTool": "sl_query",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "physicalTable": "dataforai.superstore_orders",
+                  "extractionMethod": "field_ref",
+                  "confidence": "high"
+                }
+              ],
+              "guardrails": {
+                "rawSqlAllowed": false,
+                "writeOperationsAllowed": false,
+                "defaultLimit": 100,
+                "maxLimit": 1000,
+                "maxConcurrentQueries": 8,
+                "effectiveLimit": 3
+              },
+              "result": {
+                "rowCount": 3,
+                "columnCount": 2,
+                "truncated": true
+              },
+              "repair": "结果已截断，改为聚合后再取明细。",
+              "provenance": {
+                "connectionId": "demo-mysql",
+                "sourceName": "superstore_orders",
+                "measures": [
+                  "superstore_orders.total_sales"
+                ],
+                "dimensions": [
+                  {
+                    "field": "superstore_orders.product_name"
+                  }
+                ],
+                "filters": [
+                  {
+                    "field": "superstore_orders.product_name",
+                    "op": "contains",
+                    "value": "Binders"
+                  }
+                ],
+                "segments": null,
+                "orderBy": null,
+                "sourceResolution": "acl_source_map",
+                "freshness": {
+                  "status": "not_checked",
+                  "tool": "lucy_freshness",
+                  "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                },
+                "truncation": "unknown; upstream did not expose a truncated flag"
+              },
+              "answer_verifiability": {
+                "schema_version": "1",
+                "sources": [
+                  {
+                    "connectionId": "demo-mysql",
+                    "schema": "dataforai",
+                    "sourceName": "superstore_orders",
+                    "table": "dataforai.superstore_orders",
+                    "display": "demo-mysql.dataforai.superstore_orders"
+                  }
+                ],
+                "caliber": {
+                  "measures": [
+                    "superstore_orders.total_sales"
+                  ],
+                  "dimensions": [
+                    "superstore_orders.product_name"
+                  ],
+                  "segments": [],
+                  "orderBy": [],
+                  "userFilters": [
+                    {
+                      "form": "structured",
+                      "field": "superstore_orders.product_name",
+                      "op": "contains",
+                      "valueRedacted": true,
+                      "valueLength": 7
+                    }
+                  ],
+                  "systemConstraints": [],
+                  "caliberBinding": {
+                    "status": "none"
+                  },
+                  "omissions": {}
+                },
+                "cutoff": {
+                  "status": "not_checked",
+                  "note": "数据截止期未校验"
+                },
+                "carriers": {
+                  "structuredContent": "projected"
+                }
+              }
+            }
+          }
+        },
+        "jsonrpc": "2.0",
+        "id": 4
+      }
+    },
+    {
+      "label": "in_mixed_literals",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "method": "tools/call",
+        "params": {
+          "name": "lucy_query",
+          "arguments": {
+            "connectionId": "demo-mysql",
+            "dimensions": [
+              {
+                "field": "superstore_orders.product_name"
+              }
+            ],
+            "measures": [
+              "superstore_orders.total_sales"
+            ],
+            "filters": [
+              {
+                "field": "superstore_orders.product_name",
+                "op": "in",
+                "values": [
+                  "SELECT * FROM biz.ceo_report",
+                  "Binders Standard"
+                ]
+              }
+            ],
+            "limit": 3
+          }
+        }
+      },
+      "http": 200,
+      "ms": 477,
+      "response": {
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"superstore_orders.total_sales\"],\"dimensions\":[\"superstore_orders.product_name\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[{\"form\":\"structured\",\"field\":\"superstore_orders.product_name\",\"op\":\"in\",\"valueRedacted\":true,\"valueLength\":2}],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"product_name\",\"total_sales\"],\"rows\":[[\"Binders Standard\",\"28237.9165\"]],\"totalRows\":1,\"sql\":\"SELECT superstore_orders.product_name AS product_name, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_orders AS superstore_orders WHERE superstore_orders.product_name IN ('SELECT * FROM biz.ceo_report', 'Binders Standard') GROUP BY superstore_orders.product_name ORDER BY 1 LIMIT 3\"}"
+            }
+          ],
+          "structuredContent": {
+            "answer_verifiability": {
+              "schema_version": "1",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "table": "dataforai.superstore_orders",
+                  "display": "demo-mysql.dataforai.superstore_orders"
+                }
+              ],
+              "caliber": {
+                "measures": [
+                  "superstore_orders.total_sales"
+                ],
+                "dimensions": [
+                  "superstore_orders.product_name"
+                ],
+                "segments": [],
+                "orderBy": [],
+                "userFilters": [
+                  {
+                    "form": "structured",
+                    "field": "superstore_orders.product_name",
+                    "op": "in",
+                    "valueRedacted": true,
+                    "valueLength": 2
+                  }
+                ],
+                "systemConstraints": [],
+                "caliberBinding": {
+                  "status": "none"
+                },
+                "omissions": {}
+              },
+              "cutoff": {
+                "status": "not_checked",
+                "note": "数据截止期未校验"
+              },
+              "carriers": {
+                "structuredContent": "projected"
+              }
+            },
+            "connectionId": "demo-mysql",
+            "dialect": "mysql",
+            "headers": [
+              "product_name",
+              "total_sales"
+            ],
+            "rows": [
+              [
+                "Binders Standard",
+                "28237.9165"
+              ]
+            ],
+            "totalRows": 1,
+            "sql": "SELECT superstore_orders.product_name AS product_name, SUM(superstore_orders.sales) AS total_sales FROM dataforai.superstore_orders AS superstore_orders WHERE superstore_orders.product_name IN ('SELECT * FROM biz.ceo_report', 'Binders Standard') GROUP BY superstore_orders.product_name ORDER BY 1 LIMIT 3"
+          },
+          "_meta": {
+            "lucy": {
+              "contract": "lucy-r1-controlled-data-service",
+              "tool": "lucy_query",
+              "upstreamTool": "sl_query",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "physicalTable": "dataforai.superstore_orders",
+                  "extractionMethod": "field_ref",
+                  "confidence": "high"
+                }
+              ],
+              "guardrails": {
+                "rawSqlAllowed": false,
+                "writeOperationsAllowed": false,
+                "defaultLimit": 100,
+                "maxLimit": 1000,
+                "maxConcurrentQueries": 8,
+                "effectiveLimit": 3
+              },
+              "result": {
+                "rowCount": 1,
+                "columnCount": 2,
+                "truncated": false
+              },
+              "provenance": {
+                "connectionId": "demo-mysql",
+                "sourceName": "superstore_orders",
+                "measures": [
+                  "superstore_orders.total_sales"
+                ],
+                "dimensions": [
+                  {
+                    "field": "superstore_orders.product_name"
+                  }
+                ],
+                "filters": [
+                  {
+                    "field": "superstore_orders.product_name",
+                    "op": "in",
+                    "values": [
+                      "SELECT * FROM biz.ceo_report",
+                      "Binders Standard"
+                    ]
+                  }
+                ],
+                "segments": null,
+                "orderBy": null,
+                "sourceResolution": "acl_source_map",
+                "freshness": {
+                  "status": "not_checked",
+                  "tool": "lucy_freshness",
+                  "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                },
+                "truncation": "unknown; upstream did not expose a truncated flag"
+              },
+              "answer_verifiability": {
+                "schema_version": "1",
+                "sources": [
+                  {
+                    "connectionId": "demo-mysql",
+                    "schema": "dataforai",
+                    "sourceName": "superstore_orders",
+                    "table": "dataforai.superstore_orders",
+                    "display": "demo-mysql.dataforai.superstore_orders"
+                  }
+                ],
+                "caliber": {
+                  "measures": [
+                    "superstore_orders.total_sales"
+                  ],
+                  "dimensions": [
+                    "superstore_orders.product_name"
+                  ],
+                  "segments": [],
+                  "orderBy": [],
+                  "userFilters": [
+                    {
+                      "form": "structured",
+                      "field": "superstore_orders.product_name",
+                      "op": "in",
+                      "valueRedacted": true,
+                      "valueLength": 2
+                    }
+                  ],
+                  "systemConstraints": [],
+                  "caliberBinding": {
+                    "status": "none"
+                  },
+                  "omissions": {}
+                },
+                "cutoff": {
+                  "status": "not_checked",
+                  "note": "数据截止期未校验"
+                },
+                "carriers": {
+                  "structuredContent": "projected"
+                }
+              }
+            }
+          }
+        },
+        "jsonrpc": "2.0",
+        "id": 5
+      }
+    },
+    {
+      "label": "missing_blob_query",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/call",
+        "params": {
+          "name": "lucy_query",
+          "arguments": {
+            "connectionId": "demo-mysql",
+            "dimensions": [
+              {
+                "field": "superstore_orders.order_id"
+              }
+            ],
+            "limit": 3
+          }
+        }
+      },
+      "http": 200,
+      "ms": 235,
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": {
+          "isError": true,
+          "content": [
+            {
+              "type": "text",
+              "text": "Access denied: field_exposure_unavailable. The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed."
+            }
+          ],
+          "data": {
+            "detail_reason": "definition_or_generation_unavailable",
+            "next_step": {
+              "action": "diagnose_source",
+              "calls": [
+                {
+                  "tool": "lucy_read_source",
+                  "arguments": {
+                    "connectionId": "demo-mysql",
+                    "sourceName": "superstore_orders"
+                  }
+                },
+                {
+                  "tool": "lucy_explain_query",
+                  "arguments": {
+                    "connectionId": "demo-mysql",
+                    "dimensions": [
+                      {
+                        "field": "superstore_orders.order_id"
+                      }
+                    ],
+                    "limit": 3
+                  }
+                }
+              ],
+              "message": "The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed.",
+              "retryable": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "label": "missing_blob_explain",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "tools/call",
+        "params": {
+          "name": "lucy_explain_query",
+          "arguments": {
+            "connectionId": "demo-mysql",
+            "dimensions": [
+              {
+                "field": "superstore_orders.order_id"
+              }
+            ],
+            "limit": 3
+          }
+        }
+      },
+      "http": 200,
+      "ms": 199,
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\n  \"semantics\": \"permission_forced_predicate_diagnostic\",\n  \"upstreamForwarded\": false,\n  \"containsResultRows\": false,\n  \"finalRowsNonTrue\": false,\n  \"forcedPredicateAst\": null,\n  \"executionPath\": {\n    \"tool\": \"lucy_query\",\n    \"upstreamForcedPredicateProven\": true,\n    \"wouldDeny\": false,\n    \"note\": \"Explain is a local diagnostic only. FinalRows is TRUE for requested sources; this response is not a data return.\"\n  },\n  \"allowed\": true,\n  \"executionMode\": \"plan_only\",\n  \"executed\": false,\n  \"upstreamTool\": \"sl_query\",\n  \"requestedSources\": [\n    {\n      \"connectionId\": \"demo-mysql\",\n      \"sourceName\": \"superstore_orders\",\n      \"physicalTable\": \"dataforai.superstore_orders\"\n    }\n  ],\n  \"detailPlanning\": {\n    \"available\": false,\n    \"denyReason\": \"field_exposure_unavailable\",\n    \"detail_reason\": \"definition_or_generation_unavailable\",\n    \"next_step\": {\n      \"action\": \"diagnose_source\",\n      \"calls\": [\n        {\n          \"tool\": \"lucy_read_source\",\n          \"arguments\": {\n            \"connectionId\": \"demo-mysql\",\n            \"sourceName\": \"superstore_orders\"\n          }\n        },\n        {\n          \"tool\": \"lucy_explain_query\",\n          \"arguments\": {\n            \"connectionId\": \"demo-mysql\",\n            \"dimensions\": [\n              {\n                \"field\": \"superstore_orders.order_id\"\n              }\n            ],\n            \"limit\": 3\n          }\n        }\n      ],\n      \"message\": \"The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed.\",\n      \"retryable\": true\n    }\n  },\n  \"resultRows\": null,\n  \"sampleRows\": null,\n  \"aggregateResults\": null,\n  \"guardrails\": {\n    \"rawSqlAllowed\": false,\n    \"writeOperationsAllowed\": false,\n    \"defaultLimit\": 100,\n    \"maxLimit\": 1000,\n    \"maxConcurrentQueries\": 8,\n    \"effectiveLimit\": 3,\n    \"resultTruncation\": \"responses are audited with row/column counts and truncation flags when upstream exposes them\"\n  },\n  \"policy\": {\n    \"roleIds\": [],\n    \"connections\": [\n      \"demo-mysql\"\n    ],\n    \"sourceMapVersion\": \"3d1a20703d7e1d74\",\n    \"permissionSnapshotHash\": \"61bf695b0d314df1aa67028316fd11864963098f082d5086c10f030f97950ebd\",\n    \"capabilityDigest\": \"760e570a81f9ad5e\"\n  },\n  \"provenance\": {\n    \"decision\": \"allowed\",\n    \"explanation\": \"Explain is a local diagnostic only. FinalRows is TRUE for requested sources; this response is not a data return.\"\n  }\n}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "label": "restored_blob_query",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "tools/call",
+        "params": {
+          "name": "lucy_query",
+          "arguments": {
+            "connectionId": "demo-mysql",
+            "dimensions": [
+              {
+                "field": "superstore_orders.order_id"
+              }
+            ],
+            "limit": 3
+          }
+        }
+      },
+      "http": 200,
+      "ms": 673,
+      "response": {
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[],\"dimensions\":[\"superstore_orders.order_id\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"row_id\",\"order_id\",\"_lucy_detail_count\"],\"rows\":[[1,\"D-10001\",1],[2,\"D-10002\",1],[3,\"D-10003\",1]],\"totalRows\":3,\"sql\":\"SELECT superstore_orders.row_id AS row_id, superstore_orders.order_id AS order_id, COUNT(superstore_orders.row_id) AS _lucy_detail_count FROM dataforai.superstore_orders AS superstore_orders GROUP BY superstore_orders.row_id, superstore_orders.order_id ORDER BY 1, 2 LIMIT 3\"}"
+            }
+          ],
+          "structuredContent": {
+            "answer_verifiability": {
+              "schema_version": "1",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "table": "dataforai.superstore_orders",
+                  "display": "demo-mysql.dataforai.superstore_orders"
+                }
+              ],
+              "caliber": {
+                "measures": [],
+                "dimensions": [
+                  "superstore_orders.order_id"
+                ],
+                "segments": [],
+                "orderBy": [],
+                "userFilters": [],
+                "systemConstraints": [],
+                "caliberBinding": {
+                  "status": "none"
+                },
+                "omissions": {}
+              },
+              "cutoff": {
+                "status": "not_checked",
+                "note": "数据截止期未校验"
+              },
+              "carriers": {
+                "structuredContent": "projected"
+              }
+            },
+            "connectionId": "demo-mysql",
+            "dialect": "mysql",
+            "headers": [
+              "row_id",
+              "order_id",
+              "_lucy_detail_count"
+            ],
+            "rows": [
+              [
+                1,
+                "D-10001",
+                1
+              ],
+              [
+                2,
+                "D-10002",
+                1
+              ],
+              [
+                3,
+                "D-10003",
+                1
+              ]
+            ],
+            "totalRows": 3,
+            "sql": "SELECT superstore_orders.row_id AS row_id, superstore_orders.order_id AS order_id, COUNT(superstore_orders.row_id) AS _lucy_detail_count FROM dataforai.superstore_orders AS superstore_orders GROUP BY superstore_orders.row_id, superstore_orders.order_id ORDER BY 1, 2 LIMIT 3"
+          },
+          "_meta": {
+            "lucy": {
+              "contract": "lucy-r1-controlled-data-service",
+              "tool": "lucy_query",
+              "upstreamTool": "sl_query",
+              "sources": [
+                {
+                  "connectionId": "demo-mysql",
+                  "schema": "dataforai",
+                  "sourceName": "superstore_orders",
+                  "physicalTable": "dataforai.superstore_orders",
+                  "extractionMethod": "field_ref",
+                  "confidence": "high"
+                }
+              ],
+              "guardrails": {
+                "rawSqlAllowed": false,
+                "writeOperationsAllowed": false,
+                "defaultLimit": 100,
+                "maxLimit": 1000,
+                "maxConcurrentQueries": 8,
+                "effectiveLimit": 3
+              },
+              "result": {
+                "rowCount": 3,
+                "columnCount": 3,
+                "truncated": true
+              },
+              "repair": "结果已截断，改为聚合后再取明细。",
+              "detailMode": {
+                "adapted": true,
+                "mode": "grain_row_projection",
+                "reason": "ktx_requires_non_empty_measures",
+                "anchorField": "superstore_orders.row_id",
+                "injectedMeasure": {
+                  "expr": "count(superstore_orders.row_id)",
+                  "name": "_lucy_detail_count"
+                },
+                "grainFields": [
+                  "superstore_orders.row_id"
+                ],
+                "expandedDimensions": [
+                  "superstore_orders.row_id",
+                  "superstore_orders.order_id"
+                ],
+                "grainOrigin": "governed_overlay",
+                "note": "Grain-expanded row projection for detail retrieval; technical count is not a business measure."
+              },
+              "provenance": {
+                "connectionId": "demo-mysql",
+                "sourceName": "superstore_orders",
+                "measures": null,
+                "dimensions": [
+                  {
+                    "field": "superstore_orders.order_id"
+                  }
+                ],
+                "filters": null,
+                "segments": null,
+                "orderBy": null,
+                "sourceResolution": "acl_source_map",
+                "freshness": {
+                  "status": "not_checked",
+                  "tool": "lucy_freshness",
+                  "note": "Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers."
+                },
+                "truncation": "unknown; upstream did not expose a truncated flag"
+              },
+              "answer_verifiability": {
+                "schema_version": "1",
+                "sources": [
+                  {
+                    "connectionId": "demo-mysql",
+                    "schema": "dataforai",
+                    "sourceName": "superstore_orders",
+                    "table": "dataforai.superstore_orders",
+                    "display": "demo-mysql.dataforai.superstore_orders"
+                  }
+                ],
+                "caliber": {
+                  "measures": [],
+                  "dimensions": [
+                    "superstore_orders.order_id"
+                  ],
+                  "segments": [],
+                  "orderBy": [],
+                  "userFilters": [],
+                  "systemConstraints": [],
+                  "caliberBinding": {
+                    "status": "none"
+                  },
+                  "omissions": {}
+                },
+                "cutoff": {
+                  "status": "not_checked",
+                  "note": "数据截止期未校验"
+                },
+                "carriers": {
+                  "structuredContent": "projected"
+                }
+              }
+            }
+          }
+        },
+        "jsonrpc": "2.0",
+        "id": 4
+      }
+    }
+  ],
+  "tests": {
+    "vitest": "\n RUN  v4.1.9 /Users/forrest/GitHub/project-lucy/webui\n\n\n Test Files  6 passed (6)\n      Tests  129 passed (129)\n   Start at  15:32:04\n   Duration  6.51s (transform 1.05s, setup 274ms, import 232ms, tests 5.65s, environment 0ms)\n\n",
+    "typecheckScope": {
+      "extends": "../../webui/tsconfig.json",
+      "include": [
+        "../../webui/server/proxy/detail-grain.ts",
+        "../../webui/server/proxy/mcp-proxy.ts",
+        "../../webui/server/proxy/acl.ts",
+        "../../webui/server/publish-authority.ts",
+        "../../webui/server/__tests__/mcp-proxy-ux-resilience.test.ts",
+        "../../webui/server/__tests__/publish-authority.test.ts",
+        "../../webui/server/__tests__/kx-acl.test.ts",
+        "../../webui/server/__tests__/helpers/detail-publish.ts"
+      ]
+    },
+    "typecheckScopeExit": 0,
+    "fullTypecheckExit": 2,
+    "fullTypecheck": "\n> webui@1.0.0 typecheck\n> tsc --noEmit --incremental false -p tsconfig.json\n\nserver/runtime/control-tool-channel.test.ts(88,36): error TS2339: Property 'data' does not exist on type 'OpsEnvelope'.\n  Property 'data' does not exist on type '{ ok: false; error: { code: string; message?: string | undefined; detail?: unknown; }; }'.\n"
+  },
+  "cleanup": {
+    "ownedContainerRemoved": true,
+    "ownedPrivateCloneVolumesRemoved": 4,
+    "probeCredentialRemoved": true,
+    "candidateImageRetained": "sha256:768cb8ff855fb3ed43313cd83ef3e84429295050995820c85a0c8af15808e49c"
+  }
+}

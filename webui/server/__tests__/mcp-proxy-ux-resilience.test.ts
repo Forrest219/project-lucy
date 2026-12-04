@@ -4,12 +4,13 @@
  */
 import Database from "better-sqlite3";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { publishDetailFixture } from "./helpers/detail-publish.js";
 
 const TOKEN_A = "ux-token-a";
 const TOKEN_B = "ux-token-b";
@@ -56,6 +57,10 @@ defaults:
 const SCHEMA_YAML = `tables:
   superstore_orders:
     table: dataforai.superstore_orders
+    columns:
+      - name: row_id
+      - name: region
+      - name: secret
 `;
 
 let projectRoot: string;
@@ -113,7 +118,8 @@ function readBody(req: IncomingMessage): Promise<string> {
 
 type Seen = { rpcMethod?: string; toolName?: string; args?: unknown };
 
-async function startProxy(seen: Seen[] = []): Promise<{ close: () => Promise<void>; port: number }> {
+async function startProxy(seen: Seen[] = [], options: { publish?: boolean; ledgers?: Record<string, string> } = {}): Promise<{ close: () => Promise<void>; port: number }> {
+  if (options.publish !== false) await publishDetailFixture(projectRoot, options.ledgers);
   const upstream: Server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
     const raw = await readBody(req);
     let body: Record<string, unknown> | undefined;
@@ -193,6 +199,145 @@ const VALID_QUERY = {
   measures: ["superstore_orders.sales"],
   dimensions: [{ field: "superstore_orders.region" }]
 };
+
+describe("REQ-0183 review regressions", () => {
+  const overlayFile = () => path.join(projectRoot, "semantic-layer/mysql-aliyun/superstore_orders.yaml");
+  const detailArgs = { connectionId: "mysql-aliyun", dimensions: [{ field: "superstore_orders.region" }], limit: 10 };
+  const ledger = () => ({
+    ["mysql-aliyun\0dataforai\0superstore_orders"]: JSON.stringify({
+      version: 1,
+      source: { connectionId: "mysql-aliyun", schema: "dataforai", sourceName: "superstore_orders" },
+      excluded_columns: ["secret"]
+    })
+  });
+
+  it("uses activated bytes after the author overlay changes without activation", async () => {
+    const seen: Seen[] = [];
+    const proxy = await startProxy(seen);
+    try {
+      await writeFile(overlayFile(), "name: superstore_orders\ngrain: [region]\n");
+      const out = await call(proxy.port, TOKEN_A, "unpublished-grain", "lucy_query", detailArgs);
+      expect(out.text).not.toContain("Access denied");
+      const forwarded = seen.find((s) => s.toolName === "sl_query")?.args as { dimensions: Array<{ field: string }> };
+      expect(forwarded.dimensions.map((d) => d.field)).toContain("superstore_orders.row_id");
+    } finally { await proxy.close(); }
+  });
+
+  it("does not turn proof/blob loss into a disk fallback", async () => {
+    const seen: Seen[] = [];
+    const proxy = await startProxy(seen);
+    try {
+      await rm(path.join(projectRoot, ".ktx-ui/publish-workbench/blobs"), { recursive: true });
+      const out = await call(proxy.port, TOKEN_A, "blob-loss", "lucy_query", detailArgs);
+      expect(out.data?.detail_reason).toBe("definition_or_generation_unavailable");
+      expect(seen.filter((s) => s.toolName === "sl_query")).toHaveLength(0);
+    } finally { await proxy.close(); }
+  });
+
+  it("rejects a generation stopped during planning before executing", async () => {
+    const seen: Seen[] = [];
+    const proxy = await startProxy(seen);
+    const authority = await import("../publish-authority.js");
+    const readBytes = authority.readVerifiedCoveredBytes;
+    const spy = vi.spyOn(authority, "readVerifiedCoveredBytes").mockImplementation(async (...args) => {
+      const bytes = await readBytes(...args);
+      const file = path.join(projectRoot, ".ktx-ui/field-exposure/serving-generation.json");
+      const state = JSON.parse(await readFile(file, "utf8"));
+      await writeFile(file, JSON.stringify({ ...state, admissionMode: "STOP_ADMISSION" }));
+      return bytes;
+    });
+    try {
+      const out = await call(proxy.port, TOKEN_A, "generation-stopped", "lucy_query", detailArgs);
+      expect(out.data?.detail_reason).toBe("definition_or_generation_unavailable");
+      expect(seen.filter((s) => s.toolName === "sl_query")).toHaveLength(0);
+    } finally { spy.mockRestore(); await proxy.close(); }
+  });
+
+  it.each([[123], ["row_id", 123], ["row_id", ""], ["row_id", "bad.column"], ["unknown_column"]])(
+    "rejects the whole invalid grain %j without fallback or key truncation", async (...columns) => {
+      await writeFile(overlayFile(), `name: superstore_orders\ngrain: ${JSON.stringify(columns)}\n`);
+      const seen: Seen[] = [];
+      const proxy = await startProxy(seen);
+      try {
+        const out = await call(proxy.port, TOKEN_A, "invalid-grain", "lucy_query", detailArgs);
+        expect(out.data?.detail_reason).toBe("definition_invalid");
+        expect(seen.filter((s) => s.toolName === "sl_query")).toHaveLength(0);
+      } finally { await proxy.close(); }
+    }
+  );
+
+  it("returns structured failure and recommends only authorized tools when proof is absent", async () => {
+    const seen: Seen[] = [];
+    const proxy = await startProxy(seen, { publish: false });
+    try {
+      const out = await call(proxy.port, TOKEN_A, "missing-proof", "lucy_query", detailArgs);
+      expect(out.data?.detail_reason).toBe("definition_or_generation_unavailable");
+      const next = out.data?.next_step as { calls: Array<{ tool: string }> };
+      expect(next.calls.map((c) => c.tool)).toEqual(["lucy_read_source"]);
+      expect(JSON.stringify(out)).not.toContain("lucy_explain_query");
+      expect(seen.filter((s) => s.toolName === "sl_query")).toHaveLength(0);
+    } finally { await proxy.close(); }
+  });
+
+  it("checks newly injected hidden grain without revealing its field name", async () => {
+    await writeFile(overlayFile(), "name: superstore_orders\ngrain: [secret]\n");
+    const seen: Seen[] = [];
+    const proxy = await startProxy(seen, { ledgers: ledger() });
+    try {
+      const out = await call(proxy.port, TOKEN_A, "hidden-grain", "lucy_query", detailArgs);
+      expect(out.data?.detail_reason).toBe("grain_not_exposed");
+      expect(JSON.stringify(out)).not.toContain("secret");
+      expect(seen.filter((s) => s.toolName === "sl_query")).toHaveLength(0);
+    } finally { await proxy.close(); }
+  });
+
+  it("keeps dotted forced-policy values literal under column trimming, query/explain agree", async () => {
+    await writeFile(path.join(projectRoot, "ktx.yaml"), `connections:
+  mysql-aliyun:
+    driver: mysql
+    enabled_tables: [dataforai.superstore_orders]
+`);
+    await writeFile(path.join(projectRoot, "webui/config/access.yaml"), `roles:
+  scoped:
+    permission_model_version: 2
+    allow:
+      connections: [mysql-aliyun]
+      tableSelectors:
+        - connection: mysql-aliyun
+          schema: dataforai
+          names: [superstore_orders]
+          row_access: scoped
+          row_policy:
+            predicates:
+              - field: region
+                op: eq
+                value: tenant.example
+      tools: [lucy_query, lucy_explain_query]
+users:
+  - id: agent_a
+    enabled: true
+    role: scoped
+    tokens:
+      - hash: "${hash(TOKEN_A)}"
+        label: a
+        created: 2026-09-22
+defaults:
+  deny_tools: []
+`);
+    const seen: Seen[] = [];
+    const proxy = await startProxy(seen, { ledgers: ledger() });
+    try {
+      const out = await call(proxy.port, TOKEN_A, "policy-literal", "lucy_query", detailArgs);
+      expect(out.text).not.toMatch(/Access denied|Invalid arguments/);
+      const upstream = seen.filter((s) => s.toolName === "sl_query");
+      expect(upstream).toHaveLength(1);
+      expect(JSON.stringify(upstream[0].args)).toContain("tenant.example");
+      const explained = await call(proxy.port, TOKEN_A, "policy-explain", "lucy_explain_query", detailArgs);
+      expect(JSON.parse(explained.text).detailPlanning).toMatchObject({ available: true, grainOrigin: "governed_overlay" });
+      expect(seen.filter((s) => s.toolName === "sl_query")).toHaveLength(1);
+    } finally { await proxy.close(); }
+  });
+});
 
 describe("SC-05 必然被拒的形状在转发前返回", () => {
   it("无成形拉数要素且缺 measures：Lucy 工具名＋示例，不含 sl_query，不访问上游", async () => {
@@ -279,6 +424,8 @@ describe("SC-05 必然被拒的形状在转发前返回", () => {
 
   it("REQ-0124／REQ-0183 SC-G05：真无 grain（无 overlay 且 schema 无主键）fail-closed", async () => {
     await rm(path.join(projectRoot, "semantic-layer", "mysql-aliyun", "superstore_orders.yaml"), { force: true });
+    await writeFile(path.join(projectRoot, "semantic-layer/mysql-aliyun/_schema/dataforai.yaml"),
+      "tables:\n  superstore_orders:\n    table: dataforai.superstore_orders\n    columns: []\n");
     const seen: Seen[] = [];
     const proxy = await startProxy(seen);
     try {
@@ -290,7 +437,10 @@ describe("SC-05 必然被拒的形状在转发前返回", () => {
         { connectionId: "mysql-aliyun", dimensions: [{ field: "superstore_orders.region" }] }
       );
       expect(out.text).toContain("detail_true_rows_unavailable");
-      expect(out.text).toContain("detail_reason=no_grain");
+      expect(out.data?.detail_reason).toBe("no_grain");
+      const next = out.data?.next_step as { calls: Array<{ tool: string }> };
+      expect(next.calls.map((c) => c.tool)).toEqual(["lucy_read_source"]);
+      expect(JSON.stringify(out)).not.toContain("lucy_explain_query");
       expect(seen.filter((s) => s.toolName === "sl_query")).toHaveLength(0);
       const row = await auditRow("s05-detail-no-grain");
       expect(row.error_category).toBe("client_schema_failure");
@@ -367,7 +517,7 @@ describe("SC-05 必然被拒的形状在转发前返回", () => {
         { connectionId: "mysql-aliyun", dimensions: [{ field: "superstore_orders.region" }] }
       );
       expect(out.text).toContain("detail_true_rows_unavailable");
-      expect(out.text).toContain("detail_reason=row_identity_unproven");
+      expect(out.data?.detail_reason).toBe("row_identity_unproven");
       expect(seen.filter((s) => s.toolName === "sl_query")).toHaveLength(0);
     } finally {
       await proxy.close();

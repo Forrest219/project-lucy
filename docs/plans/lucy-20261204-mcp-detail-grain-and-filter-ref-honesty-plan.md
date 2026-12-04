@@ -12,7 +12,7 @@
 | 适用范围 | 配对 Spec 的实施提纲；开发授权已获得 |
 | 输出位置 | docs/plans/lucy-20261204-mcp-detail-grain-and-filter-ref-honesty-plan.md |
 | 稳定 ID | REQ-0183 |
-| 状态 | S3｜开发授权已获得（2026-12-04）；实施中 |
+| 状态 | S4｜实现已落地，待验收；开发授权已获得（2026-12-04）；UAT NOT PASS（必做项未跑齐） |
 | 授权边界 | 终稿已确权；开发授权已获得；允许按本 Plan 改运行代码。UAT 另取证，≠ 可上线 |
 | 验收 | SC-G01–SC-G10、SC-F01–SC-F10；测试台 [UAT-SUITE-MCP-DETAIL-FILTER-REF](../qa/uat/suites/mcp-detail-grain-filter-ref/suite.md) |
 
@@ -47,6 +47,8 @@
 | 文件 | 职责 |
 |---|---|
 | `webui/server/proxy/mcp-proxy.ts` | 同代 grain／纯规划／最终字段检查调用位置、query／explain 一致性与错误披露 |
+| `webui/server/proxy/detail-grain.ts` | 从摘要校验的已发布 blob 读取 grain；钉住 ServingGeneration／sourceMap／暴露快照，并在规划与发送前复核 |
+| `webui/server/publish-authority.ts` | 复用发布消费证明；新增单来源 executionScope 仅隔离无关 stale gate，不允许用于全目录跨请求缓存复用 |
 | `webui/server/proxy/acl.ts` | `extractTables`／`collectTableRefs`／`collectUnresolvedDottedRefs`／`collectCanonicalSourceKeys` 共用引用位规则 |
 | `webui/server/proxy/lucy-query-normalization.ts` | 沿用 JSON 兼容形态恢复，保持类型与错误合同 |
 | `webui/server/proxy/field-exposure.ts` | 复用最终字段引用校验；不改变授权模型／暴露台账 |
@@ -60,6 +62,12 @@
 ## 浏览器验证
 
 不适用：本条非 WebUI、交互合同豁免；不要求浏览器验证。
+
+## 实施验证记录（2026-12-04）
+
+委托人授权修复本轮四项 CR 发现。已发布定义读取、类型化行策略复核、grain 全量校验、结构化且按身份授权的诊断均已落地；明细规划计入现有语义在途计数，发布排空覆盖到真实 MCP 工作结束。详见[修复记录](../reviews/2026-12-04-req0183-code-remediation.md)。
+
+相关 6 套单测 129/129 通过，定向类型检查通过；全量类型检查在未改动的 `control-tool-channel.test.ts:88` 失败。独立候选镜像 Day-0 的明细、草稿隔离、过滤及 blob 恢复子臂通过，并以直连只读 SQL 对账。[跑次](../qa/uat/suites/mcp-detail-grain-filter-ref/runs/2026-12-04-codex-review-fixes-day0.md)仅为子集，20 SC 的全部必做臂尚未跑齐，UAT NOT PASS；不宣称产品侧修复收口。
 
 ## 验收
 

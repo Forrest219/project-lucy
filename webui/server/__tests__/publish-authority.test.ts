@@ -259,6 +259,23 @@ function proven(verdict: unknown): PublishAuthorityProof {
   return verdict as PublishAuthorityProof;
 }
 
+it("REQ-0183 scopes execution staleness to the planned source without enabling catalog reuse", async () => {
+  await runRealPublish();
+  await writeRawState(".ktx-ui/semantic-execution-stale.json", JSON.stringify({
+    version: 1, sources: { "customer-db/other": { releaseId: "old", armedAt: "2026-12-04T00:00:00.000Z" } }
+  }));
+  expect(await readPublishAuthority(projectRoot)).toMatchObject({ state: "unavailable", reason: "execution_gate_armed" });
+  const executionSource = { connectionId: "customer-db", sourceName: "orders" };
+  const scoped = proven(await readPublishAuthority(projectRoot, { executionSource }));
+  expect(scoped.executionScope).toBe("customer-db/orders");
+  expect(await readPublishAuthority(projectRoot, { executionSource: { ...executionSource, sourceName: "other" } }))
+    .toMatchObject({ state: "unavailable", reason: "execution_gate_armed" });
+  expect(comparePublishAuthority(scoped, { ...expectationFromProof(scoped), executionScope: undefined })).toBe("changed");
+  expect((await assessPublishReuse(projectRoot, {
+    executionSource, verifyManagedContentFence: async () => "managed"
+  })).reuse.enabled).toBe(false);
+});
+
 async function expectUnavailable(
   expected: PublishAuthorityUnavailableReason
 ): Promise<void> {

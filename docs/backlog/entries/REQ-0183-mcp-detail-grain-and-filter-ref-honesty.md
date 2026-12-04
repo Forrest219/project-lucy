@@ -6,9 +6,9 @@
 | 稳定 ID | `REQ-0183` |
 | 类型 | 事故修复 |
 | 优先级 | P1（不入既有核心分母） |
-| 阶段 | S3 |
+| 阶段 | S4 |
 | 目标版本 | — |
-| 授权边界 | 委托人 2026-12-04 明示「授权定稿，进入开发」＝终稿确权＋开发授权已获得。允许按配对 Spec／Plan 改运行代码。UAT NOT RUN；≠ 功能合同收口；≠ 可上线。 |
+| 授权边界 | 委托人 2026-12-04 明示「授权定稿，进入开发」，后授权修复四项 CR 发现。终稿确权＋开发授权已获得；实现已落地，待验收。UAT NOT PASS（Day-0 子集已跑，必做项未跑齐）；≠ 功能合同收口；≠ 可上线。 |
 
 ## 来源与背景
 
@@ -37,4 +37,5 @@
 - [Spec](../../specs/lucy-20261204-mcp-detail-grain-and-filter-ref-honesty-spec.md) · [Plan](../../plans/lucy-20261204-mcp-detail-grain-and-filter-ref-honesty-plan.md)
 - [UAT](../../qa/uat/suites/mcp-detail-grain-filter-ref/suite.md)
 - [文档修订记录](../../reviews/2026-12-04-req0183-document-revision.md)（五项发现映射；SC-G01–G10／SC-F01–F10；UAT 仍 NOT RUN）
+- [四项 CR 修复记录](../../reviews/2026-12-04-req0183-code-remediation.md) · [Day-0 子集跑次](../../qa/uat/suites/mcp-detail-grain-filter-ref/runs/2026-12-04-codex-review-fixes-day0.md)（当前进度；历史文档修订时的 NOT RUN 不作为现值）
 - 父／相关：[REQ-0124 真明细](../../specs/lucy-20261128-true-detail-query-no-groupby-padding-spec.md) · [P1-35／REQ-030-056 来源歧义逃生](../../specs/lucy-20261116-source-ambiguity-mcp-escape-spec.md) · [P0-3 表级歧义门闩](../../specs/lucy-20261107-source-ambiguity-gate-spec.md)

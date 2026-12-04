@@ -15,12 +15,12 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S3 |
-| 状态 | S3｜v1.0 终稿已确权（委托人 2026-12-04 明示「授权定稿，进入开发」）。开发授权已获得（2026-12-04），实施中。UAT：NOT RUN。≠ 功能合同收口；≠ 可上线 |
+| 阶段 | S4 |
+| 状态 | S4｜实现已落地，待验收。v1.0 终稿已确权；开发授权已获得（2026-12-04）。四项 CR 修复与 Day-0 子集已验证；UAT：NOT PASS（必做项未跑齐）。≠ 功能合同收口；≠ 可上线 |
 | 关联需求 | [REQ-0183](../backlog/entries/REQ-0183-mcp-detail-grain-and-filter-ref-honesty.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261204-mcp-detail-grain-and-filter-ref-honesty-plan.md) |
 | 测试台 | [UAT-SUITE-MCP-DETAIL-FILTER-REF](../qa/uat/suites/mcp-detail-grain-filter-ref/suite.md) |
-| 修订记录 | [五项审阅意见与修订映射](../reviews/2026-12-04-req0183-document-revision.md)；v1.0 定稿＋开发授权 |
+| 修订记录 | [五项审阅意见与修订映射](../reviews/2026-12-04-req0183-document-revision.md)；[四项 CR 修复记录](../reviews/2026-12-04-req0183-code-remediation.md)；v1.0 合同不变 |
 
 ## 闭口层级
 

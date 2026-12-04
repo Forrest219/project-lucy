@@ -188,6 +188,8 @@ export type PublishAuthorityUnavailableReason =
 /** The verified authority record. This is the whole proof, nothing more. */
 export interface PublishAuthorityProof {
   state: "proven";
+  /** Optional single-source execution proof. Never admissible for a whole-catalog shared hit. */
+  executionScope?: string;
   /** Current baseline generation (CAS key of the evidence chain). */
   generation: number;
   /** Hashed project-root identity (never a raw path). */
@@ -224,6 +226,8 @@ export interface PublishAuthorityUnavailable {
 export type PublishAuthorityVerdict = PublishAuthorityProof | PublishAuthorityUnavailable;
 
 export interface PublishAuthorityReadOptions {
+  /** REQ-0183: keep an unrelated source's stale gate from closing a healthy row query. */
+  executionSource?: { connectionId: string; sourceName: string };
   /**
    * Exact content-root resolution to verify identities against. Defaults to a
    * FRESH `resolveContentPaths(projectRoot)` (the cached loader is never
@@ -606,7 +610,15 @@ async function readPublishAuthorityChain(
     if (!gate || typeof gate.sources !== "object" || gate.sources === null || Array.isArray(gate.sources)) {
       return unavailable("execution_gate_unreadable", generation);
     }
-    if (Object.keys(gate.sources).length > 0) return unavailable("execution_gate_armed", generation);
+    const scope = options?.executionSource;
+    if (scope) {
+      if (!scope.connectionId || !scope.sourceName || scope.connectionId.includes("/") || scope.sourceName.includes("/")) {
+        return unavailable("execution_gate_unreadable", generation);
+      }
+      if (Object.prototype.hasOwnProperty.call(gate.sources, `${scope.connectionId}/${scope.sourceName}`)) {
+        return unavailable("execution_gate_armed", generation);
+      }
+    } else if (Object.keys(gate.sources).length > 0) return unavailable("execution_gate_armed", generation);
   }
 
   // 10. The baseline must not have moved while the chain was being verified.
@@ -619,6 +631,9 @@ async function readPublishAuthorityChain(
   if (files === null) return unavailable("baseline_unreadable", generation);
   return {
     state: "proven",
+    ...(options?.executionSource ? {
+      executionScope: `${options.executionSource.connectionId}/${options.executionSource.sourceName}`
+    } : {}),
     generation,
     instanceId: baseline.instanceId,
     contentRootId: baseline.contentRootId,
@@ -638,6 +653,7 @@ async function readPublishAuthorityChain(
  * REQ-0173 共享键绑定项目、内容根、发布代次与清单摘要。
  */
 export interface PublishAuthorityExpectation {
+  executionScope?: string;
   instanceId: string;
   contentRootId: string;
   generation: number;
@@ -646,7 +662,8 @@ export interface PublishAuthorityExpectation {
 
 export function expectationFromProof(proof: PublishAuthorityProof): PublishAuthorityExpectation {
   const { instanceId, contentRootId, generation, manifestDigest } = proof;
-  return { instanceId, contentRootId, generation, manifestDigest };
+  return { instanceId, contentRootId, generation, manifestDigest,
+    ...(proof.executionScope ? { executionScope: proof.executionScope } : {}) };
 }
 
 /**
@@ -665,6 +682,7 @@ export function comparePublishAuthority(
   expectation: PublishAuthorityExpectation
 ): PublishAuthorityComparison {
   if (verdict.state !== "proven") return "unavailable";
+  if (verdict.executionScope !== expectation.executionScope) return "changed";
   if (verdict.instanceId !== expectation.instanceId || verdict.contentRootId !== expectation.contentRootId) {
     return "changed";
   }
@@ -758,7 +776,7 @@ export async function assessPublishReuse(
   }
 ): Promise<PublishReuseAssessment> {
   const verdict = await readPublishAuthority(projectRoot, options);
-  if (verdict.state !== "proven") {
+  if (verdict.state !== "proven" || verdict.executionScope !== undefined) {
     return { verdict, reuse: { enabled: false, reason: "authority_unavailable" } };
   }
   if (!options?.verifyManagedContentFence) {

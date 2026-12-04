@@ -1,7 +1,7 @@
 # docs/ 文档地图
 
 - [Help MCP 架构与问询链路技术答疑 Spec](specs/lucy-20261204-help-mcp-technical-faq-spec.md)：REQ-0184；[Plan](plans/lucy-20261204-help-mcp-technical-faq-plan.md) · [UAT](qa/uat/suites/help-mcp-technical-faq/suite.md)。用户入口在系统手册 1.7。
-| [MCP 明细 grain 对齐与过滤值来源引用诚实 Spec](specs/lucy-20261204-mcp-detail-grain-and-filter-ref-honesty-spec.md) | REQ-0183，S3｜v1.0。终稿确权＋开发授权已获得；实施中。可信 grain、最终字段复核与两来源集合统一。[UAT](qa/uat/suites/mcp-detail-grain-filter-ref/suite.md) NOT RUN（20 SC）。[正文](backlog/entries/REQ-0183-mcp-detail-grain-and-filter-ref-honesty.md) · [Plan](plans/lucy-20261204-mcp-detail-grain-and-filter-ref-honesty-plan.md) · [修订记录](reviews/2026-12-04-req0183-document-revision.md) |
+| [MCP 明细 grain 对齐与过滤值来源引用诚实 Spec](specs/lucy-20261204-mcp-detail-grain-and-filter-ref-honesty-spec.md) | REQ-0183，S4｜v1.0。终稿确权＋开发授权已获得；实现已落地，待验收。可信 grain、最终字段复核与两来源集合统一。[UAT](qa/uat/suites/mcp-detail-grain-filter-ref/suite.md) NOT PASS（20 SC 未跑齐）。[正文](backlog/entries/REQ-0183-mcp-detail-grain-and-filter-ref-honesty.md) · [Plan](plans/lucy-20261204-mcp-detail-grain-and-filter-ref-honesty-plan.md) · [修订记录](reviews/2026-12-04-req0183-document-revision.md) |
 
 > 本页是 `docs/` 的分类导航索引。自 2026-09-25 二级分类起，平铺文档已归入
 > `governance/ design/ specs/ runbooks/ reviews/ uat/ webui/` 等子目录，
