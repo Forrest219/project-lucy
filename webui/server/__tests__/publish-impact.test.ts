@@ -14,10 +14,10 @@
 //  - First verification says "first verification", never "new table".
 //  - More than eight tables are all listed — the list is never truncated.
 
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, unlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   advancePublishBaseline,
   capturePublishConsumption,
@@ -30,8 +30,79 @@ import {
   diffOverlay
 } from "../publish-impact";
 
+// REQ-0173 SC-02 — real, per-path read/parse counters around the REAL fs, YAML
+// parser and content-root resolver. The module graph is untouched apart from
+// counting pass-throughs, so every assertion below is on real attempts against
+// real temp files. Every `readFile` under `semantic-layer/` counts as a
+// current-file read; `parseDocument` attempts are the phase's current-file
+// parses; `parse` attempts are the historical-baseline-blob parses (a distinct
+// version, allowed separately).
+const phaseCounters = vi.hoisted(() => {
+  const state = {
+    contentRootResolutions: 0,
+    parseAttempts: 0,
+    baselineParses: 0,
+    yamlReads: new Map<string, number>(),
+    reset(): void {
+      state.contentRootResolutions = 0;
+      state.parseAttempts = 0;
+      state.baselineParses = 0;
+      state.yamlReads.clear();
+    }
+  };
+  return state;
+});
+
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:fs/promises")>();
+  return {
+    ...actual,
+    readFile: async (file: unknown, options?: unknown) => {
+      const name = String(file);
+      if (name.includes("/semantic-layer/")) {
+        phaseCounters.yamlReads.set(name, (phaseCounters.yamlReads.get(name) ?? 0) + 1);
+      }
+      return (actual.readFile as (target: unknown, opts?: unknown) => Promise<unknown>)(file, options);
+    }
+  };
+});
+
+vi.mock("yaml", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("yaml")>();
+  return {
+    ...actual,
+    parseDocument: (...args: Parameters<typeof actual.parseDocument>) => {
+      phaseCounters.parseAttempts += 1;
+      return actual.parseDocument(...args);
+    },
+    parse: (...args: Parameters<typeof actual.parse>) => {
+      phaseCounters.baselineParses += 1;
+      return actual.parse(...args);
+    }
+  };
+});
+
+vi.mock("../paths", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../paths")>();
+  return {
+    ...actual,
+    resolveContentPaths: async (root: string) => {
+      phaseCounters.contentRootResolutions += 1;
+      return actual.resolveContentPaths(root);
+    }
+  };
+});
+
 let projectRoot: string;
 let previousContentRoot: string | undefined;
+
+function readAttempts(relPath: string): number {
+  return phaseCounters.yamlReads.get(path.join(projectRoot, relPath)) ?? 0;
+}
+
+function totalReadAttempts(): number {
+  return [...phaseCounters.yamlReads.values()].reduce((sum, count) => sum + count, 0);
+}
 
 function manifestYAML(tables: Record<string, string>): string {
   return `tables:\n${Object.entries(tables)
@@ -321,6 +392,158 @@ describe("publish impact model", () => {
     expect(
       impact.relatedScope.some((entry) => entry.identity.table === "refunds")
     ).toBe(true);
+  });
+
+  it("SC-02: one impact phase resolves the content root once and reads/parses each shared path at most once", async () => {
+    const names = Array.from({ length: 200 }, (_, index) => `t${String(index).padStart(3, "0")}`);
+    const overlayText = (name: string, extra: string): string =>
+      name === "t000"
+        ? `name: t000\ngrain:\n  - id\nmeasures:\n  - name: total\n    expr: sum(amount)\n${extra}`
+        : `name: ${name}\ngrain:\n  - id\njoins:\n  - to: t000\n    type: left\nmeasures:\n  - name: total\n    expr: sum(amount)\n${extra}`;
+    await writeContent(
+      "semantic-layer/conn-a/_schema/sales.yaml",
+      manifestYAML(
+        Object.fromEntries(
+          names.map((name) => [
+            name,
+            `    table: sales.${name}\n    columns:\n      - name: id\n        type: string\n`
+          ])
+        )
+      )
+    );
+    for (const name of names) {
+      await writeContent(`semantic-layer/conn-a/${name}.yaml`, overlayText(name, ""));
+    }
+    await commitBaseline();
+
+    // Change every overlay after the verified baseline; the snapshot then
+    // carries all 200 of them into ONE impact phase.
+    for (const name of names) {
+      await writeContent(
+        `semantic-layer/conn-a/${name}.yaml`,
+        overlayText(name, "  - name: c\n    expr: count(*)\n")
+      );
+    }
+    const snapshot = await readPublishPendingSnapshot(projectRoot);
+    expect(snapshot.changes).toHaveLength(200);
+
+    phaseCounters.reset();
+    const impact = await buildPublishImpact({ projectRoot, snapshot });
+
+    expect(impact.complete).toBe(true);
+    expect(impact.counts.tables).toBe(200);
+    expect(phaseCounters.contentRootResolutions).toBe(1);
+    expect(readAttempts("semantic-layer/conn-a/_schema/sales.yaml")).toBe(1);
+    for (const name of names) {
+      expect(readAttempts(`semantic-layer/conn-a/${name}.yaml`)).toBe(1);
+    }
+    expect(totalReadAttempts()).toBe(201);
+    expect(phaseCounters.parseAttempts).toBe(201);
+    // The historical baseline blob of each changed overlay is a DISTINCT
+    // version and is parsed separately — but also at most once per path.
+    expect(phaseCounters.baselineParses).toBe(200);
+  });
+
+  it("SC-02: the phase keeps the textual path's verdicts for an invalid, empty or deleted current overlay", async () => {
+    await commitBaseline();
+    const overlayRel = "semantic-layer/conn-a/orders.yaml";
+    const manifestRel = "semantic-layer/conn-a/_schema/sales.yaml";
+    const applyAndAssert = async (mutate: () => Promise<void>, expectedParses: number): Promise<void> => {
+      await mutate();
+      const snapshot = await readPublishPendingSnapshot(projectRoot);
+      phaseCounters.reset();
+      const impact = await buildPublishImpact({ projectRoot, snapshot });
+      expect(impact.complete).toBe(false);
+      const blocking = impact.unresolved.filter((entry) => entry.blocking);
+      expect(blocking.some((entry) => entry.reason.includes("表语义文件无法解析"))).toBe(true);
+      expect(phaseCounters.contentRootResolutions).toBe(1);
+      expect(readAttempts(manifestRel)).toBe(1);
+      expect(readAttempts(overlayRel)).toBe(1);
+      expect(phaseCounters.parseAttempts).toBe(expectedParses);
+    };
+
+    // Broken YAML — one read, one (failed) parse attempt.
+    await applyAndAssert(async () => {
+      await writeContent(overlayRel, "::: not yaml :::\n");
+    }, 2);
+    // Empty current file — `parseYamlOrNull` style "no usable record", not a false success.
+    await applyAndAssert(async () => {
+      await writeContent(overlayRel, "");
+    }, 2);
+    // Deleted after the baseline — the absent outcome is the one real ENOENT probe.
+    await applyAndAssert(async () => {
+      await unlink(path.join(projectRoot, overlayRel));
+    }, 1);
+  });
+
+  it("SC-02: a changed Manifest is read and parsed once, shared by the index build and the per-table diff", async () => {
+    await commitBaseline();
+    await writeContent(
+      "semantic-layer/conn-a/_schema/sales.yaml",
+      manifestYAML({
+        orders:
+          "    table: sales.orders\n    columns:\n      - name: id\n        type: string\n      - name: amount\n        type: number\n"
+      })
+    );
+    const snapshot = await readPublishPendingSnapshot(projectRoot);
+    expect(snapshot.changes).toHaveLength(1);
+
+    phaseCounters.reset();
+    const impact = await buildPublishImpact({ projectRoot, snapshot });
+
+    expect(impact.complete).toBe(true);
+    expect(impact.tables).toHaveLength(1);
+    const reason = impact.tables[0]!.reasons[0]!;
+    expect(reason.kind).toBe("manifest_table_change");
+    expect(reason.summary).toContain("新增字段 amount");
+    expect(phaseCounters.contentRootResolutions).toBe(1);
+    // Index build + manifest diff -> ONE read; the closure adds the orders overlay once.
+    expect(readAttempts("semantic-layer/conn-a/_schema/sales.yaml")).toBe(1);
+    expect(readAttempts("semantic-layer/conn-a/orders.yaml")).toBe(1);
+    expect(phaseCounters.parseAttempts).toBe(2);
+    // The baseline blob of the Manifest (a distinct version) parsed once.
+    expect(phaseCounters.baselineParses).toBe(1);
+  });
+
+  it("SC-02: a fresh impact phase re-reads join sources instead of serving the previous phase", async () => {
+    await writeContent(
+      "semantic-layer/conn-a/_schema/sales.yaml",
+      manifestYAML({
+        orders: "    table: sales.orders\n    columns:\n      - name: id\n        type: string\n",
+        refunds: "    table: sales.refunds\n    columns:\n      - name: id\n        type: string\n",
+        customers: "    table: sales.customers\n    columns:\n      - name: id\n        type: string\n"
+      })
+    );
+    await writeContent("semantic-layer/conn-a/refunds.yaml", "name: refunds\ngrain:\n  - id\n");
+    await writeContent("semantic-layer/conn-a/customers.yaml", "name: customers\ngrain:\n  - id\n");
+    await writeContent(
+      "semantic-layer/conn-a/orders.yaml",
+      "name: orders\ngrain:\n  - id\njoins:\n  - to: refunds\n    type: left\n"
+    );
+    await commitBaseline();
+
+    await writeContent(
+      "semantic-layer/conn-a/orders.yaml",
+      "name: orders\ngrain:\n  - id\njoins:\n  - to: refunds\n    type: left\nmeasures:\n  - name: total\n    expr: sum(amount)\n"
+    );
+    const snapshot1 = await readPublishPendingSnapshot(projectRoot);
+    phaseCounters.reset();
+    const phase1 = await buildPublishImpact({ projectRoot, snapshot: snapshot1 });
+    expect(phase1.relatedScope.map((entry) => entry.identity.table)).toEqual(["refunds"]);
+    expect(readAttempts("semantic-layer/conn-a/orders.yaml")).toBe(1);
+
+    // The overlay changes AGAIN after the first impact phase; the next phase
+    // is a fresh read context and must observe the new content.
+    await writeContent(
+      "semantic-layer/conn-a/orders.yaml",
+      "name: orders\ngrain:\n  - id\njoins:\n  - to: customers\n    type: left\nmeasures:\n  - name: total\n    expr: sum(amount)\n"
+    );
+    const snapshot2 = await readPublishPendingSnapshot(projectRoot);
+    phaseCounters.reset();
+    const phase2 = await buildPublishImpact({ projectRoot, snapshot: snapshot2 });
+    expect(phase2.relatedScope.map((entry) => entry.identity.table)).toEqual(["customers"]);
+    expect(readAttempts("semantic-layer/conn-a/orders.yaml")).toBe(1);
+    expect(phaseCounters.contentRootResolutions).toBe(1);
   });
 });
 

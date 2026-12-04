@@ -90,22 +90,53 @@ describe("listLiveSchemas", () => {
       enabledTables: []
     };
     const runSqlImpl = vi.fn<typeof import("../ktx").runSql>(async () => okSql([["chatbi", 12]]));
-    const runCatalogShowImpl = vi.fn();
+    const openExternalCatalogSessionImpl = vi.fn();
 
     const result = await listLiveSchemas("/project", "doris-main", { refresh: true }, {
       readConnectionsImpl: async () => [chatbi],
       runSqlImpl,
-      runCatalogShowImpl,
+      openExternalCatalogSessionImpl,
       now: () => 1_000_000
     });
 
     expect(result.status).toBe("ok");
     expect(result.schemas).toEqual([{ schema: "chatbi", tableCount: 12 }]);
-    expect(runCatalogShowImpl).not.toHaveBeenCalled();
+    expect(openExternalCatalogSessionImpl).not.toHaveBeenCalled();
     expect(runSqlImpl).toHaveBeenCalledOnce();
     const sql = String(runSqlImpl.mock.calls[0]?.[2] ?? "");
     expect(sql).toContain("information_schema.tables");
     expect(sql).not.toMatch(/\bSHOW\b/i);
+  });
+
+  // REQ-0173 T05：外部目录探测会话打开失败走既有错误反馈，不写缓存
+  it("surfaces an external probe session open failure and caches nothing", async () => {
+    const hiveConn: ConnectionInfo = {
+      id: "hive-1",
+      driver: "mysql",
+      wireProtocol: "mysql",
+      database: "hive.dw",
+      schemas: ["dw"],
+      enabledTables: []
+    };
+    const openExternalCatalogSessionImpl = vi.fn(async () => {
+      throw new Error("Catalog password file is missing");
+    });
+    const result = await listLiveSchemas(
+      "/project",
+      "hive-1",
+      { refresh: true },
+      {
+        readConnectionsImpl: async () => [hiveConn],
+        runSqlImpl: async () => okSql([]),
+        openExternalCatalogSessionImpl,
+        generation: 7,
+        now: () => 1_000_000
+      }
+    );
+    expect(result.status).toBe("error");
+    expect(result.reason).toBe("Catalog password file is missing");
+    expect(openExternalCatalogSessionImpl).toHaveBeenCalledOnce();
+    expect(peekLiveSchemasCache("/project", "hive-1", 7, () => 1_000_000)).toBeNull();
   });
 
   it("returns cached payload within TTL and refresh bypasses cache", async () => {
@@ -336,5 +367,57 @@ describe("Spec 174 T5 — live-schemas config generation guard (SC-09)", () => {
     await listLiveSchemas("/project", "mysql-aliyun", { refresh: true }, { readConnectionsImpl: async () => [mysqlConn], runSqlImpl: fresh, generation: 2, currentGeneration: () => 2 });
     expect(peekLiveSchemasCache("/project", "mysql-aliyun", 2)?.cached).toBe(true);
     expect(peekLiveSchemasCache("/project", "mysql-aliyun", 3)).toBeNull();
+  });
+});
+
+describe("REQ-0173 T05 — absolute probe deadline covers the connection list read", () => {
+  const hiveConn: ConnectionInfo = {
+    id: "hive-1",
+    driver: "mysql",
+    wireProtocol: "mysql",
+    database: "hive.dw",
+    schemas: ["dw"],
+    enabledTables: []
+  };
+
+  it("bounds a connection list read that never settles and never opens a probe session", async () => {
+    vi.useFakeTimers();
+    try {
+      const openExternalCatalogSessionImpl = vi.fn();
+      const pending = listLiveSchemas("/project", "hive-1", { refresh: true }, {
+        readConnectionsImpl: () => new Promise<ConnectionInfo[]>(() => {}),
+        openExternalCatalogSessionImpl
+      });
+      const assertion = expect(pending).resolves.toMatchObject({
+        status: "error",
+        reason: "Catalog connection/query timed out",
+        wireProtocol: "unknown"
+      });
+      await vi.advanceTimersByTimeAsync(120_000);
+      await assertion;
+      expect(openExternalCatalogSessionImpl).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("rejects an external probe whose list read callback arrives past the deadline", async () => {
+    const clockState = { current: 0 };
+    let resolveRead!: (value: ConnectionInfo[]) => void;
+    const openExternalCatalogSessionImpl = vi.fn();
+    const pending = listLiveSchemas("/project", "hive-1", { refresh: true }, {
+      readConnectionsImpl: () => new Promise<ConnectionInfo[]>((resolve) => {
+        resolveRead = resolve;
+      }),
+      openExternalCatalogSessionImpl,
+      monotonicNow: () => clockState.current
+    });
+    clockState.current = 121_000; // 回调在绝对截止后到达（其定时器尚未处理）
+    resolveRead([hiveConn]);
+    const result = await pending;
+    expect(result.status).toBe("error");
+    expect(result.reason).toBe("Catalog connection/query timed out");
+    expect(openExternalCatalogSessionImpl).not.toHaveBeenCalled();
+    expect(peekLiveSchemasCache("/project", "hive-1", 0)).toBeNull();
   });
 });

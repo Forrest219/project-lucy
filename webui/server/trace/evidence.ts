@@ -183,8 +183,14 @@ export const AUDIT_WAL_AUTOCHECKPOINT_PAGES = 25;
  */
 export function prepareTraceDatabase(database: Database.Database): void {
   database.pragma("journal_mode = WAL");
-  database.pragma("busy_timeout = 5000");
-  database.pragma(`wal_autocheckpoint = ${AUDIT_WAL_AUTOCHECKPOINT_PAGES}`);
+  if (process.env.LUCY_SPLIT_READONLY_TEST === "1") {
+    // Keep a competing writer and checkpoint from occupying the Proxy event loop for seconds.
+    database.pragma("busy_timeout = 75");
+    database.pragma("wal_autocheckpoint = 1000");
+  } else {
+    database.pragma("busy_timeout = 5000");
+    database.pragma(`wal_autocheckpoint = ${AUDIT_WAL_AUTOCHECKPOINT_PAGES}`);
+  }
   configureIncrementalVacuum(database);
 }
 

@@ -23,6 +23,7 @@ export interface PolicyCompilationStatus {
 }
 
 let totalAgents = 0;
+let warmupGeneration = 0;
 const pendingAgents = new Set<string>();
 const inFlight = new Map<string, Promise<boolean>>();
 /** REQ-0143 — policy_runtime_preparing applies only after the HTTP listener is up. */
@@ -40,6 +41,7 @@ export function setLazyCompileAgentForTests(impl: CompileAgentImpl | null): void
 
 export function resetPolicyWarmupForTests(): void {
   totalAgents = 0;
+  warmupGeneration += 1;
   pendingAgents.clear();
   inFlight.clear();
   compileAgentImpl = null;
@@ -65,7 +67,9 @@ export function registerWarmupAgents(input: {
   pendingAgentIds: string[];
 }): void {
   totalAgents = input.totalAgents;
+  warmupGeneration += 1;
   pendingAgents.clear();
+  inFlight.clear();
   for (const agentId of input.pendingAgentIds) {
     if (agentId) pendingAgents.add(agentId);
   }
@@ -153,22 +157,24 @@ function withTimeout(flight: Promise<boolean>, timeoutMs: number): Promise<boole
 }
 
 function startFlight(agentId: string): Promise<boolean> {
-  const flight = (async (): Promise<boolean> => {
+  const generation = warmupGeneration;
+  const compile = compileAgentImpl ?? defaultCompileAgent;
+  const flight = Promise.resolve().then(async () => {
     try {
-      const outcome = await (compileAgentImpl ?? defaultCompileAgent)(agentId);
-      if (outcome === "unknown_agent") {
-        pendingAgents.delete(agentId);
-        return false;
-      }
+      if (generation !== warmupGeneration) return false;
+      const outcome = await compile(agentId);
+      if (generation !== warmupGeneration) return false;
       pendingAgents.delete(agentId);
-      return true;
+      return outcome === "compiled";
     } catch (error) {
-      console.warn(`[policy-warmup] lazy compile failed for agent=${agentId}:`, error);
+      if (generation === warmupGeneration) {
+        console.warn(`[policy-warmup] lazy compile failed for agent=${agentId}:`, error);
+      }
       return false;
     } finally {
-      inFlight.delete(agentId);
+      if (inFlight.get(agentId) === flight) inFlight.delete(agentId);
     }
-  })();
+  });
   inFlight.set(agentId, flight);
   return flight;
 }

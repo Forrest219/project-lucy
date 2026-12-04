@@ -19,6 +19,9 @@ export type AccessWriteStatusResult = {
   committedObjectVersion?: string;
   committedConfigDigest?: string;
   disclosure?: string;
+  persisted?: boolean;
+  runtimeAck?: boolean;
+  policyRev?: number;
 };
 
 export type RolesAgentWriteErrorKind =
@@ -49,6 +52,8 @@ export const MSG_PUBLISH_BUSY = "有变更正在保存，请稍后重试";
 export const MSG_ACCESS_WRITE_BUSY = "当前有配置正在保存，你的修改已保留。";
 export const MSG_OBJECT_CHANGED = "配置已变化：请比较原始值、您的修改与当前值，并重新预览后保存。";
 export const MSG_SAVE_PENDING = "保存结果待确认：提交终态尚未核实，草稿已保留。";
+export const MSG_ACCESS_ACTIVATING = "配置已保存，正在确认 MCP 已应用新权限。";
+export const MSG_ACCESS_ACTIVATION_RECOVERY = "配置已保存，MCP 权限生效仍待确认。请核对操作状态。";
 export const MSG_DRAFT_MATCHES_CURRENT =
   "当前配置与您的草稿一致，不能据此认定本次保存已成功，请继续核对或重新预览。";
 
@@ -180,6 +185,43 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+export function isConfirmedAccessWriteStatus(status: AccessWriteStatusResult): boolean {
+  return status.outcome === "committed" && status.runtimeAck !== false &&
+    (status.persisted === undefined || (status.persisted && status.runtimeAck === true));
+}
+
+export function pendingAccessActivation(result: AccessWriteAck): AccessWriteStatusResult | null {
+  if (result.persisted !== true || result.runtimeAck !== false || !result.operationId ||
+      !Number.isSafeInteger(result.policyRev) || (result.policyRev ?? 0) < 1) return null;
+  return { operationId: result.operationId, outcome: "committed", persisted: true, runtimeAck: false, policyRev: result.policyRev };
+}
+
+/** Use the authenticated receipt as proof of the exact persisted policy revision. */
+export async function pollAccessRuntimeActivation(pending: AccessWriteStatusResult): Promise<AccessWriteStatusResult> {
+  const start = performance.now();
+  const deadline = start + 15_000;
+  let next = start + 1_000;
+  while (next < deadline) {
+    await sleep(Math.max(0, next - performance.now()));
+    const remaining = deadline - performance.now();
+    if (remaining <= 0) break;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), Math.min(1_000, remaining));
+    try {
+      const status = await fetchAccessWriteStatus(pending.operationId, controller.signal);
+      if (performance.now() < deadline && status.operationId === pending.operationId &&
+          status.policyRev === pending.policyRev && status.persisted === true && isConfirmedAccessWriteStatus(status)) return status;
+    } catch {
+      // A missing status does not change the confirmed durable outcome.
+    } finally {
+      clearTimeout(timer);
+    }
+    next += 1_000;
+  }
+  await sleep(Math.max(0, deadline - performance.now()));
+  return pending;
+}
+
 /** Bounded read-only status poll — no write replay (P1-59 §4). */
 export async function pollAccessWriteStatusBounded(operationId: string): Promise<AccessWriteStatusResult> {
   const started = Date.now();
@@ -192,7 +234,7 @@ export async function pollAccessWriteStatusBounded(operationId: string): Promise
     try { last = await fetchAccessWriteStatus(operationId, controller.signal); }
     catch { last = { operationId, outcome: "unknown" }; }
     finally { clearTimeout(timer); }
-    if (last.outcome === "committed" || last.outcome === "not_committed") return last;
+    if (isConfirmedAccessWriteStatus(last) || last.outcome === "not_committed") return last;
     if (attempts < RACS_STATUS_POLL_MAX_ATTEMPTS && Date.now() - started < RACS_STATUS_POLL_MAX_MS) {
       await sleep(Math.min(250, Math.max(50, RACS_STATUS_POLL_MAX_MS / RACS_STATUS_POLL_MAX_ATTEMPTS)));
     }
@@ -238,11 +280,12 @@ export function buildRacsWriteBody(
 }
 
 export function accessWriteAckFromCommittedStatus(status: AccessWriteStatusResult): AccessWriteAck | null {
-  if (status.outcome !== "committed") return null;
+  if (!isConfirmedAccessWriteStatus(status)) return null;
   return {
     written: true,
     status: "committed",
-    runtimeAck: true
+    runtimeAck: true,
+    ...(status.persisted === undefined ? {} : { persisted: status.persisted, policyRev: status.policyRev })
   };
 }
 

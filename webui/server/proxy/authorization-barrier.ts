@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import type { ClientRequest, ServerResponse } from "node:http";
+import { setTimeout as wait } from "node:timers/promises";
 import { parse } from "yaml";
 import {
   activeNarrowingGuards,
@@ -62,6 +63,15 @@ export interface BarrierHandle {
   /** Bind a checked authorization tuple for REQ-0143 narrowing guards. */
   setAuthorizationRef(ref: AuthorizationRef): void;
   setAuthorizationRefs(refs: AuthorizationRef[]): void;
+  /**
+   * REQ-0171 §3 双阶段回执合同：声明本请求的响应是控制面写通道已校验的终态
+   * 回执（已登记写工具的 typed envelope，不含任何查询／目录字节）。仅豁免
+   * 「语义目录守卫（catalogSourceKeys）把没有具体元组的在途请求判为
+   * unverified」这一条误切——主体／Token／全局收窄与显式元组判定（含 ops
+   * 工具元组被吊销本身）全部保留生效。一旦绑定过具体（非通配）授权元组，
+   * 本声明立即失效，目录围栏对携带数据面语义的响应保持全力。
+   */
+  markControlPlaneReceipt(): void;
   /** Best-effort admission at send time: legacy stamp, revoke, or unverified scope. */
   sendAdmission(): "allow" | "revoke" | "unverified";
   /** Register an upstream call so a narrowing can abort it. */
@@ -83,10 +93,30 @@ let allNarrowedAt = 0;
 const agentNarrowedAt = new Map<string, number>();
 const tokenNarrowedAt = new Map<string, number>();
 const inflight = new Set<GuardedRequest>();
+const pendingAdmissions = new Set<AdmissionStamp>();
+
+type AdmissionStamp = { sequence: number; retiredGuards: NarrowingGuard[]; release: () => void };
 
 /** Read this *before* admission; pass it to `beginGuardedRequest`. */
 export function currentAuthorizationSequence(): number {
   return sequence;
+}
+
+/** Keep narrowly scoped retirements while a request is still resolving identity. */
+export function beginAuthorizationAdmission(): AdmissionStamp {
+  const stamp: AdmissionStamp = {
+    sequence,
+    retiredGuards: [],
+    release: () => { pendingAdmissions.delete(stamp); }
+  };
+  pendingAdmissions.add(stamp);
+  return stamp;
+}
+
+/** Call only when the newer policy and downstream cutoff have both been proved. */
+export function fenceCommittedGuard(guard: NarrowingGuard): void {
+  for (const stamp of pendingAdmissions) stamp.retiredGuards.push(guard);
+  for (const request of inflight) request.fence(guard);
 }
 
 function narrowedAfter(agentId: string, tokenHash: string, stamp: number): boolean {
@@ -135,6 +165,7 @@ type SendMethods = {
 class GuardedRequest implements BarrierHandle {
   private cancelled = false;
   private authorizationRefs: AuthorizationRef[] = [];
+  private controlPlaneReceipt = false;
   private readonly upstreams = new Set<ClientRequest>();
   private readonly send: SendMethods;
 
@@ -142,7 +173,9 @@ class GuardedRequest implements BarrierHandle {
     readonly agentId: string,
     readonly tokenHash: string,
     private readonly stamp: number,
-    private readonly res: ServerResponse
+    private readonly res: ServerResponse,
+    private readonly retiredGuards: NarrowingGuard[],
+    private readonly checksCatalogScope: boolean
   ) {
     const target = res as unknown as SendMethods;
     this.send = {
@@ -178,6 +211,10 @@ class GuardedRequest implements BarrierHandle {
     this.authorizationRefs = refs;
   }
 
+  markControlPlaneReceipt(): void {
+    this.controlPlaneReceipt = true;
+  }
+
   isCurrent(): boolean {
     return !this.cancelled && !narrowedAfter(this.agentId, this.tokenHash, this.stamp);
   }
@@ -190,11 +227,32 @@ class GuardedRequest implements BarrierHandle {
       if (against === "revoke") return against;
       if (against === "unverified") unverified = true;
     }
+    for (const guard of this.retiredGuards) {
+      const against = this.admissionFor(guard);
+      if (against === "revoke") return against;
+      if (against === "unverified") unverified = true;
+    }
     return unverified ? "unverified" : "allow";
   }
 
+  fence(guard: NarrowingGuard): void {
+    // Keep scope available until request completion, including when it has not
+    // reached the point where it binds its checked authorization tuple yet.
+    this.retiredGuards.push(guard);
+  }
+
   admissionFor(guard: NarrowingGuard): "allow" | "revoke" | "unverified" {
-    return admissionAgainstGuard(guard, this.agentId, this.tokenHash, this.authorizationRefs);
+    const against = admissionAgainstGuard(guard, this.agentId, this.tokenHash, this.authorizationRefs, this.checksCatalogScope);
+    if (against !== "unverified" || !this.controlPlaneReceipt ||
+      this.authorizationRefs.some((ref) => ref.sourceKey !== "*")) {
+      return against;
+    }
+    // 终态控制面回执仅屏蔽目录范围（catalogSourceKeys）对通配／无元组请求的
+    // 未验判定；主体／Token／全局收窄与逐主体受影响元组（含 ops 工具本身被
+    // 吊销）按 `checksCatalogScope = false` 的评估继续全部生效。
+    return admissionAgainstGuard(guard, this.agentId, this.tokenHash, this.authorizationRefs, false) === "allow"
+      ? "allow"
+      : "unverified";
   }
 
   trackUpstream(upstream: ClientRequest): void {
@@ -206,13 +264,31 @@ class GuardedRequest implements BarrierHandle {
     upstream.once("close", () => this.upstreams.delete(upstream));
   }
 
-  /** Abort upstream work and stop the response; idempotent. */
+  /** Close the client side synchronously. Upstream cleanup cannot delay the cutoff. */
   cancel(admission: "revoke" | "unverified" = "revoke"): void {
     this.cancelled = true;
-    for (const upstream of [...this.upstreams]) upstream.destroy(new AuthorizationRevokedError());
+    const upstreams = [...this.upstreams];
     this.upstreams.clear();
-    this.blockSend(admission);
-    this.release();
+    try {
+      this.blockSend(admission);
+      if (this.downstreamCut()) this.release();
+    } finally {
+      if (upstreams.length > 0) setImmediate(() => {
+        for (const upstream of upstreams) {
+          if (upstream.destroyed) continue;
+          const timeout = setTimeout(() => {
+            console.warn("[mcp-guard] upstream cancellation transport remained open for 5000ms");
+          }, 5_000);
+          timeout.unref();
+          upstream.once("close", () => clearTimeout(timeout));
+          upstream.destroy(new AuthorizationRevokedError());
+        }
+      });
+    }
+  }
+
+  downstreamCut(): boolean {
+    return this.res.destroyed || this.res.writableEnded;
   }
 
   release(): void {
@@ -255,9 +331,13 @@ class GuardedRequest implements BarrierHandle {
  * `stamp` must have been read via `currentAuthorizationSequence()` before the
  * identity it belongs to was resolved.
  */
-export function beginGuardedRequest(subject: BarrierSubject, res: ServerResponse, stamp: number): BarrierHandle {
-  const request = new GuardedRequest(subject.userId, subject.tokenHashPrefix, stamp, res);
+export function beginGuardedRequest(subject: BarrierSubject, res: ServerResponse, stamp: number | AdmissionStamp,
+  options: { checksCatalogScope?: boolean } = {}): BarrierHandle {
+  const request = new GuardedRequest(subject.userId, subject.tokenHashPrefix,
+    typeof stamp === "number" ? stamp : stamp.sequence, res,
+    typeof stamp === "number" ? [] : stamp.retiredGuards, options.checksCatalogScope !== false);
   inflight.add(request);
+  if (typeof stamp !== "number") stamp.release();
   const release = () => request.release();
   res.once("close", release);
   res.once("finish", release);
@@ -287,6 +367,34 @@ export function closeRequestsCoveredByGuard(guard: NarrowingGuard): void {
   for (const request of [...inflight]) {
     const admission = request.admissionFor(guard);
     if (admission !== "allow") request.cancel(admission);
+  }
+}
+
+/** A local cutoff receipt never waits for an upstream cancellation to complete. */
+export async function awaitAffectedOldStreamsDrained(
+  guard: NarrowingGuard,
+  budgetMs = 2_000
+): Promise<boolean> {
+  const budget = Number.isFinite(budgetMs) ? Math.max(0, Math.min(2_000, budgetMs)) : 2_000;
+  const deadline = performance.now() + budget;
+  for (;;) {
+    const pending = [...inflight].filter((request) =>
+      !request.downstreamCut() && request.admissionFor(guard) !== "allow"
+    );
+    if (pending.length === 0) return true;
+    for (const request of pending) {
+      const admission = request.admissionFor(guard);
+      if (admission === "allow") continue;
+      try {
+        request.cancel(admission);
+      } catch {
+        // Keep the request registered until the local cutoff is provable.
+      }
+    }
+    if (pending.every((request) => request.downstreamCut())) return true;
+    const remaining = deadline - performance.now();
+    if (remaining <= 0) return false;
+    await wait(Math.min(remaining, 20));
   }
 }
 
@@ -698,14 +806,46 @@ export function bindMcpAuthorizationRefs(refs: AuthorizationRef[]): void {
   currentBarrierHandle()?.setAuthorizationRefs(refs);
 }
 
+function isGuardEffect(value: unknown): value is NarrowingGuard["effect"] {
+  return value === "revoke" || value === "unverified";
+}
+
+function isStoredAuthorizationRef(value: unknown): value is AuthorizationRef {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const ref = value as Partial<AuthorizationRef>;
+  return typeof ref.subjectId === "string" && ref.subjectId.length > 0 &&
+    typeof ref.tool === "string" && ref.tool.length > 0 &&
+    typeof ref.sourceKey === "string" && ref.sourceKey.length > 0 &&
+    typeof ref.rowGrantRef === "string" &&
+    (ref.effect === undefined || isGuardEffect(ref.effect));
+}
+
+function isOptionalStringArray(value: unknown): boolean {
+  return value === undefined || (Array.isArray(value) &&
+    value.every((item) => typeof item === "string" && item.length > 0));
+}
+
 export function parseNarrowingGuardFromSummary(summary: unknown): NarrowingGuard | null {
   if (!summary || typeof summary !== "object" || Array.isArray(summary)) return null;
   const record = summary as Record<string, unknown>;
   if (record[AWL_GUARD_RELEASED_KEY] === true) return null;
   const raw = record[AWL_GUARD_SUMMARY_KEY];
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const guard = raw as NarrowingGuard;
-  if (guard.schemaVersion !== GUARD_SCHEMA_VERSION) return null;
-  if (!Array.isArray(guard.affected)) return null;
-  return guard;
+  const guard = raw as Partial<NarrowingGuard>;
+  if (
+    guard.schemaVersion !== GUARD_SCHEMA_VERSION ||
+    typeof guard.operationId !== "string" || guard.operationId.length === 0 ||
+    typeof guard.writerGeneration !== "number" || !Number.isSafeInteger(guard.writerGeneration) || guard.writerGeneration < 0 ||
+    typeof guard.versionRef !== "string" || typeof guard.policyRef !== "string" ||
+    !isGuardEffect(guard.effect) || !Array.isArray(guard.affected) ||
+    !guard.affected.every(isStoredAuthorizationRef) ||
+    !isOptionalStringArray(guard.catalogSourceKeys) ||
+    !isOptionalStringArray(guard.tokenHashes) ||
+    !isOptionalStringArray(guard.revokedSubjects) ||
+    !isOptionalStringArray(guard.unverifiedSubjects) ||
+    (guard.allUnverified !== undefined && typeof guard.allUnverified !== "boolean")
+  ) {
+    return null;
+  }
+  return guard as NarrowingGuard;
 }

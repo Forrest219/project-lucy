@@ -1,49 +1,77 @@
-# 控制面与数据面解耦、按角色索引求值与存储收敛 Spec
+# 单机控制面与数据面隔离、按角色索引求值与存储收敛 Spec
 
 | 元数据 | 内容 |
 |---|---|
-| 文档名称 | 控制面与数据面解耦、按角色索引求值与存储收敛 |
+| 文档名称 | 单机控制面与数据面隔离、按角色索引求值与存储收敛 |
 | 文档类型 | Spec（功能合同） |
-| 版本 | v0.1 |
+| 版本 | v1.0 |
 | 撰写日期 | 2026-12-02 |
 | 撰写人 | Gemini |
 | 委托人 | xingchen |
-| 基于材料 | 2026-12-02 架构复盘；[REQ-0143](lucy-20261201-authorization-write-liveness-spec.md) v1.0；[REQ-0134](../backlog/entries/REQ-0134-control-plane-domain-locks-and-ktx-bluegreen.md)；[REQ-0132](lucy-20261130-write-window-zero-503-and-io-relief-spec.md) |
-| 适用范围 | 下一期迭代架构重构草案，供评审与排期。不授权改运行代码，不代表可上线 |
+| 基于材料 | 2026-12-02 架构复盘、v0.1 独立评审与 v0.2 独立复审；[REQ-0143](lucy-20261201-authorization-write-liveness-spec.md) v1.0；[REQ-0161](lucy-20261202-lucy-config-control-plane-role-spec.md) v0.4；[P1-78](lucy-20261123-mcp-inquiry-performance-baseline-spec.md) v1.0；[规模基线](../qa/uat/scale-baseline.md)；[REQ-0134](../backlog/entries/REQ-0134-control-plane-domain-locks-and-ktx-bluegreen.md)；[REQ-0139](../backlog/entries/REQ-0139-state-externalization-and-multi-replica-ha.md)；[503 事故复盘](../lessons/2026-12-01-lean-uat-missed-scale-process-stall.md) |
+| 适用范围 | 单机故障隔离一期功能合同，附企业级容量目标与 REQ-0139 分阶段验收预案 |
 | 输出位置 | docs/specs/lucy-20261202-control-data-plane-decoupling-spec.md |
-| 稳定 ID | 待登记（建议下一连续号） |
+| 稳定 ID | REQ-0171 |
 | 阶段 | S3 |
-| 状态 | S3｜实施中。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
-| 授权边界 | 本草案仅落盘供评审与下期排期。终稿确权与开发授权均未发生。未获开发授权前禁止改运行代码 |
+| 状态 | S3｜v1.0 终稿已确权（[Codex CLI 独立终审](../reviews/2026-12-02-req0171-v1-final-document-review.md)）。开发授权已获得（2026-12-02），实施中。 |
+| 授权边界 | 委托人已授权在 `lucy-v0.40` 独立 worktree 实施 REQ-0171，使用本机 KSXC 分任务开发并逐项审查。企业级多副本按 REQ-0139 独立立项与授权。 |
 | 配对计划 | [Plan](../plans/lucy-20261202-control-data-plane-decoupling-plan.md) |
 
 ## 修订记录
 
-- v0.1（2026-12-02）。初稿。从第一性原理收敛控制面/数据面进程解耦、按角色索引求值、SQLite WAL 权威存储、流式 `O(1)` 撤权重验与结构化三进程监督器，作为下一期架构演进与解债基线。
+- v1.0（2026-12-02）。Codex CLI 独立终审通过，按同一候选正文确权为 S2。
+- v1.0-rc1（2026-12-02）。登记 REQ-0171。冻结 SQLite 权威存储与按需 YAML 投影、Unix Domain Socket IPC 和 Go 静态监督器。补齐控制面资源预算、高压分母、保护确认与下游排空的超时及恢复边界。
+- v0.5（2026-12-02）。按委托人给定的活跃 Agent 水位与 20–30 秒平均在途时间，增加企业级容量目标和分阶段验收预案。将单机 SC-09 的 WebUI 故障隔离和高压有效吞吐 `≥90%` 门槛带到企业级负载档。
+- v0.4（2026-12-02）。委托人批准增加 SC-09。常态与 WebUI 故障按相同并发档配对，分别测定并发水位。控制面持续高压时，MCP 按时返回正确结果的吞吐须达到健康对照的 90%。
+- v0.3（2026-12-02）。按 v0.2 独立复审闭合三项授权一致性 P0、一项双回执／回退 P1 及性能硬门槛：
+  1. 修正收窄保护生命周期：先认领 `operationId` 并复核幂等、对象底稿、提交者权限与依赖代次，再安装保护；明确确认未提交时仅释放本操作保护、结果不明时保留保护并进入恢复、切换成功后须待受影响旧流取消或退出再释放保护；
+  2. 修正跨进程增量同步缺口：增量消息必须携带基准代次 `baseRev`，遇缺口（`baseRev != currentRev`）强制从权威源补齐连续变更或重建同代次完整快照与保护，完整应用后才确认激活；
+  3. 明确跨对象共同提交校验边界：覆盖多角色并发移除同一权限导致的净撤权，以及 REQ-0161 §5.2 首次授予控制面写权限（W-A）与普通 Token 签发的并发竞争；
+  4. 补齐 `persisted=true, runtimeAck=false` 与「写者已提交、转发回包丢失」的核对／恢复合同，以及 SQLite 回退对已吊销 Token、未完成保护与操作回执的前置条件；
+  5. 将 SC-01、SC-02 转为可判定的通过／失败门槛（引用完整 `target-3m` 基线、P1-78 D8 相对退化阈值与 §5.1 绝对预算、保存收敛／激活／恢复时限及故障注入负载强度）。
+- v0.2（2026-12-02）。按独立评审修订定位与合同：明确一期定位为「单机故障隔离」，诚实界定容器资源争用与 KTX 单点边界；补齐跨进程撤权受理前保护与双回执；补齐 7879 纯 MCP 配置转发与依赖代次绑定；改写复杂度承诺为角色编译去重不变式；SQLite WAL 改为事务外编译、事务内短提交并补迁移回滚；补齐治理页交互合同与 Day-0 浏览器验证。
+- v0.1（2026-12-02）。初稿。提出单容器三进程解耦、按角色索引求值、SQLite WAL 权威存储与结构化监督器方向。
 
-## 背景与根因诊断
+## 背景与定位边界
 
-当前 Lucy 在单容器内围绕规模档（500+ Agent、2,000+ 表）叠加了多层运行时防御机制（宏任务切片、冷启动懒编译、展示快照 SWR 降级、RACS 落库前内存认领、撤权保护屏障、全局文件锁排队、Bash 父监管替换）。这些机制有效止血，但根源来自四个底层架构耦合：
+[503 事故复盘](../lessons/2026-12-01-lean-uat-missed-scale-process-stall.md)与现网日志已证实：宽角色保存占满共享事件循环，会导致 WebUI 治理页与 MCP 在线问数同时失败，而健康检查仍返回 200。
 
-1. **控制面与数据面共享单进程事件循环**：WebUI（5174）与 MCP Proxy（7879）同跑在 `webui/server/index.ts` 的一个 Node.js 进程里，任何配置编译、目录扫描或重查询都会直接阻塞在线 MCP 问数；控制面重启时 7879 同步断流。
-2. **授权策略按 `Agent × Tool × Table` 笛卡尔预物化**：`webui/server/proxy/acl.ts` 将所有 Agent 的有效能力全量展开缓存在 `byUserId` 中，导致修改一个宽角色的耗时与内存随 Agent 数线性爆炸。
-3. **单体 YAML 文件 + 全局 9 合 1 文件锁**：`access.yaml` 既是存储又是并发写对象，`publish-coordinator.ts` 用单文件锁串行全部 9 类写入，导致语义导入阻塞权限保存、权限保存阻塞列表读取，且写盘/审计/幂等分步落盘必须依赖恢复日志兜底。
-4. **Bash 脚本承担复杂状态监督**：`scripts/runtime/docker-entrypoint.sh` 通过轮询文件管理 KTX 重载、WebUI 替换与断路器，状态脆弱且难以做确定性单测。
+本条定位为**单机故障隔离一期方案**，目标是切断「控制面重负载／编译／重启 → 拖死 MCP 数据面」的故障传播路径，并消除宽角色修改按引用 Agent 数重复编译的线性放大。
 
-## 与既有合同的边界及解债范围
+必须诚实声明本条的物理边界：
 
-- **与 REQ-0143（0.35 止血）**：本条面向下一期迭代，不替代也不推翻 REQ-0143 在当前版本的交付与验收。待本条各阶段收口后，可按退场清单逐步移除 REQ-0143 引入的复杂防御代码。
-- **与 REQ-0134（语义域锁与 KTX 蓝绿）**：本条彻底将权限域（`access`）移出全局 `publish-coordinator` 文件锁；语义域内部增量同步与 KTX 双实例蓝绿切换仍归 [REQ-0134](../backlog/entries/REQ-0134-control-plane-domain-locks-and-ktx-bluegreen.md)。
-- **与 REQ-0139（多副本与 PostgreSQL 外置）**：本条严格保持**单机/单容器、零外部数据库依赖**的客户私有化交付形态，不引入 PostgreSQL；但通过将权限存储抽象为关系型事务仓库与只读数据面进程，为未来 REQ-0139 的水平扩展铺平边界。
-- **与 REQ-0141（自愈归因与持久诊断）**：继续保留 REQ-0141 第 4 条（本地拥塞不触发 KTX 重载）与第 5 条（`.ktx-ui/causal-diagnostics.jsonl` 诊断格式与保留期）。
-- **与权限代数合同（Spec 98/99/100、REQ-0142/0147）**：本条只改变编译索引与求值方式，**严禁改变任何权限裁决语义**（能力元组、多角色行策略 `OR`、Agent 行限制 `AND`、全库清单门禁与字段暴露裁决必须与现行行为逐条等价）。
+- 即使本条全部验收通过，证明的仍是**单机／单容器内的故障隔离与写读性能改进**；
+- 同容器内的 CPU／内存资源争用、语义发布锁争用（归 REQ-0134）与 KTX 执行引擎单点仍然存在；
+- 本文的企业级容量目标用于单机容量摸高，并作为 [REQ-0139](../backlog/entries/REQ-0139-state-externalization-and-multi-replica-ha.md) 的决策和后续验收输入。多副本水平吞吐与跨副本故障接管归 REQ-0139，其触发门槛以需求台正文为准。
+
+## 企业级容量目标
+
+日常按 **200+ 活跃 Agent** 规划，以 **200** 作为常态验收起点。高峰按 **300–500 活跃 Agent** 规划，分别验收下界和上界。活跃 Agent 指观测窗内按业务节奏发起问数的独立身份。一个在途问数从发起计到终态，可经过多次 MCP 工具调用。
+
+暂按**每个活跃 Agent 平均每 30 秒发起一笔问数**、**平均在途 20–30 秒**估算。发起量＝活跃 Agent 数 × 2 笔/分钟，平均在途量＝每秒发起量 × 平均在途秒数，取整如下。
+
+| 负载档 | 活跃 Agent | 计划发起量 | 估算平均在途问数 | 初始有效观察窗 |
+|---|---:|---:|---:|---:|
+| 日常 | 200 | 400 笔/分钟 | 133–200 路 | ≥30 分钟 |
+| 高峰下界 | 300 | 600 笔/分钟 | 200–300 路 | ≥30 分钟 |
+| 高峰上界 | 500 | 1,000 笔/分钟 | 333–500 路 | ≥10 分钟 |
+
+发问节奏是初始测算假设，以实际业务样本校准并记录。20–30 秒用于问数在途定容，各题型通过线仍引用 [P1-78 §5](lucy-20261123-mcp-inquiry-performance-baseline-spec.md#5-首版绝对预算设计值待实测冻结)。端到端问数、MCP 工具占用以及 KTX／源库执行分别计时。表中的平均在途问数用于规划，真实瞬时峰值、每连接占用及资源上限以跑次为准。
+
+## 与既有合同的边界及退场原则
+
+- **与 REQ-0143（0.35 止血）**：本条面向下一期迭代，不替代 REQ-0143 在当前版本的交付。**所有旧保护机制必须在新替代方案通过故障注入验收之后才可退场**，禁止先删旧保护再建新通道。
+- **与 REQ-0161（纯 MCP 控制面配置）**：保持 `7879` 端口、既有 MCP 客户端与 Token 用法不变；纯 MCP 配置写工具转交唯一控制面写者执行，并严格继承 REQ-0161 §5.2 的 Token／Agent／Role 共同提交与撤权规则。
+- **与 REQ-0134（语义域锁与 KTX 蓝绿）**：本条将权限域（`access`）迁出全局 `publish-coordinator` 文件锁，同时把目录／启用表／模板的已确认代次显式绑定到策略快照；语义域内部增量发布与 KTX 蓝绿切换仍归 REQ-0134。
+- **与 REQ-0141（自愈归因与诊断）**：保持 REQ-0141 第 4 条（本地拥塞不触发 KTX 重载）与第 5 条（`.ktx-ui/causal-diagnostics.jsonl` 格式与保留期）。
+- **与权限代数合同（Spec 98/99/100、REQ-0142/0147）**：严禁改变任何权限裁决语义（能力元组、多角色行策略 `OR`、Agent 行限制 `AND`、全库清单门禁与字段暴露裁决必须与现行行为逐条等价）。
 
 ## 闭口层级
 
 - 层级：功能合同
-- 本条承诺：单容器部署下，控制面与数据面物理进程隔离，权限改写耗时与内存复杂度降为 `O(1)`（按变更角色数而非 Agent 数），授权读写基于 SQLite WAL 实现事务一致与读写不互斥，在线 MCP 问数在控制面抖动或重启期间保持不中断。
-- 本条出口：SC-01 至 SC-07 在本机隔离 Docker 2C/2Gi 规模档（≥500 Agent、≥2,000 已启用表）有完整跑次，且与现行权限裁决回归集 100% 等价。
-- 不在本条出口：多实例/多 Pod 高可用、PostgreSQL 外置、KTX 源码修改、KTX 双实例蓝绿（归 REQ-0134）、WebUI 页面布局或导航改版、客户现场存量实例升级实施。
+- 本条承诺：在单容器 2C/2Gi 规模档下，切断控制面重负载或重启对在线 MCP 业务问数的故障传播；消除宽角色保存按引用 Agent 数重复编译的线性放大；在跨进程拆分与 SQLite WAL 存储收敛下保持受理起撤权保护、跨对象提交一致、连续代次同步、纯 MCP 配置转发可用、事务短提交与可安全回退。
+- 本条出口：SC-01 至 SC-09 在本机隔离 Docker 规模档（完整 `target-3m`、`2C/2Gi` 门禁，另附 `4C/8Gi` 容量摸高）有完整跑次，满足全部性能与故障注入硬门槛，含 Day-0 前台浏览器与同窗纯 MCP 验证，且与现行权限裁决回归集 100% 等价。分别报告常态与 WebUI 故障／高压时的最高达标并发档和有效吞吐。
+- 不在本条出口：多副本水平扩展与跨主机故障接管（归 REQ-0139）、PostgreSQL 外置、KTX 源码修改与 KTX 蓝绿（归 REQ-0134）、WebUI 导航或布局改版、客户现场存量实例升级实施。
 - 上线关系：本条收口不表示可上线。
 
 ## 受影响画像
@@ -52,10 +80,10 @@
 
 | 画像 | 变更前体验 | 变更后体验 | 判定 | 依据（验收编号／证据） | 负向时的补偿路径 |
 |---|---|---|---|---|---|
-| P1 问数方 | 控制面编译、目录扫描或 WebUI 重启会拖慢甚至中断 MCP 问数 | 数据面独立进程运行；控制面高负载或重启期间，已授权 MCP 问数零中断、延迟平稳；撤权毫秒级生效 | ↑ | SC-01、SC-02、SC-04 | — |
-| P2 治理方 | 大角色保存慢、重叠保存排队或 409、与语义导入互相阻塞、列表偶发陈旧降级 | 角色/Agent 保存毫秒级提交，不受语义批量导入阻塞；列表直读 WAL 视图无写锁降级 | ↑ | SC-02、SC-03 | — |
-| P3 运维方 | 单进程故障域混杂，Bash 监管脚本维护困难，启动与恢复耗时高 | 三进程故障域物理隔离，结构化监督器独立托管与单测，冷启动与局部恢复时间大幅下降 | ↑ | SC-01、SC-05、SC-06 | — |
-| P4 管理层 | 概览与审计口径受写入期延迟或恢复态干扰 | 审计与配置变更在单事务内原子落库，口径保持既有产品合同 | ＝ | SC-03、SC-07 | — |
+| P1 问数方 | 控制面编译、目录扫描或 WebUI 重启拖慢甚至中断 MCP 问数 | 数据面独立进程运行；控制面高负载或重启期间已授权 MCP 业务问数继续成交；撤权从受理起受保护且不因提交失败残留误拒 | ↑ | SC-01、SC-02、SC-04、SC-09 | — |
+| P2 治理方 | 宽角色保存慢、与语义导入互相阻塞、列表偶发陈旧降级；纯 MCP 配置与问数同进程相互牵连 | 宽角色编译次数与引用 Agent 数解耦，保存与列表读取显著提速；权限写不与语义导入争用全局锁；纯 MCP 配置支持幂等核对并在控制面异常时给出明确重试路径 | ↑ | SC-02、SC-03、SC-06 | — |
+| P3 运维方 | 单进程故障域混杂，Bash 监管难以单测，升级与故障恢复链路长 | 三进程故障域单机隔离，双端就绪独立可观测，结构化监督器可单测，存储迁移与回退具备明确安全前置条件 | ↑ | SC-01、SC-07、SC-08 | — |
+| P4 管理层 | 概览与审计口径受写入期延迟或恢复态干扰 | 审计与配置变更在单事务内原子落库，口径保持既有产品合同 | ＝ | SC-06、SC-07 | — |
 
 无 `↓` 项。
 
@@ -63,159 +91,316 @@
 
 | 新约束 | 合法用户的逃生 |
 |---|---|
-| 数据面（7879）禁止承载控制面写入与目录扫描，只消费已提交不可变策略 | 控制面崩溃、重启或高压写入期间，已授权 MCP 问数持续成交，零 503/断连 |
-| 内存不再预物化全量 `byUserId` 笛卡尔积，改为按 Role 索引 + 请求期 `O(1)` 求值 | 编辑影响 500+ Agent 的宽角色只需编译 1 个 Role，启动无需等待全员预热 |
-| 权限权威存储迁入 SQLite WAL，`access.yaml` 降级为兼容导入/导出投影 | 存量实例启动自动幂等迁移并核对摘要；运维仍可通过 CLI/API 导出完整可读 YAML |
+| 数据面（7879）不直接写配置、不做全量目录扫描，配置写统一转交唯一控制面写者 | 控制面故障时，在线业务问数继续成交；纯 MCP 配置调用返回明确可重试错误，并可凭原幂等键核对已提交结果 |
+| 跨进程撤权须先认领操作 ID 并复核底稿，再建保护；确认未提交只释放本操作保护，切换后待受影响旧流退出再释放 | 通知丢失、漏代次或提交后退出都不会放行旧权限；提交冲突或失败不会残留保护误拒合法查询 |
+| 权限权威存储迁入 SQLite WAL 且事务外编译、事务内按共同提交边界做短提交 | 读不阻塞写、写不阻塞读；跨对象并发不会产生未受保护的净撤权或绕过 W-A 吊销规则；回退有明确状态承接前置条件 |
 
 ## 目标架构与功能合同
 
-### 1. 三进程物理隔离与单容器拓扑
+### 1. 单机三进程拓扑与纯 MCP 配置转发
 
-容器内由轻量结构化监督器（PID 1）独立托管三个子进程，故障域完全隔离：
+单容器内由结构化监督器（PID 1）独立托管三个子进程，但对外端口、客户端配置与 Token 用法完全兼容：
 
-| 进程 | 端口 | 职责 | 禁止事项 |
+| 进程 | 端口 | 职责 | 故障域与边界 |
 |---|---|---|---|
-| `ktx-daemon` | `127.0.0.1:7878` | 语义编译与 SQL 执行引擎 | 不改 KTX 源码 |
-| `lucy-mcp-proxy`（数据面） | `0.0.0.0:7879` | Token 鉴权、ACL `O(1)` 求值、行策略注入、字段暴露门禁、上游代理、异步审计落盘 | 禁止承载 WebUI 路由、配置写入、YAML 全量扫描或展示快照构建 |
-| `lucy-control-plane`（控制面） | `0.0.0.0:5174` | WebUI、管理 API、权限事务写入、语义发布、目录扫描与诊断读面 | 崩溃或重启不得连带停止 7879 或 7878 |
+| `ktx-daemon` | `127.0.0.1:7878` | 语义编译与 SQL 执行引擎 | 单点边界显式保留；退出时按 `≤60s` 恢复时限与客户端重试路径处理 |
+| `lucy-mcp-proxy`（数据面） | `0.0.0.0:7879` | Token 鉴权、业务问数 ACL 求值、行策略注入、字段暴露门禁、上游代理、纯 MCP 配置转发 | 唯一 7879 入口；**不直接写配置**；自身故障按 `≤15s` 恢复时限重启并在恢复前先加载完整快照、已吊销 Token 与活跃保护 |
+| `lucy-control-plane`（控制面） | `0.0.0.0:5174` | WebUI、管理 API、唯一配置写者、语义发布、目录扫描、权限事务提交 | CPU 高负载、内存压力或重启不得中断 7879 业务问数与 7878 KTX |
 
-- 健康探针职责分离：对外 `/api/readyz` 区分数据面就绪与控制面就绪；控制面重启期间，7879 端口保持监听并正常响应合法 MCP 请求。
+- **纯 MCP 配置入口转发（兼容 REQ-0161）**：当 `7879` 收到控制面配置工具调用（如 `lucy_ops_*` 管理启用表、导入等）时，数据面将其转发给唯一控制面写者（`lucy-control-plane`），由写者复核调用方身份、授权边界与幂等键（`operationId`／`idempotency_key`）后执行。当控制面不可用或重启时，配置写返回明确可重试的结构化错误及重试指引，**同时保持业务问数工具不受影响**。
+- **独立就绪探针**：拆解现有 `index.ts` 双端就绪耦合——控制面就绪与数据面就绪分别暴露并独立判定；控制面重启期间，7879 持续响应既有 SSE 会话与新业务问数请求。
+- **控制面资源预算**：控制面及其辅助任务遵守 §5 的单逻辑 CPU 亲和性、低调度优先级、Node.js 堆上限和进程树 RSS 监督阈值。Proxy 与 KTX 独立启动和监测。SC-01／SC-09 以控制面自身预算为压力分母。
+- **IPC 选型**：配置工具转发、保护确认与策略代次同步统一使用本机 Unix Domain Socket。监督器创建仅受信进程可访问的私有目录和 socket，不暴露 TCP 管理端口。保护与策略通知携带操作 ID 和对应代次，权威存储负责重启恢复与缺口重建。正常问数使用已确认快照及本地保护，不同步等待控制面 IPC。
 
-### 2. 按 Role 索引编译与请求期 `O(1)` 求值
+### 2. 按 Role 索引编译、跨对象共同提交边界与可验证复杂度承诺
 
-废弃按全量 Agent 展开的 `byUserId: Map<string, EffectivePermissions>` 预物化结构，改为两层不可变索引：
+废弃全量展开的 `byUserId: Map<string, EffectivePermissions>` 预物化结构，改为不可变两层索引：
 
-- **角色策略层（`RolePolicyIndex`）**：每个 Role 仅编译一次，生成不可变结构：
-  - `dataPlaneTools: ReadonlySet<string>`、`metaTools: ReadonlySet<string>`、`opsGrants: readonly OpsGrant[]`
-  - `sourceGrants: ReadonlyMap<CanonicalSourceKeyString, RowGrant>`
-  - `compileStatus` 与 `RoleCompileStep[]` 诊断（保留 Spec 177 诊断契约）
-- **主体轻量层（`AgentMetaIndex`）**：每个 Agent 仅保存 `enabled`、`roleIds`、`legacyAllow`、`agentConstraintsBySource` 与 `tokens` 哈希索引，不存储展开后的表与能力元组。
-- **请求期求值**：单次 `authorizeAndRewrite(identity, tool, args)` 仅对当前请求的 `(tool, canonicalSourceKey)` 遍历 `agent.roleIds`（通常 1–3 个），执行 `O(1)` 哈希查表，按既有代数规则合并 `RowGrant`（多 Role 取 `OR`，再与 `AgentConstraints` 取 `AND`）。
-- **管理面按需投影**：单 Agent 详情页的权限预览、授权摘要与 `lucy_catalog` 仅针对被查看或当前调用的那 1 个 Agent 即时汇总，不再在每次写提交时为全部 500 个 Agent 预计算。
+- **角色策略索引（`RolePolicyIndex`）**：每个 Role 编译为不可变对象，包含 `dataPlaneTools: ReadonlySet`、`metaTools: ReadonlySet`、`opsGrants`、`sourceGrants: ReadonlyMap<CanonicalSourceKey, RowGrant>` 及 Spec 177 诊断步骤。
+- **主体轻量索引（`AgentMetaIndex`）**：每个 Agent 仅保存 `enabled`、`roleIds`、`legacyAllow`、`agentConstraintsBySource` 与 Token 哈希索引。
+- **跨依赖与跨对象共同提交校验边界（闭合拆锁后并发不变量）**：
+  - 每份不可变 `PolicySnapshot` 显式绑定已确认依赖代次（`policyRev`、`catalogRev`、`sourceMapVersion`、`enabledTablesDigest`、`rowPolicyTemplateRev`）。语义发布、启用表变更或行策略模板变更必须推进对应依赖代次；拆锁后严禁按旧目录或旧启用表校验并发布新权限。
+  - `Role`、`Agent`、`Token` 与 `row_policy_templates` 共享同一**权限域共同提交校验边界（`accessCommitRev`）**：
+    1. **多角色并发移除同一权限**：事务外计算受影响 Agent 的实际权限差分与收窄范围时，必须读取最新已提交的关联角色、Agent 绑定、模板与目录代次，并记录所有参与计算的跨对象版本／代次集合 `participatingRevs`；安装保护前复核收窄范围与提交者权限，短提交事务内再次校验 `participatingRevs` 均未变化。若并发的另一笔角色修改已先提交导致参与代次变化，必须中止提交并返回 `409 DEPENDENCY_CHANGED`（要求重新预览或重新校验），严禁基于陈旧快照各自判定「另一角色仍保留权限」而合并出未受保护的净撤权。
+    2. **首次授予控制面写权限（W-A）与普通 Token 签发并发竞争（继承 REQ-0161 §5.2）**：Token 签发／续期／吊销、Agent 绑定／启停／删除与 Role 授权写共享同一提交窗口。当任意 Agent 从「无 W-A 写权限」变为「拥有 W-A 写权限」时（按该 Agent 全部角色集合整体计算，多 Agent 共享角色须一次原子满足所有受影响 Agent），所有历史已签发 Token（含已过期及禁用 Agent 的 Token）必须已持久化进入 `revoked_tokens`。若普通 Token 签发先提交，后续首次授予 W-A 必须校验失败直至该新 Token 也被吊销；若 W-A 授予先提交，并发 Token 操作在提交事务内必须重新命中控制面 Agent 所有者门禁（`403 OWNER_REQUIRED`）。
+- **可验证的性能与复杂度承诺**：
+  - **角色编译去重不变式**：固定角色内容，将引用该角色的 Agent 数量从 50 增至 500+ 时，单次角色编辑触发的 `compileRole` 次数保持为 **1**（与引用 Agent 数无关）。
+  - **求值与尾延迟分别计量**：请求期按 Agent 绑定的角色列表、涉及数据源与行策略求值（`lucy_catalog` 按当前调用主体即时生成清单）；验收分别测量**事务提交耗时**、**端到端保存收敛耗时**、**跨进程激活耗时**与**业务请求 P95／P99 尾延迟**，并与 REQ-0143 同负载基线及 P1-78 门槛对照。
+  - **行授权等价性复核**：在途流重验时，若新旧 `rowGrantDigest` 相同可快判等价；若摘要变化，**不得直接误判撤权或盲目放行**，须进一步校验原查询涉及的表、工具与行范围是否仍完全被新授权保留（如多角色 `OR` 增补新分支导致摘要变化但原分支仍在），无法证明保留时保守拦截。
 
-### 3. SQLite WAL 权威存储与域级事务解耦
+### 3. 跨进程撤权保护生命周期、连续代次同步与双阶段回执
 
-- **权威存储收敛**：将 `roles`、`agents`、`tokens`、`row_policy_templates`、`policy_revisions`、`config_change_log` 与 `idempotency_keys` 统一收敛到启用 WAL 模式的 SQLite 数据库（单写多读、MVCC 隔离）。
-- **单事务原子提交**：一次角色或 Agent 保存（含对象级 CAS 版本号 `object_version` 与 `operation_id`）在**同一个 SQLite `BEGIN IMMEDIATE` 事务**内原子完成：
-  1. 校验 `UNIQUE(operation_id)` 幂等记录（已存在同摘要直接重放，异摘要/异账号按既定 409/403 拒绝）；
-  2. 校验目标对象 `object_version`（CAS 冲突直接返回 409）；
-  3. 写入目标 Role/Agent 变更与最新 `policy_rev = policy_rev + 1`；
-  4. 写入 `config_change_log` 终态记录。
-- **读写无锁与域解耦**：
-  - 角色列表、Agent 列表与权限统计直读 SQLite WAL 索引，写事务不阻塞读事务，不再触发 `DISPLAY_SNAPSHOT_BUSY`。
-  - 权限写入不再获取 `publish-coordinator.ts` 的全局文件锁，彻底消除 `batch_import` 与角色/Agent 保存的互相阻塞。
-- **存量 `access.yaml` 平滑迁移与兼容**：
-  - 首次升级启动时，若 SQLite 尚未初始化权限表且存在 `access.yaml`，控制面在开放监听前执行幂等导入并校验能力摘要一致，随后将原文件归档标记为已迁移。
-  - 提供只读 YAML 导出能力与受控导入接口，满足既有 GitOps/运维排障习惯。
+消除「先提交后通知」「失败残留保护」与「跨代次漏变更」三类一致性漏洞：
 
-### 4. 不可变代次同步与流式 `O(1)` 撤权重验
+- **先认领与复核底稿，再安装保护（防失败残留误拒）**：
+  1. 收到管理写请求后，**先在存储中认领 `operationId`**（若已存在则按同人同摘要幂等重放或异摘要拒绝），并基于最新权威状态复核对象版本（`expectedVersion`）、提交者权限、依赖代次与 `participatingRevs`；若此阶段即发生幂等重放、版本冲突、依赖变更或鉴权失败，直接返回，**绝不提前创建收窄保护**。
+  2. 仅当底稿与权限复核通过且存在撤权／收窄时，才写入归属于该 `opId` 的持久化收窄保护并同步数据面激活屏障；**仅当数据面确认保护已生效（或进入安全关闭）后，控制面才进入提交并对外报告已受理**。
+     - 保护通知及重试共享 **3 秒**单调时钟预算，自首次发送起计。确认绑定 `opId`、写入代次和 Proxy 进程代次。到期即关闭该操作的提交资格，迟到确认不得重新开启。核对权威状态并记录 `not_committed` 后，只释放该操作及代次的保护，返回 `503 ACCESS_GUARD_SYNC_UNAVAILABLE` 并提供原操作回执。Proxy 失联时，重新连通或启动按持久终态清理该保护。若无法确认未提交或无法落下终态，保留保护并按既有 `ACCESS_RECOVERY_REQUIRED` 进入恢复。
+  3. **三类终态分支严格闭环**：
+     - **确认未提交**（例如保护同步失败、或短提交事务因并发 `409 VERSION_CONFLICT`／`409 DEPENDENCY_CHANGED`／`403` 回滚且权威状态已核实 `opId` 未提交）：核对权威状态后**仅释放本 `opId` 的保护**，不影响其他并发操作的保护，避免残留保护误拒合法查询。
+     - **结果不明**（例如事务提交结果未知、提交途中进程崩溃且无法核对权威终态）：**保留该 `opId` 保护并转入访问恢复态（fail-closed）**，直至恢复流程核对权威状态完成收敛。
+     - **提交成功且新策略切换完成（`runtimeAck=true`）**：自收到策略切换确认起，等待旧流排空最多 **2 秒**。排空指命中收窄的所有旧流已在 Proxy 切断客户端响应并停止后续业务输出，含丢弃尚未写入传输的缓冲。保护激活后即阻止任何新业务输出，切断动作不用等待下一段上游数据。Proxy 确认排空后仅释放对应 `opId` 及代次的保护。KTX 取消异步处理，超过 5 秒未确认记诊断，继续按上游生命周期回收资源。若 2 秒内未能证明下游已截断，保留该保护并触发范围受限的恢复，按 SC-01 的 Proxy 恢复时限核对旧进程退出及新进程加载保护，避免无限等待。
+- **连续代次同步与缺口自愈（闭合漏中间变更）**：
+  - 每条发往数据面的增量同步消息必须显式携带基准代次 `baseRev` 与目标代次 `newRev`（以及 `changedRoleIds`、`changedAgentIds`、`deps`、活跃保护水位）。
+  - 数据面仅当 `baseRev === currentPolicySnapshot.rev` 时才执行增量套用；若 `newRev <= currentPolicySnapshot.rev` 则判定迟到／重复消息并直接忽略。
+  - 若发生代次缺口（例如数据面停留在 `rev 10`，漏收 `rev 11`，收到 `baseRev=11, newRev=12` 的增量），**严禁把 `rev 12` 增量直接套在 `rev 10` 上**；数据面必须向权威存储按序补齐 `(currentRev, newRev]` 之间的全部连续变更（含 Token 吊销、角色移除与绑定变更），或直接从权威存储重建 `newRev` 的完整快照与活跃保护列表。**仅当目标 `newRev` 的完整连续状态原子生效后，数据面才返回 `ack(newRev)`**。
+  - 数据面进程启动或重启后，在开放 7879 业务流量前必须先从权威源加载最新完整快照、`revoked_tokens` 与全部未释放收窄保护。
+- **双阶段回执与中间态核对合同**：
+  - 管理写响应显式分列 `persisted: boolean`（权威存储已提交）与 `runtimeAck: boolean`（数据面已确认切换至目标 `policyRev`）。
+  - **当返回 `persisted: true, runtimeAck: false`**（数据面同步超时但存储已提交）：
+    - WebUI 保留原 `operationId`，前端按 `1s` 间隔轮询已鉴权操作回执接口直至 `runtimeAck: true` 或满 `15s` 收敛上限；超过 `15s` 仍未确认时，界面转入明确恢复态提示并给出诊断入口，后台由控制面／数据面恢复链路继续收敛（期间收窄保护保持生效，不放行旧权限）。
+    - 纯 MCP 配置写（`7879 → 5174`）透传同一 `idempotency_key`／`operationId`；若出现**「写者已提交、转发回包丢失」**（7879 到 5174 超时、连接中断或客户端断连），调用方使用原 `idempotency_key` 重试或查询回执时，唯一控制面写者直接返回已落盘的权威回执（含 `persisted: true`、最新 `runtimeAck` 与 `policyRev`），绝不重复提交或误报未生效。
 
-- **增量同步**：控制面提交新 `policy_rev` 后，通过本机轻量通知通道（Unix Domain Socket / 本地通知信号 + WAL 轮询兜底）唤醒 `lucy-mcp-proxy`；数据面只增量重编译本 `policy_rev` 变更的 Role（或更新变更的 Agent 元数据），原子替换内存中的不可变 `PolicySnapshot` 指针。
-- **零差分流式撤权**：在途 MCP 请求与 SSE 流绑定已校验的 `(agentId, tokenHash, tool, canonicalSourceKeys, rowGrantDigests)`；每次发送响应或流片段前，直接拿该元组对当前最新 `PolicySnapshot` 执行一次 `O(1)` 重验：
-  - 若纯增补或未收窄：重验等价，放行成交（彻底消除合法问数 403 误拒）；
-  - 若权限被撤或行范围收窄：立即终止上游并切断流响应。
-- **退场复杂状态机**：不再需要槽外预编译差分、持久化收窄保护元数据、回滚按代次解绑与重启保护重建逻辑。
+### 4. SQLite WAL 权威存储、短提交与迁移回滚合同
+
+- **权威存储归属**：将 `roles`、`agents`、`tokens`、`revoked_tokens`、`row_policy_templates`、`policy_revisions`、`revocation_guards`、`idempotency_keys` 与 `config_change_log` 统一收敛到 WAL 模式 SQLite，作为单机唯一权威源；RACS 操作回执与配置审计同库同事务落盘。
+- **YAML 投影选型**：SQLite 切换后，`access.yaml` 只用于显式导入、按需导出及经校验的旧版本回退。导入走唯一控制面写者的正常授权校验、事务与回执，导出以确认的一致快照生成。运行时以 SQLite 为权威，保存时无需同步生成 YAML 镜像，旧文件也不作为运行时热更新入口。
+- **事务外编译、事务内短提交**：
+  - SQLite WAL 允许单机并发读，但仍只允许**一个并发写事务**。严禁在 `BEGIN IMMEDIATE` 事务内执行角色编译、目录扫描或权限差分。
+  - 写路径固定为：**事务外**认领操作 ID、读取依赖与跨对象快照、执行校验与角色编译 → 必要时安装并确认收窄保护 → **事务内**仅执行 `UNIQUE(operation_id)` 幂等复核、对象 `object_version` CAS、跨对象 `participatingRevs` 与 REQ-0161 §5.2 不变量校验、写入目标行与递增 `policy_rev`／`access_commit_rev`、落盘审计终态，将锁表时长压到毫秒级。
+- **可移植存储接口**：控制面与数据面通过抽象 `AccessStore` 仓库接口访问存储（不把 `better-sqlite3` SQL 散落在路由与 ACL 热路径），为未来 REQ-0139 切换共享权威存储预留同一契约面。
+- **迁移、备份与安全回退前置条件合同**：
+  - **幂等迁移与中断恢复**：首次启动检测到 `access.yaml` 存在且 SQLite 权限表为空时，先生成带时间戳的只读备份文件 `access.yaml.pre-migration.bak`，在单事务内完成配置与既有 `revoked_tokens`／恢复状态的解析、全量能力摘要校验与导入，写入迁移完成标记；若中途崩溃，事务自动回滚，重启后可幂等重试，绝不留半迁移态。
+  - **切换后回退的完整状态承接与安全前置条件**：YAML 投影仅覆盖角色／Agent 配置，不足以独立代表全部安全运行态。回退至旧版本前必须同时核验三类运行态——**已吊销 Token（`revoked_tokens`）**、**未完成收窄保护（`revocation_guards`）**与**近期操作回执（`idempotency_keys`／`config_change_log`）**：
+    1. 若切换后尚未产生任何新写入、Token 吊销或活跃保护，允许按备份回退；
+    2. 若切换后**已产生新写入或 Token 吊销**，严禁直接覆盖回旧 `access.yaml.pre-migration.bak`（防静默丢写与已吊销 Token 复活），必须通过回退工具将当前 SQLite 最新权威状态导出为旧版本可读取的 `access.yaml` 与 `revoked_tokens` 载体并核对全量摘要；
+    3. **安全回退前置条件**：若目标旧版本无法承接活跃收窄保护或未收敛的操作回执，则**存在未释放保护或 `persisted=true, runtimeAck=false` 操作时禁止执行回退**，必须先待所有在途操作收敛至 `runtimeAck=true` 且活跃保护数为 `0`、再完成配置与已吊销 Token 导出与摘要校验后，方可切换回旧版本并验证已吊销 Token 仍被拒绝。
 
 ### 5. 结构化轻量监督器
 
-- 用独立静态编译的轻量监督器（如 Go 实现或 `s6-overlay`）取代 `docker-entrypoint.sh` 中约 500 行 Bash 监管循环，统一负责：
-  - 分别拉起与监督 `ktx-daemon`、`lucy-mcp-proxy`、`lucy-control-plane`；
-  - 独立健康探针与单进程重启退避（滚动 30 分钟断路器状态持久化，可单测）；
-  - KTX 重载请求处理（沿用 Spec 191 协议，保持零停机或最小窗）；
-  - 优雅关停顺序：先排空 `lucy-mcp-proxy` 与 `lucy-control-plane`，最后停止 `ktx-daemon`。
+由 Go 静态二进制担当容器 PID 1，取代 `docker-entrypoint.sh` 中的 Bash 监管循环。入口脚本在完成既有初始化后 `exec` 监督器。监督器负责信号转发与回收退出的子进程。
 
-## 架构解债清单（完成后可退场的历史补丁）
+- 独立托管 `ktx-daemon`、`lucy-mcp-proxy` 与 `lucy-control-plane` 三个子进程，各自维护独立探针、退避与滚动 30 分钟断路器状态文件；
+- 控制面假死、达到下列 RSS 停止阈值或因自身 V8 堆耗尽退出时，仅替换控制面，保持 `lucy-mcp-proxy` 与 `ktx-daemon` 进程身份不变；
+- KTX（`≤60s`）或 Proxy（`≤15s`）自身故障按各自独立恢复时限重启，并向客户端提供明确的恢复路径与诊断入口；
+- 关停时按「排空数据面与控制面 → 停止 KTX」顺序执行。
 
-| 历史补丁机制 | 原归属 | 退场时机 |
+**单容器控制面资源预算（`2C/2Gi` 门禁档）**
+
+| 资源 | 运行合同 | 取证 |
 |---|---|---|
-| `byUserId` 全量预物化、100ms 编译宏任务切片、128 MiB 槽外候选预算 | REQ-0117 / REQ-0143 | Wave 1 收口后退场 |
-| 冷启动活跃集预热、`policy_lazy_compiling` / `policy_runtime_preparing` | REQ-0133 / REQ-0143 | Wave 1 收口后退场 |
-| RACS 落库前内存认领、写代次 fencing、`ACCESS_RECOVERY_REQUIRED` 半写恢复门闩 | P1-59 / REQ-0143 | Wave 3 收口后退场 |
-| 预编译撤权差分、收窄保护持久化与回滚解绑 | REQ-0143 | Wave 1 + Wave 3 收口后退场 |
-| `access` 域占用 `publish-coordinator` 全局锁与 15s 排队 409 | REQ-0117 / REQ-0143 | Wave 3 收口后退场 |
-| 500 行 Bash 子进程监管循环 | Spec 191 / REQ-0143 | Wave 2 收口后退场 |
+| CPU | 启动时将控制面、线程及其子进程限制在同一许可的逻辑 CPU 上，默认 `nice +10`。Proxy、KTX 和 PID 1 保持独立调度。监督器在监听前核对实际亲和性与优先级 | 控制面进程树累计 CPU 时间 ÷ 窗口墙钟。高压注入须达到其单核预算的 `≥90%`（`≥0.9` 核）并持续 `120s` |
+| 内存 | 控制面启动显式启用 `--max-old-space-size=384`（MiB）。监督器以控制面进程树 RSS `640 MiB` 为停止阈值，达到 `576 MiB` 时暂停接收新的重治理任务，达到 `640 MiB` 时终止并按既有恢复规则替换控制面 | 持续内存压力在控制面进程树 RSS 的 `576–640 MiB` 区间取证，不向整容器注入额外分配。单独越 `640 MiB` 取证，核对只替换控制面以及 Proxy／KTX PID 和 MCP 成交 |
+
+V8 参数只限制老生代堆，RSS 阈值由监督器执行。须同时记录控制面进程树 RSS、容器峰值及 OOM 事件。在验收规定的控制面高压或越阈值场景，若 Proxy、KTX 或容器被连带停止，判失败。无法确认资源约束已生效时，相应用例记 `BLOCKED`。`4C/8Gi` 摸高记录实际配额，并以同一配额配对。整容器 OOM 归共同故障域。
 
 ## 核心流程（伪代码）
 
 ```text
-# 1. 控制面授权写（单事务 ACID，无全局文件锁）
+# 1. 控制面授权写（先认领与复核底稿 → 再装保护 → 事务内共同提交校验 → 分支释放／排空）
 onAdminAccessMutation(actor, opId, objectKind, objectId, expectedVersion, patch):
   validateAuthAndSchema(actor, patch)
-  tx = sqlite.beginImmediate():
-    if existing = findIdempotency(opId):
-      return replayOrReject(existing, actor, digest(patch))
-    current = loadObject(objectKind, objectId)
-    if current.version != expectedVersion:
-      return 409 VERSION_CONFLICT
-    nextObj = applyPatch(current, patch)
-    compileOneTargetForValidation(nextObj, currentSourceMap)
+
+  # Step 1: 先认领 operationId 并复核底稿与跨对象依赖，失败直接返回，不提前建保护
+  claim = claimOrReplayOperation(opId, actor, digest(patch))
+  if claim.isReplay:
+    return claim.cachedReceipt
+  if claim.isConflict:
+    return 409 IDEMPOTENCY_DIGEST_MISMATCH
+
+  snapshot = readLatestAuthoritativeBaseline(objectKind, objectId)
+  if snapshot.object.version != expectedVersion:
+    markOperationAborted(opId, "VERSION_CONFLICT")
+    return 409 VERSION_CONFLICT
+  if not verifySubmitterAuthority(actor, snapshot, patch):
+    markOperationAborted(opId, "FORBIDDEN")
+    return 403 FORBIDDEN
+
+  # 事务外编译与收窄计算，记录全部参与计算的依赖与跨对象代次
+  participatingRevs = snapshot.captureParticipatingRevs()   # catalogRev, enabledTablesDigest, templateRev, linkedRoleRevs, agentRev, revokedTokenRev
+  compiled = compileTargetOutsideTx(objectKind, objectId, patch, snapshot)
+  narrowing = computeEffectiveNarrowingOutsideTx(compiled, snapshot)
+
+  # Step 2: 仅当底稿复核通过且存在收窄时，安装本 opId 专属保护并等待数据面生效
+  guardInstalled = false
+  if narrowing.hasRevocation:
+    guard = persistRevocationGuard(opId, narrowing, participatingRevs)
+    ackGuard = awaitDataPlaneGuardActive(guard, deadline = monotonicNow() + 3s)
+    if not ackGuard:
+      fenceOperationAgainstCommit(opId, guard.writeGeneration)
+      if confirmAndRecordNotCommitted(opId, guard.writeGeneration):
+        releaseSingleOperationGuard(opId, guard.writeGeneration)
+        return 503 ACCESS_GUARD_SYNC_UNAVAILABLE { operationId: opId }
+      enterAccessRecoveryMode(opId)
+      return 503 ACCESS_RECOVERY_REQUIRED { operationId: opId }
+    guardInstalled = true
+
+  # Step 3: 短提交事务（仅校验 CAS、跨对象共同提交边界与 REQ-0161 §5.2，不做编译）
+  commitOutcome = tryCommitInImmediateTx(opId, objectKind, objectId, expectedVersion, participatingRevs, patch):
+    reverifyIdempotency(opId)
+    reverifySubmitterAuthorityInTx(actor)
+    if loadObjectVersion(objectKind, objectId) != expectedVersion:
+      return { status: "CONFIRMED_NOT_COMMITTED", code: 409, reason: "VERSION_CONFLICT" }
+    if participatingRevsChangedInTx(participatingRevs):
+      return { status: "CONFIRMED_NOT_COMMITTED", code: 409, reason: "DEPENDENCY_CHANGED" }
+    if violatesReq0161JointCommitRuleInTx(objectKind, objectId, patch):
+      return { status: "CONFIRMED_NOT_COMMITTED", code: 409, reason: "WA_GRANT_REQUIRES_TOKEN_REVOKE" }
+    baseRev = readCurrentPolicyRev()
     newRev = incrementPolicyRev()
-    saveObject(nextObj, version = expectedVersion + 1, policyRev = newRev)
-    saveAuditAndIdempotency(opId, actor, digest(patch), newRev, committed)
-  tx.commit()
-  notifyDataPlane(policyRev = newRev, changedRoleIds, changedAgentIds)
-  return 200 { policyRev: newRev, runtimeAck: awaitDataPlaneAck(newRev, budgetMs) }
+    saveObjectAndAuditAndReceipt(opId, actor, digest(patch), expectedVersion + 1, baseRev, newRev, patch)
+    return { status: "COMMITTED", baseRev, newRev }
 
-# 2. 数据面增量同步（O(1) 重编单个变更 Role）
-onPolicyRevNotification(newRev, changedRoleIds, changedAgentIds):
-  nextRoles = cloneMapShallow(currentSnapshot.roles)
-  for roleId in changedRoleIds:
-    nextRoles.set(roleId, compileSingleRole(loadRoleFromWal(roleId), sourceMap))
-  nextAgents = updateAgentMetaShallow(currentSnapshot.agents, changedAgentIds)
-  currentSnapshot = freeze({ rev: newRev, roles: nextRoles, agents: nextAgents })
-  ackPolicyRev(newRev)
+  # Step 4: 按提交结果严格处理保护生命周期
+  if commitOutcome.status == "CONFIRMED_NOT_COMMITTED":
+    if guardInstalled:
+      verifyNotCommittedInStore(opId)
+      releaseSingleOperationGuard(opId)                     # 仅释放本 opId，绝不误删并发操作保护
+    return commitOutcome.code
 
-# 3. 数据面 MCP 请求与流式 O(1) 重验
-onMcpToolCall(identity, tool, args):
-  snap = currentSnapshot
-  decision = evaluateO1(snap, identity, tool, args)   # iterate agent.roleIds (1..3), O(1) lookup
+  if commitOutcome.status == "UNCERTAIN":
+    # 结果不明：保留保护并转入恢复态（fail-closed）
+    enterAccessRecoveryMode(opId)
+    return 503 COMMIT_OUTCOME_UNCERTAIN
+
+  # 已确认持久化：同步数据面并等待受影响旧流退出后再释放保护
+  runtimeAck = awaitDataPlaneSwitch(
+    baseRev = commitOutcome.baseRev,
+    newRev = commitOutcome.newRev,
+    changedRoleIds, changedAgentIds, deps, budgetMs
+  )
+  if runtimeAck and guardInstalled:
+    drained = awaitAffectedClientOutputCutoff(opId, commitOutcome.newRev, timeout = 2s)
+    if drained:
+      releaseSingleOperationGuard(opId, guard.writeGeneration)
+    else:
+      enterScopedAccessRecoveryMode(opId) # 权威提交已确认，保留保护，接管只等待下游截断证据
+      return 503 ACCESS_RECOVERY_REQUIRED { persisted: true, runtimeAck, operationId: opId }
+  return 200 { persisted: true, runtimeAck, policyRev: commitOutcome.newRev, operationId: opId }
+
+# 2. 数据面请求分发（业务问数直跑；纯 MCP 配置透传幂等键转发给唯一控制面写者）
+onMcpRequest(identity, tool, args, idempotencyKey):
+  if isControlPlaneConfigTool(tool):
+    return forwardToControlPlaneWriter(identity, tool, args, idempotencyKey)
+
+  snap = currentPolicySnapshot
+  if isTokenRevoked(snap, identity.tokenId) or blockedByActiveGuard(identity, tool, args):
+    return deny("authorization_revoked")
+  decision = evaluateByRoleIndex(snap, identity, tool, args)
   if not decision.allowed:
     return deny(decision.reason)
-  stream = openUpstreamWithForcedFilters(decision.forcedFilters)
+
+  stream = openUpstreamWithForcedFilters(decision.forcedFilters, openedAtRev = snap.rev)
   for chunk in stream:
-    if not isStillEquivalentO1(currentSnapshot, identity, tool, args, decision):
-      abortUpstream(stream)
-      return cutOrDeny("authorization_revoked")
+    if isTokenRevoked(currentPolicySnapshot, identity.tokenId) or blockedByActiveGuard(identity, tool, args):
+      abortUpstream(stream); return cutOrDeny("authorization_revoked")
+    if not isScopeRetained(currentPolicySnapshot, identity, tool, args, decision):
+      abortUpstream(stream); return cutOrDeny("authorization_revoked")
     emit(chunk)
 
-# 4. 结构化三进程监督器
-supervisorLoop():
-  superviseIndependent("ktx-daemon", port=7878)
-  superviseIndependent("lucy-mcp-proxy", port=7879, dependsOn="ktx-daemon")
-  superviseIndependent("lucy-control-plane", port=5174)
-  # control-plane crash/restart never stops or drains mcp-proxy or ktx-daemon
+# 3. 数据面连续代次同步（携带 baseRev；遇缺口必须补齐或全量重建后才确认激活）
+onPolicySync(baseRev, newRev, changedRoleIds, changedAgentIds, deps, activeGuards):
+  if newRev <= currentPolicySnapshot.rev:
+    return ack(currentPolicySnapshot.rev)
+
+  if baseRev != currentPolicySnapshot.rev:
+    # 检测到代次缺口（例如在 rev 10 漏收 rev 11，收到 baseRev=11, newRev=12）
+    # 严禁跳过中间代次；从权威存储补齐连续变更或重建 target rev 完整快照与活跃保护
+    rebuilt = rebuildAuthoritativeSnapshotAndGuards(targetRev = newRev)
+    if not rebuilt.ok or rebuilt.rev < newRev:
+      return nack("GAP_RECOVERY_PENDING")
+    currentPolicySnapshot = freeze(rebuilt.snapshot)
+    replaceActiveGuards(rebuilt.activeGuards)
+    return ack(currentPolicySnapshot.rev)
+
+  nextRoles = updateChangedRoles(currentPolicySnapshot.roles, changedRoleIds, deps)
+  nextAgents = updateChangedAgents(currentPolicySnapshot.agents, changedAgentIds)
+  currentPolicySnapshot = freeze({ rev: newRev, deps, roles: nextRoles, agents: nextAgents })
+  syncActiveGuards(activeGuards)
+  return ack(newRev)
 ```
 
 ## 验收标准
 
-验证环境：本机隔离 Docker 2C/2Gi，规模档下限 ≥500 个 Agent 引用同一被编辑角色、≥2,000 张已启用表（有 `target-3m` 用更严档）。
+门禁环境：本机隔离 Docker，采用 [规模基线](../qa/uat/scale-baseline.md) §1.3 完整 `target-3m` 数据档（`≥12` 连接、`≥40` Schema、`≥3,200` 已启用表（含至少 1 个 2,500–3,000 表宽角色）、`≥200` RLS 表、`≥200` 正式角色、`≥500` Agent、`≥1,500` Token、`≥500` Wiki、`≥120` Skill、`≥100 万` 审计行、`≥55 万` 轨迹行），并叠加**「500+ Agent 共用同一被编辑宽角色」**压测工况。`CPU ≤ 2C / RAM ≤ 2Gi` 为门禁档；`4C / 8Gi` 为容量摸高测量档。每轮验收先跑 Day-0（前台浏览器给宽角色加表／工具 + 同窗纯 MCP 真实问数，页面与 API 耗时分列），再跑并发与故障注入。
 
-| 编号 | 验收标准 | 验证方式 |
+| 编号 | 验收标准（硬通过／失败门槛） | 验证方式 |
 |---|---|---|
-| SC-01 | 控制面进程（5174）被强制 `SIGKILL` 并由监督器重启期间，数据面（7879）持续响应合法 MCP 问数，零断连、零 503，KTX 进程 PID 不变 | Docker 故障注入 + 连续 MCP 采样 |
-| SC-02 | 修改被 500+ Agent 引用的 2,000 表宽角色，编译与事务提交 P95 ≤ 200ms，内存增量 ≤ 16 MiB；冷启动无需全量 Agent 预编译即可服务 | 2C/2Gi 规模档压测 |
-| SC-03 | 并发执行 `batch_import`（语义域）与多笔不同角色/Agent 保存（权限域），两者互不阻塞、零 409/503；同对象并发保存返回 409 版本冲突；同 `operation_id` 并发重放至多提交一次 | 并发集成测试 + 规模档压测 |
-| SC-04 | 纯增补角色表/工具期间，同角色与无关角色在途合法 MCP 零 403；撤权或行策略收窄提交后，数据面在 100ms 内切换 `policy_rev`，在途流与新请求立即拦截，未收窄范围继续成交 | MCP 并发流 + 撤权正反对照 |
-| SC-05 | 权限裁决等价性：全量既有 ACL 单测/集成测试（Spec 98/99/100、REQ-0142/0147、多角色并集、模板、`catalog_bound`、`AgentConstraints`）在 `O(1)` 求值器上 100% 通过 | 自动化等价回归套件 |
-| SC-06 | 存量 `access.yaml` 升级迁移幂等无损，迁移前后全量 Agent 能力摘要 100% 一致；支持随时导出等价 `access.yaml` | 升级迁移集成测试 |
-| SC-07 | 结构化监督器独立单测覆盖三进程拉起、单进程假死替换、滚动 30 分钟断路器与有序排空关停，全部通过 | 监督器单测 + Docker 演练 |
+| SC-01 | 连续业务问数负载（`≥10` 条并发 SSE 会话 + 每 `2s` 发起新 `initialize` 与业务问数，持续 `≥10 min`）期间，分别向控制面注入 `SIGKILL`（×3）、§5 控制面 CPU 自身预算高压（`≥0.9` 核持续 `120s`）、RSS 预算高压与越阈值替换、并发语义发布争用。7879 业务问数返回事实行，**`0` 次非预期 502/503、`0` 次非预期 SSE 断连、`0` 次 `>30s` 超时**，7879 `readyz` `100% 200`，Proxy／KTX PID 不变。单独注入 Proxy 与 KTX 自身故障，Proxy 自恢复 `≤15s`、KTX 自恢复 `≤60s`，客户端按既定路径重试成交 | 隔离 Docker 故障注入 + 控制面资源取证 + 连续 MCP 采样 |
+| SC-02 | 固定角色内容，引用 Agent 数从 50 增至 500+ 时，单次宽角色编辑 `compileRole` 次数恒为 **1**。对照 REQ-0143 同负载基线，硬门槛如下：① 符合 [P1-78](lucy-20261123-mcp-inquiry-performance-baseline-spec.md) D8（MCP P95 增幅 `>20%` 且 `>50ms` 判 `FAIL`；Agent 中位或 P95 增幅 `>20%` 且 `>2s` 判 `FAIL`；缺失基线字段判 `BLOCKED`）与 §5.1 绝对预算（热 `initialize` `P50 ≤ 200ms`、`P99 ≤ 2s`、`>30s = 0`；预期拒绝 `P95 ≤ 500ms`、`P99 ≤ 2s`；`simple` 首次正确结果 `P95 ≤ 5s`、热态全链路 `P95 ≤ 10s`；`complex` 首次正确结果 `P95 ≤ 30s`、热态全链路 `P95 ≤ 30s`）；② 宽角色保存事务提交 `P95 ≤ 200ms`，端到端保存收敛 `P95 ≤ 2s`，跨进程策略激活 `P95 ≤ 500ms`（`P99 ≤ 1s`）；③ `stability-sentinel.mjs --mode=gate` 退出码 `0`（无连续 3 次 `eventLoop.p99Ms > 250ms` 或单次 `maxMs > 1000ms`）。另在 `4C/8Gi` 留存容量摸高数据 | 基线对照压测（`2C/2Gi` 门禁 + `4C/8Gi` 摸高） |
+| SC-03 | 7879 纯 MCP 配置工具（REQ-0161 启用表／导入）经唯一控制面写者复核身份、授权与幂等后成交；覆盖「写者已提交、7879 转发回包丢失」场景——凭原 `idempotency_key` 重试返回权威回执且不重复写入；控制面故障时，纯 MCP 配置写返回可执行重试提示，同窗业务问数继续成交 | 纯 MCP 配置与问数混压 + 控制面／转发故障注入 |
+| SC-04 | 纯增补期间合法在途 MCP 零 403。撤权或行策略收窄按 §3 的确认、提交、停止旧流输出、保护释放顺序执行，回执分列 `persisted` 与 `runtimeAck`。覆盖通知丢失、提交后控制面退出、旧代次迟到、漏代次补齐、提交冲突无残留、结果不明和回执超时恢复，以及 Proxy 重启先加载安全状态。另验证保护确认超过 `3s` 时配置未提交且迟到 ACK 无效；KTX 取消卡住时 `2s` 内切断客户端旧流并按时释放，若切断无法确认则保护不提前释放。所有撤权场景均回证未收窄范围的合法请求继续成交 | 跨进程撤权故障注入 + 正反对照 |
+| SC-05 | 权限裁决等价性：全量既有 ACL 回归集（Spec 98/99/100、REQ-0142/0147、多角色 `OR`、模板、`catalog_bound`、`AgentConstraints`、行摘要变更但原范围保留）100% 通过；依赖代次（目录／启用表／模板）变更时不会按旧目录发布新权限；覆盖**两角色并发移除同一权限**与**首次授予 W-A 写权限并发签发普通 Token（REQ-0161 §5.2）**两类跨对象竞争对照 | 自动化等价回归 + 跨对象并发竞争测试 |
+| SC-06 | 并发执行 `batch_import`（语义域）与多笔不同角色／Agent 保存（权限域），两者互不阻塞；`BEGIN IMMEDIATE` 事务内不含编译工作且锁表耗时满足 SC-02 提交门槛；同对象并发保存返回 409 版本冲突；跨对象共同提交边界冲突返回 `409 DEPENDENCY_CHANGED` 并要求重新预览；同 `operation_id` 并发重放至多提交一次 | 并发压测 + 事务耗时埋点 + 跨对象冲突验证 |
+| SC-07 | 存量 `access.yaml` 升级迁移幂等无损，迁移前后全量 Agent 能力摘要 100% 一致；覆盖迁移中断恢复、只读备份保留；验证安全回退前置条件——存在活跃保护或未确认操作时拒绝回退，待收敛后导出最新 `access.yaml` 与 `revoked_tokens` 载体回退旧版本，核验新写入不丢失且已吊销 Token 仍被拒绝 | 升级与回退故障注入测试 |
+| SC-08 | 前台 Chrome（1920×1080）完成 Day-0 与 E1 至 E30 浏览器验证（角色／Agent 编辑保存与三类列表在并发写入下的真实体验），页面耗时与 API 耗时分列；结构化监督器单测覆盖三进程拉起、单进程替换、断路器与排空关停 | 真实浏览器验证 + 监督器单测 |
+| SC-09 | 同一候选按 C20 → C35 → C50 对比常态、WebUI 卡死／重启及 WebUI 持续高压。对常态达标的并发档，WebUI 单独卡死或重启期间，合法问数须满足 SC-02 的绝对延迟预算，且零非预期 SSE 断连、零非预期 502/503。各持续高压工况的有效吞吐须分别达到同档常态的 **90% 或以上**，同时满足 SC-02 的绝对延迟预算和 SC-01 的连续性要求 | 按下节配对压测，分别记录常态与故障容量 |
 
-## 开放决策项（S1 评审待裁定）
+### SC-09 MCP 并发与 WebUI 故障联合验收
 
-| 编号 | 待裁定项 | 候选方案 |
-|---|---|---|
-| OQ-1 | `access.yaml` 兼容定位 | A：升级迁移后仅按需导出/导入（推荐）；B：每次写入异步镜像落盘一份只读 `access.yaml.export` |
-| OQ-2 | 控制面 → 数据面 `policy_rev` 通知通道 | A：本机 Unix Domain Socket 推送 + 1s WAL 版本号兜底（推荐）；B：纯 SQLite `PRAGMA data_version` 轮询 |
-| OQ-3 | 容器内结构化监督器选型 | A：内置极简 Go 静态二进制监督器（约 300 行，零外部依赖、易单测）；B：引入 `s6-overlay` |
-| OQ-4 | 分阶段合入节奏 | 建议 Wave 1（`O(1)` 求值）→ Wave 2（三进程拆分 + 监督器）→ Wave 3（SQLite WAL + 拆锁 + 删旧补丁）按三个独立 PR/验收波推进 |
+- **配对条件。** 在完整 `target-3m` 下，以同一构建、资源档、控制面资源预算、题组、身份、并发配额和到达节奏逐档加压。每档先测健康对照，再在稳态负载上分别注入仅 WebUI 事件循环卡死、进程被杀后重启，以及 SC-01 的控制面自身 CPU 压力、RSS 压力和发布争用。故障前建立已有 SSE 会话，故障期间继续发起新 `initialize` 和业务问数。记录连接分布、并发配额和实际在途量，测试专用配额随结果单独标注。
+- **计量窗口。** 每个注入工况与其健康对照使用等长观察窗。高压工况从压力生效开始计量，恢复段单列。对窗内发起的合法业务问询按首次发起时间归窗，允许在原时限内排空。有效吞吐＝在对应题型的暖态完整 MCP 旅程预算内返回正确结果的唯一逻辑问询数 ÷ 窗口分钟数。保留全部尝试及重试明细，同一问询最多计一次。健康对照有效吞吐缺失、测程未按计划发出负载或配对条件不一致时，该档记 `BLOCKED`。系统返回的错误、限流与超时按实记录。
+- **判定和报告。** 在 `2C/2Gi` 门禁档，常态按 SC-02 的绝对延迟预算和 P1-78 的结果正确性与失败判据判定并发档。每个常态达标档再分别判定各 WebUI 注入工况。任一必测工况未达门槛，该档联合验收失败。测量有效且常态无达标档时，SC-09 判失败。分别报告常态最高达标档和全部 WebUI 工况均达标的最高档。每档列出实际并发、有效吞吐、P95／P99、超时、限流、502/503、断连和高压吞吐保有率。`4C/8Gi` 用同法摸高并单列结果。Proxy 和 KTX 自身故障按 SC-01 独立取证。
+
+### 企业级容量分阶段验收预案
+
+1. **单机功能门禁。** 在 `target-3m`、`2C/2Gi` 按 SC-01 至 SC-09 验收，保留 `C20 → C35 → C50` 的健康对照与 WebUI 故障配对。以已通过的最高档为后续摸高起点。
+2. **单机容量摸高。** 候选在 `2C/2Gi` 和 `4C/8Gi` 两档使用相同业务组合，按日常 200、高峰 300、高峰上界 500 个活跃 Agent 逐档加载。若达到瓶颈，记录首个失败档、最高达标吞吐及 Proxy、KTX、源库、资源或配额中最先饱和的位置。将两档结果按 REQ-0139 现行条件提交扩容判断。
+3. **企业级容量验收。** 在 REQ-0139 满足触发条件并获授权后，先测单副本，再在隔离 Docker 环境测 `1 → 2 → N` 的有效吞吐、尾延迟和资源占用，以实测决定副本数。企业级出口覆盖表中全部三个负载档。报告掉一个副本时的可承载业务量、受影响会话与恢复时间，供 REQ-0139 的故障接管合同判定。
+
+企业级各负载档使用独立 Agent 身份和真实 Public MCP 问数，固定题型比例、连接分布、缓存状态和并发配额。按预定到达节奏发出问数，完整计入排队、限流、错误、超时和原计划未发出的尝试。独立记录集中发问的突发工况。复用 P1-78 的题组、正确性和延迟判据，分别记录纯 MCP 与真实宿主 Agent 旅程。确需新增测程档或夹具时，按 P1-78 D13 和 D17 在归属处登记，作为后续验收准备。
+
+各企业级负载档先通过常态判据，再与同一候选、同一档的 WebUI 故障／高压工况配对。WebUI 单独卡死或重启期间，已有合法会话须零非预期断连，新问数须零非预期 502/503 并满足延迟预算。以该拓扑实际生效的控制面自身 CPU 和内存预算为压力分母，CPU、内存和发布争用分别取窗口，按 SC-09 计算各自的有效吞吐，均须达到同档健康对照的 **90% 或以上**。报告常态与 WebUI 故障下各自最高达标的活跃 Agent 档、实测在途量和每分钟按时返回的正确结果数。
+
+## 企业级扩容决策边界
+
+以单机双资源档实测和企业级容量目标复核 REQ-0139 现行触发条件。多副本的会话归属、预算共享与接管判据由 REQ-0139 后续确权。
+
+## 交互合同
+
+- 路由：/admin/roles、/admin/roles/:roleId、/admin/agents、/admin/agents/:userId、/connections
+- 基准页：/admin/agents
+- 一件事：治理方在规模档与并发写入下完成角色／Agent 授权保存，三类列表保持可用且快速反映新范围
+- 状态：首访：正常加载并展示最新列表或编辑底稿，尚无数据时展示正在加载或面板内原因；空：不适用：本条不改变没有数据时的既有空态；加载：读取或提交期间保留既有加载态或既有安全快照降级提示；错误：断网、鉴权失败或服务不可用时面板内写明原因并用该页既有重试；0 条：不适用：本条不改变零条的含义；成功：提交取得持久与运行时确认后展示新授权范围；部分：不适用：本条不引入部分成功
+- 主动作：不新增 primary。不做新的页头按钮。保存与重试沿用各页既有主动作与重试入口
+- 决定信息：列表可辨识当前最新范围或既有降级提示；编辑页可见保存进度、持久／生效结果及冲突重试原因
+- 术语：角色、Agent、连接、数据可能不是最新、正在加载…、保存结果待确认均已登记
+- 台账：无新台账
+- 状态维度：列表读取态、编辑保存进度、面板内错误与版本冲突分开呈现。同一状态维度不得互相否定
+
+## 元素清单
+
+- E1｜/admin/roles｜首访｜主列表｜展示最新角色列表或明确加载状态
+- E2｜/admin/roles｜加载｜主列表｜写入期间保持列表可用，无 503 中断
+- E3｜/admin/roles｜错误｜主列表面板｜断网、鉴权失败或不可用时写明原因并用既有重试
+- E4｜/admin/roles｜成功｜主列表｜快速展示保存后的新授权范围
+- E5｜/admin/roles｜主动作｜页头｜不新增主按钮，不做新按钮
+- E6｜/admin/roles｜决定信息｜主列表｜可辨识当前列表状态与可刷新入口
+- E7｜/admin/agents｜首访｜主列表｜展示最新 Agent 列表或明确加载状态
+- E8｜/admin/agents｜加载｜主列表｜写入期间保持列表可用，无 503 中断
+- E9｜/admin/agents｜错误｜主列表面板｜断网、鉴权失败或不可用时写明原因并用既有重试
+- E10｜/admin/agents｜成功｜主列表｜快速展示保存后的新授权范围
+- E11｜/admin/agents｜主动作｜页头｜不新增主按钮，不做新按钮
+- E12｜/admin/agents｜决定信息｜主列表｜可辨识当前列表状态与可刷新入口
+- E13｜/connections｜首访｜主列表｜展示最新连接列表或明确加载状态
+- E14｜/connections｜加载｜主列表｜权限写入期间不受写锁阻塞，保持可用
+- E15｜/connections｜错误｜主列表面板｜断网、鉴权失败或不可用时写明原因并用既有重试
+- E16｜/connections｜成功｜主列表｜展示最新连接与启用表范围
+- E17｜/connections｜主动作｜页头｜不新增主按钮，不做新按钮
+- E18｜/connections｜决定信息｜主列表｜可辨识当前列表状态与可刷新入口
+- E19｜/admin/roles/:roleId｜首访｜角色编辑区｜呈现最新角色底稿或明确加载状态
+- E20｜/admin/roles/:roleId｜加载｜保存区｜确认即进入提交态并防重复点击
+- E21｜/admin/roles/:roleId｜错误｜保存区｜版本冲突或暂不可用时保留草稿并提示重新预览或重试
+- E22｜/admin/roles/:roleId｜成功｜保存区｜取得持久与运行时确认后展示新权限
+- E23｜/admin/roles/:roleId｜主动作｜保存区｜沿用保存权限配置和确认保存
+- E24｜/admin/roles/:roleId｜决定信息｜保存区｜连接中断或未完成运行时确认时显示保存结果待确认，恢复后按原操作 ID 核对
+- E25｜/admin/agents/:userId｜首访｜Agent 编辑区｜呈现最新 Agent 底稿或明确加载状态
+- E26｜/admin/agents/:userId｜加载｜保存区｜确认即进入提交态并防重复点击
+- E27｜/admin/agents/:userId｜错误｜保存区｜版本冲突或暂不可用时保留草稿并提示重新预览或重试
+- E28｜/admin/agents/:userId｜成功｜保存区｜取得持久与运行时确认后展示新权限
+- E29｜/admin/agents/:userId｜主动作｜保存区｜沿用既有 Agent 权限保存动作
+- E30｜/admin/agents/:userId｜决定信息｜保存区｜连接中断或未完成运行时确认时显示保存结果待确认，恢复后按原操作 ID 核对
+
+## 交互评审
+
+- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：通过
+- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：通过
+- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：通过
+- Q4 决定信息是否足够；截断或隐藏时能否看见原因：通过
+- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：通过
+- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：通过
 
 ## Terminology Compliance
 
 This feature follows [webui/docs/00-product-terminology-standard.md](../../webui/docs/00-product-terminology-standard.md).
 
-New terms: None. 本条为服务端进程拓扑、求值数据结构与存储引擎重构，不新增任何用户可见产品术语。
-
-## 交互合同豁免
-
-- 原因：不改变用户可见 WebUI 表面，仅重构服务端进程隔离、策略求值数据结构与底层事务存储。
-- 不改变：所有既有页面路由、导航、列表与表单控件、按钮及状态文案均保持现行合同不变。
+New terms: None. 沿用既有「数据可能不是最新」「正在加载…」「保存结果待确认」及治理页既有术语。

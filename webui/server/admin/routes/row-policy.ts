@@ -33,6 +33,17 @@
  * the impact surface — and NOTHING else. The diff is scoped to the
  * `row_policy_templates` block, so the Agent token hashes in the same file can
  * never leak into the template audit record.
+ *
+ * WAL authority mode (REQ-0171 §4, independently optional):
+ *
+ * When `registerRowPolicyTemplateRoutes` receives `walTemplateStore`, template
+ * reads and writes resolve from the WAL authority through the typed adapter
+ * (`access-store/wal-template-rows.ts`) instead of `access.yaml`:
+ * the WHOLE verified authority baseline is read for validation, the candidate
+ * is rebuilt and re-checked under the SAME publish window, and the adapter
+ * persists the exact validated candidate with the trusted actor, the response
+ * /policy evidence and the operation UUID — with NO legacy file write or
+ * rollback. Legacy defaults stay byte-identical when the option is absent.
  */
 import { randomUUID } from "node:crypto";
 import { stringify } from "yaml";
@@ -40,7 +51,11 @@ import type { FastifyInstance } from "fastify";
 import { computeCandidateDigest } from "../../config-digest.js";
 import { withPublishCoordinator, PublishCoordinatorBusyError } from "../../publish-coordinator.js";
 import { resolveProjectRoot } from "../../project.js";
-import { auditActorFields, trustedActorFromRequest } from "../../security/request-actor.js";
+import { auditActorFields, stableWalOperationActorKey, trustedActorFromRequest } from "../../security/request-actor.js";
+import type {
+  WalTemplateRowsPersistOutcome,
+  WalTemplateRowsPort
+} from "../../access-store/wal-template-rows.js";
 import {
   ACCESS_YAML_REL,
   makeDiff,
@@ -50,13 +65,17 @@ import {
 } from "../access-config.js";
 import { buildAdminPermissionContext, compileRoleForAdmin } from "../../proxy/acl.js";
 import { computeFinalRowsForTable } from "../../proxy/row-policy-preview.js";
-import type { RowGrant } from "../../proxy/row-policy.js";
+import { rowGrantSourceScopeKey, type RowGrant } from "../../proxy/row-policy.js";
+import {
+  loadSourceFieldCatalogWithProvenance,
+  type RowPolicyCatalogResult
+} from "../../proxy/row-policy-catalog.js";
 import {
   applyRowPolicyTemplateOperation,
   collectRowPolicyTemplateReferences,
   expandRowPolicyTemplatesInConfig,
   roleIdsOf,
-  rowPolicyTemplateUsabilityForTable,
+  rowPolicyTemplateUsability,
   selectorsOfRole,
   validateRowPolicyTemplateCatalog,
   type AccessConfigWithTemplates,
@@ -68,6 +87,7 @@ import {
   listRowPolicyFilterOptions,
   listRowPolicyTables,
   readRowPolicyTableView,
+  readRowPolicyViewSummary,
   type RowPolicyTableListFilters
 } from "../row-policy-views.js";
 
@@ -238,6 +258,78 @@ function errorBody(code: string, message: string, detail?: unknown) {
   return { ok: false as const, error: { code, message, ...(detail === undefined ? {} : { detail }) } };
 }
 
+/** Verified baseline source of one template operation: legacy file or the WAL adapter. */
+type TemplateAuthoritySource = { config: YamlAccessConfig; raw: string; version: string };
+
+function unavailableAuthorityBody() {
+  return errorBody("ACCESS_AUTHORITY_UNAVAILABLE", "the access authority is unavailable; retry shortly");
+}
+
+/**
+ * Read the baseline for validation. In WAL mode this is the adapter's whole
+ * verified projected baseline; legacy mode keeps `readAccessYaml` untouched.
+ */
+async function readTemplateAuthority(
+  projectRoot: string,
+  wal: WalTemplateRowsPort | null | undefined
+): Promise<{ ok: true; source: TemplateAuthoritySource } | { ok: false; status: number; body: unknown }> {
+  if (!wal) {
+    const { config, raw, version } = await readAccessYaml(projectRoot);
+    return { ok: true, source: { config, raw, version } };
+  }
+  const baseline = await wal.readWholeBaseline();
+  if (!baseline) return { ok: false, status: 503, body: unavailableAuthorityBody() };
+  return {
+    ok: true,
+    source: { config: baseline.config as unknown as YamlAccessConfig, raw: baseline.raw, version: baseline.version }
+  };
+}
+
+/** Map the adapter's typed outcome onto the EXISTING template write response / error surface. */
+function mapWalPersistOutcome(
+  outcome: WalTemplateRowsPersistOutcome,
+  context: { operationId: string; candidateDigest: string; version: string; impact: RowPolicyTemplateImpact; issues: TemplateWriteResponse["issues"] }
+): { ok: true; status: number; data: TemplateWriteResponse } | { ok: false; status: number; body: unknown } {
+  switch (outcome.kind) {
+    case "committed":
+    case "replayed":
+      return {
+        ok: true,
+        status: 200,
+        data: {
+          dryRun: false,
+          written: true,
+          operationId: outcome.operationId,
+          candidateDigest: context.candidateDigest,
+          version: context.version,
+          impact: context.impact,
+          issues: context.issues,
+          blockingReferences: [],
+          policyVersion: outcome.version,
+          runtimeAck: outcome.runtimeAck
+        }
+      };
+    case "authority_unavailable":
+      return { ok: false, status: 503, body: unavailableAuthorityBody() };
+    case "version_conflict":
+      return { ok: false, status: 409, body: errorBody("VERSION_CONFLICT", "the baseline has been modified by another source, please refresh") };
+    case "operation_in_progress":
+      return { ok: false, status: 409, body: errorBody("PUBLISH_COORDINATOR_BUSY", "another write is in progress; retry shortly") };
+    case "operation_conflict":
+      return { ok: false, status: 409, body: errorBody("OPERATION_CONFLICT", "the durable record of this operation id does not match the request") };
+    case "operation_not_committed":
+      return { ok: false, status: 409, body: errorBody("OPERATION_NOT_COMMITTED", "this operation id was already finalized as not committed; run a fresh preview") };
+    case "runtime_confirmation_pending":
+      return { ok: false, status: 409, body: errorBody("RUNTIME_CONFIRMATION_PENDING", "the previous write is still waiting for runtime confirmation; retry shortly") };
+    case "not_committed":
+      return { ok: false, status: 409, body: errorBody("WAL_TEMPLATE_NOT_COMMITTED", "the authority refused the write", { reason: outcome.reason, operationId: outcome.operationId }) };
+    case "recovery_required":
+      return { ok: false, status: 503, body: errorBody("ACCESS_RECOVERY_REQUIRED", "the access authority requires recovery", { operationId: outcome.operationId }) };
+    case "rejected":
+      return { ok: false, status: 500, body: errorBody("WAL_TEMPLATE_CHANGE_REJECTED", "the prepared change was rejected", { reason: outcome.reason }) };
+  }
+}
+
 /**
  * The template write entry point.
  *
@@ -254,6 +346,7 @@ async function runTemplateOperation(input: {
   changeType: string;
   targetId: string;
   actor: ReturnType<typeof trustedActorFromRequest>;
+  wal?: WalTemplateRowsPort | null;
 }): Promise<
   | { ok: true; status: number; data: TemplateWriteResponse }
   | { ok: false; status: number; body: unknown }
@@ -265,8 +358,10 @@ async function runTemplateOperation(input: {
     | { ok: false; status: number; body: unknown }
   > => {
     // ── 1) re-read the baseline ─────────────────────────────────────────────
-    const { config, raw, version } = await readAccessYaml(input.projectRoot);
-    const before = asTemplateConfig(config);
+    const authority = await readTemplateAuthority(input.projectRoot, input.wal);
+    if (!authority.ok) return authority;
+    const before = asTemplateConfig(authority.source.config);
+    const version = authority.source.version;
     if (input.confirmedVersion !== undefined && input.confirmedVersion !== version) {
       return {
         ok: false,
@@ -368,6 +463,26 @@ async function runTemplateOperation(input: {
         status: 409,
         body: errorBody("NEW_PREVIEW_REQUIRED", "the candidate changed since the preview; run the dry-run again")
       };
+    }
+
+    // ── 5w) WAL mode: persist the exact validated candidate through the
+    //        typed adapter — NO legacy file write / rollback in this mode.
+    if (input.wal) {
+      return mapWalPersistOutcome(
+        await input.wal.persistTemplateOperation({
+          operationId,
+          actor: stableWalOperationActorKey(input.actor),
+          changeType: input.changeType,
+          targetId: input.targetId,
+          candidateDigest,
+          baselineVersion: version,
+          before: before as unknown as Record<string, unknown>,
+          after: after as unknown as Record<string, unknown>,
+          changedRoleIds: impact.affectedRoleIds,
+          changedAgentIds: impact.agents.map((agent) => agent.agentId)
+        }),
+        { operationId, candidateDigest, version, impact, issues: catalogIssues }
+      );
     }
 
     // ── 5) durable intent → write → commit → terminal ───────────────────────
@@ -519,13 +634,17 @@ function sortedTemplateViews(
 
 async function buildRowPolicyTemplateListData(
   projectRoot: string,
-  requestedTable: TableIdentityInput | null
+  requestedTable: TableIdentityInput | null,
+  authoritySource: "legacy" | TemplateAuthoritySource
 ) {
-  const { config } = await readAccessYaml(projectRoot);
-  const templates = asTemplateConfig(config);
+  const accessFile = authoritySource === "legacy"
+    ? await readAccessYaml(projectRoot)
+    : { config: authoritySource.config, raw: authoritySource.raw, version: authoritySource.version };
+  const templates = asTemplateConfig(accessFile.config);
   const { templates: catalog, issues } = validateRowPolicyTemplateCatalog(templates.row_policy_templates);
   const references = collectRowPolicyTemplateReferences(templates as AccessConfigWithTemplates);
-  const view = await readRowPolicyTemplateViewModel(projectRoot, catalog, references, requestedTable);
+  const context = await makeRowPolicyTemplateReadContext(projectRoot, accessFile);
+  const view = await readRowPolicyTemplateViewModel(catalog, references, requestedTable, context);
   return {
     catalog,
     data: {
@@ -579,11 +698,21 @@ function parseBatchTablesInput(input: unknown): { ok: true; tables: TableIdentit
   return { ok: true, tables };
 }
 
-export function registerRowPolicyTemplateRoutes(app: FastifyInstance): void {
+export type RowPolicyTemplateRouteOptions = Readonly<{
+  /**
+   * Seam (REQ-0171 §4): the typed WAL adapter the lead wires from the same
+   * sole writer + data-plane activation port as the Role write path
+   * (`createWalTemplateRowsPort`). ABSENT ⇒ the legacy access.yaml authority
+   * path stays byte-identical.
+   */
+  walTemplateStore?: WalTemplateRowsPort | null;
+}>;
+
+export function registerRowPolicyTemplateRoutes(app: FastifyInstance, options?: RowPolicyTemplateRouteOptions): void {
   // GET /api/admin/row-policy/templates — the template read model (P1-1 §3.2).
   app.get<{
     Querystring: { connectionId?: string; schema?: string; sourceName?: string };
-  }>("/api/admin/row-policy/templates", async (request) => {
+  }>("/api/admin/row-policy/templates", async (request, reply) => {
     const projectRoot = await resolveProjectRoot();
     const requestedTable =
       request.query.connectionId && request.query.schema && request.query.sourceName
@@ -593,7 +722,17 @@ export function registerRowPolicyTemplateRoutes(app: FastifyInstance): void {
             sourceName: request.query.sourceName
           }
         : null;
-    const { data } = await buildRowPolicyTemplateListData(projectRoot, requestedTable);
+    if (options?.walTemplateStore) {
+      const baseline = await options.walTemplateStore.readWholeBaseline();
+      if (!baseline) return reply.status(503).send(unavailableAuthorityBody());
+      const { data } = await buildRowPolicyTemplateListData(projectRoot, requestedTable, {
+        config: baseline.config as unknown as YamlAccessConfig,
+        raw: baseline.raw,
+        version: baseline.version
+      });
+      return { ok: true, data };
+    }
+    const { data } = await buildRowPolicyTemplateListData(projectRoot, requestedTable, "legacy");
     return { ok: true, data };
   });
 
@@ -626,13 +765,21 @@ export function registerRowPolicyTemplateRoutes(app: FastifyInstance): void {
       string,
       Array<{ roleId: string; connectionId?: string; schema?: string; sourceNames?: string[]; prefixSelector?: boolean }>
     > | null = null;
+    // REQ-0172 SC-05 — the view base is built ONCE for the whole batch and the
+    // field catalog is shared per canonical source; per-table work is only the
+    // applicability projection (was: one full base rebuild per requested table,
+    // O(B × T_all × R), up to 600 tables worth).
+    let sharedContext: RowPolicyTemplateReadContext | null = null;
     try {
-      const { config } = await readAccessYaml(projectRoot);
-      const templates = asTemplateConfig(config);
+      const authority = await readTemplateAuthority(projectRoot, options?.walTemplateStore ?? null);
+      if (!authority.ok) return reply.status(authority.status).send(authority.body);
+      const accessFile = authority.source;
+      const templates = asTemplateConfig(accessFile.config);
       const validated = validateRowPolicyTemplateCatalog(templates.row_policy_templates);
       sharedCatalog = validated.templates;
       sharedIssues = validated.issues;
       sharedReferences = collectRowPolicyTemplateReferences(templates as AccessConfigWithTemplates);
+      sharedContext = await makeRowPolicyTemplateReadContext(projectRoot, accessFile);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       for (const table of parsed.tables) {
@@ -648,10 +795,10 @@ export function registerRowPolicyTemplateRoutes(app: FastifyInstance): void {
       const key = rowPolicyTemplateTableKey(table);
       try {
         const view = await readRowPolicyTemplateViewModel(
-          projectRoot,
           sharedCatalog,
           sharedReferences,
-          table
+          table,
+          sharedContext
         );
         const data = {
           ...view,
@@ -687,7 +834,8 @@ export function registerRowPolicyTemplateRoutes(app: FastifyInstance): void {
       dryRun: true,
       changeType: "row_policy_template_validate",
       targetId: operation.value.name,
-      actor: trustedActorFromRequest(request)
+      actor: trustedActorFromRequest(request),
+      wal: options?.walTemplateStore ?? null
     });
     if (!outcome.ok) return reply.status(outcome.status).send(outcome.body);
     return { ok: true, data: outcome.data };
@@ -723,7 +871,8 @@ export function registerRowPolicyTemplateRoutes(app: FastifyInstance): void {
       confirmedCandidateDigest: request.body?.candidateDigest,
       changeType: "row_policy_template_create",
       targetId: name,
-      actor: trustedActorFromRequest(request)
+      actor: trustedActorFromRequest(request),
+      wal: options?.walTemplateStore ?? null
     });
     if (!outcome.ok) return reply.status(outcome.status).send(outcome.body);
     return { ok: true, data: outcome.data };
@@ -758,7 +907,8 @@ export function registerRowPolicyTemplateRoutes(app: FastifyInstance): void {
       confirmedCandidateDigest: request.body?.candidateDigest,
       changeType: "row_policy_template_patch",
       targetId: request.params.name,
-      actor: trustedActorFromRequest(request)
+      actor: trustedActorFromRequest(request),
+      wal: options?.walTemplateStore ?? null
     });
     if (!outcome.ok) return reply.status(outcome.status).send(outcome.body);
     return { ok: true, data: outcome.data };
@@ -778,7 +928,8 @@ export function registerRowPolicyTemplateRoutes(app: FastifyInstance): void {
       confirmedCandidateDigest: request.body?.candidateDigest,
       changeType: "row_policy_template_delete",
       targetId: request.params.name,
-      actor: trustedActorFromRequest(request)
+      actor: trustedActorFromRequest(request),
+      wal: options?.walTemplateStore ?? null
     });
     if (!outcome.ok) return reply.status(outcome.status).send(outcome.body);
     return { ok: true, data: outcome.data };
@@ -874,12 +1025,7 @@ function parseOperation(raw: unknown): { ok: true; value: RowPolicyTemplateOpera
  * template alone: a template carries no table identity, so 「可绑定」is a
  * per-table answer with four distinct outcomes (RTP-08).
  */
-async function readRowPolicyTemplateViewModel(
-  projectRoot: string,
-  catalog: RowPolicyTemplateCatalog,
-  references: Map<string, Array<{ roleId: string; connectionId?: string; schema?: string; sourceNames?: string[]; prefixSelector?: boolean }>>,
-  requestedTable: { connectionId: string; schema: string; sourceName: string } | null
-): Promise<{
+type RowPolicyTemplateViewModel = {
   snapshot: Awaited<ReturnType<typeof listRowPolicyTables>>["snapshot"];
   state: Awaited<ReturnType<typeof listRowPolicyTables>>["state"];
   templates: Array<{
@@ -895,8 +1041,69 @@ async function readRowPolicyTemplateViewModel(
       usability: { status: string; fields?: string[]; reason?: string };
     }>;
   }>;
-}> {
-  const list = await listRowPolicyTables(projectRoot);
+};
+
+/**
+ * REQ-0172 SC-05 — the read context of ONE template-list request.
+ *
+ * The view base (snapshot → expanded config → admin context → per-Role
+ * compile) is built exactly ONCE per request and every table / template /
+ * reference projects from it; the field catalog is loaded at most once per
+ * canonical source key (connection / schema / source) and shared across every
+ * template referencing that source. Before this, the batch endpoint re-ran
+ * the whole base per requested table (O(B × T_all × R)) and the full list
+ * re-loaded the same source per referencing template.
+ */
+type RowPolicyTemplateReadContext = {
+  summary: {
+    snapshot: RowPolicyTemplateViewModel["snapshot"];
+    state: RowPolicyTemplateViewModel["state"];
+  };
+  catalogs: Map<string, Promise<RowPolicyCatalogResult>>;
+};
+
+async function makeRowPolicyTemplateReadContext(
+  projectRoot: string,
+  accessFile: { raw: string; version: string }
+): Promise<RowPolicyTemplateReadContext> {
+  return {
+    summary: await readRowPolicyViewSummary(projectRoot, accessFile),
+    catalogs: new Map<string, Promise<RowPolicyCatalogResult>>()
+  };
+}
+
+/**
+ * One catalog load per canonical source for the WHOLE request. The key is the
+ * same canonical scope key the compiler buckets bound predicates by, so the
+ * same-named table of another connection / schema and an alias spelled
+ * differently never share a bucket.
+ */
+function catalogOfTable(
+  context: RowPolicyTemplateReadContext,
+  table: { connectionId: string; schema: string; sourceName: string }
+): Promise<RowPolicyCatalogResult> {
+  const key = rowGrantSourceScopeKey(table.connectionId, table.schema, table.sourceName);
+  const hit = context.catalogs.get(key);
+  if (hit) return hit;
+  const pending = loadSourceFieldCatalogWithProvenance({
+    connectionId: table.connectionId,
+    schema: table.schema,
+    sourceName: table.sourceName
+  });
+  context.catalogs.set(key, pending);
+  // A rejected load must surface as THIS table's documented failure to every
+  // later consumer of the same source, never as an unhandled rejection before
+  // the first consumer attaches.
+  pending.catch(() => {});
+  return pending;
+}
+
+async function readRowPolicyTemplateViewModel(
+  catalog: RowPolicyTemplateCatalog,
+  references: Map<string, Array<{ roleId: string; connectionId?: string; schema?: string; sourceNames?: string[]; prefixSelector?: boolean }>>,
+  requestedTable: { connectionId: string; schema: string; sourceName: string } | null,
+  context: RowPolicyTemplateReadContext
+): Promise<RowPolicyTemplateViewModel> {
   const templates = [];
   for (const name of Object.keys(catalog).sort()) {
     const definition = catalog[name];
@@ -913,7 +1120,7 @@ async function readRowPolicyTemplateViewModel(
         );
     for (const table of tables) {
       if (!table.connectionId || !table.schema || !table.sourceName) continue;
-      const usability = await rowPolicyTemplateUsabilityForTable(definition, table);
+      const usability = rowPolicyTemplateUsability(definition, await catalogOfTable(context, table));
       usabilityByTable.push({
         connectionId: table.connectionId,
         schema: table.schema,
@@ -930,7 +1137,7 @@ async function readRowPolicyTemplateViewModel(
       usabilityByTable
     });
   }
-  return { snapshot: list.snapshot, state: list.state, templates };
+  return { snapshot: context.summary.snapshot, state: context.summary.state, templates };
 }
 
 export { ACCESS_YAML_REL, roleIdsOf, selectorsOfRole };

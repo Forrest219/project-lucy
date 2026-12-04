@@ -213,4 +213,3 @@ refreshExternalSchemas(scheduledProbe):
 This feature follows [webui/docs/00-product-terminology-standard.md](../../webui/docs/00-product-terminology-standard.md).
 
 New terms: None. 技术计数仅记录在诊断和验收证据中。
-

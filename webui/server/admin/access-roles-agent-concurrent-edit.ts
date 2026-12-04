@@ -26,7 +26,7 @@ import {
 import { getAuditDb } from "./audit.js";
 import { computeCandidateConfigDigest } from "./access-object-version.js";
 import { trustedActorFromRequest, type TrustedActor } from "../security/request-actor.js";
-import { buildAdminPermissionContext, roleCompileInputClosureForAdmin, resolveRoleIds, type SourceMapState } from "../proxy/acl.js";
+import { buildAdminPermissionContext, roleCompileInputClosureForAdmin, resolveRoleIds, type RoleCompileMemo, type SourceMapState } from "../proxy/acl.js";
 import { parseAccessConfigText } from "../proxy/identity.js";
 import { stringifySafe } from "../yaml-safe";
 import { requireWebuiAuthHook } from "../auth/guard.js";
@@ -207,7 +207,7 @@ export function governanceFactsFromGate(gate: AccessGovernanceGateDecision): Gov
 export async function readRolesAgentCompileInputsDigest(
   kind: "role" | "agent", objectId: string, config: YamlAccessConfig,
   before?: { role?: YamlRole; user?: YamlUser },
-  reuse?: { sourceMap?: SourceMapState; enabledTables?: Map<string, Set<string>> }
+  reuse?: { sourceMap?: SourceMapState; enabledTables?: Map<string, Set<string>>; roleCompileMemo?: RoleCompileMemo }
 ): Promise<string> {
   const context = await buildAdminPermissionContext(parseAccessConfigText(stringifySafe(config)), reuse);
   const subject = config.users.find((user) => user.id === objectId);
@@ -217,11 +217,12 @@ export async function readRolesAgentCompileInputsDigest(
     ...(resolved?.ok ? resolved.roleIds : []), ...(previousRoles?.ok ? previousRoles.roleIds : [])
   ])];
   const roles = await Promise.all([...ids].sort().map(async (id) => ({
-    id, inputs: await roleCompileInputClosureForAdmin(id, context)
+    id, inputs: await roleCompileInputClosureForAdmin(id, context, reuse?.roleCompileMemo)
   })));
   const previousRole = kind === "role" && before?.role
     ? await roleCompileInputClosureForAdmin(objectId, { ...context,
-        config: parseAccessConfigText(stringifySafe({ ...config, roles: { ...config.roles, [objectId]: before.role } })) })
+        config: parseAccessConfigText(stringifySafe({ ...config, roles: { ...config.roles, [objectId]: before.role } })) },
+        reuse?.roleCompileMemo)
     : undefined;
   return sha256Hex(stableJson({ roles, previousRole,
     // Legacy inline grants cannot prove a narrower compiler closure.
@@ -258,6 +259,7 @@ export type RolesAgentPublishWindowOptions = {
 };
 
 export type RolesAgentMutationRequestOptions = {
+  walAuthority?: boolean;
   useAccessWriteBusyRefusal?: boolean;
   racsObjectKind?: RacsObjectKind;
   racsObjectId?: string;
@@ -430,7 +432,7 @@ export async function runRolesAgentMutationRequest<T>(
     ? (value as ReturnType<typeof rolesAgentResponseAfterPublish>)[responseAfterPublish](reply) : value;
   const fields = request.body as AccessWriteProtocolFields | undefined;
   const mapBusy = Boolean(options?.useAccessWriteBusyRefusal);
-  if (!dryRun && mapBusy && options?.racsObjectId && options?.racsObjectKind) {
+  if (!options?.walAuthority && !dryRun && mapBusy && options?.racsObjectId && options?.racsObjectKind) {
     const admission = await resolveEditAdmission(request, reply, projectRoot, options, fields);
     if (admission.action === "handled") return;
     if (admission.action === "skip_publish") return finish(await fn(reply));
@@ -463,7 +465,8 @@ export async function runRolesAgentMutationRequest<T>(
       releaseCandidateHolder(admission.ticketOperationId);
       if (admission.racsOperationId) releaseInFlight(admission.racsOperationId);
     }
-  } else if (!dryRun && fields?.baseObjectVersion && typeof fields.operationId === "string" && isValidClientOperationId(fields.operationId.trim())) {
+  } else if (!options?.walAuthority && !dryRun && fields?.baseObjectVersion &&
+      typeof fields.operationId === "string" && isValidClientOperationId(fields.operationId.trim())) {
     const recorded = (await getAuditDb()).prepare("SELECT 1 FROM config_change_log WHERE idempotency_key=? LIMIT 1")
       .get(racsIdempotencyKey(fields.operationId));
     if (recorded) return finish(await fn(reply));
@@ -487,6 +490,11 @@ export async function prepareRolesAgentMutation(input: {
   action: "create" | "delete"; dryRun: boolean; config: YamlAccessConfig;
   candidate: YamlAccessConfig; gate: AccessGovernanceGateDecision;
   fields: AccessWriteProtocolFields; value?: unknown; copySourceId?: string;
+  /**
+   * WAL 端口模式：跳过 legacy SQLite 幂等认领/回执读取（WAL 的
+   * service.replay 是唯一 claim 仲裁源）；预览证明的校验与 baseline 断言不受影响。
+   */
+  skipLegacyClaim?: boolean;
 }): Promise<{ preview: Record<string, string>; audit: { idempotencyKey?: string; racsReceipt?: RacsReceipt } } | null> {
   const { kind, objectId, fields, config, candidate, request, reply } = input;
   if (!input.dryRun && (input.gate.decision === "block" || (input.gate.decision === "override_required"
@@ -522,6 +530,9 @@ export async function prepareRolesAgentMutation(input: {
     if (operation.kind === "reject") await reply.status(operation.status).send({ ok: false, error: operation });
     return null;
   }
+  // WAL 端口模式（REQ-0171 T09）：预览证明照常校验，receipt/认领仲裁由 WAL
+  // service.replay 承担 —— 这里绝不读 legacy 审计回执，也不发 legacy 幂等键。
+  if (input.skipLegacyClaim) return { preview, audit: {} };
   const receipt = buildRolesAgentRacsReceipt({ actor: trustedActorFromRequest(request), objectKind: kind, objectId,
     previewEffectDigest: binding.previewEffectDigest, baseObjectVersionSerialized: preview.baseObjectVersion,
     candidateConfig: candidate, requestDigest: rolesAgentRequestDigest({ ...fields, patch }) });

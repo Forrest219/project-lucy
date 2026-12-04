@@ -66,7 +66,22 @@ function probeKind(sql: string): string {
 function deps(connection = hiveJd) {
   const runSqlImpl = vi.fn(async (_root: string, _id: string, sql: string) => ktx(sql));
   const runCatalogShowImpl = vi.fn(async (_root: string, _id: string, sql: string) => direct(sql));
-  return { readConnectionsImpl: async () => [connection], runSqlImpl, runCatalogShowImpl };
+  // REQ-0173 T05 — live-schemas 走单连接探测会话；语句序列不变。
+  const externalSessionRunImpl = vi.fn(async (sql: string) => direct(sql));
+  const externalSessionCloseImpl = vi.fn();
+  const openExternalCatalogSessionImpl = vi.fn(async () => ({
+    run: externalSessionRunImpl,
+    remainingMs: () => 120_000,
+    close: externalSessionCloseImpl
+  }));
+  return {
+    readConnectionsImpl: async () => [connection],
+    runSqlImpl,
+    runCatalogShowImpl,
+    openExternalCatalogSessionImpl,
+    externalSessionRunImpl,
+    externalSessionCloseImpl
+  };
 }
 
 describe("isolated SelectDB external catalog", () => {
@@ -83,25 +98,33 @@ describe("isolated SelectDB external catalog", () => {
     const actual = await listLiveSchemas("/fixture", "hive-jd", { refresh: true }, injected);
     expect(actual.status).toBe("ok");
     expect(actual.schemas).toEqual([{ schema: "app", tableCount: 169 }]);
-    expect(injected.runCatalogShowImpl.mock.calls.map((call) => call[2])).toEqual([
+    expect(injected.openExternalCatalogSessionImpl).toHaveBeenCalledOnce();
+    expect(injected.externalSessionRunImpl.mock.calls.map((call) => call[0])).toEqual([
       "SHOW DATABASES FROM `hive_jd`",
       "SHOW TABLES FROM `hive_jd`.`app`"
     ]);
+    expect(injected.externalSessionCloseImpl).toHaveBeenCalledOnce();
     expect(injected.runSqlImpl).not.toHaveBeenCalled();
   });
 
   it("keeps the hive and hive_jd catalogs distinct and returns dim=44, dw=129", async () => {
-    const actual = await listLiveSchemas("/fixture", "hive-1", { refresh: true }, deps(hive1));
+    const injected = deps(hive1);
+    const actual = await listLiveSchemas("/fixture", "hive-1", { refresh: true }, injected);
     expect(actual.status).toBe("ok");
     expect(actual.schemas).toEqual([
       { schema: "dim", tableCount: 44 },
       { schema: "dw", tableCount: 129 }
     ]);
+    expect(injected.externalSessionRunImpl.mock.calls.map((call) => call[0])).toEqual([
+      "SHOW DATABASES FROM `hive`",
+      "SHOW TABLES FROM `hive`.`dim`",
+      "SHOW TABLES FROM `hive`.`dw`"
+    ]);
   });
 
   it("fails the whole schema list when one SHOW TABLES fails", async () => {
     const injected = deps(hive1);
-    injected.runCatalogShowImpl.mockImplementation(async (_root, _id, sql) => {
+    injected.externalSessionRunImpl.mockImplementation(async (sql) => {
       if (sql === "SHOW TABLES FROM `hive`.`dw`") return result([], false, "Access denied for database dw");
       return direct(sql);
     });
@@ -109,6 +132,7 @@ describe("isolated SelectDB external catalog", () => {
     expect(actual.status).toBe("error");
     expect(actual.schemas).toEqual([]);
     expect(actual.reason).toContain("Access denied");
+    expect(injected.externalSessionCloseImpl).toHaveBeenCalledOnce();
   });
 
   it("lists external table names without describing columns", async () => {

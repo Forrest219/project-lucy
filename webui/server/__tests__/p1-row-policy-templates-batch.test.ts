@@ -7,7 +7,8 @@ import {
   registerRowPolicyTemplateRoutes,
   rowPolicyTemplateTableKey,
 } from "../admin/routes/row-policy.js";
-import * as rowPolicyTemplates from "../admin/row-policy-templates.js";
+import * as acl from "../proxy/acl.js";
+import * as rowPolicyCatalog from "../proxy/row-policy-catalog.js";
 
 vi.mock("../admin/audit.js", () => ({
   getAuditDb: vi.fn(() => ({
@@ -200,7 +201,11 @@ describe("POST /api/admin/row-policy/templates/batch (REQ-0131)", () => {
   it("returns per-key error instead of masking as no_template", async () => {
     projectRoot = await makeProject(accessYaml({ templates: TEMPLATE_BY_REGION }));
     process.env.KTX_PROJECT_ROOT = projectRoot;
-    vi.spyOn(rowPolicyTemplates, "rowPolicyTemplateUsabilityForTable").mockRejectedValueOnce(
+    // REQ-0172 SC-05 — the per-table failure seam is the field-catalog load
+    // itself: the request shares one load per canonical source, so the loader
+    // is where a broken read is observed. The response contract is unchanged:
+    // the failed key reports `error`, never a disguised `no_template`.
+    vi.spyOn(rowPolicyCatalog, "loadSourceFieldCatalogWithProvenance").mockRejectedValueOnce(
       new Error("catalog read failed")
     );
 
@@ -217,6 +222,134 @@ describe("POST /api/admin/row-policy/templates/batch (REQ-0131)", () => {
     expect(item.status).toBe("error");
     expect(item.error?.code).toBe("ROW_POLICY_TEMPLATE_BATCH_ITEM_FAILED");
     expect(item.error?.message).toContain("catalog read failed");
+    await app.close();
+  });
+});
+
+/**
+ * REQ-0172 SC-05 — 批量端点的请求级基座与每规范来源目录共享。
+ *
+ * 修复前：每个请求表都重跑一次 `listRowPolicyTables`（读 access.yaml + 全角色
+ * 编译），可用性判断逐「表 × 模板」重复加载字段目录。修复后：整个请求一次
+ * 基座构建、每个规范来源至多一次目录读取；本用例用实际调用计数钉住——
+ * 角色全部为 `row_access: all`（编译不加载目录），目录计数全部来自视图侧。
+ */
+describe("REQ-0172 SC-05 — 批量端点一次基座 + 每规范来源一次目录", () => {
+  const TABLE_LEDGER = { connectionId: "warehouse", schema: "fin", sourceName: "fin_ledger" };
+  const TABLE_BUDGET = { connectionId: "warehouse", schema: "fin", sourceName: "fin_budget" };
+
+  const ALL_GRANT_ROLES = `  east_role:
+    permission_model_version: 2
+    allow:
+      connections: [warehouse]
+      tableSelectors:
+        - connection: warehouse
+          schema: fin
+          names: [fin_ledger]
+          row_access: all
+      tools:
+        - lucy_query
+  west_role:
+    permission_model_version: 2
+    allow:
+      connections: [warehouse]
+      tableSelectors:
+        - connection: warehouse
+          schema: fin
+          names: [fin_ledger]
+          row_access: all
+      tools:
+        - lucy_query
+`;
+
+  const TWO_TEMPLATES = `${TEMPLATE_BY_REGION}  by_status:
+    description: 按状态限定行
+    predicates:
+      - field: status
+        op: eq
+        value: SETTLED
+`;
+
+  const TWO_TABLE_SCHEMA_YAML = `tables:
+  fin_ledger:
+    table: fin.fin_ledger
+    columns:
+      - name: region
+      - name: status
+  fin_budget:
+    table: fin.fin_budget
+    columns:
+      - name: region
+      - name: status
+`;
+
+  it("builds the view base once and loads each canonical source catalog once", async () => {
+    projectRoot = await makeProject(accessYaml({ templates: TWO_TEMPLATES, roles: `${ALL_GRANT_ROLES}\n` }));
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    await writeFile(path.join(projectRoot, "semantic-layer", "warehouse", "_schema", "fin.yaml"), TWO_TABLE_SCHEMA_YAML, "utf8");
+    await writeFile(path.join(projectRoot, "semantic-layer", "warehouse", "fin_budget.yaml"), FIN_LEDGER_OVERLAY_YAML, "utf8");
+    const compileSpy = vi.spyOn(acl, "compileRoleForAdmin");
+    const catalogSpy = vi.spyOn(rowPolicyCatalog, "loadSourceFieldCatalogWithProvenance");
+
+    const app = buildApp();
+    registerRowPolicyTemplateRoutes(app);
+    await app.ready();
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/admin/row-policy/templates/batch",
+      payload: { tables: [TABLE_LEDGER, TABLE_BUDGET] },
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json().data;
+
+    // 实际计数：2 个角色在整个请求中各编译一次（修复前为 2 × 2 次——每表各一遍）；
+    // 2 个规范来源各读取一次目录（修复前为 2 表 × 2 模板 = 4 次）。
+    expect(compileSpy).toHaveBeenCalledTimes(2);
+    expect(catalogSpy).toHaveBeenCalledTimes(2);
+
+    // 输出等价：两个键都在、双双 ok、逐键投影与全量 GET 的判定一致。
+    expect(body.missingCount).toBe(0);
+    for (const table of [TABLE_LEDGER, TABLE_BUDGET]) {
+      const item = body.items[rowPolicyTemplateTableKey(table)];
+      expect(item?.status).toBe("ok");
+      expect(item?.summary.templates.map((template: { name: string }) => template.name)).toEqual([
+        "by_region",
+        "by_status",
+      ]);
+      for (const template of item?.summary.templates ?? []) {
+        expect(template.usabilityByTable).toEqual([
+          {
+            connectionId: table.connectionId,
+            schema: table.schema,
+            sourceName: table.sourceName,
+            usability: { status: "bindable" },
+          },
+        ]);
+      }
+    }
+    await app.close();
+  });
+
+  it("onlyWithTemplates survives the shared-context projection", async () => {
+    projectRoot = await makeProject(accessYaml({ roles: `${ALL_GRANT_ROLES}\n` }));
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    const compileSpy = vi.spyOn(acl, "compileRoleForAdmin");
+
+    const app = buildApp();
+    registerRowPolicyTemplateRoutes(app);
+    await app.ready();
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/admin/row-policy/templates/batch",
+      payload: { tables: [TABLE_LEDGER, TABLE_BUDGET], onlyWithTemplates: true },
+    });
+    const body = res.json().data;
+    // 无模板：两键均被折叠进 missingCount；基座仍只构建一次（2 角色各编译一次）。
+    expect(body.items).toEqual({});
+    expect(body.missingCount).toBe(2);
+    expect(compileSpy).toHaveBeenCalledTimes(2);
     await app.close();
   });
 });

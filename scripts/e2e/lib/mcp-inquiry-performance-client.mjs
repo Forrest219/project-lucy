@@ -469,9 +469,10 @@ export function extractToolNames(call) {
  * @param {any} payload
  */
 export function measureValuesFromPayload(payload) {
-  const values = {};
+  const values = Object.create(null);
   const add = (name, value) => {
     if (typeof name !== "string" || !name) return;
+    if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) return;
     const n = Number(value);
     if (!Number.isFinite(n)) return;
     const key = name.includes(".") ? name.slice(name.lastIndexOf(".") + 1) : name;
@@ -486,8 +487,22 @@ export function measureValuesFromPayload(payload) {
   } else if (measures && typeof measures === "object") {
     for (const [key, value] of Object.entries(measures)) add(key, value);
   }
+  const headers = Array.isArray(payload?.headers) ? payload.headers : [];
+  const validHeaders = headers.length > 0 &&
+    headers.every((name) => typeof name === "string" && name.trim().length > 0) &&
+    new Set(headers).size === headers.length;
   const rows = Array.isArray(payload?.rows) ? payload.rows : Array.isArray(payload?.data) ? payload.data : [];
   for (const row of rows) {
+    if (Array.isArray(row)) {
+      // KTX Lucy paired shape: values are positional and their names live in
+      // `headers` (e.g. { headers: ["order_count"], rows: [[1000]], ... }).
+      // Reject ambiguous column layouts before mapping values to names.
+      if (!validHeaders || row.length !== headers.length) continue;
+      for (let i = 0; i < row.length; i += 1) {
+        add(headers[i], row[i]);
+      }
+      continue;
+    }
     if (row && typeof row === "object") {
       for (const [key, value] of Object.entries(row)) add(key, value);
     }
@@ -722,10 +737,13 @@ export async function runMcpPerformanceJourney({
   // 3. tools/list --------------------------------------------------------
   let toolsVisible = [];
   let toolsStageRecord = null;
+  let toolsVisibilityProven = false;
   if (!haltReason()) {
     const toolsStage = await runStage("tools_list", () => client.toolsList());
     toolsStageRecord = toolsStage.record;
     toolsVisible = extractToolNames(toolsStage.call);
+    toolsVisibilityProven = toolsStage.call?.httpStatus === 200 &&
+      Array.isArray(toolsStage.call?.payload?.tools ?? toolsStage.call?.result?.tools);
     if (overDeadline()) timedOut = true;
   } else {
     toolsStageRecord = skipStage("tools_list", haltReason());
@@ -830,7 +848,7 @@ export async function runMcpPerformanceJourney({
     errorClass = "timeout";
     timeoutMs = mcpJourneyMs;
     correctness = "incorrect";
-  } else if (querySkippedReason === "query_tool_not_visible") {
+  } else if (querySkippedReason === "query_tool_not_visible" && toolsVisibilityProven) {
     // The denial is the absence of the tool itself (D7a shape).
     denial = { isDenial: true, reasonCode: "tool_forbidden", family: "tool_forbidden" };
     outcome = "denied";
@@ -838,12 +856,14 @@ export async function runMcpPerformanceJourney({
     errorMessage = "lucy_query is not exposed to this identity";
     correctness = expectedOutcome === "deny" ? "correct" : "incorrect";
     oracleResult = { status: "matched", reason: null, ref: oracle?.ref ?? null, details: { via: "tool_absent" } };
-  } else if (stages.some((s) => s.errorClass === "transport_error")) {
+  } else if (stages.some((s) => s.errorClass === "transport_error") ||
+      querySkippedReason === "query_tool_not_visible") {
     // A transport failure is a product-side failure, never a silent pass.
     outcome = "crash";
     errorClass = "transport_error";
     errorMessage =
-      stages.find((s) => s.errorClass === "transport_error")?.reason ?? null;
+      stages.find((s) => s.errorClass === "transport_error")?.reason ??
+      (toolsStageRecord?.httpStatus ? `tools/list HTTP ${toolsStageRecord.httpStatus}` : "tools/list evidence unavailable");
     correctness = "incorrect";
   } else if (queryCall && queryCall.outcome === "error") {
     outcome = "crash";

@@ -11,12 +11,16 @@ import {
   classifyRolesAgentWriteError,
   extractRacsPreviewBinding,
   newRolesAgentOperationId,
+  pendingAccessActivation,
+  pollAccessRuntimeActivation,
+  accessWriteAckFromCommittedStatus,
   pollAccessWriteStatusBounded,
   shouldOfferThreeWayCompare
 } from "../lib/rolesAgentAccessWrite";
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("classifyRolesAgentWriteError (P1-59 / 58-ERR)", () => {
@@ -127,5 +131,43 @@ describe("pollAccessWriteStatusBounded", () => {
     const result = await pollAccessWriteStatusBounded("550e8400-e29b-41d4-a716-446655440000");
     expect(result.outcome).toBe("unknown");
     expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("REQ-0171 committed access activation", () => {
+  const operationId = "550e8400-e29b-41d4-a716-446655440000";
+  const pending = pendingAccessActivation({ written: true, persisted: true, runtimeAck: false, policyRev: 8, operationId })!;
+
+  it("checks the exact operation and revision each second before confirming the save", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    const status = { ...pending, runtimeAck: true };
+    const provide = (data: object) => new Response(JSON.stringify({ ok: true, data }), {
+      status: 200, headers: { "Content-Type": "application/json" }
+    });
+    const fetchMock = vi.fn()
+      .mockImplementationOnce(async () => provide({ ...status, operationId: "other" }))
+      .mockImplementationOnce(async () => provide({ ...status, policyRev: 7 }))
+      .mockImplementationOnce(async () => provide(status));
+    vi.stubGlobal("fetch", fetchMock);
+    const result = pollAccessRuntimeActivation(pending);
+    await vi.advanceTimersByTimeAsync(999);
+    expect(fetchMock).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2_001);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(await result).toEqual(status);
+    expect(accessWriteAckFromCommittedStatus(pending)).toBeNull();
+    expect(accessWriteAckFromCommittedStatus(status)).toMatchObject({ persisted: true, runtimeAck: true, policyRev: 8 });
+  });
+
+  it("carries the same durable state to recovery when the activation deadline passes", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("unavailable"); }));
+    const result = pollAccessRuntimeActivation(pending);
+    const settled = vi.fn();
+    void result.then(settled);
+    await vi.advanceTimersByTimeAsync(14_999);
+    expect(settled).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await result).toEqual(pending);
   });
 });

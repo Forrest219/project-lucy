@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ "${LUCY_SPLIT_READONLY_TEST:-0}" != "1" || "${LUCY_WEBUI_TEST_PROFILE:-0}" != "1" ]]; then
+  echo "[lucy] standalone test process requires the read-only test profile" >&2
+  exit 2
+fi
+
+case "${1:-}" in
+  ktx-daemon)
+    exec ktx mcp start \
+      --project-dir "${KTX_PROJECT_ROOT:?}" \
+      --host "${KTX_MCP_HOST:-127.0.0.1}" \
+      --port "${KTX_MCP_PORT:-7878}" \
+      --token "${KTX_INTERNAL_TOKEN:?}" \
+      --foreground
+    ;;
+  lucy-mcp-proxy)
+    cd "${LUCY_WEBUI_ROOT:-${LUCY_APP_ROOT:-/app}/webui}"
+    exec node --import tsx server/runtime/start-split-test-plane.ts "$1"
+    ;;
+  lucy-control-plane)
+    cd "${LUCY_WEBUI_ROOT:-${LUCY_APP_ROOT:-/app}/webui}"
+    exec node --max-semi-space-size=8 --import tsx server/runtime/start-split-test-plane.ts "$1"
+    ;;
+esac
+
+echo "[lucy] unsupported standalone test process" >&2
+exit 2

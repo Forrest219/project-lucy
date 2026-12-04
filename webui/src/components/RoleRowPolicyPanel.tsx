@@ -18,6 +18,7 @@ import {
   useRowPolicyPreview,
   type RowPolicyPreviewConfirmation,
   type RowPolicyPreviewEntry,
+  type RowPolicyPreviewOperation,
 } from "../lib/rowPolicyPreview";
 import {
   RowPolicyDnfPreview,
@@ -38,6 +39,14 @@ export interface RoleRowPolicyPanelProps {
   catalogBound?: boolean;
   roleId?: string;
   previewRole?: unknown;
+  /**
+   * REQ-0172 (B-1) — the write operation the page's save flow will take.
+   * Passed verbatim into the preview query so the panel and the save entry
+   * point stay on ONE shared preview request (and one proof).
+   */
+  previewOperation?: RowPolicyPreviewOperation;
+  /** Required exactly for `previewOperation: "role.copy"`: the source Role id. */
+  copySourceRoleId?: string;
   onConfirmation?: (confirmation: RowPolicyPreviewConfirmation | null) => void;
 }
 
@@ -119,6 +128,24 @@ function normalizePredicates(predicates: RowPolicyPredicateDraft[]): RowPolicyPr
   });
 }
 
+/**
+ * REQ-0172 CR-02 — 谓词精确比较（标量类型、字符串空白与 in 顺序全部参与）。
+ *
+ * Drawer 里从未触碰输入框的谓词与草稿中的原谓词精确相等；应用时回写原对象，
+ * 服务端读回的 number/boolean/带空白字符串/有序 in 零损耗保留。
+ */
+function predicateExactEqual(left: RowPolicyPredicateDraft, right: RowPolicyPredicateDraft): boolean {
+  if (left.field !== right.field || left.op !== right.op) return false;
+  const leftValue = left.value;
+  const rightValue = right.value;
+  if (Array.isArray(leftValue) || Array.isArray(rightValue)) {
+    if (!Array.isArray(leftValue) || !Array.isArray(rightValue)) return false;
+    if (leftValue.length !== rightValue.length) return false;
+    return leftValue.every((member, index) => Object.is(member, rightValue[index]));
+  }
+  return Object.is(leftValue, rightValue);
+}
+
 function templateListFromBatchItem(item: RowPolicyTemplateBatchItem | undefined): RowPolicyTemplateListResponse | undefined {
   if (!item || item.status === "error") return undefined;
   return item.summary;
@@ -131,6 +158,8 @@ export function RoleRowPolicyPanel({
   catalogBound = false,
   roleId,
   previewRole,
+  previewOperation,
+  copySourceRoleId,
   onConfirmation,
 }: RoleRowPolicyPanelProps) {
   const [activeKey, setActiveKey] = useState<string | null>(null);
@@ -177,6 +206,8 @@ export function RoleRowPolicyPanel({
     previewRole,
     tables: previewTables,
     enabled: !catalogBound,
+    operation: previewOperation,
+    copySourceRoleId,
   });
 
   const previewEntries = previewQuery.data?.tables ?? [];
@@ -290,7 +321,18 @@ export function RoleRowPolicyPanel({
 
   function apply() {
     if (!activeTable || sourceQuery.isError || !sourceQuery.data) return;
-    const normalized = normalizePredicates(drawerPredicates);
+    // REQ-0172 CR-02 — 未编辑的谓词成员回写原对象（类型/空白/in 顺序不丢失）；
+    // 仅用户真实编辑（字段/运算符/取值任一变化）的成员走文本输入规范化，
+    // 输入体验与既有行为完全一致。
+    const unmatchedOriginals = (activeTable.predicates ?? []).slice();
+    const normalized = drawerPredicates.map((drawerPredicate) => {
+      const matchIndex = unmatchedOriginals.findIndex((original) => predicateExactEqual(original, drawerPredicate));
+      if (matchIndex >= 0) {
+        const [original] = unmatchedOriginals.splice(matchIndex, 1);
+        return original!;
+      }
+      return normalizePredicates([drawerPredicate])[0]!;
+    });
     for (let index = 0; index < normalized.length; index += 1) {
       const predicate = normalized[index]!;
       if (!columns.includes(predicate.field)) {

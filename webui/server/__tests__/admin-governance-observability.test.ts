@@ -4,6 +4,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildServer } from "../index";
 import { getAuditDb, resetAuditDbForTests } from "../admin/audit";
+import { resetGovernanceUsageCachesForTests } from "../admin/governance-observability";
 import { resetEvalDb } from "../eval/db";
 
 let projectRoot: string;
@@ -529,5 +530,209 @@ users:
       lastUsed: expect.any(String)
     }));
     await app.close();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// REQ-0173 T06 — /api/admin/governance/agents 完整明细的单语句分组 P95
+//
+// Authority: docs/specs/lucy-20261202-runtime-work-deduplication-spec.md
+//  - §5「使用概况完整 API」：无 limit／无 projection=rank 时用同一 SQLite 读
+//    快照内的一条查询求各 Agent 的 P95，保留既有窗口、Default Usage Call
+//    过滤、最近秩 ceil(n*0.95)、并列、缺失时长的排序与归零、空结果和输出字段。
+//  - SC-06：完整 API 冷 miss 每次 P95 统计 SQL = 1，字段逐项等价；显式
+//    排行执行 P95 统计 SQL = 0。
+// ---------------------------------------------------------------------------
+
+const AGENT_P95_ACCESS_YAML = `roles:
+  finance_readonly:
+    description: Finance scoped role
+    allow:
+      connections: [mysql]
+      tableSelectors:
+        - connection: mysql
+          schema: dataforai
+          names: [kx_fact_financial_amount]
+      tools: [lucy_query]
+users:
+  - id: p95-multi
+    name: P95 Multi Agent
+    role: finance_readonly
+    tokens: []
+  - id: p95-null-heavy
+    name: P95 Null Heavy Agent
+    role: finance_readonly
+    tokens: []
+  - id: p95-single
+    name: P95 Single Agent
+    role: finance_readonly
+    tokens: []
+  - id: p95-ties
+    name: P95 Ties Agent
+    role: finance_readonly
+    tokens: []
+  - id: p95-idle
+    name: P95 Idle Agent
+    role: finance_readonly
+    tokens: []
+`;
+
+/**
+ * 现网早期库的 duration_ms 可能可空（SQLite ADD COLUMN 迁移无法保留
+ * NOT NULL）。本测试重建的全新审计库是 NOT NULL；为覆盖「缺失时长的
+ * 排序与归零」兼容分支，用标准表重建把该列放宽为可空
+ * （legacy_alter_table 保持子表 access_log_sources 的 FK 文本不被改写；
+ * writable_schema 在 better-sqlite3 的 defensive 构建下被禁用，不可用）。
+ */
+async function relaxDurationMsColumn(): Promise<void> {
+  const db = await getAuditDb();
+  const ddl = db.prepare(
+    "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'access_log'"
+  ).get() as { sql: string };
+  const relaxed = ddl.sql.replace(/duration_ms\s+INTEGER\s+NOT\s+NULL/i, "duration_ms INTEGER");
+  expect(relaxed).not.toBe(ddl.sql);
+  db.pragma("foreign_keys = OFF");
+  db.pragma("legacy_alter_table = ON");
+  db.exec("ALTER TABLE access_log RENAME TO access_log_strict");
+  db.exec(relaxed);
+  db.exec("INSERT INTO access_log SELECT * FROM access_log_strict");
+  db.exec("DROP TABLE access_log_strict");
+  db.pragma("legacy_alter_table = OFF");
+  db.pragma("foreign_keys = ON");
+}
+
+/**
+ * 确定性多 Agent 夹具：边界 n、并列、NULL 时长、denied／error 结果态与
+ * 被排除行（协议事件、窗口外）。期望 p95 全为最近秩 ceil(n*0.95) 精确值。
+ */
+async function seedAgentP95Fixture() {
+  const db = await getAuditDb();
+  const insert = db.prepare(`
+    INSERT INTO access_log
+      (ts, user_id, tool, tables, outcome, duration_ms, request_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `);
+  let seq = 0;
+  const add = (
+    userId: string,
+    durationMs: number | null,
+    options: { tool?: string; outcome?: string; hoursAgo?: number } = {}
+  ) => {
+    seq += 1;
+    insert.run(
+      hoursAgoIso(options.hoursAgo ?? 1),
+      userId,
+      options.tool ?? "lucy_query",
+      JSON.stringify([]),
+      options.outcome ?? "ok",
+      durationMs,
+      `req-p95-${String(seq).padStart(3, "0")}`
+    );
+  };
+
+  // n=20（10..200 步进 10），rank=ceil(19)=19 → 190；denied／error 结果态
+  // 仍计入 P95 总体；协议事件与窗口外行必须被过滤（计入则 rank 位移）。
+  for (let step = 1; step <= 20; step += 1) {
+    const duration = step * 10;
+    add("p95-multi", duration, { outcome: step === 20 ? "error" : step === 18 ? "denied" : "ok" });
+  }
+  add("p95-multi", 99999, { tool: "ping" });
+  add("p95-multi", 88888, { tool: "initialize" });
+  add("p95-multi", 77777, { tool: "server/discover" });
+  add("p95-multi", 66666, { hoursAgo: 200 });
+
+  // n=20 且 19 条缺失时长：NULL 升序排前占满 rank1–19，rank19 → NULL → 0。
+  for (let i = 0; i < 19; i += 1) add("p95-null-heavy", null);
+  add("p95-null-heavy", 42);
+
+  // n=1 边界，denied 结果态参与排序：rank=ceil(0.95)=1 → 55。
+  add("p95-single", 55, { outcome: "denied" });
+
+  // 并列精确落在 rank 边界：[50×19, 999]，rank19 → 50。
+  for (let i = 0; i < 19; i += 1) add("p95-ties", 50, { outcome: i % 2 === 0 ? "ok" : "error" });
+  add("p95-ties", 999);
+
+  // p95-idle：窗口内无记录，保留空 Agent 的 0 回退。
+}
+
+describe("REQ-0173 T06 — governance/agents single-statement grouped p95", () => {
+  it("full agents payload keeps exact per-agent p95 across boundary/tie/null/outcome cases", async () => {
+    resetAuditDbForTests();
+    await rm(process.env.LUCY_AUDIT_DB!, { force: true });
+    await writeFile(path.join(projectRoot, "webui", "config", "access.yaml"), AGENT_P95_ACCESS_YAML, "utf8");
+    await relaxDurationMsColumn();
+    await seedAgentP95Fixture();
+
+    const app = buildServer();
+    await app.ready();
+    const res = await app.inject({ method: "GET", url: "/api/admin/governance/agents?hours=168" });
+    expect(res.statusCode).toBe(200);
+    const agents = JSON.parse(res.payload).data.agents as Array<{
+      id: string;
+      calls: number;
+      p95LatencyMs: number;
+    }>;
+    const byId = new Map(agents.map((row) => [row.id, row]));
+
+    expect(agents.map((row) => row.id).sort()).toEqual(
+      ["p95-multi", "p95-null-heavy", "p95-single", "p95-ties", "p95-idle"].sort()
+    );
+    // 精确 P95（最近秩 ceil(n*0.95)）：协议事件／窗口外行不改变总体。
+    expect(byId.get("p95-multi")).toMatchObject({ calls: 20, p95LatencyMs: 190 });
+    // 缺失时长按升序排前并在命中时归零。
+    expect(byId.get("p95-null-heavy")).toMatchObject({ calls: 20, p95LatencyMs: 0 });
+    // n=1 边界，denied 结果态参与排序。
+    expect(byId.get("p95-single")).toMatchObject({ calls: 1, p95LatencyMs: 55 });
+    // 并列命中 rank 边界取值确定。
+    expect(byId.get("p95-ties")).toMatchObject({ calls: 20, p95LatencyMs: 50 });
+    // 空 Agent 无窗口记录：map 缺席 → payload 既有 0 回退。
+    expect(byId.get("p95-idle")).toMatchObject({ calls: 0, p95LatencyMs: 0 });
+
+    await app.close();
+  });
+
+  it("runs exactly 1 p95 statement on cold full agents, 0 on cached warm and 0 on rank projection", async () => {
+    resetGovernanceUsageCachesForTests();
+    const db = await getAuditDb();
+    // 语句计数探针：新 P95 语句是唯一同时含 duration_ms 与
+    // 「PARTITION BY user_id」的 statement（topDenied 的窗口函数不含
+    // duration_ms，windowStats 的 AVG(duration_ms) 无 PARTITION 子句）。
+    let p95Statements = 0;
+    const originalPrepare = db.prepare.bind(db);
+    (db as unknown as { prepare: (source: string) => unknown }).prepare = (source: string) => {
+      if (/duration_ms/i.test(source) && /PARTITION\s+BY\s+user_id/i.test(source)) p95Statements += 1;
+      return originalPrepare(source);
+    };
+    try {
+      const app = buildServer();
+      await app.ready();
+
+      // 冷 miss 完整 API：P95 统计 SQL 恰好 1 条（SC-06）。
+      const cold = await app.inject({ method: "GET", url: "/api/admin/governance/agents?hours=168" });
+      expect(cold.statusCode).toBe(200);
+      expect(p95Statements).toBe(1);
+      // 夹具锚点：agent-a [20, 120] → rank=ceil(2*0.95)=2 → 120。
+      const coldAgents = JSON.parse(cold.payload).data.agents as Array<{ id: string; p95LatencyMs: number }>;
+      expect(coldAgents.find((row) => row.id === "agent-a")?.p95LatencyMs).toBe(120);
+
+      // 暖命中（REQ-0159 60s TTL 缓存）：不再执行任何 P95 语句。
+      p95Statements = 0;
+      const warm = await app.inject({ method: "GET", url: "/api/admin/governance/agents?hours=168" });
+      expect(warm.statusCode).toBe(200);
+      expect(p95Statements).toBe(0);
+
+      // 显式排行投影：执行 P95 统计 SQL = 0（SC-06 排行侧）。
+      p95Statements = 0;
+      const rank = await app.inject({
+        method: "GET",
+        url: "/api/admin/governance/agents?hours=168&projection=rank"
+      });
+      expect(rank.statusCode).toBe(200);
+      expect(p95Statements).toBe(0);
+
+      await app.close();
+    } finally {
+      (db as unknown as { prepare: unknown }).prepare = originalPrepare;
+    }
   });
 });

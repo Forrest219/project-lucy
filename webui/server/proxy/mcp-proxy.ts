@@ -22,14 +22,14 @@ import { getMcpAgentUsageTracker } from "../runtime/mcp-agent-usage.js";
 import { markUpstreamToolCallResponded } from "../runtime/upstream-liveness.js";
 import { getProcessLifecyclePhase, SERVICE_DRAINING, SERVICE_DRAINING_MESSAGE } from "../runtime/process-drain.js";
 import path from "node:path";
-import { identifyRequestDetailed, setSessionClient, type Identity } from "./identity.js";
+import { hashRequestBearer, identifyRequestDetailed, setSessionClient, type IdentifyBearer, type Identity } from "./identity.js";
 import { admitMcpRequest, MCP_UPSTREAM_PATH, type AdmissionAudit, type AdmittedRequest } from "./admission.js";
 import {
   AUTHORIZATION_REVOKED_DETAIL,
   AuthorizationRevokedError,
+  beginAuthorizationAdmission,
   beginGuardedRequest,
   bindMcpAuthorizationRefs,
-  currentAuthorizationSequence,
   currentBarrierHandle,
   policyScopeUnverifiedBody,
   runWithBarrier
@@ -37,7 +37,11 @@ import {
 import { advanceChannelProgress, setChannelDemand } from "../runtime/authorization-write-liveness.js";
 import { assertSkillsPassthroughPolicy, skillsPassthroughRequested } from "../auth/deployment-mode.js";
 import { ReleaseLedger, type ReleaseOperationContext } from "../security/ledger.js";
-import { beginGatedResponse, type ResponseCommitConfig } from "../security/response-commit.js";
+import {
+  beginGatedResponse, installGatedResponseForAdmittedRequest, writeAuditUnavailable,
+  type ResponseCommitConfig
+} from "../security/response-commit.js";
+import { forwardDurableSubscription } from "../security/sse-subscription.js";
 import { getSecurityStore } from "../security/instance.js";
 import {
   allocateIngressIdentity,
@@ -84,6 +88,10 @@ import { matchedActivePublishWriteStages } from "../publish-coordinator.js";
 // 工具名单与描述来自 `ops/control-plane.ts`（单一事实源）。
 import { isControlPlaneTool } from "../ops/control-plane.js";
 import { invokeOpsTool, opsToolDescriptors } from "../ops/ops-tools.js";
+import { WAVE_A_OPS_WRITE_TOOL_NAMES } from "../ops/ops-grants.js";
+import type { ControlToolInvocation } from "../runtime/control-tool-channel.js";
+import type { OpsEnvelope } from "../ops/ops-envelope.js";
+import { opsDeny } from "../ops/ops-envelope.js";
 import { listSources } from "../semantic-layer.js";
 import { detectStandaloneOverlayConflicts } from "../semantic-overlay-lifecycle.js";
 import { SEMANTIC_EXECUTION_STALE_MESSAGE, SEMANTIC_EXECUTION_STALE_REASON } from "../semantic-execution-settle.js";
@@ -181,7 +189,8 @@ import {
   type BudgetAutoEscapeRound,
 } from "./question-experience.js";
 import { bindQuestionBudgetSettlement } from "./question-budget-lifecycle.js";
-import { applyLucyCallGuard, countWithoutSourceBeforeAcl, loadAmbiguityCatalogFromDir, loadPublishedAmbiguityCatalog, queryGuardrailsEnabled } from "./query-guardrails.js";
+import { applyLucyCallGuard, buildVisibleSourceGrant, countWithoutSourceBeforeAcl, loadAmbiguityCatalogFromDir, queryGuardrailsEnabled } from "./query-guardrails.js";
+import { resolveAmbiguityCatalogForGuard, type GuardCatalogOutcome } from "./ambiguity-catalog-share.js";
 import {
   lookupReportTemplate,
   resolveCertifiedRoute,
@@ -928,7 +937,7 @@ function recordMcpTrace(input: {
         });
         // Spec 62 P0 Closure: sampled lazy purge — never blocks the MCP response.
         const sampleRate = Number(process.env.LUCY_TRACE_PURGE_SAMPLE_RATE ?? 0.01);
-        if (Math.random() < sampleRate) {
+        if (process.env.LUCY_SPLIT_READONLY_TEST !== "1" && Math.random() < sampleRate) {
           // REQ-0133 Phase C: purgeTraceEvidence is async (chunked); fire-and-forget with explicit catch.
           purgeTraceEvidence(db, { retentionDays: TRACE_RETENTION_DAYS })
             .catch((purgeErr) => {
@@ -5258,14 +5267,20 @@ function settleInitializeWithoutInstructions(
   return { outcome: "error", errorDetail: "client_disconnected" };
 }
 
-async function handlePost(req: IncomingMessage, res: ServerResponse, admitted: AdmittedRequest, readWait: SemanticReadWaitContext): Promise<void> {
+async function handlePost(
+  req: IncomingMessage,
+  res: ServerResponse,
+  admitted: AdmittedRequest,
+  readWait: SemanticReadWaitContext,
+  invokeControlPlaneTool: (invocation: ControlToolInvocation) => Promise<OpsEnvelope>
+): Promise<void> {
   const trace = new TraceRecorder({ traceId: `trace_${randomUUID()}` });
   const traceContext = new TraceRequestContext(trace);
   const evidence = resolveClientIpEvidence(req);
   traceContext.ipSource = evidence.ipSource;
   traceContext.trustedSource = evidence.trustedSource;
   traceContext.instrumentResponse(res);
-  await runWithTrace(traceContext, () => handlePostTraced(req, res, admitted, trace, traceContext, readWait));
+  await runWithTrace(traceContext, () => handlePostTraced(req, res, admitted, trace, traceContext, readWait, invokeControlPlaneTool));
 }
 
 async function handlePostTraced(
@@ -5274,7 +5289,8 @@ async function handlePostTraced(
   admitted: AdmittedRequest,
   trace: TraceRecorder,
   traceContext: TraceRequestContext,
-  readWait: SemanticReadWaitContext
+  readWait: SemanticReadWaitContext,
+  invokeControlPlaneTool: (invocation: ControlToolInvocation) => Promise<OpsEnvelope>
 ): Promise<void> {
   const sessionId = normalizeHeader(req.headers["mcp-session-id"]);
   const explicitTurnId = normalizeHeader(req.headers["x-lucy-turn-id"]);
@@ -5345,7 +5361,16 @@ async function handlePostTraced(
     argsSummary = { ...(argsSummary ?? {}), budgetSettlement: { ...previous, ...facts } };
   };
 
-  const revalidateSemanticRead = async (): Promise<{ code: string; message: string } | null> => {
+  /**
+   * REQ-0173 T01 — 发布后/语义恢复等待后的严格重验链：从原始参数按当前事实
+   * 重跑授权（aclCheck → forcedFilters → 当前 effectivePermissions 快照的规范
+   * 化授权视图）与目录护栏。`strictOnly` 关闭任何跨请求共享（单级陈旧回收的
+   * 降级出口），否则在发布证明＋内容围栏俱验时可并入同代在途构建（不命中已
+   * 完成缓存）；证明缺失／未知／未托管一律严格当前读取。
+   */
+  const runSemanticReadRevalidation = async (options: {
+    strictOnly?: boolean;
+  } = {}): Promise<{ code: string; message: string } | null> => {
     if (readWait.signal.aborted || ["DRAINING", "STOPPING", "STOPPED"].includes(getProcessLifecyclePhase())) {
       return { code: SERVICE_DRAINING, message: SERVICE_DRAINING_MESSAGE };
     }
@@ -5358,23 +5383,40 @@ async function handlePostTraced(
     let next = toolName === "lucy_query" ? applyLucyQueryForcedFilters(original, current.forcedFilters) : original;
     if (queryGuardrailsEnabled() && (toolName === "lucy_query" || toolName === "lucy_read_source")) {
       const resolved = await effectivePermissions(identity);
-      const readable = new Set<string>();
-      if (resolved.ok) {
-        if (resolved.permissions.tables.includes("*")) readable.add("*");
-        for (const source of resolved.permissions.sources) {
-          if (source.sourceName) readable.add(source.sourceName);
-          if (source.table) readable.add(source.table);
-          if (source.connectionId && source.sourceName) readable.add(`${source.connectionId}.${source.sourceName}`);
-        }
-      }
+      // REQ-0173 T01：恢复重验使用当前授权的规范化视图；目录事实按规范
+      // （连接＋Schema＋逻辑来源）键索引，同名不再跨连接或 Schema 扩展可见性。
+      const visibleGrant = resolved.ok ? buildVisibleSourceGrant(resolved.permissions) : null;
       // P1-70: the observed writer changed this directory. The ordinary 60s
-      // published-catalog cache cannot prove the post-wait semantic generation.
-      // Bypass it only here; other requests retain their existing cache policy.
+      // published-catalog cache cannot prove the post-wait semantic generation,
+      // so the legacy TTL cache never participates in this path (and no longer
+      // participates in the ordinary entry either — REQ-0173 T01).
       const contentPaths = await loadContentPaths();
       const projectRoot = await resolveProjectRoot();
-      const catalog = await loadAmbiguityCatalogFromDir(path.resolve(projectRoot, contentPaths.semanticLayer));
-      const guard = applyLucyCallGuard({ toolName, args: next,
-        readableSourceNames: resolved.ok ? readable : null, catalog });
+      const semanticLayerDir = path.resolve(projectRoot, contentPaths.semanticLayer);
+      const resolution: GuardCatalogOutcome = options.strictOnly
+        ? {
+            catalog: await loadAmbiguityCatalogFromDir(semanticLayerDir),
+            provenance: "strict",
+            expectation: null,
+            confirmCurrent: async () => true
+          }
+        : await resolveAmbiguityCatalogForGuard({
+            scope: "afterRecovery",
+            projectRoot,
+            contentPaths,
+            semanticLayerDir,
+            signal: readWait.signal,
+            deadlineMs: readWait.budgetDeadlineMonoMs,
+            now: questionBudget.monoNow
+          });
+      if ("cancelled" in resolution) {
+        return { code: "semantic_recovery_required", message: "本次等待已结束，请在维护完成后重试原问题。" };
+      }
+      const sharedCatalogCurrent = resolution.provenance !== "shared" || await resolution.confirmCurrent();
+      if (barrier && !barrier.isCurrent()) throw new AuthorizationRevokedError();
+      // A superseded catalog may not contribute a repair hint, alias or forwarded request.
+      if (!sharedCatalogCurrent) return runSemanticReadRevalidation({ strictOnly: true });
+      const guard = applyLucyCallGuard({ toolName, args: next, visibleGrant, catalog: resolution.catalog });
       if (guard.action === "stop") return { code: guard.reason, message: guard.repair };
       next = guard.args;
     }
@@ -5397,6 +5439,9 @@ async function handlePostTraced(
     );
     return null;
   };
+
+  const revalidateSemanticRead = async (): Promise<{ code: string; message: string } | null> =>
+    runSemanticReadRevalidation();
 
   try {
     const parsed = JSON.parse(body.toString()) as Record<string, unknown>;
@@ -6718,10 +6763,35 @@ async function buildDenialRepairPayload(
       const opsArgs = toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)
         ? (toolArgs as Record<string, unknown>)
         : {};
-      const envelope = await invokeOpsTool({
+      // REQ-0171 §3 回执合同：仅两个 Wave-A WAL 路由写工具
+      // （WAVE_A_OPS_WRITE_TOOL_NAMES）的**显式提交**响应是写通道校验后的
+      // 终态回执，不含查询字节——concept_scan / set_canonical / reject 的回执
+      // 合同不同，dry-run 预览也不是终态提交，均不在此标记。提前声明，避免
+      // 本次写入自身安装的语义目录守卫在回执发送时把无具体元组的在途请求
+      // 误判 unverified 而截断（写入已提交、回执被切是 REQ-0171 §3 明确要堵
+      // 的「双阶段回执」缺口）；主体／Token 真实吊销、全局收窄与显式元组判定
+      // 不受影响，仍会在 writeHead/write/end 发送点拦截。
+      const receiptBarrier = currentBarrierHandle();
+      // 「显式提交」与 invokeOpsTool 写类 commit 前置同口径：args 为已校验
+      // plain record、dry_run === false，且 idempotency_key / plan_id /
+      // confirm_digest 均为非空字符串（均为 dispatcher 既有必填，本守卫不
+      // 新增任何强制项）。
+      if (
+        receiptBarrier &&
+        WAVE_A_OPS_WRITE_TOOL_NAMES.includes(toolName) &&
+        toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs) &&
+        opsArgs.dry_run === false &&
+        typeof opsArgs.idempotency_key === "string" && opsArgs.idempotency_key.trim() !== "" &&
+        typeof opsArgs.plan_id === "string" && opsArgs.plan_id.trim() !== "" &&
+        typeof opsArgs.confirm_digest === "string" && opsArgs.confirm_digest.trim() !== ""
+      ) {
+        receiptBarrier.markControlPlaneReceipt();
+      }
+      const envelope = await invokeControlPlaneTool({
         toolName,
         args: opsArgs,
         userId: identity.userId,
+        tokenHash: hashRequestBearer(normalizeHeader(req.headers.authorization)),
         projectRoot
       });
       const isError = envelope.ok === false;
@@ -8354,24 +8424,119 @@ async function buildDenialRepairPayload(
     && toolArgs
     && typeof toolArgs === "object"
   ) {
+    // REQ-0173 T01：普通入口逐请求以当前 IPC 建立的数据面快照裁决授权；目录
+    // 事实仅在「发布证明＋内容围栏」俱验时并入同代共享构建（有界 singleflight，
+    // digest 核实的字节），证明缺失／未知／未托管一律严格当前读取——进程 TTL、
+    // mtime、watcher 均不能作为权威，不为普通问数新增控制面依赖。
+    const barrierOnEntry = currentBarrierHandle();
+    if (barrierOnEntry && !barrierOnEntry.isCurrent()) throw new AuthorizationRevokedError();
     const resolvedPermissions = await effectivePermissions(identity).catch(() => null);
-    const readable = new Set<string>();
-    if (resolvedPermissions?.ok) {
-      if (resolvedPermissions.permissions.tables.includes("*")) readable.add("*");
-      for (const source of resolvedPermissions.permissions.sources) {
-        if (source.sourceName) readable.add(source.sourceName);
-        if (source.table) readable.add(source.table);
-        if (source.connectionId && source.sourceName) readable.add(`${source.connectionId}.${source.sourceName}`);
-      }
+    // REQ-0173 T01：普通入口同样逐请求以当前规范化授权过滤修复提示与别名目标。
+    const visibleGrant = resolvedPermissions?.ok ? buildVisibleSourceGrant(resolvedPermissions.permissions) : null;
+    const projectRoot = await resolveProjectRoot();
+    const contentPaths = await loadContentPaths();
+    const semanticLayerDir = path.resolve(projectRoot, contentPaths.semanticLayer);
+    const resolution: GuardCatalogOutcome = await resolveAmbiguityCatalogForGuard({
+      scope: "ordinary",
+      projectRoot,
+      contentPaths,
+      semanticLayerDir,
+      signal: readWait.signal,
+      deadlineMs: readWait.budgetDeadlineMonoMs,
+      now: questionBudget.monoNow
+    });
+    if ("cancelled" in resolution) {
+      // 合并等待已按原请求截止／取消结束：沿用既有「等待已结束」反馈。
+      const responseBody = jsonRpcToolResult(requestId, JSON.stringify({
+        code: "semantic_recovery_required",
+        message: "本次等待已结束，请在维护完成后重试原问题。"
+      }), { isError: true });
+      res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+      res.end(responseBody);
+      recordRequestAudit({
+        ts: new Date().toISOString(),
+        userId: identity.userId,
+        client: identity.client,
+        tool: toolName,
+        tables: queryTables.length > 0 ? queryTables : undefined,
+        argsSummary,
+        ...queryMeta,
+        outcome: "error",
+        decisionReason: "semantic_recovery_required",
+        errorDetail: "本次等待已结束，请在维护完成后重试原问题。",
+        durationMs: Date.now() - start,
+        responseBytes: Buffer.byteLength(responseBody),
+        requestId,
+        ...requestMeta,
+        ...(await auditMeta(identity, "semantic_recovery_required")),
+      });
+      recordMcpTraceForTool({
+        traceId,
+        identity,
+        toolName,
+        status: "error",
+        startedAt: new Date(start).toISOString(),
+        turnId: requestMeta.lucyTurnId ?? null,
+        sessionId: requestMeta.lucySessionId ?? null,
+        requestId,
+        argsSummary,
+        allowed: false,
+        reason: "semantic_recovery_required",
+        policySource: "other"
+      });
+      return;
     }
-    const catalog = await loadPublishedAmbiguityCatalog();
     const guard = applyLucyCallGuard({
       toolName,
       args: toolArgs,
-      readableSourceNames: resolvedPermissions?.ok ? readable : null,
-      catalog
+      visibleGrant,
+      catalog: resolution.catalog
     });
-    if (guard.action === "stop") {
+    const sharedCatalogCurrent = resolution.provenance !== "shared" || await resolution.confirmCurrent();
+    const barrierOnDecision = currentBarrierHandle();
+    if (barrierOnDecision && !barrierOnDecision.isCurrent()) throw new AuthorizationRevokedError();
+    // Discard decisions from a superseded catalog before forwarding or returning a repair hint.
+    if (!sharedCatalogCurrent) {
+      const block = await runSemanticReadRevalidation({ strictOnly: true });
+      if (block) {
+        const responseBody = jsonRpcToolResult(requestId, JSON.stringify({ code: block.code, message: block.message }), { isError: true });
+        res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+        res.end(responseBody);
+        recordRequestAudit({
+          ts: new Date().toISOString(),
+          userId: identity.userId,
+          client: identity.client,
+          tool: toolName,
+          tables: queryTables.length > 0 ? queryTables : undefined,
+          argsSummary,
+          ...queryMeta,
+          outcome: "error",
+          decisionReason: block.code,
+          errorDetail: block.message,
+          durationMs: Date.now() - start,
+          responseBytes: Buffer.byteLength(responseBody),
+          requestId,
+          ...requestMeta,
+          ...(await auditMeta(identity, block.code)),
+        });
+        recordMcpTraceForTool({
+          traceId,
+          identity,
+          toolName,
+          status: "error",
+          startedAt: new Date(start).toISOString(),
+          turnId: requestMeta.lucyTurnId ?? null,
+          sessionId: requestMeta.lucySessionId ?? null,
+          requestId,
+          argsSummary,
+          allowed: false,
+          reason: block.code,
+          policySource: "other"
+        });
+        return;
+      }
+      // 重验成功已改写 toolArgs/params/argsSummary（含目录护栏复判）；继续既有流程。
+    } else if (guard.action === "stop") {
       const responseBody = jsonRpcToolResult(requestId, JSON.stringify({
         reason: guard.reason,
         repair: guard.repair,
@@ -8412,12 +8577,13 @@ async function buildDenialRepairPayload(
         policySource: "other"
       });
       return;
+    } else {
+      toolArgs = guard.args;
+      argsSummary = preserveBudgetAuditArgs(
+        argsSummary,
+        summarizeArgsForAudit(toolName, guard.args)
+      );
     }
-    toolArgs = guard.args;
-    argsSummary = preserveBudgetAuditArgs(
-      argsSummary,
-      summarizeArgsForAudit(toolName, guard.args)
-    );
   }
 
   // L25-11 §7.2 / D3 — an unresolved semantic write closes the affected Lucy
@@ -9549,6 +9715,12 @@ export type BuildProxyOptions = {
   ledger?: ReleaseLedger;
   /** Called after an operation reaches a terminal ledger state (projection trigger). */
   onOperationSettled?: () => void;
+  /** Standalone admission uses the locally confirmed policy and Bearer snapshot. */
+  dataPlane?: {
+    isReady: () => boolean;
+    identifyBearer: IdentifyBearer;
+    invokeControlPlaneTool?: (invocation: ControlToolInvocation) => Promise<OpsEnvelope>;
+  };
 };
 
 let pendingMcpCalls = 0;
@@ -9586,7 +9758,8 @@ function createBudgetPersistence(): BudgetPersistence | null {
  */
 async function handleSourceAmbiguityHostConfirm(
   req: IncomingMessage,
-  res: ServerResponse
+  res: ServerResponse,
+  identifyBearer: IdentifyBearer
 ): Promise<boolean> {
   const pathname = (req.url ?? "").split("?")[0];
   if (pathname !== SOURCE_AMBIGUITY_CONFIRM_PATH && pathname !== `${SOURCE_AMBIGUITY_CONFIRM_PATH}/`) {
@@ -9605,7 +9778,7 @@ async function handleSourceAmbiguityHostConfirm(
   const sessionHeader =
     normalizeHeader(req.headers["mcp-session-id"])
     || normalizeHeader(req.headers["x-lucy-session-id"]);
-  const identify = await identifyRequestDetailed(req.headers.authorization, sessionHeader);
+  const identify = await identifyBearer(req.headers.authorization, sessionHeader);
   if (!identify.ok) {
     const body = JSON.stringify({ error: "Unauthorized" });
     res.writeHead(401, { "content-type": "application/json", "content-length": Buffer.byteLength(body) });
@@ -9692,6 +9865,16 @@ async function handleSourceAmbiguityHostConfirm(
 
 export function buildProxy(options: BuildProxyOptions = {}) {
   assertSkillsPassthroughPolicy();
+  const dataPlane = options.dataPlane;
+  if (dataPlane && (typeof dataPlane.isReady !== "function" || typeof dataPlane.identifyBearer !== "function")) {
+    throw new Error("standalone_data_plane_admission_required");
+  }
+  const identifyBearer = dataPlane ? dataPlane.identifyBearer : identifyRequestDetailed;
+  const invokeControlPlaneTool: (invocation: ControlToolInvocation) => Promise<OpsEnvelope> = dataPlane
+    ? dataPlane.invokeControlPlaneTool ?? (async () => opsDeny(
+        "ACCESS_CONTROL_WRITER_UNAVAILABLE", { retryable: true }, "配置写入暂不可用，请在服务恢复后重试。"
+      ))
+    : invokeOpsTool;
   // P1-82／REQ-0122 D2：重查询主池＋轻元数据独立池按本次启动环境装配。
   // REQ-0119：borrowMax 与 SC-06 字节顶一并装配。
   const capacityResolved = resolveCapacityLimits();
@@ -9726,10 +9909,45 @@ export function buildProxy(options: BuildProxyOptions = {}) {
   void runStartupRecoveryScan();
 
   const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
+    const phase = getProcessLifecyclePhase();
+    if (dataPlane) {
+      const probePath = req.method === "GET" || req.method === "HEAD"
+        ? req.url?.split("?", 1)[0]
+        : undefined;
+      const liveProbe = probePath === "/livez";
+      let ready = false;
+      if (!liveProbe && phase === "SERVING") {
+        try {
+          ready = dataPlane.isReady() === true;
+        } catch {
+          // An unprovable local state cannot admit business traffic.
+        }
+      }
+      if (liveProbe || probePath === "/readyz") {
+        const ok = liveProbe || ready;
+        res.writeHead(ok ? 200 : 503, {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        });
+        res.end(req.method === "HEAD" ? undefined : JSON.stringify({ ok }));
+        return;
+      }
+      if (phase === "BOOTING" || (phase === "SERVING" && !ready)) {
+        res.writeHead(503, {
+          "content-type": "application/json",
+          "cache-control": "no-store"
+        });
+        res.end(JSON.stringify({ ok: false, error: {
+          code: "ACCESS_RECOVERY_REQUIRED",
+          message: "访问控制配置尚未就绪，请在服务恢复后重试。"
+        } }));
+        return;
+      }
+    }
+
     // Atomic SERVING check + ticket precedes every async admission/dispatch step.
     // GET is an idle transport subscription, not an accepted business RPC.
     const work = req.method === "GET" ? null : admitMcpProcessWork(res);
-    const phase = getProcessLifecyclePhase();
     if ((work && !work.ok) || phase === "DRAINING" || phase === "STOPPING" || phase === "STOPPED") {
       res.writeHead(503, { "content-type": "application/json", "cache-control": "no-store" });
       const denied = work && !work.ok ? work.error : null;
@@ -9747,14 +9965,13 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       return;
     }
     const readWait = createSemanticReadWaitContext(req, res, "");
+    const authorizationStamp = beginAuthorizationAdmission();
+    res.once("close", authorizationStamp.release);
     const handle = async () => {
     try {
       // 宿主 attested 确认：非 tools/call，先于 MCP 准入信封校验。
-      if (await handleSourceAmbiguityHostConfirm(req, res)) return;
+      if (await handleSourceAmbiguityHostConfirm(req, res, identifyBearer)) return;
 
-      // T04-3: stamp before admission so a narrowing committed while identity
-      // is being resolved still covers this request.
-      const authorizationStamp = currentAuthorizationSequence();
       // ─── Lucy v0.25 / L25-09 S02 / B6 / D3 ────────────────────────────────
       // 入口身份在**准入之前**分配：operation_id / attempt_id / ingress_event_id
       // 同时分配（D3）。被拒绝的请求也有 attempt_id，只是 execution=not_executed。
@@ -9762,6 +9979,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       readWait.ingressId = ingress.operationId;
       const admitted = await admitMcpRequest(req, res, ADMISSION_AUDIT, {
         skillsPassthroughEnabled,
+        identifyBearer,
         readBody,
         // 入口持久化屏障：`received` 写入成功才允许后续的授权 / 分派。
         onReceived: async ({ identity, sessionId }) => {
@@ -9801,11 +10019,14 @@ export function buildProxy(options: BuildProxyOptions = {}) {
           return { ok: true };
         }
       });
-      if (!admitted.ok) return;
-      const barrier = beginGuardedRequest(admitted.identity, res, authorizationStamp);
+      if (!admitted.ok || res.destroyed || res.writableEnded) return;
       // T07 / Spec §5.1: durable `request_admitted` before any upstream work;
       // content is released only after a durable `response_prepared`.
       const shape = ledgerRequestShape(req, admitted.body);
+      // initialize can include the Agent's visible sources in its instructions.
+      const protocolOnly = admitted.route === "mcp" && req.method === "POST" &&
+        (shape.method === "notifications/initialized" || shape.method === "ping");
+      const barrier = beginGuardedRequest(admitted.identity, res, authorizationStamp, { checksCatalogScope: !protocolOnly });
       if (req.method === "POST" && shape.method === "tools/call") {
         pendingMcpCalls += 1;
         setChannelDemand("mcp", true);
@@ -9829,6 +10050,57 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         method: shape.method,
         tool: shape.tool
       };
+      const sessionId = normalizeHeader(req.headers["mcp-session-id"]);
+      const acceptsSse = normalizeHeader(req.headers.accept)?.split(",")
+        .some((value) => value.trim().split(";", 1)[0].toLowerCase() === "text/event-stream");
+      if (admitted.route === "mcp" && req.method === "GET" && acceptsSse &&
+          !req.headers["last-event-id"] && ownsUpstreamSession(upstreamSessionOwner(admitted.identity), sessionId)) {
+        const receipt = await ledger.admit(context);
+        if (!receipt.ok) {
+          writeAuditUnavailable(res, null);
+          return;
+        }
+        const isCurrent = () => barrier.sendAdmission() === "allow" &&
+          ownsUpstreamSession(upstreamSessionOwner(admitted.identity), sessionId);
+        if (!isCurrent() || res.destroyed || res.writableEnded) {
+          if (!res.destroyed && !res.writableEnded) res.destroy();
+          await ledger.failed(context, "subscription_admission_revoked");
+          return;
+        }
+        await runWithBarrier(barrier, async () => {
+          let active: ClientRequest | undefined;
+          const stop = () => active?.destroy();
+          res.once("close", stop);
+          try {
+            const upstream = await forwardToKtx("GET", MCP_UPSTREAM_PATH,
+              headersWithOwnedSession(admitted.identity, req.headers), undefined, sessionId, (request) => {
+                active = request;
+                if (res.destroyed) request.destroy();
+              });
+            const type = normalizeHeader(upstream.headers["content-type"])?.split(";", 1)[0].trim().toLowerCase();
+            if (upstream.statusCode === 200 && type === "text/event-stream") {
+              active?.setTimeout(0);
+              await forwardDurableSubscription(upstream, res, { ledger, context, isCurrent, onSettled: options.onOperationSettled });
+              return;
+            }
+            installGatedResponseForAdmittedRequest(res, {
+              ledger, context, requestId: null, isCurrent, config: options.responseCommit,
+              onSettled: options.onOperationSettled
+            });
+            res.once("close", () => upstream.destroy());
+            pipeResponse(upstream, res);
+          } catch (error) {
+            if (!res.headersSent) {
+              await ledger.failed(context, "subscription_upstream_unavailable");
+              options.onOperationSettled?.();
+            }
+            throw error;
+          } finally {
+            res.off("close", stop);
+          }
+        });
+        return;
+      }
       const gated = await beginGatedResponse(res, {
         ledger,
         context,
@@ -9843,7 +10115,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         if (admitted.route === "skills") {
           await handleSkillsPassthrough(req, res, admitted);
         } else if (req.method === "POST") {
-          await handlePost(req, res, admitted, readWait);
+          await handlePost(req, res, admitted, readWait, invokeControlPlaneTool);
         } else {
           await handlePassthrough(req, res, admitted);
         }
@@ -9867,7 +10139,11 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     try {
       if (work?.ok) await work.run(handle);
       else await handle();
-    } finally { readWait.close(); }
+    } finally {
+      authorizationStamp.release();
+      res.off("close", authorizationStamp.release);
+      readWait.close();
+    }
   });
 
   return { server, host, port };

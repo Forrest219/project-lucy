@@ -16,7 +16,7 @@
  * 仅走 `user.allow` 旧式直配的用户（`hasLegacyDirectAllow`）**不获得任何 ops 授权**。
  */
 
-import { isOpsAssetKind, type OpsAssetKind, type OpsToolSpec } from "./control-plane.js";
+import { getOpsToolSpec, isOpsAssetKind, type OpsAssetKind, type OpsToolSpec } from "./control-plane.js";
 
 export interface OpsGrant {
   tools: string[];
@@ -221,4 +221,52 @@ export function authorizeOpsTargets(
     if (!match.matched) denied.push({ targetId: target.id, reasons: match.reasons });
   }
   return { ok: denied.length === 0, denied };
+}
+
+/**
+ * REQ-0161 §4 — Wave-1（A）两项既有控制面写工具。管理面（如 Token 的 owner 门禁）
+ * 以登记表 `CONTROL_PLANE_TOOLS` 为唯一事实源核对，不在调用方各自抄写。
+ */
+export const WAVE_A_OPS_WRITE_TOOL_NAMES: readonly string[] = [
+  "lucy_ops_connection_tables",
+  "lucy_ops_source_import"
+];
+
+/** 登记表中实际存在的 Wave-1 写工具 spec（缺登记即视为无授权面，不向缺失项授权）。 */
+export function waveAOpsWriteTools(): OpsToolSpec[] {
+  const tools: OpsToolSpec[] = [];
+  for (const name of WAVE_A_OPS_WRITE_TOOL_NAMES) {
+    const spec = getOpsToolSpec(name);
+    if (spec && spec.write) tools.push(spec);
+  }
+  return tools;
+}
+
+/**
+ * REQ-0161 §5.1 — 给定角色集合的 grant 并集是否对任一 Wave-1 写工具持有**目标级**
+ * 写授权。
+ *
+ * 对**项目实际连接**逐条 `matchOpsGrantForTarget` 精确匹配（工具、资产种类、连接
+ * 须由同一条 grant 覆盖）；`connectionIds` 为 `null`（连接清单不可读）时退回由各
+ * grant 自行声明的连接做同一精确匹配——此时无法用实际连接证伪，按持有写授权判定
+ * （fail-closed），不回落为「全部放行」。
+ */
+export function hasWaveAWriteGrant(
+  config: OpsAccessConfigLike | undefined,
+  roleIds: readonly string[],
+  connectionIds: readonly string[] | null
+): boolean {
+  const grants = collectOpsGrants(config, roleIds);
+  if (grants.length === 0) return false;
+  const declared = new Set<string>();
+  for (const grant of grants) {
+    for (const connection of grant.connections ?? []) declared.add(connection);
+  }
+  for (const tool of waveAOpsWriteTools()) {
+    const candidates = tool.connectionScoped ? connectionIds ?? [...declared].sort() : [""];
+    for (const connectionId of candidates) {
+      if (matchOpsGrantForTarget(grants, tool, connectionId).matched) return true;
+    }
+  }
+  return false;
 }

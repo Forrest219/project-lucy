@@ -27,15 +27,22 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
-import { CALIBER_BINDINGS_DIR_NAME, caliberBindingsPath, resolveContentPaths } from "./paths";
+import {
+  CALIBER_BINDINGS_DIR_NAME,
+  caliberBindingsPath,
+  resolveContentPaths,
+  type ContentPaths
+} from "./paths";
 import {
   buildSemanticModelIndex,
+  createSemanticPhaseReadContext,
   readSemanticJoinReferences,
   resolveSemanticDependencyClosure,
   semanticIdentityKey,
   type SemanticIdentityEntry,
   type SemanticModelIndex,
-  type SemanticTableIdentity
+  type SemanticTableIdentity,
+  type YamlReadResult
 } from "./semantic-identity";
 import {
   readPublishBlob,
@@ -226,9 +233,10 @@ export async function readPublishEvidence(
 
 async function readCurrentContent(
   projectRoot: string,
-  logicalPath: string
+  logicalPath: string,
+  contentPaths?: ContentPaths
 ): Promise<Buffer | null> {
-  const paths = await resolveContentPaths(projectRoot);
+  const paths = contentPaths ?? (await resolveContentPaths(projectRoot));
   const roots: Array<[string, string]> = [
     ["semantic-layer/", paths.semanticLayer],
     ["wiki/", paths.wiki],
@@ -354,13 +362,16 @@ const OVERLAY_SECTIONS: Array<{
   { key: "joins", added: "新增关联", removed: "删除关联", changed: "关联定义变更" }
 ];
 
-/** Summarize the concrete changes inside one overlay file. */
-export function diffOverlay(
-  beforeText: string | null,
-  afterText: string | null
+/**
+ * Record-level core of {@link diffOverlay}. `null` means "no usable record" —
+ * an absent file, an unparsable one, or a document that is not a record
+ * (empty file, scalar, array) — and that always fails the parse check, never
+ * silently an empty diff.
+ */
+function diffOverlayFromRecords(
+  before: Record<string, unknown> | null,
+  after: Record<string, unknown> | null
 ): { summaries: string[]; parseFailed: boolean } {
-  const before = parseYamlOrNull(beforeText);
-  const after = parseYamlOrNull(afterText);
   if (!before || !after) {
     return { summaries: [], parseFailed: true };
   }
@@ -378,6 +389,33 @@ export function diffOverlay(
   const afterGrain = stableJson(after.grain);
   if (beforeGrain !== afterGrain) summaries.push("粒度定义变更");
   return { summaries, parseFailed: false };
+}
+
+/** Summarize the concrete changes inside one overlay file. */
+export function diffOverlay(
+  beforeText: string | null,
+  afterText: string | null
+): { summaries: string[]; parseFailed: boolean } {
+  return diffOverlayFromRecords(parseYamlOrNull(beforeText), parseYamlOrNull(afterText));
+}
+
+/**
+ * REQ-0173 SC-02 — project a phase YAML outcome onto `parseYamlOrNull`'s
+ * contract: only an actual record survives; `absent`, `broken` and
+ * non-record documents (empty file, scalar, array) all mean "no usable
+ * record", producing the same `parseFailed` impact the textual path gave.
+ */
+function phaseYamlRecord(read: YamlReadResult): Record<string, unknown> | null {
+  if (read.status !== "ok") return null;
+  const json = read.jsonValue;
+  return json !== null && typeof json === "object" && !Array.isArray(json)
+    ? (json as Record<string, unknown>)
+    : null;
+}
+
+/** Absolute path of a current `semantic-layer/…` logical path. */
+function semanticAbsPath(contentPaths: ContentPaths, logicalPath: string): string {
+  return path.join(contentPaths.semanticLayer, logicalPath.slice("semantic-layer/".length));
 }
 
 /** Summarize the concrete changes inside one Schema Manifest table entry. */
@@ -475,7 +513,9 @@ export async function buildPublishImpact(
 ): Promise<PublishImpact> {
   const { projectRoot, snapshot } = options;
   const baseline = options.baseline === undefined ? await readPublishBaseline(projectRoot) : options.baseline;
-  const modelIndex = options.modelIndex ?? (await buildSemanticModelIndex(projectRoot));
+  const readContext = await createSemanticPhaseReadContext(projectRoot);
+  const modelIndex = options.modelIndex ?? (await buildSemanticModelIndex(projectRoot, readContext));
+  const phaseContentPaths = readContext.contentPaths;
   const stagedPaths = options.stagedPaths ?? new Set<string>();
 
   const unresolvedEntries: PublishImpactUnresolved[] = [];
@@ -511,7 +551,7 @@ export async function buildPublishImpact(
   for (const change of snapshot.changes) {
     if (!isWikiLogicalPath(change.logicalPath)) continue;
     wikiPaths.add(change.logicalPath);
-    const content = await readCurrentContent(projectRoot, change.logicalPath);
+    const content = await readCurrentContent(projectRoot, change.logicalPath, phaseContentPaths);
     wikiChanges.push({
       filePath: change.logicalPath,
       title: wikiTitle(change.logicalPath, content ? content.toString("utf8") : null),
@@ -556,8 +596,12 @@ export async function buildPublishImpact(
       const beforeText = change.baselineDigest
         ? (await readPublishBlob(projectRoot, change.baselineDigest))?.toString("utf8") ?? null
         : null;
-      const afterText = (await readCurrentContent(projectRoot, change.logicalPath))?.toString("utf8") ?? null;
-      const diff = diffOverlay(beforeText, afterText);
+      // The diff's CURRENT side is the phase's shared read+parse — the same
+      // attempt the dependency closure reuses, never a second read/parse.
+      const afterRead = await readContext.readYamlDetailed(
+        semanticAbsPath(phaseContentPaths, change.logicalPath)
+      );
+      const diff = diffOverlayFromRecords(parseYamlOrNull(beforeText), phaseYamlRecord(afterRead));
       if (diff.parseFailed) {
         // The file cannot be parsed at all. A generic "content changed" note
         // would hide an unreadable file behind a plausible-looking reason, so
@@ -608,9 +652,12 @@ export async function buildPublishImpact(
     const beforeText = change.baselineDigest
       ? (await readPublishBlob(projectRoot, change.baselineDigest))?.toString("utf8") ?? null
       : null;
-    const afterText = (await readCurrentContent(projectRoot, change.logicalPath))?.toString("utf8") ?? null;
     const beforeDoc = parseYamlOrNull(beforeText);
-    const afterDoc = parseYamlOrNull(afterText);
+    // Same shared phase read as the model index — one attempt for this path.
+    const afterRead = await readContext.readYamlDetailed(
+      semanticAbsPath(phaseContentPaths, change.logicalPath)
+    );
+    const afterDoc = phaseYamlRecord(afterRead);
     if (!beforeDoc || !afterDoc) {
       unresolvedEntries.push({
         filePath: change.logicalPath,
@@ -684,7 +731,7 @@ export async function buildPublishImpact(
   const selected = [...buckets.values()].map((bucket) => bucket.identity);
   if (selected.length > 0) {
     try {
-      const closure = await resolveSemanticDependencyClosure(projectRoot, modelIndex, selected);
+      const closure = await resolveSemanticDependencyClosure(projectRoot, modelIndex, selected, readContext);
       for (const dependency of closure.dependencies) {
         const key = semanticIdentityKey(dependency.identity);
         if (buckets.has(key)) continue;

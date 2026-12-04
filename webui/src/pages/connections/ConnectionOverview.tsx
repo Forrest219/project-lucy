@@ -73,6 +73,19 @@ const SetupAssistantModal = lazy(() => import("../../components/onboarding").the
 /** Spec 107: client staleTime aligned with server TTL. */
 const LIVE_SCHEMAS_STALE_MS = 10 * 60 * 1000;
 
+/**
+ * REQ-0173 T05 — click→feedback bound of one manual live-catalog refresh:
+ * 60 s server queue + 120 s probe + 5 s transfer/render margin.
+ */
+const LIVE_CATALOG_REFRESH_BOUND_MS = 185_000;
+
+type LiveCatalogRefreshEntry = {
+  epoch: number;
+  controller: AbortController;
+  timer: ReturnType<typeof setTimeout>;
+  timedOut: boolean;
+};
+
 function engineLabel(engine?: string) {
   const normalized = engine?.toLowerCase();
   if (normalized === "mysql") return "MySQL";
@@ -605,6 +618,96 @@ export function ConnectionOverview() {
   const [downloadingManifestKey, setDownloadingManifestKey] = useState<string | null>(null);
   const [refreshingLiveByConnection, setRefreshingLiveByConnection] = useState<Record<string, boolean>>({});
   const [testDrawerConnId, setTestDrawerConnId] = useState<string | null>(null);
+
+  // REQ-0173 T05 — the newest manual refresh wins: a new click or an unmount
+  // aborts the old wait and discards its late response.
+  const liveCatalogRefreshRef = useRef(new Map<string, LiveCatalogRefreshEntry>());
+  const liveCatalogRefreshEpochRef = useRef(0);
+  useEffect(() => {
+    const pending = liveCatalogRefreshRef.current;
+    return () => {
+      for (const entry of pending.values()) {
+        clearTimeout(entry.timer);
+        entry.controller.abort();
+      }
+      pending.clear();
+    };
+  }, []);
+
+  function refreshLiveCatalog(connId: string): void {
+    const pending = liveCatalogRefreshRef.current;
+    const previous = pending.get(connId);
+    if (previous) {
+      clearTimeout(previous.timer);
+      previous.controller.abort();
+      pending.delete(connId);
+    }
+    const epoch = ++liveCatalogRefreshEpochRef.current;
+    const controller = new AbortController();
+    // Monotonic absolute deadline; the response is checked against it at
+    // arrival even when the scheduled timeout callback is not processed yet.
+    const deadline = performance.now() + LIVE_CATALOG_REFRESH_BOUND_MS;
+    let rejectOnTimeout: ((error: Error) => void) | null = null;
+    const clickBound = new Promise<never>((_resolve, reject) => {
+      rejectOnTimeout = reject;
+    });
+    const entry: LiveCatalogRefreshEntry = {
+      epoch,
+      controller,
+      timedOut: false,
+      timer: setTimeout(() => {
+        entry.timedOut = true;
+        controller.abort();
+        rejectOnTimeout?.(new Error("live catalog refresh exceeded the click bound"));
+      }, LIVE_CATALOG_REFRESH_BOUND_MS)
+    };
+    pending.set(connId, entry);
+    setRefreshingLiveByConnection((current) => ({ ...current, [connId]: true }));
+    const stillCurrent = () => pending.get(connId)?.epoch === epoch;
+    void (async () => {
+      try {
+        const data = await Promise.race([
+          apiGet<LiveSchemasResponse>(
+            `/api/connections/${encodeURIComponent(connId)}/live-schemas?refresh=1&purpose=manual`,
+            { signal: controller.signal }
+          ),
+          clickBound
+        ]);
+        if (!stillCurrent()) return;
+        if (performance.now() >= deadline) {
+          // A late response is discarded with the same retryable timeout
+          // feedback the scheduled timer would have given.
+          toast.error("重新拉取库内目录超时，请稍后重试。");
+          return;
+        }
+        if (data.status === "error") {
+          // A failure payload never overwrites the previous complete result;
+          // the error state is written only without prior complete data.
+          const cached = queryClient.getQueryData<LiveSchemasResponse>(queryKeys.connectionLiveSchemas(connId));
+          if (cached?.status !== "ok") {
+            queryClient.setQueryData(queryKeys.connectionLiveSchemas(connId), data);
+          }
+          toast.error(data.reason || "重新拉取库内目录失败");
+          return;
+        }
+        queryClient.setQueryData(queryKeys.connectionLiveSchemas(connId), data);
+      } catch (err) {
+        if (!stillCurrent()) return;
+        if (entry.timedOut) {
+          toast.error("重新拉取库内目录超时，请稍后重试。");
+        } else if (!controller.signal.aborted) {
+          toast.error(err instanceof Error ? err.message : "重新拉取库内目录失败");
+        }
+      } finally {
+        if (stillCurrent()) {
+          clearTimeout(entry.timer);
+          pending.delete(connId);
+          setRefreshingLiveByConnection((current) => ({ ...current, [connId]: false }));
+        }
+      }
+    })();
+  }
+
   const [testLogsExpanded, setTestLogsExpanded] = useState(false);
   const [openMore, setOpenMore] = useState<OpenMore | null>(null);
   const schemaMoreCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1124,21 +1227,7 @@ export function ConnectionOverview() {
                             disabled={Boolean(liveQuery?.isFetching || refreshingLiveByConnection[conn.id])}
                             onClick={() => {
                               closeMore();
-                              void (async () => {
-                                setRefreshingLiveByConnection((current) => ({ ...current, [conn.id]: true }));
-                                try {
-                                  const data = await apiGet<LiveSchemasResponse>(
-                                    `/api/connections/${encodeURIComponent(conn.id)}/live-schemas?refresh=1&purpose=manual`
-                                  );
-                                  queryClient.setQueryData(queryKeys.connectionLiveSchemas(conn.id), data);
-                                } catch (err) {
-                                  toast.error(
-                                    err instanceof Error ? err.message : "重新拉取库内目录失败"
-                                  );
-                                } finally {
-                                  setRefreshingLiveByConnection((current) => ({ ...current, [conn.id]: false }));
-                                }
-                              })();
+                              refreshLiveCatalog(conn.id);
                             }}
                             data-testid={`refresh-live-catalog-${conn.id}`}
                             title="向数据库查看现在有哪些 Schema 和多少张表。"

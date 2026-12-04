@@ -1,7 +1,6 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { resetAdminsCache } from "../auth/admins-store.js";
 import { isPublicApi } from "../auth/guard.js";
@@ -83,24 +82,6 @@ function sampleUrl(openapiPath: string): string {
 
 function bodySchema(operation: Operation) {
   return operation.requestBody?.content?.["application/json"]?.schema;
-}
-
-function asActor(app: FastifyInstance, role: "owner" | "operator") {
-  app.addHook("onRequest", async (request) => {
-    request.lucyAdmin = {
-      session: null,
-      admin: {
-        id: role === "owner" ? "owner_1" : "op_1",
-        account_uid: "uid",
-        display_name: role,
-        role,
-        enabled: true,
-        created_at: "2026-01-01T00:00:00.000Z"
-      },
-      stateUnavailable: false,
-      authMode: "required"
-    };
-  });
 }
 
 describe("admin OpenAPI discoverability", () => {
@@ -437,30 +418,59 @@ describe("admin OpenAPI discoverability", () => {
     expect(doc.paths["/api/admin/agents/{userId}/tokens"]?.post?.description).toContain("所有者");
     await spec.close();
 
-    const operator = buildServer();
-    asActor(operator, "operator");
-    await operator.ready();
-    const denied = await operator.inject({
+    // 提交路径在共享窗口内重读管理员权限（REQ-0161 §5.2 recheck），注入式身份会被
+    // 服务器侧复核覆盖，须用真实会话夹具（登录态 Cookie）。
+    const ownerPassword = "owner-password-1";
+    const operatorPassword = "operator-password-1";
+    await writeFile(
+      path.join(projectRoot, "webui", "config", "admins.yaml"),
+      `version: "1"
+admins:
+  - id: owner_1
+    display_name: Owner
+    password_hash: "${await hashPassword(ownerPassword)}"
+    role: owner
+    enabled: true
+  - id: op_1
+    display_name: Op
+    password_hash: "${await hashPassword(operatorPassword)}"
+    role: operator
+    enabled: true
+`,
+      "utf8"
+    );
+    resetAdminsCache();
+
+    const app = buildServer();
+    await app.ready();
+    const loginCookie = async (adminId: string, password: string): Promise<string> => {
+      const login = await app.inject({ method: "POST", url: "/api/auth/login", payload: { adminId, password } });
+      expect(login.statusCode).toBe(200);
+      const cookie = login.headers["set-cookie"];
+      return String(Array.isArray(cookie) ? cookie[0] : cookie).split(";")[0];
+    };
+    const operatorCookie = await loginCookie("op_1", operatorPassword);
+    const ownerCookie = await loginCookie("owner_1", ownerPassword);
+
+    const denied = await app.inject({
       method: "POST",
       url: "/api/admin/agents/delegated_bot/tokens",
+      headers: { cookie: operatorCookie },
       payload: { label: "ops-token", expires_in: "30d" }
     });
     expect(denied.statusCode).toBe(403);
     expect(denied.json().error.code).toBe("OWNER_REQUIRED");
     const yaml = await readFile(path.join(projectRoot, "webui/config/access.yaml"), "utf8");
     expect(yaml).not.toContain("ops-token");
-    await operator.close();
 
-    const owner = buildServer();
-    asActor(owner, "owner");
-    await owner.ready();
-    const allowed = await owner.inject({
+    const allowed = await app.inject({
       method: "POST",
       url: "/api/admin/agents/delegated_bot/tokens",
+      headers: { cookie: ownerCookie },
       payload: { label: "owner-token", expires_in: "30d" }
     });
     expect(allowed.statusCode).toBe(200);
     expect(allowed.json().data.token).toMatch(/^[0-9a-f]{64}$/);
-    await owner.close();
+    await app.close();
   });
 });

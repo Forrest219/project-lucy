@@ -39,7 +39,7 @@ import {
 } from "../proxy/row-policy-preview.js";
 import { constraintsSourceKey } from "../proxy/agent-constraints.js";
 import { loadSourceFieldCatalogWithProvenance } from "../proxy/row-policy-catalog.js";
-import type { RowGrant, RowPolicyPredicateInput } from "../proxy/row-policy.js";
+import type { ResolvedRowPolicyPredicate, RowGrant, RowPolicyPredicateInput } from "../proxy/row-policy.js";
 import { readAccessSnapshot, type AccessSnapshot } from "./permission-display.js";
 import {
   currentPolicyGeneration,
@@ -186,11 +186,13 @@ export type RowPolicyViewBase = {
  * the merged Agent permissions — a union loses 「which table came from which
  * Role」and P1-1 §3.3 needs the per-Role branch.
  */
-export async function readRowPolicyViewBase(projectRoot: string): Promise<
+type CapturedAccessFile = { raw: string; version: string };
+
+export async function readRowPolicyViewBase(projectRoot: string, captured?: CapturedAccessFile): Promise<
   | { ok: true; base: RowPolicyViewBase }
   | { ok: false; snapshot: AccessSnapshot }
 > {
-  const snapshot = await readAccessSnapshot(projectRoot);
+  const snapshot = await readAccessSnapshot(projectRoot, captured?.raw, captured?.version);
   if (!snapshot.runtimeConfig) return { ok: false, snapshot };
   const expanded = expandRowPolicyTemplatesInConfig(snapshot.runtimeConfig);
   const context = await buildAdminPermissionContext(expanded.config);
@@ -232,6 +234,67 @@ function snapshotContextOfBase(
     failures,
     generation: base.generation
   });
+}
+
+/**
+ * The snapshot identity + degradation state of one request's view base.
+ *
+ * REQ-0172 SC-05: consumers that only need the snapshot identity of the table
+ * list (the template read model) must NOT pay for the full per-table union
+ * compile — they share the ONE base the request already built. The derivation
+ * stays the single implementation `listRowPolicyTables` has always used: a
+ * snapshot where every required compile failed is `unavailable` (P1-1 §5.3),
+ * never a zero fill.
+ */
+export type RowPolicyViewSummary = {
+  snapshot: SnapshotContext;
+  state: SnapshotContext["state"];
+  /** Every required Role compile failed and nothing was granted. */
+  allCompilesFailed: boolean;
+  failures: Array<{ subjectId: string; reason: string }>;
+};
+
+/** Derive the summary from an already-built base — the tails of both read paths agree. */
+export function rowPolicyViewSummaryOfBase(base: RowPolicyViewBase): RowPolicyViewSummary {
+  const failures = base.roles
+    .filter((role) => !role.ok)
+    .map((role) => ({ subjectId: role.roleId, reason: role.reason ?? "role_resolution_failed" }));
+  const capabilities = base.roles.flatMap((role) => role.capabilities);
+  const snapshot = snapshotContextOfBase(base, capabilities, failures);
+  const allCompilesFailed = everyCompileFailed(capabilities.length, failures.length);
+  return {
+    snapshot,
+    state: allCompilesFailed ? "unavailable" : snapshot.state,
+    allCompilesFailed,
+    failures
+  };
+}
+
+/**
+ * Read the base ONCE and return its summary.
+ *
+ * An unreadable snapshot degrades to `unavailable` exactly like
+ * `listRowPolicyTables` has always answered for the same condition — the two
+ * read paths of the same module can never disagree (RTV-05).
+ */
+export async function readRowPolicyViewSummary(
+  projectRoot: string,
+  captured: CapturedAccessFile
+): Promise<RowPolicyViewSummary> {
+  const read = await readRowPolicyViewBase(projectRoot, captured);
+  if (!read.ok) {
+    return {
+      snapshot: snapshotContextOf({
+        snapshot: read.snapshot,
+        failures: [],
+        generation: currentPolicyGeneration()
+      }),
+      state: "unavailable",
+      allCompilesFailed: false,
+      failures: []
+    };
+  }
+  return rowPolicyViewSummaryOfBase(read.base);
 }
 
 /**
@@ -593,6 +656,39 @@ export function rowPolicyGrantStatusOf(
     : { grantStatus: "compile_failed", grantStatusReason: union.reason };
 }
 
+// ─── REQ-0172 SC-06 — exact (Role × grant) folding keys ──────────────────────
+//
+// A Role's compiled capabilities are fan out per (tool × source), so one Role
+// grants one table through EVERY data-plane tool it holds — the same `RowGrant`
+// object repeated per tool. Folding those duplicates keeps the union honest
+// (OR of identical arms is the identical arm) and shrinks the per-table work
+// from O(R × Tools) to O(R). The fold is EXACT, never value-normalizing:
+// `rowGrantDigest` is deliberately unusable here (it lower-cases fields /
+// values and sorts `in` lists before hashing), so `1` vs `"1"` vs `true`,
+// `0` vs `-0`, `NaN` vs `Infinity`, `eq` vs single-value `in`, reordered `in`
+// lists and case/whitespace differences all keep their own entries and the
+// existing union semantics decide.
+
+function exactScalarFoldToken(value: string | number | boolean): string {
+  if (typeof value === "string") return `s:${value}`;
+  if (typeof value === "boolean") return `b:${value}`;
+  return `n:${Object.is(value, -0) ? "-0" : String(value)}`;
+}
+
+function exactPredicateFoldToken(predicate: ResolvedRowPolicyPredicate): string {
+  const values =
+    predicate.op === "eq"
+      ? [predicate.value === undefined ? null : exactScalarFoldToken(predicate.value)]
+      : (predicate.values ?? []).map(exactScalarFoldToken);
+  return JSON.stringify([predicate.field, predicate.sourceName, predicate.op, values]);
+}
+
+function exactGrantFoldKey(roleId: string, grant: RowGrant): string {
+  return grant.kind === "all"
+    ? JSON.stringify([roleId, "all"])
+    : JSON.stringify([roleId, "scoped", grant.orArms.map((arm) => arm.map(exactPredicateFoldToken))]);
+}
+
 export type RowPolicyTableListFilters = {
   connectionId?: string;
   schema?: string;
@@ -654,14 +750,12 @@ export async function listRowPolicyTables(
       table: RowPolicyTableIdentity & { physicalTable: string };
       roleIds: Set<string>;
       grants: Array<{ roleId: string; grant: RowGrant }>;
+      /** REQ-0172 SC-06 — exact fold keys already kept (same Role + same grant). */
+      grantKeys: Set<string>;
     }
   >();
-  const failures: Array<{ subjectId: string; reason: string }> = [];
   for (const role of base.roles) {
-    if (!role.ok) {
-      failures.push({ subjectId: role.roleId, reason: role.reason ?? "role_resolution_failed" });
-      continue;
-    }
+    if (!role.ok) continue;
     for (const capability of role.capabilities) {
       // The CANONICAL source key, not a hand-rolled concatenation. The old
       // `${conn}${schema}${source}` had no separator, so
@@ -678,17 +772,35 @@ export async function listRowPolicyTables(
           physicalTable: capability.physicalTable
         },
         roleIds: new Set<string>(),
-        grants: []
+        grants: [],
+        grantKeys: new Set<string>()
       };
       entry.roleIds.add(role.roleId);
-      entry.grants.push({ roleId: role.roleId, grant: capability.rowGrant });
+      // REQ-0172 SC-06 — capabilities are materialized per (tool × source), so
+      // the SAME Role repeats the SAME grant for every data-plane tool it
+      // holds. Only the (Role + EXACT grant) duplicates fold; any true
+      // difference keeps its own entry and the existing union/merge decides.
+      const foldKey = exactGrantFoldKey(role.roleId, capability.rowGrant);
+      if (!entry.grantKeys.has(foldKey)) {
+        entry.grantKeys.add(foldKey);
+        entry.grants.push({ roleId: role.roleId, grant: capability.rowGrant });
+      }
       byTable.set(key, entry);
     }
   }
 
   // The Agents that reach a table are the Agents whose Role set intersects the
-  // granting Roles of that table.
-  const agentReach = new Map<string, Set<string>>();
+  // granting Roles of that table. The count is the CONFIGURED reach (P1-1 §6.2
+  // 「涉及 Agent 数」): membership of the granting Roles, same as the single-
+  // table view that keeps disabled Agents visible with their `enabled` flag —
+  // the enabled-only 「有效授权」count lives on a different surface
+  // (`authorizedCountsFromBatch`) and must not leak into this column.
+  //
+  // REQ-0172 SC-06 — index members per Role ONCE, then reuse the union per
+  // ACTUAL granting-role combination instead of scanning every user against
+  // every table (was O(U × T_all)): 200 tables granted by the same 1-Role
+  // combination with 500 Agents build the member union exactly once.
+  const membersByRole = new Map<string, string[]>();
   const users = base.config.users ?? [];
   for (const user of users) {
     const roleIds = Array.isArray(user.roles)
@@ -696,14 +808,24 @@ export async function listRowPolicyTables(
       : typeof user.role === "string" && user.role.trim()
         ? [user.role.trim()]
         : [];
-    if (roleIds.length === 0) continue;
-    for (const [key, entry] of byTable) {
-      if (!roleIds.some((roleId) => entry.roleIds.has(roleId))) continue;
-      const agents = agentReach.get(key) ?? new Set<string>();
-      agents.add(user.id);
-      agentReach.set(key, agents);
+    for (const roleId of roleIds) {
+      const members = membersByRole.get(roleId);
+      if (members) members.push(user.id);
+      else membersByRole.set(roleId, [user.id]);
     }
   }
+  const agentReachByCombination = new Map<string, Set<string>>();
+  const agentReachOf = (roleIds: Set<string>): Set<string> => {
+    const combinationKey = JSON.stringify([...roleIds].sort());
+    const hit = agentReachByCombination.get(combinationKey);
+    if (hit) return hit;
+    const reach = new Set<string>();
+    for (const roleId of roleIds) {
+      for (const memberId of membersByRole.get(roleId) ?? []) reach.add(memberId);
+    }
+    agentReachByCombination.set(combinationKey, reach);
+    return reach;
+  };
 
   type RowPolicyTableIndexRow = {
     table: RowPolicyTableIdentity & { physicalTable: string };
@@ -714,12 +836,12 @@ export async function listRowPolicyTables(
   };
 
   const indexRows: RowPolicyTableIndexRow[] = [];
-  for (const [key, entry] of byTable) {
+  for (const entry of byTable.values()) {
     if (filters.connectionId && normalize(filters.connectionId) !== normalize(entry.table.connectionId)) continue;
     if (filters.schema && normalize(filters.schema) !== normalize(entry.table.schema)) continue;
     if (filters.sourceName && normalize(filters.sourceName) !== normalize(entry.table.sourceName)) continue;
     if (filters.roleId && !entry.roleIds.has(filters.roleId)) continue;
-    const agents = agentReach.get(key) ?? new Set<string>();
+    const agents = agentReachOf(entry.roleIds);
     if (filters.agentId && !agents.has(filters.agentId)) continue;
     const roleGrants: PreviewRoleGrant[] = entry.grants.map((item) => ({
       roleId: item.roleId,
@@ -776,19 +898,19 @@ export async function listRowPolicyTables(
     ? rowsForCompile.map(enrichRowPolicyTableIndexRow)
     : [];
 
-  const capabilities = base.roles.flatMap((role) => role.capabilities);
-  const snapshot = snapshotContextOfBase(base, capabilities, failures);
   // Every required compile failed ⇒ `unavailable`, NOT 「0 张表」. The single-
   // table view already answered this with `everyCompileFailed`; the list view
   // answered it with `no_match` + `partial`, so the two read paths of the SAME
   // module disagreed on the same condition (P1-1 §5.3 / RTV-05).
-  const unavailable = everyCompileFailed(capabilities.length, failures.length);
+  const summary = rowPolicyViewSummaryOfBase(base);
   return {
-    snapshot,
-    state: unavailable ? "unavailable" : snapshot.state,
-    status: unavailable ? "unavailable" : indexRows.length === 0 ? "no_match" : "ok",
+    snapshot: summary.snapshot,
+    state: summary.state,
+    // A DEGRADED snapshot (`state: "unavailable"` without a compile failure)
+    // still lists its rows; 「全部失败」alone flips the status (RTV-05).
+    status: summary.allCompilesFailed ? "unavailable" : indexRows.length === 0 ? "no_match" : "ok",
     tables,
-    failures,
+    failures: summary.failures,
     ...(listOptions?.page !== undefined && listOptions?.pageSize !== undefined
       ? { page: { page: listOptions.page, pageSize: listOptions.pageSize, total: indexRows.length } }
       : {}),

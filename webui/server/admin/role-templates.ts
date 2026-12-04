@@ -185,6 +185,31 @@ export const ROLE_TEMPLATES: Record<string, RoleTemplate> = {
         "lucy_skill_read"
       ]
     }
+  },
+  /**
+   * REQ-0161 §2/§4 — 配置运维参考模板（lucy_config Role）。
+   *
+   * 只含两条 `allow.ops` grant：`lucy_ops_connection_tables` 必需 `governance`，
+   * `lucy_ops_source_import` 必需 `semantic`。模板 grant **不带连接**——授权连接
+   * 待实例选择；现有通用匹配唯有精确连接命中才授权（fail-closed），未填写前
+   * 不授予任何目标。纯配置模板省略数据面 `allow.tools`、数据连接与通配符。
+   */
+  lucy_config: {
+    id: "lucy_config",
+    description:
+      "配置运维：经 allow.ops 在授权连接执行配置写入——lucy_ops_connection_tables 设置启用表范围、移除 Schema；lucy_ops_source_import 导入表语义、恢复历史版本。授权连接待实例选择。",
+    allow: {
+      ops: [
+        {
+          tools: ["lucy_ops_connection_tables"],
+          asset_kinds: ["governance"]
+        },
+        {
+          tools: ["lucy_ops_source_import"],
+          asset_kinds: ["semantic"]
+        }
+      ]
+    }
   }
 };
 

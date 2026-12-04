@@ -82,7 +82,7 @@ export function resetEnabledTablesWriteAdmissionForTests(): void {
   enabledTablesWriteInFlight = false;
 }
 
-export function assertProposedKtxYaml(proposedYaml: string): { proposedYaml: string } {
+function assertValidKtxYaml(proposedYaml: string): void {
   const check = parseDocument(proposedYaml);
   if (check.errors.length > 0) {
     throw enabledTableError(
@@ -90,33 +90,23 @@ export function assertProposedKtxYaml(proposedYaml: string): { proposedYaml: str
       `Failed to patch ktx.yaml enabled_tables: ${check.errors[0]?.message ?? "unknown error"}`
     );
   }
+}
+
+export function assertProposedKtxYaml(proposedYaml: string): { proposedYaml: string } {
+  assertValidKtxYaml(proposedYaml);
   return { proposedYaml };
 }
 
 /**
- * 单连接的 `enabled_tables` 行级补丁。
+ * 单连接 `enabled_tables` 的**行级补丁核心**：在已块化的行数组上就位替换，
+ * 不做任何 YAML 解析——批量合并补丁据此对整份 `ktx.yaml` 只解析一次
+ * （REQ-0173 T07 / SC-07），错误语义（`CONNECTION_NOT_FOUND`）与单连接入口一致。
  */
-export function patchConnectionEnabledTablesYaml(
-  rawYamlText: string,
+function patchConnectionEnabledTablesLines(
+  lines: string[],
   connId: string,
   newEnabledTables: string[]
-): { proposedYaml: string } {
-  // Flow mappings cannot host a block `enabled_tables` list. Convert first so
-  // the line-level patch never emits illegal YAML.
-  const yamlText = ktxYamlWithBlockConnections(rawYamlText);
-  const doc = parseDocument(yamlText, { keepSourceTokens: true });
-  const connections = doc.get("connections", true) as
-    | { get?: (key: string, keepScalar?: boolean) => unknown }
-    | undefined;
-  if (!connections || typeof connections.get !== "function") {
-    throw enabledTableError("CONNECTION_NOT_FOUND", `Connection '${connId}' not found in ktx.yaml`);
-  }
-  const connNode = connections.get(connId, true);
-  if (!connNode) {
-    throw enabledTableError("CONNECTION_NOT_FOUND", `Connection '${connId}' not found in ktx.yaml`);
-  }
-
-  const lines = yamlText.split("\n");
+): void {
   const connectionsLine = lines.findIndex((line) => /^(\s*)connections:\s*(?:#.*)?$/.test(line));
   if (connectionsLine === -1) {
     throw enabledTableError("CONNECTION_NOT_FOUND", `Connection '${connId}' not found in ktx.yaml`);
@@ -152,7 +142,7 @@ export function patchConnectionEnabledTablesYaml(
       .find((line) => isStructuralYamlLine(line) && lineIndent(line) > connIndent);
     const fieldIndent = firstFieldLine ? lineIndent(firstFieldLine) : connIndent + 2;
     lines.splice(connEnd, 0, ...enabledTablesBlock(fieldIndent, newEnabledTables));
-    return assertProposedKtxYaml(lines.join("\n"));
+    return;
   }
 
   const fieldIndent = lineIndent(lines[enabledTablesLine]);
@@ -162,24 +152,168 @@ export function patchConnectionEnabledTablesYaml(
     enabledTablesEnd - enabledTablesLine,
     ...enabledTablesBlock(fieldIndent, newEnabledTables)
   );
+}
+
+/**
+ * 单连接的 `enabled_tables` 行级补丁。
+ */
+export function patchConnectionEnabledTablesYaml(
+  rawYamlText: string,
+  connId: string,
+  newEnabledTables: string[]
+): { proposedYaml: string } {
+  // Flow mappings cannot host a block `enabled_tables` list. Convert first so
+  // the line-level patch never emits illegal YAML.
+  const yamlText = ktxYamlWithBlockConnections(rawYamlText);
+  const doc = parseDocument(yamlText, { keepSourceTokens: true });
+  const connections = doc.get("connections", true) as
+    | { get?: (key: string, keepScalar?: boolean) => unknown }
+    | undefined;
+  if (!connections || typeof connections.get !== "function") {
+    throw enabledTableError("CONNECTION_NOT_FOUND", `Connection '${connId}' not found in ktx.yaml`);
+  }
+  const connNode = connections.get(connId, true);
+  if (!connNode) {
+    throw enabledTableError("CONNECTION_NOT_FOUND", `Connection '${connId}' not found in ktx.yaml`);
+  }
+
+  const lines = yamlText.split("\n");
+  patchConnectionEnabledTablesLines(lines, connId, newEnabledTables);
   return assertProposedKtxYaml(lines.join("\n"));
+}
+
+// ---------------------------------------------------------------------------
+// REQ-0173 T07（SC-07）— 批量合并补丁的解析计数缝（专项测试证据用；生产路径不得改写）。
+// ---------------------------------------------------------------------------
+
+const ktxYamlBatchParseCounters = {
+  /** `patchKtxYamlBatch` 对合并 CST 的解析次数（含 Schema 移除时每批一次，否则零次）。 */
+  batchDocParses: 0,
+  /** `patchKtxYamlBatch` 对最终提议文本的校验解析次数（每批一次，T07 允许的终验）。 */
+  batchValidationParses: 0
+};
+
+export function ktxYamlPatchParseCountsForTests(): Readonly<typeof ktxYamlBatchParseCounters> {
+  return { ...ktxYamlBatchParseCounters };
+}
+
+export function resetKtxYamlPatchParseCountsForTests(): void {
+  ktxYamlBatchParseCounters.batchDocParses = 0;
+  ktxYamlBatchParseCounters.batchValidationParses = 0;
+}
+
+/** `patchKtxYamlBatch` 的输入：先全部启用表整表替换，再全部 Schema 移除。 */
+export interface KtxYamlBatchPatch {
+  enabledTables?: ReadonlyArray<{ connId: string; enabledTables: string[] }>;
+  removeSchemas?: ReadonlyArray<{ connId: string; schema: string }>;
+}
+
+export interface KtxYamlBatchPatchResult {
+  proposedYaml: string;
+  /** 每个 Schema 移除目标实际裁掉的启用条目（与 `patchRemoveSchemaYaml` 同口径，原序）。 */
+  removedEnabledTables: Array<{ connId: string; schema: string; removedEnabledTables: string[] }>;
+}
+
+/**
+ * **整批一次合并补丁**（REQ-0173 T07 / SC-07）：整份 `ktx.yaml` 在每批内
+ *
+ * - 只块化一次、启用表行级补丁全程零解析；
+ * - 有 Schema 移除时只在同一棵 CST 上解析一次并顺序生效；
+ * - 最后对提议文本做**一次**最终校验解析（T07 允许的终验）。
+ *
+ * 不再随目标数重解析。生效顺序与既有组合同序：先全部 `enabled_tables` 整表替换，
+ * 再逐一按 `removeSchema` 裁剪；顺序、注释与未知字段沿用行级／CST 既有口径。
+ */
+export function patchKtxYamlBatch(rawYamlText: string, batch: KtxYamlBatchPatch): KtxYamlBatchPatchResult {
+  const yamlText = ktxYamlWithBlockConnections(rawYamlText);
+  const lines = yamlText.split("\n");
+  for (const entry of batch.enabledTables ?? []) {
+    patchConnectionEnabledTablesLines(lines, entry.connId, entry.enabledTables);
+  }
+  let proposedYaml = lines.join("\n");
+  const removedEnabledTables: KtxYamlBatchPatchResult["removedEnabledTables"] = [];
+  const removals = batch.removeSchemas ?? [];
+  if (removals.length > 0) {
+    ktxYamlBatchParseCounters.batchDocParses += 1;
+    const doc = parseDocument(proposedYaml, { keepSourceTokens: true });
+    if (doc.errors.length > 0) {
+      throw enabledTableError(
+        "CONNECTION_NOT_FOUND",
+        `Failed to parse ktx.yaml: ${doc.errors[0]?.message ?? "unknown error"}`
+      );
+    }
+    const connections = doc.get("connections", true) as
+      | { get?: (key: string, keepScalar?: boolean) => unknown }
+      | undefined;
+    if (!connections || typeof connections.get !== "function") {
+      throw enabledTableError(
+        "CONNECTION_NOT_FOUND",
+        `Connection '${removals[0]!.connId}' not found in ktx.yaml`
+      );
+    }
+    for (const removal of removals) {
+      const conn = connections.get(removal.connId, true) as
+        | { get?: (key: string, keepScalar?: boolean) => unknown }
+        | undefined;
+      if (!conn || typeof conn.get !== "function") {
+        throw enabledTableError("CONNECTION_NOT_FOUND", `Connection '${removal.connId}' not found in ktx.yaml`);
+      }
+      removedEnabledTables.push({
+        connId: removal.connId,
+        schema: removal.schema,
+        removedEnabledTables: removeSchemaFromConnectionNode(conn, removal.schema)
+      });
+    }
+    proposedYaml = doc.toString();
+  }
+  // 唯一一次最终校验解析——REQ-0173 T07 允许的终验。
+  ktxYamlBatchParseCounters.batchValidationParses += 1;
+  assertValidKtxYaml(proposedYaml);
+  return { proposedYaml, removedEnabledTables };
 }
 
 /**
  * **多连接一次合并补丁**（Spec §4.5 规则 2）。
  *
- * 逐连接在内存中生成补丁并串联，最终只产出一份 yaml 文本——
- * 调用方对 `ktx.yaml` **只写一次**。
+ * 与逐连接串联同一行级核心，最终只产出一份 yaml 文本——调用方对 `ktx.yaml` **只写一次**；
+ * 内部走 {@link patchKtxYamlBatch}（REQ-0173 T07：整批一次 CST 解析 + 一次终验）。
  */
 export function patchConnectionsEnabledTablesYaml(
   rawYamlText: string,
   entries: ReadonlyArray<{ connId: string; enabledTables: string[] }>
 ): { proposedYaml: string } {
-  let text = rawYamlText;
-  for (const entry of entries) {
-    text = patchConnectionEnabledTablesYaml(text, entry.connId, entry.enabledTables).proposedYaml;
+  return { proposedYaml: patchKtxYamlBatch(rawYamlText, { enabledTables: entries }).proposedYaml };
+}
+
+/** Schema 移除的 CST 裁剪核心：从连接节点摘除 `schemas` 项与 `<schema>.` 前缀启用项。 */
+function removeSchemaFromConnectionNode(
+  conn: { get?: (key: string, keepScalar?: boolean) => unknown },
+  schema: string
+): string[] {
+  const prefix = `${schema}.`;
+  const removedEnabledTables: string[] = [];
+
+  const schemasNode = conn.get?.("schemas", true) as { items?: unknown[] } | undefined;
+  if (schemasNode && Array.isArray(schemasNode.items)) {
+    for (let i = schemasNode.items.length - 1; i >= 0; i -= 1) {
+      const item = schemasNode.items[i] as { value?: unknown } | string | undefined;
+      const value = typeof item === "string" ? item : (item?.value as unknown);
+      if (value === schema) schemasNode.items.splice(i, 1);
+    }
   }
-  return { proposedYaml: text };
+
+  const enabledNode = conn.get?.("enabled_tables", true) as { items?: unknown[] } | undefined;
+  if (enabledNode && Array.isArray(enabledNode.items)) {
+    for (let i = enabledNode.items.length - 1; i >= 0; i -= 1) {
+      const item = enabledNode.items[i] as { value?: unknown } | string | undefined;
+      const value = typeof item === "string" ? item : (item?.value as unknown);
+      if (typeof value === "string" && value.startsWith(prefix)) {
+        removedEnabledTables.unshift(value);
+        enabledNode.items.splice(i, 1);
+      }
+    }
+  }
+  return removedEnabledTables;
 }
 
 /**
@@ -212,30 +346,7 @@ export function patchRemoveSchemaYaml(
     throw enabledTableError("CONNECTION_NOT_FOUND", `Connection '${connId}' not found in ktx.yaml`);
   }
 
-  const prefix = `${schema}.`;
-  const removedEnabledTables: string[] = [];
-
-  const schemasNode = conn.get("schemas", true) as { items?: unknown[] } | undefined;
-  if (schemasNode && Array.isArray(schemasNode.items)) {
-    for (let i = schemasNode.items.length - 1; i >= 0; i -= 1) {
-      const item = schemasNode.items[i] as { value?: unknown } | string | undefined;
-      const value = typeof item === "string" ? item : (item?.value as unknown);
-      if (value === schema) schemasNode.items.splice(i, 1);
-    }
-  }
-
-  const enabledNode = conn.get("enabled_tables", true) as { items?: unknown[] } | undefined;
-  if (enabledNode && Array.isArray(enabledNode.items)) {
-    for (let i = enabledNode.items.length - 1; i >= 0; i -= 1) {
-      const item = enabledNode.items[i] as { value?: unknown } | string | undefined;
-      const value = typeof item === "string" ? item : (item?.value as unknown);
-      if (typeof value === "string" && value.startsWith(prefix)) {
-        removedEnabledTables.unshift(value);
-        enabledNode.items.splice(i, 1);
-      }
-    }
-  }
-
+  const removedEnabledTables = removeSchemaFromConnectionNode(conn, schema);
   return { proposedYaml: doc.toString(), removedEnabledTables };
 }
 

@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 import { RoleDetail } from "../pages/admin/RoleDetail";
 import { BUSINESS_QA_PRESET } from "../lib/rolePermissionDraft";
-import type { RoleDetail as RoleDetailType } from "../lib/types";
+import type { RoleDetail as RoleDetailType, RoleRowPolicyPredicate } from "../lib/types";
 
 vi.mock("sonner", () => ({
   toast: {
@@ -269,6 +269,55 @@ describe("RoleDetail Spec 150", () => {
     fireEvent.click(within(drawer).getByRole("button", { name: "应用" }));
     expect(await screen.findByText("已配置 1 条条件")).toBeInTheDocument();
     expect(screen.getByTestId("row-policy-tool-warning")).toBeInTheDocument();
+  });
+
+  it("REQ-0172 CR-02 — read-back scalars survive an untouched drawer apply and the real save payload", async () => {
+    // 服务端读回的混合标量谓词：number、带空白字符串、混合有序 in、boolean。
+    const serverPredicates: RoleRowPolicyPredicate[] = [
+      { field: "order_id", op: "eq", value: 1001 },
+      { field: "region", op: "eq", value: "  East  " },
+      { field: "region", op: "in", values: [3, 1, "2"] },
+      { field: "order_id", op: "eq", value: false },
+    ];
+    let previewBody: any;
+    installFetch(makeRole({
+      role: {
+        description: "Analyst role",
+        allow: {
+          connections: ["mysql-aliyun"],
+          tools: ["lucy_query"],
+          tableSelectors: [{
+            connection: "mysql-aliyun",
+            schema: "dataforai",
+            names: ["superstore_orders"],
+            row_access: "scoped",
+            row_policy: { predicates: serverPredicates },
+          }],
+        },
+      },
+    }), (url, init) => {
+      if (url === "/api/admin/roles/analyst" && init?.method === "PATCH") {
+        previewBody = JSON.parse(String(init.body));
+        return new Response(JSON.stringify({ ok: true, data: { diff: "+ change", proposedYaml: "yaml", version: "v-preview" } }));
+      }
+    });
+    renderAt("/admin/roles/analyst?tab=rowPolicy");
+    // 打开策略 Drawer 后一个字符都不改，直接应用：未编辑成员不得被变型。
+    fireEvent.click(await screen.findByRole("button", { name: "编辑 superstore_orders 行级策略" }));
+    const drawer = await screen.findByTestId("row-policy-drawer");
+    const applyButton = await within(drawer).findByRole("button", { name: "应用" });
+    await waitFor(() => expect(applyButton).toBeEnabled());
+    fireEvent.click(applyButton);
+    expect(await screen.findByText("已配置 4 条条件")).toBeInTheDocument();
+    // 只改说明制造一次真实保存；行策略载荷必须与服务端读回逐字节一致。
+    fireEvent.click(screen.getByRole("tab", { name: /概览/ }));
+    fireEvent.change(await screen.findByLabelText("说明"), { target: { value: "Changed" } });
+    fireEvent.click(screen.getByRole("button", { name: "保存权限配置" }));
+    await screen.findByTestId("role-permission-review-drawer");
+    const selectors = previewBody.patch.allow.tableSelectors;
+    expect(selectors).toHaveLength(1);
+    expect(selectors[0].row_access).toBe("scoped");
+    expect(selectors[0].row_policy).toEqual({ predicates: serverPredicates });
   });
 
   it("migrates a resolvable legacy prefix and never sends prefix in v2 payload", async () => {

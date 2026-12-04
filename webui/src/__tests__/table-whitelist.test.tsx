@@ -7,6 +7,12 @@ import { readFileSync } from "node:fs";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TableWhitelist } from "../pages/connections/TableWhitelist";
+import {
+  applyVisibleRowsBatch,
+  projectScannedTableEnabled,
+  type EnabledMatchStats,
+  type VisibleTableRowRef
+} from "../lib/enabled-table-identity";
 import type { CatalogReloadRun, ConnectionInfo, SourceSummary } from "../lib/types";
 import { assertNoForbiddenTerms } from "./forbidden-terms";
 
@@ -1573,5 +1579,264 @@ describe("TableWhitelist column density (P0/P1/P2)", () => {
     const actionRule = css.match(/\.pl-whitelist-table-action\s*\{[^}]*\}/);
     expect(actionRule).not.toBeNull();
     expect(actionRule![0]).toMatch(/whitespace-nowrap/);
+  });
+});
+
+/**
+ * REQ-0173 SC-04：3,000 张全部启用下投影与批量选择／反选的逐表全量扫描为 0，
+ * 1,500→3,000 固定比例夹具的匹配／规范化访问计数增长 ≤ 2.5 倍。
+ */
+describe("REQ-0173 SC-04: 启用表投影与批量更新的匹配／规范化访问保持线性", () => {
+  const makeStats = (): EnabledMatchStats => ({ normalizations: 0, indexProbes: 0 });
+  const totalAccesses = (stats: EnabledMatchStats) => stats.normalizations + stats.indexProbes;
+
+  function buildAllEnabledFixture(size: number) {
+    const logicalNames: string[] = [];
+    for (let i = 0; i < size; i += 1) {
+      logicalNames.push(`dataforai.t_${String(i).padStart(5, "0")}`);
+    }
+    return { logicalNames, persisted: [...logicalNames] };
+  }
+
+  const toRows = (names: string[]): VisibleTableRowRef[] =>
+    names.map((name) => ({ logicalName: name, qualifiedName: name, invalidEnabled: false }));
+
+  it("connectionRows 投影在 3,000 张全部启用下不做逐表全扫，1500→3000 访问增长 ≤2.5", () => {
+    const small = buildAllEnabledFixture(1500);
+    const large = buildAllEnabledFixture(3000);
+    const smallStats = makeStats();
+    const largeStats = makeStats();
+
+    const smallResult = projectScannedTableEnabled({
+      logicalNames: small.logicalNames,
+      persisted: small.persisted,
+      draft: small.persisted,
+      caseInsensitive: false,
+      stats: smallStats
+    });
+    const largeResult = projectScannedTableEnabled({
+      logicalNames: large.logicalNames,
+      persisted: large.persisted,
+      draft: large.persisted,
+      caseInsensitive: false,
+      stats: largeStats
+    });
+
+    expect(smallResult.rows).toHaveLength(1500);
+    expect(largeResult.rows).toHaveLength(3000);
+    expect(smallResult.rows.every((row) => row.enabledPersisted && row.enabledDraft)).toBe(true);
+    expect(largeResult.rows.every((row) => row.enabledPersisted && row.enabledDraft)).toBe(true);
+    expect(smallResult.invalidCandidates).toEqual([]);
+    expect(largeResult.invalidCandidates).toEqual([]);
+
+    const smallTotal = totalAccesses(smallStats);
+    const largeTotal = totalAccesses(largeStats);
+    expect(smallTotal).toBeGreaterThan(0);
+    // 旧实现为逐表全扫，计数随行数×启用数平方增长（此处比值会趋于 4）。
+    expect(largeTotal / smallTotal).toBeLessThanOrEqual(2.5);
+    // 线性量级上限：3,000 张下总数远低于旧平方级（9M 次比较标记）。
+    expect(largeTotal).toBeLessThanOrEqual(3000 * 16);
+  });
+
+  it("SQLServer 重复／大小写互撞别名下投影检查随行数＋raw 名数线性，raw 孤儿原样列出", () => {
+    // 病理形状：大量逻辑别名映射到同一物理表（行键折叠共享），persisted／draft 又含
+    // 大量与该键大小写互撞或逐项重复的 raw 别名。旧投影逐行回取并枚举整个命中桶
+    // （行数×桶大小平方）；新实现只做键集合成员判定，桶深不参与行级成本。
+    const sharedPhysical = "bidm.dbo.shared_alias_target";
+    const sharedVariants = [
+      "BIDM.DBO.SHARED_ALIAS_TARGET",
+      "bidm.dbo.shared_alias_target",
+      "Bidm.Dbo.Shared_Alias_Target"
+    ];
+    function buildCollidingFixture(rowCount: number, aliasCount: number) {
+      const logicalNames: string[] = [];
+      const physicalNames: Record<string, string> = {};
+      for (let i = 0; i < rowCount; i += 1) {
+        const logical = `BIDM.alias_${String(i).padStart(5, "0")}`;
+        logicalNames.push(logical);
+        physicalNames[logical] = sharedPhysical;
+      }
+      const persisted = ["BIDM.alias_00000", "LEGACY.Orphan_Persisted", "legacy.orphan_persisted"];
+      const draft = [sharedPhysical, "Legacy.ORPHAN_DRAFT"];
+      for (let i = 0; i < aliasCount; i += 1) {
+        persisted.push(sharedVariants[i % sharedVariants.length]);
+        draft.push(sharedVariants[(i + 1) % sharedVariants.length]);
+      }
+      return { logicalNames, physicalNames, persisted, draft };
+    }
+    const runProjection = (
+      fixture: ReturnType<typeof buildCollidingFixture>,
+      stats: EnabledMatchStats
+    ) =>
+      projectScannedTableEnabled({
+        logicalNames: fixture.logicalNames,
+        physicalNames: fixture.physicalNames,
+        persisted: fixture.persisted,
+        draft: fixture.draft,
+        caseInsensitive: true,
+        stats
+      });
+    const small = buildCollidingFixture(1500, 750);
+    const large = buildCollidingFixture(3000, 1500);
+    const smallStats = makeStats();
+    const largeStats = makeStats();
+
+    // Set.prototype.add 调用数直接量化「按行枚举命中桶」：旧实现 large 夹具此行要做
+    // 约 9M 次 matched 集写入（3,000 行 × 每行两个深桶），新实现只有键集合构建、
+    // scannedKeys 与 invalidCandidates 的线性写入。
+    const addSpy = vi.spyOn(Set.prototype, "add");
+    const smallResult = runProjection(small, smallStats);
+    const smallSetAdds = addSpy.mock.calls.length;
+    const largeResult = runProjection(large, largeStats);
+    const largeSetAdds = addSpy.mock.calls.length - smallSetAdds;
+    addSpy.mockRestore();
+
+    expect(smallResult.rows).toHaveLength(1500);
+    expect(largeResult.rows).toHaveLength(3000);
+    expect(largeResult.rows.every((row) => row.enabledPersisted && row.enabledDraft)).toBe(true);
+    // raw 孤儿语义不变：raw 串原样列出（大小写互撞的两个持久化孤儿都保留）、按排序输出。
+    const expectedOrphans = [
+      "LEGACY.Orphan_Persisted",
+      "Legacy.ORPHAN_DRAFT",
+      "legacy.orphan_persisted"
+    ];
+    expect(smallResult.invalidCandidates).toEqual(expectedOrphans);
+    expect(largeResult.invalidCandidates).toEqual(expectedOrphans);
+
+    const smallTotal = totalAccesses(smallStats);
+    const largeTotal = totalAccesses(largeStats);
+    expect(smallTotal).toBeGreaterThan(0);
+    expect(largeTotal / smallTotal).toBeLessThanOrEqual(2.5);
+    const linearBound = 16 * (3000 + large.persisted.length + large.draft.length);
+    expect(largeTotal).toBeLessThanOrEqual(linearBound);
+    expect(largeSetAdds).toBeLessThanOrEqual(linearBound);
+  });
+
+  it("selectAll 与 invert 批量更新在 1500→3000 下访问增长 ≤2.5", () => {
+    const small = buildAllEnabledFixture(1500);
+    const large = buildAllEnabledFixture(3000);
+
+    const selectSmallStats = makeStats();
+    const selectLargeStats = makeStats();
+    const smallSelected = applyVisibleRowsBatch(
+      small.persisted,
+      toRows(small.logicalNames),
+      false,
+      "selectAll",
+      selectSmallStats
+    );
+    const largeSelected = applyVisibleRowsBatch(
+      large.persisted,
+      toRows(large.logicalNames),
+      false,
+      "selectAll",
+      selectLargeStats
+    );
+    expect(smallSelected).toEqual(small.persisted);
+    expect(largeSelected).toEqual(large.persisted);
+    expect(totalAccesses(selectLargeStats) / totalAccesses(selectSmallStats)).toBeLessThanOrEqual(2.5);
+    expect(totalAccesses(selectLargeStats)).toBeLessThanOrEqual(3000 * 16);
+
+    const invertSmallStats = makeStats();
+    const invertLargeStats = makeStats();
+    const smallInverted = applyVisibleRowsBatch(
+      smallSelected,
+      toRows(small.logicalNames),
+      false,
+      "invert",
+      invertSmallStats
+    );
+    const largeInverted = applyVisibleRowsBatch(
+      largeSelected,
+      toRows(large.logicalNames),
+      false,
+      "invert",
+      invertLargeStats
+    );
+    expect(smallInverted).toEqual([]);
+    expect(largeInverted).toEqual([]);
+    expect(totalAccesses(invertLargeStats) / totalAccesses(invertSmallStats)).toBeLessThanOrEqual(2.5);
+    expect(totalAccesses(invertLargeStats)).toBeLessThanOrEqual(3000 * 16);
+
+    const restored = applyVisibleRowsBatch(
+      smallInverted,
+      toRows(small.logicalNames),
+      false,
+      "invert"
+    );
+    expect(restored).toEqual(small.persisted);
+  });
+
+  it("投影沿用 SQLServer 大小写别名与三段物理名，无效启用按原 raw 项列出", () => {
+    const result = projectScannedTableEnabled({
+      logicalNames: ["BIDM.dm_cpu_asset_cost"],
+      physicalNames: { "BIDM.dm_cpu_asset_cost": "bidm.dbo.dm_cpu_asset_cost" },
+      persisted: ["BIDM.dm_cpu_asset_cost", "BIDM.DBO.DM_CPU_ASSET_COST", "BIDM.not_in_manifest"],
+      draft: ["bidm.dbo.dm_cpu_asset_cost"],
+      caseInsensitive: true
+    });
+    expect(result.rows).toEqual([
+      {
+        logicalName: "BIDM.dm_cpu_asset_cost",
+        physicalName: "bidm.dbo.dm_cpu_asset_cost",
+        enabledPersisted: true,
+        enabledDraft: true
+      }
+    ]);
+    expect(result.invalidCandidates).toEqual(["BIDM.not_in_manifest"]);
+  });
+
+  it("selectAll 保留未选中范围与历史无效项，重复别名按行序折叠（SQLServer 大小写）", () => {
+    const out = applyVisibleRowsBatch(
+      ["old.gone_table", "other.keep", "S.Alpha", "s.alpha"],
+      [
+        { logicalName: "S.a", qualifiedName: "S.Alpha", invalidEnabled: false },
+        { logicalName: "S.b", qualifiedName: "s.alpha", invalidEnabled: false }
+      ],
+      true,
+      "selectAll"
+    );
+    // 旧串行口径：row1 移除 "S.Alpha"/"s.alpha" 后追加 "S.Alpha"；row2 再移除
+    // 该别名并追加 "s.alpha"；未触及项维持原顺序在前。
+    expect(out).toEqual(["old.gone_table", "other.keep", "s.alpha"]);
+  });
+
+  it("invert 与旧串行一致地折叠重复 raw 出现并按原序保留未触及项", () => {
+    const out = applyVisibleRowsBatch(
+      ["s.dup", "s.dup", "other.keep"],
+      [{ logicalName: "s.dup", qualifiedName: "s.dup", invalidEnabled: false }],
+      false,
+      "invert"
+    );
+    expect(out).toEqual(["other.keep"]);
+  });
+
+  it("invert 对无效启用项只按原始串精确匹配，历史无效项保留到保存回执", () => {
+    const out = applyVisibleRowsBatch(
+      ["legacy.orphan"],
+      [
+        { logicalName: "legacy.orphan", qualifiedName: "legacy.orphan", invalidEnabled: true },
+        { logicalName: "s.new_table", qualifiedName: "s.new_table", invalidEnabled: false }
+      ],
+      false,
+      "invert"
+    );
+    expect(out).toEqual(["s.new_table"]);
+  });
+
+  it("selectAll 把逻辑别名改写为 SQLServer 物理名", () => {
+    const out = applyVisibleRowsBatch(
+      ["BIDM.hs_sy_company_metric", "keep.this_one"],
+      [
+        {
+          logicalName: "BIDM.hs_sy_company_metric",
+          qualifiedName: "bidm.dbo.hs_sy_company_metric",
+          invalidEnabled: false
+        }
+      ],
+      true,
+      "selectAll"
+    );
+    expect(out).toEqual(["keep.this_one", "bidm.dbo.hs_sy_company_metric"]);
   });
 });

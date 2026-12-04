@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import type Database from "better-sqlite3";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { getAuditDb, type ConfigAuditWriteStatus } from "./audit.js";
-import { trustedActorFromRequest, type TrustedActor } from "../security/request-actor.js";
+import { stableWalOperationActorKey, trustedActorFromRequest, type TrustedActor } from "../security/request-actor.js";
+import type { WalOperationReceiptLookup, WalOperationReceiptView } from "../access-store/wal-receipt-status.js";
 import {
   advanceChannelProgress,
   inFlightStatusView,
@@ -60,6 +61,16 @@ export type AccessWriteStatusQueryResult = Readonly<{
   trustedRequestId?: string | null;
   disclosure?: string;
   durable?: boolean;
+  /**
+   * REQ-0171 §3 double-stage receipt (explicit WAL profile only):
+   * `persisted` = authoritative storage committed; `runtimeAck` = the data
+   * plane confirmed activation at the exact `policyRev`. Persisted alone is
+   * never reported as success — the frontend keeps polling until
+   * `runtimeAck === true` at the SAME `policyRev`.
+   */
+  persisted?: boolean;
+  runtimeAck?: boolean;
+  policyRev?: number;
 }>;
 
 let governanceReadsInFlight = 0;
@@ -331,6 +342,80 @@ export function canViewAccessWriteStatus(
   return false;
 }
 
+/**
+ * The viewer must match the authorized actor key stored by the WAL writer.
+ * Owners may audit any receipt, as on the established route.
+ */
+export function canViewWalOperationReceipt(viewer: TrustedActor, claimActor: string): boolean {
+  return viewer.role === "owner" || claimActor === stableWalOperationActorKey(viewer);
+}
+
+/**
+ * Map the exact WAL receipt fate onto the established status shape. Unknown
+ * and unavailable states stay inside the existing response boundaries; a
+ * persisted commit is surfaced with `persisted: true` and the live
+ * `runtimeAck` flag, never as an already-confirmed activation.
+ */
+function mapWalReceiptView(operationId: string, view: WalOperationReceiptView): AccessWriteStatusQueryResult {
+  switch (view.kind) {
+    case "missing":
+      return { operationId, outcome: "unknown", disclosure: "no_durable_record" };
+    case "claimed":
+      return {
+        operationId,
+        outcome: "unknown",
+        persisted: false,
+        runtimeAck: false,
+        disclosure: "operation_claimed"
+      };
+    case "not_committed":
+      return {
+        operationId,
+        outcome: "not_committed",
+        persisted: false,
+        runtimeAck: false,
+        disclosure: "not_committed_confirmed"
+      };
+    case "recovery_required":
+      // Never fake an acknowledged recovery: the durable marker says the
+      // commit outcome is UNRESOLVED, so no persisted/runtimeAck verdict.
+      return { operationId, outcome: "unknown", disclosure: "recovery_required" };
+    case "inconsistent":
+      return { operationId, outcome: "unknown", disclosure: "committed_receipt_evidence_missing" };
+    case "committed":
+      return {
+        operationId,
+        outcome: "committed",
+        persisted: true,
+        runtimeAck: view.runtimeAck,
+        policyRev: view.policyRev,
+        ...(view.runtimeAck ? {} : { disclosure: "runtime_activation_pending" })
+      };
+  }
+}
+
+/**
+ * REQ-0171 T06+T09 — the explicit WAL profile answers from the authority
+ * lookup ONLY. A `missing` verdict is final: the legacy in-flight registry is
+ * never consulted, so no process-local liveness state can impersonate a
+ * durable record on the WAL profile.
+ */
+function queryWalReceiptStatus(
+  operationId: string,
+  viewer: TrustedActor | undefined,
+  lookup: WalOperationReceiptLookup
+): AccessWriteStatusQueryResult | null {
+  let view: WalOperationReceiptView;
+  try {
+    view = lookup.lookupOperationReceipt(operationId);
+  } catch {
+    return { operationId, outcome: "unknown", disclosure: "wal_authority_unavailable" };
+  }
+  if (view.kind === "missing") return mapWalReceiptView(operationId, view);
+  if (viewer && !canViewWalOperationReceipt(viewer, view.claimActor)) return null;
+  return mapWalReceiptView(operationId, view);
+}
+
 export function evaluateRacsIdempotencyClaim(
   database: Database.Database,
   input: { operationId: string; receipt: RacsReceipt }
@@ -362,10 +447,34 @@ export function evaluateRacsIdempotencyClaim(
   return { kind: "replay", auditId: row.id, writeStatus: row.write_status };
 }
 
+/**
+ * REQ-0171 T06+T09 — per-call receipt authority selection. Options carrying a
+ * `walLookup` select the explicit WAL profile: that lookup is the ONLY
+ * receipt source, with no access.yaml / audit.sqlite / in-flight fallback
+ * whatsoever. Without it, the legacy audit carrier serves the query exactly
+ * as before. The lookup is injected per Fastify app
+ * (registerAccessWriteStatusRoutes) or passed explicitly by tests — there is
+ * no process-global authority.
+ */
+export type AccessWriteStatusQueryOptions = Readonly<{
+  walLookup?: WalOperationReceiptLookup | null;
+}>;
+
 export function queryAccessWriteStatus(operationId: string): Promise<AccessWriteStatusQueryResult>;
-export function queryAccessWriteStatus(operationId: string, viewer: TrustedActor): Promise<AccessWriteStatusQueryResult | null>;
+export function queryAccessWriteStatus(
+  operationId: string,
+  viewer: undefined,
+  options: AccessWriteStatusQueryOptions
+): Promise<AccessWriteStatusQueryResult>;
+export function queryAccessWriteStatus(
+  operationId: string,
+  viewer: TrustedActor,
+  options?: AccessWriteStatusQueryOptions
+): Promise<AccessWriteStatusQueryResult | null>;
 export async function queryAccessWriteStatus(
-  operationId: string, viewer?: TrustedActor
+  operationId: string,
+  viewer?: TrustedActor,
+  options?: AccessWriteStatusQueryOptions
 ): Promise<AccessWriteStatusQueryResult | null> {
   if (!isValidClientOperationId(operationId)) {
     return {
@@ -373,6 +482,12 @@ export async function queryAccessWriteStatus(
       outcome: "unknown",
       disclosure: "operation_id_invalid"
     };
+  }
+  const wal = options?.walLookup ?? null;
+  if (wal) {
+    // Explicit WAL profile: the authority lookup is final. Never fall back
+    // to access.yaml, the legacy audit carrier or the in-flight registry.
+    return queryWalReceiptStatus(operationId, viewer, wal);
   }
   let database: Database.Database;
   try {
@@ -411,7 +526,16 @@ export async function queryAccessWriteStatus(
   return { ...mapped, operationId };
 }
 
-export function registerAccessWriteStatusRoutes(app: FastifyInstance): void {
+/**
+ * Register the status route on ONE app. The optional WAL receipt lookup is
+ * captured per app instance — when present the route answers from that
+ * authority alone; when absent the app serves the pure-legacy audit carrier.
+ * Two apps built side by side never share a process-global authority.
+ */
+export function registerAccessWriteStatusRoutes(
+  app: FastifyInstance,
+  walLookup?: WalOperationReceiptLookup | null
+): void {
   app.get<{ Params: { operationId: string } }>(
     "/api/admin/access-write-status/:operationId",
     async (request: FastifyRequest<{ Params: { operationId: string } }>, reply: FastifyReply) => {
@@ -434,7 +558,7 @@ export function registerAccessWriteStatusRoutes(app: FastifyInstance): void {
           }
         });
       }
-      const data = await queryAccessWriteStatus(operationId, actor);
+      const data = await queryAccessWriteStatus(operationId, actor, { walLookup });
       if (!data) return reply.status(403).send({
         ok: false,
         error: {

@@ -52,9 +52,11 @@ import {
 import { checkColumnTypeContract, type PublishGateViolation } from "./publish-gate";
 import {
   buildSemanticModelIndex,
+  createSemanticPhaseReadContext,
   resolveSemanticDependencyClosure,
   semanticIdentityKey,
   type SemanticModelIndex,
+  type SemanticPhaseReadContext,
   type SemanticTableIdentity
 } from "./semantic-identity";
 import { resolveContentPaths } from "./paths";
@@ -229,6 +231,12 @@ export interface SemanticTableCheckOptions {
   skipQueryBindL2?: boolean;
   /** REQ-0126 — injectable Spec 190 probe implementations. */
   queryBindDeps?: QueryBindCheckRuntimeOptions["queryBindDeps"];
+  /**
+   * REQ-0173 SC-02 — the operation phase's shared semantic read context,
+   * reused by the dependency closure below. The manifest/overlay TEXT reads
+   * of this check are write-validation evidence and stay uncached on purpose.
+   */
+  readContext?: SemanticPhaseReadContext;
 }
 
 export {
@@ -372,7 +380,8 @@ export async function runSemanticTableCheck(
     const closure = await resolveSemanticDependencyClosure(
       options.projectRoot,
       options.index,
-      [identity]
+      [identity],
+      options.readContext
     );
     dependencyIdentities = closure.dependencyIdentities;
     if (closure.unselectedImpact.length > 0) {
@@ -488,9 +497,12 @@ export async function applySharedSemanticLegality<T extends ValidationResult>(
   identity: SemanticTableIdentity,
   validation: T
 ): Promise<T> {
-  const index = await buildSemanticModelIndex(projectRoot);
+  // REQ-0173 SC-02 — the index build and the closure inside the per-table
+  // check are one operation phase (one read/parse per shared path).
+  const readContext = await createSemanticPhaseReadContext(projectRoot);
+  const index = await buildSemanticModelIndex(projectRoot, readContext);
   if (!index.byKey.has(semanticIdentityKey(identity))) return validation;
-  const check = await runSemanticTableCheck({ projectRoot, index, identity });
+  const check = await runSemanticTableCheck({ projectRoot, index, identity, readContext });
   if (check.verdict === "passed") return validation;
   const existing = new Set((validation.issues ?? []).map((issue) => issue.message));
   const extra = check.reasons

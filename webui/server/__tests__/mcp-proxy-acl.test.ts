@@ -6,6 +6,8 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { invalidateContentPathsCache } from "../paths";
 import { resetFieldExposureRuntimeForTests } from "../proxy/field-exposure";
+import { beginInstanceShutdown, markProcessServing, processDrainInFlightCount, resetProcessDrainForTests } from "../runtime/process-drain";
+import type { BuildProxyOptions } from "../proxy/mcp-proxy";
 
 const testState = vi.hoisted(() => ({
   // The argument shape is declared explicitly: an argument-less `vi.fn(() => ...)`
@@ -300,9 +302,9 @@ afterEach(async () => {
 });
 
 describe("MCP proxy ACL enforcement", () => {
-  async function withProxy(run: (port: number) => Promise<void>) {
+  async function withProxy(run: (port: number) => Promise<void>, options?: BuildProxyOptions) {
     const { buildProxy } = await import("../proxy/mcp-proxy");
-    const { server, host } = buildProxy();
+    const { server, host } = buildProxy(options);
 
     await new Promise<void>((resolve) => server.listen(0, host, () => resolve()));
     const port = (server.address() as AddressInfo).port;
@@ -329,6 +331,49 @@ describe("MCP proxy ACL enforcement", () => {
       })
     });
   }
+
+  it("serves standalone probes from local admission state without starting MCP work", async () => {
+    resetProcessDrainForTests();
+    let ready = false;
+    const isReady = vi.fn(() => ready);
+    const identifyBearer = vi.fn(async () => ({ ok: false, reason: "missing_bearer" } as const));
+    try {
+      await withProxy(async (port) => {
+        const base = `http://127.0.0.1:${port}`;
+        expect((await fetch(base + "/livez")).status).toBe(200);
+        expect((await fetch(base + "/readyz")).status).toBe(503);
+        expect((await fetch(base + "/mcp")).status).toBe(503);
+        expect(isReady).not.toHaveBeenCalled();
+
+        markProcessServing();
+        expect((await fetch(base + "/readyz")).status).toBe(503);
+        const refused = await callTool(port, TOKEN, "refused", "lucy_query", {});
+        expect(refused.status).toBe(503);
+        expect(await refused.json()).toMatchObject({ error: { code: "ACCESS_RECOVERY_REQUIRED" } });
+        expect(processDrainInFlightCount()).toBe(0);
+
+        ready = true;
+        const head = await fetch(base + "/readyz?probe=1", { method: "HEAD" });
+        expect(head.status).toBe(200);
+        expect(await head.text()).toBe("");
+        expect((await fetch(base + "/mcp")).status).toBe(401);
+        expect(identifyBearer).toHaveBeenCalledTimes(1);
+        expect((await fetch(base + "/mcp/host/source-ambiguity/confirm", { method: "POST" })).status).toBe(401);
+        expect(identifyBearer).toHaveBeenCalledTimes(2);
+
+        isReady.mockImplementationOnce(() => { throw new Error("state unavailable"); });
+        expect((await fetch(base + "/readyz")).status).toBe(503);
+        expect((await fetch(base + "/readyz")).status).toBe(200);
+        expect(processDrainInFlightCount()).toBe(0);
+
+        await beginInstanceShutdown();
+        expect((await fetch(base + "/livez")).status).toBe(200);
+        expect((await fetch(base + "/readyz")).status).toBe(503);
+      }, { dataPlane: { isReady, identifyBearer } });
+    } finally {
+      resetProcessDrainForTests();
+    }
+  });
 
   async function expectDenied(port: number, input: {
     token?: string;

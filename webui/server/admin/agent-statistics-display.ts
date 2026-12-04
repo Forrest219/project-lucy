@@ -29,8 +29,13 @@ let closed = false;
 const MAX_QUEUE = 8;
 const TTL = 5000;
 
+function workerLimit(): number {
+  return process.env.LUCY_SPLIT_READONLY_TEST === "1" ? 1 : 2;
+}
+
 function workerSlot(): Slot {
-  const worker = new Worker(new URL("./agent-statistics-worker.mjs", import.meta.url), { execArgv: [] });
+  const budget = workerLimit() === 1 ? { maxOldGenerationSizeMb: 64, maxYoungGenerationSizeMb: 8 } : undefined;
+  const worker = new Worker(new URL("./agent-statistics-worker.mjs", import.meta.url), { execArgv: [], resourceLimits: budget });
   worker.unref();
   let resolveReady!: () => void;
   let rejectReady!: (error: Error) => void;
@@ -74,12 +79,12 @@ function failSlot(slot: Slot) {
 /** Module loading has no database reads and completes during display startup. */
 export async function warmAgentStatisticsWorkers(): Promise<void> {
   closed = false;
-  while (slots.length < 2) slots.push(workerSlot());
+  while (slots.length < workerLimit()) slots.push(workerSlot());
   await Promise.all(slots.map((slot) => slot.ready));
 }
 function pump() {
   if (closed) return;
-  while (queue.length && queue.length > slots.filter((slot) => !slot.job).length && slots.length < 2) slots.push(workerSlot());
+  while (queue.length && queue.length > slots.filter((slot) => !slot.job).length && slots.length < workerLimit()) slots.push(workerSlot());
   for (const slot of slots) {
     if (slot.job || !queue.length) continue;
     // Speculative ranges must leave capacity for an explicit user refresh.
@@ -110,6 +115,9 @@ function query(input: Input, background: boolean): Promise<AgentStatisticsRead> 
   return promise;
 }
 function prefetch(input: Input) {
+  // A speculative stats range can collide with an exact foreground query
+  // and consume most of the split control plane's measured RSS budget.
+  if (workerLimit() < 2) return;
   for (const range of ["7d", "14d", "30d"] as const) {
     const sibling = { ...input, range, refresh: false };
     const cached = cache.get(keyFor(sibling));
