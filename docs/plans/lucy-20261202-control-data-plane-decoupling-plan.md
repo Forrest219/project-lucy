@@ -12,13 +12,15 @@
 | 适用范围 | 下一期迭代架构重构草案，未获开发授权前不实施 |
 | 输出位置 | docs/plans/lucy-20261202-control-data-plane-decoupling-plan.md |
 | 稳定 ID | 待登记 |
-| 状态 | S1｜v0.1 草案。配对 Spec 终稿未确权，未获开发授权。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 状态 | S3｜实施中。配对 Spec 已进入 S3。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
 | 授权边界 | 配对 Spec 为 S1 草案。终稿未确权，未获开发授权。本 Plan 不授权改运行代码 |
 | 验收 | 对照 Spec SC-01 至 SC-07，在本机隔离 Docker 2C/2Gi 规模档执行 |
 
 ## 目标
 
 分三个独立可验收波次完成 Lucy 单容器架构解债：先消除 `byUserId` 笛卡尔预物化，再将 MCP 数据面与 WebUI 控制面拆分为独立进程并引入结构化监督器，最后将权限权威存储迁入 SQLite WAL 并移除历史补丁机制。
+
+0.40 的并行文档登记包括 [REQ-0172 权限笛卡尔积治理](lucy-20261202-wide-role-cartesian-elimination-plan.md) 和 [REQ-0173 运行路径的重复计算与读取治理](lucy-20261202-runtime-work-deduplication-plan.md)。两条在各自获准开发后，按同一隔离候选采集有权限问数、前台浏览器资源表现和故障窗口的联合证据，各套件分别判定。
 
 ## 开工前置
 

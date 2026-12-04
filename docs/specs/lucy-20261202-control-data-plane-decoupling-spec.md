@@ -12,8 +12,8 @@
 | 适用范围 | 下一期迭代架构重构草案，供评审与排期。不授权改运行代码，不代表可上线 |
 | 输出位置 | docs/specs/lucy-20261202-control-data-plane-decoupling-spec.md |
 | 稳定 ID | 待登记（建议下一连续号） |
-| 阶段 | S1 |
-| 状态 | S1｜v0.1 草案。终稿未确权。未获开发授权。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 阶段 | S3 |
+| 状态 | S3｜实施中。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
 | 授权边界 | 本草案仅落盘供评审与下期排期。终稿确权与开发授权均未发生。未获开发授权前禁止改运行代码 |
 | 配对计划 | [Plan](../plans/lucy-20261202-control-data-plane-decoupling-plan.md) |
 

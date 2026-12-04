@@ -28,6 +28,11 @@ export type ReloadKtxMcpOptions = {
 
 let reloadChain: Promise<unknown> = Promise.resolve();
 
+/** Test-only: drop any queued / in-flight reload chain so suites cannot leak into each other. */
+export function resetKtxMcpReloadChainForTests(): void {
+  reloadChain = Promise.resolve();
+}
+
 function scrubSecrets(text: string): string {
   let out = text;
   for (const key of ["KTX_INTERNAL_TOKEN", "KTX_MCP_TOKEN"]) {
@@ -214,10 +219,18 @@ export function reloadKtxMcpExecutionRuntime(
   options: ReloadKtxMcpOptions = {}
 ): Promise<KtxMcpReloadResult> {
   const deadlineAt = Math.min(options.deadlineAt ?? Infinity, Date.now() + Math.min(options.timeoutMs ?? 60_000, 60_000));
-  const actual = reloadChain.then(
-    () => reloadKtxMcpExecutionRuntimeUnqueued(projectRoot, { ...options, deadlineAt }),
-    () => reloadKtxMcpExecutionRuntimeUnqueued(projectRoot, { ...options, deadlineAt })
-  );
+  const runIfStillWithinDeadline = async (): Promise<KtxMcpReloadResult> => {
+    // Caller may have already lost awaitReloadDeadline while waiting on the
+    // shared chain. Never start stop/start for an expired queued request.
+    if (Date.now() >= deadlineAt) {
+      return {
+        status: "failed",
+        detail: "执行层重载超时（超过总截止）；请核对原请求的实际状态后重试"
+      };
+    }
+    return reloadKtxMcpExecutionRuntimeUnqueued(projectRoot, { ...options, deadlineAt });
+  };
+  const actual = reloadChain.then(runIfStillWithinDeadline, runIfStillWithinDeadline);
   reloadChain = actual.catch(() => undefined);
   return awaitReloadDeadline(actual, deadlineAt).catch((error: unknown) => ({
     status: "failed" as const, detail: error instanceof Error ? error.message : String(error)

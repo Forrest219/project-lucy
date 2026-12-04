@@ -1,10 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ExecFileException } from "node:child_process";
-import { reloadKtxMcpAfterConfigWrite, reloadKtxMcpExecutionRuntime } from "../ktx-mcp-reload";
+import { reloadKtxMcpAfterConfigWrite, reloadKtxMcpExecutionRuntime, resetKtxMcpReloadChainForTests } from "../ktx-mcp-reload";
 
 import { currentMcpReloadWindow, resetMcpReloadWorkForTests } from "../runtime/mcp-process-work.js";
 
-afterEach(() => { resetMcpReloadWorkForTests(); vi.unstubAllEnvs(); });
+afterEach(() => {
+  resetMcpReloadWorkForTests();
+  resetKtxMcpReloadChainForTests();
+  vi.unstubAllEnvs();
+  vi.useRealTimers();
+});
 
 const supervisor = vi.hoisted(() => ({
   reloadExecutionRuntime: vi.fn()
@@ -272,7 +277,16 @@ describe("reloadKtxMcpExecutionRuntime", () => {
     expect((await second).status).toBe("failed");
     settle(true); expect((await first).status).toBe("reloaded");
     await vi.waitFor(() => expect(currentMcpReloadWindow()).toBeNull());
-    expect(execFileImpl).toHaveBeenCalledTimes(2);
+    // Intent: the expired queued caller must not drive its own stop/start.
+    const projectDirs = (execFileImpl as unknown as ReturnType<typeof vi.fn>).mock.calls.map(
+      (call) => {
+        const args = call[1] as string[];
+        const idx = args.indexOf("--project-dir");
+        return idx >= 0 ? args[idx + 1] : undefined;
+      }
+    );
+    expect(projectDirs.some((dir) => dir === "/tmp/direct-first")).toBe(true);
+    expect(projectDirs).not.toContain("/tmp/direct-expired");
   });
 
   it("does not equate TCP readiness to configuration verification", async () => {

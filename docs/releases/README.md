@@ -17,7 +17,7 @@
 
 ## 同一版本线按数值递增
 
-同一产品版本线必须保持数值递增。已 tag 的 `0.x` 线为 `0.35.0 > 0.30.0 > 0.25.0 > 0.20.0 > 0.17.0 > 0.2.0`。`0.35.0` 是当前已 tag 产品版本（scoped Git 发版，**无**客户交付包）；后续产品线开发在 `lucy-v0.40`。`0.30.0` 是上一已 tag 产品版本；`0.25.0` 再前；`0.20.0` 再前一已发布版本，接替了短命的 `0.2.0`。错误的 `2.0.0` 切线已废止，其 tag 与 Release 仅作为历史事实保留，不作为当前 `0.x` 版本线的承接基准。
+同一产品版本线必须保持数值递增。开发中产品版本为 `0.40.0`（分支 `lucy-v0.40`；已有预 tag 台账 `v0.40.0.json`，`commit=PENDING`，镜像 digest／包 SHA「制品后填」，尚未打正式 tag）。已 tag 的 `0.x` 线为 `0.35.0 > 0.30.0 > 0.25.0 > 0.20.0 > 0.17.0 > 0.2.0`。`0.35.0` 是当前已 tag 产品版本（scoped Git 发版，**无**客户交付包）；`0.30.0` 是上一已 tag 产品版本；`0.25.0` 再前；`0.20.0` 再前一已发布版本，接替了短命的 `0.2.0`。错误的 `2.0.0` 切线已废止，其 tag 与 Release 仅作为历史事实保留，不作为当前 `0.x` 版本线的承接基准。
 
 判断客户运行的是哪一个具体构建，使用**构建提交**（40 位 commit）。完整提交看 `/api/health.data.gitSha`、镜像内 `/app/BUILD_REVISION`，或 WebUI「系统设置 / 版本信息」页的复制内容；该页可见文本是前 12 位。构建提交是对产品版本的补充，不能用来允许当前版本线倒退。
 
@@ -25,6 +25,7 @@
 
 ## 文件
 
+- `v0.40.0.json` — **预 tag 台账占位**（`commit=PENDING`，`deliveryPackage=null`）。镜像 digest／包 SHA256／Helm 包摘要均为「制品后填」；门禁一律 `notExecuted`。满足 `lint:release-ledger` 对当前 `VERSION=0.40.0` 的可追溯要求，**不**表示已发布或可上线。
 - `v0.35.0.json` — 当前已 tag 产品版本（scoped Git）。annotated tag `v0.35.0` 与正式 GitHub Release 已指向 merge commit `731bfa00`（PR #68）；main 跑批 `46952265840` 四项 Required checks 通过（整体因非 Required MCP／WebUI smoke／demo 冒烟失败而红）；tag 跑批 `46952419679` 总体失败（`release/spec-and-webui` npm test 红灯、`customer-amd64-native` G8 失败，`real-e2e`／`release-package` 等跳过），**不**宣称 Required tag checks 通过，也**没有**客户交付包或 `productionReady`。
 - `v0.35.0-user-facing.md` — **对外叙事定稿**（用户／客户可读）。对齐 tag `v0.35.0`；**不**表示可上线或客户交付。工程条目见 `CHANGELOG.md` §`0.35.0`。约定见 [`docs/plans/lucy-20261107-dual-layer-release-notes-design.md`](../plans/lucy-20261107-dual-layer-release-notes-design.md)。
 - `v0.35.0-release-notes.md` — 工程向发版说明（与 user-facing 双层配套）。
