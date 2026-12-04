@@ -169,10 +169,10 @@ describe("REQ-0161 §5.3 — RoleDetail 配置运维复制模式（E6/E9/E10）"
     fireEvent.click(screen.getByRole("button", { name: "保存权限配置" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
     expect(copyPosts(fetchMock)).toHaveLength(0);
-    expect(screen.getByLabelText(/^角色标识/)).toHaveValue("");
+    expect(screen.getByLabelText(/角色标识/)).toHaveValue("");
 
     // 填写 Role ID 并勾选授权连接后保存：载荷为固定 grant ＋精确连接。
-    fireEvent.change(screen.getByLabelText(/^角色标识/), { target: { value: "config_ops_a" } });
+    fireEvent.change(screen.getByLabelText(/角色标识/), { target: { value: "config_ops_a" } });
     fireEvent.click(screen.getByRole("checkbox", { name: "demo-mysql" }));
     fireEvent.click(screen.getByRole("button", { name: "保存权限配置" }));
     await waitFor(() => expect(copyPosts(fetchMock)).toHaveLength(1));
@@ -222,12 +222,12 @@ describe("REQ-0161 §5.3 — RoleDetail 配置运维复制模式（E6/E9/E10）"
     renderAt("/admin/roles/lucy_config?mode=copy");
     await screen.findByTestId("config-copy-connections");
 
-    fireEvent.change(screen.getByLabelText(/^角色标识/), { target: { value: "config_ops_b" } });
+    fireEvent.change(screen.getByLabelText(/角色标识/), { target: { value: "config_ops_b" } });
     fireEvent.click(screen.getByRole("checkbox", { name: "demo-mysql" }));
     fireEvent.click(screen.getByRole("button", { name: "保存权限配置" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("授权连接")));
     expect(copyPosts(fetchMock)).toHaveLength(1);
-    expect(screen.getByLabelText(/^角色标识/)).toHaveValue("config_ops_b");
+    expect(screen.getByLabelText(/角色标识/)).toHaveValue("config_ops_b");
     expect(screen.getByRole("checkbox", { name: "demo-mysql" })).toBeChecked();
     expect(screen.queryByTestId("role-permission-review-drawer")).not.toBeInTheDocument();
   });
@@ -242,7 +242,7 @@ describe("REQ-0161 §5.3 — RoleDetail 配置运维复制模式（E6/E9/E10）"
     renderAt("/admin/roles/lucy_config?mode=copy");
     await screen.findByTestId("config-copy-connections-error");
     expect(screen.getByRole("button", { name: "重试" })).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText(/^角色标识/), { target: { value: "config_ops_c" } });
+    fireEvent.change(screen.getByLabelText(/角色标识/), { target: { value: "config_ops_c" } });
     fireEvent.click(screen.getByRole("button", { name: "保存权限配置" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("连接候选读取失败")));
     expect(copyPosts(fetchMock)).toHaveLength(0);
@@ -281,7 +281,7 @@ describe("REQ-0161 §5.3 — RoleDetail 配置运维复制模式（E6/E9/E10）"
     await screen.findByTestId("config-copy-owner-required");
     expect(screen.getByTestId("config-copy-fixed-grants")).toHaveTextContent("lucy_ops_connection_tables");
     expect(screen.getByRole("button", { name: "保存权限配置" })).toBeDisabled();
-    fireEvent.change(screen.getByLabelText(/^角色标识/), { target: { value: "config_ops_d" } });
+    fireEvent.change(screen.getByLabelText(/角色标识/), { target: { value: "config_ops_d" } });
     fireEvent.click(screen.getByRole("button", { name: "保存权限配置" }));
     expect(copyPosts(fetchMock)).toHaveLength(0);
   });
@@ -324,7 +324,7 @@ describe("REQ-0161 §5.3 — RoleDetail 配置运维复制模式（E6/E9/E10）"
 
     // 不可提交：固定授权校验失败在保存前置拦下，不发请求。
     fireEvent.click(screen.getByRole("tab", { name: "基本信息" }));
-    fireEvent.change(screen.getByLabelText(/^角色标识/), { target: { value: "config_ops_x" } });
+    fireEvent.change(screen.getByLabelText(/角色标识/), { target: { value: "config_ops_x" } });
     fireEvent.click(screen.getByRole("checkbox", { name: "demo-mysql" }));
     fireEvent.click(screen.getByRole("button", { name: "保存权限配置" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("复制源")));
@@ -396,7 +396,7 @@ describe("REQ-0161 §5.3 — RoleDetail 配置运维复制模式（E6/E9/E10）"
     expect(screen.queryByTestId("config-copy-owner-required")).not.toBeInTheDocument();
     expect(screen.queryByTestId("config-copy-auth-pending")).not.toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText(/^角色标识/), { target: { value: "config_ops_owner" } });
+    fireEvent.change(screen.getByLabelText(/角色标识/), { target: { value: "config_ops_owner" } });
     fireEvent.click(screen.getByRole("checkbox", { name: "demo-mysql" }));
     fireEvent.click(screen.getByRole("button", { name: "保存权限配置" }));
     await waitFor(() => expect(copyPosts(fetchMock)).toHaveLength(1));

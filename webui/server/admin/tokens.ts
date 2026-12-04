@@ -12,8 +12,13 @@ import { auditedWriteFile, beginConfigAuditIntent, completeConfigAuditTerminal }
 import { markAccessRecoveryRequired } from "../access-recovery.js";
 import { withDisplayWriteBarrier } from "../display-generation.js";
 import { adminListPageErrorBody, parseAdminListPageQuery, sliceAdminListPage } from "./admin-list-pagination.js";
-import { resolveProjectRoot } from "../project.js";
-import { roleSetHasWaveAWriteBinding } from "./req0161-first-grant.js";
+import { readConnections, resolveProjectRoot } from "../project.js";
+import { roleSetHasControlPlaneWriteBinding } from "./req0161-first-grant.js";
+import {
+  ALL_ENABLED_WIDE_PACKAGE_OWNER_MESSAGE,
+  businessConnectionIds,
+  rolesTouchAllEnabledWidePackage
+} from "./all-enabled-wide-package.js";
 import { getAuditDb } from "./audit.js";
 import type { TokenUsageSnapshot, YamlAccessConfig, YamlToken, YamlUser } from "./agents.js";
 import { getLastBusinessUseMap, getLastUsedMap } from "./agents.js";
@@ -57,18 +62,30 @@ function applyTokenCredentialNoStoreHeaders(reply: FastifyReply): void {
 }
 
 /**
- * REQ-0161（Spec `lucy-20261202-lucy-config-control-plane-role-spec` §5.1，复审 1）—
- * 目标 Agent 按**共享窗口内最新已提交 ACL** 解析全部正式 Role（多角色并集、
- * 无 `delegated_from` 同样判定、停用 Agent 也不豁免），以
- * `roleSetHasWaveAWriteBinding` 的**结构精确声明域**口径判定是否绑定任一项
- * Wave-1 控制面写授权：同一条 grant 同时列出写工具名、覆盖资产种类并给出显式
- * 连接清单（无通配、非 `read_only`）即计为绑定，**即使该连接当前不在 ktx.yaml**
- * （休眠声明不可绕开管理面门禁）；复制候选与真实 MCP 执行仍按实际连接精确核对。
+ * REQ-0161 §5.1／§5.2.1 + REQ-0170 SC-21 —
+ * 目标 Agent 按**共享窗口内最新已提交 ACL** 解析全部正式 Role（多角色并集），
+ * 以统一控制面写权谓词（Wave-1 ∪ 概念写，`write: true`）判定是否绑定有效写授权。
  */
-function agentHoldsWaveAWriteGrant(config: YamlAccessConfig, user: YamlUser): boolean {
+function agentHoldsControlPlaneWriteGrant(config: YamlAccessConfig, user: YamlUser): boolean {
   const resolved = resolveRoleIds(user);
   if (!resolved.ok || resolved.roleIds.length === 0) return false;
-  return roleSetHasWaveAWriteBinding(config, resolved.roleIds);
+  return roleSetHasControlPlaneWriteBinding(config, resolved.roleIds);
+}
+
+/** REQ-0170 SC-06 — Agent 是否绑定全启用表／等价宽包。 */
+async function agentHoldsAllEnabledWidePackage(
+  config: YamlAccessConfig,
+  user: YamlUser
+): Promise<boolean> {
+  const resolved = resolveRoleIds(user);
+  if (!resolved.ok || resolved.roleIds.length === 0) return false;
+  const projectRoot = await resolveProjectRoot();
+  const configured = businessConnectionIds(
+    (await readConnections(projectRoot)).map((connection) => connection.id)
+  );
+  return rolesTouchAllEnabledWidePackage(config.roles, resolved.roleIds, {
+    businessConnectionIds: configured
+  });
 }
 
 /** access.yaml 当前字节是否仍等于写入前快照（先态可证明），用于区分「未落盘」与「未知闭环」。 */
@@ -171,8 +188,12 @@ export function projectTokenListRow(
  *
  * 端口合同（lead 以 WalAccessWriteService 接线时须满足）：
  * - `readSnapshot` 返回 WAL 读连接上**已提交、经校验**的快照；
- *   `holdsWaveAWrite` 必须由端口按 REQ-0161 §4/§5.1 的共享谓词
- *   （`hasWaveAWriteGrant` 口径）就已提交 Role 集求值，不允许第二套匹配规则；
+ *   `holdsWaveAWrite` 必须由端口按 REQ-0161 §5.2.1 统一写权谓词
+ *   （`hasEffectiveControlPlaneWriteGrant`：Wave-1 ∪ 概念写）就已提交 Role 集求值；
+ *   `holdsAllEnabledWide` **必填 boolean**，按 REQ-0170 SC-06 宽包判定（结构
+ *   `lucy_admin`／`catalog_bound+*`，或覆盖全部业务连接的 catalog_bound）；不允许
+ *   第二套匹配规则。字段缺失／非 boolean 与 snapshot null 同口径：路由 503
+ *   fail-closed，禁止 `Boolean(undefined)→false` 放行运维签发／续期／吊销；
  *   `objectVersion` 为该 Agent 行当前已提交的 object_version。返回 null 或
  *   抛错即视为 WAL 不可用：路由一律 503 安全失败，绝不回退文件源，也绝不
  *   冒称空清单。
@@ -213,8 +234,13 @@ export interface WalTokenSnapshotAgent {
   readonly enabled: boolean;
   readonly roles: readonly string[];
   readonly delegated_from?: string;
-  /** 见 `WalTokenRoutePort` 合同：共享 REQ-0161 §4/§5.1 谓词的求值结论。 */
+  /** 见 `WalTokenRoutePort` 合同：§5.2.1 统一控制面写权谓词的求值结论。 */
   readonly holdsWaveAWrite: boolean;
+  /**
+   * REQ-0170 SC-06 — 绑定全启用表／等价宽包。端口合同必填；路由侧缺失即 503
+   * fail-closed，不得当作 false。
+   */
+  readonly holdsAllEnabledWide: boolean;
   /** 该 Agent 行当前已提交的 object_version（路由原样回传为期望版本）。 */
   readonly objectVersion: number;
   readonly tokens: readonly WalTokenSnapshotToken[];
@@ -304,6 +330,41 @@ async function readWalSnapshotSafe(reply: FastifyReply, walPort: WalTokenRoutePo
   await reply.status(503).send({
     ok: false,
     error: { code: "WAL_TOKEN_ROUTE_UNAVAILABLE", message: "凭据 WAL 读库暂不可用，未读取或修改任何凭据；请稍后重试" }
+  });
+  return null;
+}
+
+/**
+ * REQ-0170 SC-06／SC-21 — WAL 快照宽包／控制面写门闩。
+ * 字段必须是明确 boolean；缺失／undefined 一律 503 fail-closed，
+ * 禁止 `Boolean(undefined)→false` 让运维绕过 Owner 门禁。
+ */
+async function readWalHoldsAllEnabledWide(
+  reply: FastifyReply,
+  walAgent: WalTokenSnapshotAgent | undefined
+): Promise<boolean | null> {
+  if (typeof walAgent?.holdsAllEnabledWide === "boolean") return walAgent.holdsAllEnabledWide;
+  await reply.status(503).send({
+    ok: false,
+    error: {
+      code: "WAL_TOKEN_ROUTE_UNAVAILABLE",
+      message: "凭据 WAL 宽包判定字段缺失，未签发／续期／吊销任何凭据；请稍后重试"
+    }
+  });
+  return null;
+}
+
+async function readWalHoldsWaveAWrite(
+  reply: FastifyReply,
+  walAgent: WalTokenSnapshotAgent | undefined
+): Promise<boolean | null> {
+  if (typeof walAgent?.holdsWaveAWrite === "boolean") return walAgent.holdsWaveAWrite;
+  await reply.status(503).send({
+    ok: false,
+    error: {
+      code: "WAL_TOKEN_ROUTE_UNAVAILABLE",
+      message: "凭据 WAL 控制面写判定字段缺失，未签发／续期／吊销任何凭据；请稍后重试"
+    }
   });
   return null;
 }
@@ -684,14 +745,21 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
       const user = config.users[userIndex];
       const walAgent = walPort ? walAgents.find((a) => a.id === userId) : undefined;
 
-      // REQ-0161 §5.1 — 绑定 Wave-1 写授权的 Agent 的 Token 仅所有者可签发：
-      // 门禁先于重复标签提示与任何签发写入，避免向运维泄露既有凭据信息。
-      // WAL 模式下该判定来自端口按共享谓词求值的已提交快照（见端口合同）。
-      const holdsWaveAWrite = walPort
-        ? Boolean(walAgent?.holdsWaveAWrite)
-        : agentHoldsWaveAWriteGrant(config, user);
-      if (holdsWaveAWrite) {
+      // REQ-0161 §5.1／§5.2.1 + REQ-0170 SC-06／SC-21 — 绑定控制面写或全启用表宽包的
+      // Agent 的 Token 仅所有者可签发。门禁先于重复标签提示与任何签发写入。
+      const holdsControlPlaneWrite = walPort
+        ? await readWalHoldsWaveAWrite(reply, walAgent)
+        : agentHoldsControlPlaneWriteGrant(config, user);
+      if (holdsControlPlaneWrite === null) return;
+      if (holdsControlPlaneWrite) {
         if (!(await requireOwnerForOps(request, reply, "仅所有者可为绑定控制面写授权的 Agent 签发 Token"))) return;
+      }
+      const holdsWide = walPort
+        ? await readWalHoldsAllEnabledWide(reply, walAgent)
+        : await agentHoldsAllEnabledWidePackage(config, user);
+      if (holdsWide === null) return;
+      if (holdsWide) {
+        if (!(await requireOwnerForOps(request, reply, ALL_ENABLED_WIDE_PACKAGE_OWNER_MESSAGE))) return;
       }
 
       const taken = user.tokens.find((t) => t.label === label);
@@ -903,7 +971,7 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
       // rolled_back 终态返回（不留凭据行）；磁盘已经为候选或不可证明 ⇒ 先持久精确
       // 恢复标记、再写终态；标记未能持久化时保留原 durable pending 意图，重启后由
       // pending 意图收束，任何路径都不交付明文。
-      if (holdsWaveAWrite) {
+      if (holdsControlPlaneWrite) {
         const oldSummary = { tokenCount: user.tokens.length };
         const newSummary = {
           tokenCount: updatedUser.tokens.length,
@@ -1098,14 +1166,20 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
       const user = config.users[userIndex];
       const walAgent = walPort ? walAgents.find((a) => a.id === userId) : undefined;
 
-      // REQ-0161 §5.1 — 绑定 Wave-1 写授权的 Agent 的 Token 仅所有者可吊销：
-      // 门禁先于凭据存在性提示与任何吊销写入。
-      // WAL 模式下该判定来自端口按共享谓词求值的已提交快照（见端口合同）。
-      const holdsWaveAWrite = walPort
-        ? Boolean(walAgent?.holdsWaveAWrite)
-        : agentHoldsWaveAWriteGrant(config, user);
-      if (holdsWaveAWrite) {
+      // REQ-0161 §5.1／§5.2.1 + REQ-0170 SC-06／SC-21
+      const holdsControlPlaneWrite = walPort
+        ? await readWalHoldsWaveAWrite(reply, walAgent)
+        : agentHoldsControlPlaneWriteGrant(config, user);
+      if (holdsControlPlaneWrite === null) return;
+      if (holdsControlPlaneWrite) {
         if (!(await requireOwnerForOps(request, reply, "仅所有者可吊销绑定控制面写授权的 Agent 的 Token"))) return;
+      }
+      const holdsWide = walPort
+        ? await readWalHoldsAllEnabledWide(reply, walAgent)
+        : await agentHoldsAllEnabledWidePackage(config, user);
+      if (holdsWide === null) return;
+      if (holdsWide) {
+        if (!(await requireOwnerForOps(request, reply, ALL_ENABLED_WIDE_PACKAGE_OWNER_MESSAGE))) return;
       }
 
       const token = user.tokens.find((t) => t.label === label);
@@ -1201,10 +1275,10 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
       const newConfig: YamlAccessConfig = { ...config, users: newUsers };
       const content = stringifySafe(newConfig, { lineWidth: 0 });
 
-      // REQ-0161 §5.2.4 — W-1 写授权凭据吊销：先持久化意图，再持久化吊销（吊销失败
+      // REQ-0161 §5.2.4 — 控制面写授权凭据吊销：先持久化意图，再持久化吊销（吊销失败
       // 不推进 ACL/授权），再更新 ACL、确认运行策略并使会话失效，最后写持久终态。
       // 吊销一旦持久绝不回滚；运行/审计闭环失败标记精确恢复状态并阻断受影响写。
-      if (holdsWaveAWrite) {
+      if (holdsControlPlaneWrite) {
         const oldSummary = { tokenCount: user.tokens.length, label, hashPrefix: token.hash.slice(0, 19) };
         const newSummary = { tokenCount: updatedUser.tokens.length, label };
         const intent = await beginConfigAuditIntent(
@@ -1409,14 +1483,20 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
       const user = config.users[userIndex];
       const walAgent = walPort ? walAgents.find((a) => a.id === userId) : undefined;
 
-      // REQ-0161 §5.1 — 绑定 Wave-1 写授权的 Agent 的 Token 仅所有者可续期：
-      // 门禁先于凭据存在性提示、吊销核对与任何状态写入。
-      // WAL 模式下该判定来自端口按共享谓词求值的已提交快照（见端口合同）。
-      const holdsWaveAWrite = walPort
-        ? Boolean(walAgent?.holdsWaveAWrite)
-        : agentHoldsWaveAWriteGrant(config, user);
-      if (holdsWaveAWrite) {
+      // REQ-0161 §5.1／§5.2.1 + REQ-0170 SC-06／SC-21
+      const holdsControlPlaneWrite = walPort
+        ? await readWalHoldsWaveAWrite(reply, walAgent)
+        : agentHoldsControlPlaneWriteGrant(config, user);
+      if (holdsControlPlaneWrite === null) return;
+      if (holdsControlPlaneWrite) {
         if (!(await requireOwnerForOps(request, reply, "仅所有者可续期绑定控制面写授权的 Agent 的 Token"))) return;
+      }
+      const holdsWide = walPort
+        ? await readWalHoldsAllEnabledWide(reply, walAgent)
+        : await agentHoldsAllEnabledWidePackage(config, user);
+      if (holdsWide === null) return;
+      if (holdsWide) {
+        if (!(await requireOwnerForOps(request, reply, ALL_ENABLED_WIDE_PACKAGE_OWNER_MESSAGE))) return;
       }
 
       const token = user.tokens.find((t) => t.label === label);
@@ -1596,10 +1676,10 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
       const newConfig: YamlAccessConfig = { ...config, users: newUsers };
       const content = stringifySafe(newConfig, { lineWidth: 0 });
 
-      // REQ-0161 §5.2.4 — W-1 写授权凭据续期：意图先行，ACL 与运行确认后写终态。
+      // REQ-0161 §5.2.4 — 控制面写授权凭据续期：意图先行，ACL 与运行确认后写终态。
       // 运行态或审计闭环失败属于未知闭环：标记恢复状态并阻断受影响写，不走普通
       // repair 快路，不声明成功。
-      if (holdsWaveAWrite) {
+      if (holdsControlPlaneWrite) {
         const oldSummary = { label, hashPrefix: token.hash.slice(0, 19), expires_at: oldExpires };
         const newSummary = { label, hashPrefix: token.hash.slice(0, 19), expires_at, repair: isRepair };
         const intent = await beginConfigAuditIntent(

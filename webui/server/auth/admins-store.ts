@@ -11,6 +11,9 @@ export const ADMINS_YAML_REL = "webui/config/admins.yaml";
 
 export type WebuiAdminRole = "owner" | "operator";
 
+/** REQ-0170 SC-10 — product site-role labels after a validated API enum. */
+export type SiteRoleLabel = "Admin" | "Ops";
+
 /** Thrown when admins.yaml is unreadable or structurally invalid; auth then fails closed. */
 export class AdminsConfigError extends Error {
   readonly code = "ADMINS_CONFIG_INVALID";
@@ -18,12 +21,30 @@ export class AdminsConfigError extends Error {
 
 /**
  * Accept legacy `admin` as alias of `operator` when reading YAML.
- * Unknown or missing roles are rejected (Spec §3.1 item 7): never default to owner.
+ * Unknown or missing roles are rejected (Spec §3.1 item 7 / REQ-0170 SC-10):
+ * never default to owner or silently fall back to Ops.
  */
 export function normalizeWebuiAdminRole(raw: unknown): WebuiAdminRole {
   if (raw === "owner") return "owner";
   if (raw === "operator" || raw === "admin") return "operator";
   throw new AdminsConfigError(`unknown admin role: ${JSON.stringify(raw) ?? String(raw)}`);
+}
+
+/**
+ * REQ-0170 SC-10 — map a *validated* WebUI admin role enum to the site-role label.
+ * Callers must pass only normalizeWebuiAdminRole output; unknown values fail closed.
+ */
+export function siteRoleFromWebuiAdminRole(role: WebuiAdminRole): SiteRoleLabel {
+  switch (role) {
+    case "owner":
+      return "Admin";
+    case "operator":
+      return "Ops";
+    default: {
+      const _exhaustive: never = role;
+      throw new AdminsConfigError(`unvalidated admin role: ${JSON.stringify(_exhaustive)}`);
+    }
+  }
 }
 
 export function webuiAdminRoleLabel(role: WebuiAdminRole): string {

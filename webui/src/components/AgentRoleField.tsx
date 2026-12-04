@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { LUCY_ADMIN_ROLE_ID } from "../lib/lucyAdminRole";
+import { ALL_ENABLED_TABLES_ROLE_LABEL, LUCY_ADMIN_ROLE_ID } from "../lib/lucyAdminRole";
 import type { EffectivePermissionsPreview, Role } from "../lib/types";
 
 /** Short previews stay inline. Longer ones (lucy_admin catalog scope) stay collapsed. */
@@ -73,7 +73,7 @@ export function AgentRoleField({
         />
         <span className="notranslate" translate="no">{role.id}</span>
         {role.id === LUCY_ADMIN_ROLE_ID ? (
-          <span className="pl-status-badge pl-status-partial">运维数据面</span>
+          <span className="pl-status-badge pl-status-partial">{ALL_ENABLED_TABLES_ROLE_LABEL}</span>
         ) : null}
         {role.invalid ? (
           <span className="text-xs text-warning">
@@ -107,7 +107,7 @@ export function AgentRoleField({
           ) : null}
           {ops.length > 0 ? (
             <div className="grid gap-1" data-testid="agent-ops-role-group">
-              <span className="text-xs text-fg-muted">运维数据面</span>
+              <span className="text-xs text-fg-muted">{ALL_ENABLED_TABLES_ROLE_LABEL}</span>
               <div className="grid gap-1 rounded-md border border-warning-strong bg-warning-soft p-2">
                 {ops.map(renderOption)}
               </div>

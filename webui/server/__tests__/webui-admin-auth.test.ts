@@ -375,13 +375,84 @@ describe("SEC-01: unknown or corrupt admin configuration never opens or elevates
   const WIKI = { method: "PUT" as const, url: "/api/wiki/global%2Fanon-probe.md", payload: { dryRun: false, content: "# probe\n" } };
 
   it("normalizeWebuiAdminRole accepts owner/operator/admin and rejects everything else (no default owner)", async () => {
-    const { normalizeWebuiAdminRole } = await import("../auth/admins-store.js");
+    const { normalizeWebuiAdminRole, siteRoleFromWebuiAdminRole } = await import("../auth/admins-store.js");
     expect(normalizeWebuiAdminRole("owner")).toBe("owner");
     expect(normalizeWebuiAdminRole("operator")).toBe("operator");
     expect(normalizeWebuiAdminRole("admin")).toBe("operator");
+    expect(siteRoleFromWebuiAdminRole("owner")).toBe("Admin");
+    expect(siteRoleFromWebuiAdminRole("operator")).toBe("Ops");
     for (const bad of [undefined, null, "", "root", "Owner", "superuser", 1, {}]) {
       expect(() => normalizeWebuiAdminRole(bad)).toThrow();
     }
+  });
+
+  it("REQ-0170 SC-10 rejects forged create/patch role enums with ADMIN_ROLE_INVALID (no Ops fallback)", async () => {
+    process.env.LUCY_WEBUI_AUTH = "required";
+    const password_hash = await hashPassword("correct-horse");
+    await writeFile(
+      adminsPath,
+      `version: "1"\nadmins:\n  - id: xingchen\n    display_name: 星尘\n    password_hash: "${password_hash}"\n    role: owner\n    enabled: true\n    created_at: "2026-12-04T00:00:00.000Z"\n`,
+      "utf8"
+    );
+    resetAdminsCache();
+    const app = await start();
+
+    const login = await app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { adminId: "xingchen", password: "correct-horse" }
+    });
+    expect(login.statusCode).toBe(200);
+    const ownerCookie = String(
+      Array.isArray(login.headers["set-cookie"]) ? login.headers["set-cookie"][0] : login.headers["set-cookie"]
+    ).split(";")[0];
+
+    const forgedCreate = await app.inject({
+      method: "POST",
+      url: "/api/admin/admins",
+      headers: { cookie: ownerCookie },
+      payload: {
+        adminId: "forged_op",
+        displayName: "forged",
+        password: "operator-password-1",
+        role: "superuser"
+      }
+    });
+    expect(forgedCreate.statusCode).toBe(400);
+    expect(forgedCreate.json().error.code).toBe("ADMIN_ROLE_INVALID");
+
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/admin/admins",
+      headers: { cookie: ownerCookie },
+      payload: {
+        adminId: "op_ok",
+        displayName: "ok",
+        password: "operator-password-1",
+        role: "operator"
+      }
+    });
+    expect(created.statusCode).toBe(200);
+    expect(created.json().data.admin.role).toBe("operator");
+
+    const forgedPatch = await app.inject({
+      method: "PATCH",
+      url: "/api/admin/admins/op_ok",
+      headers: { cookie: ownerCookie },
+      payload: { role: "explorer" }
+    });
+    expect(forgedPatch.statusCode).toBe(400);
+    expect(forgedPatch.json().error.code).toBe("ADMIN_ROLE_INVALID");
+    const still = await app.inject({
+      method: "GET",
+      url: "/api/admin/admins",
+      headers: { cookie: ownerCookie }
+    });
+    expect(still.json().data.admins.find((row: { id: string }) => row.id === "op_ok").role).toBe(
+      "operator"
+    );
+
+    await app.close();
   });
 
   it.each([

@@ -55,6 +55,25 @@ vi.mock("../admin/audit.js", () => ({
   registerAuditRoutes: vi.fn()
 }));
 
+/** REQ-0170 SC-06 — 模拟运维会话：强制 requireOwnerForOps 拒签。 */
+const ownerGate = vi.hoisted(() => ({ forceOperator: false }));
+vi.mock("../auth/guard.js", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../auth/guard.js")>();
+  return {
+    ...original,
+    requireOwnerForOps: vi.fn(async (...args: Parameters<typeof original.requireOwnerForOps>) => {
+      if (ownerGate.forceOperator) {
+        await args[1].status(403).send({
+          ok: false,
+          error: { code: "OWNER_REQUIRED", message: args[2] ?? "仅所有者可操作" }
+        });
+        return false;
+      }
+      return original.requireOwnerForOps(...args);
+    })
+  };
+});
+
 const LEGACY_YAML = `users:
   - id: ghost-from-yaml
     name: 旧文件源
@@ -90,6 +109,7 @@ function fakeAgent(overrides?: Partial<WalTokenSnapshotAgent>): MutableSnapshotA
     enabled: true,
     roles: ["ops_role"],
     holdsWaveAWrite: false,
+    holdsAllEnabledWide: false,
     objectVersion: 3,
     tokens: [fakeToken()],
     ...overrides
@@ -197,6 +217,7 @@ beforeEach(async () => {
   process.env.KTX_PROJECT_ROOT = projectRoot;
   process.env.LUCY_WEBUI_AUTH = "off";
   process.env.LUCY_CONTENT_ROOT = ".";
+  ownerGate.forceOperator = false;
   auditProbe.recordConfigChange = 0;
   auditProbe.updateConfigChangeStatus = 0;
   auditProbe.preparedSql.length = 0;
@@ -363,6 +384,57 @@ describe("WalTokenRoutePort — issue", () => {
     expect(res.json().data.written).toBe(true);
     expect(port.mutations[0].actorIsOwner).toBe(true);
     expect(await readYaml()).toBe(LEGACY_YAML);
+  });
+
+  it("REQ-0170 SC-06: Ops cannot issue for lucy_admin / wide-package agents (OWNER_REQUIRED)", async () => {
+    ownerGate.forceOperator = true;
+    const port = new FakeWalPort([
+      fakeAgent({ roles: ["lucy_admin"], holdsAllEnabledWide: true, tokens: [] })
+    ]);
+    const wal = await buildWalApp(port);
+
+    const res = await wal.inject({
+      method: "POST",
+      url: "/api/admin/agents/zhangsan/tokens",
+      payload: { label: "ops-wide-blocked", expires_at: expiryInDays(30) }
+    });
+    expect(res.statusCode).toBe(403);
+    expect(res.json().error.code).toBe("OWNER_REQUIRED");
+    expect(port.mutations).toHaveLength(0);
+  });
+
+  it("REQ-0170 SC-06: missing holdsAllEnabledWide fails closed (503), never Ops-allow", async () => {
+    ownerGate.forceOperator = true;
+    const agent = fakeAgent({ tokens: [] });
+    delete (agent as { holdsAllEnabledWide?: boolean }).holdsAllEnabledWide;
+    const port = new FakeWalPort([agent]);
+    const wal = await buildWalApp(port);
+
+    const res = await wal.inject({
+      method: "POST",
+      url: "/api/admin/agents/zhangsan/tokens",
+      payload: { label: "missing-wide-flag", expires_at: expiryInDays(30) }
+    });
+    expect(res.statusCode).toBe(503);
+    expect(res.json().error.code).toBe("WAL_TOKEN_ROUTE_UNAVAILABLE");
+    expect(port.mutations).toHaveLength(0);
+  });
+
+  it("REQ-0170 SC-21: missing holdsWaveAWrite fails closed (503), never Ops-allow", async () => {
+    ownerGate.forceOperator = true;
+    const agent = fakeAgent({ tokens: [] });
+    delete (agent as { holdsWaveAWrite?: boolean }).holdsWaveAWrite;
+    const port = new FakeWalPort([agent]);
+    const wal = await buildWalApp(port);
+
+    const res = await wal.inject({
+      method: "POST",
+      url: "/api/admin/agents/zhangsan/tokens",
+      payload: { label: "missing-wavea-flag", expires_at: expiryInDays(30) }
+    });
+    expect(res.statusCode).toBe(503);
+    expect(res.json().error.code).toBe("WAL_TOKEN_ROUTE_UNAVAILABLE");
+    expect(port.mutations).toHaveLength(0);
   });
 
   it("withholds a persisted Wave-A credential until the runtime acknowledges the policy", async () => {

@@ -91,7 +91,7 @@
 
 | 问题 | 快速答案 | 详见 |
 | --- | --- | --- |
-| Lucy 权限整体怎么讲？站点角色和授权角色有何不同？ | 站点角色管登录与高危发权（所有者／运维）；授权角色管 Agent 能问哪些数、能否写配置。先读权限总览，再配 Role／Agent／Token。 | [Lucy 权限管理体系总览](#permission-management-overview)、[权限管理常见问题（10 问）](#permission-management-faq-10) |
+| Lucy 权限整体怎么讲？站点角色 vs 授权角色有何不同？ | 站点角色管登录与高危发权（所有者／运维）；授权角色管 Agent 能问哪些数、能否写配置。先读「站点角色 vs 授权角色」，再配 Role／Agent／Token。 | [站点角色 vs 授权角色](#site-role-vs-access-role)、[Lucy 权限管理体系总览](#permission-management-overview)、[权限管理常见问题（10 问）](#permission-management-faq-10) |
 | 所有者、运维、普通问数用户分别怎么开通权限？ | 按四个典型场景查看能做什么、不能做什么、谁负责创建，以及控制台操作步骤。 | [场景速查：四类用户如何配置权限](#role-agent-token-scenarios) |
 | 运维 MCP 既要问数又要改配置，要配几枚 Token？ | **现行过渡期：一枚 Token（单钥）**即可（须所有者写入相应授权）。双钥是远期目标，现在不要求两条 MCP。 | [权限管理常见问题（10 问）](#permission-management-faq-10)、[Lucy 权限管理体系总览](#permission-management-overview) |
 | 平台探索（全库只读）谁能发给业务负责人？ | 仅**所有者**可创建／绑定／签发；运维不可自行提交宽包。负责人不必升为所有者。 | [Lucy 权限管理体系总览](#permission-management-overview)、[权限管理常见问题（10 问）](#permission-management-faq-10) |
@@ -1084,12 +1084,12 @@ roles:
         - lucy_begin_question
 ```
 
-运维数据面预置角色 `lucy_admin`（Spec 131）使用 `source_scope: catalog_bound`，**不是** WebUI 登录账户：
+全启用表预置授权角色 `lucy_admin`（Spec 131／REQ-0170；旧称平台探索／Platform Explorer）使用 `source_scope: catalog_bound`，**不是** WebUI 登录账户、**不是**站点 Admin：
 
 ```yaml
 roles:
   lucy_admin:
-    description: 平台运维数据面（非 WebUI 登录账户）
+    description: 全启用表（兼容旧称 Platform Explorer／平台探索）：当前全部业务已启用表只读问数，不含平台用量；属授权角色模板，不是站点 Admin／不是第四站点角色
     permission_model_version: 2
     allow:
       connections:
@@ -1105,7 +1105,7 @@ roles:
 | Role 类型 | 同连接新增启用表 | 新增 connection |
 | --- | --- | --- |
 | `tableSelectors.names` | 必须改 `tableSelectors` | 必须改 `allow.connections` + selectors |
-| `lucy_admin` | 写入 `enabled_tables` 并完成语义层 + 策略重编译即可（有 `policy_scope_expanded`） | 新连接在策略重编译后自动进入 |
+| `lucy_admin`（全启用表） | 写入 `enabled_tables` 并完成语义层 + 策略重编译即可（有 `policy_scope_expanded`） | 新连接在策略重编译后自动进入 |
 | 其他 `catalog_bound` | 写入 `enabled_tables` 并完成语义层 + 策略重编译即可（有 `policy_scope_expanded`） | **仍必须**写入 `allow.connections` |
 
 新增连接后必须做的同步动作：
@@ -1493,9 +1493,13 @@ PUT /api/wiki/:key
 
 深链：`/help?section=permission-management-overview`。
 
-**阅读边界：** 本节与下方 10 问按 [权限架构文档终稿](design/design-2026-12-03-permission-and-mcp-grant-architecture.md) 解释目标合同。站点／授权角色新主称、全启用表所有者门禁、用途向导、配套规程自动授权及统一首次写权转换仍须各自完成开发与 UAT，不能据本节认定当前版本已全部可用。现有入口和兼容名称见下方四场景；当前机器 ID `lucy_admin`／`lucy_ops_reader`／`lucy-ops` 保留。
+**阅读边界：** 本节与下方 10 问按 [权限架构文档终稿](design/design-2026-12-03-permission-and-mcp-grant-architecture.md) 解释目标合同。W-A 术语与账户／向导文案、W-B 运行时门禁、W-C 模板／种子／帮助对外主称「全启用表」与 required／open 诚实边界已按 REQ-0170 分波落地代码；浏览器／Docker UAT 仍 NOT RUN，不能据本节认定整条功能已验收通过。用途向导运行时门禁与配套规程自动授权等架构追加项另案。现有入口和兼容名称见下方四场景；当前机器 ID `lucy_admin`／`lucy_ops_reader`／`lucy-ops` 保留。
 
-Lucy 的权限不是「一个叫角色的开关」，而是两套概念叠在一起：**谁能登录管站点**，以及 **哪把钥匙能经 MCP 问数／做配置**。
+##### 站点角色 vs 授权角色
+
+深链：`/help?section=site-role-vs-access-role`。
+
+Lucy 的权限不是「一个叫角色的开关」，而是两套概念叠在一起：**谁能登录管站点**，以及 **哪把钥匙能经 MCP 问数／做配置**。帮助与向导主路径须写「站点角色」或「授权角色」，禁止裸用「角色」作唯一说明。
 
 | 概念 | 产品主称 | 管什么 | 落在哪 | 典型对象 |
 | --- | --- | --- | --- | --- |
@@ -1504,7 +1508,7 @@ Lucy 的权限不是「一个叫角色的开关」，而是两套概念叠在一
 | Agent | Agent | 要对审计负责的「人／机器人」身份 | `/admin/agents` | 通常一人一条主 Agent |
 | Token | Token | 某客户端接入的 Bearer 凭证 | `/admin/tokens` 或 Agent 详情 | 过渡期：**一枚 Token 即可**同时承载问数与常用配置（若已授权） |
 
-**Explorer** 是产品第三成员档，通常没有 WebUI 登录账户；默认仅有显式数据面授权，所有者可额外授控制面且人的站点档不变。Agent 有有效控制面写权时可显示为**配置助手**，不是第四站点档；仅概念只读不算写权。旧称 Consumer 已弃用，亦不等同 Tableau Explorer 创作能力。
+**Explorer** 是产品第三成员档，通常没有 WebUI 登录账户；默认仅有显式数据面授权，所有者可额外授控制面且人的站点档不变。Agent 有有效控制面写权时可显示为**配置助手**，不是第四站点档；仅概念只读不算写权。旧称 Consumer 已弃用，亦不等同 Tableau Explorer 创作能力。站点档 ≠ 问数 Agent／配置助手等能力称呼。
 
 ##### 权限能力矩阵（能做什么／不能做什么）
 
@@ -1544,7 +1548,7 @@ Lucy 的权限不是「一个叫角色的开关」，而是两套概念叠在一
 
 ##### 1. 「角色」到底指什么？为什么老说两套角色？
 
-**答：** 产品固定两词——**站点角色**（所有者／运维／Explorer）管「谁能登录、谁能做高危发权」；**授权角色**（角色权限页里的 Role）管「Agent 能问哪些数、能否写配置」。不要在「新建 Agent」里用所有者／运维三个站点档去勾授权。
+**答：** 产品固定两词——**站点角色**（所有者／运维／Explorer）管「谁能登录、谁能做高危发权」；**授权角色**（角色权限页里的 Role）管「Agent 能问哪些数、能否写配置」。详见 [站点角色 vs 授权角色](#site-role-vs-access-role)。不要在「新建 Agent」或「新建授权角色」里用所有者／运维／Explorer 三个站点档去勾授权。
 
 **为什么：** 混称「角色」时，甲方会以为登录管理员自动等于全库 MCP，或以为改个显示名就能提权。两套概念拆开后，审计与发权边界才说得清。
 
@@ -1742,7 +1746,7 @@ Lucy 的权限不是「一个叫角色的开关」，而是两套概念叠在一
 
 先找到与你最接近的场景，再按步骤开通。**登录账户、授权角色、Agent、Token 分别创建：有治理账户不等于已有问数权限，生成 Token 也不会自动增加数据权限。**
 
-以下使用当前控制台入口。新架构中的「全启用表」在旧界面可能仍称「平台探索／Platform Explorer」（`lucy_admin`）；「平台用量分析」可能仍称「运维问数角色」（`lucy_ops_reader`），其连接 ID 为 `lucy-ops`。新用途向导、三件套自动补授权及首次写权自动转换尚未交付时，不能假定系统会自动完成这些操作；先使用下面已有入口，由所有者负责宽包及控制面发权。
+以下使用当前控制台入口。对外主称已统一为「全启用表」（兼容旧称平台探索／Platform Explorer；机器 ID 仍为 `lucy_admin`）；「平台用量分析」兼容旧称「运维问数角色」（`lucy_ops_reader`），其连接 ID 为 `lucy-ops`。存量客户已落盘 formal Role 的说明字段可能仍是历史文案，不由 ensure 静默改写。新用途向导、三件套自动补授权等架构追加项尚未交付时，不能假定系统会自动完成这些操作；先使用下面已有入口，由所有者负责宽包及控制面发权。
 
 | 你是谁 | 可以做什么 | 本场景的边界 | 谁准备账户与授权 |
 | --- | --- | --- | --- |
@@ -2019,9 +2023,9 @@ Lucy 是自托管控制面：管理面登录与 SaaS「邮箱注册 / 邮箱找�
 
 | 模式 | 条件 | 行为 |
 | --- | --- | --- |
-| 开放（`open`） | 无启用中的登录账户，且未设 `LUCY_WEBUI_AUTH=required` | 不强制登录；配置审计 actor 为「本机管理员」 |
+| 开放（`open`） | 无启用中的登录账户，且未设 `LUCY_WEBUI_AUTH=required` | 不强制登录；配置审计 actor 为「本机管理员」；**不提供账户隔离**，不能借开放模式宣称 Admin／Ops 权限门禁已通过（REQ-0170 SC-18c） |
 | 引导（`bootstrap`） | 无启用中的登录账户，且 `LUCY_WEBUI_AUTH=required` | 打开 `/login` 创建首个**所有者** |
-| 需登录（`required`） | 至少一名启用登录账户 | 除公开路由外需有效会话 Cookie |
+| 需登录（`required`） | 至少一名启用登录账户 | 除公开路由外需有效会话 Cookie；站点角色仅 Admin（所有者）与 Ops（运维）两档，高危发权／账户治理与日常治理分路径验收（REQ-0170 SC-18b） |
 
 推荐正式部署：
 

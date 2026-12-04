@@ -144,10 +144,30 @@ describe("RoleDetail Spec 150", () => {
     expect(screen.getByTestId("role-boundary-summary")).toBeInTheDocument();
   });
 
+  it("REQ-0170 SC-03 create wizard marks access-role purpose and rejects site-tier framing", async () => {
+    installFetch();
+    renderAt("/admin/roles/new");
+    expect(await screen.findByRole("heading", { name: "新建 Role" })).toBeInTheDocument();
+
+    const purpose = screen.getByTestId("access-role-purpose-callout");
+    expect(purpose).toHaveTextContent("授权角色");
+    expect(purpose).toHaveTextContent("全启用表");
+    expect(purpose).toHaveTextContent("Platform Explorer");
+    expect(purpose).toHaveTextContent("Explorer");
+    expect(purpose).toHaveTextContent("不可把站点三档");
+    expect(purpose).toHaveTextContent("Consumer");
+    expect(purpose).toHaveTextContent("Tableau Explorer");
+
+    // No site-tier picker masquerading as access-role choice.
+    expect(screen.queryByRole("option", { name: /^Admin（所有者）$/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /^Ops（运维）$/ })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^站点角色$/)).not.toBeInTheDocument();
+  });
+
   it("keeps table and tool edits in one draft across surfaces", async () => {
     installFetch();
     renderAt("/admin/roles/new");
-    fireEvent.change(await screen.findByLabelText(/^角色标识/), { target: { value: "new_role" } });
+    fireEvent.change(await screen.findByLabelText(/角色标识/), { target: { value: "new_role" } });
     fireEvent.click(screen.getByRole("tab", { name: /可访问的表/ }));
     fireEvent.click(await screen.findByRole("checkbox", { name: "superstore_orders" }));
     fireEvent.click(screen.getByRole("tab", { name: /允许的 MCP 工具/ }));
@@ -178,7 +198,7 @@ describe("RoleDetail Spec 150", () => {
       if (url === "/api/admin/roles/new_role") return new Response(JSON.stringify({ ok: true, data: makeRole({ id: "new_role" }) }));
     });
     renderAt("/admin/roles/new");
-    fireEvent.change(await screen.findByLabelText(/^角色标识/), { target: { value: "new_role" } });
+    fireEvent.change(await screen.findByLabelText(/角色标识/), { target: { value: "new_role" } });
     fireEvent.click(screen.getByRole("tab", { name: /可访问的表/ }));
     fireEvent.click(await screen.findByRole("checkbox", { name: "superstore_orders" }));
     fireEvent.click(screen.getByRole("tab", { name: /允许的 MCP 工具/ }));
@@ -232,7 +252,7 @@ describe("RoleDetail Spec 150", () => {
   it("requires catalog_bound confirmation and disables row policy while following enabled tables", async () => {
     const fetchMock = installFetch();
     renderAt("/admin/roles/new");
-    fireEvent.change(await screen.findByLabelText(/^角色标识/), { target: { value: "catalog_role" } });
+    fireEvent.change(await screen.findByLabelText(/角色标识/), { target: { value: "catalog_role" } });
     fireEvent.click(screen.getByRole("tab", { name: /可访问的表/ }));
     const followToggle = screen.getAllByRole("checkbox", { name: /跟随此连接的启用表/ })[0];
     expect(followToggle).toBeTruthy();
@@ -559,7 +579,7 @@ describe("新建角色默认业务问答工具 Spec", () => {
       }
     });
     renderAt("/admin/roles/new");
-    fireEvent.change(await screen.findByLabelText(/^角色标识/), { target: { value: "new_role" } });
+    fireEvent.change(await screen.findByLabelText(/角色标识/), { target: { value: "new_role" } });
     fireEvent.click(screen.getByRole("tab", { name: /可访问的表/ }));
     fireEvent.click(await screen.findByRole("checkbox", { name: "superstore_orders" }));
     // 故意不点击「业务问答」预设。
@@ -590,7 +610,7 @@ describe("新建角色默认业务问答工具 Spec", () => {
       }
     });
     const { client } = renderAt("/admin/roles/new");
-    fireEvent.change(await screen.findByLabelText(/^角色标识/), { target: { value: "new_role" } });
+    fireEvent.change(await screen.findByLabelText(/角色标识/), { target: { value: "new_role" } });
     fireEvent.click(screen.getByRole("tab", { name: /允许的 MCP 工具/ }));
     const freshness = await screen.findByRole("checkbox", { name: "lucy_freshness" });
     expect(freshness).toBeChecked();
@@ -614,7 +634,7 @@ describe("新建角色默认业务问答工具 Spec", () => {
   it("RD-04 放弃修改恢复默认工具与空输入，新的新建生命周期不受污染", async () => {
     installFetch();
     renderAt("/admin/roles/new");
-    fireEvent.change(await screen.findByLabelText(/^角色标识/), { target: { value: "new_role" } });
+    fireEvent.change(await screen.findByLabelText(/角色标识/), { target: { value: "new_role" } });
     fireEvent.click(screen.getByRole("tab", { name: /可访问的表/ }));
     fireEvent.click(await screen.findByRole("checkbox", { name: "superstore_orders" }));
     fireEvent.click(screen.getByRole("tab", { name: /允许的 MCP 工具/ }));
@@ -629,7 +649,7 @@ describe("新建角色默认业务问答工具 Spec", () => {
     fireEvent.click(screen.getByRole("tab", { name: /可访问的表/ }));
     expect(screen.getByRole("checkbox", { name: "superstore_orders" })).not.toBeChecked();
     fireEvent.click(screen.getByRole("tab", { name: /基本信息/ }));
-    expect(screen.getByLabelText(/^角色标识/)).toHaveValue("");
+    expect(screen.getByLabelText(/角色标识/)).toHaveValue("");
     expect(screen.queryByTestId("role-dirty-bar")).not.toBeInTheDocument();
 
     // 新的新建生命周期拿到的是完整默认集合，不是上一个草稿的残留。
@@ -644,7 +664,7 @@ describe("新建角色默认业务问答工具 Spec", () => {
   it("RD-05 清空可授予工具后保存被就地阻断，不发 dryRun、不打开 Drawer", async () => {
     const fetchMock = installFetch();
     renderAt("/admin/roles/new");
-    fireEvent.change(await screen.findByLabelText(/^角色标识/), { target: { value: "new_role" } });
+    fireEvent.change(await screen.findByLabelText(/角色标识/), { target: { value: "new_role" } });
     fireEvent.click(screen.getByRole("tab", { name: /允许的 MCP 工具/ }));
     await uncheckAllDefaultTools();
     expect(screen.getByText("当前未授权任何工具。")).toBeInTheDocument();
@@ -669,7 +689,7 @@ describe("新建角色默认业务问答工具 Spec", () => {
       }
     });
     renderAt("/admin/roles/new");
-    fireEvent.change(await screen.findByLabelText(/^角色标识/), { target: { value: "new_role" } });
+    fireEvent.change(await screen.findByLabelText(/角色标识/), { target: { value: "new_role" } });
     fireEvent.click(screen.getByRole("tab", { name: /允许的 MCP 工具/ }));
     // 候选不可用时走既有手工输入入口：移除全部默认工具，再填一个系统禁止工具。
     for (const tool of BUSINESS_QA_PRESET) {
@@ -699,7 +719,7 @@ describe("新建角色默认业务问答工具 Spec", () => {
       }
     });
     renderAt("/admin/roles/new");
-    fireEvent.change(await screen.findByLabelText(/^角色标识/), { target: { value: "new_role" } });
+    fireEvent.change(await screen.findByLabelText(/角色标识/), { target: { value: "new_role" } });
     fireEvent.click(screen.getByRole("tab", { name: /允许的 MCP 工具/ }));
     await uncheckAllDefaultTools();
     fireEvent.click(screen.getByRole("button", { name: "保存权限配置" }));

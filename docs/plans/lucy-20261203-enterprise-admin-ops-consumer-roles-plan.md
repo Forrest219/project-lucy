@@ -14,9 +14,9 @@
 
 | 字段 | 内容 |
 |---|---|
-| 状态 | S2｜终稿已确权（v1.10，2026-12-03，委托人授权优化并定稿；Codex 完成 SYNC-01／02 文档复核）。待开发授权。UAT：NOT RUN。≠ 可上线。 |
+| 状态 | S4｜实现已落地，待验收。终稿已确权（v1.10）。**开发授权已获得**（2026-12-04；[授权记录](../reviews/2026-12-04-req0170-development-authorization.md)）。W-A／W-B／W-C 已落地；UAT：NOT RUN。≠ 功能合同收口；≠ 可上线。 |
 | 关联 Spec | [Spec v1.10](../specs/lucy-20261203-enterprise-admin-ops-consumer-roles-spec.md) |
-| 授权边界 | 本次优化定稿授权覆盖 Spec／Plan、术语标准、帮助与验收合同及台账镜像；**运行代码／demo 种子另获开发授权后方可修改**。禁止 commit／push。实施可按 W-A／W-B／W-C 分批。 |
+| 授权边界 | **开发授权已获得**；**S4｜实现已落地，待验收**。仍 ≠ 功能合同收口；≠ 可上线。UAT／MIP 未跑。导航 IA 变更须另获独立确认。 |
 | 验收 | Spec SC-01–SC-18、SC-20、SC-21（SC-19 远期），[UAT-SUITE-ENTERPRISE-AOC-ROLES](../qa/uat/suites/enterprise-admin-ops-consumer-roles/suite.md)；[v1.9 SYNC](../reviews/2026-12-03-req0170-v19-sync-01-02.md) |
 
 ## 目标
@@ -25,7 +25,7 @@
 
 ## 开工前置
 
-- Spec／Plan v1.10 的 SYNC-01／02 文档复核通过并已确权；**另行获得开发授权后**才执行下列步骤。UAT NOT RUN。
+- Spec／Plan v1.10 的 SYNC-01／02 文档复核通过并已确权；**开发授权已获得**（2026-12-04），可执行下列步骤。UAT NOT RUN。
 - 不实现 `admin_principal_id`；若有误加字段，预检报明路径并拒绝读入，显式清理后重新预览，不静默映射为 Admin 权限。
 - 准备隔离 Docker lean demo：Admin／Ops、窄 Explorer、全启用表双 Agent、配置助手、双连接启停表；另备单授权角色内混合、多授权角色混合及共享授权角色的存量快照。
 - 冻结原 Agent／Token、查询结果、个人行限制、可见工具与配置指纹；不记录凭据明文。

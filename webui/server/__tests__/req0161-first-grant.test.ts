@@ -84,6 +84,7 @@ import { buildServer } from "../index";
 import type { FastifyInstance } from "fastify";
 import {
   enforceFirstGrantRevocationInvariant,
+  isFirstControlPlaneWriteGrantTransition,
   isFirstWaveAGrantTransition
 } from "../admin/req0161-first-grant.js";
 
@@ -194,11 +195,45 @@ describe("first-grant transition semantics (helper, exact-match)", () => {
         }
       }
     };
+    // Wave-1 窄口径：仅概念写不算 W-A 转换。
     expect(
       isFirstWaveAGrantTransition({
         previousConfig: {},
         previousRoleIds: [],
         candidateConfig: conceptWrite,
+        candidateRoleIds: ["r"]
+      })
+    ).toBe(false);
+    // REQ-0170 SC-21／§5.2.1：统一写权谓词下，仅概念写也是首次获写。
+    expect(
+      isFirstControlPlaneWriteGrantTransition({
+        previousConfig: {},
+        previousRoleIds: [],
+        candidateConfig: conceptWrite,
+        candidateRoleIds: ["r"]
+      })
+    ).toBe(true);
+    // 已有概念写 → 再加 Wave-1：扩权，不重复整钥吊销。
+    expect(
+      isFirstControlPlaneWriteGrantTransition({
+        previousConfig: conceptWrite,
+        previousRoleIds: ["r"],
+        candidateConfig: {
+          roles: {
+            r: {
+              allow: {
+                ops: [
+                  { tools: ["lucy_ops_concept_set_canonical"], asset_kinds: ["governance"] },
+                  {
+                    tools: ["lucy_ops_connection_tables"],
+                    asset_kinds: ["governance"],
+                    connections: ["demo-mysql"]
+                  }
+                ]
+              }
+            }
+          }
+        },
         candidateRoleIds: ["r"]
       })
     ).toBe(false);

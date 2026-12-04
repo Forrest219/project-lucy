@@ -1,13 +1,16 @@
 import type { Role } from "./types";
 
-/** Spec 131 preset ops data-plane Role id (not WebUI login admin). */
+/** Spec 131 / REQ-0170 — All Enabled Tables access-role id (not site Admin). */
 export const LUCY_ADMIN_ROLE_ID = "lucy_admin";
 
-/** Agent binding high-privilege warning (Spec 2026-11-01). */
+/** Outward primary name (REQ-0170 SC-08); machine id remains lucy_admin. */
+export const ALL_ENABLED_TABLES_ROLE_LABEL = "全启用表";
+
+/** Agent binding high-privilege warning (Spec 2026-11-01 + REQ-0170 SC-08). */
 export const LUCY_ADMIN_WARNING_PRIMARY =
-  "此角色可访问已声明连接下的全部启用表，权限很大。";
+  "全启用表可访问已声明连接下的全部业务已启用表，权限很大；不是站点 Admin。";
 export const LUCY_ADMIN_WARNING_SECONDARY =
-  "属 MCP 数据访问权限，与 WebUI 登录无关。";
+  "属 MCP 数据面授权角色，与 WebUI 登录／站点角色无关。";
 
 /** Personal constraints context helpers (Spec 2026-11-01). */
 export const PERSONAL_CONSTRAINT_DEFAULT_HELP =

@@ -62,8 +62,9 @@ export function isDeleteProtectedRole(roleId: string): boolean {
 export const ROLE_TEMPLATES: Record<string, RoleTemplate> = {
   lucy_admin: {
     id: LUCY_ADMIN_ROLE_ID,
+    // REQ-0170 SC-08 — outward primary name 全启用表; machine id lucy_admin retained.
     description:
-      "平台运维数据面（非 WebUI 登录账户）：覆盖全部连接上的已启用表。新连接自动生效。",
+      "全启用表（兼容旧称 Platform Explorer／平台探索）：当前全部业务已启用表只读问数，不含平台用量；属授权角色模板，不是站点 Admin／不是第四站点角色。新启用表随目录自动生效。",
     permission_model_version: 2,
     allow: {
       connections: ["*"],
@@ -158,8 +159,9 @@ export const ROLE_TEMPLATES: Record<string, RoleTemplate> = {
    */
   [OPS_EVIDENCE_ROLE_ID]: {
     id: OPS_EVIDENCE_ROLE_ID,
+    // REQ-0170 SC-09 — access-role pack, not a fourth site role.
     description:
-      "运维问数角色：只读访问运维问数连接（lucy-ops）的调用流水与可问治理面源，可查看生成 SQL。与 lucy_admin 正交，不并入 lucy_admin。",
+      "平台用量分析（授权角色，非站点角色；旧称运维问数角色）：只读访问平台用量连接（lucy-ops）的调用流水与可问治理面源，可查看生成 SQL。与全启用表正交，不并入 lucy_admin。",
     allow: {
       connections: [OPS_EVIDENCE_CONNECTION_ID],
       tableSelectors: [
@@ -196,8 +198,9 @@ export const ROLE_TEMPLATES: Record<string, RoleTemplate> = {
    */
   lucy_config: {
     id: "lucy_config",
+    // REQ-0170 SC-09 — config-assistant capability pack, not a fourth site role.
     description:
-      "配置运维：经 allow.ops 在授权连接执行配置写入——lucy_ops_connection_tables 设置启用表范围、移除 Schema；lucy_ops_source_import 导入表语义、恢复历史版本。授权连接待实例选择。",
+      "配置助手能力包（授权角色，非第四站点角色）：经 allow.ops 在授权连接执行配置写入——lucy_ops_connection_tables 设置启用表范围、移除 Schema；lucy_ops_source_import 导入表语义、恢复历史版本。授权连接待实例选择。",
     allow: {
       ops: [
         {

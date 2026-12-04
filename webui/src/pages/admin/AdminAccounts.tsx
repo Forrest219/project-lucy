@@ -121,8 +121,30 @@ function accountErrorCopy(error: unknown): string {
   return "操作失败，请稍后重试";
 }
 
-function roleLabel(role: AdminRole): string {
-  return role === "owner" ? "所有者" : "运维";
+/** REQ-0170 SC-02 — site-role display names (Admin／Ops); API enums stay owner／operator. */
+function SiteRoleLabel({ role }: { role: AdminRole }) {
+  if (role === "owner") {
+    return (
+      <span data-testid="site-role-label-owner">
+        <span className="notranslate" translate="no">
+          Admin
+        </span>
+        （所有者）
+      </span>
+    );
+  }
+  return (
+    <span data-testid="site-role-label-operator">
+      <span className="notranslate" translate="no">
+        Ops
+      </span>
+      （运维）
+    </span>
+  );
+}
+
+function siteRoleOptionLabel(role: AdminRole): string {
+  return role === "owner" ? "Admin（所有者）" : "Ops（运维）";
 }
 
 function loginMethodLabel(row: AdminRow): string {
@@ -272,7 +294,15 @@ export function AdminAccounts() {
         title="登录账户"
         description={
           <>
-            管理 <span className="notranslate" translate="no">WebUI</span> 登录账户，并配置所有者或运维角色。
+            管理 <span className="notranslate" translate="no">WebUI</span> 登录账户的站点角色（
+            <span className="notranslate" translate="no">
+              Admin
+            </span>
+            ／
+            <span className="notranslate" translate="no">
+              Ops
+            </span>
+            ）。站点角色管登录与高危发权；授权角色在「角色权限」页配置，二者不是同一概念。
           </>
         }
         actions={
@@ -294,9 +324,95 @@ export function AdminAccounts() {
         }
       />
 
+      <section
+        className="pl-card grid gap-3 p-4"
+        aria-labelledby="site-vs-access-role-heading"
+        data-testid="site-vs-access-role-comparison"
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="site-vs-access-role-heading" className="text-sm font-semibold">
+            站点角色 vs 授权角色
+          </h2>
+          <Link
+            to="/help?section=site-role-vs-access-role"
+            className="text-xs underline"
+            data-testid="site-vs-access-role-help-link"
+          >
+            帮助：站点角色 vs 授权角色
+          </Link>
+        </div>
+        <div className="pl-data-grid-scroll">
+          <table className="pl-data-grid pl-data-table w-full text-sm">
+            <thead>
+              <tr>
+                <th scope="col">概念</th>
+                <th scope="col">管什么</th>
+                <th scope="col">入口</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>站点角色</td>
+                <td>
+                  谁能登录、能做哪些治理（
+                  <span className="notranslate" translate="no">
+                    Admin
+                  </span>
+                  ／
+                  <span className="notranslate" translate="no">
+                    Ops
+                  </span>
+                  ；
+                  <span className="notranslate" translate="no">
+                    Explorer
+                  </span>
+                  通常无登录账户）
+                </td>
+                <td>本页登录账户</td>
+              </tr>
+              <tr>
+                <td>授权角色</td>
+                <td>
+                  给{" "}
+                  <span className="notranslate" translate="no">
+                    Agent
+                  </span>{" "}
+                  的权限包（问数范围、全启用表、配置助手能力等）
+                </td>
+                <td>
+                  <Link to="/admin/roles" className="underline">
+                    角色权限
+                  </Link>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p className="text-xs text-fg-muted">
+          <span className="notranslate" translate="no">
+            Explorer
+          </span>{" "}
+          ≠ Tableau Explorer；问数{" "}
+          <span className="notranslate" translate="no">
+            Agent
+          </span>
+          ／配置助手是能力称呼，不是第四站点档。旧称 Consumer 已弃用。
+        </p>
+      </section>
+
       {!authRequired && (
-        <div className="pl-card p-4 text-sm text-fg-muted">
-          当前为开放模式（尚未配置登录账户）。设置环境变量{" "}
+        <div className="pl-card p-4 text-sm text-fg-muted" data-testid="admin-accounts-open-honesty">
+          当前为开放模式（尚未配置登录账户）：
+          <strong>不提供账户隔离</strong>
+          ，不能借开放模式宣称{" "}
+          <span className="notranslate" translate="no">
+            Admin
+          </span>
+          ／
+          <span className="notranslate" translate="no">
+            Ops
+          </span>{" "}
+          权限门禁已通过。设置环境变量{" "}
           <code className="notranslate" translate="no">
             LUCY_WEBUI_AUTH=required
           </code>{" "}
@@ -304,8 +420,25 @@ export function AdminAccounts() {
           <Link to="/login" className="underline">
             登录页
           </Link>{" "}
-          创建首个所有者后，即可添加运维账户。若丢失全部登录凭据，见系统手册「丢失管理员账号或密码时如何恢复（break-glass）」——自托管不提供邮箱找回。
+          创建首个所有者后，即可添加运维账户，并按站点角色分别验收。若丢失全部登录凭据，见系统手册「丢失管理员账号或密码时如何恢复（break-glass）」——自托管不提供邮箱找回。
         </div>
+      )}
+      {authRequired && (
+        <p className="text-xs text-fg-muted" data-testid="admin-accounts-required-dual-roles">
+          当前为需登录模式：站点角色仅{" "}
+          <span className="notranslate" translate="no">
+            Admin
+          </span>
+          （所有者）与{" "}
+          <span className="notranslate" translate="no">
+            Ops
+          </span>
+          （运维）两档；高危发权与账户治理走所有者路径，日常治理走运维路径。不为{" "}
+          <span className="notranslate" translate="no">
+            Explorer
+          </span>
+          ／全启用表／配置助手新增登录枚举。
+        </p>
       )}
 
       {ownerView && !oidcEnabled && (
@@ -322,7 +455,7 @@ export function AdminAccounts() {
                 <th>登录账户</th>
                 <th>邮箱</th>
                 <th>显示名</th>
-                <th>角色</th>
+                <th>站点角色</th>
                 <th>状态</th>
                 {ownerView && <th>登录方式</th>}
                 {ownerView && <th>操作</th>}
@@ -346,7 +479,9 @@ export function AdminAccounts() {
                     {row.email || "—"}
                   </td>
                   <td>{row.displayName}</td>
-                  <td>{roleLabel(row.role)}</td>
+                  <td data-testid={`admin-account-site-role-${row.id}`}>
+                    <SiteRoleLabel role={row.role} />
+                  </td>
                   <td>{row.enabled ? "启用" : "已禁用"}</td>
                   {ownerView && (
                     <td data-testid={`admin-login-methods-${row.id}`}>{loginMethodLabel(row)}</td>
@@ -537,27 +672,28 @@ function CreateAccountDialog({
           </div>
           {/* The role select must NOT stay inside the <label>: a label's text content
               also captures the control's own option text and the help text below it, so
-              the accessible name of the select became the whole sentence
-              ("角色运维所有者运维：连接、语义、Wiki、发布、Eval、Agent / Role / Token 。所有者：另含登录账户治理。").
-              A screen reader announced that blob instead of "角色", and a substring
-              label lookup ("登录账户") matched the select as well as the account
-              input. The label now names the control through htmlFor, and the help
-              text is a sibling. */}
+              the accessible name of the select became a long blob. The label now names
+              the control through htmlFor, and the help text is a sibling. */}
           <div className="grid gap-1">
             <label className="text-sm font-medium" htmlFor="admin-new-role">
-              角色
+              站点角色
             </label>
             <select
               id="admin-new-role"
-              className="pl-input"
+              className="pl-input notranslate"
+              translate="no"
               value={role}
               onChange={(e) => setRole(e.target.value as AdminRole)}
+              data-testid="admin-create-site-role"
             >
-              <option value="operator">运维</option>
-              <option value="owner">所有者</option>
+              <option value="operator">{siteRoleOptionLabel("operator")}</option>
+              <option value="owner">{siteRoleOptionLabel("owner")}</option>
             </select>
             <span className="text-xs text-fg-muted">
-              运维：连接、语义、Wiki、发布、Eval、
+              <span className="notranslate" translate="no">
+                Ops
+              </span>
+              （运维）：连接、语义、Wiki、发布、Eval、
               <span className="notranslate" translate="no">
                 Agent
               </span>
@@ -569,7 +705,15 @@ function CreateAccountDialog({
               <span className="notranslate" translate="no">
                 Token
               </span>
-              。所有者：另含登录账户治理。
+              。
+              <span className="notranslate" translate="no">
+                Admin
+              </span>
+              （所有者）：另含登录账户治理。站点三档中的{" "}
+              <span className="notranslate" translate="no">
+                Explorer
+              </span>{" "}
+              通常无登录账户，不在本页勾选。
             </span>
           </div>
           <label className="grid gap-1">
@@ -812,20 +956,21 @@ function AccountDrawer({
 
           <section className="grid gap-1">
             <label className="text-sm font-medium" htmlFor={`admin-account-role-${row.id}`}>
-              角色
+              站点角色
             </label>
             <select
               id={`admin-account-role-${row.id}`}
-              className="pl-input"
+              className="pl-input notranslate"
+              translate="no"
               value={row.role}
               aria-describedby={demoteBlocked ? roleReasonId : undefined}
               onChange={(e) => onRoleChange(e.target.value as AdminRole)}
               data-testid={`admin-account-role-select-${row.id}`}
             >
               <option value="operator" disabled={demoteBlocked}>
-                运维
+                {siteRoleOptionLabel("operator")}
               </option>
-              <option value="owner">所有者</option>
+              <option value="owner">{siteRoleOptionLabel("owner")}</option>
             </select>
             {demoteBlocked ? (
               <span

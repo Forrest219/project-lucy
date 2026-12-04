@@ -163,12 +163,16 @@ describe("登录账户页（lucy-20261030-login-accounts）", () => {
     expect(screen.queryByLabelText("登录账户")).not.toBeInTheDocument();
   });
 
-  it("SC-05 开放模式保留原说明，没有「新建账户」和「管理」", async () => {
+  it("SC-05／REQ-0170 SC-18c 开放模式诚实边界：不提供账户隔离，没有「新建账户」和「管理」", async () => {
     authState.status = { mode: "open", me: null, authEnabled: false, methods: [] };
     stubAdminsFetch(ADMINS);
     renderAdminAccounts();
 
-    expect(await screen.findByText(/当前为开放模式/)).toBeInTheDocument();
+    const honesty = await screen.findByTestId("admin-accounts-open-honesty");
+    expect(honesty).toHaveTextContent(/当前为开放模式/);
+    expect(honesty).toHaveTextContent(/不提供账户隔离/);
+    expect(honesty).toHaveTextContent(/不能借开放模式宣称/);
+    expect(screen.queryByTestId("admin-accounts-required-dual-roles")).not.toBeInTheDocument();
     expect(screen.getByTestId("admin-accounts-table")).toHaveClass("pl-data-grid", "pl-data-table");
     expect(screen.queryByRole("button", { name: "新建账户" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "管理" })).not.toBeInTheDocument();
@@ -284,8 +288,8 @@ describe("登录账户页（lucy-20261030-login-accounts）", () => {
       within(drawer).getByTestId("admin-account-delete-admin_zhang-reason")
     ).toHaveTextContent("至少保留一名启用中的所有者");
 
-    // 「运维」选项不可选，控件旁有可见原因。
-    const operatorOption = within(roleSelect).getByRole("option", { name: "运维" });
+    // 「Ops（运维）」选项不可选，控件旁有可见原因。
+    const operatorOption = within(roleSelect).getByRole("option", { name: /Ops（运维）/ });
     expect(operatorOption).toBeDisabled();
     const roleReason = within(drawer).getByTestId("admin-account-role-reason-admin_zhang");
     expect(roleReason).toBeVisible();
@@ -388,7 +392,7 @@ describe("登录账户页（lucy-20261030-login-accounts）", () => {
 
     const drawer = await openDrawer("admin_zhang");
     const roleSelect = within(drawer).getByTestId("admin-account-role-select-admin_zhang");
-    expect(within(roleSelect).getByRole("option", { name: "运维" })).not.toBeDisabled();
+    expect(within(roleSelect).getByRole("option", { name: /Ops（运维）/ })).not.toBeDisabled();
 
     fireEvent.change(roleSelect, { target: { value: "operator" } });
     await waitFor(() => expect(patchCalls()).toHaveLength(1));
@@ -739,6 +743,50 @@ describe("登录账户页（lucy-20261030-login-accounts）", () => {
       expect(screen.getByTestId("admin-account-delete-confirm-tooltip")).toHaveTextContent(
         confirmReason.textContent ?? ""
       )
+    );
+  });
+
+  it("REQ-0170 SC-02 shows Admin／Ops site roles and site vs access comparison", async () => {
+    stubAdminsFetch(ADMINS);
+    renderAdminAccounts();
+
+    expect(await screen.findByRole("columnheader", { name: "站点角色" })).toBeInTheDocument();
+    expect(await screen.findByTestId("admin-account-site-role-admin_zhang")).toHaveTextContent(
+      "Admin"
+    );
+    expect(screen.getByTestId("admin-account-site-role-admin_zhang")).toHaveTextContent("所有者");
+    expect(await screen.findByTestId("admin-account-site-role-ops_li")).toHaveTextContent("Ops");
+    expect(screen.getByTestId("admin-account-site-role-ops_li")).toHaveTextContent("运维");
+
+    const comparison = screen.getByTestId("site-vs-access-role-comparison");
+    expect(comparison).toHaveTextContent("站点角色 vs 授权角色");
+    expect(comparison).toHaveTextContent("授权角色");
+    expect(within(comparison).getByRole("link", { name: "角色权限" })).toHaveAttribute(
+      "href",
+      "/admin/roles"
+    );
+    expect(screen.getByTestId("site-vs-access-role-help-link")).toHaveAttribute(
+      "href",
+      "/help?section=site-role-vs-access-role"
+    );
+
+    // SC-18a — display names must not rewrite API enums on save.
+    fireEvent.click(screen.getByTestId("admin-account-create-open"));
+    const createRole = await screen.findByTestId("admin-create-site-role");
+    expect(within(createRole).getByRole("option", { name: /Admin（所有者）/ })).toHaveValue(
+      "owner"
+    );
+    expect(within(createRole).getByRole("option", { name: /Ops（运维）/ })).toHaveValue(
+      "operator"
+    );
+
+    // REQ-0170 SC-18b — required mode discloses dual site roles only.
+    expect(screen.getByTestId("admin-accounts-required-dual-roles")).toHaveTextContent(
+      /Admin/
+    );
+    expect(screen.getByTestId("admin-accounts-required-dual-roles")).toHaveTextContent(/Ops/);
+    expect(screen.getByTestId("admin-accounts-required-dual-roles")).toHaveTextContent(
+      /不为/
     );
   });
 });

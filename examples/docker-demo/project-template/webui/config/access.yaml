@@ -28,7 +28,7 @@ roles:
   # （W0∪W1∪W2，与 role-templates 参考模板同集）。W0-only 负例／SC-17c 指纹
   # 用独立 UAT frozen 夹具，不钉死本 Role。已落盘定制 Role 仍不由 ensure 覆盖（D22）。
   lucy_ops_reader:
-    description: 运维问数角色（只读调用流水与可问治理面，可查看生成 SQL）
+    description: 平台用量分析（授权角色，非站点角色；旧称运维问数角色）：只读调用流水与可问治理面，可查看生成 SQL
     allow:
       connections:
         - lucy-ops
@@ -66,7 +66,7 @@ roles:
   # REQ-0161 §2 — 配置运维正式 Role：仅两条 allow.ops grant，精确授权连接
   # demo-mysql；无数据面 tools、数据连接与通配符。
   lucy_config:
-    description: 配置运维角色：经 allow.ops 在 demo-mysql 执行配置写入——lucy_ops_connection_tables 设置启用表范围、移除 Schema；lucy_ops_source_import 导入表语义、恢复历史版本
+    description: 配置助手能力包（授权角色，非第四站点角色）：经 allow.ops 在 demo-mysql 执行配置写入——lucy_ops_connection_tables 设置启用表范围、移除 Schema；lucy_ops_source_import 导入表语义、恢复历史版本
     allow:
       ops:
         - tools:
@@ -83,7 +83,7 @@ roles:
             - demo-mysql
 
   lucy_admin:
-    description: 平台运维数据面（非 WebUI 登录账户）
+    description: 全启用表（兼容旧称 Platform Explorer／平台探索）：当前全部业务已启用表只读问数，不含平台用量；属授权角色模板，不是站点 Admin／不是第四站点角色
     permission_model_version: 2
     allow:
       connections:

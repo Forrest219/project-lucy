@@ -488,7 +488,7 @@ describe("split-wal-write-runtime (REQ-0171 T09 full write integration)", () => 
       expect(snapshot.agents).toHaveLength(1);
       expect(snapshot.agents[0]).toMatchObject({
         id: "agent-1", name: "Agent One", enabled: true, roles: ["analyst"],
-        holdsWaveAWrite: false, objectVersion: 1
+        holdsWaveAWrite: false, holdsAllEnabledWide: false, objectVersion: 1
       });
       expect(snapshot.agents[0].tokens).toEqual([
         expect.objectContaining({ hash: hash(1), label: "token-0", durablyRevoked: false })

@@ -759,7 +759,8 @@ describe("AgentDetail", () => {
     const warning = await screen.findByTestId("agent-lucy-admin-role-warning");
     expect(warning).toHaveTextContent(LUCY_ADMIN_WARNING_PRIMARY);
     expect(warning).toHaveTextContent("MCP");
-    expect(warning).toHaveTextContent("WebUI 登录无关");
+    expect(warning).toHaveTextContent("WebUI 登录");
+    expect(warning).toHaveTextContent("站点角色无关");
     expect(warning.textContent ?? "").not.toMatch(/启用表目录|签发|过期/);
   });
 

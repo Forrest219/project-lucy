@@ -191,7 +191,7 @@ describe("登录账户页 OIDC 身份绑定（L25-06 + lucy-20261030-login-accou
     expect(await screen.findByRole("columnheader", { name: "登录账户" })).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "邮箱" })).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "显示名" })).toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: "角色" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "站点角色" })).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "状态" })).toBeInTheDocument();
     expect(screen.queryByRole("columnheader", { name: "登录方式" })).not.toBeInTheDocument();
     expect(screen.queryByRole("columnheader", { name: "操作" })).not.toBeInTheDocument();
@@ -225,7 +225,7 @@ describe("登录账户页 OIDC 身份绑定（L25-06 + lucy-20261030-login-accou
     expect(within(modal).getByLabelText("显示名")).toBeInTheDocument();
     expect(within(modal).getByLabelText("邮箱")).not.toBeRequired();
     expect(within(modal).getByLabelText("初始密码")).toBeInTheDocument();
-    expect(within(modal).getByLabelText("角色")).toBeInTheDocument();
+    expect(within(modal).getByLabelText("站点角色")).toBeInTheDocument();
     expect(within(modal).queryByTestId("admin-create-binding-issuer")).not.toBeInTheDocument();
     expect(within(modal).queryByTestId("admin-create-binding-sub")).not.toBeInTheDocument();
     expect(within(modal).queryByTestId("admin-create-binding-email")).not.toBeInTheDocument();

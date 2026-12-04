@@ -21,7 +21,7 @@ roles:
         - connection_list
 
   lucy_admin:
-    description: 平台运维数据面（非 WebUI 登录账户）：覆盖全部连接上的已启用表。新连接自动生效。
+    description: 全启用表（兼容旧称 Platform Explorer／平台探索）：当前全部业务已启用表只读问数，不含平台用量；属授权角色模板，不是站点 Admin／不是第四站点角色。新启用表随目录自动生效。
     permission_model_version: 2
     allow:
       connections:

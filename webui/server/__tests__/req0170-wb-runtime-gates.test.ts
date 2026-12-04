@@ -1,0 +1,226 @@
+/**
+ * REQ-0170 W-B — focused unit gates (SC-05／SC-06／SC-21 helpers).
+ * Not a UAT run; does not claim Spec 收口.
+ */
+import { describe, expect, it } from "vitest";
+import {
+  assertNoAdminPrincipalId,
+  findAdminPrincipalIdPaths,
+  ForbiddenAdminPrincipalError,
+  FORBIDDEN_ADMIN_PRINCIPAL_CODE
+} from "../admin/forbidden-admin-principal.js";
+import {
+  agentOnlyCarriesAllEnabledWidePackage,
+  businessConnectionIds,
+  resolveWidePackageBusinessConnectionIds,
+  roleIsAllEnabledWidePackage,
+  roleIsStructurallyAllEnabledWidePackage,
+  rolesTouchAllEnabledWidePackage
+} from "../admin/all-enabled-wide-package.js";
+import { parseAccessConfigText } from "../proxy/identity.js";
+import {
+  enforceFirstGrantRevocationInvariant,
+  isFirstControlPlaneWriteGrantTransition
+} from "../admin/req0161-first-grant.js";
+
+describe("REQ-0170 SC-05 admin_principal_id refuse", () => {
+  it("reports every path and refuses without mapping to Admin", () => {
+    const doc = {
+      users: [
+        { id: "a", tokens: [], admin_principal_id: "owner-1" }
+      ],
+      roles: {
+        r: { allow: { tools: ["lucy_query"] }, admin_principal_id: true }
+      }
+    };
+    expect(findAdminPrincipalIdPaths(doc)).toEqual([
+      "users[0].admin_principal_id",
+      "roles.r.admin_principal_id"
+    ]);
+    expect(() => assertNoAdminPrincipalId(doc)).toThrow(ForbiddenAdminPrincipalError);
+    try {
+      assertNoAdminPrincipalId(doc);
+    } catch (error) {
+      expect(error).toMatchObject({ code: FORBIDDEN_ADMIN_PRINCIPAL_CODE });
+    }
+  });
+
+  it("parseAccessConfigText refuses mistaken field before compile", () => {
+    const yaml = `
+users:
+  - id: demo
+    tokens: []
+    admin_principal_id: should-not-map
+`;
+    expect(() => parseAccessConfigText(yaml)).toThrow(/admin_principal_id/);
+  });
+
+  it("clean access config still parses", () => {
+    const cfg = parseAccessConfigText(`
+users:
+  - id: demo
+    tokens: []
+roles:
+  sales:
+    allow:
+      connections: [demo-mysql]
+      tools: [lucy_query]
+`);
+    expect(cfg.users[0].id).toBe("demo");
+  });
+});
+
+describe("REQ-0170 SC-06 all-enabled wide package detect", () => {
+  it("treats lucy_admin and catalog_bound+* as structural wides", () => {
+    expect(roleIsStructurallyAllEnabledWidePackage("lucy_admin", {
+      allow: { connections: ["demo-mysql"], source_scope: "catalog_bound" }
+    })).toBe(true);
+    expect(roleIsStructurallyAllEnabledWidePackage("pe_copy", {
+      allow: { connections: ["*"], source_scope: "catalog_bound" }
+    })).toBe(true);
+    expect(roleIsStructurallyAllEnabledWidePackage("narrow_cb", {
+      allow: { connections: ["demo-mysql"], source_scope: "catalog_bound" }
+    })).toBe(false);
+  });
+
+  it("treats catalog_bound covering all business connections as equivalent wide", () => {
+    const business = businessConnectionIds(["demo-mysql", "poc", "lucy-ops"]);
+    expect(business).toEqual(["demo-mysql", "poc"]);
+    expect(roleIsAllEnabledWidePackage("wide_equiv", {
+      allow: { connections: ["demo-mysql", "poc"], source_scope: "catalog_bound" }
+    }, { businessConnectionIds: business })).toBe(true);
+    expect(roleIsAllEnabledWidePackage("partial", {
+      allow: { connections: ["demo-mysql"], source_scope: "catalog_bound" }
+    }, { businessConnectionIds: business })).toBe(false);
+  });
+
+  it("empty businessConnectionIds must not stand in for discovery success (equivalent-wide hazard)", () => {
+    // 若连接发现失败被静默落成 []，等价宽包会被误判为非宽包 → Ops 绕过 Owner。
+    // Token WAL 快照路径须在发现失败时 fail-closed（snapshot null／503），不得喂空集。
+    const equivAllow = {
+      allow: { connections: ["demo-mysql", "poc"], source_scope: "catalog_bound" as const }
+    };
+    expect(roleIsAllEnabledWidePackage("wide_equiv", equivAllow, {
+      businessConnectionIds: []
+    })).toBe(false);
+    expect(roleIsAllEnabledWidePackage("wide_equiv", equivAllow, {
+      businessConnectionIds: ["demo-mysql", "poc"]
+    })).toBe(true);
+    // 无连接上下文时仍只认结构宽包；结构判定不依赖业务连接集。
+    expect(roleIsStructurallyAllEnabledWidePackage("wide_equiv", equivAllow)).toBe(false);
+    expect(roleIsStructurallyAllEnabledWidePackage("lucy_admin", equivAllow)).toBe(true);
+    expect(roleIsStructurallyAllEnabledWidePackage("star_cb", {
+      allow: { connections: ["*"], source_scope: "catalog_bound" }
+    })).toBe(true);
+  });
+
+  it("connection discovery failure resolves ok:false (must not treat equivalent wide as non-wide)", async () => {
+    const failed = await resolveWidePackageBusinessConnectionIds(async () => {
+      throw new Error("connections unavailable");
+    });
+    expect(failed).toEqual({ ok: false });
+
+    const ok = await resolveWidePackageBusinessConnectionIds(async () => [
+      "demo-mysql",
+      "poc",
+      "lucy-ops"
+    ]);
+    expect(ok).toEqual({ ok: true, businessConnectionIds: ["demo-mysql", "poc"] });
+  });
+
+  it("structural-only vs full equivalent: Token HTTP gate must use holdsAllEnabledWide (full)", () => {
+    // WAL joint kernel 仅封存结构宽包；等价宽包靠路由快照 holdsAllEnabledWide===true。
+    // 二者任一为宽 → Owner；缺失字段不得当作 false（见 admin-tokens-wal-port）。
+    const business = ["demo-mysql", "poc"];
+    const equivOnly = {
+      allow: { connections: ["demo-mysql", "poc"], source_scope: "catalog_bound" as const }
+    };
+    expect(roleIsStructurallyAllEnabledWidePackage("pe_equiv", equivOnly)).toBe(false);
+    expect(roleIsAllEnabledWidePackage("pe_equiv", equivOnly, {
+      businessConnectionIds: business
+    })).toBe(true);
+    expect(rolesTouchAllEnabledWidePackage(
+      { pe_equiv: equivOnly },
+      ["pe_equiv"],
+      { businessConnectionIds: business }
+    )).toBe(true);
+  });
+
+  it("agent-only-wide helper requires every bound role to be wide", () => {
+    const roles = {
+      lucy_admin: { allow: { connections: ["*"], source_scope: "catalog_bound" as const } },
+      sales: { allow: { connections: ["demo-mysql"], tools: ["lucy_query"] } }
+    };
+    expect(agentOnlyCarriesAllEnabledWidePackage(roles, ["lucy_admin"], {
+      businessConnectionIds: ["demo-mysql"]
+    })).toBe(true);
+    expect(agentOnlyCarriesAllEnabledWidePackage(roles, ["lucy_admin", "sales"], {
+      businessConnectionIds: ["demo-mysql"]
+    })).toBe(false);
+    expect(rolesTouchAllEnabledWidePackage(roles, ["lucy_admin", "sales"], {
+      businessConnectionIds: ["demo-mysql"]
+    })).toBe(true);
+  });
+});
+
+describe("REQ-0170 SC-21 unified first-write + no data/ops mutual exclusion", () => {
+  it("concept-only first write triggers enforce; expand does not", async () => {
+    const conceptOnly = {
+      roles: {
+        concept_writer: {
+          allow: {
+            ops: [{ tools: ["lucy_ops_concept_set_canonical"], asset_kinds: ["governance"] }]
+          }
+        }
+      }
+    };
+    expect(
+      isFirstControlPlaneWriteGrantTransition({
+        previousConfig: {},
+        previousRoleIds: [],
+        candidateConfig: conceptOnly,
+        candidateRoleIds: ["concept_writer"]
+      })
+    ).toBe(true);
+
+    const withToken = await enforceFirstGrantRevocationInvariant({
+      previousConfig: {},
+      candidateConfig: conceptOnly,
+      agents: [{
+        agentId: "explorer_1",
+        previousRoleIds: [],
+        candidateRoleIds: ["concept_writer"],
+        tokens: [{ hash: "sha256:" + "a".repeat(64) }]
+      }]
+    });
+    expect(withToken).toMatchObject({
+      ok: false,
+      code: "FIRST_GRANT_TOKENS_NOT_REVOKED"
+    });
+
+    const mixedDataOps = {
+      roles: {
+        mixed: {
+          allow: {
+            connections: ["demo-mysql"],
+            tools: ["lucy_query"],
+            ops: [{
+              tools: ["lucy_ops_connection_tables"],
+              asset_kinds: ["governance"],
+              connections: ["demo-mysql"]
+            }]
+          }
+        }
+      }
+    };
+    // Transition period: data+ops co-presence is not a failure predicate.
+    expect(
+      isFirstControlPlaneWriteGrantTransition({
+        previousConfig: {},
+        previousRoleIds: [],
+        candidateConfig: mixedDataOps,
+        candidateRoleIds: ["mixed"]
+      })
+    ).toBe(true);
+  });
+});

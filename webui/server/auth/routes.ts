@@ -410,9 +410,21 @@ export function registerAdminAccountRoutes(app: FastifyInstance): void {
     const adminId = request.body?.adminId?.trim() ?? "";
     const displayName = request.body?.displayName?.trim() || adminId;
     const password = request.body?.password ?? "";
-    // Default new accounts to operator (运维); owner must be explicit.
-    const role: WebuiAdminRole =
-      request.body?.role === "owner" ? "owner" : "operator";
+    // REQ-0170 SC-10 — omitted role defaults to operator; unknown/forged enums fail closed (no Ops fallback).
+    let role: WebuiAdminRole = "operator";
+    if (request.body?.role !== undefined && request.body?.role !== null && request.body?.role !== "") {
+      try {
+        role = normalizeWebuiAdminRole(request.body.role);
+      } catch {
+        return reply.status(400).send({
+          ok: false,
+          error: {
+            code: "ADMIN_ROLE_INVALID",
+            message: "站点角色仅支持 owner／operator（兼容旧值 admin→operator）"
+          }
+        });
+      }
+    }
 
     if (!ADMIN_ID_RE.test(adminId)) {
       return reply.status(400).send({
@@ -581,8 +593,29 @@ export function registerAdminAccountRoutes(app: FastifyInstance): void {
       }
       nextRecord.email = accountEmail.email ?? undefined;
     }
-    if (request.body?.role === "owner" || request.body?.role === "operator" || request.body?.role === "admin") {
-      nextRecord.role = normalizeWebuiAdminRole(request.body.role);
+    // REQ-0170 SC-10 — when role is present, validate; unknown values fail closed (no silent ignore→Ops).
+    if (request.body && Object.prototype.hasOwnProperty.call(request.body, "role")) {
+      const rawRole = request.body.role;
+      if (rawRole === undefined || rawRole === null || rawRole === "") {
+        return reply.status(400).send({
+          ok: false,
+          error: {
+            code: "ADMIN_ROLE_INVALID",
+            message: "站点角色不可为空；仅支持 owner／operator（兼容旧值 admin→operator）"
+          }
+        });
+      }
+      try {
+        nextRecord.role = normalizeWebuiAdminRole(rawRole);
+      } catch {
+        return reply.status(400).send({
+          ok: false,
+          error: {
+            code: "ADMIN_ROLE_INVALID",
+            message: "站点角色仅支持 owner／operator（兼容旧值 admin→operator）"
+          }
+        });
+      }
     }
     if (typeof request.body?.enabled === "boolean") {
       nextRecord.enabled = request.body.enabled;

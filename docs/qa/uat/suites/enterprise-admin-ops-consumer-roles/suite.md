@@ -12,7 +12,7 @@
 | Suite ID | `UAT-SUITE-ENTERPRISE-AOC-ROLES` |
 | 总账 | REQ-0170 |
 | 关联 | [Spec](../../../../specs/lucy-20261203-enterprise-admin-ops-consumer-roles-spec.md) · [Plan](../../../../plans/lucy-20261203-enterprise-admin-ops-consumer-roles-plan.md) · [需求正文](../../../../backlog/entries/REQ-0170-enterprise-admin-ops-consumer-roles.md) |
-| 开发台镜像 | S2｜终稿已确权（v1.10，2026-12-03，委托人授权优化并定稿；Codex 完成 SYNC-01／02 文档复核）。待开发授权。UAT：NOT RUN。≠ 可上线。 |
+| 开发台镜像 | S4｜实现已落地，待验收。终稿已确权（v1.10）。**开发授权已获得**（2026-12-04，[授权记录](../../../reviews/2026-12-04-req0170-development-authorization.md)）。UAT：NOT RUN。≠ 功能合同收口；≠ 可上线。 |
 | 环境 | 隔离 Docker demo **lean**，required 鉴权；Admin／Ops；窄 Explorer；**两个** 全启用表 Agent；配置助手；双连接启停表；存量混合身份快照；另备 open 与无 WebUI 会话的迁移场景。前台 Chrome 1920×1080，浏览器与 API 分列，纯 MCP。 |
 | 性能关联 | [UAT-MIP-04／05／06](../mcp-inquiry-performance/cases.md)；仅 `SIMPLE_WARM`×allow_readonly 与 `DENIAL_NO_QUERY_WARM`×deny_no_query；**无** admin_bound |
 | 测试台 | [INDEX](../../INDEX.md) |
@@ -86,7 +86,13 @@ SC-18 是 a／b／c 汇总；W-A／W-B 只有 a，禁止把 b／c 写成通过�
 
 ## 跑次
 
-尚无。浏览器、Docker、API、MCP、MIP 均未执行。
+**测试台正式 UAT 跑次：尚无（整套仍 NOT RUN）。** 浏览器、Docker lean、真实 MCP、MIP 均未执行；不得把下列实施笔记当作 UAT PASS。
+
+| 笔记 | 波次 | 性质 |
+|---|---|---|
+| [2026-12-04-wa-implementation-note.md](./runs/2026-12-04-wa-implementation-note.md) | W-A | 实施进度（术语／文案／单测）；非 UAT |
+| [2026-12-04-wb-implementation-note.md](./runs/2026-12-04-wb-implementation-note.md) | W-B | 实施进度（运行时闸门／单测）；非 UAT；LCR-07C／AOC-06／18 仍缺同候选证据 |
+| [2026-12-04-wc-implementation-note.md](./runs/2026-12-04-wc-implementation-note.md) | W-C | 实施进度（对外主称／枚举／诚实边界）；非 UAT |
 
 ## 修订记录
 

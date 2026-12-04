@@ -75,6 +75,11 @@ import {
   enforceFirstGrantRevocationInvariant,
   sendFirstGrantRejection
 } from "./req0161-first-grant.js";
+import {
+  ALL_ENABLED_WIDE_PACKAGE_OWNER_MESSAGE,
+  businessConnectionIds,
+  roleIsAllEnabledWidePackage
+} from "./all-enabled-wide-package.js";
 import { expandTemplate, isDeleteProtectedRole, LUCY_ADMIN_ROLE_ID, ROLE_TEMPLATES } from "./role-templates.js";
 import {
   ACCESS_YAML_REL,
@@ -701,6 +706,35 @@ export function roleGrantsOwnerOnlyTool(role: YamlRole | undefined): boolean {
 export function roleCarriesOpsGrant(role: YamlRole | undefined): boolean {
   const ops = role?.allow?.ops;
   return Array.isArray(ops) && ops.length > 0;
+}
+
+/**
+ * REQ-0170 SC-06 — 全启用表／等价宽包高危发权。Ops 预览（dryRun）放行，提交拒绝。
+ * 复制源为 lucy_admin 或候选本身盖全业务连接时均触发。
+ */
+async function requireOwnerForAllEnabledWidePackageIfNeeded(
+  request: Parameters<typeof requireOwnerForOps>[0],
+  reply: Parameters<typeof requireOwnerForOps>[1],
+  input: {
+    dryRun: boolean;
+    roleId: string;
+    role: YamlRole | undefined;
+    sourceRoleId?: string;
+    sourceRole?: YamlRole;
+  }
+): Promise<boolean> {
+  if (input.dryRun) return true;
+  const projectRoot = await resolveProjectRoot();
+  const configured = businessConnectionIds(
+    (await readConnections(projectRoot)).map((connection) => connection.id)
+  );
+  const options = { businessConnectionIds: configured };
+  const sourceIsWide = input.sourceRoleId
+    ? roleIsAllEnabledWidePackage(input.sourceRoleId, input.sourceRole, options)
+    : false;
+  const candidateIsWide = roleIsAllEnabledWidePackage(input.roleId, input.role, options);
+  if (!sourceIsWide && !candidateIsWide) return true;
+  return requireOwnerForOps(request, reply, ALL_ENABLED_WIDE_PACKAGE_OWNER_MESSAGE);
 }
 
 // ── REQ-0161 §5.3 — 配置运维（lucy_config）角色复制合同 ──────────────────────
@@ -2435,6 +2469,10 @@ async function handleWalRolePatch(
   if (roleCarriesOpsGrant(existing) || roleCarriesOpsGrant(next)) {
     if (!(await requireOwnerForOps(request, reply, "仅所有者可修改带控制面授权（allow.ops）的角色"))) return;
   }
+  // REQ-0170 SC-06 — 全启用表／等价宽包变更：Ops 可预览，提交须 owner。
+  if (!(await requireOwnerForAllEnabledWidePackageIfNeeded(request, reply, {
+    dryRun, roleId, role: next, sourceRoleId: roleId, sourceRole: existing
+  }))) return;
   const preWindowCatalog = await resolveCatalogReuseForRolePatch(existing, next);
   const preWindowReuse = { ...preWindowCatalog.reuse, accessConfig: initial.config };
   const validated = await resolveRoleForWrite(roleId, next, { allowTemplateId: true, reuse: preWindowReuse });
@@ -2943,6 +2981,10 @@ async function handleWalRoleCreate(
   if (roleCarriesOpsGrant(validated.value)) {
     if (!(await requireOwnerForOps(request, reply, "仅所有者可授予控制面授权（allow.ops）"))) return;
   }
+  // REQ-0170 SC-06 — 全启用表／等价宽包：Ops 可预览，提交须 owner。
+  if (!(await requireOwnerForAllEnabledWidePackageIfNeeded(request, reply, {
+    dryRun, roleId, role: validated.value
+  }))) return;
   const contextGuard = await guardRoleIdForCreate(roleId, body.acknowledgeContextReferences === true);
   if (contextGuard) {
     return reply.status(contextGuard.status).send({
@@ -3233,6 +3275,14 @@ async function handleWalRoleCopy(
         allow: source.role.allow
       }
     : (body.role as YamlRole);
+  // REQ-0170 SC-06 — 复制全启用表／等价宽包：Ops 可预览，提交须 owner。
+  if (!(await requireOwnerForAllEnabledWidePackageIfNeeded(request, reply, {
+    dryRun,
+    roleId: newRoleId,
+    role: clonedRole,
+    sourceRoleId,
+    sourceRole: source.role
+  }))) return;
   let configCopyConnections: ReadonlySet<string> | undefined;
   if (isConfigCopy) {
     try {
@@ -4080,6 +4130,10 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
     if (roleCarriesOpsGrant(validated.value)) {
       if (!(await requireOwnerForOps(request, reply, "仅所有者可授予控制面授权（allow.ops）"))) return;
     }
+    // REQ-0170 SC-06 — 全启用表／等价宽包：Ops 可预览，提交须 owner。
+    if (!(await requireOwnerForAllEnabledWidePackageIfNeeded(request, reply, {
+      dryRun, roleId, role: validated.value
+    }))) return;
     const contextGuard = await guardRoleIdForCreate(roleId, request.body?.acknowledgeContextReferences === true);
     if (contextGuard) {
       return reply.status(contextGuard.status).send({
@@ -4479,6 +4533,14 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
     if (roleCarriesOpsGrant(existing) || roleCarriesOpsGrant(next)) {
       if (!(await requireOwnerForOps(request, reply, "仅所有者可修改带控制面授权（allow.ops）的角色"))) return;
     }
+    // REQ-0170 SC-06 — 全启用表／等价宽包变更：Ops 可预览，提交须 owner。
+    if (!(await requireOwnerForAllEnabledWidePackageIfNeeded(request, reply, {
+      dryRun,
+      roleId: request.params.roleId,
+      role: next,
+      sourceRoleId: request.params.roleId,
+      sourceRole: existing
+    }))) return;
     const preWindowCatalog = await resolveCatalogReuseForRolePatch(existing, next);
     const validated = await resolveRoleForWrite(request.params.roleId, next, { allowTemplateId: true, reuse: preWindowCatalog.reuse });
     if (!validated.ok) {
@@ -5291,6 +5353,14 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
           allow: source.role.allow
         }
       : (role as YamlRole);
+    // REQ-0170 SC-06 — 复制全启用表／等价宽包：Ops 可预览，提交须 owner。
+    if (!(await requireOwnerForAllEnabledWidePackageIfNeeded(request, reply, {
+      dryRun,
+      roleId: newRoleId,
+      role: clonedRole,
+      sourceRoleId: request.params.roleId,
+      sourceRole: source.role
+    }))) return;
     // REQ-0161 §5.3 — 合同结构预检（未规范化载荷）：省略／替换 `allow.ops` 的提交
     // 必须按本合同拒绝，不能落到通用编译器的 INVALID_ROLE 才拦下。
     let configCopyConnections: ReadonlySet<string> | undefined;

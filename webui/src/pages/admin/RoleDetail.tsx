@@ -1329,9 +1329,18 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
         title={mode === "create" ? "新建 Role" : mode === "copy" ? `复制 Role · ${roleId}` : detail?.id ?? roleId}
         backAction={<Link to="/admin/roles" className="pl-page-header-back">‹ 返回角色权限</Link>}
         description={
-          mode === "create" ? <>按表、<span className="notranslate" translate="no">MCP</span> 工具和行级策略分别配置，最后一次确认并保存。</>
-            : isReadOnlyTemplate ? <>这是参考模板，全部配置只读。可基于模板创建正式 Role。</>
-              : undefined
+          mode === "create" ? (
+            <>
+              新建<strong>授权角色</strong>（给{" "}
+              <span className="notranslate" translate="no">
+                Agent
+              </span>{" "}
+              的权限包），不是站点角色。按表、
+              <span className="notranslate" translate="no">MCP</span> 工具和行级策略分别配置，最后一次确认并保存。
+            </>
+          ) : isReadOnlyTemplate ? (
+            <>这是参考模板，全部配置只读。可基于模板创建正式 Role。</>
+          ) : undefined
         }
         badges={detail ? <><span>{detail.source === "template" ? "参考模板" : "正式 Role"}</span><span>{detail.usageCount} 个 <span className="notranslate" translate="no">Agent</span> 引用</span></> : null}
         actions={
@@ -1433,8 +1442,67 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
                   testId="role-authorization-summary"
                 />
               ) : null}
+              {mode === "create" ? (
+                <section
+                  className="grid gap-2 rounded-md border border-border-default bg-bg-muted/40 p-3 text-sm"
+                  aria-labelledby="access-role-purpose-heading"
+                  data-testid="access-role-purpose-callout"
+                >
+                  <h3 id="access-role-purpose-heading" className="text-sm font-semibold">
+                    用途说明
+                  </h3>
+                  <ul className="grid list-disc gap-1 pl-5 text-xs text-fg-muted">
+                    <li>
+                      本页创建的是<strong>授权角色</strong>，绑定到{" "}
+                      <span className="notranslate" translate="no">
+                        Agent
+                      </span>{" "}
+                      后决定问数／配置能力；不是登录账户上的站点角色。
+                    </li>
+                    <li>
+                      不可把站点三档（
+                      <span className="notranslate" translate="no">
+                        Admin
+                      </span>
+                      ／
+                      <span className="notranslate" translate="no">
+                        Ops
+                      </span>
+                      ／
+                      <span className="notranslate" translate="no">
+                        Explorer
+                      </span>
+                      ）当作授权角色在本向导勾选。
+                    </li>
+                    <li>
+                      <span className="notranslate" translate="no">
+                        Explorer
+                      </span>{" "}
+                      是站点成员档（通常无 WebUI 登录），默认只用显式数据面授权；≠ Tableau Explorer。旧称 Consumer 已弃用。
+                    </li>
+                    <li>
+                      <strong>全启用表</strong>是覆盖当前全部业务已启用表的宽只读授权角色模板（旧称{" "}
+                      <span className="notranslate" translate="no">
+                        Platform Explorer
+                      </span>
+                      ），不是第四站点角色，也不是{" "}
+                      <span className="notranslate" translate="no">
+                        Admin
+                      </span>
+                      。
+                    </li>
+                    <li>
+                      问数{" "}
+                      <span className="notranslate" translate="no">
+                        Agent
+                      </span>
+                      ／配置助手是按有效授权展示的能力称呼，不是站点档。
+                    </li>
+                  </ul>
+                </section>
+              ) : null}
               <label className="grid gap-1" htmlFor="role-id-input">
-                <span className="text-sm font-medium">角色标识</span>
+                <span className="text-sm font-medium">授权角色标识</span>
                 {/* 删除深链（?mode=delete）解析后落在 edit 模式——PageMode 只有 create/edit/copy，
                     删除意图由 deleteIntent 单独承载。所以只读判定只需覆盖 edit。 */}
                 <input id="role-id-input" className="pl-input notranslate" translate="no" value={draft.roleId} disabled={isReadOnlyTemplate || mode === "edit"} onChange={(event) => updateDraft({ ...draft, roleId: event.target.value })} placeholder="例：poc_data_engineer" />
@@ -1442,7 +1510,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
               </label>
               <label className="grid gap-1" htmlFor="role-description-input">
                 <span className="text-sm font-medium">说明</span>
-                <input id="role-description-input" className="pl-input" value={draft.description} disabled={isReadOnlyTemplate} onChange={(event) => updateDraft({ ...draft, description: event.target.value })} placeholder="例如：POC 只读问答角色" />
+                <input id="role-description-input" className="pl-input" value={draft.description} disabled={isReadOnlyTemplate} onChange={(event) => updateDraft({ ...draft, description: event.target.value })} placeholder="例如：POC 只读问答授权角色" />
               </label>
               {isConfigCopy ? (
                 <>

@@ -15,8 +15,8 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S2 |
-| 状态 | 终稿已确权（v1.10，2026-12-03，委托人授权优化并定稿；Codex 完成 SYNC-01／02 文档复核）。待开发授权。UAT：NOT RUN。≠ 可上线。 |
+| 阶段 | S4 |
+| 状态 | S4｜实现已落地，待验收。终稿已确权（v1.10）。**开发授权已获得**（2026-12-04，[授权记录](../reviews/2026-12-04-req0170-development-authorization.md)）。W-A／W-B／W-C 实现已入工作树；UAT：NOT RUN。≠ 功能合同收口；≠ 可上线。 |
 | 终审记录 | [v1.2](../reviews/2026-12-03-req0170-v12-final-review.md) · [v1.3 Explorer 主称](../reviews/2026-12-03-req0170-v13-explorer-rename.md) · [v1.4 收尾](../reviews/2026-12-03-req0170-v14-site-access-roles.md) · [v1.4 终审](../reviews/2026-12-03-req0170-v14-codex-final-review.md) · [v1.5 修订定稿](../reviews/2026-12-03-req0170-v15-codex-fix.md) · [v1.5 独立审阅](../reviews/2026-12-03-req0170-v15-independent-review.md) · [v1.6 宽包与兼岗](../reviews/2026-12-03-req0170-v16-wide-grant-and-dual-hat.md) · [v1.7 运维双 MCP](../reviews/2026-12-03-req0170-v17-ops-dual-mcp.md) · [v1.8 过渡单钥](../reviews/2026-12-03-req0170-v18-single-key-interim.md) · [v1.9 SYNC-01／02](../reviews/2026-12-03-req0170-v19-sync-01-02.md) · [2026-12-03 文档定稿](../reviews/2026-12-03-permission-and-mcp-grant-final-review.md) |
 | 关联需求 | [REQ-0170](../backlog/entries/REQ-0170-enterprise-admin-ops-consumer-roles.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-enterprise-admin-ops-consumer-roles-plan.md) |
@@ -410,3 +410,5 @@ New terms:
 | v1.8 | 2026-12-03 | 委托人确认：全系统暂维持单钥；运维单 Token 问数＋常用配置；双钥／互斥与 SC-19 改远期；保留 v1.6 宽包 Admin 发权。历史版本。 |
 | v1.9 | 2026-12-03 | 委托人授权 SYNC-01／02：站点三档与 Agent 能力分轴；§4.3 改「默认无写权＋显式控制面」；§3.3／§3.4 统一首次写权含概念写入并复用 REQ-0161 §5.2 协议；增 SC-20／21。S2；**待复核**；待开发授权；UAT NOT RUN。 |
 | v1.10 | 2026-12-03 | 委托人授权优化并定稿：统一跨工具族首次写权口径，补齐 SC-20／21 唯一波次出口与双向扩权／故障恢复验收；SYNC-01／02 文档复核通过。S2；终稿已确权；待开发授权；UAT NOT RUN。Batch 2／TB-D3：§3.4 明确为 REQ-0161 v0.5 §5.2.1 三组统一预期的等价摘要；完整判定、顺序及恢复不变量以该节为准。 |
+| 授权 | 2026-12-04 | 委托人明示「授权开工 0170」＝**开发授权已获得**；阶段升 **S3｜实施中**。合同正文仍为 v1.10；见[授权记录](../reviews/2026-12-04-req0170-development-authorization.md)。UAT NOT RUN；≠ 可上线。 |
+| 落地 | 2026-12-04 | 委托人「推进到 S4」：W-A／W-B／W-C 实现已落地，待验收；阶段 **S4**。UAT 仍 NOT RUN；≠ 功能合同收口；≠ 可上线。实施笔记见 suite `runs/2026-12-04-w{a,b,c}-implementation-note.md`。 |

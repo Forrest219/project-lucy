@@ -284,7 +284,18 @@ export function RoleList() {
   if (!data) {
     return (
       <div className="pl-page-stack">
-        <PageHeader title="角色权限" description="管理角色、连接授权与工具边界。" />
+        <PageHeader
+          title="角色权限"
+          description={
+            <>
+              管理授权角色（给{" "}
+              <span className="notranslate" translate="no">
+                Agent
+              </span>{" "}
+              的权限包）、连接授权与工具边界。
+            </>
+          }
+        />
         {degradedNotice}
         <AsyncRegion
           status={asyncStatus(rolesQuery)}
@@ -322,7 +333,20 @@ export function RoleList() {
         title="角色权限"
         description={
           <>
-            管理角色的数据库连接、数据表与 <span className="notranslate" translate="no">MCP</span> 工具授权范围。
+            管理<strong>授权角色</strong>（给{" "}
+            <span className="notranslate" translate="no">
+              Agent
+            </span>{" "}
+            的权限包）：数据库连接、数据表与{" "}
+            <span className="notranslate" translate="no">MCP</span> 工具授权范围。站点角色（
+            <span className="notranslate" translate="no">
+              Admin
+            </span>
+            ／
+            <span className="notranslate" translate="no">
+              Ops
+            </span>
+            ）在登录账户页配置，二者不是同一概念。
           </>
         }
         actions={

@@ -8,6 +8,7 @@ import { resolveProjectRoot } from "../project.js";
 import { countEntryPerf } from "../entry-performance-timing.js";
 import { isTokenRevoked } from "./audit.js";
 import { actorFromToken, evalMarkFromToken, type ActorKind } from "./question-experience.js";
+import { assertNoAdminPrincipalId } from "../admin/forbidden-admin-principal.js";
 
 interface UserToken {
   hash?: string | Record<string, unknown>; // format: "sha256:<hex>"
@@ -166,6 +167,8 @@ async function loadConfig(options: { fresh?: boolean } = {}): Promise<AccessConf
     configLoadedAt = 0;
     throw new Error("invalid_access_config_shape");
   }
+  // REQ-0170 SC-05 — refuse mistaken admin_principal_id before caching / compiling.
+  assertNoAdminPrincipalId(parsed);
   configCache = parsed as AccessConfig;
   configCachePath = configPath;
   configLoadedAt = now;
@@ -178,6 +181,8 @@ export function parseAccessConfigText(content: string): AccessConfig {
   if (!parsed || typeof parsed !== "object" || !Array.isArray((parsed as AccessConfig).users)) {
     throw new Error("invalid_access_config_shape");
   }
+  // REQ-0170 SC-05 — report path and refuse; never silently map to Admin MCP.
+  assertNoAdminPrincipalId(parsed);
   return parsed as AccessConfig;
 }
 

@@ -42,7 +42,12 @@
 import path from "node:path";
 import { serialize } from "node:v8";
 import type { YamlAccessConfig, YamlUser } from "../admin/access-config.js";
-import { roleSetHasWaveAWriteBinding } from "../admin/req0161-first-grant.js";
+import { roleSetHasControlPlaneWriteBinding } from "../admin/req0161-first-grant.js";
+import {
+  resolveWidePackageBusinessConnectionIds,
+  rolesTouchAllEnabledWidePackage
+} from "../admin/all-enabled-wide-package.js";
+import { readConnections, resolveProjectRoot } from "../project.js";
 import type {
   WalAgentPersistInput,
   WalAgentPersistResult,
@@ -894,21 +899,34 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
       if (consistent.status !== "ok") return null;
       const { snapshot, state } = consistent;
       const config = snapshot.config;
+      // REQ-0170 SC-06 — 业务连接发现失败不得落成 `[]` 再去做等价宽包判定
+      // （空集会把「盖全业务连接」的等价宽包误判为非宽包）。fail-closed：整份
+      // Token 快照不可用 → 路由 503，而不是放行 Ops。
+      const wideConnections = await resolveWidePackageBusinessConnectionIds(async () => {
+        const projectRoot = await resolveProjectRoot();
+        return (await readConnections(projectRoot)).map((connection) => connection.id);
+      });
+      if (!wideConnections.ok) return null;
+      const wideOptions = { businessConnectionIds: wideConnections.businessConnectionIds };
       const agentsOut: WalTokenSnapshotAgent[] = [];
       for (const user of config.users ?? []) {
         const row = state.agents.get(user.id);
         if (!row) return null;
         const resolved = resolveRoleIds(user);
+        const roleIds = resolved.ok ? resolved.roleIds : [];
         agentsOut.push({
           id: user.id,
           name: user.name ?? user.id,
           enabled: user.enabled !== false,
-          roles: resolved.ok ? resolved.roleIds : [],
+          roles: roleIds,
           ...(user.delegated_from ? { delegated_from: user.delegated_from } : {}),
-          // The ONE shared REQ-0161 §4/§5.1 predicate over the verified projection
+          // §5.2.1 unified write predicate over the verified projection
           // (disabled roles are projection-excluded, mirroring the kernel's view).
-          holdsWaveAWrite: resolved.ok && resolved.roleIds.length > 0
-            ? roleSetHasWaveAWriteBinding(config, resolved.roleIds)
+          holdsWaveAWrite: roleIds.length > 0
+            ? roleSetHasControlPlaneWriteBinding(config, roleIds)
+            : false,
+          holdsAllEnabledWide: roleIds.length > 0
+            ? rolesTouchAllEnabledWidePackage(config.roles, roleIds, wideOptions)
             : false,
           objectVersion: row.objectVersion,
           tokens: (user.tokens ?? []).map((token) => ({

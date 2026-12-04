@@ -53,7 +53,7 @@ import {
   sliceAdminListPage
 } from "./admin-list-pagination.js";
 import { filterAgentsListBySearch } from "./admin-list-search.js";
-import { resolveProjectRoot } from "../project.js";
+import { readConnections, resolveProjectRoot } from "../project.js";
 import { previewDiff } from "../diff.js";
 import { getAuditDb, type ConfigAuditActorType } from "./audit.js";
 import {
@@ -100,9 +100,15 @@ import { actorIdFromRequest, requireOwnerForOps } from "../auth/guard.js";
 import { auditActorFields, stableWalOperationActorKey, trustedActorFromRequest, type TrustedActor } from "../security/request-actor.js";
 import {
   enforceFirstGrantRevocationInvariant,
-  roleSetHasWaveAWriteBinding,
+  roleSetHasControlPlaneWriteBinding,
   sendFirstGrantRejection
 } from "./req0161-first-grant.js";
+import {
+  ALL_ENABLED_WIDE_PACKAGE_OWNER_MESSAGE,
+  agentOnlyCarriesAllEnabledWidePackage,
+  businessConnectionIds,
+  rolesTouchAllEnabledWidePackage
+} from "./all-enabled-wide-package.js";
 import { isTokenExpired } from "../proxy/identity.js";
 import { protocolConditionSql, defaultUsageConditionSql, evalProbeConditionSql } from "../proxy/usage-classification.js";
 
@@ -2303,6 +2309,15 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
     if (delegatedFrom.value || rolesTouchControlPlane(config.roles, validatedRoles.ids)) {
       if (!(await requireOwnerForOps(request, reply, "仅所有者可为 Agent 建立委托或授予控制面能力"))) return;
     }
+    // REQ-0170 SC-06 — 绑定全启用表／等价宽包 ⇒ owner（Ops 预览可见、提交拒绝）。
+    if (!dryRun) {
+      const configured = businessConnectionIds(
+        (await readConnections(projectRoot)).map((connection) => connection.id)
+      );
+      if (rolesTouchAllEnabledWidePackage(config.roles, validatedRoles.ids, { businessConnectionIds: configured })) {
+        if (!(await requireOwnerForOps(request, reply, ALL_ENABLED_WIDE_PACKAGE_OWNER_MESSAGE))) return;
+      }
+    }
 
     const parsedWorkload = parseWorkloadClassInput(
       bodyHasOwn(agentInput, "workloadClass") ? agentInput.workloadClass : undefined
@@ -2633,17 +2648,32 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       if (touchesControlPlane || Boolean(existingUser.delegated_from)) {
         if (!(await requireOwnerForOps(request, reply, "仅所有者可变更影响控制面可达范围的角色"))) return;
       }
+      if (!dryRun) {
+        const configured = businessConnectionIds(
+          (await readConnections(projectRoot)).map((connection) => connection.id)
+        );
+        if (rolesTouchAllEnabledWidePackage(existingRoles, existingRoleIds, { businessConnectionIds: configured })
+          || rolesTouchAllEnabledWidePackage(config.roles, nextRoleIds, { businessConnectionIds: configured })) {
+          if (!(await requireOwnerForOps(request, reply, ALL_ENABLED_WIDE_PACKAGE_OWNER_MESSAGE))) return;
+        }
+      }
     }
-    // REQ-0161 §5.1 — 停用/启用绑定 Wave-1 写授权的 Agent ⇒ owner。按当前完整 ACL 的
-    // 结构精确声明域判定（休眠声明同样算绑定）；前/后角色集任一可写即收紧。
+    // REQ-0161 §5.1／§5.2.1 + REQ-0170 SC-06／SC-21 — 停用/启用绑定控制面写或仅承载宽包的 Agent ⇒ owner。
     const enabledToggle = bodyHasOwn(patch, "enabled")
       && Boolean(patch.enabled) !== (existingUser.enabled !== false);
     if (enabledToggle) {
       const resolvedPrevious = resolveRoleIds(existingUser);
       const previousRoleIds = resolvedPrevious.ok ? resolvedPrevious.roleIds : [];
-      if (roleSetHasWaveAWriteBinding(config, previousRoleIds)
-        || roleSetHasWaveAWriteBinding(config, nextRoleIds)) {
+      if (roleSetHasControlPlaneWriteBinding(config, previousRoleIds)
+        || roleSetHasControlPlaneWriteBinding(config, nextRoleIds)) {
         if (!(await requireOwnerForOps(request, reply, "仅所有者可停用或启用绑定控制面写授权的 Agent"))) return;
+      }
+      const configured = businessConnectionIds(
+        (await readConnections(projectRoot)).map((connection) => connection.id)
+      );
+      if (agentOnlyCarriesAllEnabledWidePackage(config.roles, previousRoleIds, { businessConnectionIds: configured })
+        || agentOnlyCarriesAllEnabledWidePackage(config.roles, nextRoleIds, { businessConnectionIds: configured })) {
+        if (!(await requireOwnerForOps(request, reply, ALL_ENABLED_WIDE_PACKAGE_OWNER_MESSAGE))) return;
       }
     }
     let nextDelegatedFrom = existingUser.delegated_from;
@@ -2904,8 +2934,8 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
         const commitEnabledToggle = bodyHasOwn(patch, "enabled")
           && Boolean(patch.enabled) !== (freshExisting.enabled !== false);
         if (commitEnabledToggle
-          && (roleSetHasWaveAWriteBinding(firstGrantPrevConfig, commitPreviousRoleIds)
-            || roleSetHasWaveAWriteBinding(configToWrite, nextRoleIds))
+          && (roleSetHasControlPlaneWriteBinding(firstGrantPrevConfig, commitPreviousRoleIds)
+            || roleSetHasControlPlaneWriteBinding(configToWrite, nextRoleIds))
           && !(await requireOwnerForOps(request, reply))) return;
         // The WAL writer checks this invariant over the current durable revocations.
         if (!walPort) {
@@ -3095,14 +3125,18 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       return reply.status(404).send({ ok: false, error: { code: "AGENT_NOT_FOUND", message: `Agent '${request.params.userId}' not found` } });
     }
 
-    // REQ-0161 §5.1 — 删除绑定 Wave-1 写授权的 Agent ⇒ owner。删除在共享发布窗口内
-    // 执行，按窗口内重读的最新完整 ACL 的声明域精确判定 W-A 绑定（休眠声明同判）。
+    // REQ-0161 §5.1／§5.2.1 + REQ-0170 SC-06 — 删除绑定控制面写或仅承载宽包的 Agent ⇒ owner。
     {
       const resolvedDeleteRoles = resolveRoleIds(user);
       const deleteRoleIds = resolvedDeleteRoles.ok ? resolvedDeleteRoles.roleIds : [];
       if (deleteRoleIds.length > 0) {
-        if (roleSetHasWaveAWriteBinding(config, deleteRoleIds)
+        if (roleSetHasControlPlaneWriteBinding(config, deleteRoleIds)
           && !(await requireOwnerForOps(request, reply, "仅所有者可删除绑定控制面写授权的 Agent"))) return;
+        const configured = businessConnectionIds(
+          (await readConnections(projectRoot)).map((connection) => connection.id)
+        );
+        if (agentOnlyCarriesAllEnabledWidePackage(config.roles, deleteRoleIds, { businessConnectionIds: configured })
+          && !(await requireOwnerForOps(request, reply, ALL_ENABLED_WIDE_PACKAGE_OWNER_MESSAGE))) return;
       }
     }
 

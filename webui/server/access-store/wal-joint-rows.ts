@@ -42,7 +42,7 @@
  * `user.allow` never produces ops authorization. Wave-1-only admin gates
  * elsewhere continue to use `hasWaveAWriteGrant`.
  *
- * Owner-gate widths (REQ-0161 §5.1／§5.2.1):
+ * Owner-gate widths (REQ-0161 §5.1／§5.2.1 + REQ-0170 SC-06):
  *   - Token issue / renew / revoke on an effective-write Agent (pre OR post).
  *   - Agent enable / disable / delete on an effective-write Agent (pre OR
  *     post); delete is also a binding change (below).
@@ -52,6 +52,16 @@
  *   - Role writes whose pre OR post spec CARRIES a non-empty `allow.ops`
  *     (the `roleCarriesOpsGrant` parity), independent of the enabled flag —
  *     broader than effective write.
+ *   - REQ-0170 SC-06 wide package: THIS kernel only seals **structural**
+ *     wides (`lucy_admin`／`catalog_bound+*` via
+ *     `roleIsStructurallyAllEnabledWidePackage`). Live business-connection
+ *     inventory is unavailable inside the prepared-row transaction, so
+ *     equivalent-wide (`catalog_bound` covering every business connection)
+ *     is NOT re-derived here. Full equivalent detection + Owner gate run on
+ *     the HTTP／Token route via the WAL snapshot's required
+ *     `holdsAllEnabledWide` (connection discovery failure → snapshot null →
+ *     503 fail-closed). Structural-only here cannot bypass Owner on Token
+ *     issue: the route gate fires first with the full predicate.
  *
  * Joint invariants enforced here (REQ-0161 §5.2／§5.2.1 / REQ-0171 §2):
  *   1. FIRST CONTROL-PLANE WRITE GRANT (§5.2.1 group 1／3) — for every
@@ -77,6 +87,7 @@
 
 import { stableJson } from "../config-digest.js";
 import { hasEffectiveControlPlaneWriteGrant } from "../ops/ops-grants.js";
+import { roleIsStructurallyAllEnabledWidePackage } from "../admin/all-enabled-wide-package.js";
 import type { PolicyDependencies } from "./policy-revisions.js";
 import {
   projectWalAccessDocument,
@@ -670,17 +681,38 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
   //        Token gates and Agent enable/disable use the full effective-write set;
   //        Agent BINDING changes and Role writes keep the
   //        legacy broader requirement (any non-empty `allow.ops`).
+  const touchStructuralWide = (ids: string[], view: RoleView): boolean => ids.some((id) => {
+    const role = view.get(id);
+    return role
+      ? roleIsStructurallyAllEnabledWidePackage(id, role.spec)
+      : id === "lucy_admin";
+  });
   const ownerViolations: string[] = [];
   for (const row of preparedTokens) {
     const agentId = row.change.op === "issue" ? row.change.agentId : row.prior!.agentId;
     const wa = waByAgent.get(agentId);
     if (wa?.before || wa?.after) ownerViolations.push("token mutation on a write-authorized agent");
+    // REQ-0170 SC-06 — structural wide only (see module header: equivalent-wide is
+    // HTTP／snapshot `holdsAllEnabledWide`; discovery failure fails closed there).
+    const current = currentAgents.get(agentId);
+    const afterBindings = agentOverlay.has(agentId)
+      ? agentOverlay.get(agentId)
+      : (current && { enabled: current.enabled === 1, bindings: parseRecord(current.bindings) });
+    const afterIds = afterBindings ? agentRoleIds(afterBindings.bindings) : [];
+    if (touchStructuralWide(afterIds, rolesAfter)) {
+      ownerViolations.push("token mutation on an all-enabled wide package agent");
+    }
   }
   for (const row of preparedAgents) {
     const wa = waByAgent.get(row.change.agentId);
     if (row.change.op === "delete") {
+      const priorIds = agentRoleIds(parseRecord(row.prior!.bindings));
       if (bindingsTouchControlPlane(parseRecord(row.prior!.bindings), rolesBefore) || wa?.before) {
         ownerViolations.push("agent delete affecting control-plane reach");
+      }
+      // REQ-0170 SC-06 — 仅承载结构宽包的 Agent 删除须 owner。
+      if (priorIds.length > 0 && priorIds.every((id) => touchStructuralWide([id], rolesBefore))) {
+        ownerViolations.push("agent delete affecting all-enabled wide package");
       }
       continue;
     }
@@ -688,6 +720,11 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
       const touchBefore = row.prior ? bindingsTouchControlPlane(parseRecord(row.prior.bindings), rolesBefore) : false;
       const touchAfter = bindingsTouchControlPlane(row.change.bindings, rolesAfter);
       if (touchBefore || touchAfter) ownerViolations.push("agent binding change affecting control-plane reach");
+      const beforeIds = row.prior ? agentRoleIds(parseRecord(row.prior.bindings)) : [];
+      const afterIds = agentRoleIds(row.change.bindings);
+      if (touchStructuralWide(beforeIds, rolesBefore) || touchStructuralWide(afterIds, rolesAfter)) {
+        ownerViolations.push("agent binding change affecting all-enabled wide package");
+      }
     }
     const enabledFlipped = row.prior !== undefined && (row.prior.enabled === 1) !== row.change.enabled;
     if (enabledFlipped && (wa?.before || wa?.after)) {
@@ -696,6 +733,14 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
   }
   for (const row of preparedRoles) {
     if (row.carriesOpsBefore || row.carriesOpsAfter) ownerViolations.push("role carrying control-plane grants (allow.ops)");
+    // REQ-0170 SC-06 — structural wide package (lucy_admin / catalog_bound+*).
+    const beforeWide = row.prior
+      ? roleIsStructurallyAllEnabledWidePackage(row.change.roleId, parseRecord(row.prior.spec))
+      : false;
+    const afterWide = row.change.op === "upsert"
+      ? roleIsStructurallyAllEnabledWidePackage(row.change.roleId, row.change.spec)
+      : false;
+    if (beforeWide || afterWide) ownerViolations.push("role carrying all-enabled wide package");
   }
   if (ownerViolations.length > 0 && !input.actorIsOwner) {
     throw new PreparedRefusal(refuse("forbidden", ownerViolations[0]));

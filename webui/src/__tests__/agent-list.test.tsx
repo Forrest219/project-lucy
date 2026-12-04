@@ -900,7 +900,7 @@ describe("AgentList", () => {
           ...analystRole,
           id: "lucy_admin",
           source_scope: "catalog_bound",
-          description: "平台运维数据面（非 WebUI 登录账户）"
+          description: "全启用表（兼容旧称 Platform Explorer／平台探索）"
         }
       ],
       undefined,
@@ -915,7 +915,7 @@ describe("AgentList", () => {
     const ops = screen.getByTestId("agent-ops-role-group");
     expect(within(business).getByRole("checkbox", { name: "demo_readonly" })).toBeInTheDocument();
     expect(within(business).queryByRole("checkbox", { name: /lucy_admin/ })).not.toBeInTheDocument();
-    expect(within(ops).getAllByText("运维数据面").length).toBeGreaterThan(0);
+    expect(within(ops).getAllByText("全启用表").length).toBeGreaterThan(0);
     expect(within(ops).getByRole("checkbox", { name: /lucy_admin/ })).toBeInTheDocument();
 
     fireEvent.change(screen.getByPlaceholderText("例：wangwu"), { target: { value: "hehe" } });
@@ -925,7 +925,8 @@ describe("AgentList", () => {
     const warning = await screen.findByTestId("agent-lucy-admin-role-warning");
     expect(warning).toHaveTextContent(LUCY_ADMIN_WARNING_PRIMARY);
     expect(warning).toHaveTextContent("MCP");
-    expect(warning).toHaveTextContent("WebUI 登录无关");
+    expect(warning).toHaveTextContent("WebUI 登录");
+    expect(warning).toHaveTextContent("站点角色无关");
     expect(warning.textContent ?? "").not.toMatch(/启用表目录|签发|过期/);
     const card = await screen.findByTestId("agent-role-capability");
     expect(card).toHaveTextContent("数据能力");
