@@ -1,73 +1,31 @@
 ---
-description: 缓存重建 Docker lucy 时同步最新代码，并清空运行时配置供从零测试
+description: 本机 Docker Lucy 重建入口；默认保留数据，执行前读取预检、实时日志与真实就绪核对指引
 alwaysApply: true
 ---
 
 # Lucy Docker 缓存重建约定
 
-当用户要求「用缓存重建 docker 里的 lucy / 让最新代码生效」时，先确认是否需要**保留**已有配置：
+当用户要求「重建 Docker／平滑升级／让最新代码生效」时，先读取：
 
-## 平滑升级（默认：保留账号、ACL、audit 日志）
+- [开发治理正文](../../docs/governance/DEVELOPMENT.md#本地-docker-demo-重建)：数据保留、host-native、日志、预算、验后检查与依赖缓存规则。
+- [本机 demo 重建操作步骤](../../docs/runbooks/deployment-docker.md#local-demo-rebuild)：实际 builder/socket 预检、带日志和前后快照的 Bash 命令、失败分流、有界真实 ready 检查。
+- [2026-12-04 错题](../../docs/lessons/2026-12-04-demo-rebuild-hidden-download-and-readiness.md)：31 分钟慢下载被 tail 遮住、builder/镜像站故障、健康提前成功，以及暂行依赖复用的边界。
 
-用户未明确要求「从零 / 清空配置 / 重新 seed」时，使用平滑升级：
+本文件只作入口，不再维护第二份完整重建流程；下面命令是入口速查，执行仍按上述操作步骤。
 
-```bash
-npm run demo:upgrade
-# 或：BUILDPLATFORM=linux/arm64 npm run demo:upgrade
-```
+| 用户意图 | 入口 |
+|---|---|
+| 同步代码／平滑升级（默认保留账号、ACL、audit 与已有规模水位） | `npm run demo:upgrade`／`npm run demo:rebuild` |
+| 明确需要规模水位 | `npm run demo:upgrade:scale`／`npm run demo:upgrade -- --scale` |
+| 明确要求清空运行时配置、从零 reseed | `npm run demo:upgrade -- --fresh` |
+| 升级前另存 named-volume 备份 | `npm run demo:upgrade -- --backup-dir inbox/backups` |
 
-脚本会缓存构建镜像、`--force-recreate` 容器，**不**删除 `lucy-demo-data` volume。保留 `ktx.yaml`、`access.yaml`、`admins.yaml`、`.ktx-ui/audit.sqlite` 等运行时状态。
+未明确要求清空时直接按保留处理，不再追问是否删卷。不能把 `--fresh`／`down -v`／`--no-cache` 作为常规同步代码方式。
 
-本机 demo 优化（仅 `demo:upgrade` / demo compose）：
+正式入口已执行实际 builder/数据目标预检、逐阶段持久日志与 300 秒核心总预算；超时取消本次命令进程组，失败另给最多 30 秒保留核验窗。冷构建须明确用 `--timeout-seconds` 延长并单列耗时；完整兼容/规模阶段另计。开工仍按指引确认目标与网络，不能以 `buildx bake` 进程存在判定根因。
 
-- 未设置时默认 `NPM_REGISTRY=mirrors.cloud.tencent.com/npm`、`UV_INDEX_URL=https://mirrors.cloud.tencent.com/pypi/simple/`，避免 KTX 层 cache miss 时先卡官方源。
-- 关闭默认镜像：`LUCY_DEMO_BUILD_MIRRORS=0`，或显式导出空的 `NPM_REGISTRY=` / `UV_INDEX_URL=`（走 Dockerfile 官方优先阶梯）。
-- **禁止** demo compose 使用 `cache_from: project-lucy:demo`（BuildKit 会经 DaoCloud／registry 做 HEAD → 403 或长时间挂起）。依赖层复用靠 BuildKit 本地 cache；构建结束打印 `ktx install layer: CACHED|MISS|UNKNOWN`。
+不要用 `docker cp`、源码 bind 或某次 `inbox/` 临时 Dockerfile 冒充已完成镜像重建。只改源码却重装依赖时按指引检查原因，依赖复用必须先核对基线输入。缓存能力以当前 Dockerfile 为证据，不凭文档断言 npm cache mount 已实现。
 
-**依赖层默认复用**（正文见 `docs/governance/DEVELOPMENT.md`「镜像依赖层缓存原则」）：
+交付须独立核对新镜像 ID、Docker healthy、health 数据真实 ready、主机／镜像／容器文件一致性与原卷保留；命令 exit 0、HTTP 200 或顶层 ok=true 不足。MCP 兼容未跑就明确记 `SKIPPED`／`NOT RUN`。
 
-- 同步最新代码时优先有缓存重建；**不要**为排障随意改 Dockerfile 里的 `npm ci` / install `RUN`（会整层重拉依赖）。
-- 依赖重装只应来自 lockfile / 版本变更，或集团镜像源参数（`NPM_REGISTRY` 等），或用户明确 `--no-cache`。
-- Dockerfile npm 步骤使用 BuildKit `lucy-npm` cache mount；WebUI 安装 flags 冻结为 `--include=dev --include=optional`。
-
-可选升级前备份：`npm run demo:upgrade -- --backup-dir inbox/backups`
-
-## 规模水位档（UAT／压测；默认不启用）
-
-用户明确要求「规模档／压力水位／scale baseline」时：
-
-```bash
-npm run demo:upgrade:scale
-# 或：npm run demo:upgrade -- --scale
-# 仅灌水位（栈已 healthy）：npm run uat:scale-baseline:ensure
-```
-
-lean demo 模板仍是默认 seed；`--scale` 在健康检查后幂等 ensure（已达标跳过）。后续无 `--fresh` 的平滑升级会保留水位。口径见 `docs/qa/uat/scale-baseline.md`。
-
-## 从零 reseed（仅当用户明确要求清空运行时配置）
-
-当用户要求「用缓存重建 docker 里的 lucy / 让最新代码生效」且**需要**从零测试、或明确要求清空 WebUI/ACL 状态时：
-
-```bash
-npm run demo:upgrade -- --fresh
-```
-
-或分步：
-
-1. 缓存构建镜像（补 `BUILDPLATFORM=linux/arm64`，避免 macOS buildx 空平台 bug）：
-   `docker compose -f deploy/compose/docker-compose.demo.yml build --build-arg BUILDPLATFORM=linux/arm64 lucy`
-2. **清空运行时配置（每次必做）**：`npm run demo:upgrade -- --fresh`（停容器并删除 named volume `project-lucy_lucy-demo-data` 或当前 compose project 对应的 `*_lucy-demo-data`），让 entrypoint 从 demo template 重新 seed。
-3. 校验：容器 `healthy`；host 与容器 `/app` 关键源码哈希一致；确认 `/data/lucy` 已重新播种（如存在 `.lucy-seed` 与 `ktx.yaml`）。
-
-默认**不** `down -v` 整个 stack（避免无故清掉 `demo-db`），只清 `lucy-demo-data`。若用户明确要求数据库也从零开始，再对 demo-db 做额外重置。
-
-**不要用 `--no-cache`**（除非用户明确要求无缓存）。
-
-## 回复时带出 WebUI 与 MCP 地址
-
-每次重建或升级完成后，回复里必须写出可打开的 WebUI 与 MCP 地址（不要只写 `/api/health`）。Demo 默认：
-
-- WebUI：`http://127.0.0.1:${LUCY_DEMO_WEBUI_HOST_PORT:-55176}`
-- MCP Proxy：`http://127.0.0.1:${LUCY_DEMO_PROXY_HOST_PORT:-57881}`
-
-以本次容器实际映射端口为准。
+每次重建交付列出实际 WebUI 与 MCP 地址，默认分别为 `http://127.0.0.1:55176`、`http://127.0.0.1:57881/mcp`；以本次容器端口为准。

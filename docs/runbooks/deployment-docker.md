@@ -4,7 +4,7 @@
 |---|---|
 | 文档名称 | Lucy Docker Deployment |
 | 文档类型 | Deployment Guide |
-| 版本 | v0.3（2026-07-06 增补：headless customer config package 推荐模式） |
+| 版本 | v0.4（2026-12-04：更新本机 demo 重建与排障指引） |
 | 撰写日期 | 2026-06-21（v0.1）；2026-06-23（v0.2 增补） |
 | 适用范围 | Lucy 首版单机 Docker Compose 部署 |
 
@@ -142,11 +142,15 @@ npm run demo:upgrade
 
 本地 `demo:upgrade` 默认：
 
-- 使用已有 `project-lucy:demo` 作为 `cache_from`，尽量跳过 apt / `npm install -g @kaelio/ktx` / `ktx-runtime`
+- 依赖层复用 BuildKit 本地缓存；**禁止** `cache_from: project-lucy:demo`，本地标签会被 registry cache importer 当作远程引用，可能触发镜像站 HEAD 403／长时间等待
 - 未设置时默认腾讯云 npm / PyPI（`NPM_REGISTRY`、`UV_INDEX_URL`），减少 cache miss 时官方源超时
-- 构建日志末尾打印 `ktx install layer: CACHED|MISS|UNKNOWN`
+- 开工打印持久日志目录，逐阶段日志及 `events.jsonl` 保留起止/退出码/耗时，静默时有心跳；构建结束报告 `ktx install layer: CACHED|MISS|UNKNOWN`
 - 关闭默认镜像：`LUCY_DEMO_BUILD_MIRRORS=0`，或显式 `NPM_REGISTRY=` / `UV_INDEX_URL=`
-- **依赖层优先复用**：`npm ci` 由 lockfile 驱动；Dockerfile npm 步骤带 BuildKit `lucy-npm` cache mount。不要为同步代码随意改安装 `RUN`。原则见 [`docs/governance/DEVELOPMENT.md`](../governance/DEVELOPMENT.md)「镜像依赖层缓存原则」
+- **依赖层优先复用**：`npm ci` 由 lockfile 驱动；当前正式 Dockerfile 尚无 npm cache mount，不把下载缓存优化写成已实现。不要为同步代码随意改安装 `RUN`。原则见 [DEVELOPMENT.md](../governance/DEVELOPMENT.md)「镜像依赖层缓存原则」
+
+本机重建还须执行 [§4.3 的预检、实时日志与验后核对](#local-demo-rebuild)，不能只运行裸 npm 命令并以退出 0 判断全部完成。
+
+正式入口的核心总预算默认 300 秒，可用 `--timeout-seconds 900` 显式延长首次冷构建；失败清理另有最多 30 秒保留核验窗。完整兼容／显式规模与性能验证单列，不能把它们算作“镜像源码同步”的耗时。脚本实现和验证记录见 [REQ-0185](../backlog/entries/REQ-0185-demo-upgrade-reliability.md)。
 
 可选：升级前备份 named volume：
 
@@ -169,6 +173,142 @@ npm run demo:upgrade -- --fresh
 ### 4.2 Fresh named volume（demo / postgres-demo / executive-poc）
 
 验收：`deploy/compose/docker-compose.demo.yml`、`deploy/compose/docker-compose.postgres-demo.yml`、`deploy/compose/docker-compose.executive-poc.yml` 在全新 named volume 上首次启动必须变为 healthy，不需要手工 `chown`。只读 evals 挂在 `/data/lucy/config/evals` 时，各文件中的 `lucy-data-init`（`user: "0"`）会在 lucy 之前创建并 `chown 10001:10001` `/data/lucy`、`/data/lucy/config`、`/data/lucy/.ktx`、`/data/lucy/.ktx-ui`。该 init 不挂载 evals，也不递归 chown。lucy 服务仍以镜像 USER 10001 运行。
+
+<a id="local-demo-rebuild"></a>
+
+### 4.3 本机 demo 重建：预检、日志与验后核对
+
+适用：已有本机 demo，让当前工作区代码生效并保留数据。规则正文在 [DEVELOPMENT.md「本地 Docker demo 重建」](../governance/DEVELOPMENT.md#本地-docker-demo-重建)。以下从仓库根目录执行；若使用自定义 compose/project/端口，应全程使用同一组实值。日志不应含 token、密码或完整凭据配置。
+
+#### 第一步：确认实际 builder、端点与目标栈
+
+```bash
+docker context show
+docker context inspect "$(docker context show)" --format '{{.Name}} {{.Endpoints.docker.Host}}'
+docker info >/dev/null
+docker buildx inspect "${BUILDX_BUILDER:-default}"
+docker compose -f deploy/compose/docker-compose.demo.yml ps
+```
+
+正式入口现已将默认 builder 统一到活动本地 context 的 socket，再检查 daemon 与实际 builder；下面的手动预检用于排障，不要求给正常裸入口额外设置环境。2026-12-04 曾出现活动 context `desktop-linux` 正常，但 `default` 的 `/var/run/docker.sock` 被拒绝。仅设置 `BUILDX_BUILDER=desktop-linux` 也曾触发 Compose/Buildx context 错误，不能把它当通用修复。
+
+**仅在确认目标为本机 Docker Desktop 且用户 socket 存在时**，在本次 shell 中修正，再重做上面的预检：
+
+```bash
+test -S "${HOME}/.docker/run/docker.sock"
+unset DOCKER_CONTEXT
+export DOCKER_HOST="unix://${HOME}/.docker/run/docker.sock"
+export BUILDX_BUILDER=default
+docker info >/dev/null
+docker buildx inspect default
+```
+
+不更改全局 context/builder，不误用客户 amd64 builder，也不覆盖有意配置的远程 daemon。记录当前容器、镜像 ID、`/data/lucy` 实际卷和端口；镜像 tag 会被构建覆盖，旧镜像如需保留应按其 ID 另打本地 tag。重建前检查 mounts；历史源码 bind 或容器内热补丁均须记录，不能当作镜像内容。
+
+#### 第二步：保留前后快照，实时构建并保留真实退出码
+
+**日常直接运行 `npm run demo:upgrade` 即可**：入口自动输出日志目录、执行阶段超时、真实 ready 与保留核验。下面的 Bash 包装用于排障时额外保存独立快照，适用于已有 named-volume demo，不清卷、不跳过默认 MCP 兼容 hook。即使 hook 返回非零，仍独立检查原卷的保留情况。运行于可中止、可持续查看输出的会话；先确保 Node.js 22+、npm 与 Docker 可用。
+
+```bash
+bash <<'BASH'
+set -euo pipefail
+umask 077
+lucy_run_dir="inbox/demo-upgrade-$(date +%Y%m%d-%H%M%S)-$$"
+mkdir -p "$lucy_run_dir"
+printf '日志目录：%s/%s\n' "$PWD" "$lucy_run_dir"
+lucy_cid="$(docker compose -f deploy/compose/docker-compose.demo.yml ps -q lucy)"
+test -n "$lucy_cid"
+lucy_volume="$(docker inspect "$lucy_cid" --format '{{range .Mounts}}{{if eq .Destination "/data/lucy"}}{{.Name}}{{end}}{{end}}')"
+test -n "$lucy_volume"
+docker inspect "$lucy_cid" --format '{{.Id}} {{.Image}} {{json .Mounts}}' > "$lucy_run_dir/before.txt"
+node scripts/upgrade/upgrade-lucy-cli.mjs snapshot --volume "$lucy_volume" > "$lucy_run_dir/preserve-before.txt"
+lucy_started="$(date +%s)"
+set +e
+npm run demo:upgrade 2>&1 | tee "$lucy_run_dir/upgrade.log"
+lucy_rc=${PIPESTATUS[0]}
+set -e
+printf 'upgrade_exit=%s command_elapsed_s=%s\n' "$lucy_rc" "$(( $(date +%s) - lucy_started ))" | tee -a "$lucy_run_dir/upgrade.log"
+node scripts/upgrade/upgrade-lucy-cli.mjs snapshot --volume "$lucy_volume" > "$lucy_run_dir/preserve-after.txt"
+node scripts/upgrade/upgrade-lucy-cli.mjs verify-snapshot \
+  --before "$(cat "$lucy_run_dir/preserve-before.txt")" \
+  --after "$(cat "$lucy_run_dir/preserve-after.txt")" \
+  2>&1 | tee -a "$lucy_run_dir/upgrade.log"
+exit "$lucy_rc"
+BASH
+```
+
+保存的 volume 快照应在下一步与**运行容器仍挂载该卷**一起核对；只证明旧卷存在不代表新容器挂对了卷。`command_elapsed_s` 包含 npm 命令执行的全部阶段，含兼容 hook（如执行），不能直接当作 build 或真实 ready 耗时。需要备份时，在 npm 命令增加 `-- --backup-dir inbox/backups`。`--scale` 与完整兼容验收单列耗时；源码同步不默认灌水位。当前实现默认开启兼容 hook；如果明确限定为重建诊断，可显式设置 `LUCY_MCP_COMPAT=0`，结果必须记 `SKIPPED`／`NOT RUN`，不能记完整升级兼容 PASS。
+
+禁止把 `| tail -80` 作为唯一日志管道；构建未结束时它不会实时显示尾部。需要回看末尾时，另开会话读取已保存的日志。若外层会话被中止，检查进程是否真正退出并保留日志；不能假定最后的退出码／快照一定执行到了。
+
+#### 第三步：按 5 分钟预算处理慢构建
+
+正式入口默认以共享截止时间约束核心重建 300 秒；超时退出 124、取消该命令进程组，并保留阶段日志。失败后的保留核验另有最多 30 秒清理窗。操作者仍应每 30–60 秒确认当前步骤；构建阶段不停止旧容器，已进入 recreate 时不能把中止当作自动回滚。首次依赖冷构建可明确传 `--timeout-seconds 900`，该次记录须注明扩展预算。
+
+| 最后步骤／现象 | 下一步 |
+|---|---|
+| 只看到 `buildx bake` 进程 | 看完整日志的具体层；Bake 进程存在不证明死锁。必要时用 `docker buildx history ls`／`history logs --builder <已预检的 builder> <ref>` 恢复记录 |
+| supervisor `apt-get update`／下载 Go | 历史事故是 9.3 MB 下载 22min52s；现已共用有界 apt 回退，Go 分层下载并校验 SHA256。检查具体源、截止时间与缓存；`LUCY_GO_DOWNLOAD_BASE` 可显式覆盖 Go 源 |
+| frontend／基础镜像 registry HEAD 401/403 | 正式 Dockerfile 已去掉外部 frontend，固定多架构基础摘要；默认访问官方 `registry-1.docker.io`，企业镜像可用 `LUCY_BASE_REGISTRY` 覆盖。区分坏镜像站与 daemon 直连超时，不反复盲试或默认改全局配置 |
+| `importing cache manifest from project-lucy:demo` | 检查是否回归了禁止的本地 tag `cache_from`；不要加回该配置“加速” |
+| 仅改源码却重装 KTX／Python／npm | 核对 lockfile、版本、基础镜像、镜像源参数及构建指令是否变更；明确缓存丢失／冷构建原因，再决定是否继续冷构建 |
+| 无任何中间日志 | 先查外层是否用了 tail／输出截断；不要再开同目标并行构建来“试试” |
+
+依赖复用镜像是一条**受条件限制的恢复方式**：先核对固定镜像 ID、架构、KTX/Python、正式 Dockerfile、manifest/lockfile、KTX patch、supervisor 与相关构建输入一致；无法证明或输入有变化时，重建依赖。复用时清除旧源码、完整复制当前构建上下文并重建前端，生成新镜像后重建容器。不要把 2026-12-04 的 `inbox/` 临时 Dockerfile 复制成通用默认入口；它的 37.5s 成功记录也不证明标准脚本已经修好。
+
+**宿主机可联网、Docker daemon 无法拉基础镜像时**：先区分网络边界。宿主机的 `HTTP_PROXY=http://127.0.0.1:...` 不能直接当作 Docker VM 的代理。2026-12-04 实测镜像站 HEAD 401、daemon 直连 registry 超时，而宿主机可通过既有代理读取固定索引；该情况下可用机器已有的 `crane` 从宿主机预取相同摘要，并导入当前 daemon。此操作仅补齐官方基础镜像缓存，不复用业务旧镜像，不修改全局代理，也不是 300 秒温缓存重建本身。
+
+预取时使用 Dockerfile 中当前的固定摘要，先校验索引含目标架构，保持 TLS 与摘要校验。`crane pull --format=oci --annotate-ref <固定摘要引用> <目录>` 输出的是 **OCI 目录**；其中 `oci-layout`、`index.json`、`blobs/` 需打包后交给 `docker load --platform <本机目标平台> -i <归档>`。导入后用 `docker image inspect <同一摘要引用>` 核对，再按需给同一镜像加上 Dockerfile 使用的 tag；不能用任意同名镜像代替固定摘要。若 `crane` 不可用或宿主机也无法访问，保留旧服务并报告具体网络阻塞，不要求部署人员盲改代理或反复开构建。
+
+#### 第四步：独立确认镜像、真实 ready、数据及主路径
+
+1. 用同一 compose/project 重新取得容器 ID，核对新镜像 ID、实际 `/data/lucy` 卷及 mounts；无源码临时 bind。必要时 `docker diff <容器>` 检查 `/app` 源码是否被热补丁覆盖。
+2. 正式入口现已要求 **目标镜像＋Docker healthy＋health 数据 ready**；HTTP 200、顶层 `ok=true` 的 degraded 不会通过。下面的独立有界探针用于复核或排障，不能把单独健康通过扩展为完整兼容验收。
+
+```bash
+bash <<'BASH'
+set -euo pipefail
+lucy_cid="$(docker compose -f deploy/compose/docker-compose.demo.yml ps -q lucy)"
+test -n "$lucy_cid"
+node - "$lucy_cid" "${LUCY_DEMO_WEBUI_HOST_PORT:-55176}" <<'NODE'
+const { execFileSync } = require('node:child_process');
+const [cid, port] = process.argv.slice(2);
+const started = Date.now();
+const deadline = started + 120_000;
+(async () => {
+  do {
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/api/health`, {
+        signal: AbortSignal.timeout(5000)
+      });
+      const body = await res.json();
+      const health = execFileSync('docker', ['inspect', cid, '--format', '{{.State.Health.Status}}'], {
+        encoding: 'utf8', timeout: 5000
+      }).trim();
+      if (res.ok && body.ok === true && body.data?.status === 'ok' &&
+          body.data?.ktxRuntime?.ready === true && health === 'healthy') {
+        console.log(`Docker healthy; health status=ok; KTX runtime ready; probe_elapsed_ms=${Date.now() - started}`);
+        return;
+      }
+    } catch {}
+    await new Promise(resolve => setTimeout(resolve, 1000));
+  } while (Date.now() < deadline);
+  throw new Error('120s 内未确认真实 ready；检查容器日志与 health，不报升级成功');
+})().catch(error => { console.error(error.message); process.exitCode = 1; });
+NODE
+docker exec "$lucy_cid" /app/scripts/runtime/docker-healthcheck.sh
+docker exec "$lucy_cid" ktx admin runtime status
+docker image inspect project-lucy:demo --format '{{.Id}} {{.Architecture}}'
+docker inspect "$lucy_cid" --format '{{.Image}} {{json .Mounts}}'
+BASH
+```
+
+3. 对本次改动文件及新增依赖做 **主机／独立镜像容器／运行容器** 三方哈希核对；仅 host＝运行容器不足以排除 `docker cp`。独立镜像可用 `docker run --rm --entrypoint sha256sum <本次镜像ID> /app/<文件>` 检查，不启动业务入口。`roles.ts` 等新增 import 必须随完整源码入镜像，不能只热补丁一两个文件。
+4. 检查前后 preserve 快照；关键账号／ACL／配置可额外比哈希，禁止输出凭据内容。现有 SQLite 快照可能只有文件大小，不能据此声称全表数据等价。即使兼容 hook 失败、容器已被替换，也独立完成此步。
+5. 从受影响的实际入口做 Day-0 主路径验证，记录请求和结果。KTX CLI 的只读 SQL、公共 MCP 未认证返回 401 只能证明各自检查点，不能代替已认证 MCP 业务路径或整套兼容 UAT。
+6. 回复中列出 build／命令退出／真实 ready 的各自耗时、前后镜像 ID、保留核验、兼容结果及实测地址。Demo 默认 WebUI：`http://127.0.0.1:55176`；MCP：`http://127.0.0.1:57881/mcp`，以本次实际端口为准。
+
+历史事故见 [2026-12-04 错题](../lessons/2026-12-04-demo-rebuild-hidden-download-and-readiness.md)；本节已与 [REQ-0185 正式脚本修复](../backlog/entries/REQ-0185-demo-upgrade-reliability.md) 对齐，实际重建记录与尚未执行的验收以该条记录为准。
 
 ## 5. Recommended Customer Config Mount
 

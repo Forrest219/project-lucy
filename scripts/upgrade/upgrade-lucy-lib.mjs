@@ -316,6 +316,19 @@ export async function readLucyVolumeFromCompose(composeFile, cwd = process.cwd()
   throw new Error(`compose file ${composeFile} has no /data/lucy volume mount on lucy`);
 }
 
+/** Read the merged Compose model, including overrides and explicit volume names. */
+export function readLucyVolumeFromResolvedCompose(doc) {
+  const mount = doc?.services?.lucy?.volumes?.find(entry => entry?.target === "/data/lucy");
+  if (!mount?.source) throw new Error("resolved compose has no lucy /data/lucy mount");
+  const image = doc.services.lucy.image;
+  if (typeof image !== "string" || !image) throw new Error("resolved lucy image is required");
+  if (mount.type === "bind") return { kind: "bind", source: mount.source, image };
+  if (mount.type !== "volume") throw new Error("lucy data must use a named volume or bind mount");
+  const full = doc.volumes?.[mount.source]?.name;
+  if (typeof full !== "string" || !full) throw new Error("resolved data volume name is required");
+  return { kind: "named", logicalVolumeName: mount.source, fullVolumeName: full, image };
+}
+
 export function buildPreserveCheckScript(relPaths = PRESERVE_REL_PATHS) {
   const lines = [
     "set -eu",
@@ -395,15 +408,21 @@ export function parseKtxInstallLayerStatus(buildLog) {
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i];
     if (!/RUN\b/.test(line) || !/@kaelio\/ktx@/.test(line)) continue;
-    for (let j = i + 1; j < Math.min(i + 20, lines.length); j += 1) {
-      const next = lines[j];
+    const step = line.match(/^\s*(#\d+)\s+/)?.[1];
+    for (let j = i + 1; j < lines.length; j += 1) {
+      let next = lines[j];
+      if (step) {
+        // Parallel supervisor output must not terminate/misclassify this step.
+        const prefix = next.match(/^\s*(#\d+)\s+/);
+        if (!prefix || prefix[1] !== step) continue;
+        next = next.slice(prefix[0].length);
+      }
       if (/^\s*#\d+\s+CACHED\b/.test(next) || /^\s*CACHED\b/.test(next.trim())) {
         return "CACHED";
       }
       if (/docker-build-mirrors:\s*npm\b/.test(next)) return "MISS";
-      if (/^\s*#\d+\s+DONE\b/.test(next)) return "MISS";
-      if (/^\s*#\d+\s+ERROR\b/.test(next)) return "MISS";
-      if (/^\s*#\d+\s+\[/.test(next)) break;
+      if (/^\s*(?:#\d+\s+)?(?:DONE|ERROR)\b/.test(next)) return "MISS";
+      if (!step && /^\s*#\d+\s+\[/.test(next)) break;
     }
   }
   return "UNKNOWN";

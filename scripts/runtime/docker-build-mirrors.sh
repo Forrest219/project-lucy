@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build-time apt / npm / PyPI attempts.
+# Build-time apt / npm / PyPI / Go attempts. Explicit mirrors are still bounded.
 # An explicit APT_MIRROR, NPM_REGISTRY, or UV_INDEX_URL uses only that source.
 # When unset, the official source is tried with a short timeout, then
 # Tsinghua, Aliyun, and Tencent Cloud. NPM has no Tsinghua registry;
@@ -12,6 +12,7 @@ usage() {
   echo "       docker-build-mirrors.sh apt-install <package>..." >&2
   echo "       docker-build-mirrors.sh npm <npm args>..." >&2
   echo "       docker-build-mirrors.sh ktx-runtime" >&2
+  echo "       docker-build-mirrors.sh go-download <archive-path>" >&2
   exit 2
 }
 
@@ -47,22 +48,33 @@ pypi_indexes() {
   fi
 }
 
+go_bases() {
+  if [ -n "${GO_DOWNLOAD_BASE:-}" ]; then
+    printf '%s\n' "$GO_DOWNLOAD_BASE"
+  else
+    printf '%s\n' https://dl.google.com/go https://mirrors.aliyun.com/golang
+  fi
+}
+
 attempt_seconds() {
   kind=$1
   value=$2
   case "$kind" in
     apt)
+      # Include the full package download in a cold build. A short per-mirror
+      # cap can repeatedly discard progress on large toolchain dependencies.
+      # The upgrade entrypoint still enforces its shared 300s core budget.
       if [ -n "${APT_MIRROR:-}" ]; then
-        echo 0
+        echo 600
       elif [ "$value" = "deb.debian.org" ]; then
-        echo 180
+        echo 30
       else
-        echo 300
+        echo 600
       fi
       ;;
     npm)
       if [ -n "${NPM_REGISTRY:-}" ]; then
-        echo 0
+        echo 600
       elif [ "$value" = "https://registry.npmjs.org" ]; then
         echo 120
       else
@@ -71,11 +83,18 @@ attempt_seconds() {
       ;;
     pypi)
       if [ -n "${UV_INDEX_URL:-}" ]; then
-        echo 0
+        echo 600
       elif [ "$value" = "https://pypi.org/simple" ]; then
-        echo 180
+        echo 60
       else
         echo 600
+      fi
+      ;;
+    go)
+      if [ "$value" = "https://dl.google.com/go" ] && [ -z "${GO_DOWNLOAD_BASE:-}" ]; then
+        echo 20
+      else
+        echo 90
       fi
       ;;
     *)
@@ -90,7 +109,7 @@ run_within() {
   if [ "$secs" = 0 ]; then
     "$@"
   else
-    timeout "$secs" "$@"
+    timeout --kill-after=5 "$secs" "$@"
   fi
 }
 
@@ -122,7 +141,7 @@ apt_attempt() {
   if [ "$host" != "deb.debian.org" ]; then
     sed -i "s|deb.debian.org|${host}|g" "$src"
   fi
-  if ! run_within "$secs" sh -c 'rm -rf /var/lib/apt/lists/*; apt-get update && apt-get install -y -d --no-install-recommends "$@"' lucy-apt "$@"; then
+  if ! run_within "$secs" sh -c 'rm -rf /var/lib/apt/lists/*; apt-get -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 -o Acquire::Retries=1 update && apt-get -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 -o Acquire::Retries=1 install -y -d --no-install-recommends "$@"' lucy-apt "$@"; then
     return 1
   fi
   apt-get install -y --no-install-recommends "$@"
@@ -137,7 +156,7 @@ apt_install() {
   # shellcheck disable=SC2046
   for host in $(apt_hosts); do
     secs=$(attempt_seconds apt "$host")
-    note "apt $host"
+    note "apt $host (budget ${secs}s, kill grace 5s)"
     if apt_attempt "$host" "$secs" "$@"; then
       ok=1
       break
@@ -153,19 +172,43 @@ npm_exec() {
   ok=0
   for registry in $(npm_registries); do
     secs=$(attempt_seconds npm "$registry")
-    note "npm $registry"
-    if [ "$secs" = 0 ]; then
-      if npm "$@" --registry="$registry"; then
-        ok=1
-        break
-      fi
-    elif timeout "$secs" npm "$@" --registry="$registry" --fetch-retries=1 --fetch-timeout=20000; then
+    note "npm $registry (budget ${secs}s, kill grace 5s)"
+    if run_within "$secs" npm "$@" --registry="$registry" --fetch-retries=1 --fetch-timeout=20000; then
       ok=1
       break
     fi
     note "npm failed for $registry"
   done
   [ "$ok" = 1 ]
+}
+
+go_download() {
+  archive=$1
+  case "${TARGETARCH:-}" in
+    amd64) sum=${GO_SHA256_LINUX_AMD64:-} ;;
+    arm64) sum=${GO_SHA256_LINUX_ARM64:-} ;;
+    *) note "unsupported Go TARGETARCH"; return 1 ;;
+  esac
+  [ -n "${GO_VERSION:-}" ] && [ "${#sum}" -eq 64 ] || {
+    note "pinned Go version and SHA256 are required"; return 1;
+  }
+  for base in $(go_bases); do
+    secs=$(attempt_seconds go "$base")
+    note "Go ${GO_VERSION} ${TARGETARCH} download (budget ${secs}s)"
+    if run_within "$secs" curl -fsSL --retry 1 --retry-max-time "$secs" --connect-timeout 10 --max-time "$secs" \
+      -o "${archive}.part" "${base%/}/go${GO_VERSION}.linux-${TARGETARCH}.tar.gz"; then
+      if ! echo "${sum}  ${archive}.part" | sha256sum -c -; then
+        rm -f "${archive}.part"
+        note "Go SHA256 mismatch; refusing archive"
+        return 1
+      fi
+      mv "${archive}.part" "$archive"
+      return 0
+    fi
+    rm -f "${archive}.part"
+    note "Go source failed; trying next configured source"
+  done
+  return 1
 }
 
 ktx_runtime() {
@@ -177,7 +220,7 @@ ktx_runtime() {
   ok=0
   for index in $(pypi_indexes); do
     secs=$(attempt_seconds pypi "$index")
-    note "pypi $index"
+    note "pypi $index (budget ${secs}s, kill grace 5s)"
     rm -rf "/home/lucy/.ktx/runtime/${version}"
     if [ "$index" = "https://pypi.org/simple" ]; then
       inner='unset UV_INDEX_URL; ktx admin runtime install --yes --feature core'
@@ -205,6 +248,7 @@ case "$cmd" in
       apt) apt_hosts ;;
       npm) npm_registries ;;
       pypi) pypi_indexes ;;
+      go) go_bases ;;
       *) usage ;;
     esac
     ;;
@@ -222,6 +266,10 @@ case "$cmd" in
     ;;
   ktx-runtime)
     ktx_runtime
+    ;;
+  go-download)
+    [ $# -eq 1 ] || usage
+    go_download "$1"
     ;;
   *)
     usage

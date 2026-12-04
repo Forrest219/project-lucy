@@ -9,6 +9,7 @@ x-lucy-build: &lucy-build
   # and the existing project-lucy:demo image tag for `up`, not cache_from.
   # See docs/lessons/2026-12-03-demo-cache-from-registry-hang.md.
   args:
+    LUCY_BASE_REGISTRY: "${LUCY_BASE_REGISTRY:-registry-1.docker.io}"
     KTX_VERSION: "${KTX_VERSION:-0.16.0}"
     # Dockerfile pins `--platform=$TARGETPLATFORM` (not BUILDPLATFORM) so image
     # metadata and layer ELFs match. Plain compose does not always inject
@@ -22,6 +23,8 @@ x-lucy-build: &lucy-build
     UV_INDEX_URL: "${UV_INDEX_URL:-}"
     # Optional Debian apt mirror host (see Dockerfile ARG block). Empty = deb.debian.org.
     APT_MIRROR: "${APT_MIRROR:-}"
+    # Applies to the checksum-pinned supervisor toolchain, not the runtime layer.
+    GO_DOWNLOAD_BASE: "${LUCY_GO_DOWNLOAD_BASE:-}"
     # Optional npm registry host without scheme (see Dockerfile ARG block).
     # Empty = official-first ladder. `npm run demo:upgrade` may default Tencent.
     NPM_REGISTRY: "${NPM_REGISTRY:-}"

@@ -17,6 +17,8 @@ SKIP_HEALTH=0
 SKIP_PRESERVE_CHECK=0
 MCP_PERF=0
 SERVICE="lucy"
+TIMEOUT_SECONDS="${LUCY_UPGRADE_TIMEOUT_SECONDS:-300}"
+PROCESS_HELPER="${ROOT}/scripts/upgrade/upgrade-process.mjs"
 
 usage() {
   cat <<'EOF'
@@ -35,13 +37,17 @@ Options:
       --skip-health         Skip post-upgrade /api/health wait
       --skip-preserve-check Skip before/after preserve marker verification
       --mcp-perf            Capture P1-78 formal PRE/POST on an existing MCP-PERF UAT stack
+      --timeout-seconds N   Core rebuild budget (default 300; extend explicitly for a cold build)
   -h, --help                Show this help
 
-MCP compatibility (P1-53, optional; default off):
-  After /api/health, when LUCY_MCP_COMPAT=1, runs
+MCP compatibility (P1-53, default on; LUCY_MCP_COMPAT=0 explicitly skips):
+  After real health and data-preservation verification, runs
   node scripts/e2e/run-mcp-compatibility.mjs candidate (via mcp-compatibility-hook).
   Set LUCY_MCP_URL (demo default http://127.0.0.1:57881/mcp). Missing env → BLOCKED,
   never fake PASS. Health alone is not MCP compatibility PASS. Does not auto-rollback.
+  Compatibility, --scale and --mcp-perf are measured separately from the core budget.
+  Failed upgrades allow up to 30 additional seconds for preservation verification.
+  Logs persist under inbox/lucy-upgrade.* (override with LUCY_UPGRADE_LOG_DIR).
 
 Examples:
   npm run demo:upgrade
@@ -96,6 +102,11 @@ while [[ $# -gt 0 ]]; do
       MCP_PERF=1
       shift
       ;;
+    --timeout-seconds)
+      TIMEOUT_SECONDS="${2:-}"
+      [[ $# -ge 2 ]] || { echo "error: --timeout-seconds needs a value" >&2; exit 2; }
+      shift 2
+      ;;
     -h|--help)
       usage
       exit 0
@@ -113,6 +124,32 @@ if [[ "${MCP_PERF}" -eq 1 && ( "${FRESH}" -eq 1 || "${SKIP_HEALTH}" -eq 1 ) ]]; 
   exit 2
 fi
 
+if [[ ! "${TIMEOUT_SECONDS}" =~ ^[1-9][0-9]*$ || ${#TIMEOUT_SECONDS} -gt 5 || "${TIMEOUT_SECONDS}" -gt 86400 ]]; then
+  echo "error: timeout-seconds must be an integer between 1 and 86400" >&2
+  exit 2
+fi
+node -e 'if (Number(process.versions.node.split(".")[0]) < 22) process.exit(1)' || {
+  echo "error: Node.js 22 or newer is required" >&2; exit 2;
+}
+
+umask 077
+if [[ -n "${LUCY_UPGRADE_LOG_DIR:-}" ]]; then
+  mkdir -p "${LUCY_UPGRADE_LOG_DIR}"
+  LOG_DIR="$(cd "${LUCY_UPGRADE_LOG_DIR}" && pwd)"
+else
+  mkdir -p "${ROOT}/inbox"
+  LOG_DIR="$(mktemp -d "${ROOT}/inbox/lucy-upgrade.XXXXXX")"
+fi
+UPGRADE_STARTED_MS="$(node -e 'process.stdout.write(String(Date.now()))')"
+export LUCY_UPGRADE_DEADLINE_MS="$((UPGRADE_STARTED_MS + TIMEOUT_SECONDS * 1000))"
+echo "[lucy-upgrade] logs=${LOG_DIR} core_budget_seconds=${TIMEOUT_SECONDS}"
+
+run_step() {
+  local stage="$1" seconds="$2"
+  shift 2
+  node "${PROCESS_HELPER}" run --stage "${stage}" --timeout-seconds "${seconds}" --log-dir "${LOG_DIR}" -- "$@"
+}
+
 case "${BUILDX_BUILDER:-}" in
   lucy-amd64|lucy-builder)
     echo "error: BUILDX_BUILDER=${BUILDX_BUILDER} is reserved for customer amd64 packaging" >&2
@@ -123,16 +160,34 @@ esac
 
 export BUILDX_BUILDER="${BUILDX_BUILDER:-default}"
 
-# Prefer the current user's Docker Desktop socket when the default docker.sock
-# is unreachable (e.g. leftover symlink to another account's socket).
-if [[ -z "${DOCKER_HOST:-}" ]]; then
-  _lucy_user_sock="${HOME}/.docker/run/docker.sock"
-  if [[ -S "${_lucy_user_sock}" ]] && ! docker info >/dev/null 2>&1; then
-    export DOCKER_HOST="unix://${_lucy_user_sock}"
-    echo "[lucy-upgrade] DOCKER_HOST=${DOCKER_HOST} (default docker.sock unreachable)"
-  fi
-  unset _lucy_user_sock
+# The default builder must use the same local endpoint as Compose. A healthy
+# active context does not prove /var/run/docker.sock (builder default) is usable.
+DOCKER_TARGET_EXPLICIT=0
+if [[ -n "${DOCKER_HOST:-}" || -n "${DOCKER_CONTEXT:-}" ]]; then DOCKER_TARGET_EXPLICIT=1; fi
+if [[ "${BUILDX_BUILDER}" == "default" && -z "${DOCKER_HOST:-}" ]]; then
+  _lucy_context="$(run_step docker-context 10 docker context show)"
+  _lucy_endpoint="$(run_step docker-endpoint 10 docker context inspect "${_lucy_context}" --format '{{.Endpoints.docker.Host}}')"
+  case "${_lucy_endpoint}" in
+    unix://*)
+      export DOCKER_HOST="${_lucy_endpoint}"
+      unset DOCKER_CONTEXT
+      echo "[lucy-upgrade] default builder uses local context endpoint (${_lucy_context})"
+      ;;
+  esac
 fi
+if ! run_step docker-daemon 10 docker info --format '{{.ID}}' >/dev/null; then
+  _lucy_user_sock="${HOME}/.docker/run/docker.sock"
+  if [[ "${DOCKER_TARGET_EXPLICIT}" -eq 0 && "${BUILDX_BUILDER}" == "default" && "${_lucy_endpoint:-unix://}" == unix://* && -S "${_lucy_user_sock}" ]]; then
+    export DOCKER_HOST="unix://${_lucy_user_sock}"
+    unset DOCKER_CONTEXT
+    echo "[lucy-upgrade] retrying the current user's local Docker Desktop socket"
+    run_step docker-daemon-fallback 10 docker info --format '{{.ID}}' >/dev/null
+  else
+    echo "[lucy-upgrade] Docker endpoint unavailable; explicit/remote targets are not replaced" >&2
+    exit 1
+  fi
+fi
+run_step docker-builder 10 docker buildx inspect "${BUILDX_BUILDER}" >/dev/null
 
 case "$(uname -m)" in
   arm64|aarch64)
@@ -157,13 +212,18 @@ done
 COMPOSE_FILE="${COMPOSE_FILES[$((${#COMPOSE_FILES[@]} - 1))]}"
 
 VOLUME_INFO=()
+VOLUME_ARGS=()
+for compose_file in "${COMPOSE_FILES[@]}"; do VOLUME_ARGS+=(--compose-file "${compose_file}"); done
+# Command substitution propagates config/volume errors; process substitution did not.
+VOLUME_INFO_TEXT="$(run_step volume-info 30 node "${ROOT}/scripts/upgrade/upgrade-lucy-cli.mjs" volume-info "${VOLUME_ARGS[@]}")"
 while IFS= read -r volume_info_line; do
   VOLUME_INFO+=("${volume_info_line}")
-done < <(node "${ROOT}/scripts/upgrade/upgrade-lucy-cli.mjs" volume-info --compose-file "${COMPOSE_FILE}")
+done <<< "${VOLUME_INFO_TEXT}"
 VOLUME_KIND="${VOLUME_INFO[0]}"
 VOLUME_LOGICAL="${VOLUME_INFO[1]:-}"
 VOLUME_FULL="${VOLUME_INFO[2]:-}"
 VOLUME_BIND="${VOLUME_INFO[3]:-}"
+IMAGE_REF="${VOLUME_INFO[4]}"
 
 echo "[lucy-upgrade] compose=${COMPOSE_FILES[*]} mode=$([[ "${FRESH}" -eq 1 ]] && echo fresh || echo preserve) scale=$([[ "${SCALE}" -eq 1 ]] && echo on || echo off) volume_kind=${VOLUME_KIND}"
 
@@ -171,7 +231,7 @@ snapshot_preserve_state() {
   if [[ "${VOLUME_KIND}" != "named" ]]; then
     return 0
   fi
-  node "${ROOT}/scripts/upgrade/upgrade-lucy-cli.mjs" snapshot \
+  run_step preserve-snapshot 20 node "${ROOT}/scripts/upgrade/upgrade-lucy-cli.mjs" snapshot \
     --volume "${VOLUME_FULL}" \
     --compose-file "${COMPOSE_FILE}"
 }
@@ -185,7 +245,7 @@ maybe_backup_volume() {
   stamp="$(date +%Y%m%d-%H%M%S)"
   backup_file="${BACKUP_DIR}/lucy-data-${stamp}.tgz"
   echo "[lucy-upgrade] backing up ${VOLUME_FULL} -> ${backup_file}"
-  docker run --rm \
+  run_step backup "${TIMEOUT_SECONDS}" docker run --rm \
     -v "${VOLUME_FULL}:/data/lucy:ro" \
     -v "${ROOT}/${BACKUP_DIR}:/backup" \
     busybox \
@@ -198,9 +258,14 @@ wipe_named_volume() {
     return 0
   fi
   echo "[lucy-upgrade] stopping ${SERVICE} and clearing volume ${VOLUME_FULL}"
-  "${COMPOSE[@]}" stop "${SERVICE}" 2>/dev/null || true
-  "${COMPOSE[@]}" rm -f "${SERVICE}" 2>/dev/null || true
-  docker volume rm -f "${VOLUME_FULL}" 2>/dev/null || true
+  run_step fresh-stop 50 "${COMPOSE[@]}" stop "${SERVICE}"
+  run_step fresh-remove 15 "${COMPOSE[@]}" rm -f "${SERVICE}"
+  if run_step fresh-volume-inspect 10 docker volume inspect "${VOLUME_FULL}" --format '{{.Name}}' >/dev/null; then
+    run_step fresh-volume-remove 15 docker volume rm "${VOLUME_FULL}"
+  elif ! grep -qi 'no such volume' "${LOG_DIR}/fresh-volume-inspect.log"; then
+    echo "error: cannot establish whether the fresh data volume exists" >&2
+    return 1
+  fi
 }
 
 # V-01: demo compose files mount deploy/compose/secrets/webui-bootstrap-token as a
@@ -277,6 +342,7 @@ apply_demo_build_defaults() {
   else
     echo "[lucy-upgrade] UV_INDEX_URL=${UV_INDEX_URL}"
   fi
+  export LUCY_GO_DOWNLOAD_BASE="${LUCY_GO_DOWNLOAD_BASE-https://mirrors.aliyun.com/golang}"
 }
 
 report_ktx_layer_status() {
@@ -300,19 +366,28 @@ build_and_up() {
   export_source_revision
   apply_demo_build_defaults
   if printf '%s\n' "${COMPOSE_FILES[@]}" | grep -q 'deploy/compose/docker-compose.demo.yml'; then
-    bash "${ROOT}/scripts/demo/sync-demo-skills-template.sh"
+    run_step demo-template-sync 20 bash "${ROOT}/scripts/demo/sync-demo-skills-template.sh"
   fi
-  build_log="$(mktemp "${TMPDIR:-/tmp}/lucy-upgrade-build.XXXXXX")"
+  build_log="${LOG_DIR}/build.log"
   # Always build explicitly (with plain progress) so we can report KTX CACHED/MISS,
   # then recreate the container without a second build.
   if [[ "${NO_CACHE}" -eq 1 ]]; then
-    BUILDKIT_PROGRESS=plain "${COMPOSE[@]}" build --no-cache --progress=plain "${SERVICE}" 2>&1 | tee "${build_log}"
+    BUILDKIT_PROGRESS=plain run_step build "${TIMEOUT_SECONDS}" "${COMPOSE[@]}" --progress plain build --no-cache "${SERVICE}"
   else
-    BUILDKIT_PROGRESS=plain "${COMPOSE[@]}" build --progress=plain "${SERVICE}" 2>&1 | tee "${build_log}"
+    BUILDKIT_PROGRESS=plain run_step build "${TIMEOUT_SECONDS}" "${COMPOSE[@]}" --progress plain build "${SERVICE}"
   fi
   report_ktx_layer_status "${build_log}"
-  rm -f "${build_log}"
-  "${COMPOSE[@]}" up -d --force-recreate --no-deps "${SERVICE}"
+  EXPECTED_IMAGE="$(run_step image-id 10 docker image inspect "${IMAGE_REF}" --format '{{.Id}}')"
+  run_step recreate 60 "${COMPOSE[@]}" up -d --force-recreate --no-deps --no-build "${SERVICE}"
+  UPGRADED_CONTAINER="$(run_step container-id 10 "${COMPOSE[@]}" ps -q "${SERVICE}")"
+  [[ -n "${UPGRADED_CONTAINER}" ]] || { echo "error: upgraded container is missing" >&2; return 1; }
+  run_step container-target 10 node "${ROOT}/scripts/upgrade/upgrade-lucy-cli.mjs" verify-container \
+    --container "${UPGRADED_CONTAINER}" --image "${EXPECTED_IMAGE}" \
+    --volume "${VOLUME_FULL}" --bind "${VOLUME_BIND}" --forbid-source-mounts "$(is_demo && echo 1 || echo 0)"
+}
+
+is_demo() {
+  printf '%s\n' "${COMPOSE_FILES[@]}" | grep -q 'deploy/compose/docker-compose.demo.yml'
 }
 
 wait_for_health() {
@@ -327,25 +402,8 @@ wait_for_health() {
   fi
   local url="http://127.0.0.1:${web_port}/api/health"
   echo "[lucy-upgrade] waiting for ${url}"
-  node -e '
-    const url = process.argv[1];
-    const deadline = Date.now() + 120_000;
-    async function tick() {
-      try {
-        const res = await fetch(url);
-        if (res.ok) {
-          const body = await res.json();
-          if (body?.ok === true || body?.status === "ok") {
-            console.log(JSON.stringify(body));
-            process.exit(0);
-          }
-        }
-      } catch {}
-      if (Date.now() >= deadline) process.exit(1);
-      setTimeout(tick, 1000);
-    }
-    tick();
-  ' "${url}"
+  run_step ready 125 node "${PROCESS_HELPER}" health --timeout-seconds 120 \
+    --url "${url}" --container "${UPGRADED_CONTAINER}" --expected-image "${EXPECTED_IMAGE}"
 }
 
 # P1-78 is an explicit UAT option on the existing in-place Docker upgrade.
@@ -378,12 +436,59 @@ if [[ "${MCP_PERF}" -eq 1 ]]; then
   fi
   mkdir -p "${ROOT}/inbox"
   MCP_PERF_EVIDENCE="$(mktemp -d "${ROOT}/inbox/mip-upgrade.XXXXXX")"
+  _lucy_perf_started="$(node -e 'process.stdout.write(String(Date.now()))')"
+  _lucy_core_deadline="${LUCY_UPGRADE_DEADLINE_MS}"
+  unset LUCY_UPGRADE_DEADLINE_MS
   run_mcp_perf_phase pre
+  _lucy_perf_elapsed="$(( $(node -e 'process.stdout.write(String(Date.now()))') - _lucy_perf_started ))"
+  UPGRADE_STARTED_MS="$((UPGRADE_STARTED_MS + _lucy_perf_elapsed))"
+  export LUCY_UPGRADE_DEADLINE_MS="$((_lucy_core_deadline + _lucy_perf_elapsed))"
 fi
 
 BEFORE_SNAPSHOT=""
+BEFORE_SNAPSHOT_CAPTURED=0
+PRESERVE_CHECK_DONE=0
+PRESERVE_STATUS=0
+
+verify_preserved_state() {
+  if [[ "${PRESERVE_CHECK_DONE}" -eq 1 || "${BEFORE_SNAPSHOT_CAPTURED}" -eq 0 ]]; then return "${PRESERVE_STATUS}"; fi
+  PRESERVE_CHECK_DONE=1
+  local after_snapshot
+  if ! after_snapshot="$(snapshot_preserve_state)"; then
+    echo "[lucy-upgrade] preserve snapshot failed; preservation is NOT verified" >&2
+    PRESERVE_STATUS=1
+    return 1
+  fi
+  if run_step preserve-verify 10 node "${ROOT}/scripts/upgrade/upgrade-lucy-cli.mjs" verify-snapshot \
+    --before "${BEFORE_SNAPSHOT}" --after "${after_snapshot}"; then
+    PRESERVE_STATUS=0
+  else
+    PRESERVE_STATUS=1
+  fi
+  return "${PRESERVE_STATUS}"
+}
+
+finish_upgrade() {
+  local result=$? cleanup_deadline
+  trap - EXIT INT TERM
+  set +e
+  if [[ "${PRESERVE_CHECK_DONE}" -eq 0 && "${BEFORE_SNAPSHOT_CAPTURED}" -eq 1 ]]; then
+    cleanup_deadline="$(node -e 'process.stdout.write(String(Date.now() + 30_000))')"
+    export LUCY_UPGRADE_DEADLINE_MS="${cleanup_deadline}"
+    verify_preserved_state
+    if [[ $? -ne 0 && "${result}" -eq 0 ]]; then result=1; fi
+  fi
+  echo "[lucy-upgrade] finished exit=${result} logs=${LOG_DIR}"
+  exit "${result}"
+}
+trap finish_upgrade EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
 if [[ "${FRESH}" -eq 0 && "${SKIP_PRESERVE_CHECK}" -eq 0 && "${VOLUME_KIND}" == "named" ]]; then
-  BEFORE_SNAPSHOT="$(snapshot_preserve_state || true)"
+  BEFORE_SNAPSHOT="$(snapshot_preserve_state)"
+  BEFORE_SNAPSHOT_CAPTURED=1
+  if [[ -z "${BEFORE_SNAPSHOT}" ]]; then echo "[lucy-upgrade] baseline has no existing preserve markers"; fi
 fi
 
 maybe_backup_volume
@@ -395,6 +500,13 @@ fi
 ensure_bootstrap_token
 build_and_up
 wait_for_health
+# Preservation precedes compatibility/scale mutations and is also checked by
+# the EXIT trap after build/recreate/health failure, under a separate 30s cap.
+verify_preserved_state
+CORE_FINISHED_MS="$(node -e 'process.stdout.write(String(Date.now()))')"
+echo "[lucy-upgrade] core complete elapsed_ms=$((CORE_FINISHED_MS - UPGRADE_STARTED_MS))"
+# Optional full suites have their own budgets; never let them bypass preserve.
+unset LUCY_UPGRADE_DEADLINE_MS
 
 # MCP upgrade-compatibility candidate hook (P1-53 Task 5；P1-87／REQ-030-108 Q3).
 # Default ON after health. Explicit LUCY_MCP_COMPAT=0 → SKIPPED with loud stderr.
@@ -419,30 +531,28 @@ maybe_run_mcp_compat_candidate() {
     fi
   fi
   export LUCY_MCP_COMPAT_LANE="${LUCY_MCP_COMPAT_LANE:-compose}"
+  # The suite may apply/restore fixtures. Recheck after it as well, including
+  # its nonzero exit path, rather than treating the pre-suite check as final.
+  PRESERVE_CHECK_DONE=0
   set +e
-  bash "${ROOT}/scripts/e2e/mcp-compatibility-hook.sh" run --lane "${LUCY_MCP_COMPAT_LANE}"
+  run_step compatibility 1800 bash "${ROOT}/scripts/e2e/mcp-compatibility-hook.sh" run --lane "${LUCY_MCP_COMPAT_LANE}"
   hook_rc=$?
   set -e
+  if [[ "${hook_rc}" -ne 0 && "${hook_rc}" -ne 3 ]]; then
+    echo "[lucy-upgrade] mcp-compat: blocked/failed (exit ${hook_rc}); health alone is not compatibility PASS" >&2
+    exit "${hook_rc}"
+  fi
+  export LUCY_UPGRADE_DEADLINE_MS="$(node -e 'process.stdout.write(String(Date.now() + 30_000))')"
+  verify_preserved_state
+  unset LUCY_UPGRADE_DEADLINE_MS
   if [[ "${hook_rc}" -eq 3 ]]; then
     echo "[lucy-upgrade] mcp-compat: SKIPPED (hook reported flag off)" >&2
     return 0
-  fi
-  if [[ "${hook_rc}" -ne 0 ]]; then
-    echo "[lucy-upgrade] mcp-compat: blocked/failed (exit ${hook_rc}); health alone is not compatibility PASS" >&2
-    exit "${hook_rc}"
   fi
   echo "[lucy-upgrade] mcp-compat: candidate hook finished"
 }
 
 maybe_run_mcp_compat_candidate
-
-# Preserve check must run before --scale seeding (scale intentionally mutates the volume).
-if [[ "${FRESH}" -eq 0 && "${SKIP_PRESERVE_CHECK}" -eq 0 && "${VOLUME_KIND}" == "named" && -n "${BEFORE_SNAPSHOT}" ]]; then
-  AFTER_SNAPSHOT="$(snapshot_preserve_state || true)"
-  node "${ROOT}/scripts/upgrade/upgrade-lucy-cli.mjs" verify-snapshot \
-    --before "${BEFORE_SNAPSHOT}" \
-    --after "${AFTER_SNAPSHOT}"
-fi
 
 if [[ "${MCP_PERF}" -eq 1 ]]; then
   run_mcp_perf_phase post
@@ -475,7 +585,7 @@ maybe_ensure_scale_baseline() {
   echo "[lucy-upgrade] scale: ensuring baseline (lucy=${lucy_container} db=${db_container})"
   UAT_LUCY_CONTAINER="${lucy_container}" \
     UAT_DEMO_DB_CONTAINER="${db_container}" \
-    node "${ROOT}/scripts/uat/ensure-scale-baseline.mjs"
+    run_step scale 1800 node "${ROOT}/scripts/uat/ensure-scale-baseline.mjs"
 }
 
 maybe_ensure_scale_baseline

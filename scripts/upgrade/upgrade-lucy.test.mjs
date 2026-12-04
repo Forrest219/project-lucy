@@ -15,10 +15,23 @@ import {
   parseKtxInstallLayerStatus,
   parsePreserveSnapshot,
   readLucyVolumeFromCompose,
+  readLucyVolumeFromResolvedCompose,
   resolveComposeProjectName
 } from "./upgrade-lucy-lib.mjs";
 
 const repoRoot = path.resolve(new URL("../..", import.meta.url).pathname);
+
+test("merged Compose resolves overrides and explicit volume names instead of guessing a project prefix", () => {
+  assert.deepEqual(readLucyVolumeFromResolvedCompose({
+    name: "custom-project",
+    services: { lucy: { image: "project-lucy:custom", volumes: [{ type: "volume", source: "state", target: "/data/lucy" }] } },
+    volumes: { state: { name: "actual-external-state" } }
+  }), { kind: "named", logicalVolumeName: "state", fullVolumeName: "actual-external-state", image: "project-lucy:custom" });
+  assert.deepEqual(readLucyVolumeFromResolvedCompose({
+    services: { lucy: { image: "project-lucy:custom", volumes: [{ type: "bind", source: "/custom/state", target: "/data/lucy" }] } }
+  }), { kind: "bind", source: "/custom/state", image: "project-lucy:custom" });
+  assert.throws(() => readLucyVolumeFromResolvedCompose({ services: { lucy: { volumes: [] } } }), /no lucy/);
+});
 
 test("readLucyVolumeFromCompose resolves demo named volume", async () => {
   const info = await readLucyVolumeFromCompose("deploy/compose/docker-compose.demo.yml", repoRoot);
@@ -342,6 +355,17 @@ test("parseKtxInstallLayerStatus detects CACHED and MISS", () => {
     "MISS"
   );
   assert.equal(parseKtxInstallLayerStatus("no ktx layer here"), "UNKNOWN");
+});
+
+test("KTX cache classification survives interleaved supervisor progress", () => {
+  const log = [
+    '#17 [stage-1 6/18] RUN sh /tmp/docker-build-mirrors.sh npm install -g "@kaelio/ktx@0.16.0"',
+    '#12 [supervisor 2/5] RUN download-go',
+    ...Array.from({ length: 40 }, (_, i) => `#12 ${i}.0 downloading`),
+    '#12 DONE 40.0s',
+    '#17 CACHED'
+  ].join('\n');
+  assert.equal(parseKtxInstallLayerStatus(log), "CACHED");
 });
 
 test("upgrade-lucy.sh applies demo mirror defaults and reports ktx layer", () => {

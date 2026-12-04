@@ -1026,12 +1026,12 @@
     {
       "path": "scripts/runtime/docker-build-mirrors.test.sh",
       "runner": "bash",
-      "environment": "docker",
-      "sideEffects": "drives a Docker build and reads the Docker daemon",
+      "environment": "deterministic",
+      "sideEffects": "uses temporary command stubs; no network or Docker daemon",
       "command": "bash scripts/runtime/docker-build-mirrors.test.sh",
       "gate": null,
       "gateCommand": null,
-      "reason": "Shell test, not a node --test file: the daily contract job runs the node test runner only. Its Docker-dependent path belongs to the docker-smoke layer."
+      "reason": "Shell test invoked by the registered upgrade-process.test.mjs contract; not also passed directly to the Node test runner."
     },
     {
       "path": "scripts/runtime/docker-entrypoint.test.mjs",
@@ -1394,6 +1394,16 @@
       "reason": null
     },
     {
+      "path": "scripts/upgrade/upgrade-integration.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "uses temporary CLI stubs, local child processes and a loopback HTTP fixture; no real Docker/config mutation",
+      "command": "node --test scripts/upgrade/upgrade-integration.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/upgrade/upgrade-lucy.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
@@ -1401,6 +1411,16 @@
       "command": "node --test scripts/upgrade/upgrade-lucy.test.mjs",
       "gate": "spec-and-webui",
       "gateCommand": "npm run smoke:p0:upgrade-lucy:test",
+      "reason": null
+    },
+    {
+      "path": "scripts/upgrade/upgrade-process.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "uses temporary logs and bounded local child processes; invokes network-free mirror helper fixtures",
+      "command": "node --test scripts/upgrade/upgrade-process.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
       "reason": null
     },
     {
