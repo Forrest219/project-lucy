@@ -5,6 +5,9 @@ This directory stores repository-level implementation plans that are not scoped 
 | Plan | Purpose |
 |---|---|
 | [REQ-0188／0189／0170 并行 S5 收口](lucy-20261205-req0188-0189-0170-parallel-s5-closure-plan.md) | **已确认开工（2026-12-05）**。C1／C2＝0189／0188 **S5 已收口**；U＝0170 隔离 UAT 进行中。≠ 三连收口完成；≠ 可上线。 |
+| [行权限配置链路端到端性能提速 Plan](lucy-20261205-row-policy-config-perf-plan.md) | REQ-0194（P1，不入既有核心分母）。S1｜v0.1 草案；终稿未确权；未获开发授权；测试台 NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261205-row-policy-config-perf-spec.md) · [UAT](../qa/uat/suites/row-policy-config-perf/suite.md)。 |
+| [行权限配置交互主路径升级 Plan](lucy-20261205-row-policy-config-ux-v2-plan.md) | REQ-0193（P1，不入既有核心分母）。S1｜v0.1 草案；终稿未确权；未获开发授权；测试台 NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261205-row-policy-config-ux-v2-spec.md) · [UAT](../qa/uat/suites/row-policy-config-ux-v2/suite.md)。 |
+
 | [MCP 查数 `limit` 用户侧自主分档（`interactive` / `integration`）Plan](lucy-20261205-mcp-query-limit-user-autonomy-plan.md) | REQ-0192（P1，辅线）。S4｜实现已落地，待验收（v1.0，2026-12-05，开发授权已获得）；测试台 `not_registered`。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261205-mcp-query-limit-user-autonomy-spec.md) · [正文](../backlog/entries/REQ-0192-mcp-query-limit-user-autonomy.md)。 |
 | [SQLite 通用数据连接全链路闭环与 `verified` 认证 Plan](lucy-20261205-sqlite-connection-full-loop-plan.md) | REQ-0191（P0，0.40 波次 4·连接闸）。S4｜实现已落地（Task 1–5 单测全绿）；隔离 Docker 冒烟 `smoke:p0:sqlite-demo` PASS；测试台 NOT RUN（前台浏览器跑次待执行）。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261205-sqlite-connection-full-loop-spec.md) · [UAT](../qa/uat/suites/sqlite-connection-full-loop/suite.md)。 |
 | [S3→S4 执行任务拆分（code review 迭代）](lucy-20261205-s3-to-s4-execution-task-plan.md) | **执行编排 v0.6（已授权分批并行执行）**。`S4-B0`（`f3e3b26b`）与 `T6`（`f4c6f278`）已落盘；剩余后端／脚本／台账工作按 Wave 1–3 拆分 `DEV-*` ∥ `CR-*` 并行流水线（暂缓 Docker／WebUI／统一验证）。≠ UAT PASS；≠ 功能合同收口；≠ 可上线。 |
