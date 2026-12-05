@@ -1,0 +1,488 @@
+# REQ-0189 fixture fragment. Merge under roles: / users:. Do not replace demo_readonly.
+# No tokens. RPDS-06 keeps using the existing demo agent that can read superstore_orders.
+roles:
+  uat_rpds_wide:
+    description: UAT RPDS 宽角色：186 张显式表，零行级策略。勿用于生产。
+    permission_model_version: 2
+    allow:
+      connections:
+        - demo-mysql
+      tableSelectors:
+        - connection: demo-mysql
+          schema: uat_rpds
+          names:
+            - rpds_t_00001
+            - rpds_t_00002
+            - rpds_t_00003
+            - rpds_t_00004
+            - rpds_t_00005
+            - rpds_t_00006
+            - rpds_t_00007
+            - rpds_t_00008
+            - rpds_t_00009
+            - rpds_t_00010
+            - rpds_t_00011
+            - rpds_t_00012
+            - rpds_t_00013
+            - rpds_t_00014
+            - rpds_t_00015
+            - rpds_t_00016
+            - rpds_t_00017
+            - rpds_t_00018
+            - rpds_t_00019
+            - rpds_t_00020
+            - rpds_t_00021
+            - rpds_t_00022
+            - rpds_t_00023
+            - rpds_t_00024
+            - rpds_t_00025
+            - rpds_t_00026
+            - rpds_t_00027
+            - rpds_t_00028
+            - rpds_t_00029
+            - rpds_t_00030
+            - rpds_t_00031
+            - rpds_t_00032
+            - rpds_t_00033
+            - rpds_t_00034
+            - rpds_t_00035
+            - rpds_t_00036
+            - rpds_t_00037
+            - rpds_t_00038
+            - rpds_t_00039
+            - rpds_t_00040
+            - rpds_t_00041
+            - rpds_t_00042
+            - rpds_t_00043
+            - rpds_t_00044
+            - rpds_t_00045
+            - rpds_t_00046
+            - rpds_t_00047
+            - rpds_t_00048
+            - rpds_t_00049
+            - rpds_t_00050
+            - rpds_t_00051
+            - rpds_t_00052
+            - rpds_t_00053
+            - rpds_t_00054
+            - rpds_t_00055
+            - rpds_t_00056
+            - rpds_t_00057
+            - rpds_t_00058
+            - rpds_t_00059
+            - rpds_t_00060
+            - rpds_t_00061
+            - rpds_t_00062
+            - rpds_t_00063
+            - rpds_t_00064
+            - rpds_t_00065
+            - rpds_t_00066
+            - rpds_t_00067
+            - rpds_t_00068
+            - rpds_t_00069
+            - rpds_t_00070
+            - rpds_t_00071
+            - rpds_t_00072
+            - rpds_t_00073
+            - rpds_t_00074
+            - rpds_t_00075
+            - rpds_t_00076
+            - rpds_t_00077
+            - rpds_t_00078
+            - rpds_t_00079
+            - rpds_t_00080
+            - rpds_t_00081
+            - rpds_t_00082
+            - rpds_t_00083
+            - rpds_t_00084
+            - rpds_t_00085
+            - rpds_t_00086
+            - rpds_t_00087
+            - rpds_t_00088
+            - rpds_t_00089
+            - rpds_t_00090
+            - rpds_t_00091
+            - rpds_t_00092
+            - rpds_t_00093
+            - rpds_t_00094
+            - rpds_t_00095
+            - rpds_t_00096
+            - rpds_t_00097
+            - rpds_t_00098
+            - rpds_t_00099
+            - rpds_t_00100
+            - rpds_t_00101
+            - rpds_t_00102
+            - rpds_t_00103
+            - rpds_t_00104
+            - rpds_t_00105
+            - rpds_t_00106
+            - rpds_t_00107
+            - rpds_t_00108
+            - rpds_t_00109
+            - rpds_t_00110
+            - rpds_t_00111
+            - rpds_t_00112
+            - rpds_t_00113
+            - rpds_t_00114
+            - rpds_t_00115
+            - rpds_t_00116
+            - rpds_t_00117
+            - rpds_t_00118
+            - rpds_t_00119
+            - rpds_t_00120
+            - rpds_t_00121
+            - rpds_t_00122
+            - rpds_t_00123
+            - rpds_t_00124
+            - rpds_t_00125
+            - rpds_t_00126
+            - rpds_t_00127
+            - rpds_t_00128
+            - rpds_t_00129
+            - rpds_t_00130
+            - rpds_t_00131
+            - rpds_t_00132
+            - rpds_t_00133
+            - rpds_t_00134
+            - rpds_t_00135
+            - rpds_t_00136
+            - rpds_t_00137
+            - rpds_t_00138
+            - rpds_t_00139
+            - rpds_t_00140
+            - rpds_t_00141
+            - rpds_t_00142
+            - rpds_t_00143
+            - rpds_t_00144
+            - rpds_t_00145
+            - rpds_t_00146
+            - rpds_t_00147
+            - rpds_t_00148
+            - rpds_t_00149
+            - rpds_t_00150
+            - rpds_t_00151
+            - rpds_t_00152
+            - rpds_t_00153
+            - rpds_t_00154
+            - rpds_t_00155
+            - rpds_t_00156
+            - rpds_t_00157
+            - rpds_t_00158
+            - rpds_t_00159
+            - rpds_t_00160
+            - rpds_t_00161
+            - rpds_t_00162
+            - rpds_t_00163
+            - rpds_t_00164
+            - rpds_t_00165
+            - rpds_t_00166
+            - rpds_t_00167
+            - rpds_t_00168
+            - rpds_t_00169
+            - rpds_t_00170
+            - rpds_t_00171
+            - rpds_t_00172
+            - rpds_t_00173
+            - rpds_t_00174
+            - rpds_t_00175
+            - rpds_t_00176
+            - rpds_t_00177
+            - rpds_t_00178
+            - rpds_t_00179
+            - rpds_t_00180
+            - rpds_t_00181
+            - rpds_t_00182
+            - rpds_t_00183
+            - rpds_t_00184
+            - rpds_t_00185
+            - rpds_t_00186
+          row_access: all
+      tools:
+        - lucy_catalog
+        - lucy_query
+        - lucy_read_source
+
+  uat_rpds_wide_hive:
+    description: UAT RPDS Hive 宽角色：186 张显式表，零行级策略。连接未注册时不得代替 MySQL 臂。
+    permission_model_version: 2
+    allow:
+      connections:
+        - uat-rpds-hive
+      tableSelectors:
+        - connection: uat-rpds-hive
+          schema: uat_rpds
+          names:
+            - rpds_t_00001
+            - rpds_t_00002
+            - rpds_t_00003
+            - rpds_t_00004
+            - rpds_t_00005
+            - rpds_t_00006
+            - rpds_t_00007
+            - rpds_t_00008
+            - rpds_t_00009
+            - rpds_t_00010
+            - rpds_t_00011
+            - rpds_t_00012
+            - rpds_t_00013
+            - rpds_t_00014
+            - rpds_t_00015
+            - rpds_t_00016
+            - rpds_t_00017
+            - rpds_t_00018
+            - rpds_t_00019
+            - rpds_t_00020
+            - rpds_t_00021
+            - rpds_t_00022
+            - rpds_t_00023
+            - rpds_t_00024
+            - rpds_t_00025
+            - rpds_t_00026
+            - rpds_t_00027
+            - rpds_t_00028
+            - rpds_t_00029
+            - rpds_t_00030
+            - rpds_t_00031
+            - rpds_t_00032
+            - rpds_t_00033
+            - rpds_t_00034
+            - rpds_t_00035
+            - rpds_t_00036
+            - rpds_t_00037
+            - rpds_t_00038
+            - rpds_t_00039
+            - rpds_t_00040
+            - rpds_t_00041
+            - rpds_t_00042
+            - rpds_t_00043
+            - rpds_t_00044
+            - rpds_t_00045
+            - rpds_t_00046
+            - rpds_t_00047
+            - rpds_t_00048
+            - rpds_t_00049
+            - rpds_t_00050
+            - rpds_t_00051
+            - rpds_t_00052
+            - rpds_t_00053
+            - rpds_t_00054
+            - rpds_t_00055
+            - rpds_t_00056
+            - rpds_t_00057
+            - rpds_t_00058
+            - rpds_t_00059
+            - rpds_t_00060
+            - rpds_t_00061
+            - rpds_t_00062
+            - rpds_t_00063
+            - rpds_t_00064
+            - rpds_t_00065
+            - rpds_t_00066
+            - rpds_t_00067
+            - rpds_t_00068
+            - rpds_t_00069
+            - rpds_t_00070
+            - rpds_t_00071
+            - rpds_t_00072
+            - rpds_t_00073
+            - rpds_t_00074
+            - rpds_t_00075
+            - rpds_t_00076
+            - rpds_t_00077
+            - rpds_t_00078
+            - rpds_t_00079
+            - rpds_t_00080
+            - rpds_t_00081
+            - rpds_t_00082
+            - rpds_t_00083
+            - rpds_t_00084
+            - rpds_t_00085
+            - rpds_t_00086
+            - rpds_t_00087
+            - rpds_t_00088
+            - rpds_t_00089
+            - rpds_t_00090
+            - rpds_t_00091
+            - rpds_t_00092
+            - rpds_t_00093
+            - rpds_t_00094
+            - rpds_t_00095
+            - rpds_t_00096
+            - rpds_t_00097
+            - rpds_t_00098
+            - rpds_t_00099
+            - rpds_t_00100
+            - rpds_t_00101
+            - rpds_t_00102
+            - rpds_t_00103
+            - rpds_t_00104
+            - rpds_t_00105
+            - rpds_t_00106
+            - rpds_t_00107
+            - rpds_t_00108
+            - rpds_t_00109
+            - rpds_t_00110
+            - rpds_t_00111
+            - rpds_t_00112
+            - rpds_t_00113
+            - rpds_t_00114
+            - rpds_t_00115
+            - rpds_t_00116
+            - rpds_t_00117
+            - rpds_t_00118
+            - rpds_t_00119
+            - rpds_t_00120
+            - rpds_t_00121
+            - rpds_t_00122
+            - rpds_t_00123
+            - rpds_t_00124
+            - rpds_t_00125
+            - rpds_t_00126
+            - rpds_t_00127
+            - rpds_t_00128
+            - rpds_t_00129
+            - rpds_t_00130
+            - rpds_t_00131
+            - rpds_t_00132
+            - rpds_t_00133
+            - rpds_t_00134
+            - rpds_t_00135
+            - rpds_t_00136
+            - rpds_t_00137
+            - rpds_t_00138
+            - rpds_t_00139
+            - rpds_t_00140
+            - rpds_t_00141
+            - rpds_t_00142
+            - rpds_t_00143
+            - rpds_t_00144
+            - rpds_t_00145
+            - rpds_t_00146
+            - rpds_t_00147
+            - rpds_t_00148
+            - rpds_t_00149
+            - rpds_t_00150
+            - rpds_t_00151
+            - rpds_t_00152
+            - rpds_t_00153
+            - rpds_t_00154
+            - rpds_t_00155
+            - rpds_t_00156
+            - rpds_t_00157
+            - rpds_t_00158
+            - rpds_t_00159
+            - rpds_t_00160
+            - rpds_t_00161
+            - rpds_t_00162
+            - rpds_t_00163
+            - rpds_t_00164
+            - rpds_t_00165
+            - rpds_t_00166
+            - rpds_t_00167
+            - rpds_t_00168
+            - rpds_t_00169
+            - rpds_t_00170
+            - rpds_t_00171
+            - rpds_t_00172
+            - rpds_t_00173
+            - rpds_t_00174
+            - rpds_t_00175
+            - rpds_t_00176
+            - rpds_t_00177
+            - rpds_t_00178
+            - rpds_t_00179
+            - rpds_t_00180
+            - rpds_t_00181
+            - rpds_t_00182
+            - rpds_t_00183
+            - rpds_t_00184
+            - rpds_t_00185
+            - rpds_t_00186
+          row_access: all
+      tools:
+        - lucy_catalog
+        - lucy_query
+        - lucy_read_source
+
+  uat_rpds_small:
+    description: UAT RPDS 小角色：2 张表，零行级策略。RPDS-03 点开第一张表。
+    permission_model_version: 2
+    allow:
+      connections:
+        - demo-mysql
+      tableSelectors:
+        - connection: demo-mysql
+          schema: uat_rpds
+          names:
+            - rpds_t_00001
+            - rpds_t_00002
+          row_access: all
+      tools:
+        - lucy_catalog
+        - lucy_query
+        - lucy_read_source
+
+  uat_rpds_note:
+    description: UAT RPDS 说明文字角色：2 张表，零行级策略。只改说明，不写行策略。
+    permission_model_version: 2
+    allow:
+      connections:
+        - demo-mysql
+      tableSelectors:
+        - connection: demo-mysql
+          schema: uat_rpds
+          names:
+            - rpds_t_00001
+            - rpds_t_00002
+          row_access: all
+      tools:
+        - lucy_catalog
+        - lucy_query
+        - lucy_read_source
+
+  uat_rpds_alias:
+    description: UAT RPDS 别名角色：授权名是物理表名，运行时表名是 rpds_alias_src。
+    permission_model_version: 2
+    allow:
+      connections:
+        - demo-mysql
+      tableSelectors:
+        - connection: demo-mysql
+          schema: uat_rpds
+          names:
+            - uat_rpds.rpds_alias_phys
+          row_access: all
+      tools:
+        - lucy_catalog
+        - lucy_query
+        - lucy_read_source
+
+  uat_rpds_catalog_bound:
+    description: UAT RPDS 目录绑定角色。行级策略页应显示不支持。
+    permission_model_version: 2
+    allow:
+      source_scope: catalog_bound
+      connections:
+        - demo-mysql
+      tools:
+        - lucy_catalog
+        - lucy_query
+        - lucy_read_source
+users:
+  - id: uat_rpds_agent_1
+    roles: [uat_rpds_wide]
+    enabled: true
+    tokens: []
+  - id: uat_rpds_agent_2
+    roles: [uat_rpds_wide]
+    enabled: true
+    tokens: []
+  - id: uat_rpds_agent_3
+    roles: [uat_rpds_wide]
+    enabled: true
+    tokens: []
+  - id: uat_rpds_agent_4
+    roles: [uat_rpds_wide]
+    enabled: true
+    tokens: []

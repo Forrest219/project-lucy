@@ -1,0 +1,28 @@
+{
+  "wideTables": 186,
+  "mysqlConnection": "demo-mysql",
+  "hiveConnection": "uat-rpds-hive",
+  "schema": "uat_rpds",
+  "wideRoleId": "uat_rpds_wide",
+  "hiveRoleId": "uat_rpds_wide_hive",
+  "smallRoleId": "uat_rpds_small",
+  "noteRoleId": "uat_rpds_note",
+  "aliasRoleId": "uat_rpds_alias",
+  "catalogBoundRoleId": "uat_rpds_catalog_bound",
+  "searchKey": "rpds_t_00007",
+  "aliasSource": "rpds_alias_src",
+  "aliasPhysical": "rpds_alias_phys",
+  "missName": "not_in_role",
+  "agentIds": [
+    "uat_rpds_agent_1",
+    "uat_rpds_agent_2",
+    "uat_rpds_agent_3",
+    "uat_rpds_agent_4"
+  ],
+  "askTable": "superstore_orders",
+  "aliasGrant": "uat_rpds.rpds_alias_phys",
+  "clickTable": "rpds_t_00001",
+  "wideNameCount": 186,
+  "enabledCount": 187,
+  "note": "Pack only. Not loaded into the running demo. Loading is not a UAT run."
+}

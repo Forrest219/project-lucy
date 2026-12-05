@@ -1,14 +1,30 @@
 # 夹具 — 宽角色行级策略页查看范围
 
-不复制全局规模基线的数字。本套件只定义自己的角色形态。
+数据包在 [data/](data/)。2026-12-05 已生成，尚未装入正在运行的 demo。装入不是跑次，INDEX 仍是 NOT RUN。
 
-| 代号 | 要求 |
+| 代号 | 身份 | 要求 |
+|---|---|---|
+| 宽角色 | `uat_rpds_wide` | `demo-mysql` / `uat_rpds`，显式表 `rpds_t_00001`–`rpds_t_00186`，共 186 张，`row_access: all`，零行级策略。引用它的 Agent 是 `uat_rpds_agent_1`–`uat_rpds_agent_4`，无 Token。Agent 数只记录，不是硬门禁 |
+| 搜索键 | `rpds_t_00007` | 宽角色里只出现一次 |
+| Hive 臂 | `uat_rpds_wide_hive` | 同上 186 个表名，连接 `uat-rpds-hive`，schema `uat_rpds`。连接未在 Lucy 注册，或表数不足：RPDS-04 BLOCKED。不得用 MySQL 宽角色或新鲜度表代替 |
+| 小角色 | `uat_rpds_small` | `rpds_t_00001`、`rpds_t_00002`。RPDS-03 点开 `rpds_t_00001`，搜索框留空 |
+| 说明文字角色 | `uat_rpds_note` | 同样两张表，零行级策略。只改说明文字 |
+| 目录绑定角色 | `uat_rpds_catalog_bound` | `source_scope: catalog_bound`，连接 `demo-mysql` |
+| 别名表 | `uat_rpds_alias` | 授权名 `uat_rpds.rpds_alias_phys`，运行时表名 `rpds_alias_src`。未命中请求用 `not_in_role` |
+| 问数身份 | 现有 demo Agent | 查 `demo-mysql` / `dataforai.superstore_orders`。不查空的 `uat_rpds` 表。Token 不写入跑次，也不写进数据包 |
+
+文件：
+
+| 文件 | 内容 |
 |---|---|
-| 宽角色 | 一个正式角色，同一连接上不少于 186 个显式表名。行级策略表数为 0。记录引用它的 Agent 数；客户现场是 4，本套件不把 Agent 数当作硬门禁 |
-| 搜索键 | 宽角色里恰好出现一次的表名 |
-| Hive 臂 | Lucy 连接列表里可见的 Hive。表位于该连接的一个 schema。客户参照是 `hive-j3`／`odm`；本地可以用别的 Hive 连接，但必须是 Hive |
-| 小角色 | 2 到 50 张显式表，用于确认覆盖。demo 的 `demo_readonly` 可以充当这一档，不能充当宽角色 |
-| 目录绑定角色 | 已有的「跟随连接启用表」角色。没有则本用例 BLOCKED，不临时改客户数据 |
-| 问数身份 | 修复前已授权、能查到行的 Agent。Token 不写入跑次 |
+| [data/access-roles.yaml](data/access-roles.yaml) | 六个角色和四个 Agent。合并进现有 `roles` / `users`，不替换 `demo_readonly` |
+| [data/mysql.sql](data/mysql.sql) | 库 `uat_rpds`：186 张宽表加 `rpds_alias_phys` |
+| [data/hive.sql](data/hive.sql) | 同上 186 张宽表的 Hive DDL。不含别名表 |
+| [data/enabled-tables.txt](data/enabled-tables.txt) | 187 个物理表名，供 `demo-mysql` 的 `enabled_tables` 追加 |
+| [data/semantic/demo-mysql/_schema/uat_rpds.yaml](data/semantic/demo-mysql/_schema/uat_rpds.yaml) | MySQL 源清单。别名源的 `table` 是 `uat_rpds.rpds_alias_phys` |
+| [data/semantic/uat-rpds-hive/_schema/uat_rpds.yaml](data/semantic/uat-rpds-hive/_schema/uat_rpds.yaml) | Hive 宽表源清单 |
+| [data/manifest.json](data/manifest.json) | 计数和身份。`wideNameCount` 为 186 |
 
-2026-12-04 登记时的本机缺口：demo 只有 MySQL 与 sqlite 连接，没有接到 Hive，也没有 186 张表的角色。因此本套件当时不能开跑。补夹具后再开跑次，不把缺口改成可选用例。
+重新生成：`node scripts/uat/build-row-policy-display-scope-fixtures.mjs`。该命令只写这个目录。
+
+装入放到重建之后。重建前不要把这包写进正在运行的 demo。Hive 连接 `uat-rpds-hive` 尚未创建；只准备了 DDL 和角色片段。

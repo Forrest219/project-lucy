@@ -1,0 +1,8 @@
+name: rpds_alias_src
+
+grain:
+  - id
+
+columns:
+  - name: id
+    type: number

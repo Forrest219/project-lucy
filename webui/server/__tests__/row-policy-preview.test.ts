@@ -581,6 +581,99 @@ describe("R2 previewRowPolicyDraft — the in-memory candidate", () => {
     expect(saveWindow.counts.fieldCatalogReads).toBeGreaterThanOrEqual(2);
   });
 
+  it("requestedOnly resolves a physical alias onto the runtime table and echoes the asked name", async () => {
+    projectRoot = await makeProject(accessYaml(
+      `  alias_role:
+    permission_model_version: 2
+    allow:
+      connections: [warehouse]
+      tableSelectors:
+        - connection: warehouse
+          schema: fin
+          names: [fin.fin_ledger]
+          row_access: all
+      tools:
+        - lucy_query`,
+      `  - id: reader
+    roles: [alias_role]
+    enabled: true
+    tokens: []
+`
+    ));
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    process.env.LUCY_CONTENT_ROOT = ".";
+    const { previewRowPolicyDraft, createRowPolicyPreviewWindow } = await loadPreview();
+
+    const window = createRowPolicyPreviewWindow();
+    const asked = { connection: "warehouse", schema: "Fin", name: "fin.fin_ledger" };
+    const display = await previewRowPolicyDraft({
+      roleId: "alias_role",
+      tables: [asked],
+      requestedOnly: true,
+      window
+    });
+    expect(display.ok).toBe(true);
+    expect(display.confirmation).toBeUndefined();
+    expect(display.tables).toHaveLength(1);
+    expect(display.tables[0]?.tableKey).toMatchObject({
+      connectionId: "warehouse",
+      schema: "fin",
+      sourceName: "fin_ledger"
+    });
+    expect(display.tables[0]?.requested).toEqual(asked);
+    expect(window.counts.fieldCatalogReads).toBe(1);
+
+    const missWindow = createRowPolicyPreviewWindow();
+    const miss = await previewRowPolicyDraft({
+      roleId: "alias_role",
+      tables: [{ connection: "warehouse", schema: "fin", name: "not_in_role" }],
+      requestedOnly: true,
+      window: missWindow
+    });
+    expect(miss.ok).toBe(false);
+    expect(miss.confirmation).toBeUndefined();
+    expect(miss.tables).toHaveLength(1);
+    expect(miss.tables[0]?.requested.name).toBe("not_in_role");
+    expect(miss.tables[0]?.error?.reason).toBe("row_policy_no_applicable_grant");
+    expect(missWindow.counts.fieldCatalogReads).toBe(0);
+  });
+
+  it("requestedOnly with an operation does not mint a confirmation or a preview proof", async () => {
+    projectRoot = await makeProject(ONE_ALL_ROWS_ROLE);
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    process.env.LUCY_CONTENT_ROOT = ".";
+    vi.resetModules();
+    const rowPolicy = await import("../proxy/row-policy");
+    rowPolicy.resetRowPolicyCatalogCacheForTests();
+    const { sharedPreviewProofLifecycle } = await import("../admin/row-policy-confirmation.js");
+    const mint = vi.spyOn(sharedPreviewProofLifecycle, "mint");
+    const { previewRowPolicyDraft } = await import("../proxy/row-policy-preview");
+    try {
+      const proof = {
+        projectId: projectRoot,
+        actorAccountId: "acct",
+        actorIdentityId: "actor"
+      };
+      const patched = await previewRowPolicyDraft({
+        roleId: "all_role",
+        tables: [TABLE],
+        requestedOnly: true,
+        proof: { ...proof, operation: "role.patch" }
+      });
+      const copied = await previewRowPolicyDraft({
+        roleId: "copy_target",
+        tables: [TABLE],
+        requestedOnly: true,
+        proof: { ...proof, operation: "role.copy", copySourceRoleId: "all_role" }
+      });
+      expect(patched.confirmation).toBeUndefined();
+      expect(copied.confirmation).toBeUndefined();
+      expect(mint).not.toHaveBeenCalled();
+    } finally {
+      mint.mockRestore();
+    }
+  });
+
   it("reports the catalog provenance for the previewed table", async () => {
     projectRoot = await makeProject(TWO_RESTRICTED_ROLES);
     process.env.KTX_PROJECT_ROOT = projectRoot;
@@ -637,6 +730,27 @@ describe("R2 preview route — POST /api/admin/roles/preview-row-policy", () => 
       .post("/api/admin/roles/preview-row-policy")
       .send({ roleId: "east_role", tables: [] })
       .expect(400);
+  });
+
+  it("does not mint a preview proof when the display request carries an operation", async () => {
+    projectRoot = await makeProject(TWO_RESTRICTED_ROLES);
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    process.env.LUCY_CONTENT_ROOT = ".";
+    const { sharedPreviewProofLifecycle } = await import("../admin/row-policy-confirmation.js");
+    const mint = vi.spyOn(sharedPreviewProofLifecycle, "mint");
+    const app = buildServer();
+    await app.ready();
+    try {
+      const res = await request(app.server)
+        .post("/api/admin/roles/preview-row-policy")
+        .send({ roleId: "east_role", tables: [TABLE], requestedOnly: true, operation: "role.patch" })
+        .expect(200);
+      expect(res.body.data.confirmation).toBeUndefined();
+      expect(mint).not.toHaveBeenCalled();
+    } finally {
+      mint.mockRestore();
+      await app.close();
+    }
   });
 });
 

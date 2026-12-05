@@ -1,0 +1,8 @@
+name: rpds_t_00007
+
+grain:
+  - id
+
+columns:
+  - name: id
+    type: number
