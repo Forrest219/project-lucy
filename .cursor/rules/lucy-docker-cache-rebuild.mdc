@@ -22,6 +22,8 @@ alwaysApply: true
 
 未明确要求清空时直接按保留处理，不再追问是否删卷。不能把 `--fresh`／`down -v`／`--no-cache` 作为常规同步代码方式。
 
+调试参照镜像：`project-lucy:debug-main`（同时钉 `project-lucy:main-0.35.0`，label `lucy.retain=debug-main`）是 GitHub `main`／客户 `0.35.0` 的本机对照。重建只覆盖 `project-lucy:demo`。禁止 `docker rmi` 这两个标签。`docker image prune`（无 `-a`）只删悬空镜像。`docker image prune -a` 与 `docker system prune -a` 会删掉没有容器引用的已打标签镜像，必须加 `--filter "label!=lucy.retain=debug-main"`，清理后确认 `project-lucy:debug-main` 仍在。正文见 DEVELOPMENT「本地 Docker demo 重建」。
+
 正式入口已执行实际 builder/数据目标预检、逐阶段持久日志与 300 秒核心总预算；超时取消本次命令进程组，失败另给最多 30 秒保留核验窗。冷构建须明确用 `--timeout-seconds` 延长并单列耗时；完整兼容/规模阶段另计。开工仍按指引确认目标与网络，不能以 `buildx bake` 进程存在判定根因。
 
 不要用 `docker cp`、源码 bind 或某次 `inbox/` 临时 Dockerfile 冒充已完成镜像重建。只改源码却重装依赖时按指引检查原因，依赖复用必须先核对基线输入。缓存能力以当前 Dockerfile 为证据，不凭文档断言 npm cache mount 已实现。

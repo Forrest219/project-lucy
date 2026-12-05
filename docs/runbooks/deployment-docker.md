@@ -205,6 +205,8 @@ docker buildx inspect default
 
 不更改全局 context/builder，不误用客户 amd64 builder，也不覆盖有意配置的远程 daemon。记录当前容器、镜像 ID、`/data/lucy` 实际卷和端口；镜像 tag 会被构建覆盖，旧镜像如需保留应按其 ID 另打本地 tag。重建前检查 mounts；历史源码 bind 或容器内热补丁均须记录，不能当作镜像内容。
 
+本机另有调试参照镜像 `project-lucy:debug-main`（钉 `project-lucy:main-0.35.0`，label `lucy.retain=debug-main`），对应 GitHub `main` 的客户 `0.35.0`。重建覆盖的是 `project-lucy:demo`，不要把参照标签指到新构建，也不要 `docker rmi` 它们。`docker image prune -a` 与 `docker system prune -a` 会删除没有容器引用的已打标签镜像，必须加 `--filter "label!=lucy.retain=debug-main"`，清理后执行 `docker image inspect project-lucy:debug-main` 确认仍在。
+
 #### 第二步：保留前后快照，实时构建并保留真实退出码
 
 **日常直接运行 `npm run demo:upgrade` 即可**：入口自动输出日志目录、执行阶段超时、真实 ready 与保留核验。下面的 Bash 包装用于排障时额外保存独立快照，适用于已有 named-volume demo，不清卷、不跳过默认 MCP 兼容 hook。即使 hook 返回非零，仍独立检查原卷的保留情况。运行于可中止、可持续查看输出的会话；先确保 Node.js 22+、npm 与 Docker 可用。
@@ -524,6 +526,8 @@ docker compose -f deploy/compose/docker-compose.demo.yml exec lucy \
 期望 demo 数据与 `examples/docker-demo/mysql/_baseline.json` 一致：orders = `1000`，people = `4`，returns_count = `60`；region 销售额为 East `550670.8159`、Central South `363958.9831`、Northeast `302200.0925`、Southwest `242646.2038`。
 
 清理 demo：
+
+`down -v` 只删除该 compose 的容器、网络和命名卷，不删除镜像。不要在清理时顺手删除 `project-lucy:debug-main`。
 
 ```bash
 docker compose -f deploy/compose/docker-compose.demo.yml down -v

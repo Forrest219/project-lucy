@@ -621,6 +621,7 @@ WebUI 的 UI/UX 约束分散在下表几处；**各自只有一份正文**，本
 - amd64 开发者覆盖：脚本已按 host 自动选择；若直接 compose，传 `TARGETPLATFORM=linux/amd64 TARGETARCH=amd64`。
 - 客户 amd64 离线包 / K8s integration 大包：推荐 `bash scripts/release/build-customer-amd64-image.sh`（含 G1–G4 + G4b + **G8** 门禁）；或 `docker buildx build --builder lucy-amd64 ...` 并显式 `--build-arg TARGETPLATFORM=linux/amd64 --build-arg TARGETARCH=amd64`（创建 builder 时**不要** `--use`，结束后 `docker buildx use default`）。交付前**必须**完整走一遍 [`docs/runbooks/customer-amd64-image-build-checklist.md`](../runbooks/customer-amd64-image-build-checklist.md)（含 `assert-image-elf-arch.sh` 对 **node+tini** 架构、Python runtime 离线预装 G4b、镜像 UID 10001 + git init **G8**、Helm MCP URL 守卫、**H3 N-1 旧 PVC 升级**及现场验收命令）。交付事故经验见 [`docs/lessons/`](../lessons/README.md)（原 preflight 大清单已作废）。K8s 升级方案见 [`deploy/k8s/helm/lucy/UPGRADE.md`](../../deploy/k8s/helm/lucy/UPGRADE.md)。详见 `docs/specs/lucy-customer-amd64-offline-delivery-spec.md` 与 `docs/specs/lucy-202608-08-image-arch-and-ktx-baseline-fix.md`。
 - Demo 使用 `LUCY_TEMPLATE_ROOT=examples/docker-demo/project-template`（本地 `demo-mysql`），**不会**把内网测试库打进客户默认 seed。
+- **调试参照镜像（本机保留）**：`project-lucy:debug-main` 与 `project-lucy:main-0.35.0` 钉住 GitHub `main` 的客户 `0.35.0`，供以后对照复现。它们不是滚动的 `project-lucy:demo`。`demo:upgrade` 不得覆盖、移动或删除这两个标签。镜像带 label `lucy.retain=debug-main`。`docker image prune`（无 `-a`）只删悬空镜像；`docker image prune -a` 与 `docker system prune -a` 会删掉没有容器引用的已打标签镜像，执行时必须加 `--filter "label!=lucy.retain=debug-main"`，清理后确认 `project-lucy:debug-main` 仍在。
 
 #### 重建执行与验后核对（强制）
 
