@@ -438,6 +438,16 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
       authority.catalogRev !== input.expected.catalogRev || authority.templateRev !== input.expected.templateRev) {
     throw new PreparedRefusal(refuse("dependencies_changed", "authority revisions moved past the sealed baseline"));
   }
+  // Joint row writes never advance a dependency generation: the catalog and the
+  // row-policy templates own their publications (`wal-catalog-dependency-commit.ts`
+  // / `wal-template-rows.ts`). Sealing the unchanged generations here keeps a
+  // role / Agent / Token batch from stamping an unverified future generation
+  // onto `policy_revisions` (REQ-0171 §2 dependency-generation integrity).
+  if (input.deps.catalogRev !== input.expected.catalogRev ||
+      input.deps.rowPolicyTemplateRev !== input.expected.templateRev) {
+    throw new PreparedRefusal(refuse("dependencies_changed",
+      "joint row dependencies must bind the sealed catalogRev and templateRev unchanged"));
+  }
 
   const roleChanges = [...(input.roles ?? [])];
   const agentChanges = [...(input.agents ?? [])];

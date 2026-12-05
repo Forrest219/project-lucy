@@ -78,8 +78,12 @@ export function commitPreparedWalRevision(db: Database.Database, change: Prepare
       const claim = db.prepare("SELECT actor, request_digest, status FROM idempotency_keys WHERE operation_id = ?")
         .get(operationId) as { actor: string; request_digest: string; status: string } | undefined;
       if (claim?.status !== "claimed" || claim.actor !== actor || claim.request_digest !== requestDigest) return notCommitted("UNVERIFIED_CLAIM");
-      if (!sameRevisions(current, expected) || deps.catalogRev < current.catalogRev ||
-          deps.rowPolicyTemplateRev < current.templateRev) return notCommitted("DEPENDENCIES_CHANGED");
+      // Each dependency generation moves at most one real publication per
+      // revision (catalog / row-policy template adapters); any larger jump or a
+      // decrease would stamp an unverified generation onto the authority.
+      const bounded = (value: number, base: number): boolean => value === base || value === base + 1;
+      if (!sameRevisions(current, expected) || !bounded(deps.catalogRev, current.catalogRev) ||
+          !bounded(deps.rowPolicyTemplateRev, current.templateRev)) return notCommitted("DEPENDENCIES_CHANGED");
       if (current.policyRev > 0 && current.catalogRev === deps.catalogRev) {
         const inputs = db.prepare("SELECT source_map_version, enabled_tables_digest FROM policy_revisions WHERE policy_rev = ?")
           .get(current.policyRev) as { source_map_version: string; enabled_tables_digest: string } | undefined;

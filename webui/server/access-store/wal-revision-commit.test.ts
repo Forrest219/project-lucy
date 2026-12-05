@@ -180,4 +180,35 @@ describe("short SQLite authority commit", () => {
       }
     });
   });
+
+  it("bounds each dependency generation to the current generation or exactly one real publication ahead", async () => {
+    await withAuthority(async (root) => {
+      const writer = await openPrivateAccessWriter(root);
+      try {
+        const db = writer.db;
+        db.exec(`UPDATE migration_state SET status = 'completed';
+          INSERT INTO roles VALUES ('reporting', 1, 1, '{}', 1, 'initial', 'initial');
+          INSERT INTO idempotency_keys (operation_id, actor, request_digest, status, created_at, updated_at)
+          VALUES ('A', 'owner', 'request-A', 'claimed', 'initial', 'initial');`);
+        const jump = { ...roleEdit("A"), deps: { ...roleEdit("A").deps, catalogRev: 2 } };
+        expect(commitPreparedWalRevision(db, jump)).toEqual({ status: "not_committed", code: "DEPENDENCIES_CHANGED" });
+        const templateJump = { ...roleEdit("A"), deps: { ...roleEdit("A").deps, rowPolicyTemplateRev: 2 } };
+        expect(commitPreparedWalRevision(db, templateJump)).toEqual({ status: "not_committed", code: "DEPENDENCIES_CHANGED" });
+        expect(db.prepare("SELECT COUNT(*) FROM policy_revisions").pluck().get()).toBe(0);
+        expect(db.prepare("SELECT catalog_rev, row_policy_template_rev FROM authority_metadata").get())
+          .toEqual({ catalog_rev: 0, row_policy_template_rev: 0 });
+
+        const oneAhead = {
+          ...roleEdit("A"),
+          deps: { ...roleEdit("A").deps, catalogRev: 1, sourceMapVersion: "sources-v2", enabledTablesDigest: "tables-v2" }
+        };
+        expect(commitPreparedWalRevision(db, oneAhead)).toMatchObject({ status: "committed", notice: { newRev: 1 } });
+        expect(db.prepare("SELECT catalog_rev, source_map_version FROM policy_revisions WHERE policy_rev = 1").get())
+          .toEqual({ catalog_rev: 1, source_map_version: "sources-v2" });
+        expect(db.prepare("SELECT catalog_rev FROM authority_metadata").pluck().get()).toBe(1);
+      } finally {
+        writer.close();
+      }
+    });
+  });
 });

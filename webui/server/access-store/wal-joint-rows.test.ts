@@ -319,6 +319,24 @@ describe("cross-object prepared rows (REQ-0161 §5.2)", () => {
     });
   });
 
+  it("seals joint row dependencies to the prepared baseline: no unverified catalog or template generation advance", async () => {
+    await withAuthority(async ({ writer }) => {
+      const current = baseline(writer);
+      expect(prepareWalJointRows(writer, intent(writer, "DP1", true, {
+        deps: { ...DEPS, catalogRev: current.catalogRev + 1 },
+        roles: [{ op: "upsert", roleId: "shared", expectVersion: 1, enabled: true, spec: WRITE_SPEC }]
+      }))).toMatchObject({ status: "refused", reason: "dependencies_changed" });
+      expect(prepareWalJointRows(writer, intent(writer, "DP2", true, {
+        deps: { ...DEPS, rowPolicyTemplateRev: current.templateRev + 1 },
+        roles: [{ op: "upsert", roleId: "shared", expectVersion: 1, enabled: true, spec: WRITE_SPEC }]
+      }))).toMatchObject({ status: "refused", reason: "dependencies_changed" });
+      // No revision, no authority movement and no claim residue from the refusals.
+      expect(writer.db.prepare("SELECT COUNT(*) FROM policy_revisions").pluck().get()).toBe(0);
+      expect(writer.db.prepare("SELECT catalog_rev, row_policy_template_rev FROM authority_metadata").get())
+        .toEqual({ catalog_rev: current.catalogRev, row_policy_template_rev: current.templateRev });
+    });
+  });
+
   it("rolls every prepared row back when the durable audit write fails mid-commit", async () => {
     await withAuthority(async ({ writer, reader }) => {
       const plan = prepareWalJointRows(writer, intent(writer, "A1", false, {
