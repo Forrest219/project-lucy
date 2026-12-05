@@ -48,7 +48,6 @@ import {
 import { getAccessConfig, type AccessConfig } from "./identity.js";
 import {
   createRowPolicyCatalogPhase,
-  disposeRowPolicyCatalogPhase,
   loadSourceFieldCatalogWithProvenance,
   resolveServerCatalogCapability,
   type RowPolicyCatalogPhase,
@@ -698,18 +697,6 @@ export interface RowPolicyPreviewWindow {
    */
   releaseFieldCatalogs(): void;
   /**
-   * REQ-0172 H-01 — terminal phase teardown. Clears the outer display wrapper,
-   * capability promises, interned FinalRows keys, AND the underlying
-   * `catalogPhase.entries` / `catalogPhase.files` (field Sets and parsed
-   * Schema Manifest ASTs) while preserving truthful read/compile counters.
-   *
-   * Call ONLY when this window's owner has finished ALL traversal, governance
-   * gate, and RACS compile-input consumers. Marks `catalogPhase.disposed = true`
-   * so any accidental post-dispose read fails closed instead of re-reading
-   * potentially drifted bytes from disk (Codex B-04). Idempotent.
-   */
-  dispose(): void;
-  /**
    * REQ-0172 Day-0 follow-up — the phase's OWN Schema Manifest read/parse
    * memo. One physical read/parse per resolved manifest file per phase backs
    * this window's `fieldCatalogFor`, the candidate role compilation and every
@@ -768,12 +755,6 @@ export function createRowPolicyPreviewWindow(sourceContext?: PreviewSourceContex
     },
     releaseFieldCatalogs() {
       catalogBySource.clear();
-    },
-    dispose() {
-      catalogBySource.clear();
-      capabilityByConnection.clear();
-      internedFinalRowsKeys.clear();
-      disposeRowPolicyCatalogPhase(catalogPhase);
     }
   };
   return window;
@@ -1203,11 +1184,10 @@ async function traverseSessionTables(
     /** REQ-0172 Day-0 — cooperative abort probe (read-only phases only). */
     aborted?: () => boolean;
     /**
-     * REQ-0172 Day-0 / Batch-0 — confirmation-only / compact sinks never retain
-     * the per-table catalog summary. Skipping the window display-probe avoids
-     * extra per-table wrapper lookups during traversal; personal-constraint
-     * binding still reads the sealed `catalogPhase` snapshot until terminal
-     * phase teardown (`dispose()`).
+     * REQ-0172 Day-0 / Batch-0 — confirmation-only / compact sinks never read
+     * the per-table catalog summary. Skipping the window field-catalog probe
+     * avoids re-materializing ≈2,800 Manifest results during traversal after
+     * `releaseFieldCatalogs()` freed the digest-phase cache.
      */
     skipCatalog?: boolean;
     /**
@@ -1391,8 +1371,8 @@ async function traverseSessionTables(
     // REQ-0172 W2a — capability / field catalog come from the session window:
     // the exact reads (and provenance) the compile-inputs digest was built on.
     // REQ-0172 Day-0 / Batch-0 — compact / confirmation-only sinks skip this
-    // display probe because they never retain the summary; personal-constraint
-    // binding still reads the sealed `catalogPhase` until terminal `dispose()`.
+    // probe: they never retain the summary, and the digest-phase cache was
+    // already released.
     let catalog: RowPolicyPreviewCatalogSummary;
     if (options?.skipCatalog) {
       catalog = {
@@ -1766,40 +1746,36 @@ export async function previewRowPolicyDraft(
   let tables: RowPolicyPreviewTableOutcome[] = [];
   let ok: boolean;
   let failure: RowPolicyPreviewOutcome["failure"];
-  try {
-    if (request.confirmationOnly === true) {
-      // Compact sink skips per-table catalog probes (`skipCatalog`). Phase
-      // teardown (`dispose()`) runs only in `finally` AFTER Agent binding／
-      // traversal so personal constraints always see the sealed snapshot
-      // (Codex B-04), and only when this call owns the window (`!request.window`).
-      const observation = await observeSessionTables(session, {
-        removeRole: request.removeRole === true,
-        ...(request.clientGone ? { aborted: request.clientGone } : {})
-      });
-      ok = observation.acceptsConfirmation;
-      if (observation.firstRejection) {
-        failure = {
-          table: observation.firstRejection.requested,
-          error: observation.firstRejection.error
-        };
-      }
-    } else {
-      const displayScope = requestedOnly ? displayRequestScope(session, request.tables) : undefined;
-      tables = await previewSessionTables(session, {
-        ...(request.clientGone ? { aborted: request.clientGone } : {}),
-        ...(displayScope
-          ? { onlyIdentities: displayScope.onlyIdentities, requestedEcho: displayScope.requestedEcho }
-          : {})
-      });
-      if (displayScope) {
-        tables = [...tables, ...displayScope.misses.map(unmatchedDisplayOutcome)];
-      }
-      ok = tables.every((outcome) => previewOutcomeAcceptsConfirmation(outcome, request.removeRole === true));
-    }
-  } finally {
+  if (request.confirmationOnly === true) {
+    // Compact sink skips per-table catalog probes (`skipCatalog`). Release the
+    // outer display wrapper only AFTER Agent binding／traversal so personal
+    // constraints still see the sealed phase snapshot (Codex B-04).
+    const observation = await observeSessionTables(session, {
+      removeRole: request.removeRole === true,
+      ...(request.clientGone ? { aborted: request.clientGone } : {})
+    });
     if (!request.window) {
-      session.window.dispose();
+      session.window.releaseFieldCatalogs();
     }
+    ok = observation.acceptsConfirmation;
+    if (observation.firstRejection) {
+      failure = {
+        table: observation.firstRejection.requested,
+        error: observation.firstRejection.error
+      };
+    }
+  } else {
+    const displayScope = requestedOnly ? displayRequestScope(session, request.tables) : undefined;
+    tables = await previewSessionTables(session, {
+      ...(request.clientGone ? { aborted: request.clientGone } : {}),
+      ...(displayScope
+        ? { onlyIdentities: displayScope.onlyIdentities, requestedEcho: displayScope.requestedEcho }
+        : {})
+    });
+    if (displayScope) {
+      tables = [...tables, ...displayScope.misses.map(unmatchedDisplayOutcome)];
+    }
+    ok = tables.every((outcome) => previewOutcomeAcceptsConfirmation(outcome, request.removeRole === true));
   }
 
   // requestedOnly walked a subset. Signing session.impact here would claim
@@ -2118,21 +2094,14 @@ export async function verifyRowPolicyPreviewConfirmation(params: {
   //    Exactly one of `outcomes` (full retention) / `observation` (compact
   //    retention) is populated below; both come from the SAME traversal.
   const retention = params.retention ?? "full";
-  let outcomes: RowPolicyPreviewTableOutcome[] | undefined;
-  let observation: RowPolicyPreviewObservation | undefined;
-  try {
-    outcomes = retention === "full" ? await previewSessionTables(session) : undefined;
-    observation = retention === "compact"
-      ? await observeSessionTables(session, { removeRole: removeRole === true })
-      : undefined;
-  } finally {
-    // REQ-0172 H-01 / B-04 — tear down the phase's catalog entries and parsed
-    // manifests ONLY when this verification owns the window (`!params.window`)
-    // and AFTER traversal has finished. Caller-owned windows stay sealed for
-    // subsequent governance-gate / RACS consumers.
-    if (!params.window) {
-      session.window.dispose();
-    }
+  const outcomes = retention === "full" ? await previewSessionTables(session) : undefined;
+  const observation = retention === "compact"
+    ? await observeSessionTables(session, { removeRole: removeRole === true })
+    : undefined;
+  // Outer display-wrapper only; never clear caller-owned phase before governance
+  //／compile-input consumers finish (Codex B-04).
+  if (retention === "compact" && !params.window) {
+    session.window.releaseFieldCatalogs();
   }
   const failed = outcomes
     ? outcomes.find((outcome) => !previewOutcomeAcceptsConfirmation(outcome, removeRole === true))
