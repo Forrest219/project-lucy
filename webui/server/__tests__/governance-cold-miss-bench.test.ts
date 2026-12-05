@@ -13,8 +13,8 @@ import { buildServer } from "../index";
 import { getAuditDb, resetAuditDbForTests } from "../admin/audit";
 import { resetGovernanceUsageCachesForTests } from "../admin/governance-observability";
 
-const AGENT_COUNT = 500;
-const CALLS_PER_AGENT = 6; // ≈3000 行 / 7d 窗
+const AGENT_COUNT = Number(process.env.LUCY_UEP_BENCH_AGENTS ?? 500);
+const CALLS_PER_AGENT = Number(process.env.LUCY_UEP_BENCH_CALLS ?? 6); // 默认 ≈3000 行 / 7d 窗
 
 let projectRoot: string;
 let previousRoot: string | undefined;
@@ -114,7 +114,9 @@ describe("REQ-0159 — cold-miss per-endpoint wall clock (local bench, NOT UEP-0
       expect(res.statusCode).toBe(200);
       results.push([name, wallMs, res.payload.length]);
     }
-    // 热路径对照（命中缓存）
+    // 热路径对照（命中缓存）：先冷填 overview，再测同键 hit
+    resetGovernanceUsageCachesForTests();
+    await app.inject({ method: "GET", url: urls[0][1] });
     const hotStartedAt = performance.now();
     const hot = await app.inject({ method: "GET", url: urls[0][1] });
     const hotMs = performance.now() - hotStartedAt;

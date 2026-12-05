@@ -260,127 +260,148 @@ async function queryRoleUsageCounts(hours: number): Promise<Map<string, number>>
   return result;
 }
 
-async function configChangeCount(hours: number): Promise<number> {
-  try {
-    const db = await getAuditDb();
-    const row = db.prepare("SELECT COUNT(*) AS count FROM config_change_log WHERE ts >= ?")
-      .get(sinceIso(hours)) as CountRow | undefined;
-    return row?.count ?? 0;
-  } catch {
-    return 0;
-  }
-}
-
-async function configChangeByAssetKind(hours: number): Promise<Record<string, number>> {
+/**
+ * REQ-0159 — config_change_log 一次 GROUP BY，同时产出总数与按 asset_kind 分布。
+ */
+async function queryConfigChangeSummary(hours: number): Promise<{ count: number; byAssetKind: Record<string, number> }> {
   try {
     const db = await getAuditDb();
     const rows = db.prepare(
       "SELECT asset_kind, COUNT(*) AS count FROM config_change_log WHERE ts >= ? GROUP BY asset_kind"
     ).all(sinceIso(hours)) as Array<{ asset_kind: string | null; count: number }>;
-    const grouped: Record<string, number> = {};
-    for (const row of rows) grouped[row.asset_kind ?? "governance"] = row.count;
-    return grouped;
+    const byAssetKind: Record<string, number> = {};
+    let count = 0;
+    for (const row of rows) {
+      byAssetKind[row.asset_kind ?? "governance"] = row.count;
+      count += row.count;
+    }
+    return { count, byAssetKind };
   } catch {
-    return {};
+    return { count: 0, byAssetKind: {} };
   }
 }
 
-async function queryCallStats(
-  hours: number
-): Promise<{ calls: number | null; avgLatencyMs: number | null; denied: number | null; errors: number | null; metricsState: "ok" | "unavailable" }> {
+/**
+ * REQ-0159 — overview 非延迟 KPI 单趟（MATERIALIZED CTE）：
+ * calls／denied／errors／activeAgent／activeToken／highDenial。
+ * 故意不含 duration_ms，以便延迟列损坏时活动计数仍可用（Spec 128）。
+ */
+async function queryOverviewCoreUsage(hours: number): Promise<{
+  calls: number | null;
+  denied: number | null;
+  errors: number | null;
+  activeAgentCount: number | null;
+  activeTokenCount: number | null;
+  highDenialAgentCount: number | null;
+  metricsState: "ok" | "unavailable";
+}> {
   const win = buildMetricWindow(hours);
   try {
     const db = await getAuditDb();
     const row = db.prepare(`
+      WITH windowed AS MATERIALIZED (
+        SELECT user_id, token_hash_prefix, outcome
+        FROM access_log
+        WHERE ts >= ? AND ts < ?
+          AND ${DEFAULT_USAGE_CONDITION}
+      )
       SELECT
-        COUNT(*) AS calls,
-        ROUND(AVG(duration_ms), 1) AS avg_latency_ms,
-        SUM(CASE WHEN outcome = 'denied' THEN 1 ELSE 0 END) AS denied,
-        SUM(CASE WHEN outcome = 'error' THEN 1 ELSE 0 END) AS errors
-      FROM access_log
-      WHERE ts >= ? AND ts < ?
-        AND ${DEFAULT_USAGE_CONDITION}
+        (SELECT COUNT(*) FROM windowed) AS calls,
+        (SELECT COALESCE(SUM(CASE WHEN outcome = 'denied' THEN 1 ELSE 0 END), 0) FROM windowed) AS denied,
+        (SELECT COALESCE(SUM(CASE WHEN outcome = 'error' THEN 1 ELSE 0 END), 0) FROM windowed) AS errors,
+        (SELECT COUNT(DISTINCT user_id) FROM windowed
+          WHERE user_id IS NOT NULL AND user_id != '') AS active_agents,
+        (SELECT COUNT(DISTINCT token_hash_prefix) FROM windowed
+          WHERE token_hash_prefix IS NOT NULL) AS active_tokens,
+        (SELECT COUNT(*) FROM (
+          SELECT user_id FROM windowed
+          WHERE user_id IS NOT NULL AND user_id != ''
+          GROUP BY user_id
+          HAVING COUNT(*) >= 3
+            AND (100.0 * SUM(CASE WHEN outcome = 'denied' THEN 1 ELSE 0 END) / COUNT(*)) >= 50
+        )) AS high_denial_agents
     `).get(win.startIso, win.endIso) as {
       calls: number;
-      avg_latency_ms: number | null;
-      denied: number | null;
-      errors: number | null;
+      denied: number;
+      errors: number;
+      active_agents: number;
+      active_tokens: number;
+      high_denial_agents: number;
     } | undefined;
 
     return {
       calls: row?.calls ?? 0,
-      avgLatencyMs: row?.avg_latency_ms ?? 0,
       denied: row?.denied ?? 0,
       errors: row?.errors ?? 0,
+      activeAgentCount: row?.active_agents ?? 0,
+      activeTokenCount: row?.active_tokens ?? 0,
+      highDenialAgentCount: row?.high_denial_agents ?? 0,
       metricsState: "ok"
     };
   } catch {
-    // Spec 128 HR-1: DB failure must not silently zero metrics
-    return { calls: null, avgLatencyMs: null, denied: null, errors: null, metricsState: "unavailable" };
+    // Spec 128 HR-1 / Spec 189 SC-14: DB failure must not silently zero metrics
+    return {
+      calls: null,
+      denied: null,
+      errors: null,
+      activeAgentCount: null,
+      activeTokenCount: null,
+      highDenialAgentCount: null,
+      metricsState: "unavailable"
+    };
   }
 }
 
-/** True p95 over all window rows (matches prior JS ceil(n*0.95)-1 index). */
-async function queryP95LatencyMs(hours: number): Promise<number | null> {
-  const win = buildMetricWindow(hours);
-  try {
-    const db = await getAuditDb();
-    const countRow = db.prepare(`
-      SELECT COUNT(*) AS count FROM access_log
-      WHERE ts >= ? AND ts < ? AND ${DEFAULT_USAGE_CONDITION}
-    `).get(win.startIso, win.endIso) as CountRow | undefined;
-    const count = countRow?.count ?? 0;
-    if (count <= 0) return 0;
-    const offset = Math.min(count - 1, Math.ceil(count * 0.95) - 1);
-    const row = db.prepare(`
-      SELECT duration_ms
-      FROM access_log
-      WHERE ts >= ? AND ts < ? AND ${DEFAULT_USAGE_CONDITION}
-      ORDER BY duration_ms ASC
-      LIMIT 1 OFFSET ?
-    `).get(win.startIso, win.endIso, offset) as { duration_ms: number } | undefined;
-    return row?.duration_ms ?? 0;
-  } catch {
-    return null;
-  }
-}
-
-async function queryActiveAgentCount(hours: number): Promise<number | null> {
+/**
+ * REQ-0159 — avg + nearest-rank p95 同趟（ceil(n*0.95) ≡ n - floor(n/20)）。
+ * 与 core 拆开，避免 duration_ms 损坏拖垮活动计数。
+ */
+async function queryOverviewLatency(hours: number): Promise<{ avgLatencyMs: number | null; p95LatencyMs: number | null }> {
   const win = buildMetricWindow(hours);
   try {
     const db = await getAuditDb();
     const row = db.prepare(`
-      SELECT COUNT(DISTINCT user_id) AS count
-      FROM access_log
-      WHERE ts >= ? AND ts < ?
-        AND user_id IS NOT NULL
-        AND user_id != ''
-        AND ${DEFAULT_USAGE_CONDITION}
-    `).get(win.startIso, win.endIso) as CountRow | undefined;
-    return row?.count ?? 0;
+      WITH windowed AS MATERIALIZED (
+        SELECT duration_ms
+        FROM access_log
+        WHERE ts >= ? AND ts < ?
+          AND ${DEFAULT_USAGE_CONDITION}
+      ),
+      ranked AS (
+        SELECT
+          duration_ms,
+          ROW_NUMBER() OVER (ORDER BY duration_ms ASC) AS duration_rank,
+          COUNT(*) OVER () AS n,
+          AVG(duration_ms) OVER () AS avg_latency_ms
+        FROM windowed
+      )
+      SELECT
+        ROUND(MAX(avg_latency_ms), 1) AS avg_latency_ms,
+        MAX(CASE WHEN n > 0 AND duration_rank = n - n / 20 THEN duration_ms END) AS p95_latency_ms,
+        MAX(n) AS n
+      FROM ranked
+    `).get(win.startIso, win.endIso) as {
+      avg_latency_ms: number | null;
+      p95_latency_ms: number | null;
+      n: number | null;
+    } | undefined;
+
+    const n = row?.n ?? 0;
+    if (n <= 0) return { avgLatencyMs: 0, p95LatencyMs: 0 };
+    return {
+      avgLatencyMs: row?.avg_latency_ms ?? 0,
+      p95LatencyMs: row?.p95_latency_ms ?? 0
+    };
   } catch {
-    return null;
+    return { avgLatencyMs: null, p95LatencyMs: null };
   }
 }
 
-async function queryActiveTokenCount(hours: number): Promise<number | null> {
-  const win = buildMetricWindow(hours);
-  try {
-    const db = await getAuditDb();
-    const row = db.prepare(`
-      SELECT COUNT(DISTINCT token_hash_prefix) AS count
-      FROM access_log
-      WHERE ts >= ? AND ts < ?
-        AND token_hash_prefix IS NOT NULL
-        AND ${DEFAULT_USAGE_CONDITION}
-    `).get(win.startIso, win.endIso) as CountRow | undefined;
-    return row?.count ?? 0;
-  } catch {
-    return null;
-  }
-}
-
-/** Two-source union (access_log_sources.physical_table ∪ access_log.tables JSON) to avoid undercounting when only one source has rows. */
+/**
+ * Two-source union (access_log_sources.physical_table ∪ access_log.tables JSON)
+ * to avoid undercounting when only one source has rows — including hybrid rows
+ * that carry both a sources extract and extra tables JSON values.
+ */
 async function queryActiveTableCount(hours: number): Promise<number | null> {
   const win = buildMetricWindow(hours);
   try {
@@ -405,32 +426,6 @@ async function queryActiveTableCount(hours: number): Promise<number | null> {
     `).get(win.startIso, win.endIso, win.startIso, win.endIso) as CountRow | undefined;
     return row?.count ?? 0;
   } catch {
-    return null;
-  }
-}
-
-async function queryHighDenialAgentCount(hours: number): Promise<number | null> {
-  const win = buildMetricWindow(hours);
-  try {
-    const db = await getAuditDb();
-    const row = db.prepare(`
-      SELECT COUNT(*) AS count
-      FROM (
-        SELECT user_id
-        FROM access_log
-        WHERE ts >= ? AND ts < ?
-          AND user_id IS NOT NULL
-          AND user_id != ''
-          AND ${DEFAULT_USAGE_CONDITION}
-        GROUP BY user_id
-        HAVING COUNT(*) >= 3
-          AND (100.0 * SUM(CASE WHEN outcome = 'denied' THEN 1 ELSE 0 END) / COUNT(*)) >= 50
-      )
-    `).get(win.startIso, win.endIso) as CountRow | undefined;
-    return row?.count ?? 0;
-  } catch {
-    // Spec 189 §8 / SC-14 — an unavailable audit store must not be reported
-    // as "zero high-denial Agents".
     return null;
   }
 }
@@ -620,64 +615,49 @@ async function queryAgentActiveTokenCounts(hours: number): Promise<Map<string, n
   return result;
 }
 
-async function queryTokenLastUsedMap(): Promise<Map<string, string>> {
-  const result = new Map<string, string>();
+/**
+ * REQ-0159 — tokens 单趟：全历史 lastUsed + 窗内 active／calls。
+ * lastUsed 语义保持全历史 MAX(ts)；active／calls 仍受 Default Usage 与 hours 窗约束。
+ */
+async function queryTokenUsageMaps(hours: number): Promise<{
+  lastUsedByPrefix: Map<string, string>;
+  activePrefixes: Set<string>;
+  callCountsByPrefix: Map<string, number>;
+}> {
+  const lastUsedByPrefix = new Map<string, string>();
+  const activePrefixes = new Set<string>();
+  const callCountsByPrefix = new Map<string, number>();
+  const win = buildMetricWindow(hours);
   try {
     const db = await getAuditDb();
     const rows = db.prepare(`
-      SELECT token_hash_prefix, MAX(ts) AS last_used
+      SELECT
+        token_hash_prefix,
+        MAX(ts) AS last_used,
+        MAX(CASE
+          WHEN ts >= ? AND ts < ? AND ${DEFAULT_USAGE_CONDITION} THEN 1
+          ELSE 0
+        END) AS active_in_window,
+        SUM(CASE
+          WHEN ts >= ? AND ts < ? AND ${DEFAULT_USAGE_CONDITION} THEN 1
+          ELSE 0
+        END) AS calls
       FROM access_log
       WHERE token_hash_prefix IS NOT NULL
       GROUP BY token_hash_prefix
-    `).all() as TokenLastUsedRow[];
+    `).all(win.startIso, win.endIso, win.startIso, win.endIso) as Array<TokenLastUsedRow & {
+      active_in_window: number;
+      calls: number;
+    }>;
     for (const row of rows) {
-      result.set(row.token_hash_prefix, row.last_used);
+      lastUsedByPrefix.set(row.token_hash_prefix, row.last_used);
+      if (row.active_in_window > 0) activePrefixes.add(row.token_hash_prefix);
+      if (row.calls > 0) callCountsByPrefix.set(row.token_hash_prefix, row.calls);
     }
   } catch {
-    // empty map
+    // empty maps
   }
-  return result;
-}
-
-async function queryActiveTokenPrefixes(hours: number): Promise<Set<string>> {
-  const result = new Set<string>();
-  const win = buildMetricWindow(hours);
-  try {
-    const db = await getAuditDb();
-    const rows = db.prepare(`
-      SELECT DISTINCT token_hash_prefix
-      FROM access_log
-      WHERE ts >= ? AND ts < ?
-        AND token_hash_prefix IS NOT NULL
-        AND ${DEFAULT_USAGE_CONDITION}
-    `).all(win.startIso, win.endIso) as Array<{ token_hash_prefix: string }>;
-    for (const row of rows) result.add(row.token_hash_prefix);
-  } catch {
-    // empty set
-  }
-  return result;
-}
-
-async function queryTokenCallCounts(hours: number): Promise<Map<string, number>> {
-  const result = new Map<string, number>();
-  const win = buildMetricWindow(hours);
-  try {
-    const db = await getAuditDb();
-    const rows = db.prepare(`
-      SELECT token_hash_prefix, COUNT(*) AS calls
-      FROM access_log
-      WHERE ts >= ? AND ts < ?
-        AND token_hash_prefix IS NOT NULL
-        AND ${DEFAULT_USAGE_CONDITION}
-      GROUP BY token_hash_prefix
-    `).all(win.startIso, win.endIso) as Array<{ token_hash_prefix: string; calls: number }>;
-    for (const row of rows) {
-      result.set(row.token_hash_prefix, row.calls);
-    }
-  } catch {
-    // empty map
-  }
-  return result;
+  return { lastUsedByPrefix, activePrefixes, callCountsByPrefix };
 }
 
 /**
@@ -895,30 +875,29 @@ async function buildOverviewPayload(hours: number) {
   const questionNow = new Date();
   const [
     config,
-    callStats,
-    p95LatencyMs,
-    activeAgentCount,
-    activeTokenCount,
+    coreUsage,
+    latency,
     activeTableCount,
     popularTablesResult,
-    changes,
-    configChangeByAssetKindMap,
-    highDenialAgentCount,
+    configChanges,
     questionKpi
   ] = await Promise.all([
     readAccessConfigCached(),
-      queryCallStats(hours),
-      queryP95LatencyMs(hours),
-      queryActiveAgentCount(hours),
-      queryActiveTokenCount(hours),
-      queryActiveTableCount(hours),
-      queryPopularTables(hours),
-      configChangeCount(hours),
-      configChangeByAssetKind(hours),
-      queryHighDenialAgentCount(hours),
-      loadQuestionKpi(hours, questionNow)
-    ]);
-    const { rows: popularTables, tableStatsSource } = popularTablesResult;
+    queryOverviewCoreUsage(hours),
+    queryOverviewLatency(hours),
+    queryActiveTableCount(hours),
+    queryPopularTables(hours),
+    queryConfigChangeSummary(hours),
+    loadQuestionKpi(hours, questionNow)
+  ]);
+  const { rows: popularTables, tableStatsSource } = popularTablesResult;
+  const activeAgentCount = coreUsage.activeAgentCount;
+  const activeTokenCount = coreUsage.activeTokenCount;
+  const highDenialAgentCount = coreUsage.highDenialAgentCount;
+  const p95LatencyMs = latency.p95LatencyMs;
+  const avgLatencyMs = latency.avgLatencyMs;
+  const changes = configChanges.count;
+  const configChangeByAssetKindMap = configChanges.byAssetKind;
 
   const agents = config.users ?? [];
   const agentCount = agents.length;
@@ -931,7 +910,7 @@ async function buildOverviewPayload(hours: number) {
   // endpoint owns that).
   const roles = governanceRoles(config, new Map<string, number>());
 
-  const metricsUnavailable = callStats.metricsState === "unavailable"
+  const metricsUnavailable = coreUsage.metricsState === "unavailable"
     || activeAgentCount === null
     || activeTokenCount === null
     || activeTableCount === null
@@ -972,10 +951,10 @@ async function buildOverviewPayload(hours: number) {
     hasOpenEndedTableScope,
     tableRate,
     tableRatePartial,
-    calls: callStats.calls ?? null,
-    denied: callStats.denied ?? null,
+    calls: coreUsage.calls ?? null,
+    denied: coreUsage.denied ?? null,
     p95LatencyMs: p95LatencyMs ?? null,
-    avgLatencyMs: callStats.avgLatencyMs ?? null,
+    avgLatencyMs: avgLatencyMs ?? null,
     metricsState: metricsUnavailable ? "unavailable" as const : "ok" as const
   };
 
@@ -990,11 +969,11 @@ async function buildOverviewPayload(hours: number) {
       configChangesByAssetKind: configChangeByAssetKindMap,
       // Compatibility payload for older clients / GOV-02 tests. UI must not drive from cards.
       cards: {
-        calls: callStats.calls,
-        denied: callStats.denied,
-        errors: callStats.errors,
-        deniedRate: (callStats.denied !== null && callStats.calls !== null) ? pct(callStats.denied, callStats.calls) : null,
-        errorRate: (callStats.errors !== null && callStats.calls !== null) ? pct(callStats.errors, callStats.calls) : null,
+        calls: coreUsage.calls,
+        denied: coreUsage.denied,
+        errors: coreUsage.errors,
+        deniedRate: (coreUsage.denied !== null && coreUsage.calls !== null) ? pct(coreUsage.denied, coreUsage.calls) : null,
+        errorRate: (coreUsage.errors !== null && coreUsage.calls !== null) ? pct(coreUsage.errors, coreUsage.calls) : null,
         p95LatencyMs: p95LatencyMs ?? null,
         configuredAgentCount: agentCount,
         activeTokenCount: activeTokenCount ?? null,
@@ -1004,7 +983,7 @@ async function buildOverviewPayload(hours: number) {
         overBroadRoleCount: roles.filter((role) => role.status === "over_broad").length,
         configChangeCount: changes,
         configChangesByAssetKind: configChangeByAssetKindMap,
-        avgLatencyMs: callStats.avgLatencyMs ?? null,
+        avgLatencyMs: avgLatencyMs ?? null,
         agentCount,
         activeAgentCount: activeAgentCount ?? null,
         agentActiveRate,
@@ -1194,12 +1173,11 @@ export function registerGovernanceObservabilityRoutes(app: FastifyInstance): voi
 }
 
 async function buildTokensPayload(hours: number) {
-  const [config, lastUsedByPrefix, activePrefixes, callCountsByPrefix] = await Promise.all([
+  const [config, tokenUsage] = await Promise.all([
     readAccessConfigCached(),
-    queryTokenLastUsedMap(),
-    queryActiveTokenPrefixes(hours),
-    queryTokenCallCounts(hours)
+    queryTokenUsageMaps(hours)
   ]);
+  const { lastUsedByPrefix, activePrefixes, callCountsByPrefix } = tokenUsage;
 
   const tokens = (config.users ?? []).flatMap((user) => (user.tokens ?? []).map((token) => {
     const prefix = canonicalTokenPrefix(token.hash);

@@ -9,12 +9,12 @@
 | 撰写人 | Cursor Composer |
 | 委托人 | xingchen |
 | 基于材料 | [Spec](../specs/lucy-20261202-admin-usage-enter-perf-spec.md) v1.0；对审 v0.1–v0.3；委托人「确认定稿」 |
-| 适用范围 | 终稿。配对 Spec 为 S2。委托人 2026-12-02 明示「确认定稿」；开发授权未获得。不代表可上线 |
+| 适用范围 | 终稿。配对 Spec 为 S4。委托人 2026-12-02 明示「确认定稿」；委托人 2026-12-04 明示「授权开发落地」；委托人 2026-12-05 明示「推进到 S4 即可」。不代表可上线 |
 | 输出位置 | docs/plans/lucy-20261202-admin-usage-enter-perf-plan.md |
 | 稳定 ID | REQ-0159 |
-| 状态 | S2｜v1.0。委托人 2026-12-02「确认定稿」；未见开发授权记录。已有实现与取证记录；规模档 UAT FAIL（[uep-r1](../qa/uat/suites/admin-usage-enter-perf/runs/20261202-uep-r1/report.md)，UEP-05 冷缓存超预算）。 |
-| 授权边界 | 终稿已确权。未获开发授权前禁止改运行代码 |
-| 验收 | SC-01 至 SC-10。测试台未跑 |
+| 状态 | S4｜实现已落地／待验收（委托人 2026-12-05 明示「推进到 S4 即可」）。overview／tokens 冷路径收束已合入；定向 vitest 绿；规模库本机探针 p50≈358ms（≠ 镜像／≠ UAT）。测试台仍 FAIL（[uep-r1](../qa/uat/suites/admin-usage-enter-perf/runs/20261202-uep-r1/report.md)）。≠ 功能合同收口；≠ 可上线 |
+| 授权边界 | 开发授权已获得。实现已落地；验收／UAT 重跑另计。≠ 可上线 |
+| 验收 | SC-01 至 SC-10。测试台 FAIL（uep-r1／UEP-05）；Docker 镜像同步后须重跑 |
 
 > **For agentic workers（开发授权之后）:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development（推荐）或 executing-plans。未获开发授权不得执行下列改代码步骤。
 
@@ -30,7 +30,7 @@
 - 验收必须在 Docker **规模档**且配置 Agent ≥ 500；浏览器与 API 耗时分列；双 Tab 联合取证。
 - 导航不改；两 Tab 不改名／不改默认。
 - 术语遵守 `webui/docs/00-product-terminology-standard.md`。
-- 未获开发授权不得改运行代码。
+- 开发授权已获得（2026-12-04）；改动仍限于本条 Plan 文件地图。
 - **禁止**将无参 `/governance/agents` 默认改为 TopN。
 
 ---
@@ -45,7 +45,7 @@
 
 ## 开工前置
 
-- 终稿确权后，仍须获得开发授权，才可改运行代码。
+- 终稿确权已获；开发授权已获得（委托人 2026-12-04 明示「授权开发落地」）。
 - 验收使用本机 Docker 规模档（`uat:scale-baseline` 退出 0；Agent ≥ 500）。
 - 不改导航 IA。
 
@@ -86,6 +86,7 @@
 | 无参改成 TopN 打断 Spec 189 | 硬冻结无参全量；SC-10 |
 | 只做前端 stale、冷路径仍 3s+ | SC-05 收紧 + 要求 TTL／投影；禁止只靠 SC-02 收口 |
 | overview／tokens 仍慢即使 agents 变小 | 步骤 4 分列测量；本条内优化全表扫／聚合；**禁止**放宽 SC-05 |
+| overview 聚合仍拖慢（uep-r1：≈2.42s） | 合并 access_log 主 KPI／p95 单趟／tokens 单趟；Docker 规模档重验 UEP-05 |
 | 三接口并发打挂 health | single-flight + SC-08 |
 | 误改 `/api/admin/agents` 名册 | 只动 governance/agents；名册页回归 |
 | 用 lean／删 Agent 达标 | 规模档＋Agent≥500 硬前置 |
@@ -109,6 +110,8 @@
 | v0.2 | 2026-12-02 | 吸收对审：跳过 N+1、TTL+single-flight、primaryReady／E3、无参全量、冷预算与 SC-07 顺序 |
 | v0.3 | 2026-12-02 | MetricCard DOM 对齐；Spec 189 路径；冷 miss 分列测量；UEP-05 允许 TTL 过期复现 |
 | v1.0 | 2026-12-02 | 委托人明示「确认定稿」；配对 Spec S2／v1.0。开发授权未获得 |
+| v1.0+auth | 2026-12-04 | 委托人明示「授权开发落地」→ S3；续作 overview／tokens 冷路径。测试台仍 FAIL |
+| v1.0+S4 | 2026-12-05 | 委托人明示「推进到 S4 即可」→ S4｜实现已落地／待验收。测试台仍 FAIL |
 
 ## 关联
 

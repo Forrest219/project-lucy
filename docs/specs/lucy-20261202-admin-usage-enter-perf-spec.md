@@ -9,13 +9,13 @@
 | 撰写人 | Cursor Composer |
 | 委托人 | xingchen |
 | 基于材料 | 2026-12-02 浏览器双 Tab 联合计时（数据访问 avg≈3417ms；界面使用 avg≈21ms）；governance agents ≈204KB／508 行；QueryClient staleTime=0；对审 v0.1–v0.3；委托人 2026-12-02 明示「确认定稿」 |
-| 适用范围 | 功能合同终稿。委托人 2026-12-02 明示「确认定稿」；开发授权未获得。不代表可上线 |
+| 适用范围 | 功能合同终稿。委托人 2026-12-02 明示「确认定稿」；委托人 2026-12-04 明示「授权开发落地」。不代表可上线 |
 | 输出位置 | docs/specs/lucy-20261202-admin-usage-enter-perf-spec.md |
 | 稳定 ID | REQ-0159 |
-| 台账号 | 无 |
-| 阶段 | S2 |
-| 状态 | S2｜v1.0。委托人 2026-12-02「确认定稿」；未见开发授权记录。已有实现与取证记录；规模档 UAT FAIL（[uep-r1](../qa/uat/suites/admin-usage-enter-perf/runs/20261202-uep-r1/report.md)，UEP-05 冷缓存超预算）。 |
-| 授权边界 | 终稿已确权。改运行代码须另获开发授权 |
+| 台账号 | — |
+| 阶段 | S4 |
+| 状态 | S4｜实现已落地／待验收（委托人 2026-12-04 明示「授权开发落地」；2026-12-05 推进 S4）。overview／tokens 冷路径收束已合入工作区；定向 vitest 41 例绿；规模库本机探针并行冷 miss p50≈358ms（≠ Docker 镜像／≠ UAT）。测试台仍 FAIL（[uep-r1](../qa/uat/suites/admin-usage-enter-perf/runs/20261202-uep-r1/report.md)）。≠ 功能合同收口；≠ 可上线 |
+| 授权边界 | 开发授权已获得。实现已落地；验收／UAT 重跑另计。≠ 可上线 |
 | 关联 Plan | [lucy-20261202-admin-usage-enter-perf-plan.md](../plans/lucy-20261202-admin-usage-enter-perf-plan.md) |
 | 关联 UAT | [UAT-SUITE-ADMIN-USAGE-ENTER-PERF](../qa/uat/suites/admin-usage-enter-perf/suite.md) |
 
@@ -27,6 +27,8 @@
 | v0.2 | 2026-12-02 **对审吸收**：primaryReady 绑定 `governance-stats-time`≠未知 + 指标卡非首帧 unavailable；agents 排行投影**跳过** p95／topDenied；overview／agents／tokens **短 TTL≤60s + 进程内 single-flight** + 同窗避免重复 `readAccessConfig`；**删除**「可将默认改为 TopN」松口（无参保持全量，兼容 Spec 189）；冷路径 miss 预算收紧；SC-07／UEP-07 写清换窗顺序。 |
 | v0.3 | 2026-12-02 **复核修订**：primaryReady 第 4 条对齐 `MetricCard`（`ok` 时不渲染 `data-metric-state`，断言改为「不为 unavailable／属性缺省即 ok」）；Spec 189 死链改为 `webui/docs/189-usage-metrics-truthfulness-and-cross-page-consistency-spec.md`；Plan／UEP-05 补冷 miss 分列测量与 TTL 过期复现。 |
 | v1.0 | 2026-12-02 委托人明示「确认定稿」；设计冻结为实施基线（S2）。开发授权未获得。 |
+| v1.0+auth | 2026-12-04 委托人明示「授权开发落地」→ **S3**；续作 overview／tokens 冷路径（UEP-05）。测试台仍 FAIL；≠ 可上线。 |
+| v1.0+S4 | 2026-12-05 委托人明示「推进到 S4 即可」→ **S4｜实现已落地／待验收**。测试台仍 FAIL；≠ 功能合同收口；≠ 可上线。 |
 
 ## 背景
 
