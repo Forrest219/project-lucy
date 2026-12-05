@@ -22,6 +22,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0198 | — | 需求 | P1（0.45 规划，不入 0.40 核心分母） | 受治理语义数据 API（面向 Python／Java 的只读语义接口与固化端点） | S1｜ | v0.45.0 | [正文](entries/REQ-0198-governed-semantic-data-api.md) · [Spec](../specs/lucy-20261206-governed-semantic-data-api-spec.md) v0.1-draft · [Plan](../plans/lucy-20261206-governed-semantic-data-api-plan.md) v0.1-draft。委托人 2026-12-06 批准预占并定档 0.45；前置依赖 REQ-0171 与 0.40 五道闸；终稿未确权；未获开发授权；≠ 可上线 |
 | REQ-0195 | — | 需求 | P1（工程门禁） | 跨版本 PM 实时 Gap 巡检与发版台账去状态冗余治理 | S5 | — | [正文](entries/REQ-0195-pm-release-gap-radar.md) · [出口](../reviews/2026-12-05-b4-engineering-gate-exit.md)。工程门禁已出口（`pm:gaps:test` 绿）；无产品 Spec；≠ 可上线 |
 | REQ-0194 | — | 性能优化 | P1（不入既有核心分母） | 行权限配置链路端到端性能提速（模板批量、写后预热、轻量读取与字段预取） | S1｜ | — | [正文](entries/REQ-0194-row-policy-config-perf.md) · [Spec](../specs/lucy-20261205-row-policy-config-perf-spec.md) v0.1 · [Plan](../plans/lucy-20261205-row-policy-config-perf-plan.md) v0.1 · [UAT](../qa/uat/suites/row-policy-config-perf/suite.md) NOT RUN。与 [REQ-0193](entries/REQ-0193-row-policy-config-ux-v2.md) 按 MECE 拆分；终稿未确权；未获开发授权；≠ 可上线 |
 | REQ-0193 | — | 需求 | P1（不入既有核心分母） | 行权限配置交互主路径升级（向导 V2、视图直达与多表批量套用） | S1｜ | — | [正文](entries/REQ-0193-row-policy-config-ux-v2.md) · [Spec](../specs/lucy-20261205-row-policy-config-ux-v2-spec.md) v0.1 · [Plan](../plans/lucy-20261205-row-policy-config-ux-v2-plan.md) v0.1 · [UAT](../qa/uat/suites/row-policy-config-ux-v2/suite.md) NOT RUN。与 [REQ-0194](entries/REQ-0194-row-policy-config-perf.md) 按 MECE 拆分；终稿未确权；未获开发授权；≠ 可上线 |

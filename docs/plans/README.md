@@ -6,6 +6,7 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
+| [受治理语义数据 API（Governed Semantic Data API）实施计划](lucy-20261206-governed-semantic-data-api-plan.md) | REQ-0198（P1，0.45 规划，不入 0.40 核心分母）。S1｜v0.1-draft 草案；终稿未确权；未获开发授权。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[正文](../backlog/entries/REQ-0198-governed-semantic-data-api.md) · [Spec](../specs/lucy-20261206-governed-semantic-data-api-spec.md)。 |
 | [REQ-0188／0189／0170 并行 S5 收口](lucy-20261205-req0188-0189-0170-parallel-s5-closure-plan.md) | **已确认开工（2026-12-05）**。C1／C2＝0189／0188 **S5 已收口**；U＝0170 隔离 UAT 进行中。≠ 三连收口完成；≠ 可上线。 |
 | [漏斗阶段码并入 S1–S5（子态 MECE）Plan](lucy-20261205-funnel-s-substage-consolidation-plan.md) | 治理／P1-73 续作。S4｜v0.2。取消顶层 X_*，S5＝终态带（func／rel／defer／wont／superseded）；lint＋存量同码已落地。≠ 功能合同收口；≠ 可上线。[漏斗 Spec](../specs/lucy-20261122-spec-status-funnel-gate-spec.md) v1.4。 |
 
