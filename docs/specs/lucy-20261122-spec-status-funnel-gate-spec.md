@@ -7,19 +7,20 @@
 | 功能编号 / 优先级 | **P1-73**／REQ-030-094／**P1**（文档治理；不挡原 P0）。**不入 0.30 核心分母**。伞下双规则：`status-funnel`＋姊妹 `status-vocab` |
 | 台账号 | 无。挂现行 `0.30` 执行总账 |
 | 阶段 | S5 |
-| 状态 | S5｜v1.4。功能合同已收口（2026-11-22，P1-73／P1-35 S5 收口批）。**v1.4（2026-12-05）**：委托人确认取消顶层 `X_*`，S5＝终态带；`X_REL`→`S5.rel`，`X_DEF`→`S5.defer`／`S5.wont`，`X_SUP`→`S5.superseded`；裸 `S5`≡`S5.func`。开发授权已获得；Wave A／B 已落地；**v1.1 MIG＋`inventory-stage` 已落地**；**v1.2 降熵补丁（委托人选 A＋B＋C）**：一条主漏斗＋分叉终态；**v1.3 常青需求池增补（2026-11-25）**。SC-01–SC-15 证据关闭（[审计](../reviews/2026-11-22-p1-73-sc-evidence-audit.md)）；实现 CR PASS（[CR](../reviews/2026-11-22-p1-73-status-funnel-implementation-cr.md)）。伞级事实源＝漏斗 Spec。测试台 not_registered；不入核心分母。本条收口不表示可上线 |
+| 状态 | S5｜v1.4.1。功能合同已收口（2026-11-22，P1-73／P1-35 S5 收口批）。**v1.4（2026-12-05）**：委托人确认取消顶层 `X_*`，S5＝终态带；`X_REL`→`S5.rel`，`X_DEF`→`S5.defer`／`S5.wont`，`X_SUP`→`S5.superseded`；裸 `S5`≡`S5.func`；**v1.4.1（2026-12-05）**：补齐 D8 双向闭口约束、§5 伪代码与现值镜像（[审阅与自检](../reviews/2026-12-05-funnel-s-substage-consolidation-review.md)，提交 `4af24a08`）。开发授权已获得；Wave A／B 已落地；**v1.1 MIG＋`inventory-stage` 已落地**；**v1.2 降熵补丁（委托人选 A＋B＋C）**：一条主漏斗＋分叉终态；**v1.3 常青需求池增补（2026-11-25）**。SC-01–SC-15 证据关闭（[审计](../reviews/2026-11-22-p1-73-sc-evidence-audit.md)）；实现 CR PASS（[CR](../reviews/2026-11-22-p1-73-status-funnel-implementation-cr.md)）。伞级事实源＝漏斗 Spec。测试台 not_registered；不入核心分母。本条收口不表示可上线 |
 | 决策来源 | 2026-11-22 漏斗＋状态词互补一并审阅；[伞评审](../reviews/2026-11-22-p1-73-status-governance-umbrella-review.md) REQUEST CHANGES；同日委托人批准代理反馈改裁并定稿 |
 | 需求来源 | 自由长文「状态」不可机读；英文／中文两套状态词并行；见 `inbox/20261122-1123-spec-funnel.md` |
 | 实施主体 | 文档、`scripts/lint-spec-docs.mjs`、夹具、`DEVELOPMENT.md`、grandfather json、`package.json`、`lucy-ci.yml`、`test-layers-and-release-gates.md`。**不改** WebUI／Proxy／Ops／KTX 运行时代码 |
 | 落位依据 | [`docs/governance/DEVELOPMENT.md`](../governance/DEVELOPMENT.md)「状态登记只有一份现值」「端到端三台账」「新增 Spec／Plan 的落盘清单」「功能闭口与发布取证」 |
 | 与既有 Spec 的关系 | **不改**既有业务功能合同。[交互合同](lucy-20261107-ui-interaction-contract-gate-spec.md)、[状态机合同](lucy-20261118-multi-step-state-machine-contract-gate-spec.md)。姊妹：[状态词建议书](../plans/lucy-20261122-spec-status-vocabulary-chinese-plan.md)（`status-vocab`） |
 | 实施计划 | [`docs/plans/lucy-20261122-spec-status-funnel-gate-plan.md`](../plans/lucy-20261122-spec-status-funnel-gate-plan.md) |
-| 评审 | [2026-11-22 伞审阅](../reviews/2026-11-22-p1-73-status-governance-umbrella-review.md) |
+| 评审 | [2026-11-22 伞审阅](../reviews/2026-11-22-p1-73-status-governance-umbrella-review.md) · [2026-12-05 S5 子态改版审阅](../reviews/2026-12-05-funnel-s-substage-consolidation-review.md) |
 
 ### Changelog
 
 | 版本 | 变更 |
 |---|---|
+| v1.4.1｜S5 | 2026-12-05：按[审阅报告](../reviews/2026-12-05-funnel-s-substage-consolidation-review.md)补齐 D8 双向闭口约束（发布取证仅禁 `S5`／`S5.func`、放行 `S5.rel` 与退出三态；功能合同禁 `S5.rel`），同步 §2／§5 伪代码／SC-06、边界单测与全仓现值镜像（提交 `4af24a08`）。≠ 可上线 |
 | v1.4｜S5 | 2026-12-05：委托人确认取消顶层 `X_DEF`／`X_SUP`／`X_REL`；S5 重定义为终态带；子态 `S5.func`／`S5.rel`／`S5.defer`／`S5.wont`／`S5.superseded`（裸 `S5`≡`S5.func`）；修订 D2／D8／D8b／§3.1／§4.1；lint＋存量 Spec／Plan／常青池同码迁移。完成率仍分列，禁止 `sum(S5.*)`。≠ 可上线 |
 | v1.3｜S5 | 2026-11-25：常青需求池与版本发版列车解耦（[Plan](../plans/lucy-20261125-evergreen-backlog-and-release-train-plan.md)）——D17 扫描面切至 `docs/backlog/README.md` 与 `docs/backlog/archive.md`，总账↔Spec 镜像由同句降为**阶段码同码镜像**；修复 `cells[0]` 加粗 ID 剥离盲区并扩展支持 `REQ-0113+`／`REQ-TE-*`／`REQ-CAL-*`；回填 10 对漏迁历史 Spec/Plan 并从 grandfather 净减 10 条。≠ 可上线 |
 | v1.2｜S5 | 2026-11-22：委托人选 **A＋B＋C 降熵补丁**——一条主漏斗＋分叉终态；修订 D2／D8／D8b／SC-06；§3.1「发布取证已收口」；总账收口分列。≠ 可上线 |

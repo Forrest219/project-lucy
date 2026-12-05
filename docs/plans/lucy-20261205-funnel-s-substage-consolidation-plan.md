@@ -12,7 +12,8 @@
 | 适用范围 | 漏斗阶段字典／lint／存量 Spec·Plan·常青池同码迁移。本文件 ≠ 可上线 |
 | 输出位置 | `docs/plans/lucy-20261205-funnel-s-substage-consolidation-plan.md` |
 | 阶段 | S4 |
-| 状态 | S4｜v0.2。委托人 2026-12-05 确认取消顶层 X_* 并授权迁移；漏斗 Spec v1.4／DEVELOPMENT／lint／存量 Spec·Plan·常青池同码已落地。待抽检与（可选）裸 S5→S5.func 显式化。≠ 功能合同收口 |
+| 状态 | S4｜v0.2。委托人 2026-12-05 确认取消顶层 X_* 并授权迁移；漏斗 Spec v1.4.1／DEVELOPMENT／lint／存量 Spec·Plan·常青池同码已落地，审阅缺口已由 `4af24a08` 闭合（[审阅与自检](../reviews/2026-12-05-funnel-s-substage-consolidation-review.md)）。待 P1-11 分类确认与（可选）裸 S5→S5.func 显式化。≠ 功能合同收口 |
+| 评审 | [2026-12-05 审阅报告与优化自检](../reviews/2026-12-05-funnel-s-substage-consolidation-review.md) |
 | 授权边界 | 委托人 2026-12-05 明示同意并入 S1–S5、取消 X、迁移存量 X 任务。授权范围＝漏斗 Spec／DEVELOPMENT／`lint-spec-docs`／相关 Spec·Plan·常青池阶段码；不改业务运行时代码；不授权可上线 |
 | 验收 | `npm run lint:status-funnel` 与 `lint:inventory-stage` 通过；无 Spec「阶段」格仍为顶层 X_*；完成率分列口径写入 DEVELOPMENT／常青池「收口分列」 |
 
