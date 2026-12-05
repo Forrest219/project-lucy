@@ -3,8 +3,8 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 / 版本 | Plan／**v1.0** |
-| 阶段 | **S5** |
-| 状态 | **S5｜功能合同已收口**｜v1.0。Task 1–8 全绿；2C／2Gi 无 RELAX check／ensure exit 0（[收口](../reviews/2026-11-30-req0138-s5-closure-record.md)）；≠ 消费者 UAT PASS；≠ 可上线 |
+| 阶段 | **S5.func** |
+| 状态 | **S5.func｜功能合同已收口**｜v1.0。Task 1–8 全绿；2C／2Gi 无 RELAX check／ensure exit 0（[收口](../reviews/2026-11-30-req0138-s5-closure-record.md)）；≠ 消费者 UAT PASS；≠ 可上线 |
 | 主 Spec | [`docs/specs/lucy-20261130-target-3m-scale-perf-test-infra-spec.md`](../specs/lucy-20261130-target-3m-scale-perf-test-infra-spec.md) |
 | 授权边界 | **开发授权已获得**（2026-11-30）。仅测试基建；禁止改产品运行代码 |
 | 验收 | Spec SC-01–SC-06 |

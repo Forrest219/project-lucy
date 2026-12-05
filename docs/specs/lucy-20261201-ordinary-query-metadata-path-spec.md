@@ -13,8 +13,8 @@
 | 输出位置 | docs/specs/lucy-20261201-ordinary-query-metadata-path-spec.md |
 | 稳定 ID | REQ-0147 |
 | 台账号 | 无 |
-| 阶段 | S5 |
-| 状态 | S5｜v1.2。功能合同已收口（[2026-12-02 收口记录](../reviews/2026-12-02-req0147-s5-closure-record.md)）；测试台 **PASS**（[规模档 OQM r0-04](../qa/uat/suites/ordinary-query-metadata/runs/2026-12-01-kscc-oqm-r0-04.md)）。本条收口不表示可上线 |
+| 阶段 | S5.func |
+| 状态 | S5.func｜v1.2。功能合同已收口（[2026-12-02 收口记录](../reviews/2026-12-02-req0147-s5-closure-record.md)）；测试台 **PASS**（[规模档 OQM r0-04](../qa/uat/suites/ordinary-query-metadata/runs/2026-12-01-kscc-oqm-r0-04.md)）。本条收口不表示可上线 |
 | 授权边界 | 终稿确权与开发授权见 Changelog。收口后运行代码改动须新授权；本条收口不表示可上线 |
 
 ### Changelog

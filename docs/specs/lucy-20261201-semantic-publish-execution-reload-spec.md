@@ -12,8 +12,8 @@
 | 适用范围 | 功能合同已收口。≠ 可上线 |
 | 输出位置 | docs/specs/lucy-20261201-semantic-publish-execution-reload-spec.md |
 | 稳定 ID | REQ-0148 |
-| 阶段 | S5 |
-| 状态 | S5｜v0.7。功能合同已收口（[2026-12-02 收口记录](../reviews/2026-12-02-req0148-s5-closure-record.md)）；测试台 **PASS**（[Wave B](../qa/uat/suites/semantic-publish-execution-reload/runs/2026-12-02-cursor-spx-waveb.md)，target-3m）。本条收口不表示可上线 |
+| 阶段 | S5.func |
+| 状态 | S5.func｜v0.7。功能合同已收口（[2026-12-02 收口记录](../reviews/2026-12-02-req0148-s5-closure-record.md)）；测试台 **PASS**（[Wave B](../qa/uat/suites/semantic-publish-execution-reload/runs/2026-12-02-cursor-spx-waveb.md)，target-3m）。本条收口不表示可上线 |
 | 授权边界 | 收口后运行代码改动须新授权；本条收口不表示可上线 |
 
 ## 与已有合同的边界

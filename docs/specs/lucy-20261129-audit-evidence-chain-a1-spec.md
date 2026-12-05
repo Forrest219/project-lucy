@@ -7,8 +7,8 @@
 | 日期 / 目标版本 | 2026-11-29／`—`（可调；未挂发版列车） |
 | 功能编号 / 优先级 | **REQ-0127**／**P1**。**不入核心分母** |
 | 台账号 | 无。挂常青需求池 `REQ-0127` |
-| 阶段 | S5 |
-| 状态 | S5｜**v1.0；功能合同已收口（2026-11-29）**，[收口记录](../reviews/2026-11-29-req0127-s5-closure-record.md)。出口＝SC-A1-01–06（测试台 `UAT-SUITE-AUDIT-EVIDENCE-A1` **PASS**：wave2＋gapclose；F-8 等价守卫＋钩子单测全绿）。**≠ 可上线**；A2／B／C 另立 |
+| 阶段 | S5.func |
+| 状态 | S5.func｜**v1.0；功能合同已收口（2026-11-29）**，[收口记录](../reviews/2026-11-29-req0127-s5-closure-record.md)。出口＝SC-A1-01–06（测试台 `UAT-SUITE-AUDIT-EVIDENCE-A1` **PASS**：wave2＋gapclose；F-8 等价守卫＋钩子单测全绿）。**≠ 可上线**；A2／B／C 另立 |
 | 需求来源 | 委托人 2026-11-28～29；设计稿 [design-2026-11-29-audit-evidence-chain-a1.md](../design/design-2026-11-29-audit-evidence-chain-a1.md)；对抗 [reviews/2026-11-29-req0127-audit-evidence-chain-a1-adversarial-review.md](../reviews/2026-11-29-req0127-audit-evidence-chain-a1-adversarial-review.md) |
 | 实施主体 | Lucy WebUI／Proxy 审计导出与投影披露；**不改 KTX**；**不改导航 IA** |
 | 配对计划 | [lucy-20261129-audit-evidence-chain-a1-plan.md](../plans/lucy-20261129-audit-evidence-chain-a1-plan.md) |

@@ -7,8 +7,8 @@
 | 日期 / 目标版本 | 2026-11-25／产品线 `0.35.0`（`lucy-v0.35`；总账与需求池暂挂 `0.30` 池） |
 | 功能编号 / 优先级 | **P1-89**／REQ-030-110／**P1（API 主路径诚实性／事故修复）**。**不入核心分母**。增量：查数／拉数 API 不得强制业务 measures |
 | 台账号 | 无。挂现行 `0.30` 执行总账（P1-89） |
-| 阶段 | S5 |
-| 状态 | S5｜v1.4-r9。**功能合同已收口**（2026-11-28，[收口记录](../reviews/2026-11-28-p189-s5-closure-record.md)）。一眼分家：**写诚实出口**（SC-01–10）｜**真明细终态移交 [REQ-0124](lucy-20261128-true-detail-query-no-groupby-padding-spec.md)**（D9／OQ-4 技术投影不再作为真明细终态；写诚实与「不得强制业务 measures」逃生史实不回滚）｜**压力 QDS 另账，不挡写诚实 S5**。**OQ-3＝案 A**。≠ 可上线 |
+| 阶段 | S5.func |
+| 状态 | S5.func｜v1.4-r9。**功能合同已收口**（2026-11-28，[收口记录](../reviews/2026-11-28-p189-s5-closure-record.md)）。一眼分家：**写诚实出口**（SC-01–10）｜**真明细终态移交 [REQ-0124](lucy-20261128-true-detail-query-no-groupby-padding-spec.md)**（D9／OQ-4 技术投影不再作为真明细终态；写诚实与「不得强制业务 measures」逃生史实不回滚）｜**压力 QDS 另账，不挡写诚实 S5**。**OQ-3＝案 A**。≠ 可上线 |
 | 需求来源 | （写诚实）2026-11-25 用户反馈报告 [`inbox/Lucy语义层source描述无法通过API修改_问题反馈.md`](../../inbox/Lucy语义层source描述无法通过API修改_问题反馈.md)。（增量）2026-11-27 委托人：系统／脚本调查数接口是为**拿到表数据**，不是 Agent 式指标分析；`lucy_query` 强制非空 `measures` 导致接口频繁报错，属严重主路径误伤；指示在**本 API Spec** 增量优化，不另开 Spec |
 | 实施主体 | （写诚实）Lucy 服务端写路径、WebUI 表编辑器、`03-api-spec.md`、Spec 114。（增量）Lucy MCP Proxy 查数形状（`webui/server/proxy/mcp-proxy.ts` 的 `lucy_query` 门禁／改写）＋开发者／API 文档；**不改 KTX 源码** |
 | 配对计划 | [实施 Plan](../plans/lucy-20261125-source-write-api-honesty-plan.md) · [分时收口 Plan](../plans/lucy-20261128-p184-p189-shared-image-timed-closure-plan.md) |

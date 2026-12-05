@@ -6,9 +6,9 @@
 | 日期 / 目标版本 | 2026-11-19 / 0.30.0 |
 | 功能编号 / 优先级 | P1-59／REQ-030-080；P1，第二批 |
 | 台账号 | 无；挂 0.30 产品线执行总账 |
-| 阶段 | S5 |
+| 阶段 | S5.func |
 | 收口范围 | scoped／仅B1：对象级冲突／草稿／三方比较／回执／删除占用重试；真实前台主路径。不含完整 F59、双身份百对、全部 DEP／E、R |
-| 状态 | S5｜**v1.2；功能合同已收口（2026-11-22，scoped／仅B1；A1）**。证据＝[首批跑次](../qa/uat/suites/roles-agent-concurrency-scale/runs/2026-11-20-codex-racs-batch1.md)＋[收口记录](../reviews/2026-11-22-p158-p159-p142-p144-s5-closure-record.md)。测试台仍 PASS WITH GAP（仅B1）。不入核心分母。≠ 可上线 |
+| 状态 | S5.func｜**v1.2；功能合同已收口（2026-11-22，scoped／仅B1；A1）**。证据＝[首批跑次](../qa/uat/suites/roles-agent-concurrency-scale/runs/2026-11-20-codex-racs-batch1.md)＋[收口记录](../reviews/2026-11-22-p158-p159-p142-p144-s5-closure-record.md)。测试台仍 PASS WITH GAP（仅B1）。不入核心分母。≠ 可上线 |
 | 授权来源 | 委托人2026-11-20明示授权补齐实现缺口、冻结候选并完成F58／F59和前台浏览器UAT，通过后按仓库规范收口；不做发布上线。 |
 | 需求与总账 | [执行总账 P1-59](../plans/lucy-20261107-lucy-0-30-feature-inventory-pool.md)；[需求池 REQ-030-080](../plans/lucy-20261102-lucy-0-30-0-requirement-pool-plan.md) |
 | 实施计划 | [配对 Plan](../plans/lucy-20261119-roles-agent-concurrent-edit-plan.md) |

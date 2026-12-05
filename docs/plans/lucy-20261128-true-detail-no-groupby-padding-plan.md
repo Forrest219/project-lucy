@@ -3,7 +3,7 @@
 | 元数据 | 内容 |
 |---|---|
 | 配对 Spec | [lucy-20261128-true-detail-query-no-groupby-padding-spec.md](../specs/lucy-20261128-true-detail-query-no-groupby-padding-spec.md) v0.2 |
-| 状态 | S5｜v1.3。功能合同已收口（2026-11-28）；QDE 真明细 PASS |
+| 状态 | S5.func｜v1.3。功能合同已收口（2026-11-28）；QDE 真明细 PASS |
 | 授权边界 | 已授权实现与 UAT 夹具；不改上游口径与既有导出路径 |
 | 验收 | Spec SC-TD-01–SC-TD-08；QDE 真明细 PASS |
 | 范围 | 关闭默认 technical_projection；grain 真行路径；无 grain 则 fail-closed；兼容开关；UAT／QDS 口径 |

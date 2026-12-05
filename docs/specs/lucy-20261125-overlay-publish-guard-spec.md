@@ -7,8 +7,8 @@
 | 日期 / 目标版本 | 2026-11-25／产品线 `0.35.0`（`lucy-v0.35`；总账与需求池暂挂 `0.30` 池） |
 | 功能编号 / 优先级 | **P1-91**／REQ-030-112／**P1（治理主路径可用性／事故修复）**。**不入核心分母** |
 | 台账号 | 无。挂现行 `0.30` 执行总账（P1-91） |
-| 阶段 | S5 |
-| 状态 | S5｜v1.2。**功能合同已收口**（2026-11-28，[收口记录](../reviews/2026-11-28-p191-s5-closure-record.md)：SC-01–SC-09 全部关闭；测试台 `UAT-SUITE-OVERLAY-PUBLISH-GUARD` **PASS**——R0／OPG-01–08 全绿，GAP-OPG-08-BATCH 于 2026-11-27 补跑关闭，GAP-OPG-02-ENGINE 于 2026-11-28 隔离栈＋Doris 引擎补验关闭（`lucy_query` 三段名全链路 `rows=[[142.5, 142.5]]`，委托人 2026-11-27 亦明示接受 Task 0 实证口径））；终稿已确权（委托人 2026-11-26，OQ-1～OQ-6 已裁）；开发授权已获得（2026-11-26）；不入核心分母；≠ 可上线 |
+| 阶段 | S5.func |
+| 状态 | S5.func｜v1.2。**功能合同已收口**（2026-11-28，[收口记录](../reviews/2026-11-28-p191-s5-closure-record.md)：SC-01–SC-09 全部关闭；测试台 `UAT-SUITE-OVERLAY-PUBLISH-GUARD` **PASS**——R0／OPG-01–08 全绿，GAP-OPG-08-BATCH 于 2026-11-27 补跑关闭，GAP-OPG-02-ENGINE 于 2026-11-28 隔离栈＋Doris 引擎补验关闭（`lucy_query` 三段名全链路 `rows=[[142.5, 142.5]]`，委托人 2026-11-27 亦明示接受 Task 0 实证口径））；终稿已确权（委托人 2026-11-26，OQ-1～OQ-6 已裁）；开发授权已获得（2026-11-26）；不入核心分母；≠ 可上线 |
 | 需求来源 | 2026-11-25 客户现场报告 [`inbox/Lucy新表接入_overlay与schema冲突_问题报告.md`](../../inbox/Lucy新表接入_overlay与schema冲突_问题报告.md)（平台 v0.25.0，`sql_server`／`BIDW`：publish 发出的 per-table 文件两段名顶掉 manifest 三段名定义，`lucy_query` 报 `Invalid object name`，API 无法删除，SSH 清理后恢复）及同日前序报告 [`inbox/Lucy语义层新表接入_覆盖门禁死锁_Bug报告.md`](../../inbox/Lucy语义层新表接入_覆盖门禁死锁_Bug报告.md) 的 `semantic-assets/publish` 覆盖门禁删除 snapshot 与 `plans` 错误码误导部分（v0.2 从 P1-90 归口至本条）＋ 本仓库与上游 `@kaelio/ktx@0.16.0` npm 包逐条代码核查 |
 | 实施主体 | Lucy 服务端（`webui/server/semantic-assets.ts`、`webui/server/semantic-batch-routes.ts`、`webui/server/index.ts`，提案新增 `webui/server/semantic-overlay-lifecycle.ts`）、`webui/docs/03-api-spec.md`、`docs/SYSTEM_HANDBOOK.md`；不改 KTX 源码；不改 WebUI 运行导航；不触碰 `webui/server/proxy/**`（OQ-3 另案） |
 | 配对计划 | [`docs/plans/lucy-20261125-overlay-publish-guard-plan.md`](../plans/lucy-20261125-overlay-publish-guard-plan.md) |

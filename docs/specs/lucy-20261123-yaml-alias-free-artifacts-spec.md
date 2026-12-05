@@ -6,8 +6,8 @@
 | 日期 / 产品线 | 2026-11-23 / 0.30.0（`lucy-v0.30`） |
 | 功能编号 | P1-76／REQ-030-097 |
 | 台账号 | 无 |
-| 阶段 | S5 |
-| 状态 | S5｜v0.2。**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-p176-s5-closure-record.md)）：SC-01–05 关闭（`yaml-safe` 单测＋`lint:yaml-alias`＋KTX 对照）。终稿确权＋开发授权（2026-11-23）；≠ 可上线 |
+| 阶段 | S5.func |
+| 状态 | S5.func｜v0.2。**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-p176-s5-closure-record.md)）：SC-01–05 关闭（`yaml-safe` 单测＋`lint:yaml-alias`＋KTX 对照）。终稿确权＋开发授权（2026-11-23）；≠ 可上线 |
 | 收口范围 | 功能合同（SC-01–SC-05）；不含 KTX 源码与读取侧 `maxAliasCount` 放宽 |
 | 授权边界 | 委托人已确权终稿（2026-11-23 明示）；开发授权已获得（2026-11-23）。实现按 Plan 阶段 0–4 执行；发布与客户环境变更另按仓库流程。 |
 | 需求 / 验收 | [总账 P1-76](../plans/lucy-20261107-lucy-0-30-feature-inventory-pool.md) · [REQ-030-097](../plans/lucy-20261102-lucy-0-30-0-requirement-pool-plan.md#req-030-097yaml-产物禁-alias-治理) · 验收 SC-01–SC-05 |

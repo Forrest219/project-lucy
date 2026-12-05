@@ -6,8 +6,8 @@
 | 日期 / 目标版本 | 2026-11-30／产品线 `0.35.0`（集成列车分支 `lucy-v0.35`） |
 | 功能编号 / 优先级 | **P1-87**／**REQ-030-108**／**P1**（门禁缺口快修；**不入核心分母**） |
 | 台账号 | 无。挂常青需求池 `REQ-030-108` |
-| 阶段 | **S5** |
-| 状态 | **S5｜v1.0**。**功能合同已收口**（2026-11-30，[收口记录](../reviews/2026-11-30-p187-s5-closure-record.md)）：SC-01–SC-04 关闭；Q1–Q4 已落地（CI schedule、`docs/qa/perf-baselines/formal/`、升级默认 MCP compat、preserve 语义面）；测试台 `not_registered`（脚本／CI 合同，无独立 UAT 套件）；≠ 可上线 |
+| 阶段 | **S5.func** |
+| 状态 | **S5.func｜v1.0**。**功能合同已收口**（2026-11-30，[收口记录](../reviews/2026-11-30-p187-s5-closure-record.md)）：SC-01–SC-04 关闭；Q1–Q4 已落地（CI schedule、`docs/qa/perf-baselines/formal/`、升级默认 MCP compat、preserve 语义面）；测试台 `not_registered`（脚本／CI 合同，无独立 UAT 套件）；≠ 可上线 |
 | 收口范围 | 功能合同（SC-01–SC-04／Q1–Q4）；不含 P1-86 全量镜像门禁；不含 CI 全绿运维债 |
 | 授权边界 | 委托人 2026-11-30 执行「S3／S4→S5 多 Agent 计划」明示推进本条实现与收口；Q1–Q4 已同批落地 |
 | 决策来源 | [镜像能力测试与门禁现状审阅](../reviews/2026-11-24-image-candidate-gate-review.md) §5.1 Q1–Q4；常青池 `REQ-030-108` |

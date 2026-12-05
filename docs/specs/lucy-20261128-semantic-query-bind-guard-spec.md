@@ -7,8 +7,8 @@
 | 日期 / 目标版本 | 2026-11-28／可调（默认不强制挂 `v0.35.0` 列车） |
 | 功能编号 / 优先级 | **REQ-0126**／**P1**（治理配置质量＋问数主路径可用性）。**不入核心分母** |
 | 台账号 | 无。常青需求池 `REQ-0126` |
-| 阶段 | S5 |
-| 状态 | S5｜v1.0。功能合同已收口（[2026-11-28 收口记录](../reviews/2026-11-28-req0126-s5-closure-record.md)）；测试台 **PASS**（[wave12](../qa/uat/suites/query-bind-blast/runs/2026-11-28-cursor-qb-wave12.md)＋[gapclose](../qa/uat/suites/query-bind-blast/runs/2026-11-28-cursor-qb-wave2-gapclose.md)）；对抗 [Approve with nits](../reviews/2026-11-28-req0126-query-bind-adversarial-review.md)；本条收口不表示可上线 |
+| 阶段 | S5.func |
+| 状态 | S5.func｜v1.0。功能合同已收口（[2026-11-28 收口记录](../reviews/2026-11-28-req0126-s5-closure-record.md)）；测试台 **PASS**（[wave12](../qa/uat/suites/query-bind-blast/runs/2026-11-28-cursor-qb-wave12.md)＋[gapclose](../qa/uat/suites/query-bind-blast/runs/2026-11-28-cursor-qb-wave2-gapclose.md)）；对抗 [Approve with nits](../reviews/2026-11-28-req0126-query-bind-adversarial-review.md)；本条收口不表示可上线 |
 | 需求来源 | 用户报告：错误语义 YAML 上传未拦截 → MCP 查本表失败；委托人 2026-11-28 裁定门禁 B、仓侧漂移爆炸半径底线、真实压测验收 |
 | 实施主体 | Lucy：`webui/server/semantic-checks.ts`（唯一注入）、`semantic-assets.ts`、`catalog-assets.ts`、单表 PUT／import 写路径、发布工作台确认控件、MCP 删对象提醒文案（不得 Schema 熔断）、`webui/docs/03-api-spec.md`、`scripts/lint-query-bind-contract.mjs`、CI／pre-push、测试台套件。不改 KTX 源码；**不改导航 IA**（仅扩展既有 `/publish/workbench` 确认控件） |
 | 配对计划 | [`docs/plans/lucy-20261128-semantic-query-bind-guard-plan.md`](../plans/lucy-20261128-semantic-query-bind-guard-plan.md) |

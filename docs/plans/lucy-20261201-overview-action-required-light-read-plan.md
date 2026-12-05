@@ -12,7 +12,7 @@
 | 适用范围 | 配对 Spec **S5 功能合同已收口**。扫描绝对墙钟归 REQ-0156。不代表可上线 |
 | 输出位置 | docs/plans/lucy-20261201-overview-action-required-light-read-plan.md |
 | 稳定 ID | REQ-0150 |
-| 状态 | **S5｜v1.2；功能合同已收口（2026-12-02）**。见 [收口](../reviews/2026-12-02-req0150-s5-closure-record.md)。**≠ 可上线** |
+| 状态 | **S5.func｜v1.2；功能合同已收口（2026-12-02）**。见 [收口](../reviews/2026-12-02-req0150-s5-closure-record.md)。**≠ 可上线** |
 | 授权边界 | 配对 Spec 为 S5。可上线仍未授权 |
 | 验收 | SC-01 至 SC-07（v1.2）；测试台 oal-r1 |
 ## 目标

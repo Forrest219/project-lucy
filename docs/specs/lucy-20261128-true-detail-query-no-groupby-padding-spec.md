@@ -5,8 +5,8 @@
 | 文档类型 / 版本 | 功能设计基线／**v0.4** |
 | 日期 | 2026-11-28 |
 | 功能编号 / 优先级 | **REQ-0124**／**P0**（修订 P1-89／REQ-030-110 增量终态） |
-| 阶段 | S5 |
-| 状态 | S5｜v0.4。**功能合同已收口**（2026-11-28，[收口记录](../reviews/2026-11-28-req0124-s5-closure-record.md)）。测试台 [QDE 真明细 PASS](../qa/uat/suites/query-detail-escape/runs/2026-11-28-cursor-qde-true-detail.md)（R0／01–05）。QDS 全压另账。≠ 可上线 |
+| 阶段 | S5.func |
+| 状态 | S5.func｜v0.4。**功能合同已收口**（2026-11-28，[收口记录](../reviews/2026-11-28-req0124-s5-closure-record.md)）。测试台 [QDE 真明细 PASS](../qa/uat/suites/query-detail-escape/runs/2026-11-28-cursor-qde-true-detail.md)（R0／01–05）。QDS 全压另账。≠ 可上线 |
 | 决议 | [2026-11-28-qds-detail-and-budget-continuity-decisions](../reviews/2026-11-28-qds-detail-and-budget-continuity-decisions.md) |
 | 差评 | [2026-11-28-req0124-0125-spec-gap-evaluation](../reviews/2026-11-28-req0124-0125-spec-gap-evaluation.md) |
 | 与既有 Spec | **取代终态**：P1-89 §2.4 D9(a)／OQ-4。QDE lean PASS 仍有效为「过渡适配曾成交」史实，**不再**证明真明细。勾连 REQ-0119 |

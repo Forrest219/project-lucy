@@ -149,8 +149,8 @@
 - `node --test scripts/lint-spec-docs.test.mjs`：**61/62 PASS**（含全部漏斗／词表／交互合同单测；唯一失败为 `仓库现状：门禁在基线之上必须通过`，系分支上 4 份无关 Plan 的 16 条既有形态违规，与本次改动无关）。
 - `git grep -n -E 'X_REL|X_DEF|X_SUP' -- docs/governance/ docs/README.md docs/plans/README.md docs/backlog/`：现值条目 **0 残留**（仅剩 `e2e-ledger.md` 划线历史项 L219 与 2026-11-22 历史日志 L334–336、L385）。
 
-### 6.3 留待委托人裁定（未擅自改动）
+### 6.3 裁定与显式化（已闭合）
 
 - **P2-4（已闭合）**：委托人 2026-12-05 裁定选 A，`P1-11 / REQ-030-032`（`concept-registry-lucy-ops-control-plane`）Spec／Plan／`docs/backlog/archive.md` 已同步改为 `S5.defer`。
-- **裸 `S5` 存量显式化节奏（ASK）**：71 份存量裸 `S5` 按既定规则继续等价 `S5.func` 放行，待 0.40 关键波次平稳后另批授权统一显式化。
+- **裸 `S5` 存量显式化（已闭合）**：委托人 2026-12-05 授权清理；存量功能合同收口阶段格已统一显式为 `S5.func`（含配对 Plan／常青池同码与 `webui/docs/191`）；lint 仍保留裸 `S5`≡`S5.func` 等价。
 

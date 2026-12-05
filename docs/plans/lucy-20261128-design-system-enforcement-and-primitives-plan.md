@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划／**v0.1** |
 | 日期 / 功能编号 | 2026-11-28／**REQ-0123** |
-| 状态 | S5｜功能合同已收口（2026-11-29）。配对 Spec；Batch A–D 已入库；OQ-3＝A；D1-A／D2-A 已落；正式 UAT PASS（[跑次](../qa/uat/suites/design-system-enforcement/runs/2026-11-29-cursor-ds123-formal.md)）；[收口](../reviews/2026-11-29-req0123-s5-closure-record.md)。≠ 可上线 |
+| 状态 | S5.func｜功能合同已收口（2026-11-29）。配对 Spec；Batch A–D 已入库；OQ-3＝A；D1-A／D2-A 已落；正式 UAT PASS（[跑次](../qa/uat/suites/design-system-enforcement/runs/2026-11-29-cursor-ds123-formal.md)）；[收口](../reviews/2026-11-29-req0123-s5-closure-record.md)。≠ 可上线 |
 | 授权边界 | Batch A–D；OQ-3＝A（评测域）；2026-11-30 文案落地与远程对齐；正式 UAT／收口（D1-A／D2-A／D5-A） |
 | 验收 | Spec SC-01–SC-12（正式浏览器跑次全绿） |
 | 关联 | [Spec](../specs/lucy-20261128-design-system-enforcement-and-primitives-spec.md) |

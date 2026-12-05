@@ -7,8 +7,8 @@
 | 日期 / 目标版本 | 2026-11-30／`—`（可调；建议排入最近发版列车） |
 | 功能编号 / 优先级 | **REQ-0133**／**P0**。补齐规模评估中历史已复现但无对应修复的三处单机长尾黑洞（冷编译 83.63s、独立 `lucy_catalog` 77–87s、50 万行 `trace_events` 同步清理抖动）。**三条失败域分期出口，禁止捆绑宣称整条 S5** |
 | 台账号 | 无。挂常青需求池 `REQ-0133` |
-| 阶段 | S5 |
-| 状态 | S5｜**v1.0；功能合同已收口**（2026-11-30）。UAT-CSCP 首轮 **PASS WITH FINDINGS**（[跑次](../qa/uat/suites/cold-start-catalog-trace-purge/runs/2026-11-30-kscc-cscp-first.md)；[收口](../reviews/2026-11-30-req0133-s5-closure-record.md)）。Phase B P95 13ms PASS；Phase A 快照命中未单独实测（F-2）。≠ 可上线 |
+| 阶段 | S5.func |
+| 状态 | S5.func｜**v1.0；功能合同已收口**（2026-11-30）。UAT-CSCP 首轮 **PASS WITH FINDINGS**（[跑次](../qa/uat/suites/cold-start-catalog-trace-purge/runs/2026-11-30-kscc-cscp-first.md)；[收口](../reviews/2026-11-30-req0133-s5-closure-record.md)）。Phase B P95 13ms PASS；Phase A 快照命中未单独实测（F-2）。≠ 可上线 |
 | 需求来源 | 委托人 2026-11-30：3 个月 500+ Agent / 3,000+ 表 / 200 RLS 表 / 万级日调用评估，以及 `docs/lessons/2026-11-20-agent-summary-cold-compile-cost.md`、`docs/lessons/2026-11-23-roster-busy-and-mcp-latency.md` |
 | 实施主体 | 策略编译与启动预热模块（`webui/server/proxy/`）、`lucy_catalog` 富化与缓存模块（`webui/server/proxy/mcp-proxy.ts` 等）、`webui/server/trace/evidence.ts` 及运行指标暴露；不改 KTX 源码；不改导航 IA |
 | 配对计划 | [`docs/plans/lucy-20261130-cold-start-catalog-tail-and-trace-purge-plan.md`](../plans/lucy-20261130-cold-start-catalog-tail-and-trace-purge-plan.md) |

@@ -6,9 +6,9 @@
 | 文档类型 / 版本 | Spec（事故修复 lite）／**v1.0** |
 | 日期 / 目标版本 | 2026-11-22／产品线 `0.30.0` |
 | 功能编号 / 优先级 | **P1-44**／REQ-030-065／**P1**。**不入核心分母** |
-| 阶段 | S5 |
+| 阶段 | S5.func |
 | 收口范围 | scoped：PO-01 27 页面＋PO-02 28 页签；调用流水 `auth_failure` 可渲染；兜底分流（chunk 加载失败才显示版本文案，普通渲染错误显示「本页出错」）。不含 PO-03 详情页、修复前负控实跑、线上升级 |
-| 状态 | S5｜**v1.0；功能合同已收口（2026-11-22，scoped；B1）**。实现已提交 `c1f54f64`；测试台 PASS WITH GAP（55/55）；[收口记录](../reviews/2026-11-22-p158-p159-p142-p144-s5-closure-record.md)。不入核心分母。≠ 可上线 |
+| 状态 | S5.func｜**v1.0；功能合同已收口（2026-11-22，scoped；B1）**。实现已提交 `c1f54f64`；测试台 PASS WITH GAP（55/55）；[收口记录](../reviews/2026-11-22-p158-p159-p142-p144-s5-closure-record.md)。不入核心分母。≠ 可上线 |
 | 决策来源 | 委托人 2026-11-18 授权登错题、建 UAT、修正兜底；2026-11-22 勾选 B1（砍 NOT-RUN＋lite Spec）并授权改 Spec／收口 |
 | 需求来源 | 错题 [audit-calls-render-crash-misreported](../lessons/2026-11-18-audit-calls-render-crash-misreported.md) |
 | 实施计划 | [配对 Plan](../plans/lucy-20261122-page-open-error-boundary-plan.md) |

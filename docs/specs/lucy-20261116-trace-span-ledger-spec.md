@@ -6,9 +6,9 @@
 | 文档类型 / 版本 | Spec / **v1.1** |
 | 日期 / 目标版本 | 2026-11-16／产品线 `0.30.0`（分支 `lucy-v0.30`） |
 | 功能编号 / 优先级 | **P1-36**／REQ-030-057／**P1**（审计证据增量；延伸 v0.25 审计增量）。**不入 0.30 核心分母** |
-| 阶段 | S5 |
+| 阶段 | S5.func |
 | 收口范围 | scoped：TRC-01–06／10／11；SC-05 以诊断包 `spans.csv` 为证；SC-06 仅协议／wiki 行主状态≠unknown（其他 `tools/call` 保持 §6.2／v2p5-1）；不含 TRC-07／08／09、正式 `mode=complete` 封存补证、既有 F-02 修复 |
-| 状态 | S5｜**v1.1；功能合同已收口（2026-11-22，scoped；裁定包 F-3=A／F-2=B／TRC=B）**。证据＝沙箱 Tier-A [跑次](../qa/uat/suites/trace-span-ledger/runs/2026-11-17-claude-wide-sandbox-tierA.md)＋[收口记录](../reviews/2026-11-22-p136-p137-s5-closure-record.md)。测试台仍 PASS WITH GAP。不入核心分母。≠ 可上线 |
+| 状态 | S5.func｜**v1.1；功能合同已收口（2026-11-22，scoped；裁定包 F-3=A／F-2=B／TRC=B）**。证据＝沙箱 Tier-A [跑次](../qa/uat/suites/trace-span-ledger/runs/2026-11-17-claude-wide-sandbox-tierA.md)＋[收口记录](../reviews/2026-11-22-p136-p137-s5-closure-record.md)。测试台仍 PASS WITH GAP。不入核心分母。≠ 可上线 |
 | 决策来源 | 委托人 2026-11-16 夜：要求「平台记录日志、流水的能力满足 trace 级的访问追溯和存档，同时满足审计要求」；经澄清选定：本轮交付＝文档＋指标＋UAT 套件（不改运行代码）；存档范围＝**第 1 层**（trace 全链路关联＋封存导出，不含防篡改链与外送）；实现路线＝**方案 B（新增 span 表）**（评审建议过方案 A，委托人选 B，代价见 §9）；委托人批准设计后授权对抗性审阅（过程评审，记录见 [评审记录](../reviews/2026-11-16-p1-36-p1-37-adversarial-review.md)） |
 | 需求来源 | 客户全量调用流水分析（2026-11-09 18:54–11-16 18:50，23,687 条；客户材料**未入仓**，见 §1 证据等级）；基准 [v0.25 审计增量 Spec](lucy-20261020-v2p5-audit-increment-spec.md) S01–S07 |
 | 撰写日期 / 撰写人 / 委托人 | 2026-11-16／Claude（Cursor Agent）／xingchen |

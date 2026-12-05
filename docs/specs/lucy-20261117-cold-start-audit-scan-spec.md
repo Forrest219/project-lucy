@@ -6,8 +6,8 @@
 | 日期 / 目标版本 | 2026-11-17／产品线 `0.30.0` |
 | 功能编号 / 优先级 | **P1-39**／REQ-030-060／**P1**（事故修复）。**不入 0.30 核心分母** |
 | 台账号 | 无。挂现行 `0.30` 执行总账，不占用 v0.25 登记册 |
-| 阶段 | S5 |
-| 状态 | S5｜v0.3；功能合同已收口（2026-11-22，漏斗底端分批收口·批次 1）。终稿已确权、开发已授权（不含 schema 变更、不含线上升级）；启动补算与稳态轮询已改为有界读取，审计库打开与迁移在 app.listen 前完成；vitest 守卫及 SC-01–SC-17 出口通过。不入核心分母。≠ 可上线 |
+| 阶段 | S5.func |
+| 状态 | S5.func｜v0.3；功能合同已收口（2026-11-22，漏斗底端分批收口·批次 1）。终稿已确权、开发已授权（不含 schema 变更、不含线上升级）；启动补算与稳态轮询已改为有界读取，审计库打开与迁移在 app.listen 前完成；vitest 守卫及 SC-01–SC-17 出口通过。不入核心分母。≠ 可上线 |
 | 决策来源 | 2026-11-17 客户站点升到 `0.30.0`（构建 `abb389133356`）后回滚。本机受控复现：同一份 20 万行／943MB 旧 schema 审计库，慢盘（读写 30MB/s、读 300／写 100 IOPS）＋冷页缓存下，0.25.0（`9c78b0e3`，即客户上一次平滑升级 `20261111-r1`）33 秒健康，0.30.0 在 `onReady` 阶段 `FST_ERR_HOOK_TIMEOUT` 退出码 1。委托人 2026-11-17 要求推进修复，起草 Spec、Plan 并预先设计 UAT |
 | 需求来源 | 客户管理入口 502／503、升级失败回滚。复盘见 [`docs/lessons/2026-11-17-k8s-upgrade-event-loop-readiness-timeout.md`](../lessons/2026-11-17-k8s-upgrade-event-loop-readiness-timeout.md) |
 | 实施主体 | WebUI 服务端：`webui/server/admin/inferred-turn-maintainer.ts`（启动补算、轮询）、`webui/server/index.ts`（启动顺序）、`webui/server/proxy/audit.ts` 与 `webui/server/admin/audit.ts`（审计库打开与迁移的预热入口）。不改 Helm 探针、不改 KTX |

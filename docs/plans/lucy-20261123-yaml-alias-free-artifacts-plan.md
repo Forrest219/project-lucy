@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 实施计划 / v0.1 |
 | 日期 / 功能编号 | 2026-11-23 / P1-76／REQ-030-097 |
-| 状态 | S5｜v0.2。**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-p176-s5-closure-record.md)）；SC-01–05 关闭；≠ 可上线 |
+| 状态 | S5.func｜v0.2。**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-p176-s5-closure-record.md)）；SC-01–05 关闭；≠ 可上线 |
 | 授权边界 | 终稿已确权；开发授权已获得（2026-11-23）。按 Plan 阶段 0–4 实施（统一写出口、调用点替换、静态门禁）。 |
 | 验收 | 功能验收见 [Spec](../specs/lucy-20261123-yaml-alias-free-artifacts-spec.md) SC-01–SC-05；测试台 not_registered，验收由单测、静态门禁与一次真实 KTX 对照验证承载。 |
 | 关联 | [Spec](../specs/lucy-20261123-yaml-alias-free-artifacts-spec.md) · [总账 P1-76](lucy-20261107-lucy-0-30-feature-inventory-pool.md) |

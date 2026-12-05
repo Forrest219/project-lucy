@@ -4,20 +4,20 @@
 |---|---|
 | 文档名称 | 漏斗阶段码并入 S1–S5（子态 MECE）实施计划 |
 | 文档类型 | Plan／治理改版提案 |
-| 版本 | v0.2 |
+| 版本 | v0.3 |
 | 撰写日期 | 2026-12-05 |
 | 撰写人 | Cursor Agent |
 | 委托人 | xingchen |
 | 基于材料 | [`lucy-20261122-spec-status-funnel-gate-spec.md`](../specs/lucy-20261122-spec-status-funnel-gate-spec.md) D1／D2／D8／D8b；DEVELOPMENT「开发台漏斗阶段码」；本机 2026-12-05 漏斗快照 |
 | 适用范围 | 漏斗阶段字典／lint／存量 Spec·Plan·常青池同码迁移。本文件 ≠ 可上线 |
 | 输出位置 | `docs/plans/lucy-20261205-funnel-s-substage-consolidation-plan.md` |
-| 阶段 | S4 |
-| 状态 | S4｜v0.2。委托人 2026-12-05 确认取消顶层 X_* 并授权迁移；漏斗 Spec v1.4.1／DEVELOPMENT／lint／存量 Spec·Plan·常青池同码已落地，审阅缺口已由 `4af24a08` 闭合（[审阅与自检](../reviews/2026-12-05-funnel-s-substage-consolidation-review.md)），P1-11 已按委托人裁定改为 `S5.defer`。待（可选）裸 S5→S5.func 显式化。≠ 功能合同收口 |
+| 阶段 | S5.func |
+| 状态 | S5.func｜v0.3。委托人 2026-12-05 确认取消顶层 X_* 并授权迁移；漏斗 Spec v1.4.1／DEVELOPMENT／lint／存量 Spec·Plan·常青池同码已落地；审阅缺口与 P1-11 已闭合；委托人同日授权完成裸 `S5`→`S5.func` 显式化（Spec／Plan／常青池／webui Spec 191）。lint 等价规则仍接受裸 `S5`≡`S5.func`。≠ 可上线 |
 | 评审 | [2026-12-05 审阅报告与优化自检](../reviews/2026-12-05-funnel-s-substage-consolidation-review.md) |
-| 授权边界 | 委托人 2026-12-05 明示同意并入 S1–S5、取消 X、迁移存量 X 任务。授权范围＝漏斗 Spec／DEVELOPMENT／`lint-spec-docs`／相关 Spec·Plan·常青池阶段码；不改业务运行时代码；不授权可上线 |
-| 验收 | `npm run lint:status-funnel` 与 `lint:inventory-stage` 通过；无 Spec「阶段」格仍为顶层 X_*；完成率分列口径写入 DEVELOPMENT／常青池「收口分列」 |
+| 授权边界 | 委托人 2026-12-05 明示同意并入 S1–S5、取消 X、迁移存量 X 任务；同日另授裸 `S5` 显式化。授权范围＝漏斗 Spec／DEVELOPMENT／`lint-spec-docs`／相关 Spec·Plan·常青池阶段码；不改业务运行时代码；不授权可上线 |
+| 验收 | `npm run lint:status-funnel` 与 `lint:inventory-stage` 通过；无 Spec「阶段」格仍为顶层 X_*；完成率分列口径写入 DEVELOPMENT／常青池「收口分列」；存量功能合同收口阶段格已显式 `S5.func` |
 
-> **For agentic workers:** v0.2 迁移波已落地（取消顶层 X_*）。后续仅允许抽检修复与（另授权）裸 `S5`→`S5.func` 显式化；不得把旧 `X_*` 写回阶段格。
+> **For agentic workers:** v0.3 已收口。不得把旧 `X_*` 写回阶段格；新功能合同收口写 `S5.func`（勿再写裸 `S5`，虽 lint 仍等价接受）。
 
 **Goal:** 在保持「一条主漏斗 + MECE」的前提下，取消独立 X_* 顶层码，把退出／旁路终态并入 S1–S5 的子态，使看板只读 S 轴。
 
@@ -222,11 +222,11 @@
 - [x] `FUNNEL_CODES` 仅含 S1–S4／S5／S5.*；旧 X_* 夹具失败
 - [x] 存量 Spec「阶段」无顶层 X_*；配对 Plan／常青池同码
 - [x] `npm run lint:status-funnel`／`lint:inventory-stage` 通过
-- [ ] （可选）裸 `S5` 批量显式化为 `S5.func`——另授权
+- [x] 裸 `S5` 批量显式化为 `S5.func`（委托人 2026-12-05 授权）
 
 ## 完成定义
 
-Task 1–4 的迁移与门禁已合入工作树；观察面口径已更新；本 Plan 阶段可达 S4。功能合同收口（S5）另批：须抽检通过且（若做）裸 S5 显式化关闭。≠ 可上线。
+Task 1–4 与裸 `S5` 显式化已合入；本 Plan 阶段＝`S5.func`（v0.3）。≠ 可上线。
 
 ## 风险
 

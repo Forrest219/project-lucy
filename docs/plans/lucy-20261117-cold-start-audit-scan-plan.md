@@ -2,7 +2,7 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 状态 | S5｜v0.3；功能合同已收口（2026-11-22，漏斗底端分批收口·批次 1）。终稿已确权、开发已授权（不含 schema 变更、不含线上升级）；启动补算与稳态轮询已改为有界读取，审计库打开与迁移在 app.listen 前完成；vitest 守卫及 SC-01–SC-17 出口通过。不入核心分母。≠ 可上线 |
+| 状态 | S5.func｜v0.3；功能合同已收口（2026-11-22，漏斗底端分批收口·批次 1）。终稿已确权、开发已授权（不含 schema 变更、不含线上升级）；启动补算与稳态轮询已改为有界读取，审计库打开与迁移在 app.listen 前完成；vitest 守卫及 SC-01–SC-17 出口通过。不入核心分母。≠ 可上线 |
 | 主 Spec | [`docs/specs/lucy-20261117-cold-start-audit-scan-spec.md`](../specs/lucy-20261117-cold-start-audit-scan-spec.md) |
 | 总账 | **P1-39**／REQ-030-060；**不入核心分母**；事故修复 |
 | 授权边界 | **当前不得改运行代码。** 获得终稿确权（Codex CLI 终审，或无 Codex 时委托人明示确权）与委托人明确的开发授权之后，只改：`webui/server/admin/inferred-turn-maintainer.ts`、`webui/server/index.ts` 的启动顺序、`webui/server/proxy/audit.ts` 与 `webui/server/admin/audit.ts` 的预热入口，以及对应 vitest。不改 Helm 探针、`synchronous`、索引与表结构、P1-38 补算切片。扩大改动面须另获授权 |

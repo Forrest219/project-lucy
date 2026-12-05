@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划 / **v1.0** |
 | 日期 / 功能编号 | 2026-11-28／**REQ-0126** |
-| 状态 | S5｜v1.0。配对 Spec v1.0；功能合同已收口（[收口记录](../reviews/2026-11-28-req0126-s5-closure-record.md)）；UAT lean **PASS**；本条收口不表示可上线 |
+| 状态 | S5.func｜v1.0。配对 Spec v1.0；功能合同已收口（[收口记录](../reviews/2026-11-28-req0126-s5-closure-record.md)）；UAT lean **PASS**；本条收口不表示可上线 |
 | 授权边界 | **入池 ≠ 终稿确权 ≠ 开发授权**。开发授权已获得（2026-11-28）；实现须对齐 Spec SC／UAT |
 | 验收 | Spec SC-01–SC-19；测试台 [`UAT-SUITE-QUERY-BIND-BLAST`](../qa/uat/suites/query-bind-blast/suite.md)（Wave 1 强制含 UAT-QB-07／08／09） |
 | 关联 | [Spec](../specs/lucy-20261128-semantic-query-bind-guard-spec.md) · [设计 v0.2](../design/design-2026-11-28-semantic-query-bind-guard.md) · [REQ-0126](../backlog/entries/REQ-0126-semantic-query-bind-guard.md) |

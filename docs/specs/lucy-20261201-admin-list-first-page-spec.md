@@ -13,8 +13,8 @@
 | 输出位置 | docs/specs/lucy-20261201-admin-list-first-page-spec.md |
 | 稳定 ID | REQ-0145 |
 | 台账号 | 无 |
-| 阶段 | S5 |
-| 状态 | **S5｜v1.0；功能合同已收口（2026-12-01）**。ALP-01–08 于本机 Docker 规模档实跑 PASS（8/8，agents 解码 52,790B／roles 35,605B ≤64KiB）；收口见 [closure](../reviews/2026-12-01-req0145-admin-list-first-page-closure.md)。**不表示可上线** |
+| 阶段 | S5.func |
+| 状态 | **S5.func｜v1.0；功能合同已收口（2026-12-01）**。ALP-01–08 于本机 Docker 规模档实跑 PASS（8/8，agents 解码 52,790B／roles 35,605B ≤64KiB）；收口见 [closure](../reviews/2026-12-01-req0145-admin-list-first-page-closure.md)。**不表示可上线** |
 | 授权边界 | 委托人 2026-12-01 明示「授权」。终稿已确权，开发授权已获得。授权范围是本文件与配对 Plan。导航不改。可上线仍未授权（发布取证另走 X_REL） |
 
 ## 背景

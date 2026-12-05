@@ -7,8 +7,8 @@
 | 日期 / 目标版本 | 2026-11-30／— |
 | 功能编号 / 优先级 | REQ-0141／P0 建议，不入既有核心分母 |
 | 台账号 | 无 |
-| 阶段 | S5 |
-| 状态 | S5｜v1.1。终稿已确权；开发授权已获得（委托人 2026-11-30）。四项参数已按冻结记录（docs/reviews/2026-12-01-req0141-param-freeze-record.md）与委托人 2026-12-01 确认落定。功能合同收口：SC-01–SC-06 全部挂证关闭（收口记录 docs/reviews/2026-12-01-req0141-s5-closure.md；UAT 证据 RSR-R0 重校＋RSR-01～06，见测试台）。≠ 可上线 |
+| 阶段 | S5.func |
+| 状态 | S5.func｜v1.1。终稿已确权；开发授权已获得（委托人 2026-11-30）。四项参数已按冻结记录（docs/reviews/2026-12-01-req0141-param-freeze-record.md）与委托人 2026-12-01 确认落定。功能合同收口：SC-01–SC-06 全部挂证关闭（收口记录 docs/reviews/2026-12-01-req0141-s5-closure.md；UAT 证据 RSR-R0 重校＋RSR-01～06，见测试台）。≠ 可上线 |
 | 需求来源 | [REQ-0141 需求正文](../backlog/entries/REQ-0141-role-save-resilience.md) |
 | 配对计划 | [Plan](../plans/lucy-20261130-role-save-resilience-plan.md) |
 | 测试台 | [UAT-SUITE-ROLE-SAVE-RESILIENCE](../qa/uat/suites/role-save-resilience/suite.md) · [INDEX](../qa/uat/INDEX.md) |

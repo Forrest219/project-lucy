@@ -10,7 +10,7 @@
 | 委托人 | xingchen |
 | 基于材料 | [Spec](../specs/lucy-20261116-trace-span-ledger-spec.md)；[v0.25 审计增量 Spec](../specs/lucy-20261020-v2p5-audit-increment-spec.md)；[P1-32／P1-33 Spec](../specs/lucy-20261115-audit-export-scale-and-equivalence-guard-spec.md)；客户全量调用流水分析（2026-11-16） |
 | 适用范围 | P1-36／REQ-030-057：span 表、同事务写入、派生版本、脱敏、`ip_source`、封存导出与对账 |
-| 状态 | S5｜**v1.1；功能合同已收口（2026-11-22，scoped；裁定包 F-3=A／F-2=B／TRC=B）**。证据＝沙箱 Tier-A 跑次＋[收口记录](../reviews/2026-11-22-p136-p137-s5-closure-record.md)。测试台仍 PASS WITH GAP。不入核心分母。≠ 可上线 |
+| 状态 | S5.func｜**v1.1；功能合同已收口（2026-11-22，scoped；裁定包 F-3=A／F-2=B／TRC=B）**。证据＝沙箱 Tier-A 跑次＋[收口记录](../reviews/2026-11-22-p136-p137-s5-closure-record.md)。测试台仍 PASS WITH GAP。不入核心分母。≠ 可上线 |
 | 授权边界 | 本 Plan **只定义步骤与验证**。终稿确权已获得（委托人 2026-11-17 授权代理修正后定稿，免 Codex）；O1–O8 已按 Spec §9 闭合。改运行代码仍须**委托人另发开发授权**。不含：防篡改链与外送（第 2、3 层）、历史行回写、客户现场验证、WebUI 新页面 |
 | 验收 | 见 §3 |
 | 输出位置 | `docs/plans/lucy-20261116-trace-span-ledger-plan.md` |

@@ -5,8 +5,8 @@
 | 文档类型 / 版本 | 功能修订 Spec（问询预算分析师工作流与慢数仓体验）／**v1.0-r8** |
 | 日期 | 2026-11-26（v0.2-draft）／2026-11-27（v1.0 定稿；r8＝开发授权） |
 | 功能编号 / 优先级 | **REQ-0122**／**P0／主路径体验严重缺陷修复**；修订 Spec 162 §7.2、窗口优化 Spec、P1-12、P1-74 与 P1-82 默认并发／超时耦合 |
-| 阶段 | S5 |
-| 状态 | S5｜v1.0-r9。**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-req0122-s5-closure-record.md)）：SC-01–12＋02b／07b 关闭；[UAT PASS WITH FINDINGS](../qa/uat/suites/budget-analyst-ux/runs/2026-11-28-kscc-budget-analyst-ux.md)（F1–F3 已关）。终稿确权＋开发授权（2026-11-27）；≠ 可上线 |
+| 阶段 | S5.func |
+| 状态 | S5.func｜v1.0-r9。**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-req0122-s5-closure-record.md)）：SC-01–12＋02b／07b 关闭；[UAT PASS WITH FINDINGS](../qa/uat/suites/budget-analyst-ux/runs/2026-11-28-kscc-budget-analyst-ux.md)（F1–F3 已关）。终稿确权＋开发授权（2026-11-27）；≠ 可上线 |
 | 收口范围 | 功能合同（SC-01–SC-12＋SC-02b＋SC-07b）；不含 REQ-0119／IMC-03、客户现场与发布取证 |
 | 台账号 | 挂常青需求池 `REQ-0122` |
 | 决策来源 | 2026-11-26 委托人审阅反馈：当前预算规格上线会频繁干扰重度使用 Claude Code ＋ Lucy MCP 的数据分析师，且客户强依赖 `hive-jd`，定性为严重用户体验 Bug，指示起草正式预算规格修订 Spec。2026-11-27 委托人裁定：D1–D8 全案采纳推荐案 (a)，并明示确权本 Spec 终稿；同日重裁 OQ-4／OQ-6＝A、闭合 PRE-01／§10.3；同日明示 **开发授权** |

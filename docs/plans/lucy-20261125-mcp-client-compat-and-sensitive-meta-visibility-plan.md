@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划 / **v1.1** |
 | 日期 / 功能编号 | 2026-11-25／**P1-88**／REQ-030-109 |
-| 状态 | S5｜v1.2。**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-p188-s5-closure-record.md)）；UAT PASS；≠ 可上线 |
+| 状态 | S5.func｜v1.2。**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-p188-s5-closure-record.md)）；UAT PASS；≠ 可上线 |
 | 授权边界 | 开发授权已获得（2026-11-26）；运行代码改动限于 `webui/server/proxy/acl.ts` 与 `webui/server/proxy/mcp-proxy.ts` |
 | 验收 | Spec SC-01–SC-05；`UAT-R0`、`UAT-MCCC-01～04` |
 | 关联 | [Spec](../specs/lucy-20261125-mcp-client-compat-and-sensitive-meta-visibility-spec.md) · [UAT](../qa/uat/suites/mcp-client-compat-sensitive-meta/suite.md) |

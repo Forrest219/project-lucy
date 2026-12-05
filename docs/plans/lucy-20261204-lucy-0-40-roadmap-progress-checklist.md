@@ -1,169 +1,107 @@
-# Lucy 0.40 Roadmap 进度 Checklist（统领／监控）
+# Lucy 0.40 Roadmap 进度 Checklist（统领／实时监控）
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 | **Roadmap 进度监控表**。只做全局统领与 Gap 汇报；**不**写 Spec、**不**落地实现、**不**代开发台／测试台改状态 |
-| 版本／日期 | v0.2／2026-12-05 |
-| 快照基线 | 常青池＋测试台 INDEX＋`v0.40.0-scope` v0.2＋`database-support-matrix.md`（2026-12-05）；开发漏斗以 Spec 头部为准，本表「漏斗」列为池表镜像 |
-| 口径 SOT | [0.40 核心方向](lucy-20261204-lucy-0-40-core-direction.md)（v0.3）· [v0.40.0-scope](../releases/v0.40.0-scope.md) · [常青池](../backlog/README.md) · [数据库支持矩阵](../governance/database-support-matrix.md) · [UAT INDEX](../qa/uat/INDEX.md) |
-| 授权边界 | 勾选／红黄绿仅反映台账现值；**≠** 功能合同收口；**≠** UAT PASS；**≠** 可上线；**≠** 开发授权 |
-| 维护节奏 | 委托人要求或波次节点时刷新；改勾选须重读池表／INDEX，禁止凭记忆外推 |
+| 文档类型 | **Roadmap 进度监控表**（跨版本可复用受控看板）。只做全局统领与实时 Gap 汇报；**不**写功能 Spec、**不**落地业务代码、**不**代开发台／测试台改状态 |
+| 版本／日期 | v0.3／2026-12-05 |
+| 状态 | S3｜统领监控生效中（`PM-AUTO-RADAR` 数据区由 `npm run pm:gaps:sync` 从唯一真源自动聚合）；**≠ 功能合同收口；≠ UAT PASS；≠ 可上线** |
+| 口径 SOT | [0.40 核心方向](lucy-20261204-lucy-0-40-core-direction.md)（v0.3）· [v0.40.0-scope](../releases/v0.40.0-scope.md)（v0.3）· [常青需求池](../backlog/README.md) · [数据库支持矩阵](../governance/database-support-matrix.md) · [UAT INDEX](../qa/uat/INDEX.md) |
+| 授权边界 | 本文件红黄绿仅反映唯一真源实时聚合结果；**≠** 功能合同收口；**≠** UAT PASS；**≠** 可上线；**≠** 开发授权 |
+| 验收 | `npm run pm:gaps:check -- --strict-sync` 退出 0（范围单与池表对齐、零手抄过期状态、本表快照与真源一致） |
 
-## 图例
+## 目标与核心完成公式
 
-| 标记 | 含义 |
-|---|---|
-| `[x]` | Roadmap 视角：该检查项已具备「可跟踪的闭环证据」或已定稿 |
-| `[ ]` | 未达成（含进行中） |
-| `[~]` | 部分达成／有证据但未过核心判据 |
-| **红** | 挡核心完成的 Gap |
-| **黄** | 风险／依赖未闭合，暂不单独挡「方向定稿」 |
-| **绿** | 该检查项对 Roadmap 已绿 |
+把 [0.40 核心方向](lucy-20261204-lucy-0-40-core-direction.md)（v0.3，三核 × 五闸 × 四波）收敛为**零人工抄写漂移**的实时战情看板：随时跑 `npm run pm:gaps` 秒级拉出最新 Gap，跑 `npm run pm:gaps:sync` 幂等刷新下文受控数据区。
 
-**核心完成公式（不可破）：** 波次 1 ∧ 2 ∧ 3 ∧ 4 全过 ∧ 五道闸证据齐。波次 1 局部进度 **≠** 0.40 核心完成。
+- **核心完成公式（不可破）**：波次 1 ∧ 2 ∧ 3 ∧ 4 全过 ∧ 五道闸证据齐（无红灯 Gap）。波次 1 局部进度或静态 `S4` **≠** 0.40 核心完成。
+- **标记含义**：`[x]` 绿（该分母功能合同已收口且核心 UAT 全绿）· `[~]` 黄（部分证据已过但未收口或仅编排层通过）· `[ ]` **红**（挡核心完成的硬缺口）。
 
----
+## 开工前置与真源约束
 
-## A. Roadmap 治理层（统领制品）
+1. **禁止手改 `PM-AUTO-RADAR` 区内的表格**：开发阶段只改对应 Spec 头部（池表经 `lint:inventory-stage` 同码），UAT 结果只改 `docs/qa/uat/INDEX.md`，连接状态只改 `database-support-matrix.md`，跟车分母只改 `v0.40.0-scope.md`；改毕执行 `npm run pm:gaps:sync`。
+2. **跨版本复用机制**：未来切入 `v0.45.0` 等新列车时，新建 `docs/releases/v0.45.0-scope.md`（及 `v0.45.0-checklist.md`），同一套 `pm:gaps` 脚本自动按 `VERSION` 或 `--version` 接管巡检。
 
-| # | 检查项 | 状态 | 现值 | Gap |
-|---|---|---|---|---|
-| A1 | 0.40 核心方向升级与对齐 | `[~]` 黄 | v0.3（2026-12-05 委托人增补连接闸／波次 4）；原 v0.2 已获 Codex R2 可定稿 | 新增波次 4 部分待按需补审或随子 Spec 确权 |
-| A2 | `v0.40.0-scope` 已开且阻断项对齐五闸／四波 | `[x]` 绿 | scope v0.2；阻断＝0171／0161／0172／0173／0186／0187／0190／0115 | — |
-| A3 | 波次 2／3／4 差集已入常青池 | `[x]` 绿 | REQ-0186／0187＝S4；REQ-0190／0115＝S1 | 0190 刚入池待拆 Spec；≠ 开发授权；≠ 核心通过 |
-| A4 | AGENTS／池表指向 0.40 方向与范围单 | `[x]` 绿 | 已改 | — |
-| A5 | 正式 tag／`v0.40.0.json` 锁定提交 | `[ ]` 黄 | `commit=PENDING` | 列车未锁；不挡方向，挡「已发版」叙事 |
-| A6 | 发布取证 `X_REL` 绑定核心分母 | `[ ]` 黄 | scope 未绑指针 | 核心未齐前不得用局部 PASS 填满 |
+## 实时进度与验收快照
 
-**治理层结论：** Roadmap 叙事与挂接 **已齐**（含波次 4 入池与 scope 同步）；发版锁仓与取证 **未开**。
+<!-- PM-AUTO-RADAR:START -->
+> **实时聚合摘要（真源直读，零手工抄写）**：目标列车 `v0.40.0` · 锁仓 `commit=PENDING` · 核心完成判定＝**否** · 阻断项 `S5` 收口 **0/10** · 阻断项核心 UAT 全绿 **1/10** · 连接闸就绪 **0/5** · 活跃 Gap：**13 红 ／ 4 黄**。刷新命令：`npm run pm:gaps:sync`。
 
----
+### 1. 核心分母实时状态总表（波次 1–4 × 五道闸）
 
-## B. 五道机制闸（核心 check）
-
-| 闸 | Roadmap 目标 | 模块／分母 | 漏斗镜像 | 测试台 | Roadmap 勾选 | Gap（红／黄） |
+| 稳定 ID | 波次／闸 | 类别 | 开发台（Spec 真源） | 测试台（INDEX 真源） | 判定 | 静态边界与后置说明 |
 |---|---|---|---|---|---|---|
-| **B1 隔离闸** | 控制面故障不拖死问数；正式配置写 | REQ-0171 | S3｜实施中 | **FAIL**（CDP-08 宽 Role 预览替换等） | `[~]` | **红**：UAT 未 PASS；容量对照待执行 |
-| | | REQ-0161 | S3 | **BLOCKED**（AC11／部分必做待证） | `[~]` | **红**：套件未闭环 |
-| **B2 组合闸** | 去笛卡尔／去放大；运行路径去重 | REQ-0172 | S3 | **FAIL**（WRC-01 宽 Role 预览替换） | `[~]` | **红**：与 0171 同窗替换症状耦合 |
-| | | REQ-0173 | S3 | **FAIL**（RWD-D0 替换／Ops 403） | `[~]` | **红**：正式增量对照待证 |
-| **B3 规模闸** | B 档：发现≥1万／启用≥8千／宽角色≥5千 | REQ-0186 | S4｜实现已落地，待验收 | 套件 **PASS**（B1） | `[~]` | **黄**：测试台 PASS；开发台仍 S4≠收口；≠ 体验闸全绿 |
-| | 启用写／后台有界升档挂靠 | REQ-0162 等 | 0162＝S3；水位仍 2k–5k | 0162 **NOT RUN** | `[ ]` | **红**：未在 B 档验收；0133／0134／0156 尚未按 scope 升档挂表 |
-| **B4 体验闸** | 治理＋运维＋发布／语义在 **B 档**可配 | REQ-0187 | S4｜实现已落地，待验收 | 总册套件 **PASS**（B1b） | `[~]` | **黄**：总册 MVP 测试台 PASS；≠ 消费者浏览器 PASS；开发台仍 S4≠收口 |
-| | 代表旅程（3k／规模档历史） | 见 §D | 多为 S3–S5 | 见 §D | `[~]` | **黄→红（对核心）**：现有 PASS 均非 B 档，**不得外推** |
-| **B5 连接闸** | 5 类数据连接全部达到 `verified` | REQ-0190、REQ-0115 | S1｜入池／草案 | `not_registered` | `[ ]` | **红**：SQLite 缺完整治理闭环；ClickHouse／DuckDB 未开放；SQL Server 零实机证据；Hive 缺真实 HS2 实机证据 |
+| `REQ-0171` | 波次 1 · 隔离闸 | 架构底座 | S4（v1.0；验证后置） | `UAT-SUITE-CONTROL-DATA-PLANE-DECOUPLING` → **FAIL**（target-3m） | `[ ]` **红** | 单机控制面／MCP 数据面三进程与 SQLite WAL 隔离；故障窗合法问数不断流 |
+| `REQ-0161` | 波次 1 · 隔离闸 | 架构底座 | S4（v0.5；验证后置） | `UAT-SUITE-LUCY-CONFIG-ROLE` → **BLOCKED**（lean） | `[ ]` **红** | 正式配置写身份 `lucy_config` 接通与 §5.2.1 通用写权转换谓词 |
+| `REQ-0172` | 波次 1 · 组合闸 | 架构底座 | S4（v1.0；验证后置） | `UAT-SUITE-WIDE-ROLE-CARTESIAN` → **FAIL**（target-3m） | `[ ]` **红** | 宽角色组级单写去笛卡尔积与治理全链路 `CR-01`–`CR-06` 去乘法放大 |
+| `REQ-0173` | 波次 1 · 组合闸 | 架构底座 | S4（v1.0；验证后置） | `UAT-SUITE-RUNTIME-WORK-DEDUPLICATION` → **FAIL**（target-3m） | `[ ]` **红** | 问数护栏、语义依赖、描述索引、启用表、外部目录、使用概况与 Ops 七路径去重 |
+| `REQ-0186` | 波次 2 · 规模闸 | 万表夹具 | S4（v1.0） | `UAT-SUITE-TARGET-10K-SCALE-BASELINE` → **PASS**（target-10k） | `[~]` 黄 | `target-10k` ensure/check 基建（发现 ≥10,000／启用 ≥8,000／宽角色 ≥5,000；2C/4Gi） |
+| `REQ-0162` | 波次 2 · 规模闸 | 启用写韧性 | S4（v1.0） | `UAT-SUITE-BULK-TABLE-ONBOARD` → **NOT RUN**（target-3m） | `[ ]` **红** | 大批量选表读结构／Manifest／一次落盘写韧性（注：现合同上限 2k–5k，关闭 B 档 ≥8k 仍需升档合同与后台有界复验） |
+| `REQ-0187` | 波次 3 · 体验闸 | 常用面升档 | S4（v0.1） | `UAT-SUITE-B-TIER-JOURNEY-UX-REVALIDATION` → **PASS**（仅编排） | `[~]` 黄 | B 档治理＋运维观察＋发布／语义配置三面必过旅程总册与 `target-10k` 前置门禁（消费者浏览器跑次另计） |
+| `REQ-0190` | 波次 4 · 连接闸 | 数据连接总册 | S1（伞形总册，由子 Spec 承载） | 由引擎子项承载 | `[ ]` **红** | SQLite／ClickHouse／DuckDB／SQL Server／Hive 5 类连接达 `verified` 伞形总册与对外手册口径收口 |
+| `REQ-0191` | 波次 4 · 连接闸 | SQLite 闭环 | S4（v0.3） | `UAT-SUITE-SQLITE-CONNECTION-FULL-LOOP` → **NOT RUN**（lean） | `[ ]` **红** | SQLite 通用连接全链路闭环与 `verified` 认证（承接 `REQ-0190` W4-1：路径沙箱／强制只读／读结构／裸表名方案 A／冻结真值 Docker 实机＋前台浏览器） |
+| `REQ-0115` | 波次 4 · 连接闸 | 分析型连接器 | S1（v0.1-draft；目标仍写 gated） | `not_registered` | `[ ]` **红** | ClickHouse／DuckDB 开放与实机验证（随 `REQ-0190` 升标 `v0.40.0`；注：现 Spec 目标仍为 `gated`，须升版对齐 `verified` 与治理发现／读结构闭环） |
 
-**闸层结论：** 五闸 **无一全绿**。波次 1 四条均在实施／取证失败或阻塞；波次 2／3 测试台已 PASS（B1／B1b），开发台仍 S4≠收口；波次 4 连接闸刚入池（S1）。
+### 2. 连接闸 5 类目标引擎实时认证矩阵（对照 `database-support-matrix.md` & `data-sources.html`）
 
----
-
-## C. 四波次核心分母 Checklist
-
-### 波次 1 — 单机架构底座
-
-| # | ID | 模块 | 漏斗 | UAT | Roadmap | Gap |
+| 目标引擎 | 归属 ID | 矩阵现值 | 目标状态 | 独立 Spec／阶段 | 测试台现值 | 连接闸判定 |
 |---|---|---|---|---|---|---|
-| W1-1 | REQ-0171 | 控制面／数据面隔离 | S3｜实施中 | FAIL | `[~]` | 红：CDP 未过；宽 Role 预览替换 |
-| W1-2 | REQ-0161 | `lucy_config` 正式写 | S3 | BLOCKED | `[~]` | 红：AC11／必做分支 |
-| W1-3 | REQ-0172 | 宽角色去笛卡尔 | S3 | FAIL | `[~]` | 红：WRC-01 |
-| W1-4 | REQ-0173 | 运行路径去重 | S3 | FAIL | `[~]` | 红：RWD-D0／Ops 403 |
-| W1-5 | 集成 Plan 全真模拟收口 | 四项联验 | — | 未主张整包 PASS | `[ ]` | 黄：依赖 W1-1～4；Roadmap 不代跑 |
+| `SQLite` | `REQ-0191` | `verified` | `verified` | 有（S4） | **NOT RUN** | `[~]` 黄（矩阵已标，待浏览器 UAT） |
+| `ClickHouse` | `REQ-0115` | `unopened` | `verified` | 有（S1，仍写 gated） | **not_registered** | `[ ]` **红** |
+| `DuckDB` | `REQ-0115` | `unopened` | `verified` | 有（S1，仍写 gated） | **not_registered** | `[ ]` **红** |
+| `SQL Server` | `REQ-0190` | `experimental` | `verified` | **无（待拆子 Spec）** | **n/a** | `[ ]` **红** |
+| `Hive` | `REQ-0190` | `planned` | `verified` | **无（待拆子 Spec）** | **n/a** | `[ ]` **红** |
 
-**波次 1 Roadmap 判定：** `[ ]` **未过**（0／4 分母 UAT 绿）。
+### 3. 体验闸三面消费者旅程雷达（自动解析自 `REQ-0187` 映射表；非 `target-10k` 不算核心绿）
 
-### 波次 2 — 万表规模升档（B）
-
-| # | ID／项 | 模块 | 漏斗 | UAT | Roadmap | Gap |
-|---|---|---|---|---|---|---|
-| W2-1 | REQ-0186 | `target-10k` 夹具／ensure／check | S4｜实现已落地，待验收 | 套件 **PASS**（2026-12-05 B1） | `[x]` | 绿（测试台）：隔离栈 Task 7 PASS；开发台仍 S4≠收口；≠ 0187 PASS |
-| W2-2 | B 水位数字可测 | 发现 10k／启用 8k／宽角色 5k | — | B1 **PASS**（2026-12-05：T10K-03 `ensure --profile target-10k` 退出 0；发现 10001／启用 8015／宽 Role 5000，2C／4Gi） | `[x]` | 绿（B 档数字可测）：灌数后 health flaky、XL 计数显示 0 见 B1 Findings，不降级；W2-3／W2-4 仍开口 |
-| W2-3 | REQ-0162 升档挂靠 | 启用写韧性 | S3 | NOT RUN | `[ ]` | 红：现行合同非 B；UAT 未跑 |
-| W2-4 | 后台／扫描／重载 B 复验 | 0133／0134／0156 等 | 多已 S5 于 3k | 非 B | `[ ]` | 黄：scope 写「拉入时补表」——**挂表未完成** |
-
-**波次 2 Roadmap 判定：** `[ ]` **未过**。
-
-### 波次 3 — 常用面体验（绑 B）
-
-| # | ID／项 | 模块 | 漏斗 | UAT | Roadmap | Gap |
-|---|---|---|---|---|---|---|
-| W3-1 | REQ-0187 | 体验总册 | S4｜实现已落地，待验收 | 套件 **PASS**（2026-12-05 B1b） | `[x]` | 绿（总册测试台）；≠ 消费者 PASS；开发台仍 S4≠收口 |
-| W3-2 | 前置 0186 | B 夹具 | S4｜实现已落地，待验收 | 套件 **PASS**（2026-12-05 B1） | `[x]` | 绿（前置）：0186 B1 PASS；开发台仍 S4≠收口 |
-| W3-3 | 三面旅程 B 档 PASS | 治理／运维／发布语义 | — | 仅有 3k／规模档史 | `[ ]` | 红：历史 PASS ≠ B 档核心 PASS |
-
-**波次 3 Roadmap 判定：** `[ ]` **未过**。
-
-### 波次 4 — 明确数据连接 `verified` 认证（Athena 等维持现状）
-
-| # | ID／引擎 | 当前状态 | 漏斗 | Roadmap | Gap |
+| 面 | 代表 REQ | 池表目标版本 | 开发台阶段 | 测试台现行判定（档位） | 对 0.40 B 档核心 |
 |---|---|---|---|---|---|
-| W4-1 | `REQ-0190` · SQLite | 矩阵标 `verified`（仅内部库/`lucy-ops`） | S1 | `[ ]` | 红：缺路径沙箱、只读边界修正、路径编辑、库内发现／自动读表结构与独立 E2E 证据 |
-| W4-2 | `REQ-0115` · ClickHouse | 未开放（KTX 0.16.0 已内置） | S1 | `[ ]` | 红：Spec 仍 v0.1-draft（原目标 `gated` 须升 `verified`）；未开放 UI/服务端与 Docker 夹具 |
-| W4-3 | `REQ-0115` · DuckDB | 未开放（KTX 0.16.0 已内置） | S1 | `[ ]` | 红：同上；须含路径沙箱、`READ_ONLY` 守卫与 Docker 实机证据 |
-| W4-4 | `REQ-0190` · SQL Server | `experimental`（零实机证据） | S1 | `[ ]` | 红：无 Docker 夹具／smoke／UAT；不支持库内表清单与读表结构；手册存在冲突 C2 |
-| W4-5 | `REQ-0190` · Hive | `planned`（Wave A 仅合成夹具） | S1 | `[ ]` | 红：缺隔离 Docker HS2 夹具、实机分区门禁与端到端 `verified` 证据 |
+| 治理配置 | `REQ-0158` 启用表范围进入性能 | `—` | S4 | `UAT-SUITE-ENABLED-TABLES-ENTER-PERF` **PASS**（scale） | `[ ]` 待 B 档复验 |
+| 治理配置 | `REQ-0131` WebUI 大目录 Role 配置（2,000–3,000 表）防卡死与 N+1 消除 | `—` | S5 | `UAT-SUITE-PAGE-DOM-SCALE` **PASS**（target-3m） | `[ ]` 待 B 档复验 |
+| 治理配置 | `REQ-0154` 访问关系图进入性能 | `—` | S4 | `UAT-SUITE-ACCESS-MAP-ENTER-PERF` **PASS**（scale） | `[ ]` 待 B 档复验 |
+| 治理配置 | `REQ-0145` 治理列表第一页打开 | `—` | S5 | `UAT-SUITE-ADMIN-LIST-FIRST-PAGE` **PASS**（scale） | `[ ]` 待 B 档复验 |
+| 治理配置 | `REQ-0143` 授权写入不拖死进程 | `—` | S4 | `UAT-SUITE-AUTHORIZATION-WRITE-LIVENESS` **BLOCKED**（target-3m） | `[ ]` **红（现行档已异常）** |
+| 运维观察 | `REQ-0159` 使用概况进入性能 | `—` | S4 | `UAT-SUITE-ADMIN-USAGE-ENTER-PERF` **FAIL**（scale） | `[ ]` **红（现行档已异常）** |
+| 运维观察 | `REQ-0153` 访问日志问询列表第一页打开 | `—` | S4 | `UAT-SUITE-ADMIN-AUDIT-TURNS-FIRST-PAGE` **PASS**（scale） | `[ ]` 待 B 档复验 |
+| 运维观察 | `REQ-0150` 系统概览待处理事项轻量读取 | `—` | S5 | `UAT-SUITE-OVERVIEW-ACTION-LIGHT` **PASS**（scale） | `[ ]` 待 B 档复验 |
+| 发布／语义配置 | `REQ-0156` 发布内容扫描热路径（文件级增量哈希） | `—` | S4 | `UAT-SUITE-PUBLISH-CONTENT-SCAN-HOTPATH` **PASS**（scale） | `[ ]` 待 B 档复验 |
+| 发布／语义配置 | `REQ-0160` 业务 Wiki／业务 Skill 进入性能 | `—` | S4 | `UAT-SUITE-WIKI-SKILL-ENTER-PERF` **PASS**（scale） | `[ ]` 待 B 档复验 |
 
-**波次 4 Roadmap 判定：** `[ ]` **未过**（0／5 目标连接具备完整通用 `verified` 实机证据）。
+### 4. 实时 Gap 账本（随时调阅；红＝挡核心完成，黄＝治理／收口待闭）
 
----
+| 级别 | 类型码 | 关联对象 | Gap 事实依据 |
+|---|---|---|---|
+| **红** | `GAP-UAT-RED` | `REQ-0171` | 波次 1 · 隔离闸 开发台 S4（WebUI/Docker/统一验证后置），测试台 `UAT-SUITE-CONTROL-DATA-PLANE-DECOUPLING` 现行判定 **FAIL** |
+| **红** | `GAP-UAT-RED` | `REQ-0161` | 波次 1 · 隔离闸 开发台 S4（WebUI/Docker/统一验证后置），测试台 `UAT-SUITE-LUCY-CONFIG-ROLE` 现行判定 **BLOCKED** |
+| **红** | `GAP-UAT-RED` | `REQ-0172` | 波次 1 · 组合闸 开发台 S4（WebUI/Docker/统一验证后置），测试台 `UAT-SUITE-WIDE-ROLE-CARTESIAN` 现行判定 **FAIL** |
+| **红** | `GAP-UAT-RED` | `REQ-0173` | 波次 1 · 组合闸 开发台 S4（WebUI/Docker/统一验证后置），测试台 `UAT-SUITE-RUNTIME-WORK-DEDUPLICATION` 现行判定 **FAIL** |
+| **黄** | `GAP-S4-CLOSURE` | `REQ-0186` | 波次 2 · 规模闸 测试台 `UAT-SUITE-TARGET-10K-SCALE-BASELINE` 已 PASS，开发台仍处 S4（待收口记录升 S5） |
+| **红** | `GAP-UAT-UNRUN` | `REQ-0162` | 波次 2 · 规模闸 开发台 S4（v1.0），测试台 `UAT-SUITE-BULK-TABLE-ONBOARD` 现为 **NOT RUN**（缺实机／前台浏览器验收证据） |
+| **红** | `GAP-SCALE-CEILING` | `REQ-0162` | 波次 2 · 规模闸 现行 Spec 合同上限仅 2,000–5,000 表，未覆盖 B 档硬水位 ≥8,000 启用表写韧性与后台有界复验 |
+| **黄** | `GAP-UX-ORCHESTRATION` | `REQ-0187` | 波次 3 · 体验闸 总册编排 preflight 已 PASS（开发台 S4），但不代表消费者页面在 B 档浏览器 PASS |
+| **红** | `GAP-UAT-UNRUN` | `REQ-0191` | 波次 4 · 连接闸 开发台 S4（v0.3），测试台 `UAT-SUITE-SQLITE-CONNECTION-FULL-LOOP` 现为 **NOT RUN**（缺实机／前台浏览器验收证据） |
+| **红** | `GAP-SPEC-MISMATCH` | `REQ-0115` | 波次 4 · 连接闸 Spec（v0.1-draft，S1）出口目标仍写为 `gated`，未升版对齐 `verified` 及库内发现／读结构闭环 |
+| **红** | `GAP-UAT-UNRUN` | `REQ-0115` | 波次 4 · 连接闸 开发台 S1（v0.1-draft），测试台 `not_registered` 现为 **not_registered**（缺实机／前台浏览器验收证据） |
+| **黄** | `GAP-CONN-PREMATURE` | `SQLite (REQ-0191)` | 支持矩阵已标 `verified`，但对应 `REQ-0191` 测试台仍为 **NOT RUN**（待前台浏览器跑次落盘闭合 SC-12） |
+| **红** | `GAP-CONN-NOSPEC` | `SQL Server (REQ-0190)` | 目标连接 `SQL Server` 矩阵现为 `experimental`，尚未拆出独立 0.40 功能 Spec 与 Docker 实机／浏览器 UAT |
+| **红** | `GAP-CONN-NOSPEC` | `Hive (REQ-0190)` | 目标连接 `Hive` 矩阵现为 `planned`，尚未拆出独立 0.40 功能 Spec 与 Docker 实机／浏览器 UAT |
+| **红** | `GAP-DOC-OVERPROMISE` | `data-sources.html` | 对外用户手册「支持的数据库」仍列出非 verified 引擎：SQL Server(矩阵=experimental)、Oracle(矩阵=roadmap)、Amazon Athena(矩阵=experimental)（违反连接闸不通过红线） |
+| **红** | `GAP-UX-BTIER` | `波次 3 消费者旅程` | 三面 10/10 个代表锚点尚未在 `target-10k`（B 档）完成真实前台浏览器复验；且现行规模档已有红/黄灯：REQ-0143(BLOCKED)、REQ-0159(FAIL) |
+| **黄** | `GAP-REL-LOCK` | `v0.40.0.json` | 发版锁仓 `commit=PENDING`，`S5.rel` 发布取证未开（核心分母收口前保持待定） |
+<!-- PM-AUTO-RADAR:END -->
 
-## D. 体验闸代表模块雷达（历史档 ≠ 核心绿）
+## 完成定义
 
-> 仅供统领看见「模块面」；**全部未在 B 档复验**，故对 0.40 核心一律不得勾 `[x]`。
+1. 核心分母 100% 达 `S5`／`S5.func` 功能合同收口且无「验证后置」欠账。
+2. 五道机制闸（隔离闸、组合闸、B 档规模闸、B 档体验闸三面真实前台浏览器旅程、5 类数据连接 Docker 实机 `verified`＋对外手册无过度承诺）活跃红灯 Gap 清零。
+3. 正式切版锁仓后由独立 `S5.rel` 发布取证轨承接上线判定。
 
-| 面 | 代表 REQ | 漏斗镜像 | 测试台（现行档） | 对 0.40 核心 |
-|---|---|---|---|---|
-| 治理 | 0158 启用表进入 | S3 | PASS（规模档） | `[ ]` 须 B 复验 |
-| 治理 | 0154 访问关系图 | S4 | PASS（规模档） | `[ ]` |
-| 治理 | 0145 列表第一页 | S5 | PASS（规模档） | `[ ]` |
-| 治理 | 0143 授权写存活 | S4 | BLOCKED | `[ ]` 黄／红 |
-| 运维 | 0159 使用概况 | S4 | FAIL | `[ ]` 红（uep-r1；S4 待验收／待重验） |
-| 运维 | 0153 访问日志 | S3 | PASS（规模档） | `[ ]` |
-| 运维 | 0150 概览待办 | S5 | PASS（规模档） | `[ ]` |
-| 发布／语义 | 0156 发布扫描 | S3 | PASS（规模档） | `[ ]` |
-| 发布／语义 | 0160 Wiki／Skill 进入 | S3 | PASS（规模档） | `[ ]` |
+## 风险与非监控边界
 
----
-
-## E. 总判与 Gap 摘要（汇报用）
-
-### 总判（2026-12-05）
-
-| 层级 | 判定 |
-|---|---|
-| Roadmap 治理制品 | **黄**（方向 v0.3＋scope v0.2＋`REQ-0190`/`0115` 已同步；波次 4 细则待拆 Spec 确权） |
-| 波次 1 | **红**（四条均未 UAT 绿；共享「宽 Role 预览替换」症状） |
-| 波次 2 | **黄**（0186 UAT PASS／B1；开发台仍 S4≠收口） |
-| 波次 3 | **黄**（0187 总册 UAT PASS／B1b；消费者旅程另账；开发台仍 S4） |
-| 波次 4 | **红**（`REQ-0190`/`0115` 均 S1；5 类目标连接尚未齐备 Docker 实机 `verified` 证据） |
-| **0.40 核心完成** | **`[ ]` 否** |
-
-### 优先 Gap 清单（只汇报，不派工落地）
-
-1. **红／耦合：** 0171／0172／0173 测试台 FAIL 均指向宽 Role 预览／控制面替换——波次 1 共同阻塞面。  
-2. **红：** 0161 BLOCKED（正式性能／必做分支）。  
-3. **红（新增）：** 波次 4 连接闸（`REQ-0190`、`REQ-0115`）5 类连接均缺完整 `verified` 实机闭环——SQLite 缺治理闭环与独立 E2E、ClickHouse／DuckDB 未开放且原 Spec 目标仅 `gated`、SQL Server 零实机证据、Hive 缺真实 Docker HS2 实机证据。  
-4. **黄：** 0186 UAT PASS（B1）——开发台仍 S4；规模闸核心收口／0162 等升档挂表仍开。  
-5. **黄：** 0187 总册 UAT PASS（B1b）——≠ 消费者浏览器 PASS；开发台仍 S4≠收口。  
-6. **黄：** scope 中 0133／0134／0156／0162 等升档挂表未完成；0162 UAT NOT RUN。  
-7. **黄：** 0159 现行规模档已 FAIL——即使未到 B，运维面已有已知缺口。  
-8. **黄：** tag／`X_REL` 未锁——不挡核心工程，挡「已发版」话术。
-
-### 明确不监控为 0.40 核心（维持现状／辅线）
-
-- **Amazon Athena**、Oracle、BigQuery、Snowflake、MongoDB——暂不支持，维持现状，**不进**本 checklist 核心勾选。  
-- REQ-0139 多副本 HA、REQ-0174 整实例备份——可另表跟踪，**不进**本 checklist 核心勾选。
-
----
-
-## F. 刷新检查单（下次监控时用）
-
-- [ ] 重读常青池：0171／0161／0172／0173／0186／0187／0162／0190／0115 漏斗与目标版本  
-- [ ] 重读 UAT INDEX 与 `database-support-matrix.md`：上列套件与 5 类连接支持状态是否变化  
-- [ ] 核对 scope 阻断表是否仍与核心方向四波一致  
-- [ ] 更新本文件版本号／快照日期／§E 总判  
-- [ ] 仍只汇报 Gap；不改 Spec、不改运行代码、不代填 UAT PASS  
+- **B1 实测已暴露的 B 档冷启风险**：[2026-12-05-cursor-b1-t10k](../qa/uat/suites/target-10k-scale-baseline/runs/2026-12-05-cursor-b1-t10k.md) 记录在 `target-10k`＋`2C/4Gi` 下灌数后冷启出现 `webui-replace`／`startup_deadline`／HTTP health flaky，且 `uat_scale_mysql_xl` 发现计数显示 `0`——虽不降级 `0186` CLI 基建套件，但会直接威胁波次 3 消费者浏览器旅程 R0 就绪。
+- **明确不纳入 0.40 核心监控（维持现状／辅线）**：Amazon Athena、Oracle、BigQuery、Snowflake、MongoDB（暂不支持，维持现状，不升 `verified`）；`REQ-0139` 多副本 HA；`REQ-0174` 整实例备份恢复。
 
 ## 变更
 
-- v0.2（2026-12-05）：依委托人升级指令同步 0.40 核心方向 v0.3 与 scope v0.2；新增 B5 连接闸与波次 4（SQLite／ClickHouse／DuckDB／SQL Server／Hive 达 `verified`），登记 `REQ-0190` 与升标的 `REQ-0115`；明确 Athena 等维持现状。
-- v0.1（2026-12-04）：委托人要求 Roadmap 统领 checklist；首版快照。同日 Codex CLI 台账一致性测试 **PASS**（[记录](../reviews/2026-12-04-lucy-0-40-roadmap-checklist-codex-test.md)）；未改勾选。
+- v0.3（2026-12-05）：按 `REQ-0195` 升级为真源直读自动聚合看板（`PM-AUTO-RADAR` 受控块＋`npm run pm:gaps:sync`），彻底消除手工抄写 `S3/S4` 与 UAT 状态滞后；同步波次 1／快车道升 `S4`（验证后置）及 `REQ-0191` SQLite 进展。
+- v0.2（2026-12-05）：依委托人升级指令同步 0.40 核心方向 v0.3 与 scope v0.2；新增 B5 连接闸与波次 4。
+- v0.1（2026-12-04）：首版快照；同日 Codex CLI 台账一致性测试 PASS。

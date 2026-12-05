@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 | 实施计划（Plan／治理架构演进） |
 | 版本 / 日期 | v1.0 / 2026-11-26 |
-| 状态 | S5｜v1.0（Wave 0–2 全部执行落地完成，SC-01–SC-08 全量门禁验证通过；不触碰任何业务运行时代码）；≠ 任何产品功能合同收口；≠ 可上线 |
+| 状态 | S5.func｜v1.0（Wave 0–2 全部执行落地完成，SC-01–SC-08 全量门禁验证通过；不触碰任何业务运行时代码）；≠ 任何产品功能合同收口；≠ 可上线 |
 | 关联现状基线 | [`lucy-20261107-lucy-0-30-feature-inventory-pool.md`](lucy-20261107-lucy-0-30-feature-inventory-pool.md)（全表 110 行／111 唯一 REQ，v2.92）· [`lucy-20261102-lucy-0-30-0-requirement-pool-plan.md`](lucy-20261102-lucy-0-30-0-requirement-pool-plan.md)（111 唯一 REQ，v0.183）· [`lucy-20261122-spec-status-funnel-gate-spec.md`](../specs/lucy-20261122-spec-status-funnel-gate-spec.md)（P1-73 v1.3） |
 | 授权边界 | **终稿已确权且迁移落地授权已获得（委托人 2026-11-26）**。允许按 Wave 0→1→2 落地常青需求池、`v0.35.0-scope.md`、旧池只读冻结横幅、10 对漏迁 Spec／Plan 阶段格回填与 grandfather 净减、`lint-spec-docs.mjs` 升级及治理文档修订；**严禁触碰任何业务运行时代码**（`webui/src/**`、`webui/server/**`、`deploy/**`）。本计划不构成对任何产品功能的开发授权 |
 | 验收 | 总账物理全表 110 行（111 唯一 REQ）＋按 OQ-4 决定的 9 条未来池条目 100% 守恒对账；单行精简不复造巨表；`lint:inventory-stage` 补齐加粗行解析盲区并兼容历史与新稳定 ID；CI 门禁全绿；历史文件与评审证据零断链 |

@@ -7,8 +7,8 @@
 | 日期 / 目标版本 | 2026-11-30／`—`（可调；建议与规模敏感 P0 止血项同步） |
 | 功能编号 / 优先级 | **REQ-0138**／**P0**。解锁 [REQ-0131](../backlog/entries/REQ-0131-large-catalog-role-config-ui-perf.md) `UAT-PDS-08`、[P1-75](lucy-20261123-interactive-read-resilience-spec.md) 09-C／G2，以及后续 REQ-0132／0133 等对 `target-3m` 的依赖 |
 | 台账号 | 无。挂常青需求池 `REQ-0138` |
-| 阶段 | **S5** |
-| 状态 | **S5｜功能合同已收口**／**v1.0**（2026-11-30）。SC-01–SC-06 全绿：单测 49；`check`／幂等 ensure 在 **2C／2Gi 无 RELAX** 下 exit 0（[收口](../reviews/2026-11-30-req0138-s5-closure-record.md)；[回执](../../inbox/uat-0138-task8-2c2gi-receipt.md)）。配对 [Plan](../plans/lucy-20261130-target-3m-scale-perf-test-infra-plan.md)；**≠** 消费者 UAT PASS；**≠** 可上线 |
+| 阶段 | **S5.func** |
+| 状态 | **S5.func｜功能合同已收口**／**v1.0**（2026-11-30）。SC-01–SC-06 全绿：单测 49；`check`／幂等 ensure 在 **2C／2Gi 无 RELAX** 下 exit 0（[收口](../reviews/2026-11-30-req0138-s5-closure-record.md)；[回执](../../inbox/uat-0138-task8-2c2gi-receipt.md)）。配对 [Plan](../plans/lucy-20261130-target-3m-scale-perf-test-infra-plan.md)；**≠** 消费者 UAT PASS；**≠** 可上线 |
 | 授权边界 | 测试基建已收口。本条仅改测试基建脚本／文档／npm 入口，**禁止**改 WebUI／Proxy／KTX 产品运行代码 |
 | 需求来源 | 委托人 2026-11-30：未来 3 个月生产水位前置为规模敏感 Spec 收口防线；收口编排路径 A（先 0138 MVP 再压测） |
 | 实施主体 | `scripts/uat/check-uat-scale-baseline.mjs`、`ensure-scale-baseline*.mjs`、相关 seed 脚本、`docs/qa/uat/scale-baseline.md` §1.3 指针、`package.json` npm 入口；复用既有 large-schema／access／wiki／audit 造数 |

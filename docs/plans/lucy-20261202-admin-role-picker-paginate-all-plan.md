@@ -12,7 +12,7 @@
 | 适用范围 | 已获开发授权延续（「批准继续」）。按配对 Spec 实施。不代表可上线 |
 | 输出位置 | docs/plans/lucy-20261202-admin-role-picker-paginate-all-plan.md |
 | 稳定 ID | REQ-0163 |
-| 状态 | **S5｜Plan v1.1，配对 Spec v1.2，功能合同已收口（2026-12-02）**。SC-01–SC-07 全部通过，见[收口记录](../reviews/2026-12-02-req0163-s5-closure-record.md) |
+| 状态 | **S5.func｜Plan v1.1，配对 Spec v1.2，功能合同已收口（2026-12-02）**。SC-01–SC-07 全部通过，见[收口记录](../reviews/2026-12-02-req0163-s5-closure-record.md) |
 | 授权边界 | 随 Spec「修正」「批准继续」；不授权出包／上线 |
 | 验收 | SC-01–SC-07；浏览器验证节见下 |
 

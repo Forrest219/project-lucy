@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 | 实施计划（Plan） |
 | 版本 / 日期 | **v1.1** / 2026-11-22 |
-| 状态 | 阶段:S5｜v1.1。功能合同已收口（2026-11-22，P1-54 S5 严口径收口批；与 Spec 同句）。开发授权已获得；Plan 步骤 1–4 已落地（journeys.yaml 内容、CompatConfigProfile、题库契约测；QB-ACL-03b-gate v2 为 scoped 行隔离成交）。SC-01–SC-24 证据审计＋实现 CR PASS；严口径复跑 candidate PASS（零 new deny、零 expected denial becoming allow、34／34、三维 PASS）。共享套件 INDEX 由 P1-53 certifyCandidate 升 PASS（2026-11-22）。≠ 可上线 |
+| 状态 | 阶段:S5.func｜v1.1。功能合同已收口（2026-11-22，P1-54 S5 严口径收口批；与 Spec 同句）。开发授权已获得；Plan 步骤 1–4 已落地（journeys.yaml 内容、CompatConfigProfile、题库契约测；QB-ACL-03b-gate v2 为 scoped 行隔离成交）。SC-01–SC-24 证据审计＋实现 CR PASS；严口径复跑 candidate PASS（零 new deny、零 expected denial becoming allow、34／34、三维 PASS）。共享套件 INDEX 由 P1-53 certifyCandidate 升 PASS（2026-11-22）。≠ 可上线 |
 | 主 Spec | [`docs/specs/lucy-20261118-mcp-upgrade-question-bank-spec.md`](../specs/lucy-20261118-mcp-upgrade-question-bank-spec.md) **v1.1** |
 | 父门禁 | [P1-53 v1.1](../specs/lucy-20261118-mcp-upgrade-compatibility-spec.md)（加载／digest／判定／D27；**不**创建题库内容） |
 | 总账 | **P1-54**／REQ-030-075；P0 底线题库＋配置合同；不入核心分母 |

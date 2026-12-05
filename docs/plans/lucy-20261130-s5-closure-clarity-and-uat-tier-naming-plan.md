@@ -7,7 +7,7 @@
 | 文档类型 / 版本 | Implementation Plan／v1.0 |
 | 日期 | 2026-11-30 |
 | 委托人 | xingchen |
-| 状态 | S5｜纯文档／测试台表述优化（Track A／B／C 已完成）；≠ 重开功能合同 |
+| 状态 | S5.func｜纯文档／测试台表述优化（Track A／B／C 已完成）；≠ 重开功能合同 |
 | 授权边界 | 只改 `docs/specs`／`docs/qa/uat`／`docs/reviews`／`docs/governance` 表述；**禁止**改运行代码、vitest、compose |
 | 验收 | Track A／B／C 全部勾选；e2e-ledger 同句镜像完成；术语合规 |
 

@@ -6,8 +6,8 @@
 | 文档类型 / 版本 | Spec（架构重构与客户现场适配）／**v1.3**（功能合同收口） |
 | 日期 / 目标版本 | 2026-12-01／产品线 `0.35.0`（`lucy-v0.35`） |
 | 功能编号 / 优先级 | **REQ-0142**／**P0** |
-| 阶段 | S5 |
-| 状态 | S5｜**功能合同已收口**（2026-12-01，[收口记录](../reviews/2026-12-01-req0142-s5-closure-record.md)）。UAT 套件 PASS。≠ 可上线 |
+| 阶段 | S5.func |
+| 状态 | S5.func｜**功能合同已收口**（2026-12-01，[收口记录](../reviews/2026-12-01-req0142-s5-closure-record.md)）。UAT 套件 PASS。≠ 可上线 |
 | 授权边界 | **功能合同已收口**（2026-12-01）。≠ 可上线 |
 | 需求 / 验收 | [常青需求池 REQ-0142](../backlog/README.md) · [条目正文](../backlog/entries/REQ-0142-unhardcode-sensitive-tables-and-unscoped-meta-gate.md) · 验收 SC-01–SC-13 · [收口](../reviews/2026-12-01-req0142-s5-closure-record.md) |
 | 撰写人 / 委托人 | Claude（据 Codex 起草的 v0.1 修订）／xingchen |

@@ -13,8 +13,8 @@
 | 文档版本 / 日期 | **v0.1** / 2026-11-27 |
 | 主 Spec | [lucy-20261126-question-budget-analyst-workflow-revision-spec.md](../specs/lucy-20261126-question-budget-analyst-workflow-revision-spec.md)（**v1.0-r8**） |
 | 编号 | **REQ-0122** |
-| 阶段 | S5 |
-| 状态 | S5｜**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-req0122-s5-closure-record.md)）。UAT PASS WITH FINDINGS（F1–F3 已关）；≠ 可上线 |
+| 阶段 | S5.func |
+| 状态 | S5.func｜**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-req0122-s5-closure-record.md)）。UAT PASS WITH FINDINGS（F1–F3 已关）；≠ 可上线 |
 | 授权边界 | 允许改运行代码／单测／demo 验证；**未授权** push／发布／客户出包／`--fresh` 除非另授 |
 | 验收 | Spec SC-01–SC-12＋SC-02b＋SC-07b ↔ UAT-SUITE-BUDGET-ANALYST-UX v1.1；跨 Spec IMC-03 混合臂 |
 | 实施主体 | Lucy；不改 KTX |

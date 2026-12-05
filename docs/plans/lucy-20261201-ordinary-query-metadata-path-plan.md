@@ -12,7 +12,7 @@
 | 适用范围 | 功能合同已收口。第 1–6 步完成；规模档 UAT PASS。≠ 可上线 |
 | 输出位置 | docs/plans/lucy-20261201-ordinary-query-metadata-path-plan.md |
 | 稳定 ID | REQ-0147 |
-| 状态 | S5｜v1.2。功能合同已收口（[2026-12-02 收口记录](../reviews/2026-12-02-req0147-s5-closure-record.md)）。第 1–6 步完成；测试台规模档 **PASS**。≠ 可上线 |
+| 状态 | S5.func｜v1.2。功能合同已收口（[2026-12-02 收口记录](../reviews/2026-12-02-req0147-s5-closure-record.md)）。第 1–6 步完成；测试台规模档 **PASS**。≠ 可上线 |
 | 授权边界 | 配对 Spec 为 S5。收口后运行代码改动须新授权；本条收口不表示可上线 |
 | 验收 | SC-01 至 SC-08；测试台 `UAT-SUITE-ORDINARY-QUERY-METADATA` |
 

@@ -5,9 +5,9 @@
 | 文档类型 / 版本 | 功能设计基线 / **v1.1** |
 | 日期 | 2026-11-22 |
 | 功能编号 / 优先级 | **REQ-030-095／清单 P1-74**；修订 Spec 162 §7.2 与窗口 Spec 的**逃生档数／可达性／新问询通道** / P1（主路径可用性） |
-| 阶段 | S5 |
+| 阶段 | S5.func |
 | 收口范围 | scoped：功能轴 BESC-R0／01–06／08／09／10B／11／12；不含 BESC-07 begin-active、BESC-10A busy≥300s、Wave D 全量 34 案分母（另案） |
-| 状态 | S5｜**v1.1；功能合同已收口（2026-11-22，S4→S5 并行波次·scoped）**。实现已提交（`72d47cb0`）；开发授权已执行；实现 CR **APPROVE**（[reviews/2026-11-22-p174-budget-escape-implementation-cr](../reviews/2026-11-22-p174-budget-escape-implementation-cr.md)）；UAT [`UAT-SUITE-BUDGET-ESCAPE`](../qa/uat/suites/budget-escape/runs/2026-11-22-kimi-p174-budget-escape.md) 功能轴 PASS WITH GAPS（BESC-07／10A 环境 BLOCKED 写入收口范围）。不入核心分母。≠ 可上线 |
+| 状态 | S5.func｜**v1.1；功能合同已收口（2026-11-22，S4→S5 并行波次·scoped）**。实现已提交（`72d47cb0`）；开发授权已执行；实现 CR **APPROVE**（[reviews/2026-11-22-p174-budget-escape-implementation-cr](../reviews/2026-11-22-p174-budget-escape-implementation-cr.md)）；UAT [`UAT-SUITE-BUDGET-ESCAPE`](../qa/uat/suites/budget-escape/runs/2026-11-22-kimi-p174-budget-escape.md) 功能轴 PASS WITH GAPS（BESC-07／10A 环境 BLOCKED 写入收口范围）。不入核心分母。≠ 可上线 |
 | 终审记录 | [Spec／Plan／UAT 终稿审阅](../reviews/2026-11-22-question-budget-mainpath-escape-final-review.md)；[实现 CR APPROVE](../reviews/2026-11-22-p174-budget-escape-implementation-cr.md)；UAT [2026-11-22-kimi-p174-budget-escape](../qa/uat/suites/budget-escape/runs/2026-11-22-kimi-p174-budget-escape.md)；2026-11-22 scoped S5 |
 | 决策来源 | 2026-11-22 委托人：合法用户额度用尽后必须有 fallback；不得因异常拦截误伤正常长问询体感。同日批准修订建议并定稿。取证见 [`inbox/2026-11-22-question-budget-pm-scenario-report.md`](../../inbox/2026-11-22-question-budget-pm-scenario-report.md)、[`docs/lessons/2026-11-22-question-budget-exhausted-recurring.md`](../lessons/2026-11-22-question-budget-exhausted-recurring.md) |
 | 与既有 Spec 的关系 | **修订** Spec 162 §7.2 的续查档数与「再问」可达性，以及窗口 Spec（`lucy-20261029-question-budget-window-optimization-spec`）在 **begin 不可用** 时的逃生合同。**不改** 60／300 默认阈值（REQ-030-033）、settled busy、稳定作用域键、失败四维度、旁路纳管。与 P1-60（零绑定隐藏 begin／`begin_not_available`）**正交互补**：P1-60 保证无绑定可直接问数；本条保证问数过程中触顶后仍有主路径逃生，且硬停后可**显式新开问询** |

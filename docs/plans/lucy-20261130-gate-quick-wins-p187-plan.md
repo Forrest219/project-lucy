@@ -4,8 +4,8 @@
 |---|---|
 | 文档类型 / 版本 | Plan／**v0.1-draft** |
 | 日期 / 目标版本 | 2026-11-30／产品线 `0.35.0`（分支 `lucy-v0.35`） |
-| 阶段 | **S5** |
-| 状态 | **S5｜v1.0**。配对 Spec 功能合同已收口（2026-11-30）；Q1–Q4 已落地；测试台 `not_registered`；≠ 可上线 |
+| 阶段 | **S5.func** |
+| 状态 | **S5.func｜v1.0**。配对 Spec 功能合同已收口（2026-11-30）；Q1–Q4 已落地；测试台 `not_registered`；≠ 可上线 |
 | 主 Spec | [`docs/specs/lucy-20261130-gate-quick-wins-p187-spec.md`](../specs/lucy-20261130-gate-quick-wins-p187-spec.md) |
 | 需求池 | **REQ-030-108**／**P1-87**；常青池 [条目](../backlog/entries/REQ-030-108-gate-quick-wins.md)（可选正文） |
 | 授权边界 | 终稿确权 + 委托人 **分项** 开发授权前，禁止改 `.github/workflows`、`scripts/upgrade`（用户委派 wave 亦同）。允许同步 Spec／Plan／backlog 正文 |

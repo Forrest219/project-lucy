@@ -3,8 +3,8 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 / 版本 | Plan／**v1.0** |
-| 阶段 | S5 |
-| 状态 | 阶段:S5｜v1.0。配对 Spec 已功能合同收口（2026-11-30，[收口记录](../reviews/2026-11-30-req0131-s5-closure-record.md)）；`UAT-PDS-08` **PASS**（`target-3m`＋2C／2Gi）；Task 1–5 已落地；≠ 可上线 |
+| 阶段 | S5.func |
+| 状态 | 阶段:S5.func｜v1.0。配对 Spec 已功能合同收口（2026-11-30，[收口记录](../reviews/2026-11-30-req0131-s5-closure-record.md)）；`UAT-PDS-08` **PASS**（`target-3m`＋2C／2Gi）；Task 1–5 已落地；≠ 可上线 |
 | 主 Spec | [`docs/specs/lucy-20261130-large-catalog-role-config-ui-perf-spec.md`](../specs/lucy-20261130-large-catalog-role-config-ui-perf-spec.md) |
 | 授权边界 | **开发授权已获得**（2026-11-30） |
 | 验收 | Spec SC-01–SC-06；交互合同元素 E1–E9 |

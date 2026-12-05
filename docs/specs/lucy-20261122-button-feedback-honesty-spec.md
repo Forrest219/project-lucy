@@ -6,9 +6,9 @@
 | 文档类型 / 版本 | Spec（事故修复 lite）／**v1.0** |
 | 日期 / 目标版本 | 2026-11-22／产品线 `0.30.0` |
 | 功能编号 / 优先级 | **P1-42**／REQ-030-063／**P1**。**不入核心分母** |
-| 阶段 | S5 |
+| 阶段 | S5.func |
 | 收口范围 | scoped：必做 BTN-01–06／08–10 REAL；S01／S02；G1；BTN-07＝HONEST-FAILURE（失败诚实）。不含 6 入口 NOT-RUN、BTN-07 成功下文件、低权限／网络／`runtimeAck=false`／超大文件（单测保留） |
-| 状态 | S5｜**v1.0；功能合同已收口（2026-11-22，scoped；B1）**。实现已提交 `f1436556`；测试台改后 PASS WITH GAP；[收口记录](../reviews/2026-11-22-p158-p159-p142-p144-s5-closure-record.md)。不入核心分母。≠ 可上线 |
+| 状态 | S5.func｜**v1.0；功能合同已收口（2026-11-22，scoped；B1）**。实现已提交 `f1436556`；测试台改后 PASS WITH GAP；[收口记录](../reviews/2026-11-22-p158-p159-p142-p144-s5-closure-record.md)。不入核心分母。≠ 可上线 |
 | 决策来源 | 委托人 2026-11-17 C 档授权；2026-11-22 勾选 B1（砍 NOT-RUN＋lite Spec）并授权改 Spec／收口 |
 | 需求来源 | 错题 [button-feedback-silent-failure](../lessons/2026-11-17-button-feedback-silent-failure.md)；前序 P1-40 |
 | 实施计划 | [配对 Plan](../plans/lucy-20261122-button-feedback-honesty-plan.md) |

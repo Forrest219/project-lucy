@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划 / **v1.0** |
 | 日期 / 功能编号 | 2026-11-24／**P1-84**／REQ-030-105 |
-| 状态 | S5｜v1.0。**功能合同已收口**（2026-11-28，[收口记录](../reviews/2026-11-28-p184-s5-closure-record.md)）；测试台 PASS；差集 D-1 外挂；≠ 可上线 |
+| 状态 | S5.func｜v1.0。**功能合同已收口**（2026-11-28，[收口记录](../reviews/2026-11-28-p184-s5-closure-record.md)）；测试台 PASS；差集 D-1 外挂；≠ 可上线 |
 | 授权边界 | 终稿确权已获委托人明示；**开发授权须委托人另发**，在此之前禁止改产品运行代码、禁止建 runner 脚本 |
 | 验收 | Spec SC-01–SC-08；`UAT-PES-R0／01–08`（含 04b；06b 条件触发）；SC-09 随 OQ-6 延期 |
 | 关联 | [Spec](../specs/lucy-20261124-public-entry-static-isolation-spec.md) · [UAT](../qa/uat/suites/public-entry-static/suite.md) · [对抗评审](../reviews/2026-11-24-p1-84-public-entry-static-isolation-adversarial-review.md) · [INDEX](../qa/uat/INDEX.md) |

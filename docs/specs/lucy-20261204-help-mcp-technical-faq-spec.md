@@ -4,8 +4,8 @@
 |---|---|
 | 文档类型 / 版本 | 产品功能合同 / v1.0 |
 | 日期 / 需求 | 2026-12-04 / REQ-0184，P1，不入既有核心分母 |
-| 阶段 | S5 |
-| 状态 | S5｜功能合同已收口（2026-12-04）。帮助正文、入口、纠偏及 SC-01–SC-08 验证完成；范围仅为文档交付，问数运行时未重新验收。本条收口不表示可上线 |
+| 阶段 | S5.func |
+| 状态 | S5.func｜功能合同已收口（2026-12-04）。帮助正文、入口、纠偏及 SC-01–SC-08 验证完成；范围仅为文档交付，问数运行时未重新验收。本条收口不表示可上线 |
 | 事实基线 | `lucy-v0.40` HEAD `bfb2582c7af7ab3e0a75272bf3cab9e648207f47`；Dockerfile 捆绑 KTX 0.16.0；不纳入其他未提交运行时改动 |
 | 实施计划 | [Plan](../plans/lucy-20261204-help-mcp-technical-faq-plan.md) |
 | 测试台 | [UAT-SUITE-HELP-MCP-TECHNICAL](../qa/uat/suites/help-mcp-technical-faq/suite.md) |

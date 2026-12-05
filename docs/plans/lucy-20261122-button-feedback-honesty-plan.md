@@ -10,7 +10,7 @@
 | 委托人 | xingchen |
 | 基于材料 | [Spec](../specs/lucy-20261122-button-feedback-honesty-spec.md)；错题；UAT suite |
 | 适用范围 | P1-42／REQ-030-063 事故修复归档与 scoped 收口 |
-| 状态 | S5｜**v1.0；功能合同已收口（2026-11-22，scoped；B1）**。实现已提交 `f1436556`。[收口记录](../reviews/2026-11-22-p158-p159-p142-p144-s5-closure-record.md)。≠ 可上线 |
+| 状态 | S5.func｜**v1.0；功能合同已收口（2026-11-22，scoped；B1）**。实现已提交 `f1436556`。[收口记录](../reviews/2026-11-22-p158-p159-p142-p144-s5-closure-record.md)。≠ 可上线 |
 | 授权边界 | 委托人 2026-11-22 B1＋改 Spec／收口；**未授权**补跑 NOT-RUN、push、发布、客户出包 |
 | 验收 | Spec SC-01–04；测试台 INDEX；`lint:button-feedback` |
 | 输出位置 | `docs/plans/lucy-20261122-button-feedback-honesty-plan.md` |

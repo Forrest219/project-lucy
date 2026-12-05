@@ -3,7 +3,7 @@
 | 元数据 | 内容 |
 |---|---|
 | 配对 Spec | [lucy-20261128-question-budget-continuity-agent-context-spec.md](../specs/lucy-20261128-question-budget-continuity-agent-context-spec.md) v0.2 |
-| 状态 | S5｜v1.1。**功能合同已收口**（[收口记录](../reviews/2026-11-28-req0125-s5-closure-record.md)）；测试台 PASS；QDS ST-03／REQ-0124 另账 |
+| 状态 | S5.func｜v1.1。**功能合同已收口**（[收口记录](../reviews/2026-11-28-req0125-s5-closure-record.md)）；测试台 PASS；QDS ST-03／REQ-0124 另账 |
 | 授权边界 | 开发授权已获得（2026-11-28）；收口后仅允许缺陷修复／文档镜像，不开 REQ-0124 |
 | 验收 | SC-BC-01–08 关闭；[`UAT-SUITE-BUDGET-CONTINUITY` PASS](../qa/uat/suites/budget-continuity/runs/2026-11-28-cursor-claude-budget-continuity.md)；单测 auto-escape＋escape 回归绿 |
 | 范围 | Proxy 预算闸内联自动 continue／new_question；审计与 `_meta`；单测；UAT；回退开关 |

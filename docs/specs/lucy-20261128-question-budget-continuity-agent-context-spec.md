@@ -5,8 +5,8 @@
 | 文档类型 / 版本 | 功能设计基线／**v0.2** |
 | 日期 | 2026-11-28 |
 | 功能编号 / 优先级 | **REQ-0125**／**P0**（补强 P1-74／REQ-0122） |
-| 阶段 | S5 |
-| 状态 | S5｜v0.2。**功能合同已收口**（2026-11-28，[收口记录](../reviews/2026-11-28-req0125-s5-closure-record.md)：SC-BC-01–08）。测试台 [`UAT-SUITE-BUDGET-CONTINUITY`](../qa/uat/suites/budget-continuity/suite.md)（档位 **lean**）。≠ 可上线；**≠ QDS／`UAT-SUITE-QUERY-DETAIL-STRESS` ST-03 整套 PASS**；**≠ `scale`／`target-3m` 表水位门禁**；REQ-0124 另开 |
+| 阶段 | S5.func |
+| 状态 | S5.func｜v0.2。**功能合同已收口**（2026-11-28，[收口记录](../reviews/2026-11-28-req0125-s5-closure-record.md)：SC-BC-01–08）。测试台 [`UAT-SUITE-BUDGET-CONTINUITY`](../qa/uat/suites/budget-continuity/suite.md)（档位 **lean**）。≠ 可上线；**≠ QDS／`UAT-SUITE-QUERY-DETAIL-STRESS` ST-03 整套 PASS**；**≠ `scale`／`target-3m` 表水位门禁**；REQ-0124 另开 |
 | 收口范围 | SC-BC-01–08。UAT：**脚本臂 R0／BC-01／02＝无条件必做**；**`UAT-BC-07`（Claude Code 长会话）＝宿主有 `claude` 二进制时必做**；缺二进制＝该臂 `SKIPPED` 且跑次须明示，**不得**主张「Agent 臂已验」。SC-BC-03／05／06 以单测闭合；SC-BC-04 旁证 escape＋BA-12；不含 demo 翻 `LUCY_BUDGET_AUTO_ESCAPE=0` 敌对臂、QDS ST-03 整套复跑、REQ-0124 |
 | 决议 | [2026-11-28-qds-detail-and-budget-continuity-decisions](../reviews/2026-11-28-qds-detail-and-budget-continuity-decisions.md) |
 | 差评 | [2026-11-28-req0124-0125-spec-gap-evaluation](../reviews/2026-11-28-req0124-0125-spec-gap-evaluation.md) |

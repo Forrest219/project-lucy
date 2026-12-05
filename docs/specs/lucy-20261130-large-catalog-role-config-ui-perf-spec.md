@@ -7,8 +7,8 @@
 | 日期 / 目标版本 | 2026-11-30／`—`（可调；建议排入最近发版列车） |
 | 功能编号 / 优先级 | **REQ-0131**／**P0**。承接 [REQ-0129](../backlog/entries/REQ-0129-row-policy-config-ux-phase0.md) 与 [REQ-0130](../backlog/entries/REQ-0130-row-policy-setup-wizard.md) 行权限配置 UX 的大规模目录承载缺口 |
 | 台账号 | 无。挂常青需求池 `REQ-0131` |
-| 阶段 | S5 |
-| 状态 | S5｜**功能合同已收口**（2026-11-30）。UAT-PDS-08 **PASS**（target-3m＋2C／2Gi；[跑次](../qa/uat/suites/page-dom-scale/runs/2026-11-30-cursor-pds08-pass.md)；[收口](../reviews/2026-11-30-req0131-s5-closure-record.md)）。≠ 可上线 |
+| 阶段 | S5.func |
+| 状态 | S5.func｜**功能合同已收口**（2026-11-30）。UAT-PDS-08 **PASS**（target-3m＋2C／2Gi；[跑次](../qa/uat/suites/page-dom-scale/runs/2026-11-30-cursor-pds08-pass.md)；[收口](../reviews/2026-11-30-req0131-s5-closure-record.md)）。≠ 可上线 |
 | 授权边界 | **开发授权已获得**（2026-11-30）。本条不改变写窗 503／写耗时外挂边界（0132／0134） |
 | 需求来源 | 委托人 2026-11-30：未来 3 个月 500+ Agent / 200 Role / 3,000+ 表 / 200 张 RLS 表水位评估，及现网已发生的「Role 配置 2,000 张表后 WebUI 卡死」故障 |
 | 实施主体 | 前端 Role 权限组件（`RoleRowPolicyPanel.tsx`、`RoleTableGrants.tsx`）、新增批量模板读路由（`webui/server/`）；不改 KTX 源码；**不改一级/二级导航 IA**（若后续拆独立二级页须另获 IA 独立确认） |

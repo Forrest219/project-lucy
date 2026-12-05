@@ -13,8 +13,8 @@
 | 输出位置 | docs/specs/lucy-20261201-overview-action-required-light-read-spec.md |
 | 稳定 ID | REQ-0150 |
 | 台账号 | 无 |
-| 阶段 | S5 |
-| 状态 | **S5｜v1.2；功能合同已收口（2026-12-02）**。UAT r1 按 v1.2 关闭 SC-01–07（[收口](../reviews/2026-12-02-req0150-s5-closure-record.md) · [oal-r1](../qa/uat/suites/overview-action-light/runs/2026-12-01-cursor-oal-r1.md)）。扫描底噪绝对预算外挂 REQ-0156。**≠ 可上线** |
+| 阶段 | S5.func |
+| 状态 | **S5.func｜v1.2；功能合同已收口（2026-12-02）**。UAT r1 按 v1.2 关闭 SC-01–07（[收口](../reviews/2026-12-02-req0150-s5-closure-record.md) · [oal-r1](../qa/uat/suites/overview-action-light/runs/2026-12-01-cursor-oal-r1.md)）。扫描底噪绝对预算外挂 REQ-0156。**≠ 可上线** |
 | 授权边界 | 委托人已授权定稿并开发（2026-12-01）；2026-12-02 明示「收口本 spec，新起新的 spec 入需求池，下一期优化」。导航不改。可上线仍未授权（发布取证另走 X_REL） |
 | 收口范围 | 功能合同 SC-01–SC-07（v1.2）。不含发布内容扫描增量／跨请求快照缓存；不含可上线 |
 

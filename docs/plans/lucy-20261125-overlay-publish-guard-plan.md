@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划 / **v1.2** |
 | 日期 / 功能编号 | 2026-11-25／**P1-91**／REQ-030-112 |
-| 状态 | S5｜v1.2。**功能合同已收口**（2026-11-28，[收口记录](../reviews/2026-11-28-p191-s5-closure-record.md)：SC-01–SC-09 全部关闭）；测试台 `UAT-SUITE-OVERLAY-PUBLISH-GUARD` **PASS**（R0／OPG-01–08 全绿；GAP-OPG-08-BATCH 2026-11-27 补跑关闭；GAP-OPG-02-ENGINE 2026-11-28 引擎面补验关闭）；终稿已确权（2026-11-26）；开发授权已获得（2026-11-26）；不入核心分母；≠ 可上线 |
+| 状态 | S5.func｜v1.2。**功能合同已收口**（2026-11-28，[收口记录](../reviews/2026-11-28-p191-s5-closure-record.md)：SC-01–SC-09 全部关闭）；测试台 `UAT-SUITE-OVERLAY-PUBLISH-GUARD` **PASS**（R0／OPG-01–08 全绿；GAP-OPG-08-BATCH 2026-11-27 补跑关闭；GAP-OPG-02-ENGINE 2026-11-28 引擎面补验关闭）；终稿已确权（2026-11-26）；开发授权已获得（2026-11-26）；不入核心分母；≠ 可上线 |
 | 授权边界 | **终稿已确权**；开发授权已获得（2026-11-26，Task 0 实证通过后落地），可修改 `webui/server/` 运行代码 |
 | 验收 | Spec SC-01–SC-09；测试台套件 [UAT-SUITE-OVERLAY-PUBLISH-GUARD](../qa/uat/suites/overlay-publish-guard/suite.md)（`UAT-OPG-01`–`08`） |
 | 关联 | [Spec](../specs/lucy-20261125-overlay-publish-guard-spec.md) · [客户修正版报告](../../inbox/Lucy新表接入_overlay与schema冲突_问题报告.md) · [P1-89 Spec](../specs/lucy-20261125-source-write-api-honesty-spec.md) · [P1-90 Spec](../specs/lucy-20261125-schema-manifest-table-append-spec.md) |

@@ -6,8 +6,8 @@
 | 日期 / 目标版本 | 2026-11-22／产品线 `0.30.0`（分支 `lucy-v0.30`） |
 | 功能编号 / 优先级 | **P1-73**／REQ-030-094／**P1**（文档治理；不挡原 P0）。**不入 0.30 核心分母**。伞下双规则：`status-funnel`＋姊妹 `status-vocab` |
 | 台账号 | 无。挂现行 `0.30` 执行总账 |
-| 阶段 | S5 |
-| 状态 | S5｜v1.4.1。功能合同已收口（2026-11-22，P1-73／P1-35 S5 收口批）。**v1.4（2026-12-05）**：委托人确认取消顶层 `X_*`，S5＝终态带；`X_REL`→`S5.rel`，`X_DEF`→`S5.defer`／`S5.wont`，`X_SUP`→`S5.superseded`；裸 `S5`≡`S5.func`；**v1.4.1（2026-12-05）**：补齐 D8 双向闭口约束、§5 伪代码与现值镜像（[审阅与自检](../reviews/2026-12-05-funnel-s-substage-consolidation-review.md)，提交 `4af24a08`）。开发授权已获得；Wave A／B 已落地；**v1.1 MIG＋`inventory-stage` 已落地**；**v1.2 降熵补丁（委托人选 A＋B＋C）**：一条主漏斗＋分叉终态；**v1.3 常青需求池增补（2026-11-25）**。SC-01–SC-15 证据关闭（[审计](../reviews/2026-11-22-p1-73-sc-evidence-audit.md)）；实现 CR PASS（[CR](../reviews/2026-11-22-p1-73-status-funnel-implementation-cr.md)）。伞级事实源＝漏斗 Spec。测试台 not_registered；不入核心分母。本条收口不表示可上线 |
+| 阶段 | S5.func |
+| 状态 | S5.func｜v1.4.1。功能合同已收口（2026-11-22，P1-73／P1-35 S5 收口批）。**v1.4（2026-12-05）**：委托人确认取消顶层 `X_*`，S5＝终态带；`X_REL`→`S5.rel`，`X_DEF`→`S5.defer`／`S5.wont`，`X_SUP`→`S5.superseded`；裸 `S5`≡`S5.func`；**v1.4.1（2026-12-05）**：补齐 D8 双向闭口约束、§5 伪代码与现值镜像（[审阅与自检](../reviews/2026-12-05-funnel-s-substage-consolidation-review.md)，提交 `4af24a08`）。开发授权已获得；Wave A／B 已落地；**v1.1 MIG＋`inventory-stage` 已落地**；**v1.2 降熵补丁（委托人选 A＋B＋C）**：一条主漏斗＋分叉终态；**v1.3 常青需求池增补（2026-11-25）**。SC-01–SC-15 证据关闭（[审计](../reviews/2026-11-22-p1-73-sc-evidence-audit.md)）；实现 CR PASS（[CR](../reviews/2026-11-22-p1-73-status-funnel-implementation-cr.md)）。伞级事实源＝漏斗 Spec。测试台 not_registered；不入核心分母。本条收口不表示可上线 |
 | 决策来源 | 2026-11-22 漏斗＋状态词互补一并审阅；[伞评审](../reviews/2026-11-22-p1-73-status-governance-umbrella-review.md) REQUEST CHANGES；同日委托人批准代理反馈改裁并定稿 |
 | 需求来源 | 自由长文「状态」不可机读；英文／中文两套状态词并行；见 `inbox/20261122-1123-spec-funnel.md` |
 | 实施主体 | 文档、`scripts/lint-spec-docs.mjs`、夹具、`DEVELOPMENT.md`、grandfather json、`package.json`、`lucy-ci.yml`、`test-layers-and-release-gates.md`。**不改** WebUI／Proxy／Ops／KTX 运行时代码 |

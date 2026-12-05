@@ -6,7 +6,7 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划 / **v1.0-r9** |
 | 日期 / 功能编号 | 2026-11-27／**REQ-0119** |
-| 状态 | S5｜v1.0-r9。**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-req0119-s5-closure-record.md)）；Tasks 0–5 已落地；测试台 **PASS**；SC-11 [A–G 客户端复跑](../qa/uat/suites/integration-mcp-capacity/runs/2026-12-02-codex-imc-client-pressure.md) **PASS**；[SC-11 自助帮助 H](../qa/uat/suites/integration-mcp-capacity/runs/2026-12-02-codex-imc-self-service.md) **PASS**；≠ 可上线 |
+| 状态 | S5.func｜v1.0-r9。**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-req0119-s5-closure-record.md)）；Tasks 0–5 已落地；测试台 **PASS**；SC-11 [A–G 客户端复跑](../qa/uat/suites/integration-mcp-capacity/runs/2026-12-02-codex-imc-client-pressure.md) **PASS**；[SC-11 自助帮助 H](../qa/uat/suites/integration-mcp-capacity/runs/2026-12-02-codex-imc-self-service.md) **PASS**；≠ 可上线 |
 | 授权边界 | Spec 终稿已确权。**开发授权已获得**（委托人 2026-11-28）。 |
 | 验收 | Spec SC-01–SC-13；冒烟 `UAT-IMC-R0`／`01`–`11`／`13`；客户示例须 `UAT-IMC-11-CLIENT` A–G 双语言实跑、完整数据校验和行数压力通过；**功能合同收口另须高压 `UAT-IMC-HP-R0`／`01`–`05` 全绿** |
 | 关联 | [Spec](../specs/lucy-20261127-integration-mcp-capacity-backpressure-spec.md) · [UAT](../qa/uat/suites/integration-mcp-capacity/suite.md) · [设计](../design/design-2026-11-27-integration-mcp-capacity-backpressure.md) · [需求](../backlog/entries/REQ-0119-integration-mcp-capacity-backpressure.md) |

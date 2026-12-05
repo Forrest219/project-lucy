@@ -7,8 +7,8 @@
 | 日期 / 目标版本 | 2026-11-26／产品线 `0.35.0` 候选（待委托人挑入 [`v0.35.0-scope.md`](../releases/v0.35.0-scope.md) 拉取清单） |
 | 功能编号 / 优先级 | **REQ-0117**／**P1**。**不入核心分母** |
 | 台账号 | 无。挂常青需求池 `REQ-0117` |
-| 阶段 | S5 |
-| 状态 | S5｜v1.1。**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-req0117-s5-closure-record.md)）：SC-01–10 关闭；测试台 **PASS**（[AWW-08 最终跑次](../qa/uat/suites/access-write-window/runs/2026-11-28-kscc-aww-final.md)）。终稿确权＋开发授权（2026-11-26）；≠ 可上线 |
+| 阶段 | S5.func |
+| 状态 | S5.func｜v1.1。**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-req0117-s5-closure-record.md)）：SC-01–10 关闭；测试台 **PASS**（[AWW-08 最终跑次](../qa/uat/suites/access-write-window/runs/2026-11-28-kscc-aww-final.md)）。终稿确权＋开发授权（2026-11-26）；≠ 可上线 |
 | 收口范围 | 功能合同（SC-01–SC-10）；隔离 Docker；不含客户拓扑外推 |
 | 需求来源 | 2026-11-26 用户口头反馈并已于本机 compose demo 复现：2000+ 启用表目录下经 WebUI 表单创建关联 2000+ 表的角色时页面出现 503。取证与根因见 [REQ-0117 正文](../backlog/entries/REQ-0117-create-2000-table-roles-webui-503.md) 与错题本 [2026-11-26-large-catalog-role-write-blocks-display-reads](../lessons/2026-11-26-large-catalog-role-write-blocks-display-reads.md) |
 | 实施主体 | `webui/server/publish-coordinator.ts`、`webui/server/display-snapshot.ts`、`webui/server/admin/access-roles-agent-concurrent-edit.ts`、`webui/server/admin/roles.ts`、`webui/src/lib/displayQueryOptions.ts`（读恢复预算与重试策略）、`webui/src/lib/apiClient.ts`（写挂起/跨写守卫）；不改 KTX 源码；不改运行导航 IA |

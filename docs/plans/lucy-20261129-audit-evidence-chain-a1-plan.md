@@ -6,7 +6,7 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划 / **v1.0** |
 | 日期 / 功能编号 | 2026-11-29／**REQ-0127** |
-| 状态 | S5｜v1.0。功能合同已收口（2026-11-29），[收口记录](../reviews/2026-11-29-req0127-s5-closure-record.md)；测试台 PASS（wave2＋gapclose）；**≠ 可上线** |
+| 状态 | S5.func｜v1.0。功能合同已收口（2026-11-29），[收口记录](../reviews/2026-11-29-req0127-s5-closure-record.md)；测试台 PASS（wave2＋gapclose）；**≠ 可上线** |
 | 授权边界 | Spec 终稿已确权。**开发授权已获得**（2026-11-29）。按本 Plan Tasks 实施；≠ 可上线 |
 | 验收 | Spec SC-A1-01–06；UAT `UAT-SUITE-AUDIT-EVIDENCE-A1`（`UAT-AEC-R0`／`UAT-AEC-01`–`08`） |
 | 关联 | [Spec](../specs/lucy-20261129-audit-evidence-chain-a1-spec.md) · [UAT](../qa/uat/suites/audit-evidence-chain-a1/suite.md) · [设计](../design/design-2026-11-29-audit-evidence-chain-a1.md) · [需求](../backlog/entries/REQ-0127-audit-evidence-chain-a1.md) · [对抗](../reviews/2026-11-29-req0127-audit-evidence-chain-a1-adversarial-review.md) |

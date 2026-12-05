@@ -3,7 +3,7 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 实施计划／v1.0 |
-| 状态 | S5｜v1.1。运行代码与隔离测试注入器已实施并经 W1 Review PASS；UAT-SUITE-ROLE-SAVE-RESILIENCE 全部必做用例已跑（RSR-R0 重校＋RSR-01～06），SC-01–SC-06 全部挂证关闭，功能合同收口（收口记录 docs/reviews/2026-12-01-req0141-s5-closure.md）。≠ 可上线 |
+| 状态 | S5.func｜v1.1。运行代码与隔离测试注入器已实施并经 W1 Review PASS；UAT-SUITE-ROLE-SAVE-RESILIENCE 全部必做用例已跑（RSR-R0 重校＋RSR-01～06），SC-01–SC-06 全部挂证关闭，功能合同收口（收口记录 docs/reviews/2026-12-01-req0141-s5-closure.md）。≠ 可上线 |
 | 授权边界 | 2026-11-30 委托人授权后，允许改本条运行代码与只在隔离测试进程启用的故障注入器。不授权出包、导航变更或把未冻结参数写成验收通过条件。 |
 | 配对 Spec | [角色权限保存期间的主路径可用性与自愈归因](../specs/lucy-20261130-role-save-resilience-spec.md) |
 | 验收 | [UAT-SUITE-ROLE-SAVE-RESILIENCE](../qa/uat/suites/role-save-resilience/suite.md) 登记，判定见 [INDEX](../qa/uat/INDEX.md)。 |

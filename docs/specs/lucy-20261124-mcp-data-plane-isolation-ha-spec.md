@@ -7,9 +7,9 @@
 | 日期 / 目标版本 | 2026-11-24／产品线 `0.30.0`（`lucy-v0.30`） |
 | 功能编号 / 优先级 | **P1-82**／REQ-030-103／**P1（事故修复／可用性）**。**不入核心分母** |
 | 台账号 | 无。挂现行 `0.30` 执行总账 |
-| 阶段 | S5 |
+| 阶段 | S5.func |
 | 收口范围 | 功能合同；出口＝SC-01–05／SC-07／SC-08；SC-06 移交 REQ-0119 |
-| 状态 | S5｜v0.3。**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-p182-s5-closure-record.md)）；测试台 PASS；SC-06／UAT-MCPHA-05 移交 [REQ-0119](lucy-20261127-integration-mcp-capacity-backpressure-spec.md)；不入核心分母；≠ 可上线 |
+| 状态 | S5.func｜v0.3。**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-p182-s5-closure-record.md)）；测试台 PASS；SC-06／UAT-MCPHA-05 移交 [REQ-0119](lucy-20261127-integration-mcp-capacity-backpressure-spec.md)；不入核心分母；≠ 可上线 |
 | 需求来源 | [P1-75 增量压力跑次 `f5e4b14d`](../qa/uat/suites/interactive-read-resilience/runs/2026-11-24-codex-f5e4b14d-pressure.md)；当前 `webui/server/index.ts`、`webui/server/proxy/mcp-proxy.ts`、`webui/server/security/store.ts` 架构探查 |
 | 实施主体 | Lucy。首阶段不改 KTX 源码，不改变 Agent／Role／Token 的数据权限语义 |
 | 配对计划 | [`docs/plans/lucy-20261124-mcp-data-plane-isolation-ha-plan.md`](../plans/lucy-20261124-mcp-data-plane-isolation-ha-plan.md) |

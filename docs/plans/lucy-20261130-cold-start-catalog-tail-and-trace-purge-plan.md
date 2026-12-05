@@ -3,8 +3,8 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 / 版本 | Plan／**v1.1** |
-| 阶段 | S5 |
-| 状态 | S5｜v1.2。配对 Spec v1.0（功能合同已收口）；Phase A/B/C 全部落地；UAT-CSCP 首轮 **PASS WITH FINDINGS**（Phase B P95 13ms；[跑次](../qa/uat/suites/cold-start-catalog-trace-purge/runs/2026-11-30-kscc-cscp-first.md)；[收口](../reviews/2026-11-30-req0133-s5-closure-record.md)）；≠ 可上线 |
+| 阶段 | S5.func |
+| 状态 | S5.func｜v1.2。配对 Spec v1.0（功能合同已收口）；Phase A/B/C 全部落地；UAT-CSCP 首轮 **PASS WITH FINDINGS**（Phase B P95 13ms；[跑次](../qa/uat/suites/cold-start-catalog-trace-purge/runs/2026-11-30-kscc-cscp-first.md)；[收口](../reviews/2026-11-30-req0133-s5-closure-record.md)）；≠ 可上线 |
 | 主 Spec | [`docs/specs/lucy-20261130-cold-start-catalog-tail-and-trace-purge-spec.md`](../specs/lucy-20261130-cold-start-catalog-tail-and-trace-purge-spec.md) |
 | 授权边界 | **开发授权已获得**（2026-11-30）。Phase A/B/C 独立验收；禁止捆绑宣称整条 S5 |
 | 验收 | Spec SC-01（Phase A）、SC-02（Phase B）、SC-03–SC-05（Phase C） |
