@@ -3480,7 +3480,8 @@ async function maybeWriteHiveDivertedResponse(input: {
       tool: input.toolName,
       connectionId,
       args,
-      correlationId: typeof input.requestId === "string" ? input.requestId : String(input.requestId)
+      correlationId: typeof input.requestId === "string" ? input.requestId : String(input.requestId),
+      maxRows: resolveQueryLimitPolicy(input.identity.workloadClass).maxLimit
     });
   } finally {
     if (trackHiveUpstream) trackUpstreamSemanticLeave();
@@ -9778,7 +9779,8 @@ export async function forwardAuthorizedLucyQuery(
     projectRoot,
     tool: "lucy_query",
     connectionId: firstConnectionIdFromArgs(outbound),
-    args: outbound
+    args: outbound,
+    maxRows: resolveQueryLimitPolicy(identity.workloadClass).maxLimit
   });
   if (hiveDecision.action === "error") {
     return { ok: false, reason: hiveDecision.reason };
@@ -10290,4 +10292,11 @@ export function buildProxy(options: BuildProxyOptions = {}) {
   return { server, host, port };
 }
 
-export { filterAndAddAllowedTools, lucyQueryUpstreamArgs, withLucyResultMeta };
+export {
+  filterAndAddAllowedTools,
+  localToolsListPayload,
+  lucyExplainQuery,
+  lucyQueryUpstreamArgs,
+  responseAuditMeta,
+  withLucyResultMeta
+};

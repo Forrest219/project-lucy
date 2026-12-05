@@ -11,7 +11,7 @@
 | WebUI 系统帮助（摘要） | `/help?section=mcp-python-java-integration`（`SYSTEM_HANDBOOK` §4.6） |
 | 协议与工具面 | [`mcp-reference.html`](./mcp-reference.html) |
 
-**边界（不变）：** 非官方 SDK；数据面为 MCP HTTP + Agent Bearer；**不做** REST 查数 API。成形明细可不强制业务 `measures`（对齐 REQ-0124）；默认 `limit=100`、上限 `1000`（`LUCY_QUERY_*_LIMIT`），超限手动分片。
+**边界（不变）：** 非官方 SDK；数据面为 MCP HTTP + Agent Bearer；**不做** REST 查数 API。成形明细可不强制业务 `measures`（对齐 REQ-0124）；默认 `limit=100`，上限按身份分档：`interactive` 为 `1000`（`LUCY_QUERY_MAX_LIMIT`）、`integration` 为 `10000`（`LUCY_QUERY_INTEGRATION_MAX_LIMIT`），超限手动分片。
 
 对应能力：REQ-0119（容量／背压／开发者水位）；示例面向 lucy ≥ 0.35.0。
 

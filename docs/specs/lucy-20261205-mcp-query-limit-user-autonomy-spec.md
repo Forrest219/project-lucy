@@ -7,9 +7,9 @@
 | 日期 / 目标版本 | 2026-12-05／待定（建议 `v0.40.x` 补丁或 `v0.41`，不挡 `v0.40.0` 核心判定） |
 | 功能编号 / 优先级 | **REQ-0192**／**P1（辅线，不入既有核心分母）** |
 | 阶段 | S4 |
-| 状态 | S4｜实现已落地，待验收（v1.0，2026-12-05）。开发授权已获得（委托人明示「授权落地 S2，完成 S3」）；`query-limit-policy.ts`、`mcp-proxy.ts` 六处分档改造、8 项单测、contract smoke 扩展与 4 份文档同步已落地；待独立 Docker 双档纯 MCP 冒烟与 Spec 09 §7 安全回归＋Hermes benchmark 验收；测试台 `not_registered`；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 状态 | S4｜实现已落地，待验收（v1.0，2026-12-05）。开发授权已获得（委托人明示「授权落地 S2，完成 S3」及后续审阅优化授权）；`query-limit-policy.ts`、`mcp-proxy.ts` 分档改造、Hive `proxy-hook.ts` `maxRows` 对齐、13 项单测、contract smoke 强化与 5 份文档同步已落地，具备进入 Docker 验证条件；待独立 Docker 双档纯 MCP 冒烟与 Spec 09 §7 安全回归＋Hermes benchmark 验收；测试台 `not_registered`；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
 | 需求来源 | 委托人 2026-12-05 明确方向：由终端客户端（Agent／Python／Java）在所属 `workloadClass` 档位上限内自行传 `limit`，不再依赖运维修改服务端环境变量；同日审阅修正 `defaultLimit` 口径与代码影响面后定稿 |
-| 实施主体 | `webui/server/proxy/mcp-proxy.ts`、`webui/server/__tests__/`、`scripts/smoke/lucy-r1-mcp-contract-smoke.mjs`、`docs/SYSTEM_HANDBOOK.md`、`docs/user-guide/integration-mcp-python-java.html`、`docs/user-guide/mcp-reference.html`、`webui/docs/09-lucy-r1-mcp-tool-contract.md`；不修改 `@kaelio/ktx` 上游源码；不改 WebUI |
+| 实施主体 | `webui/server/proxy/query-limit-policy.ts`、`webui/server/proxy/mcp-proxy.ts`、`webui/server/hive/proxy-hook.ts`、`webui/server/__tests__/mcp-query-limit-user-autonomy.test.ts`、`scripts/smoke/lucy-r1-mcp-contract-smoke.mjs`、`docs/SYSTEM_HANDBOOK.md`、`docs/user-guide/integration-mcp-python-java.html`、`docs/user-guide/integration-mcp-python-java.md`、`docs/user-guide/mcp-reference.html`、`webui/docs/09-lucy-r1-mcp-tool-contract.md`；不修改 `@kaelio/ktx` 上游源码；不改 WebUI |
 | 实施计划 | [Plan](../plans/lucy-20261205-mcp-query-limit-user-autonomy-plan.md) |
 | 需求正文 | [REQ-0192](../backlog/entries/REQ-0192-mcp-query-limit-user-autonomy.md) |
 | 测试台 | `not_registered`（进入开发授权前按 Plan 登记专属测试台套件或挂入既有 R1 MCP 契约验证） |

@@ -75,7 +75,7 @@ R1 稳定工具集：
     "rawSqlAllowed": false,
     "writeOperationsAllowed": false,
     "defaultLimit": 100,
-    "maxLimit": 1000,
+    "maxLimit": 1000, // interactive=1000, integration=10000 (REQ-0192)
     "maxConcurrentQueries": 4,
     "effectiveLimit": 100
   },

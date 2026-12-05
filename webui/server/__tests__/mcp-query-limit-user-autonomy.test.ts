@@ -1,4 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import type { IncomingMessage } from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { Readable } from "node:stream";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   DEFAULT_INTEGRATION_QUERY_MAX_LIMIT,
   DEFAULT_INTERACTIVE_QUERY_MAX_LIMIT,
@@ -9,9 +15,39 @@ import {
 } from "../proxy/query-limit-policy.js";
 import {
   filterAndAddAllowedTools,
+  localToolsListPayload,
+  lucyExplainQuery,
   lucyQueryUpstreamArgs,
+  responseAuditMeta,
   withLucyResultMeta
 } from "../proxy/mcp-proxy.js";
+import type { Identity } from "../proxy/identity.js";
+import { UpstreamBodyBudget, UpstreamBodyLimitError } from "../proxy/upstream-body-limit.js";
+import {
+  registerHiveProxyExecutionContext,
+  resolveAndMaybeServeHiveTool
+} from "../hive/proxy-hook.js";
+import { createModuleHiveFixture } from "../hive/mcp-bridge.js";
+import type { HiveJdbcWorker } from "../hive/jdbc-worker.js";
+
+const tempDirs: string[] = [];
+
+afterEach(async () => {
+  registerHiveProxyExecutionContext(null);
+  while (tempDirs.length > 0) {
+    const dir = tempDirs.pop()!;
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+function makeIdentity(workloadClass?: "interactive" | "integration"): Identity {
+  return {
+    userId: workloadClass === "integration" ? "integration-agent" : "interactive-agent",
+    tokenLabel: "test-token",
+    tokenHashPrefix: "deadbeef",
+    ...(workloadClass ? { workloadClass } : {})
+  };
+}
 
 describe("REQ-0192: MCP query limit user autonomy by workloadClass", () => {
   describe("SC-01 / SC-02: policy resolution & clamping", () => {
@@ -108,7 +144,7 @@ describe("REQ-0192: MCP query limit user autonomy by workloadClass", () => {
     });
   });
 
-  describe("SC-01 / SC-02 / SC-04: mcp-proxy tools/list, upstream rewrite, and _meta.lucy.guardrails", () => {
+  describe("SC-01 / SC-02 / SC-04: mcp-proxy tools/list, explain, upstream rewrite, guardrails, and audit rowCap", () => {
     it("injects workload-specific limit.maximum into both lucy_query and lucy_explain_query in tools/list", () => {
       const visible = new Set(["lucy_query", "lucy_explain_query"]);
       const basePayload = { jsonrpc: "2.0", id: 1, result: { tools: [] } };
@@ -131,6 +167,140 @@ describe("REQ-0192: MCP query limit user autonomy by workloadClass", () => {
       expect(findMax(integrationResp, "lucy_explain_query")).toBe(10000);
     });
 
+    it("localToolsListPayload (upstream-unavailable fallback) also tiers limit.maximum by identity.workloadClass", async () => {
+      const prevRoot = process.env.KTX_PROJECT_ROOT;
+      const prevContentRoot = process.env.LUCY_CONTENT_ROOT;
+      const dir = await mkdtemp(path.join(os.tmpdir(), "req0192-local-tools-"));
+      tempDirs.push(dir);
+      await mkdir(path.join(dir, "webui", "config"), { recursive: true });
+      await mkdir(path.join(dir, "semantic-layer", "warehouse", "_schema"), { recursive: true });
+      await writeFile(
+        path.join(dir, "ktx.yaml"),
+        [
+          "connections:",
+          "  warehouse:",
+          "    driver: mysql",
+          "    enabled_tables:",
+          "      - fin.fin_ledger",
+          ""
+        ].join("\n"),
+        "utf8"
+      );
+      await writeFile(
+        path.join(dir, "semantic-layer", "warehouse", "_schema", "fin.yaml"),
+        ["tables:", "  fin_ledger:", "    table: fin.fin_ledger", ""].join("\n"),
+        "utf8"
+      );
+      await writeFile(
+        path.join(dir, "webui", "config", "access.yaml"),
+        [
+          "roles:",
+          "  r1:",
+          "    permission_model_version: 2",
+          "    allow:",
+          "      connections: [warehouse]",
+          "      tableSelectors:",
+          "        - connection: warehouse",
+          "          schema: fin",
+          "          names: [fin_ledger]",
+          "          row_access: all",
+          "      tools: [lucy_query, lucy_explain_query, lucy_catalog]",
+          "users:",
+          "  - id: interactive-agent",
+          "    name: Interactive",
+          "    enabled: true",
+          "    role: r1",
+          "    workloadClass: interactive",
+          "    tokens: []",
+          "  - id: integration-agent",
+          "    name: Integration",
+          "    enabled: true",
+          "    role: r1",
+          "    workloadClass: integration",
+          "    tokens: []",
+          "defaults:",
+          "  deny_tools: []",
+          ""
+        ].join("\n"),
+        "utf8"
+      );
+      process.env.KTX_PROJECT_ROOT = dir;
+      process.env.LUCY_CONTENT_ROOT = ".";
+      try {
+        const interactiveFallback = await localToolsListPayload(makeIdentity("interactive"), 11) as {
+          result: { tools: Array<{ name: string; inputSchema?: { properties?: { limit?: { maximum?: number } } } }> };
+        };
+        const integrationFallback = await localToolsListPayload(makeIdentity("integration"), 12) as {
+          result: { tools: Array<{ name: string; inputSchema?: { properties?: { limit?: { maximum?: number } } } }> };
+        };
+
+        const getMax = (
+          payload: { result: { tools: Array<{ name: string; inputSchema?: { properties?: { limit?: { maximum?: number } } } }> } },
+          name: string
+        ) => payload.result.tools.find((t) => t.name === name)?.inputSchema?.properties?.limit?.maximum;
+
+        expect(getMax(interactiveFallback, "lucy_query")).toBe(1000);
+        expect(getMax(interactiveFallback, "lucy_explain_query")).toBe(1000);
+        expect(getMax(integrationFallback, "lucy_query")).toBe(10000);
+        expect(getMax(integrationFallback, "lucy_explain_query")).toBe(10000);
+      } finally {
+        if (prevRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
+        else process.env.KTX_PROJECT_ROOT = prevRoot;
+        if (prevContentRoot === undefined) delete process.env.LUCY_CONTENT_ROOT;
+        else process.env.LUCY_CONTENT_ROOT = prevContentRoot;
+      }
+    });
+
+    it("lucyExplainQuery returns per-workload defaultLimit, maxLimit, and effectiveLimit", async () => {
+      const interactiveDefault = await lucyExplainQuery(makeIdentity("interactive"), {
+        connectionId: "c1"
+      }) as { guardrails: { defaultLimit: number; maxLimit: number; effectiveLimit: number } };
+      expect(interactiveDefault.guardrails).toMatchObject({
+        defaultLimit: 100,
+        maxLimit: 1000,
+        effectiveLimit: 100
+      });
+
+      const interactiveClamped = await lucyExplainQuery(makeIdentity("interactive"), {
+        connectionId: "c1",
+        limit: 2500
+      }) as { guardrails: { defaultLimit: number; maxLimit: number; effectiveLimit: number } };
+      expect(interactiveClamped.guardrails).toMatchObject({
+        defaultLimit: 100,
+        maxLimit: 1000,
+        effectiveLimit: 1000
+      });
+
+      const integrationDefault = await lucyExplainQuery(makeIdentity("integration"), {
+        connectionId: "c1"
+      }) as { guardrails: { defaultLimit: number; maxLimit: number; effectiveLimit: number } };
+      expect(integrationDefault.guardrails).toMatchObject({
+        defaultLimit: 100,
+        maxLimit: 10000,
+        effectiveLimit: 100
+      });
+
+      const integrationMid = await lucyExplainQuery(makeIdentity("integration"), {
+        connectionId: "c1",
+        limit: 2500
+      }) as { guardrails: { defaultLimit: number; maxLimit: number; effectiveLimit: number } };
+      expect(integrationMid.guardrails).toMatchObject({
+        defaultLimit: 100,
+        maxLimit: 10000,
+        effectiveLimit: 2500
+      });
+
+      const integrationClamped = await lucyExplainQuery(makeIdentity("integration"), {
+        connectionId: "c1",
+        limit: 25000
+      }) as { guardrails: { defaultLimit: number; maxLimit: number; effectiveLimit: number } };
+      expect(integrationClamped.guardrails).toMatchObject({
+        defaultLimit: 100,
+        maxLimit: 10000,
+        effectiveLimit: 10000
+      });
+    });
+
     it("clamps lucyQueryUpstreamArgs per workloadClass", () => {
       expect(lucyQueryUpstreamArgs({ connectionId: "c1", limit: 2500 }, "interactive").limit).toBe(1000);
       expect(lucyQueryUpstreamArgs({ connectionId: "c1", limit: 2500 }, "integration").limit).toBe(2500);
@@ -138,7 +308,7 @@ describe("REQ-0192: MCP query limit user autonomy by workloadClass", () => {
       expect(lucyQueryUpstreamArgs({ connectionId: "c1" }, "integration").limit).toBe(100);
     });
 
-    it("reports per-workload guardrails and avoids false truncation when integration fetches 1500 rows with limit=2500", () => {
+    it("reports per-workload guardrails and avoids false truncation in both _meta and audit rowCap", () => {
       const rows1500 = Array.from({ length: 1500 }, (_, i) => ({ id: i + 1 }));
       const upstreamPayload = {
         jsonrpc: "2.0",
@@ -178,16 +348,25 @@ describe("REQ-0192: MCP query limit user autonomy by workloadClass", () => {
       expect(integrationWrapped.result._meta.lucy.result.rowCount).toBe(1500);
       expect(integrationWrapped.result._meta.lucy.result.truncated).toBe(false);
 
-      // Contrast: interactive with limit=5000 (clamped to 1000) and 1000 rows IS marked truncated
+      // Audit path parity (responseAuditMeta with integration rowCap=2500 vs interactive rowCap=1000)
+      const audit1500Integration = responseAuditMeta(
+        Buffer.from(JSON.stringify(upstreamPayload)),
+        "application/json",
+        { toolName: "lucy_query", rowCap: numericLimitForWorkload(2500, "integration") }
+      );
+      expect(audit1500Integration.responseRowCount).toBe(1500);
+      expect(audit1500Integration.responseTruncated).toBe(false);
+
       const rows1000 = Array.from({ length: 1000 }, (_, i) => ({ id: i + 1 }));
+      const payload1000 = {
+        jsonrpc: "2.0",
+        id: 8,
+        result: {
+          content: [{ type: "text", text: JSON.stringify({ rows: rows1000 }) }]
+        }
+      };
       const interactiveWrapped = withLucyResultMeta(
-        {
-          jsonrpc: "2.0",
-          id: 8,
-          result: {
-            content: [{ type: "text", text: JSON.stringify({ rows: rows1000 }) }]
-          }
-        },
+        payload1000,
         8,
         "lucy_query",
         { connectionId: "c1", limit: 5000 },
@@ -214,6 +393,118 @@ describe("REQ-0192: MCP query limit user autonomy by workloadClass", () => {
       expect(interactiveWrapped.result._meta.lucy.guardrails.maxLimit).toBe(1000);
       expect(interactiveWrapped.result._meta.lucy.guardrails.effectiveLimit).toBe(1000);
       expect(interactiveWrapped.result._meta.lucy.result.truncated).toBe(true);
+
+      const audit1000Interactive = responseAuditMeta(
+        Buffer.from(JSON.stringify(payload1000)),
+        "application/json",
+        { toolName: "lucy_query", rowCap: numericLimitForWorkload(5000, "interactive") }
+      );
+      expect(audit1000Interactive.responseRowCount).toBe(1000);
+      expect(audit1000Interactive.responseTruncated).toBe(true);
+    });
+  });
+
+  describe("SC-05 & F-02 / F-01: SC-06 byte backpressure, Hive maxRows alignment, and smoke CLI fail-closed", () => {
+    it("SC-05: integration 10000 row limit still trips REQ-0119 SC-06 byte backpressure on oversized payload", async () => {
+      const permittedLimit = numericLimitForWorkload(10000, "integration", {});
+      expect(permittedLimit).toBe(10000);
+
+      const budget = new UpstreamBodyBudget({ perResponse: 1024, globalBudget: 4096 });
+      const oversizedStream = Readable.from([
+        Buffer.alloc(600, "a"),
+        Buffer.alloc(600, "b")
+      ]) as unknown as IncomingMessage;
+
+      await expect(budget.readLimited(oversizedStream, { toolBucket: "heavy" })).rejects.toThrow(
+        UpstreamBodyLimitError
+      );
+      expect(budget.snapshot().tripped.perResponse).toBe(1);
+    });
+
+    it("F-02: Hive proxy hook forwards workload-tiered maxRows when context.maxRows is unset", async () => {
+      const dir = await mkdtemp(path.join(os.tmpdir(), "req0192-hive-cap-"));
+      tempDirs.push(dir);
+      await mkdir(path.join(dir, "webui", "config"), { recursive: true });
+      await writeFile(
+        path.join(dir, "webui", "config", "hive-connections.yaml"),
+        [
+          "version: 1",
+          "connections:",
+          "  demo_hive:",
+          "    host: localhost",
+          "    port: 10000",
+          "    transport: tcp",
+          "    auth:",
+          "      kind: none",
+          "    allowed_databases: [sales]",
+          "    enabled_tables: [sales.orders_part]",
+          ""
+        ].join("\n"),
+        "utf8"
+      );
+
+      const fixture = createModuleHiveFixture();
+      const observedMaxRows: number[] = [];
+      const spyWorker: HiveJdbcWorker = {
+        kind: fixture.worker.kind,
+        execute: async (req) => {
+          observedMaxRows.push(req.maxRows);
+          return fixture.worker.execute(req);
+        }
+      };
+
+      registerHiveProxyExecutionContext({
+        jdbcWorker: spyWorker,
+        compiledSqlForCall: async () => ({
+          ok: true,
+          sql: "SELECT amount FROM sales.orders_part WHERE dt = '2024-01-01' LIMIT 10",
+          profilesByPhysicalTable: fixture.profiles
+        })
+      });
+
+      const integrationMax = resolveQueryLimitPolicy("integration", {}).maxLimit;
+      const interactiveMax = resolveQueryLimitPolicy("interactive", {}).maxLimit;
+
+      await resolveAndMaybeServeHiveTool({
+        projectRoot: dir,
+        tool: "lucy_query",
+        connectionId: "demo_hive",
+        args: { connectionId: "demo_hive", limit: 2500 },
+        maxRows: integrationMax
+      });
+      await resolveAndMaybeServeHiveTool({
+        projectRoot: dir,
+        tool: "lucy_query",
+        connectionId: "demo_hive",
+        args: { connectionId: "demo_hive", limit: 2500 },
+        maxRows: interactiveMax
+      });
+
+      expect(observedMaxRows).toEqual([10000, 1000]);
+    });
+
+    it("F-01: lucy-r1-mcp-contract-smoke.mjs fails closed on invalid --expected-max-limit / --expected-default-limit", () => {
+      const smokeScript = path.resolve(process.cwd(), "..", "scripts", "smoke", "lucy-r1-mcp-contract-smoke.mjs");
+      for (const badArgs of [
+        ["--expected-max-limit", "10k"],
+        ["--expected-max-limit", "0"],
+        ["--expected-default-limit=-5"]
+      ]) {
+        let exitStatus = 0;
+        let stderr = "";
+        try {
+          execFileSync(process.execPath, [smokeScript, ...badArgs], {
+            encoding: "utf8",
+            stdio: ["ignore", "pipe", "pipe"]
+          });
+        } catch (err) {
+          const e = err as { status?: number; stderr?: string };
+          exitStatus = e.status ?? 1;
+          stderr = String(e.stderr ?? "");
+        }
+        expect(exitStatus).not.toBe(0);
+        expect(stderr).toMatch(/Invalid --expected-(max|default)-limit/);
+      }
     });
   });
 });

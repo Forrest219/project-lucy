@@ -129,15 +129,27 @@ const sourceName = stringValue("source", "LUCY_R1_CONTRACT_SOURCE");
 const measure = stringValue("measure", "LUCY_R1_CONTRACT_MEASURE");
 const dimension = stringValue("dimension", "LUCY_R1_CONTRACT_DIMENSION");
 const forbiddenTools = Array.isArray(values["forbid-tool"]) ? values["forbid-tool"] : [];
+function parseOptionalPositiveIntFlag(raw, flagName) {
+  if (raw === undefined) return undefined;
+  if (!/^\d+$/.test(raw)) {
+    throw new Error(`Invalid ${flagName}: expected positive integer, received ${JSON.stringify(raw)}`);
+  }
+  const parsed = Number(raw);
+  if (!Number.isSafeInteger(parsed) || parsed < 1) {
+    throw new Error(`Invalid ${flagName}: expected positive integer >= 1, received ${JSON.stringify(raw)}`);
+  }
+  return parsed;
+}
+
 const forbiddenSources = Array.isArray(values["forbid-source"]) ? values["forbid-source"] : [];
-const expectedMaxLimitRaw = stringValue("expected-max-limit", "LUCY_R1_EXPECTED_MAX_LIMIT");
-const expectedMaxLimit = expectedMaxLimitRaw !== undefined && Number.isFinite(Number(expectedMaxLimitRaw))
-  ? Math.floor(Number(expectedMaxLimitRaw))
-  : undefined;
-const expectedDefaultLimitRaw = stringValue("expected-default-limit", "LUCY_R1_EXPECTED_DEFAULT_LIMIT");
-const expectedDefaultLimit = expectedDefaultLimitRaw !== undefined && Number.isFinite(Number(expectedDefaultLimitRaw))
-  ? Math.floor(Number(expectedDefaultLimitRaw))
-  : undefined;
+const expectedMaxLimit = parseOptionalPositiveIntFlag(
+  stringValue("expected-max-limit", "LUCY_R1_EXPECTED_MAX_LIMIT"),
+  "--expected-max-limit"
+);
+const expectedDefaultLimit = parseOptionalPositiveIntFlag(
+  stringValue("expected-default-limit", "LUCY_R1_EXPECTED_DEFAULT_LIMIT"),
+  "--expected-default-limit"
+);
 const forbiddenMeasures = Array.isArray(values["forbid-measure"]) ? values["forbid-measure"] : [];
 const outFile = path.resolve(String(values.out ?? "inbox/lucy-r1-mcp-contract-evidence.json"));
 
@@ -551,14 +563,25 @@ async function main() {
     const maxConcurrentQueries = findNumericField(explain.body, "maxConcurrentQueries");
     const explainExecutionMode = findFieldValue(explain.body, "executionMode");
     const explainExecuted = findFieldValue(explain.body, "executed");
+    const explainMaxLimit = findNumericField(explain.body, "maxLimit");
+    const explainDefaultLimit = findNumericField(explain.body, "defaultLimit");
+    const schemaExplainMaxForExplain = byName.get("lucy_explain_query")?.inputSchema?.properties?.limit?.maximum;
+    const explainLimitsOk = explainMaxLimit !== undefined
+      && explainMaxLimit === schemaExplainMaxForExplain
+      && (expectedMaxLimit === undefined || explainMaxLimit === expectedMaxLimit)
+      && (expectedDefaultLimit === undefined || explainDefaultLimit === expectedDefaultLimit);
     mark("explainQuery", explain.ok
       && !explain.body?.error
       && resultContains(explain.body, "guardrails")
       && explainExecutionMode === "plan_only"
-      && explainExecuted === false, {
+      && explainExecuted === false
+      && explainLimitsOk, {
       httpStatus: explain.status,
       executionMode: explainExecutionMode,
       executed: explainExecuted,
+      defaultLimit: explainDefaultLimit,
+      maxLimit: explainMaxLimit,
+      schemaExplainMaxLimit: schemaExplainMaxForExplain,
       response: tail(explain.body)
     });
     const concurrency = await concurrencyProbe(init.sessionId, maxConcurrentQueries);
@@ -635,6 +658,31 @@ async function main() {
         && schemaQueryMaxLimit === expectedMaxLimit
         && schemaExplainMaxLimit === expectedMaxLimit);
     const expectedDefaultOk = expectedDefaultLimit === undefined || defaultLimit === expectedDefaultLimit;
+    let midTierProbe;
+    let midTierOk = true;
+    if (capped.ok && !capped.body?.error && typeof maxLimit === "number" && maxLimit > 1000) {
+      const requestedMidLimit = Math.min(2500, maxLimit);
+      const midResp = await rpc(init.sessionId, "tools/call", {
+        name: "lucy_query",
+        arguments: {
+          ...safeQueryArgs(),
+          limit: requestedMidLimit
+        }
+      });
+      const midEffectiveLimit = findNumericField(midResp.body, "effectiveLimit");
+      const midMaxLimit = findNumericField(midResp.body, "maxLimit");
+      midTierOk = midResp.ok
+        && !midResp.body?.error
+        && midEffectiveLimit === requestedMidLimit
+        && midMaxLimit === maxLimit;
+      midTierProbe = {
+        requestedMidLimit,
+        httpStatus: midResp.status,
+        effectiveLimit: midEffectiveLimit,
+        maxLimit: midMaxLimit,
+        passed: midTierOk
+      };
+    }
     mark(
       "limitCapped",
       capped.ok
@@ -645,7 +693,8 @@ async function main() {
         && schemaQueryMaxLimit === maxLimit
         && schemaExplainMaxLimit === maxLimit
         && expectedMaxOk
-        && expectedDefaultOk,
+        && expectedDefaultOk
+        && midTierOk,
       {
         httpStatus: capped.status,
         defaultLimit,
@@ -655,6 +704,7 @@ async function main() {
         schemaExplainMaxLimit,
         ...(expectedMaxLimit !== undefined ? { expectedMaxLimit } : {}),
         ...(expectedDefaultLimit !== undefined ? { expectedDefaultLimit } : {}),
+        ...(midTierProbe ? { midTierProbe } : {}),
         response: tail(capped.body)
       }
     );

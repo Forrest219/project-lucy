@@ -62,6 +62,7 @@ export async function resolveAndMaybeServeHiveTool(input: {
   connectionId: string | null | undefined;
   args: Record<string, unknown>;
   correlationId?: string;
+  maxRows?: number;
 }): Promise<HiveProxyRouteDecision> {
   const route = await resolveHiveMcpRoute(input.projectRoot, input.connectionId);
   if (route.route === "ktx") return { action: "passthrough_ktx" };
@@ -119,7 +120,7 @@ export async function resolveAndMaybeServeHiveTool(input: {
     profilesByPhysicalTable: compiled.profilesByPhysicalTable,
     jdbcWorker: context.jdbcWorker,
     deadlineMs: context.deadlineMs,
-    maxRows: context.maxRows,
+    maxRows: context.maxRows ?? input.maxRows,
     correlationId: input.correlationId
   });
 
