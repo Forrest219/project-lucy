@@ -11,8 +11,8 @@
 | 总账 | REQ-0146 |
 | 关联 | [Spec](../../../../specs/lucy-20261201-webui-page-trend-spec.md) · [Plan](../../../../plans/lucy-20261201-webui-page-trend-plan.md) |
 | 环境 | 本机 Docker demo **lean**。真实前台 Chrome **1920×1080**，且 `document.visibilityState` 为 `visible`。浏览器 `primaryReadyMs` 与接口 `apiMs` 分列。凭据只走环境变量。报告同时记录工作树 `gitSha`、`worktreeGitDirty`、`/api/health` 的 `instanceGitSha` 与 `instanceGitDirty` |
-| 测试台 | [INDEX](../../INDEX.md)。跑次 [2026-12-01-cursor-wpt-r4](runs/2026-12-01-cursor-wpt-r4.md)（前跑 [r3](runs/2026-12-01-cursor-wpt-r3.md)） |
-| 结果 | **NOT PASS**（WPT-R0／01 **PASS**；WPT-02 seed 拒脏 **PASS**、baseline 晋升 **BLOCKED** dirty；WPT-03 **PASS** 五写模块各 n=20／failures=0。整套因晋升仍 BLOCKED 不得 PASS。≠ S5；≠ 可上线） |
+| 测试台 | [INDEX](../../INDEX.md)。现值跑次 [2026-12-05-cursor-wpt-lean-isolate-seed](runs/2026-12-05-cursor-wpt-lean-isolate-seed.md)（前跑 [r4](runs/2026-12-01-cursor-wpt-r4.md)／[r3](runs/2026-12-01-cursor-wpt-r3.md)） |
+| 结果 | **PASS**（WPT-R0／01／02 以 2026-12-05 隔离 lean 干净树晋升＋二次 compare 为证；WPT-03 沿用 r4。正式基线 `docs/qa/perf-baselines/page-trends/20261205-233205-ea4e8da5…`。≠ Spec S5；≠ 功能合同收口；≠ 可上线） |
 
 ## 判定
 
@@ -39,5 +39,6 @@
 
 | 跑次 | 结果 |
 |---|---|
+| [2026-12-05-cursor-wpt-lean-isolate-seed](runs/2026-12-05-cursor-wpt-lean-isolate-seed.md) | **PASS**（隔离 lean `:55191`；干净树 r2 晋升；r3 compare `pass=80`／`skip=8`／`warn=1`；WPT-03 沿用 r4） |
 | [2026-12-01-cursor-wpt-r4](runs/2026-12-01-cursor-wpt-r4.md) | **NOT PASS**（R0／01 PASS；02 seed-gate refuse dirty PASS、晋升 BLOCKED；03 **PASS**）。只读沿用 `inbox/webui-page-trends/20261201-173348-63ed5f9/report.json`；写操作 `inbox/webui-page-trends/writes-r4-20261201-190544/report.json` |
 | [2026-12-01-cursor-wpt-r3](runs/2026-12-01-cursor-wpt-r3.md) | **NOT PASS**（R0／01 PASS；02 seed-gate refuse dirty PASS、晋升 BLOCKED；03 FAIL `write-agent-create` n=0）。写操作 `inbox/webui-page-trends/writes-20261201-173453-pending/report.json` |

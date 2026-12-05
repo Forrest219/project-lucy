@@ -14,7 +14,7 @@
 | 稳定 ID | REQ-0146 |
 | 台账号 | 无 |
 | 阶段 | S4 |
-| 状态 | S4｜v1.0。终稿已确权（2026-12-01）。开发授权已获得（委托人 2026-12-01 以 Claude Code 开发提示词授权）。实现已落地。测试台 NOT PASS（[wpt-r4](../qa/uat/suites/webui-page-trend/runs/2026-12-01-cursor-wpt-r4.md)；WPT-02 正式基线晋升因工作树有未提交变更而 BLOCKED）。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 状态 | S4｜v1.0。终稿已确权（2026-12-01）。开发授权已获得（委托人 2026-12-01 以 Claude Code 开发提示词授权）。实现已落地。测试台 **PASS**（[2026-12-05 lean isolate seed](../qa/uat/suites/webui-page-trend/runs/2026-12-05-cursor-wpt-lean-isolate-seed.md)；正式基线 `docs/qa/perf-baselines/page-trends/20261205-233205-ea4e8da5…`；WPT-03 沿用 r4）。≠ 功能合同收口；≠ S5；≠ 可上线；UAT PASS ≠ 功能合同收口 |
 | 授权边界 | 开发授权已获得（2026-12-01）。测试台现值见状态行。 |
 
 ### Changelog

@@ -8,7 +8,7 @@
 | 优先级 | `P1`（不入既有核心分母） |
 | 阶段 | `S4`（以 Spec 头部「阶段」为事实源） |
 | 目标版本 | `—` |
-| 授权边界 | 2026-12-01 委托人明示「批准定稿」。2026-12-01 委托人以 Claude Code 开发提示词授权开发；实现已落地（scripts/uat/page-trend／根 package.json 四条转发命令），单测通过。wpt-r4 已执行，正式基线晋升仍 BLOCKED |
+| 授权边界 | 2026-12-01 委托人明示「批准定稿」。2026-12-01 委托人以 Claude Code 开发提示词授权开发；实现已落地（scripts/uat/page-trend／根 package.json 四条转发命令），单测通过。测试台 **PASS**（[2026-12-05 lean isolate seed](../../qa/uat/suites/webui-page-trend/runs/2026-12-05-cursor-wpt-lean-isolate-seed.md)；正式基线已晋升）。≠ S5；≠ 可上线 |
 
 ## 来源与背景
 
@@ -36,5 +36,5 @@
 
 - Spec：[docs/specs/lucy-20261201-webui-page-trend-spec.md](../../specs/lucy-20261201-webui-page-trend-spec.md)（**S4**｜v1.0，实现已落地）
 - Plan：[docs/plans/lucy-20261201-webui-page-trend-plan.md](../../plans/lucy-20261201-webui-page-trend-plan.md)（**S4**｜v1.0，实现已落地）
-- 测试台：[UAT-SUITE-WEBUI-PAGE-TREND](../../qa/uat/suites/webui-page-trend/suite.md) · [wpt-r4](../../qa/uat/suites/webui-page-trend/runs/2026-12-01-cursor-wpt-r4.md)
+- 测试台：[UAT-SUITE-WEBUI-PAGE-TREND](../../qa/uat/suites/webui-page-trend/suite.md) · [2026-12-05 lean isolate seed](../../qa/uat/suites/webui-page-trend/runs/2026-12-05-cursor-wpt-lean-isolate-seed.md)（前跑 [wpt-r4](../../qa/uat/suites/webui-page-trend/runs/2026-12-01-cursor-wpt-r4.md)）
 - 常青需求池：[docs/backlog/README.md](../README.md)
