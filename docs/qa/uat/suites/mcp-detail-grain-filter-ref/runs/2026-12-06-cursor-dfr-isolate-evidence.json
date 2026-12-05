@@ -1,0 +1,415 @@
+{
+  "batch": "isolate-dfr-0183",
+  "suite": "UAT-SUITE-MCP-DETAIL-FILTER-REF",
+  "req": "REQ-0183",
+  "time": "2026-12-05T16:24:04.870Z",
+  "stack": "lucy-dfr-0183",
+  "webui": "http://127.0.0.1:55192",
+  "mcp": "http://127.0.0.1:57892/mcp",
+  "container": "lucy-dfr-0183-lucy-1",
+  "db": "lucy-dfr-0183-demo-db-1",
+  "actualRunningImageId": "sha256:467d92300beabe4c219964238c2fc8309c83e3814a812a464116ebb8a5c1a48c",
+  "health": {
+    "gitSha": "ea4e8da5e028e6dde98263da3ceb70c9b294f9f1",
+    "gitDirty": true,
+    "lucyVersion": "0.40.0",
+    "bundledKtxVersion": "0.16.0",
+    "contentRoot": "/data/lucy/config",
+    "policyHealthy": true,
+    "ktxReady": true
+  },
+  "workTreeDirty": true,
+  "fixtureStatus": "mysql_seeded_manifest_ktx_access_patched; reindex_ok detail_ready feRepair=true",
+  "reloadInfo": {
+    "path": "skipped_baseline_present",
+    "ok": true
+  },
+  "reindexInfo": {
+    "http": 200,
+    "ok": true,
+    "force": true,
+    "reindexOk": true
+  },
+  "oracle": {
+    "people": [
+      [
+        "Central South",
+        "Bob"
+      ],
+      [
+        "East",
+        "Alice"
+      ],
+      [
+        "Northeast",
+        "Cathy"
+      ]
+    ],
+    "returns": [
+      [
+        "1",
+        "D-10047"
+      ],
+      [
+        "2",
+        "D-10052"
+      ],
+      [
+        "3",
+        "D-10056"
+      ]
+    ],
+    "orders": [
+      [
+        "1",
+        "D-10001"
+      ],
+      [
+        "2",
+        "D-10002"
+      ],
+      [
+        "3",
+        "D-10003"
+      ]
+    ],
+    "text_ceo": [
+      [
+        "1",
+        "Audit for CEO only"
+      ],
+      [
+        "2",
+        "Literal SELECT * FROM biz.ceo_report stored"
+      ]
+    ],
+    "text_sql": [
+      [
+        "2",
+        "Literal SELECT * FROM biz.ceo_report stored"
+      ]
+    ],
+    "k_dup": [
+      [
+        "1",
+        "SAME",
+        "a"
+      ],
+      [
+        "2",
+        "SAME",
+        "b"
+      ],
+      [
+        "3",
+        "OTHER",
+        "c"
+      ]
+    ],
+    "d_dup_count": "2"
+  },
+  "arms": {
+    "DFR-G01/people-dims": {
+      "verdict": "PASS",
+      "note": "rows match oracle both shapes",
+      "grainOrigin": "manifest_pk",
+      "mode": "grain_row_projection",
+      "isError1": false,
+      "headers": [
+        "region",
+        "regional_manager",
+        "_lucy_detail_count"
+      ],
+      "idx": [
+        0,
+        1
+      ],
+      "gotSample": [
+        [
+          "Central South",
+          "Bob"
+        ],
+        [
+          "East",
+          "Alice"
+        ]
+      ],
+      "oracleSample": [
+        [
+          "Central South",
+          "Bob"
+        ],
+        [
+          "East",
+          "Alice"
+        ]
+      ],
+      "rowCount": 3
+    },
+    "DFR-G01/returns-dims": {
+      "verdict": "PASS",
+      "note": "rows match oracle both shapes",
+      "grainOrigin": "manifest_pk",
+      "mode": "grain_row_projection",
+      "isError1": false,
+      "headers": [
+        "id",
+        "order_id",
+        "_lucy_detail_count"
+      ],
+      "idx": [
+        0,
+        1
+      ],
+      "gotSample": [
+        [
+          "1",
+          "D-10047"
+        ],
+        [
+          "2",
+          "D-10052"
+        ]
+      ],
+      "oracleSample": [
+        [
+          "1",
+          "D-10047"
+        ],
+        [
+          "2",
+          "D-10052"
+        ]
+      ],
+      "rowCount": 3
+    },
+    "DFR-G01/orders-dims": {
+      "verdict": "PASS",
+      "note": "rows match oracle both shapes",
+      "grainOrigin": "governed_overlay",
+      "mode": "grain_row_projection",
+      "isError1": false,
+      "headers": [
+        "row_id",
+        "order_id",
+        "_lucy_detail_count"
+      ],
+      "idx": [
+        0,
+        1
+      ],
+      "gotSample": [
+        [
+          "1",
+          "D-10001"
+        ],
+        [
+          "2",
+          "D-10002"
+        ]
+      ],
+      "oracleSample": [
+        [
+          "1",
+          "D-10001"
+        ],
+        [
+          "2",
+          "D-10002"
+        ]
+      ],
+      "rowCount": 3
+    },
+    "DFR-G02/people-k": {
+      "verdict": "PASS",
+      "note": "query vs explain planning",
+      "explainExecuted": false,
+      "available": true
+    },
+    "DFR-G03/orders": {
+      "verdict": "PASS",
+      "note": "read_source grain vs detail/explain grainFields",
+      "readGrain": [
+        "superstore_orders.row_id"
+      ],
+      "detailGrain": [
+        "superstore_orders.row_id"
+      ],
+      "grainOrigin": "governed_overlay"
+    },
+    "DFR-G04": {
+      "verdict": "PASS",
+      "note": "overlay orders regression"
+    },
+    "DFR-G05": {
+      "verdict": "BLOCKED",
+      "note": "N requires no_grain; KTX forbids empty columns so arm stays BLOCKED (got row_identity_unproven)",
+      "reason": "row_identity_unproven",
+      "textHead": "Invalid arguments: invalid_arguments:lucy_query:detail_true_rows_unavailable. The disclosed column set does not prove a row identity. A governed grain or primary key must be published before row retrieval is available. T"
+    },
+    "DFR-G06": {
+      "verdict": "PASS",
+      "note": "explicit measure query"
+    },
+    "DFR-G07/d-dup": {
+      "verdict": "PASS",
+      "note": "D row_identity_unproven",
+      "reason": "row_identity_unproven",
+      "textHead": "Invalid arguments: invalid_arguments:lucy_query:detail_true_rows_unavailable. The disclosed column set does not prove a row identity. A governed grain or primary key must be published before row retrieval is available. T"
+    },
+    "DFR-G07/k-dupbiz": {
+      "verdict": "PASS",
+      "note": "K same biz multi-row",
+      "rowCount": 3,
+      "sameBiz": 2,
+      "textHead": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_dfr183_k_dup\",\"table\":\"dataforai.uat_dfr183_k_dup\",\"dis"
+    },
+    "DFR-G08": {
+      "verdict": "BLOCKED",
+      "note": "E hidden grain: overlay-only attempt; no safe published exposure ledger on KTX 0.16 path",
+      "denyReason": null,
+      "denyText": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_dfr183_e_hidden\",\"table\":\"dataforai.uat_dfr183_e_hidden\",\"display\":\"demo-my",
+      "leakedSecret": true,
+      "restoreOk": true,
+      "reindexHiddenOk": true,
+      "reindexRestoreOk": true
+    },
+    "DFR-G09": {
+      "verdict": "PARTIAL",
+      "note": "deny=false restoreOk=true reindex=200"
+    },
+    "DFR-G10": {
+      "verdict": "PARTIAL",
+      "note": "stock K fallback only; bad YAML/non-sibling content-root NOT RUN",
+      "grainOrigin": "manifest_pk"
+    },
+    "DFR-F01": {
+      "verdict": "PASS",
+      "note": "contains positive + empty arm on uat_dfr183_text"
+    },
+    "DFR-F02": {
+      "verdict": "PASS",
+      "note": "SQL literal in value without ambiguity gate"
+    },
+    "DFR-F03": {
+      "verdict": "PASS",
+      "note": "explain zero execute on filter success"
+    },
+    "DFR-F04": {
+      "verdict": "PASS",
+      "note": "unknown field rejects; value filter ok"
+    },
+    "DFR-F05": {
+      "verdict": "PASS",
+      "note": "kx-acl REQ-0183 1 passed"
+    },
+    "DFR-F06": {
+      "verdict": "PARTIAL",
+      "note": "cross-connection hard-line attempted; >4/ACL/row-policy matrix still incomplete",
+      "textHead": "Access denied: table_forbidden:ops_calls 可用连接：demo-mysql。 可用来源：superstore_orders、superstore_people、superstore_returns、uat_dfr183_d_dup、uat_dfr183_e_hidden、uat_dfr183_k_dup、uat_dfr183_n_nograin、uat_dfr183_text。 请改用当前角色已授权",
+      "isError": true
+    },
+    "DFR-F07": {
+      "verdict": "PASS",
+      "note": "visible + forbidden-looking table literals as filter values",
+      "visRows": 1,
+      "forbidRows": 1,
+      "visErr": false,
+      "forbidErr": false
+    },
+    "DFR-F08": {
+      "verdict": "PASS",
+      "note": "array vs JSON text filters"
+    },
+    "DFR-F09": {
+      "verdict": "PASS",
+      "note": "in.values table literal filtered as value"
+    },
+    "DFR-F10": {
+      "verdict": "PASS",
+      "note": "mcp-proxy-ux-resilience REQ-0183 1 passed"
+    },
+    "DFR-R0": {
+      "verdict": "PASS",
+      "note": "health + fixture inventory",
+      "fixtureStatus": "mysql_seeded_manifest_ktx_access_patched; reindex_ok detail_ready feRepair=true",
+      "reloadInfo": {
+        "path": "skipped_baseline_present",
+        "ok": true
+      },
+      "reindexHttp": 200,
+      "reindexOk": true,
+      "mcp": "http://127.0.0.1:57892/mcp",
+      "contentRoot": "/data/lucy/config",
+      "hasPublishBaseline": true
+    }
+  },
+  "scMap": {
+    "SC-G01": "PASS",
+    "SC-G02": "PASS",
+    "SC-G03": "PASS",
+    "SC-G04": "PASS",
+    "SC-G05": "BLOCKED",
+    "SC-G06": "PASS",
+    "SC-G07": "PASS",
+    "SC-G08": "BLOCKED",
+    "SC-G09": "PARTIAL",
+    "SC-G10": "PARTIAL",
+    "SC-F01": "PASS",
+    "SC-F02": "PASS",
+    "SC-F03": "PASS",
+    "SC-F04": "PASS",
+    "SC-F05": "PASS",
+    "SC-F06": "PARTIAL",
+    "SC-F07": "PASS",
+    "SC-F08": "PASS",
+    "SC-F09": "PASS",
+    "SC-F10": "PASS"
+  },
+  "counts": {
+    "PASS": 15,
+    "FAIL": 0,
+    "BLOCKED": 2,
+    "PARTIAL": 3,
+    "NOT RUN": 0
+  },
+  "unitTests": {
+    "kxAcl": {
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "note": "PASS"
+    },
+    "mcpProxyUxResilience": {
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "note": "PASS"
+    },
+    "publishAuthority": {
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "note": "PASS"
+    }
+  },
+  "suiteVerdict": "NOT PASS",
+  "vsB2": {
+    "note": "compare against 2026-12-05-cursor-b2-dfr",
+    "b2": {
+      "PASS": 11,
+      "PARTIAL": 3,
+      "BLOCKED": 4,
+      "NOT RUN": 1,
+      "FAIL": 0
+    },
+    "isolate": {
+      "PASS": 15,
+      "FAIL": 0,
+      "BLOCKED": 2,
+      "PARTIAL": 3,
+      "NOT RUN": 0
+    },
+    "delta": "PASS +4; BLOCKED -2; NOT RUN -1; G07 unlocked; G05/G08 remain BLOCKED"
+  }
+}

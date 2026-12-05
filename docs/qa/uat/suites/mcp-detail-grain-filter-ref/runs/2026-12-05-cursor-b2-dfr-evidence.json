@@ -1,0 +1,277 @@
+{
+  "batch": "B2",
+  "suite": "UAT-SUITE-MCP-DETAIL-FILTER-REF",
+  "req": "REQ-0183",
+  "time": "2026-12-05T12:08:37.328Z",
+  "stack": "L",
+  "sharedImageTagB0": "project-lucy:s4-uat-shared",
+  "actualRunningImageId": "sha256:6aa34bd80aecbe16a8d694ff19dd97fe2998375374c08f24ea27f9f9a208bec5",
+  "note": "compose-lucy-1 uses project-lucy:demo; differs from B0 s4-uat-shared digest unless matched",
+  "health": {
+    "gitSha": "ea4e8da5e028e6dde98263da3ceb70c9b294f9f1",
+    "gitDirty": true,
+    "lucyVersion": "0.40.0",
+    "bundledKtxVersion": "0.16.0",
+    "contentRoot": "/data/lucy/config"
+  },
+  "workTreeDirty": true,
+  "fixtureStatus": "mysql_seeded_manifest_appended; tables not in ktx enabled_tables (no container restart)",
+  "oracle": {
+    "people": [
+      [
+        "Central South",
+        "Bob"
+      ],
+      [
+        "East",
+        "Alice"
+      ],
+      [
+        "Northeast",
+        "Cathy"
+      ]
+    ],
+    "returns": [
+      [
+        "1",
+        "D-10047"
+      ],
+      [
+        "2",
+        "D-10052"
+      ],
+      [
+        "3",
+        "D-10056"
+      ]
+    ],
+    "orders": [
+      [
+        "1",
+        "D-10001"
+      ],
+      [
+        "2",
+        "D-10002"
+      ],
+      [
+        "3",
+        "D-10003"
+      ]
+    ],
+    "text_ceo": [
+      [
+        "1",
+        "Audit for CEO only"
+      ],
+      [
+        "2",
+        "Literal SELECT * FROM biz.ceo_report stored"
+      ]
+    ],
+    "text_sql": [
+      [
+        "2",
+        "Literal SELECT * FROM biz.ceo_report stored"
+      ]
+    ],
+    "k_dup": [
+      [
+        "1",
+        "SAME",
+        "a"
+      ],
+      [
+        "2",
+        "SAME",
+        "b"
+      ],
+      [
+        "3",
+        "OTHER",
+        "c"
+      ]
+    ]
+  },
+  "arms": {
+    "DFR-G01/people-dims": {
+      "verdict": "PASS",
+      "note": "rows match oracle both shapes",
+      "isError1": false,
+      "isError2": false,
+      "rowCount": 3,
+      "gotSample": [
+        [
+          "Central South",
+          "Bob"
+        ]
+      ],
+      "oracleSample": [
+        [
+          "Central South",
+          "Bob"
+        ]
+      ]
+    },
+    "DFR-G01/returns-dims": {
+      "verdict": "PASS",
+      "note": "rows match oracle both shapes",
+      "isError1": false,
+      "isError2": false,
+      "rowCount": 3,
+      "gotSample": [
+        [
+          "1",
+          "D-10047"
+        ]
+      ],
+      "oracleSample": [
+        [
+          "1",
+          "D-10047"
+        ]
+      ]
+    },
+    "DFR-G01/orders-dims": {
+      "verdict": "PASS",
+      "note": "rows match oracle both shapes",
+      "isError1": false,
+      "isError2": false,
+      "rowCount": 3,
+      "gotSample": [
+        [
+          "1",
+          "D-10001"
+        ]
+      ],
+      "oracleSample": [
+        [
+          "1",
+          "D-10001"
+        ]
+      ]
+    },
+    "DFR-G02/people-k": {
+      "verdict": "PASS",
+      "note": "query vs explain planning",
+      "explainExecuted": false
+    },
+    "DFR-G03/orders": {
+      "verdict": "PARTIAL",
+      "note": "read_source grain vs detail grainFields"
+    },
+    "DFR-G04": {
+      "verdict": "PASS",
+      "note": "overlay orders regression"
+    },
+    "DFR-G05": {
+      "verdict": "BLOCKED",
+      "note": "uat_dfr183_n_nograin not enabled in ktx catalog this run"
+    },
+    "DFR-G06": {
+      "verdict": "PASS",
+      "note": "explicit measure query"
+    },
+    "DFR-G07/d-dup": {
+      "verdict": "BLOCKED",
+      "note": "uat_dfr183_d_dup not in ktx catalog"
+    },
+    "DFR-G07/k-dupbiz": {
+      "verdict": "BLOCKED",
+      "note": "uat_dfr183_k_dup not in ktx catalog"
+    },
+    "DFR-G08": {
+      "verdict": "BLOCKED",
+      "note": "hidden-grain MCP negative needs field-exposure publish fixture E"
+    },
+    "DFR-G09": {
+      "verdict": "NOT RUN",
+      "note": "publish fail/rollback/cross-schema arms deferred B2 lean"
+    },
+    "DFR-G10": {
+      "verdict": "PARTIAL",
+      "note": "stock K sources only; bad YAML/content-root arms NOT RUN"
+    },
+    "DFR-F01": {
+      "verdict": "PASS",
+      "note": "contains positive Binders + CEO empty arm on orders"
+    },
+    "DFR-F02": {
+      "verdict": "PASS",
+      "note": "SQL literal in value executes without ambiguity gate"
+    },
+    "DFR-F03": {
+      "verdict": "PASS",
+      "note": "explain zero execute on filter success"
+    },
+    "DFR-F04": {
+      "verdict": "PASS",
+      "note": "unknown field rejects; value filter ok"
+    },
+    "DFR-F05": {
+      "verdict": "PASS",
+      "note": "candidate unit tests kx-acl REQ-0183 (2/2) on host vitest"
+    },
+    "DFR-F06": {
+      "verdict": "BLOCKED",
+      "note": "cross-connection/>4 sources/ACL matrix fixture A not seeded this batch"
+    },
+    "DFR-F07": {
+      "verdict": "PARTIAL",
+      "note": "F02/F01 cover literals; forbidden-table arm needs restricted identity"
+    },
+    "DFR-F08": {
+      "verdict": "PASS",
+      "note": "array vs JSON text filters"
+    },
+    "DFR-F09": {
+      "verdict": "PASS",
+      "note": "in.values table literal filtered as value"
+    },
+    "DFR-F10": {
+      "verdict": "PASS",
+      "note": "candidate unit tests mcp-proxy-ux-resilience REQ-0183 (14/14) on host vitest"
+    },
+    "DFR-R0": {
+      "verdict": "PASS",
+      "note": "health + fixture inventory",
+      "fixtureStatus": "mysql_seeded_manifest_appended; tables not in ktx enabled_tables (no container restart)",
+      "mcp": "http://127.0.0.1:57881/mcp",
+      "contentRoot": "/data/lucy/config"
+    }
+  },
+  "scMap": {
+    "SC-G01": "PASS",
+    "SC-G02": "PASS",
+    "SC-G03": "PARTIAL",
+    "SC-G04": "PASS",
+    "SC-G05": "BLOCKED",
+    "SC-G06": "PASS",
+    "SC-G07": "BLOCKED",
+    "SC-G08": "BLOCKED",
+    "SC-G09": "NOT RUN",
+    "SC-G10": "PARTIAL",
+    "SC-F01": "PASS",
+    "SC-F02": "PASS",
+    "SC-F03": "PASS",
+    "SC-F04": "PASS",
+    "SC-F05": "PASS",
+    "SC-F06": "BLOCKED",
+    "SC-F07": "PARTIAL",
+    "SC-F08": "PASS",
+    "SC-F09": "PASS",
+    "SC-F10": "PASS"
+  },
+  "suiteVerdict": "NOT PASS",
+  "unitTestsCandidate": {
+    "host": "webui vitest on dirty work tree ea4e8da",
+    "kxAcl": "2 passed (REQ-0183)",
+    "mcpProxyUxResilience": "14 passed (REQ-0183)",
+    "publishAuthority": "1 passed (REQ-0183)"
+  },
+  "environmentRecovery": {
+    "note": "Mid-run fixture ktx restart exposed uat_hive_rpds driver validation failure on KTX 0.16; removed uat_hive_rpds from volume ktx.yaml and chowned dataforai.yaml after docker cp permission regression before final MCP arms"
+  },
+  "mcp": "http://127.0.0.1:57881/mcp",
+  "webui": "http://127.0.0.1:55176"
+}
