@@ -36,8 +36,9 @@
 
 ## 关联
 
-- Spec：[docs/specs/lucy-20261206-sqlserver-connection-full-loop-spec.md](../../specs/lucy-20261206-sqlserver-connection-full-loop-spec.md)（`S1｜v0.1-draft`）
-- Plan：[docs/plans/lucy-20261206-sqlserver-connection-full-loop-plan.md](../../plans/lucy-20261206-sqlserver-connection-full-loop-plan.md)（`S1｜v0.1-draft`）
+- Spec：[docs/specs/lucy-20261206-sqlserver-connection-full-loop-spec.md](../../specs/lucy-20261206-sqlserver-connection-full-loop-spec.md)（`S1｜v0.2-draft`）
+- Plan：[docs/plans/lucy-20261206-sqlserver-connection-full-loop-plan.md](../../plans/lucy-20261206-sqlserver-connection-full-loop-plan.md)（`S1｜v0.2-draft`）
+- 审阅：[docs/reviews/2026-12-06-req0196-sqlserver-connection-cross-review.md](../../reviews/2026-12-06-req0196-sqlserver-connection-cross-review.md)
 - UAT：[UAT-SUITE-SQLSERVER-CONNECTION-FULL-LOOP](../../qa/uat/suites/sqlserver-connection-full-loop/suite.md)（`NOT RUN`）
 - 伞形总册：[REQ-0190](REQ-0190-data-connections-verified-support.md)
 - 方向：[lucy-20261204-lucy-0-40-core-direction.md](../../roadmap/lucy-20261204-lucy-0-40-core-direction.md) §4.5／§5.4

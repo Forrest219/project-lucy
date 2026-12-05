@@ -39,7 +39,7 @@
 | `REQ-0187` | 波次 3 · 体验闸 | 常用面升档 | S4（v0.1） | `UAT-SUITE-B-TIER-JOURNEY-UX-REVALIDATION` → **PASS**（仅编排） | `[~]` 黄 | B 档治理＋运维观察＋发布／语义配置三面必过旅程总册与 `target-10k` 前置门禁（消费者浏览器跑次另计） |
 | `REQ-0190` | 波次 4 · 连接闸 | 数据连接总册 | S1（伞形总册，由子 Spec 承载） | 由引擎子项承载 | `[ ]` **红** | SQLite／ClickHouse／DuckDB／SQL Server／Hive 5 类连接达 `verified` 伞形总册与对外手册口径收口 |
 | `REQ-0191` | 波次 4 · 连接闸 | SQLite 闭环 | S4（v0.3） | `UAT-SUITE-SQLITE-CONNECTION-FULL-LOOP` → **NOT RUN**（lean） | `[ ]` **红** | SQLite 通用连接全链路闭环与 `verified` 认证（承接 `REQ-0190` W4-1：路径沙箱／强制只读／读结构／裸表名方案 A／冻结真值 Docker 实机＋前台浏览器） |
-| `REQ-0115` | 波次 4 · 连接闸 | 分析型连接器 | S1（v0.2-draft） | `UAT-SUITE-ANALYTICAL-CONNECTORS` → **NOT RUN**（lean） | `[ ]` **红** | ClickHouse／DuckDB 开放、路径沙箱／强制只读／库内发现／读结构与隔离 Docker 实机 `verified` 认证（承接 `REQ-0190` W4-2） |
+| `REQ-0115` | 波次 4 · 连接闸 | 分析型连接器 | S1（v0.3-draft） | `UAT-SUITE-ANALYTICAL-CONNECTORS` → **NOT RUN**（lean） | `[ ]` **红** | ClickHouse／DuckDB 开放、路径沙箱／强制只读／库内发现／读结构与隔离 Docker 实机 `verified` 认证（承接 `REQ-0190` W4-2） |
 | `REQ-0196` | 波次 4 · 连接闸 | SQL Server 闭环 | S1（v0.1-draft） | `UAT-SUITE-SQLSERVER-CONNECTION-FULL-LOOP` → **NOT RUN**（lean） | `[ ]` **红** | SQL Server 通用连接全链路闭环与 `verified` 认证（承接 `REQ-0190` W4-3：强制只读／T-SQL 守卫／表清单与读结构两段名／冻结真值 Docker 实机＋前台浏览器，关闭冲突 C2） |
 | `REQ-0197` | 波次 4 · 连接闸 | Hive 实机认证 | S1（v0.1-draft） | `UAT-SUITE-HIVE-CONNECTION-VERIFIED-FULL-LOOP` → **NOT RUN**（lean） | `[ ]` **红** | Hive 管理面 `/connections` 接入与隔离 Docker HiveServer2 实机 `verified` 认证（承接 `REQ-0190` W4-4 与 L25-10：配置隔离／分区画像采集／分区门禁与类型保真实机验证） |
 
@@ -81,7 +81,7 @@
 | **红** | `GAP-SCALE-CEILING` | `REQ-0162` | 波次 2 · 规模闸 现行 Spec 合同上限仅 2,000–5,000 表，未覆盖 B 档硬水位 ≥8,000 启用表写韧性与后台有界复验 |
 | **黄** | `GAP-UX-ORCHESTRATION` | `REQ-0187` | 波次 3 · 体验闸 总册编排 preflight 已 PASS（开发台 S4），但不代表消费者页面在 B 档浏览器 PASS |
 | **红** | `GAP-UAT-UNRUN` | `REQ-0191` | 波次 4 · 连接闸 开发台 S4（v0.3），测试台 `UAT-SUITE-SQLITE-CONNECTION-FULL-LOOP` 现为 **NOT RUN**（缺实机／前台浏览器验收证据） |
-| **红** | `GAP-UAT-UNRUN` | `REQ-0115` | 波次 4 · 连接闸 开发台 S1（v0.2-draft），测试台 `UAT-SUITE-ANALYTICAL-CONNECTORS` 现为 **NOT RUN**（缺实机／前台浏览器验收证据） |
+| **红** | `GAP-UAT-UNRUN` | `REQ-0115` | 波次 4 · 连接闸 开发台 S1（v0.3-draft），测试台 `UAT-SUITE-ANALYTICAL-CONNECTORS` 现为 **NOT RUN**（缺实机／前台浏览器验收证据） |
 | **红** | `GAP-UAT-UNRUN` | `REQ-0196` | 波次 4 · 连接闸 开发台 S1（v0.1-draft），测试台 `UAT-SUITE-SQLSERVER-CONNECTION-FULL-LOOP` 现为 **NOT RUN**（缺实机／前台浏览器验收证据） |
 | **红** | `GAP-UAT-UNRUN` | `REQ-0197` | 波次 4 · 连接闸 开发台 S1（v0.1-draft），测试台 `UAT-SUITE-HIVE-CONNECTION-VERIFIED-FULL-LOOP` 现为 **NOT RUN**（缺实机／前台浏览器验收证据） |
 | **黄** | `GAP-CONN-PREMATURE` | `SQLite (REQ-0191)` | 支持矩阵已标 `verified`，但对应 `REQ-0191` 测试台仍为 **NOT RUN**（待前台浏览器跑次落盘闭合 SC-12） |
