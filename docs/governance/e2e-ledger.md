@@ -1,11 +1,11 @@
-# 端到端台账勾连（lucy-v0.35 现行，需求台已切常青需求池）
+# 端到端台账勾连（跨版本常青勾连 SOT）
 
 | 元数据 | 内容 |
 |---|---|
 | 角色 | **三台勾连表＋基准线追评**（不是第四套「总状态」）。规则正文在 [`DEVELOPMENT.md`](DEVELOPMENT.md)「端到端三台账」 |
-| 产品线 | `0.35.0`／`lucy-v0.35`（需求台＝常青需求池 [`docs/backlog/README.md`](../backlog/README.md)；本版本视图见 [`docs/releases/v0.35.0-scope.md`](../releases/v0.35.0-scope.md)） |
-| 日期 | 2026-11-15 |
-| 维护 | 只改指针与缺口；UAT 判定只改 [`docs/qa/uat/INDEX.md`](../qa/uat/INDEX.md)；合同状态只改 Spec 头部 |
+| 产品线 | 跨版本常青（需求台＝常青需求池 [`docs/backlog/README.md`](../backlog/README.md)；现行发版视图见 [`docs/releases/v0.40.0-scope.md`](../releases/v0.40.0-scope.md)，上一列车 [`v0.35.0-scope.md`](../releases/v0.35.0-scope.md)） |
+| 日期 | 2026-12-05 |
+| 维护 | 只改静态指针与缺口；UAT 判定只改 [`docs/qa/uat/INDEX.md`](../qa/uat/INDEX.md)；合同状态只改 Spec 头部；发版实时 Gap 用 `npm run pm:gaps` 聚合 |
 
 ## 0. 测试台第一性原则（全局）
 
@@ -21,7 +21,7 @@
 
 | 台 | SOT | 现行路径 |
 |---|---|---|
-| 需求台 | 常青需求池＋需求正文＋版本视图 | [常青需求池](../backlog/README.md) · [归档池](../backlog/archive.md) · [v0.35.0 视图](../releases/v0.35.0-scope.md)（历史只读：[0.30 需求池](../plans/lucy-20261102-lucy-0-30-0-requirement-pool-plan.md)） |
+| 需求台 | 常青需求池＋需求正文＋版本视图 | [常青需求池](../backlog/README.md) · [归档池](../backlog/archive.md) · [v0.40.0 视图](../releases/v0.40.0-scope.md)（上一列车：[v0.35.0 视图](../releases/v0.35.0-scope.md)；历史只读：[0.30 需求池](../plans/lucy-20261102-lucy-0-30-0-requirement-pool-plan.md)） |
 | 开发台 | Spec 头部「阶段／状态」 | 各 `docs/specs/…-spec.md`／`webui/docs/191-…`（镜像：常青需求池「阶段」列同码、plans README） |
 | 测试台 | UAT INDEX＋套件 runs | [`docs/qa/uat/INDEX.md`](../qa/uat/INDEX.md) |
 
@@ -29,8 +29,10 @@
 
 | 清单 ID | REQ | 开发台 Spec | 测试台 Suite | 最近 UAT | 备注 |
 |---|---|---|---|---|---|
+| REQ-0195 | REQ-0195 | [正文](../backlog/entries/REQ-0195-pm-release-gap-radar.md) | `n/a` | — | 跨版本 PM 实时 Gap 巡检（`npm run pm:gaps`）与发版台账去状态冗余治理；工程／PM 管理工具，无产品运行时改动，离线单测 `npm run pm:gaps:test` 守护。 |
 | REQ-0194 | REQ-0194 | [Spec](../specs/lucy-20261205-row-policy-config-perf-spec.md) · [Plan](../plans/lucy-20261205-row-policy-config-perf-plan.md) | [UAT-SUITE-ROW-POLICY-CONFIG-PERF](../qa/uat/suites/row-policy-config-perf/suite.md) | [INDEX](../qa/uat/INDEX.md) **NOT RUN** | **S1｜v0.1 草案**（2026-12-05）。与 REQ-0193 按 MECE 拆分，聚焦行权限配置链路端到端性能（不改可见 UI 表面，交互合同豁免）。终稿未确权；未获开发授权；UAT NOT RUN。≠ 功能合同收口；≠ 可上线。 |
 | REQ-0193 | REQ-0193 | [Spec](../specs/lucy-20261205-row-policy-config-ux-v2-spec.md) · [Plan](../plans/lucy-20261205-row-policy-config-ux-v2-plan.md) | [UAT-SUITE-ROW-POLICY-CONFIG-UX-V2](../qa/uat/suites/row-policy-config-ux-v2/suite.md) | [INDEX](../qa/uat/INDEX.md) **NOT RUN** | **S1｜v0.1 草案**（2026-12-05）。与 REQ-0194 按 MECE 拆分，聚焦行权限配置交互主路径升级（向导 V2、视图直达与多表批量套用）。终稿未确权；未获开发授权；UAT NOT RUN。≠ 功能合同收口；≠ 可上线。 |
+| REQ-0192 | REQ-0192 | [Spec](../specs/lucy-20261205-mcp-query-limit-user-autonomy-spec.md) · [Plan](../plans/lucy-20261205-mcp-query-limit-user-autonomy-plan.md) | `not_registered` | [INDEX](../qa/uat/INDEX.md) | MCP 查数 `limit` 按 `workloadClass`（`interactive`/`integration`）分档；阶段以 Spec 头部为准，待独立 Docker 双档冒烟与测试台登记。≠ 功能合同收口；≠ 可上线。 |
 | REQ-0191 | REQ-0191 | [Spec](../specs/lucy-20261205-sqlite-connection-full-loop-spec.md) · [Plan](../plans/lucy-20261205-sqlite-connection-full-loop-plan.md) | [UAT-SUITE-SQLITE-CONNECTION-FULL-LOOP](../qa/uat/suites/sqlite-connection-full-loop/suite.md) | [INDEX](../qa/uat/INDEX.md) | **S4｜实现已落地，待验收**（2026-12-05）。开发授权＝委托人明示。Task 1–5 合入工作树，35 项单测全绿；隔离 Docker 冒烟 `smoke:p0:sqlite-demo` **PASS**（冻结样本 SHA-256 `3a0a7101…c27`）。UAT NOT RUN（前台 Chrome 跑次待执行）。≠ 功能合同收口；≠ 可上线。 |
 | REQ-0187 | REQ-0187 | [Spec](../specs/lucy-20261205-b-tier-journey-ux-revalidation-spec.md) · [Plan](../plans/lucy-20261205-b-tier-journey-ux-revalidation-plan.md) · [授权](../reviews/2026-12-05-req0184-0186-0187-s4-authorization.md) · [B1b 跑次](../qa/uat/suites/b-tier-journey-ux-revalidation/runs/2026-12-05-cursor-b1b-btj.md) | [UAT-SUITE-B-TIER-JOURNEY-UX-REVALIDATION](../qa/uat/suites/b-tier-journey-ux-revalidation/suite.md) | [INDEX](../qa/uat/INDEX.md) **PASS** | **S4｜实现已落地，待验收**（2026-12-05）。总册 MVP UAT **PASS**（编排／preflight；对抗 lean 非零）。**总册≠消费者 PASS**。UAT PASS ≠ 功能合同收口。0.40 波次 3 体验闸。≠ 可上线。 |
 | REQ-0186 | REQ-0186 | [Spec](../specs/lucy-20261204-target-10k-scale-baseline-spec.md) · [Plan](../plans/lucy-20261204-target-10k-scale-baseline-plan.md) · [Codex 审阅](../reviews/2026-12-04-req0186-target-10k-codex-review.md) · [B1 跑次](../qa/uat/suites/target-10k-scale-baseline/runs/2026-12-05-cursor-b1-t10k.md) | [UAT-SUITE-TARGET-10K-SCALE-BASELINE](../qa/uat/suites/target-10k-scale-baseline/suite.md) | [INDEX](../qa/uat/INDEX.md) **PASS** | **S4｜实现已落地，待验收**（2026-12-05）。开发授权已获得；隔离栈 Task 7／UAT 必做臂 **PASS**（共享镜像 `s4-uat-shared`）。UAT PASS ≠ 功能合同收口。0.40 波次 2 规模闸；承 REQ-0138。≠ 可上线。 |

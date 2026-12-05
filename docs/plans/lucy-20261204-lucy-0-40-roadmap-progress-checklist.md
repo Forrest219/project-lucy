@@ -56,13 +56,13 @@
 | 面 | 代表 REQ | 池表目标版本 | 开发台阶段 | 测试台现行判定（档位） | 对 0.40 B 档核心 |
 |---|---|---|---|---|---|
 | 治理配置 | `REQ-0158` 启用表范围进入性能 | `—` | S4 | `UAT-SUITE-ENABLED-TABLES-ENTER-PERF` **PASS**（scale） | `[ ]` 待 B 档复验 |
-| 治理配置 | `REQ-0131` WebUI 大目录 Role 配置（2,000–3,000 表）防卡死与 N+1 消除 | `—` | S5 | `UAT-SUITE-PAGE-DOM-SCALE` **PASS**（target-3m） | `[ ]` 待 B 档复验 |
+| 治理配置 | `REQ-0131` WebUI 大目录 Role 配置（2,000–3,000 表）防卡死与 N+1 消除 | `—` | S5.func | `UAT-SUITE-PAGE-DOM-SCALE` **PASS**（target-3m） | `[ ]` 待 B 档复验 |
 | 治理配置 | `REQ-0154` 访问关系图进入性能 | `—` | S4 | `UAT-SUITE-ACCESS-MAP-ENTER-PERF` **PASS**（scale） | `[ ]` 待 B 档复验 |
-| 治理配置 | `REQ-0145` 治理列表第一页打开 | `—` | S5 | `UAT-SUITE-ADMIN-LIST-FIRST-PAGE` **PASS**（scale） | `[ ]` 待 B 档复验 |
+| 治理配置 | `REQ-0145` 治理列表第一页打开 | `—` | S5.func | `UAT-SUITE-ADMIN-LIST-FIRST-PAGE` **PASS**（scale） | `[ ]` 待 B 档复验 |
 | 治理配置 | `REQ-0143` 授权写入不拖死进程 | `—` | S4 | `UAT-SUITE-AUTHORIZATION-WRITE-LIVENESS` **BLOCKED**（target-3m） | `[ ]` **红（现行档已异常）** |
 | 运维观察 | `REQ-0159` 使用概况进入性能 | `—` | S4 | `UAT-SUITE-ADMIN-USAGE-ENTER-PERF` **FAIL**（scale） | `[ ]` **红（现行档已异常）** |
 | 运维观察 | `REQ-0153` 访问日志问询列表第一页打开 | `—` | S4 | `UAT-SUITE-ADMIN-AUDIT-TURNS-FIRST-PAGE` **PASS**（scale） | `[ ]` 待 B 档复验 |
-| 运维观察 | `REQ-0150` 系统概览待处理事项轻量读取 | `—` | S5 | `UAT-SUITE-OVERVIEW-ACTION-LIGHT` **PASS**（scale） | `[ ]` 待 B 档复验 |
+| 运维观察 | `REQ-0150` 系统概览待处理事项轻量读取 | `—` | S5.func | `UAT-SUITE-OVERVIEW-ACTION-LIGHT` **PASS**（scale） | `[ ]` 待 B 档复验 |
 | 发布／语义配置 | `REQ-0156` 发布内容扫描热路径（文件级增量哈希） | `—` | S4 | `UAT-SUITE-PUBLISH-CONTENT-SCAN-HOTPATH` **PASS**（scale） | `[ ]` 待 B 档复验 |
 | 发布／语义配置 | `REQ-0160` 业务 Wiki／业务 Skill 进入性能 | `—` | S4 | `UAT-SUITE-WIKI-SKILL-ENTER-PERF` **PASS**（scale） | `[ ]` 待 B 档复验 |
 
