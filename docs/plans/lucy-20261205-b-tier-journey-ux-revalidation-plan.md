@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | Plan／**v0.1** |
 | 阶段 | **S4** |
-| 状态 | **S4｜实现已落地，待验收**（v0.1）。**开发授权已获得**（2026-12-05）。总册脚手架与 preflight 已入树；UAT NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 状态 | **S4｜实现已落地，待验收**（v0.1）。**开发授权已获得**（2026-12-05）。总册脚手架与 preflight 已入树；UAT **PASS**（[2026-12-05-cursor-b1b-btj](../qa/uat/suites/b-tier-journey-ux-revalidation/runs/2026-12-05-cursor-b1b-btj.md)）。总册≠消费者 PASS。≠ 功能合同收口；≠ 可上线 |
 | 主 Spec | [`docs/specs/lucy-20261205-b-tier-journey-ux-revalidation-spec.md`](../specs/lucy-20261205-b-tier-journey-ux-revalidation-spec.md) |
 | 授权边界 | **开发授权已获得**：允许 Task 0–3 改 UAT 总册文档与 `scripts/uat/*` 编排／preflight；仍禁止改产品运行代码与导航 IA。[授权记录](../reviews/2026-12-05-req0184-0186-0187-s4-authorization.md) |
 | 验收 | Spec SC-01–SC-07；测试台 [`UAT-SUITE-B-TIER-JOURNEY-UX-REVALIDATION`](../qa/uat/suites/b-tier-journey-ux-revalidation/suite.md) |
@@ -19,8 +19,8 @@
 - [x] 需求入池 REQ-0187（2026-12-04）
 - [x] 委托人批准计划并开发授权总册 MVP（2026-12-05）
 - [x] Spec／Plan／UAT 脚手架本批落盘（Task 0）
-- [ ] REQ-0186 `check --profile target-10k` 可退出 0（owner＝0186；本条判定串行依赖）
-- [ ] 每批完成后 code review（委托人明示）
+- [x] REQ-0186 `check --profile target-10k` 可退出 0（B1 PASS＋B1b gate 复证）
+- [ ] 每批完成后 code review（委托人明示；UAT 已跑，收口／CR 另裁）
 
 ## 冻结常量（与 Spec §2 同码）
 
