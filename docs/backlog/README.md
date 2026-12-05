@@ -211,3 +211,4 @@
 | REQ-0182 | 完整配置助手 MCP（伞形） | S1｜v0.1-draft | [正文](entries/REQ-0182-ops-full-config-assistant-mcp.md) · [Program Spec](../specs/lucy-20261203-ops-full-config-assistant-program-spec.md) · [设计](../design/design-2026-12-03-ops-full-config-assistant-mcp.md)；子条 0175–0178 |
 | REQ-0180 | 客户配置作者 Skill（Wave A） | S1｜ | [正文](entries/REQ-0180-customer-authoring-skills.md) · [Spec](../specs/lucy-20261203-customer-authoring-skills-spec.md) · [UAT](../qa/uat/suites/customer-authoring-skills/suite.md)；旧撞号≠正式池 0172 |
 | REQ-0181 | 作者工具包扩展兼容 | S1｜ | [正文](entries/REQ-0181-authoring-skills-extended-compatibility.md)；跟踪扩展，未终稿 |
+| REQ-0199 | 面向 AI 的数据修剪闭环与字段／行级快速数据探查（WebUI + Ops MCP 同构；拟排 0.45） | S1｜草稿 | [正文](entries/REQ-0199-ai-data-pruning-and-profiling.md)；拟排 `v0.45.0`，前置承接 P1-26 落点修复，与 [REQ-0182](entries/REQ-0182-ops-full-config-assistant-mcp.md)／[REQ-0140](entries/REQ-0140-database-connection-onboarding-ux.md) 合流；未立 Spec；未获开发授权 |
