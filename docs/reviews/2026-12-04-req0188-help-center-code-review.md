@@ -1,16 +1,16 @@
-# REQ-0186 Help Center 三栏按页阅读与 AI-Native 文档端点 — 评审报告
+# REQ-0188 Help Center 三栏按页阅读与 AI-Native 文档端点 — 评审报告
 
 | 元数据 | 内容 |
 |---|---|
-| 文档名称 | REQ-0186 Help Center 三栏按页阅读与 AI-Native 文档端点评审 |
+| 文档名称 | REQ-0188 Help Center 三栏按页阅读与 AI-Native 文档端点评审 |
 | 文档类型 | Review |
 | 版本 | v1.0 |
 | 撰写日期 | 2026-12-04 |
 | 撰写人 | KSXC Reviewer (KSXC CLI) |
 | 委托人 | zhangxingchen |
-| 基于材料 | 提交 `059bee54`（26 文件，+2,903/−334）；REQ-0186 需求正文、Spec、Plan、UAT 套件与验证记录；评审者独立复跑的门禁与测试输出 |
-| 适用范围 | REQ-0186 功能合同 S4→S5 推进决策（浏览器验收前置评审） |
-| 输出位置 | project-lucy/docs/reviews/2026-12-04-req0186-help-center-code-review.md |
+| 基于材料 | 提交 `059bee54`（26 文件，+2,903/−334）；REQ-0188 需求正文、Spec、Plan、UAT 套件与验证记录；评审者独立复跑的门禁与测试输出 |
+| 适用范围 | REQ-0188 功能合同 S4→S5 推进决策（浏览器验收前置评审） |
+| 输出位置 | project-lucy/docs/reviews/2026-12-04-req0188-help-center-code-review.md |
 
 ## 评审结论
 
@@ -25,13 +25,13 @@
 
 | 检查 | 命令 | 结果 |
 |---|---|---|
-| Spec/Plan 文档门禁 | `npm run lint:spec-docs` | REQ-0186 相关**零告警**；失败项全部为既有无关文档（customer-authoring-skills 索引缺失、s2-s3-s4-dependency-progress/taskboard 命名与小节缺失），与提交说明 `--no-verify` 留痕完全一致，放行正当 |
+| Spec/Plan 文档门禁 | `npm run lint:spec-docs` | REQ-0188 相关**零告警**；失败项全部为既有无关文档（customer-authoring-skills 索引缺失、s2-s3-s4-dependency-progress/taskboard 命名与小节缺失），与提交说明 `--no-verify` 留痕完全一致，放行正当 |
 | API 契约对齐 | `npm run lint:spec` | PASS（221 条路由全对齐；仅既有非阻塞 WARN `access-role-policy demo_readonly`） |
 | WebUI 静态门禁 | `npm --prefix webui run pretest` | PASS（6 项全绿：copy-surfaces 15 文件 17 调用点、button-feedback、design-system DS-R1–R5=0 等） |
 | /help 测试 | `npx vitest run`（help-pages + help-center-v2 + help-center） | **41/41 PASS**，独立复现 |
 | TypeScript | `npx tsc --noEmit` | /help 相关文件 0 报错；仅剩既有无关报错 `control-tool-channel.test.ts(88)` |
 | 前端构建 | `npx vite build` | PASS（✓ built in 494ms） |
-| 端到端台账 | `npm run lint:e2e-ledger` | REQ-0186 零违规；5 条违规全部为 REQ-0175–0179 既有缺失（基线 `379be24d` 时即不存在对应勾连行，非本提交引入） |
+| 端到端台账 | `npm run lint:e2e-ledger` | REQ-0188 零违规；5 条违规全部为 REQ-0175–0179 既有缺失（基线 `379be24d` 时即不存在对应勾连行，非本提交引入） |
 
 ## Code Review 发现
 
