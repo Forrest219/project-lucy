@@ -764,7 +764,21 @@ function loadGrandfatherFiles() {
   return parsed.files;
 }
 
-const FUNNEL_CODES = new Set(["S1", "S2", "S3", "S4", "S5", "X_DEF", "X_SUP", "X_REL"]);
+/** 主漏斗 S1–S4；S5＝终态带（含裸 S5≡S5.func）。顶层 X_* 已取消（2026-12-05）。 */
+const FUNNEL_CODES = new Set([
+  "S1",
+  "S2",
+  "S3",
+  "S4",
+  "S5",
+  "S5.func",
+  "S5.rel",
+  "S5.defer",
+  "S5.wont",
+  "S5.superseded"
+]);
+const FUNNEL_CODE_HELP =
+  "S1／S2／S3／S4／S5（≡S5.func）／S5.func／S5.rel／S5.defer／S5.wont／S5.superseded";
 const FUNNEL_MARKER_LINE = "状态漏斗门禁：纳入检查";
 const FUNNEL_UNCLOSED_PHRASES = [
   "≠功能合同收口",
@@ -776,8 +790,8 @@ const FUNNEL_UNCLOSED_PHRASES = [
   "尚未收口",
   "实现进行中"
 ];
-/** D8b：X_REL＝发布取证已收口；状态行不得仍写在途短语。 */
-const FUNNEL_X_REL_OPEN_PHRASES = [
+/** D8b：S5.rel＝发布取证已收口；状态行不得仍写在途短语。 */
+const FUNNEL_REL_OPEN_PHRASES = [
   "实现进行中",
   "终稿未确权",
   "未获开发授权",
@@ -788,6 +802,14 @@ const FUNNEL_X_REL_OPEN_PHRASES = [
 const FUNNEL_SHIP_ALIAS = /可上线|UAT[ 　]+PASS|测试台PASS/g;
 const FUNNEL_STAGE_COLON = /阶段[:：]/;
 const FUNNEL_GRANDFATHER_FILE = "docs/governance/spec-status-funnel-grandfather.json";
+
+function funnelIsFuncClosed(code) {
+  return code === "S5" || code === "S5.func";
+}
+
+function funnelEscapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 function loadFunnelGrandfatherFiles() {
   if (!existsSync(path.join(repoRoot, FUNNEL_GRANDFATHER_FILE))) return [];
@@ -839,8 +861,9 @@ function funnelStatusClaimsAlias(status) {
 /** D7：Plan「状态」去首尾空白与前导 `*` 后，须以 阶段:<CODE>／<CODE>｜／<CODE>。 开头。 */
 function funnelPlanMirrors(planStatusCell, code) {
   const stripped = (planStatusCell ?? "").trim().replace(/^\*+/, "");
-  const colonRe = new RegExp(`^阶段[:：]${code}(?=[｜|。\\s]|$)`);
-  const barRe = new RegExp(`^${code}[｜|。]`);
+  const escaped = funnelEscapeRegExp(code);
+  const colonRe = new RegExp(`^阶段[:：]${escaped}(?=[｜|。\\s]|$)`);
+  const barRe = new RegExp(`^${escaped}[｜|。]`);
   return colonRe.test(stripped) || barRe.test(stripped);
 }
 
@@ -863,26 +886,33 @@ export function checkStatusFunnel(specRel, specText, planText, options = {}) {
   }
   const code = funnelStripCell(stageRows[0][1]);
   if (!FUNNEL_CODES.has(code)) {
-    return fail(`「阶段」单元格「${funnelStripCell(stageRows[0][1]) || "（空）"}」不是合法阶段码；须整格等于 S1／S2／S3／S4／S5／X_DEF／X_SUP／X_REL`);
+    return fail(
+      `「阶段」单元格「${funnelStripCell(stageRows[0][1]) || "（空）"}」不是合法阶段码；须整格等于 ${FUNNEL_CODE_HELP}`
+    );
   }
 
-  // D8：发布取证与功能合同共用 S1–S4；收口终态＝X_REL；禁止 S5。
-  if (funnelCloseLayer(specText) === "发布取证" && code === "S5") {
-    return fail("「闭口层级」为发布取证时，「阶段」不得为 S5；收口用 X_REL，实施期用 S1–S4（D8）");
+  // D8：发布取证实施期 S1–S4；收口终态＝S5.rel；禁止 S5／S5.func 及其它 S5.* 退出子态。
+  if (funnelCloseLayer(specText) === "发布取证") {
+    if (funnelIsFuncClosed(code)) {
+      return fail("「闭口层级」为发布取证时，「阶段」不得为 S5／S5.func；收口用 S5.rel，实施期用 S1–S4（D8）");
+    }
+    if (code.startsWith("S5.") && code !== "S5.rel") {
+      return fail(`「闭口层级」为发布取证时，「阶段」不得为 ${code}；收口用 S5.rel，实施期用 S1–S4（D8）`);
+    }
   }
 
-  // D4：S5 与「未收口」显式短语表矛盾。
-  if (code === "S5") {
+  // D4：S5／S5.func（功能合同收口）与「未收口」显式短语表矛盾。
+  if (funnelIsFuncClosed(code)) {
     const squashed = status.replace(/\s+/g, "");
     const hit = FUNNEL_UNCLOSED_PHRASES.find((phrase) => squashed.includes(phrase));
-    if (hit) return fail(`阶段＝S5 时「状态」行不得含未收口短语「${hit}」（D4）`);
+    if (hit) return fail(`阶段＝${code} 时「状态」行不得含未收口短语「${hit}」（D4）`);
   }
 
-  // D8b：X_REL 与在途短语矛盾（防把未收口发布取证标成终态）。
-  if (code === "X_REL") {
+  // D8b：S5.rel 与在途短语矛盾（防把未收口发布取证标成终态）。
+  if (code === "S5.rel") {
     const squashed = status.replace(/\s+/g, "");
-    const hit = FUNNEL_X_REL_OPEN_PHRASES.find((phrase) => squashed.includes(phrase.replace(/\s+/g, "")));
-    if (hit) return fail(`阶段＝X_REL 时「状态」行不得含在途短语「${hit}」（D8b）`);
+    const hit = FUNNEL_REL_OPEN_PHRASES.find((phrase) => squashed.includes(phrase.replace(/\s+/g, "")));
+    if (hit) return fail(`阶段＝S5.rel 时「状态」行不得含在途短语「${hit}」（D8b）`);
   }
 
   // D4：S1／S2 不得含授权口令。
@@ -895,12 +925,12 @@ export function checkStatusFunnel(specRel, specText, planText, options = {}) {
     return fail("「状态」行首个「阶段:」之后不得把 可上线／UAT PASS／测试台PASS 当作阶段码；可写「≠ 可上线」否定式（D5）");
   }
 
-  // D6：「收口范围」仅 S5。
+  // D6：「收口范围」仅 S5／S5.func。
   const scopeRows = funnelFieldRows(specText, "收口范围");
-  if (scopeRows.length > 0 && code !== "S5") {
-    return fail("「收口范围」行仅允许阶段＝S5 时出现（D6）");
+  if (scopeRows.length > 0 && !funnelIsFuncClosed(code)) {
+    return fail("「收口范围」行仅允许阶段＝S5／S5.func 时出现（D6）");
   }
-  if (code === "S5" && scopeRows.some((cells) => cells.length !== 2 || cells[1].trim() === "")) {
+  if (funnelIsFuncClosed(code) && scopeRows.some((cells) => cells.length !== 2 || cells[1].trim() === "")) {
     return fail("「收口范围」标签须非空、单行、无 `|`（§4.2）");
   }
 
@@ -917,7 +947,8 @@ const INVENTORY_STAGE_FILES = [
   "docs/backlog/archive.md"
 ];
 const INVENTORY_ID_RE = /^(?:REQ-\d{4,}|REQ-030-\d{3}(?:[／/]\d{3})?|REQ-(?:TE|CAL)-\d{3}|P(?:0-[A-Z]|[012]-\d+))$/;
-const INVENTORY_STAGE_PREFIX = /^(S[1-5]|X_DEF|X_SUP|X_REL)(?:[｜|]|$)/;
+const INVENTORY_STAGE_PREFIX =
+  /^(S[1-4]|S5(?:\.(?:func|rel|defer|wont|superseded))?)(?:[｜|]|$)/;
 
 /** 总账「跟进状态」单元格的阶段码前缀；无前缀返回 null。 */
 export function inventoryStagePrefix(statusCellText) {
@@ -1045,7 +1076,7 @@ export function checkInventoryStageMirror(options = {}) {
         violations.push({
           file: invRel,
           rule: "inventory-stage",
-          message: `${row.id}「跟进状态」须以阶段码｜开头（S1–S5／X_DEF／X_SUP／X_REL）`
+          message: `${row.id}「跟进状态」须以阶段码｜开头（S1–S4／S5／S5.func｜S5.rel｜S5.defer｜S5.wont｜S5.superseded）`
         });
         continue;
       }

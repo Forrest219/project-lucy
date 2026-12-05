@@ -6,17 +6,17 @@
 | 版本 / 日期 | v1.0 / 2026-11-26 |
 | 状态 | S3｜生效跟进（2026-11-26 依[常青池与发版列车解耦治理 Plan](../plans/lucy-20261125-evergreen-backlog-and-release-train-plan.md) v1.0 自 0.30 总账无损迁移建成）。**≠ 功能合同收口；≠ UAT PASS；≠ 可上线** |
 | 事实源分工 | **需求台 SOT**＝本文件＋[归档池](archive.md)；**开发漏斗唯一事实源**＝各 Spec 头部「阶段」格（本表「漏斗阶段」列仅为同码镜像，由 `lint:inventory-stage` 强校验）；**测试台 SOT**＝[`docs/qa/uat/INDEX.md`](../qa/uat/INDEX.md)；**现行发版范围**＝[`docs/releases/v0.40.0-scope.md`](../releases/v0.40.0-scope.md)（上一列车 [`v0.35.0-scope.md`](../releases/v0.35.0-scope.md)）；**0.40 核心 check**＝[`lucy-20261204-lucy-0-40-core-direction.md`](../plans/lucy-20261204-lucy-0-40-core-direction.md) |
-| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。新需求稳定 ID 自 `REQ-0113` 起连续递增（永不嵌入版本号或优先级）；历史 `REQ-030-001`–`112`（`047` 历史跳号不回填；`REQ-030-013／016` 合并承载）与 `P0-*`／`P1-*`／`P2-*` 保留为不可变别名；`REQ-TE-001`–`008` 与 `REQ-CAL-001` 保留原未来池授权边界（概念未升 Spec 前禁改运行代码）。池级变更留痕由 git 提交历史＋Spec 头部 Changelog 承担，本表禁堆砌长篇状态散文；「暂缓开发」条目保留在活跃表，阶段镜像维持现行 S 码、目标版本置 `—`，以标题后缀标注，重启须重新走终稿确权与开发授权，不映射 `X_DEF` 归档 |
+| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。新需求稳定 ID 自 `REQ-0113` 起连续递增（永不嵌入版本号或优先级）；历史 `REQ-030-001`–`112`（`047` 历史跳号不回填；`REQ-030-013／016` 合并承载）与 `P0-*`／`P1-*`／`P2-*` 保留为不可变别名；`REQ-TE-001`–`008` 与 `REQ-CAL-001` 保留原未来池授权边界（概念未升 Spec 前禁改运行代码）。池级变更留痕由 git 提交历史＋Spec 头部 Changelog 承担，本表禁堆砌长篇状态散文；「暂缓开发」条目保留在活跃表，阶段镜像维持现行 S 码、目标版本置 `—`，以标题后缀标注，重启须重新走终稿确权与开发授权，不映射 `S5.defer` 归档 |
 
 ## 收口分列
 
 | 桶 | 阶段码 | 含义 | 统计口径 |
 |---|---|---|---|
-| **功能合同收口** | `S5` | 功能合同 Spec 已收口 | 统计下表「漏斗阶段」为 `S5`／`S5｜` 的行 |
-| **发布取证收口** | `X_REL` | 发布取证 Spec 已收口 | 统计下表「漏斗阶段」为 `X_REL`／`X_REL｜` 的行 |
-| **退出归档** | `X_DEF`／`X_SUP` | 延期／结案不做／被取代 | 沉降在 [归档池](archive.md)，不计入活跃完成率分母 |
+| **功能合同收口** | `S5`／`S5.func` | 功能合同 Spec 已收口（裸 `S5`≡`S5.func`） | 统计下表「漏斗阶段」为 `S5`／`S5｜`／`S5.func` 的行 |
+| **发布取证收口** | `S5.rel` | 发布取证 Spec 已收口 | 统计下表「漏斗阶段」为 `S5.rel`／`S5.rel｜` 的行 |
+| **退出归档** | `S5.defer`／`S5.wont`／`S5.superseded` | 延期／结案不做／被取代 | 沉降在 [归档池](archive.md)，不计入活跃完成率分母 |
 
-**禁止**把 `S5` 桶与 `X_REL` 桶相加冒充同一「总完成率」或「漏斗完成度」。在途发布取证（`S1`–`S4`）留在主漏斗，不进 `X_REL` 桶；规则正文见 [`DEVELOPMENT.md`](../governance/DEVELOPMENT.md)「不是两套漏斗」。
+**禁止**把 `S5`／`S5.func` 桶与 `S5.rel` 桶相加，更禁止把全部 `S5.*` 相加，冒充同一「总完成率」或「漏斗完成度」。在途发布取证（`S1`–`S4`）留在主漏斗，不进 `S5.rel` 桶；规则正文见 [`DEVELOPMENT.md`](../governance/DEVELOPMENT.md)「不是两套漏斗」。顶层 `X_*` 已取消（2026-12-05）。
 
 ## 活跃需求与概念表
 
@@ -146,7 +146,7 @@
 | REQ-030-030 | P1-9 | 需求 | P1 | 质量域 safe-log → Eval 候选回流 | S1｜ | — | [Spec](../specs/lucy-20261014-safe-log-to-quality-eval-spec.md) |
 | REQ-030-048 | P1-27 | 需求 | P1 | Ops 概念核心代码根与运行时装配修复 | S5｜ | — | [Spec](../specs/lucy-20261115-ops-concept-code-root-runtime-fix-spec.md) · [Plan](../plans/lucy-20261115-ops-concept-code-root-runtime-fix-plan.md) |
 | REQ-030-033 | P1-12 | 需求 | P1 | 问询预算默认阈值放宽（60 次／300s） | S5｜ | — | [Spec](../specs/lucy-20261111-question-budget-threshold-relax-spec.md) |
-| REQ-030-034 | P1-13 | 需求 | P1 | 发版性能基线与相对不回退（WebUI＋MCP；含 Roles 列表债） | X_REL｜ | — | [Spec](../specs/lucy-20261113-release-perf-baseline-gate-spec.md) · [Plan](../plans/lucy-20261113-release-perf-baseline-gate-plan.md) |
+| REQ-030-034 | P1-13 | 需求 | P1 | 发版性能基线与相对不回退（WebUI＋MCP；含 Roles 列表债） | S5.rel｜ | — | [Spec](../specs/lucy-20261113-release-perf-baseline-gate-spec.md) · [Plan](../plans/lucy-20261113-release-perf-baseline-gate-plan.md) |
 | REQ-030-035 | P1-14 | 需求 | P1 | 问询预算复盘审计字段（交付面 A） | S5｜ | — | [Spec](../specs/lucy-20261113-question-budget-retrospective-audit-spec.md) · [Plan](../plans/lucy-20261113-question-budget-retrospective-audit-plan.md) |
 | REQ-030-036 | P1-15 | 需求 | P1 | 连接写路径 → 执行层热重载 + 成功面诚实 ack | S5｜ | — | [Spec](../../webui/docs/191-execution-runtime-reload-spec.md) · [Plan](../plans/lucy-20261112-connection-create-execution-runtime-reload-plan.md) |
 | REQ-030-037 | P1-16 | 需求 | P1 | 库内扫表读法（Doris 外部目录 Hive + 普通 MySQL） | S5｜ | — | [Spec](../specs/lucy-20261111-catalog-scan-read-path-spec.md) · [Plan](../plans/lucy-20261111-catalog-scan-read-path-plan.md) |
@@ -176,9 +176,9 @@
 | REQ-030-070 | P1-49 | 需求 | P1 | `lucy_ops_reader` 无头可问治理面 ACL | S1｜ | — | [Spec](../specs/lucy-20261118-lucy-ops-reader-headless-governance-acl-spec.md) · [Plan](../plans/lucy-20261118-lucy-ops-reader-headless-governance-acl-plan.md) |
 | REQ-030-072 | P1-51 | 需求 | P1 | 版本轴分工与命名规约（候选 `rc.N` 自动分配＋交付主键＋私有化分叉追溯） | S1｜ | — | [Spec](../specs/lucy-20261118-version-axis-naming-spec.md) · [Plan](../plans/lucy-20261118-version-axis-naming-plan.md) |
 | REQ-030-073 | P1-52 | 需求 | P1 | 客户镜像升级可靠性分层门禁（同一 digest＋客户数据量级＋A/B 必跑＋C 按边界触发） | S1｜ | — | [Spec](../specs/lucy-20261118-customer-upgrade-reliability-gate-spec.md) · [Plan](../plans/lucy-20261118-customer-upgrade-reliability-gate-plan.md) |
-| REQ-030-074 | P1-53 | 需求 | P0 | MCP 升级兼容底线与全真用户旅程门禁（通用题库＋实例真实基线＋功能／权限／耗时门禁） | X_REL｜ | — | [Spec](../specs/lucy-20261118-mcp-upgrade-compatibility-spec.md) · [Plan](../plans/lucy-20261118-mcp-upgrade-compatibility-plan.md) |
+| REQ-030-074 | P1-53 | 需求 | P0 | MCP 升级兼容底线与全真用户旅程门禁（通用题库＋实例真实基线＋功能／权限／耗时门禁） | S5.rel｜ | — | [Spec](../specs/lucy-20261118-mcp-upgrade-compatibility-spec.md) · [Plan](../plans/lucy-20261118-mcp-upgrade-compatibility-plan.md) |
 | REQ-030-075 | P1-54 | 需求 | P0 | MCP 升级兼容多场景题库＋CompatConfigProfile（业务／Ops／配置前置） | S5｜ | — | [Spec](../specs/lucy-20261118-mcp-upgrade-question-bank-spec.md) · [Plan](../plans/lucy-20261118-mcp-upgrade-question-bank-plan.md) |
-| REQ-030-051 | P1-30 | 需求 | P1 | Wiki／Skill 真读真用＋ACL UAT（测试台合同；防假通） | X_REL｜ | — | [Plan](../plans/lucy-20261115-uat-context-content-landing-plan.md) |
+| REQ-030-051 | P1-30 | 需求 | P1 | Wiki／Skill 真读真用＋ACL UAT（测试台合同；防假通） | S5.rel｜ | — | [Plan](../plans/lucy-20261115-uat-context-content-landing-plan.md) |
 | REQ-030-043 | P1-22 | 需求 | P1 | Doris／SelectDB 多版本对比环境 | S1｜ | — | — |
 | REQ-030-044 | P1-23 | 需求 | P1 | UI/UX 标准收敛并与 DEVELOPMENT 绑定（由 REQ-0123 承接文档↔门禁绑定） | S1｜ | — | [核对报告](../../inbox/20261114-0130-uiux-standard-audit.md) · 承接 [REQ-0123](entries/REQ-0123-design-system-enforcement.md) |
 | REQ-030-045 | P1-24 | 需求 | P1 | WebUI 存量 UI/UX 整改（逐页；UXR-01–09；存量清零由 REQ-0123 Batch B–D 承接） | S1｜ | — | [Spec](../specs/lucy-20261114-webui-uiux-remediation-spec.md) · 承接 [REQ-0123](entries/REQ-0123-design-system-enforcement.md) |

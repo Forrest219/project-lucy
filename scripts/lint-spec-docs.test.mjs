@@ -798,12 +798,22 @@ test("SC-05：状态行 ≠ 可上线 通过；阶段:后把可上线／UAT 当�
   assert.deepEqual(runFunnel({ stage: "S3", status: "阶段：S3｜v1.0。仍 ≠ 可上线" }), []);
 });
 
-test("SC-06：发布取证禁止 S5；实施期 S1–S4／收口 X_REL 放行；X_REL 不得含在途短语", () => {
+test("SC-06：发布取证禁止 S5／S5.func；实施期 S1–S4／收口 S5.rel 放行；S5.rel 不得含在途短语", () => {
   funnelFail(runFunnel({ stage: "S5", status: "功能合同已收口", layer: "发布取证" }), /不得为 S5/);
+  funnelFail(runFunnel({ stage: "S5.func", status: "功能合同已收口", layer: "发布取证" }), /不得为 S5/);
   assert.deepEqual(runFunnel({ stage: "S3", status: "开发授权已获得；实现进行中", layer: "发布取证" }), []);
   assert.deepEqual(runFunnel({ stage: "S4", status: "开发授权已获得；待验收", layer: "发布取证" }), []);
-  assert.deepEqual(runFunnel({ stage: "X_REL", status: "发布取证已收口", layer: "发布取证" }), []);
-  funnelFail(runFunnel({ stage: "X_REL", status: "实现进行中", layer: "发布取证" }), /在途短语/);
+  assert.deepEqual(runFunnel({ stage: "S5.rel", status: "发布取证已收口", layer: "发布取证" }), []);
+  funnelFail(runFunnel({ stage: "S5.rel", status: "实现进行中", layer: "发布取证" }), /在途短语/);
+  funnelFail(runFunnel({ stage: "X_REL", status: "发布取证已收口", layer: "发布取证" }), /不是合法阶段码/);
+});
+
+test("SC-06b：S5 终态带子态合法；旧 X_* 非法", () => {
+  assert.deepEqual(runFunnel({ stage: "S5.defer", status: "S5.defer｜延期" }), []);
+  assert.deepEqual(runFunnel({ stage: "S5.wont", status: "S5.wont｜结案不做" }), []);
+  assert.deepEqual(runFunnel({ stage: "S5.superseded", status: "S5.superseded｜被取代" }), []);
+  funnelFail(runFunnel({ stage: "X_DEF", status: "延期" }), /不是合法阶段码/);
+  funnelFail(runFunnel({ stage: "X_SUP", status: "被取代" }), /不是合法阶段码/);
 });
 
 test("SC-07／SC-08：收口范围仅 S5；S5 合法收口范围通过", () => {
@@ -830,8 +840,11 @@ test("SC-12：Plan 镜像前缀与 Spec 阶段码一致", () => {
 
 test("inventory-stage：前缀解析与主 Spec 提取", () => {
   assert.equal(inventoryStagePrefix("S5｜功能合同已收口"), "S5");
+  assert.equal(inventoryStagePrefix("S5.rel｜发布取证已收口"), "S5.rel");
+  assert.equal(inventoryStagePrefix("S5.defer｜延期"), "S5.defer");
   assert.equal(inventoryStagePrefix("*S3｜实现进行中*"), "S3");
   assert.equal(inventoryStagePrefix("功能合同已收口"), null);
+  assert.equal(inventoryStagePrefix("X_REL｜发布取证已收口"), null);
   assert.deepEqual(
     inventoryPrimarySpecRels(
       "[Spec](../specs/lucy-20261118-lucy-ops-reader-headless-governance-acl-spec.md) · 前序 [可问治理面](../specs/lucy-20261101-ops-evidence-askable-governance-spec.md)"
