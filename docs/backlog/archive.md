@@ -15,7 +15,7 @@
 | REQ-030-092 | P1-71 | 需求 | P1 | SQLite 风险防范与 PostgreSQL 迁移准备 | S5.defer｜ | — | [Spec](../specs/lucy-20261120-storage-readiness-spec.md) · [Plan](../plans/lucy-20261120-storage-readiness-plan.md) |
 | REQ-030-014 | P1-7 | 需求 | P1 | 行权限模板展开保留 templateRefs | S5.defer｜ | — | [Plan](../plans/lucy-20261107-lucy-0-30-deferred-acceptance-execution-plan.md) |
 | REQ-030-031 | P1-10 | 需求 | P1 | 轻量概念注册表（ontology-lite；上游合同） | S5.wont｜ | — | [Spec](../specs/lucy-20261108-concept-registry-ontology-lite-spec.md) · [Plan](../plans/lucy-20261108-concept-registry-ontology-lite-plan.md) |
-| REQ-030-032 | P1-11 | 需求 | P1 | 概念注册表接入 Lucy Ops 控制面 | S5.superseded｜ | — | [Spec](../specs/lucy-20261109-concept-registry-lucy-ops-control-plane-spec.md) · [Plan](../plans/lucy-20261109-concept-registry-lucy-ops-control-plane-plan.md) |
+| REQ-030-032 | P1-11 | 需求 | P1 | 概念注册表接入 Lucy Ops 控制面 | S5.defer｜ | — | [Spec](../specs/lucy-20261109-concept-registry-lucy-ops-control-plane-spec.md) · [Plan](../plans/lucy-20261109-concept-registry-lucy-ops-control-plane-plan.md) |
 | REQ-030-071 | P1-50 | 需求 | P1 | 重建快照上界与完成水位不一致：并发新增调用未入推断却被标已覆盖（FDE R01／P0） | S5.superseded｜ | — | [Plan](../plans/lucy-20261118-fde-pack-gate-parallel-plan.md) |
 | REQ-030-076 | P1-55 | 需求 | P1 | FDE 3b1c62af 打包前检查本机复现 UAT | S5.defer｜ | — | [Plan](../plans/lucy-20261119-fde-3b1c62af-local-repro-uat-plan.md) |
 | REQ-030-078 | P1-57 | 需求 | P1 | FDE 修复复评整改：单表拒绝后的合法表续读、按进展收敛与验收补齐 | S5.defer｜ | — | [Plan](../plans/lucy-20261119-fde-acceptance-remediation-plan.md) |

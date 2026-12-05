@@ -151,6 +151,6 @@
 
 ### 6.3 留待委托人裁定（未擅自改动）
 
-- **P2-4（ASK）**：`P1-11 / REQ-030-032`（`concept-registry-lucy-ops-control-plane`）维持当前 `S5.superseded`，待确认是否改回 `S5.defer` 或在状态行明示「被 REQ-0170 取代」。
+- **P2-4（已闭合）**：委托人 2026-12-05 裁定选 A，`P1-11 / REQ-030-032`（`concept-registry-lucy-ops-control-plane`）Spec／Plan／`docs/backlog/archive.md` 已同步改为 `S5.defer`。
 - **裸 `S5` 存量显式化节奏（ASK）**：71 份存量裸 `S5` 按既定规则继续等价 `S5.func` 放行，待 0.40 关键波次平稳后另批授权统一显式化。
 
