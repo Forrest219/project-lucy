@@ -2,13 +2,13 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 功能设计草案 / **v0.1-draft** |
-| 日期 / 目标版本 | 2026-11-09 / 产品线 `0.30.0`（分支 `lucy-v0.30`）。不进入 `v0.25` 升级台账，不占用 `L25-*` |
-| 台账号 | 无（0.30 台账未建立） |
+| 文档类型 / 版本 | 功能设计草案 / **v0.2-draft** |
+| 日期 / 目标版本 | 2026-11-09（v0.2-draft 修订 2026-12-06）/ 拟挂 `v0.40.0` **同列车非核心跟踪**（不进 0.40 核心五道闸分母） |
+| 台账号 | 无（常青需求池 `REQ-030-028`） |
 | 功能编号 / 优先级 | 清单 **P0-B**；需求池 **REQ-030-028** / **P0 伴生** |
-| 状态 | **v0.1-draft；O1–O3 已闭合（2026-11-13）＝建议包 F；待 R2-F；终稿未确权；冻结落地；未授权实现**。**不是** R2-F，**不是** R4，**不可功能合同收口**。须 Codex CLI 终审或委托人明示确权（R2-F）→ 另授开发授权后才可改代码。本条不表示可上线 |
+| 状态 | S1｜**v0.2-draft；O1–O3 已闭合（2026-11-13）＝建议包 F；2026-12-06 增量优化多引擎适配与 0.45 飞轮预留；待 R2-F；终稿未确权；未授权实现**。**不是** R2-F，**不是** R4，**不可功能合同收口**。须 Codex CLI 终审或委托人明示确权（R2-F）→ 另授开发授权后才可改代码。本条不表示可上线 |
 | 阶段 | S1 |
-| 授权边界 | 本文件**不授权改代码**。不修改 P0-4 已落地的 `answer_verifiability.cutoff`（该条 O2＝A：成功块一律 `not_checked`） |
+| 授权边界 | 本文件**不授权改代码**。不修改 P0-4 已收口（v0.4）的 `answer_verifiability.cutoff`（该条 O2＝A：成功块一律 `not_checked`）；不修改 `@kaelio/ktx` 上游源码 |
 | 决策来源 | 2026-11-08 能力盘点：呈现闸需要截止期真源；2026-11-09 委托人要求把 P0-B 的 Spec／Plan 往前推 |
 | 需求来源 | [需求池 REQ-030-028](../plans/lucy-20261102-lucy-0-30-0-requirement-pool-plan.md)；[功能清单池 P0-B](../plans/lucy-20261107-lucy-0-30-feature-inventory-pool.md)；[P0-4 可核对 Spec](lucy-20261107-answer-verifiability-spec.md) §4.4 |
 | 实施主体 | Lucy：`lucy_freshness` 的策略合同与水位读取。不改 KTX；不改 WebUI 页面 |
@@ -23,6 +23,7 @@
 |---|---|
 | v0.1-draft | 首立。冻结「未配置即可见、mtime 不得冒充、失败不编造时间、不改 P0-4 cutoff」。O1–O3 给出建议包，**未闭合** |
 | v0.1-draft（O 闭合） | **R3（2026-11-13）**：委托人会话批准整包采纳建议包 F；§4 O1–O3 已闭合。**待 R2-F**；冻结落地；未授权实现。**不改 P0-4 cutoff**。**不构成 R2-F／R4** |
+| v0.2-draft | **2026-12-06 增量优化**：对齐 `v0.40.0` 同列车非核心跟踪与 5 类连接 `verified` 矩阵（新增 D10 多引擎只读方言适配与 SC-11）；补齐「受影响画像」与「第一性原理检查」；新增 D11 面向 0.45 飞轮（Certified Query / Canary）的只读字段预留说明；明确实际执行 SQL 透出另立增量，不破坏 P0-4 v0.4 合同 |
 
 ## 闭口层级
 
@@ -70,7 +71,27 @@ Forbidden:
 
 ### Follow-up Needed
 
-- 把已校验水位投影进可核对块：另升 P0-4。本条授权也不自动打开那次投影。
+- 把已校验水位投影进可核对块以及在受控响应中透出实际执行 SQL（对标 AtScale `get_outbound_queries`）：另立增量 Spec 或升 P0-4 v0.5，不在本条出口。
+
+## 受影响画像
+
+> 事实源：[`docs/governance/user-personas.md`](../governance/user-personas.md)。
+
+| 画像 | 变更前体验 | 变更后体验 | 判定 | 依据 | 负向补偿 |
+|---|---|---|---|---|---|
+| P1 问数方 | `lucy_freshness` 仅返语义文件 mtime，无法确认业务数据真实截止日 | 配置策略后可查到经 ACL 校验的真实业务日期水位；未配置显式可见、不误导 | ↑ | SC-01、SC-04、SC-07 | 未配置或查询失败诚实披露（SC-01/05） |
+| P2 治理方 | 缺少声明业务日期水位字段的统一位置 | 可在 source overlay 顶层 `freshness` 声明策略，不改 manifest | ↑ | SC-04、SC-06 | 非法策略零上游执行并可读报错（SC-06） |
+| P3 运维方 | 物理水位与文件 mtime 混用易引发误判 | 二者分字段、独立超时、跨 0.40 多引擎只读边界清晰 | ↑ | SC-02、SC-05、SC-11 | — |
+| P4 管理层 | — | 无导航或概览页面变更 | ＝ | 非目标 | — |
+
+## 第一性原理检查（主路径可用性优先）
+
+| # | 问题 | 回答 |
+|---|---|---|
+| 1 | 最终用户原主任务是否仍可完成？ | 是。未配置或探测超时时返回诚实状态，绝不阻断 `lucy_query` 正常问数 |
+| 2 | 拒绝／门禁是否有同部署逃生？ | 是。策略非法仅拒绝该次水位读取，不影响既有查询；独立超时防拖死主路径 |
+| 3 | 验收是否同时覆盖约束与合法成交？ | 是。覆盖 `unconfigured`、`policy_invalid`、`unavailable` 与合法 `checked`（含多引擎） |
+| 4 | 是否避免宿主缺席写成 BLOCKED 冒充收口？ | 是。纯工具合同与单测/多引擎方言夹具可独立验证 |
 
 ## 1. 背景与取证
 
@@ -114,6 +135,8 @@ P0-4 已落地的成功查数块把截止期固定为 `not_checked`。现网 `lu
 | **D7** | `dateField` 必须是该 source 已暴露的日期或日期时间维度。否则 `policy_invalid`，零上游执行 | **冻结** |
 | **D8** | 即使本工具返回 `checked`，`answer_verifiability.cutoff.status` 仍必须是 `not_checked` | **冻结** |
 | **D9** | 不建表、不做 CDC、不改页面 | **冻结** |
+| **D10** | **0.40 多引擎只读方言适配**：`maxOfField` 服务端内部聚合须兼容 0.40 `verified` 数据源矩阵（MySQL / PostgreSQL / SQLite / ClickHouse / DuckDB / SQL Server / Hive）的标识符引用与只读边界；不支持的引擎或方言返回 `unavailable`（不编造时间），不得修改 `@kaelio/ktx` 源码 | **新增（v0.2-draft）** |
+| **D11** | **面向 0.45 飞轮的非破坏性预留**：`freshness` 响应对象保持纯 JSON 确定性结构，便于 0.45 Certified Query 语义记忆（P1-1）与 Canary 回归（P1-3）按 `asOf` + `semanticLayerUpdatedAt` 判断缓存/记忆新鲜度；本条不引入新缓存或外部依赖 | **新增（v0.2-draft）** |
 | **O1** | 策略声明落点：source overlay 顶层 `freshness`（不设 connection 级默认） | **已闭合（2026-11-13）＝建议包 F** |
 | **O2** | 水位聚合：服务端内部 `max`，复用 ACL；不新增 MCP | **已闭合（2026-11-13）＝建议包 F** |
 | **O3** | 水位缓存：本版不缓存，每次实时读取 | **已闭合（2026-11-13）＝建议包 F** |
@@ -209,6 +232,7 @@ lucyFreshness(identity, connectionId, sourceName):
 | SC-08 | 同一次进程里 freshness 已是 `checked` 时，成功 `lucy_query` 的 `answer_verifiability.cutoff.status` 仍是 `not_checked` | 单测 |
 | SC-09 | 成功路径不再返回 `mode:"metadata_only"` | 单测 |
 | SC-10 | `lint:spec-docs` 对本 Spec／Plan 退出码 0 | 门禁 |
+| SC-11 | 0.40 多引擎方言夹具（MySQL / PG / SQLite / ClickHouse / DuckDB / SQL Server / Hive）下，`maxOfField` 只读标识符生成合法，且不支持或执行异常时返回 `unavailable` 而非抛未捕获异常或编造时间 | 单测 |
 
 全部 SC **未执行**。O1–O3 已闭合（建议包 F，2026-11-13）后 SC-04／SC-05／SC-07 可依冻结合同在 R4 后实现，但尚无功能合同收口证据。D8／SC-08：**不改 P0-4** `cutoff.status=not_checked`。本条收口不表示可上线。**本版不是 R2-F，不是 R4；待 R2-F 完成之前不可功能合同闭口。**
 
@@ -223,9 +247,9 @@ lucyFreshness(identity, connectionId, sourceName):
 
 ## 9. 关联
 
-- 清单：P0-B；强化 P0-4，但不在本版改写 P0-4
+- 清单：P0-B；强化 P0-4（`REQ-030-022`），但不在本版改写 P0-4 v0.4 合同；实际执行 SQL 透出（对标 AtScale `get_outbound_queries`）及 `query_fingerprint`/`caliber_version` 预留另立增量
 - Plan：`docs/plans/lucy-20261109-physical-freshness-contract-plan.md`
-- 日跑里断言「截止期仍未校验」属于 P0-6 的非目标；本条提供真源之后才可能另开断言
+- 演进路线图：[`docs/roadmap/lucy-20261206-ai-accuracy-flywheel-roadmap.md`](../roadmap/lucy-20261206-ai-accuracy-flywheel-roadmap.md)（P1-1 Certified Query / P1-3 Canary 新鲜度前置）
 
 ## 交互合同豁免
 
