@@ -891,14 +891,14 @@ export function checkStatusFunnel(specRel, specText, planText, options = {}) {
     );
   }
 
-  // D8：发布取证实施期 S1–S4；收口终态＝S5.rel；禁止 S5／S5.func 及其它 S5.* 退出子态。
-  if (funnelCloseLayer(specText) === "发布取证") {
-    if (funnelIsFuncClosed(code)) {
-      return fail("「闭口层级」为发布取证时，「阶段」不得为 S5／S5.func；收口用 S5.rel，实施期用 S1–S4（D8）");
-    }
-    if (code.startsWith("S5.") && code !== "S5.rel") {
-      return fail(`「闭口层级」为发布取证时，「阶段」不得为 ${code}；收口用 S5.rel，实施期用 S1–S4（D8）`);
-    }
+  // D8：闭口层级与终态子态双向约束：发布取证不得标功能合同收口（S5／S5.func）；功能合同不得标发布取证收口（S5.rel）。
+  // 发布取证实施期用 S1–S4，收口用 S5.rel，退出可用 S5.defer／S5.wont／S5.superseded。
+  const closeLayer = funnelCloseLayer(specText);
+  if (closeLayer === "发布取证" && funnelIsFuncClosed(code)) {
+    return fail("「闭口层级」为发布取证时，「阶段」不得为 S5／S5.func；收口用 S5.rel，实施期用 S1–S4，退出用 S5.defer／S5.wont／S5.superseded（D8）");
+  }
+  if (closeLayer === "功能合同" && code === "S5.rel") {
+    return fail("「闭口层级」为功能合同时，「阶段」不得为 S5.rel；收口用 S5／S5.func（D8）");
   }
 
   // D4：S5／S5.func（功能合同收口）与「未收口」显式短语表矛盾。

@@ -774,12 +774,14 @@ test("SC-01／SC-02：非 grandfather 缺阶段行失败；非法 CODE 失败；
   assert.deepEqual(runFunnel({ stage: " S3 ", status: "开发授权已获得；实现进行中" }), []);
 });
 
-test("SC-03：S5 命中未收口短语表失败（含 ≠功能已收口），无短语通过", () => {
+test("SC-03：S5／S5.func 命中未收口短语表失败（含 ≠功能已收口），无短语通过", () => {
   funnelFail(runFunnel({ stage: "S5", status: "≠功能已收口" }), /未收口短语「≠功能已收口」/);
   funnelFail(runFunnel({ stage: "S5", status: "≠ 功能合同收口" }), /未收口短语/);
   funnelFail(runFunnel({ stage: "S5", status: "功能合同尚未收口" }), /未收口短语/);
   funnelFail(runFunnel({ stage: "S5", status: "实现进行中" }), /未收口短语「实现进行中」/);
+  funnelFail(runFunnel({ stage: "S5.func", status: "实现进行中" }), /未收口短语「实现进行中」/);
   assert.deepEqual(runFunnel({ stage: "S5", status: "功能合同已收口" }), []);
+  assert.deepEqual(runFunnel({ stage: "S5.func", status: "功能合同已收口" }), []);
 });
 
 test("SC-04：S1／S2 含授权口令失败；S3 含口令通过", () => {
@@ -798,12 +800,16 @@ test("SC-05：状态行 ≠ 可上线 通过；阶段:后把可上线／UAT 当�
   assert.deepEqual(runFunnel({ stage: "S3", status: "阶段：S3｜v1.0。仍 ≠ 可上线" }), []);
 });
 
-test("SC-06：发布取证禁止 S5／S5.func；实施期 S1–S4／收口 S5.rel 放行；S5.rel 不得含在途短语", () => {
+test("SC-06：发布取证禁止 S5／S5.func；放行 S1–S4／S5.rel／退出子态；功能合同禁止 S5.rel；S5.rel 不得含在途短语", () => {
   funnelFail(runFunnel({ stage: "S5", status: "功能合同已收口", layer: "发布取证" }), /不得为 S5/);
   funnelFail(runFunnel({ stage: "S5.func", status: "功能合同已收口", layer: "发布取证" }), /不得为 S5/);
+  funnelFail(runFunnel({ stage: "S5.rel", status: "发布取证已收口", layer: "功能合同" }), /不得为 S5\.rel/);
   assert.deepEqual(runFunnel({ stage: "S3", status: "开发授权已获得；实现进行中", layer: "发布取证" }), []);
   assert.deepEqual(runFunnel({ stage: "S4", status: "开发授权已获得；待验收", layer: "发布取证" }), []);
   assert.deepEqual(runFunnel({ stage: "S5.rel", status: "发布取证已收口", layer: "发布取证" }), []);
+  assert.deepEqual(runFunnel({ stage: "S5.defer", status: "S5.defer｜延期", layer: "发布取证" }), []);
+  assert.deepEqual(runFunnel({ stage: "S5.wont", status: "S5.wont｜结案不做", layer: "发布取证" }), []);
+  assert.deepEqual(runFunnel({ stage: "S5.superseded", status: "S5.superseded｜被取代", layer: "发布取证" }), []);
   funnelFail(runFunnel({ stage: "S5.rel", status: "实现进行中", layer: "发布取证" }), /在途短语/);
   funnelFail(runFunnel({ stage: "X_REL", status: "发布取证已收口", layer: "发布取证" }), /不是合法阶段码/);
 });
@@ -816,9 +822,12 @@ test("SC-06b：S5 终态带子态合法；旧 X_* 非法", () => {
   funnelFail(runFunnel({ stage: "X_SUP", status: "被取代" }), /不是合法阶段码/);
 });
 
-test("SC-07／SC-08：收口范围仅 S5；S5 合法收口范围通过", () => {
+test("SC-07／SC-08：收口范围仅 S5／S5.func；S5／S5.func 合法收口范围通过", () => {
   assert.deepEqual(runFunnel({ stage: "S5", status: "功能合同已收口", scope: "示例范围" }), []);
+  assert.deepEqual(runFunnel({ stage: "S5.func", status: "功能合同已收口", scope: "示例范围" }), []);
   funnelFail(runFunnel({ stage: "S4", status: "实现已落地", scope: "示例范围" }), /收口范围/);
+  funnelFail(runFunnel({ stage: "S5.rel", status: "发布取证已收口", layer: "发布取证", scope: "示例范围" }), /收口范围/);
+  funnelFail(runFunnel({ stage: "S5.defer", status: "延期", scope: "示例范围" }), /收口范围/);
   funnelFail(runFunnel({ stage: "S5", status: "功能合同已收口", scope: "" }), /收口范围/);
 });
 
@@ -828,11 +837,14 @@ test("SC-09／SC-10／SC-11：grandfather 跳过；口令或标记行取消跳�
   funnelFail(runFunnel({ stage: undefined, status: "草案", marker: true, grandfather: true }), /恰好一行「阶段」/);
 });
 
-test("SC-12：Plan 镜像前缀与 Spec 阶段码一致", () => {
+test("SC-12：Plan 镜像前缀与 Spec 阶段码一致（含点分码边界）", () => {
   assert.deepEqual(runFunnel({ stage: "S3", status: "开发授权已获得；实现进行中", planStatus: "阶段:S3｜v1.0。实现进行中" }), []);
   assert.deepEqual(runFunnel({ stage: "S3", status: "开发授权已获得；实现进行中", planStatus: "S3｜v1.0" }), []);
   assert.deepEqual(runFunnel({ stage: "S3", status: "开发授权已获得；实现进行中", planStatus: "S3。v1.0" }), []);
   assert.deepEqual(runFunnel({ stage: "S3", status: "开发授权已获得；实现进行中", planStatus: "*S3｜v1.0*" }), []);
+  assert.deepEqual(runFunnel({ stage: "S5.rel", status: "发布取证已收口", layer: "发布取证", planStatus: "S5.rel｜v1.0" }), []);
+  assert.deepEqual(runFunnel({ stage: "S5.defer", status: "延期", planStatus: "阶段:S5.defer｜v1.0" }), []);
+  funnelFail(runFunnel({ stage: "S5.rel", status: "发布取证已收口", layer: "发布取证", planStatus: "S5｜v1.0" }), /未镜像/);
   funnelFail(runFunnel({ stage: "S3", status: "开发授权已获得；实现进行中", planStatus: "**S3**｜v1.0" }), /未镜像/);
   funnelFail(runFunnel({ stage: "S3", status: "开发授权已获得；实现进行中", planStatus: "阶段:S4｜v1.0" }), /未镜像/);
   funnelFail(runFunnel({ stage: "S4", status: "实现已落地", planStatus: "S3｜v1.0" }), /未镜像/);

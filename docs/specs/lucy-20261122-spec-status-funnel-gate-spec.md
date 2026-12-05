@@ -96,9 +96,9 @@ New terms:
 
 **目标**
 
-1. 冻结开发台 CRM 漏斗阶段字典（S1–S5 + X_*）。
+1. 冻结开发台 CRM 漏斗阶段字典（在途 S1–S4，终态带 S5／S5.func／S5.rel／S5.defer／S5.wont／S5.superseded；顶层 X_* 已取消）。
 2. Spec 头部可解析「阶段」行；「状态」补充且不与阶段矛盾。
-3. 单 Spec 终态＝S5（或 X 退出）；系统上线不在字典。
+3. 单 Spec 终态＝S5 终态带（`S5`／`S5.func`／`S5.rel`／`S5.defer`／`S5.wont`／`S5.superseded`）；系统上线不在字典。
 4. `lint:spec-docs` 规则 `status-funnel`；与 `status-vocab` 同伞、同实现库。
 5. Wave A→B；**Wave B 必接 PR CI**（`lucy-ci.yml` 调用含 `status-funnel` 的检查，可经全量 `lint:spec-docs` 或等价导出）。
 6. DEVELOPMENT 落盘子节 + 落盘清单；测试门禁文档登记新命令／规则。
@@ -121,7 +121,7 @@ New terms:
 | D5 | 禁止冒充 | （1）**阶段格**不得含 `可上线`／`UAT PASS`／`测试台PASS`／散文／空格；（2）**状态行**：取首个 `阶段:`／`阶段：` 之后的连续 token，若命中 {`可上线`, `UAT PASS`, `测试台PASS`} → 失败；该 token 为 `≠`-前缀形式（如 `≠可上线`、`≠ UAT PASS`、`≠功能合同收口`）→ 放行（DEVELOPMENT 标准写法） |
 | D6 | 收口范围 | 可选「收口范围」仅当 S5／S5.func |
 | D7 | 镜像 | Plan 状态去空白与前导 `*` 后须以 `阶段:<CODE>`／`CODE｜`／`CODE。` 开头。常青需求池「阶段」列仅做**阶段码同码镜像**（v1.3），不再在池内抄写整句现状 |
-| D8 | 发布取证 | **不是第二条漏斗**。实施期与功能合同共用 S1–S4；收口终态＝`S5.rel`；**禁止** `S5`／`S5.func` 及其它非 `S5.rel` 的 S5 子态。口语：说「推进到 S5.rel／发布取证收口」 |
+| D8 | 发布取证与双向闭口约束 | **不是第二条漏斗**。实施期与功能合同共用 S1–S4；收口终态＝`S5.rel`；允许以 `S5.defer`／`S5.wont`／`S5.superseded` 退出，**禁止** `S5`／`S5.func`。反向：**闭口层级为功能合同的 Spec 禁止 `S5.rel`**。口语：说「推进到 S5.rel／发布取证收口」 |
 | D8b | S5.rel 在途矛盾 | 阶段＝`S5.rel` 时，状态行去掉空白后若命中在途短语表 → 失败。短语表含：`实现进行中`、`终稿未确权`、`未获开发授权`、`开发未授权`、`评审前不开发`、`Wave 0` |
 | D9 | grandfather | 落地提交**前** `git ls-files docs/specs/*.md` 快照；落地提交内新建 Spec 不进名单。无口令无标记 → 本规则通过 |
 | D10 | 授权口令 | 「开发授权已获得」或标记行「状态漏斗门禁：纳入检查」 |
@@ -185,6 +185,7 @@ Plan `| 状态 |` 值去掉首尾空白与前导 `*` 后须匹配 `阶段:<CODE>
 
 ```
 function stripCell(s): return removeSpacesAndAsterisks(s)
+function isFuncClosed(code): return code in {S5, S5.func}
 
 function checkStatusFunnel(specRel, text, planText, opts):
   grandfathered = specRel in opts.grandfatherFiles
@@ -194,10 +195,12 @@ function checkStatusFunnel(specRel, text, planText, opts):
     return PASS
 
   code = parseStageCode(text)  # 去 * 后整格；缺/非法 → FAIL
-  if closeLayer(text) == "发布取证" and code == "S5":
-    return FAIL("发布取证禁止 S5／S5.func；收口用 S5.rel，实施期 S1–S4")
-  if code == "S5" and hitsUnclosedPhraseTable(statusRow(text)):
-    return FAIL("S5 与未收口短语矛盾")
+  if closeLayer(text) == "发布取证" and isFuncClosed(code):
+    return FAIL("发布取证禁止 S5／S5.func；收口用 S5.rel，实施期 S1–S4，退出用 S5.defer／S5.wont／S5.superseded")
+  if closeLayer(text) == "功能合同" and code == "S5.rel":
+    return FAIL("功能合同禁止 S5.rel；收口用 S5／S5.func")
+  if isFuncClosed(code) and hitsUnclosedPhraseTable(statusRow(text)):
+    return FAIL("S5／S5.func 与未收口短语矛盾")
   if code == "S5.rel" and hitsRelOpenPhraseTable(statusRow(text)):
     return FAIL("S5.rel 与在途短语矛盾")
   if code in {S1,S2} and statusRow(text).contains("开发授权已获得"):
@@ -206,7 +209,7 @@ function checkStatusFunnel(specRel, text, planText, opts):
     return FAIL("阶段格禁止散文/可上线/UAT")
   if statusClaimsStageAlias(statusRow(text)):  # 首个「阶段:」/「阶段：」后连续 token ∈ {可上线, UAT PASS, 测试台PASS}；≠-前缀放行
     return FAIL("状态行禁止把可上线/UAT当作阶段码")
-  if hasScopeRow(text) and code != "S5":
+  if hasScopeRow(text) and not isFuncClosed(code):
     return FAIL("收口范围仅允许 S5／S5.func")
   if planText != null and pairedPlan(specRel):
     if not planStatusMirrors(planText, code): return FAIL("Plan 镜像")
@@ -222,7 +225,7 @@ function checkStatusFunnel(specRel, text, planText, opts):
 | SC-03 | S5 + 未收口短语表命中 → 失败；`≠功能已收口` 须命中 | 夹具 |
 | SC-04 | S1/S2 + 「开发授权已获得」→ 失败 | 夹具 |
 | SC-05 | 阶段格含 `可上线` → 失败；状态行 `≠ 可上线` → 通过 | 夹具 |
-| SC-06 | 发布取证 + S5／S5.func → 失败；发布取证 + S1–S4／S5.rel（无在途短语）→ 通过；S5.rel + 在途短语 → 失败；旧 X_* → 失败 | 夹具 |
+| SC-06 | 发布取证 + S5／S5.func → 失败；功能合同 + S5.rel → 失败；发布取证 + S1–S4／S5.rel（无在途短语）／退出子态（S5.defer·wont·superseded）→ 通过；S5.rel + 在途短语 → 失败；旧 X_* → 失败 | 夹具 |
 | SC-07 | S5 + 合法收口范围 → 通过 | 夹具 |
 | SC-08 | 非 S5 + 收口范围 → 失败 | 夹具 |
 | SC-09 | grandfather 无口令无标记 → 通过 | 夹具 |

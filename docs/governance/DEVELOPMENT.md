@@ -233,7 +233,7 @@ Spec 与 Plan 头部「状态」行禁止使用下列**英文状态词**。匹�
 
 推荐状态词（软约束；lint 不强制；近义中文不改写存量）。阶段码对照官方表见
 [`docs/specs/lucy-20261122-spec-status-funnel-gate-spec.md`](../specs/lucy-20261122-spec-status-funnel-gate-spec.md)
-§3.1（S4／X_DEF 一对多）：
+§3.1（S4 一对多）：
 
 | 状态词 | 阶段码（软） | 含义 |
 |---|---|---|
@@ -267,10 +267,10 @@ Spec 头部须恰好一行「阶段」元数据；单元格去掉空白与全部
 **不是两套漏斗（降熵口径；委托人 2026-11-22 选 A＋B＋C；2026-12-05 并入 S5 子态）**
 
 1. **一条主进度**：所有 Spec（含发布取证）实施期只走 `S1→S2→S3→S4`。禁止把发布取证收口当成第二条从零爬的进度链。
-2. **S5＝终态带（离开在途）**：功能合同收口 → `S5`／`S5.func`；发布取证收口 → `S5.rel`；延期 → `S5.defer`；结案不做 → `S5.wont`；被取代 → `S5.superseded`。发布取证 **禁止** 标 `S5`／`S5.func`。
+2. **S5＝终态带（离开在途）**：功能合同收口 → `S5`／`S5.func`（新写或新收口的功能合同 Spec **优先显式写 `S5.func`**，存量裸 `S5` 继续合法等价 `S5.func`）；发布取证收口 → `S5.rel`；延期 → `S5.defer`；结案不做 → `S5.wont`；被取代 → `S5.superseded`。闭口层级双向硬约束：发布取证 **禁止** 标 `S5`／`S5.func`（可使用 `S5.rel` 收口或 `S5.defer`/`S5.wont`/`S5.superseded` 退出）；功能合同 **禁止** 标 `S5.rel`。
 3. **口语**：对发布取证说「推进到 `S5.rel`／发布取证收口」；不要把「推进到 S5」理解成功能合同收口以外的成功。
 4. **总账完成率分列**：`S5`／`S5.func` 桶与 `S5.rel` 桶分开统计，**禁止**把全部 `S5.*` 相加冒充同一「总完成率」。在途发布取证留在 S1–S4，不进 `S5.rel` 桶。
-5. **登记纪律**：仅在离开在途时把阶段改成终态码；未收口却写 `S5.rel`／`S5`／`S5.func` 视为登记缺陷（门禁见漏斗 Spec D8／D8b）。
+5. **登记纪律**：仅在离开在途时把阶段改成终态码；未收口却写 `S5.rel`／`S5`／`S5.func` 视为登记缺陷（门禁见漏斗 Spec D8／D8b）。另注意区分常青池「暂缓开发」（保留在活跃表、维持现行 S 码、目标版本置 `—`）与 `S5.defer`（已退出并沉降归档池），口径见 [`docs/backlog/README.md`](../backlog/README.md) 授权边界。
 
 机器门禁＝`lint:spec-docs` 规则 `status-funnel`（PR CI 独立入口 `npm run lint:status-funnel`，同一实现）。
 grandfather＝`docs/governance/spec-status-funnel-grandfather.json`：名单内 Spec 的状态行不含
@@ -288,7 +288,7 @@ Plan「状态」行去首尾空白与前导 `*` 后，须以 `阶段:<CODE>`／`
 
 | 角色 | 文件 | 回答什么 |
 |---|---|---|
-| **常青需求池（SOT）** | [`docs/backlog/README.md`](../backlog/README.md)（活跃池）＋ [`docs/backlog/archive.md`](../backlog/archive.md)（`X_DEF`/`X_SUP` 归档） | 跨版本工作项**全集**、稳定 ID（新项自 `REQ-0113` 起递增）、类型、阶段与目标版本 |
+| **常青需求池（SOT）** | [`docs/backlog/README.md`](../backlog/README.md)（活跃池）＋ [`docs/backlog/archive.md`](../backlog/archive.md)（`S5.defer`／`S5.wont`／`S5.superseded` 归档） | 跨版本工作项**全集**、稳定 ID（新项自 `REQ-0113` 起递增）、类型、阶段与目标版本 |
 | **需求正文** | 新需求一需求一文件落 [`docs/backlog/entries/`](../backlog/entries/_template.md)；存量 `REQ-030-*` 锚定在只读冻结的 [`lucy-20261102-lucy-0-30-0-requirement-pool-plan.md`](../plans/lucy-20261102-lucy-0-30-0-requirement-pool-plan.md) | 缺口来源与需求正文；与常青池稳定 ID 双向可追 |
 | **版本发版视图** | `docs/releases/v<major>.<minor>.0-scope.md`（现行 [`docs/releases/v0.35.0-scope.md`](../releases/v0.35.0-scope.md)） | 当前版本计划交付哪些稳定 ID（不复制需求正文与详细状态）；开新版本只需新建 scope 视图，不再克隆整本总账 |
 | **单条功能合同现值** | 该功能 Spec 头部「阶段／状态」行 | 这一条承诺现在到哪一步（见上一小节）；常青需求池「阶段」列只做**阶段码同码镜像**，池级历史交给 git 与 Spec Changelog |

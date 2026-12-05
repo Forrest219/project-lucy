@@ -283,7 +283,7 @@ function replayInstanceBaseline(instance, restoredCandidate, suite, agentClient,
 - 具体客户题目只在私有基线；仓库只存通用合成题与通用配置 profile 描述（无秘密）。
 - 产品缺陷修复另开条目。
 - 各 Agent 适配器 **不在本条出口默认已实现**；缺则改选或 BLOCKED。
-- **发布取证已收口（X_REL）≠ 可上线**；测试台 INDEX＝PASS；本条通过不表示各模块无问题。
+- **发布取证已收口（S5.rel）≠ 可上线**；测试台 INDEX＝PASS；本条通过不表示各模块无问题。
 
 ## 10. 变更记录
 
