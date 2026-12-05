@@ -19,7 +19,12 @@ export class SqliteReadonlyViolationError extends Error {
   }
 }
 
-/** Remove `--` line comments, `/* ... *​/` block comments, and quoted literals. */
+/**
+ * Remove `--` line comments, `/* ... *​/` block comments, and single-quoted
+ * string literals; unwrap quoted identifiers (`"..."`, `` `...` ``, `[...]`)
+ * while neutralizing `;`, `(`, `)` inside them so quoted function names such as
+ * `"load_extension"('x')` remain inspectable and quoted CTE names stay valid.
+ */
 export function stripCommentsAndQuotedLiterals(sql: string): string {
   let out = "";
   let i = 0;
@@ -37,12 +42,11 @@ export function stripCommentsAndQuotedLiterals(sql: string): string {
       i += 2;
       continue;
     }
-    if (char === "'" || char === '"') {
-      const quote = char;
+    if (char === "'") {
       i += 1;
       while (i < n) {
-        if (sql[i] === quote) {
-          if (sql[i + 1] === quote) {
+        if (sql[i] === "'") {
+          if (sql[i + 1] === "'") {
             i += 2;
             continue;
           }
@@ -52,6 +56,37 @@ export function stripCommentsAndQuotedLiterals(sql: string): string {
         i += 1;
       }
       out += " ";
+      continue;
+    }
+    if (char === '"' || char === "`") {
+      const quote = char;
+      i += 1;
+      let ident = "";
+      while (i < n) {
+        if (sql[i] === quote) {
+          if (sql[i + 1] === quote) {
+            ident += quote;
+            i += 2;
+            continue;
+          }
+          i += 1;
+          break;
+        }
+        ident += sql[i];
+        i += 1;
+      }
+      out += ` ${ident.replace(/[;()]/g, "_")} `;
+      continue;
+    }
+    if (char === "[") {
+      i += 1;
+      let ident = "";
+      while (i < n && sql[i] !== "]") {
+        ident += sql[i];
+        i += 1;
+      }
+      if (i < n && sql[i] === "]") i += 1;
+      out += ` ${ident.replace(/[;()]/g, "_")} `;
       continue;
     }
     out += char;
@@ -116,6 +151,7 @@ function isSelectLike(statement: string): boolean {
   if (FORBIDDEN_LEAD_RE.test(text)) return false;
   if (/^EXPLAIN\b/i.test(text)) {
     const rest = text.replace(/^EXPLAIN\b/i, "").trim().replace(/^QUERY\s+PLAN\b/i, "").trim();
+    if (/^WITH\b/i.test(rest)) return withChainEndsWithSelect(rest);
     return /^SELECT\b/i.test(rest);
   }
   if (/^WITH\b/i.test(text)) {
@@ -131,7 +167,7 @@ function withChainEndsWithSelect(text: string): boolean {
   if (recursive) i += recursive[0].length;
   while (i < text.length) {
     const rest = text.slice(i);
-    const cte = /^\s*"?[A-Za-z_][\w$]*"?\s+AS\s*\(/i.exec(rest);
+    const cte = /^\s*[A-Za-z_][\w$]*\s*(?:\([^)]*\)\s*)?AS\s+(?:(?:NOT\s+)?MATERIALIZED\s+)?\(/i.exec(rest);
     if (!cte) return false;
     i += cte[0].length;
     let depth = 1;

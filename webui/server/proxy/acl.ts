@@ -5675,11 +5675,22 @@ export async function authorizeAndRewrite(
       // REQ-0191 D6 — write-shaped raw SQL on a SQLite connection carries the
       // specific readonly-violation code; other raw SQL keeps raw_query_forbidden.
       const rawSql = firstRawQueryArg(argsRecord);
-      const argsConnectionId = firstString(argsRecord, ["connectionId", "connection_id", "connection"]);
+      const argsConnectionId =
+        firstString(argsRecord, ["connectionId", "connection_id", "connection"])
+        ?? (connections.length === 1 ? connections[0] : undefined);
       if (rawSql && argsConnectionId && (await sqliteRawQueryViolation(argsConnectionId, rawSql))) {
         return { allowed: false, reason: "SQLITE_READONLY_VIOLATION" };
       }
       return { allowed: false, reason: "raw_query_forbidden" };
+    }
+    if (toolName === "sql_execution" && argsRecord && hasRawQueryArg(argsRecord)) {
+      const rawSql = firstRawQueryArg(argsRecord);
+      const argsConnectionId =
+        firstString(argsRecord, ["connectionId", "connection_id", "connection"])
+        ?? (connections.length === 1 ? connections[0] : undefined);
+      if (rawSql && argsConnectionId && (await sqliteRawQueryViolation(argsConnectionId, rawSql))) {
+        return { allowed: false, reason: "SQLITE_READONLY_VIOLATION" };
+      }
     }
     if (connections.length > 0) {
       const requestedConnections = extractConnectionRefs(toolName, args);

@@ -2088,6 +2088,95 @@ describe("ConnectionOverview", () => {
     const upload = within(row).getByTestId("upload-yaml-sqlite-main-main");
     expect(upload).toHaveTextContent("上传 Manifest");
   });
+
+  it("REQ-0191 SC-03/SC-11: enables 编辑连接 for non-lucy-ops SQLite connections and completes path edit without crashing", async () => {
+    const endpointBodies: Array<Record<string, unknown>> = [];
+    stubOverviewFetch({
+      connections: [
+        {
+          id: "sqlite-main",
+          driver: "sqlite",
+          engine: "sqlite",
+          wireProtocol: "unknown",
+          database: "data/app.sqlite",
+          readOnlyExpected: true,
+          schemas: ["main"],
+          enabledTables: ["orders"]
+        }
+      ],
+      tables: [],
+      catalogReloadsResponse: {
+        runs: [],
+        last: null,
+        lastByConnection: {}
+      }
+    });
+    const baseFetch = globalThis.fetch;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = init?.method ?? "GET";
+        if (method === "POST" && url.endsWith("/api/connections/sqlite-main/endpoint")) {
+          const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+          endpointBodies.push(body);
+          if (body.dryRun === true) {
+            return new Response(
+              JSON.stringify({
+                ok: true,
+                data: {
+                  diff: "--- ktx.yaml\n+++ ktx.yaml\n-    path: data/app.sqlite\n+    path: data/copy.sqlite",
+                  proposedYaml: "connections:\n  sqlite-main:\n    path: data/copy.sqlite\n"
+                }
+              })
+            );
+          }
+          return new Response(
+            JSON.stringify({
+              ok: true,
+              data: {
+                written: true,
+                auditId: 12,
+                connection: {
+                  id: "sqlite-main",
+                  driver: "sqlite",
+                  database: "data/copy.sqlite",
+                  schemas: ["main"],
+                  enabledTables: ["orders"]
+                },
+                test: { status: "ok", message: "ok", durationMs: 8 },
+                presence: { status: "ok", missingEnabledTables: [] },
+                executionRuntimePending: false,
+                executionRuntimeAck: true
+              }
+            })
+          );
+        }
+        return baseFetch(input, init);
+      })
+    );
+    renderOverview();
+    fireEvent.click(await screen.findByTestId("connection-more-sqlite-main"));
+    const editBtn = await screen.findByTestId("edit-connection-sqlite-main");
+    expect(editBtn).not.toBeDisabled();
+    fireEvent.click(editBtn);
+
+    const pathInput = await screen.findByTestId("edit-connection-sqlite-path");
+    expect(pathInput).toHaveValue("data/app.sqlite");
+    fireEvent.change(pathInput, { target: { value: "data/copy.sqlite" } });
+    fireEvent.click(screen.getByTestId("edit-connection-preview-btn"));
+
+    await screen.findByTestId("edit-connection-preview");
+    fireEvent.click(screen.getByTestId("edit-connection-confirm-btn"));
+
+    const successPanel = await screen.findByTestId("edit-connection-success");
+    expect(successPanel).toHaveTextContent("文件路径已更新并保存");
+    expect(successPanel).toHaveTextContent("测试通过");
+    expect(endpointBodies).toEqual([
+      { path: "data/copy.sqlite", dryRun: true },
+      { path: "data/copy.sqlite", dryRun: false }
+    ]);
+  });
 });
 
 describe("ConnectionOverview schema-row source drift explanation (UX-CONNECTIONS-005)", () => {

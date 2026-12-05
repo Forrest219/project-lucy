@@ -3073,6 +3073,7 @@ export function buildServer(options: {
     Params: { connId: string };
     Body: {
       path?: string;
+      readonly?: boolean;
       host?: string;
       port?: number;
       username?: string;
@@ -3087,13 +3088,14 @@ export function buildServer(options: {
     const body = request.body ?? {};
     const dryRun = body.dryRun !== false;
     // REQ-0191 D3 — SQLite edits carry { path, dryRun } only and bypass the
-    // network-endpoint gate entirely.
+    // network-endpoint gate entirely (explicit `readonly: false` still throws
+    // 400 SQLITE_READONLY_REQUIRED per D2).
     if (typeof body.path === "string") {
       const digestBeforeSqlite = await ktxDigestSnapshot(projectRoot);
       const sqliteResult = await updateSqliteConnectionPath(
         projectRoot,
         connId,
-        { path: body.path },
+        { path: body.path, ...(typeof body.readonly === "boolean" ? { readonly: body.readonly } : {}) },
         dryRun,
         { recordConfigChange }
       );

@@ -3,6 +3,19 @@
   "purpose": "验收面登记表（CONVENTIONS.md「升级验收底线（强制）」机检 SOT）。faces＝该套件主张收口必须覆盖的验证面：webui（真实前台浏览器）、mcp（MCP 面，PASS 时须 mip 关联或显式豁免）、api。tier＝strict（0.35 起新套件，违规即 FAIL）／legacy（0.30 及以前存量套件，违规只告警，待整改翻 strict）。维护规则：新套件登记 INDEX 时必须同步登记本表；faces 升级（如补浏览器臂）后同步改本表并把 tier 定为 strict。",
   "owner": "docs/qa/uat/CONVENTIONS.md「升级验收底线（强制）」",
   "suites": {
+    "UAT-SUITE-SQLITE-CONNECTION-FULL-LOOP": {
+      "dir": "sqlite-connection-full-loop",
+      "faces": [
+        "webui",
+        "mcp",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件验证 REQ-0191 SQLite 通用数据连接全链路闭环与 verified 实机证据（路径沙箱、只读守卫、读结构、裸表名启用表、ACL/行策略与冻结真值问数）；范围不含问数暖态性能主张，问询热路径性能归 UAT-MIP"
+      }
+    },
     "UAT-SUITE-B-TIER-JOURNEY-UX-REVALIDATION": {
       "dir": "b-tier-journey-ux-revalidation",
       "faces": [

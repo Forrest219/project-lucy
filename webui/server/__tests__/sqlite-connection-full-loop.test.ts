@@ -98,6 +98,29 @@ describe("REQ-0191 D1 sqlite path guard", () => {
     await expect(resolveSafeSqlitePath(projectRoot, "data/escape.sqlite"))
       .rejects.toBeInstanceOf(SqlitePathForbiddenError);
   });
+
+  it("preserves filename for non-existent paths and blocks dangling/nested symlink escapes", async () => {
+    const missing = await resolveSafeSqlitePath(projectRoot, "data/missing.sqlite");
+    expect(missing.probeAbsolutePath).toBe(path.join(await realpath(path.join(projectRoot, "data")), "missing.sqlite"));
+
+    const dangling = path.join(projectRoot, "data", "dangling.sqlite");
+    await symlink("/etc/does-not-exist-anywhere.sqlite", dangling);
+    await expect(resolveSafeSqlitePath(projectRoot, "data/dangling.sqlite"))
+      .rejects.toBeInstanceOf(SqlitePathForbiddenError);
+
+    const dirEscape = path.join(projectRoot, "data", "etc_link");
+    await symlink("/etc", dirEscape);
+    await expect(resolveSafeSqlitePath(projectRoot, "data/etc_link/nonexistent_sub/app.sqlite"))
+      .rejects.toBeInstanceOf(SqlitePathForbiddenError);
+
+    await makeSqliteFixture("data/audit-like.sqlite");
+    await expect(
+      resolveSafeSqlitePath(projectRoot, "data/audit-like.sqlite", {
+        ...process.env,
+        LUCY_AUDIT_DB: path.join(projectRoot, "data", "audit-like.sqlite")
+      })
+    ).rejects.toBeInstanceOf(SqlitePathForbiddenError);
+  });
 });
 
 describe("REQ-0191 SC-01 create + probe readonly contract", () => {
@@ -217,9 +240,14 @@ describe("REQ-0191 D3 sqlite path edit", () => {
     );
     expect(result.written).toBe(true);
     expect(result.auditId).toBe(3);
+    expect(result.test).toMatchObject({ status: "ok" });
     expect(result.executionRuntimePending).toBe(true);
     const yaml = await readFile(path.join(projectRoot, "ktx.yaml"), "utf8");
     expect(yaml).toContain("path: data/copy.sqlite");
+
+    await expect(
+      updateSqliteConnectionPath(projectRoot, "local-sqlite", { path: "data/copy.sqlite", readonly: false }, false)
+    ).rejects.toBeInstanceOf(SqliteReadonlyRequiredError);
 
     const failBefore = await readFile(path.join(projectRoot, "ktx.yaml"), "utf8");
     await expect(
@@ -241,6 +269,39 @@ describe("REQ-0191 D3 sqlite path edit", () => {
     const afterFail = await readFile(path.join(projectRoot, "ktx.yaml"), "utf8");
     expect(afterFail).toBe(failBefore);
     void before;
+  });
+
+  it("defaultPresenceCheck detects missing bare enabled tables when switching sqlite files", async () => {
+    await makeSqliteFixture("data/app.sqlite");
+    const partialPath = path.join(projectRoot, "data", "partial.sqlite");
+    const db = new Database(partialPath);
+    db.exec("CREATE TABLE other_table (id INTEGER PRIMARY KEY)");
+    db.close();
+    await writeFile(
+      path.join(projectRoot, "ktx.yaml"),
+      `connections:
+  local-sqlite:
+    driver: sqlite
+    path: data/app.sqlite
+    readonly: true
+    schemas:
+      - main
+    enabled_tables:
+      - orders
+`,
+      "utf8"
+    );
+    const result = await updateSqliteConnectionPath(
+      projectRoot,
+      "local-sqlite",
+      { path: "data/partial.sqlite" },
+      false,
+      {
+        testConnectionFn: async (_root, id) => okTest(id),
+        probeConnectionFn: async () => ({ status: "ok", latencyMs: 1, message: "连接成功" })
+      }
+    );
+    expect(result.presence).toEqual({ status: "missing", missingEnabledTables: ["orders"] });
   });
 });
 
@@ -301,6 +362,33 @@ describe("REQ-0191 D5 sqlite schema structure and bare names", () => {
     expect(preview.yaml).toContain("table: orders");
   });
 
+  it("isolates invalid sqlite table identifiers into rejections without failing valid tables", async () => {
+    const abs = path.join(projectRoot, "data", "special.sqlite");
+    const db = new Database(abs);
+    db.exec("CREATE TABLE orders (order_id INTEGER PRIMARY KEY)");
+    db.exec('CREATE TABLE "order-items" (id INTEGER PRIMARY KEY)');
+    db.close();
+    const preview = await previewSchemaStructure(projectRoot, "local-sqlite", "main", {
+      mode: "schema-wide",
+      readConnectionSourceManifestsImpl: async () => ({ connectionId: "local-sqlite", manifests: [] }),
+      readConnectionsImpl: async () => [sqliteConnection("data/special.sqlite")]
+    });
+    expect(preview.readable).toBe(true);
+    expect(preview.yaml).toContain("table: orders");
+    expect(preview.rejections).toEqual(
+      expect.arrayContaining([expect.objectContaining({ table: "order-items", reason: "unreadable" })])
+    );
+  });
+
+  it("enforces path sandbox when reading sqlite metadata", async () => {
+    await expect(
+      previewSchemaStructure(projectRoot, "local-sqlite", "main", {
+        readConnectionSourceManifestsImpl: async () => ({ connectionId: "local-sqlite", manifests: [] }),
+        readConnectionsImpl: async () => [sqliteConnection("../outside.sqlite")]
+      })
+    ).rejects.toBeInstanceOf(SqlitePathForbiddenError);
+  });
+
   it("validateEnabledTables accepts bare names for sqlite and rejects qualified names", () => {
     const scanned = new Set(["orders", "people"]);
     const ok = validateEnabledTables(["orders", "people"], scanned, new Set(), "sqlite");
@@ -357,6 +445,14 @@ describe("REQ-0191 D6 sqlite readonly statement guard", () => {
     ["PRAGMA journal_mode(WAL)", false],
     ["PRAGMA table_info('orders')", true],
     ["SELECT load_extension('x')", false],
+    ['SELECT "load_extension"(\'x\')', false],
+    ["SELECT `load_extension`('x')", false],
+    ["SELECT [load_extension]('x')", false],
+    ['WITH "t" AS (SELECT 1) SELECT * FROM "t"', true],
+    ["WITH t(a, b) AS (SELECT 1, 2) SELECT a, b FROM t", true],
+    ["WITH t AS MATERIALIZED (SELECT 1) SELECT * FROM t", true],
+    ["EXPLAIN QUERY PLAN WITH t AS (SELECT 1) SELECT * FROM t", true],
+    ['SELECT "a;b" FROM orders', true],
     ["SELECT 1; SELECT 2", false],
     ["SELECT 1;", true],
     ["VACUUM", false],

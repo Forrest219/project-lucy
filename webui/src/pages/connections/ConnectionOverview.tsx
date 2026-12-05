@@ -1275,12 +1275,12 @@ export function ConnectionOverview() {
                           disabled={
                             conn.id === OPS_EVIDENCE_CONNECTION_ID ||
                             conn.driver === "athena" ||
-                            !conn.host
+                            (conn.driver === "sqlite" ? !conn.database : !conn.host)
                           }
                           aria-disabled={
                             conn.id === OPS_EVIDENCE_CONNECTION_ID ||
                             conn.driver === "athena" ||
-                            !conn.host
+                            (conn.driver === "sqlite" ? !conn.database : !conn.host)
                           }
                         >
                           编辑连接

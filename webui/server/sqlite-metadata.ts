@@ -7,6 +7,8 @@
 import path from "node:path";
 import Database from "better-sqlite3";
 import type { ConnectionInfo } from "./model";
+import { OPS_EVIDENCE_CONNECTION_ID } from "./ops-evidence/contract.js";
+import { resolveSafeSqlitePath } from "./sqlite-path-guard";
 
 export type SqliteTableEntry = {
   table: string;
@@ -29,12 +31,22 @@ export function assertSqliteSchema(schema: string): void {
   }
 }
 
-export function openSqliteReadonly(projectRoot: string, conn: ConnectionInfo): Database.Database {
+export async function openSqliteReadonly(
+  projectRoot: string,
+  conn: ConnectionInfo
+): Promise<Database.Database> {
   const rawPath = typeof conn.database === "string" ? conn.database.trim() : "";
   if (!rawPath) {
     throw new Error(`Connection '${conn.id}' has no sqlite path`);
   }
-  const absPath = path.isAbsolute(rawPath) ? rawPath : path.resolve(projectRoot, rawPath);
+  // REQ-0191 D1/D5 — re-verify the path sandbox before reading metadata so
+  // headless ktx.yaml edits or post-creation symlink swaps cannot escape
+  // allowed directories. `lucy-ops` legitimately targets `.ktx-ui/audit.sqlite`
+  // (Spec 149) and stays exempted.
+  const absPath =
+    conn.id === OPS_EVIDENCE_CONNECTION_ID
+      ? (path.isAbsolute(rawPath) ? rawPath : path.resolve(projectRoot, rawPath))
+      : (await resolveSafeSqlitePath(projectRoot, rawPath, process.env)).probeAbsolutePath;
   return new Database(absPath, { readonly: true, fileMustExist: true });
 }
 

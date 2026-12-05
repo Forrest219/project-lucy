@@ -11,7 +11,7 @@
  *   temporary probe yaml in `os.tmpdir()` (D1 F-01), where a relative path
  *   would resolve against the temp root and miss the file.
  */
-import { realpath } from "node:fs/promises";
+import { lstat, realpath } from "node:fs/promises";
 import path from "node:path";
 
 export class SqlitePathForbiddenError extends Error {
@@ -50,18 +50,33 @@ function isInsideDirectory(candidate: string, directory: string): boolean {
   return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative));
 }
 
-async function realPathOrRealParent(absPath: string): Promise<string> {
-  try {
-    return await realpath(absPath);
-  } catch {
-    // The file may not exist yet (e.g. probe on a to-be-created path): the
-    // sandbox still applies to the nearest existing ancestor, so a symlinked
-    // directory cannot smuggle the final target outside the allow-list.
-    const parent = path.dirname(absPath);
+async function resolveRealTargetPath(
+  absPath: string,
+  options: { rejectDanglingSymlink: boolean }
+): Promise<string> {
+  let cursor = absPath;
+  const tail: string[] = [];
+  for (;;) {
     try {
-      return await realpath(parent);
+      const resolved = await realpath(cursor);
+      return tail.length > 0 ? path.join(resolved, ...tail.reverse()) : resolved;
     } catch {
-      return parent;
+      if (options.rejectDanglingSymlink) {
+        try {
+          const stat = await lstat(cursor);
+          if (stat.isSymbolicLink()) {
+            throw new SqlitePathForbiddenError("SQLITE_PATH_FORBIDDEN: dangling symlink is not allowed");
+          }
+        } catch (lstatError) {
+          if (lstatError instanceof SqlitePathForbiddenError) throw lstatError;
+        }
+      }
+      const parent = path.dirname(cursor);
+      if (parent === cursor) {
+        return absPath;
+      }
+      tail.push(path.basename(cursor));
+      cursor = parent;
     }
   }
 }
@@ -80,13 +95,7 @@ function resolveAllowedRoots(projectRoot: string, env: NodeJS.ProcessEnv): strin
 
 async function realRoots(roots: string[]): Promise<string[]> {
   return Promise.all(
-    roots.map(async (root) => {
-      try {
-        return await realpath(root);
-      } catch {
-        return root;
-      }
-    })
+    roots.map((root) => resolveRealTargetPath(root, { rejectDanglingSymlink: false }))
   );
 }
 
@@ -115,9 +124,9 @@ export async function resolveSafeSqlitePath(
   const absPath = path.isAbsolute(trimmed)
     ? path.resolve(trimmed)
     : path.resolve(projectRoot, trimmed);
-  const realPath = await realPathOrRealParent(absPath);
+  const realPath = await resolveRealTargetPath(absPath, { rejectDanglingSymlink: true });
 
-  const forbiddenDirs = [
+  const rawForbiddenDirs = [
     path.join(projectRoot, ".ktx"),
     path.join(projectRoot, ".ktx-ui"),
     path.join(projectRoot, "webui")
@@ -125,7 +134,11 @@ export async function resolveSafeSqlitePath(
   const auditDbPath = env.LUCY_AUDIT_DB?.trim()
     ? path.resolve(env.LUCY_AUDIT_DB.trim())
     : path.join(projectRoot, ".ktx-ui", "audit.sqlite");
-  forbiddenDirs.push(auditDbPath);
+  rawForbiddenDirs.push(auditDbPath);
+  // Compare forbidden paths in the same real-path space as `realPath` so
+  // symlinked project roots (e.g. macOS `/var/...` → `/private/var/...`) or
+  // symlinked audit DB paths can never bypass the protected-path check.
+  const forbiddenDirs = await realRoots(rawForbiddenDirs);
   for (const forbidden of forbiddenDirs) {
     if (isInsideDirectory(realPath, forbidden)) {
       throw new SqlitePathForbiddenError("SQLITE_PATH_FORBIDDEN: protected path");

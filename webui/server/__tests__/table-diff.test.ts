@@ -288,6 +288,58 @@ describe("Spec 190 — GET /api/connections/:connId/table-diff", () => {
     expect(row.reconciliation.notInLibrary).toEqual(["Fin.orders"]);
     await app.close();
   });
+
+  it("REQ-0191 SC-04: reconciles SQLite bare table names across snapshot, Manifest, and enabled_tables", async () => {
+    await writeFile(
+      path.join(projectRoot, "ktx.yaml"),
+      `connections:
+  sqlite-local:
+    driver: sqlite
+    path: data/app.sqlite
+    readonly: true
+    schemas:
+      - main
+    enabled_tables:
+      - orders
+      - people
+`,
+      "utf8"
+    );
+    await mkdir(path.join(projectRoot, "semantic-layer", "sqlite-local", "_schema"), { recursive: true });
+    await writeFile(
+      path.join(projectRoot, "semantic-layer", "sqlite-local", "_schema", "main.yaml"),
+      `tables:
+  orders:
+    table: orders
+    columns:
+      - name: order_id
+        type: number
+  people:
+    table: people
+    columns:
+      - name: region
+        type: string
+`,
+      "utf8"
+    );
+    await writeSnapshotPair(projectRoot, "sqlite-local", "main", {
+      connectionId: "sqlite-local",
+      schema: "main",
+      generation: 0,
+      provider: "ktx_sql",
+      fetchedAt: "2026-12-05T00:00:00.000Z",
+      tables: [table("orders", 0), table("people", 0)]
+    });
+    const app = buildServer();
+    await app.ready();
+    const res = await request(app.server).get("/api/connections/sqlite-local/table-diff").expect(200);
+    const row = res.body.data.schemas.find((entry: { schema: string }) => entry.schema === "main");
+    expect(row.reconciliation.discoveredInLibrary).toEqual(["orders", "people"]);
+    expect(row.reconciliation.missingInManifest).toEqual([]);
+    expect(row.reconciliation.missingInEnabled).toEqual([]);
+    expect(row.reconciliation.notInLibrary).toEqual([]);
+    await app.close();
+  });
 });
 
 describe("Spec 190 — GET /api/connections/:connId/table-structure-diff", () => {

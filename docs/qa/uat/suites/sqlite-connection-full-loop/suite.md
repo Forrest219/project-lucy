@@ -5,7 +5,7 @@
 | Suite ID | `UAT-SUITE-SQLITE-CONNECTION-FULL-LOOP` |
 | 总账 ID | **REQ-0191**（0.40 核心·波次 4·连接闸，承接 `REQ-0190`） |
 | 目标 | 在隔离 Docker 环境中基于冻结只读样本库验证独立通用 SQLite 数据连接从「安全新建／路径沙箱／符号链接对抗／路径编辑 → 库内发现 → 自动读取表结构生成裸表名 Manifest → 裸表名启用表 → ACL／行级策略 → 冻结真值 MCP 问数与只读绕过拦截」全链路闭环，产出 `verified` 实机证据 |
-| 合同回链 | [Spec](../../../../specs/lucy-20261205-sqlite-connection-full-loop-spec.md) v0.2-draft SC-01–SC-12；[Plan](../../../../plans/lucy-20261205-sqlite-connection-full-loop-plan.md) v0.2-draft；[数据库支持矩阵](../../../../governance/database-support-matrix.md) |
+| 合同回链 | [Spec](../../../../specs/lucy-20261205-sqlite-connection-full-loop-spec.md) v0.3 SC-01–SC-12；[Plan](../../../../plans/lucy-20261205-sqlite-connection-full-loop-plan.md)；[数据库支持矩阵](../../../../governance/database-support-matrix.md) |
 | 跑次 | 尚无（`NOT RUN`） |
 
 ## 必做环境与冻结样本真值
@@ -26,7 +26,7 @@
 | `SQLITE-01` | 路径沙箱与符号链接对抗 | 通过界面／API 尝试创建含 `..` 穿越、**真实符号链接逃逸**（`ln -s /etc/hosts data/escape.sqlite`）、非法扩展名（`.yaml`）、指向 `.ktx-ui/audit.sqlite` 与白名单外路径的 SQLite 连接，均返回 `400 SQLITE_PATH_FORBIDDEN`，零 `ktx.yaml` 落盘 |
 | `SQLITE-02` | 前台新建（相对路径）与强制只读 | 前台 Chrome 在 `/connections` 使用相对路径 `data/sqlite-demo-fixture.sqlite` 新建 SQLite 连接：连通测试通过（临时探测绝不落空），预览 diff 含 `driver: sqlite`、`path: data/sqlite-demo-fixture.sqlite`、`readonly: true`、`schemas: [main]`，界面不提供取消只读勾选且卡片展示 `SQLite` 与「预期只读」；API 显式提交 `readonly: false` 返回 `400 SQLITE_READONLY_REQUIRED`（记录浏览器与 API 分列计时） |
 | `SQLITE-03` | 路径编辑、失败回滚与 `lucy-ops` 保护 | 前台编辑该连接（请求体仅 `{ path, dryRun }`）指向另一合法副本路径成功并留审计；编辑指向不存在路径时探测失败且 `ktx.yaml` 完整回滚；`lucy-ops` 编辑与删除入口均禁用，API 删 `lucy-ops` 返回 `OPS_EVIDENCE_CONNECTION_PROTECTED`、改 `lucy-ops` 返回 `CONNECTION_ENDPOINT_FORBIDDEN`，且 `lucy-ops` 路径仍指向审计库 |
-| `SQLITE-04` | 库内发现与持续感知 | 展开 `main` 行「库内表数」与库内表清单，准确显示 `orders` 与 `people`（无 `sqlite_%`）；非 `main` 请求返回 `400 SCHEMA_NOT_FOUND`；开启持续感知与表清单 diff 正常返回 |
+| `SQLITE-04` | 库内发现与持续感知 | 展开 `main` 行「库内表数」与库内表清单，准确显示 `orders` 与 `people`（无 `sqlite_%`）；非 `main` 请求返回 `SCHEMA_NOT_FOUND`（`live-tables` 为 `reason: "SCHEMA_NOT_FOUND"`，`schema-structure` 为 HTTP `400 SCHEMA_NOT_FOUND`）；开启持续感知与表清单 diff 正常返回 |
 | `SQLITE-05` | 自动读取表结构与裸表名启用 | 前台点击 `main` 行「从数据库读取表结构」，预览显示完整列类型／主键／可空与**裸表名** `table: orders`／`table: people` YAML，保存 Manifest 并跳转 `/connections/enabled-tables` 启用裸表名 `orders`、`people`，核对 `ktx.yaml` `enabled_tables` 为裸名、三计数一致与执行层热重载确认 |
 | `SQLITE-06` | 冻结真值 MCP 问数成交 | 全量授权 Agent 经纯 MCP 调用 `lucy_catalog`、`lucy_read_source`、`lucy_query`，`orders` 聚合严格等于 `row_count = 6`、`total_amount = 600`，明细返回确切 6 行；`people` 返回确切 3 行 |
 | `SQLITE-07` | ACL、行策略与只读绕过守卫 | 越权 Agent 被拒绝且零上游执行、`access_log.outcome = denied`；受限 Agent（`region = 'East'`）查 `orders` 严格返回 `row_count = 3`、`total_amount = 300` 且零 `West`/`North` 行；尝试 `INSERT`、`DROP`、`ATTACH`、`PRAGMA journal_mode=WAL`、`WITH t AS (SELECT 1) INSERT ...`、分号多语句与 `load_extension(...)` 均返回 `SQLITE_READONLY_VIOLATION`、`access_log.outcome = denied`，样本库文件 SHA-256 与 `SQLITE-R0` 一致 |
@@ -34,5 +34,5 @@
 
 ## 边界
 
-- 登记 ≠ 执行；开发台仍 `S1｜v0.2-draft`（未终稿确权、未获开发授权）。
+- 登记 ≠ 执行；开发台现为 `S4`（实现已落地，待前台浏览器 UAT 跑次；测试台仍 `NOT RUN`）。
 - 本套件 PASS 仅证明 SQLite 达成波次 4 单引擎 `verified` 条件，≠ 0.40 核心完成 ≠ 可上线。

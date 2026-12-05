@@ -285,9 +285,11 @@ async function handleTableDiff(
   // An unknown connection is a 404, not an empty answer — the same contract
   // the import-scope preview has (Spec 183).
   const connections = await readConnections(projectRoot);
-  if (!connections.some((item) => item.id === connId)) {
+  const connection = connections.find((item) => item.id === connId);
+  if (!connection) {
     throw apiError("CONNECTION_NOT_FOUND", `Connection '${connId}' not found in ktx.yaml`, 404);
   }
+  const isSqlite = (connection.driver ?? "").toLowerCase() === "sqlite";
 
   const enabled = await readEnabledTables(projectRoot, connId);
   const manifest = await readManifestTableDetails(projectRoot, connId);
@@ -297,17 +299,28 @@ async function handleTableDiff(
   for (const pair of Object.values(pairs)) {
     const schema = pair.current.schema;
     if (schemaFilter && schema !== schemaFilter) continue;
-    const discovered = pair.current.tables.map((entry) => `${schema}.${entry.table}`);
+    const schemaPrefix = `${schema.toLowerCase()}.`;
+    // REQ-0191 D5 (方案 A) — SQLite Manifests and enabled_tables store bare
+    // table names without `main.`, so reconciliation must compare bare names.
+    const discovered = isSqlite
+      ? pair.current.tables.map((entry) => entry.table)
+      : pair.current.tables.map((entry) => `${schema}.${entry.table}`);
     // The Manifest keeps the Schema spelling of its own file, while the
     // snapshot uses the one of `ktx.yaml`. Both sides are compared case
     // insensitively, like `normalizeRef` does in Spec 183 — otherwise a
     // Manifest written as `Fin` would report every library table as missing.
     const manifestTables = manifest
       .filter((entry) => entry.schema.toLowerCase() === schema.toLowerCase())
-      .map((entry) => entry.physicalTable);
-    const enabledTables = enabled.filter((entry) =>
-      entry.toLowerCase().startsWith(`${schema.toLowerCase()}.`)
-    );
+      .map((entry) =>
+        isSqlite && entry.physicalTable.toLowerCase().startsWith(schemaPrefix)
+          ? entry.physicalTable.slice(schemaPrefix.length)
+          : entry.physicalTable
+      );
+    const enabledTables = isSqlite
+      ? enabled
+          .filter((entry) => !entry.includes(".") || entry.toLowerCase().startsWith(schemaPrefix))
+          .map((entry) => (entry.includes(".") ? entry.slice(entry.indexOf(".") + 1) : entry))
+      : enabled.filter((entry) => entry.toLowerCase().startsWith(schemaPrefix));
     const listDiff = pair.previous
       ? diffTableLists(schema, pair.previous.tables, pair.current.tables)
       : { added: [], missing: [], columnCountChanged: [] };

@@ -148,6 +148,16 @@ async function expectDenial(token, sessionId, args, needle, message) {
   assert(toolText(call.body).includes(needle), `${message}: expected ${needle} in ${toolText(call.body).slice(0, 400)}`);
 }
 
+function assertAggregateRow(rows, expectedCount, expectedAmount, label) {
+  assert(Array.isArray(rows) && rows.length === 1, `${label}: expected 1 aggregate row, got ${JSON.stringify(rows)}`);
+  const row = rows[0];
+  const values = Array.isArray(row) ? row.map(Number) : Object.values(row ?? {}).map(Number);
+  assert(
+    values.includes(expectedCount) && values.includes(expectedAmount),
+    `${label}: expected count=${expectedCount} and amount=${expectedAmount}, got ${JSON.stringify(row)}`
+  );
+}
+
 async function expectForbiddenWrite(eastSession, eastToken, sql, message) {
   await expectDenial(eastToken, eastSession, { connectionId: connId, sql }, "SQLITE_READONLY_VIOLATION", message);
 }
@@ -357,8 +367,7 @@ async function main() {
     });
     assert(fullQuery.res.ok && !fullQuery.body?.error, `lucy_query failed: ${fullQuery.text.slice(0, 400)}`);
     const fullRows = fullQuery.body?.result?.structuredContent?.rows ?? [];
-    const fullText = JSON.stringify(fullRows);
-    assert(fullText.includes("600") && fullText.includes("6"), `frozen truth mismatch: ${fullText}`);
+    assertAggregateRow(fullRows, 6, 600, "SQLITE-06 frozen truth");
 
     // SQLITE-07 — row policy, overreach, and write-bypass denial.
     const eastSession = await mcpSession(eastToken, "p0-sqlite-demo-east");
@@ -368,14 +377,22 @@ async function main() {
     });
     assert(eastQuery.res.ok && !eastQuery.body?.error, `east query failed: ${eastQuery.text.slice(0, 400)}`);
     const eastRows = eastQuery.body?.result?.structuredContent?.rows ?? [];
-    const eastText = JSON.stringify(eastRows);
-    assert(eastText.includes("300") && eastText.includes("3"), `row-policy truth mismatch: ${eastText}`);
+    assertAggregateRow(eastRows, 3, 300, "SQLITE-07 row-policy aggregate");
     const eastDetail = await mcp(eastToken, eastSession, "tools/call", {
-      name: "lucy_read_source",
-      arguments: { connectionId: connId, sourceName: "orders" }
+      name: "lucy_query",
+      arguments: {
+        connectionId: connId,
+        dimensions: ["orders.region"],
+        measures: ["orders.row_count", "orders.total_amount"]
+      }
     });
-    const eastDetailText = JSON.stringify(eastDetail.body?.result ?? {});
-    assert(!eastDetailText.includes("West") && !eastDetailText.includes("North"), `row policy leaked rows: ${eastDetailText.slice(0, 300)}`);
+    assert(eastDetail.res.ok && !eastDetail.body?.error, `east detail query failed: ${eastDetail.text.slice(0, 400)}`);
+    const eastDetailRows = eastDetail.body?.result?.structuredContent?.rows ?? [];
+    const eastDetailText = JSON.stringify(eastDetailRows);
+    assert(
+      eastDetailRows.length === 1 && eastDetailText.includes("East") && !eastDetailText.includes("West") && !eastDetailText.includes("North"),
+      `row policy leaked or missed rows: ${eastDetailText.slice(0, 300)}`
+    );
 
     const noneSession = await mcpSession(noneToken, "p0-sqlite-demo-none");
     await expectDenial(
@@ -392,6 +409,7 @@ async function main() {
     await expectForbiddenWrite(eastSession, eastToken, "WITH t AS (SELECT 1) INSERT INTO orders VALUES (7, 999, 'East', 100, '2026-12-05')", "SQLITE-07 CTE write");
     await expectForbiddenWrite(eastSession, eastToken, "SELECT 1; DELETE FROM orders", "SQLITE-07 multi-statement");
     await expectForbiddenWrite(eastSession, eastToken, "SELECT load_extension('evil')", "SQLITE-07 load_extension");
+    await expectForbiddenWrite(eastSession, eastToken, 'SELECT "load_extension"(\'evil\')', "SQLITE-07 quoted load_extension");
     const afterSha = await fixtureSha256();
     assert(afterSha === initialSha, `fixture mutated: ${initialSha} -> ${afterSha}`);
 
@@ -419,13 +437,20 @@ async function main() {
     await run("docker", composeArgs([
       "exec", "-T", "lucy", "cp", `/data/lucy/${fixtureRel}`, "/data/lucy/data/copy.sqlite"
     ]), { capture: true });
+    const editReadonlyFalse = await owner(`/api/connections/${connId}/endpoint`, {
+      method: "POST",
+      body: JSON.stringify({ path: "data/copy.sqlite", readonly: false, dryRun: false })
+    });
+    await expectApiError(editReadonlyFalse.res, editReadonlyFalse.body, "SQLITE_READONLY_REQUIRED", "SQLITE-03 readonly=false edit");
     const successEdit = await owner(`/api/connections/${connId}/endpoint`, {
       method: "POST",
       body: JSON.stringify({ path: "data/copy.sqlite", dryRun: false })
     });
     assert(successEdit.res.ok, `sqlite path edit failed: ${successEdit.text}`);
     assert(successEdit.body?.data?.auditId !== undefined, "path edit missing auditId");
-    assert(successEdit.body?.data?.executionRuntimePending === false, "path edit missing executionRuntimePending");
+    assert(successEdit.body?.data?.test?.status === "ok", `path edit missing test.status=ok: ${successEdit.text}`);
+    assert(successEdit.body?.data?.presence?.status === "ok", `path edit expected presence=ok: ${successEdit.text}`);
+    assert(successEdit.body?.data?.executionRuntimePending === false, "path edit executionRuntimePending did not settle");
     const afterEditYaml = await containerCatKtxYaml();
     assert(afterEditYaml.includes("path: data/copy.sqlite"), "ktx.yaml not updated to copy path");
     assert(!afterEditYaml.includes("data/missing-copy.sqlite"), "failed edit leaked into ktx.yaml");

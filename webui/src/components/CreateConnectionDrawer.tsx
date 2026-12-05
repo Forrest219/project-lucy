@@ -685,7 +685,11 @@ export function CreateConnectionDrawer({
                     </span>
                   </Field>
                 ) : (
-                  <div className="hidden md:block" />
+                  <Field label="只读账号意图" pair>
+                    <span className="text-sm text-fg-muted" data-testid="create-connection-sqlite-readonly">
+                      预期只读（<span className="notranslate" translate="no">SQLite</span> 连接固定只读）
+                    </span>
+                  </Field>
                 )}
               </FieldPair>
 

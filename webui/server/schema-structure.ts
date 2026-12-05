@@ -28,6 +28,7 @@ import {
   readSqliteTableColumns,
   readSqliteTables
 } from "./sqlite-metadata";
+import { SqlitePathForbiddenError } from "./sqlite-path-guard";
 import { SchemaReadDeadline, SchemaReadTimeout } from "./schema-read-deadline.js";
 import { getOpsStepJournal, opsStepReasonFromError } from "./runtime/ops-step-journal.js";
 import { readSchemaTableRejection } from "../shared/schema-table-rejection.js";
@@ -992,7 +993,7 @@ export async function readSchemaColumns(
   const body = async (): Promise<SchemaColumnsRead> => {
     try {
       if ((connection.driver ?? "").toLowerCase() === "sqlite") {
-        const db = openSqliteReadonly(projectRoot, connection);
+        const db = await openSqliteReadonly(projectRoot, connection);
         try {
           const tables = readSqliteTables(db);
           const known = new Set(tables.map((row) => row.table));
@@ -1007,7 +1008,14 @@ export async function readSchemaColumns(
               rejections.push({ table, reason: "missing" });
               continue;
             }
-            for (const row of readSqliteTableColumns(db, table)) {
+            let tableRows: ReturnType<typeof readSqliteTableColumns>;
+            try {
+              tableRows = readSqliteTableColumns(db, table);
+            } catch {
+              rejections.push({ table, reason: "unreadable" });
+              continue;
+            }
+            for (const row of tableRows) {
               columns.push({
                 table,
                 column: row.name,
@@ -1248,6 +1256,9 @@ export async function readSchemaColumns(
     }
     return { status: "ok", columns };
     } catch (error) {
+      if (error instanceof SqlitePathForbiddenError) {
+        throw error;
+      }
       if (error instanceof SchemaStructureError) {
         if (error.message.includes("超过一次可读取的上限")) {
           return { status: "too_large" };
@@ -1347,8 +1358,8 @@ export async function previewSchemaStructure(
   return {
     ...preview,
     namesOnly,
-    // F03: pass rejections for batch requests; deferred for any request size (C4 of P1-34 §11).
-    ...(batch && rejections.length > 0 ? { rejections } : {}),
+    // F03: pass rejections for batch / schema-wide requests; deferred for any request size (C4 of P1-34 §11).
+    ...((batch || requested.length === 0) && rejections.length > 0 ? { rejections } : {}),
     ...(read.deferred && read.deferred.length > 0 ? { deferred: read.deferred } : {})
   };
 }

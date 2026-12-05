@@ -142,9 +142,15 @@ export async function readManifestTableDetails(
       const record = asRecord(tableDef);
       const physicalRaw = typeof record.table === "string" ? record.table.trim() : "";
       const physicalTable = physicalRaw || `${schemaName}.${sourceName}`;
-      const [resolvedSchema, ...rest] = physicalTable.split(".");
-      const resolvedSchemaName = (resolvedSchema ?? schemaName).trim() || schemaName;
-      const resolvedSourceName = rest.length > 0 ? rest.join(".").trim() : sourceName;
+      // REQ-0191 D5 (方案 A) — SQLite Manifests store bare table names (no `.`),
+      // so single-segment `table:` belongs to the file's schema (`schemaName`).
+      const physicalParts = physicalTable.split(".");
+      const resolvedSchemaName =
+        physicalParts.length >= 2 && physicalParts[0]!.trim()
+          ? physicalParts[0]!.trim()
+          : schemaName;
+      const resolvedSourceName =
+        physicalParts.length >= 2 ? physicalParts.slice(1).join(".").trim() : sourceName;
       // Overlay sits beside _schema at `semantic-layer/<conn>/<table>.yaml`. Read
       // it directly to honour the spec's "Manifest or overlay" wording.
       const overlayText = await readFile(

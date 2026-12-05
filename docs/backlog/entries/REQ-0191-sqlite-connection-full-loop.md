@@ -36,8 +36,8 @@
 
 ## 关联
 
-- Spec：[docs/specs/lucy-20261205-sqlite-connection-full-loop-spec.md](../../specs/lucy-20261205-sqlite-connection-full-loop-spec.md)（`S1｜v0.2-draft`）
-- Plan：[docs/plans/lucy-20261205-sqlite-connection-full-loop-plan.md](../../plans/lucy-20261205-sqlite-connection-full-loop-plan.md)（`S1｜v0.2-draft`）
+- Spec：[docs/specs/lucy-20261205-sqlite-connection-full-loop-spec.md](../../specs/lucy-20261205-sqlite-connection-full-loop-spec.md)（`S4｜v0.3`）
+- Plan：[docs/plans/lucy-20261205-sqlite-connection-full-loop-plan.md](../../plans/lucy-20261205-sqlite-connection-full-loop-plan.md)（`S4`）
 - UAT：[UAT-SUITE-SQLITE-CONNECTION-FULL-LOOP](../../qa/uat/suites/sqlite-connection-full-loop/suite.md)（`NOT RUN`）
 - 伞形总册：[REQ-0190](REQ-0190-data-connections-verified-support.md)
 - 方向：[lucy-20261204-lucy-0-40-core-direction.md](../../plans/lucy-20261204-lucy-0-40-core-direction.md) §4.5／§5.4

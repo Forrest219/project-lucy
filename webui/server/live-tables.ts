@@ -734,7 +734,7 @@ export async function readLiveTables(
     }
     const startedAt = now();
     try {
-      const db = openSqliteReadonly(projectRoot, conn);
+      const db = await openSqliteReadonly(projectRoot, conn);
       let tables: LiveTableEntry[];
       try {
         tables = readSqliteTables(db).map((row) => ({ ...row, columnCount: 0 }));

@@ -313,7 +313,7 @@ export async function listLiveSchemas(
     const startedAt = Date.now();
     let tableCount: number;
     try {
-      const db = openSqliteReadonly(projectRoot, conn);
+      const db = await openSqliteReadonly(projectRoot, conn);
       try {
         tableCount = countSqliteUserTables(db);
       } finally {

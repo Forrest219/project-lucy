@@ -2192,18 +2192,22 @@ function portScalarForWrite(existing: unknown, port: number): string | number {
 async function defaultPresenceCheck(
   root: string,
   connId: string,
-  enabledTables: string[]
+  enabledTables: string[],
+  driver?: string
 ): Promise<PresenceResult> {
   if (enabledTables.length === 0) {
     return { status: "ok", missingEnabledTables: [] };
   }
-  const schemas = Array.from(
-    new Set(
-      enabledTables
-        .map((table) => schemaInferredFromEnabledTable(table))
-        .filter((schema): schema is string => Boolean(schema))
-    )
-  );
+  const isSqlite = (driver ?? "").toLowerCase() === "sqlite";
+  const schemas = isSqlite
+    ? ["main"]
+    : Array.from(
+        new Set(
+          enabledTables
+            .map((table) => schemaInferredFromEnabledTable(table))
+            .filter((schema): schema is string => Boolean(schema))
+        )
+      );
   if (schemas.length > 3) {
     return { status: "not_completed", reason: "budget_exceeded" };
   }
@@ -2217,7 +2221,9 @@ async function defaultPresenceCheck(
       }
       const live = await readLiveTables(root, connId, schema, { refresh: true });
       if (live.status !== "ok") {
-        const code = "error" in live ? String((live as { error?: { code?: string } }).error?.code ?? "") : "";
+        const code =
+          ("reason" in live && typeof live.reason === "string" ? live.reason : "") ||
+          ("error" in live ? String((live as { error?: { code?: string } }).error?.code ?? "") : "");
         if (code.includes("UNSUPPORTED") || code === "TABLE_LIST_UNSUPPORTED" || code === "PROTOCOL_UNSUPPORTED") {
           return { status: "not_completed", reason: "unsupported_driver" };
         }
@@ -2227,7 +2233,10 @@ async function defaultPresenceCheck(
       // also allow bare table match for same schema
       const bare = new Set((live.tables ?? []).map((row) => row.table));
       for (const entry of enabledTables) {
-        if (schemaInferredFromEnabledTable(entry) !== schema) continue;
+        const entrySchema = isSqlite
+          ? (schemaInferredFromEnabledTable(entry) ?? "main")
+          : schemaInferredFromEnabledTable(entry);
+        if (entrySchema !== schema) continue;
         const table = entry.includes(".") ? entry.slice(entry.indexOf(".") + 1) : entry;
         if (!names.has(entry) && !bare.has(table)) {
           missing.push(entry);
@@ -2646,6 +2655,7 @@ export type UpdateSqlitePathResult = {
   written: true;
   auditId?: number;
   connection: ConnectionInfo;
+  test: { status: "ok" | "error"; message?: string; durationMs?: number };
   presence: PresenceResult;
   executionRuntimePending: true;
 };
@@ -2677,31 +2687,36 @@ function sqlitePathMutatorFactory(connId: string, nextPath: string) {
   };
 }
 
+export type UpdateSqlitePathInput = {
+  path: string;
+  readonly?: boolean;
+};
+
 export function updateSqliteConnectionPath(
   root: string,
   connId: string,
-  rawInput: { path: string },
+  rawInput: UpdateSqlitePathInput,
   dryRun: true,
   options?: UpdateSqlitePathOptions
 ): Promise<UpdateSqlitePathPreview>;
 export function updateSqliteConnectionPath(
   root: string,
   connId: string,
-  rawInput: { path: string },
+  rawInput: UpdateSqlitePathInput,
   dryRun: false,
   options?: UpdateSqlitePathOptions
 ): Promise<UpdateSqlitePathResult>;
 export function updateSqliteConnectionPath(
   root: string,
   connId: string,
-  rawInput: { path: string },
+  rawInput: UpdateSqlitePathInput,
   dryRun: boolean,
   options?: UpdateSqlitePathOptions
 ): Promise<UpdateSqlitePathPreview | UpdateSqlitePathResult>;
 export async function updateSqliteConnectionPath(
   root: string,
   connId: string,
-  rawInput: { path: string },
+  rawInput: UpdateSqlitePathInput,
   dryRun: boolean,
   options: UpdateSqlitePathOptions = {}
 ): Promise<UpdateSqlitePathPreview | UpdateSqlitePathResult> {
@@ -2715,6 +2730,10 @@ export async function updateSqliteConnectionPath(
 
   if (connId === OPS_EVIDENCE_CONNECTION_ID) {
     throw new ConnectionEndpointForbiddenError(`连接「${connId}」禁止在界面编辑服务器地址`);
+  }
+
+  if (rawInput.readonly === false) {
+    throw new SqliteReadonlyRequiredError();
   }
 
   const nextPath = typeof rawInput.path === "string" ? rawInput.path.trim() : "";
@@ -2783,6 +2802,7 @@ export async function updateSqliteConnectionPath(
 
   const testFn = options.testConnectionFn ?? testConnection;
   let testMessage: string | undefined;
+  let testDurationMs: number | undefined;
   try {
     const testResult: ConnectionTestResult = await testFn(root, connId, execFile);
     if (testResult.status !== "ok") {
@@ -2794,6 +2814,7 @@ export async function updateSqliteConnectionPath(
       });
     }
     testMessage = testResult.detail;
+    testDurationMs = testResult.latencyMs;
   } catch (error) {
     if (error instanceof ConnectionTestFailedError) throw error;
     await rollback();
@@ -2806,12 +2827,12 @@ export async function updateSqliteConnectionPath(
     }
     throw error;
   }
-  void testMessage;
 
   let presence: PresenceResult;
   try {
-    const check = options.presenceCheckFn ?? defaultPresenceCheck;
-    presence = await check(root, connId, stringArray(conn.enabled_tables));
+    presence = options.presenceCheckFn
+      ? await options.presenceCheckFn(root, connId, stringArray(conn.enabled_tables))
+      : await defaultPresenceCheck(root, connId, stringArray(conn.enabled_tables), "sqlite");
   } catch {
     presence = { status: "not_completed", reason: "probe_error" };
   }
@@ -2851,6 +2872,7 @@ export async function updateSqliteConnectionPath(
       schemas: stringArray(conn.schemas),
       enabledTables: stringArray(conn.enabled_tables)
     },
+    test: { status: "ok", message: testMessage, durationMs: testDurationMs },
     presence,
     executionRuntimePending: true
   };

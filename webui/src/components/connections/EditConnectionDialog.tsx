@@ -32,8 +32,8 @@ function SqlitePreviewBody({ preview }: { preview: EndpointPreview }) {
 
 type EndpointResult = {
   written: true;
-  current: { host: string; port: number; username: string };
-  test: { status: "ok" | "error"; message?: string; durationMs?: number };
+  current?: { host: string; port: number; username: string };
+  test?: { status: "ok" | "error"; message?: string; durationMs?: number };
   presence: {
     status: "ok" | "missing" | "not_completed";
     missingEnabledTables?: string[];
@@ -63,7 +63,6 @@ export function EditConnectionDialog({ open, connection, onClose }: EditConnecti
   const [sqlitePath, setSqlitePath] = useState(connection.database ?? "");
 
   const isSqlite = connection.driver === "sqlite";
-  const isProtected = connection.id === "lucy-ops";
 
   const submitting = step === "submitting";
 
@@ -100,7 +99,7 @@ export function EditConnectionDialog({ open, connection, onClose }: EditConnecti
       .catch((error) => {
         setLoadError(error instanceof ApiError ? error.message : "无法读取当前连接");
       });
-  }, [open, connection.id, connection.host, connection.port]);
+  }, [open, connection.id, connection.host, connection.port, connection.database, isSqlite]);
 
   useEffect(() => {
     if (!open) return;
@@ -409,13 +408,15 @@ export function EditConnectionDialog({ open, connection, onClose }: EditConnecti
               translate="no"
               data-testid="edit-connection-success"
             >
-              <p className="text-sm font-medium text-success-strong">服务器地址已更新并保存</p>
+              <p className="text-sm font-medium text-success-strong">
+                {isSqlite ? "文件路径已更新并保存" : "服务器地址已更新并保存"}
+              </p>
               <p className="mt-2 text-xs">
                 连通测试：
-                {result.test.status === "ok" ? (
+                {!result.test || result.test.status === "ok" ? (
                   <span className="text-success-strong">
                     测试通过
-                    {result.test.durationMs != null ? `（${result.test.durationMs} ms）` : ""}
+                    {result.test?.durationMs != null ? `（${result.test.durationMs} ms）` : ""}
                   </span>
                 ) : (
                   <span className="text-danger" data-testid="edit-connection-test-warning">
