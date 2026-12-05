@@ -1,0 +1,67 @@
+# Merge these `tables:` entries into semantic-layer/demo-mysql/_schema/dataforai.yaml
+tables:
+  uat_fresh_sales:
+    table: dataforai.uat_fresh_sales
+    columns:
+      - name: biz_date
+        type: time
+        nullable: false
+        descriptions:
+          db: 业务日
+          ai: Business date of the fact row.
+      - name: region
+        type: string
+        nullable: false
+        descriptions:
+          db: 区域
+          ai: Region code.
+      - name: amount
+        type: number
+        nullable: false
+        descriptions:
+          db: 金额
+          ai: Amount for the row.
+      - name: status
+        type: string
+        nullable: false
+        descriptions:
+          db: 状态
+          ai: posted or draft.
+  uat_fresh_sales_snapshot:
+    table: dataforai.uat_fresh_sales_snapshot
+    columns:
+      - name: biz_date
+        type: time
+        nullable: false
+        descriptions: { db: 业务日, ai: Business date. }
+      - name: region
+        type: string
+        nullable: false
+        descriptions: { db: 区域, ai: Region code. }
+      - name: amount
+        type: number
+        nullable: false
+        descriptions: { db: 金额, ai: Amount. }
+      - name: status
+        type: string
+        nullable: false
+        descriptions: { db: 状态, ai: posted or draft. }
+  uat_fresh_sales_cutoff:
+    table: dataforai.uat_fresh_sales_cutoff
+    columns:
+      - name: biz_date
+        type: time
+        nullable: false
+        descriptions: { db: 业务日, ai: Business date. }
+      - name: region
+        type: string
+        nullable: false
+        descriptions: { db: 区域, ai: Region code. }
+      - name: amount
+        type: number
+        nullable: false
+        descriptions: { db: 金额, ai: Amount. }
+      - name: status
+        type: string
+        nullable: false
+        descriptions: { db: 状态, ai: posted or draft. }

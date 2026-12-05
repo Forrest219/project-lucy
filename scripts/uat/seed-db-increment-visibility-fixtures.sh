@@ -295,11 +295,12 @@ hive_bootstrap() {
   echo "==> Hive bootstrap db=$HIVE_DB"
   local sql
   sql="$(mktemp -t uat-fresh-hive.XXXXXX)"
+  # DROP DATABASE CASCADE alone can leave warehouse dirs on this Hive 4 image;
+  # purge managed files so CREATE+INSERT does not append stale parquet.
+  beeline -e "DROP DATABASE IF EXISTS ${HIVE_DB} CASCADE;" >/dev/null 2>&1 || true
+  docker exec -u 0 "$HS2_CONTAINER" rm -rf "/opt/hive/data/warehouse/${HIVE_DB}.db" 2>/dev/null || true
   cat >"$sql" <<SQL
-CREATE DATABASE IF NOT EXISTS ${HIVE_DB};
-DROP TABLE IF EXISTS ${HIVE_DB}.${LIVE_TABLE};
-DROP TABLE IF EXISTS ${HIVE_DB}.${SNAP_TABLE};
-DROP TABLE IF EXISTS ${HIVE_DB}.${CUTOFF_TABLE};
+CREATE DATABASE ${HIVE_DB};
 CREATE TABLE ${HIVE_DB}.${LIVE_TABLE} (
   biz_date DATE,
   region STRING,
@@ -331,7 +332,7 @@ SQL
   docker cp "$sql" "$HS2_CONTAINER:/tmp/uat-fresh.sql"
   docker exec -u 0 "$HS2_CONTAINER" chmod 644 /tmp/uat-fresh.sql
   rm -f "$sql"
-  beeline -f /tmp/uat-fresh.sql >/dev/null
+  beeline -f /tmp/uat-fresh.sql
   hive_status
 }
 
@@ -343,7 +344,7 @@ INSERT INTO ${HIVE_DB}.${LIVE_TABLE} VALUES
   (DATE '2025-11-03','EAST',400.0,'posted'),
   (DATE '2025-11-12','WEST',450.0,'draft'),
   (DATE '2025-11-25','NORTH',500.0,'posted');
-" >/dev/null
+"
   hive_status
 }
 

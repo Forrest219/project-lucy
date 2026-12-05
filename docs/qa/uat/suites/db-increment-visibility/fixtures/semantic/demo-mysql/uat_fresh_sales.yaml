@@ -1,0 +1,28 @@
+name: uat_fresh_sales
+
+grain:
+  - biz_date
+  - region
+
+columns:
+  - name: biz_month
+    type: time
+    role: time
+    expr: DATE_FORMAT(biz_date, '%Y-%m')
+    descriptions:
+      db: 业务月
+      ai: Year-month extracted from biz_date for month-grain questions.
+
+measures:
+  - name: total_amount
+    expr: sum(amount)
+    description: 金额合计。
+
+  - name: row_count
+    expr: count(*)
+    description: 行数。
+
+segments:
+  - name: posted_only
+    expr: status = 'posted'
+    description: 仅已过账行；草稿行在 11 月夹具中故意存在一条以测口径过滤。

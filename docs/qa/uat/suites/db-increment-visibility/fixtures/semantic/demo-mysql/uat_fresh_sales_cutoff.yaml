@@ -1,0 +1,23 @@
+name: uat_fresh_sales_cutoff
+
+grain:
+  - biz_date
+  - region
+
+columns:
+  - name: biz_month
+    type: time
+    role: time
+    expr: DATE_FORMAT(biz_date, '%Y-%m')
+    descriptions:
+      db: 业务月
+      ai: Year-month extracted from biz_date.
+
+measures:
+  - name: total_amount
+    expr: sum(amount)
+    description: 金额合计（cutoff 视图；业务日严格早于 2025-11-01）。
+
+  - name: row_count
+    expr: count(*)
+    description: 行数。

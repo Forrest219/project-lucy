@@ -1057,6 +1057,17 @@
         "webui"
       ],
       "tier": "strict"
+    },
+    "UAT-SUITE-DB-INCREMENT-VISIBILITY": {
+      "dir": "db-increment-visibility",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件鉴别同表行增量在 MCP／SQL 上的即时可见性与零运维结论；范围不含问数暖态性能主张。MCP 功能收口不依赖 UAT-MIP。"
+      }
     }
   }
 }
