@@ -14,6 +14,8 @@ export const queryKeys = {
    */
   diffSummary: ["diff", "summary"] as const,
   helpHandbook: ["help", "handbook"] as const,
+  helpNav: ["help", "nav"] as const,
+  helpPage: (pageId: string) => ["help", "page", pageId] as const,
   helpSearch: (q: string) => ["help", "search", q] as const,
   wiki: ["wiki"] as const,
   wikiPage: (key: string) => ["wiki", key] as const,

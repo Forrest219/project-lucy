@@ -1,0 +1,223 @@
+// @vitest-environment jsdom
+import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { HelpCenter } from "../pages/HelpCenter";
+import type { HelpNavResponse, HelpPage } from "../lib/types";
+
+const MOCK_NAV: HelpNavResponse = {
+  id: "system-handbook",
+  title: "Project Lucy 系统使用与运维手册",
+  sourcePath: "docs/SYSTEM_HANDBOOK.md",
+  updatedAt: "2026-12-04T09:00:00.000Z",
+  etag: "sha256:test-v2",
+  defaultPageId: "quick-start",
+  groups: [
+    {
+      id: "getting-started",
+      title: "快速开始",
+      items: [
+        {
+          id: "quick-start",
+          title: "快速上手",
+          description: "本地启动与最小配置流程。",
+          markdownUrl: "/api/help/pages/quick-start.md"
+        }
+      ]
+    },
+    {
+      id: "ai-resources",
+      title: "AI Resources",
+      items: [
+        {
+          id: "ai-resources",
+          title: "AI Resources · Agent 文档接入",
+          description: "机器可读 Markdown 端点与任务路由表。",
+          markdownUrl: "/api/help/pages/ai-resources.md"
+        }
+      ]
+    }
+  ],
+  sectionToPage: {
+    "quick-start": { pageId: "quick-start", anchorId: "quick-start" },
+    "local-startup": { pageId: "quick-start", anchorId: "local-startup" },
+    "ai-resources": { pageId: "ai-resources", anchorId: "ai-resources" }
+  },
+  legacySectionMap: {
+    "198f0630d2": "local-startup"
+  }
+};
+
+const MOCK_PAGES: Record<string, HelpPage> = {
+  "quick-start": {
+    id: "quick-start",
+    title: "快速上手",
+    groupId: "getting-started",
+    groupTitle: "快速开始",
+    description: "本地启动与最小配置流程。",
+    markdown: [
+      "## 2. 快速上手",
+      "",
+      "按以下步骤完成本地启动。",
+      "",
+      "### 2.2 本地启动",
+      "",
+      "```bash",
+      "npm run dev",
+      "```"
+    ].join("\n"),
+    headings: [
+      { id: "quick-start", level: 2, title: "快速上手" },
+      { id: "local-startup", level: 3, title: "本地启动" }
+    ],
+    prev: null,
+    next: { id: "ai-resources", title: "AI Resources · Agent 文档接入" },
+    canonicalPath: "/help/quick-start",
+    markdownUrl: "/api/help/pages/quick-start.md",
+    updatedAt: "2026-12-04T09:00:00.000Z",
+    etag: "sha256:test-v2"
+  },
+  "ai-resources": {
+    id: "ai-resources",
+    title: "AI Resources · Agent 文档接入",
+    groupId: "ai-resources",
+    groupTitle: "AI Resources",
+    description: "机器可读 Markdown 端点与任务路由表。",
+    markdown: "## AI Resources · Agent 文档接入\n\n使用 `/api/help/llms.txt` 作为入口。",
+    headings: [{ id: "ai-resources", level: 2, title: "AI Resources · Agent 文档接入" }],
+    prev: { id: "quick-start", title: "快速上手" },
+    next: null,
+    canonicalPath: "/help/ai-resources",
+    markdownUrl: "/api/help/pages/ai-resources.md",
+    updatedAt: "2026-12-04T09:00:00.000Z",
+    etag: "sha256:test-v2"
+  }
+};
+
+function renderHelpV2(initialPath = "/help") {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url === "/api/help/nav") {
+      return new Response(JSON.stringify({ ok: true, data: MOCK_NAV }), { status: 200 });
+    }
+    if (url.startsWith("/api/help/pages/")) {
+      const id = decodeURIComponent(url.replace("/api/help/pages/", ""));
+      const page = MOCK_PAGES[id];
+      if (!page) {
+        return new Response(
+          JSON.stringify({ ok: false, error: { code: "ERR_HELP_PAGE_NOT_FOUND", message: "Not found" } }),
+          { status: 404 }
+        );
+      }
+      return new Response(JSON.stringify({ ok: true, data: page }), { status: 200 });
+    }
+    if (url.startsWith("/api/help/search")) {
+      const parsed = new URL(url, "http://localhost");
+      const q = parsed.searchParams.get("q") ?? "";
+      if (q.includes("llms")) {
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            data: {
+              query: q,
+              items: [
+                {
+                  sectionId: "ai-resources",
+                  pageId: "ai-resources",
+                  groupTitle: "AI Resources",
+                  title: "AI Resources · Agent 文档接入",
+                  snippet: "使用 /api/help/llms.txt 作为入口。"
+                }
+              ]
+            }
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response(JSON.stringify({ ok: true, data: { query: q, items: [] } }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ ok: false, error: { code: "NOT_FOUND", message: "Not found" } }), {
+      status: 404
+    });
+  });
+
+  vi.stubGlobal("fetch", fetchMock);
+  if (typeof Element.prototype.scrollIntoView !== "function") {
+    Element.prototype.scrollIntoView = vi.fn();
+  }
+  window.scrollTo = vi.fn();
+
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[initialPath]}>
+        <Routes>
+          <Route path="/help" element={<HelpCenter />} />
+          <Route path="/help/:pageId" element={<HelpCenter />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+
+  return { fetchMock };
+}
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe("HelpCenter V2 (3-column AI-Native docs)", () => {
+  it("renders 3-column layout with grouped sidebar, focused page, copy markdown, pager, and right-rail TOC", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true
+    });
+
+    renderHelpV2("/help");
+
+    // Page title & Copy as Markdown button
+    expect(await screen.findByTestId("help-copy-markdown")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /\.md/i })).toHaveAttribute("href", "/api/help/pages/quick-start.md");
+    expect(screen.getByRole("link", { name: /llms\.txt/i })).toHaveAttribute("href", "/api/help/llms.txt");
+
+    // Copy as Markdown works
+    fireEvent.click(screen.getByTestId("help-copy-markdown"));
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith(expect.stringContaining("# 快速上手"));
+    });
+
+    // Code block copy button exists
+    const copyCodeBtn = screen.getByRole("button", { name: "复制代码" });
+    fireEvent.click(copyCodeBtn);
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith("npm run dev");
+    });
+
+    // Right rail "本页目录" shows headings
+    const rightToc = screen.getByLabelText("本页目录");
+    expect(within(rightToc).getByRole("link", { name: "本地启动" })).toHaveAttribute("href", "#local-startup");
+
+    // Bottom Prev / Next pager navigates to AI Resources
+    const nextCard = screen.getByRole("link", { name: /下一篇/ });
+    fireEvent.click(nextCard);
+    expect(await screen.findByText(/使用/)).toBeInTheDocument();
+  });
+
+  it("clears search when clicking a sidebar page link", async () => {
+    renderHelpV2("/help?q=llms");
+
+    expect(await screen.findByTestId("help-search-results")).toBeInTheDocument();
+    const sidebar = screen.getByLabelText("系统手册目录");
+    fireEvent.click(within(sidebar).getByRole("link", { name: "快速上手" }));
+
+    await waitFor(() => {
+      expect(screen.queryByTestId("help-search-results")).not.toBeInTheDocument();
+    });
+    expect(await screen.findByTestId("help-copy-markdown")).toBeInTheDocument();
+  });
+});

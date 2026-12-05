@@ -1099,10 +1099,69 @@ export type HelpHandbook = {
   legacySectionMap?: Record<string, string>;
 };
 
+export type HelpPageHeading = {
+  id: string;
+  level: 2 | 3 | 4;
+  title: string;
+};
+
+export type HelpPageLink = {
+  id: string;
+  title: string;
+};
+
+export type HelpPage = {
+  id: string;
+  title: string;
+  groupId: string;
+  groupTitle: string;
+  description: string;
+  markdown: string;
+  headings: HelpPageHeading[];
+  prev: HelpPageLink | null;
+  next: HelpPageLink | null;
+  canonicalPath: string;
+  markdownUrl: string;
+  updatedAt: string;
+  etag: string;
+};
+
+export type HelpNavPageItem = {
+  id: string;
+  title: string;
+  description: string;
+  markdownUrl: string;
+};
+
+export type HelpNavGroup = {
+  id: string;
+  title: string;
+  items: HelpNavPageItem[];
+};
+
+export type HelpSectionTarget = {
+  pageId: string;
+  anchorId: string;
+};
+
+export type HelpNavResponse = {
+  id: "system-handbook";
+  title: string;
+  sourcePath: string;
+  updatedAt: string;
+  etag: string;
+  defaultPageId: string;
+  groups: HelpNavGroup[];
+  sectionToPage: Record<string, HelpSectionTarget>;
+  legacySectionMap: Record<string, string>;
+};
+
 export type HelpSearchItem = {
   sectionId: string;
   title: string;
   snippet: string;
+  pageId?: string;
+  groupTitle?: string;
 };
 
 export type HelpSearchResult = {

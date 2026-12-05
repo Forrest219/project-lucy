@@ -24,6 +24,13 @@
         "status": "exempt",
         "reason": "本套件验收规模档 ensure／check 测试基建水位，不含 MCP 问询热路径；问数性能归 UAT-MIP"
       }
+    "UAT-SUITE-HELP-AI-NATIVE-DOCS": {
+      "dir": "help-center-ai-native-docs",
+      "faces": [
+        "webui",
+        "api"
+      ],
+      "tier": "strict"
     },
     "UAT-SUITE-HELP-MCP-TECHNICAL": {
       "dir": "help-mcp-technical-faq",

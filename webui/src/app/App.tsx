@@ -187,7 +187,7 @@ const ROUTE_PRELOADS: Array<{ match: (path: string) => boolean; route: LazyRoute
   { match: (p) => p === "/admin/tokens", route: TokensRoute },
   { match: (p) => p === "/admin/audit", route: AuditRoute },
   { match: (p) => p === "/admin/audit-reconciliation", route: AuditReconciliationRoute },
-  { match: (p) => p === "/help", route: HelpCenterRoute },
+  { match: (p) => p === "/help" || p.startsWith("/help/"), route: HelpCenterRoute },
   { match: (p) => p === "/ops/calls", route: CallMonitorRoute },
   { match: (p) => p === "/wiki", route: WikiEditorRoute },
   { match: (p) => p === "/skills", route: SkillListRoute }
@@ -367,7 +367,7 @@ export function AppFrame() {
   const auth = useAuthOptional();
   useUiPageViewBeacon(location.pathname, auth?.status ?? null);
   const { data: branding } = useBranding();
-  const isHelpRoute = location.pathname === "/help";
+  const isHelpRoute = location.pathname === "/help" || location.pathname.startsWith("/help/");
   const appShellClass = [
     "pl-app-shell",
     isHelpRoute ? "pl-app-shell--help" : ""
@@ -613,6 +613,7 @@ export function AppFrame() {
             <Route path="/eval/field-questions" element={<FieldQuestions />} />
             <Route path="/eval/security-candidates" element={<SecurityCandidates />} />
             <Route path="/help" element={<HelpCenter />} />
+            <Route path="/help/:pageId" element={<HelpCenter />} />
             </Routes>
             </Suspense>
             </RouteChunkBoundary>

@@ -1,36 +1,42 @@
 /**
- * Tiny, dependency-free Markdown renderer for the Wiki preview tab.
+ * Tiny, dependency-free Markdown renderer for Wiki & Help Center.
  *
- * Scope is intentionally small (matches the design doc §7.2):
- *   - H1-H6 headings
- *   - paragraphs
- *   - unordered and ordered lists
+ * Scope:
+ *   - H1-H6 headings with stable anchor ids
+ *   - paragraphs & horizontal rules
+ *   - unordered and ordered lists (including 1-level nested lists)
  *   - bold, italic, inline code
- *   - fenced code blocks
+ *   - fenced code blocks with language badge & one-click copy
  *   - blockquotes
- *   - links
+ *   - links (with optional internal anchor click interception)
  *   - GFM pipe tables
  *
- * Source markdown is split into lines first; each block (paragraph /
- * list / code / quote) is then re-joined to escaped HTML with a small
- * tag whitelist.
+ * Source markdown is split into lines first; each block is then re-joined
+ * to escaped HTML with a small tag whitelist.
  */
+import { memo, useCallback, useMemo, type MouseEvent } from "react";
+import { copyTextWithToast } from "../lib/clipboard";
 import { ensureUniqueHeadingId, slugifyHeading } from "../lib/wiki";
 
 type TableAlignment = "left" | "center" | "right";
 
+type ListItem = {
+  text: string;
+  children?: { ordered: boolean; items: string[] };
+};
+
 type Block =
   | { kind: "heading"; level: 1 | 2 | 3 | 4 | 5 | 6; text: string }
   | { kind: "paragraph"; text: string }
-  | { kind: "list"; ordered: boolean; items: string[] }
+  | { kind: "list"; ordered: boolean; items: ListItem[] }
   | { kind: "code"; language: string | null; text: string }
   | { kind: "quote"; text: string }
   | { kind: "table"; headers: string[]; alignments: TableAlignment[]; rows: string[][] };
 
 const HEADING_RE = /^(#{1,6})\s+(.*)$/;
 const FENCE_RE = /^```(\S+)?\s*$/;
-const UL_ITEM_RE = /^[-*+]\s+(.*)$/;
-const OL_ITEM_RE = /^\d+\.\s+(.*)$/;
+const UL_ITEM_RE = /^(\s*)[-*+]\s+(.*)$/;
+const OL_ITEM_RE = /^(\s*)\d+\.\s+(.*)$/;
 const QUOTE_RE = /^>\s?(.*)$/;
 const HR_RE = /^-{3,}$|^\*{3,}$$/;
 
@@ -44,8 +50,6 @@ function escapeHtml(input: string): string {
 }
 
 function markdownAnchorId(text: string): string {
-  // Source of truth lives in `lib/wiki.ts` so this renderer and the
-  // Wiki TOC extract the same slug.
   return slugifyHeading(text);
 }
 
@@ -63,8 +67,14 @@ function renderInline(text: string): string {
   safe = safe.replace(/\*\*([^*]+)\*\*/g, (_match, body: string) => `<strong>${body}</strong>`);
   safe = safe.replace(/__([^_]+)__/g, (_match, body: string) => `<strong>${body}</strong>`);
   // Italic: *text* or _text_ (skip when adjacent to a closing tag boundary)
-  safe = safe.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, (_match, prefix: string, body: string) => `${prefix}<em>${body}</em>`);
-  safe = safe.replace(/(^|[^_])_([^_\n]+)_(?!_)/g, (_match, prefix: string, body: string) => `${prefix}<em>${body}</em>`);
+  safe = safe.replace(
+    /(^|[^*])\*([^*\n]+)\*(?!\*)/g,
+    (_match, prefix: string, body: string) => `${prefix}<em>${body}</em>`
+  );
+  safe = safe.replace(
+    /(^|[^_])_([^_\n]+)_(?!_)/g,
+    (_match, prefix: string, body: string) => `${prefix}<em>${body}</em>`
+  );
   // Links: [text](url) — only allow http(s) and relative paths to avoid javascript: etc.
   safe = safe.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_match, label: string, url: string) => {
     const cleaned = url.trim();
@@ -158,7 +168,7 @@ function parseBlocks(markdown: string): Block[] {
   const blocks: Block[] = [];
   let i = 0;
   let buffer: string[] = [];
-  let listItems: string[] | null = null;
+  let listItems: ListItem[] | null = null;
   let listOrdered: boolean | null = null;
   let quoteBuffer: string[] | null = null;
   let codeBuffer: string[] | null = null;
@@ -250,16 +260,27 @@ function parseBlocks(markdown: string): Block[] {
     if (ul || ol) {
       flushParagraph();
       flushQuote();
+      const indent = (ul?.[1] ?? ol?.[1] ?? "").length;
       const ordered = Boolean(ol);
-      if (listOrdered !== ordered) {
-        flushList();
-        listItems = [];
-        listOrdered = ordered;
-      } else if (!listItems) {
-        listItems = [];
-        listOrdered = ordered;
+      const itemText = ((ul?.[2] ?? ol?.[2]) ?? "").trim();
+
+      if (indent >= 2 && listItems && listItems.length > 0) {
+        const parent = listItems[listItems.length - 1]!;
+        if (!parent.children) {
+          parent.children = { ordered, items: [] };
+        }
+        parent.children.items.push(itemText);
+      } else {
+        if (listOrdered !== ordered) {
+          flushList();
+          listItems = [];
+          listOrdered = ordered;
+        } else if (!listItems) {
+          listItems = [];
+          listOrdered = ordered;
+        }
+        listItems?.push({ text: itemText });
       }
-      listItems?.push(((ul?.[1] ?? ol?.[1]) ?? "").trim());
       i += 1;
       continue;
     }
@@ -295,11 +316,6 @@ function parseBlocks(markdown: string): Block[] {
 
 function renderBlocks(blocks: Block[]): string {
   const out: string[] = [];
-  // Track used anchor ids so duplicate headings get a deterministic
-  // suffix (`-2`, `-3`, …) that matches the suffix emitted by
-  // `extractWikiToc`. Without this, two `## Notes` headings would
-  // render the same DOM id and the TOC link would scroll to the
-  // wrong section.
   const usedIds = new Set<string>();
   for (const block of blocks) {
     switch (block.kind) {
@@ -319,13 +335,33 @@ function renderBlocks(blocks: Block[]): string {
       }
       case "list": {
         const tag = block.ordered ? "ol" : "ul";
-        const items = block.items.map((item) => `<li>${renderInline(item)}</li>`).join("");
+        const items = block.items
+          .map((item) => {
+            if (item.children && item.children.items.length > 0) {
+              const childTag = item.children.ordered ? "ol" : "ul";
+              const childHtml = item.children.items
+                .map((child) => `<li>${renderInline(child)}</li>`)
+                .join("");
+              return `<li>${renderInline(item.text)}<${childTag}>${childHtml}</${childTag}></li>`;
+            }
+            return `<li>${renderInline(item.text)}</li>`;
+          })
+          .join("");
         out.push(`<${tag}>${items}</${tag}>`);
         break;
       }
       case "code": {
-        const lang = block.language ? ` data-lang="${escapeHtml(block.language)}"` : "";
-        out.push(`<pre${lang} class="notranslate" translate="no"><code class="notranslate" translate="no">${escapeHtml(block.text)}</code></pre>`);
+        const langLabel = block.language ? escapeHtml(block.language) : "text";
+        const langAttr = block.language ? ` data-lang="${escapeHtml(block.language)}"` : "";
+        out.push(
+          `<div class="pl-code-block">` +
+            `<div class="pl-code-block-header">` +
+            `<span class="pl-code-block-lang notranslate" translate="no">${langLabel}</span>` +
+            `<button type="button" class="pl-code-copy-btn" data-copy-code="true" aria-label="复制代码">复制</button>` +
+            `</div>` +
+            `<pre${langAttr} class="notranslate" translate="no"><code class="notranslate" translate="no">${escapeHtml(block.text)}</code></pre>` +
+            `</div>`
+        );
         break;
       }
       case "quote": {
@@ -334,12 +370,18 @@ function renderBlocks(blocks: Block[]): string {
       }
       case "table": {
         const headers = block.headers
-          .map((header, index) => `<th scope="col"${alignStyle(block.alignments[index] ?? "left")}>${renderInline(header)}</th>`)
+          .map(
+            (header, index) =>
+              `<th scope="col"${alignStyle(block.alignments[index] ?? "left")}>${renderInline(header)}</th>`
+          )
           .join("");
         const rows = block.rows
           .map((row) => {
             const cells = row
-              .map((cell, index) => `<td${alignStyle(block.alignments[index] ?? "left")}>${renderInline(cell)}</td>`)
+              .map(
+                (cell, index) =>
+                  `<td${alignStyle(block.alignments[index] ?? "left")}>${renderInline(cell)}</td>`
+              )
               .join("");
             return `<tr>${cells}</tr>`;
           })
@@ -356,32 +398,73 @@ function renderBlocks(blocks: Block[]): string {
 
 type Props = {
   markdown: string;
-  /** UX-WIKI-022: when the caller already renders this exact text as a
-   *  page-level title (e.g. `WikiReadView`'s `<h1>`), drop a matching
-   *  leading H1 from the body so the title isn't rendered twice. Only
-   *  the very first block is checked — no fuzzy or whole-document
-   *  de-duplication. */
   hideLeadingHeading?: string;
+  onAnchorClick?: (anchorId: string, event: MouseEvent<HTMLDivElement>) => void;
 };
 
 /**
  * Render Markdown to a small escaped HTML whitelist, then inject the
  * generated string. Scripts / iframes / style tags are never produced.
  */
-export function MarkdownPreview({ markdown, hideLeadingHeading }: Props) {
-  const blocks = parseBlocks(markdown);
-  const leading = blocks[0];
-  const shouldHideLeading =
-    Boolean(hideLeadingHeading?.trim()) &&
-    leading?.kind === "heading" &&
-    leading.level === 1 &&
-    leading.text.trim() === hideLeadingHeading?.trim();
-  const html = renderBlocks(shouldHideLeading ? blocks.slice(1) : blocks);
+export const MarkdownPreview = memo(function MarkdownPreview({
+  markdown,
+  hideLeadingHeading,
+  onAnchorClick
+}: Props) {
+  const html = useMemo(() => {
+    const blocks = parseBlocks(markdown);
+    const leading = blocks[0];
+    const shouldHideLeading =
+      Boolean(hideLeadingHeading?.trim()) &&
+      leading?.kind === "heading" &&
+      leading.level === 1 &&
+      leading.text.trim() === hideLeadingHeading?.trim();
+    return renderBlocks(shouldHideLeading ? blocks.slice(1) : blocks);
+  }, [markdown, hideLeadingHeading]);
+
+  const handleClick = useCallback(
+    (event: MouseEvent<HTMLDivElement>) => {
+      const target = event.target as HTMLElement | null;
+      if (!target) return;
+
+      const copyBtn = target.closest<HTMLButtonElement>("button[data-copy-code='true']");
+      if (copyBtn) {
+        const codeEl = copyBtn.closest(".pl-code-block")?.querySelector("pre code");
+        const text = codeEl?.textContent ?? "";
+        if (text) {
+          void copyTextWithToast(text).then((ok) => {
+            if (!ok) return;
+            copyBtn.textContent = "已复制";
+            copyBtn.dataset.copied = "true";
+            window.setTimeout(() => {
+              copyBtn.textContent = "复制";
+              delete copyBtn.dataset.copied;
+            }, 1800);
+          });
+        }
+        return;
+      }
+
+      if (onAnchorClick) {
+        const link = target.closest<HTMLAnchorElement>("a[href^='#']");
+        if (link) {
+          const href = link.getAttribute("href") ?? "";
+          const anchorId = href.replace(/^#/, "");
+          if (anchorId) {
+            onAnchorClick(anchorId, event);
+          }
+        }
+      }
+    },
+    [onAnchorClick]
+  );
+
   return (
     <div
       className="pl-markdown-preview"
       data-testid="wiki-markdown-preview"
+      onClick={handleClick}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
-}
+});

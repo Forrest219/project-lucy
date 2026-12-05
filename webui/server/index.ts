@@ -164,10 +164,18 @@ import {
 import { FRONTMATTER_ENGINE_FORBIDDEN } from "./markdown-frontmatter";
 import {
   readHelpDiagram,
-  readHelpGuideAsset,
-  readHelpHandbook,
-  searchHelpHandbook
+  readHelpGuideAsset
 } from "./help.js";
+import {
+  HelpPageNotFoundError,
+  readHelpHandbookCached,
+  readHelpLlmsFullTxt,
+  readHelpLlmsTxt,
+  readHelpNav,
+  readHelpPage,
+  readHelpPageMarkdown,
+  searchHelpHandbookV2
+} from "./help-pages.js";
 import { registerResponseCompression } from "./response-compression.js";
 import { registerAgentRoutes } from "./admin/agents.js";
 import { registerRoleRoutes } from "./admin/roles.js";
@@ -2355,11 +2363,61 @@ export function buildServer(options: {
     };
   });
 
-  app.get("/api/help/handbook", async () => {
-    return {
-      ok: true,
-      data: await readHelpHandbook()
-    };
+  function applyHelpEtag(request: FastifyRequest, reply: FastifyReply, rawEtag: string): boolean {
+    const quoted = `"${rawEtag}"`;
+    reply.header("ETag", quoted).header("Cache-Control", "public, max-age=0, must-revalidate");
+    const inm = request.headers["if-none-match"];
+    if (typeof inm === "string" && (inm === quoted || inm === `W/${quoted}` || inm === rawEtag)) {
+      reply.code(304).send();
+      return true;
+    }
+    return false;
+  }
+
+  app.get("/api/help/handbook", async (request, reply) => {
+    const data = await readHelpHandbookCached();
+    if (applyHelpEtag(request, reply, data.etag)) return reply;
+    return { ok: true, data };
+  });
+
+  app.get("/api/help/nav", async (request, reply) => {
+    const data = await readHelpNav();
+    if (applyHelpEtag(request, reply, data.etag)) return reply;
+    return { ok: true, data };
+  });
+
+  app.get<{
+    Params: { pageId: string };
+  }>("/api/help/pages/:pageId", async (request, reply) => {
+    const rawId = request.params.pageId ?? "";
+    if (rawId.endsWith(".md")) {
+      const slug = rawId.slice(0, -3);
+      try {
+        const { page, markdown } = await readHelpPageMarkdown(slug);
+        if (applyHelpEtag(request, reply, `${page.etag}:${page.id}`)) return reply;
+        return reply.type("text/markdown; charset=utf-8").send(markdown);
+      } catch (error) {
+        if (error instanceof HelpPageNotFoundError) {
+          return reply.code(404).type("text/plain; charset=utf-8").send(`Not found: ${slug}.md\n`);
+        }
+        throw error;
+      }
+    }
+    const data = await readHelpPage(rawId);
+    if (applyHelpEtag(request, reply, `${data.etag}:${data.id}`)) return reply;
+    return { ok: true, data };
+  });
+
+  app.get("/api/help/llms.txt", async (request, reply) => {
+    const { text, etag } = await readHelpLlmsTxt();
+    if (applyHelpEtag(request, reply, `${etag}:llms`)) return reply;
+    return reply.type("text/plain; charset=utf-8").send(text);
+  });
+
+  app.get("/api/help/llms-full.txt", async (request, reply) => {
+    const { text, etag } = await readHelpLlmsFullTxt();
+    if (applyHelpEtag(request, reply, `${etag}:llms-full`)) return reply;
+    return reply.type("text/plain; charset=utf-8").send(text);
   });
 
   app.get<{
@@ -2372,7 +2430,7 @@ export function buildServer(options: {
       parsedLimit !== undefined && Number.isFinite(parsedLimit) ? parsedLimit : undefined;
     return {
       ok: true,
-      data: await searchHelpHandbook(request.query.q ?? "", { limit })
+      data: await searchHelpHandbookV2(request.query.q ?? "", { limit })
     };
   });
 

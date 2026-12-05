@@ -152,6 +152,10 @@ GET    /api/admin/audit/query-artifacts
 GET    /api/eval/runs/summary
 GET    /api/r1/observability
 GET    /api/help/handbook
+GET    /api/help/nav
+GET    /api/help/pages/:pageId
+GET    /api/help/llms.txt
+GET    /api/help/llms-full.txt
 GET    /api/help/search
 GET    /api/help/diagrams/:id
 GET    /api/help/guide/*
@@ -1024,9 +1028,15 @@ Field Questions：
 
 ### Help
 
-`GET /api/help/handbook` 返回系统手册内容和元数据，供 WebUI 帮助入口展示。该端点只读，不暴露 secret 文件。
+`GET /api/help/handbook` 返回系统手册全量内容和元数据（支持 `ETag` / `If-None-Match` 304 缓存），供旧客户端与回退模式使用。该端点只读，不暴露 secret 文件。
 
-`GET /api/help/search` 在手册正文中做只读检索，返回命中章节的 id、标题与片段。
+`GET /api/help/nav` 返回按主题分组的轻量帮助导航树（`groups`、`defaultPageId`、`sectionToPage`、`legacySectionMap`、`etag`），支持 `ETag` 304 条件请求，供 `/help` 三栏文档界面首屏按需加载。
+
+`GET /api/help/pages/:pageId` 返回单个帮助页面内容（含 `headings`、`prev`/`next`、规范路径与 `markdownUrl`）；当 `:pageId` 以 `.md` 结尾时返回 `text/markdown; charset=utf-8` 纯文本 Markdown，便于编码工具直接读取。支持按既有 section id 与 legacy section id 解析映射；不存在时返回 `404 ERR_HELP_PAGE_NOT_FOUND`。
+
+`GET /api/help/llms.txt` 与 `GET /api/help/llms-full.txt` 以 `text/plain; charset=utf-8` 返回免登录、机器可读的帮助文档索引与全量纯文本语料（均支持 `ETag` 304）。
+
+`GET /api/help/search` 在手册正文中做只读多关键词检索，返回命中章节的 `sectionId`、`pageId`、`groupTitle`、标题与纯文本片段。
 
 `GET /api/help/diagrams/:id` 返回一张产品架构图（HTML）。`:id` 只能取已登记的两个值之一：`lucy-architecture-diagram`（产品架构图）与 `lucy-docs-flows`（文档流转图）。未知 id 返回 404 `ERR_HELP_DIAGRAM_NOT_FOUND`；路径穿越尝试同样返回 404。该端点只读。
 

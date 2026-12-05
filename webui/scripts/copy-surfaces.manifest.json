@@ -177,6 +177,30 @@
           "reason": "无审计行；该控件无成功态，失败才提示"
         }
       ]
+    },
+    "src/pages/HelpCenter.tsx": {
+      "callSites": 1,
+      "surfaces": [
+        {
+          "id": "help-copy-markdown",
+          "label": "系统手册：Copy as Markdown",
+          "route": "/help/:pageId",
+          "coverage": "helper-only",
+          "reason": "由 HelpCenter V2 组件测试覆盖并复用共享 copyTextWithToast 合同；待独立浏览器 UAT 探针补录"
+        }
+      ]
+    },
+    "src/components/MarkdownPreview.tsx": {
+      "callSites": 1,
+      "surfaces": [
+        {
+          "id": "markdown-code-block-copy",
+          "label": "Markdown 预览：代码块一键复制",
+          "route": "/help/:pageId",
+          "coverage": "helper-only",
+          "reason": "由 HelpCenter V2 组件测试覆盖并复用共享 copyTextWithToast 合同；待独立浏览器 UAT 探针补录"
+        }
+      ]
     }
   }
 }

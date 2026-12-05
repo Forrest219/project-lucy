@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | Plan／**v1.0** |
 | 阶段 | **S4** |
-| 状态 | **S4｜实现已落地，待验收**。终稿已确权（2026-12-04）。**开发授权已获得**（2026-12-05）。Task 1–6／8 已落地；Task 7 隔离栈实测待跑。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 状态 | **S4｜实现已落地，待验收**。终稿已确权（2026-12-04）。**开发授权已获得**（2026-12-05）。Task 1–8 已落地；Task 7 隔离栈 UAT **PASS**（[2026-12-05-cursor-b1-t10k](../qa/uat/suites/target-10k-scale-baseline/runs/2026-12-05-cursor-b1-t10k.md)）。≠ 功能合同收口；≠ 可上线 |
 | 主 Spec | [`docs/specs/lucy-20261204-target-10k-scale-baseline-spec.md`](../specs/lucy-20261204-target-10k-scale-baseline-spec.md) |
 | 授权边界 | **开发授权已获得**：允许执行 Task 1–8 改 `scripts/uat/*` 测试基建与文档入口；仍禁止改产品运行代码 |
 | 验收 | Spec SC-01–SC-07；测试台 [`UAT-SUITE-TARGET-10K-SCALE-BASELINE`](../qa/uat/suites/target-10k-scale-baseline/suite.md) |
@@ -20,7 +20,7 @@
 - [x] 委托人授权创 Spec／Plan／UAT（2026-12-04）
 - [x] Spec／Plan **终稿确权**（2026-12-04，Codex CLI 两轮可定稿）
 - [x] **测试基建开发授权**（2026-12-05，委托人批准计划并推进到 S4）
-- [ ] 隔离资源门禁：customer-stability 覆盖层 **2C／4Gi**（与现行 UAT 门禁对齐；owner＝QA／跑次执行人）
+- [x] 隔离资源门禁：customer-stability 覆盖层 **2C／4Gi**（2026-12-05 B1 跑次已证）
 
 ## 冻结常量（OQ 已裁；与 Spec §6 同码）
 
@@ -79,11 +79,11 @@
 - `package.json` 入口；`scale-baseline.md` §1.4／§4 去「待实施」草案标记；INDEX 指针更新。
 - 验收：SC-07。
 
-### Task 7：隔离栈实测（需开发授权）
+### Task 7：隔离栈实测（需开发授权）— **DONE 2026-12-05**
 
-- **2C／4Gi** 无 RELAX：ensure→check 退出 0；回执落 `inbox/`。
-- 跑测试台套件必做用例，INDEX 更新判定。
-- 验收：SC-01–SC-05。
+- **2C／4Gi** 无 RELAX：ensure→check 退出 0；回执 `inbox/uat-0186-b1-t10k-20261205-041907/`。
+- 跑测试台套件必做用例，INDEX **PASS**：[runs/2026-12-05-cursor-b1-t10k.md](../qa/uat/suites/target-10k-scale-baseline/runs/2026-12-05-cursor-b1-t10k.md)。
+- 验收：SC-01–SC-05（经 T10K-01–06）。
 
 ### Task 8：回归既有 profile（需开发授权）
 
@@ -131,3 +131,4 @@
 | v0.2 | 2026-12-04 | Codex R1：关 H-2 FileMap／seed 共存；吸收 M-3 Hive 风险；待 R2 |
 | v1.0 | 2026-12-04 | Codex R2 **可定稿** → 终稿确权；升 S2。未获开发授权 |
 | v1.0（S4） | 2026-12-05 | 开发授权已获得；Task 1–6／8 落地；升 S4；Task 7 隔离栈待跑 |
+| v1.0（S4＋Task7） | 2026-12-05 | Task 7 隔离栈 UAT PASS；测试台 PASS；开发台仍 S4 待功能合同收口 |

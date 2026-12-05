@@ -523,6 +523,215 @@
 
   .pl-help-section .pl-markdown-preview pre { @apply max-w-full overflow-auto; }
 
+  /* AI-Native 3-column Help Docs layout (Left Nav | Focused Page | On This Page) */
+  .pl-help-docs-shell {
+    @apply grid items-start gap-5;
+    grid-template-columns: 256px minmax(0, 1fr) 220px;
+  }
+
+  @media (max-width: 1240px) {
+    .pl-help-docs-shell {
+      grid-template-columns: 240px minmax(0, 1fr);
+    }
+    .pl-help-on-this-page {
+      display: none;
+    }
+  }
+
+  .pl-help-sidebar {
+    @apply sticky top-6 flex max-h-[calc(100vh-48px)] flex-col gap-3 overflow-y-auto rounded-lg border border-border-default bg-bg-surface p-3 shadow-card;
+    scrollbar-width: thin;
+  }
+
+  .pl-help-search--with-icon {
+    @apply relative mb-0;
+  }
+
+  .pl-help-search-icon {
+    @apply pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-muted;
+  }
+
+  .pl-help-search-input--docs {
+    @apply h-9 pl-8 pr-8 text-xs;
+  }
+
+  .pl-help-search-kbd {
+    @apply pointer-events-none absolute right-2 top-1/2 inline-flex h-5 min-w-5 -translate-y-1/2 items-center justify-center rounded-sm border border-border-default bg-bg-muted px-1 font-mono text-[10px] font-medium text-fg-muted;
+  }
+
+  .pl-help-nav-groups {
+    @apply grid gap-2.5;
+  }
+
+  .pl-help-nav-group {
+    @apply grid gap-0.5;
+  }
+
+  .pl-help-nav-group-toggle {
+    @apply flex w-full items-center justify-between rounded-sm px-2 py-1 text-left text-[11px] font-semibold uppercase tracking-wider text-fg-muted transition-colors hover:bg-bg-muted hover:text-fg-default;
+  }
+
+  .pl-help-nav-group-chevron {
+    @apply text-fg-subtle transition-transform;
+  }
+
+  .pl-help-nav-group-chevron.is-open {
+    transform: rotate(90deg);
+  }
+
+  .pl-help-nav-group-list {
+    @apply grid gap-0.5 pl-1;
+  }
+
+  .pl-help-toc-link--active {
+    @apply relative bg-bg-selected font-medium text-fg-default;
+  }
+
+  .pl-help-toc-link--active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 6px;
+    bottom: 6px;
+    width: 3px;
+    border-radius: 999px;
+    background: var(--token-color-accent, var(--token-color-primary, currentColor));
+  }
+
+  .pl-help-sidebar-ai-footer {
+    @apply mt-auto border-t border-border-default pt-2.5;
+  }
+
+  .pl-help-ai-pill {
+    @apply flex items-center gap-2 rounded-md border border-border-default bg-bg-base px-2.5 py-1.5 text-xs font-medium text-fg-body no-underline transition-colors hover:border-primary hover:bg-bg-muted hover:text-fg-default;
+  }
+
+  .pl-help-main {
+    @apply min-w-0 rounded-lg border border-border-default bg-bg-surface p-6 shadow-card;
+  }
+
+  .pl-help-article-wrap {
+    @apply mx-auto grid max-w-[820px] gap-5;
+  }
+
+  .pl-help-article-header {
+    @apply grid gap-2 border-b border-border-default pb-4;
+  }
+
+  .pl-help-article-meta-row {
+    @apply flex flex-wrap items-center justify-between gap-2;
+  }
+
+  .pl-help-article-eyebrow {
+    @apply inline-flex items-center rounded-pill bg-bg-muted px-2.5 py-0.5 text-[11px] font-semibold text-fg-muted;
+  }
+
+  .pl-help-article-actions {
+    @apply flex items-center gap-1.5;
+  }
+
+  .pl-help-copy-md-btn,
+  .pl-help-raw-md-link {
+    @apply inline-flex items-center gap-1.5 rounded-md border border-border-default bg-bg-base px-2.5 py-1 text-xs font-medium text-fg-body no-underline transition-colors hover:border-primary hover:bg-bg-muted hover:text-fg-default;
+  }
+
+  .pl-help-article-title {
+    @apply m-0 text-xl font-semibold tracking-tight text-fg-default;
+  }
+
+  .pl-help-article-lead {
+    @apply m-0 text-sm leading-6 text-fg-muted;
+  }
+
+  .pl-help-article-body {
+    @apply grid gap-1;
+  }
+
+  .pl-help-pager {
+    @apply mt-4 grid grid-cols-2 gap-3 border-t border-border-default pt-5;
+  }
+
+  .pl-help-pager-card {
+    @apply flex flex-col gap-1 rounded-lg border border-border-default bg-bg-base px-4 py-3 no-underline transition-colors hover:border-primary hover:bg-bg-muted;
+  }
+
+  .pl-help-pager-card--next {
+    @apply items-end text-right;
+  }
+
+  .pl-help-pager-label {
+    @apply inline-flex items-center gap-1 text-xs text-fg-muted;
+  }
+
+  .pl-help-pager-title {
+    @apply text-sm font-medium text-fg-default;
+  }
+
+  .pl-help-on-this-page {
+    @apply sticky top-6 max-h-[calc(100vh-48px)] overflow-y-auto;
+  }
+
+  .pl-help-otp-card {
+    @apply grid gap-2 border-l border-border-default pl-3.5;
+  }
+
+  .pl-help-otp-title {
+    @apply text-[11px] font-semibold uppercase tracking-wider text-fg-muted;
+  }
+
+  .pl-help-otp-nav {
+    @apply grid gap-1;
+  }
+
+  .pl-help-otp-link {
+    @apply block rounded-sm py-1 text-xs leading-snug text-fg-muted no-underline transition-colors hover:text-fg-default;
+  }
+
+  .pl-help-otp-link--level-3 {
+    @apply pl-2;
+  }
+
+  .pl-help-otp-link--level-4 {
+    @apply pl-4 text-[11px];
+  }
+
+  .pl-help-otp-link.is-active {
+    @apply font-medium text-primary;
+  }
+
+  .pl-help-search-result-head {
+    @apply flex items-center justify-between gap-2;
+  }
+
+  .pl-help-search-result-badge {
+    @apply shrink-0 rounded-pill border border-border-default bg-bg-muted px-2 py-0.5 text-[11px] text-fg-muted;
+  }
+
+  /* Code block header + one-click copy button inside MarkdownPreview */
+  .pl-code-block {
+    @apply overflow-hidden rounded-md border border-border-default bg-bg-base;
+  }
+
+  .pl-code-block-header {
+    @apply flex items-center justify-between border-b border-border-default bg-bg-muted/60 px-3 py-1;
+  }
+
+  .pl-code-block-lang {
+    @apply font-mono text-[11px] uppercase tracking-wider text-fg-muted;
+  }
+
+  .pl-code-copy-btn {
+    @apply rounded-sm border border-transparent px-2 py-0.5 text-[11px] font-medium text-fg-muted transition-colors hover:border-border-default hover:bg-bg-surface hover:text-fg-default;
+  }
+
+  .pl-code-copy-btn[data-copied="true"] {
+    @apply text-primary;
+  }
+
+  .pl-code-block pre {
+    @apply m-0 rounded-none border-0;
+  }
+
 /* Help keeps desktop shell + TOC | content. Narrow viewports rely on
      --layout-min-readable-width horizontal scroll (Design System 02). */
 /* 统一 PageHeader (M40)：自然顶部 + 稳定两栏网格，消除全站 H1/分类名重复 */
