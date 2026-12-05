@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划／**v1.0** |
 | 日期 / 功能编号 | 2026-12-05／**REQ-0192**（P1，辅线，不入既有核心分母） |
-| 状态 | S4｜实现已落地，待验收（v1.0，2026-12-05）。开发授权已获得（委托人明示「授权落地 S2，完成 S3」）；Task 1 代码与单测、Task 2 脚本扩展、Task 3 文档同步已落地，待独立 Docker 双档冒烟与安全回归＋Hermes benchmark 实跑验收；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 状态 | S4｜实现已落地，待验收（v1.0，2026-12-05；测试台 r2＝2026-12-06）。开发授权已获得；Task 1–3 已落地。测试台 **NOT PASS**（双档 `limitCapped` PASS；全契约冒烟未绿；QLA-03 Claude Code 有证）。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
 | 授权边界 | 开发授权已获得（2026-12-05）；代码实现与文档同步已完成，进入 S4 待验收阶段 |
 | 验收 | Spec `SC-01`–`SC-09`（含 `scripts/smoke/lucy-r1-mcp-contract-smoke.mjs` 双档断言与 Spec 09 §7 安全回归＋Hermes benchmark） |
 | 关联 | [Spec](../specs/lucy-20261205-mcp-query-limit-user-autonomy-spec.md) · [需求正文](../backlog/entries/REQ-0192-mcp-query-limit-user-autonomy.md) · [REQ-0119](../specs/lucy-20261127-integration-mcp-capacity-backpressure-spec.md) · [Spec 09](../../webui/docs/09-lucy-r1-mcp-tool-contract.md) |
