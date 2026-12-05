@@ -41,7 +41,7 @@ lean 小表（`uat_fresh_sales*`）保留给冒烟／断点复现。**大数据�
 | 日表 sku 维 | 100 | `UAT_FRESH_DAY_SKU` |
 | 小时表 sku 维 | 10 | `UAT_FRESH_HOUR_SKU` |
 | 造数 | `bootstrap-scale`／`inject-scale-day`／`inject-scale-hour`／`status-scale` | 见 seed 脚本头注释 |
-| 生成器 | [`scripts/uat/div-scale-generate.py`](../../../../scripts/uat/div-scale-generate.py) | — |
+| 生成器 | [`scripts/uat/div-scale-generate.py`](../../../../../scripts/uat/div-scale-generate.py) | — |
 
 ### Scale 对象
 

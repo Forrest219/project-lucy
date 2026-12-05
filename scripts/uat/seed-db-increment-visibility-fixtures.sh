@@ -386,11 +386,20 @@ hive_reset() { hive_bootstrap; }
 
 # ---- Scale (day + hour, ≥ UAT_FRESH_MIN_ROWS) ------------------------------
 mysql_pipe_sql() {
-  local args=() f
+  # Preserve mysql non-zero exit; filter only the password CLI warning.
+  # Stock bash 3.2: no pipefail-swallow via grep|false on the mysql process itself.
+  local args=() f out rc
   while IFS= read -r line; do args+=("$line"); done < <(compose_args)
   f="$1"
+  out="$(mktemp -t div-mysql-pipe.XXXXXX)"
+  set +e
   docker compose "${args[@]}" exec -T "$DB_SERVICE" \
-    mysql -u"$DB_USER" -p"$DB_PASSWORD" 2>/dev/null <"$f"
+    mysql -u"$DB_USER" -p"$DB_PASSWORD" <"$f" >"$out" 2>&1
+  rc=$?
+  set -e
+  grep -v "Using a password" "$out" >&2 || true
+  rm -f "$out"
+  return "$rc"
 }
 
 mysql_bootstrap_scale() {
@@ -471,9 +480,15 @@ hive_bootstrap_scale() {
   local day_csv hour_csv sql
   day_csv="$(python3 "$SCALE_GEN" day-baseline --engine hive-csv --out /tmp/uat_fresh_day_baseline.csv)"
   hour_csv="$(python3 "$SCALE_GEN" hour-baseline --engine hive-csv --out /tmp/uat_fresh_hour_baseline.csv)"
-  beeline -e "DROP DATABASE IF EXISTS ${HIVE_DB}_scale CASCADE;" >/dev/null 2>&1 || true
-  docker exec -u 0 "$HS2_CONTAINER" rm -rf "/opt/hive/data/warehouse/${HIVE_DB}_scale.db" 2>/dev/null || true
-  # Reuse HIVE_DB with scale table names alongside lean tables when possible
+  # Drop/recreate scale tables inside HIVE_DB (same DB as lean; do NOT use ${HIVE_DB}_scale).
+  beeline -e "DROP TABLE IF EXISTS ${HIVE_DB}.${DAY_LIVE}; DROP TABLE IF EXISTS ${HIVE_DB}.${DAY_SNAP}; DROP TABLE IF EXISTS ${HIVE_DB}.${DAY_CUTOFF}; DROP TABLE IF EXISTS ${HIVE_DB}.${HOUR_LIVE}; DROP TABLE IF EXISTS ${HIVE_DB}.${HOUR_SNAP}; DROP TABLE IF EXISTS ${HIVE_DB}.${HOUR_CUTOFF};" >/dev/null 2>&1 || true
+  docker exec -u 0 "$HS2_CONTAINER" rm -rf \
+    "/opt/hive/data/warehouse/${HIVE_DB}.db/${DAY_LIVE}" \
+    "/opt/hive/data/warehouse/${HIVE_DB}.db/${DAY_SNAP}" \
+    "/opt/hive/data/warehouse/${HIVE_DB}.db/${DAY_CUTOFF}" \
+    "/opt/hive/data/warehouse/${HIVE_DB}.db/${HOUR_LIVE}" \
+    "/opt/hive/data/warehouse/${HIVE_DB}.db/${HOUR_SNAP}" \
+    "/opt/hive/data/warehouse/${HIVE_DB}.db/${HOUR_CUTOFF}" 2>/dev/null || true
   sql="$(mktemp -t div-hive-scale.XXXXXX)"
   cat >"$sql" <<SQL
 CREATE DATABASE IF NOT EXISTS ${HIVE_DB};
@@ -505,7 +520,7 @@ SQL
   beeline -e "INSERT INTO ${HIVE_DB}.${HOUR_SNAP} SELECT * FROM ${HIVE_DB}.${HOUR_LIVE};"
   beeline -e "INSERT INTO ${HIVE_DB}.${DAY_CUTOFF} SELECT * FROM ${HIVE_DB}.${DAY_LIVE} WHERE biz_date < DATE '${CUTOFF_DATE}';"
   beeline -e "INSERT INTO ${HIVE_DB}.${HOUR_CUTOFF} SELECT * FROM ${HIVE_DB}.${HOUR_LIVE} WHERE biz_ts < TIMESTAMP '2025-11-01 00:00:00';"
-  rm -f "$sql"
+  rm -f "$sql" "$day_csv" "$hour_csv"
   hive_status_scale
 }
 
@@ -517,6 +532,7 @@ hive_inject_scale_day() {
   docker cp "$csv" "$HS2_CONTAINER:/tmp/uat_fresh_day_inject.csv"
   docker exec -u 0 "$HS2_CONTAINER" chmod 644 /tmp/uat_fresh_day_inject.csv
   beeline -e "LOAD DATA LOCAL INPATH '/tmp/uat_fresh_day_inject.csv' INTO TABLE ${HIVE_DB}.${DAY_LIVE};"
+  rm -f "$csv"
   hive_status_scale
 }
 
@@ -528,6 +544,7 @@ hive_inject_scale_hour() {
   docker cp "$csv" "$HS2_CONTAINER:/tmp/uat_fresh_hour_inject.csv"
   docker exec -u 0 "$HS2_CONTAINER" chmod 644 /tmp/uat_fresh_hour_inject.csv
   beeline -e "LOAD DATA LOCAL INPATH '/tmp/uat_fresh_hour_inject.csv' INTO TABLE ${HIVE_DB}.${HOUR_LIVE};"
+  rm -f "$csv"
   hive_status_scale
 }
 

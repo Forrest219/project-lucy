@@ -108,9 +108,17 @@ CREATE TABLE `uat_fresh_hour_sales_snapshot` LIKE `uat_fresh_hour_sales`;
 """.strip()
 
 
-def mysql_insert_batches(table: str, cols: str, rows, batch: int = 400) -> str:
+def mysql_insert_batches(
+    table: str, cols: str, rows, batch: int = 400, *, upsert: bool = False
+) -> str:
+    """Build INSERT batches. upsert=True adds ON DUPLICATE KEY UPDATE for inject paths."""
     parts = []
     buf = []
+    suffix = ""
+    if upsert:
+        suffix = (
+            "\nON DUPLICATE KEY UPDATE amount=VALUES(amount), status=VALUES(status)"
+        )
     for row in rows:
         cells = []
         for c in row:
@@ -120,10 +128,20 @@ def mysql_insert_batches(table: str, cols: str, rows, batch: int = 400) -> str:
                 cells.append(str(c))
         buf.append("(" + ",".join(cells) + ")")
         if len(buf) >= batch:
-            parts.append(f"INSERT INTO `{table}` ({cols}) VALUES\n" + ",\n".join(buf) + ";")
+            parts.append(
+                f"INSERT INTO `{table}` ({cols}) VALUES\n"
+                + ",\n".join(buf)
+                + suffix
+                + ";"
+            )
             buf = []
     if buf:
-        parts.append(f"INSERT INTO `{table}` ({cols}) VALUES\n" + ",\n".join(buf) + ";")
+        parts.append(
+            f"INSERT INTO `{table}` ({cols}) VALUES\n"
+            + ",\n".join(buf)
+            + suffix
+            + ";"
+        )
     return "\n".join(parts)
 
 
@@ -135,6 +153,9 @@ def main():
     ap.add_argument("--out", default="")
     args = ap.parse_args()
     cmd = args.command
+
+    if args.engine == "doris":
+        raise SystemExit("BLOCKED: doris scale DDL not implemented")
 
     if cmd == "day-ddl":
         print(mysql_day_ddl(args.schema))
@@ -182,7 +203,10 @@ def main():
             return
         print(f"USE `{args.schema}`;")
         print(mysql_insert_batches(
-            "uat_fresh_day_sales", "biz_date,region,sku,amount,status", rows
+            "uat_fresh_day_sales",
+            "biz_date,region,sku,amount,status",
+            rows,
+            upsert=True,
         ))
         print(f"-- day-inject rows={len(rows)}", file=sys.stderr)
         return
@@ -226,7 +250,10 @@ def main():
             return
         print(f"USE `{args.schema}`;")
         print(mysql_insert_batches(
-            "uat_fresh_hour_sales", "biz_ts,region,sku,amount,status", rows
+            "uat_fresh_hour_sales",
+            "biz_ts,region,sku,amount,status",
+            rows,
+            upsert=True,
         ))
         print(f"-- hour-inject rows={len(rows)}", file=sys.stderr)
         return
