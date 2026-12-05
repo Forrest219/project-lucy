@@ -1,0 +1,38 @@
+# UAT-SUITE-ANALYTICAL-CONNECTORS — ClickHouse / DuckDB 分析型连接器全链路闭环与 `verified` 认证
+
+| 元数据 | 内容 |
+|---|---|
+| Suite ID | `UAT-SUITE-ANALYTICAL-CONNECTORS` |
+| 总账 ID | **REQ-0115**（0.40 核心·波次 4·连接闸，承接 `REQ-0190` W4-2） |
+| 目标 | 在隔离 Docker 环境中基于冻结只读样本验证 ClickHouse 与 DuckDB 从「安全新建／DuckDB 路径沙箱与符号链接对抗／编辑回滚 → 库内发现 → 自动读取表结构 → 启用表 → ACL／行级策略 → 冻结真值 MCP 问数与只读绕过拦截」全链路闭环，产出双引擎 `verified` 实机证据 |
+| 合同回链 | [Spec](../../../../specs/lucy-20261126-ktx-analytical-connectors-rollout-spec.md) v0.2-draft SC-01–SC-12；[Plan](../../../../plans/lucy-20261126-ktx-analytical-connectors-rollout-plan.md)；[数据库支持矩阵](../../../../governance/database-support-matrix.md) |
+| 跑次 | 尚无（`NOT RUN`） |
+
+## 必做环境与冻结样本真值
+
+- 本机隔离 Docker（lean 档即可，使用 `deploy/compose/docker-compose.analytical-demo.yml`，含真实 KTX `0.16.0`、轻量 ClickHouse 容器与受控目录内独立只读 DuckDB 样本文件 `data/duckdb-demo-fixture.duckdb`）。
+- **冻结样本真值（两引擎同构，测试启动前一次性生成，运行期严禁自插自查）**：
+  - `orders`（6 行）：`East` 3 行（`amount` 100/100/100，小计 `300`）、`West` 2 行（`amount` 100/100，小计 `200`）、`North` 1 行（`amount` 100，小计 `100`）；全量期望 `row_count = 6`、`total_amount = 600`；`region = 'East'` 期望 `row_count = 3`、`total_amount = 300`。
+  - `people`（3 行）：`East`/`West`/`North` 各 1 行。
+- 真实前台 Chrome（`1920×1080`），记录浏览器就绪耗时与对应 API 耗时（分列）。
+- 纯 MCP 客户端（至少 3 个独立测试 Agent／Token：全量授权角色、受限行策略角色 `region = 'East'`、越权无权角色）。
+- **禁止**用单测或合成 mock 替代隔离 Docker 实机证据。
+
+## 必做用例
+
+| ID | 覆盖面 | 必做断言 |
+|---|---|---|
+| `ANA-R0` | 前置与基线 | 隔离 Docker 栈（Lucy + ClickHouse）healthy；DuckDB 冻结样本 `data/duckdb-demo-fixture.duckdb` 位于受控白名单目录并记录初始 SHA-256；KTX `0.16.0` 加载两驱动无报错 |
+| `ANA-01` | DuckDB 路径沙箱与只读硬拒 | 尝试创建含 `..` 穿越、真实符号链接逃逸（`ln -s /etc/hosts data/escape.duckdb`）、非法扩展名（`.yaml`）与白名单外路径的 DuckDB 连接，均返回 `400 DUCKDB_PATH_FORBIDDEN`；API 对 ClickHouse／DuckDB 显式提交 `readonly: false` 返回 `400`，零 `ktx.yaml` 落盘 |
+| `ANA-02` | 前台新建与固定只读（双引擎） | 前台 Chrome 在 `/connections` 分别新建 ClickHouse（自动带出默认端口 `8123`）与 DuckDB（相对路径 `data/duckdb-demo-fixture.duckdb`）连接：连通测试通过，界面不提供取消只读勾选且卡片展示 `ClickHouse`/`DuckDB`（`translate="no"`）与「预期只读」（记录浏览器与 API 分列计时） |
+| `ANA-03` | 连接编辑与失败回滚 | 前台编辑 ClickHouse 端点与 DuckDB 路径（请求体 `{ path, dryRun }`）指向合法目标成功并留审计；指向不可达端点或不存在文件时探测失败且 `ktx.yaml` 完整回滚 |
+| `ANA-04` | 库内发现与持续感知 | 双引擎展开 Schema 行「库内表数」与库内表清单，准确显示 `orders` 与 `people`（排除系统库）；持续感知、`table-diff` 正常返回 |
+| `ANA-05` | 自动读取表结构与启用表 | 前台点击「从数据库读取表结构」，双引擎预览正确列类型／可空性与合规 Manifest YAML，保存并跳转 `/connections/enabled-tables` 启用 `orders`、`people`，核对三计数一致与执行层热重载确认 |
+| `ANA-06` | 冻结真值 MCP 问数成交（双引擎） | 全量授权 Agent 经纯 MCP 分别对 ClickHouse 与 DuckDB 调用 `lucy_catalog`、`lucy_read_source`、`lucy_query`，`orders` 聚合均严格等于 `row_count = 6`、`total_amount = 600`，`people` 返回 3 行 |
+| `ANA-07` | ACL、行策略与只读绕过守卫 | 越权 Agent 拒绝且零上游执行、`access_log.outcome = denied`；受限 Agent（`region = 'East'`）在双引擎查 `orders` 均严格返回 `row_count = 3`、`total_amount = 300`；DuckDB 拦截 `INSERT`/`DROP`/`ATTACH`/`COPY`/`INSTALL`/`LOAD`/多语句（`DUCKDB_READONLY_VIOLATION`，样本 SHA-256 与 `ANA-R0` 一致）；ClickHouse 拦截 `INSERT`/`ALTER`/`DROP`/`SYSTEM`/`KILL`/多语句（`CLICKHOUSE_READONLY_VIOLATION`） |
+| `ANA-08` | 可复跑冒烟与矩阵指针校验 | `npm run smoke:p0:clickhouse-demo` 与 `npm run smoke:p0:duckdb-demo` 均退出 0；在 `ANA-R0`–`ANA-07` 跑次报告落盘并更新支持矩阵后，核对 `database-support-matrix.md` 已将两引擎移入 §3 并标为 `verified`，且 `version-matrix.md` §4 仅更新命令指针未造第二状态真源（完成后再整体宣告套件 PASS） |
+
+## 边界
+
+- 登记 ≠ 执行；开发台现为 `S1`（`v0.2-draft` 草案，终稿未确权，未获开发授权；测试台 `NOT RUN`）。
+- 本套件 PASS 仅证明 ClickHouse 与 DuckDB 达成波次 4 引擎 `verified` 条件，≠ 0.40 核心完成 ≠ 可上线。

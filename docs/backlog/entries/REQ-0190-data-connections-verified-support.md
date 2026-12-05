@@ -49,5 +49,5 @@
 - 发版范围：[v0.40.0-scope.md](../../releases/v0.40.0-scope.md)
 - Roadmap Checklist：[lucy-20261204-lucy-0-40-roadmap-progress-checklist.md](../../roadmap/lucy-20261204-lucy-0-40-roadmap-progress-checklist.md)
 - 数据库支持矩阵：[database-support-matrix.md](../../governance/database-support-matrix.md)
-- 关联子项：[REQ-0191 SQLite 全链路闭环 Spec](../../specs/lucy-20261205-sqlite-connection-full-loop-spec.md) · [REQ-0115 Spec](../../specs/lucy-20261126-ktx-analytical-connectors-rollout-spec.md)（ClickHouse / DuckDB）· [Hive 执行侧 Spec](../../specs/lucy-20261030-hive-query-execution-spec.md)
+- 关联子项：[REQ-0191 SQLite 全链路闭环 Spec](../../specs/lucy-20261205-sqlite-connection-full-loop-spec.md)（W4-1）· [REQ-0115 ClickHouse／DuckDB 认证 Spec](../../specs/lucy-20261126-ktx-analytical-connectors-rollout-spec.md)（W4-2）· [REQ-0196 SQL Server 全链路闭环 Spec](../../specs/lucy-20261206-sqlserver-connection-full-loop-spec.md)（W4-3）· [REQ-0197 Hive 管理面与实机认证 Spec](../../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md)（W4-4，承 [Hive 执行侧 Spec](../../specs/lucy-20261030-hive-query-execution-spec.md)）
 - 常青需求池：[../README.md](../README.md)
