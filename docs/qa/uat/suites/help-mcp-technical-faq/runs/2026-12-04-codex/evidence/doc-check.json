@@ -13,42 +13,42 @@
       "message": "Plan 未被 docs/plans/README.md 索引登记"
     },
     {
-      "file": "docs/plans/lucy-20261203-s2-s3-s4-dependency-progress.md",
+      "file": "docs/plans/lucy-20261203-s2-s3-s4-dependency-progress-plan.md",
       "rule": "filename",
       "message": "Plan 文件名必须是 lucy-YYYYMMDD-<slug>-plan.md，且与对应 Spec 的 lucy-YYYYMMDD-<slug> 相同"
     },
     {
-      "file": "docs/plans/lucy-20261203-s2-s3-s4-dependency-progress.md",
+      "file": "docs/plans/lucy-20261203-s2-s3-s4-dependency-progress-plan.md",
       "rule": "plan-parts",
       "message": "Plan 缺少「目标」类小节"
     },
     {
-      "file": "docs/plans/lucy-20261203-s2-s3-s4-dependency-progress.md",
+      "file": "docs/plans/lucy-20261203-s2-s3-s4-dependency-progress-plan.md",
       "rule": "plan-parts",
       "message": "Plan 缺少「开工前置」类小节"
     },
     {
-      "file": "docs/plans/lucy-20261203-s2-s3-s4-dependency-progress.md",
+      "file": "docs/plans/lucy-20261203-s2-s3-s4-dependency-progress-plan.md",
       "rule": "plan-parts",
       "message": "Plan 缺少「验收」类小节"
     },
     {
-      "file": "docs/plans/lucy-20261203-s2-s3-s4-dependency-progress.md",
+      "file": "docs/plans/lucy-20261203-s2-s3-s4-dependency-progress-plan.md",
       "rule": "plan-parts",
       "message": "Plan 缺少「完成定义」类小节"
     },
     {
-      "file": "docs/plans/lucy-20261203-s2-s3-s4-dependency-progress.md",
+      "file": "docs/plans/lucy-20261203-s2-s3-s4-dependency-progress-plan.md",
       "rule": "plan-parts",
       "message": "Plan 缺少「风险」类小节"
     },
     {
-      "file": "docs/plans/lucy-20261203-s2-s3-s4-dependency-progress.md",
+      "file": "docs/plans/lucy-20261203-s2-s3-s4-dependency-progress-plan.md",
       "rule": "metadata",
       "message": "Plan 头部元数据缺少「状态」「授权边界」或「验收」"
     },
     {
-      "file": "docs/plans/lucy-20261203-s2-s3-s4-dependency-taskboard.md",
+      "file": "docs/plans/lucy-20261203-s2-s3-s4-dependency-taskboard-plan.md",
       "rule": "filename",
       "message": "Plan 文件名必须是 lucy-YYYYMMDD-<slug>-plan.md，且与对应 Spec 的 lucy-YYYYMMDD-<slug> 相同"
     }

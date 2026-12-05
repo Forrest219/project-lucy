@@ -31,7 +31,7 @@
 |---|---|---|
 | N-01 | 远程 guard ACK 仅证明保护已安装；YAML 成功分支仍由控制面本地 `commitEffectivePolicy` 得出状态，随后本地关流／释放并返回 `runtimeAck:true`（`webui/server/admin/access-config.ts:885–896,944–979`）。该分支未接 Proxy 新策略激活确认；legacy reader 明确拒绝以 committed 审计证明另一进程已激活并排空（`webui/server/access-store/legacy.ts:264–266`）。 | **不能把 guard ACK 当作新策略 runtime ACK，也不能据本切片开放 legacy split 写入。** 连续代次、缺口补齐、Proxy 激活、2 秒下游排空与提交成功释放仍按完整 T06／T07 验证。WAL 写剖面有独立实现，本轮未据它的存在宣布这些门禁通过。 |
 | N-02 | ACK 失败或回滚后的远程释放失败，目前捕获并输出 reconciliation 诊断；本次调用没有自动重连重试（`webui/server/admin/access-config.ts:768–773,849–852`）。split Proxy 注册的是安装／释放／截断等 handler，启动时从冷快照安装保护（`webui/server/runtime/start-split-test-plane.ts:345–373`）。 | “释放失败后重新连通即可按持久终态清理”仍缺完整运行证据，不能以日志或本地释放返回 true 证明远程已清。T06 整项出口须覆盖 ACK 丢失、释放回包丢失、重连／重启收敛、结果不明保持保护及未收窄范围持续成交。 |
-| N-03 | 默认 split 构建仍传 `splitReadOnlyTest:true`（`webui/server/runtime/start-split-test-plane.ts:245–249`）；HTTP 只对显式 WAL ports 放开规定写路由，其余写返回 503（`webui/server/index.ts:1072–1102`）。 | CR1 F-03 继续成立：默认 demo.split 中本接线不等于 Admin 写主路径已可用。本轮没有 Docker split／真实公共 MCP／正式身份两工具／SSE 取证，F-01、F-02、F-04 保留。门禁定义见 `docs/plans/lucy-20261203-s2-s3-s4-dependency-taskboard.md:45–46`。 |
+| N-03 | 默认 split 构建仍传 `splitReadOnlyTest:true`（`webui/server/runtime/start-split-test-plane.ts:245–249`）；HTTP 只对显式 WAL ports 放开规定写路由，其余写返回 503（`webui/server/index.ts:1072–1102`）。 | CR1 F-03 继续成立：默认 demo.split 中本接线不等于 Admin 写主路径已可用。本轮没有 Docker split／真实公共 MCP／正式身份两工具／SSE 取证，F-01、F-02、F-04 保留。门禁定义见 `docs/plans/lucy-20261203-s2-s3-s4-dependency-taskboard-plan.md:45–46`。 |
 
 ## 合同对照与未发现问题
 

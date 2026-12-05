@@ -70,7 +70,7 @@
 | Program 与 C1b 出口 | Program 仍要求四波各自合同收口且四套 PASS，C1b 阻塞不能被其他波替代：`docs/specs/lucy-20261203-ops-full-config-assistant-program-spec.md:28-32,55`。C1b 四项开发前置仍在：`docs/specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md:47-56`。 |
 | 状态未升级 | 六份 Spec 的 `:18-19` 均保持 S1／未终稿／未开发授权；测试台 `docs/qa/uat/INDEX.md:11-15` 五套仍为 NOT RUN，无新增跑次。0179 仍为正交条目，非 0182 子波（INDEX `:15`）。 |
 | integration 必做 | 0179 Plan `docs/plans/lucy-20261203-mcp-initialize-current-identity-plan.md:27,36` 与 suite `docs/qa/uat/suites/mcp-initialize-current-identity/suite.md:8,21` 仍要求 integration 夹具及 MII-05，缺夹具 BLOCKED、整套不得 PASS。 |
-| 门禁边界 | landing `docs/reviews/2026-12-03-batch3-ops-satellite-docs-landing.md:20,24-26` 与进度板 `docs/plans/lucy-20261203-s2-s3-s4-dependency-progress.md:7-9,52-54,111-112` 仍保留 S1／NOT RUN／未开发授权／G-DOC-B1 未过；但其中「残项已修」只是待核主张，不能据此认定本轮全部闭合。本轮不代改这些文件。 |
+| 门禁边界 | landing `docs/reviews/2026-12-03-batch3-ops-satellite-docs-landing.md:20,24-26` 与进度板 `docs/plans/lucy-20261203-s2-s3-s4-dependency-progress-plan.md:7-9,52-54,111-112` 仍保留 S1／NOT RUN／未开发授权／G-DOC-B1 未过；但其中「残项已修」只是待核主张，不能据此认定本轮全部闭合。本轮不代改这些文件。 |
 
 ## 5. 最小剩余修订清单
 

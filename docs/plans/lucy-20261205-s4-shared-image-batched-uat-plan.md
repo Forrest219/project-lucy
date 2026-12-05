@@ -10,12 +10,22 @@
 | 状态 | **B0＋B1＋B1b 已完成（2026-12-05）**。共享候选已冻结；0186／0187 测试台 PASS。下批 B2＝lean。默认不改产品运行代码。≠ 功能合同收口；≠ 可上线 |
 | 授权边界 | 委托人 2026-12-05 明示授权 **从 B0 开工**。允许共享候选镜像构建、分时串行 UAT、跑次落盘与 INDEX／Spec 状态镜像。发现产品缺陷 → 停跑报障，修复须另获开发授权。**禁止** `--fresh`／`down -v` 作为常规同步方式。B1+ 须另获批次授权或明示继续 |
 | 验收 | 本批优先对象各自 INDEX 判定达套件关闭条件（或如实 GAP／BLOCKED）；全部跑次抄同一镜像 digest＋gitSha；可选 S5 收口另开记录 |
-| 基于材料 | 2026-12-05 S4 盘点；[共享 Docker 分时先例](lucy-20261127-uat-closure-shared-docker-plan.md)；[分时收口先例](lucy-20261128-p184-p189-shared-image-timed-closure-plan.md)；[本机 demo 重建](../runbooks/deployment-docker.md#local-demo-rebuild)；[0.40 进度](lucy-20261204-lucy-0-40-roadmap-progress-checklist.md) |
+| 基于材料 | 2026-12-05 S4 盘点；[共享 Docker 分时先例](lucy-20261127-uat-closure-shared-docker-plan.md)；[分时收口先例](lucy-20261128-p184-p189-shared-image-timed-closure-plan.md)；[本机 demo 重建](../runbooks/deployment-docker.md#local-demo-rebuild)；[0.40 进度](lucy-20261204-lucy-0-40-roadmap-progress-checklist-plan.md) |
 | 输出位置 | `docs/plans/lucy-20261205-s4-shared-image-batched-uat-plan.md` |
 
-## Goal
+## 目标
 
 对当前开发台 **S4｜待验收** 且依赖 Docker 的条目，**只构建一次共享候选镜像**，在宿主上**分批、分时、串行**跑 UAT，避免每条功能各打一镜像。UAT 绿 ≠ 自动 S5；S5 收口按条另写记录。
+
+## 开工前置
+
+1. 委托人已明示本编排批次授权（或明示继续 B1+）。
+2. 本机 Docker builder／socket 可用；目标栈档位（lean／scale／target-10k）按批次预检。
+3. 优先对象开发台已达 S4（或本表注明可跑例外）；测试台套件已登记。
+
+## 验收
+
+本批优先对象各自 INDEX 判定达套件关闭条件（或如实 GAP／BLOCKED）；全部跑次抄同一镜像 digest＋gitSha；可选 S5 收口另开记录。
 
 ## Architecture
 

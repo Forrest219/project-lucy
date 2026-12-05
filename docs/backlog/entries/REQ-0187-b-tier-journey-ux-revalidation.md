@@ -5,7 +5,7 @@
 | 文档类型 | 常青需求池概念／需求正文（一需一档）。**不是**功能 Spec；阶段码镜像开发台 |
 | 稳定 ID | `REQ-0187` |
 | 类型 | `需求`（体验闸升档复验编排；差集可再拆子 REQ） |
-| 优先级 | `P0`（入 [0.40 核心方向](../../plans/lucy-20261204-lucy-0-40-core-direction.md) 体验闸／波次 3） |
+| 优先级 | `P0`（入 [0.40 核心方向](../../plans/lucy-20261204-lucy-0-40-core-direction-plan.md) 体验闸／波次 3） |
 | 阶段 | `S4`（以配对 Spec 头部「阶段」为唯一事实源） |
 | 目标版本 | `v0.40.0` |
 | 授权边界 | **总册 MVP 开发授权已获得**（2026-12-05）。脚手架与 preflight 已落地（S4｜待验收）。总册 UAT **PASS**（B1b；≠ 消费者 PASS）。禁止改产品运行代码／导航 IA。≠ 功能合同收口；≠ 可上线 |
@@ -39,7 +39,7 @@
 
 ## 关联
 
-- 方向：[lucy-20261204-lucy-0-40-core-direction.md](../../plans/lucy-20261204-lucy-0-40-core-direction.md) §4.4／§5.3
+- 方向：[lucy-20261204-lucy-0-40-core-direction-plan.md](../../plans/lucy-20261204-lucy-0-40-core-direction-plan.md) §4.4／§5.3
 - Spec／Plan／UAT：[Spec](../../specs/lucy-20261205-b-tier-journey-ux-revalidation-spec.md) · [Plan](../../plans/lucy-20261205-b-tier-journey-ux-revalidation-plan.md) · [UAT](../../qa/uat/suites/b-tier-journey-ux-revalidation/suite.md)
 - 前置夹具：[REQ-0186](REQ-0186-target-10k-scale-baseline.md) · [Spec](../../specs/lucy-20261204-target-10k-scale-baseline-spec.md) · [UAT](../../qa/uat/suites/target-10k-scale-baseline/suite.md)
 - 代表锚点（非穷尽）：REQ-0158／0131／0154／0145／0143／0159／0153／0150／0156／0160

@@ -10,7 +10,7 @@
 | 阶段 | **S4** |
 | 状态 | **S4｜实现已落地，待验收**。终稿已确权（2026-12-04，Codex CLI 两轮）。**开发授权已获得**（2026-12-05）。代码与单测已入树；Task 7 隔离栈 UAT **PASS**（[2026-12-05-cursor-b1-t10k](../qa/uat/suites/target-10k-scale-baseline/runs/2026-12-05-cursor-b1-t10k.md)）。开发台仍 S4。≠ 功能合同收口；≠ 可上线 |
 | 授权边界 | 测试基建合同已定稿。**开发授权已获得**：允许按配对 Plan 改 `scripts/uat/*` 测试基建与文档入口；仍禁止改产品运行代码。配对 UAT 登记≠执行 |
-| 需求来源 | [REQ-0186](../backlog/entries/REQ-0186-target-10k-scale-baseline.md)；[0.40 核心方向](../plans/lucy-20261204-lucy-0-40-core-direction.md) §4.3／§5.2；承 [REQ-0138](../backlog/entries/REQ-0138-target-3m-scale-perf-test-infra.md) `target-3m`（S5） |
+| 需求来源 | [REQ-0186](../backlog/entries/REQ-0186-target-10k-scale-baseline.md)；[0.40 核心方向](../plans/lucy-20261204-lucy-0-40-core-direction-plan.md) §4.3／§5.2；承 [REQ-0138](../backlog/entries/REQ-0138-target-3m-scale-perf-test-infra.md) `target-3m`（S5） |
 | 实施主体 | `docs/qa/uat/scale-baseline.md` §1.4、`scripts/uat/check-uat-scale-baseline.mjs`、`ensure-scale-baseline*.mjs`、`seed-target-10k.mjs`、`package.json` npm 入口；复用 XL／access／wiki／audit 造数 |
 | 配对计划 | [`docs/plans/lucy-20261204-target-10k-scale-baseline-plan.md`](../plans/lucy-20261204-target-10k-scale-baseline-plan.md) |
 | 测试台 | [`UAT-SUITE-TARGET-10K-SCALE-BASELINE`](../qa/uat/suites/target-10k-scale-baseline/suite.md) |

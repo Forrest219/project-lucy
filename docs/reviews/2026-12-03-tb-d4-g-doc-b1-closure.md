@@ -3,7 +3,7 @@
 | 字段 | 内容 |
 |---|---|
 | 日期 | 2026-12-03 |
-| 编排 | [Taskboard](../plans/lucy-20261203-s2-s3-s4-dependency-taskboard.md) Lane D · TB-D4 |
+| 编排 | [Taskboard](../plans/lucy-20261203-s2-s3-s4-dependency-taskboard-plan.md) Lane D · TB-D4 |
 | 批次 | Batch 4 |
 | 上游 | TB-D1 DONE；TB-D2 本批；TB-D3 DONE（[对照](2026-12-03-tb-d3-write-right-alignment.md)） |
 | 权威 | [REQ-0161 §5.2.1](../specs/lucy-20261202-lucy-config-control-plane-role-spec.md#521-协议复用边界) |

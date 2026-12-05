@@ -14,7 +14,7 @@
 
 用户重点核验的五项均成立：逐场景表覆盖上轮全部 13 行；进度板 UUID 不再作链接且 TB-D1 有真实 Spec 链接；三处 0170 镜像均为 v1.10；指定三处 0161 误写已改 v0.5；扩权规范正文与用例均明确“不重复整钥吊销，原有效单钥在复核生效后继续可用”。但不能据此将上轮七项全部记为闭合，唯一剩余条件见 L-03。
 
-本结论只针对 TB-D3 文档修订，**不是 TB-D4，不放行 G-DOC-B1，不授予 0170／概念运行开发权限，不证明 UAT PASS、功能合同收口或可上线**。D2／D4 仍 TODO，见 `docs/plans/lucy-20261203-s2-s3-s4-dependency-progress.md:52–54`。
+本结论只针对 TB-D3 文档修订，**不是 TB-D4，不放行 G-DOC-B1，不授予 0170／概念运行开发权限，不证明 UAT PASS、功能合同收口或可上线**。D2／D4 仍 TODO，见 `docs/plans/lucy-20261203-s2-s3-s4-dependency-progress-plan.md:52–54`。
 
 ## 审阅基线与限制
 
@@ -28,7 +28,7 @@
 | ID | 结果 | 当前证据与核验 |
 |---|---|---|
 | H-01 | **闭合** | `docs/reviews/2026-12-03-tb-d3-write-right-alignment.md:15–31` 有 13 场景及 Plan 出口；首次概念写归 06，已有写权扩权归 08；LCR-07A／07B 不再遗漏。逐行结果见下表。 |
-| H-02 | **闭合** | `docs/plans/lucy-20261203-s2-s3-s4-dependency-progress.md:51` 已链接真实 REQ-0161 Spec v0.5 §5.2.1，文件及对应标题均存在。51、60、69、90、121–123 行 UUID 为代码文本会话标识，61 行以“同上”承接；原 8 处 UUID 链接已全部消除。只核验批次外来源标识的链接形态，不背书 N／T 批次结论。 |
+| H-02 | **闭合** | `docs/plans/lucy-20261203-s2-s3-s4-dependency-progress-plan.md:51` 已链接真实 REQ-0161 Spec v0.5 §5.2.1，文件及对应标题均存在。51、60、69、90、121–123 行 UUID 为代码文本会话标识，61 行以“同上”承接；原 8 处 UUID 链接已全部消除。只核验批次外来源标识的链接形态，不背书 N／T 批次结论。 |
 | M-01 | **闭合** | `docs/plans/lucy-20261203-enterprise-admin-ops-consumer-roles-plan.md:32`、`docs/qa/uat/suites/enterprise-admin-ops-consumer-roles/suite.md:79` 均改为已有具名 Docker 跑次、LCR 整套 BLOCKED、07C NOT RUN，且局部结果不代替同候选独立证据。与 LCR suite 16、39、52 行及其跑次正文 5、29–33 行一致。 |
 | M-02 | **闭合** | `docs/backlog/README.md:28`、`docs/governance/e2e-ledger.md:35`、`docs/qa/uat/INDEX.md:14` 均为 v1.10／S2／待开发授权／NOT RUN／≠可上线。逐字检查三行均包含 Spec 19 行的完整状态及阶段前缀。`docs/reviews/2026-12-03-permission-and-mcp-grant-final-review.md:48` 已将旧检查注明为当次快照，并记三处修订；本轮独立复验通过。backlog 的 v1.8 只保留为历史审阅指针。 |
 | L-01 | **闭合** | `docs/design/design-2026-12-03-permission-and-mcp-grant-architecture.md:12,344`、`docs/reviews/2026-12-03-req0170-v19-sync-01-02.md:46` 均为 REQ-0161 Spec v0.5。架构 374 行是“概念 Spec v0.6、REQ-0161 v0.5”，不是 0161 误写；v19 记录 16 行概念历史 v0.6、LCR suite 7 行自身 v0.6 均应保留。 |

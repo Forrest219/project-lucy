@@ -6,9 +6,24 @@
 | 版本 / 日期 | v0.3 / 2026-12-05 |
 | 状态 | **v0.3 委托人升级修订（2026-12-05）**。原 v0.2（架构×万表双核／四闸／三波）已获 Codex CLI R2 可定稿（见[审阅](../reviews/2026-12-04-lucy-0-40-core-direction-codex-review.md)）；2026-12-05 委托人明确将「数据连接明确支持（SQLite／ClickHouse／DuckDB／SQL Server／Hive 达 `verified`）」升级纳入 0.40 核心分母（新增连接闸／波次 4，Athena 等维持现状）。**≠ 开发授权；≠ 功能合同收口；≠ UAT PASS；≠ 可上线**。改运行代码仍须各条目另获开发授权 |
 | 授权边界 | 只定三核、五道闸、四波次核心分母、B 档硬水位、数据连接 `verified` 硬门槛与完成判据。本文件 **不构成** 单条立项、开发授权、功能合同收口、UAT PASS 或可上线；**写 Spec ≠ 可实现** |
+| 验收 | 方向级判据见 §6；单条功能验收仍走各 Spec／UAT，不以本文代替 |
 | 目标产品线 | `lucy-v0.40` / `0.40.0` |
-| 关联 | [常青需求池](../backlog/README.md) · [v0.40.0 发版范围](../releases/v0.40.0-scope.md) · [Roadmap 进度 Checklist](lucy-20261204-lucy-0-40-roadmap-progress-checklist.md) · [0.40 架构优化总实施计划（波次 1 编排）](lucy-20261203-v040-architecture-integration-plan.md) · [数据库支持矩阵](../governance/database-support-matrix.md) · [0.30 核心方向](lucy-20261107-lucy-0-30-core-direction.md) · [规模基线](../qa/uat/scale-baseline.md) · 测试台 [`docs/qa/uat/INDEX.md`](../qa/uat/INDEX.md) · [Codex 审阅](../reviews/2026-12-04-lucy-0-40-core-direction-codex-review.md) · 波次 2／3／4 入池：[REQ-0186](../backlog/entries/REQ-0186-target-10k-scale-baseline.md)／[REQ-0187](../backlog/entries/REQ-0187-b-tier-journey-ux-revalidation.md)／[REQ-0190](../backlog/entries/REQ-0190-data-connections-verified-support.md)／[REQ-0115](../specs/lucy-20261126-ktx-analytical-connectors-rollout-spec.md) |
+| 关联 | [常青需求池](../backlog/README.md) · [v0.40.0 发版范围](../releases/v0.40.0-scope.md) · [Roadmap 进度 Checklist](lucy-20261204-lucy-0-40-roadmap-progress-checklist-plan.md) · [0.40 架构优化总实施计划（波次 1 编排）](lucy-20261203-v040-architecture-integration-plan.md) · [数据库支持矩阵](../governance/database-support-matrix.md) · [0.30 核心方向](lucy-20261107-lucy-0-30-core-direction.md) · [规模基线](../qa/uat/scale-baseline.md) · 测试台 [`docs/qa/uat/INDEX.md`](../qa/uat/INDEX.md) · [Codex 审阅](../reviews/2026-12-04-lucy-0-40-core-direction-codex-review.md) · 波次 2／3／4 入池：[REQ-0186](../backlog/entries/REQ-0186-target-10k-scale-baseline.md)／[REQ-0187](../backlog/entries/REQ-0187-b-tier-journey-ux-revalidation.md)／[REQ-0190](../backlog/entries/REQ-0190-data-connections-verified-support.md)／[REQ-0115](../specs/lucy-20261126-ktx-analytical-connectors-rollout-spec.md) |
 | 变更 | v0.3（2026-12-05）：依委托人明确指示，升级为三核／五道闸／四波次——新增连接闸（§4.5）与波次 4（§5.4），将 SQLite／ClickHouse／DuckDB／SQL Server／Hive 升格为 0.40 明确支持且须达 `verified`；明确 Athena 等暂不支持、维持现状；同步登记 `REQ-0190` 并升标 `REQ-0115` 至 `v0.40.0`。**不授权实现**。v0.2（2026-12-04）：Codex R1 有条件定稿后修订（H-1～H-3／M-1／M-4）；同日 Codex R2 **可定稿**，方向终稿确权成立。v0.1（2026-12-04）：委托人选定双核并列、单机深化、B 档硬水位、体验闸全包、三波次结构 |
+
+## 开工前置
+
+本稿定稿与维护不授权实现；任何运行代码改动须对应条目另获开发授权。引用本文作排期时须同步常青池／`v0.40.0-scope`／测试台 INDEX。
+
+## 完成定义
+
+波次 1–4 全过且五道闸证据齐（无红灯 Gap），方可宣称 0.40 核心完成；细节见 §6。局部 `S4`／编排 PASS ≠ 核心完成。
+
+## 风险
+
+- 把方向定稿误当成开发授权或可上线。
+- 只过架构／规模／连接三核之一却宣称核心完成。
+- B 档冷启／health flaky 拖死体验闸消费者旅程（见进度 Checklist 风险区）。
 
 ## 1. 一句话
 

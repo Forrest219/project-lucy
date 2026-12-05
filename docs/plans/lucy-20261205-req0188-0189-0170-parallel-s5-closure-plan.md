@@ -13,9 +13,29 @@
 | 基于材料 | [DEVELOPMENT 功能闭口](../governance/DEVELOPMENT.md)；[S4 分批 UAT](lucy-20261205-s4-shared-image-batched-uat-plan.md)；0188／0189／0170 Spec／Plan；UAT 跑次 [HN](../qa/uat/suites/help-center-ai-native-docs/runs/2026-12-05-cursor-hn.md)／[RPDS](../qa/uat/suites/row-policy-display-scope/runs/2026-12-05-cursor-rpds-hive.md)／[AOC-WA](../qa/uat/suites/enterprise-admin-ops-consumer-roles/runs/2026-12-05-cursor-aoc-wa-start.md)；收口先例 [REQ-0150](../reviews/2026-12-02-req0150-s5-closure-record.md) |
 | 输出位置 | `docs/plans/lucy-20261205-req0188-0189-0170-parallel-s5-closure-plan.md` |
 
-## Goal
+## 目标
 
 在**互不抢同一 Docker 写窗**的前提下，把原序列三条从 **S4** 并行推进到各自的**功能合同收口（S5）**：0188／0189 走台账收口轨；0170 走隔离 UAT 轨；三轨独立出口。
+
+## 开工前置
+
+1. 委托人已确认本 Plan 开工（含 Finding 默认处置）。
+2. 0188／0189 测试台已有可引用跑次；0170 隔离 lean 栈可起。
+3. 默认不改产品运行代码；修码须另获开发授权。
+
+## 验收
+
+三条各自：SC 关闭条件满足＋`docs/reviews/YYYY-MM-DD-req0xxx-s5-closure-record.md`＋开发台 **S5** 镜像齐全；任一条未齐不得宣称「三连收口」。UAT PASS ≠ 自动 S5。
+
+## 完成定义
+
+三轨各自达到本 Plan 成功判据（§8）；无「批量 S5」合成收口单；INDEX／池表／Spec 阶段码同码镜像。
+
+## 风险
+
+1. Lane U 与共享 demo 写窗冲突 → 强制隔离 compose，发现冲突停轨。
+2. Finding 静默吞掉 → 收口记录必须明示接受或外挂。
+3. 修码分支拖死并行 → C2 改码时让路给 U。
 
 ## Architecture
 

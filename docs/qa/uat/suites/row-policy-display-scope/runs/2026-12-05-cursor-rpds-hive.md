@@ -39,6 +39,14 @@
 | RPDS-05 | **PASS** | 目录绑定页即时 | 切入行级策略 Tab 后 5s 观察窗模板／预览 POST **0** | 文案「启用目录绑定不支持行级策略」 |
 | RPDS-06 | **PASS** | — | MCP 问数约 **5.8s** 整段（含 initialize／catalog／read_source／query） | `demo_agent`：`lucy_query` `superstore_orders.order_count` 返回数据行；附录耗时，不入性能基线 |
 
+## WebUI 计时索引
+
+| 证据项 | 模式 | 浏览器耗时 | API 耗时 |
+|---|---|---|---|
+| WebUI 证据 | 前台 | 0.9 s | 1034 ms |
+
+取 RPDS-01／02：前台切入后主要内容 ＜1s；搜索触发模板批量 API `1034ms`（预览 `1026ms`）。浏览器与 API 分列。
+
 ## Findings
 
 | ID | 说明 | 影响 |

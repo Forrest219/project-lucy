@@ -11,7 +11,7 @@
 | 验收 | 本编排按下列依赖和门禁执行；功能结果依各 Spec／独立套件，≠ UAT PASS，≠ 功能合同收口，≠ 可上线 |
 | 定稿审阅 | [Taskboard Codex CLI 审阅记录](../reviews/2026-12-03-s2-s3-s4-dependency-taskboard-codex-review.md) |
 | 用法 | 按 Lane 领取 `TB-*`，记录任务与门禁的实际证据；逐项审查、串行合入 |
-| 作战进度 | **活进度板**：[lucy-20261203-s2-s3-s4-dependency-progress.md](lucy-20261203-s2-s3-s4-dependency-progress.md)（连续作战改状态；本 Taskboard 不改合同） |
+| 作战进度 | **活进度板**：[lucy-20261203-s2-s3-s4-dependency-progress-plan.md](lucy-20261203-s2-s3-s4-dependency-progress-plan.md)（连续作战改状态；本 Taskboard 不改合同） |
 
 > **执行原则：** 非共享文件可按已授权范围并行；共享写先合入 171 提交／激活接口，再合入 0161／172 消费。Batch 是调度建议，不是授权或整批完成前置。
 
@@ -216,7 +216,7 @@ TB-S-170／CONCEPT 仅在独立开发授权后实施；可依各自工件提前�
 
 ## 8. 跟踪表（模板）
 
-**连续作战请改活进度板，不要把本表当现值：** [lucy-20261203-s2-s3-s4-dependency-progress.md](lucy-20261203-s2-s3-s4-dependency-progress.md)。
+**连续作战请改活进度板，不要把本表当现值：** [lucy-20261203-s2-s3-s4-dependency-progress-plan.md](lucy-20261203-s2-s3-s4-dependency-progress-plan.md)。
 
 下表仅作领取字段示意。每条运行任务仍回到自身 Spec 头部及测试台读取现值。门禁未经证据复核一律按未通过处理。
 

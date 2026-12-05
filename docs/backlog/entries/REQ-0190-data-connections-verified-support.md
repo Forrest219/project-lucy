@@ -5,7 +5,7 @@
 | 文档类型 | 常青需求池概念／需求正文（一需一档）。**不是**功能 Spec，**不构成**开发授权 |
 | 稳定 ID | `REQ-0190` |
 | 类型 | `需求`（数据连接能力闭环与 `verified` 认证总册；各引擎实现可拆子 Spec 或承接既有条目） |
-| 优先级 | `P0`（入 [0.40 核心方向](../../plans/lucy-20261204-lucy-0-40-core-direction.md) 连接闸／波次 4） |
+| 优先级 | `P0`（入 [0.40 核心方向](../../plans/lucy-20261204-lucy-0-40-core-direction-plan.md) 连接闸／波次 4） |
 | 阶段 | `S1`（仅入池登记；待拆 Spec 与终稿确权） |
 | 目标版本 | `v0.40.0` |
 | 授权边界 | 委托人 2026-12-05 明确将本条升级纳入 0.40 核心分母。**入池 ≠ 终稿确权 ≠ 开发授权**；未获各条目开发授权前禁改运行代码 |
@@ -45,9 +45,9 @@
 
 ## 关联
 
-- 方向：[lucy-20261204-lucy-0-40-core-direction.md](../../plans/lucy-20261204-lucy-0-40-core-direction.md) §4.5／§5.4
+- 方向：[lucy-20261204-lucy-0-40-core-direction-plan.md](../../plans/lucy-20261204-lucy-0-40-core-direction-plan.md) §4.5／§5.4
 - 发版范围：[v0.40.0-scope.md](../../releases/v0.40.0-scope.md)
-- Roadmap Checklist：[lucy-20261204-lucy-0-40-roadmap-progress-checklist.md](../../plans/lucy-20261204-lucy-0-40-roadmap-progress-checklist.md)
+- Roadmap Checklist：[lucy-20261204-lucy-0-40-roadmap-progress-checklist-plan.md](../../plans/lucy-20261204-lucy-0-40-roadmap-progress-checklist-plan.md)
 - 数据库支持矩阵：[database-support-matrix.md](../../governance/database-support-matrix.md)
 - 关联子项：[REQ-0191 SQLite 全链路闭环 Spec](../../specs/lucy-20261205-sqlite-connection-full-loop-spec.md) · [REQ-0115 Spec](../../specs/lucy-20261126-ktx-analytical-connectors-rollout-spec.md)（ClickHouse / DuckDB）· [Hive 执行侧 Spec](../../specs/lucy-20261030-hive-query-execution-spec.md)
 - 常青需求池：[../README.md](../README.md)

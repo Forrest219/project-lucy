@@ -2,7 +2,10 @@
 
 | 字段 | 内容 |
 |---|---|
-| 角色 | **连续作战的活进度**（本文件改状态）；合同编排见 [Taskboard v1.1 定稿](lucy-20261203-s2-s3-s4-dependency-taskboard.md) |
+| 角色 | **连续作战的活进度**（本文件改状态）；合同编排见 [Taskboard v1.1 定稿](lucy-20261203-s2-s3-s4-dependency-taskboard-plan.md) |
+| 状态 | 作战进度板生效中（2026-12-05）。改本表 ≠ Spec 阶段升格 ≠ UAT PASS ≠ 功能合同收口 ≠ 可上线 |
+| 授权边界 | 沿用 Taskboard／委托人已记载的 R2／R3／R4 开发授权；本板不新授开发授权，不改变各 Spec 阶段 |
+| 验收 | 门禁勾选须带证据路径；开发台／测试台现值仍以 Spec 头部与 [UAT INDEX](../qa/uat/INDEX.md) 为准 |
 | 更新日期 | 2026-12-05 |
 | 当前焦点 | **R3-W2 scoped Day-0 PASS（WAL 权威候选）**：[跑次](../qa/uat/suites/control-data-plane-decoupling/runs/2026-12-04-r3-w2-gday0.md)；最终共享候选 G-DAY0／四套 G-SUITE-* 未闭。R3-W1 CR2 已定稿（[CR2](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-codex-cr2.md)），N-04 工作区隔离 + N-02 `LUCY_UAT_READONLY_ROLE` 确认 |
 | 调度合同 | 见 **§5 多批多 Agent 计划**。主会话＝全局调度＋进度板＋每轮开发与第一轮 CR／修正；Codex＝第二轮 CR＋兜底修正＋定稿；定稿后再开下一 R 批次 |
@@ -12,6 +15,28 @@
 | 状态码 | `TODO` 未领 · `DOING` 进行中 · `BLOCKED` 卡门禁／缺证 · `REVIEW` 待审合入 · `DONE` 本项出口已核 · `N/A` 本波不做 |
 
 **纪律：** 改本表 ≠ Spec 阶段升格 ≠ UAT PASS。门禁勾选须带证据路径。开发台／测试台现值仍以 Spec 头部与 [UAT INDEX](../qa/uat/INDEX.md) 为准；本板只跟踪 **TB-\***／门禁／**R 批次**作战态。
+
+## 目标
+
+把 Taskboard 合同落地为可连续改写的作战进度：跟踪门禁／TB／R 批次状态，服务主列车 S3→S4（及后续 S5 证据齐备），不替代 Spec／UAT 真源。
+
+## 开工前置
+
+已定稿 Taskboard；相关条目开发授权已按委托人记录获得；改状态前先核对证据路径是否仍有效。
+
+## 验收
+
+门禁勾选须带证据路径；开发台／测试台现值仍以 Spec 头部与 [UAT INDEX](../qa/uat/INDEX.md) 为准；本板勾选不得单独主张 UAT PASS 或功能合同收口。
+
+## 完成定义
+
+主列车达到约定门禁出口（G-DAY0＋四套 G-SUITE-* 等）且进度板与证据互指一致；主张 S5 仍须各 Spec 收口记录，不以本板代替。
+
+## 风险
+
+- 把进度板勾选误当成 Spec 升格或 UAT PASS。
+- 无证据路径的门禁勾选造成假绿。
+- 多 Agent 并行时进度板与真实合入漂移。
 
 **编号纪律：**
 
@@ -166,7 +191,7 @@
 ## 5. 多批多 Agent 计划（S3 → S4／S5）
 
 > **目标：** 在不改功能合同的前提下，按 Taskboard 依赖把主列车从 S3 推到 **S4（实现已落地／待验收）**；R3 套件出口齐备后再逐条主张 **S5（功能合同收口）**。UAT PASS／可上线仍分列，不得混写。
-> **编排源：** [Taskboard §4／§6](lucy-20261203-s2-s3-s4-dependency-taskboard.md)。本 § 是执行调度；冲突以 Taskboard 门禁为准。
+> **编排源：** [Taskboard §4／§6](lucy-20261203-s2-s3-s4-dependency-taskboard-plan.md)。本 § 是执行调度；冲突以 Taskboard 门禁为准。
 
 ### 5.1 角色与双轮循环
 
@@ -289,7 +314,7 @@
 
 ## 7. 相关链接
 
-- 编排合同：[Taskboard](lucy-20261203-s2-s3-s4-dependency-taskboard.md)
+- 编排合同：[Taskboard](lucy-20261203-s2-s3-s4-dependency-taskboard-plan.md)
 - Taskboard 审阅：[定稿审阅](../reviews/2026-12-03-s2-s3-s4-dependency-taskboard-codex-review.md)
 - 依赖分析：[分析 v1.1](../reviews/2026-12-03-s2-s3-s4-spec-dependency-analysis.md)
 - 总实施计划：[v040 architecture](lucy-20261203-v040-architecture-integration-plan.md)

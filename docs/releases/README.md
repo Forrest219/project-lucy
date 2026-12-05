@@ -26,7 +26,7 @@
 ## 文件
 
 - `v0.40.0.json` — **预 tag 台账占位**（`commit=PENDING`，`deliveryPackage=null`）。镜像 digest／包 SHA256／Helm 包摘要均为「制品后填」；门禁一律 `notExecuted`。满足 `lint:release-ledger` 对当前 `VERSION=0.40.0` 的可追溯要求，**不**表示已发布或可上线。
-- `v0.40.0-scope.md` — **现行发版范围单**（拉取制）。核心阻断＝[0.40 核心方向](../plans/lucy-20261204-lucy-0-40-core-direction.md) 三波分母（0171／0161／0172／0173／0186／0187）。挑入 ≠ 开发授权；**≠** 核心完成；**≠** 可上线。
+- `v0.40.0-scope.md` — **现行发版范围单**（拉取制）。核心阻断＝[0.40 核心方向](../plans/lucy-20261204-lucy-0-40-core-direction-plan.md) 三波分母（0171／0161／0172／0173／0186／0187）。挑入 ≠ 开发授权；**≠** 核心完成；**≠** 可上线。
 - `v0.35.0.json` — 当前已 tag 产品版本（scoped Git）。annotated tag `v0.35.0` 与正式 GitHub Release 已指向 merge commit `731bfa00`（PR #68）；main 跑批 `46952265840` 四项 Required checks 通过（整体因非 Required MCP／WebUI smoke／demo 冒烟失败而红）；tag 跑批 `46952419679` 总体失败（`release/spec-and-webui` npm test 红灯、`customer-amd64-native` G8 失败，`real-e2e`／`release-package` 等跳过），**不**宣称 Required tag checks 通过，也**没有**客户交付包或 `productionReady`。
 - `v0.35.0-scope.md` — 上一发版范围单（列车已关／历史拉取视图）。
 - `v0.35.0-user-facing.md` — **对外叙事定稿**（用户／客户可读）。对齐 tag `v0.35.0`；**不**表示可上线或客户交付。工程条目见 `CHANGELOG.md` §`0.35.0`。约定见 [`docs/plans/lucy-20261107-dual-layer-release-notes-design.md`](../plans/lucy-20261107-dual-layer-release-notes-design.md)。

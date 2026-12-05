@@ -4,7 +4,7 @@
 |---|---|
 | 日期 | 2026-12-04 |
 | 审阅人 | Codex CLI（`codex exec -m o3`，经 TaiShanNet `127.0.0.1:7890`；`--ephemeral`） |
-| 审阅对象 | [`docs/plans/lucy-20261204-lucy-0-40-core-direction.md`](../plans/lucy-20261204-lucy-0-40-core-direction.md) |
+| 审阅对象 | [`docs/plans/lucy-20261204-lucy-0-40-core-direction-plan.md`](../plans/lucy-20261204-lucy-0-40-core-direction-plan.md) |
 | 审阅方式 | 只审文档；不改运行代码；不做 commit／push；不启动 Docker／服务。第 1 轮因 shell 引号未能直接落盘，本文件由实施代理据 Codex 末条结论与强制清单还原并归档；第 2 轮由 Codex 复审定稿后回写本节结论 |
 | 分支／HEAD（R1） | `lucy-v0.40`／`12afa6a895e43c11f0f5f025cb1ca9e3cfc66fcd` |
 | R1 结论 | **有条件定稿**（阻塞 0；高 3；中 4；低 6） |
