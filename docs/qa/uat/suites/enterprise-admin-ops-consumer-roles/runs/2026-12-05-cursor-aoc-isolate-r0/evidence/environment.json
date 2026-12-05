@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "status": "ok",
+  "gitSha": "8214d4b9c84990453830bec3e0cca8e649ca9632",
+  "gitDirty": true,
+  "lucyVersion": "0.40.0",
+  "ktxRuntime": {
+    "ready": true,
+    "status": "ready",
+    "detail": "status: ready"
+  },
+  "webui": "http://127.0.0.1:55181",
+  "mcp": "http://127.0.0.1:57886/mcp",
+  "composeProject": "lucy-aoc-req0170",
+  "image": "project-lucy:demo@sha256:50d6901c\u2026"
+}

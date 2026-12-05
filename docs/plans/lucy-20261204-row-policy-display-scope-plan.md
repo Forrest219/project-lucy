@@ -12,7 +12,7 @@
 | 适用范围 | 配对 Spec 的实施与取证提纲 |
 | 输出位置 | docs/plans/lucy-20261204-row-policy-display-scope-plan.md |
 | 稳定 ID | REQ-0189 |
-| 状态 | S4｜实现已落地，待验收。开发授权已获得（2026-12-04）。UAT NOT RUN |
+| 状态 | S5｜功能合同已收口（2026-12-05）。UAT：**PASS**（[跑次](../qa/uat/suites/row-policy-display-scope/runs/2026-12-05-cursor-rpds-hive.md)）· [收口](../reviews/2026-12-05-req0189-s5-closure-record.md)。**≠ 可上线** |
 | 授权边界 | 运行代码已按 2026-12-04 的修复授权改入工作树。UAT 另取证。本 Plan 不表示可上线 |
 | 验收 | SC-01–SC-06；[UAT-SUITE-ROW-POLICY-DISPLAY-SCOPE](../qa/uat/suites/row-policy-display-scope/suite.md) |
 
@@ -64,8 +64,7 @@ webui/src/pages/admin/RoleDetail.tsx
 ## 完成定义
 
 - 工作树含 D1–D5 的运行行为，并有对应单测。
-- 测试台已登记 strict 套件，INDEX 在跑次出现前保持 NOT RUN。
-- 全部必做用例 PASS 之后，才可以把开发台改到功能合同收口。Hive 臂 BLOCKED 时不得收口。
+- 测试台 strict 套件已 **PASS**（2026-12-05-cursor-rpds-hive）。功能合同收口须另按 DEVELOPMENT 办理；本 Plan 不自动升 S5。
 
 ## 风险
 

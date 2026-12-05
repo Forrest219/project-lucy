@@ -1,0 +1,12 @@
+{
+  "suite": "UAT-SUITE-ENTERPRISE-AOC-ROLES",
+  "req": "REQ-0170",
+  "wave": "W-A start only",
+  "stack": "shared demo lean http://127.0.0.1:55176",
+  "imageId": "sha256:00f42ecf4571cdd58fc2d77a7d2d928534b60e48097299864cf365417c5665e0",
+  "gitSha": "fbde2b25e4493099b6ffa2577d8ad4058d6c7057",
+  "implCommit": "2d958c32",
+  "implInImage": true,
+  "isolated": false,
+  "note": "Shared demo used for W-A terminology smoke only; write-path arms still require isolated lean per suite."
+}

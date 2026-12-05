@@ -4,7 +4,7 @@
 |---|---|
 | 文档版本 / 日期 | v1.0 / 2026-12-04 |
 | 主 Spec / 需求 | [Spec](../specs/lucy-20261204-help-center-ai-native-docs-spec.md) / REQ-0188 |
-| 状态 | S4｜实现已落地待真实浏览器验收（2026-12-04）。服务端、前端、API 契约、41 项自动化单测与全量 WebUI 静态门禁均已通过；待独立 Docker 前台浏览器实测。本条不表示功能合同已收口或可上线 |
+| 状态 | S5｜功能合同已收口（2026-12-05）。UAT **PASS WITH FINDINGS**（[跑次](../qa/uat/suites/help-center-ai-native-docs/runs/2026-12-05-cursor-hn.md)）· [收口](../reviews/2026-12-05-req0188-s5-closure-record.md)。**≠ 可上线** |
 | 授权边界 | 委托人 2026-12-04 指示继续推进 `/help` 优化并按仓库 Spec 规范落盘 Spec 套件；可改 `/help` 前后端、帮助 API 契约、复制／下载清单、Spec／Plan／UAT 套件及索引行；不改主导航 IA、问数运行时或共享容器，不提交／推送 |
 | 验收 | 主 Spec SC-01–SC-08；[UAT](../qa/uat/suites/help-center-ai-native-docs/suite.md) |
 

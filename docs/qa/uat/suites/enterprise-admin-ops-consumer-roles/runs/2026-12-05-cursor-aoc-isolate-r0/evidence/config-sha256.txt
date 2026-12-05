@@ -1,0 +1,4 @@
+3de842e9c7169628c162a1a68d809da9776d01353bb7cf44b327601bb37b6e77  /data/lucy/ktx.yaml
+3de842e9c7169628c162a1a68d809da9776d01353bb7cf44b327601bb37b6e77  /data/lucy/ktx.yaml
+97d6267fbb78fff48d7ab29bcb03146cbe497a6df312c03505375212f7b200cb  /data/lucy/webui/config/access.yaml
+2a61d7ab5208255a9e3d809448139389a30aaebb52a82409365ec1333ae600f8  /data/lucy/webui/config/admins.yaml

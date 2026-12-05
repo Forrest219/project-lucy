@@ -1,0 +1,162 @@
+{
+  "nav": {
+    "status": 200,
+    "content_type": "application/json; charset=utf-8",
+    "etag": "\"sha256:870d9db4cfffdb1cdddfb8f3f5d8c7be0db76751daa27b88a9052bd9ed39314c\"",
+    "ms": 20.331,
+    "len": 23121,
+    "sha256": "f2e4f11263a146e2d67ec76ea913c41cf0adb3750780e28dddadd8a9450771da",
+    "body_head": "{\"ok\":true,\"data\":{\"id\":\"system-handbook\",\"title\":\"Project Lucy 系统使用与运维手册\",\"sourcePath\":\"docs/SYSTEM_HANDBOOK.md\",\"updatedAt\":\"2026-12-04T15:5"
+  },
+  "defaultPageId": "faq-quick-reference",
+  "nav_keys": [
+    "id",
+    "title",
+    "sourcePath",
+    "updatedAt",
+    "etag",
+    "defaultPageId",
+    "groups",
+    "sectionToPage",
+    "legacySectionMap"
+  ],
+  "first_pages": [
+    {
+      "id": "faq-quick-reference",
+      "title": "常见问题速查"
+    },
+    {
+      "id": "system-overview",
+      "title": "系统概述与架构拓扑"
+    },
+    {
+      "id": "quick-start",
+      "title": "快速上手"
+    },
+    {
+      "id": "onboarding-guide",
+      "title": "接入向导"
+    },
+    {
+      "id": "handbook-baseline",
+      "title": "文档基线与版本说明"
+    },
+    {
+      "id": "data-access-connections",
+      "title": "数据接入 · 连接 / Schema / 表范围"
+    },
+    {
+      "id": "semantic-layer",
+      "title": "业务上下文 · 语义层"
+    },
+    {
+      "id": "business-wiki",
+      "title": "业务上下文 · Wiki"
+    }
+  ],
+  "chosen_default": "faq-quick-reference",
+  "page_default": {
+    "status": 200,
+    "content_type": "application/json; charset=utf-8",
+    "etag": "\"sha256:870d9db4cfffdb1cdddfb8f3f5d8c7be0db76751daa27b88a9052bd9ed39314c:faq-quick-reference\"",
+    "ms": 3.967,
+    "len": 13422,
+    "sha256": "425bf8cf0239e6de19fd01c1dcbd057c2fbc47cbd0ab276d4bfb0f7bed562168",
+    "body_head": "{\"ok\":true,\"data\":{\"id\":\"faq-quick-reference\",\"title\":\"常见问题速查\",\"groupId\":\"getting-started\",\"groupTitle\":\"快速开始\",\"description\":\"本节是按�"
+  },
+  "quick_start": {
+    "status": 200,
+    "content_type": "application/json; charset=utf-8",
+    "etag": "\"sha256:870d9db4cfffdb1cdddfb8f3f5d8c7be0db76751daa27b88a9052bd9ed39314c:quick-start\"",
+    "ms": 1.744,
+    "len": 3425,
+    "sha256": "ca01977686a03cb73cccf205e5cf51cb960de8ee2422c3f619ae0398c47e19e9",
+    "body_head": "{\"ok\":true,\"data\":{\"id\":\"quick-start\",\"title\":\"快速上手\",\"groupId\":\"getting-started\",\"groupTitle\":\"快速开始\",\"description\":\"如果当前 KTX CLI 已支�"
+  },
+  "quick_start_md": {
+    "status": 200,
+    "content_type": "text/markdown; charset=utf-8",
+    "etag": "\"sha256:870d9db4cfffdb1cdddfb8f3f5d8c7be0db76751daa27b88a9052bd9ed39314c:quick-start\"",
+    "ms": 2.092,
+    "len": 2755,
+    "sha256": "5bb602838edef57dddfa85e005ad519abb539b3aa6d963b6033ce6b49a1aba78",
+    "body_head": "# 快速上手\n\n> 如果当前 KTX CLI 已支持 ktx ui，可用它作为封装入口；仍以启动日志中的 WebUI/API/Proxy 地址为准。\n\nCanonical URL:"
+  },
+  "llms": {
+    "status": 200,
+    "content_type": "text/plain; charset=utf-8",
+    "etag": "\"sha256:870d9db4cfffdb1cdddfb8f3f5d8c7be0db76751daa27b88a9052bd9ed39314c:llms\"",
+    "ms": 2.175,
+    "len": 4794,
+    "sha256": "3291d851f69b412f87539309c214821df92c889bb79189f9f271d04d88f43b52",
+    "body_head": "# Project Lucy 系统使用与运维手册\n\n> Project Lucy 系统使用、治理与 MCP 接入文档索引（机器可读入口）。\n\n## Retrieval Order\n- Inde"
+  },
+  "llms_full": {
+    "status": 200,
+    "content_type": "text/plain; charset=utf-8",
+    "etag": "\"sha256:870d9db4cfffdb1cdddfb8f3f5d8c7be0db76751daa27b88a9052bd9ed39314c:llms-full\"",
+    "ms": 4.483,
+    "len": 314685,
+    "sha256": "0b96fbe4c6a0dc4a912c30a2bebddf757f822fe30e79669f63b70847b6b8fd3e",
+    "body_head": "# 常见问题速查\n\n> 本节是按用户问题组织的快速入口。每条答案给下一步判断；完整操作以正文章节为准。\n\nCanonical URL: /h"
+  },
+  "nav_304": {
+    "status": 304,
+    "content_type": null,
+    "etag": "\"sha256:870d9db4cfffdb1cdddfb8f3f5d8c7be0db76751daa27b88a9052bd9ed39314c\"",
+    "ms": 4.376,
+    "len": 0,
+    "body_head": "",
+    "error_body": ""
+  },
+  "qs_304": {
+    "status": 304,
+    "content_type": null,
+    "etag": "\"sha256:870d9db4cfffdb1cdddfb8f3f5d8c7be0db76751daa27b88a9052bd9ed39314c:quick-start\"",
+    "ms": 2.171,
+    "len": 0,
+    "body_head": "",
+    "error_body": ""
+  },
+  "missing_md": {
+    "status": 404,
+    "content_type": "text/plain; charset=utf-8",
+    "etag": null,
+    "ms": 4.629,
+    "len": 31,
+    "body_head": "Not found: nonexistent-page.md\n",
+    "error_body": "Not found: nonexistent-page.md\n"
+  },
+  "missing_json": {
+    "status": 404,
+    "content_type": "application/json; charset=utf-8",
+    "etag": null,
+    "ms": 2.569,
+    "len": 112,
+    "body_head": "{\"ok\":false,\"error\":{\"code\":\"ERR_HELP_PAGE_NOT_FOUND\",\"message\":\"Help page \\\"nonexistent-page\\\" was not found\"}}",
+    "error_body": "{\"ok\":false,\"error\":{\"code\":\"ERR_HELP_PAGE_NOT_FOUND\",\"message\":\"Help page \\\"nonexistent-page\\\" was not found\"}}"
+  },
+  "search_llms": {
+    "status": 200,
+    "content_type": "application/json; charset=utf-8",
+    "etag": null,
+    "ms": 4.21,
+    "len": 480,
+    "sha256": "d01686f341a79582263bd1077e1a05290507376a9850bb841b4597cdfa9948dc",
+    "body_head": "{\"ok\":true,\"data\":{\"query\":\"llms\",\"items\":[{\"sectionId\":\"ai-resources\",\"title\":\"AI Resources · Agent 文档接入\",\"snippet\":\"…端点 所有帮助文档均�"
+  },
+  "search_multi": {
+    "status": 200,
+    "content_type": "application/json; charset=utf-8",
+    "etag": null,
+    "ms": 4.243,
+    "len": 1095,
+    "sha256": "a6ee8268bc1ffd092d334d554df0e47c44d79ddfde042e3089d6a4b26c07c5e4",
+    "body_head": "{\"ok\":true,\"data\":{\"query\":\"行权限 SQL\",\"items\":[{\"sectionId\":\"mcp-technical-roles\",\"title\":\"Q1：Agent、Lucy、KTX 和数据库分别负责什么？\",\"snip"
+  },
+  "handbook_sha256": "870d9db4cfffdb1cdddfb8f3f5d8c7be0db76751daa27b88a9052bd9ed39314c",
+  "gitSha": "8214d4b9c84990453830bec3e0cca8e649ca9632",
+  "imageId": "sha256:f307caf95afada64b51a5145880fb31d08f0e6448b34d8295243a4f7ad0059e8",
+  "container": "lucy-help-req0188",
+  "base": "http://127.0.0.1:55180"
+}

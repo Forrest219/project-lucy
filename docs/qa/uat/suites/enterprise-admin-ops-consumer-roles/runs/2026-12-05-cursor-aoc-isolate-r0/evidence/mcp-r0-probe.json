@@ -1,0 +1,49 @@
+{
+  "demo_agent": {
+    "initialize_ok": true,
+    "connections": [
+      "demo-mysql"
+    ],
+    "baseline_query_ok": true,
+    "baseline_query_has_verifiability": true
+  },
+  "aoc_pe_1": {
+    "initialize_ok": true,
+    "connections": [
+      "demo-mysql",
+      "demo-mysql-alt"
+    ],
+    "dual_business_connections": true
+  },
+  "aoc_pe_2": {
+    "initialize_ok": true,
+    "connections": [
+      "demo-mysql",
+      "demo-mysql-alt"
+    ],
+    "dual_business_connections": true
+  },
+  "demo_config": {
+    "initialize_ok": true,
+    "connections": "Access denied: tool_forbidden The same request was just rejected. Do not retry it unchanged; change the arguments as des",
+    "config_assistant": true,
+    "note": "initialize ok; connection_list forbidden expected for ops-only package"
+  },
+  "site_accounts": {
+    "aoc_owner": "owner",
+    "aoc_ops": "operator"
+  },
+  "fixture": {
+    "narrow_explorer_agent": "demo_agent",
+    "pe_agents": [
+      "aoc_pe_1",
+      "aoc_pe_2"
+    ],
+    "config_assistant_agent": "demo_config",
+    "business_connections": [
+      "demo-mysql",
+      "demo-mysql-alt"
+    ],
+    "open_mode": "NOT READY (deferred to W-C arm)"
+  }
+}

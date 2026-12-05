@@ -1,0 +1,31 @@
+{
+  "demoImage": "sha256:50d6901c2c94e29cd5f201e02025972b8b17cb19dcc1e4df0d2e016c2472cfe8",
+  "demoGitSha": "8214d4b9c84990453830bec3e0cca8e649ca9632",
+  "gitDirty": true,
+  "fixCommitHint": "f5954194",
+  "hiveRole": {
+    "id": "uat_role_hive_wide",
+    "sourceCount": 200,
+    "rls": 0,
+    "connection": "uat_hive_rpds",
+    "driver": "hive",
+    "agents": 0
+  },
+  "mysqlWide": {
+    "id": "uat_role_wide_3k",
+    "sourceCount": 500,
+    "rls": 200,
+    "connection": "uat_t3m_scale"
+  },
+  "small": {
+    "id": "uat_role_small",
+    "sourceCount": 20,
+    "rls": 0
+  },
+  "catalogBound": {
+    "id": "uat_role_catalog_bound",
+    "sourceCount": 500,
+    "source_scope": "catalog_bound"
+  },
+  "hivePresent": true
+}

@@ -1,0 +1,63 @@
+{
+  "demoImage": "sha256:00f42ecf4571cdd58fc2d77a7d2d928534b60e48097299864cf365417c5665e0",
+  "demoGitSha": "fbde2b25e4493099b6ffa2577d8ad4058d6c7057",
+  "fixCommit": "f5954194",
+  "fixInDemoImage": false,
+  "wideRole": "uat_role_wide_3k",
+  "wideExplicitTables": 2800,
+  "wideRowPolicies": 0,
+  "wideConnection": "uat_t3m_scale",
+  "drivers": [
+    [
+      "demo-mysql",
+      "mysql"
+    ],
+    [
+      "invest-db",
+      "mysql"
+    ],
+    [
+      "lucy-ops",
+      "sqlite"
+    ],
+    [
+      "mysql-aliyun",
+      "mysql"
+    ],
+    [
+      "slow-mysql",
+      "mysql"
+    ],
+    [
+      "uat_t3m_conn_01",
+      "mysql"
+    ],
+    [
+      "uat_t3m_conn_02",
+      "mysql"
+    ],
+    [
+      "uat_t3m_conn_03",
+      "mysql"
+    ],
+    [
+      "uat_t3m_conn_04",
+      "mysql"
+    ],
+    [
+      "uat_t3m_conn_05",
+      "mysql"
+    ],
+    [
+      "uat_t3m_conn_06",
+      "mysql"
+    ],
+    [
+      "uat_t3m_scale",
+      "mysql"
+    ]
+  ],
+  "hivePresent": false,
+  "smallRole": "uat_role_small",
+  "catalogBoundRole": "uat_role_catalog_bound"
+}

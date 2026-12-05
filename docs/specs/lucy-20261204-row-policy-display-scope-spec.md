@@ -15,8 +15,9 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S4 |
-| 状态 | S4｜实现已落地，待验收。开发授权已获得（2026-12-04）。UAT：NOT RUN。≠ 功能合同收口；≠ 可上线 |
+| 阶段 | S5 |
+| 状态 | **S5｜功能合同已收口（2026-12-05）**。UAT：**PASS**（[跑次](../qa/uat/suites/row-policy-display-scope/runs/2026-12-05-cursor-rpds-hive.md)）· [收口](../reviews/2026-12-05-req0189-s5-closure-record.md)。F1（ktx Hive 夹具）外挂。**≠ 可上线** |
+| 收口范围 | 功能合同 SC-01–SC-06。不含「仅 hive-connections 挂宽角色」；不含可上线 |
 | 关联需求 | [REQ-0189](../backlog/entries/REQ-0189-row-policy-display-scope.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261204-row-policy-display-scope-plan.md) |
 | 测试台 | [UAT-SUITE-ROW-POLICY-DISPLAY-SCOPE](../qa/uat/suites/row-policy-display-scope/suite.md) |

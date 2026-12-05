@@ -1,0 +1,184 @@
+{
+  "login": {
+    "owner": true,
+    "ops": true,
+    "ops_role": "operator"
+  },
+  "AOC-03": {
+    "ops_create_ok": false,
+    "ops_create_err": "OWNER_REQUIRED",
+    "ops_patch_ok": false,
+    "ops_patch_err": "OWNER_REQUIRED",
+    "admin_create_ok": true,
+    "admin_create_err": null,
+    "admin_del": {
+      "ok": true,
+      "err": null
+    },
+    "probe_present_after_create": true,
+    "ops_create_raw": {
+      "ok": false,
+      "error": {
+        "code": "OWNER_REQUIRED",
+        "message": "仅所有者可管理管理员账户"
+      }
+    },
+    "ops_patch_raw": {
+      "ok": false,
+      "error": {
+        "code": "OWNER_REQUIRED",
+        "message": "仅所有者可管理管理员账户"
+      }
+    }
+  },
+  "AOC-04": {
+    "issue_token_for_site_admin_ok": false,
+    "issue_token_err": "AGENT_NOT_FOUND",
+    "get_agent_site_admin_ok": false,
+    "get_agent_site_admin_err": "AGENT_NOT_FOUND",
+    "note": "Site Admin is not an Agent; MCP Token path must not treat aoc_owner as Agent"
+  },
+  "AOC-05": {
+    "ops_create_pe_ok": false,
+    "ops_create_pe_err": "OWNER_REQUIRED",
+    "ops_issue_pe_token_ok": false,
+    "ops_issue_pe_token_err": "OWNER_REQUIRED",
+    "pe1_query_demo_mysql_error": null,
+    "pe1_query_alt_error": null,
+    "pe_agents_exist": true,
+    "sc15_enable_disable": "NOT RUN destructive enable/disable on shared fixture this wave; dual-connection query evidenced"
+  },
+  "AOC-09": {
+    "tool_count": 10,
+    "has_ops_tools": false,
+    "tool_names": [
+      "connection_list",
+      "wiki_search",
+      "wiki_read",
+      "lucy_catalog",
+      "lucy_read_source",
+      "lucy_query",
+      "lucy_explain_query",
+      "lucy_skill_search",
+      "lucy_skill_read",
+      "lucy_continue_question"
+    ],
+    "query_isError": null,
+    "cp_call_isError": true,
+    "cp_excerpt": "{\"jsonrpc\": \"2.0\", \"id\": 33, \"result\": {\"isError\": true, \"content\": [{\"type\": \"text\", \"text\": \"Access denied: ops_not_granted:lucy_ops_connection_tables\"}]}}"
+  },
+  "AOC-11": {
+    "issue_ok": true,
+    "revoke_ok": true,
+    "revoke_err": null,
+    "revoked_initialize_ok": false,
+    "revoked_initialize_error": "HTTP Error 401: Unauthorized",
+    "revoked_query_isError": null,
+    "revoked_query_excerpt": null,
+    "other_pe_query_isError": null
+  },
+  "AOC-06": {
+    "ops_issue_config_token_ok": false,
+    "ops_issue_config_token_err": "OWNER_REQUIRED",
+    "demo_config_token_preissued": true,
+    "lcr_same_candidate": false,
+    "lcr_index_status": "BLOCKED (2026-12-03 integration; LCR-07C NOT RUN)",
+    "lcr_pointer": "docs/qa/uat/suites/lucy-config-control-plane-role/runs/2026-12-03-codex-v040-docker-integration.md",
+    "verdict_note": "Admin-only credential lifecycle for allow.ops partially evidenced; full SC-07/17 assistant write path + AC4/5/8/9/10 require same-candidate LCR → BLOCKED dependency"
+  },
+  "AOC-16": {
+    "create_ok": true,
+    "token_ok": true,
+    "same_token_query_isError": null,
+    "ops_preview_ok": true,
+    "ops_preview_plan_id": "plan_dbc3fc1a-80f0-4e7b-8d6c-77a7d8d8acaa",
+    "ops_preview_has_blockers": true,
+    "write_commit": "NOT RUN (deferred to LCR same-candidate)"
+  },
+  "AOC-10_setup": {
+    "roleA": {
+      "ok": true,
+      "err": null,
+      "msg": null
+    },
+    "roleB": {
+      "ok": true,
+      "err": null,
+      "msg": null
+    }
+  },
+  "AOC-10": {
+    "roles_present": {
+      "aoc_cap_a": true,
+      "aoc_cap_b": true,
+      "all_ids": [
+        "demo_readonly",
+        "lucy_ops_reader",
+        "lucy_config",
+        "lucy_admin",
+        "aoc_cap_a",
+        "aoc_cap_b",
+        "wiki_only"
+      ]
+    },
+    "agent_a_orders": {
+      "isError": null,
+      "excerpt": "{\"content\": [{\"type\": \"text\", \"text\": \"{\\\"answer_verifiability\\\":{\\\"schema_version\\\":\\\"1\\\",\\\"sources\\\":[{\\\"connectionId\\\":\\\"demo-mysql\\\",\\\"schema\\\":\\\"dataforai\\\",\\\"sourceName\\\":\\\"superstore_orders\\\",\\\"table\\\":\\\"dataforai.superstore_orders\\\",\\\"display\\\":\\\"demo-mysql.dataforai.supe"
+    },
+    "agent_a_returns": {
+      "isError": true,
+      "excerpt": "{\"isError\": true, \"content\": [{\"type\": \"text\", \"text\": \"Access denied: table_forbidden:dataforai.superstore_returns 可用连接：demo-mysql。 可用来源：superstore_orders。 请改用当前角色已授权的来源：superstore_orders。\"}], \"data\": {\"reason\": \"table_forbidden:dataforai.superstore_returns\", \"failureDimension\":"
+    },
+    "agent_b_returns": {
+      "isError": false,
+      "excerpt": "{\"content\": [{\"type\": \"text\", \"text\": \"{\\\"answer_verifiability\\\":{\\\"schema_version\\\":\\\"1\\\",\\\"sources\\\":[{\\\"connectionId\\\":\\\"demo-mysql\\\",\\\"schema\\\":\\\"dataforai\\\",\\\"sourceName\\\":\\\"superstore_returns\\\",\\\"table\\\":\\\"dataforai.superstore_returns\\\",\\\"display\\\":\\\"demo-mysql.dataforai.su",
+      "args": {
+        "connectionId": "demo-mysql",
+        "measures": [
+          {
+            "expr": "count(superstore_returns.id)",
+            "name": "return_rows"
+          }
+        ]
+      }
+    },
+    "agent_b_orders": {
+      "isError": true,
+      "excerpt": "{\"isError\": true, \"content\": [{\"type\": \"text\", \"text\": \"Access denied: table_forbidden:dataforai.superstore_orders 可用连接：demo-mysql。 可用来源：superstore_returns。 请改用当前角色已授权的来源：superstore_returns。\"}], \"data\": {\"reason\": \"table_forbidden:dataforai.superstore_orders\", \"failureDimension\":"
+    },
+    "returns_read_source_excerpt": "{\"result\": {\"content\": [{\"type\": \"text\", \"text\": \"{\\\"sourceName\\\":\\\"superstore_returns\\\",\\\"yaml\\\":\\\"name: superstore_returns\\\\ntable: dataforai.superstore_returns\\\\ndescriptions:\\\\n  db: Demo 超市退货表\\\\n  ai: Demo return status records.\\\\ngrain:\\\\n  - id\\\\ncolumns:\\\\n  - name: id\\\\n    type: number\\\\n  - name: order_id\\\\n    type: string\\\\n  - name: returned\\\\n    type: string\\\\n  - name: source_system\\\\n    type: string\\\\n  - name: source_file\\\\n    type: string\\\\n  - name: source_sheet\\\\n    type",
+    "catalog_a_excerpt": "{\n  \"connections\": [\n    \"demo-mysql\"\n  ],\n  \"sources\": [\n    {\n      \"connectionId\": \"demo-mysql\",\n      \"schema\": \"dataforai\",\n      \"sourceName\": \"superstore_orders\",\n      \"table\": \"dataforai.superstore_orders\",\n      \"description\": \"Demo 超市订单 ODS 明细表\",\n      \"descriptionState\": \"present\"\n    }\n  ],\n  \"examples\": [\n    \"Call lucy_read_source with {\\\"connectionId\\\":\\\"demo-mysql\\\",\\\"sourceName\\\":\\\"superstore_orders\\\"} before choosing fields.\"\n  ]\n}",
+    "pe_plus_narrow_create": true,
+    "pe_plus_narrow_query": {
+      "isError": null,
+      "excerpt": "{\"content\": [{\"type\": \"text\", \"text\": \"{\\\"answer_verifiability\\\":{\\\"schema_version\\\":\\\"1\\\",\\\"sources\\\":[{\\\"connectionId\\\":\\\"demo-mysql\\\",\\\"schema\\\":\\\"dataforai\\\",\\\"sourceName\\\":\\\"superstore_orders\\\",\\\"table\\\":\\\"dataforai.superstore_orders\\\",\\\"display\\\":\\\"demo-mysql.dataforai.supe"
+    },
+    "row_policy_personal_limits": "NOT RUN this wave (needs dedicated row fixtures)"
+  },
+  "AOC-12": {
+    "verdict": "BLOCKED",
+    "reason": "无正式 MIP 接受基线／指纹；本候选未采样 SEED_ONLY 以外的正式组"
+  },
+  "AOC-17": {
+    "verdict": "NOT RUN",
+    "reason": "需站点 Explorer 人档＋显式控制面授与凭据转换夹具；本 lean 未备站点 Explorer 登录身份"
+  },
+  "AOC-18": {
+    "verdict": "BLOCKED",
+    "reason": "依赖同候选 LCR-07A／07B／07C 与概念写独立结果；INDEX 上 LCR 整套 BLOCKED、LCR-07C NOT RUN",
+    "lcr_pointer": "docs/qa/uat/suites/lucy-config-control-plane-role/runs/2026-12-03-codex-v040-docker-integration.md"
+  },
+  "wave_B_summary": {
+    "AOC-03": "PASS",
+    "AOC-04": "PASS",
+    "AOC-05": "PASS WITH GAP (SC-15 enable/disable NOT RUN)",
+    "AOC-06": "BLOCKED (Ops/Admin credential gate partial PASS; same-candidate LCR AC4/5/8/9/10 missing)",
+    "AOC-09": "PASS",
+    "AOC-10": "PASS WITH GAP (capability table allow/deny PASS; personal row-limit arm NOT RUN)",
+    "AOC-11": "PASS",
+    "AOC-12": "BLOCKED",
+    "AOC-16": "PASS WITH GAP (single-key query+preview PASS; commit write hangs LCR)",
+    "AOC-17": "NOT RUN",
+    "AOC-18": "BLOCKED"
+  }
+}

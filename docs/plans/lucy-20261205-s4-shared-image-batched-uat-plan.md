@@ -53,7 +53,7 @@ Docker Compose demo／隔离栈、`npm run demo:upgrade`、`uat:scale-baseline`�
 | **B0** | — | 镜像冻结＋R0 | L→（可选）S／T | — | 一次构建；抄 digest |
 | **B1** | **0186** | `UAT-SUITE-TARGET-10K-SCALE-BASELINE` | **Stack-T** | NOT RUN | 0.40 规模闸；Task 7 |
 | **B1b** | **0187** | `UAT-SUITE-B-TIER-JOURNEY-UX-REVALIDATION` | **Stack-T** | **PASS**（[B1b](../qa/uat/suites/b-tier-journey-ux-revalidation/runs/2026-12-05-cursor-b1b-btj.md)） | 前置 0186 check＝0；总册≠消费者 PASS |
-| **B2** | **0170** | `UAT-SUITE-ENTERPRISE-AOC-ROLES` | **Stack-L** | NOT RUN | 隔离 lean 亦可；默认同镜像挂 lean 项目 |
+| **B2** | **0170** | `UAT-SUITE-ENTERPRISE-AOC-ROLES` | **Stack-L** | NOT PASS | **执行主轨改挂** [并行 S5 收口 Plan](lucy-20261205-req0188-0189-0170-parallel-s5-closure-plan.md) **Lane U**；本表仅保留交叉引用，避免双窗抢跑 |
 | **B2** | **0183** | `UAT-SUITE-MCP-DETAIL-FILTER-REF` | **Stack-L** | NOT PASS | 纯 MCP；补齐 20 SC 必做臂 |
 | **B2** | **0167** | `UAT-SUITE-DISCOVERY-WEBUI-SWITCH` | **Stack-L** | BLOCKED | 仅补 DWS-12；夹具不足则保持 BLOCKED |
 | **B2** | **0146** | `UAT-SUITE-WEBUI-PAGE-TREND` | **Stack-L** | NOT PASS | 须**干净工作树**才能晋升 baseline；dirty 则本批只记 BLOCKED 原因 |

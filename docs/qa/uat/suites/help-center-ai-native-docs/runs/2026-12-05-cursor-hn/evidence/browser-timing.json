@@ -1,0 +1,11 @@
+{
+  "hn01_softNav_overview_to_help_ms": 52,
+  "hn01_full_navigation_load_ms": 98,
+  "hn01_api_nav_ms": 20.331,
+  "hn01_api_default_page_ms": 3.967,
+  "hn02_page_switch_observed": true,
+  "hn03_search_ready_ms": 61,
+  "hn03_click_result_ms": 702,
+  "hn04_copy_markdown": true,
+  "note": "Soft SPA timings include CDP automation overhead bounds; API column is independent curl sampling. Not p95."
+}

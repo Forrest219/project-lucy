@@ -4,8 +4,9 @@
 |---|---|
 | 文档类型 / 版本 | 产品功能合同 / v1.0 |
 | 日期 / 需求 | 2026-12-04 / REQ-0188，P1，不入既有核心分母 |
-| 阶段 | S4 |
-| 状态 | S4｜实现已落地待真实浏览器验收（2026-12-04）。服务端按页／AI-Native 端点、前端三栏阅读界面、API 契约与 41 项自动化单测／全量 WebUI 静态门禁均已通过；尚待独立 Docker 前台浏览器实测（含分列计时）。本条不表示功能合同已收口或可上线 |
+| 阶段 | S5 |
+| 状态 | **S5｜功能合同已收口（2026-12-05）**。UAT **PASS WITH FINDINGS**（[跑次](../qa/uat/suites/help-center-ai-native-docs/runs/2026-12-05-cursor-hn.md)）· [收口](../reviews/2026-12-05-req0188-s5-closure-record.md)。F1（未知 `.md` 404 形态）外挂。**≠ 可上线** |
+| 收口范围 | 功能合同 SC-01–SC-08。F1 已知差异不阻塞；不含可上线 |
 | 事实基线 | `lucy-v0.40` HEAD `379be24d`；单一内容真源 `docs/SYSTEM_HANDBOOK.md`；不纳入工作区其他在途 UAT/cutover 改动 |
 | 实施计划 | [Plan](../plans/lucy-20261204-help-center-ai-native-docs-plan.md) |
 | 测试台 | [UAT-SUITE-HELP-AI-NATIVE-DOCS](../qa/uat/suites/help-center-ai-native-docs/suite.md) |

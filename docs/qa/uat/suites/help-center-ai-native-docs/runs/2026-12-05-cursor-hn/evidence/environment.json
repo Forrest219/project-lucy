@@ -1,0 +1,15 @@
+{
+  "suite": "UAT-SUITE-HELP-AI-NATIVE-DOCS",
+  "req": "REQ-0188",
+  "container": "lucy-help-req0188",
+  "image": "project-lucy:req0188-help",
+  "imageId": "sha256:f307caf95afada64b51a5145880fb31d08f0e6448b34d8295243a4f7ad0059e8",
+  "gitSha": "8214d4b9c84990453830bec3e0cca8e649ca9632",
+  "gitDirty": true,
+  "webui": "http://127.0.0.1:55180",
+  "mcp": "http://127.0.0.1:57885/mcp",
+  "volume": "lucy-help-req0188-data",
+  "viewport": "1440x900",
+  "sharedDemoUntouched": true,
+  "handbookSha256": "870d9db4cfffdb1cdddfb8f3f5d8c7be0db76751daa27b88a9052bd9ed39314c"
+}

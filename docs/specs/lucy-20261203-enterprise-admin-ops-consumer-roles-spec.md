@@ -16,7 +16,7 @@
 | 字段 | 内容 |
 |---|---|
 | 阶段 | S4 |
-| 状态 | S4｜实现已落地，待验收。终稿已确权（v1.10）。**开发授权已获得**（2026-12-04，[授权记录](../reviews/2026-12-04-req0170-development-authorization.md)）。W-A／W-B／W-C 实现已入工作树；UAT：NOT RUN。≠ 功能合同收口；≠ 可上线。 |
+| 状态 | S4｜实现已落地，待验收。终稿已确权（v1.10）。**开发授权已获得**（2026-12-04）。UAT：**NOT PASS**（同候选 [R0](../qa/uat/suites/enterprise-admin-ops-consumer-roles/runs/2026-12-05-cursor-aoc-isolate-r0.md)／[W-A](../qa/uat/suites/enterprise-admin-ops-consumer-roles/runs/2026-12-05-cursor-aoc-wa.md) PASS；[W-B](../qa/uat/suites/enterprise-admin-ops-consumer-roles/runs/2026-12-05-cursor-aoc-wb.md) NOT PASS（06／12／18 BLOCKED）；W-C NOT RUN）。≠ 功能合同收口；≠ 可上线。 |
 | 终审记录 | [v1.2](../reviews/2026-12-03-req0170-v12-final-review.md) · [v1.3 Explorer 主称](../reviews/2026-12-03-req0170-v13-explorer-rename.md) · [v1.4 收尾](../reviews/2026-12-03-req0170-v14-site-access-roles.md) · [v1.4 终审](../reviews/2026-12-03-req0170-v14-codex-final-review.md) · [v1.5 修订定稿](../reviews/2026-12-03-req0170-v15-codex-fix.md) · [v1.5 独立审阅](../reviews/2026-12-03-req0170-v15-independent-review.md) · [v1.6 宽包与兼岗](../reviews/2026-12-03-req0170-v16-wide-grant-and-dual-hat.md) · [v1.7 运维双 MCP](../reviews/2026-12-03-req0170-v17-ops-dual-mcp.md) · [v1.8 过渡单钥](../reviews/2026-12-03-req0170-v18-single-key-interim.md) · [v1.9 SYNC-01／02](../reviews/2026-12-03-req0170-v19-sync-01-02.md) · [2026-12-03 文档定稿](../reviews/2026-12-03-permission-and-mcp-grant-final-review.md) |
 | 关联需求 | [REQ-0170](../backlog/entries/REQ-0170-enterprise-admin-ops-consumer-roles.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-enterprise-admin-ops-consumer-roles-plan.md) |

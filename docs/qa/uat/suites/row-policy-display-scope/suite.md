@@ -9,7 +9,7 @@
 | 环境 | 本机 Docker demo。RPDS-01／02 要宽授权夹具；RPDS-04 要 Hive。真实前台 Chrome 1920×1080。浏览器耗时与 API 耗时分列 |
 | 验收面 | `suite-faces.json`：`faces=[webui, api, mcp]`、`tier=strict` |
 | MIP | 显式豁免。本套件只证明修复后一次已授权问数仍成交，不主张问数暖态性能 |
-| 结果 | **NOT RUN**（S4｜实现已落地，待验收。套件已登记，尚未执行。登记≠执行。≠ 功能合同收口；≠ 可上线） |
+| 结果 | **PASS**（[2026-12-05-cursor-rpds-hive](runs/2026-12-05-cursor-rpds-hive.md)；RPDS-R0／01–06。开发台仍 S4。≠ 功能合同收口；≠ 可上线） |
 
 ## 必做用例
 
@@ -35,4 +35,5 @@
 
 ## 跑次
 
-尚无。
+- [2026-12-05-cursor-rpds-hive](runs/2026-12-05-cursor-rpds-hive.md) — **PASS**
+- [2026-12-05-cursor-rpds-blocked](runs/2026-12-05-cursor-rpds-blocked.md) — **BLOCKED**（历史：无 Hive／旧镜像）
