@@ -1495,7 +1495,7 @@ PUT /api/wiki/:key
 
 **阅读边界：** 本节与下方 10 问按 [权限架构文档终稿](design/design-2026-12-03-permission-and-mcp-grant-architecture.md) 解释目标合同。W-A 术语与账户／向导文案、W-B 运行时门禁、W-C 模板／种子／帮助对外主称「全启用表」与 required／open 诚实边界已按 REQ-0170 分波落地代码；浏览器／Docker UAT 仍 NOT RUN，不能据本节认定整条功能已验收通过。用途向导运行时门禁与配套规程自动授权等架构追加项另案。现有入口和兼容名称见下方四场景；当前机器 ID `lucy_admin`／`lucy_ops_reader`／`lucy-ops` 保留。
 
-##### 站点角色 vs 授权角色
+#### 站点角色 vs 授权角色
 
 深链：`/help?section=site-role-vs-access-role`。
 
