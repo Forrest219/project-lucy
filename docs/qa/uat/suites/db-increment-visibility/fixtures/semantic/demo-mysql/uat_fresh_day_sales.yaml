@@ -1,0 +1,29 @@
+name: uat_fresh_day_sales
+
+grain:
+  - biz_date
+  - region
+  - sku
+
+columns:
+  - name: biz_month
+    type: time
+    role: time
+    expr: DATE_FORMAT(biz_date, '%Y-%m')
+    descriptions:
+      db: 业务月
+      ai: Year-month from biz_date.
+
+measures:
+  - name: total_amount
+    expr: sum(amount)
+    description: 金额合计（日粒度 scale 表）。
+
+  - name: row_count
+    expr: count(*)
+    description: 行数。
+
+segments:
+  - name: posted_only
+    expr: status = 'posted'
+    description: 仅已过账行。

@@ -7,10 +7,17 @@
 #   bash scripts/uat/seed-db-increment-visibility-fixtures.sh status    [mysql|doris|hive|all]
 #   bash scripts/uat/seed-db-increment-visibility-fixtures.sh reset     [mysql|doris|hive|all]
 #
-# Objects (same names on every engine):
-#   uat_fresh_sales          — live fact; inject-nov writes here
-#   uat_fresh_sales_snapshot — stale mirror; inject-nov deliberately does NOT update
-#   uat_fresh_sales_cutoff   — view/filter copy with biz_date < 2025-11-01 (MySQL/Doris view; Hive table copy)
+# Scale (≥ UAT_FRESH_MIN_ROWS, default 10000) — day + hour grain:
+#   bash scripts/uat/seed-db-increment-visibility-fixtures.sh bootstrap-scale [mysql|hive|doris|all]
+#   bash scripts/uat/seed-db-increment-visibility-fixtures.sh inject-scale-day [mysql|hive|doris|all]
+#   bash scripts/uat/seed-db-increment-visibility-fixtures.sh inject-scale-hour [mysql|hive|doris|all]
+#   bash scripts/uat/seed-db-increment-visibility-fixtures.sh status-scale [mysql|hive|doris|all]
+#
+# Lean objects:
+#   uat_fresh_sales / _snapshot / _cutoff
+# Scale objects:
+#   uat_fresh_day_sales (+ snapshot/cutoff)   — day grain, sku dimension
+#   uat_fresh_hour_sales (+ snapshot/cutoff)  — hour grain (biz_ts)
 #
 # Docs: docs/qa/uat/suites/db-increment-visibility/
 set -euo pipefail
@@ -41,8 +48,17 @@ SNAP_TABLE="uat_fresh_sales_snapshot"
 CUTOFF_TABLE="uat_fresh_sales_cutoff"
 CUTOFF_DATE="2025-11-01"
 
+DAY_LIVE="uat_fresh_day_sales"
+DAY_SNAP="uat_fresh_day_sales_snapshot"
+DAY_CUTOFF="uat_fresh_day_sales_cutoff"
+HOUR_LIVE="uat_fresh_hour_sales"
+HOUR_SNAP="uat_fresh_hour_sales_snapshot"
+HOUR_CUTOFF="uat_fresh_hour_sales_cutoff"
+SCALE_GEN="$ROOT/scripts/uat/div-scale-generate.py"
+MIN_SCALE_ROWS="${UAT_FRESH_MIN_ROWS:-10000}"
+
 usage() {
-  echo "usage: $0 {bootstrap|inject-nov|status|reset} [mysql|doris|hive|all]" >&2
+  echo "usage: $0 {bootstrap|inject-nov|status|reset|bootstrap-scale|inject-scale-day|inject-scale-hour|status-scale} [mysql|doris|hive|all]" >&2
   exit 2
 }
 
@@ -368,6 +384,183 @@ FROM ${HIVE_DB}.${CUTOFF_TABLE};
 
 hive_reset() { hive_bootstrap; }
 
+# ---- Scale (day + hour, ≥ UAT_FRESH_MIN_ROWS) ------------------------------
+mysql_pipe_sql() {
+  local args=() f
+  while IFS= read -r line; do args+=("$line"); done < <(compose_args)
+  f="$1"
+  docker compose "${args[@]}" exec -T "$DB_SERVICE" \
+    mysql -u"$DB_USER" -p"$DB_PASSWORD" 2>/dev/null <"$f"
+}
+
+mysql_bootstrap_scale() {
+  mysql_ensure_up
+  echo "==> MySQL bootstrap-scale schema=$MYSQL_SCHEMA (min_rows=$MIN_SCALE_ROWS)"
+  local ddl day_sql hour_sql
+  ddl="$(mktemp -t div-scale-ddl.XXXXXX)"
+  day_sql="$(mktemp -t div-scale-day.XXXXXX)"
+  hour_sql="$(mktemp -t div-scale-hour.XXXXXX)"
+  python3 "$SCALE_GEN" day-ddl --schema "$MYSQL_SCHEMA" >"$ddl"
+  python3 "$SCALE_GEN" hour-ddl --schema "$MYSQL_SCHEMA" >>"$ddl"
+  mysql_pipe_sql "$ddl"
+  python3 "$SCALE_GEN" day-baseline --engine mysql --schema "$MYSQL_SCHEMA" >"$day_sql"
+  mysql_pipe_sql "$day_sql"
+  python3 "$SCALE_GEN" hour-baseline --engine mysql --schema "$MYSQL_SCHEMA" >"$hour_sql"
+  mysql_pipe_sql "$hour_sql"
+  mysql_sql "
+USE \`$MYSQL_SCHEMA\`;
+GRANT SELECT ON \`$MYSQL_SCHEMA\`.\`$DAY_LIVE\` TO '$APP_DB_USER'@'%';
+GRANT SELECT ON \`$MYSQL_SCHEMA\`.\`$DAY_SNAP\` TO '$APP_DB_USER'@'%';
+GRANT SELECT ON \`$MYSQL_SCHEMA\`.\`$DAY_CUTOFF\` TO '$APP_DB_USER'@'%';
+GRANT SELECT ON \`$MYSQL_SCHEMA\`.\`$HOUR_LIVE\` TO '$APP_DB_USER'@'%';
+GRANT SELECT ON \`$MYSQL_SCHEMA\`.\`$HOUR_SNAP\` TO '$APP_DB_USER'@'%';
+GRANT SELECT ON \`$MYSQL_SCHEMA\`.\`$HOUR_CUTOFF\` TO '$APP_DB_USER'@'%';
+FLUSH PRIVILEGES;
+"
+  rm -f "$ddl" "$day_sql" "$hour_sql"
+  mysql_status_scale
+}
+
+mysql_inject_scale_day() {
+  mysql_ensure_up
+  echo "==> MySQL inject-scale-day (live only)"
+  local sql
+  sql="$(mktemp -t div-scale-day-inj.XXXXXX)"
+  python3 "$SCALE_GEN" day-inject --engine mysql --schema "$MYSQL_SCHEMA" >"$sql"
+  mysql_pipe_sql "$sql"
+  rm -f "$sql"
+  mysql_status_scale
+}
+
+mysql_inject_scale_hour() {
+  mysql_ensure_up
+  echo "==> MySQL inject-scale-hour (live only)"
+  local sql
+  sql="$(mktemp -t div-scale-hour-inj.XXXXXX)"
+  python3 "$SCALE_GEN" hour-inject --engine mysql --schema "$MYSQL_SCHEMA" >"$sql"
+  mysql_pipe_sql "$sql"
+  rm -f "$sql"
+  mysql_status_scale
+}
+
+mysql_status_scale() {
+  mysql_ensure_up
+  echo "-- MySQL scale $MYSQL_SCHEMA --"
+  mysql_exec "
+SELECT 'day_live' AS obj, DATE_FORMAT(MAX(biz_date),'%Y-%m-%d'), COUNT(*),
+       SUM(CASE WHEN biz_date >= '$CUTOFF_DATE' THEN 1 ELSE 0 END)
+FROM \`$MYSQL_SCHEMA\`.\`$DAY_LIVE\`
+UNION ALL
+SELECT 'day_snapshot', DATE_FORMAT(MAX(biz_date),'%Y-%m-%d'), COUNT(*),
+       SUM(CASE WHEN biz_date >= '$CUTOFF_DATE' THEN 1 ELSE 0 END)
+FROM \`$MYSQL_SCHEMA\`.\`$DAY_SNAP\`
+UNION ALL
+SELECT 'hour_live', DATE_FORMAT(MAX(biz_ts),'%Y-%m-%d %H:00'), COUNT(*),
+       SUM(CASE WHEN biz_ts >= '2025-11-01 00:00:00' THEN 1 ELSE 0 END)
+FROM \`$MYSQL_SCHEMA\`.\`$HOUR_LIVE\`
+UNION ALL
+SELECT 'hour_snapshot', DATE_FORMAT(MAX(biz_ts),'%Y-%m-%d %H:00'), COUNT(*),
+       SUM(CASE WHEN biz_ts >= '2025-11-01 00:00:00' THEN 1 ELSE 0 END)
+FROM \`$MYSQL_SCHEMA\`.\`$HOUR_SNAP\`;
+" | awk -F'\t' 'BEGIN{printf "%-14s %20s %8s %10s\n","object","max","rows","post_cutoff"} {printf "%-14s %20s %8s %10s\n",$1,$2,$3,$4}'
+}
+
+hive_bootstrap_scale() {
+  hive_ensure_up
+  echo "==> Hive bootstrap-scale db=$HIVE_DB (min_rows=$MIN_SCALE_ROWS)"
+  local day_csv hour_csv sql
+  day_csv="$(python3 "$SCALE_GEN" day-baseline --engine hive-csv --out /tmp/uat_fresh_day_baseline.csv)"
+  hour_csv="$(python3 "$SCALE_GEN" hour-baseline --engine hive-csv --out /tmp/uat_fresh_hour_baseline.csv)"
+  beeline -e "DROP DATABASE IF EXISTS ${HIVE_DB}_scale CASCADE;" >/dev/null 2>&1 || true
+  docker exec -u 0 "$HS2_CONTAINER" rm -rf "/opt/hive/data/warehouse/${HIVE_DB}_scale.db" 2>/dev/null || true
+  # Reuse HIVE_DB with scale table names alongside lean tables when possible
+  sql="$(mktemp -t div-hive-scale.XXXXXX)"
+  cat >"$sql" <<SQL
+CREATE DATABASE IF NOT EXISTS ${HIVE_DB};
+DROP TABLE IF EXISTS ${HIVE_DB}.${DAY_LIVE};
+DROP TABLE IF EXISTS ${HIVE_DB}.${DAY_SNAP};
+DROP TABLE IF EXISTS ${HIVE_DB}.${DAY_CUTOFF};
+DROP TABLE IF EXISTS ${HIVE_DB}.${HOUR_LIVE};
+DROP TABLE IF EXISTS ${HIVE_DB}.${HOUR_SNAP};
+DROP TABLE IF EXISTS ${HIVE_DB}.${HOUR_CUTOFF};
+CREATE TABLE ${HIVE_DB}.${DAY_LIVE} (
+  biz_date DATE, region STRING, sku INT, amount DOUBLE, status STRING
+) ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' STORED AS TEXTFILE;
+CREATE TABLE ${HIVE_DB}.${DAY_SNAP} LIKE ${HIVE_DB}.${DAY_LIVE};
+CREATE TABLE ${HIVE_DB}.${DAY_CUTOFF} LIKE ${HIVE_DB}.${DAY_LIVE};
+CREATE TABLE ${HIVE_DB}.${HOUR_LIVE} (
+  biz_ts TIMESTAMP, region STRING, sku INT, amount DOUBLE, status STRING
+) ROW FORMAT DELIMITED FIELDS TERMINATED BY ',' STORED AS TEXTFILE;
+CREATE TABLE ${HIVE_DB}.${HOUR_SNAP} LIKE ${HIVE_DB}.${HOUR_LIVE};
+CREATE TABLE ${HIVE_DB}.${HOUR_CUTOFF} LIKE ${HIVE_DB}.${HOUR_LIVE};
+SQL
+  docker cp "$sql" "$HS2_CONTAINER:/tmp/uat-fresh-scale-ddl.sql"
+  docker cp "$day_csv" "$HS2_CONTAINER:/tmp/uat_fresh_day_baseline.csv"
+  docker cp "$hour_csv" "$HS2_CONTAINER:/tmp/uat_fresh_hour_baseline.csv"
+  docker exec -u 0 "$HS2_CONTAINER" chmod 644 /tmp/uat-fresh-scale-ddl.sql /tmp/uat_fresh_day_baseline.csv /tmp/uat_fresh_hour_baseline.csv
+  beeline -f /tmp/uat-fresh-scale-ddl.sql
+  beeline -e "LOAD DATA LOCAL INPATH '/tmp/uat_fresh_day_baseline.csv' INTO TABLE ${HIVE_DB}.${DAY_LIVE};"
+  beeline -e "LOAD DATA LOCAL INPATH '/tmp/uat_fresh_hour_baseline.csv' INTO TABLE ${HIVE_DB}.${HOUR_LIVE};"
+  beeline -e "INSERT INTO ${HIVE_DB}.${DAY_SNAP} SELECT * FROM ${HIVE_DB}.${DAY_LIVE};"
+  beeline -e "INSERT INTO ${HIVE_DB}.${HOUR_SNAP} SELECT * FROM ${HIVE_DB}.${HOUR_LIVE};"
+  beeline -e "INSERT INTO ${HIVE_DB}.${DAY_CUTOFF} SELECT * FROM ${HIVE_DB}.${DAY_LIVE} WHERE biz_date < DATE '${CUTOFF_DATE}';"
+  beeline -e "INSERT INTO ${HIVE_DB}.${HOUR_CUTOFF} SELECT * FROM ${HIVE_DB}.${HOUR_LIVE} WHERE biz_ts < TIMESTAMP '2025-11-01 00:00:00';"
+  rm -f "$sql"
+  hive_status_scale
+}
+
+hive_inject_scale_day() {
+  hive_ensure_up
+  echo "==> Hive inject-scale-day"
+  local csv
+  csv="$(python3 "$SCALE_GEN" day-inject --engine hive-csv --out /tmp/uat_fresh_day_inject.csv)"
+  docker cp "$csv" "$HS2_CONTAINER:/tmp/uat_fresh_day_inject.csv"
+  docker exec -u 0 "$HS2_CONTAINER" chmod 644 /tmp/uat_fresh_day_inject.csv
+  beeline -e "LOAD DATA LOCAL INPATH '/tmp/uat_fresh_day_inject.csv' INTO TABLE ${HIVE_DB}.${DAY_LIVE};"
+  hive_status_scale
+}
+
+hive_inject_scale_hour() {
+  hive_ensure_up
+  echo "==> Hive inject-scale-hour"
+  local csv
+  csv="$(python3 "$SCALE_GEN" hour-inject --engine hive-csv --out /tmp/uat_fresh_hour_inject.csv)"
+  docker cp "$csv" "$HS2_CONTAINER:/tmp/uat_fresh_hour_inject.csv"
+  docker exec -u 0 "$HS2_CONTAINER" chmod 644 /tmp/uat_fresh_hour_inject.csv
+  beeline -e "LOAD DATA LOCAL INPATH '/tmp/uat_fresh_hour_inject.csv' INTO TABLE ${HIVE_DB}.${HOUR_LIVE};"
+  hive_status_scale
+}
+
+hive_status_scale() {
+  hive_ensure_up
+  echo "-- Hive scale $HIVE_DB --"
+  beeline --silent=true --outputformat=tsv2 -e "
+SELECT 'day_live', CAST(MAX(biz_date) AS STRING), COUNT(*),
+       SUM(CASE WHEN biz_date >= DATE '${CUTOFF_DATE}' THEN 1 ELSE 0 END)
+FROM ${HIVE_DB}.${DAY_LIVE}
+UNION ALL
+SELECT 'day_snapshot', CAST(MAX(biz_date) AS STRING), COUNT(*),
+       SUM(CASE WHEN biz_date >= DATE '${CUTOFF_DATE}' THEN 1 ELSE 0 END)
+FROM ${HIVE_DB}.${DAY_SNAP}
+UNION ALL
+SELECT 'hour_live', CAST(MAX(biz_ts) AS STRING), COUNT(*),
+       SUM(CASE WHEN biz_ts >= TIMESTAMP '2025-11-01 00:00:00' THEN 1 ELSE 0 END)
+FROM ${HIVE_DB}.${HOUR_LIVE}
+UNION ALL
+SELECT 'hour_snapshot', CAST(MAX(biz_ts) AS STRING), COUNT(*),
+       SUM(CASE WHEN biz_ts >= TIMESTAMP '2025-11-01 00:00:00' THEN 1 ELSE 0 END)
+FROM ${HIVE_DB}.${HOUR_SNAP};
+" 2>/dev/null | grep -E '^(day_|hour_)' || true
+}
+
+doris_bootstrap_scale() {
+  echo "BLOCKED: Doris scale seed not implemented in this revision; use mysql/hive scale or extend seed" >&2
+  exit 2
+}
+doris_inject_scale_day() { doris_bootstrap_scale; }
+doris_inject_scale_hour() { doris_bootstrap_scale; }
+doris_status_scale() { doris_bootstrap_scale; }
+
 run_engine() {
   local eng="$1"
   case "$eng" in
@@ -377,6 +570,10 @@ run_engine() {
         inject-nov) mysql_inject_nov ;;
         status) mysql_status ;;
         reset) mysql_reset ;;
+        bootstrap-scale) mysql_bootstrap_scale ;;
+        inject-scale-day) mysql_inject_scale_day ;;
+        inject-scale-hour) mysql_inject_scale_hour ;;
+        status-scale) mysql_status_scale ;;
         *) usage ;;
       esac
       ;;
@@ -386,6 +583,7 @@ run_engine() {
         inject-nov) doris_inject_nov ;;
         status) doris_status ;;
         reset) doris_reset ;;
+        bootstrap-scale|inject-scale-day|inject-scale-hour|status-scale) doris_bootstrap_scale ;;
         *) usage ;;
       esac
       ;;
@@ -395,6 +593,10 @@ run_engine() {
         inject-nov) hive_inject_nov ;;
         status) hive_status ;;
         reset) hive_reset ;;
+        bootstrap-scale) hive_bootstrap_scale ;;
+        inject-scale-day) hive_inject_scale_day ;;
+        inject-scale-hour) hive_inject_scale_hour ;;
+        status-scale) hive_status_scale ;;
         *) usage ;;
       esac
       ;;

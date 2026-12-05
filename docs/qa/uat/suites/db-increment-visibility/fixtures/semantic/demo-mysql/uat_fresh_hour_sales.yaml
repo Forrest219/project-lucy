@@ -1,0 +1,37 @@
+name: uat_fresh_hour_sales
+
+grain:
+  - biz_ts
+  - region
+  - sku
+
+columns:
+  - name: biz_hour
+    type: time
+    role: time
+    expr: DATE_FORMAT(biz_ts, '%Y-%m-%d %H:00:00')
+    descriptions:
+      db: 业务小时
+      ai: Hour bucket truncated from biz_ts.
+
+  - name: biz_date
+    type: time
+    role: time
+    expr: DATE(biz_ts)
+    descriptions:
+      db: 业务日
+      ai: Calendar date of biz_ts.
+
+measures:
+  - name: total_amount
+    expr: sum(amount)
+    description: 金额合计（小时粒度 scale 表）。
+
+  - name: row_count
+    expr: count(*)
+    description: 行数。
+
+segments:
+  - name: posted_only
+    expr: status = 'posted'
+    description: 仅已过账行。
