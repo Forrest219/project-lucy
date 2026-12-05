@@ -31,7 +31,7 @@
 | 0177／C2 | [Spec](../specs/lucy-20261203-ops-config-assistant-access-governance-spec.md)、[Plan](../plans/lucy-20261203-ops-config-assistant-access-governance-plan.md)、[UAT](../qa/uat/suites/ops-config-assistant-access-governance/suite.md)、[entry](../backlog/entries/REQ-0177-ops-config-assistant-access-governance.md) | S1／v0.1-draft；未终稿、未开发授权；NOT RUN；挂 0182 |
 | 0178／C3 | [Spec](../specs/lucy-20261203-ops-config-assistant-credentials-spec.md)、[Plan](../plans/lucy-20261203-ops-config-assistant-credentials-plan.md)、[UAT](../qa/uat/suites/ops-config-assistant-credentials/suite.md)、[entry](../backlog/entries/REQ-0178-ops-config-assistant-credentials.md) | S1／v0.1-draft；未终稿、未开发授权；NOT RUN；挂 0182 |
 | 0179／Current Identity | [Spec](../specs/lucy-20261203-mcp-initialize-current-identity-spec.md)、[Plan](../plans/lucy-20261203-mcp-initialize-current-identity-plan.md)、[UAT](../qa/uat/suites/mcp-initialize-current-identity/suite.md)、[entry](../backlog/entries/REQ-0179-mcp-initialize-current-identity.md) | S1／v0.1-draft；未终稿、未开发授权；NOT RUN；与 0182 正交 |
-| 登记与批次 | [backlog](../backlog/README.md)、[UAT INDEX](../qa/uat/INDEX.md)、[landing](2026-12-03-batch3-ops-satellite-docs-landing.md)、[进度板](../plans/lucy-20261203-s2-s3-s4-dependency-progress-plan.md) | 草稿区与活跃主表分离；五套 NOT RUN；Batch 3 未取得运行开发或 G-DOC-B1 授权 |
+| 登记与批次 | [backlog](../backlog/README.md)、[UAT INDEX](../qa/uat/INDEX.md)、[landing](2026-12-03-batch3-ops-satellite-docs-landing.md)、[进度板](../roadmap/lucy-20261203-s2-s3-s4-dependency-progress.md) | 草稿区与活跃主表分离；五套 NOT RUN；Batch 3 未取得运行开发或 G-DOC-B1 授权 |
 
 六个 Spec 的阶段／状态分别见各文件 `:18-19`（Program、C1a、C1b、C2、C3、0179）；五套 suite 的结果均见各自 `:9`；INDEX 对应主行为 `docs/qa/uat/INDEX.md:11-15`。
 
@@ -110,7 +110,7 @@ Program 的上述形态问题在 HEAD 已存在，本次并非新引入，但它
 | 写权权威链接 | 设计 `:25-26`、Program Spec `:42`、C3 Spec `:52,65` 均实际链接 0161 §5.2.1，并明确摘要不替代完整不变量；链接目标章节存在。H-02 是子条判据／验收落实缺口，不能因有链接而跳过 |
 | 草稿区与活跃主表 | `docs/backlog/README.md:186-199` 明确不计活跃完成率分母。相对 HEAD，backlog diff 仅在活跃表后追加草稿区，未改写活跃表已有行 |
 | 0172／0173 撞号保护；0174／0182 分离 | backlog `:25-26` 仍分别为运行重复计算治理／宽角色去笛卡尔积；草稿 `:188,198-199` 保留正式编号边界。0182 entry `:7`、Program Spec `:20` 与总计划 `docs/plans/lucy-20261203-v040-architecture-integration-plan.md:28` 均把 0174 留给整实例恢复指代／待入池、0182 留给助手 |
-| G-DOC-B1 未被 Batch 3 放行 | 进度板 `docs/plans/lucy-20261203-s2-s3-s4-dependency-progress-plan.md:8-9,20,52-54,111-112` 保留 D2／D4 TODO、卫星 REVIEW；landing `:25` 明确本批不放行 |
+| G-DOC-B1 未被 Batch 3 放行 | 进度板 `docs/roadmap/lucy-20261203-s2-s3-s4-dependency-progress.md:8-9,20,52-54,111-112` 保留 D2／D4 TODO、卫星 REVIEW；landing `:25` 明确本批不放行 |
 | 导航与执行环境 | 五条卫星 Spec 均声明不增删导航；未发现当次运行导航授权的冒领。验收环境使用 Docker／纯 MCP；没有以客户 K8s／Helm 验证替代本批功能证据 |
 
 ## 5. 最小修订清单

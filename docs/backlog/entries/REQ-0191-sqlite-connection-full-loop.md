@@ -5,7 +5,7 @@
 | 文档类型 | 常青需求池概念／需求正文（一需一档）。**不是**功能 Spec，**不构成**开发授权 |
 | 稳定 ID | `REQ-0191` |
 | 类型 | `需求`（数据连接能力闭环与 `verified` 认证；0.40 波次 4 子项，承接 `REQ-0190` W4-1） |
-| 优先级 | `P0`（入 [0.40 核心方向](../../plans/lucy-20261204-lucy-0-40-core-direction-plan.md) 连接闸／波次 4） |
+| 优先级 | `P0`（入 [0.40 核心方向](../../roadmap/lucy-20261204-lucy-0-40-core-direction.md) 连接闸／波次 4） |
 | 阶段 | `S4`（以配对 Spec 头部「阶段」为唯一事实源） |
 | 目标版本 | `v0.40.0` |
 | 授权边界 | 委托人 2026-12-05 授权起草 Spec 套件并明示开发授权；Task 1–5 已落地，待 UAT |
@@ -40,6 +40,6 @@
 - Plan：[docs/plans/lucy-20261205-sqlite-connection-full-loop-plan.md](../../plans/lucy-20261205-sqlite-connection-full-loop-plan.md)（`S4`）
 - UAT：[UAT-SUITE-SQLITE-CONNECTION-FULL-LOOP](../../qa/uat/suites/sqlite-connection-full-loop/suite.md)（`NOT RUN`）
 - 伞形总册：[REQ-0190](REQ-0190-data-connections-verified-support.md)
-- 方向：[lucy-20261204-lucy-0-40-core-direction-plan.md](../../plans/lucy-20261204-lucy-0-40-core-direction-plan.md) §4.5／§5.4
+- 方向：[lucy-20261204-lucy-0-40-core-direction.md](../../roadmap/lucy-20261204-lucy-0-40-core-direction.md) §4.5／§5.4
 - 发版范围：[v0.40.0-scope.md](../../releases/v0.40.0-scope.md)
 - 常青需求池：[../README.md](../README.md)

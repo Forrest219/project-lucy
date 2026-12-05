@@ -443,16 +443,16 @@ Plan「状态」行去首尾空白与前导 `*` 后，须以 `阶段:<CODE>`／`
 
 | # | 要求 | 出处 | 机器门禁 |
 |---|---|---|---|
-| 1 | **Spec 落 `docs/specs/`、Plan 落 `docs/plans/`**。二者共用编号 `lucy-YYYYMMDD-<slug>`，文件名分别为 `lucy-YYYYMMDD-<slug>-spec.md` 与 `lucy-YYYYMMDD-<slug>-plan.md`。`slug` 只用小写字母、数字和连字符，**不得把版本号写入文件名** | 本文件「Spec 落位规则」与「功能闭口与发布取证」 | `lint:spec-docs`（规则 `filename`） |
+| 1 | **Spec 落 `docs/specs/`、功能／批次实施 Plan 落 `docs/plans/`、非施工治理／方向／Roadmap Checklist／Taskboard／作战进度板落 `docs/roadmap/`**。Spec 与 Plan 共用编号 `lucy-YYYYMMDD-<slug>`，文件名分别为 `lucy-YYYYMMDD-<slug>-spec.md` 与 `lucy-YYYYMMDD-<slug>-plan.md`（**不得把版本号写入文件名**）；优先用脚手架 `npm run new:plan -- <slug>` / `npm run new:roadmap -- <slug>` 生成 | 本文件「Spec 落位规则」与「功能闭口与发布取证」 | `lint:spec-docs`（规则 `filename`） |
 | 2 | **Spec 含「核心流程（伪代码）」/「Core Algorithm」**，或**显式写明伪代码豁免** | 本文件「Spec 内容规格」 | `lint:spec-docs`（规则 `pseudocode`） |
-| 3 | **Spec 头部元数据含「文档类型 / 版本」与「状态」**；**Plan 头部含「状态」「授权边界」「验收」** | 本文件「Spec 内容规格」 | `lint:spec-docs`（规则 `metadata`） |
-| 4 | **Plan 含 目标 / 开工前置 / 验收 / 完成定义 / 风险 五类小节**（措辞可不同，按语义匹配） | 本文件「强制流程：Plan Mode」与本节 | `lint:spec-docs`（规则 `plan-parts`） |
+| 3 | **Spec 头部元数据含「文档类型 / 版本」与「状态」**；**Plan 头部含「状态」「授权边界」「验收」**；**Roadmap 文档头部含「状态」「授权边界」** | 本文件「Spec 内容规格」 | `lint:spec-docs`（规则 `metadata`） |
+| 4 | **Plan 含 目标 / 开工前置 / 验收 / 完成定义 / 风险 五类小节**（措辞可不同，按语义匹配；`docs/roadmap/` 豁免五段施工小节） | 本文件「强制流程：Plan Mode」与本节 | `lint:spec-docs`（规则 `plan-parts`） |
 | 5 | **含 `Terminology Compliance` 小节 ⇒ 必须含 `This feature follows …` 与 `New terms:`** | 本文件「新模块必填 Terminology Compliance」 | `lint:spec-docs`（规则 `term-shape`） |
 | 6 | **含 `Design System Compliance` 小节 ⇒ 必须用规定模板四段式**（`Referenced Specs` / `What This Change Follows` / `Exceptions (If Any)` / `Follow-up Needed`） | 本文件「WebUI 设计规范」＋ [`webui/docs/design-system/30-pr-compliance-template.md`](../../webui/docs/design-system/30-pr-compliance-template.md) | `lint:spec-docs`（规则 `ds-shape`） |
-| 7 | **Spec / Plan 必须登记进对应索引**：`docs/specs/` → `docs/README.md`；`docs/plans/` → `docs/plans/README.md` | 本节 | `lint:spec-docs`（规则 `index`） |
+| 7 | **Spec / Plan / Roadmap 必须登记进对应索引**：`docs/specs/` → `docs/README.md`；`docs/plans/` → `docs/plans/README.md`；`docs/roadmap/` → `docs/roadmap/README.md` | 本节 | `lint:spec-docs`（规则 `index`） |
 | 8 | **新增命令 / CI job 必须在测试门禁文档登记** | [`docs/governance/test-layers-and-release-gates.md`](test-layers-and-release-gates.md) §2「Current Commands」与 §8「CI Mapping」 | 无（人工核对） |
 | 9 | **文件名是 Spec 的身份**。台账号只写在元数据里，且仅当该功能挂在对应登记册上（v0.25 登记册见 [`docs/plans/2026-10-18-lucy-2.5-upgrade-proposal.md`](../plans/2026-10-18-lucy-2.5-upgrade-proposal.md)）；没有则写「无」。不把台账号或 WebUI 流水号当作 Spec 的名字，也不另派第二套编号 | 本文件「功能闭口与发布取证」 | 文件名见第 1 条；元数据里的台账号由评审核对 |
-| 10 | **落盘后跑一遍机器门禁并逐条勾销本表**；不得以「门禁全绿」替代形态自查 | 本节 | `lint:spec-docs` + `lint:spec` + `lint:terminology` + `lint:ia-boundary` |
+| 10 | **落盘后立即跑单文件严格校验与机器门禁**（`node scripts/lint-spec-docs.mjs --file <path>`，未跟踪文件也会严格报错）并逐条勾销本表；**禁止 Agent 擅自使用 `--no-verify` 或 `LUCY_SKIP_HOOKS=1` 绕过 Git hooks** | 本节 | `lint:spec-docs` + `lint:spec` + `lint:terminology` + `lint:ia-boundary` |
 | 11 | **功能 Spec 含「闭口层级」**。层级只能是「功能合同」或「发布取证」，并写明本条承诺、本条出口、不在本条出口、上线关系。功能合同写「本条收口不表示可上线」；发布取证写「本条通过不表示各模块无问题」 | 本文件「功能闭口与发布取证」 | `lint:spec-docs`（规则 `close-layer`） |
 | 12 | **已作废的状态句不得裸写**。「未执行且不排期」「未执行且未排期」「不可交付 UAT」若出现，作废标记必须紧贴该句。「未作废」和同一行里另一件事的「作废」不算。本规则不走基线豁免 | 本文件「功能闭口与发布取证」 | `lint:spec-docs`（规则 `stale-status`） |
 | 13 | **触发的 Spec 写交互合同或豁免**。触发、豁免、文法以本 Spec 为准；机器门禁是 `lint:spec-docs` | [`lucy-20261107-ui-interaction-contract-gate-spec.md`](../specs/lucy-20261107-ui-interaction-contract-gate-spec.md) | `lint:spec-docs`（规则 `interaction-contract`） |

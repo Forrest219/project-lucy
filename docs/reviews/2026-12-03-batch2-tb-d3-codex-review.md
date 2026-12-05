@@ -28,7 +28,7 @@
 
 ### H-01｜高：TB-D3 对照表没有交付 Taskboard 要求的完整逐场景映射
 
-证据：`docs/plans/lucy-20261203-s2-s3-s4-dependency-taskboard-plan.md:82–89` 点名各配对 Plan、LCR-07A／B／C、AOC-18，并列出三组内具体场景；`docs/reviews/2026-12-03-tb-d3-write-right-alignment.md:14–18` 实际只有三行归组。
+证据：`docs/roadmap/lucy-20261203-s2-s3-s4-dependency-taskboard.md:82–89` 点名各配对 Plan、LCR-07A／B／C、AOC-18，并列出三组内具体场景；`docs/reviews/2026-12-03-tb-d3-write-right-alignment.md:14–18` 实际只有三行归组。
 
 具体缺口：
 
@@ -40,11 +40,11 @@
 
 ### H-02｜高：进度板 8 处 Markdown 链接没有仓库目标
 
-`docs/plans/lucy-20261203-s2-s3-s4-dependency-progress-plan.md:51,121` 将 TB-D1 来源写成相对链接 `(aebdaba7-a30b-4777-bc88-4e492bcd33e5)`，实际解析至 `docs/plans/aebdaba7-a30b-4777-bc88-4e492bcd33e5`，目标不存在。
+`docs/roadmap/lucy-20261203-s2-s3-s4-dependency-progress.md:51,121` 将 TB-D1 来源写成相对链接 `(aebdaba7-a30b-4777-bc88-4e492bcd33e5)`，实际解析至 `docs/plans/aebdaba7-a30b-4777-bc88-4e492bcd33e5`，目标不存在。
 
 同文件 60、61、122 行的 `78bfc030-d95e-4b44-931b-faa164c0f013`，以及 69、90、123 行的 `af983906-5b99-4b16-a9e2-7808c3debb53` 也均不存在相对文件目标。这些是裸 UUID，不是可解析的仓库证据链接。后六处仅核验链接存在性，不评价其批次外工作结论。
 
-TB-D1 的权威正文可直接引用，不必以不可打开的会话标识承接已完成来源。依据 Taskboard `docs/plans/lucy-20261203-s2-s3-s4-dependency-taskboard-plan.md:51`，文档门禁需要正文锚点、实际差分及复审记录；UUID 可以保留为普通标识，不能冒充可打开的文件证据。
+TB-D1 的权威正文可直接引用，不必以不可打开的会话标识承接已完成来源。依据 Taskboard `docs/roadmap/lucy-20261203-s2-s3-s4-dependency-taskboard.md:51`，文档门禁需要正文锚点、实际差分及复审记录；UUID 可以保留为普通标识，不能冒充可打开的文件证据。
 
 ### M-01｜中：0170 Plan／UAT 把已有 LCR 跑次写成“NOT RUN／尚无”
 
@@ -122,7 +122,7 @@ SOT 为 `docs/specs/lucy-20261203-enterprise-admin-ops-consumer-roles-spec.md:7,
 | `docs/reviews/2026-12-03-permission-and-mcp-grant-final-review.md` | 9、15–28、34–35、48–56 行：未把文档检查当运行通过；镜像检查自述不可替代现值，见 M-02 |
 | `docs/reviews/2026-12-03-tb-d3-write-right-alignment.md` | 7–24 行：保留 G-DOC-B1 与运行授权边界，但逐场景交付不完整，见 H-01／L-03 |
 | `docs/governance/test-layers-and-release-gates.md` | 13–19、44–48、106–116 行：分层与文档检查边界不代替 UAT；当前新增 REQ-0180 登记不属于本批 |
-| `docs/plans/lucy-20261203-s2-s3-s4-dependency-progress-plan.md` | 7–12、20、30、51–54、109–110 行：D3 REVIEW、D4 TODO、G-DOC-B1 TODO；0170 仍待开发授权；见 H-02 |
+| `docs/roadmap/lucy-20261203-s2-s3-s4-dependency-progress.md` | 7–12、20、30、51–54、109–110 行：D3 REVIEW、D4 TODO、G-DOC-B1 TODO；0170 仍待开发授权；见 H-02 |
 
 画像核对：0170 Spec 261–272 行覆盖四画像及子面，P2 权限授权面下降有 Admin 代签／单钥装机补偿，挂 AOC-05／06／16；P1 纯 MCP 主路径有 SC-12／AOC-09 与 AOC-16／18 的成功对照。本批只审文档，未证明这些补偿在运行态成立；没有新增导航授权或用户可见路径变更。
 
@@ -133,7 +133,7 @@ SOT 为 `docs/specs/lucy-20261203-enterprise-admin-ops-consumer-roles-spec.md:7,
 | 对应发现 | 文件与段落 | 最小修订与期望句子 |
 |---|---|---|
 | H-01 | `docs/reviews/2026-12-03-tb-d3-write-right-alignment.md`「逐场景对照」 | 按上表拆出两种首次起点、两方向扩权、失权重授、共享 Role、并发两顺序、各失败点与重启；增加 Plan 出口列。明确：“0170 Plan 4b／W-B 首次、W-C 复核；概念 Plan S8。首次概念写映射 06，反向扩权映射 08；并发／共享 Role／重授映射 LCR-07A＋概念 06，失败／终态／重启映射 LCR-07B＋概念 06。各项均待独立同候选证据，不放行 G-DOC-B1。” |
-| H-02 | `docs/plans/lucy-20261203-s2-s3-s4-dependency-progress-plan.md` 51、121 行；60／61／69／90／122／123 行 | TB-D1 改为可打开的 Spec §5.2.1 链接，并写：“TB-D1 基线为 REQ-0161 Spec v0.5 §5.2.1；G-DOC-B1 仍待 D2／D3／D4。” 其余 UUID 若仅会话标识则改普通代码文本，句式为“会话标识：`<UUID>`；仓库证据见本行实际工件”。不得虚构文件或把不存在的 UUID 继续排成证据链接。 |
+| H-02 | `docs/roadmap/lucy-20261203-s2-s3-s4-dependency-progress.md` 51、121 行；60／61／69／90／122／123 行 | TB-D1 改为可打开的 Spec §5.2.1 链接，并写：“TB-D1 基线为 REQ-0161 Spec v0.5 §5.2.1；G-DOC-B1 仍待 D2／D3／D4。” 其余 UUID 若仅会话标识则改普通代码文本，句式为“会话标识：`<UUID>`；仓库证据见本行实际工件”。不得虚构文件或把不存在的 UUID 继续排成证据链接。 |
 | M-01 | `docs/plans/lucy-20261203-enterprise-admin-ops-consumer-roles-plan.md`「开工前置」；`docs/qa/uat/suites/enterprise-admin-ops-consumer-roles/suite.md`「REQ-0161 依赖与跑次」 | 将 LCR 尚无执行改为：“LCR 已有 2026-12-03 Docker 集成跑次，整套 BLOCKED；LCR-07C 仍 NOT RUN。已有局部结果不代替 AOC-06／18 所需同候选独立依赖证据；REQ-0170 本套仍 NOT RUN。” 链接现有具名跑次，勿推导其他 LCR 分项已通过。 |
 | M-02 | `docs/backlog/README.md` REQ-0170 行；`docs/governance/e2e-ledger.md` REQ-0170 行；`docs/qa/uat/INDEX.md` AOC 行 | 用 Spec 现值更新 v1.8 镜像，期望核心句：“S2｜终稿已确权（v1.10）。待开发授权。UAT：NOT RUN。≠ 可上线。” 确权说明按 SOT 完整复制；需求池 Spec 标签改 v1.10；历史 v1.8 审阅仅作为历史指针保留。 |
 | M-02 | `docs/reviews/2026-12-03-permission-and-mcp-grant-final-review.md`「验证记录」48 行 | 保留原检查历史，追加：“该项为当次检查快照；Batch 2 独立复核发现三处 0170 镜像仍为 v1.8，后续修订及复验结果另记，不以本行替代当前工作树核验。” 修复后再附实际复验结论。 |

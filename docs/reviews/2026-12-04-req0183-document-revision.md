@@ -71,7 +71,7 @@ v0.1-draft 初审退回：3 项 P1、2 项 P2。以下保留原发现和当前�
 | `git diff --check` 与新增文档空白检查 | 通过 | 不暂存／提交文件；新增未跟踪文件另行核对 |
 | 运行文件变更保护 | 通过 | 对 tracked／untracked 的 webui／scripts／deploy 及根 package 清单共 2737 文件，在本轮修改前后计算路径＋内容聚合 SHA-256 相同：`82495918710488a0a0e023b7a50f344887471c5bf579f519b4a8fae2f35e7e43` |
 
-整库形态失败对象：`lucy-20261203-customer-authoring-skills-{spec,plan}.md` 两份缺索引；`lucy-20261203-s2-s3-s4-dependency-progress-plan.md` 文件名、Plan 五类小节及元数据共 7 项；`lucy-20261203-s2-s3-s4-dependency-taskboard-plan.md` 文件名 1 项。本轮不修改这些无关文档或豁免基线，整库失败保留。
+整库形态失败对象：`lucy-20261203-customer-authoring-skills-{spec,plan}.md` 两份缺索引；`lucy-20261203-s2-s3-s4-dependency-progress.md` 文件名、Plan 五类小节及元数据共 7 项；`lucy-20261203-s2-s3-s4-dependency-taskboard.md` 文件名 1 项。本轮不修改这些无关文档或豁免基线，整库失败保留。
 
 过程日志存 `inbox/req0183-document-revision/`（临时产物，非 UAT 跑次）；本记录已列出实际结论与失败对象。机器文档检查不能证明实现、用户体验或运行验收通过。
 

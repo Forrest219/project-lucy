@@ -29,6 +29,8 @@
     "lint:status-funnel": "node scripts/lint-spec-docs.mjs --rule=status-funnel",
     "lint:inventory-stage": "node scripts/lint-spec-docs.mjs --rule=inventory-stage",
     "lint:spec-docs:test": "node --test scripts/lint-spec-docs.test.mjs",
+    "new:plan": "node scripts/new-doc.mjs --kind=plan",
+    "new:roadmap": "node scripts/new-doc.mjs --kind=roadmap",
     "mig:funnel-inventory": "node scripts/mig-funnel-inventory-backfill.mjs",
     "lint:e2e-ledger": "node scripts/uat/check-e2e-ledger.mjs",
     "pm:gaps": "node scripts/pm/release-gap-radar.mjs",

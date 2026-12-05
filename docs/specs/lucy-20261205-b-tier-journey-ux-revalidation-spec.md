@@ -10,7 +10,7 @@
 | 阶段 | **S4** |
 | 状态 | **S4｜实现已落地，待验收**（v0.1）。**开发授权已获得**（2026-12-05）。总册 Spec／Plan／UAT 脚手架与 `b-tier-journey-ux-preflight` 已入树；UAT **PASS**（[2026-12-05-cursor-b1b-btj](../qa/uat/suites/b-tier-journey-ux-revalidation/runs/2026-12-05-cursor-b1b-btj.md)）。总册≠消费者 PASS。≠ 功能合同收口；≠ 可上线；≠ 0.40 核心完成 |
 | 授权边界 | **总册 MVP 开发授权已获得**：允许写／改 Spec／Plan／UAT 总册脚手架与 `scripts/uat/*` 编排／preflight 测试基建；仍禁止改产品运行代码；禁止改导航 IA。配对 UAT 登记≠执行 |
-| 需求来源 | [REQ-0187](../backlog/entries/REQ-0187-b-tier-journey-ux-revalidation.md)；[0.40 核心方向](../plans/lucy-20261204-lucy-0-40-core-direction-plan.md) §4.4／§5.3；前置 [REQ-0186](../backlog/entries/REQ-0186-target-10k-scale-baseline.md) |
+| 需求来源 | [REQ-0187](../backlog/entries/REQ-0187-b-tier-journey-ux-revalidation.md)；[0.40 核心方向](../roadmap/lucy-20261204-lucy-0-40-core-direction.md) §4.4／§5.3；前置 [REQ-0186](../backlog/entries/REQ-0186-target-10k-scale-baseline.md) |
 | 实施主体 | `docs/qa/uat/suites/b-tier-journey-ux-revalidation/*`、`scripts/uat/b-tier-journey-ux-preflight.mjs`、`package.json` npm 入口；**不**改 WebUI／Proxy／KTX |
 | 配对计划 | [`docs/plans/lucy-20261205-b-tier-journey-ux-revalidation-plan.md`](../plans/lucy-20261205-b-tier-journey-ux-revalidation-plan.md) |
 | 测试台 | [`UAT-SUITE-B-TIER-JOURNEY-UX-REVALIDATION`](../qa/uat/suites/b-tier-journey-ux-revalidation/suite.md) |

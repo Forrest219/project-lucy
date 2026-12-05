@@ -10,7 +10,7 @@ hook_init() {
 
 hook_affects_spec_suite() {
   case "$1" in
-    docs/README.md|docs/specs/*|docs/plans/*|docs/backlog/*|docs/governance/*|docs/reviews/*|docs/ui-ux-feedback/*|docs/qa/uat/*|docs/releases/*-scope.md|docs/webui/webui-impl-status.md|*/docs/*-spec.md)
+    docs/README.md|docs/specs/*|docs/plans/*|docs/roadmap/*|docs/backlog/*|docs/governance/*|docs/reviews/*|docs/ui-ux-feedback/*|docs/qa/uat/*|docs/releases/*-scope.md|docs/webui/webui-impl-status.md|*/docs/*-spec.md)
       return 0 ;;
     webui/docs/*|webui/src/app/*|webui/server/index.ts|webui/server/semantic-batch-routes.ts|webui/server/admin/*|webui/server/eval/*|webui/server/ops/*|webui/server/proxy/*|webui/config/access.yaml.example|evals/*|skills/*|semantic-layer/*)
       return 0 ;;

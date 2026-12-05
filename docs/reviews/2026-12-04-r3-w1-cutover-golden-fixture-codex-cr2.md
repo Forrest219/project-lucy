@@ -54,7 +54,7 @@ cd webui && npx vitest run --maxWorkers=1 \
   server/access-store/wal-rollback-bundle.test.ts
 → 2 files / 11 tests passed（wal-sc04-cutover 2 passed + wal-rollback-bundle 9 passed）
 
-git diff --check docs/plans/lucy-20261203-s2-s3-s4-dependency-progress-plan.md
+git diff --check docs/roadmap/lucy-20261203-s2-s3-s4-dependency-progress.md
 → exit 0（无空白格式错误）
 ```
 

@@ -13,7 +13,7 @@
 
 0171 的共同提交正文、SC-05、配对 Plan Wave 3／T09 及 CDP-05 已消费 REQ-0161 v0.5 §5.2.1 的同一通用写权谓词，覆盖首次获写、已有写权扩权、失权重授及共同提交相关并发／恢复约束。未发现仍以「仅 Wave-1／W-A」独立判断首次的现行合同句。
 
-逐场景比较 D1、D2、D3 规范正文和验收后，**未找到同一 Agent 授权前提、同一请求同时要求“必须整钥吊销”与“不得重复整钥吊销”的反例**。本审阅完成 TB-D4 的独立复核，可据此勾选 **G-DOC-B1 DONE**。放行条件依据 `docs/plans/lucy-20261203-s2-s3-s4-dependency-taskboard-plan.md:43,80–91`，不是依据 D2／D4 自检结论。
+逐场景比较 D1、D2、D3 规范正文和验收后，**未找到同一 Agent 授权前提、同一请求同时要求“必须整钥吊销”与“不得重复整钥吊销”的反例**。本审阅完成 TB-D4 的独立复核，可据此勾选 **G-DOC-B1 DONE**。放行条件依据 `docs/roadmap/lucy-20261203-s2-s3-s4-dependency-taskboard.md:43,80–91`，不是依据 D2／D4 自检结论。
 
 **此结论仅为文档门禁通过，≠ UAT PASS ≠ 功能合同收口 ≠ 可上线，亦不授予 0170／概念增补或 0175–0179 开发授权。** 不自动放行 G-171-FENCE、G-171-WRITE 或任一 G-SUITE-*。全仓静态门禁仍有非绿项，见补充验证；本报告不将其改判为绿。
 
@@ -36,8 +36,8 @@
 | D2 | `docs/reviews/2026-12-03-tb-d2-write-right-alignment.md` | `27da1edbb7e7` |
 | D3 | `docs/reviews/2026-12-03-tb-d3-write-right-alignment.md` | `8badeb653be2` |
 | D4 | `docs/reviews/2026-12-03-tb-d4-g-doc-b1-closure.md` | `abe8211a5db7` |
-| PROGRESS | `docs/plans/lucy-20261203-s2-s3-s4-dependency-progress-plan.md` | `2e9a3c23c8b4` |
-| BOARD | `docs/plans/lucy-20261203-s2-s3-s4-dependency-taskboard-plan.md` | `1cbf6cf3ad28` |
+| PROGRESS | `docs/roadmap/lucy-20261203-s2-s3-s4-dependency-progress.md` | `2e9a3c23c8b4` |
+| BOARD | `docs/roadmap/lucy-20261203-s2-s3-s4-dependency-taskboard.md` | `1cbf6cf3ad28` |
 
 补读证据简称：
 

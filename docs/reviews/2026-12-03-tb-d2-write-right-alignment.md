@@ -3,7 +3,7 @@
 | 字段 | 内容 |
 |---|---|
 | 日期 | 2026-12-03 |
-| 编排 | [Taskboard](../plans/lucy-20261203-s2-s3-s4-dependency-taskboard-plan.md) Lane D · TB-D2 |
+| 编排 | [Taskboard](../roadmap/lucy-20261203-s2-s3-s4-dependency-taskboard.md) Lane D · TB-D2 |
 | 批次 | Batch 4（文档对齐；**不**单独放行 G-DOC-B1；放行点＝TB-D4） |
 | 权威谓词 | [REQ-0161 §5.2.1](../specs/lucy-20261202-lucy-config-control-plane-role-spec.md#521-协议复用边界)（TB-D1／v0.5） |
 | 本批对象 | REQ-0171 Spec／Plan／CDP suite（SC-05、共同提交边界、T09） |

@@ -35,6 +35,14 @@ case "${file_path}" in
   */.github/workflows/*|*/scripts/gates/*|*/deploy/k8s/*)
     emit_msg "⚠️ 修改 CI/门禁/交付配置（${file_path}）：改后请运行 npm run test:ci-workflow-contracts 校验 DAG、ci-required 与 root-test-registry 契约。"
     ;;
+  */docs/plans/*.md)
+    case "${file_path}" in
+      */docs/plans/README.md) ;;
+      *)
+        emit_msg "⚠️ 编辑 docs/plans/ 文档（${file_path}）：仅单功能／批次实施 Plan 放 docs/plans/（文件名须 lucy-YYYYMMDD-<slug>-plan.md，头部含 状态/授权边界/验收，含 目标/开工前置/验收/完成定义/风险 五类小节并登记 docs/plans/README.md）。版本方向／Roadmap Checklist／Taskboard／作战进度板请放 docs/roadmap/（脚手架：npm run new:plan 或 npm run new:roadmap）。"
+        ;;
+    esac
+    ;;
 esac
 
 exit 0

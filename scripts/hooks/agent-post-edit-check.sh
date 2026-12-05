@@ -44,6 +44,26 @@ case "${file_path}" in
       emit_msg "❌ lint:yaml-alias 未通过（${file_path}）：${out}"
     fi
     ;;
+  */docs/plans/*.md|*/docs/specs/*.md|*/docs/roadmap/*.md|*/docs/backlog/README.md|*/docs/backlog/archive.md|*/docs/releases/*-scope.md)
+    if ! out="$(node scripts/lint-spec-docs.mjs --file "${file_path}" 2>&1)"; then
+      emit_msg "❌ lint:spec-docs 单文件严格校验未通过（${file_path}）：${out}"
+    fi
+    ;;
+  */docs/governance/e2e-ledger.md)
+    if ! out="$(node scripts/uat/check-e2e-ledger.mjs 2>&1)"; then
+      emit_msg "❌ lint:e2e-ledger 未通过（${file_path}）：${out}"
+    fi
+    ;;
+  */docs/SYSTEM_HANDBOOK.md)
+    if ! out="$(node scripts/gates/handbook-anchor-gate.mjs 2>&1)"; then
+      emit_msg "❌ lint:handbook-anchors 未通过（${file_path}）：${out}"
+    fi
+    ;;
+  */docs/qa/uat/INDEX.md|*/docs/qa/uat/suites/*/runs/*.md)
+    if ! out="$(node scripts/lint/uat-verdict-gate.mjs 2>&1)"; then
+      emit_msg "❌ lint:uat-verdict 未通过（${file_path}）：${out}"
+    fi
+    ;;
 esac
 
 exit 0

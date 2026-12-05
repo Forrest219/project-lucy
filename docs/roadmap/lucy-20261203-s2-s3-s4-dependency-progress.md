@@ -2,7 +2,7 @@
 
 | 字段 | 内容 |
 |---|---|
-| 角色 | **连续作战的活进度**（本文件改状态）；合同编排见 [Taskboard v1.1 定稿](lucy-20261203-s2-s3-s4-dependency-taskboard-plan.md) |
+| 角色 | **连续作战的活进度**（本文件改状态）；合同编排见 [Taskboard v1.1 定稿](lucy-20261203-s2-s3-s4-dependency-taskboard.md) |
 | 状态 | 作战进度板生效中（2026-12-05）。改本表 ≠ Spec 阶段升格 ≠ UAT PASS ≠ 功能合同收口 ≠ 可上线 |
 | 授权边界 | 沿用 Taskboard／委托人已记载的 R2／R3／R4 开发授权；本板不新授开发授权，不改变各 Spec 阶段 |
 | 验收 | 门禁勾选须带证据路径；开发台／测试台现值仍以 Spec 头部与 [UAT INDEX](../qa/uat/INDEX.md) 为准 |
@@ -191,7 +191,7 @@
 ## 5. 多批多 Agent 计划（S3 → S4／S5）
 
 > **目标：** 在不改功能合同的前提下，按 Taskboard 依赖把主列车从 S3 推到 **S4（实现已落地／待验收）**；R3 套件出口齐备后再逐条主张 **S5（功能合同收口）**。UAT PASS／可上线仍分列，不得混写。
-> **编排源：** [Taskboard §4／§6](lucy-20261203-s2-s3-s4-dependency-taskboard-plan.md)。本 § 是执行调度；冲突以 Taskboard 门禁为准。
+> **编排源：** [Taskboard §4／§6](lucy-20261203-s2-s3-s4-dependency-taskboard.md)。本 § 是执行调度；冲突以 Taskboard 门禁为准。
 
 ### 5.1 角色与双轮循环
 
@@ -314,10 +314,10 @@
 
 ## 7. 相关链接
 
-- 编排合同：[Taskboard](lucy-20261203-s2-s3-s4-dependency-taskboard-plan.md)
+- 编排合同：[Taskboard](lucy-20261203-s2-s3-s4-dependency-taskboard.md)
 - Taskboard 审阅：[定稿审阅](../reviews/2026-12-03-s2-s3-s4-dependency-taskboard-codex-review.md)
 - 依赖分析：[分析 v1.1](../reviews/2026-12-03-s2-s3-s4-spec-dependency-analysis.md)
-- 总实施计划：[v040 architecture](lucy-20261203-v040-architecture-integration-plan.md)
+- 总实施计划：[v040 architecture](../plans/lucy-20261203-v040-architecture-integration-plan.md)
 - 测试台：[UAT INDEX](../qa/uat/INDEX.md)
 
 ## 8. R2-W6 出口跟踪（Codex）

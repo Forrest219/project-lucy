@@ -1544,6 +1544,16 @@
       "reason": null
     },
     {
+      "path": "scripts/pm/release-gap-radar.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "pure in-memory unit tests against synthetic release/backlog/UAT fixtures; writes nothing",
+      "command": "node --test scripts/pm/release-gap-radar.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/smoke/p0-mcp-mainpath-smoke.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
@@ -1564,6 +1574,26 @@
       "reason": null
     },
     {
+      "path": "scripts/runtime/t10-cutover.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "runs t10-cutover.sh against temporary offline volumes and removes them; writes nothing else",
+      "command": "node --test scripts/runtime/t10-cutover.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/b-tier-journey-ux-preflight.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none",
+      "command": "node --test scripts/uat/__tests__/b-tier-journey-ux-preflight.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/uat/__tests__/seed-customer-stability.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
@@ -1574,11 +1604,41 @@
       "reason": null
     },
     {
+      "path": "scripts/uat/__tests__/seed-rwd0173-fixtures.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none",
+      "command": "node --test scripts/uat/__tests__/seed-rwd0173-fixtures.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/seed-target-10k.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none",
+      "command": "node --test scripts/uat/__tests__/seed-target-10k.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/uat/__tests__/seed-target-3m.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
       "sideEffects": "none",
       "command": "node --test scripts/uat/__tests__/seed-target-3m.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/export-wrc-golden-samples.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "starts a local ephemeral stub HTTP server and writes golden sample fixtures under a temporary directory, then cleans up",
+      "command": "node --test scripts/uat/export-wrc-golden-samples.test.mjs",
       "gate": "workflow-contracts",
       "gateCommand": "npm run test:root-contracts",
       "reason": null

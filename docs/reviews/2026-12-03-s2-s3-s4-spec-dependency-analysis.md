@@ -10,7 +10,7 @@
 | 目的 | 综合评估依赖关系，重点标出前后矛盾／冲突依赖 |
 | 对照编排 | [0.40 架构优化总实施计划](../plans/lucy-20261203-v040-architecture-integration-plan.md) |
 | 审阅出口 | [Codex 审阅](2026-12-03-s2-s3-s4-spec-dependency-codex-review.md)（结论曾为 **退回**；本文为吸收其 B1／H1／H2／N1／N2 后的修订稿） |
-| 任务拆分 | [可并行 Taskboard＋门禁 v1.1 定稿](../plans/lucy-20261203-s2-s3-s4-dependency-taskboard-plan.md) · [Taskboard Codex 审阅](2026-12-03-s2-s3-s4-dependency-taskboard-codex-review.md)（**可定稿**） |
+| 任务拆分 | [可并行 Taskboard＋门禁 v1.1 定稿](../roadmap/lucy-20261203-s2-s3-s4-dependency-taskboard.md) · [Taskboard Codex 审阅](2026-12-03-s2-s3-s4-dependency-taskboard-codex-review.md)（**可定稿**） |
 
 
 > **编号映射（2026-12-03／TB-N1／N2，后注）：** 客户作者 Skill 草稿 `REQ-0172-customer-authoring-skills` → **REQ-0180**；作者扩展兼容 `REQ-0173-authoring-skills-extended-compatibility` → **REQ-0181**；完整配置助手 `REQ-0174-ops-full-config-assistant-mcp` → **REQ-0182**。正式池／主列车 `REQ-0172`＝宽角色、`REQ-0173`＝运行去重不变；总计划 `REQ-0174` 仍＝整实例恢复指代／待入池。本审阅正文保留当时撞号证据；下列路径已指到改号后文件，不构成对新编号的既往确权。

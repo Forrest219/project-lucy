@@ -5,13 +5,13 @@
 | 文档类型／版本 | 跨 Spec 任务编排／v1.1 定稿 |
 | 日期 | 2026-12-03 |
 | 分支／审阅快照 | `lucy-v0.40@94435e474821de5342a5fc3224b9501a2075de8a`＋当日工作区；不替代总计划的实际构建基线 |
-| 输入 | [依赖分析 v1.1](../reviews/2026-12-03-s2-s3-s4-spec-dependency-analysis.md) · [分析 Codex 审阅](../reviews/2026-12-03-s2-s3-s4-spec-dependency-codex-review.md) · [0.40 总实施计划](lucy-20261203-v040-architecture-integration-plan.md) |
+| 输入 | [依赖分析 v1.1](../reviews/2026-12-03-s2-s3-s4-spec-dependency-analysis.md) · [分析 Codex 审阅](../reviews/2026-12-03-s2-s3-s4-spec-dependency-codex-review.md) · [0.40 总实施计划](../plans/lucy-20261203-v040-architecture-integration-plan.md) |
 | 状态 | Codex CLI 审阅后定稿（2026-12-03）。仅编排文档定稿；各执行门禁仍须取证，未因此通过 |
 | 授权边界 | 本文件**不授予开发授权**，不改变各 Spec 阶段。沿用总计划已记载的 0161／0171／0172／0173 授权；0170 与概念新增转换仍待独立开发授权；0165／0120／0121 等各依自身授权 |
 | 验收 | 本编排按下列依赖和门禁执行；功能结果依各 Spec／独立套件，≠ UAT PASS，≠ 功能合同收口，≠ 可上线 |
 | 定稿审阅 | [Taskboard Codex CLI 审阅记录](../reviews/2026-12-03-s2-s3-s4-dependency-taskboard-codex-review.md) |
 | 用法 | 按 Lane 领取 `TB-*`，记录任务与门禁的实际证据；逐项审查、串行合入 |
-| 作战进度 | **活进度板**：[lucy-20261203-s2-s3-s4-dependency-progress-plan.md](lucy-20261203-s2-s3-s4-dependency-progress-plan.md)（连续作战改状态；本 Taskboard 不改合同） |
+| 作战进度 | **活进度板**：[lucy-20261203-s2-s3-s4-dependency-progress.md](lucy-20261203-s2-s3-s4-dependency-progress.md)（连续作战改状态；本 Taskboard 不改合同） |
 
 > **执行原则：** 非共享文件可按已授权范围并行；共享写先合入 171 提交／激活接口，再合入 0161／172 消费。Batch 是调度建议，不是授权或整批完成前置。
 
@@ -77,8 +77,8 @@ Lane S（各看自身授权）
 
 | ID | 任务 | 依赖 | 可并行 | 出口／门禁贡献 | 主要触点 |
 |---|---|---|---|---|---|
-| **TB-D1** | 在 0161 Spec 正文补协议复用边界（可用 §5.2.1），区分 Wave-1 两工具范围与通用写权转换谓词；明确替代旧 W-A 的时点，同步 P161 Step 2 及需求正文镜像 | — | N*、已授权非共享任务 | 可引用正文与三组预期；不得仅补章节号或复用“已补齐”叙述 | [S161](../specs/lucy-20261202-lucy-config-control-plane-role-spec.md)、[P161](lucy-20261202-lucy-config-control-plane-role-plan.md)、REQ-0161 正文 |
-| **TB-D2** | 0171 跨对象共同提交、SC-05 与配对 Plan T09 引用 D1 同一谓词及恢复约束 | TB-D1 | TB-D3、N* | 正文与验收不再按 Wave-1 单独判首次 | [S171](../specs/lucy-20261202-control-data-plane-decoupling-spec.md)、[P171](lucy-20261202-control-data-plane-decoupling-plan.md) |
+| **TB-D1** | 在 0161 Spec 正文补协议复用边界（可用 §5.2.1），区分 Wave-1 两工具范围与通用写权转换谓词；明确替代旧 W-A 的时点，同步 P161 Step 2 及需求正文镜像 | — | N*、已授权非共享任务 | 可引用正文与三组预期；不得仅补章节号或复用“已补齐”叙述 | [S161](../specs/lucy-20261202-lucy-config-control-plane-role-spec.md)、[P161](../plans/lucy-20261202-lucy-config-control-plane-role-plan.md)、REQ-0161 正文 |
+| **TB-D2** | 0171 跨对象共同提交、SC-05 与配对 Plan T09 引用 D1 同一谓词及恢复约束 | TB-D1 | TB-D3、N* | 正文与验收不再按 Wave-1 单独判首次 | [S171](../specs/lucy-20261202-control-data-plane-decoupling-spec.md)、[P171](../plans/lucy-20261202-control-data-plane-decoupling-plan.md) |
 | **TB-D3** | 对齐 0170 §3.4／SC-21、概念 D24／SC-23、各配对 Plan、LCR-07A／B／C 与 AOC-18 的三组预期 | TB-D1 | TB-D2、N* | 提交逐场景对照，尚不放行 G-DOC-B1 | 0170／概念 Spec、Plan、LCR／AOC／概念 suites |
 | **TB-D4** | 文档复审：逐场景核对 D1–D3 正文及验收，无同一请求“必须吊销／不得重复吊销”反例；登记实际修订与审阅记录 | TB-D2＋TB-D3 | 无依赖任务 | **唯一 G-DOC-B1 放行点**；上游 B1 仅凭本次实际闭合证据另行登记 | `docs/reviews/` |
 
@@ -216,7 +216,7 @@ TB-S-170／CONCEPT 仅在独立开发授权后实施；可依各自工件提前�
 
 ## 8. 跟踪表（模板）
 
-**连续作战请改活进度板，不要把本表当现值：** [lucy-20261203-s2-s3-s4-dependency-progress-plan.md](lucy-20261203-s2-s3-s4-dependency-progress-plan.md)。
+**连续作战请改活进度板，不要把本表当现值：** [lucy-20261203-s2-s3-s4-dependency-progress.md](lucy-20261203-s2-s3-s4-dependency-progress.md)。
 
 下表仅作领取字段示意。每条运行任务仍回到自身 Spec 头部及测试台读取现值。门禁未经证据复核一律按未通过处理。
 

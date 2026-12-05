@@ -65,7 +65,7 @@ C3 的恢复段已有 `docs/specs/lucy-20261203-ops-config-assistant-credentials
 | C1b 与 Program 出口 | C1b Spec `docs/specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md:47-56` 仍要求 L25-11、G30／G31、D8、终稿与开发授权全部满足。关闭依赖不自动获开发授权；其他波不得代替 C1b 宣称完整助手。 |
 | 0179 正交 | Program 子条仍仅四波（Program Spec `:23`）；INDEX `:15` 明确 0179 非 0182 子波，没有新增第五波出口。 |
 | 草稿登记边界 | `docs/backlog/README.md:186-197` 保留草稿区与不计活跃完成率分母说明；本次未将其改作活跃功能交付。 |
-| landing／进度板未提前放行 | landing `docs/reviews/2026-12-03-batch3-ops-satellite-docs-landing.md:20,24-26` 仍写退回→修订中；进度板 `docs/plans/lucy-20261203-s2-s3-s4-dependency-progress-plan.md:7-9,20,52-54,111-112,128` 保留 Batch 3 修订／REVIEW、D2 与 D4 TODO、G-DOC-B1 未放行。没有把尚未产生的本复审结论先记成无条件通过。 |
+| landing／进度板未提前放行 | landing `docs/reviews/2026-12-03-batch3-ops-satellite-docs-landing.md:20,24-26` 仍写退回→修订中；进度板 `docs/roadmap/lucy-20261203-s2-s3-s4-dependency-progress.md:7-9,20,52-54,111-112,128` 保留 Batch 3 修订／REVIEW、D2 与 D4 TODO、G-DOC-B1 未放行。没有把尚未产生的本复审结论先记成无条件通过。 |
 
 ## 5. 最小剩余修订清单
 

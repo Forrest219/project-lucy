@@ -1,0 +1,22 @@
+# 路线图、核心方向与作战进度文档（`docs/roadmap/`）
+
+本目录存放**非单功能施工计划**的治理与编排文档，包括：
+
+- 产品线核心方向（如 `lucy-YYYYMMDD-lucy-0-40-core-direction.md`）
+- 版本 Roadmap 进度 Checklist（如 `lucy-YYYYMMDD-lucy-0-40-roadmap-progress-checklist.md`）
+- 跨迭代 / 跨功能依赖闭合 Taskboard 与作战进度板（如 `lucy-YYYYMMDD-*-taskboard.md`、`*-progress.md`）
+
+**与 `docs/plans/` 的边界**：
+
+- `docs/plans/` **只放功能或批次实施 Plan**（必须以 `-plan.md` 结尾，含 `状态 / 授权边界 / 验收` 元数据及 `目标 / 开工前置 / 验收 / 完成定义 / 风险` 五类小节）。
+- `docs/roadmap/` 放上述方向、清单与作战进度板文档（`lint:spec-docs` 校验索引登记 `index`、头部 `状态 / 授权边界` 元数据 `metadata`、中文状态词 `status-vocab` 与作废句 `stale-status`，不强制 `-plan.md` 后缀与五段施工小节）。
+- 脚手架：`npm run new:roadmap -- <slug> [--title "..."]`（实施 Plan 请用 `npm run new:plan -- <slug>`）。
+
+## 索引
+
+| 文档 | 说明 |
+|---|---|
+| [S2／S3／S4 依赖闭合 Taskboard](lucy-20261203-s2-s3-s4-dependency-taskboard.md) | v1.1，Codex CLI 审阅后定稿（2026-12-03）。按 Lane／门禁／Batch 编排；不新增开发授权，不改变 UAT 现值。 |
+| [S2／S3／S4 依赖闭合 · 作战进度板](lucy-20261203-s2-s3-s4-dependency-progress.md) | **连续作战活进度**（门禁＋TB 状态）。合同仍以 Taskboard 为准；开发台／UAT 仍以 Spec／INDEX 为准。 |
+| [Lucy 0.40 升级核心方向](lucy-20261204-lucy-0-40-core-direction.md) | **v0.3（不是功能 Spec，不授权实现）**：`0.40` **三核 check**＝架构跃迁 × 万表可用性 × 明确数据连接支持；五道闸；四波次；B 硬水位＝发现 ≥1 万／启用 ≥8 千／宽角色 ≥5 千；5 类连接（SQLite／ClickHouse／DuckDB／SQL Server／Hive）须达 `verified`。[审阅](../reviews/2026-12-04-lucy-0-40-core-direction-codex-review.md)。**≠ 开发授权；≠ 可上线** |
+| [Lucy 0.40 Roadmap 进度 Checklist](lucy-20261204-lucy-0-40-roadmap-progress-checklist.md) | **v0.3 统领／实时监控表（`REQ-0195`）**：数据区由 `npm run pm:gaps:sync` 从各唯一真源自动聚合（五闸＋四波＋连接矩阵＋体验雷达＋实时 Gap）。**≠ 可上线** |

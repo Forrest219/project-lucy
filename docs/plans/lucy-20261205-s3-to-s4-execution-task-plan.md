@@ -7,7 +7,7 @@
 | 撰写日期 | 2026-12-05 |
 | 撰写人 | Codex（v0.4／v0.6 审阅修订：Gemini） |
 | 委托人 | xingchen |
-| 基于材料 | [Taskboard v1.1](lucy-20261203-s2-s3-s4-dependency-taskboard-plan.md) · [作战进度板](lucy-20261203-s2-s3-s4-dependency-progress-plan.md) · [0.40 Roadmap](lucy-20261204-lucy-0-40-roadmap-progress-checklist-plan.md) · [台账一致性审阅](../reviews/2026-12-05-lucy-v040-spec-funnel-vs-factual-progress-review.md) |
+| 基于材料 | [Taskboard v1.1](../roadmap/lucy-20261203-s2-s3-s4-dependency-taskboard.md) · [作战进度板](../roadmap/lucy-20261203-s2-s3-s4-dependency-progress.md) · [0.40 Roadmap](../roadmap/lucy-20261204-lucy-0-40-roadmap-progress-checklist.md) · [台账一致性审阅](../reviews/2026-12-05-lucy-v040-spec-funnel-vs-factual-progress-review.md) |
 | 适用范围 | 0.40 主列车（0161／0171／0172／0173）与快车道（0153／0156／0158／0160／0162）S3→S4 的分批多 Agent 任务切片、独立 review 迭代与台账复写 |
 | 输出位置 | `docs/plans/lucy-20261205-s3-to-s4-execution-task-plan.md` |
 | 状态 | S3｜v0.6 执行编排（2026-12-05 委托人裁决并授权分批并行执行：暂不推进 Docker 实跑、WebUI 改动与统一验证，将剩余后端／脚本／台账开发与独立 CR 拆为 Wave 1–3 并行流水线）。按既有授权推进开发台状态；**不新增授权；≠ UAT PASS；≠ 功能合同收口；≠ 可上线** |
@@ -26,7 +26,7 @@
   - `TB-173-8`（局部并压）与四套全量 `G-SUITE-*` 正式 UAT 属于 S5 收口轨，不在本 Plan 出口。
   - R4 轨（`REQ-0170` 已为 S4，仅进度板 `TB-S-170` 滞后标 `TODO`；概念新增转换待 R4）及未获开发授权条目（`0165／0120／0121／0175–0179`）不在本 Plan 开发范围内（`0175–0179` 仅由 T1 补齐 `e2e-ledger.md` 存量缺失勾连主行，保持 `S1`／`NOT RUN` 事实态）。
   - `REQ-0143`（已为 S4）不在本 Plan 代码修改范围内；`T7` 仅产 `0143` 旧保护退场门禁证明，不修改 `0143` 运行代码。
-- **状态真值（SOT）分工**：本文件是静态分批与任务切片合同；**活进度（TB 状态、门禁勾选、跑次指针）只在 [作战进度板](lucy-20261203-s2-s3-s4-dependency-progress-plan.md) 更新**，禁止双写漂移。
+- **状态真值（SOT）分工**：本文件是静态分批与任务切片合同；**活进度（TB 状态、门禁勾选、跑次指针）只在 [作战进度板](../roadmap/lucy-20261203-s2-s3-s4-dependency-progress.md) 更新**，禁止双写漂移。
 
 ## 迭代与批次规则
 

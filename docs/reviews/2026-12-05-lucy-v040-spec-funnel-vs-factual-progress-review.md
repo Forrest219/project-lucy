@@ -5,7 +5,7 @@
 | 日期 | 2026-12-05 |
 | 审阅人 | Gemini |
 | 分支 / HEAD | `lucy-v0.40` / `8214d4b9`（工作区含 9 个未提交文档改动，见 §1） |
-| 审阅范围 | 常青需求池 [`docs/backlog/README.md`](../backlog/README.md)、各活跃 Spec/Plan 头部、[`docs/qa/uat/INDEX.md`](../qa/uat/INDEX.md)、[`docs/governance/e2e-ledger.md`](../governance/e2e-ledger.md)、[`docs/releases/v0.40.0-scope.md`](../releases/v0.40.0-scope.md)、[`lucy-20261204-lucy-0-40-roadmap-progress-checklist-plan.md`](../plans/lucy-20261204-lucy-0-40-roadmap-progress-checklist-plan.md)、[`lucy-20261203-s2-s3-s4-dependency-progress-plan.md`](../plans/lucy-20261203-s2-s3-s4-dependency-progress-plan.md) 及对应 Git 提交记录 |
+| 审阅范围 | 常青需求池 [`docs/backlog/README.md`](../backlog/README.md)、各活跃 Spec/Plan 头部、[`docs/qa/uat/INDEX.md`](../qa/uat/INDEX.md)、[`docs/governance/e2e-ledger.md`](../governance/e2e-ledger.md)、[`docs/releases/v0.40.0-scope.md`](../releases/v0.40.0-scope.md)、[`lucy-20261204-lucy-0-40-roadmap-progress-checklist.md`](../roadmap/lucy-20261204-lucy-0-40-roadmap-progress-checklist.md)、[`lucy-20261203-s2-s3-s4-dependency-progress.md`](../roadmap/lucy-20261203-s2-s3-s4-dependency-progress.md) 及对应 Git 提交记录 |
 | 审阅类型 | 台账与工程事实一致性核查（只读审阅，未改写任何 Spec／台账／运行代码） |
 | 总结论 | **存在明显不一致**（静态漏斗镜像门禁通过，`lint:e2e-ledger` 失败 5 项；看板／台账滞后于代码与 UAT 事实、漏斗阶段滞后于实际交付、存量 S5 与测试台倒挂四类问题并存） |
 | 授权边界 | 本报告仅记录核查事实与修正建议，**不构成** Spec 阶段升格、开发授权、UAT PASS 或可上线结论 |
@@ -35,7 +35,7 @@
 
 ### 1.3 工作区未提交文档改动（审阅基线）
 
-审阅时工作区存在 9 个未提交的已修改文件：`docs/governance/e2e-ledger.md`、`docs/plans/lucy-20261202-control-data-plane-decoupling-plan.md`、`docs/plans/lucy-20261203-s2-s3-s4-dependency-progress-plan.md`、`docs/plans/lucy-20261204-lucy-0-40-roadmap-progress-checklist-plan.md`、`docs/qa/uat/INDEX.md`、`docs/releases/v0.40.0-scope.md`、`docs/specs/lucy-20261202-control-data-plane-decoupling-spec.md`、`docs/specs/lucy-20261202-lucy-config-control-plane-role-spec.md`、`docs/specs/lucy-20261204-target-10k-scale-baseline-spec.md`。上述本地刷新已纳入本次核查范围。
+审阅时工作区存在 9 个未提交的已修改文件：`docs/governance/e2e-ledger.md`、`docs/plans/lucy-20261202-control-data-plane-decoupling-plan.md`、`docs/roadmap/lucy-20261203-s2-s3-s4-dependency-progress.md`、`docs/roadmap/lucy-20261204-lucy-0-40-roadmap-progress-checklist.md`、`docs/qa/uat/INDEX.md`、`docs/releases/v0.40.0-scope.md`、`docs/specs/lucy-20261202-control-data-plane-decoupling-spec.md`、`docs/specs/lucy-20261202-lucy-config-control-plane-role-spec.md`、`docs/specs/lucy-20261204-target-10k-scale-baseline-spec.md`。上述本地刷新已纳入本次核查范围。
 
 ## 2. 不一致清单（按严重度分类）
 
@@ -46,8 +46,8 @@
 | 编号 | 对象 | 事实进度（代码／UAT 证据） | 不一致表现 | 建议处置 |
 |---|---|---|---|---|
 | **D-01** | `REQ-0175`–`REQ-0179`（配置助手／Identity） | 已在 [`docs/qa/uat/INDEX.md`](../qa/uat/INDEX.md) 登记 5 套 UAT（`UAT-SUITE-OPS-CA-WIKI` / `SEMANTIC-PUBLISH` / `ACCESS` / `CREDENTIALS` / `UAT-SUITE-MCP-INIT-IDENTITY`，均为 `NOT RUN`） | [`docs/governance/e2e-ledger.md`](../governance/e2e-ledger.md) 缺少对应主行，导致 `lint:e2e-ledger` 报 **5 项 FAIL** | 在 `e2e-ledger.md` 补齐 5 条勾连主行（保持 `S1`／`NOT RUN` 事实态），使门禁转绿 |
-| **D-02** | `REQ-0170`（企业三档角色模型） | 提交 `2d958c32`（47 files changed）已落地 W-A–W-C；Spec／Plan／常青池／`e2e-ledger`／`INDEX.md` 均已推进至 **`S4｜实现已落地，待验收`**（UAT `NOT RUN`） | [`lucy-20261203-s2-s3-s4-dependency-progress-plan.md`](../plans/lucy-20261203-s2-s3-s4-dependency-progress-plan.md) 中 `TB-S-170` 仍标 **`TODO`**，§1 `G-SUITE-AOC` 与 §5.6 仍写“等 R2/R3 结束后开／须等 R4 开工” | 同步作战板 `TB-S-170` 为已落地待验收状态，区分“代码已落（S4）”与“R4 UAT 待执行（`G-SUITE-AOC`）” |
-| **D-03** | `REQ-0186`（Target-10k 规模档夹具，0.40 波次 2） | Spec／池表为 **`S4`**；2026-12-05 B1 隔离栈 UAT（[`2026-12-05-cursor-b1-t10k.md`](../qa/uat/suites/target-10k-scale-baseline/runs/2026-12-05-cursor-b1-t10k.md)）已 **PASS**，其中 `T10K-03` 实测 `ensure --profile target-10k` 退出 `0`（发现 10,001／启用 8,015／宽 Role 5,000，2C/4Gi） | [`lucy-20261204-lucy-0-40-roadmap-progress-checklist-plan.md`](../plans/lucy-20261204-lucy-0-40-roadmap-progress-checklist-plan.md) 中 `W2-1` 已勾 `[x]`，但紧邻的 **`W2-2`（B 水位数字可测）仍写 `现仅 target-3m｜[ ]｜红：无 B 档 ensure 退出 0`**（本地未提交 diff 只更新了 `W3-2`，遗漏了 `W2-2`） | 同步刷新 `W2-2` 现值与勾选，注明 B1 已通过 `ensure` 退出 `0`（同时保留灌数后 health flaky 等 Findings 风险提示） |
+| **D-02** | `REQ-0170`（企业三档角色模型） | 提交 `2d958c32`（47 files changed）已落地 W-A–W-C；Spec／Plan／常青池／`e2e-ledger`／`INDEX.md` 均已推进至 **`S4｜实现已落地，待验收`**（UAT `NOT RUN`） | [`lucy-20261203-s2-s3-s4-dependency-progress.md`](../roadmap/lucy-20261203-s2-s3-s4-dependency-progress.md) 中 `TB-S-170` 仍标 **`TODO`**，§1 `G-SUITE-AOC` 与 §5.6 仍写“等 R2/R3 结束后开／须等 R4 开工” | 同步作战板 `TB-S-170` 为已落地待验收状态，区分“代码已落（S4）”与“R4 UAT 待执行（`G-SUITE-AOC`）” |
+| **D-03** | `REQ-0186`（Target-10k 规模档夹具，0.40 波次 2） | Spec／池表为 **`S4`**；2026-12-05 B1 隔离栈 UAT（[`2026-12-05-cursor-b1-t10k.md`](../qa/uat/suites/target-10k-scale-baseline/runs/2026-12-05-cursor-b1-t10k.md)）已 **PASS**，其中 `T10K-03` 实测 `ensure --profile target-10k` 退出 `0`（发现 10,001／启用 8,015／宽 Role 5,000，2C/4Gi） | [`lucy-20261204-lucy-0-40-roadmap-progress-checklist.md`](../roadmap/lucy-20261204-lucy-0-40-roadmap-progress-checklist.md) 中 `W2-1` 已勾 `[x]`，但紧邻的 **`W2-2`（B 水位数字可测）仍写 `现仅 target-3m｜[ ]｜红：无 B 档 ensure 退出 0`**（本地未提交 diff 只更新了 `W3-2`，遗漏了 `W2-2`） | 同步刷新 `W2-2` 现值与勾选，注明 B1 已通过 `ensure` 退出 `0`（同时保留灌数后 health flaky 等 Findings 风险提示） |
 | **D-04** | `REQ-0172`（宽角色去笛卡尔，0.40 波次 1） | [`docs/qa/uat/INDEX.md`](../qa/uat/INDEX.md) 已归档 2 次跑次，现行判定 **`FAIL`**（WRC-01 复现控制面替换） | [`docs/governance/e2e-ledger.md`](../governance/e2e-ledger.md) `REQ-0172` 备注栏仍写 **`UAT NOT RUN`** | 将 `e2e-ledger.md` 备注栏同步为 `INDEX.md` 现行 `FAIL` 事实（或改为“见测试台 INDEX”） |
 | **D-05** | `REQ-0161`（`lucy_config` 正式 Role，0.40 波次 1） | Spec 头部为 **`v0.5`**，且 `G-DOC-B1` 已由 TB-D2–D4 复审闭合 | ① 常青池与 `e2e-ledger.md` 仍标 **`v0.4`**；② Spec 头部「终审记录」格仍残余 `G-DOC-B1 待 D4 复审`，与同表「状态」格（`G-DOC-B1 已由 TB-D2–D4 复审闭合`）自相矛盾 | 统一常青池与 `e2e-ledger.md` 为 `v0.5`，清理 Spec 头部「终审记录」格过期描述 |
 
@@ -75,7 +75,7 @@
 ## 3. 一致性良好的部分
 
 - **新近 S4 条目纪律良好**：`REQ-0186`、`REQ-0187`、`REQ-0188`、`REQ-0189`、`REQ-0183`、`REQ-0159`、`REQ-0170` 在 Spec 头部、Plan、常青池、`e2e-ledger` 与 `INDEX.md` 的 `S4` 阶段定位一致，且均未将单测通过或局部 UAT PASS 越权写为 `S5` 或可上线。
-- **0.40 全局总判诚实**：[`v0.40.0-scope.md`](../releases/v0.40.0-scope.md) 与 [`lucy-20261204-lucy-0-40-roadmap-progress-checklist-plan.md`](../plans/lucy-20261204-lucy-0-40-roadmap-progress-checklist-plan.md) 对「0.40 核心完成 = 否」「波次 1 = 红」「`v0.40.0.json` 仍为 `PENDING`」的总判与事实完全一致。
+- **0.40 全局总判诚实**：[`v0.40.0-scope.md`](../releases/v0.40.0-scope.md) 与 [`lucy-20261204-lucy-0-40-roadmap-progress-checklist.md`](../roadmap/lucy-20261204-lucy-0-40-roadmap-progress-checklist.md) 对「0.40 核心完成 = 否」「波次 1 = 红」「`v0.40.0.json` 仍为 `PENDING`」的总判与事实完全一致。
 
 ## 4. 下一步建议
 

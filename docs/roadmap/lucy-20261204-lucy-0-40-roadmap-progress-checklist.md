@@ -5,13 +5,13 @@
 | 文档类型 | **Roadmap 进度监控表**（跨版本可复用受控看板）。只做全局统领与实时 Gap 汇报；**不**写功能 Spec、**不**落地业务代码、**不**代开发台／测试台改状态 |
 | 版本／日期 | v0.3／2026-12-05 |
 | 状态 | S3｜统领监控生效中（`PM-AUTO-RADAR` 数据区由 `npm run pm:gaps:sync` 从唯一真源自动聚合）；**≠ 功能合同收口；≠ UAT PASS；≠ 可上线** |
-| 口径 SOT | [0.40 核心方向](lucy-20261204-lucy-0-40-core-direction-plan.md)（v0.3）· [v0.40.0-scope](../releases/v0.40.0-scope.md)（v0.3）· [常青需求池](../backlog/README.md) · [数据库支持矩阵](../governance/database-support-matrix.md) · [UAT INDEX](../qa/uat/INDEX.md) |
+| 口径 SOT | [0.40 核心方向](lucy-20261204-lucy-0-40-core-direction.md)（v0.3）· [v0.40.0-scope](../releases/v0.40.0-scope.md)（v0.3）· [常青需求池](../backlog/README.md) · [数据库支持矩阵](../governance/database-support-matrix.md) · [UAT INDEX](../qa/uat/INDEX.md) |
 | 授权边界 | 本文件红黄绿仅反映唯一真源实时聚合结果；**≠** 功能合同收口；**≠** UAT PASS；**≠** 可上线；**≠** 开发授权 |
 | 验收 | `npm run pm:gaps:check -- --strict-sync` 退出 0（范围单与池表对齐、零手抄过期状态、本表快照与真源一致） |
 
 ## 目标与核心完成公式
 
-把 [0.40 核心方向](lucy-20261204-lucy-0-40-core-direction-plan.md)（v0.3，三核 × 五闸 × 四波）收敛为**零人工抄写漂移**的实时战情看板：随时跑 `npm run pm:gaps` 秒级拉出最新 Gap，跑 `npm run pm:gaps:sync` 幂等刷新下文受控数据区。
+把 [0.40 核心方向](lucy-20261204-lucy-0-40-core-direction.md)（v0.3，三核 × 五闸 × 四波）收敛为**零人工抄写漂移**的实时战情看板：随时跑 `npm run pm:gaps` 秒级拉出最新 Gap，跑 `npm run pm:gaps:sync` 幂等刷新下文受控数据区。
 
 - **核心完成公式（不可破）**：波次 1 ∧ 2 ∧ 3 ∧ 4 全过 ∧ 五道闸证据齐（无红灯 Gap）。波次 1 局部进度或静态 `S4` **≠** 0.40 核心完成。
 - **标记含义**：`[x]` 绿（该分母功能合同已收口且核心 UAT 全绿）· `[~]` 黄（部分证据已过但未收口或仅编排层通过）· `[ ]` **红**（挡核心完成的硬缺口）。

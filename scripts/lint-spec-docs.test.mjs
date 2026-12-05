@@ -11,10 +11,12 @@ import {
   collectDesignSystemViolations,
   collectDocViolations,
   collectFilenameViolation,
+  collectRoadmapViolations,
   collectStaleStatusViolations,
   collectStatusVocabViolations,
   inventoryPrimarySpecRels,
   inventoryStagePrefix,
+  lintSingleFile,
   listNumberedSpecsUnder,
   loadRegisteredRoutes,
   scanRepo
@@ -1011,5 +1013,75 @@ test("SC-09／SC-10 生产名单：grandfather 内无口令无标记不被误伤
     assert.ok(listed.has(h.file), `${h.file} 不在 grandfather 名单却被判失败`);
     const text = readFileSync(new URL("../" + h.file, import.meta.url), "utf8");
     assert.ok(text.includes("开发授权已获得"), `${h.file} 失败须因状态含授权口令（SC-10 类）`);
+  }
+});
+
+test("Roadmap 文档（docs/roadmap/）：不强制 -plan.md 与五段施工小节，但检元数据／中文状态词／作废句", () => {
+  const valid = [
+    "# Lucy 0.40 升级核心方向",
+    "",
+    "| 字段 | 内容 |",
+    "|---|---|",
+    "| 状态 | 生效中（2026-12-05）。≠ 开发授权；≠ 可上线 |",
+    "| 授权边界 | 只定方向，不授权开发 |",
+    "",
+    "## 1. 一句话",
+    "说明。"
+  ].join("\n");
+  assert.deepEqual(collectRoadmapViolations("docs/roadmap/lucy-20261205-core-direction.md", valid), []);
+
+  const bad = [
+    "# 缺元数据与英文状态词",
+    "",
+    "| 字段 | 内容 |",
+    "|---|---|",
+    "| 状态 | Draft |",
+    "",
+    "未执行且不排期"
+  ].join("\n");
+  const rules = collectRoadmapViolations("docs/roadmap/lucy-20261205-bad.md", bad).map((v) => v.rule);
+  assert.ok(rules.includes("metadata"));
+  assert.ok(rules.includes("status-vocab"));
+  assert.ok(rules.includes("stale-status"));
+});
+
+test("Plan：目标小节接受英文 Goal 标题", () => {
+  const planWithGoal = [
+    "# 示例 Plan",
+    "",
+    "| 字段 | 内容 |",
+    "|---|---|",
+    "| 状态 | S1｜草案 |",
+    "| 授权边界 | 仅评审 |",
+    "| 验收 | 见套件 |",
+    "",
+    "## Goal",
+    "目标。",
+    "## 开工前置",
+    "前置。",
+    "## 验收",
+    "验收。",
+    "## 完成定义",
+    "定义。",
+    "## 风险",
+    "风险。"
+  ].join("\n");
+  assert.deepEqual(collectDocViolations(PLAN, planWithGoal), []);
+});
+
+test("单文件严格模式（lintSingleFile）：覆盖 docs/roadmap 且未跟踪新文件违规不降级告警", () => {
+  const ok = lintSingleFile("docs/roadmap/lucy-20261204-lucy-0-40-core-direction.md");
+  assert.equal(ok.blocking.length, 0);
+  assert.equal(ok.scanned, 1);
+
+  const tmpRel = "docs/plans/__tmp_lint_single_file_strict_test__.md";
+  const tmpAbs = path.resolve(new URL("..", import.meta.url).pathname, tmpRel);
+  writeFileSync(tmpAbs, "# bad\n", "utf8");
+  try {
+    const res = lintSingleFile(tmpRel);
+    assert.ok(res.blocking.length > 0, "未跟踪的新文件在 --file 严格模式下必须直接 blocking，不能降级 WARN");
+    assert.equal(res.warnings.length, 0);
+  } finally {
+    rmSync(tmpAbs, { force: true });
   }
 });

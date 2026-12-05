@@ -678,12 +678,13 @@ export function syncChecklistText(checklistText, renderedBlock) {
 function defaultChecklistRelPath(rootDir, version) {
   const releaseCandidate = `docs/releases/${version}-checklist.md`;
   if (existsSync(path.join(rootDir, releaseCandidate))) return releaseCandidate;
-  if (version === "v0.40.0") return "docs/plans/lucy-20261204-lucy-0-40-roadmap-progress-checklist-plan.md";
-  const plansDir = path.join(rootDir, "docs/plans");
-  if (existsSync(plansDir)) {
-    const slugVer = version.replace(/^v/, "").replace(/\.0$/, "").replace(/\./g, "-");
-    const match = readdirSync(plansDir).find((f) => f.includes(slugVer) && /roadmap-progress-checklist(?:-plan)?\.md$/.test(f));
-    if (match) return path.posix.join("docs/plans", match);
+  if (version === "v0.40.0") return "docs/roadmap/lucy-20261204-lucy-0-40-roadmap-progress-checklist.md";
+  const slugVer = version.replace(/^v/, "").replace(/\.0$/, "").replace(/\./g, "-");
+  for (const dirRel of ["docs/roadmap", "docs/plans"]) {
+    const absDir = path.join(rootDir, dirRel);
+    if (!existsSync(absDir)) continue;
+    const match = readdirSync(absDir).find((f) => f.includes(slugVer) && /roadmap-progress-checklist(?:-plan)?\.md$/.test(f));
+    if (match) return path.posix.join(dirRel, match);
   }
   return releaseCandidate;
 }

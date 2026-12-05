@@ -44,8 +44,10 @@ const repoRoot = path.resolve(scriptDir, "..");
 
 const SPEC_DIR = "docs/specs";
 const PLAN_DIR = "docs/plans";
+const ROADMAP_DIR = "docs/roadmap";
 const SPEC_INDEX = "docs/README.md";
 const PLAN_INDEX = "docs/plans/README.md";
+const ROADMAP_INDEX = "docs/roadmap/README.md";
 const BASELINE_FILE = "docs/governance/spec-plan-doc-baseline.json";
 const GRANDFATHER_FILE = "docs/governance/ui-interaction-contract-grandfather.json";
 
@@ -60,6 +62,7 @@ const STALE_STATUS_PHRASE = /未执行且不排期|未执行且未排期|不可�
 const STALE_STATUS_EXTRA = [
   "docs/README.md",
   "docs/plans/README.md",
+  "docs/roadmap/README.md",
   "docs/governance/project-overview.md"
 ];
 const STALE_STATUS_PREFIX = /(?:不再写|不构成功能阻断|已作废的?)[「"\s]*$/;
@@ -137,7 +140,7 @@ export function collectStatusVocabViolations(relPath, text) {
  * （「实施步骤」「回滚方案」「交付判定」…），只要覆盖到该语义即算满足。
  */
 const PLAN_REQUIRED_PARTS = [
-  { re: /目标|目的|概览|概述/, label: "目标" },
+  { re: /目标|目的|概览|概述|Goal|Objective/i, label: "目标" },
   { re: /开工前置|前置条件|前置|开工裁决/, label: "开工前置" },
   { re: /验收|Acceptance|SC-\d/i, label: "验收" },
   { re: /完成定义|交付判定|完成标准|Definition of Done/i, label: "完成定义" },
@@ -458,6 +461,21 @@ export function collectDocViolations(relPath, text) {
   return violations;
 }
 
+/** 路线图／方向／作战进度板（docs/roadmap/）：检元数据、中文状态词、作废句；不强制 -plan.md 后缀与五段施工小节。 */
+export function collectRoadmapViolations(relPath, text) {
+  const violations = [];
+  if (!headerHas(text, "状态") || !headerHas(text, "授权边界")) {
+    violations.push({
+      file: relPath,
+      rule: "metadata",
+      message: "Roadmap／方向／进度板文档头部元数据缺少「状态」或「授权边界」"
+    });
+  }
+  violations.push(...collectStaleStatusViolations(relPath, text));
+  violations.push(...collectStatusVocabViolations(relPath, text));
+  return violations;
+}
+
 export function loadBaseline() {
   if (!existsSync(path.join(repoRoot, BASELINE_FILE))) return { entries: [] };
   try {
@@ -555,9 +573,11 @@ export function collectDesignSystemViolations(root = repoRoot, today = new Date(
 export function scanRepo() {
   const specFiles = listMarkdown(SPEC_DIR);
   const planFiles = listMarkdown(PLAN_DIR);
+  const roadmapFiles = listMarkdown(ROADMAP_DIR);
   const webuiNumbered = listNumberedModuleSpecs();
   const specIndex = linkedBasenames(SPEC_INDEX);
   const planIndex = linkedBasenames(PLAN_INDEX);
+  const roadmapIndex = linkedBasenames(ROADMAP_INDEX);
 
   const violations = [];
   const grandfatherFiles = loadGrandfatherFiles();
@@ -585,6 +605,17 @@ export function scanRepo() {
       violations.push(...checkInteractionContract(relPath, text, planText, { grandfatherFiles, registeredRoutes }));
       violations.push(...checkStatusFunnel(relPath, text, planText, { grandfatherFiles: funnelGrandfatherFiles }));
     }
+  }
+  for (const relPath of roadmapFiles) {
+    const text = read(relPath);
+    if (!roadmapIndex.has(path.basename(relPath))) {
+      violations.push({
+        file: relPath,
+        rule: "index",
+        message: `Roadmap 文档未被 ${ROADMAP_INDEX} 索引登记`
+      });
+    }
+    violations.push(...collectRoadmapViolations(relPath, text));
   }
   violations.push(...checkInventoryStageMirror());
   const governanceBacklogFiles = ["docs/backlog/README.md", "docs/backlog/archive.md"];
@@ -631,8 +662,73 @@ export function scanRepo() {
     stale,
     baseline,
     trackedFiles,
-    scanned: specFiles.length + planFiles.length + webuiNumbered.length
+    scanned: specFiles.length + planFiles.length + roadmapFiles.length + webuiNumbered.length
   };
+}
+
+/**
+ * 单文件严格校验（供 --file 与 PostToolUse 钩子使用）：
+ * 不按 git ls-files 降级未跟踪文件，新建草稿只要违规即返回 blocking，消灭「未跟踪假绿」。
+ */
+export function lintSingleFile(inputPath) {
+  const abs = path.isAbsolute(inputPath) ? inputPath : path.resolve(repoRoot, inputPath);
+  const relPath = path.relative(repoRoot, abs).split(path.sep).join("/");
+  const baseline = loadBaseline();
+  if (!existsSync(abs) || !relPath.endsWith(".md") || relPath.startsWith("..")) {
+    return { violations: [], blocking: [], warnings: [], stale: [], baseline, scanned: 0 };
+  }
+  const text = readFileSync(abs, "utf8");
+  const base = path.posix.basename(relPath);
+  const violations = [];
+  if (relPath.startsWith(`${SPEC_DIR}/`) && base !== "README.md") {
+    const specIndex = linkedBasenames(SPEC_INDEX);
+    if (!specIndex.has(base)) {
+      violations.push({ file: relPath, rule: "index", message: `Spec 未被 ${SPEC_INDEX} 索引登记` });
+    }
+    violations.push(...collectDocViolations(relPath, text));
+    const planRel = path.posix.join(PLAN_DIR, base.replace(/-spec\.md$/, "-plan.md"));
+    const planText = existsSync(path.join(repoRoot, planRel)) ? read(planRel) : null;
+    violations.push(...checkInteractionContract(relPath, text, planText, {
+      grandfatherFiles: loadGrandfatherFiles(),
+      registeredRoutes: loadRegisteredRoutes()
+    }));
+    violations.push(...checkStatusFunnel(relPath, text, planText, {
+      grandfatherFiles: loadFunnelGrandfatherFiles()
+    }));
+  } else if (relPath.startsWith(`${PLAN_DIR}/`) && base !== "README.md") {
+    const planIndex = linkedBasenames(PLAN_INDEX);
+    if (!planIndex.has(base)) {
+      violations.push({ file: relPath, rule: "index", message: `Plan 未被 ${PLAN_INDEX} 索引登记` });
+    }
+    violations.push(...collectDocViolations(relPath, text));
+  } else if (relPath.startsWith(`${ROADMAP_DIR}/`) && base !== "README.md") {
+    const roadmapIndex = linkedBasenames(ROADMAP_INDEX);
+    if (!roadmapIndex.has(base)) {
+      violations.push({ file: relPath, rule: "index", message: `Roadmap 文档未被 ${ROADMAP_INDEX} 索引登记` });
+    }
+    violations.push(...collectRoadmapViolations(relPath, text));
+  } else if (isNumberedModuleSpec(relPath)) {
+    const fv = collectFilenameViolation(relPath);
+    if (fv) violations.push(fv);
+  } else if (
+    relPath === "docs/backlog/README.md" ||
+    relPath === "docs/backlog/archive.md" ||
+    /^docs\/releases\/v.+-scope\.md$/.test(relPath)
+  ) {
+    if (!headerHas(text, "文档类型|版本") || !headerHas(text, "状态") || !headerHas(text, "授权边界")) {
+      violations.push({
+        file: relPath,
+        rule: "metadata",
+        message: "常青需求池／发版范围单头部元数据缺少「文档类型 / 版本」「状态」或「授权边界」"
+      });
+    }
+    violations.push(...collectStatusVocabViolations(relPath, text));
+    violations.push(...collectStaleStatusViolations(relPath, text));
+  } else if (STALE_STATUS_EXTRA.includes(relPath) || relPath.startsWith("docs/reviews/")) {
+    violations.push(...collectStaleStatusViolations(relPath, text));
+  }
+  const { blocking } = classifyViolations(violations, baseline.entries, null);
+  return { violations, blocking, warnings: [], stale: [], baseline, scanned: 1 };
 }
 
 export function formatReport(result) {
@@ -1371,7 +1467,20 @@ export function checkInteractionContract(specRel, specText, planText, options = 
 }
 
 function main() {
-  const ruleArg = process.argv.find((arg) => arg.startsWith("--rule="));
+  const args = process.argv.slice(2);
+  const fileFlagIdx = args.findIndex((arg) => arg === "--file" || arg.startsWith("--file="));
+  if (fileFlagIdx >= 0) {
+    const flag = args[fileFlagIdx];
+    const target = flag.startsWith("--file=") ? flag.slice("--file=".length) : args[fileFlagIdx + 1];
+    if (!target) {
+      console.error("Usage: node scripts/lint-spec-docs.mjs --file <path>");
+      process.exit(2);
+    }
+    const result = lintSingleFile(target);
+    console.log(formatReport(result));
+    process.exit(result.blocking.length ? 1 : 0);
+  }
+  const ruleArg = args.find((arg) => arg.startsWith("--rule="));
   const result = scanRepo();
   if (ruleArg) {
     // 导出入口（如 lint:status-vocab / lint:status-funnel）：只裁决单条规则，
