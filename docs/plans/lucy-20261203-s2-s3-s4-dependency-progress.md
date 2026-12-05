@@ -3,8 +3,8 @@
 | 字段 | 内容 |
 |---|---|
 | 角色 | **连续作战的活进度**（本文件改状态）；合同编排见 [Taskboard v1.1 定稿](lucy-20261203-s2-s3-s4-dependency-taskboard.md) |
-| 更新日期 | 2026-12-04 |
-| 当前焦点 | **R3-W1 有条件通过（CR2 定稿）**：[CR2](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-codex-cr2.md) 四项全过；脚本实跑取证 → **R3-W2**。注意 N-04 工作区隔离 + N-02 `LUCY_UAT_READONLY_ROLE` 确认 |
+| 更新日期 | 2026-12-05 |
+| 当前焦点 | **R3-W2 scoped Day-0 PASS（WAL 权威候选）**：[跑次](../qa/uat/suites/control-data-plane-decoupling/runs/2026-12-04-r3-w2-gday0.md)；最终共享候选 G-DAY0／四套 G-SUITE-* 未闭。R3-W1 CR2 已定稿（[CR2](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-codex-cr2.md)），N-04 工作区隔离 + N-02 `LUCY_UAT_READONLY_ROLE` 确认 |
 | 调度合同 | 见 **§5 多批多 Agent 计划**。主会话＝全局调度＋进度板＋每轮开发与第一轮 CR／修正；Codex＝第二轮 CR＋兜底修正＋定稿；定稿后再开下一 R 批次 |
 | 授权记录 | 委托人 2026-12-04：**授权开启 R2、R3、R4 开发落地**；按计划分批执行；每 R 结束后 commit 再开下一批。含主列车 0161／0171／0172／0173，以及 **R4＝0170／概念**运行开发。0165／012x／0175–0179 仍各依自身授权／终稿，不因本条自动获准。历史 Batch 4 文档波已 DONE。**同日另批：批准下一步计划**＝T08／N-01→FENCE／WRITE→172-W2→R2 commit。**同日再批开工**：连接围栏生产持有＋T07·T08 取证冲三门禁。**同日出口授权**：路径 1 补证后 **不再继续 CR2**；无阻塞项则 **R2 commit**（本条＝对出口 CR2「三门 REVIEW」的委托人终裁转承：接口／W6／path1 证据勾 DONE；切源后完整 171-SC-04、172-SC-04 运行 P95 等 **显式 BLOCKED→R3**） |
 | 阶段目标 | 主列车由 **S3（实施中）→ S4（实现已落地／待验收）**；各套 G-SUITE-* 与合同收口证据齐备后才可主张 **S5**。改本表 ≠ 自动升 Spec 阶段 |
@@ -37,7 +37,7 @@
 | G-SUITE-LCR | BLOCKED | R3；INDEX：**BLOCKED**（AC11／部分分支） | 2026-12-04 |
 | G-SUITE-WRC | BLOCKED | R3；INDEX 仍 FAIL | 2026-12-04 |
 | G-SUITE-RWD | BLOCKED | R3；INDEX 仍 FAIL | 2026-12-04 |
-| G-SUITE-AOC | TODO | R4；0170／概念开发已授权（2026-12-04）；UAT NOT RUN；须等 R4 开工 | 2026-12-04 |
+| G-SUITE-AOC | TODO | R4；0170 代码已落地（`2d958c32`，开发台 S4 待验收）；UAT NOT RUN；本套件待 R3 出口后执行 | 2026-12-04 |
 
 ---
 
@@ -116,7 +116,7 @@
 | TB-ID | 状态 | Owner | 证据 | 备注 |
 |---|---|---|---|---|
 | TB-S-165 | TODO | | | 仅文档／待授权 |
-| TB-S-170 | TODO | | | **R4；开发已授权**（等 R2／R3 结束后开） |
+| TB-S-170 | **DONE（代码 W-A–W-C）** | | commit `2d958c32`（2026-12-04，47 files）：W-A–W-C 已入树；[Spec](../specs/lucy-20261203-enterprise-admin-ops-consumer-roles-spec.md) 头部 **S4｜实现已落地，待验收** | 开发授权 2026-12-04 已获得；R4 仅剩 UAT `G-SUITE-AOC`（NOT RUN），等 R3 出口后执行。≠ 功能合同收口 |
 | TB-S-CONCEPT | TODO | | | **R4**；挂 0170 W-B；同授权 |
 | TB-S-0182／0175–0178 | DONE | 主会话 历史 Batch 3 | [landing](../reviews/2026-12-03-batch3-ops-satellite-docs-landing.md)；Codex 三轮审阅；INDEX NOT RUN×4 | 文档登记出口；≠终稿≠开发授权 |
 | TB-S-0179 | DONE | 主会话 历史 Batch 3 | INDEX NOT RUN；**非** 0182 子波；同上 | 同上 |
@@ -152,9 +152,11 @@
 | 20 | 委托人选路径 1：补证冲 DONE（拒放宽 §5.8） | R2 出口 | 委托人→主会话 | **DONE（调度）**；开 Day-0／UDS 丢包／B2 mint 补证 |
 | 21 | 路径 1 三残项取证：Day-0／私有 UDS／B2 夹具 | FENCE／WRITE／B2 | 主会话＋并行 Agent | Day-0 [证据](../qa/uat/suites/control-data-plane-decoupling/runs/2026-12-04-codex-r2-w6/evidence/path1-day0-browser-evidence.json)；UDS [CR1](../reviews/2026-12-04-r2-path1-uds-lost-reply-cr1.md)（54 测）；B2 [CR1](../reviews/2026-12-04-r2-path1-b2-mint-fixture-cr1.md)（90 测） |
 | 22 | 路径 1 出口 Codex CR2 | R2 出口 | Codex o3＋主会话落盘 | [出口 CR2](../reviews/2026-12-04-r2-path1-exit-codex-cr2.md)：144 测绿；初裁三门 REVIEW |
-| 23 | 委托人止住继续 CR2；无阻塞则 R2 commit | R2 出口 | 委托人→主会话 | **DONE**：三门 **DONE**；commit `f6547869`＋`f550b693`；171-SC-04／172-SC-04 **BLOCKED→R3**；未 push |
+| 23 | 委托人止住继续 CR2；无阻塞则 R2 commit | R2 出口 | 委托人→主会话 | **DONE**：三门 **DONE**；commit `f6547869`＋`f550b693`；171-SC-04／172-SC-04 **BLOCKED→R3**；已 push |
 | 24 | R3-W1 开工：171-F SC-04 WAL 测试＋切源脚本；172-W3 金样本脚本；161-D LCR-07C 夹具脚本 | 171-F／172-W3／161-D | 主会话 | **CR1 落盘**：[R3-W1 CR1](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-cr1.md)；41 files／392 tests 绿；typecheck 新增 0 err；待 Codex CR2 → Docker 取证 |
 | 25 | R3-W1 CR2 定稿：委托人授权代理 Codex 独立审阅（Gemini） | 171-F／172-W3／161-D | 代理 Codex→主会话回写 | **有条件通过**：[CR2](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-codex-cr2.md) 四项全过；CR2 独立复跑 2 files／11 tests 绿；N-01 实跑→W2/W3；N-02 `LUCY_UAT_READONLY_ROLE` 确认；N-03 CR1 描述已对齐；N-04 工作区隔离；**放行 R3-W2** |
+| 26 | R3-W2 scoped Day-0：WAL 权威候选运行取证 | 171-G／G-DAY0 | 主会话 | **scoped PASS**：[跑次](../qa/uat/suites/control-data-plane-decoupling/runs/2026-12-04-r3-w2-gday0.md)；非最终共享候选；G-DAY0／四套 G-SUITE-* 仍开 |
+| 27 | S4-B0 静态 review：T1 台账／T2 0171 主轴／T5a 0173 去重 | T1／T2／T5a | Codex＋主会话 | **静态 CR-PASS**：[Review](../reviews/2026-12-05-s4-b0-static-code-review.md)；`typecheck`／状态与台账 lint／定向 Vitest 通过；实跑与浏览器证据按 Plan v0.5 后置；本批已 commit |
 
 ---
 
@@ -201,7 +203,7 @@
 |---|---|---|---|---|---|
 | **R2** | §6 Batch 2 | 共享写、围栏、快路径接口 | 见 §5.4：主轴串行＋旁路并行 | **G-171-FENCE**、**G-171-WRITE**、**G-172-B2**；161／172／173 本批消费／严复验分项 | 主列车倾向 **S4**（分条） |
 | **R3** | §6 Batch 3 | 切源、最终候选、独立套件 | 套件分时取证；读面／金样本可并行准备 | **G-DAY0**；**G-SUITE-CDP／LCR／WRC／RWD** | 出口齐后逐条 **S5** 候选 |
-| **R4** | §6 Batch 4 | 0170／概念产品合同轨 | R2／R3 结束后开（开发已授权 2026-12-04） | **G-SUITE-AOC**（消费同候选 LCR／概念独立证据） | → S4／S5（分条） |
+| **R4** | §6 Batch 4 | 0170／概念产品合同轨 | 0170 代码已先行落地（2026-12-04，S4 待验收）；套件消费等 R3 出口 | **G-SUITE-AOC**（消费同候选 LCR／概念独立证据） | → S4／S5（分条） |
 
 ### 5.4 R2 — 共享写／围栏／快路径（当前批次）
 
@@ -240,11 +242,11 @@
 | R3-W3 | 四套分时 UAT | CDP／LCR／WRC／RWD 独立跑次 | 各 **G-SUITE-*** |
 | R3-W4 | 173-8 并压；阶段复写 | 固定 171／172 基座对照；Spec→S5（分条） | 套件 PASS 后才写 S5 |
 
-### 5.6 R4 — 0170／概念（开发已授权；R2／R3 结束后开；开前须完成 R3 commit）
+### 5.6 R4 — 0170／概念（开发已授权；0170 代码已落地 S4；套件执行等 R3 出口＋commit）
 
 | 项 | 状态 |
 |---|---|
-| TB-S-170／CONCEPT | **开发已授权**（2026-12-04）；执行排在 R3 出口＋commit 之后 |
+| TB-S-170／CONCEPT | **开发已授权**（2026-12-04）；0170 代码 W-A–W-C 已落地（`2d958c32`，S4 待验收）；CONCEPT 挂 0170 W-B 待开发；套件执行排在 R3 出口＋commit 之后 |
 | 门禁 | G-DOC-B1 已过；AOC-06／18 必须挂同候选 LCR／概念独立结果 |
 | 双轮 | 主会话开发＋CR1 → Codex CR2 定稿；R4 出口后再 commit |
 
@@ -299,6 +301,6 @@
 | 前台 Day-0／浏览器计时 | DONE | [path1 Day-0](../qa/uat/suites/control-data-plane-decoupling/runs/2026-12-04-codex-r2-w6/evidence/path1-day0-browser-evidence.json)：scoped W6 真实保存；≠ G-DAY0 最终共享候选（仍 R3） |
 | B2 快路径生产与规模证据 | DONE（接口）／BLOCKED（运行） | 接口：[夹具 CR1](../reviews/2026-12-04-r2-path1-b2-mint-fixture-cr1.md)；**172-SC-04** 运行 **BLOCKED→R3** |
 | 仓库文档门禁 | BLOCKED | 既有 spec-docs／e2e-ledger 缺口仍在；不增 baseline、不放宽；不挡 R2 接口出口 commit |
-| R2 commit／R3 开工 | DONE（commit）／TODO（R3） | R2 commit 已落本机 `lucy-v0.40`（ahead origin）；**未 push**；R3 另启 |
+| R2 commit／R3 开工 | DONE（commit）／DOING（R3-W2 scoped） | R2 commit 已 push；R3-W2 scoped Day-0 **PASS**（[跑次](../qa/uat/suites/control-data-plane-decoupling/runs/2026-12-04-r3-w2-gday0.md)）；G-DAY0／四套 G-SUITE-* 仍开 |
 
 171-SC-04（撤权／输出）与 172-SC-04（快确认性能）分开记证；R3 切源后的完整 171-SC-04 不能用本轮切源前证据替代。0170／概念仍排 R4，不因本轮扩大运行范围。

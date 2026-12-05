@@ -13,8 +13,8 @@
 | 输出位置 | docs/specs/lucy-20261202-enabled-tables-enter-perf-spec.md |
 | 稳定 ID | REQ-0158 |
 | 台账号 | 无 |
-| 阶段 | S3 |
-| 状态 | S3｜实现中（2026-12-02）。实现已落地；UAT **PASS**（ete-r1＋ete-r2 SPA/TTL 冷路径）。≠ 功能合同收口；≠ 可上线 |
+| 阶段 | S4 |
+| 状态 | S4｜实现已落地，待验收（2026-12-05）。实现已落地；UAT **PASS**（ete-r1＋ete-r2 SPA/TTL 冷路径）。≠ 功能合同收口；≠ 可上线 |
 | 授权边界 | 开发授权已获得；浏览器 UAT PASS（见测试台）；≠ 可上线 |
 
 ### Changelog

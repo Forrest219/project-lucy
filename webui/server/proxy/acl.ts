@@ -81,7 +81,7 @@ import {
   policySnapshotEnabled,
   tryLoadPolicySnapshot
 } from "./policy-snapshot.js";
-import { pauseAfterStretch, yieldCompileSlice } from "../admin/yield-slices.js";
+import { yieldCompileSlice } from "../admin/yield-slices.js";
 import { recordCausalDiagnostic } from "../runtime/causal-diagnostics.js";
 import { eventLoopDelaySnapshot } from "../runtime/event-loop-delay.js";
 import {
@@ -1702,8 +1702,9 @@ export function createPreviewRoleCompileMemo(catalogPhase?: RowPolicyCatalogPhas
  * 即按现有路径重编。已验证、无行限制的工件可跨提交复用。有行限制的工件依赖字段清单与目录
  * 能力证明，每趟重新绑定。索引只是
  * 运行时结构：不回写 YAML／快照水合线格式。角色编译去重由本索引承担（SC-02）；
- * `AgentMetaIndex` 驱动唯一角色遍历；兼容提交路径仍预物化 `byUserId` 解析结果。
- * 拆分准备路径只编译角色，安装后按需解析主体；两条路径的预热策略并不相同。
+ * `AgentMetaIndex` 驱动唯一角色遍历；兼容提交路径（REQ-0171 T02／N-01）与拆分
+ * 准备路径同样只编译角色，主体在请求时按代次组合。快照模式（REQ-0133 Phase A）
+ * 保留活跃集预热物化，与其余路径的预热策略不同。
  */
 type RolePolicyIndexEntry = Readonly<StoredRoleArtifact<CompiledRoleResult> & {
   reuseAcrossCommits: boolean;
@@ -1812,7 +1813,7 @@ function commitRolePolicyIndex(
  * 的类型形状登记字符串引用，本切片不消费。
  *
  * 索引只是每代配置的运行时结构：不改公开 API、不写 YAML／快照水合线格式；
- * 本索引负责主体遍历与唯一角色收集；兼容路径的 `byUserId` 预物化仍保留。
+ * 本索引负责主体遍历与唯一角色收集（REQ-0171 T02／N-01 后两条提交路径一致）。
  */
 type AgentMetaRoleSet =
   | Readonly<{ ok: true; roleIds: readonly string[] }>
@@ -3298,18 +3299,11 @@ export async function effectivePermissions(identity: Identity): Promise<RoleReso
   if (runtime.degradedGlobal) {
     const lkg = runtime.byUserId.get(identity.userId);
     if (lkg) return lkg;
-    return {
-      ok: false,
-      reason: "policy_degraded_deny",
-      diagnostic: {
-        declaredRoleIds: [],
-        steps: [],
-        contentRoot: "",
-        contentRootSource: "default",
-        sourceMapVersion: runtime.sourceMap.version,
-        sourceMapConnectionIds: uniqueSorted([...runtime.sourceMap.forward.values()].map((entry) => entry.connectionId))
-      }
-    };
+    // REQ-0171 T02（N-01）— 懒生成代次的 LKG：降级快照携带的 config／sourceMap／
+    // 角色索引／编译参数集都是上一已提交代次的钉住输入，按需组合复现最后一代
+    // 权限；不重读 access.yaml、不重载 source map。DataPlane 仍在
+    // authorizeAndRewrite 里被 degradedGlobal 拦截。
+    return resolvePinnedAgent(runtime, identity);
   }
   const cached = runtime.byUserId.get(identity.userId);
   if (cached) return cached;
@@ -4138,6 +4132,9 @@ interface EffectivePolicySnapshot {
   enabledTablesDigest: string;
   /** REQ-0142 — enabled source keys excluding lucy-ops, pinned at commit / hydrate. */
   enabledSourceKeys: string[];
+  /** Spec 177 — content root provenance is pinned with the committed generation. */
+  contentRoot: string;
+  contentRootSource: string;
   degradedGlobal: boolean;
   degradedAgents: Set<string>;
   config: AccessConfig;
@@ -4217,15 +4214,70 @@ function policyDegradeIssues(snapshot: EffectivePolicySnapshot | null): PolicyDe
   const issues: PolicyDegradeIssue[] = [];
   for (const agentId of [...snapshot.degradedAgents].sort()) {
     const resolved = snapshot.byUserId.get(agentId);
-    if (!resolved || resolved.ok) {
+    if (resolved && !resolved.ok) {
+      issues.push({
+        agentId,
+        reason: resolved.reason,
+        ...(resolved.diagnostic ? { diagnostic: resolved.diagnostic } : {})
+      });
+      continue;
+    }
+    if (resolved?.ok) {
       issues.push({ agentId, reason: "agent_compile_failed" });
       continue;
     }
-    issues.push({
-      agentId,
-      reason: resolved.reason,
-      ...(resolved.diagnostic ? { diagnostic: resolved.diagnostic } : {})
-    });
+    // REQ-0171 T02（N-01）— 懒生成代次的提交期降级集合由角色级工件推导，
+    // 逐主体结果要等请求时组合才存在；这里按同一已提交输入推导精确原因。
+    const meta = snapshot.agentIndex.get(agentId);
+    if (!meta || !meta.enabled) {
+      issues.push({ agentId, reason: "agent_compile_failed" });
+      continue;
+    }
+    if (snapshot.sourceMap.compileError) {
+      issues.push({ agentId, reason: `source_map_compile_failed:${snapshot.sourceMap.compileError}` });
+      continue;
+    }
+    if (!meta.roleSet.ok) {
+      issues.push({ agentId, reason: meta.roleSet.reason });
+      continue;
+    }
+    const steps: RoleCompileStep[] = [];
+    let derivedReason: string | null = null;
+    let failedRoleId: string | undefined;
+    for (const [ordinal, roleId] of meta.roleSet.roleIds.entries()) {
+      const entry = snapshot.roleIndex.get(roleId);
+      if (!entry) continue;
+      if (entry.artifact.ok) {
+        steps.push({ roleId, ordinal, status: "compiled" });
+        continue;
+      }
+      derivedReason = entry.artifact.reason;
+      failedRoleId = roleId;
+      for (const step of entry.artifact.failureSteps ?? []) {
+        steps.push({ ...step, ordinal });
+      }
+      for (let i = ordinal + 1; i < meta.roleSet.roleIds.length; i += 1) {
+        steps.push({ roleId: meta.roleSet.roleIds[i], ordinal: i, status: "not_run" });
+      }
+      break;
+    }
+    if (derivedReason) {
+      issues.push({
+        agentId,
+        reason: derivedReason,
+        diagnostic: {
+          declaredRoleIds: [...meta.roleSet.roleIds],
+          steps,
+          failedRoleId,
+          contentRoot: snapshot.contentRoot,
+          contentRootSource: snapshot.contentRootSource,
+          sourceMapVersion: snapshot.sourceMap.version,
+          sourceMapConnectionIds: uniqueSorted([...snapshot.sourceMap.forward.values()].map((entry) => entry.connectionId))
+        }
+      });
+      continue;
+    }
+    issues.push({ agentId, reason: "agent_compile_failed" });
   }
   return issues;
 }
@@ -4523,6 +4575,8 @@ async function hydratePolicyRuntimeFromSnapshot(
     toolClassificationVersion: TOOL_CLASSIFICATION_VERSION,
     enabledTablesDigest: context.enabledTablesDigest,
     enabledSourceKeys: context.enabledSourceKeys,
+    contentRoot: "",
+    contentRootSource: "snapshot",
     degradedGlobal: false,
     degradedAgents,
     config: context.config,
@@ -4598,11 +4652,14 @@ async function commitEffectivePolicyUnlocked(
       toolClassificationVersion: TOOL_CLASSIFICATION_VERSION,
       enabledTablesDigest: previous?.enabledTablesDigest ?? "",
       enabledSourceKeys: previous?.enabledSourceKeys ?? [],
+      contentRoot: previous?.contentRoot ?? "",
+      contentRootSource: previous?.contentRootSource ?? "default",
       degradedGlobal: true,
       degradedAgents: new Set(),
       config: previous?.config ?? { users: [] },
       sourceMap: previous?.sourceMap ?? emptySourceMapState(Date.now()),
       byUserId: previous?.byUserId ?? new Map(),
+      subjectResults: previous?.subjectResults,
       roleIndex: previous?.roleIndex ?? EMPTY_ROLE_POLICY_INDEX,
       roleCompileArgs: degradedRoleContext.roleCompileArgs,
       roleCompileMemo: degradedRoleContext.roleCompileMemo,
@@ -4658,11 +4715,14 @@ async function commitEffectivePolicyUnlocked(
       toolClassificationVersion: TOOL_CLASSIFICATION_VERSION,
       enabledTablesDigest: previous?.enabledTablesDigest ?? "",
       enabledSourceKeys: previous?.enabledSourceKeys ?? [],
+      contentRoot: previous?.contentRoot ?? "",
+      contentRootSource: previous?.contentRootSource ?? "default",
       degradedGlobal: true,
       degradedAgents: new Set(),
       config: previous?.config ?? { users: [] },
       sourceMap: previous?.sourceMap ?? emptySourceMapState(Date.now()),
       byUserId: previous?.byUserId ?? new Map(),
+      subjectResults: previous?.subjectResults,
       roleIndex: previous?.roleIndex ?? EMPTY_ROLE_POLICY_INDEX,
       roleCompileArgs: recoveryRoleContext.roleCompileArgs,
       roleCompileMemo: recoveryRoleContext.roleCompileMemo,
@@ -4699,6 +4759,7 @@ async function commitEffectivePolicyUnlocked(
   );
   const expandableScopeKeys = expandableScopeSourceKeys(config, state, enabledByConnection);
   const enabledSourceKeys = computeEnabledSourceKeys(state, enabledByConnection);
+  const { contentRoot, contentRootSource } = await buildContentRootDiagnostic();
 
   // REQ-0133 §2.1 Phase A — 快照模式只在进程启动首编（previous === null）生效；
   // Admin 保存走既有全量 / 增量重编译路径。指纹覆盖 access.yaml 全文、语义摘要、
@@ -4739,63 +4800,8 @@ async function commitEffectivePolicyUnlocked(
     tokenHashPrefix: "policy-compile"
   });
 
-  // REQ-0117 方向 1（委托人 2026-11-26 扩权本文件：仅限缩小重编译面）——按变更作用域
-  // 增量重编译。不变式：单用户编译输入 = 自身记录 + 其角色闭包 + 全局输入（defaults、
-  // 行策略模板目录、source map、启用表、工具分类常量）。全局输入未变且上次快照可复用时，
-  // 仅重编「自身记录变化或引用了变化角色」的用户；其余用户逐字复用上次编译结果，
-  // allow / 行权限编译结果不变。任何 gate 不满足即回退全量编译（保守正确优先）。
-  const previousSnapshot = previous && !previous.degradedGlobal ? previous : null;
-  const globalInputsStable = Boolean(
-    previousSnapshot
-      && previousSnapshot.sourceMapVersion === state.version
-      && previousSnapshot.enabledTablesDigest === enabledTablesDigest
-      && stableJson(previousSnapshot.config.defaults ?? null) === stableJson(config.defaults ?? null)
-      && stableJson((previousSnapshot.config as AccessConfigWithTemplates).row_policy_templates ?? null)
-        === stableJson((config as AccessConfigWithTemplates).row_policy_templates ?? null)
-  );
-
-  let affectedUsers: Set<string> | null = null;
-  if (!prepareRolesOnly && globalInputsStable && previousSnapshot) {
-    const previousRoles = previousSnapshot.config.roles ?? {};
-    const nextRoles = config.roles ?? {};
-    const changedRoleIds = new Set<string>();
-    for (const [roleId, role] of Object.entries(nextRoles)) {
-      if (stableJson(previousRoles[roleId] ?? null) !== stableJson(role ?? null)) changedRoleIds.add(roleId);
-    }
-    for (const roleId of Object.keys(previousRoles)) {
-      if (!(roleId in nextRoles)) changedRoleIds.add(roleId);
-    }
-    affectedUsers = new Set<string>();
-    const previousUsersById = new Map((previousSnapshot.config.users ?? []).map((user) => [user.id, user]));
-    let scannedUsers = 0;
-    let scanSliceStarted = performance.now();
-    for (const user of config.users ?? []) {
-      scannedUsers += 1;
-      if (scannedUsers % 64 === 0) {
-        await pauseAfterStretch(performance.now() - scanSliceStarted);
-        scanSliceStarted = performance.now();
-      }
-      if (!user?.id) continue;
-      const before = previousUsersById.get(user.id);
-      if (!before || stableJson(before) !== stableJson(user)) {
-        affectedUsers.add(user.id);
-        continue;
-      }
-      const roleList = resolveRoleIds(user);
-      const beforeRoleList = resolveRoleIds(before);
-      const currentIds = roleList.ok ? roleList.roleIds : [];
-      const beforeIds = beforeRoleList.ok ? beforeRoleList.roleIds : [];
-      if (stableJson(currentIds) !== stableJson(beforeIds) || currentIds.some((id) =>
-        changedRoleIds.has(id) || previousSnapshot.roleIndex.get(id)?.reuseAcrossCommits !== true
-      )) {
-        affectedUsers.add(user.id);
-      }
-    }
-  }
-
   const compileStarted = performance.now();
   let compiledUsers = 0;
-  let reusedUsers = 0;
   // REQ-0171 T02 — 以「上一已提交角色索引」为种子的本趟编译 memo 取代手建空 memo：
   // 未变更的归一化角色（指纹一致）跨提交按引用复用，仍保持单趟内同角色只编一次。
   // 指纹闸既保证安全，也让降级快照携带的索引条目仅在内容相容时才命中。
@@ -4831,31 +4837,22 @@ async function commitEffectivePolicyUnlocked(
       await compileRoleFromArguments(roleCompileArgs, roleId, config.roles?.[roleId], undefined, 0, roleCompileMemo);
     }
     if (prepareRolesOnly) return;
+    // REQ-0171 T02（N-01）— 兼容提交路径完成 Spec §2 的两层索引替换：提交只按
+    // AgentMetaIndex 去重预编角色，不逐主体物化 byUserId；主体在请求时按本代
+    // 钉住参数集组合（subjectResults 有界缓存）。快照模式（REQ-0133 Phase A）
+    // 仍保留活跃集预热物化与其独立降级口径。
+    if (!snapshotMode) return;
     let userSliceStarted = performance.now();
     for (const user of config.users ?? []) {
       if (!user?.id) continue;
       if (activeAgentIds && !activeAgentIds.has(user.id)) continue;
-      const reusable = affectedUsers !== null && !affectedUsers.has(user.id)
-        ? previousSnapshot?.byUserId.get(user.id) ?? null
-        : null;
-      if (reusable) {
-        reusedUsers += 1;
-        byUserId.set(user.id, reusable);
-        if (!reusable.ok && (
-          reusable.reason.startsWith("role_resolution_failed")
-          || reusable.reason.startsWith("source_map_compile_failed")
-        )) {
-          degradedAgents.add(user.id);
-        }
-        continue;
-      }
       const resolved = await resolveEffectivePermissions(previewIdentity(user.id), config, policy, {
         sourceMap: state,
         agentIndex,
         enabledTables: enabledByConnection,
         enabledTablesDigest,
         roleCompileMemo,
-        candidateOperationId: staged?.candidateOperationId
+        candidateOperationId: roleCompileArgs.candidateOperationId
       });
       if (!resolved.ok && (
         resolved.reason.startsWith("role_resolution_failed")
@@ -4878,10 +4875,31 @@ async function commitEffectivePolicyUnlocked(
   const compileMs = performance.now() - compileStarted;
   recordCompileSlices(tracker, "commitEffectivePolicy", {
     compiledUsers,
-    reusedUsers,
     compileMs: Math.round(compileMs),
-    outcome: affectedUsers ? "incremental" : "full"
+    outcome: "full"
   });
+
+  const committedRoleIndex = commitRolePolicyIndex(roleIndexSeed, roleIndexPass.touched, config);
+
+  // REQ-0171 T02（N-01）— 提交期降级集合推导（与逐主体物化同集合）：sourceMap
+  // 编译失败时全部启用 Agent 降级；角色集非法或引用了编译失败角色的启用 Agent
+  // 降级。原因串由 policyDegradeIssues 按同一已提交输入推导。
+  if (!prepareRolesOnly && !snapshotMode) {
+    for (const [agentId, meta] of agentIndex) {
+      if (!meta.enabled) continue;
+      if (state.compileError || !meta.roleSet.ok) {
+        degradedAgents.add(agentId);
+        continue;
+      }
+      for (const roleId of meta.roleSet.roleIds) {
+        const entry = committedRoleIndex.get(roleId);
+        if (entry && !entry.artifact.ok) {
+          degradedAgents.add(agentId);
+          break;
+        }
+      }
+    }
+  }
 
   const previousDegradedGlobal = Boolean(previous?.degradedGlobal);
   const previousAgents = previous?.degradedAgents ?? new Set<string>();
@@ -4891,7 +4909,6 @@ async function commitEffectivePolicyUnlocked(
 
   // REQ-0171 T02c.2 — 请求时路径的代次角色编译上下文与本次提交同输入、同索引；
   // 与上面的提交趟参数集分开构造：请求侧永不携带候选操作 ID。
-  const committedRoleIndex = commitRolePolicyIndex(roleIndexSeed, roleIndexPass.touched, config);
   const requestRoleCompileContext = createGenerationRoleCompileContext({
     config,
     state,
@@ -4906,12 +4923,16 @@ async function commitEffectivePolicyUnlocked(
     toolClassificationVersion: TOOL_CLASSIFICATION_VERSION,
     enabledTablesDigest,
     enabledSourceKeys,
+    contentRoot,
+    contentRootSource,
     degradedGlobal: false,
     degradedAgents,
     config,
     sourceMap: state,
     byUserId,
-    ...(prepareRolesOnly ? { subjectResults: new Map() } : {}),
+    // REQ-0171 T02（N-01）— 懒生成代次（兼容提交 / staged 保存）与拆分路径同样
+    // 挂有界 subjectResults；快照模式保持既有逐主体物化形状（无 subjectResults）。
+    ...(snapshotMode ? {} : { subjectResults: new Map() }),
     roleIndex: committedRoleIndex,
     roleCompileArgs: requestRoleCompileContext.roleCompileArgs,
     roleCompileMemo: requestRoleCompileContext.roleCompileMemo,
@@ -4923,8 +4944,8 @@ async function commitEffectivePolicyUnlocked(
   if (staged) primeAccessConfigCache(config, configPath);
 
   // REQ-0133 Phase A — 每次提交后同步懒编译台账：快照模式启动未命中时登记
-  // 活跃集之外为 pending 并落盘已编译部分；其余提交（Admin 保存 / 全量重编）
-  // 全员已编译，pending 清空。
+  // 活跃集之外为 pending 并落盘已编译部分；REQ-0171 T02（N-01）后其余提交
+  // （Admin 保存 / 全量重编）同样只编角色，全部 Agent 登记 pending。
   {
     const configIds = configUserIds(config);
     const compiledAgentIds = [...byUserId.keys()];
@@ -5020,6 +5041,11 @@ export function getVerifiedCommittedSourceMap(): SourceMapState | null {
 
 export function policyRuntimeByUserIdForTests(): Map<string, RoleResolutionResult> | null {
   return effectivePolicyRef?.byUserId ?? null;
+}
+
+/** REQ-0171 T02（N-01）test hook — 有界 subjectResults 组合缓存的当前条目数。 */
+export function policySubjectResultsSizeForTests(): number | null {
+  return effectivePolicyRef?.subjectResults?.size ?? null;
 }
 
 /** Macrotask yields taken while compiling users. Test hook; not a runtime contract. */
@@ -5122,6 +5148,9 @@ export interface CapturedPreparation {
   /** 提交代次钉住的启用表 map（取自代次 `roleCompileArgs`，与 digest 同源）。 */
   readonly enabledTables: Map<string, Set<string>>;
   readonly enabledTablesDigest: string;
+  /** Spec 177 — content root provenance captured with the committed generation. */
+  readonly contentRoot: string;
+  readonly contentRootSource: string;
   /** 已提交的按角色不可变编译索引（含 scoped 行权限工件的代次字段绑定证明）。 */
   readonly roleIndex: RolePolicyIndex;
   /** 轻量降级元数据：本代已登记的降级 Agent id（不携带逐 Agent 编译结果）。 */
@@ -5150,6 +5179,8 @@ export function captureCommittedAclPreparation(): CapturedPreparation | null {
     sourceMap: snapshot.sourceMap,
     enabledTables,
     enabledTablesDigest: snapshot.enabledTablesDigest,
+    contentRoot: snapshot.contentRoot,
+    contentRootSource: snapshot.contentRootSource,
     roleIndex: snapshot.roleIndex,
     degradedAgents: Object.freeze([...snapshot.degradedAgents].sort())
   });
@@ -5250,6 +5281,8 @@ export function installConfirmedAclPreparation(
     toolClassificationVersion: prepared.formatVersion,
     enabledTablesDigest: prepared.enabledTablesDigest,
     enabledSourceKeys: computeEnabledSourceKeys(confirmedSourceMap, prepared.enabledTables),
+    contentRoot: prepared.contentRoot,
+    contentRootSource: prepared.contentRootSource,
     degradedGlobal: false,
     degradedAgents: new Set(prepared.degradedAgents),
     config,
@@ -5519,7 +5552,9 @@ export async function authorizeAndRewrite(
   }
 
   let resolved = runtime.byUserId.get(identity.userId);
-  if (!resolved && isAgentLazyPending(identity.userId)) {
+  // REQ-0171 T02（N-01）— 降级代次不走懒编译单飞（compileAgentForLazyWarmup 在
+  // 降级下拒绝编译），直接按钉住的上一代输入组合 LKG；DataPlane 已在上方拦截。
+  if (!resolved && isAgentLazyPending(identity.userId) && !runtime.degradedGlobal) {
     const compiled = await ensureAgentCompiled(identity.userId);
     if (!compiled) {
       // REQ-0133 §2.1(3) — 单飞等待超时：可重试拒绝；严禁视作无权限 / 空目录放行。

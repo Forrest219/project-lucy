@@ -12,8 +12,8 @@
 | 输出位置 | docs/specs/lucy-20261202-bulk-table-onboard-write-resilience-spec.md |
 | 稳定 ID | REQ-0162 |
 | 台账号 | 无 |
-| 阶段 | S3 |
-| 状态 | S3｜v1.0。委托人 2026-12-02「Implement the plan」确权并授权。实现已落地，相关单测 53 项通过。UAT NOT RUN，待规模档场景验收。 |
+| 阶段 | S4 |
+| 状态 | S4｜实现已落地，待验收（2026-12-05）。委托人 2026-12-02「Implement the plan」确权并授权。实现已落地，相关单测 53 项通过。UAT NOT RUN，待规模档场景验收。≠ 功能合同收口；≠ 可上线 |
 | 授权边界 | 允许改本条合同范围内运行代码与测程。不授权改 Schema 多选、REQ-0118 元数据入库、REQ-0134 域锁拆分 |
 
 ### Changelog

@@ -13,8 +13,8 @@
 | 输出位置 | docs/specs/lucy-20261201-admin-audit-turns-first-page-spec.md |
 | 稳定 ID | REQ-0153 |
 | 台账号 | 无 |
-| 阶段 | S3 |
-| 状态 | S3｜v1.0。终稿已确权；开发授权已获得（2026-12-01）。实现已落地。规模档 UAT PASS（[aat-r13](../qa/uat/suites/admin-audit-turns-first-page/runs/2026-12-02-cursor-aat-r13.md)，AAT-01–08）。待功能合同收口。 |
+| 阶段 | S4 |
+| 状态 | S4｜实现已落地，待验收（2026-12-05）。终稿已确权；开发授权已获得（2026-12-01）。实现已落地。规模档 UAT PASS（[aat-r13](../qa/uat/suites/admin-audit-turns-first-page/runs/2026-12-02-cursor-aat-r13.md)，AAT-01–08）。≠ 功能合同收口；≠ 可上线 |
 | 授权边界 | 终稿确权与开发授权均已发生（均 2026-12-01 委托人明示）。UAT 取证未授权执行（本轮约定不做 docker 重建，规模档浏览器取证留待后续跑次） |
 
 ## 背景

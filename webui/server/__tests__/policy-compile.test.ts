@@ -156,7 +156,15 @@ describe("WP-I5 EffectivePolicy compile + submit", () => {
         reason: "role_resolution_failed:bad_role:v2_prefix_forbidden"
       })
     ]);
+    // REQ-0171 T02（N-01）— 提交期降级集合由角色级工件推导；Spec 177 诊断
+    // 仍在提交期可观测，且请求时组合结果保持同源。
     expect(status.issues[0]?.diagnostic?.failedRoleId).toBe("bad_role");
+    const badPerms = await acl.effectivePermissions(identity("bad_agent"));
+    expect(badPerms.ok).toBe(false);
+    if (!badPerms.ok) {
+      expect(badPerms.diagnostic?.failedRoleId).toBe("bad_role");
+      expect(badPerms.reason).toBe("role_resolution_failed:bad_role:v2_prefix_forbidden");
+    }
 
     await expect(
       acl.authorizeAndRewrite(identity("bad_agent"), "lucy_query", {

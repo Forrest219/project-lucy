@@ -116,6 +116,8 @@
     "uat:b-tier-journey-ux:preflight": "node scripts/uat/b-tier-journey-ux-preflight.mjs",
     "uat:b-tier-journey-ux:preflight:test": "node --test scripts/uat/__tests__/b-tier-journey-ux-preflight.test.mjs",
     "uat:scale-baseline:seed:target-3m": "node scripts/uat/seed-target-3m.mjs",
+    "uat:rwd0173:fixtures": "node scripts/uat/seed-rwd0173-fixtures.mjs",
+    "uat:rwd0173:fixtures:test": "node --test scripts/uat/__tests__/seed-rwd0173-fixtures.test.mjs",
     "uat:scale-baseline:seed:access": "node scripts/uat/seed-scale-access.mjs",
     "uat:scale-baseline:seed:wiki-skills": "node scripts/uat/seed-scale-wiki-skills.mjs",
     "uat:scale-baseline:seed:audit": "node scripts/uat/seed-scale-audit-rows.mjs",

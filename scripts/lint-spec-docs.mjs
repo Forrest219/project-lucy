@@ -979,9 +979,17 @@ export function inventoryTableRows(text) {
       else if (line.startsWith("| 清单 ID")) mode = "legacy";
       else continue;
       const headers = splitTableRow(line).map((cell) => cell.replace(/\*/g, "").trim());
-      statusCol = headers.findIndex((h) => INVENTORY_STATUS_HEADER_RE.test(h));
-      linksCol = headers.findIndex((h) => INVENTORY_LINKS_HEADER_RE.test(h));
-      aliasesCol = headers.indexOf("历史别名");
+      const draftStatusCol = headers.indexOf("Spec 阶段");
+      const draftLinksCol = headers.indexOf("关联");
+      if (draftStatusCol >= 0 && draftLinksCol >= 0) {
+        statusCol = draftStatusCol;
+        linksCol = draftLinksCol;
+        aliasesCol = -1;
+      } else {
+        statusCol = headers.findIndex((h) => INVENTORY_STATUS_HEADER_RE.test(h));
+        linksCol = headers.findIndex((h) => INVENTORY_LINKS_HEADER_RE.test(h));
+        aliasesCol = headers.indexOf("历史别名");
+      }
       if (statusCol < 0 || linksCol < 0) {
         const missing = [];
         if (statusCol < 0) missing.push("「漏斗阶段 / 跟进状态」");
@@ -993,7 +1001,10 @@ export function inventoryTableRows(text) {
       }
       continue;
     }
-    if (line.startsWith("#")) break;
+    if (line.startsWith("#")) {
+      mode = null;
+      continue;
+    }
     if (!line.trimStart().startsWith("|")) continue;
     const cells = splitTableRow(line);
     if (cells.length <= Math.max(statusCol, linksCol)) continue;

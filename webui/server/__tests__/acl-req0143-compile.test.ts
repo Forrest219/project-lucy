@@ -224,7 +224,8 @@ describe("REQ-0171 T02 committed immutable role policy index", () => {
     );
     await acl.commitEffectivePolicy();
     expect(acl.policyRoleCompileInvocationsForTests()).toBe(0);
-    expect(acl.policyRuntimeByUserIdForTests()?.size).toBe(500);
+    // REQ-0171 T02（N-01）— 提交不再逐主体物化；byUserId 保持空，主体请求时组合。
+    expect(acl.policyRuntimeByUserIdForTests()?.size).toBe(0);
     const secondIndex = acl.policyRoleIndexForTests();
     expect(secondIndex).not.toBe(firstIndex);
     expect(secondIndex?.size).toBe(1);
@@ -242,7 +243,7 @@ describe("REQ-0171 T02 committed immutable role policy index", () => {
     const thirdIndex = acl.policyRoleIndexForTests();
     expect(thirdIndex?.get("shared")).not.toBe(firstEntry);
     expect(Object.isFrozen(thirdIndex?.get("shared")?.artifact)).toBe(true);
-    const sample = acl.policyRuntimeByUserIdForTests()?.get("agent_499");
+    const sample = await acl.effectivePermissions({ userId: "agent_499", tokenLabel: "t", tokenHashPrefix: "t" });
     expect(sample?.ok).toBe(true);
     if (sample?.ok) expect(sample.permissions.metaTools).toContain("lucy_catalog");
   });
@@ -299,14 +300,16 @@ describe("REQ-0171 T02 committed immutable role policy index", () => {
     const acl = await loadAcl();
     const catalog = await import("../proxy/row-policy-catalog.js");
     const previous = await acl.commitEffectivePolicy();
-    expect(acl.policyRuntimeByUserIdForTests()?.get("agent_0")?.ok).toBe(true);
+    const identity = { userId: "agent_0", tokenLabel: "t", tokenHashPrefix: "t" };
+    expect((await acl.effectivePermissions(identity)).ok).toBe(true);
 
     await writeFile(schemaPath, schemaWith("c1"), "utf8");
     catalog.resetRowPolicyCatalogCacheForTests();
     const next = await acl.commitEffectivePolicy();
     expect(next.sourceMapVersion).toBe(previous.sourceMapVersion);
     expect(next.accessConfigDigest).toBe(previous.accessConfigDigest);
-    const result = acl.policyRuntimeByUserIdForTests()?.get("agent_0");
+    // REQ-0171 T02（N-01）— scoped 重绑随提交代次生效；请求时组合读到失败工件。
+    const result = await acl.effectivePermissions(identity);
     expect(result?.ok).toBe(false);
     if (result && !result.ok) expect(result.reason).toContain("row_policy_field_unknown");
     expect(acl.policyRoleCompileInvocationsForTests()).toBe(1);
@@ -316,7 +319,7 @@ describe("REQ-0171 T02 committed immutable role policy index", () => {
     catalog.resetRowPolicyCatalogCacheForTests();
     const restored = await acl.commitEffectivePolicy();
     expect(restored.sourceMapVersion).toBe(previous.sourceMapVersion);
-    expect(acl.policyRuntimeByUserIdForTests()?.get("agent_0")?.ok).toBe(true);
+    expect((await acl.effectivePermissions(identity)).ok).toBe(true);
     expect(acl.policyRoleCompileInvocationsForTests()).toBe(1);
   });
 });
@@ -438,7 +441,7 @@ describe("REQ-0171 T02b.1 committed agent meta index", () => {
     const secondEntry = acl.policyRoleIndexForTests()?.get("shared");
     expect(secondEntry).not.toBe(firstEntry);
     expect(secondEntry?.inputDigest).not.toBe(firstEntry?.inputDigest);
-    expect(acl.policyRuntimeByUserIdForTests()?.size).toBe(500);
+    expect(acl.policyRuntimeByUserIdForTests()?.size).toBe(0);
   });
 
   it("rebuilds the index per generation with the same 50 → 500 role compile result", async () => {
@@ -471,7 +474,8 @@ describe("REQ-0171 T02b.1 committed agent meta index", () => {
     expect(Object.isFrozen(entry)).toBe(true);
     expect(entry?.enabled).toBe(true);
     expect(entry?.roleSet).toMatchObject({ ok: true, roleIds: ["shared"] });
-    expect(acl.policyRuntimeByUserIdForTests()?.get("agent_499")?.ok).toBe(true);
+    const resolved = await acl.effectivePermissions({ userId: "agent_499", tokenLabel: "t", tokenHashPrefix: "t" });
+    expect(resolved.ok).toBe(true);
   });
 });
 
@@ -533,8 +537,12 @@ describe("REQ-0171 T02c.1 role index pre-pass", () => {
     // 预编趟按唯一角色驱动：恰 2 次编译，与 500 个引用主体无关；无效 roleSet
     // 的主体仍按既有 fail-closed 降级。
     expect(acl.policyRoleCompileInvocationsForTests()).toBe(2);
-    expect(acl.policyRuntimeByUserIdForTests()?.get("agent_499")?.ok).toBe(false);
-    expect(acl.policyRuntimeByUserIdForTests()?.size).toBe(500);
+    // REQ-0171 T02（N-01）— 无效 roleSet 的 Agent 在提交期推导登记降级，请求时
+    // 组合返回同一失败；byUserId 保持空（无逐主体物化）。
+    expect(acl.getPolicyRuntimeStatus().degradedAgents).toContain("agent_499");
+    const invalidRoleSet = await acl.effectivePermissions({ userId: "agent_499", tokenLabel: "t", tokenHashPrefix: "t" });
+    expect(invalidRoleSet.ok).toBe(false);
+    expect(acl.policyRuntimeByUserIdForTests()?.size).toBe(0);
 
     // include 过滤与主体组合趟的跳过口径同语义。
     const sharedOnly = acl.collectReferencedRoleIds(index!, (agentId) => Number(agentId.slice("agent_".length)) < 250);

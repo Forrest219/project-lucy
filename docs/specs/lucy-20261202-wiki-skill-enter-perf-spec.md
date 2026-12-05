@@ -13,8 +13,8 @@
 | 输出位置 | docs/specs/lucy-20261202-wiki-skill-enter-perf-spec.md |
 | 稳定 ID | REQ-0160 |
 | 台账号 | 无 |
-| 阶段 | S3 |
-| 状态 | S3｜实现中（2026-12-02）。实现已落地并过最小相关单测＋ typecheck／lint；Docker 规模档重建后 UAT **PASS**（[wse-r1](../qa/uat/suites/wiki-skill-enter-perf/runs/2026-12-02-cursor-wse-r1.md)，WSE-01–11）。≠ 功能合同收口；≠ 可上线 |
+| 阶段 | S4 |
+| 状态 | S4｜实现已落地，待验收（2026-12-05）。实现已落地并过最小相关单测＋ typecheck／lint；Docker 规模档重建后 UAT **PASS**（[wse-r1](../qa/uat/suites/wiki-skill-enter-perf/runs/2026-12-02-cursor-wse-r1.md)，WSE-01–11）。≠ 功能合同收口；≠ 可上线 |
 | 授权边界 | 开发授权已发生（本轮范围：运行代码＋单测＋typecheck／lint；禁止 Docker 重建／跑 UAT／步骤 6／改导航／删 access·validation 装快） |
 
 ### Changelog
