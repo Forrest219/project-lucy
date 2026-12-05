@@ -18,6 +18,11 @@ import {
   integrationQuestionBudgetExemptEnabled,
   resolveWorkloadClass
 } from "../runtime/workload-class.js";
+import {
+  numericLimitForWorkload,
+  resolveQueryLimitPolicy,
+  type QueryLimitPolicy
+} from "./query-limit-policy.js";
 import { getMcpAgentUsageTracker } from "../runtime/mcp-agent-usage.js";
 import { markUpstreamToolCallResponded } from "../runtime/upstream-liveness.js";
 import { getProcessLifecyclePhase, SERVICE_DRAINING, SERVICE_DRAINING_MESSAGE } from "../runtime/process-drain.js";
@@ -290,8 +295,6 @@ const UPSTREAM_HARD_DEADLINE_MS = (() => {
   return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 120_000;
 })();
 const QUERY_KEY_RE = /^(?:sql|query)$/i;
-const LUCY_QUERY_DEFAULT_LIMIT = Number(process.env.LUCY_QUERY_DEFAULT_LIMIT ?? 100);
-const LUCY_QUERY_MAX_LIMIT = Number(process.env.LUCY_QUERY_MAX_LIMIT ?? 1000);
 /** 与容量层 token 默认对齐（REQ-0122 D2＝8）；`resolveCapacityLimits` 仍以 env 为准。 */
 const LUCY_QUERY_MAX_INFLIGHT = Number(process.env.LUCY_QUERY_MAX_INFLIGHT ?? 8);
 const UPSTREAM_PROTOCOL_VERSION = process.env.LUCY_PROXY_UPSTREAM_PROTOCOL_VERSION ?? "2024-11-05";
@@ -1333,7 +1336,7 @@ function lucyReadSourceTool() {
   };
 }
 
-function semanticQueryInputProperties() {
+function semanticQueryInputProperties(maxLimit: number) {
   const semanticFieldRef = {
     type: "object",
     properties: {
@@ -1392,30 +1395,30 @@ function semanticQueryInputProperties() {
     segments: { type: "array", items: { type: "string", minLength: 1 } },
     order_by: { type: "array", items: orderByRef },
     orderBy: { type: "array", items: orderByRef },
-    limit: { type: "number", minimum: 1, maximum: LUCY_QUERY_MAX_LIMIT }
+    limit: { type: "number", minimum: 1, maximum: maxLimit }
   };
 }
 
-function lucyQueryTool() {
+function lucyQueryTool(maxLimit: number) {
   return {
     name: "lucy_query",
     description: "Run an authorized semantic query through Lucy guardrails. This is the primary tool for factual data retrieval. Use source-qualified measures, dimensions, filters, segments, and order fields. dimensions/order_by must be arrays of objects, never strings.",
     inputSchema: {
       type: "object",
-      properties: semanticQueryInputProperties(),
+      properties: semanticQueryInputProperties(maxLimit),
       required: ["connectionId"],
       additionalProperties: true
     }
   };
 }
 
-function lucyExplainQueryTool() {
+function lucyExplainQueryTool(maxLimit: number) {
   return {
     name: "lucy_explain_query",
     description: "Diagnostic tool: explain how Lucy would authorize and guardrail a semantic query without executing it. Use after a query is denied or when debugging permissions/guardrails; do not use as a routine dry-run before simple factual queries. dimensions/order_by must be arrays of objects, never strings.",
     inputSchema: {
       type: "object",
-      properties: semanticQueryInputProperties(),
+      properties: semanticQueryInputProperties(maxLimit),
       required: ["connectionId"],
       additionalProperties: true
     }
@@ -1593,13 +1596,15 @@ function lucyReportTemplateTool() {
 // Local tools the proxy serves itself (never forwarded to KTX). Each is only injected
 // into tools/list when visibleTools allows it — same explicit allow-list gate as any
 // other tool (spec 08 §15 decision 2: no derived/bypass condition).
-function localToolBuilders(): Array<{ name: string; build: () => Record<string, unknown> }> {
+function localToolBuilders(
+  limitPolicy: QueryLimitPolicy = resolveQueryLimitPolicy()
+): Array<{ name: string; build: () => Record<string, unknown> }> {
   const builders: Array<{ name: string; build: () => Record<string, unknown> }> = [
     { name: "connection_list", build: connectionListTool },
     { name: "lucy_catalog", build: lucyCatalogTool },
     { name: "lucy_read_source", build: lucyReadSourceTool },
-    { name: "lucy_query", build: lucyQueryTool },
-    { name: "lucy_explain_query", build: lucyExplainQueryTool },
+    { name: "lucy_query", build: () => lucyQueryTool(limitPolicy.maxLimit) },
+    { name: "lucy_explain_query", build: () => lucyExplainQueryTool(limitPolicy.maxLimit) },
     { name: "lucy_freshness", build: lucyFreshnessTool },
     { name: "kx_catalog", build: kxCatalogTool },
     { name: "wiki_search", build: wikiSearchTool },
@@ -1665,10 +1670,6 @@ function budgetEscapeToolReachable(visibleTools: ReadonlySet<string> | readonly 
   return false;
 }
 
-function numericLimit(value: unknown): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) return LUCY_QUERY_DEFAULT_LIMIT;
-  return Math.min(LUCY_QUERY_MAX_LIMIT, Math.max(1, Math.floor(value)));
-}
 
 function rewriteToolCall(parsed: Record<string, unknown>, upstreamTool: string, args: Record<string, unknown>): Buffer {
   const params = parsed.params && typeof parsed.params === "object" && !Array.isArray(parsed.params)
@@ -1806,12 +1807,12 @@ function normalizeLucyFiltersForUpstream(value: unknown): unknown {
   return items.map(normalizeLucyFilterForUpstream);
 }
 
-function lucyQueryUpstreamArgs(args: unknown): Record<string, unknown> {
+function lucyQueryUpstreamArgs(args: unknown, workloadClass?: unknown): Record<string, unknown> {
   const record = args && typeof args === "object" && !Array.isArray(args) ? args as Record<string, unknown> : {};
   const normalized = {
     ...record,
     filters: normalizeLucyFiltersForUpstream(record.filters),
-    limit: numericLimit(record.limit)
+    limit: numericLimitForWorkload(record.limit, workloadClass)
   };
   // Spec 125: always ask upstream for compiled SQL so hot store can persist generated_sql.
   return mergeIncludeSql(normalized);
@@ -2405,15 +2406,18 @@ async function lucyExplainQuery(identity: Identity, args: unknown, forcedFilters
     resultRows: null,
     sampleRows: null,
     aggregateResults: null,
-    guardrails: {
-      rawSqlAllowed: false,
-      writeOperationsAllowed: false,
-      defaultLimit: LUCY_QUERY_DEFAULT_LIMIT,
-      maxLimit: LUCY_QUERY_MAX_LIMIT,
-      maxConcurrentQueries: queryConcurrencyLimit(),
-      effectiveLimit: numericLimit(requestedLimit),
-      resultTruncation: "responses are audited with row/column counts and truncation flags when upstream exposes them"
-    },
+    guardrails: (() => {
+      const limitPolicy = resolveQueryLimitPolicy(identity.workloadClass);
+      return {
+        rawSqlAllowed: false,
+        writeOperationsAllowed: false,
+        defaultLimit: limitPolicy.defaultLimit,
+        maxLimit: limitPolicy.maxLimit,
+        maxConcurrentQueries: queryConcurrencyLimit(),
+        effectiveLimit: numericLimitForWorkload(requestedLimit, identity.workloadClass),
+        resultTruncation: "responses are audited with row/column counts and truncation flags when upstream exposes them"
+      };
+    })(),
     policy: permissions.ok
       ? {
           roleIds: permissions.permissions.roleIds,
@@ -4371,8 +4375,10 @@ function withLucyResultMeta(
   scopeIntersectionEmpty = false,
   upstreamHttpStatus: number,
   detailAdaptation?: LucyDetailQueryAdaptation,
-  budgetAutoEscape?: { applied: boolean; rounds: BudgetAutoEscapeRound[] }
+  budgetAutoEscape?: { applied: boolean; rounds: BudgetAutoEscapeRound[] },
+  workloadClass?: unknown
 ): unknown {
+  const limitPolicy = resolveQueryLimitPolicy(workloadClass);
   const enveloped = ensureJsonRpcEnvelope(payload, requestId);
   if (!enveloped || typeof enveloped !== "object" || Array.isArray(enveloped)) return enveloped;
   const record = enveloped as Record<string, unknown>;
@@ -4394,7 +4400,7 @@ function withLucyResultMeta(
     ? resolveResponseTruncated({
       upstreamTruncated: responseTruncated,
       rowCount: inspectedResult.rows ?? null,
-      rowCap: numericLimit(argsRecord.limit)
+      rowCap: numericLimitForWorkload(argsRecord.limit, workloadClass)
     })
     : null;
   const effectiveTruncated = truncation ? truncation.responseTruncated === 1 : responseTruncated;
@@ -4513,10 +4519,12 @@ function withLucyResultMeta(
           guardrails: {
             rawSqlAllowed: false,
             writeOperationsAllowed: false,
-            defaultLimit: LUCY_QUERY_DEFAULT_LIMIT,
-            maxLimit: LUCY_QUERY_MAX_LIMIT,
+            defaultLimit: limitPolicy.defaultLimit,
+            maxLimit: limitPolicy.maxLimit,
             maxConcurrentQueries: queryConcurrencyLimit(),
-            effectiveLimit: toolName === "lucy_query" ? numericLimit(argsRecord.limit) : undefined
+            effectiveLimit: toolName === "lucy_query"
+              ? numericLimitForWorkload(argsRecord.limit, workloadClass)
+              : undefined
           },
           result: {
             rowCount: inspectedResult.rows ?? null,
@@ -4557,12 +4565,17 @@ function withLucyResultMeta(
   };
 }
 
-function filterAndAddAllowedTools(payload: unknown, visibleTools: Set<string>, requestId: string | number): unknown {
+function filterAndAddAllowedTools(
+  payload: unknown,
+  visibleTools: Set<string>,
+  requestId: string | number,
+  workloadClass?: unknown
+): unknown {
   if (!payload || typeof payload !== "object") return payload;
   const record = payload as Record<string, unknown>;
   const result = record.result as Record<string, unknown> | undefined;
   if (!result || !Array.isArray(result.tools)) return payload;
-  const localTools = localToolBuilders()
+  const localTools = localToolBuilders(resolveQueryLimitPolicy(workloadClass))
     .filter((local) => visibleTools.has(local.name))
     .map((local) => ({ name: local.name, tool: local.build() }));
   const localToolByName = new Map(localTools.map((entry) => [entry.name, entry.tool]));
@@ -4760,7 +4773,8 @@ async function writeLucySemanticResponse(
         options.scopeIntersectionEmpty === true,
         upstreamHttpStatus,
         options.detailAdaptation,
-        options.budgetAutoEscape
+        options.budgetAutoEscape,
+        identity.workloadClass
       );
     };
 
@@ -4960,7 +4974,7 @@ async function writeLucySemanticResponse(
   const structuredTables = sourceRefs.map((ref) => ref.physicalTable);
   const tables = [...new Set([...structuredTables, ...queryTables])];
   const effectiveRowCap = toolName === "lucy_query"
-    ? numericLimit((toolArgs as Record<string, unknown> | undefined)?.limit)
+    ? numericLimitForWorkload((toolArgs as Record<string, unknown> | undefined)?.limit, identity.workloadClass)
     : undefined;
   const responseMeta = responseAuditMeta(Buffer.from(body), headers["content-type"], {
     toolName,
@@ -5195,7 +5209,7 @@ async function localToolsListPayload(identity: Identity, requestId: string | num
   if (await shouldHideBeginQuestion(identity, sessionId)) visibleTools.delete("lucy_begin_question");
   // P1-74 / D7：计费问数身份必须可达逃生工具（不新增数据权限）。
   if (budgetEscapeToolReachable(visibleTools)) visibleTools.add("lucy_continue_question");
-  const tools = localToolBuilders()
+  const tools = localToolBuilders(resolveQueryLimitPolicy(identity.workloadClass))
     .filter((local) => visibleTools.has(local.name))
     .map((local) => local.build());
   return {
@@ -5269,10 +5283,10 @@ async function writeToolsListResponse(
     if (contentType.includes("text/event-stream")) {
       const payload = decodeSseMessage(originalBody, requestId);
       if (!payload) throw new Error("missing SSE data frame");
-      body = JSON.stringify(filterAndAddAllowedTools(payload, visibleTools, requestId));
+      body = JSON.stringify(filterAndAddAllowedTools(payload, visibleTools, requestId, identity.workloadClass));
       forceJson = true;
     } else if (contentType.includes("application/json")) {
-      body = JSON.stringify(filterAndAddAllowedTools(JSON.parse(originalBody), visibleTools, requestId));
+      body = JSON.stringify(filterAndAddAllowedTools(JSON.parse(originalBody), visibleTools, requestId, identity.workloadClass));
       forceJson = true;
     } else {
       throw new Error(`unsupported content-type:${contentType || "<missing>"}`);
@@ -8968,7 +8982,7 @@ async function buildDenialRepairPayload(
     outboundBody = rewriteToolCall(parsedRpc, "sl_read_source", lucyReadSourceUpstreamArgs(toolArgs));
   }
   if (rpcMethod === "tools/call" && parsedRpc && toolName === "lucy_query") {
-    outboundBody = rewriteToolCall(parsedRpc, "sl_query", lucyQueryUpstreamArgs(toolArgs));
+    outboundBody = rewriteToolCall(parsedRpc, "sl_query", lucyQueryUpstreamArgs(toolArgs, identity.workloadClass));
   }
   if (rpcMethod === "tools/call" && parsedRpc && toolName === "wiki_search") {
     outboundBody = rewriteToolCall(parsedRpc, "wiki_search", wikiSearchUpstreamArgs(toolArgs));
@@ -9787,7 +9801,7 @@ export async function forwardAuthorizedLucyQuery(
       jsonrpc: "2.0",
       id: `lucy-offline-batch-${randomUUID()}`,
       method: "tools/call",
-      params: { name: "sl_query", arguments: lucyQueryUpstreamArgs(outbound) }
+      params: { name: "sl_query", arguments: lucyQueryUpstreamArgs(outbound, identity.workloadClass) }
     }));
     const upstream = await forwardToKtx("POST", "/mcp", { "content-type": "application/json" }, body, sessionId, onRequest);
     const text = await readUpstreamBody(upstream);
@@ -10275,3 +10289,5 @@ export function buildProxy(options: BuildProxyOptions = {}) {
 
   return { server, host, port };
 }
+
+export { filterAndAddAllowedTools, lucyQueryUpstreamArgs, withLucyResultMeta };

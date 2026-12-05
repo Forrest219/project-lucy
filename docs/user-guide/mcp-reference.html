@@ -238,7 +238,7 @@
           </tr>
           <tr>
             <td>结果条数</td>
-            <td>默认 <code class="notranslate" translate="no">LUCY_QUERY_DEFAULT_LIMIT</code>，上限 <code class="notranslate" translate="no">LUCY_QUERY_MAX_LIMIT</code></td>
+            <td>默认 <code class="notranslate" translate="no">LUCY_QUERY_DEFAULT_LIMIT</code>（100），上限按身份分档：<code class="notranslate" translate="no">interactive</code> 为 <code class="notranslate" translate="no">LUCY_QUERY_MAX_LIMIT</code>（1000），<code class="notranslate" translate="no">integration</code> 为 <code class="notranslate" translate="no">LUCY_QUERY_INTEGRATION_MAX_LIMIT</code>（10000）</td>
             <td>防止一次拉回过大的结果集</td>
           </tr>
           <tr>

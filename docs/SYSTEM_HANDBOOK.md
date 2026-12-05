@@ -3870,7 +3870,7 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 | 使用 source-qualified key，如 `source.measure` | `ACL` 需要显式表归属 |
 | `dimensions` / `order_by` 用对象数组 | `Proxy` 会校验 shape |
 | 不传 `query` / `sql` 原始 `SQL` | raw query 默认拒绝 |
-| `limit` 默认 `LUCY_QUERY_DEFAULT_LIMIT`，最大 `LUCY_QUERY_MAX_LIMIT` | 防止过大结果 |
+| `limit` 默认 `LUCY_QUERY_DEFAULT_LIMIT`（100），上限按身份分档：`interactive` 为 `LUCY_QUERY_MAX_LIMIT`（1000），`integration` 为 `LUCY_QUERY_INTEGRATION_MAX_LIMIT`（10000） | 防止过大结果，同时允许集成客户端自主传参 |
 | 问询作用域重查询并发默认上限 8，另受实例／工作负载容量约束 | 问询并发超限 `question_budget_concurrency_exceeded`；按返回的 `next_step.max_inflight` 缩并发重试 |
 
 ### 4.4 平台用量与可问治理面
@@ -3994,9 +3994,10 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 | 项 | 出厂 | 环境变量 |
 | --- | --- | --- |
 | 默认 limit | 100 | `LUCY_QUERY_DEFAULT_LIMIT` |
-| 单次上限 | 1000 | `LUCY_QUERY_MAX_LIMIT` |
+| 单次上限（`interactive`） | 1000 | `LUCY_QUERY_MAX_LIMIT` |
+| 单次上限（`integration`） | 10000 | `LUCY_QUERY_INTEGRATION_MAX_LIMIT` |
 
-无原生 offset／游标；超 1000 行按时间或主键过滤手动分片。大响应遇 `response_too_large`／`memory_pressure` 须缩 limit，禁止原样重打。
+无原生 offset／游标；超档位上限时按时间或主键过滤手动分片。大响应遇 `response_too_large`／`memory_pressure` 须缩 limit，禁止原样重打。
 
 **失败处理（最低契约）**
 
@@ -4169,8 +4170,9 @@ setup:
 | `LUCY_REPORTED_TURN_ATTACH_WINDOW_MS` | `600000` | reported question 与后续调用关联窗口 |
 | `LUCY_TURN_INFER_GAP_MS` | `120000` | inferred turn 聚类间隔 |
 | `LUCY_TURN_INFER_LOOKBACK_HOURS` | `24` | inferred turn 查询回看窗口 |
-| `LUCY_QUERY_DEFAULT_LIMIT` | `100` | `lucy_query` 默认 limit |
-| `LUCY_QUERY_MAX_LIMIT` | `1000` | `lucy_query` 最大 limit |
+| `LUCY_QUERY_DEFAULT_LIMIT` | `100` | `lucy_query` 默认 limit（两档共用） |
+| `LUCY_QUERY_MAX_LIMIT` | `1000` | `lucy_query` `interactive` 档最大 limit |
+| `LUCY_QUERY_INTEGRATION_MAX_LIMIT` | `10000` | `lucy_query` `integration` 档最大 limit |
 | `LUCY_QUERY_MAX_INFLIGHT` | `4` | 单 token 并发 `lucy_query` 上限 |
 | `LUCY_R1_SLOW_QUERY_MS` | `30000` | R1 observability 慢查询阈值 |
 | `LUCY_R1_HERMES_ACCURACY_REPORT` | 未设置 | R1 observability 读取外部 Hermes 准确率报告 |

@@ -318,3 +318,4 @@ R1 contract 的兼容规则：
 - 不得放宽 raw SQL / DDL / DML guardrail。
 - 不得让不可见资产进入 `tools/list`、catalog 或 initialize instructions。
 - `lucy_query` 默认 limit 和 max limit 可以收紧，放宽必须重新跑安全回归和 Hermes benchmark。
+- `REQ-0192`（2026-12-05）：`maxLimit` 按 `identity.workloadClass` 分档——`interactive`（及缺失／未知值）维持 `defaultLimit=100`、`maxLimit=1000`（`LUCY_QUERY_MAX_LIMIT`）；`integration` 维持 `defaultLimit=100`、出厂放宽至 `maxLimit=10000`（`LUCY_QUERY_INTEGRATION_MAX_LIMIT`），`tools/list` schema、`lucy_explain_query`、`_meta.lucy.guardrails` 与审计 `rowCap` 同步按身份输出；REQ-0119 SC-06 字节背压不变。

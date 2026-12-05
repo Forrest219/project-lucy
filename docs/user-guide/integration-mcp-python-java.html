@@ -185,7 +185,7 @@ Mcp-Session-Id: &lt;from initialize response header&gt;   # 握手后每次必�
             <td><code class="notranslate" translate="no">limit</code></td>
             <td>number</td>
             <td>否</td>
-            <td>见下方「行数限制」；出厂默认 100、上限 1000</td>
+            <td>见下方「行数限制」；出厂默认 100，<code class="notranslate" translate="no">interactive</code> 上限 1000、<code class="notranslate" translate="no">integration</code> 上限 10000</td>
           </tr>
         </tbody>
       </table>
@@ -209,9 +209,14 @@ Mcp-Session-Id: &lt;from initialize response header&gt;   # 握手后每次必�
             <td><code class="notranslate" translate="no">LUCY_QUERY_DEFAULT_LIMIT</code></td>
           </tr>
           <tr>
-            <td>单次最大 <code class="notranslate" translate="no">limit</code></td>
+            <td>单次最大 <code class="notranslate" translate="no">limit</code>（<code class="notranslate" translate="no">interactive</code>）</td>
             <td><code class="notranslate" translate="no">1000</code></td>
             <td><code class="notranslate" translate="no">LUCY_QUERY_MAX_LIMIT</code></td>
+          </tr>
+          <tr>
+            <td>单次最大 <code class="notranslate" translate="no">limit</code>（<code class="notranslate" translate="no">integration</code>）</td>
+            <td><code class="notranslate" translate="no">10000</code></td>
+            <td><code class="notranslate" translate="no">LUCY_QUERY_INTEGRATION_MAX_LIMIT</code></td>
           </tr>
         </tbody>
       </table>

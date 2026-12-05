@@ -85,6 +85,8 @@ const { values } = parseArgs({
     "forbid-tool": { type: "string", multiple: true },
     "forbid-source": { type: "string", multiple: true },
     "forbid-measure": { type: "string", multiple: true },
+    "expected-max-limit": { type: "string" },
+    "expected-default-limit": { type: "string" },
     out: { type: "string", short: "o", default: "inbox/lucy-r1-mcp-contract-evidence.json" },
     help: { type: "boolean", short: "h", default: false }
   },
@@ -128,6 +130,14 @@ const measure = stringValue("measure", "LUCY_R1_CONTRACT_MEASURE");
 const dimension = stringValue("dimension", "LUCY_R1_CONTRACT_DIMENSION");
 const forbiddenTools = Array.isArray(values["forbid-tool"]) ? values["forbid-tool"] : [];
 const forbiddenSources = Array.isArray(values["forbid-source"]) ? values["forbid-source"] : [];
+const expectedMaxLimitRaw = stringValue("expected-max-limit", "LUCY_R1_EXPECTED_MAX_LIMIT");
+const expectedMaxLimit = expectedMaxLimitRaw !== undefined && Number.isFinite(Number(expectedMaxLimitRaw))
+  ? Math.floor(Number(expectedMaxLimitRaw))
+  : undefined;
+const expectedDefaultLimitRaw = stringValue("expected-default-limit", "LUCY_R1_EXPECTED_DEFAULT_LIMIT");
+const expectedDefaultLimit = expectedDefaultLimitRaw !== undefined && Number.isFinite(Number(expectedDefaultLimitRaw))
+  ? Math.floor(Number(expectedDefaultLimitRaw))
+  : undefined;
 const forbiddenMeasures = Array.isArray(values["forbid-measure"]) ? values["forbid-measure"] : [];
 const outFile = path.resolve(String(values.out ?? "inbox/lucy-r1-mcp-contract-evidence.json"));
 
@@ -616,12 +626,38 @@ async function main() {
     });
     const effectiveLimit = findNumericField(capped.body, "effectiveLimit");
     const maxLimit = findNumericField(capped.body, "maxLimit");
-    mark("limitCapped", capped.ok && !capped.body?.error && effectiveLimit !== undefined && maxLimit !== undefined && effectiveLimit <= maxLimit, {
-      httpStatus: capped.status,
-      effectiveLimit,
-      maxLimit,
-      response: tail(capped.body)
-    });
+    const defaultLimit = findNumericField(capped.body, "defaultLimit");
+    const schemaQueryMaxLimit = byName.get("lucy_query")?.inputSchema?.properties?.limit?.maximum;
+    const schemaExplainMaxLimit = byName.get("lucy_explain_query")?.inputSchema?.properties?.limit?.maximum;
+    const expectedMaxOk = expectedMaxLimit === undefined
+      || (maxLimit === expectedMaxLimit
+        && effectiveLimit === expectedMaxLimit
+        && schemaQueryMaxLimit === expectedMaxLimit
+        && schemaExplainMaxLimit === expectedMaxLimit);
+    const expectedDefaultOk = expectedDefaultLimit === undefined || defaultLimit === expectedDefaultLimit;
+    mark(
+      "limitCapped",
+      capped.ok
+        && !capped.body?.error
+        && effectiveLimit !== undefined
+        && maxLimit !== undefined
+        && effectiveLimit <= maxLimit
+        && schemaQueryMaxLimit === maxLimit
+        && schemaExplainMaxLimit === maxLimit
+        && expectedMaxOk
+        && expectedDefaultOk,
+      {
+        httpStatus: capped.status,
+        defaultLimit,
+        effectiveLimit,
+        maxLimit,
+        schemaQueryMaxLimit,
+        schemaExplainMaxLimit,
+        ...(expectedMaxLimit !== undefined ? { expectedMaxLimit } : {}),
+        ...(expectedDefaultLimit !== undefined ? { expectedDefaultLimit } : {}),
+        response: tail(capped.body)
+      }
+    );
 
     const query = await rpc(init.sessionId, "tools/call", {
       name: "lucy_query",
