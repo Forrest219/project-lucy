@@ -7,7 +7,7 @@
 | 撰写日期 | 2026-12-05 |
 | 撰写人 | Cursor Auto |
 | 委托人 | 待确认开工 |
-| 状态 | **已确认开工（2026-12-05）**。C1／C2＝S5 已收口；Lane U：0170 R0／W-A PASS；**W-B NOT PASS**（06／12／18 BLOCKED）；W-C 待跑。≠ 三连收口完成；≠ 可上线 |
+| 状态 | **已确认开工（2026-12-05）**。C1／C2＝S5 已收口；Lane U：0170 R0／W-A／W-C PASS；W-B：**AOC-06 已用同候选 LCR 依赖子集解锁（PASS WITH GAP）**；**12／18 仍 BLOCKED**；17 NOT RUN → 整套仍 NOT PASS／S4。≠ 三连收口完成；≠ 可上线 |
 | 授权边界 | 委托人 2026-12-05 批准推进本 Plan（含 §1 Finding 默认处置与 C1／C2 收口）。**默认不改产品运行代码**。Lane U 允许隔离 Docker UAT、跑次落盘与 INDEX 更新。发现须改运行代码的缺陷 → 停轨报障，修复另获开发授权。 |
 | 验收 | 三条各自：SC 关闭条件满足＋`docs/reviews/YYYY-MM-DD-req0xxx-s5-closure-record.md`＋开发台 **S5** 镜像齐全；任一条未齐不得宣称「三连收口」。UAT PASS ≠ 自动 S5。 |
 | 基于材料 | [DEVELOPMENT 功能闭口](../governance/DEVELOPMENT.md)；[S4 分批 UAT](lucy-20261205-s4-shared-image-batched-uat-plan.md)；0188／0189／0170 Spec／Plan；UAT 跑次 [HN](../qa/uat/suites/help-center-ai-native-docs/runs/2026-12-05-cursor-hn.md)／[RPDS](../qa/uat/suites/row-policy-display-scope/runs/2026-12-05-cursor-rpds-hive.md)／[AOC-WA](../qa/uat/suites/enterprise-admin-ops-consumer-roles/runs/2026-12-05-cursor-aoc-wa-start.md)；收口先例 [REQ-0150](../reviews/2026-12-02-req0150-s5-closure-record.md) |
@@ -138,10 +138,10 @@ U  ████ R0 隔离栈 ████ W-A ████ W-B ████ W-C 
 - AOC-06／18：挂同候选 LCR 指针；LCR-07C 仍缺则本臂记依赖阻塞，**整套不得 PASS**
 - 出口：W-B 必做全绿，或 INDEX 保持 NOT PASS／BLOCKED 并写清阻塞
 
-### Task U-3: W-C（串行，同候选）
+### Task U-3: W-C（串行，同候选） — **已跑（本波 PASS）**
 
-- 用例：AOC-07、13；AOC-08 的 SC-10
-- 全量复核后才可主张套件 PASS
+- 用例：AOC-07、13；AOC-08 的 SC-10 → 见 [wc](../qa/uat/suites/enterprise-admin-ops-consumer-roles/runs/2026-12-05-cursor-aoc-wc.md)
+- 全量复核后才可主张套件 PASS（当前仍被 W-B 阻塞项挡住）
 
 ### Task U-4: INDEX 关闭
 

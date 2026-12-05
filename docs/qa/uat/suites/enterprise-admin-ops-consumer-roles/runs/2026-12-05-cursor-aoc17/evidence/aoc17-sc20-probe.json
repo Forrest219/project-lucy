@@ -1,0 +1,342 @@
+{
+  "suite": "AOC-17 / SC-20",
+  "project": "lucy-aoc-req0170",
+  "webui": "http://127.0.0.1:55181",
+  "mcp": "http://127.0.0.1:57886/mcp",
+  "agent_fixture": "aoc_sc20_explorer",
+  "started_at": "2026-12-05T09:45:27.813101+00:00",
+  "steps": {
+    "login_owner": {
+      "status": 200,
+      "ok": true,
+      "me": {
+        "id": "aoc_owner",
+        "displayName": "AOC Owner",
+        "role": "owner",
+        "enabled": true,
+        "createdAt": "2026-12-05T07:15:38.467Z",
+        "email": null
+      }
+    },
+    "login_ops": {
+      "status": 200,
+      "ok": true,
+      "me": {
+        "id": "aoc_ops",
+        "displayName": "AOC Ops",
+        "role": "operator",
+        "enabled": true,
+        "createdAt": "2026-12-05T07:15:51.198Z",
+        "email": null
+      }
+    },
+    "precheck_delete": {
+      "exists": true,
+      "preview_ok": true,
+      "commit_status": 200,
+      "commit_ok": true,
+      "commit_error": null,
+      "written": true
+    },
+    "S1_create": {
+      "preview_status": 200,
+      "preview_ok": true,
+      "preview_error": null,
+      "commit_status": 200,
+      "commit_ok": true,
+      "commit_error": null,
+      "written": true,
+      "agent_id_after": "aoc_sc20_explorer",
+      "baseObjectVersion_after": null
+    },
+    "S1_issue_T_a": {
+      "status": 200,
+      "ok": true,
+      "error": null,
+      "label": "aoc17-T_a",
+      "hash_prefix": "sha256:918d95379647…",
+      "has_plaintext": true,
+      "expires_at": "2027-01-03T21:45:28.000Z",
+      "data_keys": [
+        "created",
+        "device_name",
+        "expires_at",
+        "gate",
+        "hash",
+        "label",
+        "policyRuntimeAck",
+        "policyVersion",
+        "runtimeAck",
+        "token",
+        "token_hint",
+        "written"
+      ]
+    },
+    "S1_mcp_init_T_a": {
+      "http_status": 200,
+      "ok": true,
+      "error": null,
+      "error_message": null,
+      "session_id_present": true,
+      "server_name": "ktx"
+    },
+    "S1_tools_list": {
+      "http_status": 200,
+      "ok": true,
+      "tool_count": 10,
+      "tool_names": [
+        "connection_list",
+        "wiki_search",
+        "wiki_read",
+        "lucy_catalog",
+        "lucy_read_source",
+        "lucy_query",
+        "lucy_explain_query",
+        "lucy_skill_search",
+        "lucy_skill_read",
+        "lucy_continue_question"
+      ],
+      "has_ops_tools": false,
+      "ops_tool_names": [],
+      "error": null
+    },
+    "S1_baseline_query": {
+      "catalog_isError": null,
+      "catalog_excerpt": "{\n  \"connections\": [\n    \"demo-mysql\"\n  ],\n  \"sources\": [\n    {\n      \"connectionId\": \"demo-mysql\",\n      \"schema\": \"dataforai\",\n      \"sourceName\": \"superstore_orders\",\n      \"table\": \"dataforai.supe",
+      "query": {
+        "http_status": 200,
+        "rpc_error": null,
+        "isError": null,
+        "excerpt": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"order_rows\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}",
+        "name": "lucy_query"
+      },
+      "query_ok": true
+    },
+    "S1_ops_deny": {
+      "http_status": 200,
+      "rpc_error": null,
+      "isError": true,
+      "excerpt": "Access denied: ops_not_granted:lucy_ops_connection_tables",
+      "name": "lucy_ops_connection_tables"
+    },
+    "S1_pass": true,
+    "S2_rename": {
+      "preview_ok": true,
+      "commit_ok": true,
+      "commit_status": 200,
+      "commit_error_code": null,
+      "written": true,
+      "roles_after": [
+        "demo_readonly"
+      ],
+      "ok": true
+    },
+    "S2_after_rename": {
+      "init_ok": true,
+      "has_ops_tools": false,
+      "ops_tool_names": [],
+      "ops_deny_isError": true,
+      "ops_excerpt": "Access denied: ops_not_granted:lucy_ops_connection_tables"
+    },
+    "S2_pass": true,
+    "S3_ops_bind_direct": {
+      "status": 403,
+      "ok": false,
+      "error_code": "OWNER_REQUIRED",
+      "error": {
+        "code": "OWNER_REQUIRED",
+        "message": "仅所有者可变更影响控制面可达范围的角色"
+      },
+      "get_as_ops_status": 200,
+      "get_as_ops_ok": true
+    },
+    "S3_ops_bind": {
+      "preview_ok": false,
+      "preview_error": {
+        "code": "OWNER_REQUIRED",
+        "message": "仅所有者可变更影响控制面可达范围的角色"
+      },
+      "commit_ok": null,
+      "commit_error_code": null,
+      "ok": false
+    },
+    "S3_pass": true,
+    "S4_owner_bind_without_revoke": {
+      "preview_ok": true,
+      "commit_status": 409,
+      "commit_ok": false,
+      "commit_error_code": "FIRST_GRANT_TOKENS_NOT_REVOKED",
+      "commit_error": {
+        "code": "FIRST_GRANT_TOKENS_NOT_REVOKED",
+        "message": "首次授予控制面写权限前，须先在现有入口吊销该 Agent 的全部既有 Token。",
+        "detail": {
+          "blockingAgents": [
+            {
+              "agentId": "aoc_sc20_explorer",
+              "hashPrefixes": [
+                "sha256:918d95379647"
+              ]
+            }
+          ]
+        }
+      },
+      "written": null
+    },
+    "S4_pass": true,
+    "S5_revoke_all": {
+      "get_status": 200,
+      "labels": [
+        "aoc17-T_a"
+      ],
+      "revokes": [
+        {
+          "status": 200,
+          "ok": true,
+          "error": null,
+          "label": "aoc17-T_a"
+        }
+      ]
+    },
+    "S5_bind_lucy_config": {
+      "preview_ok": true,
+      "commit_ok": true,
+      "commit_status": 200,
+      "commit_error_code": null,
+      "roles_after": [
+        "demo_readonly",
+        "lucy_config"
+      ],
+      "written": true
+    },
+    "S5_issue_T_b": {
+      "status": 200,
+      "ok": true,
+      "error": null,
+      "label": "aoc17-T_b",
+      "hash_prefix": "sha256:d87577734c17…",
+      "has_plaintext": true,
+      "expires_at": "2027-01-03T21:45:29.000Z",
+      "data_keys": [
+        "created",
+        "device_name",
+        "expires_at",
+        "gate",
+        "hash",
+        "label",
+        "policyRuntimeAck",
+        "policyVersion",
+        "runtimeAck",
+        "token",
+        "token_hint",
+        "written"
+      ]
+    },
+    "S5_mcp_T_b": {
+      "init_ok": true,
+      "has_ops_tools": true,
+      "ops_tool_names": [
+        "lucy_ops_connection_tables",
+        "lucy_ops_source_import"
+      ],
+      "tool_count": 12,
+      "ops_preview": {
+        "http_status": 200,
+        "rpc_error": null,
+        "isError": null,
+        "excerpt": "{\n  \"mode\": \"preview\",\n  \"plan_id\": \"plan_2de4f56a-29f0-402c-8760-374b05b6adb2\",\n  \"confirm_digest\": \"f1d140d8ff459e0e63c68a966d0d35153f28ea5e000c04c6b45f0c0bc3e77d99\",\n  \"expires_at\": \"2026-12-05T10:15:29.540Z\",\n  \"per_target\": [\n    {\n      \"id\": \"tables:demo-mysql\",\n      \"group_id\": \"ktx\",\n      \"connection_id\": \"demo-mysql\",\n      \"before\": {\n        \"enabledTables\": [\n          \"dataforai.su",
+        "name": "lucy_ops_connection_tables"
+      },
+      "ops_preview_okish": true
+    },
+    "S5_pass": true,
+    "S6_old_T_a": {
+      "init_http_status": 401,
+      "init_ok": false,
+      "init_error_message": "Unauthorized",
+      "write_isError": null,
+      "write_excerpt": null,
+      "write_http_status": null
+    },
+    "S6_pass": true,
+    "S7_strip_grant": {
+      "commit_ok": true,
+      "roles_after": [
+        "demo_readonly"
+      ],
+      "commit_error_code": null
+    },
+    "S7_after_strip": {
+      "init_ok": true,
+      "has_ops_tools": false,
+      "ops_tool_names": [],
+      "ops_isError": true,
+      "ops_excerpt": "Access denied: ops_not_granted:lucy_ops_connection_tables"
+    },
+    "S7_rename_cannot_restore": {
+      "rename_ok": true,
+      "has_ops_tools": false,
+      "ops_isError": true,
+      "ops_excerpt": "Access denied: ops_not_granted:lucy_ops_connection_tables"
+    },
+    "S7_pass": true,
+    "S8_accounts_api": {
+      "status": 200,
+      "ok": true,
+      "admin_count": 2,
+      "roles_seen": [
+        "operator",
+        "owner"
+      ],
+      "ids": [
+        "aoc_owner",
+        "aoc_ops"
+      ],
+      "no_explorer_site_login": true
+    },
+    "S8_login_schema": {
+      "status": 404,
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "Route GET /api/auth/login-schema not found",
+          "detail": {
+            "allowedMethods": []
+          }
+        }
+      }
+    }
+  },
+  "health": {
+    "ok": true,
+    "status": "ok",
+    "gitSha": "8214d4b9c84990453830bec3e0cca8e649ca9632",
+    "lucyVersion": "0.40.0",
+    "ktxReady": true,
+    "policyHealthy": true
+  },
+  "leftover_agent": {
+    "id": "aoc_sc20_explorer",
+    "name": "AOC SC20 Explorer Pretend Ops",
+    "roles": [
+      "demo_readonly"
+    ],
+    "enabled": true,
+    "token_labels": [
+      "aoc17-T_b"
+    ],
+    "token_count": 1
+  },
+  "checks": {
+    "S1": true,
+    "S2": true,
+    "S3": true,
+    "S4": true,
+    "S5": true,
+    "S6": true,
+    "S7": true,
+    "S8": true
+  },
+  "verdict": "PASS",
+  "finished_at": "2026-12-05T09:45:30.196987+00:00"
+}

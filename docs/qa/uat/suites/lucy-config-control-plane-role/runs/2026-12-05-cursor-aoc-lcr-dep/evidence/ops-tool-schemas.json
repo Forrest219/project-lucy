@@ -1,0 +1,109 @@
+{
+  "lucy_ops_connection_tables": {
+    "type": "object",
+    "properties": {
+      "targets": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "properties": {
+            "connectionId": {
+              "type": "string"
+            },
+            "enabledTables": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "removeSchema": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "connectionId"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "dry_run": {
+        "type": "boolean"
+      },
+      "idempotency_key": {
+        "type": "string"
+      },
+      "plan_id": {
+        "type": "string"
+      },
+      "confirm_digest": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "targets"
+    ],
+    "additionalProperties": false
+  },
+  "lucy_ops_source_import": {
+    "type": "object",
+    "properties": {
+      "targets": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "properties": {
+            "connectionId": {
+              "type": "string"
+            },
+            "schema": {
+              "type": "string"
+            },
+            "table": {
+              "type": "string"
+            },
+            "yaml": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string",
+              "enum": [
+                "import",
+                "restore"
+              ]
+            },
+            "versionId": {
+              "type": "string"
+            },
+            "sourceFileName": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "connectionId",
+            "schema",
+            "table"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "dry_run": {
+        "type": "boolean"
+      },
+      "idempotency_key": {
+        "type": "string"
+      },
+      "plan_id": {
+        "type": "string"
+      },
+      "confirm_digest": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "targets"
+    ],
+    "additionalProperties": false
+  }
+}

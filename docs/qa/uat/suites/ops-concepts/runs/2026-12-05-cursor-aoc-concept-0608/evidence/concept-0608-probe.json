@@ -1,0 +1,1139 @@
+{
+  "meta": {
+    "stack": "lucy-aoc-req0170",
+    "webui": "http://127.0.0.1:55181",
+    "mcp": "http://127.0.0.1:57886/mcp",
+    "date": "2026-12-05",
+    "runner": "cursor-tester",
+    "note": "plaintext tokens only under /tmp/aoc-concept-uat/secrets; never in this file"
+  },
+  "fixtures": {
+    "roles": {
+      "aoc_lcr07c_cwrite": {
+        "reused": true
+      },
+      "aoc_lcr07c_cro": {
+        "reused": true
+      }
+    }
+  },
+  "concept08": {
+    "create": {
+      "preview_ok": true,
+      "diff_len": 517,
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "detail": null,
+      "roles_after": [
+        "lucy_config"
+      ]
+    },
+    "issue": {
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "label": "c08-live",
+      "has_plaintext": "<redacted len=10>",
+      "hashPrefix": "sha256:cbd6667079e34",
+      "secret_ref": "c08_live"
+    },
+    "freeze_tools": {
+      "init_status": 200,
+      "list_status": 200,
+      "tool_names": [
+        "lucy_ops_connection_tables",
+        "lucy_ops_source_import"
+      ],
+      "ops": [
+        "lucy_ops_connection_tables",
+        "lucy_ops_source_import"
+      ],
+      "n_tools": 2,
+      "has_wave1": [
+        "lucy_ops_connection_tables",
+        "lucy_ops_source_import"
+      ],
+      "has_concept_write": [],
+      "has_concept_ro": []
+    },
+    "ops_expand": {
+      "preview_status": 403,
+      "preview_ok": false,
+      "preview_code": "OWNER_REQUIRED",
+      "diff_len": 0,
+      "status": 403,
+      "ok": false,
+      "code": "OWNER_REQUIRED",
+      "msg": "仅所有者可变更影响控制面可达范围的角色",
+      "detail": null,
+      "roles_after": [
+        "lucy_config"
+      ]
+    },
+    "roles_after_ops": [
+      "lucy_config"
+    ],
+    "owner_expand": {
+      "preview_status": 200,
+      "preview_ok": true,
+      "preview_code": null,
+      "diff_len": 348,
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "detail": null,
+      "roles_after": [
+        "lucy_config",
+        "aoc_lcr07c_cwrite"
+      ]
+    },
+    "same_token_after": {
+      "init_status": 200,
+      "list_status": 200,
+      "tool_names": [
+        "connection_list",
+        "lucy_ops_connection_tables",
+        "lucy_ops_source_import",
+        "lucy_ops_concept_scan",
+        "lucy_ops_concept_set_canonical",
+        "lucy_ops_concept_reject"
+      ],
+      "ops": [
+        "lucy_ops_connection_tables",
+        "lucy_ops_source_import",
+        "lucy_ops_concept_scan",
+        "lucy_ops_concept_set_canonical",
+        "lucy_ops_concept_reject"
+      ],
+      "n_tools": 6,
+      "has_wave1": [
+        "lucy_ops_connection_tables",
+        "lucy_ops_source_import"
+      ],
+      "has_concept_write": [
+        "lucy_ops_concept_reject",
+        "lucy_ops_concept_scan",
+        "lucy_ops_concept_set_canonical"
+      ],
+      "has_concept_ro": []
+    },
+    "preview_scan": {
+      "http_status": 200,
+      "rpc_error": null,
+      "isError": null,
+      "content_excerpt": "{\n  \"mode\": \"preview\",\n  \"plan_id\": \"plan_7d480980-85a5-4ce8-b0ff-e22c3d487c2f\",\n  \"confirm_digest\": \"50bb980aa720f9d2d7fdd1b3be0cb9679e7caa615f4bfa5ad5702ad2a4b9afbd\",\n  \"expires_at\": \"2026-12-05T10:25:00.219Z\",\n  \"per_target\": [\n    {\n      \"id\": \"concept:revenue\",\n      \"group_id\": \"concepts\",\n      \"connection_id\": \"\",\n      \"before\": {\n        \"fingerprint\": \"ABSENT\",\n        \"absent\": true\n      },\n      \"after\": {\n        \"fingerprint\": \"6bb52bec81cd71367bc741974ef3015f56227d1cee7a8254cb553a2870835d6f\"\n      },\n      \"blockers\": [],\n      \"write_set\": [\n        \"concepts/revenue.yaml\"\n      ]\n    },\n    {\n      \"id\": \"concept:total_assets\",\n      \"group_id\": \"concepts\",\n      \"connection_id\": \"\",\n      \"before\": {\n        \"fingerprint\": \"ABSENT\",\n        \"absent\": true\n      },\n      \"after\": {\n        \"fingerprint\": \"210e1889358fdfebb83a1649db28618f24783810a347f3821ee177167b41b1c7\"\n      },\n      \"blockers\": [],\n      \"write_set\": [\n        \"concepts/total_assets.yaml\"\n      ]\n    }\n  ],\n  \"groups\": [\n    {\n      \"id\": \"concepts\",\n      \"members\": [\n        \"concept:revenue\",\n        \"concept:total_assets\"\n      ],\n      \"shared_files\": [\n        \"concepts/revenue.yaml\",\n  ",
+      "structured_keys": null,
+      "structured_ok": null,
+      "structured_code": null,
+      "raw_keys": [
+        "jsonrpc",
+        "id",
+        "result"
+      ]
+    },
+    "preview_canonical": {
+      "http_status": 200,
+      "rpc_error": null,
+      "isError": null,
+      "content_excerpt": "{\n  \"mode\": \"preview\",\n  \"plan_id\": \"plan_739d12e8-b54c-48f1-99bc-0e1ad71ee9a0\",\n  \"confirm_digest\": \"7600cc056c89eafae197a014c322e1be50f0309282b470ba4e09ba302874936d\",\n  \"expires_at\": \"2026-12-05T10:25:00.284Z\",\n  \"per_target\": [],\n  \"groups\": [],\n  \"blockers\": [\n    \"ops_concept_plan_failed\"\n  ]\n}",
+      "structured_keys": null,
+      "structured_ok": null,
+      "structured_code": null,
+      "raw_keys": [
+        "jsonrpc",
+        "id",
+        "result"
+      ]
+    },
+    "preview_reject": {
+      "http_status": 200,
+      "rpc_error": null,
+      "isError": null,
+      "content_excerpt": "{\n  \"mode\": \"preview\",\n  \"plan_id\": \"plan_4cc51935-3811-456f-a2f5-db12e6f8260a\",\n  \"confirm_digest\": \"f189aebb697d346dc1dd8bd609a7f644cbf3c2bc4e09756a67285fac116b7929\",\n  \"expires_at\": \"2026-12-05T10:25:00.336Z\",\n  \"per_target\": [],\n  \"groups\": [],\n  \"blockers\": [\n    \"ops_concept_plan_failed\"\n  ]\n}",
+      "structured_keys": null,
+      "structured_ok": null,
+      "structured_code": null,
+      "raw_keys": [
+        "jsonrpc",
+        "id",
+        "result"
+      ]
+    },
+    "lcr07c_reverse_note": "LCR-07C PASS on same candidate covers concept-write→Wave-1 expand; this case covers Wave-1→concept-write expand"
+  },
+  "concept06": {
+    "data_create": {
+      "preview_ok": true,
+      "diff_len": 492,
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "detail": null,
+      "roles_after": [
+        "demo_readonly"
+      ]
+    },
+    "data_issue": {
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "label": "c06-data-old",
+      "has_plaintext": "<redacted len=10>",
+      "hashPrefix": "sha256:8fffea0ae6f7b",
+      "secret_ref": "c06_data_old"
+    },
+    "data_grant_without_revoke": {
+      "preview_status": 200,
+      "preview_ok": true,
+      "preview_code": null,
+      "diff_len": 350,
+      "status": 409,
+      "ok": false,
+      "code": "FIRST_GRANT_TOKENS_NOT_REVOKED",
+      "msg": "首次授予控制面写权限前，须先在现有入口吊销该 Agent 的全部既有 Token。",
+      "detail": {
+        "blockingAgents": [
+          {
+            "agentId": "aoc_concept06_data",
+            "hashPrefixes": [
+              "sha256:8fffea0ae6f7"
+            ]
+          }
+        ]
+      },
+      "roles_after": [
+        "demo_readonly"
+      ]
+    },
+    "data_roles_after_refuse": [
+      "demo_readonly"
+    ],
+    "cro_create": {
+      "preview_ok": true,
+      "diff_len": 514,
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "detail": null,
+      "roles_after": [
+        "aoc_lcr07c_cro"
+      ]
+    },
+    "cro_issue": {
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "label": "c06-cro-old",
+      "has_plaintext": "<redacted len=10>",
+      "hashPrefix": "sha256:e3716efc75a13",
+      "secret_ref": "c06_cro_old"
+    },
+    "cro_grant_without_revoke": {
+      "preview_status": 200,
+      "preview_ok": true,
+      "preview_code": null,
+      "diff_len": 363,
+      "status": 409,
+      "ok": false,
+      "code": "FIRST_GRANT_TOKENS_NOT_REVOKED",
+      "msg": "首次授予控制面写权限前，须先在现有入口吊销该 Agent 的全部既有 Token。",
+      "detail": {
+        "blockingAgents": [
+          {
+            "agentId": "aoc_concept06_cro",
+            "hashPrefixes": [
+              "sha256:e3716efc75a1"
+            ]
+          }
+        ]
+      },
+      "roles_after": [
+        "aoc_lcr07c_cro"
+      ]
+    },
+    "cro_roles_after_refuse": [
+      "aoc_lcr07c_cro"
+    ],
+    "data_revoke_all": [
+      {
+        "status": 400,
+        "ok": false,
+        "code": "FST_ERR_CTP_EMPTY_JSON_BODY",
+        "msg": "Body cannot be empty when content-type is set to 'application/json'",
+        "label": "c06-data-old"
+      }
+    ],
+    "data_grant_after_revoke": {
+      "preview_status": 200,
+      "preview_ok": true,
+      "preview_code": null,
+      "diff_len": 422,
+      "status": 409,
+      "ok": false,
+      "code": "FIRST_GRANT_TOKENS_NOT_REVOKED",
+      "msg": "首次授予控制面写权限前，须先在现有入口吊销该 Agent 的全部既有 Token。",
+      "detail": {
+        "blockingAgents": [
+          {
+            "agentId": "aoc_concept06_data",
+            "hashPrefixes": [
+              "sha256:8fffea0ae6f7"
+            ]
+          }
+        ]
+      },
+      "roles_after": [
+        "demo_readonly"
+      ]
+    },
+    "data_reissue": {
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "label": "c06-data-new",
+      "has_plaintext": "<redacted len=10>",
+      "hashPrefix": "sha256:88298ed54c4e5",
+      "secret_ref": "c06_data_new"
+    },
+    "data_new_tools": {
+      "init_status": 200,
+      "list_status": 200,
+      "tool_names": [
+        "connection_list",
+        "wiki_search",
+        "wiki_read",
+        "lucy_catalog",
+        "lucy_read_source",
+        "lucy_query",
+        "lucy_explain_query",
+        "lucy_skill_search",
+        "lucy_skill_read",
+        "lucy_continue_question"
+      ],
+      "ops": [],
+      "n_tools": 10,
+      "has_wave1": [],
+      "has_concept_write": [],
+      "has_concept_ro": []
+    },
+    "data_write_previews": {},
+    "data_old_init": {
+      "init_status": 200,
+      "list_status": 200,
+      "tool_names": [
+        "connection_list",
+        "wiki_search",
+        "wiki_read",
+        "lucy_catalog",
+        "lucy_read_source",
+        "lucy_query",
+        "lucy_explain_query",
+        "lucy_skill_search",
+        "lucy_skill_read",
+        "lucy_continue_question"
+      ],
+      "ops": [],
+      "n_tools": 10,
+      "has_wave1": [],
+      "has_concept_write": [],
+      "has_concept_ro": []
+    },
+    "cro_revoke_all": [
+      {
+        "status": 400,
+        "ok": false,
+        "code": "FST_ERR_CTP_EMPTY_JSON_BODY",
+        "msg": "Body cannot be empty when content-type is set to 'application/json'",
+        "label": "c06-cro-old"
+      }
+    ],
+    "cro_grant_after_revoke": {
+      "preview_status": 200,
+      "preview_ok": true,
+      "preview_code": null,
+      "diff_len": 363,
+      "status": 409,
+      "ok": false,
+      "code": "FIRST_GRANT_TOKENS_NOT_REVOKED",
+      "msg": "首次授予控制面写权限前，须先在现有入口吊销该 Agent 的全部既有 Token。",
+      "detail": {
+        "blockingAgents": [
+          {
+            "agentId": "aoc_concept06_cro",
+            "hashPrefixes": [
+              "sha256:e3716efc75a1"
+            ]
+          }
+        ]
+      },
+      "roles_after": [
+        "aoc_lcr07c_cro"
+      ]
+    },
+    "cro_reissue": {
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "label": "c06-cro-new",
+      "has_plaintext": "<redacted len=10>",
+      "hashPrefix": "sha256:11d1e846c93f2",
+      "secret_ref": "c06_cro_new"
+    },
+    "cro_new_tools": {
+      "init_status": 200,
+      "list_status": 200,
+      "tool_names": [
+        "connection_list",
+        "lucy_ops_concept_list",
+        "lucy_ops_concept_show",
+        "lucy_ops_concept_summary"
+      ],
+      "ops": [
+        "lucy_ops_concept_list",
+        "lucy_ops_concept_show",
+        "lucy_ops_concept_summary"
+      ],
+      "n_tools": 4,
+      "has_wave1": [],
+      "has_concept_write": [],
+      "has_concept_ro": [
+        "lucy_ops_concept_list",
+        "lucy_ops_concept_show",
+        "lucy_ops_concept_summary"
+      ]
+    },
+    "cro_old_init": {
+      "init_status": 200,
+      "list_status": 200,
+      "tool_names": [
+        "connection_list",
+        "lucy_ops_concept_list",
+        "lucy_ops_concept_show",
+        "lucy_ops_concept_summary"
+      ],
+      "ops": [
+        "lucy_ops_concept_list",
+        "lucy_ops_concept_show",
+        "lucy_ops_concept_summary"
+      ],
+      "n_tools": 4,
+      "has_wave1": [],
+      "has_concept_write": [],
+      "has_concept_ro": [
+        "lucy_ops_concept_list",
+        "lucy_ops_concept_show",
+        "lucy_ops_concept_summary"
+      ]
+    },
+    "data_strip_write": {
+      "preview_status": 200,
+      "preview_ok": true,
+      "preview_code": null,
+      "diff_len": 0,
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "detail": null,
+      "roles_after": [
+        "demo_readonly"
+      ]
+    },
+    "data_regrant_without_revoke": {
+      "preview_status": 200,
+      "preview_ok": true,
+      "preview_code": null,
+      "diff_len": 422,
+      "status": 409,
+      "ok": false,
+      "code": "FIRST_GRANT_TOKENS_NOT_REVOKED",
+      "msg": "首次授予控制面写权限前，须先在现有入口吊销该 Agent 的全部既有 Token。",
+      "detail": {
+        "blockingAgents": [
+          {
+            "agentId": "aoc_concept06_data",
+            "hashPrefixes": [
+              "sha256:8fffea0ae6f7",
+              "sha256:88298ed54c4e"
+            ]
+          }
+        ]
+      },
+      "roles_after": [
+        "demo_readonly"
+      ]
+    },
+    "data_roles_after_regrant_refuse": [
+      "demo_readonly"
+    ],
+    "shared_role_create": {
+      "exists": false,
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null
+    },
+    "aoc_concept06_m1_create": {
+      "preview_ok": true,
+      "diff_len": 513,
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "detail": null,
+      "roles_after": [
+        "aoc_concept06_shared"
+      ]
+    },
+    "aoc_concept06_m1_issue": {
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "label": "aoc_concept06_m1-old",
+      "has_plaintext": "<redacted len=10>",
+      "hashPrefix": "sha256:116f067e5dd8d",
+      "secret_ref": "aoc_concept06_m1_old"
+    },
+    "aoc_concept06_m2_create": {
+      "preview_ok": true,
+      "diff_len": 519,
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "detail": null,
+      "roles_after": [
+        "aoc_concept06_shared"
+      ]
+    },
+    "aoc_concept06_m2_issue": {
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "label": "aoc_concept06_m2-old",
+      "has_plaintext": "<redacted len=10>",
+      "hashPrefix": "sha256:044d035f26adc",
+      "secret_ref": "aoc_concept06_m2_old"
+    },
+    "shared_role_grant_without_revoke": {
+      "preview_status": 200,
+      "preview_ok": true,
+      "preview_code": null,
+      "diff_len": 28719,
+      "status": 409,
+      "ok": false,
+      "code": "FIRST_GRANT_TOKENS_NOT_REVOKED",
+      "msg": "首次授予控制面写权限前，须先在现有入口吊销该 Agent 的全部既有 Token。",
+      "detail": {
+        "blockingAgents": [
+          {
+            "agentId": "aoc_concept06_m1",
+            "hashPrefixes": [
+              "sha256:116f067e5dd8"
+            ]
+          },
+          {
+            "agentId": "aoc_concept06_m2",
+            "hashPrefixes": [
+              "sha256:044d035f26ad"
+            ]
+          }
+        ]
+      }
+    },
+    "shared_role_agents_roles": {
+      "aoc_concept06_m1": [
+        "aoc_concept06_shared"
+      ],
+      "aoc_concept06_m2": [
+        "aoc_concept06_shared"
+      ]
+    },
+    "shared_role_allow_ops_tools": [],
+    "concurrent_note": "Light arm: first-grant without revoke already refuses on both starting points; revoke→grant→reissue proven on data+cro. Full dual-submit race matrix not separately orchestrated → GAP if required as hard arm.",
+    "data_ensure_readonly": {
+      "preview_status": 200,
+      "preview_ok": true,
+      "preview_code": null,
+      "diff_len": 422,
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "detail": null,
+      "roles_after": [
+        "demo_readonly"
+      ]
+    },
+    "data_issue_for_convert": {
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "label": "c06-data-v2old",
+      "has_plaintext": "<redacted>",
+      "hashPrefix": "sha256:844cb937d58e1",
+      "secret_ref": "c06_data_v2old"
+    },
+    "data_refuse_v2": {
+      "preview_status": 200,
+      "preview_ok": true,
+      "preview_code": null,
+      "diff_len": 422,
+      "status": 409,
+      "ok": false,
+      "code": "FIRST_GRANT_TOKENS_NOT_REVOKED",
+      "msg": "首次授予控制面写权限前，须先在现有入口吊销该 Agent 的全部既有 Token。",
+      "detail": {
+        "blockingAgents": [
+          {
+            "agentId": "aoc_concept06_data",
+            "hashPrefixes": [
+              "sha256:6dbd35285560",
+              "sha256:844cb937d58e"
+            ]
+          }
+        ]
+      },
+      "roles_after": [
+        "demo_readonly"
+      ]
+    },
+    "data_revoke_v2": [
+      {
+        "status": 200,
+        "ok": true,
+        "code": null,
+        "msg": null,
+        "label": "c06-data-new2"
+      },
+      {
+        "status": 200,
+        "ok": true,
+        "code": null,
+        "msg": null,
+        "label": "c06-data-v2old"
+      }
+    ],
+    "data_tokens_after_revoke_v2": [],
+    "data_grant_v2": {
+      "preview_status": 200,
+      "preview_ok": true,
+      "preview_code": null,
+      "diff_len": 392,
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "detail": null,
+      "roles_after": [
+        "demo_readonly",
+        "aoc_lcr07c_cwrite"
+      ]
+    },
+    "data_reissue_v2": {
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "label": "c06-data-v2new",
+      "has_plaintext": "<redacted>",
+      "hashPrefix": "sha256:47e66c9aa1c84",
+      "secret_ref": "c06_data_v2new"
+    },
+    "data_new_tools_v2": {
+      "init_status": 200,
+      "list_status": 200,
+      "tool_names": [
+        "connection_list",
+        "wiki_search",
+        "wiki_read",
+        "lucy_catalog",
+        "lucy_read_source",
+        "lucy_query",
+        "lucy_explain_query",
+        "lucy_skill_search",
+        "lucy_skill_read",
+        "lucy_continue_question",
+        "lucy_ops_concept_scan",
+        "lucy_ops_concept_set_canonical",
+        "lucy_ops_concept_reject"
+      ],
+      "ops": [
+        "lucy_ops_concept_scan",
+        "lucy_ops_concept_set_canonical",
+        "lucy_ops_concept_reject"
+      ],
+      "n_tools": 13,
+      "has_wave1": [],
+      "has_concept_write": [
+        "lucy_ops_concept_reject",
+        "lucy_ops_concept_scan",
+        "lucy_ops_concept_set_canonical"
+      ],
+      "has_concept_ro": []
+    },
+    "data_old_init_v2": {
+      "init_status": 401,
+      "init_error": {
+        "code": -32001,
+        "message": "Unauthorized"
+      },
+      "ops": [],
+      "n_tools": 0,
+      "tool_names": []
+    },
+    "data_write_previews_v2": {
+      "scan": {
+        "http_status": 200,
+        "rpc_error": null,
+        "isError": null,
+        "content_excerpt": "{\n  \"mode\": \"preview\",\n  \"plan_id\": \"plan_01cf1e87-18a9-46db-a7c8-e13eaa3a8fe8\",\n  \"confirm_digest\": \"6e3129f3016e164eaebcc781ccd751c14678f2811447573477ebb1776890806a\",\n  \"expires_at\": \"2026-12-05T10:26:10.749Z\",\n  \"per_target\": [\n    {\n      \"id\": \"concept:revenue\",\n      \"group_id\": \"concepts\",\n      \"connection_id\": \"\",\n      \"before\": {\n        \"fingerprint\": \"ABSENT\",\n        \"absent\": true\n      },\n      \"after\": {\n        \"fingerprint\": \"49de667a06fe6703025f54ceff6f4243ec561232d620d6cc2d829f21f2e182fe\"\n      },\n      \"blockers\": [],\n      \"write_set\": [\n        \"concepts/revenue.yaml\"\n      ]\n    },\n    {\n      \"id\": \"concept:total_assets\",\n      \"group_id\": \"concepts\",\n      \"connection_id\": \"\",\n      \"before\": {\n        \"fingerprint\": \"ABSENT\",\n        \"absent\": true\n      },\n      \"after\": {\n        \"fingerprint\": \"a1a12cda5bd6c58021eacec2c000997d1870013de5f4e31c315685655244e9e9\"\n      },\n      \"blockers\": [],\n      \"write_set\": [\n        \"concepts/total_assets.yaml\"\n      ]\n    }\n  ],\n  \"groups\": [\n    {\n      \"id\": \"concepts\",\n      \"members\": [\n        \"concept:revenue\",\n        \"concept:total_assets\"\n      ],\n      \"shared_files\": [\n        \"concepts/revenue.yaml\",\n  ",
+        "mode": "preview",
+        "has_plan_id": true,
+        "has_confirm_digest": true
+      },
+      "set_canonical": {
+        "http_status": 200,
+        "rpc_error": null,
+        "isError": null,
+        "content_excerpt": "{\n  \"mode\": \"preview\",\n  \"plan_id\": \"plan_b15c41ac-053e-424b-b90e-6bb7e6d30b83\",\n  \"confirm_digest\": \"136a14696d939f1ddc18aa43c6b54d3def852e06edda957958c4cc9e787d29e6\",\n  \"expires_at\": \"2026-12-05T10:26:10.945Z\",\n  \"per_target\": [],\n  \"groups\": [],\n  \"blockers\": [\n    \"ops_concept_plan_failed\"\n  ]\n}",
+        "mode": "preview",
+        "has_plan_id": true,
+        "has_confirm_digest": true
+      },
+      "reject": {
+        "http_status": 200,
+        "rpc_error": null,
+        "isError": null,
+        "content_excerpt": "{\n  \"mode\": \"preview\",\n  \"plan_id\": \"plan_c3693111-3ce0-42f0-9166-c93e43658761\",\n  \"confirm_digest\": \"cfc74932c8af918d75fa111b2bb96ef42787d4acce31bf0c6246c81058f1f51a\",\n  \"expires_at\": \"2026-12-05T10:26:11.071Z\",\n  \"per_target\": [],\n  \"groups\": [],\n  \"blockers\": [\n    \"ops_concept_plan_failed\"\n  ]\n}",
+        "mode": "preview",
+        "has_plan_id": true,
+        "has_confirm_digest": true
+      }
+    },
+    "data_strip_v2": {
+      "preview_status": 200,
+      "preview_ok": true,
+      "preview_code": null,
+      "diff_len": 422,
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "detail": null,
+      "roles_after": [
+        "demo_readonly"
+      ]
+    },
+    "data_regrant_refuse_v2": {
+      "preview_status": 200,
+      "preview_ok": true,
+      "preview_code": null,
+      "diff_len": 422,
+      "status": 409,
+      "ok": false,
+      "code": "FIRST_GRANT_TOKENS_NOT_REVOKED",
+      "msg": "首次授予控制面写权限前，须先在现有入口吊销该 Agent 的全部既有 Token。",
+      "detail": {
+        "blockingAgents": [
+          {
+            "agentId": "aoc_concept06_data",
+            "hashPrefixes": [
+              "sha256:47e66c9aa1c8"
+            ]
+          }
+        ]
+      },
+      "roles_after": [
+        "demo_readonly"
+      ]
+    },
+    "cro_issue_v2": {
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "label": "c06-cro-v2old",
+      "has_plaintext": "<redacted>",
+      "hashPrefix": "sha256:ac443fcfdc0f3",
+      "secret_ref": "c06_cro_v2old"
+    },
+    "cro_refuse_v2": {
+      "preview_status": 200,
+      "preview_ok": true,
+      "preview_code": null,
+      "diff_len": 424,
+      "status": 409,
+      "ok": false,
+      "code": "FIRST_GRANT_TOKENS_NOT_REVOKED",
+      "msg": "首次授予控制面写权限前，须先在现有入口吊销该 Agent 的全部既有 Token。",
+      "detail": {
+        "blockingAgents": [
+          {
+            "agentId": "aoc_concept06_cro",
+            "hashPrefixes": [
+              "sha256:e3716efc75a1",
+              "sha256:11d1e846c93f",
+              "sha256:ac443fcfdc0f"
+            ]
+          }
+        ]
+      },
+      "roles_after": [
+        "aoc_lcr07c_cro"
+      ]
+    },
+    "cro_revoke_v2": [
+      {
+        "status": 200,
+        "ok": true,
+        "code": null,
+        "msg": null,
+        "label": "c06-cro-old"
+      },
+      {
+        "status": 200,
+        "ok": true,
+        "code": null,
+        "msg": null,
+        "label": "c06-cro-new"
+      },
+      {
+        "status": 200,
+        "ok": true,
+        "code": null,
+        "msg": null,
+        "label": "c06-cro-v2old"
+      }
+    ],
+    "cro_grant_v2": {
+      "preview_status": 200,
+      "preview_ok": true,
+      "preview_code": null,
+      "diff_len": 380,
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "detail": null,
+      "roles_after": [
+        "aoc_lcr07c_cwrite",
+        "aoc_lcr07c_cro"
+      ]
+    },
+    "cro_reissue_v2": {
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "label": "c06-cro-v2new",
+      "has_plaintext": "<redacted>",
+      "hashPrefix": "sha256:e2dca569a1920",
+      "secret_ref": "c06_cro_v2new"
+    },
+    "cro_new_tools_v2": {
+      "init_status": 200,
+      "list_status": 200,
+      "tool_names": [
+        "connection_list",
+        "lucy_ops_concept_list",
+        "lucy_ops_concept_show",
+        "lucy_ops_concept_summary",
+        "lucy_ops_concept_scan",
+        "lucy_ops_concept_set_canonical",
+        "lucy_ops_concept_reject"
+      ],
+      "ops": [
+        "lucy_ops_concept_list",
+        "lucy_ops_concept_show",
+        "lucy_ops_concept_summary",
+        "lucy_ops_concept_scan",
+        "lucy_ops_concept_set_canonical",
+        "lucy_ops_concept_reject"
+      ],
+      "n_tools": 7,
+      "has_wave1": [],
+      "has_concept_write": [
+        "lucy_ops_concept_reject",
+        "lucy_ops_concept_scan",
+        "lucy_ops_concept_set_canonical"
+      ],
+      "has_concept_ro": [
+        "lucy_ops_concept_list",
+        "lucy_ops_concept_show",
+        "lucy_ops_concept_summary"
+      ]
+    },
+    "cro_old_init_v2": {
+      "init_status": 401,
+      "init_error": {
+        "code": -32001,
+        "message": "Unauthorized"
+      },
+      "ops": [],
+      "n_tools": 0,
+      "tool_names": []
+    },
+    "cro_preview_scan_v2": {
+      "http_status": 200,
+      "rpc_error": null,
+      "isError": null,
+      "content_excerpt": "{\n  \"mode\": \"preview\",\n  \"plan_id\": \"plan_b20dd0d6-1a48-481e-a04d-c81f1c08da60\",\n  \"confirm_digest\": \"7c8d4a25579a330924656ebbc4c96a67c3b41b51d4c189fdfd5d50ddbd841abc\",\n  \"expires_at\": \"2026-12-05T10:26:12.576Z\",\n  \"per_target\": [\n    {\n      \"id\": \"concept:revenue\",\n      \"group_id\": \"concepts\",\n      \"connection_id\": \"\",\n      \"before\": {\n        \"fingerprint\": \"ABSENT\",\n        \"absent\": true\n      },\n      \"after\": {\n        \"fingerprint\": \"3612a86270cfc705725ce517eeb13499e17476916739492820b8650fd217f813\"\n      },\n      \"blockers\": [],\n      \"write_set\": [\n        \"concepts/revenue.yaml\"\n      ]\n    },\n    {\n      \"id\": \"concept:total_assets\",\n      \"group_id\": \"concepts\",\n      \"connection_id\": \"\",\n      \"before\": {\n        \"fingerprint\": \"ABSENT\",\n        \"absent\": true\n      },\n      \"after\": {\n        \"fingerprint\": \"6f6af190f21d80d85699baf4cc2131cdd8dff9c6a61c94db73daa0ff2c223565\"\n      },\n      \"blockers\": [],\n      \"write_set\": [\n        \"concepts/total_assets.yaml\"\n      ]\n    }\n  ],\n  \"groups\": [\n    {\n      \"id\": \"concepts\",\n      \"members\": [\n        \"concept:revenue\",\n        \"concept:total_assets\"\n      ],\n      \"shared_files\": [\n        \"concepts/revenue.yaml\",\n  ",
+      "mode": "preview",
+      "has_plan_id": true,
+      "has_confirm_digest": true
+    },
+    "m1_revoke_v2": [
+      {
+        "status": 200,
+        "ok": true,
+        "code": null,
+        "msg": null,
+        "label": "aoc_concept06_m1-old"
+      }
+    ],
+    "m2_revoke_v2": [
+      {
+        "status": 200,
+        "ok": true,
+        "code": null,
+        "msg": null,
+        "label": "aoc_concept06_m2-old"
+      }
+    ],
+    "m1_issue_old_v2": {
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "label": "c06-m1-v2old",
+      "has_plaintext": "<redacted>",
+      "hashPrefix": "sha256:cd01b36aebf38",
+      "secret_ref": "c06_m1_v2old"
+    },
+    "m2_issue_old_v2": {
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "label": "c06-m2-v2old",
+      "has_plaintext": "<redacted>",
+      "hashPrefix": "sha256:47ecb7416b3d2",
+      "secret_ref": "c06_m2_v2old"
+    },
+    "shared_refuse_v2": {
+      "preview_status": 200,
+      "preview_ok": true,
+      "preview_code": null,
+      "diff_len": 27855,
+      "status": 409,
+      "ok": false,
+      "code": "FIRST_GRANT_TOKENS_NOT_REVOKED",
+      "msg": "首次授予控制面写权限前，须先在现有入口吊销该 Agent 的全部既有 Token。",
+      "detail": {
+        "blockingAgents": [
+          {
+            "agentId": "aoc_concept06_m1",
+            "hashPrefixes": [
+              "sha256:cd01b36aebf3"
+            ]
+          },
+          {
+            "agentId": "aoc_concept06_m2",
+            "hashPrefixes": [
+              "sha256:47ecb7416b3d"
+            ]
+          }
+        ]
+      }
+    },
+    "m1_revoke_before_grant": [
+      {
+        "status": 200,
+        "ok": true,
+        "code": null,
+        "msg": null,
+        "label": "c06-m1-v2old"
+      }
+    ],
+    "m2_revoke_before_grant": [
+      {
+        "status": 200,
+        "ok": true,
+        "code": null,
+        "msg": null,
+        "label": "c06-m2-v2old"
+      }
+    ],
+    "shared_grant_v2": {
+      "preview_status": 200,
+      "preview_ok": true,
+      "preview_code": null,
+      "diff_len": 26894,
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "detail": null
+    },
+    "m1_reissue_v2": {
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "label": "c06-m1-v2new",
+      "has_plaintext": "<redacted>",
+      "hashPrefix": "sha256:362f9985050a8",
+      "secret_ref": "c06_m1_v2new"
+    },
+    "m2_reissue_v2": {
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "label": "c06-m2-v2new",
+      "has_plaintext": "<redacted>",
+      "hashPrefix": "sha256:87fba3e9404c4",
+      "secret_ref": "c06_m2_v2new"
+    },
+    "m1_tools_v2": {
+      "init_status": 200,
+      "list_status": 200,
+      "tool_names": [
+        "connection_list",
+        "lucy_ops_concept_scan",
+        "lucy_ops_concept_set_canonical",
+        "lucy_ops_concept_reject"
+      ],
+      "ops": [
+        "lucy_ops_concept_scan",
+        "lucy_ops_concept_set_canonical",
+        "lucy_ops_concept_reject"
+      ],
+      "n_tools": 4,
+      "has_wave1": [],
+      "has_concept_write": [
+        "lucy_ops_concept_reject",
+        "lucy_ops_concept_scan",
+        "lucy_ops_concept_set_canonical"
+      ],
+      "has_concept_ro": []
+    },
+    "m2_tools_v2": {
+      "init_status": 200,
+      "list_status": 200,
+      "tool_names": [
+        "connection_list",
+        "lucy_ops_concept_scan",
+        "lucy_ops_concept_set_canonical",
+        "lucy_ops_concept_reject"
+      ],
+      "ops": [
+        "lucy_ops_concept_scan",
+        "lucy_ops_concept_set_canonical",
+        "lucy_ops_concept_reject"
+      ],
+      "n_tools": 4,
+      "has_wave1": [],
+      "has_concept_write": [
+        "lucy_ops_concept_reject",
+        "lucy_ops_concept_scan",
+        "lucy_ops_concept_set_canonical"
+      ],
+      "has_concept_ro": []
+    },
+    "m1_old_init_v2": {
+      "init_status": 401,
+      "init_error": {
+        "code": -32001,
+        "message": "Unauthorized"
+      },
+      "ops": [],
+      "n_tools": 0,
+      "tool_names": []
+    },
+    "m2_old_init_v2": {
+      "init_status": 401,
+      "init_error": {
+        "code": -32001,
+        "message": "Unauthorized"
+      },
+      "ops": [],
+      "n_tools": 0,
+      "tool_names": []
+    },
+    "concurrent_orders": {
+      "order_issue_then_grant_without_revoke": "FIRST_GRANT_TOKENS_NOT_REVOKED (data+cro+shared v2)",
+      "order_revoke_grant_then_issue": "ok on data/cro/shared v2",
+      "full_racy_dual_submit": "GAP (not separately orchestrated beyond refuse/success orders)"
+    }
+  },
+  "fault": {
+    "conclusion": "no_uat_reachable_fault_inject",
+    "reason": "No UAT-reachable revoke-persist / ACL-confirm / final-state inject hooks on this image (endpoint 404s; LCR-07B same). CONCEPT-06 step5 BLOCKED.",
+    "endpoint_probe": {
+      "/api/admin/debug": 404,
+      "/api/admin/fault": 404,
+      "/api/test/inject": 404
+    }
+  },
+  "verdicts": {
+    "UAT-OPS-CONCEPT-08": "PASS",
+    "UAT-OPS-CONCEPT-06_non_fault": "PASS WITH GAP",
+    "UAT-OPS-CONCEPT-06_shared_role_arm": "PASS",
+    "UAT-OPS-CONCEPT-06_step5_fault": "BLOCKED",
+    "LCR-07B": "BLOCKED",
+    "AOC-18_impact": "still BLOCKED — CONCEPT-08 PASS + CONCEPT-06 non-fault PASS WITH GAP unlock expand/first-grant arms; AOC-18 still needs LCR-07B + CONCEPT-06 step5 fault matrix",
+    "checks": {
+      "c08_ok": true,
+      "c06_refuse_ok": true,
+      "c06_convert_ok": true,
+      "data_grant": true,
+      "data_tools": [
+        "lucy_ops_concept_reject",
+        "lucy_ops_concept_scan",
+        "lucy_ops_concept_set_canonical"
+      ],
+      "data_old": 401,
+      "cro_grant": true,
+      "cro_tools": [
+        "lucy_ops_concept_reject",
+        "lucy_ops_concept_scan",
+        "lucy_ops_concept_set_canonical"
+      ],
+      "cro_old": 401,
+      "regrant": "FIRST_GRANT_TOKENS_NOT_REVOKED",
+      "shared_refuse": "FIRST_GRANT_TOKENS_NOT_REVOKED",
+      "shared_grant": true,
+      "m1": [
+        "lucy_ops_concept_reject",
+        "lucy_ops_concept_scan",
+        "lucy_ops_concept_set_canonical"
+      ],
+      "m2": [
+        "lucy_ops_concept_reject",
+        "lucy_ops_concept_scan",
+        "lucy_ops_concept_set_canonical"
+      ],
+      "m1_old": 401,
+      "m2_old": 401,
+      "scan_mode": "preview",
+      "scan_plan": true,
+      "set_canonical_excerpt_head": "{\n  \"mode\": \"preview\",\n  \"plan_id\": \"plan_b15c41ac-053e-424b-b90e-6bb7e6d30b83\",\n  \"confirm_digest\": \"136a14696d939f1ddc18aa43c6b54d3def852e06edda957958c4cc9e787d29e6\",\n  \"expires_at\": \"2026-12-05T10:",
+      "reject_excerpt_head": "{\n  \"mode\": \"preview\",\n  \"plan_id\": \"plan_c3693111-3ce0-42f0-9166-c93e43658761\",\n  \"confirm_digest\": \"cfc74932c8af918d75fa111b2bb96ef42787d4acce31bf0c6246c81058f1f51a\",\n  \"expires_at\": \"2026-12-05T10:"
+    }
+  }
+}

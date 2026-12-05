@@ -1,0 +1,313 @@
+{
+  "lcr07a": {
+    "A1_pre_tools": {
+      "init_status": 200,
+      "ops": [],
+      "n_tools": 10
+    },
+    "A1_grant_without_revoke": {
+      "preview_ok": true,
+      "diff_len": 435,
+      "status": 409,
+      "ok": false,
+      "code": "FIRST_GRANT_TOKENS_NOT_REVOKED",
+      "msg": "首次授予控制面写权限前，须先在现有入口吊销该 Agent 的全部既有 Token。",
+      "detail": {
+        "blockingAgents": [
+          {
+            "agentId": "aoc_lcr07a_a0",
+            "hashPrefixes": [
+              "sha256:bc80553e00b6"
+            ]
+          }
+        ]
+      },
+      "roles_after": [
+        "demo_readonly"
+      ]
+    },
+    "A1_grant_after_revoke": {
+      "preview_ok": true,
+      "diff_len": 391,
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "detail": null,
+      "roles_after": [
+        "lucy_config"
+      ]
+    },
+    "A1_post_tools": {
+      "init_status": 200,
+      "ops": [
+        "lucy_ops_connection_tables",
+        "lucy_ops_source_import"
+      ],
+      "n_tools": 2
+    },
+    "A1_old_init": {
+      "status": 401
+    },
+    "A2_ops_issue": {
+      "status": 403,
+      "code": "OWNER_REQUIRED",
+      "msg": "仅所有者可为绑定控制面写授权的 Agent 签发 Token"
+    },
+    "A2_ops_renew": {
+      "status": 403,
+      "code": "OWNER_REQUIRED"
+    },
+    "A2_ops_revoke": {
+      "status": 403,
+      "code": "OWNER_REQUIRED"
+    },
+    "A2_owner_renew": {
+      "status": 400,
+      "ok": false,
+      "has_new_plaintext": false,
+      "code": "EXPIRES_AT_NOT_EXTENDED"
+    },
+    "A3_strip": {
+      "preview_ok": true,
+      "diff_len": 435,
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "detail": null,
+      "roles_after": [
+        "demo_readonly"
+      ]
+    },
+    "A3_regrant_without_revoke": {
+      "preview_ok": true,
+      "diff_len": 435,
+      "status": 409,
+      "ok": false,
+      "code": "FIRST_GRANT_TOKENS_NOT_REVOKED",
+      "msg": "首次授予控制面写权限前，须先在现有入口吊销该 Agent 的全部既有 Token。",
+      "detail": {
+        "blockingAgents": [
+          {
+            "agentId": "aoc_lcr07a_a0",
+            "hashPrefixes": [
+              "sha256:32ec9cf60314"
+            ]
+          }
+        ]
+      },
+      "roles_after": [
+        "demo_readonly"
+      ]
+    },
+    "A3_regrant_after_revoke": {
+      "preview_ok": true,
+      "diff_len": 391,
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "detail": null,
+      "roles_after": [
+        "lucy_config"
+      ]
+    },
+    "A4_role_grant_without_revoke": {
+      "preview_ok": true,
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "detail": null
+    },
+    "A5_stale": {
+      "status": 409,
+      "ok": false,
+      "code": "VERSION_CONFLICT",
+      "msg": "配置已变化：目标对象版本不一致，请比较后重新预览"
+    },
+    "A5_fresh_without_revoke": {
+      "preview_ok": true,
+      "diff_len": 449,
+      "status": 409,
+      "ok": false,
+      "code": "FIRST_GRANT_TOKENS_NOT_REVOKED",
+      "msg": "首次授予控制面写权限前，须先在现有入口吊销该 Agent 的全部既有 Token。",
+      "detail": {
+        "blockingAgents": [
+          {
+            "agentId": "aoc_lcr07a_a5",
+            "hashPrefixes": [
+              "sha256:d46916e7d96d"
+            ]
+          }
+        ]
+      },
+      "roles_after": [
+        "demo_readonly"
+      ]
+    }
+  },
+  "lcr07b": {
+    "verdict": "BLOCKED",
+    "reason": "No UAT-reachable fault injection for B1–B4",
+    "branches": {
+      "B1": "NOT RUN",
+      "B2": "NOT RUN",
+      "B3": "NOT RUN",
+      "B4": "NOT RUN"
+    }
+  },
+  "lcr07c": {
+    "C1_first_without_revoke": {
+      "preview_ok": true,
+      "diff_len": 449,
+      "status": 409,
+      "ok": false,
+      "code": "FIRST_GRANT_TOKENS_NOT_REVOKED",
+      "msg": "首次授予控制面写权限前，须先在现有入口吊销该 Agent 的全部既有 Token。",
+      "detail": {
+        "blockingAgents": [
+          {
+            "agentId": "aoc_lcr07c_cwrite_agent",
+            "hashPrefixes": [
+              "sha256:c32767cd180b"
+            ]
+          }
+        ]
+      },
+      "roles_after": [
+        "demo_readonly"
+      ]
+    },
+    "C1_first": {
+      "preview_ok": true,
+      "diff_len": 405,
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "detail": null,
+      "roles_after": [
+        "aoc_lcr07c_cwrite"
+      ]
+    },
+    "C1_tools_before": {
+      "init_status": 200,
+      "ops": [
+        "lucy_ops_concept_scan",
+        "lucy_ops_concept_set_canonical",
+        "lucy_ops_concept_reject"
+      ],
+      "n_tools": 4
+    },
+    "C1_ops_expand": {
+      "preview_code": "OWNER_REQUIRED",
+      "status": 403,
+      "code": "OWNER_REQUIRED",
+      "msg": "仅所有者可变更影响控制面可达范围的角色"
+    },
+    "C1_owner_expand": {
+      "preview_ok": true,
+      "diff_len": 425,
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "detail": null,
+      "roles_after": [
+        "lucy_config",
+        "aoc_lcr07c_cwrite"
+      ]
+    },
+    "C1_same_token": {
+      "init_status": 200,
+      "ops": [
+        "lucy_ops_connection_tables",
+        "lucy_ops_source_import",
+        "lucy_ops_concept_scan",
+        "lucy_ops_concept_set_canonical",
+        "lucy_ops_concept_reject"
+      ],
+      "n_tools": 6
+    },
+    "C2_bind_cro": {
+      "preview_ok": true,
+      "diff_len": 336,
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "detail": null,
+      "roles_after": [
+        "aoc_lcr07c_cro"
+      ]
+    },
+    "C2_ro_tools": {
+      "init_status": 200,
+      "ops": [
+        "lucy_ops_concept_list",
+        "lucy_ops_concept_show",
+        "lucy_ops_concept_summary"
+      ],
+      "n_tools": 4
+    },
+    "C2_wave1_without_revoke": {
+      "preview_ok": true,
+      "diff_len": 378,
+      "status": 409,
+      "ok": false,
+      "code": "FIRST_GRANT_TOKENS_NOT_REVOKED",
+      "msg": "首次授予控制面写权限前，须先在现有入口吊销该 Agent 的全部既有 Token。",
+      "detail": {
+        "blockingAgents": [
+          {
+            "agentId": "aoc_lcr07c_cro_agent",
+            "hashPrefixes": [
+              "sha256:9088b9b3e2e7"
+            ]
+          }
+        ]
+      },
+      "roles_after": [
+        "aoc_lcr07c_cro"
+      ]
+    },
+    "C2_wave1_after": {
+      "preview_ok": true,
+      "diff_len": 334,
+      "status": 200,
+      "ok": true,
+      "code": null,
+      "msg": null,
+      "detail": null,
+      "roles_after": [
+        "lucy_config"
+      ]
+    },
+    "C2_new_tools": {
+      "init_status": 200,
+      "ops": [
+        "lucy_ops_connection_tables",
+        "lucy_ops_source_import"
+      ],
+      "n_tools": 2
+    }
+  },
+  "verdicts": {
+    "LCR-07A_parts": [
+      "A1_refuse",
+      "A1_ok",
+      "A2",
+      "A3_refuse",
+      "A3_ok",
+      "A5_stale",
+      "A5_grant"
+    ],
+    "LCR-07A": "PASS WITH GAP",
+    "LCR-07B": "BLOCKED",
+    "LCR-07C": "PASS",
+    "AOC-18": "BLOCKED (07B + concept 06/08 missing; 07A GAP on shared-role arm)"
+  }
+}

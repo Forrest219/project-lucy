@@ -1,0 +1,113 @@
+{
+  "verdict": "PASS",
+  "checks": {
+    "S1": true,
+    "S2": true,
+    "S3": true,
+    "S4": true,
+    "S5": true,
+    "S6": true,
+    "S7": true,
+    "S8": true
+  },
+  "health": {
+    "ok": true,
+    "status": "ok",
+    "gitSha": "8214d4b9c84990453830bec3e0cca8e649ca9632",
+    "lucyVersion": "0.40.0",
+    "ktxReady": true,
+    "policyHealthy": true
+  },
+  "leftover_agent": {
+    "id": "aoc_sc20_explorer",
+    "name": "AOC SC20 Explorer Pretend Ops",
+    "roles": [
+      "demo_readonly"
+    ],
+    "enabled": true,
+    "token_labels": [
+      "aoc17-T_b"
+    ],
+    "token_count": 1
+  },
+  "S1": {
+    "create_ok": true,
+    "tools_no_ops": true,
+    "query_ok": true,
+    "ops_deny_excerpt": "Access denied: ops_not_granted:lucy_ops_connection_tables"
+  },
+  "S2": true,
+  "S3": {
+    "ops_error": "OWNER_REQUIRED"
+  },
+  "S4": {
+    "preview_ok": true,
+    "commit_status": 409,
+    "commit_ok": false,
+    "commit_error_code": "FIRST_GRANT_TOKENS_NOT_REVOKED",
+    "commit_error": {
+      "code": "FIRST_GRANT_TOKENS_NOT_REVOKED",
+      "message": "首次授予控制面写权限前，须先在现有入口吊销该 Agent 的全部既有 Token。",
+      "detail": {
+        "blockingAgents": [
+          {
+            "agentId": "aoc_sc20_explorer",
+            "hashPrefixes": [
+              "sha256:918d95379647"
+            ]
+          }
+        ]
+      }
+    },
+    "written": null
+  },
+  "S5": {
+    "roles_after": [
+      "demo_readonly",
+      "lucy_config"
+    ],
+    "ops_tools": [
+      "lucy_ops_connection_tables",
+      "lucy_ops_source_import"
+    ],
+    "preview_okish": true,
+    "preview_excerpt_head": "{\n  \"mode\": \"preview\",\n  \"plan_id\": \"plan_2de4f56a-29f0-402c-8760-374b05b6adb2\",\n  \"confirm_digest\": \"f1d140d8ff459e0e63c68a966d0d35153f28ea5e000c04c6b45f0c0bc3e77d99\",\n  \"expires_at\": \"2026-12-05T10:15:29.540Z\",\n  \"per_target\": [\n    {\n   "
+  },
+  "S6": {
+    "init_http_status": 401,
+    "init_ok": false,
+    "init_error_message": "Unauthorized",
+    "write_isError": null,
+    "write_excerpt": null,
+    "write_http_status": null
+  },
+  "S7": {
+    "strip": {
+      "init_ok": true,
+      "has_ops_tools": false,
+      "ops_tool_names": [],
+      "ops_isError": true,
+      "ops_excerpt": "Access denied: ops_not_granted:lucy_ops_connection_tables"
+    },
+    "rename": {
+      "rename_ok": true,
+      "has_ops_tools": false,
+      "ops_isError": true,
+      "ops_excerpt": "Access denied: ops_not_granted:lucy_ops_connection_tables"
+    }
+  },
+  "S8": {
+    "status": 200,
+    "ok": true,
+    "admin_count": 2,
+    "roles_seen": [
+      "operator",
+      "owner"
+    ],
+    "ids": [
+      "aoc_owner",
+      "aoc_ops"
+    ],
+    "no_explorer_site_login": true
+  }
+}

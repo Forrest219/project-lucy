@@ -10,7 +10,7 @@
 | 优先级 | P1（不入既有核心分母） |
 | 阶段 | S4｜ |
 | 目标版本 | — |
-| 状态镜像 | S4｜实现已落地，待验收。终稿已确权（v1.10）。**开发授权已获得**（2026-12-04；[授权记录](../../reviews/2026-12-04-req0170-development-authorization.md)）。UAT：NOT RUN。≠ 功能合同收口；≠ 可上线。 |
+| 状态镜像 | S4｜实现已落地，待验收。终稿已确权（v1.10）。**开发授权已获得**（2026-12-04；[授权记录](../../reviews/2026-12-04-req0170-development-authorization.md)）。UAT：**NOT PASS**（同候选 R0／W-A／W-C PASS；AOC-06 PASS WITH GAP；[AOC-17 PASS](../../qa/uat/suites/enterprise-admin-ops-consumer-roles/runs/2026-12-05-cursor-aoc17.md)；**12／18 仍 BLOCKED**——12＝SEED 候选已固化、待具名接受；18＝概念 08／06 非故障有证、**缺故障注入**）。≠ 功能合同收口；≠ 可上线。 |
 | 版本 | v1.10 |
 | 授权边界 | 文档终稿确权（2026-12-03）＋**开发授权已获得**（2026-12-04）。实现已落地，待 Docker／浏览器 UAT；≠ 功能合同收口；≠ 可上线。 |
 

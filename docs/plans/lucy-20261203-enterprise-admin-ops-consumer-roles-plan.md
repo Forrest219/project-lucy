@@ -14,7 +14,7 @@
 
 | 字段 | 内容 |
 |---|---|
-| 状态 | S4｜实现已落地，待验收。终稿已确权（v1.10）。**开发授权已获得**（2026-12-04；[授权记录](../reviews/2026-12-04-req0170-development-authorization.md)）。W-A／W-B／W-C 已落地；UAT：NOT RUN。≠ 功能合同收口；≠ 可上线。 |
+| 状态 | S4｜实现已落地，待验收。终稿已确权（v1.10）。**开发授权已获得**（2026-12-04；[授权记录](../reviews/2026-12-04-req0170-development-authorization.md)）。UAT：**NOT PASS**（同候选 R0／W-A／W-C PASS；AOC-06 PASS WITH GAP；[AOC-17 PASS](../qa/uat/suites/enterprise-admin-ops-consumer-roles/runs/2026-12-05-cursor-aoc17.md)；**12／18 仍 BLOCKED**——12＝SEED 候选已固化、待具名接受；18＝概念 08／06 非故障有证、**缺故障注入**）。≠ 功能合同收口；≠ 可上线。 |
 | 关联 Spec | [Spec v1.10](../specs/lucy-20261203-enterprise-admin-ops-consumer-roles-spec.md) |
 | 授权边界 | **开发授权已获得**；**S4｜实现已落地，待验收**。仍 ≠ 功能合同收口；≠ 可上线。UAT／MIP 未跑。导航 IA 变更须另获独立确认。 |
 | 验收 | Spec SC-01–SC-18、SC-20、SC-21（SC-19 远期），[UAT-SUITE-ENTERPRISE-AOC-ROLES](../qa/uat/suites/enterprise-admin-ops-consumer-roles/suite.md)；[v1.9 SYNC](../reviews/2026-12-03-req0170-v19-sync-01-02.md) |

@@ -11,9 +11,9 @@
 | UAT-OPS-CONCEPT-03 | 清理临时资源 | WebUI／API | 清理 | 删除 Agent／Role；问数 Token 仍无 ops |
 | UAT-OPS-CONCEPT-04 | 人审写 commit（可选） | MCP | Spec 写路径 | 本波默认 **SKIPPED** |
 | UAT-OPS-CONCEPT-05 | 运行时不可用信封（可选） | MCP／探针 | P1-27 SC-05／06 | 加载失败 → 顶层 `ops_concept_runtime_unavailable`＋审计；缺注入手段 → **SKIPPED** |
-| UAT-OPS-CONCEPT-06 | 统一首次写权与恢复（新增必做） | Admin API＋纯 MCP＋故障注入 | 概念 SC-23；AOC-18；PGA-01／03 | 三项概念写逐工具覆盖，旧凭据持久吊销、既有／新建会话拒写、重签合法；共享 Role、并发与重启故障收束；NOT RUN |
+| UAT-OPS-CONCEPT-06 | 统一首次写权与恢复（新增必做） | Admin API＋纯 MCP＋故障注入 | 概念 SC-23；AOC-18；PGA-01／03 | 三项概念写逐工具覆盖，旧凭据持久吊销、既有／新建会话拒写、重签合法；共享 Role、并发与重启故障收束；[2026-12-05 非故障 PASS WITH GAP／step5 BLOCKED](runs/2026-12-05-cursor-aoc-concept-0608.md) |
 | UAT-OPS-CONCEPT-07 | 概念分授与实例范围（新增必做） | 纯 MCP | 概念 §4.1.7–8；PGA-13；AOC-21 | 概念只读不能写；概念 grant 不受业务连接 A 限域，连接配置仍按连接；NOT RUN |
-| UAT-OPS-CONCEPT-08 | 已有 Wave-1 写权再授概念写（新增必做） | Admin API＋纯 MCP | 概念 SC-23；PGA-01／03；AOC-18 | 所有者复核后原有效单钥可预览，不重复吊销；运维扩权拒绝；NOT RUN |
+| UAT-OPS-CONCEPT-08 | 已有 Wave-1 写权再授概念写（新增必做） | Admin API＋纯 MCP | 概念 SC-23；PGA-01／03；AOC-18 | 所有者复核后原有效单钥可预览，不重复吊销；运维扩权拒绝；[2026-12-05 PASS](runs/2026-12-05-cursor-aoc-concept-0608.md) |
 
 ---
 

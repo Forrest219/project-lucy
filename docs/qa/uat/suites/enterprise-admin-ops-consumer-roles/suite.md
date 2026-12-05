@@ -41,11 +41,11 @@
 | AOC-07 | SC-08／09 | W-C 首次验证模板／种子／帮助对外主称全启用表，不以 lucy_admin＝Admin；兼容机器 ID 不升站点权限；无第四站点角色 |
 | AOC-08 | SC-10／18a | 分项：18a 在 W-A 验显示名不改 API 枚举／稳定错误码；SC-10 在 W-C 对照已认证 owner→Admin、operator→Ops、旧 admin 先归一化为 operator→Ops；未知／缺失 role 失败关闭，无 Ops 回退；无前置校验的伪造枚举不进入 siteRole |
 | AOC-09 | SC-12 | 窄 Explorer（仅数据面）在纯 MCP 成功完成原合法问数；无控制面写工具；拒绝目标与合法对照分别留证 |
-| AOC-17 | SC-20；PGA-02／04 | 站点 Explorer Agent 经 Admin 显式授控制面并完成凭据转换后可执行授权操作；人的站点档仍为 Explorer；配置助手非第四档、不新增登录枚举；仅改展示名无写权；未授权对照直接调用拒绝。回收实际 grant 后写调用拒绝，不能靠改名收权。**NOT RUN** |
-| AOC-18 | SC-21；PGA-01／03／04 | 从仅数据面／仅概念只读分别首次授 Wave-1 与三项概念写，逐工具覆盖；旧 Token 含过期／停用 Agent 全部持久吊销，已有／新建会话拒写，新凭据合法问数＋配置；失去全部写权后重授仍转换。概念写→Wave-1 写与反向扩权须 Admin 复核，原有效单钥可用且不重复吊销，Ops 同组拒绝。共享 Role 多 Agent 整笔提交、签发并发两顺序、吊销／ACL／运行确认故障与重启恢复均核对；挂同候选 LCR-07A／07B／07C、概念 SC-23／06／08 独立结果，不能只测 Wave-1。**NOT RUN** |
+| AOC-17 | SC-20；PGA-02／04 | 站点 Explorer Agent 经 Admin 显式授控制面并完成凭据转换后可执行授权操作；人的站点档仍为 Explorer；配置助手非第四档、不新增登录枚举；仅改展示名无写权；未授权对照直接调用拒绝。回收实际 grant 后写调用拒绝，不能靠改名收权。[2026-12-05 PASS](runs/2026-12-05-cursor-aoc17.md) |
+| AOC-18 | SC-21；PGA-01／03／04 | 从仅数据面／仅概念只读分别首次授 Wave-1 与三项概念写，逐工具覆盖；旧 Token 含过期／停用 Agent 全部持久吊销，已有／新建会话拒写，新凭据合法问数＋配置；失去全部写权后重授仍转换。概念写→Wave-1 写与反向扩权须 Admin 复核，原有效单钥可用且不重复吊销，Ops 同组拒绝。共享 Role 多 Agent 整笔提交、签发并发两顺序、吊销／ACL／运行确认故障与重启恢复均核对；挂同候选 LCR-07A／07B／07C、概念 SC-23／06／08 独立结果，不能只测 Wave-1。**BLOCKED**（[07A／C](../../lucy-config-control-plane-role/runs/2026-12-05-cursor-aoc-lcr-07abc.md)＋[概念 08 PASS／06 非故障](../../ops-concepts/runs/2026-12-05-cursor-aoc-concept-0608.md) 有证；**07B／06-step5 故障注入仍缺**） |
 | AOC-10 | SC-13 | capability 元组并集：A 的 X/T1、B 的 Y/T2 成交，X/T2、Y/T1 拒绝；同工具同源行授予 A OR B（含 A 独有／B 独有行）可见，再加个人行限制只保留交集，限制外行拒绝。全启用表＋窄授权角色仍有原宽授权，个人行限制及 deny／ACL 有效；不把窄授权角色当减权操作 |
 | AOC-11 | SC-14 | 吊销／停用后旧 Token 在既有及新建 MCP 会话都拒绝；另一 Agent 仍可问原任务 |
-| AOC-12 | SC-16 | MIP 两组；无 admin_bound。匹配正式接受基线缺失／指纹不可比记 BLOCKED，首次采样仅 SEED_ONLY；不得据种子样本判通过 |
+| AOC-12 | SC-16 | MIP 两组；无 admin_bound。匹配正式接受基线缺失／指纹不可比记 BLOCKED，首次采样仅 SEED_ONLY；不得据种子样本判通过。[2026-12-05 SEED_ONLY→仍 BLOCKED](runs/2026-12-05-cursor-aoc12-mip.md) |
 | AOC-13 | SC-18b／18c | 两子项首次均 W-C：18b required 下 Admin／Ops 合法路径及边界；18c open 明示不提供账户隔离，不能借 open 宣称权限门禁通过。各自留证，W-B 未执行 |
 | AOC-14 | 远期 | 原互斥全入口拒绝用例：**本阶段不跑**。启用双钥时再启用 |
 | AOC-15 | 远期 | 原互斥迁移／主路径补偿：**本阶段不跑**。启用双钥时再启用 |

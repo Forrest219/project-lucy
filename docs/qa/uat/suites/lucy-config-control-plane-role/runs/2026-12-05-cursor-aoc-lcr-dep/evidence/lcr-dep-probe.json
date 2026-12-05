@@ -1,0 +1,668 @@
+{
+  "ts": "2026-12-05T09:28:55Z",
+  "candidate": "lucy-aoc-req0170@55181/57886",
+  "login": {
+    "owner": true,
+    "ops": true,
+    "owner_role": "owner",
+    "ops_role": "operator"
+  },
+  "health": {
+    "ok": true,
+    "gitSha": "8214d4b9c84990453830bec3e0cca8e649ca9632",
+    "lucyVersion": "0.40.0",
+    "ktxReady": true
+  },
+  "LCR-01-02": {
+    "tools": [
+      "lucy_ops_connection_tables",
+      "lucy_ops_source_import"
+    ],
+    "has_connection_tables": true,
+    "has_source_import": true,
+    "has_lucy_query": false,
+    "ops_only": true
+  },
+  "LCR-05": {
+    "tools": [
+      "connection_list",
+      "wiki_search",
+      "wiki_read",
+      "lucy_catalog",
+      "lucy_read_source",
+      "lucy_query",
+      "lucy_explain_query",
+      "lucy_skill_search",
+      "lucy_skill_read",
+      "lucy_continue_question"
+    ],
+    "has_ops_tools": false,
+    "ct_deny": {
+      "isError": true,
+      "code": "ops_not_granted",
+      "text": "Access denied: ops_not_granted:lucy_ops_connection_tables",
+      "data": null,
+      "excerpt": "{\"isError\": true, \"content\": [{\"type\": \"text\", \"text\": \"Access denied: ops_not_granted:lucy_ops_connection_tables\"}]}"
+    },
+    "si_deny": {
+      "isError": true,
+      "code": "ops_not_granted",
+      "text": "Access denied: ops_not_granted:lucy_ops_source_import",
+      "data": null,
+      "excerpt": "{\"isError\": true, \"content\": [{\"type\": \"text\", \"text\": \"Access denied: ops_not_granted:lucy_ops_source_import\"}]}"
+    }
+  },
+  "LCR-10_baseline": {
+    "catalog": {
+      "isError": null,
+      "code": null,
+      "text": "{\n  \"connections\": [\n    \"demo-mysql\"\n  ],\n  \"sources\": [\n    {\n      \"connectionId\": \"demo-mysql\",\n      \"schema\": \"dataforai\",\n      \"sourceName\": \"superstore_orders\",\n      \"table\": \"dataforai.superstore_orders\",\n      \"description\": \"Demo 超市订单 ODS 明细表\",\n      \"descriptionState\": \"present\"\n    },\n    {\n      \"connectionId\": \"demo-mysql\",\n      \"schema\": \"dataforai\",\n      \"sourceName\": \"superstore_people\",\n      \"table\": \"dataforai.superstore_people\",\n      \"description\": \"Demo 超市区域人员表\",\n      \"descriptionState\": \"present\"\n    },\n    {\n      \"connectionId\": \"demo-mysql\",\n      \"schema\": \"dataforai\",\n      \"sourceName\": \"superstore_returns\",\n      \"table\": \"dataforai.superstore_returns\",\n      \"description\": \"Demo 超市退货表\",\n      \"descriptionState\": \"present\"\n    }\n  ],\n  \"examples\": [\n    \"Call lucy_read_source with {\\\"connectionId\\\":\\\"demo-mysql\\\",\\\"sourceName\\\":\\\"superstore_orders\\\"} before choosing fields.\"\n  ]\n}",
+      "data": {
+        "connections": [
+          "demo-mysql"
+        ],
+        "sources": [
+          {
+            "connectionId": "demo-mysql",
+            "schema": "dataforai",
+            "sourceName": "superstore_orders",
+            "table": "dataforai.superstore_orders",
+            "description": "Demo 超市订单 ODS 明细表",
+            "descriptionState": "present"
+          },
+          {
+            "connectionId": "demo-mysql",
+            "schema": "dataforai",
+            "sourceName": "superstore_people",
+            "table": "dataforai.superstore_people",
+            "description": "Demo 超市区域人员表",
+            "descriptionState": "present"
+          },
+          {
+            "connectionId": "demo-mysql",
+            "schema": "dataforai",
+            "sourceName": "superstore_returns",
+            "table": "dataforai.superstore_returns",
+            "description": "Demo 超市退货表",
+            "descriptionState": "present"
+          }
+        ],
+        "examples": [
+          "Call lucy_read_source with {\"connectionId\":\"demo-mysql\",\"sourceName\":\"superstore_orders\"} before choosing fields."
+        ]
+      },
+      "excerpt": "{\"content\": [{\"type\": \"text\", \"text\": \"{\\n  \\\"connections\\\": [\\n    \\\"demo-mysql\\\"\\n  ],\\n  \\\"sources\\\": [\\n    {\\n      \\\"connectionId\\\": \\\"demo-mysql\\\",\\n      \\\"schema\\\": \\\"dataforai\\\",\\n      \\\"sourceName\\\": \\\"superstore_orders\\\",\\n      \\\"table\\\": \\\"dataforai.superstore_orders\\\",\\n      \\\"description\\\": \\\"Demo 超市订单 ODS 明细表\\\",\\n      \\\"descriptionState\\\": \\\"present\\\"\\n    },\\n    {\\n      \\\"connectionId\\\": \\\"demo-mysql\\\",\\n      \\\"schema\\\": \\\"dataforai\\\",\\n      \\\"sourceName\\\": \\\"superstore_people\\\",\\n      \\\"table\\\": \\\"dataforai.superstore_people\\\",\\n      \\\"description\\\": \\\"Demo 超市区域人员表\\\",\\n      \\\"descriptionState\\\": \\\"present\\\"\\n    },\\n    {\\n      \\\"connectionId\\\": \\\"demo-mysql\\\",\\"
+    },
+    "query": {
+      "isError": true,
+      "code": null,
+      "text": "Access denied: field_exposure_unavailable. The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed.",
+      "data": null,
+      "excerpt": "{\"isError\": true, \"content\": [{\"type\": \"text\", \"text\": \"Access denied: field_exposure_unavailable. The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed.\"}], \"data\": {\"detail_reason\": \"definition_or_generation_unavailable\", \"next_step\": {\"action\": \"diagnose_source\", \"calls\": [{\"tool\": \"lucy_read_source\", \"arguments\": {\"connectionId\": \"demo-mysql\", \"sourceName\": \"superstore_orders\"}}, {\"tool\": \"lucy_explain_query\", \"arguments\": {\"connectionId\": \"demo-mysql\", \"dimensions\": [{\"field\": \"superstore_orders.region\"}], \"limit\": 5}}], \"message\": \"The activated definition and execution generatio"
+    }
+  },
+  "discover": {
+    "/api/admin/connections": {
+      "http": 404,
+      "ok": false,
+      "data_keys": null
+    },
+    "/api/connections": {
+      "http": 200,
+      "ok": true,
+      "data_keys": [
+        "connections"
+      ]
+    },
+    "/api/admin/table-whitelist": {
+      "http": 404,
+      "ok": false,
+      "data_keys": null
+    },
+    "/api/admin/enabled-tables": {
+      "http": 404,
+      "ok": false,
+      "data_keys": null
+    }
+  },
+  "LCR-10_before": {
+    "orders": {
+      "http": 200,
+      "isError": null,
+      "code": null,
+      "data": {
+        "answer_verifiability": {
+          "schema_version": "1",
+          "sources": [
+            {
+              "connectionId": "demo-mysql",
+              "schema": "dataforai",
+              "sourceName": "superstore_orders",
+              "table": "dataforai.superstore_orders",
+              "display": "demo-mysql.dataforai.superstore_orders"
+            }
+          ],
+          "caliber": {
+            "measures": [
+              "order_count"
+            ],
+            "dimensions": [],
+            "segments": [],
+            "orderBy": [],
+            "userFilters": [],
+            "systemConstraints": [],
+            "caliberBinding": {
+              "status": "none"
+            },
+            "omissions": {}
+          },
+          "cutoff": {
+            "status": "not_checked",
+            "note": "数据截止期未校验"
+          },
+          "carriers": {
+            "structuredContent": "projected"
+          }
+        },
+        "connectionId": "demo-mysql",
+        "dialect": "mysql",
+        "headers": [
+          "order_count"
+        ],
+        "rows": [
+          [
+            1000
+          ]
+        ],
+        "totalRows": 1,
+        "sql": "SELECT COUNT(superstore_orders.order_id) AS order_count FROM dataforai.superstore_orders AS superstore_orders LIMIT 1"
+      },
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"order_count\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"order_count\"],\"rows\":[[1000]],\"totalRows\":1,\"sql\":\"SELECT COUNT(superstore_orders.order_id) AS order_count FROM dataforai.superstore_orders AS superstore_orders LIMIT 1\"}"
+    },
+    "returns": {
+      "http": 200,
+      "isError": null,
+      "code": null,
+      "data": {
+        "answer_verifiability": {
+          "schema_version": "1",
+          "sources": [
+            {
+              "connectionId": "demo-mysql",
+              "schema": "dataforai",
+              "sourceName": "superstore_returns",
+              "table": "dataforai.superstore_returns",
+              "display": "demo-mysql.dataforai.superstore_returns"
+            }
+          ],
+          "caliber": {
+            "measures": [
+              "return_count"
+            ],
+            "dimensions": [],
+            "segments": [],
+            "orderBy": [],
+            "userFilters": [],
+            "systemConstraints": [],
+            "caliberBinding": {
+              "status": "none"
+            },
+            "omissions": {}
+          },
+          "cutoff": {
+            "status": "not_checked",
+            "note": "数据截止期未校验"
+          },
+          "carriers": {
+            "structuredContent": "projected"
+          }
+        },
+        "connectionId": "demo-mysql",
+        "dialect": "mysql",
+        "headers": [
+          "return_count"
+        ],
+        "rows": [
+          [
+            60
+          ]
+        ],
+        "totalRows": 1,
+        "sql": "SELECT COUNT(superstore_returns.order_id) AS return_count FROM dataforai.superstore_returns AS superstore_returns LIMIT 1"
+      },
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_returns\",\"table\":\"dataforai.superstore_returns\",\"display\":\"demo-mysql.dataforai.superstore_returns\"}],\"caliber\":{\"measures\":[\"return_count\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"return_count\"],\"rows\":[[60]],\"totalRows\":1,\"sql\":\"SELECT COUNT(superstore_returns.order_id) AS return_count FROM dataforai.superstore_returns AS superstore_returns LIMIT 1\"}"
+    }
+  },
+  "LCR-03_preview_disable_returns": {
+    "isError": null,
+    "code": null,
+    "data": {
+      "mode": "preview",
+      "plan_id": "plan_d16c240c-82da-4b98-a3c8-8b86584fe1d0",
+      "confirm_digest": "67da84b668be9c09785d4b4cb649c1c060bded9e70f78ede2aadedf249c9cdad",
+      "expires_at": "2026-12-05T09:59:10.038Z",
+      "per_target": [
+        {
+          "id": "tables:demo-mysql",
+          "group_id": "ktx",
+          "connection_id": "demo-mysql",
+          "before": {
+            "enabledTables": [
+              "dataforai.superstore_orders",
+              "dataforai.superstore_returns",
+              "dataforai.superstore_people"
+            ],
+            "warnings": []
+          },
+          "after": {
+            "enabledTables": [
+              "dataforai.superstore_orders",
+              "dataforai.superstore_people"
+            ],
+            "warnings": []
+          },
+          "blockers": [],
+          "write_set": [
+            "ktx.yaml"
+          ]
+        }
+      ],
+      "groups": [
+        {
+          "id": "ktx",
+          "members": [
+            "tables:demo-mysql"
+          ],
+          "shared_files": [
+            "ktx.yaml"
+          ]
+        }
+      ],
+      "blockers": []
+    },
+    "text": "{\n  \"mode\": \"preview\",\n  \"plan_id\": \"plan_d16c240c-82da-4b98-a3c8-8b86584fe1d0\",\n  \"confirm_digest\": \"67da84b668be9c09785d4b4cb649c1c060bded9e70f78ede2aadedf249c9cdad\",\n  \"expires_at\": \"2026-12-05T09:59:10.038Z\",\n  \"per_target\": [\n    {\n      \"id\": \"tables:demo-mysql\",\n      \"group_id\": \"ktx\",\n      \"connection_id\": \"demo-mysql\",\n      \"before\": {\n        \"enabledTables\": [\n          \"dataforai.superstore_orders\",\n          \"dataforai.superstore_returns\",\n          \"dataforai.superstore_people\"\n        ],\n        \"warnings\": []\n      },\n      \"after\": {\n        \"enabledTables\": [\n          \"dataforai.superstore_orders\",\n          \"dataforai.superstore_people\"\n        ],\n        \"warnings\": []\n      },\n      \"blockers\": [],\n      \"write_set\": [\n        \"ktx.yaml\"\n      ]\n    }\n  ],\n  \"groups\": [\n    {\n      \"id\": \"ktx\",\n      \"members\": [\n        \"tables:demo-mysql\"\n      ],\n      \"shared_files\": [\n        \"ktx.yaml\"\n      ]\n    }\n  ],\n  \"blockers\": []\n}",
+    "excerpt": "{\"content\": [{\"type\": \"text\", \"text\": \"{\\n  \\\"mode\\\": \\\"preview\\\",\\n  \\\"plan_id\\\": \\\"plan_d16c240c-82da-4b98-a3c8-8b86584fe1d0\\\",\\n  \\\"confirm_digest\\\": \\\"67da84b668be9c09785d4b4cb649c1c060bded9e70f78ede2aadedf249c9cdad\\\",\\n  \\\"expires_at\\\": \\\"2026-12-05T09:59:10.038Z\\\",\\n  \\\"per_target\\\": [\\n    {\\n      \\\"id\\\": \\\"tables:demo-mysql\\\",\\n      \\\"group_id\\\": \\\"ktx\\\",\\n      \\\"connection_id\\\": \\\"demo-mysql\\\",\\n      \\\"before\\\": {\\n        \\\"enabledTables\\\": [\\n          \\\"dataforai.superstore_orders\\\",\\n          \\\"dataforai.superstore_returns\\\",\\n          \\\"dataforai.superstore_people\\\"\\n        ],\\n        \\\"warnings\\\": []\\n      },\\n      \\\"after\\\": {\\n        \\\"enabledTables\\\": [\\n          \\\"dataforai.superstore_orders\\\",\\n          \\\"dataforai.superstore_people\\\"\\n        ],\\n        \\\"warnings\\\": []\\n      },\\n      \\\"blockers\\\": [],\\n      \\\"write_set\\\": [\\n        \\\"ktx.yaml\\\"\\n  "
+  },
+  "LCR-03_disable": {
+    "preview": {
+      "code": "preview",
+      "plan_id": "plan_6a803c93-6caa-40f5-b856-0591d26bed3a",
+      "has_digest": true,
+      "blockers": []
+    },
+    "commit": {
+      "isError": null,
+      "code": "succeeded",
+      "operation_state": "succeeded",
+      "excerpt": "{\"per_target\": [{\"id\": \"tables:demo-mysql\", \"group_id\": \"ktx\", \"attempt\": 1, \"kind\": \"succeeded\", \"ok\": true, \"code\": null, \"stage\": null}], \"succeeded\": 1, \"failed\": 0, \"pending\": 0, \"operation_state\": \"succeeded\", \"blocked_groups\": [], \"operationId\": \"aoc-lcr-ac4-disable-ac20f2ab-4a1d-4d77-8170-7f3d7d0a5202\", \"persisted\": true, \"runtimeAck\": true}"
+    }
+  },
+  "LCR-10_mid": {
+    "orders": {
+      "http": 200,
+      "isError": null,
+      "code": null,
+      "data": {
+        "answer_verifiability": {
+          "schema_version": "1",
+          "sources": [
+            {
+              "connectionId": "demo-mysql",
+              "schema": "dataforai",
+              "sourceName": "superstore_orders",
+              "table": "dataforai.superstore_orders",
+              "display": "demo-mysql.dataforai.superstore_orders"
+            }
+          ],
+          "caliber": {
+            "measures": [
+              "order_count"
+            ],
+            "dimensions": [],
+            "segments": [],
+            "orderBy": [],
+            "userFilters": [],
+            "systemConstraints": [],
+            "caliberBinding": {
+              "status": "none"
+            },
+            "omissions": {}
+          },
+          "cutoff": {
+            "status": "not_checked",
+            "note": "数据截止期未校验"
+          },
+          "carriers": {
+            "structuredContent": "projected"
+          }
+        },
+        "connectionId": "demo-mysql",
+        "dialect": "mysql",
+        "headers": [
+          "order_count"
+        ],
+        "rows": [
+          [
+            1000
+          ]
+        ],
+        "totalRows": 1,
+        "sql": "SELECT COUNT(superstore_orders.order_id) AS order_count FROM dataforai.superstore_orders AS superstore_orders LIMIT 1"
+      },
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"order_count\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"order_count\"],\"rows\":[[1000]],\"totalRows\":1,\"sql\":\"SELECT COUNT(superstore_orders.order_id) AS order_count FROM dataforai.superstore_orders AS superstore_orders LIMIT 1\"}"
+    },
+    "returns": {
+      "http": 200,
+      "isError": true,
+      "code": null,
+      "data": null,
+      "text": "Access denied: table_forbidden:dataforai.superstore_returns 可用连接：demo-mysql。 可用来源：superstore_orders、superstore_people。 请改用当前角色已授权的来源：superstore_orders、superstore_people。"
+    }
+  },
+  "LCR-03_restore": {
+    "preview_plan": "plan_e4fc67eb-f5d4-4308-9cbc-53995beec233",
+    "commit_code": "succeeded",
+    "operation_state": "succeeded"
+  },
+  "LCR-10_after": {
+    "orders": {
+      "http": 200,
+      "isError": null,
+      "code": null,
+      "data": {
+        "answer_verifiability": {
+          "schema_version": "1",
+          "sources": [
+            {
+              "connectionId": "demo-mysql",
+              "schema": "dataforai",
+              "sourceName": "superstore_orders",
+              "table": "dataforai.superstore_orders",
+              "display": "demo-mysql.dataforai.superstore_orders"
+            }
+          ],
+          "caliber": {
+            "measures": [
+              "order_count"
+            ],
+            "dimensions": [],
+            "segments": [],
+            "orderBy": [],
+            "userFilters": [],
+            "systemConstraints": [],
+            "caliberBinding": {
+              "status": "none"
+            },
+            "omissions": {}
+          },
+          "cutoff": {
+            "status": "not_checked",
+            "note": "数据截止期未校验"
+          },
+          "carriers": {
+            "structuredContent": "projected"
+          }
+        },
+        "connectionId": "demo-mysql",
+        "dialect": "mysql",
+        "headers": [
+          "order_count"
+        ],
+        "rows": [
+          [
+            1000
+          ]
+        ],
+        "totalRows": 1,
+        "sql": "SELECT COUNT(superstore_orders.order_id) AS order_count FROM dataforai.superstore_orders AS superstore_orders LIMIT 1"
+      },
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"order_count\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"order_count\"],\"rows\":[[1000]],\"totalRows\":1,\"sql\":\"SELECT COUNT(superstore_orders.order_id) AS order_count FROM dataforai.superstore_orders AS superstore_orders LIMIT 1\"}"
+    },
+    "returns": {
+      "http": 200,
+      "isError": null,
+      "code": null,
+      "data": {
+        "answer_verifiability": {
+          "schema_version": "1",
+          "sources": [
+            {
+              "connectionId": "demo-mysql",
+              "schema": "dataforai",
+              "sourceName": "superstore_returns",
+              "table": "dataforai.superstore_returns",
+              "display": "demo-mysql.dataforai.superstore_returns"
+            }
+          ],
+          "caliber": {
+            "measures": [
+              "return_count"
+            ],
+            "dimensions": [],
+            "segments": [],
+            "orderBy": [],
+            "userFilters": [],
+            "systemConstraints": [],
+            "caliberBinding": {
+              "status": "none"
+            },
+            "omissions": {}
+          },
+          "cutoff": {
+            "status": "not_checked",
+            "note": "数据截止期未校验"
+          },
+          "carriers": {
+            "structuredContent": "projected"
+          }
+        },
+        "connectionId": "demo-mysql",
+        "dialect": "mysql",
+        "headers": [
+          "return_count"
+        ],
+        "rows": [
+          [
+            60
+          ]
+        ],
+        "totalRows": 1,
+        "sql": "SELECT COUNT(superstore_returns.order_id) AS return_count FROM dataforai.superstore_returns AS superstore_returns LIMIT 1"
+      },
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_returns\",\"table\":\"dataforai.superstore_returns\",\"display\":\"demo-mysql.dataforai.superstore_returns\"}],\"caliber\":{\"measures\":[\"return_count\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"return_count\"],\"rows\":[[60]],\"totalRows\":1,\"sql\":\"SELECT COUNT(superstore_returns.order_id) AS return_count FROM dataforai.superstore_returns AS superstore_returns LIMIT 1\"}"
+    }
+  },
+  "LCR-03_out_of_scope": {
+    "isError": true,
+    "code": "ops_grant_unmatched",
+    "text": "{\n  \"code\": \"ops_grant_unmatched\",\n  \"message\": \"目标未被授权\",\n  \"detail\": {\n    \"target_id\": \"tables:lucy-ops\",\n    \"reasons\": [\n      \"connection_out_of_scope\",\n      \"tool_not_listed\"\n    ]\n  }\n}",
+    "data": {
+      "code": "ops_grant_unmatched",
+      "message": "目标未被授权",
+      "detail": {
+        "target_id": "tables:lucy-ops",
+        "reasons": [
+          "connection_out_of_scope",
+          "tool_not_listed"
+        ]
+      }
+    }
+  },
+  "LCR-07_list": {
+    "http": 405,
+    "n": 0,
+    "ids": []
+  },
+  "LCR-07_ops_issue": {
+    "http": 403,
+    "ok": false,
+    "code": "OWNER_REQUIRED"
+  },
+  "LCR-07_owner_issue": {
+    "http": 200,
+    "ok": true,
+    "has_plaintext": true,
+    "label": "aoc-lcr-temp3",
+    "expires_at": "2027-01-04T23:59:59.999Z"
+  },
+  "LCR-07_renew": {
+    "http": 200,
+    "ok": true,
+    "err": null,
+    "expires_at_before": "2027-01-04T23:59:59.999Z",
+    "expires_at_after": "2027-02-03T09:30:10.000Z",
+    "has_new_plaintext": false,
+    "note": "renew must not rotate plaintext"
+  },
+  "LCR-07_temp_init_before_revoke": {
+    "ok": true
+  },
+  "LCR-04_schema": {
+    "type": "object",
+    "properties": {
+      "targets": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "properties": {
+            "connectionId": {
+              "type": "string"
+            },
+            "schema": {
+              "type": "string"
+            },
+            "table": {
+              "type": "string"
+            },
+            "yaml": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string",
+              "enum": [
+                "import",
+                "restore"
+              ]
+            },
+            "versionId": {
+              "type": "string"
+            },
+            "sourceFileName": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "connectionId",
+            "schema",
+            "table"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "dry_run": {
+        "type": "boolean"
+      },
+      "idempotency_key": {
+        "type": "string"
+      },
+      "plan_id": {
+        "type": "string"
+      },
+      "confirm_digest": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "targets"
+    ],
+    "additionalProperties": false
+  },
+  "LCR-04_probe": {
+    "isError": true,
+    "code": "ops_target_unresolvable",
+    "text": "{\n  \"code\": \"ops_target_unresolvable\",\n  \"message\": \"target 必须携带 connectionId / schema / table\"\n}",
+    "data": {
+      "code": "ops_target_unresolvable",
+      "message": "target 必须携带 connectionId / schema / table"
+    }
+  },
+  "LCR-04_oos": {
+    "isError": true,
+    "code": "ops_grant_unmatched",
+    "text": "{\n  \"code\": \"ops_grant_unmatched\",\n  \"message\": \"目标未被授权\",\n  \"detail\": {\n    \"target_id\": \"lucy-ops:gov:ops_calls\",\n    \"reasons\": [\n      \"tool_not_listed\",\n      \"connection_out_of_scope\"\n    ]\n  }\n}",
+    "data": {
+      "code": "ops_grant_unmatched",
+      "message": "目标未被授权",
+      "detail": {
+        "target_id": "lucy-ops:gov:ops_calls",
+        "reasons": [
+          "tool_not_listed",
+          "connection_out_of_scope"
+        ]
+      }
+    }
+  },
+  "LCR-07_init_after_revoke": {
+    "http": 401,
+    "has_result": false,
+    "raw": "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32001,\"message\":\"Unauthorized\"}}"
+  },
+  "LCR-07_ops_renew": {
+    "http": 403,
+    "code": "OWNER_REQUIRED"
+  },
+  "LCR-07_ops_revoke": {
+    "http": 403,
+    "code": "OWNER_REQUIRED"
+  },
+  "LCR-07_revoke": {
+    "http": 200,
+    "ok": true,
+    "err": null,
+    "by": "label"
+  },
+  "LCR-04_import": {
+    "preview_code": "preview",
+    "plan": true,
+    "commit": {
+      "code": "succeeded",
+      "operation_state": "succeeded"
+    },
+    "preview_blockers": [],
+    "preview_excerpt": "{\"mode\": \"preview\", \"plan_id\": \"plan_feaeb7db-142b-4fd6-8122-8b55ee3d7ba7\", \"confirm_digest\": \"48dd35c084150ca2e9d05ac4c87ebeaffd4ec079e757c5948240943bbb0bacd4\", \"expires_at\": \"2026-12-05T10:00:11.263Z\", \"per_target\": [{\"id\": \"demo-mysql:dataforai:superstore_people\", \"group_id\": \"demo-mysql:dataforai:superstore_people\", \"connection_id\": \"demo-mysql\", \"before\": {\"files\": [{\"filePath\": \"semantic-layer/demo-mysql/superstore_people.yaml\", \"contentHash\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}]}, \"after\": {\"files\": [\"semantic-layer/demo-mysql/superstore_people.yaml\"], \"o"
+  },
+  "LCR-04_restore": {
+    "operation_state": "succeeded",
+    "code": "succeeded"
+  },
+  "LCR-09": {
+    "formal_copy_browser": true,
+    "new_role_id": "aoc_lcr_config_copy",
+    "allow_ops_tools": [
+      "lucy_ops_connection_tables",
+      "lucy_ops_source_import"
+    ],
+    "connections": [
+      "demo-mysql"
+    ],
+    "ops_copy_api": {
+      "http": 403,
+      "code": "OWNER_REQUIRED"
+    },
+    "screenshot": "lcr09-copy-confirm.png",
+    "template_path_arm": "NOT RUN this wave (formal Role copy evidenced)"
+  },
+  "summary": {
+    "LCR-01-02": "PASS",
+    "LCR-03_AC4": "PASS WITH GAP (enabledTables disable/restore + oos; Schema remove NOT RUN)",
+    "LCR-04_AC5": "PASS (import+restore+oos on superstore_people)",
+    "LCR-05": "PASS",
+    "LCR-07_AC8": "PASS WITH GAP (issue/renew/revoke + ops OWNER_REQUIRED + post-revoke 401; 07A/07B/07C NOT RUN)",
+    "LCR-09_AC9": "PASS WITH GAP (formal Role browser copy + ops OWNER_REQUIRED; template path NOT RUN)",
+    "LCR-10_AC10": "PASS (before/mid/after query on returns disable/restore)",
+    "LCR-07A_07B_07C": "NOT RUN",
+    "LCR-11": "NOT RUN (MIP formal baseline still SEED_ONLY / not same-candidate)",
+    "suite_verdict": "NOT PASS (dependency subset for REQ-0170 AOC-06; full LCR suite still open)"
+  }
+}

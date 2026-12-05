@@ -1,0 +1,102 @@
+{
+  "environment": {
+    "project": "lucy-aoc-req0170",
+    "webui": "http://127.0.0.1:55181",
+    "mcp": "http://127.0.0.1:57886/mcp",
+    "health_ok": true,
+    "status": "ok",
+    "ktxReady": true,
+    "gitSha": "8214d4b9c84990453830bec3e0cca8e649ca9632",
+    "lucyVersion": "0.40.0",
+    "auth": "required",
+    "owner_login": 200,
+    "ops_login": 200,
+    "agents": [
+      "demo_agent",
+      "demo_ops",
+      "demo_config",
+      "aoc_pe_1",
+      "aoc_pe_2",
+      "aoc_ops_main",
+      "aoc_agent_a",
+      "aoc_agent_b",
+      "aoc_pe_plus_narrow"
+    ],
+    "role_ids": [
+      "demo_readonly",
+      "[REDACTED_TOKEN]",
+      "lucy_config",
+      "lucy_admin",
+      "aoc_cap_a",
+      "aoc_cap_b",
+      "aoc_lcr_config_copy",
+      "wiki_only"
+    ]
+  },
+  "lcr07a": {
+    "A0_create": {
+      "status": 400,
+      "code": "BAD_REQUEST",
+      "ok": false
+    },
+    "A0_patch_readonly": {
+      "status": 404,
+      "ok": false,
+      "code": "AGENT_NOT_FOUND"
+    },
+    "A1_issue": {
+      "status": 400,
+      "ok": false,
+      "has_plaintext": false,
+      "code": "EXPIRES_AT_TOO_FAR"
+    },
+    "A1_grant_without_revoke": {
+      "status": 404,
+      "ok": false,
+      "code": "AGENT_NOT_FOUND",
+      "message": "Agent 'aoc_lcr07a_a0' not found",
+      "blocking": null
+    },
+    "A2_ops_issue": {
+      "status": 400,
+      "code": "EXPIRES_AT_TOO_FAR"
+    },
+    "A2_ops_revoke": {
+      "status": 404,
+      "code": "AGENT_NOT_FOUND"
+    },
+    "A2_owner_renew": {
+      "status": 400,
+      "ok": false,
+      "has_new_plaintext": false
+    },
+    "A3_strip": {
+      "status": 404,
+      "ok": false,
+      "code": "AGENT_NOT_FOUND"
+    },
+    "A3_issue_readonly": {
+      "status": 400,
+      "ok": false,
+      "has_plaintext": false
+    },
+    "A3_regrant_without_revoke": {
+      "status": 404,
+      "ok": false,
+      "code": "AGENT_NOT_FOUND"
+    },
+    "A3_regrant_after_revoke": {
+      "status": 404,
+      "ok": false,
+      "code": "AGENT_NOT_FOUND"
+    },
+    "A4_role_create": {
+      "status": 400,
+      "ok": false,
+      "code": "INVALID_ROLE"
+    }
+  },
+  "lcr07b": {},
+  "lcr07c": {},
+  "notes": []
+}

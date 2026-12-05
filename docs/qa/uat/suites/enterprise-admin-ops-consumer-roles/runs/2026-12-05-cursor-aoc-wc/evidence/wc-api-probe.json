@@ -1,0 +1,250 @@
+{
+  "ts": "2026-12-05T09:23:26Z",
+  "base": "http://127.0.0.1:55181",
+  "login": {
+    "owner": {
+      "ok": true,
+      "role": "owner",
+      "id": "aoc_owner"
+    },
+    "ops": {
+      "ok": true,
+      "role": "operator",
+      "id": "aoc_ops"
+    }
+  },
+  "sc10_forged_create": {
+    "http": 400,
+    "ok": false,
+    "code": "ADMIN_ROLE_INVALID",
+    "message": "站点角色仅支持 owner／operator（兼容旧值 admin→operator）"
+  },
+  "sc10_create_valid": {
+    "http": 200,
+    "ok": true,
+    "role": "operator"
+  },
+  "sc10_forged_patch": {
+    "http": 400,
+    "ok": false,
+    "code": "ADMIN_ROLE_INVALID"
+  },
+  "sc10_old_admin_create": {
+    "http": 200,
+    "ok": true,
+    "code": null,
+    "role": "operator",
+    "body_keys": [
+      "ok",
+      "data"
+    ],
+    "data_sample": {
+      "role": null,
+      "admin": {
+        "id": "aoc_wc_oldadmin",
+        "displayName": "Old Admin",
+        "role": "operator",
+        "enabled": true,
+        "createdAt": "2026-12-05T09:23:27.180Z",
+        "email": null,
+        "loginMethods": [
+          "local"
+        ],
+        "oidcBindings": []
+      },
+      "id": null
+    }
+  },
+  "admins_list": {
+    "http": 200,
+    "ok": true,
+    "mode": "required",
+    "roles": {
+      "aoc_owner": "owner",
+      "aoc_ops": "operator",
+      "aoc_wc_probe": "operator",
+      "aoc_wc_oldadmin": "operator"
+    }
+  },
+  "roles_shape": {
+    "http": 400,
+    "ok": false,
+    "data_type": "NoneType",
+    "data_keys": null
+  },
+  "aoc07_roles": {
+    "http": 200,
+    "count": 7,
+    "hits": [
+      {
+        "id": "lucy_ops_reader",
+        "description": "平台用量分析（授权角色，非站点角色；旧称运维问数角色）：只读调用流水与可问治理面，可查看生成 SQL"
+      },
+      {
+        "id": "lucy_config",
+        "description": "配置助手能力包（授权角色，非第四站点角色）：经 allow.ops 在 demo-mysql 执行配置写入——lucy_ops_connection_tables 设置启用表范围、移除 Schema；lucy_ops_source_import 导入表语义、恢复历史版本"
+      },
+      {
+        "id": "lucy_admin",
+        "description": "全启用表（兼容旧称 Platform Explorer／平台探索）：当前全部业务已启用表只读问数，不含平台用量；属授权角色模板，不是站点 Admin／不是第四站点角色"
+      }
+    ]
+  },
+  "agents_shape": {
+    "http": 200,
+    "ok": true,
+    "n": 9,
+    "data_keys": [
+      "agents",
+      "page",
+      "version",
+      "summary",
+      "meta"
+    ]
+  },
+  "help_apis": {
+    "/api/help/sections": {
+      "http": 404,
+      "ok": false
+    },
+    "/api/docs/help": {
+      "http": 404,
+      "ok": false
+    },
+    "/api/admin/help": {
+      "http": 404,
+      "ok": false
+    }
+  },
+  "auth_status_required": {
+    "http": 200,
+    "data": {
+      "mode": "required",
+      "me": {
+        "id": "aoc_owner",
+        "displayName": "AOC Owner",
+        "role": "owner",
+        "enabled": true,
+        "createdAt": "2026-12-05T07:15:38.467Z",
+        "email": null
+      },
+      "authEnabled": true,
+      "methods": [
+        "local"
+      ]
+    }
+  },
+  "aoc07_role_detail": {
+    "lucy_admin": {
+      "http": 200,
+      "ok": true,
+      "data": {
+        "id": "lucy_admin",
+        "name": null,
+        "displayName": null,
+        "description": "全启用表（兼容旧称 Platform Explorer／平台探索）：当前全部业务已启用表只读问数，不含平台用量；属授权角色模板，不是站点 Admin／不是第四站点角色",
+        "purpose": null
+      }
+    },
+    "lucy_ops_reader": {
+      "http": 200,
+      "ok": true,
+      "data": {
+        "id": "lucy_ops_reader",
+        "name": null,
+        "displayName": null,
+        "description": "平台用量分析（授权角色，非站点角色；旧称运维问数角色）：只读调用流水与可问治理面，可查看生成 SQL",
+        "purpose": null
+      }
+    },
+    "lucy_config": {
+      "http": 200,
+      "ok": true,
+      "data": {
+        "id": "lucy_config",
+        "name": null,
+        "displayName": null,
+        "description": "配置助手能力包（授权角色，非第四站点角色）：经 allow.ops 在 demo-mysql 执行配置写入——lucy_ops_connection_tables 设置启用表范围、移除 Schema；lucy_ops_source_import 导入表语义、恢复历史版本",
+        "purpose": null
+      }
+    }
+  },
+  "auth_status_open_attempt": {
+    "http": 200,
+    "data": {
+      "mode": "required",
+      "me": null,
+      "authEnabled": true,
+      "methods": [
+        "local"
+      ]
+    }
+  },
+  "auth_status_restored": {
+    "http": 200,
+    "data": {
+      "mode": "required",
+      "me": null,
+      "authEnabled": true,
+      "methods": [
+        "local"
+      ]
+    }
+  },
+  "aoc13_open": {
+    "method": "compose override LUCY_DEPLOYMENT_MODE=development + LUCY_WEBUI_AUTH=off (customer compose never resolves open)",
+    "auth_status": {
+      "mode": "open",
+      "authEnabled": false
+    },
+    "ui_copy": "当前为开放模式（尚未配置登录账户）：不提供账户隔离，不能借开放模式宣称 Admin／Ops 权限门禁已通过",
+    "no_new_account_button": true,
+    "screenshot": "aoc13-open-accounts.png",
+    "restored": {
+      "mode": "required",
+      "deployment": "customer",
+      "owner_login": true
+    }
+  },
+  "help_search": {
+    "/api/help/search?q=%E5%85%A8%E5%90%AF%E7%94%A8%E8%A1%A8": {
+      "http": 200,
+      "ok": true,
+      "keys": [
+        "ok",
+        "data"
+      ]
+    },
+    "/api/docs/search?q=%E5%85%A8%E5%90%AF%E7%94%A8%E8%A1%A8": {
+      "http": 404,
+      "ok": null,
+      "keys": [
+        "_err"
+      ]
+    },
+    "/api/admin/docs/search?q=lucy_admin": {
+      "http": 404,
+      "ok": null,
+      "keys": [
+        "_err"
+      ]
+    }
+  },
+  "help_files_in_container": [
+    "/app/webui/docs/00-product-terminology-standard.md",
+    "/app/docs/SYSTEM_HANDBOOK.md",
+    "/data/lucy/.ktx-ui/audit.sqlite",
+    "/data/lucy/webui/config/access.yaml"
+  ],
+  "sc18a_recheck": {
+    "api_roles": [
+      "operator",
+      "owner"
+    ],
+    "display_expected": {
+      "owner": "Admin（所有者）",
+      "operator": "Ops（运维）"
+    },
+    "mode": "required"
+  }
+}

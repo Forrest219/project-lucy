@@ -1,0 +1,16 @@
+{
+  "project": "lucy-aoc-req0170",
+  "webui": "http://127.0.0.1:55181",
+  "mcp": "http://127.0.0.1:57886/mcp",
+  "health": {
+    "ok": true,
+    "status": "ok",
+    "gitSha": "8214d4b9c84990453830bec3e0cca8e649ca9632",
+    "lucyVersion": "0.40.0",
+    "ktxReady": true,
+    "policyHealthy": true
+  },
+  "fixture_agent": "aoc_sc20_explorer",
+  "started_at": "2026-12-05T09:45:27.813101+00:00",
+  "finished_at": "2026-12-05T09:45:30.196987+00:00"
+}

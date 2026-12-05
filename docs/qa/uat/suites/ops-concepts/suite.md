@@ -11,7 +11,7 @@
 | fixtures | [fixtures.md](fixtures.md) |
 | runs | [runs/](runs/) |
 | 最近执行跑次（历史范围） | [2026-11-15-cursor-p1-27-ops-retest](runs/2026-11-15-cursor-p1-27-ops-retest.md)＝**PASS**（R0／R0-FIX／01／02／03）；首跑 FAIL 保留为历史对照 |
-| SYNC-02／05 新增范围 | UAT-OPS-CONCEPT-06／07／08 **NOT RUN**；SC-23 无运行证据，历史 PASS 不覆盖这些新增用例 |
+| SYNC-02／05 新增范围 | UAT-OPS-CONCEPT-07 **NOT RUN**；[2026-12-05 AOC 同候选](runs/2026-12-05-cursor-aoc-concept-0608.md)：**08 PASS**、**06 非故障 PASS WITH GAP**、**06 step5 BLOCKED**；SC-23 因故障臂未齐 **不得 PASS** |
 
 ## 必做／可选
 
@@ -19,7 +19,7 @@
 |---|---|---|
 | P1-11 首跑（已执行） | UAT-R0、UAT-OPS-CONCEPT-01、02、03 | UAT-OPS-CONCEPT-04 |
 | **P1-27 修复复测**（历史已执行） | **UAT-R0-FIX**、UAT-OPS-CONCEPT-01、**02**、03 | UAT-OPS-CONCEPT-04；UAT-OPS-CONCEPT-05（运行时不可用信封，缺注入则 SKIPPED） |
-| **SYNC-02／05 新增合同**（未执行） | UAT-R0、UAT-OPS-CONCEPT-06／07／08；关联 AOC-18／21 | 不以历史 01–03 或自动化通过替代 SC-23 证据 |
+| **SYNC-02／05 新增合同** | UAT-OPS-CONCEPT-07 仍 NOT RUN；06／08 见 [2026-12-05](runs/2026-12-05-cursor-aoc-concept-0608.md)；关联 AOC-18 | 故障臂未齐 ⇒ SC-23／AOC-18 不得 PASS |
 
 ## 复跑入口（后续执行方）
 

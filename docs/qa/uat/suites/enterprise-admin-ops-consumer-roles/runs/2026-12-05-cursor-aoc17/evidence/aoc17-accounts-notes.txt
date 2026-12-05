@@ -1,0 +1,14 @@
+AOC-17 S8 — 登录账户页（前台 Chrome）
+URL: http://127.0.0.1:55181/admin/accounts
+Logged in: aoc_owner
+
+可见站点登录账户仅：
+- aoc_owner · Admin（所有者）
+- aoc_ops · Ops（运维）
+
+页内说明摘录：
+- 当前为需登录模式：站点角色仅 Admin（所有者）与 Ops（运维）两档
+- 不为 Explorer／全启用表／配置助手新增登录枚举
+- Explorer ≠ Tableau Explorer；问数 Agent／配置助手是能力称呼，不是第四站点档
+
+截图: aoc17-accounts.png
