@@ -218,6 +218,11 @@ describe("REQ-0172 W2b — locked Role PATCH phase window", () => {
     expect(preflightCompiles).toBe(3);
 
     const preview = await previewCandidate(app, "South");
+    // REQ-0172 H-01 — standalone preview route disposes its request-scoped
+    // previewWindow before streaming the response.
+    expect(observedPatchWindow?.catalogPhase.disposed).toBe(true);
+    expect(observedPatchWindow?.catalogPhase.entries.size).toBe(0);
+    expect(observedPatchWindow?.catalogPhase.files.size).toBe(0);
     // The two Agents share the Role but keep their OWN personal outcomes:
     // the constrained Agent is narrowed per-agent, never merged globally.
     const wide0 = preview.body.data.tables.find(
@@ -252,6 +257,12 @@ describe("REQ-0172 W2b — locked Role PATCH phase window", () => {
     expect(window!.roleCompileMemo.compileCount()).toBe(2);
     expect(window!.counts.capabilityReads).toBe(1);
     expect(window!.counts.fieldCatalogReads).toBe(TABLE_COUNT);
+    // REQ-0172 H-01 — locked phase window is torn down before commit/reload
+    // while keeping truthful counters intact.
+    expect(window!.catalogPhase.disposed).toBe(true);
+    expect(window!.catalogPhase.entries.size).toBe(0);
+    expect(window!.catalogPhase.files.size).toBe(0);
+    expect(window!.catalogPhase.manifestFileReads).toBe(1);
 
     // The legal 200-table save round-trips unmultiplied: ONE selector,
     // ONE predicate, 200 names.
@@ -303,6 +314,12 @@ describe("REQ-0172 W2b — locked Role PATCH phase window", () => {
     expect(window!.roleCompileMemo.compileCount()).toBe(2);
     expect(window!.counts.capabilityReads).toBe(1);
     expect(window!.counts.fieldCatalogReads).toBe(TABLE_COUNT);
+    // REQ-0172 H-01 — locked phase window is torn down before commit/reload
+    // while keeping truthful counters intact.
+    expect(window!.catalogPhase.disposed).toBe(true);
+    expect(window!.catalogPhase.entries.size).toBe(0);
+    expect(window!.catalogPhase.files.size).toBe(0);
+    expect(window!.catalogPhase.manifestFileReads).toBe(1);
 
     // The same request retried with the NOW-STALE base object version is
     // refused by the object-baseline check — BEFORE any locked window is
@@ -345,6 +362,11 @@ describe("REQ-0172 W2b — locked Role PATCH phase window", () => {
     expect(window).not.toBeNull();
     expect(window!.roleCompileMemo.compileCount()).toBe(1);
     expect(window!.counts.fieldCatalogReads).toBe(TABLE_COUNT);
+    // REQ-0172 H-01 — early 409 rejection also disposes the phase window.
+    expect(window!.catalogPhase.disposed).toBe(true);
+    expect(window!.catalogPhase.entries.size).toBe(0);
+    expect(window!.catalogPhase.files.size).toBe(0);
+    expect(window!.catalogPhase.manifestFileReads).toBe(1);
 
     // Zero configuration write: the file is byte-identical.
     expect(await accessText()).toBe(before);

@@ -12,7 +12,7 @@
 | 适用范围 | 单机故障隔离一期实施计划，附企业级容量摸高与后续验收预案。执行范围见授权边界 |
 | 输出位置 | docs/plans/lucy-20261202-control-data-plane-decoupling-plan.md |
 | 稳定 ID | REQ-0171 |
-| 状态 | S3｜v1.0。配对 Spec 终稿已确权（[独立终审记录](../reviews/2026-12-02-req0171-v1-final-document-review.md)）。开发授权已获得（2026-12-02），实施中。Batch 4／TB-D2：T09／Wave 3／风险条对齐 0161 §5.2.1；G-DOC-B1 仍待 TB-D4。 |
+| 状态 | S4｜实现已落地，待验收（v1.0，[独立终审记录](../reviews/2026-12-02-req0171-v1-final-document-review.md)）。后端／脚本静态代码与独立 CR（[S4-B0](../reviews/2026-12-05-s4-b0-static-code-review.md)、[CR-T6](../reviews/2026-12-05-s4-b1-t6-static-cr.md)、[CR-T7](../reviews/2026-12-05-s4-b2-t7-static-cr.md)）已 PASS；WebUI／Docker／统一验证后置；≠ UAT PASS；≠ 功能合同收口；≠ 可上线。 |
 | 授权边界 | 委托人明确授权 REQ-0171 分任务实施、逐项代码审查、隔离 Docker 重建及真实浏览器和 MCP 压测。 |
 | 验收 | 单机按 SC-01 至 SC-09 分三波验收。企业级按 200／300／500 活跃 Agent 分阶段取证，多副本验收以 REQ-0139 触发与授权为前置 |
 

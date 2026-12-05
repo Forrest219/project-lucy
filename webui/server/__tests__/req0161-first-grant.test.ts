@@ -85,7 +85,7 @@ import type { FastifyInstance } from "fastify";
 import {
   enforceFirstGrantRevocationInvariant,
   isFirstControlPlaneWriteGrantTransition,
-  isFirstWaveAGrantTransition
+  roleSetHasControlPlaneWriteBinding
 } from "../admin/req0161-first-grant.js";
 
 const OPS_WRITER_CONFIG = {
@@ -104,20 +104,20 @@ const OPS_WRITER_CONFIG = {
   }
 };
 
-describe("first-grant transition semantics (helper, exact-match)", () => {
-  it("detects first grant only when the candidate newly covers a Wave-1 write tool", () => {
-    // 数据面角色 → W-A 角色：转换。
+describe("first-grant transition semantics (helper, §5.2.1 unified write predicate)", () => {
+  it("detects first grant only when the candidate newly covers an effective control-plane write tool", () => {
+    // 数据面角色 → Wave-1 写角色：转换。
     expect(
-      isFirstWaveAGrantTransition({
+      isFirstControlPlaneWriteGrantTransition({
         previousConfig: {},
         previousRoleIds: [],
         candidateConfig: OPS_WRITER_CONFIG,
         candidateRoleIds: ["ops_writer"]
       })
     ).toBe(true);
-    // 前后同为 W-A：不是转换（授权期间新增的控制面凭据不触发核对）。
+    // 前后同为 Wave-1 写：不是转换（授权期间新增的控制面凭据不触发核对）。
     expect(
-      isFirstWaveAGrantTransition({
+      isFirstControlPlaneWriteGrantTransition({
         previousConfig: OPS_WRITER_CONFIG,
         previousRoleIds: ["ops_writer"],
         candidateConfig: OPS_WRITER_CONFIG,
@@ -126,14 +126,7 @@ describe("first-grant transition semantics (helper, exact-match)", () => {
     ).toBe(false);
     // 休眠声明域同样计为绑定（复审 1）：授权声明的连接不在 ktx.yaml 也不能绕开
     // 首次授予核对——连接新增不经 ACL 发布窗口，事后激活必须被提前拦截。
-    expect(
-      isFirstWaveAGrantTransition({
-        previousConfig: {},
-        previousRoleIds: [],
-        candidateConfig: OPS_WRITER_CONFIG,
-        candidateRoleIds: ["ops_writer"]
-      })
-    ).toBe(true);
+    expect(roleSetHasControlPlaneWriteBinding(OPS_WRITER_CONFIG, ["ops_writer"])).toBe(true);
     // 空连接清单的 grant 不是结构精确写授权：无法被任何连接新增激活。
     const emptyScope = {
       roles: {
@@ -147,7 +140,7 @@ describe("first-grant transition semantics (helper, exact-match)", () => {
       }
     };
     expect(
-      isFirstWaveAGrantTransition({
+      isFirstControlPlaneWriteGrantTransition({
         previousConfig: {},
         previousRoleIds: [],
         candidateConfig: emptyScope,
@@ -156,7 +149,7 @@ describe("first-grant transition semantics (helper, exact-match)", () => {
     ).toBe(false);
   });
 
-  it("read-only instance scope and non-Wave-A ops grants never imply write access", () => {
+  it("read-only instance scope and read-only concept tools never imply write access; concept write and Wave-1 share one predicate", () => {
     const readOnly = {
       roles: {
         r: {
@@ -174,13 +167,37 @@ describe("first-grant transition semantics (helper, exact-match)", () => {
       }
     };
     expect(
-      isFirstWaveAGrantTransition({
+      isFirstControlPlaneWriteGrantTransition({
         previousConfig: {},
         previousRoleIds: [],
         candidateConfig: readOnly,
         candidateRoleIds: ["r"]
       })
     ).toBe(false);
+    const conceptReadOnly = {
+      roles: {
+        r: {
+          allow: {
+            ops: [
+              {
+                tools: ["lucy_ops_concept_list", "lucy_ops_concept_show", "lucy_ops_concept_summary"],
+                asset_kinds: ["governance"]
+              }
+            ]
+          }
+        }
+      }
+    };
+    expect(roleSetHasControlPlaneWriteBinding(conceptReadOnly, ["r"])).toBe(false);
+    // 仅概念只读 → 首次加 Wave-1 写：必须判定为首次转换。
+    expect(
+      isFirstControlPlaneWriteGrantTransition({
+        previousConfig: conceptReadOnly,
+        previousRoleIds: ["r"],
+        candidateConfig: OPS_WRITER_CONFIG,
+        candidateRoleIds: ["ops_writer"]
+      })
+    ).toBe(true);
     const conceptWrite = {
       roles: {
         r: {
@@ -195,16 +212,7 @@ describe("first-grant transition semantics (helper, exact-match)", () => {
         }
       }
     };
-    // Wave-1 窄口径：仅概念写不算 W-A 转换。
-    expect(
-      isFirstWaveAGrantTransition({
-        previousConfig: {},
-        previousRoleIds: [],
-        candidateConfig: conceptWrite,
-        candidateRoleIds: ["r"]
-      })
-    ).toBe(false);
-    // REQ-0170 SC-21／§5.2.1：统一写权谓词下，仅概念写也是首次获写。
+    // REQ-0161 §5.2.1／REQ-0170 SC-21：统一写权谓词下，仅概念写也是首次获写。
     expect(
       isFirstControlPlaneWriteGrantTransition({
         previousConfig: {},
@@ -235,6 +243,20 @@ describe("first-grant transition semantics (helper, exact-match)", () => {
           }
         },
         candidateRoleIds: ["r"]
+      })
+    ).toBe(false);
+    // 反向扩权：已有 Wave-1 → 再加概念写：扩权，不重复整钥吊销。
+    expect(
+      isFirstControlPlaneWriteGrantTransition({
+        previousConfig: OPS_WRITER_CONFIG,
+        previousRoleIds: ["ops_writer"],
+        candidateConfig: {
+          roles: {
+            ops_writer: OPS_WRITER_CONFIG.roles.ops_writer,
+            r: conceptWrite.roles.r
+          }
+        },
+        candidateRoleIds: ["ops_writer", "r"]
       })
     ).toBe(false);
   });
@@ -310,6 +332,32 @@ function accessYaml(): string {
             - governance
           connections:
             - ghost-conn
+  concepts_writer:
+    description: concepts write only (governance, non-connection-scoped)
+    allow:
+      tools: []
+      connections: []
+      tableSelectors: []
+      ops:
+        - tools:
+            - lucy_ops_concept_scan
+            - lucy_ops_concept_set_canonical
+            - lucy_ops_concept_reject
+          asset_kinds:
+            - governance
+  concepts_reader:
+    description: concepts read-only (write=false)
+    allow:
+      tools: []
+      connections: []
+      tableSelectors: []
+      ops:
+        - tools:
+            - lucy_ops_concept_list
+            - lucy_ops_concept_show
+            - lucy_ops_concept_summary
+          asset_kinds:
+            - governance
 users:
   - id: wa_clean
     name: W-A clean agent
@@ -317,6 +365,33 @@ users:
     roles:
       - ops_writer
     tokens: []
+  - id: wa_with_token
+    name: W-A agent with active token
+    enabled: true
+    roles:
+      - ops_writer
+    tokens:
+      - hash: "sha256:4444444444444444dddd"
+        label: wa-key
+        created: 2026-06-18
+  - id: concept_writer_agent
+    name: concept write agent with active token
+    enabled: true
+    roles:
+      - concepts_writer
+    tokens:
+      - hash: "sha256:5555555555555555eeee"
+        label: concept-write-key
+        created: 2026-06-18
+  - id: concept_reader_agent
+    name: concept read-only agent with active token
+    enabled: true
+    roles:
+      - concepts_reader
+    tokens:
+      - hash: "sha256:6666666666666666ffff"
+        label: concept-read-key
+        created: 2026-06-18
   - id: wa_disabled
     name: disabled W-A agent
     enabled: false
@@ -750,5 +825,141 @@ describe("REQ-0161 §5.1 — lifecycle owner gate for W-A-bound agents (grant-fi
     });
     expect(disabled.statusCode).toBe(200);
     await app.close();
+  });
+});
+
+describe("REQ-0161 §5.2.1 / LCR-07C — unified control-plane write predicate across routes", () => {
+  it("concept-write → Wave-1 expansion (agent bind + role patch): owner succeeds without token revocation; operator is rejected", async () => {
+    const operator = await startApp("operator");
+    const before = await yamlNow();
+    const opDenied = await call(operator, "PATCH", "/api/admin/agents/concept_writer_agent", {
+      dryRun: false,
+      patch: { roles: ["concepts_writer", "ops_writer"] }
+    });
+    expect(opDenied.statusCode).toBe(403);
+    expect(opDenied.json().error.code).toBe("OWNER_REQUIRED");
+    expect(await yamlNow()).toBe(before);
+    await operator.close();
+
+    // Owner 扩权（概念写 → 概念写 + Wave-1）：属扩权非首次，原 Token 保留且不触发整钥吊销。
+    const owner = await startApp("owner");
+    const expanded = await call(owner, "PATCH", "/api/admin/agents/concept_writer_agent", {
+      dryRun: false,
+      patch: { roles: ["concepts_writer", "ops_writer"] }
+    });
+    expect(expanded.statusCode).toBe(200);
+    expect(expanded.json().data.written).toBe(true);
+    expect(auditControl.revoked).toEqual([]);
+    expect(await yamlNow()).toContain("sha256:5555555555555555eeee");
+
+    // 同一 Role 级扩权：在 concepts_writer 上直接新增 Wave-1 grant，同样不触发整钥吊销。
+    const roleExpanded = await call(owner, "PATCH", "/api/admin/roles/concepts_writer", {
+      dryRun: false,
+      patch: {
+        allow: {
+          ops: [
+            {
+              tools: ["lucy_ops_concept_scan", "lucy_ops_concept_set_canonical", "lucy_ops_concept_reject"],
+              asset_kinds: ["governance"]
+            },
+            {
+              tools: ["lucy_ops_source_import"],
+              asset_kinds: ["semantic"],
+              connections: ["demo-mysql"]
+            }
+          ]
+        }
+      }
+    });
+    expect(roleExpanded.statusCode).toBe(200);
+    expect(roleExpanded.json().data.written).toBe(true);
+    expect(auditControl.revoked).toEqual([]);
+    await owner.close();
+  });
+
+  it("Wave-1 → concept-write reverse expansion: owner succeeds without token revocation", async () => {
+    const owner = await startApp("owner");
+    const expanded = await call(owner, "PATCH", "/api/admin/agents/wa_with_token", {
+      dryRun: false,
+      patch: { roles: ["ops_writer", "concepts_writer"] }
+    });
+    expect(expanded.statusCode).toBe(200);
+    expect(expanded.json().data.written).toBe(true);
+    expect(auditControl.revoked).toEqual([]);
+    expect(await yamlNow()).toContain("sha256:4444444444444444dddd");
+    await owner.close();
+  });
+
+  it("concept read-only → Wave-1 first grant (LCR-07C control): blocks until preexisting token is durably revoked", async () => {
+    const owner = await startApp("owner");
+    const before = await yamlNow();
+    const denied = await call(owner, "PATCH", "/api/admin/agents/concept_reader_agent", {
+      dryRun: false,
+      patch: { roles: ["concepts_reader", "ops_writer"] }
+    });
+    expect(denied.statusCode).toBe(409);
+    expect(denied.json().error.code).toBe("FIRST_GRANT_TOKENS_NOT_REVOKED");
+    expect(denied.json().error.detail.blockingAgents).toEqual([
+      { agentId: "concept_reader_agent", hashPrefixes: ["sha256:6666666666666666ffff".slice(0, 19)] }
+    ]);
+    expect(await yamlNow()).toBe(before);
+
+    auditControl.revoked.push({ token_hash: "sha256:6666666666666666ffff" });
+    const granted = await call(owner, "PATCH", "/api/admin/agents/concept_reader_agent", {
+      dryRun: false,
+      patch: { roles: ["concepts_reader", "ops_writer"] }
+    });
+    expect(granted.statusCode).toBe(200);
+    expect(granted.json().data.written).toBe(true);
+    await owner.close();
+  });
+
+  it("losing all control-plane write access and re-granting concept-write triggers first-grant revocation again", async () => {
+    const owner = await startApp("owner");
+    const demote = await call(owner, "PATCH", "/api/admin/agents/concept_writer_agent", {
+      dryRun: false,
+      patch: { roles: ["plain_data"] }
+    });
+    expect(demote.statusCode).toBe(200);
+
+    const regrantDenied = await call(owner, "PATCH", "/api/admin/agents/concept_writer_agent", {
+      dryRun: false,
+      patch: { roles: ["concepts_writer"] }
+    });
+    expect(regrantDenied.statusCode).toBe(409);
+    expect(regrantDenied.json().error.code).toBe("FIRST_GRANT_TOKENS_NOT_REVOKED");
+
+    auditControl.revoked.push({ token_hash: "sha256:5555555555555555eeee" });
+    const regranted = await call(owner, "PATCH", "/api/admin/agents/concept_writer_agent", {
+      dryRun: false,
+      patch: { roles: ["concepts_writer"] }
+    });
+    expect(regranted.statusCode).toBe(200);
+    await owner.close();
+  });
+
+  it("enforces owner gate on token issue/revoke and lifecycle for concept-write agents", async () => {
+    const operator = await startApp("operator");
+    const before = await yamlNow();
+
+    const issueDenied = await call(operator, "POST", "/api/admin/agents/concept_writer_agent/tokens", {
+      label: "op-attempt",
+      expires_at: new Date(Date.now() + 30 * 86400_000).toISOString()
+    });
+    expect(issueDenied.statusCode).toBe(403);
+    expect(issueDenied.json().error.code).toBe("OWNER_REQUIRED");
+
+    const disableDenied = await call(operator, "PATCH", "/api/admin/agents/concept_writer_agent", {
+      dryRun: false,
+      patch: { enabled: false }
+    });
+    expect(disableDenied.statusCode).toBe(403);
+    expect(disableDenied.json().error.code).toBe("OWNER_REQUIRED");
+
+    const deleteDenied = await call(operator, "DELETE", "/api/admin/agents/concept_writer_agent", {});
+    expect(deleteDenied.statusCode).toBe(403);
+    expect(deleteDenied.json().error.code).toBe("OWNER_REQUIRED");
+    expect(await yamlNow()).toBe(before);
+    await operator.close();
   });
 });

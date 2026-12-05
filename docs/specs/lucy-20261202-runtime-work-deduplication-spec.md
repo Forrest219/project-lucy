@@ -13,8 +13,8 @@
 | 输出位置 | docs/specs/lucy-20261202-runtime-work-deduplication-spec.md |
 | 稳定 ID | REQ-0173 |
 | 台账号 | 无 |
-| 阶段 | S3 |
-| 状态 | S3｜v1.0 终稿已确权，见 [Codex CLI 独立终审](../reviews/2026-12-03-req0173-v1-final-review.md)。开发授权已获得（2026-12-03，委托人确认按总实施计划开工），实施中。 |
+| 阶段 | S4 |
+| 状态 | S4｜实现已落地，待验收（v1.0，[Codex CLI 独立终审](../reviews/2026-12-03-req0173-v1-final-review.md)）。后端／脚本静态代码与独立 CR（[S4-B0](../reviews/2026-12-05-s4-b0-static-code-review.md)、[CR-T5b](../reviews/2026-12-05-s4-b2-t5b-static-cr.md)）已 PASS；WebUI／Docker／统一验证后置；≠ UAT PASS；≠ 功能合同收口；≠ 可上线。 |
 | 授权边界 | 按[总实施计划](../plans/lucy-20261203-v040-architecture-integration-plan.md)在 `lucy-v0.40` 实施和验收，由 KSXC CLI 分任务开发，Codex 审查与监督。 |
 | 配对计划 | [Plan](../plans/lucy-20261202-runtime-work-deduplication-plan.md) |
 

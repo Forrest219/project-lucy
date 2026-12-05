@@ -702,4 +702,91 @@ describe("REQ-0172 SC-06 — 清单授权折叠与角色组合并集", () => {
     expect(byAgent.tables).toHaveLength(2);
     expect(byAgent.tables.find((table) => table.sourceName === "fin_budget")?.agentCount).toBe(2);
   });
+
+  it("500 Agent 共用宽角色（含禁用与个人约束）：清单计数准确且单表视图仅编译一次角色", async () => {
+    const usersYaml = Array.from({ length: 500 }, (_, i) => {
+      const id = `agent_${String(i).padStart(3, "0")}`;
+      if (i === 0) return disabledAgent(id, ["east_role"]);
+      if (i === 1) {
+        return `  - id: ${id}
+    name: ${id}
+    roles: [east_role]
+    enabled: true
+    constraints:
+      sources:
+        - connection: warehouse
+          names: [fin_ledger]
+          predicates:
+            - field: status
+              op: eq
+              value: active
+    tokens: []
+`;
+      }
+      return agent(id, ["east_role"]);
+    }).join("");
+
+    projectRoot = await makeProject(accessYaml(`${MULTI_TOOL_ROLE}\n`, usersYaml));
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    const { listRowPolicyTables, readRowPolicyTableView } = await loadViews();
+    const aclModule = await import("../proxy/acl");
+    await aclModule.commitEffectivePolicy();
+
+    const list = await listRowPolicyTables(projectRoot);
+    expect(list.tables).toHaveLength(1);
+    expect(list.tables[0].roleCount).toBe(1);
+    expect(list.tables[0].agentCount).toBe(500);
+
+    const byConstrained = await listRowPolicyTables(projectRoot, { agentId: "agent_001" });
+    expect(byConstrained.tables).toHaveLength(1);
+    expect(byConstrained.tables[0].agentCount).toBe(500);
+
+    // 单表视图：readRowPolicyViewBase 与 readAgentBranches 共享请求级 roleCompileMemo，
+    // 500 个 Agent 共享同一宽角色时该角色实际只编译一次（不再双编译）。
+    const beforeView = aclModule.policyRoleCompileInvocationsForTests();
+    const view = await readRowPolicyTableView(projectRoot, {
+      connectionId: "warehouse",
+      schema: "fin",
+      sourceName: "fin_ledger"
+    });
+    expect(aclModule.policyRoleCompileInvocationsForTests() - beforeView).toBe(1);
+    expect(view.status).toBe("ok");
+    expect(view.agents).toHaveLength(500);
+
+    const disabledBranch = view.agents.find((entry) => entry.agentId === "agent_000");
+    expect(disabledBranch?.enabled).toBe(false);
+    const constrainedBranch = view.agents.find((entry) => entry.agentId === "agent_001");
+    expect(constrainedBranch?.constraints).toHaveLength(1);
+    expect(constrainedBranch?.finalRows?.kind).toBe("scoped");
+    if (constrainedBranch?.finalRows?.kind === "scoped") {
+      expect(constrainedBranch.finalRows.orArms[0]).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ field: "region", op: "eq", value: "East" }),
+          expect.objectContaining({ field: "status", op: "eq", value: "active" })
+        ])
+      );
+    }
+    const plainBranch = view.agents.find((entry) => entry.agentId === "agent_002");
+    expect(plainBranch?.constraints).toEqual([]);
+    expect(plainBranch?.finalRows?.kind).toBe("scoped");
+    if (plainBranch?.finalRows?.kind === "scoped") {
+      expect(plainBranch.finalRows.orArms[0]).toHaveLength(1);
+    }
+  }, 15000);
+
+  it("readRowPolicyViewBase 复用已提交的 T2 RolePolicyIndex（无行策略角色零重复编译）", async () => {
+    projectRoot = await makeProject(
+      accessYaml(`${allRowsRole("all_reader")}\n`, agent("agent_a", ["all_reader"]))
+    );
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    const { listRowPolicyTables } = await loadViews();
+    const aclModule = await import("../proxy/acl");
+    await aclModule.commitEffectivePolicy();
+
+    const before = aclModule.policyRoleCompileInvocationsForTests();
+    const list = await listRowPolicyTables(projectRoot);
+    expect(aclModule.policyRoleCompileInvocationsForTests() - before).toBe(0);
+    expect(list.tables).toHaveLength(1);
+    expect(list.tables[0].grantStatus).toBe("all");
+  });
 });

@@ -12,7 +12,7 @@
 | 适用范围 | `lucy-v0.40` 分支宽角色行策略单写序列化、预览与发布锁校验线性化、模板批量与治理读面去笛卡尔积实施计划。 |
 | 输出位置 | docs/plans/lucy-20261202-wide-role-cartesian-elimination-plan.md |
 | 稳定 ID | REQ-0172 |
-| 状态 | S3｜v1.0。配对 Spec 终稿已确权。开发授权已获得（2026-12-03，委托人确认按总实施计划开工），实施中。 |
+| 状态 | S4｜实现已落地，待验收（v1.0）。后端／脚本静态代码与独立 CR（[CR-T4a](../reviews/2026-12-05-s4-b1-t4a-static-cr.md)、[CR-T4b](../reviews/2026-12-05-s4-b1-t4b-static-cr.md)）已 PASS；WebUI／Docker／统一验证后置；≠ UAT PASS；≠ 功能合同收口；≠ 可上线。 |
 | 授权边界 | 按[总实施计划](lucy-20261203-v040-architecture-integration-plan.md)在 `lucy-v0.40` 实施和验收，KSXC CLI 分任务开发，Codex 审查与监督。 |
 | 验收 | 对照 Spec SC-01 至 SC-08 与 [UAT-SUITE-WIDE-ROLE-CARTESIAN](../qa/uat/suites/wide-role-cartesian-elimination/suite.md) 分三波验收 |
 

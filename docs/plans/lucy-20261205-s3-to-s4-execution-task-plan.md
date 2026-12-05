@@ -3,14 +3,14 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | S3→S4 执行任务拆分（code review 迭代） |
-| 文档类型 / 版本 | 执行 Plan / v0.5 |
+| 文档类型 / 版本 | 执行 Plan / v0.6 |
 | 撰写日期 | 2026-12-05 |
-| 撰写人 | Codex（v0.4 审阅修订：Gemini） |
+| 撰写人 | Codex（v0.4／v0.6 审阅修订：Gemini） |
 | 委托人 | xingchen |
 | 基于材料 | [Taskboard v1.1](lucy-20261203-s2-s3-s4-dependency-taskboard.md) · [作战进度板](lucy-20261203-s2-s3-s4-dependency-progress.md) · [0.40 Roadmap](lucy-20261204-lucy-0-40-roadmap-progress-checklist.md) · [台账一致性审阅](../reviews/2026-12-05-lucy-v040-spec-funnel-vs-factual-progress-review.md) |
 | 适用范围 | 0.40 主列车（0161／0171／0172／0173）与快车道（0153／0156／0158／0160／0162）S3→S4 的分批多 Agent 任务切片、独立 review 迭代与台账复写 |
 | 输出位置 | `docs/plans/lucy-20261205-s3-to-s4-execution-task-plan.md` |
-| 状态 | S3｜v0.5 执行编排（2026-12-05 委托人裁决：当前 S4 出口先按静态 code review 收口，实跑／浏览器证据后置）。按既有授权推进开发台状态；**不新增授权；≠ UAT PASS；≠ 功能合同收口；≠ 可上线** |
+| 状态 | S3｜v0.6 执行编排（2026-12-05 委托人裁决并授权分批并行执行：暂不推进 Docker 实跑、WebUI 改动与统一验证，将剩余后端／脚本／台账开发与独立 CR 拆为 Wave 1–3 并行流水线）。按既有授权推进开发台状态；**不新增授权；≠ UAT PASS；≠ 功能合同收口；≠ 可上线** |
 | 授权边界 | 只领用 Taskboard／进度板已授权的 TB 子项；共享写路径串行；不改未授权 REQ 的运行代码（T1 仅补齐 `e2e-ledger.md` 中 `0175–0179` 存量缺失勾连行以闭合文档门禁，不触及其 Spec／代码／授权态） |
 | 验收 | `S4-B0..B3` 同批无冲突并行、跨批按 Batch Gate 串行；每个 Task 须经独立静态 code review PASS；当前阶段不要求 Docker／浏览器实跑，相关运行证据统一后置到最终候选门禁；最终快车道五条与主列车四条 Spec／Plan／池表／plans README／e2e-ledger 同步 S4 |
 
@@ -50,12 +50,55 @@ S4-Bk 全部 Task CR-PASS ＋ 出口 Gate 核验 ＋ git commit
 2. **核对进度板现值**：确认 `G-DOC-B1`、`G-ID-CLEAN`、`G-171-FENCE`、`G-171-WRITE`、`G-172-B2`（接口）及 `R3-W2 scoped Day-0` 已落盘，本轮只补未闭残项。
 3. **验证范围边界**：本 Plan 不开新全量 UAT 套件；当前只推进开发台 S4 收口与静态定向验证。Docker split、切源 SC-04、浏览器计时等实跑证据统一后置。
 
-### 当前阶段裁决（2026-12-05）
+### 当前阶段裁决（2026-12-05，v0.6）
 
-1. **S4 出口**：先按「实现已落地＋静态 code review PASS」收口；不因缺 Docker／浏览器实跑阻塞 S4。
-2. **后置证据**：Docker split 冷启、切源后 SC-04、前台浏览器＋计时、scoped Day-0 等统一移到最终候选／S5 前置门禁。
-3. **诚实边界**：静态 PASS ≠ UAT PASS ≠ 功能合同收口 ≠ 可上线；后置证据未齐前不得宣称运行验证完成。
-4. **静态收口记录**：S4-B0 以 [静态 Code Review](../reviews/2026-12-05-s4-b0-static-code-review.md) 为准，结论 `CR-PASS`；遗留警告转后续跟进，不作为整批 PASS WITH WARN。
+1. **S4 出口**：先按「服务端／脚本实现已落地＋独立静态 code review PASS」收口；暂不推进 Docker 实跑、WebUI 改动与统一验证。
+2. **已收口基线**：`S4-B0`（`T1 / T2 / T5a`，commit `f3e3b26b` ＋ [静态 CR PASS](../reviews/2026-12-05-s4-b0-static-code-review.md)）与 `S4-B1` 内 `T6` 代码（commit `f4c6f278`，`access-store` 161 测＋`typecheck` 绿）已落盘。
+3. **开发与 CR 拆轨并行（Wave 1–3）**：剩余工作拆为独立开发任务（`DEV-*`）与独立静态 Code Review 任务（`CR-*`），按共享写锁分 3 波流水线并行执行（见下节）。
+4. **明确暂缓（统一后置）**：
+   - **WebUI 轨**：`RoleDetail.tsx`（0161 复制／说明交互）、`TableWhitelist.tsx`（0173-T04）前端联动与真实前台浏览器＋即时计时、`lint:design-system` 页面复核。
+   - **Docker 轨**：`171-C N-02` Docker split 冷启实跑、`171-F` 专用卷迁移→切源 WAL 完整 `SC-04` 实跑、`seed-rwd0173-fixtures.mjs --apply` 容器灌数。
+   - **统一验证轨**：`173-T00` 冻结基座正式配对基线、最终共享候选 `G-DAY0`、四套全量 `G-SUITE-CDP / LCR / WRC / RWD`、`TB-173-8` 局部并压、`REQ-0162` UAT。
+5. **诚实边界**：静态 PASS ≠ UAT PASS ≠ 功能合同收口 ≠ 可上线；后置证据未齐前不得宣称运行／页面验证完成。
+
+### 剩余工作并行拆分（Wave 1–3：Dev ∥ CR，不含 Docker／WebUI／统一验证）
+
+> **工作区隔离前提**：当前主工作区混有并发未提交改动（`REQ-0191`/`0192` 等，已触及 `acl.ts`、`ops-ktx-batch.ts` 与 `e2e-ledger.md`）。并行执行须使用独立分支／worktree（或先隔离无关改动），严禁串味提交。
+
+```text
+Wave 1（4 路无冲突并行）
+  ├─ [CR-T6]   独立审阅 T6 (f4c6f278) ＋ 回写进度板 TB-171-E
+  ├─ [DEV-T3]  0161 服务端写主路径（tokens.ts / roles.ts / req0161-first-grant.ts / ops-ktx-batch.ts / 161-D 夹具单测；不改 RoleDetail.tsx）
+  ├─ [DEV-T4a] 0172 服务端读面索引化（row-policy-views / authorization-summary / access-map / acl.ts / 金样本单测；不碰 roles.ts 与前端）
+  └─ [DEV-T7]  0171-F 切源／回退／0143 退场门禁静态代码与单测（wal-sc04-cutover* / wal-rollback-bundle* / 切源脚本；不跑 Docker，不改 0143 代码）
+
+Wave 2（DEV-T3 合入共享文件后启动，5 路流水线并行）
+  ├─ [CR-T3]   独立审阅 DEV-T3
+  ├─ [CR-T4a]  独立审阅 DEV-T4a
+  ├─ [CR-T7]   独立审阅 DEV-T7
+  ├─ [DEV-T4b] 0172-W1 宽角色确认落盘／内存残项 H-01/M-01（在 DEV-T3 后串行合入 roles.ts，不改前端）
+  └─ [DEV-T5b] 0173-T07 Ops 批量去重（在 DEV-T3 后独占 ops-ktx-batch.ts＋定向单测）
+
+Wave 3（收尾 CR 并行 → 台账 S4 复写）
+  ├─ [CR-T4b] ∥ [CR-T5b]（并行独立审阅）
+  └─ 全部 CR-* PASS → [DEV-T8]（主列车 4 条台账升 S4）→ [CR-T8]（文档与门禁终审）
+```
+
+| 并行 Task | 类型 | 波次 | 依赖 | 独占／串行边界 | 出口证据 |
+|---|---|---|---|---|---|
+| **CR-T6** | CR | Wave 1 | `f4c6f278` | 只读代码＋写 `docs/reviews/`＋进度板 | `docs/reviews/2026-12-05-s4-b1-t6-static-cr.md`＋进度板 `TB-171-E` 回写 |
+| **DEV-T3** | Dev | Wave 1 | `T6` | `tokens.ts`、`roles.ts`、`req0161-first-grant.ts`、`ops-ktx-batch.ts`、`161-D` 夹具 | 0161 定向 Vitest＋`typecheck` 绿（不含 `RoleDetail.tsx`） |
+| **DEV-T4a** | Dev | Wave 1 | `T2` | `row-policy-views.ts`、`authorization-summary.ts`、`access-map.ts`、`acl.ts`、金样本脚本 | 读面与等价 Vitest＋`typecheck` 绿（不碰 `roles.ts`） |
+| **DEV-T7** | Dev | Wave 1 | `T6` | `access-store/wal-sc04-cutover*`、`wal-rollback-bundle*`、切源脚本单测 | `access-store` 切源／回退／0143 门禁单测＋`typecheck` 绿（不跑 Docker、不改 `0143`） |
+| **CR-T3** | CR | Wave 2 | `DEV-T3` | 只读代码＋写 `docs/reviews/` | `docs/reviews/2026-12-05-s4-b1-t3-static-cr.md` |
+| **CR-T4a** | CR | Wave 2 | `DEV-T4a` | 只读代码＋写 `docs/reviews/` | `docs/reviews/2026-12-05-s4-b1-t4a-static-cr.md` |
+| **CR-T7** | CR | Wave 2 | `DEV-T7` | 只读代码＋写 `docs/reviews/` | `docs/reviews/2026-12-05-s4-b2-t7-static-cr.md` |
+| **DEV-T4b** | Dev | Wave 2 | `DEV-T3` | `roles.ts`（在 `DEV-T3` 后串行接棒） | 宽角色确认落盘与内存残项定向 Vitest＋`typecheck` 绿 |
+| **DEV-T5b** | Dev | Wave 2 | `DEV-T3` | `ops-ktx-batch.ts`（在 `DEV-T3` 后独占） | `173-T07` 两项 Ops 批量去重定向 Vitest＋`typecheck` 绿 |
+| **CR-T4b** | CR | Wave 3 | `DEV-T4b` | 只读代码＋写 `docs/reviews/` | `docs/reviews/2026-12-05-s4-b1-t4b-static-cr.md` |
+| **CR-T5b** | CR | Wave 3 | `DEV-T5b` | 只读代码＋写 `docs/reviews/` | `docs/reviews/2026-12-05-s4-b2-t5b-static-cr.md` |
+| **DEV-T8** | Dev | Wave 3 | 上述 `CR-*` 全 PASS | 仅文档：4 条 Spec／Plan、backlog、plans README、`e2e-ledger.md`、进度板 | 主列车 4 条同码 S4；全量文档门禁绿（注：工作区外围 `REQ-0191` 需隔离或另修） |
+| **CR-T8** | CR | Wave 3 | `DEV-T8` | 只读＋写 `docs/reviews/` | `docs/reviews/2026-12-05-s4-b3-t8-doc-cr.md` |
 
 ## 任务清单（MECE 切片）
 

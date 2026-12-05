@@ -771,6 +771,11 @@ export class OpsConnectionTablesAdapter implements OpsToolAdapter {
     KTX_GROUP_STATES.delete(ctx.executionId);
   }
 
+  /** 组撤销或未写拒绝后的清理：丢弃本组前像暂存，避免内存泄漏。 */
+  async discardGroup(ctx: OpsGroupContext): Promise<void> {
+    KTX_GROUP_STATES.delete(ctx.executionId);
+  }
+
   async verifyGroup(ctx: OpsGroupContext): Promise<OpsGroupVerifyResult> {
     // 核验：目标连接的 enabled_tables / schemas 是否与计划一致。
     try {

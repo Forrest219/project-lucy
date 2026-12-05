@@ -27,9 +27,11 @@ import {
   buildAdminPermissionContext,
   capabilityDigest,
   compileRoleForAdmin,
+  createAdminSummaryRoleCompileMemo,
   resolveEffectivePermissionsBatchForAdmin,
   type AdminPermissionContext,
-  type EffectiveCapability
+  type EffectiveCapability,
+  type RoleCompileMemo
 } from "../proxy/acl.js";
 import {
   computeFinalRowsForTable,
@@ -177,6 +179,8 @@ export type RowPolicyViewBase = {
   /** The roles whose template reference did not resolve. */
   templateIssueRoleIds: string[];
   generation: PolicyGeneration;
+  /** REQ-0172 SC-06 — request-scoped role compile memo seeded from T2 RolePolicyIndex. */
+  roleCompileMemo?: RoleCompileMemo;
 };
 
 /**
@@ -196,9 +200,10 @@ export async function readRowPolicyViewBase(projectRoot: string, captured?: Capt
   if (!snapshot.runtimeConfig) return { ok: false, snapshot };
   const expanded = expandRowPolicyTemplatesInConfig(snapshot.runtimeConfig);
   const context = await buildAdminPermissionContext(expanded.config);
+  const roleCompileMemo = createAdminSummaryRoleCompileMemo();
   const roles: RowPolicyViewBase["roles"] = [];
   for (const roleId of Object.keys(expanded.config.roles ?? {}).sort()) {
-    const compiled = await compileRoleForAdmin(roleId, context);
+    const compiled = await compileRoleForAdmin(roleId, context, { roleCompileMemo });
     roles.push({
       roleId,
       ok: compiled.ok,
@@ -217,7 +222,8 @@ export async function readRowPolicyViewBase(projectRoot: string, captured?: Capt
       config: expanded.config,
       roles,
       templateIssueRoleIds,
-      generation: currentPolicyGeneration()
+      generation: currentPolicyGeneration(),
+      roleCompileMemo
     }
   };
 }
@@ -408,6 +414,7 @@ async function readAgentBranches(
   const inputs: PreviewAgentInput[] = [];
   if (grantingRoleIds.length === 0) return { branches, failures, inputs };
 
+  const grantingRoleIdSet = new Set(grantingRoleIds);
   const users = base.config.users ?? [];
   const reachable = users.filter((user) => {
     const roleIds = Array.isArray(user.roles)
@@ -415,13 +422,14 @@ async function readAgentBranches(
       : typeof user.role === "string" && user.role.trim()
         ? [user.role.trim()]
         : [];
-    return roleIds.some((roleId) => grantingRoleIds.includes(roleId));
+    return roleIds.some((roleId) => grantingRoleIdSet.has(roleId));
   });
   if (reachable.length === 0) return { branches, failures, inputs };
 
   const batch = await resolveEffectivePermissionsBatchForAdmin(
     reachable.map((user) => user.id),
-    base.context
+    base.context,
+    base.roleCompileMemo ? { roleCompileMemo: base.roleCompileMemo } : undefined
   );
   for (const user of reachable) {
     const enabled = user.enabled !== false;
@@ -540,12 +548,16 @@ export async function readRowPolicyTableView(
   // row limits. `computeFinalRowsForTable` is the ONE implementation.
   const computed = computeFinalRowsForTable(tableKey, roleGrants, agentRead.inputs);
 
-  const agents: RowPolicyViewAgentBranch[] = agentRead.branches.map((branch) => {
-    const final = computed.ok
-      ? computed.preview.finalRowsByAgent.find((row) => row.agentId === branch.agentId)?.finalRows ?? null
-      : null;
-    return { ...branch, finalRows: final };
-  });
+  const finalRowsByAgentId = new Map<string, RowGrant | null>();
+  if (computed.ok) {
+    for (const row of computed.preview.finalRowsByAgent) {
+      if (!finalRowsByAgentId.has(row.agentId)) finalRowsByAgentId.set(row.agentId, row.finalRows);
+    }
+  }
+  const agents: RowPolicyViewAgentBranch[] = agentRead.branches.map((branch) => ({
+    ...branch,
+    finalRows: finalRowsByAgentId.get(branch.agentId) ?? null
+  }));
 
   const failures = [...roleFailures, ...agentRead.failures];
   const capabilities = base.roles.flatMap((role) => role.capabilities);

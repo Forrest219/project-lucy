@@ -10,8 +10,9 @@
  * 不算。从无写权→可写触发整钥吊销转换；已有写权后再扩工具／范围（含概念⇄Wave-1
  * 双向扩权）**不**重复整钥吊销，只要求 Admin 复核。
  *
- * Wave-1 专用探测仍导出 `roleSetHasWaveAWriteBinding`／`isFirstWaveAGrantTransition`
- * 供 REQ-0161 窄口径对照；`enforceFirstGrantRevocationInvariant` 使用统一谓词。
+ * 按 Spec §5.2.1，管理面凭据转换与写权绑定门禁一律使用统一谓词
+ * `roleSetHasControlPlaneWriteBinding`／`isFirstControlPlaneWriteGrantTransition`，
+ * 不再保留仅 Wave-1 的窄口径转换函数，避免管理面与 WAL joint 内核出现双口径。
  *
  * 提交不变量（Spec §5.2 规则 1／3）：任一 Agent 从无有效控制面写权限转为可写时（含失权后
  * 重新授予），其此次转换前已签发的全部 Token——包括已过期 Token 与停用 Agent 的
@@ -26,19 +27,8 @@ import type { FastifyReply } from "fastify";
 import { getAuditDb } from "./audit.js";
 import {
   hasEffectiveControlPlaneWriteGrant,
-  hasWaveAWriteGrant,
   type OpsAccessConfigLike
 } from "../ops/ops-grants.js";
-
-/**
- * 管理面 Wave-1 绑定判定（窄口径，REQ-0161 Wave-1 对照仍可用）。
- */
-export function roleSetHasWaveAWriteBinding(
-  config: OpsAccessConfigLike | undefined,
-  roleIds: readonly string[]
-): boolean {
-  return hasWaveAWriteGrant(config, roleIds, null);
-}
 
 /**
  * REQ-0161 §5.2.1／REQ-0170 SC-21 — 完整有效控制面写集合绑定（Wave-1 ∪ 概念写）。
@@ -48,20 +38,6 @@ export function roleSetHasControlPlaneWriteBinding(
   roleIds: readonly string[]
 ): boolean {
   return hasEffectiveControlPlaneWriteGrant(config, roleIds, null);
-}
-
-/**
- * 单个主体在给定前后完整 ACL 下是否发生「首次 Wave-1 写授权」转换（窄口径）。
- */
-export function isFirstWaveAGrantTransition(input: {
-  previousConfig: OpsAccessConfigLike | undefined;
-  previousRoleIds: readonly string[];
-  candidateConfig: OpsAccessConfigLike | undefined;
-  candidateRoleIds: readonly string[];
-}): boolean {
-  const wasWritable = roleSetHasWaveAWriteBinding(input.previousConfig, input.previousRoleIds);
-  if (wasWritable) return false;
-  return roleSetHasWaveAWriteBinding(input.candidateConfig, input.candidateRoleIds);
 }
 
 /**

@@ -283,10 +283,31 @@ export interface RowPolicyCatalogPhase {
    * manifest read/parse (a `files` memo miss). Hits perform none.
    */
   manifestFileReads: number;
+  /**
+   * REQ-0172 H-01 — true once {@link disposeRowPolicyCatalogPhase} has torn
+   * down this phase at the end of its lifetime. Any accidental post-dispose
+   * read fails closed instead of silently re-reading drifted disk bytes
+   * (Codex B-04 guard).
+   */
+  disposed: boolean;
 }
 
 export function createRowPolicyCatalogPhase(): RowPolicyCatalogPhase {
-  return { entries: new Map(), files: new Map(), manifestFileReads: 0 };
+  return { entries: new Map(), files: new Map(), manifestFileReads: 0, disposed: false };
+}
+
+/**
+ * REQ-0172 H-01 — terminal teardown of a phase-owned catalog memo.
+ *
+ * Drops all retained field Sets (`entries`) and parsed Schema Manifest ASTs
+ * (`files`) while preserving `manifestFileReads` as a truthful counter. Marks
+ * the phase `disposed` so no subsequent call can silently miss and re-read
+ * potentially drifted disk bytes (Codex B-04). Idempotent.
+ */
+export function disposeRowPolicyCatalogPhase(phase: RowPolicyCatalogPhase): void {
+  phase.entries.clear();
+  phase.files.clear();
+  phase.disposed = true;
 }
 
 function catalogCacheKey(connectionId: string, sourceName: string, schema?: string): string {
@@ -576,6 +597,9 @@ function phaseResolvedManifestFile(
   absPath: string,
   relPath: string
 ): Promise<ResolvedManifestFile> {
+  if (phase.disposed) {
+    return Promise.reject(new Error("row_policy_catalog_phase_disposed"));
+  }
   let pending = phase.files.get(absPath);
   if (!pending) {
     phase.manifestFileReads += 1;
@@ -885,6 +909,9 @@ async function cachedCatalogEntry(
   phase?: RowPolicyCatalogPhase
 ): Promise<CachedCatalog> {
   if (phase) {
+    if (phase.disposed) {
+      throw new Error("row_policy_catalog_phase_disposed");
+    }
     // Phase-owned freshness: the phase NEVER consults the process-global
     // display cache — not as a stat/epoch-trusted source of truth, and not as
     // a sink for this phase's fresh reads. Within the phase each canonical

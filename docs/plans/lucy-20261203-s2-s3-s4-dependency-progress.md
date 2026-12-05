@@ -47,7 +47,7 @@
 |---|---|---|
 | D 文档 B1 | D1–D4 文档出口已核；**G-DOC-B1 DONE** | 实现／UAT 仍另轨 |
 | N 清号 | N1／N2 DONE；G-ID-CLEAN 抽检绿 | 作者包／0182／0175–0179 仍未入活跃主表（有意） |
-| T 主列车 | S3 实施中；进入 **R2** 调度 | 共享写串行；FENCE／WRITE／B2 |
+| T 主列车 | 主列车 4 条（0161／0171／0172／0173）已推 **S4**（后端／脚本静态实现＋独立 CR PASS；Docker／WebUI／统一验证后置） | G-DAY0／四套 G-SUITE-* 未闭 |
 | S 卫星 | 0175–0179 草稿登记 DONE；运行多未授权 | 0170 另授权；≠ 开发授权 |
 
 ---
@@ -80,8 +80,8 @@
 | TB-171-B | DOING | 主会话 | [CR1](../reviews/2026-12-04-r2-w1-171bc-cr1.md)；[Codex CR2 有条件通过](../reviews/2026-12-04-r2-w1-171bc-codex-cr2.md)；定向 30 测绿 | W1 切片定稿；**N-01** 兼容路径 byUserId 全量替换／ACL 等价／内存未闭 |
 | TB-171-C | DOING | 主会话 | 同上；`LUCY_SPLIT_RUNTIME`＋`docker-init` B-01 已修 | W1 接线定稿；**N-02** Docker split 实跑／冷启连续性未闭 |
 | TB-171-D | DONE | Codex＋主会话 | [W6](../reviews/2026-12-04-r2-w6-codex-remediation.md)；T06／N-01／T07／T08 CR2；[path1 UDS](../reviews/2026-12-04-r2-path1-uds-lost-reply-cr1.md)；[出口 CR2](../reviews/2026-12-04-r2-path1-exit-codex-cr2.md) | → **G-171-FENCE／WRITE DONE**；切源后完整 171-SC-04 → R3 |
-| TB-171-E | REVIEW | 主会话（R2-W3） | [CR1](../reviews/2026-12-04-r2-w3-171e-s521-cr1.md)；[CR2 有条件通过](../reviews/2026-12-04-r2-w3-171e-s521-codex-cr2.md)；joint 19 绿 | §5.2.1 写集合切片定稿；整项仍等 FENCE／Docker／SC-05 |
-| TB-171-F | REVIEW | 主会话 | [CR1](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-cr1.md)；[CR2 有条件通过](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-codex-cr2.md) | R3-W1 前置定稿；Docker 完整 SC-04 待 W2 实跑 |
+| TB-171-E | REVIEW | 主会话（R2-W3） | [CR1](../reviews/2026-12-04-r2-w3-171e-s521-cr1.md)；[CR2 有条件通过](../reviews/2026-12-04-r2-w3-171e-s521-codex-cr2.md)；`f4c6f278`＋[T6 静态 CR](../reviews/2026-12-05-s4-b1-t6-static-cr.md)（access-store 21 files／161 测绿、typecheck 绿） | §5.2.1 写集合＋WAL 依赖代次边界静态定稿；Docker WAL 写剖面／SC-05 实跑后置 |
+| TB-171-F | REVIEW | 主会话 | [CR1](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-cr1.md)；[CR2 有条件通过](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-codex-cr2.md)；[CR-T7](../reviews/2026-12-05-s4-b2-t7-static-cr.md)（WAL 切源／回退防复活／0143 退场门禁静态 CR-PASS） | R3-W1 前置定稿＋Wave 2 静态收口；Docker 完整 SC-04／SC-07 待实跑 |
 | TB-171-G | BLOCKED | | INDEX FAIL | **R3**；等最终候选 |
 
 ### 3.4 Lane T · 161
@@ -89,17 +89,17 @@
 | TB-ID | 状态 | Owner | 证据 | 备注 |
 |---|---|---|---|---|
 | TB-161-A | DOING | Codex（PM 跟踪；本轮未实施该项） | [LCR 集成跑次](../qa/uat/suites/lucy-config-control-plane-role/runs/2026-12-03-codex-v040-docker-integration.md) | R2 可并行非共享 |
-| TB-161-B | TODO | | | R3／续作：171 提交／激活接口已齐（G-171-FENCE／WRITE DONE） |
+| TB-161-B | REVIEW | 主会话 | [CR-T3](../reviews/2026-12-05-s4-b1-t3-static-cr.md)（§5.2.1 统一控制面写权谓词静态 CR-PASS，22 tests 绿） | 171 提交／激活接口已齐＋§5.2.1 静态闭环；Docker／WebUI 实跑后置 |
 | TB-161-C | DOING | Codex（PM 跟踪；本轮未实施该项） | 同上集成跑次 | R2；复制／写入；共享写后合 |
-| TB-161-D | REVIEW | 主会话 | [CR1](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-cr1.md)；[CR2 有条件通过](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-codex-cr2.md)（N-02：确认 `LUCY_UAT_READONLY_ROLE`） | R3-W1 前置定稿；demo 实际 seed 待 W2/W3 |
+| TB-161-D | REVIEW | 主会话 | [CR1](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-cr1.md)；[CR2 有条件通过](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-codex-cr2.md)（N-02：确认 `LUCY_UAT_READONLY_ROLE`）；[CR-T3](../reviews/2026-12-05-s4-b1-t3-static-cr.md)（LCR-07C 夹具脚本与单测静态 CR-PASS） | R3-W1 前置定稿＋Wave 2 静态收口；demo 实际 seed 待实跑 |
 
 ### 3.5 Lane T · 172
 
 | TB-ID | 状态 | Owner | 证据 | 备注 |
 |---|---|---|---|---|
-| TB-172-W1 | REVIEW | 主会话；会话标识：`af983906-5b99-4b16-a9e2-7808c3debb53` | Codex rereview2：**通过**（B-01～B-04）；相关单测绿；证据见 `docs/reviews/2026-12-03-batch0-wide-role-preview-fix-codex-rereview2.md` | R2 收口确认落盘；INDEX 仍 FAIL；H-01／M-01 内存未闭 |
+| TB-172-W1 | REVIEW | 主会话；会话标识：`af983906-5b99-4b16-a9e2-7808c3debb53` | Codex rereview2：**通过**（B-01～B-04）；证据见 `docs/reviews/2026-12-03-batch0-wide-role-preview-fix-codex-rereview2.md`；[CR-T4b](../reviews/2026-12-05-s4-b1-t4b-static-cr.md)（H-01 相位终态释放＋B-04 防漂移静态 CR-PASS） | H-01 静态闭合；INDEX 仍 FAIL；Docker／WebUI 实跑后置 |
 | TB-172-W2 | DONE | Codex＋主会话 | [W6](../reviews/2026-12-04-r2-w6-codex-remediation.md)；B-2 CR2；[夹具 CR1](../reviews/2026-12-04-r2-path1-b2-mint-fixture-cr1.md)；[出口 CR2](../reviews/2026-12-04-r2-path1-exit-codex-cr2.md) | → **G-172-B2 DONE**（接口）；**172-SC-04** → R3 |
-| TB-172-W3 | REVIEW | 主会话 | [CR1](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-cr1.md)；[CR2 有条件通过](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-codex-cr2.md) | R3-W1 前置定稿；target-3m 实际导出待 W2/W3 |
+| TB-172-W3 | REVIEW | 主会话 | [CR1](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-cr1.md)；[CR2 有条件通过](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-codex-cr2.md)；[CR-T4a](../reviews/2026-12-05-s4-b1-t4a-static-cr.md)（治理读面与访问关系图线性化＋金样本脚本单测静态 CR-PASS） | R3-W1 前置定稿＋Wave 2 静态收口；target-3m 实际导出待实跑 |
 
 ### 3.6 Lane T · 173
 
@@ -108,7 +108,7 @@
 | TB-173-0 | DOING | Codex（PM 跟踪；本轮未实施该项） | [RWD runs](../qa/uat/suites/runtime-work-deduplication/runs/) | R2 基线可并行 |
 | TB-173-1 | TODO | | | R3 可领：G-172-B2＋G-171-FENCE 已齐；严复验可先 |
 | TB-173-2 | DOING | Codex（PM 跟踪；本轮未实施该项） | | R2 可拆单并行（无冲突文件） |
-| TB-173-7 | TODO | | | R3 可领：G-171-WRITE 已齐；分进程正式取证仍须 0161 正式身份联验 |
+| TB-173-7 | REVIEW | 主会话 | [CR-T5b](../reviews/2026-12-05-s4-b2-t5b-static-cr.md)（`ops-ktx-batch` `discardGroup` 补齐＋SC-07 单测静态 CR-PASS） | G-171-WRITE 已齐＋T07 静态闭环；分进程正式取证仍须 0161 正式身份联验 |
 | TB-173-8 | BLOCKED | | INDEX FAIL | **R3**；并压 |
 
 ### 3.7 Lane S（摘）
@@ -157,6 +157,9 @@
 | 25 | R3-W1 CR2 定稿：委托人授权代理 Codex 独立审阅（Gemini） | 171-F／172-W3／161-D | 代理 Codex→主会话回写 | **有条件通过**：[CR2](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-codex-cr2.md) 四项全过；CR2 独立复跑 2 files／11 tests 绿；N-01 实跑→W2/W3；N-02 `LUCY_UAT_READONLY_ROLE` 确认；N-03 CR1 描述已对齐；N-04 工作区隔离；**放行 R3-W2** |
 | 26 | R3-W2 scoped Day-0：WAL 权威候选运行取证 | 171-G／G-DAY0 | 主会话 | **scoped PASS**：[跑次](../qa/uat/suites/control-data-plane-decoupling/runs/2026-12-04-r3-w2-gday0.md)；非最终共享候选；G-DAY0／四套 G-SUITE-* 仍开 |
 | 27 | S4-B0 静态 review：T1 台账／T2 0171 主轴／T5a 0173 去重 | T1／T2／T5a | Codex＋主会话 | **静态 CR-PASS**：[Review](../reviews/2026-12-05-s4-b0-static-code-review.md)；`typecheck`／状态与台账 lint／定向 Vitest 通过；实跑与浏览器证据按 Plan v0.5 后置；本批已 commit |
+| 28 | S4-B1 静态 review：T6 WAL 依赖代次边界（`f4c6f278`） | TB-171-E／T6 | 独立静态 CR（Wave 1） | **静态 CR-PASS**：[T6 静态 CR](../reviews/2026-12-05-s4-b1-t6-static-cr.md)；`access-store` 21 files／161 tests 绿、`typecheck` 绿；阻塞 0、非阻塞 3；Docker WAL 写剖面与 SC-05 实跑后置（≠ UAT PASS／功能合同收口） |
+| 29 | S4-B1／B2 静态 review（Wave 2–3）：DEV-T3／T4a／T4b／T7／T5b | 161-B·D／172-W1·W3／171-F／173-7 | 独立静态 CR（Wave 2–3） | **全部静态 CR-PASS**：[CR-T3](../reviews/2026-12-05-s4-b1-t3-static-cr.md) · [CR-T4a](../reviews/2026-12-05-s4-b1-t4a-static-cr.md) · [CR-T4b](../reviews/2026-12-05-s4-b1-t4b-static-cr.md) · [CR-T7](../reviews/2026-12-05-s4-b2-t7-static-cr.md) · [CR-T5b](../reviews/2026-12-05-s4-b2-t5b-static-cr.md)；阻塞 0；WebUI／Docker／统一验证后置 |
+| 30 | DEV-T8 台账同步（Wave 3 静态 S4 收口）：主列车 4 条推进 S4 | 0161／0171／0172／0173 | Wave 3 台账同步 | **DONE**：4 对 Spec／Plan、常青池、plans 索引、e2e-ledger 与本进度板同步至 `S4｜实现已落地，待验收`；测试台 UAT `FAIL`／`BLOCKED` 与最终候选 `G-DAY0`／四套 `G-SUITE-*` 维持原样不动（≠ UAT PASS；≠ 功能合同收口；≠ 可上线） |
 
 ---
 

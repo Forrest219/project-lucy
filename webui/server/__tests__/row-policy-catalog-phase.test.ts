@@ -353,4 +353,123 @@ describe("REQ-0172 Day-0 follow-up — strict row proof unchanged", () => {
     expect(driftWindow.catalogPhase.manifestFileReads).toBe(1);
     expect(driftedVerification.session?.compileInputsDigest).not.toBe(session.compileInputsDigest);
   });
+
+  it("REQ-0172 H-01 / B-04 — terminal dispose drops field Sets & parsed Manifests without allowing post-dispose drift", async () => {
+    const manifestWithCategory = sessionManifest("aaaa", "region");
+    const manifestWithoutCategory = `tables:
+  # manifest pack aaaa
+  alpha:
+    table: fin.alpha
+    columns:
+      - name: region
+  beta:
+    table: fin.beta
+    columns:
+      - name: region
+`;
+    const { preview } = await useProject(manifestWithCategory);
+    const baseConfig = BASE_CONFIG;
+
+    // 1) Internally-owned compact verify disposes catalogPhase.entries & files
+    //    at phase exit while preserving truthful manifestFileReads.
+    const initialWindow = preview.createRowPolicyPreviewWindow();
+    const initialSession = await preview.buildRowPolicyPreviewSession({
+      roleId: "wide_role",
+      role: DRAFT_ROLE as never,
+      baseConfig,
+      baseAccessVersion: "base-v1",
+      window: initialWindow
+    });
+    await preview.observeSessionTables(initialSession, { removeRole: false });
+    const confirmation = preview.makeRowPolicyPreviewConfirmation(initialSession);
+    initialWindow.dispose();
+    expect(initialWindow.catalogPhase.disposed).toBe(true);
+    expect(initialWindow.catalogPhase.entries.size).toBe(0);
+    expect(initialWindow.catalogPhase.files.size).toBe(0);
+    expect(initialWindow.catalogPhase.manifestFileReads).toBe(1);
+    // Fail-closed guard: accidental post-dispose read throws instead of
+    // silently re-reading potentially drifted disk bytes (Codex B-04).
+    await expect(
+      initialWindow.fieldCatalogFor({ connectionId: "warehouse", schema: "fin", sourceName: "alpha" })
+    ).rejects.toThrow("row_policy_catalog_phase_disposed");
+
+    const ownedCompactVerify = await preview.verifyRowPolicyPreviewConfirmation({
+      roleId: "wide_role",
+      role: DRAFT_ROLE as never,
+      confirmation,
+      baseConfig,
+      baseAccessVersion: "base-v1",
+      retention: "compact"
+    });
+    expect(ownedCompactVerify.ok).toBe(true);
+    expect(ownedCompactVerify.session?.window.catalogPhase.disposed).toBe(true);
+    expect(ownedCompactVerify.session?.window.catalogPhase.entries.size).toBe(0);
+    expect(ownedCompactVerify.session?.window.catalogPhase.files.size).toBe(0);
+    expect(ownedCompactVerify.session?.window.catalogPhase.manifestFileReads).toBe(1);
+
+    // 2) B-04 regression: seal a caller-owned window, then remove `category`
+    //    (needed by agent_constrained's personal constraint) from disk.
+    //    Both compact verify and caller-owned confirmationOnly stay on the
+    //    sealed snapshot (physical reads === 1) and do NOT dispose the
+    //    caller-owned window; a fresh window sees the drift and rejects.
+    const sharedWindow = preview.createRowPolicyPreviewWindow();
+    const sealed = await sharedWindow.fieldCatalogFor({
+      connectionId: "warehouse",
+      schema: "fin",
+      sourceName: "alpha"
+    });
+    expect(sealed.status).toBe("loaded");
+    expect(sharedWindow.catalogPhase.manifestFileReads).toBe(1);
+
+    await writeFile(manifestPath(), manifestWithoutCategory, "utf8");
+    await utimes(manifestPath(), FIXED_MTIME, FIXED_MTIME);
+
+    const sharedVerify = await preview.verifyRowPolicyPreviewConfirmation({
+      roleId: "wide_role",
+      role: DRAFT_ROLE as never,
+      confirmation,
+      baseConfig,
+      baseAccessVersion: "base-v1",
+      window: sharedWindow,
+      retention: "compact"
+    });
+    expect(sharedVerify.ok).toBe(true);
+    expect(sharedWindow.catalogPhase.disposed).toBe(false);
+    expect(sharedWindow.catalogPhase.entries.size).toBeGreaterThan(0);
+    expect(sharedWindow.catalogPhase.files.size).toBe(1);
+    expect(sharedWindow.catalogPhase.manifestFileReads).toBe(1);
+
+    // Caller can still reuse the sealed window after verify, then dispose it.
+    const afterVerify = await sharedWindow.fieldCatalogFor({
+      connectionId: "warehouse",
+      schema: "fin",
+      sourceName: "alpha"
+    });
+    expect(afterVerify.status).toBe("loaded");
+    if (afterVerify.status === "loaded") {
+      expect(afterVerify.catalog?.columns.has("category")).toBe(true);
+    }
+    expect(sharedWindow.catalogPhase.manifestFileReads).toBe(1);
+
+    sharedWindow.dispose();
+    expect(sharedWindow.catalogPhase.disposed).toBe(true);
+    expect(sharedWindow.catalogPhase.entries.size).toBe(0);
+    expect(sharedWindow.catalogPhase.files.size).toBe(0);
+
+    // A brand-new window reads the mutated disk manifest and fails closed on
+    // the missing personal-constraint field `category`.
+    const freshVerify = await preview.verifyRowPolicyPreviewConfirmation({
+      roleId: "wide_role",
+      role: DRAFT_ROLE as never,
+      confirmation,
+      baseConfig,
+      baseAccessVersion: "base-v1",
+      retention: "compact"
+    });
+    expect(freshVerify.ok).toBe(false);
+    expect(freshVerify.reason).toBe("preview_failed");
+    expect(freshVerify.session?.window.catalogPhase.disposed).toBe(true);
+    expect(freshVerify.session?.window.catalogPhase.entries.size).toBe(0);
+    expect(freshVerify.session?.window.catalogPhase.files.size).toBe(0);
+  });
 });

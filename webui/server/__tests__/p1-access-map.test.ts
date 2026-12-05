@@ -949,6 +949,153 @@ describe("REQ-0172 SC-07 · 访问关系图折叠索引等价（§5.4）", () =>
     expect(folded.nodes).toBe(graph.nodes);
     expect(folded.edges).toBe(graph.edges);
   });
+
+  it("REQ-0172 SC-07 — countOrphanGrants 在 3,000 表 × 200 角色夹具下等价且 P95 ≤ 300ms", () => {
+    const tableCount = 3000;
+    const roleCount = 200;
+    const connections = ["conn_0", "conn_1", "conn_2"];
+    const schemas = ["fin", "ops", "sales"];
+    const sourceMapEntries = Array.from({ length: tableCount }, (_, i) => {
+      const connectionId = connections[i % connections.length]!;
+      const schema = schemas[Math.floor(i / connections.length) % schemas.length]!;
+      const sourceName = `tbl_${String(i).padStart(4, "0")}`;
+      return { connectionId, schema, sourceName, physicalTable: `${schema}.${sourceName}` };
+    });
+    // Enable 80% of tables; 20% remain orphaned.
+    const enabledTables = new Map<string, Set<string>>(connections.map((c) => [c, new Set<string>()]));
+    for (let i = 0; i < tableCount; i += 1) {
+      if (i % 5 !== 0) {
+        const e = sourceMapEntries[i]!;
+        enabledTables.get(e.connectionId)!.add(e.physicalTable);
+      }
+    }
+    const roleIds = Array.from({ length: roleCount }, (_, r) => `role_${String(r).padStart(3, "0")}`);
+    const roles: Record<
+      string,
+      { allow?: { source_scope?: string; tableSelectors?: Array<{ connection?: string; schema: string; names?: string[] }> } }
+    > = {};
+    for (let r = 0; r < roleCount; r += 1) {
+      const conn = connections[r % connections.length]!;
+      const schema = schemas[r % schemas.length]!;
+      // Each role declares 30 tables from its (conn, schema) slice (some enabled, some orphaned).
+      const names: string[] = [];
+      for (let k = 0; k < 30; k += 1) {
+        const idx = (r * 15 + k * 9) % tableCount;
+        const e = sourceMapEntries[idx]!;
+        if (e.connectionId === conn && e.schema === schema) {
+          names.push(e.sourceName);
+        }
+      }
+      // Guarantee at least 15 names per role from matching (conn, schema)
+      if (names.length < 15) {
+        for (const e of sourceMapEntries) {
+          if (e.connectionId === conn && e.schema === schema) {
+            names.push(e.sourceName);
+            if (names.length >= 15) break;
+          }
+        }
+      }
+      roles[roleIds[r]!] = {
+        allow: { tableSelectors: [{ connection: conn, schema, names }] }
+      };
+    }
+
+    // Naive reference oracle (pre-index linear scan)
+    const naiveOrphans = new Set<string>();
+    for (const roleId of roleIds) {
+      const role = roles[roleId];
+      for (const selector of role?.allow?.tableSelectors ?? []) {
+        for (const name of selector.names ?? []) {
+          for (const entry of sourceMapEntries) {
+            if (entry.connectionId !== selector.connection) continue;
+            if (entry.schema !== selector.schema) continue;
+            if (entry.sourceName !== name) continue;
+            if (enabledTables.get(entry.connectionId)?.has(entry.physicalTable)) continue;
+            naiveOrphans.add(`${roleId}|${entry.connectionId}|${entry.schema}|${entry.sourceName}`);
+          }
+        }
+      }
+    }
+
+    const input = { roleIds, roles, sourceMapEntries, enabledTables };
+    const samples: number[] = [];
+    let actual = -1;
+    for (let i = 0; i < 40; i += 1) {
+      const start = performance.now();
+      actual = countOrphanGrants(input);
+      samples.push(performance.now() - start);
+    }
+    expect(actual).toBe(naiveOrphans.size);
+    expect(actual).toBeGreaterThan(0);
+
+    samples.sort((a, b) => a - b);
+    const p95 = samples[Math.ceil(samples.length * 0.95) - 1]!;
+    expect(p95).toBeLessThanOrEqual(300);
+  });
+
+  it("REQ-0172 SC-07 — foldAccessMapGraph 在 3,000 表 × 200 角色夹具下守恒且 P95 ≤ 300ms", () => {
+    const tableCount = 3000;
+    const roleCount = 200;
+    const connections = ["conn_0", "conn_1", "conn_2"];
+    const tablesByConn = connections.map((connectionId, cIdx) =>
+      Array.from({ length: tableCount / connections.length }, (_, i) => ({
+        connectionId,
+        schema: "fin",
+        sourceName: `tbl_${cIdx}_${String(i).padStart(4, "0")}`,
+        physicalTable: `fin.tbl_${cIdx}_${String(i).padStart(4, "0")}`
+      }))
+    );
+    const allTables = tablesByConn.flat();
+    const roleIds = Array.from({ length: roleCount }, (_, r) => `role_${String(r).padStart(3, "0")}`);
+    // Build a 3,000-table × 200-role graph directly via buildGrantLayer.
+    const contributions: AccessMapGrantSide["contributions"] = roleIds.map((roleId, r) => {
+      const start = (r * 15) % tableCount;
+      const slice = allTables.slice(start, start + 15);
+      return { agentId: `agent_${r % 10}`, roleId, sources: slice };
+    });
+    const side: AccessMapGrantSide = {
+      state: "ok",
+      problem: null,
+      failures: [],
+      identity: { configVersion: "cfg", policyVersion: "pol", sourceMapVersion: "smap", capabilityDigest: "cap" },
+      agents: Array.from({ length: 10 }, (_, a) => ({
+        id: `agent_${a}`,
+        name: `Agent ${a}`,
+        enabled: true,
+        roleIds: roleIds.filter((_, r) => r % 10 === a),
+        tokens: []
+      })),
+      contributions,
+      orphanGrants: 0,
+      enabledConnections: connections
+    };
+    const layer = buildGrantLayer({ side, withSchema: false });
+    const graph = { nodes: [...layer.nodes.values()], edges: [...layer.edges.values()] };
+    expect(graph.nodes.length).toBe(10 + roleCount + connections.length + tableCount);
+
+    const samples: number[] = [];
+    let folded = foldAccessMapGraph(graph);
+    for (let i = 0; i < 40; i += 1) {
+      const start = performance.now();
+      folded = foldAccessMapGraph(graph);
+      samples.push(performance.now() - start);
+    }
+
+    // Conservation invariant & budget bounds
+    expect(folded.folded.nodes).toBeGreaterThan(3000);
+    expect(folded.edges.reduce((sum, edge) => sum + edge.grantPaths, 0)).toBe(
+      graph.edges.reduce((sum, edge) => sum + edge.grantPaths, 0)
+    );
+    // Every depth column (excluding "other:*" summary nodes) obeys column cap
+    const nonOtherTableNodes = folded.nodes.filter((n) => n.kind === "table" && !n.id.startsWith("other:"));
+    expect(nonOtherTableNodes.length).toBeLessThanOrEqual(24);
+    const otherTable = folded.nodes.find((n) => n.id === "other:table:3");
+    expect(otherTable).toBeDefined();
+
+    samples.sort((a, b) => a - b);
+    const p95 = samples[Math.ceil(samples.length * 0.95) - 1]!;
+    expect(p95).toBeLessThanOrEqual(300);
+  });
 });
 
 describe("P1-3 访问关系图 · HTTP 端点（§6.1/§6.3）", () => {

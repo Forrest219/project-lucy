@@ -16,13 +16,17 @@ set -euo pipefail
 #   POST /api/admin/roles    — { dryRun: false, roleId, role: { description, allow } }
 #   POST /api/admin/agents   — { dryRun: false, agent: { id, name, roles } }
 #
-# Concepts write tools (verified against webui/server/ops/control-plane.ts):
-#   lucy_ops_concept_scan / lucy_ops_concept_set_canonical / lucy_ops_concept_reject
+# Concepts tools (verified against webui/server/ops/control-plane.ts):
+#   write (managedAssetKinds=["governance"], connectionScoped=false):
+#     lucy_ops_concept_scan / lucy_ops_concept_set_canonical / lucy_ops_concept_reject
+#   read-only (write=false, managedAssetKinds=["governance"], connectionScoped=false):
+#     lucy_ops_concept_list / lucy_ops_concept_show / lucy_ops_concept_summary
 #
 # Fixture identities:
-#   uat_07c_concept_agent  — concepts write role (semantic asset_kinds only)
-#   uat_07c_readonly_agent — plain data-plane Agent bound to lucy_ops_reader
-#   uat_07c_wave1_role     — Wave-1 tools (governance+semantic, demo-mysql only)
+#   uat_07c_concept_agent          — concepts write role (governance, write=true)
+#   uat_07c_concept_readonly_agent — concepts read-only control role (governance, write=false)
+#   uat_07c_readonly_agent         — plain data-plane Agent bound to LUCY_UAT_READONLY_ROLE
+#   uat_07c_wave1_role             — Wave-1 tools (governance + semantic, exact connection)
 
 BASE_URL="${LUCY_UAT_BASE_URL:?LUCY_UAT_BASE_URL required}"
 COOKIE="${LUCY_UAT_ADMIN_TOKEN:?LUCY_UAT_ADMIN_TOKEN required}"
@@ -50,21 +54,36 @@ post() {
 }
 
 echo "[lcr07c] creating concepts-write role" >&2
-post "/api/admin/roles" "$(CONNECTION="$CONNECTION" node -e '
+post "/api/admin/roles" "$(node -e '
 console.log(JSON.stringify({
   dryRun: false,
   roleId: "uat_07c_concepts_write",
   role: {
-    description: "LCR-07C fixture: concepts write only (semantic)",
+    description: "LCR-07C fixture: concepts write only (governance)",
     allow: {
       ops: [{
         tools: ["lucy_ops_concept_scan", "lucy_ops_concept_set_canonical", "lucy_ops_concept_reject"],
-        asset_kinds: ["semantic"],
-        connections: [process.env.CONNECTION]
+        asset_kinds: ["governance"]
       }]
     }
   }
 }))')" "$OUT/role-concepts-write-response.json"
+
+echo "[lcr07c] creating concepts-readonly control role" >&2
+post "/api/admin/roles" "$(node -e '
+console.log(JSON.stringify({
+  dryRun: false,
+  roleId: "uat_07c_concepts_readonly",
+  role: {
+    description: "LCR-07C control fixture: concepts read-only only (governance, write=false)",
+    allow: {
+      ops: [{
+        tools: ["lucy_ops_concept_list", "lucy_ops_concept_show", "lucy_ops_concept_summary"],
+        asset_kinds: ["governance"]
+      }]
+    }
+  }
+}))')" "$OUT/role-concepts-readonly-response.json"
 
 echo "[lcr07c] creating wave1 role" >&2
 post "/api/admin/roles" "$(CONNECTION="$CONNECTION" node -e '
@@ -74,11 +93,18 @@ console.log(JSON.stringify({
   role: {
     description: "LCR-07C fixture: Wave-1 governance+semantic",
     allow: {
-      ops: [{
-        tools: ["lucy_ops_connection_tables", "lucy_ops_source_import"],
-        asset_kinds: ["governance", "semantic"],
-        connections: [process.env.CONNECTION]
-      }]
+      ops: [
+        {
+          tools: ["lucy_ops_connection_tables"],
+          asset_kinds: ["governance"],
+          connections: [process.env.CONNECTION]
+        },
+        {
+          tools: ["lucy_ops_source_import"],
+          asset_kinds: ["semantic"],
+          connections: [process.env.CONNECTION]
+        }
+      ]
     }
   }
 }))')" "$OUT/role-wave1-response.json"
@@ -89,6 +115,13 @@ console.log(JSON.stringify({
   dryRun: false,
   agent: { id: "uat_07c_concept_agent", name: "uat_07c_concept_agent", roles: ["uat_07c_concepts_write"] }
 }))')" "$OUT/agent-concept-response.json"
+
+echo "[lcr07c] creating concepts-readonly control agent" >&2
+post "/api/admin/agents" "$(node -e '
+console.log(JSON.stringify({
+  dryRun: false,
+  agent: { id: "uat_07c_concept_readonly_agent", name: "uat_07c_concept_readonly_agent", roles: ["uat_07c_concepts_readonly"] }
+}))')" "$OUT/agent-concept-readonly-response.json"
 
 echo "[lcr07c] creating readonly agent (lucy_ops_reader)" >&2
 post "/api/admin/agents" "$(READONLY_ROLE="$READONLY_ROLE" node -e '
@@ -106,16 +139,16 @@ cat > "$OUT/fixture-manifest.json" << MANIFEST
   "mcpUrl": "$MCP_URL",
   "connection": "$CONNECTION",
   "readonlyRole": "$READONLY_ROLE",
-  "roles": ["uat_07c_concepts_write", "uat_07c_wave1_role"],
-  "agents": ["uat_07c_concept_agent", "uat_07c_readonly_agent"],
+  "roles": ["uat_07c_concepts_write", "uat_07c_concepts_readonly", "uat_07c_wave1_role"],
+  "agents": ["uat_07c_concept_agent", "uat_07c_concept_readonly_agent", "uat_07c_readonly_agent"],
   "nextSteps": [
-    "owner: issue tokens for both agents via existing token management",
+    "owner: issue tokens for fixture agents via existing token management",
     "test: verify concept agent MCP session lists only concepts tools",
-    "test: owner confirms Wave-1 expansion (copy flow)",
-    "test: verify no additional full-token revocation; original token previews Wave-1",
+    "test: owner confirms Wave-1 expansion for uat_07c_concept_agent (no additional full-token revocation; original token previews Wave-1)",
+    "test: control — adding Wave-1 to uat_07c_concept_readonly_agent requires durable revocation of preexisting tokens first",
     "test: negative — ops same-group expansion rejected without owner review"
   ]
 }
 MANIFEST
 
-echo "[lcr07c] 2 roles + 2 agents + manifest in $OUT (gitSha=$GIT_SHA)" >&2
+echo "[lcr07c] 3 roles + 3 agents + manifest in $OUT (gitSha=$GIT_SHA)" >&2

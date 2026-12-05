@@ -2619,6 +2619,7 @@ async function handleWalRolePatch(
     );
     const windowReuse = { ...windowCatalog.reuse, accessConfig: fresh.config };
     const phaseWindow = createRowPolicyPreviewWindow(windowReuse);
+    try {
     const freshValidated = await resolveRoleForWrite(roleId, freshNext, {
       allowTemplateId: true, reuse: windowReuse, roleCompileMemo: phaseWindow.roleCompileMemo
     });
@@ -2732,6 +2733,10 @@ async function handleWalRolePatch(
         throw error;
       }
     }
+    // REQ-0172 H-01 — all locked verification / gate / RACS compile consumers
+    // have finished; release parsed manifests and field Sets BEFORE WAL commit
+    // and runtime reload (counts remain readable).
+    phaseWindow.dispose();
     const operationId = racsOp?.kind === "racs" ? racsOp.operationId : walOperationIdOrReject(body, deferred);
     if (!operationId) return;
     const freshAttribution = buildRowPolicyAuditAttribution(
@@ -2815,6 +2820,9 @@ async function handleWalRolePatch(
           : {})
       }
     };
+    } finally {
+      phaseWindow.dispose();
+    }
   }, { mapPublishBusyToAccessWrite: true });
 }
 
@@ -4730,6 +4738,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         freshExisting, freshNext, freshRowPolicyConfirmationRequired ? freshConfig : undefined
       );
       const phaseWindow = createRowPolicyPreviewWindow(windowCatalog.reuse);
+      try {
       const freshValidated = await resolveRoleForWrite(request.params.roleId, freshNext, { allowTemplateId: true, reuse: windowCatalog.reuse, roleCompileMemo: phaseWindow.roleCompileMemo });
       if (!freshValidated.ok) {
         return reply.status(freshValidated.status).send({
@@ -4873,6 +4882,10 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
           throw error;
         }
       }
+      // REQ-0172 H-01 — all locked verification / gate / RACS compile consumers
+      // have finished; release parsed manifests and field Sets BEFORE YAML
+      // serialization, disk write, and runtime reload (counts remain readable).
+      phaseWindow.dispose();
       const freshDiff = makeDiff(fresh.raw, stringifySafe(freshConfigWithRole, { lineWidth: 0 }));
       const freshAttribution = buildRowPolicyAuditAttribution(
         request.params.roleId,
@@ -5050,6 +5063,9 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
           : {})
       });
       return reply.status(response.statusCode).send(response.body);
+      } finally {
+        phaseWindow.dispose();
+      }
     }, { mapPublishBusyToAccessWrite: true });
     };
     return runRolesAgentMutationRequest("role_policy_save", projectRoot, request, reply, dryRun, executeRequest, {

@@ -14,7 +14,7 @@
 
 | 字段 | 内容 |
 |---|---|
-| 状态 | S3｜v0.4 终稿已确权。方案 A。开发授权已获得（2026-12-03，委托人确认按总实施计划开工），实施中。 |
+| 状态 | S4｜实现已落地，待验收（v0.4，方案 A）。后端／脚本静态代码与独立 CR（[CR-T3](../reviews/2026-12-05-s4-b1-t3-static-cr.md)）已 PASS；WebUI／Docker／统一验证后置；≠ UAT PASS；≠ 功能合同收口；≠ 可上线。 |
 | 关联 Spec | [Lucy Config 控制面接通层 Spec](../specs/lucy-20261202-lucy-config-control-plane-role-spec.md) |
 | 授权边界 | 按[总实施计划](lucy-20261203-v040-architecture-integration-plan.md)在 `lucy-v0.40` 实施和验收，KSXC CLI 分任务开发，Codex 审查与监督。 |
 | 验收 | Spec AC1–AC11，[UAT-SUITE-LUCY-CONFIG-ROLE](../qa/uat/suites/lucy-config-control-plane-role/suite.md)，以及 AC11 引用的同候选 MCP 性能跑次。 |

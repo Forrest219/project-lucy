@@ -1508,3 +1508,337 @@ describe("REQ-0171 T08 / REQ-0173 T07 数据面 hook —— 保留查询守卫�
     });
   });
 });
+
+describe("REQ-0173 T07 / SC-07 授权门禁、多目标漂移、幂等重放与恢复审计", () => {
+  afterEach(async () => {
+    await restoreGuardFixture();
+  });
+
+  it("未授权身份与部分连接授权：整批拒绝零写入、零解析、零审计记录", async () => {
+    const adapter = new OpsConnectionTablesAdapter();
+    const beforeText = await readFile(ktxPath, "utf8");
+    const { planId, digest } = await preview(adapter, [
+      { connectionId: "conn_a", enabledTables: [] },
+      { connectionId: "conn_b", enabledTables: [] }
+    ]);
+
+    resetOpsKtxSharedInputCountsForTests();
+    resetKtxYamlPatchParseCountsForTests();
+
+    // 1. 空授权 → 拒绝且零写入。
+    const emptyGrantRes = await runOpsCommit({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      idempotencyKey: "idem-sc07-no-grant",
+      planId,
+      confirmDigest: digest,
+      requestTargetIds: ["tables:conn_a", "tables:conn_b"],
+      grants: [],
+      tool: getOpsToolSpec(TOOL)
+    });
+    expect(emptyGrantRes.ok).toBe(false);
+    if (!emptyGrantRes.ok) {
+      expect(emptyGrantRes.error.code).toBe("ops_grant_unmatched");
+    }
+
+    // 2. 仅授权 conn_a → 因 conn_b 未获授权，整批拒绝（连 conn_a 也不写）。
+    const partialGrantRes = await runOpsCommit({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      idempotencyKey: "idem-sc07-partial-grant",
+      planId,
+      confirmDigest: digest,
+      requestTargetIds: ["tables:conn_a", "tables:conn_b"],
+      grants: [{ tools: [TOOL], asset_kinds: ["governance"], connections: ["conn_a"] }],
+      tool: getOpsToolSpec(TOOL)
+    });
+    expect(partialGrantRes.ok).toBe(false);
+    if (!partialGrantRes.ok) {
+      expect(partialGrantRes.error.code).toBe("ops_grant_unmatched");
+    }
+
+    expect(await readFile(ktxPath, "utf8")).toBe(beforeText);
+    expect(opsKtxSharedInputCountsForTests().ktxTextParses).toBe(0);
+    expect(ktxYamlPatchParseCountsForTests().batchValidationParses).toBe(0);
+
+    const database = await getOpsDatabase();
+    const auditCount = (
+      database.prepare("SELECT COUNT(*) AS cnt FROM config_change_log").get() as { cnt: number }
+    ).cnt;
+    expect(auditCount).toBe(0);
+  });
+
+  it("多目标同组一次落盘＋连接去重重载＋同操作幂等重放零二次写入/解析/审计", async () => {
+    const fsSafe = await import("../../fs-safe.js");
+    const catalog = await import("../../catalog-reload.js");
+    const writeSpy = vi.spyOn(fsSafe, "safeWriteAtomic");
+    const reloadSpy = vi.spyOn(catalog, "reloadCatalog");
+
+    try {
+      resetOpsKtxSharedInputCountsForTests();
+      resetKtxYamlPatchParseCountsForTests();
+
+      const adapter = new OpsConnectionTablesAdapter();
+      // 3 个目标跨越 2 个连接（conn_b 同时含 enabledTables 与 removeSchema）。
+      const { planId, digest } = await preview(adapter, [
+        { connectionId: "conn_a", enabledTables: [] },
+        { connectionId: "conn_b", enabledTables: ["s1.orders"] },
+        { connectionId: "conn_b", removeSchema: "s1" }
+      ]);
+
+      // 计划阶段：共享 ktx.yaml 只解析一次；磁盘目录按需校验的连接各扫描一次。
+      const afterPreview = opsKtxSharedInputCountsForTests();
+      expect(afterPreview.ktxTextParses).toBe(1);
+      expect(afterPreview.diskCatalogScans).toBe(2);
+
+      const first = await runOpsCommit({
+        adapter,
+        projectRoot,
+        actor: "ops_agent",
+        delegatedFrom: null,
+        idempotencyKey: "idem-sc07-replay-multi",
+        planId,
+        confirmDigest: digest,
+        requestTargetIds: ["tables:conn_a", "tables:conn_b", "schema:conn_b:s1"],
+        grants: GRANTS,
+        tool: getOpsToolSpec(TOOL)
+      });
+      expect(first.ok).toBe(true);
+      if (!first.ok) return;
+      const firstData = first.data as {
+        operation_state: string;
+        succeeded: number;
+        failed: number;
+        replayed?: boolean;
+      };
+      expect(firstData.operation_state).toBe("succeeded");
+      expect(firstData.succeeded).toBe(3);
+      expect(firstData.failed).toBe(0);
+      expect(firstData.replayed ?? false).toBe(false);
+
+      // 锁内执行：整批 ktx.yaml 只写一次；reloadCatalog 按去重连接集合仅调 2 次（非 3 次）；
+      // 合并补丁仅一次 CST 解析＋一次终验；ktxTextParses = 计划 1 + 锁内当前 1 + 最终候选 1 = 3。
+      expect(writeSpy).toHaveBeenCalledTimes(1);
+      expect(reloadSpy).toHaveBeenCalledTimes(2);
+      expect(opsKtxSharedInputCountsForTests().ktxTextParses).toBe(3);
+      expect(ktxYamlPatchParseCountsForTests()).toEqual({
+        batchDocParses: 1,
+        batchValidationParses: 1
+      });
+
+      const database = await getOpsDatabase();
+      const auditRowsAfterFirst = (
+        database.prepare("SELECT COUNT(*) AS cnt FROM config_change_log").get() as { cnt: number }
+      ).cnt;
+      expect(auditRowsAfterFirst).toBeGreaterThan(0);
+
+      const writtenAfterFirst = await readFile(ktxPath, "utf8");
+
+      // 同操作幂等重放：返回既有成功结果且 replayed=true；零二次读/解析/写盘/重载/审计。
+      const replay = await runOpsCommit({
+        adapter,
+        projectRoot,
+        actor: "ops_agent",
+        delegatedFrom: null,
+        idempotencyKey: "idem-sc07-replay-multi",
+        planId,
+        confirmDigest: digest,
+        requestTargetIds: ["tables:conn_a", "tables:conn_b", "schema:conn_b:s1"],
+        grants: GRANTS,
+        tool: getOpsToolSpec(TOOL)
+      });
+      expect(replay.ok).toBe(true);
+      if (!replay.ok) return;
+      const replayData = replay.data as {
+        operation_state: string;
+        succeeded: number;
+        replayed?: boolean;
+      };
+      expect(replayData.operation_state).toBe("succeeded");
+      expect(replayData.succeeded).toBe(3);
+      expect(replayData.replayed).toBe(true);
+
+      expect(writeSpy).toHaveBeenCalledTimes(1);
+      expect(reloadSpy).toHaveBeenCalledTimes(2);
+      expect(opsKtxSharedInputCountsForTests().ktxTextParses).toBe(3);
+      expect(ktxYamlPatchParseCountsForTests()).toEqual({
+        batchDocParses: 1,
+        batchValidationParses: 1
+      });
+      const auditRowsAfterReplay = (
+        database.prepare("SELECT COUNT(*) AS cnt FROM config_change_log").get() as { cnt: number }
+      ).cnt;
+      expect(auditRowsAfterReplay).toBe(auditRowsAfterFirst);
+      expect(await readFile(ktxPath, "utf8")).toBe(writtenAfterFirst);
+
+      // 核对实际落盘状态（放在计数断言之后，不计入生产路径解析次数）。
+      const statesAfterFirst = parseKtxConnectionStates(writtenAfterFirst);
+      expect(statesAfterFirst.get("conn_a")?.enabledTables).toEqual([]);
+      expect(statesAfterFirst.get("conn_b")?.schemas).toEqual([]);
+      expect(statesAfterFirst.get("conn_b")?.enabledTables).toEqual([]);
+    } finally {
+      writeSpy.mockRestore();
+      reloadSpy.mockRestore();
+    }
+  });
+
+  it("多目标同组漂移（schemas 外部修改）：整批拒绝零写入、不覆盖外部修改且零补丁解析", async () => {
+    resetOpsKtxSharedInputCountsForTests();
+    resetKtxYamlPatchParseCountsForTests();
+    const adapter = new OpsConnectionTablesAdapter();
+
+    const { planId, digest } = await preview(adapter, [
+      { connectionId: "conn_a", enabledTables: [] },
+      { connectionId: "conn_b", enabledTables: [] }
+    ]);
+    expect(opsKtxSharedInputCountsForTests().ktxTextParses).toBe(1);
+
+    // 预览后仅外部修改 conn_b 的 schemas（conn_a 未漂移）。
+    const drifted = KTX_YAML.replace(
+      "  conn_b:\n    driver: duckdb\n    schemas:\n      - s1\n",
+      "  conn_b:\n    driver: duckdb\n    schemas:\n      - s1\n      - s2\n"
+    );
+    await writeFile(ktxPath, drifted, "utf8");
+
+    const envelope = await runOpsCommit({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      idempotencyKey: "idem-sc07-multi-drift",
+      planId,
+      confirmDigest: digest,
+      requestTargetIds: ["tables:conn_a", "tables:conn_b"],
+      grants: GRANTS,
+      tool: getOpsToolSpec(TOOL)
+    });
+    expect(envelope.ok).toBe(true);
+    if (!envelope.ok) return;
+    const data = envelope.data as { succeeded: number; failed: number; operation_state: string };
+    // 整批原子性：连未漂移的 conn_a 也不得写入。
+    expect(data.succeeded).toBe(0);
+    expect(data.failed).toBe(2);
+    expect(data.operation_state).toBe("failed");
+
+    // 外部修改原样保留（回滚不得覆盖外部修改）。
+    expect(await readFile(ktxPath, "utf8")).toBe(drifted);
+    // 漂移在补丁与守卫之前拦截：锁内只解析当前配置 1 次，补丁解析为 0。
+    expect(opsKtxSharedInputCountsForTests().ktxTextParses).toBe(2);
+    expect(ktxYamlPatchParseCountsForTests()).toEqual({
+      batchDocParses: 0,
+      batchValidationParses: 0
+    });
+  });
+
+  it("失败组原子恢复（rollbackGroup 逐字节复原＋无前像保守返回）与混合目标恢复核验一次解析", async () => {
+    const adapter = new OpsConnectionTablesAdapter();
+    const originalText = await readFile(ktxPath, "utf8");
+
+    // 1. 模拟已落盘后需要组级回滚（wrote === true）：先执行一次真实写入但令 reloadCatalog 抛错，
+    //    随后调用 rollbackGroup 验证逐字节恢复到 preImage；再次调用（前像已清理）返回 preimage unavailable。
+    const catalog = await import("../../catalog-reload.js");
+    const reloadSpy = vi.spyOn(catalog, "reloadCatalog").mockRejectedValueOnce(new Error("boom"));
+    const execCtx: OpsGroupContext = {
+      projectRoot,
+      group: { id: "ktx", memberIds: ["tables:conn_a"], sharedFiles: ["ktx.yaml"] },
+      members: [
+        {
+          id: "tables:conn_a",
+          groupId: "ktx",
+          connectionId: "conn_a",
+          payload: {
+            connectionId: "conn_a",
+            enabledTables: [],
+            baseline: { connectionId: "conn_a", enabledTables: ["s1.orders"], schemas: ["s1"] }
+          },
+          before: { enabledTables: ["s1.orders"] },
+          after: { enabledTables: [] },
+          blockers: [],
+          writeSet: ["ktx.yaml"],
+          audit: {
+            changeType: "enabled_tables_update",
+            assetKind: "governance",
+            targetId: "conn_a",
+            filePath: "ktx.yaml"
+          }
+        }
+      ],
+      actor: "ops_agent",
+      delegatedFrom: null,
+      executionId: "exec-sc07-rollback",
+      setEffectPhase: () => undefined
+    };
+    try {
+      await expect(adapter.executeGroup(execCtx)).rejects.toThrow("catalog 重载失败");
+    } finally {
+      reloadSpy.mockRestore();
+    }
+    // 写入已发生，内容已变化。
+    expect(await readFile(ktxPath, "utf8")).not.toBe(originalText);
+
+    // 组级撤销：逐字节恢复写入前的 preImage。
+    const rolled = await adapter.rollbackGroup(execCtx);
+    expect(rolled).toEqual({ complete: true });
+    expect(await readFile(ktxPath, "utf8")).toBe(originalText);
+
+    // 前像已释放（模拟进程重启后无前像）：保守交恢复处理。
+    const noPreImage = await adapter.rollbackGroup(execCtx);
+    expect(noPreImage).toEqual({ complete: false, detail: "ops_ktx_preimage_unavailable" });
+
+    // 2. 混合目标恢复核验：conn_a 启用表已匹配（succeeded）、conn_b 的 s1 仍在 schemas 中（failed），
+    //    整个 verifyGroup 仅解析 ktx.yaml 一次。
+    resetOpsKtxSharedInputCountsForTests();
+    const verifyCtx: OpsGroupContext = {
+      projectRoot,
+      group: { id: "ktx", memberIds: ["tables:conn_a", "schema:conn_b:s1"], sharedFiles: ["ktx.yaml"] },
+      members: [
+        {
+          id: "tables:conn_a",
+          groupId: "ktx",
+          connectionId: "conn_a",
+          payload: { connectionId: "conn_a", enabledTables: ["s1.orders"] },
+          before: null,
+          after: { enabledTables: ["s1.orders"] },
+          blockers: [],
+          writeSet: ["ktx.yaml"],
+          audit: {
+            changeType: "enabled_tables_update",
+            assetKind: "governance",
+            targetId: "conn_a",
+            filePath: "ktx.yaml"
+          }
+        },
+        {
+          id: "schema:conn_b:s1",
+          groupId: "ktx",
+          connectionId: "conn_b",
+          payload: { connectionId: "conn_b", removeSchema: "s1" },
+          before: null,
+          after: { schemas: [] },
+          blockers: [],
+          writeSet: ["ktx.yaml"],
+          audit: {
+            changeType: "schema_remove",
+            assetKind: "governance",
+            targetId: "conn_b:s1",
+            filePath: "ktx.yaml"
+          }
+        }
+      ],
+      actor: "ops_agent",
+      delegatedFrom: null,
+      executionId: "verify-sc07-mixed",
+      setEffectPhase: () => undefined
+    };
+    const verified = await adapter.verifyGroup(verifyCtx);
+    expect(verified.members.map((item) => ({ id: item.id, state: item.state }))).toEqual([
+      { id: "tables:conn_a", state: "succeeded" },
+      { id: "schema:conn_b:s1", state: "failed" }
+    ]);
+    expect(opsKtxSharedInputCountsForTests().ktxTextParses).toBe(1);
+  });
+});

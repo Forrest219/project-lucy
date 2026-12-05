@@ -205,98 +205,104 @@ export function registerRowPolicyRoutes(app: FastifyInstance, readAuthority?: Ro
     // request-local — never shared across requests, write phases or actor
     // identities — and dropped when the request ends.
     const previewWindow = createRowPolicyPreviewWindow();
-    if (!removeRole && body.role !== undefined && body.role !== null) {
-      const shape = validateRoleShape(body.role);
-      if (!shape.ok) {
-        return reply.status(400).send({
-          ok: false,
-          error: { code: "INVALID_ROLE", message: shape.reason }
-        });
-      }
-      // Spec §14.2.1 — the preview and the save must build the SAME candidate.
-      // The draft is therefore normalized exactly the way the write path
-      // normalizes it, so the candidate digests can match.
-      const normalized = await normalizeRoleForSave(roleId, shape.value, authority ? { accessConfig: authority.config } : undefined, previewWindow.roleCompileMemo);
-      if (!normalized.ok) {
-        return reply.status(normalized.status).send({
-          ok: false,
-          error: {
-            code: normalized.code,
-            message: normalized.message,
-            ...(normalized.detail ? { detail: normalized.detail } : {})
-          }
-        });
-      }
-      role = normalized.value;
-      if (normalized.rowPolicyDiagnostics) {
-        rowPolicyDiagnostics = normalized.rowPolicyDiagnostics;
-      }
-    }
-
-    let proof: RowPolicyPreviewProofOptions | undefined;
-    if (body.operation !== undefined && body.operation !== null) {
-      if (typeof body.operation !== "string" || !(PREVIEW_PROOF_OPERATIONS as readonly string[]).includes(body.operation)) {
-        return reply.status(400).send({
-          ok: false,
-          error: {
-            code: "INVALID_PREVIEW_OPERATION",
-            message: `operation must be one of ${PREVIEW_PROOF_OPERATIONS.join(", ")}`
-          }
-        });
-      }
-      const operation = body.operation as PreviewProofOperation;
-      if ((operation === "role.delete") !== removeRole) {
-        return reply.status(400).send({
-          ok: false,
-          error: {
-            code: "INVALID_PREVIEW_OPERATION",
-            message: "removeRole previews must use operation \"role.delete\"; other operations preview a Role write"
-          }
-        });
-      }
-      const copySourceRoleId = typeof body.copySourceRoleId === "string" ? body.copySourceRoleId.trim() : "";
-      if (operation === "role.copy" ? !copySourceRoleId : copySourceRoleId !== "") {
-        return reply.status(400).send({
-          ok: false,
-          error: {
-            code: "INVALID_PREVIEW_OPERATION",
-            message: "copySourceRoleId is required exactly for operation \"role.copy\""
-          }
-        });
-      }
-      proof = {
-        operation,
-        ...(copySourceRoleId ? { copySourceRoleId } : {}),
-        projectId: await resolveProjectRoot(),
-        ...proofActorFields(trustedActorFromRequest(request))
-      };
-    }
-
-    // REQ-0172 Day-0 — the preview is read-only and the impact surface can be
-    // large (thousands of tables × hundreds of Agents). Two cooperating
-    // protections keep ONE legitimate editor preview inside the control-plane
-    // process budget:
-    // 1) a cooperative abort probe so a superseded / disconnected request stops
-    //    fanning out instead of finishing a result nobody will read;
     let clientGone = false;
-    reply.raw.on("close", () => {
-      if (!reply.raw.writableEnded) clientGone = true;
-    });
     let outcome: RowPolicyPreviewOutcome;
     try {
-      outcome = await previewRowPolicyDraft({
-        roleId, role, removeRole, tables, proof,
-        confirmationOnly,
-        requestedOnly,
-        authorityBaseline: authority ? { config: parseAccessConfigText(authority.raw), version: authority.version } : undefined,
-        window: previewWindow,
-        clientGone: () => clientGone
+      if (!removeRole && body.role !== undefined && body.role !== null) {
+        const shape = validateRoleShape(body.role);
+        if (!shape.ok) {
+          return reply.status(400).send({
+            ok: false,
+            error: { code: "INVALID_ROLE", message: shape.reason }
+          });
+        }
+        // Spec §14.2.1 — the preview and the save must build the SAME candidate.
+        // The draft is therefore normalized exactly the way the write path
+        // normalizes it, so the candidate digests can match.
+        const normalized = await normalizeRoleForSave(roleId, shape.value, authority ? { accessConfig: authority.config } : undefined, previewWindow.roleCompileMemo);
+        if (!normalized.ok) {
+          return reply.status(normalized.status).send({
+            ok: false,
+            error: {
+              code: normalized.code,
+              message: normalized.message,
+              ...(normalized.detail ? { detail: normalized.detail } : {})
+            }
+          });
+        }
+        role = normalized.value;
+        if (normalized.rowPolicyDiagnostics) {
+          rowPolicyDiagnostics = normalized.rowPolicyDiagnostics;
+        }
+      }
+
+      let proof: RowPolicyPreviewProofOptions | undefined;
+      if (body.operation !== undefined && body.operation !== null) {
+        if (typeof body.operation !== "string" || !(PREVIEW_PROOF_OPERATIONS as readonly string[]).includes(body.operation)) {
+          return reply.status(400).send({
+            ok: false,
+            error: {
+              code: "INVALID_PREVIEW_OPERATION",
+              message: `operation must be one of ${PREVIEW_PROOF_OPERATIONS.join(", ")}`
+            }
+          });
+        }
+        const operation = body.operation as PreviewProofOperation;
+        if ((operation === "role.delete") !== removeRole) {
+          return reply.status(400).send({
+            ok: false,
+            error: {
+              code: "INVALID_PREVIEW_OPERATION",
+              message: "removeRole previews must use operation \"role.delete\"; other operations preview a Role write"
+            }
+          });
+        }
+        const copySourceRoleId = typeof body.copySourceRoleId === "string" ? body.copySourceRoleId.trim() : "";
+        if (operation === "role.copy" ? !copySourceRoleId : copySourceRoleId !== "") {
+          return reply.status(400).send({
+            ok: false,
+            error: {
+              code: "INVALID_PREVIEW_OPERATION",
+              message: "copySourceRoleId is required exactly for operation \"role.copy\""
+            }
+          });
+        }
+        proof = {
+          operation,
+          ...(copySourceRoleId ? { copySourceRoleId } : {}),
+          projectId: await resolveProjectRoot(),
+          ...proofActorFields(trustedActorFromRequest(request))
+        };
+      }
+
+      // REQ-0172 Day-0 — the preview is read-only and the impact surface can be
+      // large (thousands of tables × hundreds of Agents). Two cooperating
+      // protections keep ONE legitimate editor preview inside the control-plane
+      // process budget:
+      // 1) a cooperative abort probe so a superseded / disconnected request stops
+      //    fanning out instead of finishing a result nobody will read;
+      reply.raw.on("close", () => {
+        if (!reply.raw.writableEnded) clientGone = true;
       });
-    } catch (error) {
-      // The requesting client is gone: nothing to deliver and nowhere to
-      // deliver it to. No write, no intent — just release the phase.
-      if (error instanceof RowPolicyPreviewAbortedError || clientGone) return reply;
-      throw error;
+      try {
+        outcome = await previewRowPolicyDraft({
+          roleId, role, removeRole, tables, proof,
+          confirmationOnly,
+          requestedOnly,
+          authorityBaseline: authority ? { config: parseAccessConfigText(authority.raw), version: authority.version } : undefined,
+          window: previewWindow,
+          clientGone: () => clientGone
+        });
+      } catch (error) {
+        // The requesting client is gone: nothing to deliver and nowhere to
+        // deliver it to. No write, no intent — just release the phase.
+        if (error instanceof RowPolicyPreviewAbortedError || clientGone) return reply;
+        throw error;
+      }
+    } finally {
+      // REQ-0172 H-01 — release all phase-owned parsed manifests and field Sets
+      // before streaming the response body (or on early exit / client abort).
+      previewWindow.dispose();
     }
     // 2) incremental payload assembly: the SAME JSON bytes as
     //    `reply.send({...})` (same `JSON.stringify` per part, same property

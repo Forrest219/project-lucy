@@ -14,9 +14,9 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S3 |
-| 状态 | S3｜v0.5。方案 A。开发授权已获得（2026-12-03，委托人确认按总实施计划开工），实施中。§5.2.1 协议复用边界已文档闭合（TB-D1）；G-DOC-B1 仍须 TB-D2–D4。 |
-| 终审记录 | [v0.4 终审复核](../reviews/2026-12-02-req0161-v04-final-review.md)（v0.5 增补 §5.2.1，G-DOC-B1 待 D4 复审） |
+| 阶段 | S4 |
+| 状态 | S4｜实现已落地，待验收（v0.5，方案 A）。后端／脚本静态代码与独立 CR（[CR-T3](../reviews/2026-12-05-s4-b1-t3-static-cr.md)）已 PASS；§5.2.1 协议复用边界已文档闭合（TB-D1），G-DOC-B1 已由 TB-D2–D4 复审闭合。WebUI／Docker／统一验证后置；≠ UAT PASS；≠ 功能合同收口；≠ 可上线。 |
+| 终审记录 | [v0.4 终审复核](../reviews/2026-12-02-req0161-v04-final-review.md)（v0.5 增补 §5.2.1；G-DOC-B1 已由 TB-D2–D4 复审闭合，2026-12-03） |
 | 交互评审记录 | [v0.4 交互评审 Q1–Q6](../reviews/2026-12-03-req0161-interaction-review.md) |
 | 关联需求 | [REQ-0161](../backlog/entries/REQ-0161-lucy-config-control-plane-role.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261202-lucy-config-control-plane-role-plan.md) |

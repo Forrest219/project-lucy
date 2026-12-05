@@ -32,6 +32,7 @@ import {
   buildAdminPermissionContext,
   capabilityDigest,
   compileRoleForAdmin,
+  createAdminSummaryRoleCompileMemo,
   resolveEffectivePermissionsBatchForAdmin,
   type AdminPermissionContext,
   type EffectiveCapability,
@@ -1277,61 +1278,94 @@ export function foldAccessMapGraph(
   const kept = new Map(graph.nodes.map((node) => [node.id, node]));
   const keptEdges = new Map(graph.edges.map((edge) => [edge.id, edge]));
 
-  const countEdges = (): number => {
-    let total = 0;
-    for (const edge of keptEdges.values()) {
-      if (kept.has(edge.source) && kept.has(edge.target)) total += 1;
+  // REQ-0172 SC-07：预建节点→关联边邻接索引并增量维护 liveEdgeCount，
+  // 消除预算折叠与列上限循环内的 O(V × E) 全边扫描与 O(V² log V) 反复重排。
+  const edgesByNode = new Map<string, Set<string>>();
+  let liveEdgeCount = 0;
+  for (const [id, edge] of keptEdges) {
+    if (kept.has(edge.source) && kept.has(edge.target)) liveEdgeCount += 1;
+    let sourceSet = edgesByNode.get(edge.source);
+    if (!sourceSet) {
+      sourceSet = new Set();
+      edgesByNode.set(edge.source, sourceSet);
     }
-    return total;
-  };
+    sourceSet.add(id);
+    if (edge.target !== edge.source) {
+      let targetSet = edgesByNode.get(edge.target);
+      if (!targetSet) {
+        targetSet = new Set();
+        edgesByNode.set(edge.target, targetSet);
+      }
+      targetSet.add(id);
+    }
+  }
 
   let foldedNodes = 0;
   let foldedEdges = 0;
-  while (kept.size > budgets.nodeBudget || countEdges() > budgets.edgeBudget) {
-    // 先删最深的、使用最少的节点（闲置优先），保证高使用表名留在 render。
-    const candidates = [...kept.values()]
-      .filter((node) => node.kind !== "token" && node.kind !== "agent")
-      .sort(
-        (a, b) =>
-          b.depth - a.depth ||
-          foldVictimWeight(a) - foldVictimWeight(b) ||
-          a.grantPaths - b.grantPaths ||
-          a.id.localeCompare(b.id)
-      );
-    const victim = candidates[0];
-    if (!victim) break;
-    kept.delete(victim.id);
-    foldedNodes += 1;
-    for (const [id, edge] of [...keptEdges]) {
-      if (edge.source === victim.id || edge.target === victim.id) {
-        keptEdges.delete(id);
+  const removeNode = (victimId: string): void => {
+    const incident = edgesByNode.get(victimId);
+    if (incident) {
+      for (const edgeId of incident) {
+        const edge = keptEdges.get(edgeId);
+        if (!edge) continue;
+        if (kept.has(edge.source) && kept.has(edge.target)) {
+          liveEdgeCount -= 1;
+        }
+        keptEdges.delete(edgeId);
         foldedEdges += 1;
+        const otherId = edge.source === victimId ? edge.target : edge.source;
+        if (otherId !== victimId) {
+          edgesByNode.get(otherId)?.delete(edgeId);
+        }
       }
+      edgesByNode.delete(victimId);
     }
+    kept.delete(victimId);
+    foldedNodes += 1;
+  };
+
+  // 先删最深的、使用最少的节点（闲置优先），保证高使用表名留在 render。
+  // 受害序键（depth / accessPaths / grantPaths / id）在折叠期间不变，一次排序即可。
+  const budgetCandidates = [...kept.values()]
+    .filter((node) => node.kind !== "token" && node.kind !== "agent")
+    .sort(
+      (a, b) =>
+        b.depth - a.depth ||
+        foldVictimWeight(a) - foldVictimWeight(b) ||
+        a.grantPaths - b.grantPaths ||
+        a.id.localeCompare(b.id)
+    );
+  let candidateIndex = 0;
+  while (kept.size > budgets.nodeBudget || liveEdgeCount > budgets.edgeBudget) {
+    const victim = budgetCandidates[candidateIndex];
+    if (!victim) break;
+    candidateIndex += 1;
+    removeNode(victim.id);
   }
 
   // D3：每列可见节点上限。受害序＝最少 accessPaths → grantPaths 升序 → id（同列同深度）。
   const columnCap = budgets.columnNodeCap ?? COLUMN_NODE_CAP;
-  const depths = new Set([...kept.values()].map((node) => node.depth));
-  for (const depth of depths) {
-    const column = [...kept.values()]
-      .filter((node) => node.depth === depth && node.kind !== "token")
-      .sort(
-        (a, b) =>
-          foldVictimWeight(a) - foldVictimWeight(b) ||
-          a.grantPaths - b.grantPaths ||
-          a.id.localeCompare(b.id)
-      );
+  const columnsByDepth = new Map<number, InternalNode[]>();
+  for (const node of kept.values()) {
+    if (node.kind === "token") continue;
+    let column = columnsByDepth.get(node.depth);
+    if (!column) {
+      column = [];
+      columnsByDepth.set(node.depth, column);
+    }
+    column.push(node);
+  }
+  for (const column of columnsByDepth.values()) {
+    if (column.length <= columnCap) continue;
+    column.sort(
+      (a, b) =>
+        foldVictimWeight(a) - foldVictimWeight(b) ||
+        a.grantPaths - b.grantPaths ||
+        a.id.localeCompare(b.id)
+    );
     for (let index = 0; index < column.length - columnCap; index += 1) {
       const victim = column[index] as InternalNode;
-      kept.delete(victim.id);
-      foldedNodes += 1;
-      for (const [id, edge] of [...keptEdges]) {
-        if (edge.source === victim.id || edge.target === victim.id) {
-          keptEdges.delete(id);
-          foldedEdges += 1;
-        }
-      }
+      removeNode(victim.id);
     }
   }
 
@@ -2200,7 +2234,7 @@ export function countOrphanGrants(input: {
 export function createAdminAccessMapProvider(
   options: AdminAccessMapProviderOptions = {}
 ): AccessMapProvider {
-  const compileRole = options.compileRole ?? compileRoleForAdmin;
+  const customCompileRole = options.compileRole;
   const ensureInquiryRebuild: EchoRebuildFn =
     options.ensureInquiryRebuild ??
     (options.openAuditDb
@@ -2235,7 +2269,10 @@ export function createAdminAccessMapProvider(
         generation: currentPolicyGeneration()
       });
 
-      const resolved = await resolveEffectivePermissionsBatchForAdmin(enabledUserIds, context);
+      // REQ-0172 SC-06/SC-07 — 单次授权面读取共享请求级 memo（以 T2 RolePolicyIndex 为种子），
+      // 消除 resolveEffectivePermissionsBatchForAdmin 与逐 Role 贡献编译之间的双编译。
+      const roleCompileMemo = createAdminSummaryRoleCompileMemo();
+      const resolved = await resolveEffectivePermissionsBatchForAdmin(enabledUserIds, context, { roleCompileMemo });
       const failures: Array<{ subjectId: string; reason: string }> = [];
       const contributions: AccessMapRoleContribution[] = [];
       const compiledRoles = new Map<string, PerRoleCompilation>();
@@ -2256,7 +2293,9 @@ export function createAdminAccessMapProvider(
         for (const roleId of result.permissions.roleIds) {
           let compiled = compiledRoles.get(roleId);
           if (!compiled) {
-            compiled = await compileRole(roleId, context);
+            compiled = customCompileRole
+              ? await customCompileRole(roleId, context)
+              : await compileRoleForAdmin(roleId, context, { roleCompileMemo });
             compiledRoles.set(roleId, compiled);
             if (compiled.ok) {
               allCapabilities.push(...(compiled.capabilities ?? []));
