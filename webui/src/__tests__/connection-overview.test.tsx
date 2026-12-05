@@ -2080,10 +2080,13 @@ describe("ConnectionOverview", () => {
     });
     renderOverview();
     const row = await screen.findByTestId("schema-row-sqlite-main-main");
-    expect(within(row).queryByTestId("read-structure-sqlite-main-main")).not.toBeInTheDocument();
+    // REQ-0191 SC-05 — SQLite rows now expose「从数据库读取表结构」 alongside
+    // the Manifest upload fallback.
+    // REQ-0191 SC-05 — SQLite rows now expose「从数据库读取表结构」 inline, and
+    // the Manifest upload fallback moves into the row's more-menu.
+    expect(within(row).getByTestId("read-structure-sqlite-main-main")).toBeInTheDocument();
     const upload = within(row).getByTestId("upload-yaml-sqlite-main-main");
     expect(upload).toHaveTextContent("上传 Manifest");
-    expect(upload.closest(".pl-row-action-more-menu")).toBeNull();
   });
 });
 

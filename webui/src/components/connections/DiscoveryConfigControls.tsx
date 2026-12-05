@@ -40,7 +40,7 @@ export function DiscoveryConfigControls({
   const openMode = auth?.status?.mode === "open";
   const canWrite = isOwner && !openMode;
   const protocol = resolveWireProtocol(conn);
-  const listSupported = supportsTableList(protocol);
+  const listSupported = supportsTableList(protocol, conn.driver);
 
   const updateMutation = useMutation({
     mutationFn: (body: { enabled: boolean; intervalMs: number }) =>

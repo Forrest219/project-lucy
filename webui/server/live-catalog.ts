@@ -10,6 +10,7 @@ import {
 import { readConnections } from "./project";
 import { KtxCliError, runSql, type SqlResult } from "./ktx";
 import type { ConnectionInfo, LiveSchemaSummary, LiveSchemasResponse } from "./model";
+import { countSqliteUserTables, openSqliteReadonly } from "./sqlite-metadata";
 
 export const LIVE_CATALOG_TTL_MS = 10 * 60 * 1000;
 
@@ -305,6 +306,41 @@ export async function listLiveSchemas(
     if (!conn) {
       throw new LiveCatalogConnectionNotFoundError(connId);
     }
+
+  // REQ-0191 D4 — SQLite reads `sqlite_master` directly from the file; the
+  // MySQL/PG catalog SQL below must never receive a SQLite connection.
+  if ((conn.driver ?? "").toLowerCase() === "sqlite") {
+    const startedAt = Date.now();
+    let tableCount: number;
+    try {
+      const db = openSqliteReadonly(projectRoot, conn);
+      try {
+        tableCount = countSqliteUserTables(db);
+      } finally {
+        db.close();
+      }
+    } catch (error) {
+      return errorPayload(
+        connId,
+        error instanceof Error && error.message ? error.message : "读取 SQLite 库内目录失败。",
+        "unknown",
+        fetchedAt
+      );
+    }
+    const payload: LiveSchemasResponse = {
+      status: "ok",
+      connectionId: connId,
+      schemas: [{ schema: "main", tableCount }],
+      fetchedAt,
+      cached: false,
+      latencyMs: Date.now() - startedAt,
+      wireProtocol: "unknown"
+    };
+    if (deps.currentGeneration === undefined || deps.currentGeneration() === deps.generation) {
+      cache.set(key, { expiresAt: now() + ttlMs, payload: { ...payload, cached: false }, generation: deps.generation });
+    }
+    return payload;
+  }
 
     const wireProtocol = resolveWireProtocol(conn);
     if (wireProtocol === "unknown") {

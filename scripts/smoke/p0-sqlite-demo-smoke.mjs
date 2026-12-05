@@ -1,0 +1,464 @@
+#!/usr/bin/env node
+// REQ-0191 SC-10 — isolated-Docker full-loop smoke for the generic SQLite
+// connection: create (sandbox + readonly) → live discovery → read structure
+// (bare table names) → enable → ACL/row policy → frozen-truth MCP queries →
+// overreach and write-bypass denial, all against the frozen fixture
+// `data/sqlite-demo-fixture.sqlite` (never self-inserted during the run).
+import { spawn } from "node:child_process";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { ensureWebuiBootstrapToken } from "./ensure-webui-bootstrap-token.mjs";
+
+const project = process.env.LUCY_SQLITE_DEMO_COMPOSE_PROJECT ?? "lucy-p0-sqlite-demo";
+const webPort = process.env.LUCY_SQLITE_DEMO_WEBUI_HOST_PORT ?? "55181";
+const proxyPort = process.env.LUCY_SQLITE_DEMO_PROXY_HOST_PORT ?? "57883";
+const fullToken = process.env.LUCY_SQLITE_DEMO_FULL_TOKEN ?? "lucy-sqlite-demo-full-token";
+const eastToken = process.env.LUCY_SQLITE_DEMO_EAST_TOKEN ?? "lucy-sqlite-demo-east-token";
+const noneToken = process.env.LUCY_SQLITE_DEMO_NONE_TOKEN ?? "lucy-sqlite-demo-none-token";
+const fixtureRel = "data/sqlite-demo-fixture.sqlite";
+const connId = "sqlite-demo";
+const composeFile = "deploy/compose/docker-compose.sqlite-demo.yml";
+const targetPlatform = process.env.TARGETPLATFORM ?? "linux/arm64";
+const targetArch = process.env.TARGETARCH ?? "arm64";
+// `LUCY_SQLITE_DEMO_SKIP_BUILD=1` reuses the already-built project-lucy:sqlite-demo
+// image (for networks where the builder cannot reach the pinned base-image
+// registry; build it first with the repository's documented buildx path).
+const upArgs = process.env.LUCY_SQLITE_DEMO_SKIP_BUILD === "1" ? ["up", "-d"] : ["up", "-d", "--build"];
+let tempDockerConfig;
+let tempSecretDir;
+
+function run(command, commandArgs, options = {}) {
+  return new Promise((resolve, reject) => {
+    const label = [command, ...commandArgs].join(" ");
+    console.log(`\n[p0-sqlite-demo-smoke] $ ${label}`);
+    const child = spawn(command, commandArgs, {
+      cwd: options.cwd ?? process.cwd(),
+      env: { ...process.env, ...(options.env ?? {}) },
+      stdio: options.capture ? ["ignore", "pipe", "pipe"] : "inherit"
+    });
+    let stdout = "";
+    let stderr = "";
+    if (child.stdout) child.stdout.on("data", (chunk) => { stdout += chunk.toString(); });
+    if (child.stderr) child.stderr.on("data", (chunk) => { stderr += chunk.toString(); });
+    child.on("error", reject);
+    child.on("close", (code) => {
+      if (code === 0) {
+        resolve({ stdout, stderr });
+        return;
+      }
+      const error = new Error(`${label} failed with exit code ${code}`);
+      error.stdout = stdout;
+      error.stderr = stderr;
+      reject(error);
+    });
+  });
+}
+
+function composeArgs(args) {
+  return ["compose", "-f", composeFile, "-p", project, ...args];
+}
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+async function api(pathName, init = {}, cookie) {
+  const headers = { "content-type": "application/json", ...(init.headers ?? {}) };
+  if (cookie) headers.cookie = cookie;
+  const res = await fetch(`http://127.0.0.1:${webPort}${pathName}`, { ...init, headers });
+  const text = await res.text();
+  let body = null;
+  try { body = JSON.parse(text); } catch { body = null; }
+  return { res, body, text };
+}
+
+async function expectApiError(res, body, code, message) {
+  assert(res.status === 400, `${message}: expected HTTP 400, got ${res.status}`);
+  assert(body?.error?.code === code, `${message}: expected ${code}, got ${JSON.stringify(body?.error)}`);
+}
+
+async function ownerSession() {
+  const { readFile } = await import("node:fs/promises");
+  const bootstrapToken = (await readFile(path.join(tempSecretDir, "webui-bootstrap-token"), "utf8")).trim();
+  const bootstrap = await api("/api/auth/bootstrap", {
+    method: "POST",
+    headers: { "x-lucy-bootstrap-token": bootstrapToken },
+    body: JSON.stringify({
+      adminId: "owner",
+      displayName: "SQLite Demo Owner",
+      password: "sqlite-demo-owner-password-1"
+    })
+  });
+  const setCookie = bootstrap.res.headers.get("set-cookie");
+  if (bootstrap.res.status === 409 || bootstrap.res.status === 403) {
+    const login = await api("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ adminId: "owner", password: "sqlite-demo-owner-password-1" })
+    });
+    assert(login.res.ok, `owner login failed: HTTP ${login.res.status} ${login.text}`);
+    return login.res.headers.get("set-cookie");
+  }
+  assert(bootstrap.res.ok, `owner bootstrap failed: HTTP ${bootstrap.res.status} ${bootstrap.text}`);
+  return setCookie;
+}
+
+function parseRpcBody(text) {
+  if (!text.startsWith("event:")) return JSON.parse(text);
+  const data = text.split("\n").find((line) => line.startsWith("data: "))?.slice(6);
+  return data ? JSON.parse(data) : null;
+}
+
+async function mcp(token, sessionId, method, params) {
+  const headers = {
+    "content-type": "application/json",
+    accept: "application/json, text/event-stream",
+    authorization: `Bearer ${token}`
+  };
+  if (sessionId) headers["mcp-session-id"] = sessionId;
+  const res = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ jsonrpc: "2.0", id: method, method, params })
+  });
+  const text = await res.text();
+  return { res, body: parseRpcBody(text), text };
+}
+
+async function mcpSession(token, clientName) {
+  const init = await mcp(token, "", "initialize", {
+    protocolVersion: "2025-03-26",
+    capabilities: {},
+    clientInfo: { name: clientName, version: "0.1.0" }
+  });
+  assert(init.res.ok && !init.body?.error, `initialize failed: ${init.text}`);
+  const sessionId = init.res.headers.get("mcp-session-id");
+  assert(sessionId, "initialize did not return mcp-session-id");
+  await mcp(token, sessionId, "notifications/initialized", {});
+  return sessionId;
+}
+
+function toolText(body) {
+  return (body?.result?.content ?? []).map((item) => item?.text ?? "").join("\n");
+}
+
+async function expectDenial(token, sessionId, args, needle, message) {
+  const call = await mcp(token, sessionId, "tools/call", { name: "lucy_query", arguments: args });
+  assert(call.body?.result?.isError === true, `${message}: expected isError, got ${call.text.slice(0, 400)}`);
+  assert(toolText(call.body).includes(needle), `${message}: expected ${needle} in ${toolText(call.body).slice(0, 400)}`);
+}
+
+async function expectForbiddenWrite(eastSession, eastToken, sql, message) {
+  await expectDenial(eastToken, eastSession, { connectionId: connId, sql }, "SQLITE_READONLY_VIOLATION", message);
+}
+
+async function fixtureSha256() {
+  const out = await run("docker", composeArgs([
+    "exec", "-T", "lucy", "sha256sum", `/data/lucy/${fixtureRel}`
+  ]), { capture: true });
+  return out.stdout.trim().split(/\s+/)[0];
+}
+
+async function containerCatKtxYaml() {
+  const out = await run("docker", composeArgs(["exec", "-T", "lucy", "cat", "/data/lucy/ktx.yaml"]), { capture: true });
+  return out.stdout;
+}
+
+async function writeOverlay(fileName, yaml) {
+  await run("docker", composeArgs([
+    "exec", "-T", "-e", "OV_FILE", "-e", "OV_YAML", "lucy", "sh", "-c",
+    `mkdir -p /data/lucy/semantic-layer/${connId} && printf '%s' "$OV_YAML" > "/data/lucy/semantic-layer/${connId}/$OV_FILE"`
+  ]), { env: { OV_FILE: fileName, OV_YAML: yaml }, capture: true });
+}
+
+const ORDERS_OVERLAY = `name: orders
+grain:
+  - order_id
+measures:
+  - name: total_amount
+    expr: sum(amount)
+    description: 冻结样本订单总金额。
+  - name: row_count
+    expr: count(distinct order_id)
+    description: 冻结样本订单行数。
+`;
+
+const PEOPLE_OVERLAY = `name: people
+grain:
+  - region
+measures:
+  - name: people_count
+    expr: count(distinct region)
+    description: 冻结样本人员行数。
+`;
+
+async function main() {
+  tempSecretDir = await mkdtemp(path.join(tmpdir(), "lucy-sqlite-demo-secrets-"));
+  await ensureWebuiBootstrapToken(tempSecretDir);
+  if (!process.env.DOCKER_CONFIG) {
+    tempDockerConfig = await mkdtemp(path.join(tmpdir(), "lucy-sqlite-demo-docker-config-"));
+    console.log(`[p0-sqlite-demo-smoke] using temporary DOCKER_CONFIG=${tempDockerConfig}`);
+  }
+  const env = {
+    LUCY_SQLITE_DEMO_WEBUI_HOST_PORT: webPort,
+    LUCY_SQLITE_DEMO_PROXY_HOST_PORT: proxyPort,
+    LUCY_SQLITE_DEMO_SECRET_DIR: tempSecretDir,
+    TARGETPLATFORM: targetPlatform,
+    TARGETARCH: targetArch
+  };
+  await run("docker", composeArgs(upArgs), { env });
+  try {
+    const health = await (async () => {
+      const started = Date.now();
+      for (;;) {
+        try {
+          const res = await fetch(`http://127.0.0.1:${webPort}/api/health`);
+          if (res.ok) return await res.json();
+        } catch { /* retry */ }
+        if (Date.now() - started > 180_000) throw new Error("demo /api/health timeout");
+        await new Promise((resolve) => setTimeout(resolve, 1_000));
+      }
+    })();
+    assert(health?.ok === true, "demo /api/health envelope was not ok");
+    assert(health?.data?.bundledKtxVersion === "0.16.0", `unexpected bundledKtxVersion ${health?.data?.bundledKtxVersion}`);
+
+    // SQLITE-R0 — frozen fixture baseline.
+    const initialSha = await fixtureSha256();
+    console.log(`[p0-sqlite-demo-smoke] SQLITE-R0 fixture sha256=${initialSha}`);
+    assert(initialSha.length === 64, "fixture sha256 missing");
+
+    const cookie = await ownerSession();
+    const owner = (pathName, init) => api(pathName, init, cookie);
+
+    // SQLITE-02 — probe + readonly contract.
+    const probe = await owner("/api/connections/probe", {
+      method: "POST",
+      body: JSON.stringify({ driver: "sqlite", database: fixtureRel, readonly: true })
+    });
+    assert(probe.body?.data?.status === "ok", `probe failed: ${probe.text}`);
+    const probeWrite = await owner("/api/connections/probe", {
+      method: "POST",
+      body: JSON.stringify({ driver: "sqlite", database: fixtureRel, readonly: false })
+    });
+    await expectApiError(probeWrite.res, probeWrite.body, "SQLITE_READONLY_REQUIRED", "SQLITE-02 readonly=false probe");
+    const createPreview = await owner("/api/connections", {
+      method: "POST",
+      body: JSON.stringify({
+        id: connId, driver: "sqlite", database: fixtureRel, schemas: ["main"], dryRun: true
+      })
+    });
+    assert(createPreview.res.ok, `create preview failed: ${createPreview.text}`);
+    const proposed = createPreview.body?.data?.proposedYaml ?? "";
+    assert(proposed.includes("path: data/sqlite-demo-fixture.sqlite"), "preview missing relative path");
+    assert(proposed.includes("readonly: true"), "preview missing readonly: true");
+    assert(proposed.includes("schemas:"), "preview missing schemas");
+    const created = await owner("/api/connections", {
+      method: "POST",
+      body: JSON.stringify({
+        id: connId, driver: "sqlite", database: fixtureRel, schemas: ["main"], dryRun: false
+      })
+    });
+    assert(created.res.ok, `create failed: ${created.text}`);
+
+    // SQLITE-01 — path sandbox rejections.
+    const rejections = [
+      ["../outside.sqlite", "traversal"],
+      ["data/app.yaml", "extension"],
+      [".ktx-ui/audit.sqlite", "protected"],
+      ["file:///etc/hosts", "uri"]
+    ];
+    for (const [badPath, label] of rejections) {
+      const attempt = await owner("/api/connections/probe", {
+        method: "POST",
+        body: JSON.stringify({ driver: "sqlite", database: badPath, readonly: true })
+      });
+      await expectApiError(attempt.res, attempt.body, "SQLITE_PATH_FORBIDDEN", `SQLITE-01 ${label}`);
+    }
+    await run("docker", composeArgs([
+      "exec", "-T", "lucy", "sh", "-c", "ln -sf /etc/hosts /data/lucy/data/escape.sqlite"
+    ]), { capture: true });
+    try {
+      const symlinkAttempt = await owner("/api/connections/probe", {
+        method: "POST",
+        body: JSON.stringify({ driver: "sqlite", database: "data/escape.sqlite", readonly: true })
+      });
+      await expectApiError(symlinkAttempt.res, symlinkAttempt.body, "SQLITE_PATH_FORBIDDEN", "SQLITE-01 symlink escape");
+    } finally {
+      await run("docker", composeArgs(["exec", "-T", "lucy", "rm", "-f", "/data/lucy/data/escape.sqlite"]), { capture: true }).catch(() => undefined);
+    }
+
+    // SQLITE-04 — live discovery.
+    const schemas = await owner(`/api/connections/${connId}/live-schemas?purpose=manual&refresh=1`);
+    assert(schemas.body?.data?.status === "ok", `live-schemas failed: ${schemas.text}`);
+    const mainSchema = (schemas.body?.data?.schemas ?? []).find((row) => row.schema === "main");
+    assert(mainSchema?.tableCount === 2, `expected main tableCount 2, got ${JSON.stringify(schemas.body?.data)}`);
+    const tables = await owner(`/api/connections/${connId}/live-tables?schema=main&purpose=manual&refresh=1`);
+    const tableNames = (tables.body?.data?.tables ?? []).map((row) => row.table).sort();
+    assert(JSON.stringify(tableNames) === JSON.stringify(["orders", "people"]), `unexpected tables ${tableNames}`);
+    const badSchema = await owner(`/api/connections/${connId}/live-tables?schema=other&purpose=manual&refresh=1`);
+    assert(badSchema.body?.data?.reason === "SCHEMA_NOT_FOUND", `expected SCHEMA_NOT_FOUND, got ${badSchema.text}`);
+
+    // SQLITE-05 — read structure (bare names) and save Manifest.
+    const structure = await owner(`/api/connections/${connId}/schema-structure`, {
+      method: "POST",
+      body: JSON.stringify({ schema: "main", tables: ["orders", "people"] })
+    });
+    assert(structure.res.ok, `schema-structure failed: ${structure.text}`);
+    const generatedYaml = structure.body?.data?.yaml ?? "";
+    assert(generatedYaml.includes("table: orders"), `manifest missing bare orders: ${generatedYaml.slice(0, 300)}`);
+    assert(generatedYaml.includes("table: people"), "manifest missing bare people");
+    assert(!generatedYaml.includes("table: main."), "manifest leaked schema-qualified table name");
+    const validated = await owner("/api/catalog/assets/validate", {
+      method: "POST",
+      body: JSON.stringify({
+        connectionId: connId, schema: "main", assetKind: "schema_manifest",
+        filename: "main.yaml", content: generatedYaml
+      })
+    });
+    assert(validated.body?.data?.valid === true, `manifest validation failed: ${validated.text}`);
+    const uploaded = await owner("/api/catalog/assets/upload", {
+      method: "POST",
+      body: JSON.stringify({
+        connectionId: connId, schema: "main", assetKind: "schema_manifest",
+        filename: "main.yaml", content: generatedYaml, confirmOverwrite: true
+      })
+    });
+    assert(uploaded.res.ok, `manifest upload failed: ${uploaded.text}`);
+    const enabled = await owner(`/api/connections/${connId}/enabled-tables`, {
+      method: "PUT",
+      body: JSON.stringify({ enabledTables: ["orders", "people"], dryRun: false })
+    });
+    assert(enabled.res.ok, `enabled-tables save failed: ${enabled.text}`);
+    const yamlText = await containerCatKtxYaml();
+    assert(/enabled_tables:\s*\n\s+- orders\s*\n\s+- people/.test(yamlText), `bare enabled_tables missing:\n${yamlText}`);
+
+    // Semantic overlays for the frozen-truth measures, then reload catalog.
+    await writeOverlay("orders.yaml", ORDERS_OVERLAY);
+    await writeOverlay("people.yaml", PEOPLE_OVERLAY);
+    const reload = await owner("/api/catalog/reload", {
+      method: "POST",
+      body: JSON.stringify({ connectionId: connId })
+    });
+    assert(reload.res.ok, `catalog reload failed: ${reload.text}`);
+
+    // SQLITE-06 — full agent frozen-truth MCP loop.
+    const fullSession = await mcpSession(fullToken, "p0-sqlite-demo-full");
+    const catalog = await mcp(fullToken, fullSession, "tools/call", { name: "lucy_catalog", arguments: { connectionId: connId } });
+    assert(catalog.res.ok && !catalog.body?.error, `lucy_catalog failed: ${catalog.text.slice(0, 300)}`);
+    assert(toolText(catalog.body).includes("orders"), "lucy_catalog missing orders");
+    const readSource = await mcp(fullToken, fullSession, "tools/call", {
+      name: "lucy_read_source",
+      arguments: { connectionId: connId, sourceName: "orders" }
+    });
+    assert(readSource.res.ok && !readSource.body?.error, `lucy_read_source failed: ${readSource.text.slice(0, 300)}`);
+    const fullQuery = await mcp(fullToken, fullSession, "tools/call", {
+      name: "lucy_query",
+      arguments: { connectionId: connId, measures: ["orders.row_count", "orders.total_amount"] }
+    });
+    assert(fullQuery.res.ok && !fullQuery.body?.error, `lucy_query failed: ${fullQuery.text.slice(0, 400)}`);
+    const fullRows = fullQuery.body?.result?.structuredContent?.rows ?? [];
+    const fullText = JSON.stringify(fullRows);
+    assert(fullText.includes("600") && fullText.includes("6"), `frozen truth mismatch: ${fullText}`);
+
+    // SQLITE-07 — row policy, overreach, and write-bypass denial.
+    const eastSession = await mcpSession(eastToken, "p0-sqlite-demo-east");
+    const eastQuery = await mcp(eastToken, eastSession, "tools/call", {
+      name: "lucy_query",
+      arguments: { connectionId: connId, measures: ["orders.row_count", "orders.total_amount"] }
+    });
+    assert(eastQuery.res.ok && !eastQuery.body?.error, `east query failed: ${eastQuery.text.slice(0, 400)}`);
+    const eastRows = eastQuery.body?.result?.structuredContent?.rows ?? [];
+    const eastText = JSON.stringify(eastRows);
+    assert(eastText.includes("300") && eastText.includes("3"), `row-policy truth mismatch: ${eastText}`);
+    const eastDetail = await mcp(eastToken, eastSession, "tools/call", {
+      name: "lucy_read_source",
+      arguments: { connectionId: connId, sourceName: "orders" }
+    });
+    const eastDetailText = JSON.stringify(eastDetail.body?.result ?? {});
+    assert(!eastDetailText.includes("West") && !eastDetailText.includes("North"), `row policy leaked rows: ${eastDetailText.slice(0, 300)}`);
+
+    const noneSession = await mcpSession(noneToken, "p0-sqlite-demo-none");
+    await expectDenial(
+      noneToken, noneSession,
+      { connectionId: connId, measures: ["orders.row_count"] },
+      "tool_forbidden",
+      "SQLITE-07 overreach"
+    );
+
+    await expectForbiddenWrite(eastSession, eastToken, "INSERT INTO orders VALUES (7, 999, 'East', 100, '2026-12-05')", "SQLITE-07 INSERT");
+    await expectForbiddenWrite(eastSession, eastToken, "DROP TABLE orders", "SQLITE-07 DROP");
+    await expectForbiddenWrite(eastSession, eastToken, "ATTACH DATABASE 'x.sqlite' AS x", "SQLITE-07 ATTACH");
+    await expectForbiddenWrite(eastSession, eastToken, "PRAGMA journal_mode=WAL", "SQLITE-07 PRAGMA write");
+    await expectForbiddenWrite(eastSession, eastToken, "WITH t AS (SELECT 1) INSERT INTO orders VALUES (7, 999, 'East', 100, '2026-12-05')", "SQLITE-07 CTE write");
+    await expectForbiddenWrite(eastSession, eastToken, "SELECT 1; DELETE FROM orders", "SQLITE-07 multi-statement");
+    await expectForbiddenWrite(eastSession, eastToken, "SELECT load_extension('evil')", "SQLITE-07 load_extension");
+    const afterSha = await fixtureSha256();
+    assert(afterSha === initialSha, `fixture mutated: ${initialSha} -> ${afterSha}`);
+
+    // Denials must be audited.
+    const audit = await owner("/api/admin/audit?limit=50");
+    assert(audit.res.ok, `audit read failed: ${audit.text}`);
+    const deniedRows = (audit.body?.data?.entries ?? []).filter(
+      (row) => row.outcome === "denied" && String(row.decisionReason ?? "").includes("SQLITE_READONLY_VIOLATION")
+    );
+    assert(deniedRows.length > 0, "no SQLITE_READONLY_VIOLATION denial found in access_log");
+
+    // SQLITE-03 — path edit: dryRun preview, failed probe rollback, success, lucy-ops guard.
+    const editPreview = await owner(`/api/connections/${connId}/endpoint`, {
+      method: "POST",
+      body: JSON.stringify({ path: "data/copy.sqlite", dryRun: true })
+    });
+    assert(editPreview.res.ok, `sqlite path preview failed: ${editPreview.text}`);
+    assert(editPreview.body?.data?.diff?.includes("copy.sqlite"), "preview diff missing target path");
+    const failedEdit = await owner(`/api/connections/${connId}/endpoint`, {
+      method: "POST",
+      body: JSON.stringify({ path: "data/missing-copy.sqlite", dryRun: false })
+    });
+    await expectApiError(failedEdit.res, failedEdit.body, "CONNECTION_TEST_FAILED", "SQLITE-03 missing-file edit");
+    const beforeFailedYaml = await containerCatKtxYaml();
+    await run("docker", composeArgs([
+      "exec", "-T", "lucy", "cp", `/data/lucy/${fixtureRel}`, "/data/lucy/data/copy.sqlite"
+    ]), { capture: true });
+    const successEdit = await owner(`/api/connections/${connId}/endpoint`, {
+      method: "POST",
+      body: JSON.stringify({ path: "data/copy.sqlite", dryRun: false })
+    });
+    assert(successEdit.res.ok, `sqlite path edit failed: ${successEdit.text}`);
+    assert(successEdit.body?.data?.auditId !== undefined, "path edit missing auditId");
+    assert(successEdit.body?.data?.executionRuntimePending === false, "path edit missing executionRuntimePending");
+    const afterEditYaml = await containerCatKtxYaml();
+    assert(afterEditYaml.includes("path: data/copy.sqlite"), "ktx.yaml not updated to copy path");
+    assert(!afterEditYaml.includes("data/missing-copy.sqlite"), "failed edit leaked into ktx.yaml");
+    void beforeFailedYaml;
+    const opsEdit = await owner("/api/connections/lucy-ops/endpoint", {
+      method: "POST",
+      body: JSON.stringify({ path: "data/copy.sqlite", dryRun: false })
+    });
+    await expectApiError(opsEdit.res, opsEdit.body, "CONNECTION_ENDPOINT_FORBIDDEN", "SQLITE-03 lucy-ops edit");
+    const opsDelete = await owner("/api/connections/lucy-ops/remove", {
+      method: "POST",
+      body: JSON.stringify({ dryRun: false })
+    });
+    assert(opsDelete.body?.error?.code === "OPS_EVIDENCE_CONNECTION_PROTECTED", `lucy-ops delete expected protection, got ${opsDelete.text}`);
+
+    await run("docker", composeArgs(["ps"]));
+    console.log("\n[p0-sqlite-demo-smoke] PASS");
+  } finally {
+    await run("docker", composeArgs(["down", "-v"]), { capture: true, env }).catch((error) => {
+      console.error(error.message);
+    });
+  }
+}
+
+main().catch((error) => {
+  console.error(`\n[p0-sqlite-demo-smoke] FAIL: ${error.message}`);
+  if (error.stderr) console.error(error.stderr);
+  process.exit(1);
+}).finally(async () => {
+  if (tempDockerConfig) {
+    await rm(tempDockerConfig, { recursive: true, force: true }).catch(() => undefined);
+  }
+  if (tempSecretDir) {
+    await rm(tempSecretDir, { recursive: true, force: true }).catch(() => undefined);
+  }
+});

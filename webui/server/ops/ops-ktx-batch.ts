@@ -368,7 +368,8 @@ export class OpsConnectionTablesAdapter implements OpsToolAdapter {
           const validated = validateEnabledTables(
             normalized.tables,
             catalog.physicalTables,
-            new Set(state.enabledTables)
+            new Set(state.enabledTables),
+            state.driver
           );
           before = { enabledTables: state.enabledTables, warnings: validated.warnings };
           after = { enabledTables: validated.tables, warnings: validated.warnings };

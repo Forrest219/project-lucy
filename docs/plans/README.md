@@ -6,6 +6,7 @@ This directory stores repository-level implementation plans that are not scoped 
 |---|---|
 | [REQ-0188／0189／0170 并行 S5 收口](lucy-20261205-req0188-0189-0170-parallel-s5-closure-plan.md) | **已确认开工（2026-12-05）**。C1／C2＝0189／0188 **S5 已收口**；U＝0170 隔离 UAT 进行中。≠ 三连收口完成；≠ 可上线。 |
 | [MCP 查数 `limit` 用户侧自主分档（`interactive` / `integration`）Plan](lucy-20261205-mcp-query-limit-user-autonomy-plan.md) | REQ-0192（P1，辅线）。S4｜实现已落地，待验收（v1.0，2026-12-05，开发授权已获得）；测试台 `not_registered`。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261205-mcp-query-limit-user-autonomy-spec.md) · [正文](../backlog/entries/REQ-0192-mcp-query-limit-user-autonomy.md)。 |
+| [SQLite 通用数据连接全链路闭环与 `verified` 认证 Plan](lucy-20261205-sqlite-connection-full-loop-plan.md) | REQ-0191（P0，0.40 波次 4·连接闸）。S4｜实现已落地（Task 1–5 单测全绿）；隔离 Docker 冒烟 `smoke:p0:sqlite-demo` PASS；测试台 NOT RUN（前台浏览器跑次待执行）。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261205-sqlite-connection-full-loop-spec.md) · [UAT](../qa/uat/suites/sqlite-connection-full-loop/suite.md)。 |
 
 | [S3→S4 执行任务拆分（code review 迭代）](lucy-20261205-s3-to-s4-execution-task-plan.md) | **执行编排 v0.4（可推进执行）**。按 `S4-B0..B3` 四批次 Gate＋多 Agent 槽（T1–T8，含 T5a／T5b）推进 0.40 主列车与快车道到 S4（0162 保留 UAT NOT RUN；T1 顺带补齐 `e2e-ledger` 存量 `0175–0179` 5 行）。≠ UAT PASS；≠ 功能合同收口；≠ 可上线。 |
 | [S4→S5 共用镜像分批 UAT 编排](lucy-20261205-s4-shared-image-batched-uat-plan.md) | **B0＋B1＋B1b 完成（2026-12-05）**。0186／0187 测试台均 **PASS**。B2 lean 中 **0170 改走** [并行 S5 收口 Plan](lucy-20261205-req0188-0189-0170-parallel-s5-closure-plan.md) Lane U；其余 B2＝0183／0146／0167。≠ 功能合同收口；≠ 可上线。 |

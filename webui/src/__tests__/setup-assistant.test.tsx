@@ -574,7 +574,7 @@ describe("SetupAssistantModal Component", () => {
       driver: "sqlite",
       engine: "sqlite",
       wireProtocol: "sqlite",
-      readonly: false,
+      readonly: true,
       database: "db/analytics.sqlite"
     });
     expect(probeBody).not.toHaveProperty("host");
@@ -583,7 +583,7 @@ describe("SetupAssistantModal Component", () => {
       driver: "sqlite",
       engine: "sqlite",
       wireProtocol: "sqlite",
-      readonly: false,
+      readonly: true,
       database: "db/analytics.sqlite",
       schemas: ["main"],
       dryRun: false

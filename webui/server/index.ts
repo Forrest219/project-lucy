@@ -67,7 +67,8 @@ import {
   resolveProjectRoot,
   removeConnection,
   removeSchema,
-  updateConnectionEndpoint
+  updateConnectionEndpoint,
+  updateSqliteConnectionPath
 } from "./project";
 import { loadContentPaths, resolveContentPaths } from "./paths";
 // P0-1 问题类型口径绑定（Spec v0.9 O1）。
@@ -2631,6 +2632,7 @@ export function buildServer(options: {
       catalog?: string;
     };
   }>("/api/connections/probe", async (request) => {
+    const projectRoot = await resolveProjectRoot();
     const body = request.body ?? {};
     if (!VALID_CREATE_DRIVERS.has(body.driver ?? "")) {
       throw enabledTableError("BAD_REQUEST", "driver must be one of mysql, postgres, sqlserver, oracle, sqlite, athena");
@@ -2674,7 +2676,7 @@ export function buildServer(options: {
       ...(typeof body.s3StagingDir === "string" ? { s3StagingDir: body.s3StagingDir } : {}),
       ...(typeof body.workgroup === "string" ? { workgroup: body.workgroup } : {}),
       ...(typeof body.catalog === "string" ? { catalog: body.catalog } : {})
-    });
+    }, { projectRoot });
     return { ok: true, data };
   });
 
@@ -2852,7 +2854,8 @@ export function buildServer(options: {
     const { tables: newEnabledTables, warnings } = validateEnabledTables(
       normalized.tables,
       catalog.physicalTables,
-      new Set(oldEnabledTables)
+      new Set(oldEnabledTables),
+      driver
     );
 
     const journal = dryRun ? undefined : getOpsStepJournal();
@@ -3069,6 +3072,7 @@ export function buildServer(options: {
   app.post<{
     Params: { connId: string };
     Body: {
+      path?: string;
       host?: string;
       port?: number;
       username?: string;
@@ -3082,6 +3086,29 @@ export function buildServer(options: {
     const { connId } = request.params;
     const body = request.body ?? {};
     const dryRun = body.dryRun !== false;
+    // REQ-0191 D3 — SQLite edits carry { path, dryRun } only and bypass the
+    // network-endpoint gate entirely.
+    if (typeof body.path === "string") {
+      const digestBeforeSqlite = await ktxDigestSnapshot(projectRoot);
+      const sqliteResult = await updateSqliteConnectionPath(
+        projectRoot,
+        connId,
+        { path: body.path },
+        dryRun,
+        { recordConfigChange }
+      );
+      if (!dryRun) {
+        writtenFiles.push({ filePath: "ktx.yaml" });
+      }
+      const sqlitePending = dryRun
+        ? false
+        : await settleExecutionRuntime(projectRoot, digestBeforeSqlite, connId);
+      if (dryRun) {
+        return { ok: true, data: { ...sqliteResult, executionRuntimePending: sqlitePending } };
+      }
+      const sqliteAck = await executionAckForConnection(connId);
+      return { ok: true, data: { ...sqliteResult, executionRuntimePending: sqlitePending, ...sqliteAck } };
+    }
     if (typeof body.host !== "string" || !body.host.trim()) {
       throw enabledTableError("BAD_REQUEST", "host is required");
     }

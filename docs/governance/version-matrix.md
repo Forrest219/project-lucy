@@ -108,7 +108,7 @@ Customer-facing summary of the release verified matrix. **The authoritative supp
 | MySQL demo (`mysql:8.4`) | verified | `npm run smoke:p0:demo` |
 | Aliyun RDS MySQL | verified locally | `npm run smoke:p0:customer` |
 | PostgreSQL demo (`postgres:16-alpine`) | verified | `npm run smoke:p0:postgres-demo` |
-| SQLite | verified for local file use only | `npm run smoke:p0:demo` |
+| SQLite | verified for local file use only | `npm run smoke:p0:demo`, `npm run smoke:p0:sqlite-demo` |
 | StarRocks | gated — not in the verified matrix until live certification evidence exists | `npm run smoke:p1:starrocks-certification` (blocked without a real config) |
 | Apache Doris | gated — R1 target; evidence required per environment | `npm run r1:doris-smoke`, `npm run r1:readiness:strict` |
 | SQL Server | experimental — connection type available, no live evidence | — |

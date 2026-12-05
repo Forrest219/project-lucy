@@ -81,7 +81,7 @@ function connectionRequest(
     driver: form.driver,
     ...(form.engine.trim() ? { engine: form.engine.trim() } : {}),
     ...(form.wireProtocol.trim() ? { wireProtocol: form.wireProtocol.trim() } : {}),
-    readonly: isSqlite ? false : form.readonly,
+    readonly: isSqlite ? true : form.readonly,
     ...(isSqlite
       ? {}
       : {

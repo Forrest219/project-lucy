@@ -132,7 +132,7 @@ export function Step1ConnectDb({
             driver,
             ...(engine.trim() ? { engine: engine.trim() } : {}),
             ...(wireProtocol.trim() ? { wireProtocol: wireProtocol.trim() } : {}),
-            readonly: !isSqlite,
+            readonly: true,
             ...(isSqlite
               ? {}
               : {
@@ -189,7 +189,7 @@ export function Step1ConnectDb({
             driver,
             ...(engine.trim() ? { engine: engine.trim() } : {}),
             ...(wireProtocol.trim() ? { wireProtocol: wireProtocol.trim() } : {}),
-            readonly: !isSqlite,
+            readonly: true,
             ...(isSqlite
               ? {}
               : {

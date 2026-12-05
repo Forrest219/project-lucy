@@ -5,6 +5,7 @@ import { glob } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
 import { resolveProjectRoot, readConnections } from "../project.js";
+import { isSqliteReadOnlySql } from "./sqlite-readonly-guard.js";
 import { loadContentPaths } from "../paths.js";
 import { readCatalogYaml } from "../catalog-yaml-cache.js";
 import { normalizeSourceRef } from "../source-name-registry.js";
@@ -686,6 +687,27 @@ function collectMetricRefs(value: unknown, tables: Set<string>, state: SourceMap
 
 function hasRawQueryArg(args: Record<string, unknown>): boolean {
   return ["query", "sql"].some((key) => typeof args[key] === "string" && String(args[key]).trim().length > 0);
+}
+
+/** REQ-0191 D6 — the first raw SQL string in the args (already shape-checked). */
+function firstRawQueryArg(args: Record<string, unknown>): string | undefined {
+  for (const key of ["query", "sql"]) {
+    const value = args[key];
+    if (typeof value === "string" && value.trim().length > 0) return value;
+  }
+  return undefined;
+}
+
+async function sqliteRawQueryViolation(connectionId: string | undefined, rawSql: string): Promise<boolean> {
+  if (!connectionId) return false;
+  try {
+    const connections = await readConnections(await resolveProjectRoot());
+    const conn = connections.find((item) => item.id === connectionId);
+    if (!conn || (conn.driver ?? "").toLowerCase() !== "sqlite") return false;
+    return !isSqliteReadOnlySql(rawSql);
+  } catch {
+    return false;
+  }
 }
 
 function addConnectionRef(value: unknown, connections: Set<string>): void {
@@ -5650,6 +5672,13 @@ export async function authorizeAndRewrite(
   if (policy.tableTouchingTools.has(toolName)) {
     const argsRecord = args as Record<string, unknown> | undefined;
     if ((toolName === "lucy_query" || toolName === "lucy_explain_query") && argsRecord && hasRawQueryArg(argsRecord)) {
+      // REQ-0191 D6 — write-shaped raw SQL on a SQLite connection carries the
+      // specific readonly-violation code; other raw SQL keeps raw_query_forbidden.
+      const rawSql = firstRawQueryArg(argsRecord);
+      const argsConnectionId = firstString(argsRecord, ["connectionId", "connection_id", "connection"]);
+      if (rawSql && argsConnectionId && (await sqliteRawQueryViolation(argsConnectionId, rawSql))) {
+        return { allowed: false, reason: "SQLITE_READONLY_VIOLATION" };
+      }
       return { allowed: false, reason: "raw_query_forbidden" };
     }
     if (connections.length > 0) {

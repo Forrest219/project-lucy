@@ -21,6 +21,15 @@ type EndpointPreview = {
   passwordAction: "keep" | "replace";
 };
 
+type SqlitePathPreview = {
+  diff: string;
+  proposedYaml: string;
+};
+
+function SqlitePreviewBody({ preview }: { preview: EndpointPreview }) {
+  return <DiffViewer diff={preview.diff || "(无变更)"} />;
+}
+
 type EndpointResult = {
   written: true;
   current: { host: string; port: number; username: string };
@@ -51,6 +60,10 @@ export function EditConnectionDialog({ open, connection, onClose }: EditConnecti
   const [result, setResult] = useState<EndpointResult | null>(null);
   const [gateError, setGateError] = useState<{ message: string; reason?: string } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [sqlitePath, setSqlitePath] = useState(connection.database ?? "");
+
+  const isSqlite = connection.driver === "sqlite";
+  const isProtected = connection.id === "lucy-ops";
 
   const submitting = step === "submitting";
 
@@ -68,6 +81,10 @@ export function EditConnectionDialog({ open, connection, onClose }: EditConnecti
     setResult(null);
     setGateError(null);
     setLoadError(null);
+    if (isSqlite) {
+      setSqlitePath(connection.database ?? "");
+      return;
+    }
     const portNumber = Number(connection.port);
     void apiPost<EndpointPreview>(`/api/connections/${encodeURIComponent(connection.id)}/endpoint`, {
       host: connection.host ?? "localhost",
@@ -107,6 +124,18 @@ export function EditConnectionDialog({ open, connection, onClose }: EditConnecti
 
   const previewMutation = useMutation({
     mutationFn: async () => {
+      if (isSqlite) {
+        if (!sqlitePath.trim()) throw new Error("文件路径不能为空");
+        const data = await apiPost<SqlitePathPreview>(
+          `/api/connections/${encodeURIComponent(connection.id)}/endpoint`,
+          { path: sqlitePath.trim(), dryRun: true }
+        );
+        return {
+          ...data,
+          current: { host: "", port: 0, username: "" },
+          passwordAction: "keep" as const
+        };
+      }
       const portNumber = Number(port);
       if (!Number.isInteger(portNumber) || portNumber < 1 || portNumber > 65535) {
         throw new Error("端口须为 1–65535 的整数");
@@ -137,6 +166,12 @@ export function EditConnectionDialog({ open, connection, onClose }: EditConnecti
 
   const commitMutation = useMutation({
     mutationFn: async () => {
+      if (isSqlite) {
+        return apiPost<EndpointResult>(
+          `/api/connections/${encodeURIComponent(connection.id)}/endpoint`,
+          { path: sqlitePath.trim(), dryRun: false }
+        );
+      }
       const portNumber = Number(port);
       return apiPost<EndpointResult>(`/api/connections/${encodeURIComponent(connection.id)}/endpoint`, {
         host: host.trim(),
@@ -151,6 +186,20 @@ export function EditConnectionDialog({ open, connection, onClose }: EditConnecti
       void queryClient.invalidateQueries({ queryKey: queryKeys.project });
       setResult(data);
       setStep("success");
+      if (isSqlite) {
+        if (data.presence.status === "missing") {
+          toast.warning(
+            `文件路径已更新；部分启用表未在新库找到：${(data.presence.missingEnabledTables ?? []).join("、")}`
+          );
+        } else if (data.presence.status === "not_completed") {
+          toast.warning("文件路径已更新；启用表存在性抽检未完成");
+        } else if (data.executionRuntimeAck === false) {
+          toast.warning("文件路径已更新；执行层尚未确认加载");
+        } else {
+          toast.success("文件路径已更新");
+        }
+        return;
+      }
       if (data.presence.status === "missing") {
         toast.warning(
           `服务器地址已更新；部分启用表未在新库找到：${(data.presence.missingEnabledTables ?? []).join("、")}`
@@ -172,6 +221,7 @@ export function EditConnectionDialog({ open, connection, onClose }: EditConnecti
   if (!open) return null;
 
   const showSavePrimary = (step === "preview" || step === "submitting") && preview && !gateError;
+  const currentSqlitePath = connection.database ?? "";
   const currentHostPort =
     connection.host && connection.port ? `${connection.host}:${connection.port}` : connection.host ?? "";
 
@@ -197,13 +247,22 @@ export function EditConnectionDialog({ open, connection, onClose }: EditConnecti
               编辑连接
             </h2>
             <p className="mt-1 text-sm text-fg-muted">
-              切换服务器地址。连接 ID、
+              {isSqlite
+                ? "修改 SQLite 文件路径。连接 ID、"
+                : "切换服务器地址。连接 ID、"}
               <span className="notranslate" translate="no">
                 Schema
               </span>{" "}
               与启用表范围保持不变。
             </p>
-            {currentHostPort ? (
+            {isSqlite && currentSqlitePath ? (
+              <p className="mt-1 text-xs text-fg-muted">
+                当前：
+                <code className="notranslate ml-1" translate="no">
+                  {currentSqlitePath}
+                </code>
+              </p>
+            ) : currentHostPort ? (
               <p className="mt-1 text-xs text-fg-muted">
                 当前：
                 <code className="notranslate ml-1" translate="no">
@@ -238,59 +297,84 @@ export function EditConnectionDialog({ open, connection, onClose }: EditConnecti
               />
             </div>
           </label>
-          <label className="pl-connection-field">
-            <span>服务器地址</span>
-            <div className="pl-connection-field-control">
-              <input
-                className="pl-input notranslate"
-                translate="no"
-                value={host}
-                onChange={(event) => setHost(event.target.value)}
-                data-testid="edit-connection-host"
-                disabled={submitting}
-              />
-            </div>
-          </label>
-          <label className="pl-connection-field">
-            <span>端口</span>
-            <div className="pl-connection-field-control">
-              <input
-                className="pl-input notranslate"
-                translate="no"
-                value={port}
-                onChange={(event) => setPort(event.target.value)}
-                data-testid="edit-connection-port"
-                disabled={submitting}
-              />
-            </div>
-          </label>
-          <label className="pl-connection-field">
-            <span>用户名</span>
-            <div className="pl-connection-field-control">
-              <input
-                className="pl-input notranslate"
-                translate="no"
-                value={username}
-                onChange={(event) => setUsername(event.target.value)}
-                data-testid="edit-connection-username"
-                disabled={submitting}
-              />
-            </div>
-          </label>
-          <label className="pl-connection-field">
-            <span>数据库密码</span>
-            <div className="pl-connection-field-control">
-              <input
-                className="pl-input"
-                type="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                placeholder="留空则保留原密码"
-                data-testid="edit-connection-password"
-                disabled={submitting}
-              />
-            </div>
-          </label>
+          {isSqlite ? (
+            <label className="pl-connection-field">
+              <span>文件路径</span>
+              <div className="pl-connection-field-control">
+                <input
+                  className="pl-input notranslate"
+                  translate="no"
+                  value={sqlitePath}
+                  onChange={(event) => setSqlitePath(event.target.value)}
+                  data-testid="edit-connection-sqlite-path"
+                  disabled={submitting}
+                  placeholder="如 data/app.sqlite"
+                />
+              </div>
+              <p className="mt-1 text-xs text-fg-muted">
+                仅允许 <span className="notranslate" translate="no">.sqlite</span>／
+                <span className="notranslate" translate="no">.sqlite3</span>／
+                <span className="notranslate" translate="no">.db</span> 文件，且必须位于受控目录内；
+                连接固定为「预期只读」。
+              </p>
+            </label>
+          ) : (
+            <>
+              <label className="pl-connection-field">
+                <span>服务器地址</span>
+                <div className="pl-connection-field-control">
+                  <input
+                    className="pl-input notranslate"
+                    translate="no"
+                    value={host}
+                    onChange={(event) => setHost(event.target.value)}
+                    data-testid="edit-connection-host"
+                    disabled={submitting}
+                  />
+                </div>
+              </label>
+              <label className="pl-connection-field">
+                <span>端口</span>
+                <div className="pl-connection-field-control">
+                  <input
+                    className="pl-input notranslate"
+                    translate="no"
+                    value={port}
+                    onChange={(event) => setPort(event.target.value)}
+                    data-testid="edit-connection-port"
+                    disabled={submitting}
+                  />
+                </div>
+              </label>
+              <label className="pl-connection-field">
+                <span>用户名</span>
+                <div className="pl-connection-field-control">
+                  <input
+                    className="pl-input notranslate"
+                    translate="no"
+                    value={username}
+                    onChange={(event) => setUsername(event.target.value)}
+                    data-testid="edit-connection-username"
+                    disabled={submitting}
+                  />
+                </div>
+              </label>
+              <label className="pl-connection-field">
+                <span>数据库密码</span>
+                <div className="pl-connection-field-control">
+                  <input
+                    className="pl-input"
+                    type="password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    placeholder="留空则保留原密码"
+                    data-testid="edit-connection-password"
+                    disabled={submitting}
+                  />
+                </div>
+              </label>
+            </>
+          )}
           {gateError ? (
             <div className="pl-notice pl-notice--warning" data-testid="edit-connection-conflict">
               <p>{gateError.message}</p>
@@ -307,10 +391,16 @@ export function EditConnectionDialog({ open, connection, onClose }: EditConnecti
           ) : null}
           {step === "preview" && preview ? (
             <div data-testid="edit-connection-preview">
-              <p className="pl-muted text-sm">
-                密码操作：{preview.passwordAction === "keep" ? "保留原密码" : "覆盖密码"}
-              </p>
-              <DiffViewer diff={preview.diff || "(无变更)"} />
+              {isSqlite ? (
+                <SqlitePreviewBody preview={preview} />
+              ) : (
+                <>
+                  <p className="pl-muted text-sm">
+                    密码操作：{preview.passwordAction === "keep" ? "保留原密码" : "覆盖密码"}
+                  </p>
+                  <DiffViewer diff={preview.diff || "(无变更)"} />
+                </>
+              )}
             </div>
           ) : null}
           {step === "success" && result ? (

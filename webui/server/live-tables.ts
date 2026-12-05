@@ -20,6 +20,7 @@ import { openMetadataChannel, type MetadataChannel } from "./metadata-channel";
 import { loadSuccessfulSnapshot, type LiveTableSnapshot } from "./live-table-discovery";
 import type { ProbePurpose } from "./background-probes";
 import type { ConnectionInfo } from "./model";
+import { openSqliteReadonly, readSqliteTables } from "./sqlite-metadata";
 
 /** Closed vocabulary — Spec 190 §7.1. Every failure maps to exactly one member. */
 export const LIVE_TABLE_FAILURE_REASONS = [
@@ -722,6 +723,53 @@ export async function readLiveTables(
   const conn = connections.find((item) => item.id === connectionId);
   if (!conn) {
     throw new LiveTablesConnectionNotFoundError(connectionId);
+  }
+
+  // REQ-0191 D4 — SQLite file direct read of `sqlite_master`; the MySQL/PG
+  // table-list SQL below must never receive a SQLite connection. Views are
+  // listed but the caller decides enablement (they are never auto-enabled).
+  if ((conn.driver ?? "").toLowerCase() === "sqlite") {
+    if (safeSchema !== "main") {
+      return errorPayload(connectionId, safeSchema, "SCHEMA_NOT_FOUND", fetchedAt);
+    }
+    const startedAt = now();
+    try {
+      const db = openSqliteReadonly(projectRoot, conn);
+      let tables: LiveTableEntry[];
+      try {
+        tables = readSqliteTables(db).map((row) => ({ ...row, columnCount: 0 }));
+      } finally {
+        db.close();
+      }
+      const payload: LiveTablesResponse = {
+        status: "ok",
+        connectionId,
+        schema: safeSchema,
+        tables,
+        fetchedAt,
+        cached: false,
+        latencyMs: now() - startedAt,
+        wireProtocol: "unknown"
+      };
+      const generation = deps.currentGeneration ? deps.currentGeneration() : 0;
+      if (!deps.currentGeneration || deps.currentGeneration() === generation) {
+        cache.set(
+          cacheKey(projectRoot, connectionId, safeSchema, generation, purpose),
+          {
+            expiresAt: now() + liveTablesTtlMs(purpose, options.intervalMs),
+            payload,
+            generation
+          }
+        );
+      }
+      return payload;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      if (/SQLITE_CANTOPEN|unable to open|no such file/i.test(message)) {
+        return errorPayload(connectionId, safeSchema, "CONNECTION_FAILED", fetchedAt);
+      }
+      return errorPayload(connectionId, safeSchema, "QUERY_FAILED", fetchedAt);
+    }
   }
 
   const wireProtocol = resolveWireProtocol(conn);

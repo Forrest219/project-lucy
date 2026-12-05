@@ -475,6 +475,7 @@ export function canReadDatabaseStructure(connection?: Pick<ConnectionInfo, "driv
   const engine = (connection?.engine ?? "").toLowerCase();
   if (engine === "starrocks" || engine === "doris" || engine.includes("postgres")) return true;
   const driver = (connection?.driver ?? "").toLowerCase();
+  if (driver === "sqlite") return true;
   return driver === "mysql" || driver === "postgres";
 }
 

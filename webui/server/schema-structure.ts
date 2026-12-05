@@ -22,6 +22,12 @@ import { MetadataChannelUnavailable, openMetadataChannel } from "./metadata-chan
 import { readConnections } from "./project";
 import { runSql, type SqlResult } from "./ktx";
 import type { ConnectionInfo } from "./model";
+import {
+  assertSqliteSchema,
+  openSqliteReadonly,
+  readSqliteTableColumns,
+  readSqliteTables
+} from "./sqlite-metadata";
 import { SchemaReadDeadline, SchemaReadTimeout } from "./schema-read-deadline.js";
 import { getOpsStepJournal, opsStepReasonFromError } from "./runtime/ops-step-journal.js";
 import { readSchemaTableRejection } from "../shared/schema-table-rejection.js";
@@ -203,8 +209,12 @@ export function buildMinimalSchemaManifest(
   schema: string,
   columns: ColumnInput[],
   ensureTables: string[] = [],
-  alloc?: SchemaManifestAllocContext
+  alloc?: SchemaManifestAllocContext,
+  options?: { driver?: string }
 ): SchemaStructurePreview {
+  // REQ-0191 D5 (方案 A) — SQLite Manifests and enabled_tables carry bare
+  // table names only; every other driver keeps `schema.table`.
+  const bareTableNames = (options?.driver ?? "").toLowerCase() === "sqlite";
   // Allocation input is physical names only. `ensureTables` may still carry request identity
   // (allocated sourceName) after alias resolve — those must not enter allocation as fake physicals.
   const columnPhysicalNames = [
@@ -240,7 +250,7 @@ export function buildMinimalSchemaManifest(
     const sourceName = assignments.get(column.table) ?? column.table;
     const physicalTable = column.physicalTable ?? column.table;
     const entry = tables[sourceName] ?? {
-      table: `${schema}.${physicalTable}`,
+      table: bareTableNames ? physicalTable : `${schema}.${physicalTable}`,
       columns: []
     };
     const spec: Record<string, unknown> = {
@@ -259,7 +269,7 @@ export function buildMinimalSchemaManifest(
     if (!name) continue;
     const sourceName = assignments.get(name) ?? name;
     if (tables[sourceName]) continue;
-    tables[sourceName] = { table: `${schema}.${name}`, columns: [] };
+    tables[sourceName] = { table: bareTableNames ? name : `${schema}.${name}`, columns: [] };
   }
   const yaml = stringify({ tables });
   return {
@@ -280,6 +290,7 @@ function canRead(connection: ConnectionInfo): boolean {
   const engine = (connection.engine ?? "").toLowerCase();
   if (engine === "starrocks" || engine === "doris" || engine.includes("postgres")) return true;
   const driver = (connection.driver ?? "").toLowerCase();
+  if (driver === "sqlite") return true;
   return driver === "mysql" || driver === "postgres";
 }
 
@@ -951,6 +962,10 @@ export async function readSchemaColumns(
   if (!canRead(connection)) {
     throw new SchemaStructureError("SCHEMA_UNSUPPORTED", "当前数据库类型请上传 Schema Manifest");
   }
+  // REQ-0191 D5 — SQLite only exposes the single logical Schema `main`.
+  if ((connection.driver ?? "").toLowerCase() === "sqlite") {
+    assertSqliteSchema(safeSchema);
+  }
   const sqlImpl = deps.runSqlImpl ?? runSql;
   const showImpl = deps.runCatalogShowImpl ?? runCatalogShow;
   const execute: typeof runSql = (root, id, sql, options) =>
@@ -976,6 +991,44 @@ export async function readSchemaColumns(
   let returnedErrorReason: SchemaOpsStepReason | undefined;
   const body = async (): Promise<SchemaColumnsRead> => {
     try {
+      if ((connection.driver ?? "").toLowerCase() === "sqlite") {
+        const db = openSqliteReadonly(projectRoot, connection);
+        try {
+          const tables = readSqliteTables(db);
+          const known = new Set(tables.map((row) => row.table));
+          if (resolved.mode === "list-names") {
+            return { status: "ok", columns: [], tables: [...known] };
+          }
+          const targetTables = requested ?? [...known];
+          const columns: SchemaColumnRow[] = [];
+          const rejections: SchemaColumnRejection[] = [];
+          for (const table of targetTables) {
+            if (!known.has(table)) {
+              rejections.push({ table, reason: "missing" });
+              continue;
+            }
+            for (const row of readSqliteTableColumns(db, table)) {
+              columns.push({
+                table,
+                column: row.name,
+                dataType: row.type || "text",
+                nullable: row.notnull === 0,
+                primaryKey: row.pk > 0,
+                comment: ""
+              });
+            }
+          }
+          const rejected = new Set(rejections.map((item) => item.table));
+          return {
+            status: "ok",
+            columns,
+            tables: targetTables.filter((table) => !rejected.has(table)),
+            ...(rejections.length > 0 ? { rejections } : {})
+          };
+        } finally {
+          db.close();
+        }
+      }
       if (catalog) {
       if (resolved.mode === "list-names") {
         const tableSql = catalogTablesSql(catalog.catalog, safeSchema);
@@ -1280,9 +1333,11 @@ export async function previewSchemaStructure(
   const registry =
     deps.sourceNameRegistry
     ?? await readRegistry(projectRoot, connectionId);
+  const connectionsForDriver = await (deps.readConnectionsImpl ?? readConnections)(projectRoot);
+  const driver = connectionsForDriver.find((item) => item.id === connectionId)?.driver;
   const preview = buildMinimalSchemaManifest(safeSchema, read.columns, read.tables ?? [], {
     registry
-  });
+  }, { driver });
   const namesOnly = requested.length === 0 && read.columns.length === 0 && (read.tables?.length ?? 0) > 0;
   const rejections = (read.rejections ?? []).map((item) => ({
     table: item.table,

@@ -46,6 +46,10 @@ import { withDisplayWriteBarrier, type DisplayScope } from "./display-generation
 import { connectionDeleteBlockText } from "../src/lib/deleteConnectionGuard.js";
 import { schemaInferredFromEnabledTable } from "../src/lib/enabled-table-identity.js";
 import { OPS_EVIDENCE_CONNECTION_ID } from "./ops-evidence/contract.js";
+import {
+  resolveSafeSqlitePath,
+  SqliteReadonlyRequiredError
+} from "./sqlite-path-guard";
 
 const KTX_YAML_DISPLAY_SCOPES: DisplayScope[] = ["C", "D", "P", "L"];
 
@@ -1761,6 +1765,16 @@ export type CreateConnectionOptions = {
   testConnectionFn?: typeof testConnection;
   execFileImpl?: Parameters<typeof testConnection>[2];
   endpointFlags?: EndpointFlags;
+  /** Real project root for the sqlite path sandbox during probes (D1). */
+  projectRoot?: string;
+  /**
+   * REQ-0191 D3 — pre-sandboxed absolute path for internal probes. When set,
+   * probeConnection skips the sqlite path sandbox (the caller already ran it)
+   * and uses this path verbatim in the temporary yaml; a not-yet-existing
+   * target resolves to its parent directory, which has no extension and must
+   * not be re-validated as a database file.
+   */
+  internalSqliteProbe?: string;
   /** Set only by the write-lock re-entry. Callers must not pass this. */
   endpointLockHeld?: boolean;
 };
@@ -1786,6 +1800,9 @@ function validateCreateConnectionInput(input: CreateConnectionInput): CreateConn
     throw new ConnectionCreateValidationError("driver must be mysql, postgres, sqlserver, oracle, sqlite, or athena");
   }
   const isSqlite = input.driver === "sqlite";
+  if (isSqlite && input.readonly === false) {
+    throw new SqliteReadonlyRequiredError();
+  }
   const isAthena = input.driver === "athena";
   const database = requiredNonEmptyString(input.database, "database");
 
@@ -2030,6 +2047,12 @@ export async function createConnection(
   const input = validateCreateConnectionInput(rawInput);
   const skipsPassword = input.driver === "sqlite" || input.driver === "athena";
   const hasPasswordInput = typeof input.password === "string" && input.password.length > 0;
+  // REQ-0191 D1 — the sqlite path must pass the sandbox before any yaml write.
+  // `persistedPath` equals the validated input for sqlite, so the guard only
+  // needs to run (and throw) here; the probe path is re-resolved per call.
+  if (input.driver === "sqlite") {
+    await resolveSafeSqlitePath(root, input.database, process.env);
+  }
   // Passwordless drivers (sqlite, athena) do not write a secret file.
   if (!dryRun && !skipsPassword && !hasPasswordInput) {
     throw new ConnectionPasswordRequiredError("password is required when dryRun is false");
@@ -2535,6 +2558,13 @@ export async function probeConnection(
       passwordRef = `file:${secretAbs}`;
     }
 
+    // REQ-0191 D1/F-01 — sqlite probes write the sandbox-verified absolute path
+    // into the temporary yaml in os.tmpdir(); the real ktx.yaml keeps the
+    // user's relative path.
+    const sqliteProbePath = input.driver === "sqlite"
+      ? (options.internalSqliteProbe
+        ?? (await resolveSafeSqlitePath(options.projectRoot ?? process.cwd(), input.database, process.env)).probeAbsolutePath)
+      : undefined;
     const conn: Record<string, unknown> = input.driver === "athena"
       ? {
           driver: "athena",
@@ -2551,7 +2581,7 @@ export async function probeConnection(
         ? {
             driver: "sqlite",
             readonly: input.readonly !== false,
-            path: input.database,
+              path: sqliteProbePath,
             schemas: [],
             enabled_tables: []
           }
@@ -2603,6 +2633,227 @@ export async function probeConnection(
   } finally {
     await rm(tmpRoot, { recursive: true, force: true });
   }
+}
+
+// ─── REQ-0191 D3 — SQLite path edit ({ path, dryRun } only) ───────────────────
+
+export type UpdateSqlitePathPreview = {
+  diff: string;
+  proposedYaml: string;
+};
+
+export type UpdateSqlitePathResult = {
+  written: true;
+  auditId?: number;
+  connection: ConnectionInfo;
+  presence: PresenceResult;
+  executionRuntimePending: true;
+};
+
+export type UpdateSqlitePathOptions = {
+  recordConfigChange?: typeof import("./admin/audit").recordConfigChange;
+  testConnectionFn?: typeof testConnection;
+  probeConnectionFn?: typeof probeConnection;
+  presenceCheckFn?: (
+    root: string,
+    connId: string,
+    enabledTables: string[]
+  ) => Promise<PresenceResult>;
+  lockHeld?: boolean;
+};
+
+function sqlitePathMutatorFactory(connId: string, nextPath: string) {
+  return (doc: ReturnType<typeof parseDocument>) => {
+    const conns = doc.get("connections", true);
+    if (!isMap(conns) || !conns.has(connId)) {
+      throw new ConnectionNotFoundError(`Connection '${connId}' not found in ktx.yaml`);
+    }
+    const conn = conns.get(connId, true);
+    if (!isMap(conn)) {
+      throw new ConnectionNotFoundError(`Connection '${connId}' not found in ktx.yaml`);
+    }
+    conn.set("path", nextPath);
+    conn.set("readonly", true);
+  };
+}
+
+export function updateSqliteConnectionPath(
+  root: string,
+  connId: string,
+  rawInput: { path: string },
+  dryRun: true,
+  options?: UpdateSqlitePathOptions
+): Promise<UpdateSqlitePathPreview>;
+export function updateSqliteConnectionPath(
+  root: string,
+  connId: string,
+  rawInput: { path: string },
+  dryRun: false,
+  options?: UpdateSqlitePathOptions
+): Promise<UpdateSqlitePathResult>;
+export function updateSqliteConnectionPath(
+  root: string,
+  connId: string,
+  rawInput: { path: string },
+  dryRun: boolean,
+  options?: UpdateSqlitePathOptions
+): Promise<UpdateSqlitePathPreview | UpdateSqlitePathResult>;
+export async function updateSqliteConnectionPath(
+  root: string,
+  connId: string,
+  rawInput: { path: string },
+  dryRun: boolean,
+  options: UpdateSqlitePathOptions = {}
+): Promise<UpdateSqlitePathPreview | UpdateSqlitePathResult> {
+  if (dryRun === false && !options.lockHeld) {
+    return withKtxYamlWriteLock(() =>
+      withDisplayWriteBarrier(KTX_YAML_DISPLAY_SCOPES, () =>
+        updateSqliteConnectionPath(root, connId, rawInput, false, { ...options, lockHeld: true })
+      )
+    );
+  }
+
+  if (connId === OPS_EVIDENCE_CONNECTION_ID) {
+    throw new ConnectionEndpointForbiddenError(`连接「${connId}」禁止在界面编辑服务器地址`);
+  }
+
+  const nextPath = typeof rawInput.path === "string" ? rawInput.path.trim() : "";
+  if (!nextPath) {
+    throw new ConnectionEndpointInvalidFieldError("path is required", { field: "path" });
+  }
+  const { persistedPath, probeAbsolutePath } = await resolveSafeSqlitePath(root, nextPath, process.env);
+
+  const yamlText = await readFile(path.join(root, "ktx.yaml"), "utf8");
+  const config = valueAsRecord(parse(yamlText));
+  const connectionsConfig = valueAsRecord(config.connections);
+  const rawConn = connectionsConfig[connId];
+  if (!rawConn || typeof rawConn !== "object") {
+    throw new ConnectionNotFoundError(`Connection '${connId}' not found in ktx.yaml`);
+  }
+  const conn = valueAsRecord(rawConn);
+  if (conn.driver !== "sqlite") {
+    throw new ConnectionEndpointUnsupportedDriverError(
+      `连接类型「${String(conn.driver || "unknown")}」不支持在界面修改文件路径`
+    );
+  }
+
+  const mutator = sqlitePathMutatorFactory(connId, persistedPath);
+  const preview = await writeKtxYaml(root, mutator, { dryRun: true, lockHeld: options.lockHeld });
+  const safeProposed = redactKtxYamlForPreview(preview.serialized);
+  const safeOld = redactKtxYamlForPreview(preview.oldText);
+  const diff = previewDiff(safeOld, safeProposed, "ktx.yaml");
+
+  if (dryRun) {
+    return { diff, proposedYaml: safeProposed };
+  }
+
+  // Pre-write probe against the sandbox-verified absolute path (D3): a failing
+  // probe leaves ktx.yaml untouched, so no rollback is needed here.
+  const probeFn = options.probeConnectionFn ?? probeConnection;
+  const probe = await probeFn(
+    { driver: "sqlite", readonly: true, database: probeAbsolutePath },
+    { projectRoot: root, internalSqliteProbe: probeAbsolutePath }
+  );
+  if (probe.status !== "ok") {
+    throw new ConnectionTestFailedError(probe.message || "连接失败", {
+      reason: "probe_failed",
+      stdout: "",
+      stderr: ""
+    });
+  }
+
+  let yamlWritten = false;
+  const rollback = async () => {
+    if (yamlWritten) {
+      const paths = await loadContentPaths();
+      await safeWrite(paths, root, "ktx.yaml", preview.oldText);
+      yamlWritten = false;
+    }
+  };
+
+  try {
+    await writeKtxYaml(root, mutator, { dryRun: false, lockHeld: true });
+    yamlWritten = true;
+    const { invalidateConnectionCapabilityAuthority } = await import("./proxy/row-policy-capability.js");
+    invalidateConnectionCapabilityAuthority(connId);
+  } catch (error) {
+    await rollback();
+    throw error;
+  }
+
+  const testFn = options.testConnectionFn ?? testConnection;
+  let testMessage: string | undefined;
+  try {
+    const testResult: ConnectionTestResult = await testFn(root, connId, execFile);
+    if (testResult.status !== "ok") {
+      await rollback();
+      throw new ConnectionTestFailedError(testResult.reason?.trim() || "连接失败", {
+        reason: testResult.reason ?? "",
+        stdout: testResult.stdout ?? "",
+        stderr: testResult.stderr ?? ""
+      });
+    }
+    testMessage = testResult.detail;
+  } catch (error) {
+    if (error instanceof ConnectionTestFailedError) throw error;
+    await rollback();
+    if (error instanceof KtxCliError) {
+      throw new ConnectionTestFailedError("无法执行连通测试：未找到 ktx CLI", {
+        reason: "ktx_cli_missing",
+        stdout: "",
+        stderr: error instanceof Error ? error.message : ""
+      });
+    }
+    throw error;
+  }
+  void testMessage;
+
+  let presence: PresenceResult;
+  try {
+    const check = options.presenceCheckFn ?? defaultPresenceCheck;
+    presence = await check(root, connId, stringArray(conn.enabled_tables));
+  } catch {
+    presence = { status: "not_completed", reason: "probe_error" };
+  }
+
+  let auditId: number | undefined;
+  if (options.recordConfigChange) {
+    try {
+      auditId = await options.recordConfigChange({
+        filePath: "ktx.yaml",
+        changeType: "connection_endpoint_update",
+        targetId: connId,
+        oldSummary: {
+          path: typeof conn.path === "string" ? conn.path : ""
+        },
+        newSummary: {
+          connectionId: connId,
+          path: persistedPath,
+          testStatus: "ok"
+        },
+        diff
+      });
+    } catch (error) {
+      await rollback();
+      throw error;
+    }
+  }
+
+  const after = await readProject(root);
+  const updated = after.connections.find((item) => item.id === connId);
+  return {
+    written: true,
+    auditId,
+    connection: updated ?? {
+      id: connId,
+      driver: "sqlite",
+      database: persistedPath,
+      schemas: stringArray(conn.schemas),
+      enabledTables: stringArray(conn.enabled_tables)
+    },
+    presence,
+    executionRuntimePending: true
+  };
 }
 
 // ─── changeConnectionId (Spec 181 T4) ─────────────────────────────────────────

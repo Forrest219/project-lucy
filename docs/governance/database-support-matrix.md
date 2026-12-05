@@ -66,7 +66,7 @@
 | Apache Doris | `mysql` | MySQL（wire） | 9030 | `gated` | R1 计划 `docs/specs/lucy-r1-controlled-data-service-plan.md`；`npm run r1:doris-smoke`；`npm run r1:readiness:strict`；`npm run r1:release-bundle`；evidence 环境变量 `LUCY_R1_DORIS_EVIDENCE`；现行测试台 [`docs/qa/uat/`](../qa/uat/README.md)；历史 MCP 会话草稿归档 [`docs/uat/uat-mcp-session-regression.md`](../uat/uat-mcp-session-regression.md) §7（**非**测试台 SOT）；客户环境审阅 `docs/reviews/2026-10-20-selectdb-hive-catalog-review.md` | 受限支持；R1 默认目标源，每个环境需各自举证 |
 | SQL Server | `sqlserver` | TDS | 1433 | `experimental` | UI 与 KTX 驱动均存在（KTX 0.16.0 `dist/connectors/sqlserver`）；**`scripts/` 与 `deploy/` 零命中——无 smoke、无 compose demo、无 UAT、无论文级实机记录** | 不得写「支持」；需另立支持计划 |
 | Oracle | `oracle` | Oracle | 1521 | `roadmap` | `docs/specs/lucy-platform-goal-checklist.md` v0.3 / v0.4：Oracle 并入 Open Risk，仍为 roadmap candidate，未启动协议兼容 spike | 不得写「支持」 |
-| SQLite | `sqlite` | 文件 | — | `verified` | 本地文件型连接与 Lucy 内部存储（`storage.state: sqlite`）：`npm run smoke:p0:demo`、`customer-config.example/ktx.yaml` | 支持，**但仅限本地文件场景**，不是客户生产目标库 |
+| SQLite | `sqlite` | 文件 | — | `verified` | 独立通用数据连接闭环：`npm run smoke:p0:sqlite-demo`（隔离 Docker 冻结样本，`deploy/compose/docker-compose.sqlite-demo.yml`，创建→路径沙箱→发现→读结构→启用→ACL／行策略→冻结真值 MCP 问数→越权与写绕过拦截）；本地文件型连接与 Lucy 内部存储（`storage.state: sqlite`）：`npm run smoke:p0:demo`、`customer-config.example/ktx.yaml` | 支持，**但仅限本地文件场景**，不是客户生产目标库 |
 | Amazon Athena | `athena` | Athena API | — | `experimental` | 类型已在 `DATABASE_TYPES` 与术语标准登记（写入 KTX `driver: athena`，不保存数据库密码）；**`scripts/` 与 `deploy/` 零命中——无实机证据** | 不得写「支持」 |
 
 ### 3.1 KTX 已具备但 Lucy 未开放（计划支持候选）
@@ -241,7 +241,7 @@ New terms:
 | Oracle 为 roadmap candidate | `docs/specs/lucy-platform-goal-checklist.md` v0.3 / v0.4 更新说明 |
 | Doris 为 R1 默认目标源 | `docs/specs/lucy-r1-controlled-data-service-plan.md`；`scripts/smoke/lucy-r1-doris-smoke.mjs` |
 | SQL Server / Athena 无实机证据 | `scripts/`、`deploy/` 全目录检索零命中 |
-| SQLite 为内部存储与文件型连接 | `customer-config.example/ktx.yaml` `storage.state: sqlite`；`npm run smoke:p0:demo` |
+| SQLite 为内部存储与文件型连接 | `customer-config.example/ktx.yaml` `storage.state: sqlite`；`npm run smoke:p0:demo`；通用连接闭环 `npm run smoke:p0:sqlite-demo` |
 | `max_execution_time` 触发点 | KTX 0.16.0 `dist/connectors/mysql/connector.js` `query()`；`testConnection()` / `executeReadOnly()` 均走该路径 |
 | 镜像补丁机制 | `scripts/runtime/patch-ktx-mysql-starrocks-compat.js`；`Dockerfile` 补丁步骤；`scripts/release/verify-ktx-starrocks-patch.cjs`（未挂门禁） |
 | 对外手册与本表冲突 | `docs/user-guide/data-sources.html`「支持的数据库」表；`docs/reviews/review-help-docs-wording-and-structure.md` |

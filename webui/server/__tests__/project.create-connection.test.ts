@@ -44,6 +44,8 @@ async function makeProject(yaml = baseYaml()) {
   projectRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-create-connection-"));
   await writeFile(path.join(projectRoot, "ktx.yaml"), yaml, "utf8");
   await mkdir(path.join(projectRoot, ".ktx", "secrets"), { recursive: true });
+  // REQ-0191 D1 — sqlite paths must resolve inside an allowed directory.
+  await mkdir(path.join(projectRoot, "data"), { recursive: true });
 }
 
 function okTest(connId: string): ConnectionTestResult {

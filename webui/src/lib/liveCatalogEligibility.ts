@@ -27,7 +27,9 @@ export function resolveWireProtocol(conn: ConnectionInfo): CatalogProtocol | "un
 }
 
 /** Mirrors `webui/server/live-tables.ts` `supportsTableList`. */
-export function supportsTableList(protocol: CatalogProtocol | "unknown"): boolean {
+export function supportsTableList(protocol: CatalogProtocol | "unknown", driver?: string): boolean {
+  // REQ-0191 D4 — SQLite discovers through a file direct read of sqlite_master.
+  if ((driver ?? "").toLowerCase() === "sqlite") return true;
   return protocol === "mysql" || protocol === "postgres";
 }
 

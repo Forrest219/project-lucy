@@ -1038,7 +1038,7 @@ export function ConnectionOverview() {
               Boolean(reloadError)
             );
             const showHistoryStatus = !headerTimestamp && !showCatalogRunStatus && (catalogReloadHistoryLoading || Boolean(catalogReloadHistoryError));
-            const listSupported = supportsTableList(resolveWireProtocol(conn));
+            const listSupported = supportsTableList(resolveWireProtocol(conn), conn.driver);
             return (
               <div className="pl-connection-row" key={conn.id} data-testid={`connection-card-${conn.id}`}>
                 <div className="pl-connection-card-header">
@@ -1274,13 +1274,11 @@ export function ConnectionOverview() {
                           translate="no"
                           disabled={
                             conn.id === OPS_EVIDENCE_CONNECTION_ID ||
-                            conn.driver === "sqlite" ||
                             conn.driver === "athena" ||
                             !conn.host
                           }
                           aria-disabled={
                             conn.id === OPS_EVIDENCE_CONNECTION_ID ||
-                            conn.driver === "sqlite" ||
                             conn.driver === "athena" ||
                             !conn.host
                           }
