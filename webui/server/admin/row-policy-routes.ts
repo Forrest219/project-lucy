@@ -152,6 +152,11 @@ export function registerRowPolicyRoutes(app: FastifyInstance, readAuthority?: Ro
        * this; the default stays the historical full JSON.
        */
       confirmationOnly?: unknown;
+      /**
+       * Display scope. When true, catalog and traverse only `tables` and do
+       * not mint a confirmation. Ignored when `confirmationOnly` is set.
+       */
+      requestedOnly?: unknown;
     };
   }>("/api/admin/roles/preview-row-policy", async (request, reply) => {
     const body = request.body ?? {};
@@ -170,6 +175,7 @@ export function registerRowPolicyRoutes(app: FastifyInstance, readAuthority?: Ro
     }
     const removeRole = body.removeRole === true;
     const confirmationOnly = body.confirmationOnly === true;
+    const requestedOnly = body.requestedOnly === true;
     const tables = normalizeTables(body.tables);
     if (tables.length === 0 && !removeRole) {
       return reply.status(400).send({
@@ -281,6 +287,7 @@ export function registerRowPolicyRoutes(app: FastifyInstance, readAuthority?: Ro
       outcome = await previewRowPolicyDraft({
         roleId, role, removeRole, tables, proof,
         confirmationOnly,
+        requestedOnly,
         authorityBaseline: authority ? { config: parseAccessConfigText(authority.raw), version: authority.version } : undefined,
         window: previewWindow,
         clientGone: () => clientGone

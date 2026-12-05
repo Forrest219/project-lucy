@@ -208,6 +208,10 @@ export function RoleRowPolicyPanel({
     enabled: !catalogBound,
     operation: previewOperation,
     copySourceRoleId,
+    // Looking at the tables on screen must not catalog the rest of the grant
+    // or sign a confirmation that claims that coverage. Save uses the page
+    // query, which stays on the complete impact.
+    requestedOnly: true,
   });
 
   const previewEntries = previewQuery.data?.tables ?? [];
@@ -225,8 +229,8 @@ export function RoleRowPolicyPanel({
   }, [previewConfirmation, onConfirmation]);
 
   const batchableTables = useMemo(
-    () => tables.filter((table) => isCompleteTableIdentity(tableIdentityOf(table))),
-    [tables]
+    () => visibleTables.filter((table) => isCompleteTableIdentity(tableIdentityOf(table))),
+    [visibleTables]
   );
   const templateChunks = useMemo(() => chunkTableGrants(batchableTables), [batchableTables]);
   const templateBatchQueries = useQueries({

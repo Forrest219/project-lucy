@@ -24,6 +24,20 @@
         "status": "exempt",
         "reason": "本套件验收规模档 ensure／check 测试基建水位，不含 MCP 问询热路径；问数性能归 UAT-MIP"
       }
+    },
+    "UAT-SUITE-ROW-POLICY-DISPLAY-SCOPE": {
+      "dir": "row-policy-display-scope",
+      "faces": [
+        "webui",
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "本套件只证明行级策略查看范围收窄后，一次已授权纯 MCP 问数仍成交。范围不含问数暖态性能。若主张该性能，须另挂 mcp-inquiry-performance 与可比基线。"
+      }
+    },
     "UAT-SUITE-HELP-AI-NATIVE-DOCS": {
       "dir": "help-center-ai-native-docs",
       "faces": [

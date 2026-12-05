@@ -843,16 +843,15 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
     [tables]
   );
   /**
-   * Spec §14.2.1 — the final-row preview.
+   * Spec §14.2.1 — the save confirmation.
    *
-   * The query is shared with the row-policy panel, so the confirmation the save
-   * carries is the confirmation of the preview the operator actually saw.
+   * This query always walks the complete impact. The row-policy panel asks
+   * separately for the tables on screen and does not sign this confirmation.
    *
    * REQ-0172 (B-1) — the preview declares the write operation it signs for.
-   * The query key binds the intent, the panel receives the SAME key parts,
-   * and the issued `previewProof` rides inside the confirmation object
-   * through dryRun / review / save unchanged. A legacy confirmation without
-   * the field keeps saving via the strict recompute on the server.
+   * The issued `previewProof` rides inside the confirmation object through
+   * dryRun / review / save unchanged. A legacy confirmation without the field
+   * keeps saving via the strict recompute on the server.
    */
   const previewOperation: RowPolicyPreviewOperation =
     mode === "create" ? "role.create" : mode === "copy" ? "role.copy" : "role.patch";
@@ -862,21 +861,11 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
     || rejectedTools.length > 0
     || rolePermissionDraftHash(draft) !== rolePermissionDraftHash(baseline);
   /**
-   * The page-level entry point consumes nothing but `ok` / `confirmation`
-   * (the per-table display belongs to the row-policy panel), so outside the
-   * row-policy section it opts into the confirmation-only mode: the server
-   * runs the SAME complete preview but neither retains nor returns the N×M
-   * per-table display structs — with a wide Role this keeps the
-   * control-plane preview phase memory-bounded. While the row-policy
-   * section is active, the panel below requests the SAME inputs with the
-   * full display, so this entry point drops the compact flag and reuses
-   * the panel's default display query key — one server traversal serves
-   * both consumers instead of two.
-   *
-   * Outside the row-policy section the confirmation only becomes consumable
-   * once `dirty` makes the save bar reachable, so a pristine draft skips the
-   * proactive proof there — the row-policy section keeps its automatic
-   * display query regardless of dirty.
+   * Confirmation-only: the server still validates every affected table, but
+   * it does not retain the per-table display. Opening the row-policy tab
+   * does not start this walk — the panel displays the tables on screen.
+   * The walk starts when the draft is dirty, which is when a save can be
+   * asked to carry the confirmation.
    */
   const rowPolicyPreview = useRowPolicyPreview({
     roleId: draft.roleId,
@@ -884,8 +873,8 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
     tables: rowPolicyPreviewTables,
     operation: previewOperation,
     copySourceRoleId: previewCopySourceRoleId,
-    confirmationOnly: activeSection !== "rowPolicy",
-    enabled: dirty || activeSection === "rowPolicy",
+    confirmationOnly: true,
+    enabled: dirty,
   });
   const rowPolicyConfirmation: RowPolicyPreviewConfirmation | null =
     rowPolicyPreview.data?.confirmation ?? null;

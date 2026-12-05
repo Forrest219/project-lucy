@@ -501,6 +501,86 @@ describe("R2 previewRowPolicyDraft — the in-memory candidate", () => {
     expect(other.candidateDigest).not.toBe(outcome.candidateDigest);
   });
 
+  it("requestedOnly catalogs and returns only the asked table, and does not sign a confirmation", async () => {
+    projectRoot = await makeProject(accessYaml(
+      `  wide_role:
+    permission_model_version: 2
+    allow:
+      connections: [warehouse]
+      tableSelectors:
+        - connection: warehouse
+          schema: fin
+          names: [fin_ledger, fin_budget]
+          row_access: all
+      tools:
+        - lucy_query`,
+      `  - id: reader
+    roles: [wide_role]
+    enabled: true
+    tokens: []
+`
+    ));
+    await writeFile(path.join(projectRoot, "ktx.yaml"), `connections:
+  warehouse:
+    driver: mysql
+    enabled_tables:
+      - fin.fin_ledger
+      - fin.fin_budget
+`, "utf8");
+    await writeFile(path.join(projectRoot, "semantic-layer", "warehouse", "_schema", "fin.yaml"), `tables:
+  fin_ledger:
+    table: fin.fin_ledger
+    columns:
+      - name: region
+  fin_budget:
+    table: fin.fin_budget
+    columns:
+      - name: region
+`, "utf8");
+    await writeFile(path.join(projectRoot, "semantic-layer", "warehouse", "fin_budget.yaml"), `columns:
+  - name: region
+`, "utf8");
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    process.env.LUCY_CONTENT_ROOT = ".";
+    const { previewRowPolicyDraft, createRowPolicyPreviewWindow } = await loadPreview();
+
+    const fullWindow = createRowPolicyPreviewWindow();
+    const full = await previewRowPolicyDraft({
+      roleId: "wide_role",
+      tables: [TABLE],
+      window: fullWindow
+    });
+    expect(full.tables.map((table) => table.requested.name).sort()).toEqual(["fin_budget", "fin_ledger"]);
+    expect(full.confirmation).toBeDefined();
+    expect(fullWindow.counts.fieldCatalogReads).toBeGreaterThanOrEqual(2);
+
+    const displayWindow = createRowPolicyPreviewWindow();
+    const display = await previewRowPolicyDraft({
+      roleId: "wide_role",
+      tables: [TABLE],
+      requestedOnly: true,
+      window: displayWindow
+    });
+    expect(display.tables).toHaveLength(1);
+    expect(display.tables[0]?.requested.name).toBe("fin_ledger");
+    expect(display.confirmation).toBeUndefined();
+    expect(displayWindow.counts.fieldCatalogReads).toBe(1);
+    expect(displayWindow.counts.fieldCatalogReads).toBeLessThan(fullWindow.counts.fieldCatalogReads);
+
+    const saveWindow = createRowPolicyPreviewWindow();
+    const save = await previewRowPolicyDraft({
+      roleId: "wide_role",
+      tables: [TABLE],
+      requestedOnly: true,
+      confirmationOnly: true,
+      window: saveWindow
+    });
+    expect(save.tables).toEqual([]);
+    expect(save.confirmation).toBeDefined();
+    expect(save.confirmation?.affectedTables.map((table) => table.sourceName).sort()).toEqual(["fin_budget", "fin_ledger"]);
+    expect(saveWindow.counts.fieldCatalogReads).toBeGreaterThanOrEqual(2);
+  });
+
   it("reports the catalog provenance for the previewed table", async () => {
     projectRoot = await makeProject(TWO_RESTRICTED_ROLES);
     process.env.KTX_PROJECT_ROOT = projectRoot;

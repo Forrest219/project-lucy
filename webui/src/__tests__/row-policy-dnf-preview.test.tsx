@@ -462,4 +462,61 @@ describe("RoleRowPolicyPanel — the third state", () => {
     await waitFor(() => expect(screen.getByText("全部行")).toBeInTheDocument());
     expect(screen.queryByTestId("row-policy-preview-unavailable-warehouse/fin/fin_ledger")).not.toBeInTheDocument();
   });
+
+  it("a wide grant does not batch or preview every table until one name is searched", async () => {
+    const tables = Array.from({ length: 51 }, (_, index) => ({
+      connection: "warehouse",
+      schema: "fin",
+      name: `t_${String(index).padStart(5, "0")}`
+    }));
+    const calls: Array<{ url: string; body: { tables?: unknown[]; requestedOnly?: boolean } }> = [];
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const body = init?.body ? JSON.parse(String(init.body)) as { tables?: unknown[]; requestedOnly?: boolean } : {};
+      calls.push({ url, body });
+      if (url === "/api/admin/roles/preview-row-policy") {
+        const asked = (body.tables ?? []) as Array<{ connection: string; schema: string; name: string }>;
+        return new Response(JSON.stringify({
+          ok: true,
+          data: {
+            ok: true,
+            candidateDigest: "c1",
+            basePolicyVersion: "b1",
+            tables: asked.map((table) => ({
+              requested: table,
+              catalog: { status: "loaded", catalogLoaded: true },
+              preview: { effectiveRowGrant: { kind: "all" }, roleIds: ["analyst"], finalRowsByAgent: [], displayShape: "OR-of-AND" }
+            }))
+          }
+        }));
+      }
+      if (url === "/api/admin/row-policy/templates/batch") {
+        return new Response(JSON.stringify({ ok: true, data: { items: {}, missingCount: 0 } }));
+      }
+      return new Response(JSON.stringify({ ok: false, error: { code: "NOT_FOUND", message: url } }), { status: 404 });
+    }));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <RoleRowPolicyPanel
+          tables={tables}
+          onChange={() => undefined}
+          roleId="analyst"
+          previewRole={{ permission_model_version: 2, allow: { tools: ["lucy_query"] } }}
+          previewOperation="role.patch"
+        />
+      </QueryClientProvider>
+    );
+
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(calls.filter((call) => call.url.includes("row-policy"))).toEqual([]);
+
+    fireEvent.change(screen.getByTestId("row-policy-panel-search"), { target: { value: "t_00007" } });
+    await waitFor(() => expect(calls.some((call) => call.url === "/api/admin/roles/preview-row-policy")).toBe(true));
+    const preview = calls.find((call) => call.url === "/api/admin/roles/preview-row-policy");
+    const batch = calls.find((call) => call.url === "/api/admin/row-policy/templates/batch");
+    expect(preview?.body.requestedOnly).toBe(true);
+    expect(preview?.body.tables).toEqual([{ connection: "warehouse", schema: "fin", name: "t_00007" }]);
+    expect(batch?.body.tables).toEqual([{ connectionId: "warehouse", schema: "fin", sourceName: "t_00007" }]);
+  });
 });

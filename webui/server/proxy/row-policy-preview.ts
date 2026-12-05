@@ -223,7 +223,11 @@ export interface RowPolicyPreviewRequest {
    * Used by Role deletion. It is not an overlay of a replacement Role.
    */
   removeRole?: boolean;
-  /** The tables the caller is interested in. The COMPLETE impact set is derived. */
+  /**
+   * The tables the caller is interested in. By default the COMPLETE impact
+   * set is derived and these identities do not narrow the walk. `requestedOnly`
+   * is the display exception: catalog reads and traversal cover only this list.
+   */
   tables: Array<{ connection: string; schema: string; name: string }>;
   /**
    * REQ-0172 (B-1): when present AND the preview fully succeeds, mint a
@@ -249,6 +253,14 @@ export interface RowPolicyPreviewRequest {
    * rejection via `failure`.
    */
   confirmationOnly?: boolean;
+  /**
+   * Display scope (opt-in). When true, field-catalog reads and traversal
+   * cover ONLY `tables`. No confirmation and no previewProof are minted: a
+   * partial walk must not sign the complete-impact contract. Ignored when
+   * `confirmationOnly` is set — that path stays the complete walk the save
+   * and delete proofs require.
+   */
+  requestedOnly?: boolean;
   /**
    * REQ-0172 W2a follow-up — optional caller-owned request-scoped window for
    * THIS standalone preview. When supplied, the session SHARES it (through
@@ -849,6 +861,12 @@ export async function buildRowPolicyPreviewSession(params: {
    * save still runs to its durable conclusion.
    */
   aborted?: () => boolean;
+  /**
+   * Display-only sessions skip the per-table compile-input catalog sweep.
+   * The resulting compile-inputs digest does NOT cover the impact and must
+   * not be signed into a confirmation.
+   */
+  skipCompileInputs?: boolean;
 }): Promise<RowPolicyPreviewSession> {
   const { roleId, role, removeRole, baseConfig, baseAccessVersion } = params;
   const candidate: AccessConfig = removeRole
@@ -898,24 +916,26 @@ export async function buildRowPolicyPreviewSession(params: {
   // canonical source / connection through the session window, at most once
   // per phase.
   const compileInputTables: RowPolicyCompileInputTable[] = [];
-  for (const table of impact.tables) {
-    throwIfPreviewAborted(params.aborted);
-    const capability = await window.capabilityFor(table.connectionId);
-    const catalog = await window.fieldCatalogFor({
-      connectionId: table.connectionId,
-      schema: table.schema,
-      sourceName: table.sourceName
-    });
-    compileInputTables.push({
-      connectionId: table.connectionId,
-      schema: table.schema,
-      sourceName: table.sourceName,
-      manifestContentDigest:
-        catalog.status === "loaded" ? catalog.manifestContentDigest : `unavailable:${catalog.status}`,
-      overlayContentDigest: catalog.status === "loaded" ? catalog.overlayContentDigest : undefined,
-      catalogCapability: capability.status,
-      catalogCapabilityReason: capability.reason
-    });
+  if (params.skipCompileInputs !== true) {
+    for (const table of impact.tables) {
+      throwIfPreviewAborted(params.aborted);
+      const capability = await window.capabilityFor(table.connectionId);
+      const catalog = await window.fieldCatalogFor({
+        connectionId: table.connectionId,
+        schema: table.schema,
+        sourceName: table.sourceName
+      });
+      compileInputTables.push({
+        connectionId: table.connectionId,
+        schema: table.schema,
+        sourceName: table.sourceName,
+        manifestContentDigest:
+          catalog.status === "loaded" ? catalog.manifestContentDigest : `unavailable:${catalog.status}`,
+        overlayContentDigest: catalog.status === "loaded" ? catalog.overlayContentDigest : undefined,
+        catalogCapability: capability.status,
+        catalogCapabilityReason: capability.reason
+      });
+    }
   }
 
   const candidateDigest = computeCandidateDigest(candidate);
@@ -1170,6 +1190,11 @@ async function traverseSessionTables(
      * `releaseFieldCatalogs()` freed the digest-phase cache.
      */
     skipCatalog?: boolean;
+    /**
+     * Display scope. When set, tables outside this canonical identity set are
+     * skipped before any field-catalog read. Absent → the complete impact.
+     */
+    onlyIdentities?: ReadonlySet<string>;
   }
 ): Promise<void> {
   const { candidate, context, impact, window } = session;
@@ -1317,6 +1342,12 @@ async function traverseSessionTables(
   // ── 3) per table: union across Roles + per-Agent intersection ──────────────
   for (const table of impact.tables) {
     throwIfPreviewAborted(options?.aborted);
+    if (
+      options?.onlyIdentities
+      && !options.onlyIdentities.has(capabilityIdentityKey(table.connectionId, table.schema, table.sourceName))
+    ) {
+      continue;
+    }
     const entry: SourceMapEntry | undefined = lookupSourceMapEntry(sourceMapIndex, {
       connection: table.connectionId,
       schema: table.schema,
@@ -1506,6 +1537,8 @@ export async function previewSessionTables(
   options?: {
     /** REQ-0172 Day-0 — cooperative abort probe (read-only phases only). */
     aborted?: () => boolean;
+    /** Display scope: traverse only these canonical identities. */
+    onlyIdentities?: ReadonlySet<string>;
   }
 ): Promise<RowPolicyPreviewTableOutcome[]> {
   const outcomes: RowPolicyPreviewTableOutcome[] = [];
@@ -1612,6 +1645,9 @@ export async function previewRowPolicyDraft(
   })();
   const currentConfig = baseline.config;
 
+  // A partial display must not reuse the save walk. confirmationOnly keeps
+  // the complete impact even if the caller also set requestedOnly.
+  const requestedOnly = request.requestedOnly === true && request.confirmationOnly !== true;
   const session = await buildRowPolicyPreviewSession({
     roleId: request.roleId,
     role: request.removeRole ? undefined : request.role,
@@ -1619,7 +1655,8 @@ export async function previewRowPolicyDraft(
     baseConfig: currentConfig,
     baseAccessVersion: baseline.version,
     ...(request.window ? { window: request.window } : {}),
-    ...(request.clientGone ? { aborted: request.clientGone } : {})
+    ...(request.clientGone ? { aborted: request.clientGone } : {}),
+    ...(requestedOnly ? { skipCompileInputs: true } : {})
   });
 
   // Confirmation-only mode runs the SAME complete traversal through the
@@ -1648,11 +1685,22 @@ export async function previewRowPolicyDraft(
       };
     }
   } else {
-    tables = await previewSessionTables(session, request.clientGone ? { aborted: request.clientGone } : undefined);
+    tables = await previewSessionTables(session, {
+      ...(request.clientGone ? { aborted: request.clientGone } : {}),
+      ...(requestedOnly
+        ? {
+            onlyIdentities: new Set(
+              request.tables.map((table) => capabilityIdentityKey(table.connection, table.schema, table.name))
+            )
+          }
+        : {})
+    });
     ok = tables.every((outcome) => previewOutcomeAcceptsConfirmation(outcome, request.removeRole === true));
   }
 
-  let confirmation: RowPolicyPreviewConfirmation | undefined = ok
+  // requestedOnly walked a subset. Signing session.impact here would claim
+  // coverage the catalog sweep never performed.
+  let confirmation: RowPolicyPreviewConfirmation | undefined = ok && !requestedOnly
     ? makeRowPolicyPreviewConfirmation(session)
     : undefined;
   if (confirmation && request.proof) {

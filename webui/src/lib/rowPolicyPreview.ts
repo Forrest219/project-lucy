@@ -108,9 +108,9 @@ export type RowPolicyPreviewResponse = {
 /**
  * The preview query.
  *
- * It is shared by the row-policy panel (which renders the result) and the save
- * entry point (which has to carry the confirmation). Both use the same key, so
- * exactly one request is made.
+ * The row-policy panel and the save entry point both use this hook. The key
+ * binds the mode: a display request (`requestedOnly`) and a save confirmation
+ * (`confirmationOnly`) never share a response.
  */
 export function useRowPolicyPreview(params: {
   roleId?: string;
@@ -134,15 +134,20 @@ export function useRowPolicyPreview(params: {
    * can never be served to a display consumer (the row-policy panel).
    */
   confirmationOnly?: boolean;
+  /**
+   * Display scope. The panel sets this so looking at one table does not walk
+   * the role's complete grant. The response then carries no save confirmation.
+   */
+  requestedOnly?: boolean;
 }) {
-  const { roleId, previewRole, tables, enabled = true, operation, copySourceRoleId, confirmationOnly } = params;
+  const { roleId, previewRole, tables, enabled = true, operation, copySourceRoleId, confirmationOnly, requestedOnly } = params;
   const previewTables = useMemo(
     () => tables.map((table) => ({ connection: table.connection, schema: table.schema, name: table.name })),
     [tables]
   );
   const queryKey = useMemo(
-    () => ["row-policy-preview", roleId ?? "", operation ?? "", copySourceRoleId ?? "", confirmationOnly === true, previewRole ?? null, previewTables] as const,
-    [roleId, operation, copySourceRoleId, confirmationOnly, previewRole, previewTables]
+    () => ["row-policy-preview", roleId ?? "", operation ?? "", copySourceRoleId ?? "", confirmationOnly === true, requestedOnly === true, previewRole ?? null, previewTables] as const,
+    [roleId, operation, copySourceRoleId, confirmationOnly, requestedOnly, previewRole, previewTables]
   );
   // REQ-0172 Day-0 — a draft change invalidates the query key and starts a NEW
   // candidate preview; the previous one is factually superseded (its
@@ -178,6 +183,7 @@ export function useRowPolicyPreview(params: {
         role: previewRole,
         tables: previewTables,
         ...(confirmationOnly ? { confirmationOnly: true } : {}),
+        ...(requestedOnly ? { requestedOnly: true } : {}),
         ...(operation ? { operation, ...(copySourceRoleId ? { copySourceRoleId } : {}) } : {})
       }, { signal }),
     enabled: enabled && Boolean(roleId) && previewTables.length > 0
