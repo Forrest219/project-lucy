@@ -394,7 +394,7 @@ export function registerAdminAccountRoutes(app: FastifyInstance): void {
       adminId?: string;
       displayName?: string;
       password?: string;
-      role?: WebuiAdminRole | "admin";
+      role?: WebuiAdminRole | "admin" | "";
       email?: string | null;
       oidcBinding?: { issuer?: string; sub?: string; email?: string };
     };
@@ -546,7 +546,7 @@ export function registerAdminAccountRoutes(app: FastifyInstance): void {
     Body: {
       displayName?: string;
       password?: string;
-      role?: WebuiAdminRole | "admin";
+      role?: WebuiAdminRole | "admin" | "";
       enabled?: boolean;
       removeLocalPassword?: boolean;
       email?: string | null;

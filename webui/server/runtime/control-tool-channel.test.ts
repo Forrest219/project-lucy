@@ -85,7 +85,7 @@ describe("private control tool forwarding", () => {
       if (prior) {
         return {
           ...prior.payload,
-          data: { ...prior.payload.data as object, replayed: true, attempt: prior.attempt }
+          data: { ...(prior.payload as { data: Record<string, unknown> }).data, replayed: true, attempt: prior.attempt }
         };
       }
       commits += 1;
