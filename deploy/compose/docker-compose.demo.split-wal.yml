@@ -1,0 +1,13 @@
+# R3-W2 override: enable WAL authority + full write profile on the split stack.
+# Use with docker-compose.demo.split.yml (both -f on top of the base demo).
+# Note: `build` section is required here to override the base demo's
+# `cache_from` string (compose merge requires the same type); the actual build
+# is done by upgrade-demo-split.sh and this override only flips env vars.
+services:
+  lucy:
+    build:
+      cache_from:
+        - "project-lucy:demo"
+    environment:
+      LUCY_SPLIT_WAL_READONLY_TEST: "1"
+      LUCY_SPLIT_WAL_WRITE_TEST: "1"
