@@ -24,6 +24,7 @@ export type BatchRead = { columns: SchemaColumnRow[]; rejections: BatchRejection
 type Run = MetadataChannel["run"];
 export type BatchOptions = {
   rowLimit: number;
+  nameLimit?: number;
   timeoutMs: number;
   budgetMs?: number;
   now: () => number;
@@ -238,7 +239,7 @@ async function resolvePhysicalNames(
   if (misses.length > 0 && options.sourceNameRegistry) {
     try {
       const listed = await run(allTablesSql(schema), {
-        maxRows: options.rowLimit,
+        maxRows: options.nameLimit ?? options.rowLimit,
         timeoutMs: options.timeoutMs
       });
       if (!listed.truncated) {

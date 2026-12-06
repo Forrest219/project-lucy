@@ -3,6 +3,7 @@
  * Uniqueness matches ACL normalize rules; allocation never renames other Manifests.
  */
 
+import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
@@ -68,23 +69,28 @@ function schemaManifestRelPath(connectionId: string, schema: string): string {
 
 // Only pure parse work is shared. Every caller still lists and reads the actual
 // files; no filesystem, permission, generation or registry identity is cached.
-// Keep strings instead of mutable table objects so each hit returns fresh data.
-// UTF-16 code units give a conservative bound on retained string storage; entry
-// count also bounds Map overhead. Larger valid inputs simply bypass this cache.
+// Key by content SHA-256 and retain serialized JSON strings so large Manifests (e.g.
+// 8k-12k tables across chunked uploads / batched column reads) stay warm without
+// holding multi-MB raw YAML keys or mutable objects.
 const MANIFEST_PARSE_CACHE_ENTRIES = 8;
-const MANIFEST_PARSE_CACHE_BYTES = 2 * 1024 * 1024;
-const manifestParseCache = new Map<string, string>();
+const MANIFEST_PARSE_CACHE_BYTES = 8 * 1024 * 1024;
+const manifestParseCache = new Map<string, { bytes: number; serialized: string }>();
 let manifestParseCacheBytes = 0;
+
+function manifestContentKey(content: string): string {
+  return createHash("sha256").update(content).digest("hex");
+}
 
 function parseManifestTables(
   content: string,
   targetPath: string
 ): Record<string, { table: string }> {
-  const cached = manifestParseCache.get(content);
+  const cacheKey = manifestContentKey(content);
+  const cached = manifestParseCache.get(cacheKey);
   if (cached !== undefined) {
-    manifestParseCache.delete(content);
-    manifestParseCache.set(content, cached);
-    return JSON.parse(cached) as Record<string, { table: string }>;
+    manifestParseCache.delete(cacheKey);
+    manifestParseCache.set(cacheKey, cached);
+    return JSON.parse(cached.serialized) as Record<string, { table: string }>;
   }
   let parsed: unknown;
   try {
@@ -115,7 +121,7 @@ function parseManifestTables(
     tables[sourceName] = { table };
   }
   const serialized = JSON.stringify(tables);
-  const retainedBytes = (content.length + serialized.length) * 2;
+  const retainedBytes = serialized.length * 2;
   if (Object.getPrototypeOf(tables) === Object.prototype
     && retainedBytes <= MANIFEST_PARSE_CACHE_BYTES) {
     while (manifestParseCache.size >= MANIFEST_PARSE_CACHE_ENTRIES
@@ -123,9 +129,9 @@ function parseManifestTables(
       const oldest = manifestParseCache.entries().next().value;
       if (!oldest) break;
       manifestParseCache.delete(oldest[0]);
-      manifestParseCacheBytes -= (oldest[0].length + oldest[1].length) * 2;
+      manifestParseCacheBytes -= oldest[1].bytes;
     }
-    manifestParseCache.set(content, serialized);
+    manifestParseCache.set(cacheKey, { bytes: retainedBytes, serialized });
     manifestParseCacheBytes += retainedBytes;
   }
   return tables;

@@ -204,6 +204,60 @@ sync_runtime_mirror() {
   sync_template_tree "${CONTENT_ROOT_ABS}/evals" "${mirror}/evals" "runtime mirror evals"
 }
 
+# Docker demo／scale 夹具连接把明文 password 外置到 .ktx/secrets/<id>-password，
+# 使直连元数据通道（catalog-show / openMetadataChannel）在冷启与续跑时可用，同时
+# 不修改受测模板以外的客户镜像行为。
+ensure_demo_file_passwords() {
+  case "${TEMPLATE_ROOT}" in
+    */examples/docker-demo/project-template) ;;
+    *) return 0 ;;
+  esac
+  local ktx_yaml="${PROJECT_ROOT}/ktx.yaml"
+  [[ -f "${ktx_yaml}" ]] || return 0
+  local yaml_mod="${WEBUI_ROOT}/node_modules/yaml"
+  [[ -d "${yaml_mod}" ]] || return 0
+  node - "${PROJECT_ROOT}" "${ktx_yaml}" "${yaml_mod}" <<'JS'
+const fs = require("fs");
+const path = require("path");
+const { parseDocument, isMap, isScalar } = require(process.argv[4]);
+
+const projectRoot = process.argv[2];
+const ktxYamlPath = process.argv[3];
+const secretsDir = path.join(projectRoot, ".ktx", "secrets");
+const raw = fs.readFileSync(ktxYamlPath, "utf8");
+const doc = parseDocument(raw);
+const conns = doc.get("connections", true);
+if (!isMap(conns)) process.exit(0);
+
+fs.mkdirSync(secretsDir, { recursive: true });
+let changed = 0;
+for (const pair of conns.items) {
+  const id = isScalar(pair.key) ? String(pair.key.value ?? "") : "";
+  if (!id || (id !== "demo-mysql" && !id.startsWith("uat_t3m_"))) continue;
+  const conn = pair.value;
+  if (!isMap(conn)) continue;
+  const driverNode = conn.get("driver", true);
+  const driver = isScalar(driverNode) ? String(driverNode.value ?? "") : "";
+  if (driver !== "mysql") continue;
+  const pwNode = conn.get("password", true);
+  if (!isScalar(pwNode) || typeof pwNode.value !== "string" || !pwNode.value) continue;
+  if (pwNode.value.startsWith("file:") || pwNode.value.startsWith("env:")) continue;
+  const secretPath = path.join(secretsDir, `${id}-password`);
+  const tmpSecret = `${secretPath}.tmp.${process.pid}`;
+  fs.writeFileSync(tmpSecret, pwNode.value, { mode: 0o600 });
+  fs.chmodSync(tmpSecret, 0o600);
+  fs.renameSync(tmpSecret, secretPath);
+  conn.set("password", `file:${secretPath}`);
+  changed += 1;
+}
+if (changed === 0) process.exit(0);
+const tmpYaml = `${ktxYamlPath}.tmp.${process.pid}`;
+fs.writeFileSync(tmpYaml, doc.toString(), "utf8");
+fs.renameSync(tmpYaml, ktxYamlPath);
+console.log(`[lucy] externalized ${changed} demo/uat mysql password(s) to .ktx/secrets`);
+JS
+}
+
 seed_project() {
   mkdir -p "${PROJECT_ROOT}"
   if [[ ! -f "${PROJECT_ROOT}/ktx.yaml" ]]; then
@@ -217,6 +271,7 @@ seed_project() {
   # 客户与 demo 都在对外服务前补齐正式 lucy_admin。已存在只追加缺失工具名。
   ensure_system_formal_role lucy_admin
   mkdir -p "${PROJECT_ROOT}/.ktx/secrets" "${PROJECT_ROOT}/.ktx-ui" "${SEED_STATE_DIR}"
+  ensure_demo_file_passwords
   printf "%s\n" "${LUCY_BUNDLED_KTX_VERSION:-unknown}" > "${SEED_STATE_DIR}/bundled-ktx-version"
 }
 

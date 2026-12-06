@@ -18,7 +18,7 @@ import {
   PER_TABLE_TIMEOUT_MS,
   readMysqlTablesBatch
 } from "./schema-structure-batch";
-import { MetadataChannelUnavailable, openMetadataChannel } from "./metadata-channel";
+import { MetadataChannelUnavailable, openMetadataChannel, type MetadataChannel } from "./metadata-channel";
 import { readConnections } from "./project";
 import { runSql, type SqlResult } from "./ktx";
 import type { ConnectionInfo } from "./model";
@@ -1172,6 +1172,7 @@ export async function readSchemaColumns(
         try {
           const batch = await readMysqlTablesBatch(holder.run, safeSchema, resolved.tables, {
             rowLimit: deps.columnRowLimit ?? COLUMN_READ_ROW_LIMIT,
+            nameLimit: CATALOG_TABLE_NAME_LIMIT,
             timeoutMs: PER_TABLE_TIMEOUT_MS,
             ...(deps.callBudgetMs !== undefined ? { budgetMs: deps.callBudgetMs } : {}),
             now: deps.now ?? Date.now,
@@ -1190,6 +1191,38 @@ export async function readSchemaColumns(
         } finally {
           holder.close();
         }
+      }
+      if (process.env.LUCY_SCHEMA_READ_LEGACY !== "1" && !deps.runSqlImpl) {
+        const ktxBatchRun: MetadataChannel["run"] = async (sql, opts) => {
+          const maxRows = Math.min(opts.maxRows, SCHEMA_STRUCTURE_MAX_ROWS);
+          const res = await execute(projectRoot, connectionId, sql, {
+            maxRows,
+            timeoutMs: opts.timeoutMs
+          });
+          if (!res.ok) {
+            throw new Error(res.stderr || res.stdout || "读取表结构失败。");
+          }
+          const rows = Array.isArray((res.json as { rows?: unknown } | null)?.rows)
+            ? ((res.json as { rows: unknown[][] }).rows)
+            : [];
+          return { rows, truncated: rows.length >= maxRows };
+        };
+        const batch = await readMysqlTablesBatch(ktxBatchRun, safeSchema, resolved.tables, {
+          rowLimit: Math.min(deps.columnRowLimit ?? COLUMN_READ_ROW_LIMIT, SCHEMA_STRUCTURE_MAX_ROWS),
+          nameLimit: SCHEMA_STRUCTURE_MAX_ROWS,
+          timeoutMs: PER_TABLE_TIMEOUT_MS,
+          ...(deps.callBudgetMs !== undefined ? { budgetMs: deps.callBudgetMs } : {}),
+          now: deps.now ?? Date.now,
+          sourceNameRegistry: mysqlRegistry
+        });
+        const unread = new Set([...batch.rejections.map((item) => item.table), ...batch.deferred]);
+        return {
+          status: "ok",
+          columns: batch.columns,
+          tables: uniqueInOrder(resolved.tables).filter((table) => !unread.has(table)),
+          ...(batch.rejections.length > 0 ? { rejections: batch.rejections } : {}),
+          ...(batch.deferred.length > 0 ? { deferred: batch.deferred } : {})
+        };
       }
       const columns: ColumnInput[] = [];
       const rejections: SchemaColumnRejection[] = [];

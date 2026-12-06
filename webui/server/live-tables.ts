@@ -242,7 +242,7 @@ export type LiveTablesReadChannel = "metadata" | "ktx" | "ktx_fallback";
 export type LiveTablesChannelReason = "unavailable" | "query_failed" | "timeout";
 
 type ChannelAttempt =
-  | { outcome: "ok"; result: SqlResult }
+  | { outcome: "ok"; result: SqlResult; truncated: boolean }
   | { outcome: "fallback"; reason: "unavailable" | "query_failed" }
   | { outcome: "timeout" };
 
@@ -274,7 +274,7 @@ async function tryMetadataChannel(
     let answer: Awaited<ReturnType<MetadataChannel["run"]>> | "timeout";
     try {
       answer = await Promise.race([
-        channel.run(sql, { maxRows: TABLE_LIST_MAX_ROWS, timeoutMs: remaining }),
+        channel.run(sql, { maxRows: CATALOG_TABLE_NAME_LIMIT, timeoutMs: remaining }),
         expired
       ]);
     } catch {
@@ -283,6 +283,7 @@ async function tryMetadataChannel(
     if (answer === "timeout") return { outcome: "timeout" };
     return {
       outcome: "ok",
+      truncated: answer.truncated,
       result: {
         ok: true,
         exitCode: 0,
@@ -442,6 +443,7 @@ export function createSqlLiveTableProvider(
         };
       }
       let result: SqlResult;
+      let attempt: ChannelAttempt | null = null;
       let readChannel: LiveTablesReadChannel = "ktx";
       let channelReason: LiveTablesChannelReason | undefined;
       const channelTag = () => ({ readChannel, ...(channelReason ? { channelReason } : {}) });
@@ -449,7 +451,6 @@ export function createSqlLiveTableProvider(
         // Ordinary MySQL manual reads try the direct metadata channel first and
         // fall back to `ktx sql` inside the same probe task (REQ-0166). Automatic
         // reads and external catalogs keep their existing channel.
-        let attempt: ChannelAttempt | null = null;
         if (purpose === "manual" && protocol === "mysql" && !catalog) {
           attempt = await tryMetadataChannel(
             openChannelImpl,
@@ -540,8 +541,10 @@ export function createSqlLiveTableProvider(
       // A full page may be truncated — fail loudly instead of returning a partial
       // list. The ceiling is measured on the raw row count, so a truncated page
       // is caught even when some of its rows are malformed.
-      const nameLimit = catalog ? CATALOG_TABLE_NAME_LIMIT : TABLE_LIST_MAX_ROWS;
-      if (rawRowCount(result.json) >= nameLimit) {
+      const directChannel = attempt?.outcome === "ok";
+      const nameLimit = catalog || directChannel ? CATALOG_TABLE_NAME_LIMIT : TABLE_LIST_MAX_ROWS;
+      const channelTruncated = attempt?.outcome === "ok" && attempt.truncated;
+      if (channelTruncated || rawRowCount(result.json) >= nameLimit) {
         return {
           status: "error",
           tables: [],

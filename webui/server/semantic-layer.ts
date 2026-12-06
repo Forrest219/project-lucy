@@ -19,7 +19,7 @@ import {
 } from "./admin/permission-display.js";
 import type { DisplayPolicyInputs } from "./proxy/acl.js";
 import { readConnections } from "./project";
-import { isSqlServerDriver, manifestTableIsEnabled } from "../src/lib/enabled-table-identity.js";
+import { isSqlServerDriver } from "../src/lib/enabled-table-identity.js";
 import { loadContentPaths } from "./paths";
 import { stripManifestOnlyColumnKeys } from "./semantic-overlay-sanitize";
 import { countEntryPerf, timeAsync } from "./entry-performance-timing";
@@ -616,7 +616,24 @@ export async function listSourcesWithManifests(
     : await timeAsync("permissions", () => computeAuthorizedAgentCounts(projectRoot, authorizedInputs));
   const authorizedCounts = authorized.counts;
 
-  const summaries: SourceSummary[] = pending.map((entry) => {
+  // 预建 O(1) 启用表键集合，避免万表规模下逐表 O(n²) 扫描阻塞事件循环。
+  const enabledLookupByConnection = new Map<string, { caseInsensitive: boolean; keys: Set<string> }>();
+  for (const [connId, names] of enabledByConnection) {
+    const caseInsensitive = isSqlServerDriver(driverByConnection.get(connId));
+    const keys = new Set<string>();
+    for (const name of names) {
+      keys.add(caseInsensitive ? name.toLowerCase() : name);
+    }
+    enabledLookupByConnection.set(connId, { caseInsensitive, keys });
+  }
+
+  const summaries: SourceSummary[] = [];
+  const shouldYield = process.env.VITEST !== "true";
+  for (let i = 0; i < pending.length; i += 1) {
+    if (shouldYield && i > 0 && i % 1000 === 0) {
+      await new Promise<void>((resolve) => setImmediate(resolve));
+    }
+    const entry = pending[i]!;
     const manifestMtime = entry.file.mtime;
     const overlayMtime = entry.overlayMtime;
     const useOverlay = overlayMtime !== null && overlayMtime.getTime() > manifestMtime.getTime();
@@ -635,17 +652,13 @@ export async function listSourcesWithManifests(
 
     const logicalName = `${entry.file.schema}.${entry.table}`;
     const qualifiedName = model.qualifiedName?.trim() || logicalName;
-    const enabledNames = enabledByConnection.get(entry.file.conn);
-    const enabled = enabledNames
-      ? manifestTableIsEnabled(
-          [...enabledNames],
-          logicalName,
-          qualifiedName,
-          isSqlServerDriver(driverByConnection.get(entry.file.conn))
-        )
+    const lookup = enabledLookupByConnection.get(entry.file.conn);
+    const enabled = lookup
+      ? lookup.keys.has(lookup.caseInsensitive ? logicalName.toLowerCase() : logicalName) ||
+        lookup.keys.has(lookup.caseInsensitive ? qualifiedName.toLowerCase() : qualifiedName)
       : false;
 
-    return {
+    summaries.push({
       conn: entry.file.conn,
       schema: entry.file.schema,
       table: entry.table,
@@ -664,8 +677,8 @@ export async function listSourcesWithManifests(
       authorizedAgentCount: authorizedCounts.get(sourceCountKey(entry.file.conn, entry.file.schema, entry.table)) ?? 0,
       semanticUpdatedAt,
       semanticUpdatedAtSource
-    };
-  });
+    });
+  }
 
   return {
     tables: summaries.sort((a, b) => `${a.conn}/${a.schema}/${a.table}`.localeCompare(`${b.conn}/${b.schema}/${b.table}`)),

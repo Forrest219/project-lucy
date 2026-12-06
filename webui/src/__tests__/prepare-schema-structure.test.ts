@@ -212,6 +212,35 @@ describe("readCheckedTableColumns", () => {
     const result = await readCheckedTableColumns("c1", "dw", ["b", "a", "c"]);
     expect(Object.keys((parseYaml(result.yaml) as { tables: Record<string, unknown> }).tables)).toEqual(["b", "a", "c"]);
   });
+
+  it("BTO-01 reads 2000 tables in 40 batches with a single YAML serialization", async () => {
+    const names = tableNames(2000);
+    const { requests } = serverOf(names, 3);
+    yamlCalls.stringify = 0;
+    const result = await readCheckedTableColumns("c1", "dw", names);
+    expect(requests).toHaveLength(40);
+    expect(result.tableCount).toBe(2000);
+    expect(result.columnCount).toBe(6000);
+    expect(yamlCalls.stringify).toBe(1);
+  });
+
+  it("aborts readCheckedTableColumns mid-way when signal is aborted", async () => {
+    const names = tableNames(120);
+    const controller = new AbortController();
+    serverOf(names, 2);
+    const err = await readCheckedTableColumns(
+      "c1",
+      "dw",
+      names,
+      (done) => {
+        if (done >= 50) controller.abort();
+      },
+      controller.signal
+    ).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect((err as ApiError).code).toBe("ABORTED");
+    expect(apiPost.mock.calls.length).toBe(1);
+  });
 });
 
 describe("REQ-0162 writeManifestInChunks", () => {

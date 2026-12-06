@@ -674,14 +674,12 @@ async function appendSourceNameUniquenessChecks(
   warnings: CatalogAssetWarning[]
 ): Promise<CatalogAssetSourceNameConflict[]> {
   let finalRegistry: Awaited<ReturnType<typeof readConnectionSourceManifests>>;
-  let allocationRegistry: Awaited<ReturnType<typeof readConnectionSourceManifests>>;
+  let allocationRegistry: Awaited<ReturnType<typeof readConnectionSourceManifests>> | null = null;
   try {
     finalRegistry = await readConnectionSourceManifests(projectRoot, request.connectionId, {
       schema: request.schema,
       content: request.content
     });
-    // Suggestions allocate against disk (target kept for D2 retention; reserved excludes it).
-    allocationRegistry = await readConnectionSourceManifests(projectRoot, request.connectionId);
   } catch (error) {
     if (error instanceof SourceNameRegistryError) {
       errors.push({
@@ -694,13 +692,31 @@ async function appendSourceNameUniquenessChecks(
   }
 
   const conflicts = findSourceNameConflicts(flattenRegistryEntries(finalRegistry));
+  const needsAllocation = conflicts.some((conflict) =>
+    conflict.entries.some((e) => entryInvolvesCandidateSchema(e, request.schema))
+  );
+  if (needsAllocation) {
+    try {
+      // Suggestions allocate against disk (target kept for D2 retention; reserved excludes it).
+      allocationRegistry = await readConnectionSourceManifests(projectRoot, request.connectionId);
+    } catch (error) {
+      if (error instanceof SourceNameRegistryError) {
+        errors.push({
+          code: "INVALID_MANIFEST",
+          message: error.message
+        });
+        return [];
+      }
+      throw error;
+    }
+  }
   const sourceNameConflicts: CatalogAssetSourceNameConflict[] = [];
 
   for (const conflict of conflicts) {
     const involvesCandidate = conflict.entries.some((e) =>
       entryInvolvesCandidateSchema(e, request.schema)
     );
-    const suggested = involvesCandidate
+    const suggested = involvesCandidate && allocationRegistry
       ? suggestSourceNameForConflict(request.schema, conflict, allocationRegistry)
       : undefined;
     sourceNameConflicts.push(

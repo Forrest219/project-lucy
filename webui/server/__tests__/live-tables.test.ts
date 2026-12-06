@@ -4,6 +4,7 @@ import path from "node:path";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SqlResult } from "../ktx";
+import { CATALOG_TABLE_NAME_LIMIT } from "../catalog-database";
 import {
   classifyLiveTableFailure,
   clearLiveTablesCache,
@@ -536,15 +537,42 @@ describe("REQ-0166 — cold-read performance", () => {
     expect(runSqlMock).toHaveBeenCalledTimes(2);
   });
 
-  it("SC-05: a full page over the channel fails closed with TABLE_LIST_TOO_LARGE", async () => {
-    const rows = Array.from({ length: TABLE_LIST_MAX_ROWS }, (_u, i) => [`t${i}`, "BASE TABLE", ""]);
+  it("SC-05 / BTO-02: lists 12000 tables over the direct metadata channel past the ktx 10k cap", async () => {
+    const rows = Array.from({ length: 12_000 }, (_u, i) => [`t_${String(i + 1).padStart(5, "0")}`, "BASE TABLE", ""]);
     const ch = fakeChannel(rows);
     const res = await readLiveTables(projectRoot, "warehouse", "fin", { purpose: "manual", refresh: true }, {
       openMetadataChannelImpl: ch.open as never
     });
+    expect(res.status).toBe("ok");
+    expect(res.readChannel).toBe("metadata");
+    expect(res.tables).toHaveLength(12_000);
+    expect(ch.close).toHaveBeenCalledTimes(1);
+    expect(runSqlMock).not.toHaveBeenCalled();
+  });
+
+  it("SC-05: a truncated or full page over the channel fails closed with TABLE_LIST_TOO_LARGE", async () => {
+    const open = vi.fn(async () => ({
+      run: async () => ({
+        rows: Array.from({ length: TABLE_LIST_MAX_ROWS }, (_u, i) => [`t${i}`, "BASE TABLE", ""]),
+        truncated: true
+      }),
+      close: vi.fn()
+    }));
+    const res = await readLiveTables(projectRoot, "warehouse", "fin", { purpose: "manual", refresh: true }, {
+      openMetadataChannelImpl: open as never
+    });
     expect(res.status).toBe("error");
     expect(res.reason).toBe("TABLE_LIST_TOO_LARGE");
     expect(res.tables).toEqual([]);
+
+    const ceilingRows = Array.from({ length: CATALOG_TABLE_NAME_LIMIT }, (_u, i) => [`c${i}`, "BASE TABLE", ""]);
+    const ch = fakeChannel(ceilingRows);
+    const ceilingRes = await readLiveTables(projectRoot, "warehouse", "fin", { purpose: "manual", refresh: true }, {
+      openMetadataChannelImpl: ch.open as never
+    });
+    expect(ceilingRes.status).toBe("error");
+    expect(ceilingRes.reason).toBe("TABLE_LIST_TOO_LARGE");
+    expect(ceilingRes.tables).toEqual([]);
     expect(ch.close).toHaveBeenCalledTimes(1);
   });
 
