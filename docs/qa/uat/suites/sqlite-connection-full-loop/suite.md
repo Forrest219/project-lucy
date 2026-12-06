@@ -6,7 +6,7 @@
 | 总账 ID | **REQ-0191**（0.40 核心·波次 4·连接闸，承接 `REQ-0190`） |
 | 目标 | 在隔离 Docker 环境中基于冻结只读样本库验证独立通用 SQLite 数据连接从「安全新建／路径沙箱／符号链接对抗／路径编辑 → 库内发现 → 自动读取表结构生成裸表名 Manifest → 裸表名启用表 → ACL／行级策略 → 冻结真值 MCP 问数与只读绕过拦截」全链路闭环，产出 `verified` 实机证据 |
 | 合同回链 | [Spec](../../../../specs/lucy-20261205-sqlite-connection-full-loop-spec.md) v0.3 SC-01–SC-12；[Plan](../../../../plans/lucy-20261205-sqlite-connection-full-loop-plan.md)；[数据库支持矩阵](../../../../governance/database-support-matrix.md) |
-| 跑次 | 尚无（`NOT RUN`） |
+| 跑次 | [2026-12-06-cursor-sqlite-r1](runs/2026-12-06-cursor-sqlite-r1/report.md)｜**FAIL**（SQLITE-08 冒烟 exit 1：string dimensions；其余必做臂有前台／MCP 绿证。开发台仍 S4） |
 
 ## 必做环境与冻结样本真值
 

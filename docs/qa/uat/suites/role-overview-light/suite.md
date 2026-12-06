@@ -5,14 +5,14 @@
 | 文档名称 | UAT-SUITE-ROLE-OVERVIEW-LIGHT |
 | 文档类型 | Test Report |
 | 版本 | v0.4 |
-| 撰写日期 | 2026-12-02 |
+| 撰写日期 | 2026-12-06 |
 | 撰写人 | Cursor Auto |
 | Suite ID | `UAT-SUITE-ROLE-OVERVIEW-LIGHT` |
 | 总账 | REQ-0151 |
 | 关联 | [Spec](../../../../specs/lucy-20261201-role-detail-overview-light-read-spec.md) **v1.5** · [Plan](../../../../plans/lucy-20261201-role-detail-overview-light-read-plan.md) **v1.5** |
 | 环境 | 本机 Docker **规模档**（`uat:scale-baseline` 退出 0），连接数 **≥ 8**。正式 Role 可开概览。真实前台 Chrome 1920×1080。`primaryReady`／主路径落稳（含 p95／max）／`enrichmentReady`／`candidatesReady` 与接口分列。ROL-07 冒烟 MCP。lean／连接＜8 → **BLOCKED** |
-| 测试台 | [INDEX](../../INDEX.md)。最近跑次 [2026-12-02-cursor-rol-r2](runs/2026-12-02-cursor-rol-r2.md) |
-| 结果 | **FAIL**（r2／Spec v1.5：ROL-08 enrichment 就绪超预算；其余 PASS） |
+| 测试台 | [INDEX](../../INDEX.md)。最近跑次 [2026-12-06-cursor-rol-r3](runs/2026-12-06-cursor-rol-r3/report.md) |
+| 结果 | **FAIL**（r3／Spec v1.5：ROL-06 主路径落稳 p50=836＞800；ROL-08 enrichment−primary p50=251≤700 **已过**；其余 PASS） |
 
 ## 可判定定义（与 Spec v1.5 同文）
 
@@ -55,5 +55,6 @@
 |---|---|---|
 | [2026-12-01-cursor-rol-r1](runs/2026-12-01-cursor-rol-r1.md) | **FAIL**（旧 SC-06／v0.2） | 连接=12。旧 settle p50=1181；settleNoCtx≈724。无 ROL-08／09。≠ v1.5 |
 | [2026-12-02-cursor-rol-r2](runs/2026-12-02-cursor-rol-r2.md) | **FAIL**（v0.4／v1.5） | 连接=12；`gitSha=367827b8`／dirty。ROL-01–07／09 **PASS**；**ROL-08** enrichment−primary p50=1439＞700。主路径落稳 p50=790。SPA FE cache 5／5。MCP order_count=1000。≠ S5；≠ 可上线 |
+| [2026-12-06-cursor-rol-r3](runs/2026-12-06-cursor-rol-r3/report.md) | **FAIL**（v0.4／v1.5） | 连接=12；digest D `sha256:467d9230…a48c`。目标 Role=`demo_readonly`。**ROL-08** p50=**251**≤700 **PASS**；**ROL-06** 落稳 p50=**836**＞800 **FAIL**；其余 PASS。≠ S5；≠ 可上线 |
 
-登记不等于执行；r2 有实跑。
+登记不等于执行；r3 有实跑。

@@ -1,0 +1,18 @@
+{
+  "suite": "UAT-SUITE-ADMIN-USAGE-ENTER-PERF",
+  "run": "2026-12-06-cursor-uep-r2",
+  "web": "http://127.0.0.1:55176",
+  "mcp": "http://127.0.0.1:57881/mcp",
+  "imageDigest": "sha256:467d92300beabe4c219964238c2fc8309c83e3814a812a464116ebb8a5c1a48c",
+  "gitShaRef": "3c3afc45",
+  "scaleBaseline": "PASS",
+  "scaleAgentsConfigured": 565,
+  "scaleAgentsActive30d": 555,
+  "verdict": "PASS",
+  "uep05": {
+    "network_p50": 1506,
+    "browser_p50": 1427,
+    "n": 5,
+    "pass": true
+  }
+}

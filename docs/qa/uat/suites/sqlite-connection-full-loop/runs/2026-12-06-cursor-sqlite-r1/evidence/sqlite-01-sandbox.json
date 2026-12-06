@@ -1,0 +1,26 @@
+[
+  {
+    "path": "../outside.sqlite",
+    "http": 400,
+    "ms": 3,
+    "code": "SQLITE_PATH_FORBIDDEN"
+  },
+  {
+    "path": "data/app.yaml",
+    "http": 400,
+    "ms": 2,
+    "code": "SQLITE_PATH_FORBIDDEN"
+  },
+  {
+    "path": ".ktx-ui/audit.sqlite",
+    "http": 400,
+    "ms": 2,
+    "code": "SQLITE_PATH_FORBIDDEN"
+  },
+  {
+    "path": "file:///etc/hosts",
+    "http": 400,
+    "ms": 2,
+    "code": "SQLITE_PATH_FORBIDDEN"
+  }
+]

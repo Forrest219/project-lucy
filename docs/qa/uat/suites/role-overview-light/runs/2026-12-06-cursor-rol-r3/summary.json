@@ -1,0 +1,543 @@
+{
+  "suite": "UAT-SUITE-ROLE-OVERVIEW-LIGHT",
+  "run": "2026-12-06-cursor-rol-r3",
+  "verdict": "FAIL",
+  "connectionCount": 12,
+  "casePass": {
+    "ROL01": true,
+    "ROL02": true,
+    "ROL03": true,
+    "ROL04": true,
+    "ROL05": true,
+    "ROL06": false,
+    "ROL07": true,
+    "ROL08": true,
+    "ROL09": true
+  },
+  "results": {
+    "connectionCount": 12,
+    "roleA": "demo_readonly",
+    "roleB": "chatbi-analyst",
+    "ROL04": {
+      "structuralNoSkillWiki": true,
+      "criticalGet": {
+        "n": 10,
+        "min": 212,
+        "max": 306,
+        "p50": 223,
+        "p95": 277,
+        "samples": [
+          277,
+          306,
+          275,
+          265,
+          222,
+          218,
+          212,
+          223,
+          248,
+          221
+        ]
+      },
+      "pass": true
+    },
+    "ROL01": {
+      "primaryReady": {
+        "n": 10,
+        "min": 241,
+        "max": 406,
+        "p50": 279,
+        "p95": 386,
+        "samples": [
+          406,
+          375,
+          280,
+          241,
+          243,
+          279,
+          277,
+          258,
+          386,
+          298
+        ]
+      },
+      "apiMaxPerRound": [
+        502,
+        461,
+        353,
+        279,
+        264,
+        360,
+        317,
+        268,
+        405,
+        316
+      ],
+      "pass": true
+    },
+    "ROL02": {
+      "tablesBefore": 0,
+      "tablesAfter": 0,
+      "mcpToolsOverview": 0,
+      "pass": true,
+      "sampleUrls": [
+        {
+          "type": "other-api",
+          "url": "http://127.0.0.1:55176/api/auth/status"
+        },
+        {
+          "type": "other-api",
+          "url": "http://127.0.0.1:55176/api/branding"
+        },
+        {
+          "type": "role-critical",
+          "url": "http://127.0.0.1:55176/api/admin/roles/demo_readonly"
+        },
+        {
+          "type": "connections",
+          "url": "http://127.0.0.1:55176/api/connections"
+        },
+        {
+          "type": "authorization-summary",
+          "url": "http://127.0.0.1:55176/api/admin/authorization-summary/role/demo_readonly"
+        },
+        {
+          "type": "context-access",
+          "url": "http://127.0.0.1:55176/api/admin/roles/demo_readonly/context-access"
+        },
+        {
+          "type": "telemetry",
+          "url": "http://127.0.0.1:55176/api/admin/ui-usage/page-view"
+        }
+      ]
+    },
+    "ROL03": {
+      "spa": {
+        "n": 5,
+        "min": 218,
+        "max": 318,
+        "p50": 268,
+        "p95": 315,
+        "samples": [
+          318,
+          268,
+          218,
+          315,
+          267
+        ]
+      },
+      "deepLink": {
+        "n": 5,
+        "min": 304,
+        "max": 433,
+        "p50": 336,
+        "p95": 341,
+        "samples": [
+          341,
+          336,
+          321,
+          304,
+          433
+        ]
+      },
+      "pass": true
+    },
+    "ROL05": {
+      "visible": true,
+      "titleOk": true,
+      "apiStatus": 200,
+      "pass": true
+    },
+    "ROL06": {
+      "settle": {
+        "n": 10,
+        "min": 816,
+        "max": 918,
+        "p50": 836,
+        "p95": 909,
+        "samples": [
+          909,
+          918,
+          836,
+          889,
+          816,
+          864,
+          833,
+          818,
+          853,
+          832
+        ]
+      },
+      "bypass": {
+        "connections": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "mcpTools": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "contextAccess": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "telemetry": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "tablesAlwaysZero": true,
+      "spikeAttribution": [
+        {
+          "round": 1,
+          "settleMs": 918,
+          "note": "within band"
+        },
+        {
+          "round": 0,
+          "settleMs": 909,
+          "note": "within band"
+        },
+        {
+          "round": 3,
+          "settleMs": 889,
+          "note": "within band"
+        }
+      ],
+      "pass": false
+    },
+    "ROL08": {
+      "networkRounds": 10,
+      "enrichmentMinusPrimary": {
+        "n": 10,
+        "min": 235,
+        "max": 282,
+        "p50": 251,
+        "p95": 281,
+        "samples": [
+          262,
+          249,
+          251,
+          250,
+          235,
+          281,
+          265,
+          266,
+          250,
+          282
+        ]
+      },
+      "scheduleChecks": [
+        {
+          "i": 0,
+          "startVsPrimary": 14,
+          "ok": true
+        },
+        {
+          "i": 1,
+          "startVsPrimary": 16,
+          "ok": true
+        },
+        {
+          "i": 2,
+          "startVsPrimary": 19,
+          "ok": true
+        },
+        {
+          "i": 3,
+          "startVsPrimary": 19,
+          "ok": true
+        },
+        {
+          "i": 4,
+          "startVsPrimary": 19,
+          "ok": true
+        },
+        {
+          "i": 5,
+          "startVsPrimary": 17,
+          "ok": true
+        },
+        {
+          "i": 6,
+          "startVsPrimary": 14,
+          "ok": true
+        },
+        {
+          "i": 7,
+          "startVsPrimary": 18,
+          "ok": true
+        },
+        {
+          "i": 8,
+          "startVsPrimary": 18,
+          "ok": true
+        },
+        {
+          "i": 9,
+          "startVsPrimary": 16,
+          "ok": true
+        }
+      ],
+      "schedulePass": true,
+      "autoPass": true,
+      "skeletonPass": true,
+      "skeletonSeen": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "rounds": [
+        {
+          "i": 0,
+          "primaryMs": 372,
+          "enrichMinusPrimary": 262,
+          "hasNet": true,
+          "ctxStart": 386,
+          "sawSkeleton": true,
+          "settle": 909,
+          "tables": 0
+        },
+        {
+          "i": 1,
+          "primaryMs": 395,
+          "enrichMinusPrimary": 249,
+          "hasNet": true,
+          "ctxStart": 411,
+          "sawSkeleton": true,
+          "settle": 918,
+          "tables": 0
+        },
+        {
+          "i": 2,
+          "primaryMs": 323,
+          "enrichMinusPrimary": 251,
+          "hasNet": true,
+          "ctxStart": 342,
+          "sawSkeleton": true,
+          "settle": 836,
+          "tables": 0
+        },
+        {
+          "i": 3,
+          "primaryMs": 373,
+          "enrichMinusPrimary": 250,
+          "hasNet": true,
+          "ctxStart": 392,
+          "sawSkeleton": true,
+          "settle": 889,
+          "tables": 0
+        },
+        {
+          "i": 4,
+          "primaryMs": 308,
+          "enrichMinusPrimary": 235,
+          "hasNet": true,
+          "ctxStart": 327,
+          "sawSkeleton": true,
+          "settle": 816,
+          "tables": 0
+        },
+        {
+          "i": 5,
+          "primaryMs": 310,
+          "enrichMinusPrimary": 281,
+          "hasNet": true,
+          "ctxStart": 327,
+          "sawSkeleton": true,
+          "settle": 864,
+          "tables": 0
+        },
+        {
+          "i": 6,
+          "primaryMs": 297,
+          "enrichMinusPrimary": 265,
+          "hasNet": true,
+          "ctxStart": 311,
+          "sawSkeleton": true,
+          "settle": 833,
+          "tables": 0
+        },
+        {
+          "i": 7,
+          "primaryMs": 288,
+          "enrichMinusPrimary": 266,
+          "hasNet": true,
+          "ctxStart": 306,
+          "sawSkeleton": true,
+          "settle": 818,
+          "tables": 0
+        },
+        {
+          "i": 8,
+          "primaryMs": 341,
+          "enrichMinusPrimary": 250,
+          "hasNet": true,
+          "ctxStart": 359,
+          "sawSkeleton": true,
+          "settle": 853,
+          "tables": 0
+        },
+        {
+          "i": 9,
+          "primaryMs": 303,
+          "enrichMinusPrimary": 282,
+          "hasNet": true,
+          "ctxStart": 319,
+          "sawSkeleton": true,
+          "settle": 832,
+          "tables": 0
+        }
+      ],
+      "serverEvidence": "code: loadEnrichmentSnapshot mtime path in webui/server/admin/roles.ts context-access",
+      "pass": true
+    },
+    "ROL09A": {
+      "rounds": [
+        {
+          "i": 0,
+          "ctx": 0,
+          "enrichMs": 53,
+          "feCacheHit": true
+        },
+        {
+          "i": 1,
+          "ctx": 0,
+          "enrichMs": 69,
+          "feCacheHit": true
+        },
+        {
+          "i": 2,
+          "ctx": 0,
+          "enrichMs": 68,
+          "feCacheHit": true
+        },
+        {
+          "i": 3,
+          "ctx": 0,
+          "enrichMs": 54,
+          "feCacheHit": true
+        },
+        {
+          "i": 4,
+          "ctx": 0,
+          "enrichMs": 55,
+          "feCacheHit": true
+        }
+      ],
+      "hits": 5,
+      "pass": true
+    },
+    "ROL09B": {
+      "cold": {
+        "n": 5,
+        "min": 113,
+        "max": 573,
+        "p50": 121,
+        "p95": 129,
+        "samples": [
+          573,
+          129,
+          121,
+          113,
+          114
+        ]
+      },
+      "warm": {
+        "n": 5,
+        "min": 113,
+        "max": 131,
+        "p50": 117,
+        "p95": 119,
+        "samples": [
+          117,
+          131,
+          116,
+          119,
+          113
+        ]
+      },
+      "browserWarm": [
+        {
+          "i": 0,
+          "apiMs": 679,
+          "browserMs": 681
+        },
+        {
+          "i": 1,
+          "apiMs": 868,
+          "browserMs": 884
+        },
+        {
+          "i": 2,
+          "apiMs": 763,
+          "browserMs": 768
+        },
+        {
+          "i": 3,
+          "apiMs": 860,
+          "browserMs": 864
+        },
+        {
+          "i": 4,
+          "apiMs": 746,
+          "browserMs": 763
+        }
+      ],
+      "pass": true
+    },
+    "ROL09": {
+      "pass": true
+    },
+    "ROL07": {
+      "pass": true,
+      "agentId": "demo_agent",
+      "httpStatus": 200,
+      "rows": [
+        [
+          1000
+        ]
+      ],
+      "excerpt": "{\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"answer_verifiability\\\":{\\\"schema_version\\\":\\\"1\\\",\\\"sources\\\":[{\\\"connectionId\\\":\\\"demo-mysql\\\",\\\"schema\\\":\\\"dataforai\\\",\\\"sourceName\\\":\\\"superstore_orders\\\",\\\"table\\\":\\\"dataforai.superstore_orders\\\",\\\"display\\\":\\\"demo-mysql.dataforai.superstore_orders\\\"}],\\\"caliber\\\":{\\\"measures\\\":[\\\"superstore_orders.order_count\\\"],\\\"dimensions\\\":[],\\\"segments\\\":[],\\\"orderBy\\\":[],\\\"userFilters\\\":[],\\\"systemConstraints\\\":[],\\\"caliberBinding\\\":{\\\"status\\\":\\\"none\\\"},\\\"omissions\\\":{}},\\\"cutoff\\\":{\\\"status\\\":\\\"not_checked\\\",\\\"note\\\":\\\"数据截止期未校验\\\"},\\\"carriers\\\":{\\\"structuredContent\\\":\\\"projected\\\"}},\\\"connectionId\\\":\\\"demo-mysql\\\",\\\"dialect\\\":\\\"mysql\\\",\\\"headers\\\":[\\\"order_count\\\"],\\\"rows\\\":[[1000]],\\\"totalRows\\\":1,\\\"sql\\\":\\\"SELECT COUNT(DISTINCT superstore_orders."
+    }
+  }
+}

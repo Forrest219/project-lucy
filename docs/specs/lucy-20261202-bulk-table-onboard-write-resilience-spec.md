@@ -13,7 +13,7 @@
 | 稳定 ID | REQ-0162 |
 | 台账号 | 无 |
 | 阶段 | S4 |
-| 状态 | S4｜实现已落地，待验收（2026-12-05）。委托人 2026-12-02「Implement the plan」确权并授权。实现已落地，相关单测 53 项通过。UAT NOT RUN，待规模档场景验收。≠ 功能合同收口；≠ 可上线 |
+| 状态 | S4｜实现已落地，待验收（2026-12-06）。委托人 2026-12-02「Implement the plan」确权并授权。实现已落地，相关单测 53 项通过。UAT **FAIL**（[bto-r1](../qa/uat/suites/bulk-table-onboard/runs/2026-12-06-cursor-bto-r1/report.md)：BTO-01 读结构超时风暴；BTO-02 BLOCKED；R0／03–08 有绿证）。≠ 功能合同收口；≠ 可上线 |
 | 授权边界 | 允许改本条合同范围内运行代码与测程。不授权改 Schema 多选、REQ-0118 元数据入库、REQ-0134 域锁拆分 |
 
 ### Changelog

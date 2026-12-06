@@ -1,0 +1,31 @@
+{"step":"summary","summary":"已选 550/550 张表"}
+locator.uncheck: Clicking the checkbox did not change its state
+Call log:
+  - waiting for locator('[data-testid^="whitelist-row-"] input[type="checkbox"]').nth(17)
+    - locator resolved to <input checked type="checkbox" aria-label="选择 t_00018"/>
+  - attempting click action
+    - scrolling into view if needed
+    - done scrolling
+    - forcing action
+    - performing click action
+    - click action done
+    - waiting for scheduled navigations to finish
+    - navigations have finished
+
+    at main (/Users/forrest/GitHub/project-lucy/docs/qa/uat/suites/bulk-table-onboard/runs/2026-12-06-cursor-bto-r1/driver-part3b.mjs:155:15) {
+  log: [
+    `  - waiting for locator('[data-testid^="whitelist-row-"] input[type="checkbox"]').nth(17)`,
+    '    - locator resolved to <input checked type="checkbox" aria-label="选择 t_00018"/>',
+    '  - attempting click action',
+    '    - scrolling into view if needed',
+    '    - done scrolling',
+    '    - forcing action',
+    '    - performing click action',
+    '    - click action done',
+    '    - waiting for scheduled navigations to finish',
+    '    - navigations have finished'
+  ],
+  name: 'Error'
+}
+EXIT:1
+2026-12-06T01:40:31+08:00

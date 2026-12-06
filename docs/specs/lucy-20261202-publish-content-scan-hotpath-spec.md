@@ -9,13 +9,14 @@
 | 撰写人 | Cursor Auto |
 | 委托人 | xingchen |
 | 基于材料 | [REQ-0150 收口](../reviews/2026-12-02-req0150-s5-closure-record.md)；[oal-r1](../qa/uat/suites/overview-action-light/runs/2026-12-01-cursor-oal-r1.md)；[REQ-0156 S1 评审 R1](../reviews/2026-12-02-req0156-spec-review-round1.md)；[定稿确权／开发授权](../reviews/2026-12-02-req0156-v1-authorization.md)；授权复核反对意见处置；委托人 2026-12-02 明示「授权优化和定稿 Spec／Plan」 |
-| 适用范围 | 功能合同。**定稿实施基线＝本版 v1.0.1**。终稿已确权；**优化开发授权已获得**（可改运行代码）。≠ UAT PASS；≠ 功能合同收口；≠ 可上线 |
+| 适用范围 | 功能合同。**定稿实施基线＝本版 v1.0.1**。功能合同已收口（2026-12-05）。**≠ 可上线** |
 | 输出位置 | docs/specs/lucy-20261202-publish-content-scan-hotpath-spec.md |
 | 稳定 ID | REQ-0156 |
 | 台账号 | 无 |
-| 阶段 | S4 |
-| 状态 | S4｜实现已落地，待验收（2026-12-05）。终稿已确权；开发授权已获得（委托人 2026-12-02「授权优化」）。实现已落地。规模档 UAT PASS（[pcs-r1](../qa/uat/suites/publish-content-scan-hotpath/runs/2026-12-02-cursor-pcs-r1.md)，PCS-01–07）。≠ 功能合同收口；≠ 可上线 |
-| 授权边界 | 终稿确权、授权复核处置与**优化开发授权**均已发生（见 [授权记录](../reviews/2026-12-02-req0156-v1-authorization.md)）。设计以本版为冻结基线；实现中若触发 SC-01 本底＞30ms 回议闸，须委托人另批改硬门，不得静默放宽。UAT 跑次另安排；收口须核心 SC 全绿（SC-06 附带，见下） |
+| 阶段 | S5.func |
+| 状态 | **S5.func｜v1.0.1；功能合同已收口（2026-12-05）**。规模档 UAT PASS（[pcs-r1](../qa/uat/suites/publish-content-scan-hotpath/runs/2026-12-02-cursor-pcs-r1.md)，PCS-01–07）；[收口](../reviews/2026-12-05-req0156-s5-closure-record.md)。**≠ 可上线** |
+| 收口范围 | 功能合同 SC-01–SC-07。不含可上线 |
+| 授权边界 | 功能合同已收口（见 [收口](../reviews/2026-12-05-req0156-s5-closure-record.md)）；发布取证／可上线未授权 |
 
 ### Changelog
 

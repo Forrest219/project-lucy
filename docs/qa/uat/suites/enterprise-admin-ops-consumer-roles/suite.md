@@ -12,11 +12,11 @@
 | Suite ID | `UAT-SUITE-ENTERPRISE-AOC-ROLES` |
 | 总账 | REQ-0170 |
 | 关联 | [Spec](../../../../specs/lucy-20261203-enterprise-admin-ops-consumer-roles-spec.md) · [Plan](../../../../plans/lucy-20261203-enterprise-admin-ops-consumer-roles-plan.md) · [需求正文](../../../../backlog/entries/REQ-0170-enterprise-admin-ops-consumer-roles.md) |
-| 开发台镜像 | S4｜实现已落地，待验收。终稿已确权（v1.10）。**开发授权已获得**（2026-12-04，[授权记录](../../../reviews/2026-12-04-req0170-development-authorization.md)）。UAT：NOT RUN。≠ 功能合同收口；≠ 可上线。 |
-| 环境 | 隔离 Docker demo **lean**，required 鉴权；Admin／Ops；窄 Explorer；**两个** 全启用表 Agent；配置助手；双连接启停表；存量混合身份快照；另备 open 与无 WebUI 会话的迁移场景。前台 Chrome 1920×1080，浏览器与 API 分列，纯 MCP。 |
+| 开发台镜像 | S4｜实现已落地，待验收。终稿已确权（v1.10）。**开发授权已获得**（2026-12-04，[授权记录](../../../reviews/2026-12-04-req0170-development-authorization.md)）。UAT：**NOT PASS**（见下方跑次）。≠ 功能合同收口；≠ 可上线。 |
+| 环境 | 隔离 Docker lean `lucy-aoc-req0170`＠WebUI `55181`／MCP `57886`；required 鉴权；Admin／Ops；窄 Explorer；**两个** 全启用表 Agent；配置助手；双连接启停表；存量混合身份快照；另备 open 与无 WebUI 会话的迁移场景。前台 Chrome 1920×1080，浏览器与 API 分列，纯 MCP。 |
 | 性能关联 | [UAT-MIP-04／05／06](../mcp-inquiry-performance/cases.md)；仅 `SIMPLE_WARM`×allow_readonly 与 `DENIAL_NO_QUERY_WARM`×deny_no_query；**无** admin_bound |
 | 测试台 | [INDEX](../../INDEX.md) |
-| 结果 | **NOT RUN** |
+| 结果 | **NOT PASS**（R0／W-A／W-C PASS；AOC-06 PASS WITH GAP；**AOC-17 PASS**；**AOC-12／18 BLOCKED**——[phase3b](runs/2026-12-06-cursor-aoc-phase3b/report.md)） |
 
 ## 夹具和顺序
 
@@ -42,10 +42,10 @@
 | AOC-08 | SC-10／18a | 分项：18a 在 W-A 验显示名不改 API 枚举／稳定错误码；SC-10 在 W-C 对照已认证 owner→Admin、operator→Ops、旧 admin 先归一化为 operator→Ops；未知／缺失 role 失败关闭，无 Ops 回退；无前置校验的伪造枚举不进入 siteRole |
 | AOC-09 | SC-12 | 窄 Explorer（仅数据面）在纯 MCP 成功完成原合法问数；无控制面写工具；拒绝目标与合法对照分别留证 |
 | AOC-17 | SC-20；PGA-02／04 | 站点 Explorer Agent 经 Admin 显式授控制面并完成凭据转换后可执行授权操作；人的站点档仍为 Explorer；配置助手非第四档、不新增登录枚举；仅改展示名无写权；未授权对照直接调用拒绝。回收实际 grant 后写调用拒绝，不能靠改名收权。[2026-12-05 PASS](runs/2026-12-05-cursor-aoc17.md) |
-| AOC-18 | SC-21；PGA-01／03／04 | 从仅数据面／仅概念只读分别首次授 Wave-1 与三项概念写，逐工具覆盖；旧 Token 含过期／停用 Agent 全部持久吊销，已有／新建会话拒写，新凭据合法问数＋配置；失去全部写权后重授仍转换。概念写→Wave-1 写与反向扩权须 Admin 复核，原有效单钥可用且不重复吊销，Ops 同组拒绝。共享 Role 多 Agent 整笔提交、签发并发两顺序、吊销／ACL／运行确认故障与重启恢复均核对；挂同候选 LCR-07A／07B／07C、概念 SC-23／06／08 独立结果，不能只测 Wave-1。**BLOCKED**（[07A／C](../../lucy-config-control-plane-role/runs/2026-12-05-cursor-aoc-lcr-07abc.md)＋[概念 08 PASS／06 非故障](../../ops-concepts/runs/2026-12-05-cursor-aoc-concept-0608.md) 有证；**07B／06-step5 故障注入仍缺**） |
+| AOC-18 | SC-21；PGA-01／03／04 | 从仅数据面／仅概念只读分别首次授 Wave-1 与三项概念写，逐工具覆盖；旧 Token 含过期／停用 Agent 全部持久吊销，已有／新建会话拒写，新凭据合法问数＋配置；失去全部写权后重授仍转换。概念写→Wave-1 写与反向扩权须 Admin 复核，原有效单钥可用且不重复吊销，Ops 同组拒绝。共享 Role 多 Agent 整笔提交、签发并发两顺序、吊销／ACL／运行确认故障与重启恢复均核对；挂同候选 LCR-07A／07B／07C、概念 SC-23／06／08 独立结果，不能只测 Wave-1。**BLOCKED**（[07A／C](../../lucy-config-control-plane-role/runs/2026-12-05-cursor-aoc-lcr-07abc.md)＋[概念 08 PASS／06 非故障](../../ops-concepts/runs/2026-12-05-cursor-aoc-concept-0608.md) 有证；**07B／06-step5 故障注入仍缺**——[phase3b 复探仍 404](runs/2026-12-06-cursor-aoc-phase3b/report.md)） |
 | AOC-10 | SC-13 | capability 元组并集：A 的 X/T1、B 的 Y/T2 成交，X/T2、Y/T1 拒绝；同工具同源行授予 A OR B（含 A 独有／B 独有行）可见，再加个人行限制只保留交集，限制外行拒绝。全启用表＋窄授权角色仍有原宽授权，个人行限制及 deny／ACL 有效；不把窄授权角色当减权操作 |
 | AOC-11 | SC-14 | 吊销／停用后旧 Token 在既有及新建 MCP 会话都拒绝；另一 Agent 仍可问原任务 |
-| AOC-12 | SC-16 | MIP 两组；无 admin_bound。匹配正式接受基线缺失／指纹不可比记 BLOCKED，首次采样仅 SEED_ONLY；不得据种子样本判通过。[2026-12-05 SEED_ONLY→仍 BLOCKED](runs/2026-12-05-cursor-aoc12-mip.md) |
+| AOC-12 | SC-16 | MIP 两组；无 admin_bound。匹配正式接受基线缺失／指纹不可比记 BLOCKED，首次采样仅 SEED_ONLY；不得据种子样本判通过。[2026-12-05 SEED_ONLY→仍 BLOCKED](runs/2026-12-05-cursor-aoc12-mip.md)；[phase3b 复判仍 BLOCKED](runs/2026-12-06-cursor-aoc-phase3b/report.md) |
 | AOC-13 | SC-18b／18c | 两子项首次均 W-C：18b required 下 Admin／Ops 合法路径及边界；18c open 明示不提供账户隔离，不能借 open 宣称权限门禁通过。各自留证，W-B 未执行 |
 | AOC-14 | 远期 | 原互斥全入口拒绝用例：**本阶段不跑**。启用双钥时再启用 |
 | AOC-15 | 远期 | 原互斥迁移／主路径补偿：**本阶段不跑**。启用双钥时再启用 |
@@ -68,15 +68,15 @@
 
 | 首次波次 | SC 子项 | AOC 首次范围 | 后续复核 | 当前结果 |
 |---|---|---|---|---|
-| W-A | SC-01、SC-02、SC-03、SC-11、SC-18a | AOC-01、02；AOC-08 仅 18a | W-B、W-C 全部复核 | NOT RUN |
-| W-B | SC-04、SC-05、SC-06、SC-07、SC-12、SC-13、SC-14、SC-15、SC-16、SC-17、SC-20、SC-21 | AOC-03–06、09–12、16–18（AOC-14／15 远期） | W-C 全部复核 | NOT RUN |
-| W-C | SC-08、SC-09、SC-10、SC-18b、SC-18c | AOC-07、13；AOC-08 的 SC-10 | 后续变更触发复核 | NOT RUN |
+| W-A | SC-01、SC-02、SC-03、SC-11、SC-18a | AOC-01、02；AOC-08 仅 18a | W-B、W-C 全部复核 | PASS（同候选） |
+| W-B | SC-04、SC-05、SC-06、SC-07、SC-12、SC-13、SC-14、SC-15、SC-16、SC-17、SC-20、SC-21 | AOC-03–06、09–12、16–18（AOC-14／15 远期） | W-C 全部复核 | NOT PASS（06 PASS WITH GAP；17 PASS；**12／18 BLOCKED**） |
+| W-C | SC-08、SC-09、SC-10、SC-18b、SC-18c | AOC-07、13；AOC-08 的 SC-10 | 后续变更触发复核 | PASS（同候选） |
 
-SC-18 是 a／b／c 汇总；W-A／W-B 只有 a，禁止把 b／c 写成通过。W-B 不要求 SC-08 或 SC-18b／c。分波 runs 必须列 SC 子项、首次／复核、候选与原跑次指针、证据、结果、未执行范围；同一候选证据齐全才可汇总。以上表为待执行分工，非跑次结果。
+SC-18 是 a／b／c 汇总；W-A／W-B 只有 a，禁止把 b／c 写成通过。W-B 不要求 SC-08 或 SC-18b／c。分波 runs 必须列 SC 子项、首次／复核、候选与原跑次指针、证据、结果、未执行范围；同一候选证据齐全才可汇总。上表「当前结果」为 Lane U 同候选累计镜像（详见跑次）。
 
 ## REQ-0161 依赖与跑次
 
-行为边界见 [REQ-0161 §4](../../../../specs/lucy-20261202-lucy-config-control-plane-role-spec.md#4-mcp-工具权限合同)和 [§5](../../../../specs/lucy-20261202-lucy-config-control-plane-role-spec.md#5-token-权限与-webui-复制)，证据来源为 [LCR Suite／跑次](../lucy-config-control-plane-role/suite.md#跑次)与[测试台](../../INDEX.md)。LCR 已有 [2026-12-03 Docker 集成跑次](../lucy-config-control-plane-role/runs/2026-12-03-codex-v040-docker-integration.md)，**整套 BLOCKED**；**LCR-07C 仍 NOT RUN**。已有局部结果不代替 AOC-06／18 所需同候选独立依赖证据；本套件同样尚无跑次（**NOT RUN**）。AC4／5 的真实工具效果、AC8 的共同提交／持久吊销／故障恢复、AC9 的复制浏览器与 AC10 的原 Token 问数仍须各自独立结果，不由 AOC-06 简化集成断言代替。REQ-0170 的全启用表命名仅覆盖本条，不改 REQ-0161 合同。
+行为边界见 [REQ-0161 §4](../../../../specs/lucy-20261202-lucy-config-control-plane-role-spec.md#4-mcp-工具权限合同)和 [§5](../../../../specs/lucy-20261202-lucy-config-control-plane-role-spec.md#5-token-权限与-webui-复制)，证据来源为 [LCR Suite／跑次](../lucy-config-control-plane-role/suite.md#跑次)与[测试台](../../INDEX.md)。同候选 [LCR-07A／B／C](../lucy-config-control-plane-role/runs/2026-12-05-cursor-aoc-lcr-07abc.md)：07A PASS WITH GAP／**07B BLOCKED**／07C PASS；历史 [2026-12-03 集成](../lucy-config-control-plane-role/runs/2026-12-03-codex-v040-docker-integration.md) 整套仍 BLOCKED。AOC-06 已挂同候选依赖子集（PASS WITH GAP）；**AOC-18 仍被 07B／概念 06-step5 故障注入挡住**（[phase3b](runs/2026-12-06-cursor-aoc-phase3b/report.md)）。AC4／5／8／9／10 不得由 AOC-06 简化断言代替。REQ-0170 的全启用表命名仅覆盖本条，不改 REQ-0161 合同。
 
 ## 结果判定
 
@@ -86,12 +86,22 @@ SC-18 是 a／b／c 汇总；W-A／W-B 只有 a，禁止把 b／c 写成通过�
 
 ## 跑次
 
-**测试台正式 UAT 跑次：尚无（整套仍 NOT RUN）。** 浏览器、Docker lean、真实 MCP、MIP 均未执行；不得把下列实施笔记当作 UAT PASS。
+**测试台现行：NOT PASS**（隔离 Lane U／`55181`）。正式 UAT 跑次如下；实施笔记不可当作 UAT PASS。
+
+| 跑次 | 波次／范围 | 结果 |
+|---|---|---|
+| [2026-12-05-cursor-aoc-isolate-r0](./runs/2026-12-05-cursor-aoc-isolate-r0.md) | R0 | PASS |
+| [2026-12-05-cursor-aoc-wa](./runs/2026-12-05-cursor-aoc-wa.md) | W-A | PASS |
+| [2026-12-05-cursor-aoc-wb](./runs/2026-12-05-cursor-aoc-wb.md) · [wb-lcr-unlock](./runs/2026-12-05-cursor-aoc-wb-lcr-unlock.md) · [wb-remain-unlock](./runs/2026-12-05-cursor-aoc-wb-remain-unlock.md) | W-B | NOT PASS（06 PASS WITH GAP；12／18 BLOCKED；17 后补 PASS） |
+| [2026-12-05-cursor-aoc17](./runs/2026-12-05-cursor-aoc17.md) | AOC-17 | PASS |
+| [2026-12-05-cursor-aoc12-mip](./runs/2026-12-05-cursor-aoc12-mip.md) | AOC-12 | BLOCKED（SEED_ONLY） |
+| [2026-12-05-cursor-aoc-wc](./runs/2026-12-05-cursor-aoc-wc.md) | W-C | PASS |
+| [2026-12-06-cursor-aoc-phase3b](./runs/2026-12-06-cursor-aoc-phase3b/report.md) | Phase 3b 差集（12／17／18） | **17 PASS；12／18 仍 BLOCKED**；整套 **NOT PASS** |
 
 | 笔记 | 波次 | 性质 |
 |---|---|---|
 | [2026-12-04-wa-implementation-note.md](./runs/2026-12-04-wa-implementation-note.md) | W-A | 实施进度（术语／文案／单测）；非 UAT |
-| [2026-12-04-wb-implementation-note.md](./runs/2026-12-04-wb-implementation-note.md) | W-B | 实施进度（运行时闸门／单测）；非 UAT；LCR-07C／AOC-06／18 仍缺同候选证据 |
+| [2026-12-04-wb-implementation-note.md](./runs/2026-12-04-wb-implementation-note.md) | W-B | 实施进度（运行时闸门／单测）；非 UAT |
 | [2026-12-04-wc-implementation-note.md](./runs/2026-12-04-wc-implementation-note.md) | W-C | 实施进度（对外主称／枚举／诚实边界）；非 UAT |
 
 ## 修订记录
@@ -105,3 +115,4 @@ SC-18 是 a／b／c 汇总；W-A／W-B 只有 a，禁止把 b／c 写成通过�
 | v1.8 | 2026-12-03 | 过渡期单钥；AOC-16 改单 Token；AOC-14／15／SC-19 远期。UAT NOT RUN。 |
 | v1.9 | 2026-12-03 | SYNC-01／02 草稿：AOC-17／18 挂 SC-20／21；正式 SYNC-05 前不标 PASS。UAT NOT RUN。 |
 | v1.10 | 2026-12-03 | 文档定稿：AOC-17／18 正式映射 SC-20／21 与双向扩权／恢复；PGA-01–13 全映射，AOC-19–24 分列后续波，修正远期用例不得阻断本阶段的判定。全部新增用例 NOT RUN |
+| v1.10-run | 2026-12-06 | 测试台镜像：Phase 3b 差集复判——AOC-17 PASS；AOC-12／18 仍 BLOCKED；整套 NOT PASS／S4（[phase3b](runs/2026-12-06-cursor-aoc-phase3b/report.md)） |

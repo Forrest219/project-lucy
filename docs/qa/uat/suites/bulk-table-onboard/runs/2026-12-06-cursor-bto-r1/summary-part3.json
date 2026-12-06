@@ -1,0 +1,40 @@
+{
+  "BTO_04": {
+    "verdict": "PASS",
+    "readyBrowserMs": 278,
+    "saveBrowserMs": 8547,
+    "putCount": 1,
+    "nonDryRunPuts": 1,
+    "written": 1,
+    "puts": [
+      {
+        "status": 200,
+        "ok": true,
+        "written": true,
+        "dryRun": false,
+        "executionRuntimePending": false
+      }
+    ],
+    "before": "已选 550/550 张表",
+    "after": "已选 0/550 张表"
+  },
+  "BTO_05": {
+    "verdict": "PASS",
+    "status": 429,
+    "code": "CONFIG_WRITE_BUSY",
+    "message": "配置写入较多，请稍后重试。",
+    "ms": 22
+  },
+  "BTO_06": {
+    "verdict": "PASS",
+    "displaySnapshotBusyCount": 0,
+    "samples": []
+  },
+  "BTO_07": {
+    "verdict": "PASS",
+    "mcpStatus": 200,
+    "mcpMs": 36,
+    "agentId": "demo_agent",
+    "preview": "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"connections\\\": [\\n    \\\"demo-mysql\\\"\\n  ],\\n  \\\"sources\\\": [\\n    {\\n      \\\"connectionId\\\": \\\"demo-mysql\\\",\\n      \\\"schema\\"
+  }
+}

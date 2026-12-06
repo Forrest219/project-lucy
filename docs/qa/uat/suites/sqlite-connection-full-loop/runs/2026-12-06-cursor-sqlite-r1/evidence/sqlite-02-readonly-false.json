@@ -1,0 +1,11 @@
+{
+  "http": 400,
+  "ms": 3,
+  "body": {
+    "ok": false,
+    "error": {
+      "code": "SQLITE_READONLY_REQUIRED",
+      "message": "SQLite 连接必须只读：readonly 不能为 false"
+    }
+  }
+}

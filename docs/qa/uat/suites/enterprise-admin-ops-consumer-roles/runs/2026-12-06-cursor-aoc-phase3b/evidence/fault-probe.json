@@ -1,0 +1,246 @@
+{
+  "reachable": false,
+  "hook_candidates": [],
+  "paths": {
+    "/api/admin/fault": {
+      "GET": {
+        "status": 404,
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "Route GET /api/admin/fault not found",
+          "detail": {
+            "allowedMethods": []
+          }
+        }
+      },
+      "POST": {
+        "status": 404,
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "Route POST /api/admin/fault not found",
+          "detail": {
+            "allowedMethods": []
+          }
+        }
+      }
+    },
+    "/api/admin/faults": {
+      "GET": {
+        "status": 404,
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "Route GET /api/admin/faults not found",
+          "detail": {
+            "allowedMethods": []
+          }
+        }
+      },
+      "POST": {
+        "status": 404,
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "Route POST /api/admin/faults not found",
+          "detail": {
+            "allowedMethods": []
+          }
+        }
+      }
+    },
+    "/api/admin/uat/fault": {
+      "GET": {
+        "status": 404,
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "Route GET /api/admin/uat/fault not found",
+          "detail": {
+            "allowedMethods": []
+          }
+        }
+      },
+      "POST": {
+        "status": 404,
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "Route POST /api/admin/uat/fault not found",
+          "detail": {
+            "allowedMethods": []
+          }
+        }
+      }
+    },
+    "/api/admin/test/fault": {
+      "GET": {
+        "status": 404,
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "Route GET /api/admin/test/fault not found",
+          "detail": {
+            "allowedMethods": []
+          }
+        }
+      },
+      "POST": {
+        "status": 404,
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "Route POST /api/admin/test/fault not found",
+          "detail": {
+            "allowedMethods": []
+          }
+        }
+      }
+    },
+    "/api/admin/debug/fault-inject": {
+      "GET": {
+        "status": 404,
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "Route GET /api/admin/debug/fault-inject not found",
+          "detail": {
+            "allowedMethods": []
+          }
+        }
+      },
+      "POST": {
+        "status": 404,
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "Route POST /api/admin/debug/fault-inject not found",
+          "detail": {
+            "allowedMethods": []
+          }
+        }
+      }
+    },
+    "/api/admin/ops/fault": {
+      "GET": {
+        "status": 404,
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "Route GET /api/admin/ops/fault not found",
+          "detail": {
+            "allowedMethods": []
+          }
+        }
+      },
+      "POST": {
+        "status": 404,
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "Route POST /api/admin/ops/fault not found",
+          "detail": {
+            "allowedMethods": []
+          }
+        }
+      }
+    },
+    "/api/admin/runtime/fault": {
+      "GET": {
+        "status": 404,
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "Route GET /api/admin/runtime/fault not found",
+          "detail": {
+            "allowedMethods": []
+          }
+        }
+      },
+      "POST": {
+        "status": 404,
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "Route POST /api/admin/runtime/fault not found",
+          "detail": {
+            "allowedMethods": []
+          }
+        }
+      }
+    },
+    "/api/admin/inject-fault": {
+      "GET": {
+        "status": 404,
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "Route GET /api/admin/inject-fault not found",
+          "detail": {
+            "allowedMethods": []
+          }
+        }
+      },
+      "POST": {
+        "status": 404,
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "Route POST /api/admin/inject-fault not found",
+          "detail": {
+            "allowedMethods": []
+          }
+        }
+      }
+    },
+    "/api/admin/access/fault": {
+      "GET": {
+        "status": 404,
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "Route GET /api/admin/access/fault not found",
+          "detail": {
+            "allowedMethods": []
+          }
+        }
+      },
+      "POST": {
+        "status": 404,
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "Route POST /api/admin/access/fault not found",
+          "detail": {
+            "allowedMethods": []
+          }
+        }
+      }
+    },
+    "/api/internal/fault": {
+      "GET": {
+        "status": 404,
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "Route GET /api/internal/fault not found",
+          "detail": {
+            "allowedMethods": []
+          }
+        }
+      },
+      "POST": {
+        "status": 404,
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "Route POST /api/internal/fault not found",
+          "detail": {
+            "allowedMethods": []
+          }
+        }
+      }
+    }
+  }
+}

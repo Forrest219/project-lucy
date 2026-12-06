@@ -1,0 +1,26 @@
+{
+  "http": 200,
+  "ms": 1539,
+  "body": {
+    "ok": true,
+    "data": {
+      "written": true,
+      "auditId": 5,
+      "oldEnabledTables": [],
+      "newEnabledTables": [
+        "orders",
+        "people"
+      ],
+      "warnings": [],
+      "policyVersion": "bf075b91ce7653ed7044a881c6563c23b0f000bb7bb51f6ceef1703e93b2b7b4",
+      "policyRuntimeAck": true,
+      "policyRuntimeIssues": [],
+      "catalogRuntimeAck": false,
+      "executionRuntimeAck": true,
+      "executionRuntimeStatus": "ok",
+      "executionDecisionReason": "allowed",
+      "executionRuntimePending": false,
+      "runtimeAck": true
+    }
+  }
+}

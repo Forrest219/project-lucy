@@ -1,0 +1,17 @@
+{
+  "http": 200,
+  "ms": 4,
+  "body": {
+    "ok": true,
+    "data": {
+      "status": "error",
+      "connectionId": "sqlite-demo",
+      "schema": "other",
+      "tables": [],
+      "fetchedAt": "2026-12-05T18:37:04.350Z",
+      "cached": false,
+      "reason": "SCHEMA_NOT_FOUND",
+      "wireProtocol": "unknown"
+    }
+  }
+}

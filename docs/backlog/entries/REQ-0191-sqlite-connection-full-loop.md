@@ -38,7 +38,7 @@
 
 - Spec：[docs/specs/lucy-20261205-sqlite-connection-full-loop-spec.md](../../specs/lucy-20261205-sqlite-connection-full-loop-spec.md)（`S4｜v0.3`）
 - Plan：[docs/plans/lucy-20261205-sqlite-connection-full-loop-plan.md](../../plans/lucy-20261205-sqlite-connection-full-loop-plan.md)（`S4`）
-- UAT：[UAT-SUITE-SQLITE-CONNECTION-FULL-LOOP](../../qa/uat/suites/sqlite-connection-full-loop/suite.md)（`NOT RUN`）
+- UAT：[UAT-SUITE-SQLITE-CONNECTION-FULL-LOOP](../../qa/uat/suites/sqlite-connection-full-loop/suite.md)（**FAIL**｜[2026-12-06-cursor-sqlite-r1](../../qa/uat/suites/sqlite-connection-full-loop/runs/2026-12-06-cursor-sqlite-r1/report.md)；SQLITE-08 冒烟 string dimensions）
 - 伞形总册：[REQ-0190](REQ-0190-data-connections-verified-support.md)
 - 方向：[lucy-20261204-lucy-0-40-core-direction.md](../../roadmap/lucy-20261204-lucy-0-40-core-direction.md) §4.5／§5.4
 - 发版范围：[v0.40.0-scope.md](../../releases/v0.40.0-scope.md)

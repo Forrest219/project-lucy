@@ -1,0 +1,11 @@
+{
+  "pass": true,
+  "agentId": "demo_agent",
+  "httpStatus": 200,
+  "rows": [
+    [
+      1000
+    ]
+  ],
+  "excerpt": "{\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"answer_verifiability\\\":{\\\"schema_version\\\":\\\"1\\\",\\\"sources\\\":[{\\\"connectionId\\\":\\\"demo-mysql\\\",\\\"schema\\\":\\\"dataforai\\\",\\\"sourceName\\\":\\\"superstore_orders\\\",\\\"table\\\":\\\"dataforai.superstore_orders\\\",\\\"display\\\":\\\"demo-mysql.dataforai.superstore_orders\\\"}],\\\"caliber\\\":{\\\"measures\\\":[\\\"superstore_orders.order_count\\\"],\\\"dimensions\\\":[],\\\"segments\\\":[],\\\"orderBy\\\":[],\\\"userFilters\\\":[],\\\"systemConstraints\\\":[],\\\"caliberBinding\\\":{\\\"status\\\":\\\"none\\\"},\\\"omissions\\\":{}},\\\"cutoff\\\":{\\\"status\\\":\\\"not_checked\\\",\\\"note\\\":\\\"数据截止期未校验\\\"},\\\"carriers\\\":{\\\"structuredContent\\\":\\\"projected\\\"}},\\\"connectionId\\\":\\\"demo-mysql\\\",\\\"dialect\\\":\\\"mysql\\\",\\\"headers\\\":[\\\"order_count\\\"],\\\"rows\\\":[[1000]],\\\"totalRows\\\":1,\\\"sql\\\":\\\"SELECT COUNT(DISTINCT superstore_orders."
+}

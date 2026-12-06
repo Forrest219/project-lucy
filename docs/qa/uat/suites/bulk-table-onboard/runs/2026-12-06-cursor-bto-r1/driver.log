@@ -1,0 +1,13 @@
+{"step":"loginApi","status":200,"me":"xingchen"}
+{"step":"water","mainOptional":3201,"xlLiveTables":0,"xlLiveStatus":"error","xlStructureStatus":400,"xlStructureErr":"READ_FAILED","bto01Ready":true,"bto02Ready":false}
+{"case":"BTO-R0","verdict":"PASS","healthStatus":200,"healthMs":4,"ktxReady":true,"browserMs":753,"loginBrowserMs":310,"loginMode":"form","cardVisible":true,"schemaToolbar":true}
+{"case":"BTO-08","step":"names","browserMs":1111,"optionalTables":2701}
+{"case":"BTO-08","step":"selected","selected":300}
+{"case":"BTO-08","verdict":"PASS","selected":300,"browserMs":320920,"sawWriteProgress":true,"cancelled":true,"errorText":"已取消写入。已写入 300/800 张表到 Manifest，可再次打开继续。","uploads":2,"deferredUploads":2,"continueOk":true,"note":"取消点在 Manifest 写入阶段（读结构路径无 AbortSignal；合同「读／写中途」以写中途 UI 取消取证）"}
+{"case":"BTO-01","step":"names","browserMs":4303,"optionalTables":2901}
+{"case":"BTO-01","step":"selected","selected":2000}
+{"case":"BTO-01/03","error":"Error: page.screenshot: Target page, context or browser has been closed"}
+{"case":"BTO-04..07","error":"Error: page.goto: Target page, context or browser has been closed"}
+{"step":"done","summary":{"suite":"UAT-SUITE-BULK-TABLE-ONBOARD","run":"2026-12-06-cursor-bto-r1","conn":"uat_t3m_scale","schema":"uat_scale_mysql","cases":{"BTO-02":{"verdict":"BLOCKED","reason":"可选表水位不足：uat_scale_mysql=3201（<5000）；uat_scale_mysql_xl live-tables=0 status=error；schema-structure=400 READ_FAILED"},"BTO-R0":{"verdict":"PASS","healthStatus":200,"healthMs":4,"ktxReady":true,"browserMs":753,"loginBrowserMs":310,"loginMode":"form","cardVisible":true,"schemaToolbar":true},"BTO-08":{"verdict":"PASS","selected":300,"browserMs":320920,"sawWriteProgress":true,"cancelled":true,"errorText":"已取消写入。已写入 300/800 张表到 Manifest，可再次打开继续。","uploads":2,"deferredUploads":2,"continueOk":true,"note":"取消点在 Manifest 写入阶段（读结构路径无 AbortSignal；合同「读／写中途」以写中途 UI 取消取证）"},"BTO-01":{"verdict":"FAIL","error":"Error: page.screenshot: Target page, context or browser has been closed"},"BTO-03":{"verdict":"FAIL","error":"Error: page.screenshot: Target page, context or browser has been closed"},"BTO-04":{"verdict":"FAIL","error":"Error: page.goto: Target page, context or browser has been closed"},"BTO-05":{"verdict":"FAIL","error":"Error: page.goto: Target page, context or browser has been closed"},"BTO-06":{"verdict":"FAIL","error":"Error: page.goto: Target page, context or browser has been closed"},"BTO-07":{"verdict":"FAIL","error":"Error: page.goto: Target page, context or browser has been closed"}}}
+EXIT:0
+2026-12-06T01:31:51+08:00

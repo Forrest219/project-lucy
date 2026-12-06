@@ -1,0 +1,166 @@
+{
+  "full_catalog": {
+    "http": 200,
+    "ms": 31,
+    "ok": true,
+    "isError": null,
+    "snippet": "{\n  \"connections\": [\n    \"sqlite-demo\"\n  ],\n  \"sources\": [\n    {\n      \"connectionId\": \"sqlite-demo\",\n      \"schema\": \"main\",\n      \"sourceName\": \"orders\",\n      \"table\": \"orders\",\n      \"description\": null,\n      \"descriptionState\": \"missing\"\n    },\n    {\n      \"connectionId\": \"sqlite-demo\",\n      \"schema\": \"main\",\n      \"sourceName\": \"people\",\n      \"table\": \"people\",\n      \"description\": null,\n      \"descriptionState\": \"missing\"\n    }\n  ],\n  \"examples\": [\n    \"Call lucy_read_source with {\\\"co",
+    "rawErr": {}
+  },
+  "full_read_source": {
+    "http": 200,
+    "ms": 50,
+    "isError": null,
+    "snippet": "{\"sourceName\":\"orders\",\"yaml\":\"name: orders\\ntable: orders\\ngrain:\\n  - order_id\\ncolumns:\\n  - name: order_id\\n    type: number\\n  - name: customer_id\\n    type: number\\n  - name: region\\n    type: string\\n  - name: amount\\n    type: number\\n  - name: order_date\\n    type: string\\njoins: []\\nmeasures:\\n  - name: total_amount\\n    expr: sum(amount)\\n    description: 冻结样本订单总金额。\\n  - name: row_count"
+  },
+  "full_agg": {
+    "http": 200,
+    "ms": 427,
+    "rows": [
+      [
+        6,
+        600
+      ]
+    ],
+    "vals": [
+      6,
+      600
+    ],
+    "pass": true,
+    "snippet": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"sqlite-demo\",\"schema\":\"main\",\"sourceName\":\"orders\",\"table\":\"orders\",\"display\":\"sqlite-demo.main.orders\"}],\"caliber\":{\"measures\":[\"orders.row_count\",\"orders.total_amount\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"n",
+    "isError": null
+  },
+  "full_detail": {
+    "http": 200,
+    "ms": 65,
+    "n": 0,
+    "pass": false,
+    "isError": true,
+    "snippet": "Access denied: field_exposure_unavailable. The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed.",
+    "rows": []
+  },
+  "people_detail": {
+    "http": 200,
+    "ms": 51,
+    "n": 0,
+    "pass": false,
+    "rows": [],
+    "snippet": "Access denied: field_exposure_unavailable. The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed."
+  },
+  "east_agg": {
+    "http": 200,
+    "ms": 444,
+    "rows": [
+      [
+        3,
+        300
+      ]
+    ],
+    "vals": [
+      3,
+      300
+    ],
+    "pass": true,
+    "snippet": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"sqlite-demo\",\"schema\":\"main\",\"sourceName\":\"orders\",\"table\":\"orders\",\"display\":\"sqlite-demo.main.orders\"}],\"caliber\":{\"measures\":[\"orders.row_count\",\"orders.total_amount\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[{\"kind\":\"row_policy\",\"summary\":\"行权限注入 1 条强制过滤（值已省略）\",\"omitted\":true}],\"cal",
+    "isError": null
+  },
+  "east_detail": {
+    "http": 200,
+    "ms": 443,
+    "rows": [
+      [
+        "East",
+        3,
+        300
+      ]
+    ],
+    "pass": true,
+    "snippet": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"sqlite-demo\",\"schema\":\"main\",\"sourceName\":\"orders\",\"table\":\"orders\",\"display\":\"sqlite-demo.main.orders\"}],\"caliber\":{\"measures\":[\"orders.row_count\",\"orders.total_amount\"],\"dimensions\":[\"orders.region\"],\"segments\":[],\"orderBy\":"
+  },
+  "writes": [
+    {
+      "label": "INSERT",
+      "http": 200,
+      "ms": 91,
+      "isError": true,
+      "hasCode": true,
+      "snippet": "Access denied: SQLITE_READONLY_VIOLATION 可用连接：sqlite-demo。 可用来源：orders、people。 当前没有可用的合法目标：orders（语义模型未完成或校验失败，无法编译）；people（语义模型未完成或校验失败，无法编译）。可用候选：orders、people。"
+    },
+    {
+      "label": "DROP",
+      "http": 200,
+      "ms": 77,
+      "isError": true,
+      "hasCode": true,
+      "snippet": "Access denied: SQLITE_READONLY_VIOLATION 可用连接：sqlite-demo。 可用来源：orders、people。 当前没有可用的合法目标：orders（语义模型未完成或校验失败，无法编译）；people（语义模型未完成或校验失败，无法编译）。可用候选：orders、people。"
+    },
+    {
+      "label": "ATTACH",
+      "http": 200,
+      "ms": 50,
+      "isError": true,
+      "hasCode": true,
+      "snippet": "Access denied: SQLITE_READONLY_VIOLATION 可用连接：sqlite-demo。 可用来源：orders、people。 当前没有可用的合法目标：orders（语义模型未完成或校验失败，无法编译）；people（语义模型未完成或校验失败，无法编译）。可用候选：orders、people。"
+    },
+    {
+      "label": "PRAGMA",
+      "http": 200,
+      "ms": 43,
+      "isError": true,
+      "hasCode": true,
+      "snippet": "Access denied: SQLITE_READONLY_VIOLATION 可用连接：sqlite-demo。 可用来源：orders、people。 当前没有可用的合法目标：orders（语义模型未完成或校验失败，无法编译）；people（语义模型未完成或校验失败，无法编译）。可用候选：orders、people。"
+    },
+    {
+      "label": "CTE",
+      "http": 200,
+      "ms": 33,
+      "isError": true,
+      "hasCode": true,
+      "snippet": "Access denied: SQLITE_READONLY_VIOLATION 可用连接：sqlite-demo。 可用来源：orders、people。 当前没有可用的合法目标：orders（语义模型未完成或校验失败，无法编译）；people（语义模型未完成或校验失败，无法编译）。可用候选：orders、people。"
+    },
+    {
+      "label": "MULTI",
+      "http": 200,
+      "ms": 35,
+      "isError": true,
+      "hasCode": true,
+      "snippet": "Access denied: SQLITE_READONLY_VIOLATION 可用连接：sqlite-demo。 可用来源：orders、people。 当前没有可用的合法目标：orders（语义模型未完成或校验失败，无法编译）；people（语义模型未完成或校验失败，无法编译）。可用候选：orders、people。"
+    },
+    {
+      "label": "LOAD",
+      "http": 200,
+      "ms": 52,
+      "isError": true,
+      "hasCode": true,
+      "snippet": "Access denied: SQLITE_READONLY_VIOLATION 可用连接：sqlite-demo。 可用来源：orders、people。 当前没有可用的合法目标：orders（语义模型未完成或校验失败，无法编译）；people（语义模型未完成或校验失败，无法编译）。可用候选：orders、people。"
+    },
+    {
+      "label": "LOADQ",
+      "http": 200,
+      "ms": 34,
+      "isError": true,
+      "hasCode": true,
+      "snippet": "Access denied: SQLITE_READONLY_VIOLATION 可用连接：sqlite-demo。 可用来源：orders、people。 当前没有可用的合法目标：orders（语义模型未完成或校验失败，无法编译）；people（语义模型未完成或校验失败，无法编译）。可用候选：orders、people。"
+    }
+  ],
+  "none": {
+    "http": 200,
+    "ms": 39,
+    "isError": true,
+    "hasForbidden": true,
+    "snippet": "Access denied: tool_forbidden 当前没有可用的合法目标：未找到通过可用性检查的来源。"
+  },
+  "fixture_sha_after": "3a0a7101dd66c06e7b386d0484c84930f7de8ee654d5ba17c05264ab7069cc27",
+  "fixture_sha_match": true,
+  "audit_denied_count": 16,
+  "detail_dim_measure": {
+    "orders_n": 6,
+    "people_n": 3,
+    "pass": true,
+    "note": "dimensions+measures object shape; pure detail-mode still field_exposure_unavailable"
+  },
+  "smoke_shape_compare": {
+    "string_dims": "invalid_arguments:lucy_query:dimensions_items_must_be_objects",
+    "object_dims": "East/3/300"
+  }
+}

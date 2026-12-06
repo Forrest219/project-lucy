@@ -1,0 +1,48 @@
+{
+  "suite": "UAT-SUITE-SQLITE-CONNECTION-FULL-LOOP",
+  "run": "2026-12-06-cursor-sqlite-r1",
+  "verdict": "FAIL",
+  "digest": "sha256:467d92300beabe4c219964238c2fc8309c83e3814a812a464116ebb8a5c1a48c",
+  "ports": {
+    "webui": 55190,
+    "mcp": 57890,
+    "smokeAttempt": [
+      55195,
+      55196
+    ]
+  },
+  "project": "lucy-uat-sqlite-r1",
+  "fixtureSha": "3a0a7101dd66c06e7b386d0484c84930f7de8ee654d5ba17c05264ab7069cc27",
+  "cases": {
+    "SQLITE-R0": "PASS",
+    "SQLITE-01": "PASS",
+    "SQLITE-02": "PASS WITH FINDINGS",
+    "SQLITE-03": "PASS",
+    "SQLITE-04": "PASS",
+    "SQLITE-05": "PASS",
+    "SQLITE-06": "PASS",
+    "SQLITE-07": "PASS",
+    "SQLITE-08": "FAIL"
+  },
+  "timings_ms": {
+    "probe_api": 748,
+    "probe_latency_reported": 720,
+    "create_dryRun_api": 28,
+    "create_write_api": 2434,
+    "live_schemas_api": 6,
+    "enable_tables_api": 1539,
+    "full_agg_mcp": 427,
+    "east_agg_mcp": 444,
+    "east_detail_mcp": 443,
+    "path_edit_success_api": 2603
+  },
+  "smoke": {
+    "r1_exit": 1,
+    "r2_exit": 1,
+    "reason": "east detail uses string dimensions; product rejects dimensions_items_must_be_objects → empty rows"
+  },
+  "blockers": [
+    "SQLITE-08: npm run smoke:p0:sqlite-demo exit 1 on digest D (string dimensions in smoke vs object-required gate)",
+    "SQLITE-02 finding: connection card hides 「预期只读」 when tone=safe (only risk badge rendered)"
+  ]
+}

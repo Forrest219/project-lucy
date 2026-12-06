@@ -1,0 +1,124 @@
+
+> project-lucy-eval@0.40.0 uat:scale-baseline:ensure:target-3m
+> node scripts/uat/ensure-scale-baseline.mjs --profile target-3m
+
+[ensure-scale] lucy=lucy-awl-0143-lucy-1 db=lucy-awl-0143-demo-db-1 profile=target-3m force=0 check_only=0
+[ensure-scale] marker absent
+
+维度 | 下限 | 实测 | 判定 | 备注
+--- | --- | --- | --- | ---
+MySQL 夹具表数 | >=1200 | 641 | FAIL | uat_scale_mysql
+MySQL 宽表 w_1000 列数 | >=1000 | 0 | FAIL |
+业务种子 superstore_orders | >=1000 | 1000 | PASS |
+业务种子 superstore_returns | >=60 | 60 | PASS |
+业务种子 superstore_people | >=4 | 4 | PASS |
+Hive 夹具表数 | >=600 | - | SKIPPED | lucy-uat-hive-hs2 未运行
+Hive 宽表档 | 1500/1999/2000/3000/5000 列 | - | SKIPPED | 同上
+正式角色数 | >=200 | 4 | FAIL | access.yaml roles，模板另算
+配置 Agent 人口 | >=500 | 3 | FAIL | access.yaml users 全集，含未启用
+足凭据 Agent（≥3） | >=500 | 0 | FAIL | 总凭据 2
+凭据总量 | >=1500 | 2 | FAIL |
+Wiki 页数 | >=300 | 1 | FAIL |
+Skill 数 | >=100 | 7 | FAIL | frontmatter 含 name 的 .md/.markdown，递归口径同 loader
+审计调用行（全历史） | >=1000000 | 0 | WARN | 未达标归 RACS 造数，不判 FAIL
+审计调用行（30 天） | >=200000 | 0 | WARN |
+30 天活跃 Agent | >=100 | 0 | FAIL | ops_calls 视图 distinct agent_id
+T3M 数据连接数 | >=12 | 2 | FAIL | ktx.yaml connections 键数
+T3M Schema 数 | >=40 | 2 | FAIL | semantic-layer/<conn>/_schema/*.yaml
+T3M 启用表数 | >=3200 | 15 | FAIL | ktx.yaml enabled_tables 去重
+T3M 正式角色数 | >=200 | 4 | FAIL |
+T3M 配置 Agent | >=500 | 3 | FAIL |
+T3M 凭据总量 | >=1500 | 2 | FAIL |
+T3M RLS 受保护表 | >=200 | 0 | FAIL | row_access=scoped 去重表
+T3M 宽 Role 授权表 | 2500–3000（uat_role_wide_3k） | 缺失 | FAIL |
+T3M catalog_bound Role | uat_role_catalog_bound | 缺失或未绑定 | FAIL |
+T3M 小 Role | 10–50（uat_role_small） | 缺失 | FAIL |
+T3M Wiki 页数 | >=500 | 1 | FAIL |
+T3M Skill 数 | >=120 | 7 | FAIL |
+T3M 审计行 | >=1000000 | 0 | FAIL | 相对 §1 WARN，本档硬 FAIL
+T3M 追踪行 | >=550000 | 0 | FAIL | trace_events+evidence_events
+T3M 容器内存上限 | <=4294967296（4Gi）且已限制 | 4294967296 | PASS | Docker HostConfig.Memory
+T3M 容器 CPU 上限 | <=2000000000（2 核）且已限制 | 2000000000 | PASS | Docker HostConfig.NanoCpus
+
+[scale-baseline] 23 项低于基线 → FAIL（退出码 1）
+[ensure-scale] decision=reseed (baseline_gap_no_marker)
+[ensure-scale] seeding target-3m（REQ-0138）…
+[seed-target-3m] plan: +conn=10 +schema=38 +tables=2515 enabled=3200
+[seed-target-3m] seeding MySQL uat_scale_mysql → 3200 tables…
+[seed-target-3m] ktx.yaml updated（primary=uat_t3m_scale enabled=3200）
+[seed-target-3m] schema manifests written=117 skipped=0
+[seed-target-3m] ensuring scale access.yaml（roles=4 agents=3 tokens=2）…
+[seed-access] 目标：角色 220／Agent 560／每 Agent 3 凭据
+[seed-access] 基座：角色 4／Agent 3 → 新增角色 216／Agent 557
+[seed-access] 已备份 /data/lucy/webui/config/access.yaml.bak-202612051746-e3a0434d-32b6-41b3-8098-ebd20ea7c101
+[seed-access] 已写入 /data/lucy/webui/config/access.yaml（12477 行）
+[seed-access] 健康检查通过 http://127.0.0.1:55193/api/health
+[seed-access] 复核：角色 220／Agent 560／悬空角色引用 0／足凭据 Agent 560／总凭据 1680
+[seed-access] 完成，基线达标
+[seed-target-3m] upserting wide / catalog_bound / small roles…
+[seed-target-3m] wiki≥500 skills≥120…
+[seed-wiki-skills] 目标：Wiki 500 页／Skill 120 个
+[seed-wiki-skills] 已清理旧 uat-wiki-*.md／uat_skills，并预建 uat_skills 目录
+[seed-wiki-skills] 已停止 lucy-awl-0143-lucy-1
+[seed-wiki-skills] 已写入 500 页至 /data/lucy/wiki 与 /data/lucy/config/wiki 的 global/uat-wiki-*.md
+[seed-wiki-skills] 已写入 120 个 Skill 至 /data/lucy/config/skills/uat_skills/
+[seed-wiki-skills] 已将 docker cp 夹具收归 lucy:lucy 属主
+[seed-wiki-skills] 复核：Wiki 文件 500 页／KTX 索引 501 页
+[seed-wiki-skills] 完成
+[seed-target-3m] audit rows ensure…
+[seed-audit] 目标：窗内 200000／全历史 800000＋边界行
+[seed-audit] 已备份 /data/lucy/.ktx-ui/audit.sqlite.bak-202612051747
+[seed-audit] 开始灌库（约 1–3 分钟）…
+[inserter] 全历史累计 750500
+[inserter] 全历史累计 800500
+[inserter] 全历史累计 850500
+[inserter] 全历史累计 900500
+[inserter] 全历史累计 950500
+[inserter] 全历史累计 1000500
+[inserter] 边界用例行已写入
+{"total":1000507,"window30":200504,"hottest30":40100}
+[seed-audit] 复核（视图口径）：窗内 200498／全历史 1000507／30天活跃 Agent 499／最热 Agent 40100
+[seed-audit] 完成，基线达标
+[seed-target-3m] trace/evidence → ≥550000…
+[seed-target-3m] traces cur=0 inserted=550000 after=550000
+[seed-target-3m] restart Lucy…
+[seed-target-3m] done
+
+维度 | 下限 | 实测 | 判定 | 备注
+--- | --- | --- | --- | ---
+MySQL 夹具表数 | >=1200 | 3201 | PASS | uat_scale_mysql
+MySQL 宽表 w_1000 列数 | >=1000 | 1000 | PASS |
+业务种子 superstore_orders | >=1000 | 1000 | PASS |
+业务种子 superstore_returns | >=60 | 60 | PASS |
+业务种子 superstore_people | >=4 | 4 | PASS |
+Hive 夹具表数 | >=600 | - | SKIPPED | lucy-uat-hive-hs2 未运行
+Hive 宽表档 | 1500/1999/2000/3000/5000 列 | - | SKIPPED | 同上
+正式角色数 | >=200 | 223 | PASS | access.yaml roles，模板另算
+配置 Agent 人口 | >=500 | 560 | PASS | access.yaml users 全集，含未启用
+足凭据 Agent（≥3） | >=500 | 560 | PASS | 总凭据 1680
+凭据总量 | >=1500 | 1680 | PASS |
+Wiki 页数 | >=300 | 501 | PASS |
+Skill 数 | >=100 | 127 | PASS | frontmatter 含 name 的 .md/.markdown，递归口径同 loader
+审计调用行（全历史） | >=1000000 | 1000507 | PASS | 未达标归 RACS 造数，不判 FAIL
+审计调用行（30 天） | >=200000 | 200497 | PASS |
+30 天活跃 Agent | >=100 | 499 | PASS | ops_calls 视图 distinct agent_id
+T3M 数据连接数 | >=12 | 12 | PASS | ktx.yaml connections 键数
+T3M Schema 数 | >=40 | 41 | PASS | semantic-layer/<conn>/_schema/*.yaml
+T3M 启用表数 | >=3200 | 3215 | PASS | ktx.yaml enabled_tables 去重
+T3M 正式角色数 | >=200 | 223 | PASS |
+T3M 配置 Agent | >=500 | 560 | PASS |
+T3M 凭据总量 | >=1500 | 1680 | PASS |
+T3M RLS 受保护表 | >=200 | 200 | PASS | row_access=scoped 去重表
+T3M 宽 Role 授权表 | 2500–3000（uat_role_wide_3k） | 2800 | PASS |
+T3M catalog_bound Role | uat_role_catalog_bound | ok | PASS |
+T3M 小 Role | 10–50（uat_role_small） | 20 | PASS |
+T3M Wiki 页数 | >=500 | 501 | PASS |
+T3M Skill 数 | >=120 | 127 | PASS |
+T3M 审计行 | >=1000000 | 1000507 | PASS | 相对 §1 WARN，本档硬 FAIL
+T3M 追踪行 | >=550000 | 550000 | PASS | trace_events+evidence_events
+T3M 容器内存上限 | <=4294967296（4Gi）且已限制 | 4294967296 | PASS | Docker HostConfig.Memory
+T3M 容器 CPU 上限 | <=2000000000（2 核）且已限制 | 2000000000 | PASS | Docker HostConfig.NanoCpus
+
+[scale-baseline] 已检查项全部达标（2 项 SKIPPED） → PASS
+[ensure-scale] wrote /data/lucy/.lucy-scale-seed profile=target-3m profiles=target-3m
+[ensure-scale] ok — scale baseline ensured

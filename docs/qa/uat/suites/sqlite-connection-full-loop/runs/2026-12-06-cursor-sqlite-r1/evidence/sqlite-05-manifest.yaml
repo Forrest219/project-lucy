@@ -1,0 +1,30 @@
+tables:
+  orders:
+    table: orders
+    columns:
+      - name: order_id
+        type: number
+        nullable: true
+        pk: true
+      - name: customer_id
+        type: number
+        nullable: false
+      - name: region
+        type: string
+        nullable: false
+      - name: amount
+        type: number
+        nullable: false
+      - name: order_date
+        type: string
+        nullable: false
+  people:
+    table: people
+    columns:
+      - name: region
+        type: string
+        nullable: true
+        pk: true
+      - name: manager
+        type: string
+        nullable: false

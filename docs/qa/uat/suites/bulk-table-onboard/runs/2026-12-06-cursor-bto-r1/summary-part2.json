@@ -1,0 +1,39 @@
+{
+  "BTO_03": {
+    "verdict": "PASS",
+    "selected": 250,
+    "browserMs": 299619,
+    "uploads": 4,
+    "deferredMiddle": 3,
+    "finalUploads": 1,
+    "middleReload": [
+      "deferred",
+      "deferred",
+      "deferred"
+    ],
+    "finalReload": [
+      "success"
+    ],
+    "sourcesStatus": 200,
+    "sourcesMs": 8,
+    "errorText": "",
+    "finalUrl": "http://127.0.0.1:55176/connections/enabled-tables?connection=uat_t3m_scale&schema=uat_scale_mysql",
+    "done": true
+  },
+  "BTO_04": {
+    "verdict": "FAIL",
+    "error": "TimeoutError: locator.waitFor: Timeout 60000ms exceeded.\nCall log:\n  - waiting for getByTestId('whitelist-save-changes') to be visible\n"
+  },
+  "BTO_05": {
+    "verdict": "FAIL",
+    "error": "TimeoutError: locator.waitFor: Timeout 60000ms exceeded.\nCall log:\n  - waiting for getByTestId('whitelist-save-changes') to be visible\n"
+  },
+  "BTO_06": {
+    "verdict": "FAIL",
+    "error": "TimeoutError: locator.waitFor: Timeout 60000ms exceeded.\nCall log:\n  - waiting for getByTestId('whitelist-save-changes') to be visible\n"
+  },
+  "BTO_07": {
+    "verdict": "FAIL",
+    "error": "TimeoutError: locator.waitFor: Timeout 60000ms exceeded.\nCall log:\n  - waiting for getByTestId('whitelist-save-changes') to be visible\n"
+  }
+}

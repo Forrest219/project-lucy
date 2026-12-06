@@ -1,0 +1,3 @@
+{
+  "error": "Error: locator.uncheck: Clicking the checkbox did not change its state\nCall log:\n  - waiting for locator('[data-testid^=\"whitelist-row-\"] input[type=\"checkbox\"]').nth(17)\n    - locator resolved to <input checked type=\"checkbox\" aria-label=\"选择 t_00018\"/>\n  - attempting click action\n    - scrolling into view if needed\n    - done scrolling\n    - forcing action\n    - performing click action\n    - click action done\n    - waiting for scheduled navigations to finish\n    - navigations have finished\n"
+}

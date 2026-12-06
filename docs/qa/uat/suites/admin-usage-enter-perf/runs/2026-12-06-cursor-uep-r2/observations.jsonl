@@ -1,0 +1,15 @@
+{"ts":"2026-12-05T16:35:55.725Z","step":"login","status":200,"me":"xingchen"}
+{"ts":"2026-12-05T16:35:56.349Z","step":"UEP-03","rankStatus":200,"rankN":10,"rankBytes":1440,"rankMs":4,"rankKeys":["id","name","calls","lastSeen","agentHref"],"hasP95":false,"hasTopDenied":false,"fullN":565,"fullBytes":226948,"volumeDropPct":99.4,"pass":true}
+{"ts":"2026-12-05T16:35:56.350Z","step":"UEP-10-api","fullN":565,"pass":true}
+{"ts":"2026-12-05T16:35:56.350Z","step":"UEP-05-restart","i":0}
+{"ts":"2026-12-05T16:36:56.479Z","step":"UEP-05-sample","i":1,"browserMs":1553,"networkSettleMs":1646,"timings":{"overview":1645,"agents":1645,"tokens":1646},"agentReq":["http://127.0.0.1:55176/api/admin/governance/agents?hours=168&limit=10&projection=rank"]}
+{"ts":"2026-12-05T16:36:56.501Z","step":"UEP-05-wait-ttl","i":1,"waitMs":62000}
+{"ts":"2026-12-05T16:38:00.592Z","step":"UEP-05-sample","i":2,"browserMs":1427,"networkSettleMs":1506,"timings":{"overview":1505,"agents":1506,"tokens":1506},"agentReq":["http://127.0.0.1:55176/api/admin/governance/agents?hours=168&limit=10&projection=rank"]}
+{"ts":"2026-12-05T16:38:00.611Z","step":"UEP-05-wait-ttl","i":2,"waitMs":62000}
+{"ts":"2026-12-05T16:39:04.566Z","step":"UEP-05-sample","i":3,"browserMs":1329,"networkSettleMs":1412,"timings":{"overview":1412,"agents":1412,"tokens":1412},"agentReq":["http://127.0.0.1:55176/api/admin/governance/agents?hours=168&limit=10&projection=rank"]}
+{"ts":"2026-12-05T16:39:04.585Z","step":"UEP-05-wait-ttl","i":3,"waitMs":62000}
+{"ts":"2026-12-05T16:40:08.562Z","step":"UEP-05-sample","i":4,"browserMs":1334,"networkSettleMs":1410,"timings":{"overview":1410,"agents":1410,"tokens":1410},"agentReq":["http://127.0.0.1:55176/api/admin/governance/agents?hours=168&limit=10&projection=rank"]}
+{"ts":"2026-12-05T16:40:08.582Z","step":"UEP-05-wait-ttl","i":4,"waitMs":62000}
+{"ts":"2026-12-05T16:41:12.873Z","step":"UEP-05-sample","i":5,"browserMs":1557,"networkSettleMs":1649,"timings":{"overview":1649,"agents":1648,"tokens":1649},"agentReq":["http://127.0.0.1:55176/api/admin/governance/agents?hours=168&limit=10&projection=rank"]}
+{"ts":"2026-12-05T16:41:12.894Z","step":"UEP-05","browser":{"n":5,"min":1329,"max":1557,"avg":1440,"p50":1427,"p90":1553},"network":{"n":5,"min":1410,"max":1649,"avg":1525,"p50":1506,"p90":1646},"pass":true}
+{"ts":"2026-12-05T16:41:13.479Z","step":"UEP-01","browserMs":60,"networkSettleMs":100}

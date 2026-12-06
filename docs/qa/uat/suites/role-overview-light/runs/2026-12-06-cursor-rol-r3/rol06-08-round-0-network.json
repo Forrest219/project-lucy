@@ -1,0 +1,75 @@
+{
+  "i": 0,
+  "events": [
+    {
+      "kind": "req",
+      "type": "role-critical",
+      "url": "http://127.0.0.1:55176/api/admin/roles/demo_readonly",
+      "method": "GET",
+      "t": 1796489271884
+    },
+    {
+      "kind": "req",
+      "type": "connections",
+      "url": "http://127.0.0.1:55176/api/connections",
+      "method": "GET",
+      "t": 1796489271885
+    },
+    {
+      "kind": "res",
+      "type": "connections",
+      "url": "http://127.0.0.1:55176/api/connections",
+      "status": 200,
+      "t": 1796489271959
+    },
+    {
+      "kind": "req",
+      "type": "telemetry",
+      "url": "http://127.0.0.1:55176/api/admin/ui-usage/page-view",
+      "method": "POST",
+      "t": 1796489272188
+    },
+    {
+      "kind": "res",
+      "type": "role-critical",
+      "url": "http://127.0.0.1:55176/api/admin/roles/demo_readonly",
+      "status": 200,
+      "t": 1796489272190
+    },
+    {
+      "kind": "req",
+      "type": "authorization-summary",
+      "url": "http://127.0.0.1:55176/api/admin/authorization-summary/role/demo_readonly",
+      "method": "GET",
+      "t": 1796489272196
+    },
+    {
+      "kind": "res",
+      "type": "telemetry",
+      "url": "http://127.0.0.1:55176/api/admin/ui-usage/page-view",
+      "status": 200,
+      "t": 1796489272201
+    },
+    {
+      "kind": "req",
+      "type": "context-access",
+      "url": "http://127.0.0.1:55176/api/admin/roles/demo_readonly/context-access",
+      "method": "GET",
+      "t": 1796489272210
+    },
+    {
+      "kind": "res",
+      "type": "authorization-summary",
+      "url": "http://127.0.0.1:55176/api/admin/authorization-summary/role/demo_readonly",
+      "status": 200,
+      "t": 1796489272433
+    },
+    {
+      "kind": "res",
+      "type": "context-access",
+      "url": "http://127.0.0.1:55176/api/admin/roles/demo_readonly/context-access",
+      "status": 200,
+      "t": 1796489272455
+    }
+  ]
+}

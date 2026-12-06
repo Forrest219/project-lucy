@@ -9,13 +9,14 @@
 | 撰写人 | Cursor Composer |
 | 委托人 | xingchen |
 | 基于材料 | 2026-12-01 浏览器 10 次进页／深链／点行计时；API 对照（7d turns p50≈5.7s；详情≈180ms；点行≈40ms）；库规模（7d inferred≈4.8 万）；提效预估讨论 |
-| 适用范围 | 功能合同（v1.0 终稿已确权 2026-12-01）。开发授权已获得，实现已落地。≠ UAT PASS；≠ 可上线 |
+| 适用范围 | 功能合同（v1.0）。功能合同已收口（2026-12-05）。**≠ 可上线** |
 | 输出位置 | docs/specs/lucy-20261201-admin-audit-turns-first-page-spec.md |
 | 稳定 ID | REQ-0153 |
 | 台账号 | 无 |
-| 阶段 | S4 |
-| 状态 | S4｜实现已落地，待验收（2026-12-05）。终稿已确权；开发授权已获得（2026-12-01）。实现已落地。规模档 UAT PASS（[aat-r13](../qa/uat/suites/admin-audit-turns-first-page/runs/2026-12-02-cursor-aat-r13.md)，AAT-01–08）。≠ 功能合同收口；≠ 可上线 |
-| 授权边界 | 终稿确权与开发授权均已发生（均 2026-12-01 委托人明示）。UAT 取证未授权执行（本轮约定不做 docker 重建，规模档浏览器取证留待后续跑次） |
+| 阶段 | S5.func |
+| 状态 | **S5.func｜v1.0；功能合同已收口（2026-12-05）**。规模档 UAT PASS（[aat-r13](../qa/uat/suites/admin-audit-turns-first-page/runs/2026-12-02-cursor-aat-r13.md)，AAT-01–08）；[收口](../reviews/2026-12-05-req0153-s5-closure-record.md)。**≠ 可上线** |
+| 收口范围 | 功能合同 SC-01–SC-08。不含可上线 |
+| 授权边界 | 功能合同已收口；发布取证／可上线未授权 |
 
 ## 背景
 

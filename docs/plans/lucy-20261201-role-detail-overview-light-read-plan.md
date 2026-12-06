@@ -12,9 +12,9 @@
 | 适用范围 | 配对 Spec **v1.5 修订稿**。不代表可上线 |
 | 输出位置 | docs/plans/lucy-20261201-role-detail-overview-light-read-plan.md |
 | 稳定 ID | REQ-0151 |
-| 状态 | S4｜v1.5。步骤 8–10 已实现。步骤 12 UAT r2（2026-12-02）**FAIL**（ROL-08）。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
-| 授权边界 | 配对 Spec 为 S4｜v1.5。开发授权已获得；Docker 重建＋浏览器 UAT r2 已执行。收口与可上线仍未授权 |
-| 验收 | SC-01 至 SC-09（v1.5）。测试台 r2 **FAIL**（见 [rol-r2](../qa/uat/suites/role-overview-light/runs/2026-12-02-cursor-rol-r2.md)） |
+| 状态 | S4｜v1.5。步骤 8–10 已实现。步骤 12 UAT r3（2026-12-06）**FAIL**（ROL-06；ROL-08 已过）。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 授权边界 | 配对 Spec 为 S4｜v1.5。开发授权已获得；同栈浏览器 UAT r3 已执行。收口与可上线仍未授权 |
+| 验收 | SC-01 至 SC-09（v1.5）。测试台 r3 **FAIL**（见 [rol-r3](../qa/uat/suites/role-overview-light/runs/2026-12-06-cursor-rol-r3/report.md)） |
 
 ## 目标
 

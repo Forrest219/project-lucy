@@ -1,0 +1,188 @@
+{
+  "http": 200,
+  "total": 22,
+  "aoc_related_count": 21,
+  "aoc_related": [
+    {
+      "id": "demo_agent",
+      "name": "Demo Agent",
+      "roles": [
+        "demo_readonly"
+      ],
+      "status": null
+    },
+    {
+      "id": "demo_config",
+      "name": "演示配置运维",
+      "roles": [
+        "lucy_config"
+      ],
+      "status": null
+    },
+    {
+      "id": "aoc_pe_1",
+      "name": "AOC PE Agent 1",
+      "roles": [
+        "lucy_admin"
+      ],
+      "status": null
+    },
+    {
+      "id": "aoc_pe_2",
+      "name": "AOC PE Agent 2",
+      "roles": [
+        "lucy_admin"
+      ],
+      "status": null
+    },
+    {
+      "id": "aoc_ops_main",
+      "name": "AOC Ops Main Single Key",
+      "roles": [
+        "demo_readonly",
+        "lucy_config"
+      ],
+      "status": null
+    },
+    {
+      "id": "aoc_agent_a",
+      "name": "Cap A orders",
+      "roles": [
+        "aoc_cap_a"
+      ],
+      "status": null
+    },
+    {
+      "id": "aoc_agent_b",
+      "name": "Cap B returns",
+      "roles": [
+        "aoc_cap_b"
+      ],
+      "status": null
+    },
+    {
+      "id": "aoc_pe_plus_narrow",
+      "name": "PE plus narrow",
+      "roles": [
+        "lucy_admin",
+        "aoc_cap_a"
+      ],
+      "status": null
+    },
+    {
+      "id": "aoc_lcr07a_a0",
+      "name": "LCR07A A0",
+      "roles": [
+        "lucy_config"
+      ],
+      "status": null
+    },
+    {
+      "id": "aoc_lcr07a_m1",
+      "name": "LCR07A M1",
+      "roles": [
+        "aoc_lcr07a_shared"
+      ],
+      "status": null
+    },
+    {
+      "id": "aoc_lcr07a_m2",
+      "name": "LCR07A M2",
+      "roles": [
+        "aoc_lcr07a_shared"
+      ],
+      "status": null
+    },
+    {
+      "id": "aoc_lcr07a_a5",
+      "name": "LCR07A A5 renamed",
+      "roles": [
+        "demo_readonly"
+      ],
+      "status": null
+    },
+    {
+      "id": "aoc_lcr07c_cwrite_agent",
+      "name": "LCR07C CWrite",
+      "roles": [
+        "lucy_config",
+        "aoc_lcr07c_cwrite"
+      ],
+      "status": null
+    },
+    {
+      "id": "aoc_lcr07c_cro_agent",
+      "name": "LCR07C CRO",
+      "roles": [
+        "lucy_config"
+      ],
+      "status": null
+    },
+    {
+      "id": "aoc_sc20_explorer",
+      "name": "AOC SC20 Explorer Pretend Ops",
+      "roles": [
+        "demo_readonly"
+      ],
+      "status": null
+    },
+    {
+      "id": "aoc_mip_no_query",
+      "name": "AOC MIP No Query",
+      "roles": [
+        "aoc_mip_deny_no_query"
+      ],
+      "status": null
+    },
+    {
+      "id": "aoc_concept08_wave1",
+      "name": "CONCEPT08 Wave1",
+      "roles": [
+        "lucy_config",
+        "aoc_lcr07c_cwrite"
+      ],
+      "status": null
+    },
+    {
+      "id": "aoc_concept06_data",
+      "name": "CONCEPT06 DataOnly",
+      "roles": [
+        "demo_readonly"
+      ],
+      "status": null
+    },
+    {
+      "id": "aoc_concept06_cro",
+      "name": "CONCEPT06 ConceptRO",
+      "roles": [
+        "aoc_lcr07c_cwrite",
+        "aoc_lcr07c_cro"
+      ],
+      "status": null
+    },
+    {
+      "id": "aoc_concept06_m1",
+      "name": "CONCEPT06 M1",
+      "roles": [
+        "aoc_concept06_shared"
+      ],
+      "status": null
+    },
+    {
+      "id": "aoc_concept06_m2",
+      "name": "CONCEPT06 M2",
+      "roles": [
+        "aoc_concept06_shared"
+      ],
+      "status": null
+    }
+  ],
+  "aoc_sc20_explorer": {
+    "id": "aoc_sc20_explorer",
+    "name": "AOC SC20 Explorer Pretend Ops",
+    "roles": [
+      "demo_readonly"
+    ],
+    "status": null
+  }
+}

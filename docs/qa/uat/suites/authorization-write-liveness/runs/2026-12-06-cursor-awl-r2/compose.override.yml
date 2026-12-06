@@ -1,0 +1,4 @@
+services:
+  lucy:
+    environment:
+      LUCY_OPS_STEP_UAT: "1"

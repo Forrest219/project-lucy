@@ -1,0 +1,21 @@
+{
+  "webui": "http://127.0.0.1:55181",
+  "mcp": "http://127.0.0.1:57886/mcp",
+  "project": "lucy-aoc-req0170",
+  "runningImageId": "sha256:50d6901c2c94e29cd5f201e02025972b8b17cb19dcc1e4df0d2e016c2472cfe8",
+  "projectLucyDemoTagId": "sha256:467d92300beabe4c219964238c2fc8309c83e3814a812a464116ebb8a5c1a48c",
+  "digestD_ref": "sha256:467d92300beabe4c219964238c2fc8309c83e3814a812a464116ebb8a5c1a48c",
+  "alignedToDigestD": false,
+  "alignment": "NOT_ALIGNED — running container image sha256:50d6901c2c94… (untagged after host retagged project-lucy:demo→D). No recreate/rebuild (forbidden without auth).",
+  "dockerHealth": "healthy",
+  "health": {
+    "http": 200,
+    "status": "ok",
+    "lucyVersion": "0.40.0",
+    "gitSha": "8214d4b9c84990453830bec3e0cca8e649ca9632",
+    "gitDirty": true,
+    "ktxReady": true,
+    "policyHealthy": true
+  },
+  "mcp_no_token_http": 401
+}

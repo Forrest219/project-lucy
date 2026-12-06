@@ -1,0 +1,38 @@
+
+> project-lucy-eval@0.40.0 smoke:p0:sqlite-demo
+> node scripts/smoke/p0-sqlite-demo-smoke.mjs
+
+[p0-sqlite-demo-smoke] using temporary DOCKER_CONFIG=/var/folders/rk/k516h8td2qbdr20gtb2wq0cr0000gn/T/lucy-sqlite-demo-docker-config-B4T3s7
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-p0-sqlite-smoke-r1 up -d
+ Network lucy-p0-sqlite-smoke-r1_default Creating 
+ Network lucy-p0-sqlite-smoke-r1_default Created 
+ Volume lucy-p0-sqlite-smoke-r1_lucy-sqlite-demo-data Creating 
+ Volume lucy-p0-sqlite-smoke-r1_lucy-sqlite-demo-data Created 
+ Container lucy-p0-sqlite-smoke-r1-lucy-data-init-1 Creating 
+ Container lucy-p0-sqlite-smoke-r1-lucy-data-init-1 Created 
+ Container lucy-p0-sqlite-smoke-r1-lucy-1 Creating 
+ Container lucy-p0-sqlite-smoke-r1-lucy-1 Created 
+ Container lucy-p0-sqlite-smoke-r1-lucy-data-init-1 Starting 
+ Container lucy-p0-sqlite-smoke-r1-lucy-data-init-1 Started 
+ Container lucy-p0-sqlite-smoke-r1-lucy-data-init-1 Waiting 
+ Container lucy-p0-sqlite-smoke-r1-lucy-data-init-1 Exited 
+ Container lucy-p0-sqlite-smoke-r1-lucy-1 Starting 
+ Container lucy-p0-sqlite-smoke-r1-lucy-1 Started 
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-p0-sqlite-smoke-r1 exec -T lucy sha256sum /data/lucy/data/sqlite-demo-fixture.sqlite
+[p0-sqlite-demo-smoke] SQLITE-R0 fixture sha256=3a0a7101dd66c06e7b386d0484c84930f7de8ee654d5ba17c05264ab7069cc27
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-p0-sqlite-smoke-r1 exec -T lucy sh -c ln -sf /etc/hosts /data/lucy/data/escape.sqlite
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-p0-sqlite-smoke-r1 exec -T lucy rm -f /data/lucy/data/escape.sqlite
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-p0-sqlite-smoke-r1 exec -T lucy cat /data/lucy/ktx.yaml
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-p0-sqlite-smoke-r1 exec -T -e OV_FILE -e OV_YAML lucy sh -c mkdir -p /data/lucy/semantic-layer/sqlite-demo && printf '%s' "$OV_YAML" > "/data/lucy/semantic-layer/sqlite-demo/$OV_FILE"
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-p0-sqlite-smoke-r1 exec -T -e OV_FILE -e OV_YAML lucy sh -c mkdir -p /data/lucy/semantic-layer/sqlite-demo && printf '%s' "$OV_YAML" > "/data/lucy/semantic-layer/sqlite-demo/$OV_FILE"
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-p0-sqlite-smoke-r1 down -v
+
+[p0-sqlite-demo-smoke] FAIL: row policy leaked or missed rows: []

@@ -1,0 +1,32 @@
+{
+  "uploads": [
+    {
+      "status": 200,
+      "deferCatalogReload": true,
+      "reloadStatus": "deferred",
+      "ok": true
+    },
+    {
+      "status": 200,
+      "deferCatalogReload": true,
+      "reloadStatus": "deferred",
+      "ok": true
+    },
+    {
+      "status": 200,
+      "deferCatalogReload": true,
+      "reloadStatus": "deferred",
+      "ok": true
+    },
+    {
+      "status": 200,
+      "deferCatalogReload": false,
+      "reloadStatus": "success",
+      "ok": true
+    }
+  ],
+  "browserMs": 299619,
+  "errorText": "",
+  "done": true,
+  "selected": 250
+}

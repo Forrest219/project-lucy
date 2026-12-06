@@ -1,0 +1,12 @@
+591:[lucy] webui-replace: TERM pid=2149
+606:[lucy] webui-replace: started pid=3909 generation=2 reason=confirmed_stall
+681:[lucy] webui-replace: TERM pid=3909
+682:[lucy] webui-replace: KILL pid=3909
+684:[lucy] webui-replace: started pid=5003 generation=3 reason=confirmed_stall
+862:[lucy] webui-replace: TERM pid=289
+878:[lucy] webui-replace: KILL pid=289
+880:[lucy] webui-replace: started pid=2644 generation=2 reason=confirmed_stall
+981:[lucy] webui-replace: budget denied reason=confirmed_stall diagnostics={"allowed":false,"nextAllowedAtMs":1796494734932,"lastPid":289,"lastReason":"confirmed_stall"}
+982:[lucy] webui-replace: TERM pid=2644
+990:[lucy] webui-replace: KILL pid=2644
+992:[lucy] webui-replace: waiting for safe replacement; KTX retained

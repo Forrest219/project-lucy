@@ -1,0 +1,5 @@
+{"ts":"2026-12-05T17:40:52.479Z","step":"invert","before":"已选 550/550 张表","after":"已选 0/550 张表"}
+{"ts":"2026-12-05T17:41:01.207Z","case":"BTO-04","verdict":"PASS","readyBrowserMs":278,"saveBrowserMs":8547,"putCount":1,"nonDryRunPuts":1,"written":1,"puts":[{"status":200,"ok":true,"written":true,"dryRun":false,"executionRuntimePending":false}],"before":"已选 550/550 张表","after":"已选 0/550 张表"}
+{"ts":"2026-12-05T17:41:01.208Z","case":"BTO-05","verdict":"PASS","status":429,"code":"CONFIG_WRITE_BUSY","message":"配置写入较多，请稍后重试。","ms":22}
+{"ts":"2026-12-05T17:41:01.208Z","case":"BTO-06","verdict":"PASS","displaySnapshotBusyCount":0,"samples":[]}
+{"ts":"2026-12-05T17:41:01.208Z","case":"BTO-07","verdict":"FAIL","preview":"no agent"}

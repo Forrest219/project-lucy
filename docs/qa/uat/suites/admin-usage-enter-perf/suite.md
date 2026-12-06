@@ -12,7 +12,7 @@
 | 关联 | [Spec v1.0](../../../../specs/lucy-20261202-admin-usage-enter-perf-spec.md) · [Plan v1.0](../../../../plans/lucy-20261202-admin-usage-enter-perf-plan.md) |
 | 环境 | 本机 Docker **规模档**（`uat:scale-baseline` 退出 0），且配置 Agent **≥ 500**。真实前台 Chrome 1920×1080。浏览器耗时与接口耗时分列。**同菜单双 Tab 联合取证**（默认数据访问＋界面使用）。UEP-10 含一次已授权 MCP 问数。lean／删规模 Agent／缩小时窗才达标 → 不得主张通过 |
 | 测试台 | [INDEX](../../INDEX.md) |
-| 结果 | **FAIL**（跑次 [20261202-uep-r1](runs/20261202-uep-r1/report.md)。规模档 Agent 509。阻塞 **UEP-05／SC-05**：冷 miss 网络 p50=4196ms、浏览器 p50=3526ms。其余 UEP-01…04／06…10 有证据 PASS。≠ 功能合同收口；≠ 可上线） |
+| 结果 | **PASS**（跑次 [2026-12-06-cursor-uep-r2](runs/2026-12-06-cursor-uep-r2/report.md)。规模档 Agent 565／30d 活跃 555；digest D `sha256:467d92300beabe4c219964238c2fc8309c83e3814a812a464116ebb8a5c1a48c`。**UEP-05** 冷 miss 网络 p50=1506ms／浏览器 p50=1427ms（n=5）。UEP-01…10 全绿。≠ 功能合同收口；≠ 可上线） |
 
 ## 判定
 
@@ -66,4 +66,5 @@
 
 | 跑次 | 判定 | 说明 |
 |---|---|---|
+| [2026-12-06-cursor-uep-r2](runs/2026-12-06-cursor-uep-r2/report.md) | **PASS** | 真实浏览器＋API；digest D。UEP-01…10 全绿；UEP-05 冷 miss 网络 p50=1506／浏览器 p50=1427 |
 | [20261202-uep-r1](runs/20261202-uep-r1/report.md) | **FAIL** | 真实浏览器＋API。UEP-05 冷 miss 超预算（overview 分列 ≈2.42s 为主因）；暖路径／投影／Tab／换窗／loading／health／MCP PASS |

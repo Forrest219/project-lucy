@@ -1,0 +1,9 @@
+{
+  "step": "UEP-10-mcp",
+  "namespace": "project-0-project-lucy-lucy",
+  "tool": "lucy_query",
+  "connectionId": "demo-mysql",
+  "measure": "sum(superstore_orders.sales) as sales_sum",
+  "rows": [["1459476.0953"]],
+  "pass": true
+}

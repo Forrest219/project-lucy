@@ -12,7 +12,7 @@
 | 适用范围 | 终稿。配对 Spec 为 S3（实现中）。开发授权已发生（2026-12-01）；不代表可上线 |
 | 输出位置 | docs/plans/lucy-20261201-access-map-enter-perf-plan.md |
 | 稳定 ID | REQ-0154 |
-| 状态 | S4｜v1.0（2026-12-02）。实现已落地；UAT ame-r2 **PASS**（真实前台 Chrome）。≠ 可上线 |
+| 状态 | S5.func｜v1.0；功能合同已收口（2026-12-05）。UAT ame-r2 **PASS**；[收口](../reviews/2026-12-05-req0154-s5-closure-record.md)。≠ 可上线 |
 | 授权边界 | 开发授权已发生；UAT 已跑过。可上线仍未授权 |
 | 验收 | SC-01 至 SC-08。测试台 ame-r2 **PASS** |
 

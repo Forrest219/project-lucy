@@ -7,7 +7,7 @@
 | 目标 | 一次勾选 2000／5000 表：分批读结构、Manifest 末次 reload、启用表一次落盘可成交；写窗展示读零 `DISPLAY_SNAPSHOT_BUSY`；同窗 MCP 可用；可取消续跑 |
 | 合同回链 | [Spec](../../../../specs/lucy-20261202-bulk-table-onboard-write-resilience-spec.md) SC-01–SC-08；[Plan](../../../../plans/lucy-20261202-bulk-table-onboard-write-resilience-plan.md)；勾连 [e2e-ledger](../../../../governance/e2e-ledger.md) |
 | cases | [cases.md](cases.md) |
-| 跑次 | 尚无，见 [测试台](../../INDEX.md) |
+| 跑次 | [2026-12-06-cursor-bto-r1](runs/2026-12-06-cursor-bto-r1/report.md)｜测试台 **FAIL**（BTO-01 读结构超时风暴；BTO-02 BLOCKED；R0／03–08 有绿证）。开发台仍 S4。≠ 功能合同收口；≠ 可上线 |
 
 ## 必做环境
 

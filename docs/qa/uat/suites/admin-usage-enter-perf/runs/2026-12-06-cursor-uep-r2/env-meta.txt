@@ -1,0 +1,7 @@
+startedAt=2026-12-05T16:35:55Z
+web=http://127.0.0.1:55176
+adminIdLen=8
+imageDigest=sha256:467d92300beabe4c219964238c2fc8309c83e3814a812a464116ebb8a5c1a48c
+containerImage=sha256:467d92300beabe4c219964238c2fc8309c83e3814a812a464116ebb8a5c1a48c
+gitShaRef=3c3afc45
+scaleAgentsNote=see uat:scale-baseline PASS Agent565 active555

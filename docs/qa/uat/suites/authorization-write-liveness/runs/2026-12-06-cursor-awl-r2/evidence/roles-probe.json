@@ -1,0 +1,1 @@
+{"role": {"ok": false, "error": {"code": "SERVICE_DRAINING", "message": "服务正在停止接收新请求，请在服务恢复后重试。"}}}

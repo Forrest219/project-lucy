@@ -1,0 +1,18 @@
+{
+  "http": 405,
+  "ms": 1,
+  "body": {
+    "ok": false,
+    "error": {
+      "code": "METHOD_NOT_ALLOWED",
+      "message": "此路径不允许使用该 HTTP 方法",
+      "detail": {
+        "allowedMethods": [
+          "GET",
+          "HEAD",
+          "PUT"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,246 @@
+{
+  "schemaStructure": [
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 40,
+      "namesOnly": false
+    },
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 40,
+      "namesOnly": false
+    },
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 40,
+      "namesOnly": false
+    },
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 40,
+      "namesOnly": false
+    },
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 40,
+      "namesOnly": false
+    },
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 40,
+      "namesOnly": false
+    },
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 40,
+      "namesOnly": false
+    },
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 40,
+      "namesOnly": false
+    },
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 40,
+      "namesOnly": false
+    },
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 40,
+      "namesOnly": false
+    },
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 40,
+      "namesOnly": false
+    },
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 40,
+      "namesOnly": false
+    },
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 40,
+      "namesOnly": false
+    },
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 40,
+      "namesOnly": false
+    },
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 40,
+      "namesOnly": false
+    },
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 40,
+      "namesOnly": false
+    },
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 40,
+      "namesOnly": false
+    },
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 40,
+      "namesOnly": false
+    },
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 40,
+      "namesOnly": false
+    },
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 40,
+      "namesOnly": false
+    },
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 40,
+      "namesOnly": false
+    },
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 40,
+      "namesOnly": false
+    },
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 40,
+      "namesOnly": false
+    },
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 40,
+      "namesOnly": false
+    },
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 40,
+      "namesOnly": false
+    },
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 40,
+      "namesOnly": false
+    },
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 30,
+      "namesOnly": false
+    },
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 20,
+      "namesOnly": false
+    },
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 10,
+      "namesOnly": false
+    },
+    {
+      "status": 200,
+      "ms": null,
+      "tableCount": 10,
+      "deferred": 0,
+      "namesOnly": false
+    }
+  ],
+  "uploads": [
+    {
+      "status": 200,
+      "deferCatalogReload": true,
+      "reloadStatus": "deferred",
+      "tables": 150,
+      "ok": true
+    },
+    {
+      "status": 200,
+      "deferCatalogReload": true,
+      "reloadStatus": "deferred",
+      "tables": 300,
+      "ok": true
+    }
+  ],
+  "enabledPuts": [],
+  "displayBusy": [],
+  "displayOk": [
+    {
+      "url": "http://127.0.0.1:55176/api/project",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:55176/api/sources",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:55176/api/project",
+      "status": 200
+    }
+  ]
+}

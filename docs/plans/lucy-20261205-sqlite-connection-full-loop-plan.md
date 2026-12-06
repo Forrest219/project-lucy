@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划／**v0.2-draft** |
 | 日期 / 功能编号 | 2026-12-05／**REQ-0191**（P0，0.40 核心·波次 4·连接闸，承接 `REQ-0190`） |
-| 状态 | S4｜Task 1–5 实现与单测全绿；隔离 Docker 冒烟 `npm run smoke:p0:sqlite-demo` PASS；测试台 `NOT RUN`（前台浏览器跑次待执行）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 状态 | S4｜Task 1–5 实现与单测全绿；测试台 **FAIL**（[2026-12-06-cursor-sqlite-r1](../qa/uat/suites/sqlite-connection-full-loop/runs/2026-12-06-cursor-sqlite-r1/report.md)；SQLITE-08 冒烟 string dimensions）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线；**不升 S5** |
 | 授权边界 | 委托人 2026-12-05 明示开发授权；Task 1–5 已按 Spec 落地 |
 | 验收 | Spec `SC-01`–`SC-12`；测试台 [`UAT-SUITE-SQLITE-CONNECTION-FULL-LOOP`](../qa/uat/suites/sqlite-connection-full-loop/suite.md) |
 | 关联 | [Spec](../specs/lucy-20261205-sqlite-connection-full-loop-spec.md) · [需求正文](../backlog/entries/REQ-0191-sqlite-connection-full-loop.md) · [总册 REQ-0190](../backlog/entries/REQ-0190-data-connections-verified-support.md) · [数据库支持矩阵](../governance/database-support-matrix.md) |

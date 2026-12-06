@@ -1,0 +1,40 @@
+{
+  "http": 200,
+  "ms": 8,
+  "body": {
+    "ok": true,
+    "data": {
+      "id": "rel_20261205_183802_243",
+      "status": "success",
+      "startedAt": "2026-12-05T18:38:02.243Z",
+      "finishedAt": "2026-12-05T18:38:02.245Z",
+      "durationMs": 2,
+      "requestedConnectionId": "sqlite-demo",
+      "connections": 1,
+      "connectionIds": [
+        "sqlite-demo"
+      ],
+      "configuredSchemas": 3,
+      "manifestSchemas": 1,
+      "tables": 2,
+      "enabledTables": 2,
+      "warnings": [
+        {
+          "code": "SCHEMA_MANIFEST_MISSING",
+          "connectionId": "sqlite-demo",
+          "schema": "orders",
+          "filePath": "semantic-layer/sqlite-demo/_schema/orders.yaml",
+          "message": "orders 已在连接配置中启用，但本地 semantic-layer/sqlite-demo/_schema/orders.yaml 不存在。"
+        },
+        {
+          "code": "SCHEMA_MANIFEST_MISSING",
+          "connectionId": "sqlite-demo",
+          "schema": "people",
+          "filePath": "semantic-layer/sqlite-demo/_schema/people.yaml",
+          "message": "people 已在连接配置中启用，但本地 semantic-layer/sqlite-demo/_schema/people.yaml 不存在。"
+        }
+      ],
+      "source": "static-yaml"
+    }
+  }
+}

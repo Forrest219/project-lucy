@@ -1,0 +1,38 @@
+Lucy WebUI listening on http://0.0.0.0:5174
+Lucy WebUI listening on http://0.0.0.0:5174
+[lucy] webui-replace: TERM pid=2149
+[lucy] webui-replace: started pid=3909 generation=2 reason=confirmed_stall
+Lucy WebUI listening on http://0.0.0.0:5174
+[lucy] webui-replace: TERM pid=3909
+[lucy] webui-replace: KILL pid=3909
+[lucy] webui-replace: started pid=5003 generation=3 reason=confirmed_stall
+Lucy WebUI listening on http://0.0.0.0:5174
+[lucy] webui-replace: TERM pid=289
+[lucy] webui-replace: KILL pid=289
+[lucy] webui-replace: started pid=2644 generation=2 reason=confirmed_stall
+Lucy WebUI listening on http://0.0.0.0:5174
+[lucy] webui-replace: budget denied reason=confirmed_stall diagnostics={"allowed":false,"nextAllowedAtMs":1796494734932,"lastPid":289,"lastReason":"confirmed_stall"}
+[lucy] webui-replace: TERM pid=2644
+[lucy] webui-replace: KILL pid=2644
+[lucy] webui-replace: waiting for safe replacement; KTX retained
+Lucy WebUI listening on http://0.0.0.0:5174
+[lucy] webui-replace: budget denied reason=confirmed_stall diagnostics={"allowed":false,"nextAllowedAtMs":1796494734932,"lastPid":289,"lastReason":"confirmed_stall"}
+[lucy] webui-replace: TERM pid=298
+[lucy] webui-replace: KILL pid=298
+[lucy] webui-replace: waiting for safe replacement; KTX retained
+[lucy] webui-replace: started pid=15494 generation=2 reason=cooldown_elapsed
+Lucy WebUI listening on http://0.0.0.0:5174
+[lucy] webui-replace: TERM pid=15494
+[lucy] webui-replace: KILL pid=15494
+[lucy] webui-replace: started pid=18942 generation=3 reason=confirmed_stall
+Lucy WebUI listening on http://0.0.0.0:5174
+[lucy] webui-replace: budget denied reason=confirmed_stall diagnostics={"allowed":false,"nextAllowedAtMs":1796494880332,"lastPid":15494,"lastReason":"confirmed_stall"}
+[lucy] webui-replace: TERM pid=18942
+[lucy] webui-replace: KILL pid=18942
+[lucy] webui-replace: waiting for safe replacement; KTX retained
+[lucy] webui-replace: started pid=20531 generation=4 reason=cooldown_elapsed
+Lucy WebUI listening on http://0.0.0.0:5174
+[lucy] webui-replace: budget denied reason=confirmed_stall diagnostics={"allowed":false,"nextAllowedAtMs":1796496535185,"lastPid":18942,"lastReason":"cooldown_elapsed"}
+[lucy] webui-replace: TERM pid=20531
+[lucy] webui-replace: KILL pid=20531
+[lucy] webui-replace: waiting for safe replacement; KTX retained

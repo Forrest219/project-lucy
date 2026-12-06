@@ -11,8 +11,8 @@
 | 总账 | REQ-0143 |
 | 关联 | [Spec](../../../../specs/lucy-20261201-authorization-write-liveness-spec.md) · [Plan](../../../../plans/lucy-20261201-authorization-write-liveness-plan.md) |
 | 环境 | 本机隔离 Docker 2C/4Gi。至少 500 个 Agent 引用同一被编辑角色、至少 1400 张已启用表。已有 `target-3m` 时用更严档 |
-| 测试台 | [INDEX](../../INDEX.md) · [2026-12-02 评审修复后规模跑次](runs/2026-12-02-codex-review-fix.md) |
-| 结果 | BLOCKED｜规模主路径、超队、两类自动恢复及断路器冷却恢复已取证，完整矩阵待补齐 |
+| 测试台 | [INDEX](../../INDEX.md) · [2026-12-06 隔离 2C／4Gi 补矩阵](runs/2026-12-06-cursor-awl-r2/report.md) · [2026-12-02 前跑](runs/2026-12-02-codex-review-fix.md) |
+| 结果 | FAIL｜隔离 target-3m＋2C／4Gi（digest D）WebUI `confirmed_stall` 替换风暴，矩阵未跑完；开发台仍 S4 |
 
 ## 判定
 
@@ -44,4 +44,4 @@
 
 ## 跑次
 
-[2026-12-02 评审修复后规模跑次](runs/2026-12-02-codex-review-fix.md) · BLOCKED。
+[2026-12-06-cursor-awl-r2](runs/2026-12-06-cursor-awl-r2/report.md) · **FAIL**（现行）。[2026-12-02 评审修复后规模跑次](runs/2026-12-02-codex-review-fix.md) · 历史 BLOCKED（矩阵缺口）。

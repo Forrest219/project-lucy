@@ -1,0 +1,11 @@
+startedAt=2026-12-05T16:46:13Z
+web=http://127.0.0.1:55176
+mcp=http://127.0.0.1:57881/mcp
+imageDigest=sha256:467d92300beabe4c219964238c2fc8309c83e3814a812a464116ebb8a5c1a48c
+container=project-lucy:demo sha256:467d92300beabe4c219964238c2fc8309c83e3814a812a464116ebb8a5c1a48c
+roleA=demo_readonly
+roleB=chatbi-analyst
+connectionCount=12
+scaleBaseline=PASS
+note=uat_role_meta_search absent; using demo_readonly
+finishedAt=2026-12-05T16:49:01Z

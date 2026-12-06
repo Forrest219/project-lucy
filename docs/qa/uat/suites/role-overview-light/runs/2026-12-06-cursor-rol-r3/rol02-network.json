@@ -1,0 +1,36 @@
+{
+  "tablesBefore": 0,
+  "tablesAfter": 0,
+  "mcpToolsOverview": 0,
+  "pass": true,
+  "sampleUrls": [
+    {
+      "type": "other-api",
+      "url": "http://127.0.0.1:55176/api/auth/status"
+    },
+    {
+      "type": "other-api",
+      "url": "http://127.0.0.1:55176/api/branding"
+    },
+    {
+      "type": "role-critical",
+      "url": "http://127.0.0.1:55176/api/admin/roles/demo_readonly"
+    },
+    {
+      "type": "connections",
+      "url": "http://127.0.0.1:55176/api/connections"
+    },
+    {
+      "type": "authorization-summary",
+      "url": "http://127.0.0.1:55176/api/admin/authorization-summary/role/demo_readonly"
+    },
+    {
+      "type": "context-access",
+      "url": "http://127.0.0.1:55176/api/admin/roles/demo_readonly/context-access"
+    },
+    {
+      "type": "telemetry",
+      "url": "http://127.0.0.1:55176/api/admin/ui-usage/page-view"
+    }
+  ]
+}

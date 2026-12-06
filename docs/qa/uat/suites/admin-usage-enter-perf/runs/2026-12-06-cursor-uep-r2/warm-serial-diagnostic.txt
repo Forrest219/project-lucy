@@ -1,0 +1,4 @@
+warm_serial_after_run:
+/api/admin/governance/overview?hours=168 0.003244s 5195
+/api/admin/governance/agents?hours=168&limit=10&projection=rank 0.003261s 1440
+/api/admin/governance/tokens?hours=168 0.002568s 5331

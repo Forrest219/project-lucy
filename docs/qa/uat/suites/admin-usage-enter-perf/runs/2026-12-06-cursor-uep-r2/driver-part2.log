@@ -1,0 +1,10 @@
+{"step":"login","status":200,"me":"xingchen"}
+{"step":"UEP-01","browserMs":52,"networkSettleMs":113,"pass":true}
+{"step":"UEP-09","unknownN":28,"loadingWhileUnknown":16,"emptyWhileUnknownNoLoading":0,"cardsWhileUnknown":0,"pass":true,"sample":[{"statsText":null,"hasLoading":false,"emptyClaim":false,"hasCards":false},{"statsText":null,"hasLoading":false,"emptyClaim":false,"hasCards":false},{"statsText":null,"hasLoading":false,"emptyClaim":false,"hasCards":false}]}
+{"step":"UEP-02","method":"spa-sidebar-click","governanceReqs":[],"browserMs":22,"elapsed":559,"pass":true}
+{"step":"UEP-04","browserMs":49,"uiUsageMs":57,"govReqs":[],"pass":true}
+{"step":"UEP-06","afterIfaceAdmin":["http://127.0.0.1:55176/api/admin/ui-usage/overview?hours=168"],"afterAccessAdmin":[],"pass":true}
+{"step":"UEP-07","step1":["http://127.0.0.1:55176/api/admin/governance/overview?hours=24","http://127.0.0.1:55176/api/admin/governance/agents?hours=24&limit=10&projection=rank","http://127.0.0.1:55176/api/admin/governance/tokens?hours=24"],"step2":[],"pass":true}
+{"step":"UEP-08-wait-ttl","waitMs":62000}
+{"step":"UEP-08","walls":[1237,1237,1235,1235,1234],"healthHttp":[200,200,200],"containerHealth":"healthy","pass":true,"note":"build≤1 covered by unit test governance-agents-rank-projection; here health+concurrent survival"}
+{"step":"part2-done"}

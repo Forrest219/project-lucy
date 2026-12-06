@@ -1,0 +1,43 @@
+{
+  "kind": "reindex",
+  "data": {
+    "scopes": [
+      {
+        "kind": "sl",
+        "label": "lucy-ops",
+        "connectionId": "lucy-ops",
+        "scanned": 12,
+        "updated": 12,
+        "deleted": 0,
+        "embeddingsRecomputed": 0,
+        "embeddingsFailed": 0,
+        "durationMs": 44
+      },
+      {
+        "kind": "sl",
+        "label": "sqlite-demo",
+        "connectionId": "sqlite-demo",
+        "scanned": 2,
+        "updated": 2,
+        "deleted": 0,
+        "embeddingsRecomputed": 0,
+        "embeddingsFailed": 0,
+        "durationMs": 2
+      }
+    ],
+    "totals": {
+      "scanned": 14,
+      "updated": 14,
+      "deleted": 0,
+      "embeddingsRecomputed": 0,
+      "embeddingsFailed": 0
+    },
+    "dbPath": ".ktx/db.sqlite",
+    "force": true,
+    "embeddingsAvailable": false,
+    "durationMs": 55
+  },
+  "meta": {
+    "command": "admin reindex"
+  }
+}

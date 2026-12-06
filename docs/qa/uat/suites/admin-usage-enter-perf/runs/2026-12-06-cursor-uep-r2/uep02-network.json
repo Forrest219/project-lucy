@@ -1,0 +1,8 @@
+{
+  "step": "UEP-02",
+  "method": "spa-sidebar-click",
+  "governanceReqs": [],
+  "browserMs": 22,
+  "elapsed": 559,
+  "pass": true
+}

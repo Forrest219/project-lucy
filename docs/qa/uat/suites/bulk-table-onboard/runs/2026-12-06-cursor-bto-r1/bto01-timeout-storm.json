@@ -1,0 +1,30 @@
+{
+  "read_columns_counts": {
+    "('enter', 'running', '')": 198,
+    "('fail', 'error', 'timeout')": 196,
+    "('leave', 'ok', '')": 1
+  },
+  "bto01_window_events": 331,
+  "bto01_ok": 0,
+  "bto01_timeout": 165,
+  "first": {
+    "ts": "2026-12-05T17:01:58.845Z",
+    "op": "schema_structure_read",
+    "op_id": "ops_3e240dbb28d200c0c68df2213af65901",
+    "step": "read_columns",
+    "phase": "enter",
+    "elapsed_ms": 0,
+    "result": "running",
+    "reason_code": ""
+  },
+  "last": {
+    "ts": "2026-12-05T17:31:50.273Z",
+    "op": "schema_structure_read",
+    "op_id": "ops_5d17709cbf4fc7348b6766cb81ceb4db",
+    "step": "read_columns",
+    "phase": "enter",
+    "elapsed_ms": 0,
+    "result": "running",
+    "reason_code": ""
+  }
+}

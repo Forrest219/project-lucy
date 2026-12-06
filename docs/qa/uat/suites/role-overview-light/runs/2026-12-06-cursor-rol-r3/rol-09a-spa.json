@@ -1,0 +1,36 @@
+{
+  "rounds": [
+    {
+      "i": 0,
+      "ctx": 0,
+      "enrichMs": 53,
+      "feCacheHit": true
+    },
+    {
+      "i": 1,
+      "ctx": 0,
+      "enrichMs": 69,
+      "feCacheHit": true
+    },
+    {
+      "i": 2,
+      "ctx": 0,
+      "enrichMs": 68,
+      "feCacheHit": true
+    },
+    {
+      "i": 3,
+      "ctx": 0,
+      "enrichMs": 54,
+      "feCacheHit": true
+    },
+    {
+      "i": 4,
+      "ctx": 0,
+      "enrichMs": 55,
+      "feCacheHit": true
+    }
+  ],
+  "hits": 5,
+  "pass": true
+}

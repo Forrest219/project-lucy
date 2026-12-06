@@ -12,7 +12,7 @@
 | 适用范围 | 终稿。配对 Spec 为 S2。委托人 2026-12-02 明示「授权定稿」；开发授权未获得。不代表可上线 |
 | 输出位置 | docs/plans/lucy-20261202-wiki-skill-enter-perf-plan.md |
 | 稳定 ID | REQ-0160 |
-| 状态 | S4｜实现已落地，待验收（2026-12-05）。实现已落地（步骤 1–5）；步骤 6 规模档浏览器取证 **UAT PASS**（[wse-r1](../qa/uat/suites/wiki-skill-enter-perf/runs/2026-12-02-cursor-wse-r1.md)）。≠ 功能合同收口；≠ 可上线 |
+| 状态 | S5.func｜v1.0；功能合同已收口（2026-12-05）。UAT **PASS**（[wse-r1](../qa/uat/suites/wiki-skill-enter-perf/runs/2026-12-02-cursor-wse-r1.md)）；[收口](../reviews/2026-12-05-req0160-s5-closure-record.md)。≠ 可上线 |
 | 授权边界 | 开发授权已发生（本轮范围：代码＋单测＋typecheck／lint） |
 | 验收 | SC-01 至 SC-11。测试台未跑 |
 

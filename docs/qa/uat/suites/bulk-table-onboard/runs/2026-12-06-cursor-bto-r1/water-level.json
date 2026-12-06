@@ -1,0 +1,9 @@
+{
+  "mainOptional": 3201,
+  "xlLiveTables": 0,
+  "xlLiveStatus": "error",
+  "xlStructureStatus": 400,
+  "xlStructureErr": "READ_FAILED",
+  "bto01Ready": true,
+  "bto02Ready": false
+}

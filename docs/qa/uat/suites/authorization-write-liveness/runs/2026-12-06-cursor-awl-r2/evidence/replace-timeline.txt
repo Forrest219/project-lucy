@@ -1,0 +1,33 @@
+52:Lucy WebUI listening on http://0.0.0.0:5174
+518:Lucy WebUI listening on http://0.0.0.0:5174
+591:[lucy] webui-replace: TERM pid=2149
+606:[lucy] webui-replace: started pid=3909 generation=2 reason=confirmed_stall
+679:Lucy WebUI listening on http://0.0.0.0:5174
+681:[lucy] webui-replace: TERM pid=3909
+682:[lucy] webui-replace: KILL pid=3909
+684:[lucy] webui-replace: started pid=5003 generation=3 reason=confirmed_stall
+794:Lucy WebUI listening on http://0.0.0.0:5174
+862:[lucy] webui-replace: TERM pid=289
+878:[lucy] webui-replace: KILL pid=289
+880:[lucy] webui-replace: started pid=2644 generation=2 reason=confirmed_stall
+963:Lucy WebUI listening on http://0.0.0.0:5174
+981:[lucy] webui-replace: budget denied reason=confirmed_stall diagnostics={"allowed":false,"nextAllowedAtMs":1796494734932,"lastPid":289,"lastReason":"confirmed_stall"}
+982:[lucy] webui-replace: TERM pid=2644
+990:[lucy] webui-replace: KILL pid=2644
+992:[lucy] webui-replace: waiting for safe replacement; KTX retained
+1085:Lucy WebUI listening on http://0.0.0.0:5174
+1139:[lucy] webui-replace: budget denied reason=confirmed_stall diagnostics={"allowed":false,"nextAllowedAtMs":1796494734932,"lastPid":289,"lastReason":"confirmed_stall"}
+1140:[lucy] webui-replace: TERM pid=298
+1156:[lucy] webui-replace: KILL pid=298
+1158:[lucy] webui-replace: waiting for safe replacement; KTX retained
+1159:[lucy] webui-replace: started pid=15494 generation=2 reason=cooldown_elapsed
+1226:Lucy WebUI listening on http://0.0.0.0:5174
+1355:[lucy] webui-replace: TERM pid=15494
+1372:[lucy] webui-replace: KILL pid=15494
+1374:[lucy] webui-replace: started pid=18942 generation=3 reason=confirmed_stall
+1449:Lucy WebUI listening on http://0.0.0.0:5174
+1487:[lucy] webui-replace: budget denied reason=confirmed_stall diagnostics={"allowed":false,"nextAllowedAtMs":1796494880332,"lastPid":15494,"lastReason":"confirmed_stall"}
+1488:[lucy] webui-replace: TERM pid=18942
+1502:[lucy] webui-replace: KILL pid=18942
+1504:[lucy] webui-replace: waiting for safe replacement; KTX retained
+1505:[lucy] webui-replace: started pid=20531 generation=4 reason=cooldown_elapsed

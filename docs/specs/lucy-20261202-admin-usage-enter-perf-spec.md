@@ -14,7 +14,7 @@
 | 稳定 ID | REQ-0159 |
 | 台账号 | — |
 | 阶段 | S4 |
-| 状态 | S4｜实现已落地／待验收（委托人 2026-12-04 明示「授权开发落地」；2026-12-05 推进 S4）。overview／tokens 冷路径收束已合入工作区；定向 vitest 41 例绿；规模库本机探针并行冷 miss p50≈358ms（≠ Docker 镜像／≠ UAT）。测试台仍 FAIL（[uep-r1](../qa/uat/suites/admin-usage-enter-perf/runs/20261202-uep-r1/report.md)）。≠ 功能合同收口；≠ 可上线 |
+| 状态 | S4｜实现已落地／待验收（委托人 2026-12-04 明示「授权开发落地」；2026-12-05 推进 S4）。overview／tokens 冷路径收束已合入；定向 vitest 绿。测试台 **PASS**（[uep-r2](../qa/uat/suites/admin-usage-enter-perf/runs/2026-12-06-cursor-uep-r2/report.md)：冷 miss 网络 p50=1506／浏览器 p50=1427；digest D）。≠ S5；≠ 功能合同收口；≠ 可上线 |
 | 授权边界 | 开发授权已获得。实现已落地；验收／UAT 重跑另计。≠ 可上线 |
 | 关联 Plan | [lucy-20261202-admin-usage-enter-perf-plan.md](../plans/lucy-20261202-admin-usage-enter-perf-plan.md) |
 | 关联 UAT | [UAT-SUITE-ADMIN-USAGE-ENTER-PERF](../qa/uat/suites/admin-usage-enter-perf/suite.md) |
@@ -29,6 +29,7 @@
 | v1.0 | 2026-12-02 委托人明示「确认定稿」；设计冻结为实施基线（S2）。开发授权未获得。 |
 | v1.0+auth | 2026-12-04 委托人明示「授权开发落地」→ **S3**；续作 overview／tokens 冷路径（UEP-05）。测试台仍 FAIL；≠ 可上线。 |
 | v1.0+S4 | 2026-12-05 委托人明示「推进到 S4 即可」→ **S4｜实现已落地／待验收**。测试台仍 FAIL；≠ 功能合同收口；≠ 可上线。 |
+| v1.0+S4+uat | 2026-12-06 测试台重验 **PASS**（[uep-r2](../qa/uat/suites/admin-usage-enter-perf/runs/2026-12-06-cursor-uep-r2/report.md)）。阶段仍 **S4**（未升 S5）；≠ 功能合同收口；≠ 可上线。 |
 
 ## 背景
 

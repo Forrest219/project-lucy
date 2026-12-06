@@ -1,0 +1,103 @@
+{
+  "suite": "UAT-SUITE-BULK-TABLE-ONBOARD",
+  "run": "2026-12-06-cursor-bto-r1",
+  "overall": "FAIL",
+  "reason": "BTO-01 FAIL：勾选 2000 后 schema-structure 读列超时风暴（约 30min 内 0×ok／165×timeout），按产品缺陷停跑。BTO-02 水位 BLOCKED。其余臂有绿证。",
+  "water": {
+    "mainOptional": 3201,
+    "xlLiveTables": 0,
+    "xlLiveStatus": "error",
+    "xlStructureStatus": 400,
+    "xlStructureErr": "READ_FAILED",
+    "bto01Ready": true,
+    "bto02Ready": false
+  },
+  "storm": {
+    "bto01_ok": 0,
+    "bto01_timeout": 165,
+    "bto01_window_events": 331
+  },
+  "cases": {
+    "BTO-R0": {
+      "verdict": "PASS",
+      "browserMs": 753,
+      "healthMs": 4
+    },
+    "BTO-01": {
+      "verdict": "FAIL",
+      "selected": 2000,
+      "reason": "schema-structure read_columns timeout storm; 0 ok in window",
+      "evidence": "bto01-timeout-storm.json"
+    },
+    "BTO-02": {
+      "verdict": "BLOCKED",
+      "reason": "uat_scale_mysql=3201<5000; XL live-tables unusable"
+    },
+    "BTO-03": {
+      "verdict": "PASS",
+      "selected": 250,
+      "browserMs": 299619,
+      "uploads": 4,
+      "deferredMiddle": 3,
+      "finalUploads": 1,
+      "middleReload": [
+        "deferred",
+        "deferred",
+        "deferred"
+      ],
+      "finalReload": [
+        "success"
+      ],
+      "sourcesStatus": 200,
+      "sourcesMs": 8,
+      "errorText": "",
+      "finalUrl": "http://127.0.0.1:55176/connections/enabled-tables?connection=uat_t3m_scale&schema=uat_scale_mysql",
+      "done": true
+    },
+    "BTO-04": {
+      "verdict": "PASS",
+      "readyBrowserMs": 278,
+      "saveBrowserMs": 8547,
+      "putCount": 1,
+      "nonDryRunPuts": 1,
+      "written": 1,
+      "puts": [
+        {
+          "status": 200,
+          "ok": true,
+          "written": true,
+          "dryRun": false,
+          "executionRuntimePending": false
+        }
+      ],
+      "before": "已选 550/550 张表",
+      "after": "已选 0/550 张表"
+    },
+    "BTO-05": {
+      "verdict": "PASS",
+      "status": 429,
+      "code": "CONFIG_WRITE_BUSY",
+      "message": "配置写入较多，请稍后重试。",
+      "ms": 22
+    },
+    "BTO-06": {
+      "verdict": "PASS",
+      "displaySnapshotBusyCount": 0,
+      "samples": []
+    },
+    "BTO-07": {
+      "verdict": "PASS",
+      "mcpStatus": 200,
+      "mcpMs": 36,
+      "agentId": "demo_agent",
+      "preview": "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"connections\\\": [\\n    \\\"demo-mysql\\\"\\n  ],\\n  \\\"sources\\\": [\\n    {\\n      \\\"connectionId\\\": \\\"demo-mysql\\\",\\n      \\\"schema\\"
+    },
+    "BTO-08": {
+      "verdict": "PASS",
+      "selected": 300,
+      "browserMs": 320920,
+      "uploads": 2,
+      "deferredUploads": 2
+    }
+  }
+}

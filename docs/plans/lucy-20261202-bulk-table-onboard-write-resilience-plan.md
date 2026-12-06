@@ -12,7 +12,7 @@
 | 适用范围 | 实施基线。开发授权已获得（2026-12-02「Implement the plan」） |
 | 输出位置 | docs/plans/lucy-20261202-bulk-table-onboard-write-resilience-plan.md |
 | 稳定 ID | REQ-0162 |
-| 状态 | S4｜实现已落地，待验收（2026-12-05）。委托人 2026-12-02「Implement the plan」确权并授权。实现已落地，相关单测 53 项通过。UAT NOT RUN，待规模档场景验收。≠ 功能合同收口；≠ 可上线 |
+| 状态 | S4｜实现已落地，待验收（2026-12-06）。委托人 2026-12-02「Implement the plan」确权并授权。实现已落地，相关单测 53 项通过。UAT **FAIL**（[bto-r1](../qa/uat/suites/bulk-table-onboard/runs/2026-12-06-cursor-bto-r1/report.md)：BTO-01 读结构超时风暴；BTO-02 BLOCKED；R0／03–08 有绿证）。≠ 功能合同收口；≠ 可上线 |
 | 授权边界 | 委托人 2026-12-02「Implement the plan」，范围限配对 Spec v1.0，见[授权记录](../reviews/2026-12-02-req0162-authorization.md)。 |
 | 验收 | [UAT-SUITE-BULK-TABLE-ONBOARD](../qa/uat/suites/bulk-table-onboard/suite.md) 对应 SC-01–SC-08。 |
 

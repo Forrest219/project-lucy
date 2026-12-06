@@ -7,7 +7,7 @@
 | 日期 / 目标版本 | 2026-12-05／产品线 `0.40.0`（`lucy-v0.40`） |
 | 功能编号 / 优先级 | **REQ-0191**／**P0（0.40 核心·波次 4·连接闸）**，承接总册 `REQ-0190`（W4-1） |
 | 阶段 | S4 |
-| 状态 | S4｜实现已落地（Task 1–5 合入工作树，单测全绿）；隔离 Docker 冒烟 `npm run smoke:p0:sqlite-demo` PASS（冻结样本 `sha256:3a0a7101dd66c06e7b386d0484c84930f7de8ee654d5ba17c05264ab7069cc27`）。开发授权＝委托人 2026-12-05 明示授权。测试台 `NOT RUN`（前台浏览器跑次待执行）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 状态 | S4｜实现已落地（Task 1–5 合入工作树，单测全绿）；冻结样本 `sha256:3a0a7101dd66c06e7b386d0484c84930f7de8ee654d5ba17c05264ab7069cc27`。开发授权＝委托人 2026-12-05 明示授权。测试台 **FAIL**（[2026-12-06-cursor-sqlite-r1](../qa/uat/suites/sqlite-connection-full-loop/runs/2026-12-06-cursor-sqlite-r1/report.md)：前台／MCP R0–07 有证；`smoke:p0:sqlite-demo` exit 1＝冒烟 string dimensions）。≠ 功能合同收口；≠ UAT PASS；≠ 可上线；**不升 S5** |
 | 需求来源 | 委托人 2026-12-05 明确将 SQLite 升格为 0.40 核心明确支持连接并要求达到完整通用 `verified` 状态；结合代码探查关闭 SQLite 当前 6 处能力与安全缺口 |
 | 实施主体 | `webui/server/sqlite-path-guard.ts`（新增）、`webui/server/project.ts`、`webui/server/enabled-tables.ts`、`webui/server/live-catalog.ts`、`webui/server/live-tables.ts`、`webui/server/schema-structure.ts`、`webui/server/admin/live-discovery.ts`、`webui/server/proxy/`、`webui/src/components/CreateConnectionDrawer.tsx`、`webui/src/components/onboarding/Step1ConnectDb.tsx`、`webui/src/components/connections/EditConnectionDialog.tsx`、`webui/src/pages/connections/ConnectionOverview.tsx`、`webui/src/lib/setupAssistant.ts`、`webui/src/lib/liveCatalogEligibility.ts`、`scripts/smoke/`、`docs/governance/database-support-matrix.md`；不修改 `@kaelio/ktx` 源码；不改 WebUI 主导航 IA |
 | 实施计划 | [Plan](../plans/lucy-20261205-sqlite-connection-full-loop-plan.md) |
@@ -213,4 +213,4 @@ New terms:
 
 ### Follow-up Needed
 
-本稿现处 `S4｜v0.3`（Task 1–5 实现与单测已落地，隔离 Docker 冒烟 `smoke:p0:sqlite-demo` PASS），待完成隔离 Docker 前台浏览器跑次（`UAT-SUITE-SQLITE-CONNECTION-FULL-LOOP`）并回填跑次指针至支持矩阵后方可收口（S5）。
+本稿现处 `S4｜v0.3`（Task 1–5 实现与单测已落地）。测试台 2026-12-06 r1＝**FAIL**（前台／MCP R0–07 有证；`smoke:p0:sqlite-demo` exit 1＝冒烟 string dimensions）。待 fixer 修冒烟维度形状并重跑 SQLITE-08 全绿后方可主张套件 PASS／收口（S5）。

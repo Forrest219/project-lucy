@@ -9,12 +9,13 @@
 | 撰写人 | Cursor Composer |
 | 委托人 | xingchen |
 | 基于材料 | 2026-12-02 浏览器 10 次 SPA 进入计时（网络落定 avg≈1165ms／max≈3003ms；每次约 12 路 `/tables`）；`TableWhitelist` N+1 `useQueries`；`QueryClient` 默认 staleTime=0；`scannedTableCatalog` 无缓存扫盘；同族 [REQ-0154](../backlog/entries/REQ-0154-access-map-enter-perf.md)；2026-12-02 审阅意见交叉验证（R1–R5）；委托人明示「授权定稿」 |
-| 适用范围 | 功能合同终稿。委托人 2026-12-02 明示「授权定稿」；开发授权未获得。不代表可上线 |
+| 适用范围 | 功能合同。功能合同已收口（2026-12-05）。**≠ 可上线** |
 | 输出位置 | docs/specs/lucy-20261202-enabled-tables-enter-perf-spec.md |
 | 稳定 ID | REQ-0158 |
 | 台账号 | 无 |
-| 阶段 | S4 |
-| 状态 | S4｜实现已落地，待验收（2026-12-05）。实现已落地；UAT **PASS**（ete-r1＋ete-r2 SPA/TTL 冷路径）。≠ 功能合同收口；≠ 可上线 |
+| 阶段 | S5.func |
+| 状态 | **S5.func｜v1.0；功能合同已收口（2026-12-05）**。UAT **PASS**（ete-r1＋ete-r2）；[收口](../reviews/2026-12-05-req0158-s5-closure-record.md)。**≠ 可上线** |
+| 收口范围 | 功能合同 SC-01–SC-08（暖＝SC-01∧SC-02；冷＝SC-05 以 ete-r2 为准）。不含可上线 |
 | 授权边界 | 开发授权已获得；浏览器 UAT PASS（见测试台）；≠ 可上线 |
 
 ### Changelog

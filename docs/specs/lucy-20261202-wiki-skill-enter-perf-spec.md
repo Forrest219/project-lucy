@@ -9,13 +9,14 @@
 | 撰写人 | Cursor Composer |
 | 委托人 | xingchen |
 | 基于材料 | 2026-12-02 浏览器／Playwright 实测：`/skills` SPA 10 次 ready p50≈156ms／api 10/10 必发；硬刷新 max≈16.7s；`CACHE_TTL_MS=2000`。`/wiki` SPA 10 次 ready p50≈602ms／api≈573ms／≈200KB／502 页；无列表 TTL；`listWiki`∥`listWikiDirectories` 双扫。同族 [REQ-0154](../backlog/entries/REQ-0154-access-map-enter-perf.md)／[REQ-0158](../backlog/entries/REQ-0158-enabled-tables-enter-perf.md)／[REQ-0159](../backlog/entries/REQ-0159-admin-usage-enter-perf.md)；复核 nits（Architecture／伪代码 TTL、SC-09↔WSE-09）；委托人明示「授权定稿」 |
-| 适用范围 | 功能合同终稿。委托人 2026-12-02 明示「授权定稿」；开发授权未获得。不代表可上线 |
+| 适用范围 | 功能合同。功能合同已收口（2026-12-05）。**≠ 可上线** |
 | 输出位置 | docs/specs/lucy-20261202-wiki-skill-enter-perf-spec.md |
 | 稳定 ID | REQ-0160 |
 | 台账号 | 无 |
-| 阶段 | S4 |
-| 状态 | S4｜实现已落地，待验收（2026-12-05）。实现已落地并过最小相关单测＋ typecheck／lint；Docker 规模档重建后 UAT **PASS**（[wse-r1](../qa/uat/suites/wiki-skill-enter-perf/runs/2026-12-02-cursor-wse-r1.md)，WSE-01–11）。≠ 功能合同收口；≠ 可上线 |
-| 授权边界 | 开发授权已发生（本轮范围：运行代码＋单测＋typecheck／lint；禁止 Docker 重建／跑 UAT／步骤 6／改导航／删 access·validation 装快） |
+| 阶段 | S5.func |
+| 状态 | **S5.func｜v1.0；功能合同已收口（2026-12-05）**。UAT **PASS**（[wse-r1](../qa/uat/suites/wiki-skill-enter-perf/runs/2026-12-02-cursor-wse-r1.md)，WSE-01–11）；[收口](../reviews/2026-12-05-req0160-s5-closure-record.md)。**≠ 可上线** |
+| 收口范围 | 功能合同 SC-01–SC-11。不含可上线 |
+| 授权边界 | 功能合同已收口；发布取证／可上线未授权 |
 
 ### Changelog
 

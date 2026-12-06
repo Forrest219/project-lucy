@@ -1,0 +1,6 @@
+started_at=2026-12-06T00:53:10+08:00
+web=http://127.0.0.1:55176
+mcp=http://127.0.0.1:57881/mcp
+compose=compose
+digest=project-lucy@sha256:467d92300beabe4c219964238c2fc8309c83e3814a812a464116ebb8a5c1a48c sha256:467d92300beabe4c219964238c2fc8309c83e3814a812a464116ebb8a5c1a48c
+scale_baseline=PASS (preflight)

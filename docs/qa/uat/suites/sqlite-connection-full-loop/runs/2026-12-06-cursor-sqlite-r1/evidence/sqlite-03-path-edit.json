@@ -1,0 +1,51 @@
+{
+  "preview": {
+    "http": 200,
+    "ms": 10,
+    "diff": "Index: ktx.yaml\n===================================================================\n--- ktx.yaml\tcurrent\n+++ ktx.yaml\tproposed\n@@ -27,7 +27,7 @@\n     enabled_tables:\n       - orders\n       - people\n-    path: data/sqlite-demo-fixture.sqlite\n+    path: data/copy.sqlite\n     schemas:\n       - main\n storage:\n",
+    "ok": true
+  },
+  "missing": {
+    "http": 400,
+    "ms": 507,
+    "code": "CONNECTION_TEST_FAILED"
+  },
+  "readonly_false": {
+    "http": 400,
+    "ms": 4,
+    "code": "SQLITE_READONLY_REQUIRED"
+  },
+  "success": {
+    "http": 200,
+    "ms": 2603,
+    "ok": true,
+    "auditId": 9,
+    "test": {
+      "status": "ok",
+      "message": "Connection test passed: sqlite-demo\nDriver: sqlite\nStatus: ok",
+      "durationMs": 518
+    },
+    "presence": {
+      "status": "ok",
+      "missingEnabledTables": []
+    },
+    "executionRuntimePending": false
+  },
+  "ktx_has_copy": true,
+  "ktx_no_missing": true,
+  "ops_edit": {
+    "http": 400,
+    "ms": 5,
+    "code": "CONNECTION_ENDPOINT_FORBIDDEN"
+  },
+  "ops_delete": {
+    "http": 400,
+    "ms": 3,
+    "code": "OPS_EVIDENCE_CONNECTION_PROTECTED"
+  },
+  "restore": {
+    "http": 200,
+    "ms": 2606,
+    "ok": true
+  }
+}

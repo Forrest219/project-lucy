@@ -1,0 +1,12 @@
+{
+  "http": 400,
+  "ms": 8,
+  "code": "SQLITE_PATH_FORBIDDEN",
+  "body": {
+    "ok": false,
+    "error": {
+      "code": "SQLITE_PATH_FORBIDDEN",
+      "message": "SQLITE_PATH_FORBIDDEN: path must be inside an allowed directory"
+    }
+  }
+}

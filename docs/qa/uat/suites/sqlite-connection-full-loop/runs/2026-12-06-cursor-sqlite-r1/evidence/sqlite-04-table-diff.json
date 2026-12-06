@@ -1,0 +1,14 @@
+{
+  "http": 200,
+  "ms": 5,
+  "body": {
+    "ok": true,
+    "data": {
+      "connectionId": "sqlite-demo",
+      "generation": 8,
+      "computedAt": "2026-12-05T18:38:02.266Z",
+      "schemas": [],
+      "eventCount": 0
+    }
+  }
+}
