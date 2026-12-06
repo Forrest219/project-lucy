@@ -1,0 +1,465 @@
+{
+  "track": "strict-a",
+  "composeProject": "lucy-attachment-ref",
+  "startedAt": "2026-12-06T09:46:25.302Z",
+  "cases": {
+    "ATT-R0": {
+      "verdict": "PASS",
+      "startedAt": "2026-12-06T09:46:25.302Z",
+      "approvalRows": {
+        "att:full": 4,
+        "att:other": 1,
+        "att:restricted": 3
+      },
+      "treasuryRows": 2,
+      "toolsCount": 8,
+      "lucyVersion": "0.40.0",
+      "gitSha": "58498b4bcd4826a371fdea8beaeb594d88ad670b"
+    },
+    "ATT-01": {
+      "verdict": "PASS",
+      "startedAt": "2026-12-06T09:46:30.125Z",
+      "targets": [
+        {
+          "target": "approval_attachment_ref",
+          "verdict": "PASS",
+          "violations": 0
+        },
+        {
+          "target": "treasury_attachment_ref",
+          "verdict": "PASS",
+          "violations": 0
+        },
+        {
+          "target": "v_neg_forbidden_col",
+          "verdict": "PASS",
+          "violations": 3
+        },
+        {
+          "target": "v_neg_digest_missing_algo",
+          "verdict": "PASS",
+          "violations": 1
+        },
+        {
+          "target": "v_neg_missing_unreadable_reason",
+          "verdict": "PASS",
+          "violations": 1
+        },
+        {
+          "target": "v_neg_value_smuggle",
+          "verdict": "PASS",
+          "violations": 1
+        },
+        {
+          "target": "semantic:att-approval/approval_attachment_ref.yaml",
+          "verdict": "PASS",
+          "violations": 0
+        },
+        {
+          "target": "semantic:att-approval/approval_docs.yaml",
+          "verdict": "PASS",
+          "violations": 0
+        },
+        {
+          "target": "semantic:att-treasury/treasury_attachment_ref.yaml",
+          "verdict": "PASS",
+          "violations": 0
+        },
+        {
+          "target": "semantic:att-treasury/treasury_statements.yaml",
+          "verdict": "PASS",
+          "violations": 0
+        }
+      ]
+    },
+    "ATT-02": {
+      "verdict": "FAIL",
+      "startedAt": "2026-12-06T09:46:30.173Z",
+      "gap": "KNOWN_GAP principal_id 在 strict-a 轨语义层可见：field-exposure 台账落点与 KTX 0.16.0 冲突（docs/specs/lucy-20261114-field-exposure-ledger-landing-fix-spec.md 未授权实现；台账发布取证见 ATT-EXP-STRICT）",
+      "refs": [
+        "docs/qa/uat/suites/semantic-source-field-exposure/runs/2026-11-14-claude-macmini-p0-wave-b.md",
+        "docs/specs/lucy-20261114-field-exposure-ledger-landing-fix-spec.md"
+      ]
+    },
+    "ATT-03": {
+      "verdict": "PASS",
+      "startedAt": "2026-12-06T09:46:31.376Z",
+      "rows": [
+        "ATT-WF-C-001-CONTRACT",
+        "ATT-WF-C-001-INV-01",
+        "ATT-WF-C-001-INV-02"
+      ]
+    },
+    "ATT-04": {
+      "verdict": "PASS",
+      "startedAt": "2026-12-06T09:46:32.055Z",
+      "denied": true
+    },
+    "ATT-10-NOFETCH": {
+      "verdict": "PASS",
+      "startedAt": "2026-12-06T09:46:34.195Z",
+      "delta": 0,
+      "baseline": 121
+    },
+    "ATT-05": {
+      "verdict": "PASS",
+      "startedAt": "2026-12-06T09:46:34.197Z"
+    },
+    "ATT-06": {
+      "verdict": "PASS",
+      "startedAt": "2026-12-06T09:46:34.566Z"
+    },
+    "ATT-07": {
+      "verdict": "PASS",
+      "startedAt": "2026-12-06T09:46:34.613Z"
+    },
+    "ATT-08": {
+      "verdict": "PASS",
+      "startedAt": "2026-12-06T09:46:35.409Z"
+    },
+    "ATT-09": {
+      "verdict": "PASS",
+      "startedAt": "2026-12-06T09:46:38.275Z",
+      "lucyAudit": 1,
+      "gatewayAudit": 1,
+      "subject": "att-uat-ceo-bot"
+    },
+    "ATT-10": {
+      "verdict": "PASS",
+      "startedAt": "2026-12-06T09:46:39.710Z",
+      "toolsCount": 8,
+      "remotes": [
+        "127.0.0.1",
+        "151.101.192.223"
+      ]
+    },
+    "ATT-11": {
+      "verdict": "PASS",
+      "startedAt": "2026-12-06T09:46:39.719Z",
+      "chain": "lucy_catalog → lucy_query(approval_docs) → lucy_query(approval_attachment_ref) OK"
+    },
+    "ATT-12": {
+      "verdict": "PASS",
+      "startedAt": "2026-12-06T09:46:40.393Z",
+      "rows": 2,
+      "md5": "d02e74abd974042666669c92d1e594dd"
+    },
+    "ATT-13": {
+      "verdict": "NOT_SUPPORTED",
+      "startedAt": "2026-12-06T09:46:40.820Z",
+      "joinError": "Filter on 'approval_attachment_ref' requires a one_to_many join from measure source 'approval_docs', which would cause incorrect aggregation (fanout). Consider rewriting the filter as a subquery or ad",
+      "twoStep": "PASS"
+    },
+    "ATT-EXP-STRICT": {
+      "verdict": "PASS",
+      "startedAt": "2026-12-06T09:46:42.607Z",
+      "note": "平台 GAP 证据已采集（预期）",
+      "releaseStatus": {
+        "id": "rel_20261206_094642_630_32d17436",
+        "createdAt": "2026-12-06T09:46:42.631Z",
+        "actor": "owner",
+        "status": "reindex_failed",
+        "trigger": "webui_publish",
+        "connectionIds": [
+          "att-approval"
+        ],
+        "files": [
+          {
+            "targetPath": "semantic-layer/att-approval/_exposure/approval_attachment_ref.yaml",
+            "kind": "fieldExposure",
+            "sha256": "e441a8f7e74433f58090bd3088ccf257f596a38688387ef2f8069ddc9f3ece38",
+            "overwritten": false
+          }
+        ],
+        "changedSources": [],
+        "diff": "Index: semantic-layer/att-approval/_exposure/approval_attachment_ref.yaml\n===================================================================\n--- semantic-layer/att-approval/_exposure/approval_attachment_ref.yaml\tcurrent\n+++ semantic-layer/att-approval/_exposure/approval_attachment_ref.yaml\tproposed\n@@ -0,0 +1,17 @@\n+# REQ-0201 T3(strict-a 轨) — 字段暴露台账：隐藏 RLS 隔离列 principal_id 不对外暴露。\n+#\n+# ⚠️ 平台状态（2026-12-06 核查，必须阅读再决定是否启用）：\n+#   交付分支 lucy-v0.40 捆绑 KTX 0.16.0，对 semantic-layer/<conn>/_exposure/*.yaml\n+#   按 source overlay 装载 → 整连接 lucy_query 崩（见跑次\n+#   docs/qa/uat/suites/semantic-source-field-exposure/runs/2026-11-14-claude-macmini-p0-wave-b.md）；\n+#   落点修复 docs/specs/lucy-20261114-field-exposure-ledger-landing-fix-spec.md 仍 v0.1-draft\n+#   未确权未授权实现。因此本台账默认“不启动用”：runner 的 compat 轨不发布它；\n+#   strict-a 轨用它出平台 GAP 证据。落点修复合入并复测 PASS 后方可用于 SC-02 断言。\n+version: 1\n+source:\n+  connectionId: att-approval\n+  schema: main\n+  sourceName: approval_attachment_ref\n+excluded_columns:\n+  - principal_id\n+updated_at: \"2026-12-06T00:00:00.000Z\"\n",
+        "validation": {
+          "ok": true,
+          "results": []
+        },
+        "recoveryRequired": false,
+        "activationStatus": "unconfirmed",
+        "attemptId": "att_fe08ccf4-7c02-4b8a-8b67-363adea6342b",
+        "snapshotId": "snap_bebd8e9f-6978-4a22-854b-112fb6240d56",
+        "recoveryJournalId": "rj_f8a360d6-9cbe-42b5-8d38-cda94fcfe23c",
+        "reindex": {
+          "ok": false,
+          "exitCode": 1,
+          "stdout": "reindex\tscopes=3\tscanned=14\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=63\tfailed=1\n",
+          "stderr": "Project: /data/lucy\nEmbeddings: not configured — indexing lexical only\nsl/att-approval\tscanned=0\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=12\terror=\"semantic-layer/att-approval/_exposure/approval_attachment_ref.yaml: composeOverlay: overlay for 'approval_attachment_ref' has unhandled keys [version, source, excluded_columns, updated_at]. Add a compose branch or remove from the schema.\"\nsl/att-treasury\tscanned=2\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=13\nsl/lucy-ops\tscanned=12\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=35\n"
+        }
+      },
+      "probeText": "semantic-layer/att-approval/_exposure/approval_attachment_ref.yaml: composeOverlay: overlay for 'approval_attachment_ref' has unhandled keys [version, source, excluded_columns, updated_at]. Add a compose branch or remove from the schema.",
+      "restored": "restore-sent",
+      "restoredReindex": "ok",
+      "recovered": true
+    },
+    "ATT-14": {
+      "verdict": "INFO",
+      "startedAt": "2026-12-06T09:46:46.270Z",
+      "note": "自主 Agent（Claude Code）端到端实测为人工执行；核对清单见 docs/qa/uat/suites/attachment-reference-contract/fixtures.md 附录 A"
+    }
+  },
+  "finishedAt": "2026-12-06T09:46:46.271Z",
+  "verdicts": [
+    {
+      "id": "ATT-R0",
+      "verdict": "PASS",
+      "detail": {
+        "approvalRows": {
+          "att:full": 4,
+          "att:other": 1,
+          "att:restricted": 3
+        },
+        "treasuryRows": 2,
+        "toolsCount": 8,
+        "lucyVersion": "0.40.0",
+        "gitSha": "58498b4bcd4826a371fdea8beaeb594d88ad670b"
+      }
+    },
+    {
+      "id": "ATT-01",
+      "verdict": "PASS",
+      "detail": {
+        "targets": [
+          {
+            "target": "approval_attachment_ref",
+            "verdict": "PASS",
+            "violations": 0
+          },
+          {
+            "target": "treasury_attachment_ref",
+            "verdict": "PASS",
+            "violations": 0
+          },
+          {
+            "target": "v_neg_forbidden_col",
+            "verdict": "PASS",
+            "violations": 3
+          },
+          {
+            "target": "v_neg_digest_missing_algo",
+            "verdict": "PASS",
+            "violations": 1
+          },
+          {
+            "target": "v_neg_missing_unreadable_reason",
+            "verdict": "PASS",
+            "violations": 1
+          },
+          {
+            "target": "v_neg_value_smuggle",
+            "verdict": "PASS",
+            "violations": 1
+          },
+          {
+            "target": "semantic:att-approval/approval_attachment_ref.yaml",
+            "verdict": "PASS",
+            "violations": 0
+          },
+          {
+            "target": "semantic:att-approval/approval_docs.yaml",
+            "verdict": "PASS",
+            "violations": 0
+          },
+          {
+            "target": "semantic:att-treasury/treasury_attachment_ref.yaml",
+            "verdict": "PASS",
+            "violations": 0
+          },
+          {
+            "target": "semantic:att-treasury/treasury_statements.yaml",
+            "verdict": "PASS",
+            "violations": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "ATT-02",
+      "verdict": "FAIL",
+      "detail": {
+        "verdict": "FAIL",
+        "gap": "KNOWN_GAP principal_id 在 strict-a 轨语义层可见：field-exposure 台账落点与 KTX 0.16.0 冲突（docs/specs/lucy-20261114-field-exposure-ledger-landing-fix-spec.md 未授权实现；台账发布取证见 ATT-EXP-STRICT）",
+        "refs": [
+          "docs/qa/uat/suites/semantic-source-field-exposure/runs/2026-11-14-claude-macmini-p0-wave-b.md",
+          "docs/specs/lucy-20261114-field-exposure-ledger-landing-fix-spec.md"
+        ]
+      }
+    },
+    {
+      "id": "ATT-03",
+      "verdict": "PASS",
+      "detail": {
+        "rows": [
+          "ATT-WF-C-001-CONTRACT",
+          "ATT-WF-C-001-INV-01",
+          "ATT-WF-C-001-INV-02"
+        ]
+      }
+    },
+    {
+      "id": "ATT-04",
+      "verdict": "PASS",
+      "detail": {
+        "denied": true
+      }
+    },
+    {
+      "id": "ATT-10-NOFETCH",
+      "verdict": "PASS",
+      "detail": {
+        "delta": 0,
+        "baseline": 121
+      }
+    },
+    {
+      "id": "ATT-05",
+      "verdict": "PASS",
+      "detail": {}
+    },
+    {
+      "id": "ATT-06",
+      "verdict": "PASS",
+      "detail": {}
+    },
+    {
+      "id": "ATT-07",
+      "verdict": "PASS",
+      "detail": {}
+    },
+    {
+      "id": "ATT-08",
+      "verdict": "PASS",
+      "detail": {}
+    },
+    {
+      "id": "ATT-09",
+      "verdict": "PASS",
+      "detail": {
+        "lucyAudit": 1,
+        "gatewayAudit": 1,
+        "subject": "att-uat-ceo-bot"
+      }
+    },
+    {
+      "id": "ATT-10",
+      "verdict": "PASS",
+      "detail": {
+        "toolsCount": 8,
+        "remotes": [
+          "127.0.0.1",
+          "151.101.192.223"
+        ]
+      }
+    },
+    {
+      "id": "ATT-11",
+      "verdict": "PASS",
+      "detail": {
+        "chain": "lucy_catalog → lucy_query(approval_docs) → lucy_query(approval_attachment_ref) OK"
+      }
+    },
+    {
+      "id": "ATT-12",
+      "verdict": "PASS",
+      "detail": {
+        "rows": 2,
+        "md5": "d02e74abd974042666669c92d1e594dd"
+      }
+    },
+    {
+      "id": "ATT-13",
+      "verdict": "NOT_SUPPORTED",
+      "detail": {
+        "verdict": "NOT_SUPPORTED",
+        "joinError": "Filter on 'approval_attachment_ref' requires a one_to_many join from measure source 'approval_docs', which would cause incorrect aggregation (fanout). Consider rewriting the filter as a subquery or ad",
+        "twoStep": "PASS"
+      }
+    },
+    {
+      "id": "ATT-EXP-STRICT",
+      "verdict": "PASS",
+      "detail": {
+        "verdict": "PASS",
+        "note": "平台 GAP 证据已采集（预期）",
+        "releaseStatus": {
+          "id": "rel_20261206_094642_630_32d17436",
+          "createdAt": "2026-12-06T09:46:42.631Z",
+          "actor": "owner",
+          "status": "reindex_failed",
+          "trigger": "webui_publish",
+          "connectionIds": [
+            "att-approval"
+          ],
+          "files": [
+            {
+              "targetPath": "semantic-layer/att-approval/_exposure/approval_attachment_ref.yaml",
+              "kind": "fieldExposure",
+              "sha256": "e441a8f7e74433f58090bd3088ccf257f596a38688387ef2f8069ddc9f3ece38",
+              "overwritten": false
+            }
+          ],
+          "changedSources": [],
+          "diff": "Index: semantic-layer/att-approval/_exposure/approval_attachment_ref.yaml\n===================================================================\n--- semantic-layer/att-approval/_exposure/approval_attachment_ref.yaml\tcurrent\n+++ semantic-layer/att-approval/_exposure/approval_attachment_ref.yaml\tproposed\n@@ -0,0 +1,17 @@\n+# REQ-0201 T3(strict-a 轨) — 字段暴露台账：隐藏 RLS 隔离列 principal_id 不对外暴露。\n+#\n+# ⚠️ 平台状态（2026-12-06 核查，必须阅读再决定是否启用）：\n+#   交付分支 lucy-v0.40 捆绑 KTX 0.16.0，对 semantic-layer/<conn>/_exposure/*.yaml\n+#   按 source overlay 装载 → 整连接 lucy_query 崩（见跑次\n+#   docs/qa/uat/suites/semantic-source-field-exposure/runs/2026-11-14-claude-macmini-p0-wave-b.md）；\n+#   落点修复 docs/specs/lucy-20261114-field-exposure-ledger-landing-fix-spec.md 仍 v0.1-draft\n+#   未确权未授权实现。因此本台账默认“不启动用”：runner 的 compat 轨不发布它；\n+#   strict-a 轨用它出平台 GAP 证据。落点修复合入并复测 PASS 后方可用于 SC-02 断言。\n+version: 1\n+source:\n+  connectionId: att-approval\n+  schema: main\n+  sourceName: approval_attachment_ref\n+excluded_columns:\n+  - principal_id\n+updated_at: \"2026-12-06T00:00:00.000Z\"\n",
+          "validation": {
+            "ok": true,
+            "results": []
+          },
+          "recoveryRequired": false,
+          "activationStatus": "unconfirmed",
+          "attemptId": "att_fe08ccf4-7c02-4b8a-8b67-363adea6342b",
+          "snapshotId": "snap_bebd8e9f-6978-4a22-854b-112fb6240d56",
+          "recoveryJournalId": "rj_f8a360d6-9cbe-42b5-8d38-cda94fcfe23c",
+          "reindex": {
+            "ok": false,
+            "exitCode": 1,
+            "stdout": "reindex\tscopes=3\tscanned=14\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=63\tfailed=1\n",
+            "stderr": "Project: /data/lucy\nEmbeddings: not configured — indexing lexical only\nsl/att-approval\tscanned=0\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=12\terror=\"semantic-layer/att-approval/_exposure/approval_attachment_ref.yaml: composeOverlay: overlay for 'approval_attachment_ref' has unhandled keys [version, source, excluded_columns, updated_at]. Add a compose branch or remove from the schema.\"\nsl/att-treasury\tscanned=2\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=13\nsl/lucy-ops\tscanned=12\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=35\n"
+          }
+        },
+        "probeText": "semantic-layer/att-approval/_exposure/approval_attachment_ref.yaml: composeOverlay: overlay for 'approval_attachment_ref' has unhandled keys [version, source, excluded_columns, updated_at]. Add a compose branch or remove from the schema.",
+        "restored": "restore-sent",
+        "restoredReindex": "ok",
+        "recovered": true
+      }
+    },
+    {
+      "id": "ATT-14",
+      "verdict": "INFO",
+      "detail": {
+        "verdict": "INFO",
+        "note": "自主 Agent（Claude Code）端到端实测为人工执行；核对清单见 docs/qa/uat/suites/attachment-reference-contract/fixtures.md 附录 A"
+      }
+    }
+  ],
+  "toolsBaseline": {
+    "names": [
+      "connection_list",
+      "lucy_catalog",
+      "lucy_continue_question",
+      "lucy_explain_query",
+      "lucy_query",
+      "lucy_read_source",
+      "wiki_read",
+      "wiki_search"
+    ],
+    "digest": "9db0faa4e852c053c731f1670bd89b7843874adbc16460d1f3b482531d73a7fa"
+  },
+  "gatewayBaseline": {
+    "dataRequests": 121,
+    "byRemote": {
+      "127.0.0.1": 162,
+      "151.101.192.223": 229
+    },
+    "refreshes": {
+      "ATT-WF-C-001-CONTRACT": 7
+    },
+    "probeHits": 0,
+    "probeWithAuthorization": 0
+  },
+  "lucyIps": [
+    "172.27.0.3",
+    "172.27.0.3"
+  ]
+}

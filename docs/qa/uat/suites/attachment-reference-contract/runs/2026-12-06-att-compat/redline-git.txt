@@ -1,0 +1,67 @@
+git status --porcelain
+ M docs/README.md
+ M docs/backlog/README.md
+ M docs/backlog/entries/REQ-0128-query-bind-runtime-failure-trace.md
+ M docs/backlog/entries/REQ-0190-data-connections-verified-support.md
+ M docs/backlog/entries/REQ-0198-governed-semantic-data-api.md
+ M docs/governance/e2e-ledger.md
+ M docs/plans/README.md
+ M docs/plans/lucy-20261109-physical-freshness-contract-plan.md
+ M docs/plans/lucy-20261206-governed-semantic-data-api-plan.md
+ M docs/qa/uat/INDEX.md
+ M docs/qa/uat/README.md
+ M docs/qa/uat/suite-faces.json
+ M docs/releases/v0.40.0-scope.md
+ M docs/roadmap/README.md
+ M docs/roadmap/lucy-20261204-lucy-0-40-roadmap-progress-checklist.md
+ M docs/roadmap/lucy-20261206-ai-accuracy-flywheel-roadmap.md
+ M docs/specs/lucy-20261109-physical-freshness-contract-spec.md
+ M docs/specs/lucy-20261128-query-bind-runtime-failure-trace-spec.md
+ M docs/specs/lucy-20261206-governed-semantic-data-api-spec.md
+ M examples/attachment-ref-demo/project-template/semantic-overlays/att-approval/approval_attachment_ref.yaml
+ M examples/attachment-ref-demo/project-template/semantic-overlays/att-approval/approval_docs.yaml
+ M examples/attachment-ref-demo/project-template/semantic-overlays/att-treasury/treasury_attachment_ref.yaml
+ M examples/attachment-ref-demo/project-template/semantic-overlays/att-treasury/treasury_statements.yaml
+ M scripts/smoke/p0-sqlite-demo-smoke.mjs
+ M scripts/uat/attachment-ref-uat.mjs
+?? docs/backlog/entries/REQ-0201-attachment-reference-contract.md
+?? docs/backlog/entries/REQ-0202-high-watermark-503-504-stress-suite.md
+?? docs/plans/lucy-20261128-query-bind-runtime-failure-trace-plan.md
+?? docs/plans/lucy-20261206-attachment-reference-contract-plan.md
+?? docs/plans/lucy-20261206-high-watermark-503-504-stress-suite-plan.md
+?? docs/qa/uat/high-watermark-503-504-retest-checklist.md
+?? docs/qa/uat/suites/attachment-reference-contract/runs/
+?? docs/qa/uat/suites/attachment-reference-contract/suite.md
+?? docs/qa/uat/suites/high-watermark-503-504-stress/
+?? docs/specs/lucy-20261206-attachment-reference-contract-spec.md
+?? docs/specs/lucy-20261206-high-watermark-503-504-stress-suite-spec.md
+
+
+git diff --stat
+ docs/README.md                                     |   8 +-
+ docs/backlog/README.md                             |  16 +-
+ .../REQ-0128-query-bind-runtime-failure-trace.md   |  34 ++--
+ .../REQ-0190-data-connections-verified-support.md  |   4 +-
+ .../entries/REQ-0198-governed-semantic-data-api.md |   9 +-
+ docs/governance/e2e-ledger.md                      |   2 +
+ docs/plans/README.md                               |   7 +-
+ ...cy-20261109-physical-freshness-contract-plan.md |  94 +++++-----
+ ...ucy-20261206-governed-semantic-data-api-plan.md |  14 +-
+ docs/qa/uat/INDEX.md                               |   2 +
+ docs/qa/uat/README.md                              |   1 +
+ docs/qa/uat/suite-faces.json                       |  23 +++
+ docs/releases/v0.40.0-scope.md                     |  13 +-
+ docs/roadmap/README.md                             |   2 +-
+ ...0261204-lucy-0-40-roadmap-progress-checklist.md |  22 +--
+ .../lucy-20261206-ai-accuracy-flywheel-roadmap.md  | 204 ++++++++++-----------
+ ...cy-20261109-physical-freshness-contract-spec.md | 157 +++++++++-------
+ ...261128-query-bind-runtime-failure-trace-spec.md | 180 +++++++++++-------
+ ...ucy-20261206-governed-semantic-data-api-spec.md |  17 +-
+ .../att-approval/approval_attachment_ref.yaml      |  78 --------
+ .../att-approval/approval_docs.yaml                |  32 ----
+ .../att-treasury/treasury_attachment_ref.yaml      |  78 --------
+ .../att-treasury/treasury_statements.yaml          |  27 ---
+ scripts/smoke/p0-sqlite-demo-smoke.mjs             |   7 +-
+ scripts/uat/attachment-ref-uat.mjs                 |  34 +++-
+ 25 files changed, 477 insertions(+), 588 deletions(-)
+
