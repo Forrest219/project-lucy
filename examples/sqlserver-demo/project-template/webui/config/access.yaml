@@ -78,7 +78,7 @@ users:
     enabled: true
     note: "SQL Server demo 烟测账号（region=East 行策略），请勿用于生产。"
     tokens:
-      - hash: "sha256:8833c0f523b56cfb010d79f2ab71b10d0b5fb6411a35c398f971415d88363a5"
+      - hash: "sha256:8833c0f523b56cfb010d79f2ab71b8344baad3ce1b77bbb1834fde7e80f8305f"
         label: p0-sqlserver-demo-east
         created: 2026-12-06
     role: sqlserver_east
@@ -119,3 +119,19 @@ defaults:
     - sl_read_source
     - sl_validate
     - sql_execution
+    - sql_dialect_notes
+    - memory_ingest
+    - memory_ingest_status
+  table_touching_tools:
+    - lucy_query
+    - lucy_read_source
+    - lucy_explain_query
+    - lucy_freshness
+    - entity_details
+    - sl_validate
+    - sl_query
+    - sl_read_source
+  sensitive_metadata_tools:
+    - dictionary_search
+    - discover_data
+  sensitive_table_prefixes: []
