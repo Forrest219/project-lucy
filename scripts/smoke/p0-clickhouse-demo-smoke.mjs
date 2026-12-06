@@ -167,8 +167,8 @@ function assertAggregateRow(rows, expectedCount, expectedAmount, label) {
   );
 }
 
-async function containerCatKtxYaml() {
-  const out = await run("docker", composeArgs(["exec", "-T", "lucy", "cat", "/data/lucy/ktx.yaml"]), { capture: true });
+async function containerCatKtxYaml(env) {
+  const out = await run("docker", composeArgs(["exec", "-T", "lucy", "cat", "/data/lucy/ktx.yaml"]), { capture: true, env });
   return out.stdout;
 }
 
@@ -306,7 +306,7 @@ async function main() {
       })
     });
     expectApiError(createReadonlyFalse.res, createReadonlyFalse.body, "CLICKHOUSE_READONLY_REQUIRED", "ANA-01 create readonly=false");
-    assert(!(await containerCatKtxYaml()).includes(connId), "ANA-01 readonly=false polluted ktx.yaml");
+    assert(!(await containerCatKtxYaml(env)).includes(connId), "ANA-01 readonly=false polluted ktx.yaml");
 
     const probeAuthFail = await owner("/api/connections/probe", {
       method: "POST",
@@ -339,7 +339,7 @@ async function main() {
     console.log(`[p0-clickhouse-demo-smoke] ANA-01 network probe=${probeNetFail.text}`);
     assert(probeNetFail.body?.data?.status === "error", `expected network error, got ${probeNetFail.text}`);
     assert(/无法建立到|网络|端口/.test(probeNetFail.body?.data?.message ?? ""), `expected network message, got ${probeNetFail.text}`);
-    assert(!(await containerCatKtxYaml()).includes(connId), "ANA-01 failed probes polluted ktx.yaml");
+    assert(!(await containerCatKtxYaml(env)).includes(connId), "ANA-01 failed probes polluted ktx.yaml");
 
     // ANA-02 — probe ok + create connection with readonly: true.
     const probeOk = await owner("/api/connections/probe", {
@@ -390,7 +390,7 @@ async function main() {
       })
     });
     assert(created.res.ok, `ANA-02 create failed: ${created.text}`);
-    const ktxAfterCreate = await containerCatKtxYaml();
+    const ktxAfterCreate = await containerCatKtxYaml(env);
     assert(ktxAfterCreate.includes("readonly: true"), "ktx.yaml missing readonly: true");
     assert(ktxAfterCreate.includes("username: lucy_ro"), "ktx.yaml missing username: lucy_ro");
     assert(!ktxAfterCreate.includes("lucy_admin"), "ktx.yaml must never reference lucy_admin");
@@ -537,7 +537,7 @@ function parseManifestTables(yamlText) {
       body: JSON.stringify({ enabledTables: [`${dbName}.orders`, `${dbName}.people`], dryRun: false })
     });
     assert(enabled.res.ok, `enabled-tables save failed: ${enabled.text}`);
-    assert(new RegExp(`enabled_tables:\\s*\\n\\s+- ${dbName}\\.orders\\s*\\n\\s+- ${dbName}\\.people`).test(await containerCatKtxYaml()), "enabled_tables missing clickhouse entries");
+    assert(new RegExp(`enabled_tables:\\s*\\n\\s+- ${dbName}\\.orders\\s*\\n\\s+- ${dbName}\\.people`).test(await containerCatKtxYaml(env)), "enabled_tables missing clickhouse entries");
 
     for (const [tableName, yamlContent] of [["orders", ORDERS_OVERLAY], ["people", PEOPLE_OVERLAY]]) {
       const imp = await owner(`/api/sources/${connId}/${dbName}/${tableName}/import`, {
@@ -571,8 +571,11 @@ function parseManifestTables(yamlText) {
       name: "lucy_query",
       arguments: { connectionId: connId, measures: ["orders.row_count", "orders.total_amount"] }
     });
-    assert(fullOrdersQuery.res.ok && !fullOrdersQuery.body?.error, `lucy_query orders failed: ${fullOrdersQuery.text.slice(0, 400)}`);
-    assertAggregateRow(fullOrdersQuery.body?.result?.structuredContent?.rows ?? [], 6, 600, "ANA-06 ClickHouse orders truth");
+    assert(
+      fullOrdersQuery.res.ok && !fullOrdersQuery.body?.error && fullOrdersQuery.body?.result?.isError !== true,
+      `lucy_query orders failed: ${fullOrdersQuery.text.slice(0, 600)}`
+    );
+    assertAggregateRow(fullOrdersQuery.body?.result?.structuredContent?.rows ?? [], 6, 600, `ANA-06 ClickHouse orders truth (${fullOrdersQuery.text.slice(0, 400)})`);
 
     const detailOrders = await mcp(fullToken, fullSession, "tools/call", {
       name: "lucy_query",
@@ -720,7 +723,7 @@ function parseManifestTables(yamlText) {
       })
     });
     expectApiError(failedEdit.res, failedEdit.body, "CONNECTION_TEST_FAILED", "ANA-03 unreachable port");
-    const yamlAfterRollback = await containerCatKtxYaml();
+    const yamlAfterRollback = await containerCatKtxYaml(env);
     assert(yamlAfterRollback.includes("host: clickhouse-db") && !yamlAfterRollback.includes("59999"), "failed endpoint edit did not rollback ktx.yaml");
 
     const successEdit = await owner(`/api/connections/${connId}/endpoint`, {
@@ -736,7 +739,7 @@ function parseManifestTables(yamlText) {
     assert(successEdit.body?.data?.auditId !== undefined, "endpoint edit missing auditId");
     assert(successEdit.body?.data?.test?.status === "ok", `endpoint edit missing test.status=ok: ${successEdit.text}`);
     assert(successEdit.body?.data?.executionRuntimePending === false, "endpoint edit executionRuntimePending did not settle");
-    const yamlAfterEdit = await containerCatKtxYaml();
+    const yamlAfterEdit = await containerCatKtxYaml(env);
     assert(yamlAfterEdit.includes("host: clickhouse-db-alias"), "ktx.yaml not updated to clickhouse-db-alias");
     assert(yamlAfterEdit.includes("readonly: true"), "ktx.yaml missing readonly: true after endpoint edit");
 

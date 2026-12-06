@@ -543,8 +543,11 @@ function parseManifestTables(yamlText) {
       name: "lucy_query",
       arguments: { connectionId: connId, measures: ["orders.row_count", "orders.total_amount"] }
     });
-    assert(fullOrdersQuery.res.ok && !fullOrdersQuery.body?.error, `lucy_query orders failed: ${fullOrdersQuery.text.slice(0, 400)}`);
-    assertAggregateRow(fullOrdersQuery.body?.result?.structuredContent?.rows ?? [], 6, 600, "ANA-06 DuckDB orders truth");
+    assert(
+      fullOrdersQuery.res.ok && !fullOrdersQuery.body?.error && fullOrdersQuery.body?.result?.isError !== true,
+      `lucy_query orders failed: ${fullOrdersQuery.text.slice(0, 600)}`
+    );
+    assertAggregateRow(fullOrdersQuery.body?.result?.structuredContent?.rows ?? [], 6, 600, `ANA-06 DuckDB orders truth (${fullOrdersQuery.text.slice(0, 400)})`);
 
     const detailOrders = await mcp(fullToken, fullSession, "tools/call", {
       name: "lucy_query",

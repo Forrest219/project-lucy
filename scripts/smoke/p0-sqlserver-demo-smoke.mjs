@@ -167,8 +167,8 @@ function assertAggregateRow(rows, expectedCount, expectedAmount, label) {
   );
 }
 
-async function containerCatKtxYaml() {
-  const out = await run("docker", composeArgs(["exec", "-T", "lucy", "cat", "/data/lucy/ktx.yaml"]), { capture: true });
+async function containerCatKtxYaml(env) {
+  const out = await run("docker", composeArgs(["exec", "-T", "lucy", "cat", "/data/lucy/ktx.yaml"]), { capture: true, env });
   return out.stdout;
 }
 
@@ -313,7 +313,7 @@ async function main() {
       })
     });
     expectApiError(createReadonlyFalse.res, createReadonlyFalse.body, "SQLSERVER_READONLY_REQUIRED", "MSSQL-01 create readonly=false");
-    assert(!(await containerCatKtxYaml()).includes(connId), "MSSQL-01 readonly=false polluted ktx.yaml");
+    assert(!(await containerCatKtxYaml(env)).includes(connId), "MSSQL-01 readonly=false polluted ktx.yaml");
 
     const probeTlsFail = await owner("/api/connections/probe", {
       method: "POST",
@@ -375,7 +375,7 @@ async function main() {
       /无法建立到|网络|端口/.test(probeNetFail.body?.data?.message ?? ""),
       `expected network classification message, got ${probeNetFail.text}`
     );
-    assert(!(await containerCatKtxYaml()).includes(connId), "MSSQL-01 failed probes polluted ktx.yaml");
+    assert(!(await containerCatKtxYaml(env)).includes(connId), "MSSQL-01 failed probes polluted ktx.yaml");
 
     // MSSQL-02 — probe ok + create connection with trustServerCertificate: true & readonly: true.
     const probeOk = await owner("/api/connections/probe", {
@@ -433,7 +433,7 @@ async function main() {
       })
     });
     assert(created.res.ok, `MSSQL-02 create failed: ${created.text}`);
-    const ktxAfterCreate = await containerCatKtxYaml();
+    const ktxAfterCreate = await containerCatKtxYaml(env);
     assert(ktxAfterCreate.includes("readonly: true"), "ktx.yaml missing readonly: true");
     assert(ktxAfterCreate.includes("username: lucy_ro"), "ktx.yaml missing lucy_ro");
     assert(!ktxAfterCreate.includes("username: sa"), "ktx.yaml must never reference sa");
@@ -567,7 +567,7 @@ function parseManifestTables(yamlText) {
       body: JSON.stringify({ enabledTables: ["dbo.orders", "dbo.people"], dryRun: false })
     });
     assert(enabled.res.ok, `enabled-tables save failed: ${enabled.text}`);
-    assert(/enabled_tables:\s*\n\s+- dbo\.orders\s*\n\s+- dbo\.people/.test(await containerCatKtxYaml()), "enabled_tables missing two-part dbo entries");
+    assert(/enabled_tables:\s*\n\s+- dbo\.orders\s*\n\s+- dbo\.people/.test(await containerCatKtxYaml(env)), "enabled_tables missing two-part dbo entries");
 
     // Upload semantic overlays via official WebUI import API (authoritative content root + runtime mirror) and reindex.
     for (const [tableName, yamlContent] of [["orders", ORDERS_OVERLAY], ["people", PEOPLE_OVERLAY]]) {
@@ -602,8 +602,11 @@ function parseManifestTables(yamlText) {
       name: "lucy_query",
       arguments: { connectionId: connId, measures: ["orders.row_count", "orders.total_amount"] }
     });
-    assert(fullOrdersQuery.res.ok && !fullOrdersQuery.body?.error, `lucy_query orders failed: ${fullOrdersQuery.text.slice(0, 400)}`);
-    assertAggregateRow(fullOrdersQuery.body?.result?.structuredContent?.rows ?? [], 6, 600, "MSSQL-06 orders frozen truth");
+    assert(
+      fullOrdersQuery.res.ok && !fullOrdersQuery.body?.error && fullOrdersQuery.body?.result?.isError !== true,
+      `lucy_query orders failed: ${fullOrdersQuery.text.slice(0, 600)}`
+    );
+    assertAggregateRow(fullOrdersQuery.body?.result?.structuredContent?.rows ?? [], 6, 600, `MSSQL-06 orders frozen truth (${fullOrdersQuery.text.slice(0, 400)})`);
 
     const fullPeopleQuery = await mcp(fullToken, fullSession, "tools/call", {
       name: "lucy_query",
@@ -737,7 +740,7 @@ function parseManifestTables(yamlText) {
       })
     });
     expectApiError(failedEdit.res, failedEdit.body, "CONNECTION_TEST_FAILED", "MSSQL-03 unreachable port");
-    const yamlAfterRollback = await containerCatKtxYaml();
+    const yamlAfterRollback = await containerCatKtxYaml(env);
     assert(yamlAfterRollback.includes("host: mssql-db") && !yamlAfterRollback.includes("59999"), "failed endpoint edit did not rollback ktx.yaml");
 
     const successEdit = await owner(`/api/connections/${connId}/endpoint`, {
@@ -754,7 +757,7 @@ function parseManifestTables(yamlText) {
     assert(successEdit.body?.data?.auditId !== undefined, "endpoint edit missing auditId");
     assert(successEdit.body?.data?.test?.status === "ok", `endpoint edit missing test.status=ok: ${successEdit.text}`);
     assert(successEdit.body?.data?.executionRuntimePending === false, "endpoint edit executionRuntimePending did not settle");
-    const yamlAfterEdit = await containerCatKtxYaml();
+    const yamlAfterEdit = await containerCatKtxYaml(env);
     assert(yamlAfterEdit.includes("host: mssql-db-alias"), "ktx.yaml not updated to mssql-db-alias");
     assert(yamlAfterEdit.includes("readonly: true"), "ktx.yaml missing readonly: true after endpoint edit");
 
