@@ -276,6 +276,7 @@ npm run lint:e2e-ledger
 
 | 日期 | 内容 |
 |---|---|
+| 2026-12-06 | **主列车统一验证轨开跑（G-DAY0 最终候选 Day-0）**：隔离 `lucy-gday0`／干净 worktree 构建 `lucy-v0.40@750f43bc`（dirty=false）／镜像 sha256:503b3fc…（arm64，ELF 门禁过）；split WAL 运行时；`stage-access-wal` 导入 4 roles／3 agents／2 tokens；health／WAL 权威／policyRev=2 runtimeAck、MCP initialize＋tools/list＋`lucy_query` 实跑（439ms，行数据正确）、未授权工具拒绝＋无效 Token 401 全绿 → **Day-0 PASS**。**真 gap 落证**：`seed-target-3m` 直写 legacy `access.yaml` 与 WAL 权威不兼容（wide Role 未进权威面，迁移门闩拒绝二次导入），四套 G-SUITE-* 全量与 REQ-0162 BTO r2 在 seed 改走控制面写端口前 **BLOCKED**。[跑次](../qa/uat/suites/control-data-plane-decoupling/runs/2026-12-06-gday0-final/report.md)。≠ 整套 UAT PASS；≠ 功能合同收口；≠ 可上线 |
 | 2026-12-06 | **REQ-0183 isolate lean UAT**：`lucy-dfr-0183`／`project-lucy:demo` sha256:467d923…；WebUI `:55192`／MCP `:57892`；夹具表 enable＋reindex 后 20 SC → PASS 15／BLOCKED 2／PARTIAL 3；套件仍 **NOT PASS**（G05 真 no_grain、G08 隐藏 grain）。[跑次](../qa/uat/suites/mcp-detail-grain-filter-ref/runs/2026-12-06-cursor-dfr-isolate.md) |
 | 2026-12-05 | **REQ-0146 lean isolate seed UAT PASS**：干净树晋升正式基线 `20261205-233205-ea4e8da5…`；二次 compare `pass=80`／`warn=1`／`skip=8`。[跑次](../qa/uat/suites/webui-page-trend/runs/2026-12-05-cursor-wpt-lean-isolate-seed.md)。UAT PASS ≠ S5。 |
 | 2026-12-05 | **REQ-0183 B2 lean UAT**：`compose-lucy-1`／`project-lucy:demo` sha256:6aa34bd… 上跑 DFR-R0 + 部分 SC MCP；stock K/O + 过滤正例 PASS；G05/G07/G08/G09/F06 BLOCKED；套件仍 **NOT PASS**。[跑次](../qa/uat/suites/mcp-detail-grain-filter-ref/runs/2026-12-05-cursor-b2-dfr.md) |
