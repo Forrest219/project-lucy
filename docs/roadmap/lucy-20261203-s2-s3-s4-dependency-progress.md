@@ -60,7 +60,7 @@
 | G-DAY0（最终共享候选） | TODO | R3；本机预览臂局部 PASS ≠ 最终集成候选 Day-0 | 2026-12-04 |
 | G-SUITE-CDP | BLOCKED | R3；INDEX 仍 FAIL | 2026-12-04 |
 | G-SUITE-LCR | BLOCKED | R3；INDEX：**BLOCKED**（AC11／部分分支） | 2026-12-04 |
-| G-SUITE-WRC | BLOCKED | R3；r1 复验（2026-12-06，WAL 候选）：宽 Role 写路径稳定复现 `rss-replace`、请求丢失、零写入；小 Role 对照 200；浏览器臂 BLOCKED；修复 Plan v1.0 已终稿确权（2026-12-06），待开发授权，修复后重跑 | 2026-12-06 |
+| G-SUITE-WRC | BLOCKED | R3；r2 复验（2026-12-06，候选 v2 `8d463948`）：v1.1 T1–T4＋CR2-fix 落地、CR2 PASS；WRC-01 dryRun 两次 FAIL——收敛后单请求 ≤1 次编译达成（验收 1），但单次宽 Role 展开 RSS 303→1083 MiB 仍触发 `rss-replace`、请求丢失 http=000；硬指标未达，**预览摘要化／切片让出（v1.1 升级处置）待另行确权** | 2026-12-06 |
 | G-SUITE-RWD | BLOCKED | R3；INDEX 仍 FAIL | 2026-12-04 |
 | G-SUITE-AOC | TODO | R4；0170 代码已落地（`2d958c32`，开发台 S4 待验收）；UAT NOT RUN；本套件待 R3 出口后执行 | 2026-12-04 |
 
