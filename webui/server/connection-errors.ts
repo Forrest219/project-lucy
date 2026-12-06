@@ -23,7 +23,8 @@ export type ConnectionErrorGuidance = {
   actions: string[];
 };
 
-const MAX_EXEC_RE = /max_execution_time|Unknown system variable/i;
+const MAX_EXEC_RE = /Unknown system variable|SET\s+SESSION\s+max_execution_time|(?:^|\W)max_execution_time(?=\W|$)(?!\s*[:=])/i;
+const CLICKHOUSE_DIAG_RE = /@clickhouse\/client|clickhouse_settings/i;
 const NOTION_CLIENT_CJS_RE = /Named export 'Client' not found|@notionhq\/client/i;
 const UV_RUNTIME_RE = /could not download uv|ktx Python runtime install failed|runtime install failed/i;
 const TLS_RE =
@@ -35,7 +36,7 @@ const MISSING_TARGET_RE = /library not found|missing library|table .*doesn'?t ex
 
 export function classifyConnectionError(raw: string | undefined | null): ConnectionErrorGuidance {
   const text = (raw ?? "").trim();
-  if (MAX_EXEC_RE.test(text)) {
+  if (MAX_EXEC_RE.test(text) && !CLICKHOUSE_DIAG_RE.test(text)) {
     return {
       category: "starrocks_max_execution_time",
       title: "StarRocks / MySQL 协议兼容",

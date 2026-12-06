@@ -175,7 +175,7 @@ async function containerCatKtxYaml() {
 async function queryMssqlTruth(user, password, sql, env) {
   const out = await run("docker", composeArgs([
     "exec", "-T", "mssql-db", "/opt/mssql-tools18/bin/sqlcmd",
-    "-C", "-S", "localhost", "-U", user, "-P", password, "-d", dbName, "-h", "-1", "-W", "-Q",
+    "-b", "-C", "-S", "localhost", "-U", user, "-P", password, "-d", dbName, "-h", "-1", "-W", "-Q",
     `SET NOCOUNT ON; ${sql}`
   ]), { capture: true, env });
   return out.stdout.trim();
@@ -234,9 +234,12 @@ async function main() {
     TARGETARCH: targetArch,
     ...gitRev
   };
-  await run("docker", composeArgs(upArgs), { env });
-
   try {
+    // Bring up mssql-db first and wait until healthy before creating dependent
+    // init/app containers so external container prunes cannot reap Created containers.
+    const dbUpArgs = upArgs.includes("--build") ? ["up", "-d", "--build", "--wait", "mssql-db"] : ["up", "-d", "--wait", "mssql-db"];
+    await run("docker", composeArgs(dbUpArgs), { env });
+    await run("docker", composeArgs(upArgs), { env });
     const health = await (async () => {
       const started = Date.now();
       for (;;) {
@@ -458,7 +461,7 @@ async function main() {
 
     const discovery = await owner(`/api/connections/${connId}/discovery`, {
       method: "PUT",
-      body: JSON.stringify({ enabled: true })
+      body: JSON.stringify({ enabled: true, intervalMs: 300_000 })
     });
     assert(discovery.res.ok && discovery.body?.data?.enabled === true, `discovery enable failed: ${discovery.text}`);
     const tableDiff = await owner(`/api/connections/${connId}/table-diff?schema=dbo`);

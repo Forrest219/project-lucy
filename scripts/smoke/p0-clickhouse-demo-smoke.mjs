@@ -233,9 +233,8 @@ async function main() {
     TARGETARCH: targetArch,
     ...gitRev
   };
-  await run("docker", composeArgs(upArgs), { env });
-
   try {
+    await run("docker", composeArgs(upArgs), { env });
     const health = await (async () => {
       const started = Date.now();
       for (;;) {
@@ -254,11 +253,11 @@ async function main() {
     const truthLine = await queryClickhouseTruth(
       "lucy_ro",
       roPassword,
-      "SELECT count(), toString(sum(amount)), countIf(note IS NULL), (SELECT count() FROM analytics_demo.people) FROM analytics_demo.orders",
+      "SELECT count(), sum(amount), countIf(note IS NULL), (SELECT count() FROM analytics_demo.people) FROM analytics_demo.orders",
       env
     );
     console.log(`[p0-clickhouse-demo-smoke] ANA-R0 baseline=${truthLine}`);
-    assert(/^6\s+600\.00\s+2\s+3$/.test(truthLine), `unexpected ClickHouse frozen baseline: ${truthLine}`);
+    assert(/^6\s+600(?:\.00)?\s+2\s+3$/.test(truthLine), `unexpected ClickHouse frozen baseline: ${truthLine}`);
 
     let roWriteRejected = false;
     try {
@@ -432,7 +431,7 @@ async function main() {
 
     const discovery = await owner(`/api/connections/${connId}/discovery`, {
       method: "PUT",
-      body: JSON.stringify({ enabled: true })
+      body: JSON.stringify({ enabled: true, intervalMs: 300_000 })
     });
     assert(discovery.res.ok && discovery.body?.data?.enabled === true, `discovery enable failed: ${discovery.text}`);
     const tableDiff = await owner(`/api/connections/${connId}/table-diff?schema=${dbName}`);
@@ -628,7 +627,7 @@ async function main() {
     const truthAfter = await queryClickhouseTruth(
       "lucy_ro",
       roPassword,
-      "SELECT count(), toString(sum(amount)), countIf(note IS NULL), (SELECT count() FROM analytics_demo.people) FROM analytics_demo.orders",
+      "SELECT count(), sum(amount), countIf(note IS NULL), (SELECT count() FROM analytics_demo.people) FROM analytics_demo.orders",
       env
     );
     assert(truthAfter === truthLine, `ClickHouse truth mutated: ${truthLine} -> ${truthAfter}`);

@@ -98,4 +98,24 @@ describe("connection-errors", () => {
     }
     expect(formatConnectionErrorMessage(samples[0])).toContain("trustServerCertificate");
   });
+
+  it("REQ-0115: does not misclassify @clickhouse/client clickhouse_settings max_execution_time dumps as StarRocks", () => {
+    const chAuthRaw = [
+      "[2026-12-06T18:46:31.300Z][ERROR][@clickhouse/client][Connection] Query: HTTP request error.",
+      "Arguments: { clickhouse_settings: { output_format_json_quote_64bit_integers: 1, max_execution_time: 30 } }",
+      "Caused by: Error: Code: 516. DB::Exception: lucy_ro: Authentication failed: password is incorrect."
+    ].join("\n");
+    const auth = classifyConnectionError(chAuthRaw);
+    expect(auth.category).toBe("auth");
+    expect(auth.summary).toContain("用户名或密码");
+
+    const chNetRaw = [
+      "[2026-12-06T18:46:31.300Z][ERROR][@clickhouse/client][Connection] Query: HTTP request error.",
+      "Arguments: { clickhouse_settings: { output_format_json_quote_64bit_integers: 1, max_execution_time: 30 } }",
+      "Caused by: Error: connect ECONNREFUSED 127.0.0.1:59999"
+    ].join("\n");
+    const net = classifyConnectionError(chNetRaw);
+    expect(net.category).toBe("network");
+    expect(net.summary).toContain("无法建立到");
+  });
 });
