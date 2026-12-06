@@ -382,11 +382,14 @@ async function main() {
       name: "lucy_query",
       arguments: {
         connectionId: connId,
-        dimensions: ["orders.region"],
+        dimensions: [{ field: "orders.region" }],
         measures: ["orders.row_count", "orders.total_amount"]
       }
     });
-    assert(eastDetail.res.ok && !eastDetail.body?.error, `east detail query failed: ${eastDetail.text.slice(0, 400)}`);
+    assert(
+      eastDetail.res.ok && !eastDetail.body?.error && eastDetail.body?.result?.isError !== true,
+      `east detail query failed: ${eastDetail.text.slice(0, 400)}`
+    );
     const eastDetailRows = eastDetail.body?.result?.structuredContent?.rows ?? [];
     const eastDetailText = JSON.stringify(eastDetailRows);
     assert(
