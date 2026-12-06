@@ -96,9 +96,12 @@ export type ConnectionInfo = {
   id: string;
   driver?: string;
   engine?: string;
-  wireProtocol?: "mysql" | "postgres" | "sqlserver" | "oracle" | "native" | "unknown";
+  wireProtocol?: "mysql" | "postgres" | "sqlserver" | "oracle" | "clickhouse" | "duckdb" | "native" | "unknown";
   r1Target?: boolean;
   readOnlyExpected?: boolean;
+  encrypt?: boolean;
+  trustServerCertificate?: boolean;
+  ssl?: boolean;
   passwordSource?: "file" | "inline" | "env";
   host?: string;
   port?: string;
@@ -310,7 +313,7 @@ export type LiveSchemasResponse = {
   cached: boolean;
   latencyMs?: number;
   reason?: string;
-  wireProtocol?: "mysql" | "postgres" | "sqlserver" | "oracle" | "unknown";
+  wireProtocol?: "mysql" | "postgres" | "sqlserver" | "oracle" | "clickhouse" | "duckdb" | "unknown";
 };
 
 /** Spec 190 §7.1 — one entry of the Schema-level live table list. */
@@ -331,7 +334,7 @@ export type LiveTablesResponse = {
   cached: boolean;
   latencyMs?: number;
   reason?: string;
-  wireProtocol: "mysql" | "postgres" | "unknown";
+  wireProtocol: "mysql" | "postgres" | "sqlserver" | "clickhouse" | "duckdb" | "unknown";
 };
 
 /** Spec 190 §7.5 — GET /api/connections/:connId/discovery payload. */

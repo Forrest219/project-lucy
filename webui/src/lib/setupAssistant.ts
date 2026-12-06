@@ -312,6 +312,12 @@ export function formatProbeFailure(message: string): {
 } {
   const technicalDetail = message.trim();
   const normalized = technicalDetail.toLowerCase();
+  if (/self-signed certificate|self signed certificate|unable to verify|err_tls_|tls handshake|certificate/.test(normalized)) {
+    return {
+      summary: "TLS 证书校验失败；若为自签证书实例，请开启 trustServerCertificate 后重试。",
+      technicalDetail
+    };
+  }
   if (/eai_again|enotfound|getaddrinfo/.test(normalized)) {
     return {
       summary: "无法解析主机地址，请检查主机名或 DNS 配置。",
@@ -471,12 +477,31 @@ export type SetupAssistantDraft = {
 
 export function canReadDatabaseStructure(connection?: Pick<ConnectionInfo, "driver" | "wireProtocol" | "engine"> | null): boolean {
   const protocol = (connection?.wireProtocol ?? "").toLowerCase();
-  if (protocol === "mysql" || protocol === "postgres") return true;
+  if (
+    protocol === "mysql"
+    || protocol === "postgres"
+    || protocol === "sqlserver"
+    || protocol === "mssql"
+    || protocol === "clickhouse"
+    || protocol === "duckdb"
+  ) {
+    return true;
+  }
   const engine = (connection?.engine ?? "").toLowerCase();
-  if (engine === "starrocks" || engine === "doris" || engine.includes("postgres")) return true;
+  if (
+    engine === "starrocks"
+    || engine === "doris"
+    || engine.includes("postgres")
+    || engine.includes("sqlserver")
+    || engine.includes("mssql")
+    || engine.includes("clickhouse")
+    || engine.includes("duckdb")
+  ) {
+    return true;
+  }
   const driver = (connection?.driver ?? "").toLowerCase();
-  if (driver === "sqlite") return true;
-  return driver === "mysql" || driver === "postgres";
+  if (driver === "sqlite" || driver === "duckdb" || driver === "clickhouse") return true;
+  return driver === "mysql" || driver === "postgres" || driver === "sqlserver" || driver === "mssql";
 }
 
 export function getAssistantDraft(connectionId: string): SetupAssistantDraft | null {

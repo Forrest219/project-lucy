@@ -264,4 +264,62 @@ describe("POST /api/connections/:connId/endpoint (lucy-20261101)", () => {
     expect(state.activation).toBe("reload_required");
     await app.close();
   });
+
+  it("REQ-0196 SC-03: forwards readonly and trustServerCertificate on sqlserver endpoint updates", async () => {
+    await makeProject();
+    const sqlSecretRel = connectionSecretRelPath("sql-dw");
+    const sqlAbsSecret = path.join(projectRoot, sqlSecretRel);
+    await safeWriteNewSecretPassword(projectRoot, sqlSecretRel, "old-sql-secret");
+    await writeFile(
+      path.join(projectRoot, "ktx.yaml"),
+      `connections:
+  sql-dw:
+    driver: sqlserver
+    readonly: true
+    host: sql-old.internal
+    port: 1433
+    database: dw
+    username: lucy_ro
+    password: file:${sqlAbsSecret}
+    trustServerCertificate: false
+    schemas:
+      - dbo
+`,
+      "utf8"
+    );
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    process.env.LUCY_CONTENT_ROOT = ".";
+    process.env.LUCY_AUDIT_DB = auditDbPath;
+
+    const app = await buildFreshServer();
+    await app.ready();
+
+    const rejected = await request(app.server)
+      .post("/api/connections/sql-dw/endpoint")
+      .send({
+        host: "sql-new.internal",
+        port: 1433,
+        username: "lucy_ro",
+        readonly: false,
+        dryRun: false
+      })
+      .expect(400);
+    expect(rejected.body.error.code).toBe("SQLSERVER_READONLY_REQUIRED");
+
+    const updated = await request(app.server)
+      .post("/api/connections/sql-dw/endpoint")
+      .send({
+        host: "sql-old.internal",
+        port: 1433,
+        username: "lucy_ro",
+        trustServerCertificate: true,
+        dryRun: false
+      })
+      .expect(200);
+    expect(updated.body.data.connection.trustServerCertificate).toBe(true);
+    expect(updated.body.data.connection.readOnlyExpected).toBe(true);
+    const yaml = await readFile(path.join(projectRoot, "ktx.yaml"), "utf8");
+    expect(yaml).toContain("trustServerCertificate: true");
+    await app.close();
+  });
 });

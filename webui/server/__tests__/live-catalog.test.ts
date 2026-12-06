@@ -272,7 +272,10 @@ describe("listLiveSchemas", () => {
     expect(result.status).toBe("ok");
     expect(result.wireProtocol).toBe("sqlserver");
     expect(result.schemas).toEqual([{ schema: "dbo", tableCount: 7 }]);
-    expect(String(runSqlImpl.mock.calls[0]?.[2] ?? "")).toContain("sys.tables");
+    const sql = String(runSqlImpl.mock.calls[0]?.[2] ?? "");
+    expect(sql).toContain("INFORMATION_SCHEMA.TABLES");
+    expect(sql).toContain("'BASE TABLE'");
+    expect(sql).toContain("'VIEW'");
   });
 
   it("uses Oracle catalog SQL when wireProtocol is oracle", async () => {

@@ -44,18 +44,37 @@ export type DatabaseType =
   | "sqlserver"
   | "oracle"
   | "sqlite"
+  | "clickhouse"
+  | "duckdb"
   | "athena";
 
 export type DatabaseTypeConfig = {
   key: DatabaseType;
   label: string;
-  driver: "mysql" | "postgres" | "sqlserver" | "oracle" | "sqlite" | "athena";
+  driver: "mysql" | "postgres" | "sqlserver" | "oracle" | "sqlite" | "clickhouse" | "duckdb" | "athena";
   engine: string;
   wireProtocol: string;
   defaultPort?: number;
   isFileBased?: boolean;
+  enforcedReadOnly?: boolean;
   placeholderId: string;
 };
+
+export function isFileBasedDriver(driver: string | undefined): boolean {
+  const normalized = (driver ?? "").trim().toLowerCase();
+  return normalized === "sqlite" || normalized === "duckdb";
+}
+
+export function isEnforcedReadOnlyDriver(driver: string | undefined): boolean {
+  const normalized = (driver ?? "").trim().toLowerCase();
+  return (
+    normalized === "sqlite"
+    || normalized === "duckdb"
+    || normalized === "sqlserver"
+    || normalized === "mssql"
+    || normalized === "clickhouse"
+  );
+}
 
 export const DATABASE_TYPES: DatabaseTypeConfig[] = [
   {
@@ -101,6 +120,7 @@ export const DATABASE_TYPES: DatabaseTypeConfig[] = [
     engine: "sqlserver",
     wireProtocol: "sqlserver",
     defaultPort: 1433,
+    enforcedReadOnly: true,
     placeholderId: "dw-sqlserver"
   },
   {
@@ -113,12 +133,33 @@ export const DATABASE_TYPES: DatabaseTypeConfig[] = [
     placeholderId: "erp-oracle"
   },
   {
+    key: "clickhouse",
+    label: "ClickHouse",
+    driver: "clickhouse",
+    engine: "clickhouse",
+    wireProtocol: "clickhouse",
+    defaultPort: 8123,
+    enforcedReadOnly: true,
+    placeholderId: "ch-analytics"
+  },
+  {
+    key: "duckdb",
+    label: "DuckDB",
+    driver: "duckdb",
+    engine: "duckdb",
+    wireProtocol: "duckdb",
+    isFileBased: true,
+    enforcedReadOnly: true,
+    placeholderId: "local-duckdb"
+  },
+  {
     key: "sqlite",
     label: "SQLite",
     driver: "sqlite",
     engine: "sqlite",
     wireProtocol: "sqlite",
     isFileBased: true,
+    enforcedReadOnly: true,
     placeholderId: "local-sqlite"
   },
   {

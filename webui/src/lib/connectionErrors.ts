@@ -4,6 +4,7 @@ export type ConnectionErrorCategory =
   | "starrocks_max_execution_time"
   | "ktx_notion_client_cjs"
   | "ktx_runtime_uv"
+  | "tls"
   | "auth"
   | "dns"
   | "network"
@@ -20,6 +21,8 @@ export type ConnectionErrorGuidance = {
 const MAX_EXEC_RE = /max_execution_time|Unknown system variable/i;
 const NOTION_CLIENT_CJS_RE = /Named export 'Client' not found|@notionhq\/client/i;
 const UV_RUNTIME_RE = /could not download uv|ktx Python runtime install failed|runtime install failed/i;
+const TLS_RE =
+  /self-signed certificate|self signed certificate|unable to verify|ERR_TLS_|TLS handshake|certificate verify failed|UNABLE_TO_VERIFY_LEAF_SIGNATURE|DEPTH_ZERO_SELF_SIGNED_CERT|SELF_SIGNED_CERT_IN_CHAIN|\bcertificate\b/i;
 const AUTH_RE = /access denied|authentication|password|login/i;
 const DNS_RE = /ENOTFOUND|getaddrinfo|resolve host|no such host/i;
 const TRANSPORT_RE = /ECONNREFUSED|ETIMEDOUT|connect|connection refused|connection timed out|connection reset|network is unreachable/i;
@@ -60,6 +63,18 @@ export function classifyConnectionError(raw: string | undefined | null): Connect
         "换用已 bake-in runtime 的交付镜像",
         "检查系统概览 /api/health 中 ktxRuntime.ready",
         "勿依赖容器启动时从公网下载 uv"
+      ]
+    };
+  }
+  if (TLS_RE.test(text)) {
+    return {
+      category: "tls",
+      title: "TLS 证书校验失败",
+      summary: "目标数据库启用了 TLS 加密，但当前无法校验服务器证书（常见于自签或内网证书）。",
+      actions: [
+        "若使用内网或自签证书实例，请开启 trustServerCertificate 后重新测试",
+        "正式环境建议配置受信任的 CA 证书链后再关闭 trustServerCertificate",
+        "确认目标数据库端口与 TLS/TDS 握手设置一致"
       ]
     };
   }

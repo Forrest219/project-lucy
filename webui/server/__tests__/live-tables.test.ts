@@ -110,14 +110,88 @@ describe("Spec 190 — live table provider", () => {
     expect(unknown.status).toBe("error");
     expect(unknown.reason).toBe("PROTOCOL_UNSUPPORTED");
 
-    const sqlserver = await createSqlLiveTableProvider({
+    const oracle = await createSqlLiveTableProvider({
       readConnectionsImpl: async () => [
-        { id: "c1", driver: "sqlserver", wireProtocol: "sqlserver", schemas: [], enabledTables: [] }
+        { id: "c1", driver: "oracle", wireProtocol: "oracle", schemas: [], enabledTables: [] }
       ]
     }).listTables({ projectRoot, connectionId: "c1", schema: "fin", generation: 0 });
-    expect(sqlserver.status).toBe("error");
-    expect(sqlserver.reason).toBe("TABLE_LIST_UNSUPPORTED");
+    expect(oracle.status).toBe("error");
+    expect(oracle.reason).toBe("TABLE_LIST_UNSUPPORTED");
     expect(runSqlMock).not.toHaveBeenCalled();
+  });
+
+  it("REQ-0196 SC-04: lists SQL Server BASE TABLE and VIEW and distinguishes empty schema from SCHEMA_NOT_FOUND via sys.schemas", async () => {
+    const provider = createSqlLiveTableProvider({
+      readConnectionsImpl: async () => [
+        { id: "sql-dw", driver: "sqlserver", wireProtocol: "sqlserver", schemas: ["dbo"], enabledTables: [] }
+      ]
+    });
+
+    // 1. Lists BASE TABLE + VIEW with safe literal schema and zero parameter markers
+    runSqlMock.mockResolvedValueOnce(
+      okSql([
+        ["orders", "BASE TABLE", ""],
+        ["v_orders", "VIEW", ""]
+      ])
+    );
+    const listed = await provider.listTables({
+      projectRoot,
+      connectionId: "sql-dw",
+      schema: "dbo",
+      generation: 0
+    });
+    expect(listed.status).toBe("ok");
+    expect(listed.wireProtocol).toBe("sqlserver");
+    expect(listed.tables).toEqual([
+      { table: "orders", tableType: "BASE TABLE", columnCount: 0 },
+      { table: "v_orders", tableType: "VIEW", columnCount: 0 }
+    ]);
+    const listSql = String(runSqlMock.mock.calls[0]?.[2] ?? "");
+    expect(listSql).toContain("INFORMATION_SCHEMA.TABLES");
+    expect(listSql).toContain("'dbo'");
+    expect(listSql).toContain("'BASE TABLE'");
+    expect(listSql).toContain("'VIEW'");
+    expect(listSql).not.toContain("@");
+
+    // 2. Empty existing schema -> secondary sys.schemas returns [[1]] -> status ok, tables []
+    runSqlMock.mockResolvedValueOnce(okSql([]));
+    runSqlMock.mockResolvedValueOnce(okSql([[1]]));
+    const emptyExisting = await provider.listTables({
+      projectRoot,
+      connectionId: "sql-dw",
+      schema: "empty_schema",
+      generation: 0
+    });
+    expect(emptyExisting.status).toBe("ok");
+    expect(emptyExisting.tables).toEqual([]);
+    expect(String(runSqlMock.mock.calls[2]?.[2] ?? "")).toContain("sys.schemas");
+
+    // 3. Non-existent schema -> secondary sys.schemas returns [] -> SCHEMA_NOT_FOUND
+    runSqlMock.mockResolvedValueOnce(okSql([]));
+    runSqlMock.mockResolvedValueOnce(okSql([]));
+    const missingSchema = await provider.listTables({
+      projectRoot,
+      connectionId: "sql-dw",
+      schema: "no_such_schema",
+      generation: 0
+    });
+    expect(missingSchema.status).toBe("error");
+    expect(missingSchema.reason).toBe("SCHEMA_NOT_FOUND");
+    expect(missingSchema.wireProtocol).toBe("sqlserver");
+
+    // 4. System schemas (sys / INFORMATION_SCHEMA / guest) -> SCHEMA_NOT_FOUND without query
+    const callsBeforeSys = runSqlMock.mock.calls.length;
+    for (const sysSchema of ["sys", "INFORMATION_SCHEMA", "guest"]) {
+      const sysRes = await provider.listTables({
+        projectRoot,
+        connectionId: "sql-dw",
+        schema: sysSchema,
+        generation: 0
+      });
+      expect(sysRes.status).toBe("error");
+      expect(sysRes.reason).toBe("SCHEMA_NOT_FOUND");
+    }
+    expect(runSqlMock.mock.calls.length).toBe(callsBeforeSys);
   });
 
   it("lists table names without reading columns", async () => {

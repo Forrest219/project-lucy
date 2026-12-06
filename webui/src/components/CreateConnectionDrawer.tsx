@@ -8,8 +8,11 @@ import {
   CONNECTION_ID_RULE_HINT,
   DATABASE_TYPES,
   getDatabaseTypeConfig,
+  isEnforcedReadOnlyDriver,
+  isFileBasedDriver,
   validateConnectionId,
-  type DatabaseType
+  type DatabaseType,
+  type DatabaseTypeConfig
 } from "../lib/connectionId";
 import { queryKeys } from "../lib/queryKeys";
 import { SCHEMA_NAME_RULE_HINT, validateSchemaName } from "../lib/schemas";
@@ -52,8 +55,11 @@ function connectionRequest(
   flags: EndpointFlags,
   options: { includePassword?: boolean; password?: string } = {}
 ) {
-  const isSqlite = form.databaseType === "sqlite" || form.driver === "sqlite";
+  const isFileBased = isFileBasedDriver(form.driver) || isFileBasedDriver(form.databaseType);
   const isAthena = form.databaseType === "athena" || form.driver === "athena";
+  const isSqlServer = form.databaseType === "sqlserver" || form.driver === "sqlserver";
+  const enforcedReadOnly =
+    isEnforcedReadOnlyDriver(form.driver) || isEnforcedReadOnlyDriver(form.databaseType);
   const flagsPayload = {
     ...(flags.acknowledgeSeparateConnection ? { acknowledgeSeparateConnection: true } : {}),
     ...(flags.acknowledgeDifferentDatabase ? { acknowledgeDifferentDatabase: true } : {})
@@ -81,8 +87,14 @@ function connectionRequest(
     driver: form.driver,
     ...(form.engine.trim() ? { engine: form.engine.trim() } : {}),
     ...(form.wireProtocol.trim() ? { wireProtocol: form.wireProtocol.trim() } : {}),
-    readonly: isSqlite ? true : form.readonly,
-    ...(isSqlite
+    readonly: enforcedReadOnly ? true : form.readonly,
+    ...(isSqlServer
+      ? {
+          encrypt: true,
+          trustServerCertificate: form.trustServerCertificate
+        }
+      : {}),
+    ...(isFileBased
       ? {}
       : {
           host: form.host.trim(),
@@ -102,10 +114,11 @@ const STEP_LABELS = ["输入连接信息", "新建预览", "确认创建"];
 type FormState = {
   id: string;
   databaseType: DatabaseType;
-  driver: "mysql" | "postgres" | "sqlserver" | "oracle" | "sqlite" | "athena";
+  driver: DatabaseTypeConfig["driver"];
   engine: string;
   wireProtocol: string;
   readonly: boolean;
+  trustServerCertificate: boolean;
   host: string;
   port: string;
   database: string;
@@ -125,6 +138,7 @@ const INITIAL_FORM: FormState = {
   engine: "mysql",
   wireProtocol: "mysql",
   readonly: true,
+  trustServerCertificate: false,
   host: "",
   port: "3306",
   database: "",
@@ -169,6 +183,18 @@ function mapCreateErrorMessage(err: unknown): string {
       return err.message;
     case "CONNECTION_PASSWORD_REQUIRED":
       return "数据库密码为必填项";
+    case "SQLSERVER_READONLY_REQUIRED":
+      return "SQL Server 连接必须启用只读账号意图（readonly: true）";
+    case "CLICKHOUSE_READONLY_REQUIRED":
+      return "ClickHouse 连接必须启用只读账号意图（readonly: true）";
+    case "DUCKDB_READONLY_REQUIRED":
+      return "DuckDB 连接必须启用只读账号意图（readonly: true）";
+    case "DUCKDB_PATH_FORBIDDEN":
+      return "DuckDB 文件路径不合法，仅允许受控目录内的 .duckdb / .db 文件";
+    case "SQLITE_READONLY_REQUIRED":
+      return "SQLite 连接必须启用只读账号意图（readonly: true）";
+    case "SQLITE_PATH_FORBIDDEN":
+      return "SQLite 文件路径不合法，仅允许受控目录内的 .sqlite / .sqlite3 / .db 文件";
     case "FORBIDDEN_PATH":
       return "无法写入连接配置或密码文件";
     case "EXECUTION_RUNTIME_NOT_LOADED":
@@ -204,9 +230,13 @@ export function CreateConnectionDrawer({
   const [created, setCreated] = useState<CreateConnectionResult | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const isSqlite = form.databaseType === "sqlite" || form.driver === "sqlite";
+  const isFileBased = isFileBasedDriver(form.driver) || isFileBasedDriver(form.databaseType);
+  const isDuckdb = form.databaseType === "duckdb" || form.driver === "duckdb";
   const isAthena = form.databaseType === "athena" || form.driver === "athena";
-  const skipsHost = isSqlite || isAthena;
+  const isSqlServer = form.databaseType === "sqlserver" || form.driver === "sqlserver";
+  const enforcedReadOnly =
+    isEnforcedReadOnlyDriver(form.driver) || isEnforcedReadOnlyDriver(form.databaseType);
+  const skipsHost = isFileBased || isAthena;
   const currentConfig = useMemo(
     () => getDatabaseTypeConfig(form.databaseType),
     [form.databaseType]
@@ -226,7 +256,7 @@ export function CreateConnectionDrawer({
   const hostIssue = skipsHost || form.host.trim() ? null : "主机为必填项";
   const databaseIssue = form.database.trim()
     ? null
-    : isSqlite
+    : isFileBased
       ? "数据库文件路径为必填项"
       : isAthena
         ? "默认数据库为必填项"
@@ -259,7 +289,7 @@ export function CreateConnectionDrawer({
   const canPreviewWithProbe = canPreview && (!probeFailed || probeOverride);
   const canProbe = isAthena
     ? !regionIssue && !s3Issue && !databaseIssue
-    : isSqlite
+    : isFileBased
       ? !databaseIssue
       : !hostIssue && !portIssue && !databaseIssue && !usernameIssue && !passwordIssue;
 
@@ -452,6 +482,7 @@ export function CreateConnectionDrawer({
     form.databaseType,
     form.engine,
     form.wireProtocol,
+    form.trustServerCertificate,
     form.host,
     form.port,
     form.database,
@@ -672,7 +703,16 @@ export function CreateConnectionDrawer({
                     ))}
                   </select>
                 </Field>
-                {!isSqlite ? (
+                {enforcedReadOnly ? (
+                  <Field label="只读账号意图" pair>
+                    <span
+                      className="text-sm text-fg-muted"
+                      data-testid={`create-connection-${form.driver}-readonly`}
+                    >
+                      预期只读（<span className="notranslate" translate="no">{currentConfig.label}</span> 连接固定只读）
+                    </span>
+                  </Field>
+                ) : (
                   <Field label="只读账号意图（可选）" pair>
                     <span className="flex items-center gap-2 text-sm">
                       <input
@@ -684,14 +724,33 @@ export function CreateConnectionDrawer({
                       <span>默认开启</span>
                     </span>
                   </Field>
-                ) : (
-                  <Field label="只读账号意图" pair>
-                    <span className="text-sm text-fg-muted" data-testid="create-connection-sqlite-readonly">
-                      预期只读（<span className="notranslate" translate="no">SQLite</span> 连接固定只读）
-                    </span>
-                  </Field>
                 )}
               </FieldPair>
+
+              {isSqlServer ? (
+                <div
+                  className="rounded-md border border-border-default bg-bg-subtle px-3 py-2 text-xs text-fg-muted space-y-1.5"
+                  data-testid="create-connection-sqlserver-tls"
+                >
+                  <div>
+                    <span className="notranslate font-medium text-fg-default" translate="no">TLS</span>{" "}
+                    传输加密：默认启用 <code className="notranslate" translate="no">TDS</code> 加密（
+                    <code className="notranslate" translate="no">encrypt: true</code>）。
+                  </div>
+                  <label className="flex items-center gap-2 text-sm text-fg-default">
+                    <input
+                      type="checkbox"
+                      checked={form.trustServerCertificate}
+                      onChange={(e) => patchForm("trustServerCertificate", e.target.checked)}
+                      data-testid="create-connection-trust-server-certificate"
+                    />
+                    <span>
+                      信任服务器证书（自签证书场景可勾选{" "}
+                      <code className="notranslate" translate="no">trustServerCertificate</code>）
+                    </span>
+                  </label>
+                </div>
+              ) : null}
 
               {isAthena ? (
                 <>
@@ -756,7 +815,7 @@ export function CreateConnectionDrawer({
                     </Field>
                   </FieldPair>
                 </>
-              ) : !isSqlite ? (
+              ) : !isFileBased ? (
                 <>
                   <FieldPair>
                     <Field label="主机" required error={show("host") ? hostIssue : null} pair>
@@ -853,7 +912,11 @@ export function CreateConnectionDrawer({
                   label="数据库文件路径"
                   required
                   error={show("database") ? databaseIssue : null}
-                  hint="相对于项目根目录的 SQLite 数据库文件路径，例如 db/analytics.sqlite"
+                  hint={
+                    isDuckdb
+                      ? "相对于项目根目录的 DuckDB 数据库文件路径（仅 .duckdb / .db），例如 data/analytics.duckdb"
+                      : "相对于项目根目录的 SQLite 数据库文件路径，例如 db/analytics.sqlite"
+                  }
                 >
                   <input
                     className="pl-input notranslate"
@@ -861,7 +924,7 @@ export function CreateConnectionDrawer({
                     value={form.database}
                     onChange={(e) => patchForm("database", e.target.value)}
                     onBlur={() => setTouched((t) => ({ ...t, database: true }))}
-                    placeholder="例如 db/analytics.sqlite"
+                    placeholder={isDuckdb ? "例如 data/analytics.duckdb" : "例如 db/analytics.sqlite"}
                     data-testid="create-connection-database"
                   />
                 </Field>
@@ -929,7 +992,7 @@ export function CreateConnectionDrawer({
                   setProbeAttempted(true);
                   const ready = isAthena
                     ? !regionIssue && !s3Issue && !databaseIssue
-                    : isSqlite
+                    : isFileBased
                       ? !databaseIssue
                       : !hostIssue && !portIssue && !databaseIssue && !usernameIssue && password.length > 0;
                   if (!ready) return;

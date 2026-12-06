@@ -74,11 +74,28 @@ describe("connection-errors", () => {
       "ENOTFOUND db.local",
       "Table 'x' doesn't exist",
       "Unknown system variable 'max_execution_time'",
-      "could not download uv"
+      "could not download uv",
+      "ConnectionError: Failed to connect - self-signed certificate"
     ]) {
       const g = classifyConnectionError(raw);
       const dump = `${g.title} ${g.summary} ${g.actions.join(" ")}`;
       expect(dump).not.toContain("白名单");
     }
+  });
+
+  it("REQ-0196 SC-02: classifies TDS / TLS certificate errors as tls before transport match", () => {
+    const samples = [
+      "Failed to connect to sql.internal:1433 - self-signed certificate in certificate chain",
+      "Error: unable to verify the first certificate",
+      "ERR_TLS_CERT_ALTNAME_INVALID: Hostname/IP does not match certificate's altnames",
+      "TLS handshake failed: DEPTH_ZERO_SELF_SIGNED_CERT"
+    ];
+    for (const raw of samples) {
+      const g = classifyConnectionError(raw);
+      expect(g.category).toBe("tls");
+      expect(g.title).toContain("TLS");
+      expect(g.actions.join(" ")).toContain("trustServerCertificate");
+    }
+    expect(formatConnectionErrorMessage(samples[0])).toContain("trustServerCertificate");
   });
 });

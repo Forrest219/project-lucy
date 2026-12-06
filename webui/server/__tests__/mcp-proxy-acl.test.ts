@@ -828,4 +828,115 @@ describe("MCP proxy ACL enforcement", () => {
       vi.resetModules();
     }
   });
+
+  it("REQ-0196 SC-09: enforces sqlserver readonly guard at proxy/acl for write/DML/GO/no-semicolon multi-SELECT without false positives on legal bracketed columns", async () => {
+    await writeFile(
+      path.join(projectRoot, "ktx.yaml"),
+      `connections:
+  mysql-aliyun:
+    driver: mysql
+    host: localhost
+    port: 3306
+    database: dataforai
+    username: reader
+    password: secret
+    schemas:
+      - dataforai
+    enabled_tables:
+      - dataforai.superstore_orders
+  sql-dw:
+    driver: sqlserver
+    readonly: true
+    host: localhost
+    port: 1433
+    database: dw
+    username: lucy_ro
+    password: secret
+    schemas:
+      - dbo
+    enabled_tables:
+      - dbo.orders
+setup:
+  database_connection_ids:
+    - mysql-aliyun
+    - sql-dw
+`,
+      "utf8"
+    );
+
+    const { authorizeAndRewrite, resetEffectivePolicyForTests } = await import("../proxy/acl");
+    resetEffectivePolicyForTests();
+    const identity = {
+      userId: "superstore_agent",
+      tokenLabel: "proxy-test",
+      tokenHashPrefix: "proxy-test"
+    };
+
+    const badQueries = [
+      "INSERT INTO dbo.orders VALUES (7, 1, 'East', 100, '2026-01-01')",
+      "DROP TABLE dbo.orders",
+      "SELECT * INTO #tmp FROM dbo.orders",
+      "WITH c AS (SELECT 1 AS a) DELETE FROM dbo.orders",
+      "EXEC sp_who",
+      "SP_EXECUTESQL N'SELECT 1'",
+      "SELECT * FROM OPENROWSET('SQLNCLI', 'Server=x', 'SELECT 1')",
+      "USE master",
+      "DBCC CHECKDB",
+      "DECLARE @x INT; SELECT @x",
+      "SELECT 1\nGO\nSELECT 2",
+      "SELECT [a]]; DROP TABLE dbo.orders; --] FROM dbo.orders",
+      "SELECT 1; SELECT 2",
+      "SELECT 1 SELECT * FROM dbo.people"
+    ];
+
+    for (const sql of badQueries) {
+      const decision = await authorizeAndRewrite(
+        identity,
+        "lucy_query",
+        { connectionId: "sql-dw", sql }
+      );
+      expect(decision, `expected SQLSERVER_READONLY_VIOLATION for: ${sql}`).toEqual({
+        allowed: false,
+        reason: "SQLSERVER_READONLY_VIOLATION"
+      });
+    }
+
+    const explainDecision = await authorizeAndRewrite(
+      {
+        userId: "wildcard_agent",
+        tokenLabel: "wildcard-token",
+        tokenHashPrefix: "wildcard-token"
+      },
+      "lucy_explain_query",
+      { connectionId: "sql-dw", query: "DROP TABLE dbo.orders" }
+    );
+    expect(explainDecision).toEqual({
+      allowed: false,
+      reason: "SQLSERVER_READONLY_VIOLATION"
+    });
+
+    // Legal bracketed reserved-word columns & UNION ALL must pass the readonly guard
+    // and only hit the normal raw_query_forbidden check (not SQLSERVER_READONLY_VIOLATION).
+    const legalDecision = await authorizeAndRewrite(
+      identity,
+      "lucy_query",
+      {
+        connectionId: "sql-dw",
+        sql: "SELECT [enable], [save], [send], [begin] FROM dbo.orders UNION ALL SELECT [enable], [save], [send], [begin] FROM dbo.orders"
+      }
+    );
+    expect(legalDecision).toEqual({
+      allowed: false,
+      reason: "raw_query_forbidden"
+    });
+
+    await withProxy(async (port) => {
+      await expectDenied(port, {
+        id: "proxy-deny-sqlserver-write",
+        name: "lucy_query",
+        args: { connectionId: "sql-dw", sql: "DROP TABLE dbo.orders" },
+        reason: "SQLSERVER_READONLY_VIOLATION"
+      });
+    });
+  });
 });

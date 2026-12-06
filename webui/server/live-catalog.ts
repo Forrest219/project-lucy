@@ -42,12 +42,34 @@ ORDER BY n.nspname
 `.trim().replace(/\s+/g, " ");
 
 const SQLSERVER_LIVE_SQL = `
-SELECT s.name AS schema_name, COUNT(t.object_id) AS table_count
-FROM sys.schemas s
-JOIN sys.tables t ON t.schema_id = s.schema_id
-WHERE s.name NOT IN ('sys', 'INFORMATION_SCHEMA', 'guest')
-GROUP BY s.name
-ORDER BY s.name
+SELECT TABLE_SCHEMA AS schema_name, COUNT(*) AS table_count
+FROM INFORMATION_SCHEMA.TABLES
+WHERE TABLE_TYPE IN ('BASE TABLE', 'VIEW')
+  AND TABLE_SCHEMA NOT IN ('sys', 'INFORMATION_SCHEMA', 'guest')
+GROUP BY TABLE_SCHEMA
+ORDER BY TABLE_SCHEMA
+`.trim().replace(/\s+/g, " ");
+
+const CLICKHOUSE_LIVE_SQL = `
+SELECT d.name AS schema_name, countIf(t.name != '' AND t.is_temporary = 0 AND t.name NOT LIKE '.inner%') AS table_count
+FROM system.databases d
+LEFT JOIN system.tables t ON d.name = t.database
+WHERE lower(d.name) NOT IN ('system', 'information_schema')
+GROUP BY d.name
+ORDER BY d.name
+`.trim().replace(/\s+/g, " ");
+
+const DUCKDB_LIVE_SQL = `
+SELECT s.schema_name AS schema_name, COUNT(t.table_name) AS table_count
+FROM information_schema.schemata s
+LEFT JOIN information_schema.tables t
+  ON s.catalog_name = t.table_catalog
+  AND s.schema_name = t.table_schema
+  AND t.table_type IN ('BASE TABLE', 'VIEW')
+WHERE s.catalog_name = current_database()
+  AND s.schema_name NOT IN ('pg_catalog', 'information_schema')
+GROUP BY s.schema_name
+ORDER BY s.schema_name
 `.trim().replace(/\s+/g, " ");
 
 const ORACLE_LIVE_SQL = `
@@ -58,7 +80,7 @@ GROUP BY owner
 ORDER BY owner
 `.trim().replace(/\s+/g, " ");
 
-export type CatalogProtocol = "mysql" | "postgres" | "sqlserver" | "oracle";
+export type CatalogProtocol = "mysql" | "postgres" | "sqlserver" | "oracle" | "clickhouse" | "duckdb";
 
 type CacheEntry = {
   expiresAt: number;
@@ -123,7 +145,9 @@ export function resolveWireProtocol(conn: ConnectionInfo): CatalogProtocol | "un
     conn.wireProtocol === "mysql" ||
     conn.wireProtocol === "postgres" ||
     conn.wireProtocol === "sqlserver" ||
-    conn.wireProtocol === "oracle"
+    conn.wireProtocol === "oracle" ||
+    conn.wireProtocol === "clickhouse" ||
+    conn.wireProtocol === "duckdb"
   ) {
     return conn.wireProtocol;
   }
@@ -132,11 +156,15 @@ export function resolveWireProtocol(conn: ConnectionInfo): CatalogProtocol | "un
   if (engine.includes("postgres")) return "postgres";
   if (engine.includes("sqlserver") || engine.includes("mssql")) return "sqlserver";
   if (engine.includes("oracle")) return "oracle";
+  if (engine.includes("clickhouse")) return "clickhouse";
+  if (engine.includes("duckdb")) return "duckdb";
   const driver = (conn.driver ?? "").toLowerCase();
   if (driver.includes("postgres")) return "postgres";
   if (driver.includes("mysql")) return "mysql";
   if (driver.includes("sqlserver") || driver.includes("mssql")) return "sqlserver";
   if (driver.includes("oracle")) return "oracle";
+  if (driver.includes("clickhouse")) return "clickhouse";
+  if (driver.includes("duckdb")) return "duckdb";
   return "unknown";
 }
 
@@ -144,6 +172,8 @@ function sqlForProtocol(protocol: CatalogProtocol): string {
   if (protocol === "postgres") return POSTGRES_LIVE_SQL;
   if (protocol === "sqlserver") return SQLSERVER_LIVE_SQL;
   if (protocol === "oracle") return ORACLE_LIVE_SQL;
+  if (protocol === "clickhouse") return CLICKHOUSE_LIVE_SQL;
+  if (protocol === "duckdb") return DUCKDB_LIVE_SQL;
   return MYSQL_LIVE_SQL;
 }
 
@@ -231,6 +261,16 @@ function filterSystemSchemas(
   if (protocol === "sqlserver") {
     return schemas.filter(
       (s) => !["sys", "information_schema", "guest"].includes(s.schema.toLowerCase())
+    );
+  }
+  if (protocol === "clickhouse") {
+    return schemas.filter(
+      (s) => !["system", "information_schema"].includes(s.schema.toLowerCase())
+    );
+  }
+  if (protocol === "duckdb") {
+    return schemas.filter(
+      (s) => !["pg_catalog", "information_schema", "temp"].includes(s.schema.toLowerCase())
     );
   }
   if (protocol === "oracle") {

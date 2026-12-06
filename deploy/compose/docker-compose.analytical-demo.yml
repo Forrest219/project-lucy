@@ -1,0 +1,92 @@
+# Shared by lucy and lucy-data-init so `up --build` builds one image.
+x-lucy-build: &lucy-build
+  context: ../..
+  args:
+    KTX_VERSION: "${KTX_VERSION:-0.16.0}"
+    LUCY_BASE_REGISTRY: "${LUCY_BASE_REGISTRY:-registry-1.docker.io}"
+    TARGETPLATFORM: "${TARGETPLATFORM:-linux/arm64}"
+    TARGETARCH: "${TARGETARCH:-arm64}"
+    LUCY_GIT_SHA: "${LUCY_GIT_SHA:-}"
+    LUCY_GIT_DIRTY: "${LUCY_GIT_DIRTY:-}"
+
+services:
+  clickhouse-db:
+    image: clickhouse/clickhouse-server:25.8
+    environment:
+      CLICKHOUSE_DB: analytics_demo
+      CLICKHOUSE_USER: lucy_admin
+      CLICKHOUSE_PASSWORD: "${LUCY_ANALYTICAL_CH_ADMIN_PASSWORD}"
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+      LUCY_ANALYTICAL_CH_RO_PASSWORD: "${LUCY_ANALYTICAL_CH_RO_PASSWORD}"
+    ports:
+      - "${LUCY_ANALYTICAL_DEMO_CH_HOST_PORT:-58123}:8123"
+    networks:
+      default:
+        aliases:
+          - clickhouse-db-alias
+    volumes:
+      - lucy-analytical-demo-ch-data:/var/lib/clickhouse
+      - ../../examples/analytical-demo/clickhouse/01-init.sh:/docker-entrypoint-initdb.d/01-init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "clickhouse-client --host localhost --user lucy_ro --password \"$$LUCY_ANALYTICAL_CH_RO_PASSWORD\" --query \"SELECT 1\" || exit 1"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+
+  lucy-data-init:
+    build: *lucy-build
+    image: project-lucy:analytical-demo
+    user: "0"
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        mkdir -p /data/lucy /data/lucy/config /data/lucy/.ktx /data/lucy/.ktx-ui /data/lucy/data
+        node /mnt/analytical-duckdb/duckdb-fixture-init.cjs
+        chown -R 10001:10001 /data/lucy
+        sha256sum /data/lucy/data/duckdb-demo-fixture.duckdb
+    volumes:
+      - lucy-analytical-demo-data:/data/lucy
+      - ../../examples/analytical-demo/duckdb:/mnt/analytical-duckdb:ro
+    restart: "no"
+    healthcheck:
+      disable: true
+
+  lucy:
+    build: *lucy-build
+    image: project-lucy:analytical-demo
+    environment:
+      KTX_PROJECT_ROOT: /data/lucy
+      LUCY_TEMPLATE_ROOT: /app/examples/analytical-demo/project-template
+      LUCY_WEBUI_HOST: 0.0.0.0
+      LUCY_WEBUI_PORT: "5174"
+      LUCY_PROXY_HOST: 0.0.0.0
+      LUCY_PROXY_PORT: "7879"
+      LUCY_PROXY_UPSTREAM_HOST: 127.0.0.1
+      LUCY_PROXY_UPSTREAM_PORT: "7878"
+      LUCY_CONTENT_ROOT: "${LUCY_CONTENT_ROOT:-/data/lucy/config}"
+      LUCY_DEPLOYMENT_MODE: customer
+      LUCY_WEBUI_BOOTSTRAP_TOKEN_FILE: /run/secrets/webui_bootstrap_token
+      LUCY_WEBUI_COOKIE_SECURE: "0"
+      LUCY_WEBUI_TEST_PROFILE: "1"
+      POSTHOG_DISABLED: "1"
+    ports:
+      - "${LUCY_ANALYTICAL_DEMO_WEBUI_HOST_PORT:-55191}:5174"
+      - "${LUCY_ANALYTICAL_DEMO_PROXY_HOST_PORT:-57891}:7879"
+    volumes:
+      - lucy-analytical-demo-data:/data/lucy
+    secrets:
+      - webui_bootstrap_token
+    depends_on:
+      lucy-data-init:
+        condition: service_completed_successfully
+      clickhouse-db:
+        condition: service_healthy
+
+volumes:
+  lucy-analytical-demo-ch-data:
+  lucy-analytical-demo-data:
+
+secrets:
+  webui_bootstrap_token:
+    file: ${LUCY_ANALYTICAL_DEMO_SECRET_DIR:-./secrets}/webui-bootstrap-token
