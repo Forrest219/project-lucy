@@ -60,7 +60,7 @@
 | G-DAY0（最终共享候选） | TODO | R3；本机预览臂局部 PASS ≠ 最终集成候选 Day-0 | 2026-12-04 |
 | G-SUITE-CDP | BLOCKED | R3；INDEX 仍 FAIL | 2026-12-04 |
 | G-SUITE-LCR | BLOCKED | R3；INDEX：**BLOCKED**（AC11／部分分支） | 2026-12-04 |
-| G-SUITE-WRC | BLOCKED | R3；INDEX 仍 FAIL | 2026-12-04 |
+| G-SUITE-WRC | BLOCKED | R3；r1 复验（2026-12-06，WAL 候选）：宽 Role 写路径稳定复现 `rss-replace`、请求丢失、零写入；小 Role 对照 200；浏览器臂 BLOCKED；修复后重跑 | 2026-12-06 |
 | G-SUITE-RWD | BLOCKED | R3；INDEX 仍 FAIL | 2026-12-04 |
 | G-SUITE-AOC | TODO | R4；0170 代码已落地（`2d958c32`，开发台 S4 待验收）；UAT NOT RUN；本套件待 R3 出口后执行 | 2026-12-04 |
 
