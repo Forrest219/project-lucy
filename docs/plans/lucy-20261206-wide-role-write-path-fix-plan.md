@@ -1,4 +1,4 @@
-# 宽 Role 写路径 RSS 风暴修复 Plan（D 步草案 v0.1）
+# 宽 Role 写路径 RSS 风暴修复 Plan（D 步草案 v0.1）【SUPERSEDED → v1.1】
 
 | 元数据 | 内容 |
 |---|---|
@@ -9,7 +9,7 @@
 | 委托人 | xingchen |
 | 基于材料 | [WRC r1 跑次](../qa/uat/suites/wide-role-cartesian-elimination/runs/2026-12-06-gday0-wrc-r1/report.md) · [归因诊断](../qa/uat/suites/wide-role-cartesian-elimination/runs/2026-12-06-gday0-wide-write-diag/report.md) · [收口执行 Plan](lucy-20261206-g-suite-closure-execution-plan.md) · [LCR C 子集](../qa/uat/suites/lucy-config-control-plane-role/runs/2026-12-06-gday0-c-subset/report.md) |
 | 适用范围 | `lucy-v0.40` 主列车：REQ-0172（宽 Role 写路径）、REQ-0171（控制面替换窗口）、REQ-0143（看门狗保活）交叉面 |
-| 状态 | **v0.1-draft（待终稿确权；确权前不开发运行代码）** |
+| 状态 | **SUPERSEDED**（被取代，2026-12-06）：由 [v1.1 终稿确权](lucy-20261206-wrc01-agents-patch-rss-remediation-plan.md) 吸收本草案全部根因与修复方向并收窄为 T1–T4＋预算倒逼验收；本文件仅留作修订轨迹，任何后续动作以 v1.1 为唯一真源 |
 
 ## 1. 问题陈述（证据摘要）
 

@@ -3,9 +3,9 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | REQ-0172 宽 Role 绑定写路径内存收敛修复 Plan |
-| 文档类型 / 版本 | 修复实施 Plan／**v1.0（终稿）** |
+| 文档类型 / 版本 | 修复实施 Plan／**v1.1（终稿）** |
 | 撰写日期 | 2026-12-06 |
-| 终稿确权 | **委托人明示确权（2026-12-06，v1.0 终审通过）** |
+| 终稿确权 | **委托人明示确权（2026-12-06，v1.1 终审通过；批准按 A→B→C→D 收口推进并吸收本轮诊断与新证据）** |
 | 状态 | **S1｜终稿已确权｜待修复批次开发授权＋落地窗口（G-SUITE closure Plan D 步，C 步完成后）；运行代码保持冻结** |
 | 关联对象 | `REQ-0172`（`WRC-01`）· `REQ-0171`（`lucy-supervisor` 640 MiB `rss-replace`）· [WRC r1 跑次](../qa/uat/suites/wide-role-cartesian-elimination/runs/2026-12-06-gday0-wrc-r1/report.md) |
 | 授权边界 | 本 Plan 已终稿确权（2026-12-06）；**终稿确权 ≠ 开发授权**——运行代码修改仍须委托人对本修复批次另行明示授权，落地窗口按 G-SUITE closure Plan D 步（C 步并行取证完成后）执行；授权前保持运行代码冻结 |
@@ -13,7 +13,9 @@
 
 ## 目标
 
-在不破坏 `PATCH /api/admin/agents/:userId` 既有返回合同（`diff`、`proposedYaml`、`gate`、`effectivePermissions`、`baseObjectVersion`、`previewToken`）的前提下，消除单次请求中对宽 Role（2,800 表）的 **3 次重复权限编译** 与 **整库 Myers Diff** 瞬时内存尖刺，使 `target-3m`（2C/4Gi）下绑定宽 Role 不再触发 `lucy-supervisor` 的 `640 MiB rss-replace` 摘流。
+在不破坏 `PATCH /api/admin/agents/:userId` 既有返回合同（`diff`、`proposedYaml`、`gate`、`effectivePermissions`、`baseObjectVersion`、`previewToken`）的前提下，消除单次请求中对宽 Role（2,800 表）的 **3 次重复权限编译** 与 **整库 Myers Diff** 瞬时内存尖刺，使 `target-3m`（2C/4Gi）下绑定宽 Role **不触发 `lucy-supervisor` 的 `640 MiB rss-replace` 且写请求在替换窗口内不丢失（http 存活）**。
+
+**预算倒逼（v1.1 新增）**：宽 Role 绑定 dryRun 预览的参考预算 `heapDelta ≤ 60 MiB`、wall ≤ 3 s。v1.1 根因测算：单请求 3 次重复编译收敛为至多 1 次后，预估驻留自 +340 MiB 量级降至约 +120 MiB 以下（叠加基线 ~310 MiB 留足够预算余量）；若实测仍超预算或 wall > 30 s，触发**升级处置**：对 preview 做惰性摘要化（计数＋分组摘要，详情按需拉取），该合同层变更需委托人另行单独确权，不夹入本批次。`freshSourceMap` 每次调用重建 997 ms/+144 MiB 的问题并入 T1 备忘录键控（按 `ktx.yaml`＋`enabled_tables` digest 缓存 `SourceMapState`），不再单列任务。
 
 ## 开工前置
 
@@ -24,7 +26,8 @@
 
 1. **自动化单测**：在 `webui/server/__tests__/admin-agents.test.ts` 新增 2,800 表宽 Role × `PATCH /api/admin/agents/:userId`（`dryRun=true` 与 `dryRun=false`）用例，断言 `previewAgentPermissionsForAdmin` 对**同一角色集 digest** 的调用在单请求内至多 1 次（before／after 同 digest 亦复用；含原绑定即为宽 Role 的幂等重绑用例），且合同字段完整。
 2. **类型与静态门禁**：`npm run typecheck` 及 `npm --prefix webui run test:equivalence` 通过。
-3. **实机复验**：重建候选镜像后，在隔离 `target-3m`（2C/4Gi，WAL 权威模式）重跑 `UAT-SUITE-WIDE-ROLE-CARTESIAN` 的 `WRC-01`（服务端与真实前台 Chrome 1920×1080），`PATCH /api/admin/agents/uat_agent_001` 绑定 `uat_role_wide_3k` 正常返回且不再触发 `rss-replace`（`http=000`）。
+3. **实机复验（硬指标）**：重建候选镜像后，在隔离 `target-3m`（2C/4Gi，WAL 权威模式）重跑 `UAT-SUITE-WIDE-ROLE-CARTESIAN` 的 `WRC-01`（服务端与真实前台 Chrome 1920×1080），`PATCH /api/admin/agents/uat_agent_001` 绑定 `uat_role_wide_3k` **正常返回（http=200）且不触发 `rss-replace`（supervisor events 无 `budget_rss_replace`）**，替换窗口写请求（含并发）不丢失。
+4. **预算指标（软指标，v1.1 新增）**：同 hard 复验窗口内前台/服务侧分别采样（≥3 次），dryRun 预览 `heapDelta` 与 wall 记录于跑次；对照参考预算 `heapDelta ≤ 60 MiB`／wall ≤ 3 s 评估偏差——超预算或 wall > 30 s 即触发「目标」节升级处置，不阻断硬指标判定，但须在跑次中如实记录并触发升级评审。
 
 ## Architecture
 
@@ -84,5 +87,6 @@ TypeScript、Fastify、`webui/server/admin/agents.ts`、`webui/server/proxy/acl.
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v1.1 | 2026-12-06 | 终稿确权：吸收 G-SUITE closure B 步归因诊断（宽 Role 预览 175 s／+340 MiB 实测）与委托人对预算倒逼的批准——验收分层为硬指标（不触发 `rss-replace`＋请求不丢）与软指标（heapDelta ≤60 MiB／wall ≤3 s 参考预算）并存，超算上认定收敛 3→1 次后驻留仍可能压线，故以「升级处置」写死摘要化降级路径（合同层变更另确权）；`freshSourceMap` 重建并入 T1 键控备忘录（按 `ktx.yaml`＋`enabled_tables` digest 缓存 `SourceMapState`）。关联分流：F1 拒绝层不一致已单拆登记（不入本批次范围） |
 | v1.0 | 2026-12-06 | 终稿确权：①协同前置改口径——seed↔WAL 以 runbook 执行顺序（先灌 legacy → `stage-access-wal` 导入）解决，本批次不改 `seed-target-3m.mjs`；②T1／验收补 before 侧与提交窗编译覆盖（按角色集 digest 键控备忘录；before/after 同 digest 复用）。委托人明示终审通过，进入「待开发授权」状态 |
 | v0.1 | 2026-12-06 | 初稿落盘（根因定位＋最小修复任务清单 T1–T4＋风险回退）；G-SUITE closure Plan B 步产出 |
