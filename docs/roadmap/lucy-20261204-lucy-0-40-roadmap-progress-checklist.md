@@ -25,21 +25,21 @@
 
 <!-- PM-AUTO-RADAR:START -->
 > **实时聚合摘要（真源直读，零手工抄写）**：目标列车 `v0.40.0` · 锁仓 `commit=PENDING` · 核心完成判定＝**否** · 阻断项 `S5` 收口 **0/12** · 阻断项核心 UAT 全绿 **1/12** · 连接闸就绪 **0/5** · 活跃 Gap：**12 红 ／ 4 黄**。刷新命令：`npm run pm:gaps:sync`。
-> **全仓漏斗严格有序分布（`S0→S5`）**：`S0` 草稿占位 **32**（不入分母）｜活跃分母 **153**（`S1` 37 → `S2` 6 → `S3` 3 → `S4.1` UAT进行中 8 ↔ `S4.2` FAIL返工 14 → `S5` PASS收口 **85**）｜发版门禁 Release Gate **3**。
+> **全仓漏斗严格有序分布（`S0→S5`，三台账分离）**：`S0` 草稿占位 **33**（不入分母）｜活跃分母 **151**（`S1` 35 → `S2` 6 → `S3` 3 → `S4.1` 待测/待收口 8 ↔ `S4.2` FAIL返工 14 → `S5` 合同收口 **85**［其中测试台 PASS **49**］）｜发版门禁 Release Gate **3**。
 
 ### 1. 核心分母实时状态总表（波次 1–4 × 五道闸）
 
 | 稳定 ID | 波次／闸 | 类别 | 开发台（Spec 真源） | 测试台（INDEX 真源） | 判定 | 静态边界与后置说明 |
 |---|---|---|---|---|---|---|
-| `REQ-0171` | 波次 1 · 隔离闸 | 架构底座 | S4（v1.0；验证后置） | `UAT-SUITE-CONTROL-DATA-PLANE-DECOUPLING` → **FAIL**（target-3m） | `[ ]` **红** | 单机控制面／MCP 数据面三进程与 SQLite WAL 隔离；故障窗合法问数不断流 |
-| `REQ-0161` | 波次 1 · 隔离闸 | 架构底座 | S4（v0.5；验证后置） | `UAT-SUITE-LUCY-CONFIG-ROLE` → **BLOCKED**（lean） | `[ ]` **红** | 正式配置写身份 `lucy_config` 接通与 §5.2.1 通用写权转换谓词 |
-| `REQ-0172` | 波次 1 · 组合闸 | 架构底座 | S4（v1.0；验证后置） | `UAT-SUITE-WIDE-ROLE-CARTESIAN` → **FAIL**（target-3m） | `[ ]` **红** | 宽角色组级单写去笛卡尔积与治理全链路 `CR-01`–`CR-06` 去乘法放大 |
-| `REQ-0173` | 波次 1 · 组合闸 | 架构底座 | S4（v1.0；验证后置） | `UAT-SUITE-RUNTIME-WORK-DEDUPLICATION` → **FAIL**（target-3m） | `[ ]` **红** | 问数护栏、语义依赖、描述索引、启用表、外部目录、使用概况与 Ops 七路径去重 |
-| `REQ-0186` | 波次 2 · 规模闸 | 万表夹具 | S4（v1.0） | `UAT-SUITE-TARGET-10K-SCALE-BASELINE` → **PASS**（target-10k） | `[~]` 黄 | `target-10k` ensure/check 基建（发现 ≥10,000／启用 ≥8,000／宽角色 ≥5,000；2C/4Gi） |
-| `REQ-0162` | 波次 2 · 规模闸 | 启用写韧性 | S4（v1.0） | `UAT-SUITE-BULK-TABLE-ONBOARD` → **NOT RUN**（target-3m） | `[ ]` **红** | 大批量选表读结构／Manifest／一次落盘写韧性（注：现合同上限 2k–5k，关闭 B 档 ≥8k 仍需升档合同与后台有界复验） |
-| `REQ-0187` | 波次 3 · 体验闸 | 常用面升档 | S4（v0.1） | `UAT-SUITE-B-TIER-JOURNEY-UX-REVALIDATION` → **PASS**（仅编排） | `[~]` 黄 | B 档治理＋运维观察＋发布／语义配置三面必过旅程总册与 `target-10k` 前置门禁（消费者浏览器跑次另计） |
+| `REQ-0171` | 波次 1 · 隔离闸 | 架构底座 | S4→S4.2（v1.0；验证后置） | `UAT-SUITE-CONTROL-DATA-PLANE-DECOUPLING` → **FAIL**（target-3m） | `[ ]` **红** | 单机控制面／MCP 数据面三进程与 SQLite WAL 隔离；故障窗合法问数不断流 |
+| `REQ-0161` | 波次 1 · 隔离闸 | 架构底座 | S4→S4.1（v0.5；验证后置） | `UAT-SUITE-LUCY-CONFIG-ROLE` → **BLOCKED**（lean） | `[ ]` **红** | 正式配置写身份 `lucy_config` 接通与 §5.2.1 通用写权转换谓词 |
+| `REQ-0172` | 波次 1 · 组合闸 | 架构底座 | S4→S4.2（v1.0；验证后置） | `UAT-SUITE-WIDE-ROLE-CARTESIAN` → **FAIL**（target-3m） | `[ ]` **红** | 宽角色组级单写去笛卡尔积与治理全链路 `CR-01`–`CR-06` 去乘法放大 |
+| `REQ-0173` | 波次 1 · 组合闸 | 架构底座 | S4→S4.2（v1.0；验证后置） | `UAT-SUITE-RUNTIME-WORK-DEDUPLICATION` → **FAIL**（target-3m） | `[ ]` **红** | 问数护栏、语义依赖、描述索引、启用表、外部目录、使用概况与 Ops 七路径去重 |
+| `REQ-0186` | 波次 2 · 规模闸 | 万表夹具 | S4→S4.1（v1.0） | `UAT-SUITE-TARGET-10K-SCALE-BASELINE` → **PASS**（target-10k） | `[~]` 黄 | `target-10k` ensure/check 基建（发现 ≥10,000／启用 ≥8,000／宽角色 ≥5,000；2C/4Gi） |
+| `REQ-0162` | 波次 2 · 规模闸 | 启用写韧性 | S4→S4.2（v1.0） | `UAT-SUITE-BULK-TABLE-ONBOARD` → **FAIL**（target-3m） | `[ ]` **红** | 大批量选表读结构／Manifest／一次落盘写韧性（注：现合同上限 2k–5k，关闭 B 档 ≥8k 仍需升档合同与后台有界复验） |
+| `REQ-0187` | 波次 3 · 体验闸 | 常用面升档 | S4→S4.1（v0.1） | `UAT-SUITE-B-TIER-JOURNEY-UX-REVALIDATION` → **PASS**（仅编排） | `[~]` 黄 | B 档治理＋运维观察＋发布／语义配置三面必过旅程总册与 `target-10k` 前置门禁（消费者浏览器跑次另计） |
 | `REQ-0190` | 波次 4 · 连接闸 | 数据连接总册 | S1（伞形总册，由子 Spec 承载） | 由引擎子项承载 | `[ ]` **红** | SQLite／ClickHouse／DuckDB／SQL Server／Hive 5 类连接达 `verified` 伞形总册与对外手册口径收口 |
-| `REQ-0191` | 波次 4 · 连接闸 | SQLite 闭环 | S4（v0.3） | `UAT-SUITE-SQLITE-CONNECTION-FULL-LOOP` → **NOT RUN**（lean） | `[ ]` **红** | SQLite 通用连接全链路闭环与 `verified` 认证（承接 `REQ-0190` W4-1：路径沙箱／强制只读／读结构／裸表名方案 A／冻结真值 Docker 实机＋前台浏览器） |
+| `REQ-0191` | 波次 4 · 连接闸 | SQLite 闭环 | S4→S4.2（v0.3） | `UAT-SUITE-SQLITE-CONNECTION-FULL-LOOP` → **FAIL**（lean） | `[ ]` **红** | SQLite 通用连接全链路闭环与 `verified` 认证（承接 `REQ-0190` W4-1：路径沙箱／强制只读／读结构／裸表名方案 A／冻结真值 Docker 实机＋前台浏览器） |
 | `REQ-0115` | 波次 4 · 连接闸 | 分析型连接器 | S2（v1.0） | `UAT-SUITE-ANALYTICAL-CONNECTORS` → **NOT RUN**（lean） | `[ ]` **红** | ClickHouse／DuckDB 开放、路径沙箱／强制只读／库内发现／读结构与隔离 Docker 实机 `verified` 认证（承接 `REQ-0190` W4-2） |
 | `REQ-0196` | 波次 4 · 连接闸 | SQL Server 闭环 | S2（v1.0） | `UAT-SUITE-SQLSERVER-CONNECTION-FULL-LOOP` → **NOT RUN**（lean） | `[ ]` **红** | SQL Server 通用连接全链路闭环与 `verified` 认证（承接 `REQ-0190` W4-3：强制只读／T-SQL 守卫／表清单与读结构两段名／冻结真值 Docker 实机＋前台浏览器，关闭冲突 C2） |
 | `REQ-0197` | 波次 4 · 连接闸 | Hive 实机认证 | S2（v1.0） | `UAT-SUITE-HIVE-CONNECTION-VERIFIED-FULL-LOOP` → **NOT RUN**（lean） | `[ ]` **红** | Hive 管理面 `/connections` 接入与隔离 Docker HiveServer2 实机 `verified` 认证（承接 `REQ-0190` W4-4 与 L25-10：配置隔离／分区画像采集／分区门禁与类型保真实机验证） |
@@ -48,7 +48,7 @@
 
 | 目标引擎 | 归属 ID | 矩阵现值 | 目标状态 | 独立 Spec／阶段 | 测试台现值 | 连接闸判定 |
 |---|---|---|---|---|---|---|
-| `SQLite` | `REQ-0191` | `verified` | `verified` | 有（S4） | **NOT RUN** | `[~]` 黄（矩阵已标，待浏览器 UAT） |
+| `SQLite` | `REQ-0191` | `verified` | `verified` | 有（S4→S4.2） | **FAIL** | `[~]` 黄（矩阵已标，待浏览器 UAT） |
 | `ClickHouse` | `REQ-0115` | `unopened` | `verified` | 有（S2） | **NOT RUN** | `[ ]` **红** |
 | `DuckDB` | `REQ-0115` | `unopened` | `verified` | 有（S2） | **NOT RUN** | `[ ]` **红** |
 | `SQL Server` | `REQ-0196` | `experimental` | `verified` | 有（S2） | **NOT RUN** | `[ ]` **红** |
@@ -58,36 +58,36 @@
 
 | 面 | 代表 REQ | 池表目标版本 | 开发台阶段 | 测试台现行判定（档位） | 对 0.40 B 档核心 |
 |---|---|---|---|---|---|
-| 治理配置 | `REQ-0158` 启用表范围进入性能 | `—` | S4 | `UAT-SUITE-ENABLED-TABLES-ENTER-PERF` **PASS**（scale） | `[ ]` 待 B 档复验 |
+| 治理配置 | `REQ-0158` 启用表范围进入性能 | `—` | S5.func | `UAT-SUITE-ENABLED-TABLES-ENTER-PERF` **PASS**（scale） | `[ ]` 待 B 档复验 |
 | 治理配置 | `REQ-0131` WebUI 大目录 Role 配置（2,000–3,000 表）防卡死与 N+1 消除 | `—` | S5.func | `UAT-SUITE-PAGE-DOM-SCALE` **PASS**（target-3m） | `[ ]` 待 B 档复验 |
-| 治理配置 | `REQ-0154` 访问关系图进入性能 | `—` | S4 | `UAT-SUITE-ACCESS-MAP-ENTER-PERF` **PASS**（scale） | `[ ]` 待 B 档复验 |
+| 治理配置 | `REQ-0154` 访问关系图进入性能 | `—` | S5.func | `UAT-SUITE-ACCESS-MAP-ENTER-PERF` **PASS**（scale） | `[ ]` 待 B 档复验 |
 | 治理配置 | `REQ-0145` 治理列表第一页打开 | `—` | S5.func | `UAT-SUITE-ADMIN-LIST-FIRST-PAGE` **PASS**（scale） | `[ ]` 待 B 档复验 |
-| 治理配置 | `REQ-0143` 授权写入不拖死进程 | `—` | S4 | `UAT-SUITE-AUTHORIZATION-WRITE-LIVENESS` **BLOCKED**（target-3m） | `[ ]` **红（现行档已异常）** |
-| 运维观察 | `REQ-0159` 使用概况进入性能 | `—` | S4 | `UAT-SUITE-ADMIN-USAGE-ENTER-PERF` **FAIL**（scale） | `[ ]` **红（现行档已异常）** |
-| 运维观察 | `REQ-0153` 访问日志问询列表第一页打开 | `—` | S4 | `UAT-SUITE-ADMIN-AUDIT-TURNS-FIRST-PAGE` **PASS**（scale） | `[ ]` 待 B 档复验 |
+| 治理配置 | `REQ-0143` 授权写入不拖死进程 | `—` | S4→S4.2 | `UAT-SUITE-AUTHORIZATION-WRITE-LIVENESS` **FAIL**（target-3m） | `[ ]` **红（现行档已异常）** |
+| 运维观察 | `REQ-0159` 使用概况进入性能 | `—` | S4→S4.1 | `UAT-SUITE-ADMIN-USAGE-ENTER-PERF` **PASS**（scale） | `[ ]` 待 B 档复验 |
+| 运维观察 | `REQ-0153` 访问日志问询列表第一页打开 | `—` | S5.func | `UAT-SUITE-ADMIN-AUDIT-TURNS-FIRST-PAGE` **PASS**（scale） | `[ ]` 待 B 档复验 |
 | 运维观察 | `REQ-0150` 系统概览待处理事项轻量读取 | `—` | S5.func | `UAT-SUITE-OVERVIEW-ACTION-LIGHT` **PASS**（scale） | `[ ]` 待 B 档复验 |
-| 发布／语义配置 | `REQ-0156` 发布内容扫描热路径（文件级增量哈希） | `—` | S4 | `UAT-SUITE-PUBLISH-CONTENT-SCAN-HOTPATH` **PASS**（scale） | `[ ]` 待 B 档复验 |
-| 发布／语义配置 | `REQ-0160` 业务 Wiki／业务 Skill 进入性能 | `—` | S4 | `UAT-SUITE-WIKI-SKILL-ENTER-PERF` **PASS**（scale） | `[ ]` 待 B 档复验 |
+| 发布／语义配置 | `REQ-0156` 发布内容扫描热路径（文件级增量哈希） | `—` | S5.func | `UAT-SUITE-PUBLISH-CONTENT-SCAN-HOTPATH` **PASS**（scale） | `[ ]` 待 B 档复验 |
+| 发布／语义配置 | `REQ-0160` 业务 Wiki／业务 Skill 进入性能 | `—` | S5.func | `UAT-SUITE-WIKI-SKILL-ENTER-PERF` **PASS**（scale） | `[ ]` 待 B 档复验 |
 
 ### 4. 实时 Gap 账本（随时调阅；红＝挡核心完成，黄＝治理／收口待闭）
 
 | 级别 | 类型码 | 关联对象 | Gap 事实依据 |
 |---|---|---|---|
-| **红** | `GAP-UAT-RED` | `REQ-0171` | 波次 1 · 隔离闸 开发台 S4（WebUI/Docker/统一验证后置），测试台 `UAT-SUITE-CONTROL-DATA-PLANE-DECOUPLING` 现行判定 **FAIL** |
-| **红** | `GAP-UAT-RED` | `REQ-0161` | 波次 1 · 隔离闸 开发台 S4（WebUI/Docker/统一验证后置），测试台 `UAT-SUITE-LUCY-CONFIG-ROLE` 现行判定 **BLOCKED** |
-| **红** | `GAP-UAT-RED` | `REQ-0172` | 波次 1 · 组合闸 开发台 S4（WebUI/Docker/统一验证后置），测试台 `UAT-SUITE-WIDE-ROLE-CARTESIAN` 现行判定 **FAIL** |
-| **红** | `GAP-UAT-RED` | `REQ-0173` | 波次 1 · 组合闸 开发台 S4（WebUI/Docker/统一验证后置），测试台 `UAT-SUITE-RUNTIME-WORK-DEDUPLICATION` 现行判定 **FAIL** |
-| **黄** | `GAP-S4-CLOSURE` | `REQ-0186` | 波次 2 · 规模闸 测试台 `UAT-SUITE-TARGET-10K-SCALE-BASELINE` 已 PASS，开发台仍处 S4（待收口记录升 S5） |
-| **红** | `GAP-UAT-UNRUN` | `REQ-0162` | 波次 2 · 规模闸 开发台 S4（v1.0），测试台 `UAT-SUITE-BULK-TABLE-ONBOARD` 现为 **NOT RUN**（缺实机／前台浏览器验收证据） |
+| **红** | `GAP-UAT-RED` | `REQ-0171` | 波次 1 · 隔离闸 开发台 S4→S4.2（WebUI/Docker/统一验证后置），测试台 `UAT-SUITE-CONTROL-DATA-PLANE-DECOUPLING` 现行判定 **FAIL** |
+| **红** | `GAP-UAT-RED` | `REQ-0161` | 波次 1 · 隔离闸 开发台 S4→S4.1（WebUI/Docker/统一验证后置），测试台 `UAT-SUITE-LUCY-CONFIG-ROLE` 现行判定 **BLOCKED** |
+| **红** | `GAP-UAT-RED` | `REQ-0172` | 波次 1 · 组合闸 开发台 S4→S4.2（WebUI/Docker/统一验证后置），测试台 `UAT-SUITE-WIDE-ROLE-CARTESIAN` 现行判定 **FAIL** |
+| **红** | `GAP-UAT-RED` | `REQ-0173` | 波次 1 · 组合闸 开发台 S4→S4.2（WebUI/Docker/统一验证后置），测试台 `UAT-SUITE-RUNTIME-WORK-DEDUPLICATION` 现行判定 **FAIL** |
+| **黄** | `GAP-S4-CLOSURE` | `REQ-0186` | 波次 2 · 规模闸 测试台 `UAT-SUITE-TARGET-10K-SCALE-BASELINE` 已 PASS，开发台仍处 S4→S4.1（待收口记录升 S5） |
+| **红** | `GAP-UAT-RED` | `REQ-0162` | 波次 2 · 规模闸 开发台 S4→S4.2，测试台 `UAT-SUITE-BULK-TABLE-ONBOARD` 现行判定 **FAIL** |
 | **红** | `GAP-SCALE-CEILING` | `REQ-0162` | 波次 2 · 规模闸 现行 Spec 合同上限仅 2,000–5,000 表，未覆盖 B 档硬水位 ≥8,000 启用表写韧性与后台有界复验 |
-| **黄** | `GAP-UX-ORCHESTRATION` | `REQ-0187` | 波次 3 · 体验闸 总册编排 preflight 已 PASS（开发台 S4），但不代表消费者页面在 B 档浏览器 PASS |
-| **红** | `GAP-UAT-UNRUN` | `REQ-0191` | 波次 4 · 连接闸 开发台 S4（v0.3），测试台 `UAT-SUITE-SQLITE-CONNECTION-FULL-LOOP` 现为 **NOT RUN**（缺实机／前台浏览器验收证据） |
+| **黄** | `GAP-UX-ORCHESTRATION` | `REQ-0187` | 波次 3 · 体验闸 总册编排 preflight 已 PASS（开发台 S4→S4.1），但不代表消费者页面在 B 档浏览器 PASS |
+| **红** | `GAP-UAT-RED` | `REQ-0191` | 波次 4 · 连接闸 开发台 S4→S4.2，测试台 `UAT-SUITE-SQLITE-CONNECTION-FULL-LOOP` 现行判定 **FAIL** |
 | **红** | `GAP-UAT-UNRUN` | `REQ-0115` | 波次 4 · 连接闸 开发台 S2（v1.0），测试台 `UAT-SUITE-ANALYTICAL-CONNECTORS` 现为 **NOT RUN**（缺实机／前台浏览器验收证据） |
 | **红** | `GAP-UAT-UNRUN` | `REQ-0196` | 波次 4 · 连接闸 开发台 S2（v1.0），测试台 `UAT-SUITE-SQLSERVER-CONNECTION-FULL-LOOP` 现为 **NOT RUN**（缺实机／前台浏览器验收证据） |
 | **红** | `GAP-UAT-UNRUN` | `REQ-0197` | 波次 4 · 连接闸 开发台 S2（v1.0），测试台 `UAT-SUITE-HIVE-CONNECTION-VERIFIED-FULL-LOOP` 现为 **NOT RUN**（缺实机／前台浏览器验收证据） |
-| **黄** | `GAP-CONN-PREMATURE` | `SQLite (REQ-0191)` | 支持矩阵已标 `verified`，但对应 `REQ-0191` 测试台仍为 **NOT RUN**（待前台浏览器跑次落盘闭合 SC-12） |
+| **黄** | `GAP-CONN-PREMATURE` | `SQLite (REQ-0191)` | 支持矩阵已标 `verified`，但对应 `REQ-0191` 测试台仍为 **FAIL**（待前台浏览器跑次落盘闭合 SC-12） |
 | **红** | `GAP-DOC-OVERPROMISE` | `data-sources.html` | 对外用户手册「支持的数据库」仍列出非 verified 引擎：SQL Server(矩阵=experimental)、Oracle(矩阵=roadmap)、Amazon Athena(矩阵=experimental)（违反连接闸不通过红线） |
-| **红** | `GAP-UX-BTIER` | `波次 3 消费者旅程` | 三面 10/10 个代表锚点尚未在 `target-10k`（B 档）完成真实前台浏览器复验；且现行规模档已有红/黄灯：REQ-0143(BLOCKED)、REQ-0159(FAIL) |
+| **红** | `GAP-UX-BTIER` | `波次 3 消费者旅程` | 三面 10/10 个代表锚点尚未在 `target-10k`（B 档）完成真实前台浏览器复验；且现行规模档已有红/黄灯：REQ-0143(FAIL) |
 | **黄** | `GAP-REL-LOCK` | `v0.40.0.json` | 发版锁仓 `commit=PENDING`，Release Gate（原 `S5.rel`）发布取证未开（核心分母收口前保持待定） |
 <!-- PM-AUTO-RADAR:END -->
 
@@ -95,7 +95,7 @@
 
 1. 核心分母 100% 达 `S5`／`S5.func` 功能合同收口且无「验证后置」欠账。
 2. 五道机制闸（隔离闸、组合闸、B 档规模闸、B 档体验闸三面真实前台浏览器旅程、5 类数据连接 Docker 实机 `verified`＋对外手册无过度承诺）活跃红灯 Gap 清零。
-3. 正式切版锁仓后由独立 `S5.rel` 发布取证轨承接上线判定。
+3. 正式切版锁仓后由独立 Release Gate（原 `S5.rel` 发布取证轨）承接上线判定。
 
 ## 风险与非监控边界
 

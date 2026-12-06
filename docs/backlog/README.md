@@ -12,24 +12,23 @@
 
 | 桶 | 阶段码 | 含义 | 统计口径 |
 |---|---|---|---|
-| **草稿与占位** | `S0` | 未立 Spec 占位或草稿区孵化 | 标为 `S0｜` 的行，**不计入**活跃完成率分母，禁改运行代码 |
-| **UAT 验收闭环** | `S4`／`S4.1`／`S4.2` | 代码已落地：`S4.1` UAT 进行中、`S4.2` FAIL 返工 | Spec 可写 `S4`，由 `pm:gaps` 按测试台 `INDEX.md` 自动拆为 `S4.1`/`S4.2` |
-| **UAT PASS 已收口** | `S5`（≡`S5.func`） | 对应 UAT 实测全绿 **`PASS`** 即收口 | 统计 `S5`／`S5｜`／`S5.func`（存量等价）；新收口优先写 `S5` |
+| **草稿与占位** | `S0` | 未入活跃主表（草稿区孵化）或活跃表内无独立 Spec 占位 | 标为 `S0｜` 的行，**不计入**活跃完成率分母，禁改运行代码 |
+| **实现已落地／验收闭环** | `S4`／`S4.1`／`S4.2` | 代码已落地：`S4.1` 待测／阻塞／已测待收口、`S4.2` FAIL 返工 | Spec 可写 `S4`，由 `pm:gaps` 按测试台 `INDEX.md` 自动派生 `S4.1`/`S4.2` |
+| **功能合同收口** | `S5`／`S5.func` | 开发台功能合同（或工程门禁）已收口（裸 `S5`≡`S5.func`；**≠ UAT PASS ≠ 可上线**） | 统计 `S5`／`S5｜`／`S5.func`；测试台 `PASS` 数由 `pm:gaps` 联表 `INDEX.md` 独立披露 |
 | **发版总门禁（原 `S5.rel`）** | `Release Gate`（存量 `S5.rel`） | 整包发版前必过回归门禁（性能／兼容／ACL） | 剥离单需求漏斗，挂在发版锁仓前清单；存量 `S5.rel` 不混入 `S5` 收口分子 |
 | **退出归档** | `S5.defer`／`S5.wont`／`S5.superseded` | 延期／结案不做／被取代 | 沉降在 [归档池](archive.md)，不计入活跃完成率分母 |
 
-**禁止**把未过 UAT 的项或 `Release Gate`（原 `S5.rel`）／退出归档项混入 `S5` 收口分子；口径正文见 [`DEVELOPMENT.md`](../governance/DEVELOPMENT.md)「开发台漏斗阶段码」。顶层 `X_*` 已取消（2026-12-05）。
+**禁止**把开发台 `S5`／`S5.func` 桶冒充测试台 `UAT PASS`，也**禁止**把 `Release Gate`（原 `S5.rel`）或退出归档项混入 `S5` 收口分子；口径正文见 [`DEVELOPMENT.md`](../governance/DEVELOPMENT.md)「开发台漏斗阶段码」。顶层 `X_*` 已取消（2026-12-05）。
 
 ## 活跃需求与概念表
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
-| REQ-0203 | — | 事故修复 | P1（不入既有核心分母） | compileInputsDigest 不覆盖 Schema Manifest（preview→commit 漂移逃逸） | S1｜ | — | [正文](entries/REQ-0203-compile-inputs-digest-manifest-coverage.md)。CR2-fix 实测 product gap；终稿未确权；未获开发授权；≠ 可上线 |
+| REQ-0203 | — | 事故修复 | P1（不入既有核心分母） | compileInputsDigest 不覆盖 Schema Manifest（preview→commit 漂移逃逸） | S0｜ | — | [正文](entries/REQ-0203-compile-inputs-digest-manifest-coverage.md)。CR2-fix 实测 product gap；终稿未确权；未获开发授权；≠ 可上线 |
 | REQ-0200 | — | 事故修复 | P1（不入既有核心分母） | MCP 工具授权门禁与参数校验顺序不一致（白名单外工具拒绝形状分裂） | S0｜ | — | [正文](entries/REQ-0200-mcp-tool-auth-guard-order-consistency.md)。LCR 取证发现 F1；终稿未确权；未获开发授权；≠ 可上线 |
 | REQ-0198 | — | 需求 | P1（0.45 规划，不入 0.40 核心分母） | 受治理语义数据 API（面向 Python／Java 的只读语义接口与固化端点） | S1｜ | v0.45.0 | [正文](entries/REQ-0198-governed-semantic-data-api.md) · [Spec](../specs/lucy-20261206-governed-semantic-data-api-spec.md) v0.1-draft · [Plan](../plans/lucy-20261206-governed-semantic-data-api-plan.md) v0.1-draft。委托人 2026-12-06 批准预占并定档 0.45；前置依赖 REQ-0171 与 0.40 五道闸；终稿未确权；未获开发授权；≠ 可上线 |
 | REQ-0197 | — | 需求 | P0（0.40 核心·波次 4） | Hive 数据连接管理面接入与 Docker 实机 `verified` 认证 | S2｜ | v0.40.0 | [正文](entries/REQ-0197-hive-connection-verified-full-loop.md) · [Spec](../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md) v1.0 · [Plan](../plans/lucy-20261206-hive-connection-verified-full-loop-plan.md) v1.0 · [审阅](../reviews/2026-12-06-req0197-hive-connection-cross-review.md) · [UAT](../qa/uat/suites/hive-connection-verified-full-loop/suite.md) NOT RUN。承接 [REQ-0190](entries/REQ-0190-data-connections-verified-support.md) W4-4 与 L25-10（含 REQ-0171 跨进程代次同步契约）；终稿已确权（2026-12-06）；未获开发授权；≠ 可上线 |
 | REQ-0196 | — | 需求 | P0（0.40 核心·波次 4） | SQL Server 通用数据连接全链路闭环与 `verified` 认证 | S2｜ | v0.40.0 | [正文](entries/REQ-0196-sqlserver-connection-full-loop.md) · [Spec](../specs/lucy-20261206-sqlserver-connection-full-loop-spec.md) v1.0 · [Plan](../plans/lucy-20261206-sqlserver-connection-full-loop-plan.md) v1.0 · [UAT](../qa/uat/suites/sqlserver-connection-full-loop/suite.md) NOT RUN · [审阅](../reviews/2026-12-06-req0196-sqlserver-connection-cross-review.md)。承接 [REQ-0190](entries/REQ-0190-data-connections-verified-support.md) W4-3；终稿已确权（2026-12-06）；未获开发授权；≠ 可上线 |
-| REQ-0195 | — | 需求 | P1（工程门禁） | 跨版本 PM 实时 Gap 巡检与发版台账去状态冗余治理 | S4｜ | — | [正文](entries/REQ-0195-pm-release-gap-radar.md)。只读 `pm:gaps` 巡检／看板同步脚本与单测落地，管理台账去手抄状态冗余；不改产品运行代码 |
 | REQ-0195 | — | 需求 | P1（工程门禁） | 跨版本 PM 实时 Gap 巡检与发版台账去状态冗余治理 | S5 | — | [正文](entries/REQ-0195-pm-release-gap-radar.md) · [出口](../reviews/2026-12-05-b4-engineering-gate-exit.md)。工程门禁已出口（`pm:gaps:test` 绿）；无产品 Spec；≠ 可上线 |
 | REQ-0194 | — | 性能优化 | P1（不入既有核心分母） | 行权限配置链路端到端性能提速（模板批量、写后预热、轻量读取与字段预取） | S1｜ | — | [正文](entries/REQ-0194-row-policy-config-perf.md) · [Spec](../specs/lucy-20261205-row-policy-config-perf-spec.md) v0.1 · [Plan](../plans/lucy-20261205-row-policy-config-perf-plan.md) v0.1 · [UAT](../qa/uat/suites/row-policy-config-perf/suite.md) NOT RUN。与 [REQ-0193](entries/REQ-0193-row-policy-config-ux-v2.md) 按 MECE 拆分；终稿未确权；未获开发授权；≠ 可上线 |
 | REQ-0193 | — | 需求 | P1（不入既有核心分母） | 行权限配置交互主路径升级（向导 V2、视图直达与多表批量套用） | S1｜ | — | [正文](entries/REQ-0193-row-policy-config-ux-v2.md) · [Spec](../specs/lucy-20261205-row-policy-config-ux-v2-spec.md) v0.1 · [Plan](../plans/lucy-20261205-row-policy-config-ux-v2-plan.md) v0.1 · [UAT](../qa/uat/suites/row-policy-config-ux-v2/suite.md) NOT RUN。与 [REQ-0194](entries/REQ-0194-row-policy-config-perf.md) 按 MECE 拆分；终稿未确权；未获开发授权；≠ 可上线 |

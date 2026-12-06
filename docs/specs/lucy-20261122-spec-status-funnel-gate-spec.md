@@ -7,7 +7,7 @@
 | 功能编号 / 优先级 | **P1-73**／REQ-030-094／**P1**（文档治理；不挡原 P0）。**不入 0.30 核心分母**。伞下双规则：`status-funnel`＋姊妹 `status-vocab` |
 | 台账号 | 无。挂现行 `0.30` 执行总账 |
 | 阶段 | S5.func |
-| 状态 | S5.func｜v1.4.1。功能合同已收口（2026-11-22，P1-73／P1-35 S5 收口批）。**v1.4（2026-12-05）**：委托人确认取消顶层 `X_*`，S5＝终态带；`X_REL`→`S5.rel`，`X_DEF`→`S5.defer`／`S5.wont`，`X_SUP`→`S5.superseded`；裸 `S5`≡`S5.func`；**v1.4.1（2026-12-05）**：补齐 D8 双向闭口约束、§5 伪代码与现值镜像（[审阅与自检](../reviews/2026-12-05-funnel-s-substage-consolidation-review.md)，提交 `4af24a08`）。开发授权已获得；Wave A／B 已落地；**v1.1 MIG＋`inventory-stage` 已落地**；**v1.2 降熵补丁（委托人选 A＋B＋C）**：一条主漏斗＋分叉终态；**v1.3 常青需求池增补（2026-11-25）**。SC-01–SC-15 证据关闭（[审计](../reviews/2026-11-22-p1-73-sc-evidence-audit.md)）；实现 CR PASS（[CR](../reviews/2026-11-22-p1-73-status-funnel-implementation-cr.md)）。伞级事实源＝漏斗 Spec。测试台 not_registered；不入核心分母。本条收口不表示可上线 |
+| 状态 | S5.func｜v1.5。功能合同已收口（2026-11-22，P1-73／P1-35 S5 收口批）。**v1.5（2026-12-06）**：对齐 `S0→S5` 有序漏斗并坚持三台账分离——新增 `S0`（草稿占位，不入活跃分母，禁授权口令）与 `S4.1`／`S4.2`（待测或待收口／FAIL 返工，兼容通用 `S4`），开发台 `S5`／`S5.func` 保持「功能合同已收口」（≠ UAT PASS ≠ 可上线），补齐 Spec 自身状态行阶段前缀一致性与 `S3`–`S4.2` 未授权短语拦截；**v1.4.1（2026-12-05）**：补齐 D8 双向闭口约束、§5 伪代码与现值镜像（提交 `4af24a08`）；**v1.4（2026-12-05）**：取消顶层 `X_*`，S5＝终态带；裸 `S5`≡`S5.func`。开发授权已获得；Wave A／B 已落地；**v1.1 MIG＋`inventory-stage` 已落地**；**v1.2 降熵补丁**；**v1.3 常青需求池增补**。SC-01–SC-15 证据关闭（[审计](../reviews/2026-11-22-p1-73-sc-evidence-audit.md)）；实现 CR PASS（[CR](../reviews/2026-11-22-p1-73-status-funnel-implementation-cr.md)）。伞级事实源＝漏斗 Spec。测试台 not_registered；不入核心分母。本条收口不表示可上线 |
 | 决策来源 | 2026-11-22 漏斗＋状态词互补一并审阅；[伞评审](../reviews/2026-11-22-p1-73-status-governance-umbrella-review.md) REQUEST CHANGES；同日委托人批准代理反馈改裁并定稿 |
 | 需求来源 | 自由长文「状态」不可机读；英文／中文两套状态词并行；见 `inbox/20261122-1123-spec-funnel.md` |
 | 实施主体 | 文档、`scripts/lint-spec-docs.mjs`、夹具、`DEVELOPMENT.md`、grandfather json、`package.json`、`lucy-ci.yml`、`test-layers-and-release-gates.md`。**不改** WebUI／Proxy／Ops／KTX 运行时代码 |
@@ -20,6 +20,7 @@
 
 | 版本 | 变更 |
 |---|---|
+| v1.5｜S5.func | 2026-12-06：对齐 `S0→S5` 严格有序漏斗并坚持三台账分离——合法阶段码增补 `S0`（草稿占位）与 `S4.1`／`S4.2`（兼容 `S4`）；开发台 `S5`／`S5.func` 保持「功能合同已收口」（≠ UAT PASS）；D4 扩展 `S0` 禁授权口令、`S3`–`S4.2` 禁未授权短语、Spec 自身状态行阶段前缀须与阶段格一致；D17 校验常青池同 ID 去重。≠ 可上线 |
 | v1.4.1｜S5 | 2026-12-05：按[审阅报告](../reviews/2026-12-05-funnel-s-substage-consolidation-review.md)补齐 D8 双向闭口约束（发布取证仅禁 `S5`／`S5.func`、放行 `S5.rel` 与退出三态；功能合同禁 `S5.rel`），同步 §2／§5 伪代码／SC-06、边界单测与全仓现值镜像（提交 `4af24a08`）。≠ 可上线 |
 | v1.4｜S5 | 2026-12-05：委托人确认取消顶层 `X_DEF`／`X_SUP`／`X_REL`；S5 重定义为终态带；子态 `S5.func`／`S5.rel`／`S5.defer`／`S5.wont`／`S5.superseded`（裸 `S5`≡`S5.func`）；修订 D2／D8／D8b／§3.1／§4.1；lint＋存量 Spec／Plan／常青池同码迁移。完成率仍分列，禁止 `sum(S5.*)`。≠ 可上线 |
 | v1.3｜S5 | 2026-11-25：常青需求池与版本发版列车解耦（[Plan](../plans/lucy-20261125-evergreen-backlog-and-release-train-plan.md)）——D17 扫描面切至 `docs/backlog/README.md` 与 `docs/backlog/archive.md`，总账↔Spec 镜像由同句降为**阶段码同码镜像**；修复 `cells[0]` 加粗 ID 剥离盲区并扩展支持 `REQ-0113+`／`REQ-TE-*`／`REQ-CAL-*`；回填 10 对漏迁历史 Spec/Plan 并从 grandfather 净减 10 条。≠ 可上线 |
@@ -115,10 +116,10 @@ New terms:
 
 | 编号 | 决策 | 裁定 |
 |---|---|---|
-| D1 | 主漏斗 | S1→S2→S3→S4；S5＝**终态带**（离开在途）。**保留 S4**（OQ-1＝A） |
-| D2 | 终态子态 | 取消顶层 X_*。`S5`／`S5.func`＝功能合同收口；`S5.rel`＝发布取证收口；`S5.defer`＝延期；`S5.wont`＝结案不做；`S5.superseded`＝被取代。实施期仍走 S1–S4（见 D8） |
+| D1 | 主漏斗 | `S0→S1→S2→S3→S4.1↔S4.2→S5`（兼容通用 `S4`）；S5＝**终态带**（离开在途）。`S0` 为草稿与无 Spec 占位，不计入活跃完成率分母 |
+| D2 | 终态子态 | 取消顶层 X_*。`S5`／`S5.func`＝功能合同收口（坚持三台账分离：≠ UAT PASS ≠ 可上线）；`S5.rel`＝发布取证收口（新口径整包回归剥离为 Release Gate，存量向后兼容）；`S5.defer`＝延期；`S5.wont`＝结案不做；`S5.superseded`＝被取代 |
 | D3 | 阶段文法 | 恰好一行阶段；单元格去掉空白与 `*` 后整格匹配 CODE（大小写敏感） |
-| D4 | S5 矛盾 | 阶段＝S5 时，状态行去掉空白后若命中「未收口」显式短语表 → 失败。短语表含：`≠功能合同收口`、`≠完整功能合同`、`≠功能已收口`、`功能合同尚未收口`、`功能合同待终稿复核`、`未收口`、`尚未收口`、`实现进行中`。**不含** `Wave 0`。v1 用显式表；正面语义判定留 v1.1。S1／S2 不得含「开发授权已获得」 |
+| D4 | 状态矛盾 | （1）阶段＝S5／S5.func 时，状态行去掉空白后若命中「未收口」显式短语表 → 失败（含 `≠功能合同收口`、`≠完整功能合同`、`≠功能已收口`、`功能合同尚未收口`、`功能合同待终稿复核`、`未收口`、`尚未收口`、`实现进行中`；**不含** `Wave 0`）；（2）`S0`／`S1`／`S2` 不得含「开发授权已获得」；（3）`S3`／`S4`／`S4.1`／`S4.2` 不得含 `终稿未确权`／`未获开发授权`／`开发未授权`；（4）Spec 自身「状态」行若带 `阶段:<CODE>` 或 `<CODE>｜` 前缀，其 CODE 必须等于自身「阶段」格 |
 | D5 | 禁止冒充 | （1）**阶段格**不得含 `可上线`／`UAT PASS`／`测试台PASS`／散文／空格；（2）**状态行**：取首个 `阶段:`／`阶段：` 之后的连续 token，若命中 {`可上线`, `UAT PASS`, `测试台PASS`} → 失败；该 token 为 `≠`-前缀形式（如 `≠可上线`、`≠ UAT PASS`、`≠功能合同收口`）→ 放行（DEVELOPMENT 标准写法） |
 | D6 | 收口范围 | 可选「收口范围」仅当 S5／S5.func |
 | D7 | 镜像 | Plan 状态去空白与前导 `*` 后须以 `阶段:<CODE>`／`CODE｜`／`CODE。` 开头。常青需求池「阶段」列仅做**阶段码同码镜像**（v1.3），不再在池内抄写整句现状 |
@@ -139,12 +140,14 @@ New terms:
 
 | 阶段码 | 推荐中文原子（软） | 说明 |
 |---|---|---|
-| S1 | 草案 | 终稿未确权；未获开发授权 |
+| S0 | 草稿占位 | 未入活跃主表（草稿区孵化）或无独立 Spec 占位；不入活跃分母；未获开发授权 |
+| S1 | 草案 | 活跃主表已有独立 Spec（或范围单伞形总册）；终稿未确权；未获开发授权 |
 | S2 | 终稿已确权 | 已确权、尚未「开发授权已获得」 |
 | S3 | 开发授权已获得 | 实现中或未报实现已落地 |
-| S4 | 实现已落地 **或** 待验收 | 一对多；代码已落地、合同未终态 |
-| S5／S5.func | 功能合同已收口 | 终态带·功能合同；裸 S5≡S5.func；可选收口范围 |
-| S5.rel | 发布取证已收口 | 终态带·发布取证（不是第二条进度链） |
+| S4／S4.1 | 实现已落地 **或** 待验收 | 代码已落地，测试台待测／阻塞或已测待写收口记录升 S5（Spec 可写 S4 由 `pm:gaps` 派生） |
+| S4.2 | UAT FAIL 返工 | 代码已落地，测试台 `FAIL`／`NOT PASS` 返工修复（修毕回 S4.1 复验） |
+| S5／S5.func | 功能合同已收口 | 终态带·功能合同（含工程门禁出口；裸 S5≡S5.func；≠ UAT PASS ≠ 可上线）；可选收口范围 |
+| S5.rel | 发布取证已收口 | 终态带·历史发布取证子态（新口径剥离为 Release Gate；向后兼容） |
 | S5.defer | 延期 | 终态带·退出 |
 | S5.wont | 结案不做 | 终态带·退出 |
 | S5.superseded | 被取代 | 终态带·退出 |
@@ -164,7 +167,7 @@ New terms:
 
 元数据表中匹配 `| 阶段 | … |`（表头去 `*`）。单元格值：去掉空白与全部 `*` 后必须整格等于：
 
-`S1` `S2` `S3` `S4` `S5` `S5.func` `S5.rel` `S5.defer` `S5.wont` `S5.superseded`
+`S0` `S1` `S2` `S3` `S4` `S4.1` `S4.2` `S5` `S5.func` `S5.rel` `S5.defer` `S5.wont` `S5.superseded`
 
 ### 4.2 收口范围（可选）
 
@@ -195,7 +198,9 @@ function checkStatusFunnel(specRel, text, planText, opts):
   if grandfathered and not authorized and not marked:
     return PASS
 
-  code = parseStageCode(text)  # 去 * 后整格；缺/非法 → FAIL
+  code = parseStageCode(text)  # 去 * 后整格 ∈ S0..S5.*；缺/非法 → FAIL
+  if specStatusHasStagePrefix(statusRow(text)) and prefixCode(statusRow(text)) != code:
+    return FAIL("Spec 状态行阶段前缀与阶段格不一致")
   if closeLayer(text) == "发布取证" and isFuncClosed(code):
     return FAIL("发布取证禁止 S5／S5.func；收口用 S5.rel，实施期 S1–S4，退出用 S5.defer／S5.wont／S5.superseded")
   if closeLayer(text) == "功能合同" and code == "S5.rel":
@@ -204,8 +209,10 @@ function checkStatusFunnel(specRel, text, planText, opts):
     return FAIL("S5／S5.func 与未收口短语矛盾")
   if code == "S5.rel" and hitsRelOpenPhraseTable(statusRow(text)):
     return FAIL("S5.rel 与在途短语矛盾")
-  if code in {S1,S2} and statusRow(text).contains("开发授权已获得"):
-    return FAIL("S1/S2 不得含授权口令")
+  if code in {S0,S1,S2} and statusRow(text).contains("开发授权已获得"):
+    return FAIL("S0/S1/S2 不得含授权口令")
+  if code in {S3,S4,S4.1,S4.2} and hitsUnauthPhraseTable(statusRow(text)):
+    return FAIL("S3–S4.2 不得含未确权/未授权短语")
   if stageCellHasProseOrShipAlias(stageCell(text)):  # 阶段格
     return FAIL("阶段格禁止散文/可上线/UAT")
   if statusClaimsStageAlias(statusRow(text)):  # 首个「阶段:」/「阶段：」后连续 token ∈ {可上线, UAT PASS, 测试台PASS}；≠-前缀放行

@@ -860,7 +860,7 @@ function loadGrandfatherFiles() {
   return parsed.files;
 }
 
-/** 主漏斗 S0–S4.2（S4 兼容通用态）；S5＝UAT PASS 已收口（含存量 S5.func / S5.rel / 退出子态）。 */
+/** 主漏斗 S0–S4.2（S4 兼容通用态）；S5＝终态带·功能合同收口（坚持三台账分离：≠ UAT PASS；含 S5.func / S5.rel / 退出子态）。 */
 const FUNNEL_CODES = new Set([
   "S0",
   "S1",
@@ -898,6 +898,14 @@ const FUNNEL_REL_OPEN_PHRASES = [
   "评审前不开发",
   "Wave 0"
 ];
+/** D4(3)：S3–S4.2 已进入授权开发或实现落地，状态行不得含未确权／未授权短语。 */
+const FUNNEL_UNAUTH_PHRASES = [
+  "终稿未确权",
+  "未获开发授权",
+  "开发未授权"
+];
+const FUNNEL_SPEC_STATUS_PREFIX =
+  /^(?:阶段[:：])?(S0|S[1-3]|S4(?:\.[12])?|S5(?:\.(?:func|rel|defer|wont|superseded))?)(?=[｜|。\s]|$)/;
 const FUNNEL_SHIP_ALIAS = /可上线|UAT[ 　]+PASS|测试台PASS/g;
 const FUNNEL_STAGE_COLON = /阶段[:：]/;
 const FUNNEL_GRANDFATHER_FILE = "docs/governance/spec-status-funnel-grandfather.json";
@@ -990,6 +998,13 @@ export function checkStatusFunnel(specRel, specText, planText, options = {}) {
     );
   }
 
+  // D4(4)：Spec 自身「状态」行若带阶段前缀，须与自身「阶段」格一致。
+  const statusStripped = (status ?? "").trim().replace(/^\*+/, "").trim();
+  const selfPrefixMatch = FUNNEL_SPEC_STATUS_PREFIX.exec(statusStripped);
+  if (selfPrefixMatch && selfPrefixMatch[1] !== code) {
+    return fail(`Spec「状态」行阶段前缀 ${selfPrefixMatch[1]} 与「阶段」格 ${code} 不一致（D4）`);
+  }
+
   // D8：闭口层级与终态子态双向约束：发布取证不得标功能合同收口（S5／S5.func）；功能合同不得标发布取证收口（S5.rel）。
   // 发布取证实施期用 S1–S4，收口用 S5.rel，退出可用 S5.defer／S5.wont／S5.superseded。
   const closeLayer = funnelCloseLayer(specText);
@@ -1014,9 +1029,14 @@ export function checkStatusFunnel(specRel, specText, planText, options = {}) {
     if (hit) return fail(`阶段＝S5.rel 时「状态」行不得含在途短语「${hit}」（D8b）`);
   }
 
-  // D4：S0／S1／S2 不得含授权口令。
+  // D4：S0／S1／S2 不得含授权口令；S3–S4.2 不得含未确权／未授权短语。
   if ((code === "S0" || code === "S1" || code === "S2") && authorized) {
     return fail(`阶段＝${code} 时「状态」行不得含「${AUTH_PHRASE}」（D4）`);
+  }
+  if (code === "S3" || code === "S4" || code === "S4.1" || code === "S4.2") {
+    const squashed = status.replace(/\s+/g, "");
+    const hit = FUNNEL_UNAUTH_PHRASES.find((phrase) => squashed.includes(phrase));
+    if (hit) return fail(`阶段＝${code} 时「状态」行不得含未授权短语「${hit}」（D4）`);
   }
 
   // D5(2)：状态行首个「阶段:」后连续 token 不得把 可上线／UAT PASS／测试台PASS 当作阶段码；≠-前缀放行。
@@ -1155,6 +1175,7 @@ export function checkInventoryStageMirror(options = {}) {
   const readText = options.readText ?? ((rel) => read(rel));
   const exists = options.exists ?? ((rel) => existsSync(path.join(repoRoot, rel)));
   const violations = [];
+  const seenReqIds = new Map();
   for (const invRel of files) {
     if (!exists(invRel)) {
       violations.push({ file: invRel, rule: "inventory-stage", message: "执行总账文件不存在" });
@@ -1170,6 +1191,17 @@ export function checkInventoryStageMirror(options = {}) {
       continue;
     }
     for (const row of rows) {
+      if (row.id.startsWith("REQ-")) {
+        if (seenReqIds.has(row.id)) {
+          violations.push({
+            file: invRel,
+            rule: "inventory-stage",
+            message: `${row.id} 在常青需求池重复登记（已见于 ${seenReqIds.get(row.id)}）`
+          });
+          continue;
+        }
+        seenReqIds.set(row.id, invRel);
+      }
       const code = inventoryStagePrefix(row.status);
       if (!code) {
         violations.push({

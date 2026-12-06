@@ -126,14 +126,19 @@ test("syncChecklistText idempotently replaces only the PM-AUTO-RADAR block", () 
   });
   assert.match(reportMd, /实时聚合摘要/);
 });
-test("analyzeRelease computes S0->S5 funnelSummary and derives S4.1/S4.2 from INDEX verdicts", () => {
+test("analyzeRelease computes three-ledger separated S0->S5 funnel, multi-suite S4.2, explicit S4.2 recovery, merged IDs, and duplicate check", () => {
   const backlog = `
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
 | REQ-0910 | — | 需求 | P1 | 草稿占位 | S0｜ | — | [正文](entries/REQ-0910.md) |
+| REQ-030-013／016 | P1-2 | 需求 | P1 | 合并承载历史行 | S1｜ | — | [Spec](../specs/lucy-20261205-demo-a-spec.md) |
 | REQ-0911 | — | 需求 | P0 | 待测项 | S4｜ | v0.99.0 | [Spec](../specs/lucy-20261205-demo-b-spec.md) |
-| REQ-0912 | — | 需求 | P0 | 返工项 | S4｜ | v0.99.0 | [Spec](../specs/lucy-20261205-demo-c-spec.md) |
-| REQ-0913 | — | 需求 | P1 | 已收口 | S5｜ | — | [Spec](../specs/lucy-20261205-demo-d-spec.md) |
+| REQ-0912 | — | 需求 | P0 | 多套件第二套失败 | S4｜ | v0.99.0 | [Spec](../specs/lucy-20261205-demo-c-spec.md) |
+| REQ-0913 | — | 需求 | P1 | 合同收口且UAT通过 | S5.func｜ | — | [Spec](../specs/lucy-20261205-demo-d-spec.md) |
+| REQ-0914 | — | 需求 | P1 | 工程门禁收口无UAT | S5 | — | [正文](entries/REQ-0914.md) |
+| REQ-0915 | — | 需求 | P0 | 显式S4.2已复验PASS | S4.2｜ | v0.99.0 | [Spec](../specs/lucy-20261205-demo-e-spec.md) |
+| REQ-0916 | — | 需求 | P1 | 整包回归门禁 | S5.rel｜ | — | [正文](entries/REQ-0916.md) |
+| REQ-0917 | — | 需求 | P2 | 延期退出 | S5.defer｜ | — | [正文](entries/REQ-0917.md) |
 `;
   const scope = `
 ## 本次发版阻断项
@@ -142,12 +147,16 @@ test("analyzeRelease computes S0->S5 funnelSummary and derives S4.1/S4.2 from IN
 |---|---|---|---|
 | \`REQ-0911\` | 波次 1 | 底座 | 待测 |
 | \`REQ-0912\` | 波次 1 | 底座 | 返工 |
+| \`REQ-0915\` | 波次 2 | 底座 | 已复验待收口 |
 `;
   const index = `
 | Suite | 总账 ID | 路径 | 必做环境 | 最近跑次 | 结果 |
 |---|---|---|---|---|---|
 | \`UAT-SUITE-B\` | **REQ-0911** | [b](b/suite.md) | lean | — | **NOT RUN** |
-| \`UAT-SUITE-C\` | **REQ-0912** | [c](c/suite.md) | lean | — | **FAIL** |
+| \`UAT-SUITE-C1\` | **REQ-0912** | [c1](c1/suite.md) | lean | r1 | **PASS** |
+| \`UAT-SUITE-C2\` | **REQ-0912** | [c2](c2/suite.md) | lean | r1 | **FAIL** |
+| \`UAT-SUITE-D\` | **REQ-0913** | [d](d/suite.md) | lean | r1 | **PASS** |
+| \`UAT-SUITE-E\` | **REQ-0915** | [e](e/suite.md) | lean | r2 | **PASS** |
 `;
   const report = analyzeRelease({
     version: "v0.99.0",
@@ -156,19 +165,38 @@ test("analyzeRelease computes S0->S5 funnelSummary and derives S4.1/S4.2 from IN
     backlogTexts: [backlog],
     indexText: index,
     readSpec: (rel) => {
-      if (rel.endsWith("demo-d-spec.md")) return "| 阶段 | S5 |\n| 状态 | S5｜已收口 |\n";
+      if (rel.endsWith("demo-a-spec.md")) return "| 阶段 | S1 |\n| 状态 | S1｜草案 |\n";
+      if (rel.endsWith("demo-d-spec.md")) return "| 阶段 | S5.func |\n| 状态 | S5.func｜功能合同已收口 |\n";
+      if (rel.endsWith("demo-e-spec.md")) return "| 阶段 | S4.2 |\n| 状态 | S4.2｜返工复验 |\n";
       return "| 阶段 | S4 |\n| 状态 | S4｜待验收 |\n";
     },
   });
   assert.equal(report.funnel.S0, 1);
-  assert.equal(report.funnel["S4.1"], 1);
-  assert.equal(report.funnel["S4.2"], 1);
-  assert.equal(report.funnel.S5, 1);
-  assert.equal(report.funnel.activeTotal, 3);
+  assert.equal(report.funnel.S1, 1);
+  assert.equal(report.funnel["S4.1"], 2); // REQ-0911 (NOT RUN) + REQ-0915 (S4.2 -> S4.1 after PASS)
+  assert.equal(report.funnel["S4.2"], 1); // REQ-0912 (multi-suite second FAIL)
+  assert.equal(report.funnel.S5, 2); // REQ-0913 + REQ-0914
+  assert.equal(report.funnel.S5UatPass, 1); // only REQ-0913 has UAT PASS
+  assert.equal(report.funnel.releaseGate, 1); // REQ-0916
+  assert.equal(report.funnel.activeTotal, 6); // S1(1) + S4.1(2) + S4.2(1) + S5(2); S0/S5.rel/S5.defer excluded
   assert.equal(report.blockers.find((b) => b.id === "REQ-0911").effectiveStage, "S4.1");
   assert.equal(report.blockers.find((b) => b.id === "REQ-0912").effectiveStage, "S4.2");
+  assert.equal(report.blockers.find((b) => b.id === "REQ-0915").effectiveStage, "S4.1");
   const md = renderRadarMarkdown(report);
-  assert.match(md, /全仓漏斗严格有序分布/);
+  assert.match(md, /全仓漏斗严格有序分布（`S0→S5`，三台账分离）/);
+  assert.match(md, /`S5` 合同收口 \*\*2\*\*［其中测试台 PASS \*\*1\*\*］/);
   assert.match(md, /S4→S4\.1/);
   assert.match(md, /S4→S4\.2/);
+  assert.match(md, /S4\.2→S4\.1/);
+
+  // Duplicate ID detection
+  const dupReport = analyzeRelease({
+    version: "v0.99.0",
+    scopeText: scope,
+    releaseJsonText: JSON.stringify({ commit: "PENDING" }),
+    backlogTexts: [backlog + "\n| REQ-0914 | — | 需求 | P1 | 重复登记 | S5 | — | [正文](entries/REQ-0914.md) |\n"],
+    indexText: index,
+    readSpec: () => "| 阶段 | S4 |\n| 状态 | S4｜待验收 |\n",
+  });
+  assert.ok(dupReport.scopeAlignmentIssues.some((msg) => /REQ-0914 在常青需求池重复登记/.test(msg)));
 });

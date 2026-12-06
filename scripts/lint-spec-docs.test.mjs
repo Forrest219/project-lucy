@@ -1085,12 +1085,29 @@ test("单文件严格模式（lintSingleFile）：覆盖 docs/roadmap 且未跟�
     rmSync(tmpAbs, { force: true });
   }
 });
-test("S0 与 S4.1/S4.2：阶段码合法、S0 禁授权口令、Plan 与总账镜像一致", () => {
+test("S0 与 S4.1/S4.2：阶段码合法、S0 禁授权口令、Spec 自身状态前缀自洽、S3–S4.2 禁未授权短语、池表去重", () => {
   assert.deepEqual(runFunnel({ stage: "S0", status: "S0｜草稿占位", planStatus: "S0｜草稿占位" }), []);
   funnelFail(runFunnel({ stage: "S0", status: "开发授权已获得；实现中" }), /不得含「开发授权已获得」/);
-  assert.deepEqual(runFunnel({ stage: "S4.1", status: "S4.1｜UAT 进行中", planStatus: "S4.1｜UAT 进行中" }), []);
+  funnelFail(runFunnel({ stage: "S0", status: "S1｜v0.3 复核修订草案", planStatus: "S0｜草稿占位" }), /状态」行阶段前缀 S1 与「阶段」格 S0 不一致/);
+  funnelFail(runFunnel({ stage: "S4.1", status: "S4.1｜待测；未获开发授权", planStatus: "S4.1｜待测" }), /未授权短语「未获开发授权」/);
+  funnelFail(runFunnel({ stage: "S3", status: "S3｜终稿未确权", planStatus: "S3｜开发中" }), /未授权短语「终稿未确权」/);
+  assert.deepEqual(runFunnel({ stage: "S4.1", status: "S4.1｜实现已落地，待测", planStatus: "S4.1｜实现已落地，待测" }), []);
   assert.deepEqual(runFunnel({ stage: "S4.2", status: "S4.2｜UAT FAIL 返工", planStatus: "S4.2｜UAT FAIL 返工" }), []);
   assert.equal(inventoryStagePrefix("S0｜草稿占位"), "S0");
-  assert.equal(inventoryStagePrefix("S4.1｜UAT 进行中"), "S4.1");
+  assert.equal(inventoryStagePrefix("S4.1｜实现已落地，待测"), "S4.1");
   assert.equal(inventoryStagePrefix("S4.2｜UAT FAIL 返工"), "S4.2");
+
+  const dupBacklog = [
+    "| 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |",
+    "|---|---|---|---|---|---|---|---|",
+    "| REQ-0195 | — | 需求 | P1 | 门禁A | S4｜ | — | [正文](entries/a.md) |",
+    "| REQ-0195 | — | 需求 | P1 | 门禁B | S5 | — | [正文](entries/a.md) |"
+  ].join("\n");
+  const dupViolations = checkInventoryStageMirror({
+    inventoryFiles: ["docs/backlog/dup.md"],
+    readText: () => dupBacklog,
+    exists: () => true
+  });
+  assert.equal(dupViolations.length, 1);
+  assert.match(dupViolations[0].message, /REQ-0195 在常青需求池重复登记/);
 });
