@@ -6,9 +6,9 @@
 | 稳定 ID | `REQ-0196` |
 | 类型 | `需求`（数据连接能力闭环与 `verified` 认证；0.40 波次 4 子项，承接 `REQ-0190` W4-3） |
 | 优先级 | `P0`（入 [0.40 核心方向](../../roadmap/lucy-20261204-lucy-0-40-core-direction.md) 连接闸／波次 4） |
-| 阶段 | `S1`（以配对 Spec 头部「阶段」为唯一事实源） |
+| 阶段 | `S2`（以配对 Spec 头部「阶段」为唯一事实源） |
 | 目标版本 | `v0.40.0` |
-| 授权边界 | 委托人 2026-12-06 授权起草 Spec 套件。**入池 ≠ 终稿确权 ≠ 开发授权**；未获开发授权前禁改运行代码 |
+| 授权边界 | 委托人 2026-12-06 明示终稿确权（S2）。**终稿确权 ≠ 开发授权**；未获开发授权前禁改运行代码 |
 
 ## 来源与背景
 
@@ -36,8 +36,8 @@
 
 ## 关联
 
-- Spec：[docs/specs/lucy-20261206-sqlserver-connection-full-loop-spec.md](../../specs/lucy-20261206-sqlserver-connection-full-loop-spec.md)（`S1｜v0.2-draft`）
-- Plan：[docs/plans/lucy-20261206-sqlserver-connection-full-loop-plan.md](../../plans/lucy-20261206-sqlserver-connection-full-loop-plan.md)（`S1｜v0.2-draft`）
+- Spec：[docs/specs/lucy-20261206-sqlserver-connection-full-loop-spec.md](../../specs/lucy-20261206-sqlserver-connection-full-loop-spec.md)（`S2｜v1.0`）
+- Plan：[docs/plans/lucy-20261206-sqlserver-connection-full-loop-plan.md](../../plans/lucy-20261206-sqlserver-connection-full-loop-plan.md)（`S2｜v1.0`）
 - 审阅：[docs/reviews/2026-12-06-req0196-sqlserver-connection-cross-review.md](../../reviews/2026-12-06-req0196-sqlserver-connection-cross-review.md)
 - UAT：[UAT-SUITE-SQLSERVER-CONNECTION-FULL-LOOP](../../qa/uat/suites/sqlserver-connection-full-loop/suite.md)（`NOT RUN`）
 - 伞形总册：[REQ-0190](REQ-0190-data-connections-verified-support.md)

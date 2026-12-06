@@ -2,10 +2,10 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 分阶段实施计划／**v0.4-draft** |
+| 文档类型 / 版本 | 分阶段实施计划／**v1.0** |
 | 日期 / 功能编号 | 2026-12-06／**REQ-0115**（P0，0.40 核心·波次 4·连接闸，承接 `REQ-0190` W4-2） |
-| 状态 | S1｜v0.4-draft。草案（已按 [2026-12-06 独立对抗审阅](../reviews/2026-12-06-req0115-analytical-connectors-cross-review.md) 同步 R1 F-01–F-12 与 R2 AR-01、AR-03–AR-10 优化）；终稿未确权；未获开发授权；测试台 `NOT RUN`（`UAT-SUITE-ANALYTICAL-CONNECTORS` 已登记）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
-| 授权边界 | 草案；终稿未确权；未获开发授权，禁止修改运行代码 |
+| 状态 | S2｜**v1.0；终稿已确权**（委托人 2026-12-06 明示确认；已按 [2026-12-06 独立对抗审阅](../reviews/2026-12-06-req0115-analytical-connectors-cross-review.md) 同步 R1 F-01–F-12 与 R2 AR-01、AR-03–AR-10 优化）；未获开发授权；测试台 `NOT RUN`（`UAT-SUITE-ANALYTICAL-CONNECTORS` 已登记）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 授权边界 | 终稿已确权；未获开发授权，禁止修改运行代码 |
 | 验收 | Spec `SC-01`–`SC-12`；测试台 [`UAT-SUITE-ANALYTICAL-CONNECTORS`](../qa/uat/suites/analytical-connectors-full-loop/suite.md) |
 | 关联 | [Spec](../specs/lucy-20261126-ktx-analytical-connectors-rollout-spec.md) · [独立对抗审阅](../reviews/2026-12-06-req0115-analytical-connectors-cross-review.md) · [总册 REQ-0190](../backlog/entries/REQ-0190-data-connections-verified-support.md) · [数据库支持矩阵](../governance/database-support-matrix.md) · [标杆参考 REQ-0191](../specs/lucy-20261205-sqlite-connection-full-loop-spec.md) |
 
@@ -15,7 +15,7 @@
 
 ## 开工前置
 
-1. 完成 Spec `v0.4-draft` 评审与委托人终稿确权（S2）并取得开发授权（S3）。
+1. Spec `v1.0` 已终稿确权（S2）；待取得委托人开发授权（S3）后开工。
 2. 只读核查当前容器镜像内 `@kaelio/ktx@0.16.0` `dist/connectors/clickhouse/` 与 `dist/connectors/duckdb/` 的真实 `ktx.yaml` 字段契约（ClickHouse `username` vs `user`、`password`、`protocol`/`tls`；DuckDB `path` vs `database`、`readonly`）、原生依赖（`amd64`/`arm64`）、物理表名返回值（锁定分支 A `main.<table>` 或分支 B 裸表名）与只读超时行为，确认无需上游改码。
 3. 确认 `REQ-0115` 已挂 `v0.40.0-scope.md` 波次 4 与连接闸目标矩阵、`docs/governance/e2e-ledger.md` §2，且 `UAT-SUITE-ANALYTICAL-CONNECTORS` 已同步登记 `docs/qa/uat/INDEX.md` 与 `docs/qa/uat/suite-faces.json`。
 
@@ -69,7 +69,7 @@
 
 ## 完成定义
 
-Spec `v0.4-draft` 终稿确权（S2）→ 开发授权（S3）→ Task 1–5 实施与单测全绿 → 隔离 Docker 双冒烟与 `ANA-R0`–`ANA-07`（含真实前台浏览器与分列计时）全必做通过并落盘跑次报告 → 更新 `database-support-matrix.md` 晋级 `verified` 与 `version-matrix.md` §4 指针 → `ANA-08` 核验矩阵指针后整体宣告 `UAT-SUITE-ANALYTICAL-CONNECTORS` PASS → 委托人验收与功能合同收口（S5）。
+Spec `v1.0` 终稿已确权（S2）→ 开发授权（S3）→ Task 1–5 实施与单测全绿 → 隔离 Docker 双冒烟与 `ANA-R0`–`ANA-07`（含真实前台浏览器与分列计时）全必做通过并落盘跑次报告 → 更新 `database-support-matrix.md` 晋级 `verified` 与 `version-matrix.md` §4 指针 → `ANA-08` 核验矩阵指针后整体宣告 `UAT-SUITE-ANALYTICAL-CONNECTORS` PASS → 委托人验收与功能合同收口（S5）。
 
 ## 风险
 

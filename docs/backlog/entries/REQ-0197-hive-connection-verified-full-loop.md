@@ -6,9 +6,9 @@
 | 稳定 ID | `REQ-0197` |
 | 类型 | `需求`（数据连接能力闭环与 `verified` 认证；0.40 波次 4 子项，承接 `REQ-0190` W4-4 与 L25-10 执行波） |
 | 优先级 | `P0`（入 [0.40 核心方向](../../roadmap/lucy-20261204-lucy-0-40-core-direction.md) 连接闸／波次 4） |
-| 阶段 | `S1`（以配对 Spec 头部「阶段」为唯一事实源） |
+| 阶段 | `S2`（以配对 Spec 头部「阶段」为唯一事实源） |
 | 目标版本 | `v0.40.0` |
-| 授权边界 | 委托人 2026-12-06 授权起草 Spec 套件。**入池 ≠ 终稿确权 ≠ 开发授权**；未获开发授权前禁改运行代码 |
+| 授权边界 | 委托人 2026-12-06 明示终稿确权（S2）。**终稿确权 ≠ 开发授权**；未获开发授权前禁改运行代码 |
 
 ## 来源与背景
 
@@ -25,20 +25,21 @@
 
 ## 受影响画像
 
-- `P1 问数方 ↑`、`P2 治理方 ↑`、`P3 运维方 ↑`、`P4 管理层 ↑`（详见配对 Spec「受影响画像」）。
+- `P1·问数面 ↑／P1·报告面 ＝`、`P2·语义口径面 ↑／P2·权限授权面 ↑`、`P3·交付运维面 ↑／P3·运行观察面 ＝`、`P4·口径质量面 ↑／P4·业务结果面 ＝`（详见配对 Spec「受影响画像」）。
 
 ## 非目标与边界
 
-- 不修改 `@kaelio/ktx` 上游源码，不把 Hive 配置混入 `ktx.yaml`。
+- 不修改 `@kaelio/ktx` 上游源码，不把 Hive 配置混入 `ktx.yaml`，不向 0.40 基础镜像引入 JRE。
 - 不经 Doris／SelectDB／Trino 冒充 Hive 直连。
 - 不开放 Hive DML／DDL、`ADD JAR`、`SET`、`USE`、自定义 JDBC URL／JAR 或跨连接联邦。
-- 不在 0.40 要求客户特定 Kerberos／LDAP 生产现场认证矩阵（归独立发布取证 `HIV25`）。
+- 不在 0.40 要求客户特定 Kerberos／Knox 生产现场认证矩阵（归独立发布取证 `HIV25`）。
 - 本条目不构成开发授权。
 
 ## 关联
 
-- Spec：[docs/specs/lucy-20261206-hive-connection-verified-full-loop-spec.md](../../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md)（`S1｜v0.1-draft`）
-- Plan：[docs/plans/lucy-20261206-hive-connection-verified-full-loop-plan.md](../../plans/lucy-20261206-hive-connection-verified-full-loop-plan.md)（`S1｜v0.1-draft`）
+- Spec：[docs/specs/lucy-20261206-hive-connection-verified-full-loop-spec.md](../../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md)（`S2｜v1.0`）
+- 交叉审阅：[docs/reviews/2026-12-06-req0197-hive-connection-cross-review.md](../../reviews/2026-12-06-req0197-hive-connection-cross-review.md)
+- Plan：[docs/plans/lucy-20261206-hive-connection-verified-full-loop-plan.md](../../plans/lucy-20261206-hive-connection-verified-full-loop-plan.md)（`S2｜v1.0`）
 - UAT：[UAT-SUITE-HIVE-CONNECTION-VERIFIED-FULL-LOOP](../../qa/uat/suites/hive-connection-verified-full-loop/suite.md)（`NOT RUN`）
 - 上游已收口 Spec：[Hive 问数执行侧 Spec](../../specs/lucy-20261030-hive-query-execution-spec.md) · [Hive 直连编译侧 Spec](../../specs/lucy-20261025-v0p25-hive-direct-connection-spec.md)
 - 伞形总册：[REQ-0190](REQ-0190-data-connections-verified-support.md)

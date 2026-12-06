@@ -2,10 +2,10 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 分阶段实施计划／**v0.2-draft** |
+| 文档类型 / 版本 | 分阶段实施计划／**v1.0** |
 | 日期 / 功能编号 | 2026-12-06／**REQ-0196**（P0，0.40 核心·波次 4·连接闸，承接 `REQ-0190` W4-3） |
-| 状态 | S1｜v0.2-draft。草案；终稿未确权；未获开发授权；测试台 `NOT RUN`（`UAT-SUITE-SQLSERVER-CONNECTION-FULL-LOOP` 已登记）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
-| 授权边界 | 草案；终稿未确权；未获开发授权，禁止修改运行代码 |
+| 状态 | S2｜**v1.0；终稿已确权**（委托人 2026-12-06 明示确认，同步配对 Spec v1.0）；未获开发授权；测试台 `NOT RUN`（`UAT-SUITE-SQLSERVER-CONNECTION-FULL-LOOP` 已登记）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 授权边界 | 终稿已确权；未获开发授权，禁止修改运行代码 |
 | 验收 | Spec `SC-01`–`SC-12`；测试台 [`UAT-SUITE-SQLSERVER-CONNECTION-FULL-LOOP`](../qa/uat/suites/sqlserver-connection-full-loop/suite.md) |
 | 关联 | [Spec](../specs/lucy-20261206-sqlserver-connection-full-loop-spec.md) · [对抗审阅报告](../reviews/2026-12-06-req0196-sqlserver-connection-cross-review.md) · [需求正文](../backlog/entries/REQ-0196-sqlserver-connection-full-loop.md) · [总册 REQ-0190](../backlog/entries/REQ-0190-data-connections-verified-support.md) · [数据库支持矩阵](../governance/database-support-matrix.md) |
 
@@ -13,6 +13,8 @@
 
 | 版本 | 变更 |
 |---|---|
+| v1.0 | 2026-12-06 **终稿确权（S2）**：同步配对 Spec `v1.0` 定稿，未获开发授权前禁改运行代码。 |
+| v0.3-draft | 2026-12-06 同步配对 Spec `v0.3-draft`：在 Task 1 `sqlserver-readonly-guard.ts` 补齐引号/方括号业务列名（`[enable]`/`[save]`/`[send]` 等）`__IDENT__` 占位防误杀与 T-SQL 无分号多顶层 `SELECT` 拦截单测。 |
 | v0.2-draft | 2026-12-06 吸收独立对抗审阅 F-01–F-14：补齐容器内 KTX `0.16.0` SQL Server TLS 键名实查前置硬门禁；补全 `connection-errors.ts`/`index.ts`/`proxy/acl.ts`/`types.ts` 目标文件清单；明确受影响的 3 处既有负例单测迁移至 `oracle`；收窄端点编辑不改 `database`；移除已 EOL 的 Azure SQL Edge 风险备选并写实 `mssql/server:2022-latest` + `sqlcmd` 路径与幂等初始化细节；补充 SC ↔ Task ↔ UAT 追踪。 |
 | v0.1-draft | 2026-12-06 初稿落盘。 |
 
@@ -22,7 +24,7 @@
 
 ## 开工前置
 
-1. 完成 Spec `v0.2-draft` 委托人终稿确权（S2）并取得开发授权（S3）。
+1. Spec `v1.0` 已终稿确权（S2）；待取得委托人开发授权（S3）后开工。
 2. **KTX `0.16.0` SQL Server 连接器只读实查硬门禁（F-01）**：在容器镜像内只读核查 `/usr/local/lib/node_modules/@kaelio/ktx/dist/connectors/sqlserver/` 对 `encrypt` / `trustServerCertificate`（或蛇形/嵌套键名）、只读账号查询与 30s/120s 超时参数的确切实现，确认 `ktx.yaml` 键名与无需上游改码后再动 `project.ts`。
 3. 确认 `REQ-0196` 已挂 `v0.40.0-scope.md` 波次 4 与连接闸目标矩阵、`docs/governance/e2e-ledger.md` §2，且 `UAT-SUITE-SQLSERVER-CONNECTION-FULL-LOOP` 已同步登记 `docs/qa/uat/INDEX.md` 与 `docs/qa/uat/suite-faces.json`。
 

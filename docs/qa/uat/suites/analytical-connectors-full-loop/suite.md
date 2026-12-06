@@ -5,7 +5,7 @@
 | Suite ID | `UAT-SUITE-ANALYTICAL-CONNECTORS` |
 | 总账 ID | **REQ-0115**（0.40 核心·波次 4·连接闸，承接 `REQ-0190` W4-2） |
 | 目标 | 在隔离 Docker 环境中基于冻结只读样本验证 ClickHouse 与 DuckDB 从「安全新建／DuckDB 路径沙箱与符号链接对抗／唯一只读拒绝码／编辑回滚 → 库内发现 → 列类型解包与自动读取表结构 → 启用表 → ACL／Row Policy（`proven`）→ 冻结真值 MCP 问数与纯 `SELECT` 危险表函数／写绕过拦截」全链路闭环，产出双引擎 `verified` 实机证据 |
-| 合同回链 | [Spec](../../../../specs/lucy-20261126-ktx-analytical-connectors-rollout-spec.md) v0.4-draft SC-01–SC-12；[Plan](../../../../plans/lucy-20261126-ktx-analytical-connectors-rollout-plan.md) v0.4-draft；[数据库支持矩阵](../../../../governance/database-support-matrix.md) |
+| 合同回链 | [Spec](../../../../specs/lucy-20261126-ktx-analytical-connectors-rollout-spec.md) v1.0 SC-01–SC-12；[Plan](../../../../plans/lucy-20261126-ktx-analytical-connectors-rollout-plan.md) v1.0；[数据库支持矩阵](../../../../governance/database-support-matrix.md) |
 | 跑次 | 尚无（`NOT RUN`） |
 
 ## 必做环境与冻结样本真值
@@ -36,5 +36,5 @@
 
 ## 边界
 
-- 登记 ≠ 执行；开发台现为 `S1`（`v0.4-draft` 草案，终稿未确权，未获开发授权；测试台 `NOT RUN`）。
+- 登记 ≠ 执行；开发台现为 `S2`（`v1.0` 终稿已确权，未获开发授权；测试台 `NOT RUN`）。
 - 本套件 PASS 仅证明 ClickHouse 与 DuckDB 达成波次 4 引擎 `verified` 条件，≠ 0.40 核心完成 ≠ 可上线。

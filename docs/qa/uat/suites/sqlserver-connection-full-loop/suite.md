@@ -5,7 +5,7 @@
 | Suite ID | `UAT-SUITE-SQLSERVER-CONNECTION-FULL-LOOP` |
 | 总账 ID | **REQ-0196**（0.40 核心·波次 4·连接闸，承接 `REQ-0190` W4-3） |
 | 目标 | 在隔离 Docker 环境中基于冻结只读样本验证 SQL Server 连接从「安全新建／强制只读／TDS TLS 选项／端点编辑回滚 → 库内 Schema 与表清单发现 → 自动读取表结构（含原生类型映射与两段名 Manifest）→ 启用表（兼容既有三段名合同）→ ACL／行级策略 → 冻结真值 MCP 问数与 T-SQL 只读绕过守卫」全链路闭环，产出 `verified` 实机证据并关闭冲突 C2 |
-| 合同回链 | [Spec](../../../../specs/lucy-20261206-sqlserver-connection-full-loop-spec.md) v0.2-draft SC-01–SC-12；[Plan](../../../../plans/lucy-20261206-sqlserver-connection-full-loop-plan.md) v0.2-draft；[数据库支持矩阵](../../../../governance/database-support-matrix.md) |
+| 合同回链 | [Spec](../../../../specs/lucy-20261206-sqlserver-connection-full-loop-spec.md) v1.0 SC-01–SC-12；[Plan](../../../../plans/lucy-20261206-sqlserver-connection-full-loop-plan.md) v1.0；[数据库支持矩阵](../../../../governance/database-support-matrix.md) |
 | 跑次 | 尚无（`NOT RUN`） |
 
 ## 必做环境与冻结样本真值
@@ -34,5 +34,5 @@
 
 ## 边界
 
-- 登记 ≠ 执行；开发台现为 `S1`（`v0.2-draft` 草案，终稿未确权，未获开发授权；测试台 `NOT RUN`）。
+- 登记 ≠ 执行；开发台现为 `S2`（`v1.0` 终稿已确权，未获开发授权；测试台 `NOT RUN`）。
 - 本套件 PASS 仅证明 SQL Server 达成波次 4 单引擎 `verified` 条件，≠ 0.40 核心完成 ≠ 可上线。

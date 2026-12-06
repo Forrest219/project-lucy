@@ -2,47 +2,65 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 分阶段实施计划／**v0.1-draft** |
+| 文档类型 / 版本 | 分阶段实施计划／**v1.0** |
 | 日期 / 功能编号 | 2026-12-06／**REQ-0197**（P0，0.40 核心·波次 4·连接闸，承接 `REQ-0190` W4-4 与 L25-10） |
-| 状态 | S1｜v0.1-draft。草案；终稿未确权；未获开发授权；测试台 `NOT RUN`（`UAT-SUITE-HIVE-CONNECTION-VERIFIED-FULL-LOOP` 已登记）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
-| 授权边界 | 草案；终稿未确权；未获开发授权，禁止修改运行代码 |
+| 状态 | S2｜**v1.0；终稿已确权**（委托人 2026-12-06 明示确认；已按交叉审阅修订并合入委托人原生支持四项裁决）；未获开发授权；测试台 `NOT RUN`（`UAT-SUITE-HIVE-CONNECTION-VERIFIED-FULL-LOOP` 已登记）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 授权边界 | 终稿已确权；未获开发授权，禁止修改运行代码 |
 | 验收 | Spec `SC-01`–`SC-12`；测试台 [`UAT-SUITE-HIVE-CONNECTION-VERIFIED-FULL-LOOP`](../qa/uat/suites/hive-connection-verified-full-loop/suite.md) |
-| 关联 | [Spec](../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md) · [需求正文](../backlog/entries/REQ-0197-hive-connection-verified-full-loop.md) · [上游执行侧 Spec](../specs/lucy-20261030-hive-query-execution-spec.md) · [总册 REQ-0190](../backlog/entries/REQ-0190-data-connections-verified-support.md) · [数据库支持矩阵](../governance/database-support-matrix.md) |
+| 关联 | [Spec](../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md) · [交叉审阅报告](../reviews/2026-12-06-req0197-hive-connection-cross-review.md) · [需求正文](../backlog/entries/REQ-0197-hive-connection-verified-full-loop.md) · [上游执行侧 Spec](../specs/lucy-20261030-hive-query-execution-spec.md) · [总册 REQ-0190](../backlog/entries/REQ-0190-data-connections-verified-support.md) · [数据库支持矩阵](../governance/database-support-matrix.md) |
+
+### Changelog
+
+| 版本 | 变更 |
+|---|---|
+| v1.0 | 2026-12-06 **终稿确权（S2）**：同步配对 Spec `v1.0` 定稿，未获开发授权前禁改运行代码。 |
+| v0.2-draft | 2026-12-06 按交叉审阅报告（F-01–F-09）与委托人四项裁决修订：明确内置受管 Node.js HS2 Thrift/TCLIService Worker（零 JRE）及 0.5 天真机协议核验门槛；将「写隔离、读统一」共享层改造（`project.ts`/`index.ts`/`semantic-assets.ts`/`source-closure.ts`/`acl.ts`/`row-policy-capability.ts`/`mcp-proxy.ts`）、`partition-gate.ts` 三项定向修补、`.lucy/hive-secrets/` 独立凭据托管、5 项术语主表补录、连接删除闭环及无下划线 Docker 网络与本地聚合引擎配置逐项拆入 Task 1–4。 |
+| v0.1-draft | 2026-12-06 初稿落盘。 |
 
 ## 目标
 
-在不回开既有 Hive 编译侧与执行侧 Wave A 出口、不修改 `@kaelio/ktx` 源码且不污染 `ktx.yaml` 的前提下，补齐 `/connections` 管理面对 Hive（HiveServer2）的新建／编辑／连通探测／分区画像展示与采集闭环，搭建隔离 Docker HiveServer2 冻结样本夹具与可复跑 `smoke:p0:hive-demo`，在真实 HS2 上完成分区门禁、ACL／行策略与类型保真端到端实机验证，使 Hive 在 `database-support-matrix.md` 由 `planned` 晋级 `verified`。
+在不回开既有 Hive 编译侧与执行侧 Wave A 出口、不修改 `@kaelio/ktx` 源码、不污染 `ktx.yaml` 且不向基础镜像引入 JRE 的前提下，将 Hive 打造为 Lucy 原生支持对象：实现内置受管 Node.js HS2 Thrift/TCLIService Worker、打通「写隔离、读统一」全链路管理面与 MCP 准入／发现、补齐 `/connections` 新建／编辑／删除／连通探测／分区画像展示与采集闭环、修补 `partition-gate.ts` 三项真实缺陷并装配生产期代理上下文、搭建隔离 Docker HiveServer2 冻结样本夹具与可复跑 `smoke:p0:hive-demo`，在真实 HS2 上完成端到端实机验证，使 Hive 在 `database-support-matrix.md` 从 §3.1 移入 §3 并由 `planned` 晋级 `verified`（对外口径诚实标注认证范围边界）。
 
 ## 开工前置
 
-1. 完成 Spec `v0.1-draft` 评审与委托人终稿确权并取得开发授权。
-2. 只读核查当前 `webui/server/hive/*`（`jdbc-worker.ts`、`partition-profile.ts`、`config.ts`、`proxy-hook.ts`）与 `webui/server/admin/routes/hive.ts` 现有接口能力及容器内 JRE／Hive JDBC 驱动就绪状态。
+1. Spec `v1.0` 已终稿确权（S2）；待取得委托人开发授权（S3）后开工。
+2. Task 1 首位执行 **0.5 天真机 HS2 Thrift 协议核验**：针对隔离 `apache/hive:4.x` 验证 Node.js HS2 Thrift/TCLIService 客户端的 `OpenSession`、`ExecuteStatement`、`FetchResults`（含 `DECIMAL(18,2)`、`BIGINT > 2^53` 字符串保真）、`CancelOperation`、`GetTables`/`GetColumns` 与 `DESCRIBE FORMATTED`；仅当发现不可绕过协议硬缺陷时按 Spec D1 触发受管 Python HS2 Worker 兜底（仍零 JRE）。
 3. 确认 `REQ-0197` 已挂 `v0.40.0-scope.md` 波次 4 与连接闸目标矩阵、`docs/governance/e2e-ledger.md` §2，且 `UAT-SUITE-HIVE-CONNECTION-VERIFIED-FULL-LOOP` 已同步登记 `docs/qa/uat/INDEX.md` 与 `docs/qa/uat/suite-faces.json`。
 
 ## 任务分解
 
-### Task 1：管理 API 完善与真实 HS2 连通／元数据采集联调（TDD）
+### Task 1：受管 Node.js HS2 Thrift Worker、配置／凭据托管、元数据采集与「写隔离、读统一」共享层（TDD）
 
-- **目标文件**：`webui/server/admin/routes/hive.ts`、`webui/server/hive/config.ts`、`webui/server/hive/jdbc-worker.ts`、`webui/server/hive/partition-profile.ts`。
-- 补齐 Hive 连接新建／编辑（含 dryRun diff、HS2 连通探测、失败自动回滚、配置审计）、受管参数校验（拒自定义 JDBC URL／JAR／写模式）、凭据引用隔离（零写入 `ktx.yaml`、编译进程零凭据）。
-- 打通真实 HS2 元数据与有序分区画像采集（`partitioned`／`unpartitioned`／`unknown` 三态）并写入语义资产与 `lucy_catalog` 披露（SC-01、SC-02、SC-03、SC-05）。
+- **目标文件**：`webui/server/hive/jdbc-worker.ts`（新增受管 Node.js HS2 Thrift/TCLIService 子进程实现）、`webui/server/hive/config.ts`、`webui/server/hive/partition-profile.ts`、`webui/server/hive/source-closure.ts`、`webui/server/admin/routes/hive.ts`、`webui/server/project.ts`、`webui/server/index.ts`、`webui/server/semantic-assets.ts`、`webui/package.json`。
+- **关键改动**：
+  1. 实现受管 Node.js HS2 Thrift/TCLIService Worker 子进程（TCP/HTTP，`none`/`nosasl`/`ldap`，`DECIMAL`/`BIGINT` 严格字符串保真，超时强杀与取消观测），保持 `Dockerfile` 零 JRE。
+  2. 对齐 `config.ts` 严格 Schema 与 2–64 字符 ID 规则；新增 `<projectRoot>/.lucy/hive-secrets/<connId>-password`（`0700/0600`）原子凭据读写与删除清理（`hive-connections.yaml` 仅落 `password_ref: secret://hive/<connId>/password`，编译进程零访问）。
+  3. 扩展 `admin/routes/hive.ts`：`POST /api/admin/hive/connections/probe`、`POST /api/admin/hive/connections/:id/test`、`POST /api/admin/hive/connections/:id/sync-metadata`、`POST /api/admin/hive/connections` 的 `dryRun: true` diff 预览与编辑失败原子回滚、以及 `DELETE` 联动清理凭据。
+  4. 在 `partition-profile.ts` 实现 Thrift 元数据 RPC ＋ `DESCRIBE FORMATTED` 状态机解析器（兼容 Hive 3.x/4.x，单表异常隔离严格落 `unknown`），并在 `source-closure.ts` 的 `HiveManifestEntry` 正式承载 `partition_keys`。
+  5. 实施「写隔离、读统一」：`mergeUnifiedConnections()` 接入 `project.ts`（`/api/project`、`/api/connections`）与 `semantic-assets.ts`；`PUT /api/connections/:connId/enabled-tables` 按 `origin === "hive"` 校验 `database.table` 并原子写回 `hive-connections.yaml`（`SC-01`、`SC-02`、`SC-03`、`SC-04`）。
 
-### Task 2：WebUI `/connections` 管理面 Hive 接入与单测
+### Task 2：术语登记与 WebUI `/connections` 原生 Hive 管理面接入（TDD）
 
-- **目标文件**：`webui/src/lib/connectionId.ts`、`webui/src/components/CreateConnectionDrawer.tsx`、`webui/src/components/connections/EditConnectionDialog.tsx`、`webui/src/pages/connections/ConnectionOverview.tsx` 及组件单测。
-- 在 `/connections` 接入 `Hive（HiveServer2）` 新建与编辑表单（默认端口 `10000`，固定态「预期只读」），调用 `/api/admin/hive/*` 路由（与 KTX 连接配置隔离）。
-- 在连接卡片与表清单中展示分区状态三态与有序分区键（`dt, region`），异常表清晰标注 `unknown` 原因；全部技术标识加 `translate="no"` 与 `notranslate`（SC-01、SC-04、SC-11）。
+- **目标文件**：`webui/docs/00-product-terminology-standard.md`、`webui/src/lib/connectionId.ts`、`webui/src/components/CreateConnectionDrawer.tsx`、`webui/src/components/connections/EditConnectionDialog.tsx`、`webui/src/components/DeleteConnectionDrawer.tsx`、`webui/src/pages/connections/ConnectionOverview.tsx` 及组件单测。
+- **关键改动**：
+  1. 先将 5 项 Hive 术语（`Hive Table Partition`、`Partition Key`、`Partition Bound`、`Partition Predicate Gate`、`Hive JDBC Worker`）补录至 `webui/docs/00-product-terminology-standard.md` 主表；在 `connectionId.ts` 的 `DATABASE_TYPES` 新增 `hive`（默认端口 `10000`）。
+  2. 在 `CreateConnectionDrawer`、`EditConnectionDialog`、`DeleteConnectionDrawer` 与 `ConnectionOverview` 按 `origin === "hive"` 原生接入 Hive 新建（支持 `none`/`nosasl`/`ldap`，标注 `HIV25` 专网认证）、编辑（`dryRun` diff ＋探测回滚）、删除（清理凭据）、连通测试、分区画像同步与表清单展示（固定态「预期只读」）。
+  3. 在卡片与表清单直观呈现 `partitioned`（含有序分区键 `dt, region`）、`unpartitioned` 与 `unknown` 拒绝原因，直达统一「维护启用表范围」；涉及浮层遵循 `15-components-overlay.md` Radix 规范，所有技术标识加 `translate="no"` 与 `notranslate`（`SC-01`、`SC-02`、`SC-04`、`SC-11`）。
 
-### Task 3：真实 HS2 执行链、分区门禁与类型保真集成验证
+### Task 3：MCP 代理统一准入、生产期上下文装配与 `partition-gate.ts` 三项定向修补（TDD）
 
-- **目标文件**：`webui/server/hive/pipeline.ts`、`webui/server/hive/partition-gate.ts`、`webui/server/hive/proxy-hook.ts` 及集成单测。
-- 核对真实 HS2 JDBC 返回类型映射（`DECIMAL(18,2)`、`BIGINT > 2^53` 严格保真字符串）、`lucy_explain_query` 零 JDBC 执行、以及分区谓词门禁与 Row Policy 合取在真实 HS2 返回结果上的端到端一致性（SC-06、SC-07、SC-08、SC-09）。
+- **目标文件**：`webui/server/hive/partition-gate.ts`、`webui/server/hive/pipeline.ts`、`webui/server/hive/proxy-hook.ts`、`webui/server/hive/mcp-bridge.ts`、`webui/server/proxy/acl.ts`、`webui/server/proxy/row-policy-capability.ts`、`webui/server/proxy/mcp-proxy.ts` 及集成单测。
+- **关键改动**：
+  1. `acl.ts`（`PolicySnapshot`、`effectivePermissions`、`lucyCatalog`）、`row-policy-capability.ts` 与 `mcp-proxy.ts`（`connection_list`）接入统一连接读视图；`lucy_catalog` 经 `hiveDiscoveryFromProfiles()` 输出授权 Hive 表的 `partitionStatus` 与有序 `partitionKeys`；打通控制面（`:5174`）变更 `hive-connections.yaml`／`enabled_tables`／分区画像（含降级 `unknown`）向独立数据面（`:7879`，对齐 `REQ-0171`）的 UDS 代次同步与 `authorization-barrier` 在途撤权拦截。
+  2. `mcp-proxy.ts` 启动期正式调用 `registerHiveProxyExecutionContext()`，串联 `source-closure.ts` → `row-policy.ts` → `compile-bridge.ts`（`dialect=hive`，零凭据）→ `ast-check.ts` → `partition-gate.ts` → 受管 Node.js HS2 Thrift Worker。
+  3. 对 `partition-gate.ts` 实施 3 项必做修补：① 独立核验 Agent 原始请求分区谓词，严防 Row Policy 命中 `p1`/`p2` 代偿分区边界或扭曲拒绝码；② 补齐 `p >= const1 AND p <= const2` 双边闭区间规范化；③ 按物理表别名/作用域绑定聚合前谓词。验证 `SC-05`、`SC-06`、`SC-07`、`SC-08`、`SC-09` 及全部精确稳定拒绝码与 KTX 回归零退化。
 
 ### Task 4：隔离 Docker HiveServer2 冻结样本夹具、冒烟脚本、UAT 取证与矩阵晋级 `verified`
 
 - **目标文件**：`deploy/compose/docker-compose.hive-demo.yml`（新增）、`scripts/smoke/p0-hive-demo-smoke.mjs`（新增）、`package.json`、`docs/governance/database-support-matrix.md`、`docs/governance/version-matrix.md`、`docs/user-guide/data-sources.html`。
-- 构建确定性 HiveServer2 容器夹具（冻结样本：二级分区表 `orders_part(dt, region)` 6 行含 `order_id=9007199254740993` 与 `DECIMAL(18,2)` 金额＋非分区表 `people_dim` 3 行；严禁自插自查、严禁 Doris 冒充）。
-- 跑通 `npm run smoke:p0:hive-demo` 与前台 Chrome UAT（`HIVE-R0`–`HIVE-07`）并落盘跑次报告 → 更新支持矩阵（移入 §3 由 `planned` 晋级 `verified`）、用户手册与 `version-matrix.md` §4 → 执行 `HIVE-08` 核验矩阵指针后整体判 PASS（SC-10、SC-11、SC-12）。
+- **关键改动**：
+  1. 构建确定性 HiveServer2 容器夹具：固定无下划线网络名 `lucy-hive-demo`（规避 `URISyntaxException`），显式配置 standalone 本地聚合执行引擎与本地 warehouse 路径（确保 `COUNT(*)`/`SUM(amount)` 真实执行），配置 `healthcheck` 与 `start_period`，种入冻结样本（二级分区表 `orders_part(dt, region)` 6 行含 `order_id=9007199254740993` 与 `DECIMAL(18,2)` ＋非分区表 `people_dim` 3 行＋受控 `unknown` 元数据测试表；严禁自插自查、严禁 Doris 冒充）。
+  2. 跑通 `npm run smoke:p0:hive-demo` 与前台 Chrome UAT（`HIVE-R0`–`HIVE-07`）并落盘跑次报告 → 更新支持矩阵（Hive 从 §3.1 移入 §3 由 `planned` 晋级 `verified`，对外口径与 `data-sources.html` 同步明示不含客户专网 Kerberos/Knox 认证组合）与 `version-matrix.md` §4（仅命令指针）→ 执行 `HIVE-08` 核验矩阵指针后整体判 PASS（`SC-10`、`SC-11`、`SC-12`）。
 
 ## 浏览器验证
 
@@ -58,12 +76,13 @@
 
 ## 完成定义
 
-Spec 终稿确权 → 开发授权 → Task 1–4 实施与单测全绿 → 隔离 Docker HS2 `smoke:p0:hive-demo` 与 `HIVE-R0`–`HIVE-07`（含真实前台浏览器与分列计时）全必做通过并落盘跑次报告 → 更新 `database-support-matrix.md` 晋级 `verified` 与 `version-matrix.md` §4 指针 → `HIVE-08` 核验矩阵指针后整体宣告 `UAT-SUITE-HIVE-CONNECTION-VERIFIED-FULL-LOOP` PASS → 委托人验收与功能合同收口（S5）。
+Spec `v1.0` 终稿已确权（S2）→ 开发授权（S3）→ Task 1–4 实施与单测全绿 → 隔离 Docker HS2 `smoke:p0:hive-demo` 与 `HIVE-R0`–`HIVE-07`（含真实前台浏览器与分列计时）全必做通过并落盘跑次报告 → 更新 `database-support-matrix.md` 晋级 `verified`（含诚实认证范围边界）、`data-sources.html` 与 `version-matrix.md` §4 指针 → `HIVE-08` 核验矩阵指针后整体宣告 `UAT-SUITE-HIVE-CONNECTION-VERIFIED-FULL-LOOP` PASS → 委托人验收与功能合同收口（S5）。
 
 ## 风险
 
 | 风险 | 缓解 |
 |---|---|
-| 真实 HiveServer2 容器启动较慢或内存占用偏高（尤其 arm64 宿主） | Compose 选用官方轻量 `apache/hive:4.x` standalone HS2（内置 Derby metastore），配置明确 healthcheck 与合理 start_period，避免启动竞态 |
-| Lucy 主镜像若未预置 JRE 或 Hive JDBC 驱动可能导致实机 JDBC Worker 不可用 | Task 1 优先检查运行镜像内 JRE 与 Hive JDBC JAR 就绪状态，必要时纳入构建层依赖并保持零修改 KTX 源码 |
-| `hive-connections.yaml` 与 `ktx.yaml` 双配置文件易导致 `/connections` 列表合并状态漂移 | 统一由服务端连接聚合层按来源标注 `source: "hive"` 并在写后同步刷新目录与审计，绝不把 Hive 写进 `ktx.yaml` |
+| Node.js Thrift 客户端对 Hive 4.x（TCP/HTTP 或 `LDAP`）存在协议兼容性边缘问题 | Task 1 首位安排 0.5 天真机协议核验；若发现不可绕过协议硬缺陷，按 Spec D1 触发受控兜底（复用镜像已有 `python3` + 独立锁定 venv 的受管 Python HS2 Worker，仍保持零 JRE） |
+| 真实 `apache/hive:4.x` standalone 容器启动较慢、网络名含下划线报 `URISyntaxException` 或无本地执行引擎导致聚合 SQL 失败 | Compose 固定无下划线网络名 `lucy-hive-demo`，显式配置 standalone 本地聚合执行引擎与本地 warehouse 路径，配置明确 `healthcheck` 与合理 `start_period`，验证 arm64/amd64 稳定性 |
+| 「写隔离、读统一」涉及 `project.ts`/`acl.ts`/`row-policy-capability.ts`/`enabled-tables` 多处共享层，可能误伤既有 KTX 连接 | 保持 KTX 写路径完全不变，仅在读聚合与 `origin === "hive"` 分流处增加显式分支；Task 1/3 全量跑既有 MySQL/PG/SQLite 与 ACL/行策略回归单测验证零退化 |
+| `partition-gate.ts` 修补涉及 AST 与 Agent/Row Policy 谓词分离，容易遗漏边界写法 | 用单元测试覆盖行策略命中 `p1`/命中 `p2`、双边闭区间 `>=`+`<=`、多表 JOIN 别名隔离与 Wave A 既有 HQ-01–HQ-18 全部 22 条用例零回归 |
