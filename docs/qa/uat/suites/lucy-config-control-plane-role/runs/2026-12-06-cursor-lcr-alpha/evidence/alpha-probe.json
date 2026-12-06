@@ -1,0 +1,147 @@
+{
+  "generatedAt": "2026-12-06T15:44:30.836Z",
+  "stacks": {
+    "A_fresh_formal": {
+      "health": {
+        "gitSha": "aa368ae0e2201c99366eb81c036748659aef607b",
+        "gitDirty": true,
+        "lucyVersion": "0.40.0",
+        "status": "ok"
+      },
+      "formalRole": {
+        "id": "lucy_config",
+        "source": "yaml",
+        "dataPlaneTools": null,
+        "ops": [
+          {
+            "tools": [
+              "lucy_ops_connection_tables"
+            ],
+            "asset_kinds": [
+              "governance"
+            ],
+            "connections": [
+              "demo-mysql"
+            ]
+          },
+          {
+            "tools": [
+              "lucy_ops_source_import"
+            ],
+            "asset_kinds": [
+              "semantic"
+            ],
+            "connections": [
+              "demo-mysql"
+            ]
+          }
+        ],
+        "usersBound": [
+          {
+            "id": "demo_config",
+            "tokenCount": 1
+          }
+        ]
+      },
+      "demoConfigAgent": {
+        "roles": [
+          "lucy_config"
+        ],
+        "configuredTokens": 1
+      },
+      "mcpToolsWithIssuedToken": {
+        "initialize": {
+          "status": 200,
+          "ok": true
+        },
+        "status": 200,
+        "tools": [
+          "lucy_ops_connection_tables",
+          "lucy_ops_source_import"
+        ]
+      }
+    },
+    "B_fresh_template": {
+      "health": {
+        "gitSha": "aa368ae0e2201c99366eb81c036748659aef607b",
+        "gitDirty": true,
+        "lucyVersion": "0.40.0",
+        "status": "ok"
+      },
+      "copiedRole": {
+        "id": "lcr_a2_config_copy",
+        "source": "yaml",
+        "ops": [
+          {
+            "tools": [
+              "lucy_ops_connection_tables"
+            ],
+            "asset_kinds": [
+              "governance"
+            ],
+            "connections": [
+              "demo-mysql"
+            ]
+          },
+          {
+            "tools": [
+              "lucy_ops_source_import"
+            ],
+            "asset_kinds": [
+              "semantic"
+            ],
+            "connections": [
+              "demo-mysql"
+            ]
+          }
+        ]
+      },
+      "copiedAgentTools": {
+        "initialize": {
+          "status": 200,
+          "ok": true
+        },
+        "status": 200,
+        "tools": [
+          "lucy_ops_connection_tables",
+          "lucy_ops_source_import"
+        ]
+      },
+      "formalLucyConfigRoleAfterDelete": "template"
+    }
+  },
+  "crossInstanceCredential": {
+    "credentialFrom": "A",
+    "presentedTo": "B",
+    "initialize": {
+      "status": 401,
+      "ok": false
+    },
+    "error": "Unauthorized"
+  },
+  "lcr06Preview": {
+    "emptyConnections": {
+      "result": "rejected",
+      "code": "CONFIG_ROLE_OPS_CONNECTION_INVALID",
+      "message": "每条 allow.ops grant 至少选择一个授权连接；空连接列表不允许提交"
+    },
+    "unknownConnection": {
+      "result": "rejected",
+      "code": "CONFIG_ROLE_OPS_CONNECTION_INVALID",
+      "message": "授权连接 no-such-connection 不是本实例已配置的连接 ID，请到连接概览核对后重新填写"
+    },
+    "wildcard": {
+      "result": "rejected",
+      "code": "CONFIG_ROLE_OPS_CONNECTION_INVALID",
+      "message": "授权连接必须逐项精确给出实例内连接 ID，不允许通配符 *"
+    },
+    "exactDemoMysql": {
+      "result": "preview_ok"
+    }
+  },
+  "lcr06NoWriteCheck": {
+    "lcr06_empty": 404,
+    "lcr06_unknown": 404,
+    "lcr06_wildcard": 404
+  }
+}
