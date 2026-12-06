@@ -22,6 +22,7 @@ import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { parse } from "yaml";
 import { stringifySafe } from "../yaml-safe";
+import { parseAccessConfigText } from "../proxy/identity.js";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import {
   accessWriteResponseBody,
@@ -75,9 +76,15 @@ import {
   resolveEffectivePermissionsForAdmin,
   resolveRoleIds,
   runtimeConsistencyForInputs,
+  createAdminSummaryRoleCompileMemo,
+  buildSourceMapFromDisk,
+  emptySourceMapState,
+  loadEnabledTablesByConnection,
   type DisplayPolicyInputs,
   type EffectivePermissions,
-  type RoleResolutionResult
+  type RoleCompileMemo,
+  type RoleResolutionResult,
+  type SourceMapState
 } from "../proxy/acl.js";
 import {
   constraintsSourceKey,
@@ -811,7 +818,8 @@ function constraintsCompileError(reason: string): { code: string; message: strin
  */
 async function resolveAgentSources(
   user: { id: string; role?: string; roles?: string[]; allow?: unknown; enabled?: boolean; constraints?: unknown },
-  roleOverrides: Record<string, YamlRole> | undefined
+  roleOverrides: Record<string, YamlRole> | undefined,
+  shared?: SharedCompileContext
 ): Promise<{
   sources: string[];
   snapshotHash: string | null;
@@ -836,7 +844,7 @@ async function resolveAgentSources(
       ...(user.allow ? { allow: user.allow as AccessConfig["users"][number]["allow"] } : {}),
       ...(user.constraints !== undefined ? { constraints: user.constraints } : {})
     },
-    { roleOverrides }
+    { roleOverrides, ...shared }
   );
   if (!preview.ok) return { sources: [], snapshotHash: null };
   return {
@@ -863,6 +871,8 @@ interface BuildAgentGateInputArgs {
    * 当 before 侧角色集 digest 与 after 相同时（幂等重绑），before 侧同样复用。
    */
   precompiledAfter?: { sources: string[]; snapshotHash: string | null };
+  /** REQ-0172 C1 — 请求级共享编译上下文，透传到 before／after 的权限解析。 */
+  sharedCompileContext?: SharedCompileContext;
 }
 
 async function buildAgentGateInput(args: BuildAgentGateInputArgs) {
@@ -878,12 +888,12 @@ async function buildAgentGateInput(args: BuildAgentGateInputArgs) {
     && sameConstraintsDigest(args.oldUser, args.newUser);
   const [before, after] = args.precompiledAfter !== undefined
     ? [
-        sameRoleSet ? args.precompiledAfter : await resolveAgentSources(args.oldUser, args.oldRoleOverrides),
+        sameRoleSet ? args.precompiledAfter : await resolveAgentSources(args.oldUser, args.oldRoleOverrides, args.sharedCompileContext),
         args.precompiledAfter
       ]
     : await Promise.all([
-        resolveAgentSources(args.oldUser, args.oldRoleOverrides),
-        resolveAgentSources(args.newUser, args.newRoleOverrides)
+        resolveAgentSources(args.oldUser, args.oldRoleOverrides, args.sharedCompileContext),
+        resolveAgentSources(args.newUser, args.newRoleOverrides, args.sharedCompileContext)
       ]);
   let sensitiveSourcePrefixes: string[] = [];
   try {
@@ -1450,7 +1460,19 @@ function summaryRole(user: YamlUser): string | undefined {
   return resolved.roleIds[0];
 }
 
-async function previewWrittenAgent(user: YamlUser, roleOverrides: YamlAccessConfig["roles"]) {
+/**
+ * REQ-0172 C1（WRC-01 第二峰收敛）— 请求级共享编译上下文：
+ * 单请求在 PATCH 入口构建一次（1 次 buildSourceMapFromDisk＋1 次 loadEnabledTablesByConnection
+ * ＋1 次 createAdminSummaryRoleCompileMemo）。以函数参数透传（不引入模块级可变状态，避免
+ * 并发请求串扰）。
+ */
+type SharedCompileContext = {
+  sourceMap: SourceMapState;
+  enabledTables: Map<string, Set<string>>;
+  roleCompileMemo: RoleCompileMemo;
+};
+
+async function previewWrittenAgent(user: YamlUser, roleOverrides: YamlAccessConfig["roles"], shared?: SharedCompileContext) {
   return previewAgentPermissionsForAdmin(
     {
       id: user.id,
@@ -1462,7 +1484,7 @@ async function previewWrittenAgent(user: YamlUser, roleOverrides: YamlAccessConf
       ...(user.allow ? { allow: user.allow } : {}),
       ...(user.constraints !== undefined ? { constraints: user.constraints } : {})
     },
-    { roleOverrides }
+    { roleOverrides, ...shared }
   );
 }
 
@@ -1473,6 +1495,26 @@ function roleForInput(config: YamlAccessConfig, role: string | undefined): { id:
   const templateRole = expandTemplate(role);
   if (templateRole?.allow) return { id: role, role: templateRole, source: "template" };
   return undefined;
+}
+
+/**
+ * REQ-0172 C1（WRC-01 第二峰收敛）— 请求级共享编译上下文构造器：
+ * 在 PATCH 入口按需构造一次（sourceMap＋enabledTables＋admin summary roleCompileMemo），
+ * 内部透传 useTwoRoles → previewWrittenAgent → buildAgentGateInput →
+ * readRolesAgentCompileInputsDigest(reuse)，消除单请求内 3 次
+ * `buildSourceMapFromDisk` 与重复 `loadEnabledTablesByConnection`。
+ */
+async function buildSharedCompileContext(config: YamlAccessConfig): Promise<SharedCompileContext> {
+  const parsed = parseAccessConfigText(stringifySafe(config));
+  const [sourceMap, enabledTables] = await Promise.all([
+    buildSourceMapFromDisk(Date.now()),
+    loadEnabledTablesByConnection()
+  ]);
+  return {
+    sourceMap: sourceMap ?? emptySourceMapState(Date.now(), "source_map_unavailable"),
+    enabledTables,
+    roleCompileMemo: createAdminSummaryRoleCompileMemo()
+  };
 }
 
 async function validateRoleForWrite(roleId: string, role: YamlRole): Promise<string | undefined> {
@@ -2799,8 +2841,13 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
     const roleSetTouched = parsedRoles.touched;
     let proposedEffectivePermissions: ReturnType<typeof effectivePermissionsToPreview> | undefined;
     let precompiledAfter: { sources: string[]; snapshotHash: string | null } | undefined;
+    let sharedCompileContext: SharedCompileContext | undefined;
     if (roleSetTouched || patchHasConstraints || updatedUser.constraints !== undefined) {
-      const compiled = await previewWrittenAgent(updatedUser, newConfig.roles);
+      // REQ-0172 C1（WRC-01 第二峰收敛）— 请求级共享编译上下文：仅当角色集或
+      // constraints 变化才构造（note-only PATCH 零额外成本），透传 previewWrittenAgent
+      // 与 buildAgentGateInput，使单请求内 buildSourceMapFromDisk ≤ 1、宽 Role 编译 ≤ 1。
+      sharedCompileContext = await buildSharedCompileContext(newConfig);
+      const compiled = await previewWrittenAgent(updatedUser, newConfig.roles, sharedCompileContext);
       if (!compiled.ok) {
         if (patchHasConstraints || updatedUser.constraints !== undefined) {
           const err = constraintsCompileError(compiled.reason);
@@ -2830,7 +2877,8 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       // become the raw `callsLast7d` (pure protocol traffic must not inflate
       // the high-traffic count).
       callsLast7d: stats.businessCallsLast7d ?? 0,
-      precompiledAfter
+      precompiledAfter,
+      sharedCompileContext
     });
     const gate = evaluateAccessGovernanceGate(gateInput);
 

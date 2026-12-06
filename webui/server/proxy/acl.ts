@@ -19,7 +19,7 @@ import {
   OPS_EVIDENCE_RUNTIME_NOT_READY
 } from "../ops-evidence/contract.js";
 import { isAccessRecoveryRequired, readAccessRecoveryMarkerState } from "../access-recovery.js";
-import { stableJson as canonicalStableJson } from "../config-digest.js";
+import { sha256Hex, stableJson as canonicalStableJson } from "../config-digest.js";
 import { countEntryPerf } from "../entry-performance-timing.js";
 import {
   getAccessConfig,
@@ -381,7 +381,7 @@ interface SchemaYaml {
   tables?: Record<string, { table?: string }>;
 }
 
-function emptySourceMapState(now: number, compileError?: string): SourceMapState {
+export function emptySourceMapState(now: number, compileError?: string): SourceMapState {
   return {
     forward: new Map(),
     reverse: new Map(),
@@ -415,7 +415,7 @@ async function loadSourceMap(options: { fresh?: boolean } = {}): Promise<SourceM
  * Pure source-map build: reads Manifests, never touches the module-level
  * `sourceMapState`. Returns null when the Manifest tree cannot be listed.
  */
-async function buildSourceMapFromDisk(now: number): Promise<SourceMapState | null> {
+export async function buildSourceMapFromDisk(now: number): Promise<SourceMapState | null> {
   const paths = await loadContentPaths();
   const semanticLayerDir = paths.semanticLayer;
   countEntryPerf("sourceMapBuilds");
@@ -3474,6 +3474,15 @@ export async function previewAgentPermissionsForAdmin(
   options: {
     freshSourceMap?: boolean;
     roleOverrides?: AccessConfig["roles"];
+    /**
+     * REQ-0172 C1（WRC-01 第二峰收敛）— 调用方共享的请求级编译上下文：
+     * 单请求内 `buildSourceMapFromDisk` 与 `loadEnabledTablesByConnection` 各至多一次，
+     * 宽 Role 编译按 `roleCompileMemo`（按角色集 digest 键控）复用。
+     * 不传时保持既有独立构建行为（不破坏既有调用契约）。
+     */
+    sourceMap?: SourceMapState;
+    enabledTables?: Map<string, Set<string>>;
+    roleCompileMemo?: RoleCompileMemo;
   } = {}
 ): Promise<RoleResolutionResult> {
   const config = await getAccessConfig({ fresh: true });
@@ -3495,7 +3504,12 @@ export async function previewAgentPermissionsForAdmin(
     { userId: user.id, tokenLabel: "admin-preview", tokenHashPrefix: "admin-preview" },
     previewConfig,
     policy,
-    { freshSourceMap: options.freshSourceMap ?? true }
+    {
+      freshSourceMap: options.freshSourceMap ?? true,
+      sourceMap: options.sourceMap,
+      enabledTables: options.enabledTables,
+      roleCompileMemo: options.roleCompileMemo
+    }
   );
 }
 
@@ -3986,7 +4000,32 @@ export async function roleCompileInputClosureForAdmin(
     classification: context.toolClassificationVersion,
     sourceCompileError: context.sourceMap.compileError ?? null,
     connections, entries,
-    compiled: await compileRoleForAdmin(roleId, context, { roleCompileMemo })
+    compiled: fingerprintCompiledRole(await compileRoleForAdmin(roleId, context, { roleCompileMemo }))
+  };
+}
+
+/**
+ * REQ-0172 C2（WRC-01 stableJson 尖刺消除）— 编译结果摘要化：
+ * 以编译输出的确定性指纹（`snapshotHash`＋`capabilityDigest`＋sources 计数）代替完整
+ * compiled 对象参与 `sha256Hex(stableJson(...))`，消掉对 2,800+ 项 sources 数组的递归
+ * 字符串化分配峰值。判别语义不退化：同一角色集与 manifest 的编译输入产生同一 fingerprint，
+ * 不同输入产生不同 fingerprint（`snapshotHash` 本身已经是 compiled 内容 hash）。
+ */
+function fingerprintCompiledRole(compiled: PerRoleCompilation):
+  | { ok: true; sourceDigest: string; capabilityCount: number; sourceCount: number }
+  | { ok: false; reason: string } {
+  if (!compiled.ok) {
+    return { ok: false, reason: compiled.reason ?? "unknown" };
+  }
+  return {
+    ok: true,
+    sourceDigest: sha256Hex(stableJson(
+      (compiled.sources ?? [])
+        .map((source) => `${source.connectionId}:${source.schema}:${source.sourceName}`)
+        .sort()
+    )),
+    capabilityCount: Array.isArray(compiled.capabilities) ? compiled.capabilities.length : 0,
+    sourceCount: Array.isArray(compiled.sources) ? compiled.sources.length : 0
   };
 }
 

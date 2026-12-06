@@ -173,7 +173,7 @@ vi.mock("../admin/audit.js", () => ({
 }));
 
 /** REQ-0172 WRC-01 CR2-B4 — 权限编译调用计数插桩（保留原实现，仅记录调用次数）。 */
-const previewCompileSpy = vi.hoisted(() => ({ calls: 0 }));
+const previewCompileSpy = vi.hoisted(() => ({ calls: 0, sourceMapBuilds: 0 }));
 vi.mock("../proxy/acl.js", async (importOriginal) => {
   const orig = await importOriginal<typeof import("../proxy/acl.js")>();
   return {
@@ -181,6 +181,10 @@ vi.mock("../proxy/acl.js", async (importOriginal) => {
     previewAgentPermissionsForAdmin: vi.fn((...args: Parameters<typeof orig.previewAgentPermissionsForAdmin>) => {
       previewCompileSpy.calls += 1;
       return orig.previewAgentPermissionsForAdmin(...args);
+    }),
+    buildSourceMapFromDisk: vi.fn(async (now: number) => {
+      previewCompileSpy.sourceMapBuilds = (previewCompileSpy.sourceMapBuilds ?? 0) + 1;
+      return orig.buildSourceMapFromDisk(now);
     })
   };
 });
@@ -1680,6 +1684,38 @@ defaults:
       .patch("/api/admin/agents/bound")
       .send({ dryRun: false, baseObjectVersion, previewToken, operationId: crypto.randomUUID(), patch: { roles: ["analyst", "reader"], name: "Bound Preview" } });
     expect(submit.status).toBe(200);
+    await app.close();
+  });
+
+  it("REQ-0172 C1（跨角色切换）— dryRun 内 buildSourceMapFromDisk ≤1、宽 Role 编译 ≤1", async () => {
+    // 复用 50 表夹具的宽 Role（wide50）：before 是 analyst、after 切到 wide50 的跨角色切换，
+    // previewWrittenAgent 与 buildAgentGateInput 共享 buildSharedCompileContext——
+    // 预期 buildSourceMapFromDisk 至多 1 次、previewAgentPermissionsForAdmin 至多 2 次。
+    const tables = Array.from({ length: 50 }, (_, i) => `wide_t${i}`);
+    await writeFile(path.join(projectRoot, "semantic-layer", "mysql-aliyun", "_schema", "dataforai.yaml"),
+      "tables:\n" + tables.map((t) => `  ${t}:\n    table: dataforai.${t}\n`).join(""), "utf8");
+    await writeFile(
+      path.join(projectRoot, "ktx.yaml"),
+      `connections:\n  mysql-aliyun:\n    driver: mysql\n    enabled_tables:\n${tables.map((t) => `      - dataforai.${t}\n`).join("")}`,
+      "utf8"
+    );
+    await writeFile(
+      path.join(projectRoot, "webui", "config", "access.yaml"),
+      `roles:\n  analyst:\n    description: Analyst\n    allow:\n      connections:\n        - mysql-aliyun\n      tableSelectors:\n        - connection: mysql-aliyun\n          schema: dataforai\n          names:\n            - wide_t0\n      tools:\n        - lucy_query\n  wide50:\n    description: Wide\n    allow:\n      connections:\n        - mysql-aliyun\n      tableSelectors:\n        - connection: mysql-aliyun\n          schema: dataforai\n          names:\n${tables.map((t) => `            - ${t}\n`).join("")}\n      tools:\n        - lucy_query\nusers:\n  - id: bound\n    name: Bound\n    enabled: true\n    tokens: []\n    roles:\n      - analyst\ndefaults:\n  deny_tools:\n    - lucy_admin\n`,
+      "utf8"
+    );
+    const app = buildServer();
+    await app.ready();
+    previewCompileSpy.calls = 0;
+    previewCompileSpy.sourceMapBuilds = 0;
+    const res = await request(app.server)
+      .patch("/api/admin/agents/bound")
+      .send({ dryRun: true, patch: { roles: ["wide50"], name: "Cross Role" } })
+      .expect((response) => expect(response.status, JSON.stringify(response.body)).toBe(200));
+    expect(res.body.ok).toBe(true);
+    expect(res.body.data.effectivePermissions.sources.length).toBe(50);
+    expect(previewCompileSpy.sourceMapBuilds).toBeLessThanOrEqual(1);
+    expect(previewCompileSpy.calls).toBeLessThanOrEqual(2);
     await app.close();
   });
 });

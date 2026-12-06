@@ -208,9 +208,17 @@ export function governanceFactsFromGate(gate: AccessGovernanceGateDecision): Gov
 export async function readRolesAgentCompileInputsDigest(
   kind: "role" | "agent", objectId: string, config: YamlAccessConfig,
   before?: { role?: YamlRole; user?: YamlUser },
-  reuse?: { sourceMap?: SourceMapState; enabledTables?: Map<string, Set<string>>; roleCompileMemo?: RoleCompileMemo }
+  reuse?: { sourceMap?: SourceMapState; enabledTables?: Map<string, Set<string>>; roleCompileMemo?: RoleCompileMemo; useExistingConfig?: boolean }
 ): Promise<string> {
-  const context = await buildAdminPermissionContext(parseAccessConfigText(stringifySafe(config)), reuse);
+  // REQ-0172 C2（WRC-01 整库 YAML 往返消除）— 当调用方持有已解析的 `AccessConfig`
+  //（`useExistingConfig: true`），跳过 `stringifySafe(config)` → `parseAccessConfigText` 整库
+  // 往返（约上万行序列化＋再解析的成本）；`useExistingConfig` 仅当调用方保证 `config`
+  // 已含目标对象最新语义时传入的 optimum。既有调用方不传该键时维持原 roundtrip 行为，
+  // 防止边界处的引用别名风险。
+  const context = await buildAdminPermissionContext(
+    reuse?.useExistingConfig === true ? config : parseAccessConfigText(stringifySafe(config)),
+    reuse
+  );
   const subject = config.users.find((user) => user.id === objectId);
   const resolved = subject ? resolveRoleIds(subject) : undefined;
   const previousRoles = before?.user ? resolveRoleIds(before.user) : undefined;
