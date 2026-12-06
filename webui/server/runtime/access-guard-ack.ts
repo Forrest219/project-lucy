@@ -1,5 +1,5 @@
 import { IpcError, type UdsIpcClient } from "../ipc/uds-provider.js";
-import { ACCESS_GUARD_INSTALL } from "./access-guard-channel.js";
+import { ACCESS_GUARD_INSTALL, narrowingGuardDigest } from "./access-guard-channel.js";
 import type { NarrowingGuard } from "./authorization-write-liveness.js";
 
 const GUARD_ACK_BUDGET_MS = 3_000;
@@ -29,6 +29,7 @@ export function awaitDataPlaneGuardActive(input: {
   }
 
   const deadline = start + budget;
+  const guardDigest = narrowingGuardDigest(input.guard);
   const cancellation = new AbortController();
   return new Promise<GuardAck>((resolve) => {
     let settled = false;
@@ -53,7 +54,7 @@ export function awaitDataPlaneGuardActive(input: {
         if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) return finish({ status: "unknown" });
         try {
           const value: unknown = await input.client.call(ACCESS_GUARD_INSTALL, {
-            guard: input.guard, dataPlaneEpoch,
+            guardRef: { operationId, writerGeneration }, guardDigest, dataPlaneEpoch,
             ...(legacyAuditId === undefined ? {} : { legacyAuditId })
           }, { timeoutMs, signal: cancellation.signal });
           const ack = value && typeof value === "object"

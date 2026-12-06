@@ -1,0 +1,142 @@
+[
+ {
+  "operation_id": "542e334c-e2c9-4f4b-ac02-6e82f1b3ef95",
+  "writer_generation": 1,
+  "state": "released",
+  "bytes": 1342,
+  "installed_at": "2026-12-06T16:15:23.478Z"
+ },
+ {
+  "operation_id": "1c710402-600f-4229-84b4-751496a2a99b",
+  "writer_generation": 1,
+  "state": "released",
+  "bytes": 3638,
+  "installed_at": "2026-12-06T16:25:28.540Z"
+ },
+ {
+  "operation_id": "eb1880f4-b0c1-4221-a496-17d89f9074d9",
+  "writer_generation": 2,
+  "state": "not_committed",
+  "bytes": 937328,
+  "installed_at": "2026-12-06T16:25:36.498Z"
+ },
+ {
+  "operation_id": "971b5502-9aa4-42d3-9c82-d9f10381652a",
+  "writer_generation": 4,
+  "state": "not_committed",
+  "bytes": 937328,
+  "installed_at": "2026-12-06T16:25:56.010Z"
+ },
+ {
+  "operation_id": "6fd151a6-40af-4385-b67c-70062db1cdc3",
+  "writer_generation": 1,
+  "state": "released",
+  "bytes": 801,
+  "installed_at": "2026-12-06T16:30:45.775Z"
+ },
+ {
+  "operation_id": "47eee6f3-cef9-40ae-96c7-55241e7cbace",
+  "writer_generation": 2,
+  "state": "not_committed",
+  "bytes": 937328,
+  "installed_at": "2026-12-06T16:30:53.303Z"
+ },
+ {
+  "operation_id": "83e2f500-45d0-4c9a-ade1-079546259dcc",
+  "writer_generation": 1,
+  "state": "not_committed",
+  "bytes": 937328,
+  "installed_at": "2026-12-06T16:31:42.139Z"
+ },
+ {
+  "operation_id": "44319c00-56aa-42b8-b668-81dfd6b0b652",
+  "writer_generation": 2,
+  "state": "not_committed",
+  "bytes": 937328,
+  "installed_at": "2026-12-06T16:32:00.607Z"
+ },
+ {
+  "operation_id": "d221b9d4-5905-4e3b-a214-bd5896c3774d",
+  "writer_generation": 3,
+  "state": "not_committed",
+  "bytes": 937328,
+  "installed_at": "2026-12-06T16:32:18.386Z"
+ },
+ {
+  "operation_id": "36579eb9-eb49-4342-b141-aefdf02dec29",
+  "writer_generation": 1,
+  "state": "released",
+  "bytes": 937328,
+  "installed_at": "2026-12-06T16:55:18.938Z"
+ },
+ {
+  "operation_id": "31e1821d-d6b7-4c8d-b428-56dacea905b0",
+  "writer_generation": 2,
+  "state": "released",
+  "bytes": 3638,
+  "installed_at": "2026-12-06T16:55:27.322Z"
+ },
+ {
+  "operation_id": "67ebc7fe-0238-4a84-9c95-b2a326546a8e",
+  "writer_generation": 3,
+  "state": "released",
+  "bytes": 937328,
+  "installed_at": "2026-12-06T16:55:35.078Z"
+ },
+ {
+  "operation_id": "130d9b55-45cb-4eb5-ad2e-bfce9f721e9d",
+  "writer_generation": 4,
+  "state": "released",
+  "bytes": 3638,
+  "installed_at": "2026-12-06T16:55:42.649Z"
+ },
+ {
+  "operation_id": "52a7e25c-fc7b-4878-8573-d44e2a56f7bd",
+  "writer_generation": 5,
+  "state": "released",
+  "bytes": 937328,
+  "installed_at": "2026-12-06T16:55:50.132Z"
+ },
+ {
+  "operation_id": "f20d81e6-e355-4139-b046-23fe6289d150",
+  "writer_generation": 6,
+  "state": "released",
+  "bytes": 3638,
+  "installed_at": "2026-12-06T16:55:59.197Z"
+ },
+ {
+  "operation_id": "615eb44a-bf57-4f95-908e-c658ed66bb97",
+  "writer_generation": 1,
+  "state": "released",
+  "bytes": 937328,
+  "installed_at": "2026-12-06T16:56:15.515Z"
+ },
+ {
+  "operation_id": "4bf0ce08-3567-422b-8261-00f63135b310",
+  "writer_generation": 2,
+  "state": "released",
+  "bytes": 3638,
+  "installed_at": "2026-12-06T16:58:57.822Z"
+ },
+ {
+  "operation_id": "799435a4-ba34-4dca-88d2-095d5d13d9d9",
+  "writer_generation": 1,
+  "state": "released",
+  "bytes": 937328,
+  "installed_at": "2026-12-06T16:59:52.196Z"
+ },
+ {
+  "operation_id": "b99e016b-5c22-491c-9808-97696b158be6",
+  "writer_generation": 2,
+  "state": "released",
+  "bytes": 3638,
+  "installed_at": "2026-12-06T17:00:11.735Z"
+ },
+ {
+  "operation_id": "fc9a9edb-9744-4154-b16f-2d8b1f5578ed",
+  "writer_generation": 3,
+  "state": "released",
+  "bytes": 937328,
+  "installed_at": "2026-12-06T17:00:31.745Z"
+ }
+]

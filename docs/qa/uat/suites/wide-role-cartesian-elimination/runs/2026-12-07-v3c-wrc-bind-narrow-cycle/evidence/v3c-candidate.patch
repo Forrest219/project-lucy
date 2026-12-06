@@ -1,0 +1,866 @@
+diff --git a/webui/server/__tests__/admin-agents.test.ts b/webui/server/__tests__/admin-agents.test.ts
+index a9a7eb2a..024a793f 100644
+--- a/webui/server/__tests__/admin-agents.test.ts
++++ b/webui/server/__tests__/admin-agents.test.ts
+@@ -189,6 +189,20 @@ vi.mock("../proxy/acl.js", async (importOriginal) => {
+   };
+ });
+ 
++/** REQ-0172 v1.2 T5 — 记录请求创建的目录阶段，核验宽 Role 预览每个清单文件至多读 1 次。 */
++const catalogPhaseSpy = vi.hoisted(() => ({ phases: [] as Array<{ manifestFileReads: number }> }));
++vi.mock("../proxy/row-policy-catalog.js", async (importOriginal) => {
++  const orig = await importOriginal<typeof import("../proxy/row-policy-catalog.js")>();
++  return {
++    ...orig,
++    createRowPolicyCatalogPhase: vi.fn(() => {
++      const phase = orig.createRowPolicyCatalogPhase();
++      catalogPhaseSpy.phases.push(phase);
++      return phase;
++    })
++  };
++});
++
+ const ACCESS_YAML = `roles:
+   analyst:
+     description: Analyst role
+@@ -1718,6 +1732,45 @@ defaults:
+     expect(previewCompileSpy.calls).toBeLessThanOrEqual(2);
+     await app.close();
+   });
++
++  it("REQ-0172 v1.2 T5 — 宽 Role 行策略表共享单次清单读取（dryRun 经请求级目录阶段）", async () => {
++    const tables = Array.from({ length: 300 }, (_, i) => `wide_t${i}`);
++    const scoped = tables.slice(0, 200);
++    await writeFile(
++      path.join(projectRoot, "semantic-layer", "mysql-aliyun", "_schema", "dataforai.yaml"),
++      "tables:\n" + tables.map((t) => `  ${t}:\n    table: dataforai.${t}\n    columns:\n      - name: c0\n`).join(""),
++      "utf8"
++    );
++    await writeFile(
++      path.join(projectRoot, "ktx.yaml"),
++      `connections:\n  mysql-aliyun:\n    driver: mysql\n    enabled_tables:\n${tables.map((t) => `      - dataforai.${t}\n`).join("")}`,
++      "utf8"
++    );
++    await writeFile(
++      path.join(projectRoot, "webui", "config", "access.yaml"),
++      `roles:\n  analyst:\n    description: Analyst\n    allow:\n      connections:\n        - mysql-aliyun\n      tableSelectors:\n        - connection: mysql-aliyun\n          schema: dataforai\n          names:\n            - wide_t0\n      tools:\n        - lucy_query\n  wide_scoped:\n    description: Wide scoped\n    permission_model_version: 2\n    allow:\n      connections:\n        - mysql-aliyun\n      tableSelectors:\n        - connection: mysql-aliyun\n          schema: dataforai\n          names:\n${scoped.map((t) => `            - ${t}\n`).join("")}          row_access: scoped\n          row_policy:\n            predicates:\n              - field: c0\n                op: eq\n                value: 1\n        - connection: mysql-aliyun\n          schema: dataforai\n          names:\n${tables.slice(scoped.length).map((t) => `            - ${t}\n`).join("")}          row_access: all\n      tools:\n        - lucy_query\nusers:\n  - id: bound\n    name: Bound\n    enabled: true\n    tokens: []\n    roles:\n      - analyst\ndefaults:\n  deny_tools:\n    - lucy_admin\n`,
++      "utf8"
++    );
++    const app = buildServer();
++    await app.ready();
++    catalogPhaseSpy.phases.length = 0;
++    const res = await request(app.server)
++      .patch("/api/admin/agents/bound")
++      .send({ dryRun: true, patch: { roles: ["wide_scoped"] } })
++      .expect((response) => expect(response.status, JSON.stringify(response.body)).toBe(200));
++    const permissions = res.body.data.effectivePermissions;
++    expect(permissions.sources.length).toBe(300);
++    const scopedSources = new Set(
++      permissions.capabilities
++        .filter((capability: { rowGrant: { kind: string } }) => capability.rowGrant.kind === "scoped")
++        .map((capability: { sourceName: string }) => capability.sourceName)
++    );
++    expect(scopedSources).toEqual(new Set(scoped));
++    expect(catalogPhaseSpy.phases.length).toBeGreaterThan(0);
++    expect(catalogPhaseSpy.phases.reduce((sum, phase) => sum + phase.manifestFileReads, 0))
++      .toBeLessThanOrEqual(catalogPhaseSpy.phases.length);
++    await app.close();
++  });
+ });
+ 
+ describe("admin agent discoverability writes", () => {
+diff --git a/webui/server/__tests__/agent-preview-wide-role-manifest.test.ts b/webui/server/__tests__/agent-preview-wide-role-manifest.test.ts
+new file mode 100644
+index 00000000..3ccd01cd
+--- /dev/null
++++ b/webui/server/__tests__/agent-preview-wide-role-manifest.test.ts
+@@ -0,0 +1,138 @@
++import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
++import os from "node:os";
++import path from "node:path";
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++
++const manifestParses = vi.hoisted(() => ({ count: 0 }));
++vi.mock("yaml", async (importOriginal) => {
++  const orig = await importOriginal<typeof import("yaml")>();
++  return {
++    ...orig,
++    parse: vi.fn((...args: Parameters<typeof orig.parse>) => {
++      if (typeof args[0] === "string" && args[0].startsWith("tables:\n")) manifestParses.count += 1;
++      return orig.parse(...args);
++    })
++  };
++});
++
++const CONN = "uat_t3m_scale";
++const DB = "uat_scale_mysql";
++const TABLES = Array.from({ length: 300 }, (_, i) => `t_${String(i + 1).padStart(5, "0")}`);
++const SCOPED = TABLES.slice(0, 200);
++
++let projectRoot: string;
++let prevRoot: string | undefined;
++
++async function makeProject() {
++  const root = await mkdtemp(path.join(os.tmpdir(), "req0172-wide-manifest-"));
++  await mkdir(path.join(root, "webui", "config"), { recursive: true });
++  await mkdir(path.join(root, "semantic-layer", CONN, "_schema"), { recursive: true });
++  await mkdir(path.join(root, ".ktx-ui"), { recursive: true });
++  await writeFile(
++    path.join(root, "ktx.yaml"),
++    `connections:\n  ${CONN}:\n    driver: mysql\n    enabled_tables:\n${TABLES.map((t) => `      - ${DB}.${t}`).join("\n")}\n`,
++    "utf8"
++  );
++  await writeFile(
++    path.join(root, "semantic-layer", CONN, "_schema", `${DB}.yaml`),
++    "tables:\n" + TABLES.map((t) => `  ${t}:\n    table: ${DB}.${t}\n    columns:\n      - name: c0\n      - name: c1\n`).join(""),
++    "utf8"
++  );
++  await writeFile(
++    path.join(root, "webui", "config", "access.yaml"),
++    `roles:
++  wide:
++    permission_model_version: 2
++    allow:
++      connections:
++        - ${CONN}
++      tableSelectors:
++        - connection: ${CONN}
++          schema: ${DB}
++          names:
++${SCOPED.map((t) => `            - ${t}`).join("\n")}
++          row_access: scoped
++          row_policy:
++            predicates:
++              - field: c0
++                op: eq
++                value: 1
++        - connection: ${CONN}
++          schema: ${DB}
++          names:
++${TABLES.slice(SCOPED.length).map((t) => `            - ${t}`).join("\n")}
++          row_access: all
++      tools:
++        - lucy_query
++users:
++  - id: bound
++    name: Bound
++    enabled: true
++    tokens: []
++    roles:
++      - wide
++defaults:
++  deny_tools:
++    - lucy_admin
++`,
++    "utf8"
++  );
++  return root;
++}
++
++beforeEach(async () => {
++  projectRoot = await makeProject();
++  prevRoot = process.env.KTX_PROJECT_ROOT;
++  process.env.KTX_PROJECT_ROOT = projectRoot;
++  process.env.LUCY_CONTENT_ROOT = ".";
++  manifestParses.count = 0;
++});
++
++afterEach(async () => {
++  if (prevRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
++  else process.env.KTX_PROJECT_ROOT = prevRoot;
++  await rm(projectRoot, { recursive: true, force: true });
++});
++
++describe("REQ-0172 v1.2 T5 — Agent preview of a wide Role", () => {
++  it("parses the shared Schema Manifest a bounded number of times, not once per scoped table", async () => {
++    const { previewAgentPermissionsForAdmin } = await import("../proxy/acl.js");
++    const result = await previewAgentPermissionsForAdmin({
++      id: "bound",
++      name: "Bound",
++      enabled: true,
++      tokens: [],
++      roles: ["wide"]
++    });
++    expect(result.ok, JSON.stringify(result)).toBe(true);
++    if (!result.ok) return;
++    expect(result.permissions.sources).toHaveLength(TABLES.length);
++    const scoped = result.permissions.capabilities.filter((capability) => capability.rowGrant.kind === "scoped");
++    expect(new Set(scoped.map((capability) => capability.sourceName))).toEqual(new Set(SCOPED));
++    // Source map build + one read per resolved manifest file in the request phase.
++    expect(manifestParses.count).toBeLessThanOrEqual(3);
++  });
++
++  it("resolves the bound Agent's permissions after commit without one manifest parse per scoped table", async () => {
++    const { resolveEffectivePermissionsForAdmin } = await import("../proxy/acl.js");
++    const result = await resolveEffectivePermissionsForAdmin("bound");
++    expect(result.ok, JSON.stringify(result)).toBe(true);
++    if (!result.ok) return;
++    const scoped = result.permissions.capabilities.filter((capability) => capability.rowGrant.kind === "scoped");
++    expect(new Set(scoped.map((capability) => capability.sourceName))).toEqual(new Set(SCOPED));
++    expect(manifestParses.count).toBeLessThanOrEqual(3);
++  });
++
++  it("stays inside the WRC01 reference budget (wall ≤ 3 s, heapDelta ≤ 60 MiB) for one wide-Role dryRun preview", async () => {
++    const { previewAgentPermissionsForAdmin } = await import("../proxy/acl.js");
++    const user = { id: "bound", name: "Bound", enabled: true, tokens: [], roles: ["wide"] };
++    const heapBefore = process.memoryUsage().heapUsed;
++    const started = performance.now();
++    const result = await previewAgentPermissionsForAdmin(user);
++    const wallMs = performance.now() - started;
++    const heapDeltaMiB = (process.memoryUsage().heapUsed - heapBefore) / (1024 * 1024);
++    expect(result.ok, JSON.stringify(result)).toBe(true);
++    expect(wallMs, `wall=${Math.round(wallMs)}ms heapDelta=${heapDeltaMiB.toFixed(1)}MiB`).toBeLessThanOrEqual(3_000);
++    expect(heapDeltaMiB, `wall=${Math.round(wallMs)}ms heapDelta=${heapDeltaMiB.toFixed(1)}MiB`).toBeLessThanOrEqual(60);
++  });
++});
+diff --git a/webui/server/__tests__/row-policy-catalog-shared-manifest.test.ts b/webui/server/__tests__/row-policy-catalog-shared-manifest.test.ts
+new file mode 100644
+index 00000000..4f192b82
+--- /dev/null
++++ b/webui/server/__tests__/row-policy-catalog-shared-manifest.test.ts
+@@ -0,0 +1,138 @@
++import { mkdir, mkdtemp, rm, utimes, writeFile } from "node:fs/promises";
++import os from "node:os";
++import path from "node:path";
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++
++const manifestParses = vi.hoisted(() => ({ count: 0 }));
++vi.mock("yaml", async (importOriginal) => {
++  const orig = await importOriginal<typeof import("yaml")>();
++  return {
++    ...orig,
++    parse: vi.fn((...args: Parameters<typeof orig.parse>) => {
++      if (typeof args[0] === "string" && args[0].startsWith("tables:\n")) manifestParses.count += 1;
++      return orig.parse(...args);
++    })
++  };
++});
++
++import {
++  createRowPolicyCatalogPhase,
++  disposeRowPolicyCatalogPhase,
++  loadSourceFieldCatalog,
++  loadSourceFieldCatalogWithProvenance,
++  resetRowPolicyCatalogCacheForTests
++} from "../proxy/row-policy-catalog";
++
++/** REQ-0171 / WRC01：宽 Role 显示路径按 Manifest 文件共享一次解析，而不是每张表各解析一次。 */
++const TABLES = Array.from({ length: 200 }, (_, i) => `t_${String(i + 1).padStart(4, "0")}`);
++const manifestYaml = (cols: string[]) =>
++  "tables:\n" +
++  TABLES.map((t) => `  ${t}:\n    table: db.${t}\n    columns:\n${cols.map((c) => `      - name: ${c}\n`).join("")}`).join("");
++
++let root = "";
++let manifest = "";
++let prevRoot: string | undefined;
++let prevContent: string | undefined;
++
++beforeEach(async () => {
++  prevRoot = process.env.KTX_PROJECT_ROOT;
++  prevContent = process.env.LUCY_CONTENT_ROOT;
++  root = await mkdtemp(path.join(os.tmpdir(), "lucy-catalog-shared-"));
++  await mkdir(path.join(root, "semantic-layer", "conn", "_schema"), { recursive: true });
++  await writeFile(path.join(root, "ktx.yaml"), "connections: {}\n", "utf8");
++  manifest = path.join(root, "semantic-layer", "conn", "_schema", "db.yaml");
++  await writeFile(manifest, manifestYaml(["a", "b"]), "utf8");
++  process.env.KTX_PROJECT_ROOT = root;
++  process.env.LUCY_CONTENT_ROOT = ".";
++  resetRowPolicyCatalogCacheForTests();
++  manifestParses.count = 0;
++});
++
++afterEach(async () => {
++  if (prevRoot === undefined) delete process.env.KTX_PROJECT_ROOT; else process.env.KTX_PROJECT_ROOT = prevRoot;
++  if (prevContent === undefined) delete process.env.LUCY_CONTENT_ROOT; else process.env.LUCY_CONTENT_ROOT = prevContent;
++  await rm(root, { recursive: true, force: true });
++  resetRowPolicyCatalogCacheForTests();
++});
++
++async function loadAll(phase?: ReturnType<typeof createRowPolicyCatalogPhase>) {
++  const out: Array<string[] | undefined> = [];
++  for (let i = 0; i < TABLES.length; i += 8) {
++    const batch = await Promise.all(
++      TABLES.slice(i, i + 8).map((t) => loadSourceFieldCatalog("conn", t, "db", phase))
++    );
++    out.push(...batch.map((c) => (c ? [...c.columns].sort() : undefined)));
++  }
++  return out;
++}
++
++describe("row-policy catalog shared manifest parse", () => {
++  it("显示路径：200 张表并发 8 读同一 Manifest 只解析一次", async () => {
++    const catalogs = await loadAll();
++    expect(catalogs.every((cols) => cols?.join(",") === "a,b")).toBe(true);
++    expect(manifestParses.count).toBe(1);
++  });
++
++  it("显示路径：Manifest 变化后读到新字段", async () => {
++    await loadAll();
++    await writeFile(manifest, manifestYaml(["a", "c"]), "utf8");
++    const future = new Date(Date.now() + 5_000);
++    await utimes(manifest, future, future);
++    const catalogs = await loadAll();
++    expect(catalogs.every((cols) => cols?.join(",") === "a,c")).toBe(true);
++  });
++
++  it("请求阶段：字节与常驻解析一致时复用，不再解析；字节变化时按新字节解析", async () => {
++    await loadAll();
++    const parsesAfterDisplay = manifestParses.count;
++    const phase = createRowPolicyCatalogPhase();
++    try {
++      const catalogs = await loadAll(phase);
++      expect(catalogs.every((cols) => cols?.join(",") === "a,b")).toBe(true);
++      expect(manifestParses.count).toBe(parsesAfterDisplay);
++    } finally {
++      disposeRowPolicyCatalogPhase(phase);
++    }
++
++    await writeFile(manifest, manifestYaml(["z"]), "utf8");
++    const fresh = createRowPolicyCatalogPhase();
++    try {
++      const catalogs = await loadAll(fresh);
++      expect(catalogs.every((cols) => cols?.join(",") === "z")).toBe(true);
++    } finally {
++      disposeRowPolicyCatalogPhase(fresh);
++    }
++  });
++
++  it("显示路径与请求阶段溯源一致：清单路径、内容摘要与解析失败归因", async () => {
++    const table = { connectionId: "conn", schema: "db", sourceName: TABLES[0] };
++    const proven = { schemaManifestCatalogProven: true };
++    const outcomes = async () => {
++      const display = await loadSourceFieldCatalogWithProvenance(table, proven);
++      const phase = createRowPolicyCatalogPhase();
++      try {
++        return { display, phased: await loadSourceFieldCatalogWithProvenance(table, proven, phase) };
++      } finally {
++        disposeRowPolicyCatalogPhase(phase);
++      }
++    };
++
++    const loaded = await outcomes();
++    expect(loaded.display.status).toBe("loaded");
++    if (loaded.display.status !== "loaded" || loaded.phased.status !== "loaded") throw new Error("expected loaded");
++    expect(loaded.display.manifestPath).toBe("conn/_schema/db.yaml");
++    expect(loaded.phased.manifestPath).toBe(loaded.display.manifestPath);
++    expect(loaded.phased.manifestContentDigest).toBe(loaded.display.manifestContentDigest);
++
++    await writeFile(manifest, "tables:\n  t_0001:\n   - [unbalanced\n", "utf8");
++    const future = new Date(Date.now() + 5_000);
++    await utimes(manifest, future, future);
++    const broken = await outcomes();
++    for (const result of [broken.display, broken.phased]) {
++      expect(result.status).toBe("manifest_unavailable");
++      if (result.status !== "manifest_unavailable") continue;
++      expect(result.stage).toBe("parse");
++      expect(result.reason).toMatch(/^manifest_unparsable:conn\/_schema\/db\.yaml:/);
++    }
++  });
++});
+diff --git a/webui/server/access-governance-gate.ts b/webui/server/access-governance-gate.ts
+index 890eb4a8..0c45d680 100644
+--- a/webui/server/access-governance-gate.ts
++++ b/webui/server/access-governance-gate.ts
+@@ -209,8 +209,9 @@ export function evaluateAccessGovernanceGate(
+   const oldSensitiveHits = oldSources.filter((source) =>
+     isSensitiveSource(source, sensitivePrefixes, coreSensitiveSources)
+   );
++  const oldSensitiveSet = new Set(oldSensitiveHits);
+   const wideningIntoSensitive = newSensitiveHits.filter(
+-    (source) => !oldSensitiveHits.includes(source)
++    (source) => !oldSensitiveSet.has(source)
+   );
+   if (wideningIntoSensitive.length > 0) {
+     findings.push({
+@@ -280,8 +281,10 @@ export function evaluateAccessGovernanceGate(
+   // 2) P1 rules — non-sensitive widening, high-traffic agent/role, etc.
+ 
+   // 2a) Selector widening into a non-sensitive source.
++  const newSensitiveSet = new Set(newSensitiveHits);
++  const oldSourceSet = new Set(oldSources);
+   const wideningNonSensitive = newSources.filter(
+-    (source) => !newSensitiveHits.includes(source) && !oldSources.includes(source)
++    (source) => !newSensitiveSet.has(source) && !oldSourceSet.has(source)
+   );
+   if (wideningNonSensitive.length > 0) {
+     findings.push({
+diff --git a/webui/server/admin/agents.ts b/webui/server/admin/agents.ts
+index e865b71d..2adeb769 100644
+--- a/webui/server/admin/agents.ts
++++ b/webui/server/admin/agents.ts
+@@ -76,7 +76,7 @@ import {
+   resolveEffectivePermissionsForAdmin,
+   resolveRoleIds,
+   runtimeConsistencyForInputs,
+-  createAdminSummaryRoleCompileMemo,
++  createPreviewRoleCompileMemo,
+   buildSourceMapFromDisk,
+   emptySourceMapState,
+   loadEnabledTablesByConnection,
+@@ -91,6 +91,7 @@ import {
+   lookupFinalRows,
+   parseAgentConstraintsShape
+ } from "../proxy/agent-constraints.js";
++import { createRowPolicyCatalogPhase } from "../proxy/row-policy-catalog.js";
+ import type { AccessConfig } from "../proxy/identity.js";
+ import type { RowGrant, ResolvedRowPolicyPredicate } from "../proxy/row-policy.js";
+ import {
+@@ -1463,7 +1464,7 @@ function summaryRole(user: YamlUser): string | undefined {
+ /**
+  * REQ-0172 C1（WRC-01 第二峰收敛）— 请求级共享编译上下文：
+  * 单请求在 PATCH 入口构建一次（1 次 buildSourceMapFromDisk＋1 次 loadEnabledTablesByConnection
+- * ＋1 次 createAdminSummaryRoleCompileMemo）。以函数参数透传（不引入模块级可变状态，避免
++ * ＋1 次带目录阶段的 createPreviewRoleCompileMemo）。以函数参数透传（不引入模块级可变状态，避免
+  * 并发请求串扰）。
+  */
+ type SharedCompileContext = {
+@@ -1513,7 +1514,10 @@ async function buildSharedCompileContext(config: YamlAccessConfig): Promise<Shar
+   return {
+     sourceMap: sourceMap ?? emptySourceMapState(Date.now(), "source_map_unavailable"),
+     enabledTables,
+-    roleCompileMemo: createAdminSummaryRoleCompileMemo()
++    // REQ-0172 v1.2 T5 — a request-scoped preview memo carrying its own catalog
++    // phase: one Schema Manifest read/parse per resolved file per request, not
++    // one whole-file parse per scoped table of a wide Role.
++    roleCompileMemo: createPreviewRoleCompileMemo(createRowPolicyCatalogPhase())
+   };
+ }
+ 
+diff --git a/webui/server/catalog-yaml-cache.ts b/webui/server/catalog-yaml-cache.ts
+index dbc9a2e5..332a7a82 100644
+--- a/webui/server/catalog-yaml-cache.ts
++++ b/webui/server/catalog-yaml-cache.ts
+@@ -15,7 +15,7 @@ const coalescedRealpath = createLatestCoalescer((file: string) => realpath(file)
+ const coalescedStat = createLatestCoalescer((file: string) => stat(file));
+ 
+ type ParsedFile = { meta: string; digest: string; bytes: number; value: unknown };
+-type FileRead = { value: unknown } | { unsharedText: string };
++type FileRead = { value: unknown; digest: string } | { unsharedText: string };
+ 
+ const files = new Map<string, ParsedFile>();
+ const pending = new Map<string, Promise<FileRead | null>>();
+@@ -80,8 +80,32 @@ async function parseStableFile(file: string, meta: string): Promise<FileRead | n
+   return entry;
+ }
+ 
++/**
++ * The resident frozen value parsed from exactly the bytes with this SHA-256 hex
++ * digest, or `undefined`. Never reads or parses: callers that already hold
++ * fresh bytes use it to skip a second parse of identical content.
++ */
++export async function residentCatalogYamlByDigest(filePath: string, digest: string): Promise<unknown | undefined> {
++  let file: string;
++  try {
++    file = await coalescedRealpath(filePath);
++  } catch {
++    return undefined;
++  }
++  const cached = files.get(file);
++  return cached?.digest === digest ? cached.value : undefined;
++}
++
+ /** Reuse file facts only. Callers own path admission, validation and authorization. */
+ export async function readCatalogYaml(filePath: string, options: { json?: boolean } = {}): Promise<unknown> {
++  return (await readCatalogYamlEntry(filePath, options)).value;
++}
++
++/** {@link readCatalogYaml} plus the SHA-256 hex digest of the bytes the value was parsed from. */
++export async function readCatalogYamlEntry(
++  filePath: string,
++  options: { json?: boolean } = {}
++): Promise<{ value: unknown; digest: string }> {
+   const file = await coalescedRealpath(filePath);
+   for (let attempt = 0; attempt < 3; attempt += 1) {
+     let meta: string;
+@@ -98,7 +122,7 @@ export async function readCatalogYaml(filePath: string, options: { json?: boolea
+       files.delete(file);
+       files.set(file, cached);
+       countEntryPerf("catalogYamlHits");
+-      return cached.value;
++      return { value: cached.value, digest: cached.digest };
+     }
+     const key = JSON.stringify([file, meta, verifiedDigest]);
+     let work = pending.get(key);
+@@ -109,7 +133,13 @@ export async function readCatalogYaml(filePath: string, options: { json?: boolea
+       pending.set(key, work);
+     }
+     const fresh = await work;
+-    if (fresh) return "unsharedText" in fresh ? parseFile(file, fresh.unsharedText, options.json) : fresh.value;
++    if (fresh) {
++      if (!("unsharedText" in fresh)) return { value: fresh.value, digest: fresh.digest };
++      return {
++        value: parseFile(file, fresh.unsharedText, options.json),
++        digest: createHash("sha256").update(fresh.unsharedText).digest("hex")
++      };
++    }
+   }
+   throw new Error("File changed while reading catalog YAML");
+ }
+diff --git a/webui/server/proxy/acl.ts b/webui/server/proxy/acl.ts
+index 078ba357..f03a9c03 100644
+--- a/webui/server/proxy/acl.ts
++++ b/webui/server/proxy/acl.ts
+@@ -2741,7 +2741,8 @@ async function resolveEffectivePermissions(
+   if (selected.hasConstraints) {
+     const compiledConstraints = await compileAgentConstraints(
+       selected.constraints,
+-      capabilityRefs
++      capabilityRefs,
++      options.roleCompileMemo?.catalogPhase
+     );
+     if (!compiledConstraints.ok) {
+       return {
+@@ -3500,6 +3501,10 @@ export async function previewAgentPermissionsForAdmin(
+       user
+     ]
+   };
++  // REQ-0172 v1.2 T5 — like `previewRolePermissionsForAdmin`, a standalone
++  // Agent preview compiles through ONE request-scoped phase memo, so every
++  // scoped table of a wide Role shares a single Schema Manifest read/parse
++  // instead of one whole-file parse per table.
+   return resolveEffectivePermissions(
+     { userId: user.id, tokenLabel: "admin-preview", tokenHashPrefix: "admin-preview" },
+     previewConfig,
+@@ -3508,7 +3513,7 @@ export async function previewAgentPermissionsForAdmin(
+       freshSourceMap: options.freshSourceMap ?? true,
+       sourceMap: options.sourceMap,
+       enabledTables: options.enabledTables,
+-      roleCompileMemo: options.roleCompileMemo
++      roleCompileMemo: options.roleCompileMemo ?? createPreviewRoleCompileMemo(createRowPolicyCatalogPhase())
+     }
+   );
+ }
+diff --git a/webui/server/proxy/row-policy-catalog.ts b/webui/server/proxy/row-policy-catalog.ts
+index e5a49395..79686a9a 100644
+--- a/webui/server/proxy/row-policy-catalog.ts
++++ b/webui/server/proxy/row-policy-catalog.ts
+@@ -38,6 +38,7 @@ import { readdir, readFile, stat } from "node:fs/promises";
+ import path from "node:path";
+ import { getCatalogEpoch } from "./epoch-counters.js";
+ import { parse } from "yaml";
++import { readCatalogYamlEntry, residentCatalogYamlByDigest } from "../catalog-yaml-cache.js";
+ import { loadContentPaths } from "../paths.js";
+ import type {
+   ResolvedCatalogAdapterCapabilities,
+@@ -244,8 +245,84 @@ interface CachedCatalog {
+ 
+ const catalogCache = new Map<string, { epoch: number; signature: string; entry: CachedCatalog }>();
+ 
++/**
++ * REQ-0171 S5 / REQ-0172 — the display cache misses per SOURCE, but a Schema
++ * Manifest holds thousands of tables: without sharing, every scoped table of a
++ * wide Role re-read and re-parsed the whole file (2,800-table Role ×
++ * 3,200-table manifest → 124 s and ≈950 MiB RSS from up to 8 concurrent full
++ * parse trees). Misses of the display path therefore read the manifest through
++ * the shared frozen `readCatalogYaml` value (the same parse the source map
++ * already holds) and keep only the per-file table index, keyed by the content
++ * digest and dropped shortly after its last use. Phase reads never use this.
++ */
++const DISPLAY_MANIFEST_FILE_RETENTION_MS = 5_000;
++const DISPLAY_MANIFEST_FILE_MAX_ENTRIES = 4;
++const displayManifestFiles = new Map<string, {
++  digest: string;
++  resolved: ResolvedManifestFile;
++  timer?: NodeJS.Timeout;
++}>();
++
++function scheduleDisplayManifestFileEviction(absPath: string): void {
++  const record = displayManifestFiles.get(absPath);
++  if (!record) return;
++  if (record.timer) clearTimeout(record.timer);
++  record.timer = setTimeout(() => {
++    if (displayManifestFiles.get(absPath) === record) displayManifestFiles.delete(absPath);
++  }, DISPLAY_MANIFEST_FILE_RETENTION_MS);
++  record.timer.unref?.();
++}
++
++function isYamlParseError(error: unknown): boolean {
++  return error instanceof Error && /^YAML/.test(error.name);
++}
++
++async function displayResolvedManifestFile(absPath: string, relPath: string): Promise<ResolvedManifestFile> {
++  let read: { value: unknown; digest: string };
++  try {
++    read = await readCatalogYamlEntry(absPath);
++  } catch (error) {
++    if (isYamlParseError(error)) {
++      return {
++        relPath,
++        failure: { stage: "parse", reason: `manifest_unparsable:${relPath}:${errorMessage(error)}` }
++      };
++    }
++    return {
++      relPath,
++      failure: {
++        stage: isMissingFileError(error) ? "resolve" : "read",
++        reason: `manifest_unreadable:${relPath}:${errorMessage(error)}`
++      }
++    };
++  }
++  const contentDigest = read.digest.slice(0, 32);
++  const hit = displayManifestFiles.get(absPath);
++  if (hit && hit.digest === contentDigest) {
++    scheduleDisplayManifestFileEviction(absPath);
++    return hit.resolved;
++  }
++  if (hit?.timer) clearTimeout(hit.timer);
++  displayManifestFiles.delete(absPath);
++  const root = validateManifestRoot(read.value);
++  const resolved: ResolvedManifestFile = root.ok
++    ? { relPath, contentDigest, tables: root.tables, tableIndex: indexManifestTables(root.tables) }
++    : { relPath, contentDigest, failure: { stage: root.failure.stage, reason: `${root.failure.reason}:${relPath}` } };
++  while (displayManifestFiles.size >= DISPLAY_MANIFEST_FILE_MAX_ENTRIES) {
++    const oldest = displayManifestFiles.keys().next().value as string;
++    const evicted = displayManifestFiles.get(oldest);
++    if (evicted?.timer) clearTimeout(evicted.timer);
++    displayManifestFiles.delete(oldest);
++  }
++  displayManifestFiles.set(absPath, { digest: contentDigest, resolved });
++  scheduleDisplayManifestFileEviction(absPath);
++  return resolved;
++}
++
+ export function resetRowPolicyCatalogCacheForTests(): void {
+   catalogCache.clear();
++  for (const record of displayManifestFiles.values()) if (record.timer) clearTimeout(record.timer);
++  displayManifestFiles.clear();
+ }
+ 
+ /**
+@@ -532,9 +609,9 @@ export interface ResolvedManifestFile {
+   /** The root-validated document's `tables` record; absent when `failure` is set. */
+   readonly tables?: Record<string, unknown>;
+   /**
+-   * The first-wins index over `tables`; attached ONLY by
+-   * `phaseResolvedManifestFile` (the legacy direct read never pays the index
+-   * build for its single table pick) and absent when `failure` is set.
++   * The first-wins index over `tables`; attached by the shared-file memos
++   * (`phaseResolvedManifestFile`／`displayResolvedManifestFile`) and absent
++   * when `failure` is set.
+    */
+   readonly tableIndex?: ReadonlyMap<string, unknown>;
+   /** SHA-256 digest over the actual content read (absent on read failure). */
+@@ -547,8 +624,7 @@ export interface ResolvedManifestFile {
+  * The single copy of the resolved-file pipeline: read fresh bytes → digest
+  * the actual content → parse → root-validate. Every failure keeps its
+  * historical stage + attributed reason. The first-wins table index is built
+- * ONLY by the phase memo below (once per resolved file per phase); a legacy
+- * direct read keeps the historical per-lookup normalized scan.
++ * by the shared-file memos (once per resolved file).
+  */
+ async function readResolvedManifestFile(absPath: string, relPath: string): Promise<ResolvedManifestFile> {
+   let content: string;
+@@ -563,10 +639,11 @@ async function readResolvedManifestFile(absPath: string, relPath: string): Promi
+       }
+     };
+   }
+-  const contentDigest = contentDigestOf(content);
++  const fullDigest = createHash("sha256").update(content).digest("hex");
++  const contentDigest = fullDigest.slice(0, 32);
+   let manifest: unknown;
+   try {
+-    manifest = parse(content);
++    manifest = (await residentCatalogYamlByDigest(absPath, fullDigest)) ?? parse(content);
+   } catch (error) {
+     return {
+       relPath,
+@@ -641,7 +718,7 @@ async function loadPhysicalColumnsWithProvenance(
+     const relPath = `${relDir}/${path.basename(file)}`;
+     const resolved = phase
+       ? await phaseResolvedManifestFile(phase, file, relPath)
+-      : await readResolvedManifestFile(file, relPath);
++      : await displayResolvedManifestFile(file, relPath);
+     if (resolved.failure) {
+       return {
+         columns: empty,
+@@ -696,7 +773,7 @@ async function loadPhysicalColumnsWithProvenance(
+     const relPath = `${relDir}/${fileName}`;
+     const resolved = phase
+       ? await phaseResolvedManifestFile(phase, path.join(schemaDir, fileName), relPath)
+-      : await readResolvedManifestFile(path.join(schemaDir, fileName), relPath);
++      : await displayResolvedManifestFile(path.join(schemaDir, fileName), relPath);
+     if (resolved.failure) {
+       firstFailure ??= resolved.failure;
+       continue;
+diff --git a/webui/server/runtime/access-guard-ack.test.ts b/webui/server/runtime/access-guard-ack.test.ts
+index 0f39169e..240028f1 100644
+--- a/webui/server/runtime/access-guard-ack.test.ts
++++ b/webui/server/runtime/access-guard-ack.test.ts
+@@ -1,7 +1,7 @@
+ import { afterEach, describe, expect, it, vi } from "vitest";
+ import { IpcError, type UdsIpcCallOptions, type UdsIpcClient } from "../ipc/uds-provider.js";
+ import { awaitDataPlaneGuardActive } from "./access-guard-ack.js";
+-import { ACCESS_GUARD_INSTALL } from "./access-guard-channel.js";
++import { ACCESS_GUARD_INSTALL, narrowingGuardDigest } from "./access-guard-channel.js";
+ import { GUARD_SCHEMA_VERSION, type NarrowingGuard } from "./authorization-write-liveness.js";
+ 
+ const guard: NarrowingGuard = {
+@@ -24,9 +24,16 @@ describe("awaitDataPlaneGuardActive", () => {
+       const { client, call } = fakeClient(async () => ({ ...installed, status: mode }));
+       await expect(awaitDataPlaneGuardActive({ client, guard, dataPlaneEpoch })).resolves.toEqual({ status: "active", mode });
+       expect(call).toHaveBeenCalledExactlyOnceWith(
+-        ACCESS_GUARD_INSTALL, { guard, dataPlaneEpoch }, expect.objectContaining({ signal: expect.any(AbortSignal) })
++        ACCESS_GUARD_INSTALL,
++        { guardRef: { operationId: guard.operationId, writerGeneration: guard.writerGeneration },
++          guardDigest: narrowingGuardDigest(guard), dataPlaneEpoch },
++        expect.objectContaining({ signal: expect.any(AbortSignal) })
+       );
+     }
++    const { client, call } = fakeClient(async () => installed);
++    await awaitDataPlaneGuardActive({ client, guard, dataPlaneEpoch, legacyAuditId: 42 });
++    expect(call.mock.calls[0]?.[1]).toMatchObject({ legacyAuditId: 42 });
++    expect(call.mock.calls[0]?.[1]).not.toHaveProperty("guard");
+     for (const invalid of [
+       { ...installed, operationId: "wrong-operation" },
+       { ...installed, writerGeneration: guard.writerGeneration + 1 },
+diff --git a/webui/server/runtime/access-guard-ack.ts b/webui/server/runtime/access-guard-ack.ts
+index b0180c3d..c186f796 100644
+--- a/webui/server/runtime/access-guard-ack.ts
++++ b/webui/server/runtime/access-guard-ack.ts
+@@ -1,5 +1,5 @@
+ import { IpcError, type UdsIpcClient } from "../ipc/uds-provider.js";
+-import { ACCESS_GUARD_INSTALL } from "./access-guard-channel.js";
++import { ACCESS_GUARD_INSTALL, narrowingGuardDigest } from "./access-guard-channel.js";
+ import type { NarrowingGuard } from "./authorization-write-liveness.js";
+ 
+ const GUARD_ACK_BUDGET_MS = 3_000;
+@@ -29,6 +29,7 @@ export function awaitDataPlaneGuardActive(input: {
+   }
+ 
+   const deadline = start + budget;
++  const guardDigest = narrowingGuardDigest(input.guard);
+   const cancellation = new AbortController();
+   return new Promise<GuardAck>((resolve) => {
+     let settled = false;
+@@ -53,7 +54,7 @@ export function awaitDataPlaneGuardActive(input: {
+         if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) return finish({ status: "unknown" });
+         try {
+           const value: unknown = await input.client.call(ACCESS_GUARD_INSTALL, {
+-            guard: input.guard, dataPlaneEpoch,
++            guardRef: { operationId, writerGeneration }, guardDigest, dataPlaneEpoch,
+             ...(legacyAuditId === undefined ? {} : { legacyAuditId })
+           }, { timeoutMs, signal: cancellation.signal });
+           const ack = value && typeof value === "object"
+diff --git a/webui/server/runtime/access-guard-channel.test.ts b/webui/server/runtime/access-guard-channel.test.ts
+index 6026d796..7bda4171 100644
+--- a/webui/server/runtime/access-guard-channel.test.ts
++++ b/webui/server/runtime/access-guard-channel.test.ts
+@@ -5,7 +5,8 @@ import { createUdsIpcClient, createUdsIpcServer } from "../ipc/uds-provider.js";
+ import { awaitDataPlaneGuardActive } from "./access-guard-ack.js";
+ import { ACCESS_POLICY_CONFIRM_CURRENT, confirmCurrentWalPolicy } from "./access-guard-client.js";
+ import {
+-  ACCESS_GUARD_INSTALL, ACCESS_GUARD_PROCESS, ACCESS_GUARD_RELEASE, ACCESS_GUARD_CUTOFF, createAccessGuardHandlers
++  ACCESS_GUARD_INSTALL, ACCESS_GUARD_PROCESS, ACCESS_GUARD_RELEASE, ACCESS_GUARD_CUTOFF, createAccessGuardHandlers,
++  narrowingGuardDigest
+ } from "./access-guard-channel.js";
+ import {
+   admissionAgainstGuard, activeNarrowingGuards, GUARD_SCHEMA_VERSION,
+@@ -90,6 +91,43 @@ describe("access guard channel over Unix Domain Socket", () => {
+     });
+   });
+ 
++  it("D171-05: installs a wide guard beyond the IPC request limit by identity and digest only", async () => {
++    const affected = Array.from({ length: 5_600 }, (_, index) => ({
++      subjectId: `agent-${index % 40}`, tool: "lucy_query",
++      sourceKey: `conn.schema.table_with_a_long_name_${index}`, rowGrantRef: `row-${index}`
++    }));
++    const wide: NarrowingGuard = { ...guard("guard-wide"), affected };
++    expect(JSON.stringify(wide).length).toBeGreaterThan(128 * 1024);
++    const readDurableState = vi.fn(async (): Promise<DurableState> => ({ state: "pending", guard: wide }));
++    await withPeer({ readDurableState, canReleaseCommitted: () => false }, async (client) => {
++      await expect(awaitDataPlaneGuardActive({ client, dataPlaneEpoch, guard: wide, legacyAuditId: 9 }))
++        .resolves.toEqual({ status: "active", mode: "installed" });
++      expect(readDurableState).toHaveBeenCalledWith({
++        operationId: wide.operationId, writerGeneration: wide.writerGeneration, legacyAuditId: 9
++      });
++      expect(activeNarrowingGuards()).toEqual([wide]);
++    });
++  });
++
++  it("D171-05: rejects a digest or identity that does not match the durable guard", async () => {
++    const expected = guard("guard-1");
++    const readDurableState = vi.fn(async (): Promise<DurableState> => ({ state: "pending", guard: expected }));
++    await withPeer({ readDurableState, canReleaseCommitted: () => false }, async (client) => {
++      const ref = { operationId: expected.operationId, writerGeneration: expected.writerGeneration };
++      const tampered = narrowingGuardDigest({ ...expected, revokedSubjects: ["other"] });
++      for (const request of [
++        { guardRef: ref, guardDigest: tampered },
++        { guardRef: { ...ref, writerGeneration: 8 }, guardDigest: narrowingGuardDigest(expected) },
++        { guardRef: ref, guardDigest: "not-a-digest" },
++        { guardRef: ref }
++      ]) {
++        await expect(client.call(ACCESS_GUARD_INSTALL, { dataPlaneEpoch, ...request }))
++          .rejects.toMatchObject({ code: "ACCESS_GUARD_SYNC_UNAVAILABLE" });
++      }
++      expect(activeNarrowingGuards()).toEqual([]);
++    });
++  });
++
+   it("releases only the exact operation after a durable outcome and retains other guards", async () => {
+     const first = guard("guard-1");
+     const other = guard("guard-2");
+diff --git a/webui/server/runtime/access-guard-channel.ts b/webui/server/runtime/access-guard-channel.ts
+index a7a10637..d616432d 100644
+--- a/webui/server/runtime/access-guard-channel.ts
++++ b/webui/server/runtime/access-guard-channel.ts
+@@ -1,3 +1,4 @@
++import { createHash } from "node:crypto";
+ import type { DurableGuardState, GuardIdentity } from "../access-store/types.js";
+ import { stableJson } from "../config-digest.js";
+ import { IpcError, type IpcMethodHandler } from "../ipc/uds-provider.js";
+@@ -46,6 +47,31 @@ function unavailable(): never {
+   throw new IpcError("ACCESS_GUARD_SYNC_UNAVAILABLE", "无法确认访问控制保护状态", { retryable: true });
+ }
+ 
++/**
++ * REQ-0171 D171-05 — canonical digest of a narrowing guard. Install requests
++ * carry only the guard identity and this digest: a wide narrowing enumerates
++ * thousands of refs and must not depend on the IPC request size limit.
++ */
++export function narrowingGuardDigest(guard: NarrowingGuard): string {
++  return createHash("sha256").update(stableJson(guard)).digest("hex");
++}
++
++type InstallRequest = { identity: GuardIdentity; matches: (durable: NarrowingGuard) => boolean };
++
++/** Accepts the identity＋digest form, and the full-guard form from earlier writers. */
++function parseInstallRequest(payload: Record<string, unknown>): InstallRequest {
++  if (payload.guard !== undefined) {
++    const requested = parseNarrowingGuardFromSummary({ [AWL_GUARD_SUMMARY_KEY]: payload.guard });
++    if (!isGuardIdentity(requested)) return unavailable();
++    return { identity: requested, matches: (durable) => stableJson(durable) === stableJson(requested) };
++  }
++  const ref = payload.guardRef;
++  const digest = payload.guardDigest;
++  if (!isGuardIdentity(ref) || typeof digest !== "string" || !/^[0-9a-f]{64}$/.test(digest)) return unavailable();
++  const identity = { operationId: ref.operationId, writerGeneration: ref.writerGeneration };
++  return { identity, matches: (durable) => sameWrite(durable, identity) && narrowingGuardDigest(durable) === digest };
++}
++
+ function parseRequest(input: unknown, epoch: string): Record<string, unknown> {
+   if (!input || typeof input !== "object" || Array.isArray(input)) return unavailable();
+   const payload = input as Record<string, unknown>;
+@@ -76,18 +102,16 @@ export function createAccessGuardHandlers(options: AccessGuardChannelOptions): R
+     [ACCESS_GUARD_PROCESS]: () => ({ dataPlaneEpoch }),
+     [ACCESS_GUARD_INSTALL]: (input, { signal }) => {
+       const payload = parseRequest(input, dataPlaneEpoch);
+-      const requested = parseNarrowingGuardFromSummary({ [AWL_GUARD_SUMMARY_KEY]: payload.guard });
+-      if (!isGuardIdentity(requested)) return unavailable();
++      const requested = parseInstallRequest(payload);
+       const identity = {
+-        operationId: requested.operationId, writerGeneration: requested.writerGeneration,
++        operationId: requested.identity.operationId, writerGeneration: requested.identity.writerGeneration,
+         legacyAuditId: parseAuditLocator(payload)
+       };
+-      return serialize(requested.operationId, async () => {
++      return serialize(identity.operationId, async () => {
+         if (signal.aborted) return unavailable();
+         const proven = await readDurableState(identity);
+-        if (signal.aborted || proven?.state !== "pending" ||
+-          stableJson(proven.guard) !== stableJson(requested)) return unavailable();
+-        const current = activeNarrowingGuards().find((guard) => guard.operationId === requested.operationId);
++        if (signal.aborted || proven?.state !== "pending" || !requested.matches(proven.guard)) return unavailable();
++        const current = activeNarrowingGuards().find((guard) => guard.operationId === identity.operationId);
+         if (current && stableJson(current) !== stableJson(proven.guard)) return unavailable();
+         if (!current) putNarrowingGuard(proven.guard);
+         closeRequestsCoveredByGuard(proven.guard);

@@ -5,7 +5,8 @@ import { createUdsIpcClient, createUdsIpcServer } from "../ipc/uds-provider.js";
 import { awaitDataPlaneGuardActive } from "./access-guard-ack.js";
 import { ACCESS_POLICY_CONFIRM_CURRENT, confirmCurrentWalPolicy } from "./access-guard-client.js";
 import {
-  ACCESS_GUARD_INSTALL, ACCESS_GUARD_PROCESS, ACCESS_GUARD_RELEASE, ACCESS_GUARD_CUTOFF, createAccessGuardHandlers
+  ACCESS_GUARD_INSTALL, ACCESS_GUARD_PROCESS, ACCESS_GUARD_RELEASE, ACCESS_GUARD_CUTOFF, createAccessGuardHandlers,
+  narrowingGuardDigest
 } from "./access-guard-channel.js";
 import {
   admissionAgainstGuard, activeNarrowingGuards, GUARD_SCHEMA_VERSION,
@@ -87,6 +88,43 @@ describe("access guard channel over Unix Domain Socket", () => {
       expect(admissionAgainstGuard(active, "affected", "", [])).toBe("revoke");
       expect(admissionAgainstGuard(active, "unrelated", "", [])).toBe("allow");
       expect(canReleaseCommitted).not.toHaveBeenCalled();
+    });
+  });
+
+  it("D171-05: installs a wide guard beyond the IPC request limit by identity and digest only", async () => {
+    const affected = Array.from({ length: 5_600 }, (_, index) => ({
+      subjectId: `agent-${index % 40}`, tool: "lucy_query",
+      sourceKey: `conn.schema.table_with_a_long_name_${index}`, rowGrantRef: `row-${index}`
+    }));
+    const wide: NarrowingGuard = { ...guard("guard-wide"), affected };
+    expect(JSON.stringify(wide).length).toBeGreaterThan(128 * 1024);
+    const readDurableState = vi.fn(async (): Promise<DurableState> => ({ state: "pending", guard: wide }));
+    await withPeer({ readDurableState, canReleaseCommitted: () => false }, async (client) => {
+      await expect(awaitDataPlaneGuardActive({ client, dataPlaneEpoch, guard: wide, legacyAuditId: 9 }))
+        .resolves.toEqual({ status: "active", mode: "installed" });
+      expect(readDurableState).toHaveBeenCalledWith({
+        operationId: wide.operationId, writerGeneration: wide.writerGeneration, legacyAuditId: 9
+      });
+      expect(activeNarrowingGuards()).toEqual([wide]);
+    });
+  });
+
+  it("D171-05: rejects a digest or identity that does not match the durable guard", async () => {
+    const expected = guard("guard-1");
+    const readDurableState = vi.fn(async (): Promise<DurableState> => ({ state: "pending", guard: expected }));
+    await withPeer({ readDurableState, canReleaseCommitted: () => false }, async (client) => {
+      const ref = { operationId: expected.operationId, writerGeneration: expected.writerGeneration };
+      const tampered = narrowingGuardDigest({ ...expected, revokedSubjects: ["other"] });
+      for (const request of [
+        { guardRef: ref, guardDigest: tampered },
+        { guardRef: { ...ref, writerGeneration: 8 }, guardDigest: narrowingGuardDigest(expected) },
+        { guardRef: ref, guardDigest: "not-a-digest" },
+        { guardRef: ref }
+      ]) {
+        await expect(client.call(ACCESS_GUARD_INSTALL, { dataPlaneEpoch, ...request }))
+          .rejects.toMatchObject({ code: "ACCESS_GUARD_SYNC_UNAVAILABLE" });
+      }
+      expect(activeNarrowingGuards()).toEqual([]);
     });
   });
 

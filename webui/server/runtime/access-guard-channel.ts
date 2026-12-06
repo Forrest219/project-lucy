@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { DurableGuardState, GuardIdentity } from "../access-store/types.js";
 import { stableJson } from "../config-digest.js";
 import { IpcError, type IpcMethodHandler } from "../ipc/uds-provider.js";
@@ -46,6 +47,31 @@ function unavailable(): never {
   throw new IpcError("ACCESS_GUARD_SYNC_UNAVAILABLE", "无法确认访问控制保护状态", { retryable: true });
 }
 
+/**
+ * REQ-0171 D171-05 — canonical digest of a narrowing guard. Install requests
+ * carry only the guard identity and this digest: a wide narrowing enumerates
+ * thousands of refs and must not depend on the IPC request size limit.
+ */
+export function narrowingGuardDigest(guard: NarrowingGuard): string {
+  return createHash("sha256").update(stableJson(guard)).digest("hex");
+}
+
+type InstallRequest = { identity: GuardIdentity; matches: (durable: NarrowingGuard) => boolean };
+
+/** Accepts the identity＋digest form, and the full-guard form from earlier writers. */
+function parseInstallRequest(payload: Record<string, unknown>): InstallRequest {
+  if (payload.guard !== undefined) {
+    const requested = parseNarrowingGuardFromSummary({ [AWL_GUARD_SUMMARY_KEY]: payload.guard });
+    if (!isGuardIdentity(requested)) return unavailable();
+    return { identity: requested, matches: (durable) => stableJson(durable) === stableJson(requested) };
+  }
+  const ref = payload.guardRef;
+  const digest = payload.guardDigest;
+  if (!isGuardIdentity(ref) || typeof digest !== "string" || !/^[0-9a-f]{64}$/.test(digest)) return unavailable();
+  const identity = { operationId: ref.operationId, writerGeneration: ref.writerGeneration };
+  return { identity, matches: (durable) => sameWrite(durable, identity) && narrowingGuardDigest(durable) === digest };
+}
+
 function parseRequest(input: unknown, epoch: string): Record<string, unknown> {
   if (!input || typeof input !== "object" || Array.isArray(input)) return unavailable();
   const payload = input as Record<string, unknown>;
@@ -76,18 +102,16 @@ export function createAccessGuardHandlers(options: AccessGuardChannelOptions): R
     [ACCESS_GUARD_PROCESS]: () => ({ dataPlaneEpoch }),
     [ACCESS_GUARD_INSTALL]: (input, { signal }) => {
       const payload = parseRequest(input, dataPlaneEpoch);
-      const requested = parseNarrowingGuardFromSummary({ [AWL_GUARD_SUMMARY_KEY]: payload.guard });
-      if (!isGuardIdentity(requested)) return unavailable();
+      const requested = parseInstallRequest(payload);
       const identity = {
-        operationId: requested.operationId, writerGeneration: requested.writerGeneration,
+        operationId: requested.identity.operationId, writerGeneration: requested.identity.writerGeneration,
         legacyAuditId: parseAuditLocator(payload)
       };
-      return serialize(requested.operationId, async () => {
+      return serialize(identity.operationId, async () => {
         if (signal.aborted) return unavailable();
         const proven = await readDurableState(identity);
-        if (signal.aborted || proven?.state !== "pending" ||
-          stableJson(proven.guard) !== stableJson(requested)) return unavailable();
-        const current = activeNarrowingGuards().find((guard) => guard.operationId === requested.operationId);
+        if (signal.aborted || proven?.state !== "pending" || !requested.matches(proven.guard)) return unavailable();
+        const current = activeNarrowingGuards().find((guard) => guard.operationId === identity.operationId);
         if (current && stableJson(current) !== stableJson(proven.guard)) return unavailable();
         if (!current) putNarrowingGuard(proven.guard);
         closeRequestsCoveredByGuard(proven.guard);

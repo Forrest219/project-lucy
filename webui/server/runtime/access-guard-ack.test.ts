@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { IpcError, type UdsIpcCallOptions, type UdsIpcClient } from "../ipc/uds-provider.js";
 import { awaitDataPlaneGuardActive } from "./access-guard-ack.js";
-import { ACCESS_GUARD_INSTALL } from "./access-guard-channel.js";
+import { ACCESS_GUARD_INSTALL, narrowingGuardDigest } from "./access-guard-channel.js";
 import { GUARD_SCHEMA_VERSION, type NarrowingGuard } from "./authorization-write-liveness.js";
 
 const guard: NarrowingGuard = {
@@ -24,9 +24,16 @@ describe("awaitDataPlaneGuardActive", () => {
       const { client, call } = fakeClient(async () => ({ ...installed, status: mode }));
       await expect(awaitDataPlaneGuardActive({ client, guard, dataPlaneEpoch })).resolves.toEqual({ status: "active", mode });
       expect(call).toHaveBeenCalledExactlyOnceWith(
-        ACCESS_GUARD_INSTALL, { guard, dataPlaneEpoch }, expect.objectContaining({ signal: expect.any(AbortSignal) })
+        ACCESS_GUARD_INSTALL,
+        { guardRef: { operationId: guard.operationId, writerGeneration: guard.writerGeneration },
+          guardDigest: narrowingGuardDigest(guard), dataPlaneEpoch },
+        expect.objectContaining({ signal: expect.any(AbortSignal) })
       );
     }
+    const { client, call } = fakeClient(async () => installed);
+    await awaitDataPlaneGuardActive({ client, guard, dataPlaneEpoch, legacyAuditId: 42 });
+    expect(call.mock.calls[0]?.[1]).toMatchObject({ legacyAuditId: 42 });
+    expect(call.mock.calls[0]?.[1]).not.toHaveProperty("guard");
     for (const invalid of [
       { ...installed, operationId: "wrong-operation" },
       { ...installed, writerGeneration: guard.writerGeneration + 1 },
