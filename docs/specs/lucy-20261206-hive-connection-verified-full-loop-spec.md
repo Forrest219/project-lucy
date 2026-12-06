@@ -6,8 +6,8 @@
 | 文档类型 / 版本 | 产品功能合同（数据连接闭环与 `verified` 认证）／**v1.0** |
 | 日期 / 目标版本 | 2026-12-06／产品线 `0.40.0`（`lucy-v0.40`） |
 | 功能编号 / 优先级 | **REQ-0197**／**P0（0.40 核心·波次 4·连接闸）**，承接总册 `REQ-0190`（W4-4）及 L25-10 执行波 |
-| 阶段 | S2 |
-| 状态 | S2｜**v1.0；终稿已确权**（委托人 2026-12-06 明示确认；已按交叉审阅修订并合入委托人原生支持四项裁决）；未获开发授权；测试台 `NOT RUN`（`UAT-SUITE-HIVE-CONNECTION-VERIFIED-FULL-LOOP` 已登记）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 阶段 | S3 |
+| 状态 | S3｜**v1.1；已获开发授权（2026-12-06），实施部分落地**：批次 1 隔离模块（受管 Node.js HS2 Thrift Worker `hive/hs2-worker.ts` + `hs2-worker-child.ts` + `hs2-protocol.ts`，32 用例；`hive-driver@1.0.1` 已入 `webui/package.json`）已合入；Task 1 配置/凭据托管与 `admin/routes/hive.ts` 扩展、Task 2 前端、Task 3 共享层接线与 `partition-gate` 修补、Task 4 Docker 夹具与实机取证未实施；测试台 `NOT RUN`（`UAT-SUITE-HIVE-CONNECTION-VERIFIED-FULL-LOOP` 已登记）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
 | 需求来源 | 委托人 2026-12-05 将 Hive 升级纳入 0.40 核心连接闸（波次 4）并要求由 `planned` 晋级 `verified`；2026-12-06 授权起草并批准「将 Hive 作为 Lucy 原生支持对象」的四项架构裁决 |
 | 实施主体 | `webui/server/hive/*`（含内置受管 Node.js HS2 Thrift/TCLIService Worker、`partition-profile.ts` 真实采集解析器、`source-closure.ts` `partition_keys` 承载、`partition-gate.ts` 三项定向修补、`proxy-hook.ts` 生产期上下文装配）、`webui/server/admin/routes/hive.ts`、`webui/server/project.ts`、`webui/server/index.ts`、`webui/server/semantic-assets.ts`、`webui/server/proxy/acl.ts`、`webui/server/proxy/row-policy-capability.ts`、`webui/server/proxy/mcp-proxy.ts`、`webui/src/lib/connectionId.ts`、`webui/src/components/CreateConnectionDrawer.tsx`、`webui/src/components/connections/EditConnectionDialog.tsx`、`webui/src/components/DeleteConnectionDrawer.tsx`、`webui/src/pages/connections/ConnectionOverview.tsx`、`deploy/compose/`、`scripts/smoke/`、`webui/docs/00-product-terminology-standard.md`、`docs/governance/database-support-matrix.md`、`docs/governance/version-matrix.md`、`docs/user-guide/data-sources.html`；不修改 `@kaelio/ktx` 源码；不污染 `ktx.yaml`；不向基础镜像引入 JRE；不改 WebUI 主导航 IA |
 | 交叉审阅 | [2026-12-06-req0197-hive-connection-cross-review.md](../reviews/2026-12-06-req0197-hive-connection-cross-review.md) |
@@ -18,6 +18,7 @@
 
 | 版本 | 变更 |
 |---|---|
+| v1.1 | 2026-12-06 开发授权生效（S3）：实施部分落地——批次 1 隔离模块受管 Node.js HS2 Worker 三件套 + 32 单测全绿；0.5 天真机协议核验已完成（`hive-driver@1.0.1` Node 路线 GO，不触发 Python 兜底；binary+PLAIN 默认、HTTP 空密码 401、`DESCRIBE FORMATTED` 段落样本与 9 条失败模式已落 `inbox/2026-12-06-p2-hs2-thrift-probe.md`）；已知缺口：one-shot 子进程设计下 `canceled` 观测未闭环，留待共享层接线批次；其余 Task 未实施。 |
 | v1.0 | 2026-12-06 **终稿确权（S2）**：委托人明示确认推进至 `S2`（定稿 `v1.0`），同步配对 Plan、UAT 套件与三台账镜像；未获开发授权前禁改运行代码。 |
 | v0.2-draft | 2026-12-06 按 [交叉审阅报告](../reviews/2026-12-06-req0197-hive-connection-cross-review.md)（F-01–F-09）与委托人「原生支持 Hive」四项裁决修订：① 拍定真实 HS2 执行器为内置受管 Node.js HS2 Thrift/TCLIService 独立子进程（零 JRE，保留可插拔 `HiveJdbcWorker` 契约，含受控 Python HS2 worker 兜底条件）并补齐 `mcp-proxy.ts` 生产期 `registerHiveProxyExecutionContext()` 装配（D1/D5）；② 确立「写隔离、读统一」共享层改造契约，打通 `project.ts`/`enabled-tables`/`semantic-assets.ts`/`source-closure.ts`/`acl.ts`/`row-policy-capability.ts`/`connection_list`/`lucy_catalog` 全链路（D3）；③ 对齐 `config.ts` 严格 Schema、`none`/`nosasl`/`ldap` 认证范围与独立 `<projectRoot>/.lucy/hive-secrets/`（`0700/0600`）凭据托管及删除闭环（D2）；④ 纳入 `partition-gate.ts` 三项定向修补（行策略不充当分区边界、`>=`+`<=` 双边闭区间、按表作用域绑定）与精确稳定拒绝码（D5/SC-07）；⑤ 固化 Thrift 元数据 RPC ＋ `DESCRIBE FORMATTED` 状态机解析协议（D4）；⑥ 补齐 Docker HS2 无下划线网络名与 standalone 本地聚合执行引擎约束（D6）；⑦ 强化支持矩阵晋级 `verified` 的诚实对外认证范围边界（D8/SC-12）；⑧ 补齐 4 画像 8 子面逐项可观察依据、完成交互评审 Q1–Q6 与 5 项 Hive 术语主表登记前置。 |
 | v0.1-draft | 2026-12-06 初稿落盘。承接 `REQ-0190`（W4-4）与既有已收口 Hive 编译侧／执行侧 Wave A，定义 `/connections` 管理面 Hive 新建／编辑／连通探测／分区画像展示与采集、隔离 Docker HiveServer2 冻结样本夹具（二级分区表＋非分区表）、可复跑 `smoke:p0:hive-demo` 与由 `planned` 晋级 `verified` 的完整验收合同（SC-01–SC-12）。 |

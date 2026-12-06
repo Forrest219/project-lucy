@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划／**v1.0** |
 | 日期 / 功能编号 | 2026-12-06／**REQ-0197**（P0，0.40 核心·波次 4·连接闸，承接 `REQ-0190` W4-4 与 L25-10） |
-| 状态 | S2｜**v1.0；终稿已确权**（委托人 2026-12-06 明示确认；已按交叉审阅修订并合入委托人原生支持四项裁决）；未获开发授权；测试台 `NOT RUN`（`UAT-SUITE-HIVE-CONNECTION-VERIFIED-FULL-LOOP` 已登记）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 状态 | S3｜实施部分落地（2026-12-06 开发授权）：开工前置协议核验（GO）与 Task 1 Worker 部分（`hive/hs2-worker.ts` 三件套 + 32 单测）已完成；Task 1 其余与 Task 2–4 未实施；测试台 `NOT RUN`；≠ 功能合同收口；≠ 可上线 |
 | 授权边界 | 终稿已确权；未获开发授权，禁止修改运行代码 |
 | 验收 | Spec `SC-01`–`SC-12`；测试台 [`UAT-SUITE-HIVE-CONNECTION-VERIFIED-FULL-LOOP`](../qa/uat/suites/hive-connection-verified-full-loop/suite.md) |
 | 关联 | [Spec](../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md) · [交叉审阅报告](../reviews/2026-12-06-req0197-hive-connection-cross-review.md) · [需求正文](../backlog/entries/REQ-0197-hive-connection-verified-full-loop.md) · [上游执行侧 Spec](../specs/lucy-20261030-hive-query-execution-spec.md) · [总册 REQ-0190](../backlog/entries/REQ-0190-data-connections-verified-support.md) · [数据库支持矩阵](../governance/database-support-matrix.md) |

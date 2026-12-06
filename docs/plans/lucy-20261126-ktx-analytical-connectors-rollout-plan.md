@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划／**v1.0** |
 | 日期 / 功能编号 | 2026-12-06／**REQ-0115**（P0，0.40 核心·波次 4·连接闸，承接 `REQ-0190` W4-2） |
-| 状态 | S2｜**v1.0；终稿已确权**（委托人 2026-12-06 明示确认；已按 [2026-12-06 独立对抗审阅](../reviews/2026-12-06-req0115-analytical-connectors-cross-review.md) 同步 R1 F-01–F-12 与 R2 AR-01、AR-03–AR-10 优化）；未获开发授权；测试台 `NOT RUN`（`UAT-SUITE-ANALYTICAL-CONNECTORS` 已登记）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 状态 | S3｜实施部分落地（2026-12-06 开发授权）：Task 1 KTX 实查（DuckDB 分支 B/键名/锁共存）与 Task 2 守卫部分（`proxy/analytical-readonly-guard.ts` + 140 单测）已完成；Task 2 其余接线与 Task 3–5 未实施；测试台 `NOT RUN`；≠ 功能合同收口；≠ 可上线 |
 | 授权边界 | 终稿已确权；未获开发授权，禁止修改运行代码 |
 | 验收 | Spec `SC-01`–`SC-12`；测试台 [`UAT-SUITE-ANALYTICAL-CONNECTORS`](../qa/uat/suites/analytical-connectors-full-loop/suite.md) |
 | 关联 | [Spec](../specs/lucy-20261126-ktx-analytical-connectors-rollout-spec.md) · [独立对抗审阅](../reviews/2026-12-06-req0115-analytical-connectors-cross-review.md) · [总册 REQ-0190](../backlog/entries/REQ-0190-data-connections-verified-support.md) · [数据库支持矩阵](../governance/database-support-matrix.md) · [标杆参考 REQ-0191](../specs/lucy-20261205-sqlite-connection-full-loop-spec.md) |

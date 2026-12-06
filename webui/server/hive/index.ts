@@ -172,6 +172,47 @@ export {
 } from "./execution.js";
 
 export {
+  bindHs2Connection,
+  createManagedHs2Worker,
+  defaultHs2Spawn,
+  getManagedHs2Worker,
+  managedHs2WorkerOrDefault,
+  type HS2SpawnedChild,
+  type HS2WorkerConnection,
+  type HS2WorkerDependencies,
+  type ManagedHs2Worker
+} from "./hs2-worker.js";
+
+export {
+  hs2ColumnKind,
+  hs2DecodeInt64,
+  hs2DecodeRowSets,
+  hs2IsNullBit,
+  hs2SchemaColumns,
+  HS2_TTYPE_ID,
+  type HiveWireColumn,
+  type HiveWireColumnKind,
+  type HiveWireValue
+} from "./hs2-protocol.js";
+
+export {
+  classifyHs2ChildError,
+  handleHs2ChildRequest,
+  isCanceledState,
+  isTimedOutState,
+  type HS2ChildColumn,
+  type HS2ChildDescribeValue,
+  type HS2ChildExecuteRequest,
+  type HS2ChildExecuteValue,
+  type HS2ChildFailure,
+  type HS2ChildProbeRequest,
+  type HS2ChildRequest,
+  type HS2ChildResponse,
+  type HS2ChildTableInfo,
+  type HS2ChildValue
+} from "./hs2-worker-child.js";
+
+export {
   createModuleHiveFixture,
   handleHiveMcpTool,
   hiveDiscoveryFromProfiles,
