@@ -1,0 +1,52 @@
+{
+  "policy_revisions_columns": [
+    "policy_rev",
+    "base_rev",
+    "access_commit_rev",
+    "catalog_rev",
+    "row_policy_template_rev",
+    "operation_id",
+    "access_config_digest",
+    "source_map_version",
+    "enabled_tables_digest",
+    "guard_watermark",
+    "changed_role_ids",
+    "changed_agent_ids",
+    "participating_revs",
+    "committed_at"
+  ],
+  "policy_revisions": [
+    {
+      "policy_rev": 1,
+      "base_rev": 0,
+      "access_commit_rev": 1,
+      "catalog_rev": 0,
+      "row_policy_template_rev": 0,
+      "operation_id": "migration-import-f8a2607ffcb5ed5c715c2bbd5358852242f7860c48d8e73ddf6f2765c2b2c266",
+      "access_config_digest": "2d8b9b156f1820efb03e52b92bd1bfc40798b71a8edcb66fcf8ef1c156f09c29",
+      "source_map_version": "bb0f011a48e80af5",
+      "enabled_tables_digest": "bc1a48b6e1130b80f2d0df7bb84a6a8ae8730d796a63c11c4bf4f68d57231ce0",
+      "guard_watermark": 0,
+      "changed_role_ids": "[\"demo_readonly\",\"lucy_admin\",\"lucy_config\",\"lucy_ops_reader\"]",
+      "changed_agent_ids": "[\"demo_agent\",\"demo_config\",\"demo_ops\"]",
+      "participating_revs": "{\"policyRev\":0,\"accessCommitRev\":0,\"catalogRev\":0,\"templateRev\":0}",
+      "committed_at": "2026-12-06T02:45:01.529Z"
+    }
+  ],
+  "migration_state": [
+    {
+      "singleton": 1,
+      "status": "completed",
+      "source_digest": "f8a2607ffcb5ed5c715c2bbd5358852242f7860c48d8e73ddf6f2765c2b2c266",
+      "started_at": "2026-12-06T02:45:01.529Z",
+      "completed_at": "2026-12-06T02:45:01.529Z"
+    }
+  ],
+  "counts": {
+    "roles": 4,
+    "agents": 3,
+    "tokens": 2,
+    "revoked_tokens": 0,
+    "idempotency_keys": 1
+  }
+}
