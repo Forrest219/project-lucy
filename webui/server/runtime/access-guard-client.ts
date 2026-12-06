@@ -151,11 +151,13 @@ export async function confirmCurrentWalPolicy(
  * not committed. Each guard is retried until the data plane confirms it. The
  * `not_committed` release is idempotent, so retries and a proxy that never held
  * the guard are both safe. Never throws; returns how many were confirmed.
+ * `onReleased` runs once per confirmed guard; a throwing callback does not
+ * count that guard as confirmed.
  */
 export async function releaseSweptGuards(
   sync: { releaseUncommitted(guard: GuardRef): Promise<void> },
   guards: readonly GuardRef[],
-  options: { attempts?: number; intervalMs?: number } = {}
+  options: { attempts?: number; intervalMs?: number; onReleased?: (guard: GuardRef) => void } = {}
 ): Promise<number> {
   const attempts = options.attempts ?? 60;
   const intervalMs = options.intervalMs ?? 1_000;
@@ -164,11 +166,18 @@ export async function releaseSweptGuards(
     for (let attempt = 1; attempt <= attempts; attempt += 1) {
       try {
         await sync.releaseUncommitted(guard);
-        confirmed += 1;
-        break;
       } catch {
         if (attempt < attempts) await new Promise<void>((resolve) => setTimeout(resolve, intervalMs).unref());
+        continue;
       }
+      try {
+        options.onReleased?.(guard);
+        confirmed += 1;
+      } catch {
+        // The data plane let go, but the durable marker did not land: the next
+        // writer start re-sends this idempotent release.
+      }
+      break;
     }
   }
   return confirmed;

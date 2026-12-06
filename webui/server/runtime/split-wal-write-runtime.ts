@@ -111,9 +111,9 @@ import {
 import type { AccessColdSnapshot, AccessDataPlaneReader } from "../access-store/types.js";
 import { createUdsIpcClient } from "../ipc/uds-provider.js";
 import {
-  confirmCurrentWalPolicy, createAccessWriteGuardSync, createWalDataPlaneActivation, releaseSweptGuards
+  confirmCurrentWalPolicy, createAccessWriteGuardSync, createWalDataPlaneActivation, releaseSweptGuards, type GuardRef
 } from "./access-guard-client.js";
-import { createOperationClaimWriter } from "../access-store/wal-operation-claims.js";
+import { createOperationClaimWriter, type OperationClaimWriter } from "../access-store/wal-operation-claims.js";
 import type { ControlActiveConfirmation } from "./ops-authority-seam.js";
 import { createCurrentWalWriteProof } from "./wal-current-write-proof.js";
 import { createWalOpsDependencyRuntime, type WalOpsDependencyRuntime } from "./wal-ops-dependency-runtime.js";
@@ -1132,6 +1132,30 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
 }
 
 /**
+ * REQ-0171 D171-02: a previous writer that died before commit leaves a pending
+ * guard behind, and the data plane keeps it in memory. The sweep runs
+ * synchronously, before this call returns and before any claim. The data-plane
+ * release then covers every swept guard still unconfirmed, including those an
+ * earlier generation swept but could not release before it exited too. Each
+ * confirmed release is recorded durably, so a later start re-sends only the rest.
+ */
+export function releaseOrphanedGuardsAtWriterStart(
+  claims: Pick<OperationClaimWriter, "sweepOrphanedClaims" | "listUnreleasedSweptGuards" | "markSweptGuardReleased">,
+  sync: { releaseUncommitted(guard: GuardRef): Promise<void> },
+  options: { attempts?: number; intervalMs?: number } = {}
+): Promise<{ owed: number; confirmed: number }> {
+  claims.sweepOrphanedClaims();
+  const owed = claims.listUnreleasedSweptGuards();
+  if (owed.length === 0) return Promise.resolve({ owed: 0, confirmed: 0 });
+  return releaseSweptGuards(sync, owed, {
+    ...options,
+    onReleased: (guard) => {
+      claims.markSweptGuardReleased(guard);
+    }
+  }).then((confirmed) => ({ owed: owed.length, confirmed }));
+}
+
+/**
  * Production wiring for the split test plane control process: the sole writer
  * connection, the private UDS activation client and the EXISTING KTX/ACL
  * preparation (`commitSplitReadOnlyPolicy` → `captureCommittedAclPreparation`
@@ -1151,19 +1175,15 @@ export async function createSplitWalWriteRuntime(options: {
     const activationClient = createUdsIpcClient({ socketPath, timeoutMs: 3_000 });
     const activate = createWalDataPlaneActivation(activationClient);
     const confirmClient = createUdsIpcClient({ socketPath, timeoutMs: 3_000 });
-    // REQ-0171 D171-02: a previous writer that died before commit leaves a
-    // pending guard behind, and the data plane keeps it in memory. Resolve those
-    // rows first, then release them in the data plane (non-blocking, retried).
-    const swept = createOperationClaimWriter(writer).sweepOrphanedClaims();
-    if (swept.swept.length > 0) {
-      void releaseSweptGuards(createAccessWriteGuardSync(activationClient), swept.swept).then((confirmed) => {
-        if (confirmed < swept.swept.length) {
-          console.error(
-            `[split-wal] swept guard release unconfirmed: ${swept.swept.length - confirmed} of ${swept.swept.length} still held by the data plane`
-          );
-        }
-      });
-    }
+    void releaseOrphanedGuardsAtWriterStart(
+      createOperationClaimWriter(writer), createAccessWriteGuardSync(activationClient)
+    ).then(({ owed, confirmed }) => {
+      if (confirmed < owed) {
+        console.error(
+          `[split-wal] swept guard release unconfirmed: ${owed - confirmed} of ${owed} still held by the data plane`
+        );
+      }
+    });
     return createSplitWalWritePorts({
       projectRoot,
       reader,
