@@ -2,7 +2,7 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 状态 | S5.func｜v0.3。**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-p181-s5-closure-record.md)）；测试台 PASS；不入核心分母；≠ 可上线 |
+| 状态 | S5.func｜v0.3。**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-p181-s5-closure-record.md)）；测试台现值 **BLOCKED**（2026-12-02 改判取证缺口，原判定 PASS 保留为历史记录；补证复测见 [处置单 §5](../roadmap/lucy-20261206-stalled-intermediate-stage-triage.md)）；不入核心分母；≠ 可上线 |
 | 主 Spec | [`docs/specs/lucy-20261124-stuck-state-self-healing-spec.md`](../specs/lucy-20261124-stuck-state-self-healing-spec.md) |
 | 总账 | **P1-81**／REQ-030-102；**不入核心分母** |
 | 授权边界 | 终稿已确权、开发授权已获得（委托人 2026-11-24）。OQ-1–4 已按 Spec 裁定实现。范围限于进程内看门狗、`readyz`／`/api/health`、健康检查脚本与 demo compose；客户编排不在内。正式 UAT 跑次未执行 |

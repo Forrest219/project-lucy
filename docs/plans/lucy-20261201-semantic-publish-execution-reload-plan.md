@@ -12,7 +12,7 @@
 | 适用范围 | 功能合同已收口。实施顺序 1–6 完成。≠ 可上线 |
 | 输出位置 | docs/plans/lucy-20261201-semantic-publish-execution-reload-plan.md |
 | 稳定 ID | REQ-0148 |
-| 状态 | S5.func｜v0.7。功能合同已收口（[2026-12-02 收口记录](../reviews/2026-12-02-req0148-s5-closure-record.md)）。实施顺序 1–6 完成；测试台 target-3m **PASS**。≠ 可上线 |
+| 状态 | S5.func｜v0.7。功能合同已收口（[2026-12-02 收口记录](../reviews/2026-12-02-req0148-s5-closure-record.md)）。实施顺序 1–6 完成；测试台现值 **BLOCKED**（2026-12-02 改判取证缺口，target-3m 原判定 PASS 保留为历史记录；补证复测见 [处置单 §5](../roadmap/lucy-20261206-stalled-intermediate-stage-triage.md)）。≠ 可上线 |
 | 授权边界 | 配对 Spec 为 S5。收口后运行代码改动须新授权；本条收口不表示可上线 |
 
 ## 目标

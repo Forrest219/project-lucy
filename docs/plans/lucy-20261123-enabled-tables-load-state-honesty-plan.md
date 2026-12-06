@@ -6,7 +6,7 @@
 | 日期 / 功能编号 | 2026-11-23／P1-80／REQ-030-101 |
 | 阶段 | S5.func |
 | 收口范围 | SC-01–SC-07；单测 SC-01–SC-05；测试台 R0／01–05 PASS；浏览器 E1–E9。不含干净发布镜像封存冒烟、手动重试点击演练、前台混合态单独演练 |
-| 状态 | S5.func｜v1.0；功能合同已收口（2026-11-23）。证据＝[收口记录](../reviews/2026-11-23-p180-s5-closure-record.md)＋[浏览器证据](../reviews/2026-11-23-p180-enabled-tables-browser-evidence.md)＋测试台 PASS。委托人批复可收口、不返工；≠ 可上线 |
+| 状态 | S5.func｜v1.0；功能合同已收口（2026-11-23）。证据＝[收口记录](../reviews/2026-11-23-p180-s5-closure-record.md)＋[浏览器证据](../reviews/2026-11-23-p180-enabled-tables-browser-evidence.md)；测试台现值 **BLOCKED**（2026-12-02 改判取证缺口，原判定 PASS 保留为历史记录；补证复测见 [处置单 §5](../roadmap/lucy-20261206-stalled-intermediate-stage-triage.md)）。委托人批复可收口、不返工；≠ 可上线 |
 | 授权边界 | 终稿已确权；开发授权已获得。阶段 0–3 已完成；功能合同已收口 |
 | 验收 | [Spec](../specs/lucy-20261123-enabled-tables-load-state-honesty-spec.md) SC-01–SC-07 |
 | 关联 | [Spec](../specs/lucy-20261123-enabled-tables-load-state-honesty-spec.md) · [总账 P1-80](lucy-20261107-lucy-0-30-feature-inventory-pool.md) |

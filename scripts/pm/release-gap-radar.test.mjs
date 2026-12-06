@@ -206,3 +206,129 @@ test("analyzeRelease computes evidence-bound S0->S5 funnel, S4.pass separation, 
   });
   assert.ok(dupReport.scopeAlignmentIssues.some((msg) => /REQ-0914 在常青需求池重复登记/.test(msg)));
 });
+
+test("analyzeRelease flags S3/S4.x entries with no train or a closed train (GAP-STAGNANT)", () => {
+  const scope = `
+## 本次发版阻断项
+
+| 稳定 ID | 波次／闸 | 类别 | 静态合同边界 |
+|---|---|---|---|
+| \`REQ-0921\` | 波次 1 · 隔离闸 | 底座 | 控制面隔离 |
+`;
+  const backlog = `
+| 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
+|---|---|---|---|---|---|---|---|
+| REQ-0921 | — | 需求 | P0 | 在车阻断 | S4｜ | v0.99.0 | [正文](entries/REQ-0921.md) |
+| REQ-0922 | — | 需求 | P1 | 无车中间态 | S4｜ | — | [正文](entries/REQ-0922.md) |
+| REQ-0923 | — | 需求 | P1 | 绑已发版列车 | S3｜ | v0.98.0 | [正文](entries/REQ-0923.md) |
+| REQ-0924 | — | 需求 | P1 | 已绑未发版列车 | S3｜ | v0.99.0 | [正文](entries/REQ-0924.md) |
+| REQ-0925 | — | 需求 | P2 | 草稿不计 | S1｜ | — | [正文](entries/REQ-0925.md) |
+`;
+  const report = analyzeRelease({
+    version: "v0.99.0",
+    scopeText: scope,
+    releaseJsonText: JSON.stringify({ commit: "PENDING" }),
+    backlogTexts: [backlog],
+    indexText: "",
+    closedVersions: ["v0.98.0"],
+    scopeVersions: ["v0.99.0"],
+    readSpec: () => null,
+  });
+  const gap = report.gaps.find((g) => g.code === "GAP-STAGNANT");
+  assert.ok(gap, "GAP-STAGNANT should be raised");
+  assert.equal(gap.severity, "YELLOW");
+  assert.match(gap.detail, /REQ-0922/);
+  assert.match(gap.detail, /REQ-0923（v0\.98\.0）/);
+  assert.doesNotMatch(gap.detail, /REQ-0921|REQ-0924|REQ-0925/);
+
+  const none = analyzeRelease({
+    version: "v0.99.0",
+    scopeText: scope,
+    releaseJsonText: JSON.stringify({ commit: "PENDING" }),
+    backlogTexts: [backlog.replace("| — | [正文](entries/REQ-0922.md)", "| v0.99.0 | [正文](entries/REQ-0922.md)").replace("v0.98.0", "v0.99.0")],
+    indexText: "",
+    closedVersions: ["v0.98.0"],
+    scopeVersions: ["v0.99.0"],
+    readSpec: () => null,
+  });
+  assert.equal(none.gaps.some((g) => g.code === "GAP-STAGNANT"), false);
+});
+
+test("GAP-STAGNANT flags entries bound to a train that has no scope file (去向悬空)", () => {
+  const scope = `
+## 本次发版阻断项
+
+| 稳定 ID | 波次／闸 | 类别 | 静态合同边界 |
+|---|---|---|---|
+| \`REQ-0931\` | 波次 1 · 隔离闸 | 底座 | 控制面隔离 |
+`;
+  const backlog = `
+| 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
+|---|---|---|---|---|---|---|---|
+| REQ-0931 | — | 需求 | P0 | 在车阻断 | S4｜ | v0.99.0 | [正文](entries/REQ-0931.md) |
+| REQ-0932 | — | 需求 | P1 | 挂未立列车 | S4｜ | v0.45.0 | [正文](entries/REQ-0932.md) |
+| REQ-0933 | — | 需求 | P1 | 草稿挂未立列车 | S1｜ | v0.45.0 | [正文](entries/REQ-0933.md) |
+`;
+  const report = analyzeRelease({
+    version: "v0.99.0",
+    scopeText: scope,
+    releaseJsonText: JSON.stringify({ commit: "PENDING" }),
+    backlogTexts: [backlog],
+    indexText: "",
+    closedVersions: [],
+    scopeVersions: ["v0.99.0"],
+    readSpec: () => null,
+  });
+  const gap = report.gaps.find((g) => g.code === "GAP-STAGNANT");
+  assert.ok(gap, "GAP-STAGNANT should be raised for dangling train");
+  assert.match(gap.detail, /去向悬空/);
+  assert.match(gap.detail, /REQ-0932（v0\.45\.0）/);
+  assert.doesNotMatch(gap.detail, /REQ-0931|REQ-0933/);
+
+  const withScope = analyzeRelease({
+    version: "v0.99.0",
+    scopeText: scope,
+    releaseJsonText: JSON.stringify({ commit: "PENDING" }),
+    backlogTexts: [backlog],
+    indexText: "",
+    closedVersions: [],
+    scopeVersions: ["v0.99.0", "v0.45.0"],
+    readSpec: () => null,
+  });
+  assert.equal(withScope.gaps.some((g) => g.code === "GAP-STAGNANT"), false);
+});
+
+test("closed train blocker that left the train is accepted only with a recorded disposition (去向)", () => {
+  const backlog = `
+| 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
+|---|---|---|---|---|---|---|---|
+| REQ-0941 | — | 需求 | P0 | 已离车 | S4｜ | v0.45.0 | [正文](entries/REQ-0941.md) |
+| REQ-0942 | — | 需求 | P0 | 已离车无去向 | S4｜ | — | [正文](entries/REQ-0942.md) |
+`;
+  const scope = (note941, note942) => `
+## 本次发版阻断项
+
+| 稳定 ID | 历史别名 | 类别 | 备注 |
+|---|---|---|---|
+| \`REQ-0941\` | P0-9 | 底座 | ${note941} |
+| \`REQ-0942\` | P0-10 | 底座 | ${note942} |
+`;
+  const run = (scopeText) =>
+    analyzeRelease({
+      version: "v0.99.0",
+      scopeText,
+      releaseJsonText: JSON.stringify({ commit: "abc123" }),
+      backlogTexts: [backlog],
+      indexText: "",
+      closedVersions: ["v0.99.0"],
+      scopeVersions: ["v0.99.0"],
+      readSpec: () => null,
+    });
+
+  const ok = run(scope("去向（2026-12-06）：转 0.45", "去向（2026-12-06）：回池"));
+  assert.equal(ok.scopeAlignmentIssues.length, 0);
+
+  const bad = run(scope("转 0.45", "去向（2026-12-06）：回池"));
+  assert.equal(bad.scopeAlignmentIssues.length, 1);
+  assert.match(bad.scopeAlignmentIssues[0], /REQ-0941/);
+});

@@ -16,6 +16,7 @@
 
 | 文档 | 说明 |
 |---|---|
+| [0.35 遗留中间态（S3／S4.1／S4.2）处置单](lucy-20261206-stalled-intermediate-stage-triage.md) | v0.4（2026-12-06）；11 条停滞项去向已批准；第 5 节 9 条 S5 证据缺口已裁定去向；≠ 开发授权；≠ 可上线。 |
 | [S2／S3／S4 依赖闭合 Taskboard](lucy-20261203-s2-s3-s4-dependency-taskboard.md) | v1.1，Codex CLI 审阅后定稿（2026-12-03）。按 Lane／门禁／Batch 编排；不新增开发授权，不改变 UAT 现值。 |
 | [S2／S3／S4 依赖闭合 · 作战进度板](lucy-20261203-s2-s3-s4-dependency-progress.md) | **连续作战活进度**（门禁＋TB 状态）。合同仍以 Taskboard 为准；开发台／UAT 仍以 Spec／INDEX 为准。 |
 | [Lucy 0.40 升级核心方向](lucy-20261204-lucy-0-40-core-direction.md) | **v0.3（不是功能 Spec，不授权实现）**：`0.40` **三核 check**＝架构跃迁 × 万表可用性 × 明确数据连接支持；五道闸；四波次；B 硬水位＝发现 ≥1 万／启用 ≥8 千／宽角色 ≥5 千；5 类连接（SQLite／ClickHouse／DuckDB／SQL Server／Hive）须达 `verified`。[审阅](../reviews/2026-12-04-lucy-0-40-core-direction-codex-review.md)。**≠ 开发授权；≠ 可上线** |

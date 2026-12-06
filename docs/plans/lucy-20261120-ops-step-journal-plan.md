@@ -5,7 +5,7 @@
 | 文档类型 / 版本 | 实施计划 / v1.0 |
 | 日期 | 2026-11-20 |
 | 功能编号 | P1-68／REQ-030-089 |
-| 状态 | S5.func｜v1.0；功能合同已收口（2026-11-22，S4→S5 并行波次·scoped）。终稿已确权；开发授权已获得；实现与独立代码评审完成；本机 demo Docker 平滑升级后 UAT-SUITE-OPS-STEP R0／01–08 全真 PASS（gitSha=88b2e9ea；跑次 [2026-11-22-cursor-ops-step](../qa/uat/suites/ops-step/runs/2026-11-22-cursor-ops-step.md)）；设计值重度项写入收口范围。不入核心分母；≠ 可上线。 |
+| 状态 | S4｜v1.0。2026-11-22 曾按 scoped 收口记 S5，2026-12-06 撤回：[前台补跑](../qa/uat/suites/ops-step/runs/2026-11-22-codex-ops-step-foreground.md)（`8fe7cebc`）测试台 **FAIL**（E4／SC-11 无错误区域与重试；超行数上限晚到终态管理读模型查不到）。两项缺陷修复排期转 0.45，见 [处置单 §5](../roadmap/lucy-20261206-stalled-intermediate-stage-triage.md)。不入核心分母 |
 | 授权边界 | 只写、评审、优化并定稿设计与登记。不改运行代码，不执行 UAT，不重建镜像，不改客户现场。开发与跑次须另行授权。 |
 | 验收 | Spec SC-01–SC-18 全部通过，且测试台 `UAT-SUITE-OPS-STEP` 必做项 PASS。本 Plan 落盘不等于上述验收已经发生。 |
 | 关联 | [Spec](../specs/lucy-20261120-ops-step-journal-spec.md) · [UAT](../qa/uat/suites/ops-step/suite.md) |

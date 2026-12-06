@@ -277,6 +277,8 @@ export function analyzeRelease({
   indexText,
   matrixText = "",
   userGuideHtml = "",
+  closedVersions = [],
+  scopeVersions = [],
   readSpec,
 }) {
   const demand = new Map();
@@ -324,7 +326,11 @@ export function analyzeRelease({
     if (!backlogEntry) {
       scopeAlignmentIssues.push(`${id} 在范围单阻断表中列出，但未在常青需求池登记`);
     } else if (targetVersion !== version) {
-      scopeAlignmentIssues.push(`${id} 在范围单列出，但常青需求池目标版本为 "${targetVersion || "—"} " ≠ ${version}`);
+      // 已关闭列车的阻断表是开列快照：离车条目须在备注写明去向，视为历史记录而非台账失配。
+      const closedWithDisposition = closedVersions.includes(version) && /去向/.test(boundary);
+      if (!closedWithDisposition) {
+        scopeAlignmentIssues.push(`${id} 在范围单列出，但常青需求池目标版本为 "${targetVersion || "—"} " ≠ ${version}`);
+      }
     }
 
     const specRels = backlogEntry ? inventoryPrimarySpecRels(backlogEntry.links) : [];
@@ -607,6 +613,9 @@ export function analyzeRelease({
     releaseGate: 0,
   };
   const s5EvidenceGaps = [];
+  const stagnantNoTrain = [];
+  const stagnantClosedTrain = [];
+  const stagnantDangling = [];
   for (const [id, entry] of demand.entries()) {
     const rawCode = inventoryStagePrefix(entry.stage) ?? "";
     const specRels = inventoryPrimarySpecRels(entry.links);
@@ -614,6 +623,12 @@ export function analyzeRelease({
     const code = (specRaw ? parseHeaderMetadata(specRaw).stage : rawCode) || rawCode;
     if (/^S5\.(?:defer|wont|superseded)$/.test(code)) continue;
     const suites = uatByReq.get(id) ?? [];
+    if (code === "S3" || code === "S4" || code === "S4.1" || code === "S4.2") {
+      const tv = stripCodeAndBold(entry.targetVersion ?? "");
+      if (!tv || tv === "—") stagnantNoTrain.push(id);
+      else if (closedVersions.includes(tv)) stagnantClosedTrain.push(`${id}（${tv}）`);
+      else if (!scopeVersions.includes(tv)) stagnantDangling.push(`${id}（${tv}）`);
+    }
     if (code === "S0") funnel.S0 += 1;
     else if (code === "S1") funnel.S1 += 1;
     else if (code === "S2") funnel.S2 += 1;
@@ -637,6 +652,20 @@ export function analyzeRelease({
       }
     } else if (code === "S5.rel") funnel.releaseGate += 1;
   }
+  const stagnantTotal = stagnantNoTrain.length + stagnantClosedTrain.length + stagnantDangling.length;
+  if (stagnantTotal > 0) {
+    const parts = [];
+    if (stagnantNoTrain.length > 0) parts.push(`目标版本为空：${stagnantNoTrain.map((x) => `\`${x}\``).join("、")}`);
+    if (stagnantClosedTrain.length > 0) parts.push(`目标版本指向已发版列车：${stagnantClosedTrain.map((x) => `\`${x}\``).join("、")}`);
+    if (stagnantDangling.length > 0) parts.push(`目标列车未立范围单（去向悬空）：${stagnantDangling.map((x) => `\`${x}\``).join("、")}`);
+    gaps.push({
+      severity: "YELLOW",
+      code: "GAP-STAGNANT",
+      item: `S3／S4.x 无去向（${stagnantTotal} 条）`,
+      detail: `${parts.join("；")}。须裁定去向：推进（绑定未发版列车）、延期、不做或被取代；「暂缓开发」不算去向`,
+    });
+  }
+
   const activeFunnelTotal =
     funnel.S1 + funnel.S2 + funnel.S3 + funnel["S4.1"] + funnel["S4.2"] + funnel.S5;
 
@@ -805,6 +834,31 @@ function parseCliArgs(argv) {
   return opts;
 }
 
+/** Versions that have a release scope file `docs/releases/<version>-scope.md`. */
+function readScopeVersions(releasesDir) {
+  if (!existsSync(releasesDir)) return [];
+  return readdirSync(releasesDir)
+    .filter((name) => /^v\d+\.\d+\.\d+-scope\.md$/.test(name))
+    .map((name) => name.replace(/-scope\.md$/, ""));
+}
+
+/** Versions whose `docs/releases/v*.json` has a locked commit (train closed / tagged). */
+function readClosedVersions(releasesDir) {
+  if (!existsSync(releasesDir)) return [];
+  const out = [];
+  for (const name of readdirSync(releasesDir)) {
+    if (!/^v\d+\.\d+\.\d+\.json$/.test(name)) continue;
+    try {
+      const meta = JSON.parse(readFileSync(path.join(releasesDir, name), "utf8"));
+      const commit = String(meta.commit ?? "");
+      if (commit && !/^(PENDING|UNKNOWN|INVALID_JSON)$/.test(commit)) out.push(name.replace(/\.json$/, ""));
+    } catch {
+      // ignore unreadable ledgers
+    }
+  }
+  return out;
+}
+
 function main() {
   const opts = parseCliArgs(process.argv.slice(2));
   const rawVer = opts.version ?? `v${readFileSync(path.join(ROOT, "VERSION"), "utf8").trim()}`;
@@ -831,6 +885,8 @@ function main() {
     indexText: readOpt("docs/qa/uat/INDEX.md"),
     matrixText: readOpt("docs/governance/database-support-matrix.md"),
     userGuideHtml: readOpt("docs/user-guide/data-sources.html"),
+    closedVersions: readClosedVersions(path.join(ROOT, "docs/releases")),
+    scopeVersions: readScopeVersions(path.join(ROOT, "docs/releases")),
     readSpec: (rel) => readOpt(rel) || null,
   });
 
