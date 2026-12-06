@@ -463,6 +463,10 @@ describe("REQ-0196 SC-05: SQL Server schema-structure", () => {
     expect(primarySql).toContain("PRIMARY KEY");
     expect(primarySql).toContain("LOWER(c.TABLE_NAME) IN ('orders')");
     expect(primarySql).toMatch(/^SELECT TOP \(\d+\)\s/i);
+    const extSql = String(perTableSql.mock.calls[1]?.[2] ?? "");
+    expect(extSql).toContain("AS table_name");
+    expect(extSql).toContain("AS column_name");
+    expect(extSql).toContain("AS column_comment");
 
     const { detectL1QueryBindWarnings } = await import("../semantic-query-bind");
     const warnings = detectL1QueryBindWarnings({

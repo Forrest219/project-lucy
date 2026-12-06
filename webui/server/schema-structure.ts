@@ -405,7 +405,7 @@ function sqlserverExtendedPropertiesSql(schema: string, lowerTables?: string[]):
   const tableFilter = lowerTables && lowerTables.length > 0
     ? ` AND LOWER(o.name) IN (${lowerTables.map((name) => sqlStringLiteral(name)).join(", ")})`
     : "";
-  return `SELECT o.name, col.name, CAST(ep.value AS NVARCHAR(4000)) FROM sys.extended_properties ep JOIN sys.objects o ON o.object_id = ep.major_id JOIN sys.schemas s ON s.schema_id = o.schema_id JOIN sys.columns col ON col.object_id = ep.major_id AND col.column_id = ep.minor_id WHERE ep.class = 1 AND ep.name = 'MS_Description' AND ep.minor_id > 0 AND s.name = ${sqlStringLiteral(schema)}${tableFilter}`;
+  return `SELECT o.name AS table_name, col.name AS column_name, CAST(ep.value AS NVARCHAR(4000)) AS column_comment FROM sys.extended_properties ep JOIN sys.objects o ON o.object_id = ep.major_id JOIN sys.schemas s ON s.schema_id = o.schema_id JOIN sys.columns col ON col.object_id = ep.major_id AND col.column_id = ep.minor_id WHERE ep.class = 1 AND ep.name = 'MS_Description' AND ep.minor_id > 0 AND s.name = ${sqlStringLiteral(schema)}${tableFilter}`;
 }
 
 async function enrichSqlServerColumnComments(

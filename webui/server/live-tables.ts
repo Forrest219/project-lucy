@@ -104,13 +104,13 @@ ORDER BY c.relname
 const SQLSERVER_SYSTEM_SCHEMAS = new Set(["sys", "information_schema", "guest"]);
 
 const SQLSERVER_TABLE_NAME_SQL = `
-SELECT TABLE_NAME, TABLE_TYPE, CAST('' AS NVARCHAR(1))
+SELECT TABLE_NAME, TABLE_TYPE, CAST('' AS NVARCHAR(1)) AS table_comment
 FROM INFORMATION_SCHEMA.TABLES
 WHERE TABLE_SCHEMA = '__SCHEMA__' AND TABLE_TYPE IN ('BASE TABLE', 'VIEW')
 `.trim().replace(/\s+/g, " ");
 
 const SQLSERVER_SCHEMA_EXISTS_SQL = `
-SELECT 1 FROM sys.schemas WHERE name = '__SCHEMA__'
+SELECT 1 AS schema_exists FROM sys.schemas WHERE name = '__SCHEMA__'
 `.trim().replace(/\s+/g, " ");
 
 const CLICKHOUSE_SYSTEM_SCHEMAS = new Set(["system", "information_schema"]);

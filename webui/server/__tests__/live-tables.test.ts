@@ -151,6 +151,7 @@ describe("Spec 190 — live table provider", () => {
     expect(listSql).toContain("'dbo'");
     expect(listSql).toContain("'BASE TABLE'");
     expect(listSql).toContain("'VIEW'");
+    expect(listSql).toContain("AS table_comment");
     expect(listSql).not.toContain("@");
     expect(listSql).not.toMatch(/\bORDER BY\b/i);
 
@@ -165,7 +166,9 @@ describe("Spec 190 — live table provider", () => {
     });
     expect(emptyExisting.status).toBe("ok");
     expect(emptyExisting.tables).toEqual([]);
-    expect(String(runSqlMock.mock.calls[2]?.[2] ?? "")).toContain("sys.schemas");
+    const existsSql = String(runSqlMock.mock.calls[2]?.[2] ?? "");
+    expect(existsSql).toContain("sys.schemas");
+    expect(existsSql).toContain("AS schema_exists");
 
     // 3. Non-existent schema -> secondary sys.schemas returns [] -> SCHEMA_NOT_FOUND
     runSqlMock.mockResolvedValueOnce(okSql([]));
