@@ -9,7 +9,7 @@
 | 台账号 | 无 |
 | 阶段 | S5.func |
 | 收口范围 | SC-01–SC-07；单测 SC-01–SC-05；测试台 R0／01–05 PASS；浏览器 E1–E9。不含干净发布镜像（`gitDirty=false`）封存冒烟、手动重试点击演练、前台混合态单独演练 |
-| 状态 | S5.func｜v1.0；功能合同已收口（2026-11-23）。终稿已确权；开发授权已获得；实现已落地；测试台现值 **BLOCKED**（2026-12-02 改判取证缺口，缺 API 耗时或零请求证据，原判定 PASS 保留为历史记录；补证复测见 [处置单 §5](../roadmap/lucy-20261206-stalled-intermediate-stage-triage.md)）；[收口记录](../reviews/2026-11-23-p180-s5-closure-record.md)。委托人批复可收口、不返工。不入核心分母。≠ 可上线 |
+| 状态 | S5.func｜v1.0；功能合同已收口（2026-11-23）。终稿已确权；开发授权已获得；实现已落地；测试台现值 **PASS WITH FINDINGS**（2026-12-07 补证 API 耗时与零请求证据：[补证跑次](../qa/uat/suites/enabled-tables-load-state/runs/2026-12-07-cursor-etl-supp.md)，R0 发现 F1 属其他 UAT 夹具遗留）；[收口记录](../reviews/2026-11-23-p180-s5-closure-record.md)。委托人批复可收口、不返工。不入核心分母。≠ 可上线 |
 | 授权边界 | 终稿已确权；开发授权已获得；功能合同已收口。SC-01–SC-07 已按 Plan 完成 |
 | 需求 / 验收 | [总账 P1-80](../plans/lucy-20261107-lucy-0-30-feature-inventory-pool.md) · [REQ-030-101](../plans/lucy-20261102-lucy-0-30-0-requirement-pool-plan.md#req-030-101启用表范围表清单三态诚实展示) · 验收 SC-01–SC-07 |
 | 配对计划 | [Plan](../plans/lucy-20261123-enabled-tables-load-state-honesty-plan.md) |

@@ -7,7 +7,7 @@
 | 日期 / 目标版本 | 2026-11-28／产品线 `0.35.0`（`lucy-v0.35`）；目标版本 `v0.35.0` |
 | 需求编号 / 优先级 | **`REQ-0123`**（[`docs/backlog/README.md`](../backlog/README.md) · [正文](../backlog/entries/REQ-0123-design-system-enforcement.md)）／**P1**（不入核心问数分母） |
 | 阶段 | S5.func |
-| 状态 | S5.func｜**功能合同已收口（2026-11-29）**。基于 [UI/UE 交互评审报告 v1.1](../reviews/2026-11-28-webui-ui-ue-interaction-review.md)。**开发授权已获得（Batch A–D）**；A–D 已入库；OQ-3＝A（「评测域」）；D1-A／D2-A 已落；测试台现值 **BLOCKED**（2026-12-02 改判取证缺口：[跑次](../qa/uat/suites/design-system-enforcement/runs/2026-11-29-cursor-ds123-formal.md) SC-01–12 原判定 PASS 保留为历史记录；补证复测见 [处置单 §5](../roadmap/lucy-20261206-stalled-intermediate-stage-triage.md)）；[收口记录](../reviews/2026-11-29-req0123-s5-closure-record.md)。≠ 可上线 |
+| 状态 | S5.func｜**功能合同已收口（2026-11-29）**。基于 [UI/UE 交互评审报告 v1.1](../reviews/2026-11-28-webui-ui-ue-interaction-review.md)。**开发授权已获得（Batch A–D）**；A–D 已入库；OQ-3＝A（「评测域」）；D1-A／D2-A 已落；测试台现值 **PASS**（2026-12-07 补证前台分列计时：[补证跑次](../qa/uat/suites/design-system-enforcement/runs/2026-12-07-cursor-ds123-supp.md)，前次 [formal](../qa/uat/suites/design-system-enforcement/runs/2026-11-29-cursor-ds123-formal.md)）；[收口记录](../reviews/2026-11-29-req0123-s5-closure-record.md)。≠ 可上线 |
 | 授权边界 | **入池 ≠ 终稿确权 ≠ 开发授权**。Batch A–D（2026-11-28）＋正式 UAT／收口推进授权（2026-11-29 体量原则包 D1-A／D2-A／D5-A）；2026-11-30 OQ-3 文案落地与远程对齐。本 Spec 不涉及主导航 IA 变更（不改 `navigation.ts`） |
 | 关联评审与既有条目 | [UI/UE 评审报告 v1.1](../reviews/2026-11-28-webui-ui-ue-interaction-review.md) · 与既有 `REQ-030-044`／`REQ-030-045` 的关系见 §1.2（OQ-2 已裁：新建 REQ-0123 承接） |
 | 实施主体 | Lucy WebUI（`webui/src/`、`webui/scripts/`、`webui/docs/design-system/`）；不改 KTX、不改后端业务接口 |

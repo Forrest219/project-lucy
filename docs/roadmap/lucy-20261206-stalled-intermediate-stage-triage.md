@@ -160,7 +160,7 @@
 - 机器巡检：`npm run pm:gaps` 的 `GAP-LEGACY-CLOSEOUT`（黄）按 0.40 范围单「统一收口清单」逐条核对：`S5` 且测试台全过、`S5.defer`／`S5.wont`／`S5.superseded`、或目标版本改挂其它未关闭列车，视为已判定；其余列为未判定。清单随判定无需改动，条目判定后自然移出告警。黄灯不挡核心完成，也不阻断 `pm:gaps:check`。
 - 复测排在波次 1 候选 `G-DAY0` 之后，不得占用或冒充五道闸；复测证据落 `runs/<跑次>-artifacts/`。
 
-### 7.4 判定记录（逐条填写，当前均未判）
+### 7.4 判定记录（逐条填写，已判 5/17）
 
 | 稳定 ID | 复测出口 | 判定 | 判定日期／证据 |
 |---|---|---|---|
@@ -175,11 +175,11 @@
 | `REQ-030-090` | 完整 F69 矩阵 | 待判 | — |
 | `REQ-0167` | DWS-12 真实目录验证 | 待判 | — |
 | `REQ-0148` | `target-3m`、三角色，前台与 API 分列计时 | 待判 | — |
-| `REQ-0129` | lean 前台冒烟＋分列计时 | 待判 | — |
-| `REQ-0130` | 同上 | 待判 | — |
-| `REQ-030-101` | 三态前台计时＋API 耗时或零请求 | 待判 | — |
-| `REQ-0123` | lean 前台六面毫秒与 API 分列 | 待判 | — |
-| `REQ-030-110` | SWH-06 补 PUT 耗时 | 待判 | — |
+| `REQ-0129` | lean 前台冒烟＋分列计时 | **S5（补证 PASS）** | 2026-12-07：[rp-bs-lean](../qa/uat/suites/row-policy-ux-browser-smoke/runs/2026-12-07-cursor-rp-bs-lean.md) |
+| `REQ-0130` | 同上 | **S5（补证 PASS）** | 2026-12-07：[rp-bs-lean](../qa/uat/suites/row-policy-ux-browser-smoke/runs/2026-12-07-cursor-rp-bs-lean.md) |
+| `REQ-030-101` | 三态前台计时＋API 耗时或零请求 | **S5（补证 PASS WITH FINDINGS）** | 2026-12-07：[etl-supp](../qa/uat/suites/enabled-tables-load-state/runs/2026-12-07-cursor-etl-supp.md) |
+| `REQ-0123` | lean 前台六面毫秒与 API 分列 | **S5（补证 PASS，已沉降 archive）** | 2026-12-07：[ds123-supp](../qa/uat/suites/design-system-enforcement/runs/2026-12-07-cursor-ds123-supp.md) |
+| `REQ-030-110` | SWH-06 补 PUT 耗时 | **S5（补证 PASS WITH FINDINGS，已沉降 archive）** | 2026-12-07：[swh06-supp](../qa/uat/suites/source-write-honesty/runs/2026-12-07-cursor-swh06-supp.md) |
 | `REQ-030-102` | 真实构造假活后前台就绪耗时 | 待判 | — |
 
 ## 完成定义
