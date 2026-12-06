@@ -24,15 +24,22 @@ else if(a[0]==='info'){if(e.TEST_FAIL_DAEMON)process.exit(9);out('daemon-id');}
 else if(a[0]==='buildx'){out('Name: default\\nDriver: docker\\nStatus: running');}
 else if(a[0]==='volume'){out([{Name:'compose_test-data',Labels:{'com.docker.compose.volume':'test-data'}}]);}
 else if(a[0]==='run'){
- if(a.at(-1).includes('ROOT=/data/lucy')){
+ const all=a.join(' ');
+ if(all.includes('wal-migration-status.ts')){record({phase:'wal-status-marker'});out({status:e.TEST_WAL_STATUS||'absent'});}
+ else if(all.includes('lucy_ensure_wal_authority_staged')){record({phase:'wal-stage-marker'});process.exit(Number(e.TEST_WAL_STAGE_EXIT||0));}
+ else if(all.includes('wal-rollback-cli.ts export')){record({phase:'wal-export-marker'});out({status:'published',bundleDir:'/data/lucy/.lucy-rollback/rollback-1-abc'});}
+ else if(all.includes('wal-rollback-cli.ts verify')){out({status:'verified',manifest:{counts:{revokedTokens:2}}});}
+ else if(a.at(-1).includes('ROOT=/data/lucy')){
   const n=fs.readFileSync(e.TEST_CALLS,'utf8').split('\\n').filter(x=>x.includes('snapshot-marker')).length;
   record({phase:'snapshot-marker'});
   if(e.TEST_FAIL_BEFORE&&!n)process.exit(4);
   if(e.TEST_FAIL_AFTER&&n)process.exit(4);
   const lost=e.TEST_SHRINK&&n||e.TEST_COMPAT_SHRINK&&fs.readFileSync(e.TEST_CALLS,'utf8').includes('"phase":"compatibility-marker"');
-  out(e.TEST_EMPTY_SNAPSHOT&&!n?'':'ktx.yaml|file|'+(lost?1:10));
+  out(e.TEST_EMPTY_SNAPSHOT&&!n?'':'ktx.yaml|file|'+(lost?1:10)+(e.TEST_SNAPSHOT_WAL?'\\n.lucy-access/access.sqlite|sqlite|4096|rows:na':''));
  } else out('3');
 }
+else if(a[0]==='start'){record({phase:'start-marker'});out(a[1]);}
+else if(a[0]==='exec'){out({status:'completed'});}
 else if(a[0]==='image'){out('new-image');}
 else if(a[0]==='inspect'){
  const image=e.TEST_WRONG_IMAGE?'old-image':'new-image';
@@ -40,13 +47,14 @@ else if(a[0]==='inspect'){
  else out([{Image:image,Mounts:[{Type:'volume',Name:'compose_test-data',Destination:'/data/lucy'}]}]);
 }
 else if(a[0]==='compose'){
- if(a.includes('config'))out(e.TEST_BAD_CONFIG?'invalid do-not-log-config-secret':{name:'compose',services:{lucy:{image:'project-lucy:test',environment:{PRIVATE:'do-not-log-config-secret'},volumes:[{type:'volume',source:'test-data',target:'/data/lucy'}]}},volumes:{'test-data':{name:'compose_test-data'}}});
+ if(a.includes('config'))out(e.TEST_BAD_CONFIG?'invalid do-not-log-config-secret':{name:'compose',services:{lucy:{image:'project-lucy:test',environment:{PRIVATE:'do-not-log-config-secret',...(e.TEST_RUNTIME_MODE?{LUCY_RUNTIME_MODE:e.TEST_RUNTIME_MODE}:{})},volumes:[{type:'volume',source:'test-data',target:'/data/lucy'}]}},volumes:{'test-data':{name:'compose_test-data'}}});
  else if(a.includes('build')){
   record({phase:'build-marker'});
   if(e.TEST_HANG_BUILD)setInterval(()=>{},1000);
   else {out('build progress');process.exit(Number(e.TEST_BUILD_EXIT||0));}
  }
  else if(a.includes('up')){record({phase:'recreate-marker'});out('container recreated');}
+ else if(a.includes('stop')){record({phase:'stop-marker'});}
  else if(a.includes('ps'))out('container-id');
  else process.exit(8);
 } else process.exit(8);
@@ -191,6 +199,48 @@ test('data loss during a failing compatibility hook is checked after the hook as
   assert.match(r.retained, /preserve check failed/);
   assert.match(r.retained, /preserve check ok/);
   assert.equal(r.events.filter(e => e.phase === 'snapshot-marker').length, 3);
+});
+
+// REQ-0171 Wave 4a (SC-07): the WAL lane inside the real upgrade control flow.
+async function walScenario(overrides) {
+  const backupDir = `inbox/.upgrade-integration-wal-${process.pid}-${Math.random().toString(16).slice(2)}`;
+  try {
+    return await scenario(overrides, ['--backup-dir', backupDir]);
+  } finally {
+    rmSync(path.join(root, backupDir), { recursive: true, force: true });
+  }
+}
+const phaseIndex = (r, phase) => r.events.findIndex(e => e.phase === phase);
+
+test('a preserved legacy volume is migrated to WAL before the recreate and gets a verified rollback bundle', async () => {
+  const r = await walScenario({ TEST_RUNTIME_MODE: 'split-wal' });
+  assert.equal(r.code, 0, r.stderr);
+  const order = ['build-marker', 'wal-status-marker', 'stop-marker', 'wal-stage-marker', 'wal-export-marker', 'recreate-marker']
+    .map(phase => phaseIndex(r, phase));
+  assert.ok(order.every(index => index >= 0), JSON.stringify(order));
+  assert.deepEqual([...order].sort((x, y) => x - y), order);
+  assert.equal(r.events.some(e => e.phase === 'start-marker'), false);
+  assert.match(r.stdout, /runtime_target=wal/);
+  assert.match(r.stdout, /rollback bundle verified: \/data\/lucy\/\.lucy-rollback\/rollback-1-abc .*revoked_tokens=2/);
+  assert.match(r.stdout, /wal authority ok migrated_now=1/);
+  assert.match(r.stdout, /core complete/);
+});
+
+test('a failed WAL migration restarts the previous container, never recreates, and still checks preservation', async () => {
+  const r = await walScenario({ TEST_RUNTIME_MODE: 'split-wal', TEST_WAL_STAGE_EXIT: '1' });
+  assert.equal(r.code, 1, r.stderr);
+  assert.ok(phaseIndex(r, 'start-marker') > phaseIndex(r, 'wal-stage-marker'));
+  assert.equal(r.events.some(e => e.phase === 'recreate-marker' || e.phase === 'wal-export-marker'), false);
+  assert.equal(r.events.filter(e => e.phase === 'snapshot-marker').length, 2);
+  assert.match(r.stderr, /legacy→WAL migration failed/);
+});
+
+test('upgrading a WAL volume onto the legacy authority is refused before the container is touched', async () => {
+  const r = await scenario({ TEST_RUNTIME_MODE: 'monolith', TEST_WAL_STATUS: 'completed', TEST_SNAPSHOT_WAL: '1' });
+  assert.equal(r.code, 2, r.stderr);
+  assert.ok(phaseIndex(r, 'wal-status-marker') > phaseIndex(r, 'build-marker'));
+  assert.equal(r.events.some(e => ['stop-marker', 'wal-stage-marker', 'recreate-marker'].includes(e.phase)), false);
+  assert.match(r.stderr, /refusing to switch it back to the legacy authority/);
 });
 
 test('failure to read the post-upgrade snapshot cannot be reported as preserved', async () => {

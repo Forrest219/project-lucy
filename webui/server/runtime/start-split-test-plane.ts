@@ -42,6 +42,7 @@ import {
   createSplitWalWriteRuntime, SPLIT_WAL_WRITE_TEST_ENV, type SplitWalWriteRuntime
 } from "./split-wal-write-runtime.js";
 import { assertLucySplitRuntimeEnabled } from "./split-runtime-gate.js";
+import { applyLucyRuntimeMode } from "./runtime-mode.js";
 
 function usesWalAuthority(): boolean {
   return process.env.LUCY_SPLIT_WAL_READONLY_TEST === "1";
@@ -494,6 +495,7 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
 }
 
 async function main(): Promise<void> {
+  applyLucyRuntimeMode();
   // R2-W1／T05: allow explicit LUCY_SPLIT_RUNTIME=1 (demo.split) without
   // requiring LUCY_WEBUI_TEST_PROFILE; legacy test-profile pair still works.
   assertLucySplitRuntimeEnabled();

@@ -14,6 +14,8 @@ export const PRESERVE_REL_PATHS = [
   ".ktx-ui/webui-session-secret",
   ".ktx-ui/ktx-internal-token",
   ".ktx/secrets",
+  // REQ-0171 Wave 4a: the WAL access authority (accounts / ACL / revocations) once cut over
+  ".lucy-access/access.sqlite",
   // P1-87／REQ-030-108 Q4：语义树哈希／文件数纳入保护面
   "wiki",
   "config/wiki",
@@ -327,6 +329,34 @@ export function readLucyVolumeFromResolvedCompose(doc) {
   const full = doc.volumes?.[mount.source]?.name;
   if (typeof full !== "string" || !full) throw new Error("resolved data volume name is required");
   return { kind: "named", logicalVolumeName: mount.source, fullVolumeName: full, image };
+}
+
+/** Environment keys that decide the lucy runtime authority (scripts/runtime/lucy-runtime-mode.sh). */
+export const RUNTIME_ENV_KEYS = [
+  "LUCY_RUNTIME_MODE",
+  "LUCY_SPLIT_READONLY_TEST",
+  "LUCY_SPLIT_RUNTIME",
+  "LUCY_SPLIT_WAL_READONLY_TEST",
+  "LUCY_SPLIT_WAL_WRITE_TEST",
+  "LUCY_WEBUI_TEST_PROFILE"
+];
+
+/**
+ * REQ-0171 Wave 4a: the resolved lucy runtime environment as one line of
+ * `KEY=VALUE` words, safe for shell word splitting. Whitespace is dropped (the
+ * mode library ignores it); any other unexpected character turns the value
+ * into `invalid`, which the mode library refuses.
+ */
+export function readLucyRuntimeEnvPairs(doc) {
+  const environment = doc?.services?.lucy?.environment ?? {};
+  const pairs = [];
+  for (const key of RUNTIME_ENV_KEYS) {
+    const raw = environment[key];
+    if (raw === undefined || raw === null) continue;
+    const value = String(raw).replace(/\s/g, "");
+    pairs.push(`${key}=${/^[A-Za-z0-9._-]*$/.test(value) ? value : "invalid"}`);
+  }
+  return pairs.join(" ");
 }
 
 export function buildPreserveCheckScript(relPaths = PRESERVE_REL_PATHS) {

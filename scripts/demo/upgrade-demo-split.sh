@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Local REQ-0171 split-process demo stack (parallel to default demo).
-# Leaves the existing lean demo (tini + single Node) untouched.
+# Local REQ-0171 split-process demo stack on the legacy authority (parallel
+# to the default demo, which runs split-wal); its own project and volume.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"

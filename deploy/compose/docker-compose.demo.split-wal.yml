@@ -9,5 +9,8 @@ services:
       cache_from:
         - "project-lucy:demo"
     environment:
+      # REQ-0171 Wave 4a: the demo default is already split-wal; kept for
+      # images built before LUCY_RUNTIME_MODE existed.
+      LUCY_RUNTIME_MODE: split-wal
       LUCY_SPLIT_WAL_READONLY_TEST: "1"
       LUCY_SPLIT_WAL_WRITE_TEST: "1"

@@ -7,6 +7,11 @@ WEBUI_ROOT="${LUCY_WEBUI_ROOT:-${APP_ROOT}/webui}"
 TEMPLATE_ROOT="${LUCY_TEMPLATE_ROOT:-${APP_ROOT}/project-template}"
 SEED_STATE_DIR="${PROJECT_ROOT}/.lucy-seed"
 
+# REQ-0171 Wave 4a: expand LUCY_RUNTIME_MODE (idempotent after docker-init.sh).
+# shellcheck source=scripts/runtime/lucy-runtime-mode.sh
+source "$(dirname "${BASH_SOURCE[0]:-$0}")/lucy-runtime-mode.sh"
+lucy_apply_runtime_mode || exit 2
+
 # V-01 (T0A-2) — deployment-mode preflight. Runs before any filesystem work so a
 # customer-mode container can never come up with the WebUI auth switched off.
 # Default mode is customer; invalid values and customer+LUCY_WEBUI_AUTH=off are fatal.

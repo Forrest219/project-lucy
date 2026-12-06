@@ -11,6 +11,7 @@ set -euo pipefail
 #   LUCY_SPLIT_READONLY_TEST=1   (split runtime gate, hard-coded below)
 #   LUCY_SPLIT_WAL_READONLY_TEST=1  (WAL authority switch)
 #   LUCY_SPLIT_RUNTIME=1  or  LUCY_WEBUI_TEST_PROFILE=1
+#   (or LUCY_RUNTIME_MODE=split-wal, which expands into all of the above)
 # rollback-proof additionally requires:
 #   LUCY_T10_BUNDLE_ROOT=<dir>   (bundle output parent)
 #   LUCY_T10_STAGE_ROOT=<dir>    (staging tree output parent)
@@ -23,6 +24,10 @@ set -euo pipefail
 
 ROOT="${2:?usage: t10-cutover.sh <stage|activate|rollback-proof> <projectRoot>}"
 MODE="${1:?usage: t10-cutover.sh <stage|activate|rollback-proof> <projectRoot>}"
+
+# shellcheck source=scripts/runtime/lucy-runtime-mode.sh
+source "$(dirname "${BASH_SOURCE[0]:-$0}")/lucy-runtime-mode.sh"
+lucy_apply_runtime_mode || exit 2
 
 if [[ "${LUCY_SPLIT_READONLY_TEST:-0}" != "1" ]]; then
   echo "[t10] LUCY_SPLIT_READONLY_TEST=1 required" >&2; exit 2

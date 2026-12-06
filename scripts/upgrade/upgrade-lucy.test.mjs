@@ -14,6 +14,7 @@ import {
   fullVolumeName,
   parseKtxInstallLayerStatus,
   parsePreserveSnapshot,
+  readLucyRuntimeEnvPairs,
   readLucyVolumeFromCompose,
   readLucyVolumeFromResolvedCompose,
   resolveComposeProjectName
@@ -250,6 +251,21 @@ test("P1-87 Q4 preserve list covers security.sqlite and semantic trees", () => {
   for (const rel of [".ktx-ui/security.sqlite", "wiki", "config/semantic-layer", "config/skills"]) {
     assert.ok(PRESERVE_REL_PATHS.includes(rel), `missing preserve path ${rel}`);
   }
+});
+
+test("REQ-0171 Wave 4a preserve list covers the WAL access authority", () => {
+  assert.ok(PRESERVE_REL_PATHS.includes(".lucy-access/access.sqlite"));
+});
+
+test("REQ-0171 Wave 4a volume-info reports only the runtime keys, as shell-safe words", () => {
+  const doc = (environment) => ({ services: { lucy: { environment } } });
+  assert.equal(readLucyRuntimeEnvPairs(doc({
+    LUCY_RUNTIME_MODE: " split-wal ", LUCY_WEBUI_TEST_PROFILE: "1", LUCY_PROXY_PORT: "7879", KTX_INTERNAL_TOKEN: "secret"
+  })), "LUCY_RUNTIME_MODE=split-wal LUCY_WEBUI_TEST_PROFILE=1");
+  assert.equal(readLucyRuntimeEnvPairs(doc({ LUCY_SPLIT_READONLY_TEST: 1, LUCY_SPLIT_WAL_WRITE_TEST: null })), "LUCY_SPLIT_READONLY_TEST=1");
+  assert.equal(readLucyRuntimeEnvPairs(doc({ LUCY_RUNTIME_MODE: "split;rm -rf /" })), "LUCY_RUNTIME_MODE=invalid");
+  assert.equal(readLucyRuntimeEnvPairs(doc({ LUCY_RUNTIME_MODE: "$(id)" })), "LUCY_RUNTIME_MODE=invalid");
+  assert.equal(readLucyRuntimeEnvPairs({}), "");
 });
 
 test("diffPreserveSnapshots flags sqlite table-count regression", () => {

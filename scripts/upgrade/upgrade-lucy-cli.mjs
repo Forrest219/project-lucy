@@ -8,6 +8,7 @@ import {
   buildPreserveCheckScript,
   diffPreserveSnapshots,
   parsePreserveSnapshot,
+  readLucyRuntimeEnvPairs,
   readLucyVolumeFromResolvedCompose
 } from "./upgrade-lucy-lib.mjs";
 
@@ -65,7 +66,7 @@ async function runVolumeInfo(composeFiles) {
   catch { throw new Error("compose config returned invalid JSON"); }
   const info = readLucyVolumeFromResolvedCompose(doc);
   if (info.kind === "bind") {
-    console.log(["bind", "", "", info.source, info.image].join("\n"));
+    console.log(["bind", "", "", info.source, info.image, readLucyRuntimeEnvPairs(doc)].join("\n"));
     return;
   }
   const full = info.fullVolumeName;
@@ -83,7 +84,7 @@ async function runVolumeInfo(composeFiles) {
     }
     process.exit(1);
   }
-  console.log(["named", info.logicalVolumeName, full, "", info.image].join("\n"));
+  console.log(["named", info.logicalVolumeName, full, "", info.image, readLucyRuntimeEnvPairs(doc)].join("\n"));
 }
 
 async function main() {

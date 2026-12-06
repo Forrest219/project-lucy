@@ -13,6 +13,7 @@ FRESH=0
 SCALE=0
 NO_CACHE=0
 BACKUP_DIR=""
+BACKUP_FILE=""
 SKIP_HEALTH=0
 SKIP_PRESERVE_CHECK=0
 MCP_PERF=0
@@ -48,6 +49,13 @@ MCP compatibility (P1-53, default on; LUCY_MCP_COMPAT=0 explicitly skips):
   Compatibility, --scale and --mcp-perf are measured separately from the core budget.
   Failed upgrades allow up to 30 additional seconds for preservation verification.
   Logs persist under inbox/lucy-upgrade.* (override with LUCY_UPGRADE_LOG_DIR).
+
+WAL access authority (REQ-0171; demo default LUCY_RUNTIME_MODE=split-wal):
+  A preserved volume still on the legacy authority is migrated before the recreate:
+  the old container is stopped, the volume is backed up (--backup-dir, default
+  inbox/backups), migrated, and a verified rollback bundle (incl. revoked_tokens) is
+  written under /data/lucy/.lucy-rollback. A failed migration restarts the old
+  container. Switching a migrated volume back to split/monolith is refused.
 
 Examples:
   npm run demo:upgrade
@@ -150,6 +158,9 @@ run_step() {
   node "${PROCESS_HELPER}" run --stage "${stage}" --timeout-seconds "${seconds}" --log-dir "${LOG_DIR}" -- "$@"
 }
 
+# shellcheck source=scripts/upgrade/upgrade-wal-lane.sh
+source "${ROOT}/scripts/upgrade/upgrade-wal-lane.sh"
+
 case "${BUILDX_BUILDER:-}" in
   lucy-amd64|lucy-builder)
     echo "error: BUILDX_BUILDER=${BUILDX_BUILDER} is reserved for customer amd64 packaging" >&2
@@ -224,8 +235,9 @@ VOLUME_LOGICAL="${VOLUME_INFO[1]:-}"
 VOLUME_FULL="${VOLUME_INFO[2]:-}"
 VOLUME_BIND="${VOLUME_INFO[3]:-}"
 IMAGE_REF="${VOLUME_INFO[4]}"
+wal_lane_resolve_target "${VOLUME_INFO[5]:-}" || exit 2
 
-echo "[lucy-upgrade] compose=${COMPOSE_FILES[*]} mode=$([[ "${FRESH}" -eq 1 ]] && echo fresh || echo preserve) scale=$([[ "${SCALE}" -eq 1 ]] && echo on || echo off) volume_kind=${VOLUME_KIND}"
+echo "[lucy-upgrade] compose=${COMPOSE_FILES[*]} mode=$([[ "${FRESH}" -eq 1 ]] && echo fresh || echo preserve) scale=$([[ "${SCALE}" -eq 1 ]] && echo on || echo off) volume_kind=${VOLUME_KIND} runtime_target=${WAL_TARGET}"
 
 snapshot_preserve_state() {
   if [[ "${VOLUME_KIND}" != "named" ]]; then
@@ -250,6 +262,7 @@ maybe_backup_volume() {
     -v "${ROOT}/${BACKUP_DIR}:/backup" \
     busybox \
     tar czf "/backup/lucy-data-${stamp}.tgz" -C /data/lucy .
+  BACKUP_FILE="${backup_file}"
 }
 
 wipe_named_volume() {
@@ -378,6 +391,10 @@ build_and_up() {
   fi
   report_ktx_layer_status "${build_log}"
   EXPECTED_IMAGE="$(run_step image-id 10 docker image inspect "${IMAGE_REF}" --format '{{.Id}}')"
+  # REQ-0171 Wave 4a: migrate / refuse / export the rollback bundle before the recreate.
+  if [[ "${FRESH}" -eq 0 ]]; then
+    wal_lane_prepare || return $?
+  fi
   run_step recreate 60 "${COMPOSE[@]}" up -d --force-recreate --no-deps --no-build "${SERVICE}"
   UPGRADED_CONTAINER="$(run_step container-id 10 "${COMPOSE[@]}" ps -q "${SERVICE}")"
   [[ -n "${UPGRADED_CONTAINER}" ]] || { echo "error: upgraded container is missing" >&2; return 1; }
@@ -499,10 +516,16 @@ fi
 
 ensure_bootstrap_token
 build_and_up
-wait_for_health
+HEALTH_RC=0
+wait_for_health || HEALTH_RC=$?
+if [[ "${HEALTH_RC}" -ne 0 ]]; then
+  wal_lane_boot_failed
+  exit "${HEALTH_RC}"
+fi
 # Preservation precedes compatibility/scale mutations and is also checked by
 # the EXIT trap after build/recreate/health failure, under a separate 30s cap.
 verify_preserved_state
+wal_lane_finish "${SKIP_HEALTH}" || exit 1
 CORE_FINISHED_MS="$(node -e 'process.stdout.write(String(Date.now()))')"
 echo "[lucy-upgrade] core complete elapsed_ms=$((CORE_FINISHED_MS - UPGRADE_STARTED_MS))"
 # Optional full suites have their own budgets; never let them bypass preserve.

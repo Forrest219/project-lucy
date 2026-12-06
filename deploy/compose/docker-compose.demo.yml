@@ -109,6 +109,11 @@ services:
       # in customer mode. /api/health reports insecureTestProfile while set.
       LUCY_WEBUI_COOKIE_SECURE: "0"
       LUCY_WEBUI_TEST_PROFILE: "1"
+      # REQ-0171 Wave 4a — default runtime: lucy-supervisor + ktx-daemon + lucy-mcp-proxy +
+      # lucy-control-plane over the SQLite WAL authority (equivalent to the split + split-wal
+      # overlays). `split` keeps the legacy authority; `monolith` is the pre-0171 single process.
+      # demo:upgrade migrates a preserved volume to WAL and writes a rollback bundle first.
+      LUCY_RUNTIME_MODE: "${LUCY_RUNTIME_MODE:-split-wal}"
       # P1-68 UAT harness: unset/off → ops-step-uat routes 404; set to 1 for suite runs only.
       LUCY_OPS_STEP_UAT: "${LUCY_OPS_STEP_UAT:-}"
       POSTHOG_DISABLED: "1"

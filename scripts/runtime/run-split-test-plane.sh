@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# REQ-0171 Wave 4a: expand LUCY_RUNTIME_MODE before any split flag is read.
+# shellcheck source=scripts/runtime/lucy-runtime-mode.sh
+source "$(dirname "${BASH_SOURCE[0]:-$0}")/lucy-runtime-mode.sh"
+lucy_apply_runtime_mode || exit 2
+
 # R2-W1／T05: LUCY_SPLIT_READONLY_TEST=1 plus either LUCY_SPLIT_RUNTIME=1
 # (demo.split) or LUCY_WEBUI_TEST_PROFILE=1 (legacy harness).
 if [[ "${LUCY_SPLIT_READONLY_TEST:-0}" != "1" ]]; then

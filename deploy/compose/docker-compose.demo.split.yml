@@ -1,5 +1,5 @@
-# Overlay for a local REQ-0171 split-process stack.
-# Does not change the default demo path. Use with:
+# Overlay for a local REQ-0171 split-process stack on the legacy authority
+# (LUCY_RUNTIME_MODE=split; the default demo is split-wal). Use with:
 #   npm run demo:upgrade:split
 # or:
 #   COMPOSE_PROJECT_NAME=lucy-demo-split \
@@ -7,11 +7,13 @@
 #   LUCY_DEMO_PROXY_HOST_PORT=57882 \
 #   LUCY_DEMO_MYSQL_HOST_PORT=53307 \
 #   LUCY_PUBLIC_MCP_URL=http://127.0.0.1:57882/mcp \
+#   LUCY_RUNTIME_MODE=split \
 #   bash scripts/upgrade/upgrade-lucy.sh \
 #     -f deploy/compose/docker-compose.demo.split.yml \
 #     -f deploy/compose/docker-compose.demo.yml
 #
-# (Last -f must be the full demo compose: upgrade-lucy volume detection.)
+# (Last -f must be the full demo compose: upgrade-lucy volume detection. It
+# also defaults LUCY_RUNTIME_MODE to split-wal, hence the explicit mode above.)
 #
 # Requires a demo image that ships /usr/local/bin/lucy-supervisor.
 # Entrypoint flips to lucy-supervisor when LUCY_SPLIT_READONLY_TEST=1 and
@@ -29,6 +31,9 @@ services:
         # Host/CN-friendly Go archive mirror (same checksum gate as Dockerfile).
         GO_DOWNLOAD_BASE: "${LUCY_GO_DOWNLOAD_BASE:-https://mirrors.aliyun.com/golang}"
     environment:
+      # REQ-0171 Wave 4a: the mode is authoritative; the flags stay for images
+      # built before LUCY_RUNTIME_MODE existed.
+      LUCY_RUNTIME_MODE: split
       LUCY_SPLIT_READONLY_TEST: "1"
       LUCY_SPLIT_RUNTIME: "1"
       # Keep Public MCP advertise URL aligned with the split host port defaults

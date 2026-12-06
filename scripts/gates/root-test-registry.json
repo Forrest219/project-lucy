@@ -1414,6 +1414,16 @@
       "reason": null
     },
     {
+      "path": "scripts/upgrade/upgrade-wal-lane.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "sources the WAL upgrade lane against a recording fake docker in a temporary directory; no Docker daemon or network",
+      "command": "node --test scripts/upgrade/upgrade-wal-lane.test.mjs",
+      "gate": "spec-and-webui",
+      "gateCommand": "npm run smoke:p0:upgrade-lucy:test",
+      "reason": null
+    },
+    {
       "path": "scripts/upgrade/upgrade-process.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
