@@ -856,13 +856,29 @@ interface BuildAgentGateInputArgs {
   callsLast7d?: number;
   /** Tools added by the change (used for raw-query path P0 rule). */
   addedTools?: string[];
+  /**
+   * REQ-0172 WRC-01（v1.1 T1）— 调用方已完成 after 侧一次有效权限解析（例如
+   * `previewWrittenAgent` 的 `compiled.permissions`），在此直接复用其 sources／
+   * snapshotHash，避免 `buildAgentGateInput` 内对同一角色集再做第三次编译。
+   * 当 before 侧角色集 digest 与 after 相同时（幂等重绑），before 侧同样复用。
+   */
+  precompiledAfter?: { sources: string[]; snapshotHash: string | null };
 }
 
 async function buildAgentGateInput(args: BuildAgentGateInputArgs) {
-  const [before, after] = await Promise.all([
-    resolveAgentSources(args.oldUser, args.oldRoleOverrides),
-    resolveAgentSources(args.newUser, args.newRoleOverrides)
-  ]);
+  // REQ-0172 WRC-01（v1.1 T1）— after 侧复用调用方已完成的解析结果；
+  // before 侧在角色集 digest 与 after 相同时（幂等重绑、角色集未变）复用同一结果，
+  // 使同一角色集 digest 在单请求内至多编译一次。角色集不同时各自独立解析一次。
+  const sameRoleSet = roleSetDigest(args.oldUser) === roleSetDigest(args.newUser);
+  const [before, after] = args.precompiledAfter !== undefined
+    ? [
+        sameRoleSet ? args.precompiledAfter : await resolveAgentSources(args.oldUser, args.oldRoleOverrides),
+        args.precompiledAfter
+      ]
+    : await Promise.all([
+        resolveAgentSources(args.oldUser, args.oldRoleOverrides),
+        resolveAgentSources(args.newUser, args.newRoleOverrides)
+      ]);
   let sensitiveSourcePrefixes: string[] = [];
   try {
     sensitiveSourcePrefixes = (await readAccessYaml(await resolveProjectRoot())).config.defaults?.sensitive_table_prefixes ?? [];
@@ -1404,6 +1420,16 @@ function agentRoleFields(user: YamlUser) {
   };
 }
 
+/**
+ * REQ-0172 WRC-01（v1.1 T1）— 角色集规范摘要（排序 join），用于判定 before／after
+ * 是否同角色集以复用编译结果。解析失败返回 null（不参与复用判定）。
+ */
+function roleSetDigest(user: { id: string; role?: string; roles?: string[] }): string | null {
+  const resolved = resolveRoleIds(user);
+  if (!resolved.ok) return null;
+  return resolved.roleIds.slice().sort().join("|");
+}
+
 function summaryRole(user: YamlUser): string | undefined {
   const resolved = resolveRoleIds(user);
   if (!resolved.ok || resolved.roleIds.length !== 1) return undefined;
@@ -1454,6 +1480,20 @@ function agentWritePreview(raw: string, newConfig: YamlAccessConfig): { diff: st
     diff: previewDiff(safeOld, safeNew, ACCESS_YAML_REL),
     proposedYaml: safeNew
   };
+}
+
+/**
+ * REQ-0172 WRC-01（v1.1 T2）— 单 Agent 局部 Diff：仅对变更前后的单个脱敏 Agent
+ * 条目做 `previewDiff`，避免整库 `access.yaml`（上万行、多份字符串驻留）的
+ * Myers Diff 与序列化瞬时尖刺。用于提交（dryRun=false）分支的审计 diff；
+ * dryRun=true 的 `proposedYaml` 仍按契约提供。
+ */
+function agentPatchDiff(existingUser: YamlUser, updatedUser: YamlUser): string {
+  const render = (user: YamlUser): string => {
+    const snippet = `---\n# 局部 Agent 变更（REQ-0172 T2 摘要视图）\nusers:\n${stringifySafe(user, { lineWidth: 0 })}`;
+    return redactAccessYamlSecrets(snippet);
+  };
+  return previewDiff(render(existingUser), render(updatedUser), `users[${updatedUser.id}]`);
 }
 
 /** P1-58 D5 — completed statistics responses may be reused for up to 5s after completion. */
@@ -2724,12 +2764,17 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
     const newUsers = [...config.users];
     newUsers[userIndex] = updatedUser;
     const newConfig: YamlAccessConfig = { ...config, users: newUsers };
-    const { diff, proposedYaml } = agentWritePreview(raw, newConfig);
+    // REQ-0172 WRC-01（v1.1 T2）— dryRun=true 仍按契约提供整库 proposedYaml；
+    // dryRun=false 走单 Agent 局部 diff（提交审计用），不再构造整库字符串驻留。
+    const { diff, proposedYaml } = dryRun
+      ? agentWritePreview(raw, newConfig)
+      : { diff: agentPatchDiff(existingUser, updatedUser), proposedYaml: "" };
 
     // Spec 100 §10 — illegal / unsatisfiable / over-limit constraints must fail before write.
     // Spec 168 — role-set changes return the same server-composed preview.
     const roleSetTouched = parsedRoles.touched;
     let proposedEffectivePermissions: ReturnType<typeof effectivePermissionsToPreview> | undefined;
+    let precompiledAfter: { sources: string[]; snapshotHash: string | null } | undefined;
     if (roleSetTouched || patchHasConstraints || updatedUser.constraints !== undefined) {
       const compiled = await previewWrittenAgent(updatedUser, newConfig.roles);
       if (!compiled.ok) {
@@ -2740,6 +2785,10 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
         return reply.status(400).send({ ok: false, error: { code: "ROLE_RESOLUTION_FAILED", message: compiled.reason } });
       }
       proposedEffectivePermissions = effectivePermissionsToPreview(compiled.permissions);
+      precompiledAfter = {
+        sources: compiled.permissions.sources.map((source) => source.table),
+        snapshotHash: compiled.permissions.snapshotHash
+      };
     }
 
     // Access Governance Gate — Tiered Access Governance Gate (P1 / 64).
@@ -2756,7 +2805,8 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       // business calls must keep their governance protection) and must not
       // become the raw `callsLast7d` (pure protocol traffic must not inflate
       // the high-traffic count).
-      callsLast7d: stats.businessCallsLast7d ?? 0
+      callsLast7d: stats.businessCallsLast7d ?? 0,
+      precompiledAfter
     });
     const gate = evaluateAccessGovernanceGate(gateInput);
 
@@ -2858,22 +2908,31 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
         }
         freshExisting = freshConfig.users.find((u) => u.id === request.params.userId) ?? existingUser;
         configToWrite = mergeConfigWithAgent(freshConfig, updatedUser);
-        const freshStats = await getStats(freshExisting);
-        const freshGate = evaluateAccessGovernanceGate(await buildAgentGateInput({
-          targetKind: "agent", targetId: updatedUser.id, oldUser: freshExisting, newUser: updatedUser,
-          oldRoleOverrides: freshConfig.roles, newRoleOverrides: configToWrite.roles,
-          callsLast7d: freshStats.businessCallsLast7d ?? 0
-        }));
+        // REQ-0172 WRC-01（v1.1 T3）— 提交窗无并发漂移（fresh.version === currentVersion）
+        // 且 after 侧已在请求窗编译过时，直接复用请求窗 gate 与 compileInputsDigest，
+        // 不再锁内重算同一角色集的权限展开；仅在有漂移时按现值重算。
+        const noDrift = freshSnapshot.version === currentVersion;
+        const freshGate = noDrift && precompiledAfter !== undefined
+          ? gate
+          : evaluateAccessGovernanceGate(await buildAgentGateInput({
+              targetKind: "agent", targetId: updatedUser.id, oldUser: freshExisting, newUser: updatedUser,
+              oldRoleOverrides: freshConfig.roles, newRoleOverrides: configToWrite.roles,
+              callsLast7d: (await getStats(freshExisting)).businessCallsLast7d ?? 0,
+              ...(noDrift && precompiledAfter !== undefined ? { precompiledAfter } : {})
+            }));
         if (freshGate.decision === "block" || (freshGate.decision === "override_required" && !evaluateGovernanceOverride(request.body?.override, freshGate).ok)) {
           return reply.status(409).send({ ok: false, error: { code: "GOVERNANCE_GATE_BLOCKED", message: "当前权限影响已变化，请重新预览并确认。", detail: { gate: freshGate } } });
         }
+        const commitCompileInputsDigest = noDrift && precompiledAfter !== undefined
+          ? compileInputsDigest
+          : await readRolesAgentCompileInputsDigest("agent", updatedUser.id, configToWrite, { user: freshExisting });
         const freshBinding = computeRoleAgentPreviewBinding({
           kind: "agent",
           objectId: updatedUser.id,
           baseObjectVersion: versionMode.baseObjectVersion,
           config: configToWrite,
           patch: request.body?.patch ?? {},
-          compileInputsDigest: await readRolesAgentCompileInputsDigest("agent", updatedUser.id, configToWrite, { user: freshExisting }),
+          compileInputsDigest: commitCompileInputsDigest,
           actor: trustedActorFromRequest(request),
           gate: freshGate
         });
@@ -2890,7 +2949,10 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
           }
           throw error;
         }
-        freshDiff = agentWritePreview(fresh.raw, configToWrite).diff;
+        // REQ-0172 WRC-01（v1.1 T2/T3）— 提交审计 diff 走单 Agent 局部 diff，不构造整库。
+        freshDiff = noDrift
+          ? agentPatchDiff(freshExisting, updatedUser)
+          : agentWritePreview(fresh.raw, configToWrite).diff;
         expectedVersion = undefined;
       } else {
         // legacy 协议：共同提交窗口内重读权威配置并先验初始 CAS，先于任何意图或分支。

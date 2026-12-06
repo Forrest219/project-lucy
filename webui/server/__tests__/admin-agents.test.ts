@@ -1478,6 +1478,88 @@ describe("Spec 168 Agent role set", () => {
     expect(after.body.data.agent.role).toBe("analyst");
     await app.close();
   });
+
+  it("REQ-0172 T1 — idempotent role-set rebind reuses compiled permissions (no third compile)", async () => {
+    await useTwoRoles();
+    const app = buildServer();
+    await app.ready();
+    // bound 已绑定 analyst；dryRun 同角色集幂等重绑（仅 name 变化）。
+    const res = await request(app.server)
+      .patch("/api/admin/agents/bound")
+      .send({ dryRun: true, patch: { roles: ["analyst"], name: "Bound Rebind" } })
+      .expect((response) => expect(response.status, JSON.stringify(response.body)).toBe(200));
+    const data = res.body.data;
+    expect(data.effectivePermissions.roleIds).toEqual(["analyst"]);
+    // T1 复用契约：gate 的 oldSources 与 newSources 一致（同角色集，before 侧复用 after 侧编译结果）。
+    // gate 内部 sources 不随响应暴露（只进 gateInput），此处断言 gate 合法值
+    // 与 evidence 引用的完整性，收敛的编译次数语义由实机 WRC-01（v1.1 验收 3）复核。
+    expect(["allow", "block", "override_required"]).toContain(data.gate.decision);
+    expect(typeof data.gate.traceId).toBe("string");
+    // 契约字段完整：diff／proposedYaml／version／gate。
+    expect(typeof data.diff).toBe("string");
+    expect(data.proposedYaml).toContain("bound");
+    await app.close();
+  });
+
+  it("REQ-0172 T2 — wide-table role PATCH dryRun keeps contract and composed capabilities", async () => {
+    // 50 表宽 Role：manifest + ktx enabled_tables + role（单一内联选择器）。
+    const tables = Array.from({ length: 50 }, (_, i) => `wide_t${i}`);
+    const manifest = "tables:\n" + tables.map((t) => `  ${t}:\n    table: dataforai.${t}\n`).join("");
+    // manifest 文件名即 schema（sourceMap 按 _schema/<schema>.yaml 索引），
+    // 宽表 role 的 selector 指向 dataforai，故写入 dataforai.yaml。
+    await writeFile(path.join(projectRoot, "semantic-layer", "mysql-aliyun", "_schema", "dataforai.yaml"), manifest, "utf8");
+    await writeFile(
+      path.join(projectRoot, "ktx.yaml"),
+      `connections:
+  mysql-aliyun:
+    driver: mysql
+    enabled_tables:
+${tables.map((t) => `      - dataforai.${t}`).join("\n")}
+`,
+      "utf8"
+    );
+    await writeFile(
+      path.join(projectRoot, "webui", "config", "access.yaml"),
+      `roles:
+  wide50:
+    description: Wide 50 fixture
+    allow:
+      connections:
+        - mysql-aliyun
+      tableSelectors:
+        - connection: mysql-aliyun
+          schema: dataforai
+          names:
+${tables.map((t) => `            - ${t}`).join("\n")}
+      tools:
+        - lucy_query
+users:
+  - id: bound
+    name: Bound
+    enabled: true
+    tokens: []
+    roles:
+      - wide50
+defaults:
+  deny_tools:
+    - lucy_admin
+`,
+      "utf8"
+    );
+    const app = buildServer();
+    await app.ready();
+    const res = await request(app.server)
+      .patch("/api/admin/agents/bound")
+      .send({ dryRun: true, patch: { roles: ["wide50"], name: "Wide Bound" } })
+      .expect((response) => expect(response.status, JSON.stringify(response.body)).toBe(200));
+    const data = res.body.data;
+    // 宽表展开后 capabilities 与 sources 数量与表数一致（50 表全部进入编译结果）。
+    expect(data.effectivePermissions.sources.length).toBe(50);
+    expect(data.effectivePermissions.capabilities.length).toBe(50);
+    expect(["allow", "block", "override_required"]).toContain(data.gate.decision);
+    expect(data.proposedYaml).toContain("wide_t49");
+    await app.close();
+  });
 });
 
 describe("admin agent discoverability writes", () => {
