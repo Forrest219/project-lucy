@@ -1,0 +1,88 @@
+# REQ-0172 宽 Role 绑定写路径内存收敛修复 Plan（`PATCH /api/admin/agents/:userId`）
+
+| 元数据 | 内容 |
+|---|---|
+| 文档名称 | REQ-0172 宽 Role 绑定写路径内存收敛修复 Plan |
+| 文档类型 / 版本 | 修复实施 Plan／**v1.0（终稿）** |
+| 撰写日期 | 2026-12-06 |
+| 终稿确权 | **委托人明示确权（2026-12-06，v1.0 终审通过）** |
+| 状态 | **S1｜终稿已确权｜待修复批次开发授权＋落地窗口（G-SUITE closure Plan D 步，C 步完成后）；运行代码保持冻结** |
+| 关联对象 | `REQ-0172`（`WRC-01`）· `REQ-0171`（`lucy-supervisor` 640 MiB `rss-replace`）· [WRC r1 跑次](../qa/uat/suites/wide-role-cartesian-elimination/runs/2026-12-06-gday0-wrc-r1/report.md) |
+| 授权边界 | 本 Plan 已终稿确权（2026-12-06）；**终稿确权 ≠ 开发授权**——运行代码修改仍须委托人对本修复批次另行明示授权，落地窗口按 G-SUITE closure Plan D 步（C 步并行取证完成后）执行；授权前保持运行代码冻结 |
+| 输出位置 | `docs/plans/lucy-20261206-wrc01-agents-patch-rss-remediation-plan.md` |
+
+## 目标
+
+在不破坏 `PATCH /api/admin/agents/:userId` 既有返回合同（`diff`、`proposedYaml`、`gate`、`effectivePermissions`、`baseObjectVersion`、`previewToken`）的前提下，消除单次请求中对宽 Role（2,800 表）的 **3 次重复权限编译** 与 **整库 Myers Diff** 瞬时内存尖刺，使 `target-3m`（2C/4Gi）下绑定宽 Role 不再触发 `lucy-supervisor` 的 `640 MiB rss-replace` 摘流。
+
+## 开工前置
+
+1. G-SUITE closure Plan C 步并行取证完成、进入 D 步（或委托人对窗口顺序另行裁定）；当前正在执行的 UAT 批次（`s4-shared-image-batched-uat-plan` 等）跑次均已落盘。
+2. 获得委托人对本修复批次的开发授权（涉及 `webui/server/admin/agents.ts` 运行代码）。终稿确权（2026-12-06）不替代本条。
+
+## 验收
+
+1. **自动化单测**：在 `webui/server/__tests__/admin-agents.test.ts` 新增 2,800 表宽 Role × `PATCH /api/admin/agents/:userId`（`dryRun=true` 与 `dryRun=false`）用例，断言 `previewAgentPermissionsForAdmin` 对**同一角色集 digest** 的调用在单请求内至多 1 次（before／after 同 digest 亦复用；含原绑定即为宽 Role 的幂等重绑用例），且合同字段完整。
+2. **类型与静态门禁**：`npm run typecheck` 及 `npm --prefix webui run test:equivalence` 通过。
+3. **实机复验**：重建候选镜像后，在隔离 `target-3m`（2C/4Gi，WAL 权威模式）重跑 `UAT-SUITE-WIDE-ROLE-CARTESIAN` 的 `WRC-01`（服务端与真实前台 Chrome 1920×1080），`PATCH /api/admin/agents/uat_agent_001` 绑定 `uat_role_wide_3k` 正常返回且不再触发 `rss-replace`（`http=000`）。
+
+## Architecture
+
+仅收敛 `webui/server/admin/agents.ts` 内部计算路径，不改变 HTTP 路由签名、RACS 并发协议或 WAL 写端口契约。
+
+## 完成定义
+
+1. T1–T4 全部落地，改动范围限于 `webui/server/admin/agents.ts` 与 `webui/server/__tests__/admin-agents.test.ts`（如需向 `webui/server/proxy/acl.ts` 透传签名仅做最小扩展）。
+2. 「验收」三项全绿：新增宽 Role 单测断言收敛生效、`npm run typecheck` 与 `npm --prefix webui run test:equivalence` 通过、隔离 `target-3m` 实机复验 `WRC-01`（服务端＋真实前台 Chrome 1920×1080）正常返回且无 `rss-replace`。
+3. 复验跑次落盘至 `docs/qa/uat/suites/wide-role-cartesian-elimination/runs/`，并同步 UAT INDEX、e2e-ledger、作战进度板与需求台阶段镜像。
+
+## Tech Stack
+
+TypeScript、Fastify、`webui/server/admin/agents.ts`、`webui/server/proxy/acl.ts`、`webui/server/diff.ts`、Vitest。
+
+---
+
+## 1. 根因摘要（基于 `lucy-v0.40@750f43bc` 实测与源码）
+
+`WRC r1` 在 `lucy-gday0`（2C/4Gi、`target-3m`：203 Roles / 500 Agents / 1,500 Tokens / 3,200 表）执行 `PATCH /api/admin/agents/uat_agent_001`（`dryRun: true`、`roles: ["uat_role_wide_3k"]`）时稳定触发 `stopping lucy-control-plane (rss-replace)`（`http=000` 请求丢失），而 20 表 `uat_role_small` 返回 `200`。源码定位原因如下：
+
+1. **同一宽 Role 单请求内被编译 3 次**：
+   - 第 1 次：`validateRoleSetForWrite`（L2641 → L1806）调用 `previewRolePermissionsForAdmin`；
+   - 第 2 次：`previewWrittenAgent`（L2750）调用 `previewAgentPermissionsForAdmin`（构造 ~8,400 条 `capabilities`）；
+   - 第 3 次：`buildAgentGateInput`（L2762 → L796 `resolveAgentSources`）通过 `Promise.all` 并发再次调用 `previewAgentPermissionsForAdmin`，仅为了提取 `sources` 与 `snapshotHash`。
+2. **整库 YAML 序列化与 Myers Diff**：
+   - `agentWritePreview`（L2743 → L1898）对整份 `access.yaml`（203 Roles + 500 Agents + 1,500 Tokens）执行 `stringifySafe(newConfig)`、两次全量 `redactAccessYamlSecrets`，再经 `createTwoFilesPatch`（`webui/server/diff.ts:4`）对上万行文本做 Myers Diff，而实际上只有 1 个 Agent 条目变化。
+3. **提交窗内重复重算**：
+   - `commitAgentPatch`（`dryRun=false`，L2843–2858）在锁内即使 `freshSnapshot.version === currentVersion`（无并发漂移），仍再次执行 `buildAgentGateInput` 与 `readRolesAgentCompileInputsDigest`。
+
+---
+
+## 2. 最小修复任务清单（待授权后执行）
+
+| 编号 | 改造对象 | 具体改动 | 预期收益 |
+|---|---|---|---|
+| **T1** | `webui/server/admin/agents.ts`（`buildAgentGateInput` / `PATCH`） | 为 `buildAgentGateInput` 增加 `precompiledAfter?: { sources: string[]; snapshotHash: string | null }`；L2750 `previewWrittenAgent` 完成后直接复用 `compiled.permissions` 结果，省去第 3 次编译；请求内校验与预览共享按**角色集 digest** 键控的 `roleCompileMemo`，覆盖 before（`oldUser`）／after／提交窗三路——before 与 after 角色集相同时复用同一编译结果，不同时各自至多编译 1 次（before 侧同样计入收敛目标） | 同一角色集 digest 单请求全量编译**至多 1 次**（含 before 侧与提交窗），消除并发峰值 |
+| **T2** | `webui/server/admin/agents.ts`（`agentWritePreview` / `PATCH`） | 新增单 Agent 局部 Diff 函数 `agentPatchDiff(existingUser, updatedUser)`，仅对变更前后的单个脱敏 Agent 对象调用 `previewDiff(..., ACCESS_YAML_REL)`；`dryRun=false` 分支仅保留局部 `diff` 用于审计，不再构造整库 `proposedYaml` | 消除上万行整库 Myers Diff 与多份全量 YAML 字符串驻留 |
+| **T3** | `webui/server/admin/agents.ts`（`commitAgentPatch`） | 当 `freshSnapshot.version === currentVersion`（无并发变更）时，直接复用已算出的 `gate`；`dryRun=false` 提交路径跳过构造 8,400+ 条 `capabilities` 的 `proposedEffectivePermissions` 明细 | 降低提交窗口驻留内存与耗时，减少跨越 `rss-replace` 2s 采样窗的概率 |
+| **T4** | `webui/server/__tests__/admin-agents.test.ts` | 新增 2,800 表宽 Role × `PATCH /api/admin/agents/:userId` 单测，验证编译调用次数与返回合同字段 | 锁定防回归 |
+
+### 协同前置（不改代码的既有决议）
+
+- **`scripts/uat/seed-target-3m.mjs` WAL 兼容**：seed↔WAL 兼容已按 runbook **执行顺序**解决（先灌 legacy → 一次性 `stage-access-wal` 导入复卷）；G-SUITE-WRC r1 已在该顺序下达成 `target-3m` 全夹具水位（check exit 0）。**本批次不改 `seed-target-3m.mjs` 运行代码**；后续如要求 seed 原生走控制面写端口（或受控测试重置入口），另立条目评审。
+
+---
+
+## 3. 风险与回退
+
+| 风险 | 缓解 |
+|---|---|
+| 前端或 UAT 脚本依赖 `dryRun=true` 返回的 `proposedYaml` | `T2` 仅在 `dryRun=false` 彻底跳过整库 `proposedYaml`，`dryRun=true` 的 `diff` 改为局部 Diff（保留 `access.yaml` 标准头），并核查前端是否消费 `proposedYaml` 全文后再决定是否保留按需生成 |
+| 锁内复用 `gate` 忽略外部依赖（如连接/Catalog 变更） | `T3` 仅在 `freshSnapshot.version === currentVersion` **且** `compileInputsDigest` 未变化时复用 `gate`，任一变化仍按原逻辑重算 |
+| 修改后引发静态 CR 或等价测试回归 | 严格限制改动在 `agents.ts` 与对应单测内，完成后跑通 `typecheck` 与 `admin-agents*.test.ts` |
+
+## 修订记录
+
+| 版本 | 日期 | 说明 |
+|---|---|---|
+| v1.0 | 2026-12-06 | 终稿确权：①协同前置改口径——seed↔WAL 以 runbook 执行顺序（先灌 legacy → `stage-access-wal` 导入）解决，本批次不改 `seed-target-3m.mjs`；②T1／验收补 before 侧与提交窗编译覆盖（按角色集 digest 键控备忘录；before/after 同 digest 复用）。委托人明示终审通过，进入「待开发授权」状态 |
+| v0.1 | 2026-12-06 | 初稿落盘（根因定位＋最小修复任务清单 T1–T4＋风险回退）；G-SUITE closure Plan B 步产出 |
