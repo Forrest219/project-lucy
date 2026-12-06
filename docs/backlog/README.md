@@ -22,6 +22,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0203 | — | 事故修复 | P1（不入既有核心分母） | compileInputsDigest 不覆盖 Schema Manifest（preview→commit 漂移逃逸） | S1｜ | — | [正文](entries/REQ-0203-compile-inputs-digest-manifest-coverage.md)。CR2-fix 实测 product gap；终稿未确权；未获开发授权；≠ 可上线 |
 | REQ-0200 | — | 事故修复 | P1（不入既有核心分母） | MCP 工具授权门禁与参数校验顺序不一致（白名单外工具拒绝形状分裂） | S1｜ | — | [正文](entries/REQ-0200-mcp-tool-auth-guard-order-consistency.md)。LCR 取证发现 F1；终稿未确权；未获开发授权；≠ 可上线 |
 | REQ-0198 | — | 需求 | P1（0.45 规划，不入 0.40 核心分母） | 受治理语义数据 API（面向 Python／Java 的只读语义接口与固化端点） | S1｜ | v0.45.0 | [正文](entries/REQ-0198-governed-semantic-data-api.md) · [Spec](../specs/lucy-20261206-governed-semantic-data-api-spec.md) v0.1-draft · [Plan](../plans/lucy-20261206-governed-semantic-data-api-plan.md) v0.1-draft。委托人 2026-12-06 批准预占并定档 0.45；前置依赖 REQ-0171 与 0.40 五道闸；终稿未确权；未获开发授权；≠ 可上线 |
 | REQ-0197 | — | 需求 | P0（0.40 核心·波次 4） | Hive 数据连接管理面接入与 Docker 实机 `verified` 认证 | S2｜ | v0.40.0 | [正文](entries/REQ-0197-hive-connection-verified-full-loop.md) · [Spec](../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md) v1.0 · [Plan](../plans/lucy-20261206-hive-connection-verified-full-loop-plan.md) v1.0 · [审阅](../reviews/2026-12-06-req0197-hive-connection-cross-review.md) · [UAT](../qa/uat/suites/hive-connection-verified-full-loop/suite.md) NOT RUN。承接 [REQ-0190](entries/REQ-0190-data-connections-verified-support.md) W4-4 与 L25-10（含 REQ-0171 跨进程代次同步契约）；终稿已确权（2026-12-06）；未获开发授权；≠ 可上线 |
