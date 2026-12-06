@@ -2,53 +2,53 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 分阶段实施计划／**v0.3-draft** |
-| 日期 / 功能编号 | 2026-12-06／**REQ-0201**（P1，时间敏感；不入既有核心分母） |
-| 状态 | S1｜v0.3-draft。草案；终稿未确权；未获开发授权；测试台 `NOT RUN`（`UAT-SUITE-ATTACHMENT-REFERENCE-CONTRACT` 已登记）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
-| 授权边界 | 草案；终稿未确权；未获开发授权，禁止修改运行代码。本条设计上不含 Lucy 运行时代码；测试夹具、配置包与受控取件 Skill 落地仍须委托人授权 |
+| 文档类型 / 版本 | 分阶段实施计划／**v0.5-draft** |
+| 日期 / 功能编号 | 2026-12-06／**REQ-0201**（P1，冷门专项能力，暂缓放行；不入既有核心分母） |
+| 状态 | S1｜v0.5-draft。草案（暂不放行，持续优化 ICP 与架构设计）；终稿未确权；未获开发授权（2026-12-07 委托人依[交叉审阅](../reviews/2026-12-07-req0201-cross-review.md)裁定暂不放行并回调 `S1`；禁止改运行代码，且重新放行前禁止向共享／生产实例落地配置）。历史 `v0.3-draft` 隔离跑次已留档为 GAP 证据，不代表 `v0.5-draft` 已验；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 授权边界 | 草案；终稿未确权；未获开发授权。2026-12-07 委托人明示暂不放行，待 ICP 与架构优化完成并通过二次交叉审阅、另发终稿确权与开发授权后，方可落地新版夹具、配置包与 UAT 复验。全程禁止修改 Lucy 运行时代码。 |
 | 验收 | Spec `SC-01`–`SC-14`；测试台 [`UAT-SUITE-ATTACHMENT-REFERENCE-CONTRACT`](../qa/uat/suites/attachment-reference-contract/suite.md) |
-| 关联 | [Spec](../specs/lucy-20261206-attachment-reference-contract-spec.md) · [需求正文](../backlog/entries/REQ-0201-attachment-reference-contract.md) · [API Staging 准入 Spec](../specs/api-staging-admission-spec.md) · [语义层字段暴露 Spec](../specs/lucy-20261107-semantic-source-field-exposure-spec.md) |
+| 关联 | [Spec](../specs/lucy-20261206-attachment-reference-contract-spec.md) · [交叉审阅](../reviews/2026-12-07-req0201-cross-review.md) · [需求正文](../backlog/entries/REQ-0201-attachment-reference-contract.md) · [API Staging 准入 Spec](../specs/api-staging-admission-spec.md) |
 
 ### Changelog
 
 | 版本 | 变更 |
 |---|---|
-| v0.3-draft | 2026-12-06 依交叉审阅与委托人裁定同步 Spec v0.3：① 确立「模拟文件＋模拟 URL 先行」路径：不依赖外部真实 API，先在隔离 Docker 内用模拟夹具＋受控取件 Skill（适配 Claude Code／OpenClaw／Hermes 等自主 Agent）跑通 `SC-01`–`SC-14`；② 明确 Lucy 聚焦适配主流标准 API，非标差异由提供方二开对齐；③ 补齐 T-Agent（受控取件 Skill／脚本）、T1 隐藏 RLS 隔离列与删除传播、T2 `429`／统一静态 `404`／禁 302 重定向／单飞令牌续期；④ 对齐开工前置与 T0 口径（Q4 为模拟开工前置，Q3／Q6／Q8 不阻塞模拟测试）。 |
-| v0.2-draft | 2026-12-06 依委托人补充（每刻／见知为 SaaS 且有公开 API；数据穿透到单据附件将成标准诉求）同步 Spec v0.2：`workflow_id`→`doc_id`；T0 增加 SaaS 适配核实；T4 第二类夹具改为资金域「银行流水→电子回单」；验收范围 SC-01–SC-13。 |
-| v0.1-draft | 2026-12-06 初稿落盘：拆分 T0–T7，按提供方／Lucy／Bot 三方分工与 2026-12-08 节点倒排。 |
+| v0.5-draft | 2026-12-07 依独立交叉审阅与委托人裁决同步 Spec v0.5-draft：① 状态回调为 `S1`（暂不放行，终稿未确权，未获开发授权）；② 重构任务拆分为「零 `_exposure`（方案 B1 独立主体 16 列视图）＋标准配置通道（去 `docker exec` 旁路）＋客户端取件包迁出服务端 `skills/`＋共享栈普通业务 MCP 角色零退化硬门禁（重写 `ATT-11`）＋流式体积上限」；③ 将历史 `2026-12-06` 跑次明确记为 `v0.3-draft` 暴露平台风险的证据，重新放行后须基于 `v0.5-draft` 完整复验。 |
+| v0.4 | 2026-12-07 曾拟推进 `S3`（已由 2026-12-07 交叉审阅与委托人裁定回调，不再作为现值）。 |
+| v0.3-draft | 2026-12-06 同步 Spec v0.3：确立模拟文件＋模拟 URL 先行路径与受控取件 Skill。 |
+| v0.2-draft | 2026-12-06 同步 Spec v0.2：`workflow_id`→`doc_id`、资金域第二类夹具、SC-01–SC-13。 |
+| v0.1-draft | 2026-12-06 初稿落盘。 |
 
 ## 目标
 
-冻结并验证「Lucy 暴露标准附件引用、提供方管取件授权（非标系统由对方二开对齐）、自主 Agent 经受控窄工具取件与解析」的三方分工；在尚无真实外部 API 的条件下，先通过**隔离 Docker 模拟文件＋模拟 URL 网关桩＋自主 Agent（Claude Code／OpenClaw／Hermes 等价）取件 Skill**完成全链路合同证明，同时保证第二类标准提供方可无代码复用。
+在不改任何 Lucy 运行时代码、且**对普通 MCP 用户数据问询零侵入、零退化**的前提下，收敛 `REQ-0201` 的 ICP 适用边界与「零 `_exposure`＋四重隔离」架构方案；待二次交叉审阅通过并获委托人重新放行后，在**共享业务＋附件隔离 Docker 栈**上以标准治理通道跑通 `SC-01`–`SC-14`（重点证明普通业务 MCP 角色 100% 零退化）。
 
 ## 开工前置
 
-1. **模拟测试与配置落地前置（必答）**：委托人终稿确权 Spec v0.3 并另发开发授权（配置包、隔离模拟夹具与参考取件 Skill）；同时裁定 Spec §6 Q4（非核心授权纪律是否适用于零运行时代码条目）。
-2. **真实联调臂前置（不阻塞模拟测试）**：提供方（乙方）确认接受 Spec §5 设计包修订，并完成 Spec §6 Q3（网关网络可达与凭证签发轮换）与源系统二开对齐（含 Q8 等内部接口细节）。
+1. **架构与 ICP 确权前置（必答，当前未满足）**：
+   - 委托人确认 Spec v0.5-draft §0 ICP 边界、§1.3 D4（方案 B1 零 `_exposure` 独立主体 16 列视图）、D11（标准配置通道，去 `docker exec` 旁路）、D12（客户端取件包迁出服务端 `skills/` 与并发配额）及 §6 Q1／Q2／Q4。
+   - 通过二次交叉审阅，获得委托人明示的**终稿确权（S2）**与**开发／配置落地授权（S3）**。
+2. **真实联调臂前置（不阻塞模拟验证）**：
+   - 提供方（乙方）确认接受 Spec §5 修订（含严格 16 列独立主体视图、单据视图同步主体过滤、统一 `404`、`fetch_url` 编码冻结），并完成 §6 Q3 与二开对齐。
 
 ## 任务拆分
 
 | 任务 | 内容 | 责任方 | 验证方式 |
 |---|---|---|---|
-| T0 合同确认 | 确认 Spec §2 字段（16 列＋隐藏 RLS 列）、§3 网关与自主 Agent 窄工具合同、§3A 标准适配 vs 二开边界；回写乙方设计包修订（Q4 必清零；Q3 联调前清零；Q5–Q8 不阻塞模拟） | Lucy 侧牵头；提供方、Agent 侧 | 书面确认；Spec 终稿确权 |
-| T1 模拟与提供方引用视图 | 按 §2 建受控引用视图（16 暴露列＋1 隐藏 RLS 隔离列 `principal_id`；联查父单据授权、过滤已删记录、多源 `doc_id` 带系统前缀、不含禁列与值级外链） | 模拟臂：Lucy 侧；联调臂：提供方 | `SC-01`（列集＋隐藏 RLS 列＋值级扫描＋负控） |
-| T2 模拟与提供方取件端点 | 取件端点实现相对路径路由、`401`／统一静态 `404`／`413`／`429 + Retry-After`／`502` 语义；流式返回（禁 302 跳转外链）；凭证独立签发；审计含 `doc_id`＋`attachment_id`；同步与网关共享单飞令牌续期（D10） | 模拟臂：Lucy 侧（网关桩）；联调臂：提供方 | `SC-05`–`SC-09` |
-| T3 Lucy 配置包 | MySQL 连接（只读账号仅 `SELECT` 引用视图与单据视图）、语义层 source（严格暴露 §2 的 16 列，绑定隐藏 RLS 列且不对外暴露）、角色与专用 Agent token、Eval | Lucy 侧 | `SC-02`、`SC-03`、`SC-04`、`SC-11` |
-| T4 模拟文件、网关桩与受控取件 Skill | 隔离 Docker 内：模拟 PDF／XLSX／超大文件（含同单重名文件）＋冻结样本库＋模拟网关桩（含签名过期刷新、302 负控、摘要失配负控、429 模拟）＋第二类模拟提供方夹具（资金域银行流水→模拟回单 PDF）；**编写适配 Claude Code／OpenClaw／Hermes 的窄接口受控取件 Skill／脚本**（钉选 `provider_base_url`、隔离 `provider_bearer`、路径强校验、禁重定向、摘要 fail-closed、防文件名幻觉指令） | Lucy 侧（测试资产） | `SC-01`、`SC-05`–`SC-08`、`SC-12` |
-| T5 必做臂与自主 Agent 实测跑次 | ① 纯 MCP 3 角色（授权、受限、越权）＋受控取件脚本确定性跑次（`ATT-R0`、`ATT-01`–`ATT-13`）；② 使用 **Claude Code**（与 OpenClaw／Hermes 运行形态等价）加载 MCP 与受控取件 Skill 跑通端到端穿透→取件→解析模拟文件→`is_readable=false` 不幻觉（`ATT-14`）；采集两段审计与 `tools/list` 基线对比 | Lucy 侧 | `SC-01`–`SC-14`；跑次入测试台 |
-| T6 联调臂 | 提供方真实测试环境网关＋三源样本（乙方按本合同二开对齐后执行）；缺席记 `NOT RUN`，不拖累必做臂 | 提供方、Lucy 侧 | 套件 `LINK-*` 用例 |
-| T7 文档回写 | 乙方设计包修订说明回写；`e2e-ledger.md` 与 INDEX 状态同步 | Lucy 侧 | 三台勾连 `npm run lint:e2e-ledger` |
-
-## 与 2026-12-08 节点及模拟验证的关系
-
-- **模拟验证优先（不依赖外部 API）**：在外部系统 API 尚未到位时，先完成 **T0 → T3 → T4 → T5**，即可在隔离 Docker 内用模拟文件、模拟 URL 与 Claude Code 完整验证 Lucy 的标准合同适配能力（`SC-01`–`SC-14`）。
-- **12/8 联调解耦**：无 Lucy 运行时代码改动；真实三源联调（T6）取决于提供方按 Spec §5 完成二开与凭证就绪，若提供方门禁项未闭环，联调臂记 `NOT RUN` 并顺延，不影响本合同标准能力的证明。
+| T0 ICP 与架构收敛确认 | 闭合 Spec §6 Q1／Q2／Q4；确认零 `_exposure`（方案 B1）、独立连接＋独立专用 Role、单实例并发配额与客户端 Skill 迁出方案；过二次交叉审阅并获终稿确权＋开发授权 | Lucy 侧牵头；委托人裁决 | 审阅通过；Spec 升至 `S2→S3` |
+| T1 方案 B1 严格 16 列视图与双向隔离夹具改造 | 改造参考模拟夹具：① 按主体/角色生成独立只读单据视图与严格 16 列引用视图（无 `principal_id` 隐藏列、无跨主体行展开，彻底修复旧夹具 `approval_docs` 泄漏他人单据问题）；② 新增「普通业务库／普通业务表」用于共享栈回归；③ 删除旧 `_exposure` 台账模板，防止任何误发布 | 模拟臂：Lucy 侧；联调臂：提供方 | `SC-01`、`SC-04` |
+| T2 提供方网关桩与客户端取件包加固 | ① 网关桩补齐无 `Content-Length` chunked 超限流负控及冒号编码一致性测试；② 将 `skills/attachment-fetch/` 迁出 Lucy 服务端 `skills/` 目录（移入独立客户端分发目录）；③ `fetch-attachment.mjs` 改为流式读响应并按字节上限即时中止；清理 `p1-skills-smoke` warning | 模拟臂：Lucy 侧；联调臂：提供方 | `SC-02`、`SC-05`–`SC-08`、`p1-skills-smoke` 0 warning |
+| T3 标准治理配置包与普通用户隔离验证 | 改造 UAT 配置安装链：① 全程通过标准 Admin API（`connections`、`schema_manifest` validate/upload 声明 `grain`、`enabled-tables`）落地，**移除 `docker exec` 写盘旁路与不兼容薄 overlay**；② 在 `access.yaml` 中同时配置「普通业务 MCP 角色（含业务连接与元数据工具）」与「独立附件专用 Bot 角色（含独立并发预算）」 | Lucy 侧 | `SC-02`、`SC-10`、`SC-11` |
+| T4 共享栈普通 MCP 零退化与全套 UAT 复验 | 重写 `ATT-11` 并基于 `v0.5-draft` 执行全量必做臂（`ATT-R0`、`ATT-01`–`ATT-14`）：重点实测普通业务 MCP 角色在接入前后 `tools/list`、`lucy_catalog`、业务聚合/明细查询、`dictionary_search`/`discover_data` 100% 零退化，且 `ATT-02` 转真 PASS（零 `KNOWN_GAP`） | Lucy 侧 | `SC-01`–`SC-14` 全绿入测试台 |
+| T5 联调臂（真实提供方环境） | 乙方按 Spec §5 完成严格 16 列独立视图与网关二开后执行（重点核对 MySQL `TINYINT(1)`／`as_of` 时区与 `:` 编码）；缺席记 `NOT RUN`，不拖累必做臂 | 提供方、Lucy 侧 | 套件 `LINK-01`–`LINK-04` |
+| T6 文档与三台账回写 | 乙方设计包修订确认回写；同步更新 Spec／Plan／常青池／INDEX／`e2e-ledger.md` | Lucy 侧 | `npm run lint:spec-docs`＋`npm run lint:e2e-ledger` |
 
 ## 验收
 
-- 自动化与隔离 Docker 验收逐条覆盖 Spec §4 `SC-01`–`SC-14`。
-- 纯 MCP＋受控取件 Skill（含 Claude Code 实测）为主；不要求浏览器测试（非 WebUI）。
-- 测试台 `docs/qa/uat/INDEX.md` 登记套件并在 `e2e-ledger.md` 勾连。
+- 自动化与隔离 Docker 共享栈验收逐条覆盖 Spec §4 `SC-01`–`SC-14`。
+- **核心硬门禁**：`ATT-02`（严格 16 列＋零 `_exposure`＋全局元数据工具零 `field_exposure_unavailable`＋服务端 Skill 零暴露）与 `ATT-11`（共享栈普通业务 MCP 角色接入前后 100% 零退化）均须真 PASS，**不再允许以 `KNOWN_GAP` 绕过**。
+- 纯 MCP＋独立客户端取件包为主；不要求浏览器测试（非 WebUI）。
+- 测试台 `docs/qa/uat/INDEX.md` 与 `docs/governance/e2e-ledger.md` 同步登记。
 
 ## 浏览器验证
 
@@ -56,14 +56,15 @@
 
 ## 完成定义
 
-- `SC-01`–`SC-14` 在隔离 Docker 模拟夹具与自主 Agent（Claude Code）上有可复跑证据；联调臂有真实提供方证据或明确记 `NOT RUN`。
-- Lucy `tools/list` 与基线一致、无出站取件证据齐。
+- `SC-01`–`SC-14` 在共享业务＋附件的隔离 Docker 栈与自主 Agent（Claude Code 等价）上全部有可复跑 PASS 证据（零 `ATT-02 KNOWN_GAP`）。
+- 普通业务 MCP 角色主路径零退化、零 `_exposure`、零 `docker exec` 旁路、零服务端 `skills/` 混放、Lucy `tools/list` 零漂移与零出站取件证据齐全。
+- 联调臂有真实提供方证据或明确记 `NOT RUN`。
 - 本条功能合同收口不表示可上线。
 
 ## 风险
 
-- **凭证混用与间接提示词注入风险**：OpenClaw／Hermes／Claude Code 直接持裸凭证跑 `curl` 时，可能被恶意文件名或附件正文注入窃取 `provider_bearer`。以「受控窄接口取件 Skill＋相对路径强校验＋禁重定向＋隔离凭证」拦截（`SC-05`、`SC-14`）。
-- **引用与值级泄漏风险**：视图物理含禁列、暴露隐藏 RLS 列，或在合法列中夹带预签名 URL／令牌。以 `SC-01`（列集＋值级扫描）、`SC-02`、`SC-04` 拦截。
-- **同步滞后与删除滞留风险**：撤权或源附件删除后引用短暂可见。以「取件实时重验权」（`SC-06`）、删除传播契约与 `as_of` 披露新鲜度兜底。
-- **范围漂移风险**：要求 Lucy 为单一非标 SaaS 改核心合同，或要求 Lucy 代取件／解析。以 Spec §1.4 与 §3A「非标由对方二开对齐」拦截。
-- **治理时序风险**：非核心条目授权纪律见 Spec §6 Q4，未裁定前不得改任何运行代码。
+- **普通 MCP 用户连带退化风险（最高优先级，v0.5-draft 核心防线）**：若实施方误发布 `_exposure` 台账、把附件表塞进普通业务连接/Role，或把客户端取件 Skill 留在服务端 `skills/` 并误发布，将直接破坏普通 MCP 用户体验甚至打挂查询。以 Spec §0.2 四重红线、`ATT-02` 与重写后的 `ATT-11` 硬门禁拦截。
+- **单实例并发与刷新窗口争用风险**：自主 Bot 高频穿透或频繁触发全实例 `reindex` 会影响同实例普通 MCP 用户。以「高负载优先独立实例＋共享实例强制专用 Agent 并发预算＋标准配置通道」缓解。
+- **多主体扩展边界风险**：若客户主体数量过大导致 B1（按主体独立视图）维护成本升高，需显式评审是否切至 B2（显式无 PII `scope_key`＋全员 `scoped`＋禁 `row_access: all`），但**严禁**回退到 `_exposure` 方案 A。
+- **客户端大文件内存与提示词注入风险**：以流式字节上限即时中止、相对路径强校验、禁重定向、摘要 fail-closed 与防幻觉硬约束拦截（`SC-05`、`SC-14`）。
+- **跨库类型差异风险**：模拟夹具为 SQLite、真实提供方多为 MySQL／PostgreSQL，须在 T5 联调臂实测 `is_readable` 布尔类型与 `as_of` 时区序列化。
