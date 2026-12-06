@@ -297,6 +297,7 @@ import {
   type DiagnosticData,
   type DiagnosticsMeta
 } from "./runtime/diagnostic-snapshot.js";
+import { beginHeavyWrite, heavyWriteActive } from "./runtime/heavy-write-activity.js";
 import { recoverControlProjectionCursor, recoverProxyResponseLedger } from "./runtime/response-ledger-startup.js";
 import { recordProjectionStatus } from "./proxy/audit-write-health.js";
 import { registerWebSecurity } from "./web-security.js";
@@ -1080,6 +1081,11 @@ export function buildServer(options: {
   const app = Fastify({ logger: true });
   if (options.splitReadOnlyTest) {
     app.addHook("onRequest", async (request, reply) => {
+      if (request.method !== "GET" && request.method !== "HEAD" && request.url.startsWith("/api/admin/")) {
+        reply.raw.once("close", beginHeavyWrite());
+      }
+    });
+    app.addHook("onRequest", async (request, reply) => {
       const route = request.url.split("?", 1)[0];
       const read = request.method === "GET" || request.method === "HEAD";
       if (read && options.accessWriteStatusWalLookup && /^\/api\/admin\/access-write-status\/[^/]+$/.test(route)) return;
@@ -1125,6 +1131,7 @@ export function buildServer(options: {
   };
   // P1-61 — background diagnostic snapshot; probe routes only read memory.
   const diagnosticSnapshot = new DiagnosticSnapshotService({
+    deferTick: options.splitReadOnlyTest ? heavyWriteActive : undefined,
     async collect(signal, uatTrigger) {
       if (await options.controlAdmissionPaused?.()) throw new WorkloadCapacityBusyError();
       return collectDependencyDiagnostics(signal, uatTrigger);
@@ -4591,7 +4598,7 @@ function prepareControlBackgroundWork(controlAdmissionPaused?: () => Promise<boo
   startExecutionProbeRefresh(undefined, controlAdmissionPaused);
   const refreshKtx = () => {
     void (async () => {
-      if (!await controlAdmissionPaused?.()) await readKtxRuntimeStatusCached();
+      if (!await controlAdmissionPaused?.() && !heavyWriteActive()) await readKtxRuntimeStatusCached();
     })().catch(() => undefined);
   };
   refreshKtx();
