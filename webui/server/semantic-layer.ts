@@ -42,6 +42,7 @@ import {
 } from "./semantic-recovery-journal.js";
 
 const TABLE_KEYS = new Set(["table", "descriptions", "grain", "columns", "measures", "segments", "joins"]);
+const LOCALE_COLLATOR = new Intl.Collator();
 
 export { TABLE_KEYS };
 
@@ -593,9 +594,15 @@ export async function listSourcesWithManifests(
       })
     );
 
+    const shouldYieldOverlay = process.env.VITEST !== "true";
+    let overlayScanned = 0;
     for (const { file, tables } of schemaFiles) {
       const existingOverlays = overlayFilesByConn.get(file.conn);
       for (const [table, tableValue] of Object.entries(tables)) {
+        if (shouldYieldOverlay && overlayScanned > 0 && overlayScanned % 1000 === 0) {
+          await new Promise<void>((resolve) => setImmediate(resolve));
+        }
+        overlayScanned += 1;
         const hasOverlayFile = existingOverlays?.has(`${table}.yaml`) ?? false;
         const overlayMtime = hasOverlayFile ? await statOverlay(projectRoot, file.conn, table) : null;
         const overlay = overlayMtime ? await readOverlay(projectRoot, file.conn, table) : {};
@@ -681,7 +688,10 @@ export async function listSourcesWithManifests(
   }
 
   return {
-    tables: summaries.sort((a, b) => `${a.conn}/${a.schema}/${a.table}`.localeCompare(`${b.conn}/${b.schema}/${b.table}`)),
+    tables: summaries
+      .map((item) => ({ item, key: `${item.conn}/${item.schema}/${item.table}` }))
+      .sort((a, b) => LOCALE_COLLATOR.compare(a.key, b.key))
+      .map((entry) => entry.item),
     manifestSchemas: manifestSchemaSummaries(schemaFiles),
     authorizedCountsState: authorized.state,
     policyInputs: authorized.policyInputs

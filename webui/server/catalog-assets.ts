@@ -499,7 +499,33 @@ type ManifestParseResult =
       message: string;
     };
 
+// Short-lived parse cache keyed by SHA-256 of raw YAML so validate -> immediate upload
+// (including 5k-table chunks) parses the candidate manifest once instead of twice.
+const MANIFEST_VALIDATE_PARSE_CACHE_MAX = 4;
+const manifestValidateParseCache = new Map<string, ManifestParseResult>();
+
 function parseManifest(
+  raw: string
+): ManifestParseResult {
+  const key = sha256(raw);
+  const cached = manifestValidateParseCache.get(key);
+  if (cached) {
+    return cached.ok
+      ? { ok: true, tables: [...cached.tables], warnings: [...cached.warnings] }
+      : { ...cached };
+  }
+  const computed = parseManifestUncached(raw);
+  manifestValidateParseCache.set(key, computed);
+  if (manifestValidateParseCache.size > MANIFEST_VALIDATE_PARSE_CACHE_MAX) {
+    const oldest = manifestValidateParseCache.keys().next().value;
+    if (oldest !== undefined) manifestValidateParseCache.delete(oldest);
+  }
+  return computed.ok
+    ? { ok: true, tables: [...computed.tables], warnings: [...computed.warnings] }
+    : { ...computed };
+}
+
+function parseManifestUncached(
   raw: string
 ): ManifestParseResult {
   let doc: unknown;

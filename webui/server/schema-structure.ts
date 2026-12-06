@@ -1192,7 +1192,7 @@ export async function readSchemaColumns(
           holder.close();
         }
       }
-      if (process.env.LUCY_SCHEMA_READ_LEGACY !== "1" && !deps.runSqlImpl) {
+      if (process.env.LUCY_SCHEMA_READ_LEGACY !== "1" && !deps.runSqlImpl && deps.mode !== "per-table") {
         const ktxBatchRun: MetadataChannel["run"] = async (sql, opts) => {
           const maxRows = Math.min(opts.maxRows, SCHEMA_STRUCTURE_MAX_ROWS);
           const res = await execute(projectRoot, connectionId, sql, {
