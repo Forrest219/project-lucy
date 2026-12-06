@@ -4,6 +4,7 @@ import { parse as parseYaml } from "yaml";
 import { stringifySafe } from "./yaml-safe";
 import { safeWrite } from "./fs-safe";
 import { loadContentPaths } from "./paths";
+import { readCatalogYaml } from "./catalog-yaml-cache";
 import { bumpDisplayGeneration } from "./display-generation";
 
 // Mirrors webui/src/lib/types.ts CatalogReloadRun. Keeping a local copy avoids a
@@ -253,14 +254,15 @@ async function listManifests(projectRoot: string, connId: string): Promise<Manif
     const schema = entry.name.replace(/\.yaml$/, "");
     const absPath = path.join(dir, entry.name);
     const relPath = path.posix.join("semantic-layer", connId, "_schema", entry.name);
-    const text = await readFile(absPath, "utf8").catch(() => "");
-    if (!text) {
+    if (!(await stat(absPath).then((info) => info.size, () => 0))) {
       manifests.push({ schema, filePath: relPath, tables: [], parseFailed: true });
       continue;
     }
     let parsed: unknown;
     try {
-      parsed = parseYaml(text);
+      // The policy commit parses the same manifest right after startup. Share
+      // its resident frozen value instead of building a second 2 MiB+ tree.
+      parsed = await readCatalogYaml(absPath);
     } catch {
       manifests.push({ schema, filePath: relPath, tables: [], parseFailed: true });
       continue;
