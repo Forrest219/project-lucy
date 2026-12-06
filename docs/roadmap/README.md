@@ -16,6 +16,7 @@
 
 | 文档 | 说明 |
 |---|---|
+| [v0.40 在途条目推进到 S5：依赖关系与分批计划](lucy-20261206-v040-s5-batch-plan.md) | v0.3 草案（2026-12-06）：目标 `v0.40.0` 的 30 条在途条目加 3 条 0.35 锁仓必判补证的依赖图、批 0–4（批 2 拆为 2A／2B）加两条并行轨的分批建议、8 项待裁定决策；附[交互版 Canvas](assets/lucy-20261206-v040-s5-batch-plan.canvas.tsx)。≠ 开发授权；≠ 可上线。 |
 | [0.35 遗留中间态（S3／S4.1／S4.2）处置单](lucy-20261206-stalled-intermediate-stage-triage.md) | v0.4（2026-12-06）；11 条停滞项去向已批准；第 5 节 9 条 S5 证据缺口已裁定去向；≠ 开发授权；≠ 可上线。 |
 | [S2／S3／S4 依赖闭合 Taskboard](lucy-20261203-s2-s3-s4-dependency-taskboard.md) | v1.1，Codex CLI 审阅后定稿（2026-12-03）。按 Lane／门禁／Batch 编排；不新增开发授权，不改变 UAT 现值。 |
 | [S2／S3／S4 依赖闭合 · 作战进度板](lucy-20261203-s2-s3-s4-dependency-progress.md) | **连续作战活进度**（门禁＋TB 状态）。合同仍以 Taskboard 为准；开发台／UAT 仍以 Spec／INDEX 为准。 |
