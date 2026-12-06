@@ -467,24 +467,70 @@ async function main() {
     const tableDiff = await owner(`/api/connections/${connId}/table-diff?schema=dbo`);
     assert(tableDiff.res.ok && Array.isArray(tableDiff.body?.data?.schemas), `table-diff failed: ${tableDiff.text}`);
 
+function parseManifestTables(yamlText) {
+  const tables = {};
+  let currentTable = null;
+  let currentCol = null;
+  let inColumns = false;
+  for (const rawLine of String(yamlText ?? "").split(/\r?\n/)) {
+    const tableMatch = /^  ([A-Za-z0-9_]+):\s*$/.exec(rawLine);
+    if (tableMatch) {
+      currentTable = { table: "", columns: [] };
+      tables[tableMatch[1]] = currentTable;
+      currentCol = null;
+      inColumns = false;
+      continue;
+    }
+    if (!currentTable) continue;
+    const tableFieldMatch = /^    table:\s*(.+?)\s*$/.exec(rawLine);
+    if (tableFieldMatch) {
+      currentTable.table = tableFieldMatch[1];
+      continue;
+    }
+    if (/^    columns:\s*$/.test(rawLine)) {
+      inColumns = true;
+      continue;
+    }
+    if (!inColumns) continue;
+    const colStart = /^      - name:\s*(.+?)\s*$/.exec(rawLine);
+    if (colStart) {
+      currentCol = { name: colStart[1] };
+      currentTable.columns.push(currentCol);
+      continue;
+    }
+    if (currentCol) {
+      const prop = /^        (type|nullable|pk):\s*(.+?)\s*$/.exec(rawLine);
+      if (prop) {
+        if (prop[1] === "type") currentCol.type = prop[2];
+        if (prop[1] === "nullable") currentCol.nullable = prop[2] === "true";
+        if (prop[1] === "pk") currentCol.pk = prop[2] === "true";
+      }
+    }
+  }
+  return tables;
+}
+
     // MSSQL-05 — schema structure (native types + 2-part Manifest, zero QUERY_BIND_DIALECT_HINT) & enabled-tables.
     const structure = await owner(`/api/connections/${connId}/schema-structure`, {
       method: "POST",
       body: JSON.stringify({ schema: "dbo", tables: ["orders", "people"] })
     });
     assert(structure.res.ok, `schema-structure failed: ${structure.text}`);
-    const structureTables = structure.body?.data?.tables ?? [];
-    const ordersMeta = structureTables.find((t) => t.name === "orders");
-    const peopleMeta = structureTables.find((t) => t.name === "people");
+    const generatedYaml = structure.body?.data?.yaml ?? "";
+    assert(structure.body?.data?.tableCount === 2, `expected tableCount 2, got ${structure.text}`);
+    assert(structure.body?.data?.columnCount === 7, `expected columnCount 7 without PK cartesian duplicates, got ${structure.text}`);
+    assert((structure.body?.data?.downgraded ?? []).length === 0, `unexpected downgraded columns: ${structure.text}`);
+    const manifestTables = parseManifestTables(generatedYaml);
+    const ordersMeta = manifestTables.orders;
+    const peopleMeta = manifestTables.people;
     assert(ordersMeta && ordersMeta.columns.length === 5, `expected 5 columns on dbo.orders without PK cartesian duplicates, got ${JSON.stringify(ordersMeta)}`);
     assert(peopleMeta && peopleMeta.columns.length === 2, `expected 2 columns on dbo.people, got ${JSON.stringify(peopleMeta)}`);
     const byCol = Object.fromEntries(ordersMeta.columns.map((c) => [c.name, c]));
-    assert(byCol.order_id?.type === "number" && byCol.order_id?.primaryKey === true, `order_id mapping failed: ${JSON.stringify(byCol.order_id)}`);
+    assert(byCol.order_id?.type === "number" && byCol.order_id?.pk === true, `order_id mapping failed: ${JSON.stringify(byCol.order_id)}`);
     assert(byCol.region?.type === "string" && byCol.region?.nullable === false, `NVARCHAR mapping failed: ${JSON.stringify(byCol.region)}`);
-    assert(byCol.amount?.type === "number" && !byCol.amount?.downgraded, `DECIMAL mapping failed: ${JSON.stringify(byCol.amount)}`);
-    assert(byCol.order_date?.type === "time" && !byCol.order_date?.downgraded, `DATETIME2 mapping failed: ${JSON.stringify(byCol.order_date)}`);
+    assert(byCol.amount?.type === "number", `DECIMAL mapping failed: ${JSON.stringify(byCol.amount)}`);
+    assert(byCol.order_date?.type === "time", `DATETIME2 mapping failed: ${JSON.stringify(byCol.order_date)}`);
 
-    const generatedYaml = structure.body?.data?.yaml ?? "";
     assert(generatedYaml.includes("table: dbo.orders"), `manifest missing two-part dbo.orders: ${generatedYaml.slice(0, 400)}`);
     assert(generatedYaml.includes("table: dbo.people"), "manifest missing two-part dbo.people");
     assert(!generatedYaml.includes(`table: ${dbName}.dbo.`), "manifest must not auto-generate three-part table names");
