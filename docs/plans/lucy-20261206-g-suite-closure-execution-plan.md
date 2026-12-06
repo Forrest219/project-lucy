@@ -9,7 +9,7 @@
 | 委托人 | xingchen |
 | 基于材料 | [G-DAY0 Day-0 跑次](../qa/uat/suites/control-data-plane-decoupling/runs/2026-12-06-gday0-final/report.md) · [G-SUITE-WRC r1 跑次](../qa/uat/suites/wide-role-cartesian-elimination/runs/2026-12-06-gday0-wrc-r1/report.md) · [作战进度板](../roadmap/lucy-20261203-s2-s3-s4-dependency-progress.md) · [S3→S4 执行拆分](lucy-20261205-s3-to-s4-execution-task-plan.md) |
 | 适用范围 | 0.40 主列车 R3 出口（G-SUITE-CDP／LCR／WRC／RWD）收口；REQ-0162 BTO r2 仅作观察项 |
-| 状态 | **执行中**（2026-12-06 委托人明示：按修订版 A→B→C→D 落盘并开工，回写每步状态）。进展：A 完成（主栈 `uat-scale-%` 清理＋lessons 登记）；B 步[《WRC01 修复 Plan》](lucy-20261206-wrc01-agents-patch-rss-remediation-plan.md) **v1.1 已终稿确权**（2026-12-06，预算倒逼＋摘要化升级路径），待申请开发授权；**C 进行中（LCR 工具面子集 PASS，含 F1 已单拆 REQ-0200；RWD-403／CDP 窄路径／CDP-01 注入未跑）**；D 未开工（待 C 步收口＋开发授权） |
+| 状态 | **执行中**（2026-12-06 委托人明示：按修订版 A→B→C→D 落盘并开工，回写每步状态）。进展：A 完成（主栈 `uat-scale-%` 清理＋lessons 登记）；B 步[《WRC01 修复 Plan》](lucy-20261206-wrc01-agents-patch-rss-remediation-plan.md) **v1.1 已终稿确权**（2026-12-06，预算倒逼＋摘要化升级路径），待申请开发授权；**C 完成（LCR 工具面子集 PASS＋RWD-403 复现落盘＋CDP-06/07 PASS＋CDP-01 注入 BLOCKED 预检落盘）**；D 未开工（待 C 步收口＋开发授权） |
 | 授权边界 | 本 Plan 只覆盖取证、诊断、文档与 UAT 脚本修正；**宽 Role 写路径的运行代码修复须经 B 步产出的修复 Plan 终稿确权后另行开发授权**，本 Plan 不替代该授权 |
 
 ## 背景与现状（SOT）
