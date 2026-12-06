@@ -11,9 +11,13 @@
 #     entrypoint's idempotent stage (D171-03) in a one-shot container of the new
 #     image. If it fails, the old container is restarted on its own image and
 #     the legacy authority, and the upgrade fails.
-#   - With the runtime stopped, export and verify the rollback bundle (policy,
-#     receipts and ALL revoked_tokens) under /data/lucy/.lucy-rollback. Active
-#     guards or unconverged operations block the export.
+#   - Rollback bundle (policy, receipts and ALL revoked_tokens) under
+#     /data/lucy/.lucy-rollback. Active guards or unconverged operations block
+#     the export. A volume that was already migrated is exported with the runtime
+#     stopped. The migration import itself records persisted=1, runtime_ack=0
+#     until the first live runtime activates policyRev 1, so right after the first
+#     migration the export can never succeed offline: it runs in wal_lane_finish,
+#     inside the healthy upgraded container, once that acknowledgement converged.
 #   - Once the migration completed, a later failure never falls back to legacy.
 #
 # Callers provide ROOT, COMPOSE, SERVICE, VOLUME_KIND, VOLUME_FULL, VOLUME_BIND,
@@ -93,19 +97,47 @@ wal_lane_restore_old() {
   fi
 }
 
+# $1 stage, $2 seconds, rest: entrypoint and arguments. Runs in the upgraded
+# container when WAL_CLI_CONTAINER is set (the runtime is live), else in a one-shot
+# container of the new image (the runtime is stopped).
+wal_lane_cli() {
+  local stage="$1" seconds="$2"
+  shift 2
+  if [[ -n "${WAL_CLI_CONTAINER:-}" ]]; then
+    run_step "${stage}" "${seconds}" docker exec -w /app/webui "${WAL_CLI_CONTAINER}" "$@"
+  else
+    wal_lane_oneshot "${stage}" "${seconds}" "$@"
+  fi
+}
+
+# $1: seconds to wait for the migration's runtime acknowledgement (default 0).
+# Only `unsettled_operations` is retried; any other outcome is final. Never fails
+# the caller: a missing bundle is reported through WAL_BUNDLE_PROBLEM.
 wal_lane_export_bundle() {
+  local wait_seconds="${1:-0}" interval="${WAL_LANE_ACK_INTERVAL:-3}" waited=0
   local out status reason verify revoked
-  out="$(wal_lane_oneshot wal-bundle-export 60 node --import tsx server/access-store/wal-rollback-cli.ts \
-    export --root /data/lucy --bundle-root "${WAL_BUNDLE_ROOT}")" || true
-  status="$(wal_lane_json_field "${out}" status)" || status="failed"
-  if [[ "${status}" != "published" && "${status}" != "already_published" ]]; then
+  [[ "${interval}" -ge 1 ]] 2>/dev/null || interval=1
+  WAL_BUNDLE_PROBLEM=""
+  WAL_BUNDLE_DIR=""
+  while :; do
+    out="$(wal_lane_cli wal-bundle-export 60 node --import tsx server/access-store/wal-rollback-cli.ts \
+      export --root /data/lucy --bundle-root "${WAL_BUNDLE_ROOT}")" || true
+    status="$(wal_lane_json_field "${out}" status)" || status="failed"
     reason="$(wal_lane_json_field "${out}" reason)" || reason="no_result"
+    if [[ "${status}" == "blocked" && "${reason}" == "unsettled_operations" && "${waited}" -lt "${wait_seconds}" ]]; then
+      sleep "${interval}"
+      waited=$((waited + interval))
+      continue
+    fi
+    break
+  done
+  if [[ "${status}" != "published" && "${status}" != "already_published" ]]; then
     WAL_BUNDLE_PROBLEM="export ${status}: ${reason}"
     echo "[lucy-upgrade] rollback bundle not exported (${WAL_BUNDLE_PROBLEM})" >&2
     return 0
   fi
   WAL_BUNDLE_DIR="$(wal_lane_json_field "${out}" bundleDir)" || WAL_BUNDLE_DIR=""
-  verify="$(wal_lane_oneshot wal-bundle-verify 60 node --import tsx server/access-store/wal-rollback-cli.ts \
+  verify="$(wal_lane_cli wal-bundle-verify 60 node --import tsx server/access-store/wal-rollback-cli.ts \
     verify --bundle "${WAL_BUNDLE_DIR}")" || true
   if [[ -z "${WAL_BUNDLE_DIR}" || "$(wal_lane_json_field "${verify}" status || true)" != "verified" ]]; then
     WAL_BUNDLE_PROBLEM="verify refused: ${WAL_BUNDLE_DIR:-no bundle directory}"
@@ -161,7 +193,8 @@ wal_lane_prepare() {
       return 1
     fi
     WAL_MIGRATED_NOW=1
-    echo "[lucy-upgrade] legacy→WAL migration completed (backup: ${BACKUP_FILE:-none})"
+    echo "[lucy-upgrade] legacy→WAL migration completed (backup: ${BACKUP_FILE:-none}); rollback bundle follows once the new runtime acknowledged policyRev 1"
+    return 0
   fi
   wal_lane_export_bundle
 }
@@ -185,9 +218,17 @@ wal_lane_finish() {
       return 1
     fi
   fi
+  if [[ "${WAL_MIGRATED_NOW}" -eq 1 ]]; then
+    if [[ "$1" -eq 1 ]]; then
+      WAL_BUNDLE_PROBLEM="runtime health was skipped, so the acknowledgement of policyRev 1 was not awaited"
+      echo "[lucy-upgrade] WARN: rollback bundle not exported (${WAL_BUNDLE_PROBLEM}); export it once the runtime is healthy (wal-rollback-cli.ts export)" >&2
+    else
+      WAL_CLI_CONTAINER="${UPGRADED_CONTAINER}" wal_lane_export_bundle "${WAL_LANE_ACK_WAIT:-120}"
+    fi
+  fi
   if [[ -n "${WAL_BUNDLE_PROBLEM}" ]]; then
-    if [[ "${WAL_MIGRATED_NOW}" -eq 1 ]]; then
-      echo "[lucy-upgrade] FAIL: migrated to WAL but no verified rollback bundle (${WAL_BUNDLE_PROBLEM}); rerun the export on a stopped runtime before relying on rollback" >&2
+    if [[ "${WAL_MIGRATED_NOW}" -eq 1 && "$1" -ne 1 ]]; then
+      echo "[lucy-upgrade] FAIL: migrated to WAL but no verified rollback bundle (${WAL_BUNDLE_PROBLEM}); the pre-migration backup is ${BACKUP_FILE:-none}. Rerun the export once the runtime acknowledged policyRev 1 (wal-rollback-cli.ts export)" >&2
       return 1
     fi
     echo "[lucy-upgrade] WARN: rollback bundle not refreshed (${WAL_BUNDLE_PROBLEM}); the previous bundle under ${WAL_BUNDLE_ROOT} stays as is" >&2

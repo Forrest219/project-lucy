@@ -164,3 +164,50 @@ test("an unverifiable authority directory stops the boot without staging", async
     assert.equal(migrationStatus(projectRoot).code, 1);
   });
 });
+
+function rollbackCli(args, cwdEnv) {
+  const result = spawnSync(process.execPath, ["--import", "tsx", "server/access-store/wal-rollback-cli.ts", ...args],
+    { cwd: WEBUI_DIR, env: cwdEnv, encoding: "utf8" });
+  return { code: result.status, ...JSON.parse(result.stdout.trim().split("\n").at(-1)) };
+}
+
+// Regression for the first legacy→WAL upgrade: the import records persisted=1,
+// runtime_ack=0, so an export right after the stage is blocked by design and
+// only succeeds once the live runtime acknowledged policyRev 1 (real stage,
+// real ack, real CLI; no mocked docker or CLI output).
+test("the rollback bundle of a freshly staged volume exports only after the runtime acknowledged policyRev 1", async () => {
+  await withProject(async (projectRoot) => {
+    const staged = runHelper(projectRoot);
+    assert.equal(staged.status, 0, staged.stderr);
+    const bundleRoot = path.join(projectRoot, ".lucy-rollback");
+    const exportArgs = ["export", "--root", projectRoot, "--bundle-root", bundleRoot];
+
+    const early = rollbackCli(exportArgs, env(projectRoot));
+    assert.equal(early.code, 1);
+    assert.deepEqual({ status: early.status, reason: early.reason }, { status: "blocked", reason: "unsettled_operations" });
+    assert.equal(existsSync(bundleRoot), false, "a blocked export publishes nothing");
+
+    runWebuiTsx(`
+      import { openPrivateAccessWriter } from "./server/access-store/wal-location.ts";
+      import { recordWalRuntimeAck } from "./server/access-store/wal-runtime-receipts.ts";
+      const connection = await openPrivateAccessWriter(process.env.TARGET_ROOT);
+      try {
+        const row = connection.db.prepare("SELECT operation_id AS operationId FROM policy_revisions WHERE policy_rev = 1").get();
+        if (!recordWalRuntimeAck(connection.db, { operationId: row.operationId, activePolicyRev: 1 })) process.exit(3);
+      } finally {
+        connection.close();
+      }
+    `, { TARGET_ROOT: projectRoot });
+
+    const published = rollbackCli(exportArgs, env(projectRoot));
+    assert.equal(published.code, 0);
+    assert.equal(published.status, "published");
+    assert.equal(published.manifest.policyRev, 1);
+    assert.equal(published.manifest.counts.receipts, 1);
+
+    const verified = rollbackCli(["verify", "--bundle", published.bundleDir], env(projectRoot));
+    assert.equal(verified.code, 0);
+    assert.equal(verified.status, "verified");
+    assert.equal(rollbackCli(exportArgs, env(projectRoot)).status, "already_published");
+  });
+});

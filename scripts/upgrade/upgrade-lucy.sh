@@ -53,9 +53,11 @@ MCP compatibility (P1-53, default on; LUCY_MCP_COMPAT=0 explicitly skips):
 WAL access authority (REQ-0171; demo default LUCY_RUNTIME_MODE=split-wal):
   A preserved volume still on the legacy authority is migrated before the recreate:
   the old container is stopped, the volume is backed up (--backup-dir, default
-  inbox/backups), migrated, and a verified rollback bundle (incl. revoked_tokens) is
-  written under /data/lucy/.lucy-rollback. A failed migration restarts the old
-  container. Switching a migrated volume back to split/monolith is refused.
+  inbox/backups) and migrated. The new runtime must first acknowledge policyRev 1, so
+  the verified rollback bundle (incl. revoked_tokens) under /data/lucy/.lucy-rollback is
+  exported from the healthy upgraded container (waits up to 120s; WAL_LANE_ACK_WAIT).
+  A failed migration restarts the old container. Switching a migrated volume back to
+  split/monolith is refused.
 
 Examples:
   npm run demo:upgrade
@@ -391,7 +393,7 @@ build_and_up() {
   fi
   report_ktx_layer_status "${build_log}"
   EXPECTED_IMAGE="$(run_step image-id 10 docker image inspect "${IMAGE_REF}" --format '{{.Id}}')"
-  # REQ-0171 Wave 4a: migrate / refuse / export the rollback bundle before the recreate.
+  # REQ-0171 Wave 4a: migrate / refuse before the recreate (a first migration's bundle is exported in wal_lane_finish).
   if [[ "${FRESH}" -eq 0 ]]; then
     wal_lane_prepare || return $?
   fi

@@ -39,7 +39,12 @@ else if(a[0]==='run'){
  } else out('3');
 }
 else if(a[0]==='start'){record({phase:'start-marker'});out(a[1]);}
-else if(a[0]==='exec'){out({status:'completed'});}
+else if(a[0]==='exec'){
+ const all=a.join(' ');
+ if(all.includes('wal-rollback-cli.ts export')){record({phase:'wal-export-marker',live:true});out({status:'published',bundleDir:'/data/lucy/.lucy-rollback/rollback-1-abc'});}
+ else if(all.includes('wal-rollback-cli.ts verify')){out({status:'verified',manifest:{counts:{revokedTokens:2}}});}
+ else out({status:'completed'});
+}
 else if(a[0]==='image'){out('new-image');}
 else if(a[0]==='inspect'){
  const image=e.TEST_WRONG_IMAGE?'old-image':'new-image';
@@ -215,10 +220,13 @@ const phaseIndex = (r, phase) => r.events.findIndex(e => e.phase === phase);
 test('a preserved legacy volume is migrated to WAL before the recreate and gets a verified rollback bundle', async () => {
   const r = await walScenario({ TEST_RUNTIME_MODE: 'split-wal' });
   assert.equal(r.code, 0, r.stderr);
-  const order = ['build-marker', 'wal-status-marker', 'stop-marker', 'wal-stage-marker', 'wal-export-marker', 'recreate-marker']
+  // The first migration records runtime_ack=0 until the live runtime acknowledges
+  // policyRev 1, so the bundle is exported from the recreated container, never offline.
+  const order = ['build-marker', 'wal-status-marker', 'stop-marker', 'wal-stage-marker', 'recreate-marker', 'wal-export-marker']
     .map(phase => phaseIndex(r, phase));
   assert.ok(order.every(index => index >= 0), JSON.stringify(order));
   assert.deepEqual([...order].sort((x, y) => x - y), order);
+  assert.deepEqual(r.events.filter(e => e.phase === 'wal-export-marker').map(e => e.live), [true]);
   assert.equal(r.events.some(e => e.phase === 'start-marker'), false);
   assert.match(r.stdout, /runtime_target=wal/);
   assert.match(r.stdout, /rollback bundle verified: \/data\/lucy\/\.lucy-rollback\/rollback-1-abc .*revoked_tokens=2/);
