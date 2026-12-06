@@ -223,7 +223,21 @@ describe("releaseSweptGuards — REQ-0171 D171-02", () => {
 
   it("stops after the bounded attempts and reports nothing confirmed", async () => {
     const releaseUncommitted = vi.fn().mockRejectedValue(new Error("unavailable"));
-    await expect(releaseSweptGuards({ releaseUncommitted }, swept, { attempts: 3, intervalMs: 0 })).resolves.toBe(0);
+    const onReleased = vi.fn();
+    await expect(releaseSweptGuards({ releaseUncommitted }, swept, { attempts: 3, intervalMs: 0, onReleased }))
+      .resolves.toBe(0);
     expect(releaseUncommitted).toHaveBeenCalledTimes(3);
+    expect(onReleased).not.toHaveBeenCalled();
+  });
+
+  it("reports each confirmed release once, and a failed marker leaves the guard unconfirmed", async () => {
+    const guards = [{ operationId: "op-a", writerGeneration: 1 }, { operationId: "op-b", writerGeneration: 2 }];
+    const releaseUncommitted = vi.fn().mockResolvedValue(undefined);
+    const onReleased = vi.fn((guard: { operationId: string }) => {
+      if (guard.operationId === "op-b") throw new Error("authority closed");
+    });
+    await expect(releaseSweptGuards({ releaseUncommitted }, guards, { intervalMs: 0, onReleased })).resolves.toBe(1);
+    expect(onReleased.mock.calls).toEqual([[guards[0]], [guards[1]]]);
+    expect(releaseUncommitted).toHaveBeenCalledTimes(2);
   });
 });

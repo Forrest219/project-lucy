@@ -1584,6 +1584,16 @@
       "reason": null
     },
     {
+      "path": "scripts/runtime/lucy-wal-stage.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "stages the WAL access authority in temporary legacy volumes and removes them; writes nothing else",
+      "command": "node --test scripts/runtime/lucy-wal-stage.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/uat/__tests__/b-tier-journey-ux-preflight.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",

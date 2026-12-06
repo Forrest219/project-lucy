@@ -502,9 +502,72 @@ describe("sweepOrphanedClaims() — REQ-0171 D171-02 writer-start sweep", () => 
     const next = openWriter();
     expect(next.sweepOrphanedClaims().swept).toEqual([{ operationId: CLAIM.operationId, writerGeneration: 1 }]);
     expect(readOperation(CLAIM.operationId)?.status).toBe("not_committed");
-    expect(readGuard(CLAIM.operationId, 1)?.state).toBe("not_committed");
+    // The data plane has not confirmed the release yet: no resolution time.
+    expect(readGuard(CLAIM.operationId, 1)).toMatchObject({ state: "not_committed", resolved_at: null });
+    expect(next.listUnreleasedSweptGuards()).toEqual([{ operationId: CLAIM.operationId, writerGeneration: 1 }]);
     // Idempotent: a second sweep finds nothing left to resolve.
     expect(next.sweepOrphanedClaims().swept).toEqual([]);
+  });
+
+  it("never sweeps a claimed row that a policy revision already names, even without a stamped guard", () => {
+    const prior = openWriter();
+    expect(prior.claim(CLAIM)).toEqual({ status: "claimed" });
+    installGuard(CLAIM.operationId, 1);
+    openSecondConnection().prepare(
+      `INSERT INTO policy_revisions (policy_rev, base_rev, access_commit_rev, catalog_rev, row_policy_template_rev,
+        operation_id, access_config_digest, source_map_version, enabled_tables_digest, guard_watermark,
+        changed_role_ids, changed_agent_ids, participating_revs, committed_at)
+       VALUES (1, 0, 1, 0, 0, ?, 'sha256:mid', 'sm-mid', 'et-mid', 0, '[]', '[]', '[]', ?)`
+    ).run(CLAIM.operationId, new Date().toISOString());
+
+    const next = openWriter();
+    expect(next.sweepOrphanedClaims()).toEqual({ swept: [] });
+    expect(readOperation(CLAIM.operationId)?.status).toBe("claimed");
+    expect(readGuard(CLAIM.operationId, 1)).toMatchObject({ state: "pending", resolved_at: null });
+    expect(next.listUnreleasedSweptGuards()).toEqual([]);
+  });
+
+  it("records a confirmed release once and only for swept guards", () => {
+    const prior = openWriter();
+    expect(prior.claim(CLAIM)).toEqual({ status: "claimed" });
+    installGuard(CLAIM.operationId, 1);
+    const aborted = { operationId: "op-aborted", actor: "admin-a", requestDigest: "sha256:cc03" } as const;
+    expect(prior.claim(aborted)).toEqual({ status: "claimed" });
+    installGuard(aborted.operationId, 2);
+    // The live writer's own guarded abort already stamps resolved_at.
+    expect(prior.confirmNotCommitted({ operationId: aborted.operationId, writerGeneration: 2 }))
+      .toEqual({ status: "not_committed" });
+
+    const next = openWriter();
+    next.sweepOrphanedClaims();
+    expect(next.listUnreleasedSweptGuards()).toEqual([{ operationId: CLAIM.operationId, writerGeneration: 1 }]);
+    expect(next.markSweptGuardReleased({ operationId: aborted.operationId, writerGeneration: 2 })).toBe(false);
+    expect(next.markSweptGuardReleased({ operationId: "op-missing", writerGeneration: 1 })).toBe(false);
+
+    expect(next.markSweptGuardReleased({ operationId: CLAIM.operationId, writerGeneration: 1 })).toBe(true);
+    expect(readGuard(CLAIM.operationId, 1)?.resolved_at).toBeTruthy();
+    expect(next.listUnreleasedSweptGuards()).toEqual([]);
+    expect(next.markSweptGuardReleased({ operationId: CLAIM.operationId, writerGeneration: 1 })).toBe(false);
+  });
+
+  it("keeps an unconfirmed swept guard owed across a second writer restart", () => {
+    const first = openWriter();
+    expect(first.claim(CLAIM)).toEqual({ status: "claimed" });
+    installGuard(CLAIM.operationId, 1);
+
+    // Second generation sweeps, then exits before the data plane confirms the release.
+    const second = openWriter();
+    expect(second.sweepOrphanedClaims().swept).toEqual([{ operationId: CLAIM.operationId, writerGeneration: 1 }]);
+
+    // Third generation: nothing new to sweep, but the release is still owed.
+    const third = openWriter();
+    expect(third.sweepOrphanedClaims()).toEqual({ swept: [] });
+    expect(third.listUnreleasedSweptGuards()).toEqual([{ operationId: CLAIM.operationId, writerGeneration: 1 }]);
+    expect(third.markSweptGuardReleased({ operationId: CLAIM.operationId, writerGeneration: 1 })).toBe(true);
+
+    const fourth = openWriter();
+    expect(fourth.sweepOrphanedClaims()).toEqual({ swept: [] });
+    expect(fourth.listUnreleasedSweptGuards()).toEqual([]);
   });
 
   it("leaves committed and recovery-required operations untouched", () => {

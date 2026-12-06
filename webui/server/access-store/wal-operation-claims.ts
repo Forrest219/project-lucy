@@ -119,14 +119,34 @@ export interface OperationClaimWriter {
    * claimed anything. Every `claimed` row still durable at that point belongs to
    * a previous writer that died before commit, so it moves to `not_committed`
    * together with its pending guard rows, in one immediate transaction.
-   * Rows with a committed `policy_rev` on any guard are never touched.
+   * Rows with a committed `policy_rev` on any guard, or named by any
+   * `policy_revisions` row, are never touched.
    * Refused (no rows touched, `skipped` set) once this writer has claimed.
+   *
+   * Swept guard rows keep `resolved_at = NULL`: the data plane may still hold
+   * them in memory until a release is confirmed (see `markSweptGuardReleased`).
    */
   sweepOrphanedClaims(): OrphanedClaimSweep;
+  /**
+   * Every swept guard whose data-plane release is still unconfirmed, including
+   * those left by earlier writer generations. Read-only; valid at any time.
+   */
+  listUnreleasedSweptGuards(): ReadonlyArray<GuardIdentityRef>;
+  /**
+   * Durably record that the data plane confirmed the release of one swept
+   * guard. Idempotent: `false` when the row is absent, not a swept guard, or
+   * already marked.
+   */
+  markSweptGuardReleased(identity: GuardIdentityRef): boolean;
+}
+
+export interface GuardIdentityRef {
+  readonly operationId: string;
+  readonly writerGeneration: number;
 }
 
 export interface OrphanedClaimSweep {
-  readonly swept: ReadonlyArray<{ readonly operationId: string; readonly writerGeneration: number }>;
+  readonly swept: ReadonlyArray<GuardIdentityRef>;
   /** Set only when the sweep was refused and nothing was touched. */
   readonly skipped?: "in_transaction" | "writer_already_claimed";
 }
@@ -290,14 +310,17 @@ export function createOperationClaimWriter(conn: WalConnection): OperationClaimW
     `SELECT operation_id FROM idempotency_keys k
       WHERE k.status = 'claimed'
         AND NOT EXISTS (SELECT 1 FROM revocation_guards g
-                         WHERE g.operation_id = k.operation_id AND g.policy_rev IS NOT NULL)`
+                         WHERE g.operation_id = k.operation_id AND g.policy_rev IS NOT NULL)
+        AND NOT EXISTS (SELECT 1 FROM policy_revisions p WHERE p.operation_id = k.operation_id)`
   );
   const selectPendingGuardGenerations = db.prepare(
     `SELECT writer_generation FROM revocation_guards
       WHERE operation_id = ? AND state = 'pending' AND policy_rev IS NULL`
   );
+  // `resolved_at` stays NULL until the data plane confirms the release. Only
+  // this sweep produces `not_committed` rows without `resolved_at`.
   const sweepGuard = db.prepare(
-    `UPDATE revocation_guards SET state = 'not_committed', resolved_at = ?
+    `UPDATE revocation_guards SET state = 'not_committed', resolved_at = NULL
       WHERE operation_id = ? AND writer_generation = ? AND state = 'pending' AND policy_rev IS NULL`
   );
   const sweepOperation = db.prepare(
@@ -306,11 +329,11 @@ export function createOperationClaimWriter(conn: WalConnection): OperationClaimW
   );
   const sweepInTransaction = db.transaction((): OrphanedClaimSweep => {
     const now = nowIso();
-    const swept: Array<{ operationId: string; writerGeneration: number }> = [];
+    const swept: GuardIdentityRef[] = [];
     for (const { operation_id: operationId } of selectOrphans.all() as Array<{ operation_id: string }>) {
       const generations = selectPendingGuardGenerations.all(operationId) as Array<{ writer_generation: number }>;
       for (const { writer_generation: writerGeneration } of generations) {
-        if (sweepGuard.run(now, operationId, writerGeneration).changes === 1) {
+        if (sweepGuard.run(operationId, writerGeneration).changes === 1) {
           swept.push({ operationId, writerGeneration });
         }
       }
@@ -318,6 +341,19 @@ export function createOperationClaimWriter(conn: WalConnection): OperationClaimW
     }
     return { swept };
   });
+  const unreleasedSweptGuard = `g.state = 'not_committed' AND g.resolved_at IS NULL AND g.policy_rev IS NULL
+        AND EXISTS (SELECT 1 FROM idempotency_keys k WHERE k.operation_id = g.operation_id AND k.status = 'not_committed')
+        AND NOT EXISTS (SELECT 1 FROM policy_revisions p WHERE p.operation_id = g.operation_id)`;
+  const selectUnreleasedSwept = db.prepare(
+    `SELECT g.operation_id AS operationId, g.writer_generation AS writerGeneration
+       FROM revocation_guards g
+      WHERE ${unreleasedSweptGuard}
+      ORDER BY g.installed_at, g.operation_id, g.writer_generation`
+  );
+  const markReleased = db.prepare(
+    `UPDATE revocation_guards AS g SET resolved_at = ?
+      WHERE g.operation_id = ? AND g.writer_generation = ? AND ${unreleasedSweptGuard}`
+  );
 
   // Once this writer has attempted a claim, its own in-flight rows are no longer
   // "orphans of a previous writer"; sweeping after that point would be unsafe.
@@ -328,6 +364,15 @@ export function createOperationClaimWriter(conn: WalConnection): OperationClaimW
       if (db.inTransaction) return { swept: [], skipped: "in_transaction" };
       if (claimAttempted) return { swept: [], skipped: "writer_already_claimed" };
       return sweepInTransaction.immediate();
+    },
+    listUnreleasedSweptGuards(): ReadonlyArray<GuardIdentityRef> {
+      return selectUnreleasedSwept.all() as GuardIdentityRef[];
+    },
+    markSweptGuardReleased(identity: GuardIdentityRef): boolean {
+      requireIdentifier("operationId", identity?.operationId);
+      requireNonNegativeGeneration("writerGeneration", identity.writerGeneration);
+      if (db.inTransaction) return false;
+      return markReleased.run(nowIso(), identity.operationId, identity.writerGeneration).changes === 1;
     },
     claim(input: ClaimOperationInput): OperationClaimOutcome {
       validateClaimInput(input);
