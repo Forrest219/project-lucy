@@ -5,14 +5,30 @@
 // 运行环境：project-lucy 镜像内 node + KTX 自带 @duckdb/node-api（绝对路径 require）。
 'use strict';
 
-const path = require('/usr/local/lib/node_modules/@kaelio/ktx/node_modules/@duckdb/node-api');
-const { DuckDBInstance } = path;
+const fs = require('node:fs');
+const { DuckDBInstance } = require('/usr/local/lib/node_modules/@kaelio/ktx/node_modules/@duckdb/node-api');
 
 const FILE = '/fixtures/duckdb-dbtest.duckdb';
+const TMP_FILE = `${FILE}.tmp`;
 const FROZEN_TS = '2026-01-01 00:00:00';
 
+function cleanupTmp() {
+  for (const candidate of [TMP_FILE, `${TMP_FILE}.wal`]) {
+    if (fs.existsSync(candidate)) {
+      fs.rmSync(candidate, { force: true });
+    }
+  }
+}
+
 async function main() {
-  const inst = await DuckDBInstance.create(FILE);
+  if (fs.existsSync(FILE)) {
+    console.log('fixture exists, skip generation');
+    return;
+  }
+
+  cleanupTmp();
+
+  const inst = await DuckDBInstance.create(TMP_FILE);
   const conn = await inst.connect();
   try {
     await conn.run(
@@ -52,11 +68,16 @@ async function main() {
     // node-api 整数列返回 BigInt，JSON.stringify 需要 replacer 兜底
     const stringify = (v) => JSON.stringify(v, (_k, x) => (typeof x === 'bigint' ? x.toString() : x));
     console.log('fixture check:', stringify(check.getRowObjects()));
-  } finally {
-    // @duckdb/node-api：closeSync 落盘 checkpoint 并释放文件锁（async close() 不存在）。
-    conn.closeSync();
-    inst.closeSync();
+  } catch (err) {
+    try { conn.closeSync(); } catch {}
+    try { inst.closeSync(); } catch {}
+    cleanupTmp();
+    throw err;
   }
+  // @duckdb/node-api：closeSync 落盘 checkpoint 并释放文件锁（async close() 不存在）。
+  conn.closeSync();
+  inst.closeSync();
+  fs.renameSync(TMP_FILE, FILE);
 }
 
 main().catch((e) => {

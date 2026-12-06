@@ -8,7 +8,8 @@
 #        username=lucy    password=lucy_dbtest
 #   2. DuckDB（文件库，无服务端）：挂载 fixture 卷后按容器内路径建连接——
 #        -v lucy-dbtest_duckdb-fixture:/mnt/duckdb ...
-#        文件：/mnt/duckdb/duckdb-dbtest.duckdb（init 容器一次性确定性生成）
+#        连接配置键（KTX）：path=/mnt/duckdb/duckdb-dbtest.duckdb（或 database=/mnt/duckdb/duckdb-dbtest.duckdb）
+#        文件：/mnt/duckdb/duckdb-dbtest.duckdb（init 容器一次性确定性生成，属主 10001:10001）
 #   3. SQLite：不在本栈；用既有隔离夹具 docker-compose.sqlite-demo.yml
 #      （npm run smoke:p0:sqlite-demo，compose 项目 lucy-p0-sqlite-demo）。
 name: lucy-dbtest
@@ -26,6 +27,7 @@ services:
       - "${CLICKHOUSE_NATIVE_HOST_PORT:-59123}:9000"
     volumes:
       - clickhouse-data:/var/lib/clickhouse
+      - ./dbtest/clickhouse-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "clickhouse-client --user lucy --password lucy_dbtest --query 'SELECT 1'"]
       interval: 5s
@@ -40,11 +42,8 @@ services:
     entrypoint: ["/bin/sh", "-ec"]
     command:
       - |
-        if [ -f /fixtures/duckdb-dbtest.duckdb ]; then
-          echo "fixture exists, skip generation"
-        else
-          node /init/duckdb-fixture-init.cjs
-        fi
+        node /init/duckdb-fixture-init.cjs
+        chown -R 10001:10001 /fixtures
         sha256sum /fixtures/duckdb-dbtest.duckdb
     volumes:
       - ./dbtest/duckdb-fixture-init.cjs:/init/duckdb-fixture-init.cjs:ro
