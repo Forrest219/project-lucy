@@ -106,6 +106,9 @@ async function bringUp() {
   ctx.secretDir = await mkdtemp(path.join(tmpdir(), "att-uat-secrets-"));
   await ensureWebuiBootstrapToken(ctx.secretDir);
   if (!NO_UP) {
+    // BUILD_REVISION 门禁：Dockerfile 拒绝未知来源；与 upgrade-lucy.sh export_source_revision 同口径
+    const gitSha = (await run("git", ["rev-parse", "HEAD"], { capture: true, quiet: true })).stdout.trim();
+    const gitDirty = (await run("git", ["status", "--porcelain"], { capture: true, quiet: true })).stdout.trim() ? "1" : "0";
     const upArgs = process.env.LUCY_ATTACHMENT_REF_SKIP_BUILD === "1"
       ? ["up", "-d"]
       : ["up", "-d", "--build"];
@@ -116,7 +119,9 @@ async function bringUp() {
         LUCY_ATTACHMENT_REF_WEBUI_HOST_PORT: WEB_PORT,
         LUCY_ATTACHMENT_REF_PROXY_HOST_PORT: PROXY_PORT,
         ATT_GATEWAY_HOST_PORT: GATEWAY_PORT,
-        ATT_PROBE_HOST_PORT: PROBE_PORT
+        ATT_PROBE_HOST_PORT: PROBE_PORT,
+        LUCY_GIT_SHA: gitSha,
+        LUCY_GIT_DIRTY: gitDirty
       }
     });
   }
@@ -176,8 +181,10 @@ async function ownerSession() {
 
 async function setupConnection(connId, fixtureRel, tables) {
   const owner = (p, init) => api(p, init, ctx.cookie);
-  const existing = await owner(`/api/connections/${connId}`);
-  if (existing.res.status !== 200) {
+  const list = await owner("/api/connections");
+  const exists = (list.body?.data?.connections ?? list.body?.data?.items ?? [])
+    .some((c) => (c.id ?? c.connectionId) === connId);
+  if (!exists) {
     const probe = await owner("/api/connections/probe", {
       method: "POST",
       body: JSON.stringify({ driver: "sqlite", database: fixtureRel, readonly: true })
@@ -199,8 +206,23 @@ async function setupConnection(connId, fixtureRel, tables) {
     body: JSON.stringify({ schema: "main", tables })
   });
   assert(structure.res.ok, `${connId} schema-structure failed: ${structure.text.slice(0, 300)}`);
-  const generatedYaml = structure.body?.data?.yaml ?? "";
+  let generatedYaml = structure.body?.data?.yaml ?? "";
   for (const t of tables) assert(generatedYaml.includes(`table: ${t}`), `${connId} manifest 缺 ${t}`);
+  // detail-grain 门禁只能消费 published 覆盖集（detail-grain.ts）：
+  // 行检索需要 catalog_governed 的 grain，路径＝把它写进 Schema Manifest（schema_manifest 上传通道
+  // 本就是治理化的）。薄 overlay 不经 publish（ktx sl validate 要全量列，薄增列 overlay 会重复
+  // manifest 列——两条通道的 overlay 形态约束互不兼容，故 grain 落 manifest 而非 overlay）。
+  const { parseDocument } = await import("yaml");
+  const grainByTable = Object.fromEntries(tables.map((t) => [
+    t, t.endsWith("_attachment_ref") ? ["attachment_id"] : ["doc_id"]
+  ]));
+  const doc = parseDocument(generatedYaml);
+  for (const [t, grain] of Object.entries(grainByTable)) {
+    if (doc.get("tables")?.get(t)) {
+      doc.get("tables").get(t).set("grain", grain);
+    }
+  }
+  generatedYaml = doc.toString();
   const validated = await owner("/api/catalog/assets/validate", {
     method: "POST",
     body: JSON.stringify({ connectionId: connId, schema: "main", assetKind: "schema_manifest", filename: "main.yaml", content: generatedYaml })
@@ -243,6 +265,10 @@ async function setupOverlays() {
   assert(reload.res.ok, `catalog reload(approval) failed: ${reload.text.slice(0, 300)}`);
   const reload2 = await api("/api/catalog/reload", { method: "POST", body: JSON.stringify({ connectionId: CONN_TREASURY }) }, ctx.cookie);
   assert(reload2.res.ok, `catalog reload(treasury) failed: ${reload2.text.slice(0, 300)}`);
+  // serving 代次必须推进：manifest 上传 + overlay 落盘后，暴露门禁/detail-grain 只认
+  // 新一代执行代次（D23/D25）；不做本步所有 lucy_query 被 field_exposure_unavailable 拦
+  const reindex = await api("/api/semantic-assets/reindex", { method: "POST", body: JSON.stringify({ force: true }) }, ctx.cookie);
+  assert(reindex.res.ok && reindex.body?.data?.reindex?.ok === true, `semantic reindex 失败: ${reindex.text.slice(0, 300)}`);
 }
 
 // ── 用例 ─────────────────────────────────────────────────────────────────
@@ -793,12 +819,13 @@ async function caseStrictExposure() {
   });
   assert(published.res.ok, `台账 publish 失败: ${published.text.slice(0, 300)}`);
   const releaseId = published.body?.data?.releaseId ?? published.body?.data?.release?.id;
-  let status = null;
+  let releaseStatus = null;
   for (let i = 0; i < 60; i += 1) {
     await new Promise((r) => setTimeout(r, 1_000));
     const s = await owner(`/api/semantic-assets/releases/${releaseId}/status`);
-    status = s.body?.data;
-    if (status && status.status !== "reindexing" && status.status !== "pending" && status.status !== "running") break;
+    releaseStatus = s.body?.data?.release ?? s.body?.data ?? null;
+    const st = releaseStatus?.status;
+    if (st && !["reindexing", "pending", "running"].includes(st)) break;
   }
   // 观测 + 查询面影响
   const probe = await lucyQuery(TOKENS.full, ctx.sessions.full, {
@@ -806,22 +833,31 @@ async function caseStrictExposure() {
     measures: ["approval_attachment_ref.attachment_count"]
   });
   const probeText = toolText(probe.body);
-  // 平台 GAP 预期：reindex_failed 或 lucy_query 报 composeOverlay/overlay unhandled keys
+  // 平台 GAP 预期：reindex_failed，或查询面被 exposure 门禁/composeOverlay 拒绝
   const gapHit =
-    String(status?.status ?? "").includes("failed") ||
-    /composeOverlay|unhandled keys|reindex_failed/i.test(probeText + JSON.stringify(status ?? {}));
-  // 恢复：restore 该发布批次
+    String(releaseStatus?.status ?? "").includes("failed") ||
+    /composeOverlay|unhandled keys|reindex_failed|field_exposure_unavailable/i.test(probeText + JSON.stringify(releaseStatus ?? {}));
+  // 恢复：restore 必须携带 preview 的 previewId/planDigest（预检绑定）；且任何分支都要恢复
   let restored = "skipped";
+  let restoredReindex = "skipped";
   try {
     const preview = await owner(`/api/semantic-assets/releases/${releaseId}/restore/preview`, { method: "POST", body: "{}" });
-    if (preview.res.ok) {
+    const pvData = preview.body?.data ?? {};
+    if (preview.res.ok && pvData.previewId) {
       const restore = await owner(`/api/semantic-assets/releases/${releaseId}/restore`, {
         method: "POST",
-        body: JSON.stringify({ idempotencyKey: `att-uat-restore-${Date.now()}` })
+        body: JSON.stringify({
+          idempotencyKey: `att-uat-restore-${Date.now()}`,
+          previewId: pvData.previewId,
+          planDigest: pvData.planDigest
+        })
       });
       restored = restore.res.ok ? "restore-sent" : `restore-failed:${restore.text.slice(0, 200)}`;
+    } else {
+      restored = `restore-preview-failed:${preview.text.slice(0, 200)}`;
     }
-    await owner("/api/semantic-assets/reindex", { method: "POST", body: JSON.stringify({ force: true }) });
+    const rx = await owner("/api/semantic-assets/reindex", { method: "POST", body: JSON.stringify({ force: true }) });
+    restoredReindex = rx.res.ok && rx.body?.data?.reindex?.ok === true ? "ok" : `reindex-failed:${rx.text.slice(0, 150)}`;
   } catch (err) {
     restored = `restore-error:${String(err?.message ?? err)}`;
   }
@@ -832,11 +868,12 @@ async function caseStrictExposure() {
   });
   const recovered = after.body?.result?.isError !== true && !after.body?.error;
   return {
-    verdict: gapHit && restored !== "restore-failed" && recovered ? "PASS" : "FAIL",
+    verdict: gapHit && restored === "restore-sent" && restoredReindex === "ok" && recovered ? "PASS" : "FAIL",
     note: gapHit ? "平台 GAP 证据已采集（预期）" : "台账意外生效或产生了非预期影响",
-    releaseStatus: status,
+    releaseStatus,
     probeText: probeText.slice(0, 400),
     restored,
+    restoredReindex,
     recovered
   };
 }
