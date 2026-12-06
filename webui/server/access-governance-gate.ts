@@ -209,8 +209,9 @@ export function evaluateAccessGovernanceGate(
   const oldSensitiveHits = oldSources.filter((source) =>
     isSensitiveSource(source, sensitivePrefixes, coreSensitiveSources)
   );
+  const oldSensitiveSet = new Set(oldSensitiveHits);
   const wideningIntoSensitive = newSensitiveHits.filter(
-    (source) => !oldSensitiveHits.includes(source)
+    (source) => !oldSensitiveSet.has(source)
   );
   if (wideningIntoSensitive.length > 0) {
     findings.push({
@@ -280,8 +281,10 @@ export function evaluateAccessGovernanceGate(
   // 2) P1 rules — non-sensitive widening, high-traffic agent/role, etc.
 
   // 2a) Selector widening into a non-sensitive source.
+  const newSensitiveSet = new Set(newSensitiveHits);
+  const oldSourceSet = new Set(oldSources);
   const wideningNonSensitive = newSources.filter(
-    (source) => !newSensitiveHits.includes(source) && !oldSources.includes(source)
+    (source) => !newSensitiveSet.has(source) && !oldSourceSet.has(source)
   );
   if (wideningNonSensitive.length > 0) {
     findings.push({

@@ -38,6 +38,7 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { getCatalogEpoch } from "./epoch-counters.js";
 import { parse } from "yaml";
+import { readCatalogYamlEntry, residentCatalogYamlByDigest } from "../catalog-yaml-cache.js";
 import { loadContentPaths } from "../paths.js";
 import type {
   ResolvedCatalogAdapterCapabilities,
@@ -244,8 +245,84 @@ interface CachedCatalog {
 
 const catalogCache = new Map<string, { epoch: number; signature: string; entry: CachedCatalog }>();
 
+/**
+ * REQ-0171 S5 / REQ-0172 — the display cache misses per SOURCE, but a Schema
+ * Manifest holds thousands of tables: without sharing, every scoped table of a
+ * wide Role re-read and re-parsed the whole file (2,800-table Role ×
+ * 3,200-table manifest → 124 s and ≈950 MiB RSS from up to 8 concurrent full
+ * parse trees). Misses of the display path therefore read the manifest through
+ * the shared frozen `readCatalogYaml` value (the same parse the source map
+ * already holds) and keep only the per-file table index, keyed by the content
+ * digest and dropped shortly after its last use. Phase reads never use this.
+ */
+const DISPLAY_MANIFEST_FILE_RETENTION_MS = 5_000;
+const DISPLAY_MANIFEST_FILE_MAX_ENTRIES = 4;
+const displayManifestFiles = new Map<string, {
+  digest: string;
+  resolved: ResolvedManifestFile;
+  timer?: NodeJS.Timeout;
+}>();
+
+function scheduleDisplayManifestFileEviction(absPath: string): void {
+  const record = displayManifestFiles.get(absPath);
+  if (!record) return;
+  if (record.timer) clearTimeout(record.timer);
+  record.timer = setTimeout(() => {
+    if (displayManifestFiles.get(absPath) === record) displayManifestFiles.delete(absPath);
+  }, DISPLAY_MANIFEST_FILE_RETENTION_MS);
+  record.timer.unref?.();
+}
+
+function isYamlParseError(error: unknown): boolean {
+  return error instanceof Error && /^YAML/.test(error.name);
+}
+
+async function displayResolvedManifestFile(absPath: string, relPath: string): Promise<ResolvedManifestFile> {
+  let read: { value: unknown; digest: string };
+  try {
+    read = await readCatalogYamlEntry(absPath);
+  } catch (error) {
+    if (isYamlParseError(error)) {
+      return {
+        relPath,
+        failure: { stage: "parse", reason: `manifest_unparsable:${relPath}:${errorMessage(error)}` }
+      };
+    }
+    return {
+      relPath,
+      failure: {
+        stage: isMissingFileError(error) ? "resolve" : "read",
+        reason: `manifest_unreadable:${relPath}:${errorMessage(error)}`
+      }
+    };
+  }
+  const contentDigest = read.digest.slice(0, 32);
+  const hit = displayManifestFiles.get(absPath);
+  if (hit && hit.digest === contentDigest) {
+    scheduleDisplayManifestFileEviction(absPath);
+    return hit.resolved;
+  }
+  if (hit?.timer) clearTimeout(hit.timer);
+  displayManifestFiles.delete(absPath);
+  const root = validateManifestRoot(read.value);
+  const resolved: ResolvedManifestFile = root.ok
+    ? { relPath, contentDigest, tables: root.tables, tableIndex: indexManifestTables(root.tables) }
+    : { relPath, contentDigest, failure: { stage: root.failure.stage, reason: `${root.failure.reason}:${relPath}` } };
+  while (displayManifestFiles.size >= DISPLAY_MANIFEST_FILE_MAX_ENTRIES) {
+    const oldest = displayManifestFiles.keys().next().value as string;
+    const evicted = displayManifestFiles.get(oldest);
+    if (evicted?.timer) clearTimeout(evicted.timer);
+    displayManifestFiles.delete(oldest);
+  }
+  displayManifestFiles.set(absPath, { digest: contentDigest, resolved });
+  scheduleDisplayManifestFileEviction(absPath);
+  return resolved;
+}
+
 export function resetRowPolicyCatalogCacheForTests(): void {
   catalogCache.clear();
+  for (const record of displayManifestFiles.values()) if (record.timer) clearTimeout(record.timer);
+  displayManifestFiles.clear();
 }
 
 /**
@@ -532,9 +609,9 @@ export interface ResolvedManifestFile {
   /** The root-validated document's `tables` record; absent when `failure` is set. */
   readonly tables?: Record<string, unknown>;
   /**
-   * The first-wins index over `tables`; attached ONLY by
-   * `phaseResolvedManifestFile` (the legacy direct read never pays the index
-   * build for its single table pick) and absent when `failure` is set.
+   * The first-wins index over `tables`; attached by the shared-file memos
+   * (`phaseResolvedManifestFile`／`displayResolvedManifestFile`) and absent
+   * when `failure` is set.
    */
   readonly tableIndex?: ReadonlyMap<string, unknown>;
   /** SHA-256 digest over the actual content read (absent on read failure). */
@@ -547,8 +624,7 @@ export interface ResolvedManifestFile {
  * The single copy of the resolved-file pipeline: read fresh bytes → digest
  * the actual content → parse → root-validate. Every failure keeps its
  * historical stage + attributed reason. The first-wins table index is built
- * ONLY by the phase memo below (once per resolved file per phase); a legacy
- * direct read keeps the historical per-lookup normalized scan.
+ * by the shared-file memos (once per resolved file).
  */
 async function readResolvedManifestFile(absPath: string, relPath: string): Promise<ResolvedManifestFile> {
   let content: string;
@@ -563,10 +639,11 @@ async function readResolvedManifestFile(absPath: string, relPath: string): Promi
       }
     };
   }
-  const contentDigest = contentDigestOf(content);
+  const fullDigest = createHash("sha256").update(content).digest("hex");
+  const contentDigest = fullDigest.slice(0, 32);
   let manifest: unknown;
   try {
-    manifest = parse(content);
+    manifest = (await residentCatalogYamlByDigest(absPath, fullDigest)) ?? parse(content);
   } catch (error) {
     return {
       relPath,
@@ -641,7 +718,7 @@ async function loadPhysicalColumnsWithProvenance(
     const relPath = `${relDir}/${path.basename(file)}`;
     const resolved = phase
       ? await phaseResolvedManifestFile(phase, file, relPath)
-      : await readResolvedManifestFile(file, relPath);
+      : await displayResolvedManifestFile(file, relPath);
     if (resolved.failure) {
       return {
         columns: empty,
@@ -696,7 +773,7 @@ async function loadPhysicalColumnsWithProvenance(
     const relPath = `${relDir}/${fileName}`;
     const resolved = phase
       ? await phaseResolvedManifestFile(phase, path.join(schemaDir, fileName), relPath)
-      : await readResolvedManifestFile(path.join(schemaDir, fileName), relPath);
+      : await displayResolvedManifestFile(path.join(schemaDir, fileName), relPath);
     if (resolved.failure) {
       firstFailure ??= resolved.failure;
       continue;

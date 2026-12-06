@@ -76,7 +76,7 @@ import {
   resolveEffectivePermissionsForAdmin,
   resolveRoleIds,
   runtimeConsistencyForInputs,
-  createAdminSummaryRoleCompileMemo,
+  createPreviewRoleCompileMemo,
   buildSourceMapFromDisk,
   emptySourceMapState,
   loadEnabledTablesByConnection,
@@ -91,6 +91,7 @@ import {
   lookupFinalRows,
   parseAgentConstraintsShape
 } from "../proxy/agent-constraints.js";
+import { createRowPolicyCatalogPhase } from "../proxy/row-policy-catalog.js";
 import type { AccessConfig } from "../proxy/identity.js";
 import type { RowGrant, ResolvedRowPolicyPredicate } from "../proxy/row-policy.js";
 import {
@@ -1463,7 +1464,7 @@ function summaryRole(user: YamlUser): string | undefined {
 /**
  * REQ-0172 C1（WRC-01 第二峰收敛）— 请求级共享编译上下文：
  * 单请求在 PATCH 入口构建一次（1 次 buildSourceMapFromDisk＋1 次 loadEnabledTablesByConnection
- * ＋1 次 createAdminSummaryRoleCompileMemo）。以函数参数透传（不引入模块级可变状态，避免
+ * ＋1 次带目录阶段的 createPreviewRoleCompileMemo）。以函数参数透传（不引入模块级可变状态，避免
  * 并发请求串扰）。
  */
 type SharedCompileContext = {
@@ -1513,7 +1514,10 @@ async function buildSharedCompileContext(config: YamlAccessConfig): Promise<Shar
   return {
     sourceMap: sourceMap ?? emptySourceMapState(Date.now(), "source_map_unavailable"),
     enabledTables,
-    roleCompileMemo: createAdminSummaryRoleCompileMemo()
+    // REQ-0172 v1.2 T5 — a request-scoped preview memo carrying its own catalog
+    // phase: one Schema Manifest read/parse per resolved file per request, not
+    // one whole-file parse per scoped table of a wide Role.
+    roleCompileMemo: createPreviewRoleCompileMemo(createRowPolicyCatalogPhase())
   };
 }
 

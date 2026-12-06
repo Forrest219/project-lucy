@@ -189,6 +189,20 @@ vi.mock("../proxy/acl.js", async (importOriginal) => {
   };
 });
 
+/** REQ-0172 v1.2 T5 — 记录请求创建的目录阶段，核验宽 Role 预览每个清单文件至多读 1 次。 */
+const catalogPhaseSpy = vi.hoisted(() => ({ phases: [] as Array<{ manifestFileReads: number }> }));
+vi.mock("../proxy/row-policy-catalog.js", async (importOriginal) => {
+  const orig = await importOriginal<typeof import("../proxy/row-policy-catalog.js")>();
+  return {
+    ...orig,
+    createRowPolicyCatalogPhase: vi.fn(() => {
+      const phase = orig.createRowPolicyCatalogPhase();
+      catalogPhaseSpy.phases.push(phase);
+      return phase;
+    })
+  };
+});
+
 const ACCESS_YAML = `roles:
   analyst:
     description: Analyst role
@@ -1716,6 +1730,45 @@ defaults:
     expect(res.body.data.effectivePermissions.sources.length).toBe(50);
     expect(previewCompileSpy.sourceMapBuilds).toBeLessThanOrEqual(1);
     expect(previewCompileSpy.calls).toBeLessThanOrEqual(2);
+    await app.close();
+  });
+
+  it("REQ-0172 v1.2 T5 — 宽 Role 行策略表共享单次清单读取（dryRun 经请求级目录阶段）", async () => {
+    const tables = Array.from({ length: 300 }, (_, i) => `wide_t${i}`);
+    const scoped = tables.slice(0, 200);
+    await writeFile(
+      path.join(projectRoot, "semantic-layer", "mysql-aliyun", "_schema", "dataforai.yaml"),
+      "tables:\n" + tables.map((t) => `  ${t}:\n    table: dataforai.${t}\n    columns:\n      - name: c0\n`).join(""),
+      "utf8"
+    );
+    await writeFile(
+      path.join(projectRoot, "ktx.yaml"),
+      `connections:\n  mysql-aliyun:\n    driver: mysql\n    enabled_tables:\n${tables.map((t) => `      - dataforai.${t}\n`).join("")}`,
+      "utf8"
+    );
+    await writeFile(
+      path.join(projectRoot, "webui", "config", "access.yaml"),
+      `roles:\n  analyst:\n    description: Analyst\n    allow:\n      connections:\n        - mysql-aliyun\n      tableSelectors:\n        - connection: mysql-aliyun\n          schema: dataforai\n          names:\n            - wide_t0\n      tools:\n        - lucy_query\n  wide_scoped:\n    description: Wide scoped\n    permission_model_version: 2\n    allow:\n      connections:\n        - mysql-aliyun\n      tableSelectors:\n        - connection: mysql-aliyun\n          schema: dataforai\n          names:\n${scoped.map((t) => `            - ${t}\n`).join("")}          row_access: scoped\n          row_policy:\n            predicates:\n              - field: c0\n                op: eq\n                value: 1\n        - connection: mysql-aliyun\n          schema: dataforai\n          names:\n${tables.slice(scoped.length).map((t) => `            - ${t}\n`).join("")}          row_access: all\n      tools:\n        - lucy_query\nusers:\n  - id: bound\n    name: Bound\n    enabled: true\n    tokens: []\n    roles:\n      - analyst\ndefaults:\n  deny_tools:\n    - lucy_admin\n`,
+      "utf8"
+    );
+    const app = buildServer();
+    await app.ready();
+    catalogPhaseSpy.phases.length = 0;
+    const res = await request(app.server)
+      .patch("/api/admin/agents/bound")
+      .send({ dryRun: true, patch: { roles: ["wide_scoped"] } })
+      .expect((response) => expect(response.status, JSON.stringify(response.body)).toBe(200));
+    const permissions = res.body.data.effectivePermissions;
+    expect(permissions.sources.length).toBe(300);
+    const scopedSources = new Set(
+      permissions.capabilities
+        .filter((capability: { rowGrant: { kind: string } }) => capability.rowGrant.kind === "scoped")
+        .map((capability: { sourceName: string }) => capability.sourceName)
+    );
+    expect(scopedSources).toEqual(new Set(scoped));
+    expect(catalogPhaseSpy.phases.length).toBeGreaterThan(0);
+    expect(catalogPhaseSpy.phases.reduce((sum, phase) => sum + phase.manifestFileReads, 0))
+      .toBeLessThanOrEqual(catalogPhaseSpy.phases.length);
     await app.close();
   });
 });

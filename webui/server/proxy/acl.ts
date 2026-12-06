@@ -2741,7 +2741,8 @@ async function resolveEffectivePermissions(
   if (selected.hasConstraints) {
     const compiledConstraints = await compileAgentConstraints(
       selected.constraints,
-      capabilityRefs
+      capabilityRefs,
+      options.roleCompileMemo?.catalogPhase
     );
     if (!compiledConstraints.ok) {
       return {
@@ -3500,6 +3501,10 @@ export async function previewAgentPermissionsForAdmin(
       user
     ]
   };
+  // REQ-0172 v1.2 T5 — like `previewRolePermissionsForAdmin`, a standalone
+  // Agent preview compiles through ONE request-scoped phase memo, so every
+  // scoped table of a wide Role shares a single Schema Manifest read/parse
+  // instead of one whole-file parse per table.
   return resolveEffectivePermissions(
     { userId: user.id, tokenLabel: "admin-preview", tokenHashPrefix: "admin-preview" },
     previewConfig,
@@ -3508,7 +3513,7 @@ export async function previewAgentPermissionsForAdmin(
       freshSourceMap: options.freshSourceMap ?? true,
       sourceMap: options.sourceMap,
       enabledTables: options.enabledTables,
-      roleCompileMemo: options.roleCompileMemo
+      roleCompileMemo: options.roleCompileMemo ?? createPreviewRoleCompileMemo(createRowPolicyCatalogPhase())
     }
   );
 }

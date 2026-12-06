@@ -15,7 +15,7 @@ const coalescedRealpath = createLatestCoalescer((file: string) => realpath(file)
 const coalescedStat = createLatestCoalescer((file: string) => stat(file));
 
 type ParsedFile = { meta: string; digest: string; bytes: number; value: unknown };
-type FileRead = { value: unknown } | { unsharedText: string };
+type FileRead = { value: unknown; digest: string } | { unsharedText: string };
 
 const files = new Map<string, ParsedFile>();
 const pending = new Map<string, Promise<FileRead | null>>();
@@ -80,8 +80,32 @@ async function parseStableFile(file: string, meta: string): Promise<FileRead | n
   return entry;
 }
 
+/**
+ * The resident frozen value parsed from exactly the bytes with this SHA-256 hex
+ * digest, or `undefined`. Never reads or parses: callers that already hold
+ * fresh bytes use it to skip a second parse of identical content.
+ */
+export async function residentCatalogYamlByDigest(filePath: string, digest: string): Promise<unknown | undefined> {
+  let file: string;
+  try {
+    file = await coalescedRealpath(filePath);
+  } catch {
+    return undefined;
+  }
+  const cached = files.get(file);
+  return cached?.digest === digest ? cached.value : undefined;
+}
+
 /** Reuse file facts only. Callers own path admission, validation and authorization. */
 export async function readCatalogYaml(filePath: string, options: { json?: boolean } = {}): Promise<unknown> {
+  return (await readCatalogYamlEntry(filePath, options)).value;
+}
+
+/** {@link readCatalogYaml} plus the SHA-256 hex digest of the bytes the value was parsed from. */
+export async function readCatalogYamlEntry(
+  filePath: string,
+  options: { json?: boolean } = {}
+): Promise<{ value: unknown; digest: string }> {
   const file = await coalescedRealpath(filePath);
   for (let attempt = 0; attempt < 3; attempt += 1) {
     let meta: string;
@@ -98,7 +122,7 @@ export async function readCatalogYaml(filePath: string, options: { json?: boolea
       files.delete(file);
       files.set(file, cached);
       countEntryPerf("catalogYamlHits");
-      return cached.value;
+      return { value: cached.value, digest: cached.digest };
     }
     const key = JSON.stringify([file, meta, verifiedDigest]);
     let work = pending.get(key);
@@ -109,7 +133,13 @@ export async function readCatalogYaml(filePath: string, options: { json?: boolea
       pending.set(key, work);
     }
     const fresh = await work;
-    if (fresh) return "unsharedText" in fresh ? parseFile(file, fresh.unsharedText, options.json) : fresh.value;
+    if (fresh) {
+      if (!("unsharedText" in fresh)) return { value: fresh.value, digest: fresh.digest };
+      return {
+        value: parseFile(file, fresh.unsharedText, options.json),
+        digest: createHash("sha256").update(fresh.unsharedText).digest("hex")
+      };
+    }
   }
   throw new Error("File changed while reading catalog YAML");
 }
