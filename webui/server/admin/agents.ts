@@ -1516,7 +1516,7 @@ function agentPatchDiff(existingUser: YamlUser, updatedUser: YamlUser): string {
  * 的 proposedYaml 视图使用，不再触发整库字符串驻留。
  */
 function agentPatchSnippet(user: YamlUser): string {
-  const snippet = `---\naccess.yaml（局部 Agent 视图）\nusers:\n${stringifySafe(user, { lineWidth: 0 })}`;
+  const snippet = `---\n# access.yaml（局部 Agent 视图）\nusers:\n${stringifySafe(user, { lineWidth: 0 })}`;
   return redactAccessYamlSecrets(snippet);
 }
 
