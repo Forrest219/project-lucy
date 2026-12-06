@@ -141,7 +141,8 @@ function parseUatIndexFull(indexText) {
       summary: stripCodeAndBold(result).slice(0, 110),
     };
     bySuite.set(suiteId, info);
-    for (const reqId of extractReqIds(ledger)) {
+    const ownerLedger = ledger.replace(/（(?:题组来源|来源|依赖|参见)[^）]*）|\((?:题组来源|来源|依赖|参见)[^)]*\)/g, "");
+    for (const reqId of extractReqIds(ownerLedger)) {
       if (!byReq.has(reqId)) byReq.set(reqId, []);
       byReq.get(reqId).push(info);
     }

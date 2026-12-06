@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 实施计划 / v1.1 |
 | 日期 / 功能编号 | 2026-11-23 / P1-77／REQ-030-098 |
-| 状态 | S3｜实现进行中（B1 同源 C1–C4/C6 已入完整／基础指引；B2 判定器 27/27）。双宿主 live／PERF／MIX 缺证，按合同默认行为仍维持候选 A；≠ 功能合同收口；≠ UAT PASS；≠ 可上线。 |
+| 状态 | S4.1｜UAT 进行中（2026-12-06 阶段对齐，镜像 Spec；B1 同源 C1–C4/C6 已入完整／基础指引，B2 判定器 27/27 PASS）。2026-11-30 wave3 `R0` 规模预检 PASS，双宿主 live／PERF／MIX 因前置依赖 REQ-030-096 候选 A 未封存而 BLOCKED，按合同默认行为维持候选 A。 |
 | 授权边界 | 本轮授权覆盖 Spec、UAT 设计和任务批次落盘。运行代码、正式测程开发及候选 UAT 执行以对应开发授权为准。 |
 | 验收 | [Spec](../specs/lucy-20261123-default-business-context-adoption-spec.md) SC-01–SC-08，挂 [UAT-SUITE-CONTEXT-CONTENT](../qa/uat/suites/context-content/suite.md) 默认使用业务上下文组。 |
 

@@ -6,8 +6,8 @@
 | 日期 / 目标版本 | 2026-11-23 / 产品线 `0.30.0`（分支 `lucy-v0.30`） |
 | 功能编号 / 优先级 | **P1-79／REQ-030-100**；P1（测试内容；P1-78 的长追问性能依赖） |
 | 台账号 | 无 |
-| 阶段 | S3 |
-| 状态 | S3｜v1.0。委托人2026-11-23授权补充长追问题组并登记；2026-11-24 按 P1-78 [终审意见](../reviews/2026-11-24-p1-78-mcp-inquiry-performance-final-review.md) B4 把最低链模板数由 3 提到 5；同日按[确权材料](../reviews/2026-11-24-p1-79-long-followup-question-pack-ratification-brief.md)，委托人选定 O1＝A（题面自包含、不用指代词），并入 M1–M4；**终稿已确权（委托人 2026-11-24 明示「授权 P1-79 定稿，暂不开发」；无 Codex 复审在场，按委托人明示确权先例）**；**2026-11-26 委托人授权题组编写与校验器实现（Plan Task 1–4，多 agent 并行）**；**题组正文与校验器产出已入工作树**（5 条链模板×21 轮、`packDigest: sha256:41ce9d18…`；校验器 25 例；消费方只读守卫与 BLOCKED 路径成立；未提交、无真实跑次）；真实跑次与 UAT 执行仍未授权；≠ 功能合同收口；≠ UAT PASS；≠ 可上线。 |
+| 阶段 | S5 |
+| 状态 | S5｜已收口（2026-12-06，[收口记录](../reviews/2026-12-06-req030100-s5-closure-record.md)）。纯测试内容与校验器合同（不改产品运行时）：5 条链模板×21 轮（105 轮，`packDigest: sha256:41ce9d18…`）已提交进仓，校验器 CLI exit 0、单测 25/25 PASS，消费方 P1-78 只读守卫与 BLOCKED 路径单测 116/116 PASS；消费方性能跑次归 P1-78（S4）独立追踪。 |
 | 授权边界 | 2026-11-26 委托人授权题组编写与校验器实现（Plan Task 1–4）：可编写题组正文、逐轮 oracle、校验器、消费方只读守卫与文档同步。仍不得：执行 UAT 或真实跑次；修改 P1-54 题库文件或其 digest；改动 P1-53 的任何证据或判定；新增产品运行时改动。 |
 | 需求 / 总账 | [REQ-030-100](../plans/lucy-20261102-lucy-0-30-0-requirement-pool-plan.md#req-030-100长追问题组性能专用) · [P1-79](../plans/lucy-20261107-lucy-0-30-feature-inventory-pool.md) |
 | 计划 / 消费方 | [Plan](../plans/lucy-20261123-long-followup-question-pack-plan.md) · 消费方 [P1-78 MCP 问询端到端性能基准](lucy-20261123-mcp-inquiry-performance-baseline-spec.md) |
@@ -141,6 +141,8 @@ This feature follows `webui/docs/00-product-terminology-standard.md`.
 New terms: 「长追问题组」「题组包」「逐轮 oracle」「`packDigest`」为工程与测试术语，不新增用户可见产品概念；`turnIndex`、`requestId`、`traceId`、`snapshotId`、`budgetClass` 保留既有口径。题组中的自然语言属测试题面，不是产品文案，不进术语标准。
 
 ## 修订记录
+
+- 2026-12-06 **S5 已收口**：题组包 `scripts/e2e/contracts/mcp-inquiry-long-followups.yaml`（5 链×21 轮，`packDigest: sha256:41ce9d18…`）、校验器（25/25 PASS）与消费方 P1-78 只读守卫（116/116 PASS）均已提交并复跑通过，补齐[S5 收口记录](../reviews/2026-12-06-req030100-s5-closure-record.md)推进至 `S5`；消费方性能跑次归 P1-78（S4）独立追踪。
 
 - 2026-11-26 **开发授权已获得＋题组产出记录（S3；题组合同未改）**：委托人授权多 agent 并行完成题组编写与校验器实现（Plan Task 1–4）。产出：题组包 `scripts/e2e/contracts/mcp-inquiry-long-followups.yaml`（5 条链模板×21 轮＝105 轮，覆盖 simple／complex／follow-up-join 三档与普通只读／`lucy_admin`／受限 A／受限 B 四类角色，`packDigest: sha256:41ce9d18…`）、纯校验器与 canonical digest（指代词表 v1 计入 digest）、消费方只读守卫（缺题／digest 不符／链数不足／轮数不足 → BLOCKED）。校验器 CLI 连续两次 exit 0；未提交、无真实跑次；P1-54 题库与其 digest、P1-53 证据均未改动。
 

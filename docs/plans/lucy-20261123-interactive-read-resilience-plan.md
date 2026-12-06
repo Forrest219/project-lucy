@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 修复与复现计划 / v1.3（扩容批次 X0–X6 设计定稿，对应 Spec v1.4） |
 | 日期 / 功能编号 | 2026-11-23 / P1-75／REQ-030-096 |
-| 状态 | S3｜实现进行中（既有 SC-01–08：A1／A2 单元＋复审 PASS；A3 判定器 24/24；demo 镜像已含改动）。**开发授权已获得（2026-11-24，委托人明示「授权完成 P1-75／REQ-030-096 的落地」）**：覆盖 Plan X0–X6／SC-09／SC-10 运行代码与测程，含为满足 X3 前置而对 P1-81 `stuck-watchdog`／展示读探针按 Spec v1.4 §2.5.1／P1-81 §3 做失败定义对齐（仅对齐增量，不重开 P1-81 范围）。**运行代码落地进展**：X1 判定器最小升级已落地（`interactive-read-resilience.mjs`＋`check-503-registry.mjs`，旧 08-B 503 合格口径已改）；X3／X4 服务端已落地（10 秒构建等待、`stale`／`pending` 200、`DISPLAY_RECONCILIATION_FAILED`、响应头冻结、自动探测不 503、P1-81 探针对齐）；X5 前端 banner／`pending` 消费已挂主路径页（概览／catalog／Agent／角色／启用表范围）。X0 矩阵草稿已落盘（术语登记、[降级提示交互合同](../specs/lucy-20261124-p175-degraded-read-ui-contract-spec.md)），**待非作者复核**后方可宣称 X1 对账完成；X2 根因单变量对照报告、X6 混压 UAT **未做**。正式 G1／G2 与 09／10 UAT 仍未封存，测试台 `UAT-READ-RES-09／10` NOT RUN；≠ 功能合同收口；≠ UAT PASS；≠ 可上线。 |
+| 状态 | S4.2｜UAT FAIL 返工（2026-12-06 阶段对齐，镜像 Spec）。SC-01–08（A1–A3）与 X0–X5 代码均已落地，2026-12-02 自有隔离栈 09-A PASS；测试台 `UAT-SUITE-INTERACTIVE-READ-RESILIENCE` 现行判定为 **FAIL**（20 路握手并发 P50 268.03 ms > 200 ms 上限），正式 G1 余项／G2（07）／09-C–F（X6）／SC-10 仍待补跑器与实测封存。 |
 | 授权边界 | 本轮授权覆盖 Spec、UAT 设计及任务批次，含 SC-08 必做多页面回归。运行代码、正式测程开发及候选 UAT 执行以对应开发授权为准。2026-11-23 开发授权范围仅 SC-01–08；X0–X6（SC-09／10）定稿时不含开发授权，**已于 2026-11-24 由委托人明示「授权完成 P1-75／REQ-030-096 的落地」补发**：覆盖 X0–X6 运行代码与测程，含为满足 X3 前置而对 P1-81 `stuck-watchdog`／展示读探针按 Spec v1.4 §2.5.1／P1-81 §3 做失败定义对齐（仅对齐增量，不重开 P1-81 范围）；正式 G1／G2 与 09／10 UAT 仍未封存，≠ 功能合同收口；≠ UAT PASS；≠ 可上线。 |
 | 验收 | 同一最终候选完成 G1 的 R0／01–06／08 与 G2 的 07，对应 Spec SC-01–08；扩容另按 09／10 对应 SC-09／10。长时组合取证沿用 P1-13／R-CAV。 |
 | 关联 | [Spec](../specs/lucy-20261123-interactive-read-resilience-spec.md) · [UAT](../qa/uat/suites/interactive-read-resilience/suite.md) |

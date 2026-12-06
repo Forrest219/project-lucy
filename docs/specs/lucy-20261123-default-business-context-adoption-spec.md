@@ -6,8 +6,8 @@
 | 日期 / 产品线 | 2026-11-23 / 0.30.0（`lucy-v0.30`） |
 | 功能编号 | P1-77／REQ-030-098 |
 | 台账号 | 无 |
-| 阶段 | S3 |
-| 状态 | S3｜实现进行中（B1 同源 C1–C4/C6 已入完整／基础指引；B2 判定器 27/27）。双宿主 live／PERF／MIX 缺证，按合同默认行为仍维持候选 A；≠ 功能合同收口；≠ UAT PASS；≠ 可上线。 |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜UAT 进行中（2026-12-06 阶段对齐；B1 同源 C1–C4/C6 已入完整／基础指引，B2 判定器 27/27 PASS）。2026-11-30 wave3 `R0` 规模预检 PASS（[跑次](../qa/uat/suites/context-content/runs/2026-11-30-cursor-wave3-098-ctx-default.md)），双宿主 live／PERF／MIX 因前置依赖 REQ-030-096 候选 A 未封存而 BLOCKED，按合同默认行为维持候选 A。 |
 | 授权边界 | 2026-11-23 委托人批准修订两份 Spec、对应 UAT 和并行任务批次；同日明示「完成落地和测试」＝运行代码＋测程开发授权。正式 UAT／INDEX 登记仍须实测回执。 |
 | 需求 / 验收 | [总账 P1-77](../plans/lucy-20261107-lucy-0-30-feature-inventory-pool.md) · [REQ-030-098](../plans/lucy-20261102-lucy-0-30-0-requirement-pool-plan.md#req-030-098数据问答默认主动采用业务上下文) · 验收 SC-01–SC-08（挂 [`UAT-SUITE-CONTEXT-CONTENT`](../qa/uat/suites/context-content/suite.md)「默认使用业务上下文」组） |
 | 配对计划 | [P1-77 实施 Plan](../plans/lucy-20261123-default-business-context-adoption-plan.md) · [跨 Spec 批次顺序](../plans/lucy-20261123-interactive-read-resilience-plan.md#并行任务批次) |
