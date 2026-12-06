@@ -11,6 +11,7 @@
 | 环境档位 | **lean**（默认烟测）／**scale**（全局 UAT 水位）；选型见 [`scale-baseline.md` §0](scale-baseline.md#0-环境档位选型leanscale) |
 | 独立复测交接 | [通用复测标准](retest-standard.md) · [核心可用性样板](suites/core-availability/retest.md) |
 | 页面性能复测 | [WebUI 性能复测指南](webui-performance-retest.md)（前台浏览器、冷热层、跑次交接） |
+| 503／504 高水位压测 | [UAT-SUITE-HIGH-WATERMARK-503-504-STRESS](suites/high-watermark-503-504-stress/suite.md)（`REQ-0202`：每次更新后按 Tier 1→2→3 串行压测并在 `runs/` 留档） |
 | 辅助脚本 | 仓库 `scripts/uat/`（种子／矩阵／ledger lint；**不是**判定 SOT） |
 | 密钥 | **只写凭据文件路径**；禁止把密码写入本树、inbox、截图说明或回复 |
 | 旧目录 | [`docs/uat/`](../../uat/README.md) 已降为**历史归档／重定向**，不得当作现行测试台或新开用例落点 |
