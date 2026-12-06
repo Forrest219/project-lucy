@@ -1,0 +1,178 @@
+# REQ-0201 T3 — 单据附件引用合同 UAT 角色包（仅测试用途，与 examples/sqlite-demo 同构）。
+# token 仅为 sha256 哈希；明文为测试常量，由跑次脚本经环境变量注入，禁止进仓库其他位置。
+roles:
+  att_full:
+    description: REQ-0201 授权角色（可见 att:full 主体的 4 行附件引用）
+    permission_model_version: 2
+    allow:
+      connections:
+        - att-approval
+      tableSelectors:
+        - connection: att-approval
+          schema: main
+          names:
+            - approval_docs
+          row_access: all
+        - connection: att-approval
+          schema: main
+          names:
+            - approval_attachment_ref
+          row_access: scoped
+          row_policy:
+            predicates:
+              - field: principal_id
+                op: eq
+                value: att:full
+      tools:
+        - lucy_catalog
+        - lucy_query
+        - lucy_read_source
+        - lucy_explain_query
+        - lucy_begin_question
+        - lucy_continue_question
+        - wiki_search
+        - wiki_read
+        - connection_list
+
+  att_restricted:
+    description: REQ-0201 受限角色（仅见 att:restricted 主体的 3 行，即 maycur:WF-C-001）
+    permission_model_version: 2
+    allow:
+      connections:
+        - att-approval
+      tableSelectors:
+        - connection: att-approval
+          schema: main
+          names:
+            - approval_docs
+          row_access: all
+        - connection: att-approval
+          schema: main
+          names:
+            - approval_attachment_ref
+          row_access: scoped
+          row_policy:
+            predicates:
+              - field: principal_id
+                op: eq
+                value: att:restricted
+      tools:
+        - lucy_catalog
+        - lucy_query
+        - lucy_read_source
+        - lucy_explain_query
+        - lucy_begin_question
+        - wiki_search
+        - wiki_read
+        - connection_list
+
+  att_denied:
+    description: REQ-0201 越权探针（无任何数据面授权；lucy_query 必须被拒并记 access_log outcome=denied）
+    permission_model_version: 2
+    allow:
+      connections: []
+      tableSelectors: []
+      tools:
+        - wiki_search
+        - wiki_read
+        - connection_list
+
+  att_treasury:
+    description: REQ-0201 资金域角色（第二类提供方等价接入；可见 att:treasury 主体的 2 行）
+    permission_model_version: 2
+    allow:
+      connections:
+        - att-treasury
+      tableSelectors:
+        - connection: att-treasury
+          schema: main
+          names:
+            - treasury_statements
+          row_access: all
+        - connection: att-treasury
+          schema: main
+          names:
+            - treasury_attachment_ref
+          row_access: scoped
+          row_policy:
+            predicates:
+              - field: principal_id
+                op: eq
+                value: att:treasury
+      tools:
+        - lucy_catalog
+        - lucy_query
+        - lucy_read_source
+        - lucy_explain_query
+        - lucy_begin_question
+        - wiki_search
+        - wiki_read
+        - connection_list
+
+users:
+  - id: att_full_agent
+    name: ATT Full Agent（测试）
+    enabled: true
+    note: "REQ-0201 UAT 授权主体；测试账号，勿用于生产。"
+    tokens:
+      - hash: "sha256:bc1dee36b732f42ad1427810286f28721c7fca4d331fcb85c14b08ad68b98715"
+        label: att-uat-full
+        created: 2026-12-06
+    role: att_full
+
+  - id: att_restricted_agent
+    name: ATT Restricted Agent（测试）
+    enabled: true
+    note: "REQ-0201 UAT 受限主体；测试账号，勿用于生产。"
+    tokens:
+      - hash: "sha256:4ad008688cf9e0ef8429b49fe3b75d7612d4b57d5704e61318dfb6929e2b177d"
+        label: att-uat-restricted
+        created: 2026-12-06
+    role: att_restricted
+
+  - id: att_denied_agent
+    name: ATT Denied Probe（测试）
+    enabled: true
+    note: "REQ-0201 UAT 越权探针；测试账号，勿用于生产。"
+    tokens:
+      - hash: "sha256:d18e943cbafae288c68e911339e95565dee152dcac02a5d7376d1582f5babd4b"
+        label: att-uat-denied
+        created: 2026-12-06
+    role: att_denied
+
+  - id: att_treasury_agent
+    name: ATT Treasury Agent（测试）
+    enabled: true
+    note: "REQ-0201 UAT 资金域主体；测试账号，勿用于生产。"
+    tokens:
+      - hash: "sha256:ede3efcd3b4d527cc73fb93d934bf75298a808c612f7fb26ee910b23ed31fda4"
+        label: att-uat-treasury
+        created: 2026-12-06
+    role: att_treasury
+
+defaults:
+  deny_tools:
+    - sql_execution
+    - sql_dialect_notes
+    - memory_ingest
+    - memory_ingest_status
+    - sl_query
+    - sl_read_source
+  known_tools:
+    - lucy_query
+    - lucy_read_source
+    - lucy_explain_query
+    - lucy_catalog
+    - lucy_freshness
+    - lucy_begin_question
+    - wiki_search
+    - wiki_read
+    - entity_details
+    - dictionary_search
+    - discover_data
+    - connection_list
+    - kx_catalog
+    - sl_query
+    - sl_read_source
+    - sl_validate
+    - sql_execution

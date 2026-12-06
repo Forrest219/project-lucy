@@ -1,0 +1,153 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 7 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type0 /BaseFont /LucyFixtureSans /Encoding /Identity-H /DescendantFonts [5 0 R] /ToUnicode 8 0 R >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /CIDFontType2 /BaseFont /LucyFixtureSans /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor 6 0 R /DW 500 /CIDToGIDMap /Identity >>
+endobj
+6 0 obj
+<< /Type /FontDescriptor /FontName /LucyFixtureSans /Flags 32 /FontBBox [0 -200 1000 900] /ItalicAngle 0 /Ascent 800 /Descent -200 /CapHeight 700 /StemV 80 >>
+endobj
+7 0 obj
+<< /Length 529 >>
+stream
+BT
+/F1 14 Tf
+72 780 Td
+22 TL
+<534E4E1C4ED350A8670D52A15408540CFF085408540C7F1653F7002000570046002D0043002D003000300031FF09> Tj
+T*
+<753265B9FF1A6F14793A753265B996C656E2002000204E5965B9FF1A6F14793A4E5965B94ED350A867099650516C53F8> Tj
+T*
+<5408540C91D1989DFF1A4EBA6C115E010020003100320038002E0035003000204E075143FF0C4ED86B3E828270B9FF1A9A8C6536540E00200031003500204E2A5DE54F5C65E5> Tj
+T*
+<8FDD7EA68D234EFBFF1A63095408540C91D1989D65E54E0752064E4B4E948BA13002> Tj
+T*
+<672C5408540C4E005F0F4E244EFDFF0C53CC65B976D67AE0751F65483002> Tj
+ET
+endstream
+endobj
+8 0 obj
+<< /Length 1359 >>
+stream
+/CIDInit /ProcSet findresource begin
+12 dict begin
+begincmap
+/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def
+/CMapName /LucyFixture-UTF16 def
+/CMapType 2 def
+1 begincodespacerange
+<0000> <FFFF>
+endcodespacerange
+74 beginbfchar
+<0020> <0020>
+<002D> <002D>
+<002E> <002E>
+<0030> <0030>
+<0031> <0031>
+<0032> <0032>
+<0035> <0035>
+<0038> <0038>
+<0043> <0043>
+<0046> <0046>
+<0057> <0057>
+<3002> <3002>
+<4E00> <4E00>
+<4E07> <4E07>
+<4E1C> <4E1C>
+<4E24> <4E24>
+<4E2A> <4E2A>
+<4E4B> <4E4B>
+<4E59> <4E59>
+<4E94> <4E94>
+<4EBA> <4EBA>
+<4ED3> <4ED3>
+<4ED8> <4ED8>
+<4EFB> <4EFB>
+<4EFD> <4EFD>
+<4F5C> <4F5C>
+<50A8> <50A8>
+<5143> <5143>
+<516C> <516C>
+<5206> <5206>
+<52A1> <52A1>
+<534E> <534E>
+<53CC> <53CC>
+<53F7> <53F7>
+<53F8> <53F8>
+<5408> <5408>
+<540C> <540C>
+<540E> <540E>
+<56E2> <56E2>
+<5DE5> <5DE5>
+<5E01> <5E01>
+<5F0F> <5F0F>
+<6309> <6309>
+<6536> <6536>
+<6548> <6548>
+<65B9> <65B9>
+<65E5> <65E5>
+<6709> <6709>
+<670D> <670D>
+<672C> <672C>
+<6B3E> <6B3E>
+<6C11> <6C11>
+<6F14> <6F14>
+<70B9> <70B9>
+<751F> <751F>
+<7532> <7532>
+<76D6> <76D6>
+<793A> <793A>
+<7AE0> <7AE0>
+<7EA6> <7EA6>
+<7F16> <7F16>
+<8282> <8282>
+<8BA1> <8BA1>
+<8D23> <8D23>
+<8FDD> <8FDD>
+<91D1> <91D1>
+<9650> <9650>
+<96C6> <96C6>
+<989D> <989D>
+<9A8C> <9A8C>
+<FF08> <FF08>
+<FF09> <FF09>
+<FF0C> <FF0C>
+<FF1A> <FF1A>
+endbfchar
+endcmap
+CMapName currentdict /CMap defineresource pop
+end
+end
+endstream
+endobj
+9 0 obj
+<< /Producer (LucyAttachmentFixture 1.0) /Title <5408540C6B636587002E007000640066> >>
+endobj
+xref
+0 10
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000247 00000 n 
+0000000387 00000 n 
+0000000597 00000 n 
+0000000771 00000 n 
+0000001351 00000 n 
+0000002762 00000 n 
+trailer
+<< /Size 10 /Root 1 0 R /Info 9 0 R >>
+startxref
+2863
+%%EOF

@@ -1,0 +1,35 @@
+{
+  "suite": "UAT-SUITE-ATTACHMENT-REFERENCE-CONTRACT",
+  "req": "REQ-0201",
+  "contractVersion": "spec/plan/suite v0.3-draft (2026-12-06)",
+  "pack": "examples/attachment-ref-demo",
+  "composeFile": "deploy/compose/docker-compose.attachment-ref.yml",
+  "runner": "scripts/uat/attachment-ref-uat.mjs",
+  "gatewayStub": "scripts/uat/attachment-ref-gateway.mjs",
+  "contractCheck": "scripts/uat/attachment-ref-contract-check.mjs",
+  "fetchSkill": "skills/attachment-fetch",
+  "connections": {
+    "att-approval": { "driver": "sqlite", "fixture": "approval-fixture.sqlite", "sources": ["approval_docs", "approval_attachment_ref"], "digestAlgo": "sha256" },
+    "att-treasury": { "driver": "sqlite", "fixture": "treasury-fixture.sqlite", "sources": ["treasury_statements", "treasury_attachment_ref"], "digestAlgo": "md5" }
+  },
+  "roles": {
+    "att_full": { "rows": 4, "principal": "att:full" },
+    "att_restricted": { "rows": 3, "principal": "att:restricted" },
+    "att_denied": { "rows": 0, "note": "无数据面授权" },
+    "att_treasury": { "rows": 2, "principal": "att:treasury" }
+  },
+  "hiddenRlsColumn": "principal_id",
+  "gatewayMaxBytes": 3145728,
+  "frozenRowTruth": "fixture/truth-manifest.json",
+  "platformGap": {
+    "summary": "字段暴露台账落点与 KTX 0.16.0 overlay 装载冲突；隐藏列不可见断言在 compat 轨预期 FAIL(KNOWN_GAP)",
+    "evidence": "docs/qa/uat/suites/semantic-source-field-exposure/runs/2026-11-14-claude-macmini-p0-wave-b.md",
+    "fixSpec": "docs/specs/lucy-20261114-field-exposure-ledger-landing-fix-spec.md (v0.1-draft, 未授权实现)"
+  },
+  "localUnitTests": [
+    "scripts/uat/attachment-ref-gateway.test.mjs",
+    "scripts/uat/attachment-fetch.test.mjs",
+    "scripts/uat/attachment-ref-contract-check.test.mjs"
+  ],
+  "note": "Pack + scripts only. NOT loaded/executed against any stack yet; first run pending."
+}

@@ -1,0 +1,37 @@
+# REQ-0201 T3 — 资金域银行流水明细 source（穿透键 doc_id=nexbank:<uniqueNumber>）。
+name: treasury_statements
+
+grain:
+  - doc_id
+
+columns:
+  - name: doc_id
+    type: string
+    descriptions:
+      db: 流水标识（带命名空间前缀，如 nexbank:BS-001）
+      ai: Statement identifier with namespace prefix.
+  - name: amount
+    type: string
+    descriptions:
+      db: 金额（文本精度）
+      ai: Amount as precise text.
+  - name: currency
+    type: string
+    descriptions:
+      db: 币种
+      ai: Currency.
+  - name: value_date
+    type: string
+    descriptions:
+      db: 记账日期
+      ai: Value date.
+  - name: summary
+    type: string
+    descriptions:
+      db: 摘要
+      ai: Narrative summary.
+
+measures:
+  - name: statement_count
+    expr: count(distinct doc_id)
+    description: 流水条数。

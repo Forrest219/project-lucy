@@ -1,0 +1,42 @@
+# REQ-0201 T3 — 审批域单据明细 source（穿透键 doc_id 带命名空间前缀；供 ATT-13 穿透链）。
+name: approval_docs
+
+grain:
+  - doc_id
+
+columns:
+  - name: doc_id
+    type: string
+    descriptions:
+      db: 单据标识（带系统命名空间前缀，如 maycur:WF-C-001）
+      ai: Document identifier with system namespace prefix; drill-through key.
+  - name: doc_title
+    type: string
+    descriptions:
+      db: 单据标题
+      ai: Document title.
+  - name: doc_type
+    type: string
+    descriptions:
+      db: 单据类型（CONTRACT/PAYMENT 等；被排除类型不出现在本视图）
+      ai: Document type.
+  - name: applicant
+    type: string
+    descriptions:
+      db: 申请人
+      ai: Applicant.
+  - name: amount_cny
+    type: string
+    descriptions:
+      db: 金额（人民币元，文本精度）
+      ai: Amount in CNY as precise text.
+  - name: status
+    type: string
+    descriptions:
+      db: 单据状态
+      ai: Document status.
+
+measures:
+  - name: doc_count
+    expr: count(distinct doc_id)
+    description: 单据数。

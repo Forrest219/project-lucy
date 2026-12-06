@@ -1,0 +1,28 @@
+# REQ-0201 T3 — Lucy 配置包入口（与 examples/sqlite-demo/project-template 同构）。
+# 连接在跑次时经 /api/connections 创建（sqlite，只读）；见 runner 与 fixtures.md。
+connections: {}
+storage:
+  state: sqlite
+  search: sqlite-fts5
+  git:
+    author: ktx <ktx@example.com>
+llm:
+  provider:
+    backend: claude-code
+  models:
+    default: sonnet
+    triage: haiku
+    candidateExtraction: sonnet
+    curator: sonnet
+    reconcile: sonnet
+    repair: sonnet
+agent:
+  run_research:
+    enabled: false
+    max_iterations: 20
+    default_toolset:
+      - sl_query
+      - wiki_search
+      - sl_read_source
+setup:
+  database_connection_ids: []

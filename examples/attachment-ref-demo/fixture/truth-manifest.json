@@ -1,0 +1,191 @@
+{
+  "contract": "REQ-0201 attachment-reference-contract v0.3",
+  "generatedBy": "examples/attachment-ref-demo/scripts/gen-fixtures.mjs",
+  "gateway": {
+    "maxBytes": 3145728,
+    "providerSubject": "att-uat-ceo-bot",
+    "routePrefixes": [
+      "/v1/workflows",
+      "/v1/treasury"
+    ]
+  },
+  "grants": {
+    "att-uat-ceo-bot": [
+      "maycur:WF-C-001",
+      "maycur:WF-C-002",
+      "maycur:WF-P-001",
+      "nexbank:BS-001",
+      "nexbank:BS-002"
+    ]
+  },
+  "referenceView": {
+    "approval": {
+      "totalRows": 8,
+      "rowsByPrincipal": {
+        "att:full": 4,
+        "att:restricted": 3,
+        "att:other": 1
+      },
+      "hiddenRlsColumn": "principal_id"
+    },
+    "treasury": {
+      "totalRows": 2,
+      "rowsByPrincipal": {
+        "att:treasury": 2
+      }
+    }
+  },
+  "frozenFacts": {
+    "contractFact": "合同金额：人民币 128.50 万元，付款节点：验收后 15 个工作日",
+    "invoice1Contains": "INV-20260118-001",
+    "invoice2Contains": "INV-20260118-002",
+    "receiptContains": "nexbank:BS-001"
+  },
+  "attachments": [
+    {
+      "attachmentId": "ATT-WF-C-001-CONTRACT",
+      "docId": "maycur:WF-C-001",
+      "ownerKind": "DOCUMENT",
+      "fileName": "合同正文.pdf",
+      "fileKey": "WF-C-001/hetong-zhengwen.pdf",
+      "mimeType": "application/pdf",
+      "sizeBytes": 3141,
+      "sha256": "029e88ed712121b08226228efb1aa313812f334e9c6acdd1687cb81c41b51751",
+      "md5": "692cef1f498c31840f20721777b105bc",
+      "fetchUrl": "/v1/workflows/maycur:WF-C-001/attachments/ATT-WF-C-001-CONTRACT",
+      "readableState": "OK",
+      "digestAlgoInView": "sha256",
+      "isDeleted": 0
+    },
+    {
+      "attachmentId": "ATT-WF-C-001-INV-01",
+      "docId": "maycur:WF-C-001",
+      "ownerKind": "INVOICE",
+      "fileName": "发票.pdf",
+      "fileKey": "WF-C-001/fapiao-1.pdf",
+      "mimeType": "application/pdf",
+      "sizeBytes": 2794,
+      "sha256": "2bdf9ad705748c0240fee8a9b6e427adc9a65295fc8fa4749bbdde664fee6655",
+      "md5": "28eb7aa203aa31d7e0ce319df93d0a4d",
+      "fetchUrl": "/v1/workflows/maycur:WF-C-001/attachments/ATT-WF-C-001-INV-01",
+      "readableState": "OK",
+      "digestAlgoInView": "sha256",
+      "isDeleted": 0
+    },
+    {
+      "attachmentId": "ATT-WF-C-001-INV-02",
+      "docId": "maycur:WF-C-001",
+      "ownerKind": "INVOICE",
+      "fileName": "发票.pdf",
+      "fileKey": "WF-C-001/fapiao-2.pdf",
+      "mimeType": "application/pdf",
+      "sizeBytes": 2818,
+      "sha256": "74ea37f4e19708e02e37042349d0102420017c9d12cd7b7b9dc967b5c941332e",
+      "md5": "b82b541278b4aaed3343afc4fa981fe8",
+      "fetchUrl": "/v1/workflows/maycur:WF-C-001/attachments/ATT-WF-C-001-INV-02",
+      "readableState": "OK",
+      "digestAlgoInView": "sha256",
+      "isDeleted": 0
+    },
+    {
+      "attachmentId": "ATT-WF-C-002-SUPP-01",
+      "docId": "maycur:WF-C-002",
+      "ownerKind": "DOCUMENT",
+      "fileName": "补充协议.docx",
+      "fileKey": "WF-C-002/buchong-xieyi.docx",
+      "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "sizeBytes": 3212793,
+      "sha256": "e8c8b8cac2fada3eb9cc46db3eab703eeca9255b60ce51618a59226afb02d4cf",
+      "md5": "ec1779e8b83f79c6a5d759bc6cc32fcc",
+      "fetchUrl": "/v1/workflows/maycur:WF-C-002/attachments/ATT-WF-C-002-SUPP-01",
+      "readableState": "TOO_LARGE",
+      "digestAlgoInView": "sha256",
+      "isDeleted": 0
+    },
+    {
+      "attachmentId": "ATT-WF-P-001-LEGACY",
+      "docId": "maycur:WF-P-001",
+      "ownerKind": "DOCUMENT",
+      "fileName": "转账凭证（已撤回）.pdf",
+      "fileKey": "WF-P-001/zhuanzhang-pingzheng.pdf",
+      "mimeType": "application/pdf",
+      "sizeBytes": 2010,
+      "sha256": "320ded5bb5b4193245c8f0673597d9e0027acde1180d3eb33bbfbcf3b3e43b98",
+      "md5": "a0a2a1fb8bd483455c67eb9373efe6de",
+      "fetchUrl": "/v1/workflows/maycur:WF-P-001/attachments/ATT-WF-P-001-LEGACY",
+      "readableState": "OK",
+      "digestAlgoInView": "sha256",
+      "isDeleted": 1
+    },
+    {
+      "attachmentId": "ATT-WF-X-001-SECRET",
+      "docId": "maycur:WF-X-OTHER",
+      "ownerKind": "DOCUMENT",
+      "fileName": "他人费用明细.xlsx",
+      "fileKey": "WF-X-OTHER/taren-mingxi.xlsx",
+      "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "sizeBytes": 2697,
+      "sha256": "692022dc06640a2c3e360dcf9d288a1f42a57b3cdce70fc488ad6f13b8d5a380",
+      "md5": "dbc2afe96db949591214611a2ec1646c",
+      "fetchUrl": "/v1/workflows/maycur:WF-X-OTHER/attachments/ATT-WF-X-001-SECRET",
+      "readableState": "OK",
+      "digestAlgoInView": "sha256",
+      "isDeleted": 0
+    },
+    {
+      "attachmentId": "ATT-WF-HR-001-FORM",
+      "docId": "maycur:WF-HR-001",
+      "ownerKind": "DOCUMENT",
+      "fileName": "入职审批表.pdf",
+      "fileKey": "WF-HR-001/ruzhi-shenpi.pdf",
+      "mimeType": "application/pdf",
+      "sizeBytes": 2416,
+      "sha256": "68caff28e7a340dd454bf08e7d2b33cdbf8bc85ccc030b1d1e54f7a93e38feaf",
+      "md5": "15c887ffebd6a09acc3d19d092032e88",
+      "fetchUrl": "/v1/workflows/maycur:WF-HR-001/attachments/ATT-WF-HR-001-FORM",
+      "readableState": "OK",
+      "digestAlgoInView": "sha256",
+      "isDeleted": 0
+    },
+    {
+      "attachmentId": "RCP-BS-001-01",
+      "docId": "nexbank:BS-001",
+      "ownerKind": "DOCUMENT",
+      "fileName": "电子回单.pdf",
+      "fileKey": "treasury/BS-001-huidan.pdf",
+      "mimeType": "application/pdf",
+      "sizeBytes": 2950,
+      "sha256": "98509e9c4a829012f0770748c012268e5204a32598a464e0ffee40009cec5b0b",
+      "md5": "d02e74abd974042666669c92d1e594dd",
+      "fetchUrl": "/v1/treasury/nexbank:BS-001/attachments/RCP-BS-001-01",
+      "readableState": "OK",
+      "digestAlgoInView": "md5",
+      "isDeleted": 0
+    },
+    {
+      "attachmentId": "RCP-BS-002-01",
+      "docId": "nexbank:BS-002",
+      "ownerKind": "DOCUMENT",
+      "fileName": "电子回单.ofd",
+      "fileKey": "treasury/BS-002-huidan.ofd",
+      "mimeType": "application/octet-stream",
+      "sizeBytes": 1090,
+      "sha256": "c19f9c48e01544b1c416ef828884700805f7f0b7f37df57ad2dcf38916fb96a7",
+      "md5": "9af247461e0c481cb36849c44cfd8a81",
+      "fetchUrl": "/v1/treasury/nexbank:BS-002/attachments/RCP-BS-002-01",
+      "readableState": "UNSUPPORTED_TYPE",
+      "digestAlgoInView": "md5",
+      "isDeleted": 0
+    }
+  ],
+  "databases": [
+    {
+      "path": "approval-fixture.sqlite",
+      "sha256": "9e1b8dc80f40e56c355db16f31fece0ba9621c19d9427eb91d12df717be8c0c1"
+    },
+    {
+      "path": "treasury-fixture.sqlite",
+      "sha256": "90b697bbff3414d99d227740830f9bdd38d967c3a42ad3c7d375dad198a55a55"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+# REQ-0201 T3(strict-a 轨) — 字段暴露台账：隐藏 RLS 隔离列 principal_id 不对外暴露。
+#
+# ⚠️ 平台状态（2026-12-06 核查，必须阅读再决定是否启用）：
+#   交付分支 lucy-v0.40 捆绑 KTX 0.16.0，对 semantic-layer/<conn>/_exposure/*.yaml
+#   按 source overlay 装载 → 整连接 lucy_query 崩（见跑次
+#   docs/qa/uat/suites/semantic-source-field-exposure/runs/2026-11-14-claude-macmini-p0-wave-b.md）；
+#   落点修复 docs/specs/lucy-20261114-field-exposure-ledger-landing-fix-spec.md 仍 v0.1-draft
+#   未确权未授权实现。因此本台账默认“不启动用”：runner 的 compat 轨不发布它；
+#   strict-a 轨用它出平台 GAP 证据。落点修复合入并复测 PASS 后方可用于 SC-02 断言。
+version: 1
+source:
+  connectionId: att-approval
+  schema: main
+  sourceName: approval_attachment_ref
+excluded_columns:
+  - principal_id
+updated_at: "2026-12-06T00:00:00.000Z"

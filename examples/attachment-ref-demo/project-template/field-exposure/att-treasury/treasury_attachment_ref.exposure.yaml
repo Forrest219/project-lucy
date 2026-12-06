@@ -1,0 +1,9 @@
+# REQ-0201 T3(strict-a 轨) — 资金域字段暴露台账（状态同 att-approval 侧说明，暂不启用）。
+version: 1
+source:
+  connectionId: att-treasury
+  schema: main
+  sourceName: treasury_attachment_ref
+excluded_columns:
+  - principal_id
+updated_at: "2026-12-06T00:00:00.000Z"

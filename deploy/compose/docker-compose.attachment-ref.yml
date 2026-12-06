@@ -1,0 +1,113 @@
+# REQ-0201 — 单据附件引用合同隔离 UAT 栈（独立 project / volume / 端口段）。
+# 与 deploy/compose/docker-compose.sqlite-demo.yml 同构；Lucy 与模拟提供方网关桩
+# 位于独立容器/独立 IP（Suite「必做环境」）。本文件只描述编排；拉起由
+# scripts/uat/attachment-ref-uat.mjs 执行（默认带 --build；设
+# LUCY_ATTACHMENT_REF_SKIP_BUILD=1 复用已构建镜像）。
+
+x-lucy-build: &lucy-build
+  context: ../..
+  args:
+    KTX_VERSION: "${KTX_VERSION:-0.16.0}"
+    LUCY_BASE_REGISTRY: "${LUCY_BASE_REGISTRY:-registry-1.docker.io}"
+    TARGETPLATFORM: "${TARGETPLATFORM:-linux/arm64}"
+    TARGETARCH: "${TARGETARCH:-arm64}"
+    LUCY_GIT_SHA: "${LUCY_GIT_SHA:-}"
+    LUCY_GIT_DIRTY: "${LUCY_GIT_DIRTY:-}"
+
+services:
+  lucy-data-init:
+    build: *lucy-build
+    image: project-lucy:attachment-ref
+    user: "0"
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        mkdir -p /data/lucy /data/lucy/config /data/lucy/.ktx /data/lucy/.ktx-ui /data/lucy/data
+        cp /mnt/att-fixture/approval-fixture.sqlite /data/lucy/data/approval-fixture.sqlite
+        cp /mnt/att-fixture/treasury-fixture.sqlite /data/lucy/data/treasury-fixture.sqlite
+        chown -R 10001:10001 /data/lucy
+        sha256sum /data/lucy/data/approval-fixture.sqlite /data/lucy/data/treasury-fixture.sqlite
+    volumes:
+      - lucy-attachment-ref-data:/data/lucy
+      - ../../examples/attachment-ref-demo/fixture:/mnt/att-fixture:ro
+    restart: "no"
+    healthcheck:
+      disable: true
+
+  lucy:
+    build: *lucy-build
+    image: project-lucy:attachment-ref
+    stop_grace_period: 45s
+    restart: on-failure
+    environment:
+      KTX_PROJECT_ROOT: /data/lucy
+      LUCY_TEMPLATE_ROOT: /app/examples/attachment-ref-demo/project-template
+      LUCY_WEBUI_HOST: 0.0.0.0
+      LUCY_WEBUI_PORT: "5174"
+      LUCY_PROXY_HOST: 0.0.0.0
+      LUCY_PROXY_PORT: "7879"
+      LUCY_PROXY_UPSTREAM_HOST: 127.0.0.1
+      LUCY_PROXY_UPSTREAM_PORT: "7878"
+      LUCY_CONTENT_ROOT: "${LUCY_CONTENT_ROOT:-/data/lucy/config}"
+      LUCY_PUBLIC_MCP_URL: "${LUCY_PUBLIC_MCP_URL:-http://127.0.0.1:57891/mcp}"
+      LUCY_DEPLOYMENT_MODE: customer
+      LUCY_WEBUI_BOOTSTRAP_TOKEN_FILE: /run/secrets/webui_bootstrap_token
+      LUCY_WEBUI_COOKIE_SECURE: "0"
+      LUCY_WEBUI_TEST_PROFILE: "1"
+      POSTHOG_DISABLED: "1"
+    ports:
+      - "${LUCY_ATTACHMENT_REF_WEBUI_HOST_PORT:-55191}:5174"
+      - "${LUCY_ATTACHMENT_REF_PROXY_HOST_PORT:-57891}:7879"
+    volumes:
+      - lucy-attachment-ref-data:/data/lucy
+    secrets:
+      - webui_bootstrap_token
+    depends_on:
+      lucy-data-init:
+        condition: service_completed_successfully
+
+  # 参考模拟提供方网关桩（提供方测试替身；不是 Lucy 的一部分）。
+  # 凭证只经环境变量注入；镜像内无任何密钥。
+  att-provider-gateway:
+    image: node:24-alpine
+    working_dir: /srv
+    command:
+      - node
+      - /srv/attachment-ref-gateway.mjs
+      - --fixture
+      - /mnt/att-fixture
+      - --port
+      - "8791"
+      - --probe-port
+      - "8792"
+      - --audit-file
+      - /var/log/att-gateway/audit.jsonl
+    environment:
+      # 测试专用凭证占位（非真实提供方凭证；runner 可用同名环境变量覆盖）。
+      ATT_PROVIDER_BEARER: "${ATT_PROVIDER_BEARER:?export ATT_PROVIDER_BEARER before up}"
+    volumes:
+      - ../../examples/attachment-ref-demo/fixture:/mnt/att-fixture:ro
+      - ../../scripts/uat/attachment-ref-gateway.mjs:/srv/attachment-ref-gateway.mjs:ro
+      - att-gateway-audit:/var/log/att-gateway
+    ports:
+      - "${ATT_GATEWAY_HOST_PORT:-58791}:8791"
+      - "${ATT_PROBE_HOST_PORT:-58792}:8792"
+    healthcheck:
+      # 未带凭证时 /__stats 应返回 401；返回任何响应即视为存活
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8791/__stats').then(r=>process.exit(r.status===401?0:1)).catch(()=>process.exit(1))"
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: on-failure
+
+volumes:
+  lucy-attachment-ref-data:
+  att-gateway-audit:
+
+secrets:
+  webui_bootstrap_token:
+    file: ${LUCY_ATTACHMENT_REF_SECRET_DIR:-./secrets}/webui-bootstrap-token

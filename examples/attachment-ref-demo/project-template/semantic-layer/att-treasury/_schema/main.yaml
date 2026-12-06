@@ -1,0 +1,2 @@
+# Startup placeholder only —— 跑次时由「从数据库读取表结构」生成的真实 Manifest 覆盖。
+tables: {}
