@@ -12,7 +12,7 @@
 | cases | [cases.md](cases.md) |
 | fixtures | [fixtures.md](fixtures.md) |
 | runs | [runs/](runs/) |
-| 判定 | [INDEX](../../INDEX.md)。最近跑次 **PASS**（[2026-11-30-cursor-rp-bs](runs/2026-11-30-cursor-rp-bs.md)）。≠ 原 Spec 功能合同收口重开；≠ 可上线 |
+| 判定 | [INDEX](../../INDEX.md)。最近跑次 **PASS**（[2026-12-07-cursor-rp-bs-lean](runs/2026-12-07-cursor-rp-bs-lean.md)；前次 [2026-11-30-cursor-rp-bs](runs/2026-11-30-cursor-rp-bs.md)）。≠ 原 Spec 功能合同收口重开；≠ 可上线 |
 | mip | **exempt**（治理配置 UX 冒烟；问询热路径时延归 `UAT-MIP-*`） |
 
 ## 必做／可选

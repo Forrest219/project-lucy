@@ -7,8 +7,8 @@
 | 日期 / 目标版本 | 2026-12-05／`v0.40.0` |
 | 功能编号 / 优先级 | **REQ-0187**／**P0**（0.40 核心·波次 3·体验闸） |
 | 台账号 | 无。挂常青需求池 `REQ-0187` |
-| 阶段 | **S4** |
-| 状态 | **S4｜实现已落地，待验收**（v0.1）。**开发授权已获得**（2026-12-05）。总册 Spec／Plan／UAT 脚手架与 `b-tier-journey-ux-preflight` 已入树；UAT **PASS**（[2026-12-05-cursor-b1b-btj](../qa/uat/suites/b-tier-journey-ux-revalidation/runs/2026-12-05-cursor-b1b-btj.md)）。总册≠消费者 PASS。≠ 功能合同收口；≠ 可上线；≠ 0.40 核心完成 |
+| 阶段 | **S5** |
+| 状态 | **S5｜功能合同文书收口**（2026-12-07，[收口记录](../reviews/2026-12-07-req0187-s5-closure-record.md)）。**开发授权已获得**（2026-12-05）。总册 Spec／Plan／UAT 脚手架与 `b-tier-journey-ux-preflight` 已入树；UAT **PASS**（[2026-12-05-cursor-b1b-btj](../qa/uat/suites/b-tier-journey-ux-revalidation/runs/2026-12-05-cursor-b1b-btj.md)）。总册≠消费者 PASS。≠ 可上线；≠ 0.40 核心完成 |
 | 授权边界 | **总册 MVP 开发授权已获得**：允许写／改 Spec／Plan／UAT 总册脚手架与 `scripts/uat/*` 编排／preflight 测试基建；仍禁止改产品运行代码；禁止改导航 IA。配对 UAT 登记≠执行 |
 | 需求来源 | [REQ-0187](../backlog/entries/REQ-0187-b-tier-journey-ux-revalidation.md)；[0.40 核心方向](../roadmap/lucy-20261204-lucy-0-40-core-direction.md) §4.4／§5.3；前置 [REQ-0186](../backlog/entries/REQ-0186-target-10k-scale-baseline.md) |
 | 实施主体 | `docs/qa/uat/suites/b-tier-journey-ux-revalidation/*`、`scripts/uat/b-tier-journey-ux-preflight.mjs`、`package.json` npm 入口；**不**改 WebUI／Proxy／KTX |
@@ -20,6 +20,7 @@
 | 版本 | 变更 |
 |---|---|
 | v0.1 | 2026-12-05：委托人批准总册 MVP 立项＋开发授权；冻结三面映射、B 档夹具门禁、禁 lean／3m 冒充与「总册≠消费者 PASS」边界。 |
+| v0.1（S5 文书收口） | 2026-12-07：委托人明示「REQ-0187 文书收口」；SC-01–07 对照 B1b 跑次与落地提交 `fbde2b25` 文件清单核对通过，阶段升 S5，见[收口记录](../reviews/2026-12-07-req0187-s5-closure-record.md)。合同正文未改。 |
 
 ## 闭口层级
 

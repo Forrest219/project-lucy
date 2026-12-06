@@ -6,4 +6,5 @@
 
 | 跑次 | 结果 |
 |---|---|
-| [2026-11-30-cursor-rp-bs](2026-11-30-cursor-rp-bs.md) | **PASS**（R0／01／02；03 SKIPPED） |
+| [2026-12-07-cursor-rp-bs-lean](2026-12-07-cursor-rp-bs-lean.md) | **PASS**（R0／01／02；03 SKIPPED；补前次缺失的 API 分列计时） |
+| [2026-11-30-cursor-rp-bs](2026-11-30-cursor-rp-bs.md) | **PASS**（R0／01／02；03 SKIPPED；缺同窗 API 分列计时，已由上一行补证） |
