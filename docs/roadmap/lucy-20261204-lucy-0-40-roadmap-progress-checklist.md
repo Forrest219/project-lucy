@@ -24,8 +24,8 @@
 ## 实时进度与验收快照
 
 <!-- PM-AUTO-RADAR:START -->
-> **实时聚合摘要（真源直读，零手工抄写）**：目标列车 `v0.40.0` · 锁仓 `commit=PENDING` · 核心完成判定＝**否** · 阻断项 `S5` 收口 **0/12** · 阻断项核心 UAT 全绿 **1/12** · 连接闸就绪 **0/5** · 活跃 Gap：**12 红 ／ 4 黄**。刷新命令：`npm run pm:gaps:sync`。
-> **全仓漏斗严格有序分布（`S0→S5`，三台账分离）**：`S0` 草稿占位 **33**（不入分母）｜活跃分母 **151**（`S1` 35 → `S2` 6 → `S3` 3 → `S4.1` 待测/待收口 8 ↔ `S4.2` FAIL返工 14 → `S5` 合同收口 **85**［其中测试台 PASS **49**］）｜发版门禁 Release Gate **3**。
+> **实时聚合摘要（真源直读，零手工抄写）**：目标列车 `v0.40.0` · 锁仓 `commit=PENDING` · 核心完成判定＝**否** · 阻断项 `S5` 收口 **1/12** · 阻断项核心 UAT 全绿 **1/12** · 连接闸就绪 **0/5** · 活跃 Gap：**12 红 ／ 3 黄**。刷新命令：`npm run pm:gaps:sync`。
+> **全仓漏斗严格有序分布（`S0→S5`，证据强绑定）**：`S0` 草稿占位 **33**（不入分母）｜活跃分母 **153**（`S1` 37 → `S2` 3 → `S3` 6 → `S4.1` UAT进行中 5 ↔ `S4.2` FAIL返工 14 → `S5` 收口 **88**［UAT有证 **71**／工程或无套件 8／**证据缺口 9**］）｜发版门禁 Release Gate **3**。
 
 ### 1. 核心分母实时状态总表（波次 1–4 × 五道闸）
 
@@ -35,7 +35,7 @@
 | `REQ-0161` | 波次 1 · 隔离闸 | 架构底座 | S4→S4.1（v0.5；验证后置） | `UAT-SUITE-LUCY-CONFIG-ROLE` → **BLOCKED**（lean） | `[ ]` **红** | 正式配置写身份 `lucy_config` 接通与 §5.2.1 通用写权转换谓词 |
 | `REQ-0172` | 波次 1 · 组合闸 | 架构底座 | S4→S4.2（v1.0；验证后置） | `UAT-SUITE-WIDE-ROLE-CARTESIAN` → **FAIL**（target-3m） | `[ ]` **红** | 宽角色组级单写去笛卡尔积与治理全链路 `CR-01`–`CR-06` 去乘法放大 |
 | `REQ-0173` | 波次 1 · 组合闸 | 架构底座 | S4→S4.2（v1.0；验证后置） | `UAT-SUITE-RUNTIME-WORK-DEDUPLICATION` → **FAIL**（target-3m） | `[ ]` **红** | 问数护栏、语义依赖、描述索引、启用表、外部目录、使用概况与 Ops 七路径去重 |
-| `REQ-0186` | 波次 2 · 规模闸 | 万表夹具 | S4→S4.1（v1.0） | `UAT-SUITE-TARGET-10K-SCALE-BASELINE` → **PASS**（target-10k） | `[~]` 黄 | `target-10k` ensure/check 基建（发现 ≥10,000／启用 ≥8,000／宽角色 ≥5,000；2C/4Gi） |
+| `REQ-0186` | 波次 2 · 规模闸 | 万表夹具 | S5（v1.0） | `UAT-SUITE-TARGET-10K-SCALE-BASELINE` → **PASS**（target-10k） | `[x]` 绿 | `target-10k` ensure/check 基建（发现 ≥10,000／启用 ≥8,000／宽角色 ≥5,000；2C/4Gi） |
 | `REQ-0162` | 波次 2 · 规模闸 | 启用写韧性 | S4→S4.2（v1.0） | `UAT-SUITE-BULK-TABLE-ONBOARD` → **FAIL**（target-3m） | `[ ]` **红** | 大批量选表读结构／Manifest／一次落盘写韧性（注：现合同上限 2k–5k，关闭 B 档 ≥8k 仍需升档合同与后台有界复验） |
 | `REQ-0187` | 波次 3 · 体验闸 | 常用面升档 | S4→S4.1（v0.1） | `UAT-SUITE-B-TIER-JOURNEY-UX-REVALIDATION` → **PASS**（仅编排） | `[~]` 黄 | B 档治理＋运维观察＋发布／语义配置三面必过旅程总册与 `target-10k` 前置门禁（消费者浏览器跑次另计） |
 | `REQ-0190` | 波次 4 · 连接闸 | 数据连接总册 | S1（伞形总册，由子 Spec 承载） | 由引擎子项承载 | `[ ]` **红** | SQLite／ClickHouse／DuckDB／SQL Server／Hive 5 类连接达 `verified` 伞形总册与对外手册口径收口 |
@@ -63,7 +63,7 @@
 | 治理配置 | `REQ-0154` 访问关系图进入性能 | `—` | S5.func | `UAT-SUITE-ACCESS-MAP-ENTER-PERF` **PASS**（scale） | `[ ]` 待 B 档复验 |
 | 治理配置 | `REQ-0145` 治理列表第一页打开 | `—` | S5.func | `UAT-SUITE-ADMIN-LIST-FIRST-PAGE` **PASS**（scale） | `[ ]` 待 B 档复验 |
 | 治理配置 | `REQ-0143` 授权写入不拖死进程 | `—` | S4→S4.2 | `UAT-SUITE-AUTHORIZATION-WRITE-LIVENESS` **FAIL**（target-3m） | `[ ]` **红（现行档已异常）** |
-| 运维观察 | `REQ-0159` 使用概况进入性能 | `—` | S4→S4.1 | `UAT-SUITE-ADMIN-USAGE-ENTER-PERF` **PASS**（scale） | `[ ]` 待 B 档复验 |
+| 运维观察 | `REQ-0159` 使用概况进入性能 | `—` | S5 | `UAT-SUITE-ADMIN-USAGE-ENTER-PERF` **PASS**（scale） | `[ ]` 待 B 档复验 |
 | 运维观察 | `REQ-0153` 访问日志问询列表第一页打开 | `—` | S5.func | `UAT-SUITE-ADMIN-AUDIT-TURNS-FIRST-PAGE` **PASS**（scale） | `[ ]` 待 B 档复验 |
 | 运维观察 | `REQ-0150` 系统概览待处理事项轻量读取 | `—` | S5.func | `UAT-SUITE-OVERVIEW-ACTION-LIGHT` **PASS**（scale） | `[ ]` 待 B 档复验 |
 | 发布／语义配置 | `REQ-0156` 发布内容扫描热路径（文件级增量哈希） | `—` | S5.func | `UAT-SUITE-PUBLISH-CONTENT-SCAN-HOTPATH` **PASS**（scale） | `[ ]` 待 B 档复验 |
@@ -77,7 +77,6 @@
 | **红** | `GAP-UAT-RED` | `REQ-0161` | 波次 1 · 隔离闸 开发台 S4→S4.1（WebUI/Docker/统一验证后置），测试台 `UAT-SUITE-LUCY-CONFIG-ROLE` 现行判定 **BLOCKED** |
 | **红** | `GAP-UAT-RED` | `REQ-0172` | 波次 1 · 组合闸 开发台 S4→S4.2（WebUI/Docker/统一验证后置），测试台 `UAT-SUITE-WIDE-ROLE-CARTESIAN` 现行判定 **FAIL** |
 | **红** | `GAP-UAT-RED` | `REQ-0173` | 波次 1 · 组合闸 开发台 S4→S4.2（WebUI/Docker/统一验证后置），测试台 `UAT-SUITE-RUNTIME-WORK-DEDUPLICATION` 现行判定 **FAIL** |
-| **黄** | `GAP-S4-CLOSURE` | `REQ-0186` | 波次 2 · 规模闸 测试台 `UAT-SUITE-TARGET-10K-SCALE-BASELINE` 已 PASS，开发台仍处 S4→S4.1（待收口记录升 S5） |
 | **红** | `GAP-UAT-RED` | `REQ-0162` | 波次 2 · 规模闸 开发台 S4→S4.2，测试台 `UAT-SUITE-BULK-TABLE-ONBOARD` 现行判定 **FAIL** |
 | **红** | `GAP-SCALE-CEILING` | `REQ-0162` | 波次 2 · 规模闸 现行 Spec 合同上限仅 2,000–5,000 表，未覆盖 B 档硬水位 ≥8,000 启用表写韧性与后台有界复验 |
 | **黄** | `GAP-UX-ORCHESTRATION` | `REQ-0187` | 波次 3 · 体验闸 总册编排 preflight 已 PASS（开发台 S4→S4.1），但不代表消费者页面在 B 档浏览器 PASS |

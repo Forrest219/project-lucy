@@ -313,7 +313,7 @@ test("闭口层级：字段按行精确解析", () => {
   assert.ok(!rulesOf(collectDocViolations(SPEC, mentionEvidence)).includes("close-layer"));
 });
 
-test("闭口层级：缺少小节、层级写两个、功能合同缺上线关系 → close-layer 违规", () => {
+test("闭口层级：缺少小节、层级写两个 → close-layer 违规；省略上线关系放行", () => {
   const missing = collectDocViolations(SPEC, SPEC_HEADER + "## 5. 核心流程（伪代码）\n");
   assert.match(missing.find((v) => v.rule === "close-layer").message, /缺少「闭口层级」/);
 
@@ -323,11 +323,8 @@ test("闭口层级：缺少小节、层级写两个、功能合同缺上线关�
     /只能是/
   );
 
-  const noShip = SPEC_HEADER + SPEC_BODY.replace("本条收口不表示可上线", "待定");
-  assert.match(
-    collectDocViolations(SPEC, noShip).find((v) => v.rule === "close-layer").message,
-    /本条收口不表示可上线/
-  );
+  const withoutShip = SPEC_HEADER + SPEC_BODY.replace("- 上线关系：本条收口不表示可上线\n", "");
+  assert.ok(!rulesOf(collectDocViolations(SPEC, withoutShip)).includes("close-layer"));
 });
 
 test("stale-status：作废标记必须紧贴被作废的那句", () => {

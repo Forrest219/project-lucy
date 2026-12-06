@@ -13,9 +13,9 @@
 | 输出位置 | docs/specs/lucy-20261202-admin-usage-enter-perf-spec.md |
 | 稳定 ID | REQ-0159 |
 | 台账号 | — |
-| 阶段 | S4 |
-| 状态 | S4｜实现已落地／待验收（委托人 2026-12-04 明示「授权开发落地」；2026-12-05 推进 S4）。overview／tokens 冷路径收束已合入；定向 vitest 绿。测试台 **PASS**（[uep-r2](../qa/uat/suites/admin-usage-enter-perf/runs/2026-12-06-cursor-uep-r2/report.md)：冷 miss 网络 p50=1506／浏览器 p50=1427；digest D）。≠ S5；≠ 功能合同收口；≠ 可上线 |
-| 授权边界 | 开发授权已获得。实现已落地；验收／UAT 重跑另计。≠ 可上线 |
+| 阶段 | S5 |
+| 状态 | S5｜UAT PASS 已收口（2026-12-06，[收口记录](../reviews/2026-12-06-req0159-s5-closure-record.md)）。开发授权已获得（2026-12-04）；规模档测试台 **PASS**（[uep-r2](../qa/uat/suites/admin-usage-enter-perf/runs/2026-12-06-cursor-uep-r2/report.md)：UEP-01–10 全绿，冷 miss 网络 p50=1506ms／浏览器 p50=1427ms；digest D）。B 档 `target-10k` 复验另见 REQ-0187 |
+| 授权边界 | 功能合同已收口（S5）；后续变动须另获授权 |
 | 关联 Plan | [lucy-20261202-admin-usage-enter-perf-plan.md](../plans/lucy-20261202-admin-usage-enter-perf-plan.md) |
 | 关联 UAT | [UAT-SUITE-ADMIN-USAGE-ENTER-PERF](../qa/uat/suites/admin-usage-enter-perf/suite.md) |
 
@@ -30,6 +30,7 @@
 | v1.0+auth | 2026-12-04 委托人明示「授权开发落地」→ **S3**；续作 overview／tokens 冷路径（UEP-05）。测试台仍 FAIL；≠ 可上线。 |
 | v1.0+S4 | 2026-12-05 委托人明示「推进到 S4 即可」→ **S4｜实现已落地／待验收**。测试台仍 FAIL；≠ 功能合同收口；≠ 可上线。 |
 | v1.0+S4+uat | 2026-12-06 测试台重验 **PASS**（[uep-r2](../qa/uat/suites/admin-usage-enter-perf/runs/2026-12-06-cursor-uep-r2/report.md)）。阶段仍 **S4**（未升 S5）；≠ 功能合同收口；≠ 可上线。 |
+| v1.0（S5） | 2026-12-06 依据 `uep-r2` 规模档 UAT PASS 跑次与 SC-01–SC-10 核验补齐[收口记录](../reviews/2026-12-06-req0159-s5-closure-record.md)，推进至 **S5**。 |
 
 ## 背景
 

@@ -9,12 +9,12 @@
 | 撰写人 | Cursor Composer |
 | 委托人 | xingchen |
 | 基于材料 | [Spec](../specs/lucy-20261202-admin-usage-enter-perf-spec.md) v1.0；对审 v0.1–v0.3；委托人「确认定稿」 |
-| 适用范围 | 终稿。配对 Spec 为 S4。委托人 2026-12-02 明示「确认定稿」；委托人 2026-12-04 明示「授权开发落地」；委托人 2026-12-05 明示「推进到 S4 即可」。不代表可上线 |
+| 适用范围 | 终稿。配对 Spec 为 S5（UAT PASS 已收口） |
 | 输出位置 | docs/plans/lucy-20261202-admin-usage-enter-perf-plan.md |
 | 稳定 ID | REQ-0159 |
-| 状态 | S4｜实现已落地／待验收（委托人 2026-12-05 明示「推进到 S4 即可」）。overview／tokens 冷路径收束已合入；定向 vitest 绿。测试台 **PASS**（[uep-r2](../qa/uat/suites/admin-usage-enter-perf/runs/2026-12-06-cursor-uep-r2/report.md)：冷 miss 网络 p50=1506／浏览器 p50=1427；digest D）。≠ S5；≠ 功能合同收口；≠ 可上线 |
-| 授权边界 | 开发授权已获得。实现已落地；验收／UAT 重跑另计。≠ 可上线 |
-| 验收 | SC-01 至 SC-10。测试台 PASS（uep-r2／UEP-01…10）。≠ S5；≠ 功能合同收口 |
+| 状态 | S5｜UAT PASS 已收口（2026-12-06，[收口记录](../reviews/2026-12-06-req0159-s5-closure-record.md)）。规模档测试台 **PASS**（[uep-r2](../qa/uat/suites/admin-usage-enter-perf/runs/2026-12-06-cursor-uep-r2/report.md)：冷 miss 网络 p50=1506ms／浏览器 p50=1427ms；digest D）。B 档复验另见 REQ-0187 |
+| 授权边界 | 功能合同已收口（S5）；后续变动须另获授权 |
+| 验收 | SC-01 至 SC-10。测试台 PASS（uep-r2／UEP-01…10）；S5 收口完成 |
 
 > **For agentic workers（开发授权之后）:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development（推荐）或 executing-plans。未获开发授权不得执行下列改代码步骤。
 
@@ -96,7 +96,7 @@
 - 路由：/admin/usage
 - 视口：1920×1080
 - 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9
-- 证据：未执行
+- 证据：docs/reviews/2026-12-06-req0159-s5-closure-record.md
 
 ## 场景跑次
 

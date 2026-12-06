@@ -3,8 +3,8 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 / 版本 | Plan／**v1.0** |
-| 阶段 | **S4** |
-| 状态 | **S4｜实现已落地，待验收**。终稿已确权（2026-12-04）。**开发授权已获得**（2026-12-05）。Task 1–8 已落地；Task 7 隔离栈 UAT **PASS**（[2026-12-05-cursor-b1-t10k](../qa/uat/suites/target-10k-scale-baseline/runs/2026-12-05-cursor-b1-t10k.md)）。≠ 功能合同收口；≠ 可上线 |
+| 阶段 | **S5** |
+| 状态 | **S5｜UAT PASS 已收口**（2026-12-06，[收口记录](../reviews/2026-12-06-req0186-s5-closure-record.md)）。Task 1–8 已落地；Task 7 隔离栈 UAT **PASS**（[2026-12-05-cursor-b1-t10k](../qa/uat/suites/target-10k-scale-baseline/runs/2026-12-05-cursor-b1-t10k.md)）。消费者旅程另见 REQ-0187 |
 | 主 Spec | [`docs/specs/lucy-20261204-target-10k-scale-baseline-spec.md`](../specs/lucy-20261204-target-10k-scale-baseline-spec.md) |
 | 授权边界 | **开发授权已获得**：允许执行 Task 1–8 改 `scripts/uat/*` 测试基建与文档入口；仍禁止改产品运行代码 |
 | 验收 | Spec SC-01–SC-07；测试台 [`UAT-SUITE-TARGET-10K-SCALE-BASELINE`](../qa/uat/suites/target-10k-scale-baseline/suite.md) |

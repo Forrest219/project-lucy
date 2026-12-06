@@ -12,8 +12,8 @@
 | 适用范围 | 终稿。未获开发授权前不实施 |
 | 输出位置 | docs/plans/lucy-20261201-webui-page-trend-plan.md |
 | 稳定 ID | REQ-0146 |
-| 状态 | S4｜v1.0。终稿已确权（2026-12-01）。开发授权已获得（委托人 2026-12-01 以 Claude Code 开发提示词授权）。实现已落地。测试台 **PASS**（[2026-12-05 lean isolate seed](../qa/uat/suites/webui-page-trend/runs/2026-12-05-cursor-wpt-lean-isolate-seed.md)；正式基线已晋升）。≠ 功能合同收口；≠ S5；≠ 可上线 |
-| 授权边界 | 配对 Spec 为 S4。开发授权已获得（2026-12-01）；实施顺序 1–7 已落地，第 8 步已有跑次，正式基线晋升仍 BLOCKED |
+| 状态 | S5｜v1.0。UAT PASS 已收口（2026-12-06，[收口记录](../reviews/2026-12-06-req0146-s5-closure-record.md)）。开发授权已获得（2026-12-01）；测试台 **PASS**（[2026-12-05 lean isolate seed](../qa/uat/suites/webui-page-trend/runs/2026-12-05-cursor-wpt-lean-isolate-seed.md)；正式基线已晋升）。仅覆盖测试基建范围 |
+| 授权边界 | 配对 Spec 为 S5（测试基建已收口）；仍禁止改产品运行代码 |
 | 验收 | SC-01 至 SC-10；测试台 `UAT-SUITE-WEBUI-PAGE-TREND` |
 
 ## 目标

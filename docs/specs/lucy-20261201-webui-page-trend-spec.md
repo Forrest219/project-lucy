@@ -13,9 +13,9 @@
 | 输出位置 | docs/specs/lucy-20261201-webui-page-trend-spec.md |
 | 稳定 ID | REQ-0146 |
 | 台账号 | 无 |
-| 阶段 | S4 |
-| 状态 | S4｜v1.0。终稿已确权（2026-12-01）。开发授权已获得（委托人 2026-12-01 以 Claude Code 开发提示词授权）。实现已落地。测试台 **PASS**（[2026-12-05 lean isolate seed](../qa/uat/suites/webui-page-trend/runs/2026-12-05-cursor-wpt-lean-isolate-seed.md)；正式基线 `docs/qa/perf-baselines/page-trends/20261205-233205-ea4e8da5…`；WPT-03 沿用 r4）。≠ 功能合同收口；≠ S5；≠ 可上线；UAT PASS ≠ 功能合同收口 |
-| 授权边界 | 开发授权已获得（2026-12-01）。测试台现值见状态行。 |
+| 阶段 | S5 |
+| 状态 | S5｜v1.0。UAT PASS 已收口（2026-12-06，[收口记录](../reviews/2026-12-06-req0146-s5-closure-record.md)）。开发授权已获得（2026-12-01）；测试台 **PASS**（[2026-12-05 lean isolate seed](../qa/uat/suites/webui-page-trend/runs/2026-12-05-cursor-wpt-lean-isolate-seed.md)；正式基线 `docs/qa/perf-baselines/page-trends/20261205-233205-ea4e8da5…`；WPT-03 沿用 r4）。仅覆盖测试基建范围 |
+| 授权边界 | 测试基建合同已收口（S5）；仍禁止改产品运行代码。 |
 
 ### Changelog
 
@@ -25,6 +25,7 @@
 | v0.2 | 2026-12-01 按对抗评审修订计时、概览回访、写操作隔离、接口窗口、档位指纹、Tab 粒度与晋升门禁。阶段仍为 S1。终稿未确权。未获开发授权。 |
 | v1.0 | 2026-12-01 委托人明示「批准定稿」。吸收复审 R1–R5：接口耗时排除未完成请求、分列两处 gitDirty 并拒绝脏工作树、Tab 按键测量、热重载等待运行时状态、计数快照与比较短路。阶段升为 S2。终稿已确权。未获开发授权。 |
 | v1.0（S4） | 2026-12-01 委托人以 Claude Code 开发提示词授权开发。实现落进工作树（scripts/uat/page-trend／根 package.json 四条转发命令），单测通过。测试台 NOT RUN。阶段升为 S4。 |
+| v1.0（S5） | 2026-12-06 依据隔离 lean seed 正式基线晋升与二次 compare PASS 跑次（WPT-03 沿用 r4）补齐[收口记录](../reviews/2026-12-06-req0146-s5-closure-record.md)，推进至 **S5**。 |
 
 ## 闭口层级
 

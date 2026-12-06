@@ -126,7 +126,7 @@ test("syncChecklistText idempotently replaces only the PM-AUTO-RADAR block", () 
   });
   assert.match(reportMd, /实时聚合摘要/);
 });
-test("analyzeRelease computes three-ledger separated S0->S5 funnel, multi-suite S4.2, explicit S4.2 recovery, merged IDs, and duplicate check", () => {
+test("analyzeRelease computes evidence-bound S0->S5 funnel, S4.pass separation, PASS WITH GAP/FINDINGS, S5 evidence gap, and duplicate check", () => {
   const backlog = `
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
@@ -134,9 +134,10 @@ test("analyzeRelease computes three-ledger separated S0->S5 funnel, multi-suite 
 | REQ-030-013／016 | P1-2 | 需求 | P1 | 合并承载历史行 | S1｜ | — | [Spec](../specs/lucy-20261205-demo-a-spec.md) |
 | REQ-0911 | — | 需求 | P0 | 待测项 | S4｜ | v0.99.0 | [Spec](../specs/lucy-20261205-demo-b-spec.md) |
 | REQ-0912 | — | 需求 | P0 | 多套件第二套失败 | S4｜ | v0.99.0 | [Spec](../specs/lucy-20261205-demo-c-spec.md) |
-| REQ-0913 | — | 需求 | P1 | 合同收口且UAT通过 | S5.func｜ | — | [Spec](../specs/lucy-20261205-demo-d-spec.md) |
+| REQ-0913 | — | 需求 | P1 | 收口且PASS WITH GAP | S5.func｜ | — | [Spec](../specs/lucy-20261205-demo-d-spec.md) |
 | REQ-0914 | — | 需求 | P1 | 工程门禁收口无UAT | S5 | — | [正文](entries/REQ-0914.md) |
-| REQ-0915 | — | 需求 | P0 | 显式S4.2已复验PASS | S4.2｜ | v0.99.0 | [Spec](../specs/lucy-20261205-demo-e-spec.md) |
+| REQ-0915 | — | 需求 | P0 | 显式S4.2已复验PASS待落盘 | S4.2｜ | v0.99.0 | [Spec](../specs/lucy-20261205-demo-e-spec.md) |
+| REQ-0918 | — | 需求 | P1 | 历史S5但测试台FAIL | S5.func｜ | — | [正文](entries/REQ-0918.md) |
 | REQ-0916 | — | 需求 | P1 | 整包回归门禁 | S5.rel｜ | — | [正文](entries/REQ-0916.md) |
 | REQ-0917 | — | 需求 | P2 | 延期退出 | S5.defer｜ | — | [正文](entries/REQ-0917.md) |
 `;
@@ -155,8 +156,9 @@ test("analyzeRelease computes three-ledger separated S0->S5 funnel, multi-suite 
 | \`UAT-SUITE-B\` | **REQ-0911** | [b](b/suite.md) | lean | — | **NOT RUN** |
 | \`UAT-SUITE-C1\` | **REQ-0912** | [c1](c1/suite.md) | lean | r1 | **PASS** |
 | \`UAT-SUITE-C2\` | **REQ-0912** | [c2](c2/suite.md) | lean | r1 | **FAIL** |
-| \`UAT-SUITE-D\` | **REQ-0913** | [d](d/suite.md) | lean | r1 | **PASS** |
+| \`UAT-SUITE-D\` | **REQ-0913** | [d](d/suite.md) | lean | r1 | **PASS WITH GAP**（必做全过） |
 | \`UAT-SUITE-E\` | **REQ-0915** | [e](e/suite.md) | lean | r2 | **PASS** |
+| \`UAT-SUITE-F\` | **REQ-0918** | [f](f/suite.md) | lean | r1 | **FAIL** |
 `;
   const report = analyzeRelease({
     version: "v0.99.0",
@@ -173,18 +175,22 @@ test("analyzeRelease computes three-ledger separated S0->S5 funnel, multi-suite 
   });
   assert.equal(report.funnel.S0, 1);
   assert.equal(report.funnel.S1, 1);
-  assert.equal(report.funnel["S4.1"], 2); // REQ-0911 (NOT RUN) + REQ-0915 (S4.2 -> S4.1 after PASS)
-  assert.equal(report.funnel["S4.2"], 1); // REQ-0912 (multi-suite second FAIL)
-  assert.equal(report.funnel.S5, 2); // REQ-0913 + REQ-0914
-  assert.equal(report.funnel.S5UatPass, 1); // only REQ-0913 has UAT PASS
-  assert.equal(report.funnel.releaseGate, 1); // REQ-0916
-  assert.equal(report.funnel.activeTotal, 6); // S1(1) + S4.1(2) + S4.2(1) + S5(2); S0/S5.rel/S5.defer excluded
+  assert.equal(report.funnel["S4.1"], 2);
+  assert.equal(report.funnel["S4.2"], 1);
+  assert.equal(report.funnel.S5, 3);
+  assert.equal(report.funnel.S5UatPassed, 1);
+  assert.equal(report.funnel.S5EngOrNoSuite, 1);
+  assert.equal(report.funnel.S5EvidenceGap, 1);
+  assert.equal(report.s5EvidenceGaps.length, 1);
+  assert.equal(report.s5EvidenceGaps[0].id, "REQ-0918");
+  assert.equal(report.funnel.releaseGate, 1);
+  assert.equal(report.funnel.activeTotal, 7);
   assert.equal(report.blockers.find((b) => b.id === "REQ-0911").effectiveStage, "S4.1");
   assert.equal(report.blockers.find((b) => b.id === "REQ-0912").effectiveStage, "S4.2");
   assert.equal(report.blockers.find((b) => b.id === "REQ-0915").effectiveStage, "S4.1");
   const md = renderRadarMarkdown(report);
-  assert.match(md, /全仓漏斗严格有序分布（`S0→S5`，三台账分离）/);
-  assert.match(md, /`S5` 合同收口 \*\*2\*\*［其中测试台 PASS \*\*1\*\*］/);
+  assert.match(md, /全仓漏斗严格有序分布（`S0→S5`，证据强绑定）/);
+  assert.match(md, /`S5` 收口 \*\*3\*\*［UAT有证 \*\*1\*\*／工程或无套件 1／\*\*证据缺口 1\*\*］/);
   assert.match(md, /S4→S4\.1/);
   assert.match(md, /S4→S4\.2/);
   assert.match(md, /S4\.2→S4\.1/);

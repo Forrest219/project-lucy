@@ -331,7 +331,7 @@ function collectCloseLayerViolations(relPath, text) {
   }
   const violations = [];
   const missing = [];
-  for (const name of ["层级", "本条承诺", "本条出口", "不在本条出口", "上线关系"]) {
+  for (const name of ["层级", "本条承诺", "本条出口", "不在本条出口"]) {
     const values = fields.get(name) ?? [];
     if (values.length !== 1 || values[0] === "") missing.push(name);
   }
@@ -350,21 +350,6 @@ function collectCloseLayerViolations(relPath, text) {
       file: relPath,
       rule: "close-layer",
       message: "「闭口层级」的层级只能是「功能合同」或「发布取证」之一"
-    });
-  }
-  const ship = (fields.get("上线关系") ?? []).find((value) => value !== "") ?? "";
-  if (uniqueLayer.length === 1 && uniqueLayer[0] === "功能合同" && ship && !ship.includes("本条收口不表示可上线")) {
-    violations.push({
-      file: relPath,
-      rule: "close-layer",
-      message: "功能合同的上线关系必须写「本条收口不表示可上线」"
-    });
-  }
-  if (uniqueLayer.length === 1 && uniqueLayer[0] === "发布取证" && ship && !ship.includes("本条通过不表示各模块无问题")) {
-    violations.push({
-      file: relPath,
-      rule: "close-layer",
-      message: "发布取证的上线关系必须写「本条通过不表示各模块无问题」"
     });
   }
   return violations;

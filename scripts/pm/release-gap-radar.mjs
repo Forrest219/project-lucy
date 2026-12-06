@@ -251,6 +251,10 @@ function parseBacklogEntries(text) {
   return rows;
 }
 
+function isUatPassingVerdict(u) {
+  return u?.verdict === "PASS" || u?.verdict === "PASS WITH GAP" || u?.verdict === "PASS WITH FINDINGS";
+}
+
 function deriveEffectiveStage(stage, suites) {
   if (stage !== "S4" && stage !== "S4.1" && stage !== "S4.2") return stage;
   if (!suites || suites.length === 0) {
@@ -586,8 +590,22 @@ export function analyzeRelease({
     });
   }
 
-  // Strictly ordered full-backlog funnel counts (S0 -> S1 -> S2 -> S3 -> S4.1 -> S4.2 -> S5) + Release Gate (three-ledger separated)
-  const funnel = { S0: 0, S1: 0, S2: 0, S3: 0, "S4.1": 0, "S4.2": 0, S5: 0, S5UatPass: 0, releaseGate: 0 };
+  // Strictly ordered full-backlog funnel counts (S0 -> S1 -> S2 -> S3 -> S4.1 -> S4.2 -> S5) + evidence audit
+  const funnel = {
+    S0: 0,
+    S1: 0,
+    S2: 0,
+    S3: 0,
+    "S4.1": 0,
+    "S4.2": 0,
+    S5: 0,
+    S5UatPass: 0,
+    S5UatPassed: 0,
+    S5EngOrNoSuite: 0,
+    S5EvidenceGap: 0,
+    releaseGate: 0,
+  };
+  const s5EvidenceGaps = [];
   for (const [id, entry] of demand.entries()) {
     const rawCode = inventoryStagePrefix(entry.stage) ?? "";
     const specRels = inventoryPrimarySpecRels(entry.links);
@@ -604,10 +622,22 @@ export function analyzeRelease({
       funnel[eff] += 1;
     } else if (code === "S5" || code === "S5.func") {
       funnel.S5 += 1;
-      if (suites.length > 0 && suites.every((u) => u.verdict === "PASS")) funnel.S5UatPass += 1;
+      if (suites.length === 0) {
+        funnel.S5EngOrNoSuite += 1;
+      } else if (suites.every((u) => isUatPassingVerdict(u))) {
+        funnel.S5UatPassed += 1;
+        if (suites.every((u) => u.verdict === "PASS")) funnel.S5UatPass += 1;
+      } else {
+        funnel.S5EvidenceGap += 1;
+        s5EvidenceGaps.push({
+          id,
+          suites: suites.map((u) => `${u.suiteId}=${u.verdict}`),
+        });
+      }
     } else if (code === "S5.rel") funnel.releaseGate += 1;
   }
-  const activeFunnelTotal = funnel.S1 + funnel.S2 + funnel.S3 + funnel["S4.1"] + funnel["S4.2"] + funnel.S5;
+  const activeFunnelTotal =
+    funnel.S1 + funnel.S2 + funnel.S3 + funnel["S4.1"] + funnel["S4.2"] + funnel.S5;
 
   const redCount = gaps.filter((g) => g.severity === "RED").length;
   const yellowCount = gaps.filter((g) => g.severity === "YELLOW").length;
@@ -624,6 +654,7 @@ export function analyzeRelease({
     userGuideConflicts,
     uatBySuiteCount: uatBySuite.size,
     gaps,
+    s5EvidenceGaps,
     funnel: { ...funnel, activeTotal: activeFunnelTotal },
     counts: {
       blockersTotal: blockers.length,
@@ -650,7 +681,8 @@ export function renderRadarMarkdown(report) {
   lines.push(`> **实时聚合摘要（真源直读，零手工抄写）**：目标列车 \`${report.version}\` · 锁仓 \`commit=${report.releaseCommit}\` · 核心完成判定＝**${report.coreComplete ? "是" : "否"}** · 阻断项 \`S5\` 收口 **${counts.blockersS5}/${counts.blockersTotal}** · 阻断项核心 UAT 全绿 **${counts.blockersUatGreen}/${counts.blockersTotal}** · 连接闸就绪 **${counts.connectorsReady}/${counts.connectorsTotal}** · 活跃 Gap：**${counts.redGaps} 红 ／ ${counts.yellowGaps} 黄**。刷新命令：\`npm run pm:gaps:sync\`。`);
   if (report.funnel) {
     const f = report.funnel;
-    lines.push(`> **全仓漏斗严格有序分布（\`S0→S5\`，三台账分离）**：\`S0\` 草稿占位 **${f.S0}**（不入分母）｜活跃分母 **${f.activeTotal}**（\`S1\` ${f.S1} → \`S2\` ${f.S2} → \`S3\` ${f.S3} → \`S4.1\` 待测/待收口 ${f["S4.1"]} ↔ \`S4.2\` FAIL返工 ${f["S4.2"]} → \`S5\` 合同收口 **${f.S5}**［其中测试台 PASS **${f.S5UatPass ?? 0}**］）｜发版门禁 Release Gate **${f.releaseGate}**。`);
+    const gapNote = f.S5EvidenceGap ? `／**证据缺口 ${f.S5EvidenceGap}**` : "";
+    lines.push(`> **全仓漏斗严格有序分布（\`S0→S5\`，证据强绑定）**：\`S0\` 草稿占位 **${f.S0}**（不入分母）｜活跃分母 **${f.activeTotal}**（\`S1\` ${f.S1} → \`S2\` ${f.S2} → \`S3\` ${f.S3} → \`S4.1\` UAT进行中 ${f["S4.1"]} ↔ \`S4.2\` FAIL返工 ${f["S4.2"]} → \`S5\` 收口 **${f.S5}**［UAT有证 **${f.S5UatPassed ?? f.S5UatPass ?? 0}**／工程或无套件 ${f.S5EngOrNoSuite ?? 0}${gapNote}］）｜发版门禁 Release Gate **${f.releaseGate}**。`);
   }
   lines.push("");
 
