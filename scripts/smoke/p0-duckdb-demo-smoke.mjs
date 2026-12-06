@@ -15,9 +15,9 @@ import path from "node:path";
 import { ensureWebuiBootstrapToken } from "./ensure-webui-bootstrap-token.mjs";
 
 const project = process.env.LUCY_ANALYTICAL_DEMO_COMPOSE_PROJECT ?? "lucy-p0-duckdb-demo";
-const webPort = process.env.LUCY_ANALYTICAL_DEMO_WEBUI_HOST_PORT ?? "55192";
-const proxyPort = process.env.LUCY_ANALYTICAL_DEMO_PROXY_HOST_PORT ?? "57892";
-const chPort = process.env.LUCY_ANALYTICAL_DEMO_CH_HOST_PORT ?? "58124";
+const webPort = process.env.LUCY_ANALYTICAL_DEMO_WEBUI_HOST_PORT ?? "55292";
+const proxyPort = process.env.LUCY_ANALYTICAL_DEMO_PROXY_HOST_PORT ?? "57992";
+const chPort = process.env.LUCY_ANALYTICAL_DEMO_CH_HOST_PORT ?? "58292";
 const fullToken = process.env.LUCY_ANALYTICAL_DEMO_FULL_TOKEN ?? "lucy-analytical-demo-full-token";
 const eastToken = process.env.LUCY_ANALYTICAL_DEMO_EAST_TOKEN ?? "lucy-analytical-demo-east-token";
 const noneToken = process.env.LUCY_ANALYTICAL_DEMO_NONE_TOKEN ?? "lucy-analytical-demo-none-token";

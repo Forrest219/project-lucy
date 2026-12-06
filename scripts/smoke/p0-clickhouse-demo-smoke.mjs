@@ -14,9 +14,9 @@ import path from "node:path";
 import { ensureWebuiBootstrapToken } from "./ensure-webui-bootstrap-token.mjs";
 
 const project = process.env.LUCY_ANALYTICAL_DEMO_COMPOSE_PROJECT ?? "lucy-p0-clickhouse-demo";
-const webPort = process.env.LUCY_ANALYTICAL_DEMO_WEBUI_HOST_PORT ?? "55191";
-const proxyPort = process.env.LUCY_ANALYTICAL_DEMO_PROXY_HOST_PORT ?? "57891";
-const chPort = process.env.LUCY_ANALYTICAL_DEMO_CH_HOST_PORT ?? "58123";
+const webPort = process.env.LUCY_ANALYTICAL_DEMO_WEBUI_HOST_PORT ?? "55291";
+const proxyPort = process.env.LUCY_ANALYTICAL_DEMO_PROXY_HOST_PORT ?? "57991";
+const chPort = process.env.LUCY_ANALYTICAL_DEMO_CH_HOST_PORT ?? "58291";
 const fullToken = process.env.LUCY_ANALYTICAL_DEMO_FULL_TOKEN ?? "lucy-analytical-demo-full-token";
 const eastToken = process.env.LUCY_ANALYTICAL_DEMO_EAST_TOKEN ?? "lucy-analytical-demo-east-token";
 const noneToken = process.env.LUCY_ANALYTICAL_DEMO_NONE_TOKEN ?? "lucy-analytical-demo-none-token";

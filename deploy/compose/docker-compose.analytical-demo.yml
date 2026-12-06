@@ -19,7 +19,7 @@ services:
       CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
       LUCY_ANALYTICAL_CH_RO_PASSWORD: "${LUCY_ANALYTICAL_CH_RO_PASSWORD}"
     ports:
-      - "${LUCY_ANALYTICAL_DEMO_CH_HOST_PORT:-58123}:8123"
+      - "${LUCY_ANALYTICAL_DEMO_CH_HOST_PORT:-58291}:8123"
     networks:
       default:
         aliases:
@@ -71,8 +71,8 @@ services:
       LUCY_WEBUI_TEST_PROFILE: "1"
       POSTHOG_DISABLED: "1"
     ports:
-      - "${LUCY_ANALYTICAL_DEMO_WEBUI_HOST_PORT:-55191}:5174"
-      - "${LUCY_ANALYTICAL_DEMO_PROXY_HOST_PORT:-57891}:7879"
+      - "${LUCY_ANALYTICAL_DEMO_WEBUI_HOST_PORT:-55291}:5174"
+      - "${LUCY_ANALYTICAL_DEMO_PROXY_HOST_PORT:-57991}:7879"
     volumes:
       - lucy-analytical-demo-data:/data/lucy
     secrets:
