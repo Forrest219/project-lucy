@@ -27,7 +27,9 @@ case "${1:-}" in
     ;;
   lucy-control-plane)
     cd "${LUCY_WEBUI_ROOT:-${LUCY_APP_ROOT:-/app}/webui}"
-    exec node --max-semi-space-size=8 --import tsx server/runtime/start-split-test-plane.ts "$1"
+    # The supervisor only injects --max-old-space-size into a `node` argv[0]; this
+    # wrapper is the real exec, so apply the same budget it exports here.
+    exec node --max-old-space-size="${LUCY_V8_OLD_SPACE_MIB:-384}" --max-semi-space-size=8 --import tsx server/runtime/start-split-test-plane.ts "$1"
     ;;
 esac
 

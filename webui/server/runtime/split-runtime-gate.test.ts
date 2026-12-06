@@ -98,4 +98,23 @@ describe("REQ-0171 R2-W1 split runtime gate", () => {
     // Supervisor children are ordinary processes, so their gate has no PID 1 requirement.
     expect(shellDispatch(runnerSource, env, 42).status).toBe(0);
   });
+
+  // The supervisor only injects --max-old-space-size into a `node` argv[0]; the
+  // control plane is launched through this wrapper, so it must apply the budget itself.
+  it.each([
+    [{ LUCY_V8_OLD_SPACE_MIB: "384" }, "--max-old-space-size=384"],
+    [{}, "--max-old-space-size=384"],
+    [{ LUCY_V8_OLD_SPACE_MIB: "300" }, "--max-old-space-size=300"]
+  ])("pins the V8 old-gen budget for lucy-control-plane (%j)", (extra, flag) => {
+    const run = spawnSync("/bin/bash", ["-c", `
+exec() { printf '%s\\n' "$*"; exit 0; }
+cd() { :; }
+${runnerSource}
+`, "split-gate-test", "lucy-control-plane"], {
+      encoding: "utf8",
+      env: { PATH: process.env.PATH, LUCY_SPLIT_READONLY_TEST: "1", LUCY_SPLIT_RUNTIME: "1", ...extra }
+    });
+    expect(run.status, run.stderr).toBe(0);
+    expect(run.stdout.trim()).toBe(`node ${flag} --max-semi-space-size=8 --import tsx server/runtime/start-split-test-plane.ts lucy-control-plane`);
+  });
 });
