@@ -33,10 +33,12 @@ import {
   normalizeSourceRef,
   physicalTableBareName,
   readConnectionSourceManifests,
+  seedManifestParseCache,
   SourceNameRegistryError,
   type SourceManifestEntry,
   type SourceNameConflict
 } from "./source-name-registry";
+import { parseManifestOffMainThread, shouldOffloadYamlParse } from "./yaml-parse-async";
 
 const MAX_BYTES = SEMANTIC_BATCH_LIMITS.maxSingleYamlBytes;
 const MAX_RECORDS = 50;
@@ -504,9 +506,9 @@ type ManifestParseResult =
 const MANIFEST_VALIDATE_PARSE_CACHE_MAX = 4;
 const manifestValidateParseCache = new Map<string, ManifestParseResult>();
 
-function parseManifest(
+async function parseManifest(
   raw: string
-): ManifestParseResult {
+): Promise<ManifestParseResult> {
   const key = sha256(raw);
   const cached = manifestValidateParseCache.get(key);
   if (cached) {
@@ -514,7 +516,7 @@ function parseManifest(
       ? { ok: true, tables: [...cached.tables], warnings: [...cached.warnings] }
       : { ...cached };
   }
-  const computed = parseManifestUncached(raw);
+  const computed = await parseManifestUncachedAsync(raw);
   manifestValidateParseCache.set(key, computed);
   if (manifestValidateParseCache.size > MANIFEST_VALIDATE_PARSE_CACHE_MAX) {
     const oldest = manifestValidateParseCache.keys().next().value;
@@ -525,9 +527,70 @@ function parseManifest(
     : { ...computed };
 }
 
-function parseManifestUncached(
+function buildManifestParseResultFromParts(
+  tables: string[],
+  tableEntries: Record<string, { table: string }>,
   raw: string
 ): ManifestParseResult {
+  seedManifestParseCache(raw, tableEntries);
+  if (tables.length === 0) {
+    return {
+      ok: true,
+      tables: [],
+      warnings: [
+        {
+          code: "EMPTY_MANIFEST",
+          message: "manifest 解析成功但未声明任何表，确认后仍可上传"
+        }
+      ]
+    };
+  }
+  return { ok: true, tables, warnings: [] };
+}
+
+async function parseManifestUncachedAsync(
+  raw: string
+): Promise<ManifestParseResult> {
+  if (shouldOffloadYamlParse(raw)) {
+    const outcome = await parseManifestOffMainThread(raw);
+    if (outcome.status === "yaml_error") {
+      return {
+        ok: false,
+        code: "YAML_PARSE_FAILED",
+        message: outcome.message || "YAML 解析失败"
+      };
+    }
+    if (outcome.status === "invalid_manifest") {
+      return {
+        ok: false,
+        code: "INVALID_MANIFEST",
+        message: "manifest 顶层必须是 mapping，目前不是合法对象"
+      };
+    }
+    if (outcome.overlayKey) {
+      return {
+        ok: false,
+        code: "OVERLAY_FIELD_IN_MANIFEST",
+        message: `业务语义字段 ${outcome.overlayKey} 应写入 semantic overlay，不应写入 Schema Manifest。`
+      };
+    }
+    if (outcome.status === "missing_tables") {
+      return {
+        ok: false,
+        code: "SCHEMA_MANIFEST_EXPECTED",
+        message: "这是 semantic overlay 或普通 YAML，不是 Schema Manifest：顶层缺少 `tables` 字段。"
+      };
+    }
+    if (outcome.status === "invalid_tables") {
+      return {
+        ok: false,
+        code: "INVALID_MANIFEST",
+        message: "`tables` 必须是 mapping"
+      };
+    }
+    return buildManifestParseResultFromParts(outcome.tableNames, outcome.tableEntries, raw);
+  }
+
   let doc: unknown;
   try {
     doc = parseYaml(raw);
@@ -570,22 +633,18 @@ function parseManifestUncached(
       message: "`tables` 必须是 mapping"
     };
   }
-  const tables = Object.keys(tablesNode as Record<string, unknown>).filter(
+  const tablesRecord = tablesNode as Record<string, unknown>;
+  const tables = Object.keys(tablesRecord).filter(
     (name) => typeof name === "string" && name.length > 0
   );
-  if (tables.length === 0) {
-    return {
-      ok: true,
-      tables: [],
-      warnings: [
-        {
-          code: "EMPTY_MANIFEST",
-          message: "manifest 解析成功但未声明任何表，确认后仍可上传"
-        }
-      ]
-    };
+  const tableEntries: Record<string, { table: string }> = {};
+  for (const [sourceName, def] of Object.entries(tablesRecord)) {
+    if (!def || typeof def !== "object" || Array.isArray(def)) continue;
+    const table = (def as { table?: unknown }).table;
+    if (typeof table !== "string" || !table.trim()) continue;
+    tableEntries[sourceName] = { table };
   }
-  return { ok: true, tables, warnings: [] };
+  return buildManifestParseResultFromParts(tables, tableEntries, raw);
 }
 
 function buildBaseValidation(
@@ -824,7 +883,7 @@ export async function validateCatalogAsset(
   }
 
   // Manifest parse.
-  const parsed = parseManifest(request.content);
+  const parsed = await parseManifest(request.content);
   if (!parsed.ok) {
     errors.push({ code: parsed.code, message: parsed.message });
     return {
