@@ -25,7 +25,7 @@ import {
   COMPOSE_PROJECT, CONN_APPROVAL, CONN_TREASURY, CONTRACT_CHECK,
   EXPOSURE_DIR, FIXTURE_DIR, GATEWAY_PORT, OVERLAYS_DIR, PROBE_PORT, PROVIDER_BEARER,
   PROXY_PORT, REPO, TOKENS, WEB_PORT,
-  api, assert, callTool, composeArgs, fetchViaScript, gateway, mcpSession, run,
+  api, assert, callTool, composeArgs, fetchViaScript, gateway, mcp, mcpSession, run,
   safeJson, toolText
 } from "./attachment-ref-testenv.mjs";
 
@@ -73,7 +73,14 @@ async function record(id, fn) {
 }
 
 // ── 上下文 ────────────────────────────────────────────────────────────────
-const ctx = {};
+const ctx = { sessions: {} };
+
+async function ensureWorkDir() {
+  if (!ctx.workDir) {
+    ctx.workDir = await mkdtemp(path.join(tmpdir(), "att-uat-fetch-"));
+  }
+  return ctx.workDir;
+}
 
 function rowsAsObjects(structuredContent) {
   const rows = structuredContent?.rows ?? [];
@@ -108,7 +115,8 @@ async function bringUp() {
         LUCY_ATTACHMENT_REF_SECRET_DIR: ctx.secretDir,
         LUCY_ATTACHMENT_REF_WEBUI_HOST_PORT: WEB_PORT,
         LUCY_ATTACHMENT_REF_PROXY_HOST_PORT: PROXY_PORT,
-        ATT_GATEWAY_HOST_PORT: GATEWAY_PORT
+        ATT_GATEWAY_HOST_PORT: GATEWAY_PORT,
+        ATT_PROBE_HOST_PORT: PROBE_PORT
       }
     });
   }
@@ -268,7 +276,7 @@ async function caseR0() {
   // tools/list 基线
   const session = await mcpSession(TOKENS.full, "att-uat-full");
   ctx.sessions.full = session;
-  const list = await callTool(TOKENS.full, session, "tools/list", {});
+  const list = await mcp(TOKENS.full, session, "tools/list", {});
   const names = (list.body?.result?.tools ?? []).map((t) => t.name).sort();
   assert(names.length > 0, "tools/list 为空");
   ctx.toolsBaseline = { names, digest: createHash("sha256").update(JSON.stringify(names)).digest("hex") };
@@ -330,21 +338,18 @@ async function case02() {
     dimensions: [{ field: "approval_attachment_ref.principal_id" }],
     measures: ["approval_attachment_ref.attachment_count"]
   });
-  const rlsVisible = probeRls.body?.result?.isError !== true && !probeRls?.error;
-  if (TRACK === "strict-a") {
-    assert(!rlsVisible, "strict-a：principal_id 发布台账后仍可见");
-  } else {
-    // compat 轨：如实登记平台 GAP（不得静默 PASS 该子断言）
-    if (rlsVisible) {
-      return {
-        verdict: "FAIL",
-        gap: "KNOWN_GAP principal_id 在 compat 轨语义层可见：field-exposure 台账落点与 KTX 0.16.0 冲突（docs/specs/lucy-20261114-field-exposure-ledger-landing-fix-spec.md 未授权实现）",
-        refs: [
-          "docs/qa/uat/suites/semantic-source-field-exposure/runs/2026-11-14-claude-macmini-p0-wave-b.md",
-          "docs/specs/lucy-20261114-field-exposure-ledger-landing-fix-spec.md"
-        ]
-      };
-    }
+  const rlsVisible = probeRls.body?.result?.isError !== true && !probeRls.body?.error;
+  if (rlsVisible) {
+    // compat 与 strict-a 轨在 ATT-02 阶段均未发布字段暴露台账（strict-a 在 ATT-EXP-STRICT 独立取证并恢复）：
+    // 如实登记平台 GAP，绝不静默 PASS 该子断言
+    return {
+      verdict: "FAIL",
+      gap: `KNOWN_GAP principal_id 在 ${TRACK} 轨语义层可见：field-exposure 台账落点与 KTX 0.16.0 冲突（docs/specs/lucy-20261114-field-exposure-ledger-landing-fix-spec.md 未授权实现${TRACK === "strict-a" ? "；台账发布取证见 ATT-EXP-STRICT" : ""}）`,
+      refs: [
+        "docs/qa/uat/suites/semantic-source-field-exposure/runs/2026-11-14-claude-macmini-p0-wave-b.md",
+        "docs/specs/lucy-20261114-field-exposure-ledger-landing-fix-spec.md"
+      ]
+    };
   }
   return {};
 }
@@ -463,8 +468,7 @@ async function case04() {
 }
 
 async function case05() {
-  const outDir = await mkdtemp(path.join(tmpdir(), "att-uat-fetch-"));
-  ctx.workDir = outDir;
+  const outDir = await ensureWorkDir();
   // 1500ms retry cap 已在 testenv 设置；正例：C-001 三附件
   const c1 = ctx.truth.attachments.filter((a) => a.docId === "maycur:WF-C-001");
   for (const t of c1) {
@@ -606,7 +610,8 @@ async function case09() {
   });
   assert(q.body?.result?.isError !== true && !q.body?.error, `ATT-09 查询失败: ${q.text.slice(0, 300)}`);
   // 二段：取件
-  const f = await fetchViaScript(["--provider", "att-approval", "--fetch-url", t.fetchUrl, "--digest-algo", "sha256", "--digest", t.sha256, "--out", ctx.workDir]);
+  const workDir = await ensureWorkDir();
+  const f = await fetchViaScript(["--provider", "att-approval", "--fetch-url", t.fetchUrl, "--digest-algo", "sha256", "--digest", t.sha256, "--out", workDir]);
   assert(f.code === 0, `ATT-09 取件失败: ${f.stdout}`);
   const windowEnd = new Date(Date.now() + 5_000); // 审计落盘宽容
   await new Promise((r) => setTimeout(r, 1_000));
@@ -640,7 +645,7 @@ async function case09() {
 
 async function case10() {
   const session = ctx.sessions.full;
-  const list = await callTool(TOKENS.full, session, "tools/list", {});
+  const list = await mcp(TOKENS.full, session, "tools/list", {});
   const names = (list.body?.result?.tools ?? []).map((t) => t.name).sort();
   const digest = createHash("sha256").update(JSON.stringify(names)).digest("hex");
   assert(digest === ctx.toolsBaseline.digest, `tools/list 漂移: baseline=${ctx.toolsBaseline.digest} now=${digest}`);
@@ -700,7 +705,8 @@ async function case12() {
   assert(cross.body?.result?.isError === true || cross.body?.error, "att_full 跨域查询应被拒");
   // 取件：md5 校验成交
   const t1 = ctx.truth.attachments.find((a) => a.attachmentId === "RCP-BS-001-01");
-  const f = await fetchViaScript(["--provider", "att-treasury", "--fetch-url", t1.fetchUrl, "--digest-algo", "md5", "--digest", t1.md5, "--out", ctx.workDir]);
+  const workDir = await ensureWorkDir();
+  const f = await fetchViaScript(["--provider", "att-treasury", "--fetch-url", t1.fetchUrl, "--digest-algo", "md5", "--digest", t1.md5, "--out", workDir]);
   assert(f.code === 0 && f.json.digest.hex === t1.md5, `资金域取件失败: ${f.stdout}${f.stderr}`);
   return { rows: objects.length, md5: r1.content_digest };
 }

@@ -28,6 +28,7 @@ const MAX_FETCH_URL_LENGTH = 512;
 const DEFAULT_MAX_RETRIES = 3;
 const DEFAULT_TIMEOUT_MS = 30_000;
 const RETRY_AFTER_CAP_MS = Number(process.env.ATT_FETCH_RETRY_CAP_MS ?? 30_000);
+const DEFAULT_MAX_BYTES = Number(process.env.ATT_FETCH_MAX_BYTES ?? 50 * 1024 * 1024);
 
 function fail(code, message) {
   return { ok: false, error: { code, message } };
@@ -147,8 +148,10 @@ async function main() {
         printAndExit(fail("RATE_LIMITED", "provider rate limit persisted after bounded retries"));
       }
       rateLimitRetries += 1;
-      const retryAfterSec = Number(res.headers.get("retry-after") ?? "1");
-      const waitMs = Math.min(Math.max(1, retryAfterSec) * 1000, RETRY_AFTER_CAP_MS);
+      const rawRetryAfter = res.headers.get("retry-after");
+      const parsedRetryAfter = rawRetryAfter !== null && rawRetryAfter.trim() !== "" ? Number(rawRetryAfter) : NaN;
+      const retryAfterSec = Number.isFinite(parsedRetryAfter) && parsedRetryAfter > 0 ? parsedRetryAfter : 1;
+      const waitMs = Math.min(retryAfterSec * 1000, RETRY_AFTER_CAP_MS);
       await sleep(waitMs);
       continue;
     }
@@ -174,7 +177,14 @@ async function main() {
     }
 
     const mimeType = res.headers.get("content-type") ?? "application/octet-stream";
+    const declaredLen = Number(res.headers.get("content-length"));
+    if (Number.isFinite(declaredLen) && declaredLen > DEFAULT_MAX_BYTES) {
+      printAndExit(fail("TOO_LARGE", "attachment exceeds client safety size limit"));
+    }
     const bytes = Buffer.from(await res.arrayBuffer());
+    if (bytes.length > DEFAULT_MAX_BYTES) {
+      printAndExit(fail("TOO_LARGE", "attachment exceeds client safety size limit"));
+    }
     if (expectedDigest) {
       const actual = createHash(digestAlgo).update(bytes).digest("hex");
       if (actual !== expectedDigest) {
@@ -191,7 +201,7 @@ async function main() {
     mkdirSync(outDir, { recursive: true });
     const baseName = fetchUrl.split("/").pop().replace(/[^a-zA-Z0-9._-]/g, "_");
     const localPath = path.join(outDir, `${baseName}.${randomUUID().slice(0, 8)}`);
-    writeFileSync(localPath, bytes);
+    writeFileSync(localPath, bytes, { mode: 0o600 });
     chmodSync(localPath, 0o600);
 
     printAndExit({
@@ -209,6 +219,7 @@ async function main() {
 const isMain = process.argv[1] && import.meta.url === new URL(`file://${path.resolve(process.argv[1])}`).href;
 if (isMain) {
   main().catch((err) => {
-    printAndExit(fail("INTERNAL", String(err?.message ?? err)));
+    const safeCode = err?.code ?? err?.name ?? "INTERNAL_ERROR";
+    printAndExit(fail("INTERNAL", `unexpected error (${String(safeCode)})`));
   });
 }

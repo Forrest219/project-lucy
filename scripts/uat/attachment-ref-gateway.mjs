@@ -50,7 +50,7 @@ export function createMockGateway(opts) {
   const registry = new Map();
   for (const att of manifest.attachments) {
     if (att.isDeleted) continue; // 删除传播：源侧已删 → 网关视为不存在（统一 404）
-    registry.set(`${att.docId}${att.attachmentId}`, att);
+    registry.set(`${att.docId}\0${att.attachmentId}`, att);
   }
   const baseGrants = new Set(manifest.grants[subject] ?? []);
 
@@ -192,7 +192,16 @@ export function createMockGateway(opts) {
       send(res, 404, UNIFORM_404_BODY);
       return;
     }
-    const [, , routeScope, docId, attachmentId] = match;
+    const [, , routeScope, rawDocId, rawAttachmentId] = match;
+    let docId;
+    let attachmentId;
+    try {
+      docId = decodeURIComponent(rawDocId);
+      attachmentId = decodeURIComponent(rawAttachmentId);
+    } catch {
+      send(res, 404, UNIFORM_404_BODY);
+      return;
+    }
 
     if (!authOk(req)) {
       send(res, 401, '{"error":{"code":"UNAUTHORIZED","message":"provider credential required"}}');
@@ -211,7 +220,7 @@ export function createMockGateway(opts) {
     const routeMatchesDomain =
       (routeScope === "workflows" && docId.startsWith("maycur:")) ||
       (routeScope === "treasury" && docId.startsWith("nexbank:"));
-    const att = registry.get(`${docId}${attachmentId}`);
+    const att = registry.get(`${docId}\0${attachmentId}`);
     // 四类拒绝 → 逐字节一致的静态 404：
     //  1) 撤权/他人单据（grants 无此 doc_id） 2) 不存在 3) 跨单拼接（registry 键未命中）
     //  4) 被排除类型（unsupportedType / 路由域不匹配）

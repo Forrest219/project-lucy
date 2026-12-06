@@ -179,12 +179,12 @@ export function validateReferenceView(db, viewName, { truth = null } = {}) {
       errors.push(vio("AS_OF_INVALID", `${at}: as_of 必须含时区`, { value: String(row.as_of) }));
     }
     // 防碰撞
-    const uniq = `${row.doc_id}${row.principal_id}${row.attachment_id}`;
+    const uniq = `${row.doc_id}\0${row.principal_id}\0${row.attachment_id}`;
     if (seenKey.has(uniq)) {
       errors.push(vio("ATTACHMENT_ID_DUPLICATE", `${at}: (doc_id, principal_id, attachment_id) 重复`));
     }
     seenKey.add(uniq);
-    const docKey = `${row.doc_id}${row.principal_id}`;
+    const docKey = `${row.doc_id}\0${row.principal_id}`;
     const byName = nameByDoc.get(docKey) ?? new Map();
     const ids = byName.get(row.file_name) ?? new Set();
     ids.add(row.attachment_id);
@@ -194,7 +194,7 @@ export function validateReferenceView(db, viewName, { truth = null } = {}) {
   // 同单（同 doc_id+principal）重名文件必须映射到互不相同的 attachment_id（防碰撞合同）
   for (const [docKey, byName] of nameByDoc) {
     for (const [fileName, ids] of byName) {
-      const rowsForName = rows.filter((r) => `${r.doc_id}${r.principal_id}` === docKey && r.file_name === fileName);
+      const rowsForName = rows.filter((r) => `${r.doc_id}\0${r.principal_id}` === docKey && r.file_name === fileName);
       if (ids.size !== rowsForName.length) {
         errors.push(vio("ATTACHMENT_ID_DUPLICATE", `${docKey}: 同名文件 ${fileName} 的 attachment_id 发生碰撞`));
       }
@@ -220,9 +220,9 @@ export function validateReferenceView(db, viewName, { truth = null } = {}) {
         }
       }
     }
-    const truthById = new Map(truth.attachments.map((a) => [`${a.docId}${a.attachmentId}`, a]));
+    const truthById = new Map(truth.attachments.map((a) => [`${a.docId}\0${a.attachmentId}`, a]));
     for (const row of rows) {
-      const t = truthById.get(`${row.doc_id}${row.attachment_id}`);
+      const t = truthById.get(`${row.doc_id}\0${row.attachment_id}`);
       if (!t) {
         errors.push(vio("TRUTH_MISMATCH", `${row.attachment_id}: 真值清单无此附件`));
         continue;
