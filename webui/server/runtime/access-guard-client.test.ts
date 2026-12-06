@@ -5,7 +5,7 @@ import { GUARD_SCHEMA_VERSION, type NarrowingGuard } from "./authorization-write
 import { ACCESS_GUARD_CUTOFF, ACCESS_GUARD_PROCESS, ACCESS_GUARD_RELEASE } from "./access-guard-channel.js";
 import {
   ACCESS_POLICY_ACTIVATE, ACCESS_POLICY_CONFIRM_CURRENT, ACCESS_POLICY_LEGACY_SWITCH,
-  confirmCurrentWalPolicy, createAccessWriteGuardSync, createWalDataPlaneActivation
+  confirmCurrentWalPolicy, createAccessWriteGuardSync, createWalDataPlaneActivation, releaseSweptGuards
 } from "./access-guard-client.js";
 
 const dataPlaneEpoch = "proxy-generation";
@@ -205,5 +205,25 @@ describe("createAccessWriteGuardSync.confirmCommittedPolicy (N-01)", () => {
       await expect(createAccessWriteGuardSync(switchPeer(reply).client).confirmCommittedPolicy(expected))
         .resolves.toEqual({ runtimeAck: false });
     }
+  });
+});
+
+describe("releaseSweptGuards — REQ-0171 D171-02", () => {
+  const swept = [{ operationId: "op-swept", writerGeneration: 1 }];
+
+  it("retries a refused release until the data plane confirms it", async () => {
+    const releaseUncommitted = vi.fn()
+      .mockRejectedValueOnce(new Error("unavailable"))
+      .mockRejectedValueOnce(new Error("unavailable"))
+      .mockResolvedValueOnce(undefined);
+    await expect(releaseSweptGuards({ releaseUncommitted }, swept, { intervalMs: 0 })).resolves.toBe(1);
+    expect(releaseUncommitted).toHaveBeenCalledTimes(3);
+    expect(releaseUncommitted).toHaveBeenCalledWith(swept[0]);
+  });
+
+  it("stops after the bounded attempts and reports nothing confirmed", async () => {
+    const releaseUncommitted = vi.fn().mockRejectedValue(new Error("unavailable"));
+    await expect(releaseSweptGuards({ releaseUncommitted }, swept, { attempts: 3, intervalMs: 0 })).resolves.toBe(0);
+    expect(releaseUncommitted).toHaveBeenCalledTimes(3);
   });
 });

@@ -114,6 +114,21 @@ export interface OperationClaimWriter {
   readonly dbPath: string;
   claim(input: ClaimOperationInput): OperationClaimOutcome;
   confirmNotCommitted(input: AbortOperationInput): OperationAbortOutcome;
+  /**
+   * REQ-0171 D171-02 — writer-start sweep. Only valid before this process has
+   * claimed anything. Every `claimed` row still durable at that point belongs to
+   * a previous writer that died before commit, so it moves to `not_committed`
+   * together with its pending guard rows, in one immediate transaction.
+   * Rows with a committed `policy_rev` on any guard are never touched.
+   * Refused (no rows touched, `skipped` set) once this writer has claimed.
+   */
+  sweepOrphanedClaims(): OrphanedClaimSweep;
+}
+
+export interface OrphanedClaimSweep {
+  readonly swept: ReadonlyArray<{ readonly operationId: string; readonly writerGeneration: number }>;
+  /** Set only when the sweep was refused and nothing was touched. */
+  readonly skipped?: "in_transaction" | "writer_already_claimed";
 }
 
 /** Internal control-flow signal: roll back the immediate transaction while
@@ -271,11 +286,53 @@ export function createOperationClaimWriter(conn: WalConnection): OperationClaimW
     return { status: "not_committed" };
   });
 
+  const selectOrphans = db.prepare(
+    `SELECT operation_id FROM idempotency_keys k
+      WHERE k.status = 'claimed'
+        AND NOT EXISTS (SELECT 1 FROM revocation_guards g
+                         WHERE g.operation_id = k.operation_id AND g.policy_rev IS NOT NULL)`
+  );
+  const selectPendingGuardGenerations = db.prepare(
+    `SELECT writer_generation FROM revocation_guards
+      WHERE operation_id = ? AND state = 'pending' AND policy_rev IS NULL`
+  );
+  const sweepGuard = db.prepare(
+    `UPDATE revocation_guards SET state = 'not_committed', resolved_at = ?
+      WHERE operation_id = ? AND writer_generation = ? AND state = 'pending' AND policy_rev IS NULL`
+  );
+  const sweepOperation = db.prepare(
+    `UPDATE idempotency_keys SET status = 'not_committed', updated_at = ?
+      WHERE operation_id = ? AND status = 'claimed'`
+  );
+  const sweepInTransaction = db.transaction((): OrphanedClaimSweep => {
+    const now = nowIso();
+    const swept: Array<{ operationId: string; writerGeneration: number }> = [];
+    for (const { operation_id: operationId } of selectOrphans.all() as Array<{ operation_id: string }>) {
+      const generations = selectPendingGuardGenerations.all(operationId) as Array<{ writer_generation: number }>;
+      for (const { writer_generation: writerGeneration } of generations) {
+        if (sweepGuard.run(now, operationId, writerGeneration).changes === 1) {
+          swept.push({ operationId, writerGeneration });
+        }
+      }
+      sweepOperation.run(now, operationId);
+    }
+    return { swept };
+  });
+
+  // Once this writer has attempted a claim, its own in-flight rows are no longer
+  // "orphans of a previous writer"; sweeping after that point would be unsafe.
+  let claimAttempted = false;
   return {
     dbPath: conn.dbPath,
+    sweepOrphanedClaims(): OrphanedClaimSweep {
+      if (db.inTransaction) return { swept: [], skipped: "in_transaction" };
+      if (claimAttempted) return { swept: [], skipped: "writer_already_claimed" };
+      return sweepInTransaction.immediate();
+    },
     claim(input: ClaimOperationInput): OperationClaimOutcome {
       validateClaimInput(input);
       if (db.inTransaction) return { status: "recovery_required" };
+      claimAttempted = true;
       return claimInTransaction.immediate(input);
     },
     confirmNotCommitted(input: AbortOperationInput): OperationAbortOutcome {

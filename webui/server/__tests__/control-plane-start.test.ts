@@ -261,6 +261,33 @@ describe("REQ-0173 split WAL write profile governed read surface (admission gate
     }
   });
 
+  it("reaches the ops-step UAT injection surface only under the explicit UAT flag (REQ-0171 D171-01)", async () => {
+    const { buildServer } = await import("../index.js");
+    const previous = process.env.LUCY_OPS_STEP_UAT;
+    try {
+      process.env.LUCY_OPS_STEP_UAT = "1";
+      const open = buildServer({ splitReadOnlyTest: true });
+      try {
+        const res = await open.inject({ method: "GET", url: "/api/admin/ops-step-uat/display-hold" });
+        expect(res.statusCode).not.toBe(503);
+      } finally {
+        await open.close();
+      }
+      delete process.env.LUCY_OPS_STEP_UAT;
+      const closed = buildServer({ splitReadOnlyTest: true });
+      try {
+        const res = await closed.inject({ method: "GET", url: "/api/admin/ops-step-uat/display-hold" });
+        expect(res.statusCode).toBe(503);
+        expect(res.json()).toMatchObject({ error: { code: "ACCESS_GUARD_SYNC_UNAVAILABLE" } });
+      } finally {
+        await closed.close();
+      }
+    } finally {
+      if (previous === undefined) delete process.env.LUCY_OPS_STEP_UAT;
+      else process.env.LUCY_OPS_STEP_UAT = previous;
+    }
+  });
+
   it("subjects the admitted heavy reads to the control admission pause", async () => {
     const { buildServer } = await import("../index.js");
     const { resetAuditDbForTests } = await import("../admin/audit.js");

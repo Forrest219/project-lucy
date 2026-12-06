@@ -175,9 +175,18 @@ func (s *Supervisor) Init(now time.Time) error {
 	for _, name := range NamedChildren {
 		rt := s.children[name]
 		if rt.st.Circuit.Open {
-			rt.st.Phase = PhaseCircuitOpen
-			s.persist(rt)
-			continue
+			// REQ-0171 D171-04: a breaker persisted by a previous supervisor
+			// process must not strand the child. Operators fix the cause
+			// (config, volume, image) and restart the container; a skipped spawn
+			// would then wait up to the full 30-minute window with no way to
+			// clear it. Grant exactly one boot trial. FailureTimes are kept, so a
+			// further failure re-opens the circuit at once only while the rolling
+			// window still holds CircuitFailureLimit failures (circuitFailure); after
+			// a long gap the child restarts with normal backoff and must re-accumulate.
+			// Every supervisor process start grants one new trial by design: an
+			// operator restart is the repair action, not an automatic retry loop.
+			rt.st.Circuit.Open = false
+			s.event(Event{Type: EvCircuitHalfOpen, Child: name, Detail: map[string]any{"reason": "supervisor_boot"}})
 		}
 		if err := s.spawnChild(s.children[name], now, "boot"); err != nil {
 			s.logf("initial spawn of %s failed: %v", name, err)

@@ -84,6 +84,57 @@ func TestRollingCircuitBreaker(t *testing.T) {
 	}
 }
 
+// REQ-0171 D171-04: a breaker persisted by an earlier supervisor process must
+// not strand the child across a restart. Exactly one boot trial is granted, and
+// a failure during that trial re-opens the circuit at once.
+func TestPersistedCircuitGrantsOneBootTrial(t *testing.T) {
+	env := newTestEnv(t, nil)
+	env.initSpawns()
+	env.markAllReady()
+
+	for i := 0; i < 5; i++ {
+		env.procs.kill(stateOf(t, env.sup, ChildKtxDaemon).PID, 137, "KILL")
+		env.advance()
+		env.step(20 * time.Second)
+	}
+	if !stateOf(t, env.sup, ChildKtxDaemon).Circuit.Open {
+		t.Fatal("precondition: circuit must be open before the restart")
+	}
+
+	// Restart the supervisor process on the same state directory.
+	restarted := newWithDeps(env.sup.cfg, deps{
+		clock:         env.clock,
+		procs:         env.procs,
+		pr:            newProcReader(env.procDir),
+		probe:         env.probe.run,
+		procRoot:      env.procDir,
+		selfPath:      "/fake/lucy-supervisor",
+		allowNonLinux: true,
+	})
+	restarted.ipcRuntimeDir = env.sup.ipcRuntimeDir
+	restarted.event = func(ev Event) { env.events = append(env.events, ev) }
+	restarted.logf = func(string, ...any) {}
+	env.sup = restarted
+	if err := restarted.Init(env.clock.Now()); err != nil {
+		t.Fatalf("restart init: %v", err)
+	}
+
+	st := stateOf(t, restarted, ChildKtxDaemon)
+	if st.Phase == PhaseCircuitOpen {
+		t.Fatalf("persisted circuit stranded the child after restart: phase=%s", st.Phase)
+	}
+	if !hasEvent(env.eventTypes(), EvCircuitHalfOpen) {
+		t.Fatalf("missing boot half-open event: %v", env.eventTypes())
+	}
+
+	// The boot trial fails again: the circuit must re-open without waiting for a window.
+	env.procs.kill(st.PID, 137, "KILL")
+	env.advance()
+	if st := stateOf(t, restarted, ChildKtxDaemon); !st.Circuit.Open {
+		t.Fatalf("failed boot trial must re-open the circuit: %+v", st.Circuit)
+	}
+}
+
 // A proxy restart exceeding the 15s recovery deadline records a breach as
 // evidence while recovery still proceeds.
 func TestRecoveryDeadlineBreach(t *testing.T) {

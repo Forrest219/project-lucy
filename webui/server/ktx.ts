@@ -145,9 +145,12 @@ export async function validateSource(
   conn: string,
   _schema: string,
   table: string,
-  execFileImpl: ExecFileImpl = execFile
+  execFileImpl: ExecFileImpl = execFile,
+  // REQ-0173 ops lock window: the caller already mirrored the content root once
+  // after its last write, so repeated per-table validation skips the full mirror.
+  options: { mirrorPrepared?: boolean } = {}
 ): Promise<ValidationResult> {
-  await prepareSemanticLayerForKtx(projectRoot);
+  if (!options.mirrorPrepared) await prepareSemanticLayerForKtx(projectRoot);
 
   return new Promise((resolve, reject) => {
     execFileImpl(

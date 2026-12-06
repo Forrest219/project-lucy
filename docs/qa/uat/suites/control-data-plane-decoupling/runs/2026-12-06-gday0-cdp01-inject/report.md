@@ -24,3 +24,10 @@
 
 - `uat-inject.override.yml` 仅用于本栈；若后续栈恢复，删除该 override 即可回到正常形态。
 - ≠ 功能合同收口；≠ UAT PASS；≠ 可上线。
+
+## 复核修正（2026-12-07，不改写上文原始观测）
+
+- 上文「归因与维修方向」中的 **access-guard 通道不自动重连** 判断不成立。复核发现 `ACCESS_GUARD_SYNC_UNAVAILABLE` 由 split 控制面路由白名单的默认拒绝兜底（`webui/server/index.ts`，`splitReadOnlyTest` 钩子）对非白名单路由直接返回，与守卫通道状态无关；`/api/admin/ops-step-uat/*` 不在白名单内，因此注入面在任何情况下都会得到该 503。单测（`control-plane-start.test.ts`）在无守卫通道参与时即可复现。
+- 修复：仅当 `LUCY_OPS_STEP_UAT=1` 时放行 `/api/admin/ops-step-uat/*`；未开时仍落入原兜底。
+- 状态：代码与单测已落，**未经实机复验**；CDP-01 的 BLOCKED 判定待在候选镜像上重跑后再裁定。
+- ≠ UAT PASS；≠ 可上线。

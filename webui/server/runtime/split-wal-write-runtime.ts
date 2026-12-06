@@ -110,7 +110,10 @@ import {
 } from "../access-store/wal-write-service.js";
 import type { AccessColdSnapshot, AccessDataPlaneReader } from "../access-store/types.js";
 import { createUdsIpcClient } from "../ipc/uds-provider.js";
-import { confirmCurrentWalPolicy, createWalDataPlaneActivation } from "./access-guard-client.js";
+import {
+  confirmCurrentWalPolicy, createAccessWriteGuardSync, createWalDataPlaneActivation, releaseSweptGuards
+} from "./access-guard-client.js";
+import { createOperationClaimWriter } from "../access-store/wal-operation-claims.js";
 import type { ControlActiveConfirmation } from "./ops-authority-seam.js";
 import { createCurrentWalWriteProof } from "./wal-current-write-proof.js";
 import { createWalOpsDependencyRuntime, type WalOpsDependencyRuntime } from "./wal-ops-dependency-runtime.js";
@@ -1145,8 +1148,22 @@ export async function createSplitWalWriteRuntime(options: {
   const writer = await openPrivateAccessWriter(projectRoot);
   try {
     const socketPath = path.join(ipcDirectory, "proxy.sock");
-    const activate = createWalDataPlaneActivation(createUdsIpcClient({ socketPath, timeoutMs: 3_000 }));
+    const activationClient = createUdsIpcClient({ socketPath, timeoutMs: 3_000 });
+    const activate = createWalDataPlaneActivation(activationClient);
     const confirmClient = createUdsIpcClient({ socketPath, timeoutMs: 3_000 });
+    // REQ-0171 D171-02: a previous writer that died before commit leaves a
+    // pending guard behind, and the data plane keeps it in memory. Resolve those
+    // rows first, then release them in the data plane (non-blocking, retried).
+    const swept = createOperationClaimWriter(writer).sweepOrphanedClaims();
+    if (swept.swept.length > 0) {
+      void releaseSweptGuards(createAccessWriteGuardSync(activationClient), swept.swept).then((confirmed) => {
+        if (confirmed < swept.swept.length) {
+          console.error(
+            `[split-wal] swept guard release unconfirmed: ${swept.swept.length - confirmed} of ${swept.swept.length} still held by the data plane`
+          );
+        }
+      });
+    }
     return createSplitWalWritePorts({
       projectRoot,
       reader,

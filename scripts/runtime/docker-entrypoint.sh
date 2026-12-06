@@ -1445,6 +1445,20 @@ if [[ "${LUCY_SPLIT_READONLY_TEST:-0}" == "1" ]]; then
     echo "[lucy] standalone supervisor requires LUCY_SPLIT_RUNTIME=1 or LUCY_WEBUI_TEST_PROFILE=1" >&2
     exit 2
   fi
+  # REQ-0171 D171-03: a fresh WAL volume has no .lucy-access/access.sqlite and the
+  # runtime refuses to start on it. Run the one-shot legacy→WAL import here, so a
+  # fresh volume boots without a manual runbook step. Once access.sqlite exists the
+  # import is skipped; restarts never re-stage. A failing import stops the boot.
+  # Scope: this block only exists on the split test profile (the branch above); the
+  # production/dev profile has no split WAL authority to stage and is unchanged.
+  if [[ "${LUCY_SPLIT_WAL_READONLY_TEST:-0}" == "1" && ! -f "${PROJECT_ROOT}/.lucy-access/access.sqlite" ]]; then
+    echo "[lucy] fresh WAL volume: staging access authority migration" >&2
+    if ! stage_out="$(cd "${APP_ROOT}/webui" && node --import tsx server/runtime/start-split-test-plane.ts stage-access-wal 2>&1)"; then
+      echo "[lucy] stage-access-wal failed: ${stage_out}" >&2
+      exit 2
+    fi
+    echo "[lucy] ${stage_out}" >&2
+  fi
   export KTX_MCP_HOST KTX_MCP_PORT
   export UV_THREADPOOL_SIZE="${UV_THREADPOOL_SIZE:-16}"
   child_runner="${APP_ROOT}/scripts/runtime/run-split-test-plane.sh"

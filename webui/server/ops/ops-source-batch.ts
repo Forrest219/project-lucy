@@ -865,8 +865,18 @@ export class OpsSourceImportAdapter implements OpsToolAdapter {
           }
 
           // ── 4. 逐目标校验（复用既有 validateSource） ───────────────────────
-          for (const target of members) {
-            const validation = await validateSource(ctx.projectRoot, target.connectionId, target.schema, target.table);
+          // REQ-0173：内容根→项目根镜像只在写入全部完成后做一次（首个目标执行，后续目标
+          // 跳过）。前提（显式约束）：本循环内禁止任何内容根写入；若将来需要在校验循环中
+          // 写入，必须先恢复逐目标镜像。每目标仍各跑一次 `ktx sl validate`。
+          for (const [index, target] of members.entries()) {
+            const validation = await validateSource(
+              ctx.projectRoot,
+              target.connectionId,
+              target.schema,
+              target.table,
+              undefined,
+              { mirrorPrepared: index > 0 }
+            );
             if (validation && typeof validation === "object" && "ok" in validation && validation.ok === false) {
               throw new OpsSourceImportError(
                 OPS_SOURCE_VALIDATION_FAILED,

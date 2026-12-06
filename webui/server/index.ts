@@ -1109,6 +1109,8 @@ export function buildServer(options: {
       // REQ-0171 T09 — 单独显式开关放行的唯一写口：既有正式 Role 的 description-only PATCH。
       if (request.method === "PATCH" && options.splitWalRoleWrite && SPLIT_WAL_ROLE_DESCRIPTION_WRITE.test(route)) return;
       if (options.splitWalWrite && SPLIT_WAL_MUTATIONS[request.method]?.some((allowed) => allowed.test(route))) return;
+      // REQ-0171 D171-01 — 行为注入面只在显式 UAT 开关下放行；未开时仍落入下方默认拒绝兜底。
+      if (process.env.LUCY_OPS_STEP_UAT === "1" && route.startsWith("/api/admin/ops-step-uat/")) return;
       await reply.code(503).send({
         ok: false,
         error: { code: "ACCESS_GUARD_SYNC_UNAVAILABLE", message: "配置写入暂不可用，请在服务恢复后重试。" }

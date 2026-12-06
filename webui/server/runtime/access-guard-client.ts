@@ -41,9 +41,12 @@ async function requestWithEpoch<T>(
   };
 }
 
+/** The release exchange needs only the identity of the guard, never its scope. */
+export type GuardRef = Pick<NarrowingGuard, "operationId" | "writerGeneration">;
+
 async function releaseGuardViaProxy(
   client: Pick<UdsIpcClient, "call">,
-  guard: NarrowingGuard,
+  guard: GuardRef,
   legacyAuditId?: number
 ): Promise<void> {
   const deadline = performance.now() + 250;
@@ -76,7 +79,7 @@ export function createAccessWriteGuardSync(client: Pick<UdsIpcClient, "call">) {
         return { status: "unknown" } as const;
       }
     },
-    async releaseUncommitted(guard: NarrowingGuard, legacyAuditId?: number) {
+    async releaseUncommitted(guard: GuardRef, legacyAuditId?: number) {
       await releaseGuardViaProxy(client, guard, legacyAuditId);
     },
     async confirmCommittedPolicy(input: {
@@ -141,6 +144,34 @@ export async function confirmCurrentWalPolicy(
   }>(ACCESS_POLICY_CONFIRM_CURRENT, { ...expected, dataPlaneEpoch }, { timeoutMs, signal });
   return !signal.aborted && beforeDeadline(deadline) && result?.status === "active" && result.dataPlaneEpoch === dataPlaneEpoch &&
     result.operationId === expected.operationId && result.rev === expected.rev && result.version === expected.version;
+}
+
+/**
+ * REQ-0171 D171-02: release, in the data plane, the guards a writer start proved
+ * not committed. Each guard is retried until the data plane confirms it. The
+ * `not_committed` release is idempotent, so retries and a proxy that never held
+ * the guard are both safe. Never throws; returns how many were confirmed.
+ */
+export async function releaseSweptGuards(
+  sync: { releaseUncommitted(guard: GuardRef): Promise<void> },
+  guards: readonly GuardRef[],
+  options: { attempts?: number; intervalMs?: number } = {}
+): Promise<number> {
+  const attempts = options.attempts ?? 60;
+  const intervalMs = options.intervalMs ?? 1_000;
+  let confirmed = 0;
+  for (const guard of guards) {
+    for (let attempt = 1; attempt <= attempts; attempt += 1) {
+      try {
+        await sync.releaseUncommitted(guard);
+        confirmed += 1;
+        break;
+      } catch {
+        if (attempt < attempts) await new Promise<void>((resolve) => setTimeout(resolve, intervalMs).unref());
+      }
+    }
+  }
+  return confirmed;
 }
 
 export function createWalDataPlaneActivation(client: Pick<UdsIpcClient, "call">): WalDataPlaneActivation {

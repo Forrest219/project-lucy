@@ -491,3 +491,76 @@ describe("two-connection contention", () => {
     expect(reader.prepare(countRows).get()).toEqual({ n: 1 });
   });
 });
+
+describe("sweepOrphanedClaims() — REQ-0171 D171-02 writer-start sweep", () => {
+  it("moves an orphaned claim and its pending guard to not_committed in one step", () => {
+    const prior = openWriter();
+    expect(prior.claim(CLAIM)).toEqual({ status: "claimed" });
+    installGuard(CLAIM.operationId, 1);
+
+    // The sweep runs in the next process, before it has claimed anything.
+    const next = openWriter();
+    expect(next.sweepOrphanedClaims().swept).toEqual([{ operationId: CLAIM.operationId, writerGeneration: 1 }]);
+    expect(readOperation(CLAIM.operationId)?.status).toBe("not_committed");
+    expect(readGuard(CLAIM.operationId, 1)?.state).toBe("not_committed");
+    // Idempotent: a second sweep finds nothing left to resolve.
+    expect(next.sweepOrphanedClaims().swept).toEqual([]);
+  });
+
+  it("leaves committed and recovery-required operations untouched", () => {
+    // The previous writer leaves the rows; a fresh writer (next process) runs the start-up sweep.
+    const prior = openWriter();
+    expect(prior.claim(CLAIM)).toEqual({ status: "claimed" });
+    simulateCommittedOperation(CLAIM.operationId, {
+      operationId: CLAIM.operationId, policyRev: 1, persisted: true, runtimeAck: false
+    });
+    const other = { operationId: "op-2", actor: "admin-a", requestDigest: "sha256:bb02" } as const;
+    expect(prior.claim(other)).toEqual({ status: "claimed" });
+    setOperationStatusExternally(other.operationId, "recovery_required");
+
+    const next = openWriter();
+    expect(next.sweepOrphanedClaims()).toEqual({ swept: [] });
+    expect(readOperation(CLAIM.operationId)?.status).toBe("committed");
+    expect(readOperation(other.operationId)?.status).toBe("recovery_required");
+  });
+
+  it("never sweeps a claimed row whose guard already carries a committed policy_rev (partial-commit middle state)", () => {
+    const prior = openWriter();
+    expect(prior.claim(CLAIM)).toEqual({ status: "claimed" });
+    installGuard(CLAIM.operationId, 1);
+    // Middle state: a revision row names this operation and the guard carries its policy rev,
+    // while the operation row never flipped to committed.
+    const db = openSecondConnection();
+    db.prepare(
+      `INSERT INTO policy_revisions (policy_rev, base_rev, access_commit_rev, catalog_rev, row_policy_template_rev,
+        operation_id, access_config_digest, source_map_version, enabled_tables_digest, guard_watermark,
+        changed_role_ids, changed_agent_ids, participating_revs, committed_at)
+       VALUES (2, 1, 1, 0, 0, ?, 'sha256:mid', 'sm-mid', 'et-mid', 0, '[]', '[]', '[]', ?)`
+    ).run(CLAIM.operationId, new Date().toISOString());
+    db.prepare("UPDATE revocation_guards SET policy_rev = 2 WHERE operation_id = ? AND writer_generation = ?")
+      .run(CLAIM.operationId, 1);
+
+    const next = openWriter();
+    expect(next.sweepOrphanedClaims()).toEqual({ swept: [] });
+    expect(readOperation(CLAIM.operationId)?.status).toBe("claimed");
+    expect(readGuard(CLAIM.operationId, 1)?.state).toBe("pending");
+    const stamped = openSecondConnection()
+      .prepare("SELECT policy_rev FROM revocation_guards WHERE operation_id = ? AND writer_generation = ?")
+      .pluck()
+      .get(CLAIM.operationId, 1);
+    expect(stamped).toBe(2);
+  });
+
+  it("refuses to sweep once this writer has attempted a claim, and touches nothing", () => {
+    const prior = openWriter();
+    expect(prior.claim(CLAIM)).toEqual({ status: "claimed" });
+    installGuard(CLAIM.operationId, 1);
+
+    const writer = openWriter();
+    const other = { operationId: "op-2", actor: "admin-a", requestDigest: "sha256:bb02" } as const;
+    expect(writer.claim(other)).toEqual({ status: "claimed" });
+    expect(writer.sweepOrphanedClaims()).toEqual({ swept: [], skipped: "writer_already_claimed" });
+    expect(readOperation(CLAIM.operationId)?.status).toBe("claimed");
+    expect(readGuard(CLAIM.operationId, 1)?.state).toBe("pending");
+  });
+});

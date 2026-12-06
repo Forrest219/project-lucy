@@ -1386,6 +1386,35 @@ describe("REQ-0171 T08 后锁权威终判（C6.2）", () => {
   });
 });
 
+describe("REQ-0173 锁内校验：同组只做一次内容镜像", () => {
+  it("同 Manifest 两张表同组提交：内容镜像准备一次，逐表各校验一次", async () => {
+    const adapter = new OpsSourceImportAdapter();
+    const { planId, digest } = await preview(adapter, [
+      { connectionId: "conn_a", schema: "s1", table: "orders", yaml: schemaImport("orders", "mirror_once_a") },
+      { connectionId: "conn_a", schema: "s1", table: "items", yaml: schemaImport("items", "mirror_once_b") }
+    ]);
+    vi.mocked(validateSource).mockClear();
+
+    const envelope = await runOpsCommit({
+      adapter,
+      projectRoot,
+      actor: "ops_agent",
+      delegatedFrom: null,
+      idempotencyKey: "idem-source-mirror-once",
+      planId,
+      confirmDigest: digest,
+      requestTargetIds: ["conn_a:s1:orders", "conn_a:s1:items"],
+      grants: GRANTS,
+      tool: getOpsToolSpec(TOOL)
+    });
+    expect(envelope.ok, JSON.stringify(envelope)).toBe(true);
+    if (!envelope.ok) return;
+    expect((envelope.data as { succeeded: number }).succeeded).toBe(2);
+    const mirrorFlags = vi.mocked(validateSource).mock.calls.map((call) => (call[5] as { mirrorPrepared?: boolean } | undefined)?.mirrorPrepared === true);
+    expect(mirrorFlags).toEqual([false, true]);
+  });
+});
+
 /**
  * 列出某表的历史快照文件（相对路径）。
  *
