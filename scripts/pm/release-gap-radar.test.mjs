@@ -332,3 +332,85 @@ test("closed train blocker that left the train is accepted only with a recorded 
   assert.equal(bad.scopeAlignmentIssues.length, 1);
   assert.match(bad.scopeAlignmentIssues[0], /REQ-0941/);
 });
+
+test("GAP-LEGACY-CLOSEOUT lists closeout-list entries that lack a judgement", () => {
+  const scope = `
+## 本次发版阻断项
+
+| 稳定 ID | 波次／闸 | 类别 | 静态合同边界 |
+|---|---|---|---|
+| \`REQ-0951\` | 波次 1 | 底座 | 隔离 |
+
+## 拉取清单
+
+### 同列车非核心跟踪
+
+- **统一收口清单（巡检用）**：\`REQ-0952\`、\`REQ-0953\`、\`REQ-0954\`、\`REQ-0955\`、\`REQ-0956\`、\`REQ-0957\`、\`REQ-0958\`
+`;
+  const backlog = `
+| 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
+|---|---|---|---|---|---|---|---|
+| REQ-0951 | — | 需求 | P0 | 在车阻断 | S4｜ | v0.99.0 | [正文](entries/REQ-0951.md) |
+| REQ-0952 | — | 需求 | P1 | S5 且测试台通过 | S5.func｜ | v0.99.0 | [正文](entries/REQ-0952.md) |
+| REQ-0953 | — | 需求 | P1 | S5 但测试台 BLOCKED | S5.func｜ | v0.99.0 | [正文](entries/REQ-0953.md) |
+| REQ-0954 | — | 需求 | P1 | 终态码 | S5.defer｜ | — | [正文](entries/REQ-0954.md) |
+| REQ-0955 | — | 需求 | P1 | 复测失败后改挂未关闭列车 | S4｜ | v0.45.0 | [正文](entries/REQ-0955.md) |
+| REQ-0956 | — | 需求 | P1 | 仍待复测 | S4｜ | v0.99.0 | [正文](entries/REQ-0956.md) |
+| REQ-0957 | — | 需求 | P1 | 目标版本被清空（静默滑出） | S4｜ | — | [正文](entries/REQ-0957.md) |
+`;
+  const index = `
+| Suite | 总账 ID | 路径 | 必做环境 | 最近跑次 | 结果 |
+|---|---|---|---|---|---|
+| \`UAT-SUITE-L2\` | **REQ-0952** | [l2](l2/suite.md) | lean | r1 | **PASS** |
+| \`UAT-SUITE-L3\` | **REQ-0953** | [l3](l3/suite.md) | lean | r1 | **BLOCKED** |
+| \`UAT-SUITE-L6\` | **REQ-0956** | [l6](l6/suite.md) | lean | r1 | **FAIL** |
+`;
+  const run = (backlogText) =>
+    analyzeRelease({
+      version: "v0.99.0",
+      scopeText: scope,
+      releaseJsonText: JSON.stringify({ commit: "PENDING" }),
+      backlogTexts: [backlogText],
+      indexText: index,
+      closedVersions: ["v0.98.0"],
+      scopeVersions: ["v0.99.0"],
+      readSpec: () => null,
+    });
+
+  const report = run(backlog);
+  assert.equal(report.legacyCloseout.total, 7);
+  assert.equal(report.legacyCloseout.judged, 3);
+  assert.deepEqual(
+    report.legacyCloseout.pending.map((p) => p.id),
+    ["REQ-0953", "REQ-0956", "REQ-0957", "REQ-0958"]
+  );
+  assert.equal(report.legacyCloseout.pending.find((p) => p.id === "REQ-0958").reason, "未在常青池登记");
+  const gap = report.gaps.find((g) => g.code === "GAP-LEGACY-CLOSEOUT");
+  assert.ok(gap);
+  assert.equal(gap.severity, "YELLOW");
+  assert.match(gap.detail, /REQ-0953.*BLOCKED/);
+  assert.doesNotMatch(gap.detail, /REQ-0952|REQ-0954|REQ-0955/);
+
+  const cleared = run(
+    backlog
+      .replace("S5.func｜ | v0.99.0 | [正文](entries/REQ-0953.md)", "S5.defer｜ | v0.99.0 | [正文](entries/REQ-0953.md)")
+      .replace("| S4｜ | v0.99.0 | [正文](entries/REQ-0956.md)", "| S4｜ | v0.45.0 | [正文](entries/REQ-0956.md)")
+      .replace("| S4｜ | — | [正文](entries/REQ-0957.md)", "| S5.wont｜ | — | [正文](entries/REQ-0957.md)")
+      .concat("| REQ-0958 | — | 需求 | P1 | 补登记 | S5.defer｜ | — | [正文](entries/REQ-0958.md) |\n")
+  );
+  assert.equal(cleared.legacyCloseout.pending.length, 0);
+  assert.equal(cleared.gaps.some((g) => g.code === "GAP-LEGACY-CLOSEOUT"), false);
+
+  const noList = analyzeRelease({
+    version: "v0.99.0",
+    scopeText: scope.replace("统一收口清单", "其它清单"),
+    releaseJsonText: JSON.stringify({ commit: "PENDING" }),
+    backlogTexts: [backlog],
+    indexText: index,
+    closedVersions: [],
+    scopeVersions: ["v0.99.0"],
+    readSpec: () => null,
+  });
+  assert.equal(noList.legacyCloseout.total, 0);
+  assert.equal(noList.gaps.some((g) => g.code === "GAP-LEGACY-CLOSEOUT"), false);
+});

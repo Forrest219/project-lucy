@@ -666,6 +666,48 @@ export function analyzeRelease({
     });
   }
 
+  // 前序列车遗留项统一收口：范围单「统一收口清单」逐条须有判定（PASS 记 S5／终态码／改挂其它列车），否则黄灯。
+  const closeoutLine = scopeText.split("\n").find((l) => l.includes("统一收口清单"));
+  const closeoutIds = closeoutLine ? extractReqIds(closeoutLine) : [];
+  const legacyPending = [];
+  for (const id of closeoutIds) {
+    const entry = demand.get(id);
+    if (!entry) {
+      legacyPending.push({ id, reason: "未在常青池登记" });
+      continue;
+    }
+    const specRels = inventoryPrimarySpecRels(entry.links);
+    const specRaw = specRels[0] ? readSpec(specRels[0]) : null;
+    const poolStage = inventoryStagePrefix(entry.stage) ?? "";
+    const code = (specRaw ? parseHeaderMetadata(specRaw).stage : poolStage) || poolStage;
+    const suites = uatByReq.get(id) ?? [];
+    const tv = stripCodeAndBold(entry.targetVersion ?? "");
+    if (/^S5\.(?:defer|wont|superseded)$/.test(code)) continue;
+    if (code === "S5" || code === "S5.func") {
+      if (suites.every((u) => isUatPassingVerdict(u))) continue;
+      legacyPending.push({ id, reason: `S5 证据缺口：${suites.map((u) => u.verdict).join("／")}` });
+      continue;
+    }
+    if (/^v\d+\.\d+\.\d+$/.test(tv) && tv !== version && !closedVersions.includes(tv)) continue;
+    const verdicts = suites.length ? suites.map((u) => u.verdict).join("／") : "无套件";
+    legacyPending.push({ id, reason: `${deriveEffectiveStage(code, suites)}／${verdicts}` });
+  }
+  const legacyCloseout = {
+    total: closeoutIds.length,
+    judged: closeoutIds.length - legacyPending.length,
+    pending: legacyPending,
+  };
+  if (legacyPending.length > 0) {
+    gaps.push({
+      severity: "YELLOW",
+      code: "GAP-LEGACY-CLOSEOUT",
+      item: `前序列车遗留收口（${legacyPending.length}/${closeoutIds.length} 条未判定）`,
+      detail: `锁仓前须逐条判定（复测 PASS 记 S5；否则写明去向：降回 S4.x／S5.defer／S5.wont／改挂其它列车），不得无记录滑入下一列车。未判定：${legacyPending
+        .map((p) => `\`${p.id}\`（${p.reason}）`)
+        .join("、")}`,
+    });
+  }
+
   const activeFunnelTotal =
     funnel.S1 + funnel.S2 + funnel.S3 + funnel["S4.1"] + funnel["S4.2"] + funnel.S5;
 
@@ -685,6 +727,7 @@ export function analyzeRelease({
     uatBySuiteCount: uatBySuite.size,
     gaps,
     s5EvidenceGaps,
+    legacyCloseout,
     funnel: { ...funnel, activeTotal: activeFunnelTotal },
     counts: {
       blockersTotal: blockers.length,
