@@ -1,0 +1,13 @@
+{
+  "xlLiveTables": 12000,
+  "xlLiveStatus": "ok",
+  "xlReadChannel": "metadata",
+  "xlLiveMs": 139,
+  "xlStructureStatus": 200,
+  "xlStructureNamesOnly": true,
+  "xlStructureTableCount": 12000,
+  "xlStructureMs": 3297,
+  "schemasCount": 3,
+  "bto01Ready": true,
+  "bto02Ready": true
+}
