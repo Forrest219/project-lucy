@@ -172,6 +172,19 @@ vi.mock("../admin/audit.js", () => ({
   registerAuditRoutes: vi.fn()
 }));
 
+/** REQ-0172 WRC-01 CR2-B4 — 权限编译调用计数插桩（保留原实现，仅记录调用次数）。 */
+const previewCompileSpy = vi.hoisted(() => ({ calls: 0 }));
+vi.mock("../proxy/acl.js", async (importOriginal) => {
+  const orig = await importOriginal<typeof import("../proxy/acl.js")>();
+  return {
+    ...orig,
+    previewAgentPermissionsForAdmin: vi.fn((...args: Parameters<typeof orig.previewAgentPermissionsForAdmin>) => {
+      previewCompileSpy.calls += 1;
+      return orig.previewAgentPermissionsForAdmin(...args);
+    })
+  };
+});
+
 const ACCESS_YAML = `roles:
   analyst:
     description: Analyst role
@@ -1557,7 +1570,111 @@ defaults:
     expect(data.effectivePermissions.sources.length).toBe(50);
     expect(data.effectivePermissions.capabilities.length).toBe(50);
     expect(["allow", "block", "override_required"]).toContain(data.gate.decision);
-    expect(data.proposedYaml).toContain("wide_t49");
+    // proposedYaml 已按 T2 收敛为单 Agent 局部视图（含变更后条目头部与 Agent 字段）。
+    expect(data.proposedYaml).toContain("Bound");
+    expect(data.proposedYaml).toContain("Wide Bound");
+    expect(data.proposedYaml).toContain("wide50");
+    expect(data.proposedYaml).not.toContain("access.yaml.local");
+    await app.close();
+  });
+
+  it("REQ-0172 T1（CR2-B4）— dryRun 幂等重绑编译次数收敛至多 1 次", async () => {
+    await useTwoRoles();
+    const app = buildServer();
+    await app.ready();
+    previewCompileSpy.calls = 0;
+    // 幂等重绑：before/after 角色集相同，constrains 未变 —— T1 复用应把
+    // 全请求内 `previewAgentPermissionsForAdmin` 调用收敛至至多 1 次。
+    const res = await request(app.server)
+      .patch("/api/admin/agents/bound")
+      .send({ dryRun: true, patch: { roles: ["analyst"], name: "Bound Rebind" } })
+      .expect((response) => expect(response.status, JSON.stringify(response.body)).toBe(200));
+    expect(res.body.ok).toBe(true);
+    expect(res.body.data.effectivePermissions.roleIds).toEqual(["analyst"]);
+    expect(previewCompileSpy.calls).toBeLessThanOrEqual(1);
+    await app.close();
+  });
+
+  it("REQ-0172 T1（CR2-B1）— constraints 变更时 before/after 各编译一次，不误复用快照", async () => {
+    // manifest 的 columns 须为数组项（{name}），与 row-policy-catalog 的 catalog 契约一致。
+    await writeFile(path.join(projectRoot, "semantic-layer", "mysql-aliyun", "_schema", "dataforai.yaml"),
+      "tables:\n  superstore_orders:\n    table: dataforai.superstore_orders\n    columns:\n      - name: city\n  superstore_returns:\n    table: dataforai.superstore_returns\n    columns:\n      - name: region\n", "utf8");
+    await writeFile(path.join(projectRoot, "webui", "config", "access.yaml"), TWO_ROLE_YAML, "utf8");
+    await writeFile(
+      path.join(projectRoot, "ktx.yaml"),
+      `connections:
+  mysql-aliyun:
+    driver: mysql
+    enabled_tables:
+      - dataforai.superstore_orders
+      - dataforai.superstore_returns
+`,
+      "utf8"
+    );
+    const app = buildServer();
+    await app.ready();
+    previewCompileSpy.calls = 0;
+    // 角色集未变，但变更 constraints —— before 侧必须独立编译，
+    // 不得把 newSnapshotHash 误记为 oldSnapshotHash（审计证据正确性）。
+    const res = await request(app.server)
+      .patch("/api/admin/agents/bound")
+      .send({
+        dryRun: true,
+        patch: {
+          roles: ["analyst"],
+          name: "Bound Constraints",
+          constraints: { sources: [{ connection: "mysql-aliyun", schema: "dataforai", names: ["superstore_orders"], predicates: [{ field: "city", op: "eq", value: "Beijing" }] }] }
+        }
+      })
+      .expect((response) => expect(response.status, JSON.stringify(response.body)).toBe(200));
+    expect(res.body.ok).toBe(true);
+    expect(previewCompileSpy.calls).toBe(2);
+    await app.close();
+  });
+
+  it("REQ-0172 T4（CR2-B4）— dryRun=false 提交覆盖局部 diff 与提交窗一致性", async () => {
+    await useTwoRoles();
+    const app = buildServer();
+    await app.ready();
+    previewCompileSpy.calls = 0;
+    const res = await request(app.server)
+      .patch("/api/admin/agents/bound")
+      .send({ dryRun: false, patch: { roles: ["reader"], name: "Bound Written" } })
+      .expect((response) => expect(response.status, JSON.stringify(response.body)).toBe(200));
+    expect(res.body.ok).toBe(true);
+    expect(res.body.data.written).toBe(true);
+    const yaml = await readFile(path.join(projectRoot, "webui", "config", "access.yaml"), "utf8");
+    expect(userBlock(yaml, "bound")).toMatch(/roles:\n\s+- reader/);
+    expect(userBlock(yaml, "bound")).toContain("Bound Written");
+    // 提交路径：dryRun=false 不再生成 proposedYaml 整库视图（契约字段不在响应中）。
+    expect(res.body.data).not.toHaveProperty("proposedYaml");
+    await app.close();
+  });
+
+  it("REQ-0172 T3（CR2-B2）— 提交窗编译输入漂移时拒绝复用旧预览凭证", async () => {
+    await useTwoRoles();
+    const app = buildServer();
+    await app.ready();
+    // 用对象协议取 previewToken（需要 baseObjectVersion）。
+    const before = await request(app.server).get("/api/admin/agents/bound").expect(200);
+    const baseObjectVersion = before.body.data.baseObjectVersion;
+    const preview = await request(app.server)
+      .patch("/api/admin/agents/bound")
+      .send({ dryRun: true, baseObjectVersion, patch: { roles: ["analyst", "reader"], name: "Bound Preview" } })
+      .expect((response) => expect(response.status, JSON.stringify(response.body)).toBe(200));
+    const previewToken = preview.body.data.previewToken;
+    expect(previewToken).toBeTruthy();
+    // 修改 manifest（编译输入漂移）：把宽表 manifest 换成不同内容。
+    await writeFile(
+      path.join(projectRoot, "semantic-layer", "mysql-aliyun", "_schema", "dataforai.yaml"),
+      "tables:\n  superstore_orders:\n    table: dataforai.superstore_orders_v2\n  superstore_returns:\n    table: dataforai.superstore_returns\n",
+      "utf8"
+    );
+    // 用旧 previewToken 提交——compileInputsDigest 已变，须拒绝复用（不能静默过）。
+    const submit = await request(app.server)
+      .patch("/api/admin/agents/bound")
+      .send({ dryRun: false, baseObjectVersion, previewToken, patch: { roles: ["analyst", "reader"], name: "Bound Preview" } });
+    expect([400, 409]).toContain(submit.status);
     await app.close();
   });
 });
