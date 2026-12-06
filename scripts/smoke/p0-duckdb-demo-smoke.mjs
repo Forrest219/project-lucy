@@ -18,8 +18,8 @@ const project = process.env.LUCY_ANALYTICAL_DEMO_COMPOSE_PROJECT ?? "lucy-p0-duc
 const webPort = process.env.LUCY_ANALYTICAL_DEMO_WEBUI_HOST_PORT ?? "55292";
 const proxyPort = process.env.LUCY_ANALYTICAL_DEMO_PROXY_HOST_PORT ?? "57992";
 const chPort = process.env.LUCY_ANALYTICAL_DEMO_CH_HOST_PORT ?? "58292";
-const fullToken = process.env.LUCY_ANALYTICAL_DEMO_FULL_TOKEN ?? "lucy-analytical-demo-full-token";
-const eastToken = process.env.LUCY_ANALYTICAL_DEMO_EAST_TOKEN ?? "lucy-analytical-demo-east-token";
+const fullToken = process.env.LUCY_ANALYTICAL_DEMO_FULL_TOKEN ?? "lucy-duckdb-demo-full-token";
+const eastToken = process.env.LUCY_ANALYTICAL_DEMO_EAST_TOKEN ?? "lucy-duckdb-demo-east-token";
 const noneToken = process.env.LUCY_ANALYTICAL_DEMO_NONE_TOKEN ?? "lucy-analytical-demo-none-token";
 const adminPassword = process.env.LUCY_ANALYTICAL_CH_ADMIN_PASSWORD ?? `LucyChAdmin!${randomBytes(8).toString("hex")}9`;
 const roPassword = process.env.LUCY_ANALYTICAL_CH_RO_PASSWORD ?? `LucyChRo!${randomBytes(8).toString("hex")}9`;
@@ -531,7 +531,7 @@ function parseManifestTables(yamlText) {
       arguments: { connectionId: connId }
     });
     assert(catalog.res.ok && !catalog.body?.error, `lucy_catalog failed: ${catalog.text.slice(0, 300)}`);
-    assert(toolText(catalog.body).includes("orders"), "lucy_catalog missing orders");
+    assert(toolText(catalog.body).includes("orders"), `lucy_catalog missing orders: ${catalog.text.slice(0, 400)}`);
 
     const readSource = await mcp(fullToken, fullSession, "tools/call", {
       name: "lucy_read_source",

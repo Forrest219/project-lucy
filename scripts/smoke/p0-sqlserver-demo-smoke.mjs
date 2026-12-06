@@ -590,7 +590,7 @@ function parseManifestTables(yamlText) {
       arguments: { connectionId: connId }
     });
     assert(catalog.res.ok && !catalog.body?.error, `lucy_catalog failed: ${catalog.text.slice(0, 300)}`);
-    assert(toolText(catalog.body).includes("orders"), "lucy_catalog missing orders");
+    assert(toolText(catalog.body).includes("orders"), `lucy_catalog missing orders: ${catalog.text.slice(0, 400)}`);
 
     const readSource = await mcp(fullToken, fullSession, "tools/call", {
       name: "lucy_read_source",
