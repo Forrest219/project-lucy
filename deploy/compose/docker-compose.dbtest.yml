@@ -1,0 +1,62 @@
+# dbtest — 独立数据库测试环境（ClickHouse + DuckDB），供 lucy 连接性测试。
+# 定位：测试基础设施，不属于任何功能 Spec 交付物；可随时 `down -v` 销毁重建。
+#
+# lucy 侧接入方式：
+#   1. ClickHouse（网络服务）：把 lucy 容器接入本栈网络后按服务名访问——
+#        docker network connect lucy-dbtest-net <lucy容器名>
+#        host=clickhouse  port=8123(HTTP)  database=lucy_test
+#        username=lucy    password=lucy_dbtest
+#   2. DuckDB（文件库，无服务端）：挂载 fixture 卷后按容器内路径建连接——
+#        -v lucy-dbtest_duckdb-fixture:/mnt/duckdb ...
+#        文件：/mnt/duckdb/duckdb-dbtest.duckdb（init 容器一次性确定性生成）
+#   3. SQLite：不在本栈；用既有隔离夹具 docker-compose.sqlite-demo.yml
+#      （npm run smoke:p0:sqlite-demo，compose 项目 lucy-p0-sqlite-demo）。
+name: lucy-dbtest
+
+services:
+  clickhouse:
+    image: ${CLICKHOUSE_IMAGE:-clickhouse/clickhouse-server:25.8}
+    environment:
+      CLICKHOUSE_DB: lucy_test
+      CLICKHOUSE_USER: lucy
+      CLICKHOUSE_PASSWORD: lucy_dbtest
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    ports:
+      - "${CLICKHOUSE_HTTP_HOST_PORT:-58123}:8123"
+      - "${CLICKHOUSE_NATIVE_HOST_PORT:-59123}:9000"
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+    healthcheck:
+      test: ["CMD-SHELL", "clickhouse-client --user lucy --password lucy_dbtest --query 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # 一次性生成 DuckDB 冻结样本文件（生成后打印 SHA-256 留痕）。
+  # 数据形状与 REQ-0115 D5 冻结真值一致，纯为连接性/问数测试省一步。
+  duckdb-fixture-init:
+    image: ${LUCY_IMAGE:-project-lucy:demo}
+    user: "0"
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        if [ -f /fixtures/duckdb-dbtest.duckdb ]; then
+          echo "fixture exists, skip generation"
+        else
+          node /init/duckdb-fixture-init.cjs
+        fi
+        sha256sum /fixtures/duckdb-dbtest.duckdb
+    volumes:
+      - ./dbtest/duckdb-fixture-init.cjs:/init/duckdb-fixture-init.cjs:ro
+      - duckdb-fixture:/fixtures
+    restart: "no"
+    healthcheck:
+      disable: true
+
+volumes:
+  clickhouse-data:
+  duckdb-fixture:
+
+networks:
+  default:
+    name: lucy-dbtest-net
