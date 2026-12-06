@@ -743,6 +743,7 @@ function schemasFromSerialized(yamlText: string, connId: string): string[] {
 
 const SENSITIVE_CONFIG_KEY_RE =
   /(?:password|passwd|pwd|credential|secret|token|api[-_]?key|authorization|private[-_]?key|cert)/i;
+const SENSITIVE_CONFIG_KEY_EXEMPT_RE = /^trust[-_]?server[-_]?certificate$/i;
 
 function redactSensitiveYamlNode(doc: Document, node: Node | null | undefined): void {
   if (isMap(node)) {
@@ -750,7 +751,7 @@ function redactSensitiveYamlNode(doc: Document, node: Node | null | undefined): 
       const pair = node.items[index];
       if (!pair) continue;
       const key = isScalar(pair.key) ? String(pair.key.value ?? "") : "";
-      if (SENSITIVE_CONFIG_KEY_RE.test(key)) {
+      if (!SENSITIVE_CONFIG_KEY_EXEMPT_RE.test(key) && SENSITIVE_CONFIG_KEY_RE.test(key)) {
         const rawValue = isScalar(pair.value) ? String(pair.value.value ?? "") : "";
         // Spec 124: keep file:/env: references in previews; strip inline secrets only.
         if (

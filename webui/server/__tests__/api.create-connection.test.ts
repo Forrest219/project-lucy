@@ -611,6 +611,24 @@ describe("POST /api/connections (Spec 124 Phase A)", () => {
     expect(probeTlsFail.body.data.status).toBe("error");
     expect(probeTlsFail.body.data.message).toContain("trustServerCertificate");
 
+    const preview = await request(app.server)
+      .post("/api/connections")
+      .send({
+        id: "demo-sql",
+        driver: "sqlserver",
+        host: "sql.internal",
+        port: 1433,
+        database: "dw",
+        username: "lucy_ro",
+        password: "pw",
+        trustServerCertificate: true,
+        schemas: ["dbo"],
+        dryRun: true
+      })
+      .expect(200);
+    expect(preview.body.data.proposedYaml).toContain("trustServerCertificate: true");
+    expect(preview.body.data.diff).toContain("trustServerCertificate: true");
+
     const created = await request(app.server)
       .post("/api/connections")
       .send({
