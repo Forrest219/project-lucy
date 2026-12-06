@@ -4,12 +4,12 @@
 |---|---|
 | 文档名称 | 受治理语义数据 API（Governed Semantic Data API）架构与功能 Spec |
 | 文档类型 | Spec（功能合同） |
-| 版本 | v0.1-draft |
+| 版本 | v0.2-draft |
 | 撰写日期 | 2026-12-06 |
-| 目标版本 | 产品线 `0.45.0`（前置依赖 `0.40.0` 五道闸，尤其是 REQ-0171 单机控制面与数据面隔离） |
+| 目标版本 | Phase 1：`0.45.0`（W3 弹性目标 Stretch）· Phase 2：`0.50.0`（复用 `0.45 P1-1 CertifiedQueryContract`）；前置依赖 `0.40.0` 五道闸（尤其是 REQ-0171） |
 | 稳定 ID | REQ-0198（[需求正文](../backlog/entries/REQ-0198-governed-semantic-data-api.md)） |
 | 阶段 | S1 |
-| 状态 | S1｜草案（0.45 架构引子与定界初稿，已预占 REQ-0198 入常青需求池，未终稿确权，未获开发授权；不入 0.40 核心分母；≠ 功能合同收口；≠ UAT PASS；≠ 可上线） |
+| 状态 | S1｜v0.2-draft 草案（已登记 REQ-0198 入常青需求池并与 [0.45/0.50 飞轮路线图](../roadmap/lucy-20261206-ai-accuracy-flywheel-roadmap.md) v0.2 对齐分波：Phase 1 为 0.45-W3 弹性目标，Phase 2 定档 0.50；未终稿确权，未获开发授权；不入 0.40 核心分母；≠ 功能合同收口；≠ UAT PASS；≠ 可上线） |
 | 授权边界 | 仅用于为 0.45 版本留下定位边界、架构引子与功能合同骨架；**不授权改动任何运行代码**，不改 `docs/releases/v0.40.0-scope.md`，不触碰 WebUI 主导航 IA |
 | 撰写人 | Gemini |
 | 委托人 | zhangxingchen |
@@ -19,7 +19,8 @@
 
 ## 修订记录
 
-- `v0.1-draft`（2026-12-06）：初稿落盘。确立 0.45 受治理语义数据 API 的产品定位、相对传统数据服务平台的差异化主张、防逆向升级四条硬边界、与 0.40 三进程隔离架构（REQ-0171）的衔接方式、核心执行伪代码与分阶段演进路线。
+- `v0.2-draft`（2026-12-06）：依跨版本容量审阅与委托人拍板修订——对齐 [AI 准确率飞轮路线图](../roadmap/lucy-20261206-ai-accuracy-flywheel-roadmap.md) v0.2，将 Phase 1（基础无状态只读语义 API）定为 `0.45-W3` 弹性目标（Stretch），将 Phase 2（Named Semantic Endpoint 固化）后移至 `0.50` 并统一复用 `0.45 P1-1` 的 `CertifiedQueryContract`；修正 §5 中与常青池已挂号状态不一致的旧措辞。
+- `v0.1-draft`（2026-12-06）：初稿落盘。确立受治理语义数据 API 的产品定位、相对传统数据服务平台的差异化主张、防逆向升级四条硬边界、与 0.40 三进程隔离架构（REQ-0171）的衔接方式、核心执行伪代码与分阶段演进路线。
 
 ## 1. 背景与定位边界
 
@@ -224,13 +225,13 @@ onPublishNamedEndpoint(actor, endpointDraft):
 - **Java 接入**：提供基于 OpenAPI Generator 生成的强类型 DTO + 标准 `java.net.http.HttpClient` 极薄封装（无重框架绑定，兼容 Spring Boot / 独立批处理任务）。
 - **明确不做**：不在 0.45 维护带本地 SQL 解析、本地缓存状态机或复杂连接池的厚重多语言 SDK。
 
-## 5. 分阶段演进与 0.40 → 0.45 衔接节奏
+## 5. 分阶段演进与 0.40 → 0.45 → 0.50 衔接节奏
 
 | 阶段 | 目标版本 | 核心范围 | 前置依赖 |
 |---|---|---|---|
-| **准备期（当前）** | `0.40` 期间 | 冻结本架构引子草案；待 0.40 五道闸过半或进入收口期时，入常青需求池分配稳定 ID 并启动正式评审 | 无（不占用 0.40 五道闸研发带宽） |
-| **Phase 1：受治理只读语义 API 基线** | `0.45` Wave 1 | 数据面 `/api/v1/data/catalog`、`/api/v1/data/query`、`/api/v1/data/openapi.json`；通道显式授权；独立配额/背压隔离；`_meta` 可信证明；Python／Java 轻量接入样例与实机冒烟 | **0.40 REQ-0171（控制面/数据面隔离）与五道闸完成** |
-| **Phase 2：Named Semantic Endpoint（MCP → API 闭环）** | `0.45` Wave 2 | 支持将 MCP 对齐并过 Eval 的查询固化为带版本号的 `/api/v1/data/endpoints/:id/run`；绑定口径变更／Eval 漂移告警；按需评审是否引入 WebUI 管理入口（需独立导航 IA 确认） | Phase 1 收口 + Query Pack / Eval 绑定契约冻结 |
+| **准备期（当前）** | `0.40` 期间 | 已预占 `REQ-0198` 入常青需求池并冻结架构引子草案；`0.40` 核心未收口前不占用五道闸研发带宽 | 无（不占用 0.40 五道闸研发带宽） |
+| **Phase 1：受治理只读语义 API 基线** | `0.45` Wave 3（弹性 Stretch） | 数据面 `/api/v1/data/catalog`、`/api/v1/data/query`、`/api/v1/data/openapi.json`；通道显式授权；独立配额/背压隔离；`_meta` 可信证明；Python／Java 轻量接入样例与实机冒烟（带宽不足可无损并入 `0.50`） | **0.40 REQ-0171（控制面/数据面隔离）与五道闸完成** |
+| **Phase 2：Named Semantic Endpoint（MCP → API 闭环）** | `0.50`（P2-0） | 复用 `0.45 P1-1` 的 `CertifiedQueryContract`，支持将已过 Canary 验证的查询固化为带版本号的 `/api/v1/data/endpoints/:id/run`；按需评审是否引入 WebUI 管理入口（需独立导航 IA 确认） | Phase 1 收口 + `0.45 P1-1 CertifiedQueryContract` 与 Canary 门禁就绪 |
 
 ## 6. 验收标准（草案骨架，S2 终稿确权时冻结具体阈值）
 
