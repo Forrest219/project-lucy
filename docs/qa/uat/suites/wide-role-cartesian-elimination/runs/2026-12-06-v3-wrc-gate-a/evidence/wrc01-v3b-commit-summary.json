@@ -1,0 +1,43 @@
+[
+  {
+    "index": 0,
+    "roles": "uat_role_wide_3k",
+    "dryRun": false,
+    "status": 200,
+    "ok": true,
+    "wallMs": 3776,
+    "bodyKiB": 2064,
+    "sources": 2800,
+    "capabilities": 5600,
+    "rssBeforeMiB": 1,
+    "rssPeakMiB": 1,
+    "controlPids": [
+      "5398"
+    ],
+    "supervisorEvents": [
+      "2026-12-06T16:30:48.255Z budget_admission_pause lucy-control-plane {\"pauseAtBytes\":603979776,\"procs\":1,\"rssTreeBytes\":650186752}"
+    ]
+  },
+  {
+    "index": 1,
+    "roles": "uat_role_small",
+    "dryRun": false,
+    "status": 503,
+    "ok": false,
+    "errorCode": "ACCESS_GUARD_SYNC_UNAVAILABLE",
+    "wallMs": 2073,
+    "bodyKiB": 0,
+    "rssBeforeMiB": 1,
+    "rssPeakMiB": 559,
+    "controlPids": [
+      "5398",
+      "8840"
+    ],
+    "supervisorEvents": [
+      "2026-12-06T16:30:53.313Z budget_rss_replace lucy-control-plane {\"procs\":1,\"replaceAtBytes\":671088640,\"rssTreeBytes\":673284096}",
+      "2026-12-06T16:30:53.348Z child_exit lucy-control-plane {\"code\":0,\"reason\":\"rss-replace\",\"signal\":\"\"}",
+      "2026-12-06T16:30:53.351Z child_spawn lucy-control-plane {\"reason\":\"backoff\"}",
+      "2026-12-06T16:30:53.748Z budget_verify lucy-control-plane {\"cpus\":\"4\",\"nice\":10,\"threads\":24}"
+    ]
+  }
+]

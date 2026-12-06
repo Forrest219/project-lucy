@@ -1,0 +1,174 @@
+diff --git a/webui/server/__tests__/admin-agents.test.ts b/webui/server/__tests__/admin-agents.test.ts
+index a9a7eb2a..024a793f 100644
+--- a/webui/server/__tests__/admin-agents.test.ts
++++ b/webui/server/__tests__/admin-agents.test.ts
+@@ -189,6 +189,20 @@ vi.mock("../proxy/acl.js", async (importOriginal) => {
+   };
+ });
+ 
++/** REQ-0172 v1.2 T5 — 记录请求创建的目录阶段，核验宽 Role 预览每个清单文件至多读 1 次。 */
++const catalogPhaseSpy = vi.hoisted(() => ({ phases: [] as Array<{ manifestFileReads: number }> }));
++vi.mock("../proxy/row-policy-catalog.js", async (importOriginal) => {
++  const orig = await importOriginal<typeof import("../proxy/row-policy-catalog.js")>();
++  return {
++    ...orig,
++    createRowPolicyCatalogPhase: vi.fn(() => {
++      const phase = orig.createRowPolicyCatalogPhase();
++      catalogPhaseSpy.phases.push(phase);
++      return phase;
++    })
++  };
++});
++
+ const ACCESS_YAML = `roles:
+   analyst:
+     description: Analyst role
+@@ -1718,6 +1732,45 @@ defaults:
+     expect(previewCompileSpy.calls).toBeLessThanOrEqual(2);
+     await app.close();
+   });
++
++  it("REQ-0172 v1.2 T5 — 宽 Role 行策略表共享单次清单读取（dryRun 经请求级目录阶段）", async () => {
++    const tables = Array.from({ length: 300 }, (_, i) => `wide_t${i}`);
++    const scoped = tables.slice(0, 200);
++    await writeFile(
++      path.join(projectRoot, "semantic-layer", "mysql-aliyun", "_schema", "dataforai.yaml"),
++      "tables:\n" + tables.map((t) => `  ${t}:\n    table: dataforai.${t}\n    columns:\n      - name: c0\n`).join(""),
++      "utf8"
++    );
++    await writeFile(
++      path.join(projectRoot, "ktx.yaml"),
++      `connections:\n  mysql-aliyun:\n    driver: mysql\n    enabled_tables:\n${tables.map((t) => `      - dataforai.${t}\n`).join("")}`,
++      "utf8"
++    );
++    await writeFile(
++      path.join(projectRoot, "webui", "config", "access.yaml"),
++      `roles:\n  analyst:\n    description: Analyst\n    allow:\n      connections:\n        - mysql-aliyun\n      tableSelectors:\n        - connection: mysql-aliyun\n          schema: dataforai\n          names:\n            - wide_t0\n      tools:\n        - lucy_query\n  wide_scoped:\n    description: Wide scoped\n    permission_model_version: 2\n    allow:\n      connections:\n        - mysql-aliyun\n      tableSelectors:\n        - connection: mysql-aliyun\n          schema: dataforai\n          names:\n${scoped.map((t) => `            - ${t}\n`).join("")}          row_access: scoped\n          row_policy:\n            predicates:\n              - field: c0\n                op: eq\n                value: 1\n        - connection: mysql-aliyun\n          schema: dataforai\n          names:\n${tables.slice(scoped.length).map((t) => `            - ${t}\n`).join("")}          row_access: all\n      tools:\n        - lucy_query\nusers:\n  - id: bound\n    name: Bound\n    enabled: true\n    tokens: []\n    roles:\n      - analyst\ndefaults:\n  deny_tools:\n    - lucy_admin\n`,
++      "utf8"
++    );
++    const app = buildServer();
++    await app.ready();
++    catalogPhaseSpy.phases.length = 0;
++    const res = await request(app.server)
++      .patch("/api/admin/agents/bound")
++      .send({ dryRun: true, patch: { roles: ["wide_scoped"] } })
++      .expect((response) => expect(response.status, JSON.stringify(response.body)).toBe(200));
++    const permissions = res.body.data.effectivePermissions;
++    expect(permissions.sources.length).toBe(300);
++    const scopedSources = new Set(
++      permissions.capabilities
++        .filter((capability: { rowGrant: { kind: string } }) => capability.rowGrant.kind === "scoped")
++        .map((capability: { sourceName: string }) => capability.sourceName)
++    );
++    expect(scopedSources).toEqual(new Set(scoped));
++    expect(catalogPhaseSpy.phases.length).toBeGreaterThan(0);
++    expect(catalogPhaseSpy.phases.reduce((sum, phase) => sum + phase.manifestFileReads, 0))
++      .toBeLessThanOrEqual(catalogPhaseSpy.phases.length);
++    await app.close();
++  });
+ });
+ 
+ describe("admin agent discoverability writes", () => {
+diff --git a/webui/server/access-governance-gate.ts b/webui/server/access-governance-gate.ts
+index 890eb4a8..0c45d680 100644
+--- a/webui/server/access-governance-gate.ts
++++ b/webui/server/access-governance-gate.ts
+@@ -209,8 +209,9 @@ export function evaluateAccessGovernanceGate(
+   const oldSensitiveHits = oldSources.filter((source) =>
+     isSensitiveSource(source, sensitivePrefixes, coreSensitiveSources)
+   );
++  const oldSensitiveSet = new Set(oldSensitiveHits);
+   const wideningIntoSensitive = newSensitiveHits.filter(
+-    (source) => !oldSensitiveHits.includes(source)
++    (source) => !oldSensitiveSet.has(source)
+   );
+   if (wideningIntoSensitive.length > 0) {
+     findings.push({
+@@ -280,8 +281,10 @@ export function evaluateAccessGovernanceGate(
+   // 2) P1 rules — non-sensitive widening, high-traffic agent/role, etc.
+ 
+   // 2a) Selector widening into a non-sensitive source.
++  const newSensitiveSet = new Set(newSensitiveHits);
++  const oldSourceSet = new Set(oldSources);
+   const wideningNonSensitive = newSources.filter(
+-    (source) => !newSensitiveHits.includes(source) && !oldSources.includes(source)
++    (source) => !newSensitiveSet.has(source) && !oldSourceSet.has(source)
+   );
+   if (wideningNonSensitive.length > 0) {
+     findings.push({
+diff --git a/webui/server/admin/agents.ts b/webui/server/admin/agents.ts
+index e865b71d..2adeb769 100644
+--- a/webui/server/admin/agents.ts
++++ b/webui/server/admin/agents.ts
+@@ -76,7 +76,7 @@ import {
+   resolveEffectivePermissionsForAdmin,
+   resolveRoleIds,
+   runtimeConsistencyForInputs,
+-  createAdminSummaryRoleCompileMemo,
++  createPreviewRoleCompileMemo,
+   buildSourceMapFromDisk,
+   emptySourceMapState,
+   loadEnabledTablesByConnection,
+@@ -91,6 +91,7 @@ import {
+   lookupFinalRows,
+   parseAgentConstraintsShape
+ } from "../proxy/agent-constraints.js";
++import { createRowPolicyCatalogPhase } from "../proxy/row-policy-catalog.js";
+ import type { AccessConfig } from "../proxy/identity.js";
+ import type { RowGrant, ResolvedRowPolicyPredicate } from "../proxy/row-policy.js";
+ import {
+@@ -1463,7 +1464,7 @@ function summaryRole(user: YamlUser): string | undefined {
+ /**
+  * REQ-0172 C1（WRC-01 第二峰收敛）— 请求级共享编译上下文：
+  * 单请求在 PATCH 入口构建一次（1 次 buildSourceMapFromDisk＋1 次 loadEnabledTablesByConnection
+- * ＋1 次 createAdminSummaryRoleCompileMemo）。以函数参数透传（不引入模块级可变状态，避免
++ * ＋1 次带目录阶段的 createPreviewRoleCompileMemo）。以函数参数透传（不引入模块级可变状态，避免
+  * 并发请求串扰）。
+  */
+ type SharedCompileContext = {
+@@ -1513,7 +1514,10 @@ async function buildSharedCompileContext(config: YamlAccessConfig): Promise<Shar
+   return {
+     sourceMap: sourceMap ?? emptySourceMapState(Date.now(), "source_map_unavailable"),
+     enabledTables,
+-    roleCompileMemo: createAdminSummaryRoleCompileMemo()
++    // REQ-0172 v1.2 T5 — a request-scoped preview memo carrying its own catalog
++    // phase: one Schema Manifest read/parse per resolved file per request, not
++    // one whole-file parse per scoped table of a wide Role.
++    roleCompileMemo: createPreviewRoleCompileMemo(createRowPolicyCatalogPhase())
+   };
+ }
+ 
+diff --git a/webui/server/proxy/acl.ts b/webui/server/proxy/acl.ts
+index 078ba357..f03a9c03 100644
+--- a/webui/server/proxy/acl.ts
++++ b/webui/server/proxy/acl.ts
+@@ -2741,7 +2741,8 @@ async function resolveEffectivePermissions(
+   if (selected.hasConstraints) {
+     const compiledConstraints = await compileAgentConstraints(
+       selected.constraints,
+-      capabilityRefs
++      capabilityRefs,
++      options.roleCompileMemo?.catalogPhase
+     );
+     if (!compiledConstraints.ok) {
+       return {
+@@ -3500,6 +3501,10 @@ export async function previewAgentPermissionsForAdmin(
+       user
+     ]
+   };
++  // REQ-0172 v1.2 T5 — like `previewRolePermissionsForAdmin`, a standalone
++  // Agent preview compiles through ONE request-scoped phase memo, so every
++  // scoped table of a wide Role shares a single Schema Manifest read/parse
++  // instead of one whole-file parse per table.
+   return resolveEffectivePermissions(
+     { userId: user.id, tokenLabel: "admin-preview", tokenHashPrefix: "admin-preview" },
+     previewConfig,
+@@ -3508,7 +3513,7 @@ export async function previewAgentPermissionsForAdmin(
+       freshSourceMap: options.freshSourceMap ?? true,
+       sourceMap: options.sourceMap,
+       enabledTables: options.enabledTables,
+-      roleCompileMemo: options.roleCompileMemo
++      roleCompileMemo: options.roleCompileMemo ?? createPreviewRoleCompileMemo(createRowPolicyCatalogPhase())
+     }
+   );
+ }

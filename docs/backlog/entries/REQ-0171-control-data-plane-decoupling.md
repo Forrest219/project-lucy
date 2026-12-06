@@ -23,6 +23,7 @@
 | D171-02 | 控制面写者被替换窗口内，未收窄的只读主体 `lucy_catalog` 返回 403（违反 SC-04「未收窄范围继续成交」）。**根因（2026-12-07 复核）**：死亡写者遗留的 `claimed` 操作与 pending 守卫使数据面把读路径判为 `unverified`。已修：writer 启动时 `sweepOrphanedClaims` 收敛孤儿行（仅在本进程未 claim 前执行，带 policy_rev 的守卫不扫），数据面守卫释放带重试 | [RWD-403 跑次](../../qa/uat/suites/runtime-work-deduplication/runs/2026-12-06-gday0-rwd-403/report.md) | 代码与单测已落；待实机 CDP-04 与 RWD-D0 复验 |
 | D171-03 | fresh 卷首次启动须手工执行 `stage-access-wal`，否则 Proxy／控制面反复失败 | [G-DAY0 终跑](../../qa/uat/suites/control-data-plane-decoupling/runs/2026-12-06-gday0-final/report.md) 步骤 1（证据资源档为 Docker 默认，非 `2C/4Gi` 门禁档） | 本条修复（Wave 4 默认路径前置） |
 | D171-04 | supervisor 熔断（circuit-open）状态持久化后重启仍恢复为 open，不再拉起子进程，须手工删状态文件 | 同上 步骤 2（同上资源档差异） | 本条修复 |
+| D171-05 | 宽 Role 收窄写入（如 Agent 解绑 `uat_role_wide_3k`）稳定返回 503 `ACCESS_GUARD_SYNC_UNAVAILABLE`、零写入，宽 Role 一经绑定即无法经产品主路径解绑。**根因（2026-12-07）**：守卫安装 IPC 请求携带完整守卫（2,800 表宽 Role 收窄＝5,581 条 `affected`／937,328 字节），超过 UDS 客户端 128 KiB 请求硬上限，客户端抛 `PAYLOAD_TOO_LARGE`，`activate` 判 `unknown` 后守卫落 `not_committed`。修复方向：安装请求改传守卫身份（`operationId`＋`writerGeneration`）＋规范化摘要，数据面从权威载体读取守卫、比对摘要后安装；`legacyAuditId` 兼容路径（legacy YAML 写入按审计行定位守卫）保留，旧整守卫载荷继续受理 | [WRC Gate A 跑次](../../qa/uat/suites/wide-role-cartesian-elimination/runs/2026-12-06-v3-wrc-gate-a/report.md)「新发现 1」 | 本条修复（REQ-0172 WRC-01 收窄解绑前置；委托人 2026-12-07 授权） |
 
 同批归因的跨条目根因（不在本条修）：宽 Role 预览逐表重读重解析整份 Schema Manifest（REQ-0172 WRC01 Plan v1.2 T5／T6）；Ops 提交窗锁内全量重编译把控制面 RSS 冲越 640 MiB（并入 [REQ-0173](REQ-0173-runtime-work-deduplication.md) 范围）。
 

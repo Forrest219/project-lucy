@@ -1,0 +1,222 @@
+diff --git a/webui/server/catalog-yaml-cache.ts b/webui/server/catalog-yaml-cache.ts
+index dbc9a2e5..332a7a82 100644
+--- a/webui/server/catalog-yaml-cache.ts
++++ b/webui/server/catalog-yaml-cache.ts
+@@ -15,7 +15,7 @@ const coalescedRealpath = createLatestCoalescer((file: string) => realpath(file)
+ const coalescedStat = createLatestCoalescer((file: string) => stat(file));
+ 
+ type ParsedFile = { meta: string; digest: string; bytes: number; value: unknown };
+-type FileRead = { value: unknown } | { unsharedText: string };
++type FileRead = { value: unknown; digest: string } | { unsharedText: string };
+ 
+ const files = new Map<string, ParsedFile>();
+ const pending = new Map<string, Promise<FileRead | null>>();
+@@ -80,8 +80,32 @@ async function parseStableFile(file: string, meta: string): Promise<FileRead | n
+   return entry;
+ }
+ 
++/**
++ * The resident frozen value parsed from exactly the bytes with this SHA-256 hex
++ * digest, or `undefined`. Never reads or parses: callers that already hold
++ * fresh bytes use it to skip a second parse of identical content.
++ */
++export async function residentCatalogYamlByDigest(filePath: string, digest: string): Promise<unknown | undefined> {
++  let file: string;
++  try {
++    file = await coalescedRealpath(filePath);
++  } catch {
++    return undefined;
++  }
++  const cached = files.get(file);
++  return cached?.digest === digest ? cached.value : undefined;
++}
++
+ /** Reuse file facts only. Callers own path admission, validation and authorization. */
+ export async function readCatalogYaml(filePath: string, options: { json?: boolean } = {}): Promise<unknown> {
++  return (await readCatalogYamlEntry(filePath, options)).value;
++}
++
++/** {@link readCatalogYaml} plus the SHA-256 hex digest of the bytes the value was parsed from. */
++export async function readCatalogYamlEntry(
++  filePath: string,
++  options: { json?: boolean } = {}
++): Promise<{ value: unknown; digest: string }> {
+   const file = await coalescedRealpath(filePath);
+   for (let attempt = 0; attempt < 3; attempt += 1) {
+     let meta: string;
+@@ -98,7 +122,7 @@ export async function readCatalogYaml(filePath: string, options: { json?: boolea
+       files.delete(file);
+       files.set(file, cached);
+       countEntryPerf("catalogYamlHits");
+-      return cached.value;
++      return { value: cached.value, digest: cached.digest };
+     }
+     const key = JSON.stringify([file, meta, verifiedDigest]);
+     let work = pending.get(key);
+@@ -109,7 +133,13 @@ export async function readCatalogYaml(filePath: string, options: { json?: boolea
+       pending.set(key, work);
+     }
+     const fresh = await work;
+-    if (fresh) return "unsharedText" in fresh ? parseFile(file, fresh.unsharedText, options.json) : fresh.value;
++    if (fresh) {
++      if (!("unsharedText" in fresh)) return { value: fresh.value, digest: fresh.digest };
++      return {
++        value: parseFile(file, fresh.unsharedText, options.json),
++        digest: createHash("sha256").update(fresh.unsharedText).digest("hex")
++      };
++    }
+   }
+   throw new Error("File changed while reading catalog YAML");
+ }
+diff --git a/webui/server/proxy/row-policy-catalog.ts b/webui/server/proxy/row-policy-catalog.ts
+index e5a49395..79686a9a 100644
+--- a/webui/server/proxy/row-policy-catalog.ts
++++ b/webui/server/proxy/row-policy-catalog.ts
+@@ -38,6 +38,7 @@ import { readdir, readFile, stat } from "node:fs/promises";
+ import path from "node:path";
+ import { getCatalogEpoch } from "./epoch-counters.js";
+ import { parse } from "yaml";
++import { readCatalogYamlEntry, residentCatalogYamlByDigest } from "../catalog-yaml-cache.js";
+ import { loadContentPaths } from "../paths.js";
+ import type {
+   ResolvedCatalogAdapterCapabilities,
+@@ -244,8 +245,84 @@ interface CachedCatalog {
+ 
+ const catalogCache = new Map<string, { epoch: number; signature: string; entry: CachedCatalog }>();
+ 
++/**
++ * REQ-0171 S5 / REQ-0172 — the display cache misses per SOURCE, but a Schema
++ * Manifest holds thousands of tables: without sharing, every scoped table of a
++ * wide Role re-read and re-parsed the whole file (2,800-table Role ×
++ * 3,200-table manifest → 124 s and ≈950 MiB RSS from up to 8 concurrent full
++ * parse trees). Misses of the display path therefore read the manifest through
++ * the shared frozen `readCatalogYaml` value (the same parse the source map
++ * already holds) and keep only the per-file table index, keyed by the content
++ * digest and dropped shortly after its last use. Phase reads never use this.
++ */
++const DISPLAY_MANIFEST_FILE_RETENTION_MS = 5_000;
++const DISPLAY_MANIFEST_FILE_MAX_ENTRIES = 4;
++const displayManifestFiles = new Map<string, {
++  digest: string;
++  resolved: ResolvedManifestFile;
++  timer?: NodeJS.Timeout;
++}>();
++
++function scheduleDisplayManifestFileEviction(absPath: string): void {
++  const record = displayManifestFiles.get(absPath);
++  if (!record) return;
++  if (record.timer) clearTimeout(record.timer);
++  record.timer = setTimeout(() => {
++    if (displayManifestFiles.get(absPath) === record) displayManifestFiles.delete(absPath);
++  }, DISPLAY_MANIFEST_FILE_RETENTION_MS);
++  record.timer.unref?.();
++}
++
++function isYamlParseError(error: unknown): boolean {
++  return error instanceof Error && /^YAML/.test(error.name);
++}
++
++async function displayResolvedManifestFile(absPath: string, relPath: string): Promise<ResolvedManifestFile> {
++  let read: { value: unknown; digest: string };
++  try {
++    read = await readCatalogYamlEntry(absPath);
++  } catch (error) {
++    if (isYamlParseError(error)) {
++      return {
++        relPath,
++        failure: { stage: "parse", reason: `manifest_unparsable:${relPath}:${errorMessage(error)}` }
++      };
++    }
++    return {
++      relPath,
++      failure: {
++        stage: isMissingFileError(error) ? "resolve" : "read",
++        reason: `manifest_unreadable:${relPath}:${errorMessage(error)}`
++      }
++    };
++  }
++  const contentDigest = read.digest.slice(0, 32);
++  const hit = displayManifestFiles.get(absPath);
++  if (hit && hit.digest === contentDigest) {
++    scheduleDisplayManifestFileEviction(absPath);
++    return hit.resolved;
++  }
++  if (hit?.timer) clearTimeout(hit.timer);
++  displayManifestFiles.delete(absPath);
++  const root = validateManifestRoot(read.value);
++  const resolved: ResolvedManifestFile = root.ok
++    ? { relPath, contentDigest, tables: root.tables, tableIndex: indexManifestTables(root.tables) }
++    : { relPath, contentDigest, failure: { stage: root.failure.stage, reason: `${root.failure.reason}:${relPath}` } };
++  while (displayManifestFiles.size >= DISPLAY_MANIFEST_FILE_MAX_ENTRIES) {
++    const oldest = displayManifestFiles.keys().next().value as string;
++    const evicted = displayManifestFiles.get(oldest);
++    if (evicted?.timer) clearTimeout(evicted.timer);
++    displayManifestFiles.delete(oldest);
++  }
++  displayManifestFiles.set(absPath, { digest: contentDigest, resolved });
++  scheduleDisplayManifestFileEviction(absPath);
++  return resolved;
++}
++
+ export function resetRowPolicyCatalogCacheForTests(): void {
+   catalogCache.clear();
++  for (const record of displayManifestFiles.values()) if (record.timer) clearTimeout(record.timer);
++  displayManifestFiles.clear();
+ }
+ 
+ /**
+@@ -532,9 +609,9 @@ export interface ResolvedManifestFile {
+   /** The root-validated document's `tables` record; absent when `failure` is set. */
+   readonly tables?: Record<string, unknown>;
+   /**
+-   * The first-wins index over `tables`; attached ONLY by
+-   * `phaseResolvedManifestFile` (the legacy direct read never pays the index
+-   * build for its single table pick) and absent when `failure` is set.
++   * The first-wins index over `tables`; attached by the shared-file memos
++   * (`phaseResolvedManifestFile`／`displayResolvedManifestFile`) and absent
++   * when `failure` is set.
+    */
+   readonly tableIndex?: ReadonlyMap<string, unknown>;
+   /** SHA-256 digest over the actual content read (absent on read failure). */
+@@ -547,8 +624,7 @@ export interface ResolvedManifestFile {
+  * The single copy of the resolved-file pipeline: read fresh bytes → digest
+  * the actual content → parse → root-validate. Every failure keeps its
+  * historical stage + attributed reason. The first-wins table index is built
+- * ONLY by the phase memo below (once per resolved file per phase); a legacy
+- * direct read keeps the historical per-lookup normalized scan.
++ * by the shared-file memos (once per resolved file).
+  */
+ async function readResolvedManifestFile(absPath: string, relPath: string): Promise<ResolvedManifestFile> {
+   let content: string;
+@@ -563,10 +639,11 @@ async function readResolvedManifestFile(absPath: string, relPath: string): Promi
+       }
+     };
+   }
+-  const contentDigest = contentDigestOf(content);
++  const fullDigest = createHash("sha256").update(content).digest("hex");
++  const contentDigest = fullDigest.slice(0, 32);
+   let manifest: unknown;
+   try {
+-    manifest = parse(content);
++    manifest = (await residentCatalogYamlByDigest(absPath, fullDigest)) ?? parse(content);
+   } catch (error) {
+     return {
+       relPath,
+@@ -641,7 +718,7 @@ async function loadPhysicalColumnsWithProvenance(
+     const relPath = `${relDir}/${path.basename(file)}`;
+     const resolved = phase
+       ? await phaseResolvedManifestFile(phase, file, relPath)
+-      : await readResolvedManifestFile(file, relPath);
++      : await displayResolvedManifestFile(file, relPath);
+     if (resolved.failure) {
+       return {
+         columns: empty,
+@@ -696,7 +773,7 @@ async function loadPhysicalColumnsWithProvenance(
+     const relPath = `${relDir}/${fileName}`;
+     const resolved = phase
+       ? await phaseResolvedManifestFile(phase, path.join(schemaDir, fileName), relPath)
+-      : await readResolvedManifestFile(path.join(schemaDir, fileName), relPath);
++      : await displayResolvedManifestFile(path.join(schemaDir, fileName), relPath);
+     if (resolved.failure) {
+       firstFailure ??= resolved.failure;
+       continue;

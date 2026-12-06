@@ -1,0 +1,175 @@
+[
+  {
+    "index": 0,
+    "roles": "uat_role_wide_3k",
+    "dryRun": true,
+    "status": 200,
+    "ok": true,
+    "wallMs": 1712,
+    "bodyKiB": 2061,
+    "sources": 2800,
+    "capabilities": 5600,
+    "rssBeforeMiB": 305,
+    "rssPeakMiB": 589,
+    "controlPids": [
+      "410"
+    ],
+    "supervisorEvents": [
+      "2026-12-06T16:25:21.960Z budget_admission_pause lucy-control-plane {\"pauseAtBytes\":603979776,\"procs\":3,\"rssTreeBytes\":637038592}",
+      "2026-12-06T16:25:24.461Z budget_admission_resume lucy-control-plane {\"rssTreeBytes\":506871808}"
+    ]
+  },
+  {
+    "index": 1,
+    "roles": "uat_role_wide_3k",
+    "dryRun": false,
+    "status": 200,
+    "ok": true,
+    "wallMs": 4388,
+    "bodyKiB": 2063,
+    "sources": 2800,
+    "capabilities": 5600,
+    "rssBeforeMiB": 483,
+    "rssPeakMiB": 595,
+    "controlPids": [
+      "410"
+    ],
+    "supervisorEvents": [
+      "2026-12-06T16:25:30.961Z budget_admission_pause lucy-control-plane {\"pauseAtBytes\":603979776,\"procs\":2,\"rssTreeBytes\":624111616}"
+    ]
+  },
+  {
+    "index": 2,
+    "roles": "uat_role_small",
+    "dryRun": false,
+    "status": 503,
+    "ok": false,
+    "errorCode": "ACCESS_GUARD_SYNC_UNAVAILABLE",
+    "wallMs": 2259,
+    "bodyKiB": 0,
+    "rssBeforeMiB": 561,
+    "rssPeakMiB": 589,
+    "controlPids": [
+      "410"
+    ],
+    "supervisorEvents": []
+  },
+  {
+    "index": 3,
+    "roles": "uat_role_wide_3k",
+    "dryRun": true,
+    "status": 200,
+    "ok": true,
+    "wallMs": 1283,
+    "bodyKiB": 1924,
+    "sources": 2800,
+    "capabilities": 5600,
+    "rssBeforeMiB": 586,
+    "rssPeakMiB": 593,
+    "controlPids": [
+      "410"
+    ],
+    "supervisorEvents": []
+  },
+  {
+    "index": 4,
+    "roles": "uat_role_wide_3k",
+    "dryRun": false,
+    "status": 200,
+    "ok": true,
+    "wallMs": 3688,
+    "bodyKiB": 1927,
+    "sources": 2800,
+    "capabilities": 5600,
+    "rssBeforeMiB": 593,
+    "rssPeakMiB": 611,
+    "controlPids": [
+      "410"
+    ],
+    "supervisorEvents": []
+  },
+  {
+    "index": 5,
+    "roles": "uat_role_small",
+    "dryRun": false,
+    "status": 503,
+    "ok": false,
+    "errorCode": "ACCESS_GUARD_SYNC_UNAVAILABLE",
+    "wallMs": 2157,
+    "bodyKiB": 0,
+    "rssBeforeMiB": 589,
+    "rssPeakMiB": 645,
+    "controlPids": [
+      "410",
+      "6493"
+    ],
+    "supervisorEvents": [
+      "2026-12-06T16:25:57.458Z budget_rss_replace lucy-control-plane {\"procs\":2,\"replaceAtBytes\":671088640,\"rssTreeBytes\":675991552}",
+      "2026-12-06T16:25:57.501Z child_exit lucy-control-plane {\"code\":0,\"reason\":\"rss-replace\",\"signal\":\"\"}",
+      "2026-12-06T16:25:57.505Z child_spawn lucy-control-plane {\"reason\":\"backoff\"}",
+      "2026-12-06T16:25:57.958Z budget_verify lucy-control-plane {\"cpus\":\"4\",\"nice\":10,\"threads\":24}"
+    ]
+  },
+  {
+    "index": 6,
+    "roles": "uat_role_wide_3k",
+    "dryRun": true,
+    "status": 0,
+    "ok": false,
+    "wallMs": 3,
+    "bodyKiB": 0,
+    "rssBeforeMiB": 344,
+    "rssPeakMiB": 703,
+    "controlPids": [
+      "6493"
+    ],
+    "supervisorEvents": [
+      "2026-12-06T16:26:01.961Z budget_admission_pause lucy-control-plane {\"pauseAtBytes\":603979776,\"procs\":1,\"rssTreeBytes\":631914496}"
+    ]
+  },
+  {
+    "index": 7,
+    "roles": "uat_role_wide_3k",
+    "dryRun": false,
+    "status": 200,
+    "ok": true,
+    "wallMs": 3633,
+    "bodyKiB": 1927,
+    "sources": 2800,
+    "capabilities": 5600,
+    "rssBeforeMiB": 703,
+    "rssPeakMiB": 863,
+    "controlPids": [
+      "6493",
+      "7709"
+    ],
+    "supervisorEvents": [
+      "2026-12-06T16:26:04.457Z budget_rss_replace lucy-control-plane {\"procs\":1,\"replaceAtBytes\":671088640,\"rssTreeBytes\":760315904}",
+      "2026-12-06T16:26:07.958Z child_exit lucy-control-plane {\"code\":0,\"reason\":\"rss-replace\",\"signal\":\"\"}",
+      "2026-12-06T16:26:07.960Z child_spawn lucy-control-plane {\"reason\":\"backoff\"}",
+      "2026-12-06T16:26:08.459Z budget_verify lucy-control-plane {\"cpus\":\"4\",\"nice\":10,\"threads\":24}"
+    ]
+  },
+  {
+    "index": 8,
+    "roles": "uat_role_small",
+    "dryRun": false,
+    "status": 0,
+    "ok": false,
+    "wallMs": 2,
+    "bodyKiB": 0,
+    "rssBeforeMiB": 552,
+    "rssPeakMiB": 694,
+    "controlPids": [
+      "7709",
+      "8632"
+    ],
+    "supervisorEvents": [
+      "2026-12-06T16:26:12.462Z budget_admission_pause lucy-control-plane {\"pauseAtBytes\":603979776,\"procs\":1,\"rssTreeBytes\":628191232}",
+      "2026-12-06T16:26:14.959Z budget_rss_replace lucy-control-plane {\"procs\":1,\"replaceAtBytes\":671088640,\"rssTreeBytes\":728059904}",
+      "2026-12-06T16:26:14.994Z child_exit lucy-control-plane {\"code\":0,\"reason\":\"rss-replace\",\"signal\":\"\"}",
+      "2026-12-06T16:26:14.997Z child_spawn lucy-control-plane {\"reason\":\"backoff\"}",
+      "2026-12-06T16:26:15.457Z budget_verify lucy-control-plane {\"cpus\":\"4\",\"nice\":10,\"threads\":24}"
+    ]
+  }
+]
