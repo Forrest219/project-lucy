@@ -12,7 +12,7 @@
 | 适用范围 | 配对 Spec 的评审用实施提纲；**暂不开发** |
 | 输出位置 | docs/plans/lucy-20261203-mcp-initialize-current-identity-plan.md |
 | 稳定 ID | REQ-0179 |
-| 状态 | S1｜**仅评审，不开发** |
+| 状态 | S0｜**仅评审，不开发** |
 | 授权边界 | 未终稿确权；未获开发授权；禁止改运行代码 |
 | 验收 | SC-01–SC-10；测试台 [UAT-SUITE-MCP-INIT-IDENTITY](../qa/uat/suites/mcp-initialize-current-identity/suite.md) |
 

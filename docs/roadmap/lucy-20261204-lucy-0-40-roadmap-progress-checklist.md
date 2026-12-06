@@ -25,6 +25,7 @@
 
 <!-- PM-AUTO-RADAR:START -->
 > **实时聚合摘要（真源直读，零手工抄写）**：目标列车 `v0.40.0` · 锁仓 `commit=PENDING` · 核心完成判定＝**否** · 阻断项 `S5` 收口 **0/12** · 阻断项核心 UAT 全绿 **1/12** · 连接闸就绪 **0/5** · 活跃 Gap：**12 红 ／ 4 黄**。刷新命令：`npm run pm:gaps:sync`。
+> **全仓漏斗严格有序分布（`S0→S5`）**：`S0` 草稿占位 **32**（不入分母）｜活跃分母 **153**（`S1` 37 → `S2` 6 → `S3` 3 → `S4.1` UAT进行中 8 ↔ `S4.2` FAIL返工 14 → `S5` PASS收口 **85**）｜发版门禁 Release Gate **3**。
 
 ### 1. 核心分母实时状态总表（波次 1–4 × 五道闸）
 
@@ -87,7 +88,7 @@
 | **黄** | `GAP-CONN-PREMATURE` | `SQLite (REQ-0191)` | 支持矩阵已标 `verified`，但对应 `REQ-0191` 测试台仍为 **NOT RUN**（待前台浏览器跑次落盘闭合 SC-12） |
 | **红** | `GAP-DOC-OVERPROMISE` | `data-sources.html` | 对外用户手册「支持的数据库」仍列出非 verified 引擎：SQL Server(矩阵=experimental)、Oracle(矩阵=roadmap)、Amazon Athena(矩阵=experimental)（违反连接闸不通过红线） |
 | **红** | `GAP-UX-BTIER` | `波次 3 消费者旅程` | 三面 10/10 个代表锚点尚未在 `target-10k`（B 档）完成真实前台浏览器复验；且现行规模档已有红/黄灯：REQ-0143(BLOCKED)、REQ-0159(FAIL) |
-| **黄** | `GAP-REL-LOCK` | `v0.40.0.json` | 发版锁仓 `commit=PENDING`，`S5.rel` 发布取证未开（核心分母收口前保持待定） |
+| **黄** | `GAP-REL-LOCK` | `v0.40.0.json` | 发版锁仓 `commit=PENDING`，Release Gate（原 `S5.rel`）发布取证未开（核心分母收口前保持待定） |
 <!-- PM-AUTO-RADAR:END -->
 
 ## 完成定义

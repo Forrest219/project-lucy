@@ -25,7 +25,7 @@ export const RADAR_START = "<!-- PM-AUTO-RADAR:START -->";
 export const RADAR_END = "<!-- PM-AUTO-RADAR:END -->";
 
 const MUTABLE_SCOPE_PROSE_PATTERNS = [
-  { re: /\bS[1-5](?:\.[a-z]+)?\s*[｜|]/, label: "阶段码散文（如 S1｜／S4｜）" },
+  { re: /\bS[0-5](?:\.[a-z0-9]+)?\s*[｜|]/i, label: "阶段码散文（如 S1｜／S4｜）" },
   { re: /\bv\d+\.\d+(?:\.\d+)?-draft\b/i, label: "Spec 草案版本号（如 v0.2-draft）" },
   { re: /\bUAT\s*\**\s*(?:PASS|FAIL|NOT\s+RUN|BLOCKED|NOT\s+PASS)\b/i, label: "UAT 判定句（如 UAT PASS／NOT RUN）" },
 ];
@@ -348,11 +348,15 @@ export function analyzeRelease({
 
     const isFuncClosed = stage === "S5" || stage === "S5.func";
     const uatCoreGreen = primaryUat?.verdict === "PASS" && !primaryUat.isOrchestrationOnly;
+    const effectiveStage =
+      stage === "S4" || stage === "S4.1" || stage === "S4.2"
+        ? (uatVerdict === "FAIL" || uatVerdict === "NOT PASS" || stage === "S4.2" ? "S4.2" : "S4.1")
+        : stage;
 
     let health = "RED";
     if (isFuncClosed && uatCoreGreen && !deferredValidation && !specTargetsGatedOnly) {
       health = "GREEN";
-    } else if (primaryUat?.verdict === "PASS" && (stage === "S4" || isFuncClosed)) {
+    } else if (primaryUat?.verdict === "PASS" && (stage === "S4" || stage === "S4.1" || stage === "S4.2" || isFuncClosed)) {
       health = "YELLOW";
     }
 
@@ -364,6 +368,7 @@ export function analyzeRelease({
       primarySpecRel,
       isUmbrella,
       stage,
+      effectiveStage,
       specVersion,
       deferredValidation,
       specTargetsGatedOnly,
@@ -554,9 +559,30 @@ export function analyzeRelease({
       severity: "YELLOW",
       code: "GAP-REL-LOCK",
       item: `${version}.json`,
-      detail: `发版锁仓 \`commit=PENDING\`，\`S5.rel\` 发布取证未开（核心分母收口前保持待定）`,
+      detail: `发版锁仓 \`commit=PENDING\`，Release Gate（原 \`S5.rel\`）发布取证未开（核心分母收口前保持待定）`,
     });
   }
+
+  // Strictly ordered full-backlog funnel counts (S0 -> S1 -> S2 -> S3 -> S4.1 -> S4.2 -> S5) + Release Gate
+  const funnel = { S0: 0, S1: 0, S2: 0, S3: 0, "S4.1": 0, "S4.2": 0, S5: 0, releaseGate: 0 };
+  for (const [id, entry] of demand.entries()) {
+    const rawCode = inventoryStagePrefix(entry.stage) ?? "";
+    if (/^S5\.(?:defer|wont|superseded)$/.test(rawCode)) continue;
+    const specRels = inventoryPrimarySpecRels(entry.links);
+    const specRaw = specRels[0] ? readSpec(specRels[0]) : null;
+    const code = (specRaw ? parseHeaderMetadata(specRaw).stage : rawCode) || rawCode;
+    if (code === "S0") funnel.S0 += 1;
+    else if (code === "S1") funnel.S1 += 1;
+    else if (code === "S2") funnel.S2 += 1;
+    else if (code === "S3") funnel.S3 += 1;
+    else if (code === "S4" || code === "S4.1" || code === "S4.2") {
+      const uat = (uatByReq.get(id) ?? [])[0];
+      if (code === "S4.2" || uat?.verdict === "FAIL" || uat?.verdict === "NOT PASS") funnel["S4.2"] += 1;
+      else funnel["S4.1"] += 1;
+    } else if (code === "S5" || code === "S5.func") funnel.S5 += 1;
+    else if (code === "S5.rel") funnel.releaseGate += 1;
+  }
+  const activeFunnelTotal = funnel.S1 + funnel.S2 + funnel.S3 + funnel["S4.1"] + funnel["S4.2"] + funnel.S5;
 
   const redCount = gaps.filter((g) => g.severity === "RED").length;
   const yellowCount = gaps.filter((g) => g.severity === "YELLOW").length;
@@ -573,6 +599,7 @@ export function analyzeRelease({
     userGuideConflicts,
     uatBySuiteCount: uatBySuite.size,
     gaps,
+    funnel: { ...funnel, activeTotal: activeFunnelTotal },
     counts: {
       blockersTotal: blockers.length,
       blockersS5: blockers.filter((b) => b.stage === "S5" || b.stage === "S5.func").length,
@@ -596,6 +623,10 @@ export function renderRadarMarkdown(report) {
   const { counts } = report;
 
   lines.push(`> **实时聚合摘要（真源直读，零手工抄写）**：目标列车 \`${report.version}\` · 锁仓 \`commit=${report.releaseCommit}\` · 核心完成判定＝**${report.coreComplete ? "是" : "否"}** · 阻断项 \`S5\` 收口 **${counts.blockersS5}/${counts.blockersTotal}** · 阻断项核心 UAT 全绿 **${counts.blockersUatGreen}/${counts.blockersTotal}** · 连接闸就绪 **${counts.connectorsReady}/${counts.connectorsTotal}** · 活跃 Gap：**${counts.redGaps} 红 ／ ${counts.yellowGaps} 黄**。刷新命令：\`npm run pm:gaps:sync\`。`);
+  if (report.funnel) {
+    const f = report.funnel;
+    lines.push(`> **全仓漏斗严格有序分布（\`S0→S5\`）**：\`S0\` 草稿占位 **${f.S0}**（不入分母）｜活跃分母 **${f.activeTotal}**（\`S1\` ${f.S1} → \`S2\` ${f.S2} → \`S3\` ${f.S3} → \`S4.1\` UAT进行中 ${f["S4.1"]} ↔ \`S4.2\` FAIL返工 ${f["S4.2"]} → \`S5\` PASS收口 **${f.S5}**）｜发版门禁 Release Gate **${f.releaseGate}**。`);
+  }
   lines.push("");
 
   lines.push("### 1. 核心分母实时状态总表（波次 1–4 × 五道闸）");
@@ -603,7 +634,8 @@ export function renderRadarMarkdown(report) {
   lines.push("| 稳定 ID | 波次／闸 | 类别 | 开发台（Spec 真源） | 测试台（INDEX 真源） | 判定 | 静态边界与后置说明 |");
   lines.push("|---|---|---|---|---|---|---|");
   for (const b of report.blockers) {
-    const devCell = `${b.stage}（${b.specVersion}${b.deferredValidation ? "；验证后置" : ""}${b.specTargetsGatedOnly ? "；目标仍写 gated" : ""}）`;
+    const stageLabel = b.effectiveStage && b.effectiveStage !== b.stage ? `${b.stage}→${b.effectiveStage}` : b.stage;
+    const devCell = `${stageLabel}（${b.specVersion}${b.deferredValidation ? "；验证后置" : ""}${b.specTargetsGatedOnly ? "；目标仍写 gated" : ""}）`;
     let uatCell = "`not_registered`";
     if (b.uatSuiteId === "由子项承载") uatCell = "由引擎子项承载";
     else if (b.uatSuiteId !== "not_registered") {

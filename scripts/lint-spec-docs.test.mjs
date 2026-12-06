@@ -1085,3 +1085,12 @@ test("单文件严格模式（lintSingleFile）：覆盖 docs/roadmap 且未跟�
     rmSync(tmpAbs, { force: true });
   }
 });
+test("S0 与 S4.1/S4.2：阶段码合法、S0 禁授权口令、Plan 与总账镜像一致", () => {
+  assert.deepEqual(runFunnel({ stage: "S0", status: "S0｜草稿占位", planStatus: "S0｜草稿占位" }), []);
+  funnelFail(runFunnel({ stage: "S0", status: "开发授权已获得；实现中" }), /不得含「开发授权已获得」/);
+  assert.deepEqual(runFunnel({ stage: "S4.1", status: "S4.1｜UAT 进行中", planStatus: "S4.1｜UAT 进行中" }), []);
+  assert.deepEqual(runFunnel({ stage: "S4.2", status: "S4.2｜UAT FAIL 返工", planStatus: "S4.2｜UAT FAIL 返工" }), []);
+  assert.equal(inventoryStagePrefix("S0｜草稿占位"), "S0");
+  assert.equal(inventoryStagePrefix("S4.1｜UAT 进行中"), "S4.1");
+  assert.equal(inventoryStagePrefix("S4.2｜UAT FAIL 返工"), "S4.2");
+});

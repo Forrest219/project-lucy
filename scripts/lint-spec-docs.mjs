@@ -860,12 +860,15 @@ function loadGrandfatherFiles() {
   return parsed.files;
 }
 
-/** 主漏斗 S1–S4；S5＝终态带（含裸 S5≡S5.func）。顶层 X_* 已取消（2026-12-05）。 */
+/** 主漏斗 S0–S4.2（S4 兼容通用态）；S5＝UAT PASS 已收口（含存量 S5.func / S5.rel / 退出子态）。 */
 const FUNNEL_CODES = new Set([
+  "S0",
   "S1",
   "S2",
   "S3",
   "S4",
+  "S4.1",
+  "S4.2",
   "S5",
   "S5.func",
   "S5.rel",
@@ -874,7 +877,7 @@ const FUNNEL_CODES = new Set([
   "S5.superseded"
 ]);
 const FUNNEL_CODE_HELP =
-  "S1／S2／S3／S4／S5（≡S5.func）／S5.func／S5.rel／S5.defer／S5.wont／S5.superseded";
+  "S0／S1／S2／S3／S4／S4.1／S4.2／S5（≡S5.func）／S5.func／S5.rel／S5.defer／S5.wont／S5.superseded";
 const FUNNEL_MARKER_LINE = "状态漏斗门禁：纳入检查";
 const FUNNEL_UNCLOSED_PHRASES = [
   "≠功能合同收口",
@@ -1011,8 +1014,8 @@ export function checkStatusFunnel(specRel, specText, planText, options = {}) {
     if (hit) return fail(`阶段＝S5.rel 时「状态」行不得含在途短语「${hit}」（D8b）`);
   }
 
-  // D4：S1／S2 不得含授权口令。
-  if ((code === "S1" || code === "S2") && authorized) {
+  // D4：S0／S1／S2 不得含授权口令。
+  if ((code === "S0" || code === "S1" || code === "S2") && authorized) {
     return fail(`阶段＝${code} 时「状态」行不得含「${AUTH_PHRASE}」（D4）`);
   }
 
@@ -1044,7 +1047,7 @@ const INVENTORY_STAGE_FILES = [
 ];
 const INVENTORY_ID_RE = /^(?:REQ-\d{4,}|REQ-030-\d{3}(?:[／/]\d{3})?|REQ-(?:TE|CAL)-\d{3}|P(?:0-[A-Z]|[012]-\d+))$/;
 const INVENTORY_STAGE_PREFIX =
-  /^(S[1-4]|S5(?:\.(?:func|rel|defer|wont|superseded))?)(?:[｜|]|$)/;
+  /^(S0|S[1-3]|S4(?:\.[12])?|S5(?:\.(?:func|rel|defer|wont|superseded))?)(?:[｜|]|$)/;
 
 /** 总账「跟进状态」单元格的阶段码前缀；无前缀返回 null。 */
 export function inventoryStagePrefix(statusCellText) {
@@ -1172,7 +1175,7 @@ export function checkInventoryStageMirror(options = {}) {
         violations.push({
           file: invRel,
           rule: "inventory-stage",
-          message: `${row.id}「跟进状态」须以阶段码｜开头（S1–S4／S5／S5.func｜S5.rel｜S5.defer｜S5.wont｜S5.superseded）`
+          message: `${row.id}「跟进状态」须以阶段码｜开头（S0–S4.2／S5／S5.func｜S5.rel｜S5.defer｜S5.wont｜S5.superseded）`
         });
         continue;
       }

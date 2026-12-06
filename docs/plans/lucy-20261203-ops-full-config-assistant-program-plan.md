@@ -13,7 +13,7 @@
 | 字段 | 内容 |
 |---|---|
 | 稳定 ID | REQ-0182（旧草稿撞号 REQ-0174；总计划 0174＝整实例恢复指代／待入池） |
-| 状态 | S1｜v0.1-draft。**本轮仅文档评审，不开发。** 伞形无独立实现步骤。未入活跃池主表。 |
+| 状态 | S0｜v0.1-draft。**本轮仅文档评审，不开发。** 伞形无独立实现步骤。未入活跃池主表。 |
 | 关联 Spec | [产品线 Spec](../specs/lucy-20261203-ops-full-config-assistant-program-spec.md) |
 | 关联需求 | [REQ-0182](../backlog/entries/REQ-0182-ops-full-config-assistant-mcp.md) |
 | 授权边界 | 未终稿确权；未获开发授权；本文件仅评审；子条各自授权 |

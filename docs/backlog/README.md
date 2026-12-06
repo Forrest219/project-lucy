@@ -8,22 +8,24 @@
 | 事实源分工 | **需求台 SOT**＝本文件＋[归档池](archive.md)；**开发漏斗唯一事实源**＝各 Spec 头部「阶段」格（本表「漏斗阶段」列仅为同码镜像，由 `lint:inventory-stage` 强校验）；**测试台 SOT**＝[`docs/qa/uat/INDEX.md`](../qa/uat/INDEX.md)；**现行发版范围**＝[`docs/releases/v0.40.0-scope.md`](../releases/v0.40.0-scope.md)（上一列车 [`v0.35.0-scope.md`](../releases/v0.35.0-scope.md)）；**0.40 核心 check**＝[`lucy-20261204-lucy-0-40-core-direction.md`](../roadmap/lucy-20261204-lucy-0-40-core-direction.md) |
 | 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。新需求稳定 ID 自 `REQ-0113` 起连续递增（永不嵌入版本号或优先级）；历史 `REQ-030-001`–`112`（`047` 历史跳号不回填；`REQ-030-013／016` 合并承载）与 `P0-*`／`P1-*`／`P2-*` 保留为不可变别名；`REQ-TE-001`–`008` 与 `REQ-CAL-001` 保留原未来池授权边界（概念未升 Spec 前禁改运行代码）。池级变更留痕由 git 提交历史＋Spec 头部 Changelog 承担，本表禁堆砌长篇状态散文；「暂缓开发」条目保留在活跃表，阶段镜像维持现行 S 码、目标版本置 `—`，以标题后缀标注，重启须重新走终稿确权与开发授权，不映射 `S5.defer` 归档 |
 
-## 收口分列
+## 收口分列（`S0 → S1 → S2 → S3 → S4.1 ↔ S4.2 → S5`）
 
 | 桶 | 阶段码 | 含义 | 统计口径 |
 |---|---|---|---|
-| **功能合同收口** | `S5`／`S5.func` | 功能合同 Spec 已收口（裸 `S5`≡`S5.func`） | 统计下表「漏斗阶段」为 `S5`／`S5｜`／`S5.func` 的行 |
-| **发布取证收口** | `S5.rel` | 发布取证 Spec 已收口 | 统计下表「漏斗阶段」为 `S5.rel`／`S5.rel｜` 的行 |
+| **草稿与占位** | `S0` | 未立 Spec 占位或草稿区孵化 | 标为 `S0｜` 的行，**不计入**活跃完成率分母，禁改运行代码 |
+| **UAT 验收闭环** | `S4`／`S4.1`／`S4.2` | 代码已落地：`S4.1` UAT 进行中、`S4.2` FAIL 返工 | Spec 可写 `S4`，由 `pm:gaps` 按测试台 `INDEX.md` 自动拆为 `S4.1`/`S4.2` |
+| **UAT PASS 已收口** | `S5`（≡`S5.func`） | 对应 UAT 实测全绿 **`PASS`** 即收口 | 统计 `S5`／`S5｜`／`S5.func`（存量等价）；新收口优先写 `S5` |
+| **发版总门禁（原 `S5.rel`）** | `Release Gate`（存量 `S5.rel`） | 整包发版前必过回归门禁（性能／兼容／ACL） | 剥离单需求漏斗，挂在发版锁仓前清单；存量 `S5.rel` 不混入 `S5` 收口分子 |
 | **退出归档** | `S5.defer`／`S5.wont`／`S5.superseded` | 延期／结案不做／被取代 | 沉降在 [归档池](archive.md)，不计入活跃完成率分母 |
 
-**禁止**把 `S5`／`S5.func` 桶与 `S5.rel` 桶相加，更禁止把全部 `S5.*` 相加，冒充同一「总完成率」或「漏斗完成度」。在途发布取证（`S1`–`S4`）留在主漏斗，不进 `S5.rel` 桶；规则正文见 [`DEVELOPMENT.md`](../governance/DEVELOPMENT.md)「不是两套漏斗」。顶层 `X_*` 已取消（2026-12-05）。
+**禁止**把未过 UAT 的项或 `Release Gate`（原 `S5.rel`）／退出归档项混入 `S5` 收口分子；口径正文见 [`DEVELOPMENT.md`](../governance/DEVELOPMENT.md)「开发台漏斗阶段码」。顶层 `X_*` 已取消（2026-12-05）。
 
 ## 活跃需求与概念表
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
 | REQ-0203 | — | 事故修复 | P1（不入既有核心分母） | compileInputsDigest 不覆盖 Schema Manifest（preview→commit 漂移逃逸） | S1｜ | — | [正文](entries/REQ-0203-compile-inputs-digest-manifest-coverage.md)。CR2-fix 实测 product gap；终稿未确权；未获开发授权；≠ 可上线 |
-| REQ-0200 | — | 事故修复 | P1（不入既有核心分母） | MCP 工具授权门禁与参数校验顺序不一致（白名单外工具拒绝形状分裂） | S1｜ | — | [正文](entries/REQ-0200-mcp-tool-auth-guard-order-consistency.md)。LCR 取证发现 F1；终稿未确权；未获开发授权；≠ 可上线 |
+| REQ-0200 | — | 事故修复 | P1（不入既有核心分母） | MCP 工具授权门禁与参数校验顺序不一致（白名单外工具拒绝形状分裂） | S0｜ | — | [正文](entries/REQ-0200-mcp-tool-auth-guard-order-consistency.md)。LCR 取证发现 F1；终稿未确权；未获开发授权；≠ 可上线 |
 | REQ-0198 | — | 需求 | P1（0.45 规划，不入 0.40 核心分母） | 受治理语义数据 API（面向 Python／Java 的只读语义接口与固化端点） | S1｜ | v0.45.0 | [正文](entries/REQ-0198-governed-semantic-data-api.md) · [Spec](../specs/lucy-20261206-governed-semantic-data-api-spec.md) v0.1-draft · [Plan](../plans/lucy-20261206-governed-semantic-data-api-plan.md) v0.1-draft。委托人 2026-12-06 批准预占并定档 0.45；前置依赖 REQ-0171 与 0.40 五道闸；终稿未确权；未获开发授权；≠ 可上线 |
 | REQ-0197 | — | 需求 | P0（0.40 核心·波次 4） | Hive 数据连接管理面接入与 Docker 实机 `verified` 认证 | S2｜ | v0.40.0 | [正文](entries/REQ-0197-hive-connection-verified-full-loop.md) · [Spec](../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md) v1.0 · [Plan](../plans/lucy-20261206-hive-connection-verified-full-loop-plan.md) v1.0 · [审阅](../reviews/2026-12-06-req0197-hive-connection-cross-review.md) · [UAT](../qa/uat/suites/hive-connection-verified-full-loop/suite.md) NOT RUN。承接 [REQ-0190](entries/REQ-0190-data-connections-verified-support.md) W4-4 与 L25-10（含 REQ-0171 跨进程代次同步契约）；终稿已确权（2026-12-06）；未获开发授权；≠ 可上线 |
 | REQ-0196 | — | 需求 | P0（0.40 核心·波次 4） | SQL Server 通用数据连接全链路闭环与 `verified` 认证 | S2｜ | v0.40.0 | [正文](entries/REQ-0196-sqlserver-connection-full-loop.md) · [Spec](../specs/lucy-20261206-sqlserver-connection-full-loop-spec.md) v1.0 · [Plan](../plans/lucy-20261206-sqlserver-connection-full-loop-plan.md) v1.0 · [UAT](../qa/uat/suites/sqlserver-connection-full-loop/suite.md) NOT RUN · [审阅](../reviews/2026-12-06-req0196-sqlserver-connection-cross-review.md)。承接 [REQ-0190](entries/REQ-0190-data-connections-verified-support.md) W4-3；终稿已确权（2026-12-06）；未获开发授权；≠ 可上线 |
@@ -59,13 +61,13 @@
 | REQ-0158 | — | 需求 | P1（不入既有核心分母） | 启用表范围进入性能 | S5.func | — | [正文](entries/REQ-0158-enabled-tables-enter-perf.md) · [Spec](../specs/lucy-20261202-enabled-tables-enter-perf-spec.md) · [Plan](../plans/lucy-20261202-enabled-tables-enter-perf-plan.md) · [UAT](../qa/uat/suites/enabled-tables-enter-perf/suite.md) **PASS** · [收口](../reviews/2026-12-05-req0158-s5-closure-record.md)。≠ 可上线 |
 | REQ-0157 | — | 事故修复 | P1（不入既有核心分母） | Role 行权限 WebUI 保存不得放大谓词（`final_rows_limit_exceeded`） | S1｜ | — | [正文](entries/REQ-0157-role-row-policy-webui-save-roundtrip.md) · [Spec](../specs/lucy-20261202-role-row-policy-webui-save-roundtrip-spec.md) v0.1 · [错题本](../lessons/2026-12-02-role-row-policy-webui-save-predicate-multiply.md)。委托人 2026-12-02 入池；**本分支暂不开发／下次解决**。未终稿确权；未获开发授权。[UAT 修前基线](../qa/uat/suites/role-row-policy-webui-save-roundtrip/suite.md) 已登记 |
 | REQ-0156 | — | 需求 | P1（不入既有核心分母） | 发布内容扫描热路径（文件级增量哈希） | S5.func | — | [正文](entries/REQ-0156-publish-content-scan-hotpath.md) · [Spec](../specs/lucy-20261202-publish-content-scan-hotpath-spec.md) · [Plan](../plans/lucy-20261202-publish-content-scan-hotpath-plan.md) · [UAT](../qa/uat/suites/publish-content-scan-hotpath/suite.md) **PASS** · [收口](../reviews/2026-12-05-req0156-s5-closure-record.md)。≠ 可上线 |
-| REQ-0155 | — | 需求 | P2（不入既有核心分母） | 授权保存后失效访问关系图前端查询缓存 | S1｜ | — | [正文](entries/REQ-0155-access-map-invalidate-on-auth-save.md)。仅登记；起草／确权／开发授权均未获得 |
+| REQ-0155 | — | 需求 | P2（不入既有核心分母） | 授权保存后失效访问关系图前端查询缓存 | S0｜ | — | [正文](entries/REQ-0155-access-map-invalidate-on-auth-save.md)。仅登记；起草／确权／开发授权均未获得 |
 | REQ-0154 | — | 需求 | P1（不入既有核心分母） | 访问关系图进入性能 | S5.func | — | [正文](entries/REQ-0154-access-map-enter-perf.md) · [Spec](../specs/lucy-20261201-access-map-enter-perf-spec.md) · [Plan](../plans/lucy-20261201-access-map-enter-perf-plan.md) · [UAT](../qa/uat/suites/access-map-enter-perf/suite.md) **PASS** · [收口](../reviews/2026-12-05-req0154-s5-closure-record.md)。≠ 可上线 |
 | REQ-0153 | — | 需求 | P1（不入既有核心分母） | 访问日志问询列表第一页打开 | S5.func | — | [正文](entries/REQ-0153-admin-audit-turns-first-page.md) · [Spec](../specs/lucy-20261201-admin-audit-turns-first-page-spec.md) · [Plan](../plans/lucy-20261201-admin-audit-turns-first-page-plan.md) · [UAT](../qa/uat/suites/admin-audit-turns-first-page/suite.md) **PASS** · [收口](../reviews/2026-12-05-req0153-s5-closure-record.md)。≠ 可上线 |
 | REQ-0152 | — | 需求 | P1（不入既有核心分母） | 角色按连接混用表范围与 connections 对象模型（暂缓开发） | S1｜ | — | [正文](entries/REQ-0152-role-per-connection-scope-mix.md) · [Spec](../specs/lucy-20261201-role-per-connection-scope-mix-spec.md) v0.1 · [Plan](../plans/lucy-20261201-role-per-connection-scope-mix-plan.md) v0.1 · [UAT](../qa/uat/suites/role-per-connection-scope-mix/suite.md) |
 | REQ-0151 | — | 需求 | P1（不入既有核心分母） | 角色详情概览轻量读取 | S4｜ | — | [正文](entries/REQ-0151-role-detail-overview-light-read.md) · [Spec](../specs/lucy-20261201-role-detail-overview-light-read-spec.md) v1.5 · [Plan](../plans/lucy-20261201-role-detail-overview-light-read-plan.md) v1.5 · [UAT](../qa/uat/suites/role-overview-light/suite.md) |
 | REQ-0150 | — | 需求 | P1（不入既有核心分母） | 系统概览待处理事项轻量读取 | S5.func｜ | — | [正文](entries/REQ-0150-overview-action-required-light-read.md) · [Spec](../specs/lucy-20261201-overview-action-required-light-read-spec.md) v1.2 · [Plan](../plans/lucy-20261201-overview-action-required-light-read-plan.md) · [UAT](../qa/uat/suites/overview-action-light/suite.md) · [收口](../reviews/2026-12-02-req0150-s5-closure-record.md) |
-| REQ-0149 | — | 事故修复 | P1（不入既有核心分母） | Schema Manifest 条目内度量不进入问数编译 | S1｜ | — | [正文](entries/REQ-0149-manifest-measures-execution-boundary.md) |
+| REQ-0149 | — | 事故修复 | P1（不入既有核心分母） | Schema Manifest 条目内度量不进入问数编译 | S0｜ | — | [正文](entries/REQ-0149-manifest-measures-execution-boundary.md) |
 | REQ-0148 | — | 事故修复 | P1（不入既有核心分母） | 语义正式发布后问数面装载新口径 | S5.func｜ | — | [正文](entries/REQ-0148-semantic-publish-execution-reload.md) · [Spec](../specs/lucy-20261201-semantic-publish-execution-reload-spec.md) · [Plan](../plans/lucy-20261201-semantic-publish-execution-reload-plan.md) · [UAT](../qa/uat/suites/semantic-publish-execution-reload/suite.md) · [收口](../reviews/2026-12-02-req0148-s5-closure-record.md) |
 | REQ-0147 | — | 需求 | P1（不入既有核心分母） | 普通查数不走全域元数据工具 | S5.func｜ | — | [正文](entries/REQ-0147-ordinary-query-metadata-path.md) · [Spec](../specs/lucy-20261201-ordinary-query-metadata-path-spec.md) · [Plan](../plans/lucy-20261201-ordinary-query-metadata-path-plan.md) · [UAT](../qa/uat/suites/ordinary-query-metadata/suite.md) · [收口](../reviews/2026-12-02-req0147-s5-closure-record.md) |
 | REQ-0146 | — | 需求 | P1（不入既有核心分母） | WebUI 页面趋势基线 | S4｜ | — | [正文](entries/REQ-0146-webui-page-trend.md) · [Spec](../specs/lucy-20261201-webui-page-trend-spec.md) · [Plan](../plans/lucy-20261201-webui-page-trend-plan.md) · [UAT](../qa/uat/suites/webui-page-trend/suite.md) |
@@ -74,13 +76,13 @@
 | REQ-0143 | — | 事故修复 | P0（建议，不入既有核心分母） | 授权写入不拖死进程 | S4｜ | — | [正文](entries/REQ-0143-authorization-write-liveness.md) · [Spec](../specs/lucy-20261201-authorization-write-liveness-spec.md) · [Plan](../plans/lucy-20261201-authorization-write-liveness-plan.md) · [UAT](../qa/uat/suites/authorization-write-liveness/suite.md) |
 | REQ-0142 | — | 需求 | P0 | 去除敏感表硬编码与全域元数据门禁重构（阶段一） | S5.func｜ | — | [正文](entries/REQ-0142-unhardcode-sensitive-tables-and-unscoped-meta-gate.md) · [Spec](../specs/lucy-20261201-unhardcode-sensitive-tables-and-unscoped-meta-gate-spec.md) · [UAT](../qa/uat/suites/unhardcode-meta-gate/runs/2026-12-01-umg-01-02.md) · [收口](../reviews/2026-12-01-req0142-s5-closure-record.md) |
 | REQ-0141 | — | 事故修复 | P0（建议，不入既有核心分母） | 角色权限保存期间的主路径可用性与自愈归因 | S5.func｜ | — | [正文](entries/REQ-0141-role-save-resilience.md) · [Spec](../specs/lucy-20261130-role-save-resilience-spec.md) · [Plan](../plans/lucy-20261130-role-save-resilience-plan.md) |
-| REQ-0140 | — | 需求 | P2 | 数据库接入工作流与 UI 体验升级（对标 Genloop 探查） | S1｜ | — | [正文](entries/REQ-0140-database-connection-onboarding-ux.md) |
-| REQ-0139 | — | 需求 | P2 | 状态外置（PostgreSQL）、控制面/数据面多副本分离与 KTX 引擎池化（条件触发，暂缓开发） | S1｜ | — | [正文](entries/REQ-0139-state-externalization-and-multi-replica-ha.md) |
+| REQ-0140 | — | 需求 | P2 | 数据库接入工作流与 UI 体验升级（对标 Genloop 探查） | S0｜ | — | [正文](entries/REQ-0140-database-connection-onboarding-ux.md) |
+| REQ-0139 | — | 需求 | P2 | 状态外置（PostgreSQL）、控制面/数据面多副本分离与 KTX 引擎池化（条件触发，暂缓开发） | S0｜ | — | [正文](entries/REQ-0139-state-externalization-and-multi-replica-ha.md) |
 | REQ-0138 | — | 需求 | P0 | Target-3M 规模基线扩档、双档容量测绘与 Role 页 DOM 压测基建 | **S5.func｜功能合同已收口** | — | [正文](entries/REQ-0138-target-3m-scale-perf-test-infra.md) · [Spec](../specs/lucy-20261130-target-3m-scale-perf-test-infra-spec.md) · [Plan](../plans/lucy-20261130-target-3m-scale-perf-test-infra-plan.md) · [收口](../reviews/2026-11-30-req0138-s5-closure-record.md) |
-| REQ-0137 | — | 需求 | P1 | RLS 受保护表分析型查询形态受控扩展（独立安全变更） | S1｜ | — | [正文](entries/REQ-0137-rls-controlled-analytical-query-shapes.md) |
-| REQ-0136 | — | 需求 | P1 | 审计/追踪写入异步化与热冷分层归档 | S1｜ | — | [正文](entries/REQ-0136-audit-trace-async-writer-and-tiering.md) |
-| REQ-0135 | — | 需求 | P1 | 宽权限 Agent `Visible Scope` 摘要模式与长追问墙钟韧性 | S1｜ | — | [正文](entries/REQ-0135-visible-scope-summary-and-long-followup-wall.md) |
-| REQ-0134 | — | 需求 | P1 | 控制面域锁拆分、目录级增量重载与 KTX 平滑切换 | S1｜ | — | [正文](entries/REQ-0134-control-plane-domain-locks-and-ktx-bluegreen.md) |
+| REQ-0137 | — | 需求 | P1 | RLS 受保护表分析型查询形态受控扩展（独立安全变更） | S0｜ | — | [正文](entries/REQ-0137-rls-controlled-analytical-query-shapes.md) |
+| REQ-0136 | — | 需求 | P1 | 审计/追踪写入异步化与热冷分层归档 | S0｜ | — | [正文](entries/REQ-0136-audit-trace-async-writer-and-tiering.md) |
+| REQ-0135 | — | 需求 | P1 | 宽权限 Agent `Visible Scope` 摘要模式与长追问墙钟韧性 | S0｜ | — | [正文](entries/REQ-0135-visible-scope-summary-and-long-followup-wall.md) |
+| REQ-0134 | — | 需求 | P1 | 控制面域锁拆分、目录级增量重载与 KTX 平滑切换 | S0｜ | — | [正文](entries/REQ-0134-control-plane-domain-locks-and-ktx-bluegreen.md) |
 | REQ-0133 | — | 需求 | P0 | 大目录冷启动、独立 `lucy_catalog` 长尾与审计追踪分片清理 | S5.func｜ | — | [正文](entries/REQ-0133-cold-start-catalog-tail-and-trace-purge.md) · [Spec](../specs/lucy-20261130-cold-start-catalog-tail-and-trace-purge-spec.md) · [Plan](../plans/lucy-20261130-cold-start-catalog-tail-and-trace-purge-plan.md) · [UAT](../qa/uat/suites/cold-start-catalog-trace-purge/runs/2026-11-30-kscc-cscp-first.md) · [收口](../reviews/2026-11-30-req0133-s5-closure-record.md) |
 | REQ-0132 | — | 需求 | P0 | 大目录配置写期间 WebUI 零 503 与目录 I/O 降噪 | S5.func｜ | — | [正文](entries/REQ-0132-write-window-zero-503-and-io-relief.md) · [Spec](../specs/lucy-20261130-write-window-zero-503-and-io-relief-spec.md) · [Plan](../plans/lucy-20261130-write-window-zero-503-and-io-relief-plan.md) · [UAT](../qa/uat/suites/write-window-zero-503/runs/2026-11-30-kscc-wwz-first.md) · [收口](../reviews/2026-11-30-req0132-s5-closure-record.md) |
 | REQ-0131 | — | 需求 | P0 | WebUI 大目录 Role 配置（2,000–3,000 表）防卡死与 N+1 消除 | **S5.func｜功能合同已收口** | — | [正文](entries/REQ-0131-large-catalog-role-config-ui-perf.md) · [Spec](../specs/lucy-20261130-large-catalog-role-config-ui-perf-spec.md) · [Plan](../plans/lucy-20261130-large-catalog-role-config-ui-perf-plan.md) · [收口](../reviews/2026-11-30-req0131-s5-closure-record.md) |
@@ -105,7 +107,7 @@
 | REQ-030-111 | P1-90 | 需求 | P1 | Schema Manifest 按表追加与路径归一化 | S5.func｜ | v0.35.0 | [Spec](../specs/lucy-20261125-schema-manifest-table-append-spec.md) · [Plan](../plans/lucy-20261125-schema-manifest-table-append-plan.md) · [收口](../reviews/2026-11-29-p190-s5-closure-record.md) |
 | REQ-030-110 | P1-89 | 需求 | P1 | 语义层 source 写接口诚实响应与描述写入陷阱修复（增量：查数拉数不得强制业务 measures） | S5.func｜ | v0.35.0 | [Spec](../specs/lucy-20261125-source-write-api-honesty-spec.md) · [Plan](../plans/lucy-20261125-source-write-api-honesty-plan.md) · [收口](../reviews/2026-11-28-p189-s5-closure-record.md) |
 | REQ-030-109 | P1-88 | 需求 | P1 | 敏感元数据工具可见性对齐与拒绝修复引导 | S5.func｜ | v0.35.0 | [Spec](../specs/lucy-20261125-mcp-client-compat-and-sensitive-meta-visibility-spec.md) · [Plan](../plans/lucy-20261125-mcp-client-compat-and-sensitive-meta-visibility-plan.md) · [收口](../reviews/2026-11-29-p188-s5-closure-record.md) |
-| REQ-030-107 | P1-86 | 需求 | P1 | 镜像候选门禁：以镜像摘要为单位的 L0／L1／L2 能力门禁 | S1｜ | v0.35.0 | [审阅](../reviews/2026-11-24-image-candidate-gate-review.md) |
+| REQ-030-107 | P1-86 | 需求 | P1 | 镜像候选门禁：以镜像摘要为单位的 L0／L1／L2 能力门禁 | S0｜ | v0.35.0 | [审阅](../reviews/2026-11-24-image-candidate-gate-review.md) |
 | REQ-030-108 | P1-87 | 需求 | P1 | 门禁速赢四项：Q1 CI 触发分支改 `lucy-v0.35`＋定时；Q2 正式性能基线迁出 `inbox/`；Q3 升级默认 MCP compat；Q4 升级保护语义快照 | S5.func｜ | v0.35.0 | [正文](entries/REQ-030-108-gate-quick-wins.md) · [Spec](../specs/lucy-20261130-gate-quick-wins-p187-spec.md) · [Plan](../plans/lucy-20261130-gate-quick-wins-p187-plan.md) · [收口](../reviews/2026-11-30-p187-s5-closure-record.md) · [审阅 §5.1](../reviews/2026-11-24-image-candidate-gate-review.md#51-速赢四项总账-p1-87每项可单独授权) |
 | REQ-030-105 | P1-84 | 需求 | P1 | 公共首页与静态公开接口隔离（同进程；混压下入口仍可用） | S5.func｜ | v0.35.0 | [Spec](../specs/lucy-20261124-public-entry-static-isolation-spec.md) · [Plan](../plans/lucy-20261124-public-entry-static-isolation-plan.md) · [收口](../reviews/2026-11-28-p184-s5-closure-record.md) |
 | REQ-030-104 | P1-83 | 需求 | P0 | 客户 K8s 下的假活自愈 | S1｜ | v0.35.0 | [Spec](../specs/lucy-20261124-k8s-self-healing-spec.md) · [Plan](../plans/lucy-20261124-k8s-self-healing-plan.md) |
@@ -149,7 +151,7 @@
 | REQ-030-019 | P1-4 | 需求 | P1 | Eval 路径断言编排（完整 WebUI 面） | S1｜ | — | [Spec](../specs/lucy-20261107-eval-tool-assertion-authoring-spec.md) · [Plan](../plans/lucy-20261107-eval-tool-assertion-authoring-plan.md) |
 | REQ-030-020 | P1-5 | 需求 | P1 | 审计旅程 → Eval 草稿（完整回流） | S1｜ | — | [Spec](../specs/lucy-20261107-audit-journey-eval-case-draft-spec.md) · [Plan](../plans/lucy-20261107-audit-journey-eval-case-draft-plan.md) |
 | REQ-030-021 | P1-6 | 需求 | P1 | 失败 → 工具面／Skill 反哺队列 | S1｜ | — | [Spec](../specs/lucy-20261107-eval-failure-to-tool-surface-feedback-spec.md) · [Plan](../plans/lucy-20261107-eval-failure-to-tool-surface-feedback-plan.md) |
-| REQ-030-029 | P1-8 | 需求 | P1 | 语义发布 → Eval 门禁（发布后必跑／失败阻断或告警） | S1｜ | — | [2026-08-26 闭](../plans/2026-08-26-eval-accuracy-closed-loop-and-change-triggered-regression.md) |
+| REQ-030-029 | P1-8 | 需求 | P1 | 语义发布 → Eval 门禁（发布后必跑／失败阻断或告警） | S0｜ | — | [2026-08-26 闭](../plans/2026-08-26-eval-accuracy-closed-loop-and-change-triggered-regression.md) |
 | REQ-030-030 | P1-9 | 需求 | P1 | 质量域 safe-log → Eval 候选回流 | S1｜ | — | [Spec](../specs/lucy-20261014-safe-log-to-quality-eval-spec.md) |
 | REQ-030-048 | P1-27 | 需求 | P1 | Ops 概念核心代码根与运行时装配修复 | S5.func｜ | — | [Spec](../specs/lucy-20261115-ops-concept-code-root-runtime-fix-spec.md) · [Plan](../plans/lucy-20261115-ops-concept-code-root-runtime-fix-plan.md) |
 | REQ-030-033 | P1-12 | 需求 | P1 | 问询预算默认阈值放宽（60 次／300s） | S5.func｜ | — | [Spec](../specs/lucy-20261111-question-budget-threshold-relax-spec.md) |
@@ -186,22 +188,22 @@
 | REQ-030-074 | P1-53 | 需求 | P0 | MCP 升级兼容底线与全真用户旅程门禁（通用题库＋实例真实基线＋功能／权限／耗时门禁） | S5.rel｜ | — | [Spec](../specs/lucy-20261118-mcp-upgrade-compatibility-spec.md) · [Plan](../plans/lucy-20261118-mcp-upgrade-compatibility-plan.md) |
 | REQ-030-075 | P1-54 | 需求 | P0 | MCP 升级兼容多场景题库＋CompatConfigProfile（业务／Ops／配置前置） | S5.func｜ | — | [Spec](../specs/lucy-20261118-mcp-upgrade-question-bank-spec.md) · [Plan](../plans/lucy-20261118-mcp-upgrade-question-bank-plan.md) |
 | REQ-030-051 | P1-30 | 需求 | P1 | Wiki／Skill 真读真用＋ACL UAT（测试台合同；防假通） | S5.rel｜ | — | [Plan](../plans/lucy-20261115-uat-context-content-landing-plan.md) |
-| REQ-030-043 | P1-22 | 需求 | P1 | Doris／SelectDB 多版本对比环境 | S1｜ | — | — |
-| REQ-030-044 | P1-23 | 需求 | P1 | UI/UX 标准收敛并与 DEVELOPMENT 绑定（由 REQ-0123 承接文档↔门禁绑定） | S1｜ | — | [核对报告](../../inbox/20261114-0130-uiux-standard-audit.md) · 承接 [REQ-0123](entries/REQ-0123-design-system-enforcement.md) |
+| REQ-030-043 | P1-22 | 需求 | P1 | Doris／SelectDB 多版本对比环境 | S0｜ | — | — |
+| REQ-030-044 | P1-23 | 需求 | P1 | UI/UX 标准收敛并与 DEVELOPMENT 绑定（由 REQ-0123 承接文档↔门禁绑定） | S0｜ | — | [核对报告](../../inbox/20261114-0130-uiux-standard-audit.md) · 承接 [REQ-0123](entries/REQ-0123-design-system-enforcement.md) |
 | REQ-030-045 | P1-24 | 需求 | P1 | WebUI 存量 UI/UX 整改（逐页；UXR-01–09；存量清零由 REQ-0123 Batch B–D 承接） | S1｜ | — | [Spec](../specs/lucy-20261114-webui-uiux-remediation-spec.md) · 承接 [REQ-0123](entries/REQ-0123-design-system-enforcement.md) |
-| REQ-030-046 | P1-25 | 需求 | P1 | 行权限能力评审（100 用户／30–40 人行级受限目标） | S1｜ | — | [评审报告](../reviews/2026-11-14-row-policy-capability-assessment.md) |
+| REQ-030-046 | P1-25 | 需求 | P1 | 行权限能力评审（100 用户／30–40 人行级受限目标） | S0｜ | — | [评审报告](../reviews/2026-11-14-row-policy-capability-assessment.md) |
 | REQ-030-049 | P1-28 | 需求 | P1 | 行级隔离场景（十几人 × 一批表 × 不同行范围） | S5.func｜ | — | [`UAT-SUITE-R](../qa/uat/suites/row-policy-finance-scenario/suite.md) |
 | REQ-030-001 | P2-1 | 需求 | P2 | 发布工作台分文件勾选发布 | S1｜ | — | [Spec](../specs/lucy-20261107-publish-workbench-per-file-selection-spec.md) · [Plan](../plans/lucy-20261107-publish-workbench-per-file-selection-plan.md) |
 | REQ-030-003 | — | 需求 | P1 | 访问关系图与访问日志口径对齐 | S5.func｜ | — | [Spec](../specs/lucy-20261102-access-map-audit-echo-spec.md) · [Plan](../plans/lucy-20261102-access-map-audit-echo-plan.md) |
-| REQ-TE-001 | — | 需求 | P1 | 可核对块覆盖认证路线／报告模板 | S1｜ | — | [原池](../plans/lucy-20261115-post-030-trust-evidence-requirement-pool.md#req-te-001可核对块覆盖认证路线报告模板) |
-| REQ-TE-002 | — | 需求 | P1 | 统一可信证据载荷槽位 | S1｜ | — | [原池](../plans/lucy-20261115-post-030-trust-evidence-requirement-pool.md#req-te-002统一可信证据载荷槽位) |
-| REQ-TE-003 | — | 需求 | P2 | 监控型管道／刷新失败风险揭示 | S1｜ | — | [原池](../plans/lucy-20261115-post-030-trust-evidence-requirement-pool.md#req-te-003监控型管道刷新失败风险揭示) |
-| REQ-TE-004 | — | 需求 | P2 | 认证对象分层与治理角色生命周期 | S1｜ | — | [原池](../plans/lucy-20261115-post-030-trust-evidence-requirement-pool.md#req-te-004认证对象分层与治理角色生命周期) |
-| REQ-TE-005 | — | 需求 | P2 | 质量预警沿依赖向下游揭示 | S1｜ | — | [原池](../plans/lucy-20261115-post-030-trust-evidence-requirement-pool.md#req-te-005质量预警沿依赖向下游揭示) |
-| REQ-TE-006 | — | 需求 | P2 | 按用途「是否够用」规则证据 | S1｜ | — | [原池](../plans/lucy-20261115-post-030-trust-evidence-requirement-pool.md#req-te-006按用途是否够用规则证据) |
-| REQ-TE-007 | — | 需求 | P2 | 结论与数据绑定 | S1｜ | — | [原池](../plans/lucy-20261115-post-030-trust-evidence-requirement-pool.md#req-te-007结论与数据绑定) |
-| REQ-TE-008 | — | 需求 | P2 | 宿主强制渲染可信证据 | S1｜ | — | [原池](../plans/lucy-20261115-post-030-trust-evidence-requirement-pool.md#req-te-008宿主强制渲染可信证据) |
-| REQ-CAL-001 | — | 概念 | P2 | 同名异域「收入」双口径选择（概念） | S1｜ | — | [原池](../plans/lucy-20261116-post-030-dual-caliber-selection-concept-pool.md#req-cal-001同名异域收入双口径选择试点-mvp-概念) |
+| REQ-TE-001 | — | 需求 | P1 | 可核对块覆盖认证路线／报告模板 | S0｜ | — | [原池](../plans/lucy-20261115-post-030-trust-evidence-requirement-pool.md#req-te-001可核对块覆盖认证路线报告模板) |
+| REQ-TE-002 | — | 需求 | P1 | 统一可信证据载荷槽位 | S0｜ | — | [原池](../plans/lucy-20261115-post-030-trust-evidence-requirement-pool.md#req-te-002统一可信证据载荷槽位) |
+| REQ-TE-003 | — | 需求 | P2 | 监控型管道／刷新失败风险揭示 | S0｜ | — | [原池](../plans/lucy-20261115-post-030-trust-evidence-requirement-pool.md#req-te-003监控型管道刷新失败风险揭示) |
+| REQ-TE-004 | — | 需求 | P2 | 认证对象分层与治理角色生命周期 | S0｜ | — | [原池](../plans/lucy-20261115-post-030-trust-evidence-requirement-pool.md#req-te-004认证对象分层与治理角色生命周期) |
+| REQ-TE-005 | — | 需求 | P2 | 质量预警沿依赖向下游揭示 | S0｜ | — | [原池](../plans/lucy-20261115-post-030-trust-evidence-requirement-pool.md#req-te-005质量预警沿依赖向下游揭示) |
+| REQ-TE-006 | — | 需求 | P2 | 按用途「是否够用」规则证据 | S0｜ | — | [原池](../plans/lucy-20261115-post-030-trust-evidence-requirement-pool.md#req-te-006按用途是否够用规则证据) |
+| REQ-TE-007 | — | 需求 | P2 | 结论与数据绑定 | S0｜ | — | [原池](../plans/lucy-20261115-post-030-trust-evidence-requirement-pool.md#req-te-007结论与数据绑定) |
+| REQ-TE-008 | — | 需求 | P2 | 宿主强制渲染可信证据 | S0｜ | — | [原池](../plans/lucy-20261115-post-030-trust-evidence-requirement-pool.md#req-te-008宿主强制渲染可信证据) |
+| REQ-CAL-001 | — | 概念 | P2 | 同名异域「收入」双口径选择（概念） | S0｜ | — | [原池](../plans/lucy-20261116-post-030-dual-caliber-selection-concept-pool.md#req-cal-001同名异域收入双口径选择试点-mvp-概念) |
 
 ## 草稿／评审中（未入活跃主表）
 
@@ -209,12 +211,12 @@
 
 | 稳定 ID | 标题 | Spec 阶段 | 关联 |
 |---|---|---|---|
-| REQ-0175 | 配置助手 C1a：Wiki 正文 MCP | S1｜v0.1-draft | [正文](entries/REQ-0175-ops-config-assistant-wiki-content.md) · [Spec](../specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md) · [UAT](../qa/uat/suites/ops-config-assistant-wiki-content/suite.md)；伞形 [REQ-0182](entries/REQ-0182-ops-full-config-assistant-mcp.md) |
-| REQ-0176 | 配置助手 C1b：语义发布 MCP | S1｜v0.1-draft | [正文](entries/REQ-0176-ops-config-assistant-semantic-publish.md) · [Spec](../specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md) · [UAT](../qa/uat/suites/ops-config-assistant-semantic-publish/suite.md)；开发前置未满足 |
-| REQ-0177 | 配置助手 C2：授权面 MCP | S1｜v0.1-draft | [正文](entries/REQ-0177-ops-config-assistant-access-governance.md) · [Spec](../specs/lucy-20261203-ops-config-assistant-access-governance-spec.md) · [UAT](../qa/uat/suites/ops-config-assistant-access-governance/suite.md) |
-| REQ-0178 | 配置助手 C3：凭证面 MCP | S1｜v0.1-draft | [正文](entries/REQ-0178-ops-config-assistant-credentials.md) · [Spec](../specs/lucy-20261203-ops-config-assistant-credentials-spec.md) · [UAT](../qa/uat/suites/ops-config-assistant-credentials/suite.md) |
-| REQ-0179 | MCP initialize 注入 Current Identity | S1｜v0.1-draft | [正文](entries/REQ-0179-mcp-initialize-current-identity.md) · [Spec](../specs/lucy-20261203-mcp-initialize-current-identity-spec.md) · [UAT](../qa/uat/suites/mcp-initialize-current-identity/suite.md)；**非** 0182 子波 |
-| REQ-0182 | 完整配置助手 MCP（伞形） | S1｜v0.1-draft | [正文](entries/REQ-0182-ops-full-config-assistant-mcp.md) · [Program Spec](../specs/lucy-20261203-ops-full-config-assistant-program-spec.md) · [设计](../design/design-2026-12-03-ops-full-config-assistant-mcp.md)；子条 0175–0178 |
-| REQ-0180 | 客户配置作者 Skill（Wave A） | S1｜ | [正文](entries/REQ-0180-customer-authoring-skills.md) · [Spec](../specs/lucy-20261203-customer-authoring-skills-spec.md) · [UAT](../qa/uat/suites/customer-authoring-skills/suite.md)；旧撞号≠正式池 0172 |
-| REQ-0181 | 作者工具包扩展兼容 | S1｜ | [正文](entries/REQ-0181-authoring-skills-extended-compatibility.md)；跟踪扩展，未终稿 |
-| REQ-0199 | 面向 AI 的数据修剪闭环与字段／行级快速数据探查（WebUI + Ops MCP 同构；拟排 0.45） | S1｜草稿 | [正文](entries/REQ-0199-ai-data-pruning-and-profiling.md)；拟排 `v0.45.0`，前置承接 P1-26 落点修复，与 [REQ-0182](entries/REQ-0182-ops-full-config-assistant-mcp.md)／[REQ-0140](entries/REQ-0140-database-connection-onboarding-ux.md) 合流；未立 Spec；未获开发授权 |
+| REQ-0175 | 配置助手 C1a：Wiki 正文 MCP | S0｜v0.1-draft | [正文](entries/REQ-0175-ops-config-assistant-wiki-content.md) · [Spec](../specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md) · [UAT](../qa/uat/suites/ops-config-assistant-wiki-content/suite.md)；伞形 [REQ-0182](entries/REQ-0182-ops-full-config-assistant-mcp.md) |
+| REQ-0176 | 配置助手 C1b：语义发布 MCP | S0｜v0.1-draft | [正文](entries/REQ-0176-ops-config-assistant-semantic-publish.md) · [Spec](../specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md) · [UAT](../qa/uat/suites/ops-config-assistant-semantic-publish/suite.md)；开发前置未满足 |
+| REQ-0177 | 配置助手 C2：授权面 MCP | S0｜v0.1-draft | [正文](entries/REQ-0177-ops-config-assistant-access-governance.md) · [Spec](../specs/lucy-20261203-ops-config-assistant-access-governance-spec.md) · [UAT](../qa/uat/suites/ops-config-assistant-access-governance/suite.md) |
+| REQ-0178 | 配置助手 C3：凭证面 MCP | S0｜v0.1-draft | [正文](entries/REQ-0178-ops-config-assistant-credentials.md) · [Spec](../specs/lucy-20261203-ops-config-assistant-credentials-spec.md) · [UAT](../qa/uat/suites/ops-config-assistant-credentials/suite.md) |
+| REQ-0179 | MCP initialize 注入 Current Identity | S0｜v0.1-draft | [正文](entries/REQ-0179-mcp-initialize-current-identity.md) · [Spec](../specs/lucy-20261203-mcp-initialize-current-identity-spec.md) · [UAT](../qa/uat/suites/mcp-initialize-current-identity/suite.md)；**非** 0182 子波 |
+| REQ-0182 | 完整配置助手 MCP（伞形） | S0｜v0.1-draft | [正文](entries/REQ-0182-ops-full-config-assistant-mcp.md) · [Program Spec](../specs/lucy-20261203-ops-full-config-assistant-program-spec.md) · [设计](../design/design-2026-12-03-ops-full-config-assistant-mcp.md)；子条 0175–0178 |
+| REQ-0180 | 客户配置作者 Skill（Wave A） | S0｜ | [正文](entries/REQ-0180-customer-authoring-skills.md) · [Spec](../specs/lucy-20261203-customer-authoring-skills-spec.md) · [UAT](../qa/uat/suites/customer-authoring-skills/suite.md)；旧撞号≠正式池 0172 |
+| REQ-0181 | 作者工具包扩展兼容 | S0｜ | [正文](entries/REQ-0181-authoring-skills-extended-compatibility.md)；跟踪扩展，未终稿 |
+| REQ-0199 | 面向 AI 的数据修剪闭环与字段／行级快速数据探查（WebUI + Ops MCP 同构；定档 0.45-W1 第一顺位 `P1-0`） | S0｜草稿 | [正文](entries/REQ-0199-ai-data-pruning-and-profiling.md) · [0.45 飞轮路线图](../roadmap/lucy-20261206-ai-accuracy-flywheel-roadmap.md) P1-0；定档 `v0.45.0` 第一顺位净表底座（前置承接 P1-26 落点修复，与 [REQ-0182](entries/REQ-0182-ops-full-config-assistant-mcp.md)／[REQ-0140](entries/REQ-0140-database-connection-onboarding-ux.md) 合流）；未立 Spec；未获开发授权 |

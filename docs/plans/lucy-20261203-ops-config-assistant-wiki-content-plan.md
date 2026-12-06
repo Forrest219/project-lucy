@@ -4,7 +4,7 @@
 |---|---|
 | 版本 | v0.1-draft |
 | 撰写日期 | 2026-12-03 |
-| 状态 | S1｜**仅评审，不开发** |
+| 状态 | S0｜**仅评审，不开发** |
 | 授权边界 | 未终稿确权；未获开发授权；本文件仅评审 |
 | 验收 | [Spec](../specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md) SC-01–12；[UAT-SUITE-OPS-CA-WIKI](../qa/uat/suites/ops-config-assistant-wiki-content/suite.md)；当前 NOT RUN |
 | 关联 Spec | [Wiki 正文 Spec](../specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md) |

@@ -4,7 +4,7 @@
 |---|---|
 | 版本 | v0.1-draft |
 | 撰写日期 | 2026-12-03 |
-| 状态 | S1｜**仅评审；开发前置未满足则禁止实现** |
+| 状态 | S0｜**仅评审；开发前置未满足则禁止实现** |
 | 授权边界 | 未终稿确权；未获开发授权；本文件仅评审 |
 | 验收 | [Spec](../specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md) SC-01–10；[UAT-SUITE-OPS-CA-SEMANTIC-PUBLISH](../qa/uat/suites/ops-config-assistant-semantic-publish/suite.md)；当前 NOT RUN |
 | 关联 Spec | [语义发布 Spec](../specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md) |

@@ -15,7 +15,7 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S1 |
+| 阶段 | S0 |
 | 状态 | **v0.1-draft。仅登记与起草，供评审。未终稿确权；未获开发授权；禁止改运行代码。** UAT：NOT RUN。≠ 可上线 |
 | 关联需求 | [REQ-0178](../backlog/entries/REQ-0178-ops-config-assistant-credentials.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-ops-config-assistant-credentials-plan.md) |

@@ -9,7 +9,7 @@
 | 撰写人 | Codex |
 | 委托人 | Forrest |
 | 稳定 ID | REQ-0180（旧草稿撞号 REQ-0172-customer-authoring；正式池 0172＝宽角色，不变） |
-| 状态 | S1｜v0.3 修订草案。按审查收缩为 Wave A；待独立复核、终稿确权及开发授权。UAT：NOT RUN。≠ 功能合同收口；≠ 可上线 |
+| 状态 | S0｜v0.3 修订草案。按审查收缩为 Wave A；待独立复核、终稿确权及开发授权。UAT：NOT RUN。≠ 功能合同收口；≠ 可上线 |
 | 授权边界 | 本轮仅修订文档；作者、runner、脚本、CI 和手册正文均未实施 |
 | 验收 | [Spec](../specs/lucy-20261203-customer-authoring-skills-spec.md) Wave A 的 11 项 SC；[UAT](../qa/uat/suites/customer-authoring-skills/suite.md) 同号 CAS；交互 E1–E45 均必做、均未执行 |
 | 基于材料 | Spec v0.3、用户对抗审查、实际 runner／页面源码与 DEVELOPMENT |

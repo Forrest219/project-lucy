@@ -126,3 +126,49 @@ test("syncChecklistText idempotently replaces only the PM-AUTO-RADAR block", () 
   });
   assert.match(reportMd, /实时聚合摘要/);
 });
+test("analyzeRelease computes S0->S5 funnelSummary and derives S4.1/S4.2 from INDEX verdicts", () => {
+  const backlog = `
+| 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
+|---|---|---|---|---|---|---|---|
+| REQ-0910 | — | 需求 | P1 | 草稿占位 | S0｜ | — | [正文](entries/REQ-0910.md) |
+| REQ-0911 | — | 需求 | P0 | 待测项 | S4｜ | v0.99.0 | [Spec](../specs/lucy-20261205-demo-b-spec.md) |
+| REQ-0912 | — | 需求 | P0 | 返工项 | S4｜ | v0.99.0 | [Spec](../specs/lucy-20261205-demo-c-spec.md) |
+| REQ-0913 | — | 需求 | P1 | 已收口 | S5｜ | — | [Spec](../specs/lucy-20261205-demo-d-spec.md) |
+`;
+  const scope = `
+## 本次发版阻断项
+
+| 稳定 ID | 波次／闸 | 类别 | 静态合同边界 |
+|---|---|---|---|
+| \`REQ-0911\` | 波次 1 | 底座 | 待测 |
+| \`REQ-0912\` | 波次 1 | 底座 | 返工 |
+`;
+  const index = `
+| Suite | 总账 ID | 路径 | 必做环境 | 最近跑次 | 结果 |
+|---|---|---|---|---|---|
+| \`UAT-SUITE-B\` | **REQ-0911** | [b](b/suite.md) | lean | — | **NOT RUN** |
+| \`UAT-SUITE-C\` | **REQ-0912** | [c](c/suite.md) | lean | — | **FAIL** |
+`;
+  const report = analyzeRelease({
+    version: "v0.99.0",
+    scopeText: scope,
+    releaseJsonText: JSON.stringify({ commit: "PENDING" }),
+    backlogTexts: [backlog],
+    indexText: index,
+    readSpec: (rel) => {
+      if (rel.endsWith("demo-d-spec.md")) return "| 阶段 | S5 |\n| 状态 | S5｜已收口 |\n";
+      return "| 阶段 | S4 |\n| 状态 | S4｜待验收 |\n";
+    },
+  });
+  assert.equal(report.funnel.S0, 1);
+  assert.equal(report.funnel["S4.1"], 1);
+  assert.equal(report.funnel["S4.2"], 1);
+  assert.equal(report.funnel.S5, 1);
+  assert.equal(report.funnel.activeTotal, 3);
+  assert.equal(report.blockers.find((b) => b.id === "REQ-0911").effectiveStage, "S4.1");
+  assert.equal(report.blockers.find((b) => b.id === "REQ-0912").effectiveStage, "S4.2");
+  const md = renderRadarMarkdown(report);
+  assert.match(md, /全仓漏斗严格有序分布/);
+  assert.match(md, /S4→S4\.1/);
+  assert.match(md, /S4→S4\.2/);
+});
