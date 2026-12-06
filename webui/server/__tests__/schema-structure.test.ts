@@ -400,8 +400,10 @@ describe("REQ-0196 SC-05: SQL Server schema-structure", () => {
     });
     expect(namesPreview.namesOnly).toBe(true);
     expect(namesPreview.tableCount).toBe(2);
-    expect(String(listNamesSql.mock.calls[0]?.[2] ?? "")).toContain("INFORMATION_SCHEMA.TABLES");
-    expect(String(listNamesSql.mock.calls[0]?.[2] ?? "")).toContain("'VIEW'");
+    const listNamesQuery = String(listNamesSql.mock.calls[0]?.[2] ?? "");
+    expect(listNamesQuery).toContain("INFORMATION_SCHEMA.TABLES");
+    expect(listNamesQuery).toContain("'VIEW'");
+    expect(listNamesQuery).not.toMatch(/\bORDER BY\b/i);
 
     const perTableSql = vi.fn(async (_root: string, _id: string, sql: string) => {
       if (sql.includes("INFORMATION_SCHEMA.COLUMNS")) {
@@ -460,6 +462,7 @@ describe("REQ-0196 SC-05: SQL Server schema-structure", () => {
     expect(primarySql).toContain("EXISTS (");
     expect(primarySql).toContain("PRIMARY KEY");
     expect(primarySql).toContain("LOWER(c.TABLE_NAME) IN ('orders')");
+    expect(primarySql).toMatch(/^SELECT TOP \(\d+\)\s/i);
 
     const { detectL1QueryBindWarnings } = await import("../semantic-query-bind");
     const warnings = detectL1QueryBindWarnings({

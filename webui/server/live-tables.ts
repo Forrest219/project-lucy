@@ -107,7 +107,6 @@ const SQLSERVER_TABLE_NAME_SQL = `
 SELECT TABLE_NAME, TABLE_TYPE, CAST('' AS NVARCHAR(1))
 FROM INFORMATION_SCHEMA.TABLES
 WHERE TABLE_SCHEMA = '__SCHEMA__' AND TABLE_TYPE IN ('BASE TABLE', 'VIEW')
-ORDER BY TABLE_NAME
 `.trim().replace(/\s+/g, " ");
 
 const SQLSERVER_SCHEMA_EXISTS_SQL = `
@@ -631,6 +630,9 @@ export function createSqlLiveTableProvider(
         : protocol === "mysql" || protocol === "sqlserver" || protocol === "clickhouse"
           ? parseMysqlNameRows(result.json)
           : parseTableRows(result.json);
+      if (protocol === "sqlserver") {
+        tables.sort((a, b) => a.table.localeCompare(b.table));
+      }
       // A full page may be truncated — fail loudly instead of returning a partial
       // list. The ceiling is measured on the raw row count, so a truncated page
       // is caught even when some of its rows are malformed.

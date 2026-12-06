@@ -152,6 +152,7 @@ describe("Spec 190 — live table provider", () => {
     expect(listSql).toContain("'BASE TABLE'");
     expect(listSql).toContain("'VIEW'");
     expect(listSql).not.toContain("@");
+    expect(listSql).not.toMatch(/\bORDER BY\b/i);
 
     // 2. Empty existing schema -> secondary sys.schemas returns [[1]] -> status ok, tables []
     runSqlMock.mockResolvedValueOnce(okSql([]));

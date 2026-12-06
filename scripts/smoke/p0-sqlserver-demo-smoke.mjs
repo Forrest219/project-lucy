@@ -28,7 +28,7 @@ const composeFile = "deploy/compose/docker-compose.sqlserver-demo.yml";
 const hostArch = process.arch === "arm64" ? "arm64" : "amd64";
 const targetPlatform = process.env.TARGETPLATFORM ?? `linux/${hostArch}`;
 const targetArch = process.env.TARGETARCH ?? hostArch;
-const upArgs = process.env.LUCY_SQLSERVER_DEMO_SKIP_BUILD === "1" ? ["up", "-d"] : ["up", "-d", "--build"];
+const upArgs = process.env.LUCY_SQLSERVER_DEMO_SKIP_BUILD === "1" ? ["up", "-d", "--wait"] : ["up", "-d", "--build", "--wait"];
 const keepStack = process.env.LUCY_SQLSERVER_DEMO_KEEP_STACK === "1";
 
 let tempDockerConfig;

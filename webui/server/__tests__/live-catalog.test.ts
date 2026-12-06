@@ -276,6 +276,7 @@ describe("listLiveSchemas", () => {
     expect(sql).toContain("INFORMATION_SCHEMA.TABLES");
     expect(sql).toContain("'BASE TABLE'");
     expect(sql).toContain("'VIEW'");
+    expect(sql).not.toMatch(/\bORDER BY\b/i);
   });
 
   it("uses Oracle catalog SQL when wireProtocol is oracle", async () => {

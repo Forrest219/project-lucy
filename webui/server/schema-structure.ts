@@ -391,14 +391,14 @@ function protocolOf(connection: ConnectionInfo): "mysql" | "postgres" | "sqlserv
 }
 
 function sqlserverTableNamesSql(schema: string): string {
-  return `SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = ${sqlStringLiteral(schema)} AND TABLE_TYPE IN ('BASE TABLE', 'VIEW') ORDER BY TABLE_NAME`;
+  return `SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = ${sqlStringLiteral(schema)} AND TABLE_TYPE IN ('BASE TABLE', 'VIEW')`;
 }
 
 function sqlserverColumnsSql(schema: string, lowerTables?: string[]): string {
   const tableFilter = lowerTables && lowerTables.length > 0
     ? ` AND LOWER(c.TABLE_NAME) IN (${lowerTables.map((name) => sqlStringLiteral(name)).join(", ")})`
     : "";
-  return `SELECT c.TABLE_NAME, c.COLUMN_NAME, c.DATA_TYPE, c.IS_NULLABLE, CASE WHEN EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS tc JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu ON tc.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME AND tc.TABLE_SCHEMA = kcu.TABLE_SCHEMA AND tc.TABLE_NAME = kcu.TABLE_NAME WHERE tc.CONSTRAINT_TYPE = 'PRIMARY KEY' AND tc.TABLE_SCHEMA = c.TABLE_SCHEMA AND tc.TABLE_NAME = c.TABLE_NAME AND kcu.COLUMN_NAME = c.COLUMN_NAME) THEN 'PRI' ELSE '' END AS column_key, '' AS column_comment FROM INFORMATION_SCHEMA.COLUMNS c JOIN INFORMATION_SCHEMA.TABLES t ON t.TABLE_SCHEMA = c.TABLE_SCHEMA AND t.TABLE_NAME = c.TABLE_NAME WHERE c.TABLE_SCHEMA = ${sqlStringLiteral(schema)} AND t.TABLE_TYPE IN ('BASE TABLE', 'VIEW')${tableFilter} ORDER BY c.TABLE_NAME, c.ORDINAL_POSITION`;
+  return `SELECT TOP (${SCHEMA_STRUCTURE_MAX_ROWS}) c.TABLE_NAME, c.COLUMN_NAME, c.DATA_TYPE, c.IS_NULLABLE, CASE WHEN EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS tc JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu ON tc.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME AND tc.TABLE_SCHEMA = kcu.TABLE_SCHEMA AND tc.TABLE_NAME = kcu.TABLE_NAME WHERE tc.CONSTRAINT_TYPE = 'PRIMARY KEY' AND tc.TABLE_SCHEMA = c.TABLE_SCHEMA AND tc.TABLE_NAME = c.TABLE_NAME AND kcu.COLUMN_NAME = c.COLUMN_NAME) THEN 'PRI' ELSE '' END AS column_key, '' AS column_comment FROM INFORMATION_SCHEMA.COLUMNS c JOIN INFORMATION_SCHEMA.TABLES t ON t.TABLE_SCHEMA = c.TABLE_SCHEMA AND t.TABLE_NAME = c.TABLE_NAME WHERE c.TABLE_SCHEMA = ${sqlStringLiteral(schema)} AND t.TABLE_TYPE IN ('BASE TABLE', 'VIEW')${tableFilter} ORDER BY c.TABLE_NAME, c.ORDINAL_POSITION`;
 }
 
 function sqlserverExtendedPropertiesSql(schema: string, lowerTables?: string[]): string {
@@ -1327,6 +1327,9 @@ export async function readSchemaColumns(
         phase: "catalog-list-tables",
         sql: listSql
       }));
+      if (protocol === "sqlserver") {
+        tableNames.sort((a, b) => a.localeCompare(b));
+      }
       if (tableNames.length >= SCHEMA_STRUCTURE_MAX_ROWS) return { status: "too_large" };
       return { status: "ok", columns: [], tables: tableNames };
     }

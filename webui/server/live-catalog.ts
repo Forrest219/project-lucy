@@ -47,7 +47,6 @@ FROM INFORMATION_SCHEMA.TABLES
 WHERE TABLE_TYPE IN ('BASE TABLE', 'VIEW')
   AND TABLE_SCHEMA NOT IN ('sys', 'INFORMATION_SCHEMA', 'guest')
 GROUP BY TABLE_SCHEMA
-ORDER BY TABLE_SCHEMA
 `.trim().replace(/\s+/g, " ");
 
 const CLICKHOUSE_LIVE_SQL = `
@@ -459,6 +458,9 @@ export async function listLiveSchemas(
     }
 
     let schemas = filterSystemSchemas(parseRows(sqlResult.json), wireProtocol);
+    if (wireProtocol === "sqlserver") {
+      schemas.sort((a, b) => a.schema.localeCompare(b.schema));
+    }
     if (session) {
       const probe = session;
       const counted = await countExternalCatalogTables(conn, schemas, (sql, options) => probe.run(sql, options));
