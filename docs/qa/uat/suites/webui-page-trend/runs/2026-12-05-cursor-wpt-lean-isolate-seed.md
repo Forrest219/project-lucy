@@ -9,6 +9,12 @@
 | 套件总判 | **PASS**（本跑次闭合 WPT-02 正式晋升＋二次 compare；WPT-R0／01 以本窗 r2 为证；WPT-03 **沿用** [r4](2026-12-01-cursor-wpt-r4.md) PASS，本窗未重跑写操作）。≠ Spec S5；≠ 功能合同收口；≠ 可上线 |
 | 执行方 | Cursor |
 
+| 证据项 | 模式 | 浏览器耗时 | API 耗时 |
+|---|---|---|---|
+| WebUI 证据 | 前台 | 0.8–58.8 ms | 3.4–15.7 ms |
+
+> 上表取自本跑次正式晋升产物 `docs/qa/perf-baselines/page-trends/20261205-233205-ea4e8da5e028e6dde98263da3ceb70c9b294f9f1/report.json`（`headless=false`、1920×1080、20 轮）：83 条非零 `primaryReadyMs` 序列 p50 范围 `0.8–58.8 ms`，26 条非零 `apiMs` 序列 p50 范围 `3.4–15.7 ms`。
+
 ## 前置
 
 1. 共享规模卷上 `/admin/audit` 曾三次 stall／`CONNECTION_RESET`，故选 **A：隔离 lean 卷**，不用 `--fresh` 清共享卷。

@@ -17,6 +17,12 @@
 |---|---|
 | **PASS** | 规模档达标；双 Tab 联合取证；冷 miss n=5 均在预算内；暖 SPA／投影／换窗／loading／health／无参全量／MCP 均有证据。≠ 功能合同收口；≠ 可上线；开发台仍 S4，本跑次只更新测试台。 |
 
+| 证据项 | 模式 | 浏览器耗时 | API 耗时 |
+|---|---|---|---|
+| WebUI 证据 | 前台 | 1427 ms | 1506 ms |
+
+> 上表取自本跑次 UEP-05 冷 miss（n=5，真实前台 Chromium／Playwright 1920×1080）中位数：browser `primaryReady` p50=1427 ms（范围 1329–1557 ms），`networkSettle` p50=1506 ms（范围 1410–1649 ms）。
+
 相对 [20261202-uep-r1](../20261202-uep-r1/report.md)（网络 p50=4196／浏览器 p50=3526 **FAIL**）：本 digest 下冷路径已进入预算。
 
 ## 用例结果

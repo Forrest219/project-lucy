@@ -11,6 +11,16 @@
 | 适用范围 | 0.40 主列车 R3 出口（G-SUITE-CDP／LCR／WRC／RWD）收口；REQ-0162 BTO r2 仅作观察项 |
 | 状态 | **执行中**（2026-12-06 委托人明示：按修订版 A→B→C→D 落盘并开工，回写每步状态）。进展：A 完成（主栈 `uat-scale-%` 清理＋lessons 登记）；B 步[《WRC01 修复 Plan》](lucy-20261206-wrc01-agents-patch-rss-remediation-plan.md) **v1.1 已终稿确权**（2026-12-06，预算倒逼＋摘要化升级路径），待申请开发授权；**C 完成（LCR 工具面子集 PASS＋RWD-403 复现落盘＋CDP-06/07 PASS＋CDP-01 注入 BLOCKED 预检落盘）**；D 未开工（待 C 步收口＋开发授权） |
 | 授权边界 | 本 Plan 只覆盖取证、诊断、文档与 UAT 脚本修正；**宽 Role 写路径的运行代码修复须经 B 步产出的修复 Plan 终稿确权后另行开发授权**，本 Plan 不替代该授权 |
+| 验收 | A 步主栈干净＋lessons 登记完成；B 步产出修复 Plan v1.1 终稿确权；C 步并行子集分项落盘；D 步候选 v2 串行错峰重跑四套 `G-SUITE-*` 全套有证并同步 INDEX／e2e-ledger／进度板 |
+
+## 目标
+
+按修订版 **A → B → C → D** 顺序推进 0.40 主列车 R3 出口（`G-SUITE-CDP`／`LCR`／`WRC`／`RWD`）的取证、归因、修复衔接与统一重跑收口，使四套套件均形成可核验的落盘跑次证据（PASS 或明确 FAIL 归因），再逐条主张 S5；`REQ-0162` BTO r2 仅作观察项，AOC（`REQ-0170`）属 R4 另授权，不在本闭环。
+
+## 开工前置
+
+1. 隔离栈 `lucy-gday0`（split WAL 权威，2C/4Gi，`target-3m` 全夹具，水位 check exit 0）与候选 `lucy-v0.40@750f43bc` 就绪。
+2. 委托人明示按修订版 A→B→C→D 落盘并开工；D 步运行代码修复须以 B 步修复 Plan 终稿确权及另行开发授权为硬前置。
 
 ## 背景与现状（SOT）
 
@@ -49,6 +59,25 @@
 2. **串行错峰**统一重跑：G-SUITE-WRC 全套（含真实前台 Chrome 1920×1080 浏览器臂）→ CDP-02/08/09 → LCR／RWD 全量；每套落盘并同步 INDEX/e2e-ledger/进度板。
 3. 边界：AOC（REQ-0170）属 R4 另授权，不在本闭环；BTO r2 单独排期。
 - 出口：四套 G-SUITE-* 全套有证（PASS 或明确 FAIL 归因）→ 逐条主张 S5。
+
+## 验收
+
+1. **A 步**：主 demo 栈（`compose-lucy-1`）无残留 `uat-scale-%` 审计造数，且 4 项运行手册陷阱已登记 `docs/lessons/`。
+2. **B 步**：对照采样与堆归因落盘，产出的[《WRC01 修复 Plan》](lucy-20261206-wrc01-agents-patch-rss-remediation-plan.md) v1.1 终稿确权。
+3. **C 步**：LCR 主路径子集、RWD-403、CDP-04/06/07、CDP-01 注入预检分别落盘至对应套件 `runs/2026-12-06-*/`。
+4. **D 步**：宽 Role 修复候选 v2（`gitDirty=0`）串行错峰重跑四套 `G-SUITE-*`（WRC 含真实前台 Chrome 1920×1080 浏览器臂），全套形成可核验落盘证据（PASS 或明确 FAIL 归因）。
+
+## 完成定义
+
+1. A→B→C→D 四步跑次均已落盘至各自 `docs/qa/uat/suites/*/runs/`。
+2. `docs/qa/uat/INDEX.md`、`docs/governance/e2e-ledger.md`、作战进度板与本 Plan「状态」字段保持单一现值且同步更新。
+3. 禁止口头绿；拦截项如实记 `FAIL`／`BLOCKED`；四套有证后再逐条主张 S5（本 Plan 不替代运行代码开发授权，也不表示可上线）。
+
+## 风险
+
+- **共享栈与环境污染**：`audit seed` 漏传 `UAT_LUCY_CONTAINER` 易误写主 demo 栈；须显式指定隔离栈并遵循 `legacy → stage-access-wal → restart → 清 circuit state` 顺序。
+- **并发测压相互干扰**：性能类用例（如 CDP-09 C20→C50）与四套统一重跑须串行错峰，避免互相污染延迟与 RSS 采样。
+- **授权与状态漂移**：宽 Role 运行代码修复须待 B 步 Plan 终稿确权后另行开发授权，不得借本执行 Plan 越权改代码；每步完成后须同步三台账，防止单一现值漂移。
 
 ## 状态回写纪律
 
