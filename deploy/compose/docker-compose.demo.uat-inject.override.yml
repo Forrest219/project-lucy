@@ -1,0 +1,6 @@
+# C 步 CDP-01 故障注入专用 override：开启 ops-step-uat 调试注入面。
+# 仅 UAT 隔离栈使用（lucy-gday0），不入生产或 demo 默认路径。
+services:
+  lucy:
+    environment:
+      LUCY_OPS_STEP_UAT: "1"
