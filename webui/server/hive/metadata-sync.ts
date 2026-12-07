@@ -9,7 +9,7 @@ import { hiveWorkerConnection } from "./connection-runtime.js";
 import { type ManagedHs2Worker } from "./hs2-worker.js";
 import { profileFromDescribeFormatted, unknownPartitionProfile, type HivePartitionProfile } from "./partition-profile.js";
 import type { HivePublication } from "./publication.js";
-import { hiveSourceName } from "./source-closure.js";
+import { hiveSourceName, mapHiveColumnType } from "./source-closure.js";
 
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -65,7 +65,7 @@ export async function syncHiveMetadata(input: {
       return [key, {
         ...old,
         table: `${database}.${name}`,
-        columns: columns.map((column) => ({ ...oldColumns.get(column.name), ...column })),
+        columns: columns.map(({ name, type }) => ({ ...oldColumns.get(name), name, type: mapHiveColumnType(type) })),
         partition_keys: profile.status === "unknown" ? null : profile.keys
       }];
     }));
