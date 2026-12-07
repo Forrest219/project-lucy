@@ -29,3 +29,11 @@ CREATE TABLE IF NOT EXISTS fault_profile (event_id BIGINT, amount DECIMAL(18,2))
 PARTITIONED BY (`#shard` STRING)
 STORED AS ORC
 TBLPROPERTIES ('transactional'='false');
+
+-- Starts decidable so it can be enabled. The smoke later drops and recreates it with an undecidable
+-- partition key to prove an enabled table that degrades to `unknown` is refused by the gate.
+CREATE TABLE IF NOT EXISTS flip_probe (event_id BIGINT, amount DECIMAL(18,2))
+PARTITIONED BY (dt STRING)
+STORED AS ORC
+TBLPROPERTIES ('transactional'='false');
+INSERT OVERWRITE TABLE flip_probe PARTITION (dt='2026-12-01') VALUES (1, 10.00);

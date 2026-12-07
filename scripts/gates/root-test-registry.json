@@ -1114,6 +1114,16 @@
       "reason": null
     },
     {
+      "path": "scripts/smoke/hive-demo-provision.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes secrets only under a temporary directory; fake fetch, no network",
+      "command": "node --test scripts/smoke/hive-demo-provision.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/smoke/lucy-delivery-isolation-smoke.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",

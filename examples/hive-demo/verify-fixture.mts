@@ -20,7 +20,7 @@ assert.match(probe.serverVersion, /^4\.0\.0\b/);
 
 const metadata = await managed.listTablesAndColumnsViaThrift(connection, database);
 assert.ok(metadata.ok, JSON.stringify(metadata));
-assert.deepEqual(metadata.tables.map((table) => table.name).sort(), ["fault_profile", "orders_part", "people_dim"]);
+assert.deepEqual(metadata.tables.map((table) => table.name).sort(), ["fault_profile", "flip_probe", "orders_part", "people_dim"]);
 
 const worker = bindHs2Connection(managed, connection);
 async function rows(sql: string) {
@@ -58,7 +58,8 @@ const partitionProfiles = new Map<string, HivePartitionProfile>();
 for (const [table, status, keys] of [
   ["orders_part", "partitioned", ["dt", "region"]],
   ["people_dim", "unpartitioned", []],
-  ["fault_profile", "unknown", []]
+  ["fault_profile", "unknown", []],
+  ["flip_probe", "partitioned", ["dt"]]
 ] as const) {
   const describe = await managed.describeFormatted(connection, database, table);
   assert.ok(describe.ok, JSON.stringify(describe));
