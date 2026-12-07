@@ -263,9 +263,13 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
     createApp: () => buildServer({
       splitReadOnlyTest: true, controlAdmissionPaused, splitWalRoleWrite,
       splitWalWrite: splitWalWrite?.ports, hivePublicationRuntime: splitWalWrite?.ops, accessWriteStatusWalLookup: walReceiptSource,
-      rowPolicyPreviewAuthority: walRoles && (async () => {
+      rowPolicyPreviewAuthority: walRoles && Object.assign(async () => {
         const read = await walRoles.readSnapshot();
         return read.status === "ok" ? read.snapshot : null;
+      }, {
+        // REQ-0213: cheap version probe so the preview route can key / admit a
+        // request before the full cold-proof rebuild above runs.
+        ...(dataPlane.peekAuthorityVersion ? { peekVersion: () => dataPlane.peekAuthorityVersion!() } : {})
       })
     }),
     controlAdmissionPaused,

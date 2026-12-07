@@ -28,12 +28,12 @@ export function resetBackgroundSlotRssCeilingForTests(): void {
   readRss = () => process.memoryUsage().rss;
 }
 
-function rssAboveSoftCeiling(): boolean {
+export function backgroundSlotRssAboveCeiling(): boolean {
   return rssCeilingBytes !== undefined && readRss() >= rssCeilingBytes;
 }
 
 export function backgroundSlotBusy(): boolean {
-  return held || heavyWriteActive() || heavyWriteCoolingDown() || rssAboveSoftCeiling();
+  return held || heavyWriteActive() || heavyWriteCoolingDown() || backgroundSlotRssAboveCeiling();
 }
 
 /** Returns the idempotent release function, or undefined when the slot is not free. */

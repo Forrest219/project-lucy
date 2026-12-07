@@ -142,6 +142,13 @@ export type AccessReadResult<T> = { ok: true; value: T } | { ok: false; reason: 
 export interface AccessDataPlaneReader {
   /** One consistent cold read of every authority source (see header contract). */
   loadColdProof(): Promise<AccessColdProof>;
+  /**
+   * Optional lightweight probe of the authoritative snapshot version — the same
+   * string `loadColdProof().snapshot.version` would carry — WITHOUT rebuilding,
+   * serializing, parsing or digesting the document. `null` = no completed
+   * authority or an unsettled recovery (callers treat it as unavailable).
+   */
+  peekAuthorityVersion?(): Promise<string | null>;
   /** Durable revocation lookup; `ok: false` means treat the Token as revoked. */
   isTokenRevoked(tokenHash: string): Promise<AccessReadResult<boolean>>;
   /** Exact authoritative guard proof for synchronization, never on the business path. */

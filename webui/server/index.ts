@@ -299,9 +299,9 @@ import {
   type DiagnosticData,
   type DiagnosticsMeta
 } from "./runtime/diagnostic-snapshot.js";
-import { backgroundSlotBusy, tryAcquireBackgroundSlot, withBackgroundSlot } from "./runtime/background-slot.js";
+import { backgroundSlotBusy, backgroundSlotRssAboveCeiling, tryAcquireBackgroundSlot, withBackgroundSlot } from "./runtime/background-slot.js";
 import { runInAccessConfigParseScope } from "./proxy/access-config-parse-scope.js";
-import { beginHeavyWrite, HEAVY_WRITE_HELPER_COOLDOWN_MS } from "./runtime/heavy-write-activity.js";
+import { beginHeavyWrite, heavyWriteActive, heavyWriteCoolingDown, HEAVY_WRITE_HELPER_COOLDOWN_MS } from "./runtime/heavy-write-activity.js";
 import { recoverControlProjectionCursor, recoverProxyResponseLedger } from "./runtime/response-ledger-startup.js";
 import { recordProjectionStatus } from "./proxy/audit-write-health.js";
 import { registerWebSecurity } from "./web-security.js";
@@ -1164,6 +1164,12 @@ export function buildServer(options: {
     deferTick: options.splitReadOnlyTest ? backgroundSlotBusy : undefined,
     async collect(signal, uatTrigger) {
       if (await options.controlAdmissionPaused?.()) throw new WorkloadCapacityBusyError();
+      // REQ-0213 SC-12: the bounded-deferral fallback below may skip the shared
+      // slot, but never while a write is running / cooling down or the main
+      // process RSS is at the soft ceiling (same protection as the pause).
+      if (options.splitReadOnlyTest && (heavyWriteActive() || heavyWriteCoolingDown() || backgroundSlotRssAboveCeiling())) {
+        throw new WorkloadCapacityBusyError();
+      }
       // Hold the shared slot while the collector child runs. After the bounded
       // deferral it may still run without the slot rather than go stale.
       const release = options.splitReadOnlyTest ? tryAcquireBackgroundSlot() : undefined;

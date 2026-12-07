@@ -4,6 +4,9 @@
  * preview route. Each case pairs "constraint bites" with "legitimate user
  * still passes in one try".
  */
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import Fastify from "fastify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -68,7 +71,20 @@ function fakeOutcome(): RowPolicyPreviewOutcome {
   } as unknown as RowPolicyPreviewOutcome;
 }
 
-async function buildPreviewApp(options: { requestBudgetMs?: number } = {}) {
+type Authority = { config: never; raw: string; version: string } | null;
+
+async function defaultAuthority(): Promise<Authority> {
+  const { parseAccessConfigText } = await import("../proxy/identity.js");
+  return { config: parseAccessConfigText(ACCESS_YAML) as never, raw: ACCESS_YAML, version: HEX("c") };
+}
+
+async function buildPreviewApp(
+  options: {
+    requestBudgetMs?: number;
+    /** Omit → default stub; `null` → legacy profile (no readAuthority). */
+    readAuthority?: (() => Promise<Authority>) & { peekVersion?: () => Promise<string | null> } | null;
+  } = {}
+) {
   const { registerRowPolicyRoutes } = await import("../admin/row-policy-routes.js");
   const app = Fastify();
   app.addHook("onRequest", async (request) => {
@@ -86,11 +102,10 @@ async function buildPreviewApp(options: { requestBudgetMs?: number } = {}) {
       authMode: "required"
     };
   });
-  const { parseAccessConfigText } = await import("../proxy/identity.js");
   registerRowPolicyRoutes(
     app,
-    async () => ({ config: parseAccessConfigText(ACCESS_YAML) as never, raw: ACCESS_YAML, version: HEX("c") }),
-    options
+    options.readAuthority === null ? undefined : (options.readAuthority ?? defaultAuthority) as never,
+    { requestBudgetMs: options.requestBudgetMs }
   );
   await app.ready();
   return app;
@@ -252,6 +267,173 @@ describe("SC-03 — independent interactive lane", () => {
     await expect(short.acquire()).rejects.toBeInstanceOf(WorkloadCapacityBusyError);
     held.release();
     expect(short.metrics()).toMatchObject({ running: 0, waiting: 0 });
+  });
+});
+
+describe("REQ-0213 review — heavy authority read sits behind budget, lane and coalescing", () => {
+  const gate = () => {
+    let release!: () => void;
+    const promise = new Promise<void>((resolve) => (release = resolve));
+    return { promise, release };
+  };
+
+  for (const withPeek of [false, true]) {
+    it(`5 concurrent same-key previews read the authority exactly once (${withPeek ? "with" : "without"} peekVersion)`, async () => {
+      const g = gate();
+      previewDraft.mockImplementation(async () => {
+        await g.promise;
+        return fakeOutcome();
+      });
+      const readAuthority = Object.assign(vi.fn(defaultAuthority), withPeek ? { peekVersion: vi.fn(async () => HEX("c")) } : {});
+      const app = await buildPreviewApp({ readAuthority });
+      try {
+        const responses = Array.from({ length: 5 }, () => preview(app));
+        await vi.waitFor(() => expect(previewDraft).toHaveBeenCalledTimes(1));
+        await tick(50);
+        g.release();
+        expect((await Promise.all(responses)).map((r) => r.statusCode)).toEqual([200, 200, 200, 200, 200]);
+        expect(readAuthority).toHaveBeenCalledTimes(1);
+        expect(previewDraft).toHaveBeenCalledTimes(1);
+      } finally {
+        g.release();
+        await app.close();
+      }
+    });
+  }
+
+  it("lane full (2 running + 8 waiting): the 11th gets 429 and never reads the authority", async () => {
+    const g = gate();
+    previewDraft.mockImplementation(async () => {
+      await g.promise;
+      return fakeOutcome();
+    });
+    const readAuthority = Object.assign(vi.fn(defaultAuthority), { peekVersion: vi.fn(async () => HEX("c")) });
+    const app = await buildPreviewApp({ readAuthority });
+    try {
+      const admitted = Array.from({ length: 10 }, (_, i) => preview(app, { roleId: `role_${i}` }));
+      await vi.waitFor(() => expect(interactiveHeavyMetrics()).toMatchObject({ running: 2, waiting: 8 }));
+      const readsBefore = readAuthority.mock.calls.length;
+      expect(readsBefore).toBe(2); // only the running flights paid for it
+      const rejected = await preview(app, { roleId: "role_extra" });
+      expect(rejected.statusCode).toBe(429);
+      expect(rejected.json().error.code).toBe("WORKLOAD_CAPACITY_BUSY");
+      expect(readAuthority.mock.calls.length).toBe(readsBefore);
+      g.release();
+      expect((await Promise.all(admitted)).map((r) => r.statusCode)).toEqual(Array(10).fill(200));
+    } finally {
+      g.release();
+      await app.close();
+    }
+  });
+
+  it("peekVersion → null answers 503 without taking a permit or reading the authority", async () => {
+    const readAuthority = Object.assign(vi.fn(defaultAuthority), { peekVersion: vi.fn(async () => null) });
+    const app = await buildPreviewApp({ readAuthority });
+    try {
+      const res = await preview(app);
+      expect(res.statusCode).toBe(503);
+      expect(res.json().error.code).toBe("ACCESS_AUTHORITY_UNAVAILABLE");
+      expect(readAuthority).not.toHaveBeenCalled();
+      expect(previewDraft).not.toHaveBeenCalled();
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("a real authority read returning null inside the flight still answers 503", async () => {
+    const app = await buildPreviewApp({ readAuthority: Object.assign(vi.fn(async () => null)) });
+    try {
+      const res = await preview(app);
+      expect(res.statusCode).toBe(503);
+      expect(previewDraft).not.toHaveBeenCalled();
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("an advanced authority version does not join the older flight", async () => {
+    const g = gate();
+    previewDraft.mockImplementation(async () => {
+      await g.promise;
+      return fakeOutcome();
+    });
+    let version = HEX("c");
+    const readAuthority = Object.assign(vi.fn(defaultAuthority), { peekVersion: vi.fn(async () => version) });
+    const app = await buildPreviewApp({ readAuthority });
+    try {
+      const first = preview(app);
+      await vi.waitFor(() => expect(previewDraft).toHaveBeenCalledTimes(1));
+      version = HEX("f");
+      const second = preview(app);
+      await vi.waitFor(() => expect(previewDraft).toHaveBeenCalledTimes(2));
+      g.release();
+      expect([(await first).statusCode, (await second).statusCode]).toEqual([200, 200]);
+    } finally {
+      g.release();
+      await app.close();
+    }
+  });
+
+  it("legacy profile: a changed access.yaml during an in-flight preview is not served from the stale flight", async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), "lucy-legacy-flight-"));
+    const file = path.join(dir, "access.yaml");
+    const previous = process.env.LUCY_ACCESS_CONFIG_PATH;
+    process.env.LUCY_ACCESS_CONFIG_PATH = file;
+    await writeFile(file, ACCESS_YAML, "utf8");
+    const g = gate();
+    previewDraft.mockImplementation(async () => {
+      await g.promise;
+      return fakeOutcome();
+    });
+    const app = await buildPreviewApp({ readAuthority: null });
+    try {
+      const first = preview(app);
+      await vi.waitFor(() => expect(previewDraft).toHaveBeenCalledTimes(1));
+      await writeFile(file, ACCESS_YAML.replace("east_role", "west_role"), "utf8");
+      const second = preview(app);
+      await vi.waitFor(() => expect(previewDraft).toHaveBeenCalledTimes(2));
+      // Same draft, different committed text → two flights, each on its own snapshot.
+      const rolesOf = (call: number) =>
+        Object.keys(previewDraft.mock.calls[call]![0].authorityBaseline.config.roles);
+      expect(rolesOf(0)).toEqual(["east_role"]);
+      expect(rolesOf(1)).toEqual(["west_role"]);
+      g.release();
+      expect([(await first).statusCode, (await second).statusCode]).toEqual([200, 200]);
+    } finally {
+      g.release();
+      await app.close();
+      if (previous === undefined) delete process.env.LUCY_ACCESS_CONFIG_PATH;
+      else process.env.LUCY_ACCESS_CONFIG_PATH = previous;
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("legacy profile: unchanged access.yaml still coalesces concurrent same-key previews", async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), "lucy-legacy-flight-"));
+    const file = path.join(dir, "access.yaml");
+    const previous = process.env.LUCY_ACCESS_CONFIG_PATH;
+    process.env.LUCY_ACCESS_CONFIG_PATH = file;
+    await writeFile(file, ACCESS_YAML, "utf8");
+    const g = gate();
+    previewDraft.mockImplementation(async () => {
+      await g.promise;
+      return fakeOutcome();
+    });
+    const app = await buildPreviewApp({ readAuthority: null });
+    try {
+      const responses = Array.from({ length: 3 }, () => preview(app));
+      await vi.waitFor(() => expect(previewDraft).toHaveBeenCalledTimes(1));
+      await tick(50);
+      g.release();
+      expect((await Promise.all(responses)).map((r) => r.statusCode)).toEqual([200, 200, 200]);
+      expect(previewDraft).toHaveBeenCalledTimes(1);
+    } finally {
+      g.release();
+      await app.close();
+      if (previous === undefined) delete process.env.LUCY_ACCESS_CONFIG_PATH;
+      else process.env.LUCY_ACCESS_CONFIG_PATH = previous;
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });
 

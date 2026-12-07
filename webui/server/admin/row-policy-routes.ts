@@ -14,8 +14,9 @@
  * run in parallel with a publish — spec §5.3 / D6).
  */
 import type { FastifyInstance } from "fastify";
+import { readFile } from "node:fs/promises";
 import { Readable } from "node:stream";
-import { ROLE_ID_RE, type YamlAccessConfig } from "./access-config.js";
+import { ROLE_ID_RE, readAccessYamlVersion, type YamlAccessConfig } from "./access-config.js";
 import { normalizeRoleForSave, validateRoleShape, type RowPolicySaveDiagnostics } from "./roles.js";
 import {
   createRowPolicyPreviewWindow,
@@ -34,8 +35,8 @@ import {
   type PreviewProofOperation,
   type RowPolicyPreviewConfirmation
 } from "./row-policy-confirmation.js";
-import { computeCandidateDigest } from "../config-digest.js";
-import { getAccessConfig, parseAccessConfigText, type AccessConfig } from "../proxy/identity.js";
+import { computeCandidateDigest, sha256Hex } from "../config-digest.js";
+import { getAccessConfig, parseAccessConfigText, resolveAccessConfigPath, type AccessConfig } from "../proxy/identity.js";
 import {
   interactiveSingleFlight,
   replyInteractiveHeavyFailure,
@@ -72,11 +73,18 @@ function normalizeTables(input: unknown): Array<{ connection: string; schema: st
  *   import { registerRowPolicyRoutes } from "./admin/row-policy-routes.js";
  *   registerRowPolicyRoutes(app);
  */
-export type RowPolicyAuthorityLookup = () => Promise<{
+export type RowPolicyAuthorityLookup = (() => Promise<{
   config: YamlAccessConfig;
   raw: string;
   version: string;
-} | null>;
+} | null>) & {
+  /**
+   * REQ-0213 — optional lightweight authority version probe (no document
+   * rebuild / parse). Lets the route key and admit a request BEFORE the heavy
+   * `readAuthority()` runs. `null` = authority unavailable.
+   */
+  peekVersion?: () => Promise<string | null>;
+};
 
 /**
  * REQ-0172 Day-0 — incremental payload assembly for the preview response.
@@ -199,6 +207,34 @@ async function mintSubscriberPreviewProof(
   }
 }
 
+/**
+ * REQ-0213 — legacy (no `readAuthority`) baseline captured ONCE when the flight
+ * key is built: a content-hash key (no YAML parse) plus the text it came from,
+ * so the shared computation parses the very snapshot the key names.
+ */
+interface LegacyBaselineCapture {
+  /** Flight-key component: content hash + CAS version. */
+  keyVersion: string;
+  /** The access version the preview confirmation binds (save-side CAS). */
+  casVersion: string;
+  parse: () => AccessConfig;
+}
+
+async function captureLegacyBaseline(): Promise<LegacyBaselineCapture> {
+  const raw = await readFile(await resolveAccessConfigPath(), "utf8").catch(() => undefined);
+  if (raw !== undefined) {
+    const digest = sha256Hex(raw);
+    const casVersion = await readAccessYamlVersion(await resolveProjectRoot())
+      .then((current) => current.version)
+      .catch(() => `sha-${digest.slice(0, 16)}`);
+    return { keyVersion: `${digest}:${casVersion}`, casVersion, parse: () => parseAccessConfigText(raw) };
+  }
+  // No file (in-memory profile): bind the cached object by digest.
+  const config = await getAccessConfig();
+  const digest = `mem-${computeCandidateDigest(config)}`;
+  return { keyVersion: digest, casVersion: digest, parse: () => config };
+}
+
 export type RowPolicyRoutesOptions = Readonly<{
   /** REQ-0213 SC-02 — request budget override (tests only; default 25 s). */
   requestBudgetMs?: number;
@@ -267,16 +303,12 @@ export function registerRowPolicyRoutes(
       });
     }
 
-    const authority = readAuthority ? await readAuthority().catch(() => null) : null;
-    if (readAuthority && !authority) {
-      return reply.status(503).send({
-        ok: false, error: { code: "ACCESS_AUTHORITY_UNAVAILABLE", message: "访问配置暂不可用，请稍后重试。" }
-      });
-    }
-    // REQ-0213 SC-02/03/04 — everything from role shape validation to the
-    // preview walk is ONE shared computation per key (operator, Role, draft
-    // digest, mode, table set, baseline version). Identity-bound output (the
-    // previewProof) is minted per subscriber below, never shared.
+    // REQ-0213 SC-02/03/04 — everything from the authority read to the preview
+    // walk is ONE shared computation per key (operator, Role, draft digest,
+    // mode, table set, baseline version), run only after the interactive-lane
+    // permit. Identity-bound output (the previewProof) is minted per subscriber
+    // below, never shared. The budget / client-gone chain starts first so even
+    // the key probes below sit inside the request deadline.
     const actor = trustedActorFromRequest(request);
     const requestId = String(request.id);
     const budget = startRequestBudget(options?.requestBudgetMs);
@@ -295,6 +327,23 @@ export function registerRowPolicyRoutes(
         budget.abortClientGone();
       }
     });
+    const authorityUnavailable = () => reply.status(503).send({
+      ok: false, error: { code: "ACCESS_AUTHORITY_UNAVAILABLE", message: "访问配置暂不可用，请稍后重试。" }
+    });
+
+    // Lightweight baseline identity for the flight key (never the heavy read).
+    let baselineVersion: string | null = null;
+    let legacyBaseline: LegacyBaselineCapture | undefined;
+    if (readAuthority?.peekVersion) {
+      baselineVersion = await readAuthority.peekVersion().catch(() => null);
+      if (baselineVersion === null) {
+        budget.dispose();
+        return authorityUnavailable();
+      }
+    } else if (!readAuthority) {
+      legacyBaseline = await captureLegacyBaseline().catch(() => undefined);
+      baselineVersion = legacyBaseline?.keyVersion ?? null;
+    }
     const flightKey = `row-policy-preview:${computeCandidateDigest({
       actor: proofActorFields(actor),
       roleId,
@@ -305,10 +354,27 @@ export function registerRowPolicyRoutes(
       confirmationOnly,
       requestedOnly,
       tables,
-      baselineVersion: authority?.version ?? null
+      baselineVersion
     })}`;
 
     const computeSharedPreview = async (flightSignal: AbortSignal): Promise<SharedPreviewResult> => {
+      // The ONE heavy authority read, after the lane permit and cooperative on
+      // both sides (a rejected / aborted request never pays for it).
+      if (flightSignal.aborted) throw flightSignal.reason;
+      const authority = readAuthority ? await readAuthority().catch(() => null) : null;
+      if (flightSignal.aborted) throw flightSignal.reason;
+      if (readAuthority && !authority) {
+        return {
+          kind: "reject",
+          status: 503,
+          body: { ok: false, error: { code: "ACCESS_AUTHORITY_UNAVAILABLE", message: "访问配置暂不可用，请稍后重试。" } }
+        };
+      }
+      // Legacy profile: parse the access text captured when the key was built,
+      // so key, normalization and preview all see the SAME snapshot.
+      const legacy = authority || !legacyBaseline
+        ? undefined
+        : { config: legacyBaseline.parse(), version: legacyBaseline.casVersion };
       let role: unknown;
       // REQ-0172 SC-02 — 内联谓词计数诊断随预览成功响应返回（可选项，无内联
       // 谓词或删除候选时不出现）；计数只覆盖目标角色内联序列化，不含谓词值。
@@ -329,7 +395,7 @@ export function registerRowPolicyRoutes(
           // Spec §14.2.1 — the preview and the save must build the SAME candidate.
           // The draft is therefore normalized exactly the way the write path
           // normalizes it, so the candidate digests can match.
-          const normalized = await normalizeRoleForSave(roleId, shape.value, authority ? { accessConfig: authority.config } : undefined, previewWindow.roleCompileMemo);
+          const normalized = await normalizeRoleForSave(roleId, shape.value, authority ? { accessConfig: authority.config } : legacy ? { accessConfig: legacy.config as unknown as YamlAccessConfig } : undefined, previewWindow.roleCompileMemo);
           if (!normalized.ok) {
             return {
               kind: "reject",
@@ -373,17 +439,10 @@ export function registerRowPolicyRoutes(
 
         // The computation never mints: previewRowPolicyDraft runs WITHOUT a
         // proof and each subscriber mints its own below. A proof needs the
-        // baseline config the preview ran against, so bind it here when the
-        // caller supplied no authority (legacy path reads it the same way
-        // previewRowPolicyDraft would).
-        let baseline: { config: AccessConfig; version: string } | undefined = authority
+        // baseline config the preview ran against.
+        const baseline: { config: AccessConfig; version: string } | undefined = authority
           ? { config: parseAccessConfigText(authority.raw), version: authority.version }
-          : undefined;
-        if (!baseline && wantsProof && !requestedOnly) {
-          const { readAccessYamlVersion } = await import("./access-config.js");
-          const current = await readAccessYamlVersion(await resolveProjectRoot());
-          baseline = { config: await getAccessConfig({ fresh: true }), version: current.version };
-        }
+          : legacy;
         const outcome = await previewRowPolicyDraft({
           roleId, role, removeRole, tables,
           confirmationOnly,
