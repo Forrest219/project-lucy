@@ -24,6 +24,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0215 | — | 需求 | P1（`v0.40.0` 同列车非核心；不入五道闸分母） | Help Center `/help` 快赢优化（术语/去重/搜索摘要/页头降噪/空态下一步） | S1｜ | v0.40.0 | [正文](entries/REQ-0215-help-center-quick-wins.md) · [Spec](../specs/lucy-20261207-help-center-quick-wins-spec.md) v0.3 · [Plan](../plans/lucy-20261207-help-center-quick-wins-plan.md) v0.3 · [台账](../ui-ux-feedback/pages/help.md) `UX-HELP-005`–`009` · [终稿确权记录](../reviews/2026-12-07-req0215-help-center-quick-wins-final-review.md)。QW-4 对 REQ-0188 E6/E7/SC-04 发起受控修订；约 1.5–2 人日；终稿已确权；未获开发授权；波次 1 四条底座全绿前不发开发授权；≠ 可上线 |
 | REQ-0204 | — | 事故修复 | P1（不入既有核心分母） | 分进程运行时 MCP 执行层重载屏障缺口（`REQ-030-090` 残差） | S0｜ | — | [正文](entries/REQ-0204-split-runtime-mcp-reload-barrier.md)。静态阅读推断，未经实跑；终稿未确权；未获开发授权；≠ 可上线 |
 | REQ-0203 | — | 事故修复 | P1（不入既有核心分母） | compileInputsDigest 不覆盖 Schema Manifest（preview→commit 漂移逃逸） | S0｜ | — | [正文](entries/REQ-0203-compile-inputs-digest-manifest-coverage.md)。CR2-fix 实测 product gap；终稿未确权；未获开发授权；≠ 可上线 |
 | REQ-0202 | — | 需求 | P1（常驻跨版本 503／504 高水位压测基准；不入 0.40 核心分母） | 503／504 历史故障与高水位可复用压力测试基准套件 | S1｜ | — | [正文](entries/REQ-0202-high-watermark-503-504-stress-suite.md) · [Spec](../specs/lucy-20261206-high-watermark-503-504-stress-suite-spec.md) v0.1-draft · [Plan](../plans/lucy-20261206-high-watermark-503-504-stress-suite-plan.md) v0.1-draft · [UAT](../qa/uat/suites/high-watermark-503-504-stress/suite.md) NOT RUN。2026-12-06 委托人授权建齐压测 Spec 与正式 UAT 套件供每次更新复用；不含运行代码授权；终稿未确权；≠ 功能合同收口；≠ 可上线 |

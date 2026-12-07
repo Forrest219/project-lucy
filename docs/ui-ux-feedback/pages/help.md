@@ -99,3 +99,110 @@ Reported: 2026-08-05
 
 ### Notes
 Spec 111 / `wo-202608-44` 已落地：`GET /api/help/search` + HelpCenter 搜索 UI + 手册「连接概览指标说明」（本轮不做浏览器验证，仅 code review）。
+
+## UX-HELP-005: 面包屑仍使用“系统帮助”，与 H1“系统手册”不一致
+
+Status: Open
+Route: `/help`
+Area: Header information hierarchy
+Severity: P2
+Reported: 2026-12-07
+
+### Feedback
+H1 已统一为“系统手册”，但面包屑仍显示“系统帮助 / 快速开始”，主术语出现两套。
+
+### Expected
+面包屑改为“系统手册 / 当前分组”，不再出现“系统帮助”；同步 `webui/src/lib/breadcrumbs.ts`、legacy 视图与测试。未加载或 legacy 视图下同名单项面包屑被 `PageHeader` 抑制隐藏，属于既有规则的预期行为。
+
+### Browser Check
+1. Open `/help`.
+2. Verify breadcrumb starts with “系统手册” and contains no “系统帮助”.
+
+### Notes
+纳入 `REQ-0215` 快赢五项；当前只登记，未改代码。审阅补强：不能只改 `HelpCenter.tsx` 一处，须覆盖 `breadcrumbs.ts`、legacy 视图与测试断言。
+
+## UX-HELP-006: 文章标题与导语在文章头和正文中重复
+
+Status: Open
+Route: `/help`
+Area: Article header / content hierarchy
+Severity: P2
+Reported: 2026-12-07
+
+### Feedback
+文章头显示“常见问题速查”，正文又出现“0. 常见问题速查”；文章头导语与正文首段重复。
+
+### Expected
+标题只出现一次；导语不与正文首段重复；同名首个 H2 不再重复渲染；页面 id 锚点保留。导语去重须在服务端用与 `extractPageDescription()` 相同的纯文本归一化口径判断，避免前端前缀比对因 Markdown/140 字截断失效；`page.description` 不得清空，继续供 `llms.txt`、导航树与 AI Resources 任务路由表使用，只补 `descriptionDuplicatesLead` 布尔位控制展示。
+
+### Browser Check
+1. Open `/help`.
+2. Verify “常见问题速查” appears once as the article title and not again as a leading H2.
+3. Verify the lead paragraph is not repeated at the start of the body.
+
+### Notes
+纳入 `REQ-0215` 快赢五项；当前只登记，未改代码。
+
+## UX-HELP-007: 搜索摘要以“深链：/help?section=…”开头
+
+Status: Open
+Route: `/help`
+Area: Search result snippet
+Severity: P2
+Reported: 2026-12-07
+
+### Feedback
+搜索 `token` 时，多条结果摘要以“深链：/help?section=…”开头，技术噪声占用首屏文字。
+
+### Expected
+摘要只保留业务描述，不出现“深链：”或 `/help?section=`；正常“入口：/overview”等业务文案不得误删。搜索匹配、计分与摘要须使用同一份清洗文本。
+
+### Browser Check
+1. Open `/help?q=token`.
+2. Verify result snippets contain no “深链：” or `/help?section=`, while normal “入口：/overview” guidance remains.
+
+### Notes
+纳入 `REQ-0215` 快赢五项；当前只登记，未改代码。
+
+## UX-HELP-008: 页头并列来源路径与 llms.txt，信息密度偏高
+
+Status: Open
+Route: `/help`
+Area: Page header metadata
+Severity: P3
+Reported: 2026-12-07
+
+### Feedback
+页头同时展示“无需登录 / 来源 docs/SYSTEM_HANDBOOK.md / 更新时间 / llms.txt”，对普通读者偏开发向。
+
+### Expected
+页头只保留“无需登录”与格式化更新时间；来源迁到 AI Resources 文章信息区，`llms.txt` 下载迁到 AI Resources 文章操作区并仍走 `ApiDownloadLink` 且可点击。该调整对 REQ-0188 E6/E7/SC-04 发起受控修订，须同步 `download-surfaces.manifest.json`（`help-llms-txt` 路由 `/help/ai-resources`）与测试。
+
+### Browser Check
+1. Open `/help`.
+2. Verify header no longer shows the source path or `llms.txt` button.
+3. Verify AI Resources article info area exposes the source path and its article action area has a clickable `llms.txt` download.
+
+### Notes
+纳入 `REQ-0215` 快赢五项；当前只登记，未改代码。
+
+## UX-HELP-009: 搜索空态缺少可执行下一步
+
+Status: Open
+Route: `/help`
+Area: Search empty state
+Severity: P2
+Reported: 2026-12-07
+
+### Feedback
+搜索无结果时只有“未找到与…相关的手册内容”，没有清除关键词、回常见问题速查或快速上手的下一步。
+
+### Expected
+空态给出至少两条可执行下一步：清除关键词、查看常见问题速查、进入快速上手。AI Resources 保留在左侧边栏底部，不放进普通搜索空态。
+
+### Browser Check
+1. Open `/help?q=完全不存在的关键词xyz`.
+2. Verify empty state offers clear-search, “查看常见问题速查”, and “进入快速上手” next steps; no AI Resources in the empty state.
+
+### Notes
+纳入 `REQ-0215` 快赢五项；当前只登记，未改代码。
