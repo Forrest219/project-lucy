@@ -1,0 +1,24 @@
+Id=sha256:3962a78e219598fd4e53232d73545bf9de8c0ced0bbbbb949a3bcd37068bc46f RepoTags=project-lucy:demo
+aa368ae0e2201c99366eb81c036748659aef607b-dirty
+--- ENV ---
+KTX_PROJECT_ROOT=/data/lucy
+KTX_TELEMETRY_DISABLED=1
+LUCY_BUNDLED_KTX_VERSION=0.16.0
+LUCY_CONTENT_ROOT=/data/lucy/config
+LUCY_DEPLOYMENT_MODE=customer
+LUCY_OPS_STEP_UAT=
+LUCY_PROXY_HOST=0.0.0.0
+LUCY_PROXY_PORT=7879
+LUCY_PROXY_UPSTREAM_HOST=127.0.0.1
+LUCY_PROXY_UPSTREAM_PORT=7878
+LUCY_PUBLIC_MCP_URL=http://127.0.0.1:57913/mcp
+LUCY_TEMPLATE_ROOT=/app/examples/docker-demo/project-template
+LUCY_VERSION=0.40.0
+LUCY_WEBUI_BOOTSTRAP_TOKEN_FILE=/run/secrets/webui_bootstrap_token
+LUCY_WEBUI_COOKIE_SECURE=0
+LUCY_WEBUI_HOST=0.0.0.0
+LUCY_WEBUI_PORT=5174
+LUCY_WEBUI_TEST_PROFILE=1
+--- CALIBER BINDINGS ---
+ls: cannot access '/data/lucy/config/caliber-bindings': No such file or directory
+ls: cannot access '/data/lucy/config/caliber-bindings/.caliber-binding': No such file or directory

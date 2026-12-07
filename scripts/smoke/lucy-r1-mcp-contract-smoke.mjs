@@ -19,7 +19,8 @@ const LEGACY_UPSTREAM_SEMANTIC_TOOLS = [
 ];
 
 const RAW_SQL_DENIAL_REASON_PATTERN = /^(raw_query_forbidden|ddl_dml_forbidden|read_only_violation|table_forbidden:)/;
-const CONCURRENCY_DENIAL_REASON = "query_concurrency_exceeded";
+// REQ-0122: lucy_query pool rejections are question_budget_concurrency_exceeded; query_concurrency_exceeded is the historical code.
+const CONCURRENCY_DENIAL_REASONS = new Set(["query_concurrency_exceeded", "question_budget_concurrency_exceeded"]);
 const LUCY_R1_CONTRACT = "lucy-r1-controlled-data-service";
 const RUNTIME_ARGUMENT_VALIDATION_PROBES = [
   {
@@ -378,8 +379,13 @@ function denialReason(body) {
   const text = resultText(body);
   const directReason = body?.error?.data?.reason;
   if (typeof directReason === "string" && directReason.trim()) return directReason.trim();
-  const match = text.match(/(query_concurrency_exceeded|invalid_arguments:[^"\\\s,}]+|raw_query_forbidden|ddl_dml_forbidden|read_only_violation|tool_forbidden_global|tool_forbidden|table_forbidden:[^"\\\s,}]+|unknown_or_forbidden_connection:[^"\\\s,}]+)/);
+  const match = text.match(/(question_budget_concurrency_exceeded|query_concurrency_exceeded|invalid_arguments:[^"\\\s,}]+|raw_query_forbidden|ddl_dml_forbidden|read_only_violation|tool_forbidden_global|tool_forbidden|tool_absolute_deny:[^"\\\s,}]+|table_forbidden:[^"\\\s,}]+|unknown_or_forbidden_connection:[^"\\\s,}]+)/);
   return match?.[1];
+}
+
+// Spec 07 §6.1.1 / Spec 98 §10.2: code-baseline AbsoluteDeny wins over defaults.deny_tools, so it must name the probed tool.
+function isForbiddenToolDenial(reason, tool) {
+  return reason === "tool_forbidden" || reason === "tool_forbidden_global" || reason === `tool_absolute_deny:${tool}`;
 }
 
 function safeQueryArgs() {
@@ -419,7 +425,7 @@ async function concurrencyProbe(sessionId, maxConcurrentQueries) {
   return {
     attempted: true,
     probeCount,
-    denialCount: deniedReasons.filter((reason) => reason === CONCURRENCY_DENIAL_REASON).length,
+    denialCount: deniedReasons.filter((reason) => CONCURRENCY_DENIAL_REASONS.has(reason)).length,
     deniedReasons,
     responses: responses.map((response) => ({
       httpStatus: response.status,
@@ -510,7 +516,7 @@ async function main() {
         arguments: {}
       });
       const forbiddenToolReason = denialReason(forbiddenToolCall.body);
-      mark("forbiddenToolRejected", forbiddenToolCall.ok && /^(tool_forbidden|tool_forbidden_global)$/.test(String(forbiddenToolReason ?? "")), {
+      mark("forbiddenToolRejected", forbiddenToolCall.ok && isForbiddenToolDenial(forbiddenToolReason, forbiddenTools[0]), {
         httpStatus: forbiddenToolCall.status,
         forbiddenTool: forbiddenTools[0],
         reason: forbiddenToolReason,

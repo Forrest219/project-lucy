@@ -1,0 +1,24 @@
+✔ MCP contract smoke passes against a contract-compatible proxy (185.17275ms)
+✔ MCP contract smoke accepts current AbsoluteDeny and question budget concurrency reasons (access_denied) (177.458042ms)
+✔ MCP contract smoke accepts current AbsoluteDeny and question budget concurrency reasons (budget_json) (168.270208ms)
+✔ MCP contract smoke fails closed when AbsoluteDeny names a different tool than the probe (170.445959ms)
+✔ MCP contract smoke fails closed when explain omits its non-execution contract (187.396209ms)
+✔ MCP contract smoke fails closed when Lucy query metadata lacks provenance (202.042958ms)
+✔ MCP contract smoke fails closed when an R1 tool schema omits required fields (186.264625ms)
+✔ MCP contract smoke fails closed when Lucy metadata is missing (170.308833ms)
+✔ MCP contract smoke fails closed when Lucy metadata has the wrong contract (168.808083ms)
+✔ MCP contract smoke fails closed when a required R1 tool is absent (168.013833ms)
+✔ MCP contract smoke fails closed when upstream semantic tools are exposed (165.413541ms)
+✔ MCP contract smoke fails closed when non-R1 tools are exposed (167.12925ms)
+✔ MCP contract smoke fails closed when concurrency guardrail metadata is missing (139.119708ms)
+✔ MCP contract smoke fails closed when concurrency guardrail does not reject excess queries (167.507333ms)
+✔ MCP contract smoke fails closed when raw SQL rejection reason is not a guardrail reason (168.834291ms)
+✔ MCP contract smoke fails closed when runtime argument validation is missing (193.835375ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2830.570166

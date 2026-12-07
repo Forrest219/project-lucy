@@ -1,0 +1,3 @@
+NAME                        IMAGE               COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+lucy-uat-qla-r3-demo-db-1   mysql:8.4           "docker-entrypoint.s…"   demo-db   36 seconds ago   Up 35 seconds (healthy)   0.0.0.0:53313->3306/tcp, [::]:53313->3306/tcp
+lucy-uat-qla-r3-lucy-1      project-lucy:demo   "/app/scripts/runtim…"   lucy      36 seconds ago   Up 30 seconds (healthy)   0.0.0.0:55213->5174/tcp, [::]:55213->5174/tcp, 0.0.0.0:57913->7879/tcp, [::]:57913->7879/tcp

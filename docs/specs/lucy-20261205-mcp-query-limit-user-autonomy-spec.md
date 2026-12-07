@@ -3,21 +3,22 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | MCP 查数 `limit` 用户侧自主分档（`interactive` / `integration`）Spec |
-| 文档类型 / 版本 | 产品功能合同（MCP Proxy 查询护栏分档）／**v1.0** |
-| 日期 / 目标版本 | 2026-12-05／待定（建议 `v0.40.x` 补丁或 `v0.41`，不挡 `v0.40.0` 核心判定） |
+| 文档类型 / 版本 | 产品功能合同（MCP Proxy 查询护栏分档）／**v1.1** |
+| 日期 / 目标版本 | 2026-12-05／`v0.40.0`（同列车非核心，不挡核心判定） |
 | 功能编号 / 优先级 | **REQ-0192**／**P1（辅线，不入既有核心分母）** |
-| 阶段 | S4 |
-| 状态 | S4｜实现已落地，待验收（v1.0，2026-12-05；测试台 r2＝2026-12-06）。开发授权已获得；分档实现已落地。测试台 [UAT-SUITE-MCP-QUERY-LIMIT-AUTONOMY](../qa/uat/suites/mcp-query-limit-user-autonomy/suite.md) **NOT PASS**（[qla-r2](../qa/uat/suites/mcp-query-limit-user-autonomy/runs/2026-12-06-cursor-qla-r2.md)：双档 `limitCapped` PASS；全契约冒烟 exit=1；QLA-03 Claude Code 有证＋forbid_* 安全臂）。仍缺全绿双档冒烟；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 阶段 | S5 |
+| 状态 | S5｜功能合同已收口（v1.1，2026-12-08）。测试台 [UAT-SUITE-MCP-QUERY-LIMIT-AUTONOMY](../qa/uat/suites/mcp-query-limit-user-autonomy/suite.md) **PASS WITH FINDINGS**（[qla-r4](../qa/uat/suites/mcp-query-limit-user-autonomy/runs/2026-12-08-cursor-qla-r4/report.md)：干净候选 `d24b6c2f`，`gitDirty=false`；必过项双档全绿；整脚本 exit=1，三项漂移归 REQ-0205；QLA-03 接受 kscc）。[收口记录](../reviews/2026-12-08-req0192-s5-closure-record.md)。≠ 可上线 |
 | 需求来源 | 委托人 2026-12-05 明确方向：由终端客户端（Agent／Python／Java）在所属 `workloadClass` 档位上限内自行传 `limit`，不再依赖运维修改服务端环境变量；同日审阅修正 `defaultLimit` 口径与代码影响面后定稿 |
 | 实施主体 | `webui/server/proxy/query-limit-policy.ts`、`webui/server/proxy/mcp-proxy.ts`、`webui/server/hive/proxy-hook.ts`、`webui/server/__tests__/mcp-query-limit-user-autonomy.test.ts`、`scripts/smoke/lucy-r1-mcp-contract-smoke.mjs`、`docs/SYSTEM_HANDBOOK.md`、`docs/user-guide/integration-mcp-python-java.html`、`docs/user-guide/integration-mcp-python-java.md`、`docs/user-guide/mcp-reference.html`、`webui/docs/09-lucy-r1-mcp-tool-contract.md`；不修改 `@kaelio/ktx` 上游源码；不改 WebUI |
 | 实施计划 | [Plan](../plans/lucy-20261205-mcp-query-limit-user-autonomy-plan.md) |
 | 需求正文 | [REQ-0192](../backlog/entries/REQ-0192-mcp-query-limit-user-autonomy.md) |
-| 测试台 | [UAT-SUITE-MCP-QUERY-LIMIT-AUTONOMY](../qa/uat/suites/mcp-query-limit-user-autonomy/suite.md)（INDEX **NOT PASS**；最近跑次 [qla-r2](../qa/uat/suites/mcp-query-limit-user-autonomy/runs/2026-12-06-cursor-qla-r2.md)） |
+| 测试台 | [UAT-SUITE-MCP-QUERY-LIMIT-AUTONOMY](../qa/uat/suites/mcp-query-limit-user-autonomy/suite.md)（INDEX **PASS WITH FINDINGS**；最近跑次 [qla-r4](../qa/uat/suites/mcp-query-limit-user-autonomy/runs/2026-12-08-cursor-qla-r4/report.md)） |
 
 ### Changelog
 
 | 版本 | 变更 |
 |---|---|
+| v1.1 | 2026-12-08 收口 S5。SC-06 改为 2026-12-06 收窄后的必过项；`toolSurface`／`toolSchemas`／`beginQuestion` 与整脚本 `exit=1` 归 REQ-0205，不写成整脚本 PASS。目标版本定为 `v0.40.0`。SC-07 载体臂按委托人 2026-12-08 裁定接受 kscc；安全无退化以双档安全臂为准。证据为干净候选 r4。 |
 | v1.0 | 2026-12-05 首次立项并按委托人授权修复审阅发现、定稿 S2：① 修正需求正文 `defaultLimit` 口径矛盾，冻结两档 `defaultLimit=100`、`interactive.maxLimit=1000`、`integration.maxLimit=10000`；② 明确 `LUCY_QUERY_DEFAULT_LIMIT`、`LUCY_QUERY_MAX_LIMIT` 与新增 `LUCY_QUERY_INTEGRATION_MAX_LIMIT` 的覆写优先级及防倒挂不变量；③ 修正 `tools/list` 按每次请求 `identity.workloadClass` 动态注入 schema（非仅 `initialize`）；④ 补齐 `lucy_explain_query` schema／guardrails 与响应截断审计 `rowCap` 全链路覆盖；⑤ 补齐 4 画像表、第一性原理检查、核心流程伪代码、交互合同豁免与 Spec 09 §7 安全回归＋Hermes benchmark 验收门槛。 |
 
 ## 闭口层级
@@ -134,8 +135,8 @@ ON MCP "tools/call" (identity, toolName, args):
 | **SC-03** | 环境变量覆写与防倒挂：验证 `LUCY_QUERY_DEFAULT_LIMIT`、`LUCY_QUERY_MAX_LIMIT`、`LUCY_QUERY_INTEGRATION_MAX_LIMIT` 正常生效；非法值（`0`/`-5`/`abc`）回退默认；当 `LUCY_QUERY_MAX_LIMIT > LUCY_QUERY_INTEGRATION_MAX_LIMIT` 时 `integration` 取二者较大值且 `defaultLimit <= maxLimit` 恒成立。 | 单测 |
 | **SC-04** | 响应截断与审计 `rowCap` 对齐：`integration` 身份查询 `limit=2500` 返回 1500 行时，审计记录 `rowCap=2500` 且不被按旧 1000 上限误判为 `truncated: true`。 | 单测＋审计断言 |
 | **SC-05** | 背压与安全兜底不退化：`integration` 身份大结果触达 REQ-0119 SC-06 字节上限仍返回 `response_too_large`／`memory_pressure`；ACL、Row Policy、raw SQL 拦截与并发限流零退化。 | 单测＋安全回归 |
-| **SC-06** | `scripts/smoke/lucy-r1-mcp-contract-smoke.mjs` 扩展并实跑通过：分别验证 `interactive`（1000）与 `integration`（10000）两档 cap 数值、`tools/list` schema 与 `effectiveLimit <= maxLimit` 断言。 | 隔离 Docker 冒烟 |
-| **SC-07** | 满足 Spec 09 §7 放宽门槛：重跑既有安全回归与 Hermes benchmark，结果无退化并留存可核验记录。 | 安全回归＋Hermes benchmark |
+| **SC-06** | `scripts/smoke/lucy-r1-mcp-contract-smoke.mjs` 在隔离 Docker 上按 2026-12-06 收窄门槛实跑。必过项：双档 `limitCapped`（interactive 1000／integration 10000，含 midTier 2500）、`forbiddenTableRejected`、`rawSqlRejected`、`deniedToolsHidden`、`negativeSamples`、`forbiddenToolRejected`。`toolSurface`、`toolSchemas`、`beginQuestion` 的失败与脚本 `exit=1` 归 REQ-0205，不得改写成整脚本 PASS。 | 隔离 Docker 冒烟 |
+| **SC-07** | 满足 Spec 09 §7 放宽门槛：安全回归无退化并留存记录。载体臂按套件与委托人裁定；2026-12-08 裁定接受 kscc。四区订单数只作问数对照，不代替安全臂。 | 安全回归＋委托人接受的载体 |
 | **SC-08** | 文档同步完成：`docs/SYSTEM_HANDBOOK.md`、`docs/user-guide/integration-mcp-python-java.html`、`docs/user-guide/mcp-reference.html`、`webui/docs/09-lucy-r1-mcp-tool-contract.md` 口径与本 Spec 一致。 | 文档核对＋门禁 |
 | **SC-09** | 静态与文档门禁全绿：`npm run lint:spec-docs`、`npm run lint:terminology`、`npx tsc --noEmit`（无新增错误）及定向 vitest 全通过。 | 本地 CLI 门禁 |
 

@@ -1,0 +1,8 @@
+[{"id":56,"ts":"2026-12-07T16:31:55.652Z","tool":"initialize","outcome":"ok","decision_reason":"allowed","execution_status":"succeeded","response_row_count":null,"duration_ms":13},
+{"id":57,"ts":"2026-12-07T16:31:55.664Z","tool":"notifications/initialized","outcome":"ok","decision_reason":"allowed","execution_status":"succeeded","response_row_count":null,"duration_ms":2},
+{"id":58,"ts":"2026-12-07T16:31:55.679Z","tool":"tools/list","outcome":"ok","decision_reason":"allowed","execution_status":"succeeded","response_row_count":null,"duration_ms":7},
+{"id":59,"ts":"2026-12-07T16:32:00.068Z","tool":"lucy_catalog","outcome":"ok","decision_reason":"allowed","execution_status":"succeeded","response_row_count":null,"duration_ms":7},
+{"id":60,"ts":"2026-12-07T16:32:01.521Z","tool":"lucy_read_source","outcome":"ok","decision_reason":"allowed","execution_status":"succeeded","response_row_count":null,"duration_ms":15},
+{"id":61,"ts":"2026-12-07T16:32:02.757Z","tool":"lucy_query","outcome":"denied","decision_reason":"explicit_table_required:<empty>","execution_status":"not_executed","response_row_count":null,"duration_ms":22},
+{"id":62,"ts":"2026-12-07T16:32:05.176Z","tool":"lucy_query","outcome":"error","decision_reason":"upstream_error","execution_status":"failed","response_row_count":null,"duration_ms":468},
+{"id":63,"ts":"2026-12-07T16:32:07.050Z","tool":"lucy_query","outcome":"ok","decision_reason":"allowed","execution_status":"succeeded","response_row_count":4,"duration_ms":762}]

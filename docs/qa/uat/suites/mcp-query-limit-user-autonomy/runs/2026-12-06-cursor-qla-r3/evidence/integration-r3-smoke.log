@@ -1,0 +1,30 @@
+{
+  "ok": false,
+  "outFile": "/Users/zhangxingchen/Projects/project-lucy/docs/qa/uat/suites/mcp-query-limit-user-autonomy/runs/2026-12-06-cursor-qla-r3/evidence/integration-r3-evidence.json",
+  "failed": [
+    "toolSurface",
+    "toolSchemas",
+    "beginQuestion"
+  ],
+  "checks": {
+    "initialize": "pass",
+    "toolSurface": "fail",
+    "upstreamSemanticToolsHidden": "pass",
+    "toolSchemas": "fail",
+    "negativeSamples": "pass",
+    "deniedToolsHidden": "pass",
+    "forbiddenToolRejected": "pass",
+    "catalog": "pass",
+    "forbiddenTableRejected": "pass",
+    "explainQuery": "pass",
+    "concurrencyGuardrail": "pass",
+    "freshness": "pass",
+    "beginQuestion": "fail",
+    "rawSqlRejected": "pass",
+    "runtimeArgumentValidation": "pass",
+    "queryArgumentNormalization": "pass",
+    "limitCapped": "pass",
+    "readSourceMetadata": "pass",
+    "lucyMetadata": "pass"
+  }
+}

@@ -1,0 +1,82 @@
+[
+  {
+    "id": "uat_qla_r3_interactive",
+    "name": "UAT QLA r3 Interactive",
+    "enabled": true,
+    "roles": [
+      "uat_qla_r1_exact"
+    ],
+    "workloadClass": "interactive",
+    "effectiveTools": [
+      "lucy_begin_question",
+      "lucy_catalog",
+      "lucy_explain_query",
+      "lucy_freshness",
+      "lucy_query",
+      "lucy_read_source"
+    ],
+    "effectiveConnections": [
+      "demo-mysql"
+    ],
+    "effectiveSources": [
+      {
+        "connectionId": "demo-mysql",
+        "schema": "dataforai",
+        "sourceName": "superstore_orders",
+        "table": "dataforai.superstore_orders"
+      },
+      {
+        "connectionId": "demo-mysql",
+        "schema": "dataforai",
+        "sourceName": "superstore_people",
+        "table": "dataforai.superstore_people"
+      },
+      {
+        "connectionId": "demo-mysql",
+        "schema": "dataforai",
+        "sourceName": "superstore_returns",
+        "table": "dataforai.superstore_returns"
+      }
+    ]
+  },
+  {
+    "id": "uat_qla_r3_integration",
+    "name": "UAT QLA r3 Integration",
+    "enabled": true,
+    "roles": [
+      "uat_qla_r1_exact"
+    ],
+    "workloadClass": "integration",
+    "effectiveTools": [
+      "lucy_begin_question",
+      "lucy_catalog",
+      "lucy_explain_query",
+      "lucy_freshness",
+      "lucy_query",
+      "lucy_read_source"
+    ],
+    "effectiveConnections": [
+      "demo-mysql"
+    ],
+    "effectiveSources": [
+      {
+        "connectionId": "demo-mysql",
+        "schema": "dataforai",
+        "sourceName": "superstore_orders",
+        "table": "dataforai.superstore_orders"
+      },
+      {
+        "connectionId": "demo-mysql",
+        "schema": "dataforai",
+        "sourceName": "superstore_people",
+        "table": "dataforai.superstore_people"
+      },
+      {
+        "connectionId": "demo-mysql",
+        "schema": "dataforai",
+        "sourceName": "superstore_returns",
+        "table": "dataforai.superstore_returns"
+      }
+    ]
+  }
+]

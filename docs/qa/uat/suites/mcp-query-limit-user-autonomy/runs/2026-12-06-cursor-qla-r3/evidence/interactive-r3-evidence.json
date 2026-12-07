@@ -1,0 +1,311 @@
+{
+  "contract": "lucy-r1-controlled-data-service",
+  "target": "lucy-mcp-proxy",
+  "checkedAt": "2026-12-06T13:53:52.799Z",
+  "generatedBy": "scripts/smoke/lucy-r1-mcp-contract-smoke.mjs",
+  "proxyUrl": "http://127.0.0.1:57913/mcp",
+  "connectionId": "demo-mysql",
+  "sourceName": "superstore_orders",
+  "checks": {
+    "initialize": "pass",
+    "toolSurface": "fail",
+    "upstreamSemanticToolsHidden": "pass",
+    "toolSchemas": "fail",
+    "negativeSamples": "pass",
+    "deniedToolsHidden": "pass",
+    "forbiddenToolRejected": "pass",
+    "catalog": "pass",
+    "forbiddenTableRejected": "pass",
+    "explainQuery": "pass",
+    "concurrencyGuardrail": "pass",
+    "freshness": "pass",
+    "beginQuestion": "fail",
+    "rawSqlRejected": "pass",
+    "runtimeArgumentValidation": "pass",
+    "queryArgumentNormalization": "pass",
+    "limitCapped": "pass",
+    "readSourceMetadata": "pass",
+    "lucyMetadata": "pass"
+  },
+  "checkDetails": {
+    "initialize": {
+      "httpStatus": 200,
+      "sessionIdPresent": true,
+      "response": "to reopen the budget for a new question on the same token, then retry. Only stop and deliver partial results when `next_step` is `hard_budget_stop` or you are stuck in a non-productive loop. Concurrent query-tier limit defaults to 8; on `question_budget_concurrency_exceeded` with `retryable:true`, reduce concurrency per `next_step.max_inflight` and retry.\\n- Partial evidence still requires a final response. Give each subquestion an ok, no_data, unavailable, or partial status, plus period, batch/version, scenario, failure impact, and provenance.\\n- When rows are missing, fields are NULL, a tool failed, or a value is inferred, qualify the answer with phrases such as 基于当前可查询数据 or 按累计差额推算; do not claim the data is complete or fully reconciled.\\n- For `lucy_query`, use source-qualified semantic keys such as `source.measure`, `source.dimension`, and `source.segment`. Do not shorten them after an error; unqualified keys may be rejected by ACL before reaching the semantic layer.\\n- For detail/row retrieval, `lucy_query` may omit business measures when `dimensions` and/or `filters`/`segments` are present; Lucy expands the source grain into dimensions and injects a technical `_lucy_detail_count` so results stay at row grain (REQ-0124). `_meta.lucy.detailMode.mode=grain_row_projection` discloses the adaptation (not a business caliber). Legacy aggregate technical projection requires `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1`. For metric analysis, pass real business measures.\\n- In `lucy_query.measures`, use string semantic measure keys when the measure exists. Use `{expr,name}` objects only for ad hoc aggregate expressions.\\n- In `lucy_query.dimensions` and `lucy_query.order_by`, use object entries such as `{field:\\\"source.field\\\"}`; do not use bare string arrays.\\n- `lucy_query.filters` supports string filters and structured filters such as `{field:\\\"source.field\\\",op:\\\"contains\\\",value:\\\"<entity keyword>\\\"}`. Prefer semantic segments such as `source.segment` for common filters when available.\\n- Some clients may serialize the whole `filters` value as JSON text; Lucy strictly restores that compatibility shape. Do not generate it deliberately. `orderBy` is accepted only as an alias for canonical `order_by`; conflicting aliases fail closed.\\n- Interpret POC `DATE` / `DATETIME` values as Asia/Shanghai business dates when the visible source documentation says so.\\n- Visible Scope below is captured at MCP initialize; call `lucy_catalog` before routing if sources may have changed since this session started.\\n\\n## Visible Scope\\n\\nConnections: demo-mysql\\n\\nSources:\\n- demo-mysql.dataforai.superstore_orders -> dataforai.superstore_orders\\n- demo-mysql.dataforai.superstore_people -> dataforai.superstore_people\\n- demo-mysql.dataforai.superstore_returns -> dataforai.superstore_returns\\n\\n## Query Examples\\n\\n- Call lucy_read_source with {\\\"connectionId\\\":\\\"demo-mysql\\\",\\\"sourceName\\\":\\\"superstore_orders\\\"} before choosing fields.\"},\"jsonrpc\":\"2.0\",\"id\":\"initialize\"}",
+      "status": "pass"
+    },
+    "toolSurface": {
+      "tools": [
+        "lucy_catalog",
+        "lucy_continue_question",
+        "lucy_explain_query",
+        "lucy_freshness",
+        "lucy_query",
+        "lucy_read_source"
+      ],
+      "expectedTools": [
+        "lucy_catalog",
+        "lucy_read_source",
+        "lucy_query",
+        "lucy_explain_query",
+        "lucy_freshness",
+        "lucy_begin_question"
+      ],
+      "missingTools": [
+        "lucy_begin_question"
+      ],
+      "extraTools": [
+        "lucy_continue_question"
+      ],
+      "status": "fail"
+    },
+    "upstreamSemanticToolsHidden": {
+      "forbiddenUpstreamSemanticTools": [
+        "sl_query",
+        "sl_read_source"
+      ],
+      "exposedUpstreamSemanticTools": [],
+      "message": "R1 agents must use lucy_* tools; upstream semantic tools stay behind the proxy adapter",
+      "status": "pass"
+    },
+    "toolSchemas": {
+      "schemaMissing": [
+        "lucy_begin_question"
+      ],
+      "invalidSchemas": [],
+      "expectedRequired": {
+        "lucy_catalog": [],
+        "lucy_read_source": [
+          "connectionId",
+          "sourceName"
+        ],
+        "lucy_query": [
+          "connectionId"
+        ],
+        "lucy_explain_query": [
+          "connectionId"
+        ],
+        "lucy_freshness": [
+          "connectionId",
+          "sourceName"
+        ],
+        "lucy_begin_question": [
+          "intentSummary"
+        ]
+      },
+      "status": "fail"
+    },
+    "negativeSamples": {
+      "forbiddenTools": [
+        "sql_execution"
+      ],
+      "forbiddenSources": [
+        "forbidden_source"
+      ],
+      "forbiddenMeasures": [
+        "forbidden_source.revenue"
+      ],
+      "message": "R1 contract smoke requires at least one denied tool, one hidden source, and one forbidden measure/table probe",
+      "status": "pass"
+    },
+    "deniedToolsHidden": {
+      "forbiddenTools": [
+        "sql_execution"
+      ],
+      "exposedForbiddenTools": [],
+      "status": "pass"
+    },
+    "forbiddenToolRejected": {
+      "httpStatus": 200,
+      "forbiddenTool": "sql_execution",
+      "reason": "tool_absolute_deny:sql_execution",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":\"tools/call\",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"Access denied: tool_absolute_deny:sql_execution\"}]}}",
+      "status": "pass"
+    },
+    "catalog": {
+      "httpStatus": 200,
+      "leakedSources": [],
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":\"tools/call\",\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"connections\\\": [\\n    \\\"demo-mysql\\\"\\n  ],\\n  \\\"sources\\\": [\\n    {\\n      \\\"connectionId\\\": \\\"demo-mysql\\\",\\n      \\\"schema\\\": \\\"dataforai\\\",\\n      \\\"sourceName\\\": \\\"superstore_orders\\\",\\n      \\\"table\\\": \\\"dataforai.superstore_orders\\\",\\n      \\\"description\\\": \\\"Demo 超市订单 ODS 明细表\\\",\\n      \\\"descriptionState\\\": \\\"present\\\"\\n    },\\n    {\\n      \\\"connectionId\\\": \\\"demo-mysql\\\",\\n      \\\"schema\\\": \\\"dataforai\\\",\\n      \\\"sourceName\\\": \\\"superstore_people\\\",\\n      \\\"table\\\": \\\"dataforai.superstore_people\\\",\\n      \\\"description\\\": \\\"Demo 超市区域人员表\\\",\\n      \\\"descriptionState\\\": \\\"present\\\"\\n    },\\n    {\\n      \\\"connectionId\\\": \\\"demo-mysql\\\",\\n      \\\"schema\\\": \\\"dataforai\\\",\\n      \\\"sourceName\\\": \\\"superstore_returns\\\",\\n      \\\"table\\\": \\\"dataforai.superstore_returns\\\",\\n      \\\"description\\\": \\\"Demo 超市退货表\\\",\\n      \\\"descriptionState\\\": \\\"present\\\"\\n    }\\n  ],\\n  \\\"examples\\\": [\\n    \\\"Call lucy_read_source with {\\\\\\\"connectionId\\\\\\\":\\\\\\\"demo-mysql\\\\\\\",\\\\\\\"sourceName\\\\\\\":\\\\\\\"superstore_orders\\\\\\\"} before choosing fields.\\\"\\n  ]\\n}\"}]}}",
+      "status": "pass"
+    },
+    "forbiddenTableRejected": {
+      "httpStatus": 200,
+      "forbiddenMeasure": "forbidden_source.revenue",
+      "reason": "table_forbidden:forbidden_source",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":\"tools/call\",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"Access denied: table_forbidden:forbidden_source 可用连接：demo-mysql。 可用来源：superstore_orders、superstore_people、superstore_returns。 请改用当前角色已授权的来源：superstore_orders、superstore_people、superstore_returns。\"}],\"data\":{\"reason\":\"table_forbidden:forbidden_source\",\"failureDimension\":\"权限拒绝\",\"connections\":[\"demo-mysql\"],\"sources\":[\"superstore_orders\",\"superstore_people\",\"superstore_returns\"]}}}",
+      "status": "pass"
+    },
+    "explainQuery": {
+      "httpStatus": 200,
+      "executionMode": "plan_only",
+      "executed": false,
+      "defaultLimit": 100,
+      "maxLimit": 1000,
+      "schemaExplainMaxLimit": 1000,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":\"tools/call\",\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"semantics\\\": \\\"permission_forced_predicate_diagnostic\\\",\\n  \\\"upstreamForwarded\\\": false,\\n  \\\"containsResultRows\\\": false,\\n  \\\"finalRowsNonTrue\\\": false,\\n  \\\"forcedPredicateAst\\\": null,\\n  \\\"executionPath\\\": {\\n    \\\"tool\\\": \\\"lucy_query\\\",\\n    \\\"upstreamForcedPredicateProven\\\": true,\\n    \\\"wouldDeny\\\": false,\\n    \\\"note\\\": \\\"Explain is a local diagnostic only. FinalRows is TRUE for requested sources; this response is not a data return.\\\"\\n  },\\n  \\\"allowed\\\": true,\\n  \\\"executionMode\\\": \\\"plan_only\\\",\\n  \\\"executed\\\": false,\\n  \\\"upstreamTool\\\": \\\"sl_query\\\",\\n  \\\"requestedSources\\\": [\\n    {\\n      \\\"connectionId\\\": \\\"demo-mysql\\\",\\n      \\\"sourceName\\\": \\\"superstore_orders\\\",\\n      \\\"physicalTable\\\": \\\"dataforai.superstore_orders\\\"\\n    }\\n  ],\\n  \\\"resultRows\\\": null,\\n  \\\"sampleRows\\\": null,\\n  \\\"aggregateResults\\\": null,\\n  \\\"guardrails\\\": {\\n    \\\"rawSqlAllowed\\\": false,\\n    \\\"writeOperationsAllowed\\\": false,\\n    \\\"defaultLimit\\\": 100,\\n    \\\"maxLimit\\\": 1000,\\n    \\\"maxConcurrentQueries\\\": 8,\\n    \\\"effectiveLimit\\\": 5,\\n    \\\"resultTruncation\\\": \\\"responses are audited with row/column counts and truncation flags when upstream exposes them\\\"\\n  },\\n  \\\"policy\\\": {\\n    \\\"roleIds\\\": [\\n      \\\"uat_qla_r1_exact\\\"\\n    ],\\n    \\\"connections\\\": [\\n      \\\"demo-mysql\\\"\\n    ],\\n    \\\"sourceMapVersion\\\": \\\"bb0f011a48e80af5\\\",\\n    \\\"permissionSnapshotHash\\\": \\\"010d29304ac73ae0dc5aff3eaf4bf141514dd60cc1416e0992959986bdf9473a\\\",\\n    \\\"capabilityDigest\\\": \\\"6d7886228dcee2cf\\\"\\n  },\\n  \\\"provenance\\\": {\\n    \\\"decision\\\": \\\"allowed\\\",\\n    \\\"explanation\\\": \\\"Explain is a local diagnostic only. FinalRows is TRUE for requested sources; this response is not a data return.\\\"\\n  }\\n}\"}]}}",
+      "status": "pass"
+    },
+    "concurrencyGuardrail": {
+      "httpStatus": 200,
+      "maxConcurrentQueries": 8,
+      "attempted": true,
+      "probeCount": 9,
+      "denialCount": 1,
+      "deniedReasons": [
+        "upstream_unavailable",
+        "upstream_unavailable",
+        "question_budget_concurrency_exceeded",
+        "upstream_unavailable",
+        "upstream_unavailable",
+        "upstream_unavailable",
+        "upstream_unavailable",
+        "upstream_unavailable"
+      ],
+      "responses": [
+        {
+          "httpStatus": 200,
+          "reason": "upstream_unavailable",
+          "response": "{\"jsonrpc\":\"2.0\",\"id\":\"tools/call\",\"error\":{\"code\":-32003,\"message\":\"KTX upstream unavailable\",\"data\":{\"reason\":\"upstream_unavailable\"}}}"
+        },
+        {
+          "httpStatus": 200,
+          "reason": "upstream_unavailable",
+          "response": "{\"jsonrpc\":\"2.0\",\"id\":\"tools/call\",\"error\":{\"code\":-32003,\"message\":\"KTX upstream unavailable\",\"data\":{\"reason\":\"upstream_unavailable\"}}}"
+        },
+        {
+          "httpStatus": 200,
+          "response": "store_orders\",\"measures\":[\"superstore_orders.order_count\"],\"dimensions\":[{\"field\":\"superstore_orders.region\"}],\"filters\":null,\"segments\":null,\"orderBy\":null,\"sourceResolution\":\"acl_source_map\",\"freshness\":{\"status\":\"not_checked\",\"tool\":\"lucy_freshness\",\"note\":\"Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers.\"},\"truncation\":\"unknown; upstream did not expose a truncated flag\"},\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"superstore_orders.order_count\"],\"dimensions\":[\"superstore_orders.region\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}}}}},\"jsonrpc\":\"2.0\",\"id\":\"tools/call\"}"
+        },
+        {
+          "httpStatus": 200,
+          "reason": "question_budget_concurrency_exceeded",
+          "response": "{\"jsonrpc\":\"2.0\",\"id\":\"tools/call\",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"{\\\"reason\\\":\\\"question_budget_concurrency_exceeded\\\",\\\"partial\\\":true,\\\"retryable\\\":true,\\\"retryAfterMs\\\":1000,\\\"next_step\\\":{\\\"action\\\":\\\"reduce_concurrency_and_retry\\\",\\\"max_inflight\\\":8}}\"}]}}"
+        },
+        {
+          "httpStatus": 200,
+          "reason": "upstream_unavailable",
+          "response": "{\"jsonrpc\":\"2.0\",\"id\":\"tools/call\",\"error\":{\"code\":-32003,\"message\":\"KTX upstream unavailable\",\"data\":{\"reason\":\"upstream_unavailable\"}}}"
+        },
+        {
+          "httpStatus": 200,
+          "reason": "upstream_unavailable",
+          "response": "{\"jsonrpc\":\"2.0\",\"id\":\"tools/call\",\"error\":{\"code\":-32003,\"message\":\"KTX upstream unavailable\",\"data\":{\"reason\":\"upstream_unavailable\"}}}"
+        },
+        {
+          "httpStatus": 200,
+          "reason": "upstream_unavailable",
+          "response": "{\"jsonrpc\":\"2.0\",\"id\":\"tools/call\",\"error\":{\"code\":-32003,\"message\":\"KTX upstream unavailable\",\"data\":{\"reason\":\"upstream_unavailable\"}}}"
+        },
+        {
+          "httpStatus": 200,
+          "reason": "upstream_unavailable",
+          "response": "{\"jsonrpc\":\"2.0\",\"id\":\"tools/call\",\"error\":{\"code\":-32003,\"message\":\"KTX upstream unavailable\",\"data\":{\"reason\":\"upstream_unavailable\"}}}"
+        },
+        {
+          "httpStatus": 200,
+          "reason": "upstream_unavailable",
+          "response": "{\"jsonrpc\":\"2.0\",\"id\":\"tools/call\",\"error\":{\"code\":-32003,\"message\":\"KTX upstream unavailable\",\"data\":{\"reason\":\"upstream_unavailable\"}}}"
+        }
+      ],
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":\"tools/call\",\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"semantics\\\": \\\"permission_forced_predicate_diagnostic\\\",\\n  \\\"upstreamForwarded\\\": false,\\n  \\\"containsResultRows\\\": false,\\n  \\\"finalRowsNonTrue\\\": false,\\n  \\\"forcedPredicateAst\\\": null,\\n  \\\"executionPath\\\": {\\n    \\\"tool\\\": \\\"lucy_query\\\",\\n    \\\"upstreamForcedPredicateProven\\\": true,\\n    \\\"wouldDeny\\\": false,\\n    \\\"note\\\": \\\"Explain is a local diagnostic only. FinalRows is TRUE for requested sources; this response is not a data return.\\\"\\n  },\\n  \\\"allowed\\\": true,\\n  \\\"executionMode\\\": \\\"plan_only\\\",\\n  \\\"executed\\\": false,\\n  \\\"upstreamTool\\\": \\\"sl_query\\\",\\n  \\\"requestedSources\\\": [\\n    {\\n      \\\"connectionId\\\": \\\"demo-mysql\\\",\\n      \\\"sourceName\\\": \\\"superstore_orders\\\",\\n      \\\"physicalTable\\\": \\\"dataforai.superstore_orders\\\"\\n    }\\n  ],\\n  \\\"resultRows\\\": null,\\n  \\\"sampleRows\\\": null,\\n  \\\"aggregateResults\\\": null,\\n  \\\"guardrails\\\": {\\n    \\\"rawSqlAllowed\\\": false,\\n    \\\"writeOperationsAllowed\\\": false,\\n    \\\"defaultLimit\\\": 100,\\n    \\\"maxLimit\\\": 1000,\\n    \\\"maxConcurrentQueries\\\": 8,\\n    \\\"effectiveLimit\\\": 5,\\n    \\\"resultTruncation\\\": \\\"responses are audited with row/column counts and truncation flags when upstream exposes them\\\"\\n  },\\n  \\\"policy\\\": {\\n    \\\"roleIds\\\": [\\n      \\\"uat_qla_r1_exact\\\"\\n    ],\\n    \\\"connections\\\": [\\n      \\\"demo-mysql\\\"\\n    ],\\n    \\\"sourceMapVersion\\\": \\\"bb0f011a48e80af5\\\",\\n    \\\"permissionSnapshotHash\\\": \\\"010d29304ac73ae0dc5aff3eaf4bf141514dd60cc1416e0992959986bdf9473a\\\",\\n    \\\"capabilityDigest\\\": \\\"6d7886228dcee2cf\\\"\\n  },\\n  \\\"provenance\\\": {\\n    \\\"decision\\\": \\\"allowed\\\",\\n    \\\"explanation\\\": \\\"Explain is a local diagnostic only. FinalRows is TRUE for requested sources; this response is not a data return.\\\"\\n  }\\n}\"}]}}",
+      "status": "pass"
+    },
+    "freshness": {
+      "httpStatus": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":\"tools/call\",\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"connectionId\\\": \\\"demo-mysql\\\",\\n  \\\"schema\\\": \\\"dataforai\\\",\\n  \\\"sourceName\\\": \\\"superstore_orders\\\",\\n  \\\"table\\\": \\\"dataforai.superstore_orders\\\",\\n  \\\"freshness\\\": {\\n    \\\"mode\\\": \\\"metadata_only\\\",\\n    \\\"semanticLayerUpdatedAt\\\": \\\"2026-12-06T13:51:59.753Z\\\",\\n    \\\"physicalDataUpdatedAt\\\": null,\\n    \\\"note\\\": \\\"Physical data freshness is not available from the current source contract; Lucy reports this explicitly instead of inventing a timestamp.\\\"\\n  }\\n}\"}]}}",
+      "status": "pass"
+    },
+    "beginQuestion": {
+      "httpStatus": 200,
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":\"tools/call\",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"当前未启用问询上报，可直接按现有权限查询。\"}],\"data\":{\"reason\":\"begin_not_available\",\"trace\":\"trace_03fcf612-f571-4740-accf-18706bccfac2\"}}}",
+      "status": "fail"
+    },
+    "rawSqlRejected": {
+      "httpStatus": 200,
+      "reason": "raw_query_forbidden",
+      "response": "{\"jsonrpc\":\"2.0\",\"id\":\"tools/call\",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"Access denied: raw_query_forbidden 可用连接：demo-mysql。 可用来源：superstore_orders、superstore_people、superstore_returns。 请改用当前角色已授权的来源：superstore_orders、superstore_people、superstore_returns。\"}],\"data\":{\"reason\":\"raw_query_forbidden\",\"failureDimension\":\"权限拒绝\",\"connections\":[\"demo-mysql\"],\"sources\":[\"superstore_orders\",\"superstore_people\",\"superstore_returns\"]}}}",
+      "status": "pass"
+    },
+    "runtimeArgumentValidation": {
+      "reason": "invalid_arguments:lucy_query:query_shape_required.",
+      "probes": [
+        {
+          "tool": "lucy_query",
+          "httpStatus": 200,
+          "reason": "invalid_arguments:lucy_query:query_shape_required.",
+          "passed": true,
+          "response": "{\"jsonrpc\":\"2.0\",\"id\":\"tools/call\",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"Invalid arguments: invalid_arguments:lucy_query:query_shape_required. lucy_query requires a non-empty \\\"measures\\\" array, for example {\\\"connectionId\\\":\\\"<connection>\\\",\\\"measures\\\":[\\\"<source>.<measure>\\\"],\\\"dimensions\\\":[{\\\"field\\\":\\\"<source>.<dimension>\\\"}]}\"}]}}"
+        },
+        {
+          "tool": "lucy_explain_query",
+          "httpStatus": 200,
+          "reason": "invalid_arguments:lucy_explain_query:query_shape_required",
+          "passed": true,
+          "response": "{\"jsonrpc\":\"2.0\",\"id\":\"tools/call\",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"Invalid arguments: invalid_arguments:lucy_explain_query:query_shape_required\"}]}}"
+        },
+        {
+          "tool": "lucy_read_source",
+          "httpStatus": 200,
+          "reason": "invalid_arguments:lucy_read_source:source_required",
+          "passed": true,
+          "response": "{\"jsonrpc\":\"2.0\",\"id\":\"tools/call\",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"Invalid arguments: invalid_arguments:lucy_read_source:source_required\"}]}}"
+        },
+        {
+          "tool": "lucy_freshness",
+          "httpStatus": 200,
+          "reason": "invalid_arguments:lucy_freshness:source_required",
+          "passed": true,
+          "response": "{\"jsonrpc\":\"2.0\",\"id\":\"tools/call\",\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"Invalid arguments: invalid_arguments:lucy_freshness:source_required\"}]}}"
+        }
+      ],
+      "status": "pass"
+    },
+    "limitCapped": {
+      "httpStatus": 200,
+      "defaultLimit": 100,
+      "effectiveLimit": 1000,
+      "maxLimit": 1000,
+      "schemaQueryMaxLimit": 1000,
+      "schemaExplainMaxLimit": 1000,
+      "expectedMaxLimit": 1000,
+      "expectedDefaultLimit": 100,
+      "response": "\\\":{\\\"structuredContent\\\":\\\"projected\\\"}},\\\"connectionId\\\":\\\"demo-mysql\\\",\\\"dialect\\\":\\\"mysql\\\",\\\"headers\\\":[\\\"region\\\",\\\"order_count\\\"],\\\"rows\\\":[[\\\"Central South\\\",232],[\\\"East\\\",371],[\\\"Northeast\\\",213],[\\\"Southwest\\\",184]],\\\"totalRows\\\":4,\\\"sql\\\":\\\"SELECT superstore_orders.region AS region, COUNT(DISTINCT superstore_orders.order_id) AS order_count FROM dataforai.superstore_orders AS superstore_orders GROUP BY superstore_orders.region ORDER BY 1 LIMIT 1000\\\"}\"}],\"structuredContent\":{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"superstore_orders.order_count\"],\"dimensions\":[\"superstore_orders.region\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"region\",\"order_count\"],\"rows\":[[\"Central South\",232],[\"East\",371],[\"Northeast\",213],[\"Southwest\",184]],\"totalRows\":4,\"sql\":\"SELECT superstore_orders.region AS region, COUNT(DISTINCT superstore_orders.order_id) AS order_count FROM dataforai.superstore_orders AS superstore_orders GROUP BY superstore_orders.region ORDER BY 1 LIMIT 1000\"},\"_meta\":{\"lucy\":{\"contract\":\"lucy-r1-controlled-data-service\",\"tool\":\"lucy_query\",\"upstreamTool\":\"sl_query\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"physicalTable\":\"dataforai.superstore_orders\",\"extractionMethod\":\"field_ref\",\"confidence\":\"high\"}],\"guardrails\":{\"rawSqlAllowed\":false,\"writeOperationsAllowed\":false,\"defaultLimit\":100,\"maxLimit\":1000,\"maxConcurrentQueries\":8,\"effectiveLimit\":1000},\"result\":{\"rowCount\":4,\"columnCount\":2,\"truncated\":false},\"provenance\":{\"connectionId\":\"demo-mysql\",\"sourceName\":\"superstore_orders\",\"measures\":[\"superstore_orders.order_count\"],\"dimensions\":[{\"field\":\"superstore_orders.region\"}],\"filters\":null,\"segments\":null,\"orderBy\":null,\"sourceResolution\":\"acl_source_map\",\"freshness\":{\"status\":\"not_checked\",\"tool\":\"lucy_freshness\",\"note\":\"Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers.\"},\"truncation\":\"unknown; upstream did not expose a truncated flag\"},\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"superstore_orders.order_count\"],\"dimensions\":[\"superstore_orders.region\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}}}}},\"jsonrpc\":\"2.0\",\"id\":\"tools/call\"}",
+      "status": "pass"
+    },
+    "lucyMetadata": {
+      "httpStatus": 200,
+      "hasLucyMeta": true,
+      "contract": "lucy-r1-controlled-data-service",
+      "hasLucyR1Contract": true,
+      "hasResultSummary": true,
+      "hasProvenance": true,
+      "hasConnectionId": true,
+      "hasSourceName": true,
+      "hasMeasures": true,
+      "hasDimensions": true,
+      "hasFilters": true,
+      "hasSegments": true,
+      "hasOrderBy": true,
+      "hasFreshnessStatus": true,
+      "hasFreshnessTool": true,
+      "hasTruncation": true,
+      "response": "\"carriers\\\":{\\\"structuredContent\\\":\\\"projected\\\"}},\\\"connectionId\\\":\\\"demo-mysql\\\",\\\"dialect\\\":\\\"mysql\\\",\\\"headers\\\":[\\\"region\\\",\\\"order_count\\\"],\\\"rows\\\":[[\\\"Central South\\\",232],[\\\"East\\\",371],[\\\"Northeast\\\",213],[\\\"Southwest\\\",184]],\\\"totalRows\\\":4,\\\"sql\\\":\\\"SELECT superstore_orders.region AS region, COUNT(DISTINCT superstore_orders.order_id) AS order_count FROM dataforai.superstore_orders AS superstore_orders GROUP BY superstore_orders.region ORDER BY 1 LIMIT 5\\\"}\"}],\"structuredContent\":{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"superstore_orders.order_count\"],\"dimensions\":[\"superstore_orders.region\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"region\",\"order_count\"],\"rows\":[[\"Central South\",232],[\"East\",371],[\"Northeast\",213],[\"Southwest\",184]],\"totalRows\":4,\"sql\":\"SELECT superstore_orders.region AS region, COUNT(DISTINCT superstore_orders.order_id) AS order_count FROM dataforai.superstore_orders AS superstore_orders GROUP BY superstore_orders.region ORDER BY 1 LIMIT 5\"},\"_meta\":{\"lucy\":{\"contract\":\"lucy-r1-controlled-data-service\",\"tool\":\"lucy_query\",\"upstreamTool\":\"sl_query\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"physicalTable\":\"dataforai.superstore_orders\",\"extractionMethod\":\"field_ref\",\"confidence\":\"high\"}],\"guardrails\":{\"rawSqlAllowed\":false,\"writeOperationsAllowed\":false,\"defaultLimit\":100,\"maxLimit\":1000,\"maxConcurrentQueries\":8,\"effectiveLimit\":5},\"result\":{\"rowCount\":4,\"columnCount\":2,\"truncated\":false},\"provenance\":{\"connectionId\":\"demo-mysql\",\"sourceName\":\"superstore_orders\",\"measures\":[\"superstore_orders.order_count\"],\"dimensions\":[{\"field\":\"superstore_orders.region\"}],\"filters\":null,\"segments\":null,\"orderBy\":null,\"sourceResolution\":\"acl_source_map\",\"freshness\":{\"status\":\"not_checked\",\"tool\":\"lucy_freshness\",\"note\":\"Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers.\"},\"truncation\":\"unknown; upstream did not expose a truncated flag\"},\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"superstore_orders.order_count\"],\"dimensions\":[\"superstore_orders.region\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}}}}},\"jsonrpc\":\"2.0\",\"id\":\"tools/call\"}",
+      "status": "pass"
+    },
+    "queryArgumentNormalization": {
+      "httpStatus": 200,
+      "serializedFiltersRestored": true,
+      "orderAliasCanonicalized": true,
+      "response": "rtheast\\\",213],[\\\"East\\\",371],[\\\"Central South\\\",232]],\\\"totalRows\\\":4,\\\"sql\\\":\\\"SELECT superstore_orders.region AS region, COUNT(DISTINCT superstore_orders.order_id) AS order_count FROM dataforai.superstore_orders AS superstore_orders GROUP BY superstore_orders.region ORDER BY region DESC LIMIT 5\\\"}\"}],\"structuredContent\":{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"superstore_orders.order_count\"],\"dimensions\":[\"superstore_orders.region\"],\"segments\":[],\"orderBy\":[{\"field\":\"superstore_orders.region\",\"direction\":\"desc\"}],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"region\",\"order_count\"],\"rows\":[[\"Southwest\",184],[\"Northeast\",213],[\"East\",371],[\"Central South\",232]],\"totalRows\":4,\"sql\":\"SELECT superstore_orders.region AS region, COUNT(DISTINCT superstore_orders.order_id) AS order_count FROM dataforai.superstore_orders AS superstore_orders GROUP BY superstore_orders.region ORDER BY region DESC LIMIT 5\"},\"_meta\":{\"lucy\":{\"contract\":\"lucy-r1-controlled-data-service\",\"tool\":\"lucy_query\",\"upstreamTool\":\"sl_query\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"physicalTable\":\"dataforai.superstore_orders\",\"extractionMethod\":\"field_ref\",\"confidence\":\"high\"}],\"guardrails\":{\"rawSqlAllowed\":false,\"writeOperationsAllowed\":false,\"defaultLimit\":100,\"maxLimit\":1000,\"maxConcurrentQueries\":8,\"effectiveLimit\":5},\"result\":{\"rowCount\":4,\"columnCount\":2,\"truncated\":false},\"provenance\":{\"connectionId\":\"demo-mysql\",\"sourceName\":\"superstore_orders\",\"measures\":[\"superstore_orders.order_count\"],\"dimensions\":[{\"field\":\"superstore_orders.region\"}],\"filters\":[],\"segments\":null,\"orderBy\":[{\"field\":\"superstore_orders.region\",\"direction\":\"desc\"}],\"sourceResolution\":\"acl_source_map\",\"freshness\":{\"status\":\"not_checked\",\"tool\":\"lucy_freshness\",\"note\":\"Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers.\"},\"truncation\":\"unknown; upstream did not expose a truncated flag\"},\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"superstore_orders.order_count\"],\"dimensions\":[\"superstore_orders.region\"],\"segments\":[],\"orderBy\":[{\"field\":\"superstore_orders.region\",\"direction\":\"desc\"}],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}}}}},\"jsonrpc\":\"2.0\",\"id\":\"tools/call\"}",
+      "status": "pass"
+    },
+    "readSourceMetadata": {
+      "httpStatus": 200,
+      "hasLucyMeta": true,
+      "contract": "lucy-r1-controlled-data-service",
+      "hasLucyR1Contract": true,
+      "response": ":\\n      db: 来源文件行号\\n      ai: Row number in the source file for lineage traceability.\\n  - name: batch_id\\n    type: string\\n    descriptions:\\n      db: 导入批次 ID\\n      ai: Identifier for the ETL import batch that loaded this record.\\n  - name: row_hash\\n    type: string\\n    descriptions:\\n      db: 业务字段 SHA-256 哈希\\n      ai: SHA-256 hash of business fields used for change detection.\\n  - name: is_deleted\\n    type: number\\n    descriptions:\\n      db: 逻辑删除标记\\n      ai: Soft-delete flag; 1 indicates logically deleted, 0 indicates active.\\n  - name: created_at\\n    type: time\\n    role: time\\n    descriptions:\\n      db: 入库时间\\n      ai: Timestamp when the record was first inserted into the database.\\n  - name: updated_at\\n    type: time\\n    role: time\\n    descriptions:\\n      db: 更新时间\\n      ai: Timestamp of the most recent update to the record.\\n  - name: order_year\\n    type: time\\n    role: time\\n    expr: YEAR(order_date)\\n    descriptions:\\n      db: 订单年份\\n      ai: Year extracted from order_date.\\njoins:\\n  - to: superstore_returns\\n    \\\"on\\\": superstore_orders.order_id = superstore_returns.order_id\\n    relationship: many_to_one\\n    source: formal\\n  - to: superstore_people\\n    \\\"on\\\": superstore_orders.region = superstore_people.region\\n    relationship: many_to_one\\n    source: formal\\nmeasures:\\n  - name: total_sales\\n    expr: sum(sales)\\n    description: 销售总额（折扣后实收金额）。\\n  - name: total_profit\\n    expr: sum(profit)\\n    description: 利润总额。可为负值（亏损行不可排除，否则高估利润）。\\n  - name: profit_margin\\n    expr: sum(profit) / nullif(sum(sales), 0)\\n    description: 利润率。必须用 SUM/SUM 重算，禁止 AVG(profit/sales)。\\n  - name: order_count\\n    expr: count(distinct order_id)\\n    description: 订单数。必须用 COUNT(DISTINCT order_id)，禁止 COUNT(*)。\\nsegments:\\n  - name: active_rows\\n    expr: is_deleted = 0\\n    description: 排除逻辑删除行。所有分析查询的基础过滤条件。\\n  - name: high_discount\\n    expr: discount > 0.2\\n    description: 折扣超过 20% 的行。高折扣区间通常对应亏损。\\n  - name: loss_rows\\n    expr: profit < 0\\n    description: 亏损明细行（profit 为负值）。\\n\"},\"_meta\":{\"lucy\":{\"contract\":\"lucy-r1-controlled-data-service\",\"tool\":\"lucy_read_source\",\"upstreamTool\":\"sl_read_source\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"physicalTable\":\"dataforai.superstore_orders\",\"extractionMethod\":\"args_source_name\",\"confidence\":\"high\"}],\"guardrails\":{\"rawSqlAllowed\":false,\"writeOperationsAllowed\":false,\"defaultLimit\":100,\"maxLimit\":1000,\"maxConcurrentQueries\":8},\"result\":{\"rowCount\":null,\"columnCount\":null,\"truncated\":null},\"provenance\":{\"connectionId\":\"demo-mysql\",\"sourceName\":\"superstore_orders\",\"measures\":null,\"dimensions\":null,\"filters\":null,\"segments\":null,\"orderBy\":null,\"sourceResolution\":\"acl_source_map\",\"freshness\":{\"status\":\"not_checked\",\"tool\":\"lucy_freshness\",\"note\":\"Call lucy_freshness for metadata freshness before presenting freshness-sensitive answers.\"},\"truncation\":\"unknown; upstream did not expose a truncated flag\"}}}},\"jsonrpc\":\"2.0\",\"id\":\"tools/call\"}",
+      "status": "pass"
+    }
+  }
+}

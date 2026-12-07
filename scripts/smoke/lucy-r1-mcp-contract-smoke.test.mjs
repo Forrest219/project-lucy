@@ -22,7 +22,10 @@ function startProxyStub({
   enforceRuntimeArgumentValidation = true,
   enforceConcurrencyLimit = true,
   queryDelayMs = 25,
-  lucyContract = "lucy-r1-controlled-data-service"
+  lucyContract = "lucy-r1-controlled-data-service",
+  forbiddenToolReason = "tool_forbidden",
+  concurrencyReason = "query_concurrency_exceeded",
+  concurrencyEnvelope = "access_denied"
 } = {}) {
   const sockets = new Set();
   let activeQueries = 0;
@@ -37,9 +40,13 @@ function startProxyStub({
       lucy_begin_question: ["intentSummary"]
     };
     const required = name === omitRequiredForTool ? [] : requiredByTool[name] ?? [];
+    const properties = Object.fromEntries(required.map((field) => [field, { type: "string" }]));
+    if (name === "lucy_query" || name === "lucy_explain_query") {
+      properties.limit = { type: "number", minimum: 1, maximum: 1000 };
+    }
     return {
       type: "object",
-      properties: Object.fromEntries(required.map((field) => [field, { type: "string" }])),
+      properties,
       ...(required.length > 0 ? { required } : {})
     };
   }
@@ -109,6 +116,8 @@ function startProxyStub({
                 ...(!omitExplainExecutionContract ? { executionMode: "plan_only", executed: false } : {}),
                 guardrails: {
                   rawSqlAllowed: false,
+                  defaultLimit: 100,
+                  maxLimit: 1000,
                   ...(omitConcurrencyGuardrail ? {} : { maxConcurrentQueries })
                 }
               })
@@ -154,7 +163,10 @@ function startProxyStub({
       }
       if (name === "lucy_query") {
         if (enforceConcurrencyLimit && activeQueries >= maxConcurrentQueries) {
-          res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: { isError: true, content: [{ type: "text", text: "Access denied: query_concurrency_exceeded" }] } }));
+          const text = concurrencyEnvelope === "budget_json"
+            ? JSON.stringify({ reason: concurrencyReason, partial: true, retryable: true, retryAfterMs: 1000, next_step: { action: "reduce_concurrency_and_retry", max_inflight: maxConcurrentQueries } })
+            : `Access denied: ${concurrencyReason}`;
+          res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: { isError: true, content: [{ type: "text", text }] } }));
           return;
         }
         activeQueries += 1;
@@ -210,7 +222,7 @@ function startProxyStub({
         }));
         return;
       }
-      res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: { isError: true, content: [{ type: "text", text: "Access denied: tool_forbidden" }] } }));
+      res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: { isError: true, content: [{ type: "text", text: `Access denied: ${forbiddenToolReason}` }] } }));
       return;
     }
     res.statusCode = 400;
@@ -316,6 +328,71 @@ test("MCP contract smoke passes against a contract-compatible proxy", async () =
           ["lucy_freshness", "invalid_arguments:lucy_freshness:source_required", true]
         ]
       );
+    } finally {
+      await proxy.close();
+    }
+  });
+});
+
+for (const concurrencyEnvelope of ["access_denied", "budget_json"]) {
+  test(`MCP contract smoke accepts current AbsoluteDeny and question budget concurrency reasons (${concurrencyEnvelope})`, async () => {
+    await withTempDir(async (dir) => {
+      const proxy = await startProxyStub({
+        forbiddenToolReason: "tool_absolute_deny:sql_execution",
+        concurrencyReason: "question_budget_concurrency_exceeded",
+        concurrencyEnvelope
+      });
+      try {
+        const outFile = path.join(dir, "contract.json");
+        const result = await runNodeAsync([
+          SCRIPT,
+          "--proxy-url", proxy.url,
+          "--token", "test-token",
+          "--connection", "doris-r1",
+          "--source", "ceo_metric_snapshot",
+          "--measure", "ceo_metric_snapshot.revenue",
+          "--dimension", "ceo_metric_snapshot.biz_date",
+          "--forbid-tool", "sql_execution",
+          "--forbid-source", "hidden_source",
+          "--forbid-measure", "hidden_source.revenue",
+          "--out", outFile
+        ]);
+        assert.equal(result.status, 0, result.stderr || result.stdout || result.signal);
+        const evidence = JSON.parse(await readFile(outFile, "utf8"));
+        assert.equal(evidence.checks.forbiddenToolRejected, "pass");
+        assert.equal(evidence.checkDetails.forbiddenToolRejected.reason, "tool_absolute_deny:sql_execution");
+        assert.equal(evidence.checks.concurrencyGuardrail, "pass");
+        assert.equal(evidence.checkDetails.concurrencyGuardrail.denialCount, 1);
+        assert.deepEqual(evidence.checkDetails.concurrencyGuardrail.deniedReasons, ["question_budget_concurrency_exceeded"]);
+      } finally {
+        await proxy.close();
+      }
+    });
+  });
+}
+
+test("MCP contract smoke fails closed when AbsoluteDeny names a different tool than the probe", async () => {
+  await withTempDir(async (dir) => {
+    const proxy = await startProxyStub({ forbiddenToolReason: "tool_absolute_deny:sl_query" });
+    try {
+      const outFile = path.join(dir, "contract.json");
+      const result = await runNodeAsync([
+        SCRIPT,
+        "--proxy-url", proxy.url,
+        "--token", "test-token",
+        "--connection", "doris-r1",
+        "--source", "ceo_metric_snapshot",
+        "--measure", "ceo_metric_snapshot.revenue",
+        "--dimension", "ceo_metric_snapshot.biz_date",
+        "--forbid-tool", "sql_execution",
+        "--forbid-source", "hidden_source",
+        "--forbid-measure", "hidden_source.revenue",
+        "--out", outFile
+      ]);
+      assert.equal(result.status, 1);
+      const evidence = JSON.parse(await readFile(outFile, "utf8"));
+      assert.equal(evidence.checks.forbiddenToolRejected, "fail");
+      assert.equal(evidence.checkDetails.forbiddenToolRejected.reason, "tool_absolute_deny:sl_query");
     } finally {
       await proxy.close();
     }

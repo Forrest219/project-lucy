@@ -1,0 +1,22 @@
+[
+  {
+    "agentId": "uat_qla_r3_interactive",
+    "workloadClass": "interactive",
+    "label": "qla-r3-interactive",
+    "token_hint": "e9d784…e607",
+    "hashPrefix": "sha256:7075381bb59c",
+    "created": "2026-12-06",
+    "expires_at": "2026-12-06T15:53:24.190Z",
+    "runtimeAck": true
+  },
+  {
+    "agentId": "uat_qla_r3_integration",
+    "workloadClass": "integration",
+    "label": "qla-r3-integration",
+    "token_hint": "c39f3b…55a2",
+    "hashPrefix": "sha256:e2b740f1ce43",
+    "created": "2026-12-06",
+    "expires_at": "2026-12-06T15:53:24.325Z",
+    "runtimeAck": true
+  }
+]
