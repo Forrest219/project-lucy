@@ -48,6 +48,9 @@ import { connectionDeleteBlockText } from "../src/lib/deleteConnectionGuard.js";
 import { schemaInferredFromEnabledTable } from "../src/lib/enabled-table-identity.js";
 import { OPS_EVIDENCE_CONNECTION_ID } from "./ops-evidence/contract.js";
 import {
+  ClickhouseReadonlyRequiredError,
+  DuckdbReadonlyRequiredError,
+  resolveSafeDuckdbPath,
   resolveSafeSqlitePath,
   SqliteReadonlyRequiredError
 } from "./sqlite-path-guard";
@@ -228,6 +231,16 @@ export class ConnectionPasswordRequiredError extends Error {
   }
 }
 
+export class SqlServerReadonlyRequiredError extends Error {
+  code = "SQLSERVER_READONLY_REQUIRED";
+  statusCode = 400;
+
+  constructor(message = "SQL Server 连接必须只读：readonly 不能为 false") {
+    super(message);
+    this.name = "SqlServerReadonlyRequiredError";
+  }
+}
+
 /** Spec lucy-20261101-connection-endpoint-edit */
 export class ConnectionEndpointNoChangeError extends Error {
   code = "CONNECTION_ENDPOINT_NO_CHANGE";
@@ -286,6 +299,10 @@ export type UpdateConnectionEndpointInput = {
   port: number;
   username: string;
   password?: string;
+  readonly?: boolean;
+  encrypt?: boolean;
+  trustServerCertificate?: boolean;
+  ssl?: boolean;
 };
 
 export type UpdateConnectionEndpointCurrent = {
@@ -430,6 +447,8 @@ function connectionEngine(conn: Record<string, unknown>): string | undefined {
   if (["starrocks", "starrocks-mysql"].includes(driver)) return "starrocks";
   if (driver.includes("postgres")) return "postgres";
   if (driver.includes("mysql")) return "mysql";
+  if (driver.includes("clickhouse")) return "clickhouse";
+  if (driver.includes("duckdb")) return "duckdb";
   return driver;
 }
 
@@ -439,6 +458,8 @@ function wireProtocol(conn: Record<string, unknown>, engine?: string): Connectio
   if (explicit === "postgres" || explicit === "postgresql") return "postgres";
   if (explicit === "sqlserver" || explicit === "mssql") return "sqlserver";
   if (explicit === "oracle") return "oracle";
+  if (explicit === "clickhouse") return "clickhouse";
+  if (explicit === "duckdb") return "duckdb";
   if (explicit === "native") return "native";
   const driver = normalizedString(conn.driver);
   if (engine === "doris" || engine === "starrocks") return "mysql";
@@ -446,6 +467,8 @@ function wireProtocol(conn: Record<string, unknown>, engine?: string): Connectio
   if (driver?.includes("postgres")) return "postgres";
   if (driver?.includes("sqlserver") || driver?.includes("mssql")) return "sqlserver";
   if (driver?.includes("oracle")) return "oracle";
+  if (driver?.includes("clickhouse")) return "clickhouse";
+  if (driver?.includes("duckdb")) return "duckdb";
   return "unknown";
 }
 
@@ -521,6 +544,8 @@ export async function readProject(projectRoot: string): Promise<ProjectInfo> {
     const schemas = Array.from(new Set([...explicitSchemas, ...enabledSchemas])).sort();
     const engine = connectionEngine(conn);
     const readOnlyExpected = booleanValue(conn.readonly ?? conn.read_only ?? conn.readOnly) ?? true;
+    const isSqlServer = driverName === "sqlserver" || driverName === "mssql";
+    const isClickhouse = driverName === "clickhouse";
     return {
       id,
       driver: typeof conn.driver === "string" ? conn.driver : undefined,
@@ -528,11 +553,21 @@ export async function readProject(projectRoot: string): Promise<ProjectInfo> {
       wireProtocol: wireProtocol(conn, engine),
       r1Target: booleanValue(conn.r1_target ?? conn.r1Target) ?? engine === "doris",
       readOnlyExpected,
+      ...(isSqlServer
+        ? {
+            encrypt: booleanValue(conn.encrypt) ?? true,
+            trustServerCertificate:
+              booleanValue(conn.trustServerCertificate ?? conn.trust_server_certificate) ?? false
+          }
+        : {}),
+      ...(isClickhouse && booleanValue(conn.ssl) !== undefined
+        ? { ssl: booleanValue(conn.ssl) }
+        : {}),
       passwordSource: passwordSource(conn.password),
       host: displayString(conn.host),
       port: displayString(conn.port),
       database: displayString(
-        driverName === "sqlite"
+        driverName === "sqlite" || driverName === "duckdb"
           ? (conn.path ?? conn.database ?? conn.db ?? conn.dbname)
           : (conn.database ?? conn.db ?? conn.dbname)
       ),
@@ -708,6 +743,7 @@ function schemasFromSerialized(yamlText: string, connId: string): string[] {
 
 const SENSITIVE_CONFIG_KEY_RE =
   /(?:password|passwd|pwd|credential|secret|token|api[-_]?key|authorization|private[-_]?key|cert)/i;
+const SENSITIVE_CONFIG_KEY_EXEMPT_RE = /^trust[-_]?server[-_]?certificate$/i;
 
 function redactSensitiveYamlNode(doc: Document, node: Node | null | undefined): void {
   if (isMap(node)) {
@@ -715,7 +751,7 @@ function redactSensitiveYamlNode(doc: Document, node: Node | null | undefined): 
       const pair = node.items[index];
       if (!pair) continue;
       const key = isScalar(pair.key) ? String(pair.key.value ?? "") : "";
-      if (SENSITIVE_CONFIG_KEY_RE.test(key)) {
+      if (!SENSITIVE_CONFIG_KEY_EXEMPT_RE.test(key) && SENSITIVE_CONFIG_KEY_RE.test(key)) {
         const rawValue = isScalar(pair.value) ? String(pair.value.value ?? "") : "";
         // Spec 124: keep file:/env: references in previews; strip inline secrets only.
         if (
@@ -1739,10 +1775,13 @@ async function removeConnectionUnbarriered(
 
 export type CreateConnectionInput = {
   id: string;
-  driver: "mysql" | "postgres" | "sqlserver" | "oracle" | "sqlite" | "athena";
+  driver: "mysql" | "postgres" | "sqlserver" | "oracle" | "sqlite" | "athena" | "clickhouse" | "duckdb";
   engine?: string;
   wireProtocol?: string;
   readonly?: boolean;
+  encrypt?: boolean;
+  trustServerCertificate?: boolean;
+  ssl?: boolean;
   host?: string;
   port?: number;
   database: string;
@@ -1786,7 +1825,16 @@ function requiredNonEmptyString(value: unknown, field: string): string {
   return value.trim();
 }
 
-const VALID_CREATE_DRIVERS = new Set(["mysql", "postgres", "sqlserver", "oracle", "sqlite", "athena"]);
+const VALID_CREATE_DRIVERS = new Set([
+  "mysql",
+  "postgres",
+  "sqlserver",
+  "oracle",
+  "sqlite",
+  "athena",
+  "clickhouse",
+  "duckdb"
+]);
 const AWS_REGION_RE = /^[a-z]{2}-[a-z]+-\d$/;
 
 function validateCreateConnectionInput(input: CreateConnectionInput): CreateConnectionInput {
@@ -1797,12 +1845,27 @@ function validateCreateConnectionInput(input: CreateConnectionInput): CreateConn
     );
   }
   if (!VALID_CREATE_DRIVERS.has(input.driver)) {
-    throw new ConnectionCreateValidationError("driver must be mysql, postgres, sqlserver, oracle, sqlite, or athena");
+    throw new ConnectionCreateValidationError(
+      "driver must be mysql, postgres, sqlserver, oracle, sqlite, athena, clickhouse, or duckdb"
+    );
   }
   const isSqlite = input.driver === "sqlite";
   if (isSqlite && input.readonly === false) {
     throw new SqliteReadonlyRequiredError();
   }
+  const isDuckdb = input.driver === "duckdb";
+  if (isDuckdb && input.readonly === false) {
+    throw new DuckdbReadonlyRequiredError();
+  }
+  const isClickhouse = input.driver === "clickhouse";
+  if (isClickhouse && input.readonly === false) {
+    throw new ClickhouseReadonlyRequiredError();
+  }
+  const isSqlServer = input.driver === "sqlserver";
+  if (isSqlServer && input.readonly === false) {
+    throw new SqlServerReadonlyRequiredError();
+  }
+  const isFileBased = isSqlite || isDuckdb;
   const isAthena = input.driver === "athena";
   const database = requiredNonEmptyString(input.database, "database");
 
@@ -1825,7 +1888,7 @@ function validateCreateConnectionInput(input: CreateConnectionInput): CreateConn
     }
     workgroup = typeof input.workgroup === "string" && input.workgroup.trim() ? input.workgroup.trim() : undefined;
     catalog = typeof input.catalog === "string" && input.catalog.trim() ? input.catalog.trim() : undefined;
-  } else if (!isSqlite) {
+  } else if (!isFileBased) {
     host = requiredNonEmptyString(input.host, "host");
     username = requiredNonEmptyString(input.username, "username");
     if (typeof input.port !== "number" || !Number.isInteger(input.port) || input.port < 1 || input.port > 65535) {
@@ -1859,7 +1922,14 @@ function validateCreateConnectionInput(input: CreateConnectionInput): CreateConn
     driver: input.driver,
     ...(engine ? { engine } : {}),
     ...(wireProtocol ? { wireProtocol } : {}),
-    readonly: input.readonly !== false,
+    readonly: isFileBased || isSqlServer || isClickhouse ? true : input.readonly !== false,
+    ...(isSqlServer
+      ? {
+          encrypt: input.encrypt !== false,
+          trustServerCertificate: input.trustServerCertificate === true
+        }
+      : {}),
+    ...(isClickhouse && typeof input.ssl === "boolean" ? { ssl: input.ssl } : {}),
     host,
     ...(port != null ? { port } : {}),
     database,
@@ -1917,6 +1987,12 @@ function connectionCreateMutatorFactory(input: CreateConnectionInput, passwordRe
         conn.set("wire_protocol", input.wireProtocol);
       }
       conn.set("readonly", input.readonly !== false);
+      if (input.driver === "sqlserver") {
+        conn.set("trustServerCertificate", input.trustServerCertificate === true);
+      }
+      if (input.driver === "clickhouse" && typeof input.ssl === "boolean") {
+        conn.set("ssl", input.ssl);
+      }
       const enabledTables = new YAMLSeq();
       conn.set("enabled_tables", enabledTables);
       if (input.host) {
@@ -1925,7 +2001,7 @@ function connectionCreateMutatorFactory(input: CreateConnectionInput, passwordRe
       if (input.port != null) {
         conn.set("port", input.port);
       }
-      if (input.driver === "sqlite") {
+      if (input.driver === "sqlite" || input.driver === "duckdb") {
         conn.set("path", input.database);
       } else {
         conn.set("database", input.database);
@@ -1987,6 +2063,10 @@ function connectionInfoFromInput(
     wireProtocol = "sqlserver";
   } else if (input.wireProtocol === "oracle") {
     wireProtocol = "oracle";
+  } else if (input.wireProtocol === "clickhouse") {
+    wireProtocol = "clickhouse";
+  } else if (input.wireProtocol === "duckdb") {
+    wireProtocol = "duckdb";
   } else if (engine === "doris" || engine === "starrocks" || input.driver === "mysql") {
     wireProtocol = "mysql";
   } else if (input.driver === "postgres") {
@@ -1995,6 +2075,10 @@ function connectionInfoFromInput(
     wireProtocol = "sqlserver";
   } else if (input.driver === "oracle") {
     wireProtocol = "oracle";
+  } else if (input.driver === "clickhouse") {
+    wireProtocol = "clickhouse";
+  } else if (input.driver === "duckdb") {
+    wireProtocol = "duckdb";
   }
   return {
     id: input.id,
@@ -2003,6 +2087,15 @@ function connectionInfoFromInput(
     wireProtocol,
     r1Target: engine === "doris",
     readOnlyExpected: input.readonly !== false,
+    ...(input.driver === "sqlserver"
+      ? {
+          encrypt: input.encrypt !== false,
+          trustServerCertificate: input.trustServerCertificate === true
+        }
+      : {}),
+    ...(input.driver === "clickhouse" && typeof input.ssl === "boolean"
+      ? { ssl: input.ssl }
+      : {}),
     ...(passwordSource ? { passwordSource } : {}),
     ...(input.host ? { host: input.host } : {}),
     ...(input.port != null ? { port: String(input.port) } : {}),
@@ -2045,15 +2138,15 @@ export async function createConnection(
     );
   }
   const input = validateCreateConnectionInput(rawInput);
-  const skipsPassword = input.driver === "sqlite" || input.driver === "athena";
+  const skipsPassword = input.driver === "sqlite" || input.driver === "duckdb" || input.driver === "athena";
   const hasPasswordInput = typeof input.password === "string" && input.password.length > 0;
-  // REQ-0191 D1 — the sqlite path must pass the sandbox before any yaml write.
-  // `persistedPath` equals the validated input for sqlite, so the guard only
-  // needs to run (and throw) here; the probe path is re-resolved per call.
+  // REQ-0191 D1 / REQ-0115 D2 — local file db path must pass its sandbox before any yaml write.
   if (input.driver === "sqlite") {
     await resolveSafeSqlitePath(root, input.database, process.env);
+  } else if (input.driver === "duckdb") {
+    await resolveSafeDuckdbPath(root, input.database, process.env);
   }
-  // Passwordless drivers (sqlite, athena) do not write a secret file.
+  // Passwordless drivers (sqlite, duckdb, athena) do not write a secret file.
   if (!dryRun && !skipsPassword && !hasPasswordInput) {
     throw new ConnectionPasswordRequiredError("password is required when dryRun is false");
   }
@@ -2198,8 +2291,9 @@ async function defaultPresenceCheck(
   if (enabledTables.length === 0) {
     return { status: "ok", missingEnabledTables: [] };
   }
-  const isSqlite = (driver ?? "").toLowerCase() === "sqlite";
-  const schemas = isSqlite
+  const normalizedDriver = (driver ?? "").toLowerCase();
+  const usesBareTableNames = normalizedDriver === "sqlite" || normalizedDriver === "duckdb";
+  const schemas = usesBareTableNames
     ? ["main"]
     : Array.from(
         new Set(
@@ -2233,7 +2327,7 @@ async function defaultPresenceCheck(
       // also allow bare table match for same schema
       const bare = new Set((live.tables ?? []).map((row) => row.table));
       for (const entry of enabledTables) {
-        const entrySchema = isSqlite
+        const entrySchema = usesBareTableNames
           ? (schemaInferredFromEnabledTable(entry) ?? "main")
           : schemaInferredFromEnabledTable(entry);
         if (entrySchema !== schema) continue;
@@ -2254,7 +2348,8 @@ function connectionEndpointMutatorFactory(
   connId: string,
   host: string,
   port: number,
-  username: string
+  username: string,
+  options: { forceReadonly?: boolean; trustServerCertificate?: boolean; ssl?: boolean } = {}
 ) {
   return (doc: ReturnType<typeof parseDocument>) => {
     const conns = doc.get("connections", true);
@@ -2269,6 +2364,15 @@ function connectionEndpointMutatorFactory(
     conn.set("host", host);
     conn.set("port", portScalarForWrite(isScalar(existingPort) ? existingPort.value : existingPort, port));
     conn.set("username", username);
+    if (options.forceReadonly) {
+      conn.set("readonly", true);
+    }
+    if (typeof options.trustServerCertificate === "boolean") {
+      conn.set("trustServerCertificate", options.trustServerCertificate);
+    }
+    if (typeof options.ssl === "boolean") {
+      conn.set("ssl", options.ssl);
+    }
   };
 }
 
@@ -2321,10 +2425,18 @@ export async function updateConnectionEndpoint(
   }
   const conn = valueAsRecord(rawConn);
   const driver = typeof conn.driver === "string" ? conn.driver : "";
-  if (driver === "sqlite" || driver === "athena" || !driver) {
+  if (driver === "sqlite" || driver === "duckdb" || driver === "athena" || !driver) {
     throw new ConnectionEndpointUnsupportedDriverError(
       `连接类型「${driver || "unknown"}」不支持在界面修改服务器地址`
     );
+  }
+  const isSqlServer = driver.toLowerCase() === "sqlserver" || driver.toLowerCase() === "mssql";
+  if (isSqlServer && rawInput.readonly === false) {
+    throw new SqlServerReadonlyRequiredError();
+  }
+  const isClickhouse = driver.toLowerCase() === "clickhouse";
+  if (isClickhouse && rawInput.readonly === false) {
+    throw new ClickhouseReadonlyRequiredError();
   }
 
   const host = typeof rawInput.host === "string" ? rawInput.host.trim() : "";
@@ -2366,10 +2478,24 @@ export async function updateConnectionEndpoint(
     options.endpointFlags ?? {}
   );
 
+  const currentTrustServerCertificate = isSqlServer
+    ? (booleanValue(conn.trustServerCertificate ?? conn.trust_server_certificate) ?? false)
+    : undefined;
+  const nextTrustServerCertificate = isSqlServer
+    ? (typeof rawInput.trustServerCertificate === "boolean"
+      ? rawInput.trustServerCertificate
+      : currentTrustServerCertificate)
+    : undefined;
+  const currentSsl = isClickhouse ? booleanValue(conn.ssl) : undefined;
+  const nextSsl = isClickhouse
+    ? (typeof rawInput.ssl === "boolean" ? rawInput.ssl : currentSsl)
+    : undefined;
+  const sslChanged = isClickhouse && nextSsl !== currentSsl;
+  const tlsChanged = (isSqlServer && nextTrustServerCertificate !== currentTrustServerCertificate) || sslChanged;
   const hostChanged = normalizeHostCompare(current.host) !== normalizeHostCompare(host);
   const portChanged = Number(current.port) !== port;
   const userChanged = current.username.trim() !== username;
-  if (!hostChanged && !portChanged && !userChanged && passwordAction === "keep") {
+  if (!hostChanged && !portChanged && !userChanged && !tlsChanged && passwordAction === "keep") {
     if (dryRun) {
       return {
         diff: "",
@@ -2381,7 +2507,11 @@ export async function updateConnectionEndpoint(
     throw new ConnectionEndpointNoChangeError();
   }
 
-  const mutator = connectionEndpointMutatorFactory(connId, host, port, username);
+  const mutator = connectionEndpointMutatorFactory(connId, host, port, username, {
+    forceReadonly: isSqlServer || isClickhouse,
+    ...(isSqlServer ? { trustServerCertificate: nextTrustServerCertificate } : {}),
+    ...(isClickhouse && typeof nextSsl === "boolean" ? { ssl: nextSsl } : {})
+  });
   const preview = await writeKtxYaml(root, mutator, { dryRun: true, lockHeld: options.lockHeld });
   const safeProposed = redactKtxYamlForPreview(preview.serialized);
   const safeOld = redactKtxYamlForPreview(preview.oldText);
@@ -2395,7 +2525,18 @@ export async function updateConnectionEndpoint(
       proposedYaml: safeProposed,
       current: { host: current.host, port: Number(current.port) || port, username: current.username },
       passwordAction,
-      ...(connectionInfo ? { connection: { ...connectionInfo, host, port: String(port) } } : {})
+      ...(connectionInfo
+        ? {
+            connection: {
+              ...connectionInfo,
+              host,
+              port: String(port),
+              ...(isSqlServer
+                ? { readOnlyExpected: true, trustServerCertificate: nextTrustServerCertificate }
+                : {})
+            }
+          }
+        : {})
     };
   }
 
@@ -2490,13 +2631,15 @@ export async function updateConnectionEndpoint(
         oldSummary: {
           host: current.host,
           port: current.port,
-          username: current.username
+          username: current.username,
+          ...(isSqlServer ? { trustServerCertificate: currentTrustServerCertificate } : {})
         },
         newSummary: {
           connectionId: connId,
           host,
           port,
           username,
+          ...(isSqlServer ? { trustServerCertificate: nextTrustServerCertificate } : {}),
           passwordAction,
           passwordBytes,
           testStatus: "ok"
@@ -2550,7 +2693,7 @@ export async function probeConnection(
     id: PROBE_CONNECTION_ID,
     schemas: []
   });
-  const skipsPassword = input.driver === "sqlite" || input.driver === "athena";
+  const skipsPassword = input.driver === "sqlite" || input.driver === "duckdb" || input.driver === "athena";
   const hasPasswordInput = typeof input.password === "string" && input.password.length > 0;
   if (!skipsPassword && !hasPasswordInput) {
     throw new ConnectionPasswordRequiredError("password is required to test the connection");
@@ -2567,13 +2710,16 @@ export async function probeConnection(
       passwordRef = `file:${secretAbs}`;
     }
 
-    // REQ-0191 D1/F-01 — sqlite probes write the sandbox-verified absolute path
-    // into the temporary yaml in os.tmpdir(); the real ktx.yaml keeps the
-    // user's relative path.
-    const sqliteProbePath = input.driver === "sqlite"
+    // REQ-0191 D1/F-01 & REQ-0115 D2 — sqlite/duckdb probes write the sandbox-verified
+    // absolute path into the temporary yaml in os.tmpdir(); the real ktx.yaml keeps
+    // the user's relative path.
+    const localProbePath = input.driver === "sqlite"
       ? (options.internalSqliteProbe
         ?? (await resolveSafeSqlitePath(options.projectRoot ?? process.cwd(), input.database, process.env)).probeAbsolutePath)
-      : undefined;
+      : input.driver === "duckdb"
+        ? (options.internalSqliteProbe
+          ?? (await resolveSafeDuckdbPath(options.projectRoot ?? process.cwd(), input.database, process.env)).probeAbsolutePath)
+        : undefined;
     const conn: Record<string, unknown> = input.driver === "athena"
       ? {
           driver: "athena",
@@ -2586,17 +2732,23 @@ export async function probeConnection(
           databases: [],
           enabled_tables: []
         }
-      : input.driver === "sqlite"
+      : input.driver === "sqlite" || input.driver === "duckdb"
         ? {
-            driver: "sqlite",
+            driver: input.driver,
             readonly: input.readonly !== false,
-              path: sqliteProbePath,
+            path: localProbePath,
             schemas: [],
             enabled_tables: []
           }
         : {
             driver: input.driver,
             readonly: input.readonly !== false,
+            ...(input.driver === "sqlserver"
+              ? { trustServerCertificate: input.trustServerCertificate === true }
+              : {}),
+            ...(input.driver === "clickhouse" && typeof input.ssl === "boolean"
+              ? { ssl: input.ssl }
+              : {}),
             database: input.database,
             schemas: [],
             enabled_tables: []
@@ -2732,16 +2884,6 @@ export async function updateSqliteConnectionPath(
     throw new ConnectionEndpointForbiddenError(`连接「${connId}」禁止在界面编辑服务器地址`);
   }
 
-  if (rawInput.readonly === false) {
-    throw new SqliteReadonlyRequiredError();
-  }
-
-  const nextPath = typeof rawInput.path === "string" ? rawInput.path.trim() : "";
-  if (!nextPath) {
-    throw new ConnectionEndpointInvalidFieldError("path is required", { field: "path" });
-  }
-  const { persistedPath, probeAbsolutePath } = await resolveSafeSqlitePath(root, nextPath, process.env);
-
   const yamlText = await readFile(path.join(root, "ktx.yaml"), "utf8");
   const config = valueAsRecord(parse(yamlText));
   const connectionsConfig = valueAsRecord(config.connections);
@@ -2750,11 +2892,30 @@ export async function updateSqliteConnectionPath(
     throw new ConnectionNotFoundError(`Connection '${connId}' not found in ktx.yaml`);
   }
   const conn = valueAsRecord(rawConn);
-  if (conn.driver !== "sqlite") {
+  const connDriver = typeof conn.driver === "string" ? conn.driver.trim().toLowerCase() : "";
+  if (connDriver !== "sqlite" && connDriver !== "duckdb") {
+    if (rawInput.readonly === false) {
+      throw new SqliteReadonlyRequiredError();
+    }
     throw new ConnectionEndpointUnsupportedDriverError(
       `连接类型「${String(conn.driver || "unknown")}」不支持在界面修改文件路径`
     );
   }
+
+  if (rawInput.readonly === false) {
+    if (connDriver === "duckdb") {
+      throw new DuckdbReadonlyRequiredError();
+    }
+    throw new SqliteReadonlyRequiredError();
+  }
+
+  const nextPath = typeof rawInput.path === "string" ? rawInput.path.trim() : "";
+  if (!nextPath) {
+    throw new ConnectionEndpointInvalidFieldError("path is required", { field: "path" });
+  }
+  const { persistedPath, probeAbsolutePath } = connDriver === "duckdb"
+    ? await resolveSafeDuckdbPath(root, nextPath, process.env)
+    : await resolveSafeSqlitePath(root, nextPath, process.env);
 
   const mutator = sqlitePathMutatorFactory(connId, persistedPath);
   const preview = await writeKtxYaml(root, mutator, { dryRun: true, lockHeld: options.lockHeld });
@@ -2770,7 +2931,7 @@ export async function updateSqliteConnectionPath(
   // probe leaves ktx.yaml untouched, so no rollback is needed here.
   const probeFn = options.probeConnectionFn ?? probeConnection;
   const probe = await probeFn(
-    { driver: "sqlite", readonly: true, database: probeAbsolutePath },
+    { driver: connDriver, readonly: true, database: probeAbsolutePath },
     { projectRoot: root, internalSqliteProbe: probeAbsolutePath }
   );
   if (probe.status !== "ok") {
@@ -2832,7 +2993,7 @@ export async function updateSqliteConnectionPath(
   try {
     presence = options.presenceCheckFn
       ? await options.presenceCheckFn(root, connId, stringArray(conn.enabled_tables))
-      : await defaultPresenceCheck(root, connId, stringArray(conn.enabled_tables), "sqlite");
+      : await defaultPresenceCheck(root, connId, stringArray(conn.enabled_tables), connDriver);
   } catch {
     presence = { status: "not_completed", reason: "probe_error" };
   }
@@ -2867,7 +3028,7 @@ export async function updateSqliteConnectionPath(
     auditId,
     connection: updated ?? {
       id: connId,
-      driver: "sqlite",
+      driver: connDriver,
       database: persistedPath,
       schemas: stringArray(conn.schemas),
       enabledTables: stringArray(conn.enabled_tables)

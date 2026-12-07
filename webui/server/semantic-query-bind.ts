@@ -108,7 +108,8 @@ function tokensFromExpr(expr: string): string[] {
     "is"
   ]);
   const out: string[] = [];
-  for (const match of expr.matchAll(IDENT_TOKEN)) {
+  const withoutStrings = expr.replace(/'(?:''|[^'])*'/g, " ");
+  for (const match of withoutStrings.matchAll(IDENT_TOKEN)) {
     const token = match[1]!;
     if (skip.has(token.toLowerCase())) continue;
     out.push(token);
@@ -126,7 +127,7 @@ function collectReferencedColumns(
     for (const measure of overlay.measures) {
       const record = valueAsRecord(measure);
       if (typeof record.expr === "string") refs.push(...tokensFromExpr(record.expr));
-      if (typeof record.name === "string") refs.push(record.name);
+      if (typeof record.field === "string") refs.push(record.field);
     }
   }
   if (Array.isArray(overlay?.segments)) {
@@ -134,7 +135,6 @@ function collectReferencedColumns(
       const record = valueAsRecord(segment);
       if (typeof record.expr === "string") refs.push(...tokensFromExpr(record.expr));
       if (typeof record.field === "string") refs.push(record.field);
-      if (typeof record.name === "string") refs.push(record.name);
     }
   }
   if (Array.isArray(overlay?.joins)) {

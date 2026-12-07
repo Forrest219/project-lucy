@@ -1051,4 +1051,98 @@ describe("CreateConnectionDrawer endpoint gate", () => {
     });
     expect(screen.queryByText("已有连接看不到该 Schema。")).not.toBeInTheDocument();
   });
+
+  it("REQ-0196 SC-01: sqlserver removes writable toggle (fixed 预期只读), defaults encrypt=true, and forwards trustServerCertificate", async () => {
+    const requests: Array<{ url: string; body: Record<string, unknown> }> = [];
+    stubFetch({
+      "POST /api/connections/probe": (body) => {
+        requests.push({ url: "probe", body: body as Record<string, unknown> });
+        return new Response(JSON.stringify({ ok: true, data: { status: "ok", latencyMs: 14 } }));
+      },
+      "POST /api/connections": (body) => {
+        const payload = body as Record<string, unknown>;
+        requests.push({ url: "create", body: payload });
+        if (payload.dryRun === false) {
+          return new Response(
+            JSON.stringify({
+              ok: true,
+              data: {
+                written: true,
+                secretRelPath: ".ktx/secrets/dw-sql-password",
+                connection: {
+                  id: "dw-sql",
+                  driver: "sqlserver",
+                  engine: "sqlserver",
+                  wireProtocol: "sqlserver",
+                  readOnlyExpected: true,
+                  encrypt: true,
+                  trustServerCertificate: true,
+                  schemas: ["dbo"],
+                  enabledTables: []
+                },
+                test: { status: "ok", durationMs: 14 },
+                runtimeAck: true,
+                executionRuntimeAck: true
+              }
+            })
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            data: {
+              diff: "+ dw-sql:",
+              proposedYaml: "connections:\n  dw-sql:",
+              secretRelPath: ".ktx/secrets/dw-sql-password",
+              connection: {
+                id: "dw-sql",
+                driver: "sqlserver",
+                schemas: ["dbo"],
+                enabledTables: []
+              }
+            }
+          })
+        );
+      }
+    });
+
+    renderDrawer();
+    fireEvent.change(screen.getByTestId("create-connection-driver"), { target: { value: "sqlserver" } });
+    expect(screen.getByTestId("create-connection-port")).toHaveValue("1433");
+    expect(screen.queryByTestId("create-connection-readonly")).not.toBeInTheDocument();
+    expect(screen.getByTestId("create-connection-sqlserver-readonly")).toHaveTextContent("预期只读");
+
+    const trustCheckbox = screen.getByTestId("create-connection-trust-server-certificate");
+    expect(trustCheckbox).not.toBeChecked();
+    expect(screen.getByTestId("create-connection-sqlserver-tls")).toHaveTextContent("encrypt: true");
+    fireEvent.click(trustCheckbox);
+    expect(trustCheckbox).toBeChecked();
+
+    fillRequiredFields({
+      id: "dw-sql",
+      host: "127.0.0.1",
+      port: "1433",
+      database: "lucy_demo",
+      username: "lucy_ro",
+      password: "StrongPassword!1"
+    });
+    fireEvent.change(screen.getByTestId("create-connection-schemas"), { target: { value: "dbo" } });
+    fireEvent.click(screen.getByTestId("create-connection-test-btn"));
+    await waitFor(() => expect(requests.some((r) => r.url === "probe")).toBe(true));
+
+    fireEvent.click(screen.getByTestId("create-connection-preview-btn"));
+    await screen.findByTestId("create-connection-confirm-btn");
+    fireEvent.click(screen.getByTestId("create-connection-confirm-btn"));
+    await screen.findByTestId("create-connection-success");
+
+    expect(requests.map((r) => r.url)).toEqual(["probe", "create", "create"]);
+    for (const req of requests) {
+      expect(req.body).toMatchObject({
+        driver: "sqlserver",
+        readonly: true,
+        encrypt: true,
+        trustServerCertificate: true
+      });
+    }
+  });
 });

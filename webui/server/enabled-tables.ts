@@ -304,14 +304,16 @@ function removeSchemaFromConnectionNode(
   }
 
   const enabledNode = conn.get?.("enabled_tables", true) as { items?: unknown[] } | undefined;
-  // REQ-0191 D5 (方案 A) — SQLite stores bare table names, so removing the
-  // `main` schema must clear the whole bare-name list, not `main.`-prefixed
-  // entries that never exist.
+  // REQ-0191 D5 (方案 A) / REQ-0115 D4 (分支 B) — SQLite & DuckDB store bare
+  // table names, so removing the `main` schema must clear the whole bare-name
+  // list, not `main.`-prefixed entries that never exist.
   const driverValue = conn.get?.("driver");
-  const isSqlite =
-    (typeof driverValue === "string" ? driverValue : ((driverValue as { value?: unknown })?.value as unknown)) === "sqlite";
+  const normalizedDriver = String(
+    typeof driverValue === "string" ? driverValue : ((driverValue as { value?: unknown })?.value as unknown) ?? ""
+  ).toLowerCase();
+  const usesBareTableNames = normalizedDriver === "sqlite" || normalizedDriver === "duckdb";
   if (enabledNode && Array.isArray(enabledNode.items)) {
-    if (isSqlite && schema === "main") {
+    if (usesBareTableNames && schema === "main") {
       const removed: string[] = [];
       for (const item of enabledNode.items) {
         const value = typeof item === "string" ? item : ((item as { value?: unknown })?.value as unknown);
@@ -387,17 +389,18 @@ export function validateEnabledTables(
   const seen = new Set<string>();
   const valid: string[] = [];
   const warnings: EnabledTableWarning[] = [];
-  // REQ-0191 D5 (方案 A) — SQLite enabled_tables hold bare table names
-  // (single safe identifier); every other driver keeps `schema.table`.
-  const isSqlite = (driver ?? "").toLowerCase() === "sqlite";
-  const SQLITE_BARE_TABLE_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
+  // REQ-0191 D5 (方案 A) / REQ-0115 D4 (分支 B) — SQLite & DuckDB enabled_tables
+  // hold bare table names (single safe identifier); every other driver keeps `schema.table`.
+  const normalizedDriver = (driver ?? "").toLowerCase();
+  const usesBareTableNames = normalizedDriver === "sqlite" || normalizedDriver === "duckdb";
+  const BARE_TABLE_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
   for (const item of enabledTables) {
     if (typeof item !== "string") {
       throw enabledTableError("INVALID_ENABLED_TABLE", "enabled table must be a string");
     }
     const table = item.trim();
-    const structurallyValid = isSqlite
-      ? SQLITE_BARE_TABLE_RE.test(table)
+    const structurallyValid = usesBareTableNames
+      ? BARE_TABLE_RE.test(table)
       : Boolean(table) && !/[\\/\u0000-\u001F]/.test(table) && !table.includes("..") && ENABLED_TABLE_NAME_RE.test(table);
     if (!structurallyValid) {
       throw enabledTableError("INVALID_ENABLED_TABLE", `Invalid enabled table '${item}'`);

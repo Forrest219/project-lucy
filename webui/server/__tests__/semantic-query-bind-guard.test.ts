@@ -161,6 +161,48 @@ describe("REQ-0126 query-bind guard", () => {
     expect(reasons.some((r) => r.code === "QUERY_BIND_IMPORT_DROPPED")).toBe(true);
   });
 
+  it("REQ-0115 ANA-05: measure/segment output names and string literals do not false-positive QUERY_BIND_REF_UNKNOWN", () => {
+    const clean = detectL1QueryBindWarnings({
+      identity: { connectionId: "duckdb-demo", schema: "main", table: "orders" },
+      manifestTable: {
+        table: "orders",
+        columns: [
+          { name: "order_id", type: "number" },
+          { name: "region", type: "string" },
+          { name: "amount", type: "number" }
+        ]
+      },
+      overlay: {
+        name: "orders",
+        grain: ["order_id"],
+        measures: [
+          { name: "total_amount", expr: "sum(amount)" },
+          { name: "row_count", expr: "count(distinct order_id)" }
+        ],
+        segments: [
+          { name: "east_only", expr: "region = 'East' and amount > 0" }
+        ]
+      },
+      driver: "duckdb"
+    });
+    expect(clean).toEqual([]);
+
+    const badMeasureExpr = detectL1QueryBindWarnings({
+      identity: { connectionId: "duckdb-demo", schema: "main", table: "orders" },
+      manifestTable: {
+        table: "orders",
+        columns: [{ name: "order_id", type: "number" }]
+      },
+      overlay: {
+        name: "orders",
+        grain: ["order_id"],
+        measures: [{ name: "total_amount", expr: "sum(ghost_amount)" }]
+      },
+      driver: "duckdb"
+    });
+    expect(badMeasureExpr.some((r) => r.code === "QUERY_BIND_REF_UNKNOWN")).toBe(true);
+  });
+
   it("SC-17: probe failure yields blocked_evidence and never TABLE_MISSING", async () => {
     projectRoot = await makeProject();
     const index = await buildSemanticModelIndex(projectRoot);

@@ -1,0 +1,209 @@
+roles:
+  clickhouse_full:
+    description: ClickHouse demo full-access agent (frozen fixture truth)
+    permission_model_version: 2
+    allow:
+      connections:
+        - clickhouse-demo
+      tableSelectors:
+        - connection: clickhouse-demo
+          schema: analytics_demo
+          row_access: all
+          names:
+            - orders
+            - people
+      tools:
+        - lucy_catalog
+        - lucy_query
+        - lucy_read_source
+        - lucy_explain_query
+        - lucy_begin_question
+        - wiki_search
+        - wiki_read
+        - connection_list
+
+  clickhouse_east:
+    description: ClickHouse demo row-policy agent (region = East only)
+    permission_model_version: 2
+    allow:
+      connections:
+        - clickhouse-demo
+      tableSelectors:
+        - connection: clickhouse-demo
+          schema: analytics_demo
+          names:
+            - orders
+          row_access: scoped
+          row_policy:
+            predicates:
+              - field: region
+                op: eq
+                value: East
+        - connection: clickhouse-demo
+          schema: analytics_demo
+          row_access: all
+          names:
+            - people
+      tools:
+        - lucy_catalog
+        - lucy_query
+        - lucy_read_source
+        - lucy_explain_query
+        - connection_list
+
+  duckdb_full:
+    description: DuckDB demo full-access agent (frozen fixture truth)
+    permission_model_version: 2
+    allow:
+      connections:
+        - duckdb-demo
+      tableSelectors:
+        - connection: duckdb-demo
+          schema: main
+          row_access: all
+          names:
+            - orders
+            - people
+      tools:
+        - lucy_catalog
+        - lucy_query
+        - lucy_read_source
+        - lucy_explain_query
+        - lucy_begin_question
+        - wiki_search
+        - wiki_read
+        - connection_list
+
+  duckdb_east:
+    description: DuckDB demo row-policy agent (region = East only)
+    permission_model_version: 2
+    allow:
+      connections:
+        - duckdb-demo
+      tableSelectors:
+        - connection: duckdb-demo
+          schema: main
+          names:
+            - orders
+          row_access: scoped
+          row_policy:
+            predicates:
+              - field: region
+                op: eq
+                value: East
+        - connection: duckdb-demo
+          schema: main
+          row_access: all
+          names:
+            - people
+      tools:
+        - lucy_catalog
+        - lucy_query
+        - lucy_read_source
+        - lucy_explain_query
+        - connection_list
+
+  analytical_none:
+    description: Analytical demo overreach probe (no data tables)
+    permission_model_version: 2
+    allow:
+      connections: []
+      tableSelectors: []
+      tools:
+        - wiki_search
+        - wiki_read
+        - connection_list
+
+users:
+  - id: clickhouse_demo_agent
+    name: ClickHouse Demo Full Agent
+    enabled: true
+    note: "ClickHouse demo 烟测账号（全量），请勿用于生产。"
+    tokens:
+      - hash: "sha256:d3f055b25dbbd9e441909847d2340862854990307ada3f7016985ff669e2c34f"
+        label: p0-clickhouse-demo-full
+        created: 2026-12-07
+    role: clickhouse_full
+
+  - id: clickhouse_east_agent
+    name: ClickHouse Demo East Agent
+    enabled: true
+    note: "ClickHouse demo 烟测账号（region=East 行策略），请勿用于生产。"
+    tokens:
+      - hash: "sha256:7a52d0b36edd00f72a2e17411ec6ed9bdb1f3c62ce89fa5470c5c56ec20d8cbf"
+        label: p0-clickhouse-demo-east
+        created: 2026-12-07
+    role: clickhouse_east
+
+  - id: duckdb_demo_agent
+    name: DuckDB Demo Full Agent
+    enabled: true
+    note: "DuckDB demo 烟测账号（全量），请勿用于生产。"
+    tokens:
+      - hash: "sha256:edd2b829a6568127cb1cf8c97af7e3076b39dc65f903b077aa9817d83e7465a1"
+        label: p0-duckdb-demo-full
+        created: 2026-12-07
+    role: duckdb_full
+
+  - id: duckdb_east_agent
+    name: DuckDB Demo East Agent
+    enabled: true
+    note: "DuckDB demo 烟测账号（region=East 行策略），请勿用于生产。"
+    tokens:
+      - hash: "sha256:6ad459c6b401e39560cac2cd4e9148b893520d6c8ea0ed22a05023c46075172d"
+        label: p0-duckdb-demo-east
+        created: 2026-12-07
+    role: duckdb_east
+
+  - id: none_agent
+    name: Analytical Demo Overreach Probe
+    enabled: true
+    note: "Analytical demo 烟测账号（越权探针），请勿用于生产。"
+    tokens:
+      - hash: "sha256:3bf255f0e461ff34e4c628db8edd1f811374cf9dd206991c22c00f1df70e37c8"
+        label: p0-analytical-demo-none
+        created: 2026-12-07
+    role: analytical_none
+
+defaults:
+  deny_tools:
+    - sql_execution
+    - sql_dialect_notes
+    - memory_ingest
+    - memory_ingest_status
+    - sl_query
+    - sl_read_source
+  known_tools:
+    - lucy_query
+    - lucy_read_source
+    - lucy_explain_query
+    - lucy_catalog
+    - lucy_freshness
+    - lucy_begin_question
+    - wiki_search
+    - wiki_read
+    - entity_details
+    - dictionary_search
+    - discover_data
+    - connection_list
+    - kx_catalog
+    - sl_query
+    - sl_read_source
+    - sl_validate
+    - sql_execution
+    - sql_dialect_notes
+    - memory_ingest
+    - memory_ingest_status
+  table_touching_tools:
+    - lucy_query
+    - lucy_read_source
+    - lucy_explain_query
+    - lucy_freshness
+    - entity_details
+    - sl_validate
+    - sl_query
+    - sl_read_source
+  sensitive_metadata_tools:
+    - dictionary_search
+    - discover_data
+  sensitive_table_prefixes: []

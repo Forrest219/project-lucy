@@ -1327,7 +1327,48 @@ describe("Setup Assistant manifest upload contract", () => {
     expect(screen.getByTestId("setup-step2-next")).toBeEnabled();
   });
 
-  it("opens the schema manifest how-to when the database cannot be read", async () => {
+  it("opens the schema manifest how-to when the database cannot be read (oracle)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url === "/api/project") {
+          return new Response(JSON.stringify({
+            ok: true,
+            data: {
+              connections: [{
+                id: "ora-prod",
+                driver: "oracle",
+                wireProtocol: "oracle",
+                schemas: ["APP"],
+                enabledTables: []
+              }]
+            }
+          }));
+        }
+        if (url === "/api/sources") {
+          return new Response(JSON.stringify({ ok: true, data: { tables: [], manifestSchemas: [] } }));
+        }
+        return new Response(JSON.stringify({ ok: false, error: { code: "NOT_FOUND", message: url } }), { status: 404 });
+      })
+    );
+    render(
+      <QueryClientProvider client={queryClient}>
+        <Step2UploadManifest connectionId="ora-prod" schema="APP" onSuccess={vi.fn()} onExit={vi.fn()} />
+      </QueryClientProvider>
+    );
+    const howTo = await screen.findByTestId("setup-howto-schema-manifest");
+    await waitFor(() => {
+      expect(howTo).toHaveAttribute("open");
+    });
+    expect(screen.getByTestId("setup-step2-next")).toHaveTextContent("上传 Schema Manifest 并继续");
+    expect(screen.getByText(/要自己准备文件时，把编写说明交给你的/)).toBeInTheDocument();
+    expect(screen.queryByText(/能读取这套数据库时/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/准备当前 Schema 的表结构/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Cursor/)).not.toBeInTheDocument();
+  });
+
+  it("REQ-0196: allows reading schema structure directly for sqlserver", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
@@ -1359,13 +1400,10 @@ describe("Setup Assistant manifest upload contract", () => {
     );
     const howTo = await screen.findByTestId("setup-howto-schema-manifest");
     await waitFor(() => {
-      expect(howTo).toHaveAttribute("open");
+      expect(screen.getByTestId("setup-step2-next")).toHaveTextContent("从数据库读取表结构");
     });
-    expect(screen.getByTestId("setup-step2-next")).toHaveTextContent("上传 Schema Manifest 并继续");
-    expect(screen.getByText(/要自己准备文件时，把编写说明交给你的/)).toBeInTheDocument();
-    expect(screen.queryByText(/能读取这套数据库时/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/准备当前 Schema 的表结构/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Cursor/)).not.toBeInTheDocument();
+    expect(howTo).not.toHaveAttribute("open");
+    expect(screen.getByTestId("setup-step2-next")).toBeEnabled();
   });
 });
 

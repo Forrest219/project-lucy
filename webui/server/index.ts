@@ -2492,7 +2492,16 @@ export function buildServer(options: {
     return { ok: true, data: { connections } };
   });
 
-  const VALID_CREATE_DRIVERS = new Set(["mysql", "postgres", "sqlserver", "oracle", "sqlite", "athena"]);
+  const VALID_CREATE_DRIVERS = new Set([
+    "mysql",
+    "postgres",
+    "sqlserver",
+    "oracle",
+    "sqlite",
+    "athena",
+    "clickhouse",
+    "duckdb"
+  ]);
 
   // Spec 124 Phase A: create connection (secret one-shot write + ktx.yaml patch).
   // dryRun defaults to true. No UI in this spike — API + security tests only.
@@ -2503,6 +2512,9 @@ export function buildServer(options: {
       engine?: string;
       wireProtocol?: string;
       readonly?: boolean;
+      encrypt?: boolean;
+      trustServerCertificate?: boolean;
+      ssl?: boolean;
       host?: string;
       port?: number;
       database?: string;
@@ -2525,9 +2537,12 @@ export function buildServer(options: {
       throw enabledTableError("BAD_REQUEST", "id is required");
     }
     if (!VALID_CREATE_DRIVERS.has(body.driver ?? "")) {
-      throw enabledTableError("BAD_REQUEST", "driver must be one of mysql, postgres, sqlserver, oracle, sqlite, athena");
+      throw enabledTableError(
+        "BAD_REQUEST",
+        "driver must be one of mysql, postgres, sqlserver, oracle, sqlite, athena, clickhouse, duckdb"
+      );
     }
-    const skipsHost = body.driver === "sqlite" || body.driver === "athena";
+    const skipsHost = body.driver === "sqlite" || body.driver === "duckdb" || body.driver === "athena";
     if (typeof body.database !== "string" || !body.database.trim()) {
       throw enabledTableError("BAD_REQUEST", "database is required");
     }
@@ -2554,10 +2569,15 @@ export function buildServer(options: {
       projectRoot,
       {
         id: body.id,
-        driver: body.driver as "mysql" | "postgres" | "sqlserver" | "oracle" | "sqlite" | "athena",
+        driver: body.driver as "mysql" | "postgres" | "sqlserver" | "oracle" | "sqlite" | "athena" | "clickhouse" | "duckdb",
         ...(typeof body.engine === "string" ? { engine: body.engine } : {}),
         ...(typeof body.wireProtocol === "string" ? { wireProtocol: body.wireProtocol } : {}),
         readonly: body.readonly,
+        ...(typeof body.encrypt === "boolean" ? { encrypt: body.encrypt } : {}),
+        ...(typeof body.trustServerCertificate === "boolean"
+          ? { trustServerCertificate: body.trustServerCertificate }
+          : {}),
+        ...(typeof body.ssl === "boolean" ? { ssl: body.ssl } : {}),
         host: body.host,
         port: body.port,
         database: body.database,
@@ -2635,6 +2655,9 @@ export function buildServer(options: {
       engine?: string;
       wireProtocol?: string;
       readonly?: boolean;
+      encrypt?: boolean;
+      trustServerCertificate?: boolean;
+      ssl?: boolean;
       host?: string;
       port?: number;
       database?: string;
@@ -2649,9 +2672,12 @@ export function buildServer(options: {
     const projectRoot = await resolveProjectRoot();
     const body = request.body ?? {};
     if (!VALID_CREATE_DRIVERS.has(body.driver ?? "")) {
-      throw enabledTableError("BAD_REQUEST", "driver must be one of mysql, postgres, sqlserver, oracle, sqlite, athena");
+      throw enabledTableError(
+        "BAD_REQUEST",
+        "driver must be one of mysql, postgres, sqlserver, oracle, sqlite, athena, clickhouse, duckdb"
+      );
     }
-    const skipsHost = body.driver === "sqlite" || body.driver === "athena";
+    const skipsHost = body.driver === "sqlite" || body.driver === "duckdb" || body.driver === "athena";
     if (typeof body.database !== "string" || !body.database.trim()) {
       throw enabledTableError("BAD_REQUEST", "database is required");
     }
@@ -2677,10 +2703,15 @@ export function buildServer(options: {
       }
     }
     const data = await probeConnection({
-      driver: body.driver as "mysql" | "postgres" | "sqlserver" | "oracle" | "sqlite" | "athena",
+      driver: body.driver as "mysql" | "postgres" | "sqlserver" | "oracle" | "sqlite" | "athena" | "clickhouse" | "duckdb",
       ...(typeof body.engine === "string" ? { engine: body.engine } : {}),
       ...(typeof body.wireProtocol === "string" ? { wireProtocol: body.wireProtocol } : {}),
       readonly: body.readonly,
+      ...(typeof body.encrypt === "boolean" ? { encrypt: body.encrypt } : {}),
+      ...(typeof body.trustServerCertificate === "boolean"
+        ? { trustServerCertificate: body.trustServerCertificate }
+        : {}),
+      ...(typeof body.ssl === "boolean" ? { ssl: body.ssl } : {}),
       host: body.host,
       port: body.port,
       database: body.database,
@@ -3088,6 +3119,9 @@ export function buildServer(options: {
     Body: {
       path?: string;
       readonly?: boolean;
+      encrypt?: boolean;
+      trustServerCertificate?: boolean;
+      ssl?: boolean;
       host?: string;
       port?: number;
       username?: string;
@@ -3101,9 +3135,9 @@ export function buildServer(options: {
     const { connId } = request.params;
     const body = request.body ?? {};
     const dryRun = body.dryRun !== false;
-    // REQ-0191 D3 — SQLite edits carry { path, dryRun } only and bypass the
-    // network-endpoint gate entirely (explicit `readonly: false` still throws
-    // 400 SQLITE_READONLY_REQUIRED per D2).
+    // REQ-0191 D3 / REQ-0115 D1 — sqlite/duckdb path edits carry { path, dryRun } only
+    // and bypass the network-endpoint gate entirely (explicit `readonly: false` still throws
+    // 400 SQLITE_READONLY_REQUIRED / DUCKDB_READONLY_REQUIRED).
     if (typeof body.path === "string") {
       const digestBeforeSqlite = await ktxDigestSnapshot(projectRoot);
       const sqliteResult = await updateSqliteConnectionPath(
@@ -3142,7 +3176,13 @@ export function buildServer(options: {
         host: body.host,
         port: body.port,
         username: body.username,
-        ...(typeof body.password === "string" ? { password: body.password } : {})
+        ...(typeof body.password === "string" ? { password: body.password } : {}),
+        ...(typeof body.readonly === "boolean" ? { readonly: body.readonly } : {}),
+        ...(typeof body.encrypt === "boolean" ? { encrypt: body.encrypt } : {}),
+        ...(typeof body.trustServerCertificate === "boolean"
+          ? { trustServerCertificate: body.trustServerCertificate }
+          : {}),
+        ...(typeof body.ssl === "boolean" ? { ssl: body.ssl } : {})
       },
       dryRun,
       {

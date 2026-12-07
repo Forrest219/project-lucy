@@ -34,7 +34,38 @@ export class SqliteReadonlyRequiredError extends Error {
   }
 }
 
-const ALLOWED_EXTENSIONS = new Set([".sqlite", ".sqlite3", ".db"]);
+export class DuckdbPathForbiddenError extends Error {
+  code = "DUCKDB_PATH_FORBIDDEN";
+  statusCode = 400;
+
+  constructor(message: string) {
+    super(message);
+    this.name = "DuckdbPathForbiddenError";
+  }
+}
+
+export class DuckdbReadonlyRequiredError extends Error {
+  code = "DUCKDB_READONLY_REQUIRED";
+  statusCode = 400;
+
+  constructor(message = "DuckDB 连接必须只读：readonly 不能为 false") {
+    super(message);
+    this.name = "DuckdbReadonlyRequiredError";
+  }
+}
+
+export class ClickhouseReadonlyRequiredError extends Error {
+  code = "CLICKHOUSE_READONLY_REQUIRED";
+  statusCode = 400;
+
+  constructor(message = "ClickHouse 连接必须只读：readonly 不能为 false") {
+    super(message);
+    this.name = "ClickhouseReadonlyRequiredError";
+  }
+}
+
+const SQLITE_ALLOWED_EXTENSIONS = new Set([".sqlite", ".sqlite3", ".db"]);
+const DUCKDB_ALLOWED_EXTENSIONS = new Set([".duckdb", ".db"]);
 
 const URI_SCHEME_RE = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
 
@@ -45,6 +76,17 @@ export type SafeSqlitePath = {
   probeAbsolutePath: string;
 };
 
+export type SafeLocalDbPath = SafeSqlitePath;
+
+type LocalDbSandboxOptions = {
+  errorPrefix: "SQLITE_PATH_FORBIDDEN" | "DUCKDB_PATH_FORBIDDEN";
+  allowedDirsEnvKey: "LUCY_SQLITE_ALLOWED_DIRS" | "LUCY_DUCKDB_ALLOWED_DIRS";
+  allowedExtensions: Set<string>;
+  extensionLabel: string;
+  extraForbiddenDirs?: string[];
+  makeForbiddenError: (message: string) => Error;
+};
+
 function isInsideDirectory(candidate: string, directory: string): boolean {
   const relative = path.relative(directory, candidate);
   return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative));
@@ -52,7 +94,7 @@ function isInsideDirectory(candidate: string, directory: string): boolean {
 
 async function resolveRealTargetPath(
   absPath: string,
-  options: { rejectDanglingSymlink: boolean }
+  options: { rejectDanglingSymlink: boolean; makeForbiddenError?: (message: string) => Error; errorPrefix?: string }
 ): Promise<string> {
   let cursor = absPath;
   const tail: string[] = [];
@@ -65,10 +107,14 @@ async function resolveRealTargetPath(
         try {
           const stat = await lstat(cursor);
           if (stat.isSymbolicLink()) {
-            throw new SqlitePathForbiddenError("SQLITE_PATH_FORBIDDEN: dangling symlink is not allowed");
+            const makeErr = options.makeForbiddenError ?? ((msg: string) => new SqlitePathForbiddenError(msg));
+            const prefix = options.errorPrefix ?? "SQLITE_PATH_FORBIDDEN";
+            throw makeErr(`${prefix}: dangling symlink is not allowed`);
           }
         } catch (lstatError) {
-          if (lstatError instanceof SqlitePathForbiddenError) throw lstatError;
+          if (lstatError instanceof SqlitePathForbiddenError || lstatError instanceof DuckdbPathForbiddenError) {
+            throw lstatError;
+          }
         }
       }
       const parent = path.dirname(cursor);
@@ -81,8 +127,12 @@ async function resolveRealTargetPath(
   }
 }
 
-function resolveAllowedRoots(projectRoot: string, env: NodeJS.ProcessEnv): string[] {
-  const raw = env.LUCY_SQLITE_ALLOWED_DIRS;
+function resolveAllowedRoots(
+  projectRoot: string,
+  env: NodeJS.ProcessEnv,
+  allowedDirsEnvKey: "LUCY_SQLITE_ALLOWED_DIRS" | "LUCY_DUCKDB_ALLOWED_DIRS"
+): string[] {
+  const raw = env[allowedDirsEnvKey];
   if (raw && raw.trim().length > 0) {
     return raw
       .split(path.delimiter)
@@ -99,40 +149,46 @@ async function realRoots(roots: string[]): Promise<string[]> {
   );
 }
 
-export async function resolveSafeSqlitePath(
+async function resolveSafeLocalDbPath(
   projectRoot: string,
   rawPath: unknown,
+  sandbox: LocalDbSandboxOptions,
   env: NodeJS.ProcessEnv = process.env
-): Promise<SafeSqlitePath> {
+): Promise<SafeLocalDbPath> {
   const trimmed = typeof rawPath === "string" ? rawPath.trim() : "";
   if (!trimmed) {
-    throw new SqlitePathForbiddenError("SQLITE_PATH_FORBIDDEN: path is required");
+    throw sandbox.makeForbiddenError(`${sandbox.errorPrefix}: path is required`);
   }
   if (trimmed.includes("\0")) {
-    throw new SqlitePathForbiddenError("SQLITE_PATH_FORBIDDEN: invalid path");
+    throw sandbox.makeForbiddenError(`${sandbox.errorPrefix}: invalid path`);
   }
   if (URI_SCHEME_RE.test(trimmed)) {
-    throw new SqlitePathForbiddenError("SQLITE_PATH_FORBIDDEN: URI paths are not allowed");
+    throw sandbox.makeForbiddenError(`${sandbox.errorPrefix}: URI paths are not allowed`);
   }
   const extension = path.extname(trimmed).toLowerCase();
-  if (!ALLOWED_EXTENSIONS.has(extension)) {
-    throw new SqlitePathForbiddenError(
-      "SQLITE_PATH_FORBIDDEN: extension must be .sqlite, .sqlite3, or .db"
+  if (!sandbox.allowedExtensions.has(extension)) {
+    throw sandbox.makeForbiddenError(
+      `${sandbox.errorPrefix}: extension must be ${sandbox.extensionLabel}`
     );
   }
 
   const absPath = path.isAbsolute(trimmed)
     ? path.resolve(trimmed)
     : path.resolve(projectRoot, trimmed);
-  const realPath = await resolveRealTargetPath(absPath, { rejectDanglingSymlink: true });
+  const realPath = await resolveRealTargetPath(absPath, {
+    rejectDanglingSymlink: true,
+    makeForbiddenError: sandbox.makeForbiddenError,
+    errorPrefix: sandbox.errorPrefix
+  });
 
   const rawForbiddenDirs = [
     path.join(projectRoot, ".ktx"),
     path.join(projectRoot, ".ktx-ui"),
-    path.join(projectRoot, "webui")
+    path.join(projectRoot, "webui"),
+    ...(sandbox.extraForbiddenDirs ?? [])
   ];
   const auditDbPath = env.LUCY_AUDIT_DB?.trim()
-    ? path.resolve(env.LUCY_AUDIT_DB.trim())
+    ? path.resolve(projectRoot, env.LUCY_AUDIT_DB.trim())
     : path.join(projectRoot, ".ktx-ui", "audit.sqlite");
   rawForbiddenDirs.push(auditDbPath);
   // Compare forbidden paths in the same real-path space as `realPath` so
@@ -141,19 +197,58 @@ export async function resolveSafeSqlitePath(
   const forbiddenDirs = await realRoots(rawForbiddenDirs);
   for (const forbidden of forbiddenDirs) {
     if (isInsideDirectory(realPath, forbidden)) {
-      throw new SqlitePathForbiddenError("SQLITE_PATH_FORBIDDEN: protected path");
+      throw sandbox.makeForbiddenError(`${sandbox.errorPrefix}: protected path`);
     }
   }
 
   // Compare against realpathed roots: on macOS the project root may sit behind
   // a symlink (`/var/...` → `/private/var/...`), and containment must be judged
   // in the same real-path space as the target.
-  const allowedRoots = await realRoots(resolveAllowedRoots(projectRoot, env));
+  const allowedRoots = await realRoots(resolveAllowedRoots(projectRoot, env, sandbox.allowedDirsEnvKey));
   if (!allowedRoots.some((root) => isInsideDirectory(realPath, root))) {
-    throw new SqlitePathForbiddenError(
-      "SQLITE_PATH_FORBIDDEN: path must be inside an allowed directory"
+    throw sandbox.makeForbiddenError(
+      `${sandbox.errorPrefix}: path must be inside an allowed directory`
     );
   }
 
   return { persistedPath: trimmed, probeAbsolutePath: realPath };
+}
+
+export async function resolveSafeSqlitePath(
+  projectRoot: string,
+  rawPath: unknown,
+  env: NodeJS.ProcessEnv = process.env
+): Promise<SafeSqlitePath> {
+  return resolveSafeLocalDbPath(
+    projectRoot,
+    rawPath,
+    {
+      errorPrefix: "SQLITE_PATH_FORBIDDEN",
+      allowedDirsEnvKey: "LUCY_SQLITE_ALLOWED_DIRS",
+      allowedExtensions: SQLITE_ALLOWED_EXTENSIONS,
+      extensionLabel: ".sqlite, .sqlite3, or .db",
+      makeForbiddenError: (msg) => new SqlitePathForbiddenError(msg)
+    },
+    env
+  );
+}
+
+export async function resolveSafeDuckdbPath(
+  projectRoot: string,
+  rawPath: unknown,
+  env: NodeJS.ProcessEnv = process.env
+): Promise<SafeLocalDbPath> {
+  return resolveSafeLocalDbPath(
+    projectRoot,
+    rawPath,
+    {
+      errorPrefix: "DUCKDB_PATH_FORBIDDEN",
+      allowedDirsEnvKey: "LUCY_DUCKDB_ALLOWED_DIRS",
+      allowedExtensions: DUCKDB_ALLOWED_EXTENSIONS,
+      extensionLabel: ".duckdb or .db",
+      extraForbiddenDirs: ["/etc", "/proc"],
+      makeForbiddenError: (msg) => new DuckdbPathForbiddenError(msg)
+    },
+    env
+  );
 }

@@ -41,7 +41,7 @@ export const LIVE_TABLE_FAILURE_REASONS = [
 
 export type LiveTableFailureReason = (typeof LIVE_TABLE_FAILURE_REASONS)[number];
 
-export type LiveTableWireProtocol = "mysql" | "postgres" | "unknown";
+export type LiveTableWireProtocol = "mysql" | "postgres" | "sqlserver" | "clickhouse" | "duckdb" | "unknown";
 
 export type LiveTableEntry = {
   /** Physical table name, without the Schema prefix. */
@@ -101,13 +101,76 @@ GROUP BY c.relname, c.oid
 ORDER BY c.relname
 `.trim().replace(/\s+/g, " ");
 
-/** Spec 190 §6.1 — the table-level list covers the mysql / postgres families only. */
+const SQLSERVER_SYSTEM_SCHEMAS = new Set(["sys", "information_schema", "guest"]);
+
+const SQLSERVER_TABLE_NAME_SQL = `
+SELECT TABLE_NAME, TABLE_TYPE, CAST('' AS NVARCHAR(1)) AS table_comment
+FROM INFORMATION_SCHEMA.TABLES
+WHERE TABLE_SCHEMA = '__SCHEMA__' AND TABLE_TYPE IN ('BASE TABLE', 'VIEW')
+`.trim().replace(/\s+/g, " ");
+
+const SQLSERVER_SCHEMA_EXISTS_SQL = `
+SELECT 1 AS schema_exists FROM sys.schemas WHERE name = '__SCHEMA__'
+`.trim().replace(/\s+/g, " ");
+
+const CLICKHOUSE_SYSTEM_SCHEMAS = new Set(["system", "information_schema"]);
+
+const CLICKHOUSE_TABLE_NAME_SQL = `
+SELECT name, if(engine LIKE '%View%', 'VIEW', 'BASE TABLE') AS table_type, comment
+FROM system.tables
+WHERE database = '__SCHEMA__' AND is_temporary = 0 AND name NOT LIKE '.inner%'
+ORDER BY name
+`.trim().replace(/\s+/g, " ");
+
+const CLICKHOUSE_SCHEMA_EXISTS_SQL = `
+SELECT 1 FROM system.databases WHERE name = '__SCHEMA__'
+`.trim().replace(/\s+/g, " ");
+
+const DUCKDB_SYSTEM_SCHEMAS = new Set(["pg_catalog", "information_schema", "temp"]);
+
+const DUCKDB_TABLE_LIST_SQL = `
+SELECT t.table_name, t.table_type, '' AS table_comment, COUNT(c.column_name) AS column_count
+FROM information_schema.tables t
+LEFT JOIN information_schema.columns c
+  ON t.table_catalog = c.table_catalog
+  AND t.table_schema = c.table_schema
+  AND t.table_name = c.table_name
+WHERE t.table_catalog = current_database()
+  AND t.table_schema = '__SCHEMA__'
+  AND t.table_type IN ('BASE TABLE', 'VIEW')
+GROUP BY t.table_name, t.table_type
+ORDER BY t.table_name
+`.trim().replace(/\s+/g, " ");
+
+const DUCKDB_SCHEMA_EXISTS_SQL = `
+SELECT 1 FROM information_schema.schemata WHERE catalog_name = current_database() AND schema_name = '__SCHEMA__'
+`.trim().replace(/\s+/g, " ");
+
+/** Spec 190 §6.1 + REQ-0196 D2 + REQ-0115 D4 — supports mysql / postgres / sqlserver / clickhouse / duckdb. */
 export function supportsTableList(protocol: CatalogProtocol | "unknown"): boolean {
-  return protocol === "mysql" || protocol === "postgres";
+  return (
+    protocol === "mysql" ||
+    protocol === "postgres" ||
+    protocol === "sqlserver" ||
+    protocol === "clickhouse" ||
+    protocol === "duckdb"
+  );
 }
 
-function tableListSql(protocol: "mysql" | "postgres", schema: string): string {
-  const template = protocol === "postgres" ? POSTGRES_TABLE_LIST_SQL : MYSQL_TABLE_NAME_SQL;
+function tableListSql(
+  protocol: "mysql" | "postgres" | "sqlserver" | "clickhouse" | "duckdb",
+  schema: string
+): string {
+  const template =
+    protocol === "postgres"
+      ? POSTGRES_TABLE_LIST_SQL
+      : protocol === "sqlserver"
+        ? SQLSERVER_TABLE_NAME_SQL
+        : protocol === "clickhouse"
+          ? CLICKHOUSE_TABLE_NAME_SQL
+          : protocol === "duckdb"
+            ? DUCKDB_TABLE_LIST_SQL
+            : MYSQL_TABLE_NAME_SQL;
   // `schema` already passed `assertSchemaIdent` (identifier whitelist), so the
   // literal below can never carry a quote, comment or statement separator.
   return template.replace("__SCHEMA__", schema);
@@ -128,20 +191,25 @@ const AUTH_PATTERNS = [
 
 const CONNECTION_PATTERNS = [
   /can'?t connect/i,
+  /failed to connect/i,
   /connection refused/i,
+  /econnrefused/i,
   /connection reset/i,
   /connection timed out/i,
   /connect timed out/i,
   /timed out/i,
+  /etimedout/i,
   /unknown host/i,
   /no such host/i,
+  /enotfound/i,
   /could not connect/i,
   /server has gone away/i,
   /broken pipe/i,
   /lost connection/i,
   /unexpected eof/i,
   /\beof\b/i,
-  /network is unreachable/i
+  /network is unreachable/i,
+  /self-signed certificate|self signed certificate|unable to verify|ERR_TLS_|TLS handshake/i
 ];
 
 const PROVIDER_PATTERNS = [
@@ -423,7 +491,32 @@ export function createSqlLiveTableProvider(
           wireProtocol: "unknown"
         };
       }
-      const protocol = wireProtocol as "mysql" | "postgres";
+      const protocol = wireProtocol as "mysql" | "postgres" | "sqlserver" | "clickhouse" | "duckdb";
+      let safeSchema: string;
+      try {
+        safeSchema = assertSchemaIdent(schema);
+      } catch {
+        return {
+          status: "error",
+          tables: [],
+          fetchedAt,
+          reason: "QUERY_FAILED",
+          wireProtocol: protocol
+        };
+      }
+      if (
+        (protocol === "sqlserver" && SQLSERVER_SYSTEM_SCHEMAS.has(safeSchema.toLowerCase())) ||
+        (protocol === "clickhouse" && CLICKHOUSE_SYSTEM_SCHEMAS.has(safeSchema.toLowerCase())) ||
+        (protocol === "duckdb" && DUCKDB_SYSTEM_SCHEMAS.has(safeSchema.toLowerCase()))
+      ) {
+        return {
+          status: "error",
+          tables: [],
+          fetchedAt,
+          reason: "SCHEMA_NOT_FOUND",
+          wireProtocol: protocol
+        };
+      }
       const catalog = protocol === "mysql" ? splitCatalogDatabase(conn.database) : null;
       // External catalogs list names with SHOW on the direct adapter. KTX 0.16.0
       // rejects SHOW, and this cluster has no catalog information_schema.
@@ -431,8 +524,8 @@ export function createSqlLiveTableProvider(
       let listSql: string;
       try {
         listSql = catalog
-          ? catalogTablesSql(catalog.catalog, schema)
-          : tableListSql(protocol, schema);
+          ? catalogTablesSql(catalog.catalog, safeSchema)
+          : tableListSql(protocol, safeSchema);
       } catch {
         return {
           status: "error",
@@ -535,9 +628,12 @@ export function createSqlLiveTableProvider(
             tableType: "BASE TABLE" as const,
             columnCount: 0
           }))
-        : protocol === "mysql"
+        : protocol === "mysql" || protocol === "sqlserver" || protocol === "clickhouse"
           ? parseMysqlNameRows(result.json)
           : parseTableRows(result.json);
+      if (protocol === "sqlserver") {
+        tables.sort((a, b) => a.table.localeCompare(b.table));
+      }
       // A full page may be truncated — fail loudly instead of returning a partial
       // list. The ceiling is measured on the raw row count, so a truncated page
       // is caught even when some of its rows are malformed.
@@ -555,13 +651,95 @@ export function createSqlLiveTableProvider(
           ...channelTag()
         };
       }
+      if ((protocol === "sqlserver" || protocol === "clickhouse" || protocol === "duckdb") && tables.length === 0) {
+        const remainingForExists = scanTimeoutMs - (now() - startedAt);
+        if (remainingForExists <= 0) {
+          return {
+            status: "error",
+            tables: [],
+            fetchedAt,
+            reason: "CONNECTION_FAILED",
+            latencyMs: now() - startedAt,
+            wireProtocol: protocol,
+            ...channelTag()
+          };
+        }
+        const schemaExistsSql =
+          protocol === "sqlserver"
+            ? SQLSERVER_SCHEMA_EXISTS_SQL
+            : protocol === "clickhouse"
+              ? CLICKHOUSE_SCHEMA_EXISTS_SQL
+              : DUCKDB_SCHEMA_EXISTS_SQL;
+        let existsResult: SqlResult;
+        try {
+          existsResult = await runSqlImpl(
+            projectRoot,
+            connectionId,
+            schemaExistsSql.replace("__SCHEMA__", safeSchema),
+            { maxRows: 1, timeoutMs: Math.max(remainingForExists, 1) }
+          );
+        } catch (err) {
+          if (err instanceof KtxCliError) {
+            return {
+              status: "error",
+              tables: [],
+              fetchedAt,
+              reason: classifyLiveTableFailure({
+                exitCode: 1,
+                stdout: "",
+                stderr: err.message
+              }),
+              wireProtocol: protocol,
+              ...channelTag()
+            };
+          }
+          throw err;
+        }
+        if (!existsResult.ok) {
+          return {
+            status: "error",
+            tables: [],
+            fetchedAt,
+            reason: classifyLiveTableFailure({
+              exitCode: existsResult.exitCode,
+              stdout: existsResult.stdout,
+              stderr: existsResult.stderr
+            }),
+            latencyMs: (result.latencyMs ?? 0) + (existsResult.latencyMs ?? 0),
+            wireProtocol: protocol,
+            ...channelTag()
+          };
+        }
+        if (existsResult.json == null || typeof existsResult.json !== "object") {
+          return {
+            status: "error",
+            tables: [],
+            fetchedAt,
+            reason: "QUERY_FAILED",
+            latencyMs: (result.latencyMs ?? 0) + (existsResult.latencyMs ?? 0),
+            wireProtocol: protocol,
+            ...channelTag()
+          };
+        }
+        if (rawRowCount(existsResult.json) === 0) {
+          return {
+            status: "error",
+            tables: [],
+            fetchedAt,
+            reason: "SCHEMA_NOT_FOUND",
+            latencyMs: (result.latencyMs ?? 0) + (existsResult.latencyMs ?? 0),
+            wireProtocol: protocol,
+            ...channelTag()
+          };
+        }
+      }
       return {
         status: "ok",
         tables,
         fetchedAt,
         latencyMs: result.latencyMs,
         wireProtocol: protocol,
-          ...channelTag()
+        ...channelTag()
       };
     }
   };

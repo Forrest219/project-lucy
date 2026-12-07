@@ -415,4 +415,76 @@ describe("updateConnectionEndpoint (lucy-20261101)", () => {
     if (!("written" in result) || !result.written) throw new Error("expected write");
     expect(result.executionRuntimePending).toBe(true);
   });
+
+  it("REQ-0196 SC-03: updates sqlserver endpoint/TLS, rejects readonly=false, tightens legacy readonly=false, and rolls back on failure", async () => {
+    const sqlSecretRel = connectionSecretRelPath("sql-dw");
+    const sqlAbsSecret = path.join(projectRoot, sqlSecretRel);
+    await safeWriteNewSecretPassword(projectRoot, sqlSecretRel, "old-sql-secret");
+    await writeFile(
+      path.join(projectRoot, "ktx.yaml"),
+      `connections:
+  sql-dw:
+    driver: sqlserver
+    readonly: false
+    host: sql-old.internal
+    port: 1433
+    database: dw
+    username: lucy_ro
+    password: file:${sqlAbsSecret}
+    trustServerCertificate: false
+    schemas:
+      - dbo
+`,
+      "utf8"
+    );
+
+    await expect(
+      updateConnectionEndpoint(
+        projectRoot,
+        "sql-dw",
+        { host: "sql-new.internal", port: 1433, username: "lucy_ro", readonly: false },
+        false
+      )
+    ).rejects.toMatchObject({ code: "SQLSERVER_READONLY_REQUIRED", statusCode: 400 });
+
+    // Toggling only trustServerCertificate counts as a valid change and tightens readonly=true
+    const tlsUpdate = await updateConnectionEndpoint(
+      projectRoot,
+      "sql-dw",
+      { host: "sql-old.internal", port: 1433, username: "lucy_ro", trustServerCertificate: true },
+      false,
+      {
+        testConnectionFn: async (_r, id) => okTest(id),
+        presenceCheckFn: async () => ({ status: "ok", missingEnabledTables: [] })
+      }
+    );
+    if (!("written" in tlsUpdate) || !tlsUpdate.written) throw new Error("expected write");
+    expect(tlsUpdate.connection).toMatchObject({
+      id: "sql-dw",
+      driver: "sqlserver",
+      readOnlyExpected: true,
+      trustServerCertificate: true,
+      database: "dw"
+    });
+    const afterSuccess = parse(await readFile(path.join(projectRoot, "ktx.yaml"), "utf8")) as {
+      connections: Record<string, Record<string, unknown>>;
+    };
+    expect(afterSuccess.connections["sql-dw"]).toMatchObject({
+      readonly: true,
+      trustServerCertificate: true,
+      database: "dw"
+    });
+
+    const beforeFail = await readFile(path.join(projectRoot, "ktx.yaml"), "utf8");
+    await expect(
+      updateConnectionEndpoint(
+        projectRoot,
+        "sql-dw",
+        { host: "sql-bad.internal", port: 1433, username: "lucy_ro", trustServerCertificate: false },
+        false,
+        { testConnectionFn: async (_r, id) => failTest(id) }
+      )
+    ).rejects.toBeInstanceOf(ConnectionTestFailedError);
+    expect(await readFile(path.join(projectRoot, "ktx.yaml"), "utf8")).toBe(beforeFail);
+  });
 });

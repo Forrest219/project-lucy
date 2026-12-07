@@ -6,6 +6,8 @@ import {
   ATHENA_CREDENTIAL_HINT,
   DATABASE_TYPES,
   getDatabaseTypeConfig,
+  isEnforcedReadOnlyDriver,
+  isFileBasedDriver,
   validateConnectionId,
   type DatabaseType,
   type DatabaseTypeConfig
@@ -58,6 +60,7 @@ export function Step1ConnectDb({
   const [s3StagingDir, setS3StagingDir] = useState("");
   const [workgroup, setWorkgroup] = useState("primary");
   const [catalog, setCatalog] = useState("AwsDataCatalog");
+  const [trustServerCertificate, setTrustServerCertificate] = useState(false);
   const [schema, setSchema] = useState(initialValues?.schema || "");
   const [schemaEdited, setSchemaEdited] = useState(Boolean(initialValues?.schema));
   const [showPassword, setShowPassword] = useState(false);
@@ -79,13 +82,17 @@ export function Step1ConnectDb({
       ? "端口须为 1–65535 的整数"
       : null;
 
-  const isSqlite = databaseType === "sqlite";
+  const isFileBased = isFileBasedDriver(databaseType) || isFileBasedDriver(driver);
+  const isDuckdb = databaseType === "duckdb" || driver === "duckdb";
   const isAthena = databaseType === "athena";
+  const isSqlServer = databaseType === "sqlserver" || driver === "sqlserver";
+  const enforcedReadOnly =
+    isEnforcedReadOnlyDriver(databaseType) || isEnforcedReadOnlyDriver(driver);
   const regionOk = /^[a-z]{2}-[a-z]+-\d$/.test(region.trim());
   const stagingOk = s3StagingDir.trim().startsWith("s3://") && !/\s/.test(s3StagingDir.trim());
   const canProbe = isAthena
     ? Boolean(regionOk && stagingOk && database.trim())
-    : isSqlite
+    : isFileBased
       ? Boolean(database.trim())
       : Boolean(host.trim() && !portIssue && database.trim() && username.trim() && password.length > 0);
   const probeFingerprint = JSON.stringify({
@@ -93,11 +100,12 @@ export function Step1ConnectDb({
     driver,
     engine: engine.trim(),
     wireProtocol: wireProtocol.trim(),
-    host: isSqlite || isAthena ? "" : host.trim(),
-    port: isSqlite || isAthena ? "" : portNum,
+    trustServerCertificate: isSqlServer ? trustServerCertificate : false,
+    host: isFileBased || isAthena ? "" : host.trim(),
+    port: isFileBased || isAthena ? "" : portNum,
     database: database.trim(),
-    username: isSqlite || isAthena ? "" : username.trim(),
-    password: isSqlite || isAthena ? "" : password,
+    username: isFileBased || isAthena ? "" : username.trim(),
+    password: isFileBased || isAthena ? "" : password,
     region: isAthena ? region.trim() : "",
     s3StagingDir: isAthena ? s3StagingDir.trim() : "",
     workgroup: isAthena ? workgroup.trim() : "",
@@ -133,7 +141,8 @@ export function Step1ConnectDb({
             ...(engine.trim() ? { engine: engine.trim() } : {}),
             ...(wireProtocol.trim() ? { wireProtocol: wireProtocol.trim() } : {}),
             readonly: true,
-            ...(isSqlite
+            ...(isSqlServer ? { encrypt: true, trustServerCertificate } : {}),
+            ...(isFileBased
               ? {}
               : {
                   host: host.trim(),
@@ -190,7 +199,8 @@ export function Step1ConnectDb({
             ...(engine.trim() ? { engine: engine.trim() } : {}),
             ...(wireProtocol.trim() ? { wireProtocol: wireProtocol.trim() } : {}),
             readonly: true,
-            ...(isSqlite
+            ...(isSqlServer ? { encrypt: true, trustServerCertificate } : {}),
+            ...(isFileBased
               ? {}
               : {
                   host: host.trim(),
@@ -201,7 +211,7 @@ export function Step1ConnectDb({
             database: database.trim(),
             schemas: schema.trim()
               ? [schema.trim()]
-              : isSqlite
+              : isFileBased
                 ? ["main"]
                 : [schemaNameFromDatabase(database)],
             dryRun: false,
@@ -210,7 +220,7 @@ export function Step1ConnectDb({
           }),
     onSuccess: (res, input) => {
       if (input.epoch !== gateEpoch.current) return;
-      const nextSchema = schema.trim() || (isSqlite ? "main" : schemaNameFromDatabase(database));
+      const nextSchema = schema.trim() || (isFileBased ? "main" : schemaNameFromDatabase(database));
       onSuccess({
         connectionId: res.connection.id,
         schema: nextSchema
@@ -230,7 +240,7 @@ export function Step1ConnectDb({
     }
   });
 
-  const createdSchema = schema.trim() || (isSqlite ? "main" : database.trim());
+  const createdSchema = schema.trim() || (isFileBased ? "main" : database.trim());
 
   async function addSchemaToExisting(connectionId: string, schemaName: string) {
     setLive({ status: "checking" });
@@ -275,7 +285,7 @@ export function Step1ConnectDb({
     setEngine(config.engine);
     setWireProtocol(config.wireProtocol);
     if (!schemaEdited) {
-      setSchema(config.key === "sqlite" ? "" : schemaNameFromDatabase(database));
+      setSchema(config.isFileBased ? "" : schemaNameFromDatabase(database));
     }
     if (!port.trim() || port === prevDefaultPort) {
       setPort(nextDefaultPort);
@@ -342,8 +352,38 @@ export function Step1ConnectDb({
                 {ATHENA_CREDENTIAL_HINT}
               </p>
             ) : null}
+            {enforcedReadOnly ? (
+              <p className="text-xs text-fg-muted mt-1" data-testid={`setup-${driver}-readonly`}>
+                只读状态：预期只读（<span className="notranslate" translate="no">{getDatabaseTypeConfig(databaseType).label}</span> 连接固定只读）
+              </p>
+            ) : null}
           </div>
         </div>
+
+        {isSqlServer ? (
+          <div
+            className="rounded-md border border-border-default bg-bg-surface px-3 py-2 text-xs text-fg-muted space-y-1.5"
+            data-testid="setup-sqlserver-tls"
+          >
+            <div>
+              <span className="notranslate font-medium text-fg-default" translate="no">TLS</span>{" "}
+              传输加密：默认启用 <code className="notranslate" translate="no">TDS</code> 加密（
+              <code className="notranslate" translate="no">encrypt: true</code>）。
+            </div>
+            <label className="flex items-center gap-2 text-xs text-fg-default">
+              <input
+                type="checkbox"
+                checked={trustServerCertificate}
+                onChange={(e) => setTrustServerCertificate(e.target.checked)}
+                data-testid="setup-trust-server-certificate"
+              />
+              <span>
+                信任服务器证书（自签证书场景可勾选{" "}
+                <code className="notranslate" translate="no">trustServerCertificate</code>）
+              </span>
+            </label>
+          </div>
+        ) : null}
 
         {isAthena ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -410,7 +450,7 @@ export function Step1ConnectDb({
           </div>
         ) : null}
 
-        {!isSqlite && !isAthena ? (
+        {!isFileBased && !isAthena ? (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="md:col-span-2">
             <label htmlFor="setup-host" className="block text-xs font-medium text-fg-default mb-1">
@@ -453,18 +493,26 @@ export function Step1ConnectDb({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label htmlFor="setup-database" className="block text-xs font-medium text-fg-default mb-1">
-              {isSqlite ? "数据库文件路径" : isAthena ? "默认数据库" : "数据库名"} <span className="text-danger" aria-hidden="true">*</span>
+              {isFileBased ? "数据库文件路径" : isAthena ? "默认数据库" : "数据库名"} <span className="text-danger" aria-hidden="true">*</span>
             </label>
             <input
               id="setup-database"
               type="text"
               className="pl-input w-full notranslate"
               translate="no"
-              placeholder={isSqlite ? "例如 db/analytics.sqlite" : isAthena ? "例如 da_moji" : "如：analytics_db"}
+              placeholder={
+                isDuckdb
+                  ? "例如 data/analytics.duckdb"
+                  : isFileBased
+                    ? "例如 db/analytics.sqlite"
+                    : isAthena
+                      ? "例如 da_moji"
+                      : "如：analytics_db"
+              }
               value={database}
               onChange={(e) => {
                 setDatabase(e.target.value);
-                if (!isSqlite && !schemaEdited) setSchema(schemaNameFromDatabase(e.target.value));
+                if (!isFileBased && !schemaEdited) setSchema(schemaNameFromDatabase(e.target.value));
               }}
               required
               data-testid="setup-database"
@@ -484,7 +532,7 @@ export function Step1ConnectDb({
               type="text"
               className="pl-input w-full notranslate"
               translate="no"
-              placeholder={isSqlite ? "留空默认为 main" : isAthena ? "留空默认同默认数据库，写入 databases" : database || "留空默认同数据库名"}
+              placeholder={isFileBased ? "留空默认为 main" : isAthena ? "留空默认同默认数据库，写入 databases" : database || "留空默认同数据库名"}
               value={schema}
               onChange={(e) => {
                 setSchema(e.target.value);
@@ -498,7 +546,7 @@ export function Step1ConnectDb({
           </div>
         </div>
 
-        {!isSqlite && !isAthena ? (
+        {!isFileBased && !isAthena ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label htmlFor="setup-username" className="block text-xs font-medium text-fg-default mb-1">

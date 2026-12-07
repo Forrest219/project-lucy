@@ -1,0 +1,265 @@
+{
+  "suite": "UAT-SUITE-ANALYTICAL-CONNECTORS",
+  "run": "2026-12-07-antigravity-ana-r1",
+  "viewport": "1920x1080",
+  "headless": false,
+  "webUrl": "http://127.0.0.1:55291",
+  "timings": {
+    "healthApiMs": 10,
+    "loginBrowserMs": 540,
+    "connectionsBrowserMs": 248,
+    "createDuckdbBrowserMs": 2965,
+    "drawerFlowBrowserMs": 4303,
+    "editDialogBrowserMs": 621,
+    "enabledTablesBrowserMs": 125
+  },
+  "checks": {
+    "gitSha": "13abf790690e5661d20b67d42c3b35073c258b07",
+    "gitDirty": false,
+    "bundledKtxVersion": "0.16.0",
+    "clickhouseCard": {
+      "hasClickHouseText": true,
+      "hasReadOnlyBadge": true,
+      "hasClickHouseNoTrans": true
+    },
+    "clickhouseDrawer": {
+      "defaultPort8123": true,
+      "chPortVal": "8123",
+      "chFixedReadonly": true,
+      "chReadonlyToggle": false
+    },
+    "duckdbCard": {
+      "hasDuckDbText": true,
+      "hasDuckDbId": true,
+      "hasDuckDbNoTrans": true
+    },
+    "duckdbEditDialog": {
+      "hasPathLabel": true,
+      "hasReadOnlyText": true,
+      "duckEditDisabled": false
+    },
+    "enabledTablesUi": {
+      "hasOrders": true,
+      "hasPeople": true
+    }
+  },
+  "keyApiTimings": [
+    {
+      "method": "GET",
+      "url": "/api/sources",
+      "status": 200,
+      "apiMs": 54
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/clickhouse-demo/live-schemas?purpose=automatic",
+      "status": 200,
+      "apiMs": 36
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/lucy-ops/live-schemas?purpose=automatic",
+      "status": 200,
+      "apiMs": 40
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/duckdb-ui-uat/live-schemas?purpose=automatic",
+      "status": 200,
+      "apiMs": 42
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/lucy-ops/discovery",
+      "status": 200,
+      "apiMs": 57
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/clickhouse-demo/discovery",
+      "status": 200,
+      "apiMs": 68
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/duckdb-ui-uat/discovery",
+      "status": 200,
+      "apiMs": 73
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/duckdb-ui-uat/table-diff",
+      "status": 200,
+      "apiMs": 174
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/clickhouse-demo/table-diff",
+      "status": 200,
+      "apiMs": 228
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/lucy-ops/table-diff",
+      "status": 200,
+      "apiMs": 234
+    },
+    {
+      "method": "POST",
+      "url": "/api/connections",
+      "status": 200,
+      "apiMs": 80
+    },
+    {
+      "method": "POST",
+      "url": "/api/connections/duckdb-ui-uat/test",
+      "status": 200,
+      "apiMs": 2398
+    },
+    {
+      "method": "POST",
+      "url": "/api/connections/lucy-ops/test",
+      "status": 200,
+      "apiMs": 2730
+    },
+    {
+      "method": "POST",
+      "url": "/api/connections/clickhouse-demo/test",
+      "status": 200,
+      "apiMs": 2751
+    },
+    {
+      "method": "POST",
+      "url": "/api/connections/probe",
+      "status": 200,
+      "apiMs": 1263
+    },
+    {
+      "method": "POST",
+      "url": "/api/connections",
+      "status": 200,
+      "apiMs": 2651
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/lucy-ops/live-schemas?purpose=automatic",
+      "status": 200,
+      "apiMs": 14
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/lucy-ops/discovery",
+      "status": 200,
+      "apiMs": 20
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/duckdb-ui-uat/discovery",
+      "status": 200,
+      "apiMs": 25
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/clickhouse-demo/discovery",
+      "status": 200,
+      "apiMs": 26
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/duckdb-ui-uat/table-diff",
+      "status": 200,
+      "apiMs": 76
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/clickhouse-demo/table-diff",
+      "status": 200,
+      "apiMs": 78
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/lucy-ops/table-diff",
+      "status": 200,
+      "apiMs": 85
+    },
+    {
+      "method": "GET",
+      "url": "/api/sources",
+      "status": 200,
+      "apiMs": 134
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/duckdb-ui-uat/live-schemas?purpose=automatic",
+      "status": 200,
+      "apiMs": 629
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/duckdb-ui-uat-r2/discovery",
+      "status": 200,
+      "apiMs": 525
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/duckdb-ui-uat-r2/table-diff",
+      "status": 200,
+      "apiMs": 531
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/clickhouse-demo/live-schemas?purpose=automatic",
+      "status": 200,
+      "apiMs": 675
+    },
+    {
+      "method": "POST",
+      "url": "/api/connections/lucy-ops/test",
+      "status": 200,
+      "apiMs": 1248
+    },
+    {
+      "method": "POST",
+      "url": "/api/connections/clickhouse-demo/test",
+      "status": 200,
+      "apiMs": 1287
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections",
+      "status": 200,
+      "apiMs": 15
+    },
+    {
+      "method": "GET",
+      "url": "/api/sources",
+      "status": 200,
+      "apiMs": 18
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/duckdb-ui-uat/tables",
+      "status": 200,
+      "apiMs": 8
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/duckdb-ui-uat-r2/tables",
+      "status": 200,
+      "apiMs": 9
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/clickhouse-demo/tables",
+      "status": 200,
+      "apiMs": 11
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/lucy-ops/tables",
+      "status": 200,
+      "apiMs": 21
+    }
+  ],
+  "verdict": "PASS"
+}

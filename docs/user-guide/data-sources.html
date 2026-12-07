@@ -68,7 +68,7 @@
 
     <section>
       <h2>支持的数据库</h2>
-      <p>WebUI 与 <code class="notranslate" translate="no">ktx.yaml</code> 共用同一套 driver，共 6 种：<code class="notranslate" translate="no">mysql</code>、<code class="notranslate" translate="no">postgres</code>、<code class="notranslate" translate="no">sqlserver</code>、<code class="notranslate" translate="no">oracle</code>、<code class="notranslate" translate="no">sqlite</code>、<code class="notranslate" translate="no">athena</code>。</p>
+      <p>WebUI 与 <code class="notranslate" translate="no">ktx.yaml</code> 共用同一套 driver，共 8 种：<code class="notranslate" translate="no">mysql</code>、<code class="notranslate" translate="no">postgres</code>、<code class="notranslate" translate="no">sqlserver</code>、<code class="notranslate" translate="no">clickhouse</code>、<code class="notranslate" translate="no">duckdb</code>、<code class="notranslate" translate="no">sqlite</code>、<code class="notranslate" translate="no">oracle</code>、<code class="notranslate" translate="no">athena</code>。</p>
       <div class="ref-table-wrap">
         <table>
           <thead>
@@ -77,7 +77,9 @@
           <tbody>
             <tr><td>MySQL</td><td><code class="notranslate" translate="no">mysql</code></td><td>3306</td><td>推荐，完整测试覆盖</td></tr>
             <tr><td>PostgreSQL</td><td><code class="notranslate" translate="no">postgres</code></td><td>5432</td><td>支持</td></tr>
-            <tr><td>SQL Server</td><td><code class="notranslate" translate="no">sqlserver</code></td><td>1433</td><td>支持</td></tr>
+            <tr><td>SQL Server</td><td><code class="notranslate" translate="no">sqlserver</code></td><td>1433</td><td>支持；连接固定只读，支持 <span class="notranslate" translate="no">TDS TLS</span> 与自签证书信任选项</td></tr>
+            <tr><td>ClickHouse</td><td><code class="notranslate" translate="no">clickhouse</code></td><td>8123</td><td>支持；连接固定只读，走 HTTP/HTTPS 接口</td></tr>
+            <tr><td>DuckDB</td><td><code class="notranslate" translate="no">duckdb</code></td><td>—</td><td>文件型数据库，无需端口；文件须位于受控目录（默认 <code class="notranslate" translate="no">db/</code>、<code class="notranslate" translate="no">data/</code>），连接固定只读</td></tr>
             <tr><td>Oracle</td><td><code class="notranslate" translate="no">oracle</code></td><td>1521</td><td>需额外安装 Oracle Instant Client</td></tr>
             <tr><td>SQLite</td><td><code class="notranslate" translate="no">sqlite</code></td><td>—</td><td>文件型数据库，无需端口；文件须位于受控目录（默认 <code class="notranslate" translate="no">db/</code>、<code class="notranslate" translate="no">data/</code>），连接固定只读</td></tr>
             <tr><td>Amazon Athena</td><td><code class="notranslate" translate="no">athena</code></td><td>—</td><td>使用当前环境的 AWS 凭证，不保存数据库密码</td></tr>
