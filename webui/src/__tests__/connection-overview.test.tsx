@@ -1044,6 +1044,31 @@ describe("ConnectionOverview", () => {
     expect(card).not.toHaveTextContent("Read-only expected");
   });
 
+  it("REQ-0191 E1: SQLite card shows the fixed「预期只读」status even in the safe state", async () => {
+    stubOverviewFetch({
+      connections: [
+        {
+          id: "sqlite-ro",
+          driver: "sqlite",
+          engine: "sqlite",
+          wireProtocol: "unknown",
+          readOnlyExpected: true,
+          database: "data/sqlite-demo-fixture.sqlite",
+          schemas: ["main"],
+          enabledTables: []
+        }
+      ],
+      tables: []
+    });
+
+    renderOverview();
+
+    const card = await screen.findByTestId("connection-card-sqlite-ro");
+    const badge = within(card).getByTestId("connection-readonly-sqlite-ro");
+    expect(badge).toHaveTextContent("预期只读");
+    expect(badge.className).toContain("pl-connection-readonly-status--safe");
+  });
+
   it("shows localized status for non-read-only connection metadata", async () => {
     stubOverviewFetch({
       connections: [
