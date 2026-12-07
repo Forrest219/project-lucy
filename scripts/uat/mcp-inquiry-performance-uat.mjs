@@ -31,6 +31,13 @@ import {
   waitHealthy,
 } from "./lib/mcp-inquiry-performance-docker.mjs";
 import { startSoakSentinel } from "./lib/soak-sentinel-companion.mjs";
+import {
+  defaultMipAdminPaths,
+  ensureMipAdmin,
+  generateMipAdminPassword,
+  MIP_ADMIN_ID,
+  persistMipAdminCredentials,
+} from "./lib/mip-admin-bootstrap.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -150,6 +157,34 @@ async function r0SelfCheck(stack, tokenFile) {
   console.log("[mip-uat] R0 自检通过");
 }
 
+/**
+ * 幂等管理员引导（2026-11-30 正式臂缺陷修复）：哨兵 /api/auth/login 探活要求
+ * 栈内已认领管理员；未认领时登录一律 400 AUTH_BOOTSTRAP_REQUIRED，gate 必 FAIL。
+ * 凭据落仓外 0600 文件，哨兵默认接线；已配置但凭据失配时给出明确 remediation。
+ */
+async function ensureMipStackAdmin(stack, paths) {
+  const webuiUrl = `http://127.0.0.1:${stack.webuiPort}`;
+  const bootstrapToken = readFileSync(paths.bootstrapTokenFile, "utf8").trim();
+  if (!bootstrapToken) throw new Error(`[mip-uat] bootstrap token 文件为空：${paths.bootstrapTokenFile}`);
+  let adminId = MIP_ADMIN_ID;
+  let password = "";
+  try {
+    const existing = JSON.parse(readFileSync(paths.adminFile, "utf8"));
+    if (existing?.adminId) adminId = String(existing.adminId);
+    if (typeof existing?.password === "string" && existing.password) password = existing.password;
+  } catch {
+    // 无既有凭据（首次跑次或文件缺失）：新生成并落盘。
+  }
+  if (!password) password = generateMipAdminPassword();
+  const result = await ensureMipAdmin({ baseUrl: webuiUrl, bootstrapToken, adminId, password });
+  persistMipAdminCredentials({ ...paths, adminId: result.adminId, password: result.password });
+  console.log(
+    `[mip-uat] 管理员就绪（${result.outcome === "claimed" ? "本次认领" : "已配置，登录验证通过"}）：` +
+      `adminId=${result.adminId} 哨兵口令文件=${paths.sentinelPasswordFile}`
+  );
+  return result;
+}
+
 async function seed(options) {
   const stack = stackFromEnv();
   const tokenFile = process.env.UAT_MCP_PERF_TOKEN_FILE ||
@@ -167,6 +202,10 @@ async function seed(options) {
     console.log("[mip-uat] 隔离栈已在运行，复用");
   }
   await waitHealthy(stack, { log: console.log });
+
+  // 1.5) 管理员引导：必须在哨兵启动与任何探活之前完成。
+  const adminPaths = defaultMipAdminPaths(REPO_ROOT, process.env);
+  const mipAdmin = await ensureMipStackAdmin(stack, adminPaths);
 
   // 2) 夹具装载。--lite（PR 档）：PR 家族不含 WIDE／SOAK／LONG_FOLLOW，无规模档
   // 前置——只造 compat 专用身份，跳过大 Schema／access 规模人口／MCP-PERF 身份／
@@ -239,11 +278,8 @@ async function seed(options) {
       ...readJsonTokens(compatTokenFile),
     });
     const sentinelDir = path.join(REPO_ROOT, "inbox", `mip-sentinel-${Date.now()}`);
-    const sentinelAdminId = (process.env.LUCY_SENTINEL_ADMIN_ID || "").trim();
-    const sentinelPasswordFile = (process.env.LUCY_SENTINEL_PASSWORD_FILE || "").trim();
-    if (!sentinelAdminId || !sentinelPasswordFile) {
-      console.warn("[mip-uat] 提示：未设置 LUCY_SENTINEL_ADMIN_ID/LUCY_SENTINEL_PASSWORD_FILE，伴随哨兵本次跳过 /api/auth/login 探活");
-    }
+    const sentinelAdminId = (process.env.LUCY_SENTINEL_ADMIN_ID || "").trim() || mipAdmin.adminId;
+    const sentinelPasswordFile = (process.env.LUCY_SENTINEL_PASSWORD_FILE || "").trim() || adminPaths.sentinelPasswordFile;
     const sentinel = startSoakSentinel({
       baseUrl: `http://127.0.0.1:${stack.webuiPort}`,
       mcpUrl: `http://127.0.0.1:${stack.proxyPort}/mcp`,
