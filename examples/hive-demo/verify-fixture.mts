@@ -20,7 +20,7 @@ assert.match(probe.serverVersion, /^4\.0\.0\b/);
 
 const metadata = await managed.listTablesAndColumnsViaThrift(connection, database);
 assert.ok(metadata.ok, JSON.stringify(metadata));
-assert.deepEqual(metadata.tables.map((table) => table.name).sort(), ["orders_part", "people_dim"]);
+assert.deepEqual(metadata.tables.map((table) => table.name).sort(), ["fault_profile", "orders_part", "people_dim"]);
 
 const worker = bindHs2Connection(managed, connection);
 async function rows(sql: string) {
@@ -57,7 +57,8 @@ assert.equal(capped.value.truncated, true);
 const partitionProfiles = new Map<string, HivePartitionProfile>();
 for (const [table, status, keys] of [
   ["orders_part", "partitioned", ["dt", "region"]],
-  ["people_dim", "unpartitioned", []]
+  ["people_dim", "unpartitioned", []],
+  ["fault_profile", "unknown", []]
 ] as const) {
   const describe = await managed.describeFormatted(connection, database, table);
   assert.ok(describe.ok, JSON.stringify(describe));
@@ -66,6 +67,9 @@ for (const [table, status, keys] of [
   assert.equal(profile.status, status);
   assert.deepEqual(profile.keys.map(({ name }) => name), keys);
 }
+const faultTable = `${database}.fault_profile`;
+const faultProfiles = new Map([[faultTable, partitionProfiles.get(faultTable)!]]);
+partitionProfiles.delete(faultTable);
 const bridgeInput = {
   connectionId: "hive-demo",
   profilesByPhysicalTable: partitionProfiles,
@@ -89,4 +93,32 @@ const executed = await handleHiveMcpTool({ ...bridgeInput, tool: "lucy_query", c
 assert.ok(executed.handled && executed.result.ok, JSON.stringify(executed));
 assert.equal(executed.result.value.jdbcInvokeCount, 1);
 assert.deepEqual(executed.result.value.rows.map(Object.values), [["700.75"]]);
-console.log(`HS2 ${probe.serverVersion}: frozen rows, aggregates, partition metadata and numeric strings verified`);
+
+const unknownDenied = await handleHiveMcpTool({
+  ...bridgeInput,
+  profilesByPhysicalTable: faultProfiles,
+  tool: "lucy_query",
+  compiledSql: `SELECT COUNT(*) FROM ${faultTable} WHERE event_id = 1`
+});
+assert.ok(unknownDenied.handled);
+assert.equal(unknownDenied.payload.reason, "hive_partition_status_unknown");
+assert.equal(unknownDenied.payload.jdbcInvokeCount, 0);
+
+const cancelStarted = Date.now();
+const slow = worker.execute({
+  connectionId: "hive-demo",
+  sql: "SELECT reflect('java.lang.Thread', 'sleep', CAST(60000 AS BIGINT)) AS slept",
+  maxRows: 1,
+  deadlineMs: 90000,
+  correlationId: "fixture-cancel"
+});
+await new Promise((resolve) => setTimeout(resolve, 4000));
+worker.cancel?.("fixture-cancel");
+const canceled = await slow;
+const cancelMs = Date.now() - cancelStarted;
+assert.ok(!canceled.ok, JSON.stringify(canceled));
+assert.equal(canceled.failure.reason, "hive_jdbc_canceled", canceled.failure.detail);
+assert.equal(canceled.failure.terminalState, "canceled", canceled.failure.detail);
+assert.ok(cancelMs < 15000, `cancel took ${cancelMs}ms`);
+console.log(`HS2 cancel: server confirmed CANCELED ${cancelMs}ms after start (requested at 4000ms)`);
+console.log(`HS2 ${probe.serverVersion}: frozen rows, aggregates, partition metadata, unknown profile and numeric strings verified`);

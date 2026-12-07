@@ -23,3 +23,9 @@ CREATE TABLE IF NOT EXISTS people_dim (customer_id STRING, region STRING)
 STORED AS ORC
 TBLPROPERTIES ('transactional'='false');
 INSERT OVERWRITE TABLE people_dim VALUES ('east-1', 'East'), ('west-1', 'West'), ('north-1', 'North');
+
+-- DESCRIBE FORMATTED prints this partition key like a section header, so its profile is undecidable.
+CREATE TABLE IF NOT EXISTS fault_profile (event_id BIGINT, amount DECIMAL(18,2))
+PARTITIONED BY (`#shard` STRING)
+STORED AS ORC
+TBLPROPERTIES ('transactional'='false');

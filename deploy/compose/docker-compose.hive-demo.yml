@@ -32,6 +32,68 @@ services:
       timeout: 20s
       retries: 12
 
+  hs2-nosasl:
+    profiles: [auth]
+    image: apache/hive:4.0.0
+    environment:
+      SERVICE_NAME: hiveserver2
+      HIVE_CUSTOM_CONF_DIR: /fixture-conf
+      SERVICE_OPTS: "-Xmx512m -XX:ActiveProcessorCount=2 -Dhive.server2.authentication=NOSASL"
+    volumes:
+      - ../../examples/hive-demo/conf:/fixture-conf:ro
+    ports:
+      - "127.0.0.1:${LUCY_HIVE_DEMO_NOSASL_PORT:-55195}:10000"
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - 'exec 3<>/dev/tcp/127.0.0.1/10000; exec 3>&-; export HADOOP_CLIENT_OPTS="-Xmx256m -XX:ActiveProcessorCount=2"; exec timeout --kill-after=2s 15s /opt/hive/bin/beeline -u "jdbc:hive2://127.0.0.1:10000/default;auth=noSasl" -e "SELECT 1"'
+      start_period: 5m
+      interval: 10s
+      timeout: 20s
+      retries: 12
+
+  ldap:
+    profiles: [auth]
+    build: ../../examples/hive-demo/ldap
+    image: project-lucy:hive-demo-ldap
+    # slapd sizes its descriptor table from this limit.
+    ulimits:
+      nofile: 1024
+    secrets:
+      - hive_ldap_password
+
+  hs2-ldap:
+    profiles: [auth]
+    image: apache/hive:4.0.0
+    environment:
+      SERVICE_NAME: hiveserver2
+      HIVE_CUSTOM_CONF_DIR: /fixture-conf
+      SERVICE_OPTS: >-
+        -Xmx512m -XX:ActiveProcessorCount=2
+        -Dhive.server2.authentication=LDAP
+        -Dhive.server2.authentication.ldap.url=ldap://ldap:389
+        -Dhive.server2.authentication.ldap.baseDN=ou=people,dc=lucy,dc=test
+    volumes:
+      - ../../examples/hive-demo/conf:/fixture-conf:ro
+    ports:
+      - "127.0.0.1:${LUCY_HIVE_DEMO_LDAP_PORT:-55196}:10000"
+    secrets:
+      - hive_ldap_password
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - 'exec 3<>/dev/tcp/127.0.0.1/10000; exec 3>&-; export HADOOP_CLIENT_OPTS="-Xmx256m -XX:ActiveProcessorCount=2"; exec timeout --kill-after=2s 15s /opt/hive/bin/beeline -u jdbc:hive2://127.0.0.1:10000/default -n lucy-ldap -p "$$(cat /run/secrets/hive_ldap_password)" -e "SELECT 1"'
+      start_period: 5m
+      interval: 10s
+      timeout: 20s
+      retries: 12
+    depends_on:
+      - ldap
+
   hive-init:
     image: apache/hive:4.0.0
     environment:
@@ -99,6 +161,8 @@ volumes:
 secrets:
   webui_bootstrap_token:
     file: ${LUCY_HIVE_DEMO_SECRET_DIR:-./secrets}/webui-bootstrap-token
+  hive_ldap_password:
+    file: ${LUCY_HIVE_DEMO_SECRET_DIR:-./secrets}/hive-ldap-password
 
 networks:
   default:
