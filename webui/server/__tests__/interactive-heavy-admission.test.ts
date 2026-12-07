@@ -437,6 +437,70 @@ describe("REQ-0213 review — heavy authority read sits behind budget, lane and 
   });
 });
 
+describe("REQ-0213 review round 2", () => {
+  async function trackUnhandled<T>(run: () => Promise<T>): Promise<{ unhandled: unknown[]; result: T }> {
+    const unhandled: unknown[] = [];
+    const listener = (reason: unknown) => unhandled.push(reason);
+    process.on("unhandledRejection", listener);
+    try {
+      const result = await run();
+      await tick(30); // let any dangling rejection surface
+      return { unhandled, result };
+    } finally {
+      process.off("unhandledRejection", listener);
+    }
+  }
+
+  it("an already-cancelled subscriber neither starts compute nor leaves a flight nor an unhandled rejection", async () => {
+    const flights = new InteractiveSingleFlight();
+    const compute = vi.fn(async () => "x");
+    const budget = startRequestBudget(10_000);
+    budget.abortClientGone();
+    const { unhandled, result } = await trackUnhandled(() =>
+      flights.run("k", budget.signal, compute).then(() => "resolved", () => "rejected")
+    );
+    expect(result).toBe("rejected");
+    expect(unhandled).toEqual([]);
+    expect(compute).not.toHaveBeenCalled();
+    expect(flights.inflightCount()).toBe(0);
+    budget.dispose();
+  });
+
+  it("a subscriber that aborts right after the flight starts leaves no unhandled rejection", async () => {
+    const flights = new InteractiveSingleFlight();
+    const budget = startRequestBudget(10_000);
+    const compute = (signal: AbortSignal) =>
+      new Promise<string>((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
+    const { unhandled, result } = await trackUnhandled(async () => {
+      const pending = flights.run("k", budget.signal, compute).then(() => "resolved", () => "rejected");
+      budget.abortClientGone();
+      return pending;
+    });
+    expect(result).toBe("rejected");
+    expect(unhandled).toEqual([]);
+    await vi.waitFor(() => expect(flights.inflightCount()).toBe(0));
+    budget.dispose();
+  });
+
+  it("a peekVersion that never resolves answers 408 on time and takes no permit", async () => {
+    const readAuthority = Object.assign(vi.fn(defaultAuthority), { peekVersion: vi.fn(() => new Promise<string | null>(() => undefined)) });
+    const app = await buildPreviewApp({ readAuthority, requestBudgetMs: 50 });
+    try {
+      const started = Date.now();
+      const res = await preview(app);
+      expect(Date.now() - started).toBeLessThan(2_000);
+      expect(res.statusCode).toBe(408);
+      expect(res.json().error.code).toBe("REQUEST_BUDGET_EXCEEDED");
+      expect(res.headers["retry-after"]).toBe("5");
+      expect(readAuthority).not.toHaveBeenCalled();
+      expect(previewDraft).not.toHaveBeenCalled();
+      expect(interactiveHeavyMetrics().running).toBe(0);
+    } finally {
+      await app.close();
+    }
+  });
+});
+
 describe("process drain", () => {
   it("stopSchedulingForProcessDrain fails interactive waiters and refuses new admissions with busy", async () => {
     resetInteractiveHeavyLaneForTests({ maxRunning: 1, maxWaiting: 2 });

@@ -299,7 +299,7 @@ import {
   type DiagnosticData,
   type DiagnosticsMeta
 } from "./runtime/diagnostic-snapshot.js";
-import { backgroundSlotBusy, backgroundSlotRssAboveCeiling, tryAcquireBackgroundSlot, withBackgroundSlot } from "./runtime/background-slot.js";
+import { backgroundSlotBusy, tryAcquireBackgroundSlot, withBackgroundSlot } from "./runtime/background-slot.js";
 import { runInAccessConfigParseScope } from "./proxy/access-config-parse-scope.js";
 import { beginHeavyWrite, heavyWriteActive, heavyWriteCoolingDown, HEAVY_WRITE_HELPER_COOLDOWN_MS } from "./runtime/heavy-write-activity.js";
 import { recoverControlProjectionCursor, recoverProxyResponseLedger } from "./runtime/response-ledger-startup.js";
@@ -1164,10 +1164,13 @@ export function buildServer(options: {
     deferTick: options.splitReadOnlyTest ? backgroundSlotBusy : undefined,
     async collect(signal, uatTrigger) {
       if (await options.controlAdmissionPaused?.()) throw new WorkloadCapacityBusyError();
-      // REQ-0213 SC-12: the bounded-deferral fallback below may skip the shared
-      // slot, but never while a write is running / cooling down or the main
-      // process RSS is at the soft ceiling (same protection as the pause).
-      if (options.splitReadOnlyTest && (heavyWriteActive() || heavyWriteCoolingDown() || backgroundSlotRssAboveCeiling())) {
+      // REQ-0213 SC-12: never stack the diagnostic child on a write peak. A
+      // running write and its 5 s tail are short transient windows, so this hard
+      // refusal cannot starve the snapshot. The 450 MiB RSS soft ceiling is
+      // deliberately NOT here: it acts through `deferTick` (bounded by
+      // MAX_DEFERRED_TICKS), so a long 450-575 MiB plateau cannot leave the
+      // snapshot stale; >= 576 MiB is the hard `controlAdmissionPaused` above.
+      if (options.splitReadOnlyTest && (heavyWriteActive() || heavyWriteCoolingDown())) {
         throw new WorkloadCapacityBusyError();
       }
       // Hold the shared slot while the collector child runs. After the bounded
