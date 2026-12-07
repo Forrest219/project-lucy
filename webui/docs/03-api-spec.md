@@ -1594,8 +1594,8 @@ type WikiUploadAccessSelection =
 |---|---|---|
 | `/api/admin/hive/connections` | GET | Hive 连接读取模型，并给出与 `ktx.yaml` 合并后的统一连接视图。配置不可读返回 `500 HIVE_CONFIG_UNREADABLE`；连接 id 冲突返回 `409 HIVE_CONNECTION_ID_CONFLICT`（**失败关闭**，不得靠隐藏一侧来消解冲突）。 |
 | `/api/admin/hive/connections` | POST | 新建或整体替换一个连接。请求体 `{ connection, dryRun? }`。设为 `true` 时返回配置差异，预览期间配置零写入。设为 `false` 时先探测，再提交配置，基础认证支持单次 `credential` 输入。非法输入返回 `400 BAD_REQUEST`。 |
-| `/api/admin/hive/connections/probe` | POST | 使用受管 Hive JDBC 执行器探测指定 HiveServer2。请求体 `{ connection, credential? }`，基础认证的临时密码仅通过 `credential` 传入，连接体保持凭据引用。成功返回 `serverVersion`。非法输入返回 `400 HIVE_CONNECTION_INVALID`，认证失败返回 `422 HIVE_PROBE_AUTH_FAILED`，其他连通失败返回 `422 HIVE_PROBE_FAILED`。 |
-| `/api/admin/hive/connections/:id/test` | POST | 以已保存配置探测 HiveServer2，返回 `serverVersion`。 |
+| `/api/admin/hive/connections/probe` | POST | 使用受管 Hive JDBC 执行器探测指定 HiveServer2。请求体 `{ connection, credential? }`，基础认证的临时密码仅通过 `credential` 传入，连接体保持凭据引用。成功返回 `serverVersion`。非法输入返回 `400 HIVE_CONNECTION_INVALID`，认证失败、网络故障、超过默认 8 秒探测期限分别返回 `422 HIVE_PROBE_AUTH_FAILED`、`422 HIVE_PROBE_NETWORK_FAILED`、`422 HIVE_PROBE_TIMEOUT`，其他探测失败返回 `422 HIVE_PROBE_FAILED`。 |
+| `/api/admin/hive/connections/:id/test` | POST | 以已保存配置探测 HiveServer2，返回 `serverVersion`，探测失败使用与 `/probe` 同一分类。 |
 | `/api/admin/hive/connections/:id/sync-metadata` | POST | 采集请求数据库的 Hive 表清单和分区画像，写入对应 Manifest 并返回三态画像。 |
 | `/api/admin/hive/connections/:id` | DELETE | 删除一个连接。连接不存在返回 `404 hive_connection_not_found`。 |
 

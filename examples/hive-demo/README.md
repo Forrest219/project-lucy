@@ -18,6 +18,8 @@ npm run smoke:p0:hive-demo
 
 `provision.mjs` 的步骤：首个 owner 引导（重跑时用私有目录里的 `owner-password` 登录）→ 新建 Hive 连接 → 同步分区画像 → 启用 `orders_part`、`people_dim`、`flip_probe` → 导入 `orders_part`／`flip_probe` 的度量 overlay（`row_count`、`total_amount`）→ 建 `hive_east`（`region = 'East'` 行策略）与 `hive_none` 角色、三个 Agent 与各自 4 小时令牌，令牌写入私有目录的 `mcp-tokens.json`（0600）。可单独运行：`LUCY_HIVE_DEMO_SECRET_DIR=… node examples/hive-demo/provision.mjs`。
 
-可用环境变量：`LUCY_HIVE_DEMO_SKIP_COMPOSE=1`（复用已起的栈）、`LUCY_HIVE_DEMO_SKIP_BUILD=1`（不重建镜像）、`LUCY_HIVE_DEMO_UP_TIMEOUT_S`（等待 healthy，默认 1500 秒）、`LUCY_HIVE_DEMO_COMPOSE_PROJECT`、`LUCY_HIVE_DEMO_WEBUI_PORT`、`LUCY_HIVE_DEMO_MCP_PORT`。冒烟结束时栈保持运行，不删卷。
+可用环境变量：`LUCY_HIVE_DEMO_SKIP_COMPOSE=1`（复用已起的栈）、`LUCY_HIVE_DEMO_SKIP_BUILD=1`（不重建镜像）、`LUCY_HIVE_DEMO_UP_TIMEOUT_S`（等待 healthy，默认 1500 秒）、`LUCY_HIVE_DEMO_COMPOSE_PROJECT`、`LUCY_HIVE_DEMO_WEBUI_PORT`、`LUCY_HIVE_DEMO_MCP_PORT`。冒烟结束时栈保持运行，不删卷。默认脚本只启用 `lucy` profile。真实认证排练另启 `auth` profile 并运行 `examples/hive-demo/verify-auth.mts`。
 
-`flip_probe` 是「启用后降级」夹具：冒烟把它删表重建成不可判定分区键（`` `#shard` ``）并再次同步，断言仍在启用范围内的它被分区门禁以 `hive_partition_status_unknown` 拒绝；结束时恢复。`fault_profile` 从未启用，直接查询被访问控制以 `table_forbidden` 拒绝。
+`flip_probe` 是「启用后降级」夹具：冒烟把它删表重建成不可判定分区键（`` `#shard` ``）并再次同步，断言仍在启用范围内的它被分区门禁以 `hive_partition_status_unknown` 拒绝；结束时恢复。`fault_profile` 从未启用，直接查询预期由 ACL 以 `table_forbidden:lucy_hive_demo.fault_profile` 拒绝。冒烟按本轮请求 ID 核对拒绝原因、Agent 和未执行状态。
+
+配置脚本按 Manifest 源名导入 overlay，启用表 API 使用物理表名 `database.table`。owner、LDAP 密码和 MCP 令牌文件使用 `0600`。Compose 中的引导密钥需由容器非 root 进程读取，文件使用 `0644`，由外层 `0700` 目录隔离。

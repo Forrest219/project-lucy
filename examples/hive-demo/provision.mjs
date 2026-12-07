@@ -22,14 +22,17 @@ measures:
 ${measures.map(([measure, expr]) => `  - name: ${measure}\n    expr: ${expr}`).join("\n")}
 `;
 const OVERLAYS = [
-  ["orders_part", overlay(ORDERS_SOURCE, "order_id", [["total_amount", "sum(amount)"], ["row_count", "count(order_id)"]])],
-  ["flip_probe", overlay(FLIP_SOURCE, "event_id", [["row_count", "count(event_id)"]])]
+  [ORDERS_SOURCE, overlay(ORDERS_SOURCE, "order_id", [["total_amount", "sum(amount)"], ["row_count", "count(order_id)"]])],
+  [FLIP_SOURCE, overlay(FLIP_SOURCE, "event_id", [["row_count", "count(event_id)"]])]
 ];
 
 export async function readOrCreateSecret(file, create) {
   try {
     const existing = (await readFile(file, "utf8")).trim();
-    if (existing) return existing;
+    if (existing) {
+      await chmod(file, 0o600);
+      return existing;
+    }
   } catch (error) {
     if (error?.code !== "ENOENT") throw error;
   }
@@ -52,7 +55,7 @@ export function createAdminApi(origin) {
     let json = null;
     try { json = JSON.parse(text); } catch { /* non-JSON gateway body */ }
     if (!allowFailure && (!response.ok || json?.ok === false)) {
-      throw new Error(`${method} ${route}: HTTP ${response.status} ${json?.error?.code ?? text.slice(0, 300)}`);
+      throw new Error(`${method} ${route}: HTTP ${response.status} ${json?.error?.code ?? "UNEXPECTED_RESPONSE"}`);
     }
     return { response, json, data: json?.data };
   }
@@ -157,6 +160,7 @@ export async function provisionAgents(api, id) {
 
 export async function provisionHiveDemo({ origin, secretDir, connectionId = "hive-demo", hs2Host = "hs2", hs2Port = 10000 }) {
   await mkdir(secretDir, { recursive: true, mode: 0o700 });
+  await chmod(secretDir, 0o700);
   const api = await ownerSession({ origin, secretDir });
   await createHiveConnection(api, { id: connectionId, host: hs2Host, port: hs2Port });
   const enabled = [`${DATABASE}.orders_part`, `${DATABASE}.people_dim`, `${DATABASE}.flip_probe`];

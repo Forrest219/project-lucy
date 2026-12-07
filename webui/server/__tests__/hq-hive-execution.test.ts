@@ -20,6 +20,7 @@ import {
   unknownPartitionProfile,
   unpartitionedProfile
 } from "../hive/index.js";
+import { normalizeHiveQueryArgs } from "../hive/row-policy.js";
 import { mkdtemp, writeFile, mkdir } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -141,13 +142,21 @@ describe("HQ-02..HQ-10 partition gate", () => {
     if (!gate.ok) expect(gate.reason).toBe("hive_partition_predicate_skip_level");
   });
 
+  it("HIVE-05⑤ rejects inline window measures before Hive compilation", () => {
+    expect(normalizeHiveQueryArgs({
+      connectionId: "hive-demo",
+      measures: [{ expr: "sum(amount) over (partition by dt)", name: "windowed" }, "lucy_hive_demo_orders_part.row_count"],
+      limit: 10
+    })).toEqual({ ok: false, reason: "invalid_arguments:lucy_query:measures_expr_forbidden_on_scoped" });
+  });
+
   it("HQ-09 window PARTITION BY does not satisfy table partition bound", () => {
     // OVER is not in the verified AST subset — fail-closed before JDBC.
     const over = checkHivePartitionGate({
       sql: `SELECT SUM(amount) OVER (PARTITION BY dt) AS x FROM ${part} LIMIT 10`,
       profilesByPhysicalTable: fixture.profiles
     });
-    expect(over.ok).toBe(false);
+    expect(over).toMatchObject({ ok: false, reason: "hive_partition_sql_unparseable" });
 
     // Gate only inspects WHERE; a non-partition WHERE still fails HQ-D3.
     const whereOnly = checkHivePartitionGate({

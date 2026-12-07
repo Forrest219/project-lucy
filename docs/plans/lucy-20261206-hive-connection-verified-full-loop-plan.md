@@ -2,9 +2,9 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 分阶段实施计划／**v1.2** |
+| 文档类型 / 版本 | 分阶段实施计划／**v1.3** |
 | 日期 / 功能编号 | 2026-12-06／**REQ-0197**（P0，0.40 核心·波次 4·连接闸，承接 `REQ-0190` W4-4 与 L25-10） |
-| 状态 | S3｜实施部分落地（2026-12-06 开发授权）：Task 1–3 与 Docker 夹具已在分支 `codex/req0197-hive` 实现，未合入 `lucy-v0.40`；Task 4 的自包含冒烟、降级表／慢扫描夹具与正式实机取证未完成；测试台 `NOT RUN`；≠ 功能合同收口；≠ 可上线 |
+| 状态 | S3｜实施部分落地（2026-12-06 开发授权）：Task 1–3 与 Docker 夹具已在分支 `codex/req0197-hive` 实现，未合入 `lucy-v0.40`；Task 4 的自包含冒烟、配置脚本及降级表已写，当前版本待真实栈排练；慢查询夹具与正式取证待完成；测试台 `NOT RUN`；≠ 功能合同收口；≠ 可上线 |
 | 授权边界 | 2026-12-06 已获本条开发授权。剩余实现走独立分支，批 2A 全部判定完成后合入 `lucy-v0.40` |
 | 验收 | Spec `SC-01`–`SC-12`；测试台 [`UAT-SUITE-HIVE-CONNECTION-VERIFIED-FULL-LOOP`](../qa/uat/suites/hive-connection-verified-full-loop/suite.md) |
 | 关联 | [Spec](../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md) · [交叉审阅报告](../reviews/2026-12-06-req0197-hive-connection-cross-review.md) · [需求正文](../backlog/entries/REQ-0197-hive-connection-verified-full-loop.md) · [上游执行侧 Spec](../specs/lucy-20261030-hive-query-execution-spec.md) · [总册 REQ-0190](../backlog/entries/REQ-0190-data-connections-verified-support.md) · [数据库支持矩阵](../governance/database-support-matrix.md) |
@@ -13,6 +13,7 @@
 
 | 版本 | 变更 |
 |---|---|
+| v1.3 | 2026-12-07 落实 HIVE-05⑤及 D-E 裁定，补齐 Task 3／4 正文与排练出口。正式候选拓扑仍留 Phase 3 裁定。 |
 | v1.2 | 2026-12-07 接手复核：Task 2 目标文件与关键改动对齐 `HiveConnectionDrawer`／`HiveCardProbe`／`requestConfirm` 现实现；开工前置 1 的陈旧版本快照改为现值；Task 4 另增（排练候选前）：把 `inbox/` 内的夹具配置脚本入库为 `examples/hive-demo/provision`、冒烟自包含化并补窗口／DML／`unknown`／审计断言，再做一次非正式排练候选（不登记、不合入、与批 1／2A 容器错峰）；Task 3 批次出口的跨进程撤权证据按候选实际拓扑（单体／分进程）条件式取证。 |
 | v1.1 | 2026-12-07 核对 `61126d37`、测试台和支持矩阵，补齐 S3 至 S5 的实施顺序、跨进程验收、候选隔离与收口交接。 |
 | v1.0 | 2026-12-06 **终稿确权（S2）**：同步配对 Spec `v1.0` 定稿，未获开发授权前禁改运行代码。 |
@@ -25,9 +26,9 @@
 
 ## 开工前置
 
-1. 以 Spec 头部「阶段／状态」和测试台为现值。2026-12-06 已获开发授权，`6f513471` 已合入 Worker 三件套与 `hive-driver@1.0.1`。在 `61126d37` 工作区复跑了 Worker、协议、Wave A 执行链和配置共 69 项测试，全部通过。完整 Hive 套件仍为 `NOT RUN`，支持矩阵为 `planned`。Spec 头部版本、状态与变更记录已统一为 v1.2；下一次阶段登记仍须同步需求正文、计划索引、套件尾注和三台勾连表的早期授权快照。 [Spec](../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md) · [测试台](../qa/uat/INDEX.md) · [数据库支持矩阵](../governance/database-support-matrix.md)
+1. 以 Spec 头部「阶段／状态」和测试台为现值。2026-12-06 已获开发授权，`6f513471` 已合入 Worker 三件套与 `hive-driver@1.0.1`。在 `61126d37` 工作区复跑了 Worker、协议、Wave A 执行链和配置共 69 项测试，全部通过。完整 Hive 套件仍为 `NOT RUN`，支持矩阵为 `planned`。Spec 头部版本、状态与变更记录已统一为 v1.3；下一次阶段登记仍须同步需求正文、计划索引、套件尾注和三台勾连表的早期授权快照。 [Spec](../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md) · [测试台](../qa/uat/INDEX.md) · [数据库支持矩阵](../governance/database-support-matrix.md)
 2. 沿用已完成的真机协议核验结论（Node.js 路线 GO）。默认基线为 binary＋SASL PLAIN，HTTP 空密码会返回 401，`nosasl` 使用对应服务端认证配置。协议探测已确认元数据 RPC 和原始列数据保真，同时留下 one-shot Worker 的取消竞态。建夹具时把复跑所需的确认结果纳入正式跑次，按实际认证模式记录证据。 [Spec 变更记录](../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md#changelog)
-3. 从 `lucy-v0.40` 干净基线开独立分支和工作树，记录基线 SHA。先做 Task 4 的真实 HS2 夹具预检和 Task 1 的路由、凭据与三态采集，随后接 Task 2 前端及 Task 3 执行链。Task 3 的双进程终验使用 `REQ-0171` 稳定候选上实际的 UDS 代次同步与撤权契约。批 2A 的 WRC／CDP／LCR／RWD 全部完成判定（含返修候选）后，才将 Hive 剩余改动合入 `lucy-v0.40`。当前 CDP 整套判定为 FAIL，已有窄路径 PASS 可用来定位联调范围。 [0.40 S5 批次计划](../roadmap/lucy-20261206-v040-s5-batch-plan.md) · [测试台](../qa/uat/INDEX.md)
+3. 从 `lucy-v0.40` 干净基线开独立分支和工作树，记录基线 SHA。先做 Task 4 的真实 HS2 夹具预检和 Task 1 的路由、凭据与三态采集，随后接 Task 2 前端及 Task 3 执行链。Phase 3 按正式候选实际拓扑裁定撤权取证范围。分进程预演使用 `REQ-0171` 候选的 UDS 代次同步与 WAL 写运行态。批 2A 的 WRC／CDP／LCR／RWD 全部完成判定（含返修候选）后，才将 Hive 剩余改动合入 `lucy-v0.40`。当前 CDP 整套判定为 FAIL，已有窄路径 PASS 可用来定位联调范围。 [0.40 S5 批次计划](../roadmap/lucy-20261206-v040-s5-batch-plan.md) · [测试台](../qa/uat/INDEX.md)
 
 ## 任务分解
 
@@ -58,7 +59,7 @@
   1. `acl.ts`（`PolicySnapshot`、`effectivePermissions`、`lucyCatalog`）、`row-policy-capability.ts` 与 `mcp-proxy.ts`（`connection_list`）接入统一连接读视图；`lucy_catalog` 经 `hiveDiscoveryFromProfiles()` 输出授权 Hive 表的 `partitionStatus` 与有序 `partitionKeys`；打通控制面（`:5174`）变更 `hive-connections.yaml`／`enabled_tables`／分区画像（含降级 `unknown`）向独立数据面（`:7879`，对齐 `REQ-0171`）的 UDS 代次同步与 `authorization-barrier` 在途撤权拦截。
   2. `mcp-proxy.ts` 启动期正式调用 `registerHiveProxyExecutionContext()`，串联 `source-closure.ts` → `row-policy.ts` → `compile-bridge.ts`（`dialect=hive`，零凭据）→ `ast-check.ts` → `partition-gate.ts` → 受管 Node.js HS2 Thrift Worker。
   3. 对 `partition-gate.ts` 实施 3 项必做修补：① 独立核验 Agent 原始请求分区谓词，严防 Row Policy 命中 `p1`/`p2` 代偿分区边界或扭曲拒绝码；② 补齐 `p >= const1 AND p <= const2` 双边闭区间规范化；③ 按物理表别名/作用域绑定聚合前谓词。验证 `SC-05`、`SC-06`、`SC-07`、`SC-08`、`SC-09` 及全部精确稳定拒绝码与 KTX 回归零退化。
-- **批次出口**：先在 `hq-hive-execution.test.ts` 和现有 `p1-hive-*` 套件中覆盖上述分区边界与正常调用路径。复用 `webui/server/runtime/access-guard-channel.ts` 及 `REQ-0171` 的跨进程回执和屏障。对 `HIVE-03`／`HIVE-04`／`HIVE-07` 补充跨进程证据：在独立 `:5174`／`:7879` 上记录写入前后的策略／目录代次、Proxy 回执和快照。分别在请求进入 HS2 前删除连接、收窄启用表、将目标表画像降为 `unknown`，确认旧代次在途请求被拦、目标表的 HS2 执行次数为零，其他授权表和 Agent 仍能问数。覆盖回执失败及恢复后的重试，验证写入结果与实际生效状态一致。
+- **批次出口**：先在 `hq-hive-execution.test.ts` 和现有 `p1-hive-*` 套件中覆盖上述分区边界与正常调用路径。复用 `webui/server/runtime/access-guard-channel.ts` 及 `REQ-0171` 的跨进程回执和屏障。分进程预演以及采用分进程的正式候选，对 `HIVE-03`／`HIVE-04`／`HIVE-07` 补充跨进程证据：在独立 `:5174`／`:7879` 上记录写入前后的策略／目录代次、Proxy 回执和快照。分别在请求进入 HS2 前删除连接、收窄启用表、将目标表画像降为 `unknown`，确认旧代次在途请求被拦、目标表的 HS2 执行次数为零，其他授权表和 Agent 仍能问数。覆盖回执失败及恢复后的重试，验证写入结果与实际生效状态一致。若候选采用单体，记录相同写入在目录和问数中的生效情况，跨进程证据单列。
 
 ### Task 4：隔离 Docker HiveServer2 冻结样本夹具、冒烟脚本、UAT 取证与矩阵晋级 `verified`
 
@@ -67,6 +68,7 @@
   1. 构建确定性 HiveServer2 容器夹具：固定无下划线网络名 `lucy-hive-demo`（规避 `URISyntaxException`），显式配置 standalone 本地聚合执行引擎与本地 warehouse 路径（确保 `COUNT(*)`/`SUM(amount)` 真实执行），配置 `healthcheck` 与 `start_period`，种入冻结样本（二级分区表 `orders_part(dt, region)` 6 行含 `order_id=9007199254740993` 与 `DECIMAL(18,2)` ＋非分区表 `people_dim` 3 行＋受控 `unknown` 元数据测试表；严禁自插自查、严禁 Doris 冒充）。
   2. 跑通 `npm run smoke:p0:hive-demo` 与前台 Chrome UAT（`HIVE-R0`–`HIVE-07`）并落盘跑次报告 → 更新支持矩阵（Hive 从 §3.1 移入 §3 由 `planned` 晋级 `verified`，对外口径与 `data-sources.html` 同步明示不含客户专网 Kerberos/Knox 认证组合）与 `version-matrix.md` §4（仅命令指针）→ 执行 `HIVE-08` 核验矩阵指针后整体判 PASS（`SC-10`、`SC-11`、`SC-12`）。
 - **首个工程切片**：复用 `deploy/compose/docker-compose.uat-hive-local.yml` 的镜像与网络经验，单独构建数据执行夹具。先用 `docker compose -f deploy/compose/docker-compose.hive-demo.yml config -q` 校验编排，再从空卷启动，验证隔离栈 healthy、冻结样本计数与聚合真值。验证默认 `none` 链路，并为 `nosasl` 与基础认证配置匹配的 HS2 服务端场景，记录认证正例和拒绝原因。先确定可稳定重放的 `unknown` 诱因和可观察的在途取消条件，再接完整 smoke。
+- **非正式排练**：等待本机空闲窗口。从干净候选起隔离栈，用 `examples/hive-demo/provision.mjs` 与自包含冒烟验证配置、正反例及按请求关联的审计。按实际入口验证 HIVE-05⑤／⑦；慢查询场景在 HS2 执行阶段验证 MCP 断连取消。排练与批 1／2A 错峰，证据留在 `inbox/`，不登记 INDEX、不推进阶段。
 - **证据要求**：正式候选使用干净提交，记录 SHA、镜像摘要、KTX 和 HS2 版本、进程拓扑、用例实际值与脱敏证据。前台 Chrome 1920×1080 的页面就绪与 API 耗时分列。纯 MCP 使用全量授权、`region='East'` 行策略、无权三个独立 Agent，验证可通过 `lucy_catalog` 和零执行的 `lucy_explain_query` 查到正确的分区边界，再执行有界问数。冻结真值含 `2 / "300.75"`、`4 / "500.75"`、`6 / "700.75"`、非分区表 3 行和 `BIGINT` `"9007199254740993"`。
 
 ## 浏览器验证

@@ -98,6 +98,43 @@ afterEach(() => {
 });
 
 describe("CreateConnectionDrawer", () => {
+  it("keeps the Hive creation drawer open while saving and closes after the write even if refresh fails", async () => {
+    let finishWrite!: (response: Response) => void;
+    const pendingWrite = new Promise<Response>((resolve) => { finishWrite = resolve; });
+    const reply = (data: unknown) => new Response(JSON.stringify({ ok: true, data }), { status: 200 });
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith("/api/admin/hive/connections") && init?.method === "POST") {
+        return JSON.parse(String(init.body)).dryRun ? reply({ diff: "" }) : pendingWrite;
+      }
+      return reply({});
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const { client, onClose } = renderDrawer();
+    const invalidate = vi.spyOn(client, "invalidateQueries")
+      .mockRejectedValueOnce(new Error("read failed")).mockResolvedValue(undefined);
+    fireEvent.change(screen.getByTestId("create-connection-driver"), { target: { value: "hive" } });
+    fireEvent.change(screen.getByLabelText("连接 ID"), { target: { value: "hive-demo" } });
+    fireEvent.change(screen.getByLabelText("主机"), { target: { value: "hs2" } });
+    fireEvent.change(screen.getByLabelText("数据库"), { target: { value: "default" } });
+    fireEvent.click(screen.getByRole("button", { name: "预览" }));
+    fireEvent.click(await screen.findByRole("button", { name: "确认创建" }));
+    await waitFor(() => expect(screen.getByTestId("hive-connection-drawer-close")).toBeDisabled());
+    fireEvent.keyDown(screen.getByTestId("hive-connection-drawer"), { key: "Escape" });
+    expect(onClose).not.toHaveBeenCalled();
+
+    finishWrite(reply({ written: true }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+    expect(toastMocks.success).toHaveBeenCalledWith("连接已创建");
+    await waitFor(() => expect(toastMocks.error).toHaveBeenCalledWith(
+      "变更已保存，刷新连接列表失败", expect.objectContaining({ action: expect.any(Object) })
+    ));
+    const retry = toastMocks.error.mock.lastCall?.[1].action;
+    invalidate.mockClear();
+    retry.onClick();
+    expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ queryKey: ["project"] }), { throwOnError: true });
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(2);
+  });
+
   it("blocks preview until required fields are filled", () => {
     renderDrawer();
     fireEvent.click(screen.getByTestId("create-connection-preview-btn"));

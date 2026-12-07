@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { apiPost, userFacingApiErrorMessage } from "../../lib/apiClient";
+import { ApiError, apiPost, userFacingApiErrorMessage } from "../../lib/apiClient";
 import { Button, StatusPill } from "../ui";
 
 type ProbeState =
@@ -18,7 +18,10 @@ export function HiveCardProbe({ id }: { id: string }) {
       const result = await apiPost<{ serverVersion: string }>(`/api/admin/hive/connections/${encodeURIComponent(id)}/test`, {});
       setState({ kind: "ok", serverVersion: result.serverVersion });
     } catch (cause) {
-      setState({ kind: "failed", message: userFacingApiErrorMessage(cause) });
+      const message = cause instanceof ApiError
+        ? userFacingApiErrorMessage(cause)
+        : "连通测试失败，请重试";
+      setState({ kind: "failed", message });
     }
   }
 
@@ -32,7 +35,11 @@ export function HiveCardProbe({ id }: { id: string }) {
         </StatusPill>
       ) : null}
       {state.kind === "failed" ? (
-        <StatusPill tone="danger" data-testid={`hive-probe-${id}`}>{state.message}</StatusPill>
+        <StatusPill tone="danger" data-testid={`hive-probe-${id}`}>
+          {state.message.split(/(HS2|NONE／NOSASL／LDAP)/).map((part, index) =>
+            index % 2 === 1 ? <span key={index} className="notranslate" translate="no">{part}</span> : part
+          )}
+        </StatusPill>
       ) : null}
     </>
   );

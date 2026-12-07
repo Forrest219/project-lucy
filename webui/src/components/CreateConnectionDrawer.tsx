@@ -463,7 +463,8 @@ export function CreateConnectionDrawer({
   }, [open]);
 
   useEffect(() => {
-    if (!open) return;
+    // The Hive drawer owns dismissal, including its busy-state guard.
+    if (!open || form.databaseType === "hive") return;
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") {
         close();
@@ -473,7 +474,7 @@ export function CreateConnectionDrawer({
     return () => document.removeEventListener("keydown", onKey);
     // close() is recreated each render; bind to the current open/onClose pair.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, onClose]);
+  }, [open, onClose, form.databaseType]);
 
   useEffect(() => {
     setProbeResult(null);

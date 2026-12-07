@@ -86,12 +86,19 @@ describe("Hive 连接抽屉", () => {
     await screen.findByText("正在同步分区画像…");
     expect(screen.getByTestId("hive-connection-drawer-close")).toBeDisabled();
     fireEvent.keyDown(screen.getByTestId("hive-connection-drawer"), { key: "Escape" });
+    const overlay = document.querySelector(".pl-drawer-overlay");
+    if (!overlay) throw new Error("The Hive drawer overlay was not rendered");
+    fireEvent.pointerDown(overlay, { button: 0, pointerType: "mouse" });
+    fireEvent.pointerUp(overlay, { button: 0, pointerType: "mouse" });
+    fireEvent.click(overlay);
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByTestId("hive-connection-drawer")).toBeInTheDocument();
 
     resolve([]);
     await screen.findByText("库内未发现用户表");
     await waitFor(() => expect(screen.getByTestId("hive-connection-drawer-close")).toBeEnabled());
+    fireEvent.keyDown(screen.getByTestId("hive-connection-drawer"), { key: "Escape" });
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("保存与同步的完成提示不等待列表刷新", async () => {

@@ -393,6 +393,7 @@ describe("Hive managed connection probe", () => {
       ]) {
         const result = await app.inject({ method: "POST", url, payload: { connection } });
         expect(result.statusCode).toBe(400);
+        expect(result.json().error.code).toBe("HIVE_CONNECTION_INVALID");
       }
       expect(probe).not.toHaveBeenCalled();
     } finally {
@@ -423,22 +424,31 @@ describe("Hive managed connection probe", () => {
 
 describe("Hive probe failure classification", () => {
   it.each([
-    ["network", "HIVE_PROBE_NETWORK_FAILED", "主机与端口"],
-    ["timeout", "HIVE_PROBE_TIMEOUT", "认证方式"],
-    ["internal", "HIVE_PROBE_FAILED", "Hive 连接测试失败"]
-  ])("reports %s as %s without remote detail", async (category, code, hint) => {
-    const probe = vi.fn().mockResolvedValue({ ok: false, category, detail: "do not expose" });
+    ["auth", 422, "HIVE_PROBE_AUTH_FAILED", "认证失败"],
+    ["network", 422, "HIVE_PROBE_NETWORK_FAILED", "主机与端口"],
+    ["timeout", 422, "HIVE_PROBE_TIMEOUT", "认证方式"],
+    ["invalid", 400, "HIVE_CONNECTION_INVALID", "参数或凭据"],
+    ["internal", 422, "HIVE_PROBE_FAILED", "Hive 连接测试失败"]
+  ])("reports %s with HTTP %s and %s for saved and unsaved connections", async (category, status, code, hint) => {
+    const probe = vi.fn().mockResolvedValue({ ok: true, serverVersion: "4.0.0" });
     const app = buildApp({ probe });
+    const connection = { id: "hive-demo", host: "hs2", auth: { kind: "none" } };
     try {
-      const result = await app.inject({
-        method: "POST",
-        url: "/api/admin/hive/connections/probe",
-        payload: { connection: { id: "hive-demo", host: "hs2", auth: { kind: "none" } } }
+      const created = await app.inject({
+        method: "POST", url: "/api/admin/hive/connections", payload: { connection }
       });
-      expect(result.statusCode).toBe(422);
-      expect(result.json().error.code).toBe(code);
-      expect(result.json().error.message).toContain(hint);
-      expect(result.body).not.toContain("do not expose");
+      expect(created.statusCode).toBe(200);
+      probe.mockResolvedValue({ ok: false, category, detail: "do not expose" });
+      for (const request of [
+        { url: "/api/admin/hive/connections/probe", payload: { connection } },
+        { url: "/api/admin/hive/connections/hive-demo/test", payload: {} }
+      ]) {
+        const response = await app.inject({ method: "POST", ...request });
+        expect(response.statusCode).toBe(status);
+        expect(response.json().error.code).toBe(code);
+        expect(response.json().error.message).toContain(hint);
+        expect(response.body).not.toContain("do not expose");
+      }
     } finally {
       await app.close();
     }

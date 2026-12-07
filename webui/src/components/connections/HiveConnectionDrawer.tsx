@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiDelete, apiGet, apiPost, apiPut } from "../../lib/apiClient";
 import { validateConnectionId } from "../../lib/connectionId";
@@ -64,7 +65,7 @@ function HiveConnectionForm({ saved, existingIds, onClose, onBack, onBusyChange 
   const [username, setUsername] = useState(saved?.auth.username ?? "");
   const [credential, setCredential] = useState("");
   const [diff, setDiff] = useState<string | null>(null);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState<ReactNode>("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState("");
   const busy = pending !== "";
@@ -115,12 +116,17 @@ function HiveConnectionForm({ saved, existingIds, onClose, onBack, onBusyChange 
   // The write is already acknowledged by the API. Refetching the list also re-probes unrelated
   // connections, so the drawer must not wait for it before reporting the result.
   function refresh() {
+    const options = { throwOnError: true };
     void Promise.all([
-      client.invalidateQueries({ queryKey: queryKeys.project }),
-      client.invalidateQueries({ queryKey: queryKeys.connections }),
-      client.invalidateQueries({ queryKey: queryKeys.sources }),
-      client.invalidateQueries({ queryKey: ["hive-connection"] })
-    ]).catch(() => undefined);
+      client.invalidateQueries({ queryKey: queryKeys.project }, options),
+      client.invalidateQueries({ queryKey: queryKeys.connections }, options),
+      client.invalidateQueries({ queryKey: queryKeys.sources }, options),
+      client.invalidateQueries({ queryKey: ["hive-connection"] }, options)
+    ]).catch(() => {
+      toast.error("变更已保存，刷新连接列表失败", {
+        action: { label: "重试刷新", onClick: refresh }
+      });
+    });
   }
 
   return (
@@ -157,7 +163,7 @@ function HiveConnectionForm({ saved, existingIds, onClose, onBack, onBusyChange 
           const result = saved?.auth.kind === "ldap" && auth === "ldap" && !credential
             ? await apiPost<{ serverVersion: string }>(`${route}/test`, {})
             : await apiPost<{ serverVersion: string }>(`${PATH}/probe`, { connection, ...(credential ? { credential } : {}) });
-          setMessage(`连接测试通过 · HiveServer2 ${result.serverVersion}`);
+          setMessage(<>连接测试通过 · <span className="notranslate" translate="no">HiveServer2 {result.serverVersion}</span></>);
         })}>连通测试</Button>
         {diff === null
           ? <Button disabled={!canSave || busy || !supportedAuth} onClick={() => void run("正在生成预览…", async () => {
@@ -166,6 +172,7 @@ function HiveConnectionForm({ saved, existingIds, onClose, onBack, onBusyChange 
           })}>预览</Button>
           : <Button disabled={!canSave || busy} onClick={() => void run("正在连通测试并保存…", async () => {
             await apiPost(PATH, { connection, dryRun: false, ...(credential ? { credential } : {}) });
+            toast.success(saved ? "连接修改已保存" : "连接已创建");
             refresh();
             onClose();
           })}>{saved ? "保存修改" : "确认创建"}</Button>}
@@ -182,6 +189,7 @@ function HiveConnectionForm({ saved, existingIds, onClose, onBack, onBusyChange 
             if (!await requestConfirm({ title: "删除 Hive 连接", description: <span className="notranslate" translate="no">{saved.id}</span>, confirmLabel: "删除连接", tone: "danger" })) return;
             await run("正在删除连接…", async () => {
               await apiDelete(route);
+              toast.success("连接已删除");
               refresh();
               onClose();
             });
