@@ -2,9 +2,9 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 分阶段实施计划／**v1.1** |
+| 文档类型 / 版本 | 分阶段实施计划／**v1.2** |
 | 日期 / 功能编号 | 2026-12-06／**REQ-0197**（P0，0.40 核心·波次 4·连接闸，承接 `REQ-0190` W4-4 与 L25-10） |
-| 状态 | S3｜实施部分落地（2026-12-06 开发授权）：开工前置协议核验（GO）与 Task 1 Worker 部分（`hive/hs2-worker.ts` 三件套 + 32 单测）已完成；Task 1 其余与 Task 2–4 未实施；测试台 `NOT RUN`；≠ 功能合同收口；≠ 可上线 |
+| 状态 | S3｜实施部分落地（2026-12-06 开发授权）：Task 1–3 与 Docker 夹具已在分支 `codex/req0197-hive` 实现，未合入 `lucy-v0.40`；Task 4 的自包含冒烟、降级表／慢扫描夹具与正式实机取证未完成；测试台 `NOT RUN`；≠ 功能合同收口；≠ 可上线 |
 | 授权边界 | 2026-12-06 已获本条开发授权。剩余实现走独立分支，批 2A 全部判定完成后合入 `lucy-v0.40` |
 | 验收 | Spec `SC-01`–`SC-12`；测试台 [`UAT-SUITE-HIVE-CONNECTION-VERIFIED-FULL-LOOP`](../qa/uat/suites/hive-connection-verified-full-loop/suite.md) |
 | 关联 | [Spec](../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md) · [交叉审阅报告](../reviews/2026-12-06-req0197-hive-connection-cross-review.md) · [需求正文](../backlog/entries/REQ-0197-hive-connection-verified-full-loop.md) · [上游执行侧 Spec](../specs/lucy-20261030-hive-query-execution-spec.md) · [总册 REQ-0190](../backlog/entries/REQ-0190-data-connections-verified-support.md) · [数据库支持矩阵](../governance/database-support-matrix.md) |
@@ -13,6 +13,7 @@
 
 | 版本 | 变更 |
 |---|---|
+| v1.2 | 2026-12-07 接手复核：Task 2 目标文件与关键改动对齐 `HiveConnectionDrawer`／`HiveCardProbe`／`requestConfirm` 现实现；开工前置 1 的陈旧版本快照改为现值；Task 4 另增（排练候选前）：把 `inbox/` 内的夹具配置脚本入库为 `examples/hive-demo/provision`、冒烟自包含化并补窗口／DML／`unknown`／审计断言，再做一次非正式排练候选（不登记、不合入、与批 1／2A 容器错峰）；Task 3 批次出口的跨进程撤权证据按候选实际拓扑（单体／分进程）条件式取证。 |
 | v1.1 | 2026-12-07 核对 `61126d37`、测试台和支持矩阵，补齐 S3 至 S5 的实施顺序、跨进程验收、候选隔离与收口交接。 |
 | v1.0 | 2026-12-06 **终稿确权（S2）**：同步配对 Spec `v1.0` 定稿，未获开发授权前禁改运行代码。 |
 | v0.2-draft | 2026-12-06 按交叉审阅报告（F-01–F-09）与委托人四项裁决修订：明确内置受管 Node.js HS2 Thrift/TCLIService Worker（零 JRE）及 0.5 天真机协议核验门槛；将「写隔离、读统一」共享层改造（`project.ts`/`index.ts`/`semantic-assets.ts`/`source-closure.ts`/`acl.ts`/`row-policy-capability.ts`/`mcp-proxy.ts`）、`partition-gate.ts` 三项定向修补、`.lucy/hive-secrets/` 独立凭据托管、5 项术语主表补录、连接删除闭环及无下划线 Docker 网络与本地聚合引擎配置逐项拆入 Task 1–4。 |
@@ -24,7 +25,7 @@
 
 ## 开工前置
 
-1. 以 Spec 头部「阶段／状态」和测试台为现值。2026-12-06 已获开发授权，`6f513471` 已合入 Worker 三件套与 `hive-driver@1.0.1`。在 `61126d37` 工作区复跑了 Worker、协议、Wave A 执行链和配置共 69 项测试，全部通过。完整 Hive 套件仍为 `NOT RUN`，支持矩阵为 `planned`。Spec「状态」及变更记录均写 v1.1，版本元数据仍为 v1.0，导致雷达显示 v1.0。下一次阶段登记同步校正版本元数据，以及需求正文、计划索引、套件尾注和三台勾连表的早期授权快照。 [Spec](../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md) · [测试台](../qa/uat/INDEX.md) · [数据库支持矩阵](../governance/database-support-matrix.md)
+1. 以 Spec 头部「阶段／状态」和测试台为现值。2026-12-06 已获开发授权，`6f513471` 已合入 Worker 三件套与 `hive-driver@1.0.1`。在 `61126d37` 工作区复跑了 Worker、协议、Wave A 执行链和配置共 69 项测试，全部通过。完整 Hive 套件仍为 `NOT RUN`，支持矩阵为 `planned`。Spec 头部版本、状态与变更记录已统一为 v1.2；下一次阶段登记仍须同步需求正文、计划索引、套件尾注和三台勾连表的早期授权快照。 [Spec](../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md) · [测试台](../qa/uat/INDEX.md) · [数据库支持矩阵](../governance/database-support-matrix.md)
 2. 沿用已完成的真机协议核验结论（Node.js 路线 GO）。默认基线为 binary＋SASL PLAIN，HTTP 空密码会返回 401，`nosasl` 使用对应服务端认证配置。协议探测已确认元数据 RPC 和原始列数据保真，同时留下 one-shot Worker 的取消竞态。建夹具时把复跑所需的确认结果纳入正式跑次，按实际认证模式记录证据。 [Spec 变更记录](../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md#changelog)
 3. 从 `lucy-v0.40` 干净基线开独立分支和工作树，记录基线 SHA。先做 Task 4 的真实 HS2 夹具预检和 Task 1 的路由、凭据与三态采集，随后接 Task 2 前端及 Task 3 执行链。Task 3 的双进程终验使用 `REQ-0171` 稳定候选上实际的 UDS 代次同步与撤权契约。批 2A 的 WRC／CDP／LCR／RWD 全部完成判定（含返修候选）后，才将 Hive 剩余改动合入 `lucy-v0.40`。当前 CDP 整套判定为 FAIL，已有窄路径 PASS 可用来定位联调范围。 [0.40 S5 批次计划](../roadmap/lucy-20261206-v040-s5-batch-plan.md) · [测试台](../qa/uat/INDEX.md)
 
@@ -43,10 +44,10 @@
 
 ### Task 2：术语登记与 WebUI `/connections` 原生 Hive 管理面接入（TDD）
 
-- **目标文件**：`webui/docs/00-product-terminology-standard.md`、`webui/src/lib/connectionId.ts`、`webui/src/components/CreateConnectionDrawer.tsx`、`webui/src/components/connections/EditConnectionDialog.tsx`、`webui/src/components/DeleteConnectionDrawer.tsx`、`webui/src/pages/connections/ConnectionOverview.tsx` 及组件单测。
+- **目标文件**：`webui/docs/00-product-terminology-standard.md`、`webui/src/lib/connectionId.ts`、`webui/src/components/CreateConnectionDrawer.tsx`、`webui/src/components/connections/HiveConnectionDrawer.tsx`、`webui/src/components/connections/HiveCardProbe.tsx`、`webui/src/pages/connections/ConnectionOverview.tsx` 及组件单测。
 - **关键改动**：
   1. 先将 5 项 Hive 术语（`Hive Table Partition`、`Partition Key`、`Partition Bound`、`Partition Predicate Gate`、`Hive JDBC Worker`）补录至 `webui/docs/00-product-terminology-standard.md` 主表；在 `connectionId.ts` 的 `DATABASE_TYPES` 新增 `hive`（默认端口 `10000`）。
-  2. 在 `CreateConnectionDrawer`、`EditConnectionDialog`、`DeleteConnectionDrawer` 与 `ConnectionOverview` 按 `origin === "hive"` 原生接入 Hive 新建（支持 `none`/`nosasl`/`ldap`，标注 `HIV25` 专网认证）、编辑（`dryRun` diff ＋探测回滚）、删除（清理凭据）、连通测试、分区画像同步与表清单展示（固定态「预期只读」）。
+  2. 在 `CreateConnectionDrawer`（选 Hive 后进入）、`HiveConnectionDrawer`（新建／编辑共用）与 `ConnectionOverview` 按 `origin === "hive"` 原生接入 Hive 新建（支持 `none`/`nosasl`/`ldap`，标注 `HIV25` 专网认证）、编辑（`dryRun` diff ＋探测回滚）、删除（`requestConfirm` 确认并清理凭据）、卡片按需连通测试（页面加载不探测）、分区画像同步与表清单展示（固定态「预期只读」）。
   3. 在卡片与表清单直观呈现 `partitioned`（含有序分区键 `dt, region`）、`unpartitioned` 与 `unknown` 拒绝原因，直达统一「维护启用表范围」；涉及浮层遵循 `15-components-overlay.md` Radix 规范，所有技术标识加 `translate="no"` 与 `notranslate`（`SC-01`、`SC-02`、`SC-04`、`SC-11`）。
 - **批次出口**：复用现有 `/connections` 与 `components/ui` 原语，在 `webui/src/__tests__/connection-overview.test.tsx` 补回归。用真实前台浏览器先走一次新建、编辑失败回滚、分区画像、启用表、删除，并分列记录浏览器就绪与 API 耗时。 [页面蓝图](../../webui/docs/design-system/25-new-page-blueprint.md)
 
