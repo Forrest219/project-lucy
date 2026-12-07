@@ -22,11 +22,32 @@ const files = new Map<string, ParsedFile>();
 const pending = new Map<string, Promise<FileRead | null>>();
 let retainedBytes = 0;
 
+// Iterative, allocation-light deep freeze (REQ-0171 D171-06): no per-object
+// `Object.values` array across the hundreds of thousands of manifest nodes.
+// Returns false on the first non-plain object (Date, Set, Uint8Array, ...).
 function freezeValue(value: unknown): boolean {
-  if (value === null || typeof value !== "object" || Object.isFrozen(value)) return true;
-  if (!Array.isArray(value) && Object.getPrototypeOf(value) !== Object.prototype) return false;
-  Object.freeze(value);
-  return Object.values(value).every(freezeValue);
+  if (value === null || typeof value !== "object") return true;
+  const stack: object[] = [value];
+  while (stack.length > 0) {
+    const node = stack.pop() as Record<string, unknown>;
+    if (Object.isFrozen(node)) continue;
+    const isArray = Array.isArray(node);
+    if (!isArray && Object.getPrototypeOf(node) !== Object.prototype) return false;
+    Object.freeze(node);
+    if (isArray) {
+      const items = node as unknown as unknown[];
+      for (let i = 0; i < items.length; i += 1) {
+        const child = items[i];
+        if (child !== null && typeof child === "object") stack.push(child);
+      }
+    } else {
+      for (const key in node) {
+        const child = node[key];
+        if (child !== null && typeof child === "object") stack.push(child);
+      }
+    }
+  }
+  return true;
 }
 
 function forget(file: string): void {
@@ -98,6 +119,27 @@ export async function residentCatalogYamlByDigest(filePath: string, digest: stri
   }
   const cached = files.get(file);
   return cached?.digest === digest ? cached.value : undefined;
+}
+
+/**
+ * The resident frozen value for this file when its current stat signature (and
+ * any accepted revision digest) still matches, else `undefined`. Never reads or
+ * parses and never inserts: lets a cold scan reuse an existing parse without
+ * retaining a new one.
+ */
+export async function peekResidentCatalogYaml(filePath: string): Promise<{ value: unknown } | undefined> {
+  try {
+    const file = await coalescedRealpath(filePath);
+    const cached = files.get(file);
+    if (!cached) return undefined;
+    const meta = metaSignature(await coalescedStat(file));
+    const accepted = currentRevisionLedger()?.get(file);
+    const verifiedDigest = accepted?.meta === meta ? accepted.digest : undefined;
+    if (cached.meta !== meta || (verifiedDigest !== undefined && cached.digest !== verifiedDigest)) return undefined;
+    return { value: cached.value };
+  } catch {
+    return undefined;
+  }
 }
 
 /** Reuse file facts only. Callers own path admission, validation and authorization. */

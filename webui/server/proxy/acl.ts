@@ -52,6 +52,8 @@ import {
   type CapabilitySourceRef
 } from "./agent-constraints.js";
 import { createRowPolicyCatalogPhase, type RowPolicyCatalogPhase } from "./row-policy-catalog.js";
+import { parseAccessConfigTextInScope } from "./access-config-parse-scope.js";
+import { terminateIdleYamlParseWorker } from "../yaml-parse-async.js";
 import { UNSCOPED_METADATA_DENIAL, UNSCOPED_METADATA_GATE_TOOLS } from "./unscoped-metadata-denial.js";
 import {
   expandRowPolicySelector as expandRowPolicyTemplateSelector,
@@ -1961,6 +1963,62 @@ async function touchCompileRoleSlice(): Promise<void> {
   }
 }
 
+// REQ-0171 D171-06 (SC-08) — a single wide Role compiles thousands of tables inside
+// one compileRoleFromArguments call. Scoped row grants are therefore compiled in
+// table slices with a cooperative yield between slices, and the control-plane
+// prepareRolesOnly phase memo keeps only a bounded window of parsed manifests.
+const COMPILE_TABLE_SLICE = 64;
+const BOUNDED_PHASE_MAX_MANIFEST_FILES = 48;
+const BOUNDED_PHASE_MAX_SOURCE_CATALOGS = 256;
+const boundedCatalogPhases = new WeakSet<RowPolicyCatalogPhase>();
+
+function createBoundedCatalogPhase(): RowPolicyCatalogPhase {
+  const phase = createRowPolicyCatalogPhase();
+  boundedCatalogPhases.add(phase);
+  return phase;
+}
+
+function trimOldestEntries(map: Map<string, unknown>, max: number): void {
+  while (map.size > max) {
+    const oldest = map.keys().next().value;
+    if (oldest === undefined) return;
+    map.delete(oldest);
+  }
+}
+
+function pruneBoundedCatalogPhase(phase: RowPolicyCatalogPhase | undefined): void {
+  if (!phase || !boundedCatalogPhases.has(phase)) return;
+  trimOldestEntries(phase.files, BOUNDED_PHASE_MAX_MANIFEST_FILES);
+  trimOldestEntries(phase.entries, BOUNDED_PHASE_MAX_SOURCE_CATALOGS);
+}
+
+type ScopedRowGrantSource = Parameters<typeof compileScopedRowGrant>[1][number];
+
+async function compileScopedRowGrantInSlices(
+  rowPolicy: unknown,
+  sources: ScopedRowGrantSource[],
+  catalogPhase: RowPolicyCatalogPhase | undefined
+): ReturnType<typeof compileScopedRowGrant> {
+  const options = catalogPhase ? { catalogPhase } : undefined;
+  if (sources.length <= COMPILE_TABLE_SLICE) return compileScopedRowGrant(rowPolicy, sources, options);
+  const predicates: ResolvedRowPolicyPredicate[] = [];
+  const bySource = new Map<string, ResolvedRowPolicyPredicate[]>();
+  for (let start = 0; start < sources.length; start += COMPILE_TABLE_SLICE) {
+    await touchCompileRoleSlice();
+    const compiled = await compileScopedRowGrant(rowPolicy, sources.slice(start, start + COMPILE_TABLE_SLICE), options);
+    if (!compiled.ok || compiled.grant.kind !== "scoped") return compiled;
+    for (const predicate of compiled.grant.predicates) predicates.push(predicate);
+    for (const [key, arm] of compiled.grant.bySource ?? []) {
+      if (!bySource.has(key)) bySource.set(key, arm);
+    }
+    pruneBoundedCatalogPhase(catalogPhase);
+  }
+  return {
+    ok: true,
+    grant: { kind: "scoped", digest: rowGrantDigest(predicates), predicates, orArms: [predicates], bySource }
+  };
+}
+
 function createCompileSliceTracker(): CompileSliceTracker {
   return {
     sessionStartedMs: performance.now(),
@@ -2440,7 +2498,7 @@ async function compileRole(
       const rowAccess = typeof selector.row_access === "string" ? normalizeRef(selector.row_access) : "all";
       let multiScoped: Extract<RowGrant, { kind: "scoped" }> | undefined;
       if (rowAccess === "scoped") {
-        const compiled = await compileScopedRowGrant(
+        const compiled = await compileScopedRowGrantInSlices(
           selector.row_policy,
           matches.map((entry) => ({
             connectionId: entry.connectionId,
@@ -2448,7 +2506,7 @@ async function compileRole(
             schema: entry.schema,
             schemaDisplay: entry.schemaDisplay
           })),
-          catalogPhase ? { catalogPhase } : undefined
+          catalogPhase
         );
         if (!compiled.ok) {
           // Lucy v0.25 (L25-14 §3.5) — the failure reason carries the four-tuple
@@ -4727,7 +4785,7 @@ async function commitEffectivePolicyUnlocked(
     accessYamlContent = content;
     let parsed: unknown;
     try {
-      parsed = parse(content);
+      parsed = parseAccessConfigTextInScope(content, (text) => parse(text) as AccessConfig);
     } catch (err) {
       throw err;
     }
@@ -4924,7 +4982,7 @@ async function commitEffectivePolicyUnlocked(
     // 整份清单重读），且读到的是当前字节而非旧 display cache。该对象只挂在本地
     // 参数集上、随本趟结束即弃：已提交代次使用下方另行构造的 requestRoleCompileContext
     // （保持无 phase），数据面请求永不复用它；其余提交路径不挂，行为不变。
-    catalogPhase: prepareRolesOnly ? createRowPolicyCatalogPhase() : undefined
+    catalogPhase: prepareRolesOnly ? createBoundedCatalogPhase() : undefined
   };
   policyRoleCompileInvocationCount = 0;
   const tracker = createCompileSliceTracker();
@@ -4973,6 +5031,9 @@ async function commitEffectivePolicyUnlocked(
       }
     }
   });
+  // REQ-0171 D171-06 — the prepareRolesOnly pass must not leave a YAML Worker isolate
+  // resident on top of the serialize / verify steps that follow it.
+  if (prepareRolesOnly) await terminateIdleYamlParseWorker().catch(() => undefined);
   const compileMs = performance.now() - compileStarted;
   recordCompileSlices(tracker, "commitEffectivePolicy", {
     compiledUsers,
