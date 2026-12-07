@@ -18,10 +18,11 @@ import {
   type HS2SpawnedChild,
   type HS2WorkerDependencies
 } from "../hive/hs2-worker.js";
-import type {
-  HS2ChildExecuteRequest,
-  HS2ChildRequest,
-  HS2ChildResponse
+import {
+  classifyHs2ChildError,
+  type HS2ChildExecuteRequest,
+  type HS2ChildRequest,
+  type HS2ChildResponse
 } from "../hive/hs2-worker-child.js";
 import type {
   HiveJdbcExecuteRequest,
@@ -386,6 +387,82 @@ describe("A3-BRIDGE-04 metadata surface", () => {
       expect(result.failure.reason).toBe("hive_jdbc_internal");
       expect(result.failure.detail).toMatch(/shape/);
     }
+  });
+});
+
+describe("A3-BRIDGE-07 in-flight cancel", () => {
+  it("asks the running child to cancel and reports the server-confirmed terminal state", async () => {
+    const { spawn, children } = makeSpawn({ manual: true });
+    const managed = createManagedHs2Worker({ spawn });
+    const worker = bindHs2Connection(managed, CONNECTION);
+    const pending = executeViaBound(worker, executeRequest({ correlationId: "corr-run" }));
+    const child = children[0];
+    worker.cancel?.("corr-run");
+    const execute = child.requests[0] as HS2ChildExecuteRequest;
+    expect(child.requests[1]).toEqual({ requestId: execute.requestId, op: "cancel" });
+    child.respond({
+      requestId: execute.requestId,
+      ok: false,
+      failure: { category: "canceled", detail: "The operation was canceled by a client" }
+    });
+    const result = await pending;
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.failure.reason).toBe("hive_jdbc_canceled");
+    expect(result.failure.terminalState).toBe("canceled");
+    expect(child.killed()).toBe(false);
+  });
+
+  it("kills a child that does not confirm the cancel and leaves the server state unknown", async () => {
+    const { spawn, children } = makeSpawn({ manual: true });
+    const worker = bindHs2Connection(createManagedHs2Worker({ spawn, cancelGraceMs: 20 }), CONNECTION);
+    const pending = executeViaBound(worker, executeRequest({ correlationId: "corr-stuck" }));
+    worker.cancel?.("corr-stuck");
+    const result = await pending;
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.failure.reason).toBe("hive_jdbc_canceled");
+    expect(result.failure.terminalState).toBe("unknown");
+    expect(children[0].killed()).toBe(true);
+  });
+
+  it("keeps a result that completed before the cancel arrived", async () => {
+    const { spawn, children } = makeSpawn({ reply: executeSuccess });
+    const worker = bindHs2Connection(createManagedHs2Worker({ spawn }), CONNECTION);
+    const result = await executeViaBound(worker, executeRequest({ correlationId: "corr-done" }));
+    worker.cancel?.("corr-done");
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.value.terminalState).toBe("completed");
+    expect(children[0].requests).toHaveLength(1);
+  });
+
+  it("cancels only the request with the matching correlation id", async () => {
+    const { spawn, children } = makeSpawn({ manual: true });
+    const worker = bindHs2Connection(createManagedHs2Worker({ spawn }), CONNECTION);
+    const first = executeViaBound(worker, executeRequest({ correlationId: "corr-a", deadlineMs: 200 }));
+    const second = executeViaBound(worker, executeRequest({ correlationId: "corr-b", deadlineMs: 200 }));
+    worker.cancel?.("corr-unknown");
+    worker.cancel?.("corr-b");
+    expect(children[0].requests).toHaveLength(1);
+    expect(children[1].requests.map((request) => request.op)).toEqual(["execute", "cancel"]);
+    children[1].respond({
+      requestId: children[1].requests[0]!.requestId,
+      ok: false,
+      failure: { category: "canceled", detail: "canceled" }
+    });
+    expect((await second).ok).toBe(false);
+    const firstResult = await first;
+    expect(firstResult.ok).toBe(false);
+    if (!firstResult.ok) expect(firstResult.failure.reason).toBe("hive_jdbc_timeout");
+  });
+});
+
+describe("A3-CHILD-01 driver error classification", () => {
+  it("recognises hive-driver operation state errors by class, not by stack text", () => {
+    class OperationStateError extends Error {}
+    expect(classifyHs2ChildError(new OperationStateError("The operation was canceled by a client")).category).toBe("canceled");
+    expect(classifyHs2ChildError(new OperationStateError("The operation is in a timedout state")).category).toBe("timeout");
+    expect(classifyHs2ChildError(new OperationStateError("The operation failed due to an error")).category).toBe("sql");
   });
 });
 

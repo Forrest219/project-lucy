@@ -3496,6 +3496,11 @@ async function maybeWriteHiveDivertedResponse(input: {
   // Strat-B DRAIN：Hive 分流亦计入上游语义在途，供 beginAdmissionDrain 有界排空。
   const trackHiveUpstream = requestWouldHitUpstreamSemanticExecution(input.toolName);
   if (trackHiveUpstream) trackUpstreamSemanticEnter();
+  const clientGone = new AbortController();
+  const onClose = () => {
+    if (!input.res.writableEnded) clientGone.abort();
+  };
+  input.res.once("close", onClose);
   let decision: Awaited<ReturnType<typeof resolveAndMaybeServeHiveTool>>;
   try {
     decision = await resolveAndMaybeServeHiveTool({
@@ -3506,9 +3511,11 @@ async function maybeWriteHiveDivertedResponse(input: {
       authorize: (id) => hiveQueryAuthority(input.identity, id, input.toolName, input.forcedFilters as ForcedFiltersPayload | undefined),
       beforeExecution: () => (currentBarrierHandle()?.sendAdmission() ?? "allow") === "allow",
       correlationId: typeof input.requestId === "string" ? input.requestId : String(input.requestId),
-      maxRows: resolveQueryLimitPolicy(input.identity.workloadClass).maxLimit
+      maxRows: resolveQueryLimitPolicy(input.identity.workloadClass).maxLimit,
+      signal: clientGone.signal
     });
   } finally {
+    input.res.off("close", onClose);
     if (trackHiveUpstream) trackUpstreamSemanticLeave();
   }
   if (decision.action === "passthrough_ktx") return false;

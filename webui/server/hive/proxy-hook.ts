@@ -9,6 +9,7 @@
  * future production wiring; missing context fails closed.
  */
 
+import { randomUUID } from "node:crypto";
 import { readHiveConnections, type HiveConnection } from "./config.js";
 import type { ForcedFiltersPayload } from "../proxy/row-policy.js";
 import { handleHiveMcpTool, resolveHiveMcpRoute, type HiveMcpBridgeResponse } from "./mcp-bridge.js";
@@ -81,6 +82,8 @@ export async function resolveAndMaybeServeHiveTool(input: {
   maxRows?: number;
   authorize?: (connectionId: string) => Promise<HiveQueryAuthority | undefined>;
   beforeExecution?: () => boolean;
+  /** Aborts when the MCP client goes away; cancels the running HS2 operation. */
+  signal?: AbortSignal;
 }): Promise<HiveProxyRouteDecision> {
   const route = await resolveHiveMcpRoute(input.projectRoot, input.connectionId);
   if (route.route === "ktx") return { action: "passthrough_ktx" };
@@ -165,13 +168,38 @@ export async function resolveAndMaybeServeHiveTool(input: {
     compiledSql: compiled.sql,
     agentCompiledSql: compiled.agentCompiledSql,
     profilesByPhysicalTable: compiled.profilesByPhysicalTable,
-    jdbcWorker: worker,
+    jdbcWorker: input.signal ? cancelOnAbort(worker, input.signal) : worker,
     deadlineMs: context.deadlineMs,
     maxRows: context.maxRows ?? input.maxRows,
-    correlationId: input.correlationId
+    // JSON-RPC ids repeat across clients; cancel must reach only this call.
+    correlationId: `${input.correlationId ?? "hive"}:${randomUUID()}`
   });
 
   return { action: "serve_hive", connection: route.connection, response };
+}
+
+function cancelOnAbort(worker: HiveJdbcWorker, signal: AbortSignal): HiveJdbcWorker {
+  return {
+    kind: worker.kind,
+    cancel: worker.cancel?.bind(worker),
+    async execute(request) {
+      if (signal.aborted) {
+        return {
+          ok: false,
+          failure: { reason: "hive_jdbc_canceled", detail: "The MCP client disconnected before execution", terminalState: "canceled" }
+        };
+      }
+      const onAbort = () => {
+        if (request.correlationId) worker.cancel?.(request.correlationId);
+      };
+      signal.addEventListener("abort", onAbort, { once: true });
+      try {
+        return await worker.execute(request);
+      } finally {
+        signal.removeEventListener("abort", onAbort);
+      }
+    }
+  };
 }
 
 export function firstConnectionIdFromArgs(args: unknown): string | null {

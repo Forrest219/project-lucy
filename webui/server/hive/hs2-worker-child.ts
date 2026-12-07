@@ -70,6 +70,9 @@ export type HS2ChildRequest =
   | HS2ChildProbeRequest
   | HS2ChildMetadataRequest;
 
+/** Sent after the request to cancel the running HS2 operation. */
+export type HS2ChildCancelMessage = { requestId: string; op: "cancel" };
+
 export type HS2ChildColumn = { name: string; type: string };
 
 export type HS2ChildExecuteValue = {
@@ -97,7 +100,7 @@ export type HS2ChildValue =
 
 export type HS2ChildFailure = {
   /** Deterministic category the parent maps to HiveJdbcExecuteFailure.reason. */
-  category: "auth" | "network" | "timeout" | "canceled" | "sql" | "internal";
+  category: "auth" | "network" | "timeout" | "canceled" | "cancel_unconfirmed" | "sql" | "internal";
   detail: string;
 };
 
@@ -187,7 +190,8 @@ function classify(error: unknown): HS2ChildFailure {
   if (/ECONNREFUSED|EHOSTUNREACH|ENOTFOUND|ETIMEDOUT|ECONNRESET|EPIPE|socket|connect/i.test(message)) {
     return { category: "network", detail: message };
   }
-  if (/OperationStateError/i.test(message) || stack.includes("OperationStateError")) {
+  const errorClass = error instanceof Error ? error.constructor.name : "";
+  if (errorClass === "OperationStateError" || /OperationStateError/i.test(message) || stack.includes("OperationStateError")) {
     if (/canceled/i.test(message)) return { category: "canceled", detail: message };
     if (/timedout/i.test(message)) return { category: "timeout", detail: message };
     return { category: "sql", detail: message };
@@ -243,14 +247,25 @@ async function connect(request: HS2ChildRequest): Promise<{ client: HiveClientHa
   return { client, session, utils: new bundle.HiveUtils(bundle.thrift.TCLIService_types) };
 }
 
+let cancelRequested = false;
+let activeOperation: HS2Operation | undefined;
+
+function requestCancel(): void {
+  cancelRequested = true;
+  void activeOperation?.cancel().catch(() => undefined);
+}
+
 async function runOperation(
   session: HS2Session,
   utils: HiveUtilsInstance,
   sql: string,
   maxRows: number
 ): Promise<{ columns: HS2ChildColumn[]; rows: Array<Array<string | number | boolean | null>>; truncated: boolean }> {
+  if (cancelRequested) throw new Error("OperationStateError: canceled before execute");
   const operation = await session.executeStatement(sql, { runAsync: true });
+  activeOperation = operation;
   try {
+    if (cancelRequested) await operation.cancel().catch(() => undefined);
     await utils.waitUntilReady(operation);
     const rows: Array<Array<string | number | boolean | null>> = [];
     do {
@@ -266,6 +281,7 @@ async function runOperation(
     }));
     return { columns, rows: rows.slice(0, maxRows), truncated: rows.length > maxRows };
   } finally {
+    activeOperation = undefined;
     await operation.close().catch(() => undefined);
   }
 }
@@ -396,13 +412,20 @@ export function isTimedOutState(operationState: number | undefined): boolean {
 
 function startWorker(): void {
   process.once("disconnect", () => process.exit(0));
-  process.once("message", (raw: unknown) => {
+  let started: string | undefined;
+  process.on("message", (raw: unknown) => {
+    if (started !== undefined) {
+      const message = raw as Partial<HS2ChildCancelMessage> | null;
+      if (message?.op === "cancel" && message.requestId === started) requestCancel();
+      return;
+    }
     void (async () => {
       const request = raw as HS2ChildRequest;
       if (!request || typeof request !== "object" || typeof request.requestId !== "string") {
         process.exit(1);
         return;
       }
+      started = request.requestId;
       try {
         const value = await handle(request);
         respond({ requestId: request.requestId, ok: true, value });

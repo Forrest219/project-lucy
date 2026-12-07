@@ -453,6 +453,87 @@ describe("HQ-11..HQ-18 MCP / worker / audit", () => {
     expect(decision.response.payload.ok).toBe(true);
     expect(decision.response.payload.jdbcInvokeCount).toBe(1);
   });
+
+  it("cancels the in-flight Hive operation when the client disconnects", async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), "hive-cancel-"));
+    await mkdir(path.join(dir, "webui", "config"), { recursive: true });
+    await writeFile(
+      path.join(dir, "webui", "config", "hive-connections.yaml"),
+      "version: 1\nconnections:\n  demo_hive:\n    host: localhost\n    port: 10000\n    transport: tcp\n    auth:\n      kind: none\n    allowed_databases: [sales]\n    enabled_tables: [sales.orders_part]\n",
+      "utf8"
+    );
+    const canceled: string[] = [];
+    let release: (() => void) | undefined;
+    registerHiveProxyExecutionContext({
+      jdbcWorker: {
+        kind: "driver",
+        cancel: (correlationId) => {
+          canceled.push(correlationId);
+          release?.();
+        },
+        execute: (request) => new Promise((resolve) => {
+          release = () => resolve({
+            ok: false,
+            failure: { reason: "hive_jdbc_canceled", detail: `canceled ${request.correlationId}`, terminalState: "canceled" }
+          });
+        })
+      },
+      compiledSqlForCall: async () => ({
+        ok: true,
+        sql: `SELECT amount FROM sales.orders_part WHERE dt = '2024-01-01' LIMIT 10`,
+        profilesByPhysicalTable: fixture.profiles
+      })
+    });
+    const controller = new AbortController();
+    const pending = resolveAndMaybeServeHiveTool({
+      projectRoot: dir,
+      tool: "lucy_query",
+      connectionId: "demo_hive",
+      args: { connectionId: "demo_hive" },
+      correlationId: "7",
+      signal: controller.signal
+    });
+    await expect.poll(() => release).toBeDefined();
+    controller.abort();
+    const decision = await pending;
+    expect(canceled).toHaveLength(1);
+    expect(canceled[0]).toMatch(/^7:/);
+    expect(decision.action).toBe("serve_hive");
+    if (decision.action !== "serve_hive" || !decision.response.handled) return;
+    expect(decision.response.payload).toMatchObject({ ok: false, reason: "hive_jdbc_canceled", jdbcInvokeCount: 1 });
+  });
+
+  it("does not start a Hive operation after the client already disconnected", async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), "hive-cancel-"));
+    await mkdir(path.join(dir, "webui", "config"), { recursive: true });
+    await writeFile(
+      path.join(dir, "webui", "config", "hive-connections.yaml"),
+      "version: 1\nconnections:\n  demo_hive:\n    host: localhost\n    port: 10000\n    transport: tcp\n    auth:\n      kind: none\n    allowed_databases: [sales]\n    enabled_tables: [sales.orders_part]\n",
+      "utf8"
+    );
+    const { worker, invokeCount } = countingJdbcWorker(fixture.worker);
+    registerHiveProxyExecutionContext({
+      jdbcWorker: worker,
+      compiledSqlForCall: async () => ({
+        ok: true,
+        sql: `SELECT amount FROM sales.orders_part WHERE dt = '2024-01-01' LIMIT 10`,
+        profilesByPhysicalTable: fixture.profiles
+      })
+    });
+    const controller = new AbortController();
+    controller.abort();
+    const decision = await resolveAndMaybeServeHiveTool({
+      projectRoot: dir,
+      tool: "lucy_query",
+      connectionId: "demo_hive",
+      args: { connectionId: "demo_hive" },
+      signal: controller.signal
+    });
+    expect(invokeCount()).toBe(0);
+    expect(decision.action).toBe("serve_hive");
+    if (decision.action !== "serve_hive" || !decision.response.handled) return;
+    expect(decision.response.payload).toMatchObject({ ok: false, reason: "hive_jdbc_canceled" });
+  });
 });
 
 describe("partition profile helpers", () => {
