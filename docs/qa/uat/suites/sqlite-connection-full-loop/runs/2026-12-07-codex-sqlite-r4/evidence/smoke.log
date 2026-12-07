@@ -1,0 +1,57 @@
+
+> project-lucy-eval@0.40.0 smoke:p0:sqlite-demo
+> node scripts/smoke/p0-sqlite-demo-smoke.mjs
+
+[p0-sqlite-demo-smoke] using temporary DOCKER_CONFIG=[temporary directory]
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-req0191-r4-smoke up -d
+ Network lucy-req0191-r4-smoke_default Creating
+ Network lucy-req0191-r4-smoke_default Created
+ Volume lucy-req0191-r4-smoke_lucy-sqlite-demo-data Creating
+ Volume lucy-req0191-r4-smoke_lucy-sqlite-demo-data Created
+ Container lucy-req0191-r4-smoke-lucy-data-init-1 Creating
+ Container lucy-req0191-r4-smoke-lucy-data-init-1 Created
+ Container lucy-req0191-r4-smoke-lucy-1 Creating
+ Container lucy-req0191-r4-smoke-lucy-1 Created
+ Container lucy-req0191-r4-smoke-lucy-data-init-1 Starting
+ Container lucy-req0191-r4-smoke-lucy-data-init-1 Started
+ Container lucy-req0191-r4-smoke-lucy-data-init-1 Waiting
+ Container lucy-req0191-r4-smoke-lucy-data-init-1 Exited
+ Container lucy-req0191-r4-smoke-lucy-1 Starting
+ Container lucy-req0191-r4-smoke-lucy-1 Started
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-req0191-r4-smoke exec -T lucy sha256sum /data/lucy/data/sqlite-demo-fixture.sqlite
+[p0-sqlite-demo-smoke] SQLITE-R0 fixture sha256=3a0a7101dd66c06e7b386d0484c84930f7de8ee654d5ba17c05264ab7069cc27
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-req0191-r4-smoke exec -T lucy sh -c ln -sf /etc/hosts /data/lucy/data/escape.sqlite
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-req0191-r4-smoke exec -T lucy rm -f /data/lucy/data/escape.sqlite
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-req0191-r4-smoke exec -T lucy cat /data/lucy/ktx.yaml
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-req0191-r4-smoke exec -T lucy sh -c file=/data/lucy/.ktx-ui/field-exposure/serving-generation.json; if [ -f "$file" ]; then cat "$file"; fi
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-req0191-r4-smoke exec -T -e OV_FILE -e OV_YAML lucy sh -c dir="$LUCY_CONTENT_ROOT/semantic-layer/sqlite-demo"; mkdir -p "$dir" && printf '%s' "$OV_YAML" > "$dir/$OV_FILE"
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-req0191-r4-smoke exec -T -e OV_FILE -e OV_YAML lucy sh -c dir="$LUCY_CONTENT_ROOT/semantic-layer/sqlite-demo"; mkdir -p "$dir" && printf '%s' "$OV_YAML" > "$dir/$OV_FILE"
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-req0191-r4-smoke exec -T lucy sh -c file=/data/lucy/.ktx-ui/field-exposure/serving-generation.json; if [ -f "$file" ]; then cat "$file"; fi
+[p0-sqlite-demo-smoke] SQLITE-06 generation=gen-idx_20261207_041048_083_0c6d91d2 admission=OPEN
+[p0-sqlite-demo-smoke] SQLITE-06 pure detail orders=6 people=3
+[p0-sqlite-demo-smoke] SQLITE-07 pure detail East orders=3
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-req0191-r4-smoke exec -T lucy sha256sum /data/lucy/data/sqlite-demo-fixture.sqlite
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-req0191-r4-smoke exec -T lucy cat /data/lucy/ktx.yaml
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-req0191-r4-smoke exec -T lucy cp /data/lucy/data/sqlite-demo-fixture.sqlite /data/lucy/data/copy.sqlite
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-req0191-r4-smoke exec -T lucy cat /data/lucy/ktx.yaml
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-req0191-r4-smoke ps
+NAME                           IMAGE                     COMMAND                  SERVICE   CREATED         STATUS                     PORTS
+lucy-req0191-r4-smoke-lucy-1   project-lucy:req0191-d5   "/app/scripts/runtim…"   lucy      3 minutes ago   Up 3 minutes (unhealthy)   0.0.0.0:51756->5174/tcp, [::]:51756->5174/tcp, 0.0.0.0:51757->7879/tcp, [::]:51757->7879/tcp
+
+[p0-sqlite-demo-smoke] PASS
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-req0191-r4-smoke down -v

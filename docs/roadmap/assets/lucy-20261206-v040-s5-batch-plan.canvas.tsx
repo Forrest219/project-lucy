@@ -110,7 +110,7 @@ const BATCHES: Array<{
     color: "blue",
     when: "现在起在独立分支并行，周期最长",
     scope:
-      "建议顺序 0196 → 0115 → 0197，每条做完剩余 Task 后达到严格 PASS。批 2A 全部判定完成前（含返修候选），三条均不得合入主干（避免污染干净候选）；0197 强依赖 0171 跨进程 UDS 代次同步契约。0191 转严格 PASS 须修 SQLITE-02 只读徽标、用干净候选复验并按 D5 裁定 SQLITE-06／REQ-0212。四子项全过且 data-sources.html 改好后，0190 闭口。",
+      "建议顺序 0196 → 0115 → 0197，每条做完剩余 Task 后达到严格 PASS。批 2A 全部判定完成前（含返修候选），三条均不得合入主干（避免污染干净候选）；0197 强依赖 0171 跨进程 UDS 代次同步契约。0191 已按 D5 选项 A 取得 r4 严格 PASS。四子项全过且 data-sources.html 改好后，0190 闭口。",
     exit: "4 条连接项判 S5，连接闸转绿",
   },
 ];
@@ -196,7 +196,7 @@ const NODES: GNode[] = [
   { id: "0187", label: "REQ-0187 总册", sub: "S4.1｜总册 PASS", kind: "item", batch: "B0" },
   { id: "ux", label: "体验闸 B 档复验", sub: "10 锚点 target-10k", kind: "milestone", batch: "B4" },
   { id: "0162", label: "REQ-0162 选表写韧性", sub: "S4.2｜BTO FAIL", kind: "item", batch: "B4" },
-  { id: "0191", label: "REQ-0191 SQLite", sub: "S5｜未达严格 PASS", kind: "item", batch: "P2" },
+  { id: "0191", label: "REQ-0191 SQLite", sub: "S5｜r4 PASS", kind: "item", batch: "P2" },
   { id: "0196", label: "REQ-0196 SQL Server", sub: "S3｜NOT RUN", kind: "item", batch: "P2" },
   { id: "0115", label: "REQ-0115 CH／DuckDB", sub: "S3｜NOT RUN", kind: "item", batch: "P2" },
   { id: "0197", label: "REQ-0197 Hive", sub: "S3｜NOT RUN", kind: "item", batch: "P2" },
@@ -387,7 +387,7 @@ const DECISIONS: string[][] = [
   ["D2", "access-guard 同步（CDP-01）入池并授权修复；并定落在哪个候选：并入候选 v2（须修订 closure Plan D 步范围），或单独出候选／在 v2 之后追加", "波次 1 核心阻塞，目前不在任何池行里；并入 v2 会让 WRC 失败时难以归因，单独出候选则多一轮重跑", "批 0／批 1"],
   ["D3", "REQ-0183 G08 泄露：破例豁免 0.40 准入纪律入池修复（并补齐 G05/G09/G10/F06），或判 FAIL 转 0.45", "范围单属仅复测不开发；波次 1 未绿前修非核心代码须明示豁免", "P1"],
   ["D4", "REQ-0162 ≥8k 升档合同入池立项", "核心方向要求先入池再写 Spec；不立项，规模闸永远到不了绿", "批 4"],
-  ["D5", "REQ-0191 SQLite 转严格 PASS：选项 A（推荐）SQLITE-06 补同步索引、overlay 改写入权威内容根、修 SQLITE-02 徽标（套件留变更记录，REQ-0212 继续跟踪）；选项 B 提前做 REQ-0212", "决定是否在不引入 REQ-0212 改动的前提下让 SQLite 拿到严格 PASS", "P2"],
+  ["D5", "选项 A 已在干净候选 r4 严格 PASS，同步索引、纯明细和 SQLITE-02 徽标均通过", "REQ-0212 继续跟踪", "P2"],
   ["D6", "REQ-0170 AOC-12 SEED 具名接受", "不接受，AOC 全套无法判定", "批 3"],
   ["D7", "REQ-0128、030-028 是否现在即改挂 0.45（推荐立即改挂）", "波次 1 全绿前不能授权开发，锁仓前大概率来不及，尽早改挂可减噪", "批 3"],
   ["D8", "REQ-0170 的 AOC 是否提前到「0161 过即开跑」，不等批 2A 全部出口", "作战进度板现行口径是 R4 另授权、待 R3 出口后执行；提前须你确认并同步修订进度板，不裁定则按现行口径", "批 3"],
@@ -401,7 +401,7 @@ export default function LucyV040S5BatchPlan() {
       <Stack gap={6}>
         <H1>v0.40 在途条目推进到 S5：依赖关系与分批计划（v0.3）</H1>
         <Text tone="secondary">
-          范围：常青池目标版本为 v0.40.0、尚未绿的 30 条 ＋ 0.40 统一收口清单中目标版本维持 v0.35.0 的 3 条锁仓必判补证（0123／030-110／030-102），合计 33 条（REQ-0186 已绿未列入；REQ-0191 已 S5 但未达连接闸严格 PASS，只放进依赖图与 D5）。分支 lucy-v0.40 @ aa368ae0 · 2026-12-06 晚。S5 ≠ UAT PASS ≠ 可上线；连接闸按严格 PASS 判定。
+          范围：常青池目标版本为 v0.40.0、尚未绿的 30 条 ＋ 0.40 统一收口清单中目标版本维持 v0.35.0 的 3 条锁仓必判补证（0123／030-110／030-102），合计 33 条（REQ-0186 已绿未列入；REQ-0191 已 S5，并取得 r4 严格 PASS）。分支 lucy-v0.40 @ aa368ae0 · 2026-12-06 晚。S5 ≠ UAT PASS ≠ 可上线；连接闸按严格 PASS 判定。
         </Text>
       </Stack>
 

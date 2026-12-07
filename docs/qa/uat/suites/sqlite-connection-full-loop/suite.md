@@ -6,7 +6,7 @@
 | 总账 ID | **REQ-0191**（0.40 核心·波次 4·连接闸，承接 `REQ-0190`） |
 | 目标 | 在隔离 Docker 环境中基于冻结只读样本库验证独立通用 SQLite 数据连接从「安全新建／路径沙箱／符号链接对抗／路径编辑 → 库内发现 → 自动读取表结构生成裸表名 Manifest → 裸表名启用表 → ACL／行级策略 → 冻结真值 MCP 问数与只读绕过拦截」全链路闭环，产出 `verified` 实机证据 |
 | 合同回链 | [Spec](../../../../specs/lucy-20261205-sqlite-connection-full-loop-spec.md) v0.3 SC-01–SC-12；[Plan](../../../../plans/lucy-20261205-sqlite-connection-full-loop-plan.md)；[数据库支持矩阵](../../../../governance/database-support-matrix.md) |
-| 跑次 | [2026-12-06-cursor-sqlite-r1](runs/2026-12-06-cursor-sqlite-r1/report.md)｜**FAIL**（SQLITE-08 冒烟 exit 1：string dimensions；其余必做臂有前台／MCP 绿证。开发台仍 S4） |
+| 跑次 | [2026-12-07-codex-sqlite-r4](runs/2026-12-07-codex-sqlite-r4/report.md)｜**PASS**（干净候选，D5 选项 A）· [2026-12-06-cursor-sqlite-r3](runs/2026-12-06-cursor-sqlite-r3/report.md)｜**PASS WITH FINDINGS**（新候选镜像 `3962a78e…`；R0–SQLITE-08 整套已执行，`smoke:p0:sqlite-demo` 两次 exit 0；Findings 2 项非阻塞，支持矩阵指针已回写）· [r2](runs/2026-12-06-cursor-sqlite-r2/report.md)｜FAIL（镜像标签陈旧）· [r1](runs/2026-12-06-cursor-sqlite-r1/report.md)｜FAIL（冒烟 string dimensions；digest D 已不在本机） |
 
 ## 必做环境与冻结样本真值
 
@@ -28,11 +28,15 @@
 | `SQLITE-03` | 路径编辑、失败回滚与 `lucy-ops` 保护 | 前台编辑该连接（请求体仅 `{ path, dryRun }`）指向另一合法副本路径成功并留审计；编辑指向不存在路径时探测失败且 `ktx.yaml` 完整回滚；`lucy-ops` 编辑与删除入口均禁用，API 删 `lucy-ops` 返回 `OPS_EVIDENCE_CONNECTION_PROTECTED`、改 `lucy-ops` 返回 `CONNECTION_ENDPOINT_FORBIDDEN`，且 `lucy-ops` 路径仍指向审计库 |
 | `SQLITE-04` | 库内发现与持续感知 | 展开 `main` 行「库内表数」与库内表清单，准确显示 `orders` 与 `people`（无 `sqlite_%`）；非 `main` 请求返回 `SCHEMA_NOT_FOUND`（`live-tables` 为 `reason: "SCHEMA_NOT_FOUND"`，`schema-structure` 为 HTTP `400 SCHEMA_NOT_FOUND`）；开启持续感知与表清单 diff 正常返回 |
 | `SQLITE-05` | 自动读取表结构与裸表名启用 | 前台点击 `main` 行「从数据库读取表结构」，预览显示完整列类型／主键／可空与**裸表名** `table: orders`／`table: people` YAML，保存 Manifest 并跳转 `/connections/enabled-tables` 启用裸表名 `orders`、`people`，核对 `ktx.yaml` `enabled_tables` 为裸名、三计数一致与执行层热重载确认 |
-| `SQLITE-06` | 冻结真值 MCP 问数成交 | 全量授权 Agent 经纯 MCP 调用 `lucy_catalog`、`lucy_read_source`、`lucy_query`，`orders` 聚合严格等于 `row_count = 6`、`total_amount = 600`，明细返回确切 6 行；`people` 返回确切 3 行 |
+| `SQLITE-06` | 冻结真值 MCP 问数成交 | 全量授权 Agent 经纯 MCP 调用 `lucy_catalog`、`lucy_read_source`、`lucy_query`，`orders` 聚合严格等于 `row_count = 6`、`total_amount = 600`，明细返回确切 6 行；`people` 返回确切 3 行。**前置步骤（委托人 2026-12-06 裁定，r3 Finding 2 根因）**：SQLITE-05 保存启用表之后、本用例问数之前，必须「同步索引并生效」——前台 `/publish` 点击「同步索引并生效」（浏览器与 API 耗时分列），或 `POST /api/semantic-assets/reindex {"force":true}` 且 `data.reindex.ok === true`；并核对 `serving-generation.json` 已切到新代且准入 `OPEN`。未做此步时无 `measures` 的纯 detail-mode 查询返回 `field_exposure_unavailable` 属 [REQ-0183](../../../../specs/lucy-20261204-mcp-detail-grain-and-filter-ref-honesty-spec.md) 既有契约，不是 SQLite 缺陷（[诊断](runs/2026-12-06-finding2-diagnosis.md)）；做此步后纯 detail 查询（`dimensions` 含 `region`、`amount`）须返回确切 6／3 行 |
 | `SQLITE-07` | ACL、行策略与只读绕过守卫 | 越权 Agent 被拒绝且零上游执行、`access_log.outcome = denied`；受限 Agent（`region = 'East'`）查 `orders` 严格返回 `row_count = 3`、`total_amount = 300` 且零 `West`/`North` 行；尝试 `INSERT`、`DROP`、`ATTACH`、`PRAGMA journal_mode=WAL`、`WITH t AS (SELECT 1) INSERT ...`、分号多语句与 `load_extension(...)` 均返回 `SQLITE_READONLY_VIOLATION`、`access_log.outcome = denied`，样本库文件 SHA-256 与 `SQLITE-R0` 一致 |
 | `SQLITE-08` | 可复跑冒烟与矩阵指针校验 | `npm run smoke:p0:sqlite-demo` 退出 0；在 `SQLITE-R0`–`SQLITE-07` 跑次报告落盘并更新支持矩阵后，核对 `database-support-matrix.md` 已登记本套件跑次与冒烟指针，且 `version-matrix.md` §4 仅更新命令指针未造第二状态真源（本项不以整套已 PASS 为前置，完成后再整体宣告套件 PASS） |
 
-## 边界
+## 严格 PASS 复验
 
-- 登记 ≠ 执行；开发台现为 `S4`（实现已落地，待前台浏览器 UAT 跑次；测试台仍 `NOT RUN`）。
-- 本套件 PASS 仅证明 SQLite 达成波次 4 单引擎 `verified` 条件，≠ 0.40 核心完成 ≠ 可上线。
+已按本节完成 [r4](runs/2026-12-07-codex-sqlite-r4/report.md)。后续重跑沿用以下步骤，现行判定见[测试台索引](../../INDEX.md)。
+
+1. 用干净提交构建隔离 Docker 候选，记录提交、镜像摘要和冻结样本 SHA-256。
+2. 重跑 `SQLITE-R0`–`SQLITE-08`。在 `SQLITE-02` 用前台 Chrome 确认正常只读连接卡片显示「预期只读」，分别记录浏览器与 API 耗时。
+3. 按已确认的 [D5 选项 A](../../../../roadmap/lucy-20261206-v040-s5-batch-plan.md#6-待委托人裁定) 复验 `SQLITE-06`。将 overlay 写入权威内容根 `/data/lucy/config` 下对应的语义层目录，执行同步索引并核对新代为 `OPEN`。用全量授权 Agent 发起无 `measures` 的纯 MCP 明细查询，核对 `orders` 6 行、`people` 3 行，同时保留聚合真值、行策略、越权拒绝与只读守卫证据。
+4. 将跑次报告、截图与计时、MCP 结果和冒烟退出码落盘，核对支持矩阵证据指针，再按实际结果更新测试台。

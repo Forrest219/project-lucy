@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划／**v0.2-draft** |
 | 日期 / 功能编号 | 2026-12-05／**REQ-0191**（P0，0.40 核心·波次 4·连接闸，承接 `REQ-0190`） |
-| 状态 | S4｜Task 1–5 实现与单测全绿；测试台 **FAIL**（[2026-12-06-cursor-sqlite-r1](../qa/uat/suites/sqlite-connection-full-loop/runs/2026-12-06-cursor-sqlite-r1/report.md)；SQLITE-08 冒烟 string dimensions）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线；**不升 S5** |
+| 状态 | **S5｜SQLite 通用连接功能合同已收口**（2026-12-06，[收口记录](../reviews/2026-12-06-req0191-s5-closure-record.md)）。连接卡片只读徽标修复已合入 `lucy-v0.40`，D5 选项 A 冒烟改动已在独立候选提交 `f47fbcdb` 验证，[r4 复验](../qa/uat/suites/sqlite-connection-full-loop/runs/2026-12-07-codex-sqlite-r4/report.md)已完成。验收判定见[测试台](../qa/uat/INDEX.md)。 |
 | 授权边界 | 委托人 2026-12-05 明示开发授权；Task 1–5 已按 Spec 落地 |
 | 验收 | Spec `SC-01`–`SC-12`；测试台 [`UAT-SUITE-SQLITE-CONNECTION-FULL-LOOP`](../qa/uat/suites/sqlite-connection-full-loop/suite.md) |
 | 关联 | [Spec](../specs/lucy-20261205-sqlite-connection-full-loop-spec.md) · [需求正文](../backlog/entries/REQ-0191-sqlite-connection-full-loop.md) · [总册 REQ-0190](../backlog/entries/REQ-0190-data-connections-verified-support.md) · [数据库支持矩阵](../governance/database-support-matrix.md) |
@@ -71,11 +71,21 @@
 
 - Spec `SC-01`–`SC-12` 全部有自动化单测、隔离 Docker 冻结样本实机冒烟（`npm run smoke:p0:sqlite-demo`）与真实前台 Chrome 1920×1080（浏览器与 API 耗时分列）验收证据，记入 `UAT-SUITE-SQLITE-CONNECTION-FULL-LOOP` 跑次。
 - `npm run typecheck`、`npm run lint:terminology`、`npm run lint:design-system`、`npm run lint:spec-docs`、`npm run lint:uat-verdict`、`npm run lint:e2e-ledger` 针对本套件相关检查全绿。
-- Task 1–5 实现与单测已完成（见 Spec v0.3 Changelog）；Task 6 冒烟已 PASS；剩余验收项为真实前台 Chrome 跑次（`SQLITE-02`/`03`/`05` 界面面）与 `UAT-SUITE-SQLITE-CONNECTION-FULL-LOOP` 跑次落盘。
+## 开发与验证进度
+
+[r4 报告](../qa/uat/suites/sqlite-connection-full-loop/runs/2026-12-07-codex-sqlite-r4/report.md)已记录 `/connections` 的前台 Chrome 1920×1080 跑次和分列计时。上方证据字段用于设计合同 E1–E8 的逐项归档。
+
+| 项目 | 已完成 | r4 复验结果 |
+|---|---|---|
+| Task 1–6 | SQLite 通用连接实现 `3c4e2344`、评审加固 `98cc2e61`、冒烟请求形状修正 `a516fa62` 均已合入。2026-12-06 [r3](../qa/uat/suites/sqlite-connection-full-loop/runs/2026-12-06-cursor-sqlite-r3/report.md) 覆盖隔离 Docker、前台 Chrome 与纯 MCP，冒烟两次退出 0。 | r4 已用锁定提交和镜像摘要的干净 Docker 候选复验。 |
+| `SQLITE-02` 只读徽标 | 共享连接卡片改动 `764eaa07` 已随 `61126d37` 合入，本地工作区已补 SQLite 徽标回归测试。 | r4 前台卡片显示「预期只读」，浏览器 13911 ms，创建 API 13163 ms。 |
+| `SQLITE-06` 纯明细 | 已按 D5 选项 A 更新冒烟。语义 overlay 写入权威内容根，同步索引后核对新代为 `OPEN`，并检查无 `measures` 的订单 6 行、人员 3 行和 East 限权 3 行。 | r4 独立纯 MCP 和冒烟均通过，订单／人员明细为 6／3 行，East 限权明细为 3 行。 |
+
+2026-12-07 在 `webui/` 运行 `npm test -- src/__tests__/connection-overview.test.tsx server/__tests__/sqlite-detail-grain-publish.test.ts`，两个文件共 76 项通过。严格验收步骤见 [UAT 套件](../qa/uat/suites/sqlite-connection-full-loop/suite.md#严格-pass-复验)，现行判定见[测试台](../qa/uat/INDEX.md)。
 
 ## 完成定义
 
-Spec 终稿确权 → 开发授权 → Task 1–6 实施与单测全绿 → 隔离 Docker `smoke:p0:sqlite-demo` 与 `SQLITE-R0`–`SQLITE-07`（含真实前台浏览器与分列计时）全必做通过并落盘跑次报告 → 更新 `database-support-matrix.md` 与 `version-matrix.md` §4 证据指针 → `SQLITE-08` 核验矩阵指针后整体宣告 `UAT-SUITE-SQLITE-CONNECTION-FULL-LOOP` PASS → 委托人验收与功能合同收口（S5）。
+功能合同已按 r3 证据登记 `S5`。0.40 连接闸的 SQLite 项以干净 Docker 候选完成 `SQLITE-R0`–`SQLITE-08`、支持矩阵指向新跑次、测试台登记严格 `PASS` 为完成条件。
 
 ## 风险
 

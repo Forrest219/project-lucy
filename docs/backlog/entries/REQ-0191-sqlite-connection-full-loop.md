@@ -6,14 +6,14 @@
 | 稳定 ID | `REQ-0191` |
 | 类型 | `需求`（数据连接能力闭环与 `verified` 认证；0.40 波次 4 子项，承接 `REQ-0190` W4-1） |
 | 优先级 | `P0`（入 [0.40 核心方向](../../roadmap/lucy-20261204-lucy-0-40-core-direction.md) 连接闸／波次 4） |
-| 阶段 | `S4`（以配对 Spec 头部「阶段」为唯一事实源） |
+| 阶段 | `S5`（镜像配对 Spec 头部「阶段」） |
 | 目标版本 | `v0.40.0` |
-| 授权边界 | 委托人 2026-12-05 授权起草 Spec 套件并明示开发授权；Task 1–5 已落地，待 UAT |
+| 授权边界 | 委托人于 2026-12-05 授权起草 Spec 套件并明示开发授权。 |
 
 ## 来源与背景
 
 - 提出日期／来源：2026-12-05／委托人明确将 SQLite 升格为 0.40 核心明确支持连接（波次 4／连接闸），并指示先从 SQLite 全链路闭环 Spec 套件开始。
-- 当前代码探查（2026-12-05）：
+- 立项时的代码探查（2026-12-05）：
   - `docs/governance/database-support-matrix.md` 虽将 SQLite 标为 `verified`，但仅凭内部审计库与 `lucy-ops` 运维连接，缺少独立通用用户 SQLite 数据连接的端到端闭环证据。
   - 通用 SQLite 连接当前存在 6 处能力与安全缺口：无路径沙箱校验（`project.ts`）、前端新建硬编码 `readonly: false`（`CreateConnectionDrawer.tsx`／`Step1ConnectDb.tsx`）、不支持界面修改文件路径（`updateConnectionEndpoint`／`ConnectionOverview.tsx`）、不支持库内 Schema 与表清单发现（`live-catalog.ts`／`live-tables.ts`）、不支持自动读取表结构生成 Schema Manifest（`schema-structure.ts`／`setupAssistant.ts`）、以及 KTX `0.16.0` SQLite 返回裸表名与常规 `schema.table` 的物理表名对齐尚未在自动生成链路落地。
 
@@ -36,9 +36,8 @@
 
 ## 关联
 
-- Spec：[docs/specs/lucy-20261205-sqlite-connection-full-loop-spec.md](../../specs/lucy-20261205-sqlite-connection-full-loop-spec.md)（`S4｜v0.3`）
-- Plan：[docs/plans/lucy-20261205-sqlite-connection-full-loop-plan.md](../../plans/lucy-20261205-sqlite-connection-full-loop-plan.md)（`S4`）
-- UAT：[UAT-SUITE-SQLITE-CONNECTION-FULL-LOOP](../../qa/uat/suites/sqlite-connection-full-loop/suite.md)（**FAIL**｜[2026-12-06-cursor-sqlite-r1](../../qa/uat/suites/sqlite-connection-full-loop/runs/2026-12-06-cursor-sqlite-r1/report.md)；SQLITE-08 冒烟 string dimensions）
+- 开发台：[Spec](../../specs/lucy-20261205-sqlite-connection-full-loop-spec.md) · [Plan](../../plans/lucy-20261205-sqlite-connection-full-loop-plan.md#开发与验证进度)
+- 测试台：[UAT-SUITE-SQLITE-CONNECTION-FULL-LOOP](../../qa/uat/suites/sqlite-connection-full-loop/suite.md) · [测试台索引](../../qa/uat/INDEX.md)
 - 伞形总册：[REQ-0190](REQ-0190-data-connections-verified-support.md)
 - 方向：[lucy-20261204-lucy-0-40-core-direction.md](../../roadmap/lucy-20261204-lucy-0-40-core-direction.md) §4.5／§5.4
 - 发版范围：[v0.40.0-scope.md](../../releases/v0.40.0-scope.md)
