@@ -195,24 +195,35 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
    * is used, so a hit is the exact committed document: activation needs no document reload
    * and overlapping port calls cannot evict each other's candidate (D171-07).
    */
-  const inFlightCandidates = new Map<string, YamlAccessConfig>();
+  const inFlightCandidates = new Map<string, Record<string, unknown>>();
+  type CandidateScopeFrame = { keys: string[]; lastDigest?: string; lastDocument?: Record<string, unknown> };
+  const activeCandidateScopes = new Map<string, CandidateScopeFrame[]>();
 
   function candidateKey(operationId: string, digest: string): string {
     return `${operationId}|${digest}`;
   }
 
-  async function withCandidate<T>(
+  async function withCandidateScope<T>(
     operationId: string,
-    digest: string,
-    config: YamlAccessConfig,
     run: () => Promise<T>
-  ): Promise<T> {
-    const key = candidateKey(operationId, digest);
-    inFlightCandidates.set(key, config);
+  ): Promise<{ outcome: T; candidateDigest?: string; candidateDocument?: Record<string, unknown> }> {
+    const frame: CandidateScopeFrame = { keys: [] };
+    const stack = activeCandidateScopes.get(operationId);
+    if (stack) stack.push(frame);
+    else activeCandidateScopes.set(operationId, [frame]);
     try {
-      return await run();
+      const outcome = await run();
+      return { outcome, candidateDigest: frame.lastDigest, candidateDocument: frame.lastDocument };
     } finally {
-      if (inFlightCandidates.get(key) === config) inFlightCandidates.delete(key);
+      const current = activeCandidateScopes.get(operationId);
+      if (current) {
+        const idx = current.lastIndexOf(frame);
+        if (idx >= 0) current.splice(idx, 1);
+        if (current.length === 0) activeCandidateScopes.delete(operationId);
+      }
+      for (const key of frame.keys) {
+        inFlightCandidates.delete(key);
+      }
     }
   }
 
@@ -295,6 +306,17 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
 
   const service: WalAccessWriteService = createWalAccessWriteService(writer, {
     dataPlane: activation,
+    onCandidatePrepared({ operationId, digest, document }) {
+      const key = candidateKey(operationId, digest);
+      inFlightCandidates.set(key, document);
+      const stack = activeCandidateScopes.get(operationId);
+      const top = stack?.[stack.length - 1];
+      if (top) {
+        top.keys.push(key);
+        top.lastDigest = digest;
+        top.lastDocument = document;
+      }
+    },
     async analyzeNarrowing({ before, after }) {
       const analysis = await analyzeAccessWriteNarrowing(before as AccessConfigLike, after as AccessConfigLike);
       return analysis.guard;
@@ -630,16 +652,23 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
         case "payload_mismatch": return { kind: "claim_refused", code: "OPERATION_CONFLICT" };
         case "recovery_required": return { kind: "recovery_required" };
       }
-      // Whole-candidate digest compare, computed server-side and refused BEFORE
-      // any claim: the service must never trust the caller beyond the reviewed seam.
-      let expectedCandidateDigest: string;
-      try {
-        expectedCandidateDigest = digestCandidateConfig(command.candidateConfig);
-      } catch {
-        return { kind: "authority_unavailable" };
-      }
-      if (expectedCandidateDigest !== command.candidateAccessDigest) {
-        return { kind: "not_committed", operationId, reason: "CANDIDATE_DIGEST_MISMATCH" };
+      // Whole-candidate digest compare when an explicit value property is supplied
+      // (e.g. direct port callers / tests); route callers pass a lazy getter so the
+      // projected post-state is digested only once inside `wal-write-service` (D171-07).
+      const ownDigest = Object.getOwnPropertyDescriptor(command, "candidateAccessDigest");
+      const explicitCandidateDigest = ownDigest && "value" in ownDigest && typeof ownDigest.value === "string"
+        ? ownDigest.value
+        : undefined;
+      if (explicitCandidateDigest !== undefined) {
+        let expectedCandidateDigest: string;
+        try {
+          expectedCandidateDigest = digestCandidateConfig(command.candidateConfig);
+        } catch {
+          return { kind: "authority_unavailable" };
+        }
+        if (expectedCandidateDigest !== explicitCandidateDigest) {
+          return { kind: "not_committed", operationId, reason: "CANDIDATE_DIGEST_MISMATCH" };
+        }
       }
       const consistent = await readConsistentState();
       if (consistent.status === "recovery_required") return { kind: "recovery_required" };
@@ -682,19 +711,19 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
           : { op: "delete", roleId: command.roleId, expectVersion: row.objectVersion };
       }
 
-      const outcome = await withCandidate(operationId, command.candidateAccessDigest, command.candidateConfig, () => service.submit(
+      const { outcome, candidateDigest } = await withCandidateScope(operationId, () => service.submit(
         { actor: command.actor, actorIsOwner: command.actorIsOwner },
         {
           operationId,
           requestDigest: command.requestDigest,
           writerGeneration: ++writerEpoch,
           baselineDigest: state.digest,
-          expectedResultDigest: command.candidateAccessDigest,
+          ...(explicitCandidateDigest !== undefined ? { expectedResultDigest: explicitCandidateDigest } : {}),
           deps: snapshot.policyRevision!.deps,
           changes: { roles: [change] }
         }
       ));
-      return mapRoleWriteOutcome(operationId, outcome, command.candidateAccessDigest);
+      return mapRoleWriteOutcome(operationId, outcome, candidateDigest ?? explicitCandidateDigest ?? command.candidateAccessDigest);
     }
   };
 
@@ -757,15 +786,6 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
       case "unavailable":
         return { status: "refused", ...writeUnavailable, ...echo };
     }
-  }
-
-  /** Replace-by-id preserving position; append when absent (`mergeConfigWithAgent` parity). */
-  function mergeUsersPreservingOrder(users: readonly YamlUser[], agent: YamlUser): YamlUser[] {
-    const index = users.findIndex((user) => user.id === agent.id);
-    if (index < 0) return [...users, agent];
-    const next = [...users];
-    next[index] = agent;
-    return next;
   }
 
   const agents: WalAgentRoutePort = {
@@ -885,26 +905,15 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
         }
       }
 
-      // Whole-candidate digest compare against the service's own projection:
-      // the resulting document MUST be byte-faithful to what the route validated.
-      const candidateConfig: YamlAccessConfig = agent !== null
-        ? { ...expectedSnapshot.config, users: mergeUsersPreservingOrder(baselineUsers, agent) }
-        : { ...expectedSnapshot.config, users: baselineUsers.filter((user) => user.id !== audit.targetId) };
-      let candidateDigest: string;
-      try {
-        candidateDigest = digestCandidateConfig(candidateConfig);
-      } catch {
-        return agentRefused("unavailable", operationId);
-      }
-
-      const outcome = await withCandidate(operationId, candidateDigest, candidateConfig, () => service.submit(
+      // D171-07: `wal-write-service` projects the exact sealed row change and
+      // computes the candidate digest once, notifying `onCandidatePrepared`.
+      const { outcome, candidateDigest, candidateDocument } = await withCandidateScope(operationId, () => service.submit(
         { actor: operationActor, actorIsOwner },
         {
           operationId,
           requestDigest,
           writerGeneration: ++writerEpoch,
           baselineDigest: state.digest,
-          expectedResultDigest: candidateDigest,
           deps,
           changes: { agents: [agentChange], tokens: tokenChanges }
         }
@@ -950,16 +959,18 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
       // committed candidate digest without rebuilding/re-parsing the whole document;
       // the receipt's runtimeAck is mirrored, never upgraded.
       const head = await loadHead();
+      if (!candidateDigest || !candidateDocument) return agentRefused("unavailable", operationId);
       const expectedVersion = `wal-${receipt.policyRev}-${candidateDigest}`;
       if (!head || head.recovery.required || head.policyRev !== receipt.policyRev || head.version !== expectedVersion) {
         return agentRefused("unavailable", operationId);
       }
+      const committedConfig = accessConfigOfDocument(candidateDocument) as unknown as YamlAccessConfig;
       return {
         status: "committed",
         operationId,
         snapshot: {
-          config: candidateConfig,
-          get raw() { return renderAccessYaml(candidateConfig); },
+          config: committedConfig,
+          get raw() { return renderAccessYaml(candidateDocument); },
           version: head.version
         },
         policyVersion: head.version,
@@ -1076,7 +1087,7 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
           const ordinal = state.tokenCounts.get(agentId) ?? 0;
           tokenChange = { ...tokenChange, metadata: { ...(tokenChange.metadata ?? {}), ordinal } };
         }
-        const outcome = await service.submit(
+        const { outcome } = await withCandidateScope(operationId, () => service.submit(
           { actor: mutation.actor, actorIsOwner: mutation.actorIsOwner },
           {
             operationId,
@@ -1095,7 +1106,7 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
               tokens: [tokenChange]
             }
           }
-        );
+        ));
         switch (outcome.status) {
           case "committed":
           case "replayed":

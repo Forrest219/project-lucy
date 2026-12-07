@@ -2749,7 +2749,6 @@ async function handleWalRolePatch(
       fresh.config,
       operationId
     );
-    const candidate = walCandidateAccessDigest(freshConfigWithRole);
     const commitDoneBase = performance.now();
     const outcome = await port.commitRoleWrite({
       kind: "patch",
@@ -2762,7 +2761,7 @@ async function handleWalRolePatch(
       expectedPolicyRev: fresh.policyRev,
       expectedDeps: fresh.deps,
       candidateConfig: freshConfigWithRole,
-      candidateAccessDigest: candidate.digest,
+      get candidateAccessDigest() { return walCandidateAccessDigest(freshConfigWithRole).digest; },
       changedRole: freshValidated.value,
       previousRole: freshExisting,
       changedAgentIds: walChangedAgentIds(fresh.config, roleId)
@@ -3177,7 +3176,6 @@ async function handleWalRoleCreate(
       ? (resolveRolesAgentRacsOperation(versionMode, typeof body.operationId === "string" ? body.operationId : undefined) as { operationId: string }).operationId
       : walOperationIdOrReject(body, deferred);
     if (!operationId) return;
-    const candidate = walCandidateAccessDigest(freshConfigWithRole);
     const outcome = await port.commitRoleWrite({
       kind: "create",
       roleId,
@@ -3189,7 +3187,7 @@ async function handleWalRoleCreate(
       expectedPolicyRev: fresh.policyRev,
       expectedDeps: fresh.deps,
       candidateConfig: freshConfigWithRole,
-      candidateAccessDigest: candidate.digest,
+      get candidateAccessDigest() { return walCandidateAccessDigest(freshConfigWithRole).digest; },
       changedRole: validated.value,
       changedAgentIds: walChangedAgentIds(fresh.config, roleId)
     });
@@ -3538,7 +3536,6 @@ async function handleWalRoleCopy(
       ? (resolveRolesAgentRacsOperation(versionMode, typeof body.operationId === "string" ? body.operationId : undefined) as { operationId: string }).operationId
       : walOperationIdOrReject(body, deferred);
     if (!operationId) return;
-    const candidate = walCandidateAccessDigest(freshConfigWithRole);
     const outcome = await port.commitRoleWrite({
       kind: "copy",
       roleId: newRoleId,
@@ -3551,7 +3548,7 @@ async function handleWalRoleCopy(
       expectedPolicyRev: fresh.policyRev,
       expectedDeps: fresh.deps,
       candidateConfig: freshConfigWithRole,
-      candidateAccessDigest: candidate.digest,
+      get candidateAccessDigest() { return walCandidateAccessDigest(freshConfigWithRole).digest; },
       changedRole: validated.value,
       changedAgentIds: walChangedAgentIds(fresh.config, newRoleId)
     });
@@ -3837,7 +3834,6 @@ async function handleWalRoleDelete(
       ? (resolveRolesAgentRacsOperation(versionMode, typeof body.operationId === "string" ? body.operationId : undefined) as { operationId: string }).operationId
       : walOperationIdOrReject(body, effectiveReply);
     if (!operationId) return;
-    const candidate = walCandidateAccessDigest(newConfig);
     const outcome = await port.commitRoleWrite({
       kind: "delete",
       roleId,
@@ -3849,7 +3845,7 @@ async function handleWalRoleDelete(
       expectedPolicyRev: snapshot.policyRev,
       expectedDeps: snapshot.deps,
       candidateConfig: newConfig,
-      candidateAccessDigest: candidate.digest,
+      get candidateAccessDigest() { return walCandidateAccessDigest(newConfig).digest; },
       previousRole: existingRole,
       changedAgentIds: []
     });

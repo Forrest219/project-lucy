@@ -22,6 +22,7 @@ import {
   captureCommittedAclPreparation, commitSplitReadOnlyPolicy, getPolicyRuntimeStatus, installConfirmedAclPreparation,
   type CapturedPreparation
 } from "../proxy/acl.js";
+import { accessConfigOfDocument } from "../proxy/access-config-canonical.js";
 import { createConfirmedBearerResolver, createConfirmedTokenHashResolver, parseAccessConfigText, type IdentifyBearer } from "../proxy/identity.js";
 import { resolveAuditDbFilePath } from "../proxy/audit.js";
 import { configureAccessWriteGuardSync } from "../admin/access-config.js";
@@ -293,7 +294,7 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
       await terminateIdleYamlParseWorker().catch(() => undefined);
       await yieldMacrotask();
       const preverified = usesWalAuthority() && "config" in before && before.accessConfigDigest
-        ? { config: before.config as never, accessConfigDigest: before.accessConfigDigest }
+        ? { config: accessConfigOfDocument(before.config), accessConfigDigest: before.accessConfigDigest }
         : undefined;
       await commitSplitReadOnlyPolicy(
         usesWalAuthority() && !preverified ? before.raw : undefined,
@@ -340,7 +341,10 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
           async authenticate(tokenHash) {
             const proof = await dataPlane.loadColdProof();
             if (proof.status !== "ok" || proof.snapshot.recovery.required) return null;
-            const active = createConfirmedTokenHashResolver(parseAccessConfigText(proof.snapshot.raw),
+            const config = proof.snapshot.accessConfigDigest
+              ? accessConfigOfDocument(proof.snapshot.config)
+              : parseAccessConfigText(proof.snapshot.raw);
+            const active = createConfirmedTokenHashResolver(config,
               proof.snapshot.revokedTokens.map((record) => record.tokenHash))(tokenHash);
             return active.ok ? active.identity.userId : null;
           },
@@ -399,7 +403,9 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
   function activate({ snapshot, prepared }: ActivatablePolicy): boolean {
     if (snapshot.policyRevision && (snapshot.policyRevision.deps.sourceMapVersion !== prepared.sourceMapVersion ||
         snapshot.policyRevision.deps.enabledTablesDigest !== prepared.enabledTablesDigest)) return false;
-    const config = parseAccessConfigText(snapshot.raw);
+    const config = snapshot.accessConfigDigest
+      ? accessConfigOfDocument(snapshot.config)
+      : parseAccessConfigText(snapshot.raw);
     const nextIdentityResolver = createConfirmedBearerResolver(config, snapshot.revokedTokens.map((record) => record.tokenHash));
     const installed = installConfirmedAclPreparation(config, prepared);
     if (!installed.ok) return false;
@@ -502,7 +508,9 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
           } while (!bytes);
           const proof = await dataPlane.loadColdProof();
           if (proof.status !== "ok" || proof.snapshot.recovery.required || proof.snapshot.version !== snapshot.version ||
-              proof.snapshot.raw !== snapshot.raw) {
+              (proof.snapshot.accessConfigDigest && snapshot.accessConfigDigest
+                ? proof.snapshot.accessConfigDigest !== snapshot.accessConfigDigest
+                : proof.snapshot.raw !== snapshot.raw)) {
             throw new Error("policy_authority_changed_during_preparation");
           }
           snapshot = proof.snapshot;

@@ -235,7 +235,7 @@ afterEach(async () => {
 const MAX_FULL_PARSES_PER_WRITE = 0;
 const MAX_FULL_RENDERS_PER_WRITE = 0;
 const MAX_FULL_RECONSTRUCTIONS_PER_WRITE = 1;
-const MAX_FULL_DIGESTS_PER_WRITE = 3;
+const MAX_FULL_DIGESTS_PER_WRITE = 2;
 
 async function write(app: FastifyInstance, request: { method: "PATCH" | "POST" | "DELETE"; url: string; payload: unknown }) {
   counters.parses = 0;
@@ -292,6 +292,28 @@ describe("D171-07 single authoritative read per write", () => {
       expect(finalSnapshot.config.roles?.fresh_role).toBeUndefined();
       expect(finalSnapshot.config.users.find((user) => user.id === "agent-5")?.note).toBe("n");
       expect(finalSnapshot.config.users.find((user) => user.id === "agent-new")).toBeUndefined();
+
+      // Proxy data-plane activation (`start-split-test-plane.ts` `activate`) also uses
+      // `accessConfigOfDocument(snapshot.config)` without rendering or reparsing YAML.
+      const proxyReader = await openWalDataPlaneReader(projectRoot);
+      try {
+        counters.parses = 0;
+        counters.renders = 0;
+        const proxyStats = await runInAccessConfigParseScope(async () => {
+          const proof = await proxyReader.loadColdProof();
+          expect(proof.status).toBe("ok");
+          if (proof.status !== "ok") throw new Error("proxy proof unavailable");
+          const config = accessConfigOfDocument(proof.snapshot.config);
+          const { createConfirmedBearerResolver } = await import("../proxy/identity.js");
+          createConfirmedBearerResolver(config, proof.snapshot.revokedTokens.map((r) => r.tokenHash));
+          return accessConfigFullProcessStats();
+        });
+        expect(counters.parses).toBe(0);
+        expect(counters.renders).toBe(0);
+        expect(proxyStats).toEqual({ parses: 0, renders: 0, digests: 1, reconstructions: 1 });
+      } finally {
+        await proxyReader.close();
+      }
     } finally {
       await app.close();
       await fixture.close();

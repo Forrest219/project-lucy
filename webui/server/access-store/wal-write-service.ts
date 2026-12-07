@@ -118,6 +118,15 @@ export interface WalWriteServicePorts {
     readonly before: Record<string, unknown>;
     readonly after: Record<string, unknown>;
   }) => Promise<WalNarrowingGuardContent | null>;
+  /**
+   * Optional notification fired once the exact projected post-state document and
+   * its single canonical digest have been verified before commit (D171-07).
+   */
+  readonly onCandidatePrepared?: (info: {
+    readonly operationId: string;
+    readonly digest: string;
+    readonly document: Record<string, unknown>;
+  }) => void;
 }
 
 export type WalWriteReplayOutcome =
@@ -394,6 +403,11 @@ export function createWalAccessWriteService(
     if (operation.expectedResultDigest !== undefined && operation.expectedResultDigest !== candidateDigest) {
       return refuse(operationId, "result_digest_mismatch");
     }
+    ports.onCandidatePrepared?.({
+      operationId,
+      digest: candidateDigest,
+      document: prepared.projectedDocument
+    });
     const change = { ...prepared.change, accessConfigDigest: candidateDigest };
     const analysis = await ports.analyzeNarrowing({ before: snapshot.document, after: prepared.projectedDocument })
       .catch((): WalNarrowingGuardContent => FAIL_CLOSED_ALL_UNVERIFIED);
