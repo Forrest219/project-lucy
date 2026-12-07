@@ -1,7 +1,9 @@
 /**
- * REQ-0213 SC-12 (review P2) — the DiagnosticSnapshotService bounded-deferral
- * fallback (MAX_DEFERRED_TICKS = 2) must not force the diagnostic child while a
- * write is cooling down or the main process RSS is at the soft ceiling.
+ * REQ-0213 SC-12 — the DiagnosticSnapshotService bounded-deferral fallback
+ * (MAX_DEFERRED_TICKS = 2) must never force the diagnostic child on a write
+ * peak (running write / 5 s tail). The 450 MiB RSS soft ceiling only DEFERS
+ * (bounded by MAX_DEFERRED_TICKS, so the snapshot cannot go stale); >= 576 MiB
+ * is the hard control admission pause.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -32,9 +34,12 @@ afterEach(() => {
   resetHeavyWriteCooldownForTests();
 });
 
-async function withService(run: (service: NonNullable<ReturnType<typeof getDiagnosticSnapshotService>>) => Promise<void>) {
+async function withService(
+  run: (service: NonNullable<ReturnType<typeof getDiagnosticSnapshotService>>) => Promise<void>,
+  options: { controlAdmissionPaused?: () => Promise<boolean> } = {}
+) {
   const { buildServer } = await import("../index.js");
-  const app = buildServer({ splitReadOnlyTest: true });
+  const app = buildServer({ splitReadOnlyTest: true, ...options });
   try {
     const service = getDiagnosticSnapshotService();
     if (!service) throw new Error("diagnostic service not bound");
@@ -45,16 +50,44 @@ async function withService(run: (service: NonNullable<ReturnType<typeof getDiagn
 }
 
 describe("diagnostic collect under split profile", () => {
-  it("never forces the collector past the 2-tick deferral while RSS is at the ceiling; collects once RSS falls", async () => {
-    let rss = 460 * MIB;
-    configureBackgroundSlotRssCeiling(450 * MIB, () => rss);
+  it("450 MiB RSS soft ceiling defers the first 2 ticks, then the anti-stale fallback collects", async () => {
+    configureBackgroundSlotRssCeiling(450 * MIB, () => 460 * MIB);
+    await withService(async (service) => {
+      for (let i = 0; i < 2; i += 1) {
+        service.tick();
+        await service.waitUntilIdle();
+      }
+      expect(collectIo).not.toHaveBeenCalled();
+      service.tick();
+      await service.waitUntilIdle();
+      expect(collectIo).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it(">= 576 MiB control admission pause hard-blocks every tick, then collects once resumed", async () => {
+    let paused = true;
     await withService(async (service) => {
       for (let i = 0; i < 3; i += 1) {
         service.tick();
         await service.waitUntilIdle();
       }
       expect(collectIo).not.toHaveBeenCalled();
-      rss = 300 * MIB;
+      paused = false;
+      service.tickForce();
+      await service.waitUntilIdle();
+      expect(collectIo).toHaveBeenCalledTimes(1);
+    }, { controlAdmissionPaused: async () => paused });
+  });
+
+  it("never forces the collector while a write is running", async () => {
+    await withService(async (service) => {
+      const end = beginHeavyWrite();
+      for (let i = 0; i < 3; i += 1) {
+        service.tick();
+        await service.waitUntilIdle();
+      }
+      expect(collectIo).not.toHaveBeenCalled();
+      end();
       service.tickForce();
       await service.waitUntilIdle();
       expect(collectIo).toHaveBeenCalledTimes(1);

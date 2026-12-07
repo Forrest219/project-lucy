@@ -76,6 +76,8 @@ export class InteractiveSingleFlight {
    * `compute`). `subscriberSignal` is this request's budget/client-gone chain.
    */
   run<T>(key: string, subscriberSignal: AbortSignal, compute: (flightSignal: AbortSignal) => Promise<T>): Promise<T> {
+    // An already-cancelled subscriber never creates or joins a flight.
+    if (subscriberSignal.aborted) return Promise.reject(subscriberSignal.reason);
     let flight = this.flights.get(key) as Flight<T> | undefined;
     if (!flight || flight.controller.signal.aborted) flight = this.start(key, compute);
     const joined = flight;
@@ -133,6 +135,9 @@ export class InteractiveSingleFlight {
         if (this.flights.get(key) === (flight as Flight<unknown>)) this.flights.delete(key);
       }
     })();
+    // The flight's own promise must never become an unhandled rejection,
+    // whenever (or whether) subscribers are attached.
+    flight.promise.catch(() => undefined);
     return flight;
   }
 }

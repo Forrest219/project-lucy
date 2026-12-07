@@ -235,6 +235,22 @@ async function captureLegacyBaseline(): Promise<LegacyBaselineCapture> {
   return { keyVersion: digest, casVersion: digest, parse: () => config };
 }
 
+/** Rejects with `signal.reason` as soon as the budget / client-gone chain aborts. */
+function raceBudget<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) {
+    void promise.catch(() => undefined);
+    return Promise.reject(signal.reason);
+  }
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(signal.reason);
+    signal.addEventListener("abort", onAbort, { once: true });
+    promise.then(
+      (value) => { signal.removeEventListener("abort", onAbort); resolve(value); },
+      (error) => { signal.removeEventListener("abort", onAbort); reject(error); }
+    );
+  });
+}
+
 export type RowPolicyRoutesOptions = Readonly<{
   /** REQ-0213 SC-02 — request budget override (tests only; default 25 s). */
   requestBudgetMs?: number;
@@ -332,30 +348,9 @@ export function registerRowPolicyRoutes(
     });
 
     // Lightweight baseline identity for the flight key (never the heavy read).
+    // Assigned inside the budgeted try below; read lazily by the computation.
     let baselineVersion: string | null = null;
     let legacyBaseline: LegacyBaselineCapture | undefined;
-    if (readAuthority?.peekVersion) {
-      baselineVersion = await readAuthority.peekVersion().catch(() => null);
-      if (baselineVersion === null) {
-        budget.dispose();
-        return authorityUnavailable();
-      }
-    } else if (!readAuthority) {
-      legacyBaseline = await captureLegacyBaseline().catch(() => undefined);
-      baselineVersion = legacyBaseline?.keyVersion ?? null;
-    }
-    const flightKey = `row-policy-preview:${computeCandidateDigest({
-      actor: proofActorFields(actor),
-      roleId,
-      role: body.role ?? null,
-      removeRole,
-      operation: body.operation ?? null,
-      copySourceRoleId: body.copySourceRoleId ?? null,
-      confirmationOnly,
-      requestedOnly,
-      tables,
-      baselineVersion
-    })}`;
 
     const computeSharedPreview = async (flightSignal: AbortSignal): Promise<SharedPreviewResult> => {
       // The ONE heavy authority read, after the lane permit and cooperative on
@@ -466,6 +461,27 @@ export function registerRowPolicyRoutes(
 
     let shared: SharedPreviewResult;
     try {
+      // Key probes race the request budget too (SC-02): a stuck probe answers
+      // 408 on time instead of hanging until the gateway gives up.
+      if (readAuthority?.peekVersion) {
+        baselineVersion = await raceBudget(readAuthority.peekVersion().catch(() => null), budget.signal);
+        if (baselineVersion === null) return authorityUnavailable();
+      } else if (!readAuthority) {
+        legacyBaseline = await raceBudget(captureLegacyBaseline().catch(() => undefined), budget.signal);
+        baselineVersion = legacyBaseline?.keyVersion ?? null;
+      }
+      const flightKey = `row-policy-preview:${computeCandidateDigest({
+        actor: proofActorFields(actor),
+        roleId,
+        role: body.role ?? null,
+        removeRole,
+        operation: body.operation ?? null,
+        copySourceRoleId: body.copySourceRoleId ?? null,
+        confirmationOnly,
+        requestedOnly,
+        tables,
+        baselineVersion
+      })}`;
       shared = await interactiveSingleFlight.run(flightKey, budget.signal, (flightSignal) =>
         computeSharedPreview(flightSignal)
       );
@@ -477,6 +493,7 @@ export function registerRowPolicyRoutes(
       if (error instanceof RowPolicyPreviewAbortedError || clientGone) return reply;
       throw error;
     } finally {
+      // Every exit from the budgeted span (early 503, 408, 429, success) clears the timer.
       budget.dispose();
     }
     if (shared.kind === "reject") return reply.status(shared.status).send(shared.body);
