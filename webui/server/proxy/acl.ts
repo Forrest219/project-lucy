@@ -1970,26 +1970,31 @@ async function touchCompileRoleSlice(): Promise<void> {
 const COMPILE_TABLE_SLICE = 64;
 const BOUNDED_PHASE_MAX_MANIFEST_FILES = 48;
 const BOUNDED_PHASE_MAX_SOURCE_CATALOGS = 256;
-const boundedCatalogPhases = new WeakSet<RowPolicyCatalogPhase>();
 
-function createBoundedCatalogPhase(): RowPolicyCatalogPhase {
-  const phase = createRowPolicyCatalogPhase();
-  boundedCatalogPhases.add(phase);
-  return phase;
-}
+class BoundedMap<K, V> extends Map<K, V> {
+  constructor(private readonly maxEntries: number) {
+    super();
+  }
 
-function trimOldestEntries(map: Map<string, unknown>, max: number): void {
-  while (map.size > max) {
-    const oldest = map.keys().next().value;
-    if (oldest === undefined) return;
-    map.delete(oldest);
+  override set(key: K, value: V): this {
+    if (this.has(key)) this.delete(key);
+    super.set(key, value);
+    while (this.size > this.maxEntries) {
+      const oldest = this.keys().next().value;
+      if (oldest === undefined) break;
+      this.delete(oldest);
+    }
+    return this;
   }
 }
 
-function pruneBoundedCatalogPhase(phase: RowPolicyCatalogPhase | undefined): void {
-  if (!phase || !boundedCatalogPhases.has(phase)) return;
-  trimOldestEntries(phase.files, BOUNDED_PHASE_MAX_MANIFEST_FILES);
-  trimOldestEntries(phase.entries, BOUNDED_PHASE_MAX_SOURCE_CATALOGS);
+function createBoundedCatalogPhase(): RowPolicyCatalogPhase {
+  const base = createRowPolicyCatalogPhase();
+  return {
+    ...base,
+    files: new BoundedMap(BOUNDED_PHASE_MAX_MANIFEST_FILES),
+    entries: new BoundedMap(BOUNDED_PHASE_MAX_SOURCE_CATALOGS)
+  };
 }
 
 type ScopedRowGrantSource = Parameters<typeof compileScopedRowGrant>[1][number];
@@ -2011,7 +2016,6 @@ async function compileScopedRowGrantInSlices(
     for (const [key, arm] of compiled.grant.bySource ?? []) {
       if (!bySource.has(key)) bySource.set(key, arm);
     }
-    pruneBoundedCatalogPhase(catalogPhase);
   }
   return {
     ok: true,
@@ -4785,7 +4789,7 @@ async function commitEffectivePolicyUnlocked(
     accessYamlContent = content;
     let parsed: unknown;
     try {
-      parsed = parseAccessConfigTextInScope(content, (text) => parse(text) as AccessConfig);
+      parsed = parseAccessConfigTextInScope(content, (text) => parse(text) as AccessConfig, "permissive");
     } catch (err) {
       throw err;
     }

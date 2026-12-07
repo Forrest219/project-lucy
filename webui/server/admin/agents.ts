@@ -2455,7 +2455,6 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       roles: config.roles,
       users: [...config.users, newUser]
     };
-    const { diff, proposedYaml } = agentWritePreview(raw, newConfig);
     const createdPreview = await previewWrittenAgent(newUser, newConfig.roles);
     if (!createdPreview.ok) {
       return reply.status(400).send({ ok: false, error: { code: "ROLE_RESOLUTION_FAILED", message: createdPreview.reason } });
@@ -2473,6 +2472,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
     const gate = evaluateAccessGovernanceGate(gateInput);
 
     if (dryRun) {
+      const { diff, proposedYaml } = agentWritePreview(raw, newConfig);
       const protocol = await prepareRolesAgentMutation({ request, reply, kind: "agent", objectId: newUser.id, action: "create", dryRun: true,
         config, candidate: newConfig, gate, fields: request.body ?? {}, value: agentInput });
       return { ok: true, data: { diff, proposedYaml, gate, effectivePermissions: createdEffectivePermissions, ...protocol?.preview } };
@@ -2530,7 +2530,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
         oldSummary: { userIds: config.users.map((user) => user.id) },
         newSummary: {
           ...(protocol.audit.racsReceipt ? { racsReceipt: protocol.audit.racsReceipt } : {}), userIds: newConfig.users.map((user) => user.id), role: summaryRole(newUser), roles: newUser.roles },
-        diff,
+        diff: walPort ? "" : agentWritePreview(raw, newConfig).diff,
         ...auditActorFields(trustedActorFromRequest(request))
       };
       if (walPort) {
@@ -3031,7 +3031,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
           throw error;
         }
         // REQ-0172 WRC-01（v1.1 T2/T3）— 提交审计 diff 走单 Agent 局部 diff，不构造整库。
-        freshDiff = noDrift
+        freshDiff = walPort || noDrift
           ? agentPatchDiff(freshExisting, updatedUser)
           : agentWritePreview(fresh.raw, configToWrite).diff;
         expectedVersion = undefined;

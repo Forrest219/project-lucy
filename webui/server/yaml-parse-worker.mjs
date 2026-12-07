@@ -47,17 +47,22 @@ function handleParseManifest(text) {
     return { status: "invalid_tables", overlayKey };
   }
   const tableNames = [];
+  const objectTableNames = [];
   const tableEntries = {};
   for (const [sourceName, def] of Object.entries(tablesNode)) {
     if (typeof sourceName === "string" && sourceName.length > 0) {
       tableNames.push(sourceName);
     }
-    if (!def || typeof def !== "object" || Array.isArray(def)) continue;
+    if (!def || typeof def !== "object") continue;
+    if (typeof sourceName === "string" && sourceName.length > 0) {
+      objectTableNames.push(sourceName);
+    }
+    if (Array.isArray(def)) continue;
     const table = def.table;
     if (typeof table !== "string" || !table.trim()) continue;
     tableEntries[sourceName] = { table };
   }
-  return { status: "ok", overlayKey, tableNames, tableEntries };
+  return { status: "ok", overlayKey, tableNames, objectTableNames, tableEntries };
 }
 
 parentPort?.on("message", (task) => {

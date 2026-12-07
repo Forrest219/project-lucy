@@ -189,19 +189,30 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
   let writerEpoch = 0;
 
   /**
-   * Candidate configs whose commit is in flight, by their verified candidate digest.
+   * Candidate configs whose commit is in flight, keyed by `(operationId, digest)`.
    * The write service refuses to commit unless the projected document's digest equals
-   * it, and the committed header digest is compared before the candidate is used, so a
-   * hit is the committed document: activation needs no document reload (D171-07).
+   * it, and the committed header `(operationId, digest)` is compared before the candidate
+   * is used, so a hit is the exact committed document: activation needs no document reload
+   * and overlapping port calls cannot evict each other's candidate (D171-07).
    */
   const inFlightCandidates = new Map<string, YamlAccessConfig>();
 
-  async function withCandidate<T>(digest: string, config: YamlAccessConfig, run: () => Promise<T>): Promise<T> {
-    inFlightCandidates.set(digest, config);
+  function candidateKey(operationId: string, digest: string): string {
+    return `${operationId}|${digest}`;
+  }
+
+  async function withCandidate<T>(
+    operationId: string,
+    digest: string,
+    config: YamlAccessConfig,
+    run: () => Promise<T>
+  ): Promise<T> {
+    const key = candidateKey(operationId, digest);
+    inFlightCandidates.set(key, config);
     try {
       return await run();
     } finally {
-      if (inFlightCandidates.get(digest) === config) inFlightCandidates.delete(digest);
+      if (inFlightCandidates.get(key) === config) inFlightCandidates.delete(key);
     }
   }
 
@@ -242,7 +253,7 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
     const revision = head.policyRevision;
     if (!revision || head.policyRev !== notice.newRev || revision.operationId !== notice.operationId ||
         revision.guardWatermark !== notice.guardWatermark || !sameDeps(revision.deps, notice.deps)) return false;
-    const candidate = inFlightCandidates.get(head.accessConfigDigest);
+    const candidate = inFlightCandidates.get(candidateKey(notice.operationId, head.accessConfigDigest));
     if (!candidate) return activateFromFullProof(notice);
     try {
       const { accessConfigDigest: _digest, ...rest } = head;
@@ -666,7 +677,7 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
           : { op: "delete", roleId: command.roleId, expectVersion: row.objectVersion };
       }
 
-      const outcome = await withCandidate(command.candidateAccessDigest, command.candidateConfig, () => service.submit(
+      const outcome = await withCandidate(operationId, command.candidateAccessDigest, command.candidateConfig, () => service.submit(
         { actor: command.actor, actorIsOwner: command.actorIsOwner },
         {
           operationId,
@@ -825,7 +836,7 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
       if (consistent.status === "recovery_required") return agentRefused("recovery", operationId);
       if (consistent.status !== "ok") return agentRefused("unavailable", operationId);
       const { snapshot, state } = consistent;
-      if (snapshot.version !== expectedSnapshot.version || snapshot.raw !== expectedSnapshot.raw) {
+      if (snapshot.version !== expectedSnapshot.version) {
         return agentRefused("version_conflict", operationId);
       }
       const deps = snapshot.policyRevision!.deps;
@@ -877,7 +888,7 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
         return agentRefused("unavailable", operationId);
       }
 
-      const outcome = await withCandidate(candidateDigest, candidateConfig, () => service.submit(
+      const outcome = await withCandidate(operationId, candidateDigest, candidateConfig, () => service.submit(
         { actor: operationActor, actorIsOwner },
         {
           operationId,
@@ -926,19 +937,23 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
           return agentRefused("recovery", operationId);
       }
 
-      // Verified post-commit head: binds the response version; the receipt's
-      // runtimeAck is mirrored, never upgraded.
-      const head = await reader.loadColdProof().catch(() => undefined);
-      const post = head?.status === "ok" && !head.snapshot.recovery.required &&
-        head.snapshot.policyRev === receipt.policyRev
-        ? head.snapshot
-        : undefined;
-      if (!post) return agentRefused("unavailable", operationId);
+      // Verified post-commit head: binds the response version against the exact
+      // committed candidate digest without rebuilding/re-parsing the whole document;
+      // the receipt's runtimeAck is mirrored, never upgraded.
+      const head = await loadHead();
+      const expectedVersion = `wal-${receipt.policyRev}-${candidateDigest}`;
+      if (!head || head.recovery.required || head.policyRev !== receipt.policyRev || head.version !== expectedVersion) {
+        return agentRefused("unavailable", operationId);
+      }
       return {
         status: "committed",
         operationId,
-        snapshot: { config: post.config, raw: post.raw, version: post.version },
-        policyVersion: post.version,
+        snapshot: {
+          config: candidateConfig,
+          get raw() { return renderAccessYaml(candidateConfig); },
+          version: head.version
+        },
+        policyVersion: head.version,
         policyRuntimeAck: receipt.runtimeAck,
         runtimeAck: receipt.runtimeAck
       };

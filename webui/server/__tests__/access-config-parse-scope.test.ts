@@ -5,6 +5,7 @@ import { computeAccessConfigDigest } from "../proxy/acl.js";
 import {
   accessConfigFullProcessStats,
   accessConfigParseScopeStats,
+  parseAccessConfigTextInScope,
   runInAccessConfigParseScope
 } from "../proxy/access-config-parse-scope.js";
 import {
@@ -142,7 +143,7 @@ function prng(seed: number): () => number {
 }
 
 const TRICKY_STRINGS = [
-  "", " ", " lead", "trail ", "a: b", "- x", "#c", "yes", "null", "~", "1", "1e3", "0x1f", "2026-01-01", "true",
+  "", " ", " lead", "trail ", " \n", "line1 \nline2", "a: b", "- x", "#c", "yes", "null", "~", "1", "1e3", "0x1f", "2026-01-01", "true",
   "multi\nline", "multi\nline\n", "tab\there", "unicode 中文 😀", "quote\"s", "it's", "&anchor", "*alias", "!tag", "<<",
   "{a}", "[b]", "a".repeat(300), "x\n  y\n\n", "key: |\n  v", "\u00a0nbsp", "%d", "@at", "`tick"
 ];
@@ -223,22 +224,40 @@ describe("canonical access document helpers (D171-07)", () => {
     expect(accessConfigDigestOfYaml(canonical.raw)).toBe(canonical.digest);
   });
 
+  it("falls back to the exact round trip for multiline whitespace-normalized strings like ' \\n'", () => {
+    for (const tricky of [" \n", "  \n", "line1 \nline2", "trailing \n\n"]) {
+      const doc = { users: [{ id: "a", note: tricky }], roles: { r: { description: tricky } } };
+      expect(accessConfigOfDocument(doc)).toEqual(roundTrip(doc));
+      expect(accessConfigDigestOfDocument(doc)).toBe(computeAccessConfigDigest(roundTrip(doc)));
+    }
+  });
+
+  it("isolates permissive YAML parse memo from strict parseAccessConfigText validation", () => {
+    const forbidden = "users:\n  - id: u1\n    admin_principal_id: root\n";
+    runInAccessConfigParseScope(() => {
+      const permissive = parseAccessConfigTextInScope(forbidden, () => ({ users: [{ id: "u1", admin_principal_id: "root" } as never] }), "permissive");
+      expect(permissive.users).toHaveLength(1);
+      expect(() => parseAccessConfigText(forbidden)).toThrow(/admin_principal_id/i);
+    });
+  });
+
   it("memoizes render and digest by object identity inside a scope, and never across objects or scopes", () => {
     const document = { users: [{ id: "a" }], roles: {} };
     runInAccessConfigParseScope(() => {
       const before = accessConfigFullProcessStats();
-      expect(before).toEqual({ parses: 0, renders: 0 });
+      expect(before).toEqual({ parses: 0, renders: 0, digests: 0, reconstructions: 0 });
       const first = renderAccessYaml(document);
       expect(renderAccessYaml(document)).toBe(first);
-      expect(accessConfigFullProcessStats()).toEqual({ parses: 0, renders: 1 });
+      expect(accessConfigFullProcessStats()).toEqual({ parses: 0, renders: 1, digests: 0, reconstructions: 0 });
       // Equal content, different object: a distinct entry (no content-keyed full-config key).
       renderAccessYaml({ users: [{ id: "a" }], roles: {} });
-      expect(accessConfigFullProcessStats()).toEqual({ parses: 0, renders: 2 });
+      expect(accessConfigFullProcessStats()).toEqual({ parses: 0, renders: 2, digests: 0, reconstructions: 0 });
       expect(accessConfigDigestOfDocument(document)).toBe(accessConfigDigestOfDocument(document));
+      expect(accessConfigFullProcessStats()).toEqual({ parses: 0, renders: 2, digests: 1, reconstructions: 0 });
     });
     runInAccessConfigParseScope(() => {
       renderAccessYaml(document);
-      expect(accessConfigFullProcessStats()).toEqual({ parses: 0, renders: 1 });
+      expect(accessConfigFullProcessStats()).toEqual({ parses: 0, renders: 1, digests: 0, reconstructions: 0 });
     });
     expect(accessConfigFullProcessStats()).toBeUndefined();
   });

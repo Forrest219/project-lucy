@@ -157,6 +157,10 @@ export function createSplitWalRoleWritePort(deps: SplitWalRoleWritePortDeps): Sp
    */
   const inFlightCandidates = new Map<string, YamlAccessConfig>();
 
+  function candidateKey(operationId: string, digest: string): string {
+    return `${operationId}|${digest}`;
+  }
+
   /** The proven committed header (version, revision, recovery) without the document. */
   async function loadHead(): Promise<AccessColdProofHead | undefined> {
     if (reader.loadColdProofHead) {
@@ -194,7 +198,7 @@ export function createSplitWalRoleWritePort(deps: SplitWalRoleWritePortDeps): Sp
     const revision = head.policyRevision;
     if (!revision || head.policyRev !== notice.newRev || revision.operationId !== notice.operationId ||
         revision.guardWatermark !== notice.guardWatermark || !sameDeps(revision.deps, notice.deps)) return false;
-    const candidate = inFlightCandidates.get(head.accessConfigDigest);
+    const candidate = inFlightCandidates.get(candidateKey(notice.operationId, head.accessConfigDigest));
     if (!candidate) return activateFromFullProof(notice);
     try {
       const { accessConfigDigest: _digest, ...rest } = head;
@@ -416,7 +420,8 @@ export function createSplitWalRoleWritePort(deps: SplitWalRoleWritePortDeps): Sp
       };
       // Digest through the EXACT path the WAL reader re-proofs after commit.
       const accessConfigDigest = accessConfigDigestOfDocument(nextConfig);
-      inFlightCandidates.set(accessConfigDigest, nextConfig);
+      const inFlightKey = candidateKey(operationId, accessConfigDigest);
+      inFlightCandidates.set(inFlightKey, nextConfig);
       const result = await commitAuthorizedRoleSpecUpdate(writer, {
         operationId, actor, requestDigest,
         expected: {
@@ -442,7 +447,7 @@ export function createSplitWalRoleWritePort(deps: SplitWalRoleWritePortDeps): Sp
           }
         }
       }, undefined, { ...activate, activatePolicy: activateCommittedRevision }).finally(() => {
-        if (inFlightCandidates.get(accessConfigDigest) === nextConfig) inFlightCandidates.delete(accessConfigDigest);
+        if (inFlightCandidates.get(inFlightKey) === nextConfig) inFlightCandidates.delete(inFlightKey);
       });
 
       if (result.status === "claim_refused") {

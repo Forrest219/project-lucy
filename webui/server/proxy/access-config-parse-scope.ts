@@ -30,6 +30,8 @@ type Scope = {
   hits: number;
   fullParses: number;
   fullRenders: number;
+  fullDigests: number;
+  fullReconstructions: number;
   verified: Map<string, unknown>;
   textDigests: Map<string, string>;
   renders: WeakMap<object, string>;
@@ -40,7 +42,7 @@ const storage = new AsyncLocalStorage<Scope>();
 
 function newScope(): Scope {
   return {
-    parsed: new Map(), parses: 0, hits: 0, fullParses: 0, fullRenders: 0,
+    parsed: new Map(), parses: 0, hits: 0, fullParses: 0, fullRenders: 0, fullDigests: 0, fullReconstructions: 0,
     verified: new Map(), textDigests: new Map(), renders: new WeakMap(), digests: new WeakMap()
   };
 }
@@ -65,9 +67,19 @@ export function accessConfigParseScopeStats(): { parses: number; hits: number; e
  * whole access document, as recorded by the shared helpers. A parse that a
  * caller performs directly (not through these helpers) is not seen here.
  */
-export function accessConfigFullProcessStats(): { parses: number; renders: number } | undefined {
+export function accessConfigFullProcessStats(): {
+  parses: number;
+  renders: number;
+  digests: number;
+  reconstructions: number;
+} | undefined {
   const scope = storage.getStore();
-  return scope && { parses: scope.fullParses, renders: scope.fullRenders };
+  return scope && {
+    parses: scope.fullParses,
+    renders: scope.fullRenders,
+    digests: scope.fullDigests,
+    reconstructions: scope.fullReconstructions
+  };
 }
 
 export function countAccessConfigFullParse(): void {
@@ -80,15 +92,30 @@ export function countAccessConfigFullRender(): void {
   if (scope) scope.fullRenders += 1;
 }
 
-function bounded<K, V>(map: Map<K, V>, key: K, value: V): void {
-  map.set(key, value);
-  if (map.size > MAX_ENTRIES) map.delete(map.keys().next().value as K);
+export function countAccessConfigFullDigest(): void {
+  const scope = storage.getStore();
+  if (scope) scope.fullDigests += 1;
 }
 
-export function parseAccessConfigTextInScope(content: string, parseFresh: (text: string) => AccessConfig): AccessConfig {
+export function countAccessConfigFullReconstruction(): void {
+  const scope = storage.getStore();
+  if (scope) scope.fullReconstructions += 1;
+}
+
+function bounded<K, V>(map: Map<string, V>, key: string, value: V): void {
+  map.set(key, value);
+  if (map.size > MAX_ENTRIES) map.delete(map.keys().next().value as K & string);
+}
+
+export function parseAccessConfigTextInScope(
+  content: string,
+  parseFresh: (text: string) => AccessConfig,
+  mode: "strict" | "permissive" = "strict"
+): AccessConfig {
   const scope = storage.getStore();
   if (!scope) return parseFresh(content);
-  const cached = scope.parsed.get(content);
+  const cacheKey = `${mode}:${content}`;
+  const cached = scope.parsed.get(cacheKey);
   if (cached) {
     scope.hits += 1;
     return structuredClone(cached);
@@ -96,7 +123,7 @@ export function parseAccessConfigTextInScope(content: string, parseFresh: (text:
   const parsed = parseFresh(content);
   scope.parses += 1;
   scope.fullParses += 1;
-  bounded(scope.parsed, content, structuredClone(parsed));
+  bounded(scope.parsed, cacheKey, structuredClone(parsed));
   return parsed;
 }
 

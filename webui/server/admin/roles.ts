@@ -2497,8 +2497,6 @@ async function handleWalRolePatch(
       error: { code: templateDiagnostics.blocking.code, message: templateDiagnostics.blocking.message }
     });
   }
-  const proposedYaml = renderAccessYaml(newConfig);
-  const diff = makeDiff(initial.raw, proposedYaml);
   const gateInput = await buildRoleGateInput({
     targetKind: "role",
     targetId: roleId,
@@ -2523,6 +2521,8 @@ async function handleWalRolePatch(
     : undefined;
   const racsPreview = racsPreviewArgs ? computeRoleAgentPreviewBinding(racsPreviewArgs) : undefined;
   if (dryRun) {
+    const proposedYaml = renderAccessYaml(newConfig);
+    const diff = makeDiff(initial.raw, proposedYaml);
     return {
       ok: true,
       data: {
@@ -3011,8 +3011,6 @@ async function handleWalRoleCreate(
       error: { code: templateDiagnostics.blocking.code, message: templateDiagnostics.blocking.message }
     });
   }
-  const proposedYaml = renderAccessYaml(newConfig);
-  const diff = makeDiff(initial.raw, proposedYaml);
   const gateInput = await buildRoleGateInput({
     targetKind: "role",
     targetId: roleId,
@@ -3035,6 +3033,8 @@ async function handleWalRoleCreate(
       }
       throw error;
     }
+    const proposedYaml = renderAccessYaml(newConfig);
+    const diff = makeDiff(initial.raw, proposedYaml);
     return {
       ok: true,
       data: {
@@ -3357,8 +3357,6 @@ async function handleWalRoleCopy(
       error: { code: templateDiagnostics.blocking.code, message: templateDiagnostics.blocking.message }
     });
   }
-  const proposedYaml = renderAccessYaml(newConfig);
-  const diff = makeDiff(initial.raw, proposedYaml);
   const gateInput = await buildRoleGateInput({
     targetKind: "role",
     targetId: newRoleId,
@@ -3381,6 +3379,8 @@ async function handleWalRoleCopy(
       }
       throw error;
     }
+    const proposedYaml = renderAccessYaml(newConfig);
+    const diff = makeDiff(initial.raw, proposedYaml);
     return {
       ok: true,
       data: {
@@ -3748,8 +3748,6 @@ async function handleWalRoleDelete(
         Object.entries(snapshot.config.roles ?? {}).filter(([id]) => id !== roleId)
       )
     };
-    const proposedYaml = renderAccessYaml(newConfig);
-    const diff = makeDiff(snapshot.raw, proposedYaml);
     const gateInput = await buildRoleGateInput({
       targetKind: "role",
       targetId: roleId,
@@ -3772,6 +3770,8 @@ async function handleWalRoleDelete(
         }
         throw error;
       }
+      const proposedYaml = renderAccessYaml(newConfig);
+      const diff = makeDiff(snapshot.raw, proposedYaml);
       return { ok: true, data: { diff, proposedYaml, version: snapshot.version, gate, ...preview } };
     }
     if (gate.decision === "block") {

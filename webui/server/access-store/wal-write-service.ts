@@ -11,7 +11,11 @@ import {
   parseNarrowingGuardFromSummary,
   type AccessWriteNarrowingAnalysis
 } from "../proxy/authorization-barrier.js";
-import { accessConfigDigestOfDocument } from "../proxy/access-config-canonical.js";
+import { accessConfigDigestOfDocument, type CanonicalAccessDocument } from "../proxy/access-config-canonical.js";
+import {
+  countAccessConfigFullReconstruction,
+  recallVerifiedDocument
+} from "../proxy/access-config-parse-scope.js";
 import { GUARD_SCHEMA_VERSION, type NarrowingGuard } from "../runtime/authorization-write-liveness.js";
 import { commitGuardedWalChange, type WalDataPlaneActivation } from "./guarded-wal-commit.js";
 import type { PolicyDependencies } from "./policy-revisions.js";
@@ -336,9 +340,24 @@ export function createWalAccessWriteService(
         if (!baseline) return { kind: "refuse", reason: "authority_unverified" };
         const prior = selectOperation.get(operationId) as OperationRow | undefined;
         if (prior) return { kind: "prior" };
-        const document = readWalAccessDocument(db);
-        const digest = canonicalAccessDocumentDigest(document);
         if (selectRecovery.get()) return { kind: "refuse", reason: "access_recovery_required" };
+        const revRow = db.prepare(
+          "SELECT access_config_digest, operation_id FROM policy_revisions WHERE policy_rev = ?"
+        ).get(baseline.policyRev) as { access_config_digest: string; operation_id: string } | undefined;
+        const sharedKey = revRow
+          ? `${connection.dbPath}|${baseline.policyRev}|${baseline.accessCommitRev}|${revRow.access_config_digest}|${revRow.operation_id}`
+          : undefined;
+        const shared = sharedKey ? recallVerifiedDocument<CanonicalAccessDocument>(sharedKey) : undefined;
+        let document: Record<string, unknown>;
+        let digest: string;
+        if (shared && revRow && shared.digest === revRow.access_config_digest) {
+          document = shared.rawDocument;
+          digest = shared.digest;
+        } else {
+          countAccessConfigFullReconstruction();
+          document = readWalAccessDocument(db);
+          digest = canonicalAccessDocumentDigest(document);
+        }
         if (digest !== operation.baselineDigest) return { kind: "refuse", reason: "stale_baseline" };
         return { kind: "ok", baseline, document, digest };
       })();

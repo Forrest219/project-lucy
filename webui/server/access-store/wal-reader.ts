@@ -1,6 +1,10 @@
 import { AWL_GUARD_SUMMARY_KEY, parseNarrowingGuardFromSummary } from "../proxy/authorization-barrier.js";
 import { canonicalizeAccessDocument, type CanonicalAccessDocument } from "../proxy/access-config-canonical.js";
-import { recallVerifiedDocument, rememberVerifiedDocument } from "../proxy/access-config-parse-scope.js";
+import {
+  countAccessConfigFullReconstruction,
+  recallVerifiedDocument,
+  rememberVerifiedDocument
+} from "../proxy/access-config-parse-scope.js";
 import type { NarrowingGuard } from "../runtime/authorization-write-liveness.js";
 import type { YamlAccessConfig } from "../admin/access-config.js";
 import { readWalAccessDocument } from "./wal-document.js";
@@ -65,13 +69,17 @@ export async function openWalDataPlaneReader(projectRoot: string): Promise<Acces
 
   /**
    * The verified document of the head's revision. Inside one admin write
-   * (operation scope) every read of the same `(policyRev, digest, operation)`
-   * shares ONE render/digest; outside a scope each load re-proves the rows.
+   * (operation scope) every read of the same `(policyRev, accessCommitRev, digest, operation)`
+   * shares ONE reconstruction/digest; outside a scope each load re-proves the rows.
    */
   function readVerifiedDocument(head: AccessColdProofHead): CanonicalAccessDocument | undefined {
-    const key = `${connection.dbPath}|${head.policyRev}|${head.accessConfigDigest}|${head.policyRevision?.operationId}`;
+    const accessCommitRev = db.prepare("SELECT access_commit_rev FROM authority_metadata WHERE singleton = 1")
+      .pluck().get() as number | undefined;
+    if (accessCommitRev === undefined) return undefined;
+    const key = `${connection.dbPath}|${head.policyRev}|${accessCommitRev}|${head.accessConfigDigest}|${head.policyRevision?.operationId}`;
     const shared = recallVerifiedDocument<CanonicalAccessDocument>(key);
     if (shared) return shared;
+    countAccessConfigFullReconstruction();
     const document = canonicalizeAccessDocument(readWalAccessDocument(db));
     if (document.digest !== head.accessConfigDigest) return undefined;
     rememberVerifiedDocument(key, document);
@@ -88,7 +96,14 @@ export async function openWalDataPlaneReader(projectRoot: string): Promise<Acces
           const document = readVerifiedDocument(head);
           if (!document) return unresolved();
           const { accessConfigDigest: _digest, ...rest } = head;
-          return { status: "ok", snapshot: { ...rest, config: document.config as unknown as YamlAccessConfig, raw: document.raw } };
+          return {
+            status: "ok",
+            snapshot: {
+              ...rest,
+              config: document.config as unknown as YamlAccessConfig,
+              get raw() { return document.raw; }
+            }
+          };
         })();
       } catch {
         return unresolved();

@@ -74,13 +74,22 @@ describe("D171-06 catalog-yaml-cache iterative freeze", () => {
 
 describe("D171-06 idle YAML Worker release", () => {
   it("is a no-op without a Worker and leaves later parses working", async () => {
-    const { terminateIdleYamlParseWorker, parseYamlOffMainThread } = await import("../yaml-parse-async");
+    const { terminateIdleYamlParseWorker, parseYamlOffMainThread, parseManifestOffMainThread } = await import("../yaml-parse-async");
     await expect(terminateIdleYamlParseWorker()).resolves.toBeUndefined();
 
     expect(await parseYamlOffMainThread("a: 1\n")).toEqual({ a: 1 });
     await expect(terminateIdleYamlParseWorker()).resolves.toBeUndefined();
     // A fresh Worker is spawned on demand after the release.
     expect(await parseYamlOffMainThread("b: 2\n")).toEqual({ b: 2 });
+
+    // Scalar entries under `tables` are excluded from `objectTableNames` while preserved in `tableNames`.
+    const scalarManifest = await parseManifestOffMainThread("tables:\n  scalar_bad: not_an_object\n  valid_tbl:\n    table: s.valid_tbl\n");
+    expect(scalarManifest).toMatchObject({
+      status: "ok",
+      tableNames: ["scalar_bad", "valid_tbl"],
+      objectTableNames: ["valid_tbl"],
+      tableEntries: { valid_tbl: { table: "s.valid_tbl" } }
+    });
     await terminateIdleYamlParseWorker();
   });
 });

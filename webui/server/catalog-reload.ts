@@ -300,7 +300,8 @@ async function physicalTablesOffMainThread(text: string, schema: string, yieldIf
   if (outcome.status === "yaml_error") return { tables: [], parseFailed: true };
   if (outcome.status !== "ok") return { tables: [], parseFailed: false };
   const physical: string[] = [];
-  for (const sourceName of outcome.tableNames) {
+  const sourceNames = outcome.objectTableNames ?? outcome.tableNames;
+  for (const sourceName of sourceNames) {
     await yieldIfDue();
     const entry = Object.prototype.hasOwnProperty.call(outcome.tableEntries, sourceName)
       ? outcome.tableEntries[sourceName]

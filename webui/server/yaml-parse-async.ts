@@ -10,14 +10,22 @@ export type WorkerManifestParseOutcome =
   | { status: "invalid_manifest" }
   | { status: "missing_tables"; overlayKey: string | null }
   | { status: "invalid_tables"; overlayKey: string | null }
-  | { status: "ok"; overlayKey: string | null; tableNames: string[]; tableEntries: Record<string, { table: string }> };
+  | {
+      status: "ok";
+      overlayKey: string | null;
+      tableNames: string[];
+      objectTableNames?: string[];
+      tableEntries: Record<string, { table: string }>;
+    };
 
 type InflightTask = {
+  worker: Worker;
   resolve: (value: unknown) => void;
   reject: (error: Error) => void;
 };
 
 let activeWorker: Worker | null = null;
+let pendingTermination: Promise<unknown> | null = null;
 let idleTimer: ReturnType<typeof setTimeout> | null = null;
 let nextTaskId = 1;
 const inflight = new Map<number, InflightTask>();
@@ -42,6 +50,15 @@ function clearIdleTimer(): void {
   }
 }
 
+function detachAndTerminate(worker: Worker): Promise<unknown> {
+  if (activeWorker === worker) activeWorker = null;
+  const term = worker.terminate().finally(() => {
+    if (pendingTermination === term) pendingTermination = null;
+  });
+  pendingTermination = term;
+  return term;
+}
+
 function scheduleIdleTerminate(): void {
   clearIdleTimer();
   if (!activeWorker || inflight.size > 0) return;
@@ -49,9 +66,7 @@ function scheduleIdleTerminate(): void {
   idleTimer = setTimeout(() => {
     idleTimer = null;
     if (activeWorker && inflight.size === 0) {
-      const worker = activeWorker;
-      activeWorker = null;
-      void worker.terminate();
+      void detachAndTerminate(activeWorker);
     }
   }, IDLE_TERMINATE_MS);
   idleTimer.unref();
@@ -60,21 +75,31 @@ function scheduleIdleTerminate(): void {
 /**
  * REQ-0171 D171-06 (SC-08) — release the idle parse Worker's V8 isolate now
  * instead of waiting for {@link IDLE_TERMINATE_MS}, so it never overlaps the
- * next heavy cold-start phase. No-op while any task is in flight; a task that
- * arrives while terminating simply spawns a fresh Worker.
+ * next heavy cold-start phase. No-op while any task is in flight; concurrent
+ * callers await any already-running termination so the isolate is truly gone
+ * when this promise settles.
  */
 export async function terminateIdleYamlParseWorker(): Promise<void> {
-  if (!activeWorker || inflight.size > 0) return;
+  if (inflight.size > 0) return;
   clearIdleTimer();
-  const worker = activeWorker;
-  activeWorker = null;
-  await worker.terminate();
+  if (activeWorker) {
+    await detachAndTerminate(activeWorker);
+    return;
+  }
+  if (pendingTermination) {
+    await pendingTermination;
+  }
 }
 
-function failAllInflight(reason: Error): void {
-  clearIdleTimer();
-  const entries = [...inflight.values()];
-  inflight.clear();
+function failWorkerInflight(worker: Worker, reason: Error): void {
+  const entries: InflightTask[] = [];
+  for (const [id, task] of inflight.entries()) {
+    if (task.worker === worker) {
+      inflight.delete(id);
+      entries.push(task);
+    }
+  }
+  if (inflight.size === 0) clearIdleTimer();
   for (const task of entries) {
     task.reject(reason);
   }
@@ -91,7 +116,7 @@ function ensureWorker(): Worker {
     error?: { message?: unknown; name?: unknown; linePos?: unknown };
   }) => {
     const task = inflight.get(msg.id);
-    if (!task) return;
+    if (!task || task.worker !== worker) return;
     inflight.delete(msg.id);
     if (inflight.size === 0) scheduleIdleTerminate();
     if (msg.ok) {
@@ -102,16 +127,11 @@ function ensureWorker(): Worker {
   });
   worker.on("error", (error) => {
     if (activeWorker === worker) activeWorker = null;
-    failAllInflight(error instanceof Error ? error : new Error(String(error)));
+    failWorkerInflight(worker, error instanceof Error ? error : new Error(String(error)));
   });
   worker.on("exit", (code) => {
-    // A superseded Worker (terminated while idle) must not fail tasks that
-    // already run on its replacement.
-    const wasActive = activeWorker === worker;
-    if (wasActive) activeWorker = null;
-    if (wasActive && inflight.size > 0) {
-      failAllInflight(new Error(`YAML parse worker exited unexpectedly with code ${code}`));
-    }
+    if (activeWorker === worker) activeWorker = null;
+    failWorkerInflight(worker, new Error(`YAML parse worker exited unexpectedly with code ${code}`));
   });
   activeWorker = worker;
   return worker;
@@ -125,6 +145,7 @@ function runInWorker<T>(payload: { op: "parse" | "parseManifest"; text: string; 
   nextTaskId += 1;
   return new Promise<T>((resolve, reject) => {
     inflight.set(id, {
+      worker,
       resolve: (value) => resolve(value as T),
       reject
     });

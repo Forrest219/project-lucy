@@ -291,13 +291,18 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
       await commitSplitReadOnlyPolicy(usesWalAuthority() ? before.raw : undefined);
       await yieldMacrotask();
       const prepared = captureCommittedAclPreparation();
-      // WAL authority: the cheap version probe proves the authority did not move, so the
-      // full cold-proof rebuild (render + parse of the whole document) is skipped. Any
-      // other probe answer falls back to the full re-read (fail closed as before).
-      const peeked = usesWalAuthority() && dataPlane.peekAuthorityVersion
-        ? await dataPlane.peekAuthorityVersion()
+      // WAL authority: the validated header proof checks revision, digest, recovery,
+      // pending guards and revoked-token integrity without rebuilding/parsing the whole
+      // document. Any mismatch or unverified header falls back to the full cold proof.
+      const headProof = usesWalAuthority() && dataPlane.loadColdProofHead
+        ? await dataPlane.loadColdProofHead()
         : null;
-      const verified = peeked !== null && peeked === before.version ? before : await readVersion();
+      const verified = headProof?.status === "ok" &&
+        !headProof.head.recovery.required &&
+        headProof.head.version === before.version &&
+        headProof.head.policyRevision?.operationId === before.policyRevision?.operationId
+        ? before
+        : await readVersion();
       if (!prepared || verified.version !== before.version || verified.raw !== before.raw) {
         throw new Error("control_policy_preparation_unverified");
       }

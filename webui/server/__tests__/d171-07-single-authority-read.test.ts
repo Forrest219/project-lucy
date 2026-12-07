@@ -59,7 +59,10 @@ import { recordWalRuntimeAck } from "../access-store/wal-runtime-receipts.js";
 import type { WalDataPlaneActivation } from "../access-store/guarded-wal-commit.js";
 import { computeAccessConfigDigest, commitSplitReadOnlyPolicy } from "../proxy/acl.js";
 import { parseAccessConfigText } from "../proxy/identity.js";
-import { runInAccessConfigParseScope } from "../proxy/access-config-parse-scope.js";
+import {
+  accessConfigFullProcessStats,
+  runInAccessConfigParseScope
+} from "../proxy/access-config-parse-scope.js";
 import { createSplitWalWritePorts, type SplitWalWriteRuntime } from "../runtime/split-wal-write-runtime.js";
 import { stringifySafe } from "../yaml-safe.js";
 
@@ -184,11 +187,16 @@ async function buildApp(fixture: Fixture): Promise<FastifyInstance> {
   app.addHook("onRequest", async (request) => {
     request.lucyAdmin = { session: null, admin: null, stateUnavailable: false, authMode: "open" };
   });
+  let lastScopeStats: ReturnType<typeof accessConfigFullProcessStats>;
   // Same scope the server opens around every non-GET admin request (`index.ts`).
   app.addHook("onRequest", (request, _reply, done) => {
     if (request.method === "GET") return done();
     runInAccessConfigParseScope(() => done());
   });
+  app.addHook("onSend", async (request) => {
+    if (request.method !== "GET") lastScopeStats = accessConfigFullProcessStats();
+  });
+  (app as unknown as { getLastScopeStats: () => typeof lastScopeStats }).getLastScopeStats = () => lastScopeStats;
   registerRoleRoutes(app, { walRoleRoutes: fixture.runtime.ports.roles });
   registerAgentRoutes(app, fixture.runtime.ports.agents);
   await app.ready();
@@ -220,15 +228,24 @@ afterEach(async () => {
 });
 
 /** Before D171-07: Role 11/11/10, Agent 10/11/9 full-document parses+renders per write (measured on this fixture). */
-const MAX_FULL_PARSES_PER_WRITE = 2;
-const MAX_FULL_RENDERS_PER_WRITE = 4;
+const MAX_FULL_PARSES_PER_WRITE = 1;
+const MAX_FULL_RENDERS_PER_WRITE = 2;
+const MAX_FULL_RECONSTRUCTIONS_PER_WRITE = 1;
 
 async function write(app: FastifyInstance, request: { method: "PATCH" | "POST" | "DELETE"; url: string; payload: unknown }) {
   counters.parses = 0;
   counters.renders = 0;
   counters.sites.length = 0;
   const res = await app.inject(request as never);
-  return { res, parses: counters.parses, renders: counters.renders, sites: [...counters.sites] };
+  const scopeStats = (app as unknown as { getLastScopeStats: () => ReturnType<typeof accessConfigFullProcessStats> }).getLastScopeStats();
+  return {
+    res,
+    parses: counters.parses,
+    renders: counters.renders,
+    reconstructions: scopeStats?.reconstructions ?? -1,
+    digests: scopeStats?.digests ?? -1,
+    sites: [...counters.sites]
+  };
 }
 
 function expectSingleRead(label: string, outcome: Awaited<ReturnType<typeof write>>) {
@@ -236,6 +253,7 @@ function expectSingleRead(label: string, outcome: Awaited<ReturnType<typeof writ
   expect(JSON.parse(outcome.res.payload).data, label).toMatchObject({ policyRuntimeAck: true });
   expect(outcome.parses, `${label} parses ${outcome.sites.join("\n")}`).toBeLessThanOrEqual(MAX_FULL_PARSES_PER_WRITE);
   expect(outcome.renders, `${label} renders ${outcome.sites.join("\n")}`).toBeLessThanOrEqual(MAX_FULL_RENDERS_PER_WRITE);
+  expect(outcome.reconstructions, `${label} WAL reconstructions`).toBeLessThanOrEqual(MAX_FULL_RECONSTRUCTIONS_PER_WRITE);
 }
 
 describe("D171-07 single authoritative read per write", () => {

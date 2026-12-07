@@ -1,6 +1,7 @@
 import { stringifySafe } from "../yaml-safe.js";
 import { computeAccessConfigDigest } from "./acl.js";
 import {
+  countAccessConfigFullDigest,
   countAccessConfigFullRender,
   memoizeDigestByObject,
   memoizeRenderByObject,
@@ -26,12 +27,13 @@ import { parseAccessConfigText, type AccessConfig } from "./identity.js";
 
 const MAX_DEPTH = 64;
 const REJECT = Symbol("not-round-trip-stable");
+const MULTILINE_TEXT = /[\r\n]/;
 const UNSAFE_TEXT = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u2028\u2029\ufeff]/;
 const LONE_SURROGATE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
 const ADMIN_PRINCIPAL_KEY = "admin_principal_id";
 
 function safeText(text: string): boolean {
-  return !UNSAFE_TEXT.test(text) && !LONE_SURROGATE.test(text);
+  return !MULTILINE_TEXT.test(text) && !UNSAFE_TEXT.test(text) && !LONE_SURROGATE.test(text);
 }
 
 /**
@@ -118,6 +120,7 @@ export function accessConfigOfDocument(document: unknown): AccessConfig {
  */
 export function accessConfigDigestOfDocument(document: unknown): string {
   const compute = () => {
+    countAccessConfigFullDigest();
     const plain = plainAccessConfig(document);
     return plain ? computeAccessConfigDigest(plain) : computeAccessConfigDigest(parseAccessConfigText(renderAccessYaml(document)));
   };
@@ -126,14 +129,38 @@ export function accessConfigDigestOfDocument(document: unknown): string {
 
 /** `computeAccessConfigDigest(parseAccessConfigText(raw))`, computed once per distinct text per operation. */
 export function accessConfigDigestOfYaml(raw: string, parsed?: AccessConfig): string {
-  return memoizeTextDigest(raw, () => computeAccessConfigDigest(parsed ?? parseAccessConfigText(raw)));
+  return memoizeTextDigest(raw, () => {
+    countAccessConfigFullDigest();
+    return computeAccessConfigDigest(parsed ?? parseAccessConfigText(raw));
+  });
 }
 
 /** A verified document for a revision: what a cold proof returns, derived once. */
-export type CanonicalAccessDocument = Readonly<{ raw: string; config: AccessConfig; digest: string }>;
+export type CanonicalAccessDocument = Readonly<{
+  raw: string;
+  config: AccessConfig;
+  digest: string;
+  rawDocument: Record<string, unknown>;
+}>;
 
-export function canonicalizeAccessDocument(document: unknown): CanonicalAccessDocument {
+export function canonicalizeAccessDocument(document: Record<string, unknown>): CanonicalAccessDocument {
+  const plain = plainAccessConfig(document);
+  if (plain) {
+    countAccessConfigFullDigest();
+    const digest = computeAccessConfigDigest(plain);
+    let rendered: string | undefined;
+    return {
+      get raw() {
+        if (rendered === undefined) rendered = renderAccessYaml(document);
+        return rendered;
+      },
+      config: plain,
+      digest,
+      rawDocument: document
+    };
+  }
   const raw = renderAccessYaml(document);
-  const config = plainAccessConfig(document) ?? parseAccessConfigText(raw);
-  return { raw, config, digest: computeAccessConfigDigest(config) };
+  const config = parseAccessConfigText(raw);
+  countAccessConfigFullDigest();
+  return { raw, config, digest: computeAccessConfigDigest(config), rawDocument: document };
 }
