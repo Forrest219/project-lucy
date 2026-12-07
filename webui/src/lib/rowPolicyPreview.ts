@@ -203,6 +203,9 @@ export function useRowPolicyPreview(params: {
     // REQ-0213 SC-01 — a heavy POST is never auto-retried (a 503/504 retry only
     // multiplies the work); the user decides via the panel's 「重试」.
     retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retryOnMount: false,
     enabled: enabled && Boolean(roleId) && previewTables.length > 0
   });
 }

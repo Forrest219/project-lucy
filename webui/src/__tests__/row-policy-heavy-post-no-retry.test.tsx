@@ -66,7 +66,7 @@ function renderPanel(responders: { preview: Responder; batch: Responder }) {
   });
   vi.stubGlobal("fetch", fetchMock);
   const client = new QueryClient();
-  render(
+  const element = (
     <QueryClientProvider client={client}>
       <RoleRowPolicyPanel
         // A table with a policy is shown by default, so the preview request fires on mount.
@@ -77,7 +77,8 @@ function renderPanel(responders: { preview: Responder; batch: Responder }) {
       />
     </QueryClientProvider>
   );
-  return { calls };
+  const view = render(element);
+  return { calls, view, element };
 }
 
 describe("RoleRowPolicyPanel — heavy POST failure is not auto-retried (SC-01)", () => {
@@ -100,6 +101,30 @@ describe("RoleRowPolicyPanel — heavy POST failure is not auto-retried (SC-01)"
     await waitFor(() => expect(calls).toEqual({ preview: 2, batch: 2 }));
     await waitFor(() => expect(screen.queryByTestId("row-policy-request-failed")).not.toBeInTheDocument());
     expect(calls).toEqual({ preview: 2, batch: 2 });
+  });
+
+  it("a failed request is not re-sent on window focus, reconnect or remount; only 「重试」 sends the next one", async () => {
+    const { calls, view, element } = renderPanel({
+      preview: (call) => (call === 1 ? gatewayHtml(504) : previewOk()),
+      batch: (call) => (call === 1 ? gatewayHtml(504) : batchOk())
+    });
+    await waitFor(() => expect(screen.getByTestId("row-policy-request-failed")).toBeInTheDocument(), { timeout: 1000 });
+
+    window.dispatchEvent(new Event("focus"));
+    document.dispatchEvent(new Event("visibilitychange"));
+    window.dispatchEvent(new Event("online"));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(calls).toEqual({ preview: 1, batch: 1 });
+
+    view.unmount();
+    render(element);
+    await waitFor(() => expect(screen.getByTestId("row-policy-request-failed")).toBeInTheDocument(), { timeout: 1000 });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(calls).toEqual({ preview: 1, batch: 1 });
+
+    fireEvent.click(screen.getByTestId("row-policy-request-retry"));
+    await waitFor(() => expect(calls).toEqual({ preview: 2, batch: 2 }));
+    await waitFor(() => expect(screen.queryByTestId("row-policy-request-failed")).not.toBeInTheDocument());
   });
 
   it("only the failed request is retried", async () => {

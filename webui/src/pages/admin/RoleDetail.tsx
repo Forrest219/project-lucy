@@ -1202,6 +1202,8 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
     }
     const payload = serializeDraft(draft);
     const draftHash = rolePermissionDraftHash(draft);
+    // REQ-0213 SC-01 — the confirmation preview is not auto-retried; let it recover while the user reviews.
+    if (draftCarriesRowPolicy && rowPolicyPreview.isError) void rowPolicyPreview.refetch();
     if (mode === "create") createMutation.mutate({ dryRun: true, roleId: draft.roleId, payload, draftHash, impact });
     else if (mode === "copy") copyMutation.mutate({ dryRun: true, roleId: draft.roleId, payload, draftHash, impact });
     else patchMutation.mutate({ dryRun: true, payload, version: detail?.version, draftHash, impact });
@@ -1260,7 +1262,13 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
      * final-row-constraint preview confirmation. Without one the save is
      * refused here, before anything is written.
      */
-    if (draftCarriesRowPolicy && !rowPolicyConfirmation) {
+    let effectiveConfirmation = rowPolicyConfirmation;
+    if (draftCarriesRowPolicy && !effectiveConfirmation && (rowPolicyPreview.isError || !rowPolicyPreview.isFetching)) {
+      // REQ-0213 SC-01 — one explicit retry on the user's save click (the preview query never auto-retries).
+      const retried = await rowPolicyPreview.refetch();
+      effectiveConfirmation = retried.data?.confirmation ?? null;
+    }
+    if (draftCarriesRowPolicy && !effectiveConfirmation) {
       setReview(null);
       toast.error(
         rowPolicyPreview.isError
@@ -1274,7 +1282,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       payload: review.payload!,
       draftHash: review.draftHash,
       impact: review.impact,
-      rowPolicyConfirmation: draftCarriesRowPolicy ? rowPolicyConfirmation : null
+      rowPolicyConfirmation: draftCarriesRowPolicy ? effectiveConfirmation : null
     };
     if (review.kind === "create") createMutation.mutate({ ...common, roleId: review.roleId! });
     else if (review.kind === "copy") copyMutation.mutate({ ...common, roleId: review.roleId! });
