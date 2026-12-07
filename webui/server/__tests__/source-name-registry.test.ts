@@ -329,11 +329,33 @@ describe("readConnectionSourceManifests", () => {
     expect(vi.mocked(parse).mock.calls.filter(([text]) => text === first)).toHaveLength(2);
   });
 
+  it("caches large valid manifests (e.g. 8k-table YAML >2MiB) across repeated reads without pinning raw YAML", async () => {
+    const lines = ["tables:"];
+    for (let index = 0; index < 3000; index += 1) {
+      lines.push(`  t_${index}:`);
+      lines.push(`    table: uat_scale_mysql.t_${index}`);
+    }
+    const content = `# ${"x".repeat(2 * 1024 * 1024)}\n${lines.join("\n")}\n`;
+    const projectRoot = await projectWithManifests("hive-1", [{ schema: "uat", yaml: content }]);
+    const first = await readConnectionSourceManifests(projectRoot, "hive-1");
+    const second = await readConnectionSourceManifests(projectRoot, "hive-1");
+    expect(Object.keys(first.manifests[0]!.tables)).toHaveLength(3000);
+    expect(Object.keys(second.manifests[0]!.tables)).toHaveLength(3000);
+    expect(vi.mocked(parse).mock.calls.filter(([text]) => text === content)).toHaveLength(1);
+  });
+
   it("accepts oversized valid manifests without retaining their parse results", async () => {
-    const content = `# ${"x".repeat(1024 * 1024)}\ntables:\n  source:\n    table: uat.source\n`;
+    // Serialized JSON (>8MiB UTF-16) exceeds MANIFEST_PARSE_CACHE_BYTES so it bypasses the cache.
+    const bigTableName = `uat.${"a".repeat(250_000)}`;
+    const lines = ["tables:"];
+    for (let index = 0; index < 20; index += 1) {
+      lines.push(`  src_${index}:`);
+      lines.push(`    table: ${bigTableName}`);
+    }
+    const content = `${lines.join("\n")}\n`;
     const projectRoot = await projectWithManifests("hive-1", [{ schema: "uat", yaml: content }]);
     for (let index = 0; index < 2; index += 1) {
-      expect((await readConnectionSourceManifests(projectRoot, "hive-1")).manifests[0]!.tables.source!.table).toBe("uat.source");
+      expect((await readConnectionSourceManifests(projectRoot, "hive-1")).manifests[0]!.tables.src_0!.table).toBe(bigTableName);
     }
     expect(vi.mocked(parse).mock.calls.filter(([text]) => text === content)).toHaveLength(2);
   });

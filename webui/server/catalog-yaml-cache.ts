@@ -4,6 +4,7 @@ import { parse, parseDocument } from "yaml";
 import { currentRevisionLedger, metaSignature } from "./display-revisions";
 import { createLatestCoalescer } from "./runtime/latest-coalescer";
 import { countEntryPerf } from "./entry-performance-timing";
+import { parseYamlOffMainThread, shouldOffloadYamlParse } from "./yaml-parse-async";
 
 // Keep the formal catalog's per-table overlays resident within the byte cap.
 const MAX_FILES = 4096;
@@ -53,11 +54,14 @@ export function catalogYamlParseMsTotal(): number {
   return parseMsTotal;
 }
 
-function parseFile(file: string, text: string, json = false): unknown {
+async function parseFileAsync(file: string, text: string, json = false): Promise<unknown> {
   const started = performance.now();
   try {
     countEntryPerf("catalogYamlParses");
     if (file.includes("/_schema/")) countEntryPerf("manifestParses");
+    if (shouldOffloadYamlParse(text)) {
+      return await parseYamlOffMainThread(text, { json });
+    }
     if (!json) return parse(text);
     const document = parseDocument(text, { prettyErrors: true });
     if (document.errors.length > 0) throw document.errors[0];
@@ -67,11 +71,11 @@ function parseFile(file: string, text: string, json = false): unknown {
   }
 }
 
-async function parseStableFile(file: string, meta: string): Promise<FileRead | null> {
+async function parseStableFile(file: string, meta: string, json = false): Promise<FileRead | null> {
   const content = await readFile(file);
   if (metaSignature(await stat(file)) !== meta) return null;
   const text = content.toString("utf8");
-  const value = parseFile(file, text);
+  const value = await parseFileAsync(file, text, json);
   // YAML 1.1 tags can construct mutable Date, Set and binary objects.
   // Fresh conversion preserves their types without sharing mutable state.
   if (!freezeValue(value)) return { unsharedText: text };
@@ -124,19 +128,19 @@ export async function readCatalogYamlEntry(
       countEntryPerf("catalogYamlHits");
       return { value: cached.value, digest: cached.digest };
     }
-    const key = JSON.stringify([file, meta, verifiedDigest]);
+    const key = JSON.stringify([file, meta, verifiedDigest, Boolean(options.json)]);
     let work = pending.get(key);
     if (work) {
       countEntryPerf("catalogYamlJoins");
     } else {
-      work = parseStableFile(file, meta).finally(() => pending.delete(key));
+      work = parseStableFile(file, meta, Boolean(options.json)).finally(() => pending.delete(key));
       pending.set(key, work);
     }
     const fresh = await work;
     if (fresh) {
       if (!("unsharedText" in fresh)) return { value: fresh.value, digest: fresh.digest };
       return {
-        value: parseFile(file, fresh.unsharedText, options.json),
+        value: await parseFileAsync(file, fresh.unsharedText, options.json),
         digest: createHash("sha256").update(fresh.unsharedText).digest("hex")
       };
     }

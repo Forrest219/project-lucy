@@ -1,0 +1,9 @@
+{
+  "agentId": "demo_agent",
+  "mintMs": 745,
+  "status": 200,
+  "initMs": 114,
+  "ms": 26,
+  "ok": true,
+  "preview": "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"connections\\\": [\\n    \\\"demo-mysql\\\"\\n  ],\\n  \\\"sources\\\": [\\n    {\\n      \\\"connectionId\\\": \\\"demo-mysql\\\",\\n      \\\"schema\\\": \\\"dataforai\\\",\\n      \\\"sourceName\\\": \\\"superstore_orders\\\",\\n      \\\"table\\\": \\\"dataforai.superstore_orders\\\",\\n      \\\"description\\\": \\\"Demo 超市订单 ODS 明细表\\\",\\n      \\\"descriptionState\\\": \\\"present\\\"\\n    },\\n    {\\n      \\\"connectionId\\\": \\\"demo-mysql\\\",\\n      \\\"schema\\\": \\\"dataforai\\\",\\n      \\\"sourceName\\\": \\\"superstore_people\\\",\\n      \\\"table\\\": \\\"dataforai.superstore_people\\\",\\n      \\\"d"
+}

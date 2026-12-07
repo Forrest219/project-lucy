@@ -716,4 +716,44 @@ describe("table name list, plain MySQL", () => {
     expect(JSON.stringify(failure)).not.toContain("secret-driver-text");
     expect(channel.close).toHaveBeenCalledOnce();
   });
+
+  it("BTO-02: resolves allocated sourceNames over 12000-table schemas without truncating at columnRowLimit", async () => {
+    const allTables = Array.from({ length: 12_000 }, (_, i) => `t_${String(i + 1).padStart(5, "0")}`);
+    const seenLimits: number[] = [];
+    const channel: MetadataChannel = {
+      async run(sql, options) {
+        if (sql.includes("FROM information_schema.tables") && sql.includes("ORDER BY table_name")) {
+          seenLimits.push(options.maxRows);
+          if (options.maxRows <= 10_000) {
+            return { rows: allTables.slice(0, options.maxRows).map((t) => [t]), truncated: true };
+          }
+          return { rows: allTables.map((t) => [t]), truncated: false };
+        }
+        if (sql.includes("FROM information_schema.tables")) {
+          return { rows: [], truncated: false };
+        }
+        return { rows: [["t_11999", "id", "int", "NO", "PRI", ""]], truncated: false };
+      },
+      close: vi.fn()
+    };
+    const registry = {
+      connectionId: "demo",
+      manifests: [
+        {
+          schema: "other",
+          targetPath: "demo/_schema/other.yaml",
+          tables: { t_11999: { table: "other.t_11999" } }
+        }
+      ]
+    };
+    const preview = await previewSchemaStructure("/project", "demo", "xl", {
+      readConnectionsImpl: async () => [mysqlConn],
+      tables: ["xl_t_11999"],
+      openChannelImpl: async () => channel,
+      sourceNameRegistry: registry
+    });
+    expect(seenLimits[0]).toBeGreaterThan(12_000);
+    expect(preview.tableCount).toBe(1);
+    expect(preview.yaml).toContain("xl_t_11999:");
+  });
 });

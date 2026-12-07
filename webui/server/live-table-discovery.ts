@@ -41,6 +41,8 @@ export const MAX_BACKOFF_MS = 3_600_000;
 /** Change events kept per connection (Spec 190 §5.2). */
 export const MAX_EVENT_RECORDS = 50;
 
+const LOCALE_COLLATOR = new Intl.Collator();
+
 // ─── types ───────────────────────────────────────────────────────────────────
 
 export type LiveTableSnapshot = {
@@ -474,14 +476,14 @@ export function diffTableLists(
   for (const name of previousByName.keys()) {
     if (!currentByName.has(name)) missing.push(`${schema}.${name}`);
   }
-  added.sort((a, b) => a.localeCompare(b));
-  missing.sort((a, b) => a.localeCompare(b));
-  columnCountChanged.sort((a, b) => a.table.localeCompare(b.table));
+  added.sort((a, b) => LOCALE_COLLATOR.compare(a, b));
+  missing.sort((a, b) => LOCALE_COLLATOR.compare(a, b));
+  columnCountChanged.sort((a, b) => LOCALE_COLLATOR.compare(a.table, b.table));
   return { added, missing, columnCountChanged };
 }
 
 function difference(a: string[], b: Set<string>): string[] {
-  return a.filter((value) => !b.has(value.toLowerCase())).sort((x, y) => x.localeCompare(y));
+  return a.filter((value) => !b.has(value.toLowerCase())).sort((x, y) => LOCALE_COLLATOR.compare(x, y));
 }
 
 /**
@@ -502,7 +504,7 @@ export function computeReconciliation(
   const enabledSet = new Set(enabledTables.map((value) => value.toLowerCase()));
   const discoveredSet = new Set(discovered.map((value) => value.toLowerCase()));
   return {
-    discoveredInLibrary: [...discovered].sort((a, b) => a.localeCompare(b)),
+    discoveredInLibrary: [...discovered].sort((a, b) => LOCALE_COLLATOR.compare(a, b)),
     missingInManifest: difference(discovered, manifestSet),
     missingInEnabled: difference(discovered, enabledSet),
     notInLibrary: difference(manifestTables, discoveredSet)

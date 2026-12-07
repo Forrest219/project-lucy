@@ -1,0 +1,78 @@
+{
+  "totalPolls": 30,
+  "busyCount": 0,
+  "samples": [
+    {
+      "ep": "/api/sources",
+      "status": 200,
+      "apiMs": 3584,
+      "code": null
+    },
+    {
+      "ep": "/api/admin/roles?limit=10",
+      "status": 200,
+      "apiMs": 2758,
+      "code": null
+    },
+    {
+      "ep": "/api/project",
+      "status": 200,
+      "apiMs": 29,
+      "code": null
+    },
+    {
+      "ep": "/api/sources",
+      "status": 200,
+      "apiMs": 107,
+      "code": null
+    },
+    {
+      "ep": "/api/admin/roles?limit=10",
+      "status": 200,
+      "apiMs": 259,
+      "code": null
+    },
+    {
+      "ep": "/api/project",
+      "status": 200,
+      "apiMs": 9,
+      "code": null
+    },
+    {
+      "ep": "/api/sources",
+      "status": 200,
+      "apiMs": 70,
+      "code": null
+    },
+    {
+      "ep": "/api/admin/roles?limit=10",
+      "status": 200,
+      "apiMs": 142,
+      "code": null
+    },
+    {
+      "ep": "/api/project",
+      "status": 200,
+      "apiMs": 10,
+      "code": null
+    },
+    {
+      "ep": "/api/sources",
+      "status": 200,
+      "apiMs": 61,
+      "code": null
+    },
+    {
+      "ep": "/api/admin/roles?limit=10",
+      "status": 200,
+      "apiMs": 156,
+      "code": null
+    },
+    {
+      "ep": "/api/project",
+      "status": 200,
+      "apiMs": 11,
+      "code": null
+    }
+  ]
+}

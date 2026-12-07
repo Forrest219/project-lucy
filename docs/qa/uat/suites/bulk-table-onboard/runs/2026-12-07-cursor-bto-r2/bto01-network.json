@@ -1,0 +1,65 @@
+{
+  "sel01": {
+    "selected": 2000,
+    "selectBrowserMs": 28205
+  },
+  "bto01Stats": {
+    "totalBatchCalls": 40,
+    "okBatches": 40,
+    "failedBatches": 0,
+    "totalReadTables": 2000,
+    "totalDeferred": 0,
+    "totalRejections": 0,
+    "minApiMs": 5,
+    "p50ApiMs": 820,
+    "p95ApiMs": 870,
+    "maxApiMs": 971,
+    "sumApiMs": 32086
+  },
+  "uploadsCount": 18,
+  "midDeferredCount": 17,
+  "finalReload": [
+    {
+      "status": 200,
+      "apiMs": 1138,
+      "deferCatalogReload": false,
+      "reloadStatus": "success",
+      "tables": 2600,
+      "ok": true
+    }
+  ],
+  "readSamples": [
+    "正在读取字段 101/2000：t_08701",
+    "正在读取字段 251/2000：t_08851",
+    "正在读取字段 351/2000：t_08951",
+    "正在读取字段 501/2000：t_09101",
+    "正在读取字段 651/2000：t_09251",
+    "正在读取字段 801/2000：t_09401",
+    "正在读取字段 901/2000：t_09501",
+    "正在读取字段 1001/2000：t_09601",
+    "正在读取字段 1201/2000：t_09801",
+    "正在读取字段 1351/2000：t_09951",
+    "正在读取字段 1501/2000：t_10101",
+    "正在读取字段 1601/2000：t_10201",
+    "正在读取字段 1751/2000：t_10351",
+    "正在读取字段 1851/2000：t_10451",
+    "正在读取字段 1901/2000：t_10501"
+  ],
+  "writeSamples": [
+    "正在写入 Manifest 150/2600（第 1/18 批）",
+    "正在写入 Manifest 300/2600（第 2/18 批）",
+    "正在写入 Manifest 600/2600（第 4/18 批）",
+    "正在写入 Manifest 750/2600（第 5/18 批）",
+    "正在写入 Manifest 1050/2600（第 7/18 批）",
+    "正在写入 Manifest 1200/2600（第 8/18 批）",
+    "正在写入 Manifest 1350/2600（第 9/18 批）",
+    "正在写入 Manifest 1650/2600（第 11/18 批）",
+    "正在写入 Manifest 1800/2600（第 12/18 批）",
+    "正在写入 Manifest 1950/2600（第 13/18 批）",
+    "正在写入 Manifest 2250/2600（第 15/18 批）",
+    "正在写入 Manifest 2400/2600（第 16/18 批）",
+    "正在写入 Manifest 2550/2600（第 17/18 批）",
+    "正在写入 Manifest 2600/2600（第 18/18 批）"
+  ],
+  "xlSourcesAfter": 2600
+}

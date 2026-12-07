@@ -17,6 +17,7 @@ import {
 } from "./fs-safe";
 import { resolveMcpEndpoint } from "./runtime-config";
 import { loadContentPaths, invalidateContentPathsCache, resolveContentPaths } from "./paths";
+import { readCatalogYaml } from "./catalog-yaml-cache";
 import { invalidateAccessConfigCache } from "./proxy/identity.js";
 import type {
   AddSchemaPreview,
@@ -505,8 +506,7 @@ export async function resolveProjectRoot(options: ProjectOptions = {}): Promise<
 }
 
 export async function readProject(projectRoot: string): Promise<ProjectInfo> {
-  const yamlText = await readFile(path.join(projectRoot, "ktx.yaml"), "utf8");
-  const config = valueAsRecord(parse(yamlText));
+  const config = valueAsRecord(await readCatalogYaml(path.join(projectRoot, "ktx.yaml")));
   const connectionsConfig = valueAsRecord(config.connections);
   const connections: ConnectionInfo[] = Object.entries(connectionsConfig).map(([id, raw]) => {
     const conn = valueAsRecord(raw);

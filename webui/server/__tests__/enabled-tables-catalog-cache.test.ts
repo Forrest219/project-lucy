@@ -10,6 +10,7 @@ import path from "node:path";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildServer } from "../index";
+import { readProject } from "../project";
 import { resetAuditDbForTests } from "../admin/audit";
 import { closeSecurityStore } from "../security/instance";
 import {
@@ -316,5 +317,49 @@ describe("REQ-0158 HTTP PUT enabled-tables bypass", () => {
     } finally {
       await app.close();
     }
+  });
+
+  it("real scanCatalogFromDisk + readProject reflect immediate on-disk edits via readCatalogYaml", async () => {
+    const ktxPath = path.join(projectRoot, "ktx.yaml");
+    await writeFile(
+      ktxPath,
+      `connections:
+  mysql-aliyun:
+    driver: mysql
+    enabled_tables: []
+`,
+      "utf8"
+    );
+    const dir = path.join(projectRoot, "semantic-layer", "mysql-aliyun", "_schema");
+    await mkdir(dir, { recursive: true });
+    const schemaFile = path.join(dir, "dataforai.yaml");
+    await writeFile(schemaFile, "tables:\n  t1:\n    table: dataforai.t1\n", "utf8");
+
+    const firstCatalog = await scannedTableCatalog(projectRoot, "mysql-aliyun");
+    expect(firstCatalog.logicalNames).toEqual(["dataforai.t1"]);
+    const firstProject = await readProject(projectRoot);
+    expect(firstProject.connections[0]?.enabledTables).toEqual([]);
+
+    // Same-second overwrite with changed content length/size must bypass stale YAML cache entries.
+    await writeFile(
+      schemaFile,
+      "tables:\n  t1:\n    table: dataforai.t1\n  t2:\n    table: dataforai.t2\n",
+      "utf8"
+    );
+    await writeFile(
+      ktxPath,
+      `connections:
+  mysql-aliyun:
+    driver: mysql
+    enabled_tables:
+      - dataforai.t1
+`,
+      "utf8"
+    );
+
+    const secondCatalog = await scannedTableCatalog(projectRoot, "mysql-aliyun");
+    expect(secondCatalog.logicalNames).toEqual(["dataforai.t1", "dataforai.t2"]);
+    const secondProject = await readProject(projectRoot);
+    expect(secondProject.connections[0]?.enabledTables).toEqual(["dataforai.t1"]);
   });
 });

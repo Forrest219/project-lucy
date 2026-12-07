@@ -6,11 +6,18 @@ import {
 
 let ready = false;
 let controlPlaneReady = false;
+const readyWaiters = new Set<() => void>();
+
+function notifyReadyWaiters(): void {
+  for (const resolve of readyWaiters) resolve();
+  readyWaiters.clear();
+}
 
 /** Called only after both the HTTP listener and the MCP listener are bound. */
 export function markWebuiWarmupComplete(): void {
   ready = true;
   markProcessServing();
+  notifyReadyWaiters();
 }
 
 /**
@@ -21,12 +28,26 @@ export function markWebuiWarmupComplete(): void {
 export function markControlPlaneReady(): void {
   controlPlaneReady = true;
   markProcessServing();
+  notifyReadyWaiters();
 }
 
 export function resetWebuiWarmupForTests(): void {
   ready = false;
   controlPlaneReady = false;
   resetProcessDrainForTests();
+  readyWaiters.clear();
+}
+
+/**
+ * Resolves once startup warmup (or control-plane readiness) completes.
+ * Background maintenance uses this outside Vitest so cold boot avoids competing
+ * with prewarmDisplaySnapshots() for CPU and SQLite/disk I/O under 2C/4Gi.
+ */
+export function whenWebuiReady(): Promise<void> {
+  if (ready || controlPlaneReady) return Promise.resolve();
+  return new Promise<void>((resolve) => {
+    readyWaiters.add(resolve);
+  });
 }
 
 /**

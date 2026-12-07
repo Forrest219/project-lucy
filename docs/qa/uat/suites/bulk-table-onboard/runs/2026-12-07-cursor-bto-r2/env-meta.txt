@@ -1,0 +1,8 @@
+branch=fix/v040-b4-0162-target10k
+commit=babd96eee9106686c9965d3e1f4162dffecb0ad2
+compose_project=lucy-b4-0162-t10k
+webui_url=http://127.0.0.1:55486
+mcp_url=http://127.0.0.1:57986/mcp
+container=/lucy-b4-0162-t10k-lucy-1 image=sha256:31796f6c39036464a28ca4f620f7edbebf7fe6f90f59e29d5db3cb26f6ca9e6c nanoCpus=2000000000 memory=4294967296 health=healthy restartCount=0
+probe_20s: ok=20 fail=0
+replace_events=0

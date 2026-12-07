@@ -3,10 +3,12 @@
  * Uniqueness matches ACL normalize rules; allocation never renames other Manifests.
  */
 
+import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
 import { resolveContentPaths } from "./paths";
+import { parseManifestOffMainThread, shouldOffloadYamlParse } from "./yaml-parse-async";
 
 /** Same rules as ACL `normalizeRef`: trim, strip backticks/quotes, lower-case. */
 export function normalizeSourceRef(value: string): string {
@@ -68,34 +70,53 @@ function schemaManifestRelPath(connectionId: string, schema: string): string {
 
 // Only pure parse work is shared. Every caller still lists and reads the actual
 // files; no filesystem, permission, generation or registry identity is cached.
-// Keep strings instead of mutable table objects so each hit returns fresh data.
-// UTF-16 code units give a conservative bound on retained string storage; entry
-// count also bounds Map overhead. Larger valid inputs simply bypass this cache.
+// Key by content SHA-256 and retain serialized JSON strings so large Manifests (e.g.
+// 8k-12k tables across chunked uploads / batched column reads) stay warm without
+// holding multi-MB raw YAML keys or mutable objects.
 const MANIFEST_PARSE_CACHE_ENTRIES = 8;
-const MANIFEST_PARSE_CACHE_BYTES = 2 * 1024 * 1024;
-const manifestParseCache = new Map<string, string>();
+const MANIFEST_PARSE_CACHE_BYTES = 8 * 1024 * 1024;
+const manifestParseCache = new Map<string, { bytes: number; serialized: string }>();
 let manifestParseCacheBytes = 0;
 
-function parseManifestTables(
+function manifestContentKey(content: string): string {
+  return createHash("sha256").update(content).digest("hex");
+}
+
+function rememberManifestParseCache(
+  cacheKey: string,
+  tables: Record<string, { table: string }>
+): void {
+  const serialized = JSON.stringify(tables);
+  const retainedBytes = serialized.length * 2;
+  if (Object.getPrototypeOf(tables) !== Object.prototype
+    || retainedBytes > MANIFEST_PARSE_CACHE_BYTES) {
+    return;
+  }
+  while (manifestParseCache.size >= MANIFEST_PARSE_CACHE_ENTRIES
+    || manifestParseCacheBytes + retainedBytes > MANIFEST_PARSE_CACHE_BYTES) {
+    const oldest = manifestParseCache.entries().next().value;
+    if (!oldest) break;
+    manifestParseCache.delete(oldest[0]);
+    manifestParseCacheBytes -= oldest[1].bytes;
+  }
+  manifestParseCache.set(cacheKey, { bytes: retainedBytes, serialized });
+  manifestParseCacheBytes += retainedBytes;
+}
+
+/** Pure SHA-256 content-keyed memo shared from manifest validation (no filesystem state cached). */
+export function seedManifestParseCache(
   content: string,
+  tables: Record<string, { table: string }>
+): void {
+  const cacheKey = manifestContentKey(content);
+  if (manifestParseCache.has(cacheKey)) return;
+  rememberManifestParseCache(cacheKey, tables);
+}
+
+function extractManifestTables(
+  parsed: unknown,
   targetPath: string
 ): Record<string, { table: string }> {
-  const cached = manifestParseCache.get(content);
-  if (cached !== undefined) {
-    manifestParseCache.delete(content);
-    manifestParseCache.set(content, cached);
-    return JSON.parse(cached) as Record<string, { table: string }>;
-  }
-  let parsed: unknown;
-  try {
-    parsed = parse(content);
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
-    throw new SourceNameRegistryError(
-      `无法解析 Schema Manifest「${targetPath}」：${detail}`,
-      targetPath
-    );
-  }
   if (parsed == null || typeof parsed !== "object") {
     return {};
   }
@@ -114,20 +135,53 @@ function parseManifestTables(
     if (typeof table !== "string" || !table.trim()) continue;
     tables[sourceName] = { table };
   }
-  const serialized = JSON.stringify(tables);
-  const retainedBytes = (content.length + serialized.length) * 2;
-  if (Object.getPrototypeOf(tables) === Object.prototype
-    && retainedBytes <= MANIFEST_PARSE_CACHE_BYTES) {
-    while (manifestParseCache.size >= MANIFEST_PARSE_CACHE_ENTRIES
-      || manifestParseCacheBytes + retainedBytes > MANIFEST_PARSE_CACHE_BYTES) {
-      const oldest = manifestParseCache.entries().next().value;
-      if (!oldest) break;
-      manifestParseCache.delete(oldest[0]);
-      manifestParseCacheBytes -= (oldest[0].length + oldest[1].length) * 2;
-    }
-    manifestParseCache.set(content, serialized);
-    manifestParseCacheBytes += retainedBytes;
+  return tables;
+}
+
+async function parseManifestTables(
+  content: string,
+  targetPath: string
+): Promise<Record<string, { table: string }>> {
+  const cacheKey = manifestContentKey(content);
+  const cached = manifestParseCache.get(cacheKey);
+  if (cached !== undefined) {
+    manifestParseCache.delete(cacheKey);
+    manifestParseCache.set(cacheKey, cached);
+    return JSON.parse(cached.serialized) as Record<string, { table: string }>;
   }
+  let tables: Record<string, { table: string }>;
+  if (shouldOffloadYamlParse(content)) {
+    const outcome = await parseManifestOffMainThread(content);
+    if (outcome.status === "yaml_error") {
+      throw new SourceNameRegistryError(
+        `无法解析 Schema Manifest「${targetPath}」：${outcome.message}`,
+        targetPath
+      );
+    }
+    if (outcome.status === "invalid_manifest" || outcome.status === "missing_tables") {
+      return {};
+    }
+    if (outcome.status === "invalid_tables") {
+      throw new SourceNameRegistryError(
+        `Schema Manifest「${targetPath}」的 tables 不是对象。`,
+        targetPath
+      );
+    }
+    tables = outcome.tableEntries;
+  } else {
+    let parsed: unknown;
+    try {
+      parsed = parse(content);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      throw new SourceNameRegistryError(
+        `无法解析 Schema Manifest「${targetPath}」：${detail}`,
+        targetPath
+      );
+    }
+    tables = extractManifestTables(parsed, targetPath);
+  }
+  rememberManifestParseCache(cacheKey, tables);
   return tables;
 }
 
@@ -170,11 +224,15 @@ export async function readConnectionSourceManifests(
     : undefined;
   const manifests: SchemaManifestSnapshot[] = [];
 
-  for (const fileName of yamlFiles) {
+  for (let i = 0; i < yamlFiles.length; i += 1) {
+    const fileName = yamlFiles[i]!;
     const schema = fileName.replace(/\.ya?ml$/i, "");
     const targetPath = schemaManifestRelPath(connectionId, schema);
     if (candidateSchema && normalizeSourceRef(schema) === candidateSchema) {
       continue;
+    }
+    if (i > 0 && process.env.VITEST !== "true") {
+      await new Promise<void>((resolve) => setImmediate(resolve));
     }
     const abs = path.join(schemaDir, fileName);
     let content: string;
@@ -191,7 +249,7 @@ export async function readConnectionSourceManifests(
     manifests.push({
       schema,
       targetPath,
-      tables: parseManifestTables(content, targetPath)
+      tables: await parseManifestTables(content, targetPath)
     });
   }
 
@@ -200,7 +258,7 @@ export async function readConnectionSourceManifests(
     manifests.push({
       schema: candidate.schema,
       targetPath,
-      tables: parseManifestTables(candidate.content, targetPath)
+      tables: await parseManifestTables(candidate.content, targetPath)
     });
   }
 

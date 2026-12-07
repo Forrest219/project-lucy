@@ -1,0 +1,302 @@
+{
+  "names08": {
+    "browserMs": 6116,
+    "optionalTables": 11650
+  },
+  "readCancel": {
+    "browserMs": 11135,
+    "done": true,
+    "cancelled": true,
+    "sawReadProgress": true,
+    "sawWriteProgress": false,
+    "readSamples": [
+      "正在读取字段 101/600：t_08451"
+    ],
+    "writeSamples": [],
+    "errorText": "已取消读取。",
+    "net": {
+      "schemaStructure": [
+        {
+          "status": 200,
+          "apiMs": 2,
+          "requestedTables": 50,
+          "namesOnly": false,
+          "tableCount": 50,
+          "columnCount": 150,
+          "deferred": 0,
+          "rejections": 0,
+          "errCode": null
+        },
+        {
+          "status": 200,
+          "apiMs": 804,
+          "requestedTables": 50,
+          "namesOnly": false,
+          "tableCount": 50,
+          "columnCount": 150,
+          "deferred": 0,
+          "rejections": 0,
+          "errCode": null
+        },
+        {
+          "status": 200,
+          "apiMs": 798,
+          "requestedTables": 50,
+          "namesOnly": false,
+          "tableCount": 50,
+          "columnCount": 150,
+          "deferred": 0,
+          "rejections": 0,
+          "errCode": null
+        },
+        {
+          "status": 200,
+          "apiMs": 798,
+          "requestedTables": 50,
+          "namesOnly": false,
+          "tableCount": 50,
+          "columnCount": 150,
+          "deferred": 0,
+          "rejections": 0,
+          "errCode": null
+        },
+        {
+          "status": 200,
+          "apiMs": 816,
+          "requestedTables": 50,
+          "namesOnly": false,
+          "tableCount": 50,
+          "columnCount": 150,
+          "deferred": 0,
+          "rejections": 0,
+          "errCode": null
+        },
+        {
+          "status": 200,
+          "apiMs": 819,
+          "requestedTables": 50,
+          "namesOnly": false,
+          "tableCount": 50,
+          "columnCount": 150,
+          "deferred": 0,
+          "rejections": 0,
+          "errCode": null
+        },
+        {
+          "status": 200,
+          "apiMs": 812,
+          "requestedTables": 50,
+          "namesOnly": false,
+          "tableCount": 50,
+          "columnCount": 150,
+          "deferred": 0,
+          "rejections": 0,
+          "errCode": null
+        },
+        {
+          "status": 200,
+          "apiMs": 797,
+          "requestedTables": 50,
+          "namesOnly": false,
+          "tableCount": 50,
+          "columnCount": 150,
+          "deferred": 0,
+          "rejections": 0,
+          "errCode": null
+        }
+      ],
+      "uploads": [],
+      "enabledPuts": []
+    }
+  },
+  "writeCancel": {
+    "browserMs": 20899,
+    "done": true,
+    "cancelled": true,
+    "sawReadProgress": true,
+    "sawWriteProgress": true,
+    "readSamples": [
+      "正在读取字段 101/600：t_08451",
+      "正在读取字段 251/600：t_08601",
+      "正在读取字段 401/600：t_08751",
+      "正在读取字段 451/600：t_08801"
+    ],
+    "writeSamples": [
+      "正在写入 Manifest 150/950（第 1/7 批）",
+      "正在写入 Manifest 300/950（第 2/7 批）",
+      "正在写入 Manifest 450/950（第 3/7 批）"
+    ],
+    "errorText": "已取消写入。已写入 600/950 张表到 Manifest，可再次打开继续。",
+    "net": {
+      "schemaStructure": [
+        {
+          "status": 200,
+          "apiMs": 2,
+          "requestedTables": 50,
+          "namesOnly": false,
+          "tableCount": 50,
+          "columnCount": 150,
+          "deferred": 0,
+          "rejections": 0,
+          "errCode": null
+        },
+        {
+          "status": 200,
+          "apiMs": 815,
+          "requestedTables": 50,
+          "namesOnly": false,
+          "tableCount": 50,
+          "columnCount": 150,
+          "deferred": 0,
+          "rejections": 0,
+          "errCode": null
+        },
+        {
+          "status": 200,
+          "apiMs": 826,
+          "requestedTables": 50,
+          "namesOnly": false,
+          "tableCount": 50,
+          "columnCount": 150,
+          "deferred": 0,
+          "rejections": 0,
+          "errCode": null
+        },
+        {
+          "status": 200,
+          "apiMs": 835,
+          "requestedTables": 50,
+          "namesOnly": false,
+          "tableCount": 50,
+          "columnCount": 150,
+          "deferred": 0,
+          "rejections": 0,
+          "errCode": null
+        },
+        {
+          "status": 200,
+          "apiMs": 793,
+          "requestedTables": 50,
+          "namesOnly": false,
+          "tableCount": 50,
+          "columnCount": 150,
+          "deferred": 0,
+          "rejections": 0,
+          "errCode": null
+        },
+        {
+          "status": 200,
+          "apiMs": 787,
+          "requestedTables": 50,
+          "namesOnly": false,
+          "tableCount": 50,
+          "columnCount": 150,
+          "deferred": 0,
+          "rejections": 0,
+          "errCode": null
+        },
+        {
+          "status": 200,
+          "apiMs": 778,
+          "requestedTables": 50,
+          "namesOnly": false,
+          "tableCount": 50,
+          "columnCount": 150,
+          "deferred": 0,
+          "rejections": 0,
+          "errCode": null
+        },
+        {
+          "status": 200,
+          "apiMs": 788,
+          "requestedTables": 50,
+          "namesOnly": false,
+          "tableCount": 50,
+          "columnCount": 150,
+          "deferred": 0,
+          "rejections": 0,
+          "errCode": null
+        },
+        {
+          "status": 200,
+          "apiMs": 794,
+          "requestedTables": 50,
+          "namesOnly": false,
+          "tableCount": 50,
+          "columnCount": 150,
+          "deferred": 0,
+          "rejections": 0,
+          "errCode": null
+        },
+        {
+          "status": 200,
+          "apiMs": 786,
+          "requestedTables": 50,
+          "namesOnly": false,
+          "tableCount": 50,
+          "columnCount": 150,
+          "deferred": 0,
+          "rejections": 0,
+          "errCode": null
+        },
+        {
+          "status": 200,
+          "apiMs": 808,
+          "requestedTables": 50,
+          "namesOnly": false,
+          "tableCount": 50,
+          "columnCount": 150,
+          "deferred": 0,
+          "rejections": 0,
+          "errCode": null
+        },
+        {
+          "status": 200,
+          "apiMs": 826,
+          "requestedTables": 50,
+          "namesOnly": false,
+          "tableCount": 50,
+          "columnCount": 150,
+          "deferred": 0,
+          "rejections": 0,
+          "errCode": null
+        }
+      ],
+      "uploads": [
+        {
+          "status": 200,
+          "apiMs": 779,
+          "deferCatalogReload": true,
+          "reloadStatus": "deferred",
+          "tables": 150,
+          "ok": true
+        },
+        {
+          "status": 200,
+          "apiMs": 771,
+          "deferCatalogReload": true,
+          "reloadStatus": "deferred",
+          "tables": 300,
+          "ok": true
+        },
+        {
+          "status": 200,
+          "apiMs": 778,
+          "deferCatalogReload": true,
+          "reloadStatus": "deferred",
+          "tables": 450,
+          "ok": true
+        },
+        {
+          "status": 200,
+          "apiMs": 1044,
+          "deferCatalogReload": true,
+          "reloadStatus": "deferred",
+          "tables": 600,
+          "ok": true
+        }
+      ],
+      "enabledPuts": []
+    }
+  }
+}

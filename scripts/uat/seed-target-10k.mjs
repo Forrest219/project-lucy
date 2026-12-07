@@ -208,7 +208,9 @@ function createRealDeps(env = process.env) {
   const DB = env.UAT_DEMO_DB_CONTAINER || "compose-demo-db-1";
   const MYSQL_ROOT_PW = env.UAT_DEMO_DB_ROOT_PASSWORD || "lucy_demo_root";
   const APP_USER = env.UAT_SCALE_MYSQL_APP_USER;
-  const HEALTH_URL = `http://127.0.0.1:${env.LUCY_DEMO_WEBUI_HOST_PORT || 55176}/api/health`;
+  const basePort = env.LUCY_DEMO_WEBUI_HOST_PORT || 55176;
+  const HEALTH_URL = `http://127.0.0.1:${basePort}/api/health`;
+  const READY_URL = `http://127.0.0.1:${basePort}/api/readyz`;
 
   const dockerOut = (args, input) =>
     execFileSync("docker", args, {
@@ -396,17 +398,30 @@ function createRealDeps(env = process.env) {
     },
     restartAndWait() {
       dockerOut(["restart", LUCY]);
-      const deadline = Date.now() + 180_000;
+      const deadline = Date.now() + 240_000;
       while (Date.now() < deadline) {
         try {
-          const out = execFileSync("curl", ["-sf", HEALTH_URL], { stdio: ["pipe", "pipe", "pipe"] }).toString();
-          if (out.includes("ok") || out.includes("gitSha")) return;
+          const out = execFileSync("curl", ["-sf", READY_URL], { stdio: ["pipe", "pipe", "pipe"] }).toString();
+          const parsed = JSON.parse(out);
+          if (parsed?.ok === true) return;
         } catch {
-          // retry
+          try {
+            const status = execFileSync(
+              "curl",
+              ["-s", "-o", "/dev/null", "-w", "%{http_code}", READY_URL],
+              { stdio: ["pipe", "pipe", "pipe"] },
+            ).toString().trim();
+            if (status === "404") {
+              const out = execFileSync("curl", ["-sf", HEALTH_URL], { stdio: ["pipe", "pipe", "pipe"] }).toString();
+              if (out.includes("ok") || out.includes("gitSha")) return;
+            }
+          } catch {
+            // retry
+          }
         }
         execFileSync("sleep", ["3"]);
       }
-      throw new Error(`健康检查超时：${HEALTH_URL}`);
+      throw new Error(`就绪检查超时：${READY_URL}`);
     },
   };
 }

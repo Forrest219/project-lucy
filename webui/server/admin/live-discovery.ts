@@ -59,6 +59,7 @@ import {
 import {
   readEnabledTables,
   readManifestTableDetails,
+  readManifestTableRefs,
   type ImportScopeManifestColumn
 } from "./import-scope.js";
 import { recordDiscoveryAudit } from "./discovery-audit.js";
@@ -292,7 +293,7 @@ async function handleTableDiff(
   const isSqlite = (connection.driver ?? "").toLowerCase() === "sqlite";
 
   const enabled = await readEnabledTables(projectRoot, connId);
-  const manifest = await readManifestTableDetails(projectRoot, connId);
+  const manifest = await readManifestTableRefs(projectRoot, connId);
   const pairs = await loadSnapshotsForConnection(projectRoot, connId, generation);
 
   const rows: TableDiffSchemaRow[] = [];

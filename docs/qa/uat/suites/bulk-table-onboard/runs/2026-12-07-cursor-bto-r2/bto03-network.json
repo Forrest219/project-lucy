@@ -1,0 +1,54 @@
+{
+  "names03": {
+    "browserMs": 11173,
+    "optionalTables": 12000
+  },
+  "sel03": {
+    "selected": 350,
+    "selectBrowserMs": 8803
+  },
+  "stats": {
+    "totalBatchCalls": 7,
+    "okBatches": 7,
+    "failedBatches": 0,
+    "totalReadTables": 350,
+    "totalDeferred": 0,
+    "totalRejections": 0,
+    "minApiMs": 2,
+    "p50ApiMs": 806,
+    "p95ApiMs": 885,
+    "maxApiMs": 885,
+    "sumApiMs": 4931
+  },
+  "uploads": [
+    {
+      "status": 200,
+      "apiMs": 777,
+      "deferCatalogReload": true,
+      "reloadStatus": "deferred",
+      "tables": 150,
+      "ok": true
+    },
+    {
+      "status": 200,
+      "apiMs": 749,
+      "deferCatalogReload": true,
+      "reloadStatus": "deferred",
+      "tables": 300,
+      "ok": true
+    },
+    {
+      "status": 200,
+      "apiMs": 739,
+      "deferCatalogReload": false,
+      "reloadStatus": "success",
+      "tables": 350,
+      "ok": true
+    }
+  ],
+  "writeSamples": [
+    "正在写入 Manifest 300/350（第 2/3 批）",
+    "正在写入 Manifest 350/350（第 3/3 批）"
+  ],
+  "xlSourcesAfter": 350
+}
