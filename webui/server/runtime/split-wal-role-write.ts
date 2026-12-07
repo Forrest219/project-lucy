@@ -35,12 +35,9 @@ import { serialize } from "node:v8";
 import { stableJson, sha256Hex } from "../config-digest.js";
 import type { YamlAccessConfig, YamlRole, YamlUser } from "../admin/access-config.js";
 import { roleCarriesRowPolicy } from "../admin/roles.js";
-import {
-  captureCommittedAclPreparation, commitSplitReadOnlyPolicy, computeAccessConfigDigest
-} from "../proxy/acl.js";
-import { parseAccessConfigText } from "../proxy/identity.js";
-import { stringifySafe } from "../yaml-safe.js";
-import type { AccessColdSnapshot, AccessDataPlaneReader } from "../access-store/types.js";
+import { captureCommittedAclPreparation, commitSplitReadOnlyPolicy } from "../proxy/acl.js";
+import { accessConfigDigestOfDocument, renderAccessYaml } from "../proxy/access-config-canonical.js";
+import type { AccessColdProofHead, AccessColdSnapshot, AccessDataPlaneReader } from "../access-store/types.js";
 import type { PolicyRevisionNotice } from "../access-store/policy-revisions.js";
 import { writeAclPreparationFile } from "../access-store/acl-preparation-file.js";
 import type { WalDataPlaneActivation } from "../access-store/guarded-wal-commit.js";
@@ -152,8 +149,26 @@ export function createSplitWalRoleWritePort(deps: SplitWalRoleWritePortDeps): Sp
   const reconcilePollMs = Math.max(1, deps.reconcileTiming?.pollMs ?? 1_000);
   const reconcileBudgetMs = Math.max(reconcilePollMs, deps.reconcileTiming?.budgetMs ?? 60_000);
 
-  /** The committed WAL revision is the ONLY source of truth granted runtime effect. */
-  async function activateCommittedRevision(notice: PolicyRevisionNotice): Promise<boolean> {
+  /**
+   * The candidate whose commit is in flight, by its verified digest. The commit
+   * refuses unless the projected document matches this digest and the committed
+   * header digest is compared before it is used, so a hit is the committed
+   * document: activation needs no document reload (D171-07).
+   */
+  const inFlightCandidates = new Map<string, YamlAccessConfig>();
+
+  /** The proven committed header (version, revision, recovery) without the document. */
+  async function loadHead(): Promise<AccessColdProofHead | undefined> {
+    if (reader.loadColdProofHead) {
+      const proof = await reader.loadColdProofHead().catch(() => undefined);
+      return proof?.status === "ok" ? proof.head : undefined;
+    }
+    const proof = await reader.loadColdProof().catch(() => undefined);
+    return proof?.status === "ok" ? proof.snapshot as unknown as AccessColdProofHead : undefined;
+  }
+
+  /** Full re-proof of the committed document (no in-flight candidate to rely on). */
+  async function activateFromFullProof(notice: PolicyRevisionNotice): Promise<boolean> {
     const proof = await reader.loadColdProof();
     if (proof.status !== "ok" || proof.snapshot.recovery.required) return false;
     const revision = proof.snapshot.policyRevision;
@@ -164,6 +179,29 @@ export function createSplitWalRoleWritePort(deps: SplitWalRoleWritePortDeps): Sp
       const verified = await reader.loadColdProof();
       if (verified.status !== "ok" || verified.snapshot.recovery.required ||
           verified.snapshot.version !== proof.snapshot.version || verified.snapshot.raw !== proof.snapshot.raw) return false;
+    } catch {
+      return false;
+    }
+    return activate.activatePolicy(notice);
+  }
+
+  /** The committed WAL revision is the ONLY source of truth granted runtime effect. */
+  async function activateCommittedRevision(notice: PolicyRevisionNotice): Promise<boolean> {
+    if (!reader.loadColdProofHead) return activateFromFullProof(notice);
+    const proof = await reader.loadColdProofHead();
+    if (proof.status !== "ok" || proof.head.recovery.required) return false;
+    const { head } = proof;
+    const revision = head.policyRevision;
+    if (!revision || head.policyRev !== notice.newRev || revision.operationId !== notice.operationId ||
+        revision.guardWatermark !== notice.guardWatermark || !sameDeps(revision.deps, notice.deps)) return false;
+    const candidate = inFlightCandidates.get(head.accessConfigDigest);
+    if (!candidate) return activateFromFullProof(notice);
+    try {
+      const { accessConfigDigest: _digest, ...rest } = head;
+      if (!await prepareCommittedPolicy({ ...rest, config: candidate, raw: renderAccessYaml(candidate) })) return false;
+      const verified = await reader.loadColdProofHead();
+      if (verified.status !== "ok" || verified.head.recovery.required || verified.head.version !== head.version ||
+          verified.head.policyRevision?.operationId !== revision.operationId) return false;
     } catch {
       return false;
     }
@@ -233,9 +271,8 @@ export function createSplitWalRoleWritePort(deps: SplitWalRoleWritePortDeps): Sp
     if (!baseline || baseline.policyRev <= 0) return { status: "none" };
     const pending = currentReceiptRow(baseline.policyRev);
     if (!pending || pending.runtimeAck === 1) return { status: "none" };
-    const proof = await reader.loadColdProof().catch(() => undefined);
-    if (proof?.status !== "ok" || proof.snapshot.recovery.required) return { status: "unproved" };
-    const snapshot = proof.snapshot;
+    const snapshot = await loadHead();
+    if (!snapshot || snapshot.recovery.required) return { status: "unproved" };
     if (snapshot.policyRev !== baseline.policyRev ||
         snapshot.policyRevision?.operationId !== pending.operationId) {
       return { status: "unproved" };
@@ -378,7 +415,8 @@ export function createSplitWalRoleWritePort(deps: SplitWalRoleWritePortDeps): Sp
         roles: { ...(snapshot.config.roles ?? {}), [roleId]: nextSpec as YamlRole }
       };
       // Digest through the EXACT path the WAL reader re-proofs after commit.
-      const accessConfigDigest = computeAccessConfigDigest(parseAccessConfigText(stringifySafe(nextConfig, { lineWidth: 0 })));
+      const accessConfigDigest = accessConfigDigestOfDocument(nextConfig);
+      inFlightCandidates.set(accessConfigDigest, nextConfig);
       const result = await commitAuthorizedRoleSpecUpdate(writer, {
         operationId, actor, requestDigest,
         expected: {
@@ -403,7 +441,9 @@ export function createSplitWalRoleWritePort(deps: SplitWalRoleWritePortDeps): Sp
             return "FORBIDDEN";
           }
         }
-      }, undefined, { ...activate, activatePolicy: activateCommittedRevision });
+      }, undefined, { ...activate, activatePolicy: activateCommittedRevision }).finally(() => {
+        if (inFlightCandidates.get(accessConfigDigest) === nextConfig) inFlightCandidates.delete(accessConfigDigest);
+      });
 
       if (result.status === "claim_refused") {
         if (result.claim.status === "committed") {
@@ -477,7 +517,7 @@ export async function createProductionSplitWalRoleWritePort(options: {
         await commitSplitReadOnlyPolicy(snapshot.raw);
         const prepared = captureCommittedAclPreparation();
         if (!prepared ||
-            prepared.accessConfigDigest !== computeAccessConfigDigest(parseAccessConfigText(snapshot.raw)) ||
+            snapshot.version !== `wal-${snapshot.policyRev}-${prepared.accessConfigDigest}` ||
             prepared.sourceMapVersion !== deps.sourceMapVersion ||
             prepared.enabledTablesDigest !== deps.enabledTablesDigest) return false;
         await writeAclPreparationFile(projectRoot, snapshot.version, serialize(prepared));

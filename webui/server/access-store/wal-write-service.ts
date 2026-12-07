@@ -5,16 +5,14 @@
  * then records persistence separately from data-plane activation.
  */
 import type Database from "better-sqlite3";
-import { computeAccessConfigDigest } from "../proxy/acl.js";
 import {
   AWL_GUARD_SUMMARY_KEY,
   buildNarrowingGuard,
   parseNarrowingGuardFromSummary,
   type AccessWriteNarrowingAnalysis
 } from "../proxy/authorization-barrier.js";
-import { parseAccessConfigText } from "../proxy/identity.js";
+import { accessConfigDigestOfDocument } from "../proxy/access-config-canonical.js";
 import { GUARD_SCHEMA_VERSION, type NarrowingGuard } from "../runtime/authorization-write-liveness.js";
-import { stringifySafe } from "../yaml-safe.js";
 import { commitGuardedWalChange, type WalDataPlaneActivation } from "./guarded-wal-commit.js";
 import type { PolicyDependencies } from "./policy-revisions.js";
 import { readWalAccessDocument } from "./wal-document.js";
@@ -165,7 +163,7 @@ function isIdentifier(value: unknown): value is string {
 
 /** The exact canonicalization both `wal-reader.ts` and the migration preparation use. */
 export function canonicalAccessDocumentDigest(document: Record<string, unknown>): string {
-  return computeAccessConfigDigest(parseAccessConfigText(stringifySafe(document, { lineWidth: 0 })));
+  return accessConfigDigestOfDocument(document);
 }
 
 function parseDurableReceipt(operationId: string, row: OperationRow): WalRuntimeReceipt | null {

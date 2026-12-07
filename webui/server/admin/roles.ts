@@ -26,7 +26,6 @@ import {
   getVerifiedCommittedSourceMap,
   loadEnabledTablesByConnection,
   loadSourceMapSnapshot,
-  computeAccessConfigDigest,
   computeEnabledTablesDigest,
   captureCommittedAclPreparation,
   TOOL_CLASSIFICATION_VERSION,
@@ -39,7 +38,7 @@ import {
   type RoleCompileMemo,
   type SourceMapState
 } from "../proxy/acl.js";
-import { parseAccessConfigText } from "../proxy/identity.js";
+import { accessConfigDigestOfDocument, accessConfigDigestOfYaml, renderAccessYaml } from "../proxy/access-config-canonical.js";
 import { recordCausalDiagnostic } from "../runtime/causal-diagnostics.js";
 import { eventLoopDelaySnapshot } from "../runtime/event-loop-delay.js";
 import { exactDistinctRowPolicyPredicates, parseRowPolicyShape } from "../proxy/row-policy.js";
@@ -1845,10 +1844,13 @@ function walChangedAgentIds(config: YamlAccessConfig, roleId: string): string[] 
     .sort();
 }
 
-/** Candidate raw bytes + digest through the exact re-proof path (route-computed, service-verified). */
-function walCandidateAccessDigest(config: YamlAccessConfig): { raw: string; digest: string } {
-  const raw = stringifySafe(config, { lineWidth: 0 });
-  return { raw, digest: computeAccessConfigDigest(parseAccessConfigText(raw)) };
+/**
+ * Candidate digest through the exact re-proof path (route-computed, service-verified):
+ * `computeAccessConfigDigest(parseAccessConfigText(stringifySafe(config, { lineWidth: 0 })))`,
+ * derived without the whole-document render and parse (D171-07).
+ */
+function walCandidateAccessDigest(config: YamlAccessConfig): { digest: string } {
+  return { digest: accessConfigDigestOfDocument(config) };
 }
 
 /** Read failure reply shared by the WAL-profile routes (writes distinguish recovery from outage). */
@@ -2097,9 +2099,7 @@ async function permissionBindingFromLockInternalBaseline(
   }
   try {
     const access = await readAccessYaml(projectRoot);
-    const accessContentDigest = computeAccessConfigDigest(
-      parseAccessConfigText(access.raw)
-    );
+    const accessContentDigest = accessConfigDigestOfYaml(access.raw);
     const prepared = captureCommittedAclPreparation();
     const enabledTablesDigest =
       prepared?.enabledTablesDigest && prepared.enabledTablesDigest.trim()
@@ -2497,7 +2497,7 @@ async function handleWalRolePatch(
       error: { code: templateDiagnostics.blocking.code, message: templateDiagnostics.blocking.message }
     });
   }
-  const proposedYaml = stringifySafe(newConfig, { lineWidth: 0 });
+  const proposedYaml = renderAccessYaml(newConfig);
   const diff = makeDiff(initial.raw, proposedYaml);
   const gateInput = await buildRoleGateInput({
     targetKind: "role",
@@ -3011,7 +3011,7 @@ async function handleWalRoleCreate(
       error: { code: templateDiagnostics.blocking.code, message: templateDiagnostics.blocking.message }
     });
   }
-  const proposedYaml = stringifySafe(newConfig, { lineWidth: 0 });
+  const proposedYaml = renderAccessYaml(newConfig);
   const diff = makeDiff(initial.raw, proposedYaml);
   const gateInput = await buildRoleGateInput({
     targetKind: "role",
@@ -3357,7 +3357,7 @@ async function handleWalRoleCopy(
       error: { code: templateDiagnostics.blocking.code, message: templateDiagnostics.blocking.message }
     });
   }
-  const proposedYaml = stringifySafe(newConfig, { lineWidth: 0 });
+  const proposedYaml = renderAccessYaml(newConfig);
   const diff = makeDiff(initial.raw, proposedYaml);
   const gateInput = await buildRoleGateInput({
     targetKind: "role",
@@ -3748,7 +3748,7 @@ async function handleWalRoleDelete(
         Object.entries(snapshot.config.roles ?? {}).filter(([id]) => id !== roleId)
       )
     };
-    const proposedYaml = stringifySafe(newConfig, { lineWidth: 0 });
+    const proposedYaml = renderAccessYaml(newConfig);
     const diff = makeDiff(snapshot.raw, proposedYaml);
     const gateInput = await buildRoleGateInput({
       targetKind: "role",

@@ -1,0 +1,276 @@
+/**
+ * REQ-0213 B2 / REQ-0171 D171-07 / SC-07 — one authoritative snapshot read and
+ * parse per Role / Agent write.
+ *
+ * The real WAL write runtime (real SQLite authority, real reader, real writer
+ * service) is driven through the real Role and Agent routes. `yaml` is wrapped
+ * so every FULL access-document parse / render is counted, wherever it happens
+ * (reader, runtime, route, `commitSplitReadOnlyPolicy`). Scripted doubles are
+ * limited to the UDS activation face, exactly like `split-wal-write-runtime.test.ts`.
+ */
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import Fastify, { type FastifyInstance } from "fastify";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createEmptyAuditDbStub } from "./helpers/audit-db-stub.js";
+
+const counters = vi.hoisted(() => ({ parses: 0, renders: 0, sites: [] as string[] }));
+const site = (kind: string) => {
+  const frames = (new Error().stack ?? "").split("\n").slice(2)
+    .filter((line) => line.includes("/server/") && !line.includes("__tests__") && !line.includes("yaml-safe"))
+    .slice(0, 4).map((line) => line.replace(/^.*\/server\//, "").replace(/\)$/, ""));
+  counters.sites.push(`${kind}: ${frames.join(" <- ")}`);
+};
+/** The fixture document is large; the deliberately stale legacy file on disk is tiny and is not counted. */
+const FULL_DOCUMENT_MIN_BYTES = 50_000;
+vi.mock("yaml", async (importOriginal) => {
+  const original = await importOriginal<typeof import("yaml")>();
+  const isFullDocumentText = (text: unknown) =>
+    typeof text === "string" && text.length >= FULL_DOCUMENT_MIN_BYTES && /^users:/m.test(text) && /^roles:/m.test(text);
+  const isFullDocumentValue = (value: unknown) =>
+    !!value && typeof value === "object" && "users" in value && "roles" in value &&
+    Array.isArray((value as { users: unknown }).users) && (value as { users: unknown[] }).users.length >= 20;
+  return {
+    ...original,
+    parse: (text: string, ...rest: unknown[]) => {
+      if (isFullDocumentText(text)) { counters.parses += 1; site("parse"); }
+      return (original.parse as (...args: unknown[]) => unknown)(text, ...rest);
+    },
+    stringify: (value: unknown, ...rest: unknown[]) => {
+      if (isFullDocumentValue(value)) { counters.renders += 1; site("render"); }
+      return (original.stringify as (...args: unknown[]) => unknown)(value, ...rest);
+    }
+  };
+});
+
+vi.mock("../admin/audit.js", () => ({
+  getAuditDb: vi.fn(() => createEmptyAuditDbStub()),
+  recordConfigChange: vi.fn(async () => 1),
+  updateConfigChangeStatus: vi.fn(async () => undefined),
+  registerAgentAuditRoutes: vi.fn(),
+  registerAuditRoutes: vi.fn()
+}));
+
+import { openPrivateAccessWriter } from "../access-store/wal-location.js";
+import { importLegacyMigration } from "../access-store/wal-migration-import.js";
+import { openWalDataPlaneReader } from "../access-store/wal-reader.js";
+import { recordWalRuntimeAck } from "../access-store/wal-runtime-receipts.js";
+import type { WalDataPlaneActivation } from "../access-store/guarded-wal-commit.js";
+import { computeAccessConfigDigest, commitSplitReadOnlyPolicy } from "../proxy/acl.js";
+import { parseAccessConfigText } from "../proxy/identity.js";
+import { runInAccessConfigParseScope } from "../proxy/access-config-parse-scope.js";
+import { createSplitWalWritePorts, type SplitWalWriteRuntime } from "../runtime/split-wal-write-runtime.js";
+import { stringifySafe } from "../yaml-safe.js";
+
+const DEPS = { catalogRev: 0, sourceMapVersion: "sources-v1", enabledTablesDigest: "tables-v1" } as const;
+const SOURCE_DIGEST = "9".repeat(64);
+const T0 = "2026-01-01T00:00:00.000Z";
+const hash = (n: number): string => `sha256:${n.toString(16).padStart(64, "0")}`;
+
+const KTX_YAML = `connections:
+  warehouse:
+    driver: mysql
+    enabled_tables:
+      - fin.fin_ledger
+`;
+const FIN_SCHEMA_YAML = `tables:
+  fin_ledger:
+    table: fin.fin_ledger
+    columns:
+      - name: region
+      - name: status
+`;
+
+const ROLE_COUNT = 24;
+const AGENT_COUNT = 60;
+const TABLES_PER_ROLE = 40;
+
+function seedRoles(): Record<string, Record<string, unknown>> {
+  const roles: Record<string, Record<string, unknown>> = {};
+  for (let r = 0; r < ROLE_COUNT; r += 1) {
+    roles[`wide_role_${r}`] = {
+      description: `Wide role ${r} ${"x".repeat(TABLES_PER_ROLE * 200)}`,
+      allow: { tools: ["wiki_search", "lucy_catalog"] }
+    };
+  }
+  roles.analyst = { description: "Analyst", allow: { tools: ["wiki_search"] } };
+  return roles;
+}
+
+function seedAgents(): Record<string, unknown>[] {
+  return Array.from({ length: AGENT_COUNT }, (_, index) => ({
+    id: `agent-${index}`, name: `Agent ${index}`, role: `wide_role_${index % ROLE_COUNT}`, enabled: true,
+    tokens: [{ label: `token-${index}`, hash: hash(index + 1), created: T0, expires_at: null }]
+  }));
+}
+
+let projectRoot: string;
+let prevRoot: string | undefined;
+let prevContentRoot: string | undefined;
+
+type Fixture = Awaited<ReturnType<typeof createFixture>>;
+
+async function createFixture() {
+  const roles = seedRoles();
+  const agents = seedAgents();
+  const writer = await openPrivateAccessWriter(projectRoot);
+  const document = {
+    defaults: { deny_tools: ["sql_execution"] },
+    roles,
+    users: agents
+  };
+  const imported = importLegacyMigration(writer, {
+    sourceDigest: SOURCE_DIGEST,
+    recoveryRequired: false,
+    guards: [],
+    documentMetadata: { defaults: { deny_tools: ["sql_execution"] } },
+    roles: Object.entries(roles).map(([id, spec]) => ({ id, enabled: true, spec })),
+    agents: agents.map((agent, ordinal) => {
+      const { id, enabled, tokens: _tokens, ...rest } = agent as { id: string; enabled: boolean; tokens: unknown };
+      return { id, enabled, bindings: { ...rest, ordinal } };
+    }),
+    tokens: agents.map((agent, index) => ({
+      hash: hash(index + 1), agentId: agent.id as string, issuedAt: T0, expiresAt: null,
+      metadata: { label: `token-${index}`, ordinal: 0 }
+    })),
+    rowPolicyTemplates: [],
+    revokedTokens: [],
+    deps: DEPS
+  }, {
+    accessConfigDigest: computeAccessConfigDigest(parseAccessConfigText(stringifySafe(document, { lineWidth: 0 }))),
+    capabilityDigest: "2".repeat(64)
+  });
+  expect(imported.status).toBe("imported");
+  expect(recordWalRuntimeAck(writer.db, {
+    operationId: `migration-import-${SOURCE_DIGEST}`, activePolicyRev: 1
+  })).toMatchObject({ runtimeAck: true });
+  const reader = await openWalDataPlaneReader(projectRoot);
+  const activate: WalDataPlaneActivation = {
+    installGuard: vi.fn(async () => ({ status: "active", mode: "installed" })),
+    activatePolicy: vi.fn(async () => true),
+    confirmCurrent: vi.fn(async () => true),
+    confirmCutoff: vi.fn(async () => true),
+    reconcileGuard: vi.fn(async () => undefined)
+  } as WalDataPlaneActivation;
+  const runtime: SplitWalWriteRuntime = createSplitWalWritePorts({
+    projectRoot,
+    reader,
+    writer,
+    activate,
+    // The production wiring runs `commitSplitReadOnlyPolicy(snapshot.raw)` here: ONE full parse.
+    prepareCommittedPolicy: async (snapshot) => {
+      await commitSplitReadOnlyPolicy(snapshot.raw);
+      return true;
+    },
+    confirmCurrent: vi.fn(async () => true)
+  });
+  return {
+    runtime, reader,
+    async close() {
+      runtime.close();
+      await reader.close();
+    }
+  };
+}
+
+async function buildApp(fixture: Fixture): Promise<FastifyInstance> {
+  const { registerRoleRoutes } = await import("../admin/roles.js");
+  const { registerAgentRoutes } = await import("../admin/agents.js");
+  const { ensureDisplayReconciler, stopDisplayReconciler } = await import("../display-snapshot.js");
+  const app = Fastify();
+  app.addHook("onReady", async () => { await ensureDisplayReconciler(); });
+  app.addHook("onClose", async () => { stopDisplayReconciler(); });
+  app.addHook("onRequest", async (request) => {
+    request.lucyAdmin = { session: null, admin: null, stateUnavailable: false, authMode: "open" };
+  });
+  // Same scope the server opens around every non-GET admin request (`index.ts`).
+  app.addHook("onRequest", (request, _reply, done) => {
+    if (request.method === "GET") return done();
+    runInAccessConfigParseScope(() => done());
+  });
+  registerRoleRoutes(app, { walRoleRoutes: fixture.runtime.ports.roles });
+  registerAgentRoutes(app, fixture.runtime.ports.agents);
+  await app.ready();
+  return app;
+}
+
+beforeEach(async () => {
+  projectRoot = await mkdtemp(path.join(tmpdir(), "lucy-d171-07-"));
+  await mkdir(path.join(projectRoot, "webui", "config"), { recursive: true });
+  await mkdir(path.join(projectRoot, "semantic-layer", "warehouse", "_schema"), { recursive: true });
+  await writeFile(path.join(projectRoot, "ktx.yaml"), KTX_YAML, "utf8");
+  // Deliberately stale legacy file: the WAL profile must never read its content as authority.
+  await writeFile(path.join(projectRoot, "webui", "config", "access.yaml"), "roles:\n  analyst:\n    allow:\n      tools: []\nusers: []\n", "utf8");
+  await writeFile(path.join(projectRoot, "semantic-layer", "warehouse", "_schema", "fin.yaml"), FIN_SCHEMA_YAML, "utf8");
+  prevRoot = process.env.KTX_PROJECT_ROOT;
+  prevContentRoot = process.env.LUCY_CONTENT_ROOT;
+  process.env.KTX_PROJECT_ROOT = projectRoot;
+  process.env.LUCY_CONTENT_ROOT = ".";
+  counters.parses = 0;
+  counters.renders = 0;
+});
+
+afterEach(async () => {
+  if (prevRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
+  else process.env.KTX_PROJECT_ROOT = prevRoot;
+  if (prevContentRoot === undefined) delete process.env.LUCY_CONTENT_ROOT;
+  else process.env.LUCY_CONTENT_ROOT = prevContentRoot;
+  await rm(projectRoot, { recursive: true, force: true });
+});
+
+/** Before D171-07: Role 11/11/10, Agent 10/11/9 full-document parses+renders per write (measured on this fixture). */
+const MAX_FULL_PARSES_PER_WRITE = 2;
+const MAX_FULL_RENDERS_PER_WRITE = 4;
+
+async function write(app: FastifyInstance, request: { method: "PATCH" | "POST" | "DELETE"; url: string; payload: unknown }) {
+  counters.parses = 0;
+  counters.renders = 0;
+  counters.sites.length = 0;
+  const res = await app.inject(request as never);
+  return { res, parses: counters.parses, renders: counters.renders, sites: [...counters.sites] };
+}
+
+function expectSingleRead(label: string, outcome: Awaited<ReturnType<typeof write>>) {
+  expect(outcome.res.statusCode, `${label}: ${outcome.res.payload.slice(0, 300)}`).toBe(200);
+  expect(JSON.parse(outcome.res.payload).data, label).toMatchObject({ policyRuntimeAck: true });
+  expect(outcome.parses, `${label} parses ${outcome.sites.join("\n")}`).toBeLessThanOrEqual(MAX_FULL_PARSES_PER_WRITE);
+  expect(outcome.renders, `${label} renders ${outcome.sites.join("\n")}`).toBeLessThanOrEqual(MAX_FULL_RENDERS_PER_WRITE);
+}
+
+describe("D171-07 single authoritative read per write", () => {
+  it("Role and Agent writes parse the full access document at most twice", async () => {
+    const fixture = await createFixture();
+    const app = await buildApp(fixture);
+    try {
+      const readSnapshot = async () => {
+        const read = await fixture.runtime.ports.roles.readSnapshot();
+        if (read.status !== "ok") throw new Error("snapshot unavailable");
+        return read.snapshot;
+      };
+      // The shared authoritative snapshot is read-only for every consumer.
+      const shared = await readSnapshot();
+      const sharedBefore = JSON.stringify(shared.config);
+
+      const rolePatch = await write(app, { method: "PATCH", url: "/api/admin/roles/wide_role_3", payload: { dryRun: false, version: shared.version, patch: { description: "changed" } } });
+      expectSingleRead("ROLE PATCH", rolePatch);
+      expect(JSON.stringify(shared.config)).toBe(sharedBefore);
+
+      expectSingleRead("ROLE CREATE", await write(app, { method: "POST", url: "/api/admin/roles", payload: { dryRun: false, version: (await readSnapshot()).version, roleId: "fresh_role", role: { description: "d", allow: { tools: ["wiki_search"] } } } }));
+      expectSingleRead("ROLE DELETE", await write(app, { method: "DELETE", url: "/api/admin/roles/fresh_role", payload: { dryRun: false, version: (await readSnapshot()).version } }));
+      expectSingleRead("AGENT PATCH", await write(app, { method: "PATCH", url: "/api/admin/agents/agent-5", payload: { dryRun: false, patch: { note: "n" } } }));
+      expectSingleRead("AGENT POST", await write(app, { method: "POST", url: "/api/admin/agents", payload: { dryRun: false, agent: { id: "agent-new", name: "New", roles: ["analyst"] } } }));
+      expectSingleRead("AGENT DELETE", await write(app, { method: "DELETE", url: "/api/admin/agents/agent-new", payload: {} }));
+
+      // The WAL document is still the committed truth after all six writes.
+      const finalSnapshot = await readSnapshot();
+      expect(finalSnapshot.config.roles?.wide_role_3?.description).toBe("changed");
+      expect(finalSnapshot.config.roles?.fresh_role).toBeUndefined();
+      expect(finalSnapshot.config.users.find((user) => user.id === "agent-5")?.note).toBe("n");
+      expect(finalSnapshot.config.users.find((user) => user.id === "agent-new")).toBeUndefined();
+    } finally {
+      await app.close();
+      await fixture.close();
+    }
+  }, 60_000);
+});

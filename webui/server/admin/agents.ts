@@ -22,7 +22,7 @@ import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { parse } from "yaml";
 import { stringifySafe } from "../yaml-safe";
-import { parseAccessConfigText } from "../proxy/identity.js";
+import { accessConfigOfDocument } from "../proxy/access-config-canonical.js";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import {
   accessWriteResponseBody,
@@ -1506,7 +1506,7 @@ function roleForInput(config: YamlAccessConfig, role: string | undefined): { id:
  * `buildSourceMapFromDisk` 与重复 `loadEnabledTablesByConnection`。
  */
 async function buildSharedCompileContext(config: YamlAccessConfig): Promise<SharedCompileContext> {
-  const parsed = parseAccessConfigText(stringifySafe(config));
+  accessConfigOfDocument(config);
   const [sourceMap, enabledTables] = await Promise.all([
     buildSourceMapFromDisk(Date.now()),
     loadEnabledTablesByConnection()
@@ -2664,11 +2664,13 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
     if (!walPort && !dryRun && await replayRecordedRolesAgentWrite(request, reply, versionMode, "agent", request.params.userId, request.body ?? {})) return;
     let raw: string;
     let currentVersion: string;
+    let authorityConfig: YamlAccessConfig | undefined;
     if (walPort) {
       const authority = await authoritySnapshotOr503(projectRoot, reply);
       if (!authority) return;
       raw = authority.raw;
       currentVersion = authority.version;
+      authorityConfig = authority.config;
     } else {
       const filePath = path.join(projectRoot, ACCESS_YAML_REL);
       raw = await readFile(filePath, "utf-8");
@@ -2680,7 +2682,9 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       return reply.status(409).send({ ok: false, error: { code: "VERSION_CONFLICT", message: "yaml has been modified by another source, please refresh" } });
     }
 
-    const config = parse(raw) as YamlAccessConfig;
+    // WAL: the single authoritative snapshot is shared read-only (top-level copy
+    // only, never a whole-document reparse); legacy keeps its own parse of the file.
+    const config = (authorityConfig ? { ...authorityConfig } : parse(raw)) as YamlAccessConfig;
     if (!config.users) config.users = [];
     const existingRoles = config.roles;
     const userIndex = config.users.findIndex((u) => u.id === request.params.userId);

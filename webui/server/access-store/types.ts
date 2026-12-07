@@ -105,6 +105,17 @@ export interface AccessColdSnapshot {
   };
 }
 
+/**
+ * Everything a cold snapshot proves EXCEPT the document: the committed header
+ * (revision, dependencies, digest), the recovery state, the revocation list and
+ * the pending guards. Verifying an expected `(version, accessConfigDigest)` needs
+ * only this, so it never reads, renders, parses or digests the document.
+ */
+export type AccessColdProofHead = Omit<AccessColdSnapshot, "config" | "raw"> & {
+  /** The committed `policy_revisions.access_config_digest` of `policyRev`. */
+  accessConfigDigest: string;
+};
+
 /** Which authority stage failed a cold proof. */
 export type AccessColdProofStage = "access_yaml" | "recovery_marker" | "audit_db" | "access_authority";
 
@@ -115,6 +126,11 @@ export type AccessColdProofStage = "access_yaml" | "recovery_marker" | "audit_db
  */
 export type AccessColdProof =
   | { status: "ok"; snapshot: AccessColdSnapshot }
+  | { status: "unavailable"; stage: AccessColdProofStage; reason: string };
+
+/** Fail-closed result of the header-only proof (`loadColdProofHead`). */
+export type AccessColdProofHeadResult =
+  | { status: "ok"; head: AccessColdProofHead }
   | { status: "unavailable"; stage: AccessColdProofStage; reason: string };
 
 export type GuardIdentity = {
@@ -142,6 +158,13 @@ export type AccessReadResult<T> = { ok: true; value: T } | { ok: false; reason: 
 export interface AccessDataPlaneReader {
   /** One consistent cold read of every authority source (see header contract). */
   loadColdProof(): Promise<AccessColdProof>;
+  /**
+   * Optional header-only proof (D171-07 / SC-07): the same checks as
+   * `loadColdProof` except the document — no `readWalAccessDocument`, render,
+   * parse or digest. Callers holding an expected `(version, digest)` compare it
+   * with the returned header instead of reloading the whole document.
+   */
+  loadColdProofHead?(): Promise<AccessColdProofHeadResult>;
   /**
    * Optional lightweight probe of the authoritative snapshot version — the same
    * string `loadColdProof().snapshot.version` would carry — WITHOUT rebuilding,

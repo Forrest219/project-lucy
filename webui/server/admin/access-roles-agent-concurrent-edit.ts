@@ -27,8 +27,7 @@ import { getAuditDb } from "./audit.js";
 import { computeCandidateConfigDigest } from "./access-object-version.js";
 import { trustedActorFromRequest, type TrustedActor } from "../security/request-actor.js";
 import { buildAdminPermissionContext, roleCompileInputClosureForAdmin, resolveRoleIds, type RoleCompileMemo, type SourceMapState } from "../proxy/acl.js";
-import { parseAccessConfigText } from "../proxy/identity.js";
-import { stringifySafe } from "../yaml-safe";
+import { accessConfigOfDocument } from "../proxy/access-config-canonical.js";
 import { requireWebuiAuthHook } from "../auth/guard.js";
 import { readAccessRecoveryState } from "../access-recovery.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
@@ -216,7 +215,7 @@ export async function readRolesAgentCompileInputsDigest(
   // 已含目标对象最新语义时传入的 optimum。既有调用方不传该键时维持原 roundtrip 行为，
   // 防止边界处的引用别名风险。
   const context = await buildAdminPermissionContext(
-    reuse?.useExistingConfig === true ? config : parseAccessConfigText(stringifySafe(config)),
+    reuse?.useExistingConfig === true ? config : accessConfigOfDocument(config),
     reuse
   );
   const subject = config.users.find((user) => user.id === objectId);
@@ -230,7 +229,7 @@ export async function readRolesAgentCompileInputsDigest(
   })));
   const previousRole = kind === "role" && before?.role
     ? await roleCompileInputClosureForAdmin(objectId, { ...context,
-        config: parseAccessConfigText(stringifySafe({ ...config, roles: { ...config.roles, [objectId]: before.role } })) },
+        config: accessConfigOfDocument({ ...config, roles: { ...config.roles, [objectId]: before.role } }) },
         reuse?.roleCompileMemo)
     : undefined;
   return sha256Hex(stableJson({ roles, previousRole,
