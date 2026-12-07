@@ -1,0 +1,489 @@
+{
+  "suite": "UAT-SUITE-SELF-HEAL",
+  "runId": "2026-12-07-kscc-p181-supp",
+  "web": "http://127.0.0.1:55217",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "headless": false,
+  "channel": "chrome",
+  "loginMode": "real-ui-form",
+  "pageReadyCriterion": {
+    "overview": "[data-testid=\"ops-service-health-summary\"] visible",
+    "catalog": "[data-testid=\"catalog-table\"] visible（语义资产表列表可见）"
+  },
+  "samples": {
+    "overview": [
+      {
+        "route": "/overview",
+        "readySelector": "[data-testid=\"ops-service-health-summary\"]",
+        "wallMs": 115,
+        "apiHits": [
+          {
+            "url": "/api/auth/status",
+            "status": 200,
+            "wallMs": 4,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 28
+          },
+          {
+            "url": "/api/project",
+            "status": 200,
+            "wallMs": 7,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 33
+          },
+          {
+            "url": "/api/sources",
+            "status": 200,
+            "wallMs": 7,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 33
+          },
+          {
+            "url": "/api/branding",
+            "status": 200,
+            "wallMs": 8,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 33
+          },
+          {
+            "url": "/api/eval/runs/summary?days=30",
+            "status": 200,
+            "wallMs": 8,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 46
+          },
+          {
+            "url": "/api/admin/agents?view=roster&projection=summary",
+            "status": 200,
+            "wallMs": 17,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 46
+          },
+          {
+            "url": "/api/diff-summary",
+            "status": 200,
+            "wallMs": 21,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 44
+          },
+          {
+            "url": "/api/admin/ui-usage/page-view",
+            "status": 200,
+            "wallMs": 3,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 335
+          }
+        ],
+        "screenshot": "overview-sample0.png"
+      },
+      {
+        "route": "/overview",
+        "readySelector": "[data-testid=\"ops-service-health-summary\"]",
+        "wallMs": 47,
+        "apiHits": [
+          {
+            "url": "/api/auth/status",
+            "status": 200,
+            "wallMs": 6,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 13
+          },
+          {
+            "url": "/api/project",
+            "status": 200,
+            "wallMs": 4,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 22
+          },
+          {
+            "url": "/api/sources",
+            "status": 200,
+            "wallMs": 5,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 22
+          },
+          {
+            "url": "/api/branding",
+            "status": 200,
+            "wallMs": 7,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 22
+          },
+          {
+            "url": "/api/eval/runs/summary?days=30",
+            "status": 200,
+            "wallMs": 2,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 32
+          },
+          {
+            "url": "/api/diff-summary",
+            "status": 200,
+            "wallMs": 6,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 32
+          },
+          {
+            "url": "/api/admin/agents?view=roster&projection=summary",
+            "status": 200,
+            "wallMs": 7,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 32
+          },
+          {
+            "url": "/api/admin/ui-usage/page-view",
+            "status": 200,
+            "wallMs": 6,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 324
+          }
+        ],
+        "screenshot": "overview-sample1.png"
+      },
+      {
+        "route": "/overview",
+        "readySelector": "[data-testid=\"ops-service-health-summary\"]",
+        "wallMs": 103,
+        "apiHits": [
+          {
+            "url": "/api/auth/status",
+            "status": 200,
+            "wallMs": 7,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 18
+          },
+          {
+            "url": "/api/sources",
+            "status": 200,
+            "wallMs": 7,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 29
+          },
+          {
+            "url": "/api/project",
+            "status": 200,
+            "wallMs": 10,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 29
+          },
+          {
+            "url": "/api/branding",
+            "status": 200,
+            "wallMs": 31,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 29
+          },
+          {
+            "url": "/api/eval/runs/summary?days=30",
+            "status": 200,
+            "wallMs": 8,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 63
+          },
+          {
+            "url": "/api/diff-summary",
+            "status": 200,
+            "wallMs": 29,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 62
+          },
+          {
+            "url": "/api/admin/agents?view=roster&projection=summary",
+            "status": 200,
+            "wallMs": 31,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 62
+          },
+          {
+            "url": "/api/admin/ui-usage/page-view",
+            "status": 200,
+            "wallMs": 8,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 330
+          }
+        ],
+        "screenshot": "overview-sample2.png"
+      }
+    ],
+    "catalog": [
+      {
+        "route": "/catalog",
+        "readySelector": "[data-testid=\"catalog-table\"]",
+        "wallMs": 50,
+        "apiHits": [
+          {
+            "url": "/api/auth/status",
+            "status": 200,
+            "wallMs": 8,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 15
+          },
+          {
+            "url": "/api/sources",
+            "status": 200,
+            "wallMs": 6,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 27
+          },
+          {
+            "url": "/api/branding",
+            "status": 200,
+            "wallMs": 7,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 26
+          },
+          {
+            "url": "/api/admin/ui-usage/catalog-navigation-event",
+            "status": 200,
+            "wallMs": 9,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 40
+          },
+          {
+            "url": "/api/admin/ui-usage/page-view",
+            "status": 200,
+            "wallMs": 3,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 327
+          }
+        ],
+        "screenshot": "catalog-sample0.png",
+        "catalogRowsVisible": 75
+      },
+      {
+        "route": "/catalog",
+        "readySelector": "[data-testid=\"catalog-table\"]",
+        "wallMs": 54,
+        "apiHits": [
+          {
+            "url": "/api/auth/status",
+            "status": 200,
+            "wallMs": 6,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 16
+          },
+          {
+            "url": "/api/sources",
+            "status": 200,
+            "wallMs": 6,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 26
+          },
+          {
+            "url": "/api/branding",
+            "status": 200,
+            "wallMs": 8,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 26
+          },
+          {
+            "url": "/api/admin/ui-usage/catalog-navigation-event",
+            "status": 200,
+            "wallMs": 2,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 39
+          },
+          {
+            "url": "/api/admin/ui-usage/page-view",
+            "status": 200,
+            "wallMs": 6,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 326
+          }
+        ],
+        "screenshot": "catalog-sample1.png",
+        "catalogRowsVisible": 75
+      },
+      {
+        "route": "/catalog",
+        "readySelector": "[data-testid=\"catalog-table\"]",
+        "wallMs": 53,
+        "apiHits": [
+          {
+            "url": "/api/auth/status",
+            "status": 200,
+            "wallMs": 2,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 19
+          },
+          {
+            "url": "/api/sources",
+            "status": 200,
+            "wallMs": 7,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 24
+          },
+          {
+            "url": "/api/branding",
+            "status": 200,
+            "wallMs": 7,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 24
+          },
+          {
+            "url": "/api/admin/ui-usage/catalog-navigation-event",
+            "status": 200,
+            "wallMs": 4,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 37
+          },
+          {
+            "url": "/api/admin/ui-usage/page-view",
+            "status": 200,
+            "wallMs": 5,
+            "timingResponseEndMs": 0,
+            "offsetMsFromNavStart": 326
+          }
+        ],
+        "screenshot": "catalog-sample2.png",
+        "catalogRowsVisible": 75
+      }
+    ]
+  },
+  "pageReadyWallMs": {
+    "overview": [
+      115,
+      47,
+      103
+    ],
+    "catalog": [
+      50,
+      54,
+      53
+    ]
+  },
+  "pageReadyMedianMs": {
+    "overview": 103,
+    "catalog": 53
+  },
+  "apiTimingTable": {
+    "/api/auth/status": {
+      "n": 6,
+      "statuses": [
+        200
+      ],
+      "wallMs": [
+        4,
+        6,
+        7,
+        8,
+        6,
+        2
+      ],
+      "medianWallMs": 6
+    },
+    "/api/project": {
+      "n": 3,
+      "statuses": [
+        200
+      ],
+      "wallMs": [
+        7,
+        4,
+        10
+      ],
+      "medianWallMs": 7
+    },
+    "/api/sources": {
+      "n": 6,
+      "statuses": [
+        200
+      ],
+      "wallMs": [
+        7,
+        5,
+        7,
+        6,
+        6,
+        7
+      ],
+      "medianWallMs": 6
+    },
+    "/api/branding": {
+      "n": 6,
+      "statuses": [
+        200
+      ],
+      "wallMs": [
+        8,
+        7,
+        31,
+        7,
+        8,
+        7
+      ],
+      "medianWallMs": 7
+    },
+    "/api/eval/runs/summary": {
+      "n": 3,
+      "statuses": [
+        200
+      ],
+      "wallMs": [
+        8,
+        2,
+        8
+      ],
+      "medianWallMs": 8
+    },
+    "/api/admin/agents": {
+      "n": 3,
+      "statuses": [
+        200
+      ],
+      "wallMs": [
+        17,
+        7,
+        31
+      ],
+      "medianWallMs": 17
+    },
+    "/api/diff-summary": {
+      "n": 3,
+      "statuses": [
+        200
+      ],
+      "wallMs": [
+        21,
+        6,
+        29
+      ],
+      "medianWallMs": 21
+    },
+    "/api/admin/ui-usage/page-view": {
+      "n": 6,
+      "statuses": [
+        200
+      ],
+      "wallMs": [
+        3,
+        6,
+        8,
+        3,
+        6,
+        5
+      ],
+      "medianWallMs": 5
+    },
+    "/api/admin/ui-usage/catalog-navigation-event": {
+      "n": 3,
+      "statuses": [
+        200
+      ],
+      "wallMs": [
+        9,
+        2,
+        4
+      ],
+      "medianWallMs": 4
+    }
+  },
+  "catalogRowsVisible": [
+    75,
+    75,
+    75
+  ]
+}

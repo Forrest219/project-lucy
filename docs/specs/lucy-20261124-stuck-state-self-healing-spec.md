@@ -8,7 +8,7 @@
 | 功能编号 / 优先级 | **P1-81**／REQ-030-102／**P1（事故修复）**。**不入核心分母** |
 | 台账号 | 无。挂现行 `0.30` 执行总账 |
 | 阶段 | S5.func |
-| 状态 | S5.func｜v0.3。**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-p181-s5-closure-record.md)）：SC-01–07 关闭；测试台现值 **BLOCKED**（2026-12-02 改判取证缺口，缺页面就绪耗时；[formal](../qa/uat/suites/self-healing/runs/2026-11-24-cursor-p181-formal.md)＋[gap-close](../qa/uat/suites/self-healing/runs/2026-11-24-cursor-p181-gap-close.md) 原判定 PASS 保留为历史记录；补证复测见 [处置单 §5](../roadmap/lucy-20261206-stalled-intermediate-stage-triage.md)）。终稿确权＋开发授权（2026-11-24）；不入核心分母；≠ 可上线 |
+| 状态 | S5.func｜v0.3。**功能合同已收口**（2026-11-29，[收口记录](../reviews/2026-11-29-p181-s5-closure-record.md)）：SC-01–07 关闭；测试台现值 **PASS**（2026-12-07 补证隔离栈真实假活自愈＋前台页面就绪分列计时：[补证跑次](../qa/uat/suites/self-healing/runs/2026-12-07-kscc-p181-supp.md)，合 [formal](../qa/uat/suites/self-healing/runs/2026-11-24-cursor-p181-formal.md)＋[gap-close](../qa/uat/suites/self-healing/runs/2026-11-24-cursor-p181-gap-close.md)）。终稿确权＋开发授权（2026-11-24）；不入核心分母；≠ 可上线 |
 | 收口范围 | 功能合同（SC-01–SC-07）；本机 Docker 单实例；不含 K8s／多副本（见 REQ-030-104） |
 | 撰写人 / 委托人 | Cursor Agent／xingchen |
 | 需求来源 | [P1-75 增量压力跑次 `f5e4b14d`](../qa/uat/suites/interactive-read-resilience/runs/2026-11-24-codex-f5e4b14d-pressure.md)：停压后同实例继续观察约 134 秒，展示读仍有 80 条 503、10 条超时，`readyz` 30/30 为 200，业务查询仍到 30 秒截止，仅重启后恢复 |

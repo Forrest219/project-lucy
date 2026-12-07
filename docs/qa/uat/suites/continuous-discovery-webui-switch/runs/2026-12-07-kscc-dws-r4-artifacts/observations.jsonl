@@ -1,0 +1,8 @@
+{"ts":"2026-12-06T17:25:51.739Z","step":"owner_login","role":"owner"}
+{"ts":"2026-12-06T17:25:53.990Z","step":"first_paint","navMs":537,"connHits":[{"method":"GET","url":"/api/connections/empty-sqlite-r4/live-schemas?purpose=automatic","status":200},{"method":"GET","url":"/api/connections/empty-sqlite-r4/discovery","status":200},{"method":"GET","url":"/api/connections/empty-sqlite-r4/table-diff","status":200},{"method":"POST","url":"/api/connections/empty-sqlite-r4/test"}]}
+{"ts":"2026-12-06T17:25:54.068Z","step":"count_button","buttonText":"0 张表","ariaBefore":"false","dataState":"ok"}
+{"ts":"2026-12-06T17:25:54.214Z","step":"keyboard_roundtrip","keyboardExpanded":true,"keyboardCollapsed":true,"keyboardListReadyMs":38,"panelText":"库内表清单为空","buttonAfterCollapse":"0 张表","keyboardHits":[{"method":"GET","url":"/api/connections/empty-sqlite-r4/live-tables?schema=main&purpose=manual","status":200,"apiMs":null}],"keyboardWrites":0}
+{"ts":"2026-12-06T17:25:54.254Z","step":"mouse_reexpand_cached","mouseListReadyMs":23,"mouseHits":[]}
+{"ts":"2026-12-06T17:25:56.201Z","step":"fresh_context_expand","nav2Ms":188,"firstPaintLiveTables_fp2":0,"freshListReadyMs":35,"dHits":[{"method":"GET","url":"/api/connections/empty-sqlite-r4/live-tables?schema=main&purpose=manual","status":200,"apiMs":null,"latencyMs":2,"tablesLen":0}],"manualLiveTables":1,"dWrites":0}
+{"ts":"2026-12-06T17:25:57.143Z","step":"curl_upstream","curlSamples":[{"wallMs":8,"latencyMs":1,"tablesLen":0},{"wallMs":6,"latencyMs":1,"tablesLen":0},{"wallMs":6,"latencyMs":1,"tablesLen":0}],"wallP50":6}
+{"ts":"2026-12-06T17:25:57.144Z","step":"verdict","result":"PASS"}

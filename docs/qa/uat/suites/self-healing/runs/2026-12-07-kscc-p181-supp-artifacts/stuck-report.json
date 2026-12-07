@@ -1,0 +1,35 @@
+{
+  "before": {
+    "startedAt": "2026-12-06T17:21:27.195821631Z",
+    "restartCount": 0,
+    "healthStatus": "healthy",
+    "pid1Cmdline": "tini -- /app/scripts/runtime/docker-entrypoint.sh",
+    "ktxPid": "500",
+    "ktxCmdline": "node /usr/local/bin/ktx mcp start --project-dir /data/lucy --host 127.0.0.1 --port 7878 --token 2da2b1272ebe0c019a84279808807637b076531b5b481d01c3a06d697ac9220a --foreground"
+  },
+  "stopOut": "STOP_OK",
+  "stopAt": "2026-12-06T17:22:58.142Z",
+  "stuckObservedAt": "2026-12-06T17:24:06.392Z",
+  "recoveredObservedAt": "2026-12-06T17:24:26.466Z",
+  "recoverWallMsFromStop": 88324,
+  "stuckDetectWallMsFromStop": 68250,
+  "after": {
+    "startedAt": "2026-12-06T17:21:27.195821631Z",
+    "restartCount": 0,
+    "healthStatus": "healthy"
+  },
+  "startedAtUnchanged": true,
+  "restartDelta": 0,
+  "postSources": {
+    "status": 401,
+    "wallMs": 3,
+    "body": {
+      "ok": false,
+      "error": {
+        "code": "AUTH_REQUIRED",
+        "message": "需要登录"
+      }
+    }
+  },
+  "verdict": "FAIL"
+}

@@ -1,0 +1,10 @@
+{
+  "note": "heal102-stuck-driver.mjs 的 verdict=FAIL 仅为驱动自身业务探针缺 cookie 所致（/api/sources 401 AUTH_REQUIRED，wallMs 1–3ms，在鉴权层即被拒，从未到达 KTX 上游）。假活构造与自愈本体证据（stuck_detected→in_place_attempt→recovered in_place、StartedAt 不变、RestartCount=0）不受影响。本文件记录恢复后带 cookie 的业务读复核结果。",
+  "postRecoveryAuthenticatedSources": {
+    "file": "post-recovery-sources-auth.json",
+    "status": 200,
+    "wallSeconds": 0.004832,
+    "recordedAt": "2026-12-06T17:25:30+08:00 approx (curl %{http_code}/%{time_total})"
+  },
+  "correctedVerdict": "PASS_IN_PLACE"
+}

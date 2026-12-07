@@ -1,0 +1,7 @@
+{"ts":"2026-12-06T17:26:42.838Z","step":"ui-login","wallMs":1529,"landedOn":"http://127.0.0.1:55217/overview"}
+{"ts":"2026-12-06T17:26:43.327Z","step":"sample","page":"overview","i":0,"wallMs":115,"apiCount":8}
+{"ts":"2026-12-06T17:26:43.721Z","step":"sample","page":"overview","i":1,"wallMs":47,"apiCount":8}
+{"ts":"2026-12-06T17:26:44.180Z","step":"sample","page":"overview","i":2,"wallMs":103,"apiCount":8}
+{"ts":"2026-12-06T17:26:44.593Z","step":"sample","page":"catalog","i":0,"wallMs":50,"apiCount":5,"catalogRows":75}
+{"ts":"2026-12-06T17:26:45.009Z","step":"sample","page":"catalog","i":1,"wallMs":54,"apiCount":5,"catalogRows":75}
+{"ts":"2026-12-06T17:26:45.424Z","step":"sample","page":"catalog","i":2,"wallMs":53,"apiCount":5,"catalogRows":75}

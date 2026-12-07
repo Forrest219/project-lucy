@@ -13,8 +13,8 @@
 | 输出位置 | docs/specs/lucy-20261202-continuous-discovery-webui-switch-spec.md |
 | 稳定 ID | REQ-0167 |
 | 台账号 | 无 |
-| 阶段 | S4 |
-| 状态 | S4｜待验收（2026-12-02）。开发授权已获得。DWS-12 显式 0 计数待真实目录验证 |
+| 阶段 | S5 |
+| 状态 | S5｜**功能合同已收口（2026-12-07）**。[收口记录](../reviews/2026-12-07-req0167-s5-closure-record.md)；测试台 **PASS**（[r4 补证](../qa/uat/suites/continuous-discovery-webui-switch/runs/2026-12-07-kscc-dws-r4.md) 补齐 DWS-12 真实空 SQLite 显式 0 计数与前台分列计时，合 r1–r3 全必做闭环）。≠ 可上线 |
 | 授权边界 | 委托人于 2026-12-02 明示确权并授予开发授权 |
 
 ### Changelog

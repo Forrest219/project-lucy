@@ -12,7 +12,7 @@
 | 适用范围 | 配对 Spec v1.0 的实施记录与待执行验收 |
 | 输出位置 | docs/plans/lucy-20261202-continuous-discovery-webui-switch-plan.md |
 | 稳定 ID | REQ-0167 |
-| 状态 | S4｜待验收（2026-12-02）。开发授权已获得。DWS-12 显式 0 计数待真实目录验证 |
+| 状态 | S5｜功能合同已收口（2026-12-07，[收口记录](../reviews/2026-12-07-req0167-s5-closure-record.md)）；测试台 **PASS**（[r4 补证](../qa/uat/suites/continuous-discovery-webui-switch/runs/2026-12-07-kscc-dws-r4.md)）。≠ 可上线 |
 | 授权边界 | 委托人于 2026-12-02 授予开发授权；可改运行代码 |
 | 验收 | SC-01 至 SC-12，结果见测试台 |
 

@@ -12,7 +12,7 @@
 | 关联 | [Spec](../../../../specs/lucy-20261202-continuous-discovery-webui-switch-spec.md) v1.0 · [Plan](../../../../plans/lucy-20261202-continuous-discovery-webui-switch-plan.md) v1.0 |
 | 环境 | 本机 Docker demo **lean**；**WebUI 鉴权 required（非 `LUCY_WEBUI_AUTH=off`）**。≥1 个 mysql／postgres 家族连接且 **≥1 Schema**。真实前台 Chrome 1920×1080。owner 为主；DWS-03 非 owner。浏览器与接口耗时分列。DWS-08 含已授权 MCP。只调 API／open 模式主张 SC-01 → 不得 PASS |
 | 测试台 | [INDEX](../../INDEX.md) |
-| 结果 | **BLOCKED**（[2026-12-02-codex-dws-r3](runs/2026-12-02-codex-dws-r3.md)） |
+| 结果 | **PASS**（[2026-12-07-kscc-dws-r4](runs/2026-12-07-kscc-dws-r4.md) 补齐 DWS-12 显式 0 计数，合 r1–r3 全必做闭环） |
 
 ## 判定
 
@@ -47,6 +47,7 @@
 
 | 跑次 | 判定 | 说明 |
 |---|---|---|
+| [2026-12-07-kscc-dws-r4](runs/2026-12-07-kscc-dws-r4.md) | **PASS** | 隔离 lean＋required 栈，空 SQLite 真实目录显式返回 0 计数，前台 Chrome 1920×1080＋分列计时全过 |
 | [2026-12-02-codex-dws-r3](runs/2026-12-02-codex-dws-r3.md) | **BLOCKED** | 双卡、暂停恢复、布局、写入失败及重试已实测，当前目录夹具不提供显式 0 计数 |
 | [2026-12-02-codex-dws-r2](runs/2026-12-02-codex-dws-r2.md) | **BLOCKED** | 停扫已复核，空态和重试已修复，待隔离 lean demo 补前台及异常矩阵 |
 | [2026-12-02-cursor-dws-r1](runs/2026-12-02-cursor-dws-r1.md) | **PASS** | lean＋required；真实前台 Chrome；DWS-01～12 |
