@@ -15,6 +15,7 @@ import type { SourceDetail } from "../lib/types";
 import type { RowPolicyPredicateDraft, TableGrant } from "../lib/rolePermissionDraft";
 import { permissionTableKey } from "../lib/rolePermissionDraft";
 import {
+  rowPolicyHeavyRequestErrorMessage,
   useRowPolicyPreview,
   type RowPolicyPreviewConfirmation,
   type RowPolicyPreviewEntry,
@@ -30,6 +31,7 @@ import {
   type RowPolicyTemplateOption,
 } from "./admin/RowPolicyTemplatePicker";
 import type { RowPolicyTemplateListResponse } from "./admin/RowPolicyTemplatePanel";
+import { Button } from "./ui/Button";
 import { VirtualWindow } from "./ui/VirtualWindow";
 
 export interface RoleRowPolicyPanelProps {
@@ -236,7 +238,9 @@ export function RoleRowPolicyPanel({
   const templateBatchQueries = useQueries({
     queries: templateChunks.map((chunk, chunkIndex) => ({
       queryKey: ["admin", "row-policy", "templates", "batch", chunkIndex, chunk.map((table) => permissionTableKey(table))],
-      queryFn: () => fetchRowPolicyTemplateBatch(chunk),
+      queryFn: ({ signal }: { signal: AbortSignal }) => fetchRowPolicyTemplateBatch(chunk, undefined, signal),
+      // REQ-0213 SC-01 — heavy POST: no auto-retry; the user retries explicitly.
+      retry: false,
       enabled: !catalogBound && chunk.length > 0,
     })),
   });
@@ -368,6 +372,13 @@ export function RoleRowPolicyPanel({
   }
 
   const previewQueryFailed = previewQuery.isError;
+  const heavyRequestError = previewQuery.error ?? templateBatchQueries.find((query) => query.isError)?.error ?? null;
+  function retryFailedRequests() {
+    if (previewQuery.isError) void previewQuery.refetch();
+    for (const query of templateBatchQueries) {
+      if (query.isError) void query.refetch();
+    }
+  }
   const configuredCount = tables.filter(tableHasRowPolicy).length;
 
   function renderTableCard(table: TableGrant) {
@@ -492,6 +503,12 @@ export function RoleRowPolicyPanel({
           </div>
         ) : (
           <>
+            {previewQuery.isError || templatesBatchHardFailed ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border-default bg-bg-subtle p-3" role="alert" data-testid="row-policy-request-failed">
+                <p className="text-sm text-warning-strong notranslate" translate="no">{rowPolicyHeavyRequestErrorMessage(heavyRequestError)}</p>
+                <Button size="sm" onClick={retryFailedRequests} data-testid="row-policy-request-retry">重试</Button>
+              </div>
+            ) : null}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-fg-muted">
                 已选 {tables.length} 张表；默认展示已配置行级策略的 {configuredCount} 张，搜索可展开其它表。

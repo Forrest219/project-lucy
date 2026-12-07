@@ -47,13 +47,14 @@ export function chunkTableGrants(tables: TableGrant[], size = ROW_POLICY_TEMPLAT
 
 export async function fetchRowPolicyTemplateBatch(
   tables: TableGrant[],
-  onlyWithTemplates?: boolean
+  onlyWithTemplates?: boolean,
+  signal?: AbortSignal
 ): Promise<RowPolicyTemplateBatchResponse> {
   const payload = {
     tables: tables.map((table) => tableIdentityFromGrant(table)),
     ...(onlyWithTemplates ? { onlyWithTemplates: true } : {}),
   };
-  return apiPost<RowPolicyTemplateBatchResponse>("/api/admin/row-policy/templates/batch", payload);
+  return apiPost<RowPolicyTemplateBatchResponse>("/api/admin/row-policy/templates/batch", payload, { signal });
 }
 
 export function mergeBatchResponses(

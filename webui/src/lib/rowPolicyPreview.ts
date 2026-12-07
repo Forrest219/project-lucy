@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
-import { apiPost } from "./apiClient";
+import { ApiError, apiPost, userFacingApiErrorMessage } from "./apiClient";
 import type { TableGrant } from "./rolePermissionDraft";
 
 /**
@@ -106,6 +106,20 @@ export type RowPolicyPreviewResponse = {
 };
 
 /**
+ * REQ-0213 SC-01 — user-facing copy for a failed heavy row-policy POST.
+ * A gateway timeout/unavailable answer (HTML, not Lucy JSON) surfaces as the
+ * generic 「响应格式无效。」; show the standard 「服务暂不可用，请稍后重试。」 instead.
+ * Lucy's own structured errors keep their message (with the request id).
+ */
+export function rowPolicyHeavyRequestErrorMessage(error: unknown): string {
+  if (error instanceof ApiError && error.code === "INVALID_RESPONSE" && [408, 502, 503, 504].includes(error.httpStatus ?? 0)) {
+    const base = "服务暂不可用，请稍后重试。";
+    return error.requestId ? `${base}（请求编号：${error.requestId}）` : base;
+  }
+  return userFacingApiErrorMessage(error);
+}
+
+/**
  * The preview query.
  *
  * The row-policy panel and the save entry point both use this hook. The key
@@ -186,6 +200,9 @@ export function useRowPolicyPreview(params: {
         ...(requestedOnly ? { requestedOnly: true } : {}),
         ...(operation ? { operation, ...(copySourceRoleId ? { copySourceRoleId } : {}) } : {})
       }, { signal }),
+    // REQ-0213 SC-01 — a heavy POST is never auto-retried (a 503/504 retry only
+    // multiplies the work); the user decides via the panel's 「重试」.
+    retry: false,
     enabled: enabled && Boolean(roleId) && previewTables.length > 0
   });
 }
