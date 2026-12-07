@@ -536,5 +536,49 @@ describe("D171-07 single authoritative read per write", () => {
     releaseSyncReindex();
     await Promise.all([pSyncReindex, psr1, psr2]);
     expect((sr1 as unknown as { snap: () => { statusCode: number } }).snap().statusCode).toBe(200);
+
+    // Zero wait budget still reclaims a stale lock file (dead PID) on the first try.
+    const { mkdir, rm: rmFile, writeFile } = await import("node:fs/promises");
+    const lockFile = path.join(projectRoot, ".ktx-ui/semantic-publish.lock");
+    await mkdir(path.dirname(lockFile), { recursive: true });
+    await writeFile(lockFile, JSON.stringify({
+      kind: "manual_reindex",
+      operationId: "dead-op",
+      acquiredAt: new Date(Date.now() - 3600_000).toISOString(),
+      pid: 99999999
+    }), "utf8");
+    const prevBudget = process.env.LUCY_PUBLISH_WAIT_BUDGET_MS;
+    process.env.LUCY_PUBLISH_WAIT_BUDGET_MS = "0";
+    try {
+      const zReply = makeReply();
+      await runRolesAgentPublishWindow("role_policy_save", projectRoot, zReply, async (deferred) => {
+        deferred.status(200).send({ ok: true });
+      }, { mapPublishBusyToAccessWrite: true });
+      expect((zReply as unknown as { snap: () => { statusCode: number } }).snap().statusCode).toBe(200);
+    } finally {
+      if (prevBudget === undefined) delete process.env.LUCY_PUBLISH_WAIT_BUDGET_MS;
+      else process.env.LUCY_PUBLISH_WAIT_BUDGET_MS = prevBudget;
+    }
+
+    // Cross-process live lock (e.g. pid=1) detected at acquire time evicts the 2nd admitted edit via onContention.
+    await writeFile(lockFile, JSON.stringify({
+      kind: "manual_reindex",
+      operationId: "foreign-proc-op",
+      acquiredAt: new Date().toISOString(),
+      pid: 1
+    }), "utf8");
+    const fp1 = makeReply();
+    const fp2 = makeReply();
+    const pfp1 = runRolesAgentPublishWindow("role_policy_save", projectRoot, fp1, async (deferred) => {
+      deferred.status(200).send({ ok: true });
+    }, { mapPublishBusyToAccessWrite: true });
+    const pfp2 = runRolesAgentPublishWindow("role_policy_save", projectRoot, fp2, async (deferred) => {
+      deferred.status(200).send({ ok: true });
+    }, { mapPublishBusyToAccessWrite: true });
+    await new Promise((r) => setTimeout(r, 30));
+    expect((fp2 as unknown as { snap: () => { statusCode: number } }).snap().statusCode).toBe(409);
+    await rmFile(lockFile, { force: true });
+    await Promise.all([pfp1, pfp2]);
+    expect((fp1 as unknown as { snap: () => { statusCode: number } }).snap().statusCode).toBe(200);
   });
 });

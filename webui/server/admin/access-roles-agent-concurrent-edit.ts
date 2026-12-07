@@ -34,6 +34,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import {
   currentProcessPublishHolder,
   hasForeignPublishCoordinatorOwnerOrAcquire,
+  inProcessPublishWaitersForTests,
   isInsidePublishCoordinator,
   publishWaitConfigFromEnv,
   PublishCoordinatorBusyError,
@@ -342,7 +343,9 @@ export async function runRolesAgentPublishWindow<T>(
       if (options?.deadlineAt !== undefined && arrivalNow >= options.deadlineAt) {
         throw new PublishCoordinatorBusyError(await currentHolder(), kind, waitCfg.retryAfterSeconds);
       }
-      const externalCoordinatorBusy = hasForeignPublishCoordinatorOwnerOrAcquire(ownPublishOperationIds);
+      const externalCoordinatorBusy =
+        hasForeignPublishCoordinatorOwnerOrAcquire(ownPublishOperationIds) ||
+        inProcessPublishWaitersForTests() > 0;
       const externalFenceBusy = isConnectionCapabilityFenceFrontForeign(ROLES_AGENT_FENCE_TAG);
       const effectiveWaiters = waitCfg.budgetMs > 0 ? waitCfg.maxWaiters : 0;
       const maxAdmitted = (externalCoordinatorBusy || externalFenceBusy)
@@ -366,27 +369,17 @@ export async function runRolesAgentPublishWindow<T>(
           async () => {
             const idx = waitingPublishAborters.indexOf(abortSelf);
             if (idx >= 0) waitingPublishAborters.splice(idx, 1);
-            if (publishWindowAdmitted > effectiveWaiters) {
-              const diskHolder = hasForeignPublishCoordinatorOwnerOrAcquire(ownPublishOperationIds)
-                ? true
-                : await readPublishCoordinatorLock(projectRoot).then(
-                    (h) => h !== null && !ownPublishOperationIds.has(h.operationId)
-                  );
-              if (diskHolder) {
-                const toEvict = Math.max(0, publishWindowAdmitted - effectiveWaiters);
-                for (let i = 0; i < toEvict; i += 1) {
-                  waitingPublishAborters.pop()?.();
-                }
-                if (effectiveWaiters === 0) {
-                  throw new PublishCoordinatorBusyError(await currentHolder(), kind, waitCfg.retryAfterSeconds);
-                }
-              }
-            }
             return withPublishCoordinator(kind, () => fn(facade), {
               projectRoot,
               operationId: windowOperationId,
               deadlineAt: coordinatorDeadlineAt,
-              wait: { maxWaiters: waitCfg.maxWaiters, retryAfterSeconds: waitCfg.retryAfterSeconds }
+              wait: { maxWaiters: waitCfg.maxWaiters, retryAfterSeconds: waitCfg.retryAfterSeconds },
+              onContention: () => {
+                const toEvict = Math.max(0, publishWindowAdmitted - effectiveWaiters);
+                for (let i = 0; i < toEvict; i += 1) {
+                  waitingPublishAborters.pop()?.();
+                }
+              }
             });
           },
           {

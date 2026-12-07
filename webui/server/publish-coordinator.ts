@@ -151,6 +151,8 @@ export interface PublishCoordinatorOptions {
   wait?: Partial<PublishWaitConfig> | false;
   /** Absolute monotonic bound, inclusive of any preparation before acquiring. */
   deadlineAt?: number;
+  /** Fired synchronously when live lock contention is detected (after stale-lock reclaim fails). */
+  onContention?: () => void;
 }
 
 const DEFAULT_STALE_AFTER_MS = 30 * 60 * 1000;
@@ -587,6 +589,7 @@ export async function withPublishCoordinator<T>(
   if (acquired) {
     currentHolder = holder;
   } else {
+    options.onContention?.();
     const waitConfig = boundedWaitConfigFor(kind, options);
     if (!waitConfig) {
       throw new PublishCoordinatorBusyError(
