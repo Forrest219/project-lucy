@@ -33,6 +33,7 @@ import { readAccessRecoveryState } from "../access-recovery.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import {
   currentProcessPublishHolder,
+  inProcessPublishWaitersForTests,
   isInsidePublishCoordinator,
   publishWaitConfigFromEnv,
   PublishCoordinatorBusyError,
@@ -307,25 +308,27 @@ const publishFenceWaiters: Array<{ wake: () => void }> = [];
 async function acquireRolesAgentPublishFenceSlot(
   kind: PublishEntryKind,
   projectRoot: string,
-  deadlineAt?: number
-): Promise<() => void> {
-  const waitCfg = publishWaitConfigFromEnv();
-  const currentHolder = async () =>
-    currentProcessPublishHolder() ?? (await readPublishCoordinatorLock(projectRoot));
-  if (deadlineAt !== undefined && performance.now() >= deadlineAt) {
+  waitCfg: ReturnType<typeof publishWaitConfigFromEnv>,
+  requestDeadlineAt: number | undefined,
+  waitDeadlineAt: number,
+  currentHolder: () => Promise<PublishLockHolder | null>
+): Promise<{ release: () => void; waited: boolean }> {
+  if (requestDeadlineAt !== undefined && performance.now() >= requestDeadlineAt) {
     throw new PublishCoordinatorBusyError(await currentHolder(), kind, waitCfg.retryAfterSeconds);
   }
+  let waited = false;
   if (!publishFenceActive) {
     publishFenceActive = true;
   } else {
-    if (publishFenceWaiters.length >= waitCfg.maxWaiters || waitCfg.budgetMs <= 0) {
+    const totalWaiters = publishFenceWaiters.length + inProcessPublishWaitersForTests();
+    if (totalWaiters >= waitCfg.maxWaiters || waitCfg.budgetMs <= 0) {
       throw new PublishCoordinatorBusyError(await currentHolder(), kind, waitCfg.retryAfterSeconds);
     }
-    const deadline = Math.min(deadlineAt ?? Infinity, performance.now() + waitCfg.budgetMs);
-    const remainingMs = deadline - performance.now();
+    const remainingMs = waitDeadlineAt - performance.now();
     if (remainingMs <= 0) {
       throw new PublishCoordinatorBusyError(await currentHolder(), kind, waitCfg.retryAfterSeconds);
     }
+    waited = true;
     await new Promise<void>((resolve, reject) => {
       const entry = {
         wake: () => {
@@ -346,14 +349,17 @@ async function acquireRolesAgentPublishFenceSlot(
     });
   }
   let released = false;
-  return () => {
-    if (released) return;
-    released = true;
-    const next = publishFenceWaiters.shift();
-    if (next) {
-      next.wake();
-    } else {
-      publishFenceActive = false;
+  return {
+    waited,
+    release: () => {
+      if (released) return;
+      released = true;
+      const next = publishFenceWaiters.shift();
+      if (next) {
+        next.wake();
+      } else {
+        publishFenceActive = false;
+      }
     }
   };
 }
@@ -379,19 +385,41 @@ export async function runRolesAgentPublishWindow<T>(
   });
   let result: T;
   const waitCfg = publishWaitConfigFromEnv();
+  const arrivalNow = performance.now();
+  const waitDeadlineAt = Math.min(options?.deadlineAt ?? Infinity, arrivalNow + waitCfg.budgetMs);
+  const currentHolder = async () =>
+    currentProcessPublishHolder() ?? (await readPublishCoordinatorLock(projectRoot));
   const reentrant = isInsideConnectionCapabilityFence() || isInsidePublishCoordinator();
   try {
-    const releaseFenceSlot = reentrant
+    const slot = reentrant
       ? null
-      : await acquireRolesAgentPublishFenceSlot(kind, projectRoot, options?.deadlineAt);
+      : await acquireRolesAgentPublishFenceSlot(
+          kind,
+          projectRoot,
+          waitCfg,
+          options?.deadlineAt,
+          waitDeadlineAt,
+          currentHolder
+        );
     try {
-      result = await withConnectionCapabilityFence(() => withPublishCoordinator(kind, () => fn(facade), {
-        projectRoot,
-        deadlineAt: options?.deadlineAt,
-        wait: { maxWaiters: waitCfg.maxWaiters, retryAfterSeconds: waitCfg.retryAfterSeconds }
-      }), { ifBusy: () => { throw new PublishCoordinatorBusyError(null, kind, waitCfg.retryAfterSeconds); } });
+      const coordinatorDeadlineAt = waitCfg.budgetMs > 0 || slot?.waited
+        ? waitDeadlineAt
+        : options?.deadlineAt;
+      result = await withConnectionCapabilityFence(
+        () => withPublishCoordinator(kind, () => fn(facade), {
+          projectRoot,
+          deadlineAt: coordinatorDeadlineAt,
+          wait: { maxWaiters: waitCfg.maxWaiters, retryAfterSeconds: waitCfg.retryAfterSeconds }
+        }),
+        {
+          waitDeadlineAt,
+          onTimeout: async () => {
+            throw new PublishCoordinatorBusyError(await currentHolder(), kind, waitCfg.retryAfterSeconds);
+          }
+        }
+      );
     } finally {
-      releaseFenceSlot?.();
+      slot?.release();
     }
   }
   catch (error) {

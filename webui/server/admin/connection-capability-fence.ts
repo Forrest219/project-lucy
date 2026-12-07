@@ -37,12 +37,61 @@ export function isInsideConnectionCapabilityFence(): boolean {
  * Nested calls reuse the live owner. Foreign chains wait on the mutex, or
  * follow the caller's existing busy/refusal contract via `ifBusy`.
  */
+export type ConnectionCapabilityFenceOptions = {
+  ifBusy?: () => never;
+  waitDeadlineAt?: number;
+  onTimeout?: () => Promise<never> | never;
+};
+
 export function withConnectionCapabilityFence<T>(
-  fn: () => Promise<T>, options?: { ifBusy: () => never }
+  fn: () => Promise<T>, options?: ConnectionCapabilityFenceOptions
 ): Promise<T> {
   if (isInsideConnectionCapabilityFence()) return fn();
-  if ((owner || pending > 0) && options) options.ifBusy();
+  const contended = Boolean(owner || pending > 0);
+  if (contended && options?.ifBusy) options.ifBusy();
+  if (contended && options?.waitDeadlineAt !== undefined && options.onTimeout) {
+    const deadlineAt = options.waitDeadlineAt;
+    const onTimeout = options.onTimeout;
+    if (performance.now() >= deadlineAt) {
+      return Promise.resolve().then(() => onTimeout());
+    }
+    pending += 1;
+    let settledBeforeTurn = false;
+    let rejectWaiter!: (err: unknown) => void;
+    const timeoutRace = new Promise<never>((_, reject) => {
+      rejectWaiter = reject;
+    });
+    const timer = setTimeout(() => {
+      if (settledBeforeTurn) return;
+      settledBeforeTurn = true;
+      pending -= 1;
+      Promise.resolve().then(() => onTimeout()).then(rejectWaiter, rejectWaiter);
+    }, Math.max(0, deadlineAt - performance.now()));
+    timer.unref?.();
+
+    const run = tail.then(async () => {
+      if (settledBeforeTurn) return undefined as unknown as T;
+      settledBeforeTurn = true;
+      clearTimeout(timer);
+      if (performance.now() >= deadlineAt) {
+        pending -= 1;
+        return await onTimeout();
+      }
+      const lease: Lease = { active: true };
+      owner = lease;
+      try {
+        return await connectionCapabilityFenceHeld.run(lease, fn);
+      } finally {
+        lease.active = false;
+        owner = undefined;
+        pending -= 1;
+      }
+    });
+    tail = run.then(() => undefined, () => undefined);
+    return Promise.race([run, timeoutRace]);
+  }
   pending += 1;
+
   const run = tail.then(async () => {
     const lease: Lease = { active: true };
     owner = lease;

@@ -355,8 +355,18 @@ describe("D171-07 single authoritative read per write", () => {
     });
     await firstEntered;
 
+    // Even if a connection update queues on the B-2 fence while writer #1 is active,
+    // admitted waiter #2 must wait for the fence within its remaining budget and still return 200.
+    const connUpdateDone: string[] = [];
+    const { withConnectionCapabilityFence } = await import("../admin/connection-capability-fence.js");
+    const connUpdate = withConnectionCapabilityFence(async () => {
+      await new Promise((r) => setTimeout(r, 15));
+      connUpdateDone.push("conn");
+    });
+
     const r2 = makeReply();
     const p2 = runRolesAgentPublishWindow("role_policy_save", projectRoot, r2, async (deferred) => {
+      connUpdateDone.push("r2");
       deferred.status(200).send({ ok: true, id: 2 });
     }, { mapPublishBusyToAccessWrite: true });
     await new Promise((r) => setTimeout(r, 10));
@@ -374,8 +384,42 @@ describe("D171-07 single authoritative read per write", () => {
     releaseFirst();
     const { p1, r1 } = (globalThis as Record<string, unknown>).__p1 as { p1: Promise<unknown>; r1: { snap: () => { statusCode: number } } };
     delete (globalThis as Record<string, unknown>).__p1;
-    await Promise.all([p1, p2]);
+    await Promise.all([p1, connUpdate, p2]);
     expect(r1.snap().statusCode).toBe(200);
     expect((r2 as unknown as { snap: () => { statusCode: number } }).snap().statusCode).toBe(200);
+    expect(connUpdateDone).toEqual(["conn", "r2"]);
+
+    // While a publish-only operation (e.g. manual_reindex) holds the coordinator,
+    // only ONE waiter may wait across both stages; a second concurrent edit is refused immediately.
+    const { withPublishCoordinator } = await import("../publish-coordinator.js");
+    let releaseReindex!: () => void;
+    const reindexEntered = new Promise<void>((resolve) => {
+      const pReindex = withPublishCoordinator("manual_reindex", async () => {
+        resolve();
+        await new Promise<void>((done) => { releaseReindex = done; });
+      }, { projectRoot });
+      (globalThis as Record<string, unknown>).__pReindex = pReindex;
+    });
+    await reindexEntered;
+
+    const rw1 = makeReply();
+    const pw1 = runRolesAgentPublishWindow("role_policy_save", projectRoot, rw1, async (deferred) => {
+      deferred.status(200).send({ ok: true, id: "w1" });
+    }, { mapPublishBusyToAccessWrite: true });
+    await new Promise((r) => setTimeout(r, 30));
+
+    const rw2 = makeReply();
+    await runRolesAgentPublishWindow("role_policy_save", projectRoot, rw2, async (deferred) => {
+      deferred.status(200).send({ ok: true, id: "w2" });
+    }, { mapPublishBusyToAccessWrite: true });
+    const snapRw2 = (rw2 as unknown as { snap: () => { statusCode: number; body: { error?: { code?: string } } } }).snap();
+    expect(snapRw2.statusCode).toBe(409);
+    expect(snapRw2.body?.error?.code).toBe("ACCESS_WRITE_BUSY");
+
+    releaseReindex();
+    const pReindex = (globalThis as Record<string, unknown>).__pReindex as Promise<unknown>;
+    delete (globalThis as Record<string, unknown>).__pReindex;
+    await Promise.all([pReindex, pw1]);
+    expect((rw1 as unknown as { snap: () => { statusCode: number } }).snap().statusCode).toBe(200);
   });
 });
