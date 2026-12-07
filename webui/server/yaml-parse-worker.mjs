@@ -1,5 +1,6 @@
 import { parentPort } from "node:worker_threads";
 import { parse, parseDocument } from "yaml";
+import { parseYamlChunked } from "./yaml-chunked-parse.mjs";
 
 const OVERLAY_ONLY_KEYS = ["grain", "measures", "segments"];
 
@@ -15,7 +16,7 @@ function serializeError(error) {
 
 function handleParse(text, json) {
   if (!json) {
-    return { ok: true, value: parse(text) };
+    return { ok: true, value: (parseYamlChunked(text) ?? { value: parse(text) }).value };
   }
   const document = parseDocument(text, { prettyErrors: true });
   if (document.errors.length > 0) {
@@ -27,7 +28,7 @@ function handleParse(text, json) {
 function handleParseManifest(text) {
   let doc;
   try {
-    doc = parse(text);
+    doc = (parseYamlChunked(text) ?? { value: parse(text) }).value;
   } catch (error) {
     return {
       status: "yaml_error",
