@@ -383,6 +383,7 @@ export function RoleRowPolicyPanel({
     // without this the user could not recover it while the draft stays unchanged.
     void queryClient.refetchQueries({
       queryKey: ["row-policy-preview", roleId ?? ""],
+      type: "active",
       predicate: (query) => query.state.status === "error" && query.queryKey[4] === true,
     });
     for (const query of templateBatchQueries) {

@@ -701,6 +701,11 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   const [migrationBlocked, setMigrationBlocked] = useState<string | null>(null);
   const [migratedPrefix, setMigratedPrefix] = useState(false);
   const [review, setReview] = useState<ReviewSnapshot | null>(null);
+  // REQ-0213 SC-01 — confirmReview() may await one confirmation-preview retry; guard re-entry and a drawer closed / draft changed meanwhile.
+  const reviewRef = useRef(review);
+  reviewRef.current = review;
+  const confirmPreviewBusyRef = useRef(false);
+  const [confirmPreviewPending, setConfirmPreviewPending] = useState(false);
   const [writeRecoveryError, setWriteRecoveryError] = useState<ClassifiedRolesAgentWriteError | null>(null);
   const [pendingOperation, setPendingOperation] = useState<{
     operationId: string;
@@ -900,6 +905,10 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   }
 
   function handleClassifiedWriteError(error: unknown) {
+    // REQ-0213 SC-01 — an expired/rejected preview proof (409) must not be re-sent unchanged: drop the cached confirmation so the next save re-fetches it.
+    if (error instanceof ApiError && error.code === "ROW_POLICY_PREVIEW_REQUIRED") {
+      void queryClient.resetQueries({ queryKey: ["row-policy-preview", draft.roleId] });
+    }
     const classified = classifyRolesAgentWriteError(error);
     const inflight = writeInflightOperationIdRef.current;
     if (inflight && classified.kind === "transport_uncertain") {
@@ -1210,7 +1219,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   }
 
   async function confirmReview() {
-    if (!review) return;
+    if (!review || confirmPreviewBusyRef.current || mutationPending) return;
     if (review.kind !== "delete" && rolePermissionDraftHash(draft) !== review.draftHash) {
       setReview(null);
       toast.error("配置已变化，请重新检查");
@@ -1263,10 +1272,20 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
      * refused here, before anything is written.
      */
     let effectiveConfirmation = rowPolicyConfirmation;
-    if (draftCarriesRowPolicy && !effectiveConfirmation && (rowPolicyPreview.isError || !rowPolicyPreview.isFetching)) {
-      // REQ-0213 SC-01 — one explicit retry on the user's save click (the preview query never auto-retries).
-      const retried = await rowPolicyPreview.refetch();
-      effectiveConfirmation = retried.data?.confirmation ?? null;
+    if (draftCarriesRowPolicy && !effectiveConfirmation) {
+      // REQ-0213 SC-01 — one explicit retry on the user's save click (the preview query never auto-retries);
+      // an in-flight preview is awaited, not restarted.
+      confirmPreviewBusyRef.current = true;
+      setConfirmPreviewPending(true);
+      try {
+        const retried = await rowPolicyPreview.refetch({ cancelRefetch: false });
+        effectiveConfirmation = retried.data?.confirmation ?? null;
+      } finally {
+        confirmPreviewBusyRef.current = false;
+        setConfirmPreviewPending(false);
+      }
+      // The drawer was closed or the draft changed while waiting: never write.
+      if (reviewRef.current !== review) return;
     }
     if (draftCarriesRowPolicy && !effectiveConfirmation) {
       setReview(null);
@@ -1709,7 +1728,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
           : undefined}
         onClose={() => setReview(null)}
         onConfirm={confirmReview}
-        pending={mutationPending}
+        pending={mutationPending || confirmPreviewPending}
         deleteMode={review?.kind === "delete"}
         returnFocusRef={reviewTriggerRef}
       />

@@ -109,14 +109,14 @@ type Captured = {
   writeBodies: Array<{ url: string; body: any }>;
 };
 
-function previewBody() {
+function previewBody(confirmation: RowPolicyPreviewConfirmation = CONFIRMATION_WITH_PROOF) {
   return {
     ok: true,
     data: {
       ok: true,
       candidateDigest: "candidate-1",
       basePolicyVersion: "policy-1",
-      confirmation: CONFIRMATION_WITH_PROOF,
+      confirmation,
       tables: [
         {
           requested: { connection: "mysql-aliyun", schema: "dataforai", name: "superstore_orders" },
@@ -139,8 +139,11 @@ function installFetch(
   writeUrl: string,
   writeMethod: string,
   /** Optional override for the n-th (1-based) preview POST. */
-  previewOverride?: (call: number) => Response | undefined
+  previewOverride?: (call: number) => Response | Promise<Response> | undefined,
+  /** Optional override for the n-th (1-based) real (non-dryRun) write. */
+  writeOverride?: (call: number) => Response | undefined
 ): Captured {
+  let realWrites = 0;
   const captured: Captured = { previewBodies: [], writeBodies: [] };
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
@@ -179,6 +182,9 @@ function installFetch(
           JSON.stringify({ ok: true, data: { diff: "+ change", proposedYaml: "yaml", version: "v-preview" } })
         );
       }
+      realWrites += 1;
+      const overridden = writeOverride?.(realWrites);
+      if (overridden) return overridden;
       return new Response(
         JSON.stringify({ ok: true, data: { written: true, status: "committed", runtimeAck: true, policyVersion: "pv-1" } })
       );
@@ -253,6 +259,93 @@ describe("RoleDetail — preview proof roundtrip (REQ-0172 B-1)", () => {
     const save = captured.writeBodies.find((entry) => entry.body.dryRun === false);
     expect(save?.body.rowPolicyConfirmation).toEqual(CONFIRMATION_WITH_PROOF);
     expect(vi.mocked(toast.error)).not.toHaveBeenCalled();
+    await waitFor(() => expect(vi.mocked(toast.success)).toHaveBeenCalled());
+  });
+
+  describe("confirmReview waiting on the retried confirmation preview", () => {
+    const gateway504 = () => new Response("<html>504</html>", { status: 504, headers: { "content-type": "text/html" } });
+
+    /** Calls 1–2 fail (draft change, opening the review); call 3 (confirmReview's own) is held until released. */
+    async function openReviewWithHeldPreview() {
+      let release!: () => void;
+      const held = new Promise<Response>((resolve) => {
+        release = () => resolve(new Response(JSON.stringify(previewBody())));
+      });
+      const captured = installFetch(makeScopedRole(), "/api/admin/roles/analyst", "PATCH", (call) =>
+        call <= 2 ? gateway504() : call === 3 ? held : undefined
+      );
+      renderAt("/admin/roles/analyst");
+      fireEvent.change(await screen.findByLabelText("说明"), { target: { value: "Changed" } });
+      await waitFor(() => expect(captured.previewBodies.length).toBe(1));
+      await new Promise((resolve) => setTimeout(resolve, 300)); // let the 504 settle into the error state
+      fireEvent.click(await screen.findByRole("button", { name: "保存权限配置" }));
+      const drawer = await screen.findByTestId("role-permission-review-drawer");
+      await waitFor(() => expect(captured.previewBodies.length).toBe(2));
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      fireEvent.click(within(drawer).getByRole("button", { name: "确认保存" }));
+      await waitFor(() => expect(captured.previewBodies.length).toBe(3));
+      return { captured, drawer, release };
+    }
+    const realWrites = (captured: Captured) => captured.writeBodies.filter((entry) => entry.body.dryRun === false);
+
+    it("repeated 「确认保存」 clicks while waiting commit exactly once", async () => {
+      const { captured, drawer, release } = await openReviewWithHeldPreview();
+      const confirm = within(drawer).getByTestId("role-review-confirm");
+      expect(confirm).toBeDisabled();
+      fireEvent.click(confirm);
+      fireEvent.click(confirm);
+      release();
+      await waitFor(() => expect(realWrites(captured).length).toBe(1));
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(realWrites(captured).length).toBe(1);
+      expect(captured.previewBodies.length).toBe(3);
+    });
+
+    it("a draft change while waiting closes the review and writes nothing", async () => {
+      const { captured, release } = await openReviewWithHeldPreview();
+      // 「放弃修改」 sits behind the modal; clicking it stands in for any draft change while waiting.
+      fireEvent.click(screen.getByRole("button", { name: "放弃修改", hidden: true }));
+      release();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(realWrites(captured).length).toBe(0);
+      expect(vi.mocked(toast.error)).not.toHaveBeenCalled();
+    });
+  });
+
+  it("edit: a 409 ROW_POLICY_PREVIEW_REQUIRED does not loop on the stale proof — the unchanged draft re-saves with a fresh one", async () => {
+    const freshProof = (call: number) => ({ ...CONFIRMATION_WITH_PROOF, previewProof: `proof-${call}` });
+    const captured = installFetch(
+      makeScopedRole(),
+      "/api/admin/roles/analyst",
+      "PATCH",
+      (call) => new Response(JSON.stringify(previewBody(freshProof(call)))),
+      (call) =>
+        call === 1
+          ? new Response(
+              JSON.stringify({ ok: false, error: { code: "ROW_POLICY_PREVIEW_REQUIRED", message: "预览凭据已过期，请重新预览。" } }),
+              { status: 409 }
+            )
+          : undefined
+    );
+    renderAt("/admin/roles/analyst");
+
+    fireEvent.change(await screen.findByLabelText("说明"), { target: { value: "Changed" } });
+    await waitFor(() => expect(captured.previewBodies.length).toBe(1));
+    fireEvent.click(await screen.findByRole("button", { name: "保存权限配置" }));
+    let drawer = await screen.findByTestId("role-permission-review-drawer");
+    fireEvent.click(within(drawer).getByRole("button", { name: "确认保存" }));
+    await waitFor(() => expect(captured.writeBodies.filter((entry) => entry.body.dryRun === false).length).toBe(1));
+    expect(captured.writeBodies.find((entry) => entry.body.dryRun === false)?.body.rowPolicyConfirmation.previewProof).toBe("proof-1");
+
+    // The stale confirmation was dropped and re-fetched; the draft is untouched.
+    await waitFor(() => expect(captured.previewBodies.length).toBe(2));
+    await waitFor(() => expect(vi.mocked(toast.error)).toHaveBeenCalled());
+    fireEvent.click(await screen.findByRole("button", { name: "保存权限配置", hidden: true }));
+    drawer = await screen.findByTestId("role-permission-review-drawer");
+    fireEvent.click(within(drawer).getByRole("button", { name: "确认保存" }));
+    await waitFor(() => expect(captured.writeBodies.filter((entry) => entry.body.dryRun === false).length).toBe(2));
+    const second = captured.writeBodies.filter((entry) => entry.body.dryRun === false)[1];
+    expect(second?.body.rowPolicyConfirmation.previewProof).toBe("proof-2");
     await waitFor(() => expect(vi.mocked(toast.success)).toHaveBeenCalled());
   });
 
