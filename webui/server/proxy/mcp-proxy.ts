@@ -406,6 +406,62 @@ function forwardToKtx(
 ): Promise<IncomingMessage> {
   return forwardToUpstream({ host: KTX_HOST, port: KTX_PORT }, method, url, incomingHeaders, body, "KTX", sessionId, onRequest);
 }
+/** REQ-0213 SC-06：按 token 的上游三道准入（与 REQ-0119 的 toolBucketForSc06 响应字节预算无关）。 */
+export type UpstreamLane = "initialize_catalog" | "query" | "read";
+export const UPSTREAM_LANE_CAPS: Record<UpstreamLane, { running: number; queue: number; waitMs: number }> = {
+  initialize_catalog: { running: 4, queue: 8, waitMs: 5000 },
+  query: { running: 2, queue: 4, waitMs: 5000 },
+  read: { running: 2, queue: 4, waitMs: 5000 }
+};
+const UPSTREAM_LANE_CATALOG_TOOLS = new Set(["lucy_catalog", "kx_catalog", "connection_list", "wiki_search", "wiki_read"]);
+export function classifyUpstreamLane(rpcMethod: string | undefined, toolName: unknown): UpstreamLane | null {
+  if (rpcMethod === "initialize" || rpcMethod === "tools/list" || rpcMethod === "ping") return "initialize_catalog";
+  if (rpcMethod !== "tools/call" || typeof toolName !== "string") return null;
+  if (UPSTREAM_LANE_CATALOG_TOOLS.has(toolName)) return "initialize_catalog";
+  if (toolName === "lucy_query" || toolName === "sl_query") return "query";
+  if (toolName === "lucy_read_source" || toolName === "sl_read_source") return "read";
+  return null;
+}
+export class UpstreamLaneGate {
+  private readonly state = new Map<string, { running: number; waiters: Array<() => void> }>();
+  constructor(private readonly caps: Record<UpstreamLane, { running: number; queue: number; waitMs: number }> = UPSTREAM_LANE_CAPS) {}
+  /** 返回 release；队列满或等待超时返回 null（调用方不得发起上游调用）。 */
+  async acquire(tokenKey: string, lane: UpstreamLane): Promise<(() => void) | null> {
+    const cap = this.caps[lane];
+    const key = `${tokenKey}\u0000${lane}`;
+    let s = this.state.get(key);
+    if (!s) { s = { running: 0, waiters: [] }; this.state.set(key, s); }
+    const st = s;
+    const makeRelease = (): (() => void) => {
+      let done = false;
+      return () => {
+        if (done) return;
+        done = true;
+        const next = st.waiters.shift();
+        if (next) next(); // 名额直接移交，running 不变
+        else {
+          st.running -= 1;
+          if (st.running === 0 && st.waiters.length === 0) this.state.delete(key);
+        }
+      };
+    };
+    if (st.running < cap.running) {
+      st.running += 1;
+      return makeRelease();
+    }
+    if (st.waiters.length >= cap.queue) return null;
+    return await new Promise<(() => void) | null>((resolve) => {
+      const grant = (): void => { clearTimeout(timer); resolve(makeRelease()); };
+      const timer = setTimeout(() => {
+        const i = st.waiters.indexOf(grant);
+        if (i >= 0) st.waiters.splice(i, 1);
+        resolve(null);
+      }, cap.waitMs);
+      st.waiters.push(grant);
+    });
+  }
+}
+const upstreamLaneGate = new UpstreamLaneGate();
 let upstreamInitializeActive = 0;
 let upstreamInitializeLastAdmitMonoMs = 0;
 const upstreamInitializeWaiters: Array<() => void> = [];
@@ -9055,6 +9111,27 @@ async function buildDenialRepairPayload(
   }
   if (trackKtxUpstream) trackUpstreamSemanticEnter();
   try {
+    // REQ-0213 SC-06：按 token 三道准入；超时/队列满在任何上游调用之前返回（不取 502/503/504）。
+    const upstreamLane = classifyUpstreamLane(rpcMethod, toolName);
+    const releaseLane = upstreamLane
+      ? await upstreamLaneGate.acquire(identity.tokenHashPrefix || identity.userId, upstreamLane)
+      : undefined;
+    if (releaseLane === null) {
+      const retryAfterMs = UPSTREAM_LANE_CAPS[upstreamLane as UpstreamLane].waitMs;
+      const responseBody = JSON.stringify({
+        jsonrpc: "2.0",
+        id: requestId,
+        error: {
+          code: -32000,
+          message: "任务较多，请稍后重试。",
+          data: { reason: "upstream_busy", retryable: true, retryAfterMs }
+        }
+      });
+      res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+      res.end(responseBody);
+      return;
+    }
+    try {
     if (rpcMethod === "initialize") {
       // `initialize` is what establishes the session; never inject one into it.
       // 上游握手走槽位限额，避免 20 路同发 thrash（见 UPSTREAM_INITIALIZE_MAX_CONCURRENT）。
@@ -9088,6 +9165,9 @@ async function buildDenialRepairPayload(
         resolveOutboundSession(identity, req.headers),
         captureUpstreamRequest
       ));
+    }
+    } finally {
+      if (releaseLane) releaseLane();
     }
   } catch (err) {
     if (err instanceof UpstreamBodyLimitError) {
