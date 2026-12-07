@@ -325,4 +325,57 @@ describe("D171-07 single authoritative read per write", () => {
       await fixture.close();
     }
   }, 60_000);
+
+  it("queues one bounded overlapping WAL edit write (200 + 200) and refuses a third concurrent edit with 409 ACCESS_WRITE_BUSY", async () => {
+    const { runRolesAgentPublishWindow } = await import("../admin/access-roles-agent-concurrent-edit.js");
+    const makeReply = () => {
+      const headers: Record<string, string> = {};
+      let statusCode = 200;
+      let body: unknown;
+      const reply = {
+        status(code: number) { statusCode = code; return reply; },
+        header(k: string, v: string) { headers[k.toLowerCase()] = v; return reply; },
+        send(payload: unknown) { body = payload; return reply; },
+        get sent() { return body !== undefined; },
+        snap: () => ({ statusCode, headers, body })
+      };
+      return reply as never;
+    };
+
+    let releaseFirst!: () => void;
+    const firstEntered = new Promise<void>((resolve) => {
+      const r1 = makeReply();
+      const p1 = runRolesAgentPublishWindow("role_policy_save", projectRoot, r1, async (deferred) => {
+        resolve();
+        await new Promise<void>((done) => { releaseFirst = done; });
+        deferred.status(200).send({ ok: true, id: 1 });
+      }, { mapPublishBusyToAccessWrite: true });
+      void p1.then(() => {});
+      (globalThis as Record<string, unknown>).__p1 = { p1, r1 };
+    });
+    await firstEntered;
+
+    const r2 = makeReply();
+    const p2 = runRolesAgentPublishWindow("role_policy_save", projectRoot, r2, async (deferred) => {
+      deferred.status(200).send({ ok: true, id: 2 });
+    }, { mapPublishBusyToAccessWrite: true });
+    await new Promise((r) => setTimeout(r, 10));
+
+    const r3 = makeReply();
+    await runRolesAgentPublishWindow("role_policy_save", projectRoot, r3, async (deferred) => {
+      deferred.status(200).send({ ok: true, id: 3 });
+    }, { mapPublishBusyToAccessWrite: true });
+
+    const snap3 = (r3 as unknown as { snap: () => { statusCode: number; headers: Record<string, string>; body: { error?: { code?: string } } } }).snap();
+    expect(snap3.statusCode).toBe(409);
+    expect(snap3.headers["retry-after"]).toBe("5");
+    expect(snap3.body?.error?.code).toBe("ACCESS_WRITE_BUSY");
+
+    releaseFirst();
+    const { p1, r1 } = (globalThis as Record<string, unknown>).__p1 as { p1: Promise<unknown>; r1: { snap: () => { statusCode: number } } };
+    delete (globalThis as Record<string, unknown>).__p1;
+    await Promise.all([p1, p2]);
+    expect(r1.snap().statusCode).toBe(200);
+    expect((r2 as unknown as { snap: () => { statusCode: number } }).snap().statusCode).toBe(200);
+  });
 });
