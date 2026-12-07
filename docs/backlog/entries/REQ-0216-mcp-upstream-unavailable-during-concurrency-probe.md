@@ -1,4 +1,4 @@
-# REQ-0216：MCP 并发预算探针期间 KTX 上游返回 `-32003 upstream_unavailable`（双档各 7 笔）
+# REQ-0216：MCP 并发预算探针期间 KTX 上游返回 `-32003 upstream_unavailable`（9 路并发 8 进 7 败）
 
 | 元数据 | 内容 |
 |---|---|
@@ -12,9 +12,9 @@
 
 ## 来源与背景
 
-- 提出日期 / 来源：2026-12-08，REQ-0192 r4 干净候选复验（[r4 报告](../../qa/uat/suites/mcp-query-limit-user-autonomy/runs/2026-12-08-cursor-qla-r4/report.md)）。`concurrencyGuardrail` 本身 pass（第 9 笔命中预期内的 `question_budget_concurrency_exceeded`），但双档各有 7 笔并发子请求返回 `-32003 KTX upstream unavailable`。
-- 证据：`interactive-r4-evidence.json`／`integration-r4-evidence.json` 的 `checkDetails.concurrencyGuardrail`，`deniedReasons` 为 7 笔 `upstream_unavailable` 加 1 笔 `question_budget_concurrency_exceeded`。
-- 影响：不挡 REQ-0192 S5；但并发预算探针下上游拒载比例偏高，integration 大查询在并发下的可用性与重试语义需要诊断，避免被误读为分档合同缺陷。
+- 提出日期 / 来源：2026-12-08，REQ-0192 r4 干净候选复验（[r4 报告](../../qa/uat/suites/mcp-query-limit-user-autonomy/runs/2026-12-08-cursor-qla-r4/report.md)）。`concurrencyGuardrail` 本身 pass：9 路并发探针中，1 笔因超过 `maxConcurrentQueries=8` 命中预期内的 `question_budget_concurrency_exceeded`（interactive `responses[1]`、integration `responses[7]`），其余 8 笔进入上游 KTX，其中 7 笔返回 `-32003 KTX upstream unavailable`，仅 1 笔成功——进入上游的请求失败率 87.5%，双档一致。
+- 证据：[interactive-r4-evidence.json](../../qa/uat/suites/mcp-query-limit-user-autonomy/runs/2026-12-08-cursor-qla-r4/evidence/interactive-r4-evidence.json)／[integration-r4-evidence.json](../../qa/uat/suites/mcp-query-limit-user-autonomy/runs/2026-12-08-cursor-qla-r4/evidence/integration-r4-evidence.json) 的 `checkDetails.concurrencyGuardrail`：`probeCount=9`、`maxConcurrentQueries=8`、`upstream_unavailable` 各 7 笔。
+- 影响：不挡 REQ-0192 S5，也不是分档合同缺陷；但两档探针使用同一条轻量 4 行聚合查询（`superstore_orders` 按 `region` 聚合），interactive 档同样 7/8 失败，问题应归因到并发下的上游可用性与重试语义，而不是 integration 大查询体量。
 
 ## 期望方向（非实现承诺）
 

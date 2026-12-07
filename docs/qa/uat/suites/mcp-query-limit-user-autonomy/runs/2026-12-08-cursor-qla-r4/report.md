@@ -39,7 +39,7 @@
 | `freshness` | pass | pass |
 | `concurrencyGuardrail` | pass。`probeCount=9`，`denialCount=1`（`question_budget_concurrency_exceeded`），另有 7 笔 `-32003 KTX upstream unavailable` | pass。同样 `denialCount=1`，7 笔 `upstream_unavailable` |
 
-三项 fail 继续归 REQ-0205。7 笔上游拒载不挡本条，建议另入池。
+三项 fail 继续归 REQ-0205。7 笔上游拒载不挡本条，已入池 [REQ-0216](../../../../../../backlog/entries/REQ-0216-mcp-upstream-unavailable-during-concurrency-probe.md)。
 
 ## 工程旁证
 
