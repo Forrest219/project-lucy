@@ -279,7 +279,10 @@ function main() {
     // 计数既有基座（只在 roles:..users: 区域数角色，避免误计 defaults: 下的 2 空格键）
     const rolesRegion = original.split(/^users:/m)[0];
     const baseRoleCount = (rolesRegion.match(/^  [a-z_][a-z0-9_]*:\s*$/gm) || [])
-      .filter((l) => !/^  uat_role_/.test(l)).length;
+      // uat_*（uat_role_*／uat_perf_role_* 等）与 compat_fixture_* 由各自
+      // seeder 幂等重建，不计入模板基座；否则重跑时基座虚高、角色缺口低算
+      // （2026-12-07：基座 19 → 复核 198<200 的根因）。
+      .filter((l) => !/^  (uat_|compat_fixture_)/.test(l)).length;
     const baseAgentCount = (original.match(/^  - id: /gm) || []).length -
       (original.match(/^  - id: uat_agent_\d+/gm) || []).length;
     const needRoles = TARGET_ROLES - baseRoleCount;
