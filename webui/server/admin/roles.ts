@@ -2016,6 +2016,9 @@ function walRefusalOutcomeReply(
       if (outcome.reason === "FORBIDDEN") {
         return void send(403, "FORBIDDEN", "role update rejected by the commit recheck");
       }
+      if (outcome.reason === "JOINT_COMMIT_REJECTED") {
+        return void send(409, "JOINT_COMMIT_REJECTED", "首次授予控制面写权限前，请先吊销受影响 Agent 的全部历史凭据，再重新预览并保存。");
+      }
       return void send(503, "ACCESS_GUARD_SYNC_UNAVAILABLE", "配置写入暂不可用，请在服务恢复后重试。");
     }
   }

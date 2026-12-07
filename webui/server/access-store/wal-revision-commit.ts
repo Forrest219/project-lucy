@@ -30,7 +30,8 @@ export type PreparedWalChange = {
 };
 
 type Refusal = "INCONSISTENT_AUTHORITY" | "UNVERIFIED_CLAIM" | "DEPENDENCIES_CHANGED" | "GUARD_UNVERIFIED" |
-  "RUNTIME_ACK_PENDING" | "GUARD_CUTOFF_PENDING" | Exclude<ReturnType<PreparedWalChange["checkRows"]>, "ok">;
+  "RUNTIME_ACK_PENDING" | "GUARD_CUTOFF_PENDING" | "WRITE_TRANSACTION_ROLLED_BACK" |
+  Exclude<ReturnType<PreparedWalChange["checkRows"]>, "ok">;
 
 /**
  * REQ-0171 T09 R3 — a FRESH revision may only commit on top of a current
@@ -70,6 +71,7 @@ export function commitPreparedWalRevision(db: Database.Database, change: Prepare
   const { operationId, actor, requestDigest, expected, deps, guardGeneration } = change;
   const started = performance.now();
   const notCommitted = (code: Refusal): WalCommitOutcome => ({ status: "not_committed", code });
+  let readyToCommit = false;
   try {
     const result = db.transaction((): WalCommitOutcome => {
       const migration = db.prepare("SELECT status FROM migration_state WHERE singleton = 1").pluck().get();
@@ -136,11 +138,29 @@ export function commitPreparedWalRevision(db: Database.Database, change: Prepare
       if (recorded.changes !== 1) throw new Error("access_claim_changed_during_commit");
       db.prepare("INSERT INTO config_change_log (operation_id, actor, kind, status, summary, recorded_at) VALUES (?, ?, ?, ?, ?, ?)")
         .run(operationId, actor, "access_policy", "committed", JSON.stringify(receipt), recordedAt);
+      readyToCommit = true;
       return { status: "committed", persisted: true, runtimeAck: false, notice, transactionMs: 0 };
     }).immediate();
     return result.status === "committed" ? { ...result, transactionMs: performance.now() - started } : result;
-  } catch {
-    // The caller must consult an exact durable receipt before deciding whether to release a guard.
+  } catch (error) {
+    // A constraint rejected before COMMIT can be proved rolled back. The guard
+    // still needs its own durable not-committed transition before release.
+    const code = error instanceof Error && "code" in error ? error.code : undefined;
+    if (!readyToCommit && !db.inTransaction && typeof code === "string" && code.startsWith("SQLITE_CONSTRAINT_")) {
+      try {
+        const current = readRevisions(db);
+        const pending = db.prepare(`SELECT 1 FROM idempotency_keys AS claim
+          WHERE claim.operation_id = ? AND claim.actor = ? AND claim.request_digest = ?
+            AND claim.status = 'claimed' AND claim.persisted = 0 AND claim.policy_rev IS NULL
+            AND NOT EXISTS (SELECT 1 FROM policy_revisions WHERE operation_id = claim.operation_id)`)
+          .get(operationId, actor, requestDigest);
+        if (current && sameRevisions(current, expected) && pending) {
+          return notCommitted("WRITE_TRANSACTION_ROLLED_BACK");
+        }
+      } catch {
+        // A failed post-rollback read cannot prove that the guard is safe to release.
+      }
+    }
     return { status: "uncertain" };
   }
 }

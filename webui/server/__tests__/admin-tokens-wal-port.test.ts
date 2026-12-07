@@ -490,6 +490,35 @@ describe("WalTokenRoutePort — issue", () => {
     expect(port.mutations[1].requestDigest).toBe(port.mutations[0].requestDigest);
   });
 
+  it.each([
+    { method: "POST" as const, suffix: "", payload: { label: "replayed-pending", expires_in: "30d" } },
+    { method: "DELETE" as const, suffix: "/cli", payload: undefined },
+    { method: "POST" as const, suffix: "/cli/renew", payload: { expires_at: expiryInDays(60) } }
+  ])("returns the pending receipt for unconfirmed control-plane credential $method $suffix", async ({ method, suffix, payload }) => {
+    const port = new FakeWalPort([fakeAgent({
+      holdsWaveAWrite: true,
+      tokens: [fakeToken({ label: "cli", expires_at: expiryInDays(30) })]
+    })]);
+    const wal = await buildWalApp(port);
+    port.nextOutcome = {
+      status: suffix ? "committed" : "replayed",
+      operationId: "control-token-retry-1",
+      policyRev: 903,
+      ack: { policyVersion: "pending", policyRuntimeAck: false },
+      result: { agentId: "zhangsan", label: "cli" }
+    };
+    const response = await wal.inject({
+      method, url: `/api/admin/agents/zhangsan/tokens${suffix}`,
+      ...(payload ? { payload: { ...payload, dryRun: false } } : {})
+    });
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toMatchObject({
+      error: { code: "WAL_TOKEN_WRITE_UNCONFIRMED" },
+      data: { operationId: "control-token-retry-1", persisted: true, runtimeAck: false }
+    });
+    expect(response.json().data.token).toBeUndefined();
+  });
+
   it("maps port conflict to 409 and unavailable to a fail-safe 503", async () => {
     const port = new FakeWalPort([fakeAgent()]);
     const wal = await buildWalApp(port);

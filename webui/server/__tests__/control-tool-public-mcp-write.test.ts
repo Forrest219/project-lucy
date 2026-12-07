@@ -93,7 +93,7 @@ defaults:
 
 const KTX_YAML = `connections:
   ${CONNECTION}:
-    driver: duckdb
+    driver: mysql
     schemas:
       - s1
     enabled_tables:

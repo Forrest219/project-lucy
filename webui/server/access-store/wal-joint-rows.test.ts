@@ -346,7 +346,10 @@ describe("cross-object prepared rows (REQ-0161 §5.2)", () => {
       if (plan.status !== "prepared") throw new Error("unreachable");
       claim(writer, "A1", "ops-admin");
       writer.db.exec("CREATE TRIGGER compromised_audit BEFORE INSERT ON config_change_log BEGIN SELECT RAISE(ABORT, 'fixture'); END;");
-      expect(commitPreparedWalRevision(writer.db, plan.change)).toEqual({ status: "uncertain" });
+      expect(commitPreparedWalRevision(writer.db, plan.change)).toEqual({
+        status: "not_committed",
+        code: "WRITE_TRANSACTION_ROLLED_BACK"
+      });
 
       expect(writer.db.prepare("SELECT spec FROM roles WHERE role_id = 'shared'").pluck().get()).toBe("{}");
       expect(writer.db.prepare("SELECT COUNT(*) FROM policy_revisions").pluck().get()).toBe(0);

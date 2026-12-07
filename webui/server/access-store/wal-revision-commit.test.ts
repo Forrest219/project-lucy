@@ -82,7 +82,7 @@ describe("short SQLite authority commit", () => {
           CREATE TRIGGER fail_ledger BEFORE INSERT ON config_change_log BEGIN SELECT RAISE(ABORT, 'fixture'); END;`);
         expect(commitPreparedWalRevision(db, roleEdit("A"))).toEqual({ status: "not_committed", code: "GUARD_UNVERIFIED" });
         const attempt = commitPreparedWalRevision(db, { ...roleEdit("A"), guardGeneration: 7 });
-        expect(attempt).toEqual({ status: "uncertain" });
+        expect(attempt).toEqual({ status: "not_committed", code: "WRITE_TRANSACTION_ROLLED_BACK" });
         expect(db.prepare("SELECT object_version FROM roles").pluck().get()).toBe(1);
         expect(db.prepare("SELECT status FROM idempotency_keys").pluck().get()).toBe("claimed");
         expect(db.prepare("SELECT state, policy_rev FROM revocation_guards").get()).toEqual({ state: "pending", policy_rev: null });
