@@ -357,7 +357,10 @@ async function buildCatalogPayload(
   const budget: DescriptionBudget = { remaining: MAX_TOTAL_DESCRIPTION_CHARS };
   const enrichedSources = lookups.map((lookup) => {
     const entry = lookup.l1Entry ?? lookup.fallback;
-    return assembleSourceEntry(lookup.source, entry?.manifest ?? null, entry?.overlay ?? null, budget);
+    const source = assembleSourceEntry(lookup.source, entry?.manifest ?? null, entry?.overlay ?? null, budget);
+    return lookup.source.partitionStatus
+      ? { ...source, partitionStatus: lookup.source.partitionStatus, partitionKeys: lookup.source.partitionKeys }
+      : source;
   });
   return { connections: base.connections, sources: enrichedSources, examples: base.examples };
 }

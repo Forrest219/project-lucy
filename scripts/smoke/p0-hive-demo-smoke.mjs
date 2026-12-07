@@ -52,7 +52,8 @@ async function client(token, name) {
   await rpc("notifications/initialized", {});
   return async (tool, args) => {
     const result = (await rpc("tools/call", { name: tool, arguments: args })).message?.result;
-    const content = result?.structuredContent ?? JSON.parse(result?.content?.[0]?.text ?? "{}");
+    const text = result?.content?.[0]?.text ?? "";
+    const content = result?.structuredContent ?? (text.trimStart().startsWith("{") ? JSON.parse(text) : { message: text });
     return { content, denied: result?.isError === true || content.ok === false };
   };
 }
