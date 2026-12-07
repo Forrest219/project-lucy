@@ -283,9 +283,8 @@ function main() {
     const baseAgentCount = (original.match(/^  - id: /gm) || []).length -
       (original.match(/^  - id: uat_agent_\d+/gm) || []).length;
     const needRoles = TARGET_ROLES - baseRoleCount;
-    const needAgents = TARGET_AGENTS - baseAgentCount;
-    console.log(`[seed-access] 基座：角色 ${baseRoleCount}／Agent ${baseAgentCount} → 新增角色 ${needRoles}／Agent ${needAgents}`);
-    if (needRoles < 0 || needAgents < 0) {
+    console.log(`[seed-access] 基座：角色 ${baseRoleCount}／Agent ${baseAgentCount} → 新增角色 ${needRoles}／Agent ${TARGET_AGENTS}（固定生成 uat_agent_001..${String(TARGET_AGENTS).padStart(3, "0")}）`);
+    if (needRoles < 0 || baseAgentCount < 0) {
       throw new Error("基座数量已超过目标，拒绝生成");
     }
 
@@ -293,16 +292,19 @@ function main() {
       { length: needRoles },
       (_, i) => `uat_role_${String(i + 1).padStart(3, "0")}`,
     );
-    if (needAgents > 0 && generatedRoleIds.length === 0) {
+    if (TARGET_AGENTS > 0 && generatedRoleIds.length === 0) {
       throw new Error(
-        `夹具错误：需新增 ${needAgents} 个 Agent，但本次不生成任何 uat_role_* ` +
+        `夹具错误：需生成 ${TARGET_AGENTS} 个 Agent，但本次不生成任何 uat_role_* ` +
         "（基座角色数已等于 UAT_TARGET_ROLES）；请增大 UAT_TARGET_ROLES 再重跑",
       );
     }
 
     const stripped = stripGenerated(original).replace(/\s+$/, "");
     const roleBlock = Array.from({ length: needRoles }, (_, i) => genRoleYaml(i + 1)).join("\n");
-    const userBlock = Array.from({ length: needAgents }, (_, i) => genAgentYaml(i + 1, generatedRoleIds)).join("\n");
+    // 生成区间固定 001..TARGET_AGENTS：SOT 边界夹具（497＝仅 90 天前活跃、
+    // 498＝无历史）必须落在 access.yaml 在册编号内；strip 后无 uat_agent_*，
+    // 与基座 demo Agent 不重叠（2026-12-07 修复「生成 1..(目标-基座)」缺号缺陷）。
+    const userBlock = Array.from({ length: TARGET_AGENTS }, (_, i) => genAgentYaml(i + 1, generatedRoleIds)).join("\n");
 
     // 插入位置：新角色加在 roles: 块内第一个 demo 角色之前无必要，直接追加在 defaults: 之前的 users 段尾部
     let out = topUpBaseTokens(stripped);
@@ -310,7 +312,7 @@ function main() {
       // 在 "users:" 行之前插入新角色
       out = out.replace(/^users:/m, roleBlock + "\nusers:");
     }
-    if (needAgents > 0) {
+    if (TARGET_AGENTS > 0) {
       // 在 "defaults:" 行之前插入新用户
       out = out.replace(/^defaults:/m, userBlock + "\ndefaults:");
     }
