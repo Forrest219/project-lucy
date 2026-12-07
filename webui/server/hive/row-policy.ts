@@ -463,15 +463,12 @@ export function buildHiveCompilerQuery(input: {
       return { ok: false, reason: `hive_source_not_bound:${field}` };
     }
     const op = typeof filter.op === "string" ? filter.op.trim().toLowerCase() : "";
-    if (op !== "eq" && op !== "in") {
-      // Only eq/in survive into the compute interface; richer shapes are
-      // rejected rather than silently dropped.
-      return { ok: false, reason: "hive_filter_op_forbidden" };
-    }
-    if (op === "eq") {
-      clientFilters.push(`${rewritten} = ${sqlLiteral(filter.value)}`);
+    const comparator = op === "eq" ? "=" : op === "gte" ? ">=" : op === "lte" ? "<=" : null;
+    if (comparator) {
+      clientFilters.push(`${rewritten} ${comparator} ${sqlLiteral(filter.value)}`);
       continue;
     }
+    if (op !== "in") return { ok: false, reason: "hive_filter_op_forbidden" };
     const values = Array.isArray(filter.values) ? filter.values : Array.isArray(filter.value) ? filter.value : [];
     if (values.length === 0) {
       return { ok: false, reason: "hive_filter_values_invalid" };

@@ -66,6 +66,7 @@ import { catalogReloadsQueryOptions, mcpRuntimeStatusQueryOptions, projectQueryO
 const AddSchemaDrawer = lazy(() => import("../../components/AddSchemaDrawer").then((m) => ({ default: m.AddSchemaDrawer })));
 const PrepareSchemaStructureDrawer = lazy(() => import("../../components/SchemaStructurePrep").then((m) => ({ default: m.PrepareSchemaStructureDrawer })));
 const CreateConnectionDrawer = lazy(() => import("../../components/CreateConnectionDrawer").then((m) => ({ default: m.CreateConnectionDrawer })));
+const HiveConnectionDrawer = lazy(() => import("../../components/connections/HiveConnectionDrawer").then((m) => ({ default: m.HiveConnectionDrawer })));
 const EditConnectionDialog = lazy(() => import("../../components/connections/EditConnectionDialog").then((m) => ({ default: m.EditConnectionDialog })));
 const DeleteConnectionDrawer = lazy(() => import("../../components/DeleteConnectionDrawer").then((m) => ({ default: m.DeleteConnectionDrawer })));
 const RemoveSchemaDrawer = lazy(() => import("../../components/RemoveSchemaDrawer").then((m) => ({ default: m.RemoveSchemaDrawer })));
@@ -509,7 +510,7 @@ export function ConnectionOverview() {
         ),
       staleTime: LIVE_SCHEMAS_STALE_MS,
       retry: false,
-      enabled: probesArmed
+      enabled: probesArmed && conn.origin !== "hive"
     }))
   });
   const liveByConnectionId = new Map(
@@ -527,7 +528,7 @@ export function ConnectionOverview() {
         ),
       staleTime: 30_000,
       retry: false,
-      enabled: probesArmed
+      enabled: probesArmed && conn.origin !== "hive"
     }))
   });
   const tableDiffQueries = useQueries({
@@ -540,7 +541,7 @@ export function ConnectionOverview() {
         ),
       staleTime: 30_000,
       retry: false,
-      enabled: probesArmed
+      enabled: probesArmed && conn.origin !== "hive"
     }))
   });
   const discoveryByConnectionId = new Map(
@@ -565,7 +566,7 @@ export function ConnectionOverview() {
       staleTime: 0,
       gcTime: 0,
       retry: false,
-      enabled: probesArmed
+      enabled: probesArmed && conn.origin !== "hive"
     }))
   });
   const healthByConnectionId = new Map(
@@ -961,6 +962,17 @@ export function ConnectionOverview() {
           </div>
         )}
         {connections.map((conn) => {
+            if (conn.origin === "hive") return (
+              <section key={conn.id} className="pl-connection-card" data-testid={`connection-card-${conn.id}`}>
+                <div className="flex flex-wrap items-center gap-3">
+                  <strong className="notranslate" translate="no">{conn.id}</strong>
+                  <span className="notranslate" translate="no">Hive</span>
+                  <span>预期只读</span>
+                  <code className="notranslate" translate="no">{conn.host}:{conn.port}</code>
+                  <button type="button" className="pl-btn pl-btn--secondary" onClick={() => setEditTarget(conn)}>管理连接</button>
+                </div>
+              </section>
+            );
             const lastRun =
               reloadRunsByConnection[conn.id] ??
               (catalogReloadHistoryReady ? catalogReloadsQuery.data?.lastByConnection?.[conn.id] : undefined);
@@ -1807,7 +1819,9 @@ export function ConnectionOverview() {
           existingIds={connections.map((conn) => conn.id)}
         />
       ) : null}
-      {editTarget ? (
+      {editTarget?.origin === "hive" ? (
+        <HiveConnectionDrawer id={editTarget.id} onClose={() => setEditTarget(null)} />
+      ) : editTarget ? (
         <EditConnectionDialog
           open
           connection={editTarget}

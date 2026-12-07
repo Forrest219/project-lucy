@@ -4,6 +4,7 @@ import path from "node:path";
 import { isMap, isScalar, isSeq, parse, parseDocument, Scalar, type Document, type Node, YAMLMap, YAMLSeq } from "yaml";
 import { stringifySafe } from "./yaml-safe";
 import { execFile } from "node:child_process";
+import { mergeUnifiedConnections, readHiveConnections } from "./hive/config.js";
 import { KtxCliError, testConnection } from "./ktx";
 import { formatConnectionErrorMessage } from "./connection-errors";
 import {
@@ -586,6 +587,39 @@ export async function readProject(projectRoot: string): Promise<ProjectInfo> {
 
 export async function readConnections(projectRoot: string): Promise<ConnectionInfo[]> {
   return (await readProject(projectRoot)).connections;
+}
+
+/** User-facing/read-side view. Configuration writers still read the KTX-only view. */
+export async function readUnifiedProject(projectRoot: string): Promise<ProjectInfo> {
+  const project = await readProject(projectRoot);
+  const hive = await readHiveConnections(projectRoot);
+  if (!hive.ok) {
+    throw Object.assign(new Error("无法读取 Hive 连接配置"), {
+      code: "HIVE_CONFIG_UNREADABLE", statusCode: 500
+    });
+  }
+  if (hive.value.connections.length === 0) return project;
+  const merged = mergeUnifiedConnections(project.connections, hive.value.connections);
+  if (!merged.ok) {
+    throw Object.assign(new Error("连接 ID 已存在"), {
+      code: "HIVE_CONNECTION_ID_CONFLICT", statusCode: 409
+    });
+  }
+  return {
+    ...project,
+    connections: [
+      ...project.connections,
+      ...merged.connections.filter((connection) => connection.origin === "hive").map((connection) => ({
+        ...connection,
+        readOnlyExpected: true,
+        wireProtocol: "native" as const
+      }))
+    ]
+  };
+}
+
+export async function readUnifiedConnections(projectRoot: string): Promise<ConnectionInfo[]> {
+  return (await readUnifiedProject(projectRoot)).connections;
 }
 
 // ─── ktx.yaml in-place patch (ADR-01 / ADR-11) ────────────────────────────────

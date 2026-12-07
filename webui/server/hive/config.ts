@@ -19,6 +19,7 @@
  *    separate variants of the discriminated union and cannot carry credentials.
  */
 
+import type { HivePublication } from "./publication.js";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { parse, stringify } from "yaml";
@@ -708,6 +709,10 @@ export function serializeHiveConnections(connections: HiveConnection[]): string 
 export type HiveConnectionWriteHooks = {
   /** Called BEFORE the write. Returns the durable intent id. */
   beginIntent?: () => Promise<number | undefined>;
+  /** Apply a companion file update inside the same writer window. */
+  beforeWrite?: () => Promise<void>;
+  publish?: HivePublication;
+  connectionId?: string;
   /** Called AFTER a successful write. */
   completeIntent?: (intentId: number | undefined) => Promise<void>;
   /** Called when the write failed. */
@@ -755,17 +760,26 @@ async function writeHiveConnectionsLocked(
 
   const intentId = hooks.beginIntent ? await hooks.beginIntent() : undefined;
 
-  try {
+  let written = false;
+  const effect = async () => {
     await withDisplayWriteBarrier(HIVE_CONFIG_DISPLAY_SCOPES, async () => {
       const paths = await loadContentPaths();
+      await hooks.beforeWrite?.();
       await safeWriteAtomic(paths, projectRoot, HIVE_CONNECTIONS_REL_PATH, content);
+      written = true;
     });
+  };
+  try {
+    if (hooks.publish && hooks.connectionId) {
+      await hooks.publish({ kind: "catalog", connectionId: hooks.connectionId, relativePath: HIVE_CONNECTIONS_REL_PATH, content }, effect);
+    } else {
+      await effect();
+    }
   } catch (error) {
-    if (hooks.failIntent) {
-      await hooks.failIntent(
-        intentId,
-        error instanceof Error ? error.message : String(error)
-      ).catch(() => undefined);
+    if (written) {
+      await hooks.completeIntent?.(intentId);
+    } else {
+      await hooks.failIntent?.(intentId, error instanceof Error ? error.message : String(error));
     }
     throw error;
   }

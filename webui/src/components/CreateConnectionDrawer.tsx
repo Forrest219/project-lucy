@@ -23,6 +23,7 @@ import {
   singleConflictSchema,
   type EndpointGateState
 } from "../lib/connectionEndpointGate";
+import { HiveConnectionDrawer } from "./connections/HiveConnectionDrawer";
 import { EndpointConflictPanel } from "./connections/EndpointConflictPanel";
 import type { LiveSchemasResponse } from "../lib/types";
 import type {
@@ -574,6 +575,7 @@ export function CreateConnectionDrawer({
   }
 
   if (!open) return null;
+  if (form.databaseType === "hive") return <HiveConnectionDrawer existingIds={existingIds} onClose={close} onBack={() => handleDatabaseTypeChange("mysql")} />;
 
   return (
     <div

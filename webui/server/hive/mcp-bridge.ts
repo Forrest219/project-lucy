@@ -8,6 +8,7 @@
  * the existing upstream path unchanged.
  */
 
+import { readConnections } from "../project.js";
 import { readHiveConnections, type HiveConnection } from "./config.js";
 import { runHiveExecution, type HiveExecutionResult, type HiveExecutionTool } from "./execution.js";
 import {
@@ -38,6 +39,12 @@ export async function lookupHiveConnection(
   }
   const connection = snapshot.value.connections.find((item) => item.id === id);
   if (!connection) return { kind: "not_hive" };
+  if ((await readConnections(projectRoot).catch((error: unknown) => {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw error;
+  })).some((entry) => entry.id === id)) {
+    return { kind: "config_error", reason: "hive_connection_id_conflict", detail: "Connection ID is also configured in KTX" };
+  }
   return { kind: "hive", connection };
 }
 

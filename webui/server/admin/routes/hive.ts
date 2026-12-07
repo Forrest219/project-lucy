@@ -23,7 +23,7 @@
  *    不新开写入口。读基线、合并、写都在同一把锁内完成，
  *    并发 upsert 不会互相丢更新。
  */
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply } from "fastify";
 import { stringify } from "yaml";
 import { getManagedHs2Worker, type ManagedHs2Worker } from "../../hive/hs2-worker.js";
 import {
@@ -37,7 +37,12 @@ import {
   type HiveMutationFailureCode
 } from "../../hive/config.js";
 import { readConnections, resolveProjectRoot } from "../../project.js";
+import { hivePublication } from "../../hive/publication.js";
+import type { WalOpsDependencyRuntime } from "../../runtime/wal-ops-dependency-runtime.js";
+import { syncHiveMetadata } from "../../hive/metadata-sync.js";
 import { previewDiff } from "../../diff.js";
+import { safeOverwriteSecretPassword, safeReadSecretPasswordBytesIfExists, safeRemoveSecretPasswordIfExists } from "../../fs-safe.js";
+import { hivePasswordPath, hivePasswordReference, hiveWorkerConnection } from "../../hive/connection-runtime.js";
 import { trustedActorFromRequest } from "../../security/request-actor.js";
 import {
   beginConfigAuditIntent,
@@ -92,6 +97,18 @@ function parseConnectionInput(raw: unknown): { ok: true; connection: HiveConnect
   return { ok: true, connection };
 }
 
+class HiveManagedProbeError extends Error {
+  constructor(readonly category: string) { super("Hive 连接测试失败"); }
+}
+
+function sendProbeFailure(reply: FastifyReply, category: string) {
+  return reply.status(category === "invalid" ? 400 : 422).send(errorBody(
+    category === "invalid" ? "HIVE_CONNECTION_INVALID" : category === "auth" ? "HIVE_PROBE_AUTH_FAILED" : "HIVE_PROBE_FAILED",
+    category === "invalid" ? "Hive 连接参数或凭据不符合要求" : category === "auth" ? "Hive 连接认证失败" : "Hive 连接测试失败",
+    { category }
+  ));
+}
+
 function withConnection(current: HiveConnection[], connection: HiveConnection): HiveConnection[] {
   return [...current.filter((entry) => entry.id !== connection.id), connection]
     .sort((a, b) => a.id.localeCompare(b.id));
@@ -107,7 +124,8 @@ function withConnection(current: HiveConnection[], connection: HiveConnection): 
  */
 export function registerHiveConnectionRoutes(
   app: FastifyInstance,
-  worker: Pick<ManagedHs2Worker, "probe"> = getManagedHs2Worker()
+  worker: Pick<ManagedHs2Worker, "probe"> & Partial<Pick<ManagedHs2Worker, "listTablesAndColumnsViaThrift" | "describeFormatted">> = getManagedHs2Worker(),
+  authority?: WalOpsDependencyRuntime
 ): void {
   app.post<{ Body: { connection?: unknown; credential?: unknown } }>(
     "/api/admin/hive/connections/probe",
@@ -116,33 +134,54 @@ export function registerHiveConnectionRoutes(
       if (!parsed.ok || parsed.connection.id.length < 2) {
         return reply.status(400).send(errorBody("HIVE_CONNECTION_INVALID", "Hive 连接参数不符合要求"));
       }
-      const connection = parsed.connection;
-      const { auth } = connection;
       const credential = request.body?.credential;
-      if (connection.tls || (auth.kind !== "none" && auth.kind !== "nosasl" && auth.kind !== "ldap")) {
-        return reply.status(400).send(errorBody("HIVE_CONNECTION_INVALID", "Hive 连接认证或传输参数不符合要求"));
+      if (credential !== undefined && (typeof credential !== "string" || credential.length === 0)) {
+        return sendProbeFailure(reply, "invalid");
       }
-      const ldapCredential = auth.kind === "ldap" && typeof credential === "string" && credential.length > 0;
-      if ((auth.kind === "ldap" && (!auth.username || !ldapCredential))
-        || (auth.kind !== "ldap" && credential !== undefined)) {
-        return reply.status(400).send(errorBody("HIVE_CONNECTION_INVALID", "Hive 连接凭据不符合要求"));
+      if (parsed.connection.auth.kind === "ldap" && credential === undefined) {
+        return sendProbeFailure(reply, "invalid");
       }
-      const result = await worker.probe({
-        host: connection.host,
-        port: connection.port,
-        transport: connection.transport,
-        httpPath: connection.httpPath,
-        authKind: auth.kind,
-        username: auth.kind === "ldap" ? auth.username : undefined,
-        password: ldapCredential ? credential : undefined
-      });
-      if (!result.ok) {
-        if (result.category === "auth") {
-          return reply.status(422).send(errorBody("HIVE_PROBE_AUTH_FAILED", "Hive 连接认证失败"));
-        }
-        return reply.status(422).send(errorBody("HIVE_PROBE_FAILED", "Hive 连接测试失败", { category: result.category }));
-      }
+      const runtime = await hiveWorkerConnection(await resolveProjectRoot(), parsed.connection, credential);
+      if (!runtime) return sendProbeFailure(reply, "invalid");
+      const result = await worker.probe(runtime);
+      if (!result.ok) return sendProbeFailure(reply, result.category);
       return { ok: true, data: { serverVersion: result.serverVersion } };
+    }
+  );
+
+  app.post<{ Params: { id: string } }>("/api/admin/hive/connections/:id/test", async (request, reply) => {
+    const projectRoot = await resolveProjectRoot();
+    const current = await readHiveConnections(projectRoot);
+    if (!current.ok) return reply.status(500).send(errorBody("HIVE_CONFIG_UNREADABLE", "无法读取 Hive 连接配置"));
+    const connection = current.value.connections.find(({ id }) => id === request.params.id);
+    if (!connection) return reply.status(404).send(errorBody("HIVE_CONNECTION_NOT_FOUND", "Hive 连接不存在"));
+    const runtime = await hiveWorkerConnection(projectRoot, connection);
+    if (!runtime) return sendProbeFailure(reply, "invalid");
+    const result = await worker.probe(runtime);
+    if (!result.ok) return sendProbeFailure(reply, result.category);
+    return { ok: true, data: { serverVersion: result.serverVersion } };
+  });
+
+  app.post<{ Params: { id: string }; Body: { database?: string } }>(
+    "/api/admin/hive/connections/:id/sync-metadata",
+    async (request, reply) => {
+      const projectRoot = await resolveProjectRoot();
+      const current = await readHiveConnections(projectRoot);
+      if (!current.ok) return reply.status(500).send(errorBody("HIVE_CONFIG_UNREADABLE", "无法读取 Hive 连接配置"));
+      const connection = current.value.connections.find(({ id }) => id === request.params.id);
+      if (!connection) return reply.status(404).send(errorBody("HIVE_CONNECTION_NOT_FOUND", "Hive 连接不存在"));
+      const result = await syncHiveMetadata({
+        projectRoot,
+        connection,
+        database: request.body?.database ?? connection.defaultDatabase ?? "",
+        publish: hivePublication(authority, trustedActorFromRequest(request).actorId),
+        worker: {
+          listTablesAndColumnsViaThrift: worker.listTablesAndColumnsViaThrift ?? getManagedHs2Worker().listTablesAndColumnsViaThrift,
+          describeFormatted: worker.describeFormatted ?? getManagedHs2Worker().describeFormatted
+        }
+      });
+      if (!result.ok) return reply.status(422).send(errorBody(result.reason, "Hive 元数据同步失败"));
+      return { ok: true, data: { tables: result.tables } };
     }
   );
 
@@ -177,7 +216,7 @@ export function registerHiveConnectionRoutes(
   });
 
   // POST /api/admin/hive/connections — create or replace one connection.
-  app.post<{ Body: { connection?: unknown; dryRun?: boolean } }>(
+  app.post<{ Body: { connection?: unknown; dryRun?: boolean; credential?: unknown } }>(
     "/api/admin/hive/connections",
     async (request, reply) => {
       const parsed = parseConnectionInput(request.body?.connection);
@@ -186,6 +225,12 @@ export function registerHiveConnectionRoutes(
       }
       const connection = parsed.connection;
 
+      const managed = request.body?.dryRun === false;
+      const credential = request.body?.credential;
+      if ((managed && connection.id.length < 2)
+        || (credential !== undefined && (!managed || typeof credential !== "string" || credential.length === 0))) {
+        return sendProbeFailure(reply, "invalid");
+      }
       const projectRoot = await resolveProjectRoot();
       if (request.body?.dryRun === true) {
         const current = await readHiveConnections(projectRoot);
@@ -205,6 +250,7 @@ export function registerHiveConnectionRoutes(
       }
       const actor = trustedActorFromRequest(request);
 
+      let rollbackSecret: (() => Promise<unknown>) | undefined;
       try {
         // The baseline read, the merge and the write happen inside ONE
         // critical section: a concurrent upsert can no longer merge against a
@@ -222,6 +268,14 @@ export function registerHiveConnectionRoutes(
               };
             }
 
+            const previous = current.find(({ id }) => id === connection.id);
+            if (managed && previous) connection.enabledTables = previous.enabledTables;
+            if (managed) {
+              const runtime = await hiveWorkerConnection(projectRoot, connection, credential);
+              if (!runtime) throw new HiveManagedProbeError("invalid");
+              const probe = await worker.probe(runtime);
+              if (!probe.ok) throw new HiveManagedProbeError(probe.category);
+            }
             const next = withConnection(current, connection);
 
             return { ok: true, value: { connection }, connections: next };
@@ -247,10 +301,27 @@ export function registerHiveConnectionRoutes(
                     newText: serializeHiveConnections(next)
                   })
                 ).intentId,
+              publish: hivePublication(authority, actor.actorId),
+              connectionId: connection.id,
+              beforeWrite: async () => {
+                if (!managed) return;
+                const old = current.find(({ id }) => id === connection.id);
+                const removing = old?.auth.kind === "ldap" && old.auth.passwordRef === hivePasswordReference(connection.id)
+                  && connection.auth.kind !== "ldap";
+                if (typeof credential !== "string" && !removing) return;
+                const path = hivePasswordPath(connection.id);
+                const previous = await safeReadSecretPasswordBytesIfExists(projectRoot, path);
+                rollbackSecret = () => previous === null
+                  ? safeRemoveSecretPasswordIfExists(projectRoot, path)
+                  : safeOverwriteSecretPassword(projectRoot, path, previous.toString("utf8"));
+                if (typeof credential === "string") await safeOverwriteSecretPassword(projectRoot, path, credential);
+                else await safeRemoveSecretPasswordIfExists(projectRoot, path);
+              },
               completeIntent: async (intentId) => {
                 await completeConfigAuditTerminal(intentId, { writeStatus: "committed" });
               },
               failIntent: async (intentId, reason) => {
+                await rollbackSecret?.();
                 await completeConfigAuditTerminal(intentId, {
                   writeStatus: "failed",
                   errorReason: reason
@@ -273,6 +344,8 @@ export function registerHiveConnectionRoutes(
         }
         return { ok: true, data: { connection: outcome.value.connection, auditId: outcome.auditId } };
       } catch (error) {
+        if (error instanceof HiveManagedProbeError) return sendProbeFailure(reply, error.category);
+        if ((error as {statusCode?: number}).statusCode === 503) throw error;
         return reply.status(500).send(
           errorBody(
             "HIVE_CONFIG_WRITE_FAILED",
@@ -295,6 +368,7 @@ export function registerHiveConnectionRoutes(
       const projectRoot = await resolveProjectRoot();
       const actor = trustedActorFromRequest(request);
 
+      let rollbackSecret: (() => Promise<unknown>) | undefined;
       try {
         const outcome = await mutateHiveConnections<{ connectionId: string }>(
           projectRoot,
@@ -331,10 +405,22 @@ export function registerHiveConnectionRoutes(
                     newText: serializeHiveConnections(current.filter((entry) => entry.id !== id))
                   })
                 ).intentId,
+              publish: hivePublication(authority, actor.actorId),
+              connectionId: id,
+              beforeWrite: async () => {
+                const target = current.find((entry) => entry.id === id);
+                if (target?.auth.kind !== "ldap" || target.auth.passwordRef !== hivePasswordReference(id)) return;
+                const path = hivePasswordPath(id);
+                const previous = await safeReadSecretPasswordBytesIfExists(projectRoot, path);
+                if (previous === null) return;
+                rollbackSecret = () => safeOverwriteSecretPassword(projectRoot, path, previous.toString("utf8"));
+                await safeRemoveSecretPasswordIfExists(projectRoot, path);
+              },
               completeIntent: async (intentId) => {
                 await completeConfigAuditTerminal(intentId, { writeStatus: "committed" });
               },
               failIntent: async (intentId, reason) => {
+                await rollbackSecret?.();
                 await completeConfigAuditTerminal(intentId, {
                   writeStatus: "failed",
                   errorReason: reason
@@ -357,6 +443,7 @@ export function registerHiveConnectionRoutes(
         }
         return { ok: true, data: { connectionId: outcome.value.connectionId, auditId: outcome.auditId } };
       } catch (error) {
+        if ((error as {statusCode?: number}).statusCode === 503) throw error;
         return reply.status(500).send(
           errorBody(
             "HIVE_CONFIG_WRITE_FAILED",

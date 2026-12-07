@@ -62,8 +62,8 @@ import {
   ktxYamlWithBlockConnections,
   KtxYamlParseError,
   probeConnection,
-  readConnections,
-  readProject,
+  readUnifiedProject,
+  readUnifiedConnections,
   resolveProjectRoot,
   removeConnection,
   removeSchema,
@@ -203,6 +203,8 @@ import { beginGovernanceListRead, endGovernanceListRead, noteGovernanceReadServe
 import type { WalOperationReceiptLookup } from "./access-store/wal-receipt-status.js";
 import { registerCausalDiagnosticsRoutes } from "./admin/causal-diagnostics-routes.js";
 // Lucy v0.25 / L25-10 — Hive 直连的配置面（P1-4，仅编译侧）。
+import { hivePublication } from "./hive/publication.js";
+import { updateHiveEnabledTables } from "./hive/enabled-tables.js";
 import { registerHiveConnectionRoutes } from "./admin/routes/hive.js";
 import { warmAuditDatabases } from "./admin/audit-warmup.js";
 import { auditedWriteFile } from "./admin/config-audit-write.js";
@@ -1075,6 +1077,7 @@ export function buildServer(options: {
   rowPolicyPreviewAuthority?: RowPolicyAuthorityLookup;
   splitWalRoleWrite?: import("./runtime/split-wal-role-write.js").SplitWalRoleWritePort;
   splitWalWrite?: import("./runtime/split-wal-write-runtime.js").SplitWalWriteRuntimePorts;
+  hivePublicationRuntime?: import("./runtime/wal-ops-dependency-runtime.js").WalOpsDependencyRuntime;
 } = {}) {
   assertStartupPolicy(); // invalid mode, Chart-mode override or insecure customer cookie refuses to start
   const app = Fastify({ logger: true });
@@ -1083,6 +1086,13 @@ export function buildServer(options: {
       const route = request.url.split("?", 1)[0];
       const read = request.method === "GET" || request.method === "HEAD";
       if (read && options.accessWriteStatusWalLookup && /^\/api\/admin\/access-write-status\/[^/]+$/.test(route)) return;
+      if (options.hivePublicationRuntime && (
+        (read && (route === "/api/project" || route === "/api/connections"))
+        || (route === "/api/admin/hive/connections" && (read || request.method === "POST"))
+        || (request.method === "POST" && /^\/api\/admin\/hive\/connections\/(?:probe|[^/]+\/(?:test|sync-metadata))$/.test(route))
+        || (request.method === "DELETE" && /^\/api\/admin\/hive\/connections\/[^/]+$/.test(route))
+        || (request.method === "PUT" && /^\/api\/connections\/[^/]+\/enabled-tables$/.test(route))
+      )) return;
       const governanceRead = read && SPLIT_GOVERNANCE_READ.test(route);
       const walGovernanceRead = read && (
         (options.rowPolicyPreviewAuthority && (route === "/api/admin/access-map" || SPLIT_WAL_SUMMARY.test(route))) ||
@@ -1387,7 +1397,7 @@ export function buildServer(options: {
     const projectRoot = await resolveProjectRoot();
     return {
       ok: true,
-      data: await readProject(projectRoot)
+      data: await readUnifiedProject(projectRoot)
     };
   });
 
@@ -2488,7 +2498,7 @@ export function buildServer(options: {
 
   app.get("/api/connections", async () => {
     const projectRoot = await resolveProjectRoot();
-    const connections = await readConnections(projectRoot);
+    const connections = await readUnifiedConnections(projectRoot);
     return { ok: true, data: { connections } };
   });
 
@@ -2868,6 +2878,15 @@ export function buildServer(options: {
     const { connId } = request.params;
     const { enabledTables } = request.body ?? {};
     const dryRun = request.body?.dryRun !== false;
+    const hive = await updateHiveEnabledTables(projectRoot, connId, enabledTables, dryRun,
+      hivePublication(options.hivePublicationRuntime, trustedActorFromRequest(request).actorId)
+    );
+    if (hive) return { ok: true, data: hive };
+    if (options.splitReadOnlyTest) {
+      return reply.code(503).send({
+        ok: false, error: { code: "ACCESS_GUARD_SYNC_UNAVAILABLE", message: "配置写入暂不可用，请在服务恢复后重试。" }
+      });
+    }
     // REQ-0162：非 dryRun 进程内单飞，避免叠写放大写窗。
     let writeSlotHeld = false;
     if (!dryRun) {
@@ -4400,7 +4419,7 @@ export function buildServer(options: {
   // REQ-0141 SC-06 — persistent causal diagnostic ring (admin-only).
   registerCausalDiagnosticsRoutes(app);
   // Lucy v0.25 / L25-10 — Hive 连接配置面（凭据只存引用；本轮不含 JDBC 执行）。
-  registerHiveConnectionRoutes(app);
+  registerHiveConnectionRoutes(app, undefined, options.hivePublicationRuntime);
   // Lucy v0.25 / L25-02、L25-03 — 审计只读对账视图（三端点）。
   registerAuditReconciliationRoutes(app);
   registerMcpToolsRoutes(app);

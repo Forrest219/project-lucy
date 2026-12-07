@@ -28,7 +28,8 @@ const CONTENT_PREFIXES = ["semantic-layer", "evals", "skills", "wiki"] as const;
 /** Project-root-only prefixes (always resolved against `projectRoot`, never against `configDir`). */
 const ROOT_PREFIXES = [".ktx-ui", "webui/config"] as const;
 
-const DENY = [".ktx/secrets", "raw-sources", ".git"];
+const PRIVATE_PASSWORD_DIRS = [".ktx/secrets", ".lucy/hive-secrets"] as const;
+const DENY = [...PRIVATE_PASSWORD_DIRS, "raw-sources", ".git"];
 const ROOT_FILES = ["ktx.yaml"];
 
 /**
@@ -462,7 +463,7 @@ export async function assertReadable(
   relPath: string
 ): Promise<string> {
   const normalized = normalizeRelative(relPath);
-  if (matchesPrefix(normalized, [".ktx/secrets"]) || isSecurityStatePath(normalized)) {
+  if (matchesPrefix(normalized, PRIVATE_PASSWORD_DIRS) || isSecurityStatePath(normalized)) {
     throw new ForbiddenPathError(`Reading ${normalized} is forbidden`);
   }
 
@@ -478,7 +479,7 @@ export async function assertReadable(
   }
 
   const targetRel = path.relative(baseReal, target).replaceAll(path.sep, "/");
-  if (matchesPrefix(targetRel, [".ktx/secrets"]) || isSecurityStatePath(targetRel)) {
+  if (matchesPrefix(targetRel, PRIVATE_PASSWORD_DIRS) || isSecurityStatePath(targetRel)) {
     throw new ForbiddenPathError(`Reading ${targetRel} is forbidden`);
   }
 
@@ -517,7 +518,7 @@ export function assertSecretPasswordRelPath(relPath: string): string {
     throw new ForbiddenPathError("Path traversal is not allowed");
   }
   const normalized = normalizeRelative(relPath);
-  if (!SECRET_PASSWORD_REL_PATH_RE.test(normalized)) {
+  if (!SECRET_PASSWORD_REL_PATH_RE.test(normalized) && !/^\.lucy\/hive-secrets\/[a-z][a-z0-9_-]{1,63}-password$/.test(normalized)) {
     throw new ForbiddenPathError(
       `Secret path '${normalized}' is not an allowed connection password file`
     );
@@ -531,29 +532,18 @@ async function resolveNewSecretPasswordTarget(
 ): Promise<{ rootReal: string; secretsDirReal: string; target: string; normalized: string }> {
   const normalized = assertSecretPasswordRelPath(relPath);
   const rootReal = await realpath(projectRoot);
-  const ktxDir = path.join(rootReal, ".ktx");
-  await mkdir(ktxDir, { recursive: true });
-  const secretsDir = path.join(ktxDir, "secrets");
-  await mkdir(secretsDir, { recursive: true });
-
-  let secretsDirReal: string;
-  try {
-    const secretsStat = await lstat(secretsDir);
-    if (secretsStat.isSymbolicLink()) {
-      throw new ForbiddenPathError("Writing through a symlinked .ktx/secrets directory is forbidden");
+  const expected = path.posix.dirname(normalized);
+  let dir = rootReal;
+  for (const part of expected.split("/")) {
+    dir = path.join(dir, part);
+    await mkdir(dir, { recursive: true, mode: expected === ".lucy/hive-secrets" ? 0o700 : undefined });
+    if (!(await lstat(dir)).isDirectory()) {
+      throw new ForbiddenPathError("Password directory must be a real directory");
     }
-    secretsDirReal = await realpath(secretsDir);
-  } catch (error) {
-    if (error instanceof ForbiddenPathError) throw error;
-    throw error;
   }
-
-  if (!isWithin(secretsDirReal, rootReal)) {
-    throw new ForbiddenPathError("Secrets directory escapes the project root");
-  }
-  const expectedSecretsRel = path.relative(rootReal, secretsDirReal).replaceAll(path.sep, "/");
-  if (expectedSecretsRel !== ".ktx/secrets") {
-    throw new ForbiddenPathError(`Resolved secrets directory ${expectedSecretsRel} is not writable`);
+  const secretsDirReal = await realpath(dir);
+  if (path.relative(rootReal, secretsDirReal).replaceAll(path.sep, "/") !== expected) {
+    throw new ForbiddenPathError("Resolved password directory is outside its allowed location");
   }
 
   const fileName = path.basename(normalized);

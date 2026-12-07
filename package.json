@@ -144,6 +144,7 @@
     "smoke:p0:executive-poc": "node scripts/smoke/p0-executive-poc-smoke.mjs",
     "smoke:p0:postgres-demo": "node scripts/smoke/p0-postgres-demo-smoke.mjs",
     "smoke:p0:sqlite-demo": "node scripts/smoke/p0-sqlite-demo-smoke.mjs",
+    "smoke:p0:hive-demo": "node scripts/smoke/p0-hive-demo-smoke.mjs",
     "smoke:p0:sqlserver-demo": "node scripts/smoke/p0-sqlserver-demo-smoke.mjs",
     "smoke:p0:clickhouse-demo": "node scripts/smoke/p0-clickhouse-demo-smoke.mjs",
     "smoke:p0:duckdb-demo": "node scripts/smoke/p0-duckdb-demo-smoke.mjs",
