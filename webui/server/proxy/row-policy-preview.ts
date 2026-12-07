@@ -548,9 +548,23 @@ export function computeCompleteImpact(
       users.set(user.id, roleIdsOf(user));
     }
   }
-  for (const roles of users.values()) {
-    if (!roles.some((id) => roleIds.has(id))) continue;
-    for (const roleId of roles) {
+  // REQ-0213 SC-09 — roleId -> member Agent ids, built once from the merged
+  // before/after roster; holders of a changed Role come from the index rather
+  // than a scan over every user per changed Role.
+  const membersByRole = new Map<string, string[]>();
+  for (const [userId, roles] of users) {
+    for (const roleId of new Set(roles)) {
+      const members = membersByRole.get(roleId);
+      if (members) members.push(userId);
+      else membersByRole.set(roleId, [userId]);
+    }
+  }
+  const holders = new Set<string>();
+  for (const roleId of roleIds) {
+    for (const userId of membersByRole.get(roleId) ?? []) holders.add(userId);
+  }
+  for (const userId of holders) {
+    for (const roleId of users.get(userId) ?? []) {
       pushGranted(0, roleId);
       pushGranted(1, roleId);
     }
@@ -596,9 +610,18 @@ export function computeCompleteImpact(
       }
     }
   }
+  // Granting Role -> its members in the AFTER roster (index built once).
+  const afterMembersByRole = new Map<string, string[]>();
   for (const user of after.users ?? []) {
     if (!user?.id) continue;
-    if (roleIdsOf(user).some((id) => grantingRoleIds.has(id))) agentIds.push(user.id);
+    for (const roleId of new Set(roleIdsOf(user))) {
+      const members = afterMembersByRole.get(roleId);
+      if (members) members.push(user.id);
+      else afterMembersByRole.set(roleId, [user.id]);
+    }
+  }
+  for (const roleId of grantingRoleIds) {
+    for (const userId of afterMembersByRole.get(roleId) ?? []) agentIds.push(userId);
   }
 
   return {
@@ -1366,6 +1389,7 @@ async function traverseSessionTables(
   };
 
   // ── 3) per table: union across Roles + per-Agent intersection ──────────────
+  let tablesSinceYield = 0;
   for (const table of impact.tables) {
     throwIfPreviewAborted(options?.aborted);
     if (
@@ -1374,6 +1398,13 @@ async function traverseSessionTables(
     ) {
       continue;
     }
+    // REQ-0213 SC-09 — yield the event loop after every 8 tables entering the body.
+    if (tablesSinceYield === 8) {
+      tablesSinceYield = 0;
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      throwIfPreviewAborted(options?.aborted);
+    }
+    tablesSinceYield += 1;
     const entry: SourceMapEntry | undefined = lookupSourceMapEntry(sourceMapIndex, {
       connection: table.connectionId,
       schema: table.schema,
