@@ -17,6 +17,7 @@ import { WAVE_A_OPS_WRITE_TOOL_NAMES } from "../ops/ops-grants.js";
 import { invokeOpsTool } from "../ops/ops-tools.js";
 import { warmAuditDatabases } from "../admin/audit-warmup.js";
 import { resolveProjectRoot } from "../project.js";
+import { terminateIdleYamlParseWorker } from "../yaml-parse-async.js";
 import {
   captureCommittedAclPreparation, commitSplitReadOnlyPolicy, getPolicyRuntimeStatus, installConfirmedAclPreparation,
   type CapturedPreparation
@@ -46,6 +47,10 @@ import {
   createSplitWalWriteRuntime, SPLIT_WAL_WRITE_TEST_ENV, type SplitWalWriteRuntime
 } from "./split-wal-write-runtime.js";
 import { assertLucySplitRuntimeEnabled } from "./split-runtime-gate.js";
+
+function yieldMacrotask(): Promise<void> {
+  return new Promise((resolve) => setImmediate(resolve));
+}
 
 function usesWalAuthority(): boolean {
   return process.env.LUCY_SPLIT_WAL_READONLY_TEST === "1";
@@ -279,12 +284,24 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
     skipLegacyAccessRecovery: usesWalWriteProfile(),
     preparePolicyAfterRecovery: async () => {
       const before = await readVersion();
+      // REQ-0171 D171-06 (SC-08): keep the heavy cold-start steps in separate macrotasks
+      // and never overlap the idle YAML Worker isolate with the policy compile.
+      await terminateIdleYamlParseWorker().catch(() => undefined);
+      await yieldMacrotask();
       await commitSplitReadOnlyPolicy(usesWalAuthority() ? before.raw : undefined);
+      await yieldMacrotask();
       const prepared = captureCommittedAclPreparation();
-      const verified = await readVersion();
+      // WAL authority: the cheap version probe proves the authority did not move, so the
+      // full cold-proof rebuild (render + parse of the whole document) is skipped. Any
+      // other probe answer falls back to the full re-read (fail closed as before).
+      const peeked = usesWalAuthority() && dataPlane.peekAuthorityVersion
+        ? await dataPlane.peekAuthorityVersion()
+        : null;
+      const verified = peeked !== null && peeked === before.version ? before : await readVersion();
       if (!prepared || verified.version !== before.version || verified.raw !== before.raw) {
         throw new Error("control_policy_preparation_unverified");
       }
+      await yieldMacrotask();
       await writeAclPreparationFile(projectRoot, verified.version, serialize(prepared));
       if (verified.policyRevision) {
         const { operationId, rev } = verified.policyRevision;

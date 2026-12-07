@@ -92,6 +92,7 @@ import {
   readCatalogReloads,
   type CatalogReloadsResponse
 } from "./catalog-reload";
+import { terminateIdleYamlParseWorker } from "./yaml-parse-async";
 import {
   CatalogAssetOverwriteRequiredError,
   CatalogAssetReadError,
@@ -4670,6 +4671,11 @@ async function startColdControlPlane(options: {
   // P1-39: 审计库两个连接的打开、建表迁移与外键盘点在监听之前完成，
   // 冷盘上不再落进 onReady 钩子（10 秒超时即进程退出）或首个请求。
   await warmAuditDatabases({ since: auditStartupSince });
+  if (options.preparePolicyAfterRecovery) {
+    // REQ-0171 D171-06 (SC-08): no idle YAML Worker isolate may overlap the pre-listen policy compile.
+    await terminateIdleYamlParseWorker().catch(() => undefined);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+  }
   await options.preparePolicyAfterRecovery?.();
   await options.beforeListen?.();
 

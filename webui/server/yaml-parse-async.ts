@@ -57,6 +57,20 @@ function scheduleIdleTerminate(): void {
   idleTimer.unref();
 }
 
+/**
+ * REQ-0171 D171-06 (SC-08) — release the idle parse Worker's V8 isolate now
+ * instead of waiting for {@link IDLE_TERMINATE_MS}, so it never overlaps the
+ * next heavy cold-start phase. No-op while any task is in flight; a task that
+ * arrives while terminating simply spawns a fresh Worker.
+ */
+export async function terminateIdleYamlParseWorker(): Promise<void> {
+  if (!activeWorker || inflight.size > 0) return;
+  clearIdleTimer();
+  const worker = activeWorker;
+  activeWorker = null;
+  await worker.terminate();
+}
+
 function failAllInflight(reason: Error): void {
   clearIdleTimer();
   const entries = [...inflight.values()];
@@ -91,8 +105,11 @@ function ensureWorker(): Worker {
     failAllInflight(error instanceof Error ? error : new Error(String(error)));
   });
   worker.on("exit", (code) => {
-    if (activeWorker === worker) activeWorker = null;
-    if (inflight.size > 0) {
+    // A superseded Worker (terminated while idle) must not fail tasks that
+    // already run on its replacement.
+    const wasActive = activeWorker === worker;
+    if (wasActive) activeWorker = null;
+    if (wasActive && inflight.size > 0) {
       failAllInflight(new Error(`YAML parse worker exited unexpectedly with code ${code}`));
     }
   });

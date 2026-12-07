@@ -1,6 +1,12 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
-import { readCatalogYaml } from "./catalog-yaml-cache";
+import { peekResidentCatalogYaml, readCatalogYaml } from "./catalog-yaml-cache";
+import {
+  OFF_THREAD_YAML_THRESHOLD_BYTES,
+  parseManifestOffMainThread,
+  shouldOffloadYamlParse,
+  terminateIdleYamlParseWorker
+} from "./yaml-parse-async";
 import { stringifySafe } from "./yaml-safe";
 import { safeWrite } from "./fs-safe";
 import { loadContentPaths } from "./paths";
@@ -242,45 +248,126 @@ async function readProjectConfig(projectRoot: string): Promise<ProjectConfig> {
   return { connections: out };
 }
 
-async function listManifests(projectRoot: string, connId: string): Promise<ManifestEntry[]> {
+/**
+ * REQ-0171 D171-06 (SC-08) — cold-start friendly manifest scan helpers.
+ *
+ * The scan yields to the event loop on a wall-clock budget so a 10k-table
+ * catalog never blocks the loop for the whole reload, and it never retains the
+ * full per-column YAML AST of a cold manifest (only `{ tables }` is needed).
+ */
+const REFRESH_YIELD_BUDGET_MS = 15;
+
+function createYielder(budgetMs = REFRESH_YIELD_BUDGET_MS): () => Promise<void> {
+  let last = performance.now();
+  return async () => {
+    if (performance.now() - last < budgetMs) return;
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    last = performance.now();
+  };
+}
+
+type ManifestScanResult = { tables: string[]; parseFailed: boolean };
+
+async function physicalTablesFromDoc(parsed: unknown, schema: string, yieldIfDue: () => Promise<void>): Promise<string[]> {
+  const doc = (parsed && typeof parsed === "object" ? parsed : {}) as { tables?: unknown };
+  const tables = doc.tables && typeof doc.tables === "object" ? (doc.tables as Record<string, unknown>) : {};
+  const physical: string[] = [];
+  for (const [sourceName, value] of Object.entries(tables)) {
+    await yieldIfDue();
+    if (!value || typeof value !== "object") continue;
+    const tableDef = value as Record<string, unknown>;
+    if (typeof tableDef.table === "string" && tableDef.table.trim()) {
+      physical.push(tableDef.table.trim());
+    } else {
+      physical.push(`${schema}.${sourceName}`);
+    }
+  }
+  return physical;
+}
+
+/**
+ * Large cold manifest: extract only the table names in the YAML Worker and keep
+ * nothing resident. Same result as the full-AST path, except that a non-object
+ * table value (malformed manifest) is counted like an object without `table`.
+ */
+async function physicalTablesOffMainThread(text: string, schema: string, yieldIfDue: () => Promise<void>): Promise<ManifestScanResult> {
+  let outcome: Awaited<ReturnType<typeof parseManifestOffMainThread>>;
+  try {
+    outcome = await parseManifestOffMainThread(text);
+  } catch {
+    return { tables: [], parseFailed: true };
+  }
+  if (outcome.status === "yaml_error") return { tables: [], parseFailed: true };
+  if (outcome.status !== "ok") return { tables: [], parseFailed: false };
+  const physical: string[] = [];
+  for (const sourceName of outcome.tableNames) {
+    await yieldIfDue();
+    const entry = Object.prototype.hasOwnProperty.call(outcome.tableEntries, sourceName)
+      ? outcome.tableEntries[sourceName]
+      : undefined;
+    physical.push(entry && entry.table.trim() ? entry.table.trim() : `${schema}.${sourceName}`);
+  }
+  return { tables: physical, parseFailed: false };
+}
+
+async function readManifestTables(
+  absPath: string,
+  schema: string,
+  size: number,
+  yieldIfDue: () => Promise<void>
+): Promise<ManifestScanResult> {
+  const resident = await peekResidentCatalogYaml(absPath);
+  if (resident) return { tables: await physicalTablesFromDoc(resident.value, schema, yieldIfDue), parseFailed: false };
+  if (size >= OFF_THREAD_YAML_THRESHOLD_BYTES) {
+    let text: string | null = null;
+    try {
+      text = await readFile(absPath, "utf8");
+    } catch {
+      return { tables: [], parseFailed: true };
+    }
+    if (shouldOffloadYamlParse(text)) return physicalTablesOffMainThread(text, schema, yieldIfDue);
+  }
+  let parsed: unknown;
+  try {
+    parsed = await readCatalogYaml(absPath);
+  } catch {
+    return { tables: [], parseFailed: true };
+  }
+  return { tables: await physicalTablesFromDoc(parsed, schema, yieldIfDue), parseFailed: false };
+}
+
+/**
+ * Visits the connection's manifests one at a time in stable schema order so
+ * only one manifest's table list is alive at once. Manifests outside the
+ * requested schema scope are skipped before any read/parse.
+ */
+async function scanManifests(
+  connId: string,
+  scopeSchemas: Set<string> | null,
+  yieldIfDue: () => Promise<void>,
+  visit: (manifest: ManifestEntry) => void
+): Promise<void> {
   const paths = await loadContentPaths();
   const dir = path.join(paths.semanticLayer, connId, "_schema");
   const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
-  const manifests: ManifestEntry[] = [];
-  for (const entry of entries) {
-    if (!entry.isFile() || !entry.name.endsWith(".yaml")) continue;
-    const schema = entry.name.replace(/\.yaml$/, "");
-    const absPath = path.join(dir, entry.name);
-    const relPath = path.posix.join("semantic-layer", connId, "_schema", entry.name);
+  const files = entries
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".yaml"))
+    .map((entry) => ({ name: entry.name, schema: entry.name.replace(/\.yaml$/, "") }))
+    .filter((file) => !scopeSchemas || scopeSchemas.has(file.schema));
+  // Stable, predictable order so test assertions are deterministic.
+  files.sort((a, b) => a.schema.localeCompare(b.schema));
+  for (const { name, schema } of files) {
+    await yieldIfDue();
+    const absPath = path.join(dir, name);
+    const filePath = path.posix.join("semantic-layer", connId, "_schema", name);
     const fileInfo = await stat(absPath).catch(() => null);
     if (!fileInfo || fileInfo.size === 0) {
-      manifests.push({ schema, filePath: relPath, tables: [], parseFailed: true });
+      visit({ schema, filePath, tables: [], parseFailed: true });
       continue;
     }
-    let parsed: unknown;
-    try {
-      parsed = await readCatalogYaml(absPath);
-    } catch {
-      manifests.push({ schema, filePath: relPath, tables: [], parseFailed: true });
-      continue;
-    }
-    const doc = (parsed && typeof parsed === "object" ? parsed : {}) as { tables?: unknown };
-    const tables = doc.tables && typeof doc.tables === "object" ? (doc.tables as Record<string, unknown>) : {};
-    const physical: string[] = [];
-    for (const [sourceName, value] of Object.entries(tables)) {
-      if (!value || typeof value !== "object") continue;
-      const tableDef = value as Record<string, unknown>;
-      if (typeof tableDef.table === "string" && tableDef.table.trim()) {
-        physical.push(tableDef.table.trim());
-      } else {
-        physical.push(`${schema}.${sourceName}`);
-      }
-    }
-    manifests.push({ schema, filePath: relPath, tables: physical, parseFailed: false });
+    const scanned = await readManifestTables(absPath, schema, fileInfo.size, yieldIfDue);
+    visit({ schema, filePath, ...scanned });
   }
-  // Stable, predictable order so test assertions are deterministic.
-  manifests.sort((a, b) => a.schema.localeCompare(b.schema));
-  return manifests;
 }
 
 export async function reloadCatalog(
@@ -292,6 +379,8 @@ export async function reloadCatalog(
   } finally {
     // Spec 174 §3.2 — an explicit catalog reload invalidates catalog-derived display data.
     bumpDisplayGeneration(["D", "P"]);
+    // REQ-0171 D171-06 — free the idle YAML Worker isolate before the next heavy cold-start phase.
+    await terminateIdleYamlParseWorker().catch(() => undefined);
   }
 }
 
@@ -300,7 +389,8 @@ async function reloadCatalogUnnotified(
   input: ReloadCatalogInput
 ): Promise<CatalogReloadRun> {
   const startedAt = new Date();
-  const warnings: CatalogReloadWarning[] = [];
+  const manifestWarnings: CatalogReloadWarning[] = [];
+  const configWarnings: CatalogReloadWarning[] = [];
 
   const config = await readProjectConfig(projectRoot);
   const configConnIds = Object.keys(config.connections);
@@ -309,23 +399,25 @@ async function reloadCatalogUnnotified(
   }
   const targetConnIds = input.connectionId ? [input.connectionId] : configConnIds;
   const scopeSchemas = input.schema ? new Set([input.schema]) : null;
+  const yieldIfDue = createYielder();
 
-  // Per-connection stats: manifest entries and physical table set.
-  const tableSetByConn: Record<string, Set<string>> = {};
-  const manifestSchemaSetByConn: Record<string, Set<string>> = {};
-
+  // Counters: prefer the connection filter when present, otherwise aggregate.
+  // One connection at a time: its table/schema sets are dropped before the next
+  // connection starts. Manifest warnings for every connection precede the
+  // config-derived warnings, as before.
+  let configuredSchemas = 0;
+  let manifestSchemas = 0;
+  let tables = 0;
+  let enabledTables = 0;
   for (const connId of targetConnIds) {
-    const manifests = await listManifests(projectRoot, connId);
-    const scopedManifests = scopeSchemas
-      ? manifests.filter((manifest) => scopeSchemas.has(manifest.schema))
-      : manifests;
-    const set = new Set<string>();
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    const tableSet = new Set<string>();
     const schemaSet = new Set<string>();
-    for (const m of scopedManifests) {
+    await scanManifests(connId, scopeSchemas, yieldIfDue, (m) => {
       schemaSet.add(m.schema);
-      for (const table of m.tables) set.add(table);
+      for (const table of m.tables) tableSet.add(table);
       if (m.parseFailed) {
-        warnings.push({
+        manifestWarnings.push({
           code: "MANIFEST_PARSE_FAILED",
           connectionId: connId,
           schema: m.schema,
@@ -333,7 +425,7 @@ async function reloadCatalogUnnotified(
           message: `无法解析 ${m.filePath}，已跳过该 schema 的表清单。`
         });
       } else if (m.tables.length === 0) {
-        warnings.push({
+        manifestWarnings.push({
           code: "SCHEMA_MANIFEST_EMPTY",
           connectionId: connId,
           schema: m.schema,
@@ -341,17 +433,8 @@ async function reloadCatalogUnnotified(
           message: `${m.schema} 的 manifest 存在但未声明任何表。`
         });
       }
-    }
-    tableSetByConn[connId] = set;
-    manifestSchemaSetByConn[connId] = schemaSet;
-  }
+    });
 
-  // Counters: prefer the connection filter when present, otherwise aggregate.
-  let configuredSchemas = 0;
-  let manifestSchemas = 0;
-  let tables = 0;
-  let enabledTables = 0;
-  for (const connId of targetConnIds) {
     const cfg = config.connections[connId];
     if (!cfg) continue;
     const enabledSet = new Set(cfg.enabled_tables);
@@ -376,17 +459,14 @@ async function reloadCatalogUnnotified(
         })
       : [...enabledSet];
     configuredSchemas += scopedConfiguredSchemas.size;
-    manifestSchemas += manifestSchemaSetByConn[connId]?.size ?? 0;
-    tables += tableSetByConn[connId]?.size ?? 0;
+    manifestSchemas += schemaSet.size;
+    tables += tableSet.size;
     enabledTables += scopedEnabledTables.length;
-
-    const tableSet = tableSetByConn[connId] ?? new Set<string>();
 
     // SCHEMA_MANIFEST_MISSING: configured schema has no local manifest file.
     for (const schema of scopedConfiguredSchemas) {
-      const hasManifest = (manifestSchemaSetByConn[connId] ?? new Set()).has(schema);
-      if (!hasManifest) {
-        warnings.push({
+      if (!schemaSet.has(schema)) {
+        configWarnings.push({
           code: "SCHEMA_MANIFEST_MISSING",
           connectionId: connId,
           schema,
@@ -399,8 +479,9 @@ async function reloadCatalogUnnotified(
     // ENABLED_TABLE_NOT_SCANNED: enabled_tables points to tables not in any
     // local manifest.
     for (const table of scopedEnabledTables) {
+      await yieldIfDue();
       if (!tableSet.has(table)) {
-        warnings.push({
+        configWarnings.push({
           code: "ENABLED_TABLE_NOT_SCANNED",
           connectionId: connId,
           table,
@@ -409,6 +490,7 @@ async function reloadCatalogUnnotified(
       }
     }
   }
+  const warnings: CatalogReloadWarning[] = [...manifestWarnings, ...configWarnings];
 
   const finishedAt = new Date();
   const status: CatalogReloadStatus = "success";
