@@ -68,6 +68,30 @@ func TestThreeChildBringUp(t *testing.T) {
 	}
 }
 
+// A wrapper-script control plane (argv[0] is not node) never receives the
+// injected flag, so the budget must also reach it through the environment.
+func TestControlPlaneReceivesV8BudgetEnv(t *testing.T) {
+	env := newTestEnv(t, nil)
+	env.initSpawns()
+	if !hasEnv(env.procs.envs[2], EnvV8OldSpaceMiB+"=384") {
+		t.Fatalf("control plane env lacks %s=384", EnvV8OldSpaceMiB)
+	}
+	for _, i := range []int{0, 1} {
+		if hasEnv(env.procs.envs[i], EnvV8OldSpaceMiB+"=384") {
+			t.Fatalf("child %d has no budget and must not receive the heap env", i)
+		}
+	}
+}
+
+func hasEnv(env []string, kv string) bool {
+	for _, e := range env {
+		if e == kv {
+			return true
+		}
+	}
+	return false
+}
+
 // Budget verification failure blocks admission and recycles the attempt.
 func TestBudgetVerifyGate(t *testing.T) {
 	env := newTestEnv(t, nil)

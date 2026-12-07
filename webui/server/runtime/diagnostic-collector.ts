@@ -1,5 +1,6 @@
 import { fork } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { boundedNodeChildEnv } from "./bounded-child-env.js";
 import type { ContentLayoutStatus } from "../content-layout.js";
 import type { KtxRuntimeStatus } from "../ktx-runtime.js";
 import type { ExecutionProbeResult, readMcpRuntimeStatus } from "../admin/mcp-runtime.js";
@@ -95,6 +96,7 @@ export function collectDiagnosticIo(
   return new Promise((resolve, reject) => {
     const child = forkProcess(fileURLToPath(new URL("./diagnostic-collector-worker.ts", import.meta.url)), [], {
       execArgv: ["--import", import.meta.resolve("tsx")],
+      env: boundedNodeChildEnv(),
       detached: process.platform !== "win32",
       stdio: ["ignore", "ignore", "ignore", "ipc"]
     });

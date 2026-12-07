@@ -37,11 +37,18 @@ export type DiagnosticSnapshotOptions = {
   staleAfterMs?: number;
   /** Optional initial generation (default 0). */
   initialGeneration?: number;
+  /**
+   * Periodic ticks are skipped while this returns true (at most
+   * MAX_DEFERRED_TICKS in a row, so published data stays inside staleAfterMs).
+   * Forced and UAT ticks are never deferred.
+   */
+  deferTick?: () => boolean;
 };
 
 const DEFAULT_INTERVAL_MS = 10_000;
 const DEFAULT_DEADLINE_MS = 5_000;
 const DEFAULT_STALE_AFTER_MS = 30_000;
+const MAX_DEFERRED_TICKS = 2;
 
 export type DiagnosticSnapshotStartOptions = {
   /**
@@ -66,6 +73,8 @@ export class DiagnosticSnapshotService {
   private readonly intervalMs: number;
   private readonly deadlineMs: number;
   private readonly staleAfterMs: number;
+  private readonly deferTick?: () => boolean;
+  private deferredTicks = 0;
 
   private generation: number;
   private published: PublishedRecord | null = null;
@@ -86,6 +95,7 @@ export class DiagnosticSnapshotService {
     this.intervalMs = options.intervalMs ?? DEFAULT_INTERVAL_MS;
     this.deadlineMs = options.deadlineMs ?? DEFAULT_DEADLINE_MS;
     this.staleAfterMs = options.staleAfterMs ?? DEFAULT_STALE_AFTER_MS;
+    this.deferTick = options.deferTick;
     this.generation = options.initialGeneration ?? 0;
   }
 
@@ -148,6 +158,11 @@ export class DiagnosticSnapshotService {
     if (now - this.lastStartMono < this.intervalMs && this.lastStartMono !== Number.NEGATIVE_INFINITY) {
       return;
     }
+    if (this.deferTick?.() && this.deferredTicks < MAX_DEFERRED_TICKS) {
+      this.deferredTicks += 1;
+      return;
+    }
+    this.deferredTicks = 0;
     this.lastStartMono = now;
     this.collectorPromise = this.runCollector();
   }
