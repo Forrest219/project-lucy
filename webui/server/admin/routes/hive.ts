@@ -101,12 +101,20 @@ class HiveManagedProbeError extends Error {
   constructor(readonly category: string) { super("Hive 连接测试失败"); }
 }
 
+const PROBE_FAILURES: Record<string, { status: number; code: string; message: string }> = {
+  invalid: { status: 400, code: "HIVE_CONNECTION_INVALID", message: "Hive 连接参数或凭据不符合要求" },
+  auth: { status: 422, code: "HIVE_PROBE_AUTH_FAILED", message: "Hive 连接认证失败" },
+  network: { status: 422, code: "HIVE_PROBE_NETWORK_FAILED", message: "无法连接到 Hive 服务端，请检查主机与端口" },
+  timeout: {
+    status: 422,
+    code: "HIVE_PROBE_TIMEOUT",
+    message: "Hive 连接测试超时：可能是认证方式或传输与 HS2 配置不匹配（NONE／NOSASL／LDAP），也可能是网络不可达"
+  }
+};
+
 function sendProbeFailure(reply: FastifyReply, category: string) {
-  return reply.status(category === "invalid" ? 400 : 422).send(errorBody(
-    category === "invalid" ? "HIVE_CONNECTION_INVALID" : category === "auth" ? "HIVE_PROBE_AUTH_FAILED" : "HIVE_PROBE_FAILED",
-    category === "invalid" ? "Hive 连接参数或凭据不符合要求" : category === "auth" ? "Hive 连接认证失败" : "Hive 连接测试失败",
-    { category }
-  ));
+  const failure = PROBE_FAILURES[category] ?? { status: 422, code: "HIVE_PROBE_FAILED", message: "Hive 连接测试失败" };
+  return reply.status(failure.status).send(errorBody(failure.code, failure.message, { category }));
 }
 
 function withConnection(current: HiveConnection[], connection: HiveConnection): HiveConnection[] {

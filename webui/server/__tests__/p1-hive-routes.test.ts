@@ -421,6 +421,30 @@ describe("Hive managed connection probe", () => {
   });
 });
 
+describe("Hive probe failure classification", () => {
+  it.each([
+    ["network", "HIVE_PROBE_NETWORK_FAILED", "主机与端口"],
+    ["timeout", "HIVE_PROBE_TIMEOUT", "认证方式"],
+    ["internal", "HIVE_PROBE_FAILED", "Hive 连接测试失败"]
+  ])("reports %s as %s without remote detail", async (category, code, hint) => {
+    const probe = vi.fn().mockResolvedValue({ ok: false, category, detail: "do not expose" });
+    const app = buildApp({ probe });
+    try {
+      const result = await app.inject({
+        method: "POST",
+        url: "/api/admin/hive/connections/probe",
+        payload: { connection: { id: "hive-demo", host: "hs2", auth: { kind: "none" } } }
+      });
+      expect(result.statusCode).toBe(422);
+      expect(result.json().error.code).toBe(code);
+      expect(result.json().error.message).toContain(hint);
+      expect(result.body).not.toContain("do not expose");
+    } finally {
+      await app.close();
+    }
+  });
+});
+
 describe("Hive managed credential lifecycle", () => {
   it("keeps the existing credential on failed edit and clears it on delete", async () => {
     const probe = vi.fn().mockResolvedValue({ ok: true, serverVersion: "4.0.0" });

@@ -361,7 +361,7 @@ export function createManagedHs2Worker(dependencies: HS2WorkerDependencies = {})
     cancel(correlationId) {
       inflight.get(correlationId)?.();
     },
-    async probe(connection, deadlineMs = 15000) {
+    async probe(connection, deadlineMs = 8000) {
       const response = await runChildRequest({
         requestId: randomUUID(),
         op: "probe",

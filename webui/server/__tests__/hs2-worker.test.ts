@@ -9,7 +9,7 @@
  * The bridge never imports hive-driver; tests inject a fake spawn so no real
  * child process is forked here. Live end-to-end coverage stays with Batch 5.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   bindHs2Connection,
   createManagedHs2Worker,
@@ -311,6 +311,23 @@ describe("A3-BRIDGE-04 metadata surface", () => {
     const result = await worker.probe(CONNECTION);
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.serverVersion).toBe("3.1.3000.7.2.15-1");
+  });
+
+  it("probe gives up after 8 seconds so a mismatched auth mode is reported quickly", async () => {
+    vi.useFakeTimers();
+    try {
+      const { spawn } = makeSpawn({ manual: true });
+      const worker = createManagedHs2Worker({ spawn });
+      let settled = false;
+      const pending = worker.probe(CONNECTION).then((result) => { settled = true; return result; });
+      await vi.advanceTimersByTimeAsync(7_999);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      const result = await pending;
+      expect(result).toMatchObject({ ok: false, category: "timeout" });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("listTablesAndColumnsViaThrift returns the child's tables", async () => {
