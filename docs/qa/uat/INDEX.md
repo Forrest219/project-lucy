@@ -132,7 +132,7 @@
 
 | Suite | 总账 ID | 用例 | 环境 | 最近跑次 | 结果 |
 |---|---|---|---|---|---|
-| `UAT-SUITE-CONTEXT-CONTENT` | P1-77／REQ-030-098 | [`UAT-CTX-DEFAULT-*`](suites/context-content/cases.md#默认使用业务上下文) · [PERF](suites/context-content/cases.md#uat-ctx-default-perf) · [MIX](suites/context-content/cases.md#uat-ctx-default-mix) | 隔离 Docker `target-3m`／2C·2Gi＋双宿主 CLI | 改前诊断 [KSCC](suites/context-content/runs/2026-11-23-kscc-ctx-default.md)／[Kimi](suites/context-content/runs/2026-11-23-kimi-ctx-default.md)（2026-11-23，`322438a2`）；SC-08 工程证据 [2026-12-08](../../../inbox/uat-ctx-default-2026-12-08/README.md) | **NOT RUN**（v1.1 正式候选。改前 KSCC 01 PASS，02／03／04 自然 FAIL、显式 PASS；Kimi 未复现，属诊断证据。当次宿主替换见原跑次。A 以正式通过 P1-75 G1／G2 的候选为准。） |
+| `UAT-SUITE-CONTEXT-CONTENT` | P1-77／REQ-030-098 | [`UAT-CTX-DEFAULT-*`](suites/context-content/cases.md#默认使用业务上下文) · [PERF](suites/context-content/cases.md#uat-ctx-default-perf) · [MIX](suites/context-content/cases.md#uat-ctx-default-mix) | 隔离 Docker `target-3m`／2C·2Gi＋双宿主 CLI（`kscc`／`ksxc`） | 改前诊断 [KSCC](suites/context-content/runs/2026-11-23-kscc-ctx-default.md)／[Kimi](suites/context-content/runs/2026-11-23-kimi-ctx-default.md)（2026-11-23，`322438a2`）；SC-08 工程证据 [2026-12-08](../../../inbox/uat-ctx-default-2026-12-08/README.md) | **NOT RUN**（Spec **v1.2 解耦**：A/B＝同构建开关对照，MIX 分母自带；正式 UAT 独立推进。改前 KSCC 01 PASS，02／03／04 自然 FAIL、显式 PASS；Kimi 未复现，属诊断证据。） |
 
 ## 一键入口（本机）
 

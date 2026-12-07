@@ -2,9 +2,9 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 实施计划 / v1.1 |
+| 文档类型 / 版本 | 实施计划 / v1.2 |
 | 日期 / 功能编号 | 2026-11-23 / P1-77／REQ-030-098 |
-| 状态 | S4.1｜UAT 进行中（2026-12-06 阶段对齐，镜像 Spec；B1 同源 C1–C4/C6 已入完整／基础指引，B2 判定器 27/27 PASS）。2026-11-30 wave3 `R0` 规模预检 PASS，双宿主 live／PERF／MIX 因前置依赖 REQ-030-096 候选 A 未封存而 BLOCKED，按合同默认行为维持候选 A。 |
+| 状态 | S4.1｜UAT 独立推进（v1.2，2026-12-08 委托人授权，镜像 Spec v1.2 解耦：A/B＝同构建开关对照、MIX 分母自带；B2 判定器 28/28、采集器 convert 已落地）。 |
 | 授权边界 | 本轮授权覆盖 Spec、UAT 设计和任务批次落盘。运行代码、正式测程开发及候选 UAT 执行以对应开发授权为准。 |
 | 验收 | [Spec](../specs/lucy-20261123-default-business-context-adoption-spec.md) SC-01–SC-08，挂 [UAT-SUITE-CONTEXT-CONTENT](../qa/uat/suites/context-content/suite.md) 默认使用业务上下文组。 |
 
@@ -14,7 +14,7 @@
 
 ## 开工前置
 
-- [P1-75 并行任务批次 A](lucy-20261123-interactive-read-resilience-plan.md#并行任务批次) 全部通过。封存单独候选 A 的构建、镜像、G1／G2 原始回执和夹具哈希。收到 P1-77 的开发授权后，从 A 为 B1 和 B2 分配独立工作区。
+- **v1.2 解耦**：不再以 P1-75 批次 A 为前置。以一个干净候选（`gitDirty=false` 冻结构建）为 A／B 共同基座：A＝`LUCY_CONTEXT_ADOPTION_INSTRUCTIONS=0` 关闭本条指引，B＝同一构建叠加本条。封存该构建、镜像摘要与夹具哈希；宿主为 `kscc`／`ksxc`（adapter 已就绪）。
 - 冻结两种宿主及模型、原生 MCP 接入、身份、端口和隔离 Docker 夹具。每题的正文标记、独立 SQL 核对值、工具 ACL 及四类缺失控制条件按 [UAT 夹具](../qa/uat/suites/context-content/fixtures.md#默认使用业务上下文夹具) 和用例核对。用 A 收集显式正确路径样本，封存逐题时限后执行 B 正式测试。
 - 共用构建、测试账号、夹具及脱敏证据字段。各 Agent 独立写自己的实现与自动化测试，协调 Agent 负责合流、正式性能窗和测试台登记。局部回归使用独立端口和卷，正式性能窗与浏览器占用串行。
 
@@ -34,9 +34,9 @@
 
 ### 合流验收
 
-1. 协调 Agent 确认两个任务的文件归属、基线及测试结果，合成候选 B。归因时仅切换规则，按宿主分别保存完整和基础指引的实际响应及正文／查询关联。
-2. 依 [PERF](../qa/uat/suites/context-content/cases.md#uat-ctx-default-perf) 复算普通题、已治理题及依赖题耗时。依 [MIX](../qa/uat/suites/context-content/cases.md#uat-ctx-default-mix) 使用真实前台浏览器、50 路基础负载与追加上下文会话，验收相同门槛。
-3. 任一必做失败或缺证，维持候选 A 的默认行为，由归属任务修复并在新的候选复验。候选 B 只在 SC-01–SC-08 均通过后进入默认路径。
+1. 协调 Agent 确认两个任务的文件归属、基线及测试结果，合成候选 B（同一构建开关对照）。归因时仅切换开关，按宿主分别保存完整和基础指引的实际响应及正文／查询关联。
+2. 依 [PERF](../qa/uat/suites/context-content/cases.md#uat-ctx-default-perf) 复算普通题、已治理题及依赖题耗时（开关 A/B 交错）。依 [MIX](../qa/uat/suites/context-content/cases.md#uat-ctx-default-mix) 使用真实前台浏览器、自带 50 路基础负载与追加上下文会话：追加负载旅程全部首尝试正确且相对 A 不劣化即通过；50 路原门槛照实测披露，未达按归因登记为候选负载缺口（`REQ-0171` 范畴）。
+3. 任一必做失败或缺证，维持开关关闭行为，由归属任务修复并在新的候选复验。候选 B 只在 SC-01–SC-08 均通过后进入默认路径（开关默认开启）。
 
 ## 验收与完成定义
 

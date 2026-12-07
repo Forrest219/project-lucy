@@ -35,7 +35,7 @@
 
 改前基线（2026-11-23，`322438a2`）：[kscc 跑次](runs/2026-11-23-kscc-ctx-default.md) 复现「需提示才可用」（02/03/04 自然 FAIL、显式 PASS）；[kimi 跑次](runs/2026-11-23-kimi-ctx-default.md) 自然问句均主动采用。必做宿主 Claude/Cursor CLI 本机未装，经委托人当次指示以 kscc＋kimi 替换，基线不构成套件 PASS。
 
-以独立通过 P1-75 的 Docker 候选为 A，以叠加 P1-77 的候选为 B。使用 Claude Code CLI 和 Cursor Agent CLI 的原生 MCP 接入。前置 R0、普通题、自然与显式对照、已治理直通、子结论兜底、[PERF](cases.md#uat-ctx-default-perf) 和 [MIX](cases.md#uat-ctx-default-mix) 均为必做。MIX 同时用真实前台浏览器分开记录名册页面和 API 时延。
+**v1.2 解耦**：以同一冻结构建的开关对照为 A／B——A＝`LUCY_CONTEXT_ADOPTION_INSTRUCTIONS=0` 关闭本条指引，B＝同一构建叠加 P1-77（开关默认开启）；不再以 REQ-030-096 的判定作为前置。宿主为 `kscc`／`ksxc`（adapter 已就绪；如当日具备 Claude Code／Cursor Agent CLI 则按 cases 双宿主口径登记）。前置 R0、普通题、自然与显式对照、已治理直通、子结论兜底、[PERF](cases.md#uat-ctx-default-perf) 和 [MIX](cases.md#uat-ctx-default-mix) 均为必做。MIX 同时用真实前台浏览器分开记录名册页面和 API 时延。
 
 此组未来跑次使用 `runs/YYYY-MM-DD-<agent>-ctx-default.md`，按用例表逐项记录。现有 `judge-context-content.mjs` 继续覆盖原真读真用与 ACL 组。默认使用业务上下文组的测程及复算判定由配对 Plan 的 B2 交付，判定登记在测试台。
 

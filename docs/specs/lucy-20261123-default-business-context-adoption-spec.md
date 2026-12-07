@@ -2,12 +2,13 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 功能 Spec / v1.1 |
+| 文档类型 / 版本 | 功能 Spec / v1.2 |
 | 日期 / 产品线 | 2026-11-23 / 0.30.0（`lucy-v0.30`） |
 | 功能编号 | P1-77／REQ-030-098 |
 | 台账号 | 无 |
 | 阶段 | S4.1 |
-| 状态 | S4.1｜UAT 进行中（2026-12-06 阶段对齐；B1 同源 C1–C4/C6 已入完整／基础指引，B2 判定器 27/27 PASS）。2026-11-30 wave3 `R0` 规模预检 PASS（[跑次](../qa/uat/suites/context-content/runs/2026-11-30-cursor-wave3-098-ctx-default.md)），双宿主 live／PERF／MIX 因前置依赖 REQ-030-096 候选 A 未封存而 BLOCKED，按合同默认行为维持候选 A。 |
+| 状态 | S4.1｜UAT 独立推进（v1.2 解耦修订，2026-12-08 委托人授权）。B1 同源 C1–C4/C6 已入完整／基础指引；B2 判定器 28/28、采集器离线回放 2026-11-23 轨迹方向性核对完成。旧门控「候选取决于 REQ-030-096 封存」解除：出口改为同构建开关对照，MIX 分母自带，正式 UAT 独立推进。 |
+| 解耦修订 | 2026-12-08 v1.2（委托人 xingchen 授权）：① 出口 A/B 定义改为**同一冻结构建开关对照**——A＝以 `LUCY_CONTEXT_ADOPTION_INSTRUCTIONS=0` 关闭本条指引的同一构建，B＝同一构建叠加本条（开关默认开启）；不再以 REQ-030-096 的判定作为前置。② MIX 分母改为**自带**（当前候选上自跑 50 路握手＋50 路独立问数与三窗运维），MIX 的 098 判定口径为「追加上下文负载的旅程全部首尝试正确且相对 A 侧不劣化」；50 路原可用性门槛照实测并披露，若未达按归因登记为候选负载缺口（`REQ-0171` 范畴），不构成 098 的 FAIL，也不阻断其余 SC 的 S5 准入（INDEX 判定如实登记）。③ 删除「通过前默认使用 A」条款：开关默认即 B。④ [处置单](../roadmap/lucy-20261206-stalled-intermediate-stage-triage.md) 098 去向同步为「独立收口」。⑤ 宿主按 [cases](../qa/uat/suites/context-content/fixtures.md) 双宿主口径执行（`kscc`／`ksxc` adapter 已就绪）。 |
 | 授权边界 | 2026-11-23 委托人批准修订两份 Spec、对应 UAT 和并行任务批次；同日明示「完成落地和测试」＝运行代码＋测程开发授权。正式 UAT／INDEX 登记仍须实测回执。 |
 | 需求 / 验收 | [总账 P1-77](../plans/lucy-20261107-lucy-0-30-feature-inventory-pool.md) · [REQ-030-098](../plans/lucy-20261102-lucy-0-30-0-requirement-pool-plan.md#req-030-098数据问答默认主动采用业务上下文) · 验收 SC-01–SC-08（挂 [`UAT-SUITE-CONTEXT-CONTENT`](../qa/uat/suites/context-content/suite.md)「默认使用业务上下文」组） |
 | 配对计划 | [P1-77 实施 Plan](../plans/lucy-20261123-default-business-context-adoption-plan.md) · [跨 Spec 批次顺序](../plans/lucy-20261123-interactive-read-resilience-plan.md#并行任务批次) |
@@ -17,7 +18,7 @@
 
 - 层级：功能合同
 - 本条承诺：Lucy 数据问答运行时指导（MCP `initialize` 注入，**双载体**：动态角色化生成器 [`buildRoleAwareInstructionsUntimed`](../../webui/server/proxy/mcp-proxy.ts) 与 fallback [`webui/config/data-qa-instructions.md`](../../webui/config/data-qa-instructions.md)）在保留「纯语义最短路径」的同时：口径类自然问句先核对**已治理口径**、仅对缺失的业务定义补充检索已授权业务 Wiki；规程类自然问句引导检索已授权业务 Skill 并按规程作答；依据缺失时按子结论诚实标注不可得，不自定义口径、不编造规程；**Lucy 承诺的是其下发的指导文本，宿主是否采纳由 UAT 逐宿主判定，本合同不承诺宿主行为**。
-- 本条出口：在 P1-75 单独通过 G1／G2 后，使用该候选作为 A，叠加本条成为 B。SC-01–SC-08 全部通过，含动态／基础指引注入、真实宿主质量、首条正确结果和整题速度，以及 50 路同窗下的原可用性门槛。通过前，产品默认使用 A 的指导。
+- 本条出口：A＝同一冻结构建、以 `LUCY_CONTEXT_ADOPTION_INSTRUCTIONS=0` 关闭本条指引的对照；叠加本条（开关开启）为 B（v1.2）。SC-01–SC-08 全部通过，含动态／基础指引注入、真实宿主质量、首条正确结果和整题速度，以及 MIX 追加负载下的相对不劣化（50 路原门槛照实测并披露，未达按「解耦修订」② 归因 defer）。产品默认即 B（开关默认开启）。
 - 不在本条出口：宿主模型的采纳率保证；Wiki／Skill 的通道、ACL、索引、正文读取能力（同套件真读真用＋ACL 组已证）；`wiki_search` 摘要截断语义（观察项另立）；WebUI 治理控制台；任何模型侧或宿主侧改动。
 - 上线关系：本条收口不表示可上线。
 
