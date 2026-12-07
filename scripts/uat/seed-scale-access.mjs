@@ -52,16 +52,18 @@ function docker(...args) {
 
 function withOfflineAccessWriter(update) {
   const image = docker("inspect", "-f", "{{.Image}}", LUCY).toString().trim();
-  const user = docker("inspect", "-f", "{{.Config.User}}", LUCY).toString().trim();
   docker("image", "inspect", image);
   const wasRunning = docker("inspect", "-f", "{{.State.Running}}", LUCY).toString().trim() === "true";
   if (wasRunning) docker("stop", LUCY);
 
-  // Run as the same user and image against the stopped instance's volume.
+  // Run as root and image against the stopped instance's volume. The fixture
+  // writer preserves the original file's uid/gid/mode; only root may fchown
+  // across uid boundaries (host-mapped volumes can carry e.g. 503:20), and a
+  // non-root writer fails with EPERM there (2026-12-07 mip-uat seed defect).
   // No network or service entrypoint is needed to update this fixture.
   const runNode = (script, input, ...args) => execFileSync("docker", [
     "run", "--rm", "--pull", "never", "-i", "--network", "none", "--volumes-from", LUCY,
-    ...(user ? ["--user", user] : []), "--entrypoint", "node", image,
+    "--user", "0", "--entrypoint", "node", image,
     "-e", script, ACCESS_YAML, ...args,
   ], { input, stdio: ["pipe", "pipe", "pipe"], maxBuffer: 16 * 1024 * 1024 });
 
