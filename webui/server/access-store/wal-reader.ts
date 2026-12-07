@@ -64,6 +64,22 @@ export async function openWalDataPlaneReader(projectRoot: string): Promise<Acces
         return unresolved();
       }
     },
+    async peekAuthorityVersion(): Promise<string | null> {
+      if (closed) return null;
+      try {
+        return db.transaction((): string | null => {
+          const row = db.prepare(`SELECT r.policy_rev, r.access_config_digest
+            FROM policy_revisions r JOIN authority_metadata a ON a.policy_rev = r.policy_rev
+            JOIN migration_state m ON m.status = 'completed' AND m.singleton = 1
+            WHERE a.singleton = 1`).get() as { policy_rev: number; access_config_digest: string } | undefined;
+          if (!row) return null;
+          if (db.prepare("SELECT 1 FROM idempotency_keys WHERE status = 'recovery_required' LIMIT 1").get()) return null;
+          return `wal-${row.policy_rev}-${row.access_config_digest}`;
+        })();
+      } catch {
+        return null;
+      }
+    },
     async readGuardState(identity) {
       if (closed) return null;
       try { return readWalGuardState(db, identity); } catch { return null; }
