@@ -377,3 +377,42 @@ describe("Hive managed connection probe", () => {
     }
   });
 });
+
+describe("Hive managed credential lifecycle", () => {
+  it("keeps the existing credential on failed edit and clears it on delete", async () => {
+    const probe = vi.fn().mockResolvedValue({ ok: true, serverVersion: "4.0.0" });
+    const app = buildApp({ probe });
+    const id = "hive-managed";
+    const pathToSecret = path.join(projectRoot, ".lucy", "hive-secrets", `${id}-password`);
+    const url = "/api/admin/hive/connections";
+    const connection = {
+      id, host: "hs2", port: 10000,
+      auth: { kind: "ldap", username: "fixture", password_ref: `secret://hive/${id}/password` }
+    };
+    try {
+      const saved = await app.inject({ method: "POST", url, payload: { dryRun: false, connection, credential: "fixture-original" } });
+      expect(saved.statusCode).toBe(200);
+      expect(await readFile(pathToSecret, "utf8")).toBe("fixture-original");
+      const { stat } = await import("node:fs/promises");
+      expect((await stat(pathToSecret)).mode & 0o777).toBe(0o600);
+      expect((await stat(path.dirname(pathToSecret))).mode & 0o777).toBe(0o700);
+      const baseline = await readHiveYaml();
+      expect(baseline).toContain(`secret://hive/${id}/password`);
+      expect(baseline).not.toContain("fixture-original");
+
+      probe.mockResolvedValue({ ok: false, category: "network", detail: "connection failed" });
+      const failed = await app.inject({ method: "POST", url, payload: {
+        dryRun: false, connection: { ...connection, port: 1 }, credential: "fixture-new"
+      } });
+      expect(failed.statusCode).toBe(422);
+      expect(await readHiveYaml()).toBe(baseline);
+      expect(await readFile(pathToSecret, "utf8")).toBe("fixture-original");
+
+      const removed = await app.inject({ method: "DELETE", url: `${url}/${id}` });
+      expect(removed.statusCode).toBe(200);
+      await expect(readFile(pathToSecret)).rejects.toMatchObject({ code: "ENOENT" });
+    } finally {
+      await app.close();
+    }
+  });
+});
