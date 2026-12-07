@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HiveConnectionDrawer } from "../components/connections/HiveConnectionDrawer";
 
@@ -22,11 +22,13 @@ function json(data: unknown) {
 
 function renderDrawer(id?: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const onClose = vi.fn();
   render(
     <QueryClientProvider client={client}>
-      <HiveConnectionDrawer id={id} onClose={vi.fn()} />
+      <HiveConnectionDrawer id={id} onClose={onClose} />
     </QueryClientProvider>
   );
+  return { client, onClose };
 }
 
 function stubSync(tables: Promise<unknown>) {
@@ -74,5 +76,42 @@ describe("Hive 连接抽屉", () => {
     renderDrawer("hive-demo");
     fireEvent.click(await screen.findByRole("button", { name: "同步分区画像" }));
     expect(await screen.findByText("库内未发现用户表")).toBeInTheDocument();
+  });
+
+  it("操作进行中关闭按钮禁用，Esc 也不会关闭抽屉，结束后恢复", async () => {
+    let resolve!: (tables: unknown) => void;
+    stubSync(new Promise((done) => { resolve = done; }));
+    const { onClose } = renderDrawer("hive-demo");
+    fireEvent.click(await screen.findByRole("button", { name: "同步分区画像" }));
+    await screen.findByText("正在同步分区画像…");
+    expect(screen.getByTestId("hive-connection-drawer-close")).toBeDisabled();
+    fireEvent.keyDown(screen.getByTestId("hive-connection-drawer"), { key: "Escape" });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId("hive-connection-drawer")).toBeInTheDocument();
+
+    resolve([]);
+    await screen.findByText("库内未发现用户表");
+    await waitFor(() => expect(screen.getByTestId("hive-connection-drawer-close")).toBeEnabled());
+  });
+
+  it("保存与同步的完成提示不等待列表刷新", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/sync-metadata")) return json({ tables: [
+        { physicalTable: "default.orders_part", partitionStatus: "partitioned", partitionKeys: [{ name: "dt" }] }
+      ] });
+      if (url.endsWith("/enabled-tables") && init?.method === "PUT") return json({ written: true });
+      if (url.endsWith("/api/admin/hive/connections")) return json({ hive: [SAVED] });
+      return json({});
+    }));
+    const { client } = renderDrawer("hive-demo");
+    // Other connections' probes keep the list refetching for seconds; the drawer must not wait for them.
+    client.invalidateQueries = vi.fn(() => new Promise<void>(() => {}));
+    fireEvent.click(await screen.findByRole("button", { name: "同步分区画像" }));
+    expect(await screen.findByText("分区画像已更新")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "保存启用表范围" }));
+    expect(await screen.findByText("启用表范围已保存")).toBeInTheDocument();
+    expect(client.invalidateQueries).toHaveBeenCalled();
   });
 });

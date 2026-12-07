@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiDelete, apiGet, apiPost, apiPut } from "../../lib/apiClient";
 import { validateConnectionId } from "../../lib/connectionId";
@@ -37,20 +37,22 @@ export function HiveConnectionDrawer({ id, existingIds = [], onClose, onBack }: 
     enabled: Boolean(id)
   });
   const configuration = saved.data?.hive.find((entry) => entry.id === id);
+  const [busy, setBusy] = useState(false);
   return (
-    <SideDrawer open onClose={onClose} title={id ? "编辑 Hive 连接" : "新建 Hive 连接"} data-testid="hive-connection-drawer">
+    <SideDrawer open onClose={onClose} closeDisabled={busy} title={id ? "编辑 Hive 连接" : "新建 Hive 连接"} data-testid="hive-connection-drawer">
       {!id || configuration
-        ? <HiveConnectionForm key={id ?? "new"} saved={configuration} existingIds={existingIds} onClose={onClose} onBack={onBack} />
+        ? <HiveConnectionForm key={id ?? "new"} saved={configuration} existingIds={existingIds} onClose={onClose} onBack={onBack} onBusyChange={setBusy} />
         : <p role={saved.isError ? "alert" : "status"}>{saved.isError ? "无法读取 Hive 连接配置" : saved.data ? "Hive 连接不存在" : "正在读取连接配置"}</p>}
     </SideDrawer>
   );
 }
 
-function HiveConnectionForm({ saved, existingIds, onClose, onBack }: {
+function HiveConnectionForm({ saved, existingIds, onClose, onBack, onBusyChange }: {
   saved?: Saved;
   existingIds: string[];
   onClose: () => void;
   onBack?: () => void;
+  onBusyChange: (busy: boolean) => void;
 }) {
   const client = useQueryClient();
   const [id, setId] = useState(saved?.id ?? "");
@@ -66,6 +68,10 @@ function HiveConnectionForm({ saved, existingIds, onClose, onBack }: {
   const [error, setError] = useState("");
   const [pending, setPending] = useState("");
   const busy = pending !== "";
+  useEffect(() => {
+    onBusyChange(busy);
+    return () => onBusyChange(false);
+  }, [busy, onBusyChange]);
   const [tables, setTables] = useState<Table[] | null>(null);
   const [enabled, setEnabled] = useState<string[]>(saved?.enabledTables ?? []);
   const route = `${PATH}/${encodeURIComponent(id)}`;
@@ -106,13 +112,15 @@ function HiveConnectionForm({ saved, existingIds, onClose, onBack }: {
     }
   }
 
-  async function refresh() {
-    await Promise.all([
+  // The write is already acknowledged by the API. Refetching the list also re-probes unrelated
+  // connections, so the drawer must not wait for it before reporting the result.
+  function refresh() {
+    void Promise.all([
       client.invalidateQueries({ queryKey: queryKeys.project }),
       client.invalidateQueries({ queryKey: queryKeys.connections }),
       client.invalidateQueries({ queryKey: queryKeys.sources }),
       client.invalidateQueries({ queryKey: ["hive-connection"] })
-    ]);
+    ]).catch(() => undefined);
   }
 
   return (
@@ -158,7 +166,7 @@ function HiveConnectionForm({ saved, existingIds, onClose, onBack }: {
           })}>预览</Button>
           : <Button disabled={!canSave || busy} onClick={() => void run("正在连通测试并保存…", async () => {
             await apiPost(PATH, { connection, dryRun: false, ...(credential ? { credential } : {}) });
-            await refresh();
+            refresh();
             onClose();
           })}>{saved ? "保存修改" : "确认创建"}</Button>}
       </div>
@@ -167,14 +175,14 @@ function HiveConnectionForm({ saved, existingIds, onClose, onBack }: {
           <Button variant="secondary" disabled={busy} onClick={() => void run("正在同步分区画像…", async () => {
             const result = await apiPost<{ tables: Table[] }>(`${route}/sync-metadata`, { database: saved.defaultDatabase });
             setTables(result.tables);
-            await refresh();
+            refresh();
             setMessage("分区画像已更新");
           })}>同步分区画像</Button>
           <Button variant="secondary" disabled={busy} onClick={() => void (async () => {
             if (!await requestConfirm({ title: "删除 Hive 连接", description: <span className="notranslate" translate="no">{saved.id}</span>, confirmLabel: "删除连接", tone: "danger" })) return;
             await run("正在删除连接…", async () => {
               await apiDelete(route);
-              await refresh();
+              refresh();
               onClose();
             });
           })()}>删除连接</Button>
@@ -196,7 +204,7 @@ function HiveConnectionForm({ saved, existingIds, onClose, onBack }: {
           </li>)}</ul>
           <div><Button variant="secondary" disabled={busy} onClick={() => void run("正在保存启用表范围…", async () => {
             await apiPut(`/api/connections/${encodeURIComponent(saved.id)}/enabled-tables`, { enabledTables: enabled, dryRun: false });
-            await refresh();
+            refresh();
             setMessage("启用表范围已保存");
           })}>保存启用表范围</Button></div>
         </> : null}

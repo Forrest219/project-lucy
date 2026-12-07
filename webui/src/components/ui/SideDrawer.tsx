@@ -6,6 +6,8 @@ export type SideDrawerSize = "sm" | "md" | "lg";
 export type SideDrawerProps = {
   open: boolean;
   onClose: () => void;
+  /** Disables the close button and ignores Esc / overlay dismissal while an action is in flight. */
+  closeDisabled?: boolean;
   size?: SideDrawerSize;
   title: ReactNode;
   description?: ReactNode;
@@ -27,6 +29,7 @@ const SIZE_CLASS: Record<SideDrawerSize, string> = {
 export function SideDrawer({
   open,
   onClose,
+  closeDisabled = false,
   size = "md",
   title,
   description,
@@ -41,7 +44,7 @@ export function SideDrawer({
     <Dialog.Root
       open={open}
       onOpenChange={(next) => {
-        if (!next) onClose();
+        if (!next && !closeDisabled) onClose();
       }}
     >
       <Dialog.Portal>
@@ -63,6 +66,7 @@ export function SideDrawer({
             </div>
             <Dialog.Close
               type="button"
+              disabled={closeDisabled}
               className="pl-btn pl-btn--ghost pl-drawer-close"
               aria-label="关闭"
               data-testid={`${testId}-close`}
