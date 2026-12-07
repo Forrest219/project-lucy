@@ -499,13 +499,25 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
         const deadline = performance.now() + 22_000;
         let snapshot = initialSnapshot;
         let bytes = await readAclPreparationFile(projectRoot, snapshot.version);
-        if (!bytes) {
+        // A preparation left by the previous boot can fail verification for the current
+        // authority (e.g. a different source map); wait for the control plane to publish
+        // a fresh one within the same budget instead of failing the activation at once.
+        let rejected: Buffer | null = null;
+        let prepared: CapturedPreparation | null = null;
+        for (;;) {
+          if (bytes) {
+            prepared = deserialize(bytes) as CapturedPreparation;
+            if (activate({ snapshot, prepared })) break;
+            rejected = bytes;
+          }
           do {
             const remaining = deadline - performance.now();
-            if (remaining <= 0) throw new Error("missing_confirmed_policy_preparation");
+            if (remaining <= 0) {
+              throw new Error(rejected ? "cold_policy_preparation_unverified" : "missing_confirmed_policy_preparation");
+            }
             await wait(Math.min(remaining, 250));
             bytes = await readAclPreparationFile(projectRoot, snapshot.version);
-          } while (!bytes);
+          } while (!bytes || (rejected !== null && bytes.equals(rejected)));
           const proof = await dataPlane.loadColdProof();
           if (proof.status !== "ok" || proof.snapshot.recovery.required || proof.snapshot.version !== snapshot.version ||
               (proof.snapshot.accessConfigDigest && snapshot.accessConfigDigest
@@ -515,8 +527,6 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
           }
           snapshot = proof.snapshot;
         }
-        const prepared = deserialize(bytes) as CapturedPreparation;
-        if (!activate({ snapshot, prepared })) throw new Error("cold_policy_preparation_unverified");
         if (snapshot.policyRevision) {
           revisionSync = createPolicyRevisionSync({ ...snapshot.policyRevision, state: { snapshot, prepared } }, {
             readDelta: async (_current, notice) => readRevision(notice.newRev), readFull: readRevision
