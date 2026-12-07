@@ -298,6 +298,7 @@ import {
   type DiagnosticsMeta
 } from "./runtime/diagnostic-snapshot.js";
 import { backgroundSlotBusy, tryAcquireBackgroundSlot, withBackgroundSlot } from "./runtime/background-slot.js";
+import { runInAccessConfigParseScope } from "./proxy/access-config-parse-scope.js";
 import { beginHeavyWrite } from "./runtime/heavy-write-activity.js";
 import { recoverControlProjectionCursor, recoverProxyResponseLedger } from "./runtime/response-ledger-startup.js";
 import { recordProjectionStatus } from "./proxy/audit-write-health.js";
@@ -1081,10 +1082,14 @@ export function buildServer(options: {
   assertStartupPolicy(); // invalid mode, Chart-mode override or insecure customer cookie refuses to start
   const app = Fastify({ logger: true });
   if (options.splitReadOnlyTest) {
-    app.addHook("onRequest", async (request, reply) => {
+    app.addHook("onRequest", (request, reply, done) => {
       if (request.method !== "GET" && request.method !== "HEAD" && request.url.startsWith("/api/admin/")) {
         reply.raw.once("close", beginHeavyWrite());
+        // One parse per distinct access.yaml text for the whole write (REQ-0172).
+        runInAccessConfigParseScope(() => done());
+        return;
       }
+      done();
     });
     app.addHook("onRequest", async (request, reply) => {
       const route = request.url.split("?", 1)[0];

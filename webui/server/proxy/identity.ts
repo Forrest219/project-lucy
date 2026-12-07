@@ -8,6 +8,7 @@ import { resolveProjectRoot } from "../project.js";
 import { countEntryPerf } from "../entry-performance-timing.js";
 import { isTokenRevoked } from "./audit.js";
 import { actorFromToken, evalMarkFromToken, type ActorKind } from "./question-experience.js";
+import { parseAccessConfigTextInScope } from "./access-config-parse-scope.js";
 import { assertNoAdminPrincipalId } from "../admin/forbidden-admin-principal.js";
 
 interface UserToken {
@@ -177,6 +178,10 @@ async function loadConfig(options: { fresh?: boolean } = {}): Promise<AccessConf
 
 /** Spec 174 §3.1 — parse access.yaml text without touching the runtime config cache. */
 export function parseAccessConfigText(content: string): AccessConfig {
+  return parseAccessConfigTextInScope(content, parseAccessConfigTextFresh);
+}
+
+function parseAccessConfigTextFresh(content: string): AccessConfig {
   const parsed = parse(content) as unknown;
   if (!parsed || typeof parsed !== "object" || !Array.isArray((parsed as AccessConfig).users)) {
     throw new Error("invalid_access_config_shape");
