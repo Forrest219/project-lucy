@@ -184,7 +184,14 @@ function main() {
     .split(/^\S/m)[0]
     .replace(/^  /gm, "  ");
   // indent: profile 段键为 2 空格缩进（与 access.yaml roles 同层），直接插到 roles: 后。
-  let out = original.replace(/^(roles:\s*)$/m, `$1\n${EXTRA_ROLE_YAML}\n${fixtureRolesYaml.trimEnd()}`);
+  // 幂等（2026-12-07）：本脚本前次 merge 留下的同内容块先整块剥离（含历史重复），
+  // 否则重跑会把 fixtureRoles 插两份 → YAML DUPLICATE_KEY → 自检解析崩溃。
+  const mergedBlock = `${EXTRA_ROLE_YAML}\n${fixtureRolesYaml.trimEnd()}\n`;
+  let out = original;
+  while (out.includes(mergedBlock)) {
+    out = out.replace(mergedBlock, "");
+  }
+  out = out.replace(/^(roles:\s*)$/m, `$1\n${EXTRA_ROLE_YAML}\n${fixtureRolesYaml.trimEnd()}`);
 
   // ② 用户块：剥离旧块后插入到 defaults: 之前
   out = stripCompatUsers(out).replace(/\s+$/, "");
