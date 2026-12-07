@@ -18,6 +18,7 @@ MODE="${1:-all}"
 # ---- MySQL (demo-db) -------------------------------------------------------
 DEMO_COMPOSE="${COMPOSE_FILE:-$ROOT/deploy/compose/docker-compose.demo.yml}"
 DB_SERVICE="${UAT_DEMO_DB_SERVICE:-demo-db}"
+DB_CONTAINER="${UAT_DEMO_DB_CONTAINER:-}"
 DB_USER="${UAT_DEMO_DB_USER:-root}"
 DB_PASSWORD="${UAT_DEMO_DB_PASSWORD:-lucy_demo_root}"
 APP_DB_USER="${UAT_SCALE_MYSQL_APP_USER:-lucy}"
@@ -54,12 +55,20 @@ compose_args() {
 }
 
 mysql_exec() {
+  if [ -n "$DB_CONTAINER" ]; then
+    docker exec -i "$DB_CONTAINER" mysql -u"$DB_USER" -p"$DB_PASSWORD" -N -e "$1" 2>/dev/null
+    return $?
+  fi
   local args=()
   while IFS= read -r line; do args+=("$line"); done < <(compose_args)
   docker compose "${args[@]}" exec -T "$DB_SERVICE" mysql -u"$DB_USER" -p"$DB_PASSWORD" -N -e "$1" 2>/dev/null
 }
 
 mysql_pipe() {
+  if [ -n "$DB_CONTAINER" ]; then
+    docker exec -i "$DB_CONTAINER" mysql -u"$DB_USER" -p"$DB_PASSWORD" 2>&1 | grep -v "Using a password" || true
+    return 0
+  fi
   local args=()
   while IFS= read -r line; do args+=("$line"); done < <(compose_args)
   docker compose "${args[@]}" exec -T "$DB_SERVICE" mysql -u"$DB_USER" -p"$DB_PASSWORD" 2>&1 | grep -v "Using a password" || true

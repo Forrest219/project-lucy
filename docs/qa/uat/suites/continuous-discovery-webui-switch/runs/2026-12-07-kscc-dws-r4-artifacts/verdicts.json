@@ -1,0 +1,70 @@
+{
+  "dws12": {
+    "result": "PASS",
+    "explicitZeroButton": true,
+    "keyboardExpandCollapse": true,
+    "emptyListText": true,
+    "keyboardListReadyMs": 38,
+    "mouseListReadyMs": 23,
+    "freshListReadyMs": 35,
+    "buttonCountKeptWhileExpanded": true,
+    "buttonCountKeptAfterCollapse": true,
+    "firstPaintNoManualLiveTables": true,
+    "firstPaintProbeWrites": [],
+    "firstPaintWritesAll": [
+      "POST /api/connections/empty-sqlite-r4/test"
+    ],
+    "freshExpandManualRequestFired": true,
+    "noWriteRequestsDuringListInteraction": true,
+    "firstPaintHits": [
+      "GET /api/connections/empty-sqlite-r4/live-schemas?purpose=automatic -> 200",
+      "GET /api/connections/empty-sqlite-r4/discovery -> 200",
+      "GET /api/connections/empty-sqlite-r4/table-diff -> 200",
+      "POST /api/connections/empty-sqlite-r4/test -> 200"
+    ],
+    "keyboardHits": [
+      {
+        "method": "GET",
+        "url": "/api/connections/empty-sqlite-r4/live-tables?schema=main&purpose=manual",
+        "status": 200,
+        "apiMs": null
+      }
+    ],
+    "mouseHits": [],
+    "freshHits": [
+      {
+        "method": "GET",
+        "url": "/api/connections/empty-sqlite-r4/live-tables?schema=main&purpose=manual",
+        "status": 200,
+        "apiMs": null,
+        "latencyMs": 2,
+        "tablesLen": 0
+      }
+    ],
+    "curlSamples": [
+      {
+        "wallMs": 8,
+        "latencyMs": 1,
+        "tablesLen": 0
+      },
+      {
+        "wallMs": 6,
+        "latencyMs": 1,
+        "tablesLen": 0
+      },
+      {
+        "wallMs": 6,
+        "latencyMs": 1,
+        "tablesLen": 0
+      }
+    ],
+    "browserVsApi": {
+      "keyboardListReadyMs": 38,
+      "browserApiMsKeyboard": null,
+      "browserApiMsFresh": null,
+      "upstreamLatencyMsFresh": 2,
+      "curlWallP50": 6,
+      "curlLatencyP50": 1
+    }
+  }
+}

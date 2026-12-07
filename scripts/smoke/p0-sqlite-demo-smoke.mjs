@@ -21,7 +21,7 @@ const connId = "sqlite-demo";
 const composeFile = "deploy/compose/docker-compose.sqlite-demo.yml";
 const targetPlatform = process.env.TARGETPLATFORM ?? "linux/arm64";
 const targetArch = process.env.TARGETARCH ?? "arm64";
-// `LUCY_SQLITE_DEMO_SKIP_BUILD=1` reuses the already-built project-lucy:sqlite-demo
+// `LUCY_SQLITE_DEMO_SKIP_BUILD=1` reuses the already-built SQLite demo
 // image (for networks where the builder cannot reach the pinned base-image
 // registry; build it first with the repository's documented buildx path).
 const upArgs = process.env.LUCY_SQLITE_DEMO_SKIP_BUILD === "1" ? ["up", "-d"] : ["up", "-d", "--build"];
@@ -158,6 +158,27 @@ function assertAggregateRow(rows, expectedCount, expectedAmount, label) {
   );
 }
 
+async function queryDetail(token, sessionId, fields, label) {
+  const call = await mcp(token, sessionId, "tools/call", {
+    name: "lucy_query",
+    arguments: { connectionId: connId, dimensions: fields.map((field) => ({ field })), limit: 100 }
+  });
+  const result = call.body?.result;
+  assert(call.res.ok && !call.body?.error && result && result.isError !== true, `${label}: ${call.text.slice(0, 400)}`);
+  assert(result._meta?.lucy?.detailMode?.mode === "grain_row_projection", `${label}: expected row-grain projection`);
+  const { headers, rows } = result.structuredContent ?? {};
+  assert(Array.isArray(headers) && Array.isArray(rows), `${label}: missing structured columns or rows`);
+  return rows.map((row) => Object.fromEntries(headers.map((column, index) => [column, row[index]])));
+}
+
+function assertOrderDetails(rows, expectedRegions, label) {
+  const regions = rows.map((row) => row.region).sort();
+  assert(
+    JSON.stringify(regions) === JSON.stringify(expectedRegions) && rows.every((row) => Number(row.amount) === 100),
+    `${label}: unexpected rows ${JSON.stringify(rows)}`
+  );
+}
+
 async function expectForbiddenWrite(eastSession, eastToken, sql, message) {
   await expectDenial(eastToken, eastSession, { connectionId: connId, sql }, "SQLITE_READONLY_VIOLATION", message);
 }
@@ -174,10 +195,18 @@ async function containerCatKtxYaml() {
   return out.stdout;
 }
 
+async function servingGeneration() {
+  const out = await run("docker", composeArgs([
+    "exec", "-T", "lucy", "sh", "-c",
+    'file=/data/lucy/.ktx-ui/field-exposure/serving-generation.json; if [ -f "$file" ]; then cat "$file"; fi'
+  ]), { capture: true });
+  return out.stdout.trim() ? JSON.parse(out.stdout) : null;
+}
+
 async function writeOverlay(fileName, yaml) {
   await run("docker", composeArgs([
     "exec", "-T", "-e", "OV_FILE", "-e", "OV_YAML", "lucy", "sh", "-c",
-    `mkdir -p /data/lucy/semantic-layer/${connId} && printf '%s' "$OV_YAML" > "/data/lucy/semantic-layer/${connId}/$OV_FILE"`
+    `dir="$LUCY_CONTENT_ROOT/semantic-layer/${connId}"; mkdir -p "$dir" && printf '%s' "$OV_YAML" > "$dir/$OV_FILE"`
   ]), { env: { OV_FILE: fileName, OV_YAML: yaml }, capture: true });
 }
 
@@ -342,14 +371,22 @@ async function main() {
     const yamlText = await containerCatKtxYaml();
     assert(/enabled_tables:\s*\n\s+- orders\s*\n\s+- people/.test(yamlText), `bare enabled_tables missing:\n${yamlText}`);
 
-    // Semantic overlays for the frozen-truth measures, then reload catalog.
+    // Publish governed overlays from the authoritative content root.
+    const previousGeneration = await servingGeneration();
     await writeOverlay("orders.yaml", ORDERS_OVERLAY);
     await writeOverlay("people.yaml", PEOPLE_OVERLAY);
-    const reload = await owner("/api/catalog/reload", {
+    const reindex = await owner("/api/semantic-assets/reindex", {
       method: "POST",
-      body: JSON.stringify({ connectionId: connId })
+      body: JSON.stringify({ force: true })
     });
-    assert(reload.res.ok, `catalog reload failed: ${reload.text}`);
+    assert(reindex.res.ok && reindex.body?.data?.reindex?.ok === true, `semantic-assets reindex failed: ${reindex.text.slice(0, 300)}`);
+    const generation = await servingGeneration();
+    assert(
+      generation?.generationId && generation.generationId !== previousGeneration?.generationId
+        && generation.upstreamExecutionGenerationId === generation.generationId && generation.admissionMode === "OPEN",
+      `SQLITE-06 expected a new OPEN serving generation, got ${JSON.stringify(generation)}`
+    );
+    console.log(`[p0-sqlite-demo-smoke] SQLITE-06 generation=${generation.generationId} admission=OPEN`);
 
     // SQLITE-06 — full agent frozen-truth MCP loop.
     const fullSession = await mcpSession(fullToken, "p0-sqlite-demo-full");
@@ -369,6 +406,17 @@ async function main() {
     const fullRows = fullQuery.body?.result?.structuredContent?.rows ?? [];
     assertAggregateRow(fullRows, 6, 600, "SQLITE-06 frozen truth");
 
+    const orderFields = ["orders.region", "orders.amount"];
+    const orders = await queryDetail(fullToken, fullSession, orderFields, "SQLITE-06 orders");
+    assertOrderDetails(orders, ["East", "East", "East", "North", "West", "West"], "SQLITE-06 orders");
+    const people = await queryDetail(fullToken, fullSession, ["people.region", "people.manager"], "SQLITE-06 people");
+    assert(
+      JSON.stringify(people.map((row) => row.region).sort()) === JSON.stringify(["East", "North", "West"])
+        && people.every((row) => row.manager === `Manager-${row.region}`),
+      `SQLITE-06 people: unexpected rows ${JSON.stringify(people)}`
+    );
+    console.log(`[p0-sqlite-demo-smoke] SQLITE-06 pure detail orders=${orders.length} people=${people.length}`);
+
     // SQLITE-07 — row policy, overreach, and write-bypass denial.
     const eastSession = await mcpSession(eastToken, "p0-sqlite-demo-east");
     const eastQuery = await mcp(eastToken, eastSession, "tools/call", {
@@ -378,24 +426,9 @@ async function main() {
     assert(eastQuery.res.ok && !eastQuery.body?.error, `east query failed: ${eastQuery.text.slice(0, 400)}`);
     const eastRows = eastQuery.body?.result?.structuredContent?.rows ?? [];
     assertAggregateRow(eastRows, 3, 300, "SQLITE-07 row-policy aggregate");
-    const eastDetail = await mcp(eastToken, eastSession, "tools/call", {
-      name: "lucy_query",
-      arguments: {
-        connectionId: connId,
-        dimensions: [{ field: "orders.region" }],
-        measures: ["orders.row_count", "orders.total_amount"]
-      }
-    });
-    assert(
-      eastDetail.res.ok && !eastDetail.body?.error && eastDetail.body?.result?.isError !== true,
-      `east detail query failed: ${eastDetail.text.slice(0, 400)}`
-    );
-    const eastDetailRows = eastDetail.body?.result?.structuredContent?.rows ?? [];
-    const eastDetailText = JSON.stringify(eastDetailRows);
-    assert(
-      eastDetailRows.length === 1 && eastDetailText.includes("East") && !eastDetailText.includes("West") && !eastDetailText.includes("North"),
-      `row policy leaked or missed rows: ${eastDetailText.slice(0, 300)}`
-    );
+    const eastOrders = await queryDetail(eastToken, eastSession, orderFields, "SQLITE-07 East orders");
+    assertOrderDetails(eastOrders, ["East", "East", "East"], "SQLITE-07 East orders");
+    console.log(`[p0-sqlite-demo-smoke] SQLITE-07 pure detail East orders=${eastOrders.length}`);
 
     const noneSession = await mcpSession(noneToken, "p0-sqlite-demo-none");
     await expectDenial(

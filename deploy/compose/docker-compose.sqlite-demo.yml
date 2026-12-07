@@ -12,7 +12,7 @@ x-lucy-build: &lucy-build
 services:
   lucy-data-init:
     build: *lucy-build
-    image: project-lucy:sqlite-demo
+    image: "${LUCY_SQLITE_DEMO_IMAGE:-project-lucy:sqlite-demo}"
     user: "0"
     entrypoint: ["/bin/sh", "-ec"]
     command:
@@ -31,7 +31,7 @@ services:
 
   lucy:
     build: *lucy-build
-    image: project-lucy:sqlite-demo
+    image: "${LUCY_SQLITE_DEMO_IMAGE:-project-lucy:sqlite-demo}"
     environment:
       KTX_PROJECT_ROOT: /data/lucy
       LUCY_TEMPLATE_ROOT: /app/examples/sqlite-demo/project-template

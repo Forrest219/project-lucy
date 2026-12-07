@@ -12,6 +12,7 @@
 import path from "node:path";
 import { parseDocument } from "yaml";
 import { copyFile, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { readCatalogYaml } from "./catalog-yaml-cache.js";
 import { ktxYamlWithBlockConnections, readProject } from "./project.js";
 import { resolveContentPaths } from "./paths.js";
 import {
@@ -303,14 +304,16 @@ function removeSchemaFromConnectionNode(
   }
 
   const enabledNode = conn.get?.("enabled_tables", true) as { items?: unknown[] } | undefined;
-  // REQ-0191 D5 (方案 A) — SQLite stores bare table names, so removing the
-  // `main` schema must clear the whole bare-name list, not `main.`-prefixed
-  // entries that never exist.
+  // REQ-0191 D5 (方案 A) / REQ-0115 D4 (分支 B) — SQLite & DuckDB store bare
+  // table names, so removing the `main` schema must clear the whole bare-name
+  // list, not `main.`-prefixed entries that never exist.
   const driverValue = conn.get?.("driver");
-  const isSqlite =
-    (typeof driverValue === "string" ? driverValue : ((driverValue as { value?: unknown })?.value as unknown)) === "sqlite";
+  const normalizedDriver = String(
+    typeof driverValue === "string" ? driverValue : ((driverValue as { value?: unknown })?.value as unknown) ?? ""
+  ).toLowerCase();
+  const usesBareTableNames = normalizedDriver === "sqlite" || normalizedDriver === "duckdb";
   if (enabledNode && Array.isArray(enabledNode.items)) {
-    if (isSqlite && schema === "main") {
+    if (usesBareTableNames && schema === "main") {
       const removed: string[] = [];
       for (const item of enabledNode.items) {
         const value = typeof item === "string" ? item : ((item as { value?: unknown })?.value as unknown);
@@ -386,17 +389,18 @@ export function validateEnabledTables(
   const seen = new Set<string>();
   const valid: string[] = [];
   const warnings: EnabledTableWarning[] = [];
-  // REQ-0191 D5 (方案 A) — SQLite enabled_tables hold bare table names
-  // (single safe identifier); every other driver keeps `schema.table`.
-  const isSqlite = (driver ?? "").toLowerCase() === "sqlite";
-  const SQLITE_BARE_TABLE_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
+  // REQ-0191 D5 (方案 A) / REQ-0115 D4 (分支 B) — SQLite & DuckDB enabled_tables
+  // hold bare table names (single safe identifier); every other driver keeps `schema.table`.
+  const normalizedDriver = (driver ?? "").toLowerCase();
+  const usesBareTableNames = normalizedDriver === "sqlite" || normalizedDriver === "duckdb";
+  const BARE_TABLE_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
   for (const item of enabledTables) {
     if (typeof item !== "string") {
       throw enabledTableError("INVALID_ENABLED_TABLE", "enabled table must be a string");
     }
     const table = item.trim();
-    const structurallyValid = isSqlite
-      ? SQLITE_BARE_TABLE_RE.test(table)
+    const structurallyValid = usesBareTableNames
+      ? BARE_TABLE_RE.test(table)
       : Boolean(table) && !/[\\/\u0000-\u001F]/.test(table) && !table.includes("..") && ENABLED_TABLE_NAME_RE.test(table);
     if (!structurallyValid) {
       throw enabledTableError("INVALID_ENABLED_TABLE", `Invalid enabled table '${item}'`);
@@ -488,6 +492,9 @@ async function schemaDirDigest(projectRoot: string, connId: string): Promise<str
   return hash.digest("hex");
 }
 
+const LOCALE_COLLATOR = new Intl.Collator();
+const yieldEnabledTablesScan = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
+
 async function scanCatalogFromDisk(projectRoot: string, connId: string): Promise<ScannedTableCatalog> {
   // 按传入的 projectRoot 解析语义层目录——控制面可能在临时项目根上跑，
   // 不得落到全局解析结果上。
@@ -496,17 +503,31 @@ async function scanCatalogFromDisk(projectRoot: string, connId: string): Promise
   const entries: TableIdentityEntry[] = [];
   const physicalNames: Record<string, string> = {};
   const physicalTables = new Set<string>();
+  const shouldYield = process.env.VITEST !== "true";
+  let processed = 0;
   for (const file of files) {
     if (!file.isFile() || !file.name.endsWith(".yaml")) continue;
     const schemaName = file.name.replace(/\.yaml$/, "");
-    const text = await readFile(path.join(schemaDir, file.name), "utf8").catch(() => "");
-    const doc = parseDocument(text).toJSON() as
+    const absPath = path.join(schemaDir, file.name);
+    let parsed: unknown;
+    try {
+      parsed = await readCatalogYaml(absPath, { json: true });
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException)?.code === "ENOENT") continue;
+      const text = await readFile(absPath, "utf8").catch(() => "");
+      parsed = parseDocument(text).toJSON();
+    }
+    const doc = parsed as
       | { tables?: Record<string, { table?: string }> }
       | null;
     const rawTables = doc && typeof doc === "object" && doc.tables && typeof doc.tables === "object"
       ? doc.tables
       : {};
     for (const [sourceName, value] of Object.entries(rawTables)) {
+      if (shouldYield && processed > 0 && processed % 1000 === 0) {
+        await yieldEnabledTablesScan();
+      }
+      processed += 1;
       const tableDef = value && typeof value === "object" ? value : {};
       const logicalName = `${schemaName}.${sourceName}`;
       const physical = typeof tableDef.table === "string" && tableDef.table.trim()
@@ -517,7 +538,7 @@ async function scanCatalogFromDisk(projectRoot: string, connId: string): Promise
       physicalTables.add(physical);
     }
   }
-  const logicalNames = entries.map((entry) => entry.logicalName).sort((a, b) => a.localeCompare(b));
+  const logicalNames = entries.map((entry) => entry.logicalName).sort((a, b) => LOCALE_COLLATOR.compare(a, b));
   return { entries, logicalNames, physicalNames, physicalTables };
 }
 

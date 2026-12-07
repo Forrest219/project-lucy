@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { queryKeys } from "../lib/queryKeys";
@@ -65,7 +65,9 @@ export function SchemaStructurePrep({
   const [reloadPending, setReloadPending] = useState(false);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
+  const readAbortRef = useRef<AbortController | null>(null);
   const writeAbortRef = useRef<AbortController | null>(null);
+  const selectedSet = useMemo(() => new Set(refreshPlan?.selected ?? []), [refreshPlan?.selected]);
   const [error, setError] = useState<{
     message: string;
     opsStepId?: string;
@@ -169,6 +171,7 @@ export function SchemaStructurePrep({
   }
 
   function cancelBusyWork() {
+    readAbortRef.current?.abort();
     writeAbortRef.current?.abort();
   }
 
@@ -223,6 +226,8 @@ export function SchemaStructurePrep({
     setBusy(true);
     setError(null);
     setProgress(null);
+    const controller = new AbortController();
+    readAbortRef.current = controller;
     try {
       const identities = manifestTableIdentities(refreshPlan.generatedYaml);
       const physicalBySource = new Map(identities.map((item) => [item.sourceName, item.physical]));
@@ -233,10 +238,10 @@ export function SchemaStructurePrep({
         connection.id,
         schema,
         readTargets,
-        (_done, total, table) => {
-          const index = readTargets.indexOf(table);
-          setProgress(`正在读取字段 ${index + 1}/${total}：${table}`);
-        }
+        (done, total, table) => {
+          setProgress(`正在读取字段 ${Math.min(done + 1, total)}/${total}：${table}`);
+        },
+        controller.signal
       );
       const yaml = mergeManifestTables(refreshPlan.existingYaml, data.yaml, refreshPlan.selected);
       const overwrite = refreshPlan.existingCount > 0;
@@ -248,8 +253,13 @@ export function SchemaStructurePrep({
       }
       await commitYaml(yaml, overwrite);
     } catch (err) {
-      showError(err);
+      if (controller.signal.aborted || (err instanceof Error && err.name === "AbortError")) {
+        showError("已取消读取。");
+      } else {
+        showError(err);
+      }
     } finally {
+      if (readAbortRef.current === controller) readAbortRef.current = null;
       setBusy(false);
       setProgress(null);
     }
@@ -370,7 +380,7 @@ export function SchemaStructurePrep({
               <label key={name} className="flex items-center gap-2">
                 <input
                   type="checkbox"
-                  checked={refreshPlan.selected.includes(name)}
+                  checked={selectedSet.has(name)}
                   onChange={(event) => toggleRefreshTable(name, event.target.checked)}
                   data-testid={`${idPrefix}-add-table-${name}`}
                 />

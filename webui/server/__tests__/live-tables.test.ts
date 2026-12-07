@@ -4,6 +4,7 @@ import path from "node:path";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SqlResult } from "../ktx";
+import { CATALOG_TABLE_NAME_LIMIT } from "../catalog-database";
 import {
   classifyLiveTableFailure,
   clearLiveTablesCache,
@@ -110,14 +111,92 @@ describe("Spec 190 — live table provider", () => {
     expect(unknown.status).toBe("error");
     expect(unknown.reason).toBe("PROTOCOL_UNSUPPORTED");
 
-    const sqlserver = await createSqlLiveTableProvider({
+    const oracle = await createSqlLiveTableProvider({
       readConnectionsImpl: async () => [
-        { id: "c1", driver: "sqlserver", wireProtocol: "sqlserver", schemas: [], enabledTables: [] }
+        { id: "c1", driver: "oracle", wireProtocol: "oracle", schemas: [], enabledTables: [] }
       ]
     }).listTables({ projectRoot, connectionId: "c1", schema: "fin", generation: 0 });
-    expect(sqlserver.status).toBe("error");
-    expect(sqlserver.reason).toBe("TABLE_LIST_UNSUPPORTED");
+    expect(oracle.status).toBe("error");
+    expect(oracle.reason).toBe("TABLE_LIST_UNSUPPORTED");
     expect(runSqlMock).not.toHaveBeenCalled();
+  });
+
+  it("REQ-0196 SC-04: lists SQL Server BASE TABLE and VIEW and distinguishes empty schema from SCHEMA_NOT_FOUND via sys.schemas", async () => {
+    const provider = createSqlLiveTableProvider({
+      readConnectionsImpl: async () => [
+        { id: "sql-dw", driver: "sqlserver", wireProtocol: "sqlserver", schemas: ["dbo"], enabledTables: [] }
+      ]
+    });
+
+    // 1. Lists BASE TABLE + VIEW with safe literal schema and zero parameter markers
+    runSqlMock.mockResolvedValueOnce(
+      okSql([
+        ["orders", "BASE TABLE", ""],
+        ["v_orders", "VIEW", ""]
+      ])
+    );
+    const listed = await provider.listTables({
+      projectRoot,
+      connectionId: "sql-dw",
+      schema: "dbo",
+      generation: 0
+    });
+    expect(listed.status).toBe("ok");
+    expect(listed.wireProtocol).toBe("sqlserver");
+    expect(listed.tables).toEqual([
+      { table: "orders", tableType: "BASE TABLE", columnCount: 0 },
+      { table: "v_orders", tableType: "VIEW", columnCount: 0 }
+    ]);
+    const listSql = String(runSqlMock.mock.calls[0]?.[2] ?? "");
+    expect(listSql).toContain("INFORMATION_SCHEMA.TABLES");
+    expect(listSql).toContain("'dbo'");
+    expect(listSql).toContain("'BASE TABLE'");
+    expect(listSql).toContain("'VIEW'");
+    expect(listSql).toContain("AS table_comment");
+    expect(listSql).not.toContain("@");
+    expect(listSql).not.toMatch(/\bORDER BY\b/i);
+
+    // 2. Empty existing schema -> secondary sys.schemas returns [[1]] -> status ok, tables []
+    runSqlMock.mockResolvedValueOnce(okSql([]));
+    runSqlMock.mockResolvedValueOnce(okSql([[1]]));
+    const emptyExisting = await provider.listTables({
+      projectRoot,
+      connectionId: "sql-dw",
+      schema: "empty_schema",
+      generation: 0
+    });
+    expect(emptyExisting.status).toBe("ok");
+    expect(emptyExisting.tables).toEqual([]);
+    const existsSql = String(runSqlMock.mock.calls[2]?.[2] ?? "");
+    expect(existsSql).toContain("sys.schemas");
+    expect(existsSql).toContain("AS schema_exists");
+
+    // 3. Non-existent schema -> secondary sys.schemas returns [] -> SCHEMA_NOT_FOUND
+    runSqlMock.mockResolvedValueOnce(okSql([]));
+    runSqlMock.mockResolvedValueOnce(okSql([]));
+    const missingSchema = await provider.listTables({
+      projectRoot,
+      connectionId: "sql-dw",
+      schema: "no_such_schema",
+      generation: 0
+    });
+    expect(missingSchema.status).toBe("error");
+    expect(missingSchema.reason).toBe("SCHEMA_NOT_FOUND");
+    expect(missingSchema.wireProtocol).toBe("sqlserver");
+
+    // 4. System schemas (sys / INFORMATION_SCHEMA / guest) -> SCHEMA_NOT_FOUND without query
+    const callsBeforeSys = runSqlMock.mock.calls.length;
+    for (const sysSchema of ["sys", "INFORMATION_SCHEMA", "guest"]) {
+      const sysRes = await provider.listTables({
+        projectRoot,
+        connectionId: "sql-dw",
+        schema: sysSchema,
+        generation: 0
+      });
+      expect(sysRes.status).toBe("error");
+      expect(sysRes.reason).toBe("SCHEMA_NOT_FOUND");
+    }
+    expect(runSqlMock.mock.calls.length).toBe(callsBeforeSys);
   });
 
   it("lists table names without reading columns", async () => {
@@ -536,15 +615,42 @@ describe("REQ-0166 — cold-read performance", () => {
     expect(runSqlMock).toHaveBeenCalledTimes(2);
   });
 
-  it("SC-05: a full page over the channel fails closed with TABLE_LIST_TOO_LARGE", async () => {
-    const rows = Array.from({ length: TABLE_LIST_MAX_ROWS }, (_u, i) => [`t${i}`, "BASE TABLE", ""]);
+  it("SC-05 / BTO-02: lists 12000 tables over the direct metadata channel past the ktx 10k cap", async () => {
+    const rows = Array.from({ length: 12_000 }, (_u, i) => [`t_${String(i + 1).padStart(5, "0")}`, "BASE TABLE", ""]);
     const ch = fakeChannel(rows);
     const res = await readLiveTables(projectRoot, "warehouse", "fin", { purpose: "manual", refresh: true }, {
       openMetadataChannelImpl: ch.open as never
     });
+    expect(res.status).toBe("ok");
+    expect(res.readChannel).toBe("metadata");
+    expect(res.tables).toHaveLength(12_000);
+    expect(ch.close).toHaveBeenCalledTimes(1);
+    expect(runSqlMock).not.toHaveBeenCalled();
+  });
+
+  it("SC-05: a truncated or full page over the channel fails closed with TABLE_LIST_TOO_LARGE", async () => {
+    const open = vi.fn(async () => ({
+      run: async () => ({
+        rows: Array.from({ length: TABLE_LIST_MAX_ROWS }, (_u, i) => [`t${i}`, "BASE TABLE", ""]),
+        truncated: true
+      }),
+      close: vi.fn()
+    }));
+    const res = await readLiveTables(projectRoot, "warehouse", "fin", { purpose: "manual", refresh: true }, {
+      openMetadataChannelImpl: open as never
+    });
     expect(res.status).toBe("error");
     expect(res.reason).toBe("TABLE_LIST_TOO_LARGE");
     expect(res.tables).toEqual([]);
+
+    const ceilingRows = Array.from({ length: CATALOG_TABLE_NAME_LIMIT }, (_u, i) => [`c${i}`, "BASE TABLE", ""]);
+    const ch = fakeChannel(ceilingRows);
+    const ceilingRes = await readLiveTables(projectRoot, "warehouse", "fin", { purpose: "manual", refresh: true }, {
+      openMetadataChannelImpl: ch.open as never
+    });
+    expect(ceilingRes.status).toBe("error");
+    expect(ceilingRes.reason).toBe("TABLE_LIST_TOO_LARGE");
+    expect(ceilingRes.tables).toEqual([]);
     expect(ch.close).toHaveBeenCalledTimes(1);
   });
 

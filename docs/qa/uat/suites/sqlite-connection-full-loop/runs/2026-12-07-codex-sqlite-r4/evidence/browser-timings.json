@@ -1,0 +1,1416 @@
+{
+  "viewport": "1920×1080",
+  "headless": false,
+  "actions": [
+    {
+      "label": "SQLITE-R0 connections ready",
+      "browserMs": 1354,
+      "visibility": {
+        "visible": "visible",
+        "focused": true
+      },
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/branding",
+          "status": 200,
+          "ms": 631
+        },
+        {
+          "method": "GET",
+          "path": "/api/auth/status",
+          "status": 200,
+          "ms": 255
+        },
+        {
+          "method": "GET",
+          "path": "/api/project",
+          "status": 200,
+          "ms": 90
+        },
+        {
+          "method": "GET",
+          "path": "/api/catalog/reloads",
+          "status": 200,
+          "ms": 103
+        },
+        {
+          "method": "GET",
+          "path": "/api/admin/mcp-runtime/status",
+          "status": 200,
+          "ms": 120
+        },
+        {
+          "method": "GET",
+          "path": "/api/sources",
+          "status": 200,
+          "ms": 132
+        },
+        {
+          "method": "GET",
+          "path": "/api/branding",
+          "status": 200,
+          "ms": 152
+        },
+        {
+          "method": "GET",
+          "path": "/api/catalog/reloads",
+          "status": 200,
+          "ms": 47
+        },
+        {
+          "method": "GET",
+          "path": "/api/admin/mcp-runtime/status",
+          "status": 200,
+          "ms": 55
+        },
+        {
+          "method": "GET",
+          "path": "/api/connections/lucy-ops/live-schemas",
+          "status": 200,
+          "ms": 231
+        },
+        {
+          "method": "GET",
+          "path": "/api/connections/lucy-ops/discovery",
+          "status": 200,
+          "ms": 263
+        }
+      ]
+    },
+    {
+      "label": "SQLITE-01 symlink rejection",
+      "browserMs": 339,
+      "visibility": {
+        "visible": "visible",
+        "focused": true
+      },
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/connections/probe",
+          "status": 400,
+          "ms": 300
+        }
+      ]
+    },
+    {
+      "label": "SQLITE-02 probe",
+      "browserMs": 12262,
+      "visibility": {
+        "visible": "visible",
+        "focused": true
+      },
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/connections/lucy-ops/test",
+          "status": 200,
+          "ms": 14955
+        },
+        {
+          "method": "POST",
+          "path": "/api/connections/probe",
+          "status": 200,
+          "ms": 12203
+        }
+      ]
+    },
+    {
+      "label": "SQLITE-02 preview",
+      "browserMs": 533,
+      "visibility": {
+        "visible": "visible",
+        "focused": true
+      },
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/connections",
+          "status": 200,
+          "ms": 459
+        }
+      ]
+    },
+    {
+      "label": "SQLITE-02 create and readonly badge",
+      "browserMs": 13911,
+      "visibility": {
+        "visible": "visible",
+        "focused": true
+      },
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/connections",
+          "status": 200,
+          "ms": 13163
+        },
+        {
+          "method": "GET",
+          "path": "/api/connections/lucy-ops/live-schemas",
+          "status": 200,
+          "ms": 647
+        },
+        {
+          "method": "GET",
+          "path": "/api/connections/lucy-ops/discovery",
+          "status": 200,
+          "ms": 653
+        },
+        {
+          "method": "GET",
+          "path": "/api/project",
+          "status": 200,
+          "ms": 666
+        },
+        {
+          "method": "GET",
+          "path": "/api/catalog/reloads",
+          "status": 200,
+          "ms": 678
+        }
+      ]
+    },
+    {
+      "label": "SQLITE-03 missing path",
+      "browserMs": 18741,
+      "visibility": {
+        "visible": "visible",
+        "focused": true
+      },
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/connections/sqlite-demo/discovery",
+          "status": 200,
+          "ms": 105
+        },
+        {
+          "method": "GET",
+          "path": "/api/connections/sqlite-demo/live-schemas",
+          "status": 200,
+          "ms": 214
+        },
+        {
+          "method": "GET",
+          "path": "/api/connections/sqlite-demo/table-diff",
+          "status": 200,
+          "ms": 332
+        },
+        {
+          "method": "GET",
+          "path": "/api/sources",
+          "status": 200,
+          "ms": 1628
+        },
+        {
+          "method": "POST",
+          "path": "/api/connections/sqlite-demo/endpoint",
+          "status": 200,
+          "ms": 65
+        },
+        {
+          "method": "POST",
+          "path": "/api/connections/lucy-ops/test",
+          "status": 200,
+          "ms": 19010
+        },
+        {
+          "method": "POST",
+          "path": "/api/connections/sqlite-demo/test",
+          "status": 200,
+          "ms": 18650
+        },
+        {
+          "method": "POST",
+          "path": "/api/connections/sqlite-demo/endpoint",
+          "status": 400,
+          "ms": 17724
+        }
+      ]
+    },
+    {
+      "label": "SQLITE-03 edit existing copy",
+      "browserMs": 26514,
+      "visibility": {
+        "visible": "visible",
+        "focused": true
+      },
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/project",
+          "status": 200,
+          "ms": 426
+        },
+        {
+          "method": "POST",
+          "path": "/api/connections/sqlite-demo/endpoint",
+          "status": 200,
+          "ms": 349
+        },
+        {
+          "method": "GET",
+          "path": "/api/sources",
+          "status": 200,
+          "ms": 1007
+        },
+        {
+          "method": "POST",
+          "path": "/api/connections/sqlite-demo/endpoint",
+          "status": 200,
+          "ms": 25541
+        }
+      ]
+    },
+    {
+      "label": "SQLITE-03 restore fixture path",
+      "browserMs": 47039,
+      "visibility": {
+        "visible": "visible",
+        "focused": true
+      },
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/project",
+          "status": 200,
+          "ms": 2122
+        },
+        {
+          "method": "POST",
+          "path": "/api/connections/sqlite-demo/endpoint",
+          "status": 200,
+          "ms": 2052
+        },
+        {
+          "method": "POST",
+          "path": "/api/connections/sqlite-demo/endpoint",
+          "status": 200,
+          "ms": 44531
+        }
+      ]
+    },
+    {
+      "label": "SQLITE-04 live tables",
+      "browserMs": 876,
+      "visibility": {
+        "visible": "visible",
+        "focused": true
+      },
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/project",
+          "status": 200,
+          "ms": 753
+        },
+        {
+          "method": "GET",
+          "path": "/api/connections/sqlite-demo/live-tables",
+          "status": 200,
+          "ms": 700
+        }
+      ]
+    },
+    {
+      "label": "SQLITE-04 enable discovery",
+      "browserMs": 109,
+      "visibility": {
+        "visible": "visible",
+        "focused": true
+      },
+      "api": [
+        {
+          "method": "PUT",
+          "path": "/api/connections/sqlite-demo/discovery",
+          "status": 200,
+          "ms": 71
+        }
+      ]
+    },
+    {
+      "label": "SQLITE-05 read structure and upload Manifest",
+      "browserMs": 13518,
+      "visibility": {
+        "visible": "visible",
+        "focused": true
+      },
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/connections/lucy-ops/live-schemas",
+          "status": 200,
+          "ms": 460
+        },
+        {
+          "method": "GET",
+          "path": "/api/branding",
+          "status": 200,
+          "ms": 2623
+        },
+        {
+          "method": "GET",
+          "path": "/api/connections/sqlite-demo/live-schemas",
+          "status": 200,
+          "ms": 682
+        },
+        {
+          "method": "GET",
+          "path": "/api/connections/lucy-ops/discovery",
+          "status": 200,
+          "ms": 735
+        },
+        {
+          "method": "GET",
+          "path": "/api/connections/sqlite-demo/discovery",
+          "status": 200,
+          "ms": 829
+        },
+        {
+          "method": "GET",
+          "path": "/api/admin/mcp-runtime/status",
+          "status": 200,
+          "ms": 2932
+        },
+        {
+          "method": "GET",
+          "path": "/api/connections/lucy-ops/table-diff",
+          "status": 200,
+          "ms": 1296
+        },
+        {
+          "method": "GET",
+          "path": "/api/connections/sqlite-demo/table-diff",
+          "status": 200,
+          "ms": 1305
+        },
+        {
+          "method": "POST",
+          "path": "/api/connections/sqlite-demo/schema-structure",
+          "status": 200,
+          "ms": 1468
+        },
+        {
+          "method": "GET",
+          "path": "/api/project",
+          "status": 200,
+          "ms": 747
+        },
+        {
+          "method": "GET",
+          "path": "/api/sources",
+          "status": 200,
+          "ms": 915
+        },
+        {
+          "method": "GET",
+          "path": "/api/catalog/assets/schema-manifest",
+          "status": 200,
+          "ms": 967
+        },
+        {
+          "method": "POST",
+          "path": "/api/connections/sqlite-demo/schema-structure",
+          "status": 200,
+          "ms": 688
+        },
+        {
+          "method": "GET",
+          "path": "/api/project",
+          "status": 200,
+          "ms": 365
+        },
+        {
+          "method": "GET",
+          "path": "/api/sources",
+          "status": 200,
+          "ms": 420
+        },
+        {
+          "method": "POST",
+          "path": "/api/catalog/assets/validate",
+          "status": 200,
+          "ms": 636
+        },
+        {
+          "method": "GET",
+          "path": "/api/connections/lucy-ops/live-schemas",
+          "status": 200,
+          "ms": 161
+        },
+        {
+          "method": "GET",
+          "path": "/api/connections/sqlite-demo/live-schemas",
+          "status": 200,
+          "ms": 166
+        },
+        {
+          "method": "GET",
+          "path": "/api/project",
+          "status": 200,
+          "ms": 207
+        },
+        {
+          "method": "GET",
+          "path": "/api/catalog/reloads",
+          "status": 200,
+          "ms": 265
+        },
+        {
+          "method": "GET",
+          "path": "/api/connections/lucy-ops/discovery",
+          "status": 200,
+          "ms": 392
+        },
+        {
+          "method": "GET",
+          "path": "/api/connections/sqlite-demo/discovery",
+          "status": 200,
+          "ms": 415
+        },
+        {
+          "method": "GET",
+          "path": "/api/connections/lucy-ops/table-diff",
+          "status": 200,
+          "ms": 448
+        },
+        {
+          "method": "GET",
+          "path": "/api/connections/sqlite-demo/table-diff",
+          "status": 200,
+          "ms": 451
+        },
+        {
+          "method": "POST",
+          "path": "/api/catalog/assets/validate",
+          "status": 200,
+          "ms": 1358
+        },
+        {
+          "method": "POST",
+          "path": "/api/catalog/assets/upload",
+          "status": 200,
+          "ms": 2688
+        },
+        {
+          "method": "GET",
+          "path": "/api/connections/lucy-ops/live-schemas",
+          "status": 200,
+          "ms": 154
+        },
+        {
+          "method": "GET",
+          "path": "/api/connections/sqlite-demo/live-schemas",
+          "status": 200,
+          "ms": 163
+        },
+        {
+          "method": "GET",
+          "path": "/api/catalog/reloads",
+          "status": 200,
+          "ms": 165
+        },
+        {
+          "method": "GET",
+          "path": "/api/connections/lucy-ops/discovery",
+          "status": 200,
+          "ms": 166
+        },
+        {
+          "method": "GET",
+          "path": "/api/connections/sqlite-demo/discovery",
+          "status": 200,
+          "ms": 174
+        },
+        {
+          "method": "GET",
+          "path": "/api/project",
+          "status": 200,
+          "ms": 178
+        },
+        {
+          "method": "GET",
+          "path": "/api/connections/lucy-ops/table-diff",
+          "status": 200,
+          "ms": 299
+        },
+        {
+          "method": "GET",
+          "path": "/api/connections/sqlite-demo/table-diff",
+          "status": 200,
+          "ms": 309
+        },
+        {
+          "method": "GET",
+          "path": "/api/sources",
+          "status": 200,
+          "ms": 1982
+        },
+        {
+          "method": "GET",
+          "path": "/api/sources",
+          "status": 200,
+          "ms": 138
+        }
+      ]
+    },
+    {
+      "label": "SQLITE-05 enable bare tables",
+      "browserMs": 6762,
+      "visibility": {
+        "visible": "visible",
+        "focused": true
+      },
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/connections",
+          "status": 200,
+          "ms": 463
+        },
+        {
+          "method": "POST",
+          "path": "/api/admin/ui-usage/page-view",
+          "status": 200,
+          "ms": 212
+        },
+        {
+          "method": "GET",
+          "path": "/api/connections/lucy-ops/tables",
+          "status": 200,
+          "ms": 303
+        },
+        {
+          "method": "GET",
+          "path": "/api/connections/sqlite-demo/tables",
+          "status": 200,
+          "ms": 306
+        },
+        {
+          "method": "PUT",
+          "path": "/api/connections/sqlite-demo/enabled-tables",
+          "status": 200,
+          "ms": 104
+        },
+        {
+          "method": "PUT",
+          "path": "/api/connections/sqlite-demo/enabled-tables",
+          "status": 200,
+          "ms": 4528
+        },
+        {
+          "method": "GET",
+          "path": "/api/connections",
+          "status": 200,
+          "ms": 81
+        }
+      ]
+    },
+    {
+      "label": "SQLITE-03 protected connection controls",
+      "browserMs": 158,
+      "visibility": {
+        "visible": "visible",
+        "focused": true
+      },
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/auth/status",
+          "status": 200,
+          "ms": 44
+        },
+        {
+          "method": "GET",
+          "path": "/api/project",
+          "status": 200,
+          "ms": 15
+        },
+        {
+          "method": "GET",
+          "path": "/api/catalog/reloads",
+          "status": 200,
+          "ms": 19
+        },
+        {
+          "method": "GET",
+          "path": "/api/admin/mcp-runtime/status",
+          "status": 200,
+          "ms": 24
+        },
+        {
+          "method": "GET",
+          "path": "/api/branding",
+          "status": 200,
+          "ms": 26
+        },
+        {
+          "method": "GET",
+          "path": "/api/catalog/reloads",
+          "status": 200,
+          "ms": 40
+        },
+        {
+          "method": "GET",
+          "path": "/api/admin/mcp-runtime/status",
+          "status": 200,
+          "ms": 65
+        }
+      ]
+    },
+    {
+      "label": "SQLITE-05 overview counts",
+      "browserMs": 6,
+      "visibility": {
+        "visible": "visible",
+        "focused": true
+      },
+      "api": []
+    }
+  ],
+  "api": [
+    {
+      "method": "GET",
+      "path": "/api/auth/status",
+      "status": 200,
+      "ms": 80
+    },
+    {
+      "method": "GET",
+      "path": "/api/branding",
+      "status": 200,
+      "ms": 368
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/login",
+      "status": 200,
+      "ms": 1072
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/status",
+      "status": 200,
+      "ms": 301
+    },
+    {
+      "method": "GET",
+      "path": "/api/branding",
+      "status": 200,
+      "ms": 631
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/status",
+      "status": 200,
+      "ms": 255
+    },
+    {
+      "method": "GET",
+      "path": "/api/project",
+      "status": 200,
+      "ms": 90
+    },
+    {
+      "method": "GET",
+      "path": "/api/catalog/reloads",
+      "status": 200,
+      "ms": 103
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/mcp-runtime/status",
+      "status": 200,
+      "ms": 120
+    },
+    {
+      "method": "GET",
+      "path": "/api/sources",
+      "status": 200,
+      "ms": 132
+    },
+    {
+      "method": "GET",
+      "path": "/api/branding",
+      "status": 200,
+      "ms": 152
+    },
+    {
+      "method": "GET",
+      "path": "/api/catalog/reloads",
+      "status": 200,
+      "ms": 47
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/mcp-runtime/status",
+      "status": 200,
+      "ms": 55
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/lucy-ops/live-schemas",
+      "status": 200,
+      "ms": 231
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/lucy-ops/discovery",
+      "status": 200,
+      "ms": 263
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/ui-usage/page-view",
+      "status": 200,
+      "ms": 252
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/lucy-ops/table-diff",
+      "status": 200,
+      "ms": 448
+    },
+    {
+      "method": "POST",
+      "path": "/api/connections/probe",
+      "status": 400,
+      "ms": 300
+    },
+    {
+      "method": "POST",
+      "path": "/api/connections/lucy-ops/test",
+      "status": 200,
+      "ms": 14955
+    },
+    {
+      "method": "POST",
+      "path": "/api/connections/probe",
+      "status": 200,
+      "ms": 12203
+    },
+    {
+      "method": "POST",
+      "path": "/api/connections",
+      "status": 200,
+      "ms": 459
+    },
+    {
+      "method": "POST",
+      "path": "/api/connections",
+      "status": 200,
+      "ms": 13163
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/lucy-ops/live-schemas",
+      "status": 200,
+      "ms": 647
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/lucy-ops/discovery",
+      "status": 200,
+      "ms": 653
+    },
+    {
+      "method": "GET",
+      "path": "/api/project",
+      "status": 200,
+      "ms": 666
+    },
+    {
+      "method": "GET",
+      "path": "/api/catalog/reloads",
+      "status": 200,
+      "ms": 678
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/lucy-ops/table-diff",
+      "status": 200,
+      "ms": 703
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/sqlite-demo/discovery",
+      "status": 200,
+      "ms": 105
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/sqlite-demo/live-schemas",
+      "status": 200,
+      "ms": 214
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/sqlite-demo/table-diff",
+      "status": 200,
+      "ms": 332
+    },
+    {
+      "method": "GET",
+      "path": "/api/sources",
+      "status": 200,
+      "ms": 1628
+    },
+    {
+      "method": "POST",
+      "path": "/api/connections/sqlite-demo/endpoint",
+      "status": 200,
+      "ms": 65
+    },
+    {
+      "method": "POST",
+      "path": "/api/connections/lucy-ops/test",
+      "status": 200,
+      "ms": 19010
+    },
+    {
+      "method": "POST",
+      "path": "/api/connections/sqlite-demo/test",
+      "status": 200,
+      "ms": 18650
+    },
+    {
+      "method": "POST",
+      "path": "/api/connections/sqlite-demo/endpoint",
+      "status": 400,
+      "ms": 17724
+    },
+    {
+      "method": "GET",
+      "path": "/api/project",
+      "status": 200,
+      "ms": 426
+    },
+    {
+      "method": "POST",
+      "path": "/api/connections/sqlite-demo/endpoint",
+      "status": 200,
+      "ms": 349
+    },
+    {
+      "method": "GET",
+      "path": "/api/sources",
+      "status": 200,
+      "ms": 1007
+    },
+    {
+      "method": "POST",
+      "path": "/api/connections/sqlite-demo/endpoint",
+      "status": 200,
+      "ms": 25541
+    },
+    {
+      "method": "GET",
+      "path": "/api/project",
+      "status": 200,
+      "ms": 2122
+    },
+    {
+      "method": "POST",
+      "path": "/api/connections/sqlite-demo/endpoint",
+      "status": 200,
+      "ms": 2052
+    },
+    {
+      "method": "POST",
+      "path": "/api/connections/sqlite-demo/endpoint",
+      "status": 200,
+      "ms": 44531
+    },
+    {
+      "method": "GET",
+      "path": "/api/project",
+      "status": 200,
+      "ms": 753
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/sqlite-demo/live-tables",
+      "status": 200,
+      "ms": 700
+    },
+    {
+      "method": "PUT",
+      "path": "/api/connections/sqlite-demo/discovery",
+      "status": 200,
+      "ms": 71
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/sqlite-demo/table-diff",
+      "status": 200,
+      "ms": 53
+    },
+    {
+      "method": "GET",
+      "path": "/api/sources",
+      "status": 200,
+      "ms": 1526
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/status",
+      "status": 200,
+      "ms": 682
+    },
+    {
+      "method": "GET",
+      "path": "/api/branding",
+      "status": 200,
+      "ms": 1426
+    },
+    {
+      "method": "GET",
+      "path": "/api/branding",
+      "status": 200,
+      "ms": 810
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/login",
+      "status": 200,
+      "ms": 3476
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/status",
+      "status": 200,
+      "ms": 265
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/ui-usage/page-view",
+      "status": 200,
+      "ms": 2777
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/status",
+      "status": 200,
+      "ms": 4385
+    },
+    {
+      "method": "GET",
+      "path": "/api/project",
+      "status": 200,
+      "ms": 2029
+    },
+    {
+      "method": "GET",
+      "path": "/api/sources",
+      "status": 200,
+      "ms": 2166
+    },
+    {
+      "method": "GET",
+      "path": "/api/catalog/reloads",
+      "status": 200,
+      "ms": 2304
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/ui-usage/page-view",
+      "status": 200,
+      "ms": 2021
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/lucy-ops/live-schemas",
+      "status": 200,
+      "ms": 460
+    },
+    {
+      "method": "GET",
+      "path": "/api/branding",
+      "status": 200,
+      "ms": 2623
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/sqlite-demo/live-schemas",
+      "status": 200,
+      "ms": 682
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/lucy-ops/discovery",
+      "status": 200,
+      "ms": 735
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/sqlite-demo/discovery",
+      "status": 200,
+      "ms": 829
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/mcp-runtime/status",
+      "status": 200,
+      "ms": 2932
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/lucy-ops/table-diff",
+      "status": 200,
+      "ms": 1296
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/sqlite-demo/table-diff",
+      "status": 200,
+      "ms": 1305
+    },
+    {
+      "method": "POST",
+      "path": "/api/connections/sqlite-demo/schema-structure",
+      "status": 200,
+      "ms": 1468
+    },
+    {
+      "method": "GET",
+      "path": "/api/project",
+      "status": 200,
+      "ms": 747
+    },
+    {
+      "method": "GET",
+      "path": "/api/sources",
+      "status": 200,
+      "ms": 915
+    },
+    {
+      "method": "GET",
+      "path": "/api/catalog/assets/schema-manifest",
+      "status": 200,
+      "ms": 967
+    },
+    {
+      "method": "POST",
+      "path": "/api/connections/sqlite-demo/schema-structure",
+      "status": 200,
+      "ms": 688
+    },
+    {
+      "method": "GET",
+      "path": "/api/project",
+      "status": 200,
+      "ms": 365
+    },
+    {
+      "method": "GET",
+      "path": "/api/sources",
+      "status": 200,
+      "ms": 420
+    },
+    {
+      "method": "POST",
+      "path": "/api/catalog/assets/validate",
+      "status": 200,
+      "ms": 636
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/lucy-ops/live-schemas",
+      "status": 200,
+      "ms": 161
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/sqlite-demo/live-schemas",
+      "status": 200,
+      "ms": 166
+    },
+    {
+      "method": "GET",
+      "path": "/api/project",
+      "status": 200,
+      "ms": 207
+    },
+    {
+      "method": "GET",
+      "path": "/api/catalog/reloads",
+      "status": 200,
+      "ms": 265
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/lucy-ops/discovery",
+      "status": 200,
+      "ms": 392
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/sqlite-demo/discovery",
+      "status": 200,
+      "ms": 415
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/lucy-ops/table-diff",
+      "status": 200,
+      "ms": 448
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/sqlite-demo/table-diff",
+      "status": 200,
+      "ms": 451
+    },
+    {
+      "method": "POST",
+      "path": "/api/catalog/assets/validate",
+      "status": 200,
+      "ms": 1358
+    },
+    {
+      "method": "POST",
+      "path": "/api/catalog/assets/upload",
+      "status": 200,
+      "ms": 2688
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/lucy-ops/live-schemas",
+      "status": 200,
+      "ms": 154
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/sqlite-demo/live-schemas",
+      "status": 200,
+      "ms": 163
+    },
+    {
+      "method": "GET",
+      "path": "/api/catalog/reloads",
+      "status": 200,
+      "ms": 165
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/lucy-ops/discovery",
+      "status": 200,
+      "ms": 166
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/sqlite-demo/discovery",
+      "status": 200,
+      "ms": 174
+    },
+    {
+      "method": "GET",
+      "path": "/api/project",
+      "status": 200,
+      "ms": 178
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/lucy-ops/table-diff",
+      "status": 200,
+      "ms": 299
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/sqlite-demo/table-diff",
+      "status": 200,
+      "ms": 309
+    },
+    {
+      "method": "GET",
+      "path": "/api/sources",
+      "status": 200,
+      "ms": 1982
+    },
+    {
+      "method": "GET",
+      "path": "/api/sources",
+      "status": 200,
+      "ms": 138
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections",
+      "status": 200,
+      "ms": 463
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/ui-usage/page-view",
+      "status": 200,
+      "ms": 212
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/lucy-ops/tables",
+      "status": 200,
+      "ms": 303
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/sqlite-demo/tables",
+      "status": 200,
+      "ms": 306
+    },
+    {
+      "method": "PUT",
+      "path": "/api/connections/sqlite-demo/enabled-tables",
+      "status": 200,
+      "ms": 104
+    },
+    {
+      "method": "PUT",
+      "path": "/api/connections/sqlite-demo/enabled-tables",
+      "status": 200,
+      "ms": 4528
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections",
+      "status": 200,
+      "ms": 81
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/lucy-ops/tables",
+      "status": 200,
+      "ms": 335
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/sqlite-demo/tables",
+      "status": 200,
+      "ms": 368
+    },
+    {
+      "method": "POST",
+      "path": "/api/catalog/reload",
+      "status": 200,
+      "ms": 397
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/status",
+      "status": 200,
+      "ms": 17
+    },
+    {
+      "method": "GET",
+      "path": "/api/branding",
+      "status": 200,
+      "ms": 50
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/login",
+      "status": 200,
+      "ms": 93
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/status",
+      "status": 200,
+      "ms": 5
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/status",
+      "status": 200,
+      "ms": 44
+    },
+    {
+      "method": "GET",
+      "path": "/api/project",
+      "status": 200,
+      "ms": 15
+    },
+    {
+      "method": "GET",
+      "path": "/api/catalog/reloads",
+      "status": 200,
+      "ms": 19
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/mcp-runtime/status",
+      "status": 200,
+      "ms": 24
+    },
+    {
+      "method": "GET",
+      "path": "/api/branding",
+      "status": 200,
+      "ms": 26
+    },
+    {
+      "method": "GET",
+      "path": "/api/catalog/reloads",
+      "status": 200,
+      "ms": 40
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/mcp-runtime/status",
+      "status": 200,
+      "ms": 65
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/lucy-ops/live-schemas",
+      "status": 200,
+      "ms": 52
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/lucy-ops/discovery",
+      "status": 200,
+      "ms": 61
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/sqlite-demo/live-schemas",
+      "status": 200,
+      "ms": 63
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/sqlite-demo/discovery",
+      "status": 200,
+      "ms": 118
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/lucy-ops/table-diff",
+      "status": 200,
+      "ms": 132
+    },
+    {
+      "method": "GET",
+      "path": "/api/connections/sqlite-demo/table-diff",
+      "status": 200,
+      "ms": 136
+    },
+    {
+      "method": "GET",
+      "path": "/api/sources",
+      "status": 200,
+      "ms": 310
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/ui-usage/page-view",
+      "status": 200,
+      "ms": 23
+    }
+  ],
+  "browserVersion": "158.0.8127.108",
+  "verdict": "PASS",
+  "runnerRetry": "SQLITE-05 on the same stack, using the Schema More menu for an empty Manifest"
+}

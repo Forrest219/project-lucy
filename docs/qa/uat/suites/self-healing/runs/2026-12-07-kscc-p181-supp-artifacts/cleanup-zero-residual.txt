@@ -1,0 +1,14 @@
+== containers ==
+       0
+== volumes ==
+0
+== networks ==
+0
+== named containers containing heal102 ==
+       0
+== protected still up ==
+lucy-v3-wrc-lucy-1 Up 12 minutes (healthy)
+lucy-v3-wrc-demo-db-1 Up 2 hours (healthy)
+compose-lucy-1 Up 51 minutes (healthy)
+lucy-attachment-ref-lucy-1 Up 8 hours (healthy)
+lucy-attachment-ref-att-provider-gateway-1 Up 8 hours (healthy)

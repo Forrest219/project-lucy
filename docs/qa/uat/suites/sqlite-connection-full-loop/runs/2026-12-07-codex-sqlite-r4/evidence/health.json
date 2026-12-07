@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "data": {
+    "gitSha": "f47fbcdba98f83acd73b97fd7a44c0d7fed5ceb4",
+    "gitDirty": false,
+    "lucyVersion": "0.40.0",
+    "bundledKtxVersion": "0.16.0",
+    "ktxRuntime": {
+      "ready": true,
+      "status": "ready",
+      "detail": "status: ready"
+    }
+  }
+}

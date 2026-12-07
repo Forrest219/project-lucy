@@ -108,7 +108,14 @@ function portText(value: unknown): string | null {
 }
 
 function sameServer(existing: StoredConnection, input: CreateConnectionInput): boolean {
-  if (input.driver === "sqlite" || existing.driver === "sqlite") return false;
+  if (
+    input.driver === "sqlite"
+    || existing.driver === "sqlite"
+    || input.driver === "duckdb"
+    || existing.driver === "duckdb"
+  ) {
+    return false;
+  }
   if (existing.driver !== input.driver) return false;
   if (!input.host || normalizeHost(existing.host) !== normalizeHost(input.host)) return false;
   if (input.port == null) return false;
@@ -166,7 +173,9 @@ export function decideEndpointGate(
   input: CreateConnectionInput,
   flags: EndpointFlags = {}
 ): EndpointGateDecision {
-  if (input.driver === "sqlite" || input.driver === "athena") return { action: "create" };
+  if (input.driver === "sqlite" || input.driver === "duckdb" || input.driver === "athena") {
+    return { action: "create" };
+  }
 
   const endpoint = connections.filter((row) => endpointMatches(row, input));
   const schema = endpoint.length > 0 ? conflictSchema(input) : null;
@@ -318,7 +327,7 @@ export function decideEndpointEditGate(
   candidate: EndpointEditCandidate,
   flags: EndpointEditFlags = {}
 ): EndpointEditGateDecision {
-  if (candidate.driver === "sqlite" || candidate.driver === "athena") {
+  if (candidate.driver === "sqlite" || candidate.driver === "duckdb" || candidate.driver === "athena") {
     return { action: "allow" };
   }
 

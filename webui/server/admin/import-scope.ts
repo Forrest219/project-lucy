@@ -10,9 +10,9 @@
  * only and is omitted (with `discoveryExecuted=false`) when not provided.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { readdir, readFile } from "node:fs/promises";
+import { readdir } from "node:fs/promises";
 import path from "node:path";
-import { parse as parseYaml } from "yaml";
+import { readCatalogYaml } from "../catalog-yaml-cache.js";
 import { readConnections, resolveProjectRoot } from "../project.js";
 import { loadContentPaths } from "../paths.js";
 import { displayGenerations } from "../display-generation.js";
@@ -92,8 +92,12 @@ function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
+const LOCALE_COLLATOR = new Intl.Collator();
+
 function uniqueSorted(values: Iterable<string>): string[] {
-  return [...new Set([...values].map((value) => value.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  return [...new Set([...values].map((value) => value.trim()).filter(Boolean))].sort((a, b) =>
+    LOCALE_COLLATOR.compare(a, b)
+  );
 }
 
 /** Empty `sensitivity` literal — the spec requires `unconfirmed`, never guessed from names. */
@@ -112,33 +116,55 @@ export interface ImportScopeManifestTableDetail extends ImportScopeManifestTable
   columns: ImportScopeManifestColumn[];
 }
 
-/**
- * Read the Schema Manifest tables of one connection including their column
- * definitions. Spec 190 §7.4 uses the columns as the baseline of the
- * on-demand column-level deep check.
- */
-export async function readManifestTableDetails(
-  projectRoot: string,
-  connectionId: string
-): Promise<ImportScopeManifestTableDetail[]> {
+const yieldImportScopeLoop = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
+
+async function readManifestEntries(
+  _projectRoot: string,
+  connectionId: string,
+  options: { includeColumns: true; includeSensitivity: true; sort?: boolean }
+): Promise<ImportScopeManifestTableDetail[]>;
+async function readManifestEntries(
+  _projectRoot: string,
+  connectionId: string,
+  options: { includeColumns: false; includeSensitivity: boolean; sort?: boolean }
+): Promise<ImportScopeManifestTable[]>;
+async function readManifestEntries(
+  _projectRoot: string,
+  connectionId: string,
+  options: { includeColumns: boolean; includeSensitivity: boolean; sort?: boolean }
+): Promise<Array<ImportScopeManifestTable | ImportScopeManifestTableDetail>> {
   const paths = await loadContentPaths();
   const schemaDir = path.join(paths.semanticLayer, connectionId, "_schema");
   const overlayDir = path.join(paths.semanticLayer, connectionId);
   const entries = await readdir(schemaDir, { withFileTypes: true }).catch(() => []);
-  const tables: ImportScopeManifestTableDetail[] = [];
+  let overlayFileNames: Set<string> | null = null;
+  if (options.includeSensitivity) {
+    const overlayEntries = await readdir(overlayDir, { withFileTypes: true }).catch(() => []);
+    overlayFileNames = new Set(
+      overlayEntries
+        .filter((item) => item.isFile() && item.name.endsWith(".yaml") && !item.name.startsWith("."))
+        .map((item) => item.name)
+    );
+  }
+  const tables: Array<ImportScopeManifestTable | ImportScopeManifestTableDetail> = [];
+  const shouldYield = process.env.VITEST !== "true";
+  let processed = 0;
   for (const entry of entries) {
     if (!entry.isFile() || !entry.name.endsWith(".yaml")) continue;
     const schemaName = entry.name.replace(/\.yaml$/, "");
-    const text = await readFile(path.join(schemaDir, entry.name), "utf8").catch(() => "");
     let parsed: unknown;
     try {
-      parsed = parseYaml(text);
+      parsed = await readCatalogYaml(path.join(schemaDir, entry.name), { json: true });
     } catch {
       continue;
     }
     const root = asRecord(parsed);
     const tablesBlock = asRecord(root.tables);
     for (const [sourceName, tableDef] of Object.entries(tablesBlock)) {
+      if (shouldYield && processed > 0 && processed % 1000 === 0) {
+        await yieldImportScopeLoop();
+      }
+      processed += 1;
       const record = asRecord(tableDef);
       const physicalRaw = typeof record.table === "string" ? record.table.trim() : "";
       const physicalTable = physicalRaw || `${schemaName}.${sourceName}`;
@@ -151,26 +177,35 @@ export async function readManifestTableDetails(
           : schemaName;
       const resolvedSourceName =
         physicalParts.length >= 2 ? physicalParts.slice(1).join(".").trim() : sourceName;
-      // Overlay sits beside _schema at `semantic-layer/<conn>/<table>.yaml`. Read
-      // it directly to honour the spec's "Manifest or overlay" wording.
-      const overlayText = await readFile(
-        path.join(overlayDir, `${sourceName}.yaml`),
-        "utf8"
-      ).catch(() => "");
-      let overlay: Record<string, unknown> = {};
-      if (overlayText) {
-        try {
-          overlay = asRecord(parseYaml(overlayText));
-        } catch {
-          overlay = {};
+
+      let sensitivity = SENSITIVITY_UNCONFIRMED;
+      if (options.includeSensitivity) {
+        const overlayFile = `${sourceName}.yaml`;
+        let overlay: Record<string, unknown> = {};
+        if (overlayFileNames?.has(overlayFile)) {
+          try {
+            overlay = asRecord(
+              await readCatalogYaml(path.join(overlayDir, overlayFile), { json: true })
+            );
+          } catch {
+            overlay = {};
+          }
         }
-      }
-      const sensitivityRaw = (() => {
         const fromOverlay = typeof overlay.sensitivity === "string" ? overlay.sensitivity.trim() : "";
-        if (fromOverlay) return fromOverlay;
         const fromManifest = typeof record.sensitivity === "string" ? record.sensitivity.trim() : "";
-        return fromManifest;
-      })();
+        sensitivity = fromOverlay || fromManifest || SENSITIVITY_UNCONFIRMED;
+      }
+
+      const base: ImportScopeManifestTable = {
+        physicalTable,
+        schema: resolvedSchemaName,
+        sourceName: resolvedSourceName,
+        sensitivity
+      };
+      if (!options.includeColumns) {
+        tables.push(base);
+        continue;
+      }
       const columns: ImportScopeManifestColumn[] = [];
       const rawColumns = record.columns;
       if (Array.isArray(rawColumns)) {
@@ -187,15 +222,31 @@ export async function readManifestTableDetails(
         }
       }
       tables.push({
-        physicalTable,
-        schema: resolvedSchemaName,
-        sourceName: resolvedSourceName,
-        sensitivity: sensitivityRaw || SENSITIVITY_UNCONFIRMED,
+        ...base,
         columns
       });
     }
   }
-  return tables.sort((a, b) => a.physicalTable.localeCompare(b.physicalTable));
+  if (options.sort !== false) {
+    tables.sort((a, b) => LOCALE_COLLATOR.compare(a.physicalTable, b.physicalTable));
+  }
+  return tables;
+}
+
+/**
+ * Read the Schema Manifest tables of one connection including their column
+ * definitions. Spec 190 §7.4 uses the columns as the baseline of the
+ * on-demand column-level deep check.
+ */
+export async function readManifestTableDetails(
+  projectRoot: string,
+  connectionId: string
+): Promise<ImportScopeManifestTableDetail[]> {
+  return readManifestEntries(projectRoot, connectionId, {
+    includeColumns: true,
+    includeSensitivity: true,
+    sort: true
+  });
 }
 
 /** Read manifest tables from `<contentRoot>/semantic-layer/<conn>/_schema/*.yaml`. */
@@ -203,8 +254,23 @@ export async function readManifestTables(
   projectRoot: string,
   connectionId: string
 ): Promise<ImportScopeManifestTable[]> {
-  const detailed = await readManifestTableDetails(projectRoot, connectionId);
-  return detailed.map(({ columns: _columns, ...rest }) => rest);
+  return readManifestEntries(projectRoot, connectionId, {
+    includeColumns: false,
+    includeSensitivity: true,
+    sort: true
+  });
+}
+
+/** Lightweight manifest table refs for reconciliation (`schema` / `physicalTable` only, skips overlays & columns). */
+export async function readManifestTableRefs(
+  projectRoot: string,
+  connectionId: string
+): Promise<ImportScopeManifestTable[]> {
+  return readManifestEntries(projectRoot, connectionId, {
+    includeColumns: false,
+    includeSensitivity: false,
+    sort: false
+  });
 }
 
 /**

@@ -73,11 +73,13 @@ export function manifestKnown(
 export async function fetchSchemaStructure(
   connectionId: string,
   schema: string,
-  tables?: string[]
+  tables?: string[],
+  signal?: AbortSignal
 ): Promise<SchemaStructurePreview> {
   return apiPost<SchemaStructurePreview>(
     `/api/connections/${encodeURIComponent(connectionId)}/schema-structure`,
-    tables?.length ? { schema, tables } : { schema }
+    tables?.length ? { schema, tables } : { schema },
+    signal ? { signal } : undefined
   );
 }
 
@@ -148,7 +150,8 @@ export async function readCheckedTableColumns(
   connectionId: string,
   schema: string,
   tables: string[],
-  onProgress?: (done: number, total: number, table: string) => void
+  onProgress?: (done: number, total: number, table: string) => void,
+  signal?: AbortSignal
 ): Promise<SchemaStructurePreview> {
   if (tables.length === 0) {
     throw new ApiError({ code: "BAD_REQUEST", message: "请至少选择一张表。" });
@@ -166,14 +169,23 @@ export async function readCheckedTableColumns(
   // C6: strikes map for single-table consecutive deferred.
   const strikes = new Map<string, number>();
   while (pending.length > 0) {
+    if (signal?.aborted) {
+      throw new ApiError({ code: "ABORTED", message: "已取消读取。" });
+    }
     const batch = pending.slice(0, batchSize);
     const requestOpsStep: RequestOpsStep = { tables: batch };
     onProgress?.(done, selected.length, batch[0]!);
+    if (signal?.aborted) {
+      throw new ApiError({ code: "ABORTED", message: "已取消读取。" });
+    }
     let part: SchemaStructurePreview;
     try {
-      part = await fetchSchemaStructure(connectionId, schema, batch);
+      part = await fetchSchemaStructure(connectionId, schema, batch, signal);
       requestOpsStep.opsStepId = readOpsStepId(part);
     } catch (error) {
+      if (signal?.aborted || (error instanceof Error && error.name === "AbortError")) {
+        throw new ApiError({ code: "ABORTED", message: "已取消读取。" });
+      }
       requestOpsStep.opsStepId = error instanceof ApiError ? readOpsStepId(error.detail) : undefined;
       const rejection = error instanceof ApiError && error.code === "READ_FAILED"
         ? readSchemaTableRejection((error.detail as { tableRejection?: unknown } | undefined)?.tableRejection)

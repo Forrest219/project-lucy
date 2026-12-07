@@ -1,0 +1,128 @@
+{
+  "suite": "UAT-SUITE-SQLSERVER-CONNECTION-FULL-LOOP",
+  "run": "2026-12-07-antigravity-mssql-r1",
+  "viewport": "1920x1080",
+  "headless": false,
+  "webUrl": "http://127.0.0.1:55186",
+  "timings": {
+    "healthApiMs": 16,
+    "loginBrowserMs": 449,
+    "connectionsBrowserMs": 386,
+    "drawerCheckBrowserMs": 415,
+    "editDialogBrowserMs": 499,
+    "enabledTablesBrowserMs": 237
+  },
+  "checks": {
+    "gitSha": "13abf790690e5661d20b67d42c3b35073c258b07",
+    "gitDirty": false,
+    "bundledKtxVersion": "0.16.0",
+    "sqlserverCard": {
+      "hasSqlServerText": true,
+      "hasReadOnlyBadge": true,
+      "hasDboSchema": true,
+      "hasSqlServerNoTrans": true
+    },
+    "sqlserverDrawer": {
+      "defaultPort1433": true,
+      "mssqlPortVal": "1433",
+      "mssqlFixedReadonly": true,
+      "mssqlReadonlyToggle": false,
+      "mssqlTlsVisible": true
+    },
+    "sqlserverEditDialog": {
+      "hasReadOnlyText": true,
+      "hasTlsText": true
+    },
+    "enabledTablesUi": {
+      "hasOrders": true,
+      "hasPeople": true
+    }
+  },
+  "keyApiTimings": [
+    {
+      "method": "GET",
+      "url": "/api/connections/lucy-ops/live-schemas?purpose=automatic",
+      "status": 200,
+      "apiMs": 44
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/lucy-ops/discovery",
+      "status": 200,
+      "apiMs": 77
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/sqlserver-demo/discovery",
+      "status": 200,
+      "apiMs": 133
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/sqlserver-demo/table-diff",
+      "status": 200,
+      "apiMs": 206
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/lucy-ops/table-diff",
+      "status": 200,
+      "apiMs": 266
+    },
+    {
+      "method": "GET",
+      "url": "/api/sources",
+      "status": 200,
+      "apiMs": 459
+    },
+    {
+      "method": "POST",
+      "url": "/api/connections/lucy-ops/test",
+      "status": 200,
+      "apiMs": 1040
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/sqlserver-demo/live-schemas?purpose=automatic",
+      "status": 200,
+      "apiMs": 1205
+    },
+    {
+      "method": "POST",
+      "url": "/api/connections/sqlserver-demo/endpoint",
+      "status": 200,
+      "apiMs": 242
+    },
+    {
+      "method": "POST",
+      "url": "/api/connections/sqlserver-demo/test",
+      "status": 200,
+      "apiMs": 2436
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections",
+      "status": 200,
+      "apiMs": 11
+    },
+    {
+      "method": "GET",
+      "url": "/api/sources",
+      "status": 200,
+      "apiMs": 13
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/sqlserver-demo/tables",
+      "status": 200,
+      "apiMs": 29
+    },
+    {
+      "method": "GET",
+      "url": "/api/connections/lucy-ops/tables",
+      "status": 200,
+      "apiMs": 68
+    }
+  ],
+  "verdict": "PASS"
+}

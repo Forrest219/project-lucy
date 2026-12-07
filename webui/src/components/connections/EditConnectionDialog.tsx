@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ApiError, apiPost } from "../../lib/apiClient";
+import { isEnforcedReadOnlyDriver, isFileBasedDriver } from "../../lib/connectionId";
 import { queryKeys } from "../../lib/queryKeys";
 import type { ConnectionInfo } from "../../lib/types";
 import { DiffViewer } from "../DiffViewer";
@@ -61,8 +62,15 @@ export function EditConnectionDialog({ open, connection, onClose }: EditConnecti
   const [gateError, setGateError] = useState<{ message: string; reason?: string } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [sqlitePath, setSqlitePath] = useState(connection.database ?? "");
+  const [trustServerCertificate, setTrustServerCertificate] = useState(
+    Boolean(connection.trustServerCertificate)
+  );
 
-  const isSqlite = connection.driver === "sqlite";
+  const isFileBased = isFileBasedDriver(connection.driver);
+  const isDuckdb = connection.driver === "duckdb";
+  const isSqlServer = connection.driver === "sqlserver";
+  const isClickhouse = connection.driver === "clickhouse";
+  const enforcedReadOnly = isEnforcedReadOnlyDriver(connection.driver);
 
   const submitting = step === "submitting";
 
@@ -80,14 +88,21 @@ export function EditConnectionDialog({ open, connection, onClose }: EditConnecti
     setResult(null);
     setGateError(null);
     setLoadError(null);
-    if (isSqlite) {
+    setTrustServerCertificate(Boolean(connection.trustServerCertificate));
+    if (isFileBased) {
       setSqlitePath(connection.database ?? "");
       return;
     }
     const portNumber = Number(connection.port);
     void apiPost<EndpointPreview>(`/api/connections/${encodeURIComponent(connection.id)}/endpoint`, {
       host: connection.host ?? "localhost",
-      port: Number.isFinite(portNumber) && portNumber > 0 ? portNumber : 3306,
+      port: Number.isFinite(portNumber) && portNumber > 0
+        ? portNumber
+        : isSqlServer
+          ? 1433
+          : isClickhouse
+            ? 8123
+            : 3306,
       username: "__hydrate__",
       dryRun: true
     })
@@ -99,7 +114,17 @@ export function EditConnectionDialog({ open, connection, onClose }: EditConnecti
       .catch((error) => {
         setLoadError(error instanceof ApiError ? error.message : "无法读取当前连接");
       });
-  }, [open, connection.id, connection.host, connection.port, connection.database, isSqlite]);
+  }, [
+    open,
+    connection.id,
+    connection.host,
+    connection.port,
+    connection.database,
+    connection.trustServerCertificate,
+    isFileBased,
+    isSqlServer,
+    isClickhouse
+  ]);
 
   useEffect(() => {
     if (!open) return;
@@ -123,7 +148,7 @@ export function EditConnectionDialog({ open, connection, onClose }: EditConnecti
 
   const previewMutation = useMutation({
     mutationFn: async () => {
-      if (isSqlite) {
+      if (isFileBased) {
         if (!sqlitePath.trim()) throw new Error("文件路径不能为空");
         const data = await apiPost<SqlitePathPreview>(
           `/api/connections/${encodeURIComponent(connection.id)}/endpoint`,
@@ -144,6 +169,11 @@ export function EditConnectionDialog({ open, connection, onClose }: EditConnecti
         port: portNumber,
         username: username.trim(),
         ...(password.trim() ? { password: password.trim() } : {}),
+        ...(isSqlServer
+          ? { readonly: true, encrypt: true, trustServerCertificate }
+          : enforcedReadOnly
+            ? { readonly: true }
+            : {}),
         dryRun: true,
         ...(ackShared ? { acknowledgeSharedEndpoint: true } : {})
       });
@@ -165,7 +195,7 @@ export function EditConnectionDialog({ open, connection, onClose }: EditConnecti
 
   const commitMutation = useMutation({
     mutationFn: async () => {
-      if (isSqlite) {
+      if (isFileBased) {
         return apiPost<EndpointResult>(
           `/api/connections/${encodeURIComponent(connection.id)}/endpoint`,
           { path: sqlitePath.trim(), dryRun: false }
@@ -177,6 +207,11 @@ export function EditConnectionDialog({ open, connection, onClose }: EditConnecti
         port: portNumber,
         username: username.trim(),
         ...(password.trim() ? { password: password.trim() } : {}),
+        ...(isSqlServer
+          ? { readonly: true, encrypt: true, trustServerCertificate }
+          : enforcedReadOnly
+            ? { readonly: true }
+            : {}),
         dryRun: false,
         ...(ackShared ? { acknowledgeSharedEndpoint: true } : {})
       });
@@ -185,7 +220,7 @@ export function EditConnectionDialog({ open, connection, onClose }: EditConnecti
       void queryClient.invalidateQueries({ queryKey: queryKeys.project });
       setResult(data);
       setStep("success");
-      if (isSqlite) {
+      if (isFileBased) {
         if (data.presence.status === "missing") {
           toast.warning(
             `文件路径已更新；部分启用表未在新库找到：${(data.presence.missingEnabledTables ?? []).join("、")}`
@@ -246,15 +281,17 @@ export function EditConnectionDialog({ open, connection, onClose }: EditConnecti
               编辑连接
             </h2>
             <p className="mt-1 text-sm text-fg-muted">
-              {isSqlite
-                ? "修改 SQLite 文件路径。连接 ID、"
+              {isFileBased
+                ? isDuckdb
+                  ? "修改 DuckDB 文件路径。连接 ID、"
+                  : "修改 SQLite 文件路径。连接 ID、"
                 : "切换服务器地址。连接 ID、"}
               <span className="notranslate" translate="no">
                 Schema
               </span>{" "}
               与启用表范围保持不变。
             </p>
-            {isSqlite && currentSqlitePath ? (
+            {isFileBased && currentSqlitePath ? (
               <p className="mt-1 text-xs text-fg-muted">
                 当前：
                 <code className="notranslate ml-1" translate="no">
@@ -296,7 +333,7 @@ export function EditConnectionDialog({ open, connection, onClose }: EditConnecti
               />
             </div>
           </label>
-          {isSqlite ? (
+          {isFileBased ? (
             <label className="pl-connection-field">
               <span>文件路径</span>
               <div className="pl-connection-field-control">
@@ -305,16 +342,26 @@ export function EditConnectionDialog({ open, connection, onClose }: EditConnecti
                   translate="no"
                   value={sqlitePath}
                   onChange={(event) => setSqlitePath(event.target.value)}
-                  data-testid="edit-connection-sqlite-path"
+                  data-testid={isDuckdb ? "edit-connection-duckdb-path" : "edit-connection-sqlite-path"}
                   disabled={submitting}
-                  placeholder="如 data/app.sqlite"
+                  placeholder={isDuckdb ? "如 data/analytics.duckdb" : "如 data/app.sqlite"}
                 />
               </div>
               <p className="mt-1 text-xs text-fg-muted">
-                仅允许 <span className="notranslate" translate="no">.sqlite</span>／
-                <span className="notranslate" translate="no">.sqlite3</span>／
-                <span className="notranslate" translate="no">.db</span> 文件，且必须位于受控目录内；
-                连接固定为「预期只读」。
+                {isDuckdb ? (
+                  <>
+                    仅允许 <span className="notranslate" translate="no">.duckdb</span>／
+                    <span className="notranslate" translate="no">.db</span> 文件，且必须位于受控目录内；
+                    连接固定为「预期只读」。
+                  </>
+                ) : (
+                  <>
+                    仅允许 <span className="notranslate" translate="no">.sqlite</span>／
+                    <span className="notranslate" translate="no">.sqlite3</span>／
+                    <span className="notranslate" translate="no">.db</span> 文件，且必须位于受控目录内；
+                    连接固定为「预期只读」。
+                  </>
+                )}
               </p>
             </label>
           ) : (
@@ -372,6 +419,38 @@ export function EditConnectionDialog({ open, connection, onClose }: EditConnecti
                   />
                 </div>
               </label>
+              {isSqlServer ? (
+                <div
+                  className="rounded-md border border-border-default bg-bg-subtle px-3 py-2 text-xs text-fg-muted space-y-1.5"
+                  data-testid="edit-connection-sqlserver-tls"
+                >
+                  <p data-testid="edit-connection-sqlserver-readonly">
+                    只读状态：预期只读（<span className="notranslate" translate="no">SQL Server</span> 连接固定只读）；
+                    <span className="notranslate" translate="no">TDS</span> 传输加密默认启用{" "}
+                    <code className="notranslate" translate="no">encrypt: true</code>。
+                  </p>
+                  <label className="pl-checkbox text-fg-default">
+                    <input
+                      type="checkbox"
+                      checked={trustServerCertificate}
+                      onChange={(event) => setTrustServerCertificate(event.target.checked)}
+                      data-testid="edit-connection-trust-server-certificate"
+                      disabled={submitting}
+                    />
+                    <span>
+                      信任服务器证书（自签证书场景可勾选{" "}
+                      <code className="notranslate" translate="no">trustServerCertificate</code>）
+                    </span>
+                  </label>
+                </div>
+              ) : isClickhouse ? (
+                <div
+                  className="rounded-md border border-border-default bg-bg-subtle px-3 py-2 text-xs text-fg-muted"
+                  data-testid="edit-connection-clickhouse-readonly"
+                >
+                  只读状态：预期只读（<span className="notranslate" translate="no">ClickHouse</span> 连接固定只读）。
+                </div>
+              ) : null}
             </>
           )}
           {gateError ? (
@@ -390,7 +469,7 @@ export function EditConnectionDialog({ open, connection, onClose }: EditConnecti
           ) : null}
           {step === "preview" && preview ? (
             <div data-testid="edit-connection-preview">
-              {isSqlite ? (
+              {isFileBased ? (
                 <SqlitePreviewBody preview={preview} />
               ) : (
                 <>
@@ -409,7 +488,7 @@ export function EditConnectionDialog({ open, connection, onClose }: EditConnecti
               data-testid="edit-connection-success"
             >
               <p className="text-sm font-medium text-success-strong">
-                {isSqlite ? "文件路径已更新并保存" : "服务器地址已更新并保存"}
+                {isFileBased ? "文件路径已更新并保存" : "服务器地址已更新并保存"}
               </p>
               <p className="mt-2 text-xs">
                 连通测试：

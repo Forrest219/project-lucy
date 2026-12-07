@@ -11,6 +11,7 @@ import {
   saveDiscoveryConfig,
   writeSnapshotPair
 } from "../live-table-discovery";
+import { readManifestTableRefs } from "../admin/import-scope";
 import type { LiveTableEntry } from "../live-tables";
 import { buildServer } from "../index";
 
@@ -538,5 +539,37 @@ describe("Spec 190 — unknown connection", () => {
     const discovery = await request(app.server).get("/api/connections/ghost/discovery").expect(404);
     expect(discovery.body.error.code).toBe("CONNECTION_NOT_FOUND");
     await app.close();
+  });
+});
+
+describe("REQ-0162 — table-diff uses lightweight readManifestTableRefs", () => {
+  it("skips per-table overlay reads and omits column details while reflecting manifest edits", async () => {
+    await writeFile(
+      path.join(projectRoot, "semantic-layer", "warehouse", "ledger.yaml"),
+      "sensitivity: confidential\n",
+      "utf8"
+    );
+    const refs = await readManifestTableRefs(projectRoot, "warehouse");
+    expect(refs).toHaveLength(2);
+    expect(refs.find((r) => r.sourceName === "ledger")?.sensitivity).toBe("unconfirmed");
+    expect((refs[0] as unknown as Record<string, unknown>).columns).toBeUndefined();
+
+    // Update manifest and verify table-diff picks up the added table immediately.
+    await writeFile(
+      path.join(projectRoot, "semantic-layer", "warehouse", "_schema", "fin.yaml"),
+      `${MANIFEST}  payments:\n    table: fin.payments\n`,
+      "utf8"
+    );
+    await seedTwoRounds();
+    const app = buildServer();
+    await app.ready();
+    try {
+      const diff = await request(app.server).get("/api/connections/warehouse/table-diff").expect(200);
+      const fin = diff.body.data.schemas.find((entry: { schema: string }) => entry.schema === "fin");
+      expect(fin.reconciliation.missingInManifest).not.toContain("payments");
+      expect(fin.reconciliation.notInLibrary).toContain("fin.payments");
+    } finally {
+      await app.close();
+    }
   });
 });

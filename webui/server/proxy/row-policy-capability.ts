@@ -84,6 +84,8 @@ const CATALOG_CAPABLE_DRIVERS = new Set([
   "mssql",
   "oracle",
   "sqlite",
+  "duckdb",
+  "clickhouse",
   "athena",
   "doris",
   "apache-doris",

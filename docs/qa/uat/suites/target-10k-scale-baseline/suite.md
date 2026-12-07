@@ -9,6 +9,7 @@
 | cases | [cases.md](cases.md) |
 | fixtures | [fixtures.md](fixtures.md) |
 | 跑次 | [2026-12-05-cursor-b1-t10k](runs/2026-12-05-cursor-b1-t10k.md)（INDEX **PASS**） |
+| 收口状态 | [Spec](../../../../specs/lucy-20261204-target-10k-scale-baseline-spec.md) **S5｜UAT PASS 已收口**（2026-12-06，[收口记录](../../../../reviews/2026-12-06-req0186-s5-closure-record.md)）；[测试台](../../INDEX.md) **PASS**（T10K-R0、T10K-01–06；可选 T10K-07 SKIPPED） |
 
 ## 必做环境
 
@@ -25,6 +26,5 @@
 
 ## 边界
 
-- 本套件 ≠ 功能合同收口 ≠ REQ-0187 PASS ≠ 可上线 ≠ 0.40 核心完成。
+- 本套件覆盖 REQ-0186 测试基建合同；REQ-0187、上线与 0.40 核心完成按各自验收判定。
 - 禁止 lean／§1 scale／仅 `target-3m` 主张本套件 PASS。
-- 登记 ≠ 执行；开发台仍 **S4｜实现已落地，待验收**（UAT PASS ≠ 功能合同收口）。测试台已有隔离栈跑次 **PASS**（2026-12-05）。

@@ -546,4 +546,112 @@ describe("POST /api/connections (Spec 124 Phase A)", () => {
     expect(response.body.data.message).toContain("用户名或密码不正确");
     expect(JSON.stringify(response.body)).not.toContain("wrong-password");
   });
+
+  it("REQ-0196 SC-01/02: rejects readonly:false on sqlserver create/probe with 400 SQLSERVER_READONLY_REQUIRED and classifies TLS probe failure", async () => {
+    await makeProject();
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    process.env.LUCY_CONTENT_ROOT = ".";
+    process.env.LUCY_AUDIT_DB = auditDbPath;
+
+    const app = await buildFreshServer();
+    await app.ready();
+
+    const createRejected = await request(app.server)
+      .post("/api/connections")
+      .send({
+        id: "demo-sql",
+        driver: "sqlserver",
+        readonly: false,
+        host: "sql.internal",
+        port: 1433,
+        database: "dw",
+        username: "lucy_ro",
+        password: "pw",
+        dryRun: true
+      })
+      .expect(400);
+    expect(createRejected.body.error.code).toBe("SQLSERVER_READONLY_REQUIRED");
+
+    const probeRejected = await request(app.server)
+      .post("/api/connections/probe")
+      .send({
+        driver: "sqlserver",
+        readonly: false,
+        host: "sql.internal",
+        port: 1433,
+        database: "dw",
+        username: "lucy_ro",
+        password: "pw"
+      })
+      .expect(400);
+    expect(probeRejected.body.error.code).toBe("SQLSERVER_READONLY_REQUIRED");
+
+    testConnectionState.queueOnce({
+      status: "error",
+      latencyMs: 4,
+      reason: "Failed to connect to sql.internal:1433 - self-signed certificate",
+      command: "ktx connection test probe",
+      args: ["connection", "test", "probe"],
+      exitCode: 1,
+      stdout: "",
+      stderr: "self-signed certificate"
+    });
+    const probeTlsFail = await request(app.server)
+      .post("/api/connections/probe")
+      .send({
+        driver: "sqlserver",
+        host: "sql.internal",
+        port: 1433,
+        database: "dw",
+        username: "lucy_ro",
+        password: "pw",
+        trustServerCertificate: false
+      })
+      .expect(200);
+    expect(probeTlsFail.body.data.status).toBe("error");
+    expect(probeTlsFail.body.data.message).toContain("trustServerCertificate");
+
+    const preview = await request(app.server)
+      .post("/api/connections")
+      .send({
+        id: "demo-sql",
+        driver: "sqlserver",
+        host: "sql.internal",
+        port: 1433,
+        database: "dw",
+        username: "lucy_ro",
+        password: "pw",
+        trustServerCertificate: true,
+        schemas: ["dbo"],
+        dryRun: true
+      })
+      .expect(200);
+    expect(preview.body.data.proposedYaml).toContain("trustServerCertificate: true");
+    expect(preview.body.data.diff).toContain("trustServerCertificate: true");
+
+    const created = await request(app.server)
+      .post("/api/connections")
+      .send({
+        id: "demo-sql",
+        driver: "sqlserver",
+        host: "sql.internal",
+        port: 1433,
+        database: "dw",
+        username: "lucy_ro",
+        password: "pw",
+        trustServerCertificate: true,
+        schemas: ["dbo"],
+        dryRun: false
+      })
+      .expect(200);
+    expect(created.body.data.connection).toMatchObject({
+      id: "demo-sql",
+      driver: "sqlserver",
+      readOnlyExpected: true,
+      encrypt: true,
+      trustServerCertificate: true
+    });
+    const yaml = await readFile(path.join(projectRoot, "ktx.yaml"), "utf8");
+    expect(yaml).toContain("trustServerCertificate: true");
+  });
 });

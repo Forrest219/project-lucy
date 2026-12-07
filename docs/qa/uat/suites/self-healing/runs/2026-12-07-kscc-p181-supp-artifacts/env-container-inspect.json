@@ -1,0 +1,79 @@
+{
+  "name": "/lucy-uat-heal102-heal102-lucy-1",
+  "image": "project-lucy:demo",
+  "imageId": "sha256:3962a78e219598fd4e53232d73545bf9de8c0ced0bbbbb949a3bcd37068bc46f",
+  "created": "2026-12-06T17:21:16.198988834Z",
+  "state": {
+    "Status": "running",
+    "StartedAt": "2026-12-06T17:21:27.195821631Z",
+    "FinishedAt": "0001-01-01T00:00:00Z",
+    "ExitCode": 0,
+    "Health": {
+      "Status": "healthy",
+      "FailingStreak": 0,
+      "Log": [
+        {
+          "Start": "2026-12-06T17:24:50.254154419Z",
+          "End": "2026-12-06T17:24:51.298760295Z",
+          "ExitCode": 0,
+          "Output": ""
+        },
+        {
+          "Start": "2026-12-06T17:25:21.299502003Z",
+          "End": "2026-12-06T17:25:25.697893005Z",
+          "ExitCode": 0,
+          "Output": ""
+        },
+        {
+          "Start": "2026-12-06T17:25:55.701922463Z",
+          "End": "2026-12-06T17:25:56.777938381Z",
+          "ExitCode": 0,
+          "Output": ""
+        },
+        {
+          "Start": "2026-12-06T17:26:26.779441547Z",
+          "End": "2026-12-06T17:26:27.602977589Z",
+          "ExitCode": 0,
+          "Output": ""
+        },
+        {
+          "Start": "2026-12-06T17:26:57.604502881Z",
+          "End": "2026-12-06T17:26:58.93659884Z",
+          "ExitCode": 0,
+          "Output": ""
+        }
+      ]
+    }
+  },
+  "restartCount": 0,
+  "hostConfig": {
+    "NanoCpus": 2000000000,
+    "Memory": 2147483648,
+    "RestartPolicy": {
+      "Name": "on-failure",
+      "MaximumRetryCount": 0
+    }
+  },
+  "ports": {
+    "5174/tcp": [
+      {
+        "HostIp": "0.0.0.0",
+        "HostPort": "55217"
+      },
+      {
+        "HostIp": "::",
+        "HostPort": "55217"
+      }
+    ],
+    "7879/tcp": [
+      {
+        "HostIp": "0.0.0.0",
+        "HostPort": "57917"
+      },
+      {
+        "HostIp": "::",
+        "HostPort": "57917"
+      }
+    ]
+  }
+}

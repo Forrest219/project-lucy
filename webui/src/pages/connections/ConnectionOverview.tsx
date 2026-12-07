@@ -13,6 +13,7 @@ import {
   connectionReadinessLabel,
   formatProbeClock
 } from "../../lib/connectionHealth";
+import { isEnforcedReadOnlyDriver, isFileBasedDriver } from "../../lib/connectionId";
 import { queryKeys } from "../../lib/queryKeys";
 import {
   OPS_EVIDENCE_CONNECTION_DISPLAY_NAME,
@@ -90,8 +91,11 @@ function engineLabel(engine?: string) {
   const normalized = engine?.toLowerCase();
   if (normalized === "mysql") return "MySQL";
   if (normalized === "postgres" || normalized === "postgresql") return "Postgres";
+  if (normalized === "sqlserver" || normalized === "mssql") return "SQL Server";
   if (normalized === "doris") return "Doris";
   if (normalized === "starrocks") return "StarRocks";
+  if (normalized === "clickhouse") return "ClickHouse";
+  if (normalized === "duckdb") return "DuckDB";
   if (normalized === "athena") return "Athena";
   // Spec 149 §4 — 运维问数连接指向审计热库，引擎显示 SQLite。
   if (normalized === "sqlite") return "SQLite";
@@ -1145,7 +1149,7 @@ export function ConnectionOverview() {
                         </button>
                       );
                     })()}
-                    {readOnly.tone === "risk" ? (
+                    {readOnly.tone === "risk" || isEnforcedReadOnlyDriver(conn.driver) ? (
                       <span
                         className={`pl-connection-readonly-status pl-connection-readonly-status--${readOnly.tone}`}
                         translate="no"
@@ -1275,12 +1279,12 @@ export function ConnectionOverview() {
                           disabled={
                             conn.id === OPS_EVIDENCE_CONNECTION_ID ||
                             conn.driver === "athena" ||
-                            (conn.driver === "sqlite" ? !conn.database : !conn.host)
+                            (isFileBasedDriver(conn.driver) ? !conn.database : !conn.host)
                           }
                           aria-disabled={
                             conn.id === OPS_EVIDENCE_CONNECTION_ID ||
                             conn.driver === "athena" ||
-                            (conn.driver === "sqlite" ? !conn.database : !conn.host)
+                            (isFileBasedDriver(conn.driver) ? !conn.database : !conn.host)
                           }
                         >
                           编辑连接

@@ -3053,28 +3053,78 @@ describe("REQ-0167 — continuous discovery WebUI switch", () => {
     );
   });
 
-  it("I-2: unsupported protocol disables expand and never calls live-tables", async () => {
+  it("I-2: unsupported protocol disables expand and never calls live-tables (oracle)", async () => {
     const fetchMock = stubOverviewFetch({
       connections: [
         {
-          id: "mssql-1",
-          driver: "sqlserver",
-          wireProtocol: "sqlserver",
+          id: "ora-1",
+          driver: "oracle",
+          wireProtocol: "oracle",
           host: "127.0.0.1",
-          schemas: ["dbo"],
+          schemas: ["APP"],
           enabledTables: []
         }
       ]
     });
     renderOverview();
-    const row = await screen.findByTestId("schema-row-mssql-1-dbo");
-    const toggle = within(row).getByTestId("live-table-list-toggle-mssql-1-dbo");
+    const row = await screen.findByTestId("schema-row-ora-1-APP");
+    const toggle = within(row).getByTestId("live-table-list-toggle-ora-1-APP");
     expect(toggle).toBeDisabled();
-    const hint = within(row).getByTestId("live-catalog-hint-mssql-1-dbo");
+    const hint = within(row).getByTestId("live-catalog-hint-ora-1-APP");
     expect(hint).toHaveTextContent("当前数据库类型暂不提供库内表清单");
     fireEvent.click(toggle);
-    expect(screen.queryByTestId("live-table-list-mssql-1-dbo")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("live-table-list-ora-1-APP")).not.toBeInTheDocument();
     expect(liveTablesGetCalls(fetchMock)).toHaveLength(0);
+  });
+
+  it("REQ-0196 SC-04/SC-05/SC-11: renders SQL Server engine badge, fixed 预期只读, live table list expand, and 从数据库读取表结构", async () => {
+    const fetchMock = stubOverviewFetch({
+      connections: [
+        {
+          id: "mssql-1",
+          driver: "sqlserver",
+          engine: "sqlserver",
+          wireProtocol: "sqlserver",
+          readOnlyExpected: true,
+          trustServerCertificate: false,
+          host: "127.0.0.1",
+          port: "1433",
+          database: "lucy_demo",
+          schemas: ["dbo"],
+          enabledTables: []
+        }
+      ],
+      liveTablesResponse: {
+        status: "ok",
+        connectionId: "mssql-1",
+        schema: "dbo",
+        wireProtocol: "sqlserver",
+        tables: [
+          { table: "orders", tableType: "BASE TABLE", columnCount: null },
+          { table: "v_orders", tableType: "VIEW", columnCount: null }
+        ],
+        fetchedAt: "2026-12-06T12:00:00.000Z",
+        cached: false
+      }
+    });
+    renderOverview();
+    const badge = await screen.findByTestId("engine-badge-mssql-1");
+    expect(badge).toHaveTextContent("SQL Server");
+    expect(badge).toHaveAttribute("translate", "no");
+    expect(badge).toHaveClass("notranslate");
+    expect(screen.getByTestId("connection-readonly-mssql-1")).toHaveTextContent("预期只读");
+
+    const row = await screen.findByTestId("schema-row-mssql-1-dbo");
+    expectReadStructureRow("mssql-1", "dbo");
+    const toggle = within(row).getByTestId("live-table-list-toggle-mssql-1-dbo");
+    expect(toggle).not.toBeDisabled();
+    fireEvent.click(toggle);
+    const list = await screen.findByTestId("live-table-list-mssql-1-dbo");
+    await waitFor(() => {
+      expect(list).toHaveTextContent("orders");
+      expect(list).toHaveTextContent("v_orders");
+    });
+    expect(liveTablesGetCalls(fetchMock).length).toBeGreaterThanOrEqual(1);
   });
 
   it("PUT failure keeps switch aligned with pre-write cache (no optimistic update)", async () => {

@@ -111,10 +111,11 @@ Customer-facing summary of the release verified matrix. **The authoritative supp
 | SQLite | verified for local file use only | `npm run smoke:p0:demo`, `npm run smoke:p0:sqlite-demo` |
 | StarRocks | gated — not in the verified matrix until live certification evidence exists | `npm run smoke:p1:starrocks-certification` (blocked without a real config) |
 | Apache Doris | gated — R1 target; evidence required per environment | `npm run r1:doris-smoke`, `npm run r1:readiness:strict` |
-| SQL Server | experimental — connection type available, no live evidence | — |
+| SQL Server | verified | `npm run smoke:p0:sqlserver-demo` |
+| ClickHouse | verified | `npm run smoke:p0:clickhouse-demo` |
+| DuckDB | verified for local file use only | `npm run smoke:p0:duckdb-demo` |
 | Amazon Athena | experimental — connection type available, no live evidence | — |
 | Oracle | roadmap — not started | — |
-| ClickHouse | not verified for Lucy P0 | future compatibility gate |
 | Snowflake | not verified for Lucy P0 | future compatibility gate |
 
 StarRocks and Apache Doris reuse the `mysql` driver over the MySQL wire protocol. Engines that do not accept `max_execution_time` need an image that carries the compatibility patch — see `docs/governance/database-support-matrix.md` §4 for the symptom, the triage command, and the residual risk.

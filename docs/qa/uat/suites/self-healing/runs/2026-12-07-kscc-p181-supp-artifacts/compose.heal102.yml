@@ -1,0 +1,79 @@
+# REQ-030-102（P1-81）UAT-SUITE-SELF-HEAL 补证跑次专用隔离栈（2026-12-07）。
+# 只读复用本机既有 project-lucy:demo 镜像（不 build / 不 retag）；独立卷、独立网络、独立端口。
+# 用法：docker compose -p lucy-uat-heal102 -f <本文件> up -d
+# 清理：docker compose -p lucy-uat-heal102 -f <本文件> down -v
+
+services:
+  heal102-db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: lucy_demo_root
+      MYSQL_DATABASE: dataforai
+      MYSQL_USER: lucy
+      MYSQL_PASSWORD: lucy_demo
+    ports:
+      - "53317:3306"
+    volumes:
+      - /Users/zhangxingchen/Projects/project-lucy/examples/docker-demo/mysql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -ulucy -plucy_demo --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  heal102-data-init:
+    image: project-lucy:demo
+    user: "0"
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        mkdir -p /data/lucy /data/lucy/config /data/lucy/.ktx /data/lucy/.ktx-ui
+        chown 10001:10001 /data/lucy /data/lucy/config /data/lucy/.ktx /data/lucy/.ktx-ui
+    volumes:
+      - heal102-lucy-data:/data/lucy
+    restart: "no"
+    healthcheck:
+      disable: true
+
+  heal102-lucy:
+    image: project-lucy:demo
+    stop_grace_period: 45s
+    restart: on-failure
+    cpus: "2"
+    mem_limit: 2g
+    environment:
+      KTX_PROJECT_ROOT: /data/lucy
+      LUCY_TEMPLATE_ROOT: /app/examples/docker-demo/project-template
+      LUCY_WEBUI_HOST: 0.0.0.0
+      LUCY_WEBUI_PORT: "5174"
+      LUCY_PROXY_HOST: 0.0.0.0
+      LUCY_PROXY_PORT: "7879"
+      LUCY_PROXY_UPSTREAM_HOST: 127.0.0.1
+      LUCY_PROXY_UPSTREAM_PORT: "7878"
+      LUCY_CONTENT_ROOT: /data/lucy/config
+      LUCY_PUBLIC_MCP_URL: http://127.0.0.1:57917/mcp
+      LUCY_DEPLOYMENT_MODE: customer
+      LUCY_WEBUI_BOOTSTRAP_TOKEN_FILE: /run/secrets/webui_bootstrap_token
+      LUCY_WEBUI_COOKIE_SECURE: "0"
+      LUCY_WEBUI_TEST_PROFILE: "1"
+      POSTHOG_DISABLED: "1"
+    ports:
+      - "55217:5174"
+      - "57917:7879"
+    volumes:
+      - heal102-lucy-data:/data/lucy
+      - /Users/zhangxingchen/Projects/project-lucy/examples/docker-demo/project-template/evals:/data/lucy/config/evals:ro
+    secrets:
+      - webui_bootstrap_token
+    depends_on:
+      heal102-data-init:
+        condition: service_completed_successfully
+      heal102-db:
+        condition: service_healthy
+
+volumes:
+  heal102-lucy-data:
+
+secrets:
+  webui_bootstrap_token:
+    file: /Users/zhangxingchen/Projects/project-lucy/deploy/compose/secrets/webui-bootstrap-token

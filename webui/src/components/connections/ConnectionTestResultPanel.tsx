@@ -7,6 +7,9 @@ import type { ConnectionInfo, ConnectionTestResult } from "../../lib/types";
 function protocolLabel(protocol: ConnectionInfo["wireProtocol"]): string {
   if (protocol === "mysql") return "MySQL Wire";
   if (protocol === "postgres") return "Postgres Wire";
+  if (protocol === "sqlserver") return "TDS (SQL Server)";
+  if (protocol === "clickhouse") return "ClickHouse HTTP";
+  if (protocol === "duckdb") return "DuckDB (Local)";
   if (protocol === "native") return "Native";
   return "Unknown";
 }
@@ -15,6 +18,10 @@ function engineDisplay(engine: string | undefined, driver: string | undefined): 
   const normalized = (engine ?? driver ?? "").toLowerCase();
   if (normalized === "mysql") return "MySQL";
   if (normalized === "postgres" || normalized === "postgresql") return "Postgres";
+  if (normalized === "sqlserver" || normalized === "mssql") return "SQL Server";
+  if (normalized === "clickhouse") return "ClickHouse";
+  if (normalized === "duckdb") return "DuckDB";
+  if (normalized === "sqlite") return "SQLite";
   if (normalized === "doris") return "Doris";
   if (normalized === "starrocks") return "StarRocks";
   if (normalized === "athena") return "Athena";

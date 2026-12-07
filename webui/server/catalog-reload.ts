@@ -1,10 +1,9 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
-import { parse as parseYaml } from "yaml";
+import { readCatalogYaml } from "./catalog-yaml-cache";
 import { stringifySafe } from "./yaml-safe";
 import { safeWrite } from "./fs-safe";
 import { loadContentPaths } from "./paths";
-import { readCatalogYaml } from "./catalog-yaml-cache";
 import { bumpDisplayGeneration } from "./display-generation";
 
 // Mirrors webui/src/lib/types.ts CatalogReloadRun. Keeping a local copy avoids a
@@ -220,8 +219,7 @@ type ManifestEntry = {
 };
 
 async function readProjectConfig(projectRoot: string): Promise<ProjectConfig> {
-  const text = await readFile(path.join(projectRoot, "ktx.yaml"), "utf8");
-  const doc = parseYaml(text) as unknown;
+  const doc = await readCatalogYaml(path.join(projectRoot, "ktx.yaml"));
   if (!doc || typeof doc !== "object") {
     return { connections: {} };
   }
@@ -254,14 +252,13 @@ async function listManifests(projectRoot: string, connId: string): Promise<Manif
     const schema = entry.name.replace(/\.yaml$/, "");
     const absPath = path.join(dir, entry.name);
     const relPath = path.posix.join("semantic-layer", connId, "_schema", entry.name);
-    if (!(await stat(absPath).then((info) => info.size, () => 0))) {
+    const fileInfo = await stat(absPath).catch(() => null);
+    if (!fileInfo || fileInfo.size === 0) {
       manifests.push({ schema, filePath: relPath, tables: [], parseFailed: true });
       continue;
     }
     let parsed: unknown;
     try {
-      // The policy commit parses the same manifest right after startup. Share
-      // its resident frozen value instead of building a second 2 MiB+ tree.
       parsed = await readCatalogYaml(absPath);
     } catch {
       manifests.push({ schema, filePath: relPath, tables: [], parseFailed: true });

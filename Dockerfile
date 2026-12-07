@@ -106,9 +106,11 @@ RUN sh /tmp/docker-build-mirrors.sh npm install -g "@kaelio/ktx@${KTX_VERSION}"
 # StarRocks / MySQL-protocol engines may reject SET SESSION max_execution_time (P0-1/P0-2).
 COPY scripts/runtime/patch-ktx-mysql-starrocks-compat.js /tmp/patch-ktx-mysql-starrocks-compat.js
 COPY scripts/runtime/patch-ktx-notion-client-cjs.js /tmp/patch-ktx-notion-client-cjs.js
+COPY scripts/runtime/patch-ktx-duckdb-json-safe-compat.cjs /tmp/patch-ktx-duckdb-json-safe-compat.cjs
 RUN node /tmp/patch-ktx-mysql-starrocks-compat.js \
   && node /tmp/patch-ktx-notion-client-cjs.js \
-  && rm /tmp/patch-ktx-mysql-starrocks-compat.js /tmp/patch-ktx-notion-client-cjs.js
+  && node /tmp/patch-ktx-duckdb-json-safe-compat.cjs \
+  && rm /tmp/patch-ktx-mysql-starrocks-compat.js /tmp/patch-ktx-notion-client-cjs.js /tmp/patch-ktx-duckdb-json-safe-compat.cjs
 
 
 # K8s upgrade contract: run as UID 10001 to match legacy PVC ownership (.git).

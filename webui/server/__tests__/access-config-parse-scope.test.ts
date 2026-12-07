@@ -161,16 +161,16 @@ describe("canonical render and digest reuse inside the scope", () => {
     let calls = 0;
     const parseOnce = (text: string) => { calls += 1; return JSON.parse(text) as { list: number[] }; };
     runInAccessConfigParseScope(() => {
-      const a = memoizeYamlParseInScope("ktx-yaml", '{"list":[1,2]}', parseOnce);
+      const a = memoizeYamlParseInScope("access-yaml", '{"list":[1,2]}', parseOnce);
       a.list.push(3);
-      const b = memoizeYamlParseInScope("ktx-yaml", '{"list":[1,2]}', parseOnce);
+      const b = memoizeYamlParseInScope("access-yaml", '{"list":[1,2]}', parseOnce);
       expect(b.list).toEqual([1, 2]);
       expect(calls).toBe(1);
-      expect(() => memoizeYamlParseInScope("ktx-yaml", "{", parseOnce)).toThrow();
-      expect(() => memoizeYamlParseInScope("ktx-yaml", "{", parseOnce)).toThrow();
+      expect(() => memoizeYamlParseInScope("access-yaml", "{", parseOnce)).toThrow();
+      expect(() => memoizeYamlParseInScope("access-yaml", "{", parseOnce)).toThrow();
       expect(calls).toBe(3);
     });
-    memoizeYamlParseInScope("ktx-yaml", '{"list":[1,2]}', parseOnce);
+    memoizeYamlParseInScope("access-yaml", '{"list":[1,2]}', parseOnce);
     expect(calls).toBe(4);
   });
 });

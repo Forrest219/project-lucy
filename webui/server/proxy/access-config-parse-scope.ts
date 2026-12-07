@@ -3,7 +3,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 /**
  * Per-operation reuse of the pure steps of the access-config canonical chain
  * (REQ-0172): document → YAML text → parsed config → digest, plus the plain
- * `access.yaml` / `ktx.yaml` parses an admin write repeats.
+ * plain `access.yaml` parses an admin write repeats.
  *
  * One wide admin write used to re-derive the ~0.5 MiB access config from
  * scratch in every layer: about ten YAML renders, ten parses and several
@@ -18,7 +18,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
  */
 const MAX_ENTRIES = 3;
 
-type Kind = "render" | "digest" | "access-yaml" | "ktx-yaml";
+type Kind = "render" | "digest" | "access-yaml";
 type Memo = { values: Map<string, unknown>; parses: number; hits: number };
 type Scope = Map<Kind, Memo>;
 
@@ -55,7 +55,7 @@ function memoize<T>(kind: Kind, key: string | undefined, compute: () => T, copy:
 const same = <T>(value: T) => value;
 
 /** Plain YAML parse of a file's text; the result is copied for every caller. */
-export function memoizeYamlParseInScope<T>(kind: "access-yaml" | "ktx-yaml", text: string, parse: (text: string) => T): T {
+export function memoizeYamlParseInScope<T>(kind: "access-yaml", text: string, parse: (text: string) => T): T {
   return memoize<T>(kind, text, () => parse(text), (value) => structuredClone(value));
 }
 

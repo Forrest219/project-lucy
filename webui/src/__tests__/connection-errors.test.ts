@@ -23,6 +23,13 @@ describe("connectionErrors (client)", () => {
     const msg = formatConnectionProbeMessage("Unknown system variable 'max_execution_time'");
     expect(msg).toContain("StarRocks");
   });
+
+  it("REQ-0115: does not misclassify @clickhouse/client clickhouse_settings dumps as StarRocks", () => {
+    const g = classifyConnectionError(
+      "@clickhouse/client clickhouse_settings: { max_execution_time: 30 }\nCaused by: connect ECONNREFUSED 127.0.0.1:59999"
+    );
+    expect(g.category).toBe("network");
+  });
 });
 
 describe("connectionReadinessLabel", () => {

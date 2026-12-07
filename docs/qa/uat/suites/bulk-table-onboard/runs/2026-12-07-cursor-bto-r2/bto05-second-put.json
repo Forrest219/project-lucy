@@ -1,0 +1,6 @@
+{
+  "status": 429,
+  "code": "CONFIG_WRITE_BUSY",
+  "message": "配置写入较多，请稍后重试。",
+  "apiMs": 9
+}

@@ -379,3 +379,144 @@ describe("previewSchemaStructure source-name allocation (P1-64)", () => {
     expect(Object.keys(secondDoc.tables ?? {})).toEqual(["ods_city"]);
   });
 });
+
+describe("REQ-0196 SC-05: SQL Server schema-structure", () => {
+  const sqlserverConn: ConnectionInfo = {
+    id: "sql-dw",
+    driver: "sqlserver",
+    engine: "sqlserver",
+    wireProtocol: "sqlserver",
+    schemas: ["dbo"],
+    enabledTables: []
+  };
+
+  it("supports list-names (BASE TABLE + VIEW), EXISTS PK + type mapping + MS_Description enrichment, and 2-part Manifest with zero bind warnings", async () => {
+    const listNamesSql = vi.fn(async (_root: string, _id: string, _sql: string) =>
+      sqlResult({ json: { rows: [["orders"], ["v_orders"]] } })
+    );
+    const namesPreview = await previewSchemaStructure("/project", "sql-dw", "dbo", {
+      readConnectionsImpl: async () => [sqlserverConn],
+      runSqlImpl: listNamesSql
+    });
+    expect(namesPreview.namesOnly).toBe(true);
+    expect(namesPreview.tableCount).toBe(2);
+    const listNamesQuery = String(listNamesSql.mock.calls[0]?.[2] ?? "");
+    expect(listNamesQuery).toContain("INFORMATION_SCHEMA.TABLES");
+    expect(listNamesQuery).toContain("'VIEW'");
+    expect(listNamesQuery).not.toMatch(/\bORDER BY\b/i);
+
+    const perTableSql = vi.fn(async (_root: string, _id: string, sql: string) => {
+      if (sql.includes("INFORMATION_SCHEMA.COLUMNS")) {
+        return sqlResult({
+          json: {
+            rows: [
+              ["orders", "order_id", "int", "NO", "PRI", ""],
+              ["orders", "amount", "money", "NO", "", ""],
+              ["orders", "small_amt", "smallmoney", "YES", "", ""],
+              ["orders", "created_at", "datetime2", "NO", "", ""],
+              ["orders", "local_ts", "smalldatetime", "YES", "", ""],
+              ["orders", "tz_ts", "datetimeoffset", "YES", "", ""],
+              ["orders", "region", "nvarchar", "YES", "", ""],
+              ["orders", "code", "nchar", "YES", "", ""],
+              ["orders", "memo", "ntext", "YES", "", ""],
+              ["orders", "uid", "uniqueidentifier", "YES", "", ""],
+              ["orders", "payload", "xml", "YES", "", ""]
+            ]
+          }
+        });
+      }
+      if (sql.includes("sys.extended_properties")) {
+        return sqlResult({
+          json: {
+            rows: [
+              ["orders", "order_id", "订单主键"],
+              ["orders", "amount", "订单金额"]
+            ]
+          }
+        });
+      }
+      return sqlResult({ ok: false, exitCode: 1, stderr: `unexpected ${sql}`, json: null });
+    });
+
+    const preview = await previewSchemaStructure("/project", "sql-dw", "dbo", {
+      readConnectionsImpl: async () => [sqlserverConn],
+      runSqlImpl: perTableSql,
+      tables: ["orders"]
+    });
+    expect(preview.namesOnly).toBe(false);
+    expect(preview.columnCount).toBe(11);
+    expect(preview.downgraded).toEqual([]);
+    expect(preview.mapped).toEqual({ number: 3, time: 3, string: 5 });
+    const parsed = parse(preview.yaml) as {
+      tables: Record<string, { table: string; columns: Array<Record<string, unknown>> }>;
+    };
+    expect(parsed.tables.orders.table).toBe("dbo.orders");
+    const pkCol = parsed.tables.orders.columns.find((c) => c.name === "order_id");
+    expect(pkCol).toMatchObject({
+      type: "number",
+      nullable: false,
+      pk: true,
+      descriptions: { db: "订单主键" }
+    });
+    const primarySql = String(perTableSql.mock.calls[0]?.[2] ?? "");
+    expect(primarySql).toContain("EXISTS (");
+    expect(primarySql).toContain("PRIMARY KEY");
+    expect(primarySql).toContain("LOWER(c.TABLE_NAME) IN ('orders')");
+    expect(primarySql).toMatch(/^SELECT TOP \(\d+\)\s/i);
+    const extSql = String(perTableSql.mock.calls[1]?.[2] ?? "");
+    expect(extSql).toContain("AS table_name");
+    expect(extSql).toContain("AS column_name");
+    expect(extSql).toContain("AS column_comment");
+
+    const { detectL1QueryBindWarnings } = await import("../semantic-query-bind");
+    const warnings = detectL1QueryBindWarnings({
+      identity: { connectionId: "sql-dw", schema: "dbo", table: "orders" },
+      manifestTable: parsed.tables.orders as Record<string, unknown>,
+      overlay: null,
+      driver: "sqlserver"
+    });
+    expect(warnings).toEqual([]);
+  });
+
+  it("degrades silently when sys.extended_properties fails and preserves missing rejections on per-table read", async () => {
+    const runSqlImpl = vi.fn(async (_root: string, _id: string, sql: string) => {
+      if (sql.includes("INFORMATION_SCHEMA.COLUMNS")) {
+        return sqlResult({
+          json: {
+            rows: [["orders", "order_id", "bigint", "NO", "PRI", ""]]
+          }
+        });
+      }
+      if (sql.includes("sys.extended_properties")) {
+        return sqlResult({
+          ok: false,
+          exitCode: 1,
+          stderr: "VIEW DEFINITION permission was denied on object 'extended_properties'",
+          json: null
+        });
+      }
+      return sqlResult({ ok: false, exitCode: 1, stderr: `unexpected ${sql}`, json: null });
+    });
+
+    const read = await readSchemaColumns("/project", "sql-dw", "dbo", {
+      readConnectionsImpl: async () => [sqlserverConn],
+      runSqlImpl,
+      mode: "per-table",
+      tables: ["orders", "ghost_table"]
+    });
+    expect(read.status).toBe("ok");
+    if (read.status !== "ok") throw new Error("expected ok");
+    expect(read.columns).toEqual([
+      {
+        table: "orders",
+        column: "order_id",
+        dataType: "bigint",
+        nullable: false,
+        primaryKey: true,
+        comment: ""
+      }
+    ]);
+    expect(read.tables).toEqual(["orders"]);
+    expect(read.rejections).toEqual([{ table: "ghost_table", reason: "missing" }]);
+  });
+});

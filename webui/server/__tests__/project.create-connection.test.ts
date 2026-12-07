@@ -594,6 +594,105 @@ describe("createConnection (Spec 124 Phase A)", () => {
     expect(result.written).toBe(true);
     const yamlText = await readFile(path.join(projectRoot, "ktx.yaml"), "utf8");
     expect(yamlText).toContain("driver: sqlserver");
+    const parsed = parse(yamlText) as { connections: Record<string, Record<string, unknown>> };
+    expect(parsed.connections["dw-sqlserver"]).toMatchObject({
+      driver: "sqlserver",
+      readonly: true,
+      trustServerCertificate: false
+    });
+    expect(result.connection).toMatchObject({
+      driver: "sqlserver",
+      wireProtocol: "sqlserver",
+      readOnlyExpected: true,
+      encrypt: true,
+      trustServerCertificate: false
+    });
+  });
+
+  it("REQ-0196 SC-01: enforces readonly=true on sqlserver create/probe, persists trustServerCertificate, and keeps legacy readonly=false readable", async () => {
+    await expect(
+      createConnection(
+        projectRoot,
+        {
+          id: "dw-sql-write",
+          driver: "sqlserver",
+          readonly: false,
+          host: "sql.internal",
+          port: 1433,
+          database: "dw",
+          username: "lucy_ro",
+          password: "pw"
+        },
+        true
+      )
+    ).rejects.toMatchObject({ code: "SQLSERVER_READONLY_REQUIRED", statusCode: 400 });
+
+    await expect(
+      probeConnection({
+        driver: "sqlserver",
+        readonly: false,
+        host: "sql.internal",
+        port: 1433,
+        database: "dw",
+        username: "lucy_ro",
+        password: "pw"
+      })
+    ).rejects.toMatchObject({ code: "SQLSERVER_READONLY_REQUIRED", statusCode: 400 });
+
+    let probeYaml = "";
+    const probeRes = await probeConnection(
+      {
+        driver: "sqlserver",
+        host: "sql.internal",
+        port: 1433,
+        database: "dw",
+        username: "lucy_ro",
+        password: "pw",
+        encrypt: true,
+        trustServerCertificate: true
+      },
+      {
+        testConnectionFn: async (tmpRoot, connId) => {
+          probeYaml = await readFile(path.join(tmpRoot, "ktx.yaml"), "utf8");
+          return okTest(connId);
+        }
+      }
+    );
+    expect(probeRes.status).toBe("ok");
+    const parsedProbe = parse(probeYaml) as { connections: Record<string, Record<string, unknown>> };
+    expect(parsedProbe.connections.probe).toMatchObject({
+      driver: "sqlserver",
+      readonly: true,
+      trustServerCertificate: true
+    });
+
+    await writeFile(
+      path.join(projectRoot, "ktx.yaml"),
+      `connections:
+  legacy-sql:
+    driver: sqlserver
+    readonly: false
+    host: sql.internal
+    port: 1433
+    database: dw
+    username: lucy_ro
+    password: file:.ktx/secrets/legacy-sql-password
+    schemas:
+      - dbo
+`,
+      "utf8"
+    );
+    const { readProject } = await import("../project");
+    const project = await readProject(projectRoot);
+    const legacy = project.connections.find((c) => c.id === "legacy-sql");
+    expect(legacy).toMatchObject({
+      id: "legacy-sql",
+      driver: "sqlserver",
+      wireProtocol: "sqlserver",
+      readOnlyExpected: false,
+      encrypt: true,
+      trustServerCertificate: false
+    });
   });
 });
 

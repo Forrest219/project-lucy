@@ -331,4 +331,88 @@ describe("EditConnectionDialog", () => {
     expect(terminology).toMatch(/Edit Connection Preview/);
     expect(terminology).toMatch(/编辑预览/);
   });
+
+  it("REQ-0196 SC-03: sqlserver dialog shows fixed 预期只读, exposes trustServerCertificate toggle, and submits readonly:true", async () => {
+    const sqlConn: ConnectionInfo = {
+      id: "dw-sql",
+      driver: "sqlserver",
+      engine: "sqlserver",
+      wireProtocol: "sqlserver",
+      readOnlyExpected: true,
+      encrypt: true,
+      trustServerCertificate: false,
+      host: "127.0.0.1",
+      port: "1433",
+      database: "lucy_demo",
+      schemas: ["dbo"],
+      enabledTables: ["dbo.orders"]
+    };
+    apiPost
+      .mockResolvedValueOnce({
+        diff: "",
+        proposedYaml: "",
+        current: { host: "127.0.0.1", port: 1433, username: "lucy_ro" },
+        passwordAction: "keep"
+      })
+      .mockResolvedValueOnce({
+        diff: "- trustServerCertificate: false\n+ trustServerCertificate: true",
+        proposedYaml: "trustServerCertificate: true",
+        current: { host: "127.0.0.1", port: 1433, username: "lucy_ro" },
+        passwordAction: "keep"
+      })
+      .mockResolvedValueOnce({
+        written: true,
+        current: { host: "127.0.0.1", port: 1433, username: "lucy_ro" },
+        test: { status: "ok", durationMs: 11 },
+        presence: { status: "ok", missingEnabledTables: [] },
+        executionRuntimePending: false,
+        executionRuntimeAck: true
+      });
+
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <EditConnectionDialog open connection={sqlConn} onClose={vi.fn()} />
+      </QueryClientProvider>
+    );
+
+    await waitFor(() => expect(screen.getByTestId("edit-connection-username")).toHaveValue("lucy_ro"));
+    expect(screen.getByTestId("edit-connection-sqlserver-readonly")).toHaveTextContent("预期只读");
+    const trustToggle = screen.getByTestId("edit-connection-trust-server-certificate");
+    expect(trustToggle).not.toBeChecked();
+    fireEvent.click(trustToggle);
+    expect(trustToggle).toBeChecked();
+
+    fireEvent.click(screen.getByTestId("edit-connection-preview-btn"));
+    await waitFor(() => expect(screen.getByTestId("edit-connection-preview")).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId("edit-connection-confirm-btn"));
+    await screen.findByTestId("edit-connection-success");
+
+    expect(apiPost).toHaveBeenNthCalledWith(
+      2,
+      "/api/connections/dw-sql/endpoint",
+      expect.objectContaining({
+        host: "127.0.0.1",
+        port: 1433,
+        username: "lucy_ro",
+        readonly: true,
+        encrypt: true,
+        trustServerCertificate: true,
+        dryRun: true
+      })
+    );
+    expect(apiPost).toHaveBeenNthCalledWith(
+      3,
+      "/api/connections/dw-sql/endpoint",
+      expect.objectContaining({
+        host: "127.0.0.1",
+        port: 1433,
+        username: "lucy_ro",
+        readonly: true,
+        encrypt: true,
+        trustServerCertificate: true,
+        dryRun: false
+      })
+    );
+  });
 });

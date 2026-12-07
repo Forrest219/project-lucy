@@ -18,7 +18,7 @@ import {
   PER_TABLE_TIMEOUT_MS,
   readMysqlTablesBatch
 } from "./schema-structure-batch";
-import { MetadataChannelUnavailable, openMetadataChannel } from "./metadata-channel";
+import { MetadataChannelUnavailable, openMetadataChannel, type MetadataChannel } from "./metadata-channel";
 import { readConnections } from "./project";
 import { runSql, type SqlResult } from "./ktx";
 import type { ConnectionInfo } from "./model";
@@ -49,19 +49,55 @@ const NUMBER_TYPES = new Set([
   "smallint",
   "tinyint",
   "mediumint",
+  "int8",
+  "int16",
+  "int32",
+  "int64",
+  "int128",
+  "int256",
+  "uint8",
+  "uint16",
+  "uint32",
+  "uint64",
+  "uint128",
+  "uint256",
+  "utinyint",
+  "usmallint",
+  "uinteger",
+  "ubigint",
+  "hugeint",
+  "uhugeint",
+  "varint",
   "decimal",
+  "decimal32",
+  "decimal64",
+  "decimal128",
+  "decimal256",
   "numeric",
   "float",
+  "float32",
+  "float64",
   "double",
   "double precision",
   "real",
-  "number"
+  "number",
+  "money",
+  "smallmoney"
 ]);
 
 const TIME_TYPES = new Set([
   "date",
+  "date32",
   "datetime",
+  "datetime2",
+  "datetime32",
+  "datetime64",
+  "smalldatetime",
+  "datetimeoffset",
   "timestamp",
+  "timestamp_s",
+  "timestamp_ms",
+  "timestamp_ns",
   "time",
   "timestamptz",
   "timestamp without time zone",
@@ -71,8 +107,12 @@ const TIME_TYPES = new Set([
 const STRING_TYPES = new Set([
   "char",
   "varchar",
+  "nchar",
+  "nvarchar",
+  "ntext",
   "character",
   "character varying",
+  "fixedstring",
   "text",
   "string",
   "enum",
@@ -81,6 +121,8 @@ const STRING_TYPES = new Set([
   "json",
   "jsonb",
   "uuid",
+  "uniqueidentifier",
+  "xml",
   "bit",
   "binary",
   "varbinary",
@@ -183,7 +225,15 @@ export function assertSchemaIdent(schema: string): string {
 }
 
 export function mapColumnType(raw: string): { type: "number" | "string" | "time"; downgraded: boolean } {
-  const normalized = raw.toLowerCase().replace(/\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
+  // Iteratively unwrap ClickHouse outer wrappers (`LowCardinality(...)`, `Nullable(...)`)
+  // before stripping inner parameters such as `Decimal64(2)` or `DateTime64(3, 'UTC')`.
+  let inner = raw.trim();
+  for (;;) {
+    const unwrapped = inner.match(/^(?:lowcardinality|nullable)\s*\(([\s\S]*)\)$/i);
+    if (!unwrapped) break;
+    inner = unwrapped[1]!.trim();
+  }
+  const normalized = inner.toLowerCase().replace(/\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
   if (NUMBER_TYPES.has(normalized)) return { type: "number", downgraded: false };
   if (TIME_TYPES.has(normalized)) return { type: "time", downgraded: false };
   if (STRING_TYPES.has(normalized)) return { type: "string", downgraded: false };
@@ -213,9 +263,10 @@ export function buildMinimalSchemaManifest(
   alloc?: SchemaManifestAllocContext,
   options?: { driver?: string }
 ): SchemaStructurePreview {
-  // REQ-0191 D5 (方案 A) — SQLite Manifests and enabled_tables carry bare
-  // table names only; every other driver keeps `schema.table`.
-  const bareTableNames = (options?.driver ?? "").toLowerCase() === "sqlite";
+  // REQ-0191 D5 (方案 A) / REQ-0115 D4 (分支 B) — SQLite & DuckDB Manifests
+  // and enabled_tables carry bare table names only; every other driver keeps `schema.table`.
+  const normalizedDriver = (options?.driver ?? "").toLowerCase();
+  const bareTableNames = normalizedDriver === "sqlite" || normalizedDriver === "duckdb";
   // Allocation input is physical names only. `ensureTables` may still carry request identity
   // (allocated sourceName) after alias resolve — those must not enter allocation as fake physicals.
   const columnPhysicalNames = [
@@ -287,22 +338,148 @@ export function buildMinimalSchemaManifest(
 
 function canRead(connection: ConnectionInfo): boolean {
   const protocol = (connection.wireProtocol ?? "").toLowerCase();
-  if (protocol === "mysql" || protocol === "postgres") return true;
+  if (
+    protocol === "mysql"
+    || protocol === "postgres"
+    || protocol === "sqlserver"
+    || protocol === "mssql"
+    || protocol === "clickhouse"
+    || protocol === "duckdb"
+  ) {
+    return true;
+  }
   const engine = (connection.engine ?? "").toLowerCase();
-  if (engine === "starrocks" || engine === "doris" || engine.includes("postgres")) return true;
+  if (
+    engine === "starrocks"
+    || engine === "doris"
+    || engine.includes("postgres")
+    || engine.includes("sqlserver")
+    || engine.includes("mssql")
+    || engine.includes("clickhouse")
+    || engine.includes("duckdb")
+  ) {
+    return true;
+  }
   const driver = (connection.driver ?? "").toLowerCase();
-  if (driver === "sqlite") return true;
-  return driver === "mysql" || driver === "postgres";
+  if (driver === "sqlite" || driver === "duckdb" || driver === "clickhouse") return true;
+  return driver === "mysql" || driver === "postgres" || driver === "sqlserver" || driver === "mssql";
 }
 
-function protocolOf(connection: ConnectionInfo): "mysql" | "postgres" {
+function protocolOf(connection: ConnectionInfo): "mysql" | "postgres" | "sqlserver" | "clickhouse" | "duckdb" {
   const protocol = (connection.wireProtocol ?? "").toLowerCase();
-  if (protocol === "postgres" || (connection.driver ?? "").toLowerCase() === "postgres") return "postgres";
-  if ((connection.engine ?? "").toLowerCase().includes("postgres")) return "postgres";
+  const driver = (connection.driver ?? "").toLowerCase();
+  const engine = (connection.engine ?? "").toLowerCase();
+  if (
+    protocol === "sqlserver"
+    || protocol === "mssql"
+    || driver === "sqlserver"
+    || driver === "mssql"
+    || engine.includes("sqlserver")
+    || engine.includes("mssql")
+  ) {
+    return "sqlserver";
+  }
+  if (protocol === "clickhouse" || driver === "clickhouse" || engine.includes("clickhouse")) {
+    return "clickhouse";
+  }
+  if (protocol === "duckdb" || driver === "duckdb" || engine.includes("duckdb")) {
+    return "duckdb";
+  }
+  if (protocol === "postgres" || driver === "postgres") return "postgres";
+  if (engine.includes("postgres")) return "postgres";
   return "mysql";
 }
 
-function sqlFor(protocol: "mysql" | "postgres", schema: string): string {
+function sqlserverTableNamesSql(schema: string): string {
+  return `SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = ${sqlStringLiteral(schema)} AND TABLE_TYPE IN ('BASE TABLE', 'VIEW')`;
+}
+
+function sqlserverColumnsSql(schema: string, lowerTables?: string[]): string {
+  const tableFilter = lowerTables && lowerTables.length > 0
+    ? ` AND LOWER(c.TABLE_NAME) IN (${lowerTables.map((name) => sqlStringLiteral(name)).join(", ")})`
+    : "";
+  return `SELECT TOP (${SCHEMA_STRUCTURE_MAX_ROWS}) c.TABLE_NAME, c.COLUMN_NAME, c.DATA_TYPE, c.IS_NULLABLE, CASE WHEN EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS tc JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu ON tc.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME AND tc.TABLE_SCHEMA = kcu.TABLE_SCHEMA AND tc.TABLE_NAME = kcu.TABLE_NAME WHERE tc.CONSTRAINT_TYPE = 'PRIMARY KEY' AND tc.TABLE_SCHEMA = c.TABLE_SCHEMA AND tc.TABLE_NAME = c.TABLE_NAME AND kcu.COLUMN_NAME = c.COLUMN_NAME) THEN 'PRI' ELSE '' END AS column_key, '' AS column_comment FROM INFORMATION_SCHEMA.COLUMNS c JOIN INFORMATION_SCHEMA.TABLES t ON t.TABLE_SCHEMA = c.TABLE_SCHEMA AND t.TABLE_NAME = c.TABLE_NAME WHERE c.TABLE_SCHEMA = ${sqlStringLiteral(schema)} AND t.TABLE_TYPE IN ('BASE TABLE', 'VIEW')${tableFilter} ORDER BY c.TABLE_NAME, c.ORDINAL_POSITION`;
+}
+
+function sqlserverExtendedPropertiesSql(schema: string, lowerTables?: string[]): string {
+  const tableFilter = lowerTables && lowerTables.length > 0
+    ? ` AND LOWER(o.name) IN (${lowerTables.map((name) => sqlStringLiteral(name)).join(", ")})`
+    : "";
+  return `SELECT o.name AS table_name, col.name AS column_name, CAST(ep.value AS NVARCHAR(4000)) AS column_comment FROM sys.extended_properties ep JOIN sys.objects o ON o.object_id = ep.major_id JOIN sys.schemas s ON s.schema_id = o.schema_id JOIN sys.columns col ON col.object_id = ep.major_id AND col.column_id = ep.minor_id WHERE ep.class = 1 AND ep.name = 'MS_Description' AND ep.minor_id > 0 AND s.name = ${sqlStringLiteral(schema)}${tableFilter}`;
+}
+
+async function enrichSqlServerColumnComments(
+  projectRoot: string,
+  connectionId: string,
+  schema: string,
+  columns: ColumnInput[],
+  execute: typeof runSql,
+  lowerTables?: string[],
+  deadline?: SchemaReadDeadline
+): Promise<void> {
+  if (columns.length === 0) return;
+  if (deadline && deadline.remaining() <= 100) return;
+  try {
+    const commentSql = sqlserverExtendedPropertiesSql(schema, lowerTables);
+    const result = await execute(projectRoot, connectionId, commentSql, {
+      maxRows: SCHEMA_STRUCTURE_MAX_ROWS,
+      timeoutMs: CATALOG_SCAN_TIMEOUT_MS
+    });
+    const rows = resultRows(result);
+    if (!rows || rows.length === 0) return;
+    const commentMap = new Map<string, string>();
+    for (const row of rows) {
+      if (!Array.isArray(row) || row.length < 3) continue;
+      const table = String(row[0] ?? "").trim().toLowerCase();
+      const column = String(row[1] ?? "").trim().toLowerCase();
+      const comment = String(row[2] ?? "").trim();
+      if (!table || !column || !comment) continue;
+      commentMap.set(`${table}\u0000${column}`, comment);
+    }
+    if (commentMap.size === 0) return;
+    for (const col of columns) {
+      const physical = (col.physicalTable ?? col.table).trim().toLowerCase();
+      const hit = commentMap.get(`${physical}\u0000${col.column.trim().toLowerCase()}`);
+      if (hit) col.comment = hit;
+    }
+  } catch {
+    // sys.extended_properties requires VIEW DEFINITION on some SQL Server builds;
+    // degrade silently to empty comments while preserving primary column metadata.
+  }
+}
+
+function clickhouseTableNamesSql(schema: string): string {
+  return `SELECT name FROM system.tables WHERE database = ${sqlStringLiteral(schema, true)} AND is_temporary = 0 AND name NOT LIKE '.inner%' ORDER BY name`;
+}
+
+function clickhouseColumnsSql(schema: string, lowerTables?: string[]): string {
+  const tableFilter = lowerTables && lowerTables.length > 0
+    ? ` AND LOWER(table) IN (${lowerTables.map((name) => sqlStringLiteral(name, true)).join(", ")})`
+    : "";
+  return `SELECT table, name, type, if(startsWith(type, 'Nullable(') OR startsWith(type, 'LowCardinality(Nullable('), 'YES', 'NO') AS is_nullable, if(is_in_primary_key = 1, 'PRI', '') AS column_key, comment FROM system.columns WHERE database = ${sqlStringLiteral(schema, true)} AND table NOT LIKE '.inner%'${tableFilter} ORDER BY table, position`;
+}
+
+function duckdbTableNamesSql(schema: string): string {
+  return `SELECT table_name FROM information_schema.tables WHERE table_catalog = current_database() AND table_schema = ${sqlStringLiteral(schema)} AND table_type IN ('BASE TABLE', 'VIEW') ORDER BY table_name`;
+}
+
+function duckdbColumnsSql(schema: string, lowerTables?: string[]): string {
+  const tableFilter = lowerTables && lowerTables.length > 0
+    ? ` AND LOWER(c.table_name) IN (${lowerTables.map((name) => sqlStringLiteral(name)).join(", ")})`
+    : "";
+  return `SELECT c.table_name, c.column_name, c.data_type, c.is_nullable, CASE WHEN EXISTS (SELECT 1 FROM information_schema.table_constraints tc JOIN information_schema.key_column_usage kcu ON tc.constraint_name = kcu.constraint_name AND tc.table_schema = kcu.table_schema AND tc.table_name = kcu.table_name WHERE tc.constraint_type = 'PRIMARY KEY' AND tc.table_schema = c.table_schema AND tc.table_name = c.table_name AND kcu.column_name = c.column_name) THEN 'PRI' ELSE '' END AS column_key, '' AS column_comment FROM information_schema.columns c JOIN information_schema.tables t ON t.table_catalog = c.table_catalog AND t.table_schema = c.table_schema AND t.table_name = c.table_name WHERE c.table_catalog = current_database() AND c.table_schema = ${sqlStringLiteral(schema)} AND t.table_type IN ('BASE TABLE', 'VIEW')${tableFilter} ORDER BY c.table_name, c.ordinal_position`;
+}
+
+function sqlFor(protocol: "mysql" | "postgres" | "sqlserver" | "clickhouse" | "duckdb", schema: string): string {
+  if (protocol === "sqlserver") {
+    return sqlserverColumnsSql(schema);
+  }
+  if (protocol === "clickhouse") {
+    return clickhouseColumnsSql(schema);
+  }
+  if (protocol === "duckdb") {
+    return duckdbColumnsSql(schema);
+  }
   if (protocol === "postgres") {
     return `
 SELECT c.relname, a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod),
@@ -642,11 +819,12 @@ function parseColumns(rows: unknown[]): ColumnInput[] {
   return columns;
 }
 
-function sqlStringLiteral(value: string): string {
+export function sqlStringLiteral(value: string, escapeBackslash = false): string {
   if (!value || value.length > 256 || /[\0\r\n]/.test(value)) {
     throw new SchemaStructureError("READ_FAILED", "读取表结构失败。");
   }
-  return `'${value.replace(/'/g, "''")}'`;
+  const escaped = escapeBackslash ? value.replace(/\\/g, "\\\\") : value;
+  return `'${escaped.replace(/'/g, "''")}'`;
 }
 
 function mysqlTableNamesSql(schema: string): string {
@@ -1129,6 +1307,98 @@ export async function readSchemaColumns(
       };
     }
     const protocol = protocolOf(connection);
+    if (
+      resolved.mode === "list-names"
+      && (protocol === "sqlserver" || protocol === "clickhouse" || protocol === "duckdb")
+    ) {
+      const listSql =
+        protocol === "sqlserver"
+          ? sqlserverTableNamesSql(safeSchema)
+          : protocol === "clickhouse"
+            ? clickhouseTableNamesSql(safeSchema)
+            : duckdbTableNamesSql(safeSchema);
+      const listed = await execute(projectRoot, connectionId, listSql, {
+        maxRows: SCHEMA_STRUCTURE_MAX_ROWS,
+        timeoutMs: CATALOG_SCAN_TIMEOUT_MS
+      });
+      const tableNames = namesFromRows(structureRows(listed, {
+        connectionId,
+        schema: safeSchema,
+        phase: "catalog-list-tables",
+        sql: listSql
+      }));
+      if (protocol === "sqlserver") {
+        tableNames.sort((a, b) => a.localeCompare(b));
+      }
+      if (tableNames.length >= SCHEMA_STRUCTURE_MAX_ROWS) return { status: "too_large" };
+      return { status: "ok", columns: [], tables: tableNames };
+    }
+    if (
+      resolved.mode === "per-table"
+      && (protocol === "sqlserver" || protocol === "clickhouse" || protocol === "duckdb")
+    ) {
+      const wantedTables = uniqueInOrder(resolved.tables);
+      const lowerTables = uniqueInOrder(wantedTables.map((table) => table.toLowerCase()));
+      const tableSql =
+        protocol === "sqlserver"
+          ? sqlserverColumnsSql(safeSchema, lowerTables)
+          : protocol === "clickhouse"
+            ? clickhouseColumnsSql(safeSchema, lowerTables)
+            : duckdbColumnsSql(safeSchema, lowerTables);
+      const result = await execute(projectRoot, connectionId, tableSql, {
+        maxRows: SCHEMA_STRUCTURE_MAX_ROWS,
+        timeoutMs: CATALOG_SCAN_TIMEOUT_MS
+      });
+      const rows = structureRows(result, {
+        connectionId,
+        schema: safeSchema,
+        phase: wantedTables.length === 1 ? "table-columns" : "schema-wide-columns",
+        ...(wantedTables.length === 1 ? { table: wantedTables[0] } : {}),
+        sql: tableSql
+      });
+      if (rows.length >= SCHEMA_STRUCTURE_MAX_ROWS) {
+        return { status: "too_large" };
+      }
+      const parsed = parseColumns(rows);
+      const physicalNamesByLower = new Map<string, Set<string>>();
+      for (const col of parsed) {
+        const lower = col.table.toLowerCase();
+        const seen = physicalNamesByLower.get(lower) ?? new Set<string>();
+        seen.add(col.table);
+        physicalNamesByLower.set(lower, seen);
+      }
+      const ambiguousLowers = new Set<string>();
+      const rejections: SchemaColumnRejection[] = [];
+      for (const table of wantedTables) {
+        const lower = table.toLowerCase();
+        const matches = physicalNamesByLower.get(lower);
+        if (matches && matches.size > 1) {
+          ambiguousLowers.add(lower);
+          rejections.push({ table, reason: "ambiguous" });
+        } else if (!matches || matches.size === 0) {
+          rejections.push({ table, reason: "missing" });
+        }
+      }
+      const validColumns = parsed.filter((col) => !ambiguousLowers.has(col.table.toLowerCase()));
+      if (protocol === "sqlserver") {
+        await enrichSqlServerColumnComments(
+          projectRoot,
+          connectionId,
+          safeSchema,
+          validColumns,
+          execute,
+          lowerTables,
+          deadline
+        );
+      }
+      const unread = new Set(rejections.map((item) => item.table.toLowerCase()));
+      return {
+        status: "ok",
+        columns: validColumns,
+        tables: resolved.tables.filter((table) => !unread.has(table.toLowerCase())),
+        ...(rejections.length > 0 ? { rejections } : {})
+      };
+    }
     if (resolved.mode === "list-names" && protocol === "mysql") {
       const listSql = mysqlTableNamesSql(safeSchema);
       const holder = await openBatchChannel(projectRoot, connectionId, deps, deps.runSqlImpl, deadline);
@@ -1172,6 +1442,7 @@ export async function readSchemaColumns(
         try {
           const batch = await readMysqlTablesBatch(holder.run, safeSchema, resolved.tables, {
             rowLimit: deps.columnRowLimit ?? COLUMN_READ_ROW_LIMIT,
+            nameLimit: CATALOG_TABLE_NAME_LIMIT,
             timeoutMs: PER_TABLE_TIMEOUT_MS,
             ...(deps.callBudgetMs !== undefined ? { budgetMs: deps.callBudgetMs } : {}),
             now: deps.now ?? Date.now,
@@ -1190,6 +1461,38 @@ export async function readSchemaColumns(
         } finally {
           holder.close();
         }
+      }
+      if (process.env.LUCY_SCHEMA_READ_LEGACY !== "1" && !deps.runSqlImpl && deps.mode !== "per-table") {
+        const ktxBatchRun: MetadataChannel["run"] = async (sql, opts) => {
+          const maxRows = Math.min(opts.maxRows, SCHEMA_STRUCTURE_MAX_ROWS);
+          const res = await execute(projectRoot, connectionId, sql, {
+            maxRows,
+            timeoutMs: opts.timeoutMs
+          });
+          if (!res.ok) {
+            throw new Error(res.stderr || res.stdout || "读取表结构失败。");
+          }
+          const rows = Array.isArray((res.json as { rows?: unknown } | null)?.rows)
+            ? ((res.json as { rows: unknown[][] }).rows)
+            : [];
+          return { rows, truncated: rows.length >= maxRows };
+        };
+        const batch = await readMysqlTablesBatch(ktxBatchRun, safeSchema, resolved.tables, {
+          rowLimit: Math.min(deps.columnRowLimit ?? COLUMN_READ_ROW_LIMIT, SCHEMA_STRUCTURE_MAX_ROWS),
+          nameLimit: SCHEMA_STRUCTURE_MAX_ROWS,
+          timeoutMs: PER_TABLE_TIMEOUT_MS,
+          ...(deps.callBudgetMs !== undefined ? { budgetMs: deps.callBudgetMs } : {}),
+          now: deps.now ?? Date.now,
+          sourceNameRegistry: mysqlRegistry
+        });
+        const unread = new Set([...batch.rejections.map((item) => item.table), ...batch.deferred]);
+        return {
+          status: "ok",
+          columns: batch.columns,
+          tables: uniqueInOrder(resolved.tables).filter((table) => !unread.has(table)),
+          ...(batch.rejections.length > 0 ? { rejections: batch.rejections } : {}),
+          ...(batch.deferred.length > 0 ? { deferred: batch.deferred } : {})
+        };
       }
       const columns: ColumnInput[] = [];
       const rejections: SchemaColumnRejection[] = [];
@@ -1240,6 +1543,17 @@ export async function readSchemaColumns(
     if (requested && requested.length > 0) {
       const wanted = new Set(requested.map((table) => table.toLowerCase()));
       const filtered = columns.filter((column) => wanted.has(column.table.toLowerCase()));
+      if (protocol === "sqlserver") {
+        await enrichSqlServerColumnComments(
+          projectRoot,
+          connectionId,
+          safeSchema,
+          filtered,
+          execute,
+          [...wanted],
+          deadline
+        );
+      }
       const found = new Set(filtered.map((column) => column.table.toLowerCase()));
       const rejections = requested
         .filter((table) => !found.has(table.toLowerCase()))
@@ -1253,6 +1567,17 @@ export async function readSchemaColumns(
         tables: requested.filter((table) => found.has(table.toLowerCase())),
         ...(rejections.length > 0 ? { rejections } : {})
       };
+    }
+    if (protocol === "sqlserver") {
+      await enrichSqlServerColumnComments(
+        projectRoot,
+        connectionId,
+        safeSchema,
+        columns,
+        execute,
+        undefined,
+        deadline
+      );
     }
     return { status: "ok", columns };
     } catch (error) {

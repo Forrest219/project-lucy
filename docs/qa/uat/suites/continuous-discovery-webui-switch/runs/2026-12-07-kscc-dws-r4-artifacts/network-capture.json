@@ -1,0 +1,566 @@
+{
+  "phaseA": [
+    {
+      "id": "A:0",
+      "t": 1796577952399,
+      "method": "GET",
+      "url": "/api/auth/status",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "A:1",
+      "t": 1796577952481,
+      "method": "GET",
+      "url": "/api/branding",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "A:2",
+      "t": 1796577952481,
+      "method": "GET",
+      "url": "/api/project",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "A:3",
+      "t": 1796577952481,
+      "method": "GET",
+      "url": "/api/sources",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "A:4",
+      "t": 1796577952481,
+      "method": "GET",
+      "url": "/api/admin/mcp-runtime/status",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "A:5",
+      "t": 1796577952481,
+      "method": "GET",
+      "url": "/api/catalog/reloads",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "A:6",
+      "t": 1796577952572,
+      "method": "GET",
+      "url": "/api/catalog/reloads",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "A:7",
+      "t": 1796577952573,
+      "method": "GET",
+      "url": "/api/admin/mcp-runtime/status",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "A:8",
+      "t": 1796577952588,
+      "method": "GET",
+      "url": "/api/connections/demo-mysql/live-schemas?purpose=automatic",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": {
+        "ok": true,
+        "data": {
+          "status": "ok",
+          "connectionId": "demo-mysql",
+          "schemas": [
+            {
+              "schema": "dataforai",
+              "tableCount": 3
+            }
+          ],
+          "fetchedAt": "2026-12-06T17:25:17.364Z",
+          "cached": true,
+          "latencyMs": 12712,
+          "wireProtocol": "mysql"
+        }
+      }
+    },
+    {
+      "id": "A:9",
+      "t": 1796577952589,
+      "method": "GET",
+      "url": "/api/connections/lucy-ops/live-schemas?purpose=automatic",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": {
+        "ok": true,
+        "data": {
+          "status": "ok",
+          "connectionId": "lucy-ops",
+          "schemas": [
+            {
+              "schema": "main",
+              "tableCount": 41
+            }
+          ],
+          "fetchedAt": "2026-12-06T17:25:17.364Z",
+          "cached": true,
+          "latencyMs": 5,
+          "wireProtocol": "unknown"
+        }
+      }
+    },
+    {
+      "id": "A:10",
+      "t": 1796577952589,
+      "method": "GET",
+      "url": "/api/connections/empty-sqlite-r4/live-schemas?purpose=automatic",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": {
+        "ok": true,
+        "data": {
+          "status": "ok",
+          "connectionId": "empty-sqlite-r4",
+          "schemas": [
+            {
+              "schema": "main",
+              "tableCount": 0
+            }
+          ],
+          "fetchedAt": "2026-12-06T17:23:18.990Z",
+          "cached": true,
+          "latencyMs": 2,
+          "wireProtocol": "unknown"
+        }
+      }
+    },
+    {
+      "id": "A:11",
+      "t": 1796577952589,
+      "method": "GET",
+      "url": "/api/connections/demo-mysql/discovery",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "A:12",
+      "t": 1796577952589,
+      "method": "GET",
+      "url": "/api/connections/lucy-ops/discovery",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "A:13",
+      "t": 1796577952589,
+      "method": "GET",
+      "url": "/api/connections/empty-sqlite-r4/discovery",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "A:14",
+      "t": 1796577952589,
+      "method": "GET",
+      "url": "/api/connections/demo-mysql/table-diff",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "A:15",
+      "t": 1796577952590,
+      "method": "GET",
+      "url": "/api/connections/lucy-ops/table-diff",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "A:16",
+      "t": 1796577952590,
+      "method": "GET",
+      "url": "/api/connections/empty-sqlite-r4/table-diff",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "A:17",
+      "t": 1796577952590,
+      "method": "POST",
+      "url": "/api/connections/demo-mysql/test",
+      "postData": "{\"purpose\":\"automatic\"}",
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "A:18",
+      "t": 1796577952590,
+      "method": "POST",
+      "url": "/api/connections/lucy-ops/test",
+      "postData": "{\"purpose\":\"automatic\"}",
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "A:19",
+      "t": 1796577952590,
+      "method": "POST",
+      "url": "/api/connections/empty-sqlite-r4/test",
+      "postData": "{\"purpose\":\"automatic\"}",
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "A:20",
+      "t": 1796577952780,
+      "method": "POST",
+      "url": "/api/admin/ui-usage/page-view",
+      "postData": "{\"pathname\":\"/connections\"}",
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "A:21",
+      "t": 1796577954073,
+      "method": "GET",
+      "url": "/api/connections/empty-sqlite-r4/live-tables?schema=main&purpose=manual",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": {
+        "ok": true,
+        "data": {
+          "status": "ok",
+          "connectionId": "empty-sqlite-r4",
+          "schema": "main",
+          "tables": [],
+          "fetchedAt": "2026-12-06T17:25:54.080Z",
+          "cached": false,
+          "latencyMs": 7,
+          "wireProtocol": "unknown"
+        }
+      }
+    }
+  ],
+  "phaseD": [
+    {
+      "id": "D:0",
+      "t": 1796577954521,
+      "method": "GET",
+      "url": "/api/auth/status",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "D:1",
+      "t": 1796577954594,
+      "method": "GET",
+      "url": "/api/branding",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "D:2",
+      "t": 1796577954595,
+      "method": "GET",
+      "url": "/api/project",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "D:3",
+      "t": 1796577954595,
+      "method": "GET",
+      "url": "/api/sources",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "D:4",
+      "t": 1796577954595,
+      "method": "GET",
+      "url": "/api/admin/mcp-runtime/status",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "D:5",
+      "t": 1796577954595,
+      "method": "GET",
+      "url": "/api/catalog/reloads",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "D:6",
+      "t": 1796577954636,
+      "method": "GET",
+      "url": "/api/catalog/reloads",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "D:7",
+      "t": 1796577954636,
+      "method": "GET",
+      "url": "/api/admin/mcp-runtime/status",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "D:8",
+      "t": 1796577954656,
+      "method": "GET",
+      "url": "/api/connections/demo-mysql/live-schemas?purpose=automatic",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": {
+        "ok": true,
+        "data": {
+          "status": "ok",
+          "connectionId": "demo-mysql",
+          "schemas": [
+            {
+              "schema": "dataforai",
+              "tableCount": 3
+            }
+          ],
+          "fetchedAt": "2026-12-06T17:25:17.364Z",
+          "cached": true,
+          "latencyMs": 12712,
+          "wireProtocol": "mysql"
+        }
+      }
+    },
+    {
+      "id": "D:9",
+      "t": 1796577954657,
+      "method": "GET",
+      "url": "/api/connections/lucy-ops/live-schemas?purpose=automatic",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": {
+        "ok": true,
+        "data": {
+          "status": "ok",
+          "connectionId": "lucy-ops",
+          "schemas": [
+            {
+              "schema": "main",
+              "tableCount": 41
+            }
+          ],
+          "fetchedAt": "2026-12-06T17:25:17.364Z",
+          "cached": true,
+          "latencyMs": 5,
+          "wireProtocol": "unknown"
+        }
+      }
+    },
+    {
+      "id": "D:10",
+      "t": 1796577954657,
+      "method": "GET",
+      "url": "/api/connections/empty-sqlite-r4/live-schemas?purpose=automatic",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": {
+        "ok": true,
+        "data": {
+          "status": "ok",
+          "connectionId": "empty-sqlite-r4",
+          "schemas": [
+            {
+              "schema": "main",
+              "tableCount": 0
+            }
+          ],
+          "fetchedAt": "2026-12-06T17:23:18.990Z",
+          "cached": true,
+          "latencyMs": 2,
+          "wireProtocol": "unknown"
+        }
+      }
+    },
+    {
+      "id": "D:11",
+      "t": 1796577954657,
+      "method": "GET",
+      "url": "/api/connections/demo-mysql/discovery",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "D:12",
+      "t": 1796577954657,
+      "method": "GET",
+      "url": "/api/connections/lucy-ops/discovery",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "D:13",
+      "t": 1796577954657,
+      "method": "GET",
+      "url": "/api/connections/empty-sqlite-r4/discovery",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "D:14",
+      "t": 1796577954657,
+      "method": "GET",
+      "url": "/api/connections/demo-mysql/table-diff",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "D:15",
+      "t": 1796577954657,
+      "method": "GET",
+      "url": "/api/connections/lucy-ops/table-diff",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "D:16",
+      "t": 1796577954657,
+      "method": "GET",
+      "url": "/api/connections/empty-sqlite-r4/table-diff",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "D:17",
+      "t": 1796577954657,
+      "method": "POST",
+      "url": "/api/connections/demo-mysql/test",
+      "postData": "{\"purpose\":\"automatic\"}",
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "D:18",
+      "t": 1796577954657,
+      "method": "POST",
+      "url": "/api/connections/lucy-ops/test",
+      "postData": "{\"purpose\":\"automatic\"}",
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "D:19",
+      "t": 1796577954657,
+      "method": "POST",
+      "url": "/api/connections/empty-sqlite-r4/test",
+      "postData": "{\"purpose\":\"automatic\"}",
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "D:20",
+      "t": 1796577954893,
+      "method": "POST",
+      "url": "/api/admin/ui-usage/page-view",
+      "postData": "{\"pathname\":\"/connections\"}",
+      "status": 200,
+      "apiMs": null,
+      "body": null
+    },
+    {
+      "id": "D:21",
+      "t": 1796577956114,
+      "method": "GET",
+      "url": "/api/connections/empty-sqlite-r4/live-tables?schema=main&purpose=manual",
+      "postData": null,
+      "status": 200,
+      "apiMs": null,
+      "body": {
+        "ok": true,
+        "data": {
+          "status": "ok",
+          "connectionId": "empty-sqlite-r4",
+          "schema": "main",
+          "tables": [],
+          "fetchedAt": "2026-12-06T17:25:56.122Z",
+          "cached": false,
+          "latencyMs": 2,
+          "wireProtocol": "unknown"
+        }
+      }
+    }
+  ]
+}

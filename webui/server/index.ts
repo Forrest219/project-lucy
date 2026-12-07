@@ -273,7 +273,7 @@ import { recoverWikiAccessOperations } from "./wiki-access-recovery.js";
 import { createProjectionScheduler, registerProjectionTrigger } from "./security/projector.js";
 import { bindInferredTurnMaintainer, createInferredTurnMaintainer, isInferredMaintainerPaused, stopInferredTurnMaintainer } from "./admin/inferred-turn-maintainer.js";
 import { INFERRED_TURN_REBUILD_LOOKBACK_HOURS, rebuildInferredTurns } from "./proxy/audit.js";
-import { isWebuiReady, markControlPlaneReady, markWebuiWarmupComplete } from "./runtime/readiness.js";
+import { isWebuiReady, markControlPlaneReady, markWebuiWarmupComplete, whenWebuiReady } from "./runtime/readiness.js";
 import { registerProbeFastPath } from "./runtime/probe-fast-path.js";
 import {
   readHealthObservabilitySnapshot,
@@ -1172,16 +1172,28 @@ export function buildServer(options: {
     bindInferredTurnMaintainer(inferredMaintainer);
     // Tests read the audit page as soon as the app is ready, so the first pass
     // finishes first. Production listen does not wait; users are rebuilt one by one.
-    // P1-39: outside tests the first scan waits for the listener. It shares the disk with the
-    // remaining onReady hooks; on a cold throttled disk that pushed a hook past its 10 s timeout.
+    // Outside tests, defer background inferred-turn rebuild and first diagnostic
+    // snapshot worker tick until startup warmup completes (with a 60s safety cap)
+    // so cold 10k boot under 2C/4Gi finishes within startup_deadline without stall.
     const underTest = process.env.VITEST === "true";
-    const listening = new Promise<void>((resolve) => { app.server.once("listening", () => resolve()); });
-    await inferredMaintainer.start({ awaitInitial: underTest, after: underTest ? undefined : listening });
+    const afterWarmup = underTest
+      ? undefined
+      : new Promise<void>((resolve) => {
+          const timer = setTimeout(resolve, 60_000);
+          timer.unref();
+          void whenWebuiReady().then(() => {
+            clearTimeout(timer);
+            resolve();
+          });
+        });
+    await inferredMaintainer.start({ awaitInitial: underTest, after: afterWarmup });
   });
   app.addHook("onReady", async () => {
-    // 分进程剖面首轮等一个 interval tick 再采集，避开首次控制面就绪与诊断 worker
-    // 同框的内存尖峰；legacy 剖面保持立即首轮。
-    diagnosticSnapshot.start({ deferFirstTick: options.splitReadOnlyTest === true });
+    // 分进程剖面首轮及生产冷启均等一个 interval tick 再采集，避开首次就绪与诊断 worker
+    // 同框的 CPU/内存尖峰；Vitest 非分进程单测保持立即首轮。
+    diagnosticSnapshot.start({
+      deferFirstTick: options.splitReadOnlyTest === true || process.env.VITEST !== "true"
+    });
   });
   app.addHook("onClose", async () => {
     inferredMaintainer?.stop();
@@ -2500,7 +2512,16 @@ export function buildServer(options: {
     return { ok: true, data: { connections } };
   });
 
-  const VALID_CREATE_DRIVERS = new Set(["mysql", "postgres", "sqlserver", "oracle", "sqlite", "athena"]);
+  const VALID_CREATE_DRIVERS = new Set([
+    "mysql",
+    "postgres",
+    "sqlserver",
+    "oracle",
+    "sqlite",
+    "athena",
+    "clickhouse",
+    "duckdb"
+  ]);
 
   // Spec 124 Phase A: create connection (secret one-shot write + ktx.yaml patch).
   // dryRun defaults to true. No UI in this spike — API + security tests only.
@@ -2511,6 +2532,9 @@ export function buildServer(options: {
       engine?: string;
       wireProtocol?: string;
       readonly?: boolean;
+      encrypt?: boolean;
+      trustServerCertificate?: boolean;
+      ssl?: boolean;
       host?: string;
       port?: number;
       database?: string;
@@ -2533,9 +2557,12 @@ export function buildServer(options: {
       throw enabledTableError("BAD_REQUEST", "id is required");
     }
     if (!VALID_CREATE_DRIVERS.has(body.driver ?? "")) {
-      throw enabledTableError("BAD_REQUEST", "driver must be one of mysql, postgres, sqlserver, oracle, sqlite, athena");
+      throw enabledTableError(
+        "BAD_REQUEST",
+        "driver must be one of mysql, postgres, sqlserver, oracle, sqlite, athena, clickhouse, duckdb"
+      );
     }
-    const skipsHost = body.driver === "sqlite" || body.driver === "athena";
+    const skipsHost = body.driver === "sqlite" || body.driver === "duckdb" || body.driver === "athena";
     if (typeof body.database !== "string" || !body.database.trim()) {
       throw enabledTableError("BAD_REQUEST", "database is required");
     }
@@ -2562,10 +2589,15 @@ export function buildServer(options: {
       projectRoot,
       {
         id: body.id,
-        driver: body.driver as "mysql" | "postgres" | "sqlserver" | "oracle" | "sqlite" | "athena",
+        driver: body.driver as "mysql" | "postgres" | "sqlserver" | "oracle" | "sqlite" | "athena" | "clickhouse" | "duckdb",
         ...(typeof body.engine === "string" ? { engine: body.engine } : {}),
         ...(typeof body.wireProtocol === "string" ? { wireProtocol: body.wireProtocol } : {}),
         readonly: body.readonly,
+        ...(typeof body.encrypt === "boolean" ? { encrypt: body.encrypt } : {}),
+        ...(typeof body.trustServerCertificate === "boolean"
+          ? { trustServerCertificate: body.trustServerCertificate }
+          : {}),
+        ...(typeof body.ssl === "boolean" ? { ssl: body.ssl } : {}),
         host: body.host,
         port: body.port,
         database: body.database,
@@ -2643,6 +2675,9 @@ export function buildServer(options: {
       engine?: string;
       wireProtocol?: string;
       readonly?: boolean;
+      encrypt?: boolean;
+      trustServerCertificate?: boolean;
+      ssl?: boolean;
       host?: string;
       port?: number;
       database?: string;
@@ -2657,9 +2692,12 @@ export function buildServer(options: {
     const projectRoot = await resolveProjectRoot();
     const body = request.body ?? {};
     if (!VALID_CREATE_DRIVERS.has(body.driver ?? "")) {
-      throw enabledTableError("BAD_REQUEST", "driver must be one of mysql, postgres, sqlserver, oracle, sqlite, athena");
+      throw enabledTableError(
+        "BAD_REQUEST",
+        "driver must be one of mysql, postgres, sqlserver, oracle, sqlite, athena, clickhouse, duckdb"
+      );
     }
-    const skipsHost = body.driver === "sqlite" || body.driver === "athena";
+    const skipsHost = body.driver === "sqlite" || body.driver === "duckdb" || body.driver === "athena";
     if (typeof body.database !== "string" || !body.database.trim()) {
       throw enabledTableError("BAD_REQUEST", "database is required");
     }
@@ -2685,10 +2723,15 @@ export function buildServer(options: {
       }
     }
     const data = await probeConnection({
-      driver: body.driver as "mysql" | "postgres" | "sqlserver" | "oracle" | "sqlite" | "athena",
+      driver: body.driver as "mysql" | "postgres" | "sqlserver" | "oracle" | "sqlite" | "athena" | "clickhouse" | "duckdb",
       ...(typeof body.engine === "string" ? { engine: body.engine } : {}),
       ...(typeof body.wireProtocol === "string" ? { wireProtocol: body.wireProtocol } : {}),
       readonly: body.readonly,
+      ...(typeof body.encrypt === "boolean" ? { encrypt: body.encrypt } : {}),
+      ...(typeof body.trustServerCertificate === "boolean"
+        ? { trustServerCertificate: body.trustServerCertificate }
+        : {}),
+      ...(typeof body.ssl === "boolean" ? { ssl: body.ssl } : {}),
       host: body.host,
       port: body.port,
       database: body.database,
@@ -3096,6 +3139,9 @@ export function buildServer(options: {
     Body: {
       path?: string;
       readonly?: boolean;
+      encrypt?: boolean;
+      trustServerCertificate?: boolean;
+      ssl?: boolean;
       host?: string;
       port?: number;
       username?: string;
@@ -3109,9 +3155,9 @@ export function buildServer(options: {
     const { connId } = request.params;
     const body = request.body ?? {};
     const dryRun = body.dryRun !== false;
-    // REQ-0191 D3 — SQLite edits carry { path, dryRun } only and bypass the
-    // network-endpoint gate entirely (explicit `readonly: false` still throws
-    // 400 SQLITE_READONLY_REQUIRED per D2).
+    // REQ-0191 D3 / REQ-0115 D1 — sqlite/duckdb path edits carry { path, dryRun } only
+    // and bypass the network-endpoint gate entirely (explicit `readonly: false` still throws
+    // 400 SQLITE_READONLY_REQUIRED / DUCKDB_READONLY_REQUIRED).
     if (typeof body.path === "string") {
       const digestBeforeSqlite = await ktxDigestSnapshot(projectRoot);
       const sqliteResult = await updateSqliteConnectionPath(
@@ -3150,7 +3196,13 @@ export function buildServer(options: {
         host: body.host,
         port: body.port,
         username: body.username,
-        ...(typeof body.password === "string" ? { password: body.password } : {})
+        ...(typeof body.password === "string" ? { password: body.password } : {}),
+        ...(typeof body.readonly === "boolean" ? { readonly: body.readonly } : {}),
+        ...(typeof body.encrypt === "boolean" ? { encrypt: body.encrypt } : {}),
+        ...(typeof body.trustServerCertificate === "boolean"
+          ? { trustServerCertificate: body.trustServerCertificate }
+          : {}),
+        ...(typeof body.ssl === "boolean" ? { ssl: body.ssl } : {})
       },
       dryRun,
       {

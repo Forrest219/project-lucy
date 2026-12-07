@@ -3,10 +3,11 @@
 | 字段 | 内容 |
 |---|---|
 | 类型 | 构建／升级工具事故修复 |
-| 状态 | S4｜实现与针对性回归完成；正式冷构建因 npm 依赖获取过慢未通过，温缓存 300s 目标未验证。开发授权已获得（2026-12-04 委托人要求修复正式构建脚本） |
+| 状态 | S5｜工程门禁出口已达成（2026-12-07）。47 项单测＋34 项升级 smoke 通过；干净 worktree 隔离实测正式冷构建（342.5s，`gitDirty=false`）与默认 300s 温缓存重建（131.9s，`ktx install layer: CACHED`，`preserved=true`）双通过。≠ 完整 MCP 兼容 PASS；≠ 可上线 |
 | 范围 | 正式 Dockerfile、demo compose、升级入口及辅助进程／下载脚本；不改业务授权或数据问答行为 |
+| 目标版本 | `v0.40.0`（2026-12-06 委托人裁定：同列车非核心，只复测，不挡核心完成） |
 | 背景 | [慢下载、隐藏日志与提前健康成功错题](../../lessons/2026-12-04-demo-rebuild-hidden-download-and-readiness.md) |
-| 验证记录 | [正式入口修复与实测](../../reviews/2026-12-04-req0185-demo-upgrade-reliability.md)（保留失败、网络前置与未执行边界） |
+| 验证记录 | [2026-12-07 冷／温缓存实测（S5 出口）](../../reviews/2026-12-07-req0185-cold-warm-validation.md) · [前次记录](../../reviews/2026-12-04-req0185-demo-upgrade-reliability.md) |
 
 ## 实施与验收
 

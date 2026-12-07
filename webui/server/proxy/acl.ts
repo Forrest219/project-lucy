@@ -7,6 +7,8 @@ import { parse } from "yaml";
 import { memoizeYamlParseInScope } from "./access-config-parse-scope.js";
 import { resolveProjectRoot, readConnections } from "../project.js";
 import { isSqliteReadOnlySql } from "./sqlite-readonly-guard.js";
+import { isSqlServerReadOnlySql } from "./sqlserver-readonly-guard.js";
+import { isAnalyticalReadOnlySql } from "./analytical-readonly-guard.js";
 import { loadContentPaths } from "../paths.js";
 import { readCatalogYaml } from "../catalog-yaml-cache.js";
 import { normalizeSourceRef } from "../source-name-registry.js";
@@ -699,15 +701,36 @@ function firstRawQueryArg(args: Record<string, unknown>): string | undefined {
   return undefined;
 }
 
-async function sqliteRawQueryViolation(connectionId: string | undefined, rawSql: string): Promise<boolean> {
-  if (!connectionId) return false;
+async function rawQueryViolationReason(
+  connectionId: string | undefined,
+  rawSql: string
+): Promise<
+  | "SQLITE_READONLY_VIOLATION"
+  | "SQLSERVER_READONLY_VIOLATION"
+  | "CLICKHOUSE_READONLY_VIOLATION"
+  | "DUCKDB_READONLY_VIOLATION"
+  | null
+> {
+  if (!connectionId) return null;
   try {
     const connections = await readConnections(await resolveProjectRoot());
     const conn = connections.find((item) => item.id === connectionId);
-    if (!conn || (conn.driver ?? "").toLowerCase() !== "sqlite") return false;
-    return !isSqliteReadOnlySql(rawSql);
+    const driver = (conn?.driver ?? "").toLowerCase();
+    if (driver === "sqlite") {
+      return isSqliteReadOnlySql(rawSql) ? null : "SQLITE_READONLY_VIOLATION";
+    }
+    if (driver === "sqlserver" || driver === "mssql") {
+      return isSqlServerReadOnlySql(rawSql) ? null : "SQLSERVER_READONLY_VIOLATION";
+    }
+    if (driver === "clickhouse") {
+      return isAnalyticalReadOnlySql("clickhouse", rawSql) ? null : "CLICKHOUSE_READONLY_VIOLATION";
+    }
+    if (driver === "duckdb") {
+      return isAnalyticalReadOnlySql("duckdb", rawSql) ? null : "DUCKDB_READONLY_VIOLATION";
+    }
+    return null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -5717,24 +5740,26 @@ export async function authorizeAndRewrite(
   if (policy.tableTouchingTools.has(toolName)) {
     const argsRecord = args as Record<string, unknown> | undefined;
     if ((toolName === "lucy_query" || toolName === "lucy_explain_query") && argsRecord && hasRawQueryArg(argsRecord)) {
-      // REQ-0191 D6 — write-shaped raw SQL on a SQLite connection carries the
+      // REQ-0191 D6 / REQ-0196 D4 — write-shaped raw SQL on a guarded connection carries its
       // specific readonly-violation code; other raw SQL keeps raw_query_forbidden.
       const rawSql = firstRawQueryArg(argsRecord);
       const argsConnectionId =
-        firstString(argsRecord, ["connectionId", "connection_id", "connection"])
+        firstString(argsRecord, ["connectionId", "connection_id", "connection", "database"])
         ?? (connections.length === 1 ? connections[0] : undefined);
-      if (rawSql && argsConnectionId && (await sqliteRawQueryViolation(argsConnectionId, rawSql))) {
-        return { allowed: false, reason: "SQLITE_READONLY_VIOLATION" };
+      const violation = rawSql ? await rawQueryViolationReason(argsConnectionId, rawSql) : null;
+      if (violation) {
+        return { allowed: false, reason: violation };
       }
       return { allowed: false, reason: "raw_query_forbidden" };
     }
     if (toolName === "sql_execution" && argsRecord && hasRawQueryArg(argsRecord)) {
       const rawSql = firstRawQueryArg(argsRecord);
       const argsConnectionId =
-        firstString(argsRecord, ["connectionId", "connection_id", "connection"])
+        firstString(argsRecord, ["connectionId", "connection_id", "connection", "database"])
         ?? (connections.length === 1 ? connections[0] : undefined);
-      if (rawSql && argsConnectionId && (await sqliteRawQueryViolation(argsConnectionId, rawSql))) {
-        return { allowed: false, reason: "SQLITE_READONLY_VIOLATION" };
+      const violation = rawSql ? await rawQueryViolationReason(argsConnectionId, rawSql) : null;
+      if (violation) {
+        return { allowed: false, reason: violation };
       }
     }
     if (connections.length > 0) {

@@ -59,6 +59,7 @@ import {
 import {
   readEnabledTables,
   readManifestTableDetails,
+  readManifestTableRefs,
   type ImportScopeManifestColumn
 } from "./import-scope.js";
 import { recordDiscoveryAudit } from "./discovery-audit.js";
@@ -178,7 +179,7 @@ async function handleLiveTables(
       // Warm path: memory cache, then a fresh successful snapshot. No probe, no database.
       const connection = (await readConnections(projectRoot)).find((item) => item.id === connId);
       const wire = connection ? resolveWireProtocol(connection) : "unknown";
-      if (wire === "mysql" || wire === "postgres") {
+      if (wire === "mysql" || wire === "postgres" || wire === "sqlserver" || wire === "clickhouse" || wire === "duckdb") {
         const warm = await readLiveTablesWarm(projectRoot, connId, schema, generation, wire);
         if (warm) return { ok: true, data: warm };
       }
@@ -289,10 +290,10 @@ async function handleTableDiff(
   if (!connection) {
     throw apiError("CONNECTION_NOT_FOUND", `Connection '${connId}' not found in ktx.yaml`, 404);
   }
-  const isSqlite = (connection.driver ?? "").toLowerCase() === "sqlite";
+  const usesBareTableNames = ["sqlite", "duckdb"].includes((connection.driver ?? "").toLowerCase());
 
   const enabled = await readEnabledTables(projectRoot, connId);
-  const manifest = await readManifestTableDetails(projectRoot, connId);
+  const manifest = await readManifestTableRefs(projectRoot, connId);
   const pairs = await loadSnapshotsForConnection(projectRoot, connId, generation);
 
   const rows: TableDiffSchemaRow[] = [];
@@ -300,9 +301,10 @@ async function handleTableDiff(
     const schema = pair.current.schema;
     if (schemaFilter && schema !== schemaFilter) continue;
     const schemaPrefix = `${schema.toLowerCase()}.`;
-    // REQ-0191 D5 (方案 A) — SQLite Manifests and enabled_tables store bare
-    // table names without `main.`, so reconciliation must compare bare names.
-    const discovered = isSqlite
+    // REQ-0191 D5 (方案 A) / REQ-0115 D4 (分支 B) — SQLite & DuckDB Manifests
+    // and enabled_tables store bare table names without `main.`, so
+    // reconciliation must compare bare names.
+    const discovered = usesBareTableNames
       ? pair.current.tables.map((entry) => entry.table)
       : pair.current.tables.map((entry) => `${schema}.${entry.table}`);
     // The Manifest keeps the Schema spelling of its own file, while the
@@ -312,11 +314,11 @@ async function handleTableDiff(
     const manifestTables = manifest
       .filter((entry) => entry.schema.toLowerCase() === schema.toLowerCase())
       .map((entry) =>
-        isSqlite && entry.physicalTable.toLowerCase().startsWith(schemaPrefix)
+        usesBareTableNames && entry.physicalTable.toLowerCase().startsWith(schemaPrefix)
           ? entry.physicalTable.slice(schemaPrefix.length)
           : entry.physicalTable
       );
-    const enabledTables = isSqlite
+    const enabledTables = usesBareTableNames
       ? enabled
           .filter((entry) => !entry.includes(".") || entry.toLowerCase().startsWith(schemaPrefix))
           .map((entry) => (entry.includes(".") ? entry.slice(entry.indexOf(".") + 1) : entry))
@@ -433,7 +435,7 @@ async function handleTableStructureDiff(
     if (err instanceof SchemaStructureError) {
       if (err.code === "CONNECTION_NOT_FOUND") throw apiError(err.code, err.message, 404);
       if (err.code === "INVALID_SCHEMA") throw apiError("BAD_REQUEST", err.message);
-      // The protocol cannot read column rows (sqlserver / oracle): every
+      // The protocol cannot read column rows (e.g. oracle): every
       // requested table reports the same closed reason (Spec 190 §7.4).
       readFailureReason = "TABLE_LIST_UNSUPPORTED";
       read = { status: "error", message: err.message };

@@ -1,0 +1,19 @@
+{
+  "title": "Lucy WebUI",
+  "resultCount": "15 条结果",
+  "headers": [
+    "选择",
+    "表名",
+    "语义状态",
+    "结构",
+    "Agent 引用",
+    "语义更新时间",
+    "操作"
+  ],
+  "rowSampleTestids": [
+    "catalog-row-superstore_orders",
+    "catalog-row-select-superstore_orders",
+    "catalog-row-edit-superstore_orders"
+  ],
+  "rowCount": 75
+}
