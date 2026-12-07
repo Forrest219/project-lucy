@@ -95,11 +95,10 @@ export async function openWalDataPlaneReader(projectRoot: string): Promise<Acces
           if (!head) return unresolved();
           const document = readVerifiedDocument(head);
           if (!document) return unresolved();
-          const { accessConfigDigest: _digest, ...rest } = head;
           return {
             status: "ok",
             snapshot: {
-              ...rest,
+              ...head,
               config: document.config as unknown as YamlAccessConfig,
               get raw() { return document.raw; }
             }

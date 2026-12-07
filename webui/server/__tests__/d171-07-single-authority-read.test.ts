@@ -58,6 +58,7 @@ import { openWalDataPlaneReader } from "../access-store/wal-reader.js";
 import { recordWalRuntimeAck } from "../access-store/wal-runtime-receipts.js";
 import type { WalDataPlaneActivation } from "../access-store/guarded-wal-commit.js";
 import { computeAccessConfigDigest, commitSplitReadOnlyPolicy } from "../proxy/acl.js";
+import { accessConfigOfDocument } from "../proxy/access-config-canonical.js";
 import { parseAccessConfigText } from "../proxy/identity.js";
 import {
   accessConfigFullProcessStats,
@@ -161,9 +162,12 @@ async function createFixture() {
     reader,
     writer,
     activate,
-    // The production wiring runs `commitSplitReadOnlyPolicy(snapshot.raw)` here: ONE full parse.
+    // Exact mirror of production `createSplitWalWriteRuntime` (`prepareCommittedPolicy`).
     prepareCommittedPolicy: async (snapshot) => {
-      await commitSplitReadOnlyPolicy(snapshot.raw);
+      const preverified = snapshot.accessConfigDigest
+        ? { config: accessConfigOfDocument(snapshot.config), accessConfigDigest: snapshot.accessConfigDigest }
+        : undefined;
+      await commitSplitReadOnlyPolicy(preverified ? undefined : snapshot.raw, preverified);
       return true;
     },
     confirmCurrent: vi.fn(async () => true)
@@ -228,9 +232,10 @@ afterEach(async () => {
 });
 
 /** Before D171-07: Role 11/11/10, Agent 10/11/9 full-document parses+renders per write (measured on this fixture). */
-const MAX_FULL_PARSES_PER_WRITE = 1;
-const MAX_FULL_RENDERS_PER_WRITE = 2;
+const MAX_FULL_PARSES_PER_WRITE = 0;
+const MAX_FULL_RENDERS_PER_WRITE = 0;
 const MAX_FULL_RECONSTRUCTIONS_PER_WRITE = 1;
+const MAX_FULL_DIGESTS_PER_WRITE = 3;
 
 async function write(app: FastifyInstance, request: { method: "PATCH" | "POST" | "DELETE"; url: string; payload: unknown }) {
   counters.parses = 0;
@@ -254,6 +259,7 @@ function expectSingleRead(label: string, outcome: Awaited<ReturnType<typeof writ
   expect(outcome.parses, `${label} parses ${outcome.sites.join("\n")}`).toBeLessThanOrEqual(MAX_FULL_PARSES_PER_WRITE);
   expect(outcome.renders, `${label} renders ${outcome.sites.join("\n")}`).toBeLessThanOrEqual(MAX_FULL_RENDERS_PER_WRITE);
   expect(outcome.reconstructions, `${label} WAL reconstructions`).toBeLessThanOrEqual(MAX_FULL_RECONSTRUCTIONS_PER_WRITE);
+  expect(outcome.digests, `${label} full digests`).toBeLessThanOrEqual(MAX_FULL_DIGESTS_PER_WRITE);
 }
 
 describe("D171-07 single authoritative read per write", () => {

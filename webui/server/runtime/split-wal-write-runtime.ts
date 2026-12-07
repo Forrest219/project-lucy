@@ -82,7 +82,7 @@ import {
   commitSplitReadOnlyPolicy,
   resolveRoleIds
 } from "../proxy/acl.js";
-import { accessConfigDigestOfDocument, renderAccessYaml } from "../proxy/access-config-canonical.js";
+import { accessConfigDigestOfDocument, accessConfigOfDocument, renderAccessYaml } from "../proxy/access-config-canonical.js";
 import { stableWalOperationActorKey } from "../security/request-actor.js";
 import { writeAclPreparationFile } from "../access-store/acl-preparation-file.js";
 import type { WalDataPlaneActivation } from "../access-store/guarded-wal-commit.js";
@@ -256,8 +256,13 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
     const candidate = inFlightCandidates.get(candidateKey(notice.operationId, head.accessConfigDigest));
     if (!candidate) return activateFromFullProof(notice);
     try {
-      const { accessConfigDigest: _digest, ...rest } = head;
-      if (!await prepareCommittedPolicy({ ...rest, config: candidate, raw: renderAccessYaml(candidate) })) return false;
+      const verifiedConfig = accessConfigOfDocument(candidate) as unknown as YamlAccessConfig;
+      const snapshot: AccessColdSnapshot = {
+        ...head,
+        config: verifiedConfig,
+        get raw() { return renderAccessYaml(candidate); }
+      };
+      if (!await prepareCommittedPolicy(snapshot)) return false;
       // Pre/post-activation recheck is version + digest comparison against the committed header.
       const verified = await reader.loadColdProofHead();
       if (verified.status !== "ok" || verified.head.recovery.required || verified.head.version !== head.version ||
@@ -574,7 +579,7 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
         status: "ok",
         snapshot: {
           config: snapshot.config,
-          raw: snapshot.raw,
+          get raw() { return snapshot.raw; },
           version: snapshot.version,
           mtimeMs: snapshot.mtimeMs,
           policyRev: snapshot.policyRev,
@@ -767,8 +772,12 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
     async readSnapshot(): Promise<WalAgentSnapshot | null> {
       const proof = await reader.loadColdProof().catch(() => undefined);
       if (proof?.status !== "ok" || proof.snapshot.recovery.required) return null;
-      const { config, raw, version } = proof.snapshot;
-      return { config, raw, version };
+      const snapshot = proof.snapshot;
+      return {
+        config: snapshot.config,
+        get raw() { return snapshot.raw; },
+        version: snapshot.version
+      };
     },
 
     async replayAgentWrite(identity: WalAgentReplayIdentity): Promise<WalAgentReplayOutcome> {
@@ -1268,7 +1277,10 @@ export async function createSplitWalWriteRuntime(options: {
       async prepareCommittedPolicy(snapshot) {
         const deps = snapshot.policyRevision?.deps;
         if (!deps) return false;
-        await commitSplitReadOnlyPolicy(snapshot.raw);
+        const preverified = snapshot.accessConfigDigest
+          ? { config: accessConfigOfDocument(snapshot.config), accessConfigDigest: snapshot.accessConfigDigest }
+          : undefined;
+        await commitSplitReadOnlyPolicy(preverified ? undefined : snapshot.raw, preverified);
         const prepared = captureCommittedAclPreparation();
         if (!prepared ||
             snapshot.version !== `wal-${snapshot.policyRev}-${prepared.accessConfigDigest}` ||

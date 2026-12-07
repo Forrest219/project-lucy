@@ -36,7 +36,7 @@ import { stableJson, sha256Hex } from "../config-digest.js";
 import type { YamlAccessConfig, YamlRole, YamlUser } from "../admin/access-config.js";
 import { roleCarriesRowPolicy } from "../admin/roles.js";
 import { captureCommittedAclPreparation, commitSplitReadOnlyPolicy } from "../proxy/acl.js";
-import { accessConfigDigestOfDocument, renderAccessYaml } from "../proxy/access-config-canonical.js";
+import { accessConfigDigestOfDocument, accessConfigOfDocument, renderAccessYaml } from "../proxy/access-config-canonical.js";
 import type { AccessColdProofHead, AccessColdSnapshot, AccessDataPlaneReader } from "../access-store/types.js";
 import type { PolicyRevisionNotice } from "../access-store/policy-revisions.js";
 import { writeAclPreparationFile } from "../access-store/acl-preparation-file.js";
@@ -201,8 +201,13 @@ export function createSplitWalRoleWritePort(deps: SplitWalRoleWritePortDeps): Sp
     const candidate = inFlightCandidates.get(candidateKey(notice.operationId, head.accessConfigDigest));
     if (!candidate) return activateFromFullProof(notice);
     try {
-      const { accessConfigDigest: _digest, ...rest } = head;
-      if (!await prepareCommittedPolicy({ ...rest, config: candidate, raw: renderAccessYaml(candidate) })) return false;
+      const verifiedConfig = accessConfigOfDocument(candidate) as unknown as YamlAccessConfig;
+      const snapshot: AccessColdSnapshot = {
+        ...head,
+        config: verifiedConfig,
+        get raw() { return renderAccessYaml(candidate); }
+      };
+      if (!await prepareCommittedPolicy(snapshot)) return false;
       const verified = await reader.loadColdProofHead();
       if (verified.status !== "ok" || verified.head.recovery.required || verified.head.version !== head.version ||
           verified.head.policyRevision?.operationId !== revision.operationId) return false;
@@ -327,11 +332,19 @@ export function createSplitWalRoleWritePort(deps: SplitWalRoleWritePortDeps): Sp
   return {
     async readSnapshot() {
       const proof = await reader.loadColdProof();
-      if (proof.status !== "ok" || proof.snapshot.recovery.required || proof.snapshot.policyRev === undefined) {
+      if (proof.status !== "ok") return undefined;
+      const snapshot = proof.snapshot;
+      if (snapshot.recovery.required || snapshot.policyRev === undefined) {
         return undefined;
       }
-      const { config, raw, version, mtimeMs, policyRev } = proof.snapshot;
-      return { config, raw, version, mtimeMs, policyRev };
+      const policyRev = snapshot.policyRev;
+      return {
+        config: snapshot.config,
+        get raw() { return snapshot.raw; },
+        version: snapshot.version,
+        mtimeMs: snapshot.mtimeMs,
+        policyRev
+      };
     },
 
     async commitDescriptionPatch(command) {
@@ -519,7 +532,10 @@ export async function createProductionSplitWalRoleWritePort(options: {
       async prepareCommittedPolicy(snapshot) {
         const deps = snapshot.policyRevision?.deps;
         if (!deps) return false;
-        await commitSplitReadOnlyPolicy(snapshot.raw);
+        const preverified = snapshot.accessConfigDigest
+          ? { config: accessConfigOfDocument(snapshot.config), accessConfigDigest: snapshot.accessConfigDigest }
+          : undefined;
+        await commitSplitReadOnlyPolicy(preverified ? undefined : snapshot.raw, preverified);
         const prepared = captureCommittedAclPreparation();
         if (!prepared ||
             snapshot.version !== `wal-${snapshot.policyRev}-${prepared.accessConfigDigest}` ||

@@ -2141,7 +2141,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       requestDigest: identity.requestDigest,
       expectedSnapshot: {
         config: expectedSnapshot.config,
-        raw: expectedSnapshot.raw,
+        get raw() { return expectedSnapshot.raw; },
         version: expectedSnapshot.version
       },
       actor: trustedActorFromRequest(request),
@@ -2391,7 +2391,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       { ...request.body, patch: { action: "create", value: agentInput, copySourceId: null } })) return;
     const authority = await authoritySnapshotOr503(projectRoot, reply);
     if (!authority) return;
-    const { config, raw } = authority;
+    const { config } = authority;
     const parsedRoles = parseRoleSetInput(agentInput);
     if (!parsedRoles.touched) {
       return reply.status(400).send({ ok: false, error: { code: "ROLE_REQUIRED", message: "agent.roles is required and must reference an existing role" } });
@@ -2472,7 +2472,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
     const gate = evaluateAccessGovernanceGate(gateInput);
 
     if (dryRun) {
-      const { diff, proposedYaml } = agentWritePreview(raw, newConfig);
+      const { diff, proposedYaml } = agentWritePreview(authority.raw, newConfig);
       const protocol = await prepareRolesAgentMutation({ request, reply, kind: "agent", objectId: newUser.id, action: "create", dryRun: true,
         config, candidate: newConfig, gate, fields: request.body ?? {}, value: agentInput });
       return { ok: true, data: { diff, proposedYaml, gate, effectivePermissions: createdEffectivePermissions, ...protocol?.preview } };
@@ -2530,7 +2530,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
         oldSummary: { userIds: config.users.map((user) => user.id) },
         newSummary: {
           ...(protocol.audit.racsReceipt ? { racsReceipt: protocol.audit.racsReceipt } : {}), userIds: newConfig.users.map((user) => user.id), role: summaryRole(newUser), roles: newUser.roles },
-        diff: walPort ? "" : agentWritePreview(raw, newConfig).diff,
+        diff: walPort ? "" : agentWritePreview(authority.raw, newConfig).diff,
         ...auditActorFields(trustedActorFromRequest(request))
       };
       if (walPort) {
@@ -2662,20 +2662,19 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
         !(await walAgentReplayGate(walPort, { ...walIdentity, actor: stableWalOperationActorKey(trustedActorFromRequest(request)) }, reply))) return;
     }
     if (!walPort && !dryRun && await replayRecordedRolesAgentWrite(request, reply, versionMode, "agent", request.params.userId, request.body ?? {})) return;
-    let raw: string;
+    let legacyRaw = "";
     let currentVersion: string;
     let authorityConfig: YamlAccessConfig | undefined;
     if (walPort) {
       const authority = await authoritySnapshotOr503(projectRoot, reply);
       if (!authority) return;
-      raw = authority.raw;
       currentVersion = authority.version;
       authorityConfig = authority.config;
     } else {
       const filePath = path.join(projectRoot, ACCESS_YAML_REL);
-      raw = await readFile(filePath, "utf-8");
+      legacyRaw = await readFile(filePath, "utf-8");
       const s = await stat(filePath);
-      currentVersion = computeVersion(raw, s.mtimeMs);
+      currentVersion = computeVersion(legacyRaw, s.mtimeMs);
     }
 
     if (versionMode.mode === "legacy" && request.body?.version && request.body.version !== currentVersion) {
@@ -2684,7 +2683,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
 
     // WAL: the single authoritative snapshot is shared read-only (top-level copy
     // only, never a whole-document reparse); legacy keeps its own parse of the file.
-    const config = (authorityConfig ? { ...authorityConfig } : parse(raw)) as YamlAccessConfig;
+    const config = (authorityConfig ? { ...authorityConfig } : parse(legacyRaw)) as YamlAccessConfig;
     if (!config.users) config.users = [];
     const existingRoles = config.roles;
     const userIndex = config.users.findIndex((u) => u.id === request.params.userId);
@@ -2842,7 +2841,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
     // 并收拢 proposedYaml 为单 Agent 局部视图（保留字段名与 access.yaml 头），
     // 避免对上万行文本做整库序列化＋Myers Diff。PATCH dryRun 返回前端不消费整库
     // proposedYaml（RolePermissionReviewDrawer／EditConnectionDialog 属 Role 页／连接页）。
-    const { diff, proposedYaml } = { diff: agentPatchDiff(existingUser, updatedUser), proposedYaml: agentPatchSnippet(updatedUser) };
+    const diff = agentPatchDiff(existingUser, updatedUser);
 
     // Spec 100 §10 — illegal / unsatisfiable / over-limit constraints must fail before write.
     // Spec 168 — role-set changes return the same server-composed preview.
@@ -2908,6 +2907,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
         : undefined;
 
     if (dryRun) {
+      const proposedYaml = agentPatchSnippet(updatedUser);
       return {
         ok: true,
         data: {

@@ -235,7 +235,11 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
     throw error;
   }
   const readVersion = async (): Promise<{
-    raw: string; version: string; policyRevision?: AccessColdSnapshot["policyRevision"];
+    raw: string;
+    version: string;
+    config?: AccessColdSnapshot["config"];
+    accessConfigDigest?: string;
+    policyRevision?: AccessColdSnapshot["policyRevision"];
   }> => {
     if (!usesWalAuthority()) return legacy.control.readConfigVersion();
     const proof = await dataPlane.loadColdProof();
@@ -288,7 +292,13 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
       // and never overlap the idle YAML Worker isolate with the policy compile.
       await terminateIdleYamlParseWorker().catch(() => undefined);
       await yieldMacrotask();
-      await commitSplitReadOnlyPolicy(usesWalAuthority() ? before.raw : undefined);
+      const preverified = usesWalAuthority() && "config" in before && before.accessConfigDigest
+        ? { config: before.config as never, accessConfigDigest: before.accessConfigDigest }
+        : undefined;
+      await commitSplitReadOnlyPolicy(
+        usesWalAuthority() && !preverified ? before.raw : undefined,
+        preverified
+      );
       await yieldMacrotask();
       const prepared = captureCommittedAclPreparation();
       // WAL authority: the validated header proof checks revision, digest, recovery,
@@ -303,7 +313,7 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
         headProof.head.policyRevision?.operationId === before.policyRevision?.operationId
         ? before
         : await readVersion();
-      if (!prepared || verified.version !== before.version || verified.raw !== before.raw) {
+      if (!prepared || verified.version !== before.version || (verified !== before && verified.raw !== before.raw)) {
         throw new Error("control_policy_preparation_unverified");
       }
       await yieldMacrotask();

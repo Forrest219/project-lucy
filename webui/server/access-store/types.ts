@@ -78,6 +78,8 @@ export interface AccessColdSnapshot {
   version: string;
   /** Monotonic policy revision when supplied by the WAL authority. */
   policyRev?: number;
+  /** Verified canonical SHA-256 digest of `config` when supplied by the WAL authority (D171-07). */
+  accessConfigDigest?: string;
   /** Exact durable commit marker, dependencies and guard watermark (WAL). */
   policyRevision?: Omit<ConfirmedPolicyRevision<never>, "state">;
   mtimeMs: number;

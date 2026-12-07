@@ -298,8 +298,16 @@ async function physicalTablesOffMainThread(text: string, schema: string, yieldIf
     return { tables: [], parseFailed: true };
   }
   if (outcome.status === "yaml_error") return { tables: [], parseFailed: true };
-  if (outcome.status !== "ok") return { tables: [], parseFailed: false };
+  if (outcome.status !== "ok" && outcome.status !== "invalid_tables") return { tables: [], parseFailed: false };
   const physical: string[] = [];
+  if (Array.isArray(outcome.reloadTableSpecs)) {
+    for (const [sourceName, explicit] of outcome.reloadTableSpecs) {
+      await yieldIfDue();
+      physical.push(explicit ?? `${schema}.${sourceName}`);
+    }
+    return { tables: physical, parseFailed: false };
+  }
+  if (outcome.status !== "ok") return { tables: [], parseFailed: false };
   const sourceNames = outcome.objectTableNames ?? outcome.tableNames;
   for (const sourceName of sourceNames) {
     await yieldIfDue();

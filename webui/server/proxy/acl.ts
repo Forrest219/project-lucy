@@ -4774,29 +4774,46 @@ type StagedPolicyCommit = {
   beforePublish: (status: PolicyRuntimeStatus) => Promise<void>;
 };
 
+export type PreverifiedReadOnlyPolicyInput = Readonly<{
+  config: AccessConfig;
+  accessConfigDigest: string;
+}>;
+
 async function commitEffectivePolicyUnlocked(
   staged?: StagedPolicyCommit,
   prepareRolesOnly = false,
-  confirmedReadOnlyContent?: string
+  confirmedReadOnlyContent?: string,
+  preverifiedReadOnly?: PreverifiedReadOnlyPolicyInput
 ): Promise<PolicyRuntimeStatus> {
   const previous = effectivePolicyRef;
   const configPath = await resolveAccessConfigPath();
 
   let accessYamlContent = "";
   let config: AccessConfig;
+  let preverifiedDigest: string | undefined;
   try {
-    const content = staged?.content ?? confirmedReadOnlyContent ?? await readFile(configPath, "utf-8");
-    accessYamlContent = content;
-    let parsed: unknown;
-    try {
-      parsed = parseAccessConfigTextInScope(content, (text) => parse(text) as AccessConfig, "permissive");
-    } catch (err) {
-      throw err;
+    if (prepareRolesOnly && !staged && preverifiedReadOnly) {
+      const candidate = preverifiedReadOnly.config;
+      if (!candidate || typeof candidate !== "object" || !Array.isArray(candidate.users) ||
+          typeof preverifiedReadOnly.accessConfigDigest !== "string" || !preverifiedReadOnly.accessConfigDigest) {
+        throw new Error("invalid_access_config_shape");
+      }
+      config = candidate;
+      preverifiedDigest = preverifiedReadOnly.accessConfigDigest;
+    } else {
+      const content = staged?.content ?? confirmedReadOnlyContent ?? await readFile(configPath, "utf-8");
+      accessYamlContent = content;
+      let parsed: unknown;
+      try {
+        parsed = parseAccessConfigTextInScope(content, (text) => parse(text) as AccessConfig, "permissive");
+      } catch (err) {
+        throw err;
+      }
+      if (!parsed || typeof parsed !== "object" || !Array.isArray((parsed as AccessConfig).users)) {
+        throw new Error("invalid_access_config_shape");
+      }
+      config = parsed as AccessConfig;
     }
-    if (!parsed || typeof parsed !== "object" || !Array.isArray((parsed as AccessConfig).users)) {
-      throw new Error("invalid_access_config_shape");
-    }
-    config = parsed as AccessConfig;
   } catch (err) {
     if (staged) throw err;
     const degradedRoleContext = previous
@@ -4911,7 +4928,7 @@ async function commitEffectivePolicyUnlocked(
   if (!staged) primeAccessConfigCache(config, configPath);
   const state = await loadSourceMap({ fresh: true });
   const policy = aclPolicy(config);
-  const accessConfigDigest = computeAccessConfigDigest(config);
+  const accessConfigDigest = preverifiedDigest ?? computeAccessConfigDigest(config);
   const enabledByConnection = await loadEnabledTablesByConnection();
   const enabledTablesDigest = computeEnabledTablesDigest(enabledByConnection);
   const policyVersion = computePolicyVersion(
@@ -5270,8 +5287,15 @@ export async function prepareAccessCandidateOutsideLock(input: {
   return { ok: true };
 }
 
-function queueEffectivePolicyCommit(staged?: StagedPolicyCommit, prepareRolesOnly = false, confirmedReadOnlyContent?: string): Promise<PolicyRuntimeStatus> {
-  const run = commitTail.then(() => commitEffectivePolicyUnlocked(staged, prepareRolesOnly, confirmedReadOnlyContent));
+function queueEffectivePolicyCommit(
+  staged?: StagedPolicyCommit,
+  prepareRolesOnly = false,
+  confirmedReadOnlyContent?: string,
+  preverifiedReadOnly?: PreverifiedReadOnlyPolicyInput
+): Promise<PolicyRuntimeStatus> {
+  const run = commitTail.then(() =>
+    commitEffectivePolicyUnlocked(staged, prepareRolesOnly, confirmedReadOnlyContent, preverifiedReadOnly)
+  );
   commitTail = run.then(
     () => undefined,
     () => undefined
@@ -5284,8 +5308,11 @@ export function commitEffectivePolicy(staged?: StagedPolicyCommit): Promise<Poli
 }
 
 /** Cold preparation for the read-only split profile. Requests compose their Agent on demand. */
-export function commitSplitReadOnlyPolicy(confirmedContent?: string): Promise<PolicyRuntimeStatus> {
-  return queueEffectivePolicyCommit(undefined, true, confirmedContent);
+export function commitSplitReadOnlyPolicy(
+  confirmedContent?: string,
+  preverified?: PreverifiedReadOnlyPolicyInput
+): Promise<PolicyRuntimeStatus> {
+  return queueEffectivePolicyCommit(undefined, true, confirmedContent, preverified);
 }
 
 // ─── REQ-0171 T05 — composable ACL preparation port ─────────────────────────

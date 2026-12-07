@@ -9,12 +9,13 @@ export type WorkerManifestParseOutcome =
   | { status: "yaml_error"; message: string; name: string; linePos?: Array<{ line: number; col: number }> }
   | { status: "invalid_manifest" }
   | { status: "missing_tables"; overlayKey: string | null }
-  | { status: "invalid_tables"; overlayKey: string | null }
+  | { status: "invalid_tables"; overlayKey: string | null; reloadTableSpecs?: Array<[string, string | null]> }
   | {
       status: "ok";
       overlayKey: string | null;
       tableNames: string[];
       objectTableNames?: string[];
+      reloadTableSpecs?: Array<[string, string | null]>;
       tableEntries: Record<string, { table: string }>;
     };
 
@@ -99,7 +100,7 @@ function failWorkerInflight(worker: Worker, reason: Error): void {
       entries.push(task);
     }
   }
-  if (inflight.size === 0) clearIdleTimer();
+  if (entries.length > 0 && inflight.size === 0) scheduleIdleTerminate();
   for (const task of entries) {
     task.reject(reason);
   }

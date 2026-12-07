@@ -43,12 +43,23 @@ function handleParseManifest(text) {
   if (tablesNode === undefined) {
     return { status: "missing_tables", overlayKey };
   }
-  if (tablesNode === null || typeof tablesNode !== "object" || Array.isArray(tablesNode)) {
+  if (tablesNode === null || typeof tablesNode !== "object") {
     return { status: "invalid_tables", overlayKey };
+  }
+  const reloadTableSpecs = [];
+  for (const [sourceName, def] of Object.entries(tablesNode)) {
+    if (!def || typeof def !== "object") continue;
+    const explicit = typeof def.table === "string" && def.table.trim() ? def.table.trim() : null;
+    reloadTableSpecs.push([sourceName, explicit]);
+  }
+  if (Array.isArray(tablesNode)) {
+    return reloadTableSpecs.length > 0
+      ? { status: "invalid_tables", overlayKey, reloadTableSpecs }
+      : { status: "invalid_tables", overlayKey };
   }
   const tableNames = [];
   const objectTableNames = [];
-  const tableEntries = {};
+  const tableEntries = Object.create(null);
   for (const [sourceName, def] of Object.entries(tablesNode)) {
     if (typeof sourceName === "string" && sourceName.length > 0) {
       tableNames.push(sourceName);
@@ -62,7 +73,7 @@ function handleParseManifest(text) {
     if (typeof table !== "string" || !table.trim()) continue;
     tableEntries[sourceName] = { table };
   }
-  return { status: "ok", overlayKey, tableNames, objectTableNames, tableEntries };
+  return { status: "ok", overlayKey, tableNames, objectTableNames, reloadTableSpecs, tableEntries };
 }
 
 parentPort?.on("message", (task) => {
