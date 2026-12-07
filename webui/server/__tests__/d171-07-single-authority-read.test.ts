@@ -580,5 +580,31 @@ describe("D171-07 single authoritative read per write", () => {
     await rmFile(lockFile, { force: true });
     await Promise.all([pfp1, pfp2]);
     expect((fp1 as unknown as { snap: () => { statusCode: number } }).snap().statusCode).toBe(200);
+
+    // Direct withPublishCoordinator("role_policy_save") sees a fence-queued role edit and refuses as 3rd writer.
+    let releaseDirectMix!: () => void;
+    const dm1Entered = new Promise<void>((resolve) => {
+      const dm1 = makeReply();
+      const pdm1 = runRolesAgentPublishWindow("role_policy_save", projectRoot, dm1, async (deferred) => {
+        resolve();
+        await new Promise<void>((done) => { releaseDirectMix = done; });
+        deferred.status(200).send({ ok: true });
+      }, { mapPublishBusyToAccessWrite: true });
+      (globalThis as Record<string, unknown>).__pdm1 = { pdm1, dm1 };
+    });
+    await dm1Entered;
+    const dm2 = makeReply();
+    const pdm2 = runRolesAgentPublishWindow("role_policy_save", projectRoot, dm2, async (deferred) => {
+      deferred.status(200).send({ ok: true });
+    }, { mapPublishBusyToAccessWrite: true });
+    await expect(
+      withPublishCoordinator("role_policy_save", async () => "third", { projectRoot })
+    ).rejects.toMatchObject({ code: "PUBLISH_COORDINATOR_BUSY" });
+    releaseDirectMix();
+    const { pdm1, dm1 } = (globalThis as Record<string, unknown>).__pdm1 as { pdm1: Promise<unknown>; dm1: { snap: () => { statusCode: number } } };
+    delete (globalThis as Record<string, unknown>).__pdm1;
+    await Promise.all([pdm1, pdm2]);
+    expect(dm1.snap().statusCode).toBe(200);
+    expect((dm2 as unknown as { snap: () => { statusCode: number } }).snap().statusCode).toBe(200);
   });
 });

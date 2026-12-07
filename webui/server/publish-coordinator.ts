@@ -195,9 +195,24 @@ export function publishWaitConfigFromEnv(env: NodeJS.ProcessEnv = process.env): 
 
 /** In-process bounded-waiter count. Single instance / single process boundary (DEVELOPMENT). */
 let inProcessWaiters = 0;
+let externalPublishWaiters = 0;
 
 export function inProcessPublishWaitersForTests(): number {
+  return inProcessWaiters + externalPublishWaiters;
+}
+
+export function inProcessCoordinatorOnlyWaiters(): number {
   return inProcessWaiters;
+}
+
+export function registerExternalPublishWaiter(): () => void {
+  externalPublishWaiters += 1;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    externalPublishWaiters -= 1;
+  };
 }
 
 const sleepMs = (ms: number) => new Promise<void>((resolve) => {
@@ -600,7 +615,7 @@ export async function withPublishCoordinator<T>(
     // The candidate holder returned by a failed acquire is OUR OWN (pid, fresh timestamp),
     // never the current holder: holder facts for the error / the wait target are re-read
     // from the lock file.
-    if (inProcessWaiters >= waitConfig.maxWaiters) {
+    if (inProcessWaiters + externalPublishWaiters >= waitConfig.maxWaiters) {
       throw new PublishCoordinatorBusyError(
         await readPublishCoordinatorLock(options.projectRoot),
         kind,

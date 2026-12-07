@@ -34,11 +34,12 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import {
   currentProcessPublishHolder,
   hasForeignPublishCoordinatorOwnerOrAcquire,
-  inProcessPublishWaitersForTests,
+  inProcessCoordinatorOnlyWaiters,
   isInsidePublishCoordinator,
   publishWaitConfigFromEnv,
   PublishCoordinatorBusyError,
   readPublishCoordinatorLock,
+  registerExternalPublishWaiter,
   withPublishCoordinator,
   type PublishEntryKind,
   type PublishLockHolder
@@ -343,21 +344,27 @@ export async function runRolesAgentPublishWindow<T>(
       if (options?.deadlineAt !== undefined && arrivalNow >= options.deadlineAt) {
         throw new PublishCoordinatorBusyError(await currentHolder(), kind, waitCfg.retryAfterSeconds);
       }
+      const coordinatorWaiters = inProcessCoordinatorOnlyWaiters();
       const externalCoordinatorBusy =
         hasForeignPublishCoordinatorOwnerOrAcquire(ownPublishOperationIds) ||
-        inProcessPublishWaitersForTests() > 0;
+        coordinatorWaiters > 0;
       const externalFenceBusy = isConnectionCapabilityFenceFrontForeign(ROLES_AGENT_FENCE_TAG);
       const effectiveWaiters = waitCfg.budgetMs > 0 ? waitCfg.maxWaiters : 0;
+      const remainingWaiters = Math.max(0, effectiveWaiters - coordinatorWaiters);
       const maxAdmitted = (externalCoordinatorBusy || externalFenceBusy)
-        ? effectiveWaiters
-        : 1 + effectiveWaiters;
+        ? remainingWaiters
+        : 1 + remainingWaiters;
       if (publishWindowAdmitted >= maxAdmitted) {
         throw new PublishCoordinatorBusyError(await currentHolder(), kind, waitCfg.retryAfterSeconds);
       }
       const windowOperationId = randomUUID();
       const waitedAtEntry = publishWindowAdmitted > 0 || externalCoordinatorBusy || externalFenceBusy;
       const abortController = new AbortController();
-      const abortSelf = () => abortController.abort();
+      const releaseExternalWaiter = waitedAtEntry ? registerExternalPublishWaiter() : null;
+      const abortSelf = () => {
+        releaseExternalWaiter?.();
+        abortController.abort();
+      };
       waitingPublishAborters.push(abortSelf);
       publishWindowAdmitted += 1;
       ownPublishOperationIds.add(windowOperationId);
@@ -367,6 +374,7 @@ export async function runRolesAgentPublishWindow<T>(
           : options?.deadlineAt;
         result = await withConnectionCapabilityFence(
           async () => {
+            releaseExternalWaiter?.();
             const idx = waitingPublishAborters.indexOf(abortSelf);
             if (idx >= 0) waitingPublishAborters.splice(idx, 1);
             return withPublishCoordinator(kind, () => fn(facade), {
@@ -392,6 +400,7 @@ export async function runRolesAgentPublishWindow<T>(
           }
         );
       } finally {
+        releaseExternalWaiter?.();
         const idx = waitingPublishAborters.indexOf(abortSelf);
         if (idx >= 0) waitingPublishAborters.splice(idx, 1);
         ownPublishOperationIds.delete(windowOperationId);
