@@ -376,6 +376,10 @@ describe("H3 目录失败与编译载荷", () => {
       `tables:
   finance_orders:
     table: finance.orders
+    partition_keys:
+      - name: dt
+        position: 0
+        type: string
     columns:
       - name: order_id
         type: bigint
@@ -412,6 +416,10 @@ measures:
       expect(built.ok).toBe(true);
       if (!built.ok) return;
 
+      expect(built.value.profilesByPhysicalTable.get("finance.orders")).toEqual({
+        status: "partitioned",
+        keys: [{ name: "dt", position: 0, type: "string" }]
+      });
       const payload = toCompilerSources(built.value.sources);
       const orders = payload.find((source) => source.name === "finance_orders")!;
       expect(orders.table).toBe("finance.orders");

@@ -28,7 +28,7 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
 import { assertReadable } from "../fs-safe.js";
-import { loadContentPaths } from "../paths.js";
+import { resolveContentPaths } from "../paths.js";
 import { buildHivePartitionProfile, unknownPartitionProfile, type HivePartitionKey, type HivePartitionProfile } from "./partition-profile.js";
 import {
   collectHiveColumnRefs,
@@ -310,7 +310,7 @@ export async function readHivePublishedGeneration(
     };
   }
 
-  const paths = await loadContentPaths();
+  const paths = await resolveContentPaths(projectRoot);
   const connectionRel = path.posix.join("semantic-layer", connectionId);
 
   let schemaFiles: string[];
@@ -596,8 +596,12 @@ export function buildHiveSourceClosure(
           detail: `Manifest entry '${shard.schema}.${key}' has an invalid physical table '${physicalTable}'`
         };
       }
-      const profile = buildHivePartitionProfile(entry.partition_keys);
-      profilesByPhysicalTable.set(physicalTable, profile.ok ? profile.profile : unknownPartitionProfile());
+      const parsedProfile = buildHivePartitionProfile(entry.partition_keys);
+      const profile = parsedProfile.ok ? parsedProfile.profile : unknownPartitionProfile();
+      const currentProfile = profilesByPhysicalTable.get(physicalTable);
+      profilesByPhysicalTable.set(physicalTable,
+        currentProfile && digestOf(currentProfile) !== digestOf(profile) ? unknownPartitionProfile() : profile
+      );
       const table = physicalParts[1]!;
       const expectedName = hiveSourceName(shard.schema, table);
       if (key !== expectedName) {

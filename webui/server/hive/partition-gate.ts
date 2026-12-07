@@ -178,7 +178,11 @@ export function checkHivePartitionGate(input: HivePartitionGateInput): HiveParti
     };
   }
 
-  for (const { physicalTable: table, conjuncts, matchesColumn } of collectScopedTables(parsed.statement.query)) {
+  const tables = collectScopedTables(parsed.statement.query);
+  if (tables.length === 0) {
+    return { ok: false, reason: "hive_partition_status_unknown", detail: "No physical Hive table could be resolved" };
+  }
+  for (const { physicalTable: table, conjuncts, matchesColumn } of tables) {
     const profile = input.profilesByPhysicalTable.get(table);
     if (!profile) {
       if (input.ignoreMissingProfiles) continue;
