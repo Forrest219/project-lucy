@@ -21,15 +21,27 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
 type Lease = { active: boolean };
+type QueueToken = { tag?: string };
 const connectionCapabilityFenceHeld = new AsyncLocalStorage<Lease>();
 let owner: Lease | undefined;
 let tail: Promise<unknown> = Promise.resolve();
 let pending = 0;
+const queueTokens: QueueToken[] = [];
+
+function removeQueueToken(token: QueueToken): void {
+  const idx = queueTokens.indexOf(token);
+  if (idx >= 0) queueTokens.splice(idx, 1);
+}
 
 /** True only while the current async chain holds the connection-capability fence. */
 export function isInsideConnectionCapabilityFence(): boolean {
   const lease = connectionCapabilityFenceHeld.getStore();
   return lease !== undefined && lease.active && lease === owner;
+}
+
+/** True when the current or next-in-line fence holder does not carry `tag`. */
+export function isConnectionCapabilityFenceFrontForeign(tag: string): boolean {
+  return queueTokens.length > 0 && queueTokens[0]?.tag !== tag;
 }
 
 /**
@@ -39,6 +51,7 @@ export function isInsideConnectionCapabilityFence(): boolean {
  */
 export type ConnectionCapabilityFenceOptions = {
   ifBusy?: () => never;
+  ownerTag?: string;
   waitDeadlineAt?: number;
   onTimeout?: () => Promise<never> | never;
 };
@@ -55,6 +68,8 @@ export function withConnectionCapabilityFence<T>(
     if (performance.now() >= deadlineAt) {
       return Promise.resolve().then(() => onTimeout());
     }
+    const token: QueueToken = { tag: options.ownerTag };
+    queueTokens.push(token);
     pending += 1;
     let settledBeforeTurn = false;
     let rejectWaiter!: (err: unknown) => void;
@@ -64,6 +79,7 @@ export function withConnectionCapabilityFence<T>(
     const timer = setTimeout(() => {
       if (settledBeforeTurn) return;
       settledBeforeTurn = true;
+      removeQueueToken(token);
       pending -= 1;
       Promise.resolve().then(() => onTimeout()).then(rejectWaiter, rejectWaiter);
     }, Math.max(0, deadlineAt - performance.now()));
@@ -74,6 +90,7 @@ export function withConnectionCapabilityFence<T>(
       settledBeforeTurn = true;
       clearTimeout(timer);
       if (performance.now() >= deadlineAt) {
+        removeQueueToken(token);
         pending -= 1;
         return await onTimeout();
       }
@@ -84,6 +101,7 @@ export function withConnectionCapabilityFence<T>(
       } finally {
         lease.active = false;
         owner = undefined;
+        removeQueueToken(token);
         pending -= 1;
       }
     });
@@ -91,6 +109,8 @@ export function withConnectionCapabilityFence<T>(
     tail = run.then(() => undefined, () => undefined);
     return Promise.race([run, timeoutRace]);
   }
+  const token: QueueToken = { tag: options?.ownerTag };
+  queueTokens.push(token);
   pending += 1;
 
   const run = tail.then(async () => {
@@ -101,6 +121,7 @@ export function withConnectionCapabilityFence<T>(
     } finally {
       lease.active = false;
       owner = undefined;
+      removeQueueToken(token);
       pending -= 1;
     }
   });
@@ -118,6 +139,8 @@ export function withConnectionCapabilityFenceSync<T>(fn: () => T): T {
   // A synchronous producer cannot wait for an asynchronous writer. Never
   // manufacture a second owner while another chain holds the fence.
   if (owner || pending > 0) throw new Error("connection_capability_fence_busy");
+  const token: QueueToken = { tag: undefined };
+  queueTokens.unshift(token);
   const lease: Lease = { active: true };
   owner = lease;
   let release!: () => void;
@@ -125,6 +148,7 @@ export function withConnectionCapabilityFenceSync<T>(fn: () => T): T {
   const finish = () => {
     lease.active = false;
     if (owner === lease) owner = undefined;
+    removeQueueToken(token);
     release();
   };
   try {

@@ -33,7 +33,6 @@ import { readAccessRecoveryState } from "../access-recovery.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import {
   currentProcessPublishHolder,
-  inProcessPublishWaitersForTests,
   isInsidePublishCoordinator,
   publishWaitConfigFromEnv,
   PublishCoordinatorBusyError,
@@ -42,7 +41,11 @@ import {
   type PublishEntryKind,
   type PublishLockHolder
 } from "../publish-coordinator.js";
-import { isInsideConnectionCapabilityFence, withConnectionCapabilityFence } from "./connection-capability-fence.js";
+import {
+  isConnectionCapabilityFenceFrontForeign,
+  isInsideConnectionCapabilityFence,
+  withConnectionCapabilityFence
+} from "./connection-capability-fence.js";
 import { prepareAccessCandidateOutsideLock } from "../proxy/acl.js";
 import {
   accessWriteBusyRefusal,
@@ -302,71 +305,9 @@ export function releaseRolesAgentInFlightClaim(operationId: string | undefined):
   releaseInFlight(operationId.trim());
 }
 
-let publishFenceActive = false;
-let publishFenceWaitingOnCapability = false;
-const publishFenceWaiters: Array<{ wake: () => void }> = [];
-
-async function acquireRolesAgentPublishFenceSlot(
-  kind: PublishEntryKind,
-  projectRoot: string,
-  waitCfg: ReturnType<typeof publishWaitConfigFromEnv>,
-  requestDeadlineAt: number | undefined,
-  waitDeadlineAt: number,
-  currentHolder: () => Promise<PublishLockHolder | null>
-): Promise<{ release: () => void; waited: boolean }> {
-  if (requestDeadlineAt !== undefined && performance.now() >= requestDeadlineAt) {
-    throw new PublishCoordinatorBusyError(await currentHolder(), kind, waitCfg.retryAfterSeconds);
-  }
-  let waited = false;
-  if (!publishFenceActive) {
-    publishFenceActive = true;
-  } else {
-    const totalWaiters =
-      publishFenceWaiters.length +
-      (publishFenceWaitingOnCapability ? 1 : 0) +
-      inProcessPublishWaitersForTests();
-    if (totalWaiters >= waitCfg.maxWaiters || waitCfg.budgetMs <= 0) {
-      throw new PublishCoordinatorBusyError(await currentHolder(), kind, waitCfg.retryAfterSeconds);
-    }
-    const remainingMs = waitDeadlineAt - performance.now();
-    if (remainingMs <= 0) {
-      throw new PublishCoordinatorBusyError(await currentHolder(), kind, waitCfg.retryAfterSeconds);
-    }
-    waited = true;
-    await new Promise<void>((resolve, reject) => {
-      const entry = {
-        wake: () => {
-          clearTimeout(timer);
-          resolve();
-        }
-      };
-      const timer = setTimeout(() => {
-        const idx = publishFenceWaiters.indexOf(entry);
-        if (idx >= 0) publishFenceWaiters.splice(idx, 1);
-        void currentHolder().then(
-          (holder) => reject(new PublishCoordinatorBusyError(holder, kind, waitCfg.retryAfterSeconds)),
-          reject
-        );
-      }, remainingMs);
-      timer.unref?.();
-      publishFenceWaiters.push(entry);
-    });
-  }
-  let released = false;
-  return {
-    waited,
-    release: () => {
-      if (released) return;
-      released = true;
-      const next = publishFenceWaiters.shift();
-      if (next) {
-        next.wake();
-      } else {
-        publishFenceActive = false;
-      }
-    }
-  };
-}
+const ROLES_AGENT_FENCE_TAG = "roles-agent-publish";
+let publishWindowAdmitted = 0;
+const ownPublishOperationIds = new Set<string>();
 
 export async function runRolesAgentPublishWindow<T>(
   kind: PublishEntryKind, projectRoot: string, reply: FastifyReply,
@@ -395,40 +336,57 @@ export async function runRolesAgentPublishWindow<T>(
     currentProcessPublishHolder() ?? (await readPublishCoordinatorLock(projectRoot));
   const reentrant = isInsideConnectionCapabilityFence() || isInsidePublishCoordinator();
   try {
-    const slot = reentrant
-      ? null
-      : await acquireRolesAgentPublishFenceSlot(
-          kind,
-          projectRoot,
-          waitCfg,
-          options?.deadlineAt,
-          waitDeadlineAt,
-          currentHolder
-        );
-    try {
-      const coordinatorDeadlineAt = waitCfg.budgetMs > 0 || slot?.waited
-        ? waitDeadlineAt
-        : options?.deadlineAt;
-      if (slot) publishFenceWaitingOnCapability = true;
-      result = await withConnectionCapabilityFence(
-        () => {
-          if (slot) publishFenceWaitingOnCapability = false;
-          return withPublishCoordinator(kind, () => fn(facade), {
+    if (!reentrant) {
+      if (options?.deadlineAt !== undefined && arrivalNow >= options.deadlineAt) {
+        throw new PublishCoordinatorBusyError(await currentHolder(), kind, waitCfg.retryAfterSeconds);
+      }
+      const procHolder = currentProcessPublishHolder();
+      const externalCoordinatorBusy =
+        procHolder !== null && !ownPublishOperationIds.has(procHolder.operationId);
+      const externalFenceBusy = isConnectionCapabilityFenceFrontForeign(ROLES_AGENT_FENCE_TAG);
+      const effectiveWaiters = waitCfg.budgetMs > 0 ? waitCfg.maxWaiters : 0;
+      const maxAdmitted = (externalCoordinatorBusy || externalFenceBusy)
+        ? effectiveWaiters
+        : 1 + effectiveWaiters;
+      if (publishWindowAdmitted >= maxAdmitted) {
+        throw new PublishCoordinatorBusyError(await currentHolder(), kind, waitCfg.retryAfterSeconds);
+      }
+      const windowOperationId = randomUUID();
+      const waitedAtEntry = publishWindowAdmitted > 0 || externalCoordinatorBusy || externalFenceBusy;
+      publishWindowAdmitted += 1;
+      ownPublishOperationIds.add(windowOperationId);
+      try {
+        const coordinatorDeadlineAt = waitCfg.budgetMs > 0 || waitedAtEntry
+          ? waitDeadlineAt
+          : options?.deadlineAt;
+        result = await withConnectionCapabilityFence(
+          () => withPublishCoordinator(kind, () => fn(facade), {
             projectRoot,
+            operationId: windowOperationId,
             deadlineAt: coordinatorDeadlineAt,
             wait: { maxWaiters: waitCfg.maxWaiters, retryAfterSeconds: waitCfg.retryAfterSeconds }
-          });
-        },
-        {
-          waitDeadlineAt,
-          onTimeout: async () => {
-            throw new PublishCoordinatorBusyError(await currentHolder(), kind, waitCfg.retryAfterSeconds);
+          }),
+          {
+            ownerTag: ROLES_AGENT_FENCE_TAG,
+            waitDeadlineAt,
+            onTimeout: async () => {
+              throw new PublishCoordinatorBusyError(await currentHolder(), kind, waitCfg.retryAfterSeconds);
+            }
           }
-        }
+        );
+      } finally {
+        ownPublishOperationIds.delete(windowOperationId);
+        publishWindowAdmitted -= 1;
+      }
+    } else {
+      result = await withConnectionCapabilityFence(
+        () => withPublishCoordinator(kind, () => fn(facade), {
+          projectRoot,
+          deadlineAt: options?.deadlineAt,
+          wait: { maxWaiters: waitCfg.maxWaiters, retryAfterSeconds: waitCfg.retryAfterSeconds }
+        }),
+        { ownerTag: ROLES_AGENT_FENCE_TAG }
       );
-    } finally {
-      if (slot) publishFenceWaitingOnCapability = false;
-      slot?.release();
     }
   }
   catch (error) {

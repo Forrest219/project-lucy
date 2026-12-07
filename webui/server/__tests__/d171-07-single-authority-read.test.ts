@@ -390,7 +390,7 @@ describe("D171-07 single authoritative read per write", () => {
     expect(connUpdateDone).toEqual(["conn", "r2"]);
 
     // While a publish-only operation (e.g. manual_reindex) holds the coordinator,
-    // only ONE waiter may wait across both stages; a second concurrent edit is refused immediately.
+    // even two edits arriving in the SAME tick admit only ONE waiter; the second is refused immediately.
     const { withPublishCoordinator } = await import("../publish-coordinator.js");
     let releaseReindex!: () => void;
     const reindexEntered = new Promise<void>((resolve) => {
@@ -403,12 +403,10 @@ describe("D171-07 single authoritative read per write", () => {
     await reindexEntered;
 
     const rw1 = makeReply();
+    const rw2 = makeReply();
     const pw1 = runRolesAgentPublishWindow("role_policy_save", projectRoot, rw1, async (deferred) => {
       deferred.status(200).send({ ok: true, id: "w1" });
     }, { mapPublishBusyToAccessWrite: true });
-    await new Promise((r) => setTimeout(r, 30));
-
-    const rw2 = makeReply();
     await runRolesAgentPublishWindow("role_policy_save", projectRoot, rw2, async (deferred) => {
       deferred.status(200).send({ ok: true, id: "w2" });
     }, { mapPublishBusyToAccessWrite: true });
@@ -421,6 +419,34 @@ describe("D171-07 single authoritative read per write", () => {
     delete (globalThis as Record<string, unknown>).__pReindex;
     await Promise.all([pReindex, pw1]);
     expect((rw1 as unknown as { snap: () => { statusCode: number } }).snap().statusCode).toBe(200);
+
+    // A later connection update arriving AFTER an admitted publish waiter cannot overtake it on the fence.
+    let releaseHolderForFifo!: () => void;
+    const fifoOrder: string[] = [];
+    const holderFifoEntered = new Promise<void>((resolve) => {
+      const fh1 = makeReply();
+      const pFh1 = runRolesAgentPublishWindow("role_policy_save", projectRoot, fh1, async (deferred) => {
+        resolve();
+        await new Promise<void>((done) => { releaseHolderForFifo = done; });
+        fifoOrder.push("edit1");
+        deferred.status(200).send({ ok: true });
+      }, { mapPublishBusyToAccessWrite: true });
+      (globalThis as Record<string, unknown>).__pFh1 = pFh1;
+    });
+    await holderFifoEntered;
+    const fh2 = makeReply();
+    const pFh2 = runRolesAgentPublishWindow("role_policy_save", projectRoot, fh2, async (deferred) => {
+      fifoOrder.push("edit2");
+      deferred.status(200).send({ ok: true });
+    }, { mapPublishBusyToAccessWrite: true });
+    const pLaterConn = withConnectionCapabilityFence(async () => {
+      fifoOrder.push("laterConn");
+    });
+    releaseHolderForFifo();
+    const pFh1 = (globalThis as Record<string, unknown>).__pFh1 as Promise<unknown>;
+    delete (globalThis as Record<string, unknown>).__pFh1;
+    await Promise.all([pFh1, pFh2, pLaterConn]);
+    expect(fifoOrder).toEqual(["edit1", "edit2", "laterConn"]);
 
     // When a connection update holds the B-2 fence first, write A waits on the fence (1 waiter)
     // and write B is immediately refused (never admitting 2 waiters).
