@@ -3489,12 +3489,21 @@ export async function permissionSnapshot(identity: Identity): Promise<{
 
 export async function resolveEffectivePermissionsForAdmin(
   userId: string,
-  options: { freshSourceMap?: boolean } = {}
+  options: {
+    freshSourceMap?: boolean;
+    config?: AccessConfig;
+    sourceMap?: SourceMapState;
+    enabledTables?: Map<string, Set<string>>;
+    roleCompileMemo?: RoleCompileMemo;
+  } = {}
 ): Promise<RoleResolutionResult> {
-  const config = await getAccessConfig({ fresh: true });
+  const config = options.config ?? await getAccessConfig({ fresh: true });
   const policy = aclPolicy(config);
   return resolveEffectivePermissions({ userId, tokenLabel: "admin-preview", tokenHashPrefix: "admin-preview" }, config, policy, {
-    freshSourceMap: options.freshSourceMap ?? true
+    freshSourceMap: options.freshSourceMap ?? true,
+    ...(options.sourceMap ? { sourceMap: options.sourceMap } : {}),
+    ...(options.enabledTables ? { enabledTables: options.enabledTables } : {}),
+    ...(options.roleCompileMemo ? { roleCompileMemo: options.roleCompileMemo } : {})
   });
 }
 
@@ -3571,6 +3580,7 @@ export async function previewAgentPermissionsForAdmin(
   user: AccessConfig["users"][number],
   options: {
     freshSourceMap?: boolean;
+    config?: AccessConfig;
     roleOverrides?: AccessConfig["roles"];
     /**
      * REQ-0172 C1（WRC-01 第二峰收敛）— 调用方共享的请求级编译上下文：
@@ -3583,7 +3593,7 @@ export async function previewAgentPermissionsForAdmin(
     roleCompileMemo?: RoleCompileMemo;
   } = {}
 ): Promise<RoleResolutionResult> {
-  const config = await getAccessConfig({ fresh: true });
+  const config = options.config ?? await getAccessConfig({ fresh: true });
   const policy = aclPolicy(config);
   const previewConfig: AccessConfig = {
     ...config,

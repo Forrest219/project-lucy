@@ -874,6 +874,8 @@ interface BuildAgentGateInputArgs {
   precompiledAfter?: { sources: string[]; snapshotHash: string | null };
   /** REQ-0172 C1 — 请求级共享编译上下文，透传到 before／after 的权限解析。 */
   sharedCompileContext?: SharedCompileContext;
+  /** D171-07 — 已读权威快照（避免为取 sensitive_table_prefixes 再整库读盘解析 access.yaml）。 */
+  authorityConfig?: YamlAccessConfig;
 }
 
 async function buildAgentGateInput(args: BuildAgentGateInputArgs) {
@@ -897,10 +899,15 @@ async function buildAgentGateInput(args: BuildAgentGateInputArgs) {
         resolveAgentSources(args.newUser, args.newRoleOverrides, args.sharedCompileContext)
       ]);
   let sensitiveSourcePrefixes: string[] = [];
-  try {
-    sensitiveSourcePrefixes = (await readAccessYaml(await resolveProjectRoot())).config.defaults?.sensitive_table_prefixes ?? [];
-  } catch {
-    sensitiveSourcePrefixes = [];
+  const knownAuthority = args.authorityConfig ?? args.sharedCompileContext?.config;
+  if (knownAuthority) {
+    sensitiveSourcePrefixes = knownAuthority.defaults?.sensitive_table_prefixes ?? [];
+  } else {
+    try {
+      sensitiveSourcePrefixes = (await readAccessYaml(await resolveProjectRoot())).config.defaults?.sensitive_table_prefixes ?? [];
+    } catch {
+      sensitiveSourcePrefixes = [];
+    }
   }
   return {
     targetKind: args.targetKind,
@@ -1115,10 +1122,18 @@ async function userToAgentWithPermissions(
   user: YamlUser,
   stats?: Awaited<ReturnType<typeof getStats>>,
   tokenUsage?: Map<string, TokenUsageSnapshot>,
-  timeline?: AgentConfigTimeline
+  timeline?: AgentConfigTimeline,
+  options?: { config?: YamlAccessConfig; shared?: SharedCompileContext }
 ) {
   const agent = userToAgent(user, stats, tokenUsage, timeline);
-  const resolved = await resolveEffectivePermissionsForAdmin(user.id);
+  const resolved = await resolveEffectivePermissionsForAdmin(user.id, {
+    ...(options?.config ? { config: accessConfigOfDocument(options.config) } : options?.shared ? { config: options.shared.config } : {}),
+    ...(options?.shared ? {
+      sourceMap: options.shared.sourceMap,
+      enabledTables: options.shared.enabledTables,
+      roleCompileMemo: options.shared.roleCompileMemo
+    } : {})
+  });
   return {
     ...agent,
     effectivePermissions: resolved.ok ? effectivePermissionsToPreview(resolved.permissions) : undefined,
@@ -1468,12 +1483,18 @@ function summaryRole(user: YamlUser): string | undefined {
  * 并发请求串扰）。
  */
 type SharedCompileContext = {
+  config: AccessConfig;
   sourceMap: SourceMapState;
   enabledTables: Map<string, Set<string>>;
   roleCompileMemo: RoleCompileMemo;
 };
 
-async function previewWrittenAgent(user: YamlUser, roleOverrides: YamlAccessConfig["roles"], shared?: SharedCompileContext) {
+async function previewWrittenAgent(
+  user: YamlUser,
+  roleOverrides: YamlAccessConfig["roles"],
+  shared?: SharedCompileContext,
+  authorityConfig?: YamlAccessConfig
+) {
   return previewAgentPermissionsForAdmin(
     {
       id: user.id,
@@ -1485,7 +1506,11 @@ async function previewWrittenAgent(user: YamlUser, roleOverrides: YamlAccessConf
       ...(user.allow ? { allow: user.allow } : {}),
       ...(user.constraints !== undefined ? { constraints: user.constraints } : {})
     },
-    { roleOverrides, ...shared }
+    {
+      roleOverrides,
+      ...(authorityConfig ? { config: accessConfigOfDocument(authorityConfig) } : {}),
+      ...shared
+    }
   );
 }
 
@@ -1506,12 +1531,13 @@ function roleForInput(config: YamlAccessConfig, role: string | undefined): { id:
  * `buildSourceMapFromDisk` 与重复 `loadEnabledTablesByConnection`。
  */
 async function buildSharedCompileContext(config: YamlAccessConfig): Promise<SharedCompileContext> {
-  accessConfigOfDocument(config);
+  const normalizedConfig = accessConfigOfDocument(config);
   const [sourceMap, enabledTables] = await Promise.all([
     buildSourceMapFromDisk(Date.now()),
     loadEnabledTablesByConnection()
   ]);
   return {
+    config: normalizedConfig,
     sourceMap: sourceMap ?? emptySourceMapState(Date.now(), "source_map_unavailable"),
     enabledTables,
     // REQ-0172 v1.2 T5 — a request-scoped preview memo carrying its own catalog
@@ -2133,7 +2159,8 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
     expectedSnapshot: { config: YamlAccessConfig; raw: string; version: string },
     audit: AccessConfigAuditIntent,
     committedAgent: YamlUser | null,
-    revokeTokens: readonly WalAgentTokenRevocation[]
+    revokeTokens: readonly WalAgentTokenRevocation[],
+    reuseCompileContext?: SharedCompileContext
   ): Promise<AgentAccessWriteResult | null> => {
     const result = await walPort!.persistValidatedCandidate({
       projectRoot,
@@ -2170,7 +2197,10 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
     if (committedAgent) {
       let agent: AgentProjection;
       try {
-        agent = await userToAgentWithPermissions(committedAgent);
+        agent = await userToAgentWithPermissions(committedAgent, undefined, undefined, undefined, {
+          config: result.snapshot.config,
+          ...(reuseCompileContext ? { shared: reuseCompileContext } : {})
+        });
       } catch {
         agent = {
           ...userToAgent(committedAgent),
@@ -2455,7 +2485,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       roles: config.roles,
       users: [...config.users, newUser]
     };
-    const createdPreview = await previewWrittenAgent(newUser, newConfig.roles);
+    const createdPreview = await previewWrittenAgent(newUser, newConfig.roles, undefined, newConfig);
     if (!createdPreview.ok) {
       return reply.status(400).send({ ok: false, error: { code: "ROLE_RESOLUTION_FAILED", message: createdPreview.reason } });
     }
@@ -2467,7 +2497,8 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       targetId: newUser.id,
       oldUser: { id: newUser.id, role: undefined, allow: undefined },
       newUser,
-      newRoleOverrides: newConfig.roles
+      newRoleOverrides: newConfig.roles,
+      authorityConfig: newConfig
     });
     const gate = evaluateAccessGovernanceGate(gateInput);
 
@@ -2518,7 +2549,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       if ((newUser.delegated_from || rolesTouchControlPlane(fresh.config.roles, freshRoles.ids)) && !(await requireOwnerForOps(request, reply))) return;
       const candidate = mergeConfigWithAgent(fresh.config, newUser);
       const freshGate = evaluateAccessGovernanceGate(await buildAgentGateInput({ targetKind: "agent", targetId: newUser.id,
-        oldUser: { id: newUser.id }, newUser, newRoleOverrides: fresh.config.roles }));
+        oldUser: { id: newUser.id }, newUser, newRoleOverrides: fresh.config.roles, authorityConfig: candidate }));
       const protocol = await prepareRolesAgentMutation({ request, reply, kind: "agent", objectId: newUser.id, action: "create", dryRun: false,
         config: fresh.config, candidate, gate: freshGate, fields: request.body ?? {}, value: agentInput, skipLegacyClaim: Boolean(walPort) });
       if (!protocol) return;
@@ -2585,7 +2616,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
     return {
       ok: true,
       data: {
-        agent: await userToAgentWithPermissions(user, stats, tokenUsage.get(user.id), timelineMap.get(user.id)),
+        agent: await userToAgentWithPermissions(user, stats, tokenUsage.get(user.id), timelineMap.get(user.id), { config }),
         version,
         baseObjectVersion: serializeBaseObjectVersion(computeAgentBaseObjectVersion(user.id, user))
       }
@@ -2601,7 +2632,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
     if (!config.users.some((user) => user.id === request.params.userId)) {
       return reply.status(404).send({ ok: false, error: { code: "AGENT_NOT_FOUND", message: `Agent '${request.params.userId}' not found` } });
     }
-    const resolved = await resolveEffectivePermissionsForAdmin(request.params.userId);
+    const resolved = await resolveEffectivePermissionsForAdmin(request.params.userId, { config: accessConfigOfDocument(config) });
     if (!resolved.ok) {
       return reply.status(400).send({ ok: false, error: { code: "ROLE_RESOLUTION_FAILED", message: resolved.reason } });
     }
@@ -2885,12 +2916,16 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       // the high-traffic count).
       callsLast7d: stats.businessCallsLast7d ?? 0,
       precompiledAfter,
-      sharedCompileContext
+      sharedCompileContext,
+      authorityConfig: newConfig
     });
     const gate = evaluateAccessGovernanceGate(gateInput);
 
     const compileInputsDigest = versionMode.mode === "object"
-      ? await readRolesAgentCompileInputsDigest("agent", request.params.userId, newConfig, { user: existingUser }) : "";
+      ? await readRolesAgentCompileInputsDigest("agent", request.params.userId, newConfig, { user: existingUser }, sharedCompileContext
+          ? { sourceMap: sharedCompileContext.sourceMap, enabledTables: sharedCompileContext.enabledTables, roleCompileMemo: sharedCompileContext.roleCompileMemo }
+          : { roleCompileMemo: createPreviewRoleCompileMemo(createRowPolicyCatalogPhase()) })
+      : "";
 
     const racsPreview =
       versionMode.mode === "object"
@@ -2967,6 +3002,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       let publishPreviewEffectDigest: string | undefined;
       // The exact snapshot all commit-window validation ran against; the WAL port binds its CAS to it.
       let commitSnapshot: { config: YamlAccessConfig; raw: string; version: string } | null = null;
+      let commitNoDrift = false;
       if (versionMode.mode === "object") {
         const freshSnapshot = await authoritySnapshotOr503(projectRoot, reply);
         if (!freshSnapshot) return;
@@ -2994,15 +3030,18 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
         // 且 after 侧已在请求窗编译过时，才复用请求窗 gate。
         // 判定顺序必须「校验先于复用」——access.yaml 版本不覆盖 npm 侧输入（CR2-B2）。
         const commitCompileInputsDigest = await readRolesAgentCompileInputsDigest(
-          "agent", updatedUser.id, configToWrite, { user: freshExisting });
+          "agent", updatedUser.id, configToWrite, { user: freshExisting },
+          { roleCompileMemo: createPreviewRoleCompileMemo(createRowPolicyCatalogPhase()) });
         const noDrift = freshSnapshot.version === currentVersion
           && commitCompileInputsDigest === compileInputsDigest;
+        commitNoDrift = noDrift;
         const freshGate = noDrift && precompiledAfter !== undefined
           ? gate
           : evaluateAccessGovernanceGate(await buildAgentGateInput({
               targetKind: "agent", targetId: updatedUser.id, oldUser: freshExisting, newUser: updatedUser,
               oldRoleOverrides: freshConfig.roles, newRoleOverrides: configToWrite.roles,
-              callsLast7d: (await getStats(freshExisting)).businessCallsLast7d ?? 0
+              callsLast7d: (await getStats(freshExisting)).businessCallsLast7d ?? 0,
+              authorityConfig: configToWrite
             }));
         if (freshGate.decision === "block" || (freshGate.decision === "override_required" && !evaluateGovernanceOverride(request.body?.override, freshGate).ok)) {
           return reply.status(409).send({ ok: false, error: { code: "GOVERNANCE_GATE_BLOCKED", message: "当前权限影响已变化，请重新预览并确认。", detail: { gate: freshGate } } });
@@ -3185,7 +3224,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
         // ran against `commitSnapshot`; persist ONLY via the port, with the exact
         // expected snapshot as the CAS token — never fall through to the file writer.
         writeResult = await persistAgentCandidateViaPort(reply, projectRoot, request, walIdentity!, commitSnapshot!,
-          patchAudit, updatedUser, []);
+          patchAudit, updatedUser, [], commitNoDrift ? sharedCompileContext : undefined);
         if (writeResult === null) {
           releaseRolesAgentInFlightClaim(request.body?.operationId);
           return;
@@ -3296,7 +3335,8 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       // business calls must keep their governance protection) and must not
       // become the raw `callsLast7d` (pure protocol traffic must not inflate
       // the high-traffic count).
-      callsLast7d: stats.businessCallsLast7d ?? 0
+      callsLast7d: stats.businessCallsLast7d ?? 0,
+      authorityConfig: config
     });
     const gate = evaluateAccessGovernanceGate(gateInput);
 
