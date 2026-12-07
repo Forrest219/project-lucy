@@ -70,7 +70,7 @@ export function withConnectionCapabilityFence<T>(
     timer.unref?.();
 
     const run = tail.then(async () => {
-      if (settledBeforeTurn) return undefined as unknown as T;
+      if (settledBeforeTurn) return timeoutRace;
       settledBeforeTurn = true;
       clearTimeout(timer);
       if (performance.now() >= deadlineAt) {
@@ -87,6 +87,7 @@ export function withConnectionCapabilityFence<T>(
         pending -= 1;
       }
     });
+    // Attach no-op handler on `run` before building `tail` so `timeoutRace` rejection never leaves an unhandled rejection on `run`.
     tail = run.then(() => undefined, () => undefined);
     return Promise.race([run, timeoutRace]);
   }

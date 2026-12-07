@@ -421,5 +421,67 @@ describe("D171-07 single authoritative read per write", () => {
     delete (globalThis as Record<string, unknown>).__pReindex;
     await Promise.all([pReindex, pw1]);
     expect((rw1 as unknown as { snap: () => { statusCode: number } }).snap().statusCode).toBe(200);
+
+    // When a connection update holds the B-2 fence first, write A waits on the fence (1 waiter)
+    // and write B is immediately refused (never admitting 2 waiters).
+    let releaseConnHolder!: () => void;
+    const connHolderEntered = new Promise<void>((resolve) => {
+      const pConn = withConnectionCapabilityFence(async () => {
+        resolve();
+        await new Promise<void>((done) => { releaseConnHolder = done; });
+      });
+      (globalThis as Record<string, unknown>).__pConn = pConn;
+    });
+    await connHolderEntered;
+
+    const cwA = makeReply();
+    const pcwA = runRolesAgentPublishWindow("role_policy_save", projectRoot, cwA, async (deferred) => {
+      deferred.status(200).send({ ok: true, id: "cwA" });
+    }, { mapPublishBusyToAccessWrite: true });
+    await new Promise((r) => setTimeout(r, 15));
+
+    const cwB = makeReply();
+    await runRolesAgentPublishWindow("role_policy_save", projectRoot, cwB, async (deferred) => {
+      deferred.status(200).send({ ok: true, id: "cwB" });
+    }, { mapPublishBusyToAccessWrite: true });
+    expect((cwB as unknown as { snap: () => { statusCode: number } }).snap().statusCode).toBe(409);
+
+    releaseConnHolder();
+    const pConn = (globalThis as Record<string, unknown>).__pConn as Promise<unknown>;
+    delete (globalThis as Record<string, unknown>).__pConn;
+    await Promise.all([pConn, pcwA]);
+    expect((cwA as unknown as { snap: () => { statusCode: number } }).snap().statusCode).toBe(200);
+
+    // Expired fence waiter with async onTimeout must reject with onTimeout's error, never fulfill undefined.
+    let releaseSlowFence!: () => void;
+    const slowFenceEntered = new Promise<void>((resolve) => {
+      const pSlow = withConnectionCapabilityFence(async () => {
+        resolve();
+        await new Promise<void>((done) => { releaseSlowFence = done; });
+      });
+      (globalThis as Record<string, unknown>).__pSlow = pSlow;
+    });
+    await slowFenceEntered;
+
+    let releaseDiag!: () => void;
+    const timeoutStarted = new Promise<void>((resolve) => {
+      const pTimed = withConnectionCapabilityFence(async () => "ran", {
+        waitDeadlineAt: performance.now() + 15,
+        onTimeout: async () => {
+          resolve();
+          await new Promise<void>((done) => { releaseDiag = done; });
+          throw new Error("PUBLISH_COORDINATOR_BUSY_TIMEOUT");
+        }
+      });
+      (globalThis as Record<string, unknown>).__pTimed = pTimed;
+    });
+    await timeoutStarted;
+    releaseSlowFence();
+    await ((globalThis as Record<string, unknown>).__pSlow as Promise<unknown>);
+    delete (globalThis as Record<string, unknown>).__pSlow;
+    const pTimed = (globalThis as Record<string, unknown>).__pTimed as Promise<unknown>;
+    delete (globalThis as Record<string, unknown>).__pTimed;
+    releaseDiag();
+    await expect(pTimed).rejects.toThrow("PUBLISH_COORDINATOR_BUSY_TIMEOUT");
   });
 });

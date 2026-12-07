@@ -303,6 +303,7 @@ export function releaseRolesAgentInFlightClaim(operationId: string | undefined):
 }
 
 let publishFenceActive = false;
+let publishFenceWaitingOnCapability = false;
 const publishFenceWaiters: Array<{ wake: () => void }> = [];
 
 async function acquireRolesAgentPublishFenceSlot(
@@ -320,7 +321,10 @@ async function acquireRolesAgentPublishFenceSlot(
   if (!publishFenceActive) {
     publishFenceActive = true;
   } else {
-    const totalWaiters = publishFenceWaiters.length + inProcessPublishWaitersForTests();
+    const totalWaiters =
+      publishFenceWaiters.length +
+      (publishFenceWaitingOnCapability ? 1 : 0) +
+      inProcessPublishWaitersForTests();
     if (totalWaiters >= waitCfg.maxWaiters || waitCfg.budgetMs <= 0) {
       throw new PublishCoordinatorBusyError(await currentHolder(), kind, waitCfg.retryAfterSeconds);
     }
@@ -405,12 +409,16 @@ export async function runRolesAgentPublishWindow<T>(
       const coordinatorDeadlineAt = waitCfg.budgetMs > 0 || slot?.waited
         ? waitDeadlineAt
         : options?.deadlineAt;
+      if (slot) publishFenceWaitingOnCapability = true;
       result = await withConnectionCapabilityFence(
-        () => withPublishCoordinator(kind, () => fn(facade), {
-          projectRoot,
-          deadlineAt: coordinatorDeadlineAt,
-          wait: { maxWaiters: waitCfg.maxWaiters, retryAfterSeconds: waitCfg.retryAfterSeconds }
-        }),
+        () => {
+          if (slot) publishFenceWaitingOnCapability = false;
+          return withPublishCoordinator(kind, () => fn(facade), {
+            projectRoot,
+            deadlineAt: coordinatorDeadlineAt,
+            wait: { maxWaiters: waitCfg.maxWaiters, retryAfterSeconds: waitCfg.retryAfterSeconds }
+          });
+        },
         {
           waitDeadlineAt,
           onTimeout: async () => {
@@ -419,6 +427,7 @@ export async function runRolesAgentPublishWindow<T>(
         }
       );
     } finally {
+      if (slot) publishFenceWaitingOnCapability = false;
       slot?.release();
     }
   }
