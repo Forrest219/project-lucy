@@ -53,6 +53,7 @@ export type ConnectionCapabilityFenceOptions = {
   ifBusy?: () => never;
   ownerTag?: string;
   waitDeadlineAt?: number;
+  signal?: AbortSignal;
   onTimeout?: () => Promise<never> | never;
 };
 
@@ -62,10 +63,10 @@ export function withConnectionCapabilityFence<T>(
   if (isInsideConnectionCapabilityFence()) return fn();
   const contended = Boolean(owner || pending > 0);
   if (contended && options?.ifBusy) options.ifBusy();
-  if (contended && options?.waitDeadlineAt !== undefined && options.onTimeout) {
-    const deadlineAt = options.waitDeadlineAt;
+  if (contended && options?.onTimeout && (options.waitDeadlineAt !== undefined || options.signal)) {
+    const deadlineAt = options.waitDeadlineAt ?? Infinity;
     const onTimeout = options.onTimeout;
-    if (performance.now() >= deadlineAt) {
+    if (performance.now() >= deadlineAt || options.signal?.aborted) {
       return Promise.resolve().then(() => onTimeout());
     }
     const token: QueueToken = { tag: options.ownerTag };
@@ -76,28 +77,35 @@ export function withConnectionCapabilityFence<T>(
     const timeoutRace = new Promise<never>((_, reject) => {
       rejectWaiter = reject;
     });
-    const timer = setTimeout(() => {
+    const triggerCancel = () => {
       if (settledBeforeTurn) return;
       settledBeforeTurn = true;
+      if (timer) clearTimeout(timer);
+      options.signal?.removeEventListener("abort", triggerCancel);
       removeQueueToken(token);
       pending -= 1;
       Promise.resolve().then(() => onTimeout()).then(rejectWaiter, rejectWaiter);
-    }, Math.max(0, deadlineAt - performance.now()));
-    timer.unref?.();
+    };
+    const timer = Number.isFinite(deadlineAt)
+      ? setTimeout(triggerCancel, Math.max(0, deadlineAt - performance.now()))
+      : null;
+    timer?.unref?.();
+    options.signal?.addEventListener("abort", triggerCancel, { once: true });
 
-    const run = tail.then(async () => {
-      if (settledBeforeTurn) return timeoutRace;
-      settledBeforeTurn = true;
-      clearTimeout(timer);
-      if (performance.now() >= deadlineAt) {
-        removeQueueToken(token);
-        pending -= 1;
-        return await onTimeout();
+    type FenceTurnResult = { kind: "cancelled" } | { kind: "ran"; value: T };
+    const fenceTurn: Promise<FenceTurnResult> = tail.then(async () => {
+      if (settledBeforeTurn) return { kind: "cancelled" };
+      if (performance.now() >= deadlineAt || options.signal?.aborted) {
+        triggerCancel();
+        return { kind: "cancelled" };
       }
+      settledBeforeTurn = true;
+      if (timer) clearTimeout(timer);
+      options.signal?.removeEventListener("abort", triggerCancel);
       const lease: Lease = { active: true };
       owner = lease;
       try {
-        return await connectionCapabilityFenceHeld.run(lease, fn);
+        return { kind: "ran", value: await connectionCapabilityFenceHeld.run(lease, fn) };
       } finally {
         lease.active = false;
         owner = undefined;
@@ -105,9 +113,11 @@ export function withConnectionCapabilityFence<T>(
         pending -= 1;
       }
     });
-    // Attach no-op handler on `run` before building `tail` so `timeoutRace` rejection never leaves an unhandled rejection on `run`.
-    tail = run.then(() => undefined, () => undefined);
-    return Promise.race([run, timeoutRace]);
+    // `tail` advances immediately on `{ kind: "cancelled" }` without waiting for async `onTimeout()`.
+    tail = fenceTurn.then(() => undefined, () => undefined);
+    const outcome = fenceTurn.then((res) => (res.kind === "cancelled" ? timeoutRace : res.value));
+    outcome.catch(() => {});
+    return Promise.race([outcome, timeoutRace]);
   }
   const token: QueueToken = { tag: options?.ownerTag };
   queueTokens.push(token);

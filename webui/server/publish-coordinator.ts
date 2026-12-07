@@ -293,8 +293,22 @@ export function matchedActivePublishWriteStages(
   return result;
 }
 
+const inFlightCoordinatorAcquires = new Set<string>();
+
 export function currentProcessPublishHolder(): PublishLockHolder | null {
   return processPublishHolder;
+}
+
+export function hasForeignPublishCoordinatorOwnerOrAcquire(
+  ownOperationIds: ReadonlySet<string>
+): boolean {
+  if (processPublishHolder !== null && !ownOperationIds.has(processPublishHolder.operationId)) {
+    return true;
+  }
+  for (const id of inFlightCoordinatorAcquires) {
+    if (!ownOperationIds.has(id)) return true;
+  }
+  return false;
 }
 
 function rememberProcessHolder(holder: PublishLockHolder, projectRoot: string): void {
@@ -475,21 +489,26 @@ export async function acquirePublishCoordinatorLock(
     ...(payload.releaseId === undefined ? {} : { releaseId: payload.releaseId })
   };
 
-  if (await tryCreateLock(projectRoot, holder)) {
-    rememberProcessHolder(holder, projectRoot);
-    return { acquired: true, holder };
-  }
+  inFlightCoordinatorAcquires.add(holder.operationId);
+  try {
+    if (await tryCreateLock(projectRoot, holder)) {
+      rememberProcessHolder(holder, projectRoot);
+      return { acquired: true, holder };
+    }
 
-  const existing = await readPublishCoordinatorLock(projectRoot);
-  if (existing && isStaleHolder(existing, now(), staleAfterMs)) {
-    if (await reclaimStaleLock(projectRoot, existing)) {
-      if (await tryCreateLock(projectRoot, holder)) {
-        rememberProcessHolder(holder, projectRoot);
-        return { acquired: true, holder };
+    const existing = await readPublishCoordinatorLock(projectRoot);
+    if (existing && isStaleHolder(existing, now(), staleAfterMs)) {
+      if (await reclaimStaleLock(projectRoot, existing)) {
+        if (await tryCreateLock(projectRoot, holder)) {
+          rememberProcessHolder(holder, projectRoot);
+          return { acquired: true, holder };
+        }
       }
     }
+    return { acquired: false, holder };
+  } finally {
+    inFlightCoordinatorAcquires.delete(holder.operationId);
   }
-  return { acquired: false, holder };
 }
 
 /**

@@ -33,6 +33,7 @@ import { readAccessRecoveryState } from "../access-recovery.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import {
   currentProcessPublishHolder,
+  hasForeignPublishCoordinatorOwnerOrAcquire,
   isInsidePublishCoordinator,
   publishWaitConfigFromEnv,
   PublishCoordinatorBusyError,
@@ -308,6 +309,7 @@ export function releaseRolesAgentInFlightClaim(operationId: string | undefined):
 const ROLES_AGENT_FENCE_TAG = "roles-agent-publish";
 let publishWindowAdmitted = 0;
 const ownPublishOperationIds = new Set<string>();
+const waitingPublishAborters: Array<() => void> = [];
 
 export async function runRolesAgentPublishWindow<T>(
   kind: PublishEntryKind, projectRoot: string, reply: FastifyReply,
@@ -340,9 +342,7 @@ export async function runRolesAgentPublishWindow<T>(
       if (options?.deadlineAt !== undefined && arrivalNow >= options.deadlineAt) {
         throw new PublishCoordinatorBusyError(await currentHolder(), kind, waitCfg.retryAfterSeconds);
       }
-      const procHolder = currentProcessPublishHolder();
-      const externalCoordinatorBusy =
-        procHolder !== null && !ownPublishOperationIds.has(procHolder.operationId);
+      const externalCoordinatorBusy = hasForeignPublishCoordinatorOwnerOrAcquire(ownPublishOperationIds);
       const externalFenceBusy = isConnectionCapabilityFenceFrontForeign(ROLES_AGENT_FENCE_TAG);
       const effectiveWaiters = waitCfg.budgetMs > 0 ? waitCfg.maxWaiters : 0;
       const maxAdmitted = (externalCoordinatorBusy || externalFenceBusy)
@@ -353,6 +353,9 @@ export async function runRolesAgentPublishWindow<T>(
       }
       const windowOperationId = randomUUID();
       const waitedAtEntry = publishWindowAdmitted > 0 || externalCoordinatorBusy || externalFenceBusy;
+      const abortController = new AbortController();
+      const abortSelf = () => abortController.abort();
+      waitingPublishAborters.push(abortSelf);
       publishWindowAdmitted += 1;
       ownPublishOperationIds.add(windowOperationId);
       try {
@@ -360,21 +363,44 @@ export async function runRolesAgentPublishWindow<T>(
           ? waitDeadlineAt
           : options?.deadlineAt;
         result = await withConnectionCapabilityFence(
-          () => withPublishCoordinator(kind, () => fn(facade), {
-            projectRoot,
-            operationId: windowOperationId,
-            deadlineAt: coordinatorDeadlineAt,
-            wait: { maxWaiters: waitCfg.maxWaiters, retryAfterSeconds: waitCfg.retryAfterSeconds }
-          }),
+          async () => {
+            const idx = waitingPublishAborters.indexOf(abortSelf);
+            if (idx >= 0) waitingPublishAborters.splice(idx, 1);
+            if (publishWindowAdmitted > effectiveWaiters) {
+              const diskHolder = hasForeignPublishCoordinatorOwnerOrAcquire(ownPublishOperationIds)
+                ? true
+                : await readPublishCoordinatorLock(projectRoot).then(
+                    (h) => h !== null && !ownPublishOperationIds.has(h.operationId)
+                  );
+              if (diskHolder) {
+                const toEvict = Math.max(0, publishWindowAdmitted - effectiveWaiters);
+                for (let i = 0; i < toEvict; i += 1) {
+                  waitingPublishAborters.pop()?.();
+                }
+                if (effectiveWaiters === 0) {
+                  throw new PublishCoordinatorBusyError(await currentHolder(), kind, waitCfg.retryAfterSeconds);
+                }
+              }
+            }
+            return withPublishCoordinator(kind, () => fn(facade), {
+              projectRoot,
+              operationId: windowOperationId,
+              deadlineAt: coordinatorDeadlineAt,
+              wait: { maxWaiters: waitCfg.maxWaiters, retryAfterSeconds: waitCfg.retryAfterSeconds }
+            });
+          },
           {
             ownerTag: ROLES_AGENT_FENCE_TAG,
             waitDeadlineAt,
+            signal: abortController.signal,
             onTimeout: async () => {
               throw new PublishCoordinatorBusyError(await currentHolder(), kind, waitCfg.retryAfterSeconds);
             }
           }
         );
       } finally {
+        const idx = waitingPublishAborters.indexOf(abortSelf);
+        if (idx >= 0) waitingPublishAborters.splice(idx, 1);
         ownPublishOperationIds.delete(windowOperationId);
         publishWindowAdmitted -= 1;
       }

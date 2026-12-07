@@ -502,12 +502,39 @@ describe("D171-07 single authoritative read per write", () => {
       (globalThis as Record<string, unknown>).__pTimed = pTimed;
     });
     await timeoutStarted;
+    let laterConnRanBeforeDiag = false;
+    const pAfterTimed = withConnectionCapabilityFence(async () => {
+      laterConnRanBeforeDiag = true;
+    });
     releaseSlowFence();
     await ((globalThis as Record<string, unknown>).__pSlow as Promise<unknown>);
     delete (globalThis as Record<string, unknown>).__pSlow;
+    // Later connection update MUST complete while `releaseDiag` is still pending!
+    await pAfterTimed;
+    expect(laterConnRanBeforeDiag).toBe(true);
     const pTimed = (globalThis as Record<string, unknown>).__pTimed as Promise<unknown>;
     delete (globalThis as Record<string, unknown>).__pTimed;
     releaseDiag();
     await expect(pTimed).rejects.toThrow("PUBLISH_COORDINATOR_BUSY_TIMEOUT");
+
+    // Pending coordinator acquisition (same synchronous tick, before tryCreateLock resolves)
+    // still restricts publish edits to maxWaiters=1 (`200` + `409`).
+    let releaseSyncReindex!: () => void;
+    const pSyncReindex = withPublishCoordinator("manual_reindex", async () => {
+      await new Promise<void>((done) => { releaseSyncReindex = done; });
+    }, { projectRoot });
+    const sr1 = makeReply();
+    const sr2 = makeReply();
+    const psr1 = runRolesAgentPublishWindow("role_policy_save", projectRoot, sr1, async (deferred) => {
+      deferred.status(200).send({ ok: true });
+    }, { mapPublishBusyToAccessWrite: true });
+    const psr2 = runRolesAgentPublishWindow("role_policy_save", projectRoot, sr2, async (deferred) => {
+      deferred.status(200).send({ ok: true });
+    }, { mapPublishBusyToAccessWrite: true });
+    await new Promise((r) => setTimeout(r, 25));
+    expect((sr2 as unknown as { snap: () => { statusCode: number } }).snap().statusCode).toBe(409);
+    releaseSyncReindex();
+    await Promise.all([pSyncReindex, psr1, psr2]);
+    expect((sr1 as unknown as { snap: () => { statusCode: number } }).snap().statusCode).toBe(200);
   });
 });
