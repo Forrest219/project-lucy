@@ -22,6 +22,8 @@ import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { parse } from "yaml";
 import { stringifySafe } from "../yaml-safe";
+import { renderAccessYaml } from "../proxy/access-config-canonical.js";
+import { memoizeYamlParseInScope } from "../proxy/access-config-parse-scope.js";
 import { parseAccessConfigText } from "../proxy/identity.js";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import {
@@ -330,7 +332,7 @@ async function readAccessYaml(projectRoot: string): Promise<{ config: YamlAccess
   const s = await stat(filePath);
   const hash = createHash("sha256").update(raw).digest("hex").slice(0, 16);
   const version = `${s.mtimeMs.toFixed(0)}-${hash}`;
-  const config = parse(raw) as YamlAccessConfig;
+  const config = memoizeYamlParseInScope("access-yaml", raw, parse) as YamlAccessConfig;
   if (!config.users) config.users = [];
   return { config, raw, version };
 }
@@ -1506,7 +1508,7 @@ function roleForInput(config: YamlAccessConfig, role: string | undefined): { id:
  * `buildSourceMapFromDisk` 与重复 `loadEnabledTablesByConnection`。
  */
 async function buildSharedCompileContext(config: YamlAccessConfig): Promise<SharedCompileContext> {
-  const parsed = parseAccessConfigText(stringifySafe(config));
+  const parsed = parseAccessConfigText(renderAccessYaml(config));
   const [sourceMap, enabledTables] = await Promise.all([
     buildSourceMapFromDisk(Date.now()),
     loadEnabledTablesByConnection()

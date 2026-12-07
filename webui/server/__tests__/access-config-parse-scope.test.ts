@@ -4,8 +4,11 @@ import { parseAccessConfigText } from "../proxy/identity.js";
 import { computeAccessConfigDigest } from "../proxy/acl.js";
 import {
   accessConfigParseScopeStats,
+  memoizeYamlParseInScope,
   runInAccessConfigParseScope
 } from "../proxy/access-config-parse-scope.js";
+import { accessConfigDigestOfYaml, renderAccessYaml } from "../proxy/access-config-canonical.js";
+import { stringifySafe } from "../yaml-safe.js";
 
 const text = (extra: Record<string, unknown> = {}) => stringify({
   users: [{ id: "u1", name: "U1", roles: ["r1"] }],
@@ -110,5 +113,61 @@ describe("split control-plane admin write scope", () => {
     } finally {
       await app.close();
     }
+  });
+});
+
+describe("canonical render and digest reuse inside the scope", () => {
+  const document = () => ({ users: [{ id: "u1", roles: ["r1"], note: "long ".repeat(40) }], roles: { r1: { tables: ["a"] } } });
+
+  it("renders exactly what stringifySafe(lineWidth 0) renders, in and out of a scope", () => {
+    const expected = stringifySafe(document(), { lineWidth: 0 });
+    expect(renderAccessYaml(document())).toBe(expected);
+    runInAccessConfigParseScope(() => {
+      expect(renderAccessYaml(document())).toBe(expected);
+      expect(renderAccessYaml(document())).toBe(expected);
+      expect(accessConfigParseScopeStats("render")).toEqual({ parses: 1, hits: 1, entries: 1 });
+    });
+  });
+
+  it("does not memoize values whose JSON form could collide with a different YAML rendering", () => {
+    runInAccessConfigParseScope(() => {
+      const dated = { users: [], at: new Date("2026-01-01T00:00:00.000Z") };
+      const plain = { users: [], at: "2026-01-01T00:00:00.000Z" };
+      expect(renderAccessYaml(dated)).toBe(stringifySafe(dated, { lineWidth: 0 }));
+      expect(renderAccessYaml(plain)).toBe(stringifySafe(plain, { lineWidth: 0 }));
+      expect(renderAccessYaml({ users: [], n: -0 })).toBe(stringifySafe({ users: [], n: -0 }, { lineWidth: 0 }));
+      expect(renderAccessYaml({ users: [undefined] })).toBe(stringifySafe({ users: [undefined] }, { lineWidth: 0 }));
+      expect(accessConfigParseScopeStats("render")).toEqual({ parses: 1, hits: 0, entries: 1 });
+    });
+  });
+
+  it("digest of a text equals digest(parse(text)) and is recomputed for every different text", () => {
+    const raw = renderAccessYaml(document());
+    const expected = computeAccessConfigDigest(parseAccessConfigText(raw));
+    expect(accessConfigDigestOfYaml(raw)).toBe(expected);
+    runInAccessConfigParseScope(() => {
+      expect(accessConfigDigestOfYaml(raw)).toBe(expected);
+      expect(accessConfigDigestOfYaml(raw)).toBe(expected);
+      const other = renderAccessYaml({ ...document(), roles: { r1: { tables: ["a", "b"] } } });
+      expect(accessConfigDigestOfYaml(other)).not.toBe(expected);
+      expect(accessConfigParseScopeStats("digest")).toEqual({ parses: 2, hits: 1, entries: 2 });
+    });
+  });
+
+  it("generic YAML parse memo hands out independent copies and never caches a throw", () => {
+    let calls = 0;
+    const parseOnce = (text: string) => { calls += 1; return JSON.parse(text) as { list: number[] }; };
+    runInAccessConfigParseScope(() => {
+      const a = memoizeYamlParseInScope("ktx-yaml", '{"list":[1,2]}', parseOnce);
+      a.list.push(3);
+      const b = memoizeYamlParseInScope("ktx-yaml", '{"list":[1,2]}', parseOnce);
+      expect(b.list).toEqual([1, 2]);
+      expect(calls).toBe(1);
+      expect(() => memoizeYamlParseInScope("ktx-yaml", "{", parseOnce)).toThrow();
+      expect(() => memoizeYamlParseInScope("ktx-yaml", "{", parseOnce)).toThrow();
+      expect(calls).toBe(3);
+    });
+    memoizeYamlParseInScope("ktx-yaml", '{"list":[1,2]}', parseOnce);
+    expect(calls).toBe(4);
   });
 });

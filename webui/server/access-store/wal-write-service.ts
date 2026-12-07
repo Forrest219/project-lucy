@@ -12,6 +12,7 @@ import {
   parseNarrowingGuardFromSummary,
   type AccessWriteNarrowingAnalysis
 } from "../proxy/authorization-barrier.js";
+import { accessConfigDigestOfYaml, renderAccessYaml } from "../proxy/access-config-canonical.js";
 import { parseAccessConfigText } from "../proxy/identity.js";
 import { GUARD_SCHEMA_VERSION, type NarrowingGuard } from "../runtime/authorization-write-liveness.js";
 import { stringifySafe } from "../yaml-safe.js";
@@ -165,7 +166,7 @@ function isIdentifier(value: unknown): value is string {
 
 /** The exact canonicalization both `wal-reader.ts` and the migration preparation use. */
 export function canonicalAccessDocumentDigest(document: Record<string, unknown>): string {
-  return computeAccessConfigDigest(parseAccessConfigText(stringifySafe(document, { lineWidth: 0 })));
+  return accessConfigDigestOfYaml(renderAccessYaml(document));
 }
 
 function parseDurableReceipt(operationId: string, row: OperationRow): WalRuntimeReceipt | null {

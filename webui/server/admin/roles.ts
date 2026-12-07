@@ -39,6 +39,7 @@ import {
   type RoleCompileMemo,
   type SourceMapState
 } from "../proxy/acl.js";
+import { accessConfigDigestOfYaml, renderAccessYaml } from "../proxy/access-config-canonical.js";
 import { parseAccessConfigText } from "../proxy/identity.js";
 import { recordCausalDiagnostic } from "../runtime/causal-diagnostics.js";
 import { eventLoopDelaySnapshot } from "../runtime/event-loop-delay.js";
@@ -1847,8 +1848,8 @@ function walChangedAgentIds(config: YamlAccessConfig, roleId: string): string[] 
 
 /** Candidate raw bytes + digest through the exact re-proof path (route-computed, service-verified). */
 function walCandidateAccessDigest(config: YamlAccessConfig): { raw: string; digest: string } {
-  const raw = stringifySafe(config, { lineWidth: 0 });
-  return { raw, digest: computeAccessConfigDigest(parseAccessConfigText(raw)) };
+  const raw = renderAccessYaml(config);
+  return { raw, digest: accessConfigDigestOfYaml(raw) };
 }
 
 /** Read failure reply shared by the WAL-profile routes (writes distinguish recovery from outage). */
@@ -2094,9 +2095,7 @@ async function permissionBindingFromLockInternalBaseline(
   }
   try {
     const access = await readAccessYaml(projectRoot);
-    const accessContentDigest = computeAccessConfigDigest(
-      parseAccessConfigText(access.raw)
-    );
+    const accessContentDigest = accessConfigDigestOfYaml(access.raw);
     const prepared = captureCommittedAclPreparation();
     const enabledTablesDigest =
       prepared?.enabledTablesDigest && prepared.enabledTablesDigest.trim()

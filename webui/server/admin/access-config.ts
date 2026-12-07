@@ -1,3 +1,4 @@
+import { memoizeYamlParseInScope } from "../proxy/access-config-parse-scope.js";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -261,7 +262,7 @@ export async function readAccessYaml(projectRoot: string): Promise<AccessFile> {
   const filePath = path.join(projectRoot, ACCESS_YAML_REL);
   const raw = await readFile(filePath, "utf-8");
   const s = await stat(filePath);
-  const config = parse(raw) as YamlAccessConfig;
+  const config = memoizeYamlParseInScope("access-yaml", raw, parse) as YamlAccessConfig;
   if (!config.users) config.users = [];
   return { config, raw, version: computeVersion(raw, s.mtimeMs), mtimeMs: s.mtimeMs };
 }

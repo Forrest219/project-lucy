@@ -82,6 +82,7 @@ import {
   computeAccessConfigDigest,
   resolveRoleIds
 } from "../proxy/acl.js";
+import { accessConfigDigestOfYaml, renderAccessYaml } from "../proxy/access-config-canonical.js";
 import { parseAccessConfigText } from "../proxy/identity.js";
 import { stableWalOperationActorKey } from "../security/request-actor.js";
 import { stringifySafe } from "../yaml-safe.js";
@@ -178,7 +179,7 @@ function sameDeps(left: PolicyDependencies, right: PolicyDependencies): boolean 
 
 /** Whole-candidate digest through the EXACT path the WAL reader re-proofs after commit. */
 function digestCandidateConfig(config: unknown): string {
-  return computeAccessConfigDigest(parseAccessConfigText(stringifySafe(config, { lineWidth: 0 })));
+  return accessConfigDigestOfYaml(renderAccessYaml(config));
 }
 
 export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitWalWriteRuntime {
@@ -1196,7 +1197,7 @@ export async function createSplitWalWriteRuntime(options: {
         await commitSplitReadOnlyPolicy(snapshot.raw);
         const prepared = captureCommittedAclPreparation();
         if (!prepared ||
-            prepared.accessConfigDigest !== computeAccessConfigDigest(parseAccessConfigText(snapshot.raw)) ||
+            prepared.accessConfigDigest !== accessConfigDigestOfYaml(snapshot.raw) ||
             prepared.sourceMapVersion !== deps.sourceMapVersion ||
             prepared.enabledTablesDigest !== deps.enabledTablesDigest) return false;
         await writeAclPreparationFile(projectRoot, snapshot.version, serialize(prepared));

@@ -17,6 +17,7 @@ import {
 } from "./fs-safe";
 import { resolveMcpEndpoint } from "./runtime-config";
 import { loadContentPaths, invalidateContentPathsCache, resolveContentPaths } from "./paths";
+import { memoizeYamlParseInScope } from "./proxy/access-config-parse-scope.js";
 import { invalidateAccessConfigCache } from "./proxy/identity.js";
 import type {
   AddSchemaPreview,
@@ -506,7 +507,7 @@ export async function resolveProjectRoot(options: ProjectOptions = {}): Promise<
 
 export async function readProject(projectRoot: string): Promise<ProjectInfo> {
   const yamlText = await readFile(path.join(projectRoot, "ktx.yaml"), "utf8");
-  const config = valueAsRecord(parse(yamlText));
+  const config = valueAsRecord(memoizeYamlParseInScope("ktx-yaml", yamlText, parse));
   const connectionsConfig = valueAsRecord(config.connections);
   const connections: ConnectionInfo[] = Object.entries(connectionsConfig).map(([id, raw]) => {
     const conn = valueAsRecord(raw);

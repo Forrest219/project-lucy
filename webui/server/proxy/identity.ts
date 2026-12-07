@@ -8,7 +8,7 @@ import { resolveProjectRoot } from "../project.js";
 import { countEntryPerf } from "../entry-performance-timing.js";
 import { isTokenRevoked } from "./audit.js";
 import { actorFromToken, evalMarkFromToken, type ActorKind } from "./question-experience.js";
-import { parseAccessConfigTextInScope } from "./access-config-parse-scope.js";
+import { memoizeYamlParseInScope, parseAccessConfigTextInScope } from "./access-config-parse-scope.js";
 import { assertNoAdminPrincipalId } from "../admin/forbidden-admin-principal.js";
 
 interface UserToken {
@@ -157,7 +157,8 @@ async function loadConfig(options: { fresh?: boolean } = {}): Promise<AccessConf
   countEntryPerf("accessReads");
   let parsed: unknown;
   try {
-    parsed = parse(content);
+    // Re-read every time; only the parse of identical text is shared in an operation scope.
+    parsed = memoizeYamlParseInScope("access-yaml", content, parse);
   } catch (err) {
     configCache = null;
     configLoadedAt = 0;

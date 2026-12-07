@@ -1,7 +1,6 @@
 import { AWL_GUARD_SUMMARY_KEY, parseNarrowingGuardFromSummary } from "../proxy/authorization-barrier.js";
-import { computeAccessConfigDigest } from "../proxy/acl.js";
 import { parseAccessConfigText } from "../proxy/identity.js";
-import { stringifySafe } from "../yaml-safe.js";
+import { accessConfigDigestOfYaml, renderAccessYaml } from "../proxy/access-config-canonical.js";
 import type { NarrowingGuard } from "../runtime/authorization-write-liveness.js";
 import type { YamlAccessConfig } from "../admin/access-config.js";
 import { readWalAccessDocument } from "./wal-document.js";
@@ -29,9 +28,9 @@ export async function openWalDataPlaneReader(projectRoot: string): Promise<Acces
               source_map_version: string; enabled_tables_digest: string; guard_watermark: number;
             } | undefined;
           if (!revision) return unresolved();
-          const raw = stringifySafe(readWalAccessDocument(db), { lineWidth: 0 });
+          const raw = renderAccessYaml(readWalAccessDocument(db));
           const config = parseAccessConfigText(raw);
-          if (computeAccessConfigDigest(config) !== revision.access_config_digest) return unresolved();
+          if (accessConfigDigestOfYaml(raw, config) !== revision.access_config_digest) return unresolved();
           const revokedTokens = db.prepare(`SELECT token_hash AS tokenHash, revoked_at AS revokedAt, reason
             FROM revoked_tokens ORDER BY revoked_at COLLATE BINARY, token_hash COLLATE BINARY`).all() as RevokedTokenRecord[];
           if (revokedTokens.some((token) => !/^sha256:[0-9a-f]{64}$/.test(token.tokenHash))) return unresolved();
