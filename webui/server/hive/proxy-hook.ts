@@ -21,7 +21,7 @@ export type HiveProxyExecutionContext = {
     connectionId: string;
     args: Record<string, unknown>;
   }) => Promise<
-    | { ok: true; sql: string; profilesByPhysicalTable: Map<string, HivePartitionProfile> }
+    | { ok: true; sql: string; agentCompiledSql?: string; profilesByPhysicalTable: Map<string, HivePartitionProfile> }
     | { ok: false; reason: string; detail: string }
   >;
   jdbcWorker: HiveJdbcWorker;
@@ -117,6 +117,7 @@ export async function resolveAndMaybeServeHiveTool(input: {
     tool: input.tool,
     connectionId: route.connection.id,
     compiledSql: compiled.sql,
+    agentCompiledSql: compiled.agentCompiledSql,
     profilesByPhysicalTable: compiled.profilesByPhysicalTable,
     jdbcWorker: context.jdbcWorker,
     deadlineMs: context.deadlineMs,

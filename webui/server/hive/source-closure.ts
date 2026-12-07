@@ -29,6 +29,7 @@ import path from "node:path";
 import { parse } from "yaml";
 import { assertReadable } from "../fs-safe.js";
 import { loadContentPaths } from "../paths.js";
+import { buildHivePartitionProfile, unknownPartitionProfile, type HivePartitionKey, type HivePartitionProfile } from "./partition-profile.js";
 import {
   collectHiveColumnRefs,
   expandPhysicalTables,
@@ -125,6 +126,8 @@ export type HiveSourceClosure = {
   physicalTableBySourceName: Map<string, string>;
   /** Every physical table the closure depends on (including `sql:` sources). */
   physicalTables: string[];
+  /** Partition metadata from the same published manifest generation as the compiler sources. */
+  profilesByPhysicalTable: Map<string, HivePartitionProfile>;
   /** Hidden column names per KTX source name. */
   hiddenColumnsBySourceName: Map<string, string[]>;
   /** CTE names declared inside `sql:` sources — never physical tables. */
@@ -152,6 +155,7 @@ export type HiveManifestJoin = {
 
 export type HiveManifestEntry = {
   table: string;
+  partition_keys?: HivePartitionKey[] | null;
   descriptions?: Record<string, string>;
   columns: HiveManifestColumn[];
   joins?: HiveManifestJoin[];
@@ -568,6 +572,7 @@ export function buildHiveSourceClosure(
 ): HiveSourceClosureResult<HiveSourceClosure> {
   const sources: HiveResolvedSource[] = [];
   const sourceByName = new Map<string, HiveResolvedSource>();
+  const profilesByPhysicalTable = new Map<string, HivePartitionProfile>();
   const cteNames = new Set<string>();
   const enabled = new Set(generation.enabledTables);
 
@@ -591,6 +596,8 @@ export function buildHiveSourceClosure(
           detail: `Manifest entry '${shard.schema}.${key}' has an invalid physical table '${physicalTable}'`
         };
       }
+      const profile = buildHivePartitionProfile(entry.partition_keys);
+      profilesByPhysicalTable.set(physicalTable, profile.ok ? profile.profile : unknownPartitionProfile());
       const table = physicalParts[1]!;
       const expectedName = hiveSourceName(shard.schema, table);
       if (key !== expectedName) {
@@ -1067,6 +1074,7 @@ export function buildHiveSourceClosure(
       sourceNameByCanonicalKey,
       physicalTableBySourceName,
       physicalTables: [...physicalTables].sort(),
+      profilesByPhysicalTable,
       hiddenColumnsBySourceName,
       cteNames: [...cteNames].sort()
     }

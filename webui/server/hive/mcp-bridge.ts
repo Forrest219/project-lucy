@@ -77,6 +77,7 @@ export type HiveMcpBridgeRequest = {
   connectionId: string;
   /** Precompiled / fixture SQL. Production wiring supplies compile-bridge output. */
   compiledSql: string;
+  agentCompiledSql?: string;
   profilesByPhysicalTable: Map<string, HivePartitionProfile>;
   jdbcWorker?: HiveJdbcWorker;
   deadlineMs?: number;
@@ -108,6 +109,7 @@ export async function handleHiveMcpTool(request: HiveMcpBridgeRequest): Promise<
     tool: request.tool,
     connectionId: request.connectionId,
     compiledSql: sql,
+    agentCompiledSql: request.agentCompiledSql,
     profilesByPhysicalTable: request.profilesByPhysicalTable,
     jdbcWorker: worker,
     deadlineMs: request.deadlineMs ?? 30_000,

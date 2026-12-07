@@ -42,7 +42,7 @@ const KTX_YAML = `connections:
 let projectRoot = "";
 let previousProjectRoot: string | undefined;
 
-function buildApp() {
+function buildApp(worker?: Parameters<typeof registerHiveConnectionRoutes>[1]) {
   const app = Fastify();
   app.addHook("onRequest", async (request) => {
     request.lucyAdmin = {
@@ -52,7 +52,7 @@ function buildApp() {
       authMode: "required"
     };
   });
-  registerHiveConnectionRoutes(app);
+  registerHiveConnectionRoutes(app, worker);
   return app;
 }
 
@@ -315,5 +315,65 @@ describe("Hive 连接管理接口 — 凭据与并发", () => {
     expect(hiveIds).toEqual(["c_new"]);
 
     await app.close();
+  });
+});
+
+describe("Hive connection preview", () => {
+  it("returns a diff without writing the configuration or probing HS2", async () => {
+    const probe = vi.fn();
+    const app = buildApp({ probe });
+    try {
+      const result = await app.inject({
+        method: "POST",
+        url: "/api/admin/hive/connections",
+        payload: { dryRun: true, connection: { id: "hive-demo", host: "hs2", auth: { kind: "none" } } }
+      });
+      expect(result.statusCode).toBe(200);
+      expect(result.json().data.diff).toContain("hive-demo");
+      await expect(readHiveYaml()).rejects.toMatchObject({ code: "ENOENT" });
+      expect(probe).not.toHaveBeenCalled();
+    } finally {
+      await app.close();
+    }
+  });
+});
+
+describe("Hive managed connection probe", () => {
+  it("rejects inline credentials and invalid IDs before calling HS2", async () => {
+    const probe = vi.fn();
+    const app = buildApp({ probe });
+    try {
+      const url = "/api/admin/hive/connections/probe";
+      for (const connection of [
+        { id: "x", host: "hs2", auth: { kind: "none" } },
+        { id: "hive-demo", host: "hs2", auth: { kind: "none", password: "inline" } }
+      ]) {
+        const result = await app.inject({ method: "POST", url, payload: { connection } });
+        expect(result.statusCode).toBe(400);
+      }
+      expect(probe).not.toHaveBeenCalled();
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("probes the validated connection and omits remote error details", async () => {
+    const probe = vi.fn().mockResolvedValue({ ok: false, category: "auth", detail: "do not expose" });
+    const app = buildApp({ probe });
+    try {
+      const result = await app.inject({
+        method: "POST",
+        url: "/api/admin/hive/connections/probe",
+        payload: { connection: { id: "hive-demo", host: "hs2", auth: { kind: "none" } } }
+      });
+      expect(probe).toHaveBeenCalledWith(expect.objectContaining({
+        host: "hs2", port: 10000, authKind: "none"
+      }));
+      expect(result.statusCode).toBe(422);
+      expect(result.json().error.code).toBe("HIVE_PROBE_AUTH_FAILED");
+      expect(result.body).not.toContain("do not expose");
+    } finally {
+      await app.close();
+    }
   });
 });

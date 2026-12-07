@@ -10,8 +10,7 @@
  *   POST   /api/admin/hive/connections       新建或整体替换一个 Hive 连接
  *   DELETE /api/admin/hive/connections/:id   删除一个 Hive 连接
  *
- * 本模块只管理**连接配置**。连通测试、元数据采集、JDBC 执行都不在这里 ——
- * 那些属于 H25-01b / H25-03，本轮未实施，数据库支持状态保持 `planned`。
+ * 连接探测经受管 HS2 Worker 执行。临时认证信息只用于本次请求。
  *
  * 三条硬约束：
  *
@@ -26,7 +25,9 @@
  */
 import type { FastifyInstance } from "fastify";
 import { stringify } from "yaml";
+import { getManagedHs2Worker, type ManagedHs2Worker } from "../../hive/hs2-worker.js";
 import {
+  HIVE_CONNECTIONS_REL_PATH,
   mergeUnifiedConnections,
   mutateHiveConnections,
   parseHiveConnectionsYaml,
@@ -36,6 +37,7 @@ import {
   type HiveMutationFailureCode
 } from "../../hive/config.js";
 import { readConnections, resolveProjectRoot } from "../../project.js";
+import { previewDiff } from "../../diff.js";
 import { trustedActorFromRequest } from "../../security/request-actor.js";
 import {
   beginConfigAuditIntent,
@@ -78,7 +80,7 @@ function parseConnectionInput(raw: unknown): { ok: true; connection: HiveConnect
     return { ok: false, reason: "id is required" };
   }
   const { id: _ignored, ...rest } = record;
-  const yamlText = stringify({ version: 1, connections: { [id]: rest } });
+  const yamlText = stringify({ version: 1, connections: { [id]: { port: 10000, ...rest } } });
   const parsed = parseHiveConnectionsYaml(yamlText);
   if (!parsed.ok) {
     return { ok: false, reason: parsed.detail };
@@ -90,6 +92,11 @@ function parseConnectionInput(raw: unknown): { ok: true; connection: HiveConnect
   return { ok: true, connection };
 }
 
+function withConnection(current: HiveConnection[], connection: HiveConnection): HiveConnection[] {
+  return [...current.filter((entry) => entry.id !== connection.id), connection]
+    .sort((a, b) => a.id.localeCompare(b.id));
+}
+
 /**
  * Register the Hive connection Admin routes.
  *
@@ -98,7 +105,47 @@ function parseConnectionInput(raw: unknown): { ok: true; connection: HiveConnect
  *   import { registerHiveConnectionRoutes } from "./admin/routes/hive.js";
  *   registerHiveConnectionRoutes(app);
  */
-export function registerHiveConnectionRoutes(app: FastifyInstance): void {
+export function registerHiveConnectionRoutes(
+  app: FastifyInstance,
+  worker: Pick<ManagedHs2Worker, "probe"> = getManagedHs2Worker()
+): void {
+  app.post<{ Body: { connection?: unknown; credential?: unknown } }>(
+    "/api/admin/hive/connections/probe",
+    async (request, reply) => {
+      const parsed = parseConnectionInput(request.body?.connection);
+      if (!parsed.ok || parsed.connection.id.length < 2) {
+        return reply.status(400).send(errorBody("HIVE_CONNECTION_INVALID", "Hive 连接参数不符合要求"));
+      }
+      const connection = parsed.connection;
+      const { auth } = connection;
+      const credential = request.body?.credential;
+      if (connection.tls || (auth.kind !== "none" && auth.kind !== "nosasl" && auth.kind !== "ldap")) {
+        return reply.status(400).send(errorBody("HIVE_CONNECTION_INVALID", "Hive 连接认证或传输参数不符合要求"));
+      }
+      const ldapCredential = auth.kind === "ldap" && typeof credential === "string" && credential.length > 0;
+      if ((auth.kind === "ldap" && (!auth.username || !ldapCredential))
+        || (auth.kind !== "ldap" && credential !== undefined)) {
+        return reply.status(400).send(errorBody("HIVE_CONNECTION_INVALID", "Hive 连接凭据不符合要求"));
+      }
+      const result = await worker.probe({
+        host: connection.host,
+        port: connection.port,
+        transport: connection.transport,
+        httpPath: connection.httpPath,
+        authKind: auth.kind,
+        username: auth.kind === "ldap" ? auth.username : undefined,
+        password: ldapCredential ? credential : undefined
+      });
+      if (!result.ok) {
+        if (result.category === "auth") {
+          return reply.status(422).send(errorBody("HIVE_PROBE_AUTH_FAILED", "Hive 连接认证失败"));
+        }
+        return reply.status(422).send(errorBody("HIVE_PROBE_FAILED", "Hive 连接测试失败", { category: result.category }));
+      }
+      return { ok: true, data: { serverVersion: result.serverVersion } };
+    }
+  );
+
   // GET /api/admin/hive/connections — the unified connection view.
   app.get("/api/admin/hive/connections", async (_request, reply) => {
     const projectRoot = await resolveProjectRoot();
@@ -130,7 +177,7 @@ export function registerHiveConnectionRoutes(app: FastifyInstance): void {
   });
 
   // POST /api/admin/hive/connections — create or replace one connection.
-  app.post<{ Body: { connection?: unknown } }>(
+  app.post<{ Body: { connection?: unknown; dryRun?: boolean } }>(
     "/api/admin/hive/connections",
     async (request, reply) => {
       const parsed = parseConnectionInput(request.body?.connection);
@@ -140,6 +187,22 @@ export function registerHiveConnectionRoutes(app: FastifyInstance): void {
       const connection = parsed.connection;
 
       const projectRoot = await resolveProjectRoot();
+      if (request.body?.dryRun === true) {
+        const current = await readHiveConnections(projectRoot);
+        if (!current.ok) {
+          return reply.status(500).send(errorBody("HIVE_CONFIG_UNREADABLE", "无法读取 Hive 连接配置"));
+        }
+        const ktx = await readConnections(projectRoot);
+        if (ktx.some((entry) => entry.id === connection.id)) {
+          return reply.status(409).send(errorBody("HIVE_CONNECTION_ID_CONFLICT", "连接 ID 已存在"));
+        }
+        const baseline = serializeHiveConnections(current.value.connections);
+        const proposed = serializeHiveConnections(withConnection(current.value.connections, connection));
+        return {
+          ok: true,
+          data: { dryRun: true, diff: previewDiff(baseline, proposed, HIVE_CONNECTIONS_REL_PATH) }
+        };
+      }
       const actor = trustedActorFromRequest(request);
 
       try {
@@ -159,10 +222,7 @@ export function registerHiveConnectionRoutes(app: FastifyInstance): void {
               };
             }
 
-            const next = [
-              ...current.filter((entry) => entry.id !== connection.id),
-              connection
-            ].sort((a, b) => a.id.localeCompare(b.id));
+            const next = withConnection(current, connection);
 
             return { ok: true, value: { connection }, connections: next };
           },
@@ -183,7 +243,7 @@ export function registerHiveConnectionRoutes(app: FastifyInstance): void {
             return {
               beginIntent: async () =>
                 (
-                  await beginConfigAuditIntent(projectRoot, "webui/config/hive-connections.yaml", auditIntent, {
+                  await beginConfigAuditIntent(projectRoot, HIVE_CONNECTIONS_REL_PATH, auditIntent, {
                     newText: serializeHiveConnections(next)
                   })
                 ).intentId,
@@ -267,7 +327,7 @@ export function registerHiveConnectionRoutes(app: FastifyInstance): void {
             return {
               beginIntent: async () =>
                 (
-                  await beginConfigAuditIntent(projectRoot, "webui/config/hive-connections.yaml", auditIntent, {
+                  await beginConfigAuditIntent(projectRoot, HIVE_CONNECTIONS_REL_PATH, auditIntent, {
                     newText: serializeHiveConnections(current.filter((entry) => entry.id !== id))
                   })
                 ).intentId,

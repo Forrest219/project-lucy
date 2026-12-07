@@ -14,6 +14,7 @@
  * the parent bridge (hs2-worker.ts), which stays free of the dependency and
  * only spawns this file as a child process.
  */
+import { createRequire } from "node:module";
 import {
   hs2DecodeRowSets,
   hs2SchemaColumns,
@@ -180,7 +181,7 @@ const FETCH_NEXT = 1;
 function classify(error: unknown): HS2ChildFailure {
   const message = error instanceof Error ? error.message : String(error);
   const stack = error instanceof Error ? error.stack ?? "" : "";
-  if (/AuthenticationError|auth/i.test(message) && /denied|fail|invalid|bad credentials/i.test(message)) {
+  if (/AuthenticationError/i.test(stack) || /authentication error|(?:status(?: code)?[ :]+)401/i.test(message)) {
     return { category: "auth", detail: message };
   }
   if (/ECONNREFUSED|EHOSTUNREACH|ENOTFOUND|ETIMEDOUT|ECONNRESET|EPIPE|socket|connect/i.test(message)) {
@@ -197,10 +198,12 @@ function classify(error: unknown): HS2ChildFailure {
   return { category: "internal", detail: message };
 }
 
+const requireDriver = createRequire(import.meta.url);
+
 function driver(): HiveDriverBundle {
   // hive-driver is CJS without an exports map; the named surface comes from
   // its index interop.
-  const mod = require("hive-driver") as Partial<HiveDriverBundle> & { default?: HiveDriverBundle };
+  const mod = requireDriver("hive-driver") as Partial<HiveDriverBundle> & { default?: HiveDriverBundle };
   const resolved = (mod.default ?? mod) as HiveDriverBundle;
   if (!resolved.HiveClient || !resolved.thrift?.TCLIService) {
     throw new Error("hive-driver module did not expose the expected surface");
@@ -218,15 +221,11 @@ function authProvider(request: HS2ChildRequest, bundle: HiveDriverBundle): unkno
   if (request.authKind === "nosasl") {
     return new bundle.auth.NoSaslAuthentication();
   }
-  if (request.authKind === "ldap") {
-    const options = { username: request.username ?? "anonymous", password: request.password ?? "" };
-    return request.transport === "http"
-      ? new bundle.auth.PlainHttpAuthentication(options)
-      : new bundle.auth.PlainTcpAuthentication(options);
-  }
-  // "none": the HS2 NONE endpoint still expects a SASL PLAIN handshake on the
-  // tcp transport (user anonymous, no password); http transport uses Basic.
-  const options = { username: request.username ?? "anonymous", password: request.password ?? "" };
+  // NONE still needs nonempty SASL PLAIN or HTTP Basic fields on Hive 4.
+  const options = {
+    username: request.username ?? "anonymous",
+    password: request.authKind === "none" ? "anonymous" : request.password ?? ""
+  };
   return request.transport === "http"
     ? new bundle.auth.PlainHttpAuthentication(options)
     : new bundle.auth.PlainTcpAuthentication(options);
@@ -244,15 +243,6 @@ async function connect(request: HS2ChildRequest): Promise<{ client: HiveClientHa
   return { client, session, utils: new bundle.HiveUtils(bundle.thrift.TCLIService_types) };
 }
 
-/** Fetch remaining rows beyond the child's initial fetchAll window. */
-async function drainRows(operation: HS2Operation, utils: HiveUtilsInstance): Promise<void> {
-  while (operation.hasMoreRows()) {
-    await operation.fetch(FETCH_NEXT);
-  }
-  // Schema arrives with the first fetch; fetchAll already accumulated data.
-  void utils;
-}
-
 async function runOperation(
   session: HS2Session,
   utils: HiveUtilsInstance,
@@ -261,28 +251,30 @@ async function runOperation(
 ): Promise<{ columns: HS2ChildColumn[]; rows: Array<Array<string | number | boolean | null>>; truncated: boolean }> {
   const operation = await session.executeStatement(sql, { runAsync: true });
   try {
-    operation.setMaxRows(maxRows);
     await utils.waitUntilReady(operation);
-    await utils.fetchAll(operation);
-    await drainRows(operation, utils);
-    const schema = operation.getSchema();
-    const columns = hs2SchemaColumns(schema).map((column) => ({
+    const rows: Array<Array<string | number | boolean | null>> = [];
+    do {
+      operation.setMaxRows(maxRows + 1 - rows.length);
+      await operation.fetch(FETCH_NEXT);
+      rows.push(...hs2DecodeRowSets(operation.getSchema(), operation.getData()));
+      operation.flush();
+    } while (rows.length <= maxRows && operation.hasMoreRows());
+
+    const columns = hs2SchemaColumns(operation.getSchema()).map((column) => ({
       name: column.name,
-      // bigint/decimal keep their precise string form; the type travels with
-      // the column so the parent can surface the HiveJdbcColumn hint.
       type: column.kind
     }));
-    const rows = hs2DecodeRowSets(schema, operation.getData());
-    // The worker honored maxRows at fetch level; rows beyond it are simply
-    // not fetched further. truncated is false because fetchAll drained all
-    // fetched row sets; the parent reports truncation by comparing against
-    // maxRows only when the server still had more rows — which fetchAll
-    // already consumed. So a large result is fully read up to the fetch cap.
-    const truncated = rows.length >= maxRows && operation.hasMoreRows();
-    return { columns, rows, truncated };
+    return { columns, rows: rows.slice(0, maxRows), truncated: rows.length > maxRows };
   } finally {
     await operation.close().catch(() => undefined);
   }
+}
+
+function hiveIdentifier(value: string): string {
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(value)) {
+    throw new Error("Invalid Hive metadata identifier");
+  }
+  return `\`${value}\``;
 }
 
 async function handle(request: HS2ChildRequest): Promise<HS2ChildValue> {
@@ -298,19 +290,20 @@ async function handle(request: HS2ChildRequest): Promise<HS2ChildValue> {
   }
 
   if (request.op === "execute") {
-    const { session, utils } = await connect(request);
+    const { client, session, utils } = await connect(request);
     try {
       if (request.defaultDatabase) {
-        await runOperation(session, utils, `USE \`${request.defaultDatabase}\``, 1);
+        await runOperation(session, utils, `USE ${hiveIdentifier(request.defaultDatabase)}`, 1);
       }
       const result = await runOperation(session, utils, request.sql, request.maxRows);
       return { op: "execute", execute: result };
     } finally {
       await session.close().catch(() => undefined);
+      client.close();
     }
   }
 
-  const { session, utils } = await connect(request);
+  const { client, session, utils } = await connect(request);
   try {
     if (request.op === "listTablesAndColumns") {
       const tablesOp = await session.getTables({ schemaName: request.database, tableName: "%" });
@@ -337,7 +330,7 @@ async function handle(request: HS2ChildRequest): Promise<HS2ChildValue> {
           const columnRows = decodeJsonRows(columnsOp);
           tables.push({
             name,
-            columns: columnRows.map((columnRow) => ({
+            columns: columnRows.filter((columnRow) => columnRow.TABLE_NAME === name).map((columnRow) => ({
               name: String(columnRow.COLUMN_NAME ?? ""),
               type: String(columnRow.TYPE_NAME ?? "")
             })).filter((column) => column.name)
@@ -351,7 +344,7 @@ async function handle(request: HS2ChildRequest): Promise<HS2ChildValue> {
 
     // describeFormatted
     const describeOp = await session.executeStatement(
-      `DESCRIBE FORMATTED \`${request.database}\`.\`${request.table ?? ""}\``,
+      `DESCRIBE FORMATTED ${hiveIdentifier(request.database)}.${hiveIdentifier(request.table ?? "")}`,
       { runAsync: true }
     );
     try {
@@ -369,6 +362,7 @@ async function handle(request: HS2ChildRequest): Promise<HS2ChildValue> {
     }
   } finally {
     await session.close().catch(() => undefined);
+    client.close();
   }
 }
 

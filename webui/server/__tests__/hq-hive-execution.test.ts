@@ -167,6 +167,49 @@ describe("HQ-02..HQ-10 partition gate", () => {
   });
 });
 
+describe("REQ-0197 scoped partition predicates", () => {
+  const part = "sales.orders_part";
+  const { profiles } = createModuleHiveFixture();
+  const check = (sql: string) => checkHivePartitionGate({ sql, profilesByPhysicalTable: profiles });
+  const required = { ok: false, reason: "hive_partition_predicate_required" };
+
+  it("accepts a closed range with reversed operand ordering and rejects a one-sided range", () => {
+    expect(check(`SELECT amount FROM ${part} WHERE dt >= '2024-01-01' AND '2024-01-02' >= dt`).ok).toBe(true);
+    expect(check(`SELECT amount FROM ${part} WHERE dt >= '2024-01-01'`)).toMatchObject(required);
+  });
+
+  it("keeps trusted row policy predicates from supplying or changing Agent partition bounds", async () => {
+    const { worker } = createModuleHiveFixture();
+    for (const policyPredicate of ["dt = '2024-01-01'", "region = 'east'"]) {
+      const result = await runHiveExecution({
+        tool: "lucy_query",
+        connectionId: "demo_hive",
+        compiledSql: `SELECT amount FROM ${part} WHERE ${policyPredicate}`,
+        agentCompiledSql: `SELECT amount FROM ${part}`,
+        profilesByPhysicalTable: profiles,
+        jdbcWorker: worker,
+        deadlineMs: 5_000,
+        maxRows: 10
+      });
+      expect(result).toMatchObject({ ok: false, failure: {
+        reason: "hive_partition_predicate_required", jdbcInvokeCount: 0
+      } });
+    }
+  });
+
+  it("requires a bound on each alias in a self join", () => {
+    const sql = `SELECT a.amount FROM ${part} a JOIN ${part} b ON a.region = b.region WHERE a.dt = '2024-01-01'`;
+    expect(check(sql)).toMatchObject(required);
+    expect(check(`${sql} AND b.dt = '2024-01-01'`).ok).toBe(true);
+  });
+
+  it("does not borrow a partition predicate from an outer CTE or subquery consumer", () => {
+    expect(check(`WITH x AS (SELECT dt, amount FROM ${part}) SELECT amount FROM x WHERE dt = '2024-01-01'`))
+      .toMatchObject(required);
+    expect(check(`SELECT x.amount FROM (SELECT dt, amount FROM ${part} WHERE dt = '2024-01-01') x`).ok).toBe(true);
+  });
+});
+
 describe("HQ-11..HQ-18 MCP / worker / audit", () => {
   const fixture = createModuleHiveFixture();
 

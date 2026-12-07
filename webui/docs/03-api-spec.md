@@ -1593,7 +1593,8 @@ type WikiUploadAccessSelection =
 | 端点 | 方法 | 说明 |
 |---|---|---|
 | `/api/admin/hive/connections` | GET | Hive 连接读取模型，并给出与 `ktx.yaml` 合并后的统一连接视图。配置不可读返回 `500 HIVE_CONFIG_UNREADABLE`；连接 id 冲突返回 `409 HIVE_CONNECTION_ID_CONFLICT`（**失败关闭**，不得靠隐藏一侧来消解冲突）。 |
-| `/api/admin/hive/connections` | POST | 新建或整体替换一个连接。请求体 `{ connection }`。非法输入返回 `400 BAD_REQUEST`。 |
+| `/api/admin/hive/connections` | POST | 新建或整体替换一个连接。请求体 `{ connection, dryRun? }`。设为 `true` 时返回配置差异，预览期间配置零写入。非法输入返回 `400 BAD_REQUEST`。 |
+| `/api/admin/hive/connections/probe` | POST | 使用受管 Hive JDBC 执行器探测指定 HiveServer2。请求体 `{ connection, credential? }`，基础认证的临时密码仅通过 `credential` 传入，连接体保持凭据引用。成功返回 `serverVersion`。非法输入返回 `400 HIVE_CONNECTION_INVALID`，认证失败返回 `422 HIVE_PROBE_AUTH_FAILED`，其他连通失败返回 `422 HIVE_PROBE_FAILED`。 |
 | `/api/admin/hive/connections/:id` | DELETE | 删除一个连接。连接不存在返回 `404 hive_connection_not_found`。 |
 
 - Hive 连接的读改写**整体在写锁内**完成，读到的旧值不得被并发写覆盖。
