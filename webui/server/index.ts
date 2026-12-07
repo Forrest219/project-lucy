@@ -297,7 +297,8 @@ import {
   type DiagnosticData,
   type DiagnosticsMeta
 } from "./runtime/diagnostic-snapshot.js";
-import { beginHeavyWrite, heavyWriteActive } from "./runtime/heavy-write-activity.js";
+import { backgroundSlotBusy, tryAcquireBackgroundSlot, withBackgroundSlot } from "./runtime/background-slot.js";
+import { beginHeavyWrite } from "./runtime/heavy-write-activity.js";
 import { recoverControlProjectionCursor, recoverProxyResponseLedger } from "./runtime/response-ledger-startup.js";
 import { recordProjectionStatus } from "./proxy/audit-write-health.js";
 import { registerWebSecurity } from "./web-security.js";
@@ -1131,10 +1132,17 @@ export function buildServer(options: {
   };
   // P1-61 — background diagnostic snapshot; probe routes only read memory.
   const diagnosticSnapshot = new DiagnosticSnapshotService({
-    deferTick: options.splitReadOnlyTest ? heavyWriteActive : undefined,
+    deferTick: options.splitReadOnlyTest ? backgroundSlotBusy : undefined,
     async collect(signal, uatTrigger) {
       if (await options.controlAdmissionPaused?.()) throw new WorkloadCapacityBusyError();
-      return collectDependencyDiagnostics(signal, uatTrigger);
+      // Hold the shared slot while the collector child runs. After the bounded
+      // deferral it may still run without the slot rather than go stale.
+      const release = options.splitReadOnlyTest ? tryAcquireBackgroundSlot() : undefined;
+      try {
+        return await collectDependencyDiagnostics(signal, uatTrigger);
+      } finally {
+        release?.();
+      }
     }
   });
   bindDiagnosticSnapshotService(diagnosticSnapshot);
@@ -4598,7 +4606,7 @@ function prepareControlBackgroundWork(controlAdmissionPaused?: () => Promise<boo
   startExecutionProbeRefresh(undefined, controlAdmissionPaused);
   const refreshKtx = () => {
     void (async () => {
-      if (!await controlAdmissionPaused?.() && !heavyWriteActive()) await readKtxRuntimeStatusCached();
+      if (!await controlAdmissionPaused?.()) await withBackgroundSlot(() => readKtxRuntimeStatusCached());
     })().catch(() => undefined);
   };
   refreshKtx();
