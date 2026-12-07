@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RoleRowPolicyPanel } from "../components/RoleRowPolicyPanel";
+import { useRowPolicyPreview } from "../lib/rowPolicyPreview";
 
 /**
  * REQ-0213 SC-01 / HPH-01 — the row-policy page's heavy POSTs
@@ -185,5 +186,55 @@ describe("RoleRowPolicyPanel — heavy POST failure is not auto-retried (SC-01)"
     expect(inits[0]!.signal!.aborted).toBe(false);
     view.unmount();
     await waitFor(() => expect(inits[0]!.signal!.aborted).toBe(true));
+  });
+
+  it("「重试」re-sends only the ACTIVE confirmation preview, not abandoned drafts' failed ones", async () => {
+    const bodies: Array<{ confirmationOnly?: boolean; requestedOnly?: boolean; draft?: number }> = [];
+    const seen = new Set<string>();
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === PREVIEW_URL) {
+        const body = JSON.parse(String(init?.body));
+        bodies.push({ confirmationOnly: body.confirmationOnly, requestedOnly: body.requestedOnly, draft: body.role?.draft });
+        const id = `${body.confirmationOnly}/${body.requestedOnly}/${body.role?.draft}`;
+        if (!seen.has(id)) {
+          seen.add(id);
+          return gatewayHtml(504);
+        }
+        return previewOk();
+      }
+      if (url === BATCH_URL) return batchOk();
+      return new Response("{}", { status: 404 });
+    }));
+    const tables = [{ connection: "warehouse", schema: "fin", name: "fin_ledger", rowPolicyTemplate: "region_only" }];
+    function Harness({ draft }: { draft: number }) {
+      // The page's save-confirmation preview: keyed by the current draft.
+      useRowPolicyPreview({ roleId: "analyst", previewRole: { draft }, tables, confirmationOnly: true });
+      return (
+        <RoleRowPolicyPanel
+          tables={tables}
+          onChange={() => undefined}
+          roleId="analyst"
+          // The panel's own display query fails too, so the 「重试」 banner shows.
+          previewRole={{ permission_model_version: 2 }}
+        />
+      );
+    }
+    const client = new QueryClient();
+    const view = render(<QueryClientProvider client={client}><Harness draft={1} /></QueryClientProvider>);
+    await waitFor(() => expect(screen.getByTestId("row-policy-request-failed")).toBeInTheDocument(), { timeout: 1000 });
+    // Edit the draft: draft 1's failed confirmation query goes inactive, draft 2's starts (and fails).
+    view.rerender(<QueryClientProvider client={client}><Harness draft={2} /></QueryClientProvider>);
+    await waitFor(() => expect(bodies.filter((body) => body.confirmationOnly && body.draft === 2)).toHaveLength(1));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    const before = bodies.length;
+    fireEvent.click(screen.getByTestId("row-policy-request-retry"));
+    await waitFor(() => expect(bodies.length).toBeGreaterThan(before));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const after = bodies.slice(before);
+    expect(after.filter((body) => body.confirmationOnly && body.draft === 1)).toHaveLength(0);
+    expect(after.filter((body) => body.confirmationOnly && body.draft === 2)).toHaveLength(1);
+    expect(after.filter((body) => body.requestedOnly)).toHaveLength(1);
   });
 });
