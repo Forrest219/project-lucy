@@ -188,6 +188,7 @@ class FakeWalPort implements WalTokenRoutePort {
         }
       }
     }
+    if (this.applyChanges) agent.objectVersion += 1;
     const committed = {
       status: "committed" as const,
       policyRev: ++this.policyRev,
@@ -488,6 +489,22 @@ describe("WalTokenRoutePort — issue", () => {
     expect(port.mutations).toHaveLength(2);
     expect(port.mutations[1].operationId).toBe(port.mutations[0].operationId);
     expect(port.mutations[1].requestDigest).toBe(port.mutations[0].requestDigest);
+  });
+
+  it("issues a new credential when all prior tokens were revoked and the same label is reused", async () => {
+    const port = new FakeWalPort([fakeAgent({ tokens: [] })]);
+    const wal = await buildWalApp(port);
+    const url = "/api/admin/agents/zhangsan/tokens";
+    const payload = { label: "same-label", expires_at: expiryInDays(30) };
+    const first = await wal.inject({ method: "POST", url, payload });
+    expect(first.statusCode).toBe(200);
+    const removal = await wal.inject({ method: "DELETE", url: `${url}/${payload.label}` });
+    expect(removal.statusCode).toBe(200);
+    const second = await wal.inject({ method: "POST", url, payload });
+    expect(second.statusCode).toBe(200);
+    expect(second.json().data.token).toMatch(/^[0-9a-f]{64}$/);
+    expect(second.json().data.token).not.toBe(first.json().data.token);
+    expect(second.json().data.operationId).not.toBe(first.json().data.operationId);
   });
 
   it.each([

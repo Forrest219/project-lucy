@@ -382,7 +382,7 @@ function walActorSeal(request: FastifyRequest): { actor: string; actorIsOwner: b
 
 /**
  * 稳定操作身份：同一 actor 对同一规范请求元组的重放得到同一 operationId。
- * 元组含状态缝（签发为目标 Agent 当前已提交哈希全集；吊销/续期为旧凭据哈希），
+ * 元组含状态缝（签发为目标 Agent 对象版本及已提交哈希全集；吊销/续期为旧凭据哈希），
  * 使「吊销后重新签发」等真实新操作获得新 ID，而纯重放自然去重。运行期生成的
  * 随机时间戳（created / revokedAt）不参与——重放不得因时钟漂移产生新操作。
  */
@@ -908,7 +908,9 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
           label,
           device_name: deviceName,
           expires_at,
-          // 状态缝：本次读到的已提交凭据哈希全集；「吊销后重新签发」自然得到新操作。
+          // The committed version also changes when revocation returns the
+          // Agent to the same set of active token hashes.
+          agentObjectVersion: walAgent.objectVersion,
           committedTokenHashes: user.tokens.map((t) => t.hash).sort()
         });
         const outcome = await callWalPortMutation(walPort, {
