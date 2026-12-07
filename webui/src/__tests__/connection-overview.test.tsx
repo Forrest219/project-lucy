@@ -3206,4 +3206,47 @@ describe("Hive 连接卡片", () => {
     expect(card).toHaveTextContent("TCP · LDAP");
     expect(card).toHaveTextContent("分区画像：已分区 1 · 未分区 1 · 不可判定 1");
   });
+
+  const hiveConnection = {
+    id: "hive-demo", origin: "hive", driver: "hive", engine: "hive", host: "hs2", port: "10000",
+    schemas: ["default"], enabledTables: [], readOnlyExpected: true, transport: "tcp", authKind: "none"
+  };
+
+  it("加载时不探测 Hive，点击「连通测试」后才请求并展示结果", async () => {
+    const base = stubOverviewFetch({ connections: [hiveConnection] });
+    const baseImpl = base.getMockImplementation();
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/api/admin/hive/connections/hive-demo/test")) {
+        calls.push(url);
+        return Promise.resolve(new Response(JSON.stringify({ ok: true, data: { serverVersion: "4.0.0" } })));
+      }
+      return baseImpl?.(input, init) as unknown as Promise<Response>;
+    }));
+    renderOverview();
+    const card = await screen.findByTestId("connection-card-hive-demo");
+    expect(calls).toHaveLength(0);
+    expect(card).not.toHaveTextContent("连接正常");
+    fireEvent.click(within(card).getByRole("button", { name: "连通测试" }));
+    expect(await within(card).findByTestId("hive-probe-hive-demo")).toHaveTextContent("连接正常 · HiveServer2 4.0.0");
+    expect(calls).toHaveLength(1);
+  });
+
+  it("连通测试失败时在卡片上展示分类原因", async () => {
+    const base = stubOverviewFetch({ connections: [hiveConnection] });
+    const baseImpl = base.getMockImplementation();
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes("/api/admin/hive/connections/hive-demo/test")) {
+        return Promise.resolve(new Response(JSON.stringify({
+          ok: false, error: { code: "HIVE_PROBE_NETWORK_FAILED", message: "无法连接到 Hive 服务端，请检查主机与端口" }
+        }), { status: 422 }));
+      }
+      return baseImpl?.(input, init) as unknown as Promise<Response>;
+    }));
+    renderOverview();
+    const card = await screen.findByTestId("connection-card-hive-demo");
+    fireEvent.click(within(card).getByRole("button", { name: "连通测试" }));
+    expect(await within(card).findByText(/无法连接到 Hive 服务端/)).toBeInTheDocument();
+  });
 });

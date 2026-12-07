@@ -59,6 +59,7 @@ import {
 import { PageHeader } from "../../components/PageHeader";
 import { AsyncRegion, asyncStatus } from "../../components/AsyncRegion";
 import { StatusPill, type StatusPillTone } from "../../components/ui";
+import { HiveCardProbe } from "../../components/connections/HiveCardProbe";
 import { MetricCard } from "./MetricCard";
 import { catalogReloadsQueryOptions, mcpRuntimeStatusQueryOptions, projectQueryOptions, sourcesQueryOptions, useDisplayFactsPending } from "../../lib/displayQueryOptions";
 
@@ -975,6 +976,7 @@ export function ConnectionOverview() {
                       ? `分区画像：已分区 ${conn.partitionSummary.partitioned} · 未分区 ${conn.partitionSummary.unpartitioned} · 不可判定 ${conn.partitionSummary.unknown}`
                       : "分区画像未同步"}
                   </span>
+                  <HiveCardProbe id={conn.id} />
                   <button type="button" className="pl-btn pl-btn--secondary" onClick={() => setEditTarget(conn)}>管理连接</button>
                 </div>
               </section>
