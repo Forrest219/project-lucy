@@ -5,6 +5,8 @@ import { isMap, isScalar, isSeq, parse, parseDocument, Scalar, type Document, ty
 import { stringifySafe } from "./yaml-safe";
 import { execFile } from "node:child_process";
 import { mergeUnifiedConnections, readHiveConnections } from "./hive/config.js";
+import { buildHivePartitionProfile } from "./hive/partition-profile.js";
+import { readHivePublishedGeneration } from "./hive/source-closure.js";
 import { KtxCliError, testConnection } from "./ktx";
 import { formatConnectionErrorMessage } from "./connection-errors";
 import {
@@ -29,6 +31,7 @@ import type {
   CreateConnectionResult,
   DeleteConnectionPreview,
   DeleteConnectionResult,
+  HivePartitionSummary,
   ProbeConnectionResult,
   ProjectInfo,
   RemoveSchemaPreview,
@@ -590,7 +593,10 @@ export async function readConnections(projectRoot: string): Promise<ConnectionIn
 }
 
 /** User-facing/read-side view. Configuration writers still read the KTX-only view. */
-export async function readUnifiedProject(projectRoot: string): Promise<ProjectInfo> {
+export async function readUnifiedProject(
+  projectRoot: string,
+  options: { partitionSummary?: boolean } = {}
+): Promise<ProjectInfo> {
   const project = await readProject(projectRoot);
   const hive = await readHiveConnections(projectRoot);
   if (!hive.ok) {
@@ -605,17 +611,41 @@ export async function readUnifiedProject(projectRoot: string): Promise<ProjectIn
       code: "HIVE_CONNECTION_ID_CONFLICT", statusCode: 409
     });
   }
-  return {
-    ...project,
-    connections: [
-      ...project.connections,
-      ...merged.connections.filter((connection) => connection.origin === "hive").map((connection) => ({
+  const hiveById = new Map(hive.value.connections.map((connection) => [connection.id, connection]));
+  const hiveConnections = await Promise.all(
+    merged.connections.filter((connection) => connection.origin === "hive").map(async (connection) => {
+      const config = hiveById.get(connection.id)!;
+      const partitionSummary = options.partitionSummary
+        ? await readHivePartitionSummary(projectRoot, connection.id)
+        : undefined;
+      return {
         ...connection,
         readOnlyExpected: true,
-        wireProtocol: "native" as const
-      }))
-    ]
-  };
+        wireProtocol: "native" as const,
+        transport: config.transport,
+        authKind: config.auth.kind,
+        ...(partitionSummary ? { partitionSummary } : {})
+      };
+    })
+  );
+  return { ...project, connections: [...project.connections, ...hiveConnections] };
+}
+
+async function readHivePartitionSummary(
+  projectRoot: string,
+  connectionId: string
+): Promise<HivePartitionSummary | undefined> {
+  const generation = await readHivePublishedGeneration(projectRoot, connectionId);
+  if (!generation.ok) return undefined;
+  const summary: HivePartitionSummary = { partitioned: 0, unpartitioned: 0, unknown: 0 };
+  for (const shard of generation.value.manifests) {
+    for (const entry of Object.values(shard.tables)) {
+      const raw = entry && typeof entry === "object" ? (entry as { partition_keys?: unknown }).partition_keys : undefined;
+      const built = buildHivePartitionProfile(raw);
+      summary[built.ok ? built.profile.status : "unknown"] += 1;
+    }
+  }
+  return summary;
 }
 
 export async function readUnifiedConnections(projectRoot: string): Promise<ConnectionInfo[]> {

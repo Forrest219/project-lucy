@@ -64,7 +64,8 @@ function HiveConnectionForm({ saved, existingIds, onClose, onBack }: {
   const [diff, setDiff] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState("");
+  const busy = pending !== "";
   const [tables, setTables] = useState<Table[] | null>(null);
   const [enabled, setEnabled] = useState<string[]>(saved?.enabledTables ?? []);
   const route = `${PATH}/${encodeURIComponent(id)}`;
@@ -91,9 +92,9 @@ function HiveConnectionForm({ saved, existingIds, onClose, onBack }: {
     action();
   }
 
-  async function run(action: () => Promise<void>) {
+  async function run(label: string, action: () => Promise<void>) {
     if (busy) return;
-    setBusy(true);
+    setPending(label);
     setError("");
     setMessage("");
     try {
@@ -101,7 +102,7 @@ function HiveConnectionForm({ saved, existingIds, onClose, onBack }: {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "操作失败");
     } finally {
-      setBusy(false);
+      setPending("");
     }
   }
 
@@ -131,28 +132,31 @@ function HiveConnectionForm({ saved, existingIds, onClose, onBack }: {
             <option value="none">NONE</option><option value="nosasl">NOSASL</option><option value="ldap">LDAP</option>
           </select>
         </label>
+        <p className="text-sm text-muted-foreground">
+          Kerberos、Knox 等企业专网认证属于 <span className="notranslate" translate="no">HIV25</span> 阶段，当前不支持。
+        </p>
         {auth === "ldap" && <>
           <label>用户名<input className="pl-input" value={username} onChange={(event) => change(() => setUsername(event.target.value))} /></label>
           <label>密码<input className="pl-input" type="password" autoComplete="new-password" value={credential} onChange={(event) => change(() => setCredential(event.target.value))} /></label>
         </>}
       </fieldset>
       {error ? <p role="alert">{error}</p> : null}
-      {message ? <p role="status">{message}</p> : null}
+      {pending ? <p role="status">{pending}</p> : message ? <p role="status">{message}</p> : null}
       {diff !== null ? <DiffViewer diff={diff} /> : null}
       <div className="flex flex-wrap gap-2">
         {onBack ? <Button variant="secondary" onClick={onBack} disabled={busy}>更换数据库类型</Button> : null}
-        <Button variant="secondary" disabled={!canSave || busy} onClick={() => void run(async () => {
+        <Button variant="secondary" disabled={!canSave || busy} onClick={() => void run("正在连通测试…", async () => {
           const result = saved?.auth.kind === "ldap" && auth === "ldap" && !credential
             ? await apiPost<{ serverVersion: string }>(`${route}/test`, {})
             : await apiPost<{ serverVersion: string }>(`${PATH}/probe`, { connection, ...(credential ? { credential } : {}) });
           setMessage(`连接测试通过 · HiveServer2 ${result.serverVersion}`);
         })}>连通测试</Button>
         {diff === null
-          ? <Button disabled={!canSave || busy || !supportedAuth} onClick={() => void run(async () => {
+          ? <Button disabled={!canSave || busy || !supportedAuth} onClick={() => void run("正在生成预览…", async () => {
             const result = await apiPost<{ diff: string }>(PATH, { connection, dryRun: true });
             setDiff(result.diff);
           })}>预览</Button>
-          : <Button disabled={!canSave || busy} onClick={() => void run(async () => {
+          : <Button disabled={!canSave || busy} onClick={() => void run("正在连通测试并保存…", async () => {
             await apiPost(PATH, { connection, dryRun: false, ...(credential ? { credential } : {}) });
             await refresh();
             onClose();
@@ -160,20 +164,23 @@ function HiveConnectionForm({ saved, existingIds, onClose, onBack }: {
       </div>
       {saved ? <section className="grid gap-3" aria-label="Hive 表清单">
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" disabled={busy} onClick={() => void run(async () => {
+          <Button variant="secondary" disabled={busy} onClick={() => void run("正在同步分区画像…", async () => {
             const result = await apiPost<{ tables: Table[] }>(`${route}/sync-metadata`, { database: saved.defaultDatabase });
             setTables(result.tables);
             await refresh();
             setMessage("分区画像已更新");
           })}>同步分区画像</Button>
-          <Button variant="secondary" disabled={busy} onClick={() => void run(async () => {
+          <Button variant="secondary" disabled={busy} onClick={() => void (async () => {
             if (!await requestConfirm({ title: "删除 Hive 连接", description: <span className="notranslate" translate="no">{saved.id}</span>, confirmLabel: "删除连接", tone: "danger" })) return;
-            await apiDelete(route);
-            await refresh();
-            onClose();
-          })}>删除连接</Button>
+            await run("正在删除连接…", async () => {
+              await apiDelete(route);
+              await refresh();
+              onClose();
+            });
+          })()}>删除连接</Button>
         </div>
-        {tables ? <>
+        {tables?.length === 0 ? <p role="status">库内未发现用户表</p> : null}
+        {tables?.length ? <>
           <ul className="grid gap-2">{tables.map((table) => <li key={table.physicalTable}>
             <label className="flex flex-wrap gap-2">
               <input type="checkbox" checked={enabled.includes(table.physicalTable)}
@@ -182,9 +189,12 @@ function HiveConnectionForm({ saved, existingIds, onClose, onBack }: {
                   ? [...enabled, table.physicalTable] : enabled.filter((value) => value !== table.physicalTable))} />
               <span className="notranslate" translate="no">{table.physicalTable} · {table.partitionStatus}
                 {table.partitionKeys.length ? ` · ${table.partitionKeys.map(({ name }) => name).join(", ")}` : ""}</span>
+              {table.partitionStatus === "unknown"
+                ? <span>分区画像不可判定，不能启用，问数会被拒绝</span>
+                : null}
             </label>
           </li>)}</ul>
-          <div><Button variant="secondary" disabled={busy} onClick={() => void run(async () => {
+          <div><Button variant="secondary" disabled={busy} onClick={() => void run("正在保存启用表范围…", async () => {
             await apiPut(`/api/connections/${encodeURIComponent(saved.id)}/enabled-tables`, { enabledTables: enabled, dryRun: false });
             await refresh();
             setMessage("启用表范围已保存");

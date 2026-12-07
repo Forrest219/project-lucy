@@ -3190,3 +3190,20 @@ describe("Spec 149 — 运维问数连接卡片", () => {
     expect(normalDelete).not.toBeDisabled();
   });
 });
+
+describe("Hive 连接卡片", () => {
+  it("展示传输协议、认证方式与分区画像摘要", async () => {
+    stubOverviewFetch({
+      connections: [{
+        id: "hive-demo", origin: "hive", driver: "hive", engine: "hive", host: "hs2", port: "10000",
+        schemas: ["default"], enabledTables: [], readOnlyExpected: true, transport: "tcp", authKind: "ldap",
+        partitionSummary: { partitioned: 1, unpartitioned: 1, unknown: 1 }
+      }]
+    });
+    renderOverview();
+    const card = await screen.findByTestId("connection-card-hive-demo");
+    expect(card).toHaveTextContent("预期只读");
+    expect(card).toHaveTextContent("TCP · LDAP");
+    expect(card).toHaveTextContent("分区画像：已分区 1 · 未分区 1 · 不可判定 1");
+  });
+});

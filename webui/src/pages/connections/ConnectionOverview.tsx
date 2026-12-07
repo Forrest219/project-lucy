@@ -969,6 +969,12 @@ export function ConnectionOverview() {
                   <span className="notranslate" translate="no">Hive</span>
                   <span>预期只读</span>
                   <code className="notranslate" translate="no">{conn.host}:{conn.port}</code>
+                  <span className="notranslate" translate="no">{conn.transport?.toUpperCase()} · {conn.authKind?.toUpperCase()}</span>
+                  <span data-testid={`hive-partition-summary-${conn.id}`}>
+                    {conn.partitionSummary
+                      ? `分区画像：已分区 ${conn.partitionSummary.partitioned} · 未分区 ${conn.partitionSummary.unpartitioned} · 不可判定 ${conn.partitionSummary.unknown}`
+                      : "分区画像未同步"}
+                  </span>
                   <button type="button" className="pl-btn pl-btn--secondary" onClick={() => setEditTarget(conn)}>管理连接</button>
                 </div>
               </section>

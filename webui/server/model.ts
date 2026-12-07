@@ -113,7 +113,12 @@ export type ConnectionInfo = {
   database?: string;
   schemas: string[];
   enabledTables: string[];
+  transport?: "tcp" | "http";
+  authKind?: string;
+  partitionSummary?: HivePartitionSummary;
 };
+
+export type HivePartitionSummary = { partitioned: number; unpartitioned: number; unknown: number };
 
 // ─── MCP Public Endpoint Runtime (M18) ────────────────────────────────────────
 //

@@ -200,6 +200,49 @@ describe("Hive 连接管理接口", () => {
   });
 });
 
+describe("Hive 连接卡片视图", () => {
+  it("带传输与认证方式；分区画像摘要只在请求时读取已发布 Manifest", async () => {
+    const { mkdir } = await import("node:fs/promises");
+    const { readUnifiedProject } = await import("../project.js");
+    const app = buildApp();
+    await app.inject({
+      method: "POST",
+      url: "/api/admin/hive/connections",
+      payload: { connection: { ...VALID_CONNECTION, auth: { kind: "nosasl" } } }
+    });
+    await app.close();
+
+    const unsynced = (await readUnifiedProject(projectRoot, { partitionSummary: true }))
+      .connections.find((entry) => entry.id === "prod_hive");
+    expect(unsynced).toMatchObject({ transport: "tcp", authKind: "nosasl" });
+    expect(unsynced?.partitionSummary).toBeUndefined();
+
+    const schemaDir = path.join(projectRoot, "config", "semantic-layer", "prod_hive", "_schema");
+    await mkdir(schemaDir, { recursive: true });
+    await writeFile(path.join(schemaDir, "finance.yaml"), `tables:
+  finance_orders:
+    table: finance.orders
+    partition_keys:
+      - name: dt
+        position: 0
+        type: string
+  finance_people:
+    table: finance.people
+    partition_keys: []
+  finance_fault:
+    table: finance.fault
+    partition_keys: null
+`, "utf8");
+
+    const synced = (await readUnifiedProject(projectRoot, { partitionSummary: true }))
+      .connections.find((entry) => entry.id === "prod_hive");
+    expect(synced?.partitionSummary).toEqual({ partitioned: 1, unpartitioned: 1, unknown: 1 });
+
+    const aclView = (await readUnifiedProject(projectRoot)).connections.find((entry) => entry.id === "prod_hive");
+    expect(aclView?.partitionSummary).toBeUndefined();
+  });
+});
+
 describe("Hive 连接管理接口 — 凭据与并发", () => {
   it("LDAP url 里的明文口令被拒：不落盘、响应里不回显口令", async () => {
     const app = buildApp();

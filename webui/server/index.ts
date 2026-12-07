@@ -1397,7 +1397,7 @@ export function buildServer(options: {
     const projectRoot = await resolveProjectRoot();
     return {
       ok: true,
-      data: await readUnifiedProject(projectRoot)
+      data: await readUnifiedProject(projectRoot, { partitionSummary: true })
     };
   });
 
