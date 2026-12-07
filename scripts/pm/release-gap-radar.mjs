@@ -114,6 +114,19 @@ function parseHeaderMetadata(specText) {
   };
 }
 
+/** 同一套件的多个分组行取最差判定：FAIL/NOT PASS > BLOCKED > SEED_ONLY > NOT RUN > PASS 类。 */
+const VERDICT_SEVERITY = Object.freeze({
+  "NOT PASS": 6,
+  FAIL: 5,
+  BLOCKED: 4,
+  SEED_ONLY: 3,
+  "NOT RUN": 2,
+  UNKNOWN: 1,
+  "PASS WITH FINDINGS": 0,
+  "PASS WITH GAP": 0,
+  PASS: 0
+});
+
 function parseUatIndexFull(indexText) {
   const byReq = new Map();
   const bySuite = new Map();
@@ -140,11 +153,22 @@ function parseUatIndexFull(indexText) {
       hasRuns: runs.trim() !== "—" && runs.trim() !== "尚无" && runs.trim() !== "",
       summary: stripCodeAndBold(result).slice(0, 110),
     };
-    bySuite.set(suiteId, info);
+    // 同一套件可在 INDEX 中按分组重复出现（如「默认使用业务上下文」子组）。
+    // 套件级判定保留首次出现的主行，避免子组的 NOT RUN 覆盖原组已通过的判定。
+    if (!bySuite.has(suiteId)) bySuite.set(suiteId, info);
     const ownerLedger = ledger.replace(/（(?:题组来源|来源|依赖|参见)[^）]*）|\((?:题组来源|来源|依赖|参见)[^)]*\)/g, "");
     for (const reqId of extractReqIds(ownerLedger)) {
       if (!byReq.has(reqId)) byReq.set(reqId, []);
-      byReq.get(reqId).push(info);
+      const rows = byReq.get(reqId);
+      const existing = rows.find((row) => row.suiteId === info.suiteId);
+      if (existing) {
+        // 同一套件的分组行（如「默认使用业务上下文」子组）取最差判定，避免子组 NOT RUN 被主行 PASS 覆盖。
+        if ((VERDICT_SEVERITY[info.verdict] ?? 1) > (VERDICT_SEVERITY[existing.verdict] ?? 1)) {
+          Object.assign(existing, info);
+        }
+      } else {
+        rows.push(info);
+      }
     }
   }
   return { byReq, bySuite };
@@ -552,7 +576,7 @@ export function analyzeRelease({
         severity: "YELLOW",
         code: "GAP-CONN-PREMATURE",
         item: `${c.engine} (${c.ownerId})`,
-        detail: `支持矩阵已标 \`verified\`，但对应 \`${c.ownerId}\` 测试台仍为 **${c.uatVerdict}**（待前台浏览器跑次落盘闭合 SC-12）`,
+        detail: `支持矩阵已标 \`verified\`，但对应 \`${c.ownerId}\` 测试台现行判定为 **${c.uatVerdict}**，连接闸要求严格 \`PASS\``,
       });
     }
   }
@@ -776,7 +800,7 @@ export function renderRadarMarkdown(report) {
   lines.push("");
 
   if (report.connectors.length > 0) {
-    lines.push("### 2. 连接闸 5 类目标引擎实时认证矩阵（对照 `database-support-matrix.md` & `data-sources.html`）");
+    lines.push(`### 2. 连接闸 ${report.connectors.length} 类目标引擎实时认证矩阵（对照 \`database-support-matrix.md\` & \`data-sources.html\`）`);
     lines.push("");
     lines.push("| 目标引擎 | 归属 ID | 矩阵现值 | 目标状态 | 独立 Spec／阶段 | 测试台现值 | 连接闸判定 |");
     lines.push("|---|---|---|---|---|---|---|");
@@ -786,7 +810,7 @@ export function renderRadarMarkdown(report) {
         : "**无（待拆子 Spec）**";
       let statusCell = "`[ ]` **红**";
       if (c.ready) statusCell = "`[x]` 绿";
-      else if (c.prematureVerified) statusCell = "`[~]` 黄（矩阵已标，待浏览器 UAT）";
+      else if (c.prematureVerified) statusCell = "`[~]` 黄（矩阵已标，测试台未达严格 PASS）";
       lines.push(`| \`${c.engine}\` | \`${c.ownerId}\` | \`${c.matrixStatus}\` | \`${c.targetStatus}\` | ${specCell} | **${c.uatVerdict}** | ${statusCell} |`);
     }
     lines.push("");

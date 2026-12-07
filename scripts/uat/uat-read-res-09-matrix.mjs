@@ -109,7 +109,8 @@ export function appendixACodes(specText) {
 
 const nowMs = () => performance.now();
 
-function classifyReceipt(r, registered) {
+export function classifyReceipt(r, registered, opts = {}) {
+  const allowDegraded = opts.allowDegraded === true;
   const issues = [];
   // 环境口径差集：不可探针占位口（operationId 轮询／无静态 id／本栈无该资源）的
   // 浏览器侧观测响应不计入 badFirstStatus 分母，登记为 env_unprobeable（见返回差集说明）。
@@ -124,7 +125,18 @@ function classifyReceipt(r, registered) {
     else if (!r.busyReason) issues.push({ code: "unregistered_503", busyReason: null });
     else issues.push({ code: "registered_nonA_503", busyReason: r.busyReason });
   } else if (r.httpStatus !== 200) issues.push({ code: unprobeablePath ? "env_unprobeable" : "badFirstStatus", httpStatus: r.httpStatus });
-  if (r.httpStatus === 200 && r.display) issues.push({ code: `display_${r.display.state}` });
+  if (r.httpStatus === 200 && r.display) {
+    issues.push({ code: `display_${r.display.state}` });
+    // 09-B／09-C：降级响应必须带可复核的年龄、代次或待定计时，不能只换状态码。
+    if (allowDegraded && (r.display.state === "stale" || r.display.state === "pending")) {
+      const hasAge = Number.isFinite(r.display.ageMs);
+      const hasGeneration = Boolean(r.display.generation);
+      const hasPendingMs = Number.isFinite(r.display.pendingMs);
+      if (!hasAge && !hasGeneration && !hasPendingMs) {
+        issues.push({ code: "degraded_missing_evidence", state: r.display.state });
+      }
+    }
+  }
   return issues;
 }
 
@@ -171,7 +183,7 @@ function resolveProbes(api) {
   return [api];
 }
 
-async function runCell(browser, baseUrl, cell, round, registered, cookiePair) {
+async function runCell(browser, baseUrl, cell, round, registered, cookiePair, opts = {}) {
   const cookie = parseCookiePair(cookiePair);
   const context = await browser.newContext({ bypassCSP: false });
   await context.addCookies([{ ...cookie, url: baseUrl }]);
@@ -291,7 +303,7 @@ async function runCell(browser, baseUrl, cell, round, registered, cookiePair) {
       ...(display ? { display } : {}),
       expected: { allow: true }
     };
-    receipt.issues = classifyReceipt(receipt, registered);
+    receipt.issues = classifyReceipt(receipt, registered, opts);
     if (receipt.issues.some((i) => i.code === "env_unprobeable")) receipt.envUnprobeable = true;
     receipts.push(receipt);
     events.push({ kind: "api_probe", cell: cell.id, round, api, status, ms: clientDoneMs - sentMs, busyReason: receipt.busyReason ?? null, display, error });
@@ -310,7 +322,7 @@ async function runCell(browser, baseUrl, cell, round, registered, cookiePair) {
       ...(displayFromHeaders(ev.headers) ? { display: displayFromHeaders(ev.headers) } : {}),
       expected: { allow: true }
     };
-    receipt.issues = classifyReceipt(receipt, registered);
+    receipt.issues = classifyReceipt(receipt, registered, opts);
     if (receipt.issues.some((i) => i.code === "env_unprobeable")) receipt.envUnprobeable = true;
     receipts.push(receipt);
   }
@@ -350,12 +362,18 @@ async function main(argv) {
   const flag = (name) => argv.includes(`--${name}`);
   const baseUrl = arg("base-url", "http://127.0.0.1:55286").replace(/\/$/, "");
   const adminId = arg("admin-id", "uat_runner");
-  const password = arg("password", "");
+  // 优先取环境变量，避免密码出现在进程列表；--password 仅作本地兼容。
+  const password = process.env.LUCY_UAT_PASSWORD ?? arg("password", "");
   const rounds = flag("dry-run") ? 1 : Number(arg("rounds", "1"));
   const outDir = arg("out", path.join(ROOT, "inbox", `uat-096-wave2-09a-${new Date().toISOString().slice(0, 10)}`));
   const headed = flag("headed=0") ? false : true;
   // 09-B 口径：扣留臂下 stale/pending 是预期降级（须带数据年龄与代次），记录但不判负。
   const allowDegraded = flag("allow-degraded");
+  const window = arg("window", "09-A");
+  const holdKinds = parseHoldKinds(arg("holds", "build,metadata,digest"));
+  const holdMs = Number(arg("hold-ms", "3000"));
+  const is09B = window === "09-B" || window === "09-C" || window === "09-F";
+  const effectiveAllowDegraded = allowDegraded || window === "09-B" || window === "09-C";
   // 轮次标签：驱动脚本逐轮调用（--rounds 1）时用它区分文件名与 runId，避免互相覆盖。
   const roundTag = arg("round-tag", "");
 
@@ -388,10 +406,19 @@ async function main(argv) {
   const allSummaries = [];
   for (let round = 1; round <= rounds; round += 1) {
     const roundId = roundTag || String(round);
+    if (is09B) {
+      const applied = await applyDisplayHolds(baseUrl, cookiePair, holdKinds.map((kind) => ({ kind, holdMs })));
+      if (!applied.ok) {
+        console.error(`display-hold failed (${window}): ${applied.status} ${applied.body}`);
+        await browser.close();
+        return 2;
+      }
+      console.log(`${window} holds applied: ${holdKinds.join(",")} @ ${holdMs}ms`);
+    }
     const cellResults = [];
     for (const cell of selected) {
       // 冷读：每格独立 context（无缓存），注入登录 cookie
-      const result = await runCell(browser, baseUrl, cell, round, registered, cookiePair);
+      const result = await runCell(browser, baseUrl, cell, round, registered, cookiePair, { allowDegraded: effectiveAllowDegraded });
       cellResults.push(result);
       const n = result.nav;
       console.log(`  ${cell.id} ${cell.page}${cell.tab ? ` [${cell.tab}]` : ""} ready=${n.primaryReadyMs ?? ">10s"} overBudget=${n.overBudget} navError=${Boolean(n.navError)} tab=${n.tabClick?.error ?? n.tabClick?.selector ?? "n/a"}`);
@@ -401,23 +428,52 @@ async function main(argv) {
     const summary = summarizeRound(round, cellResults);
     allSummaries.push(summary);
     writeFileSync(path.join(outDir, `receipts-round-${roundId}.json`), JSON.stringify({
-      schema: "irr-receipts/1", runId: `uat-read-res-09a-r${roundId}`,
-      window: { baseUrl, startedAt: new Date().toISOString(), matrix: "x0 v1.0-sealed", rounds, dryRun: flag("dry-run") },
+      schema: "irr-receipts/1", runId: `uat-read-res-${window.toLowerCase()}-r${roundId}`,
+      window: { baseUrl, startedAt: new Date().toISOString(), matrix: "x0 v1.0-sealed", rounds, dryRun: flag("dry-run"), window, holds: is09B ? holdKinds.map((kind) => ({ kind, holdMs })) : [] },
       plan: {}, receipts: cellResults.flatMap((c) => c.receipts)
     }, null, 2));
     writeFileSync(path.join(outDir, `raw-events-round-${roundId}.json`), JSON.stringify(cellResults.flatMap((c) => c.events), null, 2));
     writeFileSync(path.join(outDir, `navs-round-${roundId}.json`), JSON.stringify(cellResults.map((c) => c.nav), null, 2));
     console.log(`round ${round} summary: ${JSON.stringify(summary, null, 2)}`);
+    if (is09B) await clearDisplayHolds(baseUrl, cookiePair);
   }
   await browser.close();
   writeFileSync(path.join(outDir, "summary.json"), JSON.stringify(allSummaries, null, 2));
-  const bad = allSummaries.some((s) => s.navErrors || s.overBudget || s.tabNotFound ||    Object.keys(s.issueCodes).some((c) => c.startsWith("classA") || c === "unregistered_503" || c === "badFirstStatus" || (!allowDegraded && (c.startsWith("display_stale") || c.startsWith("display_pending")))));
+  const bad = allSummaries.some((s) => s.navErrors || s.overBudget || s.tabNotFound || Object.keys(s.issueCodes).some((c) => c.startsWith("classA") || c === "unregistered_503" || c === "badFirstStatus" || c === "degraded_missing_evidence" || (!effectiveAllowDegraded && (c.startsWith("display_stale") || c.startsWith("display_pending")))));
   return bad ? 1 : 0;
 }
 
 function parseCookiePair(pair) {
   const eq = pair.indexOf("=");
   return { name: pair.slice(0, eq), value: pair.slice(eq + 1) };
+}
+
+/** 09-B／09-C／09-F：通过产品注入面设置具名扣留；非 UAT 栈返回 503 时跑器按 BLOCKED 退出。 */
+async function applyDisplayHolds(baseUrl, cookiePair, holds) {
+  const cookie = parseCookiePair(cookiePair);
+  const resp = await fetch(`${baseUrl}/api/admin/ops-step-uat/display-hold`, {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie: `${cookie.name}=${cookie.value}` },
+    body: JSON.stringify({ holds })
+  });
+  return { ok: resp.ok, status: resp.status, body: await resp.text() };
+}
+
+async function clearDisplayHolds(baseUrl, cookiePair) {
+  const cookie = parseCookiePair(cookiePair);
+  const resp = await fetch(`${baseUrl}/api/admin/ops-step-uat/display-hold`, {
+    method: "DELETE",
+    headers: { cookie: `${cookie.name}=${cookie.value}` }
+  });
+  return { ok: resp.ok, status: resp.status };
+}
+
+export function parseHoldKinds(raw) {
+  const allowed = new Set(["build", "metadata", "digest"]);
+  return String(raw ?? "").split(",").map((s) => s.trim()).filter(Boolean).map((kind) => {
+    if (!allowed.has(kind)) throw new Error(`unknown hold kind: ${kind}`);
+    return kind;
+  });
 }
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;

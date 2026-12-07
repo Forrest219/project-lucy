@@ -1,0 +1,81 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { validateAdapter } from "../adapters/_contract.mjs";
+import * as kscc from "../adapters/kscc.mjs";
+import * as ksxc from "../adapters/ksxc.mjs";
+
+function fakeSpawn(version, authOk = true) {
+  return (_cmd, args) => {
+    if (args.includes("--version")) return { status: 0, stdout: version, stderr: "" };
+    if (args.includes("auth")) return { status: authOk ? 0 : 1, stdout: authOk ? "logged in" : "", stderr: "" };
+    return { status: 0, stdout: "", stderr: "" };
+  };
+}
+
+test("kscc adapter satisfies contract and probes", () => {
+  assert.deepEqual(validateAdapter(kscc), []);
+  const result = kscc.probe({
+    env: { ANTHROPIC_API_KEY: "x" },
+    spawnSync: fakeSpawn("1.3.8"),
+    locate: () => "/usr/local/bin/kscc"
+  });
+  assert.equal(result.status, "ready");
+  assert.equal(result.version, "1.3.8");
+});
+
+test("ksxc adapter satisfies contract and probes", () => {
+  assert.deepEqual(validateAdapter(ksxc), []);
+  const result = ksxc.probe({
+    env: { OPENAI_API_KEY: "x" },
+    spawnSync: fakeSpawn("1.9.1"),
+    locate: () => "/usr/local/bin/ksxc"
+  });
+  assert.equal(result.status, "ready");
+  assert.equal(result.version, "1.9.1");
+});
+
+test("kscc prepare/buildInvocation keep token out of argv and files", () => {
+  const prepared = kscc.prepare({ workDir: "/tmp/kscc-test", mcpUrl: "http://127.0.0.1:57881/mcp" });
+  const text = readFileSync(prepared.mcpConfigPath, "utf8");
+  assert.ok(text.includes("LUCY_E2E_TOKEN"));
+  assert.ok(!text.includes("secret-token"));
+  const invocation = kscc.buildInvocation({
+    binaryPath: "/bin/kscc",
+    question: "q",
+    workDir: "/tmp/kscc-test",
+    prepared,
+    env: { ANTHROPIC_API_KEY: "secret-token" },
+    secrets: ["secret-token"]
+  });
+  assert.ok(!invocation.args.some((arg) => arg.includes("secret-token")));
+});
+
+test("ksxc prepare/buildInvocation keep token out of argv and files", () => {
+  const prepared = ksxc.prepare({ workDir: "/tmp/ksxc-test", mcpUrl: "http://127.0.0.1:57881/mcp" });
+  const text = readFileSync(prepared.files[0], "utf8");
+  assert.ok(text.includes("LUCY_E2E_TOKEN"));
+  assert.ok(!text.includes("secret-token"));
+  const invocation = ksxc.buildInvocation({
+    binaryPath: "/bin/ksxc",
+    question: "q",
+    workDir: "/tmp/ksxc-test",
+    prepared,
+    env: { OPENAI_API_KEY: "secret-token" },
+    secrets: ["secret-token"]
+  });
+  assert.ok(!invocation.args.some((arg) => arg.includes("secret-token")));
+});
+
+test("kscc/ksxc parseResult extract the final answer", () => {
+  const claudeStyle = kscc.parseResult({ stdout: '{"type":"result","result":"7 笔"}\n', exitCode: 0 });
+  assert.equal(claudeStyle.finalAnswer, "7 笔");
+  assert.equal(claudeStyle.ok, true);
+
+  const codexStyle = ksxc.parseResult({
+    stdout: '{"type":"item.completed","item":{"type":"agent_message","text":"2 笔"}}\n',
+    exitCode: 0
+  });
+  assert.equal(codexStyle.finalAnswer, "2 笔");
+  assert.equal(codexStyle.ok, true);
+});
