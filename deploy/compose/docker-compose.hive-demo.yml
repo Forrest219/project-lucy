@@ -26,7 +26,8 @@ services:
         - bash
         - -ec
         - 'exec 3<>/dev/tcp/127.0.0.1/10000; exec 3>&-; export HADOOP_CLIENT_OPTS="-Xmx256m -XX:ActiveProcessorCount=2"; exec timeout --kill-after=2s 15s /opt/hive/bin/beeline -u jdbc:hive2://127.0.0.1:10000/default -n hive -e "SELECT 1"'
-      start_period: 60s
+      # Derby initialization alone took over three minutes on the shared host.
+      start_period: 5m
       interval: 10s
       timeout: 20s
       retries: 12
