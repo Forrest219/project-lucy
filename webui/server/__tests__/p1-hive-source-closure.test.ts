@@ -264,9 +264,28 @@ describe("H3 来源闭包构建器", () => {
     expect(badMeasure.reason).toBe("hive_source_unknown_reference");
   });
 
-  it("物理依赖超出启用表范围时显式报错", () => {
+  it("未启用表及其 overlay 不进入闭包，已启用表照常可用", () => {
     const built = buildHiveSourceClosure(
-      generation({ enabledTables: ["finance.customers"] })
+      generation({
+        enabledTables: ["finance.customers"],
+        overlays: [
+          {
+            fileName: "finance_orders.yaml",
+            document: { name: "finance_orders", measures: [{ name: "revenue", expr: "sum(finance_orders.amount)" }] }
+          }
+        ]
+      })
+    );
+    expect(built.ok).toBe(true);
+    if (!built.ok) return;
+    expect(built.value.sources.map((source) => source.name)).toEqual(["finance_customers"]);
+    expect(built.value.physicalTables).toEqual(["finance.customers"]);
+    expect(built.value.profilesByPhysicalTable.has("finance.orders")).toBe(false);
+  });
+
+  it("已启用表 join 到未启用表时显式报错", () => {
+    const built = buildHiveSourceClosure(
+      generation({ enabledTables: ["finance.orders"] })
     );
     expect(built.ok).toBe(false);
     if (built.ok) return;

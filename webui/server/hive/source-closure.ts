@@ -575,6 +575,8 @@ export function buildHiveSourceClosure(
   const profilesByPhysicalTable = new Map<string, HivePartitionProfile>();
   const cteNames = new Set<string>();
   const enabled = new Set(generation.enabledTables);
+  // Metadata sync publishes every discovered table; only the enabled scope is queryable.
+  const outOfScope = new Set<string>();
 
   // ── 1. project the manifest shards ──────────────────────────────────────
   for (const shard of generation.manifests) {
@@ -595,6 +597,10 @@ export function buildHiveSourceClosure(
           reason: "hive_source_manifest_invalid",
           detail: `Manifest entry '${shard.schema}.${key}' has an invalid physical table '${physicalTable}'`
         };
+      }
+      if (enabled.size > 0 && !enabled.has(physicalTable)) {
+        outOfScope.add(key);
+        continue;
       }
       const parsedProfile = buildHivePartitionProfile(entry.partition_keys);
       const profile = parsedProfile.ok ? parsedProfile.profile : unknownPartitionProfile();
@@ -776,6 +782,7 @@ export function buildHiveSourceClosure(
       continue;
     }
 
+    if (outOfScope.has(name)) continue;
     const base = sourceByName.get(name);
     if (!base) {
       return {
@@ -962,6 +969,13 @@ export function buildHiveSourceClosure(
 
     // Join targets must exist in the closure.
     for (const join of source.joins) {
+      if (outOfScope.has(join.to)) {
+        return {
+          ok: false,
+          reason: "hive_source_dependency_not_allowed",
+          detail: `Source '${source.name}' joins to '${join.to}', which is outside the connection's enabled table scope`
+        };
+      }
       if (!sourceByName.has(join.to)) {
         return {
           ok: false,
@@ -1046,13 +1060,6 @@ export function buildHiveSourceClosure(
     if (source.table) {
       physicalTableBySourceName.set(source.name, source.table);
       physicalTables.add(source.table);
-      if (enabled.size > 0 && !enabled.has(source.table)) {
-        return {
-          ok: false,
-          reason: "hive_source_dependency_not_allowed",
-          detail: `Source '${source.name}' depends on '${source.table}', which is outside the connection's enabled table scope`
-        };
-      }
     }
   }
 
