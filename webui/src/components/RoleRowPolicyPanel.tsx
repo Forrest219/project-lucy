@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { apiGet } from "../lib/apiClient";
 import {
@@ -203,6 +203,7 @@ export function RoleRowPolicyPanel({
     return tables.filter((table) => keys.has(permissionTableKey(table)));
   }, [activeKey, normalizedPanelSearch, tables, visibleTables]);
 
+  const queryClient = useQueryClient();
   const previewQuery = useRowPolicyPreview({
     roleId,
     previewRole,
@@ -241,6 +242,9 @@ export function RoleRowPolicyPanel({
       queryFn: ({ signal }: { signal: AbortSignal }) => fetchRowPolicyTemplateBatch(chunk, undefined, signal),
       // REQ-0213 SC-01 — heavy POST: no auto-retry; the user retries explicitly.
       retry: false,
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
+      retryOnMount: false,
       enabled: !catalogBound && chunk.length > 0,
     })),
   });
@@ -375,6 +379,12 @@ export function RoleRowPolicyPanel({
   const heavyRequestError = previewQuery.error ?? templateBatchQueries.find((query) => query.isError)?.error ?? null;
   function retryFailedRequests() {
     if (previewQuery.isError) void previewQuery.refetch();
+    // The page's save-confirmation preview (`confirmationOnly`) is a separate query of the same role;
+    // without this the user could not recover it while the draft stays unchanged.
+    void queryClient.refetchQueries({
+      queryKey: ["row-policy-preview", roleId ?? ""],
+      predicate: (query) => query.state.status === "error" && query.queryKey[4] === true,
+    });
     for (const query of templateBatchQueries) {
       if (query.isError) void query.refetch();
     }
