@@ -17,12 +17,12 @@
   - **SQLite**：矩阵虽标 `verified`（仅限本地文件场景，证据仅靠内部存储与 `lucy-ops`），但作为通用用户数据连接存在 6 处缺口——无路径沙箱校验、前端创建硬编码 `readonly: false`、不支持编辑文件路径、不支持库内 Schema/表清单发现（`live-catalog`/`live-tables`）、不支持自动读取表结构（`schema-structure` 抛 `SCHEMA_UNSUPPORTED`）、KTX 0.16.0 返回裸表名且缺少独立端到端验收套件。
   - **ClickHouse / DuckDB**：KTX `0.16.0` 已内置连接器，但 Lucy UI/服务端尚未开放；已有草案 `REQ-0115`（`S1｜v0.1-draft`，原标 `v0.35.0`，目标仅至 `gated`），须随本总册升级目标至 `verified`。
   - **SQL Server**：UI 与 KTX 驱动已存在，当前矩阵状态 `experimental`（`scripts/` 与 `deploy/` 零实机证据）；仅支持列 Schema，不支持库内表清单与自动读取表结构。
-  - **Hive**：编译侧与问数执行波 Wave A 已收口（本地合成夹具验收），矩阵状态仍为 `planned`；缺真实 Docker HS2 隔离夹具、管理面接入与完整 `verified` 证据。
+  - **Hive**：编译侧与问数执行波 Wave A 已收口（本地合成夹具验收），矩阵状态仍为 `planned`；缺真实 Docker HS2 隔离夹具、管理面接入与完整 `verified` 证据。（2026-12-08 委托人授权移至 `v0.45.0` 上线，不再要求 `0.40` 上线）
   - **Athena 等（Oracle / BigQuery / Snowflake / MongoDB）**：暂不支持，维持现状，不入 0.40 核心分母。
 
 ## 期望方向（非实现承诺）
 
-- 以 `docs/governance/database-support-matrix.md` §2／§6 为统一晋级口径，推动以下 5 类连接全部达到 `verified`（对齐 Docker 隔离 Compose 夹具、可复跑证据命令、留档 evidence 文件与日期）：
+- 以 `docs/governance/database-support-matrix.md` §2／§6 为统一晋级口径，推动以下 4 类连接全部达到 `verified`（对齐 Docker 隔离 Compose 夹具、可复跑证据命令、留档 evidence 文件与日期；`REQ-0197` Hive 已于 2026-12-08 移至 `v0.45.0`，随该列车完成认证）：
   1. **SQLite**：补齐受控目录路径沙箱与扩展名校验、只读边界修正、文件路径编辑、`sqlite_master`/`PRAGMA table_info` 库内发现与自动读取表结构（兼容 KTX 裸表名契约）、以及「创建 → 读结构 → 启用表 → ACL/行策略 → MCP 问数」全链路 Docker 自动化与前台浏览器验收。
   2. **ClickHouse / DuckDB**（承接 `REQ-0115` 升档）：开放 UI/服务端类型与参数校验、DuckDB 路径沙箱与只读守卫、隔离 Docker Compose 夹具、`ktx ingest`/读结构、ACL/行策略与 `lucy_query` 问数闭环，实机证据齐备后晋级 `verified`。
   3. **SQL Server**：补齐隔离 Docker Compose 夹具、库内表清单与读取表结构能力（或明确元数据接入闭环）、连通测试、ACL/行策略与 `lucy_query` 问数闭环，消除 `experimental` 零证据状态与用户手册冲突（C2），晋级 `verified`。
@@ -31,8 +31,8 @@
 
 ## 受影响画像
 
-- `P1 问数方 ↑`（可通过同一 MCP 入口查询受治理的 5 类数据连接）；
-- `P2 治理方 ↑`（新建连接、读结构、启用表与授权闭环覆盖 5 类连接，不再依赖手写 YAML）；
+- `P1 问数方 ↑`（可通过同一 MCP 入口查询受治理的 4 类数据连接；Hive 已移至 0.45）；
+- `P2 治理方 ↑`（新建连接、读结构、启用表与授权闭环覆盖 4 类连接，不再依赖手写 YAML；Hive 已移至 0.45）；
 - `P3 运维方 ↑`（获得标准化 Docker 夹具、可复跑验证命令与真实支持矩阵）；
 - `P4 管理层 ↑`（对外数据连接支持口径与实机证据严格一致）。
 

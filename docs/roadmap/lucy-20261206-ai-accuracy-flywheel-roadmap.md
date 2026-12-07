@@ -13,7 +13,7 @@
 
 ## 1. 一句话定位与战略对齐
 
-> **0.40 解决“单机万表可治理、可问数、5 类连接实机 `verified`”的工程底座；0.45（P1）在此底座上按“净表探查修剪 → Canary 度量与 CoModel 辅助建模 → Certified Query 语义记忆与指标消歧”闭合高确定性 AI 准确率飞轮；0.50+（P2）再交付 Agent Live Report 托管平面、固化语义端点、权限绑定缓存/聚合加速与深层多遍语义计算。**
+> **0.40 解决“单机万表可治理、可问数、4 类连接实机 `verified`”的工程底座；0.45（P1）在此底座上按“净表探查修剪 → Canary 度量与 CoModel 辅助建模 → Certified Query 语义记忆与指标消歧”闭合高确定性 AI 准确率飞轮；0.50+（P2）再交付 Agent Live Report 托管平面、固化语义端点、权限绑定缓存/聚合加速与深层多遍语义计算。**
 
 与《AtScale for AI: Technical Overview》（Version 274）的核心共识与差异化取舍：
 
