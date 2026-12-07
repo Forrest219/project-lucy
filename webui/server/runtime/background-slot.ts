@@ -1,4 +1,4 @@
-import { heavyWriteActive } from "./heavy-write-activity.js";
+import { heavyWriteActive, heavyWriteCoolingDown } from "./heavy-write-activity.js";
 
 /**
  * One slot for the control plane's periodic helpers that add a child process
@@ -10,8 +10,30 @@ import { heavyWriteActive } from "./heavy-write-activity.js";
  */
 let held = false;
 
+/**
+ * REQ-0213 SC-12 — optional main-process RSS soft ceiling. OFF by default
+ * (test runners sit above any production ceiling); only the production split
+ * control plane switches it on.
+ */
+let rssCeilingBytes: number | undefined;
+let readRss: () => number = () => process.memoryUsage().rss;
+
+export function configureBackgroundSlotRssCeiling(ceilingBytes: number, readRssBytes?: () => number): void {
+  rssCeilingBytes = ceilingBytes;
+  readRss = readRssBytes ?? (() => process.memoryUsage().rss);
+}
+
+export function resetBackgroundSlotRssCeilingForTests(): void {
+  rssCeilingBytes = undefined;
+  readRss = () => process.memoryUsage().rss;
+}
+
+function rssAboveSoftCeiling(): boolean {
+  return rssCeilingBytes !== undefined && readRss() >= rssCeilingBytes;
+}
+
 export function backgroundSlotBusy(): boolean {
-  return held || heavyWriteActive();
+  return held || heavyWriteActive() || heavyWriteCoolingDown() || rssAboveSoftCeiling();
 }
 
 /** Returns the idempotent release function, or undefined when the slot is not free. */

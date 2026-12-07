@@ -49,6 +49,11 @@ import { randomUUID } from "node:crypto";
 import { stringify } from "yaml";
 import type { FastifyInstance } from "fastify";
 import { computeCandidateDigest } from "../../config-digest.js";
+import {
+  interactiveSingleFlight,
+  replyInteractiveHeavyFailure,
+  startRequestBudget
+} from "../../runtime/interactive-heavy.js";
 import { withPublishCoordinator, PublishCoordinatorBusyError } from "../../publish-coordinator.js";
 import { resolveProjectRoot } from "../../project.js";
 import { auditActorFields, stableWalOperationActorKey, trustedActorFromRequest } from "../../security/request-actor.js";
@@ -706,7 +711,93 @@ export type RowPolicyTemplateRouteOptions = Readonly<{
    * path stays byte-identical.
    */
   walTemplateStore?: WalTemplateRowsPort | null;
+  /** REQ-0213 SC-02 — request budget override for the batch read (tests only; default 25 s). */
+  requestBudgetMs?: number;
 }>;
+
+type TemplatesBatchResult =
+  | { kind: "reject"; status: number; body: unknown }
+  | { kind: "ok"; data: { items: Record<string, RowPolicyTemplateBatchItem>; missingCount: number } };
+
+/** REQ-0213 — the batch read computation, shared per key and abortable via `signal`. */
+async function computeTemplatesBatch(
+  tables: Array<{ connectionId: string; schema: string; sourceName: string }>,
+  onlyWithTemplates: boolean,
+  walTemplateStore: WalTemplateRowsPort | null,
+  signal: AbortSignal
+): Promise<TemplatesBatchResult> {
+  const projectRoot = await resolveProjectRoot();
+  const items: Record<string, RowPolicyTemplateBatchItem> = {};
+  let missingCount = 0;
+
+  // Load catalog once; per-table work is only usability judgment (REQ-0131 SC-01).
+  let sharedCatalog: RowPolicyTemplateCatalog | null = null;
+  let sharedIssues: Awaited<ReturnType<typeof validateRowPolicyTemplateCatalog>>["issues"] | null = null;
+  let sharedReferences: Map<
+    string,
+    Array<{ roleId: string; connectionId?: string; schema?: string; sourceNames?: string[]; prefixSelector?: boolean }>
+  > | null = null;
+  // REQ-0172 SC-05 — the view base is built ONCE for the whole batch and the
+  // field catalog is shared per canonical source; per-table work is only the
+  // applicability projection (was: one full base rebuild per requested table,
+  // O(B × T_all × R), up to 600 tables worth).
+  let sharedContext: RowPolicyTemplateReadContext | null = null;
+  try {
+    const authority = await readTemplateAuthority(projectRoot, walTemplateStore);
+    if (!authority.ok) return { kind: "reject", status: authority.status, body: authority.body };
+    const accessFile = authority.source;
+    const templates = asTemplateConfig(accessFile.config);
+    const validated = validateRowPolicyTemplateCatalog(templates.row_policy_templates);
+    sharedCatalog = validated.templates;
+    sharedIssues = validated.issues;
+    sharedReferences = collectRowPolicyTemplateReferences(templates as AccessConfigWithTemplates);
+    sharedContext = await makeRowPolicyTemplateReadContext(projectRoot, accessFile);
+  } catch (error) {
+    if (signal.aborted) throw signal.reason;
+    const message = error instanceof Error ? error.message : String(error);
+    for (const table of tables) {
+      items[rowPolicyTemplateTableKey(table)] = {
+        status: "error",
+        error: { code: "ROW_POLICY_TEMPLATE_BATCH_ITEM_FAILED", message }
+      };
+    }
+    return { kind: "ok", data: { items, missingCount } };
+  }
+
+  for (const table of tables) {
+    // Cooperative abort: stop between tables once the budget / client is gone.
+    if (signal.aborted) throw signal.reason;
+    const key = rowPolicyTemplateTableKey(table);
+    try {
+      const view = await readRowPolicyTemplateViewModel(
+        sharedCatalog,
+        sharedReferences,
+        table,
+        sharedContext
+      );
+      const data = {
+        ...view,
+        templates: sortedTemplateViews(sharedCatalog, view),
+        issues: sharedIssues
+      };
+      const status = classifyRowPolicyTemplateBatchStatus(sharedCatalog, data, table);
+      if (onlyWithTemplates && status === "no_template") {
+        missingCount += 1;
+        continue;
+      }
+      items[key] = { status, summary: data };
+    } catch (error) {
+      if (signal.aborted) throw signal.reason;
+      const message = error instanceof Error ? error.message : String(error);
+      items[key] = {
+        status: "error",
+        error: { code: "ROW_POLICY_TEMPLATE_BATCH_ITEM_FAILED", message }
+      };
+    }
+  }
+
+  return { kind: "ok", data: { items, missingCount } };
+}
 
 export function registerRowPolicyTemplateRoutes(app: FastifyInstance, options?: RowPolicyTemplateRouteOptions): void {
   // GET /api/admin/row-policy/templates — the template read model (P1-1 §3.2).
@@ -754,73 +845,34 @@ export function registerRowPolicyTemplateRoutes(app: FastifyInstance, options?: 
       );
     }
     const onlyWithTemplates = request.body?.onlyWithTemplates === true;
-    const projectRoot = await resolveProjectRoot();
-    const items: Record<string, RowPolicyTemplateBatchItem> = {};
-    let missingCount = 0;
-
-    // Load catalog once; per-table work is only usability judgment (REQ-0131 SC-01).
-    let sharedCatalog: RowPolicyTemplateCatalog | null = null;
-    let sharedIssues: Awaited<ReturnType<typeof validateRowPolicyTemplateCatalog>>["issues"] | null = null;
-    let sharedReferences: Map<
-      string,
-      Array<{ roleId: string; connectionId?: string; schema?: string; sourceNames?: string[]; prefixSelector?: boolean }>
-    > | null = null;
-    // REQ-0172 SC-05 — the view base is built ONCE for the whole batch and the
-    // field catalog is shared per canonical source; per-table work is only the
-    // applicability projection (was: one full base rebuild per requested table,
-    // O(B × T_all × R), up to 600 tables worth).
-    let sharedContext: RowPolicyTemplateReadContext | null = null;
+    // REQ-0213 SC-02/03/04 — the batch read is bounded by the request budget
+    // (shared client-gone / deadline AbortSignal), admitted through the
+    // independent interactive lane and coalesced per (operator, table set).
+    const requestId = String(request.id);
+    const budget = startRequestBudget(options?.requestBudgetMs);
+    reply.raw.on("close", () => {
+      if (!reply.raw.writableEnded) budget.abortClientGone();
+    });
+    const actor = trustedActorFromRequest(request);
+    const flightKey = `row-policy-templates-batch:${computeCandidateDigest({
+      actor: { accountUid: actor.accountUid ?? null, actorId: actor.actorId },
+      tables: parsed.tables,
+      onlyWithTemplates,
+      wal: Boolean(options?.walTemplateStore)
+    })}`;
     try {
-      const authority = await readTemplateAuthority(projectRoot, options?.walTemplateStore ?? null);
-      if (!authority.ok) return reply.status(authority.status).send(authority.body);
-      const accessFile = authority.source;
-      const templates = asTemplateConfig(accessFile.config);
-      const validated = validateRowPolicyTemplateCatalog(templates.row_policy_templates);
-      sharedCatalog = validated.templates;
-      sharedIssues = validated.issues;
-      sharedReferences = collectRowPolicyTemplateReferences(templates as AccessConfigWithTemplates);
-      sharedContext = await makeRowPolicyTemplateReadContext(projectRoot, accessFile);
+      const result = await interactiveSingleFlight.run(flightKey, budget.signal, (signal) =>
+        computeTemplatesBatch(parsed.tables, onlyWithTemplates, options?.walTemplateStore ?? null, signal)
+      );
+      if (result.kind === "reject") return reply.status(result.status).send(result.body);
+      return { ok: true, data: result.data };
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      for (const table of parsed.tables) {
-        items[rowPolicyTemplateTableKey(table)] = {
-          status: "error",
-          error: { code: "ROW_POLICY_TEMPLATE_BATCH_ITEM_FAILED", message }
-        };
-      }
-      return { ok: true, data: { items, missingCount } };
+      const mapped = replyInteractiveHeavyFailure(reply, requestId, error);
+      if (mapped) return mapped;
+      throw error;
+    } finally {
+      budget.dispose();
     }
-
-    for (const table of parsed.tables) {
-      const key = rowPolicyTemplateTableKey(table);
-      try {
-        const view = await readRowPolicyTemplateViewModel(
-          sharedCatalog,
-          sharedReferences,
-          table,
-          sharedContext
-        );
-        const data = {
-          ...view,
-          templates: sortedTemplateViews(sharedCatalog, view),
-          issues: sharedIssues
-        };
-        const status = classifyRowPolicyTemplateBatchStatus(sharedCatalog, data, table);
-        if (onlyWithTemplates && status === "no_template") {
-          missingCount += 1;
-          continue;
-        }
-        items[key] = { status, summary: data };
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        items[key] = {
-          status: "error",
-          error: { code: "ROW_POLICY_TEMPLATE_BATCH_ITEM_FAILED", message }
-        };
-      }
-    }
-
-    return { ok: true, data: { items, missingCount } };
   });
 
   // POST /api/admin/row-policy/templates/validate — candidate validation only.

@@ -292,6 +292,8 @@ class HeavyWorkCapacityCoordinator {
    */
   stopSchedulingForProcessDrain(): void {
     this.close();
+    // REQ-0213: the independent interactive lane stops admitting too.
+    interactiveLane.close();
   }
 
   /** P1-63 — request cancel of running tickets at drain deadline (within budget). */
@@ -562,4 +564,122 @@ export async function withHeavyWorkPermit<T>(
       return { result, actuallySettledAndResourcesClosed: settle };
     }
   });
+}
+
+/**
+ * REQ-0213 SC-03 — independent interactive-heavy lane (row-policy preview and
+ * template batch). Deliberately NOT part of the coordinator above: it shares
+ * neither `HEAVY_MAX_RUNNING_TOTAL` nor any per-class limit with
+ * audit_rebuild / audit_export / schema_discovery, so interactive previews can
+ * never starve (or be starved by) those classes.
+ */
+export const INTERACTIVE_HEAVY_MAX_RUNNING = 2;
+export const INTERACTIVE_HEAVY_MAX_WAITING = 8;
+export const INTERACTIVE_HEAVY_WAIT_DEADLINE_MS = 5_000;
+
+export type InteractiveHeavyLaneLimits = {
+  maxRunning: number;
+  maxWaiting: number;
+  waitDeadlineMs: number;
+};
+
+export type InteractiveHeavyPermit = { release: () => void };
+
+type InteractiveWaiter = {
+  grant: (permit: InteractiveHeavyPermit) => void;
+  fail: (error: unknown) => void;
+};
+
+export class InteractiveHeavyLane {
+  private running = 0;
+  private readonly waiting: InteractiveWaiter[] = [];
+  private busyRejections = 0;
+  private closed = false;
+
+  constructor(private readonly limits: InteractiveHeavyLaneLimits) {}
+
+  /** Process drain: refuse new admissions and fail every waiter with busy. */
+  close(): void {
+    this.closed = true;
+    for (const waiter of [...this.waiting]) waiter.fail(new WorkloadCapacityBusyError());
+  }
+
+  acquire(signal?: AbortSignal): Promise<InteractiveHeavyPermit> {
+    if (this.closed) return Promise.reject(new WorkloadCapacityBusyError());
+    if (signal?.aborted) return Promise.reject(signal.reason ?? new Error("interactive heavy work aborted"));
+    if (this.running < this.limits.maxRunning) return Promise.resolve(this.grantPermit());
+    if (this.waiting.length >= this.limits.maxWaiting) {
+      this.busyRejections += 1;
+      return Promise.reject(new WorkloadCapacityBusyError());
+    }
+    return new Promise<InteractiveHeavyPermit>((resolve, reject) => {
+      let timer: NodeJS.Timeout | undefined;
+      const cleanup = () => {
+        if (timer) clearTimeout(timer);
+        signal?.removeEventListener("abort", onAbort);
+        const index = this.waiting.indexOf(waiter);
+        if (index >= 0) this.waiting.splice(index, 1);
+      };
+      const onAbort = () => {
+        cleanup();
+        reject(signal?.reason ?? new Error("interactive heavy work aborted"));
+      };
+      const waiter: InteractiveWaiter = {
+        grant: (permit) => {
+          cleanup();
+          resolve(permit);
+        },
+        fail: (error) => {
+          cleanup();
+          reject(error);
+        }
+      };
+      timer = setTimeout(() => {
+        this.busyRejections += 1;
+        waiter.fail(new WorkloadCapacityBusyError());
+      }, this.limits.waitDeadlineMs);
+      timer.unref?.();
+      signal?.addEventListener("abort", onAbort, { once: true });
+      this.waiting.push(waiter);
+    });
+  }
+
+  metrics(): { running: number; waiting: number; busyRejections: number } {
+    return { running: this.running, waiting: this.waiting.length, busyRejections: this.busyRejections };
+  }
+
+  private grantPermit(): InteractiveHeavyPermit {
+    this.running += 1;
+    let released = false;
+    return {
+      release: () => {
+        if (released) return;
+        released = true;
+        this.running -= 1;
+        const next = this.waiting[0];
+        if (next) next.grant(this.grantPermit());
+      }
+    };
+  }
+}
+
+const DEFAULT_INTERACTIVE_LIMITS: InteractiveHeavyLaneLimits = {
+  maxRunning: INTERACTIVE_HEAVY_MAX_RUNNING,
+  maxWaiting: INTERACTIVE_HEAVY_MAX_WAITING,
+  waitDeadlineMs: INTERACTIVE_HEAVY_WAIT_DEADLINE_MS
+};
+
+let interactiveLane = new InteractiveHeavyLane(DEFAULT_INTERACTIVE_LIMITS);
+
+export function acquireInteractiveHeavyPermit(signal?: AbortSignal): Promise<InteractiveHeavyPermit> {
+  return interactiveLane.acquire(signal);
+}
+
+export function interactiveHeavyMetrics() {
+  return interactiveLane.metrics();
+}
+
+/** Test-only: replace the interactive lane (optionally with smaller limits). */
+export function resetInteractiveHeavyLaneForTests(limits: Partial<InteractiveHeavyLaneLimits> = {}): void {
+  interactiveLane = new InteractiveHeavyLane({ ...DEFAULT_INTERACTIVE_LIMITS, ...limits });
 }

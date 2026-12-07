@@ -29,7 +29,10 @@ import {
   ACCESS_POLICY_ACTIVATE, ACCESS_POLICY_CONFIRM_CURRENT, ACCESS_POLICY_LEGACY_SWITCH,
   confirmCurrentWalPolicy, createAccessWriteGuardSync
 } from "./access-guard-client.js";
-import { withBackgroundSlot } from "./background-slot.js";
+import {
+  configureBackgroundSlotRssCeiling,
+  withBackgroundSlot
+} from "./background-slot.js";
 import { createControlToolHandlers, forwardControlTool } from "./control-tool-channel.js";
 import { bindControlOpsAuthority, createChannelAuthorityResolver } from "./ops-authority-seam.js";
 import { putNarrowingGuard } from "./authorization-write-liveness.js";
@@ -78,6 +81,8 @@ function installExitHandlers(projectRoot: string, stop: () => Promise<unknown>):
   process.once("SIGTERM", close);
   process.once("SIGINT", close);
 }
+
+const CONTROL_PLANE_HELPER_RSS_CEILING_BYTES = 450 * 1024 * 1024;
 
 function scheduleTraceMaintenance(projectRoot: string): () => Promise<void> {
   let running: Worker | undefined;
@@ -241,6 +246,9 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
     timeoutMs: 3_000
   });
   configureAccessWriteGuardSync(createAccessWriteGuardSync(proxyGuardClient));
+  // REQ-0213 SC-12 (H-B): production split control plane only — periodic
+  // helper children wait while the main process RSS is at/above this soft line.
+  configureBackgroundSlotRssCeiling(CONTROL_PLANE_HELPER_RSS_CEILING_BYTES);
   const pauseMarker = path.join(projectRoot, ".ktx-ui", "lucy-control-plane.admission-pause");
   const controlAdmissionPaused = async () => {
     try {
