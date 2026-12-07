@@ -1,10 +1,11 @@
+import { buildHivePartitionProfile, unknownPartitionProfile, type HivePartitionProfile } from "../hive/partition-profile.js";
 import { createHash } from "node:crypto";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { readFile } from "node:fs/promises";
 import { glob } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
-import { resolveProjectRoot, readConnections } from "../project.js";
+import { resolveProjectRoot, readConnections, readUnifiedConnections } from "../project.js";
 import { isSqliteReadOnlySql } from "./sqlite-readonly-guard.js";
 import { isSqlServerReadOnlySql } from "./sqlserver-readonly-guard.js";
 import { isAnalyticalReadOnlySql } from "./analytical-readonly-guard.js";
@@ -339,6 +340,7 @@ export interface SourceMapEntry {
    */
   schemaDisplay?: string;
   sourceName: string;
+  hivePartition?: HivePartitionProfile;
 }
 
 export interface CanonicalSourceKey {
@@ -380,7 +382,7 @@ let sourceMapState: SourceMapState = {
 const SOURCE_MAP_TTL = 60_000;
 
 interface SchemaYaml {
-  tables?: Record<string, { table?: string }>;
+  tables?: Record<string, { table?: string; partition_keys?: unknown }>;
 }
 
 export function emptySourceMapState(now: number, compileError?: string): SourceMapState {
@@ -455,6 +457,10 @@ export async function buildSourceMapFromDisk(now: number): Promise<SourceMapStat
           schemaDisplay: schemaFileName,
           sourceName: normalizedSource
         };
+        if (Object.hasOwn(tableDef, "partition_keys")) {
+          const profile = buildHivePartitionProfile(tableDef.partition_keys);
+          entry.hivePartition = profile.ok ? profile.profile : unknownPartitionProfile();
+        }
         const fKey = forwardSourceKey(connectionId, normalizedSource);
         if (forward.has(fKey)) {
           compileError = `duplicate_source_name:${connectionId}:${normalizedSource}`;
@@ -491,7 +497,8 @@ function sourceMapDigest(forward: Map<string, SourceMapEntry>): string {
             physicalTable: entry.physicalTable,
             connectionId: entry.connectionId,
             schema: entry.schema,
-            sourceName: entry.sourceName
+            sourceName: entry.sourceName,
+            ...(entry.hivePartition ? { hivePartition: entry.hivePartition } : {})
           }
         ])
     ))
@@ -1530,7 +1537,7 @@ export function scopedGrantForSource(
 export async function loadEnabledTablesByConnection(): Promise<Map<string, Set<string>>> {
   countEntryPerf("enabledTableReads");
   const root = await resolveProjectRoot();
-  const connections = await readConnections(root);
+  const connections = await readUnifiedConnections(root);
   const map = new Map<string, Set<string>>();
   for (const conn of connections) {
     map.set(
@@ -3302,6 +3309,11 @@ export async function lucyCatalog(identity: Identity, options: LucyCatalogOption
       // 整根装载失败：目录本体仍返回，描述全部 missing（SC-09）
     }
   }
+
+  sources = sources.map((source) => {
+    const profile = runtime.sourceMap.forward.get(forwardSourceKey(source.connectionId, source.sourceName))?.hivePartition;
+    return profile ? { ...source, partitionStatus: profile.status, partitionKeys: profile.keys } : source;
+  });
 
   markStage("enrich_ms");
   const policy = aclPolicy(runtime.config);

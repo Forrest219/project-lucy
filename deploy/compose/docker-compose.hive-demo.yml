@@ -1,0 +1,170 @@
+# Isolated HiveServer2 fixture for REQ-0197. Seed and verification run separately.
+x-lucy-build: &lucy-build
+  context: ../..
+  args:
+    LUCY_BASE_REGISTRY: "${LUCY_BASE_REGISTRY:-registry-1.docker.io}"
+    KTX_VERSION: "${KTX_VERSION:-0.16.0}"
+    TARGETPLATFORM: "${TARGETPLATFORM:-linux/arm64}"
+    TARGETARCH: "${TARGETARCH:-arm64}"
+    LUCY_GIT_SHA: "${LUCY_GIT_SHA:-}"
+    LUCY_GIT_DIRTY: "${LUCY_GIT_DIRTY:-}"
+
+services:
+  hs2:
+    image: apache/hive:4.0.0
+    environment:
+      SERVICE_NAME: hiveserver2
+      HIVE_CUSTOM_CONF_DIR: /fixture-conf
+      SERVICE_OPTS: "-Xmx768m -XX:ActiveProcessorCount=2"
+    volumes:
+      - ../../examples/hive-demo/conf:/fixture-conf:ro
+    ports:
+      - "127.0.0.1:${LUCY_HIVE_DEMO_HS2_PORT:-55197}:10000"
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - 'exec 3<>/dev/tcp/127.0.0.1/10000; exec 3>&-; export HADOOP_CLIENT_OPTS="-Xmx256m -XX:ActiveProcessorCount=2"; exec timeout --kill-after=2s 15s /opt/hive/bin/beeline -u jdbc:hive2://127.0.0.1:10000/default -n hive -e "SELECT 1"'
+      # Derby initialization alone took over three minutes on the shared host.
+      start_period: 5m
+      interval: 10s
+      timeout: 20s
+      retries: 12
+
+  hs2-nosasl:
+    profiles: [auth]
+    image: apache/hive:4.0.0
+    environment:
+      SERVICE_NAME: hiveserver2
+      HIVE_CUSTOM_CONF_DIR: /fixture-conf
+      SERVICE_OPTS: "-Xmx512m -XX:ActiveProcessorCount=2 -Dhive.server2.authentication=NOSASL"
+    volumes:
+      - ../../examples/hive-demo/conf:/fixture-conf:ro
+    ports:
+      - "127.0.0.1:${LUCY_HIVE_DEMO_NOSASL_PORT:-55195}:10000"
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - 'exec 3<>/dev/tcp/127.0.0.1/10000; exec 3>&-; export HADOOP_CLIENT_OPTS="-Xmx256m -XX:ActiveProcessorCount=2"; exec timeout --kill-after=2s 15s /opt/hive/bin/beeline -u "jdbc:hive2://127.0.0.1:10000/default;auth=noSasl" -e "SELECT 1"'
+      start_period: 5m
+      interval: 10s
+      timeout: 20s
+      retries: 12
+
+  ldap:
+    profiles: [auth]
+    build: ../../examples/hive-demo/ldap
+    image: project-lucy:hive-demo-ldap
+    # slapd sizes its descriptor table from this limit.
+    ulimits:
+      nofile: 1024
+    secrets:
+      - hive_ldap_password
+
+  hs2-ldap:
+    profiles: [auth]
+    image: apache/hive:4.0.0
+    environment:
+      SERVICE_NAME: hiveserver2
+      HIVE_CUSTOM_CONF_DIR: /fixture-conf
+      SERVICE_OPTS: >-
+        -Xmx512m -XX:ActiveProcessorCount=2
+        -Dhive.server2.authentication=LDAP
+        -Dhive.server2.authentication.ldap.url=ldap://ldap:389
+        -Dhive.server2.authentication.ldap.baseDN=ou=people,dc=lucy,dc=test
+    volumes:
+      - ../../examples/hive-demo/conf:/fixture-conf:ro
+    ports:
+      - "127.0.0.1:${LUCY_HIVE_DEMO_LDAP_PORT:-55196}:10000"
+    secrets:
+      - hive_ldap_password
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - 'exec 3<>/dev/tcp/127.0.0.1/10000; exec 3>&-; export HADOOP_CLIENT_OPTS="-Xmx256m -XX:ActiveProcessorCount=2"; exec timeout --kill-after=2s 15s /opt/hive/bin/beeline -u jdbc:hive2://127.0.0.1:10000/default -n lucy-ldap -p "$$(cat /run/secrets/hive_ldap_password)" -e "SELECT 1"'
+      start_period: 5m
+      interval: 10s
+      timeout: 20s
+      retries: 12
+    depends_on:
+      - ldap
+
+  hive-init:
+    image: apache/hive:4.0.0
+    environment:
+      HADOOP_CLIENT_OPTS: "-Xmx256m -XX:ActiveProcessorCount=2"
+    entrypoint: ["/opt/hive/bin/beeline"]
+    command: ["-u", "jdbc:hive2://hs2:10000/default", "-n", "hive", "-f", "/fixture/seed.sql"]
+    volumes:
+      - ../../examples/hive-demo:/fixture:ro
+    depends_on:
+      hs2:
+        condition: service_healthy
+    restart: "no"
+
+  lucy-data-init:
+    profiles: [lucy]
+    build: *lucy-build
+    image: project-lucy:hive-demo
+    user: "0"
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        mkdir -p /data/lucy/config /data/lucy/.ktx /data/lucy/.ktx-ui
+        chown 10001:10001 /data/lucy /data/lucy/config /data/lucy/.ktx /data/lucy/.ktx-ui
+    volumes:
+      - lucy-data:/data/lucy
+    restart: "no"
+    healthcheck:
+      disable: true
+
+  lucy:
+    profiles: [lucy]
+    build: *lucy-build
+    image: project-lucy:hive-demo
+    environment:
+      KTX_PROJECT_ROOT: /data/lucy
+      LUCY_TEMPLATE_ROOT: /app/examples/sqlite-demo/project-template
+      LUCY_CONTENT_ROOT: /data/lucy/config
+      LUCY_WEBUI_HOST: 0.0.0.0
+      LUCY_WEBUI_PORT: "5174"
+      LUCY_PROXY_HOST: 0.0.0.0
+      LUCY_PROXY_PORT: "7879"
+      LUCY_PROXY_UPSTREAM_HOST: 127.0.0.1
+      LUCY_PROXY_UPSTREAM_PORT: "7878"
+      LUCY_DEPLOYMENT_MODE: customer
+      LUCY_WEBUI_BOOTSTRAP_TOKEN_FILE: /run/secrets/webui_bootstrap_token
+      LUCY_WEBUI_COOKIE_SECURE: "0"
+      LUCY_WEBUI_TEST_PROFILE: "1"
+      POSTHOG_DISABLED: "1"
+    ports:
+      - "127.0.0.1:${LUCY_HIVE_DEMO_WEBUI_PORT:-55198}:5174"
+      - "127.0.0.1:${LUCY_HIVE_DEMO_MCP_PORT:-57897}:7879"
+    volumes:
+      - lucy-data:/data/lucy
+    secrets:
+      - webui_bootstrap_token
+    depends_on:
+      hive-init:
+        condition: service_completed_successfully
+      lucy-data-init:
+        condition: service_completed_successfully
+
+volumes:
+  lucy-data:
+
+secrets:
+  webui_bootstrap_token:
+    file: ${LUCY_HIVE_DEMO_SECRET_DIR:-./secrets}/webui-bootstrap-token
+  hive_ldap_password:
+    file: ${LUCY_HIVE_DEMO_SECRET_DIR:-./secrets}/hive-ldap-password
+
+networks:
+  default:
+    # HS2 rejects underscores when constructing a URI from the network hostname.
+    name: lucy-hive-demo

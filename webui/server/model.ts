@@ -98,6 +98,7 @@ export type ManifestSchemaSummary = {
 
 export type ConnectionInfo = {
   id: string;
+  origin?: "hive" | "ktx";
   driver?: string;
   engine?: string;
   wireProtocol?: "mysql" | "postgres" | "sqlserver" | "oracle" | "clickhouse" | "duckdb" | "native" | "unknown";
@@ -112,7 +113,12 @@ export type ConnectionInfo = {
   database?: string;
   schemas: string[];
   enabledTables: string[];
+  transport?: "tcp" | "http";
+  authKind?: string;
+  partitionSummary?: HivePartitionSummary;
 };
+
+export type HivePartitionSummary = { partitioned: number; unpartitioned: number; unknown: number };
 
 // ─── MCP Public Endpoint Runtime (M18) ────────────────────────────────────────
 //

@@ -107,8 +107,11 @@ import {
 import { caliberBindingsPath, loadContentPaths } from "../paths.js";
 import {
   firstConnectionIdFromArgs,
+  getHiveProxyExecutionContext,
+  registerHiveProxyExecutionContext,
   resolveAndMaybeServeHiveTool
 } from "../hive/proxy-hook.js";
+import { createProductionHiveContext } from "../hive/production-context.js";
 import type { HiveExecutionTool } from "../hive/execution.js";
 import {
   requestWouldHitUpstreamSemanticExecution,
@@ -3438,6 +3441,26 @@ function hiveBridgePayload(response: HiveServeResponse): Record<string, unknown>
  * L25-10 execution wave — after Lucy ACL, divert Hive connections away from KTX.
  * Returns true when the response was already written.
  */
+async function hiveQueryAuthority(
+  identity: Identity,
+  connectionId: string,
+  tool: HiveExecutionTool,
+  forcedFilters?: ForcedFiltersPayload
+) {
+  const result = await effectivePermissions(identity);
+  if (!result.ok) return undefined;
+  const filteredSources = new Set(forcedFilters?.or.flatMap((arm) => arm.and.map((leaf) =>
+    leaf.field.slice(0, Math.max(0, leaf.field.indexOf(".")))
+  )) ?? []);
+  const physicalTables = result.permissions.capabilities
+    .filter((entry) => entry.connectionId === connectionId
+      && (entry.tool === tool || (tool === "lucy_explain_query" && entry.tool === "lucy_query"))
+      && (tool === "lucy_read_source" || entry.rowGrant.kind === "all" || filteredSources.has(entry.sourceName)))
+    .map((entry) => entry.physicalTable);
+  if (physicalTables.length === 0) return undefined;
+  return { physicalTables, forcedFilters, predefinedMeasuresOnly: true };
+}
+
 async function maybeWriteHiveDivertedResponse(input: {
   identity: Identity;
   toolName: HiveExecutionTool;
@@ -3473,17 +3496,26 @@ async function maybeWriteHiveDivertedResponse(input: {
   // Strat-B DRAIN：Hive 分流亦计入上游语义在途，供 beginAdmissionDrain 有界排空。
   const trackHiveUpstream = requestWouldHitUpstreamSemanticExecution(input.toolName);
   if (trackHiveUpstream) trackUpstreamSemanticEnter();
+  const clientGone = new AbortController();
+  const onClose = () => {
+    if (!input.res.writableEnded) clientGone.abort();
+  };
+  input.res.once("close", onClose);
   let decision: Awaited<ReturnType<typeof resolveAndMaybeServeHiveTool>>;
   try {
     decision = await resolveAndMaybeServeHiveTool({
       projectRoot,
       tool: input.toolName,
       connectionId,
-      args,
+      args: input.argsBeforeRewrite ?? args,
+      authorize: (id) => hiveQueryAuthority(input.identity, id, input.toolName, input.forcedFilters as ForcedFiltersPayload | undefined),
+      beforeExecution: () => (currentBarrierHandle()?.sendAdmission() ?? "allow") === "allow",
       correlationId: typeof input.requestId === "string" ? input.requestId : String(input.requestId),
-      maxRows: resolveQueryLimitPolicy(input.identity.workloadClass).maxLimit
+      maxRows: resolveQueryLimitPolicy(input.identity.workloadClass).maxLimit,
+      signal: clientGone.signal
     });
   } finally {
+    input.res.off("close", onClose);
     if (trackHiveUpstream) trackUpstreamSemanticLeave();
   }
   if (decision.action === "passthrough_ktx") return false;
@@ -7448,6 +7480,7 @@ async function buildDenialRepairPayload(
           queryMeta,
           queryTables,
           traceId,
+          forcedFilters: decision.forcedFilters,
           recordAuditEntry: recordRequestAudit
         });
         if (hiveHandled) return;
@@ -9779,7 +9812,9 @@ export async function forwardAuthorizedLucyQuery(
     projectRoot,
     tool: "lucy_query",
     connectionId: firstConnectionIdFromArgs(outbound),
-    args: outbound,
+    args,
+    authorize: (id) => hiveQueryAuthority(identity, id, "lucy_query", decision.forcedFilters),
+    beforeExecution: () => (currentBarrierHandle()?.sendAdmission() ?? "allow") === "allow",
     maxRows: resolveQueryLimitPolicy(identity.workloadClass).maxLimit
   });
   if (hiveDecision.action === "error") {
@@ -10003,6 +10038,7 @@ async function handleSourceAmbiguityHostConfirm(
 
 export function buildProxy(options: BuildProxyOptions = {}) {
   assertSkillsPassthroughPolicy();
+  if (!getHiveProxyExecutionContext()) registerHiveProxyExecutionContext(createProductionHiveContext());
   const dataPlane = options.dataPlane;
   if (dataPlane && (typeof dataPlane.isReady !== "function" || typeof dataPlane.identifyBearer !== "function")) {
     throw new Error("standalone_data_plane_admission_required");

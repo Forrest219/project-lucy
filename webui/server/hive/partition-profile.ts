@@ -119,3 +119,38 @@ export function unpartitionedProfile(): HivePartitionProfile {
 export function unknownPartitionProfile(): HivePartitionProfile {
   return { status: "unknown", keys: [] };
 }
+
+/** Classify a complete HS2 DESCRIBE FORMATTED result. */
+export function profileFromDescribeFormatted(
+  rows: ReadonlyArray<readonly [string | null, string | null, string | null]>
+): HivePartitionProfile {
+  const details = rows.findIndex(([name]) => name?.trim() === "# Detailed Table Information");
+  const tableType = rows.slice(details + 1).find(([name]) => name?.trim() === "Table Type:");
+  if (details < 1 || !tableType?.[1]?.trim()) return unknownPartitionProfile();
+
+  const partition = rows.findIndex(([name]) => name?.trim() === "# Partition Information");
+  if (partition === -1) {
+    const hasUnexpectedSection = rows.slice(0, details).some(([name]) => {
+      const label = name?.trim();
+      return label?.startsWith("#") && label !== "# col_name";
+    });
+    return hasUnexpectedSection ? unknownPartitionProfile() : unpartitionedProfile();
+  }
+  if (partition >= details) return unknownPartitionProfile();
+
+  const header = rows[partition + 1];
+  if (header?.[0]?.trim() !== "# col_name" || header[1]?.trim() !== "data_type") {
+    return unknownPartitionProfile();
+  }
+  const keys = [];
+  for (const [rawName, rawType] of rows.slice(partition + 2, details)) {
+    const name = rawName?.trim();
+    const type = rawType?.trim();
+    if (!name && !type) break;
+    if (!name || !type || name.startsWith("#")) return unknownPartitionProfile();
+    keys.push({ name, type });
+  }
+  if (keys.length === 0) return unknownPartitionProfile();
+  const result = buildHivePartitionProfile(keys);
+  return result.ok ? result.profile : unknownPartitionProfile();
+}

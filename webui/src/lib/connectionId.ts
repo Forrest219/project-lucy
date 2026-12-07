@@ -46,12 +46,13 @@ export type DatabaseType =
   | "sqlite"
   | "clickhouse"
   | "duckdb"
-  | "athena";
+  | "athena"
+  | "hive";
 
 export type DatabaseTypeConfig = {
   key: DatabaseType;
   label: string;
-  driver: "mysql" | "postgres" | "sqlserver" | "oracle" | "sqlite" | "clickhouse" | "duckdb" | "athena";
+  driver: "mysql" | "postgres" | "sqlserver" | "oracle" | "sqlite" | "clickhouse" | "duckdb" | "athena" | "hive";
   engine: string;
   wireProtocol: string;
   defaultPort?: number;
@@ -73,6 +74,7 @@ export function isEnforcedReadOnlyDriver(driver: string | undefined): boolean {
     || normalized === "sqlserver"
     || normalized === "mssql"
     || normalized === "clickhouse"
+    || normalized === "hive"
   );
 }
 
@@ -161,6 +163,16 @@ export const DATABASE_TYPES: DatabaseTypeConfig[] = [
     isFileBased: true,
     enforcedReadOnly: true,
     placeholderId: "local-sqlite"
+  },
+  {
+    key: "hive",
+    label: "Hive",
+    driver: "hive",
+    engine: "hive",
+    wireProtocol: "native",
+    defaultPort: 10000,
+    enforcedReadOnly: true,
+    placeholderId: "hive-demo"
   },
   {
     key: "athena",

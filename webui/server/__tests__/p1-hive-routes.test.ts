@@ -42,7 +42,7 @@ const KTX_YAML = `connections:
 let projectRoot = "";
 let previousProjectRoot: string | undefined;
 
-function buildApp() {
+function buildApp(worker?: Parameters<typeof registerHiveConnectionRoutes>[1]) {
   const app = Fastify();
   app.addHook("onRequest", async (request) => {
     request.lucyAdmin = {
@@ -52,7 +52,7 @@ function buildApp() {
       authMode: "required"
     };
   });
-  registerHiveConnectionRoutes(app);
+  registerHiveConnectionRoutes(app, worker);
   return app;
 }
 
@@ -200,6 +200,49 @@ describe("Hive 连接管理接口", () => {
   });
 });
 
+describe("Hive 连接卡片视图", () => {
+  it("带传输与认证方式；分区画像摘要只在请求时读取已发布 Manifest", async () => {
+    const { mkdir } = await import("node:fs/promises");
+    const { readUnifiedProject } = await import("../project.js");
+    const app = buildApp();
+    await app.inject({
+      method: "POST",
+      url: "/api/admin/hive/connections",
+      payload: { connection: { ...VALID_CONNECTION, auth: { kind: "nosasl" } } }
+    });
+    await app.close();
+
+    const unsynced = (await readUnifiedProject(projectRoot, { partitionSummary: true }))
+      .connections.find((entry) => entry.id === "prod_hive");
+    expect(unsynced).toMatchObject({ transport: "tcp", authKind: "nosasl" });
+    expect(unsynced?.partitionSummary).toBeUndefined();
+
+    const schemaDir = path.join(projectRoot, "config", "semantic-layer", "prod_hive", "_schema");
+    await mkdir(schemaDir, { recursive: true });
+    await writeFile(path.join(schemaDir, "finance.yaml"), `tables:
+  finance_orders:
+    table: finance.orders
+    partition_keys:
+      - name: dt
+        position: 0
+        type: string
+  finance_people:
+    table: finance.people
+    partition_keys: []
+  finance_fault:
+    table: finance.fault
+    partition_keys: null
+`, "utf8");
+
+    const synced = (await readUnifiedProject(projectRoot, { partitionSummary: true }))
+      .connections.find((entry) => entry.id === "prod_hive");
+    expect(synced?.partitionSummary).toEqual({ partitioned: 1, unpartitioned: 1, unknown: 1 });
+
+    const aclView = (await readUnifiedProject(projectRoot)).connections.find((entry) => entry.id === "prod_hive");
+    expect(aclView?.partitionSummary).toBeUndefined();
+  });
+});
+
 describe("Hive 连接管理接口 — 凭据与并发", () => {
   it("LDAP url 里的明文口令被拒：不落盘、响应里不回显口令", async () => {
     const app = buildApp();
@@ -315,5 +358,138 @@ describe("Hive 连接管理接口 — 凭据与并发", () => {
     expect(hiveIds).toEqual(["c_new"]);
 
     await app.close();
+  });
+});
+
+describe("Hive connection preview", () => {
+  it("returns a diff without writing the configuration or probing HS2", async () => {
+    const probe = vi.fn();
+    const app = buildApp({ probe });
+    try {
+      const result = await app.inject({
+        method: "POST",
+        url: "/api/admin/hive/connections",
+        payload: { dryRun: true, connection: { id: "hive-demo", host: "hs2", auth: { kind: "none" } } }
+      });
+      expect(result.statusCode).toBe(200);
+      expect(result.json().data.diff).toContain("hive-demo");
+      await expect(readHiveYaml()).rejects.toMatchObject({ code: "ENOENT" });
+      expect(probe).not.toHaveBeenCalled();
+    } finally {
+      await app.close();
+    }
+  });
+});
+
+describe("Hive managed connection probe", () => {
+  it("rejects inline credentials and invalid IDs before calling HS2", async () => {
+    const probe = vi.fn();
+    const app = buildApp({ probe });
+    try {
+      const url = "/api/admin/hive/connections/probe";
+      for (const connection of [
+        { id: "x", host: "hs2", auth: { kind: "none" } },
+        { id: "hive-demo", host: "hs2", auth: { kind: "none", password: "inline" } }
+      ]) {
+        const result = await app.inject({ method: "POST", url, payload: { connection } });
+        expect(result.statusCode).toBe(400);
+        expect(result.json().error.code).toBe("HIVE_CONNECTION_INVALID");
+      }
+      expect(probe).not.toHaveBeenCalled();
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("probes the validated connection and omits remote error details", async () => {
+    const probe = vi.fn().mockResolvedValue({ ok: false, category: "auth", detail: "do not expose" });
+    const app = buildApp({ probe });
+    try {
+      const result = await app.inject({
+        method: "POST",
+        url: "/api/admin/hive/connections/probe",
+        payload: { connection: { id: "hive-demo", host: "hs2", auth: { kind: "none" } } }
+      });
+      expect(probe).toHaveBeenCalledWith(expect.objectContaining({
+        host: "hs2", port: 10000, authKind: "none"
+      }));
+      expect(result.statusCode).toBe(422);
+      expect(result.json().error.code).toBe("HIVE_PROBE_AUTH_FAILED");
+      expect(result.body).not.toContain("do not expose");
+    } finally {
+      await app.close();
+    }
+  });
+});
+
+describe("Hive probe failure classification", () => {
+  it.each([
+    ["auth", 422, "HIVE_PROBE_AUTH_FAILED", "认证失败"],
+    ["network", 422, "HIVE_PROBE_NETWORK_FAILED", "主机与端口"],
+    ["timeout", 422, "HIVE_PROBE_TIMEOUT", "认证方式"],
+    ["invalid", 400, "HIVE_CONNECTION_INVALID", "参数或凭据"],
+    ["internal", 422, "HIVE_PROBE_FAILED", "Hive 连接测试失败"]
+  ])("reports %s with HTTP %s and %s for saved and unsaved connections", async (category, status, code, hint) => {
+    const probe = vi.fn().mockResolvedValue({ ok: true, serverVersion: "4.0.0" });
+    const app = buildApp({ probe });
+    const connection = { id: "hive-demo", host: "hs2", auth: { kind: "none" } };
+    try {
+      const created = await app.inject({
+        method: "POST", url: "/api/admin/hive/connections", payload: { connection }
+      });
+      expect(created.statusCode).toBe(200);
+      probe.mockResolvedValue({ ok: false, category, detail: "do not expose" });
+      for (const request of [
+        { url: "/api/admin/hive/connections/probe", payload: { connection } },
+        { url: "/api/admin/hive/connections/hive-demo/test", payload: {} }
+      ]) {
+        const response = await app.inject({ method: "POST", ...request });
+        expect(response.statusCode).toBe(status);
+        expect(response.json().error.code).toBe(code);
+        expect(response.json().error.message).toContain(hint);
+        expect(response.body).not.toContain("do not expose");
+      }
+    } finally {
+      await app.close();
+    }
+  });
+});
+
+describe("Hive managed credential lifecycle", () => {
+  it("keeps the existing credential on failed edit and clears it on delete", async () => {
+    const probe = vi.fn().mockResolvedValue({ ok: true, serverVersion: "4.0.0" });
+    const app = buildApp({ probe });
+    const id = "hive-managed";
+    const pathToSecret = path.join(projectRoot, ".lucy", "hive-secrets", `${id}-password`);
+    const url = "/api/admin/hive/connections";
+    const connection = {
+      id, host: "hs2", port: 10000,
+      auth: { kind: "ldap", username: "fixture", password_ref: `secret://hive/${id}/password` }
+    };
+    try {
+      const saved = await app.inject({ method: "POST", url, payload: { dryRun: false, connection, credential: "fixture-original" } });
+      expect(saved.statusCode).toBe(200);
+      expect(await readFile(pathToSecret, "utf8")).toBe("fixture-original");
+      const { stat } = await import("node:fs/promises");
+      expect((await stat(pathToSecret)).mode & 0o777).toBe(0o600);
+      expect((await stat(path.dirname(pathToSecret))).mode & 0o777).toBe(0o700);
+      const baseline = await readHiveYaml();
+      expect(baseline).toContain(`secret://hive/${id}/password`);
+      expect(baseline).not.toContain("fixture-original");
+
+      probe.mockResolvedValue({ ok: false, category: "network", detail: "connection failed" });
+      const failed = await app.inject({ method: "POST", url, payload: {
+        dryRun: false, connection: { ...connection, port: 1 }, credential: "fixture-new"
+      } });
+      expect(failed.statusCode).toBe(422);
+      expect(await readHiveYaml()).toBe(baseline);
+      expect(await readFile(pathToSecret, "utf8")).toBe("fixture-original");
+
+      const removed = await app.inject({ method: "DELETE", url: `${url}/${id}` });
+      expect(removed.statusCode).toBe(200);
+      await expect(readFile(pathToSecret)).rejects.toMatchObject({ code: "ENOENT" });
+    } finally {
+      await app.close();
+    }
   });
 });

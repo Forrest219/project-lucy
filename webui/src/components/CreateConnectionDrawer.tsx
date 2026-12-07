@@ -23,6 +23,7 @@ import {
   singleConflictSchema,
   type EndpointGateState
 } from "../lib/connectionEndpointGate";
+import { HiveConnectionDrawer } from "./connections/HiveConnectionDrawer";
 import { EndpointConflictPanel } from "./connections/EndpointConflictPanel";
 import type { LiveSchemasResponse } from "../lib/types";
 import type {
@@ -462,7 +463,8 @@ export function CreateConnectionDrawer({
   }, [open]);
 
   useEffect(() => {
-    if (!open) return;
+    // The Hive drawer owns dismissal, including its busy-state guard.
+    if (!open || form.databaseType === "hive") return;
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") {
         close();
@@ -472,7 +474,7 @@ export function CreateConnectionDrawer({
     return () => document.removeEventListener("keydown", onKey);
     // close() is recreated each render; bind to the current open/onClose pair.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, onClose]);
+  }, [open, onClose, form.databaseType]);
 
   useEffect(() => {
     setProbeResult(null);
@@ -574,6 +576,7 @@ export function CreateConnectionDrawer({
   }
 
   if (!open) return null;
+  if (form.databaseType === "hive") return <HiveConnectionDrawer existingIds={existingIds} onClose={close} onBack={() => handleDatabaseTypeChange("mysql")} />;
 
   return (
     <div

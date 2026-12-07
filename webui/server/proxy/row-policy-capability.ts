@@ -30,7 +30,7 @@ import {
   type ConnectionCapabilitySnapshotRecord
 } from "../admin/connection-capability-snapshot.js";
 import { sha256Hex, stableJson } from "../config-digest.js";
-import { readConnections } from "../project.js";
+import { readUnifiedConnections } from "../project.js";
 
 /** The deployment forms Lucy can run in. */
 export const ROW_POLICY_DEPLOYMENT_LOCAL_CONTENT_ROOT = "lucy_local_content_root";
@@ -87,6 +87,7 @@ const CATALOG_CAPABLE_DRIVERS = new Set([
   "duckdb",
   "clickhouse",
   "athena",
+  "hive",
   "doris",
   "apache-doris",
   "starrocks",
@@ -213,7 +214,7 @@ export async function resolveSchemaManifestCatalogCapability(
 /**
  * Resolve the capability for a connection WITHOUT the caller naming it.
  *
- * The connection must be a REGISTERED connection in `ktx.yaml`: an unknown
+ * The connection must be registered in the unified connection view: an unknown
  * connection id cannot be proven to have a Schema Manifest contract, so it
  * resolves to `unknown`.
  *
@@ -339,7 +340,7 @@ async function resolveCatalogCapabilityForConnectionUncached(
   try {
     const { resolveProjectRoot } = await import("../project.js");
     const projectRoot = await resolveProjectRoot();
-    const connections = await readConnections(projectRoot);
+    const connections = await readUnifiedConnections(projectRoot);
     registered = connections.find((item) => item.id.trim().toLowerCase() === connectionId.trim().toLowerCase());
   } catch {
     registered = undefined;

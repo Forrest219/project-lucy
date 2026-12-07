@@ -8,6 +8,7 @@
  * the existing upstream path unchanged.
  */
 
+import { readConnections } from "../project.js";
 import { readHiveConnections, type HiveConnection } from "./config.js";
 import { runHiveExecution, type HiveExecutionResult, type HiveExecutionTool } from "./execution.js";
 import {
@@ -38,6 +39,12 @@ export async function lookupHiveConnection(
   }
   const connection = snapshot.value.connections.find((item) => item.id === id);
   if (!connection) return { kind: "not_hive" };
+  if ((await readConnections(projectRoot).catch((error: unknown) => {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw error;
+  })).some((entry) => entry.id === id)) {
+    return { kind: "config_error", reason: "hive_connection_id_conflict", detail: "Connection ID is also configured in KTX" };
+  }
   return { kind: "hive", connection };
 }
 
@@ -77,6 +84,7 @@ export type HiveMcpBridgeRequest = {
   connectionId: string;
   /** Precompiled / fixture SQL. Production wiring supplies compile-bridge output. */
   compiledSql: string;
+  agentCompiledSql?: string;
   profilesByPhysicalTable: Map<string, HivePartitionProfile>;
   jdbcWorker?: HiveJdbcWorker;
   deadlineMs?: number;
@@ -108,6 +116,7 @@ export async function handleHiveMcpTool(request: HiveMcpBridgeRequest): Promise<
     tool: request.tool,
     connectionId: request.connectionId,
     compiledSql: sql,
+    agentCompiledSql: request.agentCompiledSql,
     profilesByPhysicalTable: request.profilesByPhysicalTable,
     jdbcWorker: worker,
     deadlineMs: request.deadlineMs ?? 30_000,

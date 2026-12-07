@@ -28,7 +28,8 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
 import { assertReadable } from "../fs-safe.js";
-import { loadContentPaths } from "../paths.js";
+import { resolveContentPaths } from "../paths.js";
+import { buildHivePartitionProfile, unknownPartitionProfile, type HivePartitionKey, type HivePartitionProfile } from "./partition-profile.js";
 import {
   collectHiveColumnRefs,
   expandPhysicalTables,
@@ -125,6 +126,8 @@ export type HiveSourceClosure = {
   physicalTableBySourceName: Map<string, string>;
   /** Every physical table the closure depends on (including `sql:` sources). */
   physicalTables: string[];
+  /** Partition metadata from the same published manifest generation as the compiler sources. */
+  profilesByPhysicalTable: Map<string, HivePartitionProfile>;
   /** Hidden column names per KTX source name. */
   hiddenColumnsBySourceName: Map<string, string[]>;
   /** CTE names declared inside `sql:` sources — never physical tables. */
@@ -152,6 +155,7 @@ export type HiveManifestJoin = {
 
 export type HiveManifestEntry = {
   table: string;
+  partition_keys?: HivePartitionKey[] | null;
   descriptions?: Record<string, string>;
   columns: HiveManifestColumn[];
   joins?: HiveManifestJoin[];
@@ -306,7 +310,7 @@ export async function readHivePublishedGeneration(
     };
   }
 
-  const paths = await loadContentPaths();
+  const paths = await resolveContentPaths(projectRoot);
   const connectionRel = path.posix.join("semantic-layer", connectionId);
 
   let schemaFiles: string[];
@@ -568,8 +572,11 @@ export function buildHiveSourceClosure(
 ): HiveSourceClosureResult<HiveSourceClosure> {
   const sources: HiveResolvedSource[] = [];
   const sourceByName = new Map<string, HiveResolvedSource>();
+  const profilesByPhysicalTable = new Map<string, HivePartitionProfile>();
   const cteNames = new Set<string>();
   const enabled = new Set(generation.enabledTables);
+  // Metadata sync publishes every discovered table; only the enabled scope is queryable.
+  const outOfScope = new Set<string>();
 
   // ── 1. project the manifest shards ──────────────────────────────────────
   for (const shard of generation.manifests) {
@@ -591,6 +598,16 @@ export function buildHiveSourceClosure(
           detail: `Manifest entry '${shard.schema}.${key}' has an invalid physical table '${physicalTable}'`
         };
       }
+      if (enabled.size > 0 && !enabled.has(physicalTable)) {
+        outOfScope.add(key);
+        continue;
+      }
+      const parsedProfile = buildHivePartitionProfile(entry.partition_keys);
+      const profile = parsedProfile.ok ? parsedProfile.profile : unknownPartitionProfile();
+      const currentProfile = profilesByPhysicalTable.get(physicalTable);
+      profilesByPhysicalTable.set(physicalTable,
+        currentProfile && digestOf(currentProfile) !== digestOf(profile) ? unknownPartitionProfile() : profile
+      );
       const table = physicalParts[1]!;
       const expectedName = hiveSourceName(shard.schema, table);
       if (key !== expectedName) {
@@ -765,6 +782,7 @@ export function buildHiveSourceClosure(
       continue;
     }
 
+    if (outOfScope.has(name)) continue;
     const base = sourceByName.get(name);
     if (!base) {
       return {
@@ -951,6 +969,13 @@ export function buildHiveSourceClosure(
 
     // Join targets must exist in the closure.
     for (const join of source.joins) {
+      if (outOfScope.has(join.to)) {
+        return {
+          ok: false,
+          reason: "hive_source_dependency_not_allowed",
+          detail: `Source '${source.name}' joins to '${join.to}', which is outside the connection's enabled table scope`
+        };
+      }
       if (!sourceByName.has(join.to)) {
         return {
           ok: false,
@@ -1035,13 +1060,6 @@ export function buildHiveSourceClosure(
     if (source.table) {
       physicalTableBySourceName.set(source.name, source.table);
       physicalTables.add(source.table);
-      if (enabled.size > 0 && !enabled.has(source.table)) {
-        return {
-          ok: false,
-          reason: "hive_source_dependency_not_allowed",
-          detail: `Source '${source.name}' depends on '${source.table}', which is outside the connection's enabled table scope`
-        };
-      }
     }
   }
 
@@ -1067,6 +1085,7 @@ export function buildHiveSourceClosure(
       sourceNameByCanonicalKey,
       physicalTableBySourceName,
       physicalTables: [...physicalTables].sort(),
+      profilesByPhysicalTable,
       hiddenColumnsBySourceName,
       cteNames: [...cteNames].sort()
     }

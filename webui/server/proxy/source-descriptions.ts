@@ -6,6 +6,7 @@
  * 禁止仅复读 manifest 表值盖戳。
  */
 
+import type { HivePartitionProfile } from "../hive/partition-profile.js";
 import { stat } from "node:fs/promises";
 import { glob } from "node:fs/promises";
 import path from "node:path";
@@ -28,6 +29,8 @@ export interface CatalogSourceIdentity {
 export interface CatalogSourceEntry extends CatalogSourceIdentity {
   description: string | null;
   descriptionState: DescriptionState;
+  partitionStatus?: HivePartitionProfile["status"];
+  partitionKeys?: HivePartitionProfile["keys"];
   /** 仅在 overlayBindingsMatch 通过且 grain 合法时写入；否则省略。 */
   grain?: string[];
 }

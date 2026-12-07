@@ -72,7 +72,7 @@ export interface WalOpsDependencyRuntimeDeps {
 
 export interface WalOpsDependencyRuntime {
   /** 按受信 invocation `userId` 构造本次调用的 hook（主体钉入闭包，replay 只答同一主体）。 */
-  hookForInvocation(invocation: { userId: string }): OpsDataPlaneRuntimeHook & {
+  hookForInvocation(invocation: { userId: string; actorKind?: "admin" }): OpsDataPlaneRuntimeHook & {
     runGuardedDependencyChange: NonNullable<OpsDataPlaneRuntimeHook["runGuardedDependencyChange"]>;
   };
 }
@@ -242,7 +242,7 @@ export function createWalOpsDependencyRuntime(deps: WalOpsDependencyRuntimeDeps)
 
   return {
     hookForInvocation(invocation) {
-      const actor = `agent:${invocation.userId}`;
+      const actor = `${invocation.actorKind ?? "agent"}:${invocation.userId}`;
       if (!isIdentifier(invocation.userId) || !isIdentifier(actor)) {
         throw new Error("wal_ops_dependency_runtime_trusted_subject_required");
       }
@@ -268,7 +268,10 @@ export function createWalOpsDependencyRuntime(deps: WalOpsDependencyRuntimeDeps)
               if (!relative || seen.has(relative) || !HEX_SHA256.test(file.sha256)) return false;
               seen.add(relative);
             }
-            if (dependency.kind === "catalog" && (files.length !== 1 || files[0].path !== "ktx.yaml")) return false;
+            if (dependency.kind === "catalog") {
+              const expected = invocation.actorKind === "admin" ? "webui/config/hive-connections.yaml" : "ktx.yaml";
+              if (files.length !== 1 || files[0].path !== expected) return false;
+            }
             const current = await readPublicationAuthority();
             const sources = readCommittedSourceMap();
             if (!current || !sources || sources.compileError || sources.version !== current.sourceMapVersion) return false;

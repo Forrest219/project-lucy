@@ -56,9 +56,12 @@ export type HS2WorkerDependencies = {
   /** Injectable for tests; defaults to node:child_process fork with tsx. */
   spawn?: (modulePath: string) => HS2SpawnedChild;
   now?: () => number;
+  /** How long a canceled child may take to confirm before it is killed. */
+  cancelGraceMs?: number;
 };
 
 const DEFAULT_MAX_ROWS = 10000;
+const DEFAULT_CANCEL_GRACE_MS = 5000;
 
 /**
  * Fork the managed child with the repo's standard TSX loader invocation.
@@ -101,7 +104,8 @@ function hardKill(child: HS2SpawnedChild): void {
 async function runChildRequest(
   request: HS2ChildRequest,
   dependencies: HS2WorkerDependencies,
-  deadlineMs: number
+  deadlineMs: number,
+  onCancelable?: (cancel: (() => void) | undefined) => void
 ): Promise<HS2ChildResponse> {
   const spawn = dependencies.spawn ?? defaultHs2Spawn;
   const now = dependencies.now ?? (() => Date.now());
@@ -122,17 +126,41 @@ async function runChildRequest(
   return new Promise<HS2ChildResponse>((resolve) => {
     let settled = false;
     let timer: NodeJS.Timeout | undefined;
+    let cancelTimer: NodeJS.Timeout | undefined;
 
     const finish = (response: HS2ChildResponse) => {
       if (settled) return;
       settled = true;
       if (timer) clearTimeout(timer);
+      if (cancelTimer) clearTimeout(cancelTimer);
+      onCancelable?.(undefined);
       resolve(response);
     };
 
     const hardStop = () => {
       hardKill(child);
     };
+
+    onCancelable?.(() => {
+      if (settled || cancelTimer) return;
+      const graceMs = dependencies.cancelGraceMs ?? DEFAULT_CANCEL_GRACE_MS;
+      cancelTimer = setTimeout(() => {
+        hardStop();
+        finish({
+          requestId: request.requestId,
+          ok: false,
+          failure: {
+            category: "cancel_unconfirmed",
+            detail: `hs2 worker did not confirm the cancel within ${graceMs}ms and was killed`
+          }
+        });
+      }, graceMs);
+      try {
+        child.send({ requestId: request.requestId, op: "cancel" });
+      } catch {
+        // The grace timer still kills the child.
+      }
+    });
 
     child.on("message", (message: unknown) => {
       const response = message as HS2ChildResponse;
@@ -201,12 +229,14 @@ const FAILURE_CATEGORY_TO_REASON: Record<
   network: "hive_jdbc_rejected",
   timeout: "hive_jdbc_timeout",
   canceled: "hive_jdbc_canceled",
+  cancel_unconfirmed: "hive_jdbc_canceled",
   sql: "hive_jdbc_rejected",
   internal: "hive_jdbc_internal"
 };
 
 function failureTerminalState(category: string): "canceled" | "timeout" | "unknown" | "failed" {
   if (category === "canceled") return "canceled";
+  if (category === "cancel_unconfirmed") return "unknown";
   if (category === "timeout") return "timeout";
   return "failed";
 }
@@ -238,7 +268,8 @@ function toJdbcRows(
 async function executeViaChild(
   request: HS2ChildExecuteRequest,
   dependencies: HS2WorkerDependencies,
-  deadlineMs: number
+  deadlineMs: number,
+  onCancelable?: (cancel: (() => void) | undefined) => void
 ): Promise<HiveJdbcExecuteResult> {
   if (deadlineMs <= 0) {
     return {
@@ -246,7 +277,7 @@ async function executeViaChild(
       failure: { reason: "hive_jdbc_timeout", detail: "Deadline already exhausted", terminalState: "timeout" }
     };
   }
-  const response = await runChildRequest(request, dependencies, deadlineMs);
+  const response = await runChildRequest(request, dependencies, deadlineMs, onCancelable);
   if (!response.ok) {
     return {
       ok: false,
@@ -317,14 +348,20 @@ export type ManagedHs2Worker = Omit<HiveJdbcWorker, "execute"> & {
 
 /** Injectable spawn/now wired through createManagedHs2Worker → bindHs2Connection. */
 const workerDependencies = new WeakMap<ManagedHs2Worker, HS2WorkerDependencies>();
+/** In-flight execute requests by correlation id, for cancel. */
+const workerInflight = new WeakMap<ManagedHs2Worker, Map<string, () => void>>();
 
 export function createManagedHs2Worker(dependencies: HS2WorkerDependencies = {}): ManagedHs2Worker {
+  const inflight = new Map<string, () => void>();
   const worker: ManagedHs2Worker = {
     kind: "driver",
     close() {
       // Each request owns a short-lived child; nothing pooled to release.
     },
-    async probe(connection, deadlineMs = 15000) {
+    cancel(correlationId) {
+      inflight.get(correlationId)?.();
+    },
+    async probe(connection, deadlineMs = 8000) {
       const response = await runChildRequest({
         requestId: randomUUID(),
         op: "probe",
@@ -389,6 +426,7 @@ export function createManagedHs2Worker(dependencies: HS2WorkerDependencies = {})
     }
   };
   workerDependencies.set(worker, dependencies);
+  workerInflight.set(worker, inflight);
   return worker;
 }
 
@@ -407,6 +445,15 @@ export function bindHs2Connection(
   return {
     kind: worker.kind,
     async execute(request: HiveJdbcExecuteRequest): Promise<HiveJdbcExecuteResult> {
+      const inflight = workerInflight.get(worker);
+      const { correlationId } = request;
+      let registered: (() => void) | undefined;
+      const onCancelable = inflight && correlationId
+        ? (cancel: (() => void) | undefined) => {
+          if (cancel) inflight.set(correlationId, registered = cancel);
+          else if (inflight.get(correlationId) === registered) inflight.delete(correlationId);
+        }
+        : undefined;
       return executeViaChild({
         requestId: randomUUID(),
         op: "execute",
@@ -420,7 +467,7 @@ export function bindHs2Connection(
         defaultDatabase: connection.defaultDatabase,
         sql: request.sql,
         maxRows: Math.min(request.maxRows, DEFAULT_MAX_ROWS)
-      }, workerDependencies.get(worker) ?? {}, request.deadlineMs);
+      }, workerDependencies.get(worker) ?? {}, request.deadlineMs, onCancelable);
     },
     cancel: worker.cancel
       ? (correlationId: string) => worker.cancel!(correlationId)

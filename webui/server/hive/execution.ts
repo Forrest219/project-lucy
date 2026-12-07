@@ -28,6 +28,8 @@ export type HiveExecutionInput = {
   connectionId: string;
   /** SQL already produced by the Hive compile bridge (or a synthetic fixture). */
   compiledSql: string;
+  /** If a trusted row policy was injected, the independently compiled Agent request. */
+  agentCompiledSql?: string;
   profilesByPhysicalTable: Map<string, HivePartitionProfile>;
   jdbcWorker: HiveJdbcWorker;
   deadlineMs: number;
@@ -98,17 +100,19 @@ export async function runHiveExecution(input: HiveExecutionInput): Promise<HiveE
     {
       stage: "partition_predicate_gate",
       run: async () => {
-        const gate = checkHivePartitionGate({
-          sql: input.compiledSql,
-          profilesByPhysicalTable: input.profilesByPhysicalTable
-        });
-        if (!gate.ok) {
-          return {
-            ok: false,
-            classification: gateClassification(gate.reason),
-            reason: gate.reason,
-            detail: gate.detail
-          };
+        const statements = input.agentCompiledSql === undefined
+          ? [input.compiledSql]
+          : [input.agentCompiledSql, input.compiledSql];
+        for (const sql of statements) {
+          const gate = checkHivePartitionGate({ sql, profilesByPhysicalTable: input.profilesByPhysicalTable });
+          if (!gate.ok) {
+            return {
+              ok: false,
+              classification: gateClassification(gate.reason),
+              reason: gate.reason,
+              detail: gate.detail
+            };
+          }
         }
         return { ok: true, value: null };
       }
