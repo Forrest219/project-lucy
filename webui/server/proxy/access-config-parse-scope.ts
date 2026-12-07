@@ -1,5 +1,4 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import type { AccessConfig } from "./identity.js";
 
 /**
  * Per-operation reuse of the pure steps of the access-config canonical chain
@@ -19,7 +18,7 @@ import type { AccessConfig } from "./identity.js";
  */
 const MAX_ENTRIES = 3;
 
-type Kind = "access-config" | "render" | "digest" | "access-yaml" | "ktx-yaml";
+type Kind = "render" | "digest" | "access-yaml" | "ktx-yaml";
 type Memo = { values: Map<string, unknown>; parses: number; hits: number };
 type Scope = Map<Kind, Memo>;
 
@@ -30,7 +29,7 @@ export function runInAccessConfigParseScope<T>(run: () => T): T {
   return storage.run(new Map(), run);
 }
 
-export function accessConfigParseScopeStats(kind: Kind = "access-config"): { parses: number; hits: number; entries: number } | undefined {
+export function accessConfigParseScopeStats(kind: Kind = "access-yaml"): { parses: number; hits: number; entries: number } | undefined {
   const scope = storage.getStore();
   if (!scope) return undefined;
   const memo = scope.get(kind);
@@ -54,10 +53,6 @@ function memoize<T>(kind: Kind, key: string | undefined, compute: () => T, copy:
 }
 
 const same = <T>(value: T) => value;
-
-export function parseAccessConfigTextInScope(content: string, parseFresh: (text: string) => AccessConfig): AccessConfig {
-  return memoize<AccessConfig>("access-config", content, () => parseFresh(content), (value) => structuredClone(value));
-}
 
 /** Plain YAML parse of a file's text; the result is copied for every caller. */
 export function memoizeYamlParseInScope<T>(kind: "access-yaml" | "ktx-yaml", text: string, parse: (text: string) => T): T {

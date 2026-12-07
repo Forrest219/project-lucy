@@ -407,8 +407,8 @@ function withoutNotes(config: unknown): unknown {
 /** True only when the candidate differs from the persisted access config in user notes alone. */
 function isNoteOnlyDelta(priorRaw: string, candidate: YamlAccessConfig): boolean {
   try {
-    const prior = parse(priorRaw) as YamlAccessConfig;
-    const next = parse(stringifySafe(candidate, { lineWidth: 0 })) as YamlAccessConfig;
+    const prior = memoizeYamlParseInScope("access-yaml", priorRaw, parse) as YamlAccessConfig;
+    const next = memoizeYamlParseInScope("access-yaml", renderAccessYaml(candidate), parse) as YamlAccessConfig;
     return narrowingScopeForWrite(priorRaw, next) === null && isDeepStrictEqual(withoutNotes(prior), withoutNotes(next));
   } catch {
     return false;
@@ -451,7 +451,7 @@ async function publishNoteOnlyRosterView(projectRoot: string): Promise<void> {
 
 /** Parse the committed inputs into a fresh config, so no reader shares a mutable object. */
 function committedRosterConfig(inputs: RosterCommittedInputs): YamlAccessConfig {
-  const config = parse(inputs.raw) as YamlAccessConfig;
+  const config = memoizeYamlParseInScope("access-yaml", inputs.raw, parse) as YamlAccessConfig;
   if (!config.users) config.users = [];
   return config;
 }
@@ -2682,7 +2682,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       return reply.status(409).send({ ok: false, error: { code: "VERSION_CONFLICT", message: "yaml has been modified by another source, please refresh" } });
     }
 
-    const config = parse(raw) as YamlAccessConfig;
+    const config = memoizeYamlParseInScope("access-yaml", raw, parse) as YamlAccessConfig;
     if (!config.users) config.users = [];
     const existingRoles = config.roles;
     const userIndex = config.users.findIndex((u) => u.id === request.params.userId);

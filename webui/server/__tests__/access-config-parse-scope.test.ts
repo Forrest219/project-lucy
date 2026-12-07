@@ -54,7 +54,10 @@ describe("access config parse scope", () => {
       expect(() => parseAccessConfigText("users: not-a-list")).toThrow("invalid_access_config_shape");
       expect(() => parseAccessConfigText("users: not-a-list")).toThrow("invalid_access_config_shape");
       expect(() => parseAccessConfigText("users: [")).toThrow();
-      expect(accessConfigParseScopeStats()).toEqual({ parses: 0, hits: 0, entries: 0 });
+      expect(() => parseAccessConfigText("users: [")).toThrow();
+      expect(() => parseAccessConfigText("users: []\nadmin_principal_id: x\n")).toThrow();
+      expect(() => parseAccessConfigText("users: []\nadmin_principal_id: x\n")).toThrow();
+      expect(accessConfigParseScopeStats()?.parses).toBe(2);
     });
   });
 

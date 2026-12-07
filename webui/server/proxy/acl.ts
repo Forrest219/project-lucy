@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { glob } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
+import { memoizeYamlParseInScope } from "./access-config-parse-scope.js";
 import { resolveProjectRoot, readConnections } from "../project.js";
 import { isSqliteReadOnlySql } from "./sqlite-readonly-guard.js";
 import { loadContentPaths } from "../paths.js";
@@ -4692,7 +4693,7 @@ async function commitEffectivePolicyUnlocked(
     accessYamlContent = content;
     let parsed: unknown;
     try {
-      parsed = parse(content);
+      parsed = memoizeYamlParseInScope("access-yaml", content, parse);
     } catch (err) {
       throw err;
     }
