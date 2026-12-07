@@ -5,7 +5,7 @@
 | 文档类型 / 版本 | 分阶段实施计划／**v1.0** |
 | 日期 / 功能编号 | 2026-12-05／**REQ-0192**（P1，辅线，不入既有核心分母） |
 | 状态 | S5｜功能合同已收口（2026-12-08，[r4](../qa/uat/suites/mcp-query-limit-user-autonomy/runs/2026-12-08-cursor-qla-r4/report.md) PASS WITH FINDINGS，[收口记录](../reviews/2026-12-08-req0192-s5-closure-record.md)）。≠ 可上线 |
-| 授权边界 | 开发授权已获得（2026-12-05）；代码实现与文档同步已完成，进入 S4 待验收阶段 |
+| 授权边界 | 开发授权已获得（2026-12-05）；功能合同已于 2026-12-08 收口（r4 PASS WITH FINDINGS）。≠ 可上线 |
 | 验收 | Spec `SC-01`–`SC-09`（含 `scripts/smoke/lucy-r1-mcp-contract-smoke.mjs` 双档断言与 Spec 09 §7 安全回归＋Hermes benchmark） |
 | 关联 | [Spec](../specs/lucy-20261205-mcp-query-limit-user-autonomy-spec.md) · [需求正文](../backlog/entries/REQ-0192-mcp-query-limit-user-autonomy.md) · [REQ-0119](../specs/lucy-20261127-integration-mcp-capacity-backpressure-spec.md) · [Spec 09](../../webui/docs/09-lucy-r1-mcp-tool-contract.md) |
 

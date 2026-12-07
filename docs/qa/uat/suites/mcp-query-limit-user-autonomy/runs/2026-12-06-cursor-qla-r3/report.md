@@ -8,7 +8,7 @@
 | 撰写日期 | 2026-12-06 |
 | 撰写人 | Cursor Agent（子会话） |
 | 委托人 | xingchen |
-| 基于材料 | [suite.md](../../suite.md)；[qla-r2](../2026-12-06-cursor-qla-r2.md)；[诊断报告](../2026-12-06-qla-smoke-diagnosis.md)；[Spec](../../../../../specs/lucy-20261205-mcp-query-limit-user-autonomy-spec.md)；[REQ-0205](../../../../../../backlog/entries/REQ-0205-r1-smoke-contract-drift.md)；工作区 `scripts/smoke/lucy-r1-mcp-contract-smoke.mjs`；本跑次 `evidence/` |
+| 基于材料 | [suite.md](../../suite.md)；[qla-r2](../2026-12-06-cursor-qla-r2.md)；[诊断报告](../2026-12-06-qla-smoke-diagnosis.md)；[Spec](../../../../../../specs/lucy-20261205-mcp-query-limit-user-autonomy-spec.md)；[REQ-0205](../../../../../../backlog/entries/REQ-0205-r1-smoke-contract-drift.md)；工作区 `scripts/smoke/lucy-r1-mcp-contract-smoke.mjs`；本跑次 `evidence/` |
 | 适用范围 | `REQ-0192` / `UAT-SUITE-MCP-QUERY-LIMIT-AUTONOMY` 在候选镜像 `3962a78e…` 上的 r3 实机复验（**≠ 功能合同收口、≠ 可上线**） |
 | 输出位置 | `docs/qa/uat/suites/mcp-query-limit-user-autonomy/runs/2026-12-06-cursor-qla-r3/report.md` |
 

@@ -34,5 +34,6 @@
 | 跑次 | 结果 |
 |---|---|
 | [2026-12-08-cursor-qla-r4](runs/2026-12-08-cursor-qla-r4/report.md) | **PASS WITH FINDINGS**（干净候选；必过项双档全绿；全脚本 exit=1；QLA-03 kscc 有证） |
+| [2026-12-06-cursor-qla-r3](runs/2026-12-06-cursor-qla-r3/report.md) | **PASS WITH FINDINGS**（隔离脏候选 `aa368ae0-dirty`，非收口证据；必过项双档全绿；全脚本 exit=1；QLA-03 用 kscc，当时未裁定） |
 | [2026-12-06-cursor-qla-r2](runs/2026-12-06-cursor-qla-r2.md) | **NOT PASS**（QLA-01／02 limitCapped PASS；全脚本 exit=1；QLA-03 Claude Code 有证） |
 | [2026-12-05-cursor-qla-r1](runs/2026-12-05-cursor-qla-r1.md) | **NOT PASS**（QLA-01／02 limitCapped PASS；全脚本未绿；QLA-03 NOT RUN） |

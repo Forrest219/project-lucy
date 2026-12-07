@@ -8,7 +8,7 @@
 | 撰写日期 | 2026-12-08 |
 | 撰写人 | Cursor Agent |
 | 委托人 | xingchen |
-| 基于材料 | [收口计划 v1.1](../../../../../plans/lucy-20261207-req0192-s5-closure-plan.md)；[suite.md](../../suite.md)；[qla-r3](../2026-12-06-cursor-qla-r3/report.md)；本跑次 `evidence/` |
+| 基于材料 | [收口计划 v1.1](../../../../../../plans/lucy-20261207-req0192-s5-closure-plan.md)；[suite.md](../../suite.md)；[qla-r3](../2026-12-06-cursor-qla-r3/report.md)；本跑次 `evidence/` |
 | 适用范围 | `REQ-0192` 在干净候选 `d24b6c2f` 上的 r4 复验。委托人 2026-12-08 裁定「改跑 r4；接受 kscc」 |
 | 输出位置 | `docs/qa/uat/suites/mcp-query-limit-user-autonomy/runs/2026-12-08-cursor-qla-r4/report.md` |
 

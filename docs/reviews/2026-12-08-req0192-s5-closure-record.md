@@ -23,7 +23,7 @@ r4 在干净候选 `d24b6c2f6a2c187ddaa0a0c3af8c29de76b8647e`（`gitDirty=false`
 | QLA-R0 | **PASS** | health `gitDirty=false`，`ktxRuntime.ready=true` |
 | QLA-01／SC-06 半边 | **PASS WITH FINDINGS** | interactive `limitCapped` 100／1000；脚本 exit=1 |
 | QLA-02／SC-06 半边 | **PASS WITH FINDINGS** | integration `limitCapped` 100／10000，`midTierProbe` 2500 透传；脚本 exit=1 |
-| QLA-03／SC-07 | **PASS** | 双档安全臂全 pass。载体 kscc（`glm-5.3-flash`）exit 0，四区 232／371／213／184。审计 id 56–63 末笔 `lucy_query` 4 行 |
+| QLA-03／SC-07 | **PASS** | 双档安全臂全 pass。载体是本机 `claude` alias 指向的 kscc 1.3.8（`glm-5.3-flash`），不是原路径 Claude Code，也不是经典 Hermes。exit 0，四区 232／371／213／184。审计 id 56–63 末笔 `lucy_query` 4 行 |
 | SC-01–SC-03 | **PASS** | vitest 13/13，加上 r4 双档 schema／guardrails |
 | SC-04 | **PASS** | 单测 “reports per-workload guardrails and avoids false truncation in both _meta and audit rowCap”：integration `rowCap=2500` 且 `truncated=false` |
 | SC-05 | **PASS** | 同上单测的字节背压用例，加上 r4 双档安全臂。安全无退化不拿四区订单数代替 |
@@ -44,7 +44,7 @@ r4 在干净候选 `d24b6c2f6a2c187ddaa0a0c3af8c29de76b8647e`（`gitDirty=false`
 
 ## 候选
 
-r4 从干净 worktree 构建，`LUCY_GIT_DIRTY=0`。冒烟判定使用宿主未提交脚本，sha256 `f93cbe3cf2d6ac5dadc2ba8a9034c0e45e52102a277039fc463b53e7036fe822`。镜像内同文件 sha256 `8fba43527b91436dc3115bc5802ed9e41b6fda5f639a5274e89d2666720934d5`。步骤 0 尚未提交，证据依赖宿主脚本哈希。
+r4 从干净 worktree 构建，`LUCY_GIT_DIRTY=0`。r4 执行时冒烟判定使用宿主未提交副本，sha256 `f93cbe3cf2d6ac5dadc2ba8a9034c0e45e52102a277039fc463b53e7036fe822`。该副本已随收口提交 `34580a18` 入库，哈希与入库文件一致。镜像内同文件 sha256 `8fba43527b91436dc3115bc5802ed9e41b6fda5f639a5274e89d2666720934d5`。
 
 ## 附加 Finding
 
