@@ -153,6 +153,8 @@ export interface PublishCoordinatorOptions {
   deadlineAt?: number;
   /** Fired synchronously when live lock contention is detected (after stale-lock reclaim fails). */
   onContention?: () => void;
+  /** Released synchronously upon acquiring the lock or atomically converting into `inProcessWaiters`. */
+  releaseExternalWaiterReservation?: () => void;
 }
 
 const DEFAULT_STALE_AFTER_MS = 30 * 60 * 1000;
@@ -602,19 +604,21 @@ export async function withPublishCoordinator<T>(
 
   let currentHolder: PublishLockHolder;
   if (acquired) {
+    options.releaseExternalWaiterReservation?.();
     currentHolder = holder;
   } else {
     options.onContention?.();
     const waitConfig = boundedWaitConfigFor(kind, options);
     if (!waitConfig) {
+      options.releaseExternalWaiterReservation?.();
       throw new PublishCoordinatorBusyError(
         await readPublishCoordinatorLock(options.projectRoot),
         kind
       );
     }
-    // The candidate holder returned by a failed acquire is OUR OWN (pid, fresh timestamp),
-    // never the current holder: holder facts for the error / the wait target are re-read
-    // from the lock file.
+    // Convert any external fence waiter reservation into `inProcessWaiters` in the
+    // same synchronous step so no concurrent direct caller can steal the slot.
+    options.releaseExternalWaiterReservation?.();
     if (inProcessWaiters + externalPublishWaiters >= waitConfig.maxWaiters) {
       throw new PublishCoordinatorBusyError(
         await readPublishCoordinatorLock(options.projectRoot),

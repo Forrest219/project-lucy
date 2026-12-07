@@ -374,7 +374,6 @@ export async function runRolesAgentPublishWindow<T>(
           : options?.deadlineAt;
         result = await withConnectionCapabilityFence(
           async () => {
-            releaseExternalWaiter?.();
             const idx = waitingPublishAborters.indexOf(abortSelf);
             if (idx >= 0) waitingPublishAborters.splice(idx, 1);
             return withPublishCoordinator(kind, () => fn(facade), {
@@ -382,6 +381,7 @@ export async function runRolesAgentPublishWindow<T>(
               operationId: windowOperationId,
               deadlineAt: coordinatorDeadlineAt,
               wait: { maxWaiters: waitCfg.maxWaiters, retryAfterSeconds: waitCfg.retryAfterSeconds },
+              releaseExternalWaiterReservation: releaseExternalWaiter ?? undefined,
               onContention: () => {
                 const toEvict = Math.max(0, publishWindowAdmitted - effectiveWaiters);
                 for (let i = 0; i < toEvict; i += 1) {
