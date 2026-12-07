@@ -32,7 +32,7 @@
 
 ### 1.2 UI 类型真源
 
-`webui/src/lib/connectionId.ts` 的 `DATABASE_TYPES` 是**新建连接表单可选类型**的唯一真源（当前 8 项）。本文 §3 必须覆盖其每一项——新增类型未登记即为登记缺失（§7 检查清单第 1 条）。
+`webui/src/lib/connectionId.ts` 的 `DATABASE_TYPES` 是**新建连接表单可选类型**的唯一真源（当前 10 项）。本文 §3 必须覆盖其每一项——新增类型未登记即为登记缺失（§7 检查清单第 1 条）。
 
 代码层真源与本文的关系：
 
@@ -64,7 +64,9 @@
 | PostgreSQL | `postgres` | PostgreSQL | 5432 | `verified` | `npm run smoke:p0:postgres-demo`（`postgres:16-alpine`）；`deploy/compose/docker-compose.postgres-demo.yml` | 支持 |
 | StarRocks（MySQL 协议） | `mysql` | MySQL（wire） | 9030 | `gated` | 支持计划 `docs/specs/starrocks-r1-support-plan.md`；`npm run smoke:p1:starrocks-certification`（无真实配置时 blocked）；`npm run r1:starrocks-smoke`；evidence 环境变量 `LUCY_R1_STARROCKS_EVIDENCE` | 受限支持；live certification 前不进发布 verified matrix |
 | Apache Doris | `mysql` | MySQL（wire） | 9030 | `gated` | R1 计划 `docs/specs/lucy-r1-controlled-data-service-plan.md`；`npm run r1:doris-smoke`；`npm run r1:readiness:strict`；`npm run r1:release-bundle`；evidence 环境变量 `LUCY_R1_DORIS_EVIDENCE`；现行测试台 [`docs/qa/uat/`](../qa/uat/README.md)；历史 MCP 会话草稿归档 [`docs/uat/uat-mcp-session-regression.md`](../uat/uat-mcp-session-regression.md) §7（**非**测试台 SOT）；客户环境审阅 `docs/reviews/2026-10-20-selectdb-hive-catalog-review.md` | 受限支持；R1 默认目标源，每个环境需各自举证 |
-| SQL Server | `sqlserver` | TDS | 1433 | `experimental` | UI 与 KTX 驱动均存在（KTX 0.16.0 `dist/connectors/sqlserver`）；**`scripts/` 与 `deploy/` 零命中——无 smoke、无 compose demo、无 UAT、无论文级实机记录** | 不得写「支持」；需另立支持计划 |
+| SQL Server | `sqlserver` | TDS | 1433 | `verified` | 独立通用数据连接闭环：`npm run smoke:p0:sqlserver-demo`（隔离 Docker 冻结样本，`deploy/compose/docker-compose.sqlserver-demo.yml`，`mcr.microsoft.com/mssql/server:2022-latest`，`lucy_ro` 只读账号→TLS 选项与失败分类→发现→读结构→两段名启用→ACL／行策略→冻结真值 MCP 问数→T-SQL 只读守卫）；前台浏览器 UAT 跑次 [`2026-12-07-antigravity-mssql-r1`](../qa/uat/suites/sqlserver-connection-full-loop/runs/2026-12-07-antigravity-mssql-r1/report.md)（`REQ-0196` 严格 PASS，2026-12-07） | 支持（固定只读） |
+| ClickHouse | `clickhouse` | HTTP/HTTPS | 8123 | `verified` | 独立分析型连接闭环：`npm run smoke:p0:clickhouse-demo`（隔离 Docker 冻结样本，`deploy/compose/docker-compose.analytical-demo.yml`，`clickhouse/clickhouse-server:25.8`，`lucy_ro`→发现→列类型迭代解包→启用→ACL／Row Policy `proven`→冻结真值 MCP 问数→危险表函数与写绕过拦截）；前台浏览器 UAT 跑次 [`2026-12-07-antigravity-ana-r1`](../qa/uat/suites/analytical-connectors-full-loop/runs/2026-12-07-antigravity-ana-r1/report.md)（`REQ-0115` 严格 PASS，2026-12-07） | 支持（固定只读） |
+| DuckDB | `duckdb` | 文件 | — | `verified` | 独立分析型文件连接闭环：`npm run smoke:p0:duckdb-demo`（隔离 Docker 冻结样本，`deploy/compose/docker-compose.analytical-demo.yml`，`data/duckdb-demo-fixture.duckdb` SHA-256 不变校验，路径沙箱与符号链接对抗→发现与锁共存→分支 B 裸表名读结构→启用→ACL／Row Policy `proven`→冻结真值 MCP 问数→Replacement Scan 与危险表函数拦截）；前台浏览器 UAT 跑次 [`2026-12-07-antigravity-ana-r1`](../qa/uat/suites/analytical-connectors-full-loop/runs/2026-12-07-antigravity-ana-r1/report.md)（`REQ-0115` 严格 PASS，2026-12-07） | 支持，**但仅限本地受控目录文件场景**（固定只读） |
 | Oracle | `oracle` | Oracle | 1521 | `roadmap` | `docs/specs/lucy-platform-goal-checklist.md` v0.3 / v0.4：Oracle 并入 Open Risk，仍为 roadmap candidate，未启动协议兼容 spike | 不得写「支持」 |
 | SQLite | `sqlite` | 文件 | — | `verified` | 独立通用数据连接闭环：`npm run smoke:p0:sqlite-demo`（隔离 Docker 冻结样本，`deploy/compose/docker-compose.sqlite-demo.yml`，创建→路径沙箱→发现→读结构→启用→ACL／行策略→冻结真值 MCP 问数→越权与写绕过拦截；注：0.40 连接闸 `REQ-0191` 配套前台浏览器套件 `UAT-SUITE-SQLITE-CONNECTION-FULL-LOOP` 跑次待落盘）；本地文件型连接与 Lucy 内部存储（`storage.state: sqlite`）：`npm run smoke:p0:demo`、`customer-config.example/ktx.yaml` | 支持，**但仅限本地文件场景**，不是客户生产目标库 |
 | Amazon Athena | `athena` | Athena API | — | `experimental` | 类型已在 `DATABASE_TYPES` 与术语标准登记（写入 KTX `driver: athena`，不保存数据库密码）；**`scripts/` 与 `deploy/` 零命中——无实机证据** | 不得写「支持」 |
@@ -76,8 +78,6 @@ KTX 0.16.0 的连接器目录（`dist/connectors/`）比 Lucy 开放范围更大
 | 驱动 | KTX 连接器 | Lucy UI | 当前判断 |
 |---|---|---|---|
 | BigQuery | `dist/connectors/bigquery` | 未开放 | 候选，未决策 |
-| ClickHouse | `dist/connectors/clickhouse` | 未开放 | `version-matrix.md` §4 记为「not verified for Lucy P0」；候选，未决策 |
-| DuckDB | `dist/connectors/duckdb` | 未开放 | 候选，未决策 |
 | MongoDB | `dist/connectors/mongodb` | 未开放 | 候选，未决策（语义层建模路径不同，开放成本高于其它） |
 | Snowflake | `dist/connectors/snowflake` | 未开放 | `version-matrix.md` §4 记为「not verified for Lucy P0」；候选，未决策 |
 | Hive（JDBC / HiveServer2） | 无独立连接器（复用 KTX Python 语义计算接口） | 未开放 | **`planned`**：编译侧 `docs/specs/lucy-20261025-v0p25-hive-direct-connection-spec.md` 已收口（V01／V02／V06）；问数执行波 `docs/specs/lucy-20261030-hive-query-execution-spec.md` Wave A 已落地（HQ 合成验收）；缺客户组合证据时不得晋级 |
@@ -129,6 +129,12 @@ grep -c "lucy-starrocks-max-execution-compat" \
 
 用户手册记载 Oracle 需额外安装 Oracle Instant Client。**该说明尚未经实机验证**（Oracle 状态为 `roadmap`），接入前先做协议兼容 spike。
 
+### 4.4 DuckDB JSON 序列化兼容补丁（KTX 0.16.0）
+
+**现象**：DuckDB 返回 `BigInt` / `DECIMAL` / `TIMESTAMP` 等原生类型经 `ktx sql --json` 或 MCP 输出时，KTX 0.16.0 原生 `JSON.stringify` 存在 BigInt 抛错或结构化值失真风险。
+
+**规避**：Lucy 构建期通过 `scripts/runtime/patch-ktx-duckdb-json-safe-compat.cjs`（配套单测 `scripts/runtime/patch-ktx-duckdb-json-safe-compat.test.mjs`，已在 `Dockerfile` 接入）在容器镜像层对 DuckDB 驱动结果执行 JSON 安全序列化转换，不修改上游 KTX 源码仓库。
+
 ## 5. 状态冲突登记
 
 已发现、尚未消解的对外口径冲突。**本节是这张表存在的主要理由之一**——冲突不登记，下一个人还会踩。
@@ -136,7 +142,7 @@ grep -c "lucy-starrocks-max-execution-compat" \
 | # | 冲突 | 涉及文档 | 处理建议 | 状态 |
 |---|---|---|---|---|
 | C1 | Oracle 在用户手册中记为「支持」，在目标清单中是 roadmap candidate | `docs/user-guide/data-sources.html` vs `docs/specs/lucy-platform-goal-checklist.md` | 用户手册改为「计划支持」或删除该行 | 未处理 |
-| C2 | SQL Server 在用户手册中记为「支持」，实为 `experimental`（零实机证据） | 同上 | 同上 | 未处理 |
+| C2 | SQL Server 在用户手册中记为「支持」，原为 `experimental`（零实机证据） | 同上 | 已通过 `REQ-0196` 补齐隔离 Docker 冒烟与前台浏览器 UAT 晋级 `verified` | ✅ 已处理（2026-12-07） |
 | C3 | Athena 在用户手册中记为「支持」，实为 `experimental` | 同上 | 同上 | 未处理 |
 | C4 | Doris 在能力评分卡中记为「方案/契约层」，在 R1 计划中是默认目标源且有独立 evidence 流程 | `docs/specs/lucy-aicon-online-capability-scorecard.md` §5 vs `docs/specs/lucy-r1-controlled-data-service-plan.md` | 以 R1 计划为准（`gated`），评分卡改为引用本文 | 未处理 |
 | C5 | `version-matrix.md` §4 的 Database Matrix 原只覆盖 2 个 UI 类型，缺 StarRocks / Doris / SQL Server / Oracle / SQLite / Athena | `docs/governance/version-matrix.md` | 改为指向本文 §3 | ✅ 已处理（2026-10-21） |
