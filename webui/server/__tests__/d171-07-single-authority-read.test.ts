@@ -294,7 +294,11 @@ describe("D171-07 single authoritative read per write", () => {
       expect(finalSnapshot.config.users.find((user) => user.id === "agent-new")).toBeUndefined();
 
       // Proxy data-plane activation (`start-split-test-plane.ts` `activate`) also uses
-      // `accessConfigOfDocument(snapshot.config)` without rendering or reparsing YAML.
+      // `accessConfigOfDocument(snapshot.config)` + `snapshot.accessConfigDigest` without
+      // rendering, reparsing, or re-hashing the whole config a second time.
+      const { captureCommittedAclPreparation, installConfirmedAclPreparation } = await import("../proxy/acl.js");
+      const prepared = captureCommittedAclPreparation();
+      expect(prepared).not.toBeNull();
       const proxyReader = await openWalDataPlaneReader(projectRoot);
       try {
         counters.parses = 0;
@@ -306,6 +310,8 @@ describe("D171-07 single authoritative read per write", () => {
           const config = accessConfigOfDocument(proof.snapshot.config);
           const { createConfirmedBearerResolver } = await import("../proxy/identity.js");
           createConfirmedBearerResolver(config, proof.snapshot.revokedTokens.map((r) => r.tokenHash));
+          const installed = installConfirmedAclPreparation(config, prepared!, proof.snapshot.accessConfigDigest);
+          expect(installed.ok).toBe(true);
           return accessConfigFullProcessStats();
         });
         expect(counters.parses).toBe(0);

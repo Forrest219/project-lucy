@@ -5401,14 +5401,16 @@ export function captureCommittedAclPreparation(): CapturedPreparation | null {
  */
 export function installConfirmedAclPreparation(
   config: AccessConfig,
-  prepared: CapturedPreparation
+  prepared: CapturedPreparation,
+  verifiedAccessConfigDigest?: string
 ): AclPreparationInstallResult {
   if (!prepared || prepared.formatVersion !== TOOL_CLASSIFICATION_VERSION ||
     !(prepared.enabledTables instanceof Map) || !(prepared.roleIndex instanceof Map) ||
     !Array.isArray(prepared.degradedAgents)) {
     return { ok: false, reason: "acl_preparation_format_mismatch" };
   }
-  if (computeAccessConfigDigest(config) !== prepared.accessConfigDigest) {
+  const actualConfigDigest = verifiedAccessConfigDigest ?? computeAccessConfigDigest(config);
+  if (actualConfigDigest !== prepared.accessConfigDigest) {
     return { ok: false, reason: "access_config_digest_mismatch" };
   }
   const { sourceMap } = prepared;

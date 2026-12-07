@@ -407,7 +407,7 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
       ? accessConfigOfDocument(snapshot.config)
       : parseAccessConfigText(snapshot.raw);
     const nextIdentityResolver = createConfirmedBearerResolver(config, snapshot.revokedTokens.map((record) => record.tokenHash));
-    const installed = installConfirmedAclPreparation(config, prepared);
+    const installed = installConfirmedAclPreparation(config, prepared, snapshot.accessConfigDigest);
     if (!installed.ok) return false;
     for (const guard of snapshot.guards) putNarrowingGuard(guard);
     identify = nextIdentityResolver;
