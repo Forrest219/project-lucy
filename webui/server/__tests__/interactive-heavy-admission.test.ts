@@ -7,6 +7,7 @@
 import Fastify from "fastify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  acquireInteractiveHeavyPermit,
   getHeavyWorkCapacity,
   HEAVY_MAX_RUNNING_TOTAL,
   InteractiveHeavyLane,
@@ -251,6 +252,18 @@ describe("SC-03 — independent interactive lane", () => {
     await expect(short.acquire()).rejects.toBeInstanceOf(WorkloadCapacityBusyError);
     held.release();
     expect(short.metrics()).toMatchObject({ running: 0, waiting: 0 });
+  });
+});
+
+describe("process drain", () => {
+  it("stopSchedulingForProcessDrain fails interactive waiters and refuses new admissions with busy", async () => {
+    resetInteractiveHeavyLaneForTests({ maxRunning: 1, maxWaiting: 2 });
+    const held = await acquireInteractiveHeavyPermit();
+    const waiter = acquireInteractiveHeavyPermit();
+    getHeavyWorkCapacity().stopSchedulingForProcessDrain();
+    await expect(waiter).rejects.toBeInstanceOf(WorkloadCapacityBusyError);
+    await expect(acquireInteractiveHeavyPermit()).rejects.toBeInstanceOf(WorkloadCapacityBusyError);
+    held.release();
   });
 });
 

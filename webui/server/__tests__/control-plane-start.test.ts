@@ -316,3 +316,84 @@ describe("REQ-0173 split WAL write profile governed read surface (admission gate
   });
 
 });
+
+/**
+ * REQ-0213 SC-03 (H-C) — the control admission pause also gates the heavy
+ * preview / mutation branches the split write profile admits. Liveness, auth
+ * and the access-write-status read are never gated (main path + escape).
+ */
+describe("REQ-0213 control admission pause on heavy preview and mutation branches", () => {
+  const stubs = {
+    splitWalWrite: {} as import("../runtime/split-wal-write-runtime.js").SplitWalWriteRuntimePorts,
+    splitWalRoleWrite: {} as import("../runtime/split-wal-role-write.js").SplitWalRoleWritePort,
+    rowPolicyPreviewAuthority: async () => null,
+    accessWriteStatusWalLookup: { lookupOperationReceipt: () => ({ status: "unknown" }) } as never
+  };
+  type Call = { method: "GET" | "POST" | "PATCH" | "DELETE"; url: string; payload?: object };
+  const gated: Call[] = [
+    { method: "POST", url: "/api/admin/roles/preview-row-policy", payload: { roleId: "r", tables: [] } },
+    { method: "POST", url: "/api/admin/row-policy/templates/batch", payload: { tables: [] } },
+    { method: "PATCH", url: "/api/admin/roles/some_role", payload: {} },
+    { method: "PATCH", url: "/api/admin/agents/some_agent", payload: {} },
+    { method: "POST", url: "/api/admin/roles", payload: {} },
+    { method: "DELETE", url: "/api/admin/agents/some_agent" }
+  ];
+  const ungated: Call[] = [
+    { method: "GET", url: "/api/livez" },
+    { method: "GET", url: "/api/readyz" },
+    { method: "GET", url: "/api/health" },
+    { method: "GET", url: "/api/admin/access-write-status/op_1" },
+    { method: "POST", url: "/api/auth/login", payload: {} },
+    { method: "POST", url: "/api/auth/logout", payload: {} }
+  ];
+
+  it("returns 429 WORKLOAD_CAPACITY_BUSY + Retry-After while paused, never gates the escape routes, and restores original statuses afterwards", async () => {
+    const { buildServer } = await import("../index.js");
+    const { resetAuditDbForTests } = await import("../admin/audit.js");
+    resetAuditDbForTests();
+    const controlAdmissionPaused = vi.fn(async () => false);
+    const app = buildServer({ splitReadOnlyTest: true, controlAdmissionPaused, ...stubs });
+    const statuses = async (calls: Call[]) => {
+      const out: number[] = [];
+      for (const call of calls) {
+        const res = await app.inject({ method: call.method, url: call.url, payload: call.payload });
+        out.push(res.statusCode);
+      }
+      return out;
+    };
+    try {
+      const gatedBefore = await statuses(gated);
+      const ungatedBefore = await statuses(ungated);
+      expect(gatedBefore).not.toContain(429);
+      expect(ungatedBefore).not.toContain(429);
+
+      controlAdmissionPaused.mockResolvedValue(true);
+      for (const call of gated) {
+        const res = await app.inject({ method: call.method, url: call.url, payload: call.payload });
+        expect([call.method, call.url, res.statusCode]).toEqual([call.method, call.url, 429]);
+        expect(res.headers["retry-after"]).toBe("1");
+        expect(res.json()).toMatchObject({ error: { code: "WORKLOAD_CAPACITY_BUSY" } });
+      }
+      expect(await statuses(ungated)).toEqual(ungatedBefore);
+
+      controlAdmissionPaused.mockResolvedValue(false);
+      expect(await statuses(gated)).toEqual(gatedBefore);
+      expect(await statuses(ungated)).toEqual(ungatedBefore);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("does not consult the pause for routes the profile never admits (default-deny unchanged)", async () => {
+    const { buildServer } = await import("../index.js");
+    const controlAdmissionPaused = vi.fn(async () => true);
+    const app = buildServer({ splitReadOnlyTest: true, controlAdmissionPaused });
+    try {
+      const res = await app.inject({ method: "POST", url: "/api/admin/roles", payload: {} });
+      expect(res.statusCode).toBe(503);
+      expect(res.json()).toMatchObject({ error: { code: "ACCESS_GUARD_SYNC_UNAVAILABLE" } });
+    } finally {
+      await app.close();
+    }
+  });
+});

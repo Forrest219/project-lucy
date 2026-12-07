@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { beginHeavyWrite, heavyWriteActive } from "../runtime/heavy-write-activity.js";
+import {
+  beginHeavyWrite,
+  heavyWriteActive,
+  heavyWriteCoolingDown,
+  resetHeavyWriteCooldownForTests
+} from "../runtime/heavy-write-activity.js";
 import { DiagnosticSnapshotService } from "../runtime/diagnostic-snapshot.js";
 
 describe("heavy write activity", () => {
@@ -12,6 +17,31 @@ describe("heavy write activity", () => {
     expect(heavyWriteActive()).toBe(true);
     second();
     expect(heavyWriteActive()).toBe(false);
+  });
+});
+
+describe("heavy write cooldown (REQ-0213 SC-12)", () => {
+  afterEach(() => resetHeavyWriteCooldownForTests());
+
+  it("is not active but cooling for the declared window after the write ends", () => {
+    let now = 1_000;
+    const clock = () => now;
+    const end = beginHeavyWrite({ cooldownMs: 5_000, now: clock });
+    expect(heavyWriteActive()).toBe(true);
+    expect(heavyWriteCoolingDown(clock)).toBe(false);
+    end();
+    expect(heavyWriteActive()).toBe(false);
+    expect(heavyWriteCoolingDown(clock)).toBe(true);
+    now = 1_000 + 4_999;
+    expect(heavyWriteCoolingDown(clock)).toBe(true);
+    now = 1_000 + 5_000;
+    expect(heavyWriteCoolingDown(clock)).toBe(false);
+  });
+
+  it("a write without a cooldown leaves no window", () => {
+    const end = beginHeavyWrite();
+    end();
+    expect(heavyWriteCoolingDown()).toBe(false);
   });
 });
 

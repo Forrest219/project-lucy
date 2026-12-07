@@ -301,7 +301,7 @@ import {
 } from "./runtime/diagnostic-snapshot.js";
 import { backgroundSlotBusy, tryAcquireBackgroundSlot, withBackgroundSlot } from "./runtime/background-slot.js";
 import { runInAccessConfigParseScope } from "./proxy/access-config-parse-scope.js";
-import { beginHeavyWrite } from "./runtime/heavy-write-activity.js";
+import { beginHeavyWrite, HEAVY_WRITE_HELPER_COOLDOWN_MS } from "./runtime/heavy-write-activity.js";
 import { recoverControlProjectionCursor, recoverProxyResponseLedger } from "./runtime/response-ledger-startup.js";
 import { recordProjectionStatus } from "./proxy/audit-write-health.js";
 import { registerWebSecurity } from "./web-security.js";
@@ -1087,7 +1087,7 @@ export function buildServer(options: {
   if (options.splitReadOnlyTest) {
     app.addHook("onRequest", (request, reply, done) => {
       if (request.method !== "GET" && request.method !== "HEAD" && request.url.startsWith("/api/admin/")) {
-        reply.raw.once("close", beginHeavyWrite());
+        reply.raw.once("close", beginHeavyWrite({ cooldownMs: HEAVY_WRITE_HELPER_COOLDOWN_MS }));
         // One parse per distinct access.yaml text for the whole write (REQ-0172).
         runInAccessConfigParseScope(() => done());
         return;
@@ -1110,14 +1110,19 @@ export function buildServer(options: {
         (options.rowPolicyPreviewAuthority && (route === "/api/admin/access-map" || SPLIT_WAL_SUMMARY.test(route))) ||
         (options.splitWalWrite && SPLIT_WAL_ADDITIONAL_READS.some((allowed) => allowed.test(route)))
       );
-      if ((governanceRead || walGovernanceRead) && await options.controlAdmissionPaused?.()) {
+      // REQ-0213 SC-03 — one pause gate for heavy reads AND the heavy preview /
+      // mutation branches below; liveness, auth and access-write-status stay
+      // outside it. Returns true after answering 429.
+      const refuseWhilePaused = async (): Promise<boolean> => {
+        if (!(await options.controlAdmissionPaused?.())) return false;
         const error = new WorkloadCapacityBusyError();
         await reply.header("Retry-After", String(error.retryAfterSeconds)).code(error.statusCode).send({
           ok: false,
           error: { code: error.code, message: error.message }
         });
-        return;
-      }
+        return true;
+      };
+      if ((governanceRead || walGovernanceRead) && await refuseWhilePaused()) return;
       if (read && (!route.startsWith("/api/") || SPLIT_TEST_READS.has(route) || governanceRead || walGovernanceRead)) return;
       if (request.method === "POST" && (route === "/api/auth/login" || route === "/api/auth/logout")) return;
       // The writable split profile must support first-owner claim on a fresh
@@ -1127,10 +1132,19 @@ export function buildServer(options: {
       if (request.method === "POST" && options.rowPolicyPreviewAuthority && (
         route === "/api/admin/roles/preview-row-policy" || route === "/api/admin/row-policy/setup-wizard" ||
         (route.endsWith("/preview") && SPLIT_WAL_SUMMARY.test(route.slice(0, -"/preview".length)))
-      )) return;
+      )) {
+        await refuseWhilePaused();
+        return;
+      }
       // REQ-0171 T09 — 单独显式开关放行的唯一写口：既有正式 Role 的 description-only PATCH。
-      if (request.method === "PATCH" && options.splitWalRoleWrite && SPLIT_WAL_ROLE_DESCRIPTION_WRITE.test(route)) return;
-      if (options.splitWalWrite && SPLIT_WAL_MUTATIONS[request.method]?.some((allowed) => allowed.test(route))) return;
+      if (request.method === "PATCH" && options.splitWalRoleWrite && SPLIT_WAL_ROLE_DESCRIPTION_WRITE.test(route)) {
+        await refuseWhilePaused();
+        return;
+      }
+      if (options.splitWalWrite && SPLIT_WAL_MUTATIONS[request.method]?.some((allowed) => allowed.test(route))) {
+        await refuseWhilePaused();
+        return;
+      }
       // REQ-0171 D171-01 — 行为注入面只在显式 UAT 开关下放行；未开时仍落入下方默认拒绝兜底。
       if (process.env.LUCY_OPS_STEP_UAT === "1" && route.startsWith("/api/admin/ops-step-uat/")) return;
       await reply.code(503).send({

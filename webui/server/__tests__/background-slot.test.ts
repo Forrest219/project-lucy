@@ -1,12 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   backgroundSlotBusy,
+  configureBackgroundSlotRssCeiling,
+  resetBackgroundSlotRssCeilingForTests,
   tryAcquireBackgroundSlot,
   withBackgroundSlot
 } from "../runtime/background-slot.js";
-import { beginHeavyWrite } from "../runtime/heavy-write-activity.js";
+import { beginHeavyWrite, resetHeavyWriteCooldownForTests } from "../runtime/heavy-write-activity.js";
 
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => {
+  vi.useRealTimers();
+  resetBackgroundSlotRssCeilingForTests();
+  resetHeavyWriteCooldownForTests();
+});
 
 describe("background slot", () => {
   it("admits one periodic helper at a time and releases idempotently", () => {
@@ -28,6 +34,43 @@ describe("background slot", () => {
     expect(tryAcquireBackgroundSlot()).toBeUndefined();
     endWrite();
     expect(backgroundSlotBusy()).toBe(false);
+  });
+});
+
+describe("background slot — REQ-0213 SC-12 write-tail gates", () => {
+  const MIB = 1024 * 1024;
+
+  it("stays busy for the 5 s cooldown after a write ends, then frees", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(10_000);
+    const end = beginHeavyWrite({ cooldownMs: 5_000 });
+    end();
+    expect(backgroundSlotBusy()).toBe(true);
+    expect(tryAcquireBackgroundSlot()).toBeUndefined();
+    vi.setSystemTime(10_000 + 4_999);
+    expect(backgroundSlotBusy()).toBe(true);
+    vi.setSystemTime(10_000 + 5_000);
+    expect(backgroundSlotBusy()).toBe(false);
+    tryAcquireBackgroundSlot()!();
+  });
+
+  it("RSS soft ceiling is off by default (the test process itself is above 450 MiB)", () => {
+    expect(backgroundSlotBusy()).toBe(false);
+  });
+
+  it("refuses the slot at/above the configured RSS ceiling and admits again after it falls", () => {
+    let rss = 400 * MIB;
+    configureBackgroundSlotRssCeiling(450 * MIB, () => rss);
+    const below = tryAcquireBackgroundSlot();
+    expect(below).toBeTypeOf("function");
+    below!();
+    rss = 450 * MIB;
+    expect(backgroundSlotBusy()).toBe(true);
+    expect(tryAcquireBackgroundSlot()).toBeUndefined();
+    rss = 449 * MIB;
+    const again = tryAcquireBackgroundSlot();
+    expect(again).toBeTypeOf("function");
+    again!();
   });
 });
 

@@ -292,6 +292,8 @@ class HeavyWorkCapacityCoordinator {
    */
   stopSchedulingForProcessDrain(): void {
     this.close();
+    // REQ-0213: the independent interactive lane stops admitting too.
+    interactiveLane.close();
   }
 
   /** P1-63 — request cancel of running tickets at drain deadline (within budget). */
@@ -592,10 +594,18 @@ export class InteractiveHeavyLane {
   private running = 0;
   private readonly waiting: InteractiveWaiter[] = [];
   private busyRejections = 0;
+  private closed = false;
 
   constructor(private readonly limits: InteractiveHeavyLaneLimits) {}
 
+  /** Process drain: refuse new admissions and fail every waiter with busy. */
+  close(): void {
+    this.closed = true;
+    for (const waiter of [...this.waiting]) waiter.fail(new WorkloadCapacityBusyError());
+  }
+
   acquire(signal?: AbortSignal): Promise<InteractiveHeavyPermit> {
+    if (this.closed) return Promise.reject(new WorkloadCapacityBusyError());
     if (signal?.aborted) return Promise.reject(signal.reason ?? new Error("interactive heavy work aborted"));
     if (this.running < this.limits.maxRunning) return Promise.resolve(this.grantPermit());
     if (this.waiting.length >= this.limits.maxWaiting) {
