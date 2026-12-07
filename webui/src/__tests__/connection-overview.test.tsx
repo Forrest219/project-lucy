@@ -3207,7 +3207,7 @@ describe("Hive 连接卡片", () => {
     expect(card).toHaveTextContent("分区画像：已分区 1 · 未分区 1 · 不可判定 1");
   });
 
-  const hiveConnection = {
+  const hiveConnection: ConnectionInfo = {
     id: "hive-demo", origin: "hive", driver: "hive", engine: "hive", host: "hs2", port: "10000",
     schemas: ["default"], enabledTables: [], readOnlyExpected: true, transport: "tcp", authKind: "none"
   };
