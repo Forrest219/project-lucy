@@ -348,6 +348,9 @@ Chrome / Edge / 浏览器翻译插件可能会篡改 DOM 文本，造成专业�
 | Remove Invalid Enabled | 移出无效启用 | 清理孤儿、删除脏启用 | 启用表范围页从草稿移除全部无效启用（Spec 116）；tables 未就绪时不可达／禁用（P1-80） |
 | Tables list loading | 正在读取表清单… | 加载中、同步中（过宽） | 启用表范围：该连接 `/tables` pending／无成功 data（P1-80） |
 | Tables list read failed | 表清单读取失败，请重试。 | 缺少 Manifest、无效启用 | 启用表范围：该连接 `/tables` isError；可附重试（P1-80） |
+| Request Budget Exceeded | 本次计算耗时过长，已停止。请稍后重试，或缩小范围。（请求编号：…） | 超时、504、REQUEST_BUDGET_EXCEEDED（裸露）；服务故障 | 行级策略预览／模板批量超过请求预算（408，REQ-0213 SC-02）；`请求编号` 随响应附带，需加 `notranslate` |
+| Workload Busy | 任务较多，请稍后重试。 | 429、WORKLOAD_CAPACITY_BUSY、排队、限流（裸露） | 交互重活通道满（429，REQ-0213 SC-03）；沿用既有 `WORKLOAD_CAPACITY_BUSY` 文案 |
+| Heavy Request Gateway Failure | 服务暂不可用，请稍后重试。 | 504、503、502、响应格式无效（对网关 HTML 失败） | 行级策略预览／模板批量遇网关 502／503／504／408 且响应非 Lucy JSON 时的面板失败条；附「重试」按钮（REQ-0213 SC-01）；与 Manual Refresh Entry 的「刷新」并存，本行失败条按钮沿用 Spec／HPH-01 的「重试」 |
 | Live Catalog | 库内目录 | 物理扫描（作主标签） | Owner 按需只读目录查询结果 |
 | Refresh Live Catalog | 重新拉取库内目录 | 刷新本地目录（易混） | 仅 bypass TTL 重查物理库 |
 | Select Schema | 选择 Schema | 选择架构、选择模式 | Add Schema 下拉候选 |
