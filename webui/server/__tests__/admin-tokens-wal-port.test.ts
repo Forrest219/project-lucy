@@ -84,7 +84,10 @@ defaults:
     - sql_execution
 `;
 
-type MutableSnapshotAgent = Omit<WalTokenSnapshotAgent, "tokens"> & { tokens: WalTokenSnapshotToken[] };
+type MutableSnapshotAgent = Omit<WalTokenSnapshotAgent, "tokens" | "objectVersion"> & {
+  tokens: WalTokenSnapshotToken[];
+  objectVersion: number;
+};
 
 function hashOf(plaintext: string): string {
   return "sha256:" + createHash("sha256").update(plaintext).digest("hex");

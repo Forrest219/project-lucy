@@ -266,13 +266,16 @@ export interface WalTokenMutationResult {
 
 export type WalTokenMutationConflictReason = "object_version_changed" | "forbidden" | "joint_commit_rejected";
 
+type WalTokenMutationApplied<S extends "committed" | "replayed"> = {
+  readonly status: S;
+  readonly policyRev: number;
+  readonly ack: WalTokenPolicyAck | null;
+  readonly result: WalTokenMutationResult;
+};
+
 export type WalTokenMutationOutcome = { readonly operationId?: string } & (
-  | {
-      readonly status: "committed" | "replayed";
-      readonly policyRev: number;
-      readonly ack: WalTokenPolicyAck | null;
-      readonly result: WalTokenMutationResult;
-    }
+  | WalTokenMutationApplied<"committed">
+  | WalTokenMutationApplied<"replayed">
   | { readonly status: "conflict"; readonly reason: WalTokenMutationConflictReason }
   | { readonly status: "unavailable"; readonly reason: string });
 
