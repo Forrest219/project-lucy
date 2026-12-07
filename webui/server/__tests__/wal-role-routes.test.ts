@@ -690,6 +690,30 @@ describe("REQ-0171 T09 full route slice — PATCH through the WAL port", () => {
     }
   });
 
+  it("tells the owner to revoke historical credentials when the shared-role first grant is refused", async () => {
+    const app = await buildRoleApp();
+    try {
+      fixture.state.failNextCommit = {
+        kind: "not_committed",
+        operationId: randomUUID(),
+        reason: "JOINT_COMMIT_REJECTED"
+      };
+      const response = await patchRole(app, "analyst", {
+        dryRun: false,
+        version: await walVersion(),
+        patch: { description: "denied by WAL joint commit" }
+      });
+      expect(response.statusCode).toBe(409);
+      expect(response.json().error).toMatchObject({
+        code: "JOINT_COMMIT_REJECTED",
+        message: expect.stringContaining("吊销")
+      });
+      expect(fixture.state.policyRev).toBe(1);
+    } finally {
+      await app.close();
+    }
+  });
+
   it("holds the owner gate for ops-carrying patches", async () => {
     const app = await buildRoleApp();
     try {

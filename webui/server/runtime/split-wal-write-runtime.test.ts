@@ -562,6 +562,44 @@ describe("split-wal-write-runtime (REQ-0171 T09 full write integration)", () => 
     }
   });
 
+  it("retries the same credential action after a proved WAL rollback without reusing its failed receipt", async () => {
+    const fixture = await createFixture();
+    try {
+      const { db } = fixture.writer;
+      const mutation = {
+        operationId: "op-token-revoke-rollback",
+        actor: "account:acc-1",
+        actorIsOwner: true,
+        requestDigest: sha256Hex("op-token-revoke-rollback"),
+        expectedVersion: 1,
+        change: {
+          op: "revoke" as const, tokenHash: hash(1),
+          expect: { agentId: "agent-1", issuedAt: T0, expiresAt: null }, reason: "manual_revoke"
+        }
+      };
+      db.exec("CREATE TRIGGER revoke_fault BEFORE INSERT ON revoked_tokens BEGIN SELECT RAISE(ABORT, 'fixture'); END;");
+      const failed = await fixture.runtime.ports.tokens.mutateToken(mutation);
+      expect(failed).toMatchObject({ status: "unavailable", reason: "WRITE_TRANSACTION_ROLLED_BACK" });
+      expect(readWalOperationReceipt(db, mutation.operationId)).toMatchObject({ kind: "not_committed" });
+      expect(db.prepare("SELECT 1 FROM revoked_tokens WHERE token_hash = ?").get(hash(1))).toBeUndefined();
+      db.exec("DROP TRIGGER revoke_fault;");
+
+      const retried = await fixture.runtime.ports.tokens.mutateToken(mutation);
+      expect(retried).toMatchObject({
+        status: "committed", policyRev: 2,
+        operationId: expect.stringMatching(/^[a-f0-9-]{36}$/)
+      });
+      expect(retried.operationId).not.toBe(mutation.operationId);
+      expect(await fixture.runtime.ports.tokens.mutateToken(mutation)).toMatchObject({
+        status: "replayed", policyRev: 2, operationId: retried.operationId
+      });
+      expect(readWalOperationReceipt(db, mutation.operationId)).toMatchObject({ kind: "not_committed" });
+      expect(db.prepare("SELECT 1 FROM revoked_tokens WHERE token_hash = ?").get(hash(1))).toBeDefined();
+    } finally {
+      await fixture.close();
+    }
+  });
+
   it("row-policy template create commits through the shared writer + activation seam", async () => {
     const fixture = await createFixture();
     try {

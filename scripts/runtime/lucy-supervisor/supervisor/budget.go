@@ -55,6 +55,11 @@ func decideRSS(treeBytes, pauseAt, replaceAt, hysteresis int64, paused bool) rss
 	return rssDecision{Paused: paused}
 }
 
+// EnvV8OldSpaceMiB hands the enforced V8 old-gen budget to children whose
+// argv[0] is a wrapper script (not node), so injectHeapFlag cannot reach the
+// real node exec. The wrapper must turn it into --max-old-space-size.
+const EnvV8OldSpaceMiB = "LUCY_V8_OLD_SPACE_MIB"
+
 // nodeHeapFlag reports whether argv already pins --max-old-space-size and
 // with what value.
 func nodeHeapFlag(argv []string) (present bool, value int, err error) {

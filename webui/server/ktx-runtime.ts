@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { boundedNodeChildEnv } from "./runtime/bounded-child-env.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -26,7 +27,8 @@ export async function readKtxRuntimeStatus(): Promise<KtxRuntimeStatus> {
   try {
     const { stdout } = await execFileAsync("ktx", ["admin", "runtime", "status"], {
       timeout: 15_000,
-      maxBuffer: 256 * 1024
+      maxBuffer: 256 * 1024,
+      env: boundedNodeChildEnv()
     });
     const text = stdout.trim();
     if (/^status:\s*ready/m.test(text)) {

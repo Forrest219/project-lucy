@@ -727,3 +727,37 @@ describe("trace/evidence — REQ-0133 Phase C chunked purge", () => {
     expect(second.hasMore).toBe(false);
   });
 });
+
+describe("trace/evidence — purge candidate selection streams the trace list", () => {
+  it("deletes aged traces first, then the oldest over the row cap, and keeps protected and newest", async () => {
+    const { db, cleanup } = createTempDb();
+    try {
+      const at = (traceId: string, startedAt: string) =>
+        writeTraceEvent(db, {
+          traceId, spanId: `${traceId}-s`, spanType: "mcp_tools_call", actorKind: "agent", actorId: "a1", status: "ok", startedAt
+        });
+      at("aged-1", "2026-01-01T00:00:00.000Z");
+      at("aged-2", "2026-01-02T00:00:00.000Z");
+      at("protected-old", "2026-01-03T00:00:00.000Z");
+      db.prepare(`UPDATE trace_events SET created_at = ? WHERE trace_id IN ('aged-1','aged-2','protected-old')`)
+        .run("2026-01-01T00:00:00.000Z");
+      for (let i = 1; i <= 6; i += 1) at(`new-${i}`, `2026-08-1${i}T00:00:00.000Z`);
+      for (let i = 1; i <= 6; i += 1) {
+        db.prepare(`UPDATE trace_events SET created_at = ? WHERE trace_id = ?`).run(`2026-08-1${i}T00:00:00.000Z`, `new-${i}`);
+      }
+      const result = await purgeTraceEvidence(db, {
+        now: new Date("2026-08-20T00:00:00.000Z"),
+        retentionDays: 30,
+        maxRows: 5,
+        protectedTraceIds: ["protected-old"],
+        incrementalVacuumPages: 0
+      });
+      const ids = (db.prepare(`SELECT DISTINCT trace_id AS id FROM trace_events ORDER BY id`).all() as Array<{ id: string }>)
+        .map((row) => row.id);
+      expect(ids).toEqual(["new-3", "new-4", "new-5", "new-6", "protected-old"]);
+      expect(result.deletedTraceEvents).toBe(4);
+    } finally {
+      cleanup();
+    }
+  });
+});

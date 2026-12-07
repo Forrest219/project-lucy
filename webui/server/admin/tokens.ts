@@ -266,7 +266,7 @@ export interface WalTokenMutationResult {
 
 export type WalTokenMutationConflictReason = "object_version_changed" | "forbidden" | "joint_commit_rejected";
 
-export type WalTokenMutationOutcome =
+export type WalTokenMutationOutcome = { readonly operationId?: string } & (
   | {
       readonly status: "committed" | "replayed";
       readonly policyRev: number;
@@ -274,7 +274,7 @@ export type WalTokenMutationOutcome =
       readonly result: WalTokenMutationResult;
     }
   | { readonly status: "conflict"; readonly reason: WalTokenMutationConflictReason }
-  | { readonly status: "unavailable"; readonly reason: string };
+  | { readonly status: "unavailable"; readonly reason: string });
 
 export interface WalTokenRouteMutation {
   /** 稳定操作 ID：同一规范请求（同 actor、同元组、同状态缝）的重放产生同一 ID。 */
@@ -382,7 +382,7 @@ function walActorSeal(request: FastifyRequest): { actor: string; actorIsOwner: b
 
 /**
  * 稳定操作身份：同一 actor 对同一规范请求元组的重放得到同一 operationId。
- * 元组含状态缝（签发为目标 Agent 当前已提交哈希全集；吊销/续期为旧凭据哈希），
+ * 元组含状态缝（签发为目标 Agent 对象版本及已提交哈希全集；吊销/续期为旧凭据哈希），
  * 使「吊销后重新签发」等真实新操作获得新 ID，而纯重放自然去重。运行期生成的
  * 随机时间戳（created / revokedAt）不参与——重放不得因时钟漂移产生新操作。
  */
@@ -392,13 +392,16 @@ function walOperationIdentity(
   tuple: Record<string, unknown>
 ): { operationId: string; requestDigest: string } {
   const requestDigest = sha256Hex(stableJson({ scope: "lucy-admin-tokens", kind, ...tuple }));
-  const bytes = Buffer.from(sha256Hex(`${actor}\n${requestDigest}`).slice(0, 32), "hex");
+  return { operationId: deriveWalTokenOperationId(`${actor}\n${requestDigest}`), requestDigest };
+}
+
+export function deriveWalTokenOperationId(seed: string): string {
+  const bytes = Buffer.from(sha256Hex(seed).slice(0, 32), "hex");
   // RFC 9562 UUIDv8 leaves these bits available for the hash-based identity.
   bytes[6] = (bytes[6] & 0x0f) | 0x80;
   bytes[8] = (bytes[8] & 0x3f) | 0x80;
   const hex = bytes.toString("hex");
-  const operationId = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-  return { operationId, requestDigest };
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 function walAckFields(ack: WalTokenPolicyAck | null): Record<string, unknown> {
@@ -425,6 +428,19 @@ function walUnconfirmedMutationReply(reply: FastifyReply, operationId: string, p
     error: { code: "WAL_TOKEN_WRITE_UNCONFIRMED", message: "凭据操作结果待确认，请使用操作编号核对。" },
     data: { operationId, ...(persisted ? { persisted, runtimeAck: false } : {}) }
   });
+}
+
+function walUnavailableMutationReply(
+  reply: FastifyReply, operationId: string, reason: string
+) {
+  if (reason === "WRITE_TRANSACTION_ROLLED_BACK") {
+    return reply.status(503).send({
+      ok: false,
+      error: { code: "WAL_TOKEN_WRITE_ROLLED_BACK", message: "凭据操作未提交，请重试。" },
+      data: { operationId }
+    });
+  }
+  return walUnconfirmedMutationReply(reply, operationId);
 }
 
 function walConflictReply(reply: FastifyReply, reason: WalTokenMutationConflictReason) {
@@ -892,7 +908,9 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
           label,
           device_name: deviceName,
           expires_at,
-          // 状态缝：本次读到的已提交凭据哈希全集；「吊销后重新签发」自然得到新操作。
+          // The committed version also changes when revocation returns the
+          // Agent to the same set of active token hashes.
+          agentObjectVersion: walAgent.objectVersion,
           committedTokenHashes: user.tokens.map((t) => t.hash).sort()
         });
         const outcome = await callWalPortMutation(walPort, {
@@ -913,10 +931,11 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
             }
           }
         });
+        if ((outcome.status === "committed" || outcome.status === "replayed") &&
+            walAgent.holdsWaveAWrite && outcome.ack?.policyRuntimeAck !== true) {
+          return walUnconfirmedMutationReply(reply, outcome.operationId ?? identity.operationId, true);
+        }
         if (outcome.status === "committed") {
-          if (walAgent.holdsWaveAWrite && outcome.ack?.policyRuntimeAck !== true) {
-            return walUnconfirmedMutationReply(reply, identity.operationId, true);
-          }
           return {
             ok: true,
             data: {
@@ -928,7 +947,7 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
               device_name: deviceName,
               created,
               expires_at,
-              operationId: identity.operationId,
+              operationId: outcome.operationId ?? identity.operationId,
               policyRev: outcome.policyRev,
               ...walAckFields(outcome.ack),
               gate,
@@ -948,7 +967,7 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
               label: outcome.result.label ?? label,
               device_name: deviceName,
               expires_at: outcome.result.expires_at ?? expires_at,
-              operationId: identity.operationId,
+              operationId: outcome.operationId ?? identity.operationId,
               policyRev: outcome.policyRev,
               ...walAckFields(outcome.ack),
               gate
@@ -956,7 +975,7 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
           };
         }
         if (outcome.status === "conflict") return walConflictReply(reply, outcome.reason);
-        return walUnconfirmedMutationReply(reply, identity.operationId);
+        return walUnavailableMutationReply(reply, outcome.operationId ?? identity.operationId, outcome.reason);
       }
 
       const updatedUser = { ...user, tokens: [...user.tokens, newToken] };
@@ -1252,13 +1271,16 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
           }
         });
         if (outcome.status === "committed" || outcome.status === "replayed") {
+          if (walAgent.holdsWaveAWrite && outcome.ack?.policyRuntimeAck !== true) {
+            return walUnconfirmedMutationReply(reply, outcome.operationId ?? identity.operationId, true);
+          }
           return {
             ok: true,
             data: {
               written: true,
               ...(outcome.status === "replayed" ? { replayed: true } : {}),
               revokedAt: outcome.result.revokedAt ?? revokedAt,
-              operationId: identity.operationId,
+              operationId: outcome.operationId ?? identity.operationId,
               policyRev: outcome.policyRev,
               ...walAckFields(outcome.ack),
               gate
@@ -1266,7 +1288,7 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
           };
         }
         if (outcome.status === "conflict") return walConflictReply(reply, outcome.reason);
-        return walUnconfirmedMutationReply(reply, identity.operationId);
+        return walUnavailableMutationReply(reply, outcome.operationId ?? identity.operationId, outcome.reason);
       }
 
       const updatedUser = { ...user, tokens: user.tokens.filter((t) => t.label !== label) };
@@ -1647,6 +1669,9 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
           }
         });
         if (outcome.status === "committed" || outcome.status === "replayed") {
+          if (walAgent.holdsWaveAWrite && outcome.ack?.policyRuntimeAck !== true) {
+            return walUnconfirmedMutationReply(reply, outcome.operationId ?? identity.operationId, true);
+          }
           return {
             ok: true,
             data: {
@@ -1656,7 +1681,7 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
               old_expires_at: oldExpires,
               expires_at: outcome.result.expires_at ?? expires_at,
               repair: isRepair,
-              operationId: identity.operationId,
+              operationId: outcome.operationId ?? identity.operationId,
               policyRev: outcome.policyRev,
               ...walAckFields(outcome.ack),
               gate
@@ -1664,7 +1689,7 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
           };
         }
         if (outcome.status === "conflict") return walConflictReply(reply, outcome.reason);
-        return walUnconfirmedMutationReply(reply, identity.operationId);
+        return walUnavailableMutationReply(reply, outcome.operationId ?? identity.operationId, outcome.reason);
       }
 
       const updatedTokens = user.tokens.map((t) =>

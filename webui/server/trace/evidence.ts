@@ -910,6 +910,8 @@ function selectPurgeCandidates(
       .filter((id) => id && !params.protectedSet.has(id))
   );
 
+  // Streamed, not materialised: at the row cap this list holds every trace id and
+  // an `.all()` here cost the maintenance worker ~250 MiB of heap every minute.
   const oldestOrder = database
     .prepare(
       `SELECT trace_id AS traceId, MIN(created_at) AS firstSeen
@@ -917,17 +919,23 @@ function selectPurgeCandidates(
        GROUP BY trace_id
        ORDER BY firstSeen ASC`
     )
-    .all() as Array<{ traceId: string }>;
+    .iterate() as IterableIterator<{ traceId: string }>;
 
   const totalRows = countTraceStoreRows(database);
   const fileBytes = estimateTraceStoreFileBytes(database);
   const candidates: PurgeCandidate[] = [];
   let remainingRows = totalRows;
+  let agedSeen = 0;
   for (const row of oldestOrder) {
     if (!row.traceId || params.protectedSet.has(row.traceId)) continue;
     const isAged = agedIds.has(row.traceId);
+    if (isAged) agedSeen += 1;
     const needCapacity = remainingRows > params.maxRows || fileBytes > params.maxBytes;
-    if (!isAged && !needCapacity) continue;
+    if (!isAged && !needCapacity) {
+      // Capacity need only shrinks and every aged id is behind us: nothing later qualifies.
+      if (agedSeen >= agedIds.size) break;
+      continue;
+    }
 
     const counts = database
       .prepare(

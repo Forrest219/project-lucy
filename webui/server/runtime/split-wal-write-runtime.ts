@@ -43,6 +43,7 @@ import path from "node:path";
 import { serialize } from "node:v8";
 import type { YamlAccessConfig, YamlUser } from "../admin/access-config.js";
 import { roleSetHasControlPlaneWriteBinding } from "../admin/req0161-first-grant.js";
+import { deriveWalTokenOperationId } from "../admin/tokens.js";
 import {
   resolveWidePackageBusinessConnectionIds,
   rolesTouchAllEnabledWidePackage
@@ -948,22 +949,30 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
 
     async mutateToken(mutation): Promise<WalTokenMutationOutcome> {
       const agentId = mutation.change.op === "issue" ? mutation.change.agentId : mutation.change.expect.agentId;
+      let operationId = mutation.operationId;
 
       // Exact durable replay arbitration BEFORE the Agent-CAS seal: a replayed
       // commit already moved the object version, so only the claims kernel's
       // (operationId, actor, requestDigest) triple may answer it.
       let durableReplay: WalRuntimeReceipt | undefined;
       try {
-        const prior = service.replay({
-          operationId: mutation.operationId, actor: mutation.actor, requestDigest: mutation.requestDigest
+        const replay = () => service.replay({
+          operationId, actor: mutation.actor, requestDigest: mutation.requestDigest
         });
+        let prior = replay();
+        // A proven rollback keeps its original receipt. Retrying the same
+        // credential action must still work even when the Agent version did not move.
+        for (let attempt = 1; prior.status === "not_committed"; attempt += 1) {
+          operationId = deriveWalTokenOperationId(`lucy-admin-tokens-retry\n${mutation.operationId}\n${attempt}`);
+          prior = replay();
+        }
         if (prior.status === "committed") durableReplay = prior.receipt;
         else if (prior.status === "actor_mismatch" || prior.status === "payload_mismatch") {
           return { status: "conflict", reason: "forbidden" };
         } else if (prior.status === "claimed") {
-          return { status: "unavailable", reason: "OPERATION_IN_PROGRESS" };
+          return { status: "unavailable", reason: "OPERATION_IN_PROGRESS", operationId };
         } else if (prior.status === "recovery_required") {
-          return { status: "unavailable", reason: "ACCESS_RECOVERY_REQUIRED" };
+          return { status: "unavailable", reason: "ACCESS_RECOVERY_REQUIRED", operationId };
         }
       } catch {
         return { status: "unavailable", reason: "wal_port_error" };
@@ -996,7 +1005,7 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
         const outcome = await service.submit(
           { actor: mutation.actor, actorIsOwner: mutation.actorIsOwner },
           {
-            operationId: mutation.operationId,
+            operationId,
             requestDigest: mutation.requestDigest,
             writerGeneration: ++writerEpoch,
             baselineDigest: state.digest,
@@ -1019,7 +1028,7 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
             receipt = outcome.receipt;
             break;
           case "in_progress":
-            return { status: "unavailable", reason: "OPERATION_IN_PROGRESS" };
+            return { status: "unavailable", reason: "OPERATION_IN_PROGRESS", operationId };
           case "refused":
             switch (outcome.reason) {
               case "object_version_changed":
@@ -1041,9 +1050,9 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
           case "not_committed":
             // Provably no durable write happened: honest pending/unknown stay
             // retryable; the reason string is diagnostic, never an ack.
-            return { status: "unavailable", reason: outcome.reason };
+            return { status: "unavailable", reason: outcome.reason, operationId };
           case "recovery_required":
-            return { status: "unavailable", reason: "ACCESS_RECOVERY_REQUIRED" };
+            return { status: "unavailable", reason: "ACCESS_RECOVERY_REQUIRED", operationId };
         }
       }
 
@@ -1056,6 +1065,7 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
         : null;
       return {
         status: durableReplay ? "replayed" : "committed",
+        operationId,
         policyRev: receipt.policyRev,
         ack,
         result

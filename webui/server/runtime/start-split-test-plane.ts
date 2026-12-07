@@ -29,6 +29,7 @@ import {
   ACCESS_POLICY_ACTIVATE, ACCESS_POLICY_CONFIRM_CURRENT, ACCESS_POLICY_LEGACY_SWITCH,
   confirmCurrentWalPolicy, createAccessWriteGuardSync
 } from "./access-guard-client.js";
+import { withBackgroundSlot } from "./background-slot.js";
 import { createControlToolHandlers, forwardControlTool } from "./control-tool-channel.js";
 import { bindControlOpsAuthority, createChannelAuthorityResolver } from "./ops-authority-seam.js";
 import { putNarrowingGuard } from "./authorization-write-liveness.js";
@@ -80,18 +81,25 @@ function installExitHandlers(projectRoot: string, stop: () => Promise<unknown>):
 
 function scheduleTraceMaintenance(projectRoot: string): () => Promise<void> {
   let running: Worker | undefined;
+  let queued = false;
   const auditPath = resolveAuditDbFilePath(projectRoot);
   function schedule() {
-    if (running) return;
-    running = new Worker(new URL("./trace-maintenance-worker.mjs", import.meta.url), {
-      execArgv: [], resourceLimits: { maxOldGenerationSizeMb: 64 }, workerData: { auditPath }
-    });
-    running.unref();
-    running.on("message", (result) => {
-      if (result?.ok !== true) console.warn("[trace-maintenance] audit maintenance deferred");
-    });
-    running.on("error", () => console.warn("[trace-maintenance] audit maintenance worker unavailable"));
-    running.on("exit", () => { running = undefined; });
+    if (running || queued) return;
+    queued = true;
+    // The Worker shares the control plane's one periodic-helper slot: it no
+    // longer lands on the same second as the ktx probe or diagnostic child.
+    void withBackgroundSlot(() => new Promise<void>((resolve) => {
+      running = new Worker(new URL("./trace-maintenance-worker.mjs", import.meta.url), {
+        execArgv: [], resourceLimits: { maxOldGenerationSizeMb: 64 }, workerData: { auditPath }
+      });
+      running.unref();
+      running.on("message", (result) => {
+        if (result?.ok !== true) console.warn("[trace-maintenance] audit maintenance deferred");
+      });
+      running.on("error", () => console.warn("[trace-maintenance] audit maintenance worker unavailable"));
+      running.on("exit", () => { running = undefined; resolve(); });
+    })).catch(() => console.warn("[trace-maintenance] audit maintenance worker unavailable"))
+      .finally(() => { queued = false; });
   }
   const timer = setInterval(schedule, 60_000);
   timer.unref();

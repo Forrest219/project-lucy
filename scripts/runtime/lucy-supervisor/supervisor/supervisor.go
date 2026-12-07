@@ -210,6 +210,9 @@ func (s *Supervisor) spawnChild(rt *childRT, now time.Time, reason string) error
 	rt.budgetDone = false
 	if b := rt.cfg.Budget; b != nil {
 		argv = injectHeapFlag(argv, b.V8OldSpaceMiB)
+		if b.V8OldSpaceMiB > 0 {
+			env = envPut(env, EnvV8OldSpaceMiB, strconv.Itoa(b.V8OldSpaceMiB))
+		}
 		cpu, err := chooseCPU(s.allowedCPUs(), b.CPU)
 		if err != nil {
 			return fmt.Errorf("%s budget cpu: %w", rt.cfg.Name, err)
