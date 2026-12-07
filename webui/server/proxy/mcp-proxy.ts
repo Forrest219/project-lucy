@@ -425,8 +425,18 @@ export function classifyUpstreamLane(rpcMethod: string | undefined, toolName: un
 export class UpstreamLaneGate {
   private readonly state = new Map<string, { running: number; waiters: Array<() => void> }>();
   constructor(private readonly caps: Record<UpstreamLane, { running: number; queue: number; waitMs: number }> = UPSTREAM_LANE_CAPS) {}
-  /** 返回 release；队列满或等待超时返回 null（调用方不得发起上游调用）。 */
-  async acquire(tokenKey: string, lane: UpstreamLane): Promise<(() => void) | null> {
+  /**
+   * 返回 release；队列满、等待超时或客户端已中止返回 null（调用方不得发起上游调用）。
+   * `signal` 中止时立即把排队者移出队列（名额马上让给后来者）；`onAbortQueued` 仅在「确实正在排队时被中止」
+   * 同步触发一次，供调用方在同一 tick 内抢先退账（早于下游 close 的预算结算入队）。
+   */
+  async acquire(
+    tokenKey: string,
+    lane: UpstreamLane,
+    opts?: { signal?: AbortSignal; onAbortQueued?: () => void }
+  ): Promise<(() => void) | null> {
+    const signal = opts?.signal;
+    if (signal?.aborted) return null;
     const cap = this.caps[lane];
     const key = `${tokenKey}\u0000${lane}`;
     let s = this.state.get(key);
@@ -451,13 +461,27 @@ export class UpstreamLaneGate {
     }
     if (st.waiters.length >= cap.queue) return null;
     return await new Promise<(() => void) | null>((resolve) => {
-      const grant = (): void => { clearTimeout(timer); resolve(makeRelease()); };
+      const onAbort = (): void => {
+        const i = st.waiters.indexOf(grant);
+        if (i < 0) return;
+        st.waiters.splice(i, 1);
+        clearTimeout(timer);
+        opts?.onAbortQueued?.();
+        resolve(null);
+      };
+      const grant = (): void => {
+        clearTimeout(timer);
+        signal?.removeEventListener("abort", onAbort);
+        resolve(makeRelease());
+      };
       const timer = setTimeout(() => {
+        signal?.removeEventListener("abort", onAbort);
         const i = st.waiters.indexOf(grant);
         if (i >= 0) st.waiters.splice(i, 1);
         resolve(null);
       }, cap.waitMs);
       st.waiters.push(grant);
+      signal?.addEventListener("abort", onAbort, { once: true });
     });
   }
 }
@@ -9113,11 +9137,36 @@ async function buildDenialRepairPayload(
   try {
     // REQ-0213 SC-06：按 token 三道准入；超时/队列满在任何上游调用之前返回（不取 502/503/504）。
     const upstreamLane = classifyUpstreamLane(rpcMethod, toolName);
+    // REQ-0122／UAT F1 对称：预算层 consume 与容量租约都先于本准入闸。拒绝（队列满／超时／客户端中止）
+    // 时退回 query／meta 准入计数（幂等），并在退账提交后才响应。租约不在此处手动归还：它已由上方
+    // `onMcpWorkSettled`／`releaseOnResponseEnd` 钩子在本请求结算时归还（upstreamStarted=false 即刻释放），
+    // 手动再放会双放。`lucy_query` 的 res.finish 结算见 ticket.settled 守卫：退账成功即不再计 calls／busyMs。
+    let laneRefund: Promise<void> | undefined;
+    const refundLaneAdmission = (): Promise<void> => laneRefund ??= (async () => {
+      if (!questionBudgetEnabled() || rpcMethod !== "tools/call" || !isQuestionDataTool(toolName)) return;
+      if (activeBudgetTicket) {
+        await questionBudget.refundQueryAdmission(activeBudgetTicket).catch(() => undefined);
+        return;
+      }
+      const budgetExempt = resolveWorkloadClass(identity.workloadClass) === "integration"
+        && integrationQuestionBudgetExemptEnabled();
+      if (toolName === "lucy_query" || budgetExempt) return;
+      await questionBudget
+        .refundMetaAdmission(
+          budgetScopeKey(budgetIdentityKey(identity.userId, identity.tokenHashPrefix ?? ""), requestMeta.lucySessionId)
+        )
+        .catch(() => undefined);
+    })();
     const releaseLane = upstreamLane
-      ? await upstreamLaneGate.acquire(identity.tokenHashPrefix || identity.userId, upstreamLane)
+      ? await upstreamLaneGate.acquire(identity.tokenHashPrefix || identity.userId, upstreamLane, {
+          signal: readWait.signal,
+          onAbortQueued: () => { void refundLaneAdmission(); }
+        })
       : undefined;
     if (releaseLane === null) {
+      await refundLaneAdmission();
       const retryAfterMs = UPSTREAM_LANE_CAPS[upstreamLane as UpstreamLane].waitMs;
+      const clientGone = readWait.signal.aborted || res.destroyed || res.writableEnded;
       const responseBody = JSON.stringify({
         jsonrpc: "2.0",
         id: requestId,
@@ -9127,45 +9176,90 @@ async function buildDenialRepairPayload(
           data: { reason: "upstream_busy", retryable: true, retryAfterMs }
         }
       });
-      res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
-      res.end(responseBody);
+      if (!clientGone) {
+        res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+        res.end(responseBody);
+      }
+      const reason = "upstream_busy";
+      let sourceRefs: SourceRef[] = [];
+      if (rpcMethod === "tools/call" && typeof toolName === "string") {
+        try {
+          sourceRefs = await extractSourceRefs(toolName, toolArgs);
+        } catch {
+          // source attribution is best-effort for admission denials.
+        }
+      }
+      const structuredTables = sourceRefs.map((ref) => ref.physicalTable);
+      const tables = [...new Set([...structuredTables, ...queryTables])];
+      recordRequestAudit({
+        ts: new Date().toISOString(),
+        userId: identity.userId,
+        client: identity.client,
+        tool: toolName ?? rpcMethod ?? "unknown",
+        tables: tables.length > 0 ? tables : undefined,
+        argsSummary,
+        ...queryMeta,
+        outcome: "denied",
+        errorDetail: `${reason}:lane=${upstreamLane};retry_after_ms=${retryAfterMs}${clientGone ? ";client_aborted" : ""}`,
+        durationMs: Date.now() - start,
+        responseBytes: clientGone ? 0 : Buffer.byteLength(responseBody),
+        requestId,
+        ...requestMeta,
+        ...(await auditMeta(identity, reason)),
+      }, sourceRefs);
+      if (rpcMethod === "tools/call" && typeof toolName === "string") {
+        recordMcpTraceForTool({
+          traceId,
+          identity,
+          toolName,
+          status: "denied",
+          startedAt: new Date(start).toISOString(),
+          turnId: requestMeta.lucyTurnId ?? null,
+          sessionId: requestMeta.lucySessionId ?? null,
+          requestId,
+          argsSummary,
+          allowed: false,
+          reason,
+          policySource: "rate_limit"
+        });
+      }
       return;
     }
     try {
-    if (rpcMethod === "initialize") {
-      // `initialize` is what establishes the session; never inject one into it.
-      // 上游握手走槽位限额，避免 20 路同发 thrash（见 UPSTREAM_INITIALIZE_MAX_CONCURRENT）。
-      ({ upstream, body: upstreamBody } = await withUpstreamInitializeSlot(async () => {
-        const u = await withUpstreamSpan("upstream_handshake", () => forwardToKtx(req.method ?? "POST", MCP_UPSTREAM_PATH, headersWithOwnedSession(identity, req.headers), outboundBody, undefined, captureUpstreamRequest));
-        const body = await readUpstreamBody(u, {
-          agentId: identity.userId,
-          workloadClass: resolveWorkloadClass(identity.workloadClass)
-        });
-        return { upstream: u, body };
-      }));
-    } else if (bufferedUpstream) {
-      const forwarded = await forwardToKtxWithSession(
-        identity,
-        req.method ?? "POST",
-        MCP_UPSTREAM_PATH,
-        req.headers,
-        outboundBody,
-        captureUpstreamRequest,
-        { toolName: typeof toolName === "string" ? toolName : undefined }
-      );
-      upstream = forwarded.upstream;
-      upstreamBody = forwarded.body;
-      upstreamSession = forwarded.session;
-    } else {
-      upstream = await withUpstreamSpan("upstream_call", () => forwardToKtx(
-        req.method ?? "POST",
-        MCP_UPSTREAM_PATH,
-        headersWithOwnedSession(identity, req.headers),
-        outboundBody,
-        resolveOutboundSession(identity, req.headers),
-        captureUpstreamRequest
-      ));
-    }
+      if (rpcMethod === "initialize") {
+        // `initialize` is what establishes the session; never inject one into it.
+        // 上游握手走槽位限额，避免 20 路同发 thrash（见 UPSTREAM_INITIALIZE_MAX_CONCURRENT）。
+        ({ upstream, body: upstreamBody } = await withUpstreamInitializeSlot(async () => {
+          const u = await withUpstreamSpan("upstream_handshake", () => forwardToKtx(req.method ?? "POST", MCP_UPSTREAM_PATH, headersWithOwnedSession(identity, req.headers), outboundBody, undefined, captureUpstreamRequest));
+          const body = await readUpstreamBody(u, {
+            agentId: identity.userId,
+            workloadClass: resolveWorkloadClass(identity.workloadClass)
+          });
+          return { upstream: u, body };
+        }));
+      } else if (bufferedUpstream) {
+        const forwarded = await forwardToKtxWithSession(
+          identity,
+          req.method ?? "POST",
+          MCP_UPSTREAM_PATH,
+          req.headers,
+          outboundBody,
+          captureUpstreamRequest,
+          { toolName: typeof toolName === "string" ? toolName : undefined }
+        );
+        upstream = forwarded.upstream;
+        upstreamBody = forwarded.body;
+        upstreamSession = forwarded.session;
+      } else {
+        upstream = await withUpstreamSpan("upstream_call", () => forwardToKtx(
+          req.method ?? "POST",
+          MCP_UPSTREAM_PATH,
+          headersWithOwnedSession(identity, req.headers),
+          outboundBody,
+          resolveOutboundSession(identity, req.headers),
+          captureUpstreamRequest
+        ));
+      }
     } finally {
       if (releaseLane) releaseLane();
     }

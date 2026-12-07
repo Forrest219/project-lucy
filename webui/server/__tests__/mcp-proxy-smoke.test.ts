@@ -1765,6 +1765,164 @@ describe("MCP proxy smoke", () => {
     }
   });
 
+  describe("REQ-0213 SC-06: upstream lane rejection restores budget admission", () => {
+    const SCOPE_IDENTITY = () => `smoke_agent|${tokenHash(TOKEN).slice(0, 19)}`;
+    type LaneProxy = {
+      proxyPort: number;
+      upstreamSeen: string[];
+      releaseFirst: () => void;
+      scope: () => import("../proxy/question-experience").BudgetState | null;
+      close: () => Promise<void>;
+      call: (id: string, toolName: "lucy_query" | "lucy_read_source", signal?: AbortSignal) => Promise<Response>;
+    };
+
+    async function laneProxy(lane: "query" | "read", cap: { running: number; queue: number; waitMs: number }): Promise<LaneProxy> {
+      process.env.LUCY_MCP_META_TOKEN_MAX_INFLIGHT = "4";
+      process.env.LUCY_MCP_META_GLOBAL_MAX_INFLIGHT = "8";
+      const upstreamSeen: string[] = [];
+      let releaseFirst: () => void = () => undefined;
+      const firstCanFinish = new Promise<void>((resolve) => { releaseFirst = resolve; });
+      const upstream = createServer(async (req, res) => {
+        const body = JSON.parse(await readRequestBody(req)) as Record<string, unknown>;
+        upstreamSeen.push(String(body.id));
+        if (upstreamSeen.length === 1) await firstCanFinish;
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: { content: [{ type: "text", text: JSON.stringify({ rows: [{ ok: true }], truncated: false }) }] } }));
+      });
+      await new Promise<void>((resolve) => upstream.listen(0, "127.0.0.1", resolve));
+      process.env.LUCY_PROXY_UPSTREAM_HOST = "127.0.0.1";
+      process.env.LUCY_PROXY_UPSTREAM_PORT = String((upstream.address() as AddressInfo).port);
+      const { buildProxy, UPSTREAM_LANE_CAPS } = await import("../proxy/mcp-proxy");
+      const { questionBudget, budgetScopeKey } = await import("../proxy/question-experience");
+      const originalCap = { ...UPSTREAM_LANE_CAPS[lane] };
+      Object.assign(UPSTREAM_LANE_CAPS[lane], cap);
+      const { server, host } = buildProxy();
+      await new Promise<void>((resolve) => server.listen(0, host, resolve));
+      const proxyPort = (server.address() as AddressInfo).port;
+      return {
+        proxyPort,
+        upstreamSeen,
+        releaseFirst: () => releaseFirst(),
+        scope: () => questionBudget.snapshotScope(budgetScopeKey(SCOPE_IDENTITY(), undefined)),
+        close: async () => {
+          releaseFirst();
+          Object.assign(UPSTREAM_LANE_CAPS[lane], originalCap);
+          await new Promise<void>((resolve, reject) => server.close((err) => err ? reject(err) : resolve()));
+          await new Promise<void>((resolve, reject) => upstream.close((err) => err ? reject(err) : resolve()));
+        },
+        call: (id, toolName, signal) => fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
+          method: "POST",
+          signal,
+          headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` },
+          body: JSON.stringify({
+            jsonrpc: "2.0",
+            id,
+            method: "tools/call",
+            params: toolName === "lucy_query"
+              ? { name: "lucy_query", arguments: { connectionId: "mysql-aliyun", measures: ["superstore_orders.sales"], dimensions: [{ field: "superstore_orders.region" }], limit: 10 } }
+              : { name: "lucy_read_source", arguments: { connectionId: "mysql-aliyun", sourceName: "superstore_orders" } }
+          })
+        })
+      };
+    }
+    const waitFor = async (predicate: () => boolean, ms = 2000) => {
+      const deadline = Date.now() + ms;
+      while (!predicate() && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 10));
+    };
+
+    it("lucy_query lane rejection refunds query admission (calls/inflight/attempts) and writes audit + no upstream call", async () => {
+      const proxy = await laneProxy("query", { running: 1, queue: 0, waitMs: 5000 });
+      try {
+        const first = proxy.call("lane-q-first", "lucy_query");
+        await waitFor(() => proxy.upstreamSeen.length === 1);
+        expect(proxy.scope()).toMatchObject({ calls: 1, attempts: 1, inflight: 1 });
+
+        const denied = await proxy.call("lane-q-denied", "lucy_query");
+        const body = await denied.json() as { error?: { code?: number; data?: { reason?: string } } };
+        expect(body.error).toMatchObject({ code: -32000, data: { reason: "upstream_busy" } });
+        expect(proxy.upstreamSeen).toHaveLength(1);
+        // Refund committed before the response: the rejected call is not charged.
+        expect(proxy.scope()).toMatchObject({ calls: 1, attempts: 1, inflight: 1 });
+
+        const audit = await waitForAuditRow("lane-q-denied");
+        expect(audit.tool).toBe("lucy_query");
+        expect(audit.outcome).toBe("denied");
+        expect(audit.decision_reason).toBe("upstream_busy");
+        expect(String(audit.error_detail)).toContain("lane=query");
+
+        proxy.releaseFirst();
+        expect((await first).status).toBe(200);
+        await waitFor(() => (proxy.scope()?.inflight ?? 1) === 0);
+        // Only the real call settled; the rejected one never added calls or busy time.
+        expect(proxy.scope()).toMatchObject({ calls: 1, attempts: 1, inflight: 0 });
+        const afterSettle = proxy.scope()?.busyMs ?? 0;
+        await new Promise((resolve) => setTimeout(resolve, 150));
+        expect(proxy.scope()?.busyMs ?? 0).toBe(afterSettle);
+      } finally {
+        await proxy.close();
+      }
+    });
+
+    it("lucy_read_source lane rejection refunds meta admission", async () => {
+      const proxy = await laneProxy("read", { running: 1, queue: 0, waitMs: 5000 });
+      try {
+        const first = proxy.call("lane-m-first", "lucy_read_source");
+        await waitFor(() => proxy.upstreamSeen.length === 1);
+        expect(proxy.scope()?.metaCalls).toBe(1);
+
+        const denied = await proxy.call("lane-m-denied", "lucy_read_source");
+        const body = await denied.json() as { error?: { code?: number; data?: { reason?: string } } };
+        expect(body.error).toMatchObject({ code: -32000, data: { reason: "upstream_busy" } });
+        expect(proxy.upstreamSeen).toHaveLength(1);
+        expect(proxy.scope()?.metaCalls).toBe(1);
+        expect((await waitForAuditRow("lane-m-denied")).outcome).toBe("denied");
+
+        proxy.releaseFirst();
+        expect((await first).status).toBe(200);
+        expect(proxy.scope()?.metaCalls).toBe(1);
+      } finally {
+        await proxy.close();
+      }
+    });
+
+    it("client abort while queued frees the queue slot, never reaches upstream, and still refunds", async () => {
+      const proxy = await laneProxy("query", { running: 1, queue: 1, waitMs: 5000 });
+      try {
+        const first = proxy.call("lane-a-first", "lucy_query");
+        await waitFor(() => proxy.upstreamSeen.length === 1);
+
+        const abort = new AbortController();
+        const queued = proxy.call("lane-a-queued", "lucy_query", abort.signal).catch(() => undefined);
+        await waitFor(() => proxy.scope()?.calls === 2);
+        expect(proxy.scope()).toMatchObject({ calls: 2, inflight: 2 });
+        // Budget consume precedes the lane gate; give the request time to actually enter the queue
+        // (an abort before lane entry is an ordinary disconnect and settles like any other).
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        abort.abort();
+        await queued;
+        await waitFor(() => proxy.scope()?.calls === 1);
+        expect(proxy.scope()).toMatchObject({ calls: 1, attempts: 1, inflight: 1 });
+        expect(proxy.upstreamSeen).toHaveLength(1);
+
+        // Queue slot (cap 1) is free again: a new waiter is queued, not rejected as upstream_busy.
+        const next = proxy.call("lane-a-next", "lucy_query");
+        await waitFor(() => proxy.scope()?.calls === 2);
+        proxy.releaseFirst();
+        expect((await first).status).toBe(200);
+        const nextBody = await (await next).json() as { error?: unknown };
+        expect(nextBody.error).toBeUndefined();
+        await waitFor(() => (proxy.scope()?.inflight ?? 1) === 0);
+        expect(proxy.scope()).toMatchObject({ calls: 2, attempts: 2, inflight: 0 });
+
+        const audit = await waitForAuditRow("lane-a-queued");
+        expect(audit.outcome).toBe("denied");
+        expect(String(audit.error_detail)).toContain("client_aborted");
+      } finally {
+        await proxy.close();
+      }
+    });
+  });
+
   it("serves lucy_explain_query and lucy_freshness locally", async () => {
     const { buildProxy } = await import("../proxy/mcp-proxy");
     const { server, host } = buildProxy();

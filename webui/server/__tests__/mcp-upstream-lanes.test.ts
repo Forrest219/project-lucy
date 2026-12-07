@@ -75,4 +75,49 @@ describe("REQ-0213 SC-06 upstream lanes", () => {
     expect(classifyUpstreamLane("tools/call", "other")).toBeNull();
     expect(classifyUpstreamLane("resources/list", undefined)).toBeNull();
   });
+
+  it("abort while queued removes the waiter, frees the slot and does not grant", async () => {
+    const gate = new UpstreamLaneGate();
+    await gate.acquire("t1", "query");
+    const r2 = await gate.acquire("t1", "query");
+    const ac = new AbortController();
+    const onAbortQueued = vi.fn();
+    const aborted = gate.acquire("t1", "query", { signal: ac.signal, onAbortQueued });
+    const others = [1, 2, 3].map(() => gate.acquire("t1", "query"));
+    // queue (cap 4) is now full
+    expect(await gate.acquire("t1", "query")).toBeNull();
+    ac.abort();
+    expect(await aborted).toBeNull();
+    expect(onAbortQueued).toHaveBeenCalledTimes(1);
+    // the aborted waiter's slot is immediately reusable
+    const reuse = gate.acquire("t1", "query");
+    expect(await Promise.race([reuse.then(() => "granted"), Promise.resolve("pending")])).toBe("pending");
+    // release hands the slot to the oldest live waiter, not to the aborted one
+    r2?.();
+    await vi.advanceTimersByTimeAsync(5001);
+    await Promise.all([...others, reuse]);
+  });
+
+  it("already-aborted signal returns null without queueing or callback", async () => {
+    const gate = new UpstreamLaneGate();
+    const ac = new AbortController();
+    ac.abort();
+    const onAbortQueued = vi.fn();
+    expect(await gate.acquire("t1", "query", { signal: ac.signal, onAbortQueued })).toBeNull();
+    expect(onAbortQueued).not.toHaveBeenCalled();
+    // nothing was consumed: both running slots are still free
+    expect(await gate.acquire("t1", "query")).not.toBeNull();
+    expect(await gate.acquire("t1", "query")).not.toBeNull();
+  });
+
+  it("abort after grant is a no-op", async () => {
+    const gate = new UpstreamLaneGate();
+    const ac = new AbortController();
+    const onAbortQueued = vi.fn();
+    const release = await gate.acquire("t1", "query", { signal: ac.signal, onAbortQueued });
+    expect(release).not.toBeNull();
+    ac.abort();
+    expect(onAbortQueued).not.toHaveBeenCalled();
+    release?.();
+  });
 });
