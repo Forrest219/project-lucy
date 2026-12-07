@@ -24,6 +24,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0216 | — | 事故修复 | P1（不入既有核心分母） | MCP 并发预算探针期间 KTX 上游返回 `-32003 upstream_unavailable`（双档各 7 笔） | S0｜ | — | [正文](entries/REQ-0216-mcp-upstream-unavailable-during-concurrency-probe.md)。REQ-0192 r4 收口附加 Finding；未获开发授权；≠ 可上线 |
 | REQ-0215 | — | 需求 | P1（`v0.40.0` 同列车非核心；不入五道闸分母） | Help Center `/help` 快赢优化（术语/去重/搜索摘要/页头降噪/空态下一步） | S1｜ | v0.40.0 | [正文](entries/REQ-0215-help-center-quick-wins.md) · [Spec](../specs/lucy-20261207-help-center-quick-wins-spec.md) v0.3 · [Plan](../plans/lucy-20261207-help-center-quick-wins-plan.md) v0.3 · [台账](../ui-ux-feedback/pages/help.md) `UX-HELP-005`–`009` · [终稿确权记录](../reviews/2026-12-07-req0215-help-center-quick-wins-final-review.md)。QW-4 对 REQ-0188 E6/E7/SC-04 发起受控修订；约 1.5–2 人日；终稿已确权；未获开发授权；波次 1 四条底座全绿前不发开发授权；≠ 可上线 |
 | REQ-0205 | — | 事故修复 | P1（不入既有核心分母） | R1 MCP 契约冒烟与发布校验器漂移（工具面精确六项、拒绝码等断言落后于后续契约） | S0｜ | — | [正文](entries/REQ-0205-r1-smoke-contract-drift.md)。REQ-0192 诊断发现；委托人 2026-12-06 裁定 REQ-0192 门槛收窄、漂移另立跟踪；终稿未确权；未获开发授权；≠ 可上线 |
 | REQ-0204 | — | 事故修复 | P1（不入既有核心分母） | 分进程运行时 MCP 执行层重载屏障缺口（`REQ-030-090` 残差） | S0｜ | — | [正文](entries/REQ-0204-split-runtime-mcp-reload-barrier.md)。静态阅读推断，未经实跑；终稿未确权；未获开发授权；≠ 可上线 |

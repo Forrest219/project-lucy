@@ -28,7 +28,7 @@ r4 在干净候选 `d24b6c2f6a2c187ddaa0a0c3af8c29de76b8647e`（`gitDirty=false`
 | SC-04 | **PASS** | 单测 “reports per-workload guardrails and avoids false truncation in both _meta and audit rowCap”：integration `rowCap=2500` 且 `truncated=false` |
 | SC-05 | **PASS** | 同上单测的字节背压用例，加上 r4 双档安全臂。安全无退化不拿四区订单数代替 |
 | SC-08 | **PASS** | 五份文档含 integration `10000` |
-| SC-09 | **PASS** | 冒烟单测 16/16；vitest 13/13。`npm run lint:spec-docs`、`lint:inventory-stage`、`lint:terminology`、`npm --prefix webui run typecheck`、`pm:gaps:sync` 均为 exit 0。`check-e2e-ledger` exit 1，违规是既有的 REQ-030-098 勾连，不是本条 |
+| SC-09 | **PASS** | 冒烟单测 16/16；vitest 13/13。`npm run lint:spec-docs`、`lint:inventory-stage`、`lint:terminology`、`npm --prefix webui run typecheck`、`pm:gaps:sync`、`check-e2e-ledger` 均为 exit 0（开炮时 `check-e2e-ledger` 曾因既有 REQ-030-098 勾连 exit 1，收口复核已消解） |
 
 → 测试台判 **PASS WITH FINDINGS**。`REQ-0192` 升 S5。
 
@@ -48,7 +48,7 @@ r4 从干净 worktree 构建，`LUCY_GIT_DIRTY=0`。r4 执行时冒烟判定使�
 
 ## 附加 Finding
 
-`concurrencyGuardrail` 本身 pass（第 9 笔命中 `question_budget_concurrency_exceeded`）。双档各有 7 笔并发子请求返回 `-32003 KTX upstream unavailable`。不并入 REQ-0205，不挡本条 S5。建议另入池。
+`concurrencyGuardrail` 本身 pass（第 9 笔命中 `question_budget_concurrency_exceeded`）。双档各有 7 笔并发子请求返回 `-32003 KTX upstream unavailable`。不并入 REQ-0205，不挡本条 S5。已入池 [`REQ-0216`](../backlog/entries/REQ-0216-mcp-upstream-unavailable-during-concurrency-probe.md)。
 
 ## 边界声明
 

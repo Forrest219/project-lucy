@@ -27,16 +27,16 @@ git diff --stat aa368ae0..HEAD -- \
   webui/server/admin/tokens.ts
 ```
 
-冻结时（2026-12-08，`lucy-v0.40` @ `d24b6c2f`）的对照值：
+冻结时（2026-12-08，`lucy-v0.40` @ `d24b6c2f`）的对照值与收口后复核（`c4eb60b2`）：
 
-| 项 | 冻结值 |
-|---|---|
-| `aa368ae0..HEAD` | **71** 个提交（其中 39 个触及 `webui/server/**`）。`aa368ae0..dd28cea5` 的 65 只作废锚，不写入收口记录 |
-| `query-limit-policy.ts`、`workload-class.ts` | 零 diff |
-| `identity.ts` | +5 |
-| `tokens.ts` | +56／−23 |
+| 项 | 冻结值（`d24b6c2f`） | 收口后复核（`c4eb60b2`） |
+|---|---|---|
+| `aa368ae0..HEAD` | **71** 个提交（其中 39 个触及 `webui/server/**`） | **73** 个提交（其中 39 个仍触及 `webui/server/**`；新增 2 个提交均不触 `webui/server/**`）。`aa368ae0..dd28cea5` 的 65 只作废锚，不写入收口记录 |
+| `query-limit-policy.ts`、`workload-class.ts` | 零 diff | 零 diff |
+| `identity.ts` | +5 | +5 |
+| `tokens.ts` | +56／−23 | +56／−23 |
 
-若 HEAD 已离开 `d24b6c2f`，或上表任一格变了，先改本计划的冻结表，再进入步骤 2。`query-limit-policy.ts` 或 `workload-class.ts` 出现 diff 时，选项 A 失效，只剩选项 B。
+若 HEAD 已离开 `d24b6c2f`，或上表任一格变了，先改本计划的冻结表，再进入步骤 2。`query-limit-policy.ts` 或 `workload-class.ts` 出现 diff 时，选项 A 失效，只剩选项 B。收口后新增的 `34580a18`（步骤 0 冒烟脚本与 r3/r4 证据入库）、`c4eb60b2`（文档链接修复）均不改合同执行面。
 
 镜像哈希以开炮时的 `docker run … shasum` 为准。v1.0 记载过镜像内 server 文件＝`aa368ae0`、镜像内冒烟脚本＝工作区修正版；本版没有重跑，收口记录不得照抄那句。
 
@@ -172,7 +172,7 @@ node scripts/uat/check-e2e-ledger.mjs
 npx tsc --noEmit --pretty false -p webui/tsconfig.json
 ```
 
-`tsc` 的工程路径以仓库现用命令为准；与上面不一致时，收口记录写实际命令。任一非 0 先修再重跑。定向 vitest：`webui/server/__tests__/mcp-query-limit-user-autonomy.test.ts`。
+`tsc` 的工程路径以仓库现用命令为准；与上面不一致时，收口记录写实际命令。本条相关命令任一非 0 先修再重跑；`pm:gaps:check` 的 `REQ-0213` 卫生项与本条无关，单列（该命令不在步骤 4d 清单内）。定向 vitest：`webui/server/__tests__/mcp-query-limit-user-autonomy.test.ts`。
 
 ### 步骤 5：交付
 
@@ -184,7 +184,7 @@ npx tsc --noEmit --pretty false -p webui/tsconfig.json
 - 收口记录里的 HEAD、提交数、镜像哈希是开炮当天的命令输出。
 - Spec v1.1 的 SC-06 正文与套件必过项一致，目标版本是 `v0.40.0`。
 - INDEX、Spec、实施 Plan、本计划、需求池、e2e-ledger 对 REQ-0192 的阶段与判定用的是同一句 PASS WITH FINDINGS。
-- 步骤 4 的门禁退出码全是 0。
+- 步骤 4 的门禁退出码全是 0（2026-12-08 收口复核：`check-e2e-ledger` 亦为 0）。
 
 ## 完成定义
 
