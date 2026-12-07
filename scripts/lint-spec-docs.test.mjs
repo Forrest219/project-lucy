@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import {
+  checkBacklogEntryIntegrity,
   checkInteractionContract,
   checkInventoryStageMirror,
   checkStatusFunnel,
@@ -981,6 +982,58 @@ test("inventory-stage：按表头列名定位列号，增删重排列不错位�
   });
   assert.equal(headerFail.length, 1);
   assert.match(headerFail[0].message, /表头缺少必需列.*漏斗阶段/);
+});
+
+test("inventory-stage：常青池正文完整性（撞号、丢行、头部 ID、正文链接错位）", () => {
+  const header = [
+    "| 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |",
+    "|---|---|---|---|---|---|---|---|"
+  ];
+  const files = {
+    "docs/backlog/fixture.md": [
+      ...header,
+      "| REQ-0301 | — | 需求 | P1 | 主线 | S0｜ | — | [正文](entries/REQ-0301-main.md) |",
+      "| REQ-0302 | — | 需求 | P1 | 交叉引用不算归属 | S0｜ | — | [正文](entries/REQ-0302-other.md)。承接 [REQ-0301](entries/REQ-0301-main.md) |"
+    ].join("\n"),
+    "docs/backlog/entries/REQ-0301-main.md": "| 稳定 ID | `REQ-0301` |\n",
+    "docs/backlog/entries/REQ-0302-other.md": "无头部稳定 ID 行也允许\n"
+  };
+  const run = () =>
+    checkBacklogEntryIntegrity({
+      inventoryFiles: ["docs/backlog/fixture.md"],
+      readText: (rel) => files[rel],
+      exists: (rel) => Object.prototype.hasOwnProperty.call(files, rel),
+      listEntries: () =>
+        Object.keys(files)
+          .filter((rel) => rel.startsWith("docs/backlog/entries/"))
+          .map((rel) => path.posix.basename(rel))
+          .concat("_template.md")
+    });
+  assert.deepEqual(run(), []);
+
+  files["docs/backlog/entries/REQ-0301-lost-in-merge.md"] = "| 稳定 ID | `REQ-0301` |\n";
+  files["docs/backlog/entries/REQ-0303-orphan.md"] = "| 稳定 ID | `REQ-0399` |\n";
+  files["docs/backlog/entries/no-id.md"] = "";
+  const messages = run().map((v) => `${v.file} ${v.message}`);
+  assert.equal(messages.length, 5);
+  assert.ok(messages.some((m) => /REQ-0301-main\.md .*撞号/.test(m)));
+  assert.ok(messages.some((m) => /REQ-0301-lost-in-merge\.md .*未被常青需求池中 REQ-0301 的池行链接/.test(m)));
+  assert.ok(messages.some((m) => /REQ-0303-orphan\.md .*头部稳定 ID REQ-0399 ≠ 文件名稳定 ID REQ-0303/.test(m)));
+  assert.ok(messages.some((m) => /REQ-0303-orphan\.md .*未被常青需求池中 REQ-0303/.test(m)));
+  assert.ok(messages.some((m) => /no-id\.md .*须以稳定 ID 开头/.test(m)));
+
+  for (const rel of ["docs/backlog/entries/REQ-0301-lost-in-merge.md", "docs/backlog/entries/REQ-0303-orphan.md", "docs/backlog/entries/no-id.md"]) {
+    delete files[rel];
+  }
+  files["docs/backlog/fixture.md"] = [
+    ...header,
+    "| REQ-0301 | — | 需求 | P1 | 主线 | S0｜ | — | [正文](entries/REQ-0302-other.md) |",
+    "| REQ-0302 | — | 需求 | P1 | 链接缺失 | S0｜ | — | [正文](entries/REQ-0302-missing.md) |"
+  ].join("\n");
+  const linkMessages = run().map((v) => v.message);
+  assert.ok(linkMessages.some((m) => /REQ-0301 的「正文」链接指向其他稳定 ID 的正文/.test(m)));
+  assert.ok(linkMessages.some((m) => /REQ-0302 链接的正文不存在：entries\/REQ-0302-missing\.md/.test(m)));
+  assert.ok(linkMessages.some((m) => /未被常青需求池中 REQ-0301 的池行链接/.test(m)));
 });
 
 test("SC-09／SC-10 生产名单：grandfather 内无口令无标记不被误伤；失败只限授权缺阶段类", () => {

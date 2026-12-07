@@ -603,6 +603,7 @@ export function scanRepo() {
     violations.push(...collectRoadmapViolations(relPath, text));
   }
   violations.push(...checkInventoryStageMirror());
+  violations.push(...checkBacklogEntryIntegrity());
   const governanceBacklogFiles = ["docs/backlog/README.md", "docs/backlog/archive.md"];
   const releasesDir = path.join(repoRoot, "docs/releases");
   if (existsSync(releasesDir)) {
@@ -1232,6 +1233,60 @@ export function checkInventoryStageMirror(options = {}) {
           });
         }
       }
+    }
+  }
+  return violations;
+}
+
+const BACKLOG_ENTRIES_DIR = "docs/backlog/entries";
+const BACKLOG_ENTRY_ID_RE = /^(REQ-\d{4,}|REQ-030-\d{3}|REQ-(?:TE|CAL)-\d{3})-/;
+
+/**
+ * REQ-0211：常青池正文完整性。entries/ 每份正文须被同 ID 池行链接，文件名 ID 不得重复，
+ * 头部「稳定 ID」（若有）与文件名一致；池行「正文」链接须指向同 ID 正文且文件存在。
+ */
+export function checkBacklogEntryIntegrity(options = {}) {
+  const files = options.inventoryFiles ?? INVENTORY_STAGE_FILES;
+  const readText = options.readText ?? ((rel) => read(rel));
+  const exists = options.exists ?? ((rel) => existsSync(path.join(repoRoot, rel)));
+  const listEntries =
+    options.listEntries ??
+    (() => (existsSync(path.join(repoRoot, BACKLOG_ENTRIES_DIR)) ? readdirSync(path.join(repoRoot, BACKLOG_ENTRIES_DIR)) : []));
+  const violations = [];
+  const fail = (file, message) => violations.push({ file, rule: "inventory-stage", message });
+  const linkers = new Map();
+  for (const invRel of files) {
+    if (!exists(invRel)) continue;
+    for (const row of inventoryTableRows(readText(invRel)).rows) {
+      for (const match of row.links.matchAll(/\[([^\]]*)\]\((?:\.\/)?entries\/([^)#\s]+\.md)[^)]*\)/g)) {
+        const [, label, name] = match;
+        if (!linkers.has(name)) linkers.set(name, new Set());
+        linkers.get(name).add(row.id);
+        if (!exists(`${BACKLOG_ENTRIES_DIR}/${name}`)) {
+          fail(invRel, `${row.id} 链接的正文不存在：entries/${name}`);
+          continue;
+        }
+        const linkedId = name.match(BACKLOG_ENTRY_ID_RE)?.[1];
+        if (label.trim() === "正文" && linkedId && linkedId !== row.id) {
+          fail(invRel, `${row.id} 的「正文」链接指向其他稳定 ID 的正文：entries/${name}`);
+        }
+      }
+    }
+  }
+  const seenIds = new Map();
+  for (const name of listEntries().filter((item) => item.endsWith(".md") && !item.startsWith("_")).sort()) {
+    const rel = `${BACKLOG_ENTRIES_DIR}/${name}`;
+    const id = name.match(BACKLOG_ENTRY_ID_RE)?.[1];
+    if (!id) {
+      fail(rel, "正文文件名须以稳定 ID 开头（如 REQ-0123-<slug>.md）");
+      continue;
+    }
+    if (seenIds.has(id)) fail(rel, `稳定 ID ${id} 撞号：与 ${seenIds.get(id)} 重复`);
+    else seenIds.set(id, name);
+    const headerId = readText(rel).match(/^\|\s*稳定 ID\s*\|\s*`?([A-Z0-9-]+)`?/m)?.[1];
+    if (headerId && headerId !== id) fail(rel, `头部稳定 ID ${headerId} ≠ 文件名稳定 ID ${id}`);
+    if (!linkers.get(name)?.has(id)) {
+      fail(rel, `未被常青需求池中 ${id} 的池行链接（先入池再动手；合并冲突解决可能丢行）`);
     }
   }
   return violations;
