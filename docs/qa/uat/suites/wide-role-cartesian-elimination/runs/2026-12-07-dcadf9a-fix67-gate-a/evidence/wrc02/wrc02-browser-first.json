@@ -1,0 +1,12 @@
+{
+  "roleId": "uat_role_wrc_200",
+  "source": "t_02801",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "browser": "Chrome 前台",
+  "api": [],
+  "commits": 0,
+  "error": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('tab', { name: '行级策略（可选）', exact: true })\u001b[22m\n"
+}

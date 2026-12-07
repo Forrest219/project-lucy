@@ -6,9 +6,9 @@
 | 稳定 ID | `REQ-0196` |
 | 类型 | `需求`（数据连接能力闭环与 `verified` 认证；0.40 波次 4 子项，承接 `REQ-0190` W4-3） |
 | 优先级 | `P0`（入 [0.40 核心方向](../../roadmap/lucy-20261204-lucy-0-40-core-direction.md) 连接闸／波次 4） |
-| 阶段 | `S3`（以配对 Spec 头部「阶段」为唯一事实源） |
+| 阶段 | `S5`（以配对 Spec 头部「阶段」为唯一事实源） |
 | 目标版本 | `v0.40.0` |
-| 授权边界 | 委托人 2026-12-06 明示终稿确权（S2）。**终稿确权 ≠ 开发授权**；未获开发授权前禁改运行代码 |
+| 授权边界 | 委托人 2026-12-06 明示终稿确权并已获开发授权（2026-12-06）；实现已随提交 `61126d37` 合入主干。2026-12-07 功能合同 S5 收口：UAT 跑次 [`2026-12-07-antigravity-mssql-r1`](../../qa/uat/suites/sqlserver-connection-full-loop/runs/2026-12-07-antigravity-mssql-r1/report.md) **严格 PASS**（`MSSQL-R0`–`MSSQL-08` 全绿、零 Finding、隔离 Docker `gitDirty=false`、前台 Chromium 分列计时）；SQL Server 晋级 `verified` 并关闭冲突 C2；[收口记录](../../reviews/2026-12-07-req0196-s5-closure-record.md)。**仅单引擎 SQL Server `verified` 达标；≠ 伞形总册 `REQ-0190` 闭口；≠ 连接闸全部完成；≠ 可上线** |
 
 ## 来源与背景
 
@@ -36,10 +36,11 @@
 
 ## 关联
 
-- Spec：[docs/specs/lucy-20261206-sqlserver-connection-full-loop-spec.md](../../specs/lucy-20261206-sqlserver-connection-full-loop-spec.md)（`S2｜v1.0`）
-- Plan：[docs/plans/lucy-20261206-sqlserver-connection-full-loop-plan.md](../../plans/lucy-20261206-sqlserver-connection-full-loop-plan.md)（`S2｜v1.0`）
+- Spec：[docs/specs/lucy-20261206-sqlserver-connection-full-loop-spec.md](../../specs/lucy-20261206-sqlserver-connection-full-loop-spec.md)（`S5｜v1.2 功能合同已收口`）
+- Plan：[docs/plans/lucy-20261206-sqlserver-connection-full-loop-plan.md](../../plans/lucy-20261206-sqlserver-connection-full-loop-plan.md)（`S5`）
 - 审阅：[docs/reviews/2026-12-06-req0196-sqlserver-connection-cross-review.md](../../reviews/2026-12-06-req0196-sqlserver-connection-cross-review.md)
-- UAT：[UAT-SUITE-SQLSERVER-CONNECTION-FULL-LOOP](../../qa/uat/suites/sqlserver-connection-full-loop/suite.md)（`NOT RUN`）
+- 收口记录：[docs/reviews/2026-12-07-req0196-s5-closure-record.md](../../reviews/2026-12-07-req0196-s5-closure-record.md)
+- UAT：[UAT-SUITE-SQLSERVER-CONNECTION-FULL-LOOP](../../qa/uat/suites/sqlserver-connection-full-loop/suite.md)（跑次 [`2026-12-07-antigravity-mssql-r1`](../../qa/uat/suites/sqlserver-connection-full-loop/runs/2026-12-07-antigravity-mssql-r1/report.md)，严格 **PASS**）
 - 伞形总册：[REQ-0190](REQ-0190-data-connections-verified-support.md)
 - 方向：[lucy-20261204-lucy-0-40-core-direction.md](../../roadmap/lucy-20261204-lucy-0-40-core-direction.md) §4.5／§5.4
 - 发版范围：[v0.40.0-scope.md](../../releases/v0.40.0-scope.md)

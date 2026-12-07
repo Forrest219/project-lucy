@@ -1,0 +1,61 @@
+{
+  "originalUnique": 41,
+  "verdicts": {
+    "both-fail": 32,
+    "both-pass": 7,
+    "candidate-fail": 2
+  },
+  "allSelectedFiles": {
+    "testsControl": 361,
+    "testsCandidate": 361,
+    "controlStatuses": {
+      "passed": 323,
+      "failed": 38
+    },
+    "candidateStatuses": {
+      "passed": 327,
+      "failed": 34
+    }
+  },
+  "extraCandidateFailures": [
+    [
+      [
+        "server/__tests__/mcp-revocation-stream.test.ts",
+        "MCP revocation send barrier (T04-3) admin narrowing wiring disabling an Agent through the access.yaml writer cuts its stream and spares others"
+      ],
+      [
+        "passed",
+        ""
+      ],
+      [
+        "failed",
+        "Error: ENOTEMPTY: directory not empty, rmdir '<tmp>'"
+      ]
+    ],
+    [
+      [
+        "server/__tests__/spec-178-tools-list-compile-denial.test.ts",
+        "Spec 178 / T1 — tools/list compile denial T1.6 ghost role / disabled Agent existing 403s still pass"
+      ],
+      [
+        "passed",
+        ""
+      ],
+      [
+        "failed",
+        "Error: ENOTEMPTY: directory not empty, rmdir '<tmp>'"
+      ]
+    ]
+  ],
+  "failureMessageDifferences": [
+    {
+      "file": "server/__tests__/mcp-proxy-acl.test.ts",
+      "test": "MCP proxy ACL enforcement > denies raw query/sql, metadata tools, disabled agents, global deny, and unknown tools through the proxy",
+      "control": "failed",
+      "candidate": "failed",
+      "verdict": "both-fail",
+      "controlFailure": "AssertionError: expected \"vi.fn()\" to be called with arguments: [ ObjectContaining{…} ]",
+      "candidateFailure": "AssertionError: expected \"vi.fn()\" to be called with arguments: [ ObjectContaining{…} ] / Error: ENOTEMPTY: directory not empty, rmdir '<tmp>'"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{"at":"2026-12-07T06:26:37.188Z","step":"health","gitSha":"e30db14ffaf65fbb7455cc83466932a802f31603","gitDirty":false,"revision":"e30db14ffaf65fbb7455cc83466932a802f31603","image":"sha256:c9fe08a8f18b8a21c97753ff73d382634a8ae1a405dbcffc301d001fc9a41694 healthy 2000000000 4294967296","ktxReady":true,"degradedGlobal":false}
+{"at":"2026-12-07T06:26:37.385Z","step":"seed","source":"yaml","ops":[{"tools":["lucy_ops_connection_tables"],"asset_kinds":["governance"],"connections":["demo-mysql"]},{"tools":["lucy_ops_source_import"],"asset_kinds":["semantic"],"connections":["demo-mysql"]}],"demoConfigRoles":["lucy_config"],"demoConfigTokens":0}
+{"at":"2026-12-07T06:26:37.578Z","step":"config-mcp","initStatus":200,"tools":["lucy_ops_connection_tables","lucy_ops_source_import"],"preview":{"isError":false,"hasPlan":true,"blockers":[],"ms":21}}
+{"at":"2026-12-07T06:26:40.376Z","step":"legal-query","initStatus":200,"hasOps":false,"orderCount":1000,"isError":false,"ms":2647}
+{"at":"2026-12-07T06:26:40.420Z","step":"revoke","status":200,"initAfterRevoke":401}

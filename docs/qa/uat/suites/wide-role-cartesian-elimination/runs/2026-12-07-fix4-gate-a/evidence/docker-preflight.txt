@@ -1,0 +1,5 @@
+docker_cpus=5 docker_memory_bytes=8322416640
+/lucy-wrc-fix4-demo-db-1 state=exited exit=137 oom=true started=2026-12-07T03:37:35.938727504Z finished=2026-12-07T03:38:23.522746594Z cpu=0 memory=0
+/lucy-wrc-fix4-lucy-1 state=running exit=0 oom=false started=2026-12-07T03:31:01.876628295Z finished=0001-01-01T00:00:00Z cpu=2000000000 memory=4294967296
+curl: (56) Recv failure: Connection reset by peer
+readyz_http=000

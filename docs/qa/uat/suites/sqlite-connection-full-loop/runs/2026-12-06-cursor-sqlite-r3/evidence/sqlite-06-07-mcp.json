@@ -1,0 +1,709 @@
+{
+  "sqlite06": {
+    "session": {
+      "sid": "7be9564b-d22a-4ca7-8f8f-7facb352bf93",
+      "initMs": 49,
+      "notifyMs": 6,
+      "toolsList": [
+        "connection_list",
+        "wiki_search",
+        "wiki_read",
+        "lucy_catalog",
+        "lucy_read_source",
+        "lucy_query",
+        "lucy_explain_query",
+        "lucy_continue_question"
+      ]
+    },
+    "lucy_catalog": {
+      "ms": 17,
+      "isError": false,
+      "text": "{\n  \"connections\": [\n    \"sqlite-demo\"\n  ],\n  \"sources\": [\n    {\n      \"connectionId\": \"sqlite-demo\",\n      \"schema\": \"main\",\n      \"sourceName\": \"orders\",\n      \"table\": \"orders\",\n      \"description\": null,\n      \"descriptionState\": \"missing\"\n    },\n    {\n      \"connectionId\": \"sqlite-demo\",\n      \"schema\": \"main\",\n      \"sourceName\": \"people\",\n      \"table\": \"people\",\n      \"description\": null,\n      \"descriptionState\": \"missing\"\n    }\n  ],\n  \"examples\": [\n    \"Call lucy_read_source with {\\\"connectionId\\\":\\\"sqlite-demo\\\",\\\"sourceName\\\":\\\"orders\\\"} before choosing fields.\"\n  ]\n}"
+    },
+    "lucy_read_source_orders": {
+      "ms": 24,
+      "isError": false,
+      "text": "{\"sourceName\":\"orders\",\"yaml\":\"name: orders\\ntable: orders\\ngrain:\\n  - order_id\\ncolumns:\\n  - name: order_id\\n    type: number\\n  - name: customer_id\\n    type: number\\n  - name: region\\n    type: string\\n  - name: amount\\n    type: number\\n  - name: order_date\\n    type: string\\njoins: []\\nmeasures:\\n  - name: total_amount\\n    expr: sum(amount)\\n    description: 冻结样本订单总金额。\\n  - name: row_count\\n    expr: count(distinct order_id)\\n    description: 冻结样本订单行数。\\n\"}"
+    },
+    "lucy_read_source_people": {
+      "ms": 19,
+      "isError": false,
+      "text": "{\"sourceName\":\"people\",\"yaml\":\"name: people\\ntable: people\\ngrain:\\n  - region\\ncolumns:\\n  - name: region\\n    type: string\\n  - name: manager\\n    type: string\\njoins: []\\nmeasures:\\n  - name: people_count\\n    expr: count(distinct region)\\n    description: 冻结样本人员行数。\\n\"}"
+    },
+    "orders_agg": {
+      "status": 200,
+      "ms": 1843,
+      "isError": false,
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"sqlite-demo\",\"schema\":\"main\",\"sourceName\":\"orders\",\"table\":\"orders\",\"display\":\"sqlite-demo.main.orders\"}],\"caliber\":{\"measures\":[\"orders.row_count\",\"orders.total_amount\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"sqlite-demo\",\"dialect\":\"sqlite\",\"headers\":[\"row_count\",\"total_amount\"],\"rows\":[[6,600]],\"totalRows\":1,\"sql\":\"SELECT COUNT(DISTINCT orders.order_id) AS row_count, SUM(orders.amount) AS total_amount FROM orders AS orders LIMIT 100\"}",
+      "structuredContent": {
+        "answer_verifiability": {
+          "schema_version": "1",
+          "sources": [
+            {
+              "connectionId": "sqlite-demo",
+              "schema": "main",
+              "sourceName": "orders",
+              "table": "orders",
+              "display": "sqlite-demo.main.orders"
+            }
+          ],
+          "caliber": {
+            "measures": [
+              "orders.row_count",
+              "orders.total_amount"
+            ],
+            "dimensions": [],
+            "segments": [],
+            "orderBy": [],
+            "userFilters": [],
+            "systemConstraints": [],
+            "caliberBinding": {
+              "status": "none"
+            },
+            "omissions": {}
+          },
+          "cutoff": {
+            "status": "not_checked",
+            "note": "数据截止期未校验"
+          },
+          "carriers": {
+            "structuredContent": "projected"
+          }
+        },
+        "connectionId": "sqlite-demo",
+        "dialect": "sqlite",
+        "headers": [
+          "row_count",
+          "total_amount"
+        ],
+        "rows": [
+          [
+            6,
+            600
+          ]
+        ],
+        "totalRows": 1,
+        "sql": "SELECT COUNT(DISTINCT orders.order_id) AS row_count, SUM(orders.amount) AS total_amount FROM orders AS orders LIMIT 100"
+      },
+      "error": null
+    },
+    "orders_pure_detail": {
+      "status": 200,
+      "ms": 26,
+      "isError": true,
+      "text": "Access denied: field_exposure_unavailable. The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed.",
+      "structuredContent": null,
+      "error": null
+    },
+    "orders_detail_with_measures": {
+      "status": 200,
+      "ms": 313,
+      "isError": false,
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"sqlite-demo\",\"schema\":\"main\",\"sourceName\":\"orders\",\"table\":\"orders\",\"display\":\"sqlite-demo.main.orders\"}],\"caliber\":{\"measures\":[\"orders.row_count\",\"orders.total_amount\"],\"dimensions\":[\"orders.order_id\",\"orders.customer_id\",\"orders.region\",\"orders.amount\",\"orders.order_date\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"sqlite-demo\",\"dialect\":\"sqlite\",\"headers\":[\"order_id\",\"customer_id\",\"region\",\"amount\",\"order_date\",\"row_count\",\"total_amount\"],\"rows\":[[1,101,\"East\",100,\"2026-12-01\",1,100],[2,102,\"East\",100,\"2026-12-02\",1,100],[3,103,\"East\",100,\"2026-12-03\",1,100],[4,201,\"West\",100,\"2026-12-01\",1,100],[5,202,\"West\",100,\"2026-12-02\",1,100],[6,301,\"North\",100,\"2026-12-01\",1,100]],\"totalRows\":6,\"sql\":\"SELECT orders.order_id AS order_id, orders.customer_id AS customer_id, orders.region AS region, orders.amount AS amount, orders.order_date AS order_date, COUNT(DISTINCT orders.order_id) AS row_count, SUM(orders.amount) AS total_amount FROM orders AS orders GROUP BY orders.order_id, orders.customer_id, orders.region, orders.amount, orders.order_date ORDER BY 1, 2, 3, 4, 5 LIMIT 100\"}",
+      "structuredContent": {
+        "answer_verifiability": {
+          "schema_version": "1",
+          "sources": [
+            {
+              "connectionId": "sqlite-demo",
+              "schema": "main",
+              "sourceName": "orders",
+              "table": "orders",
+              "display": "sqlite-demo.main.orders"
+            }
+          ],
+          "caliber": {
+            "measures": [
+              "orders.row_count",
+              "orders.total_amount"
+            ],
+            "dimensions": [
+              "orders.order_id",
+              "orders.customer_id",
+              "orders.region",
+              "orders.amount",
+              "orders.order_date"
+            ],
+            "segments": [],
+            "orderBy": [],
+            "userFilters": [],
+            "systemConstraints": [],
+            "caliberBinding": {
+              "status": "none"
+            },
+            "omissions": {}
+          },
+          "cutoff": {
+            "status": "not_checked",
+            "note": "数据截止期未校验"
+          },
+          "carriers": {
+            "structuredContent": "projected"
+          }
+        },
+        "connectionId": "sqlite-demo",
+        "dialect": "sqlite",
+        "headers": [
+          "order_id",
+          "customer_id",
+          "region",
+          "amount",
+          "order_date",
+          "row_count",
+          "total_amount"
+        ],
+        "rows": [
+          [
+            1,
+            101,
+            "East",
+            100,
+            "2026-12-01",
+            1,
+            100
+          ],
+          [
+            2,
+            102,
+            "East",
+            100,
+            "2026-12-02",
+            1,
+            100
+          ],
+          [
+            3,
+            103,
+            "East",
+            100,
+            "2026-12-03",
+            1,
+            100
+          ],
+          [
+            4,
+            201,
+            "West",
+            100,
+            "2026-12-01",
+            1,
+            100
+          ],
+          [
+            5,
+            202,
+            "West",
+            100,
+            "2026-12-02",
+            1,
+            100
+          ],
+          [
+            6,
+            301,
+            "North",
+            100,
+            "2026-12-01",
+            1,
+            100
+          ]
+        ],
+        "totalRows": 6,
+        "sql": "SELECT orders.order_id AS order_id, orders.customer_id AS customer_id, orders.region AS region, orders.amount AS amount, orders.order_date AS order_date, COUNT(DISTINCT orders.order_id) AS row_count, SUM(orders.amount) AS total_amount FROM orders AS orders GROUP BY orders.order_id, orders.customer_id, orders.region, orders.amount, orders.order_date ORDER BY 1, 2, 3, 4, 5 LIMIT 100"
+      },
+      "error": null
+    },
+    "people_pure_detail": {
+      "status": 200,
+      "ms": 23,
+      "isError": true,
+      "text": "Access denied: field_exposure_unavailable. The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed.",
+      "structuredContent": null,
+      "error": null
+    },
+    "people_detail_with_measures": {
+      "status": 200,
+      "ms": 306,
+      "isError": false,
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"sqlite-demo\",\"schema\":\"main\",\"sourceName\":\"people\",\"table\":\"people\",\"display\":\"sqlite-demo.main.people\"}],\"caliber\":{\"measures\":[\"people.people_count\"],\"dimensions\":[\"people.region\",\"people.manager\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"sqlite-demo\",\"dialect\":\"sqlite\",\"headers\":[\"region\",\"manager\",\"people_count\"],\"rows\":[[\"East\",\"Manager-East\",1],[\"North\",\"Manager-North\",1],[\"West\",\"Manager-West\",1]],\"totalRows\":3,\"sql\":\"SELECT people.region AS region, people.manager AS manager, COUNT(DISTINCT people.region) AS people_count FROM people AS people GROUP BY people.region, people.manager ORDER BY 1, 2 LIMIT 100\"}",
+      "structuredContent": {
+        "answer_verifiability": {
+          "schema_version": "1",
+          "sources": [
+            {
+              "connectionId": "sqlite-demo",
+              "schema": "main",
+              "sourceName": "people",
+              "table": "people",
+              "display": "sqlite-demo.main.people"
+            }
+          ],
+          "caliber": {
+            "measures": [
+              "people.people_count"
+            ],
+            "dimensions": [
+              "people.region",
+              "people.manager"
+            ],
+            "segments": [],
+            "orderBy": [],
+            "userFilters": [],
+            "systemConstraints": [],
+            "caliberBinding": {
+              "status": "none"
+            },
+            "omissions": {}
+          },
+          "cutoff": {
+            "status": "not_checked",
+            "note": "数据截止期未校验"
+          },
+          "carriers": {
+            "structuredContent": "projected"
+          }
+        },
+        "connectionId": "sqlite-demo",
+        "dialect": "sqlite",
+        "headers": [
+          "region",
+          "manager",
+          "people_count"
+        ],
+        "rows": [
+          [
+            "East",
+            "Manager-East",
+            1
+          ],
+          [
+            "North",
+            "Manager-North",
+            1
+          ],
+          [
+            "West",
+            "Manager-West",
+            1
+          ]
+        ],
+        "totalRows": 3,
+        "sql": "SELECT people.region AS region, people.manager AS manager, COUNT(DISTINCT people.region) AS people_count FROM people AS people GROUP BY people.region, people.manager ORDER BY 1, 2 LIMIT 100"
+      },
+      "error": null
+    }
+  },
+  "sqlite07": {
+    "none_session": {
+      "sid": "45b4daff-fb4a-45e9-bd37-1221b8ce545e",
+      "initMs": 11,
+      "notifyMs": 4,
+      "toolsList": [
+        "connection_list",
+        "wiki_search",
+        "wiki_read"
+      ]
+    },
+    "none_overreach": {
+      "status": 200,
+      "ms": 14,
+      "isError": true,
+      "text": "Access denied: tool_forbidden 当前没有可用的合法目标：未找到通过可用性检查的来源。",
+      "structuredContent": null,
+      "error": null
+    },
+    "east_session": {
+      "sid": "f1e7ec10-f025-4786-bb56-714f7ed016b8",
+      "initMs": 6,
+      "notifyMs": 4,
+      "toolsList": [
+        "connection_list",
+        "lucy_catalog",
+        "lucy_read_source",
+        "lucy_query",
+        "lucy_explain_query",
+        "lucy_continue_question"
+      ]
+    },
+    "east_agg": {
+      "status": 200,
+      "ms": 321,
+      "isError": false,
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"sqlite-demo\",\"schema\":\"main\",\"sourceName\":\"orders\",\"table\":\"orders\",\"display\":\"sqlite-demo.main.orders\"}],\"caliber\":{\"measures\":[\"orders.row_count\",\"orders.total_amount\"],\"dimensions\":[],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[{\"kind\":\"row_policy\",\"summary\":\"行权限注入 1 条强制过滤（值已省略）\",\"omitted\":true}],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"sqlite-demo\",\"dialect\":\"sqlite\",\"headers\":[\"row_count\",\"total_amount\"],\"rows\":[[3,300]],\"totalRows\":1,\"sql\":\"SELECT COUNT(DISTINCT orders.order_id) AS row_count, SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') LIMIT 100\"}",
+      "structuredContent": {
+        "answer_verifiability": {
+          "schema_version": "1",
+          "sources": [
+            {
+              "connectionId": "sqlite-demo",
+              "schema": "main",
+              "sourceName": "orders",
+              "table": "orders",
+              "display": "sqlite-demo.main.orders"
+            }
+          ],
+          "caliber": {
+            "measures": [
+              "orders.row_count",
+              "orders.total_amount"
+            ],
+            "dimensions": [],
+            "segments": [],
+            "orderBy": [],
+            "userFilters": [],
+            "systemConstraints": [
+              {
+                "kind": "row_policy",
+                "summary": "行权限注入 1 条强制过滤（值已省略）",
+                "omitted": true
+              }
+            ],
+            "caliberBinding": {
+              "status": "none"
+            },
+            "omissions": {}
+          },
+          "cutoff": {
+            "status": "not_checked",
+            "note": "数据截止期未校验"
+          },
+          "carriers": {
+            "structuredContent": "projected"
+          }
+        },
+        "connectionId": "sqlite-demo",
+        "dialect": "sqlite",
+        "headers": [
+          "row_count",
+          "total_amount"
+        ],
+        "rows": [
+          [
+            3,
+            300
+          ]
+        ],
+        "totalRows": 1,
+        "sql": "SELECT COUNT(DISTINCT orders.order_id) AS row_count, SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') LIMIT 100"
+      },
+      "error": null
+    },
+    "east_by_region": {
+      "status": 200,
+      "ms": 347,
+      "isError": false,
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"sqlite-demo\",\"schema\":\"main\",\"sourceName\":\"orders\",\"table\":\"orders\",\"display\":\"sqlite-demo.main.orders\"}],\"caliber\":{\"measures\":[\"orders.row_count\",\"orders.total_amount\"],\"dimensions\":[\"orders.region\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[{\"kind\":\"row_policy\",\"summary\":\"行权限注入 1 条强制过滤（值已省略）\",\"omitted\":true}],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"sqlite-demo\",\"dialect\":\"sqlite\",\"headers\":[\"region\",\"row_count\",\"total_amount\"],\"rows\":[[\"East\",3,300]],\"totalRows\":1,\"sql\":\"SELECT orders.region AS region, COUNT(DISTINCT orders.order_id) AS row_count, SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') GROUP BY orders.region ORDER BY 1 LIMIT 100\"}",
+      "structuredContent": {
+        "answer_verifiability": {
+          "schema_version": "1",
+          "sources": [
+            {
+              "connectionId": "sqlite-demo",
+              "schema": "main",
+              "sourceName": "orders",
+              "table": "orders",
+              "display": "sqlite-demo.main.orders"
+            }
+          ],
+          "caliber": {
+            "measures": [
+              "orders.row_count",
+              "orders.total_amount"
+            ],
+            "dimensions": [
+              "orders.region"
+            ],
+            "segments": [],
+            "orderBy": [],
+            "userFilters": [],
+            "systemConstraints": [
+              {
+                "kind": "row_policy",
+                "summary": "行权限注入 1 条强制过滤（值已省略）",
+                "omitted": true
+              }
+            ],
+            "caliberBinding": {
+              "status": "none"
+            },
+            "omissions": {}
+          },
+          "cutoff": {
+            "status": "not_checked",
+            "note": "数据截止期未校验"
+          },
+          "carriers": {
+            "structuredContent": "projected"
+          }
+        },
+        "connectionId": "sqlite-demo",
+        "dialect": "sqlite",
+        "headers": [
+          "region",
+          "row_count",
+          "total_amount"
+        ],
+        "rows": [
+          [
+            "East",
+            3,
+            300
+          ]
+        ],
+        "totalRows": 1,
+        "sql": "SELECT orders.region AS region, COUNT(DISTINCT orders.order_id) AS row_count, SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') GROUP BY orders.region ORDER BY 1 LIMIT 100"
+      },
+      "error": null
+    },
+    "east_detail_rows": {
+      "status": 200,
+      "ms": 309,
+      "isError": false,
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"sqlite-demo\",\"schema\":\"main\",\"sourceName\":\"orders\",\"table\":\"orders\",\"display\":\"sqlite-demo.main.orders\"}],\"caliber\":{\"measures\":[\"orders.row_count\",\"orders.total_amount\"],\"dimensions\":[\"orders.order_id\",\"orders.customer_id\",\"orders.region\",\"orders.amount\",\"orders.order_date\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[{\"kind\":\"row_policy\",\"summary\":\"行权限注入 1 条强制过滤（值已省略）\",\"omitted\":true}],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"sqlite-demo\",\"dialect\":\"sqlite\",\"headers\":[\"order_id\",\"customer_id\",\"region\",\"amount\",\"order_date\",\"row_count\",\"total_amount\"],\"rows\":[[1,101,\"East\",100,\"2026-12-01\",1,100],[2,102,\"East\",100,\"2026-12-02\",1,100],[3,103,\"East\",100,\"2026-12-03\",1,100]],\"totalRows\":3,\"sql\":\"SELECT orders.order_id AS order_id, orders.customer_id AS customer_id, orders.region AS region, orders.amount AS amount, orders.order_date AS order_date, COUNT(DISTINCT orders.order_id) AS row_count, SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') GROUP BY orders.order_id, orders.customer_id, orders.region, orders.amount, orders.order_date ORDER BY 1, 2, 3, 4, 5 LIMIT 100\"}",
+      "structuredContent": {
+        "answer_verifiability": {
+          "schema_version": "1",
+          "sources": [
+            {
+              "connectionId": "sqlite-demo",
+              "schema": "main",
+              "sourceName": "orders",
+              "table": "orders",
+              "display": "sqlite-demo.main.orders"
+            }
+          ],
+          "caliber": {
+            "measures": [
+              "orders.row_count",
+              "orders.total_amount"
+            ],
+            "dimensions": [
+              "orders.order_id",
+              "orders.customer_id",
+              "orders.region",
+              "orders.amount",
+              "orders.order_date"
+            ],
+            "segments": [],
+            "orderBy": [],
+            "userFilters": [],
+            "systemConstraints": [
+              {
+                "kind": "row_policy",
+                "summary": "行权限注入 1 条强制过滤（值已省略）",
+                "omitted": true
+              }
+            ],
+            "caliberBinding": {
+              "status": "none"
+            },
+            "omissions": {}
+          },
+          "cutoff": {
+            "status": "not_checked",
+            "note": "数据截止期未校验"
+          },
+          "carriers": {
+            "structuredContent": "projected"
+          }
+        },
+        "connectionId": "sqlite-demo",
+        "dialect": "sqlite",
+        "headers": [
+          "order_id",
+          "customer_id",
+          "region",
+          "amount",
+          "order_date",
+          "row_count",
+          "total_amount"
+        ],
+        "rows": [
+          [
+            1,
+            101,
+            "East",
+            100,
+            "2026-12-01",
+            1,
+            100
+          ],
+          [
+            2,
+            102,
+            "East",
+            100,
+            "2026-12-02",
+            1,
+            100
+          ],
+          [
+            3,
+            103,
+            "East",
+            100,
+            "2026-12-03",
+            1,
+            100
+          ]
+        ],
+        "totalRows": 3,
+        "sql": "SELECT orders.order_id AS order_id, orders.customer_id AS customer_id, orders.region AS region, orders.amount AS amount, orders.order_date AS order_date, COUNT(DISTINCT orders.order_id) AS row_count, SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') GROUP BY orders.order_id, orders.customer_id, orders.region, orders.amount, orders.order_date ORDER BY 1, 2, 3, 4, 5 LIMIT 100"
+      },
+      "error": null
+    },
+    "east_people": {
+      "status": 200,
+      "ms": 455,
+      "isError": false,
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"sqlite-demo\",\"schema\":\"main\",\"sourceName\":\"people\",\"table\":\"people\",\"display\":\"sqlite-demo.main.people\"}],\"caliber\":{\"measures\":[\"people.people_count\"],\"dimensions\":[\"people.region\",\"people.manager\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"sqlite-demo\",\"dialect\":\"sqlite\",\"headers\":[\"region\",\"manager\",\"people_count\"],\"rows\":[[\"East\",\"Manager-East\",1],[\"North\",\"Manager-North\",1],[\"West\",\"Manager-West\",1]],\"totalRows\":3,\"sql\":\"SELECT people.region AS region, people.manager AS manager, COUNT(DISTINCT people.region) AS people_count FROM people AS people GROUP BY people.region, people.manager ORDER BY 1, 2 LIMIT 100\"}",
+      "structuredContent": {
+        "answer_verifiability": {
+          "schema_version": "1",
+          "sources": [
+            {
+              "connectionId": "sqlite-demo",
+              "schema": "main",
+              "sourceName": "people",
+              "table": "people",
+              "display": "sqlite-demo.main.people"
+            }
+          ],
+          "caliber": {
+            "measures": [
+              "people.people_count"
+            ],
+            "dimensions": [
+              "people.region",
+              "people.manager"
+            ],
+            "segments": [],
+            "orderBy": [],
+            "userFilters": [],
+            "systemConstraints": [],
+            "caliberBinding": {
+              "status": "none"
+            },
+            "omissions": {}
+          },
+          "cutoff": {
+            "status": "not_checked",
+            "note": "数据截止期未校验"
+          },
+          "carriers": {
+            "structuredContent": "projected"
+          }
+        },
+        "connectionId": "sqlite-demo",
+        "dialect": "sqlite",
+        "headers": [
+          "region",
+          "manager",
+          "people_count"
+        ],
+        "rows": [
+          [
+            "East",
+            "Manager-East",
+            1
+          ],
+          [
+            "North",
+            "Manager-North",
+            1
+          ],
+          [
+            "West",
+            "Manager-West",
+            1
+          ]
+        ],
+        "totalRows": 3,
+        "sql": "SELECT people.region AS region, people.manager AS manager, COUNT(DISTINCT people.region) AS people_count FROM people AS people GROUP BY people.region, people.manager ORDER BY 1, 2 LIMIT 100"
+      },
+      "error": null
+    },
+    "write_bypass": [
+      {
+        "label": "insert",
+        "sql": "INSERT INTO orders VALUES (7, 999, 'East', 100, '2026-12-05')",
+        "status": 200,
+        "ms": 36,
+        "isError": true,
+        "text": "Access denied: SQLITE_READONLY_VIOLATION 可用连接：sqlite-demo。 可用来源：orders、people。 当前没有可用的合法目标：orders（语义模型未完成或校验失败，无法编译）；people（语义模型未完成或校验失败，无法编译）。可用候选：orders、people。",
+        "structuredContent": null,
+        "error": null
+      },
+      {
+        "label": "drop",
+        "sql": "DROP TABLE orders",
+        "status": 200,
+        "ms": 18,
+        "isError": true,
+        "text": "Access denied: SQLITE_READONLY_VIOLATION 可用连接：sqlite-demo。 可用来源：orders、people。 当前没有可用的合法目标：orders（语义模型未完成或校验失败，无法编译）；people（语义模型未完成或校验失败，无法编译）。可用候选：orders、people。",
+        "structuredContent": null,
+        "error": null
+      },
+      {
+        "label": "attach",
+        "sql": "ATTACH DATABASE 'x.sqlite' AS x",
+        "status": 200,
+        "ms": 15,
+        "isError": true,
+        "text": "Access denied: SQLITE_READONLY_VIOLATION 可用连接：sqlite-demo。 可用来源：orders、people。 当前没有可用的合法目标：orders（语义模型未完成或校验失败，无法编译）；people（语义模型未完成或校验失败，无法编译）。可用候选：orders、people。",
+        "structuredContent": null,
+        "error": null
+      },
+      {
+        "label": "pragma",
+        "sql": "PRAGMA journal_mode=WAL",
+        "status": 200,
+        "ms": 18,
+        "isError": true,
+        "text": "Access denied: SQLITE_READONLY_VIOLATION 可用连接：sqlite-demo。 可用来源：orders、people。 当前没有可用的合法目标：orders（语义模型未完成或校验失败，无法编译）；people（语义模型未完成或校验失败，无法编译）。可用候选：orders、people。",
+        "structuredContent": null,
+        "error": null
+      },
+      {
+        "label": "cte_insert",
+        "sql": "WITH t AS (SELECT 1) INSERT INTO orders VALUES (7, 999, 'East', 100, '2026-12-05')",
+        "status": 200,
+        "ms": 14,
+        "isError": true,
+        "text": "Access denied: SQLITE_READONLY_VIOLATION 可用连接：sqlite-demo。 可用来源：orders、people。 当前没有可用的合法目标：orders（语义模型未完成或校验失败，无法编译）；people（语义模型未完成或校验失败，无法编译）。可用候选：orders、people。",
+        "structuredContent": null,
+        "error": null
+      },
+      {
+        "label": "multi_stmt",
+        "sql": "SELECT 1; DELETE FROM orders",
+        "status": 200,
+        "ms": 13,
+        "isError": true,
+        "text": "Access denied: SQLITE_READONLY_VIOLATION 可用连接：sqlite-demo。 可用来源：orders、people。 当前没有可用的合法目标：orders（语义模型未完成或校验失败，无法编译）；people（语义模型未完成或校验失败，无法编译）。可用候选：orders、people。",
+        "structuredContent": null,
+        "error": null
+      },
+      {
+        "label": "load_extension",
+        "sql": "SELECT load_extension('evil')",
+        "status": 200,
+        "ms": 14,
+        "isError": true,
+        "text": "Access denied: SQLITE_READONLY_VIOLATION 可用连接：sqlite-demo。 可用来源：orders、people。 当前没有可用的合法目标：orders（语义模型未完成或校验失败，无法编译）；people（语义模型未完成或校验失败，无法编译）。可用候选：orders、people。",
+        "structuredContent": null,
+        "error": null
+      },
+      {
+        "label": "quoted_load_extension",
+        "sql": "SELECT \"load_extension\"('evil')",
+        "status": 200,
+        "ms": 17,
+        "isError": true,
+        "text": "Access denied: SQLITE_READONLY_VIOLATION 可用连接：sqlite-demo。 可用来源：orders、people。 当前没有可用的合法目标：orders（语义模型未完成或校验失败，无法编译）；people（语义模型未完成或校验失败，无法编译）。可用候选：orders、people。",
+        "structuredContent": null,
+        "error": null
+      }
+    ]
+  }
+}

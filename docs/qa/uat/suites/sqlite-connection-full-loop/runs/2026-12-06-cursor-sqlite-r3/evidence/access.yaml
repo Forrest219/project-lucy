@@ -1,0 +1,177 @@
+roles:
+  sqlite_full:
+    description: SQLite demo full-access agent (frozen fixture truth)
+    permission_model_version: 2
+    allow:
+      connections:
+        - sqlite-demo
+      tableSelectors:
+        - connection: sqlite-demo
+          schema: main
+          row_access: all
+          names:
+            - orders
+            - people
+      tools:
+        - lucy_catalog
+        - lucy_query
+        - lucy_read_source
+        - lucy_explain_query
+        - lucy_begin_question
+        - wiki_search
+        - wiki_read
+        - connection_list
+  sqlite_east:
+    description: SQLite demo row-policy agent (region = East only)
+    permission_model_version: 2
+    allow:
+      connections:
+        - sqlite-demo
+      tableSelectors:
+        - connection: sqlite-demo
+          schema: main
+          names:
+            - orders
+          row_access: scoped
+          row_policy:
+            predicates:
+              - field: region
+                op: eq
+                value: East
+        - connection: sqlite-demo
+          schema: main
+          row_access: all
+          names:
+            - people
+      tools:
+        - lucy_catalog
+        - lucy_query
+        - lucy_read_source
+        - lucy_explain_query
+        - connection_list
+  sqlite_none:
+    description: SQLite demo overreach probe (no data tables)
+    permission_model_version: 2
+    allow:
+      connections: []
+      tableSelectors: []
+      tools:
+        - wiki_search
+        - wiki_read
+        - connection_list
+  lucy_admin:
+    description: 全启用表（兼容旧称 Platform Explorer／平台探索）：当前全部业务已启用表只读问数，不含平台用量；属授权角色模板，不是站点 Admin／不是第四站点角色。新启用表随目录自动生效。
+    permission_model_version: 2
+    allow:
+      connections:
+        - "*"
+      source_scope: catalog_bound
+      tools:
+        - lucy_query
+        - lucy_read_source
+        - lucy_explain_query
+        - lucy_freshness
+        - entity_details
+        - sl_validate
+        - dictionary_search
+        - discover_data
+        - lucy_catalog
+        - kx_catalog
+        - connection_list
+        - wiki_search
+        - wiki_read
+        - lucy_begin_question
+        - lucy_continue_question
+        - lucy_skill_search
+        - lucy_skill_read
+        - lucy_certified_route
+        - lucy_report_template
+  lucy_ops_reader:
+    description: 平台用量分析（授权角色，非站点角色；旧称运维问数角色）：只读访问平台用量连接（lucy-ops）的调用流水与可问治理面源，可查看生成 SQL。与全启用表正交，不并入 lucy_admin。
+    allow:
+      connections:
+        - lucy-ops
+      tableSelectors:
+        - connection: lucy-ops
+          schema: main
+          names:
+            - ops_calls
+            - ops_call_tables
+            - ops_agents
+            - ops_tokens
+            - ops_agent_activity
+            - ops_question_kpi_agents
+            - ops_grant_paths
+            - ops_access_paths
+            - ops_edge_signals
+            - ops_map_nodes
+            - ops_map_meta
+            - ops_table_adoption
+          row_access: all
+      tools:
+        - lucy_catalog
+        - connection_list
+        - lucy_query
+        - lucy_read_source
+        - lucy_explain_query
+        - lucy_freshness
+        - lucy_begin_question
+        - lucy_continue_question
+        - wiki_search
+        - wiki_read
+        - lucy_skill_search
+        - lucy_skill_read
+users:
+  - id: demo_agent
+    name: SQLite Demo Full Agent
+    enabled: true
+    note: SQLite demo 烟测账号（全量），请勿用于生产。
+    tokens:
+      - hash: sha256:5a9e03ac7f0567ac4f94bf7447972f552c931cd9e595b93f8d3ca97d33fa760c
+        label: p0-sqlite-demo-full
+        created: 2026-12-05
+    role: sqlite_full
+  - id: east_agent
+    name: SQLite Demo East Agent
+    enabled: true
+    note: SQLite demo 烟测账号（region=East 行策略），请勿用于生产。
+    tokens:
+      - hash: sha256:5b5a19e045f030fa20496aa298da1038b6b16bfa0c9daccd1f7104f45f2e2059
+        label: p0-sqlite-demo-east
+        created: 2026-12-05
+    role: sqlite_east
+  - id: none_agent
+    name: SQLite Demo Overreach Probe
+    enabled: true
+    note: SQLite demo 烟测账号（越权探针），请勿用于生产。
+    tokens:
+      - hash: sha256:c244dea99710ff543f844611579c1cd635fc1fbd34ae7c0511ef7b89f7536284
+        label: p0-sqlite-demo-none
+        created: 2026-12-05
+    role: sqlite_none
+defaults:
+  deny_tools:
+    - sql_execution
+    - sql_dialect_notes
+    - memory_ingest
+    - memory_ingest_status
+    - sl_query
+    - sl_read_source
+  known_tools:
+    - lucy_query
+    - lucy_read_source
+    - lucy_explain_query
+    - lucy_catalog
+    - lucy_freshness
+    - lucy_begin_question
+    - wiki_search
+    - wiki_read
+    - entity_details
+    - dictionary_search
+    - discover_data
+    - connection_list
+    - kx_catalog
+    - sl_query
+    - sl_read_source
+    - sl_validate
+    - sql_execution

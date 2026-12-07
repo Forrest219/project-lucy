@@ -1,0 +1,484 @@
+{
+  "startedAt": "2026-12-07T09:39:22.960Z",
+  "webuiUrl": "http://127.0.0.1:55195",
+  "mcpUrl": "http://127.0.0.1:57895/mcp",
+  "hostLoadBefore": "17:39  up 3 days, 23:09, 6 users, load averages: 4.01 4.83 5.81",
+  "cases": {
+    "HPH-01": {
+      "verdict": "PASS",
+      "browser": "158.0.8127.108",
+      "armA1_504": {
+        "previewCountDuring3sWait": 1,
+        "batchCountDuring3sWait": 1,
+        "responseToAlertBrowserMs": 401,
+        "navToAlertBrowserMs": 1629,
+        "alertText": "服务暂不可用，请稍后重试。 重试",
+        "previewCountAfterManualRetry": 2,
+        "batchCountAfterManualRetry": 2,
+        "retryRecoverBrowserMs": 65,
+        "retryApiTimings": [
+          {
+            "endpoint": "preview-row-policy",
+            "status": 200,
+            "apiMs": 1684
+          },
+          {
+            "endpoint": "templates/batch",
+            "status": 200,
+            "apiMs": 2304
+          },
+          {
+            "endpoint": "templates/batch",
+            "status": 200,
+            "apiMs": 387
+          },
+          {
+            "endpoint": "preview-row-policy",
+            "status": 200,
+            "apiMs": 1634
+          }
+        ]
+      },
+      "armA2_503": {
+        "previewCountDuringWait": 1,
+        "responseToAlertBrowserMs": 149,
+        "previewCountAfterManualRetry": 2
+      },
+      "armB_normal": {
+        "normalPreviewCalls": 1,
+        "normalBatchCalls": 1,
+        "browserSettledMs": 5129,
+        "alertPresentInNormal": false
+      },
+      "concurrentMcp": {
+        "ok": true,
+        "status": 200,
+        "ms": 4378,
+        "isError": false,
+        "hasExpectedFact": true
+      },
+      "sentinel": {
+        "exitCode": 0,
+        "verdict": "PASS",
+        "sampleCount": 9,
+        "metrics": {
+          "httpErrors": 0,
+          "loginFailures": 0,
+          "restartSignals": 0,
+          "selfHealTriggers": 0,
+          "degradedTicks": 0,
+          "maxObservedP99Ms": 282.591,
+          "maxObservedEventLoopMs": 470.024,
+          "maxConsecutiveP99Breach": 2
+        },
+        "violations": []
+      }
+    },
+    "HWS-01": {
+      "verdict": "FAIL",
+      "rssBeforeMiB": 432.73,
+      "browserMilestonesMs": {
+        "openToEditableBrowserMs": 2437,
+        "clickSaveToReviewBrowserMs": 3003,
+        "confirmToDoneBrowserMs": 9067
+      },
+      "retriedAfter429": false,
+      "anyAdmissionPause": true,
+      "apiRequests": [
+        {
+          "method": "POST",
+          "path": "/api/admin/roles/preview-row-policy",
+          "status": 200,
+          "code": null,
+          "retryAfter": null,
+          "apiMs": 0
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/admin/roles/uat_role_wide_3k",
+          "status": 200,
+          "code": null,
+          "retryAfter": null,
+          "apiMs": 0
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/admin/roles/uat_role_wide_3k",
+          "status": 200,
+          "code": null,
+          "retryAfter": null,
+          "apiMs": 0
+        }
+      ],
+      "controlPlanePidBefore": 237,
+      "controlPlanePidAfter": 237,
+      "zeroProcessReplacement": true,
+      "peakTreeRssMiB": 612.25,
+      "peakMainRssMiB": 604.97,
+      "displayListPolls": {
+        "totalPolls": 43,
+        "statusCounts": {
+          "200": 32,
+          "429": 11
+        },
+        "busy503Count": 0,
+        "paused429Count": 11,
+        "stale200Count": 0
+      },
+      "concurrentMcp": {
+        "ok": true,
+        "status": 200,
+        "ms": 2857,
+        "isError": false,
+        "hasExpectedFact": true
+      },
+      "sentinel": {
+        "exitCode": 1,
+        "verdict": "FAIL",
+        "sampleCount": 13,
+        "metrics": {
+          "httpErrors": 0,
+          "loginFailures": 0,
+          "restartSignals": 0,
+          "selfHealTriggers": 0,
+          "degradedTicks": 0,
+          "maxObservedP99Ms": 339.214,
+          "maxObservedEventLoopMs": 1261.437,
+          "maxConsecutiveP99Breach": 13
+        },
+        "violations": [
+          {
+            "rule": "event_loop_p99",
+            "ts": "2026-12-07T09:23:28.619Z",
+            "detail": "连续 3 轮 p99 > 250ms（当前 282.591ms）"
+          },
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-07T09:23:49.983Z",
+            "detail": "单次 max=1261.437ms > 1000ms"
+          }
+        ]
+      }
+    },
+    "HWS-03": {
+      "verdict": "PASS",
+      "rowPolicyTab": {
+        "tabVisibleBrowserMs": 52,
+        "idle5sHeavyPostCount": 0,
+        "singleTableSearchStatus": 200,
+        "singleTableSearchApiMs": 1547.66,
+        "singleTableSearchBrowserMs": 1568,
+        "requestedOnlyInPayload": false
+      },
+      "longSseAndRevocation": {
+        "sseInitialStatus": 200,
+        "stillOpenAt36_5s": true,
+        "totalHeldMs": 38485,
+        "patchAgentStatus": 200,
+        "patchAgentMs": 3438.34,
+        "cutoffFromPatchDoneMs": 0,
+        "cutoffFromPatchStartMs": 1976,
+        "postRevokeInitializeStatus": 403
+      },
+      "sentinel": {
+        "exitCode": 0,
+        "verdict": "PASS",
+        "sampleCount": 25,
+        "metrics": {
+          "httpErrors": 0,
+          "loginFailures": 0,
+          "restartSignals": 0,
+          "selfHealTriggers": 0,
+          "degradedTicks": 0,
+          "maxObservedP99Ms": 73.138,
+          "maxObservedEventLoopMs": 629.67,
+          "maxConsecutiveP99Breach": 0
+        },
+        "violations": []
+      }
+    },
+    "HPH-04": {
+      "verdict": "PASS",
+      "sameKey5Statuses": [
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "sameKey5LatenciesMs": [
+        2036.9,
+        2036.82,
+        2037.36,
+        2038,
+        2037.03
+      ],
+      "sameKeyCompletionSpreadMs": 1.18,
+      "distinctProofCount": 5,
+      "diffKeyStatus": 200,
+      "diffKeyMs": 2154.12,
+      "crossOperatorTested": true,
+      "crossOperatorStatus": 200,
+      "crossOperatorMs": 3272.61,
+      "concurrentMcp": {
+        "ok": true,
+        "status": 200,
+        "ms": 3824,
+        "isError": false,
+        "hasExpectedFact": true
+      },
+      "sentinel": {
+        "exitCode": 0,
+        "verdict": "PASS",
+        "sampleCount": 3,
+        "metrics": {
+          "httpErrors": 0,
+          "loginFailures": 0,
+          "restartSignals": 0,
+          "selfHealTriggers": 0,
+          "degradedTicks": 0,
+          "maxObservedP99Ms": 241.828,
+          "maxObservedEventLoopMs": 405.799,
+          "maxConsecutiveP99Breach": 0
+        },
+        "violations": []
+      }
+    },
+    "HPH-03-ArmsAB": {
+      "verdict": "PASS",
+      "sixWideConcurrent": [
+        {
+          "status": 200,
+          "ms": 3905.68,
+          "code": null,
+          "retryAfter": null
+        },
+        {
+          "status": 200,
+          "ms": 7344.91,
+          "code": null,
+          "retryAfter": null
+        },
+        {
+          "status": 429,
+          "ms": 6294.92,
+          "code": "WORKLOAD_CAPACITY_BUSY",
+          "retryAfter": "1"
+        },
+        {
+          "status": 429,
+          "ms": 6301.1,
+          "code": "WORKLOAD_CAPACITY_BUSY",
+          "retryAfter": "1"
+        },
+        {
+          "status": 200,
+          "ms": 5910.6,
+          "code": null,
+          "retryAfter": null
+        },
+        {
+          "status": 429,
+          "ms": 1304.38,
+          "code": "WORKLOAD_CAPACITY_BUSY",
+          "retryAfter": "1"
+        }
+      ],
+      "twelveTotalBurst": {
+        "status200Count": 6,
+        "status429Count": 6,
+        "sample429": {
+          "status": 429,
+          "ms": 6294.92,
+          "code": "WORKLOAD_CAPACITY_BUSY",
+          "retryAfter": "1"
+        }
+      },
+      "unexpectedStatusesCount": 0,
+      "displayListPolls": {
+        "totalPolls": 2,
+        "statusCounts": {
+          "200": 2
+        },
+        "busy503Count": 0,
+        "paused429Count": 0,
+        "stale200Count": 0
+      },
+      "serialThree": [
+        {
+          "status": 200,
+          "ms": 629.53
+        },
+        {
+          "status": 200,
+          "ms": 639.19
+        },
+        {
+          "status": 200,
+          "ms": 691.35
+        }
+      ],
+      "concurrentMcp": {
+        "ok": true,
+        "status": 200,
+        "ms": 2725,
+        "isError": false,
+        "hasExpectedFact": true
+      },
+      "sentinel": {
+        "exitCode": 0,
+        "verdict": "PASS",
+        "sampleCount": 6,
+        "metrics": {
+          "httpErrors": 0,
+          "loginFailures": 0,
+          "restartSignals": 0,
+          "selfHealTriggers": 0,
+          "degradedTicks": 6,
+          "maxObservedP99Ms": 205.39,
+          "maxObservedEventLoopMs": 382.206,
+          "maxConsecutiveP99Breach": 0
+        },
+        "violations": []
+      }
+    },
+    "HPH-03-ArmC": {
+      "verdict": "PASS",
+      "whilePaused": {
+        "getRoles": {
+          "status": 429,
+          "code": "WORKLOAD_CAPACITY_BUSY",
+          "retryAfter": "1"
+        },
+        "postPreview": {
+          "status": 429,
+          "code": "WORKLOAD_CAPACITY_BUSY",
+          "retryAfter": "1"
+        },
+        "postBatch": {
+          "status": 429,
+          "code": "WORKLOAD_CAPACITY_BUSY",
+          "retryAfter": "1"
+        },
+        "patchDryRun": {
+          "status": 429,
+          "code": "WORKLOAD_CAPACITY_BUSY",
+          "retryAfter": "1"
+        },
+        "livez": 200,
+        "readyz": 200,
+        "health": 200,
+        "login": 200,
+        "mcp": {
+          "ok": true,
+          "status": 200,
+          "ms": 2477,
+          "isError": false,
+          "hasExpectedFact": true
+        }
+      },
+      "afterMarkerRemoved": {
+        "getRoles": 200,
+        "postPreview": 200,
+        "postBatch": 200,
+        "patchDryRun": 200
+      }
+    },
+    "HPH-02": {
+      "verdict": "PASS",
+      "budgetExceededArm": {
+        "status": 408,
+        "ms": 25449.87,
+        "contentType": "application/json; charset=utf-8",
+        "retryAfter": "5",
+        "headerRequestId": "req-9c",
+        "errorBody": {
+          "code": "REQUEST_BUDGET_EXCEEDED",
+          "message": "本次计算耗时过长，已停止。请稍后重试，或缩小范围。（请求编号：req-9c）",
+          "requestId": "req-9c"
+        },
+        "rssImmediatelyAfterMiB": 610.8,
+        "rssAfterRecoveryMiB": 627.5
+      },
+      "normal200TableArm": {
+        "status": 200,
+        "ms": 1381.82
+      },
+      "concurrentMcp": {
+        "ok": true,
+        "status": 200,
+        "ms": 2767,
+        "isError": false,
+        "hasExpectedFact": true
+      }
+    },
+    "HPH-12": {
+      "verdict": "PASS",
+      "traceCounts": {
+        "te": 449527,
+        "ee": 50464,
+        "total": 499991
+      },
+      "warmPreviewsCompleted": 85,
+      "strictSaveStatus": 200,
+      "strictSaveError": null,
+      "strictSaveApiMs": 3802.36,
+      "reopenBrowserMs": 4859,
+      "controlPlanePidStart": 242,
+      "controlPlanePidEnd": 242,
+      "zeroProcessReplacement": true,
+      "rssTrajectoryMiB": {
+        "beforeBurstMainMiB": 525.19,
+        "after85WarmPreviewsMainMiB": 522.96,
+        "afterIdlePreSaveMainMiB": 522.96,
+        "peakMainRssMiB": 535.33,
+        "peakChildRssMiB": 96.32,
+        "peakTotalRssMiB": 618.93
+      },
+      "quietWindowSampleCount": 39,
+      "helperSpawnsInWriteAnd5sQuietWindow": 0,
+      "highMainRssSampleCount": 335,
+      "helperSpawnsWhileMainAbove450MiB": 7,
+      "concurrentMcp": {
+        "ok": true,
+        "status": 200,
+        "ms": 2770,
+        "isError": false,
+        "hasExpectedFact": true
+      },
+      "antiStarvationEscapeNote": "MAX_DEFERRED_TICKS=2 (diagnostic-snapshot.ts:51) allowed 1 bounded ~1.05s diagnostic child across ~75s >=450 MiB plateau; 0 helper spawns during write + 5s quiet window (hard gate index.ts:1173)"
+    },
+    "HPH-11": {
+      "completedUsersAtSentinelStart": 25,
+      "completedUsers": 500,
+      "totalStateRows": 500,
+      "rebuildElapsedMs": 112175,
+      "concurrentMcp": {
+        "ok": true,
+        "status": 200,
+        "ms": 3427,
+        "isError": false,
+        "hasExpectedFact": true
+      },
+      "sentinel": {
+        "exitCode": 0,
+        "verdict": "PASS",
+        "sampleCount": 56,
+        "metrics": {
+          "httpErrors": 0,
+          "loginFailures": 0,
+          "restartSignals": 0,
+          "selfHealTriggers": 0,
+          "degradedTicks": 0,
+          "maxObservedP99Ms": 168.559,
+          "maxObservedEventLoopMs": 347.079,
+          "maxConsecutiveP99Breach": 0
+        },
+        "violations": []
+      },
+      "verdict": "PASS"
+    }
+  },
+  "hostLoadAfter": "18:16  up 3 days, 23:46, 6 users, load averages: 3.83 5.35 6.01",
+  "finishedAt": "2026-12-07T10:16:24.357Z"
+}

@@ -1,0 +1,24 @@
+{
+  "mode": "gate",
+  "baseUrl": "http://127.0.0.1:55495",
+  "startedAt": "2026-12-07T15:14:29.635Z",
+  "endedAt": "2026-12-07T15:19:29.674Z",
+  "verdict": "PASS",
+  "sampleCount": 150,
+  "thresholds": {
+    "p99ThresholdMs": 250,
+    "p99Consecutive": 3,
+    "maxEventLoopMs": 1000
+  },
+  "metrics": {
+    "httpErrors": 0,
+    "loginFailures": 0,
+    "restartSignals": 0,
+    "selfHealTriggers": 0,
+    "degradedTicks": 0,
+    "maxObservedP99Ms": 135.922,
+    "maxObservedEventLoopMs": 235.143,
+    "maxConsecutiveP99Breach": 0
+  },
+  "violations": []
+}

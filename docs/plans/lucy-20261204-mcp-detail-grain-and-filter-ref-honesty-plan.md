@@ -4,11 +4,11 @@
 |---|---|
 | 文档名称 | MCP 明细 grain 对齐与过滤值来源引用诚实 Plan |
 | 文档类型 | Plan |
-| 版本 | v1.0 |
+| 版本 | v1.1 |
 | 撰写日期 | 2026-12-04 |
 | 撰写人 | Cursor Agent |
 | 委托人 | xingchen |
-| 基于材料 | [Spec](../specs/lucy-20261204-mcp-detail-grain-and-filter-ref-honesty-spec.md) v1.0；[修订记录](../reviews/2026-12-04-req0183-document-revision.md)；初稿本地复现材料 |
+| 基于材料 | [Spec](../specs/lucy-20261204-mcp-detail-grain-and-filter-ref-honesty-spec.md) v1.1；[修订记录](../reviews/2026-12-04-req0183-document-revision.md)；初稿本地复现材料 |
 | 适用范围 | 配对 Spec 的实施提纲；开发授权已获得 |
 | 输出位置 | docs/plans/lucy-20261204-mcp-detail-grain-and-filter-ref-honesty-plan.md |
 | 稳定 ID | REQ-0183 |
@@ -98,4 +98,5 @@
 | 版本 | 日期 | 内容 |
 |---|---|---|
 | v1.0 | 2026-12-04 | 终稿确权＋开发授权；进入实施 |
+| v1.1 | 2026-12-08 | 对齐 Spec v1.1：步骤 1／SC-G05 的真实 MCP N 臂改判 `row_identity_unproven`，`no_grain` 由单测覆盖（KTX 0.16 零列不可发布）；新增 r2 复测批（G05／G08／G09／G10／F06＋G01／G04／F02 回归）。仅文档修订 |
 | v0.2-draft | 2026-12-04 | 按五项审阅意见补齐实施顺序、最终字段校验、可信 grain／残余边界、两集合统一、20 SC 与真实候选取证；仅文档修订 |

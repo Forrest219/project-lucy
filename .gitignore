@@ -102,3 +102,6 @@ inbox/20260809-gate-c-uat/.tokens.local
 # mcp-inquiry-performance 原始证据（单文件可达 100MB+，只保留 SHA 台账）
 docs/qa/uat/suites/mcp-inquiry-performance/evidence/**/attempts.ndjson
 docs/qa/uat/suites/mcp-inquiry-performance/evidence/**/attempts.ndjson.gz
+
+# Caliber 运行时绑定代次（生成物，不入库）
+config/caliber-bindings/

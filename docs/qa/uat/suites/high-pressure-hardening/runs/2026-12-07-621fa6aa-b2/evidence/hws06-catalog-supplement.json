@@ -1,0 +1,42 @@
+{
+  "at": "2026-12-07T15:37:39.187Z",
+  "userId": "demo_agent",
+  "label": "hph-b2-catalog-probe",
+  "detailStatus": 200,
+  "detailCode": null,
+  "permissionStatus": 200,
+  "toolNames": [
+    "connection_list",
+    "lucy_begin_question",
+    "lucy_catalog",
+    "lucy_continue_question",
+    "lucy_explain_query",
+    "lucy_query",
+    "lucy_read_source",
+    "lucy_skill_read",
+    "lucy_skill_search",
+    "wiki_read",
+    "wiki_search"
+  ],
+  "issue": {
+    "status": 200,
+    "code": null,
+    "message": null,
+    "written": true,
+    "hasPlaintext": true,
+    "gate": "allow"
+  },
+  "catalog": {
+    "initialize": 200,
+    "catalogStatus": 200,
+    "isError": false,
+    "ok": true,
+    "error": null,
+    "resultBytes": 1100
+  },
+  "revoke": {
+    "status": 200,
+    "code": null,
+    "ok": true
+  }
+}

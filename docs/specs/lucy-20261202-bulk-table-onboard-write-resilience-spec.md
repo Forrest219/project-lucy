@@ -12,8 +12,8 @@
 | 输出位置 | docs/specs/lucy-20261202-bulk-table-onboard-write-resilience-spec.md |
 | 稳定 ID | REQ-0162 |
 | 台账号 | 无 |
-| 阶段 | S4 |
-| 状态 | S4｜实现已落地，待验收（2026-12-06）。委托人 2026-12-02「Implement the plan」确权并授权。实现已落地，相关单测 53 项通过。UAT **FAIL**（[bto-r1](../qa/uat/suites/bulk-table-onboard/runs/2026-12-06-cursor-bto-r1/report.md)：BTO-01 读结构超时风暴；BTO-02 BLOCKED；R0／03–08 有绿证）。≠ 功能合同收口；≠ 可上线 |
+| 阶段 | S5 |
+| 状态 | S5｜功能合同收口（2026-12-07）。委托人 2026-12-02「Implement the plan」确权并授权。实现随 `160e5945` 合入 `lucy-v0.40`。UAT **PASS**（[bto-r2](../qa/uat/suites/bulk-table-onboard/runs/2026-12-07-cursor-bto-r2/report.md)：隔离 `target-10k` 2C/4Gi，干净提交 `babd96ee`／`gitDirty=false`，前台 Chromium 1920×1080 分列计时，`BTO-R0`＋`BTO-01`–`BTO-08` 全 9 项 PASS）；[收口记录](../reviews/2026-12-07-req0162-s5-closure-record.md)。**边界：仅覆盖现行 2,000–5,000 表合同；B 档 ≥8,000 表升档合同（GAP-SCALE-CEILING）另开 Spec，未闭环。≠ 可上线** |
 | 授权边界 | 允许改本条合同范围内运行代码与测程。不授权改 Schema 多选、REQ-0118 元数据入库、REQ-0134 域锁拆分 |
 
 ### Changelog
@@ -21,6 +21,7 @@
 | 版本 | 变更 |
 |---|---|
 | v1.0 | 2026-12-02 初稿即定稿实施基线：分批读／Manifest 末次 reload／启用表单次落盘＋settle 软 pending／启用表单飞 429／取消续跑；配对 Plan／UAT |
+| v1.0（收口） | 2026-12-07 bto-r2 全 9 项 PASS（2k–5k 合同）→ S5 收口；[收口记录](../reviews/2026-12-07-req0162-s5-closure-record.md)。仅覆盖 2,000–5,000 表现行合同；≠ B 档 ≥8k 升档合同闭环；≠ 可上线 |
 
 ## 闭口层级
 

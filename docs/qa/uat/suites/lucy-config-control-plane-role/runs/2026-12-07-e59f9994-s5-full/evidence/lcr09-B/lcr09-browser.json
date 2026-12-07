@@ -1,0 +1,216 @@
+{
+  "stack": "B",
+  "web": "http://127.0.0.1:55244",
+  "source": "lucy_config",
+  "expectSource": "参考模板",
+  "newRole": "lcr09_b_fcf10c",
+  "browser": "Google Chrome (Playwright channel=chrome, headless=false)",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "E": {
+    "E2": {
+      "menuItemDisabled": true,
+      "menuText": "基于此新建 需所有者",
+      "filter": "templates (参考模板)",
+      "serverDenial": {
+        "preview": {
+          "status": 403,
+          "code": "OWNER_REQUIRED"
+        },
+        "commit": {
+          "status": 403,
+          "code": "OWNER_REQUIRED"
+        }
+      }
+    },
+    "E7_nonOwner": {
+      "ownerRequiredNotice": "复制配置运维 Role 会写入控制面授权（allow.ops），仅所有者可发起并保存；当前可查看来源与授权范围。",
+      "saveDisabled": true,
+      "connectionsDisabled": true
+    },
+    "E1": {
+      "rowVisible": true,
+      "filter": "templates (参考模板)",
+      "rowText": "2 lucy_config 配置助手能力包（授权角色，非第四站点角色）：经 allow.ops 在授权连接执行配置写入——lucy_ops_connection_tables 设置启用表范围、移除 Schema；lucy_ops_source_import 导入表语义、恢复历史版本。授权连接待实例选择。 参考模板 控制面授权 0 个 source · 0 个 conn 0 个 0 个 内置模板 查看"
+    },
+    "E5": {
+      "badges": [
+        "参考模板",
+        "控制面授权"
+      ],
+      "templateRowsListed": 2
+    },
+    "E4": {
+      "url": "/admin/roles/lucy_config?mode=copy&tab=overview"
+    },
+    "E6": {
+      "sourceNote": "复制来源：参考模板 lucy_config",
+      "fixedGrants": "固定控制面授权（只读） 配置运维 Role 固定授予两项工具及各自资产种类；复制时不可更改。 lucy_ops_connection_tables 资产种类：governance lucy_ops_source_import 资产种类：semantic",
+      "roleIdEditable": true
+    },
+    "E10": {
+      "candidates": [
+        "demo-mysql",
+        "lucy-ops"
+      ],
+      "checkedByDefault": 0,
+      "blankHint": "授权连接待选：保存前至少勾选一项。",
+      "reviewOpsSummary": "控制面授权 新 Role lcr09_b_fcf10c将授予如下固定工具与授权连接；保存后落入正式配置。 lucy_ops_connection_tables 资产种类：governance 授权连接：demo-mysql lucy_ops_source_import 资产种类：semantic 授权连接：demo-mysql"
+    },
+    "E7_noConnection": {
+      "requestsSent": 0,
+      "toast": "请至少选择一个授权连接（本实例内已配置的精确连接 ID）。",
+      "focusedConnections": true,
+      "draftKept": true
+    },
+    "E8": {
+      "url": "/admin/roles/lcr09_b_fcf10c",
+      "opsSummary": "控制面授权（只读） lucy_ops_connection_tables 资产种类：governance 授权连接：demo-mysql lucy_ops_source_import 资产种类：semantic 授权连接：demo-mysql",
+      "toasts": [
+        "Role 'lcr09_b_fcf10c' 已复制 · policyVersion=eb75ce81fbcd…"
+      ]
+    },
+    "E3": {
+      "rowText": "4 lcr09_b_fcf10c LCR-09 B copy from 参考模板 正式 控制面授权 0 个 source · 0 个 conn 0 个 0 个 2026-12-07 13:58 编辑"
+    }
+  },
+  "timings": {
+    "E1_listToRowMs": 3640,
+    "E4_menuToCopyFormMs": 896,
+    "E9_saveToReviewMs": 6326,
+    "E9_confirmToSavedMs": 3332,
+    "E3_listToNewRowMs": 933,
+    "otherFieldSaveMs": 2666
+  },
+  "requests": [
+    {
+      "tag": "operator",
+      "method": "POST",
+      "path": "/api/admin/roles/lucy_config/copy",
+      "dryRun": true,
+      "status": 403,
+      "code": "OWNER_REQUIRED",
+      "apiMs": 26,
+      "opsConnections": [
+        [
+          "demo-mysql"
+        ],
+        [
+          "demo-mysql"
+        ]
+      ]
+    },
+    {
+      "tag": "operator",
+      "method": "POST",
+      "path": "/api/admin/roles/lucy_config/copy",
+      "dryRun": false,
+      "status": 403,
+      "code": "OWNER_REQUIRED",
+      "apiMs": 54,
+      "opsConnections": [
+        [
+          "demo-mysql"
+        ],
+        [
+          "demo-mysql"
+        ]
+      ]
+    },
+    {
+      "tag": "owner",
+      "method": "POST",
+      "path": "/api/admin/roles/lucy_config/copy",
+      "dryRun": true,
+      "status": 200,
+      "code": null,
+      "apiMs": 1795,
+      "opsConnections": [
+        [
+          "demo-mysql"
+        ],
+        [
+          "demo-mysql"
+        ]
+      ]
+    },
+    {
+      "tag": "owner",
+      "method": "POST",
+      "path": "/api/admin/roles/lucy_config/copy",
+      "dryRun": false,
+      "status": 200,
+      "code": null,
+      "apiMs": 3045,
+      "opsConnections": [
+        [
+          "demo-mysql"
+        ],
+        [
+          "demo-mysql"
+        ]
+      ]
+    },
+    {
+      "tag": "owner",
+      "method": "PATCH",
+      "path": "/api/admin/roles/lcr09_b_fcf10c",
+      "dryRun": true,
+      "status": 200,
+      "code": null,
+      "apiMs": 278
+    },
+    {
+      "tag": "owner",
+      "method": "PATCH",
+      "path": "/api/admin/roles/lcr09_b_fcf10c",
+      "dryRun": false,
+      "status": 200,
+      "code": null,
+      "apiMs": 2245
+    }
+  ],
+  "failures": [],
+  "persisted": {
+    "source": "yaml",
+    "description": "LCR-09 B copy, description edited",
+    "ops": [
+      {
+        "tools": [
+          "lucy_ops_connection_tables"
+        ],
+        "asset_kinds": [
+          "governance"
+        ],
+        "connections": [
+          "demo-mysql"
+        ]
+      },
+      {
+        "tools": [
+          "lucy_ops_source_import"
+        ],
+        "asset_kinds": [
+          "semantic"
+        ],
+        "connections": [
+          "demo-mysql"
+        ]
+      }
+    ],
+    "inAccessYaml": true
+  },
+  "mcp": {
+    "agent": "lcr09_ag_ff1839",
+    "init": 200,
+    "tools": [
+      "lucy_ops_connection_tables",
+      "lucy_ops_source_import"
+    ],
+    "previewIsError": false,
+    "planId": true,
+    "ms": 34
+  }
+}

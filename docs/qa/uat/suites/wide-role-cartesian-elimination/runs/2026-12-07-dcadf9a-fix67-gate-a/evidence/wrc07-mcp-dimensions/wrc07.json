@@ -1,0 +1,47 @@
+{
+  "agent": "uat_agent_002",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "browser": "Chrome 前台",
+  "api": [],
+  "reads": [],
+  "mcp": [
+    {
+      "source": "t_00001",
+      "expected": [
+        1
+      ],
+      "actual": null,
+      "http": 200,
+      "ms": 451,
+      "isError": true,
+      "error": "Access denied: field_exposure_unavailable. The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed."
+    },
+    {
+      "source": "t_00201",
+      "expected": [
+        1
+      ],
+      "actual": null,
+      "http": 200,
+      "ms": 242,
+      "isError": true,
+      "error": "Access denied: field_exposure_unavailable. The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed."
+    },
+    {
+      "source": "t_00241",
+      "expected": [
+        1,
+        9
+      ],
+      "actual": null,
+      "http": 200,
+      "ms": 166,
+      "isError": true,
+      "error": "Access denied: field_exposure_unavailable. The activated definition and execution generation could not be verified. Retry after recovery or a confirmed semantic reindex. This row request has not completed."
+    }
+  ],
+  "error": "Error: WRC-07 MCP row counterexample"
+}

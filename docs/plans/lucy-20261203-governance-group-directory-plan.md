@@ -8,10 +8,10 @@
 | 撰写日期 | 2026-12-03 |
 | 撰写人 | Cursor Agent |
 | 委托人 | xingchen |
-| 基于材料 | [Spec](../specs/lucy-20261203-governance-group-directory-spec.md) v0.1-draft；REQ-0171；委托人确认方案 A 且暂不开发 |
+| 基于材料 | [Spec](../specs/lucy-20261203-governance-group-directory-spec.md) v0.1-draft；REQ-0206（原 REQ-0171）；委托人确认方案 A 且暂不开发 |
 | 适用范围 | S1 登记配套草案。本轮**仅文档**；不实施 |
 | 输出位置 | docs/plans/lucy-20261203-governance-group-directory-plan.md |
-| 稳定 ID | REQ-0171 |
+| 稳定 ID | REQ-0206（原 REQ-0171，2026-12-06 改号） |
 | 状态 | S1｜v0.1-draft 草案。已入池并与 Spec 同码。待终稿确权与开发授权。委托人 2026-12-03 明示暂不开发 |
 | 授权边界 | 入池与起草 ≠ 终稿确权 ≠ 开发授权。缺闸门禁止改 access 模型、Admin API、Agent／Role 名单页、ACL／proxy |
 | 验收 | Spec SC-01–SC-07；元素 E1–E36。测试台 not_registered |
@@ -27,7 +27,7 @@
 - Spec 终稿确权（关闭开放项：删除语义、批量改挂是否入出口、字段命名）。
 - 术语标准写入「治理分组／未分组」。
 - 委托人另发开发授权。
-- 测试台挂 UAT 套件并勾连 REQ-0171（主张 PASS 前须有跑次）。
+- 测试台挂 UAT 套件并勾连 REQ-0206（主张 PASS 前须有跑次）。
 
 ## 实施顺序（仅授权后；本轮不执行）
 

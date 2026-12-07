@@ -1,0 +1,3 @@
+NAMES                                 IMAGE                      STATUS                             PORTS
+lucy-uat-sqlite-r3-lucy-1             project-lucy:sqlite-demo   Up 16 seconds (health: starting)   0.0.0.0:55201->5174/tcp, [::]:55201->5174/tcp, 0.0.0.0:57901->7879/tcp, [::]:57901->7879/tcp
+lucy-uat-sqlite-r3-lucy-data-init-1   project-lucy:sqlite-demo   Exited (0) 16 seconds ago          

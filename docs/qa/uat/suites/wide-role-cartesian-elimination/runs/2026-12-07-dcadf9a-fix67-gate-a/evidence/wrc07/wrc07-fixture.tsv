@@ -1,0 +1,8 @@
+before	t_00001	COUNT(*)
+before	t_00001	0
+before	t_00201	0
+before	t_00241	0
+after	t_00001	COUNT(*)	SUM(c0=1)	SUM(c0=9)
+after	t_00001	2	1	1
+after	t_00201	2	1	1
+after	t_00241	2	1	1

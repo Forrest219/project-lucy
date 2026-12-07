@@ -1,0 +1,4 @@
+ M docs/qa/uat/INDEX.md
+ M docs/roadmap/lucy-20261203-s2-s3-s4-dependency-progress.md
+ M docs/user-guide/data-sources.html
+?? docs/qa/uat/suites/sqlite-connection-full-loop/runs/2026-12-06-cursor-sqlite-r2/

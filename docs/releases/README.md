@@ -25,6 +25,7 @@
 
 ## 文件
 
+- `v0.45.0-scope.md` — **下一列车范围预案**（`v0.45.0`，2026-12-07 草案）。双核心：`REQ-0214` UX/UI 全量统一与体验升档 + 既有 AI 准确率飞轮；0.40 核心锁仓前不启动运行代码。**≠ 开发授权；≠ 可上线；≠ productionReady**。
 - `v0.40.0.json` — **预 tag 台账占位**（`commit=PENDING`，`deliveryPackage=null`）。镜像 digest／包 SHA256／Helm 包摘要均为「制品后填」；门禁一律 `notExecuted`。满足 `lint:release-ledger` 对当前 `VERSION=0.40.0` 的可追溯要求，**不**表示已发布或可上线。
 - `v0.40.0-scope.md` — **现行发版范围单**（拉取制）。核心阻断＝[0.40 核心方向](../roadmap/lucy-20261204-lucy-0-40-core-direction.md) 三波分母（0171／0161／0172／0173／0186／0187）。挑入 ≠ 开发授权；**≠** 核心完成；**≠** 可上线。
 - `v0.35.0.json` — 当前已 tag 产品版本（scoped Git）。annotated tag `v0.35.0` 与正式 GitHub Release 已指向 merge commit `731bfa00`（PR #68）；main 跑批 `46952265840` 四项 Required checks 通过（整体因非 Required MCP／WebUI smoke／demo 冒烟失败而红）；tag 跑批 `46952419679` 总体失败（`release/spec-and-webui` npm test 红灯、`customer-amd64-native` G8 失败，`real-e2e`／`release-package` 等跳过），**不**宣称 Required tag checks 通过，也**没有**客户交付包或 `productionReady`。

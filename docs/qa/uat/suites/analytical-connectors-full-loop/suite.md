@@ -6,7 +6,7 @@
 | 总账 ID | **REQ-0115**（0.40 核心·波次 4·连接闸，承接 `REQ-0190` W4-2） |
 | 目标 | 在隔离 Docker 环境中基于冻结只读样本验证 ClickHouse 与 DuckDB 从「安全新建／DuckDB 路径沙箱与符号链接对抗／唯一只读拒绝码／编辑回滚 → 库内发现 → 列类型解包与自动读取表结构 → 启用表 → ACL／Row Policy（`proven`）→ 冻结真值 MCP 问数与纯 `SELECT` 危险表函数／写绕过拦截」全链路闭环，产出双引擎 `verified` 实机证据 |
 | 合同回链 | [Spec](../../../../specs/lucy-20261126-ktx-analytical-connectors-rollout-spec.md) v1.0 SC-01–SC-12；[Plan](../../../../plans/lucy-20261126-ktx-analytical-connectors-rollout-plan.md) v1.0；[数据库支持矩阵](../../../../governance/database-support-matrix.md) |
-| 跑次 | 尚无（`NOT RUN`） |
+| 跑次 | [`2026-12-07-antigravity-ana-r1`](runs/2026-12-07-antigravity-ana-r1/report.md) — **PASS（严格 PASS）**（`ANA-R0`–`ANA-08` 全绿、零未闭合 Finding、前台 Chromium 1920×1080＋分列计时、`gitDirty=false`、DuckDB 样本 SHA-256 跑后不变） |
 
 ## 必做环境与冻结样本真值
 
@@ -36,5 +36,4 @@
 
 ## 边界
 
-- 登记 ≠ 执行；开发台现为 `S2`（`v1.0` 终稿已确权，未获开发授权；测试台 `NOT RUN`）。
-- 本套件 PASS 仅证明 ClickHouse 与 DuckDB 达成波次 4 引擎 `verified` 条件，≠ 0.40 核心完成 ≠ 可上线。
+- 本套件 `2026-12-07-antigravity-ana-r1` 已严格 PASS（S5 收口，收口记录见 [`docs/reviews/2026-12-07-req0115-s5-closure-record.md`](../../../../reviews/2026-12-07-req0115-s5-closure-record.md)）。本套件 PASS 仅证明 ClickHouse 与 DuckDB（DuckDB 仅限受控本地文件场景）达成波次 4 引擎 `verified` 条件，**≠ `REQ-0190` 闭口；≠ 连接闸全部完成；≠ 0.40 核心完成 ≠ 可上线**。

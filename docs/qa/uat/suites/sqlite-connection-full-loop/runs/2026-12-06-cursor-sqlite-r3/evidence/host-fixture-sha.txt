@@ -1,0 +1,1 @@
+3a0a7101dd66c06e7b386d0484c84930f7de8ee654d5ba17c05264ab7069cc27  examples/sqlite-demo/fixture/sqlite-demo-fixture.sqlite

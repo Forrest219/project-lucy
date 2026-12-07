@@ -1,0 +1,8 @@
+**结论**
+- **APPROVED**：三个提交均未发现 P0/P1；未修改文件。
+- **da4e74d0**：Gate 源解析统一接收 `authorityConfig`，提交窗口重算时也传入；WAL-only 条件覆盖 create/patch/delete 调用点：`webui/server/admin/agents.ts:851`、`webui/server/admin/agents.ts:900`、`webui/server/admin/agents.ts:2499`、`webui/server/admin/agents.ts:3040`、`webui/server/admin/agents.ts:3335`。
+- **da4e74d0**：post-write projection 只用 `result.snapshot.config`，并经 `resolveEffectivePermissionsForAdmin` 重新取 fresh source map，不再复用请求 memo/sourceMap：`webui/server/admin/agents.ts:2201`、`webui/server/proxy/acl.ts:3500`。`commitNoDrift` 已移除。
+- **da4e74d0**：legacy GET / effective-permissions / preview / gate 不传 WAL config，保留 `LUCY_ACCESS_CONFIG_PATH` 编译口径；新增测试覆盖 detail 与 effective permissions：`webui/server/admin/agents.ts:2617`、`webui/server/admin/agents.ts:2633`、`webui/server/__tests__/d171-07-legacy-config-path.test.ts:69`。
+- **a4c3e343**：未发现 chunked 结果静默偏离 `yaml.parse`。切分前的 unsafe 输入、非单一 key、重复 key、`__proto__`、根序列都会返回 `null`：`webui/server/yaml-chunked-parse.mjs:71`、`webui/server/yaml-chunked-parse.mjs:34`。注释/空行只影响边界识别，不删除原文，因此 block scalar 中的 `#` 行仍在分段内参与解析；多行 flow/quoted scalar 若跨 indent-0 边界会因分段解析失败而 fallback。
+- **621fa6aa**：重试始终限制在既有 22s deadline 内；每次读到 changed bytes 后重新 `loadColdProof()`，并校验 version、digest/raw、recovery 状态后才 activate：`webui/server/runtime/start-split-test-plane.ts:507`、`webui/server/runtime/start-split-test-plane.ts:513`、`webui/server/runtime/start-split-test-plane.ts:521`。authority 漂移会抛 `policy_authority_changed_during_preparation`，不会激活 stale policy。
+- **621fa6aa**：`activate()` 失败前不会发布 policy；`installConfirmedAclPreparation` 的 digest、source map、enabled tables、policyVersion 和 role closure 校验全部先于全局 swap：`webui/server/proxy/acl.ts:5417`、`webui/server/proxy/acl.ts:5503`。

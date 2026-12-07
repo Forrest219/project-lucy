@@ -1,0 +1,34 @@
+{
+  "warm-preview-confirmation": {
+    "attempts": 40,
+    "valid": 40,
+    "http": {
+      "200": 40
+    },
+    "p50Ms": 733.81,
+    "p95Ms": 1197.31,
+    "maxMs": 1311.83,
+    "tableAgentPairs": [
+      [
+        200,
+        20
+      ]
+    ]
+  },
+  "warm-preview-display": {
+    "attempts": 45,
+    "valid": 40,
+    "http": {
+      "200": 45
+    },
+    "p50Ms": 677.27,
+    "p95Ms": 922.35,
+    "maxMs": 1281.14,
+    "tableAgentPairs": [
+      [
+        200,
+        20
+      ]
+    ]
+  }
+}

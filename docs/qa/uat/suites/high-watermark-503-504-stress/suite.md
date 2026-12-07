@@ -5,7 +5,7 @@
 | Suite ID | `UAT-SUITE-HIGH-WATERMARK-503-504-STRESS` |
 | 总账 ID | **REQ-0202**（跨套件对靶：`REQ-0171`／`0172`／`0173`／`0143`／`0162`／`0186`／`0189`） |
 | 目标 | 每次更新／重建镜像后，按 `Tier 1（Day-0）→ Tier 2（并发高压与故障混压）→ Tier 3（万表冷启与批量写）` 复测历史 `503`／`504` 故障签名与高水位冗余，并在 `runs/` 留存可纵向对比的压测档案 |
-| 合同回链 | [Spec](../../../../specs/lucy-20261206-high-watermark-503-504-stress-suite-spec.md) v0.1-draft `SC-01`–`SC-07`；[REQ-0202](../../../../backlog/entries/REQ-0202-high-watermark-503-504-stress-suite.md)；性能关联 [UAT-SUITE-MCP-INQUIRY-PERF](../mcp-inquiry-performance/suite.md)（`UAT-MIP`）；勾连 [e2e-ledger](../../../../governance/e2e-ledger.md) |
+| 合同回链 | [Spec](../../../../specs/lucy-20261206-high-watermark-503-504-stress-suite-spec.md) v1.0 `SC-01`–`SC-07`；[REQ-0202](../../../../backlog/entries/REQ-0202-high-watermark-503-504-stress-suite.md)；性能关联 [UAT-SUITE-MCP-INQUIRY-PERF](../mcp-inquiry-performance/suite.md)（`UAT-MIP`）；勾连 [e2e-ledger](../../../../governance/e2e-ledger.md) |
 | cases | [cases.md](cases.md) |
 | fixtures | [fixtures.md](fixtures.md) |
 | 跑次归档 | [runs/README.md](runs/README.md)（当前 `NOT RUN`） |

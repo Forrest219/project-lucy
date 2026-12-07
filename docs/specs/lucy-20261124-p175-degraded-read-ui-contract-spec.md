@@ -15,7 +15,7 @@
 | 项 | 内容 |
 |---|---|
 | 功能编号 | P1-75／REQ-030-096（不入核心分母）。本文件是交互合同附件，**不另立功能编号、不另立状态**，现值状态只以 [Spec 头部](lucy-20261123-interactive-read-resilience-spec.md)为准 |
-| 阶段 | S3 |
+| 阶段 | S4.2 |
 | 开发授权 | 已获得（2026-11-24，见 Spec 授权边界）。本文件冻结的是 X5 的 UI 合同；**X3 的承载位置已冻结为响应头**（2026-11-24，见 [Spec 扩容修订指针](lucy-20261123-interactive-read-resilience-spec.md)）：`X-Lucy-Display-State`／`-Age-Ms`／`-Generation`／`-Pending-Ms`／`-Prolonged`＋Server-Timing `degraded;desc=<state>`；`pending` 的响应体为 `{ ok: true, data: null, display: {…} }`，X5 据此消费 |
 | 与 Spec 的关系 | Spec「交互合同豁免」对降级提示不适用，须补本合同。本合同满足 Spec OQ-3 与 Plan「X3 实现与 X5 UI 之前」的前置门槛 |
 

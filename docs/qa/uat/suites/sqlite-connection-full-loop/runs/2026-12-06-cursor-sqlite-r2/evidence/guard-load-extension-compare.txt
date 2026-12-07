@@ -1,0 +1,11 @@
+host guard load_extension lines:
+9: * `load_extension(...)` — is a `SQLITE_READONLY_VIOLATION`.
+26: * `"load_extension"('x')` remain inspectable and quoted CTE names stay valid.
+136:const LOAD_EXTENSION_RE = /\bload_extension\s*\(/i;
+image sqlite-demo:
+9: * `load_extension(...)` — is a `SQLITE_READONLY_VIOLATION`.
+101:const LOAD_EXTENSION_RE = /\bload_extension\s*\(/i;
+image demo:
+9: * `load_extension(...)` — is a `SQLITE_READONLY_VIOLATION`.
+26: * `"load_extension"('x')` remain inspectable and quoted CTE names stay valid.
+136:const LOAD_EXTENSION_RE = /\bload_extension\s*\(/i;

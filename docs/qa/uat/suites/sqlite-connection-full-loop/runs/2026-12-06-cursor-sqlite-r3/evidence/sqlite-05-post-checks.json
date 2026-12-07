@@ -1,0 +1,117 @@
+{
+  "tableStructureDiff": {
+    "status": 200,
+    "ms": 7,
+    "data": {
+      "ok": true,
+      "data": {
+        "connectionId": "sqlite-demo",
+        "schema": "main",
+        "tables": [
+          {
+            "table": "main.orders",
+            "status": "ok",
+            "columns": {
+              "added": [],
+              "removed": [],
+              "changed": []
+            }
+          },
+          {
+            "table": "main.people",
+            "status": "ok",
+            "columns": {
+              "added": [],
+              "removed": [],
+              "changed": []
+            }
+          }
+        ]
+      }
+    }
+  },
+  "auditAll": {
+    "ok": true,
+    "data": {
+      "total": 0,
+      "projection": {
+        "complete": false,
+        "cursor": 9,
+        "latestSeq": 10,
+        "lag": 1,
+        "delayMs": 15,
+        "reason": "projection_lag"
+      },
+      "entries": [],
+      "authFailureCount": 0,
+      "summary": {
+        "protocolCalls": 0,
+        "businessCalls": 0,
+        "deniedCalls": 0,
+        "dataBearingCalls": 0,
+        "primaryStatus": {
+          "succeeded": 0,
+          "failed": 0,
+          "denied": 0,
+          "budget_stopped": 0,
+          "cancelled": 0,
+          "timeout": 0,
+          "indeterminate": 0,
+          "unknown": 0
+        },
+        "primaryStatusClosed": true,
+        "legacyOutcome": {}
+      }
+    }
+  },
+  "auditCfg": {
+    "ok": true,
+    "data": {
+      "total": 0,
+      "projection": {
+        "complete": false,
+        "cursor": 9,
+        "latestSeq": 10,
+        "lag": 1,
+        "delayMs": 13,
+        "reason": "projection_lag"
+      },
+      "entries": [],
+      "authFailureCount": 0,
+      "summary": {
+        "protocolCalls": 0,
+        "businessCalls": 0,
+        "deniedCalls": 0,
+        "dataBearingCalls": 0,
+        "primaryStatus": {
+          "succeeded": 0,
+          "failed": 0,
+          "denied": 0,
+          "budget_stopped": 0,
+          "cancelled": 0,
+          "timeout": 0,
+          "indeterminate": 0,
+          "unknown": 0
+        },
+        "primaryStatusClosed": true,
+        "legacyOutcome": {}
+      }
+    }
+  },
+  "enabledTablesDryRun": {
+    "ok": true,
+    "data": {
+      "diff": "",
+      "proposedYaml": "connections:\n  lucy-ops:\n    driver: sqlite\n    readonly: true\n    path: /data/lucy/.ktx-ui/audit.sqlite\n    database: /data/lucy/.ktx-ui/audit.sqlite\n    enabled_tables:\n      - ops_calls\n      - ops_call_tables\n      - ops_agents\n      - ops_tokens\n      - ops_agent_activity\n      - ops_question_kpi_agents\n      - ops_grant_paths\n      - ops_access_paths\n      - ops_edge_signals\n      - ops_map_nodes\n      - ops_map_meta\n      - ops_table_adoption\n    schemas:\n      - main\n  sqlite-demo:\n    driver: sqlite\n    engine: sqlite\n    wire_protocol: sqlite\n    readonly: true\n    enabled_tables:\n      - orders\n      - people\n    path: data/sqlite-demo-fixture.sqlite\n    schemas:\n      - main\nstorage:\n  state: sqlite\n  search: sqlite-fts5\n  git:\n    author: ktx <ktx@example.com>\nllm:\n  provider:\n    backend: claude-code\n  models:\n    default: sonnet\n    triage: haiku\n    candidateExtraction: sonnet\n    curator: sonnet\n    reconcile: sonnet\n    repair: sonnet\nagent:\n  run_research:\n    enabled: false\n    max_iterations: 20\n    default_toolset:\n      - sl_query\n      - wiki_search\n      - sl_read_source\nsetup:\n  database_connection_ids: [ sqlite-demo ]\n",
+      "oldEnabledTables": [
+        "orders",
+        "people"
+      ],
+      "newEnabledTables": [
+        "orders",
+        "people"
+      ],
+      "warnings": []
+    }
+  }
+}

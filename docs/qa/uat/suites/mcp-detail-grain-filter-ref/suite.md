@@ -4,7 +4,7 @@
 |---|---|
 | Suite ID | `UAT-SUITE-MCP-DETAIL-FILTER-REF` |
 | 总账 | REQ-0183 |
-| 合同版本 | Spec／Plan v1.0；[修订记录](../../../../reviews/2026-12-04-req0183-document-revision.md) |
+| 合同版本 | Spec／Plan v1.1（2026-12-08 委托人裁定修订 SC-G05）；[修订记录](../../../../reviews/2026-12-04-req0183-document-revision.md) |
 | 关联 | [Spec](../../../../specs/lucy-20261204-mcp-detail-grain-and-filter-ref-honesty-spec.md) · [Plan](../../../../plans/lucy-20261204-mcp-detail-grain-and-filter-ref-honesty-plan.md) · [正文](../../../../backlog/entries/REQ-0183-mcp-detail-grain-and-filter-ref-honesty.md) |
 | 环境 | 本机或隔离 Docker **lean**；真实 Public MCP Proxy（如 `:57881`）；demo 可作基础，按下表补本地夹具；**不要求**浏览器；**不要求**腾讯云／客户 Hive／Doris |
 | 验收面 | `suite-faces.json`：`faces=[mcp]`、`tier=strict`；不新增公开工具或参数形态 |
@@ -19,7 +19,7 @@
 |---|---|
 | K | 无独立 overlay grain，编译目录有可取证的主键或治理 grain；含相同业务投影值、不同完整行键的多行，固定 limit，预存期望行数／值。仅 grain 非空不算满足 K |
 | O | 已发布非空 overlay grain 对照，含复合键／可空非键字段；记录声明和上游实际消费代次 |
-| N | 编译与 overlay 真无 grain 的本地来源或真实定义注入；不能只删除 overlay 冒充。纯单测可补充，不能替代本臂真实 MCP 拒绝 |
+| N | 编译与 overlay 真无治理 grain／主键的本地来源（有列、无 grain 键、无主键）；不能只删除 overlay 冒充。Spec v1.1：`no_grain`（零列）在 KTX 0.16 下不可发布，该分支由单测覆盖；本臂真实 MCP 预期 `row_identity_unproven` |
 | D | 无主键、无治理唯一行标识，至少两行所有列完全相同；编译仅全列补 grain；oracle 保存重复条数。该臂预期诚实拒绝；K 的相同业务值多行必须成交，不能以拒绝 D 代替 K |
 | E | 固定可见投影，构造完整 grain 引用未暴露列的可达版本；最终字段单测覆盖 overlay／fallback／兼容模式。若非法 overlay 组合被发布门禁阻止，保存拒绝回执并分列“该查询状态不可达”，用可达受限 grain 版本实际触发 MCP 最终字段拒绝；不能声称执行过不可达查询，不能将 G08 改为可选或只凭 CR／单测通过 |
 | T | 钉选文本来源，预置 `CEO`、`SELECT * FROM biz.ceo_report`、另一已知可见来源名、已知但无权来源名及含引号文本；另有不匹配行。oracle 按原 contains／in 语义给出期望行键，另设必空取值 |
@@ -36,7 +36,7 @@
 | DFR-G02 | SC-G02 | K／N／D／E 各同参 explain 与 query 的明细规划／失败分类一致；解释不触发数据上游；其 ACL 放行不能冒充明细可用 |
 | DFR-G03 | SC-G03 | K／O：read_source grain 集合＝成功 detailMode.grainFields；主键／治理来源依据、执行代次可复核；列集合相等不能单独通过 |
 | DFR-G04 | SC-G04 | O：已发布 overlay 优先，复合 grain 完整；相同业务值的各行与 nullable 非键字段均正确，不能只看有结果 |
-| DFR-G05 | SC-G05 | N 必做：detail_true_rows_unavailable／no_grain、零查询上游，next_step 诚实；不能用仅无 overlay 冒充 |
+| DFR-G05 | SC-G05 | N 必做：detail_true_rows_unavailable／row_identity_unproven（Spec v1.1）、零查询上游，next_step 诚实；不能用仅无 overlay 的 K 夹具冒充 N；`no_grain` 分支引用本次候选单测证据分列 |
 | DFR-G06 | SC-G06 | K／O 的显式业务 measures 成交，与独立聚合 oracle 对账；无明细注入污染 |
 | DFR-G07 | SC-G07 | D 必做：row_identity_unproven、零查询上游、无成功 detailMode；读源／explain 可达，说明未完成逐行任务；K 同业务重复值真实多行成交 |
 | DFR-G08 | SC-G08 | E 必做：overlay／fallback／兼容最终字段单测；可达受限 grain 的 MCP 拒绝、零查询上游、不泄露隐藏列；发布已拦的非法 overlay 分列其发布拒绝及查询不可达原因。恢复安全完整 grain 并发布后同一合法请求成交；单测与实际 MCP 证据分列 |

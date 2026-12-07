@@ -1,0 +1,36 @@
+#37 148.0 dist/assets/schemas-Br975Ukz.js                       78.63 kB │ gzip:  22.65 kB
+#37 148.0 dist/assets/RoleDetail-BRoOaPE3.js                    89.60 kB │ gzip:  24.56 kB
+#37 148.0 dist/assets/browser-CwO9Yb1v.js                       97.29 kB │ gzip:  30.17 kB
+#37 148.0 dist/assets/WikiEditor-q5zWqPkw.js                   122.23 kB │ gzip:  28.92 kB
+#37 148.0 dist/assets/index-B4NxgXSU.js                        424.13 kB │ gzip: 136.43 kB
+#37 148.0 
+#37 148.2 ✓ built in 1m 16s
+#37 181.0 [precompress] 102 JS/CSS assets, 2377164 B raw → 648781 B gzip
+#37 ...
+
+#38 [lucy-supervisor-build 2/7] COPY scripts/runtime/docker-build-mirrors.sh /tmp/docker-build-mirrors.sh
+#38 CACHED
+
+#37 [stage-1 21/21] RUN rm -f /tmp/docker-build-mirrors.sh   && node scripts/release/lucy-build-revision.mjs   && cd webui   && LUCY_VERSION="0.40.0" VITE_LUCY_VERSION="0.40.0" npm run build   && cd /app   && mkdir -p /app/project-template/webui /app/project-template/semantic-layer /app/project-template/skills /app/project-template/wiki   && cp customer-config.example/ktx.yaml /app/project-template/ktx.yaml   && cp -R customer-config.example/config/semantic-layer/. /app/project-template/semantic-layer/   && cp -R customer-config.example/config/wiki/. /app/project-template/wiki/   && cp -R customer-config.example/webui/config /app/project-template/webui/config   && touch /app/project-template/skills/.gitkeep   && mkdir -p /data/lucy   && chown -R lucy:lucy /app /data/lucy /home/lucy
+#37 DONE 380.5s
+
+#39 exporting to oci image format
+#39 exporting layers
+#39 exporting layers 18.0s done
+#39 exporting manifest sha256:de07d0842335fcb9fa9eaada49c3b0f514deb9faf1db2e64f59316c242a49315 done
+#39 exporting config sha256:d3918765ee0eac0008ca36a48222e9a761f15a9d3408b56128804f898b4655ca done
+#39 sending tarball
+#39 ...
+
+#40 importing to docker
+#40 DONE 0.0s
+
+#39 exporting to oci image format
+#39 sending tarball 43.4s done
+#39 DONE 61.5s
+
+ 2 warnings found (use docker --debug to expand):
+ - RedundantTargetPlatform: Setting platform to predefined $TARGETPLATFORM in FROM is redundant as this is the default behavior (line 56)
+ - RedundantTargetPlatform: Setting platform to predefined $TARGETPLATFORM in FROM is redundant as this is the default behavior (line 33)
+
+View build details: docker-desktop://dashboard/build/lucy-builder-host/lucy-builder-host0/zbnao6wnr8fxe8s1xu8s96z86

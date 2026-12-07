@@ -1,0 +1,65 @@
+ Container lucy-wrc-fix4-lucy-1 Stopping 
+ Container lucy-wrc-fix4-lucy-1 Stopped 
+ Container lucy-wrc-fix4-lucy-run-1cd0552d6df9 Creating 
+ Container lucy-wrc-fix4-lucy-run-1cd0552d6df9 Created 
+[acl] policy compile diagnostic origin=compileRole compileMs=330 eventLoopP99Ms=506
+[acl] policy compile diagnostic origin=compileRole compileMs=174 eventLoopP99Ms=506
+[acl] policy compile diagnostic origin=compileRole compileMs=147 eventLoopP99Ms=506
+{"status":"imported","sourceDigest":"fb17a6c3eb5d420ad128392664abf1f23cc5779a93bba4975a55a8fc4ac1218e","policyRev":1,"counts":{"roles":224,"agents":560,"tokens":1680,"rowPolicyTemplates":0,"revokedTokens":0},"transactionMs":9.021874999999454}
+ Container lucy-wrc-fix4-demo-db-1 Running 
+ Container lucy-wrc-fix4-lucy-data-init-1 Recreate 
+ Container lucy-wrc-fix4-lucy-data-init-1 Recreated 
+ Container lucy-wrc-fix4-lucy-1 Recreate 
+ Container lucy-wrc-fix4-lucy-1 Recreated 
+ Container lucy-wrc-fix4-lucy-data-init-1 Starting 
+ Container lucy-wrc-fix4-lucy-data-init-1 Started 
+ Container lucy-wrc-fix4-demo-db-1 Waiting 
+ Container lucy-wrc-fix4-lucy-data-init-1 Waiting 
+ Container lucy-wrc-fix4-demo-db-1 Healthy 
+ Container lucy-wrc-fix4-lucy-data-init-1 Exited 
+ Container lucy-wrc-fix4-lucy-1 Starting 
+ Container lucy-wrc-fix4-lucy-1 Started 
+image=sha256:de07d0842335fcb9fa9eaada49c3b0f514deb9faf1db2e64f59316c242a49315 cpu=2000000000 memory=4294967296
+fba27875a76ac574c6c9ebff2b319d39ce382e72
+{"counts":{"roles":224,"agents":560,"tokens":1680},"roles":[{"role":"uat_role_wide_3k","tables":2800,"shared":200,"agents":20,"predicates":1},{"role":"uat_role_wrc_200","tables":200,"shared":200,"agents":20,"predicates":1}]}
+
+> project-lucy-eval@0.40.0 uat:scale-baseline:check:target-3m
+> node scripts/uat/check-uat-scale-baseline.mjs --profile target-3m
+
+
+维度 | 下限 | 实测 | 判定 | 备注
+--- | --- | --- | --- | ---
+MySQL 夹具表数 | >=1200 | 3201 | PASS | uat_scale_mysql
+MySQL 宽表 w_1000 列数 | >=1000 | 1000 | PASS |
+业务种子 superstore_orders | >=1000 | 1000 | PASS |
+业务种子 superstore_returns | >=60 | 60 | PASS |
+业务种子 superstore_people | >=4 | 4 | PASS |
+Hive 夹具表数 | >=600 | - | SKIPPED | lucy-uat-hive-hs2 未运行
+Hive 宽表档 | 1500/1999/2000/3000/5000 列 | - | SKIPPED | 同上
+正式角色数 | >=200 | 224 | PASS | access.yaml roles，模板另算
+配置 Agent 人口 | >=500 | 560 | PASS | access.yaml users 全集，含未启用
+足凭据 Agent（≥3） | >=500 | 560 | PASS | 总凭据 1680
+凭据总量 | >=1500 | 1680 | PASS |
+Wiki 页数 | >=300 | 501 | PASS |
+Skill 数 | >=100 | 121 | PASS | frontmatter 含 name 的 .md/.markdown，递归口径同 loader
+审计调用行（全历史） | >=1000000 | 1000507 | PASS | 未达标归 RACS 造数，不判 FAIL
+审计调用行（30 天） | >=200000 | 200491 | PASS |
+30 天活跃 Agent | >=100 | 499 | PASS | ops_calls 视图 distinct agent_id
+T3M 数据连接数 | >=12 | 12 | PASS | ktx.yaml connections 键数
+T3M Schema 数 | >=40 | 41 | PASS | semantic-layer/<conn>/_schema/*.yaml
+T3M 启用表数 | >=3200 | 3215 | PASS | ktx.yaml enabled_tables 去重
+T3M 正式角色数 | >=200 | 224 | PASS |
+T3M 配置 Agent | >=500 | 560 | PASS |
+T3M 凭据总量 | >=1500 | 1680 | PASS |
+T3M RLS 受保护表 | >=200 | 200 | PASS | row_access=scoped 去重表
+T3M 宽 Role 授权表 | 2500–3000（uat_role_wide_3k） | 2800 | PASS |
+T3M catalog_bound Role | uat_role_catalog_bound | ok | PASS |
+T3M 小 Role | 10–50（uat_role_small） | 20 | PASS |
+T3M Wiki 页数 | >=500 | 501 | PASS |
+T3M Skill 数 | >=120 | 121 | PASS |
+T3M 审计行 | >=1000000 | 1000507 | PASS | 相对 §1 WARN，本档硬 FAIL
+T3M 追踪行 | >=550000 | 550000 | PASS | trace_events+evidence_events
+T3M 容器内存上限 | <=4294967296（4Gi）且已限制 | 4294967296 | PASS | Docker HostConfig.Memory
+T3M 容器 CPU 上限 | <=2000000000（2 核）且已限制 | 2000000000 | PASS | Docker HostConfig.NanoCpus
+
+[scale-baseline] 已检查项全部达标（2 项 SKIPPED） → PASS

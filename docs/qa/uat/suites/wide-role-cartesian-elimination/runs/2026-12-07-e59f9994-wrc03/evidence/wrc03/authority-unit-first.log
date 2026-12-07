@@ -1,0 +1,130 @@
+
+ RUN  v4.1.9 /app/webui
+
+ ❯ server/__tests__/row-policy-authority-generation.test.ts (32 tests | 5 failed) 127ms
+     ✓ invalidateConnectionCapabilityAuthority clears the shared registry synchronously 2ms
+     ✓ registers versioned digests and invalidates on config change 1ms
+     ✓ read reports incomplete when any required connection is missing 0ms
+     ✓ refuses to rewind snapshotVersion on register 0ms
+     ✓ registerProvenConnectionCapabilitySnapshot writes under the connection fence 1ms
+     × unknown capability diagnosis invalidates prior proven snapshot and does not register unknown 14ms
+     ✓ compat binding requires CAS, content, roles/agents, template, enabled tables, tool classification 0ms
+     ✓ WAL binding requires confirmed policyRev≥1 and revision / digest fields 0ms
+     ✓ lock-baseline permission helper builds compat/WAL and refuses incomplete inputs 1ms
+     ✓ exact generation match → fast_confirm 1ms
+     ✓ WAL carrier exact match → fast_confirm 0ms
+     ✓ missing proof → strict_recompute 0ms
+     ✓ incomplete current evidence → strict_recompute (even with a minted proof) 1ms
+     ✓ drift / tamper → reject (409 ROW_POLICY_PREVIEW_REQUIRED upstream) 1ms
+     ✓ requires exclusive fences, complete capability registry, and proven publish 1ms
+     ✓ WAL publishGeneration must match proven publish generation 1ms
+     ✓ unconfirmed (status=unknown) capability snapshots cannot prove a composite 1ms
+     ✓ exact authority match fast-confirms without building a preview session 1ms
+     × missing authority proof falls through to strict recompute branch marker 7ms
+     × null / blank authorityProof never green-lights fast path even with a proven composite 10ms
+     ✓ authority drift rejects with authority_drift before catalog work 1ms
+     ✓ admit claim surfaces minted authorityProof for the save path 1ms
+     × unmanaged fences → null mint proof and verify stays off fast path 3ms
+     ✓ managed fences with matching composite → mint embeds proof and verify fast-confirms 1ms
+     ✓ managed fences + drifted composite → verify rejects with authority_drift (409 posture) 1ms
+     ✓ ALS publish+connection fences answer managed without fabricating when either is absent 13ms
+     ✓ withConnectionCapabilityFence sync semantics keep managed across nested awaits 6ms
+     ✓ roles.ts eight write sites pass authorityComposite into verify 3ms
+     ✓ roles.ts save composite builds permission from lock baseline (not hardcoded null) 1ms
+     ✓ protected fixture: dual ALS + content fence → mint embeds proof; confirmExactCurrentProof fast_confirm with zero catalog I/O; mint/confirm share snapshot 17ms
+     × without immutable content fence → null mint + strict_recompute even when dual ALS managed 28ms
+     ✓ protected fixture drift → authority_drift (409 posture) with zero recompute session 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  server/__tests__/row-policy-authority-generation.test.ts > REQ-0172 B-2 capability registry > unknown capability diagnosis invalidates prior proven snapshot and does not register unknown
+Error: Project root /data/lucy does not contain ktx.yaml
+ ❯ resolveProjectRoot server/project.ts:524:13
+    522|     const root = path.resolve(explicit);
+    523|     if (!(await hasKtxYaml(root))) {
+    524|       throw new ProjectError(`Project root ${root} does not contain kt…
+       |             ^
+    525|     }
+    526|     return root;
+ ❯ loadContentPaths server/paths.ts:86:23
+ ❯ resolveRowPolicyDeployment server/proxy/row-policy-capability.ts:124:17
+ ❯ resolveCatalogCapabilityForConnectionUncached server/proxy/row-policy-capability.ts:337:22
+ ❯ resolve server/proxy/row-policy-capability.ts:321:22
+ ❯ server/admin/connection-capability-fence.ts:50:14
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  server/__tests__/row-policy-authority-generation.test.ts > REQ-0172 B-2 verifyRowPolicyPreviewConfirmation integration > missing authority proof falls through to strict recompute branch marker
+Error: Project root /data/lucy does not contain ktx.yaml
+ ❯ resolveProjectRoot server/project.ts:524:13
+    522|     const root = path.resolve(explicit);
+    523|     if (!(await hasKtxYaml(root))) {
+    524|       throw new ProjectError(`Project root ${root} does not contain kt…
+       |             ^
+    525|     }
+    526|     return root;
+ ❯ loadEnabledTablesByConnection server/proxy/acl.ts:1532:16
+ ❯ buildAdminPermissionContext server/proxy/acl.ts:3857:34
+ ❯ buildRowPolicyPreviewSession server/proxy/row-policy-preview.ts:909:19
+ ❯ verifyRowPolicyPreviewConfirmation server/proxy/row-policy-preview.ts:2105:19
+ ❯ server/__tests__/row-policy-authority-generation.test.ts:589:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  server/__tests__/row-policy-authority-generation.test.ts > REQ-0172 B-2 verifyRowPolicyPreviewConfirmation integration > null / blank authorityProof never green-lights fast path even with a proven composite
+Error: Project root /data/lucy does not contain ktx.yaml
+ ❯ resolveProjectRoot server/project.ts:524:13
+    522|     const root = path.resolve(explicit);
+    523|     if (!(await hasKtxYaml(root))) {
+    524|       throw new ProjectError(`Project root ${root} does not contain kt…
+       |             ^
+    525|     }
+    526|     return root;
+ ❯ loadEnabledTablesByConnection server/proxy/acl.ts:1532:16
+ ❯ buildAdminPermissionContext server/proxy/acl.ts:3857:34
+ ❯ buildRowPolicyPreviewSession server/proxy/row-policy-preview.ts:909:19
+ ❯ verifyRowPolicyPreviewConfirmation server/proxy/row-policy-preview.ts:2105:19
+ ❯ server/__tests__/row-policy-authority-generation.test.ts:612:22
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  server/__tests__/row-policy-authority-generation.test.ts > REQ-0172 B-2 managed mint wiring > unmanaged fences → null mint proof and verify stays off fast path
+Error: Project root /data/lucy does not contain ktx.yaml
+ ❯ resolveProjectRoot server/project.ts:524:13
+    522|     const root = path.resolve(explicit);
+    523|     if (!(await hasKtxYaml(root))) {
+    524|       throw new ProjectError(`Project root ${root} does not contain kt…
+       |             ^
+    525|     }
+    526|     return root;
+ ❯ loadEnabledTablesByConnection server/proxy/acl.ts:1532:16
+ ❯ buildAdminPermissionContext server/proxy/acl.ts:3857:34
+ ❯ buildRowPolicyPreviewSession server/proxy/row-policy-preview.ts:909:19
+ ❯ verifyRowPolicyPreviewConfirmation server/proxy/row-policy-preview.ts:2105:19
+ ❯ server/__tests__/row-policy-authority-generation.test.ts:753:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  server/__tests__/row-policy-authority-generation.test.ts > REQ-0172 B-2 protected immutable fixture · production mint→confirm > without immutable content fence → null mint + strict_recompute even when dual ALS managed
+Error: Project root /data/lucy does not contain ktx.yaml
+ ❯ resolveProjectRoot server/project.ts:524:13
+    522|     const root = path.resolve(explicit);
+    523|     if (!(await hasKtxYaml(root))) {
+    524|       throw new ProjectError(`Project root ${root} does not contain kt…
+       |             ^
+    525|     }
+    526|     return root;
+ ❯ loadEnabledTablesByConnection server/proxy/acl.ts:1532:16
+ ❯ buildAdminPermissionContext server/proxy/acl.ts:3857:34
+ ❯ buildRowPolicyPreviewSession server/proxy/row-policy-preview.ts:909:19
+ ❯ verifyRowPolicyPreviewConfirmation server/proxy/row-policy-preview.ts:2105:19
+ ❯ server/__tests__/row-policy-authority-generation.test.ts:1205:22
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  5 failed | 27 passed (32)
+   Start at  06:58:43
+   Duration  3.13s (transform 2.21s, setup 237ms, import 2.58s, tests 127ms, environment 0ms)
+

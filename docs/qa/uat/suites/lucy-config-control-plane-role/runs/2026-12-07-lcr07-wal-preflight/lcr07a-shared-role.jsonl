@@ -1,0 +1,4 @@
+{"before":1,"afterDeny":1,"attempt":{"status":409,"code":"JOINT_COMMIT_REJECTED"},"blockedAt":"commit","stillReadOnly":true,"initialMcp":200,"revoked":false}
+{"revocation":{"status":200,"operationId":"b887ec99-c4c6-8a19-9693-269b2219af7b","policyRev":2,"runtimeAck":true,"written":true},"durable":true}
+{"grant":{"status":200,"operationId":"e990a8f5-cc6b-4b2b-a903-679af50010dc","policyRev":3,"runtimeAck":true,"persisted":true,"written":true},"oldMcp":401}
+{"sharedRoleSucceeded":true,"agents":[["lucy_ops_connection_tables","lucy_ops_source_import"],["lucy_ops_connection_tables","lucy_ops_source_import"]]}

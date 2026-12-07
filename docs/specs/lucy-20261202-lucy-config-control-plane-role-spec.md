@@ -14,8 +14,8 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S4 |
-| 状态 | S4｜实现已落地，待验收（v0.5，方案 A）。后端／脚本静态代码与独立 CR（[CR-T3](../reviews/2026-12-05-s4-b1-t3-static-cr.md)）已 PASS；§5.2.1 协议复用边界已文档闭合（TB-D1），G-DOC-B1 已由 TB-D2–D4 复审闭合。WebUI／Docker／统一验证后置；≠ UAT PASS；≠ 功能合同收口；≠ 可上线。 |
+| 阶段 | S5 |
+| 状态 | S5｜功能合同收口（v0.5，方案 A；2026-12-07）。统一候选 `e59f9994` 跑次 [全套复验](../qa/uat/suites/lucy-config-control-plane-role/runs/2026-12-07-e59f9994-s5-full/report.md) **PASS WITH GAP**（AC1–AC11 同候选有证；AC11 基线委托人具名接受、候选比较 PASS；G1 为 LCR-10 恢复 Schema 后启用表回填空集成立）。已合入本地 `lucy-v0.40`（`e4d726af`＋类型修复 `e30db14f`，未推送），合并后回归与 Docker 冒烟通过。收口记录见 [S5 收口记录](../reviews/2026-12-07-req0161-s5-closure-record.md)。≠ 0.40 核心完成；≠ 可上线。 |
 | 终审记录 | [v0.4 终审复核](../reviews/2026-12-02-req0161-v04-final-review.md)（v0.5 增补 §5.2.1；G-DOC-B1 已由 TB-D2–D4 复审闭合，2026-12-03） |
 | 交互评审记录 | [v0.4 交互评审 Q1–Q6](../reviews/2026-12-03-req0161-interaction-review.md) |
 | 关联需求 | [REQ-0161](../backlog/entries/REQ-0161-lucy-config-control-plane-role.md) |

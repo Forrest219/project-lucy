@@ -1,0 +1,39 @@
+{
+  "agent": "uat_agent_002",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "browser": "Chrome 前台",
+  "api": [],
+  "reads": [],
+  "mcp": [
+    {
+      "source": "t_00001",
+      "expected": 1,
+      "actual": null,
+      "http": 200,
+      "ms": 180,
+      "isError": true,
+      "error": "Access denied: invalid_arguments:lucy_query:measures_expr_forbidden_on_scoped 可用连接：uat_t3m_scale。 可用来源：t_00001、t_00002、t_00003、t_00004、t_00005、t_00006、t_00007、t_00008、t_00009、t_00010、t_00011、t_00012、t_00013、t_00014、t_00015、t_00016、t_00017、t_00018、t_00019、t_00020、t_00021、t_00022、t_00023、t_00024、t_00025、t_00026、t_00027、t_00028、t_00029、t_00030、t_00031、t_00032、t_00033、t_00034、t_00035、t_00036、t_00037、t"
+    },
+    {
+      "source": "t_00201",
+      "expected": 1,
+      "actual": null,
+      "http": 200,
+      "ms": 70,
+      "isError": true,
+      "error": "Access denied: invalid_arguments:lucy_query:measures_expr_forbidden_on_scoped 可用连接：uat_t3m_scale。 可用来源：t_00001、t_00002、t_00003、t_00004、t_00005、t_00006、t_00007、t_00008、t_00009、t_00010、t_00011、t_00012、t_00013、t_00014、t_00015、t_00016、t_00017、t_00018、t_00019、t_00020、t_00021、t_00022、t_00023、t_00024、t_00025、t_00026、t_00027、t_00028、t_00029、t_00030、t_00031、t_00032、t_00033、t_00034、t_00035、t_00036、t_00037、t"
+    },
+    {
+      "source": "t_00241",
+      "expected": 2,
+      "actual": 2,
+      "http": 200,
+      "ms": 1840,
+      "isError": false
+    }
+  ],
+  "error": "Error: WRC-07 MCP row counterexample"
+}

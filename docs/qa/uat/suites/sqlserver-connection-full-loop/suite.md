@@ -6,7 +6,7 @@
 | 总账 ID | **REQ-0196**（0.40 核心·波次 4·连接闸，承接 `REQ-0190` W4-3） |
 | 目标 | 在隔离 Docker 环境中基于冻结只读样本验证 SQL Server 连接从「安全新建／强制只读／TDS TLS 选项／端点编辑回滚 → 库内 Schema 与表清单发现 → 自动读取表结构（含原生类型映射与两段名 Manifest）→ 启用表（兼容既有三段名合同）→ ACL／行级策略 → 冻结真值 MCP 问数与 T-SQL 只读绕过守卫」全链路闭环，产出 `verified` 实机证据并关闭冲突 C2 |
 | 合同回链 | [Spec](../../../../specs/lucy-20261206-sqlserver-connection-full-loop-spec.md) v1.0 SC-01–SC-12；[Plan](../../../../plans/lucy-20261206-sqlserver-connection-full-loop-plan.md) v1.0；[数据库支持矩阵](../../../../governance/database-support-matrix.md) |
-| 跑次 | 尚无（`NOT RUN`） |
+| 跑次 | [`2026-12-07-antigravity-mssql-r1`](runs/2026-12-07-antigravity-mssql-r1/report.md)——**严格 PASS**（`MSSQL-R0`–`MSSQL-08` 全绿、零未闭合 Finding、隔离 Docker `gitDirty=false`、前台 Chromium 1920×1080 分列计时、`smoke:p0:sqlserver-demo` exit 0；收口记录 [`2026-12-07-req0196-s5-closure-record.md`](../../../reviews/2026-12-07-req0196-s5-closure-record.md)） |
 
 ## 必做环境与冻结样本真值
 
@@ -34,5 +34,6 @@
 
 ## 边界
 
-- 登记 ≠ 执行；开发台现为 `S2`（`v1.0` 终稿已确权，未获开发授权；测试台 `NOT RUN`）。
-- 本套件 PASS 仅证明 SQL Server 达成波次 4 单引擎 `verified` 条件，≠ 0.40 核心完成 ≠ 可上线。
+- 开发台现为 `S5`（v1.2 功能合同已收口，2026-12-07；实现已合入主干，测试台严格 PASS）。
+- 本套件已由跑次 [`2026-12-07-antigravity-mssql-r1`](runs/2026-12-07-antigravity-mssql-r1/report.md) 判**严格 PASS**（2026-12-07，`REQ-0196` 升 S5 收口）。
+- 本套件 PASS 仅证明 SQL Server 单引擎达成波次 4 `verified` 条件，≠ 伞形总册 `REQ-0190` 闭口 ≠ 连接闸全部完成 ≠ 0.40 核心完成 ≠ 可上线。

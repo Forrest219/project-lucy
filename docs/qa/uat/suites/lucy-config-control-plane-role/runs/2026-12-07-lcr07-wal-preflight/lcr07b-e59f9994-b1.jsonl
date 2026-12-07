@@ -1,0 +1,2 @@
+{"arm":"B1","response":{"status":503,"code":"WAL_TOKEN_WRITE_ROLLED_BACK","operationId":"8b382df5-1b08-87ad-b022-ddbf15b2b16d"},"before":68,"after":68,"claim":[{"status":"not_committed","persisted":0,"runtime_ack":0}],"durableRevocation":false,"oldSessionTools":2,"newSession":200}
+{"arm":"B1 retry","response":{"status":200,"operationId":"8f581d10-0e85-8699-aebb-bf185229aff4","policyRev":69,"runtimeAck":true,"written":true},"durableRevocation":true,"newSessionAfterRetry":401,"oldSessionAfterRetry":401}

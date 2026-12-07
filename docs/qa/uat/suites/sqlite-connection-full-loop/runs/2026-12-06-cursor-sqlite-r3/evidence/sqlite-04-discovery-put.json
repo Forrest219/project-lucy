@@ -1,0 +1,14 @@
+{
+  "http": 200,
+  "ms": 2,
+  "body": {
+    "ok": true,
+    "data": {
+      "connectionId": "sqlite-demo",
+      "enabled": true,
+      "intervalMs": 3600000,
+      "generation": 34,
+      "status": "never_run"
+    }
+  }
+}

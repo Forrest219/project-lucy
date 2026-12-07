@@ -1,0 +1,11 @@
+{
+  "contract": "lucy-mcp-inquiry-performance-baseline-pointer-v1",
+  "baselineFile": "1-lucy-lcr-161-perf-capB-lucy-mcp-perf@1.0.0-39c2db18dd8f34e952a62a1ffcaa42037111b6e5.json",
+  "baselineDigest": "a2435a9af2a2d661e54d9250a7e94d59632ea1645f4d31cd0bc9cb42fa245dac",
+  "acceptedBy": "xingchen",
+  "acceptedAt": "2026-12-07T06:00:47.839Z",
+  "questionSetVersion": "1",
+  "environmentProfile": "lucy-lcr-161-perf-capB",
+  "clientModelHash": "lucy-mcp-perf@1.0.0",
+  "gitSha": "39c2db18dd8f34e952a62a1ffcaa42037111b6e5"
+}

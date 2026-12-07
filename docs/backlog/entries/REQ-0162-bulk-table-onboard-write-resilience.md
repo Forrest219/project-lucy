@@ -34,3 +34,8 @@
 - 前序：[REQ-0132](REQ-0132-write-window-zero-503-and-io-relief.md) · [大 Schema 接入](../../specs/lucy-20261115-large-schema-ingestion-spec.md) · [REQ-0144](REQ-0144-config-write-admission.md)
 - [常青需求池](../README.md)
 - [Spec](../../specs/lucy-20261202-bulk-table-onboard-write-resilience-spec.md) · [Plan](../../plans/lucy-20261202-bulk-table-onboard-write-resilience-plan.md) · [UAT](../../qa/uat/suites/bulk-table-onboard/suite.md)
+
+## 收口状态（2026-12-07）
+
+- **S5｜功能合同收口**：UAT **PASS**（[bto-r2](../../qa/uat/suites/bulk-table-onboard/runs/2026-12-07-cursor-bto-r2/report.md)：隔离 `target-10k` 2C/4Gi，干净提交 `babd96ee`／`gitDirty=false`，前台 Chromium 1920×1080 分列计时，`BTO-R0`＋`BTO-01`–`BTO-08` 全 9 项 PASS）；[收口记录](../../reviews/2026-12-07-req0162-s5-closure-record.md)。
+- 边界：仅覆盖现行 **2,000–5,000 表**功能合同；B 档 ≥8,000 表升档合同（`GAP-SCALE-CEILING`）未闭环，另开 Spec。≠ 可上线。

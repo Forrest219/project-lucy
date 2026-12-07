@@ -1,0 +1,21 @@
+{
+  "originalUnique": 41,
+  "verdicts": {
+    "both-fail": 32,
+    "both-pass": 9
+  },
+  "allSelectedFiles": {
+    "testsControl": 361,
+    "testsCandidate": 361,
+    "controlStatuses": {
+      "passed": 329,
+      "failed": 32
+    },
+    "candidateStatuses": {
+      "passed": 329,
+      "failed": 32
+    }
+  },
+  "extraCandidateFailures": [],
+  "failureMessageDifferences": []
+}

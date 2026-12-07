@@ -1,0 +1,7 @@
+fba27875 fix(trace): stream purge candidate scan instead of materialising every trace id
+edcfe690 fix(control-plane): serialize periodic helpers through one background slot
+28285b0a fix(runtime): defer periodic helper children while an admin write is running
+6daadf2d perf(catalog): share the resident manifest parse between reloadCatalog and the policy commit
+5cbe6e20 fix(runtime): bound heap, arenas and libuv pool of the ktx status and diagnostic children
+4f8d5c12 fix(runtime): apply the V8 old-gen budget to the wrapper-launched control plane
+61126d37 merge: integrate feat/v040-p2-connectors-0196-0115 (REQ-0196 SQL Server + REQ-0115 ClickHouse/DuckDB verified)

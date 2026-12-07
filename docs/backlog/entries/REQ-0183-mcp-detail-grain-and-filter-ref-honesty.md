@@ -7,8 +7,8 @@
 | 类型 | 事故修复 |
 | 优先级 | P1（不入既有核心分母） |
 | 阶段 | S4 |
-| 目标版本 | — |
-| 授权边界 | 委托人 2026-12-04 明示「授权定稿，进入开发」，后授权修复四项 CR 发现。终稿确权＋开发授权已获得；实现已落地，待验收。UAT NOT PASS（[isolate lean](../../qa/uat/suites/mcp-detail-grain-filter-ref/runs/2026-12-06-cursor-dfr-isolate.md)：PASS 15／BLOCKED 2／PARTIAL 3；G05／G08 仍 BLOCKED）；≠ 功能合同收口；≠ 可上线。 |
+| 目标版本 | `v0.40.0`（2026-12-06 委托人裁定：同列车非核心，只复测，不挡核心完成） |
+| 授权边界 | 委托人 2026-12-04 明示「授权定稿，进入开发」，后授权修复四项 CR 发现。终稿确权＋开发授权已获得；实现已落地，待验收。2026-12-08 委托人明示「支持修订合同，推进到 S5」：Spec v1.1 修订 SC-G05（N 臂改判 `row_identity_unproven`，`no_grain` 由单测覆盖），并授权 r2 复测批（G05／G08／G09／G10／F06＋回归）。UAT NOT PASS（[isolate lean](../../qa/uat/suites/mcp-detail-grain-filter-ref/runs/2026-12-06-cursor-dfr-isolate.md)：PASS 15／BLOCKED 2／PARTIAL 3）；≠ 功能合同收口；≠ 可上线。 |
 
 ## 来源与背景
 

@@ -1,0 +1,9 @@
+file:///Users/zhangxingchen/Projects/project-lucy/inbox/wrc-fix67-next/wrc03.mjs:36
+if (detail.status !== 200 || !baseline?.role?.allow || !baseline.baseObjectVersion) throw new Error('Role detail unavailable');
+                                                                                          ^
+
+Error: Role detail unavailable
+    at file:///Users/zhangxingchen/Projects/project-lucy/inbox/wrc-fix67-next/wrc03.mjs:36:91
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+
+Node.js v24.13.1

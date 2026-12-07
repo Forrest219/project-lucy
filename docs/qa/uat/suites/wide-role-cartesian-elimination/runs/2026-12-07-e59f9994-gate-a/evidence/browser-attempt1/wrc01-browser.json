@@ -1,0 +1,107 @@
+{
+  "web": "http://127.0.0.1:58162",
+  "role": "uat_role_wide_3k",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "browser": "Google Chrome (Playwright channel=chrome, headless=false)",
+  "rounds": [
+    {
+      "round": 1,
+      "openToEditableMs": 1864,
+      "visibility": "visible",
+      "description": "WRC-01 r161 browser round 1",
+      "clickSaveToReviewMs": 8922,
+      "confirmToDoneMs": 916,
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/api/admin/roles/preview-row-policy",
+          "status": null,
+          "code": null,
+          "ok": null,
+          "apiMs": null
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/admin/roles/uat_role_wide_3k",
+          "status": 200,
+          "code": null,
+          "ok": true,
+          "apiMs": 8121,
+          "body": {
+            "dryRun": true,
+            "selectors": 2,
+            "tables": 2800,
+            "scopedGroups": [
+              {
+                "names": 200,
+                "predicates": 1
+              }
+            ],
+            "hasSourceName": false,
+            "hasBaseObjectVersion": true,
+            "hasPreviewToken": false,
+            "hasOperationId": false
+          }
+        }
+      ],
+      "toasts": [
+        "最终行约束预览尚未成功，无法保存行级策略配置。请稍候重试或先查看预览报错。"
+      ],
+      "allowLengths": [
+        28351
+      ]
+    },
+    {
+      "round": 2,
+      "openToEditableMs": 2325,
+      "visibility": "visible",
+      "description": "WRC-01 r161 browser round 2",
+      "clickSaveToReviewMs": 8021,
+      "confirmToDoneMs": 1225,
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/api/admin/roles/preview-row-policy",
+          "status": 200,
+          "code": null,
+          "ok": true,
+          "apiMs": 8948
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/admin/roles/uat_role_wide_3k",
+          "status": 200,
+          "code": null,
+          "ok": true,
+          "apiMs": 7289,
+          "body": {
+            "dryRun": true,
+            "selectors": 2,
+            "tables": 2800,
+            "scopedGroups": [
+              {
+                "names": 200,
+                "predicates": 1
+              }
+            ],
+            "hasSourceName": false,
+            "hasBaseObjectVersion": true,
+            "hasPreviewToken": false,
+            "hasOperationId": false
+          }
+        }
+      ],
+      "toasts": [
+        "最终行约束预览尚未成功，无法保存行级策略配置。请稍候重试或先查看预览报错。"
+      ],
+      "allowLengths": [
+        28351
+      ]
+    }
+  ],
+  "failures": [],
+  "allowIdempotent": true
+}

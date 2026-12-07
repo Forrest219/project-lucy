@@ -1,0 +1,14 @@
+{
+  "invalidTokenStatus": 401,
+  "initialize": {
+    "status": 200,
+    "ms": 361,
+    "hasSession": true
+  },
+  "lucyQuery": {
+    "status": 200,
+    "ms": 6596,
+    "isError": null,
+    "contentHead": "[{\"type\":\"text\",\"text\":\"{\\\"answer_verifiability\\\":{\\\"schema_version\\\":\\\"1\\\",\\\"sources\\\":[{\\\"connectionId\\\":\\\"uat_t3m_scale\\\",\\\"schema\\\":\\\"uat_scale_mysql\\\",\\\"sourceName\\\":\\\"t_00001\\\",\\\"table\\\":\\\"uat_scale_mysql.t_00001\\\",\\\"display\\\":\\\"uat_t3m_scale.uat_scale_mysql.t_00001\\\"}],\\\"caliber\\\":{\\\"measures\\\":[\\\"total_c1\\\"],\\\"dimensions\\\":[],\\\"segments\\\":["
+  }
+}

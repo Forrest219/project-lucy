@@ -1,0 +1,98 @@
+[
+  {
+    "label": "traversal",
+    "path": "../outside.sqlite",
+    "probe": {
+      "http": 400,
+      "ms": 4,
+      "code": "SQLITE_PATH_FORBIDDEN",
+      "message": "SQLITE_PATH_FORBIDDEN: path must be inside an allowed directory"
+    },
+    "create": {
+      "http": 400,
+      "ms": 3,
+      "code": "SQLITE_PATH_FORBIDDEN",
+      "message": "SQLITE_PATH_FORBIDDEN: path must be inside an allowed directory"
+    }
+  },
+  {
+    "label": "symlink_escape",
+    "path": "data/escape.sqlite",
+    "probe": {
+      "http": 400,
+      "ms": 2,
+      "code": "SQLITE_PATH_FORBIDDEN",
+      "message": "SQLITE_PATH_FORBIDDEN: path must be inside an allowed directory"
+    },
+    "create": {
+      "http": 400,
+      "ms": 3,
+      "code": "SQLITE_PATH_FORBIDDEN",
+      "message": "SQLITE_PATH_FORBIDDEN: path must be inside an allowed directory"
+    }
+  },
+  {
+    "label": "invalid_extension",
+    "path": "data/app.yaml",
+    "probe": {
+      "http": 400,
+      "ms": 2,
+      "code": "SQLITE_PATH_FORBIDDEN",
+      "message": "SQLITE_PATH_FORBIDDEN: extension must be .sqlite, .sqlite3, or .db"
+    },
+    "create": {
+      "http": 400,
+      "ms": 2,
+      "code": "SQLITE_PATH_FORBIDDEN",
+      "message": "SQLITE_PATH_FORBIDDEN: extension must be .sqlite, .sqlite3, or .db"
+    }
+  },
+  {
+    "label": "protected_audit_db",
+    "path": ".ktx-ui/audit.sqlite",
+    "probe": {
+      "http": 400,
+      "ms": 2,
+      "code": "SQLITE_PATH_FORBIDDEN",
+      "message": "SQLITE_PATH_FORBIDDEN: protected path"
+    },
+    "create": {
+      "http": 400,
+      "ms": 3,
+      "code": "SQLITE_PATH_FORBIDDEN",
+      "message": "SQLITE_PATH_FORBIDDEN: protected path"
+    }
+  },
+  {
+    "label": "uri_outside",
+    "path": "file:///etc/hosts",
+    "probe": {
+      "http": 400,
+      "ms": 2,
+      "code": "SQLITE_PATH_FORBIDDEN",
+      "message": "SQLITE_PATH_FORBIDDEN: URI paths are not allowed"
+    },
+    "create": {
+      "http": 400,
+      "ms": 2,
+      "code": "SQLITE_PATH_FORBIDDEN",
+      "message": "SQLITE_PATH_FORBIDDEN: URI paths are not allowed"
+    }
+  },
+  {
+    "label": "absolute_outside",
+    "path": "/etc/hosts",
+    "probe": {
+      "http": 400,
+      "ms": 2,
+      "code": "SQLITE_PATH_FORBIDDEN",
+      "message": "SQLITE_PATH_FORBIDDEN: extension must be .sqlite, .sqlite3, or .db"
+    },
+    "create": {
+      "http": 400,
+      "ms": 3,
+      "code": "SQLITE_PATH_FORBIDDEN",
+      "message": "SQLITE_PATH_FORBIDDEN: extension must be .sqlite, .sqlite3, or .db"
+    }
+  }
+]

@@ -4,8 +4,8 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划／**v1.0** |
 | 日期 / 功能编号 | 2026-12-06／**REQ-0115**（P0，0.40 核心·波次 4·连接闸，承接 `REQ-0190` W4-2） |
-| 状态 | S3｜实施部分落地（2026-12-06 开发授权）：Task 1 KTX 实查（DuckDB 分支 B/键名/锁共存）与 Task 2 守卫部分（`proxy/analytical-readonly-guard.ts` + 140 单测）已完成；Task 2 其余接线与 Task 3–5 未实施；测试台 `NOT RUN`；≠ 功能合同收口；≠ 可上线 |
-| 授权边界 | 终稿已确权；未获开发授权，禁止修改运行代码 |
+| 状态 | S5｜功能合同收口（2026-12-07）：Task 1–5 全部实施并合入主干（合并提交 `61126d37`）；`UAT-SUITE-ANALYTICAL-CONNECTORS` 跑次 [`2026-12-07-antigravity-ana-r1`](../qa/uat/suites/analytical-connectors-full-loop/runs/2026-12-07-antigravity-ana-r1/report.md) 严格 PASS（`ANA-R0`–`ANA-08` 全绿、零未闭合 Finding）；收口记录见 [`docs/reviews/2026-12-07-req0115-s5-closure-record.md`](../reviews/2026-12-07-req0115-s5-closure-record.md)；**≠ `REQ-0190` 闭口；≠ 连接闸全部完成；≠ 0.40 核心完成；≠ 可上线** |
+| 授权边界 | 终稿已确权；开发授权 2026-12-06 生效，实施已全部完成并合入主干 |
 | 验收 | Spec `SC-01`–`SC-12`；测试台 [`UAT-SUITE-ANALYTICAL-CONNECTORS`](../qa/uat/suites/analytical-connectors-full-loop/suite.md) |
 | 关联 | [Spec](../specs/lucy-20261126-ktx-analytical-connectors-rollout-spec.md) · [独立对抗审阅](../reviews/2026-12-06-req0115-analytical-connectors-cross-review.md) · [总册 REQ-0190](../backlog/entries/REQ-0190-data-connections-verified-support.md) · [数据库支持矩阵](../governance/database-support-matrix.md) · [标杆参考 REQ-0191](../specs/lucy-20261205-sqlite-connection-full-loop-spec.md) |
 

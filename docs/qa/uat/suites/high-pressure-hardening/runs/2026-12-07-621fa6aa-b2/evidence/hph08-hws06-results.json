@@ -1,0 +1,78 @@
+{
+  "startedAt": "2026-12-07T15:14:10.825Z",
+  "gitSha": "621fa6aa474cc9e2ce384e466e4c7985e6177fbd",
+  "imageTag": "project-lucy:hph-b2-621fa6aa",
+  "imageId": "sha256:fb3e65f6642c33d27f3b15d9ddfcc4162ae9b4c9732a6ad381e79ec9ddc4314b",
+  "hostLoadBefore": "23:14  up 4 days,  4:44, 6 users, load averages: 15.01 9.69 8.52",
+  "adminBootstrappedBeforeRestart": true,
+  "HPH-08": {
+    "firstReadySec": 17.5,
+    "preReadySamples": 16,
+    "postReadySamples": 275,
+    "postReadyReadyzNon200": 0,
+    "postReadyLivezNon200": 0,
+    "postReadyLivezMaxMs": 37,
+    "postReadyReadyzMaxMs": 33,
+    "controlPlanePidsAfterReady": [
+      392
+    ],
+    "peakTreeRssMiB": 490.06,
+    "logCounts": {
+      "webuiReplace": 0,
+      "budgetRssReplace": 0,
+      "startupDeadline": 0,
+      "controlPlaneSpawns": 1
+    },
+    "containerRestartCountDelta": -10,
+    "oomKilled": "false",
+    "mcpFirstListenSec": 10.9,
+    "postReadyMcpNon401": 0,
+    "proxyActivationFailures": 0,
+    "proxyCircuitOpen": 0,
+    "proxyListening": 1,
+    "verdict": "FAIL"
+  },
+  "HWS-06": {
+    "sentinelExitCode": 0,
+    "sentinelVerdict": "PASS",
+    "sentinelSampleCount": 150,
+    "sentinelMetrics": {
+      "httpErrors": 0,
+      "loginFailures": 0,
+      "restartSignals": 0,
+      "selfHealTriggers": 0,
+      "degradedTicks": 0,
+      "maxObservedP99Ms": 135.922,
+      "maxObservedEventLoopMs": 235.143,
+      "maxConsecutiveP99Breach": 0
+    },
+    "sentinelViolations": [],
+    "verdict": "FAIL"
+  },
+  "browser": {
+    "viewport": "1920x1080",
+    "headless": false,
+    "openToBoundarySummaryBrowserMs": 2846,
+    "tablesTabBrowserMs": 2831,
+    "apis": [
+      {
+        "path": "/api/admin/roles/uat_role_wide_5k",
+        "status": 200,
+        "apiMs": 0
+      },
+      {
+        "path": "/api/admin/roles/uat_role_wide_5k/context-access",
+        "status": 200,
+        "apiMs": 0
+      }
+    ],
+    "concurrentMcp": {
+      "ok": false,
+      "stage": "initialize",
+      "status": 401
+    }
+  },
+  "finalControlPlanePid": 392,
+  "finishedAt": "2026-12-07T15:19:37.858Z",
+  "hostLoadAfter": "23:19  up 4 days,  4:49, 7 users, load averages: 9.07 8.22 8.10"
+}

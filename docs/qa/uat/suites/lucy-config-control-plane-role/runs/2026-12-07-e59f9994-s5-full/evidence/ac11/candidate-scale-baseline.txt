@@ -1,0 +1,21 @@
+
+维度 | 下限 | 实测 | 判定 | 备注
+--- | --- | --- | --- | ---
+MySQL 夹具表数 | >=1200 | 1201 | PASS | uat_scale_mysql
+MySQL 宽表 w_1000 列数 | >=1000 | 1000 | PASS |
+业务种子 superstore_orders | >=1000 | 1000 | PASS |
+业务种子 superstore_returns | >=60 | 60 | PASS |
+业务种子 superstore_people | >=4 | 4 | PASS |
+Hive 夹具表数 | >=600 | - | SKIPPED | lucy-uat-hive-hs2 未运行
+Hive 宽表档 | 1500/1999/2000/3000/5000 列 | - | SKIPPED | 同上
+正式角色数 | >=200 | 215 | PASS | access.yaml roles，模板另算
+配置 Agent 人口 | >=500 | 563 | PASS | access.yaml users 全集，含未启用
+足凭据 Agent（≥3） | >=500 | 500 | PASS | 总凭据 1562
+凭据总量 | >=1500 | 1562 | PASS |
+Wiki 页数 | >=300 | 301 | PASS |
+Skill 数 | >=100 | 108 | PASS | frontmatter 含 name 的 .md/.markdown，递归口径同 loader
+审计调用行（全历史） | >=1000000 | 1001161 | PASS | 未达标归 RACS 造数，不判 FAIL
+审计调用行（30 天） | >=200000 | 200842 | PASS |
+30 天活跃 Agent | >=100 | 550 | PASS | ops_calls 视图 distinct agent_id
+
+[scale-baseline] 已检查项全部达标（2 项 SKIPPED） → PASS

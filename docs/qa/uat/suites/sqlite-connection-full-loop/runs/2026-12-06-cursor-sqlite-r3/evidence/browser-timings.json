@@ -1,0 +1,1678 @@
+{
+  "manifestYaml": "semantic-layer/sqlite-demo/_schema/main.yaml",
+  "preTranslate": "no",
+  "preCls": "pl-upload-target-file notranslate",
+  "timers": [
+    {
+      "apis": [
+        {
+          "body": "{\"driver\":\"sqlite\",\"engine\":\"sqlite\",\"wireProtocol\":\"sqlite\",\"readonly\":true,\"database\":\"data/sqlite-demo-fixture.sqlite\"}",
+          "durationMs": 558,
+          "method": "POST",
+          "status": 200,
+          "ts": "2026-12-06T13:26:37.762Z",
+          "url": "/api/connections/probe"
+        }
+      ],
+      "browserMs": 3361,
+      "name": "sqlite-02-probe"
+    },
+    {
+      "apis": [
+        {
+          "body": "{\"id\":\"sqlite-demo\",\"driver\":\"sqlite\",\"engine\":\"sqlite\",\"wireProtocol\":\"sqlite\",\"readonly\":true,\"database\":\"data/sqlite-demo-fixture.sqlite\",\"schemas\":[\"main\"],\"dryRun\":true}",
+          "durationMs": 26,
+          "method": "POST",
+          "status": 200,
+          "ts": "2026-12-06T13:26:50.077Z",
+          "url": "/api/connections"
+        }
+      ],
+      "browserMs": 28,
+      "name": "sqlite-02-preview"
+    },
+    {
+      "apis": [
+        {
+          "body": "{\"id\":\"sqlite-demo\",\"driver\":\"sqlite\",\"engine\":\"sqlite\",\"wireProtocol\":\"sqlite\",\"readonly\":true,\"database\":\"data/sqlite-demo-fixture.sqlite\",\"schemas\":[\"main\"],\"dryRun\":false}",
+          "durationMs": 2037,
+          "method": "POST",
+          "status": 200,
+          "ts": "2026-12-06T13:27:11.499Z",
+          "url": "/api/connections"
+        }
+      ],
+      "browserMs": 2044,
+      "name": "sqlite-02-create"
+    },
+    {
+      "apis": [
+        {
+          "body": "{\"path\":\"data/copy.sqlite\",\"dryRun\":false}",
+          "durationMs": 2461,
+          "method": "POST",
+          "status": 200,
+          "ts": "2026-12-06T13:28:54.996Z",
+          "url": "/api/connections/sqlite-demo/endpoint"
+        }
+      ],
+      "browserMs": 2467,
+      "name": "sqlite-03-path-edit-save"
+    },
+    {
+      "apis": [
+        {
+          "body": null,
+          "durationMs": 12,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:29:26.623Z",
+          "url": "/api/connections/sqlite-demo/live-tables?schema=main&purpose=manual"
+        }
+      ],
+      "browserMs": 13,
+      "name": "sqlite-04-live-tables-expand"
+    },
+    {
+      "apis": [],
+      "browserMs": 6,
+      "name": "sqlite-05-confirm-overwrite-manifest"
+    },
+    {
+      "apis": [
+        {
+          "body": "{\"dryRun\":false,\"enabledTables\":[\"orders\",\"people\"]}",
+          "durationMs": 1488,
+          "method": "PUT",
+          "status": 200,
+          "ts": "2026-12-06T13:31:59.204Z",
+          "url": "/api/connections/sqlite-demo/enabled-tables"
+        }
+      ],
+      "browserMs": 1492,
+      "name": "sqlite-05-save-enabled-tables"
+    },
+    {
+      "apis": [
+        {
+          "body": null,
+          "durationMs": 28,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:30:08.719Z",
+          "url": "/api/sources"
+        },
+        {
+          "body": "{\"schema\":\"main\"}",
+          "durationMs": 13,
+          "method": "POST",
+          "status": 200,
+          "ts": "2026-12-06T13:30:21.798Z",
+          "url": "/api/connections/sqlite-demo/schema-structure"
+        },
+        {
+          "body": null,
+          "durationMs": 7,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:30:21.805Z",
+          "url": "/api/project"
+        },
+        {
+          "body": null,
+          "durationMs": 8,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:30:21.807Z",
+          "url": "/api/sources"
+        },
+        {
+          "body": null,
+          "durationMs": 8,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:30:21.809Z",
+          "url": "/api/catalog/assets/schema-manifest?connectionId=sqlite-demo&schema=main"
+        },
+        {
+          "body": "{\"schema\":\"main\",\"tables\":[\"orders\",\"people\"]}",
+          "durationMs": 24,
+          "method": "POST",
+          "status": 200,
+          "ts": "2026-12-06T13:30:51.620Z",
+          "url": "/api/connections/sqlite-demo/schema-structure"
+        },
+        {
+          "body": null,
+          "durationMs": 5,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:30:51.625Z",
+          "url": "/api/project"
+        },
+        {
+          "body": null,
+          "durationMs": 6,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:30:51.626Z",
+          "url": "/api/sources"
+        },
+        {
+          "body": "{\"connectionId\":\"sqlite-demo\",\"schema\":\"main\",\"assetKind\":\"schema_manifest\",\"filename\":\"main.yaml\",\"content\":\"tables:\\n  orders:\\n    table: orders\\n    columns:\\n      - name: order_id\\n        type: number\\n        nullable: true\\n        pk: true\\n      - name: customer_id\\n        type: number\\n        nullable: false\\n      - name: region\\n        type: string\\n        nullable: false\\n      - name: amount\\n        type: number\\n        nullable: false\\n      - name: order_date\\n        type: string\\n        nullable: false\\n  people:\\n    table: people\\n    columns:\\n      - name: region\\n        type: string\\n        nullable: true\\n        pk: true\\n      - name: manager\\n        type: string\\n        nullable: false\\n\"}",
+          "durationMs": 8,
+          "method": "POST",
+          "status": 200,
+          "ts": "2026-12-06T13:30:51.631Z",
+          "url": "/api/catalog/assets/validate"
+        },
+        {
+          "body": null,
+          "durationMs": 6,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:30:51.637Z",
+          "url": "/api/catalog/reloads"
+        },
+        {
+          "body": null,
+          "durationMs": 6,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:30:51.638Z",
+          "url": "/api/project"
+        },
+        {
+          "body": null,
+          "durationMs": 8,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:30:51.640Z",
+          "url": "/api/connections/lucy-ops/live-schemas?purpose=automatic"
+        },
+        {
+          "body": null,
+          "durationMs": 17,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:30:51.648Z",
+          "url": "/api/connections/lucy-ops/discovery"
+        },
+        {
+          "body": null,
+          "durationMs": 18,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:30:51.649Z",
+          "url": "/api/connections/sqlite-demo/live-schemas?purpose=automatic"
+        },
+        {
+          "body": null,
+          "durationMs": 28,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:30:51.660Z",
+          "url": "/api/connections/sqlite-demo/discovery"
+        },
+        {
+          "body": null,
+          "durationMs": 34,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:30:51.666Z",
+          "url": "/api/connections/sqlite-demo/table-diff"
+        },
+        {
+          "body": null,
+          "durationMs": 37,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:30:51.668Z",
+          "url": "/api/connections/sqlite-demo/live-tables?schema=main&purpose=manual"
+        },
+        {
+          "body": null,
+          "durationMs": 42,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:30:51.674Z",
+          "url": "/api/connections/lucy-ops/table-diff"
+        },
+        {
+          "body": "{\"purpose\":\"automatic\"}",
+          "durationMs": 569,
+          "method": "POST",
+          "status": 200,
+          "ts": "2026-12-06T13:30:52.200Z",
+          "url": "/api/connections/lucy-ops/test"
+        },
+        {
+          "body": "{\"purpose\":\"automatic\"}",
+          "durationMs": 585,
+          "method": "POST",
+          "status": 200,
+          "ts": "2026-12-06T13:30:52.217Z",
+          "url": "/api/connections/sqlite-demo/test"
+        },
+        {
+          "body": "{\"connectionId\":\"sqlite-demo\",\"schema\":\"main\",\"assetKind\":\"schema_manifest\",\"filename\":\"main.yaml\",\"content\":\"tables:\\n  orders:\\n    table: orders\\n    columns:\\n      - name: order_id\\n        type: number\\n        nullable: true\\n        pk: true\\n      - name: customer_id\\n        type: number\\n        nullable: false\\n      - name: region\\n        type: string\\n        nullable: false\\n      - name: amount\\n        type: number\\n        nullable: false\\n      - name: order_date\\n        type: string\\n        nullable: false\\n  people:\\n    table: people\\n    columns:\\n      - name: region\\n        type: string\\n        nullable: true\\n        pk: true\\n      - name: manager\\n        type: string\\n        nullable: false\\n\"}",
+          "durationMs": 9,
+          "method": "POST",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.614Z",
+          "url": "/api/catalog/assets/validate"
+        },
+        {
+          "body": "{\"connectionId\":\"sqlite-demo\",\"schema\":\"main\",\"assetKind\":\"schema_manifest\",\"filename\":\"main.yaml\",\"content\":\"tables:\\n  orders:\\n    table: orders\\n    columns:\\n      - name: order_id\\n        type: number\\n        nullable: true\\n        pk: true\\n      - name: customer_id\\n        type: number\\n        nullable: false\\n      - name: region\\n        type: string\\n        nullable: false\\n      - name: amount\\n        type: number\\n        nullable: false\\n      - name: order_date\\n        type: string\\n        nullable: false\\n  people:\\n    table: people\\n    columns:\\n      - name: region\\n        type: string\\n        nullable: true\\n        pk: true\\n      - name: manager\\n        type: string\\n        nullable: false\\n\",\"confirmOverwrite\":true}",
+          "durationMs": 36,
+          "method": "POST",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.650Z",
+          "url": "/api/catalog/assets/upload"
+        },
+        {
+          "body": null,
+          "durationMs": 9,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.660Z",
+          "url": "/api/connections/lucy-ops/live-schemas?purpose=automatic"
+        },
+        {
+          "body": null,
+          "durationMs": 12,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.662Z",
+          "url": "/api/catalog/reloads"
+        },
+        {
+          "body": null,
+          "durationMs": 13,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.664Z",
+          "url": "/api/connections/sqlite-demo/live-schemas?purpose=automatic"
+        },
+        {
+          "body": null,
+          "durationMs": 24,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.675Z",
+          "url": "/api/connections/lucy-ops/discovery"
+        },
+        {
+          "body": null,
+          "durationMs": 46,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.697Z",
+          "url": "/api/connections/sqlite-demo/discovery"
+        },
+        {
+          "body": null,
+          "durationMs": 64,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.716Z",
+          "url": "/api/connections/sqlite-demo/live-tables?schema=main&purpose=manual"
+        },
+        {
+          "body": null,
+          "durationMs": 70,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.721Z",
+          "url": "/api/connections/sqlite-demo/table-diff"
+        },
+        {
+          "body": null,
+          "durationMs": 72,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.723Z",
+          "url": "/api/project"
+        },
+        {
+          "body": null,
+          "durationMs": 79,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.730Z",
+          "url": "/api/connections/lucy-ops/table-diff"
+        },
+        {
+          "body": null,
+          "durationMs": 113,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.764Z",
+          "url": "/api/sources"
+        },
+        {
+          "body": null,
+          "durationMs": 5,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.770Z",
+          "url": "/api/sources"
+        },
+        {
+          "body": null,
+          "durationMs": 7,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.791Z",
+          "url": "/api/connections"
+        },
+        {
+          "body": null,
+          "durationMs": 12,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.804Z",
+          "url": "/api/connections/lucy-ops/tables"
+        },
+        {
+          "body": null,
+          "durationMs": 16,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.809Z",
+          "url": "/api/connections/sqlite-demo/tables"
+        },
+        {
+          "body": "{\"pathname\":\"/connections/enabled-tables\"}",
+          "durationMs": 13,
+          "method": "POST",
+          "status": 200,
+          "ts": "2026-12-06T13:31:18.098Z",
+          "url": "/api/admin/ui-usage/page-view"
+        },
+        {
+          "body": "{\"dryRun\":true,\"enabledTables\":[\"orders\",\"people\"]}",
+          "durationMs": 8,
+          "method": "PUT",
+          "status": 200,
+          "ts": "2026-12-06T13:31:40.205Z",
+          "url": "/api/connections/sqlite-demo/enabled-tables"
+        },
+        {
+          "body": "{\"dryRun\":false,\"enabledTables\":[\"orders\",\"people\"]}",
+          "durationMs": 1488,
+          "method": "PUT",
+          "status": 200,
+          "ts": "2026-12-06T13:31:59.204Z",
+          "url": "/api/connections/sqlite-demo/enabled-tables"
+        },
+        {
+          "body": null,
+          "durationMs": 7,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:59.212Z",
+          "url": "/api/connections"
+        },
+        {
+          "body": null,
+          "durationMs": 7,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:59.212Z",
+          "url": "/api/connections/lucy-ops/tables"
+        },
+        {
+          "body": null,
+          "durationMs": 13,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:59.218Z",
+          "url": "/api/connections/sqlite-demo/tables"
+        },
+        {
+          "body": "{\"connectionId\":\"sqlite-demo\"}",
+          "durationMs": 15,
+          "method": "POST",
+          "status": 200,
+          "ts": "2026-12-06T13:31:59.221Z",
+          "url": "/api/catalog/reload"
+        },
+        {
+          "body": null,
+          "durationMs": 21,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:59.242Z",
+          "url": "/api/sources"
+        },
+        {
+          "body": null,
+          "durationMs": 12,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:32:07.240Z",
+          "url": "/api/catalog/reloads"
+        },
+        {
+          "body": null,
+          "durationMs": 13,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:32:07.241Z",
+          "url": "/api/project"
+        },
+        {
+          "body": null,
+          "durationMs": 15,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:32:07.243Z",
+          "url": "/api/admin/mcp-runtime/status"
+        },
+        {
+          "body": null,
+          "durationMs": 15,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:32:07.249Z",
+          "url": "/api/connections/lucy-ops/live-schemas?purpose=automatic"
+        },
+        {
+          "body": null,
+          "durationMs": 23,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:32:07.257Z",
+          "url": "/api/connections/lucy-ops/discovery"
+        },
+        {
+          "body": null,
+          "durationMs": 24,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:32:07.258Z",
+          "url": "/api/connections/sqlite-demo/live-schemas?purpose=automatic"
+        },
+        {
+          "body": null,
+          "durationMs": 25,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:32:07.259Z",
+          "url": "/api/connections/sqlite-demo/discovery"
+        },
+        {
+          "body": null,
+          "durationMs": 55,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:32:07.290Z",
+          "url": "/api/connections/sqlite-demo/table-diff"
+        },
+        {
+          "body": null,
+          "durationMs": 60,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:32:07.294Z",
+          "url": "/api/connections/lucy-ops/table-diff"
+        },
+        {
+          "body": "{\"pathname\":\"/connections\"}",
+          "durationMs": 4,
+          "method": "POST",
+          "status": 200,
+          "ts": "2026-12-06T13:32:07.534Z",
+          "url": "/api/admin/ui-usage/page-view"
+        },
+        {
+          "body": "{\"purpose\":\"automatic\"}",
+          "durationMs": 607,
+          "method": "POST",
+          "status": 200,
+          "ts": "2026-12-06T13:32:07.841Z",
+          "url": "/api/connections/lucy-ops/test"
+        },
+        {
+          "body": "{\"purpose\":\"automatic\"}",
+          "durationMs": 607,
+          "method": "POST",
+          "status": 200,
+          "ts": "2026-12-06T13:32:07.841Z",
+          "url": "/api/connections/sqlite-demo/test"
+        },
+        {
+          "body": null,
+          "durationMs": 6,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:32:22.154Z",
+          "url": "/api/catalog/assets/schema-manifest?connectionId=sqlite-demo&schema=main"
+        }
+      ],
+      "browserMs": 133769,
+      "name": "sqlite-05-read-structure-open"
+    },
+    {
+      "apis": [
+        {
+          "body": "{\"schema\":\"main\"}",
+          "durationMs": 13,
+          "method": "POST",
+          "status": 200,
+          "ts": "2026-12-06T13:30:21.798Z",
+          "url": "/api/connections/sqlite-demo/schema-structure"
+        },
+        {
+          "body": null,
+          "durationMs": 7,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:30:21.805Z",
+          "url": "/api/project"
+        },
+        {
+          "body": null,
+          "durationMs": 8,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:30:21.807Z",
+          "url": "/api/sources"
+        },
+        {
+          "body": null,
+          "durationMs": 8,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:30:21.809Z",
+          "url": "/api/catalog/assets/schema-manifest?connectionId=sqlite-demo&schema=main"
+        },
+        {
+          "body": "{\"schema\":\"main\",\"tables\":[\"orders\",\"people\"]}",
+          "durationMs": 24,
+          "method": "POST",
+          "status": 200,
+          "ts": "2026-12-06T13:30:51.620Z",
+          "url": "/api/connections/sqlite-demo/schema-structure"
+        },
+        {
+          "body": null,
+          "durationMs": 5,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:30:51.625Z",
+          "url": "/api/project"
+        },
+        {
+          "body": null,
+          "durationMs": 6,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:30:51.626Z",
+          "url": "/api/sources"
+        },
+        {
+          "body": "{\"connectionId\":\"sqlite-demo\",\"schema\":\"main\",\"assetKind\":\"schema_manifest\",\"filename\":\"main.yaml\",\"content\":\"tables:\\n  orders:\\n    table: orders\\n    columns:\\n      - name: order_id\\n        type: number\\n        nullable: true\\n        pk: true\\n      - name: customer_id\\n        type: number\\n        nullable: false\\n      - name: region\\n        type: string\\n        nullable: false\\n      - name: amount\\n        type: number\\n        nullable: false\\n      - name: order_date\\n        type: string\\n        nullable: false\\n  people:\\n    table: people\\n    columns:\\n      - name: region\\n        type: string\\n        nullable: true\\n        pk: true\\n      - name: manager\\n        type: string\\n        nullable: false\\n\"}",
+          "durationMs": 8,
+          "method": "POST",
+          "status": 200,
+          "ts": "2026-12-06T13:30:51.631Z",
+          "url": "/api/catalog/assets/validate"
+        },
+        {
+          "body": null,
+          "durationMs": 6,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:30:51.637Z",
+          "url": "/api/catalog/reloads"
+        },
+        {
+          "body": null,
+          "durationMs": 6,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:30:51.638Z",
+          "url": "/api/project"
+        },
+        {
+          "body": null,
+          "durationMs": 8,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:30:51.640Z",
+          "url": "/api/connections/lucy-ops/live-schemas?purpose=automatic"
+        },
+        {
+          "body": null,
+          "durationMs": 17,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:30:51.648Z",
+          "url": "/api/connections/lucy-ops/discovery"
+        },
+        {
+          "body": null,
+          "durationMs": 18,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:30:51.649Z",
+          "url": "/api/connections/sqlite-demo/live-schemas?purpose=automatic"
+        },
+        {
+          "body": null,
+          "durationMs": 28,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:30:51.660Z",
+          "url": "/api/connections/sqlite-demo/discovery"
+        },
+        {
+          "body": null,
+          "durationMs": 34,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:30:51.666Z",
+          "url": "/api/connections/sqlite-demo/table-diff"
+        },
+        {
+          "body": null,
+          "durationMs": 37,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:30:51.668Z",
+          "url": "/api/connections/sqlite-demo/live-tables?schema=main&purpose=manual"
+        },
+        {
+          "body": null,
+          "durationMs": 42,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:30:51.674Z",
+          "url": "/api/connections/lucy-ops/table-diff"
+        },
+        {
+          "body": "{\"purpose\":\"automatic\"}",
+          "durationMs": 569,
+          "method": "POST",
+          "status": 200,
+          "ts": "2026-12-06T13:30:52.200Z",
+          "url": "/api/connections/lucy-ops/test"
+        },
+        {
+          "body": "{\"purpose\":\"automatic\"}",
+          "durationMs": 585,
+          "method": "POST",
+          "status": 200,
+          "ts": "2026-12-06T13:30:52.217Z",
+          "url": "/api/connections/sqlite-demo/test"
+        },
+        {
+          "body": "{\"connectionId\":\"sqlite-demo\",\"schema\":\"main\",\"assetKind\":\"schema_manifest\",\"filename\":\"main.yaml\",\"content\":\"tables:\\n  orders:\\n    table: orders\\n    columns:\\n      - name: order_id\\n        type: number\\n        nullable: true\\n        pk: true\\n      - name: customer_id\\n        type: number\\n        nullable: false\\n      - name: region\\n        type: string\\n        nullable: false\\n      - name: amount\\n        type: number\\n        nullable: false\\n      - name: order_date\\n        type: string\\n        nullable: false\\n  people:\\n    table: people\\n    columns:\\n      - name: region\\n        type: string\\n        nullable: true\\n        pk: true\\n      - name: manager\\n        type: string\\n        nullable: false\\n\"}",
+          "durationMs": 9,
+          "method": "POST",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.614Z",
+          "url": "/api/catalog/assets/validate"
+        },
+        {
+          "body": "{\"connectionId\":\"sqlite-demo\",\"schema\":\"main\",\"assetKind\":\"schema_manifest\",\"filename\":\"main.yaml\",\"content\":\"tables:\\n  orders:\\n    table: orders\\n    columns:\\n      - name: order_id\\n        type: number\\n        nullable: true\\n        pk: true\\n      - name: customer_id\\n        type: number\\n        nullable: false\\n      - name: region\\n        type: string\\n        nullable: false\\n      - name: amount\\n        type: number\\n        nullable: false\\n      - name: order_date\\n        type: string\\n        nullable: false\\n  people:\\n    table: people\\n    columns:\\n      - name: region\\n        type: string\\n        nullable: true\\n        pk: true\\n      - name: manager\\n        type: string\\n        nullable: false\\n\",\"confirmOverwrite\":true}",
+          "durationMs": 36,
+          "method": "POST",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.650Z",
+          "url": "/api/catalog/assets/upload"
+        },
+        {
+          "body": null,
+          "durationMs": 9,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.660Z",
+          "url": "/api/connections/lucy-ops/live-schemas?purpose=automatic"
+        },
+        {
+          "body": null,
+          "durationMs": 12,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.662Z",
+          "url": "/api/catalog/reloads"
+        },
+        {
+          "body": null,
+          "durationMs": 13,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.664Z",
+          "url": "/api/connections/sqlite-demo/live-schemas?purpose=automatic"
+        },
+        {
+          "body": null,
+          "durationMs": 24,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.675Z",
+          "url": "/api/connections/lucy-ops/discovery"
+        },
+        {
+          "body": null,
+          "durationMs": 46,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.697Z",
+          "url": "/api/connections/sqlite-demo/discovery"
+        },
+        {
+          "body": null,
+          "durationMs": 64,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.716Z",
+          "url": "/api/connections/sqlite-demo/live-tables?schema=main&purpose=manual"
+        },
+        {
+          "body": null,
+          "durationMs": 70,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.721Z",
+          "url": "/api/connections/sqlite-demo/table-diff"
+        },
+        {
+          "body": null,
+          "durationMs": 72,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.723Z",
+          "url": "/api/project"
+        },
+        {
+          "body": null,
+          "durationMs": 79,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.730Z",
+          "url": "/api/connections/lucy-ops/table-diff"
+        },
+        {
+          "body": null,
+          "durationMs": 113,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.764Z",
+          "url": "/api/sources"
+        },
+        {
+          "body": null,
+          "durationMs": 5,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.770Z",
+          "url": "/api/sources"
+        },
+        {
+          "body": null,
+          "durationMs": 7,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.791Z",
+          "url": "/api/connections"
+        },
+        {
+          "body": null,
+          "durationMs": 12,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.804Z",
+          "url": "/api/connections/lucy-ops/tables"
+        },
+        {
+          "body": null,
+          "durationMs": 16,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:17.809Z",
+          "url": "/api/connections/sqlite-demo/tables"
+        },
+        {
+          "body": "{\"pathname\":\"/connections/enabled-tables\"}",
+          "durationMs": 13,
+          "method": "POST",
+          "status": 200,
+          "ts": "2026-12-06T13:31:18.098Z",
+          "url": "/api/admin/ui-usage/page-view"
+        },
+        {
+          "body": "{\"dryRun\":true,\"enabledTables\":[\"orders\",\"people\"]}",
+          "durationMs": 8,
+          "method": "PUT",
+          "status": 200,
+          "ts": "2026-12-06T13:31:40.205Z",
+          "url": "/api/connections/sqlite-demo/enabled-tables"
+        },
+        {
+          "body": "{\"dryRun\":false,\"enabledTables\":[\"orders\",\"people\"]}",
+          "durationMs": 1488,
+          "method": "PUT",
+          "status": 200,
+          "ts": "2026-12-06T13:31:59.204Z",
+          "url": "/api/connections/sqlite-demo/enabled-tables"
+        },
+        {
+          "body": null,
+          "durationMs": 7,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:59.212Z",
+          "url": "/api/connections"
+        },
+        {
+          "body": null,
+          "durationMs": 7,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:59.212Z",
+          "url": "/api/connections/lucy-ops/tables"
+        },
+        {
+          "body": null,
+          "durationMs": 13,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:59.218Z",
+          "url": "/api/connections/sqlite-demo/tables"
+        },
+        {
+          "body": "{\"connectionId\":\"sqlite-demo\"}",
+          "durationMs": 15,
+          "method": "POST",
+          "status": 200,
+          "ts": "2026-12-06T13:31:59.221Z",
+          "url": "/api/catalog/reload"
+        },
+        {
+          "body": null,
+          "durationMs": 21,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:31:59.242Z",
+          "url": "/api/sources"
+        },
+        {
+          "body": null,
+          "durationMs": 12,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:32:07.240Z",
+          "url": "/api/catalog/reloads"
+        },
+        {
+          "body": null,
+          "durationMs": 13,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:32:07.241Z",
+          "url": "/api/project"
+        },
+        {
+          "body": null,
+          "durationMs": 15,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:32:07.243Z",
+          "url": "/api/admin/mcp-runtime/status"
+        },
+        {
+          "body": null,
+          "durationMs": 15,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:32:07.249Z",
+          "url": "/api/connections/lucy-ops/live-schemas?purpose=automatic"
+        },
+        {
+          "body": null,
+          "durationMs": 23,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:32:07.257Z",
+          "url": "/api/connections/lucy-ops/discovery"
+        },
+        {
+          "body": null,
+          "durationMs": 24,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:32:07.258Z",
+          "url": "/api/connections/sqlite-demo/live-schemas?purpose=automatic"
+        },
+        {
+          "body": null,
+          "durationMs": 25,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:32:07.259Z",
+          "url": "/api/connections/sqlite-demo/discovery"
+        },
+        {
+          "body": null,
+          "durationMs": 55,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:32:07.290Z",
+          "url": "/api/connections/sqlite-demo/table-diff"
+        },
+        {
+          "body": null,
+          "durationMs": 60,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:32:07.294Z",
+          "url": "/api/connections/lucy-ops/table-diff"
+        },
+        {
+          "body": "{\"pathname\":\"/connections\"}",
+          "durationMs": 4,
+          "method": "POST",
+          "status": 200,
+          "ts": "2026-12-06T13:32:07.534Z",
+          "url": "/api/admin/ui-usage/page-view"
+        },
+        {
+          "body": "{\"purpose\":\"automatic\"}",
+          "durationMs": 607,
+          "method": "POST",
+          "status": 200,
+          "ts": "2026-12-06T13:32:07.841Z",
+          "url": "/api/connections/lucy-ops/test"
+        },
+        {
+          "body": "{\"purpose\":\"automatic\"}",
+          "durationMs": 607,
+          "method": "POST",
+          "status": 200,
+          "ts": "2026-12-06T13:32:07.841Z",
+          "url": "/api/connections/sqlite-demo/test"
+        },
+        {
+          "body": null,
+          "durationMs": 6,
+          "method": "GET",
+          "status": 200,
+          "ts": "2026-12-06T13:32:22.154Z",
+          "url": "/api/catalog/assets/schema-manifest?connectionId=sqlite-demo&schema=main"
+        }
+      ],
+      "browserMs": 120371,
+      "name": "sqlite-05-read-structure-fetch"
+    }
+  ],
+  "apiLog": [
+    {
+      "body": "{\"driver\":\"sqlite\",\"engine\":\"sqlite\",\"wireProtocol\":\"sqlite\",\"readonly\":true,\"database\":\"data/escape.sqlite\"}",
+      "durationMs": 11,
+      "method": "POST",
+      "status": 400,
+      "ts": "2026-12-06T13:26:04.702Z",
+      "url": "/api/connections/probe"
+    },
+    {
+      "body": "{\"driver\":\"sqlite\",\"engine\":\"sqlite\",\"wireProtocol\":\"sqlite\",\"readonly\":true,\"database\":\"data/sqlite-demo-fixture.sqlite\"}",
+      "durationMs": 558,
+      "method": "POST",
+      "status": 200,
+      "ts": "2026-12-06T13:26:37.762Z",
+      "url": "/api/connections/probe"
+    },
+    {
+      "body": "{\"id\":\"sqlite-demo\",\"driver\":\"sqlite\",\"engine\":\"sqlite\",\"wireProtocol\":\"sqlite\",\"readonly\":true,\"database\":\"data/sqlite-demo-fixture.sqlite\",\"schemas\":[\"main\"],\"dryRun\":true}",
+      "durationMs": 26,
+      "method": "POST",
+      "status": 200,
+      "ts": "2026-12-06T13:26:50.077Z",
+      "url": "/api/connections"
+    },
+    {
+      "body": "{\"id\":\"sqlite-demo\",\"driver\":\"sqlite\",\"engine\":\"sqlite\",\"wireProtocol\":\"sqlite\",\"readonly\":true,\"database\":\"data/sqlite-demo-fixture.sqlite\",\"schemas\":[\"main\"],\"dryRun\":false}",
+      "durationMs": 2037,
+      "method": "POST",
+      "status": 200,
+      "ts": "2026-12-06T13:27:11.499Z",
+      "url": "/api/connections"
+    },
+    {
+      "body": null,
+      "durationMs": 20,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:27:11.521Z",
+      "url": "/api/connections/lucy-ops/live-schemas?purpose=automatic"
+    },
+    {
+      "body": null,
+      "durationMs": 23,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:27:11.524Z",
+      "url": "/api/connections/lucy-ops/discovery"
+    },
+    {
+      "body": null,
+      "durationMs": 24,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:27:11.526Z",
+      "url": "/api/catalog/reloads"
+    },
+    {
+      "body": null,
+      "durationMs": 26,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:27:11.528Z",
+      "url": "/api/project"
+    },
+    {
+      "body": null,
+      "durationMs": 21,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:27:11.551Z",
+      "url": "/api/connections/sqlite-demo/discovery"
+    },
+    {
+      "body": null,
+      "durationMs": 23,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:27:11.552Z",
+      "url": "/api/connections/sqlite-demo/live-schemas?purpose=automatic"
+    },
+    {
+      "body": null,
+      "durationMs": 31,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:27:11.560Z",
+      "url": "/api/connections/sqlite-demo/table-diff"
+    },
+    {
+      "body": null,
+      "durationMs": 63,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:27:11.565Z",
+      "url": "/api/connections/lucy-ops/table-diff"
+    },
+    {
+      "body": null,
+      "durationMs": 77,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:27:11.579Z",
+      "url": "/api/sources"
+    },
+    {
+      "body": "{\"purpose\":\"automatic\"}",
+      "durationMs": 567,
+      "method": "POST",
+      "status": 200,
+      "ts": "2026-12-06T13:27:12.069Z",
+      "url": "/api/connections/lucy-ops/test"
+    },
+    {
+      "body": "{\"purpose\":\"automatic\"}",
+      "durationMs": 583,
+      "method": "POST",
+      "status": 200,
+      "ts": "2026-12-06T13:27:12.112Z",
+      "url": "/api/connections/sqlite-demo/test"
+    },
+    {
+      "body": "{\"path\":\"data/missing-copy.sqlite\",\"dryRun\":true}",
+      "durationMs": 11,
+      "method": "POST",
+      "status": 200,
+      "ts": "2026-12-06T13:28:07.178Z",
+      "url": "/api/connections/sqlite-demo/endpoint"
+    },
+    {
+      "body": "{\"path\":\"data/missing-copy.sqlite\",\"dryRun\":false}",
+      "durationMs": 571,
+      "method": "POST",
+      "status": 400,
+      "ts": "2026-12-06T13:28:23.047Z",
+      "url": "/api/connections/sqlite-demo/endpoint"
+    },
+    {
+      "body": null,
+      "durationMs": 8,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:28:23.055Z",
+      "url": "/api/project"
+    },
+    {
+      "body": null,
+      "durationMs": 37,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:28:23.085Z",
+      "url": "/api/sources"
+    },
+    {
+      "body": "{\"path\":\"data/copy.sqlite\",\"dryRun\":false}",
+      "durationMs": 2461,
+      "method": "POST",
+      "status": 200,
+      "ts": "2026-12-06T13:28:54.996Z",
+      "url": "/api/connections/sqlite-demo/endpoint"
+    },
+    {
+      "body": null,
+      "durationMs": 8,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:28:55.005Z",
+      "url": "/api/project"
+    },
+    {
+      "body": null,
+      "durationMs": 23,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:28:55.019Z",
+      "url": "/api/sources"
+    },
+    {
+      "body": null,
+      "durationMs": 12,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:29:26.623Z",
+      "url": "/api/connections/sqlite-demo/live-tables?schema=main&purpose=manual"
+    },
+    {
+      "body": "{\"enabled\":true,\"intervalMs\":3600000}",
+      "durationMs": 7,
+      "method": "PUT",
+      "status": 200,
+      "ts": "2026-12-06T13:29:44.529Z",
+      "url": "/api/connections/sqlite-demo/discovery"
+    },
+    {
+      "body": null,
+      "durationMs": 6,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:29:44.536Z",
+      "url": "/api/connections/sqlite-demo/table-diff"
+    },
+    {
+      "body": null,
+      "durationMs": 14,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:29:49.917Z",
+      "url": "/api/connections/sqlite-demo/discovery"
+    },
+    {
+      "body": null,
+      "durationMs": 28,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:30:08.719Z",
+      "url": "/api/sources"
+    },
+    {
+      "body": "{\"schema\":\"main\"}",
+      "durationMs": 13,
+      "method": "POST",
+      "status": 200,
+      "ts": "2026-12-06T13:30:21.798Z",
+      "url": "/api/connections/sqlite-demo/schema-structure"
+    },
+    {
+      "body": null,
+      "durationMs": 7,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:30:21.805Z",
+      "url": "/api/project"
+    },
+    {
+      "body": null,
+      "durationMs": 8,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:30:21.807Z",
+      "url": "/api/sources"
+    },
+    {
+      "body": null,
+      "durationMs": 8,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:30:21.809Z",
+      "url": "/api/catalog/assets/schema-manifest?connectionId=sqlite-demo&schema=main"
+    },
+    {
+      "body": "{\"schema\":\"main\",\"tables\":[\"orders\",\"people\"]}",
+      "durationMs": 24,
+      "method": "POST",
+      "status": 200,
+      "ts": "2026-12-06T13:30:51.620Z",
+      "url": "/api/connections/sqlite-demo/schema-structure"
+    },
+    {
+      "body": null,
+      "durationMs": 5,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:30:51.625Z",
+      "url": "/api/project"
+    },
+    {
+      "body": null,
+      "durationMs": 6,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:30:51.626Z",
+      "url": "/api/sources"
+    },
+    {
+      "body": "{\"connectionId\":\"sqlite-demo\",\"schema\":\"main\",\"assetKind\":\"schema_manifest\",\"filename\":\"main.yaml\",\"content\":\"tables:\\n  orders:\\n    table: orders\\n    columns:\\n      - name: order_id\\n        type: number\\n        nullable: true\\n        pk: true\\n      - name: customer_id\\n        type: number\\n        nullable: false\\n      - name: region\\n        type: string\\n        nullable: false\\n      - name: amount\\n        type: number\\n        nullable: false\\n      - name: order_date\\n        type: string\\n        nullable: false\\n  people:\\n    table: people\\n    columns:\\n      - name: region\\n        type: string\\n        nullable: true\\n        pk: true\\n      - name: manager\\n        type: string\\n        nullable: false\\n\"}",
+      "durationMs": 8,
+      "method": "POST",
+      "status": 200,
+      "ts": "2026-12-06T13:30:51.631Z",
+      "url": "/api/catalog/assets/validate"
+    },
+    {
+      "body": null,
+      "durationMs": 6,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:30:51.637Z",
+      "url": "/api/catalog/reloads"
+    },
+    {
+      "body": null,
+      "durationMs": 6,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:30:51.638Z",
+      "url": "/api/project"
+    },
+    {
+      "body": null,
+      "durationMs": 8,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:30:51.640Z",
+      "url": "/api/connections/lucy-ops/live-schemas?purpose=automatic"
+    },
+    {
+      "body": null,
+      "durationMs": 17,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:30:51.648Z",
+      "url": "/api/connections/lucy-ops/discovery"
+    },
+    {
+      "body": null,
+      "durationMs": 18,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:30:51.649Z",
+      "url": "/api/connections/sqlite-demo/live-schemas?purpose=automatic"
+    },
+    {
+      "body": null,
+      "durationMs": 28,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:30:51.660Z",
+      "url": "/api/connections/sqlite-demo/discovery"
+    },
+    {
+      "body": null,
+      "durationMs": 34,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:30:51.666Z",
+      "url": "/api/connections/sqlite-demo/table-diff"
+    },
+    {
+      "body": null,
+      "durationMs": 37,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:30:51.668Z",
+      "url": "/api/connections/sqlite-demo/live-tables?schema=main&purpose=manual"
+    },
+    {
+      "body": null,
+      "durationMs": 42,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:30:51.674Z",
+      "url": "/api/connections/lucy-ops/table-diff"
+    },
+    {
+      "body": "{\"purpose\":\"automatic\"}",
+      "durationMs": 569,
+      "method": "POST",
+      "status": 200,
+      "ts": "2026-12-06T13:30:52.200Z",
+      "url": "/api/connections/lucy-ops/test"
+    },
+    {
+      "body": "{\"purpose\":\"automatic\"}",
+      "durationMs": 585,
+      "method": "POST",
+      "status": 200,
+      "ts": "2026-12-06T13:30:52.217Z",
+      "url": "/api/connections/sqlite-demo/test"
+    },
+    {
+      "body": "{\"connectionId\":\"sqlite-demo\",\"schema\":\"main\",\"assetKind\":\"schema_manifest\",\"filename\":\"main.yaml\",\"content\":\"tables:\\n  orders:\\n    table: orders\\n    columns:\\n      - name: order_id\\n        type: number\\n        nullable: true\\n        pk: true\\n      - name: customer_id\\n        type: number\\n        nullable: false\\n      - name: region\\n        type: string\\n        nullable: false\\n      - name: amount\\n        type: number\\n        nullable: false\\n      - name: order_date\\n        type: string\\n        nullable: false\\n  people:\\n    table: people\\n    columns:\\n      - name: region\\n        type: string\\n        nullable: true\\n        pk: true\\n      - name: manager\\n        type: string\\n        nullable: false\\n\"}",
+      "durationMs": 9,
+      "method": "POST",
+      "status": 200,
+      "ts": "2026-12-06T13:31:17.614Z",
+      "url": "/api/catalog/assets/validate"
+    },
+    {
+      "body": "{\"connectionId\":\"sqlite-demo\",\"schema\":\"main\",\"assetKind\":\"schema_manifest\",\"filename\":\"main.yaml\",\"content\":\"tables:\\n  orders:\\n    table: orders\\n    columns:\\n      - name: order_id\\n        type: number\\n        nullable: true\\n        pk: true\\n      - name: customer_id\\n        type: number\\n        nullable: false\\n      - name: region\\n        type: string\\n        nullable: false\\n      - name: amount\\n        type: number\\n        nullable: false\\n      - name: order_date\\n        type: string\\n        nullable: false\\n  people:\\n    table: people\\n    columns:\\n      - name: region\\n        type: string\\n        nullable: true\\n        pk: true\\n      - name: manager\\n        type: string\\n        nullable: false\\n\",\"confirmOverwrite\":true}",
+      "durationMs": 36,
+      "method": "POST",
+      "status": 200,
+      "ts": "2026-12-06T13:31:17.650Z",
+      "url": "/api/catalog/assets/upload"
+    },
+    {
+      "body": null,
+      "durationMs": 9,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:31:17.660Z",
+      "url": "/api/connections/lucy-ops/live-schemas?purpose=automatic"
+    },
+    {
+      "body": null,
+      "durationMs": 12,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:31:17.662Z",
+      "url": "/api/catalog/reloads"
+    },
+    {
+      "body": null,
+      "durationMs": 13,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:31:17.664Z",
+      "url": "/api/connections/sqlite-demo/live-schemas?purpose=automatic"
+    },
+    {
+      "body": null,
+      "durationMs": 24,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:31:17.675Z",
+      "url": "/api/connections/lucy-ops/discovery"
+    },
+    {
+      "body": null,
+      "durationMs": 46,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:31:17.697Z",
+      "url": "/api/connections/sqlite-demo/discovery"
+    },
+    {
+      "body": null,
+      "durationMs": 64,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:31:17.716Z",
+      "url": "/api/connections/sqlite-demo/live-tables?schema=main&purpose=manual"
+    },
+    {
+      "body": null,
+      "durationMs": 70,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:31:17.721Z",
+      "url": "/api/connections/sqlite-demo/table-diff"
+    },
+    {
+      "body": null,
+      "durationMs": 72,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:31:17.723Z",
+      "url": "/api/project"
+    },
+    {
+      "body": null,
+      "durationMs": 79,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:31:17.730Z",
+      "url": "/api/connections/lucy-ops/table-diff"
+    },
+    {
+      "body": null,
+      "durationMs": 113,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:31:17.764Z",
+      "url": "/api/sources"
+    },
+    {
+      "body": null,
+      "durationMs": 5,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:31:17.770Z",
+      "url": "/api/sources"
+    },
+    {
+      "body": null,
+      "durationMs": 7,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:31:17.791Z",
+      "url": "/api/connections"
+    },
+    {
+      "body": null,
+      "durationMs": 12,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:31:17.804Z",
+      "url": "/api/connections/lucy-ops/tables"
+    },
+    {
+      "body": null,
+      "durationMs": 16,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:31:17.809Z",
+      "url": "/api/connections/sqlite-demo/tables"
+    },
+    {
+      "body": "{\"pathname\":\"/connections/enabled-tables\"}",
+      "durationMs": 13,
+      "method": "POST",
+      "status": 200,
+      "ts": "2026-12-06T13:31:18.098Z",
+      "url": "/api/admin/ui-usage/page-view"
+    },
+    {
+      "body": "{\"dryRun\":true,\"enabledTables\":[\"orders\",\"people\"]}",
+      "durationMs": 8,
+      "method": "PUT",
+      "status": 200,
+      "ts": "2026-12-06T13:31:40.205Z",
+      "url": "/api/connections/sqlite-demo/enabled-tables"
+    },
+    {
+      "body": "{\"dryRun\":false,\"enabledTables\":[\"orders\",\"people\"]}",
+      "durationMs": 1488,
+      "method": "PUT",
+      "status": 200,
+      "ts": "2026-12-06T13:31:59.204Z",
+      "url": "/api/connections/sqlite-demo/enabled-tables"
+    },
+    {
+      "body": null,
+      "durationMs": 7,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:31:59.212Z",
+      "url": "/api/connections"
+    },
+    {
+      "body": null,
+      "durationMs": 7,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:31:59.212Z",
+      "url": "/api/connections/lucy-ops/tables"
+    },
+    {
+      "body": null,
+      "durationMs": 13,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:31:59.218Z",
+      "url": "/api/connections/sqlite-demo/tables"
+    },
+    {
+      "body": "{\"connectionId\":\"sqlite-demo\"}",
+      "durationMs": 15,
+      "method": "POST",
+      "status": 200,
+      "ts": "2026-12-06T13:31:59.221Z",
+      "url": "/api/catalog/reload"
+    },
+    {
+      "body": null,
+      "durationMs": 21,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:31:59.242Z",
+      "url": "/api/sources"
+    },
+    {
+      "body": null,
+      "durationMs": 12,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:32:07.240Z",
+      "url": "/api/catalog/reloads"
+    },
+    {
+      "body": null,
+      "durationMs": 13,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:32:07.241Z",
+      "url": "/api/project"
+    },
+    {
+      "body": null,
+      "durationMs": 15,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:32:07.243Z",
+      "url": "/api/admin/mcp-runtime/status"
+    },
+    {
+      "body": null,
+      "durationMs": 15,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:32:07.249Z",
+      "url": "/api/connections/lucy-ops/live-schemas?purpose=automatic"
+    },
+    {
+      "body": null,
+      "durationMs": 23,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:32:07.257Z",
+      "url": "/api/connections/lucy-ops/discovery"
+    },
+    {
+      "body": null,
+      "durationMs": 24,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:32:07.258Z",
+      "url": "/api/connections/sqlite-demo/live-schemas?purpose=automatic"
+    },
+    {
+      "body": null,
+      "durationMs": 25,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:32:07.259Z",
+      "url": "/api/connections/sqlite-demo/discovery"
+    },
+    {
+      "body": null,
+      "durationMs": 55,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:32:07.290Z",
+      "url": "/api/connections/sqlite-demo/table-diff"
+    },
+    {
+      "body": null,
+      "durationMs": 60,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:32:07.294Z",
+      "url": "/api/connections/lucy-ops/table-diff"
+    },
+    {
+      "body": "{\"pathname\":\"/connections\"}",
+      "durationMs": 4,
+      "method": "POST",
+      "status": 200,
+      "ts": "2026-12-06T13:32:07.534Z",
+      "url": "/api/admin/ui-usage/page-view"
+    },
+    {
+      "body": "{\"purpose\":\"automatic\"}",
+      "durationMs": 607,
+      "method": "POST",
+      "status": 200,
+      "ts": "2026-12-06T13:32:07.841Z",
+      "url": "/api/connections/lucy-ops/test"
+    },
+    {
+      "body": "{\"purpose\":\"automatic\"}",
+      "durationMs": 607,
+      "method": "POST",
+      "status": 200,
+      "ts": "2026-12-06T13:32:07.841Z",
+      "url": "/api/connections/sqlite-demo/test"
+    },
+    {
+      "body": null,
+      "durationMs": 6,
+      "method": "GET",
+      "status": 200,
+      "ts": "2026-12-06T13:32:22.154Z",
+      "url": "/api/catalog/assets/schema-manifest?connectionId=sqlite-demo&schema=main"
+    }
+  ]
+}

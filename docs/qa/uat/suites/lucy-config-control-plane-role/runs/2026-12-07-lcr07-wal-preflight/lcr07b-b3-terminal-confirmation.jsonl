@@ -1,0 +1,1 @@
+{"arm":"B3","response":{"status":503,"code":"WAL_TOKEN_WRITE_UNCONFIRMED","operationId":"1028d45c-b225-8695-b899-361c1a2e7495"},"receipts":[{"status":"committed","persisted":1,"runtime_ack":0}],"before":27,"after":28,"durable":true,"oldOpen":401,"oldInit":401,"queryStatus":{"accepted":200,"status":200,"error":false,"resultCount":1000}}

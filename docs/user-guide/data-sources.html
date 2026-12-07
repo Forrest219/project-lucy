@@ -68,7 +68,7 @@
 
     <section>
       <h2>支持的数据库</h2>
-      <p>WebUI 与 <code class="notranslate" translate="no">ktx.yaml</code> 共用同一套 driver，共 8 种：<code class="notranslate" translate="no">mysql</code>、<code class="notranslate" translate="no">postgres</code>、<code class="notranslate" translate="no">sqlserver</code>、<code class="notranslate" translate="no">clickhouse</code>、<code class="notranslate" translate="no">duckdb</code>、<code class="notranslate" translate="no">sqlite</code>、<code class="notranslate" translate="no">oracle</code>、<code class="notranslate" translate="no">athena</code>。</p>
+      <p>WebUI 与 <code class="notranslate" translate="no">ktx.yaml</code> 共用同一套 driver。当前已验证并列为支持的数据库共 6 种：<code class="notranslate" translate="no">mysql</code>、<code class="notranslate" translate="no">postgres</code>、<code class="notranslate" translate="no">sqlserver</code>、<code class="notranslate" translate="no">clickhouse</code>、<code class="notranslate" translate="no">duckdb</code>、<code class="notranslate" translate="no">sqlite</code>。</p>
       <div class="ref-table-wrap">
         <table>
           <thead>
@@ -80,13 +80,20 @@
             <tr><td>SQL Server</td><td><code class="notranslate" translate="no">sqlserver</code></td><td>1433</td><td>支持；连接固定只读，支持 <span class="notranslate" translate="no">TDS TLS</span> 与自签证书信任选项</td></tr>
             <tr><td>ClickHouse</td><td><code class="notranslate" translate="no">clickhouse</code></td><td>8123</td><td>支持；连接固定只读，走 HTTP/HTTPS 接口</td></tr>
             <tr><td>DuckDB</td><td><code class="notranslate" translate="no">duckdb</code></td><td>—</td><td>文件型数据库，无需端口；文件须位于受控目录（默认 <code class="notranslate" translate="no">db/</code>、<code class="notranslate" translate="no">data/</code>），连接固定只读</td></tr>
-            <tr><td>Oracle</td><td><code class="notranslate" translate="no">oracle</code></td><td>1521</td><td>需额外安装 Oracle Instant Client</td></tr>
             <tr><td>SQLite</td><td><code class="notranslate" translate="no">sqlite</code></td><td>—</td><td>文件型数据库，无需端口；文件须位于受控目录（默认 <code class="notranslate" translate="no">db/</code>、<code class="notranslate" translate="no">data/</code>），连接固定只读</td></tr>
-            <tr><td>Amazon Athena</td><td><code class="notranslate" translate="no">athena</code></td><td>—</td><td>使用当前环境的 AWS 凭证，不保存数据库密码</td></tr>
           </tbody>
         </table>
       </div>
       <p>StarRocks 与 Apache Doris 在 WebUI 中也作为可选数据库类型提供，但它们复用 <code class="notranslate" translate="no">mysql</code> driver、走 MySQL 协议，因此不单列为 driver。</p>
+    </section>
+
+    <section>
+      <h2>实验性与规划中的数据库类型</h2>
+      <p>以下数据库类型尚未完成实机验证，不在上方支持列表内，请勿用于生产连接；是否开放以支持矩阵为准。</p>
+      <ul>
+        <li>Amazon Athena（<code class="notranslate" translate="no">athena</code>）：实验性，支持状态为 <code class="notranslate" translate="no">experimental</code>；使用当前环境的 AWS 凭证，不保存数据库密码。</li>
+        <li>Oracle（<code class="notranslate" translate="no">oracle</code>，默认端口 1521）：规划中，支持状态为 <code class="notranslate" translate="no">roadmap</code>；启用前需额外安装 Oracle Instant Client。</li>
+      </ul>
     </section>
 
     <section>

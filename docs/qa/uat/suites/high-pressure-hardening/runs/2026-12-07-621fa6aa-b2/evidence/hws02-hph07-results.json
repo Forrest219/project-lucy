@@ -1,0 +1,462 @@
+{
+  "startedAt": "2026-12-07T15:52:01.946Z",
+  "gitSha": "621fa6aa474cc9e2ce384e466e4c7985e6177fbd",
+  "shortSha": "621fa6aa",
+  "imageTag": "project-lucy:hph-b2-621fa6aa",
+  "imageId": "sha256:fb3e65f6642c33d27f3b15d9ddfcc4162ae9b4c9732a6ad381e79ec9ddc4314b",
+  "cases": {
+    "HWS-01": {
+      "hostLoad": "23:52  up 4 days,  5:22, 7 users, load averages: 9.09 10.23 9.74",
+      "healthGitSha": "621fa6aa474cc9e2ce384e466e4c7985e6177fbd",
+      "rssBeforeMiB": 271.91,
+      "browserMilestonesMs": {
+        "openToEditableBrowserMs": 3367,
+        "clickSaveToReviewBrowserMs": 1489,
+        "confirmToDoneBrowserMs": 6326
+      },
+      "anyAdmissionPause": false,
+      "apiRequests": [
+        {
+          "method": "POST",
+          "path": "/api/admin/roles/preview-row-policy",
+          "status": 200,
+          "code": null,
+          "retryAfter": null,
+          "apiMs": 0
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/admin/roles/uat_role_wide_3k",
+          "status": 200,
+          "code": null,
+          "retryAfter": null,
+          "apiMs": 0
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/admin/roles/uat_role_wide_3k",
+          "status": 200,
+          "code": null,
+          "retryAfter": null,
+          "apiMs": 0
+        }
+      ],
+      "controlPlanePidBefore": 257,
+      "controlPlanePidAfter": 257,
+      "zeroProcessReplacement": true,
+      "peakTreeRssMiB": 400.17,
+      "peakMainRssMiB": 400.17,
+      "b1ComparisonPeakTreeRssMiB": 612.25,
+      "displayListPolls": {
+        "totalPolls": 48,
+        "statusCounts": {
+          "200": 48
+        },
+        "busy503Count": 0,
+        "paused429Count": 0,
+        "stale200Count": 0
+      },
+      "concurrentMcp": {
+        "ok": true,
+        "status": 200,
+        "ms": 4932,
+        "isError": false,
+        "hasExpectedFact": true
+      },
+      "sentinel": {
+        "exitCode": 1,
+        "verdict": "FAIL",
+        "sampleCount": 12,
+        "metrics": {
+          "httpErrors": 0,
+          "loginFailures": 0,
+          "restartSignals": 0,
+          "selfHealTriggers": 0,
+          "degradedTicks": 0,
+          "maxObservedP99Ms": 161.743,
+          "maxObservedEventLoopMs": 1201.668,
+          "maxConsecutiveP99Breach": 0
+        },
+        "violations": [
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-07T15:52:23.692Z",
+            "detail": "单次 max=1201.668ms > 1000ms"
+          },
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-07T15:52:26.573Z",
+            "detail": "单次 max=1201.668ms > 1000ms"
+          },
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-07T15:52:28.610Z",
+            "detail": "单次 max=1201.668ms > 1000ms"
+          },
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-07T15:52:30.615Z",
+            "detail": "单次 max=1201.668ms > 1000ms"
+          },
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-07T15:52:32.618Z",
+            "detail": "单次 max=1201.668ms > 1000ms"
+          },
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-07T15:52:34.843Z",
+            "detail": "单次 max=1201.668ms > 1000ms"
+          },
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-07T15:52:36.848Z",
+            "detail": "单次 max=1201.668ms > 1000ms"
+          },
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-07T15:52:38.851Z",
+            "detail": "单次 max=1201.668ms > 1000ms"
+          },
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-07T15:52:40.857Z",
+            "detail": "单次 max=1201.668ms > 1000ms"
+          },
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-07T15:52:42.900Z",
+            "detail": "单次 max=1201.668ms > 1000ms"
+          },
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-07T15:52:44.906Z",
+            "detail": "单次 max=1201.668ms > 1000ms"
+          }
+        ]
+      },
+      "verdict": "FAIL"
+    },
+    "HWS-02": {
+      "hostLoad": "23:53  up 4 days,  5:23, 7 users, load averages: 9.15 10.15 9.73",
+      "write1": {
+        "status": 200,
+        "ms": 1321.72,
+        "error": null,
+        "runtimeAck": true,
+        "readbackMatch": true
+      },
+      "write2": {
+        "status": 200,
+        "ms": 1869.44,
+        "error": null,
+        "runtimeAck": true,
+        "readbackMatch": true
+      },
+      "write3Overflow": {
+        "status": 409,
+        "ms": 1062.05,
+        "code": "ACCESS_WRITE_BUSY",
+        "retryAfter": "5"
+      },
+      "write3Retry": {
+        "status": 200,
+        "ms": 885.89,
+        "runtimeAck": true,
+        "readbackMatch": true
+      },
+      "write2IdempotentReplay": {
+        "status": 200,
+        "ms": 2.32,
+        "replayed": true
+      },
+      "write2StaleObjectVersionConflict": {
+        "status": 409,
+        "ms": 12.58,
+        "code": "VERSION_CONFLICT"
+      },
+      "oomKilledBefore": "false",
+      "oomKilledAfter": "false",
+      "controlPlanePidBefore": 257,
+      "controlPlanePidAfter": 257,
+      "ktxDaemonPidBefore": 1,
+      "ktxDaemonPidAfter": 1,
+      "concurrentMcp": {
+        "ok": true,
+        "status": 200,
+        "ms": 3824,
+        "isError": false,
+        "hasExpectedFact": true
+      },
+      "sentinel": {
+        "exitCode": 0,
+        "verdict": "PASS",
+        "sampleCount": 4,
+        "metrics": {
+          "httpErrors": 0,
+          "loginFailures": 0,
+          "restartSignals": 0,
+          "selfHealTriggers": 0,
+          "degradedTicks": 0,
+          "maxObservedP99Ms": 189.53,
+          "maxObservedEventLoopMs": 325.583,
+          "maxConsecutiveP99Breach": 0
+        },
+        "violations": []
+      },
+      "verdict": "PASS"
+    },
+    "HPH-07": {
+      "verdict": "PASS",
+      "callCountProof": {
+        "unitSuite": "webui/server/__tests__/d171-07-single-authority-read.test.ts",
+        "controlPlanePerWrite": {
+          "parses": 0,
+          "renders": 0,
+          "reconstructions": 1,
+          "digests": 2
+        },
+        "proxyActivationPerWrite": {
+          "parses": 0,
+          "renders": 0,
+          "reconstructions": 1,
+          "digests": 1
+        },
+        "equivalenceSuite": "76/76 PASS"
+      },
+      "arm1Pass": true,
+      "arm1ColdBaseline10WideWrites": {
+        "hostLoad": "23:54  up 4 days,  5:24, 7 users, load averages: 7.89 9.66 9.57",
+        "coldStartTreeRssMiB": 339.37,
+        "peakTreeRssMiB": 436.84,
+        "peakMainRssMiB": 436.84,
+        "controlPlanePidStart": 242,
+        "controlPlanePidEnd": 242,
+        "zeroProcessReplacement": true,
+        "anyAdmissionPause": false,
+        "rounds": [
+          {
+            "round": 1,
+            "target": "agent:demo_agent",
+            "mode": "agent-bind-wide-3k",
+            "gateDecision": "warn",
+            "patchStatus": 200,
+            "patchError": null,
+            "patchMs": 1672.52,
+            "runtimeAck": true,
+            "treeRssAfterMiB": 404.15,
+            "mainRssAfterMiB": 404.15,
+            "mcpOk": true,
+            "mcpMs": 3667
+          },
+          {
+            "round": 2,
+            "target": "agent:demo_agent",
+            "mode": "agent-narrow-wide-3k",
+            "gateDecision": "allow",
+            "patchStatus": 200,
+            "patchError": null,
+            "patchMs": 1124.6,
+            "runtimeAck": true,
+            "treeRssAfterMiB": 379.95,
+            "mainRssAfterMiB": 379.95,
+            "mcpOk": true,
+            "mcpMs": 2415
+          },
+          {
+            "round": 3,
+            "target": "agent:demo_agent",
+            "mode": "agent-bind-wide-3k",
+            "gateDecision": "warn",
+            "patchStatus": 200,
+            "patchError": null,
+            "patchMs": 1206.99,
+            "runtimeAck": true,
+            "treeRssAfterMiB": 401.92,
+            "mainRssAfterMiB": 401.92,
+            "mcpOk": true,
+            "mcpMs": 2273
+          },
+          {
+            "round": 4,
+            "target": "agent:demo_agent",
+            "mode": "agent-narrow-wide-3k",
+            "gateDecision": "allow",
+            "patchStatus": 200,
+            "patchError": null,
+            "patchMs": 1110.27,
+            "runtimeAck": true,
+            "treeRssAfterMiB": 381.29,
+            "mainRssAfterMiB": 381.29,
+            "mcpOk": true,
+            "mcpMs": 2327
+          },
+          {
+            "round": 5,
+            "target": "agent:demo_agent",
+            "mode": "agent-bind-wide-3k",
+            "gateDecision": "warn",
+            "patchStatus": 200,
+            "patchError": null,
+            "patchMs": 1057.15,
+            "runtimeAck": true,
+            "treeRssAfterMiB": 404.48,
+            "mainRssAfterMiB": 404.48,
+            "mcpOk": true,
+            "mcpMs": 1963
+          },
+          {
+            "round": 6,
+            "target": "agent:demo_agent",
+            "mode": "agent-narrow-wide-3k",
+            "gateDecision": "allow",
+            "patchStatus": 200,
+            "patchError": null,
+            "patchMs": 902.95,
+            "runtimeAck": true,
+            "treeRssAfterMiB": 381.39,
+            "mainRssAfterMiB": 381.39,
+            "mcpOk": true,
+            "mcpMs": 1985
+          },
+          {
+            "round": 7,
+            "target": "agent:demo_agent",
+            "mode": "agent-bind-wide-3k",
+            "gateDecision": "warn",
+            "patchStatus": 200,
+            "patchError": null,
+            "patchMs": 1050.46,
+            "runtimeAck": true,
+            "treeRssAfterMiB": 393.11,
+            "mainRssAfterMiB": 393.11,
+            "mcpOk": true,
+            "mcpMs": 2127
+          },
+          {
+            "round": 8,
+            "target": "agent:demo_agent",
+            "mode": "agent-narrow-wide-3k",
+            "gateDecision": "allow",
+            "patchStatus": 200,
+            "patchError": null,
+            "patchMs": 986.34,
+            "runtimeAck": true,
+            "treeRssAfterMiB": 381.7,
+            "mainRssAfterMiB": 381.7,
+            "mcpOk": true,
+            "mcpMs": 2086
+          },
+          {
+            "round": 9,
+            "target": "agent:demo_agent",
+            "mode": "agent-bind-wide-3k",
+            "gateDecision": "warn",
+            "patchStatus": 200,
+            "patchError": null,
+            "patchMs": 1910.59,
+            "runtimeAck": true,
+            "treeRssAfterMiB": 406.76,
+            "mainRssAfterMiB": 406.76,
+            "mcpOk": true,
+            "mcpMs": 2957
+          },
+          {
+            "round": 10,
+            "target": "agent:demo_agent",
+            "mode": "agent-narrow-wide-3k",
+            "gateDecision": "allow",
+            "patchStatus": 200,
+            "patchError": null,
+            "patchMs": 1032.8,
+            "runtimeAck": true,
+            "treeRssAfterMiB": 400.68,
+            "mainRssAfterMiB": 400.68,
+            "mcpOk": true,
+            "mcpMs": 2179
+          }
+        ],
+        "sentinel": {
+          "exitCode": 0,
+          "verdict": "PASS",
+          "sampleCount": 16,
+          "metrics": {
+            "httpErrors": 0,
+            "loginFailures": 0,
+            "restartSignals": 0,
+            "selfHealTriggers": 0,
+            "degradedTicks": 0,
+            "maxObservedP99Ms": 128.254,
+            "maxObservedEventLoopMs": 246.284,
+            "maxConsecutiveP99Breach": 0
+          },
+          "violations": []
+        }
+      },
+      "arm2Pass": true,
+      "arm2PostPreviewBurstStrictSave": {
+        "hostLoad": "23:56  up 4 days,  5:26, 7 users, load averages: 8.56 8.95 9.27",
+        "traceCounts": {
+          "preTrimTotal": 500148,
+          "te": 499791,
+          "ee": 109,
+          "total": 499900
+        },
+        "warmPreviewsCompleted": 85,
+        "strictSaveStatus": 200,
+        "strictSaveMs": 894.83,
+        "reopenBrowserMs": 1202,
+        "reopenRoleGetApiMs": 0,
+        "controlPlanePidStart": 236,
+        "controlPlanePidEnd": 236,
+        "zeroProcessReplacement": true,
+        "rssTrajectoryMiB": {
+          "beforeBurstMainMiB": 269.79,
+          "after85WarmMainMiB": 383.79,
+          "afterIdlePreSaveMainMiB": 342.84,
+          "baselineElevationMiB": 73.05,
+          "peakMainRssMiB": 442.73,
+          "peakTreeRssMiB": 542.58
+        },
+        "helperSpawnsInWriteAnd5sQuietWindow": 0,
+        "concurrentMcp": {
+          "ok": true,
+          "status": 200,
+          "ms": 3965,
+          "isError": false,
+          "hasExpectedFact": true
+        },
+        "sentinel": {
+          "exitCode": 1,
+          "verdict": "FAIL",
+          "sampleCount": 65,
+          "metrics": {
+            "httpErrors": 0,
+            "loginFailures": 0,
+            "restartSignals": 0,
+            "selfHealTriggers": 0,
+            "degradedTicks": 0,
+            "maxObservedP99Ms": 280.756,
+            "maxObservedEventLoopMs": 629.146,
+            "maxConsecutiveP99Breach": 50
+          },
+          "violations": [
+            {
+              "rule": "event_loop_p99",
+              "ts": "2026-12-07T15:54:45.628Z",
+              "detail": "连续 3 轮 p99 > 250ms（当前 263.717ms）"
+            }
+          ]
+        },
+        "nonGatingObservations": {
+          "peakTreeRssBelow576": true,
+          "helperSpawnsInWriteAnd5sQuietWindow": 0,
+          "concurrentMcpOk": true,
+          "sentinelExitCode": 1,
+          "note": "preview-burst eventLoop.p99 is gated by HPH-09 (B3 T7), not HPH-07"
+        }
+      }
+    }
+  },
+  "finishedAt": "2026-12-07T15:56:46.281Z"
+}

@@ -1,0 +1,10 @@
+{"ts":"2026-12-07T04:41:59.541Z","type":"child_exit","child":"lucy-mcp-proxy","pid":309,"generation":10,"detail":{"code":0,"reason":"drain","signal":""}}
+{"ts":"2026-12-07T04:41:59.689Z","type":"child_exit","child":"lucy-control-plane","pid":326,"generation":12,"detail":{"code":0,"reason":"drain","signal":""}}
+{"ts":"2026-12-07T04:42:00.106Z","type":"child_exit","child":"ktx-daemon","pid":303,"generation":10,"detail":{"code":-1,"reason":"drain-ktx","signal":"terminated"}}
+{"ts":"2026-12-07T04:42:22.294Z","type":"state_recovered","child":"ktx-daemon","detail":{"circuitOpen":false,"generation":10}}
+{"ts":"2026-12-07T04:42:22.295Z","type":"state_recovered","child":"lucy-mcp-proxy","detail":{"circuitOpen":false,"generation":10}}
+{"ts":"2026-12-07T04:42:22.296Z","type":"state_recovered","child":"lucy-control-plane","detail":{"circuitOpen":false,"generation":12}}
+{"ts":"2026-12-07T04:42:22.309Z","type":"child_spawn","child":"ktx-daemon","pid":326,"generation":11,"detail":{"reason":"boot"}}
+{"ts":"2026-12-07T04:42:22.330Z","type":"child_spawn","child":"lucy-mcp-proxy","pid":327,"generation":11,"detail":{"reason":"boot"}}
+{"ts":"2026-12-07T04:42:22.348Z","type":"child_spawn","child":"lucy-control-plane","pid":329,"generation":13,"detail":{"reason":"boot"}}
+{"ts":"2026-12-07T04:42:22.911Z","type":"budget_verify","child":"lucy-control-plane","pid":329,"generation":13,"detail":{"cpus":"4","nice":10,"threads":7}}

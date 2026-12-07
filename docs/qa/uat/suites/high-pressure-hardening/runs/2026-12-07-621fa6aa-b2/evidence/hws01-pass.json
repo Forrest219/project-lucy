@@ -1,0 +1,87 @@
+{
+  "startedAt": "2026-12-07T15:57:09.542Z",
+  "gitSha": "621fa6aa474cc9e2ce384e466e4c7985e6177fbd",
+  "shortSha": "621fa6aa",
+  "imageTag": "project-lucy:hph-b2-621fa6aa",
+  "imageId": "sha256:fb3e65f6642c33d27f3b15d9ddfcc4162ae9b4c9732a6ad381e79ec9ddc4314b",
+  "cases": {
+    "HWS-01": {
+      "hostLoad": "23:58  up 4 days,  5:28, 7 users, load averages: 5.88 8.09 8.92",
+      "healthGitSha": "621fa6aa474cc9e2ce384e466e4c7985e6177fbd",
+      "rssBeforeMiB": 276.48,
+      "browserMilestonesMs": {
+        "openToEditableBrowserMs": 2950,
+        "clickSaveToReviewBrowserMs": 1834,
+        "confirmToDoneBrowserMs": 6952
+      },
+      "anyAdmissionPause": false,
+      "apiRequests": [
+        {
+          "method": "POST",
+          "path": "/api/admin/roles/preview-row-policy",
+          "status": 200,
+          "code": null,
+          "retryAfter": null,
+          "apiMs": 0
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/admin/roles/uat_role_wide_3k",
+          "status": 200,
+          "code": null,
+          "retryAfter": null,
+          "apiMs": 0
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/admin/roles/uat_role_wide_3k",
+          "status": 200,
+          "code": null,
+          "retryAfter": null,
+          "apiMs": 0
+        }
+      ],
+      "controlPlanePidBefore": 237,
+      "controlPlanePidAfter": 237,
+      "zeroProcessReplacement": true,
+      "peakTreeRssMiB": 404.75,
+      "peakMainRssMiB": 404.75,
+      "b1ComparisonPeakTreeRssMiB": 612.25,
+      "displayListPolls": {
+        "totalPolls": 48,
+        "statusCounts": {
+          "200": 48
+        },
+        "busy503Count": 0,
+        "paused429Count": 0,
+        "stale200Count": 0
+      },
+      "concurrentMcp": {
+        "ok": true,
+        "status": 200,
+        "ms": 5367,
+        "isError": false,
+        "hasExpectedFact": true
+      },
+      "sentinel": {
+        "exitCode": 0,
+        "verdict": "PASS",
+        "sampleCount": 13,
+        "metrics": {
+          "httpErrors": 0,
+          "loginFailures": 0,
+          "restartSignals": 0,
+          "selfHealTriggers": 0,
+          "degradedTicks": 0,
+          "maxObservedP99Ms": 206.307,
+          "maxObservedEventLoopMs": 775.946,
+          "maxConsecutiveP99Breach": 0
+        },
+        "violations": []
+      },
+      "verdict": "PASS"
+    }
+  },
+  "finishedAt": "2026-12-07T15:58:04.246Z",
+  "hostLoadAfter": "23:58  up 4 days,  5:28, 7 users, load averages: 5.88 8.09 8.92"
+}

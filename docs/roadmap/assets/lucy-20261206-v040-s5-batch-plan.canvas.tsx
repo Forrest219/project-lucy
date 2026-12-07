@@ -21,13 +21,13 @@ import {
 import type { Color } from "cursor/canvas";
 
 /**
- * 数据来源（v0.3，2026-12-06 晚，分支 lucy-v0.40 @ aa368ae0，含未提交工作区）：
- * - 需求台：docs/backlog/README.md 目标版本 = v0.40.0 的 32 行（去掉已绿的 REQ-0186、REQ-0191 后 30 条）
- *   ＋ v0.40.0-scope.md 统一收口清单中目标版本维持 v0.35.0 的 3 条锁仓必判补证（0123／030-110／030-102），合计 33 条
- * - 开发台：各 Spec 头部「阶段」；测试台：docs/qa/uat/INDEX.md 现行判定
- * - 依赖：Spec 正文、0.40 核心方向 §4.3／§5.5、Roadmap Checklist、G-SUITE 收口执行 Plan D 步、
- *   WRC01 修复 Plan v1.2、0.35 遗留处置单第 7 节、REQ-0197 Plan v1.0、REQ-0212 正文、作战进度板、
- *   WAL 灌数错题、SQLite Finding 2 诊断、0186 b1 跑次、各套件最近跑次
+ * 依赖图（v0.13；阶段码＝Spec 头部原值）：每个框以 Spec 编号为首行追溯点，末行为 Spec 头部「阶段」原值＋测试台判定；子项用 ▸ 挂在所属 Spec 下。
+ * 数据来源（v0.12，2026-12-07 22:01，分支 lucy-v0.40 @ dd28cea5 ＋ 工作区未提交改动 ＋ 活跃工作树）：
+ * - REQ-0161 升 S5（PASS WITH GAP，e4d726af）；REQ-0191 SQLite r4 严格 PASS 升 S5；连接闸现行 4/5
+ * - REQ-0197 Hive 已合入 dd28cea5（委托人明示准予，D10），仍 NOT RUN
+ * - REQ-0213 高压加固：B1（f83fa719）8/8 PASS，未入 v0.40.0 范围单（GAP-LEDGER）
+ * - REQ-0172（dcadf9a）Gate A 主体过、WRC-03 与追加负载未过；REQ-0171（750f43bc）CDP-01 BLOCKED
+ * - 水位分支 39c2db18 已入 lucy-v0.40（v0.11 误写为待合入，已更正）
  */
 
 type BatchId = "B0" | "B1" | "B2A" | "B2B" | "B3" | "B4" | "P1" | "P2";
@@ -45,19 +45,19 @@ const BATCHES: Array<{
     id: "B0",
     name: "批 0｜文书收口与入池",
     color: "gray",
-    when: "现在，零开发",
+    when: "立即执行（零开发）",
     scope:
-      "REQ-0187 总册套件已 PASS，合同只含编排，写收口记录即可升 S5。REQ-0192 须先将另一工作线未提交的 r3 报告合入落盘 runs/，再登记 INDEX 并收口。同时把 3 个没入池的阻塞项入池：access-guard 同步不恢复（CDP-01）、REQ-0183 G08 的 secret_grain 泄露、REQ-0162 的 ≥8k 升档合同（seed↔WAL 已按 runbook 解决，不入池改代码）。",
-    exit: "2 条升 S5；3 行入池",
+      "3 条核心项已合入主干并拿干净候选绿证，Spec→S5／INDEX／池表已在工作区同步，待提交台账与 3 份 S5 收口记录并跑 pm:gaps:sync：REQ-0162（160e5945，bto-r2 全 9 项 PASS，现行 2k–5k 合同）、REQ-0196（61126d37，mssql-r1 严格 PASS）、REQ-0115（61126d37，ana-r1 严格 PASS）；GAP-CONN-PREMATURE 已清零（SQLite r4 PASS）。REQ-0192 将工作区 r3 报告提交落盘 runs/ 并确认 QLA-03 载体口径后收口。另将 2 个未入池阻塞项入池（REQ-0183 G08 泄露、REQ-0162 ≥8k 升档合同）并提交 data-sources.html 等工作区改动。",
+    exit: "3 条台账提交落盘（0162／0196／0115 已 S5，仅缺提交）；0192 登记收口；GAP-CONN-PREMATURE 已清零",
   },
   {
     id: "B1",
-    name: "批 1｜宽 Role 根因与核心阻塞修复",
+    name: "批 1｜宽 Role 与控制面水位修复",
     color: "red",
-    when: "进行中（v1.2 A 段已于 23:31 确权）",
+    when: "进行中（水位分支 39c2db18 已入主干；dcadf9a 上 Gate A 主体过，WRC-03 与追加负载未过）",
     scope:
-      "REQ-0172 v1.2 的 T5（热点修复）和 T6（分片让出）。Gate A 按 v1.2 Plan 原定义：在 target-3m、2C/4Gi 的干净候选上跑 WRC-01 不触发 rss-replace、请求不丢。附加核查（不改变 Gate A 定义）：T5/T6 是否覆盖 REQ-0173（RWD）的 ops 写窗编译热点与 403 归因，未覆盖则另行修订 Plan。按 D2 裁定处理 access-guard 同步（CDP-01）修复与候选 v2 的关系，并补 LCR-07B 故障注入夹具。",
-    exit: "Gate A 通过，附加核查有结论；Gate A 失败则走 B 段摘要化（另确权）",
+      "REQ-0172 v1.2 T5 已合入（0c4fd4cf），T6 待核。水位修复分支 39c2db18 已入 lucy-v0.40（V8 old-gen 预算、ktx 子进程收束、常驻 Manifest 共享、周期任务串行化）。单次 PATCH 剖析（2026-12-07-patch-stage-profile）证实全量读／解析／摘要配置 11 遍＋非堆滞留 ~460 MiB（即 D171-07）。dcadf9a 候选 Gate A 主体通过，WRC-03 与追加负载仍待处置。feat/req0171-wave4a（e62c2c0b）未入主干。",
+    exit: "Gate A 全绿（WRC-03 权威证明、追加负载不替换）；未过则按 D1 另确权 B 段摘要化",
   },
   {
     id: "B2A",
@@ -65,8 +65,8 @@ const BATCHES: Array<{
     color: "orange",
     when: "批 1 后，同一干净候选（gitDirty=0），串行错峰",
     scope:
-      "按 WAL 灌数错题的顺序初始化夹具（fresh 卷 → 先灌 legacy → 一次性 stage-access-wal），以 .lucy-access 计数复核就绪；依次重跑 WRC（0172）→ CDP（0171）→ LCR（0161）→ RWD（0173）四套 G-SUITE。全绿即宣告「波次 1 全绿」，立即解锁批 3／批 4，不被非核心复测拖住。",
-    exit: "4 条波次 1 核心全绿（判 S5），并撤除 0171、0161、0173 三份 Spec 头部的「验证后置」标记，否则雷达不判核心绿",
+      "按 WAL 灌数错题的顺序初始化夹具（fresh 卷 → 先灌 legacy → 一次性 stage-access-wal），以 .lucy-access 计数复核就绪；依次重跑 WRC（0172）→ CDP（0171）→ RWD（0173）三套 G-SUITE；LCR（0161）已在统一候选 e59f9994 上 PASS WITH GAP 并 S5，候选变更时再重跑。全绿即宣告「波次 1 全绿」，立即解锁批 3／批 4。同镜像顺带提前开工 REQ-0202 Tier 1–2（HWS-01..05）落盘首份压测基线早排雷（不挡批 2A 出口）。",
+    exit: "3 条波次 1 余量全绿（0171、0172、0173 判 S5；0161 已 S5），并撤除 0171、0173「验证后置」标记；0202 获 Tier 1–2 基线",
   },
   {
     id: "B2B",
@@ -83,35 +83,35 @@ const BATCHES: Array<{
     color: "purple",
     when: "批 2A 出口（即 R3 出口）后；不必等 2B",
     scope:
-      "REQ-0170 的 AOC 属 R4、须另授权，按进度板「待 R3 出口后执行」（提前到只等 0161 须 D8 确认）；开跑需三样：LCR-07B 证据、AOC-12 SEED 具名接受、运行镜像对齐候选。030-099 随稳定候选具名接受基线并补 SOAK。波次 1 全绿后才能给 REQ-0128、030-028 发开发授权（D7 建议现在改挂 0.45 减噪）。",
+      "REQ-0170 的 AOC 属 R4、须另授权，按进度板「待 R3 出口后执行」（提前到只等 0161 须 D8 确认）；开跑需三样：LCR-07B 证据、AOC-12 SEED 具名接受（D6）、运行镜像对齐候选。030-099 随稳定候选具名接受基线并补 SOAK。波次 1 全绿后才能给 REQ-0128、030-028 发开发授权（D7 建议现在改挂 0.45 减噪）。",
     exit: "0170 和 099 判 S5；两条 S1 有去向",
   },
   {
     id: "B4",
     name: "批 4｜规模闸与体验闸 B 档",
     color: "yellow",
-    when: "批 2A 后（0162 修复可在独立分支提前做，合入时点同 P2）",
+    when: "批 2A 后（target-10k 冷启与 0162 2k–5k 均已落地）",
     scope:
-      "先排查 0186 b1 跑次暴露的 target-10k 冷启 health flaky／XL 计数为 0 风险。REQ-0162 BTO r2：修 BTO-01 读列超时风暴，在 target-10k 跑 BTO-02（≥5000 表）按现合同升 S5；规模闸转绿另须完成 ≥8k 升档合同、后台进程有界（0133/0134/0156 B 档）与 0172 5k 宽角色复验。体验闸在 target-10k 上用浏览器复验 10 个锚点（强依赖 0143；波次 1 全绿为软依赖）。",
-    exit: "0162 判 S5；规模闸与体验闸转绿另需补齐 B 档升档与复验",
+      "target-10k 冷启与 XL=0 已由 160e5945 排雷、REQ-0162 现行 2k–5k 合同转批 0 收口。本批聚焦两道闸关门：① 规模闸：完成 ≥8k 升档合同（D4）、后台进程有界（0133/0134/0156 B 档）、0172 5k 宽角色复验，以及 REQ-0202 终验关门（补跑 Tier 3 HWS-06..07 并用锁仓候选复验 Tier 1–2，整套转 PASS 升 S5）；② 体验闸：在 target-10k 用前台浏览器复验 10 锚点（强依赖 0143，波次 1 全绿为软依赖）。",
+    exit: "0202 判 S5；规模闸与体验闸全部转绿",
   },
   {
     id: "P1",
     name: "并行轨 P1｜独立小项与 0.35 补证",
     color: "green",
-    when: "现在即可，与批 1 并行",
+    when: "近清零（已完成 8/9，余 1 条）",
     scope:
-      "lean 档前台补证 6 条：v0.40.0 的 0129、0130、030-101，加 0.40 锁仓必判的 0.35 补证 0123、030-110、030-102。另三件：REQ-0167 跑 DWS-12 真实目录；REQ-0185 网络正常时正式冷构建；REQ-0183 待 D3 裁定（若破例修 G08，须同步补齐 G05 与 G09/G10/F06 三条 PARTIAL）。",
-    exit: "9 条判 S5（含 3 条 0.35 补证沉降归档）或写明去向",
+      "0.35 补证（0123/030-110/030-102）已全部沉降归档，零前置 9 条全部清账。仅余 REQ-0183 待 D3 裁定（若破例修 G08，须同步补齐 G05 与 G09/G10/F06 三条 PARTIAL，或判 FAIL 转 0.45）。",
+    exit: "余 1 条按 D3 裁定收口或转 0.45",
   },
   {
     id: "P2",
     name: "并行轨 P2｜连接闸",
     color: "blue",
-    when: "现在起在独立分支并行，周期最长",
+    when: "收尾阶段（4/5 引擎严格 PASS 就绪，余 Hive）",
     scope:
-      "建议顺序 0196 → 0115 → 0197，每条做完剩余 Task 后达到严格 PASS。批 2A 全部判定完成前（含返修候选），三条均不得合入主干（避免污染干净候选）；0197 强依赖 0171 跨进程 UDS 代次同步契约。0191 已按 D5 选项 A 取得 r4 严格 PASS。四子项全过且 data-sources.html 改好后，0190 闭口。",
-    exit: "4 条连接项判 S5，连接闸转绿",
+      "SQL Server（0196）、ClickHouse／DuckDB（0115）已严格 PASS 并合入 61126d37；SQLite（0191）r4 严格 PASS；data-sources.html 过度承诺已在工作区清理。REQ-0197（Hive）已于 dd28cea5 合入主干（委托人明示准予，越过原纪律，记 D10），代码与夹具就位但仍 NOT RUN；HS2 实机、前台浏览器、慢查询取消与正式 UAT 未补证，其 UDS 代次依赖 0171 仍 FAIL。",
+    exit: "0197 严格 PASS 后，按总册条件收口 0190",
   },
 ];
 
@@ -128,79 +128,99 @@ type Item = {
 };
 
 const ITEMS: Item[] = [
-  { id: "REQ-0187", title: "B 档体验总册", dev: "S4.1", uat: "PASS（仅编排）", blocker: "无；合同只含编排与门禁", exit: "写收口记录", work: "文书", batch: "B0", core: true },
-  { id: "REQ-0192", title: "MCP 查数 limit 分档", dev: "S4", uat: "INDEX 仍为 NOT PASS", blocker: "r3 已 PASS WITH FINDINGS 但报告未提交；漂移项归 REQ-0205", exit: "r3 报告合入落盘后登记 INDEX 并收口", work: "文书", batch: "B0", core: false },
-  { id: "REQ-0172", title: "宽角色去笛卡尔积", dev: "S4.2", uat: "WRC FAIL", blocker: "单次宽 Role 展开超出 640 MiB 预算，触发 rss-replace", exit: "v1.2 T5/T6，WRC 全套含浏览器臂", work: "开发", batch: "B2A", core: true },
-  { id: "REQ-0171", title: "控制面与数据面隔离", dev: "S4.2", uat: "CDP FAIL", blocker: "CDP-08 被宽 Role 拖垮；CDP-01 access-guard 同步不恢复", exit: "批 1 修复后重跑 CDP 全套（WAL 按错题顺序灌数）", work: "重跑", batch: "B2A", core: true },
-  { id: "REQ-0173", title: "运行路径去重", dev: "S4.2", uat: "RWD FAIL", blocker: "RWD-D0 和 ops 写窗触发替换及 lucy_catalog 403（非 agents PATCH 专有）", exit: "批 1 附加核查确认覆盖 ops 写窗后重跑 RWD 全量", work: "重跑", batch: "B2A", core: true },
-  { id: "REQ-0161", title: "正式 Role lucy_config", dev: "S4.1", uat: "LCR BLOCKED", blocker: "07B 无故障注入；AC11 缺", exit: "补夹具，重跑 LCR 全套", work: "重跑", batch: "B2A", core: true },
-  { id: "REQ-0143", title: "授权写入不拖死进程", dev: "S4.2", uat: "AWL FAIL", blocker: "替换风暴（与 0172 同根）；171-F SC-04/07", exit: "重跑 AWL，判 S5 或 superseded", work: "重跑", batch: "B2B", core: false },
+  { id: "REQ-0192", title: "MCP 查数 limit 分档", dev: "S4", uat: "INDEX 仍为 NOT PASS", blocker: "r3 报告（PASS WITH FINDINGS，漂移归 REQ-0205）在工作区未提交；QLA-03 载体口径待确认", exit: "提交落盘 r3 报告、确认载体口径后登记 INDEX 并收口", work: "文书", batch: "B0", core: false },
+  { id: "REQ-0172", title: "宽角色去笛卡尔积", dev: "S4", uat: "WRC FAIL（dcadf9a）", blocker: "dcadf9a 上 Gate A 五次冷启 24/24 写请求、窗口内零替换，WRC-01／02 与 WRC-07 PASS；WRC-03 暖预览缺权威证明（BLOCKED）；追加负载仍两次 RSS 替换；水位分支 39c2db18 已入主干", exit: "补 WRC-03 权威证明；同编排对照追加负载替换；WRC-04–06 统一复验", work: "重跑", batch: "B2A", core: true },
+  { id: "REQ-0171", title: "控制面与数据面隔离", dev: "S4", uat: "CDP FAIL（750f43bc）", blocker: "CDP-06／07 PASS；CDP-01 注入面 BLOCKED（ACCESS_GUARD_SYNC_UNAVAILABLE，独立缺陷待排期）；CDP-08 宽 Role 预览仍触发替换；四套全量受 seed↔WAL 兼容 gap 阻断；Wave 4a e62c2c0b 未入主干", exit: "排期修 access-guard sync 缺陷，按 WAL 错题顺序重跑 CDP 全套", work: "重跑", batch: "B2A", core: true },
+  { id: "REQ-0173", title: "运行路径去重", dev: "S4", uat: "RWD FAIL", blocker: "RWD-D0 和 ops 写窗触发替换及 lucy_catalog 403；ops 写窗全量重编译已并入本条，403（D171-02）待复验", exit: "批 1 确认 T5/T6 不覆盖 ops 写窗，在本条内处理后重跑 RWD 全量", work: "重跑", batch: "B2A", core: true },
+  { id: "REQ-0143", title: "授权写入不拖死进程", dev: "S4", uat: "AWL FAIL", blocker: "替换风暴（与 0172 同根）；171-F SC-04/07", exit: "重跑 AWL，判 S5 或 superseded", work: "重跑", batch: "B2B", core: false },
   { id: "REQ-030-096", title: "交互读韧性", dev: "S4.2", uat: "READ-RES FAIL", blocker: "须在 0171 分进程候选上复测；20 路同发 P50 268 ms，上限 200 ms", exit: "G1/G2/09-C–F/SC-10 封存", work: "重跑", batch: "B2B", core: false },
   { id: "REQ-030-098", title: "默认采用业务上下文", dev: "S4.1", uat: "PASS WITH GAP", blocker: "等 030-096 封存", exit: "双宿主 live/PERF/MIX", work: "重跑", batch: "B2B", core: false },
-  { id: "REQ-030-082", title: "探针纯内存", dev: "S4.2", uat: "CORE-AVAIL FAIL", blocker: "livez 1215 ms，上限 1000 ms；进程模型已被 0171 改变", exit: "STD-02 livez ≤ 1000 ms", work: "重跑", batch: "B2B", core: false },
-  { id: "REQ-030-083", title: "重任务容量控制", dev: "S4.2", uat: "CORE-AVAIL FAIL", blocker: "同上", exit: "完整 F62", work: "重跑", batch: "B2B", core: false },
-  { id: "REQ-030-084", title: "关停排空", dev: "S4.2", uat: "CORE-AVAIL FAIL", blocker: "同上", exit: "完整 F63", work: "重跑", batch: "B2B", core: false },
-  { id: "REQ-030-090", title: "热重载在途保护", dev: "S4.2", uat: "CORE-AVAIL FAIL", blocker: "跨进程重载屏障缺口（REQ-0204）未经实跑", exit: "完整 F69 矩阵", work: "重跑", batch: "B2B", core: false },
-  { id: "REQ-030-091", title: "语义写入有界等待", dev: "S5（缺证）", uat: "CORE-AVAIL FAIL", blocker: "同上", exit: "F70 单独判定", work: "补证", batch: "B2B", core: false },
-  { id: "REQ-0148", title: "发布后装载新口径", dev: "S5（缺证）", uat: "SPX BLOCKED", blocker: "需要稳定的 target-3m 栈", exit: "SPX-04 前台与 API 分列计时", work: "补证", batch: "B2B", core: false },
-  { id: "REQ-0170", title: "企业三档角色", dev: "S4", uat: "AOC NOT PASS", blocker: "AOC-18 依赖 LCR-07B；AOC-12 SEED 待具名接受；镜像未对齐；AOC 属 R4 须另授权", exit: "批 2A 出口（R3 出口）后跑 AOC 全套（提前须 D8）", work: "重跑", batch: "B3", core: false },
-  { id: "REQ-030-099", title: "MCP 问询性能基准", dev: "S4.1", uat: "SEED_ONLY", blocker: "需稳定候选；SOAK 未跑", exit: "LATEST.json 具名接受并补 SOAK", work: "重跑", batch: "B3", core: false },
+  { id: "REQ-030-082", title: "探针纯内存", dev: "S4", uat: "CORE-AVAIL FAIL", blocker: "livez 1215 ms，上限 1000 ms；进程模型已被 0171 改变", exit: "STD-02 livez ≤ 1000 ms", work: "重跑", batch: "B2B", core: false },
+  { id: "REQ-030-083", title: "重任务容量控制", dev: "S4", uat: "CORE-AVAIL FAIL", blocker: "同上", exit: "完整 F62", work: "重跑", batch: "B2B", core: false },
+  { id: "REQ-030-084", title: "关停排空", dev: "S4", uat: "CORE-AVAIL FAIL", blocker: "同上", exit: "完整 F63", work: "重跑", batch: "B2B", core: false },
+  { id: "REQ-030-090", title: "热重载在途保护", dev: "S4", uat: "CORE-AVAIL FAIL", blocker: "跨进程重载屏障缺口（REQ-0204）未经实跑", exit: "完整 F69 矩阵", work: "重跑", batch: "B2B", core: false },
+  { id: "REQ-030-091", title: "语义写入有界等待", dev: "S5.func（缺证）", uat: "CORE-AVAIL FAIL", blocker: "同上", exit: "F70 单独判定", work: "补证", batch: "B2B", core: false },
+  { id: "REQ-0148", title: "发布后装载新口径", dev: "S5.func（缺证）", uat: "BLOCKED（取证缺口）", blocker: "Wave B 有 SPX-04 浏览器结果，跑次未归档可核验的前台与分列计时；需稳定 target-3m 栈", exit: "SPX-04 前台与 API 分列计时归档", work: "补证", batch: "B2B", core: false },
+  { id: "REQ-0170", title: "企业三档角色", dev: "S4", uat: "NOT PASS（55181）", blocker: "AOC-06 PASS WITH GAP、AOC-17 PASS；AOC-18 仍依赖 LCR-07B（复探 404）；AOC-12 SEED 待具名接受；运行镜像未对齐；AOC 属 R4 须另授权", exit: "LCR-07B 夹具补齐＋AOC-12 具名接受＋镜像对齐后跑 AOC 全套（提前须 D8）", work: "重跑", batch: "B3", core: false },
+  { id: "REQ-030-099", title: "MCP 问询性能基准", dev: "S4", uat: "SEED_ONLY", blocker: "需稳定候选；SOAK 未跑", exit: "LATEST.json 具名接受并补 SOAK", work: "重跑", batch: "B3", core: false },
   { id: "REQ-0128", title: "query-bind 失败追溯", dev: "S1", uat: "—", blocker: "终稿未确权；波次 1 全绿前不得发开发授权", exit: "终稿、授权、开发、UAT（或按 D7 转 0.45）", work: "开发", batch: "B3", core: false },
   { id: "REQ-030-028", title: "物理新鲜度合同", dev: "S1", uat: "—", blocker: "同上；Hive 零全表扫边界依赖 0197", exit: "终稿、授权、开发、UAT（或按 D7 转 0.45）", work: "开发", batch: "B3", core: false },
-  { id: "REQ-0162", title: "大批量选表写韧性", dev: "S4.2", uat: "BTO FAIL", blocker: "BTO-01 读列超时风暴；BTO-02 缺 ≥5000 表夹具及冷启稳定；≥8k 升档未入池", exit: "BTO r2 全套；规模闸另需 ≥8k 升档与后台有界", work: "开发", batch: "B4", core: true },
-  { id: "REQ-0129", title: "行权限配置 Phase 0", dev: "S5（缺证）", uat: "BLOCKED", blocker: "缺可核验的分列计时", exit: "lean 前台冒烟加分列计时", work: "补证", batch: "P1", core: false },
-  { id: "REQ-0130", title: "行权限任务向导", dev: "S5（缺证）", uat: "BLOCKED", blocker: "同上", exit: "同上", work: "补证", batch: "P1", core: false },
-  { id: "REQ-030-101", title: "启用表三态诚实", dev: "S5（缺证）", uat: "BLOCKED", blocker: "缺 API 耗时或零请求证据", exit: "三态前台计时加 API 耗时", work: "补证", batch: "P1", core: false },
-  { id: "REQ-0123", title: "设计系统强制落地（0.35 锁仓必判）", dev: "S5（缺证）", uat: "BLOCKED", blocker: "前台仅定性描述「即时」", exit: "lean 前台六面实测毫秒＋API 分列，补齐后沉降", work: "补证", batch: "P1", core: false },
-  { id: "REQ-030-110", title: "语义层 source 写接口诚实（0.35 锁仓必判）", dev: "S5（缺证）", uat: "BLOCKED", blocker: "SWH-06 PUT 缺 API 耗时", exit: "复用 SWH-06 脚本补记 PUT 耗时，补齐后沉降", work: "补证", batch: "P1", core: false },
-  { id: "REQ-030-102", title: "自愈恢复（0.35 锁仓必判）", dev: "S5（缺证）", uat: "BLOCKED", blocker: "缺页面就绪耗时", exit: "真实假活后前台就绪耗时＋API 分列，补齐后沉降", work: "补证", batch: "P1", core: false },
-  { id: "REQ-0167", title: "持续感知 WebUI 开关", dev: "S4.1", uat: "DWS BLOCKED", blocker: "DWS-12 缺真实目录显式 0 计数", exit: "DWS-12", work: "重跑", batch: "P1", core: false },
-  { id: "REQ-0185", title: "本机 Docker 重建可靠性", dev: "S4", uat: "无套件（工程门禁）", blocker: "冷构建被 npm 慢请求阻塞", exit: "网络正常时冷构建，并实测 300 s 温缓存", work: "重跑", batch: "P1", core: false },
+  { id: "REQ-0202", title: "503／504 高水位压测基准", dev: "S3", uat: "NOT RUN", blocker: "target-3m 隔离夹具预检通过；Gate A 主体已在 dcadf9a 通过，待批 2A 最终冻结镜像；Tier 3 前置已畅通", exit: "批 2A 同镜像提前跑 Tier 1–2 落首份 runs/ 基线；批 4 补 Tier 3 并全套复验升 S5", work: "重跑", batch: "B4", core: true },
   { id: "REQ-0183", title: "MCP 明细 grain 诚实", dev: "S4", uat: "NOT PASS", blocker: "G05 空列拒绝；G08 secret_grain 泄露；另 3 条 PARTIAL（G09/G10/F06）", exit: "按 D3 裁定破例修复＋补齐 3 条 PARTIAL，或转 0.45", work: "决策", batch: "P1", core: false },
-  { id: "REQ-0196", title: "SQL Server 闭环", dev: "S3", uat: "NOT RUN", blocker: "Task 1–5 未实施（独立分支开发，勿污染批 2A 候选）", exit: "实现并达到严格 PASS", work: "开发", batch: "P2", core: true },
-  { id: "REQ-0115", title: "ClickHouse／DuckDB", dev: "S3", uat: "NOT RUN", blocker: "Task 2–4 未实施（独立分支开发，勿污染批 2A 候选）", exit: "实现并达到严格 PASS", work: "开发", batch: "P2", core: true },
-  { id: "REQ-0197", title: "Hive 实机认证", dev: "S3", uat: "NOT RUN", blocker: "Task 1–4 未实施；强依赖 0171 跨进程 UDS 代次同步契约", exit: "独立分支开发，批 2A 全部判定完成后合入，严格 PASS", work: "开发", batch: "P2", core: true },
-  { id: "REQ-0190", title: "连接闸伞形总册", dev: "S1", uat: "由子项承载", blocker: "0191/0115/0196/0197 全部严格 PASS，且 data-sources.html 改好", exit: "子项全过后直接闭口", work: "文书", batch: "P2", core: true },
+  { id: "REQ-0197", title: "Hive 实机认证", dev: "S3（已合入 dd28cea5）", uat: "NOT RUN", blocker: "代码已入主干（委托人明示准予，越过原「批 2A 前不得合入」纪律，见 D10）；HS2 实机、前台浏览器、慢查询取消与正式 UAT 未补证；强依赖 0171 UDS 代次契约（0171 仍 FAIL）", exit: "HS2 实机＋前台浏览器＋慢查询取消跑次出严格 PASS，支持矩阵 planned 转 verified", work: "补证", batch: "P2", core: true },
+  { id: "REQ-0213", title: "高压稳定性加固（伞形 12 项）", dev: "S3（B1 已落地）", uat: "NOT PASS（B1 f83fa719：8/8 PASS；HWS-01 树峰值 612.25 MiB FAIL）", blocker: "池目标 v0.40.0 但未入 v0.40.0-scope（GAP-LEDGER 红）；B1 候选分支未入主干；B2 确权口径与 REQ-0171 修订不一致（D9）", exit: "入范围单、裁定 B2 后经 D171-07 闭环 HWS-01；B3／B4 逐批确权后跑 HPH-05–10", work: "开发", batch: "B4", core: true },
+  { id: "REQ-0190", title: "连接闸伞形总册", dev: "S1", uat: "由子项承载", blocker: "0196／0115／0191 已严格 PASS；0197 已合入、待严格 PASS；相关文档提交待做", exit: "0197 严格 PASS 且手册改动提交后直接闭口", work: "文书", batch: "P2", core: true },
 ];
+
+const CLEARED: string[][] = [
+  ["REQ-0187 ·核心", "B 档体验总册", "批 0", "S5（文书收口）", "2026-12-07 收口记录（总册绿 ≠ 消费者 PASS）"],
+  ["REQ-0129", "行权限配置 Phase 0", "P1", "S5（补证 PASS）", "2026-12-07 rp-bs-lean 前台分列计时"],
+  ["REQ-0130", "行权限任务向导", "P1", "S5（补证 PASS）", "2026-12-07 rp-bs-lean 前台分列计时"],
+  ["REQ-030-101", "启用表三态诚实", "P1", "S5（PASS WITH FINDINGS）", "2026-12-07 etl-supp（F1 为其他套件陈旧夹具）"],
+  ["REQ-0123", "设计系统强制落地（0.35）", "P1", "S5（补证 PASS，已沉降）", "2026-12-07 ds123-supp，已移入 archive.md"],
+  ["REQ-030-110", "语义层 source 写接口诚实（0.35）", "P1", "S5（PASS WITH FINDINGS，已沉降）", "2026-12-07 swh06-supp，已移入 archive.md（F1/F2 待评估）"],
+  ["REQ-0167", "持续感知 WebUI 开关", "P1", "S5（UAT PASS 收口）", "2026-12-07 dws-r4 空 SQLite 显式 0 计数＋前台分列计时"],
+  ["REQ-030-102", "假活状态自愈与探针一致性（0.35）", "P1", "S5（补证 PASS，已沉降）", "2026-12-07 p181-supp 隔离栈真实假活＋前台就绪耗时，已移入 archive.md"],
+  ["REQ-0185", "本机 Docker 重建可靠性（工程门禁）", "P1", "S5（冷／温实测出口）", "2026-12-07 干净 worktree 冷构建 342.5s／默认 300s 温缓存 131.9s 双通过"],
+  ["REQ-0161", "正式 Role lucy_config（核心）", "批 2A", "S5（PASS WITH GAP）", "2026-12-07 统一候选 e59f9994 LCR-R0–11 全过；AC11 委托人具名接受；G1 为 LCR-10 空集成立；已合入 e4d726af"],
+  ["REQ-0191", "SQLite 闭环（连接闸）", "P2", "S5（严格 PASS，r4）", "2026-12-07 codex-sqlite-r4，干净候选 f47fbcdb，SQLITE-R0–08 全过"],
+  ["REQ-0162", "大批量选表写韧性（核心）", "批 0", "S5（bto-r2 PASS）", "2026-12-07 bto-r2 target-10k 2C/4Gi 全 9 项 PASS；收口记录待提交"],
+  ["REQ-0196", "SQL Server 闭环（核心）", "批 0", "S5（mssql-r1 严格 PASS）", "2026-12-07 mssql-r1 干净候选严格 PASS；已合入 61126d37；收口记录待提交"],
+  ["REQ-0115", "ClickHouse／DuckDB（核心）", "批 0", "S5（ana-r1 严格 PASS）", "2026-12-07 ana-r1 双引擎严格 PASS；已合入 61126d37；收口记录待提交"],
+];
+
+type Tone = "done" | "fail" | "test" | "dev";
 
 type GNode = {
   id: string;
-  label: string;
-  sub: string;
-  kind: "item" | "block" | "done" | "milestone";
+  kind: "spec" | "sub" | "unfiled" | "gate";
+  spec: string; // 首行：Spec 编号（子项用 ▸ 挂在所属 Spec 下；闸口写闸口名）
+  name: string; // 次行：短名
+  stage?: string; // Spec 头部「阶段」原值（* 表示工作区未提交）
+  verdict?: string; // 测试台判定
+  tone?: Tone; // 状态着色：done 已 S5｜fail 测试台 FAIL／NOT PASS 返工｜test 验收中、BLOCKED 或 S5.func 缺证｜dev S0–S3
+  deps?: string; // 闸口：判定所依赖的 Spec 编号
   batch?: BatchId;
+  emphasis?: boolean;
 };
 
 const NODES: GNode[] = [
-  { id: "wr", label: "0172 v1.2 修复", sub: "T5 热点＋T6 让出", kind: "block", batch: "B1" },
-  { id: "ag", label: "access-guard 同步", sub: "CDP-01｜未入池", kind: "block", batch: "B1" },
-  { id: "f07b", label: "LCR-07B 夹具", sub: "故障注入缺失", kind: "block", batch: "B1" },
-  { id: "k10", label: "REQ-0186 target-10k", sub: "已 S5，夹具可用", kind: "done" },
-  { id: "c10k", label: "target-10k 冷启稳定", sub: "0186 b1 跑次：health flaky／XL=0", kind: "block", batch: "B4" },
-  { id: "u8k", label: "≥8k 升档合同", sub: "未入池", kind: "block", batch: "B4" },
-  { id: "s02", label: "SQLITE-02 只读徽标", sub: "safe 态前端修复", kind: "block", batch: "P2" },
-  { id: "r212", label: "REQ-0212", sub: "明细依赖同步｜S0", kind: "block", batch: "P2" },
-  { id: "0172", label: "REQ-0172 宽角色", sub: "S4.2｜WRC FAIL", kind: "item", batch: "B2A" },
-  { id: "0171", label: "REQ-0171 面隔离", sub: "S4.2｜CDP FAIL", kind: "item", batch: "B2A" },
-  { id: "0173", label: "REQ-0173 去重", sub: "S4.2｜RWD FAIL", kind: "item", batch: "B2A" },
-  { id: "0161", label: "REQ-0161 lucy_config", sub: "S4.1｜LCR BLOCKED", kind: "item", batch: "B2A" },
-  { id: "0143", label: "REQ-0143 写活性", sub: "S4.2｜AWL FAIL", kind: "item", batch: "B2B" },
-  { id: "0148", label: "REQ-0148 发布装载", sub: "S5 缺证｜target-3m", kind: "item", batch: "B2B" },
-  { id: "096", label: "REQ-030-096 读韧性", sub: "S4.2｜FAIL", kind: "item", batch: "B2B" },
-  { id: "098", label: "REQ-030-098 上下文", sub: "S4.1｜PASS WITH GAP", kind: "item", batch: "B2B" },
-  { id: "core5", label: "CORE-AVAIL 5 条", sub: "082·083·084·090·091", kind: "item", batch: "B2B" },
-  { id: "w1", label: "波次 1 全绿", sub: "批 2A 出口｜准入解锁", kind: "milestone" },
-  { id: "0170", label: "REQ-0170 三档角色", sub: "S4｜AOC NOT PASS", kind: "item", batch: "B3" },
-  { id: "099", label: "REQ-030-099 基准", sub: "S4.1｜SEED_ONLY", kind: "item", batch: "B3" },
-  { id: "s1", label: "REQ-0128 · 030-028", sub: "S1｜待授权或转 0.45", kind: "item", batch: "B3" },
-  { id: "0187", label: "REQ-0187 总册", sub: "S4.1｜总册 PASS", kind: "item", batch: "B0" },
-  { id: "ux", label: "体验闸 B 档复验", sub: "10 锚点 target-10k", kind: "milestone", batch: "B4" },
-  { id: "0162", label: "REQ-0162 选表写韧性", sub: "S4.2｜BTO FAIL", kind: "item", batch: "B4" },
-  { id: "0191", label: "REQ-0191 SQLite", sub: "S5｜r4 PASS", kind: "item", batch: "P2" },
-  { id: "0196", label: "REQ-0196 SQL Server", sub: "S3｜NOT RUN", kind: "item", batch: "P2" },
-  { id: "0115", label: "REQ-0115 CH／DuckDB", sub: "S3｜NOT RUN", kind: "item", batch: "P2" },
-  { id: "0197", label: "REQ-0197 Hive", sub: "S3｜NOT RUN", kind: "item", batch: "P2" },
-  { id: "0190", label: "REQ-0190 连接闸", sub: "S1｜子项全过即闭口", kind: "milestone", batch: "P2" },
+  { id: "wr", kind: "sub", spec: "REQ-0172 ▸ Plan v1.2", name: "WRC01 修复＋水位分支", stage: "Plan v1.2", verdict: "水位已入主干", tone: "test", batch: "B1" },
+  { id: "ag", kind: "sub", spec: "REQ-0171 ▸ D171-01／05", name: "守卫与注入面缺陷", stage: "已修", verdict: "待实机复验", tone: "test", batch: "B1" },
+  { id: "f07b", kind: "sub", spec: "REQ-0161 ▸ LCR-07B", name: "故障注入夹具", stage: "缺夹具", verdict: "BLOCKED", tone: "dev", batch: "B1" },
+  { id: "k10", kind: "spec", spec: "REQ-0186", name: "target-10k 规模夹具", stage: "S5", verdict: "PASS", tone: "done" },
+  { id: "c10k", kind: "sub", spec: "REQ-0186 ▸ b1 冷启遗留", name: "target-10k 冷启稳定", stage: "已排雷", verdict: "160e5945", tone: "done" },
+  { id: "u8k", kind: "unfiled", spec: "待入池 ▸ 挂靠 REQ-0162", name: "≥8k 升档合同", stage: "无 Spec 编号", verdict: "D4 待决", tone: "dev", batch: "B4" },
+  { id: "s02", kind: "sub", spec: "REQ-0191 ▸ SQLITE-02", name: "只读徽标前台复验", stage: "修复已合入", verdict: "r4 PASS", tone: "done", batch: "P2" },
+  { id: "r212", kind: "spec", spec: "REQ-0212", name: "明细依赖同步", stage: "S0", verdict: "无 Spec", tone: "dev", batch: "P2" },
+  { id: "0172", kind: "spec", spec: "REQ-0172", name: "宽角色去笛卡尔积", stage: "S4", verdict: "WRC FAIL", tone: "fail", batch: "B2A" },
+  { id: "0171", kind: "spec", spec: "REQ-0171", name: "控制面与数据面隔离", stage: "S4", verdict: "CDP FAIL", tone: "fail", batch: "B2A" },
+  { id: "0173", kind: "spec", spec: "REQ-0173", name: "运行路径去重", stage: "S4", verdict: "RWD FAIL", tone: "fail", batch: "B2A" },
+  { id: "0161", kind: "spec", spec: "REQ-0161", name: "lucy_config 控制面 Role", stage: "S5", verdict: "PASS WITH GAP", tone: "done", batch: "B2A" },
+  { id: "0143", kind: "spec", spec: "REQ-0143", name: "授权写入不拖死进程", stage: "S4", verdict: "AWL FAIL", tone: "fail", batch: "B2B" },
+  { id: "0148", kind: "spec", spec: "REQ-0148", name: "发布后装载新口径", stage: "S5.func", verdict: "SPX BLOCKED", tone: "test", batch: "B2B" },
+  { id: "096", kind: "spec", spec: "REQ-030-096", name: "交互读韧性", stage: "S4.2", verdict: "READ-RES FAIL", tone: "fail", batch: "B2B" },
+  { id: "098", kind: "spec", spec: "REQ-030-098", name: "默认采用业务上下文", stage: "S4.1", verdict: "PASS WITH GAP", tone: "test", batch: "B2B" },
+  { id: "082", kind: "spec", spec: "REQ-030-082", name: "探针纯内存", stage: "S4", verdict: "CORE-AVAIL FAIL", tone: "fail", batch: "B2B" },
+  { id: "083", kind: "spec", spec: "REQ-030-083", name: "重任务容量控制", stage: "S4", verdict: "CORE-AVAIL FAIL", tone: "fail", batch: "B2B" },
+  { id: "084", kind: "spec", spec: "REQ-030-084", name: "关停排空", stage: "S4", verdict: "CORE-AVAIL FAIL", tone: "fail", batch: "B2B" },
+  { id: "090", kind: "spec", spec: "REQ-030-090", name: "热重载在途保护", stage: "S4", verdict: "CORE-AVAIL FAIL", tone: "fail", batch: "B2B" },
+  { id: "091", kind: "spec", spec: "REQ-030-091", name: "语义写入有界等待", stage: "S5.func", verdict: "CORE-AVAIL FAIL", tone: "test", batch: "B2B" },
+  { id: "w1", kind: "gate", spec: "闸口 ▸ 波次 1 全绿", name: "批 2A 出口｜准入解锁", deps: "REQ-0171·0172·0173·0161" },
+  { id: "0170", kind: "spec", spec: "REQ-0170", name: "企业三档角色", stage: "S4", verdict: "AOC NOT PASS", tone: "fail", batch: "B3" },
+  { id: "099", kind: "spec", spec: "REQ-030-099", name: "MCP 问询性能基准", stage: "S4", verdict: "SEED_ONLY", tone: "test", batch: "B3" },
+  { id: "0128", kind: "spec", spec: "REQ-0128", name: "query-bind 失败追溯", stage: "S1", verdict: "未授权", tone: "dev", batch: "B3" },
+  { id: "028", kind: "spec", spec: "REQ-030-028", name: "物理新鲜度合同", stage: "S1", verdict: "未授权", tone: "dev", batch: "B3" },
+  { id: "0187", kind: "spec", spec: "REQ-0187", name: "B 档体验总册", stage: "S5", verdict: "PASS（总册）", tone: "done" },
+  { id: "ux", kind: "gate", spec: "闸口 ▸ 体验闸 B 档复验", name: "10 锚点｜target-10k", deps: "REQ-0186·0187·0143", batch: "B4" },
+  { id: "0162", kind: "spec", spec: "REQ-0162", name: "大批量选表写韧性", stage: "S5*", verdict: "PASS（未提交）", tone: "done", batch: "B0" },
+  { id: "0202", kind: "spec", spec: "REQ-0202", name: "503／504 压测基准", stage: "S3", verdict: "NOT RUN", tone: "dev", batch: "B4" },
+  { id: "0191", kind: "spec", spec: "REQ-0191", name: "SQLite 闭环", stage: "S5", verdict: "PASS", tone: "done", batch: "P2" },
+  { id: "0196", kind: "spec", spec: "REQ-0196", name: "SQL Server 闭环", stage: "S5*", verdict: "严格 PASS（未提交）", tone: "done", batch: "B0" },
+  { id: "0115", kind: "spec", spec: "REQ-0115", name: "ClickHouse／DuckDB", stage: "S5*", verdict: "严格 PASS（未提交）", tone: "done", batch: "B0" },
+  { id: "0197", kind: "spec", spec: "REQ-0197", name: "Hive 实机认证（已合入）", stage: "S3", verdict: "NOT RUN", tone: "dev", batch: "P2" },
+  { id: "0213", kind: "spec", spec: "REQ-0213", name: "高压稳定性加固（伞形）", stage: "S3", verdict: "NOT PASS", tone: "dev", batch: "B4" },
+  { id: "0190", kind: "spec", spec: "REQ-0190", name: "连接闸伞形总册", stage: "S1", verdict: "由子项承载", tone: "dev", batch: "P2", emphasis: true },
 ];
 
 const EDGES: Array<{ from: string; to: string; soft?: boolean }> = [
@@ -210,23 +230,32 @@ const EDGES: Array<{ from: string; to: string; soft?: boolean }> = [
   { from: "wr", to: "0143" },
   { from: "wr", to: "0148", soft: true },
   { from: "ag", to: "0171" },
-  { from: "f07b", to: "0161" },
+  { from: "f07b", to: "0170" },
   { from: "0161", to: "0170" },
   { from: "0171", to: "0143" },
   { from: "0171", to: "096" },
   { from: "096", to: "098" },
-  { from: "0171", to: "core5", soft: true },
+  { from: "0171", to: "082", soft: true },
+  { from: "0171", to: "083", soft: true },
+  { from: "0171", to: "084", soft: true },
+  { from: "0171", to: "090", soft: true },
+  { from: "0171", to: "091", soft: true },
   { from: "0171", to: "099", soft: true },
   { from: "0171", to: "w1" },
   { from: "0172", to: "w1" },
   { from: "0173", to: "w1" },
   { from: "0161", to: "w1" },
-  { from: "w1", to: "s1" },
+  { from: "w1", to: "0128" },
+  { from: "w1", to: "028" },
   { from: "w1", to: "0170" },
   { from: "w1", to: "ux", soft: true },
+  { from: "w1", to: "0202" },
   { from: "k10", to: "0162" },
   { from: "c10k", to: "0162", soft: true },
   { from: "u8k", to: "0162", soft: true },
+  { from: "k10", to: "0202" },
+  { from: "c10k", to: "0202", soft: true },
+  { from: "0162", to: "0202" },
   { from: "k10", to: "ux" },
   { from: "c10k", to: "ux", soft: true },
   { from: "0143", to: "ux" },
@@ -238,11 +267,13 @@ const EDGES: Array<{ from: string; to: string; soft?: boolean }> = [
   { from: "0115", to: "0190" },
   { from: "0197", to: "0190" },
   { from: "0171", to: "0197" },
-  { from: "0197", to: "s1", soft: true },
+  { from: "0197", to: "028", soft: true },
+  { from: "0171", to: "0213", soft: true },
+  { from: "0213", to: "0202", soft: true },
 ];
 
-const NODE_W = 176;
-const NODE_H = 46;
+const NODE_W = 216;
+const NODE_H = 64;
 
 function useBatchColor() {
   const theme = useHostTheme();
@@ -252,17 +283,34 @@ function useBatchColor() {
   };
 }
 
+function textWidth(s: string, px: number) {
+  let w = 0;
+  for (let i = 0; i < s.length; i++) w += s.charCodeAt(i) > 255 ? px : px * 0.58;
+  return w;
+}
+
+function useToneFill() {
+  const theme = useHostTheme();
+  return (t?: Tone) => {
+    if (t === "done") return theme.diff.stripAdded;
+    if (t === "fail") return theme.diff.stripRemoved;
+    if (t === "test") return theme.fill.primary;
+    return theme.fill.tertiary;
+  };
+}
+
 function DependencyGraph() {
   const theme = useHostTheme();
   const batchColor = useBatchColor();
+  const toneFill = useToneFill();
   const layout = computeDAGLayout({
     nodes: NODES.map((n) => ({ id: n.id })),
     edges: EDGES.map((e) => ({ from: e.from, to: e.to })),
     direction: "horizontal",
     nodeWidth: NODE_W,
     nodeHeight: NODE_H,
-    rankGap: 52,
-    nodeGap: 12,
+    rankGap: 48,
+    nodeGap: 10,
     padding: 16,
   });
   const byId = new Map(NODES.map((n) => [n.id, n]));
@@ -293,31 +341,72 @@ function DependencyGraph() {
       })}
       {layout.nodes.map((pos) => {
         const n = byId.get(pos.id)!;
-        const isBlock = n.kind === "block";
-        const isDone = n.kind === "done";
-        const isMilestone = n.kind === "milestone";
+        const isGate = n.kind === "gate";
+        const dashed = n.kind === "sub" || n.kind === "unfiled";
+        const badgeW = n.stage ? textWidth(n.stage, 10.5) + 12 : 0;
         return (
           <g key={n.id} transform={`translate(${pos.x},${pos.y})`}>
             <rect
               width={NODE_W}
               height={NODE_H}
               rx={6}
-              fill={isBlock ? theme.bg.editor : theme.fill.secondary}
-              stroke={isMilestone ? theme.accent.primary : theme.stroke.primary}
-              strokeWidth={isMilestone ? 1.5 : 1}
-              strokeDasharray={isBlock ? "4 3" : undefined}
+              fill={dashed ? theme.bg.editor : theme.fill.secondary}
+              stroke={isGate || n.emphasis ? theme.accent.primary : theme.stroke.primary}
+              strokeWidth={isGate || n.emphasis ? 1.5 : 1}
+              strokeDasharray={dashed ? "4 3" : undefined}
             />
             {n.batch ? <rect x={1} y={8} width={3} height={NODE_H - 16} rx={1.5} fill={batchColor(n.batch)} /> : null}
-            <text x={12} y={19} fontSize={12} fontWeight={600} fill={isDone ? theme.text.tertiary : theme.text.primary}>
-              {n.label}
+            <text x={12} y={18} fontSize={12} fontWeight={700} fill={theme.text.primary}>
+              {n.spec}
             </text>
-            <text x={12} y={35} fontSize={11} fill={theme.text.secondary}>
-              {n.sub}
+            <text x={12} y={33} fontSize={11} fill={theme.text.secondary}>
+              {n.name}
             </text>
+            {isGate ? (
+              <text x={12} y={51} fontSize={10.5} fill={theme.text.tertiary}>
+                {`依赖 ${n.deps ?? ""}`}
+              </text>
+            ) : (
+              <g>
+                <rect x={12} y={40} width={badgeW} height={16} rx={3} fill={toneFill(n.tone)} stroke={theme.stroke.secondary} strokeWidth={0.5} />
+                <text x={12 + badgeW / 2} y={52} fontSize={10.5} fontWeight={600} textAnchor="middle" fill={theme.text.primary}>
+                  {n.stage ?? ""}
+                </text>
+                <text x={12 + badgeW + 6} y={52} fontSize={10.5} fill={theme.text.secondary}>
+                  {n.verdict ?? ""}
+                </text>
+              </g>
+            )}
           </g>
         );
       })}
     </svg>
+  );
+}
+
+function StatusLegend() {
+  const theme = useHostTheme();
+  const toneFill = useToneFill();
+  const items: Array<{ tone: Tone; label: string }> = [
+    { tone: "done", label: "S5 已收口（有证）" },
+    { tone: "fail", label: "测试台 FAIL／NOT PASS 返工" },
+    { tone: "test", label: "验收中、BLOCKED 或 S5.func 缺证" },
+    { tone: "dev", label: "S0–S3 未到验收" },
+  ];
+  return (
+    <Row gap={14} wrap>
+      {items.map((i) => (
+        <Row key={i.tone} gap={6} align="center">
+          <div style={{ width: 14, height: 10, borderRadius: 2, background: toneFill(i.tone), border: `1px solid ${theme.stroke.secondary}` }} />
+          <Text size="small" tone="secondary">
+            {i.label}
+          </Text>
+        </Row>
+      ))}
+      <Text size="small" tone="tertiary">
+        * ＝工作区未提交或台账未齐
+      </Text>
+    </Row>
   );
 }
 
@@ -353,7 +442,7 @@ function ItemTable() {
     <Stack gap={10}>
       <Row gap={6} wrap>
         <Pill active={filter === "ALL"} onClick={() => setFilter("ALL")}>
-          全部 {ITEMS.length}
+          全部在途 {ITEMS.length}
         </Pill>
         {filterBatches.map((b) => (
           <Pill key={b.id} active={filter === b.id} onClick={() => setFilter(b.id)}>
@@ -383,14 +472,16 @@ function ItemTable() {
 }
 
 const DECISIONS: string[][] = [
-  ["D1", "Gate A 失败时，是否确权 B 段预览摘要化", "改变 preview 合同；不确权，批 2A 无法开跑", "批 1"],
-  ["D2", "access-guard 同步（CDP-01）入池并授权修复；并定落在哪个候选：并入候选 v2（须修订 closure Plan D 步范围），或单独出候选／在 v2 之后追加", "波次 1 核心阻塞，目前不在任何池行里；并入 v2 会让 WRC 失败时难以归因，单独出候选则多一轮重跑", "批 0／批 1"],
+  ["D1", "Gate A 后续路径：水位修复 39c2db18 已入主干（路径一已走）；dcadf9a 上 Gate A 主体（WRC-01／02）通过，但 WRC-03 缺权威证明、追加负载仍两次替换。仍需裁定：在现行水位修复上继续补证，还是直接确权 B 段预览摘要化（改变 preview 合同）", "若 WRC-03 与追加负载补证仍不过，B 段摘要化须另确权；不确权则批 1 无法出口", "批 1"],
+  ["D2", "批 2A 干净候选基线范围：lucy-v0.40 HEAD（61126d37）已合入 T5＋D171-05＋0162＋0196＋0115（另有未合入水位与 Wave 4a 分支）——直接以主干叠加水位修复出候选（修订 closure Plan D 步范围），或回切窄基线另出候选", "关系到批 2A 失败归因粒度与重跑轮次；现行 closure Plan D 步仍写只含宽 Role 写路径修复", "批 1"],
   ["D3", "REQ-0183 G08 泄露：破例豁免 0.40 准入纪律入池修复（并补齐 G05/G09/G10/F06），或判 FAIL 转 0.45", "范围单属仅复测不开发；波次 1 未绿前修非核心代码须明示豁免", "P1"],
-  ["D4", "REQ-0162 ≥8k 升档合同入池立项", "核心方向要求先入池再写 Spec；不立项，规模闸永远到不了绿", "批 4"],
+  ["D4", "REQ-0162 ≥8k 升档合同入池立项（现行 2k–5k 合同已 PASS 待批 0 收口）", "核心方向要求先入池再写 Spec；不立项，规模闸永远到不了绿", "批 4"],
   ["D5", "选项 A 已在干净候选 r4 严格 PASS，同步索引、纯明细和 SQLITE-02 徽标均通过", "REQ-0212 继续跟踪", "P2"],
   ["D6", "REQ-0170 AOC-12 SEED 具名接受", "不接受，AOC 全套无法判定", "批 3"],
   ["D7", "REQ-0128、030-028 是否现在即改挂 0.45（推荐立即改挂）", "波次 1 全绿前不能授权开发，锁仓前大概率来不及，尽早改挂可减噪", "批 3"],
   ["D8", "REQ-0170 的 AOC 是否提前到「0161 过即开跑」，不等批 2A 全部出口", "作战进度板现行口径是 R4 另授权、待 R3 出口后执行；提前须你确认并同步修订进度板，不裁定则按现行口径", "批 3"],
+  ["D9", "REQ-0213 入 0.40 范围单，并裁定 B2（D171-07 闭环）的代码授权。REQ-0171 Spec 修订（未提交）写「委托人已明示确权 B2」，REQ-0213 Spec 写「B2–B4 待逐批明示确权」，两份文件不一致", "池目标 v0.40.0 却未入范围单（雷达 GAP-LEDGER 红）；B2 直接决定 HWS-01 能否闭环", "批 4（B2 先行）"],
+  ["D10", "追认 REQ-0197 越序合入（dd28cea5）：委托人 2026-12-07 已明示准予本次代码合入（0197 Spec 头部）。是否记为 0.40 纪律例外，并要求 0197 严格 PASS 前 0190 不得闭口", "原计划 §2 与 §7 规定批 2A 判定完成前不得合入；主干现已含 Hive 代码，其 UDS 依赖 0171 仍 FAIL", "P2"],
 ];
 
 export default function LucyV040S5BatchPlan() {
@@ -399,37 +490,38 @@ export default function LucyV040S5BatchPlan() {
   return (
     <Stack gap={22}>
       <Stack gap={6}>
-        <H1>v0.40 在途条目推进到 S5：依赖关系与分批计划（v0.3）</H1>
+        <H1>v0.40 在途条目推进到 S5：依赖关系与分批计划（v0.13）</H1>
         <Text tone="secondary">
-          范围：常青池目标版本为 v0.40.0、尚未绿的 30 条 ＋ 0.40 统一收口清单中目标版本维持 v0.35.0 的 3 条锁仓必判补证（0123／030-110／030-102），合计 33 条（REQ-0186 已绿未列入；REQ-0191 已 S5，并取得 r4 严格 PASS）。分支 lucy-v0.40 @ aa368ae0 · 2026-12-06 晚。S5 ≠ UAT PASS ≠ 可上线；连接闸按严格 PASS 判定。
+          零前置 9 条已 9/9 清账（0.35 补证 3/3 全部沉降 archive）。自 v0.11 起：REQ-0161 升 S5（PASS WITH GAP，已合入 e4d726af）；REQ-0191 SQLite r4 严格 PASS 升 S5，连接闸现行 4/5；REQ-0197 Hive 已合入 dd28cea5（委托人明示准予，越过原纪律）但仍 NOT RUN；新纳入 REQ-0213 高压加固（B1 已落地、未入范围单）；波次 1 余 0171／0172／0173 仍 FAIL（水位修复已入主干，dcadf9a 上 Gate A 主体过、WRC-03 与追加负载未过）；REQ-0162／0196／0115 台账已 S5、待提交。
         </Text>
       </Stack>
 
       <Grid columns={4} gap={16}>
-        <Stat value="9" label="可以立即开工（另 2 条条件就绪：0192 等 r3 报告、0183 等 D3）" tone="success" />
-        <Stat value="13" label="压在「宽 Role 修复 → 批 2A(4) / 2B(9)」链上" tone="danger" />
-        <Stat value="3" label="阻塞项还没入池（1 条波次 1、1 条安全、1 条规模）" tone="warning" />
-        <Stat value="8" label="需要你裁定的决策点" tone="info" />
+        <Stat value="9" label="本轮已清账 S5（零前置 9/9 清零，0.35 补证全沉降）" tone="success" />
+        <Stat value="1" label="批 0 待登记（0192）；0162／0196／0115 已 S5，仅待台账提交" tone="info" />
+        <Stat value="12" label="压在「宽 Role／水位修复 → 批 2A(3) / 2B(9)」链上" tone="danger" />
+        <Stat value="10" label="需要你裁定的决策点（D1–D10）" tone="warning" />
       </Grid>
 
       <Callout tone="danger" title="关键路径与分支隔离">
-        单次宽 Role 展开超 640 MiB 触发 rss-replace，直接卡住 0172、0171、0173、0143 并波及 0161、0170。先过批 1 Gate A（另做 RWD ops 写窗附加核查，不改变 Gate A 定义），再在同一干净候选上先跑批 2A（波次 1 四套核心）解锁里程碑，再顺带跑批 2B（9 条非核心复测）。连接闸（P2）与 0162 修复须从现在起在独立分支并行，批 2A 全部判定完成前（含返修候选）不得合入主干。
+        水位修复 39c2db18 已入 lucy-v0.40；dcadf9a 上 Gate A 主体（WRC-01／02）通过，但 WRC-03 缺权威证明、追加负载仍两次 RSS 替换；0171（CDP-01 注入面）与 0173 仍 FAIL。须按 D1 决定是否另确权 B 段摘要化；批 2A 按 WRC → CDP → RWD 顺序在同一干净候选上复跑。REQ-0197 已越序合入主干（D10），REQ-0213 B2 授权口径待定（D9）。
       </Callout>
 
       <Divider />
 
       <H2>1. 依赖图</H2>
       <Text size="small" tone="secondary">
-        从左到右是推进方向。虚线框是阻塞项或风险前置（不是池内 Spec），实线框是条目，蓝紫描边是里程碑；实线箭头为合同／架构强前置，虚线箭头为软依赖或条件分支。左侧色条代表所属批次。
+        从左到右是推进方向。每个框首行是 Spec 编号（REQ-xxxx；“▸” 表示挂在该 Spec 下的子项或缺陷，非独立 Spec；“待入池” 表示尚无编号），末行是 Spec 头部“阶段”原值加测试台判定，底色按判定区分。虚线框是 Spec 之下的子项或未入池项，强调描边的圆角框是闸口（行内列出判定所依赖的 Spec 编号）；实线箭头为合同／架构强前置，虚线箭头为软依赖或条件分支。左侧色条代表所属批次。
       </Text>
       <BatchLegend />
+      <StatusLegend />
       <Card>
         <CardBody>
           <DependencyGraph />
         </CardBody>
       </Card>
       <Text size="small" tone="tertiary">
-        依赖来源：各 Spec 正文、0.40 核心方向 §4.3／§5.5、Roadmap Checklist、G-SUITE closure Plan D 步、WRC01 Plan v1.2、0.35 遗留处置单第 7 节、REQ-0197 Plan v1.0、REQ-0212 正文。无上游依赖的 10 条（0192、0185、0167、0183、0129、0130、030-101 及 0.35 补证 0123、030-110、030-102）不画进图里。
+        依赖来源：各 Spec 正文、0.40 核心方向 §4.3／§5.5、Roadmap Checklist、G-SUITE closure Plan D 步、WRC01 Plan v1.2、0.35 遗留处置单第 7 节、REQ-0197 Plan v1.0、REQ-0212 正文。零前置 9 条已全部清账，剩余无上游依赖的 2 条条件就绪项（REQ-0192 待提交落盘 r3、REQ-0183 待 D3）不画进图里。
       </Text>
 
       <Divider />
@@ -458,8 +550,11 @@ export default function LucyV040S5BatchPlan() {
 
       <Divider />
 
-      <H2>3. 逐条明细</H2>
+      <H2>3. 逐条明细（剩余在途 22 条；0192 登记后降至 21 条）</H2>
       <ItemTable />
+
+      <H3>已清账（零前置 9 条；本轮追加 0161／0191）</H3>
+      <Table headers={["稳定 ID", "条目", "原批次", "结果", "证据"]} rows={CLEARED} striped />
 
       <Divider />
 
@@ -469,16 +564,16 @@ export default function LucyV040S5BatchPlan() {
       <H3>纪律提醒</H3>
       <Stack gap={4}>
         <Text size="small" tone="secondary">
-          候选隔离：批 2A 必须用同一干净候选（gitDirty=0）串行错峰跑；在批 2A 全部判定完成前（含返修候选），P2（0196/0115/0197）与批 4（0162）改动一律留在独立分支，禁止合入 lucy-v0.40 主干。
+          候选隔离：批 2A 必须用同一干净候选（gitDirty=0）串行错峰跑。0162／0196／0115／0161 已入主干；0197 按委托人明示准予已入主干（例外见 D10）；其余并行开发（feat/req0171-wave4a、feat/hph-b1-int 等）一律留在独立分支，直至批 2A 判定完成（含返修候选）。
         </Text>
         <Text size="small" tone="secondary">
-          禁止借绿：禁止拿邻套绿、预览臂绿或未提交工作线报告来升 S5；批 0 登记 REQ-0192 r3 前须先将报告合入 runs/。
+          禁止借绿与台账闭环：批 0 登记 REQ-0192 r3 前须先提交落盘 runs/ 并确认 QLA-03 载体口径；0162／0196／0115 的 Spec 阶段、INDEX 判定、常青池镜像已在工作区补齐，仍须提交并 pm:gaps:sync，不可只晋级支持矩阵不登测试台。
         </Text>
         <Text size="small" tone="secondary">
-          复测逐条有判：批 2B 与 P1（含 3 条 0.35 补证）锁仓前每条都要有判定：PASS 记 S5，否则写明去向，不得无记录滑入下一列车。
+          复测逐条有判：0.35 补证 3 条已全部沉降归档；剩余 GAP-LEGACY-CLOSEOUT 10 条（批 2B 9 条＋批 3 030-099）与 REQ-0183 锁仓前每条都要有明确判定：PASS 记 S5，否则写明去向，不得无记录滑入下一列车。
         </Text>
         <Text size="small" tone="secondary">
-          核心闸口径：REQ-0187 升 S5 只代表总册合同收口，体验闸要等批 4 的 B 档浏览器复验；规模闸除 0162 ≥8k 外还须验证后台进程有界与 0172 5k 宽角色；连接闸要求严格 PASS，S5 不够；波次 1 转绿还须撤除 Spec 头部的「验证后置」标记。
+          核心闸口径：REQ-0187 升 S5 只代表总册合同收口，体验闸要等批 4 的 B 档浏览器复验；REQ-0162 升 S5 只代表现行 2k–5k 合同收口，规模闸还须 ≥8k 升档、后台进程有界、0172 5k 宽角色与 REQ-0202 全套 PASS；连接闸要求严格 PASS，S5 不够；波次 1 转绿还须撤除 Spec 头部的「验证后置」标记。
         </Text>
         <Text size="small" tone="secondary">
           不改写已生效编排：与作战进度板、已确权 Plan（如 WRC01 v1.2 的 Gate A）口径不一致时，以已生效文件为准；要改，列为决策项由你确认后同步修订原文件。

@@ -1,0 +1,27 @@
+{
+  "tableDiff": {
+    "http": 200,
+    "ms": 4,
+    "body": {
+      "ok": true,
+      "data": {
+        "connectionId": "sqlite-demo",
+        "generation": 34,
+        "computedAt": "2026-12-06T13:29:44.639Z",
+        "schemas": [],
+        "eventCount": 0
+      }
+    }
+  },
+  "structDiff": {
+    "http": 400,
+    "ms": 1,
+    "body": {
+      "ok": false,
+      "error": {
+        "code": "BAD_REQUEST",
+        "message": "tables is required"
+      }
+    }
+  }
+}

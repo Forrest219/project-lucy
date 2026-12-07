@@ -3,9 +3,9 @@
 | 元数据 | 内容 |
 |---|---|
 | Suite ID | `UAT-SUITE-HIVE-CONNECTION-VERIFIED-FULL-LOOP` |
-| 总账 ID | **REQ-0197**（0.40 核心·波次 4·连接闸，承接 `REQ-0190` W4-4 与 L25-10） |
+| 总账 ID | **REQ-0197**（`v0.45.0`；原 0.40 波次 4·连接闸，2026-12-08 委托人授权移至 `v0.45.0` 上线） |
 | 目标 | 在隔离 Docker HiveServer2 环境中基于冻结样本验证 Hive 作为 Lucy 原生支持对象从「管理面 `/connections` 安全新建／编辑／删除／配置隔离 → 内置受管 Node.js HS2 Thrift Worker 真实连通与分区画像采集 → 发布语义资产与 `lucy_catalog` 披露 → 分区谓词门禁负控（JDBC=0，含精确稳定码）→ 有界等值／前缀／闭区间／非分区表与行策略合取问数及类型保真」全链路闭环，产出 `verified` 实机证据 |
-| 合同回链 | [Spec](../../../../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md) v1.3 SC-01–SC-12；[Plan](../../../../plans/lucy-20261206-hive-connection-verified-full-loop-plan.md) v1.3；[数据库支持矩阵](../../../../governance/database-support-matrix.md) |
+| 合同回链 | [Spec](../../../../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md) v1.4 SC-01–SC-12；[Plan](../../../../plans/lucy-20261206-hive-connection-verified-full-loop-plan.md) v1.4；[数据库支持矩阵](../../../../governance/database-support-matrix.md) |
 | 跑次 | 尚无（`NOT RUN`） |
 
 ## 必做环境与冻结样本真值
@@ -37,5 +37,5 @@
 
 ## 边界
 
-- 本轮代码合入 `lucy-v0.40`，Spec／Plan v1.3，阶段 `S3`。Docker 排练与正式 UAT 本轮未执行，测试台 `NOT RUN`，支持矩阵 `planned`。
-- 本套件 PASS 仅证明 Hive 达成波次 4 单引擎隔离 Docker 原生 `verified` 条件（不含客户专网 Kerberos/Knox 生产组合，后者归 `HIV25`），≠ 0.40 核心完成 ≠ 可上线。
+- 代码已合入 `lucy-v0.40`（`dd28cea5`），Spec／Plan v1.4，阶段 `S3`。2026-12-08 委托人授权将本条目标版本移至 `v0.45.0` 上线，不再要求 `0.40` 上线；Docker 排练与正式 UAT 随 `v0.45.0` 列车推进，测试台 `NOT RUN`，支持矩阵 `planned`。
+- 本套件 PASS 仅证明 Hive 达成单引擎隔离 Docker 原生 `verified` 条件（不含客户专网 Kerberos/Knox 生产组合，后者归 `HIV25`），≠ 可上线。

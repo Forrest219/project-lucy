@@ -1,0 +1,11 @@
+
+> webui@1.0.0 typecheck
+> tsc --noEmit --incremental false -p tsconfig.json
+
+server/__tests__/admin-tokens-wal-port.test.ts(191,34): error TS2540: Cannot assign to 'objectVersion' because it is a read-only property.
+server/admin/tokens.ts(978,104): error TS2339: Property 'reason' does not exist on type '({ readonly operationId?: string | undefined; } & { readonly status: "committed" | "replayed"; readonly policyRev: number; readonly ack: WalTokenPolicyAck | null; readonly result: WalTokenMutationResult; }) | ({ ...; } & { ...; })'.
+  Property 'reason' does not exist on type '{ readonly operationId?: string | undefined; } & { readonly status: "committed" | "replayed"; readonly policyRev: number; readonly ack: WalTokenPolicyAck | null; readonly result: WalTokenMutationResult; }'.
+server/admin/tokens.ts(1291,104): error TS2339: Property 'reason' does not exist on type '({ readonly operationId?: string | undefined; } & { readonly status: "committed" | "replayed"; readonly policyRev: number; readonly ack: WalTokenPolicyAck | null; readonly result: WalTokenMutationResult; }) | ({ ...; } & { ...; })'.
+  Property 'reason' does not exist on type '{ readonly operationId?: string | undefined; } & { readonly status: "committed" | "replayed"; readonly policyRev: number; readonly ack: WalTokenPolicyAck | null; readonly result: WalTokenMutationResult; }'.
+server/admin/tokens.ts(1692,104): error TS2339: Property 'reason' does not exist on type '({ readonly operationId?: string | undefined; } & { readonly status: "committed" | "replayed"; readonly policyRev: number; readonly ack: WalTokenPolicyAck | null; readonly result: WalTokenMutationResult; }) | ({ ...; } & { ...; })'.
+  Property 'reason' does not exist on type '{ readonly operationId?: string | undefined; } & { readonly status: "committed" | "replayed"; readonly policyRev: number; readonly ack: WalTokenPolicyAck | null; readonly result: WalTokenMutationResult; }'.

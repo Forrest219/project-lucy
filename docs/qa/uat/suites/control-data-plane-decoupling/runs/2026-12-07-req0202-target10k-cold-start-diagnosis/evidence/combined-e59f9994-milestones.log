@@ -1,0 +1,14 @@
+2026-12-07T05:27:29.934981008Z [lucy-supervisor] spawned lucy-control-plane pid=313 generation=1 (boot)
+2026-12-07T05:27:53.444421213Z [lucy-supervisor] ADMISSION PAUSE lucy-control-plane: tree RSS 610 MiB >= 576 MiB
+2026-12-07T05:27:53.703421755Z [lucy-split-test] child failed during activation (missing_confirmed_policy_preparation)
+2026-12-07T05:28:05.958204178Z [lucy-supervisor] RSS REPLACE lucy-control-plane: tree RSS 645 MiB >= 640 MiB; only lucy-control-plane is replaced
+2026-12-07T05:28:05.958327178Z [lucy-supervisor] stopping lucy-control-plane pid=313 generation=1 (rss-replace)
+2026-12-07T05:28:06.505334386Z [lucy-supervisor] spawned lucy-control-plane pid=488 generation=2 (backoff)
+2026-12-07T05:28:19.952679378Z [lucy-supervisor] ADMISSION PAUSE lucy-control-plane: tree RSS 596 MiB >= 576 MiB
+2026-12-07T05:28:20.879624712Z [lucy-split-test] child failed during activation (missing_confirmed_policy_preparation)
+2026-12-07T05:28:26.950345298Z [lucy-supervisor] RSS REPLACE lucy-control-plane: tree RSS 665 MiB >= 640 MiB; only lucy-control-plane is replaced
+2026-12-07T05:28:26.950378882Z [lucy-supervisor] stopping lucy-control-plane pid=488 generation=2 (rss-replace)
+2026-12-07T05:28:27.005284923Z [lucy-supervisor] spawned lucy-control-plane pid=563 generation=3 (backoff)
+2026-12-07T05:28:36.958785845Z [lucy-supervisor] ADMISSION PAUSE lucy-control-plane: tree RSS 606 MiB >= 576 MiB
+2026-12-07T05:28:46.453862793Z [lucy-split-test] child failed during activation (missing_confirmed_policy_preparation)
+2026-12-07T05:28:52.944418171Z [lucy-supervisor] lucy-control-plane pid=563 generation=3 is ready

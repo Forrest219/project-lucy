@@ -10,7 +10,7 @@
 
 1. 使用隔离 Compose 项目 `lucy-retest-split` 构建并启动 `split + WAL + 2C/4Gi` 栈（具体命令见 [fixtures.md](fixtures.md) §1，复用镜像务必带 `--no-build`）。
 2. 记录 `/api/health` 返回的 `gitSha`、`gitDirty`、`lucyVersion`、`imageId`，并确认容器内进程树包含 `lucy-supervisor` + `ktx-daemon` + `lucy-mcp-proxy` + `lucy-control-plane`。
-3. 执行 `npm run uat:scale-baseline:check:target-3m`（缺水位先跑 `ensure:target-3m`），确认退出码 **`0`**。
+3. 执行 `npm run uat:scale-baseline:check:target-3m`，确认退出码 **`0`**。水位不足时按 [新卷预检](fixtures.md#新卷预检) 补齐后复验。
 4. 启动全程伴随稳定性哨兵（贯穿当前层，层结束时 `SIGINT` 落盘）：
    ```bash
    node scripts/uat/stability-sentinel.mjs \
@@ -99,6 +99,7 @@
 ### HWS-06 — 万表冷启动稳态与 5,000 表宽角色打开（SC-06）
 
 - **对靶风险**：`REQ-0186` B1 跑次 Finding 1（10k 表 + `2C/4Gi` 冷启出现 `webui-replace`／`startup_deadline`／health flaky）及历史 [2026-11-17 冷启动探针超时 502/503](../../../../lessons/2026-11-17-k8s-upgrade-event-loop-readiness-timeout.md)。
+- **分进程冷启证据**：`REQ-0171 / D171-06` 已登记万表 split + WAL 启动在监听前发生控制面 RSS 替换。HWS-06 复验时留存目录扫描、首次就绪及控制面代次证据。[万表冷启动诊断](../control-data-plane-decoupling/runs/2026-12-07-req0202-target10k-cold-start-diagnosis/report.md)
 - **操作步骤**：
   1. 启动独立 `lucy-retest-10k` 隔离栈并确认 `npm run uat:scale-baseline:check:target-10k` 退出 `0`（发现 ≥10,000／启用 ≥8,000／`uat_role_wide_5k` ≥5,000）。
   2. 先在 `2C/4Gi` 门禁档执行 `docker restart lucy-retest-10k-lucy-1`，采样启动后 0–5 分钟的 `/api/livez`、`/api/readyz` 与容器日志（若 `2C/4Gi` 复现替换，再切 `4C/8Gi` 补测对照组以界定冗余底线）。

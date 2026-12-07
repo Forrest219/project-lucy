@@ -6,9 +6,9 @@
 | 稳定 ID | `REQ-0190` |
 | 类型 | `需求`（数据连接能力闭环与 `verified` 认证总册；各引擎实现可拆子 Spec 或承接既有条目） |
 | 优先级 | `P0`（入 [0.40 核心方向](../../roadmap/lucy-20261204-lucy-0-40-core-direction.md) 连接闸／波次 4） |
-| 阶段 | `S1`（非独立 Spec 伞形总册；工程合同由四条子 Spec `REQ-0191`／`0115`／`0196`／`0197` 分别承载，详见下文收口规则） |
+| 阶段 | `S1`（非独立 Spec 伞形总册；0.40 工程合同由三条子 Spec `REQ-0191`／`0115`／`0196` 承载，`REQ-0197` Hive 已于 2026-12-08 移至 `v0.45.0`，详见下文收口规则） |
 | 目标版本 | `v0.40.0` |
-| 授权边界 | 委托人 2026-12-05 明确将本条升级纳入 0.40 核心分母。**入池 ≠ 终稿确权 ≠ 开发授权**；未获各子项开发授权前禁改运行代码。**伞形收口规则（2026-12-06 明确）**：本条不重复另立第五份总册 Spec，当且仅当 ① 四条子项（`REQ-0191` SQLite、`REQ-0115` ClickHouse/DuckDB、`REQ-0196` SQL Server、`REQ-0197` Hive）全部达到 `S5.func` 且测试台 PASS，**且** ② `database-support-matrix.md` 与对外用户手册 `docs/user-guide/data-sources.html` 消除全部非 `verified` 过度承诺冲突（`GAP-DOC-OVERPROMISE` 清零，Athena/Oracle 不误列为已支持）时，本总册直接同步收口至 `S5.func` |
+| 授权边界 | 委托人 2026-12-05 明确将本条升级纳入 0.40 核心分母；**2026-12-08 委托人授权将 `REQ-0197`（Hive）移至 `v0.45.0` 上线，不再要求 `0.40` 上线**。**入池 ≠ 终稿确权 ≠ 开发授权**；未获各子项开发授权前禁改运行代码。**伞形收口规则（2026-12-08 修订）**：本条不重复另立总册 Spec，当且仅当 ① 0.40 范围三条子项（`REQ-0191` SQLite、`REQ-0115` ClickHouse/DuckDB、`REQ-0196` SQL Server）全部达到 `S5.func` 且测试台严格 PASS，**且** ② `database-support-matrix.md` 与对外用户手册 `docs/user-guide/data-sources.html` 消除全部非 `verified` 过度承诺冲突（`GAP-DOC-OVERPROMISE` 清零，Athena/Oracle 不误列为已支持）时，本总册直接同步收口至 `S5.func` |
 
 ## 来源与背景
 

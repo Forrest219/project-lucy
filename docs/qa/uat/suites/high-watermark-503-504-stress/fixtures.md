@@ -2,9 +2,16 @@
 
 > 数据规模与资源档下限以 [`scale-baseline.md`](../../scale-baseline.md) 为**唯一 SOT**（本文件只引用，不另写第二套计数口径）。
 
+## 新卷预检
+
+- 先检查端口和卷。示例端口如已占用，给本套件另选 loopback 端口，并同步更新 `LUCY_PUBLIC_MCP_URL` 和各探针参数。以 `docker compose config` 核对项目、卷、镜像及容器资源，造数脚本显式指定两个隔离容器。
+- 新卷先用 split 的 legacy 权威模式启动，运行对应的 `uat:scale-baseline:ensure:<profile>`，通过后再切 split + WAL 可写模式。核对 `stage-access-wal` 的迁移状态为 `completed`，并从 `.lucy-access/access.sqlite` 复核角色、Agent 和 Token 数量。既有 WAL 卷先做只读 `check`，需要补造 legacy 夹具时另建隔离卷。见 [WAL 灌数复盘](../../../../lessons/2026-12-06-gday0-uat-runbook-findings.md)。
+- 规模预检的 55 万追踪行包含 `trace_events` 与 `evidence_events`。隔离卷应同时造受 `reviewer_override`／`promoted` 保护的合成追踪和可清理的普通追踪，按默认保留策略运行一次后复核水位。原造数脚本只写普通追踪，满 55 万后仍可能被保留任务清到门槛以下。补齐夹具时先确认隔离卷归属并备份审计库。
+- 预检可使用已知的本地测试镜像。正式 HWS-R0 记录批 2A 候选的 `gitSha`、`gitDirty`、`imageId`，换镜像并切换 WAL 后重新检查两端入口和规模水位。在 Compose 合并校验因 `build.cache_from` 报错的本机环境，可用测试专属覆盖层固定镜像并只映射 split 运行时开关与 WAL 开关，再通过 `config` 和容器实际值复核配置。
+
 ## 1. Tier 1 隔离栈（`target-3m` + `split + WAL` + `2C/4Gi`）
 
-> 避坑提示：先用 `npm run demo:upgrade:split` 直接 `docker build` 本地镜像（避免 BuildKit `cache_from` 探镜像源挂起），随后叠加 WAL 与资源层时**必须带 `--no-build`**。默认保留卷内数据，**勿加 `--fresh`**。
+> 下方命令用于已完成新卷预检的隔离栈。正式候选用 `npm run demo:upgrade:split` 直接构建一次，随后叠加 WAL 与资源层时带 `--no-build`。默认保留卷内数据。
 
 ```bash
 export COMPOSE_PROJECT_NAME=lucy-retest-split
@@ -24,10 +31,9 @@ docker compose -p "${COMPOSE_PROJECT_NAME}" \
   -f deploy/compose/docker-compose.customer-stability.yml \
   up -d --force-recreate --no-build
 
-# 3) 校验并确保 target-3m 水位达标（≥12 连接 / ≥40 Schema / ≥3,200 启用表 / ≥200 Role / ≥500 Agent / 2C·4Gi）
+# 3) 复核 target-3m 水位（≥12 连接 / ≥40 Schema / ≥3,200 启用表 / ≥200 Role / ≥500 Agent / 2C·4Gi）
 export UAT_LUCY_CONTAINER="${COMPOSE_PROJECT_NAME}-lucy-1"
 export UAT_DEMO_DB_CONTAINER="${COMPOSE_PROJECT_NAME}-demo-db-1"
-npm run uat:scale-baseline:ensure:target-3m
 npm run uat:scale-baseline:check:target-3m
 ```
 
@@ -53,7 +59,7 @@ UAT_T3M_RELAX_RESOURCE=1 npm run uat:scale-baseline:check:target-3m
 
 ## 3. Tier 3 万表隔离栈（`target-10k` + `2C/4Gi`）
 
-必须使用独立项目与独立卷，严禁把万表夹具写入日常 demo 卷：
+使用已完成新卷预检的独立项目与独立卷：
 
 ```bash
 COMPOSE_PROJECT_NAME=lucy-retest-10k \
@@ -71,7 +77,6 @@ docker compose -p lucy-retest-10k \
 export UAT_LUCY_CONTAINER=lucy-retest-10k-lucy-1
 export UAT_DEMO_DB_CONTAINER=lucy-retest-10k-demo-db-1
 export LUCY_DEMO_WEBUI_HOST_PORT=55476
-npm run uat:scale-baseline:ensure:target-10k
 npm run uat:scale-baseline:check:target-10k
 ```
 

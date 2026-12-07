@@ -1,0 +1,14 @@
+2026-12-07T05:31:02.911881593Z [lucy-supervisor] spawned lucy-control-plane pid=337 generation=1 (boot)
+2026-12-07T05:31:06.691342386Z [hws-control-plane-phase] cold-entry {"rss":191033344,"heapTotal":59396096,"heapUsed":44762232,"external":5259722,"arrayBuffers":156364}
+2026-12-07T05:31:07.452070970Z [hws-control-plane-phase] before-catalog {"rss":241602560,"heapTotal":84140032,"heapUsed":52286208,"external":5211180,"arrayBuffers":107782}
+2026-12-07T05:31:28.931926258Z [lucy-supervisor] ADMISSION PAUSE lucy-control-plane: tree RSS 590 MiB >= 576 MiB
+2026-12-07T05:31:33.551987968Z [hws-control-plane-phase] after-catalog {"rss":434319360,"heapTotal":84774912,"heapUsed":65354856,"external":11041626,"arrayBuffers":5944401}
+2026-12-07T05:31:33.557911843Z [hws-control-plane-phase] before-audit-warmup {"rss":434450432,"heapTotal":84774912,"heapUsed":65617832,"external":11044026,"arrayBuffers":5946801}
+2026-12-07T05:31:33.558079343Z [hws-control-plane-phase] before-policy {"rss":434450432,"heapTotal":84774912,"heapUsed":65625888,"external":11044026,"arrayBuffers":5946801}
+2026-12-07T05:31:33.558160551Z [hws-control-plane-phase] before-cold-proof {"rss":434450432,"heapTotal":84774912,"heapUsed":65629136,"external":11044026,"arrayBuffers":5946801}
+2026-12-07T05:31:34.064424177Z [hws-control-plane-phase] before-effective-policy {"rss":442748928,"heapTotal":105181184,"heapUsed":88678840,"external":5204924,"arrayBuffers":107782}
+2026-12-07T05:31:34.836766719Z [hws-control-plane-phase] after-effective-policy {"rss":466190336,"heapTotal":109457408,"heapUsed":90726328,"external":5297127,"arrayBuffers":108182}
+2026-12-07T05:31:35.268536844Z [hws-control-plane-phase] before-acl-publication {"rss":472088576,"heapTotal":116047872,"heapUsed":97484624,"external":5296527,"arrayBuffers":107582}
+2026-12-07T05:31:35.346249844Z [hws-control-plane-phase] after-policy {"rss":479514624,"heapTotal":115191808,"heapUsed":68099256,"external":13159094,"arrayBuffers":2965642}
+2026-12-07T05:31:35.837602719Z [hws-control-plane-phase] before-listen {"rss":466067456,"heapTotal":116236288,"heapUsed":98795720,"external":5331278,"arrayBuffers":115978}
+2026-12-07T05:31:37.525841553Z [lucy-supervisor] lucy-control-plane pid=337 generation=1 is ready

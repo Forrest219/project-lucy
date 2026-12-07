@@ -1,0 +1,85 @@
+{
+  "cold": [
+    {
+      "label": "cold-1",
+      "peakMiB": 608.4,
+      "samples": 530,
+      "readySeconds": "11",
+      "replace": 0
+    },
+    {
+      "label": "cold-2",
+      "peakMiB": 577.8,
+      "samples": 559,
+      "readySeconds": "18",
+      "replace": 0
+    },
+    {
+      "label": "cold-3",
+      "peakMiB": 583,
+      "samples": 562,
+      "readySeconds": "25",
+      "replace": 0
+    },
+    {
+      "label": "cold-4",
+      "peakMiB": 586.9,
+      "samples": 581,
+      "readySeconds": "25",
+      "replace": 0
+    },
+    {
+      "label": "cold-5",
+      "peakMiB": 576.7,
+      "samples": 634,
+      "readySeconds": "40",
+      "replace": 0
+    }
+  ],
+  "writes": {
+    "noop": {
+      "n": 1,
+      "success": 0,
+      "codes": {
+        "0": 1
+      },
+      "wallP95ms": null
+    },
+    "preview": {
+      "n": 3,
+      "success": 2,
+      "codes": {
+        "0": 1,
+        "200": 2
+      },
+      "wallP95ms": 7141
+    },
+    "bind": {
+      "n": 10,
+      "success": 8,
+      "codes": {
+        "200": 8,
+        "0": 2
+      },
+      "wallP95ms": 35830
+    },
+    "narrow": {
+      "n": 10,
+      "success": 8,
+      "codes": {
+        "200": 8,
+        "0": 2
+      },
+      "wallP95ms": 53429
+    }
+  },
+  "preview": {},
+  "writePeakMiB": 570.6,
+  "events": {
+    "child_exit": 17,
+    "state_recovered": 15,
+    "child_spawn": 17,
+    "budget_verify": 7
+  },
+  "result": "ops=1 probe=0"
+}

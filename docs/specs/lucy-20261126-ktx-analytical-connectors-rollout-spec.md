@@ -3,11 +3,11 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | 渐进开放 KTX 已内置分析型连接器（ClickHouse / DuckDB）与 `verified` 认证 Spec |
-| 文档类型 / 版本 | 产品功能合同（数据连接闭环与 `verified` 认证）／**v1.0** |
+| 文档类型 / 版本 | 产品功能合同（数据连接闭环与 `verified` 认证）／**v1.2** |
 | 日期 / 目标版本 | 2026-12-06／产品线 `0.40.0`（`lucy-v0.40`） |
 | 功能编号 / 优先级 | **REQ-0115**／**P0（0.40 核心·波次 4·连接闸）**，承接总册 `REQ-0190`（W4-2） |
-| 阶段 | S3 |
-| 状态 | S3｜**v1.1；已获开发授权（2026-12-06），实施部分落地**：批次 1 隔离模块（`proxy/analytical-readonly-guard.ts` ClickHouse/DuckDB 双引擎只读守卫 + 140 用例）已合入；Task 1 KTX 兼容探测已完成（DuckDB 表名锁定**分支 B 裸表名**、`path` 键名、锁共存通过；见 `inbox/2026-12-06-p1-ktx-connector-probe.md`）；Task 2–4 类型注册/路径沙箱/接线、前端、Docker 夹具与实机取证未实施；测试台 `NOT RUN`（`UAT-SUITE-ANALYTICAL-CONNECTORS` 已登记）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 阶段 | S5 |
+| 状态 | S5｜**v1.2；功能合同收口（2026-12-07）**：批次 1–5 全部实施并合入 `lucy-v0.40`（合并提交 `61126d37`）；`UAT-SUITE-ANALYTICAL-CONNECTORS` 跑次 [`2026-12-07-antigravity-ana-r1`](../qa/uat/suites/analytical-connectors-full-loop/runs/2026-12-07-antigravity-ana-r1/report.md) **严格 PASS**（`ANA-R0`–`ANA-08` 全绿、零未闭合 Finding、前台 Chromium 1920×1080＋分列计时、`gitDirty=false`、DuckDB 样本 SHA-256 跑后不变）；ClickHouse 与 DuckDB（仅限受控本地文件场景）已在 [`database-support-matrix.md`](../governance/database-support-matrix.md) §3 晋级 `verified`；收口记录见 [`docs/reviews/2026-12-07-req0115-s5-closure-record.md`](../reviews/2026-12-07-req0115-s5-closure-record.md)；**≠ `REQ-0190` 闭口；≠ 连接闸全部完成；≠ 0.40 核心完成；≠ 可上线** |
 | 需求来源 | 委托人 2026-12-05 明确将 ClickHouse／DuckDB 升格纳入 0.40 核心连接闸（波次 4），要求由未开放直达 `verified` 状态；结合 [`docs/governance/database-support-matrix.md`](../governance/database-support-matrix.md) §3.1 盘点事实：KTX `0.16.0` `dist/connectors/` 已内置 `clickhouse` 与 `duckdb` 驱动，但 Lucy `DATABASE_TYPES`、服务端校验、库内发现／读表结构与实机证据尚未闭环 |
 | 实施主体 | `webui/src/lib/connectionId.ts`、`webui/server/model.ts`、`webui/server/sqlite-path-guard.ts`（泛化为本地文件数据库沙箱守卫）、`webui/server/project.ts`、`webui/server/index.ts`、`webui/server/live-catalog.ts`、`webui/server/live-tables.ts`、`webui/server/schema-structure.ts`、`webui/server/enabled-tables.ts`、`webui/server/semantic-query-bind.ts`、`webui/server/admin/live-discovery.ts`、`webui/server/proxy/acl.ts`、`webui/server/proxy/row-policy-capability.ts`、`webui/server/proxy/sqlite-readonly-guard.ts`（或共享分析型只读语句守卫）、`webui/src/components/CreateConnectionDrawer.tsx`、`webui/src/components/onboarding/Step1ConnectDb.tsx`、`webui/src/components/connections/EditConnectionDialog.tsx`、`webui/src/pages/connections/ConnectionOverview.tsx`、`webui/src/lib/setupAssistant.ts`、`webui/src/lib/liveCatalogEligibility.ts`、`deploy/compose/`、`scripts/smoke/`、`docs/governance/database-support-matrix.md`、`docs/governance/version-matrix.md`、`docs/user-guide/data-sources.html`；不修改 `@kaelio/ktx` 上游源码；不改 WebUI 主导航 IA |
 | 实施计划 | [Plan](../plans/lucy-20261126-ktx-analytical-connectors-rollout-plan.md) |
@@ -18,6 +18,7 @@
 
 | 版本 | 变更 |
 |---|---|
+| v1.2 | 2026-12-07 **S5 功能合同收口**：全部实施合入主干（`61126d37`）；`UAT-SUITE-ANALYTICAL-CONNECTORS` 跑次 `2026-12-07-antigravity-ana-r1` 严格 PASS（`ANA-R0`–`ANA-08` 全绿、零未闭合 Finding、前台浏览器分列计时、DuckDB 样本 SHA-256 跑后不变），ClickHouse／DuckDB 双引擎晋级 `verified`。**仅限本条收口：≠ `REQ-0190` 闭口；≠ 连接闸全部完成；≠ 0.40 核心完成；≠ 可上线。** |
 | v1.1 | 2026-12-06 开发授权生效（S3）：实施部分落地——批次 1 隔离模块 `proxy/analytical-readonly-guard.ts`（双引擎词法剥离、`__STR__` 占位、Replacement Scan/表函数/`INTO OUTFILE`/`SETTINGS` 拦截）+ 140 单测全绿；Task 1 KTX 实查完成（ClickHouse `ssl: true` 键、DuckDB `path` 键与**分支 B 裸表名**实测、锁共存通过、`readonly` 为 KTX 惰性死键），详见 `inbox/2026-12-06-p1-ktx-connector-probe.md`；其余 Task 未实施。 |
 | v1.0 | 2026-12-06 **终稿确权（S2）**：委托人明示确认推进至 `S2`（定稿 `v1.0`），同步配对 Plan、UAT 套件与三台账镜像；未获开发授权前禁改运行代码。 |
 | v0.4-draft | 2026-12-06 依 R2 独立对抗审阅（AR-01、AR-03–AR-10）二次加固修订：① **D3 闭合词法逃逸与 Replacement Scan 旁路**：词法剥离器补齐 ClickHouse `\'` 反斜杠转义与 `$tag$...$tag$`、DuckDB `E'...'`/`$$...$$` 与嵌套块注释 `/* ... /* ... */ ... */`，字面量替换为占位符 `__STR__` 并显式拦截 `FROM`/`JOIN __STR__`；扩充 ClickHouse（`cluster*`/`fileCluster`/`urlCluster`/`hdfsCluster`/`azureBlobStorage`/`gcs`/`oss`/`cosn`/`deltaLake`/`iceberg`/`hudi`/`mongodb`/`redis`/`sqlite`/`executablePool`/`dictionary`/`SETTINGS`）与 DuckDB（`sniff_csv`/`read_xlsx`/`st_read`/`csv_scan`/`json_scan`/`ndjson_scan`/`parquet_*`/`*_attach`/`duckdb_secrets`/`getenv`/`query_table`）黑名单；放行 ClickHouse 标量 CTE（`WITH expr AS alias SELECT`）与 `EXPLAIN PLAN/SYNTAX/AST SELECT`；移除已被 `ABSOLUTE_DENY_TOOLS` 拦截的 `sql_execution` 死表述，并要求 `acl.ts` `connectionId` 解析同步查 `"database"` 键；② **D1/D3 修正编辑路由动词与只读透传**：修正连接编辑路由为 `POST /api/connections/:connId/endpoint`，要求透传 `body.readonly` 并在 `updateConnectionEndpoint` 拒收 ClickHouse `readonly: false`（`400 CLICKHOUSE_READONLY_REQUIRED`）与强制回写 `readonly: true`；③ **D1/D4 补齐 `model.ts` `wireProtocol` 联合类型与 warm 路径**：纳入 `webui/server/model.ts`，扩展 `wireProtocol` 与 `readLiveTablesWarm` 覆盖 `clickhouse`/`duckdb`；④ **D4 修正 ClickHouse `system.columns` 可空/主键投影、SQLi 转义与 `defaultPresenceCheck` 函数名**：`per-table` SQL 字面量转义补齐反斜杠 `\\`，`system.columns` 显式投影 `is_nullable`/`column_key`，迭代解包外层 `LowCardinality`/`Nullable` 后再去类型参数，修正 `defaultPresenceCheck`（含 DuckDB 传 `driver: "duckdb"`）并在 Task 1 增加 DuckDB 跨进程文件锁共存实测；⑤ **D5/D6 补齐非均匀小数真值与发布包条款界定**：`orders` 金额改为非均匀小数（`East` `100.50/150.25/49.25`、`West` `120.75/79.25`、`North` `100.00`，总额仍为 `600.00`／`East` `300.00`）并冻结 `note`（含 `NULL`）与 `created_at` 时间戳；界定 `database-support-matrix.md` §6 Step 4 `release bundle` 条款归出包阶段。阶段严格保持 `S1`。 |
@@ -197,4 +198,4 @@ New terms:
 
 ### Follow-up Needed
 
-本稿现处 `S2｜v1.0`（终稿已确权，已完成 R1 F-01–F-12 与 R2 AR-01、AR-03–AR-10 独立对抗审阅加固），待委托人开发授权（S3）后进入实施；开发与隔离 Docker 冒烟、真实前台浏览器跑次（`UAT-SUITE-ANALYTICAL-CONNECTORS`）全绿并回填支持矩阵后方可收口（S5）。
+本稿已 `S5`（功能合同收口，2026-12-07）：实施已合入主干，`UAT-SUITE-ANALYTICAL-CONNECTORS` 跑次严格 PASS 并回填支持矩阵（ClickHouse／DuckDB 晋级 `verified`），收口记录见 [`docs/reviews/2026-12-07-req0115-s5-closure-record.md`](../reviews/2026-12-07-req0115-s5-closure-record.md)；仅限本条，≠ `REQ-0190` 闭口；≠ 0.40 核心完成；≠ 可上线。

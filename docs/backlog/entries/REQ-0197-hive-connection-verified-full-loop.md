@@ -1,14 +1,14 @@
-# REQ-0197：Hive 数据连接管理面接入与 Docker 实机 `verified` 认证（0.40 波次 4）
+# REQ-0197：Hive 数据连接管理面接入与 Docker 实机 `verified` 认证（移至 0.45）
 
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 | 常青需求池概念／需求正文（一需一档）。**不是**功能 Spec，**不构成**开发授权 |
 | 稳定 ID | `REQ-0197` |
-| 类型 | `需求`（数据连接能力闭环与 `verified` 认证；0.40 波次 4 子项，承接 `REQ-0190` W4-4 与 L25-10 执行波） |
-| 优先级 | `P0`（入 [0.40 核心方向](../../roadmap/lucy-20261204-lucy-0-40-core-direction.md) 连接闸／波次 4） |
+| 类型 | `需求`（数据连接能力闭环与 `verified` 认证；原 0.40 波次 4 子项，承接 `REQ-0190` W4-4 与 L25-10 执行波，2026-12-08 移至 `v0.45.0`） |
+| 优先级 | `P1`（`v0.45.0`；原 0.40 连接闸／波次 4，2026-12-08 委托人授权移至 `v0.45.0` 上线，不再要求 `0.40` 上线） |
 | 阶段 | `S3`（以配对 Spec 头部「阶段」为唯一事实源） |
-| 目标版本 | `v0.40.0` |
-| 授权边界 | 2026-12-06 已获开发授权。2026-12-07 委托人批准本次代码提前合入，Docker 排练本轮停止。 |
+| 目标版本 | `v0.45.0` |
+| 授权边界 | 2026-12-06 已获开发授权。2026-12-07 委托人批准本次代码提前合入，Docker 排练本轮停止。2026-12-08 委托人授权将本条目标版本移至 `v0.45.0` 上线，不再要求 `0.40` 上线及阻断 `0.40` 连接闸。 |
 
 ## 来源与背景
 
@@ -37,12 +37,11 @@
 
 ## 关联
 
-- Spec：[docs/specs/lucy-20261206-hive-connection-verified-full-loop-spec.md](../../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md)（`S3｜v1.3`）
+- Spec：[docs/specs/lucy-20261206-hive-connection-verified-full-loop-spec.md](../../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md)（`S3｜v1.4`）
 - 交叉审阅：[docs/reviews/2026-12-06-req0197-hive-connection-cross-review.md](../../reviews/2026-12-06-req0197-hive-connection-cross-review.md)
-- Plan：[docs/plans/lucy-20261206-hive-connection-verified-full-loop-plan.md](../../plans/lucy-20261206-hive-connection-verified-full-loop-plan.md)（`S3｜v1.3`）
+- Plan：[docs/plans/lucy-20261206-hive-connection-verified-full-loop-plan.md](../../plans/lucy-20261206-hive-connection-verified-full-loop-plan.md)（`S3｜v1.4`）
 - UAT：[UAT-SUITE-HIVE-CONNECTION-VERIFIED-FULL-LOOP](../../qa/uat/suites/hive-connection-verified-full-loop/suite.md)（`NOT RUN`）
 - 上游已收口 Spec：[Hive 问数执行侧 Spec](../../specs/lucy-20261030-hive-query-execution-spec.md) · [Hive 直连编译侧 Spec](../../specs/lucy-20261025-v0p25-hive-direct-connection-spec.md)
-- 伞形总册：[REQ-0190](REQ-0190-data-connections-verified-support.md)
-- 方向：[lucy-20261204-lucy-0-40-core-direction.md](../../roadmap/lucy-20261204-lucy-0-40-core-direction.md) §4.5／§5.4
-- 发版范围：[v0.40.0-scope.md](../../releases/v0.40.0-scope.md)
+- 原伞形总册：[REQ-0190](REQ-0190-data-connections-verified-support.md)
+- 发版范围：[v0.45.0-scope.md](../../releases/v0.45.0-scope.md)（原 [v0.40.0-scope.md](../../releases/v0.40.0-scope.md)）
 - 常青需求池：[../README.md](../README.md)

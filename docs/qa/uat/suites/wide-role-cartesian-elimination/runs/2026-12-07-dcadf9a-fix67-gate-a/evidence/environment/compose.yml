@@ -1,0 +1,19 @@
+services:
+  demo-db:
+    volumes:
+      - wrc03-mysql:/var/lib/mysql
+  lucy-data-init:
+    image: project-lucy:wrc-fix67-dcadf9a
+    pull_policy: never
+  lucy:
+    image: project-lucy:wrc-fix67-dcadf9a
+    pull_policy: never
+    cpus: 2.0
+    mem_limit: 4g
+volumes:
+  lucy-demo-data:
+    name: lucy-wrc-fix67-next-data
+    external: true
+  wrc03-mysql:
+    name: lucy-wrc-fix67-next-mysql
+    external: true

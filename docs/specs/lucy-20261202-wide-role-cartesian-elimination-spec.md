@@ -19,6 +19,7 @@
 
 ## 修订记录
 
+- 修订提案（2026-12-07，待委托人对 B3／B4 确权；不改阶段与状态行）。承接 [REQ-0213](../backlog/entries/REQ-0213-high-pressure-hardening.md) 的 `SC-09`、`SC-10`，新增「高压加固补充合同（预览摘要化与快确认次序）」一节。运行代码待对应批次确权后方可改。
 - v1.0（2026-12-03）。委托人确认 REQ-0172 审核通过，冻结 `8e04624b` 上的 v0.4-draft 功能合同与验收标准，阶段升 S2。
 - v0.4-draft（2026-12-03）。对应二次复审 B-1／B-2、H-1 至 H-3、M-1／M-2 与 L-1，冻结预览凭据协议、权威目录证据和兼容回退，补去重顺序、写回及锁内共享上下文，校正伪代码、测试台与基线。
 - v0.3-draft（2026-12-02）。按委托人授权修订 Spec／Plan／UAT。补组级谓词编译分桶、选择器计数、快确认与严格复算的分支合同、密集角色计数和 UAT 错误码。
@@ -147,6 +148,21 @@
 - **访问关系图（`access-map.ts`）**：
   - `countOrphanGrants` 预建 `sourceMapIndex`（按 `sourceName` 与 `connection::schema::table` 建 `Set/Map`），消除每个声明表名对 `sourceMapEntries` 的线性 `.filter()`；
   - `foldAccessMapGraph` 预建 `nodeById: Map<string, GraphNode>`，消除边循环内 `graph.nodes.find(...)`。
+
+## 高压加固补充合同（预览摘要化与快确认次序，REQ-0213 提案）
+
+本节为修订提案，待委托人确权后生效。验收映射 [REQ-0213 Spec](lucy-20261207-high-pressure-hardening-spec.md) 的 `SC-09`、`SC-10` 与套件用例 `HPH-09`、`HPH-10`。
+
+### 预览摘要化与切片让出（`SC-09`，B3）
+
+- **合同**：影响面按「角色到成员」索引求取，同一角色组合只编译一次；逐表预览循环按片让出事件循环。对 `roleCompileMemo` 与现行预览结果逐表等价；`previewProof`、确认对象与 `409 ROW_POLICY_PREVIEW_REQUIRED` 语义不变。
+- **前置**：REQ-0213 的 `SC-02`（请求级截止）、`SC-03`（交互重活准入）、`SC-04`（同键合并）已合入，避免同一文件在同批并改。
+- **验收**：200 表 × 20 可达 Agent 暖预览 P95 ≤ 1.5 秒（沿用 SC-03）；预览期间 `eventLoop.p99Ms` ≤ 250 ms。
+
+### 快确认次序（`SC-10`，B4 数据门控）
+
+- **合同变更**：快确认（B-2）的实施次序放到 D171-07 之后。开工判据：B2 后 HWS-02 并发写仍排队超时，且已有可证明的发布基线夹具（候选当前 `readPublishAuthority` 返回 `unavailable / baseline_missing`）。不满足判据则登记「不开工，附数据」，不改本 Spec 其余合同。
+- **实施方案**：见 [快确认 Plan](../plans/lucy-20261207-row-policy-fast-confirm-authority-plan.md)。
 
 ## 核心流程（伪代码）
 

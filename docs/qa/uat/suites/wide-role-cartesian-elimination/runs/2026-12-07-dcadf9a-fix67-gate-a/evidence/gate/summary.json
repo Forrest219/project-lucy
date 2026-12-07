@@ -1,0 +1,82 @@
+{
+  "cold": [
+    {
+      "label": "cold-1",
+      "peakMiB": 571.1,
+      "samples": 378,
+      "readySeconds": "10",
+      "replace": 0
+    },
+    {
+      "label": "cold-2",
+      "peakMiB": 586.5,
+      "samples": 378,
+      "readySeconds": "11",
+      "replace": 0
+    },
+    {
+      "label": "cold-3",
+      "peakMiB": 561,
+      "samples": 379,
+      "readySeconds": "11",
+      "replace": 0
+    },
+    {
+      "label": "cold-4",
+      "peakMiB": 577.4,
+      "samples": 383,
+      "readySeconds": "11",
+      "replace": 0
+    },
+    {
+      "label": "cold-5",
+      "peakMiB": 570.7,
+      "samples": 378,
+      "readySeconds": "11",
+      "replace": 0
+    }
+  ],
+  "writes": {
+    "noop": {
+      "n": 1,
+      "success": 1,
+      "codes": {
+        "200": 1
+      },
+      "wallP95ms": 1982
+    },
+    "preview": {
+      "n": 3,
+      "success": 3,
+      "codes": {
+        "200": 3
+      },
+      "wallP95ms": 1328
+    },
+    "bind": {
+      "n": 10,
+      "success": 10,
+      "codes": {
+        "200": 10
+      },
+      "wallP95ms": 3441
+    },
+    "narrow": {
+      "n": 10,
+      "success": 10,
+      "codes": {
+        "200": 10
+      },
+      "wallP95ms": 2607
+    }
+  },
+  "preview": {},
+  "writePeakMiB": 497.9,
+  "events": {
+    "child_exit": 15,
+    "state_recovered": 15,
+    "child_spawn": 15,
+    "budget_verify": 5
+  },
+  "result": "ops=0 probe=0"
+}

@@ -1,0 +1,6 @@
+{"ts":"2026-12-07T04:01:36.329Z","type":"child_exit","child":"lucy-control-plane","pid":291,"generation":6,"detail":{"code":-1,"reason":"probe-stall","signal":"killed"}}
+{"ts":"2026-12-07T04:01:36.350Z","type":"child_spawn","child":"lucy-control-plane","pid":759,"generation":7,"detail":{"reason":"backoff"}}
+{"ts":"2026-12-07T04:01:36.666Z","type":"budget_verify","child":"lucy-control-plane","pid":759,"generation":7,"detail":{"cpus":"4","nice":10,"threads":8}}
+{"ts":"2026-12-07T04:13:19.755Z","type":"child_exit","child":"lucy-control-plane","pid":759,"generation":7,"detail":{"code":-1,"reason":"probe-stall","signal":"killed"}}
+{"ts":"2026-12-07T04:13:20.046Z","type":"child_spawn","child":"lucy-control-plane","pid":2176,"generation":8,"detail":{"reason":"backoff"}}
+{"ts":"2026-12-07T04:13:20.680Z","type":"budget_verify","child":"lucy-control-plane","pid":2176,"generation":8,"detail":{"cpus":"4","nice":10,"threads":6}}

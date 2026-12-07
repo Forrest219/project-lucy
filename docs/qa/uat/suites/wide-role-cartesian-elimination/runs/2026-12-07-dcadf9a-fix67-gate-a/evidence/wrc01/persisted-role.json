@@ -1,0 +1,10 @@
+{
+  "description": "WRC-01 r161 browser round 2",
+  "tables": 2800,
+  "groups": [
+    {
+      "names": 200,
+      "predicates": 1
+    }
+  ]
+}

@@ -1,0 +1,197 @@
+{
+  "web": "http://127.0.0.1:58249",
+  "role": "uat_role_wide_3k",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "browser": "Google Chrome (Playwright channel=chrome, headless=false)",
+  "rounds": [
+    {
+      "round": 1,
+      "openToEditableMs": 1354,
+      "visibility": "visible",
+      "focused": true,
+      "description": "WRC-01 r161 browser round 1",
+      "clickSaveToReviewMs": 5332,
+      "confirmEnabledWhileRowPreviewPending": true,
+      "clickSaveToRowPreviewOkMs": 7453,
+      "confirmToDoneMs": 6844,
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/api/admin/roles/preview-row-policy",
+          "status": 200,
+          "code": null,
+          "ok": true,
+          "apiMs": 7273
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/admin/roles/uat_role_wide_3k",
+          "status": 200,
+          "code": null,
+          "ok": true,
+          "apiMs": 4602,
+          "body": {
+            "dryRun": true,
+            "selectors": 2,
+            "tables": 2800,
+            "scopedGroups": [
+              {
+                "names": 200,
+                "predicates": 1
+              }
+            ],
+            "hasSourceName": false,
+            "sourceNamePaths": [],
+            "topKeys": [
+              "dryRun",
+              "patch",
+              "baseObjectVersion"
+            ],
+            "hasBaseObjectVersion": true,
+            "hasPreviewToken": false,
+            "hasOperationId": false
+          }
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/admin/roles/uat_role_wide_3k",
+          "status": 200,
+          "code": null,
+          "ok": true,
+          "apiMs": 5906,
+          "body": {
+            "dryRun": false,
+            "selectors": 2,
+            "tables": 2800,
+            "scopedGroups": [
+              {
+                "names": 200,
+                "predicates": 1
+              }
+            ],
+            "hasSourceName": true,
+            "sourceNamePaths": [
+              "$.rowPolicyConfirmation.affectedTables[].sourceName"
+            ],
+            "topKeys": [
+              "dryRun",
+              "patch",
+              "rowPolicyConfirmation",
+              "baseObjectVersion",
+              "previewToken",
+              "operationId",
+              "compileInputsDigest"
+            ],
+            "hasBaseObjectVersion": true,
+            "hasPreviewToken": true,
+            "hasOperationId": true
+          }
+        }
+      ],
+      "toasts": [
+        "Role 已保存 · policyVersion=wal-70-dc026…"
+      ],
+      "allowLengths": [
+        28351,
+        28351
+      ]
+    },
+    {
+      "round": 2,
+      "openToEditableMs": 1864,
+      "visibility": "visible",
+      "focused": true,
+      "description": "WRC-01 r161 browser round 2",
+      "clickSaveToReviewMs": 3906,
+      "confirmEnabledWhileRowPreviewPending": true,
+      "clickSaveToRowPreviewOkMs": 4193,
+      "confirmToDoneMs": 6428,
+      "requests": [
+        {
+          "method": "POST",
+          "path": "/api/admin/roles/preview-row-policy",
+          "status": 200,
+          "code": null,
+          "ok": true,
+          "apiMs": 4064
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/admin/roles/uat_role_wide_3k",
+          "status": 200,
+          "code": null,
+          "ok": true,
+          "apiMs": 3222,
+          "body": {
+            "dryRun": true,
+            "selectors": 2,
+            "tables": 2800,
+            "scopedGroups": [
+              {
+                "names": 200,
+                "predicates": 1
+              }
+            ],
+            "hasSourceName": false,
+            "sourceNamePaths": [],
+            "topKeys": [
+              "dryRun",
+              "patch",
+              "baseObjectVersion"
+            ],
+            "hasBaseObjectVersion": true,
+            "hasPreviewToken": false,
+            "hasOperationId": false
+          }
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/admin/roles/uat_role_wide_3k",
+          "status": 200,
+          "code": null,
+          "ok": true,
+          "apiMs": 5575,
+          "body": {
+            "dryRun": false,
+            "selectors": 2,
+            "tables": 2800,
+            "scopedGroups": [
+              {
+                "names": 200,
+                "predicates": 1
+              }
+            ],
+            "hasSourceName": true,
+            "sourceNamePaths": [
+              "$.rowPolicyConfirmation.affectedTables[].sourceName"
+            ],
+            "topKeys": [
+              "dryRun",
+              "patch",
+              "rowPolicyConfirmation",
+              "baseObjectVersion",
+              "previewToken",
+              "operationId",
+              "compileInputsDigest"
+            ],
+            "hasBaseObjectVersion": true,
+            "hasPreviewToken": true,
+            "hasOperationId": true
+          }
+        }
+      ],
+      "toasts": [
+        "Role 已保存 · policyVersion=wal-71-ecc19…"
+      ],
+      "allowLengths": [
+        28351,
+        28351
+      ]
+    }
+  ],
+  "failures": [],
+  "allowIdempotent": true
+}

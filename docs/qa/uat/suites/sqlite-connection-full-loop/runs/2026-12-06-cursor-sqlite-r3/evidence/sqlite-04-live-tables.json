@@ -1,0 +1,28 @@
+{
+  "http": 200,
+  "ms": 3,
+  "body": {
+    "ok": true,
+    "data": {
+      "status": "ok",
+      "connectionId": "sqlite-demo",
+      "schema": "main",
+      "tables": [
+        {
+          "table": "orders",
+          "tableType": "BASE TABLE",
+          "columnCount": 0
+        },
+        {
+          "table": "people",
+          "tableType": "BASE TABLE",
+          "columnCount": 0
+        }
+      ],
+      "fetchedAt": "2026-12-06T13:29:44.624Z",
+      "cached": false,
+      "latencyMs": 0,
+      "wireProtocol": "unknown"
+    }
+  }
+}

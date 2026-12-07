@@ -1,0 +1,138 @@
+{
+  "config_audit_entries": [
+    {
+      "id": 4,
+      "ts": "2026-12-06T13:28:53.647Z",
+      "actor": "local-admin",
+      "actorType": "ui_admin",
+      "filePath": "ktx.yaml",
+      "changeType": "connection_endpoint_update",
+      "assetKind": "governance",
+      "targetId": "sqlite-demo",
+      "oldSummary": {
+        "path": "data/sqlite-demo-fixture.sqlite"
+      },
+      "newSummary": {
+        "connectionId": "sqlite-demo",
+        "path": "data/copy.sqlite",
+        "testStatus": "ok"
+      },
+      "diff": "Index: ktx.yaml\n===================================================================\n--- ktx.yaml\tcurrent\n+++ ktx.yaml\tproposed\n@@ -25,7 +25,7 @@\n     wire_protocol: sqlite\n     readonly: true\n     enabled_tables: []\n-    path: data/sqlite-demo-fixture.sqlite\n+    path: data/copy.sqlite\n     schemas:\n       - main\n storage:\n",
+      "writeStatus": "committed"
+    },
+    {
+      "id": 3,
+      "ts": "2026-12-06T13:27:10.029Z",
+      "actor": "local-admin",
+      "actorType": "ui_admin",
+      "filePath": "ktx.yaml",
+      "changeType": "connection_create",
+      "assetKind": "governance",
+      "targetId": "sqlite-demo",
+      "oldSummary": {
+        "connections": "unchanged"
+      },
+      "newSummary": {
+        "connectionId": "sqlite-demo",
+        "secretRelPath": "",
+        "passwordBytes": 0,
+        "driver": "sqlite",
+        "host": "",
+        "database": "data/sqlite-demo-fixture.sqlite",
+        "username": "",
+        "testStatus": "ok"
+      },
+      "diff": "Index: ktx.yaml\n===================================================================\n--- ktx.yaml\tcurrent\n+++ ktx.yaml\tproposed\n@@ -19,6 +19,15 @@\n       - ops_table_adoption\n     schemas:\n       - main\n+  sqlite-demo:\n+    driver: sqlite\n+    engine: sqlite\n+    wire_protocol: sqlite\n+    readonly: true\n+    enabled_tables: []\n+    path: data/sqlite-demo-fixture.sqlite\n+    schemas:\n+      - main\n storage:\n   state: sqlite\n   search: sqlite-fts5\n@@ -43,4 +52,4 @@\n       - wiki_search\n       - sl_read_source\n setup:\n-  database_connection_ids: []\n+  database_connection_ids: [ sqlite-demo ]\n",
+      "writeStatus": "committed"
+    },
+    {
+      "id": 2,
+      "ts": "2026-12-06T13:24:08.748Z",
+      "actor": "owner",
+      "actorType": "ui_admin",
+      "source": "webui_admin_auth",
+      "filePath": "webui/config/admins.yaml",
+      "changeType": "admin_bootstrap",
+      "assetKind": "governance",
+      "targetId": "owner",
+      "oldSummary": {
+        "count": 0
+      },
+      "newSummary": {
+        "count": 1,
+        "id": "owner",
+        "role": "owner"
+      },
+      "diff": "Index: webui/config/admins.yaml\n===================================================================\n--- webui/config/admins.yaml\tcurrent\n+++ webui/config/admins.yaml\tproposed\n@@ -0,0 +1,9 @@\n+version: \"1\"\n+admins:\n+  - id: owner\n+    account_uid: e009aa69-8240-49ff-a430-9c7b7ac369d1\n+    display_name: SQLite Demo Owner\n+    password_hash: [REDACTED]\n+    role: owner\n+    enabled: true\n+    created_at: 2026-12-06T13:24:08.741Z\n",
+      "requestId": "req-p",
+      "writeStatus": "committed"
+    }
+  ],
+  "edit_readonly_false": {
+    "http": 400,
+    "body": {
+      "ok": false,
+      "error": {
+        "code": "SQLITE_READONLY_REQUIRED",
+        "message": "SQLite 连接必须只读：readonly 不能为 false"
+      }
+    }
+  },
+  "lucy_ops_edit": {
+    "http": 400,
+    "body": {
+      "ok": false,
+      "error": {
+        "code": "CONNECTION_ENDPOINT_FORBIDDEN",
+        "message": "连接「lucy-ops」禁止在界面编辑服务器地址"
+      }
+    }
+  },
+  "lucy_ops_delete": {
+    "http": 400,
+    "body": {
+      "ok": false,
+      "error": {
+        "code": "OPS_EVIDENCE_CONNECTION_PROTECTED",
+        "message": "运维问数连接不能删除"
+      }
+    }
+  },
+  "restore": {
+    "http": 200,
+    "ms": 2409,
+    "body": {
+      "ok": true,
+      "data": {
+        "written": true,
+        "auditId": 5,
+        "connection": {
+          "id": "sqlite-demo",
+          "driver": "sqlite",
+          "engine": "sqlite",
+          "wireProtocol": "unknown",
+          "r1Target": false,
+          "readOnlyExpected": true,
+          "database": "data/sqlite-demo-fixture.sqlite",
+          "schemas": [
+            "main"
+          ],
+          "enabledTables": []
+        },
+        "test": {
+          "status": "ok",
+          "message": "Connection test passed: sqlite-demo\nDriver: sqlite\nStatus: ok",
+          "durationMs": 516
+        },
+        "presence": {
+          "status": "ok",
+          "missingEnabledTables": []
+        },
+        "executionRuntimePending": false,
+        "executionRuntimeAck": true,
+        "executionRuntimeStatus": "ok",
+        "executionDecisionReason": "allowed"
+      }
+    }
+  }
+}

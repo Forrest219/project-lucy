@@ -1,0 +1,317 @@
+0.00s busy=145ms gc=35ms 79 (anon) server/access-store/wal-reader.ts:1  <=  stringifySafe server/yaml-safe.ts:1 | 5 (anon) server/access-store/wal-reader.ts:1  <=  readWalAccessDocument server/access-store/wal-document.ts:1
+0.25s busy=185ms gc=53ms 127 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1
+0.50s busy=191ms gc=53ms 75 (anon) server/admin/agents.ts:25  <=  (anon) server/admin/agents.ts:25 | 46 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1
+0.75s busy=279ms gc=67ms 70 (anon) server/admin/agents.ts:25  <=  (anon) server/admin/agents.ts:25 | 55 buildSharedCompileContext server/admin/agents.ts:22  <=  parseAccessConfigText server/proxy/identity.ts:1
+1.00s busy=225ms gc=73ms 80 buildSharedCompileContext server/admin/agents.ts:22  <=  parseAccessConfigText server/proxy/identity.ts:1 | 29 loadConfig server/proxy/identity.ts:1  <=  loadConfig server/proxy/identity.ts:1
+1.25s busy=280ms gc=55ms 121 loadConfig server/proxy/identity.ts:1  <=  loadConfig server/proxy/identity.ts:1 | 37 readAccessYaml server/admin/agents.ts:1  <=  readAccessYaml server/admin/agents.ts:1
+1.50s busy=269ms gc=83ms 75 readAccessYaml server/admin/agents.ts:1  <=  readAccessYaml server/admin/agents.ts:1 | 54 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1
+1.75s busy=266ms gc=73ms 119 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1 | 49 (anon) server/access-store/wal-reader.ts:1  <=  stringifySafe server/yaml-safe.ts:1
+2.00s busy=263ms gc=73ms 151 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1 | 16 canonicalAccessDocumentDigest server/access-store/wal-write-service.ts:1  <=  stringifySafe server/yaml-safe.ts:1
+2.25s busy=258ms gc=89ms 122 canonicalAccessDocumentDigest server/access-store/wal-write-service.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1 | 33 canonicalAccessDocumentDigest server/access-store/wal-write-service.ts:1  <=  stringifySafe server/yaml-safe.ts:1
+2.50s busy=276ms gc=76ms 135 digestCandidateConfig server/runtime/split-wal-write-runtime.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1 | 37 digestCandidateConfig server/runtime/split-wal-write-runtime.ts:1  <=  stringifySafe server/yaml-safe.ts:1
+2.75s busy=269ms gc=80ms 144 canonicalAccessDocumentDigest server/access-store/wal-write-service.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1 | 40 canonicalAccessDocumentDigest server/access-store/wal-write-service.ts:1  <=  stringifySafe server/yaml-safe.ts:1
+3.00s busy=136ms gc=37ms 62 canonicalAccessDocumentDigest server/access-store/wal-write-service.ts:1  <=  stringifySafe server/yaml-safe.ts:1 | 18 canonicalAccessDocumentDigest server/access-store/wal-write-service.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1
+3.25s busy=253ms gc=70ms 173 canonicalAccessDocumentDigest server/access-store/wal-write-service.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1
+3.50s busy=177ms gc=39ms 121 canonicalAccessDocumentDigest server/access-store/wal-write-service.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1
+3.75s busy=133ms gc=25ms 15 (anon) server/config-digest.ts:1  <=  stableJson server/config-digest.ts:1 | 14 canonicalAccessDocumentDigest server/access-store/wal-write-service.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1
+4.00s busy=207ms gc=55ms 88 (anon) server/access-store/wal-reader.ts:1  <=  stringifySafe server/yaml-safe.ts:1 | 54 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1
+4.25s busy=264ms gc=74ms 178 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1 | 2 (anon) server/config-digest.ts:1  <=  stableJson server/config-digest.ts:1
+4.50s busy=130ms gc=79ms 81 commitEffectivePolicyUnlocked server/proxy/acl.ts:1  <=  commitEffectivePolicyUnlocked server/proxy/acl.ts:1 | 5 (anon) server/config-digest.ts:1  <=  stableJson server/config-digest.ts:1
+4.75s busy=254ms gc=39ms 120 commitEffectivePolicyUnlocked server/proxy/acl.ts:1  <=  commitEffectivePolicyUnlocked server/proxy/acl.ts:1 | 18 buildSourceMapFromDisk server/proxy/acl.ts:1  <=  buildSourceMapFromDisk server/proxy/acl.ts:1
+5.00s busy=241ms gc=45ms 23 readProject server/project.ts:1  <=  readProject server/project.ts:1 | 15 (anon) server/config-digest.ts:1  <=  stableJson server/config-digest.ts:1
+5.25s busy=248ms gc=58ms 97 prepareCommittedPolicy server/runtime/split-wal-write-runtime.ts:13  <=  parseAccessConfigText server/proxy/identity.ts:1 | 10 loadPhysicalColumnsWithProvenance server/proxy/row-policy-catalog.ts:1  <=  resolveManifestFilePath server/proxy/row-policy-catalog.ts:1
+5.50s busy=266ms gc=67ms 80 prepareCommittedPolicy server/runtime/split-wal-write-runtime.ts:13  <=  parseAccessConfigText server/proxy/identity.ts:1 | 48 (anon) server/access-store/wal-reader.ts:1  <=  stringifySafe server/yaml-safe.ts:1
+5.75s busy=237ms gc=58ms 124 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1 | 23 readProject server/project.ts:1  <=  readProject server/project.ts:1
+6.50s busy=51ms gc=28ms 30 (anon) server/access-store/wal-reader.ts:1  <=  stringifySafe server/yaml-safe.ts:1 | 3 readWalAccessDocument server/access-store/wal-document.ts:1  <=  projectWalAccessDocument server/access-store/wal-document.ts:1
+6.75s busy=127ms gc=35ms 56 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1 | 31 (anon) server/access-store/wal-reader.ts:1  <=  stringifySafe server/yaml-safe.ts:1
+7.00s busy=147ms gc=47ms 101 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1
+7.25s busy=121ms gc=34ms 60 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1 | 9 (anon) server/config-digest.ts:1  <=  stableJson server/config-digest.ts:1
+7.50s busy=76ms gc=16ms 52 loadConfig server/proxy/identity.ts:1  <=  loadConfig server/proxy/identity.ts:1
+7.75s busy=92ms gc=39ms 63 loadConfig server/proxy/identity.ts:1  <=  loadConfig server/proxy/identity.ts:1
+8.00s busy=104ms gc=39ms 71 loadConfig server/proxy/identity.ts:1  <=  loadConfig server/proxy/identity.ts:1
+8.25s busy=63ms gc=7ms 7 buildSourceMapFromDisk server/proxy/acl.ts:1  <=  buildSourceMapFromDisk server/proxy/acl.ts:1 | 4 loadConfig server/proxy/identity.ts:1  <=  loadConfig server/proxy/identity.ts:1
+window=8341ms busy=6235ms gc=1704ms
+-- top inclusive app frames (ms)
+  3141 parseAccessConfigText server/proxy/identity.ts:1
+  2295 loadColdProof server/access-store/wal-reader.ts:1
+  2294 (anon) server/access-store/wal-reader.ts:1
+  1542 (anon) server/admin/agents.ts:25
+  1383 persistValidatedCandidate server/runtime/split-wal-write-runtime.ts:13
+  1154 canonicalAccessDocumentDigest server/access-store/wal-write-service.ts:1
+  1110 (anon) server/runtime/split-wal-write-runtime.ts:1
+   959 (anon) server/runtime/split-wal-write-runtime.ts:13
+   955 submit server/access-store/wal-write-service.ts:5
+   924 (anon) server/access-store/wal-write-service.ts:5
+   921 stringifySafe server/yaml-safe.ts:1
+   809 activateCommittedRevision server/runtime/split-wal-write-runtime.ts:1
+   685 readSnapshot server/runtime/split-wal-write-runtime.ts:13
+   644 readConsistentState server/runtime/split-wal-write-runtime.ts:4
+   527 commitGuardedWalChange server/access-store/guarded-wal-commit.ts:3
+   507 activatePolicy server/runtime/split-wal-write-runtime.ts:1
+   507 (anon) server/access-store/guarded-wal-commit.ts:4
+   505 loadConfig server/proxy/identity.ts:1
+   404 runRolesAgentPublishWindow.mapPublishBusyToAccessWrite server/admin/access-roles-agent-concurrent-edit.ts:1
+   367 commitEffectivePolicyUnlocked server/proxy/acl.ts:1
+   279 prepareCommittedPolicy server/runtime/split-wal-write-runtime.ts:13
+   277 digestCandidateConfig server/runtime/split-wal-write-runtime.ts:1
+   270 readWriterState server/runtime/split-wal-write-runtime.ts:1
+   269 buildSharedCompileContext server/admin/agents.ts:22
+   164 computeAccessConfigDigest server/proxy/acl.ts:1
+   164 readAccessYaml server/admin/agents.ts:1
+   158 stableJson server/config-digest.ts:1
+   158 stableJson server/proxy/acl.ts:1
+   145 (anon) server/config-digest.ts:1
+   133 readProject server/project.ts:1
+-- top self (ms)
+   727 next node_modules/yaml/dist/parse/parser.js:176
+   320 parseDocument node_modules/yaml/dist/parse/lexer.js:319
+   263 foldLines node_modules/yaml/dist/compose/resolve-flow-scalar.js:76
+   245 parseNext node_modules/yaml/dist/parse/lexer.js:225
+   238 blockMap node_modules/yaml/dist/parse/parser.js:484
+   220 step node_modules/yaml/dist/parse/parser.js:240
+   188 lex node_modules/yaml/dist/parse/lexer.js:152
+   174 parse node_modules/yaml/dist/parse/parser.js:165
+   150 parsePlainScalar node_modules/yaml/dist/parse/lexer.js:572
+   139 NodeBase node_modules/yaml/dist/nodes/Node.js:8
+   137 plainString node_modules/yaml/dist/stringify/stringifyString.js:251
+   130 stableJson server/config-digest.ts:1
+   124 composeScalar node_modules/yaml/dist/compose/compose-scalar.js:8
+   114 stringifyPair node_modules/yaml/dist/stringify/stringifyPair.js:8
+   112 parseLineStart node_modules/yaml/dist/parse/lexer.js:287
+== noop-req
+window=12137ms busy=7ms gc=2ms
+-- top inclusive app frames (ms)
+     1 (anon) server/runtime/start-split-test-plane.ts:1
+-- top self (ms)
+     1 Request node_modules/fastify/lib/request.js:31
+     1 (anon) node:internal/per_context/primordials:450
+     1 _write node:internal/streams/writable:453
+     1 onHeaders node:internal/deps/undici/undici:11620
+     1 close :0
+     1 _resume node:internal/deps/undici/undici:8359
+     1 makeResponse node:internal/deps/undici/undici:9703
+== noop-post
+0.00s busy=27ms gc=6ms 5 (anon) server/access-store/wal-reader.ts:1  <=  stringifySafe server/yaml-safe.ts:1 | 3 readWalAccessDocument server/access-store/wal-document.ts:1  <=  projectWalAccessDocument server/access-store/wal-document.ts:1
+0.25s busy=137ms gc=24ms 94 (anon) server/access-store/wal-reader.ts:1  <=  stringifySafe server/yaml-safe.ts:1 | 24 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1
+0.50s busy=167ms gc=41ms 144 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1
+0.75s busy=208ms gc=46ms 121 (anon) server/admin/agents.ts:25  <=  (anon) server/admin/agents.ts:25 | 43 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1
+1.00s busy=209ms gc=57ms 61 buildSharedCompileContext server/admin/agents.ts:22  <=  stringifySafe server/yaml-safe.ts:1 | 60 (anon) server/admin/agents.ts:25  <=  (anon) server/admin/agents.ts:25
+1.25s busy=217ms gc=57ms 144 buildSharedCompileContext server/admin/agents.ts:22  <=  parseAccessConfigText server/proxy/identity.ts:1 | 25 readProject server/project.ts:1  <=  readProject server/project.ts:1
+1.50s busy=209ms gc=55ms 164 loadConfig server/proxy/identity.ts:1  <=  loadConfig server/proxy/identity.ts:1 | 8 buildSourceMapFromDisk server/proxy/acl.ts:1  <=  sourceMapDigest server/proxy/acl.ts:1
+1.75s busy=216ms gc=35ms 32 (anon) server/config-digest.ts:1  <=  stableJson server/config-digest.ts:1 | 30 loadConfig server/proxy/identity.ts:1  <=  loadConfig server/proxy/identity.ts:1
+2.00s busy=189ms gc=45ms 135 loadConfig server/proxy/identity.ts:1  <=  loadConfig server/proxy/identity.ts:1 | 18 getStatsMap server/admin/agents.ts:1  <=  queryAgentStatsFromDb server/admin/agent-statistics-queries.ts:6
+2.25s busy=187ms gc=60ms 135 readAccessYaml server/admin/agents.ts:1  <=  readAccessYaml server/admin/agents.ts:1 | 8 (anon) server/access-store/wal-reader.ts:1  <=  stringifySafe server/yaml-safe.ts:1
+2.50s busy=216ms gc=55ms 141 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1 | 45 (anon) server/access-store/wal-reader.ts:1  <=  stringifySafe server/yaml-safe.ts:1
+2.75s busy=216ms gc=64ms 121 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1 | 50 (anon) server/access-store/wal-reader.ts:1  <=  stringifySafe server/yaml-safe.ts:1
+3.00s busy=200ms gc=64ms 80 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1 | 61 canonicalAccessDocumentDigest server/access-store/wal-write-service.ts:1  <=  stringifySafe server/yaml-safe.ts:1
+3.25s busy=159ms gc=70ms 122 canonicalAccessDocumentDigest server/access-store/wal-write-service.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1 | 5 digestCandidateConfig server/runtime/split-wal-write-runtime.ts:1  <=  stringifySafe server/yaml-safe.ts:1
+3.50s busy=221ms gc=58ms 131 digestCandidateConfig server/runtime/split-wal-write-runtime.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1 | 50 digestCandidateConfig server/runtime/split-wal-write-runtime.ts:1  <=  stringifySafe server/yaml-safe.ts:1
+3.75s busy=226ms gc=53ms 139 canonicalAccessDocumentDigest server/access-store/wal-write-service.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1 | 45 canonicalAccessDocumentDigest server/access-store/wal-write-service.ts:1  <=  stringifySafe server/yaml-safe.ts:1
+4.00s busy=219ms gc=58ms 137 canonicalAccessDocumentDigest server/access-store/wal-write-service.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1 | 43 canonicalAccessDocumentDigest server/access-store/wal-write-service.ts:1  <=  stringifySafe server/yaml-safe.ts:1
+4.25s busy=225ms gc=41ms 27 (anon) server/config-digest.ts:1  <=  stableJson server/config-digest.ts:1 | 25 catalogFileSignature server/proxy/row-policy-catalog.ts:1  <=  statToken server/proxy/row-policy-catalog.ts:1
+4.50s busy=172ms gc=36ms 60 (anon) server/access-store/wal-reader.ts:1  <=  stringifySafe server/yaml-safe.ts:1 | 50 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1
+4.75s busy=217ms gc=66ms 120 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1 | 59 commitEffectivePolicyUnlocked server/proxy/acl.ts:1  <=  commitEffectivePolicyUnlocked server/proxy/acl.ts:1
+5.00s busy=208ms gc=48ms 73 commitEffectivePolicyUnlocked server/proxy/acl.ts:1  <=  commitEffectivePolicyUnlocked server/proxy/acl.ts:1 | 19 readProject server/project.ts:1  <=  readProject server/project.ts:1
+5.25s busy=222ms gc=58ms 122 prepareCommittedPolicy server/runtime/split-wal-write-runtime.ts:13  <=  parseAccessConfigText server/proxy/identity.ts:1 | 24 (anon) server/access-store/wal-reader.ts:1  <=  stringifySafe server/yaml-safe.ts:1
+5.50s busy=186ms gc=49ms 130 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1 | 21 (anon) server/access-store/wal-reader.ts:1  <=  stringifySafe server/yaml-safe.ts:1
+6.00s busy=114ms gc=38ms 45 (anon) server/access-store/wal-reader.ts:1  <=  stringifySafe server/yaml-safe.ts:1 | 44 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1
+6.25s busy=182ms gc=78ms 97 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1 | 51 loadConfig server/proxy/identity.ts:1  <=  loadConfig server/proxy/identity.ts:1
+6.50s busy=96ms gc=37ms 56 loadConfig server/proxy/identity.ts:1  <=  loadConfig server/proxy/identity.ts:1 | 6 serialize node_modules/fastify/lib/reply.js:1085
+window=6646ms busy=4843ms gc=1298ms
+-- top inclusive app frames (ms)
+  2162 parseAccessConfigText server/proxy/identity.ts:1
+  1665 (anon) server/access-store/wal-reader.ts:1
+  1665 loadColdProof server/access-store/wal-reader.ts:1
+  1438 (anon) server/admin/agents.ts:25
+   978 persistValidatedCandidate server/runtime/split-wal-write-runtime.ts:13
+   757 (anon) server/runtime/split-wal-write-runtime.ts:13
+   757 (anon) server/runtime/split-wal-write-runtime.ts:1
+   716 stringifySafe server/yaml-safe.ts:1
+   694 canonicalAccessDocumentDigest server/access-store/wal-write-service.ts:1
+   641 readSnapshot server/runtime/split-wal-write-runtime.ts:13
+   548 readConsistentState server/runtime/split-wal-write-runtime.ts:4
+   513 loadConfig server/proxy/identity.ts:1
+   500 activateCommittedRevision server/runtime/split-wal-write-runtime.ts:1
+   484 submit server/access-store/wal-write-service.ts:5
+   476 (anon) server/access-store/wal-write-service.ts:5
+   388 runRolesAgentPublishWindow.mapPublishBusyToAccessWrite server/admin/access-roles-agent-concurrent-edit.ts:1
+   296 commitGuardedWalChange server/access-store/guarded-wal-commit.ts:3
+   284 activatePolicy server/runtime/split-wal-write-runtime.ts:1
+   284 (anon) server/access-store/guarded-wal-commit.ts:4
+   276 buildSharedCompileContext server/admin/agents.ts:22
+   248 readWriterState server/runtime/split-wal-write-runtime.ts:1
+   223 digestCandidateConfig server/runtime/split-wal-write-runtime.ts:1
+   186 stableJson server/proxy/acl.ts:1
+   182 stableJson server/config-digest.ts:1
+   175 commitEffectivePolicyUnlocked server/proxy/acl.ts:1
+   173 (anon) server/config-digest.ts:1
+   157 readAccessYaml server/admin/agents.ts:1
+   154 prepareCommittedPolicy server/runtime/split-wal-write-runtime.ts:13
+   152 resolveEffectivePermissions server/proxy/acl.ts:1
+   113 makePermissions server/proxy/acl.ts:1
+-- top self (ms)
+   539 next node_modules/yaml/dist/parse/parser.js:176
+   236 parseDocument node_modules/yaml/dist/parse/lexer.js:319
+   189 parseNext node_modules/yaml/dist/parse/lexer.js:225
+   189 foldLines node_modules/yaml/dist/compose/resolve-flow-scalar.js:76
+   180 step node_modules/yaml/dist/parse/parser.js:240
+   150 lex node_modules/yaml/dist/parse/lexer.js:152
+   147 blockMap node_modules/yaml/dist/parse/parser.js:484
+   140 stableJson server/config-digest.ts:1
+   118 parse node_modules/yaml/dist/parse/parser.js:165
+   116 parsePlainScalar node_modules/yaml/dist/parse/lexer.js:572
+   113 stringifyPair node_modules/yaml/dist/stringify/stringifyPair.js:8
+   103 NodeBase node_modules/yaml/dist/nodes/Node.js:8
+    92 stringify node_modules/yaml/dist/schema/common/string.js:10
+    86 blockSequence node_modules/yaml/dist/parse/parser.js:709
+    85 pushIndicators node_modules/yaml/dist/parse/lexer.js:635
+== bind-req
+0.00s busy=59ms gc=14ms 50 readProject server/project.ts:1  <=  readProject server/project.ts:1 | 3 collectDiagnosticIo server/runtime/diagnostic-collector.ts:1  <=  (anon) server/runtime/diagnostic-collector.ts:1
+window=12056ms busy=81ms gc=19ms
+-- top inclusive app frames (ms)
+    54 readProject server/project.ts:1
+     9 probeExecutionRuntime server/admin/mcp-runtime.ts:1
+     5 (anon) server/admin/mcp-runtime.ts:1
+     3 (anon) server/runtime/diagnostic-collector.ts:1
+     3 collectDiagnosticIo server/runtime/diagnostic-collector.ts:1
+     3 collectDependencyDiagnostics server/index.ts:1
+     3 collect server/index.ts:1
+     3 (anon) server/runtime/start-split-test-plane.ts:1
+     2 runProjection server/security/projector.ts:44
+     2 (anon) server/security/projector.ts:44
+     2 parseProbeEnvelope server/admin/mcp-runtime.ts:1
+     1 stringArray server/project.ts:1
+     1 (anon) server/project.ts:1
+     1 (anon) server/admin/inferred-turn-maintainer.ts:1
+     1 eventLoopDelaySnapshot server/runtime/event-loop-delay.ts:1
+     1 unresolvedCommittedGuardCutoff server/access-store/wal-runtime-receipts.ts:12
+     1 settlePendingCutoff server/runtime/split-wal-write-runtime.ts:13
+     1 reconcilePendingAuthority server/runtime/split-wal-write-runtime.ts:13
+     1 readTargetCursor server/security/projector.ts:44
+     1 (anon) server/security/store.ts:10
+     1 read server/security/store.ts:1
+     1 listEventsAfter server/security/store.ts:10
+-- top self (ms)
+     6 next node_modules/yaml/dist/parse/parser.js:176
+     5 parseDocument node_modules/yaml/dist/parse/lexer.js:319
+     5 parseNext node_modules/yaml/dist/parse/lexer.js:225
+     3 lex node_modules/yaml/dist/parse/lexer.js:152
+     3 parseBlockStart node_modules/yaml/dist/parse/lexer.js:307
+     3 step node_modules/yaml/dist/parse/parser.js:240
+     3 composeScalar node_modules/yaml/dist/compose/compose-scalar.js:8
+     2 parseLineStart node_modules/yaml/dist/parse/lexer.js:287
+     2 blockSequence node_modules/yaml/dist/parse/parser.js:709
+     2 processHeader node:internal/deps/undici/undici:2321
+     2 Statement :0
+     2 parseProbeEnvelope server/admin/mcp-runtime.ts:1
+     2 runMicrotasks :0
+     1 compose node_modules/yaml/dist/compose/composer.js:132
+     1 scalar node_modules/yaml/dist/parse/parser.js:433
+== bind-post
+0.00s busy=44ms gc=22ms 24 (anon) server/access-store/wal-reader.ts:1  <=  stringifySafe server/yaml-safe.ts:1 | 5 readWalAccessDocument server/access-store/wal-document.ts:1  <=  projectWalAccessDocument server/access-store/wal-document.ts:1
+0.25s busy=84ms gc=22ms 64 (anon) server/access-store/wal-reader.ts:1  <=  stringifySafe server/yaml-safe.ts:1 | 7 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1
+0.50s busy=127ms gc=39ms 107 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1
+0.75s busy=211ms gc=45ms 95 (anon) server/admin/agents.ts:25  <=  (anon) server/admin/agents.ts:25 | 74 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1
+1.00s busy=119ms gc=34ms 46 (anon) server/admin/agents.ts:25  <=  (anon) server/admin/agents.ts:25 | 30 readProject server/project.ts:1  <=  readProject server/project.ts:1
+1.25s busy=222ms gc=58ms 137 buildSharedCompileContext server/admin/agents.ts:22  <=  parseAccessConfigText server/proxy/identity.ts:1 | 30 buildSharedCompileContext server/admin/agents.ts:22  <=  stringifySafe server/yaml-safe.ts:1
+1.50s busy=201ms gc=44ms 147 loadConfig server/proxy/identity.ts:1  <=  loadConfig server/proxy/identity.ts:1 | 5 buildSourceMapFromDisk server/proxy/acl.ts:1  <=  sourceMapDigest server/proxy/acl.ts:1
+1.75s busy=208ms gc=50ms 113 loadConfig server/proxy/identity.ts:1  <=  loadConfig server/proxy/identity.ts:1 | 21 getStatsMap server/admin/agents.ts:1  <=  queryAgentStatsFromDb server/admin/agent-statistics-queries.ts:6
+2.00s busy=229ms gc=45ms 98 readAccessYaml server/admin/agents.ts:1  <=  readAccessYaml server/admin/agents.ts:1 | 24 (anon) server/config-digest.ts:1  <=  stableJson server/config-digest.ts:1
+2.25s busy=237ms gc=47ms 138 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1 | 45 (anon) server/access-store/wal-reader.ts:1  <=  stringifySafe server/yaml-safe.ts:1
+2.50s busy=239ms gc=45ms 135 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1 | 50 (anon) server/access-store/wal-reader.ts:1  <=  stringifySafe server/yaml-safe.ts:1
+2.75s busy=227ms gc=59ms 124 canonicalAccessDocumentDigest server/access-store/wal-write-service.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1 | 45 canonicalAccessDocumentDigest server/access-store/wal-write-service.ts:1  <=  stringifySafe server/yaml-safe.ts:1
+3.00s busy=225ms gc=60ms 126 digestCandidateConfig server/runtime/split-wal-write-runtime.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1 | 42 digestCandidateConfig server/runtime/split-wal-write-runtime.ts:1  <=  stringifySafe server/yaml-safe.ts:1
+3.25s busy=216ms gc=65ms 132 canonicalAccessDocumentDigest server/access-store/wal-write-service.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1 | 39 canonicalAccessDocumentDigest server/access-store/wal-write-service.ts:1  <=  stringifySafe server/yaml-safe.ts:1
+3.50s busy=207ms gc=64ms 119 canonicalAccessDocumentDigest server/access-store/wal-write-service.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1 | 39 canonicalAccessDocumentDigest server/access-store/wal-write-service.ts:1  <=  stringifySafe server/yaml-safe.ts:1
+3.75s busy=211ms gc=45ms 27 (anon) server/config-digest.ts:1  <=  stableJson server/config-digest.ts:1 | 21 readProject server/project.ts:1  <=  readProject server/project.ts:1
+4.00s busy=228ms gc=40ms 88 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1 | 44 (anon) server/access-store/wal-reader.ts:1  <=  stringifySafe server/yaml-safe.ts:1
+4.25s busy=231ms gc=52ms 120 commitEffectivePolicyUnlocked server/proxy/acl.ts:1  <=  commitEffectivePolicyUnlocked server/proxy/acl.ts:1 | 48 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1
+4.50s busy=231ms gc=41ms 104 prepareCommittedPolicy server/runtime/split-wal-write-runtime.ts:13  <=  parseAccessConfigText server/proxy/identity.ts:1 | 12 readProject server/project.ts:1  <=  readProject server/project.ts:1
+4.75s busy=231ms gc=52ms 115 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1 | 45 (anon) server/access-store/wal-reader.ts:1  <=  stringifySafe server/yaml-safe.ts:1
+5.00s busy=30ms gc=2ms 11 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1 | 5 (anon) server/config-digest.ts:1  <=  stableJson server/config-digest.ts:1
+5.50s busy=193ms gc=39ms 99 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1 | 48 (anon) server/access-store/wal-reader.ts:1  <=  stringifySafe server/yaml-safe.ts:1
+5.75s busy=202ms gc=56ms 118 loadConfig server/proxy/identity.ts:1  <=  loadConfig server/proxy/identity.ts:1 | 31 (anon) server/access-store/wal-reader.ts:1  <=  parseAccessConfigText server/proxy/identity.ts:1
+window=5978ms busy=4351ms gc=1028ms
+-- top inclusive app frames (ms)
+  1923 parseAccessConfigText server/proxy/identity.ts:1
+  1478 (anon) server/access-store/wal-reader.ts:1
+  1478 loadColdProof server/access-store/wal-reader.ts:1
+  1206 (anon) server/admin/agents.ts:25
+   887 persistValidatedCandidate server/runtime/split-wal-write-runtime.ts:13
+   676 (anon) server/runtime/split-wal-write-runtime.ts:1
+   672 (anon) server/runtime/split-wal-write-runtime.ts:13
+   653 stringifySafe server/yaml-safe.ts:1
+   624 canonicalAccessDocumentDigest server/access-store/wal-write-service.ts:1
+   580 readSnapshot server/runtime/split-wal-write-runtime.ts:13
+   462 submit server/access-store/wal-write-service.ts:5
+   454 loadConfig server/proxy/identity.ts:1
+   453 activateCommittedRevision server/runtime/split-wal-write-runtime.ts:1
+   452 (anon) server/access-store/wal-write-service.ts:5
+   446 readConsistentState server/runtime/split-wal-write-runtime.ts:4
+   344 runRolesAgentPublishWindow.mapPublishBusyToAccessWrite server/admin/access-roles-agent-concurrent-edit.ts:1
+   287 commitGuardedWalChange server/access-store/guarded-wal-commit.ts:3
+   233 activatePolicy server/runtime/split-wal-write-runtime.ts:1
+   232 (anon) server/access-store/guarded-wal-commit.ts:4
+   224 buildSharedCompileContext server/admin/agents.ts:22
+   216 readWriterState server/runtime/split-wal-write-runtime.ts:1
+   214 digestCandidateConfig server/runtime/split-wal-write-runtime.ts:1
+   173 stableJson server/config-digest.ts:1
+   168 (anon) server/config-digest.ts:1
+   163 commitEffectivePolicyUnlocked server/proxy/acl.ts:1
+   156 stableJson server/proxy/acl.ts:1
+   150 prepareCommittedPolicy server/runtime/split-wal-write-runtime.ts:13
+   138 resolveEffectivePermissions server/proxy/acl.ts:1
+   125 readAccessYaml server/admin/agents.ts:1
+   106 readProject server/project.ts:1
+-- top self (ms)
+   487 next node_modules/yaml/dist/parse/parser.js:176
+   257 parseDocument node_modules/yaml/dist/parse/lexer.js:319
+   164 foldLines node_modules/yaml/dist/compose/resolve-flow-scalar.js:76
+   157 step node_modules/yaml/dist/parse/parser.js:240
+   156 parseNext node_modules/yaml/dist/parse/lexer.js:225
+   138 lex node_modules/yaml/dist/parse/lexer.js:152
+   129 stableJson server/config-digest.ts:1
+   125 blockMap node_modules/yaml/dist/parse/parser.js:484
+   124 parse node_modules/yaml/dist/parse/parser.js:165
+   105 parsePlainScalar node_modules/yaml/dist/parse/lexer.js:572
+   102 stringifyPair node_modules/yaml/dist/stringify/stringifyPair.js:8
+    90 composeScalar node_modules/yaml/dist/compose/compose-scalar.js:8
+    85 plainString node_modules/yaml/dist/stringify/stringifyString.js:251
+    83 NodeBase node_modules/yaml/dist/nodes/Node.js:8
+    73 pushSpaces node_modules/yaml/dist/parse/lexer.js:701
+== narrow-req
+3.50s busy=33ms gc=21ms 25 readProject server/project.ts:1  <=  readProject server/project.ts:1 | 3 readKtxRuntimeStatusCached server/ktx-runtime.ts:1  <=  readKtxRuntimeStatus server/ktx-runtime.ts:1
+3.75s busy=45ms gc=9ms 31 readProject server/project.ts:1  <=  readProject server/project.ts:1 | 6 collectDiagnosticIo server/runtime/diagnostic-collector.ts:1  <=  (anon) server/runtime/diagnostic-collector.ts:1
+window=12050ms busy=88ms gc=30ms
+-- top inclusive app frames (ms)
+    67 readProject server/project.ts:1
+     7 (anon) server/runtime/diagnostic-collector.ts:1
+     7 collectDiagnosticIo server/runtime/diagnostic-collector.ts:1
+     7 collectDependencyDiagnostics server/index.ts:1
+     7 collect server/index.ts:1
+     4 readKtxRuntimeStatus server/ktx-runtime.ts:1
+     4 readKtxRuntimeStatusCached server/ktx-runtime.ts:1
+     4 (anon) server/index.ts:2
+     1 (anon) server/project.ts:1
+     1 (anon) server/security/store.ts:10
+     1 read server/security/store.ts:1
+     1 listEventsAfter server/security/store.ts:10
+     1 runProjection server/security/projector.ts:44
+     1 (anon) server/security/projector.ts:44
+-- top self (ms)
+     8 spawn :0
+     7 step node_modules/yaml/dist/parse/parser.js:240
+     6 parseNext node_modules/yaml/dist/parse/lexer.js:225
+     5 parsePlainScalar node_modules/yaml/dist/parse/lexer.js:572
+     5 parse node_modules/yaml/dist/parse/parser.js:165
+     5 blockSequence node_modules/yaml/dist/parse/parser.js:709
+     5 toJS node_modules/yaml/dist/nodes/toJS.js:15
+     4 parseDocument node_modules/yaml/dist/parse/lexer.js:319
+     4 next node_modules/yaml/dist/parse/parser.js:176
+     4 parseBlockStart node_modules/yaml/dist/parse/lexer.js:307
+     2 pop node_modules/yaml/dist/parse/parser.js:279
+     2 pushSpaces node_modules/yaml/dist/parse/lexer.js:701
+     2 parseLineStart node_modules/yaml/dist/parse/lexer.js:287
+     2 composeScalar node_modules/yaml/dist/compose/compose-scalar.js:8
+     2 resolveBlockSeq node_modules/yaml/dist/compose/resolve-block-seq.js:7
+== narrow-post

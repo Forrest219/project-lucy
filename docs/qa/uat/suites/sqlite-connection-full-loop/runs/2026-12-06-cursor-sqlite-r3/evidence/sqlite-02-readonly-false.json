@@ -1,0 +1,24 @@
+{
+  "probe_readonly_false": {
+    "http": 400,
+    "ms": 4,
+    "body": {
+      "ok": false,
+      "error": {
+        "code": "SQLITE_READONLY_REQUIRED",
+        "message": "SQLite 连接必须只读：readonly 不能为 false"
+      }
+    }
+  },
+  "create_readonly_false": {
+    "http": 400,
+    "ms": 2,
+    "body": {
+      "ok": false,
+      "error": {
+        "code": "SQLITE_READONLY_REQUIRED",
+        "message": "SQLite 连接必须只读：readonly 不能为 false"
+      }
+    }
+  }
+}

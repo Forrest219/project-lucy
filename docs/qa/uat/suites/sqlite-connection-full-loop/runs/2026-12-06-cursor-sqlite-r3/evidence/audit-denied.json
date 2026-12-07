@@ -1,0 +1,1296 @@
+{
+  "ok": true,
+  "data": {
+    "total": 21,
+    "projection": {
+      "complete": true,
+      "cursor": 132,
+      "latestSeq": 132,
+      "lag": 0,
+      "delayMs": 0
+    },
+    "entries": [
+      {
+        "id": 30,
+        "eventType": "call",
+        "ts": "2026-12-06T13:33:49.392Z",
+        "userId": "east_agent",
+        "tokenLabel": "p0-sqlite-demo-east",
+        "tokenHashPrefix": "sha256:5b5a19e045f0",
+        "lucySessionId": "f1e7ec10-f025-4786-bb56-714f7ed016b8",
+        "inferredTurnId": "inf_east_agent_19",
+        "inquiryNo": 2,
+        "accessGrade": "query",
+        "turnAttributionMode": "unassigned",
+        "turnAttributionConfidence": "none",
+        "client": "r3-east-agent",
+        "clientVersion": "0.1.0",
+        "reportedClient": "r3-east-agent",
+        "reportedClientVersion": "0.1.0",
+        "clientIp": "151.101.192.223",
+        "userAgent": "node",
+        "tool": "lucy_query",
+        "argsSummary": {
+          "connectionId": "sqlite-demo",
+          "sql": "[REDACTED]"
+        },
+        "queryHash": "58a0249eacfb5c0a4b2158002c4419c509456667a92a2d6d7fec0667bd08c982",
+        "queryLength": 31,
+        "queryOperation": "select",
+        "queryPreview": "SELECT \"?\"('?')",
+        "outcome": "denied",
+        "errorDetail": "SQLITE_READONLY_VIOLATION",
+        "durationMs": 11,
+        "responseBytes": 559,
+        "requestId": "tools/call_1796564029380",
+        "traceId": "trace_ce029b04-e3e3-497b-b595-7c8a9b2c09eb",
+        "roleIds": [
+          "sqlite_east"
+        ],
+        "permissionSnapshotHash": "c6a4a733ae3aa7d594afc54cfd47c7cd2b9199f005b0df63efe25701a4d97f08",
+        "effectiveTablesCount": 2,
+        "decisionReason": "SQLITE_READONLY_VIOLATION",
+        "policyVersion": "bf075b91ce7653ed7044a881c6563c23b0f000bb7bb51f6ceef1703e93b2b7b4",
+        "capabilityDigest": "d525a32072c31b09",
+        "usageSlowCall": false,
+        "primaryStatus": "denied",
+        "executionStatus": "not_executed",
+        "authorizationStatus": "denied",
+        "associationStatus": "unassigned",
+        "deliveryStatus": "unknown",
+        "nullReason": "not_applicable",
+        "usabilityStatus": "not_applicable"
+      },
+      {
+        "id": 29,
+        "eventType": "call",
+        "ts": "2026-12-06T13:33:49.376Z",
+        "userId": "east_agent",
+        "tokenLabel": "p0-sqlite-demo-east",
+        "tokenHashPrefix": "sha256:5b5a19e045f0",
+        "lucySessionId": "f1e7ec10-f025-4786-bb56-714f7ed016b8",
+        "inferredTurnId": "inf_east_agent_19",
+        "inquiryNo": 2,
+        "accessGrade": "query",
+        "turnAttributionMode": "unassigned",
+        "turnAttributionConfidence": "none",
+        "client": "r3-east-agent",
+        "clientVersion": "0.1.0",
+        "reportedClient": "r3-east-agent",
+        "reportedClientVersion": "0.1.0",
+        "clientIp": "151.101.192.223",
+        "userAgent": "node",
+        "tool": "lucy_query",
+        "argsSummary": {
+          "connectionId": "sqlite-demo",
+          "sql": "[REDACTED]"
+        },
+        "queryHash": "8a3e611b75505d655811cf765adf363399105ce7ea4fb4537c55c54e4dc05f1d",
+        "queryLength": 29,
+        "queryOperation": "select",
+        "queryPreview": "SELECT load_extension('?')",
+        "outcome": "denied",
+        "errorDetail": "SQLITE_READONLY_VIOLATION",
+        "durationMs": 9,
+        "responseBytes": 559,
+        "requestId": "tools/call_1796564029365",
+        "traceId": "trace_c47bc732-61ab-429b-ac9e-9a3d1ed996f6",
+        "roleIds": [
+          "sqlite_east"
+        ],
+        "permissionSnapshotHash": "c6a4a733ae3aa7d594afc54cfd47c7cd2b9199f005b0df63efe25701a4d97f08",
+        "effectiveTablesCount": 2,
+        "decisionReason": "SQLITE_READONLY_VIOLATION",
+        "policyVersion": "bf075b91ce7653ed7044a881c6563c23b0f000bb7bb51f6ceef1703e93b2b7b4",
+        "capabilityDigest": "d525a32072c31b09",
+        "usageSlowCall": false,
+        "primaryStatus": "denied",
+        "executionStatus": "not_executed",
+        "authorizationStatus": "denied",
+        "associationStatus": "unassigned",
+        "deliveryStatus": "unknown",
+        "nullReason": "not_applicable",
+        "usabilityStatus": "not_applicable"
+      },
+      {
+        "id": 28,
+        "eventType": "call",
+        "ts": "2026-12-06T13:33:49.362Z",
+        "userId": "east_agent",
+        "tokenLabel": "p0-sqlite-demo-east",
+        "tokenHashPrefix": "sha256:5b5a19e045f0",
+        "lucySessionId": "f1e7ec10-f025-4786-bb56-714f7ed016b8",
+        "inferredTurnId": "inf_east_agent_19",
+        "inquiryNo": 2,
+        "accessGrade": "query",
+        "turnAttributionMode": "unassigned",
+        "turnAttributionConfidence": "none",
+        "client": "r3-east-agent",
+        "clientVersion": "0.1.0",
+        "reportedClient": "r3-east-agent",
+        "reportedClientVersion": "0.1.0",
+        "clientIp": "151.101.192.223",
+        "userAgent": "node",
+        "tool": "lucy_query",
+        "tables": [
+          "orders"
+        ],
+        "argsSummary": {
+          "connectionId": "sqlite-demo",
+          "sql": "[REDACTED]"
+        },
+        "queryHash": "32de0b190f2c36039ac7341fb4edcb70ff6fa6fce83076c8531ba2bffb7ee969",
+        "queryLength": 28,
+        "queryOperation": "select",
+        "queryPreview": "SELECT ?; DELETE FROM orders",
+        "outcome": "denied",
+        "errorDetail": "SQLITE_READONLY_VIOLATION",
+        "durationMs": 9,
+        "responseBytes": 559,
+        "requestId": "tools/call_1796564029352",
+        "traceId": "trace_b49c6860-05f2-4ce3-b0e3-7e6dee8f0b0c",
+        "roleIds": [
+          "sqlite_east"
+        ],
+        "permissionSnapshotHash": "c6a4a733ae3aa7d594afc54cfd47c7cd2b9199f005b0df63efe25701a4d97f08",
+        "effectiveTablesCount": 2,
+        "decisionReason": "SQLITE_READONLY_VIOLATION",
+        "policyVersion": "bf075b91ce7653ed7044a881c6563c23b0f000bb7bb51f6ceef1703e93b2b7b4",
+        "capabilityDigest": "d525a32072c31b09",
+        "usageSlowCall": false,
+        "primaryStatus": "denied",
+        "executionStatus": "not_executed",
+        "authorizationStatus": "denied",
+        "associationStatus": "unassigned",
+        "deliveryStatus": "unknown",
+        "nullReason": "not_applicable",
+        "usabilityStatus": "not_applicable"
+      },
+      {
+        "id": 27,
+        "eventType": "call",
+        "ts": "2026-12-06T13:33:49.349Z",
+        "userId": "east_agent",
+        "tokenLabel": "p0-sqlite-demo-east",
+        "tokenHashPrefix": "sha256:5b5a19e045f0",
+        "lucySessionId": "f1e7ec10-f025-4786-bb56-714f7ed016b8",
+        "inferredTurnId": "inf_east_agent_19",
+        "inquiryNo": 2,
+        "accessGrade": "query",
+        "turnAttributionMode": "unassigned",
+        "turnAttributionConfidence": "none",
+        "client": "r3-east-agent",
+        "clientVersion": "0.1.0",
+        "reportedClient": "r3-east-agent",
+        "reportedClientVersion": "0.1.0",
+        "clientIp": "151.101.192.223",
+        "userAgent": "node",
+        "tool": "lucy_query",
+        "tables": [
+          "orders"
+        ],
+        "argsSummary": {
+          "connectionId": "sqlite-demo",
+          "sql": "[REDACTED]"
+        },
+        "queryHash": "468b40303e4b1491ce910f1240361af5ce179d9099589e4cdfe38a3bc3cd3e71",
+        "queryLength": 82,
+        "queryOperation": "with",
+        "queryPreview": "WITH t AS (SELECT ?) INSERT INTO orders VALUES (?, ?, '?', ?, '?')",
+        "outcome": "denied",
+        "errorDetail": "SQLITE_READONLY_VIOLATION",
+        "durationMs": 10,
+        "responseBytes": 559,
+        "requestId": "tools/call_1796564029338",
+        "traceId": "trace_fb5d0ec4-6b16-4572-b6b1-e4f3c36b70ed",
+        "roleIds": [
+          "sqlite_east"
+        ],
+        "permissionSnapshotHash": "c6a4a733ae3aa7d594afc54cfd47c7cd2b9199f005b0df63efe25701a4d97f08",
+        "effectiveTablesCount": 2,
+        "decisionReason": "SQLITE_READONLY_VIOLATION",
+        "policyVersion": "bf075b91ce7653ed7044a881c6563c23b0f000bb7bb51f6ceef1703e93b2b7b4",
+        "capabilityDigest": "d525a32072c31b09",
+        "usageSlowCall": false,
+        "primaryStatus": "denied",
+        "executionStatus": "not_executed",
+        "authorizationStatus": "denied",
+        "associationStatus": "unassigned",
+        "deliveryStatus": "unknown",
+        "nullReason": "not_applicable",
+        "usabilityStatus": "not_applicable"
+      },
+      {
+        "id": 26,
+        "eventType": "call",
+        "ts": "2026-12-06T13:33:49.334Z",
+        "userId": "east_agent",
+        "tokenLabel": "p0-sqlite-demo-east",
+        "tokenHashPrefix": "sha256:5b5a19e045f0",
+        "lucySessionId": "f1e7ec10-f025-4786-bb56-714f7ed016b8",
+        "inferredTurnId": "inf_east_agent_19",
+        "inquiryNo": 2,
+        "accessGrade": "query",
+        "turnAttributionMode": "unassigned",
+        "turnAttributionConfidence": "none",
+        "client": "r3-east-agent",
+        "clientVersion": "0.1.0",
+        "reportedClient": "r3-east-agent",
+        "reportedClientVersion": "0.1.0",
+        "clientIp": "151.101.192.223",
+        "userAgent": "node",
+        "tool": "lucy_query",
+        "argsSummary": {
+          "connectionId": "sqlite-demo",
+          "sql": "[REDACTED]"
+        },
+        "queryHash": "a570e0449132cc268c215c6b2b2b62bbf4ba45f62515438172c8173c6d911796",
+        "queryLength": 23,
+        "queryOperation": "unknown",
+        "queryPreview": "PRAGMA journal_mode=WAL",
+        "outcome": "denied",
+        "errorDetail": "SQLITE_READONLY_VIOLATION",
+        "durationMs": 13,
+        "responseBytes": 559,
+        "requestId": "tools/call_1796564029319",
+        "traceId": "trace_a43a2bc5-cd75-4a0b-8127-d18442e2e57d",
+        "roleIds": [
+          "sqlite_east"
+        ],
+        "permissionSnapshotHash": "c6a4a733ae3aa7d594afc54cfd47c7cd2b9199f005b0df63efe25701a4d97f08",
+        "effectiveTablesCount": 2,
+        "decisionReason": "SQLITE_READONLY_VIOLATION",
+        "policyVersion": "bf075b91ce7653ed7044a881c6563c23b0f000bb7bb51f6ceef1703e93b2b7b4",
+        "capabilityDigest": "d525a32072c31b09",
+        "usageSlowCall": false,
+        "primaryStatus": "denied",
+        "executionStatus": "not_executed",
+        "authorizationStatus": "denied",
+        "associationStatus": "unassigned",
+        "deliveryStatus": "unknown",
+        "nullReason": "not_applicable",
+        "usabilityStatus": "not_applicable"
+      },
+      {
+        "id": 25,
+        "eventType": "call",
+        "ts": "2026-12-06T13:33:49.315Z",
+        "userId": "east_agent",
+        "tokenLabel": "p0-sqlite-demo-east",
+        "tokenHashPrefix": "sha256:5b5a19e045f0",
+        "lucySessionId": "f1e7ec10-f025-4786-bb56-714f7ed016b8",
+        "inferredTurnId": "inf_east_agent_19",
+        "inquiryNo": 2,
+        "accessGrade": "query",
+        "turnAttributionMode": "unassigned",
+        "turnAttributionConfidence": "none",
+        "client": "r3-east-agent",
+        "clientVersion": "0.1.0",
+        "reportedClient": "r3-east-agent",
+        "reportedClientVersion": "0.1.0",
+        "clientIp": "151.101.192.223",
+        "userAgent": "node",
+        "tool": "lucy_query",
+        "argsSummary": {
+          "connectionId": "sqlite-demo",
+          "sql": "[REDACTED]"
+        },
+        "queryHash": "19cf581f074c4a09b4c9bfd682916be3d5898c790dcb945538795313e53b3beb",
+        "queryLength": 31,
+        "queryOperation": "unknown",
+        "queryPreview": "ATTACH DATABASE '?' AS x",
+        "outcome": "denied",
+        "errorDetail": "SQLITE_READONLY_VIOLATION",
+        "durationMs": 9,
+        "responseBytes": 559,
+        "requestId": "tools/call_1796564029304",
+        "traceId": "trace_a61935b1-2ea2-42d1-aac0-ad4e67c457e7",
+        "roleIds": [
+          "sqlite_east"
+        ],
+        "permissionSnapshotHash": "c6a4a733ae3aa7d594afc54cfd47c7cd2b9199f005b0df63efe25701a4d97f08",
+        "effectiveTablesCount": 2,
+        "decisionReason": "SQLITE_READONLY_VIOLATION",
+        "policyVersion": "bf075b91ce7653ed7044a881c6563c23b0f000bb7bb51f6ceef1703e93b2b7b4",
+        "capabilityDigest": "d525a32072c31b09",
+        "usageSlowCall": false,
+        "primaryStatus": "denied",
+        "executionStatus": "not_executed",
+        "authorizationStatus": "denied",
+        "associationStatus": "unassigned",
+        "deliveryStatus": "unknown",
+        "nullReason": "not_applicable",
+        "usabilityStatus": "not_applicable"
+      },
+      {
+        "id": 24,
+        "eventType": "call",
+        "ts": "2026-12-06T13:33:49.301Z",
+        "userId": "east_agent",
+        "tokenLabel": "p0-sqlite-demo-east",
+        "tokenHashPrefix": "sha256:5b5a19e045f0",
+        "lucySessionId": "f1e7ec10-f025-4786-bb56-714f7ed016b8",
+        "inferredTurnId": "inf_east_agent_19",
+        "inquiryNo": 2,
+        "accessGrade": "query",
+        "turnAttributionMode": "unassigned",
+        "turnAttributionConfidence": "none",
+        "client": "r3-east-agent",
+        "clientVersion": "0.1.0",
+        "reportedClient": "r3-east-agent",
+        "reportedClientVersion": "0.1.0",
+        "clientIp": "151.101.192.223",
+        "userAgent": "node",
+        "tool": "lucy_query",
+        "argsSummary": {
+          "connectionId": "sqlite-demo",
+          "sql": "[REDACTED]"
+        },
+        "queryHash": "fd0ca7112b4eedf9a353f0e0baf22cbd21b2ef9db83999fcb79434ede828835a",
+        "queryLength": 17,
+        "queryOperation": "unknown",
+        "queryPreview": "DROP TABLE orders",
+        "outcome": "denied",
+        "errorDetail": "SQLITE_READONLY_VIOLATION",
+        "durationMs": 12,
+        "responseBytes": 559,
+        "requestId": "tools/call_1796564029286",
+        "traceId": "trace_62709209-8844-4650-9b22-92da0df7ac8c",
+        "roleIds": [
+          "sqlite_east"
+        ],
+        "permissionSnapshotHash": "c6a4a733ae3aa7d594afc54cfd47c7cd2b9199f005b0df63efe25701a4d97f08",
+        "effectiveTablesCount": 2,
+        "decisionReason": "SQLITE_READONLY_VIOLATION",
+        "policyVersion": "bf075b91ce7653ed7044a881c6563c23b0f000bb7bb51f6ceef1703e93b2b7b4",
+        "capabilityDigest": "d525a32072c31b09",
+        "usageSlowCall": false,
+        "primaryStatus": "denied",
+        "executionStatus": "not_executed",
+        "authorizationStatus": "denied",
+        "associationStatus": "unassigned",
+        "deliveryStatus": "unknown",
+        "nullReason": "not_applicable",
+        "usabilityStatus": "not_applicable"
+      },
+      {
+        "id": 23,
+        "eventType": "call",
+        "ts": "2026-12-06T13:33:49.283Z",
+        "userId": "east_agent",
+        "tokenLabel": "p0-sqlite-demo-east",
+        "tokenHashPrefix": "sha256:5b5a19e045f0",
+        "lucySessionId": "f1e7ec10-f025-4786-bb56-714f7ed016b8",
+        "inferredTurnId": "inf_east_agent_19",
+        "inquiryNo": 2,
+        "accessGrade": "query",
+        "turnAttributionMode": "unassigned",
+        "turnAttributionConfidence": "none",
+        "client": "r3-east-agent",
+        "clientVersion": "0.1.0",
+        "reportedClient": "r3-east-agent",
+        "reportedClientVersion": "0.1.0",
+        "clientIp": "151.101.192.223",
+        "userAgent": "node",
+        "tool": "lucy_query",
+        "argsSummary": {
+          "connectionId": "sqlite-demo",
+          "sql": "[REDACTED]"
+        },
+        "queryHash": "32a670cb4eed30658cc69efe64638e5f6209529a415635d4dff903ade808e341",
+        "queryLength": 61,
+        "queryOperation": "unknown",
+        "queryPreview": "INSERT INTO orders VALUES (?, ?, '?', ?, '?')",
+        "outcome": "denied",
+        "errorDetail": "SQLITE_READONLY_VIOLATION",
+        "durationMs": 20,
+        "responseBytes": 559,
+        "requestId": "tools/call_1796564029250",
+        "traceId": "trace_f9584948-f1d7-4c5c-bf4f-dc6eea650030",
+        "roleIds": [
+          "sqlite_east"
+        ],
+        "permissionSnapshotHash": "c6a4a733ae3aa7d594afc54cfd47c7cd2b9199f005b0df63efe25701a4d97f08",
+        "effectiveTablesCount": 2,
+        "decisionReason": "SQLITE_READONLY_VIOLATION",
+        "policyVersion": "bf075b91ce7653ed7044a881c6563c23b0f000bb7bb51f6ceef1703e93b2b7b4",
+        "capabilityDigest": "d525a32072c31b09",
+        "usageSlowCall": false,
+        "primaryStatus": "denied",
+        "executionStatus": "not_executed",
+        "authorizationStatus": "denied",
+        "associationStatus": "unassigned",
+        "deliveryStatus": "unknown",
+        "nullReason": "not_applicable",
+        "usabilityStatus": "not_applicable"
+      },
+      {
+        "id": 22,
+        "eventType": "call",
+        "ts": "2026-12-06T13:33:49.250Z",
+        "userId": "east_agent",
+        "tokenLabel": "p0-sqlite-demo-east",
+        "tokenHashPrefix": "sha256:5b5a19e045f0",
+        "lucySessionId": "f1e7ec10-f025-4786-bb56-714f7ed016b8",
+        "inferredTurnId": "inf_east_agent_19",
+        "inquiryNo": 2,
+        "accessGrade": "query",
+        "turnAttributionMode": "unassigned",
+        "turnAttributionConfidence": "none",
+        "client": "r3-east-agent",
+        "clientVersion": "0.1.0",
+        "reportedClient": "r3-east-agent",
+        "reportedClientVersion": "0.1.0",
+        "clientIp": "151.101.192.223",
+        "userAgent": "node",
+        "tool": "lucy_query",
+        "tables": [
+          "people"
+        ],
+        "argsSummary": {
+          "connectionId": "sqlite-demo",
+          "dimensions": [
+            {
+              "field": "people.region"
+            },
+            {
+              "field": "people.manager"
+            }
+          ],
+          "measures": [
+            "people.people_count"
+          ]
+        },
+        "queryHash": "e951387ee78eb1aaacc87d3142b4e7c016badd561045829d2dcb45ac0b21dacc",
+        "queryLength": 189,
+        "queryOperation": "select",
+        "generatedSql": "SELECT people.region AS region, people.manager AS manager, COUNT(DISTINCT people.region) AS people_count FROM people AS people GROUP BY people.region, people.manager ORDER BY 1, 2 LIMIT 100",
+        "outcome": "ok",
+        "durationMs": 450,
+        "responseBytes": 3484,
+        "responseRowCount": 3,
+        "responseColumnCount": 3,
+        "responseTruncated": false,
+        "requestId": "tools/call_1796564028795",
+        "traceId": "trace_76c052ce-1f16-4ca4-b189-9a0709116088",
+        "roleIds": [
+          "sqlite_east"
+        ],
+        "permissionSnapshotHash": "c6a4a733ae3aa7d594afc54cfd47c7cd2b9199f005b0df63efe25701a4d97f08",
+        "effectiveTablesCount": 2,
+        "decisionReason": "allowed",
+        "policyVersion": "bf075b91ce7653ed7044a881c6563c23b0f000bb7bb51f6ceef1703e93b2b7b4",
+        "capabilityDigest": "d525a32072c31b09",
+        "usageSlowCall": false,
+        "primaryStatus": "succeeded",
+        "executionStatus": "succeeded",
+        "authorizationStatus": "allowed",
+        "associationStatus": "unassigned",
+        "deliveryStatus": "unknown",
+        "nullReason": "not_applicable",
+        "usabilityStatus": "usable"
+      },
+      {
+        "id": 21,
+        "eventType": "call",
+        "ts": "2026-12-06T13:33:48.794Z",
+        "userId": "east_agent",
+        "tokenLabel": "p0-sqlite-demo-east",
+        "tokenHashPrefix": "sha256:5b5a19e045f0",
+        "lucySessionId": "f1e7ec10-f025-4786-bb56-714f7ed016b8",
+        "inferredTurnId": "inf_east_agent_19",
+        "inquiryNo": 2,
+        "accessGrade": "query",
+        "turnAttributionMode": "unassigned",
+        "turnAttributionConfidence": "none",
+        "client": "r3-east-agent",
+        "clientVersion": "0.1.0",
+        "reportedClient": "r3-east-agent",
+        "reportedClientVersion": "0.1.0",
+        "clientIp": "151.101.192.223",
+        "userAgent": "node",
+        "tool": "lucy_query",
+        "tables": [
+          "orders"
+        ],
+        "argsSummary": {
+          "connectionId": "sqlite-demo",
+          "dimensions": [
+            {
+              "field": "orders.order_id"
+            },
+            {
+              "field": "orders.customer_id"
+            },
+            {
+              "field": "orders.region"
+            },
+            {
+              "field": "orders.amount"
+            },
+            {
+              "field": "orders.order_date"
+            }
+          ],
+          "measures": [
+            "orders.row_count",
+            "orders.total_amount"
+          ],
+          "forced_filters": {
+            "or": [
+              {
+                "and": [
+                  {
+                    "field": "orders.region",
+                    "op": "eq",
+                    "value": "East"
+                  }
+                ]
+              }
+            ]
+          },
+          "filters": {
+            "kind": "list",
+            "count": 1,
+            "items": [
+              {
+                "kind": "expression",
+                "length": 24
+              }
+            ]
+          }
+        },
+        "queryHash": "a82a3710d21f9988d5b399fc14852dfaffbd09650f8b8e48a70ddcf216112af4",
+        "queryLength": 414,
+        "queryOperation": "select",
+        "generatedSql": "SELECT orders.order_id AS order_id, orders.customer_id AS customer_id, orders.region AS region, orders.amount AS amount, orders.order_date AS order_date, COUNT(DISTINCT orders.order_id) AS row_count, SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') GROUP BY orders.order_id, orders.customer_id, orders.region, orders.amount, orders.order_date ORDER BY 1, 2, 3, 4, 5 LIMIT 100",
+        "outcome": "ok",
+        "durationMs": 304,
+        "responseBytes": 4764,
+        "responseRowCount": 3,
+        "responseColumnCount": 7,
+        "responseTruncated": false,
+        "requestId": "tools/call_1796564028486",
+        "traceId": "trace_f44ab775-d71f-431e-910d-b4ee743eca86",
+        "roleIds": [
+          "sqlite_east"
+        ],
+        "permissionSnapshotHash": "c6a4a733ae3aa7d594afc54cfd47c7cd2b9199f005b0df63efe25701a4d97f08",
+        "effectiveTablesCount": 2,
+        "decisionReason": "allowed",
+        "policyVersion": "bf075b91ce7653ed7044a881c6563c23b0f000bb7bb51f6ceef1703e93b2b7b4",
+        "capabilityDigest": "d525a32072c31b09",
+        "usageSlowCall": false,
+        "primaryStatus": "succeeded",
+        "executionStatus": "succeeded",
+        "authorizationStatus": "allowed",
+        "associationStatus": "unassigned",
+        "deliveryStatus": "unknown",
+        "nullReason": "not_applicable",
+        "usabilityStatus": "usable"
+      },
+      {
+        "id": 20,
+        "eventType": "call",
+        "ts": "2026-12-06T13:33:48.485Z",
+        "userId": "east_agent",
+        "tokenLabel": "p0-sqlite-demo-east",
+        "tokenHashPrefix": "sha256:5b5a19e045f0",
+        "lucySessionId": "f1e7ec10-f025-4786-bb56-714f7ed016b8",
+        "inferredTurnId": "inf_east_agent_19",
+        "inquiryNo": 2,
+        "accessGrade": "query",
+        "turnAttributionMode": "unassigned",
+        "turnAttributionConfidence": "none",
+        "client": "r3-east-agent",
+        "clientVersion": "0.1.0",
+        "reportedClient": "r3-east-agent",
+        "reportedClientVersion": "0.1.0",
+        "clientIp": "151.101.192.223",
+        "userAgent": "node",
+        "tool": "lucy_query",
+        "tables": [
+          "orders"
+        ],
+        "argsSummary": {
+          "connectionId": "sqlite-demo",
+          "dimensions": [
+            {
+              "field": "orders.region"
+            }
+          ],
+          "measures": [
+            "orders.row_count",
+            "orders.total_amount"
+          ],
+          "forced_filters": {
+            "or": [
+              {
+                "and": [
+                  {
+                    "field": "orders.region",
+                    "op": "eq",
+                    "value": "East"
+                  }
+                ]
+              }
+            ]
+          },
+          "filters": {
+            "kind": "list",
+            "count": 1,
+            "items": [
+              {
+                "kind": "expression",
+                "length": 24
+              }
+            ]
+          }
+        },
+        "queryHash": "b335250a60c05ac11878419314fc95577cfdb0a53956d3f53eaf231737f28806",
+        "queryLength": 209,
+        "queryOperation": "select",
+        "generatedSql": "SELECT orders.region AS region, COUNT(DISTINCT orders.order_id) AS row_count, SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') GROUP BY orders.region ORDER BY 1 LIMIT 100",
+        "outcome": "ok",
+        "durationMs": 343,
+        "responseBytes": 3696,
+        "responseRowCount": 1,
+        "responseColumnCount": 3,
+        "responseTruncated": false,
+        "requestId": "tools/call_1796564028138",
+        "traceId": "trace_039bb68e-a513-490c-bc7e-f28724dfe3bb",
+        "roleIds": [
+          "sqlite_east"
+        ],
+        "permissionSnapshotHash": "c6a4a733ae3aa7d594afc54cfd47c7cd2b9199f005b0df63efe25701a4d97f08",
+        "effectiveTablesCount": 2,
+        "decisionReason": "allowed",
+        "policyVersion": "bf075b91ce7653ed7044a881c6563c23b0f000bb7bb51f6ceef1703e93b2b7b4",
+        "capabilityDigest": "d525a32072c31b09",
+        "usageSlowCall": false,
+        "primaryStatus": "succeeded",
+        "executionStatus": "succeeded",
+        "authorizationStatus": "allowed",
+        "associationStatus": "unassigned",
+        "deliveryStatus": "unknown",
+        "nullReason": "not_applicable",
+        "usabilityStatus": "usable"
+      },
+      {
+        "id": 19,
+        "eventType": "call",
+        "ts": "2026-12-06T13:33:48.137Z",
+        "userId": "east_agent",
+        "tokenLabel": "p0-sqlite-demo-east",
+        "tokenHashPrefix": "sha256:5b5a19e045f0",
+        "lucySessionId": "f1e7ec10-f025-4786-bb56-714f7ed016b8",
+        "inferredTurnId": "inf_east_agent_19",
+        "inquiryNo": 2,
+        "accessGrade": "query",
+        "turnAttributionMode": "unassigned",
+        "turnAttributionConfidence": "none",
+        "client": "r3-east-agent",
+        "clientVersion": "0.1.0",
+        "reportedClient": "r3-east-agent",
+        "reportedClientVersion": "0.1.0",
+        "clientIp": "151.101.192.223",
+        "userAgent": "node",
+        "tool": "lucy_query",
+        "tables": [
+          "orders"
+        ],
+        "argsSummary": {
+          "connectionId": "sqlite-demo",
+          "measures": [
+            "orders.row_count",
+            "orders.total_amount"
+          ],
+          "forced_filters": {
+            "or": [
+              {
+                "and": [
+                  {
+                    "field": "orders.region",
+                    "op": "eq",
+                    "value": "East"
+                  }
+                ]
+              }
+            ]
+          },
+          "filters": {
+            "kind": "list",
+            "count": 1,
+            "items": [
+              {
+                "kind": "expression",
+                "length": 24
+              }
+            ]
+          }
+        },
+        "queryHash": "cf3f44b4f32ae22d964940e2eae0f0a4ba4292ceb6c12c45bdfecf1725aa0000",
+        "queryLength": 150,
+        "queryOperation": "select",
+        "generatedSql": "SELECT COUNT(DISTINCT orders.order_id) AS row_count, SUM(orders.amount) AS total_amount FROM orders AS orders WHERE (orders.region = 'East') LIMIT 100",
+        "outcome": "ok",
+        "durationMs": 316,
+        "responseBytes": 3472,
+        "responseRowCount": 1,
+        "responseColumnCount": 2,
+        "responseTruncated": false,
+        "requestId": "tools/call_1796564027817",
+        "traceId": "trace_31d2a190-dc65-48e4-b480-cd4a0933bb26",
+        "roleIds": [
+          "sqlite_east"
+        ],
+        "permissionSnapshotHash": "c6a4a733ae3aa7d594afc54cfd47c7cd2b9199f005b0df63efe25701a4d97f08",
+        "effectiveTablesCount": 2,
+        "decisionReason": "allowed",
+        "policyVersion": "bf075b91ce7653ed7044a881c6563c23b0f000bb7bb51f6ceef1703e93b2b7b4",
+        "capabilityDigest": "d525a32072c31b09",
+        "usageSlowCall": false,
+        "primaryStatus": "succeeded",
+        "executionStatus": "succeeded",
+        "authorizationStatus": "allowed",
+        "associationStatus": "unassigned",
+        "deliveryStatus": "unknown",
+        "nullReason": "not_applicable",
+        "usabilityStatus": "usable"
+      },
+      {
+        "id": 15,
+        "eventType": "call",
+        "ts": "2026-12-06T13:33:47.796Z",
+        "userId": "none_agent",
+        "tokenLabel": "p0-sqlite-demo-none",
+        "tokenHashPrefix": "sha256:c244dea99710",
+        "lucySessionId": "45b4daff-fb4a-45e9-bd37-1221b8ce545e",
+        "inferredTurnId": "inf_none_agent_15",
+        "inquiryNo": 3,
+        "accessGrade": "query",
+        "turnAttributionMode": "unassigned",
+        "turnAttributionConfidence": "none",
+        "client": "r3-none-agent",
+        "clientVersion": "0.1.0",
+        "reportedClient": "r3-none-agent",
+        "reportedClientVersion": "0.1.0",
+        "clientIp": "151.101.192.223",
+        "userAgent": "node",
+        "tool": "lucy_query",
+        "argsSummary": {
+          "connectionId": "sqlite-demo",
+          "measures": [
+            "orders.row_count"
+          ]
+        },
+        "outcome": "denied",
+        "errorDetail": "tool_forbidden",
+        "durationMs": 9,
+        "responseBytes": 320,
+        "requestId": "tools/call_1796564027786",
+        "traceId": "trace_87059039-7df1-44f6-a7be-7faf257322af",
+        "roleIds": [
+          "sqlite_none"
+        ],
+        "permissionSnapshotHash": "8607f1943fa0d10b3aa0a39add75c0933b4a9075ffa5c1f565ecb050c5c672c6",
+        "effectiveTablesCount": 0,
+        "decisionReason": "tool_forbidden",
+        "policyVersion": "bf075b91ce7653ed7044a881c6563c23b0f000bb7bb51f6ceef1703e93b2b7b4",
+        "capabilityDigest": "e3b0c44298fc1c14",
+        "usageSlowCall": false,
+        "primaryStatus": "denied",
+        "executionStatus": "not_executed",
+        "authorizationStatus": "denied",
+        "associationStatus": "unassigned",
+        "deliveryStatus": "unknown",
+        "nullReason": "not_applicable",
+        "usabilityStatus": "not_applicable"
+      },
+      {
+        "id": 11,
+        "eventType": "call",
+        "ts": "2026-12-06T13:33:47.763Z",
+        "userId": "demo_agent",
+        "tokenLabel": "p0-sqlite-demo-full",
+        "tokenHashPrefix": "sha256:5a9e03ac7f05",
+        "lucySessionId": "7be9564b-d22a-4ca7-8f8f-7facb352bf93",
+        "inferredTurnId": "inf_demo_agent_4",
+        "inquiryNo": 1,
+        "accessGrade": "query",
+        "turnAttributionMode": "unassigned",
+        "turnAttributionConfidence": "none",
+        "client": "r3-full-agent",
+        "clientVersion": "0.1.0",
+        "reportedClient": "r3-full-agent",
+        "reportedClientVersion": "0.1.0",
+        "clientIp": "151.101.192.223",
+        "userAgent": "node",
+        "tool": "lucy_query",
+        "tables": [
+          "people"
+        ],
+        "argsSummary": {
+          "connectionId": "sqlite-demo",
+          "dimensions": [
+            {
+              "field": "people.region"
+            },
+            {
+              "field": "people.manager"
+            }
+          ],
+          "measures": [
+            "people.people_count"
+          ]
+        },
+        "queryHash": "e951387ee78eb1aaacc87d3142b4e7c016badd561045829d2dcb45ac0b21dacc",
+        "queryLength": 189,
+        "queryOperation": "select",
+        "generatedSql": "SELECT people.region AS region, people.manager AS manager, COUNT(DISTINCT people.region) AS people_count FROM people AS people GROUP BY people.region, people.manager ORDER BY 1, 2 LIMIT 100",
+        "outcome": "ok",
+        "durationMs": 304,
+        "responseBytes": 3484,
+        "responseRowCount": 3,
+        "responseColumnCount": 3,
+        "responseTruncated": false,
+        "requestId": "tools/call_1796564027458",
+        "traceId": "trace_ab90a631-434c-4d94-a257-afc3ef01d311",
+        "roleIds": [
+          "sqlite_full"
+        ],
+        "permissionSnapshotHash": "a5a7c18e1c0253a750a58c846b69312a30c27e3205c5331d538313fe2af39902",
+        "effectiveTablesCount": 2,
+        "decisionReason": "allowed",
+        "policyVersion": "bf075b91ce7653ed7044a881c6563c23b0f000bb7bb51f6ceef1703e93b2b7b4",
+        "capabilityDigest": "846c0bd7190a7a28",
+        "usageSlowCall": false,
+        "primaryStatus": "succeeded",
+        "executionStatus": "succeeded",
+        "authorizationStatus": "allowed",
+        "associationStatus": "unassigned",
+        "deliveryStatus": "unknown",
+        "nullReason": "not_applicable",
+        "usabilityStatus": "usable"
+      },
+      {
+        "id": 10,
+        "eventType": "call",
+        "ts": "2026-12-06T13:33:47.452Z",
+        "userId": "demo_agent",
+        "tokenLabel": "p0-sqlite-demo-full",
+        "tokenHashPrefix": "sha256:5a9e03ac7f05",
+        "lucySessionId": "7be9564b-d22a-4ca7-8f8f-7facb352bf93",
+        "inferredTurnId": "inf_demo_agent_4",
+        "inquiryNo": 1,
+        "accessGrade": "query",
+        "turnAttributionMode": "unassigned",
+        "turnAttributionConfidence": "none",
+        "client": "r3-full-agent",
+        "clientVersion": "0.1.0",
+        "reportedClient": "r3-full-agent",
+        "reportedClientVersion": "0.1.0",
+        "clientIp": "151.101.192.223",
+        "userAgent": "node",
+        "tool": "lucy_query",
+        "argsSummary": {
+          "connectionId": "sqlite-demo",
+          "dimensions": [
+            {
+              "field": "people.region"
+            },
+            {
+              "field": "people.manager"
+            }
+          ]
+        },
+        "outcome": "error",
+        "errorDetail": "field_exposure_unavailable",
+        "durationMs": 13,
+        "responseBytes": 859,
+        "requestId": "tools/call_1796564027434",
+        "traceId": "trace_b6df47c6-1ce3-4c4d-9505-6b08e48f48ed",
+        "roleIds": [
+          "sqlite_full"
+        ],
+        "permissionSnapshotHash": "a5a7c18e1c0253a750a58c846b69312a30c27e3205c5331d538313fe2af39902",
+        "effectiveTablesCount": 2,
+        "decisionReason": "field_exposure_unavailable",
+        "policyVersion": "bf075b91ce7653ed7044a881c6563c23b0f000bb7bb51f6ceef1703e93b2b7b4",
+        "capabilityDigest": "846c0bd7190a7a28",
+        "usageSlowCall": false,
+        "primaryStatus": "unknown",
+        "executionStatus": "not_executed",
+        "authorizationStatus": "allowed",
+        "associationStatus": "unassigned",
+        "deliveryStatus": "unknown",
+        "nullReason": "not_applicable",
+        "usabilityStatus": "not_applicable"
+      },
+      {
+        "id": 9,
+        "eventType": "call",
+        "ts": "2026-12-06T13:33:47.432Z",
+        "userId": "demo_agent",
+        "tokenLabel": "p0-sqlite-demo-full",
+        "tokenHashPrefix": "sha256:5a9e03ac7f05",
+        "lucySessionId": "7be9564b-d22a-4ca7-8f8f-7facb352bf93",
+        "inferredTurnId": "inf_demo_agent_4",
+        "inquiryNo": 1,
+        "accessGrade": "query",
+        "turnAttributionMode": "unassigned",
+        "turnAttributionConfidence": "none",
+        "client": "r3-full-agent",
+        "clientVersion": "0.1.0",
+        "reportedClient": "r3-full-agent",
+        "reportedClientVersion": "0.1.0",
+        "clientIp": "151.101.192.223",
+        "userAgent": "node",
+        "tool": "lucy_query",
+        "tables": [
+          "orders"
+        ],
+        "argsSummary": {
+          "connectionId": "sqlite-demo",
+          "dimensions": [
+            {
+              "field": "orders.order_id"
+            },
+            {
+              "field": "orders.customer_id"
+            },
+            {
+              "field": "orders.region"
+            },
+            {
+              "field": "orders.amount"
+            },
+            {
+              "field": "orders.order_date"
+            }
+          ],
+          "measures": [
+            "orders.row_count",
+            "orders.total_amount"
+          ]
+        },
+        "queryHash": "8c9020392a324e954d5e6d8735cffc718c4a5953c725d372862ff000455e77cd",
+        "queryLength": 383,
+        "queryOperation": "select",
+        "generatedSql": "SELECT orders.order_id AS order_id, orders.customer_id AS customer_id, orders.region AS region, orders.amount AS amount, orders.order_date AS order_date, COUNT(DISTINCT orders.order_id) AS row_count, SUM(orders.amount) AS total_amount FROM orders AS orders GROUP BY orders.order_id, orders.customer_id, orders.region, orders.amount, orders.order_date ORDER BY 1, 2, 3, 4, 5 LIMIT 100",
+        "outcome": "ok",
+        "durationMs": 309,
+        "responseBytes": 4634,
+        "responseRowCount": 6,
+        "responseColumnCount": 7,
+        "responseTruncated": false,
+        "requestId": "tools/call_1796564027121",
+        "traceId": "trace_de8e76ab-fba8-486b-8005-e3e75a5f704e",
+        "roleIds": [
+          "sqlite_full"
+        ],
+        "permissionSnapshotHash": "a5a7c18e1c0253a750a58c846b69312a30c27e3205c5331d538313fe2af39902",
+        "effectiveTablesCount": 2,
+        "decisionReason": "allowed",
+        "policyVersion": "bf075b91ce7653ed7044a881c6563c23b0f000bb7bb51f6ceef1703e93b2b7b4",
+        "capabilityDigest": "846c0bd7190a7a28",
+        "usageSlowCall": false,
+        "primaryStatus": "succeeded",
+        "executionStatus": "succeeded",
+        "authorizationStatus": "allowed",
+        "associationStatus": "unassigned",
+        "deliveryStatus": "unknown",
+        "nullReason": "not_applicable",
+        "usabilityStatus": "usable"
+      },
+      {
+        "id": 8,
+        "eventType": "call",
+        "ts": "2026-12-06T13:33:47.117Z",
+        "userId": "demo_agent",
+        "tokenLabel": "p0-sqlite-demo-full",
+        "tokenHashPrefix": "sha256:5a9e03ac7f05",
+        "lucySessionId": "7be9564b-d22a-4ca7-8f8f-7facb352bf93",
+        "inferredTurnId": "inf_demo_agent_4",
+        "inquiryNo": 1,
+        "accessGrade": "query",
+        "turnAttributionMode": "unassigned",
+        "turnAttributionConfidence": "none",
+        "client": "r3-full-agent",
+        "clientVersion": "0.1.0",
+        "reportedClient": "r3-full-agent",
+        "reportedClientVersion": "0.1.0",
+        "clientIp": "151.101.192.223",
+        "userAgent": "node",
+        "tool": "lucy_query",
+        "argsSummary": {
+          "connectionId": "sqlite-demo",
+          "dimensions": [
+            {
+              "field": "orders.order_id"
+            },
+            {
+              "field": "orders.customer_id"
+            },
+            {
+              "field": "orders.region"
+            },
+            {
+              "field": "orders.amount"
+            },
+            {
+              "field": "orders.order_date"
+            }
+          ]
+        },
+        "outcome": "error",
+        "errorDetail": "field_exposure_unavailable",
+        "durationMs": 18,
+        "responseBytes": 947,
+        "requestId": "tools/call_1796564027095",
+        "traceId": "trace_d8092b1d-f940-4671-bad3-a0247761a542",
+        "roleIds": [
+          "sqlite_full"
+        ],
+        "permissionSnapshotHash": "a5a7c18e1c0253a750a58c846b69312a30c27e3205c5331d538313fe2af39902",
+        "effectiveTablesCount": 2,
+        "decisionReason": "field_exposure_unavailable",
+        "policyVersion": "bf075b91ce7653ed7044a881c6563c23b0f000bb7bb51f6ceef1703e93b2b7b4",
+        "capabilityDigest": "846c0bd7190a7a28",
+        "usageSlowCall": false,
+        "primaryStatus": "unknown",
+        "executionStatus": "not_executed",
+        "authorizationStatus": "allowed",
+        "associationStatus": "unassigned",
+        "deliveryStatus": "unknown",
+        "nullReason": "not_applicable",
+        "usabilityStatus": "not_applicable"
+      },
+      {
+        "id": 7,
+        "eventType": "call",
+        "ts": "2026-12-06T13:33:47.094Z",
+        "userId": "demo_agent",
+        "tokenLabel": "p0-sqlite-demo-full",
+        "tokenHashPrefix": "sha256:5a9e03ac7f05",
+        "lucySessionId": "7be9564b-d22a-4ca7-8f8f-7facb352bf93",
+        "inferredTurnId": "inf_demo_agent_4",
+        "inquiryNo": 1,
+        "accessGrade": "query",
+        "turnAttributionMode": "unassigned",
+        "turnAttributionConfidence": "none",
+        "client": "r3-full-agent",
+        "clientVersion": "0.1.0",
+        "reportedClient": "r3-full-agent",
+        "reportedClientVersion": "0.1.0",
+        "clientIp": "151.101.192.223",
+        "userAgent": "node",
+        "tool": "lucy_query",
+        "tables": [
+          "orders"
+        ],
+        "argsSummary": {
+          "connectionId": "sqlite-demo",
+          "measures": [
+            "orders.row_count",
+            "orders.total_amount"
+          ]
+        },
+        "queryHash": "c38b5919ee934fffb00bd89102a3193b28647931fbd2150dd749af80114ba50c",
+        "queryLength": 119,
+        "queryOperation": "select",
+        "generatedSql": "SELECT COUNT(DISTINCT orders.order_id) AS row_count, SUM(orders.amount) AS total_amount FROM orders AS orders LIMIT 100",
+        "outcome": "ok",
+        "durationMs": 1834,
+        "responseBytes": 3100,
+        "responseRowCount": 1,
+        "responseColumnCount": 2,
+        "responseTruncated": false,
+        "requestId": "tools/call_1796564025251",
+        "traceId": "trace_361719e4-92c4-48c7-a67d-b03ade6cdf57",
+        "roleIds": [
+          "sqlite_full"
+        ],
+        "permissionSnapshotHash": "a5a7c18e1c0253a750a58c846b69312a30c27e3205c5331d538313fe2af39902",
+        "effectiveTablesCount": 2,
+        "decisionReason": "allowed",
+        "policyVersion": "bf075b91ce7653ed7044a881c6563c23b0f000bb7bb51f6ceef1703e93b2b7b4",
+        "capabilityDigest": "846c0bd7190a7a28",
+        "usageSlowCall": false,
+        "primaryStatus": "succeeded",
+        "executionStatus": "succeeded",
+        "authorizationStatus": "allowed",
+        "associationStatus": "unassigned",
+        "deliveryStatus": "unknown",
+        "nullReason": "not_applicable",
+        "usabilityStatus": "usable"
+      },
+      {
+        "id": 6,
+        "eventType": "call",
+        "ts": "2026-12-06T13:33:45.243Z",
+        "userId": "demo_agent",
+        "tokenLabel": "p0-sqlite-demo-full",
+        "tokenHashPrefix": "sha256:5a9e03ac7f05",
+        "lucySessionId": "7be9564b-d22a-4ca7-8f8f-7facb352bf93",
+        "inferredTurnId": "inf_demo_agent_4",
+        "inquiryNo": 1,
+        "accessGrade": "prepare",
+        "turnAttributionMode": "unassigned",
+        "turnAttributionConfidence": "none",
+        "client": "r3-full-agent",
+        "clientVersion": "0.1.0",
+        "reportedClient": "r3-full-agent",
+        "reportedClientVersion": "0.1.0",
+        "clientIp": "151.101.192.223",
+        "userAgent": "node",
+        "tool": "lucy_read_source",
+        "tables": [
+          "people"
+        ],
+        "argsSummary": {
+          "connectionId": "sqlite-demo",
+          "sourceName": "people"
+        },
+        "outcome": "ok",
+        "durationMs": 9,
+        "responseBytes": 1607,
+        "requestId": "tools/call_1796564025231",
+        "traceId": "trace_976d6c19-cdf3-4f6d-b216-36262a865635",
+        "roleIds": [
+          "sqlite_full"
+        ],
+        "permissionSnapshotHash": "a5a7c18e1c0253a750a58c846b69312a30c27e3205c5331d538313fe2af39902",
+        "effectiveTablesCount": 2,
+        "decisionReason": "allowed",
+        "policyVersion": "bf075b91ce7653ed7044a881c6563c23b0f000bb7bb51f6ceef1703e93b2b7b4",
+        "capabilityDigest": "846c0bd7190a7a28",
+        "usageSlowCall": false,
+        "primaryStatus": "succeeded",
+        "executionStatus": "succeeded",
+        "authorizationStatus": "allowed",
+        "associationStatus": "unassigned",
+        "deliveryStatus": "unknown",
+        "nullReason": "not_applicable",
+        "usabilityStatus": "not_applicable"
+      },
+      {
+        "id": 5,
+        "eventType": "call",
+        "ts": "2026-12-06T13:33:45.228Z",
+        "userId": "demo_agent",
+        "tokenLabel": "p0-sqlite-demo-full",
+        "tokenHashPrefix": "sha256:5a9e03ac7f05",
+        "lucySessionId": "7be9564b-d22a-4ca7-8f8f-7facb352bf93",
+        "inferredTurnId": "inf_demo_agent_4",
+        "inquiryNo": 1,
+        "accessGrade": "prepare",
+        "turnAttributionMode": "unassigned",
+        "turnAttributionConfidence": "none",
+        "client": "r3-full-agent",
+        "clientVersion": "0.1.0",
+        "reportedClient": "r3-full-agent",
+        "reportedClientVersion": "0.1.0",
+        "clientIp": "151.101.192.223",
+        "userAgent": "node",
+        "tool": "lucy_read_source",
+        "tables": [
+          "orders"
+        ],
+        "argsSummary": {
+          "connectionId": "sqlite-demo",
+          "sourceName": "orders"
+        },
+        "outcome": "ok",
+        "durationMs": 19,
+        "responseBytes": 2046,
+        "requestId": "tools/call_1796564025208",
+        "traceId": "trace_df1d5cd0-43d1-4b6c-99b7-f54a5714092b",
+        "roleIds": [
+          "sqlite_full"
+        ],
+        "permissionSnapshotHash": "a5a7c18e1c0253a750a58c846b69312a30c27e3205c5331d538313fe2af39902",
+        "effectiveTablesCount": 2,
+        "decisionReason": "allowed",
+        "policyVersion": "bf075b91ce7653ed7044a881c6563c23b0f000bb7bb51f6ceef1703e93b2b7b4",
+        "capabilityDigest": "846c0bd7190a7a28",
+        "usageSlowCall": false,
+        "primaryStatus": "succeeded",
+        "executionStatus": "succeeded",
+        "authorizationStatus": "allowed",
+        "associationStatus": "unassigned",
+        "deliveryStatus": "unknown",
+        "nullReason": "not_applicable",
+        "usabilityStatus": "not_applicable"
+      },
+      {
+        "id": 4,
+        "eventType": "call",
+        "ts": "2026-12-06T13:33:45.202Z",
+        "userId": "demo_agent",
+        "tokenLabel": "p0-sqlite-demo-full",
+        "tokenHashPrefix": "sha256:5a9e03ac7f05",
+        "lucySessionId": "7be9564b-d22a-4ca7-8f8f-7facb352bf93",
+        "inferredTurnId": "inf_demo_agent_4",
+        "inquiryNo": 1,
+        "accessGrade": "browse",
+        "turnAttributionMode": "unassigned",
+        "turnAttributionConfidence": "none",
+        "client": "r3-full-agent",
+        "clientVersion": "0.1.0",
+        "reportedClient": "r3-full-agent",
+        "reportedClientVersion": "0.1.0",
+        "clientIp": "151.101.192.223",
+        "userAgent": "node",
+        "tool": "lucy_catalog",
+        "argsSummary": {
+          "connectionId": "sqlite-demo"
+        },
+        "outcome": "ok",
+        "durationMs": 10,
+        "responseBytes": 779,
+        "requestId": "tools/call_1796564025190",
+        "traceId": "trace_ea1ef140-2c6e-451b-b2b9-37bc8d7db885",
+        "roleIds": [
+          "sqlite_full"
+        ],
+        "permissionSnapshotHash": "a5a7c18e1c0253a750a58c846b69312a30c27e3205c5331d538313fe2af39902",
+        "effectiveTablesCount": 2,
+        "decisionReason": "allowed",
+        "policyVersion": "bf075b91ce7653ed7044a881c6563c23b0f000bb7bb51f6ceef1703e93b2b7b4",
+        "capabilityDigest": "846c0bd7190a7a28",
+        "usageSlowCall": false,
+        "primaryStatus": "succeeded",
+        "executionStatus": "succeeded",
+        "authorizationStatus": "allowed",
+        "associationStatus": "unassigned",
+        "deliveryStatus": "unknown",
+        "nullReason": "not_applicable",
+        "usabilityStatus": "not_applicable"
+      }
+    ],
+    "authFailureCount": 0,
+    "summary": {
+      "protocolCalls": 9,
+      "businessCalls": 21,
+      "deniedCalls": 9,
+      "dataBearingCalls": 11,
+      "primaryStatus": {
+        "succeeded": 19,
+        "failed": 0,
+        "denied": 9,
+        "budget_stopped": 0,
+        "cancelled": 0,
+        "timeout": 0,
+        "indeterminate": 0,
+        "unknown": 2
+      },
+      "primaryStatusClosed": true,
+      "legacyOutcome": {
+        "denied": 9,
+        "ok": 19,
+        "error": 2
+      }
+    }
+  }
+}

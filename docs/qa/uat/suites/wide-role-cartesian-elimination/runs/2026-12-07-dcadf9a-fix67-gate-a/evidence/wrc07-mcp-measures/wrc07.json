@@ -1,0 +1,40 @@
+{
+  "agent": "uat_agent_002",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "browser": "Chrome 前台",
+  "api": [],
+  "reads": [],
+  "mcp": [
+    {
+      "source": "t_00001",
+      "expected": 1,
+      "actual": null,
+      "http": 200,
+      "ms": 2552,
+      "isError": true,
+      "error": "Measure 't_00001.row_count' is not a pre-defined measure on source 't_00001' and has no aggregate function. Use an aggregate like sum(t_00001.row_count), count(t_00001.row_count), avg(t_00001.row_count), etc."
+    },
+    {
+      "source": "t_00201",
+      "expected": 1,
+      "actual": null,
+      "http": 200,
+      "ms": 2682,
+      "isError": true,
+      "error": "Measure 't_00201.row_count' is not a pre-defined measure on source 't_00201' and has no aggregate function. Use an aggregate like sum(t_00201.row_count), count(t_00201.row_count), avg(t_00201.row_count), etc."
+    },
+    {
+      "source": "t_00241",
+      "expected": 2,
+      "actual": null,
+      "http": 200,
+      "ms": 2284,
+      "isError": true,
+      "error": "Measure 't_00241.row_count' is not a pre-defined measure on source 't_00241' and has no aggregate function. Use an aggregate like sum(t_00241.row_count), count(t_00241.row_count), avg(t_00241.row_count), etc."
+    }
+  ],
+  "error": "Error: WRC-07 MCP row counterexample"
+}

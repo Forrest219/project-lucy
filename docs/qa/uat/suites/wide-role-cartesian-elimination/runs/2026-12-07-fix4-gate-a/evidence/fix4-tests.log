@@ -1,0 +1,27 @@
+
+ RUN  v4.1.9 /Users/zhangxingchen/.codex/worktrees/wrc-fix4/project-lucy/webui
+
+ ❯ server/__tests__/heavy-write-activity.test.ts (4 tests | 1 failed) 5038ms
+     × is active while an admin write is handled and released after the response, for GET never 5033ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  server/__tests__/heavy-write-activity.test.ts > split control-plane admin write hook > is active while an admin write is handled and released after the response, for GET never
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ server/__tests__/heavy-write-activity.test.ts:58:3
+     56|
+     57| describe("split control-plane admin write hook", () => {
+     58|   it("is active while an admin write is handled and released after the…
+       |   ^
+     59|     const { buildServer } = await import("../index.js");
+     60|     const app = buildServer({ splitReadOnlyTest: true });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 5 passed (6)
+      Tests  1 failed | 62 passed (63)
+   Start at  11:28:57
+   Duration  9.04s (transform 4.11s, setup 940ms, import 213ms, tests 6.63s, environment 0ms)
+

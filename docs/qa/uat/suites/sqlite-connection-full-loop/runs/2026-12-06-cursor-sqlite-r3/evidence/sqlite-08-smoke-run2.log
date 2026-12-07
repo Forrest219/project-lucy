@@ -1,0 +1,50 @@
+
+> project-lucy-eval@0.40.0 smoke:p0:sqlite-demo
+> node scripts/smoke/p0-sqlite-demo-smoke.mjs
+
+[p0-sqlite-demo-smoke] using temporary DOCKER_CONFIG=/var/folders/tv/2lzs4s3n4g5cj6r0g0yx08cr0000gq/T/lucy-sqlite-demo-docker-config-PvsCPY
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-uat-sqlite-r3-smoke2 up -d
+ Network lucy-uat-sqlite-r3-smoke2_default Creating 
+ Network lucy-uat-sqlite-r3-smoke2_default Created 
+ Volume lucy-uat-sqlite-r3-smoke2_lucy-sqlite-demo-data Creating 
+ Volume lucy-uat-sqlite-r3-smoke2_lucy-sqlite-demo-data Created 
+ Container lucy-uat-sqlite-r3-smoke2-lucy-data-init-1 Creating 
+ Container lucy-uat-sqlite-r3-smoke2-lucy-data-init-1 Created 
+ Container lucy-uat-sqlite-r3-smoke2-lucy-1 Creating 
+ Container lucy-uat-sqlite-r3-smoke2-lucy-1 Created 
+ Container lucy-uat-sqlite-r3-smoke2-lucy-data-init-1 Starting 
+ Container lucy-uat-sqlite-r3-smoke2-lucy-data-init-1 Started 
+ Container lucy-uat-sqlite-r3-smoke2-lucy-data-init-1 Waiting 
+ Container lucy-uat-sqlite-r3-smoke2-lucy-data-init-1 Exited 
+ Container lucy-uat-sqlite-r3-smoke2-lucy-1 Starting 
+ Container lucy-uat-sqlite-r3-smoke2-lucy-1 Started 
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-uat-sqlite-r3-smoke2 exec -T lucy sha256sum /data/lucy/data/sqlite-demo-fixture.sqlite
+[p0-sqlite-demo-smoke] SQLITE-R0 fixture sha256=3a0a7101dd66c06e7b386d0484c84930f7de8ee654d5ba17c05264ab7069cc27
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-uat-sqlite-r3-smoke2 exec -T lucy sh -c ln -sf /etc/hosts /data/lucy/data/escape.sqlite
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-uat-sqlite-r3-smoke2 exec -T lucy rm -f /data/lucy/data/escape.sqlite
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-uat-sqlite-r3-smoke2 exec -T lucy cat /data/lucy/ktx.yaml
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-uat-sqlite-r3-smoke2 exec -T -e OV_FILE -e OV_YAML lucy sh -c mkdir -p /data/lucy/semantic-layer/sqlite-demo && printf '%s' "$OV_YAML" > "/data/lucy/semantic-layer/sqlite-demo/$OV_FILE"
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-uat-sqlite-r3-smoke2 exec -T -e OV_FILE -e OV_YAML lucy sh -c mkdir -p /data/lucy/semantic-layer/sqlite-demo && printf '%s' "$OV_YAML" > "/data/lucy/semantic-layer/sqlite-demo/$OV_FILE"
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-uat-sqlite-r3-smoke2 exec -T lucy sha256sum /data/lucy/data/sqlite-demo-fixture.sqlite
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-uat-sqlite-r3-smoke2 exec -T lucy cat /data/lucy/ktx.yaml
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-uat-sqlite-r3-smoke2 exec -T lucy cp /data/lucy/data/sqlite-demo-fixture.sqlite /data/lucy/data/copy.sqlite
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-uat-sqlite-r3-smoke2 exec -T lucy cat /data/lucy/ktx.yaml
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-uat-sqlite-r3-smoke2 ps
+NAME                               IMAGE                      COMMAND                  SERVICE   CREATED          STATUS                             PORTS
+lucy-uat-sqlite-r3-smoke2-lucy-1   project-lucy:sqlite-demo   "/app/scripts/runtim…"   lucy      17 seconds ago   Up 16 seconds (health: starting)   0.0.0.0:55203->5174/tcp, [::]:55203->5174/tcp, 0.0.0.0:57903->7879/tcp, [::]:57903->7879/tcp
+
+[p0-sqlite-demo-smoke] PASS
+
+[p0-sqlite-demo-smoke] $ docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-uat-sqlite-r3-smoke2 down -v

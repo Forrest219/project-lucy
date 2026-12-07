@@ -101,7 +101,7 @@ description: 运维问数 SOP：调用流水 + 可问治理面（人口、MECE�
 
 ## 旧 Role 扩权（D22／SC-17c）
 
-参考模板 `lucy_ops_reader` 已列全部 sourceName。已落盘正式 Role（含 Docker demo）可能仍只有 W0 两表——ensure **永不**改 `access.yaml`。新源 deny 时说明须管理员显式扩表选择器，不要报成「无能数据」。
+参考模板与 Docker demo 种子的 `lucy_ops_reader` 已列全部 sourceName。存量／客户已落盘 Role 若仍只有 W0 两表——ensure **不**自动改 `access.yaml`（D22）；新源 deny 时说明须管理员显式扩表或从参考模板新建。W0-only 负例用独立 UAT frozen 夹具，不要报成「无能数据」。
 
 ## 调用流水口径（W0，保留）
 

@@ -1,0 +1,131 @@
+{
+  "status": "SEED_ONLY",
+  "runId": "mip-mxctbpdm-giw0k6",
+  "tier": "formal",
+  "gitSha": "39c2db18dd8f34e952a62a1ffcaa42037111b6e5",
+  "image": "sha256:0a55a73794797db9125c834957e1fdc67c0d7a87558224c8450c81568c1607f9",
+  "attemptCount": 300,
+  "evidenceBodyDigest": "sha256:c905ee58b6c185fc076c90d4ddabc92c9ed95cca7d6effdeff675b7e2bb5024d",
+  "digests": {
+    "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+    "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+    "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+    "budgetDigest": "sha256:3e17eb23dc4496412148b1690308c14d77509b1cf426bb3d977a3585e584ed92",
+    "fixtureDigest": null,
+    "candidateFingerprint": "git:39c2db18dd8f34e952a62a1ffcaa42037111b6e5",
+    "environmentFingerprint": "sha256:c0f02eb18c0682e1b5211281f9d8b5814aa42c6684837bd1be596ee04adb98bb"
+  },
+  "reasons": [],
+  "verdict": {
+    "status": "SEED_ONLY",
+    "releaseReady": false,
+    "reasons": [],
+    "perScenario": {
+      "SIMPLE_WARM": {
+        "scenarioId": "SIMPLE_WARM",
+        "lane": "mcp",
+        "verdict": "PASS",
+        "reasons": [],
+        "counts": {
+          "planned": 100,
+          "started": 100,
+          "completed": 100,
+          "correct": 100,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 100
+        },
+        "claims": {
+          "p95Formal": true
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "relative": {
+          "verdict": "SEED_ONLY",
+          "reasons": [
+            "no accepted baseline for this key"
+          ],
+          "deltas": null
+        },
+        "provider": null,
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      "DENIAL_NO_QUERY_WARM": {
+        "scenarioId": "DENIAL_NO_QUERY_WARM",
+        "lane": "mcp",
+        "verdict": "PASS",
+        "reasons": [],
+        "counts": {
+          "planned": 100,
+          "started": 100,
+          "completed": 100,
+          "correct": 100,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 100
+        },
+        "claims": {
+          "p95Formal": true
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "relative": {
+          "verdict": "SEED_ONLY",
+          "reasons": [
+            "no accepted baseline for this key"
+          ],
+          "deltas": null
+        },
+        "provider": null,
+        "effectiveVerdict": "SEED_ONLY"
+      },
+      "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01": {
+        "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+        "lane": "mcp",
+        "verdict": "PASS",
+        "reasons": [],
+        "counts": {
+          "planned": 100,
+          "started": 100,
+          "completed": 100,
+          "correct": 100,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 100
+        },
+        "claims": {
+          "p95Formal": true
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "relative": {
+          "verdict": "SEED_ONLY",
+          "reasons": [
+            "no accepted baseline for this key"
+          ],
+          "deltas": null
+        },
+        "provider": null,
+        "effectiveVerdict": "SEED_ONLY"
+      }
+    },
+    "soak": null,
+    "longFollow": null,
+    "disclosure": {
+      "providerErrorCount": 0,
+      "retryCount": 0,
+      "rerunCount": 0
+    },
+    "baselineEligible": false,
+    "waiver": null
+  }
+}

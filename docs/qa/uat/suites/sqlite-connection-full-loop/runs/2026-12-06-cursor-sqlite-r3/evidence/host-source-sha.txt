@@ -1,0 +1,5 @@
+dbae4dee5cd5218567f68d17294124b07d0fb3e9716858a7758dff76cb53076d  webui/server/proxy/sqlite-readonly-guard.ts
+9a78a164162c155fea4813ea644fb44d0c681ebd6d9023603891981f4ec17d9a  webui/server/proxy/acl.ts
+675d1089186fa87735ca37529068f62775598db294c920e08e23e52e205f47fa  webui/server/proxy/mcp-proxy.ts
+f989928088329e13ad0366b3e07631d1211efd7eef3c3e13fd42c55e4a6a0e2d  webui/server/sqlite-path-guard.ts
+66d2ca551cffb7c7162a35e7575ea2faa1aea0542dfbda1b00b1e006c99049f3  webui/server/sqlite-metadata.ts

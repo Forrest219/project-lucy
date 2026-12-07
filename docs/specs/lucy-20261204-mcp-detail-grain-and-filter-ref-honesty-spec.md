@@ -4,7 +4,7 @@
 |---|---|
 | 文档名称 | MCP 明细 grain 对齐与过滤值来源引用诚实 Spec |
 | 文档类型 | Spec |
-| 版本 | v1.0 |
+| 版本 | v1.1 |
 | 撰写日期 | 2026-12-04 |
 | 撰写人 | Cursor Agent |
 | 委托人 | xingchen |
@@ -16,7 +16,7 @@
 | 字段 | 内容 |
 |---|---|
 | 阶段 | S4 |
-| 状态 | S4｜实现已落地，待验收。v1.0 终稿已确权；开发授权已获得（2026-12-04）。四项 CR 修复与 Day-0／B2／[isolate lean UAT](../qa/uat/suites/mcp-detail-grain-filter-ref/runs/2026-12-06-cursor-dfr-isolate.md)已取证；UAT：**NOT PASS**（PASS 15／BLOCKED 2／PARTIAL 3；G05 真 no_grain、G08 隐藏 grain 仍 BLOCKED）。≠ 功能合同收口；≠ 可上线 |
+| 状态 | S4｜实现已落地，待验收。v1.0 终稿已确权；开发授权已获得（2026-12-04）。v1.1 修订经委托人 2026-12-08 明示支持（SC-G05 合同修订）。四项 CR 修复与 Day-0／B2／[isolate lean UAT](../qa/uat/suites/mcp-detail-grain-filter-ref/runs/2026-12-06-cursor-dfr-isolate.md)已取证；UAT：**NOT PASS**（PASS 15／BLOCKED 2／PARTIAL 3；G05、G08 待 r2 复测）。≠ 功能合同收口；≠ 可上线 |
 | 关联需求 | [REQ-0183](../backlog/entries/REQ-0183-mcp-detail-grain-and-filter-ref-honesty.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261204-mcp-detail-grain-and-filter-ref-honesty-plan.md) |
 | 测试台 | [UAT-SUITE-MCP-DETAIL-FILTER-REF](../qa/uat/suites/mcp-detail-grain-filter-ref/suite.md) |
@@ -143,7 +143,7 @@ function collectQueryReferences(tool, args, sourceMap):
 
 | `detail_reason` | 结果／下一步（加性沿用既有错误载荷） |
 |---|---|
-| `no_grain` | `detail_true_rows_unavailable`；可调用同源 `lucy_read_source` 核对定义；治理方需配置并发布有效 grain |
+| `no_grain` | `detail_true_rows_unavailable`；可调用同源 `lucy_read_source` 核对定义；治理方需配置并发布有效 grain。v1.1 注：零列来源在 KTX 0.16 合同下无法通过 reindex 发布，该分支仅由单测覆盖；真实 MCP 的 N 臂按可达的 `row_identity_unproven` 验收 |
 | `row_identity_unproven` | `detail_true_rows_unavailable`；说明披露 grain 仅为扫描补全或缺少行标识依据。MCP 可读来源、用 explain 查看诊断；如目录有已授权且有治理 grain／主键的等价来源，可显式钉选后重试；否则如实告知需治理方提供可用行标识，原逐行任务尚未完成 |
 | `grain_not_exposed` | 既有字段暴露错误；不列被排除字段。用 MCP 可见元数据／explain 诊断，只有已授权且满足完整 grain 的来源可重试；禁止删部分 grain、要求用户打开兼容开关绕过 |
 | `definition_invalid`／`definition_or_generation_unavailable` | 沿用定义校验／发布恢复错误；可用 explain 诊断或按现有恢复提示重试，不能自动回退另一份定义 |
@@ -173,7 +173,7 @@ function collectQueryReferences(tool, args, sourceMap):
 | SC-G02 | G01／G05／G07／G08 同参 explain 与 query 对明细可用性和失败分类一致；explain 不访问数据上游，不能只以旧 ACL `allowed=true` 代替明细规划结论 |
 | SC-G03 | G01／G04 的 read_source 定义 grain 与实际使用 grain 集合相等，来源依据及执行代次证据一致；不得把裸磁盘未发布 overlay 混入对账 |
 | SC-G04 | 有 overlay 非空 grain 的对照源（如 demo `superstore_orders`）明细回归仍绿（不破坏 REQ-0124／QDE） |
-| SC-G05 | 编译与 overlay **皆无** grain 时仍 fail-closed：`detail_true_rows_unavailable`（或后继规范码）；禁止静默伪明细 |
+| SC-G05 | 编译与 overlay **皆无**治理 grain／主键时仍 fail-closed：`detail_true_rows_unavailable` 且 `detail_reason=row_identity_unproven`、零查询上游；禁止静默伪明细。v1.1 修订：`no_grain`（零列来源）在 KTX 0.16 合同下不可达（空列 manifest 无法通过 reindex，见 [isolate 证据](../qa/uat/suites/mcp-detail-grain-filter-ref/runs/2026-12-06-cursor-dfr-isolate.md)），该分支由单测覆盖；真实 MCP 的 N 臂以可达的诚实拒绝为准，且不得用仅缺 overlay 的 K 夹具冒充 N |
 | SC-G06 | 显式业务 measures 分析臂回归成交 |
 | SC-G07 | 必造无主键且含完全重复行的来源，编译 grain 仅为全列补全：默认零查询上游拒绝，`detail_reason=row_identity_unproven`，无成功 detailMode；读源／explain 诊断可达。不得返回合并行＋count 后标成功。另有可信主键的同业务重复值夹具必须保留每行成交；两臂均必做 |
 | SC-G08 | 单测覆盖 overlay／fallback／兼容模式的最终字段复核。真实 MCP 用可达的受限 grain 夹具断言拒绝、零查询上游，响应／detailMode 不泄露未暴露列名；若某非法 overlay 组合已被发布门禁阻止，保存发布拒绝证据并分列该查询状态不可达，不能声称实际执行过该查询，也不能因此省略最终字段复核单测或可达 MCP 负控。恢复安全完整 grain 并发布后合法明细必须成交 |
@@ -227,5 +227,6 @@ Forbidden:
 | 版本 | 日期 | 说明 |
 |---|---|---|
 | v1.0 | 2026-12-04 | 委托人明示终稿确权并授予开发授权；D-\* 定稿；进入实施。UAT 仍 NOT RUN |
+| v1.1 | 2026-12-08 | 委托人明示支持修订合同：SC-G05 真实 MCP N 臂改判 `row_identity_unproven`（KTX 0.16 下零列来源不可发布，`no_grain` 分支由单测覆盖）；D-G2／D-G3 的可区分诚实拒绝不变，REQ-0124 fail-closed 不变。仅文档修订 |
 | v0.2-draft | 2026-12-04 | 委托人批准修订：统一两来源集合；限定可信 grain 与残余拒绝；补展开后字段复核、20 条 SC／必做反例及 suite-faces。仅文档修订，未终稿确权／未开发授权 |
 | v0.1-draft | 2026-12-04 | 初稿供评审；本地复现已定性为产品缺陷；未开发授权 |

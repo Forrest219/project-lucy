@@ -1,0 +1,13 @@
+
+ RUN  v4.1.9 /Users/zhangxingchen/.codex/worktrees/wrc-fix4/project-lucy/webui
+
+{"level":30,"time":1796614313199,"pid":85891,"hostname":"localhost","reqId":"req-1","req":{"method":"PATCH","url":"/api/admin/agents/uat_agent_001","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796614313202,"pid":85891,"hostname":"localhost","reqId":"req-1","res":{"statusCode":503},"responseTime":2.9133750000000873,"msg":"request completed"}
+{"level":30,"time":1796614313202,"pid":85891,"hostname":"localhost","reqId":"req-2","req":{"method":"GET","url":"/api/admin/agents","host":"localhost:80","remoteAddress":"127.0.0.1"},"msg":"incoming request"}
+{"level":30,"time":1796614313206,"pid":85891,"hostname":"localhost","reqId":"req-2","res":{"statusCode":404},"responseTime":3.149999999999636,"msg":"request completed"}
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  11:31:43
+   Duration  9.23s (transform 6.30s, setup 337ms, import 48ms, tests 8.66s, environment 0ms)
+

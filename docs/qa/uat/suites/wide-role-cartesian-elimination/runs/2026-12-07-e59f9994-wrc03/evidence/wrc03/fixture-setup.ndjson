@@ -1,0 +1,3 @@
+{"phase":"fixture-preview","sample":0,"time":"2026-12-07T06:56:45.349Z","status":200,"wallMs":879.412875,"bytes":34788,"affectedTables":400,"affectedAgents":41}
+{"phase":"fixture-dry","sample":0,"time":"2026-12-07T06:56:46.778Z","status":200,"wallMs":1423.414459,"bytes":1120709,"hasPreview":true,"gate":"warn"}
+{"phase":"fixture-commit","sample":0,"time":"2026-12-07T06:56:51.426Z","status":200,"wallMs":4647.131625,"bytes":41710,"runtimeAck":true}

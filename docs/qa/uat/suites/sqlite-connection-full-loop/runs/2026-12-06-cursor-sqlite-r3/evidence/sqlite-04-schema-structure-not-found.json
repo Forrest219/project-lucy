@@ -1,0 +1,11 @@
+{
+  "http": 400,
+  "ms": 5,
+  "body": {
+    "ok": false,
+    "error": {
+      "code": "SCHEMA_NOT_FOUND",
+      "message": "SQLite 仅提供单一逻辑 Schema「main」，未找到「other」"
+    }
+  }
+}

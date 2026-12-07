@@ -1,0 +1,1 @@
+?? docs/qa/uat/suites/sqlite-connection-full-loop/runs/2026-12-06-cursor-sqlite-r2/

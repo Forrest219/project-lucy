@@ -1,0 +1,29 @@
+{
+  "at": "2026-12-07T07:20:11.506Z",
+  "initialize": {
+    "status": 200,
+    "ms": 173
+  },
+  "catalog": {
+    "status": 200,
+    "ms": 1076,
+    "isError": false,
+    "tableNames": 20,
+    "containsSmall": true,
+    "containsWideOnly": false
+  },
+  "readSmall": {
+    "source": "t_00001",
+    "status": 200,
+    "ms": 4654,
+    "isError": false,
+    "head": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"uat_t3m_scale\",\"schema\":\"uat_scale_mysql\",\"sourceName\":\"t_00001\",\"table\":\"uat_scale_my"
+  },
+  "readWideOnly": {
+    "source": "t_00021",
+    "status": 200,
+    "ms": 87,
+    "isError": true,
+    "head": "Access denied: table_forbidden:uat_scale_mysql.t_00021 可用连接：uat_t3m_scale。 可用来源：t_00001、t_00002、t_00003、t_00004、t_00005、t_00006、t_00007、t_00008、t_00009、t_00010、t_00011、t_00012、t_00013、t_00014、t_00015、"
+  }
+}

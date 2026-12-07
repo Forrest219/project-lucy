@@ -1,0 +1,2 @@
+{"ts":"2026-12-07T04:01:27.196Z","type":"child_replace","child":"lucy-control-plane","pid":291,"generation":6,"detail":{"reason":"probe-stall"}}
+{"ts":"2026-12-07T04:13:08.767Z","type":"child_replace","child":"lucy-control-plane","pid":759,"generation":7,"detail":{"reason":"probe-stall"}}

@@ -1,0 +1,11 @@
+file:///Users/zhangxingchen/Projects/project-lucy/inbox/wrc-fix67-next/wrc02.mjs:29
+  if(!r.j?.data?.baseObjectVersion) throw Error('missing WAL role snapshot');
+                                          ^
+
+Error: missing WAL role snapshot
+    at detail (file:///Users/zhangxingchen/Projects/project-lucy/inbox/wrc-fix67-next/wrc02.mjs:29:43)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async scenario (file:///Users/zhangxingchen/Projects/project-lucy/inbox/wrc-fix67-next/wrc02.mjs:37:14)
+    at async file:///Users/zhangxingchen/Projects/project-lucy/inbox/wrc-fix67-next/wrc02.mjs:65:1
+
+Node.js v24.13.1

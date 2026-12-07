@@ -1,0 +1,10 @@
+NAMES                                        IMAGE                           STATUS                       PORTS
+compose-lucy-1                               project-lucy:demo               Up 53 minutes (healthy)      0.0.0.0:55176->5174/tcp, [::]:55176->5174/tcp, 0.0.0.0:57881->7879/tcp, [::]:57881->7879/tcp
+compose-demo-db-1                            mysql:8.4                       Up About an hour (healthy)   0.0.0.0:53306->3306/tcp, [::]:53306->3306/tcp
+lucy-attachment-ref-lucy-1                   project-lucy:attachment-ref     Up 4 hours (healthy)         0.0.0.0:55191->5174/tcp, [::]:55191->5174/tcp, 0.0.0.0:57891->7879/tcp, [::]:57891->7879/tcp
+lucy-attachment-ref-att-provider-gateway-1   node:24-alpine                  Up 4 hours (healthy)         0.0.0.0:58791->8791/tcp, [::]:58791->8791/tcp, 0.0.0.0:58792->8792/tcp, [::]:58792->8792/tcp
+buildx_buildkit_lucy-builder-host0           moby/buildkit:buildx-stable-1   Up 11 hours                  
+local-registry                               registry:2                      Up 11 hours                  0.0.0.0:5001->5000/tcp, [::]:5001->5000/tcp
+focused_hertz                                70cef8516f00                    Up 29 hours (healthy)        5174/tcp, 7879/tcp
+buildx_buildkit_lucy-builder0                moby/buildkit:buildx-stable-1   Up 29 hours                  
+lucy-uat-hive-hms                            apache/hive:4.0.0               Up 2 days                    9083/tcp, 10000/tcp, 10002/tcp

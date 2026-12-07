@@ -1,0 +1,1 @@
+cwd=/tmp/lucy-r2-diag.6nai (temp copy of compose with image: project-lucy:demo; script unmodified) LUCY_SQLITE_DEMO_SKIP_BUILD=1 LUCY_SQLITE_DEMO_COMPOSE_PROJECT=lucy-uat-sqlite-r2-diag LUCY_SQLITE_DEMO_WEBUI_HOST_PORT=55199 LUCY_SQLITE_DEMO_PROXY_HOST_PORT=57899 node /Users/zhangxingchen/Projects/project-lucy/scripts/smoke/p0-sqlite-demo-smoke.mjs

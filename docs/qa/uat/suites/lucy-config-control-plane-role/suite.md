@@ -11,9 +11,9 @@
 | 总账 | REQ-0161 |
 | 关联 | [Spec](../../../../specs/lucy-20261202-lucy-config-control-plane-role-spec.md) · [Plan](../../../../plans/lucy-20261202-lucy-config-control-plane-role-plan.md) · [需求正文](../../../../backlog/entries/REQ-0161-lucy-config-control-plane-role.md) |
 | 环境 | 具名独立 Compose 项目和全新 Docker demo lean 卷，另备有模板但没有同名正式 Role 的隔离测试实例。真实 Public MCP、Admin API、前台 Chrome 1920×1080。 |
-| MCP 性能 | **linked** · [UAT-MIP-04／05／06](../mcp-inquiry-performance/cases.md)，同候选跑次待执行 |
+| MCP 性能 | **linked** · [UAT-MIP-04／05／06](../mcp-inquiry-performance/cases.md)。同候选 AC11 比较 PASS，基线由委托人 xingchen 2026-12-07 具名接受（[跑次](runs/2026-12-07-e59f9994-s5-full/report.md#ac11)） |
 | 测试台 | [INDEX](../../INDEX.md) |
-| 结果 | **BLOCKED**（[2026-12-03 Docker 集成](runs/2026-12-03-codex-v040-docker-integration.md)；[2026-12-05 依赖子集](runs/2026-12-05-cursor-aoc-lcr-dep.md) AC4／5／8／9／10；[2026-12-05 LCR-07A／B／C](runs/2026-12-05-cursor-aoc-lcr-07abc.md)：07A PASS WITH GAP、07C PASS、07B BLOCKED；AC11 仍缺） |
+| 结果 | **PASS WITH GAP**。[2026-12-07 统一候选 e59f9994 全套复验](runs/2026-12-07-e59f9994-s5-full/report.md)：LCR-R0 至 LCR-11 全部通过，含概念写恢复围栏与前台 Chrome 两来源复制。G1：LCR-10 恢复 Schema 后的启用表回填因隔离 Schema 无已扫描表只能空集成立。 |
 
 ## 夹具和顺序
 
@@ -34,9 +34,9 @@
 | LCR-05 | AC6 | 以既有问数 Agent 核对两工具皆不在列表，直接调用按工具级拒绝。核对业务状态未变。 |
 | LCR-06 | AC7 | 检查参考模板、种子及说明使用准确范围。复制用空连接、未知连接或通配不能保存。确认修正为有效连接后可继续。 |
 | LCR-07 | AC8 | 所有者在现有 Token 路径签发、续期、吊销，过期时间变化正确，吊销后保留现有会话和新建会话分别核验拒绝。运维对控制面 Agent 各动作得到 `403 OWNER_REQUIRED`，覆盖无委托、多角色和等效 Agent 生命周期操作，核对未获凭据、配置未变。两种首次授权路径都不能让原普通 Token 获得写权，覆盖已过期和停用 Agent 的旧 Token。改用独立 Agent 或先吊销旧 Token 后可成交。普通问数 Agent 的 Token 管理正向通过。再核对预览后目标或权限变化时无基于旧快照的写入。 |
-| LCR-07A | AC8 | 在隔离夹具分别覆盖普通 Token 签发／续期与 Agent 绑定／Role 写授权的两种提交先后。凭据先提交时，本次授予拒绝，在旧 Token 持久吊销后可重提。授予先提交时，凭据操作按最新权限判定。对失权后重新授予、补实连接范围才得到写权，以及对多个 Agent 同时生效的 Role 变更核对相同不变量。核对磁盘 ACL、吊销记录、运行态、审计和已有／新建会话。角色变更整体生效或安全拒绝，旧 Token 无写权，已确认变更不会被覆盖。[2026-12-05 PASS WITH GAP](runs/2026-12-05-cursor-aoc-lcr-07abc.md)（共享 Role 多 Agent 整笔拒绝臂 GAP） |
-| LCR-07B | AC8 | 在隔离夹具覆盖吊销持久化失败、吊销已持久但 ACL／运行确认失败，以及授权写入后终态无法确认。按 Spec §5.2 核对失败、已证实回滚和待恢复分支。重启前后都应拒绝已吊销的 Token，待恢复期间未确认的写权限不可用，核对恢复及重试后状态、审计与会话一致。签发完成前未交付明文。**BLOCKED**（无 UAT 可达故障注入；[07abc](runs/2026-12-05-cursor-aoc-lcr-07abc.md)） |
-| LCR-07C | AC8；PGA-01／03 | 用已有有效概念写权的独立 Agent 增加 Wave-1 写权；所有者显式复核后，原有效 Token 可预览授权内 Wave-1 工具，未新增整钥吊销，运维同组扩权拒绝且无写入。对照从仅概念只读首次加 Wave-1 写仍须旧 Token 持久吊销与重签。此用例只验证 Wave-1 获权与调用，概念写业务效果不纳入本条 AC；反向扩权见概念 08。[2026-12-05 PASS](runs/2026-12-05-cursor-aoc-lcr-07abc.md) |
+| LCR-07A | AC8 | 在隔离夹具分别覆盖普通 Token 签发／续期与 Agent 绑定／Role 写授权的两种提交先后。凭据先提交时，本次授予拒绝，在旧 Token 持久吊销后可重提。授予先提交时，凭据操作按最新权限判定。对失权后重新授予、补实连接范围才得到写权，以及对多个 Agent 同时生效的 Role 变更核对相同不变量。核对磁盘 ACL、吊销记录、运行态、审计和已有／新建会话。角色变更整体生效或安全拒绝，旧 Token 无写权，已确认变更不会被覆盖。[2026-12-07 e59f9994 PASS](runs/2026-12-07-e59f9994-s5-full/report.md)（含共享 Role 多 Agent 整笔拒绝臂） |
+| LCR-07B | AC8 | 在隔离夹具覆盖吊销持久化失败、吊销已持久但 ACL／运行确认失败，以及授权写入后终态无法确认。按 Spec §5.2 核对失败、已证实回滚和待恢复分支。重启前后都应拒绝已吊销的 Token，待恢复期间未确认的写权限不可用，核对恢复及重试后状态、审计与会话一致。签发完成前未交付明文。[2026-12-07 e59f9994 PASS](runs/2026-12-07-e59f9994-s5-full/report.md)（B1–B4 与概念写恢复围栏；[预验](runs/2026-12-07-lcr07-wal-preflight/report.md)） |
+| LCR-07C | AC8；PGA-01／03 | 用已有有效概念写权的独立 Agent 增加 Wave-1 写权；所有者显式复核后，原有效 Token 可预览授权内 Wave-1 工具，未新增整钥吊销，运维同组扩权拒绝且无写入。对照从仅概念只读首次加 Wave-1 写仍须旧 Token 持久吊销与重签。此用例只验证 Wave-1 获权与调用，概念写业务效果不纳入本条 AC；反向扩权见概念 08。[2026-12-07 e59f9994 PASS](runs/2026-12-07-e59f9994-s5-full/report.md) |
 | LCR-09 | AC9 | 从两种来源在前台真实浏览器独立复制，分别阅读确认摘要、保存、复读文件、绑定独立 Agent 并经纯 MCP 实际调用。核对运维的可读及写限制、服务端预览和提交拒绝，验证服务端按来源约束复制的授权集合。按 Spec E1–E10 记录证据，前台里程碑时间与 API 分列。核对正式 Role 的其他字段保存不会丢掉 `allow.ops`。 |
 | LCR-10 | AC10 | 同一问数 Agent、原 Token、同一纯 MCP 客户端和查询，做写前／写后／恢复对照。保留范围三次都得到预期结果，停用范围如实受限，恢复后原 Token 可再次查询。恢复启用表走授权配置 MCP，恢复移除的 Schema 走现有所有者管理入口并回填启用表，问数步骤始终用 Public MCP。另验候选使独立选择器零匹配且会拖累保留目标时预览阻断，提交边界不写盘；修正后重新预览并提交。 |
 | LCR-11 | AC11 | 按 Spec §7.1 用同候选跑次判定 `SIMPLE_WARM` 和 `DENIAL_NO_QUERY_WARM`。核对两场景暖态单路、各至少 100 次 MCP 计划尝试、既定身份、配对合法对照、绝对预算及同键正式接受基线的相对判定。记录 runId、基线及候选指纹、预算／证据摘要和原始样本。两个场景均达标才通过，实际越线或预期结果错误记失败；种子基线、适用证据缺失或指纹不可比记阻塞。冷态握手、冷暖列表及新增配置 Agent 的阶段数据为诊断。 |
@@ -50,3 +50,5 @@
 ## 跑次
 
 [2026-12-03 Docker 集成跑次](runs/2026-12-03-codex-v040-docker-integration.md) · [2026-12-05 AOC 同候选依赖子集](runs/2026-12-05-cursor-aoc-lcr-dep.md) · [2026-12-05 LCR-07A／B／C](runs/2026-12-05-cursor-aoc-lcr-07abc.md)
+
+[2026-12-07 LCR-07A／07B 隔离 WAL 预验](runs/2026-12-07-lcr07-wal-preflight/report.md) · [2026-12-07 统一候选 e59f9994 全套复验](runs/2026-12-07-e59f9994-s5-full/report.md)

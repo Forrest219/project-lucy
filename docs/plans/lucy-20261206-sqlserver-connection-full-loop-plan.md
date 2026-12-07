@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划／**v1.0** |
 | 日期 / 功能编号 | 2026-12-06／**REQ-0196**（P0，0.40 核心·波次 4·连接闸，承接 `REQ-0190` W4-3） |
-| 状态 | S3｜实施部分落地（2026-12-06 开发授权）：Task 1 的守卫部分（`proxy/sqlserver-readonly-guard.ts` + 89 单测）已完成，KTX TLS 键名实查已完成；Task 1 其余接线与 Task 2–5 未实施；测试台 `NOT RUN`；≠ 功能合同收口；≠ 可上线 |
+| 状态 | S5｜**功能合同已收口（2026-12-07）**：Task 1–5 已随提交 `61126d37` 全部落地；隔离 Docker `smoke:p0:sqlserver-demo` exit 0；前台浏览器 UAT 跑次 [`2026-12-07-antigravity-mssql-r1`](../qa/uat/suites/sqlserver-connection-full-loop/runs/2026-12-07-antigravity-mssql-r1/report.md) 严格 PASS（`MSSQL-R0`–`MSSQL-08` 全绿）；支持矩阵已晋级 `verified` 并关闭冲突 C2；[收口记录](../reviews/2026-12-07-req0196-s5-closure-record.md)。≠ 伞形总册 `REQ-0190` 闭口；≠ 可上线 |
 | 授权边界 | 终稿已确权；未获开发授权，禁止修改运行代码 |
 | 验收 | Spec `SC-01`–`SC-12`；测试台 [`UAT-SUITE-SQLSERVER-CONNECTION-FULL-LOOP`](../qa/uat/suites/sqlserver-connection-full-loop/suite.md) |
 | 关联 | [Spec](../specs/lucy-20261206-sqlserver-connection-full-loop-spec.md) · [对抗审阅报告](../reviews/2026-12-06-req0196-sqlserver-connection-cross-review.md) · [需求正文](../backlog/entries/REQ-0196-sqlserver-connection-full-loop.md) · [总册 REQ-0190](../backlog/entries/REQ-0190-data-connections-verified-support.md) · [数据库支持矩阵](../governance/database-support-matrix.md) |
@@ -13,6 +13,7 @@
 
 | 版本 | 变更 |
 |---|---|
+| v1.1 | 2026-12-07 **S5 收口**：Task 1–5 全部落地并合入主干（提交 `61126d37`）；`smoke:p0:sqlserver-demo` exit 0；UAT 跑次 `2026-12-07-antigravity-mssql-r1` 严格 PASS；支持矩阵晋级 `verified` 并关闭冲突 C2；[收口记录](../reviews/2026-12-07-req0196-s5-closure-record.md)。≠ `REQ-0190` 闭口；≠ 可上线。 |
 | v1.0 | 2026-12-06 **终稿确权（S2）**：同步配对 Spec `v1.0` 定稿，未获开发授权前禁改运行代码。 |
 | v0.3-draft | 2026-12-06 同步配对 Spec `v0.3-draft`：在 Task 1 `sqlserver-readonly-guard.ts` 补齐引号/方括号业务列名（`[enable]`/`[save]`/`[send]` 等）`__IDENT__` 占位防误杀与 T-SQL 无分号多顶层 `SELECT` 拦截单测。 |
 | v0.2-draft | 2026-12-06 吸收独立对抗审阅 F-01–F-14：补齐容器内 KTX `0.16.0` SQL Server TLS 键名实查前置硬门禁；补全 `connection-errors.ts`/`index.ts`/`proxy/acl.ts`/`types.ts` 目标文件清单；明确受影响的 3 处既有负例单测迁移至 `oracle`；收窄端点编辑不改 `database`；移除已 EOL 的 Azure SQL Edge 风险备选并写实 `mssql/server:2022-latest` + `sqlcmd` 路径与幂等初始化细节；补充 SC ↔ Task ↔ UAT 追踪。 |
@@ -67,7 +68,7 @@
 - 路由：/connections
 - 视口：1920×1080
 - 状态：E1、E2、E3、E4、E5、E6、E7、E8
-- 证据：未执行
+- 证据：docs/reviews/2026-12-07-req0196-s5-closure-record.md
 
 ## 验收
 

@@ -1,0 +1,41 @@
+Gate A cold-1 12:36:26
+Gate A cold-2 12:39:53
+Gate A cold-3 12:41:59
+Gate A cold-4 12:44:24
+Gate A cold-5 12:46:50
+Gate A write loop 12:49:04
+{"step":"noop","t0":1796618944812,"t1":1796618954502,"status":200,"wallMs":9690,"bodyKiB":13,"ok":true,"sources":20,"caps":20}
+{"step":"preview","t0":1796618969507,"t1":1796618975363,"status":200,"wallMs":5856,"bodyKiB":2061,"ok":true,"sources":2800,"caps":5600}
+{"step":"preview","t0":1796618990372,"t1":1796618992561,"status":200,"wallMs":2189,"bodyKiB":2061,"ok":true,"sources":2800,"caps":5600}
+{"step":"preview","t0":1796619007566,"t1":1796619010836,"status":200,"wallMs":3270,"bodyKiB":2061,"ok":true,"sources":2800,"caps":5600}
+{"step":"bind","t0":1796619025844,"t1":1796619048179,"status":200,"wallMs":22335,"bodyKiB":2064,"ok":true,"sources":2800,"caps":5600}
+{"step":"narrow","t0":1796619063186,"t1":1796619068381,"status":200,"wallMs":5195,"bodyKiB":13,"ok":true,"sources":20,"caps":20}
+{"step":"bind","t0":1796619083385,"t1":1796619090353,"status":200,"wallMs":6968,"bodyKiB":2064,"ok":true,"sources":2800,"caps":5600}
+{"step":"narrow","t0":1796619105364,"t1":1796619111562,"status":200,"wallMs":6198,"bodyKiB":13,"ok":true,"sources":20,"caps":20}
+{"step":"bind","t0":1796619126566,"t1":1796619137175,"status":200,"wallMs":10609,"bodyKiB":2064,"ok":true,"sources":2800,"caps":5600}
+{"step":"narrow","t0":1796619152181,"t1":1796619161394,"status":200,"wallMs":9213,"bodyKiB":13,"ok":true,"sources":20,"caps":20}
+{"step":"bind","t0":1796619176400,"t1":1796619196111,"status":200,"wallMs":19711,"bodyKiB":2064,"ok":true,"sources":2800,"caps":5600}
+{"step":"narrow","t0":1796619211126,"t1":1796619234736,"status":200,"wallMs":23610,"bodyKiB":13,"ok":true,"sources":20,"caps":20}
+{"step":"bind","t0":1796619249741,"t1":1796619256919,"status":200,"wallMs":7178,"bodyKiB":2064,"ok":true,"sources":2800,"caps":5600}
+{"step":"narrow","t0":1796619271927,"t1":1796619276382,"status":200,"wallMs":4455,"bodyKiB":13,"ok":true,"sources":20,"caps":20}
+{"step":"bind","t0":1796619291384,"t1":1796619295245,"status":200,"wallMs":3861,"bodyKiB":2064,"ok":true,"sources":2800,"caps":5600}
+{"step":"narrow","t0":1796619310253,"t1":1796619314671,"status":200,"wallMs":4418,"bodyKiB":13,"ok":true,"sources":20,"caps":20}
+{"step":"bind","t0":1796619329677,"t1":1796619332832,"status":200,"wallMs":3155,"bodyKiB":2064,"ok":true,"sources":2800,"caps":5600}
+{"step":"narrow","t0":1796619347841,"t1":1796619351208,"status":200,"wallMs":3367,"bodyKiB":13,"ok":true,"sources":20,"caps":20}
+{"step":"bind","t0":1796619366211,"t1":1796619371787,"status":200,"wallMs":5576,"bodyKiB":2064,"ok":true,"sources":2800,"caps":5600}
+{"step":"narrow","t0":1796619386793,"t1":1796619407108,"status":200,"wallMs":20315,"bodyKiB":13,"ok":true,"sources":20,"caps":20}
+{"step":"bind","t0":1796619422113,"t1":1796619440005,"status":200,"wallMs":17892,"bodyKiB":2064,"ok":true,"sources":2800,"caps":5600}
+{"step":"narrow","t0":1796619455013,"t1":1796619465187,"status":200,"wallMs":10174,"bodyKiB":13,"ok":true,"sources":20,"caps":20}
+{"step":"bind","t0":1796619480198,"t1":1796619490298,"status":200,"wallMs":10100,"bodyKiB":2064,"ok":true,"sources":2800,"caps":5600}
+{"step":"narrow","t0":1796619505304,"t1":1796619520798,"status":200,"wallMs":15494,"bodyKiB":13,"ok":true,"sources":20,"caps":20}
+file:///Users/zhangxingchen/Projects/project-lucy/inbox/req0161-s5/ga/mcp-narrow-probe.mjs:32
+  if (!body?.data?.token) throw new Error(`token issue ${r.status} ${body?.error?.code ?? ""}`);
+                                ^
+
+Error: token issue 409 TOKEN_LABEL_TAKEN
+    at probeToken (file:///Users/zhangxingchen/Projects/project-lucy/inbox/req0161-s5/ga/mcp-narrow-probe.mjs:32:33)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async file:///Users/zhangxingchen/Projects/project-lucy/inbox/req0161-s5/ga/mcp-narrow-probe.mjs:42:15
+
+Node.js v24.13.1
+Gate A done 12:59:44 ops=0 probe=1

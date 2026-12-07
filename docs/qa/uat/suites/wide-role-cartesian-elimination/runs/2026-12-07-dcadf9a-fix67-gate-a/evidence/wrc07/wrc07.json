@@ -1,0 +1,174 @@
+{
+  "agent": "uat_agent_002",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "browser": "Chrome 前台",
+  "api": [
+    {
+      "start": 1796628313559,
+      "dryRun": true,
+      "groups": [
+        {
+          "names": [
+            "t_00201",
+            "t_00202",
+            "t_00203",
+            "t_00204",
+            "t_00205",
+            "t_00206",
+            "t_00207",
+            "t_00208",
+            "t_00209",
+            "t_00210",
+            "t_00211",
+            "t_00212",
+            "t_00213",
+            "t_00214",
+            "t_00215",
+            "t_00216",
+            "t_00217",
+            "t_00218",
+            "t_00219",
+            "t_00220",
+            "t_00221",
+            "t_00222",
+            "t_00223",
+            "t_00224",
+            "t_00225",
+            "t_00226",
+            "t_00227",
+            "t_00228",
+            "t_00229",
+            "t_00230",
+            "t_00231",
+            "t_00232",
+            "t_00233",
+            "t_00234",
+            "t_00235",
+            "t_00236",
+            "t_00237",
+            "t_00238",
+            "t_00239",
+            "t_00240"
+          ],
+          "predicates": [
+            {
+              "field": "c0",
+              "op": "eq",
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "status": 200,
+      "apiMs": 1812
+    },
+    {
+      "start": 1796628316179,
+      "dryRun": false,
+      "groups": [
+        {
+          "names": [
+            "t_00201",
+            "t_00202",
+            "t_00203",
+            "t_00204",
+            "t_00205",
+            "t_00206",
+            "t_00207",
+            "t_00208",
+            "t_00209",
+            "t_00210",
+            "t_00211",
+            "t_00212",
+            "t_00213",
+            "t_00214",
+            "t_00215",
+            "t_00216",
+            "t_00217",
+            "t_00218",
+            "t_00219",
+            "t_00220",
+            "t_00221",
+            "t_00222",
+            "t_00223",
+            "t_00224",
+            "t_00225",
+            "t_00226",
+            "t_00227",
+            "t_00228",
+            "t_00229",
+            "t_00230",
+            "t_00231",
+            "t_00232",
+            "t_00233",
+            "t_00234",
+            "t_00235",
+            "t_00236",
+            "t_00237",
+            "t_00238",
+            "t_00239",
+            "t_00240"
+          ],
+          "predicates": [
+            {
+              "field": "c0",
+              "op": "eq",
+              "value": "1"
+            }
+          ]
+        }
+      ],
+      "status": 200,
+      "apiMs": 3357
+    }
+  ],
+  "reads": [
+    {
+      "endpoint": "/api/admin/agents/uat_agent_002",
+      "status": 200
+    },
+    {
+      "endpoint": "/api/admin/agents/uat_agent_002",
+      "status": 200
+    }
+  ],
+  "openToEditorMs": 3678,
+  "visibility": {
+    "visible": "visible",
+    "focused": true
+  },
+  "saveToConfirmationMs": 2637,
+  "confirmToDoneMs": 3716,
+  "runtimeAck": true,
+  "committedStatus": 200,
+  "mcp": [
+    {
+      "source": "t_00001",
+      "expected": 1,
+      "actual": null,
+      "http": 200,
+      "ms": 204,
+      "isError": true
+    },
+    {
+      "source": "t_00201",
+      "expected": 1,
+      "actual": null,
+      "http": 200,
+      "ms": 80,
+      "isError": true
+    },
+    {
+      "source": "t_00241",
+      "expected": 2,
+      "actual": 2,
+      "http": 200,
+      "ms": 2031,
+      "isError": false
+    }
+  ],
+  "error": "Error: WRC-07 MCP row counterexample"
+}

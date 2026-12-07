@@ -3,13 +3,13 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 | 产品线核心方向。**不是**功能 Spec，**不授权**实现 |
-| 版本 / 日期 | v0.3 / 2026-12-05 |
-| 状态 | **v0.3 委托人升级修订（2026-12-05）**。原 v0.2（架构×万表双核／四闸／三波）已获 Codex CLI R2 可定稿（见[审阅](../reviews/2026-12-04-lucy-0-40-core-direction-codex-review.md)）；2026-12-05 委托人明确将「数据连接明确支持（SQLite／ClickHouse／DuckDB／SQL Server／Hive 达 `verified`）」升级纳入 0.40 核心分母（新增连接闸／波次 4，Athena 等维持现状）。**≠ 开发授权；≠ 功能合同收口；≠ UAT PASS；≠ 可上线**。改运行代码仍须各条目另获开发授权 |
+| 版本 / 日期 | v0.5 / 2026-12-08 |
+| 状态 | **v0.5 委托人范围修订（2026-12-08）**。原 v0.2（架构×万表双核／四闸／三波）已获 Codex CLI R2 可定稿（见[审阅](../reviews/2026-12-04-lucy-0-40-core-direction-codex-review.md)）；2026-12-05 纳入数据连接 `verified` 升级（连接闸／波次 4）；2026-12-07 纳入 `REQ-0202`（波次 2 · 规模闸）；2026-12-08 委托人授权将 `REQ-0197`（Hive）移至 `v0.45.0` 上线，不再要求 `0.40` 上线，0.40 连接闸收敛为 SQLite／ClickHouse／DuckDB／SQL Server 4 类引擎。**≠ 开发授权；≠ 功能合同收口；≠ UAT PASS；≠ 可上线**。改运行代码仍须各条目另获开发授权 |
 | 授权边界 | 只定三核、五道闸、四波次核心分母、B 档硬水位、数据连接 `verified` 硬门槛与完成判据。本文件 **不构成** 单条立项、开发授权、功能合同收口、UAT PASS 或可上线；**写 Spec ≠ 可实现** |
 | 验收 | 方向级判据见 §6；单条功能验收仍走各 Spec／UAT，不以本文代替 |
 | 目标产品线 | `lucy-v0.40` / `0.40.0` |
 | 关联 | [常青需求池](../backlog/README.md) · [v0.40.0 发版范围](../releases/v0.40.0-scope.md) · [Roadmap 进度 Checklist](lucy-20261204-lucy-0-40-roadmap-progress-checklist.md) · [0.40 架构优化总实施计划（波次 1 编排）](../plans/lucy-20261203-v040-architecture-integration-plan.md) · [数据库支持矩阵](../governance/database-support-matrix.md) · [0.30 核心方向](../plans/lucy-20261107-lucy-0-30-core-direction.md) · [规模基线](../qa/uat/scale-baseline.md) · 测试台 [`docs/qa/uat/INDEX.md`](../qa/uat/INDEX.md) · [Codex 审阅](../reviews/2026-12-04-lucy-0-40-core-direction-codex-review.md) · 波次 2／3／4 入池：[REQ-0186](../backlog/entries/REQ-0186-target-10k-scale-baseline.md)／[REQ-0187](../backlog/entries/REQ-0187-b-tier-journey-ux-revalidation.md)／[REQ-0190](../backlog/entries/REQ-0190-data-connections-verified-support.md)／[REQ-0115](../specs/lucy-20261126-ktx-analytical-connectors-rollout-spec.md) |
-| 变更 | v0.3（2026-12-05）：依委托人明确指示，升级为三核／五道闸／四波次——新增连接闸（§4.5）与波次 4（§5.4），将 SQLite／ClickHouse／DuckDB／SQL Server／Hive 升格为 0.40 明确支持且须达 `verified`；明确 Athena 等暂不支持、维持现状；同步登记 `REQ-0190` 并升标 `REQ-0115` 至 `v0.40.0`。**不授权实现**。v0.2（2026-12-04）：Codex R1 有条件定稿后修订（H-1～H-3／M-1／M-4）；同日 Codex R2 **可定稿**，方向终稿确权成立。v0.1（2026-12-04）：委托人选定双核并列、单机深化、B 档硬水位、体验闸全包、三波次结构 |
+| 变更 | v0.5（2026-12-08）：依委托人授权将 `REQ-0197`（Hive）移至 `v0.45.0` 上线，不再要求 `0.40` 上线；0.40 连接闸（§4.5／§5.4／§6）收敛为 SQLite／ClickHouse／DuckDB／SQL Server 4 类引擎，同步 `v0.40.0-scope.md`（v0.13）、`v0.45.0-scope.md`（v0.2）与常青需求池。v0.4（2026-12-07）：依委托人明确指示，将 `REQ-0202`（503／504 历史故障与高水位可复用压力测试基准套件）纳入波次 2／规模闸核心分母，同步 `v0.40.0-scope.md`（v0.11）与常青需求池目标版本 `v0.40.0`。**不授权改运行代码**。v0.3（2026-12-05）：依委托人明确指示，升级为三核／五道闸／四波次——新增连接闸（§4.5）与波次 4（§5.4），将 SQLite／ClickHouse／DuckDB／SQL Server／Hive 升格为 0.40 明确支持且须达 `verified`；明确 Athena 等暂不支持、维持现状；同步登记 `REQ-0190` 并升标 `REQ-0115` 至 `v0.40.0`。**不授权实现**。v0.2（2026-12-04）：Codex R1 有条件定稿后修订（H-1～H-3／M-1／M-4）；同日 Codex R2 **可定稿**，方向终稿确权成立。v0.1（2026-12-04）：委托人选定双核并列、单机深化、B 档硬水位、体验闸全包、三波次结构 |
 
 ## 开工前置
 
@@ -27,7 +27,7 @@
 
 ## 1. 一句话
 
-> **0.40 的核心是把单机 Lucy 升级成「万表附近仍可治理、可配置、可问数，且核心数据连接有实机证据兜底」的架构：控制面与数据面解耦、消灭组合爆炸与后台重算；在 B 档规模上让治理／运维观察／发布与语义配置常用页达到可日常使用的体验；并将 SQLite、ClickHouse、DuckDB、SQL Server、Hive 5 类数据连接正式升格至 `verified` 状态。**
+> **0.40 的核心是把单机 Lucy 升级成「万表附近仍可治理、可配置、可问数，且核心数据连接有实机证据兜底」的架构：控制面与数据面解耦、消灭组合爆炸与后台重算；在 B 档规模上让治理／运维观察／发布与语义配置常用页达到可日常使用的体验；并将 SQLite、ClickHouse、DuckDB、SQL Server 4 类数据连接正式升格至 `verified` 状态（Hive 已于 2026-12-08 移至 0.45）。**
 
 相对前两代：
 
@@ -43,14 +43,15 @@
 
 1. **架构核**：单机权威下的控制面／数据面隔离、去笛卡尔／组合放大、后台进程与目录读写模型升级。  
 2. **规模＋体验核**：B 档硬水位下，治理＋运维观察＋发布／语义配置面的进入与配置流可过门禁。  
-3. **数据连接核**：在原有 MySQL／PostgreSQL `verified` 基础上，将 **SQLite、ClickHouse、DuckDB、SQL Server、Hive** 5 类数据连接升格为明确支持并全部达到 `verified`（有可复跑 Docker 实机证据、安全只读边界、元数据接入与受治理问数闭环）。
+3. **数据连接核**：在原有 MySQL／PostgreSQL `verified` 基础上，将 **SQLite、ClickHouse、DuckDB、SQL Server** 4 类数据连接升格为明确支持并全部达到 `verified`（有可复跑 Docker 实机证据、安全只读边界、元数据接入与受治理问数闭环）；Hive（`REQ-0197`）已于 2026-12-08 委托人授权移至 `v0.45.0` 上线。
 
-**不得只过一边。** 架构合入但页面仍在 3k／lean 上「看起来快」，或页面打磨漂亮但控制面仍拖死问数／保存仍笛卡尔爆炸，或 5 类目标连接未全部达到 `verified`，均不得宣称 0.40 核心完成。
+**不得只过一边。** 架构合入但页面仍在 3k／lean 上「看起来快」，或页面打磨漂亮但控制面仍拖死问数／保存仍笛卡尔爆炸，或 4 类目标连接未全部达到 `verified`，均不得宣称 0.40 核心完成。
 
 ### 2.1 明确不进 0.40 核心
 
 以下可登记、可辅线推进或维持现状，**不挡**「0.40 核心完成」判定：
 
+- **Hive（`REQ-0197`）**：2026-12-08 委托人授权移至 `v0.45.0` 上线，不再要求 `0.40` 上线
 - **Amazon Athena**、Oracle、BigQuery、Snowflake、MongoDB 等其余数据连接（暂不支持或维持当前矩阵状态，不升格为 `verified`）
 - 多副本 HA／状态外置与跨副本接管（REQ-0139）
 - 整实例一致备份／恢复（REQ-0174 类）
@@ -105,6 +106,7 @@
 | 启用表 ≥8,000 | 正式启用、批量导入／写韧性在此档可完成且进程存活 | REQ-0162 及升档合同 |
 | 宽角色 ≥5,000 表 | 至少 1 个角色挂 ≥5k 表时，保存／进入／问数授权路径可过门禁 | REQ-0172＋规模夹具 |
 | 后台进程有界 | 重载、扫描、统计、审计等后台任务在 B 档有预算与降噪，不拖垮交互读 | REQ-0133／0134／0156 等升档复验 |
+| 503／504 高水位压测基准 | `target-3m`／200–500 活跃 Agent 并发故障混压／`target-10k` 冷启与批量写全程伴随哨兵零非预期 `502/503/504` | **REQ-0202**（`UAT-SUITE-HIGH-WATERMARK-503-504-STRESS`） |
 
 **B 档硬水位（核心 check）：**
 
@@ -128,21 +130,20 @@
 
 若体验闸需要增删改一级分组、二级菜单或页内 Tab，须委托人针对当次清单的**独立明示确认**；终稿确权／开发授权／功能合同收口均不代替。
 
-### 4.5 连接闸（Connect-Verified）——5 类数据连接达到 `verified`
+### 4.5 连接闸（Connect-Verified）——4 类数据连接达到 `verified`（Hive 已移至 0.45）
 
 | 目标连接 | 2026-12-05 起点 | 0.40 必过闭环（对齐 Docker 实机证据） | 池内锚点 |
 |---|---|---|---|
-| **SQLite** | 矩阵标 `verified`（仅内部存储／`lucy-ops`）；通用连接缺沙箱、只读修正、读表结构与独立 E2E | 受控路径沙箱＋只读边界修正＋文件路径编辑＋`sqlite_master`/`PRAGMA` 库内发现与读表结构（兼容 KTX 裸表名）＋独立连接「创建→读结构→启用→ACL/行策略→MCP 问数」全链路实机证据 | `REQ-0190`（及子 Spec） |
+| **SQLite** | 矩阵标 `verified`（仅内部存储／`lucy-ops`）；通用连接缺沙箱、只读修正、读表结构与独立 E2E | 受控路径沙箱＋只读边界修正＋文件路径编辑＋`sqlite_master`/`PRAGMA` 库内发现与读表结构（兼容 KTX 裸表名）＋独立连接「创建→读结构→启用→ACL/行策略→MCP 问数」全链路实机证据 | `REQ-0190`、`REQ-0191` |
 | **ClickHouse** | KTX 0.16.0 已内置；Lucy UI/服务端未开放 | 开放 UI/服务端类型＋连通探测＋只读守卫＋隔离 Docker Compose 夹具＋Schema 扫描／启用＋ACL/行策略＋`lucy_query` 实机证据，由未开放直达 `verified` | `REQ-0115`（升档）、`REQ-0190` |
 | **DuckDB** | KTX 0.16.0 已内置；Lucy UI/服务端未开放 | 开放 UI/服务端类型＋路径沙箱与 `READ_ONLY` 守卫（拦截 `ATTACH`/`COPY`/DML）＋隔离 Docker 样本夹具＋Schema 扫描／启用＋ACL/行策略＋`lucy_query` 实机证据，达 `verified` | `REQ-0115`（升档）、`REQ-0190` |
-| **SQL Server** | `experimental`（UI/驱动存在，零实机证据，不支持读表清单与读结构） | 隔离 Docker Compose 夹具＋连通测试＋库内发现／表结构读取闭环＋ACL/行策略＋`lucy_query` 实机证据；消除对外手册冲突 C2，达 `verified` | `REQ-0190`（及子 Spec） |
-| **Hive** | `planned`（编译侧与 Wave A 仅合成夹具收口） | 隔离 Docker HiveServer2 夹具＋分区画像采集＋分区谓词门禁实机验证＋ACL/行策略＋MCP 问数端到端证据，由 `planned` 晋级 `verified` | `REQ-0190`（承 L25-10 执行波） |
+| **SQL Server** | `experimental`（UI/驱动存在，零实机证据，不支持读表清单与读结构） | 隔离 Docker Compose 夹具＋连通测试＋库内发现／表结构读取闭环＋ACL/行策略＋`lucy_query` 实机证据；消除对外手册冲突 C2，达 `verified` | `REQ-0190`、`REQ-0196` |
 
 **连接闸硬判据（按 [`database-support-matrix.md`](../governance/database-support-matrix.md) §2／§6）：**
 
-- 5 类连接**均须**具备 ≥1 条可复跑 Docker 实机验证命令、真实通过的 evidence 记录与日期，并在 `database-support-matrix.md`、`version-matrix.md` 及 `docs/user-guide/data-sources.html` 完成口径对齐；WebUI 新建／连通面须经真实前台浏览器＋即时计时验证。
+- 上述 4 类连接**均须**具备 ≥1 条可复跑 Docker 实机验证命令、真实通过的 evidence 记录与日期，并在 `database-support-matrix.md`、`version-matrix.md` 及 `docs/user-guide/data-sources.html` 完成口径对齐；WebUI 新建／连通面须经真实前台浏览器＋即时计时验证。
 - **不得**用本地单测、合成 mock 夹具或内部审计库 `lucy-ops` 冒充通用连接 `verified`；**不得**修改 `@kaelio/ktx` 上游源码。
-- **明确排除**：**Amazon Athena**、Oracle、BigQuery、Snowflake、MongoDB 暂不支持，维持当前矩阵状态，不进入本闸分母。
+- **明确排除**：**Hive（`REQ-0197`）** 已于 2026-12-08 委托人授权移至 `v0.45.0` 上线；**Amazon Athena**、Oracle、BigQuery、Snowflake、MongoDB 暂不支持，维持当前矩阵状态，不进入本闸分母。
 
 ## 5. 四波次核心分母
 
@@ -163,7 +164,7 @@
 | 项 | 内容 |
 |---|---|
 | 目标 | 规模闸：夹具、后台进程、启用／宽角色写读升到 B 档 |
-| 分母条目 | 新规模档合同（建议 `target-10k`／承接 REQ-0138）；启用写韧性升档（0162+）；目录／扫描／重载／后台有界（0133／0134／0156 等复验或升档 REQ）。**缺口须先入常青池再写 Spec**。相应规模夹具、`ensure`／`check` 工具与 UAT 前置须同步扩容到 B 档，不得沿用仅 `target-3m` 的 ensure 冒充 |
+| 分母条目 | 新规模档合同（`REQ-0186` `target-10k`／承接 REQ-0138）；启用写韧性升档（`REQ-0162`+）；503／504 历史故障与高水位压测基准（**`REQ-0202`**）；目录／扫描／重载／后台有界（0133／0134／0156 等复验或升档 REQ）。**缺口须先入常青池再写 Spec**。相应规模夹具、`ensure`／`check` 工具与 UAT 前置须同步扩容到 B 档，不得沿用仅 `target-3m` 的 ensure 冒充 |
 | 通过 | 规模 ensure／check 退出 0；写窗零拖死；后台有预算证据；宽角色保存／授权路径在此档可测 |
 | 不通过 | 只验发现扫得到、未验启用与宽角色写；或数字未达 B |
 
@@ -180,15 +181,15 @@
 
 | 项 | 内容 |
 |---|---|
-| 目标 | 连接闸：SQLite、ClickHouse、DuckDB、SQL Server、Hive 5 类数据连接全部完成闭环并晋级 `verified` |
-| 分母条目 | 总册 `REQ-0190`；ClickHouse／DuckDB 承接 `REQ-0115`（升标 `v0.40.0`，目标由 `gated` 升档为 `verified`）；SQLite、SQL Server、Hive 按需拆分子 Spec 并挂 `v0.40.0`。Athena 等维持现状不入池升档 |
-| 通过 | 5 类连接均有隔离 Docker Compose 实机验证命令与留档 evidence；安全只读边界、元数据接入、ACL／行策略与 MCP 问数闭环 PASS；WebUI 新建／连通经过真实前台浏览器验证；`database-support-matrix.md` 与用户手册同步更新为 `verified` |
+| 目标 | 连接闸：SQLite、ClickHouse、DuckDB、SQL Server 4 类数据连接全部完成闭环并晋级 `verified`（Hive `REQ-0197` 已于 2026-12-08 移至 `v0.45.0`） |
+| 分母条目 | 总册 `REQ-0190`；SQLite（`REQ-0191`）、ClickHouse／DuckDB（`REQ-0115`）、SQL Server（`REQ-0196`）。Hive（`REQ-0197`）已移至 `v0.45.0`；Athena 等维持现状不入池升档 |
+| 通过 | 4 类连接均有隔离 Docker Compose 实机验证命令与留档 evidence；安全只读边界、元数据接入、ACL／行策略与 MCP 问数闭环 PASS；WebUI 新建／连通经过真实前台浏览器验证；`database-support-matrix.md` 与用户手册同步更新为 `verified` |
 | 不通过 | 缺任一目标引擎的实机 evidence；以单测／合成夹具／内部 `lucy-ops` 冒充通用连接 `verified`；对外手册仍把 Athena／Oracle 写成「支持」 |
 
 ### 5.5 排序与并行
 
 - 与五道闸冲突时辅线让路。  
-- 波次可部分并行（例如波次 4 数据连接与波次 1–3 可并行推进，波次 3 测程与波次 2 夹具共建），但 **判定约束：无 B 档夹具不得给体验闸打核心 PASS；5 类连接未全过实机 evidence 不得给连接闸打核心 PASS**。  
+- 波次可部分并行（例如波次 4 数据连接与波次 1–3 可并行推进，波次 3 测程与波次 2 夹具共建），但 **判定约束：无 B 档夹具不得给体验闸打核心 PASS；4 类连接未全过实机 evidence 不得给连接闸打核心 PASS**。  
 - 波次 1 四项收口只证明架构底座进度，**≠** 0.40 核心完成。
 
 ## 6. 0.40 核心成功的判据（方向级，非功能验收）
@@ -199,7 +200,7 @@
 2. **去放大**：宽角色与治理全链路不再因笛卡尔／重复全量重算在规模档不可用。  
 3. **B 档规模**：发现 ≥10,000、启用 ≥8,000、宽角色 ≥5,000；后台进程有界。  
 4. **B 档体验**：治理＋运维观察＋发布／语义配置常用旅程在真实浏览器下于 B 档 PASS。  
-5. **连接 `verified`**：SQLite、ClickHouse、DuckDB、SQL Server、Hive 5 类数据连接全部在隔离 Docker 实机验证通过并达到 `verified`（Athena 等维持现状）。
+5. **连接 `verified`**：SQLite、ClickHouse、DuckDB、SQL Server 4 类数据连接全部在隔离 Docker 实机验证通过并达到 `verified`（Hive 已移至 `v0.45.0`；Athena 等维持现状）。
 
 五条未齐，即使辅线功能全部打磨完成，也不宣称 0.40 核心升级完成。  
 **功能合同收口 ≠ UAT PASS ≠ 可上线**；核心完成之后仍须独立发布取证轨。

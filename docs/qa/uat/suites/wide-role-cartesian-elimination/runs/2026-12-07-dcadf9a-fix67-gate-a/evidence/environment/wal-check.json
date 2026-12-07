@@ -1,0 +1,1 @@
+{"counts":{"roles":224,"agents":560,"tokens":1683},"roles":[{"role":"uat_role_wide_3k","tables":2800,"shared":200,"agents":20,"predicates":1},{"role":"uat_role_wrc_200","tables":200,"shared":200,"agents":20,"predicates":1}]}

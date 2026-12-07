@@ -1,0 +1,12 @@
+{"ts":"2026-12-07T04:36:26.923Z","type":"child_exit","child":"lucy-mcp-proxy","pid":348,"generation":8,"detail":{"code":0,"reason":"drain","signal":""}}
+{"ts":"2026-12-07T04:36:27.022Z","type":"child_exit","child":"lucy-control-plane","pid":350,"generation":10,"detail":{"code":0,"reason":"drain","signal":""}}
+{"ts":"2026-12-07T04:36:27.111Z","type":"child_exit","child":"ktx-daemon","pid":342,"generation":8,"detail":{"code":-1,"reason":"drain-ktx","signal":"terminated"}}
+{"ts":"2026-12-07T04:37:22.363Z","type":"state_recovered","child":"ktx-daemon","detail":{"circuitOpen":false,"generation":8}}
+{"ts":"2026-12-07T04:37:22.363Z","type":"state_recovered","child":"lucy-mcp-proxy","detail":{"circuitOpen":false,"generation":8}}
+{"ts":"2026-12-07T04:37:22.364Z","type":"state_recovered","child":"lucy-control-plane","detail":{"circuitOpen":false,"generation":10}}
+{"ts":"2026-12-07T04:37:22.380Z","type":"child_spawn","child":"ktx-daemon","pid":339,"generation":9,"detail":{"reason":"boot"}}
+{"ts":"2026-12-07T04:37:22.419Z","type":"child_spawn","child":"lucy-mcp-proxy","pid":345,"generation":9,"detail":{"reason":"boot"}}
+{"ts":"2026-12-07T04:37:22.435Z","type":"child_spawn","child":"lucy-control-plane","pid":346,"generation":11,"detail":{"reason":"boot"}}
+{"ts":"2026-12-07T04:37:23.071Z","type":"budget_verify","child":"lucy-control-plane","pid":346,"generation":11,"detail":{"cpus":"4","nice":10,"threads":7}}
+{"ts":"2026-12-07T04:38:01.010Z","type":"budget_admission_pause","child":"lucy-control-plane","pid":346,"generation":11,"detail":{"pauseAtBytes":603979776,"procs":2,"rssTreeBytes":603996160}}
+{"ts":"2026-12-07T04:38:03.492Z","type":"budget_admission_resume","child":"lucy-control-plane","generation":11,"detail":{"rssTreeBytes":498872320}}

@@ -11,12 +11,12 @@
 | 基于材料 | 2026-12-03 委托人确认方案 A（仅治理导航／归类）；仓库 Agent／Role 名单与规模档现状；行业 Org→Project／文件夹实践对照；计划稿 Agent Role Org Nav |
 | 适用范围 | 功能合同草案。本轮仅落盘需求池、Spec、Plan。**暂不开发** |
 | 输出位置 | docs/specs/lucy-20261203-governance-group-directory-spec.md |
-| 稳定 ID | REQ-0171 |
+| 稳定 ID | REQ-0206（原 REQ-0171，2026-12-06 改号） |
 | 台账号 | 无 |
 | 阶段 | S1 |
 | 状态 | **S1｜v0.1-draft 草案**。已入常青需求池。待终稿确权与开发授权。委托人 2026-12-03 明示暂不开发。测试台 not_registered。**≠ 功能合同收口；≠ 可上线** |
 | 授权边界 | **入池 ≠ 终稿确权 ≠ 开发授权**。缺闸门禁止改 `access.yaml` 读写模型、Admin API、Agent／Role 名单页或 ACL／proxy。本条**不改**主导航一级／二级与页内分页 Tab 名册，故**不触发**导航 IA 独立确认清单 |
-| 关联需求 | [REQ-0171](../backlog/entries/REQ-0171-governance-group-directory.md) |
+| 关联需求 | [REQ-0206](../backlog/entries/REQ-0206-governance-group-directory.md) |
 | 关联 Plan | [配对 Plan](../plans/lucy-20261203-governance-group-directory-plan.md)（v0.1-draft，登记配套） |
 | 测试台 | not_registered（获开发授权前挂 UAT 套件；主张 PASS 前不得写 PASS） |
 
@@ -24,6 +24,7 @@
 
 | 版本 | 变更 |
 |---|---|
+| v0.1-draft（改号） | 2026-12-06：稳定 ID `REQ-0171` → `REQ-0206`（与控制面隔离撞号，原池表行在合并时丢失）；正文与阶段不变 |
 | v0.1-draft | 2026-12-03 初稿。冻结方案 A、虚拟分组树模型、非目标、画像与 SC；评估摘要入库；禁止改运行代码 |
 
 ## 背景

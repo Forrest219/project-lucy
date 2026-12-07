@@ -3,10 +3,10 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | REQ-0172 宽 Role 绑定写路径内存收敛修复 Plan |
-| 文档类型 / 版本 | 修复实施 Plan／**v1.1（终稿）** |
+| 文档类型 / 版本 | 修复实施 Plan／**v1.2（终稿）** |
 | 撰写日期 | 2026-12-06 |
-| 终稿确权 | **委托人明示确权（2026-12-06，v1.1 终审通过；批准按 A→B→C→D 收口推进并吸收本轮诊断与新证据）** |
-| 状态 | **S4｜v1.1 修复批次已落地（D 步开发授权已获得；T1–T4＋CR2-fix 并入主干 `40267998`；静态 CR2 PASS）；候选 v2 实机 WRC-01 FAIL——升级处置（预览摘要化／切片让出）待另行确权** |
+| 终稿确权 | **委托人明示确权（2026-12-06，v1.1 终审通过；批准按 A→B→C→D 收口推进并吸收本轮诊断与新证据）**；**v1.2 由委托人 2026-12-06 23:31 明示「按计划实施」确权 A 段（T5／T6）范围与资源档口径；B 段（预览摘要化）仍须另行确权** |
+| 状态 | **S4｜v1.1 修复批次已落地（D 步开发授权已获得；T1–T4＋CR2-fix 并入主干 `40267998`；静态 CR2 PASS）；候选 v2 实机 WRC-01 FAIL；v1.2 A 段（T5 热点修复＋T6 分片让出）推进中，B 段摘要化为 Gate A 失败时的条件分支** |
 | 关联对象 | `REQ-0172`（`WRC-01`）· `REQ-0171`（`lucy-supervisor` 640 MiB `rss-replace`）· [WRC r1 跑次](../qa/uat/suites/wide-role-cartesian-elimination/runs/2026-12-06-gday0-wrc-r1/report.md) |
 | 授权边界 | 本 Plan 已终稿确权（2026-12-06）；**终稿确权 ≠ 开发授权**——运行代码修改仍须委托人对本修复批次另行明示授权，落地窗口按 G-SUITE closure Plan D 步（C 步并行取证完成后）执行；授权前保持运行代码冻结 |
 | 输出位置 | `docs/plans/lucy-20261206-wrc01-agents-patch-rss-remediation-plan.md` |
@@ -35,7 +35,7 @@
 
 ## 完成定义
 
-1. T1–T4 全部落地，改动范围限于 `webui/server/admin/agents.ts` 与 `webui/server/__tests__/admin-agents.test.ts`（如需向 `webui/server/proxy/acl.ts` 透传签名仅做最小扩展）。
+1. T1–T4 全部落地，改动范围限于 `webui/server/admin/agents.ts` 与 `webui/server/__tests__/admin-agents.test.ts`（如需向 `webui/server/proxy/acl.ts` 透传签名仅做最小扩展）；v1.2 的 T5／T6 另限于「最小修复任务清单」所列编译路径文件及其单测。
 2. 「验收」三项全绿：新增宽 Role 单测断言收敛生效、`npm run typecheck` 与 `npm --prefix webui run test:equivalence` 通过、隔离 `target-3m` 实机复验 `WRC-01`（服务端＋真实前台 Chrome 1920×1080）正常返回且无 `rss-replace`。
 3. 复验跑次落盘至 `docs/qa/uat/suites/wide-role-cartesian-elimination/runs/`，并同步 UAT INDEX、e2e-ledger、作战进度板与需求台阶段镜像。
 
@@ -68,6 +68,16 @@ TypeScript、Fastify、`webui/server/admin/agents.ts`、`webui/server/proxy/acl.
 | **T2** | `webui/server/admin/agents.ts`（`agentWritePreview` / `PATCH`） | 新增单 Agent 局部 Diff 函数 `agentPatchDiff(existingUser, updatedUser)`，仅对变更前后的单个脱敏 Agent 对象调用 `previewDiff(..., ACCESS_YAML_REL)`；`dryRun=false` 分支仅保留局部 `diff` 用于审计，不再构造整库 `proposedYaml` | 消除上万行整库 Myers Diff 与多份全量 YAML 字符串驻留 |
 | **T3** | `webui/server/admin/agents.ts`（`commitAgentPatch`） | 当 `freshSnapshot.version === currentVersion`（无并发变更）时，直接复用已算出的 `gate`；`dryRun=false` 提交路径跳过构造 8,400+ 条 `capabilities` 的 `proposedEffectivePermissions` 明细 | 降低提交窗口驻留内存与耗时，减少跨越 `rss-replace` 2s 采样窗的概率 |
 | **T4** | `webui/server/__tests__/admin-agents.test.ts` | 新增 2,800 表宽 Role × `PATCH /api/admin/agents/:userId` 单测，验证编译调用次数与返回合同字段 | 锁定防回归 |
+| **T5**（v1.2） | `webui/server/proxy/acl.ts`、`row-policy.ts`、`agent-constraints.ts`、`webui/server/admin/access-governance-gate.ts` 等单次宽 Role 编译路径 | 本地 2,800 表合成夹具 CPU／堆剖析定位超线性点，改为索引查找与一次性构建；权限裁决语义不变（等价测试＋ACL 金样本） | 单次宽 Role 预览从 ~175 s／+340 MiB 降到软指标量级 |
+| **T6**（v1.2） | 同上逐表循环 | 复用 `webui/server/admin/yield-slices.ts`（`yieldCompileSlice`／`mapSlicesYielding`）分片让出事件循环 | supervisor 探活不被同步展开冻结 |
+
+### 条件分支：B 段预览摘要化（v1.2）
+
+仅当 T5／T6 后候选实机 WRC-01（Gate A）仍触发 `rss-replace` 时执行，且执行前须委托人另行确权：`capabilities[]` 沿用 `roles.ts` 512 上限做法（恒给 `capabilityCount`，超阈值省略明细）；提交响应精简权限子树；`AgentDetail` 三处渲染改计数回退；`sources[]` 与 row-policy `confirmation` 不动。
+
+### 资源档口径（v1.2）
+
+UAT 判定以测试台套件写明的 `target-3m`、`2C/4Gi` 为准；Spec「闭口层级」历史写法 `2C/2Gi` 作为单列分项记录，不以 4Gi 结果覆盖。
 
 ### 协同前置（不改代码的既有决议）
 
@@ -87,6 +97,7 @@ TypeScript、Fastify、`webui/server/admin/agents.ts`、`webui/server/proxy/acl.
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v1.2 | 2026-12-06 | 委托人明示确权：WRC r2 证明收敛调用次数后单次宽 Role 展开仍超预算，新增 T5（热点修复，范围扩到 `acl.ts`／`row-policy.ts`／`agent-constraints.ts`／`access-governance-gate.ts`）与 T6（分片让出）；B 段摘要化改为 Gate A 失败时的条件分支（另确权）；资源档以测试台 `2C/4Gi` 判定，`2C/2Gi` 单列 |
 | v1.1 | 2026-12-06 | 终稿确权：吸收 G-SUITE closure B 步归因诊断（宽 Role 预览 175 s／+340 MiB 实测）与委托人对预算倒逼的批准——验收分层为硬指标（不触发 `rss-replace`＋请求不丢）与软指标（heapDelta ≤60 MiB／wall ≤3 s 参考预算）并存，超算上认定收敛 3→1 次后驻留仍可能压线，故以「升级处置」写死摘要化降级路径（合同层变更另确权）；`freshSourceMap` 重建并入 T1 键控备忘录（按 `ktx.yaml`＋`enabled_tables` digest 缓存 `SourceMapState`）。关联分流：F1 拒绝层不一致已单拆登记（不入本批次范围） |
 | v1.0 | 2026-12-06 | 终稿确权：①协同前置改口径——seed↔WAL 以 runbook 执行顺序（先灌 legacy → `stage-access-wal` 导入）解决，本批次不改 `seed-target-3m.mjs`；②T1／验收补 before 侧与提交窗编译覆盖（按角色集 digest 键控备忘录；before/after 同 digest 复用）。委托人明示终审通过，进入「待开发授权」状态 |
 | v0.1 | 2026-12-06 | 初稿落盘（根因定位＋最小修复任务清单 T1–T4＋风险回退）；G-SUITE closure Plan B 步产出 |

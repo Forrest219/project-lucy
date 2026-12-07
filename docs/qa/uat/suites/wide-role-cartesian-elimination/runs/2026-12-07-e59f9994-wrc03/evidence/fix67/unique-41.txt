@@ -1,0 +1,41 @@
+server/access-store/wal-sc04-cutover.test.ts > T10 SC-04 — WAL authority cutover > migrates a dedicated legacy volume end-to-end, cuts over to WAL, revokes token, and prevents resurrection on rollback
+server/proxy/policy-snapshot-startup.test.ts > REQ-0133 Phase A — snapshot startup mode > produces compile results identical to the eager full compile
+server/__tests__/admin-agents.test.ts > P1-75 roster stays readable during a note-only save > REQ-0117: a concurrent second save waits for the publish window and both saves stay consistent
+server/__tests__/admin-tokens.test.ts > POST /api/admin/agents/:userId/tokens > serializes concurrent creates so both tokens land in yaml
+server/__tests__/admin-tokens.test.ts > POST /api/admin/agents/:userId/tokens > serializes a create with a revoke without losing unrelated tokens
+server/__tests__/admin-tokens.test.ts > DELETE /api/admin/agents/:userId/tokens/:label > serializes concurrent revokes so both tokens are removed
+server/__tests__/admin-tokens.test.ts > GET /api/admin/tokens > filters tokens by search query
+server/__tests__/api.catalog-assets.test.ts > POST /api/catalog/assets/validate > reports ASSET_KIND_ROUTE_MISMATCH for semantic overlay on the catalog upload route
+server/__tests__/api.catalog-assets.test.ts > POST /api/catalog/assets/upload > returns 409 and does not modify the file when the target exists and confirmOverwrite is missing
+server/__tests__/api.catalog-assets.test.ts > POST /api/catalog/assets/upload > overwrites and records overwritten=true when confirmOverwrite is true
+server/__tests__/api.catalog-assets.test.ts > GET /api/catalog/assets/uploads > returns the latest record and lastBySchema for the connection.schema key
+server/__tests__/control-tool-public-mcp-write.test.ts > REQ-0171 T08 public MCP → sole control writer (G-171-WRITE evidence) > two Wave-A tools succeed via public MCP forward with lucy_config identity and idempotent replay
+server/__tests__/control-tool-public-mcp-write.test.ts > REQ-0171 T08 public MCP → sole control writer (G-171-WRITE evidence) > private UDS lost-reply after sole-writer commit: same key returns authoritative receipt without double-commit
+server/__tests__/mcp-proxy-acl.test.ts > MCP proxy ACL enforcement > denies raw query/sql, metadata tools, disabled agents, global deny, and unknown tools through the proxy
+server/__tests__/mcp-revocation-stream.test.ts > MCP revocation send barrier (T04-3) > admin narrowing wiring > disabling an Agent through the access.yaml writer cuts its stream and spares others
+server/__tests__/ops-evidence-demo.test.ts > Spec 149 §6.1 — Docker demo 模板 > SC-15: 存在 demo_ops 与只授权 lucy-ops 的正式 Role
+server/__tests__/ops-evidence-governance-closure.test.ts > SC-13／14／15／08h／10c — Skill 与 Wiki 路由 > Wiki 披露图≠论述、五档、旧 Role 显式扩权
+server/__tests__/query-guardrails.test.ts > proxy call order > runs the guard before lucy_query is rewritten for forwarding
+server/__tests__/semantic-batch-journal-lifecycle.test.ts > D19/D20 — the activation state of a release > keeps the journal open and the activation unconfirmed until the index is done
+server/__tests__/semantic-release-snapshots.test.ts > semantic release snapshots > keeps a release that an unexpired idempotency record still names
+server/__tests__/source-ambiguity-gate.test.ts > P0-3 source ambiguity gate > SC-23: mcp-proxy inserts gate before local explain success body
+server/__tests__/spec-178-tools-list-compile-denial.test.ts > Spec 178 / T1 — tools/list compile denial > T1.6 ghost role / disabled Agent existing 403s still pass
+server/__tests__/split-wal-role-patch.test.ts > REQ-0171 T09 split-WAL description-only Role PATCH (route level) > fences a fresh write while the current confirmation is pending, and the exact retry settles it
+server/ops/__tests__/ops-authority.test.ts > 写路径 commit：逐组复核与幂等回执 > 真实适配器按当前权威提交并用原幂等键复读已成交回执
+server/ops/__tests__/ops-authority.test.ts > 写路径 commit：逐组复核与幂等回执 > 入口后撤回授权时，逐组复核拒绝实际写入
+server/ops/__tests__/ops-authority.test.ts > 写路径 commit：逐组复核与幂等回执 > confirm_digest 不匹配直接拒绝且不认领，修正摘要后可用同键提交
+server/ops/__tests__/ops-authority.test.ts > 写路径 commit：逐组复核与幂等回执 > 撤权后同键调用在入口被重新拒绝（重放不成为放行旁路）
+server/ops/__tests__/ops-ktx-batch.test.ts > L25-16 S3 连接表整批全成或全拒 > 写入成功后效果阶段按目标 id 落成 activated，而不是停在 none
+server/ops/__tests__/ops-ktx-batch.test.ts > L25-16 S3 连接表整批全成或全拒 > catalog 重载失败后 effect_phase 停在 written，收尾不得写回 none
+server/ops/__tests__/ops-ktx-batch.test.ts > REQ-0161 §4.1 / REQ-0173 T07 保留查询守卫与阶段共享输入 > 同一选择器保留匹配 ⇒ 守卫放行；显式停用的表按现有 ACL 口径失去能力
+server/ops/__tests__/ops-ktx-batch.test.ts > REQ-0161 §4.1 / REQ-0173 T07 保留查询守卫与阶段共享输入 > 选择器零匹配拖累整个 Role ⇒ 预览阻断、提交拒绝且 ktx.yaml 字节不变
+server/ops/__tests__/ops-ktx-batch.test.ts > REQ-0161 §4.1 / REQ-0173 T07 保留查询守卫与阶段共享输入 > 主体失去的访问全部位于显式停用范围 ⇒ 允许预览并提交
+server/ops/__tests__/ops-ktx-batch.test.ts > REQ-0161 §4.1 / REQ-0173 T07 保留查询守卫与阶段共享输入 > 预览后身份配置变化使保留授权落空 ⇒ 提交边界拒绝写入；恢复后同计划重试成交
+server/ops/__tests__/ops-ktx-batch.test.ts > REQ-0161 §4.1 / REQ-0173 T07 保留查询守卫与阶段共享输入 > 来源图证据不可用 ⇒ 受影响的缩减变更安全失败；修复证据后重新预览放行
+server/ops/__tests__/ops-ktx-batch.test.ts > REQ-0161 §4.1 / REQ-0173 T07 保留查询守卫与阶段共享输入 > 候选不缩减任何启用范围 ⇒ 不读身份配置、不评估主体（既有路径零守卫成本）
+server/ops/__tests__/ops-ktx-batch.test.ts > REQ-0161 §4.1 / REQ-0173 T07 保留查询守卫与阶段共享输入 > 多目标合并补丁：整批只做一次 CST 解析 + 一次最终校验，注释与无关字段保留
+server/ops/__tests__/ops-ktx-batch.test.ts > REQ-0161 §4.1 / REQ-0173 T07 保留查询守卫与阶段共享输入 > 纯启用表批量：补丁零 CST 解析、一次终验；不缩减则锁内不解析候选
+server/ops/__tests__/ops-ktx-batch.test.ts > REQ-0171 T08 权威执行契约（KTX 适配器） > 适配器声明权威执行契约；携带权威成交 → 写前早拒与后锁终判各调用一次
+server/ops/__tests__/ops-ktx-batch.test.ts > REQ-0171 T08 / REQ-0173 T07 数据面依赖接线（KTX catalog 路径） > 内容未实际改变 → 不做依赖换代（hook 不调用），行为与旧路径一致
+server/ops/__tests__/ops-ktx-batch.test.ts > REQ-0171 T08 / REQ-0173 T07 数据面 hook —— 保留查询守卫证据锚点 > hook 在场时守卫只认 hook 的已验证当前配置（磁盘 YAML 反之）⇒ 禁 YAML 回落
+server/ops/__tests__/ops-ktx-batch.test.ts > REQ-0173 T07 / SC-07 授权门禁、多目标漂移、幂等重放与恢复审计 > 多目标同组一次落盘＋连接去重重载＋同操作幂等重放零二次写入/解析/审计

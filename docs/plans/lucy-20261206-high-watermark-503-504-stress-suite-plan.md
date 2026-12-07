@@ -3,11 +3,11 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | 503／504 历史故障与高水位可复用压力测试基准 Plan |
-| 文档类型 / 版本 | 实施 Plan／**v0.1-draft** |
+| 文档类型 / 版本 | 实施 Plan／**v1.0** |
 | 日期 / 关联需求 | 2026-12-06／**REQ-0202** |
-| 配对 Spec | [`lucy-20261206-high-watermark-503-504-stress-suite-spec.md`](../specs/lucy-20261206-high-watermark-503-504-stress-suite-spec.md)（v0.1-draft） |
+| 配对 Spec | [`lucy-20261206-high-watermark-503-504-stress-suite-spec.md`](../specs/lucy-20261206-high-watermark-503-504-stress-suite-spec.md)（v1.0） |
 | 测试台 | [`UAT-SUITE-HIGH-WATERMARK-503-504-STRESS`](../qa/uat/suites/high-watermark-503-504-stress/suite.md) |
-| 状态 | **S1｜v0.1-draft 草案**（2026-12-06 委托人授权建齐压测 Spec／Plan 与正式 UAT 套件供每次更新复用；不含运行代码授权；测试台 `NOT RUN`；≠ 功能合同收口；≠ 可上线） |
+| 状态 | **S3｜套件实施已启动（2026-12-07 委托人授权隔离环境与夹具预检，Gate A 达标且批 2A 干净候选就绪后以同镜像运行 Tier 1–2）** |
 | 授权边界 | 仅编排每次更新后的隔离 Docker 压测执行顺序、资源档切换与 `runs/` 留档规范；**不修改任何产品运行代码与导航 IA** |
 
 ## 开工前置
@@ -35,9 +35,35 @@
 - 每次执行均在 `docs/qa/uat/suites/high-watermark-503-504-stress/runs/` 留存不可变跑次报告，含 `gitSha`、`imageId`、哨兵 `summary.json`、浏览器与 API 分列计时及逐项判定。
 - 仅执行 Tier 1（Day-0）时如实标注覆盖范围与未跑缺口，不得将整套标为全量 `PASS`。
 
+## 首次推进至 S5（2026-12-07 核查与执行建议）
+
+### 当前进展
+
+- 开发台为 `S2`，Spec v1.0 已确权。`REQ-0202` 已纳入 0.40 核心波次 2 的规模闸。测试台为 `NOT RUN`，套件 `runs/` 仅有模板。[Spec](../specs/lucy-20261206-high-watermark-503-504-stress-suite-spec.md) · [测试台](../qa/uat/INDEX.md) · [版本范围](../releases/v0.40.0-scope.md)
+- 批 1 的 Gate A 服务端排雷已有进展。`fix/control-plane-rss-watermark` 的 `rss-fix5`（`39c2db18`）在独立栈取得 21/21 次写入 `200`，循环峰值 522 MiB，零替换。证据来自控制面工作树的本地报告 `inbox/rss/20261207-gate-a-rerun-report.md`，批 2A 的干净集成候选、前台宽角色保存及 HWS-01 同窗证据仍待验证。首跑沿用批次草案的顺序，先完成既有 Gate A，再接批 2A，批 4 完成 HWS 全量。[批次草案](../roadmap/lucy-20261206-v040-s5-batch-plan.md)
+- `REQ-0162` 已在 `target-10k` / `2C/4Gi` 取得 2,000–5,000 表正式通过证据并登记 S5，万表冷启修复已随 `160e5945` 合入。HWS-06、HWS-07 在最终候选上仍需实测。规模闸另外跟踪 ≥8,000 表批量写升档合同、后台进程有界及 `REQ-0172` 的 5,000 表宽角色复验。[BTO 跑次](../qa/uat/suites/bulk-table-onboard/runs/2026-12-07-cursor-bto-r2/report.md) · [规模闸](../roadmap/lucy-20261206-v040-s5-batch-plan.md)
+
+### 现在可做的准备
+
+1. **对齐开工范围。** 当前可维护套件文档、编排首跑和归档证据。按 `S2 → S3 → S4.1 → S5` 登记，`S3` 记录套件实施开工的范围与授权依据，`S4.1` 记录套件交付待测或正在实测。若现有确权和维护范围不足以支撑 `S3` 登记，补齐的授权只覆盖套件实施与隔离实跑。产品缺陷回对应 REQ 按独立授权修复。 [阶段规则](../governance/DEVELOPMENT.md#功能闭口与发布取证)
+2. **把夹具启动顺序写进可复跑步骤。** 首跑前核对 `fixtures.md`，新隔离卷按「先灌 legacy → 一次性 `stage-access-wal` → 切换 WAL 权威 → 复核 `.lucy-access` 实际角色／Agent／Token 计数」准备。显式传入两个隔离容器名和对应 URL，验收每档 `check` 返回 0，并校验实际宽角色引用、业务表真值和审计水位。Tier 3 另核对可启用表池，确保达到 ≥8,000 张已启用表后仍能执行 2,000–5,000 张表的新增启用。[夹具](../qa/uat/suites/high-watermark-503-504-stress/fixtures.md) · [WAL 灌数复盘](../lessons/2026-12-06-gday0-uat-runbook-findings.md)
+3. **准备测量环境和取证。** 当前 Docker VM 可见 5 核、约 7.75 GiB，且有其他运行中的 Compose 项目。为 `4C/8Gi` 选用有余量的 Docker VM 或调整容量，给数据库和 VM 留出额外内存，约定独占计时窗口。复用 `scripts/e2e/run-mcp-inquiry-performance.mjs` 的纯 MCP 客户端及题组，先验证多枚独立 Token 和事实行。固定 `C20/C35/C50` 每档的并发、到达节奏、时长及有效吞吐计数方法，登记两档共用的工作负载配置。前台 Chrome `1920×1080`、独立凭据与证据文件命名随跑次一并准备。[UAT-MIP](../qa/uat/suites/mcp-inquiry-performance/suite.md) · [跑次模板](../qa/uat/suites/high-watermark-503-504-stress/runs/README.md)
+4. **先试跑哨兵的重启窗口。** 按候选核对 HWS-04 控制面子进程重启是否会触发哨兵的全局 `uptimeS` 判定。若预期重启也触发非零，起跑前对齐 Spec 例外与测试工具口径，保留全程原始采样、目标 PID 和注入时间戳。HWS-06 独立留存从重启开始的日志与探针，严格核对就绪后 5 分钟的硬哨兵。每档输出各自的 JSONL、`summary.json` 和退出码。[哨兵实现](../../scripts/uat/stability-sentinel.mjs) · [用例](../qa/uat/suites/high-watermark-503-504-stress/cases.md)
+
+### 运行与晋级
+
+| 时点 | 执行动作 | 退出证据 |
+|---|---|---|
+| 批 2A 候选就绪 | 在干净 checkout 跑 `npm run demo:upgrade:split`，冻结 `gitSha`、`gitDirty=0` 和 `imageId`，后续 `--no-build` 切档时逐次核对容器镜像。批 2A 的 WRC → CDP → LCR → RWD 串行后，用同镜像跑 `HWS-R0`、Tier 1 和 Tier 2。 | `HWS-R0` 记录进程树和规模检查。Tier 1 验宽角色保存、写窗读、排队与可重试 409、行级策略、SSE 保活／撤权，以及合法纯 MCP。Tier 2 在 `4C/4Gi`、`4C/8Gi` 配对取样，验故障窗有效吞吐 ≥ 同档健康基线的 90%、数据面零 `502/503/504`、20 路冷读只共建一次及管理页前台冷读。归档首次排雷，Tier 3 标为待测。 |
+| 批 4 最终候选 | 冻结最终候选的提交与镜像，从 `HWS-R0` 起以同一候选串行验证 Tier 1 → 2 → 3。Tier 3 在独立 `target-10k` / `2C/4Gi` 卷运行 HWS-06/07。 | `check:target-10k` 退出 0，冷启一次就绪且无异常替换，5,000 表宽角色与 `/tables` 前台正常渲染。批量启用有进度与回执、单次受控生效、同窗纯 MCP 事实行成功率 100%。全部必做项逐项 PASS，各档哨兵退出 0。 |
+| 测试发现阻断 | 环境或夹具未达标记 `BLOCKED`，留在 `S4.1`。候选实测硬指标失败，落盘 `FAIL`／`NOT PASS`，进入 `S4.2`，停止后续层级并挂对应 REQ。修复进入新候选后回 `S4.1`，重新执行本套件验收。 | 报告写明首个失败编号、证据、负责 REQ 与复验触发点。 |
+| 同次流程收口 | 将脱敏后的规模预检、前台截图与分列计时、纯 MCP 真值、负载／故障窗及各档哨兵报告随跑次持久化。`INDEX.md` 登记同一候选全套 `PASS` 并挂跑次链接。补齐 `docs/reviews/YYYY-MM-DD-req0202-s5-closure-record.md`，再更新 Spec、配对 Plan／现有索引、需求池同码镜像及 e2e ledger，推进 `S5`。 | 收口记录逐条回链 `SC-01`–`SC-07` 和 `HWS-R0`。运行下文 lint 与 `node scripts/uat/check-e2e-ledger.mjs`，复核 `pm:gaps` 中本条状态及规模闸剩余项。 |
+
+套件三层净执行约 **90–120 分钟**。候选构建、夹具初始化、环境准备及返工复验另计。批 2A 首轮有 Tier 3 缺口时，本条仍在 `S4.1`。批 4 使用最终候选取得严格全套 `PASS` 后即办理 `S5`。
+
 ## 验收
 
-- 套件文档与台账通过 `lint:spec-docs`、`lint:status-vocab`、`lint:status-funnel`、`lint:inventory-stage`、`lint:terminology`、`lint:uat-verdict` 与 `pm:gaps:check`（本条不扩大 0.40 核心分母）。
+- 套件文档与台账通过 `lint:spec-docs`、`lint:status-vocab`、`lint:status-funnel`、`lint:inventory-stage`、`lint:terminology`、`lint:uat-verdict` 与 `pm:gaps:check`（本条已纳入 `v0.40.0` 核心分母·波次 2·规模闸）。
 - 实跑验收以 [cases.md](../qa/uat/suites/high-watermark-503-504-stress/cases.md) `HWS-R0`、`HWS-01`–`HWS-07` 与 `stability-sentinel.mjs --mode=gate` 退出码 `0` 为唯一准绳。
 
 ## 浏览器验证

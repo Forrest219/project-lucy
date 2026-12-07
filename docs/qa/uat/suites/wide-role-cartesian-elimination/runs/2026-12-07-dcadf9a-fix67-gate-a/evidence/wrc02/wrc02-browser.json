@@ -1,0 +1,65 @@
+{
+  "roleId": "uat_role_wrc_200",
+  "source": "t_02801",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "browser": "Chrome 前台",
+  "api": [
+    {
+      "type": "preview",
+      "apiMs": 880,
+      "status": 400,
+      "code": "INVALID_ROLE",
+      "detail": {
+        "reason": "final_rows_limit_exceeded",
+        "axis": "predicates_per_dnf_arm",
+        "count": 33,
+        "limit": 32
+      }
+    },
+    {
+      "type": "preview",
+      "apiMs": 886,
+      "status": 400,
+      "code": "INVALID_ROLE",
+      "detail": {
+        "reason": "final_rows_limit_exceeded",
+        "axis": "predicates_per_dnf_arm",
+        "count": 33,
+        "limit": 32
+      }
+    },
+    {
+      "type": "patch",
+      "dryRun": true,
+      "apiMs": 854,
+      "status": 400,
+      "code": "INVALID_ROLE",
+      "detail": {
+        "reason": "final_rows_limit_exceeded",
+        "axis": "predicates_per_dnf_arm",
+        "count": 33,
+        "limit": 32
+      }
+    }
+  ],
+  "reads": [
+    {
+      "status": 200
+    }
+  ],
+  "commits": 0,
+  "navigationToEditorMs": 3769,
+  "visibility": {
+    "visible": "visible",
+    "focused": true
+  },
+  "saveUntilRejectionObservedMs": 934,
+  "notice": [
+    "final_rows_limit_exceeded"
+  ],
+  "draftRetained": true,
+  "passed": true
+}

@@ -1,0 +1,146 @@
+{
+  "status": "PASS",
+  "runId": "mip-mxcv6gmo-bmfi4h",
+  "tier": "formal",
+  "gitSha": "e59f9994193ae39d6f366ac60ec422ad55ec1c25",
+  "image": "sha256:b8d4c0318323c1bf9f0aea018edb9e2f268b0462485b6876ea220af1208a2551",
+  "attemptCount": 300,
+  "evidenceBodyDigest": "sha256:0fdbd53b7d4d06a629060afdbf875d2a0d8319af9931bafec2d11063d26a8065",
+  "digests": {
+    "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+    "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+    "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+    "budgetDigest": "sha256:3e17eb23dc4496412148b1690308c14d77509b1cf426bb3d977a3585e584ed92",
+    "fixtureDigest": null,
+    "candidateFingerprint": "git:e59f9994193ae39d6f366ac60ec422ad55ec1c25",
+    "environmentFingerprint": "sha256:c0f02eb18c0682e1b5211281f9d8b5814aa42c6684837bd1be596ee04adb98bb"
+  },
+  "reasons": [],
+  "verdict": {
+    "status": "PASS",
+    "releaseReady": true,
+    "reasons": [],
+    "perScenario": {
+      "SIMPLE_WARM": {
+        "scenarioId": "SIMPLE_WARM",
+        "lane": "mcp",
+        "verdict": "PASS",
+        "reasons": [],
+        "counts": {
+          "planned": 100,
+          "started": 100,
+          "completed": 100,
+          "correct": 100,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 100
+        },
+        "claims": {
+          "p95Formal": true
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "relative": {
+          "verdict": "PASS",
+          "reasons": [],
+          "deltas": {
+            "p95Ms": {
+              "baselineMs": 698.2159999608994,
+              "currentMs": 810.5070000290871,
+              "deltaMs": 112.29100006818771,
+              "ratio": 0.16082558989549953
+            }
+          }
+        },
+        "provider": null,
+        "effectiveVerdict": "PASS"
+      },
+      "DENIAL_NO_QUERY_WARM": {
+        "scenarioId": "DENIAL_NO_QUERY_WARM",
+        "lane": "mcp",
+        "verdict": "PASS",
+        "reasons": [],
+        "counts": {
+          "planned": 100,
+          "started": 100,
+          "completed": 100,
+          "correct": 100,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 100
+        },
+        "claims": {
+          "p95Formal": true
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "relative": {
+          "verdict": "PASS",
+          "reasons": [],
+          "deltas": {
+            "p95Ms": {
+              "baselineMs": 44.43300002813339,
+              "currentMs": 34.148999989032745,
+              "deltaMs": -10.284000039100647,
+              "ratio": -0.23144959900500045
+            }
+          }
+        },
+        "provider": null,
+        "effectiveVerdict": "PASS"
+      },
+      "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01": {
+        "scenarioId": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+        "lane": "mcp",
+        "verdict": "PASS",
+        "reasons": [],
+        "counts": {
+          "planned": 100,
+          "started": 100,
+          "completed": 100,
+          "correct": 100,
+          "failed": 0,
+          "timeout": 0,
+          "missingEvidence": 0,
+          "judgmentSamples": 100
+        },
+        "claims": {
+          "p95Formal": true
+        },
+        "absolute": {
+          "verdict": "PASS",
+          "reasons": []
+        },
+        "relative": {
+          "verdict": "PASS",
+          "reasons": [],
+          "deltas": {
+            "p95Ms": {
+              "baselineMs": 818.4159999489784,
+              "currentMs": 728.430999994278,
+              "deltaMs": -89.98499995470047,
+              "ratio": -0.10995019642860147
+            }
+          }
+        },
+        "provider": null,
+        "effectiveVerdict": "PASS"
+      }
+    },
+    "soak": null,
+    "longFollow": null,
+    "disclosure": {
+      "providerErrorCount": 0,
+      "retryCount": 0,
+      "rerunCount": 0
+    },
+    "baselineEligible": true,
+    "waiver": null
+  }
+}

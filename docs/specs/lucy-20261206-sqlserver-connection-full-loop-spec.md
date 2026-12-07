@@ -6,8 +6,8 @@
 | 文档类型 / 版本 | 产品功能合同（数据连接闭环与 `verified` 认证）／**v1.0** |
 | 日期 / 目标版本 | 2026-12-06／产品线 `0.40.0`（`lucy-v0.40`） |
 | 功能编号 / 优先级 | **REQ-0196**／**P0（0.40 核心·波次 4·连接闸）**，承接总册 `REQ-0190`（W4-3） |
-| 阶段 | S3 |
-| 状态 | S3｜**v1.1；已获开发授权（2026-12-06），实施部分落地**：批次 1 隔离模块（`proxy/sqlserver-readonly-guard.ts` T-SQL 只读守卫 + 89 用例）已合入；Task 1 强制只读接线/TLS 建模、Task 2–3 库内发现与读表结构、Task 4 前端、Task 5 Docker 夹具与实机取证未实施；测试台 `NOT RUN`（`UAT-SUITE-SQLSERVER-CONNECTION-FULL-LOOP` 已登记）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 阶段 | S5 |
+| 状态 | S5｜**v1.2；功能合同已收口（2026-12-07）**：实现已随提交 `61126d37` 合入主干；测试台 [`UAT-SUITE-SQLSERVER-CONNECTION-FULL-LOOP`](../qa/uat/suites/sqlserver-connection-full-loop/suite.md) 跑次 [`2026-12-07-antigravity-mssql-r1`](../qa/uat/suites/sqlserver-connection-full-loop/runs/2026-12-07-antigravity-mssql-r1/report.md) **严格 PASS**（`MSSQL-R0`–`MSSQL-08` 全绿、零未闭合 Finding、隔离 Docker `gitDirty=false`、前台 Chromium 1920×1080 分列计时、`smoke:p0:sqlserver-demo` exit 0）；SQL Server 已在支持矩阵晋级 `verified` 并关闭冲突 C2；[S5 收口记录](../reviews/2026-12-07-req0196-s5-closure-record.md)。**仅证明单引擎 SQL Server `verified` 达标；≠ 伞形总册 `REQ-0190` 闭口；≠ 连接闸全部完成；≠ 0.40 核心完成；≠ 可上线** |
 | 需求来源 | 委托人 2026-12-05 将 SQL Server 升级纳入 0.40 核心连接闸（波次 4）并要求达到 `verified`、消除对外手册冲突 C2；2026-12-06 授权起草并交叉审阅优化本 Spec 套件 |
 | 实施主体 | `webui/server/project.ts`、`webui/server/index.ts`、`webui/server/connection-errors.ts`、`webui/server/live-catalog.ts`、`webui/server/live-tables.ts`、`webui/server/schema-structure.ts`、`webui/server/admin/live-discovery.ts`、`webui/server/proxy/sqlserver-readonly-guard.ts`（新增）、`webui/server/proxy/acl.ts`、`webui/src/lib/types.ts`、`webui/src/lib/setupAssistant.ts`、`webui/src/lib/liveCatalogEligibility.ts`、`webui/src/components/CreateConnectionDrawer.tsx`、`webui/src/components/onboarding/Step1ConnectDb.tsx`、`webui/src/components/connections/EditConnectionDialog.tsx`、`webui/src/pages/connections/ConnectionOverview.tsx`、`deploy/compose/docker-compose.sqlserver-demo.yml`（新增）、`scripts/smoke/p0-sqlserver-demo-smoke.mjs`（新增）、`docs/governance/database-support-matrix.md`、`docs/governance/version-matrix.md`、`docs/user-guide/data-sources.html`；不修改 `@kaelio/ktx` 源码；不改 WebUI 主导航 IA |
 | 实施计划 | [Plan](../plans/lucy-20261206-sqlserver-connection-full-loop-plan.md) |
@@ -17,6 +17,7 @@
 
 | 版本 | 变更 |
 |---|---|
+| v1.2 | 2026-12-07 **功能合同 S5 收口**：`UAT-SUITE-SQLSERVER-CONNECTION-FULL-LOOP` 跑次 `2026-12-07-antigravity-mssql-r1` 严格 PASS（`MSSQL-R0`–`MSSQL-08` 全绿、零 Finding）；SQL Server 晋级 `verified` 并关闭冲突 C2；[收口记录](../reviews/2026-12-07-req0196-s5-closure-record.md)。仅收口单引擎 SQL Server；≠ `REQ-0190` 闭口；≠ 可上线。 |
 | v1.1 | 2026-12-06 开发授权生效（S3）：实施部分落地——批次 1 隔离模块 `proxy/sqlserver-readonly-guard.ts`（T-SQL 词法剥离、`__IDENT__` 防误杀、GO/多语句/无分号多 `SELECT` 拦截、`SQLSERVER_READONLY_VIOLATION`）+ 89 单测全绿；实查确认 KTX `0.16.0` 无 `encrypt` 键（硬编码 `encrypt: true`）、`trustServerCertificate` 为顶层蛇形键、连接超时固定 15s 不可配（登记为 Task 1 实施输入）；其余 Task 未实施。 |
 | v1.0 | 2026-12-06 **终稿确权（S2）**：委托人明示确认推进至 `S2`（定稿 `v1.0`），同步配对 Plan、UAT 套件与三台账镜像；未获开发授权前禁改运行代码。 |
 | v0.3-draft | 2026-12-06 吸收 R2 跨模块安全与主路径可用性审阅修补 D4 / SC-09：① **防止合法业务列名被禁词误杀（严守第一性原理）**：词法剥离器对非紧接左括号 `(` 的 `[...]` 与 `"..."` 引号标识符统一替换为安全占位符 `__IDENT__`（仅在紧跟 `(` 的函数/过程调用位保留原词检视），并将 `SAVE`/`SEND`/`RECEIVE`/`ENABLE`/`DISABLE`/`BEGIN`/`SET`/`USE` 收窄为语句控制流位置匹配，确保 `SELECT [enable], [save], [send], [begin] FROM dbo.orders` 等合法业务列查询 100% 放行；② **闭合 T-SQL 无分号多 `SELECT` 批处理绕过**：在括号深度 `0` 处扫描顶层 `SELECT` 出现次数，除紧接在 `UNION [ALL]` / `INTERSECT` / `EXCEPT` 之后的合法集合查询外，任何无分号拼接的第二个顶层 `SELECT`（如 `SELECT 1 SELECT * FROM dbo.secret`）一律拒绝并返回 `SQLSERVER_READONLY_VIOLATION`。阶段保持 `S1`。 |
@@ -221,4 +222,4 @@ New terms:
 
 ### Follow-up Needed
 
-本稿现处 `S2｜v1.0`（终稿已确权，已吸收独立对抗审阅全部 14 项发现及 R2 业务列名防误杀／无分号多 `SELECT` 加固），待委托人开发授权（S3）后进入实施；开工前须先只读实查容器镜像内 `@kaelio/ktx@0.16.0` `dist/connectors/sqlserver/` 的 TLS YAML 键名；开发与隔离 Docker 冒烟、真实前台浏览器跑次（`UAT-SUITE-SQLSERVER-CONNECTION-FULL-LOOP`）全绿并回填支持矩阵（关闭冲突 C2）后方可收口（S5）。
+本稿已收口至 `S5｜v1.2`（2026-12-07 功能合同文书收口）：实现已合入主干（提交 `61126d37`），隔离 Docker 冒烟、真实前台浏览器跑次（`UAT-SUITE-SQLSERVER-CONNECTION-FULL-LOOP`，`2026-12-07-antigravity-mssql-r1` 严格 PASS）全绿并已回填支持矩阵（晋级 `verified`，关闭冲突 C2）；收口记录见 [`2026-12-07-req0196-s5-closure-record.md`](../reviews/2026-12-07-req0196-s5-closure-record.md)。仅证明单引擎 SQL Server `verified` 达标；≠ `REQ-0190` 闭口；≠ 可上线。

@@ -1,0 +1,88 @@
+ Volume lucy-wrc-fix4_lucy-demo-data Creating 
+ Volume lucy-wrc-fix4_lucy-demo-data Created 
+ Container lucy-wrc-fix4-demo-db-1 Running 
+ Container lucy-wrc-fix4-lucy-data-init-1 Creating 
+ Container lucy-wrc-fix4-lucy-data-init-1 Created 
+ Container lucy-wrc-fix4-lucy-1 Creating 
+ Container lucy-wrc-fix4-lucy-1 Created 
+ Container lucy-wrc-fix4-lucy-data-init-1 Starting 
+ Container lucy-wrc-fix4-lucy-data-init-1 Started 
+ Container lucy-wrc-fix4-lucy-data-init-1 Waiting 
+ Container lucy-wrc-fix4-demo-db-1 Waiting 
+ Container lucy-wrc-fix4-lucy-data-init-1 Exited 
+ Container lucy-wrc-fix4-demo-db-1 Healthy 
+ Container lucy-wrc-fix4-lucy-1 Starting 
+ Container lucy-wrc-fix4-lucy-1 Started 
+
+> project-lucy-eval@0.40.0 uat:scale-baseline:seed:target-3m
+> node scripts/uat/seed-target-3m.mjs --skip-restart
+
+[seed-target-3m] 容器未运行：lucy=lucy-wrc-fix4-lucy-1 db=lucy-wrc-fix4-demo-db-1
+ Container lucy-wrc-fix4-lucy-data-init-1 Starting 
+ Container lucy-wrc-fix4-demo-db-1 Starting 
+ Container lucy-wrc-fix4-lucy-data-init-1 Started 
+ Container lucy-wrc-fix4-demo-db-1 Started 
+ Container lucy-wrc-fix4-lucy-data-init-1 Waiting 
+ Container lucy-wrc-fix4-demo-db-1 Waiting 
+ Container lucy-wrc-fix4-lucy-data-init-1 Exited 
+ Container lucy-wrc-fix4-demo-db-1 Healthy 
+ Container lucy-wrc-fix4-lucy-1 Starting 
+Error response from daemon: ports are not available: exposing port TCP 0.0.0.0:57919 -> 127.0.0.1:0: listen tcp 0.0.0.0:57919: bind: address already in use
+ Container lucy-wrc-fix4-lucy-data-init-1 Creating 
+ Container lucy-wrc-fix4-demo-db-1 Running 
+ Container lucy-wrc-fix4-lucy-data-init-1 Created 
+ Container lucy-wrc-fix4-lucy-1 Creating 
+ Container lucy-wrc-fix4-lucy-1 Created 
+ Container lucy-wrc-fix4-lucy-data-init-1 Starting 
+ Container lucy-wrc-fix4-lucy-data-init-1 Started 
+ Container lucy-wrc-fix4-lucy-data-init-1 Waiting 
+ Container lucy-wrc-fix4-demo-db-1 Waiting 
+ Container lucy-wrc-fix4-lucy-data-init-1 Exited 
+ Container lucy-wrc-fix4-demo-db-1 Healthy 
+ Container lucy-wrc-fix4-lucy-1 Starting 
+ Container lucy-wrc-fix4-lucy-1 Started 
+{"status":200,"ok":true}
+
+> project-lucy-eval@0.40.0 uat:scale-baseline:seed:target-3m
+> node scripts/uat/seed-target-3m.mjs --skip-restart
+
+[seed-target-3m] plan: +conn=10 +schema=38 +tables=3200 enabled=3200
+[seed-target-3m] seeding MySQL uat_scale_mysql → 3200 tables…
+[seed-target-3m] ktx.yaml updated（primary=uat_t3m_scale enabled=3200）
+[seed-target-3m] schema manifests written=117 skipped=0
+[seed-target-3m] ensuring scale access.yaml（roles=4 agents=3 tokens=2）…
+[seed-access] 目标：角色 220／Agent 560／每 Agent 3 凭据
+[seed-access] 基座：角色 4／Agent 3 → 新增角色 216／Agent 557
+[seed-access] 已备份 /data/lucy/webui/config/access.yaml.bak-202612070343-e61af5c0-ac82-42cb-9216-a894a5a995d9
+[seed-access] 已写入 /data/lucy/webui/config/access.yaml（12477 行）
+[seed-access] 健康检查通过 http://127.0.0.1:58152/api/health
+[seed-access] 复核：角色 220／Agent 560／悬空角色引用 0／足凭据 Agent 560／总凭据 1680
+[seed-access] 完成，基线达标
+[seed-target-3m] upserting wide / catalog_bound / small roles…
+[seed-target-3m] wiki≥500 skills≥120…
+[seed-wiki-skills] 目标：Wiki 500 页／Skill 120 个
+[seed-wiki-skills] 已清理旧 uat-wiki-*.md／uat_skills，并预建 uat_skills 目录
+[seed-wiki-skills] 已停止 lucy-wrc-fix4-lucy-1
+[seed-wiki-skills] 已写入 500 页至 /data/lucy/wiki 与 /data/lucy/config/wiki 的 global/uat-wiki-*.md
+[seed-wiki-skills] 已写入 120 个 Skill 至 /data/lucy/config/skills/uat_skills/
+[seed-wiki-skills] 已将 docker cp 夹具收归 lucy:lucy 属主
+[seed-wiki-skills] 复核：Wiki 文件 500 页／KTX 索引 501 页
+[seed-wiki-skills] 完成
+[seed-target-3m] audit rows ensure…
+[seed-audit] 目标：窗内 200000／全历史 800000＋边界行
+[seed-audit] 已备份 /data/lucy/.ktx-ui/audit.sqlite.bak-202612070345
+[seed-audit] 开始灌库（约 1–3 分钟）…
+[inserter] 全历史累计 750500
+[inserter] 全历史累计 800500
+[inserter] 全历史累计 850500
+[inserter] 全历史累计 900500
+[inserter] 全历史累计 950500
+[inserter] 全历史累计 1000500
+[inserter] 边界用例行已写入
+{"total":1000507,"window30":200504,"hottest30":40100}
+[seed-audit] 复核（视图口径）：窗内 200496／全历史 1000507／30天活跃 Agent 499／最热 Agent 40100
+[seed-audit] 完成，基线达标
+[seed-target-3m] trace/evidence → ≥550000…
+[seed-target-3m] traces cur=0 inserted=550000 after=550000
+[seed-target-3m] done
+{"sharedTables":200,"predicates":1,"wideAgents":20,"wrc03Agents":20}

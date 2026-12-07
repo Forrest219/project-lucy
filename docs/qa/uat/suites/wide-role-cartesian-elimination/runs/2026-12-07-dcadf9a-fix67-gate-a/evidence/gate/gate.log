@@ -1,0 +1,60 @@
+Gate A cold-1 15:05:39
+Gate A cold-2 15:07:00
+Gate A cold-3 15:08:22
+Gate A cold-4 15:09:43
+Gate A cold-5 15:11:05
+Gate A write loop 15:12:28
+{"step":"noop","t0":1796627548377,"t1":1796627550359,"status":200,"wallMs":1982,"bodyKiB":14,"ok":true,"sources":20,"caps":20}
+{"step":"preview","t0":1796627565361,"t1":1796627566673,"status":200,"wallMs":1312,"bodyKiB":2061,"ok":true,"sources":2800,"caps":5600}
+{"step":"preview","t0":1796627581682,"t1":1796627582808,"status":200,"wallMs":1126,"bodyKiB":2061,"ok":true,"sources":2800,"caps":5600}
+{"step":"preview","t0":1796627597815,"t1":1796627599143,"status":200,"wallMs":1328,"bodyKiB":2061,"ok":true,"sources":2800,"caps":5600}
+{"step":"bind","t0":1796627614150,"t1":1796627616470,"status":200,"wallMs":2320,"bodyKiB":2065,"ok":true,"sources":2800,"caps":5600}
+{"step":"narrow","t0":1796627631481,"t1":1796627634088,"status":200,"wallMs":2607,"bodyKiB":14,"ok":true,"sources":20,"caps":20}
+{"step":"bind","t0":1796627649090,"t1":1796627651072,"status":200,"wallMs":1982,"bodyKiB":2065,"ok":true,"sources":2800,"caps":5600}
+{"step":"narrow","t0":1796627666079,"t1":1796627668174,"status":200,"wallMs":2095,"bodyKiB":14,"ok":true,"sources":20,"caps":20}
+{"step":"bind","t0":1796627683178,"t1":1796627685246,"status":200,"wallMs":2068,"bodyKiB":2065,"ok":true,"sources":2800,"caps":5600}
+{"step":"narrow","t0":1796627700252,"t1":1796627702318,"status":200,"wallMs":2066,"bodyKiB":14,"ok":true,"sources":20,"caps":20}
+{"step":"bind","t0":1796627717321,"t1":1796627719169,"status":200,"wallMs":1848,"bodyKiB":2065,"ok":true,"sources":2800,"caps":5600}
+{"step":"narrow","t0":1796627734177,"t1":1796627736160,"status":200,"wallMs":1983,"bodyKiB":14,"ok":true,"sources":20,"caps":20}
+{"step":"bind","t0":1796627751163,"t1":1796627753233,"status":200,"wallMs":2070,"bodyKiB":2065,"ok":true,"sources":2800,"caps":5600}
+{"step":"narrow","t0":1796627768238,"t1":1796627770470,"status":200,"wallMs":2232,"bodyKiB":14,"ok":true,"sources":20,"caps":20}
+{"step":"bind","t0":1796627785474,"t1":1796627788405,"status":200,"wallMs":2931,"bodyKiB":2065,"ok":true,"sources":2800,"caps":5600}
+{"step":"narrow","t0":1796627803422,"t1":1796627805475,"status":200,"wallMs":2053,"bodyKiB":14,"ok":true,"sources":20,"caps":20}
+{"step":"bind","t0":1796627820478,"t1":1796627822398,"status":200,"wallMs":1920,"bodyKiB":2065,"ok":true,"sources":2800,"caps":5600}
+{"step":"narrow","t0":1796627837406,"t1":1796627839758,"status":200,"wallMs":2352,"bodyKiB":14,"ok":true,"sources":20,"caps":20}
+{"step":"bind","t0":1796627854763,"t1":1796627856886,"status":200,"wallMs":2123,"bodyKiB":2065,"ok":true,"sources":2800,"caps":5600}
+{"step":"narrow","t0":1796627871893,"t1":1796627874125,"status":200,"wallMs":2232,"bodyKiB":14,"ok":true,"sources":20,"caps":20}
+{"step":"bind","t0":1796627889127,"t1":1796627890924,"status":200,"wallMs":1797,"bodyKiB":2065,"ok":true,"sources":2800,"caps":5600}
+{"step":"narrow","t0":1796627905932,"t1":1796627907741,"status":200,"wallMs":1809,"bodyKiB":14,"ok":true,"sources":20,"caps":20}
+{"step":"bind","t0":1796627922744,"t1":1796627926185,"status":200,"wallMs":3441,"bodyKiB":2065,"ok":true,"sources":2800,"caps":5600}
+{"step":"narrow","t0":1796627941191,"t1":1796627943596,"status":200,"wallMs":2405,"bodyKiB":14,"ok":true,"sources":20,"caps":20}
+{
+  "at": "2026-12-07T07:20:11.506Z",
+  "initialize": {
+    "status": 200,
+    "ms": 173
+  },
+  "catalog": {
+    "status": 200,
+    "ms": 1076,
+    "isError": false,
+    "tableNames": 20,
+    "containsSmall": true,
+    "containsWideOnly": false
+  },
+  "readSmall": {
+    "source": "t_00001",
+    "status": 200,
+    "ms": 4654,
+    "isError": false,
+    "head": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"uat_t3m_scale\",\"schema\":\"uat_scale_mysql\",\"sourceName\":\"t_00001\",\"table\":\"uat_scale_my"
+  },
+  "readWideOnly": {
+    "source": "t_00021",
+    "status": 200,
+    "ms": 87,
+    "isError": true,
+    "head": "Access denied: table_forbidden:uat_scale_mysql.t_00021 可用连接：uat_t3m_scale。 可用来源：t_00001、t_00002、t_00003、t_00004、t_00005、t_00006、t_00007、t_00008、t_00009、t_00010、t_00011、t_00012、t_00013、t_00014、t_00015、"
+  }
+}
+Gate A done 15:20:11 ops=0 probe=0

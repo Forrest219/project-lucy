@@ -3,11 +3,11 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | Hive 数据连接管理面接入与 Docker 实机 `verified` 认证 Spec |
-| 文档类型 / 版本 | 产品功能合同（数据连接闭环与 `verified` 认证）／**v1.3** |
-| 日期 / 目标版本 | 2026-12-06／产品线 `0.40.0`（`lucy-v0.40`） |
-| 功能编号 / 优先级 | **REQ-0197**／**P0（0.40 核心·波次 4·连接闸）**，承接总册 `REQ-0190`（W4-4）及 L25-10 执行波 |
+| 文档类型 / 版本 | 产品功能合同（数据连接闭环与 `verified` 认证）／**v1.4** |
+| 日期 / 目标版本 | 2026-12-06／产品线 `0.45.0`（原 `0.40.0`，2026-12-08 委托人授权移至 `v0.45.0` 上线） |
+| 功能编号 / 优先级 | **REQ-0197**／**P1（`v0.45.0`；原 0.40 核心·波次 4·连接闸，2026-12-08 委托人授权移至 `v0.45.0` 上线，不再要求 `0.40` 上线）**，承接 `REQ-0190` W4-4 与 L25-10 执行波 |
 | 阶段 | S3 |
-| 状态 | S3｜v1.3；2026-12-07 委托人明示准予本次代码合入 `lucy-v0.40`，本轮停止 Docker 排练。管理面、MCP 接线和夹具脚本已落地；HS2 实机、前台浏览器、慢查询取消与正式 UAT 待补证。测试台 `NOT RUN`；支持矩阵 `planned`；功能合同未收口 |
+| 状态 | S3｜v1.4；2026-12-08 委托人授权移至 `v0.45.0` 上线，不再要求 `0.40` 上线及阻断 `0.40` 连接闸。2026-12-07 代码已提前合入 `lucy-v0.40`（`dd28cea5`），管理面、MCP 接线和夹具脚本已落地；HS2 实机、前台浏览器、慢查询取消与正式 UAT 随 `v0.45.0` 列车推进。测试台 `NOT RUN`；支持矩阵 `planned`；功能合同未收口 |
 | 需求来源 | 委托人 2026-12-05 将 Hive 升级纳入 0.40 核心连接闸（波次 4）并要求由 `planned` 晋级 `verified`；2026-12-06 授权起草并批准「将 Hive 作为 Lucy 原生支持对象」的四项架构裁决 |
 | 实施主体 | `webui/server/hive/*`（含内置受管 Node.js HS2 Thrift/TCLIService Worker、`partition-profile.ts` 真实采集解析器、`source-closure.ts` `partition_keys` 承载、`partition-gate.ts` 三项定向修补、`proxy-hook.ts` 生产期上下文装配）、`webui/server/admin/routes/hive.ts`、`webui/server/project.ts`、`webui/server/index.ts`、`webui/server/semantic-assets.ts`、`webui/server/proxy/acl.ts`、`webui/server/proxy/row-policy-capability.ts`、`webui/server/proxy/mcp-proxy.ts`、`webui/src/lib/connectionId.ts`、`webui/src/components/CreateConnectionDrawer.tsx`、`webui/src/components/connections/HiveConnectionDrawer.tsx`、`webui/src/components/connections/HiveCardProbe.tsx`、`webui/src/pages/connections/ConnectionOverview.tsx`、`deploy/compose/`、`scripts/smoke/`、`webui/docs/00-product-terminology-standard.md`、`docs/governance/database-support-matrix.md`、`docs/governance/version-matrix.md`、`docs/user-guide/data-sources.html`；不修改 `@kaelio/ktx` 源码；不污染 `ktx.yaml`；不向基础镜像引入 JRE；不改 WebUI 主导航 IA |
 | 交叉审阅 | [2026-12-06-req0197-hive-connection-cross-review.md](../reviews/2026-12-06-req0197-hive-connection-cross-review.md) |
@@ -18,6 +18,7 @@
 
 | 版本 | 变更 |
 |---|---|
+| v1.4 | 2026-12-08 委托人授权将 `REQ-0197` 目标版本由 `v0.40.0` 移至 `v0.45.0` 上线，不再要求 `0.40` 上线及阻断 `0.40` 连接闸（`REQ-0190`）；已合入 `lucy-v0.40`（`dd28cea5`）的代码保留，HS2 实机、前台浏览器、慢查询取消与正式 UAT 随 `v0.45.0` 列车推进。 |
 | v1.3 | 2026-12-07 委托人裁定 HIVE-05⑤按 MCP 参数拒绝和零执行验收，保留窗口分区门禁负控；⑦按 D-E 方案①验证 MCP 原始 SQL 拒绝，Hive AST 只读和多语句拒绝保留单测。D-A 正式候选拓扑留 Phase 3，明确分进程发布条件。 |
 | v1.2 | 2026-12-07 接手复核后文字对齐已实现事实（不改承诺范围）：① 交互合同与实施主体对齐现行实现——新建／编辑共用 `HiveConnectionDrawer`，删除走 `requestConfirm`（`tone: "danger"`）确认对话框，不再写 `EditConnectionDialog`／`DeleteConnectionDrawer`；② E1 连通状态改为连接卡片上点击「连通测试」后展示，页面加载不探测 HS2；③ E2 进行中关闭按钮、遮罩点击与 Esc 一律不关闭抽屉；④ SC-02 补认证／传输不匹配的分类口径（探测期限 8 秒，分类码 `HIVE_PROBE_AUTH_FAILED`／`HIVE_PROBE_NETWORK_FAILED`／`HIVE_PROBE_TIMEOUT`）；⑤ D3 ⑤ 撤权屏障按运行拓扑分述，单体拓扑不得声称跨进程；⑥ 头部状态改为现值。降级表／慢扫描夹具、MCP 层断连取消子断言与 `unknown` 两路径的 Spec 文字待排练取证后另行修订。 |
 | v1.1 | 2026-12-06 开发授权生效（S3）：实施部分落地——批次 1 隔离模块受管 Node.js HS2 Worker 三件套 + 32 单测全绿；0.5 天真机协议核验已完成（`hive-driver@1.0.1` Node 路线 GO，不触发 Python 兜底；binary+PLAIN 默认、HTTP 空密码 401、`DESCRIBE FORMATTED` 段落样本与 9 条失败模式已落 `inbox/2026-12-06-p2-hs2-thrift-probe.md`）；已知缺口：one-shot 子进程设计下 `canceled` 观测未闭环，留待共享层接线批次；其余 Task 未实施。 |

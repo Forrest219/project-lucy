@@ -1,0 +1,416 @@
+diff --git a/scripts/runtime/docker-entrypoint.sh b/scripts/runtime/docker-entrypoint.sh
+index d97dd8f8..d562d98c 100755
+--- a/scripts/runtime/docker-entrypoint.sh
++++ b/scripts/runtime/docker-entrypoint.sh
+@@ -1465,7 +1465,7 @@ if [[ "${LUCY_SPLIT_READONLY_TEST:-0}" == "1" ]]; then
+   ktx_args="$(node -p 'JSON.stringify(process.argv.slice(1))' "$child_runner" ktx-daemon)"
+   proxy_args="$(node -p 'JSON.stringify(process.argv.slice(1))' "$child_runner" lucy-mcp-proxy)"
+   control_args="$(node -p 'JSON.stringify(process.argv.slice(1))' "$child_runner" lucy-control-plane)"
+-  exec /usr/local/bin/lucy-supervisor -ipc-dir "$KTX_UI_DIR"     -ktx-daemon-argv "$ktx_args" -lucy-mcp-proxy-argv "$proxy_args" -lucy-control-plane-argv "$control_args"
++  exec /usr/local/bin/lucy-supervisor ${LUCY_PROFILE_SUPERVISOR_ARGS:-} -ipc-dir "$KTX_UI_DIR"     -ktx-daemon-argv "$ktx_args" -lucy-mcp-proxy-argv "$proxy_args" -lucy-control-plane-argv "$control_args"
+ fi
+ 
+ supervise_ktx &
+diff --git a/webui/server/access-store/guarded-wal-commit.ts b/webui/server/access-store/guarded-wal-commit.ts
+index 7d402f57..37f31de9 100644
+--- a/webui/server/access-store/guarded-wal-commit.ts
++++ b/webui/server/access-store/guarded-wal-commit.ts
+@@ -1,3 +1,4 @@
++import { stage } from "../runtime/stage-probe.js";
+ import type { NarrowingGuard } from "../runtime/authorization-write-liveness.js";
+ import type { GuardAck } from "../runtime/access-guard-ack.js";
+ import { createOperationClaimWriter, type OperationClaimOutcome } from "./wal-operation-claims.js";
+@@ -80,11 +81,11 @@ export async function commitGuardedWalChange(connection: WalConnection, change:
+     if (guard) {
+       installed = persistWalNarrowingGuard(db, { guard, currentPolicyRev: change.expected.policyRev, actor, requestDigest });
+       if (!installed) return await confirmNoCommit("GUARD_UNVERIFIED");
+-      const ack = await dataPlane.installGuard(guard).catch((): GuardAck => ({ status: "unknown" }));
++      const ack = await stage("C4a.installGuard", () => dataPlane.installGuard(guard).catch((): GuardAck => ({ status: "unknown" })));
+       if (ack.status !== "active") return await confirmNoCommit("ACCESS_GUARD_SYNC_UNAVAILABLE");
+     }
+ 
+-    const outcome = commitPreparedWalRevision(db, { ...change, guardGeneration: guard?.writerGeneration });
++    const outcome = await stage("C4b.walCommitTx", () => commitPreparedWalRevision(db, { ...change, guardGeneration: guard?.writerGeneration }));
+     if (outcome.status === "not_committed") return await confirmNoCommit(outcome.code);
+     if (outcome.status === "uncertain") {
+       db.prepare(`UPDATE idempotency_keys SET status = 'recovery_required', updated_at = ?
+@@ -96,13 +97,13 @@ export async function commitGuardedWalChange(connection: WalConnection, change:
+     const policyRev = outcome.notice.newRev;
+     const pending: WalRuntimeReceipt = { operationId, policyRev, persisted: true, runtimeAck: false };
+     persistedReceipt = pending;
+-    const active = await dataPlane.activatePolicy(outcome.notice).catch(() => false);
++    const active = await stage("C5.activatePolicy", () => dataPlane.activatePolicy(outcome.notice).catch(() => false));
+     if (!active) return { status: "committed", receipt: pending };
+     const receipt = recordWalRuntimeAck(db, { operationId, activePolicyRev: policyRev });
+     if (!receipt) return recovery(pending);
+     persistedReceipt = receipt;
+     if (guard) {
+-      const downstreamCut = await dataPlane.confirmCutoff(guard, policyRev).catch(() => false);
++      const downstreamCut = await stage("C6.confirmCutoff", () => dataPlane.confirmCutoff(guard, policyRev).catch(() => false));
+       if (!releaseWalGuardAfterCutoff(db, { operationId, writerGeneration: guard.writerGeneration, activePolicyRev: policyRev, downstreamCut, expectedAuthorityRev: policyRev })) {
+         return recovery(receipt);
+       }
+@@ -252,12 +253,12 @@ export async function commitGuardedWalEffect(connection: WalConnection, identity
+     const policyRev = outcome.notice.newRev;
+     const pending: WalRuntimeReceipt = { operationId, policyRev, persisted: true, runtimeAck: false };
+     persistedReceipt = pending;
+-    const active = await dataPlane.activatePolicy(outcome.notice).catch(() => false);
++    const active = await stage("C5.activatePolicy", () => dataPlane.activatePolicy(outcome.notice).catch(() => false));
+     if (!active) return { status: "committed", receipt: pending };
+     const receipt = recordWalRuntimeAck(db, { operationId, activePolicyRev: policyRev });
+     if (!receipt) return recovery(pending);
+     persistedReceipt = receipt;
+-    const downstreamCut = await dataPlane.confirmCutoff(guard, policyRev).catch(() => false);
++    const downstreamCut = await stage("C6.confirmCutoff", () => dataPlane.confirmCutoff(guard, policyRev).catch(() => false));
+     if (!releaseWalGuardAfterCutoff(db, { operationId, writerGeneration: guard.writerGeneration, activePolicyRev: policyRev, downstreamCut, expectedAuthorityRev: policyRev })) {
+       return recovery(receipt);
+     }
+diff --git a/webui/server/access-store/wal-write-service.ts b/webui/server/access-store/wal-write-service.ts
+index 4dbb3d12..7cdbca86 100644
+--- a/webui/server/access-store/wal-write-service.ts
++++ b/webui/server/access-store/wal-write-service.ts
+@@ -4,6 +4,7 @@
+  * validates the revision, object versions and joint authority under the lock,
+  * then records persistence separately from data-plane activation.
+  */
++import { stage } from "../runtime/stage-probe.js";
+ import type Database from "better-sqlite3";
+ import { computeAccessConfigDigest } from "../proxy/acl.js";
+ import {
+@@ -330,7 +331,7 @@ export function createWalAccessWriteService(
+ 
+     let snapshot: SnapshotRead;
+     try {
+-      snapshot = db.transaction((): SnapshotRead => {
++      snapshot = await stage("C3a.snapshotTx", () => db.transaction((): SnapshotRead => {
+         const migration = selectMigration.pluck().get() as string | undefined;
+         if (migration === undefined) return { kind: "refuse", reason: "authority_unverified" };
+         if (migration !== "completed") return { kind: "refuse", reason: "migration_not_completed" };
+@@ -343,7 +344,7 @@ export function createWalAccessWriteService(
+         if (selectRecovery.get()) return { kind: "refuse", reason: "access_recovery_required" };
+         if (digest !== operation.baselineDigest) return { kind: "refuse", reason: "stale_baseline" };
+         return { kind: "ok", baseline, document, digest };
+-      })();
++      })());
+     } catch {
+       return refuse(operationId, "authority_unverified");
+     }
+@@ -365,12 +366,12 @@ export function createWalAccessWriteService(
+       agents: operation.changes.agents ?? [],
+       tokens: operation.changes.tokens ?? []
+     };
+-    const prepared = prepareWalJointRows(connection, jointInput);
++    const prepared = await stage("C3b.prepareJointRows", () => prepareWalJointRows(connection, jointInput));
+     if (prepared.status === "refused") return refuse(operationId, prepared.reason, prepared.detail);
+ 
+     let candidateDigest: string;
+     try {
+-      candidateDigest = canonicalAccessDocumentDigest(prepared.projectedDocument);
++      candidateDigest = await stage("C3c.candidateDigest", () => canonicalAccessDocumentDigest(prepared.projectedDocument));
+     } catch {
+       return refuse(operationId, "post_state_digest_unverified");
+     }
+@@ -393,7 +394,7 @@ export function createWalAccessWriteService(
+       return refuse(operationId, "invalid_input");
+     }
+ 
+-    const result = await commitGuardedWalChange(connection, change, guard, ports.dataPlane);
++    const result = await stage("C4.commitGuarded", () => commitGuardedWalChange(connection, change, guard, ports.dataPlane));
+     if (result.status === "claim_refused") {
+       return replayResult(authorization, operation);
+     }
+diff --git a/webui/server/admin/agents.ts b/webui/server/admin/agents.ts
+index 2adeb769..840a1638 100644
+--- a/webui/server/admin/agents.ts
++++ b/webui/server/admin/agents.ts
+@@ -17,6 +17,7 @@ import {
+ } from "./access-roles-agent-concurrent-edit.js";
+ import { beginGovernanceListRead, endGovernanceListRead, isValidClientOperationId, noteGovernanceReadServed } from "./access-write-status.js";
+ import { createHash, randomUUID } from "node:crypto";
++import { stage, stageMark } from "../runtime/stage-probe.js";
+ import { readFile, stat } from "node:fs/promises";
+ import path from "node:path";
+ import { isDeepStrictEqual } from "node:util";
+@@ -508,7 +509,7 @@ async function writeAccessYamlInBarrier(
+       invalidateAccessConfigCache();
+       let agent: AgentProjection;
+       try {
+-        agent = await userToAgentWithPermissions(committedAgent);
++        agent = await stage("D.afterProjection", () => userToAgentWithPermissions(committedAgent));
+       } catch {
+         agent = {
+           ...userToAgent(committedAgent),
+@@ -2135,7 +2136,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
+     committedAgent: YamlUser | null,
+     revokeTokens: readonly WalAgentTokenRevocation[]
+   ): Promise<AgentAccessWriteResult | null> => {
+-    const result = await walPort!.persistValidatedCandidate({
++    const result = await stage("C.persistValidatedCandidate", () => walPort!.persistValidatedCandidate({
+       projectRoot,
+       operationId: identity.operationId,
+       requestDigest: identity.requestDigest,
+@@ -2148,7 +2149,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
+       audit,
+       agent: committedAgent,
+       revokeTokens
+-    });
++    }));
+     if (result.status === "replayed") {
+       sendWalAgentReplay(reply, result);
+       return null;
+@@ -2170,7 +2171,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
+     if (committedAgent) {
+       let agent: AgentProjection;
+       try {
+-        agent = await userToAgentWithPermissions(committedAgent);
++        agent = await stage("D.afterProjection", () => userToAgentWithPermissions(committedAgent));
+       } catch {
+         agent = {
+           ...userToAgent(committedAgent),
+@@ -2609,6 +2610,20 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
+   });
+ 
+   // PATCH /api/admin/agents/:userId
++  app.addHook("preSerialization", async (request, _reply, payload) => {
++    if (request.method === "PATCH" && request.url.startsWith("/api/admin/agents/")) {
++      (request as unknown as { probeSerializeAt?: number }).probeSerializeAt = performance.now();
++      stageMark("E0.preSerialization");
++    }
++    return payload;
++  });
++  app.addHook("onSend", async (request, _reply, payload) => {
++    const at = (request as unknown as { probeSerializeAt?: number }).probeSerializeAt;
++    if (at !== undefined) {
++      stageMark("E.serialize", { ms: Math.round(performance.now() - at), bytes: typeof payload === "string" ? payload.length : -1 });
++    }
++    return payload;
++  });
+   app.patch<{
+     Params: { userId: string };
+     Body: {
+@@ -2665,7 +2680,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
+     let raw: string;
+     let currentVersion: string;
+     if (walPort) {
+-      const authority = await authoritySnapshotOr503(projectRoot, reply);
++      const authority = await stage("A1.authoritySnapshot", () => authoritySnapshotOr503(projectRoot, reply));
+       if (!authority) return;
+       raw = authority.raw;
+       currentVersion = authority.version;
+@@ -2680,7 +2695,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
+       return reply.status(409).send({ ok: false, error: { code: "VERSION_CONFLICT", message: "yaml has been modified by another source, please refresh" } });
+     }
+ 
+-    const config = parse(raw) as YamlAccessConfig;
++    const config = await stage("A2.parseAccessYaml", () => parse(raw)) as YamlAccessConfig;
+     if (!config.users) config.users = [];
+     const existingRoles = config.roles;
+     const userIndex = config.users.findIndex((u) => u.id === request.params.userId);
+@@ -2850,8 +2865,8 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
+       // REQ-0172 C1（WRC-01 第二峰收敛）— 请求级共享编译上下文：仅当角色集或
+       // constraints 变化才构造（note-only PATCH 零额外成本），透传 previewWrittenAgent
+       // 与 buildAgentGateInput，使单请求内 buildSourceMapFromDisk ≤ 1、宽 Role 编译 ≤ 1。
+-      sharedCompileContext = await buildSharedCompileContext(newConfig);
+-      const compiled = await previewWrittenAgent(updatedUser, newConfig.roles, sharedCompileContext);
++      sharedCompileContext = await stage("A3.sharedCompileContext", () => buildSharedCompileContext(newConfig));
++      const compiled = await stage("A4.previewWrittenAgent", () => previewWrittenAgent(updatedUser, newConfig.roles, sharedCompileContext));
+       if (!compiled.ok) {
+         if (patchHasConstraints || updatedUser.constraints !== undefined) {
+           const err = constraintsCompileError(compiled.reason);
+@@ -2867,8 +2882,8 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
+     }
+ 
+     // Access Governance Gate — Tiered Access Governance Gate (P1 / 64).
+-    const stats = await getStats(existingUser);
+-    const gateInput = await buildAgentGateInput({
++    const stats = await stage("A5.stats", () => getStats(existingUser));
++    const gateInput = await stage("A6.gateInput", () => buildAgentGateInput({
+       targetKind: "agent",
+       targetId: updatedUser.id,
+       oldUser: existingUser,
+@@ -2883,8 +2898,8 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
+       callsLast7d: stats.businessCallsLast7d ?? 0,
+       precompiledAfter,
+       sharedCompileContext
+-    });
+-    const gate = evaluateAccessGovernanceGate(gateInput);
++    }));
++    const gate = await stage("A7.gateEvaluate", () => evaluateAccessGovernanceGate(gateInput));
+ 
+     const compileInputsDigest = versionMode.mode === "object"
+       ? await readRolesAgentCompileInputsDigest("agent", request.params.userId, newConfig, { user: existingUser }) : "";
+@@ -2950,11 +2965,11 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
+       }
+       await writeGateTrace(gate, override, request.body?.override, defaultActor(request));
+     } else {
+-      await writeGateTrace(gate, undefined, undefined, defaultActor(request));
++      await stage("A8.gateTrace", () => writeGateTrace(gate, undefined, undefined, defaultActor(request)));
+     }
+ 
+     const commitAgentPatch = async (reply: FastifyReply) => {
+-      if (!(await recheckRolesAgentWriteAccess(request, reply, projectRoot))) return;
++      if (!(await stage("B0.recheckWriteAccess", () => recheckRolesAgentWriteAccess(request, reply, projectRoot)))) return;
+       let configToWrite = newConfig;
+       let freshExisting = existingUser;
+       let firstGrantPrevConfig: YamlAccessConfig = config;
+@@ -3034,7 +3049,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
+       } else {
+         // legacy 协议：共同提交窗口内重读权威配置并先验初始 CAS，先于任何意图或分支。
+         // 版本不符即沿用既有的熟悉 409；会话权限在窗口内已重挂（recheck），下述复核按现值判定。
+-        const freshSnapshot = await authoritySnapshotOr503(projectRoot, reply);
++        const freshSnapshot = await stage("B1.authoritySnapshot", () => authoritySnapshotOr503(projectRoot, reply));
+         if (!freshSnapshot) return;
+         const fresh = freshSnapshot;
+         commitSnapshot = freshSnapshot;
+@@ -3223,12 +3238,12 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
+     }
+     return commitAgentPatch(reply);
+     };
+-    return runRolesAgentMutationRequest("agent_save", projectRoot, request, reply, dryRun, executeRequest, {
++    return stage(dryRun ? "patch.total.dry" : "patch.total", () => runRolesAgentMutationRequest("agent_save", projectRoot, request, reply, dryRun, executeRequest, {
+       walAuthority: Boolean(walPort),
+       useAccessWriteBusyRefusal: !dryRun,
+       racsObjectKind: "agent",
+       racsObjectId: request.params.userId
+-    });
++    }));
+   });
+ 
+   // DELETE /api/admin/agents/:userId
+diff --git a/webui/server/runtime/split-wal-write-runtime.ts b/webui/server/runtime/split-wal-write-runtime.ts
+index e946953e..6a88aeac 100644
+--- a/webui/server/runtime/split-wal-write-runtime.ts
++++ b/webui/server/runtime/split-wal-write-runtime.ts
+@@ -72,6 +72,7 @@ import type {
+   WalTokenSnapshot,
+   WalTokenSnapshotAgent
+ } from "../admin/tokens.js";
++import { stage } from "./stage-probe.js";
+ import {
+   analyzeAccessWriteNarrowing,
+   type AccessConfigLike
+@@ -193,20 +194,20 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
+ 
+   /** The committed WAL revision is the ONLY source of truth granted runtime effect. */
+   async function activateCommittedRevision(notice: PolicyRevisionNotice): Promise<boolean> {
+-    const proof = await reader.loadColdProof();
++    const proof = await stage("C5a.loadColdProof", () => reader.loadColdProof());
+     if (proof.status !== "ok" || proof.snapshot.recovery.required) return false;
+     const revision = proof.snapshot.policyRevision;
+     if (!revision || proof.snapshot.policyRev !== notice.newRev || revision.operationId !== notice.operationId ||
+         revision.guardWatermark !== notice.guardWatermark || !sameDeps(revision.deps, notice.deps)) return false;
+     try {
+-      if (!await prepareCommittedPolicy(proof.snapshot)) return false;
+-      const verified = await reader.loadColdProof();
++      if (!await stage("C5b.prepareCommittedPolicy", () => prepareCommittedPolicy(proof.snapshot))) return false;
++      const verified = await stage("C5f.verifyColdProof", () => reader.loadColdProof());
+       if (verified.status !== "ok" || verified.snapshot.recovery.required ||
+           verified.snapshot.version !== proof.snapshot.version || verified.snapshot.raw !== proof.snapshot.raw) return false;
+     } catch {
+       return false;
+     }
+-    return activate.activatePolicy(notice);
++    return stage("C5g.activatePolicyIpc", () => activate.activatePolicy(notice));
+   }
+ 
+   const activation: WalDataPlaneActivation = {
+@@ -232,7 +233,7 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
+   const service: WalAccessWriteService = createWalAccessWriteService(writer, {
+     dataPlane: activation,
+     async analyzeNarrowing({ before, after }) {
+-      const analysis = await analyzeAccessWriteNarrowing(before as AccessConfigLike, after as AccessConfigLike);
++      const analysis = await stage("C3d.analyzeNarrowing", () => analyzeAccessWriteNarrowing(before as AccessConfigLike, after as AccessConfigLike));
+       return analysis.guard;
+     }
+   });
+@@ -770,7 +771,7 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
+         return agentRefused("unavailable", operationId);
+       }
+ 
+-      const consistent = await readConsistentState();
++      const consistent = await stage("C1.readConsistentState", () => readConsistentState());
+       if (consistent.status === "recovery_required") return agentRefused("recovery", operationId);
+       if (consistent.status !== "ok") return agentRefused("unavailable", operationId);
+       const { snapshot, state } = consistent;
+@@ -821,12 +822,12 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
+         : { ...expectedSnapshot.config, users: baselineUsers.filter((user) => user.id !== audit.targetId) };
+       let candidateDigest: string;
+       try {
+-        candidateDigest = digestCandidateConfig(candidateConfig);
++        candidateDigest = await stage("C2.digestCandidate", () => digestCandidateConfig(candidateConfig));
+       } catch {
+         return agentRefused("unavailable", operationId);
+       }
+ 
+-      const outcome = await service.submit(
++      const outcome = await stage("C3.submit", () => service.submit(
+         { actor: operationActor, actorIsOwner },
+         {
+           operationId,
+@@ -837,7 +838,7 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
+           deps,
+           changes: { agents: [agentChange], tokens: tokenChanges }
+         }
+-      );
++      ));
+       switch (outcome.status) {
+         case "replayed":
+           return { status: "replayed", operationId, policyRev: outcome.receipt.policyRev, runtimeAck: outcome.receipt.runtimeAck };
+@@ -1173,13 +1174,14 @@ export async function createSplitWalWriteRuntime(options: {
+       async prepareCommittedPolicy(snapshot) {
+         const deps = snapshot.policyRevision?.deps;
+         if (!deps) return false;
+-        await commitSplitReadOnlyPolicy(snapshot.raw);
+-        const prepared = captureCommittedAclPreparation();
++        await stage("C5b1.commitSplitReadOnlyPolicy", () => commitSplitReadOnlyPolicy(snapshot.raw));
++        const prepared = await stage("C5b2.capturePreparation", () => captureCommittedAclPreparation());
+         if (!prepared ||
+             prepared.accessConfigDigest !== computeAccessConfigDigest(parseAccessConfigText(snapshot.raw)) ||
+             prepared.sourceMapVersion !== deps.sourceMapVersion ||
+             prepared.enabledTablesDigest !== deps.enabledTablesDigest) return false;
+-        await writeAclPreparationFile(projectRoot, snapshot.version, serialize(prepared));
++        const preparedBytes = await stage("C5b3.v8serialize", () => serialize(prepared));
++        await stage("C5b4.writePreparationFile", () => writeAclPreparationFile(projectRoot, snapshot.version, preparedBytes));
+         return true;
+       }
+     });
+diff --git a/webui/server/runtime/stage-probe.ts b/webui/server/runtime/stage-probe.ts
+new file mode 100644
+index 00000000..67bbab81
+--- /dev/null
++++ b/webui/server/runtime/stage-probe.ts
+@@ -0,0 +1,34 @@
++// REQ-0172 profiling only (inbox candidate image, never committed): per-stage wall
++// time and memory of one PATCH, enabled by LUCY_STAGE_PROBE_FILE.
++import { appendFileSync } from "node:fs";
++
++const FILE = process.env.LUCY_STAGE_PROBE_FILE;
++let seq = 0;
++const mib = (bytes: number) => Math.round(bytes / 1048576);
++
++export function stageMark(name: string, extra: Record<string, unknown> = {}): void {
++  if (!FILE) return;
++  const m = process.memoryUsage();
++  appendFileSync(FILE, `${JSON.stringify({ id: ++seq, name, pid: process.pid, t0: Date.now(), ms: 0,
++    rss1: mib(m.rss), heap1: mib(m.heapUsed), ...extra })}\n`);
++}
++
++export async function stage<T>(name: string, fn: () => Promise<T> | T): Promise<T> {
++  if (!FILE) return fn();
++  const id = ++seq;
++  const m0 = process.memoryUsage();
++  const max0 = process.resourceUsage().maxRSS;
++  const t0 = Date.now();
++  const p0 = performance.now();
++  try {
++    return await fn();
++  } finally {
++    const m1 = process.memoryUsage();
++    const max1 = process.resourceUsage().maxRSS;
++    appendFileSync(FILE, `${JSON.stringify({
++      id, name, pid: process.pid, t0, ms: Math.round((performance.now() - p0) * 10) / 10,
++      rss0: mib(m0.rss), rss1: mib(m1.rss), heap0: mib(m0.heapUsed), heap1: mib(m1.heapUsed),
++      ext1: mib(m1.external + m1.arrayBuffers), maxRss0: Math.round(max0 / 1024), maxRss1: Math.round(max1 / 1024)
++    })}\n`);
++  }
++}

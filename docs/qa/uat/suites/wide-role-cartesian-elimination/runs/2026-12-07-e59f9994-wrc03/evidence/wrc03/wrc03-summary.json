@@ -1,0 +1,38 @@
+{
+  "warm-preview-confirmation": {
+    "attempts": 45,
+    "valid": 40,
+    "invalid": 5,
+    "http": {
+      "200": 45
+    },
+    "p50Ms": 620.03,
+    "p95Ms": 908.05,
+    "maxMs": 1169.72,
+    "minMs": 549.57,
+    "agents": [
+      20
+    ],
+    "tables": [
+      200
+    ]
+  },
+  "warm-preview-display": {
+    "attempts": 40,
+    "valid": 40,
+    "invalid": 0,
+    "http": {
+      "200": 40
+    },
+    "p50Ms": 622.06,
+    "p95Ms": 988.04,
+    "maxMs": 1646.98,
+    "minMs": 569.81,
+    "agents": [
+      20
+    ],
+    "tables": [
+      200
+    ]
+  }
+}

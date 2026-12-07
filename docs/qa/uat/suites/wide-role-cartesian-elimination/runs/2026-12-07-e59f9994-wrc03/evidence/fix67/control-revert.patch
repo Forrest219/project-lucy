@@ -1,0 +1,482 @@
+diff --git a/webui/server/__tests__/access-config-parse-scope.test.ts b/webui/server/__tests__/access-config-parse-scope.test.ts
+index 5c233041..2bb37821 100644
+--- a/webui/server/__tests__/access-config-parse-scope.test.ts
++++ b/webui/server/__tests__/access-config-parse-scope.test.ts
+@@ -4,11 +4,8 @@ import { parseAccessConfigText } from "../proxy/identity.js";
+ import { computeAccessConfigDigest } from "../proxy/acl.js";
+ import {
+   accessConfigParseScopeStats,
+-  memoizeYamlParseInScope,
+   runInAccessConfigParseScope
+ } from "../proxy/access-config-parse-scope.js";
+-import { accessConfigDigestOfYaml, renderAccessYaml } from "../proxy/access-config-canonical.js";
+-import { stringifySafe } from "../yaml-safe.js";
+ 
+ const text = (extra: Record<string, unknown> = {}) => stringify({
+   users: [{ id: "u1", name: "U1", roles: ["r1"] }],
+@@ -54,10 +51,7 @@ describe("access config parse scope", () => {
+       expect(() => parseAccessConfigText("users: not-a-list")).toThrow("invalid_access_config_shape");
+       expect(() => parseAccessConfigText("users: not-a-list")).toThrow("invalid_access_config_shape");
+       expect(() => parseAccessConfigText("users: [")).toThrow();
+-      expect(() => parseAccessConfigText("users: [")).toThrow();
+-      expect(() => parseAccessConfigText("users: []\nadmin_principal_id: x\n")).toThrow();
+-      expect(() => parseAccessConfigText("users: []\nadmin_principal_id: x\n")).toThrow();
+-      expect(accessConfigParseScopeStats()?.parses).toBe(2);
++      expect(accessConfigParseScopeStats()).toEqual({ parses: 0, hits: 0, entries: 0 });
+     });
+   });
+ 
+@@ -118,59 +112,3 @@ describe("split control-plane admin write scope", () => {
+     }
+   });
+ });
+-
+-describe("canonical render and digest reuse inside the scope", () => {
+-  const document = () => ({ users: [{ id: "u1", roles: ["r1"], note: "long ".repeat(40) }], roles: { r1: { tables: ["a"] } } });
+-
+-  it("renders exactly what stringifySafe(lineWidth 0) renders, in and out of a scope", () => {
+-    const expected = stringifySafe(document(), { lineWidth: 0 });
+-    expect(renderAccessYaml(document())).toBe(expected);
+-    runInAccessConfigParseScope(() => {
+-      expect(renderAccessYaml(document())).toBe(expected);
+-      expect(renderAccessYaml(document())).toBe(expected);
+-      expect(accessConfigParseScopeStats("render")).toEqual({ parses: 1, hits: 1, entries: 1 });
+-    });
+-  });
+-
+-  it("does not memoize values whose JSON form could collide with a different YAML rendering", () => {
+-    runInAccessConfigParseScope(() => {
+-      const dated = { users: [], at: new Date("2026-01-01T00:00:00.000Z") };
+-      const plain = { users: [], at: "2026-01-01T00:00:00.000Z" };
+-      expect(renderAccessYaml(dated)).toBe(stringifySafe(dated, { lineWidth: 0 }));
+-      expect(renderAccessYaml(plain)).toBe(stringifySafe(plain, { lineWidth: 0 }));
+-      expect(renderAccessYaml({ users: [], n: -0 })).toBe(stringifySafe({ users: [], n: -0 }, { lineWidth: 0 }));
+-      expect(renderAccessYaml({ users: [undefined] })).toBe(stringifySafe({ users: [undefined] }, { lineWidth: 0 }));
+-      expect(accessConfigParseScopeStats("render")).toEqual({ parses: 1, hits: 0, entries: 1 });
+-    });
+-  });
+-
+-  it("digest of a text equals digest(parse(text)) and is recomputed for every different text", () => {
+-    const raw = renderAccessYaml(document());
+-    const expected = computeAccessConfigDigest(parseAccessConfigText(raw));
+-    expect(accessConfigDigestOfYaml(raw)).toBe(expected);
+-    runInAccessConfigParseScope(() => {
+-      expect(accessConfigDigestOfYaml(raw)).toBe(expected);
+-      expect(accessConfigDigestOfYaml(raw)).toBe(expected);
+-      const other = renderAccessYaml({ ...document(), roles: { r1: { tables: ["a", "b"] } } });
+-      expect(accessConfigDigestOfYaml(other)).not.toBe(expected);
+-      expect(accessConfigParseScopeStats("digest")).toEqual({ parses: 2, hits: 1, entries: 2 });
+-    });
+-  });
+-
+-  it("generic YAML parse memo hands out independent copies and never caches a throw", () => {
+-    let calls = 0;
+-    const parseOnce = (text: string) => { calls += 1; return JSON.parse(text) as { list: number[] }; };
+-    runInAccessConfigParseScope(() => {
+-      const a = memoizeYamlParseInScope("access-yaml", '{"list":[1,2]}', parseOnce);
+-      a.list.push(3);
+-      const b = memoizeYamlParseInScope("access-yaml", '{"list":[1,2]}', parseOnce);
+-      expect(b.list).toEqual([1, 2]);
+-      expect(calls).toBe(1);
+-      expect(() => memoizeYamlParseInScope("access-yaml", "{", parseOnce)).toThrow();
+-      expect(() => memoizeYamlParseInScope("access-yaml", "{", parseOnce)).toThrow();
+-      expect(calls).toBe(3);
+-    });
+-    memoizeYamlParseInScope("access-yaml", '{"list":[1,2]}', parseOnce);
+-    expect(calls).toBe(4);
+-  });
+-});
+diff --git a/webui/server/access-store/wal-reader.ts b/webui/server/access-store/wal-reader.ts
+index b7606209..e5e2fa53 100644
+--- a/webui/server/access-store/wal-reader.ts
++++ b/webui/server/access-store/wal-reader.ts
+@@ -1,6 +1,7 @@
+ import { AWL_GUARD_SUMMARY_KEY, parseNarrowingGuardFromSummary } from "../proxy/authorization-barrier.js";
++import { computeAccessConfigDigest } from "../proxy/acl.js";
+ import { parseAccessConfigText } from "../proxy/identity.js";
+-import { accessConfigDigestOfYaml, renderAccessYaml } from "../proxy/access-config-canonical.js";
++import { stringifySafe } from "../yaml-safe.js";
+ import type { NarrowingGuard } from "../runtime/authorization-write-liveness.js";
+ import type { YamlAccessConfig } from "../admin/access-config.js";
+ import { readWalAccessDocument } from "./wal-document.js";
+@@ -28,9 +29,9 @@ export async function openWalDataPlaneReader(projectRoot: string): Promise<Acces
+               source_map_version: string; enabled_tables_digest: string; guard_watermark: number;
+             } | undefined;
+           if (!revision) return unresolved();
+-          const raw = renderAccessYaml(readWalAccessDocument(db));
++          const raw = stringifySafe(readWalAccessDocument(db), { lineWidth: 0 });
+           const config = parseAccessConfigText(raw);
+-          if (accessConfigDigestOfYaml(raw, config) !== revision.access_config_digest) return unresolved();
++          if (computeAccessConfigDigest(config) !== revision.access_config_digest) return unresolved();
+           const revokedTokens = db.prepare(`SELECT token_hash AS tokenHash, revoked_at AS revokedAt, reason
+             FROM revoked_tokens ORDER BY revoked_at COLLATE BINARY, token_hash COLLATE BINARY`).all() as RevokedTokenRecord[];
+           if (revokedTokens.some((token) => !/^sha256:[0-9a-f]{64}$/.test(token.tokenHash))) return unresolved();
+diff --git a/webui/server/access-store/wal-write-service.ts b/webui/server/access-store/wal-write-service.ts
+index f599d56c..4dbb3d12 100644
+--- a/webui/server/access-store/wal-write-service.ts
++++ b/webui/server/access-store/wal-write-service.ts
+@@ -12,7 +12,6 @@ import {
+   parseNarrowingGuardFromSummary,
+   type AccessWriteNarrowingAnalysis
+ } from "../proxy/authorization-barrier.js";
+-import { accessConfigDigestOfYaml, renderAccessYaml } from "../proxy/access-config-canonical.js";
+ import { parseAccessConfigText } from "../proxy/identity.js";
+ import { GUARD_SCHEMA_VERSION, type NarrowingGuard } from "../runtime/authorization-write-liveness.js";
+ import { stringifySafe } from "../yaml-safe.js";
+@@ -166,7 +165,7 @@ function isIdentifier(value: unknown): value is string {
+ 
+ /** The exact canonicalization both `wal-reader.ts` and the migration preparation use. */
+ export function canonicalAccessDocumentDigest(document: Record<string, unknown>): string {
+-  return accessConfigDigestOfYaml(renderAccessYaml(document));
++  return computeAccessConfigDigest(parseAccessConfigText(stringifySafe(document, { lineWidth: 0 })));
+ }
+ 
+ function parseDurableReceipt(operationId: string, row: OperationRow): WalRuntimeReceipt | null {
+diff --git a/webui/server/admin/access-config.ts b/webui/server/admin/access-config.ts
+index eb9c2fc5..1e1dfd41 100644
+--- a/webui/server/admin/access-config.ts
++++ b/webui/server/admin/access-config.ts
+@@ -1,4 +1,3 @@
+-import { memoizeYamlParseInScope } from "../proxy/access-config-parse-scope.js";
+ import { createHash, randomUUID } from "node:crypto";
+ import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+ import path from "node:path";
+@@ -262,7 +261,7 @@ export async function readAccessYaml(projectRoot: string): Promise<AccessFile> {
+   const filePath = path.join(projectRoot, ACCESS_YAML_REL);
+   const raw = await readFile(filePath, "utf-8");
+   const s = await stat(filePath);
+-  const config = memoizeYamlParseInScope("access-yaml", raw, parse) as YamlAccessConfig;
++  const config = parse(raw) as YamlAccessConfig;
+   if (!config.users) config.users = [];
+   return { config, raw, version: computeVersion(raw, s.mtimeMs), mtimeMs: s.mtimeMs };
+ }
+diff --git a/webui/server/admin/agents.ts b/webui/server/admin/agents.ts
+index 6bf551c9..2adeb769 100644
+--- a/webui/server/admin/agents.ts
++++ b/webui/server/admin/agents.ts
+@@ -22,8 +22,6 @@ import path from "node:path";
+ import { isDeepStrictEqual } from "node:util";
+ import { parse } from "yaml";
+ import { stringifySafe } from "../yaml-safe";
+-import { renderAccessYaml } from "../proxy/access-config-canonical.js";
+-import { memoizeYamlParseInScope } from "../proxy/access-config-parse-scope.js";
+ import { parseAccessConfigText } from "../proxy/identity.js";
+ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+ import {
+@@ -332,7 +330,7 @@ async function readAccessYaml(projectRoot: string): Promise<{ config: YamlAccess
+   const s = await stat(filePath);
+   const hash = createHash("sha256").update(raw).digest("hex").slice(0, 16);
+   const version = `${s.mtimeMs.toFixed(0)}-${hash}`;
+-  const config = memoizeYamlParseInScope("access-yaml", raw, parse) as YamlAccessConfig;
++  const config = parse(raw) as YamlAccessConfig;
+   if (!config.users) config.users = [];
+   return { config, raw, version };
+ }
+@@ -407,8 +405,8 @@ function withoutNotes(config: unknown): unknown {
+ /** True only when the candidate differs from the persisted access config in user notes alone. */
+ function isNoteOnlyDelta(priorRaw: string, candidate: YamlAccessConfig): boolean {
+   try {
+-    const prior = memoizeYamlParseInScope("access-yaml", priorRaw, parse) as YamlAccessConfig;
+-    const next = memoizeYamlParseInScope("access-yaml", renderAccessYaml(candidate), parse) as YamlAccessConfig;
++    const prior = parse(priorRaw) as YamlAccessConfig;
++    const next = parse(stringifySafe(candidate, { lineWidth: 0 })) as YamlAccessConfig;
+     return narrowingScopeForWrite(priorRaw, next) === null && isDeepStrictEqual(withoutNotes(prior), withoutNotes(next));
+   } catch {
+     return false;
+@@ -451,7 +449,7 @@ async function publishNoteOnlyRosterView(projectRoot: string): Promise<void> {
+ 
+ /** Parse the committed inputs into a fresh config, so no reader shares a mutable object. */
+ function committedRosterConfig(inputs: RosterCommittedInputs): YamlAccessConfig {
+-  const config = memoizeYamlParseInScope("access-yaml", inputs.raw, parse) as YamlAccessConfig;
++  const config = parse(inputs.raw) as YamlAccessConfig;
+   if (!config.users) config.users = [];
+   return config;
+ }
+@@ -1508,7 +1506,7 @@ function roleForInput(config: YamlAccessConfig, role: string | undefined): { id:
+  * `buildSourceMapFromDisk` 与重复 `loadEnabledTablesByConnection`。
+  */
+ async function buildSharedCompileContext(config: YamlAccessConfig): Promise<SharedCompileContext> {
+-  const parsed = parseAccessConfigText(renderAccessYaml(config));
++  const parsed = parseAccessConfigText(stringifySafe(config));
+   const [sourceMap, enabledTables] = await Promise.all([
+     buildSourceMapFromDisk(Date.now()),
+     loadEnabledTablesByConnection()
+@@ -2682,7 +2680,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
+       return reply.status(409).send({ ok: false, error: { code: "VERSION_CONFLICT", message: "yaml has been modified by another source, please refresh" } });
+     }
+ 
+-    const config = memoizeYamlParseInScope("access-yaml", raw, parse) as YamlAccessConfig;
++    const config = parse(raw) as YamlAccessConfig;
+     if (!config.users) config.users = [];
+     const existingRoles = config.roles;
+     const userIndex = config.users.findIndex((u) => u.id === request.params.userId);
+diff --git a/webui/server/admin/roles.ts b/webui/server/admin/roles.ts
+index 0f3a87ed..cd22a127 100644
+--- a/webui/server/admin/roles.ts
++++ b/webui/server/admin/roles.ts
+@@ -39,7 +39,6 @@ import {
+   type RoleCompileMemo,
+   type SourceMapState
+ } from "../proxy/acl.js";
+-import { accessConfigDigestOfYaml, renderAccessYaml } from "../proxy/access-config-canonical.js";
+ import { parseAccessConfigText } from "../proxy/identity.js";
+ import { recordCausalDiagnostic } from "../runtime/causal-diagnostics.js";
+ import { eventLoopDelaySnapshot } from "../runtime/event-loop-delay.js";
+@@ -1848,8 +1847,8 @@ function walChangedAgentIds(config: YamlAccessConfig, roleId: string): string[]
+ 
+ /** Candidate raw bytes + digest through the exact re-proof path (route-computed, service-verified). */
+ function walCandidateAccessDigest(config: YamlAccessConfig): { raw: string; digest: string } {
+-  const raw = renderAccessYaml(config);
+-  return { raw, digest: accessConfigDigestOfYaml(raw) };
++  const raw = stringifySafe(config, { lineWidth: 0 });
++  return { raw, digest: computeAccessConfigDigest(parseAccessConfigText(raw)) };
+ }
+ 
+ /** Read failure reply shared by the WAL-profile routes (writes distinguish recovery from outage). */
+@@ -2095,7 +2094,9 @@ async function permissionBindingFromLockInternalBaseline(
+   }
+   try {
+     const access = await readAccessYaml(projectRoot);
+-    const accessContentDigest = accessConfigDigestOfYaml(access.raw);
++    const accessContentDigest = computeAccessConfigDigest(
++      parseAccessConfigText(access.raw)
++    );
+     const prepared = captureCommittedAclPreparation();
+     const enabledTablesDigest =
+       prepared?.enabledTablesDigest && prepared.enabledTablesDigest.trim()
+diff --git a/webui/server/proxy/access-config-canonical.ts b/webui/server/proxy/access-config-canonical.ts
+deleted file mode 100644
+index f7dda7c7..00000000
+--- a/webui/server/proxy/access-config-canonical.ts
++++ /dev/null
+@@ -1,42 +0,0 @@
+-import { stringifySafe } from "../yaml-safe.js";
+-import { computeAccessConfigDigest } from "./acl.js";
+-import { accessConfigParseScopeActive, memoizeStringInScope } from "./access-config-parse-scope.js";
+-import { parseAccessConfigText, type AccessConfig } from "./identity.js";
+-
+-/**
+- * The exact JSON form of a document made only of plain objects, arrays,
+- * strings, finite numbers, booleans and null — where two documents have the
+- * same JSON form exactly when they render the same YAML. Anything else
+- * (Date, -0, holes or undefined in arrays, class instances) is not keyed.
+- */
+-function plainDocumentKey(value: unknown): string | undefined {
+-  try {
+-    return JSON.stringify(value, function (this: Record<string, unknown>, key: string, json: unknown) {
+-      const raw = this[key];
+-      if (raw === undefined) {
+-        if (Array.isArray(this)) throw new Error("not_plain");
+-        return json;
+-      }
+-      if (typeof raw === "number" && (!Number.isFinite(raw) || Object.is(raw, -0))) throw new Error("not_plain");
+-      if (raw !== null && typeof raw === "object" && !Array.isArray(raw)) {
+-        const proto = Object.getPrototypeOf(raw);
+-        if (proto !== Object.prototype && proto !== null) throw new Error("not_plain");
+-      }
+-      if (typeof raw === "function" || typeof raw === "symbol" || typeof raw === "bigint") throw new Error("not_plain");
+-      return json;
+-    });
+-  } catch {
+-    return undefined;
+-  }
+-}
+-
+-/** `stringifySafe(document, { lineWidth: 0 })` — the canonical access.yaml rendering. */
+-export function renderAccessYaml(document: unknown): string {
+-  return memoizeStringInScope("render", accessConfigParseScopeActive() ? plainDocumentKey(document) : undefined,
+-    () => stringifySafe(document, { lineWidth: 0 }));
+-}
+-
+-/** `computeAccessConfigDigest(parseAccessConfigText(raw))`; `parsed` may supply that parse. */
+-export function accessConfigDigestOfYaml(raw: string, parsed?: AccessConfig): string {
+-  return memoizeStringInScope("digest", raw, () => computeAccessConfigDigest(parsed ?? parseAccessConfigText(raw)));
+-}
+diff --git a/webui/server/proxy/access-config-parse-scope.ts b/webui/server/proxy/access-config-parse-scope.ts
+index 623cfb6b..f175e48a 100644
+--- a/webui/server/proxy/access-config-parse-scope.ts
++++ b/webui/server/proxy/access-config-parse-scope.ts
+@@ -1,69 +1,48 @@
+ import { AsyncLocalStorage } from "node:async_hooks";
++import type { AccessConfig } from "./identity.js";
+ 
+ /**
+- * Per-operation reuse of the pure steps of the access-config canonical chain
+- * (REQ-0172): document → YAML text → parsed config → digest, plus the plain
+- * plain `access.yaml` parses an admin write repeats.
++ * Per-operation parse reuse for `access.yaml` text (REQ-0172).
+  *
+- * One wide admin write used to re-derive the ~0.5 MiB access config from
+- * scratch in every layer: about ten YAML renders, ten parses and several
+- * digests (3.3 GiB of allocation for one PATCH), for only two or three distinct
+- * inputs. Inside an operation scope each step runs once per distinct input.
++ * One admin write reads, re-renders, parses and digests the ~0.5 MiB access
++ * config about eleven times, but only for two distinct texts (baseline and
++ * candidate). Each parse costs 230-290 ms and 25-60 MiB of transient heap, so
++ * inside an operation scope the same text is parsed once and every further
++ * caller receives an independent deep copy (3-6 ms).
+  *
+- * What this does not do: it never skips reading the durable rows or the file,
+- * and never skips comparing a digest with the authority. Keys are the content
+- * itself (the text, or the exact JSON form of a plain document), so changed
+- * rows or files miss. Nothing outlives the operation, throws are never cached,
+- * and callers that may mutate a result get an independent deep copy.
++ * What this does not do: it never skips reading the durable rows, re-rendering
++ * the text, or comparing the digest with the authority. The cache key is the
++ * text itself, so a changed row renders a different text and misses. Nothing
++ * outlives the operation, failures are never cached, and callers never share a
++ * mutable object.
+  */
+ const MAX_ENTRIES = 3;
+ 
+-type Kind = "render" | "digest" | "access-yaml";
+-type Memo = { values: Map<string, unknown>; parses: number; hits: number };
+-type Scope = Map<Kind, Memo>;
++type Scope = { parsed: Map<string, AccessConfig>; parses: number; hits: number };
+ 
+ const storage = new AsyncLocalStorage<Scope>();
+ 
+ export function runInAccessConfigParseScope<T>(run: () => T): T {
+   if (storage.getStore()) return run();
+-  return storage.run(new Map(), run);
++  return storage.run({ parsed: new Map(), parses: 0, hits: 0 }, run);
+ }
+ 
+-export function accessConfigParseScopeStats(kind: Kind = "access-yaml"): { parses: number; hits: number; entries: number } | undefined {
++export function accessConfigParseScopeStats(): { parses: number; hits: number; entries: number } | undefined {
+   const scope = storage.getStore();
+-  if (!scope) return undefined;
+-  const memo = scope.get(kind);
+-  return { parses: memo?.parses ?? 0, hits: memo?.hits ?? 0, entries: memo?.values.size ?? 0 };
++  return scope && { parses: scope.parses, hits: scope.hits, entries: scope.parsed.size };
+ }
+ 
+-function memoize<T>(kind: Kind, key: string | undefined, compute: () => T, copy: (value: T) => T): T {
++export function parseAccessConfigTextInScope(content: string, parseFresh: (text: string) => AccessConfig): AccessConfig {
+   const scope = storage.getStore();
+-  if (!scope || key === undefined) return compute();
+-  let memo = scope.get(kind);
+-  if (!memo) scope.set(kind, memo = { values: new Map(), parses: 0, hits: 0 });
+-  if (memo.values.has(key)) {
+-    memo.hits += 1;
+-    return copy(memo.values.get(key) as T);
++  if (!scope) return parseFresh(content);
++  const cached = scope.parsed.get(content);
++  if (cached) {
++    scope.hits += 1;
++    return structuredClone(cached);
+   }
+-  const value = compute();
+-  memo.parses += 1;
+-  memo.values.set(key, copy(value));
+-  if (memo.values.size > MAX_ENTRIES) memo.values.delete(memo.values.keys().next().value as string);
+-  return value;
+-}
+-
+-const same = <T>(value: T) => value;
+-
+-/** Plain YAML parse of a file's text; the result is copied for every caller. */
+-export function memoizeYamlParseInScope<T>(kind: "access-yaml", text: string, parse: (text: string) => T): T {
+-  return memoize<T>(kind, text, () => parse(text), (value) => structuredClone(value));
+-}
+-
+-/** Memoize a string-valued pure step by key; `key` undefined computes without memo. */
+-export function memoizeStringInScope(kind: "render" | "digest", key: string | undefined, compute: () => string): string {
+-  return memoize(kind, storage.getStore() ? key : undefined, compute, same);
+-}
+-
+-export function accessConfigParseScopeActive(): boolean {
+-  return storage.getStore() !== undefined;
++  const parsed = parseFresh(content);
++  scope.parses += 1;
++  scope.parsed.set(content, structuredClone(parsed));
++  if (scope.parsed.size > MAX_ENTRIES) scope.parsed.delete(scope.parsed.keys().next().value as string);
++  return parsed;
+ }
+diff --git a/webui/server/proxy/acl.ts b/webui/server/proxy/acl.ts
+index f8d10185..8b7f8497 100644
+--- a/webui/server/proxy/acl.ts
++++ b/webui/server/proxy/acl.ts
+@@ -4,7 +4,6 @@ import { readFile } from "node:fs/promises";
+ import { glob } from "node:fs/promises";
+ import path from "node:path";
+ import { parse } from "yaml";
+-import { memoizeYamlParseInScope } from "./access-config-parse-scope.js";
+ import { resolveProjectRoot, readConnections } from "../project.js";
+ import { isSqliteReadOnlySql } from "./sqlite-readonly-guard.js";
+ import { isSqlServerReadOnlySql } from "./sqlserver-readonly-guard.js";
+@@ -4716,7 +4715,7 @@ async function commitEffectivePolicyUnlocked(
+     accessYamlContent = content;
+     let parsed: unknown;
+     try {
+-      parsed = memoizeYamlParseInScope("access-yaml", content, parse);
++      parsed = parse(content);
+     } catch (err) {
+       throw err;
+     }
+diff --git a/webui/server/proxy/identity.ts b/webui/server/proxy/identity.ts
+index aba069a3..dd30670d 100644
+--- a/webui/server/proxy/identity.ts
++++ b/webui/server/proxy/identity.ts
+@@ -8,7 +8,7 @@ import { resolveProjectRoot } from "../project.js";
+ import { countEntryPerf } from "../entry-performance-timing.js";
+ import { isTokenRevoked } from "./audit.js";
+ import { actorFromToken, evalMarkFromToken, type ActorKind } from "./question-experience.js";
+-import { memoizeYamlParseInScope } from "./access-config-parse-scope.js";
++import { parseAccessConfigTextInScope } from "./access-config-parse-scope.js";
+ import { assertNoAdminPrincipalId } from "../admin/forbidden-admin-principal.js";
+ 
+ interface UserToken {
+@@ -157,8 +157,7 @@ async function loadConfig(options: { fresh?: boolean } = {}): Promise<AccessConf
+   countEntryPerf("accessReads");
+   let parsed: unknown;
+   try {
+-    // Re-read every time; only the parse of identical text is shared in an operation scope.
+-    parsed = memoizeYamlParseInScope("access-yaml", content, parse);
++    parsed = parse(content);
+   } catch (err) {
+     configCache = null;
+     configLoadedAt = 0;
+@@ -179,7 +178,11 @@ async function loadConfig(options: { fresh?: boolean } = {}): Promise<AccessConf
+ 
+ /** Spec 174 §3.1 — parse access.yaml text without touching the runtime config cache. */
+ export function parseAccessConfigText(content: string): AccessConfig {
+-  const parsed = memoizeYamlParseInScope("access-yaml", content, parse) as unknown;
++  return parseAccessConfigTextInScope(content, parseAccessConfigTextFresh);
++}
++
++function parseAccessConfigTextFresh(content: string): AccessConfig {
++  const parsed = parse(content) as unknown;
+   if (!parsed || typeof parsed !== "object" || !Array.isArray((parsed as AccessConfig).users)) {
+     throw new Error("invalid_access_config_shape");
+   }
+diff --git a/webui/server/runtime/split-wal-write-runtime.ts b/webui/server/runtime/split-wal-write-runtime.ts
+index 752d9428..1bd5777b 100644
+--- a/webui/server/runtime/split-wal-write-runtime.ts
++++ b/webui/server/runtime/split-wal-write-runtime.ts
+@@ -82,7 +82,6 @@ import {
+   computeAccessConfigDigest,
+   resolveRoleIds
+ } from "../proxy/acl.js";
+-import { accessConfigDigestOfYaml, renderAccessYaml } from "../proxy/access-config-canonical.js";
+ import { parseAccessConfigText } from "../proxy/identity.js";
+ import { stableWalOperationActorKey } from "../security/request-actor.js";
+ import { stringifySafe } from "../yaml-safe.js";
+@@ -179,7 +178,7 @@ function sameDeps(left: PolicyDependencies, right: PolicyDependencies): boolean
+ 
+ /** Whole-candidate digest through the EXACT path the WAL reader re-proofs after commit. */
+ function digestCandidateConfig(config: unknown): string {
+-  return accessConfigDigestOfYaml(renderAccessYaml(config));
++  return computeAccessConfigDigest(parseAccessConfigText(stringifySafe(config, { lineWidth: 0 })));
+ }
+ 
+ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitWalWriteRuntime {
+@@ -1197,7 +1196,7 @@ export async function createSplitWalWriteRuntime(options: {
+         await commitSplitReadOnlyPolicy(snapshot.raw);
+         const prepared = captureCommittedAclPreparation();
+         if (!prepared ||
+-            prepared.accessConfigDigest !== accessConfigDigestOfYaml(snapshot.raw) ||
++            prepared.accessConfigDigest !== computeAccessConfigDigest(parseAccessConfigText(snapshot.raw)) ||
+             prepared.sourceMapVersion !== deps.sourceMapVersion ||
+             prepared.enabledTablesDigest !== deps.enabledTablesDigest) return false;
+         await writeAclPreparationFile(projectRoot, snapshot.version, serialize(prepared));

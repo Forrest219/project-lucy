@@ -3,11 +3,11 @@
 | 字段 | 内容 |
 |---|---|
 | 角色 | **连续作战的活进度**（本文件改状态）；合同编排见 [Taskboard v1.1 定稿](lucy-20261203-s2-s3-s4-dependency-taskboard.md) |
-| 状态 | 作战进度板生效中（2026-12-05）。改本表 ≠ Spec 阶段升格 ≠ UAT PASS ≠ 功能合同收口 ≠ 可上线 |
+| 状态 | 作战进度板生效中（2026-12-06）。改本表 ≠ Spec 阶段升格 ≠ UAT PASS ≠ 功能合同收口 ≠ 可上线 |
 | 授权边界 | 沿用 Taskboard／委托人已记载的 R2／R3／R4 开发授权；本板不新授开发授权，不改变各 Spec 阶段 |
 | 验收 | 门禁勾选须带证据路径；开发台／测试台现值仍以 Spec 头部与 [UAT INDEX](../qa/uat/INDEX.md) 为准 |
-| 更新日期 | 2026-12-05 |
-| 当前焦点 | **R3-W2 scoped Day-0 PASS（WAL 权威候选）**：[跑次](../qa/uat/suites/control-data-plane-decoupling/runs/2026-12-04-r3-w2-gday0.md)；最终共享候选 G-DAY0／四套 G-SUITE-* 未闭。R3-W1 CR2 已定稿（[CR2](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-codex-cr2.md)），N-04 工作区隔离 + N-02 `LUCY_UAT_READONLY_ROLE` 确认 |
+| 更新日期 | 2026-12-06 |
+| 当前焦点 | **G-DAY0 最终共享候选 Day-0 已 PASS**（候选 `750f43bc`；INDEX 与 CDP 套件行有证据：[G-DAY0 最终候选 Day-0](../qa/uat/suites/control-data-plane-decoupling/runs/2026-12-06-gday0-final/report.md)）；**G-SUITE-CDP／LCR／WRC／RWD 仍 FAIL／BLOCKED**，根因同一：宽 Role 展开触发 `rss-replace`。0172 v1.1 升级处置（预览摘要化／切片让出）待另行确权；**CDP-01** 因 access-guard 同步未恢复仍 **BLOCKED**（[预检](../qa/uat/suites/control-data-plane-decoupling/runs/2026-12-06-gday0-cdp01-inject/report.md)）。≠ UAT PASS；≠ 功能合同收口 |
 | 调度合同 | 见 **§5 多批多 Agent 计划**。主会话＝全局调度＋进度板＋每轮开发与第一轮 CR／修正；Codex＝第二轮 CR＋兜底修正＋定稿；定稿后再开下一 R 批次 |
 | 授权记录 | 委托人 2026-12-04：**授权开启 R2、R3、R4 开发落地**；按计划分批执行；每 R 结束后 commit 再开下一批。含主列车 0161／0171／0172／0173，以及 **R4＝0170／概念**运行开发。0165／012x／0175–0179 仍各依自身授权／终稿，不因本条自动获准。历史 Batch 4 文档波已 DONE。**同日另批：批准下一步计划**＝T08／N-01→FENCE／WRITE→172-W2→R2 commit。**同日再批开工**：连接围栏生产持有＋T07·T08 取证冲三门禁。**同日出口授权**：路径 1 补证后 **不再继续 CR2**；无阻塞项则 **R2 commit**（本条＝对出口 CR2「三门 REVIEW」的委托人终裁转承：接口／W6／path1 证据勾 DONE；切源后完整 171-SC-04、172-SC-04 运行 P95 等 **显式 BLOCKED→R3**） |
 | 阶段目标 | 主列车由 **S3（实施中）→ S4（实现已落地／待验收）**；各套 G-SUITE-* 与合同收口证据齐备后才可主张 **S5**。改本表 ≠ 自动升 Spec 阶段 |
@@ -57,7 +57,7 @@
 | G-171-FENCE | DONE | [W6](../qa/uat/suites/control-data-plane-decoupling/runs/2026-12-04-codex-r2-w6.md)＋[path1 Day-0](../qa/uat/suites/control-data-plane-decoupling/runs/2026-12-04-codex-r2-w6/evidence/path1-day0-browser-evidence.json)＋[出口 CR2](../reviews/2026-12-04-r2-path1-exit-codex-cr2.md)：T05–T07／SSE／收窄／ACK／前台保存已取证；委托人止住继续 CR2 后勾接口出口。切源后完整 **171-SC-04**／换代矩阵 **BLOCKED→R3** | 2026-12-04 |
 | G-171-WRITE | DONE | [W6](../qa/uat/suites/control-data-plane-decoupling/runs/2026-12-04-codex-r2-w6.md)＋[私有 UDS CR1](../reviews/2026-12-04-r2-path1-uds-lost-reply-cr1.md)＋[出口 CR2](../reviews/2026-12-04-r2-path1-exit-codex-cr2.md)：正式身份两工具写／重放／WAL 回执＋sole-writer 私有 UDS 丢包重放已取证；委托人止住继续 CR2 后勾接口出口 | 2026-12-04 |
 | G-172-B2 | DONE | [W6](../reviews/2026-12-04-r2-w6-codex-remediation.md)＋[夹具 CR1](../reviews/2026-12-04-r2-path1-b2-mint-fixture-cr1.md)＋[出口 CR2](../reviews/2026-12-04-r2-path1-exit-codex-cr2.md)：B-2 接口／受保护不可变夹具 mint→confirm／同快照／缺证严格复算已取证；与 FENCE／WRITE 同批对接。**172-SC-04** 运行 P95 **BLOCKED→R3** | 2026-12-04 |
-| G-DAY0（最终共享候选） | TODO | R3；本机预览臂局部 PASS ≠ 最终集成候选 Day-0 | 2026-12-04 |
+| G-DAY0（最终共享候选） | DONE（Day-0 基础设施取证） | 以 [INDEX](../qa/uat/INDEX.md) 为准：最终候选 `750f43bc`（dirty=false）Day-0 **PASS**——WAL 权威／health／纯 MCP 探针／预期拒绝全绿，证据 [gday0-final 跑次](../qa/uat/suites/control-data-plane-decoupling/runs/2026-12-06-gday0-final/report.md)；**四套 G-SUITE-\*（CDP／LCR／WRC／RWD）仍未闭**（seed↔WAL 兼容 gap 使四套全量 BLOCKED，见该跑次「统一验证轨阻塞」）。≠ UAT PASS | 2026-12-06 |
 | G-SUITE-CDP | BLOCKED | R3；INDEX 仍 FAIL | 2026-12-04 |
 | G-SUITE-LCR | BLOCKED | R3；INDEX：**BLOCKED**（AC11／部分分支） | 2026-12-04 |
 | G-SUITE-WRC | BLOCKED | R3；r2 复验（2026-12-06，候选 v2 `8d463948`）：v1.1 T1–T4＋CR2-fix 落地、CR2 PASS；WRC-01 dryRun 两次 FAIL——收敛后单请求 ≤1 次编译达成（验收 1），但单次宽 Role 展开 RSS 303→1083 MiB 仍触发 `rss-replace`、请求丢失 http=000；硬指标未达，**预览摘要化／切片让出（v1.1 升级处置）待另行确权** | 2026-12-06 |
@@ -107,7 +107,7 @@
 | TB-171-D | DONE | Codex＋主会话 | [W6](../reviews/2026-12-04-r2-w6-codex-remediation.md)；T06／N-01／T07／T08 CR2；[path1 UDS](../reviews/2026-12-04-r2-path1-uds-lost-reply-cr1.md)；[出口 CR2](../reviews/2026-12-04-r2-path1-exit-codex-cr2.md) | → **G-171-FENCE／WRITE DONE**；切源后完整 171-SC-04 → R3 |
 | TB-171-E | REVIEW | 主会话（R2-W3） | [CR1](../reviews/2026-12-04-r2-w3-171e-s521-cr1.md)；[CR2 有条件通过](../reviews/2026-12-04-r2-w3-171e-s521-codex-cr2.md)；`f4c6f278`＋[T6 静态 CR](../reviews/2026-12-05-s4-b1-t6-static-cr.md)（access-store 21 files／161 测绿、typecheck 绿） | §5.2.1 写集合＋WAL 依赖代次边界静态定稿；Docker WAL 写剖面／SC-05 实跑后置 |
 | TB-171-F | REVIEW | 主会话 | [CR1](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-cr1.md)；[CR2 有条件通过](../reviews/2026-12-04-r3-w1-cutover-golden-fixture-codex-cr2.md)；[CR-T7](../reviews/2026-12-05-s4-b2-t7-static-cr.md)（WAL 切源／回退防复活／0143 退场门禁静态 CR-PASS） | R3-W1 前置定稿＋Wave 2 静态收口；Docker 完整 SC-04／SC-07 待实跑 |
-| TB-171-G | BLOCKED | | INDEX FAIL | **R3**；等最终候选 |
+| TB-171-G | BLOCKED | | INDEX FAIL；[G-DAY0 最终候选 Day-0](../qa/uat/suites/control-data-plane-decoupling/runs/2026-12-06-gday0-final/report.md)（PASS）；[CDP-06/07 窄路径](../qa/uat/suites/control-data-plane-decoupling/runs/2026-12-06-gday0-cdp0607/report.md)（PASS）；[CDP-01 预检](../qa/uat/suites/control-data-plane-decoupling/runs/2026-12-06-gday0-cdp01-inject/report.md)（BLOCKED） | **R3**；最终候选 `750f43bc` 已构建且 Day-0 PASS，但整套仍 **BLOCKED／FAIL**：CDP-08 宽 Role 预览触发替换（存量 FAIL 判定未动）；CDP-01 因 access-guard 同步未恢复 BLOCKED；seed↔WAL 兼容 gap 使全量用例未能开跑。窄路径 PASS ≠ 套件 PASS |
 
 ### 3.4 Lane T · 161
 
@@ -131,7 +131,7 @@
 | TB-ID | 状态 | Owner | 证据 | 备注 |
 |---|---|---|---|---|
 | TB-173-0 | DOING | Codex（PM 跟踪；本轮未实施该项） | [RWD runs](../qa/uat/suites/runtime-work-deduplication/runs/) | R2 基线可并行 |
-| TB-173-1 | TODO | | | R3 可领：G-172-B2＋G-171-FENCE 已齐；严复验可先 |
+| TB-173-1 | TODO | | [RWD-403 复现](../qa/uat/suites/runtime-work-deduplication/runs/2026-12-06-gday0-rwd-403/report.md) | R3 可领：G-172-B2＋G-171-FENCE 已齐、可领；严复验可先。**当前阻塞事实**：RWD-403 已复现（ops 提交窗触发 control-plane `rss-replace`，同窗 qa `lucy_catalog` 403；写请求首拒 retryable，幂等重放成功），共享消费复验须待该缺陷面处置 |
 | TB-173-2 | DOING | Codex（PM 跟踪；本轮未实施该项） | | R2 可拆单并行（无冲突文件） |
 | TB-173-7 | REVIEW | 主会话 | [CR-T5b](../reviews/2026-12-05-s4-b2-t5b-static-cr.md)（`ops-ktx-batch` `discardGroup` 补齐＋SC-07 单测静态 CR-PASS） | G-171-WRITE 已齐＋T07 静态闭环；分进程正式取证仍须 0161 正式身份联验 |
 | TB-173-8 | BLOCKED | | INDEX FAIL | **R3**；并压 |
@@ -185,6 +185,9 @@
 | 28 | S4-B1 静态 review：T6 WAL 依赖代次边界（`f4c6f278`） | TB-171-E／T6 | 独立静态 CR（Wave 1） | **静态 CR-PASS**：[T6 静态 CR](../reviews/2026-12-05-s4-b1-t6-static-cr.md)；`access-store` 21 files／161 tests 绿、`typecheck` 绿；阻塞 0、非阻塞 3；Docker WAL 写剖面与 SC-05 实跑后置（≠ UAT PASS／功能合同收口） |
 | 29 | S4-B1／B2 静态 review（Wave 2–3）：DEV-T3／T4a／T4b／T7／T5b | 161-B·D／172-W1·W3／171-F／173-7 | 独立静态 CR（Wave 2–3） | **全部静态 CR-PASS**：[CR-T3](../reviews/2026-12-05-s4-b1-t3-static-cr.md) · [CR-T4a](../reviews/2026-12-05-s4-b1-t4a-static-cr.md) · [CR-T4b](../reviews/2026-12-05-s4-b1-t4b-static-cr.md) · [CR-T7](../reviews/2026-12-05-s4-b2-t7-static-cr.md) · [CR-T5b](../reviews/2026-12-05-s4-b2-t5b-static-cr.md)；阻塞 0；WebUI／Docker／统一验证后置 |
 | 30 | DEV-T8 台账同步（Wave 3 静态 S4 收口）：主列车 4 条推进 S4 | 0161／0171／0172／0173 | Wave 3 台账同步 | **DONE**：4 对 Spec／Plan、常青池、plans 索引、e2e-ledger 与本进度板同步至 `S4｜实现已落地，待验收`；测试台 UAT `FAIL`／`BLOCKED` 与最终候选 `G-DAY0`／四套 `G-SUITE-*` 维持原样不动（≠ UAT PASS；≠ 功能合同收口；≠ 可上线） |
+| 31 | G-DAY0 最终共享候选 Day-0（`750f43bc`）＋CDP-06/07 窄路径 | G-DAY0／171-G | 主会话 | **Day-0 PASS**：[gday0-final](../qa/uat/suites/control-data-plane-decoupling/runs/2026-12-06-gday0-final/report.md)；**CDP-06/07 窄路径 PASS**（幂等重放 `replayed:true`、RACS 冲突 409、吊销 401）：[cdp0607](../qa/uat/suites/control-data-plane-decoupling/runs/2026-12-06-gday0-cdp0607/report.md)；四套 G-SUITE-* 仍开；窄写同样踩 `rss-replace` 边缘 |
+| 32 | WRC r1／r2：宽 Role 写路径复验（WAL 最终候选／候选 v2 `8d463948`） | G-SUITE-WRC／172-W1 | 主会话 | **FAIL／NOT PASS**：[r1](../qa/uat/suites/wide-role-cartesian-elimination/runs/2026-12-06-gday0-wrc-r1/report.md)（WRC-R0 PASS；WRC-01 写路径 `rss-replace`、http=000；浏览器臂 BLOCKED）；[r2](../qa/uat/suites/wide-role-cartesian-elimination/runs/2026-12-06-v2-wrc-r2/report.md)（单请求 ≤1 次编译达成，但 RSS 303→1083 MiB 仍触发替换）；0172 v1.1 升级处置待另行确权 |
+| 33 | RWD-403 复验（ops 提交窗）＋CDP-01 注入预检 | G-SUITE-RWD／G-SUITE-CDP | 主会话 | **RWD-403 复现**：[报告](../qa/uat/suites/runtime-work-deduplication/runs/2026-12-06-gday0-rwd-403/report.md)；**CDP-01 BLOCKED**：[预检](../qa/uat/suites/control-data-plane-decoupling/runs/2026-12-06-gday0-cdp01-inject/report.md)（`ACCESS_GUARD_SYNC_UNAVAILABLE`，独立缺陷待排期）。≠ UAT PASS |
 
 ---
 

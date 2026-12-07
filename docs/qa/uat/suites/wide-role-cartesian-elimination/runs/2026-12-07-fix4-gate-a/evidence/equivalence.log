@@ -1,0 +1,13 @@
+
+> webui@1.0.0 test:equivalence
+> vitest run --maxWorkers=1 server/__tests__/equivalence
+
+
+ RUN  v4.1.9 /Users/zhangxingchen/.codex/worktrees/wrc-fix4/project-lucy/webui
+
+
+ Test Files  11 passed (11)
+      Tests  76 passed (76)
+   Start at  11:28:57
+   Duration  15.05s (transform 2.17s, setup 1.65s, import 816ms, tests 11.03s, environment 1ms)
+

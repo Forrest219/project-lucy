@@ -7,7 +7,7 @@
 | 目标 | 一次勾选 2000／5000 表：分批读结构、Manifest 末次 reload、启用表一次落盘可成交；写窗展示读零 `DISPLAY_SNAPSHOT_BUSY`；同窗 MCP 可用；可取消续跑 |
 | 合同回链 | [Spec](../../../../specs/lucy-20261202-bulk-table-onboard-write-resilience-spec.md) SC-01–SC-08；[Plan](../../../../plans/lucy-20261202-bulk-table-onboard-write-resilience-plan.md)；勾连 [e2e-ledger](../../../../governance/e2e-ledger.md) |
 | cases | [cases.md](cases.md) |
-| 跑次 | [2026-12-06-cursor-bto-r1](runs/2026-12-06-cursor-bto-r1/report.md)｜测试台 **FAIL**（BTO-01 读结构超时风暴；BTO-02 BLOCKED；R0／03–08 有绿证）。开发台仍 S4。≠ 功能合同收口；≠ 可上线 |
+| 跑次 | [2026-12-07-cursor-bto-r2](runs/2026-12-07-cursor-bto-r2/report.md)｜测试台 **PASS**（隔离 `target-10k` 2C/4Gi，`gitDirty=false`，前台 Chromium 1920×1080 分列计时；`BTO-R0`＋`BTO-01`–`BTO-08` 全 9 项 PASS；[收口记录](../../../../reviews/2026-12-07-req0162-s5-closure-record.md)。仅覆盖 2k–5k 现行合同；≠ B 档 ≥8k 升档合同闭环；≠ 可上线）｜[2026-12-06-cursor-bto-r1](runs/2026-12-06-cursor-bto-r1/report.md)｜历史 **FAIL**（BTO-01 读结构超时风暴；BTO-02 BLOCKED；R0／03–08 有绿证），根因已在 r2 前修复并复验覆盖
 
 ## 必做环境
 
