@@ -35,7 +35,7 @@ const CONTENT_DIR_NAMES = ["semantic-layer", "wiki", "evals", "skills"] as const
  * The general mirror skips the `_exposure` dir; the publish-path targeted sync
  * must apply the same rule or a ledger publish poisons the runtime compose.
  */
-function isExposureLedgerRelPath(relPath: string): boolean {
+export function isExposureLedgerRelPath(relPath: string): boolean {
   const parts = relPath.split("/");
   return parts[0] === "semantic-layer" && parts.some((part) => part === "_exposure");
 }

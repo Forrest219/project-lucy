@@ -385,7 +385,11 @@ function strictParseAttempt(raw: string): PublishAttempt | null {
 
 function releaseTouchedSemanticLayer(record: SemanticAssetReleaseRecord): boolean {
   return (record.files ?? []).some(
-    (file) => typeof file.targetPath === "string" && file.targetPath.startsWith("semantic-layer/")
+    (file) => typeof file.targetPath === "string"
+      && file.targetPath.startsWith("semantic-layer/")
+      // REQ-0183 D-G8 — `_exposure` ledgers are WebUI-serving state, not
+      // semantic content: they carry no execution-settlement obligation.
+      && !file.targetPath.includes("/_exposure/")
   );
 }
 

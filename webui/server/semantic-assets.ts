@@ -110,6 +110,7 @@ import { changedFiles } from "./diff.js";
 import { ForbiddenPathError } from "./fs-safe";
 import { reindexProject, validateSource, type Issue, type ValidationResult } from "./ktx";
 import { reloadCatalog } from "./catalog-reload";
+import { isExposureLedgerRelPath } from "./content-mirror.js";
 import { CALIBER_BINDINGS_DIR_NAME, caliberBindingsPath, resolveContentPaths } from "./paths";
 import { recordConfigChange } from "./admin/audit.js";
 import { isSemanticLayerJunkName } from "./semantic-layer-junk";
@@ -4589,7 +4590,14 @@ export async function publishSemanticAssets(
         });
         await updateReleaseRecord(projectRoot, releaseId, {
           activationStatus: "confirmed",
-          terminalAuditPending: false
+          terminalAuditPending: false,
+          // REQ-0183 — grain-only or no-op overlay publishes carry no measure
+          // or description change: no execution settlement is needed, so the
+          // release must reach a confirmed execution status for the publish
+          // authority to serve queries.
+          ...(executionSets.changed.length === 0 && executionSets.described.length === 0
+            ? { semanticExecutionStatus: "confirmed" as const }
+            : {})
         });
         // Only now is every applicable evidence durable: close the journal.
         if (recoveryJournalId) {
@@ -4723,6 +4731,11 @@ async function verifyFinalTargetDigests(
       continue;
     }
     if (legacyLayout) continue; // No separate mirror in the legacy sibling layout.
+    // REQ-0183 D-G8 — field-exposure ledgers are intentionally not mirrored to
+    // the ktx sibling view (ktx 0.16 fails to compile them); the general mirror
+    // and the targeted publish sync both skip `_exposure`. The final digest
+    // check must apply the same rule or a ledger publish always fails here.
+    if (isExposureLedgerRelPath(file.targetPath)) continue;
     const mirrorAbs = path.resolve(projectRoot, file.targetPath);
     const mirrored = await readFile(mirrorAbs, "utf8").catch(() => null);
     if (mirrored === null || sha256(mirrored) !== file.sha256) {
