@@ -1,0 +1,57 @@
+{
+  "productVersion": "0.41.0",
+  "releaseTag": "v0.41.0",
+  "commit": "PENDING",
+  "releasedAt": "2026-12-08",
+  "deliveryPackage": null,
+  "noDeliveryReason": "0.41.0 product line opened on branch lucy-v0.41 after scoped Git release of v0.40.0. No formal tag yet; no customer amd64 image／Helm delivery package. Placeholder only; ≠ productionReady; ≠ 可上线.",
+  "gates": [
+    {
+      "name": "Required main checks",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "No formal release commit yet (commit=PENDING)."
+    },
+    {
+      "name": "Required tag checks",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "v0.41.0 tag not cut; tag-run gates not executed."
+    },
+    {
+      "name": "customer-amd64-native",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "No locked 0.41.0 release commit."
+    },
+    {
+      "name": "real-e2e",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "Blocked until a candidate digest exists."
+    },
+    {
+      "name": "customer-release-readiness",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "No delivery package identity yet."
+    },
+    {
+      "name": "release-package",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "No GitHub release-package chain for 0.41.0."
+    },
+    {
+      "name": "customer delivery gates",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "No customer delivery package SHA／digest for 0.41.0."
+    }
+  ],
+  "notes": [
+    "Pre-tag ledger placeholder for VERSION=0.41.0 on branch lucy-v0.41 after v0.40.0 scoped Git release.",
+    "Train expectation is lowered versus the earlier v0.45.0 dual-core draft: 0.41 first continues unfinished 0.40 core／closeout items.",
+    "Hotfixes for the prior tagged line branch from tag v0.40.0, not from this product-line tip."
+  ]
+}

@@ -1,57 +1,78 @@
 {
   "productVersion": "0.40.0",
   "releaseTag": "v0.40.0",
-  "commit": "PENDING",
-  "releasedAt": "2026-12-03",
-  "deliveryPackage": null,
-  "noDeliveryReason": "0.40.0 product line opened on branch lucy-v0.40 after scoped Git release of v0.35.0. No formal tag yet; no customer amd64 image／Helm delivery package. This entry only satisfies VERSION-traceable source-side ledger placeholder requirements; does not claim productionReady; ≠ 可上线.",
+  "commit": "c74a61a6d2cddfb1dd882247ab9c8d5825067335",
+  "releasedAt": "2026-12-08",
+  "deliveryPackage": {
+    "name": "lucy-k8s-integration-delivery-20261208-r1.tar.gz",
+    "sha256": "58fd6c815aff0ee463f92fe34d500ee8f445c7fb13190d2e9b05c5b673d7f259",
+    "builtFromCommit": "c74a61a6d2cddfb1dd882247ab9c8d5825067335",
+    "productionReady": false,
+    "imageTag": "project-lucy:customer-amd64-0.40.0-20261208-c74a61a6",
+    "imageIndexDigest": "sha256:1c321d3341165f47b6d7e1dedd7f63e1aba744f66117b166907a516c4884d0bb",
+    "imageConfigId": "sha256:ccbdd52a146e9adfcfdf5a3f6b1cafff563dade01430cac1583c8e31c9fe58b5",
+    "helmPackage": "lucy-helm-v261208-r1.tgz",
+    "helmSha256": "ac7913ac54937c8cd8c36a6cbbd3de68081df087a9c093ae81389cfea575960e",
+    "customerDeliveryShortLink": "https://github.com/Forrest219/lucy-customer-delivery/releases/tag/20261208-r1",
+    "customerDeliveryArchive": "https://github.com/Forrest219/lucy-customer-delivery/releases/tag/lucy-k8s-integration-20261208-r1",
+    "note": "Afternoon 2026-12-08 public customer package already deployed. Release commit equals package build revision. productionReady remains false; does not claim 0.40 core complete or shippable."
+  },
+  "runs": [
+    {
+      "id": "48072294856",
+      "trigger": "push to main at c74a61a6d2cddfb1dd882247ab9c8d5825067335 (fast-forward of lucy-v0.40 tip)",
+      "note": "Authoritative Required-check evidence for this commit once concluded. Recorded at ledger write while still in progress; backfill gate statuses after the run finishes. Do not claim Required main checks passed until this run's four Required jobs are green."
+    },
+    {
+      "id": "48072368781",
+      "trigger": "push of the v0.40.0 tag at commit c74a61a6d2cddfb1dd882247ab9c8d5825067335",
+      "note": "Lucy release gates tag run. Recorded at ledger write while still in progress. Do not claim Required tag checks passed until the run concludes successfully."
+    }
+  ],
   "gates": [
     {
       "name": "Required main checks",
       "status": "notExecuted",
       "required": true,
-      "reason": "No formal release commit yet (commit=PENDING). Re-record after the lock candidate is tagged."
+      "reason": "Main push run 48072294856 was still in progress at ledger write. Backfill to passed only if the four Required checks (spec-and-webui, docker-smoke, k8s-static, k8s-upgrade-gate) succeed on that run."
     },
     {
       "name": "Required tag checks",
       "status": "notExecuted",
       "required": true,
-      "reason": "v0.40.0 tag not cut; tag-run gates not executed."
+      "reason": "Tag run 48072368781 was still in progress at ledger write. Do not claim Required tag checks passed until the release workflow Required-named jobs succeed."
     },
     {
       "name": "customer-amd64-native",
       "status": "notExecuted",
       "required": false,
-      "reason": "制品后填：amd64 native build／G1–G8 not run for a locked 0.40.0 release commit."
+      "reason": "Tag run 48072368781 in progress at ledger write. Customer package 20261208-r1 was built and gated locally before the formal tag; GHCR native job outcome is recorded separately when the tag run finishes."
     },
     {
       "name": "real-e2e",
       "status": "notExecuted",
-      "required": false,
-      "reason": "制品后填：blocked until a candidate digest exists."
+      "reason": "Not claimed for this scoped Git release; depends on tag-run chain completion."
     },
     {
       "name": "customer-release-readiness",
       "status": "notExecuted",
-      "required": false,
-      "reason": "制品后填：no delivery package identity yet."
+      "reason": "Public customer package was published via Forrest219/lucy-customer-delivery with productionReady=false; GitHub release-package credential chain not claimed as productionReady."
     },
     {
       "name": "release-package",
       "status": "notExecuted",
-      "required": false,
-      "reason": "制品后填：no GitHub release-package chain for 0.40.0."
+      "reason": "Customer package identity is the manually verified 20261208-r1 public release, not a GitHub release-package job product."
     },
     {
       "name": "customer delivery gates",
       "status": "notExecuted",
-      "required": false,
-      "reason": "制品后填：customer delivery package SHA／digest not produced."
+      "reason": "Package recorded with productionReady=false. Local K6／G gates passed for 20261208-r1; does not substitute for productionReady."
     }
   ],
   "notes": [
-    "Pre-tag ledger placeholder for VERSION=0.40.0 on branch lucy-v0.40 after v0.35.0 scoped Git release. commit remains PENDING until a release lock commit is chosen.",
-    "Does not claim productionReady. Does not substitute for C01–C20 or native upgrade acceptance.",
-    "Hotfixes for the prior tagged line branch from tag v0.35.0, not from this product-line tip."
+    "Scoped Git release: main fast-forwarded to lucy-v0.40 tip c74a61a6; annotated tag v0.40.0 and GitHub Release point at the same commit as the afternoon customer package build revision.",
+    "Customer package 20261208-r1 already deployed; productionReady=false; ≠ 0.40 core complete; ≠ 可上线.",
+    "Unfinished core／closeout items continue on product line lucy-v0.41 / 0.41.0. Hotfixes for 0.40.0 branch from tag v0.40.0.",
+    "Main／tag CI run IDs recorded above were in progress at first ledger write; refresh gate statuses after conclusion."
   ]
 }

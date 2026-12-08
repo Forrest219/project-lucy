@@ -58,7 +58,7 @@ FROM --platform=$TARGETPLATFORM ${LUCY_BASE_REGISTRY}/library/node:22-bookworm-s
 ARG KTX_VERSION=0.16.0
 # Lucy product version (customer-facing). Independent of bundled KTX.
 # Keep in sync with repo-root VERSION; customer image tags use this, not KTX.
-ARG LUCY_VERSION=0.40.0
+ARG LUCY_VERSION=0.41.0
 # TARGETARCH is exposed so future architecture-specific steps (e.g. fetching a
 # KTX binary release) can branch on it without changing the rest of the file.
 ARG TARGETARCH=amd64
