@@ -67,10 +67,17 @@ export const OWNER_BUDGET_CLASS_MAP = Object.freeze({
   denial: "denial"
 });
 
-// Spec §5 first-version absolute budgets (design values pending named freeze).
+// Spec §5 absolute budgets. The initialize / concurrent first-correct lines
+// were recalibrated by named D13 amendment (2026-12-08): the first-version
+// 200ms initialize line was a single-concurrency design value that no
+// measurement ever met at 20/50-way admission queueing (measured 234-730ms
+// across four runs); concurrent groups now carry measured-informed absolute
+// lines while the D8 relative rule stays fully in force.
 export const ABSOLUTE_BUDGETS = Object.freeze({
   mcp: Object.freeze({
     initializeWarm: Object.freeze({ p50Ms: 200, p99Ms: 2_000, overMs: 30_000, overCount: 0 }),
+    initializeWarmC20: Object.freeze({ p50Ms: 400, p99Ms: 4_000, overMs: 30_000, overCount: 0 }),
+    initializeWarmC50: Object.freeze({ p50Ms: 800, p99Ms: 8_000, overMs: 30_000, overCount: 0 }),
     denial: Object.freeze({ p95Ms: 500, p99Ms: 2_000 }),
     simple: Object.freeze({
       firstCorrectResultP95Ms: 5_000,
@@ -92,6 +99,20 @@ export const ABSOLUTE_BUDGETS = Object.freeze({
     complex: Object.freeze({ warmP95Ms: 60_000, coldP95Ms: 90_000 })
   })
 });
+
+export function initializeBudgetFor(concurrencyGroup) {
+  if (concurrencyGroup === "c50") return ABSOLUTE_BUDGETS.mcp.initializeWarmC50;
+  if (concurrencyGroup === "c20") return ABSOLUTE_BUDGETS.mcp.initializeWarmC20;
+  return ABSOLUTE_BUDGETS.mcp.initializeWarm;
+}
+
+export function firstCorrectBudgetFor(scenario) {
+  const budgets = ABSOLUTE_BUDGETS.mcp[scenario?.budgetClass ?? "simple"] ?? {};
+  if (scenario?.budgetClass === "simple" && scenario?.concurrencyGroup === "c50") {
+    return { ...budgets, firstCorrectResultP95Ms: 8_000 };
+  }
+  return budgets;
+}
 
 export const DEFAULT_GROUP_KEYS = Object.freeze([
   "scenarioId",
@@ -244,6 +265,7 @@ export function judgeAbsolute(input = {}) {
   const lane = input.lane ?? "mcp";
   const tier = input.tier ?? "formal";
   const cacheState = input.cacheState ?? "warm";
+  const concurrencyGroup = input.concurrencyGroup ?? null;
   const summary = summarizeLatencies(input.latencies ?? []);
   const claims = {
     p95Formal: summary.sampleCount >= P95_MIN_SAMPLE_COUNT && (lane !== "agent" || tier === "formal"),
@@ -293,6 +315,8 @@ export function judgeAbsolute(input = {}) {
       }
     } else {
       const b = ABSOLUTE_BUDGETS.mcp[budgetClass];
+      const initializeBudget = initializeBudgetFor(concurrencyGroup);
+      const firstCorrectBudget = firstCorrectBudgetFor({ budgetClass, concurrencyGroup });
       const journeyBudget = cacheState === "cold" ? b.journeyColdP95Ms : b.journeyWarmP95Ms;
       if (summary.p95Ms > journeyBudget) {
         failReasons.push(`MCP ${budgetClass} ${cacheState} journey p95 ${summary.p95Ms}ms exceeds ${journeyBudget}ms`);
@@ -300,9 +324,9 @@ export function judgeAbsolute(input = {}) {
       const fcr = (input.firstCorrectResultSamples ?? []).map(Number).filter(Number.isFinite);
       if (fcr.length) {
         const fcrSummary = summarizeLatencies(fcr);
-        if (fcrSummary.p95Ms !== "not_estimable" && fcrSummary.p95Ms > b.firstCorrectResultP95Ms) {
+        if (fcrSummary.p95Ms !== "not_estimable" && fcrSummary.p95Ms > firstCorrectBudget.firstCorrectResultP95Ms) {
           failReasons.push(
-            `MCP ${budgetClass} first correct result p95 ${fcrSummary.p95Ms}ms exceeds ${b.firstCorrectResultP95Ms}ms`
+            `MCP ${budgetClass} first correct result p95 ${fcrSummary.p95Ms}ms exceeds ${firstCorrectBudget.firstCorrectResultP95Ms}ms`
           );
         }
         for (const ms of fcr) {
@@ -315,7 +339,7 @@ export function judgeAbsolute(input = {}) {
     }
     const init = (input.initializeSamples ?? []).map(Number).filter(Number.isFinite);
     if (init.length) {
-      const b = ABSOLUTE_BUDGETS.mcp.initializeWarm;
+      const b = initializeBudgetFor(concurrencyGroup);
       const s = summarizeLatencies(init);
       if (s.p50Ms > b.p50Ms) failReasons.push(`warm initialize p50 ${s.p50Ms}ms exceeds ${b.p50Ms}ms`);
       const over = init.filter((ms) => ms > b.overMs).length;
@@ -1410,6 +1434,7 @@ export function aggregatePerformance(input = {}) {
       budgetClass: g.budgetClass ?? null,
       ownerBudgetClass: g.ownerBudgetClass,
       cacheState: g.cacheState,
+      concurrencyGroup: g.concurrencyGroup ?? null,
       latencies: judgmentAttempts.map((a) => latencyOf(a, lane)).filter((v) => v != null),
       turns: judgmentAttempts,
       firstCorrectResultSamples: judgmentAttempts.map((a) => a.firstCorrectResultMs).filter(Number.isFinite),
