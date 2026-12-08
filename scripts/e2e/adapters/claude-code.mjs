@@ -119,6 +119,7 @@ export function parseResult({ stdout, exitCode }) {
   let finalAnswer = "";
   let sessionId = null;
   let model = "";
+  let resultEvent = null;
   for (const line of String(stdout ?? "").split("\n")) {
     let event;
     try {
@@ -128,6 +129,7 @@ export function parseResult({ stdout, exitCode }) {
     }
     if (event.session_id) sessionId = event.session_id;
     if (event.model) model = String(event.model);
+    if (event.type === "result") resultEvent = event;
     if (event.type === "result" && event.result) finalAnswer = String(event.result);
     if (event.type === "assistant" && event.message?.content) {
       const text = event.message.content.map((c) => c.text ?? "").join("");
@@ -135,5 +137,96 @@ export function parseResult({ stdout, exitCode }) {
     }
   }
   if (!finalAnswer) finalAnswer = String(stdout ?? "").trim();
-  return { finalAnswer, model, sessionId, ok: exitCode === 0 && finalAnswer !== "" };
+  // D21 供应商回执：结果事件带 api_error_status/timestamp 时如实上报，
+  // 不得因 exitCode=0 而把宿主报错（如 403 模型限制）当成成功轮。
+  const apiErrorStatus = resultEvent?.api_error_status ?? null;
+  const providerReceipt = apiErrorStatus != null || resultEvent?.error
+    ? {
+        statusCode: typeof apiErrorStatus === "number" ? apiErrorStatus : null,
+        timestamp: resultEvent?.timestamp ?? null,
+        errorKind: resultEvent?.error ?? null,
+        raw: String(resultEvent?.result ?? "").slice(0, 200) || null
+      }
+    : null;
+  const hostFailed = resultEvent?.is_error === true || exitCode !== 0;
+  return {
+    finalAnswer,
+    model,
+    sessionId,
+    ok: exitCode === 0 && finalAnswer !== "" && !hostFailed,
+    providerReceipt
+  };
+}
+
+/**
+ * Plan Task 4 的缺失件（2026-12-08 补齐）：把 stream-json 行解析为测程观测
+ * 事件。没有它，agent lane 的 events 恒为空 → toolResults 恒空 → oracle 全部
+ * unknown（"no real MCP tool result"）→ 正式判定无法成立。事件形状：
+ *   - system/init            → { type: "session", sessionId, model }
+ *   - assistant 文本块        → { type: "text", text }
+ *   - assistant tool_use 块   → { type: "tool", name, rpcRequestId }
+ *   - user tool_result 块     → { type: "tool_result", result, rpcRequestId }
+ *   - result                  → { type: "final", result, providerReceipt? }
+ */
+export function parseStreamEvent(line) {
+  let event;
+  try {
+    event = JSON.parse(line);
+  } catch {
+    return null;
+  }
+  const type = String(event.type ?? "");
+  if (type === "system" && event.subtype === "init") {
+    return {
+      type: "session",
+      sessionId: event.session_id ?? null,
+      model: event.model ?? null,
+      mcpServers: (event.mcp_servers ?? []).map((s) => `${s.name}:${s.status}`)
+    };
+  }
+  if (type === "assistant" && Array.isArray(event.message?.content)) {
+    const out = [];
+    for (const block of event.message.content) {
+      if (block?.type === "text" && block.text) {
+        out.push({ type: "text", text: String(block.text) });
+      } else if (block?.type === "tool_use") {
+        out.push({
+          type: "tool",
+          name: block.name ?? null,
+          rpcRequestId: block.id ?? null
+        });
+      }
+    }
+    return out.length === 1 ? out[0] : out.length > 1 ? out : null;
+  }
+  if (type === "user" && Array.isArray(event.message?.content)) {
+    const out = [];
+    for (const block of event.message.content) {
+      if (block?.type === "tool_result") {
+        out.push({
+          type: "tool_result",
+          result: block.content ?? null,
+          rpcRequestId: block.tool_use_id ?? null
+        });
+      }
+    }
+    return out.length === 1 ? out[0] : out.length > 1 ? out : null;
+  }
+  if (type === "result") {
+    const apiErrorStatus = event.api_error_status ?? null;
+    return {
+      type: "final",
+      result: event.result ?? null,
+      isError: event.is_error === true,
+      providerReceipt: apiErrorStatus != null || event.error
+        ? {
+            statusCode: typeof apiErrorStatus === "number" ? apiErrorStatus : null,
+            timestamp: event.timestamp ?? null,
+            errorKind: event.error ?? null,
+            raw: String(event.result ?? "").slice(0, 200) || null
+          }
+        : null
+    };
+  }
+  return null;
 }

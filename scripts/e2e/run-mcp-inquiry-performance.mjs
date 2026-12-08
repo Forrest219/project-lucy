@@ -981,11 +981,14 @@ export async function executeScenarioGroup({
   const tracker = deps.tracker ?? createInFlightTracker({ now: deps.now });
   const lanes = plan.lanes;
   const waves = plan.waves;
-  const total = lanes > 1 ? waves * lanes : sampleCount;
+  // 样本下限对齐（2026-12-08 正式臂缺陷）：并发档 total = waves×lanes 可能低
+  // 于合同 sampleFloors（C20: 3×20=60 < formal.mcp=100），判定器随后按 100
+  // 拒绝。计划数必须 ≥ 下限：不足时按 ceil(下限/lanes) 补足波次。
+  const total = lanes > 1 ? Math.max(waves * lanes, sampleCount) : sampleCount;
   concurrency.plannedAttempts = total;
   // A single-lane scenario runs its samples one after another; a concurrent
   // group runs `waves` waves of `lanes` parallel journeys.
-  const rounds = lanes > 1 ? waves : sampleCount;
+  const rounds = lanes > 1 ? Math.ceil(total / lanes) : sampleCount;
 
   const tokenFor = (tokenRef) => {
     const resolved = resolveTokenRef(tokenRef, { ...env, ...(options.tokenEnv ?? {}) });

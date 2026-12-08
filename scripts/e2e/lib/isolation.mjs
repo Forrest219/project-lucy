@@ -34,7 +34,7 @@
 
 // `process` is provided to the test runner; child-process imports are deferred so the module
 // stays importable in environments where `child_process` is mocked.
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
@@ -982,7 +982,11 @@ export async function runUnderBoundary({ provider, profileString, command, args 
  */
 function writeProfileFile(provider, profileString) {
   const hash = sha256Hex(profileString).slice(0, 16);
-  const file = path.join(tmpdir(), `lucy-iso-${Date.now()}-${hash}.sb`);
+  // 并发 spawn 防碰撞（2026-12-08 正式臂缺陷）：同场景并发尝试共用同一
+  // profile 内容，Date.now() 在毫秒窗口内可重复；先完成的 finally 会把仍被
+  // 其他 spawn 使用的同名 profile 删除，导致整组尝试拿不到 profile 而无记录。
+  // 追加 per-invocation UUID 保证唯一。
+  const file = path.join(tmpdir(), `lucy-iso-${Date.now()}-${hash}-${randomUUID()}.sb`);
   writeFileSync(file, profileString);
   return file;
 }
