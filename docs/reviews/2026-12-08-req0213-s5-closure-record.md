@@ -39,10 +39,11 @@ B3 tip：`feat/hph-b3-int` @ `0dd5bb6a40e4f85461051a815c9b12dbb99ab4be`，镜像
 
 | 项 | 内容 |
 |---|---|
-| 台账提交分支 | `lucy-v0.40`（本机） |
-| 台账提交 SHA | _待本批 `git commit` 后回填_ |
+| 台账提交分支 | `lucy-v0.40`（本机，ahead of origin） |
+| 台账提交 SHA | `a294dfc2eb42cece76d98ac0bd0a2be93dff111a`（短 `a294dfc2`） |
+| 提交说明 | `docs(REQ-0213): close high-pressure hardening to S5 via quick-win UAT` |
 | 登记范围 | Spec／Plan／常青池／INDEX／e2e-ledger／UAT 跑次／收口记录／术语标准（REQ-0213 相关文案） |
-| 产品代码 | 仍在 `feat/hph-b3-int` @ `0dd5bb6a`；本提交**不含**合入主干 |
+| 产品代码 | 仍在 `feat/hph-b3-int` @ `0dd5bb6a`；台账提交**不含**合入主干 |
 
 ## Findings（跟踪，不挡本条 S5）
 

@@ -20,7 +20,7 @@
 
 | 版本 | 变更 |
 |---|---|
-| v0.4 | 2026-12-08：快赢收口升 S5。B3 候选 `0dd5bb6a`＋B1/B2 拼图；测试台 PASS WITH FINDINGS；B4 T9/T10 不开工附数据；见 [收口记录](../reviews/2026-12-08-req0213-s5-closure-record.md) |
+| v0.4 | 2026-12-08：快赢收口升 S5。B3 候选 `0dd5bb6a`＋B1/B2 拼图；测试台 PASS WITH FINDINGS；B4 T9/T10 不开工附数据；台账提交 `a294dfc2`（`lucy-v0.40`）；见 [收口记录](../reviews/2026-12-08-req0213-s5-closure-record.md) |
 | v0.3 | 2026-12-07：B2 取证落盘（`feat/hph-b2-int` `621fa6aa`，ksxc APPROVED）。跑次见 [`2026-12-07-621fa6aa-b2`](../qa/uat/suites/high-pressure-hardening/runs/2026-12-07-621fa6aa-b2/report.md)。阶段仍为 `S3｜实施部分落地`，待委托人确权 B3 |
 | v0.2 | 2026-12-07：B1 实施与隔离 Docker 取证完成（`feat/hph-b1-int` `f83fa719`，含 `SC-01`/`SC-02`/`SC-03`+H-C/`SC-04`/`SC-11`/`SC-12`+H-B）；跑次见 [`2026-12-07-f83fa719-b1`](../qa/uat/suites/high-pressure-hardening/runs/2026-12-07-f83fa719-b1/report.md)；推进至 `S3｜实施部分落地`，待委托人确权 B2 |
 | v0.1-draft | 2026-12-07：B1 确权冻结阈值（请求预算 25 秒；交互重活通道运行 2／等待 8／等待上限 5 秒；超预算 `408 REQUEST_BUDGET_EXCEEDED`）。伞形 Spec 初稿。定义 `SC-01`–`SC-12` 与批次 B1–B4；第 1～6、12 项合同写于本文，第 7～11 项指向原 Spec 的补充章节。草案阈值需在 B1 确权时冻结 |

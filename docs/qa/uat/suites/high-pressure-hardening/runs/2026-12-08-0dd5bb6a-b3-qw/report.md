@@ -15,7 +15,8 @@
 | 候选构建 | `gitSha=0dd5bb6a40e4f85461051a815c9b12dbb99ab4be`（`gitDirty=false`，分支 `feat/hph-b3-int`）｜`imageId=sha256:09937de476ca9f4472d39c0e3b3ef71001ee8ab2364bd87c89db6dfae32f7650`（`project-lucy:hph-b3-0dd5bb6a`） |
 | 隔离栈 | Compose `lucy-hph-b1`；WebUI `http://127.0.0.1:55195`；MCP `http://127.0.0.1:57895/mcp`；`split + WAL`；默认 `2C/4Gi`（HWS-04 阶梯临时 `4C/4Gi`） |
 | 口径裁定 | 委托人快赢路径 + 叉口 **A**（`upstreamDegraded` 不挡阶梯）；HPH-08／哨兵强杀豁免见 Findings |
-| 总判定 | **PASS WITH FINDINGS**。必做臂均有判定；B4 双「不开工，附数据」。≠ 功能合同收口（收口见 reviews）；≠ 可上线 |
+| 总判定 | **PASS WITH FINDINGS**。必做臂均有判定；B4 双「不开工，附数据」。≠ 可上线 |
+| 台账提交 | `lucy-v0.40` @ `a294dfc2`（`docs(REQ-0213): close high-pressure hardening to S5 via quick-win UAT`）；收口见 [reviews](../../../../../../reviews/2026-12-08-req0213-s5-closure-record.md) |
 
 ## 1. 分项矩阵
 
