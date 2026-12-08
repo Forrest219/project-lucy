@@ -84,6 +84,16 @@ function semanticYaml(source) {
     "grain:",
     "  - order_id",
     "columns:",
+    "  - name: order_id",
+    "    type: string",
+    "  - name: region",
+    "    type: string",
+    "  - name: order_date",
+    "    type: time",
+    "  - name: status",
+    "    type: string",
+    "  - name: delivery",
+    "    type: string",
     "  - name: order_month",
     "    type: time",
     "    role: time",
@@ -320,6 +330,16 @@ async function seed(argv) {
       "grain:",
       "  - order_id",
       "columns:",
+      "  - name: order_id",
+      "    type: string",
+      "  - name: region",
+      "    type: string",
+      "  - name: order_date",
+      "    type: time",
+      "  - name: status",
+      "    type: string",
+      "  - name: delivery",
+      "    type: string",
       "  - name: order_month",
       "    type: time",
       "    role: time",
@@ -345,8 +365,14 @@ async function seed(argv) {
       if (p5.status === 200) break;
       await new Promise((r) => setTimeout(r, 1000));
     }
+    const conns5 = await call("GET", "/api/connections");
+    const conns5Json = await conns5.json().catch(() => ({}));
+    const curEnabled5 = (conns5Json?.data?.connections ?? []).find((c) => c?.id === "demo-mysql")?.enabledTables ?? [];
+    const enabled5 = await call("PUT", "/api/connections/demo-mysql/enabled-tables", { dryRun: false, enabledTables: [...new Set([...curEnabled5, `${DB}.${ids.table5}`])] });
+    step("enabled_tables_05", { status: enabled5.status });
     const allow5 = { connections: ["demo-mysql"], tableSelectors: [{ connection: "demo-mysql", schema: DB, names: [ids.table5, ids.source5] }], tools: ["lucy_catalog", "lucy_query", "lucy_read_source"] };
-    const r5 = await call("POST", "/api/admin/roles", { dryRun: false, roleId: ids.role5, role: { description: `UAT ctx-default 05 governed direct-pass ${n}`, allow: allow5 } });
+    let r5 = await call("POST", "/api/admin/roles", { dryRun: false, roleId: ids.role5, role: { description: `UAT ctx-default 05 governed direct-pass ${n}`, allow: allow5 } });
+    if (r5.status !== 200) { await new Promise((r) => setTimeout(r, 1500)); r5 = await call("POST", "/api/admin/roles", { dryRun: false, roleId: ids.role5, role: { description: `UAT ctx-default 05 governed direct-pass ${n}`, allow: allow5 } }); }
     step("role_05", { status: r5.status, body: (await r5.text()).slice(0, 220) });
     const a5 = await call("POST", "/api/admin/agents", { dryRun: false, agent: { id: ids.agent5, name: `UAT ctx-default 05 ${n}`, note: marker, roles: [ids.role5] } });
     step("agent_05", { status: a5.status, body: (await a5.text()).slice(0, 220) });
@@ -355,11 +381,6 @@ async function seed(argv) {
     const token5 = t5Json?.data?.token ?? null;
     evidence.tokenFp5 = token5 ? createHash("sha256").update(String(token5)).digest("hex").slice(0, 12) : null;
     step("token_05", { status: t5.status, hasToken: Boolean(token5) });
-    const conns5 = await call("GET", "/api/connections");
-    const conns5Json = await conns5.json().catch(() => ({}));
-    const curEnabled5 = (conns5Json?.data?.connections ?? []).find((c) => c?.id === "demo-mysql")?.enabledTables ?? [];
-    const enabled5 = await call("PUT", "/api/connections/demo-mysql/enabled-tables", { dryRun: false, enabledTables: [...new Set([...curEnabled5, `${DB}.${ids.table5}`])] });
-    step("enabled_tables_05", { status: enabled5.status });
     if (token5) {
       const mcp5 = await probeWithRetry(arg(argv, "mcp-url", "http://127.0.0.1:57881/mcp"), token5);
       evidence.probes05 = {
