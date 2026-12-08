@@ -1,4 +1,6 @@
 import { execFile, type ExecFileException } from "node:child_process";
+import { readdir, rm } from "node:fs/promises";
+import path from "node:path";
 import { CATALOG_SCAN_TIMEOUT_MS } from "./catalog-database";
 import { syncContentToProjectRoot } from "./content-mirror";
 import { resolveContentPaths } from "./paths";
@@ -138,6 +140,25 @@ async function prepareSemanticLayerForKtx(projectRoot: string): Promise<void> {
   await scrubSemanticLayerJunk(projectRoot);
   // M54 leftover history under semantic-layer/ is not a connection; KTX rejects it.
   await relocateTableYamlHistoryOutOfSemanticLayer(projectRoot);
+  // REQ-0183 D-G8 — field-exposure ledger directories never enter the ktx
+  // view. The general mirror skips `_exposure`, and this prune removes stale
+  // copies left by earlier versions or manual syncs so validate / reindex /
+  // compile stay loadable. The content root keeps the ledger untouched.
+  await pruneSiblingExposureLedgers(projectRoot);
+}
+
+async function pruneSiblingExposureLedgers(projectRoot: string): Promise<void> {
+  const semanticLayerRoot = path.join(projectRoot, "semantic-layer");
+  let connectionEntries;
+  try {
+    connectionEntries = await readdir(semanticLayerRoot, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  for (const entry of connectionEntries) {
+    if (!entry.isDirectory()) continue;
+    await rm(path.join(semanticLayerRoot, entry.name, "_exposure"), { recursive: true, force: true });
+  }
 }
 
 export async function validateSource(

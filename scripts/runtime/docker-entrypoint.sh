@@ -152,6 +152,7 @@ sync_template_tree() {
 
   # Customer-owned files must not be overwritten on upgrade (F-06).
   # Only copy missing paths; bundled seed upgrades require an explicit migrate path.
+  # REQ-0183 D-G8 — field-exposure ledgers never enter a ktx sibling view.
   while IFS= read -r -d '' file; do
     local rel="${file#${src}/}"
     local target="${dest}/${rel}"
@@ -162,7 +163,7 @@ sync_template_tree() {
     else
       skipped=$((skipped + 1))
     fi
-  done < <(find "${src}" -type f ! -name ".DS_Store" -print0)
+  done < <(find "${src}" -type f ! -name ".DS_Store" -not -path "*/_exposure/*" -print0)
 
   if [[ "${copied}" -gt 0 ]]; then
     echo "[lucy] synced ${copied} missing ${label} file(s) into ${dest}"
@@ -1462,6 +1463,9 @@ validate_project_context
 # Spec 149 §8 — 运维问数连接必须在 KTX daemon 启动之前就位。
 ensure_ops_evidence
 sync_runtime_mirror
+# REQ-0183 D-G8 — field-exposure ledger directories never enter the ktx
+# sibling view; stale copies from earlier versions would break compile.
+find "${PROJECT_ROOT}/semantic-layer" -depth -type d -name "_exposure" -exec rm -rf {} + 2>/dev/null || true
 # 摘要戳写在这之后：它是「daemon 启动前配置已就绪」的证据。
 write_ops_evidence_stamp
 

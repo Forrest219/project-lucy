@@ -201,3 +201,27 @@ describe("Spec 180 §4.3 — LUCY_CONTENT_ROOT=. disables the diagnostic", () =>
     expect(layout.drift.some((entry) => entry.relPath === "wiki/playbook.md")).toBe(false);
   });
 });
+
+describe("REQ-0183 D-G8 — field-exposure ledgers never enter the ktx sibling view", () => {
+  it("syncContentToProjectRoot skips _exposure directories", async () => {
+    projectRoot = await makeProjectRoot();
+    const configDir = await mkdtemp(path.join(os.tmpdir(), "lucy-content-root-"));
+    try {
+      const connDir = path.join(configDir, "semantic-layer", "demo");
+      await mkdir(path.join(connDir, "_exposure"), { recursive: true });
+      await writeFile(path.join(connDir, "orders.yaml"), "name: orders\n", "utf8");
+      await writeFile(
+        path.join(connDir, "_exposure", "orders.yaml"),
+        "version: 1\nexcluded_columns: [secret]\n",
+        "utf8"
+      );
+
+      const result = await syncContentToProjectRoot(projectRoot, pathsWith(configDir));
+      expect(result.failed).toBe(0);
+      expect(await exists(path.join(projectRoot, "semantic-layer", "demo", "orders.yaml"))).toBe(true);
+      expect(await exists(path.join(projectRoot, "semantic-layer", "demo", "_exposure"))).toBe(false);
+    } finally {
+      await rm(configDir, { recursive: true, force: true });
+    }
+  });
+});
