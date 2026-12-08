@@ -12,6 +12,11 @@ inbox
 temp
 release
 secrets
+# Git exclude/gitignore does not apply here. Local worktrees and screenshots
+# are not customer runtime; on 2026-12-08 they inflated the image the same way
+# docs/qa inflated 20261202-r1.
+/.worktrees
+/var
 .ktx
 .ktx-ui
 ktx.yaml
