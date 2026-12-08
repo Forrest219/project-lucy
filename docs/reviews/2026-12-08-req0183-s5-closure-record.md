@@ -80,11 +80,11 @@ grain-only overlay 置 `semanticExecutionStatus=confirmed` | 无 measure/descrip
 | 检查 | 结果 |
 |---|---|
 | `npm run typecheck` | exit 0 |
-| `npm run lint:spec-docs` | 待跑 |
-| `npm run lint:inventory-stage` | 待跑 |
-| `npm run lint:terminology` | 待跑 |
-| `node scripts/uat/check-e2e-ledger.mjs` | 待跑 |
-| `npm run pm:gaps:sync` | 待跑 |
+| `npm run lint:spec-docs` | exit 0（803 files, 1034 baseline exemptions） |
+| `npm run lint:inventory-stage` | exit 0（同上） |
+| `npm run lint:terminology` | exit 0（1349 files） |
+| `node scripts/uat/check-e2e-ledger.mjs` | exit 0（勾连行 139，违规 0） |
+| `npm run pm:gaps:sync` | exit 0（刷新路线图聚合；本条 + REQ-0198 并行会话共同计入，路上单独提交仅本任务行） |
 
 ## 边界声明
 
