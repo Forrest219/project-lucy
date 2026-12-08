@@ -15,8 +15,8 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S4 |
-| 状态 | S4｜实现已落地，待验收。v1.0 终稿已确权；开发授权已获得（2026-12-04）。v1.1 修订经委托人 2026-12-08 明示支持（SC-G05 合同修订）。四项 CR 修复与 Day-0／B2／[isolate lean UAT](../qa/uat/suites/mcp-detail-grain-filter-ref/runs/2026-12-06-cursor-dfr-isolate.md)已取证；UAT：**NOT PASS**（PASS 15／BLOCKED 2／PARTIAL 3；G05、G08 待 r2 复测）。≠ 功能合同收口；≠ 可上线 |
+| 阶段 | S5 |
+| 状态 | S5｜UAT 收口。v1.1 修订经委托人 2026-12-08 明示支持；r4 隔离栈 45/45 臂全过（[S5 收口跑次](../qa/uat/suites/mcp-detail-grain-filter-ref/runs/2026-12-08-cursor-dfr-r4-s5.md)），零 FAIL/BLOCKED/PARTIAL。三条发布链路修复入库（`30dee401`）。≠ 可上线（生产发布另走 release 流程） |
 | 关联需求 | [REQ-0183](../backlog/entries/REQ-0183-mcp-detail-grain-and-filter-ref-honesty.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261204-mcp-detail-grain-and-filter-ref-honesty-plan.md) |
 | 测试台 | [UAT-SUITE-MCP-DETAIL-FILTER-REF](../qa/uat/suites/mcp-detail-grain-filter-ref/suite.md) |

@@ -9,7 +9,7 @@
 | 环境 | 本机或隔离 Docker **lean**；真实 Public MCP Proxy（如 `:57881`）；demo 可作基础，按下表补本地夹具；**不要求**浏览器；**不要求**腾讯云／客户 Hive／Doris |
 | 验收面 | `suite-faces.json`：`faces=[mcp]`、`tier=strict`；不新增公开工具或参数形态 |
 | MIP | 显式豁免（[suite-faces](../../suite-faces.json)）：验收形状／门禁／结果语义，不主张问数暖态性能；如主张该性能须另挂 [UAT-MIP](../mcp-inquiry-performance/suite.md) 与可比基线 |
-| 结果 | **NOT PASS**（S4｜实现已落地，待验收。最新：[isolate lean](runs/2026-12-06-cursor-dfr-isolate.md) PASS 15／BLOCKED 2／PARTIAL 3；另见 [B2](runs/2026-12-05-cursor-b2-dfr.md)／[Day-0](runs/2026-12-04-codex-review-fixes-day0.md)。G05 真 no_grain、G08 隐藏 grain 台账仍 BLOCKED。≠ 功能合同收口；≠ 可上线） |
+| 结果 | **PASS**（S5｜45/45 臂全过，零 FAIL/BLOCKED/PARTIAL。最新：[r4 S5 收口](runs/2026-12-08-cursor-dfr-r4-s5.md) PASS 45/45。≠ 超出套件范围的已知限制见 closure record） |
 
 ## 夹具与执行前置
 
@@ -79,6 +79,7 @@ F07 的“不泄露无权来源”按结构化来源／授权／修复字段核�
 |---|---|---|
 | 2026-12-04 | [codex-review-fixes-day0](runs/2026-12-04-codex-review-fixes-day0.md) | NOT PASS（Day-0 子集） |
 | 2026-12-05 | [cursor-b2-dfr](runs/2026-12-05-cursor-b2-dfr.md) | NOT PASS（B2 lean；见 SC 表） |
+| 2026-12-08 | r4 S5 收口（cursor） | [报告](runs/2026-12-08-cursor-dfr-r4-s5.md) | PASS 45/45 |
 | 2026-12-06 | [cursor-dfr-isolate](runs/2026-12-06-cursor-dfr-isolate.md) | NOT PASS（isolate lean；PASS 15／BLOCKED 2／PARTIAL 3） |
 
 ## 证据纪律

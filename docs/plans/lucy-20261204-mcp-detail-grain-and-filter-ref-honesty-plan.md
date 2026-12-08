@@ -12,7 +12,7 @@
 | 适用范围 | 配对 Spec 的实施提纲；开发授权已获得 |
 | 输出位置 | docs/plans/lucy-20261204-mcp-detail-grain-and-filter-ref-honesty-plan.md |
 | 稳定 ID | REQ-0183 |
-| 状态 | S4｜实现已落地，待验收；开发授权已获得（2026-12-04）；UAT NOT PASS（[isolate lean](../qa/uat/suites/mcp-detail-grain-filter-ref/runs/2026-12-06-cursor-dfr-isolate.md)：PASS 15／BLOCKED 2／PARTIAL 3；G05／G08 仍 BLOCKED） |
+| 状态 | S5｜UAT 收口；r4 隔离栈 45/45 臂全过（[S5 收口跑次](../qa/uat/suites/mcp-detail-grain-filter-ref/runs/2026-12-08-cursor-dfr-r4-s5.md)），零 FAIL/BLOCKED/PARTIAL |
 | 授权边界 | 终稿已确权；开发授权已获得；允许按本 Plan 改运行代码。UAT 另取证，≠ 可上线 |
 | 验收 | SC-G01–SC-G10、SC-F01–SC-F10；测试台 [UAT-SUITE-MCP-DETAIL-FILTER-REF](../qa/uat/suites/mcp-detail-grain-filter-ref/suite.md) |
 
