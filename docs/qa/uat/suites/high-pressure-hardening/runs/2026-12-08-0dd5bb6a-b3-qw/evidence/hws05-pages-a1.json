@@ -1,0 +1,290 @@
+{
+  "startedAt": "2026-12-08T05:07:22.266Z",
+  "hostLoadBefore": 3.49,
+  "stateBefore": {
+    "oomKilled": false,
+    "restartCount": 0
+  },
+  "sentinel": {
+    "exitCode": 1,
+    "signal": null,
+    "verdict": "FAIL",
+    "violations": [
+      {
+        "rule": "event_loop_max",
+        "ts": "2026-12-08T05:07:22.306Z",
+        "detail": "单次 max=1972.371ms > 1000ms"
+      },
+      {
+        "rule": "event_loop_max",
+        "ts": "2026-12-08T05:07:24.370Z",
+        "detail": "单次 max=1972.371ms > 1000ms"
+      },
+      {
+        "rule": "event_loop_max",
+        "ts": "2026-12-08T05:07:26.380Z",
+        "detail": "单次 max=1972.371ms > 1000ms"
+      },
+      {
+        "rule": "event_loop_max",
+        "ts": "2026-12-08T05:07:28.397Z",
+        "detail": "单次 max=1972.371ms > 1000ms"
+      },
+      {
+        "rule": "event_loop_max",
+        "ts": "2026-12-08T05:07:30.404Z",
+        "detail": "单次 max=2495.611ms > 1000ms"
+      },
+      {
+        "rule": "event_loop_max",
+        "ts": "2026-12-08T05:07:33.958Z",
+        "detail": "单次 max=2495.611ms > 1000ms"
+      },
+      {
+        "rule": "event_loop_max",
+        "ts": "2026-12-08T05:07:35.968Z",
+        "detail": "单次 max=2495.611ms > 1000ms"
+      },
+      {
+        "rule": "event_loop_max",
+        "ts": "2026-12-08T05:07:37.972Z",
+        "detail": "单次 max=2495.611ms > 1000ms"
+      },
+      {
+        "rule": "event_loop_max",
+        "ts": "2026-12-08T05:07:39.982Z",
+        "detail": "单次 max=2495.611ms > 1000ms"
+      }
+    ],
+    "log": "/Users/zhangxingchen/Projects/project-lucy/inbox/hph-b3-docker-20261208/hws05/sentinel-hws05-pages-a1.jsonl",
+    "summary": "/Users/zhangxingchen/Projects/project-lucy/inbox/hph-b3-docker-20261208/hws05/sentinel-hws05-pages-a1-summary.json"
+  },
+  "stateAfter": {
+    "oomKilled": false,
+    "restartCount": 0
+  },
+  "eventLoop": {
+    "sampleCount": 16,
+    "errorSamples": 0,
+    "maxP99Ms": 84.738,
+    "maxMaxMs": 2495.611,
+    "startsB4T9": false,
+    "samples": [
+      [
+        1796706442287,
+        72.352,
+        1972.371
+      ],
+      [
+        1796706443293,
+        72.352,
+        1972.371
+      ],
+      [
+        1796706444299,
+        66.65,
+        1972.371
+      ],
+      [
+        1796706445302,
+        66.65,
+        1972.371
+      ],
+      [
+        1796706446311,
+        84.738,
+        1972.371
+      ],
+      [
+        1796706447316,
+        72.352,
+        1972.371
+      ],
+      [
+        1796706448319,
+        72.352,
+        1972.371
+      ],
+      [
+        1796706449330,
+        66.65,
+        1972.371
+      ],
+      [
+        1796706451955,
+        72.352,
+        2495.611
+      ],
+      [
+        1796706452964,
+        84.738,
+        2495.611
+      ],
+      [
+        1796706453967,
+        72.352,
+        2495.611
+      ],
+      [
+        1796706454973,
+        72.352,
+        2495.611
+      ],
+      [
+        1796706455976,
+        66.65,
+        2495.611
+      ],
+      [
+        1796706456987,
+        66.65,
+        2495.611
+      ],
+      [
+        1796706457989,
+        61.964,
+        2495.611
+      ],
+      [
+        1796706458995,
+        61.964,
+        2495.611
+      ]
+    ]
+  },
+  "browser": {
+    "chromeVersion": "Chrome/158.0.8127.108",
+    "pages": {
+      "usage": {
+        "route": "/admin/usage",
+        "documentStatus": 200,
+        "settled": true,
+        "browserMs": 1282,
+        "browserMsIncludingIdleWait": 2782,
+        "navTiming": {
+          "dcl": 20,
+          "load": 21,
+          "ttfb": 4
+        },
+        "apiCalls": 6,
+        "apiMaxMs": 285,
+        "apiSlowest": [
+          {
+            "path": "/api/admin/governance/agents",
+            "status": 200,
+            "ms": 285,
+            "fail": false
+          },
+          {
+            "path": "/api/admin/governance/tokens",
+            "status": 200,
+            "ms": 125,
+            "fail": false
+          },
+          {
+            "path": "/api/auth/status",
+            "status": 200,
+            "ms": 24,
+            "fail": false
+          },
+          {
+            "path": "/api/admin/ui-usage/page-view",
+            "status": 200,
+            "ms": 19,
+            "fail": false
+          },
+          {
+            "path": "/api/branding",
+            "status": 200,
+            "ms": 4,
+            "fail": false
+          }
+        ],
+        "api5xx": 0,
+        "api503": 0,
+        "ancillary503": [],
+        "dataApi5xx": 0,
+        "apiFailed": 0,
+        "apiNon2xx": [],
+        "bodyTextHead": "L Lucy WebUI 可信 Agent 数据层 搜索页面和导航入口 ⌘ K 运行状态 系统概览 调用监控 使用概况 运维步骤 数据接入 连接概览 启用表范围 业务上下文 语义资产 业务 Wiki 业务 Skill 语义发布 发布工作台 发布记录 质量评测 评测用例 运行历史 趋势监控 现场提问 安全评测候选 访问治",
+        "screenshot": "/Users/zhangxingchen/Projects/project-lucy/inbox/hph-b3-docker-20261208/hws05/pages-a1-browser/browser-usage.png"
+      },
+      "audit": {
+        "route": "/admin/audit",
+        "documentStatus": 200,
+        "settled": true,
+        "browserMs": 4065,
+        "browserMsIncludingIdleWait": 5565,
+        "navTiming": {
+          "dcl": 11,
+          "load": 11,
+          "ttfb": 7
+        },
+        "apiCalls": 5,
+        "apiMaxMs": 2696,
+        "apiSlowest": [
+          {
+            "path": "/api/admin/agents",
+            "status": 200,
+            "ms": 2696,
+            "fail": false
+          },
+          {
+            "path": "/api/admin/ui-usage/page-view",
+            "status": 200,
+            "ms": 2679,
+            "fail": false
+          },
+          {
+            "path": "/api/admin/audit/turns",
+            "status": 200,
+            "ms": 2496,
+            "fail": false
+          },
+          {
+            "path": "/api/branding",
+            "status": 200,
+            "ms": 10,
+            "fail": false
+          },
+          {
+            "path": "/api/auth/status",
+            "status": 200,
+            "ms": 4,
+            "fail": false
+          }
+        ],
+        "api5xx": 0,
+        "api503": 0,
+        "ancillary503": [],
+        "dataApi5xx": 0,
+        "apiFailed": 0,
+        "apiNon2xx": [],
+        "bodyTextHead": "L Lucy WebUI 可信 Agent 数据层 搜索页面和导航入口 ⌘ K 运行状态 系统概览 调用监控 使用概况 运维步骤 数据接入 连接概览 启用表范围 业务上下文 语义资产 业务 Wiki 业务 Skill 语义发布 发布工作台 发布记录 质量评测 评测用例 运行历史 趋势监控 现场提问 安全评测候选 访问治",
+        "screenshot": "/Users/zhangxingchen/Projects/project-lucy/inbox/hph-b3-docker-20261208/hws05/pages-a1-browser/browser-audit.png"
+      }
+    },
+    "viewport": {
+      "windowInner": {
+        "w": 1920,
+        "h": 993,
+        "dpr": 2
+      },
+      "effective": {
+        "w": 1920,
+        "h": 1080
+      },
+      "emulationOverrideApplied": true
+    },
+    "blocked": null,
+    "armOpenedAt": "2026-12-08T05:07:25.346Z",
+    "finishedAt": "2026-12-08T05:07:34.036Z",
+    "signalled": true
+  },
+  "hostLoad": {
+    "before": 3.49,
+    "after": 3.73,
+    "max": 3.73
+  },
+  "finishedAt": "2026-12-08T05:07:40.071Z"
+}

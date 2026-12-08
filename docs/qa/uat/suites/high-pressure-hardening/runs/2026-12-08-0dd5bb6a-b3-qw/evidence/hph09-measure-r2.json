@@ -1,0 +1,889 @@
+{
+  "final": {
+    "verdict": "PASS",
+    "attempt": 1
+  },
+  "imageId": "sha256:09937de476ca9f4472d39c0e3b3ef71001ee8ab2364bd87c89db6dfae32f7650",
+  "gitSha": "0dd5bb6a40e4f85461051a815c9b12dbb99ab4be",
+  "setup": {
+    "unbound": [],
+    "created": [
+      {
+        "id": "uat_hph09_01",
+        "status": 200,
+        "step": "skip-existing"
+      },
+      {
+        "id": "uat_hph09_02",
+        "status": 200,
+        "step": "skip-existing"
+      },
+      {
+        "id": "uat_hph09_03",
+        "status": 200,
+        "step": "skip-existing"
+      },
+      {
+        "id": "uat_hph09_04",
+        "status": 200,
+        "step": "skip-existing"
+      },
+      {
+        "id": "uat_hph09_05",
+        "status": 200,
+        "step": "skip-existing"
+      },
+      {
+        "id": "uat_hph09_06",
+        "status": 200,
+        "step": "skip-existing"
+      },
+      {
+        "id": "uat_hph09_07",
+        "status": 200,
+        "step": "skip-existing"
+      },
+      {
+        "id": "uat_hph09_08",
+        "status": 200,
+        "step": "skip-existing"
+      },
+      {
+        "id": "uat_hph09_09",
+        "status": 200,
+        "step": "skip-existing"
+      },
+      {
+        "id": "uat_hph09_10",
+        "status": 200,
+        "step": "skip-existing"
+      },
+      {
+        "id": "uat_hph09_11",
+        "status": 200,
+        "step": "skip-existing"
+      },
+      {
+        "id": "uat_hph09_12",
+        "status": 200,
+        "step": "skip-existing"
+      },
+      {
+        "id": "uat_hph09_13",
+        "status": 200,
+        "step": "skip-existing"
+      },
+      {
+        "id": "uat_hph09_14",
+        "status": 200,
+        "step": "skip-existing"
+      },
+      {
+        "id": "uat_hph09_15",
+        "status": 200,
+        "step": "skip-existing"
+      },
+      {
+        "id": "uat_hph09_16",
+        "status": 200,
+        "step": "skip-existing"
+      },
+      {
+        "id": "uat_hph09_17",
+        "status": 200,
+        "step": "skip-existing"
+      },
+      {
+        "id": "uat_hph09_18",
+        "status": 200,
+        "step": "skip-existing"
+      },
+      {
+        "id": "uat_hph09_19",
+        "status": 200,
+        "step": "skip-existing"
+      }
+    ]
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "loadStart": 7.46142578125,
+      "loadMax": 8.3935546875,
+      "loadSamples": 5,
+      "fixtureOk": true,
+      "check": {
+        "status": 200,
+        "wallMs": 1016,
+        "tables": 200,
+        "agents": 20,
+        "code": null
+      },
+      "validSamples": 40,
+      "p50Ms": 587,
+      "p95Ms": 655,
+      "maxMs": 748,
+      "errors": 0,
+      "maxEventLoopP99Ms": 225.837,
+      "maxEventLoopMaxMs": 405.275,
+      "containerBefore": {
+        "imageId": "sha256:09937de476ca9f4472d39c0e3b3ef71001ee8ab2364bd87c89db6dfae32f7650",
+        "restartCount": 0,
+        "oomKilled": false,
+        "status": "running",
+        "health": "healthy",
+        "cpus": 2,
+        "memBytes": 4294967296
+      },
+      "containerAfter": {
+        "imageId": "sha256:09937de476ca9f4472d39c0e3b3ef71001ee8ab2364bd87c89db6dfae32f7650",
+        "restartCount": 0,
+        "oomKilled": false,
+        "status": "running",
+        "health": "healthy",
+        "cpus": 2,
+        "memBytes": 4294967296
+      },
+      "gitSha": "0dd5bb6a40e4f85461051a815c9b12dbb99ab4be",
+      "samples": [
+        {
+          "phase": "warmup",
+          "status": 200,
+          "wallMs": 950,
+          "tables": 200,
+          "agents": 20,
+          "code": null
+        },
+        {
+          "phase": "warmup",
+          "status": 200,
+          "wallMs": 638,
+          "tables": 200,
+          "agents": 20,
+          "code": null
+        },
+        {
+          "phase": "warmup",
+          "status": 200,
+          "wallMs": 569,
+          "tables": 200,
+          "agents": 20,
+          "code": null
+        },
+        {
+          "phase": "sample",
+          "i": 0,
+          "status": 200,
+          "wallMs": 612,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 31.736,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 31.736,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 1,
+          "status": 200,
+          "wallMs": 622,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 31.736,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 38.633,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 2,
+          "status": 200,
+          "wallMs": 557,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 38.633,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 38.633,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 3,
+          "status": 200,
+          "wallMs": 578,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 38.633,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 50.495,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 4,
+          "status": 200,
+          "wallMs": 587,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 50.495,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 50.495,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 5,
+          "status": 200,
+          "wallMs": 646,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 50.495,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 66.093,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 6,
+          "status": 200,
+          "wallMs": 555,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 66.093,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 66.093,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 7,
+          "status": 200,
+          "wallMs": 591,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 66.093,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 194.118,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 8,
+          "status": 200,
+          "wallMs": 695,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 194.118,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 199.754,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 9,
+          "status": 200,
+          "wallMs": 589,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 199.754,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 199.754,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 10,
+          "status": 200,
+          "wallMs": 599,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 199.754,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 204.341,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 11,
+          "status": 200,
+          "wallMs": 617,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 204.341,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 204.341,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 12,
+          "status": 200,
+          "wallMs": 583,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 204.341,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 206.963,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 13,
+          "status": 200,
+          "wallMs": 655,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 206.963,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 209.06,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 14,
+          "status": 200,
+          "wallMs": 595,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 209.06,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 209.06,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 15,
+          "status": 200,
+          "wallMs": 748,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 209.06,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 211.812,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 16,
+          "status": 200,
+          "wallMs": 588,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 211.812,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 211.812,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 17,
+          "status": 200,
+          "wallMs": 570,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 211.812,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 211.943,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 18,
+          "status": 200,
+          "wallMs": 548,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 211.943,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 211.943,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 19,
+          "status": 200,
+          "wallMs": 539,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 211.943,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 211.943,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 20,
+          "status": 200,
+          "wallMs": 600,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 211.943,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 211.943,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 21,
+          "status": 200,
+          "wallMs": 595,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 211.943,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 213.385,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 22,
+          "status": 200,
+          "wallMs": 550,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 213.385,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 213.385,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 23,
+          "status": 200,
+          "wallMs": 586,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 213.385,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 214.172,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 24,
+          "status": 200,
+          "wallMs": 572,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 214.172,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 214.172,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 25,
+          "status": 200,
+          "wallMs": 560,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 214.172,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 214.172,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 26,
+          "status": 200,
+          "wallMs": 566,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 214.172,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 214.172,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 27,
+          "status": 200,
+          "wallMs": 584,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 214.172,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 214.172,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 28,
+          "status": 200,
+          "wallMs": 581,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 214.172,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 214.172,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 29,
+          "status": 200,
+          "wallMs": 588,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 214.172,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 219.021,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 30,
+          "status": 200,
+          "wallMs": 603,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 219.021,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 219.021,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 31,
+          "status": 200,
+          "wallMs": 565,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 219.021,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 220.987,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 32,
+          "status": 200,
+          "wallMs": 588,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 220.987,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 220.987,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 33,
+          "status": 200,
+          "wallMs": 568,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 220.987,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 220.987,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 34,
+          "status": 200,
+          "wallMs": 653,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 220.987,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 220.987,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 35,
+          "status": 200,
+          "wallMs": 614,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 222.036,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 222.036,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 36,
+          "status": 200,
+          "wallMs": 571,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 222.036,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 225.706,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 37,
+          "status": 200,
+          "wallMs": 555,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 225.706,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 225.706,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 38,
+          "status": 200,
+          "wallMs": 609,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 225.706,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 225.837,
+            "maxMs": 405.275
+          }
+        },
+        {
+          "phase": "sample",
+          "i": 39,
+          "status": 200,
+          "wallMs": 580,
+          "tables": 200,
+          "agents": 20,
+          "code": null,
+          "loopBefore": {
+            "p99Ms": 225.837,
+            "maxMs": 405.275
+          },
+          "loopAfter": {
+            "p99Ms": 225.837,
+            "maxMs": 405.275
+          }
+        }
+      ],
+      "verdict": "PASS"
+    }
+  ],
+  "loadTrace": [
+    {
+      "t": "2026-12-07T18:10:15.801Z",
+      "load1": 7.18408203125,
+      "phase": "round",
+      "attempt": 1
+    },
+    {
+      "t": "2026-12-07T18:10:20.803Z",
+      "load1": 7.1689453125,
+      "phase": "round",
+      "attempt": 1
+    },
+    {
+      "t": "2026-12-07T18:10:25.804Z",
+      "load1": 7.2353515625,
+      "phase": "round",
+      "attempt": 1
+    },
+    {
+      "t": "2026-12-07T18:10:30.805Z",
+      "load1": 7.29638671875,
+      "phase": "round",
+      "attempt": 1
+    },
+    {
+      "t": "2026-12-07T18:10:35.807Z",
+      "load1": 8.3935546875,
+      "phase": "round",
+      "attempt": 1
+    }
+  ]
+}

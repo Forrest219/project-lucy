@@ -3,9 +3,9 @@
 | 字段 | 内容 |
 |---|---|
 | 文档类型 | 实施 Plan |
-| 版本 / 日期 | v0.2 / 2026-12-07 |
-| 状态 | S3｜实施部分落地（B2 候选 `621fa6aa` 已完成 ksxc 审阅与隔离 Docker 取证；B3–B4 待委托人确权；≠ 功能合同收口；≠ UAT PASS；≠ 可上线） |
-| 授权边界 | 委托人 2026-12-07 选定「逐批明示确权，确权一批、落地一批」。主代理写 Spec 套件、拆交接单、审查与集成，并独占串行 Docker 压测；Builder 与 Tester 由 Sonnet 5.5 子代理在独立 worktree 执行；Reviewer 首选 Codex CLI。子代理只在特性分支本地 commit，不 push、不合入 `lucy-v0.40`，合入另等委托人指示 |
+| 版本 / 日期 | v0.3 / 2026-12-08 |
+| 状态 | S5｜功能合同已收口（快赢，2026-12-08）。测试台 PASS WITH FINDINGS；B4 双不开工附数据。[收口记录](../reviews/2026-12-08-req0213-s5-closure-record.md)。≠ 可上线 |
+| 授权边界 | B0–B3 已确权取证；B4 数据门控不开工；快赢叉口 A 经委托人批准；本地候选不 push／不合入 `lucy-v0.40` 另授权 |
 | 验收 | [Spec](../specs/lucy-20261207-high-pressure-hardening-spec.md) `SC-01`–`SC-12`；测试台 [UAT-SUITE-HIGH-PRESSURE-HARDENING](../qa/uat/suites/high-pressure-hardening/suite.md)；`npm --prefix webui run typecheck`、`npm --prefix webui run test:equivalence`、`lint:spec-docs`；UAT PASS ≠ 功能合同收口 ≠ 可上线 |
 
 ## 目标

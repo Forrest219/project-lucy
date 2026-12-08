@@ -3,13 +3,14 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | 高压稳定性加固 Spec |
-| 文档类型 / 版本 | Spec（功能合同，伞形编排）／**v0.3** |
+| 文档类型 / 版本 | Spec（功能合同，伞形编排）／**v0.4** |
 | 日期 / 目标版本 | 2026-12-07／`v0.40.0` |
 | 功能编号 / 优先级 | **REQ-0213**／**P0**（0.40 核心·波次 2·规模闸挂靠） |
 | 台账号 | 无。挂常青需求池 `REQ-0213` |
-| 阶段 | S3 |
-| 状态 | S3｜实施部分落地（2026-12-07 B2 候选 `feat/hph-b2-int` `621fa6aa` 已由 ksxc 审阅 APPROVED（0 P0／0 P1）并完成隔离 Docker 取证：`HWS-01`／`HWS-02`／`HPH-07` PASS；`HPH-08` 与 `HWS-06` 脚本总判定 FAIL，运行时主路径见跑次；B3–B4 待委托人确权；≠ 功能合同收口；≠ UAT PASS；≠ 可上线） |
-| 授权边界 | 委托人 2026-12-07 选定逐批明示确权：B0、B1（含 H-C 与 H-B）、B2（`T5 D171-07` + `T6 D171-06`）已确权；B3–B4 未确权批次禁止改运行代码；子代理不得私改本 Spec，发现缺口交 `SPEC_GAP_REPORT.md` |
+| 阶段 | S5 |
+| 状态 | S5｜功能合同已收口（v0.4，2026-12-08 快赢）。测试台 [UAT-SUITE-HIGH-PRESSURE-HARDENING](../qa/uat/suites/high-pressure-hardening/suite.md) **PASS WITH FINDINGS**（[0dd5bb6a-b3-qw](../qa/uat/suites/high-pressure-hardening/runs/2026-12-08-0dd5bb6a-b3-qw/report.md)；B4 双不开工附数据；叉口 A）。[收口记录](../reviews/2026-12-08-req0213-s5-closure-record.md)。≠ 可上线 |
+| 收口范围 | SC-01～SC-12 均有判定（含 B4「不开工，附数据」与约定 FINDINGS）；不含合入主干、规模闸关门、`REQ-0202` 整套 S5 |
+| 授权边界 | B0–B3 已确权并取证；B4 按数据门控不开工（无需改运行代码）；快赢叉口 A／HPH-08 FINDINGS 经委托人 2026-12-08 批准；子代理不得私改本 Spec |
 | 需求来源 | [REQ-0213](../backlog/entries/REQ-0213-high-pressure-hardening.md)；[20261204 问题反馈](../backlog/entries/REQ-0213-high-pressure-hardening.md#来源与背景)（客户 0.35 行级策略页 504）；[REQ-0202](../backlog/entries/REQ-0202-high-watermark-503-504-stress-suite.md)；[单次 PATCH 剖析](../qa/uat/suites/wide-role-cartesian-elimination/runs/2026-12-07-patch-stage-profile/report.md) |
 | 实施主体 | `webui/src/lib/rowPolicy*`、`webui/server/admin/row-policy*`、`webui/server/runtime/heavy-work-capacity.ts`、`webui/server/proxy/mcp-proxy.ts`；第 7～11 项由各自 Spec 承载 |
 | 配对计划 | [`docs/plans/lucy-20261207-high-pressure-hardening-plan.md`](../plans/lucy-20261207-high-pressure-hardening-plan.md) |
@@ -19,6 +20,7 @@
 
 | 版本 | 变更 |
 |---|---|
+| v0.4 | 2026-12-08：快赢收口升 S5。B3 候选 `0dd5bb6a`＋B1/B2 拼图；测试台 PASS WITH FINDINGS；B4 T9/T10 不开工附数据；见 [收口记录](../reviews/2026-12-08-req0213-s5-closure-record.md) |
 | v0.3 | 2026-12-07：B2 取证落盘（`feat/hph-b2-int` `621fa6aa`，ksxc APPROVED）。跑次见 [`2026-12-07-621fa6aa-b2`](../qa/uat/suites/high-pressure-hardening/runs/2026-12-07-621fa6aa-b2/report.md)。阶段仍为 `S3｜实施部分落地`，待委托人确权 B3 |
 | v0.2 | 2026-12-07：B1 实施与隔离 Docker 取证完成（`feat/hph-b1-int` `f83fa719`，含 `SC-01`/`SC-02`/`SC-03`+H-C/`SC-04`/`SC-11`/`SC-12`+H-B）；跑次见 [`2026-12-07-f83fa719-b1`](../qa/uat/suites/high-pressure-hardening/runs/2026-12-07-f83fa719-b1/report.md)；推进至 `S3｜实施部分落地`，待委托人确权 B2 |
 | v0.1-draft | 2026-12-07：B1 确权冻结阈值（请求预算 25 秒；交互重活通道运行 2／等待 8／等待上限 5 秒；超预算 `408 REQUEST_BUDGET_EXCEEDED`）。伞形 Spec 初稿。定义 `SC-01`–`SC-12` 与批次 B1–B4；第 1～6、12 项合同写于本文，第 7～11 项指向原 Spec 的补充章节。草案阈值需在 B1 确权时冻结 |

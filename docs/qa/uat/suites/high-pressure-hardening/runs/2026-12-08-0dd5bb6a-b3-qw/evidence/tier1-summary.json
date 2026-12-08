@@ -1,0 +1,25 @@
+{
+  "startedAt": "2026-12-08T04:00:38.861Z",
+  "imageTag": "project-lucy:hph-b3-0dd5bb6a",
+  "imageId": "sha256:09937de476ca9f4472d39c0e3b3ef71001ee8ab2364bd87c89db6dfae32f7650",
+  "order": [
+    "HWS-01",
+    "HWS-02",
+    "HWS-03"
+  ],
+  "finals": {
+    "HWS-01": {
+      "verdict": "PASS",
+      "attempt": 1
+    },
+    "HWS-02": {
+      "verdict": "PASS",
+      "attempt": 1
+    },
+    "HWS-03": {
+      "verdict": "PASS",
+      "attempt": 1
+    }
+  },
+  "finishedAt": "2026-12-08T04:02:59.874Z"
+}

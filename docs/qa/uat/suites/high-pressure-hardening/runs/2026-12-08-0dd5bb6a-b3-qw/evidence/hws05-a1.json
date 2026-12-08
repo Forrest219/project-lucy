@@ -1,0 +1,334 @@
+{
+  "startedAt": "2026-12-08T05:03:44.962Z",
+  "hostLoadBefore": 3.84,
+  "baselineEvidence": {
+    "buildRows": 0,
+    "catalogHandlerRows": 0,
+    "enrichRows": 0
+  },
+  "healthBefore": {
+    "status": "ok",
+    "insecureTestProfile": true,
+    "lucyVersion": "0.40.0",
+    "gitSha": "0dd5bb6a40e4f85461051a815c9b12dbb99ab4be",
+    "gitDirty": false,
+    "bundledKtxVersion": "0.16.0",
+    "ktxRuntime": {
+      "ready": true,
+      "status": "ready",
+      "detail": "status: ready"
+    },
+    "policy": {
+      "policyVersion": "bc79064e29ea10d87c96aebee93617404fb32c6676c47187cd93a2aebb6ffddb",
+      "degradedGlobal": false,
+      "degradedAgents": [],
+      "healthy": true
+    },
+    "execution": {
+      "status": "unknown",
+      "lastCheckedAt": "2026-12-08T05:03:40.318Z",
+      "unknownConnections": [
+        "demo-mysql",
+        "lucy-ops",
+        "uat_t3m_conn_01",
+        "uat_t3m_conn_02",
+        "uat_t3m_conn_03",
+        "uat_t3m_conn_04",
+        "uat_t3m_conn_05",
+        "uat_t3m_conn_06",
+        "uat_t3m_conn_07",
+        "uat_t3m_conn_08",
+        "uat_t3m_conn_09",
+        "uat_t3m_scale"
+      ],
+      "timing": {
+        "localCongestion": false,
+        "scheduleLagMs": 3,
+        "phase": "done",
+        "elapsedMs": 15
+      },
+      "activation": "unknown",
+      "reload": {
+        "state": "idle"
+      },
+      "verification": {
+        "state": "unverified"
+      }
+    },
+    "dataQaInstructions": {
+      "source": "missing",
+      "length": 0,
+      "lastError": null,
+      "loadedAt": null
+    },
+    "contentLayout": {
+      "contentRoot": "/data/lucy/config",
+      "contentRootSource": "env",
+      "authoring": {
+        "semanticLayer": "/data/lucy/config/semantic-layer",
+        "wiki": "/data/lucy/config/wiki",
+        "evals": "/data/lucy/config/evals",
+        "skills": "/data/lucy/config/skills"
+      },
+      "mirror": {
+        "semanticLayer": "/data/lucy/semantic-layer",
+        "wiki": "/data/lucy/wiki",
+        "evals": "/data/lucy/evals",
+        "skills": "/data/lucy/skills"
+      },
+      "mirrorActive": true,
+      "drift": [],
+      "driftTruncated": false
+    },
+    "uptimeS": 257,
+    "eventLoop": {
+      "p99Ms": 30.409,
+      "maxMs": 631.243,
+      "windowSeconds": 60
+    },
+    "displayBusy": {
+      "busy": 0,
+      "graceServes": 0,
+      "staleServes": 0,
+      "pendingServes": 0,
+      "prolongedServes": 0,
+      "reconciliationFailed": 0,
+      "byReason": {},
+      "recent": []
+    },
+    "selfHeal": null,
+    "mcpCapacity": {
+      "limits": {
+        "token": 8,
+        "agent": 16,
+        "connection": 32,
+        "global": 48
+      },
+      "borrowMax": 12,
+      "reserveR": 36,
+      "global": {
+        "active": 0,
+        "peak": 0
+      },
+      "integrationActive": 0,
+      "activeAgents": 0,
+      "activeConnections": 0,
+      "rejectedByScope": {
+        "token": 0,
+        "agent": 0,
+        "connection": 0,
+        "global": 0,
+        "workload": 0
+      },
+      "acquired": 0,
+      "released": 0,
+      "budgetShadowRejected": 0,
+      "upstreamBody": {
+        "caps": {
+          "perResponse": 67108864,
+          "globalBudget": 419430400
+        },
+        "globalInflight": 0,
+        "peakInflight": 0,
+        "tripped": {
+          "perResponse": 0,
+          "globalBudget": 0,
+          "heavyTools": 0,
+          "metaTools": 0
+        }
+      },
+      "agentUsageTopN": [],
+      "misTagProxyTopN": []
+    },
+    "publicEntryHeavyWork": {
+      "mcpUpstreamAttempts": 0,
+      "displayFullBuilds": 0,
+      "heavyAuditScans": 0
+    }
+  },
+  "generationAdvance": {
+    "status": 200,
+    "ms": 704.79,
+    "gateDecision": "allow",
+    "runtimeAck": true,
+    "code": null
+  },
+  "coldBurst": {
+    "requests": 20,
+    "calls": 20,
+    "correct": 20,
+    "wrong": 0,
+    "upstreamDegraded": 0,
+    "netErrors": 0,
+    "laneBusyRetryable": 0,
+    "http502": 0,
+    "http503": 0,
+    "http504": 0,
+    "dataPlane5xx": 0,
+    "p50Ms": 1070.4,
+    "p95Ms": 18814.4,
+    "p99Ms": 19026.4,
+    "throughputPerSec": 1.05,
+    "correctnessPct": 100,
+    "errorBreakdown": {},
+    "byOp": {
+      "lucy_catalog": 10,
+      "lucy_query": 10
+    }
+  },
+  "afterEvidence": {
+    "buildRows": 10,
+    "catalogHandlerRows": 10,
+    "enrichRows": 10
+  },
+  "catalogBuilds": {
+    "signal": "trace_events catalog-handler rows with lucyCatalog stage timing (permission_ms) created after generation advance",
+    "count": 10,
+    "note": "No product counter is exposed (catalogCacheStats() is not wired to /api/health). L2 is per-agent, so 20 distinct agents can legitimately yield up to 20 permission-stage builds; see notes."
+  },
+  "healthAfter": {
+    "status": "degraded",
+    "insecureTestProfile": true,
+    "lucyVersion": "0.40.0",
+    "gitSha": "0dd5bb6a40e4f85461051a815c9b12dbb99ab4be",
+    "gitDirty": false,
+    "bundledKtxVersion": "0.16.0",
+    "ktxRuntime": {
+      "ready": true,
+      "status": "ready",
+      "detail": "status: ready"
+    },
+    "policy": {
+      "policyVersion": "d6c36f8e2bf1b478d2025412a935fda862eb0eaccf33da81a2c0be9e6bf70fa3",
+      "degradedGlobal": false,
+      "degradedAgents": [],
+      "healthy": true
+    },
+    "execution": {
+      "status": "unavailable",
+      "lastCheckedAt": "2026-12-08T05:03:55.322Z",
+      "lastError": "KTX MCP probe timed out after 5000ms",
+      "timing": {
+        "localCongestion": false,
+        "scheduleLagMs": 1,
+        "phase": "initialized",
+        "elapsedMs": 5045
+      },
+      "activation": "unknown",
+      "reload": {
+        "state": "idle"
+      },
+      "verification": {
+        "state": "unverified"
+      }
+    },
+    "dataQaInstructions": {
+      "source": "missing",
+      "length": 0,
+      "lastError": null,
+      "loadedAt": null
+    },
+    "contentLayout": {
+      "contentRoot": "/data/lucy/config",
+      "contentRootSource": "env",
+      "authoring": {
+        "semanticLayer": "/data/lucy/config/semantic-layer",
+        "wiki": "/data/lucy/config/wiki",
+        "evals": "/data/lucy/config/evals",
+        "skills": "/data/lucy/config/skills"
+      },
+      "mirror": {
+        "semanticLayer": "/data/lucy/semantic-layer",
+        "wiki": "/data/lucy/wiki",
+        "evals": "/data/lucy/evals",
+        "skills": "/data/lucy/skills"
+      },
+      "mirrorActive": true,
+      "drift": [],
+      "driftTruncated": false
+    },
+    "uptimeS": 280,
+    "eventLoop": {
+      "p99Ms": 79.692,
+      "maxMs": 631.243,
+      "windowSeconds": 60
+    },
+    "displayBusy": {
+      "busy": 0,
+      "graceServes": 0,
+      "staleServes": 0,
+      "pendingServes": 0,
+      "prolongedServes": 0,
+      "reconciliationFailed": 0,
+      "byReason": {},
+      "recent": []
+    },
+    "selfHeal": null,
+    "mcpCapacity": {
+      "limits": {
+        "token": 8,
+        "agent": 16,
+        "connection": 32,
+        "global": 48
+      },
+      "borrowMax": 12,
+      "reserveR": 36,
+      "global": {
+        "active": 0,
+        "peak": 0
+      },
+      "integrationActive": 0,
+      "activeAgents": 0,
+      "activeConnections": 0,
+      "rejectedByScope": {
+        "token": 0,
+        "agent": 0,
+        "connection": 0,
+        "global": 0,
+        "workload": 0
+      },
+      "acquired": 0,
+      "released": 0,
+      "budgetShadowRejected": 0,
+      "upstreamBody": {
+        "caps": {
+          "perResponse": 67108864,
+          "globalBudget": 419430400
+        },
+        "globalInflight": 0,
+        "peakInflight": 0,
+        "tripped": {
+          "perResponse": 0,
+          "globalBudget": 0,
+          "heavyTools": 0,
+          "metaTools": 0
+        }
+      },
+      "agentUsageTopN": [],
+      "misTagProxyTopN": []
+    },
+    "publicEntryHeavyWork": {
+      "mcpUpstreamAttempts": 0,
+      "displayFullBuilds": 0,
+      "heavyAuditScans": 0
+    }
+  },
+  "browserArm": {
+    "closedBy": "SIGUSR2",
+    "sampleCount": 4,
+    "errorSamples": 0,
+    "maxEventLoopP99Ms": 79.823,
+    "maxEventLoopMaxMs": 631.243,
+    "startsB4T9": false
+  },
+  "sentinel": {
+    "exitCode": 0,
+    "signal": null,
+    "verdict": "PASS",
+    "violations": [],
+    "log": "/Users/zhangxingchen/Projects/project-lucy/inbox/hph-b3-docker-20261208/hws05/sentinel-hws05.jsonl",
+    "summary": "/Users/zhangxingchen/Projects/project-lucy/inbox/hph-b3-docker-20261208/hws05/sentinel-hws05-summary.json"
+  },
+  "hostLoadAfter": 3.75,
+  "finishedAt": "2026-12-08T05:04:17.416Z"
+}

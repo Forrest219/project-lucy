@@ -1,0 +1,212 @@
+{
+  "startedAt": "2026-12-08T04:45:56.598Z",
+  "profile": "4c4g",
+  "durationSec": 120,
+  "tokenCount": 50,
+  "steps": {
+    "C10": {
+      "calls": 199,
+      "correct": 193,
+      "wrong": 0,
+      "upstreamDegraded": 6,
+      "netErrors": 0,
+      "laneBusyRetryable": 0,
+      "http502": 0,
+      "http503": 0,
+      "http504": 0,
+      "dataPlane5xx": 0,
+      "p50Ms": 2805.5,
+      "p95Ms": 21569.2,
+      "p99Ms": 29755.2,
+      "throughputPerSec": 1.46,
+      "correctnessPct": 96.98,
+      "errorBreakdown": {
+        "lucy_query|upstreamDegraded|200|KTX upstream unavailable": 6
+      },
+      "passed": true
+    },
+    "C15": {
+      "calls": 186,
+      "correct": 183,
+      "wrong": 0,
+      "upstreamDegraded": 3,
+      "netErrors": 0,
+      "laneBusyRetryable": 0,
+      "http502": 0,
+      "http503": 0,
+      "http504": 0,
+      "dataPlane5xx": 0,
+      "p50Ms": 6064.8,
+      "p95Ms": 31038,
+      "p99Ms": 40659,
+      "throughputPerSec": 1.4,
+      "correctnessPct": 98.39,
+      "errorBreakdown": {
+        "lucy_query|upstreamDegraded|200|KTX upstream unavailable": 3
+      },
+      "passed": true
+    },
+    "C20": {
+      "calls": 230,
+      "correct": 226,
+      "wrong": 0,
+      "upstreamDegraded": 4,
+      "netErrors": 0,
+      "laneBusyRetryable": 0,
+      "http502": 0,
+      "http503": 0,
+      "http504": 0,
+      "dataPlane5xx": 0,
+      "p50Ms": 5675.1,
+      "p95Ms": 38555.4,
+      "p99Ms": 45190.1,
+      "throughputPerSec": 1.68,
+      "correctnessPct": 98.26,
+      "errorBreakdown": {
+        "lucy_query|upstreamDegraded|200|KTX upstream unavailable": 4
+      },
+      "passed": true
+    },
+    "C35": {
+      "calls": 261,
+      "correct": 257,
+      "wrong": 3,
+      "upstreamDegraded": 1,
+      "netErrors": 0,
+      "laneBusyRetryable": 0,
+      "http502": 0,
+      "http503": 0,
+      "http504": 0,
+      "dataPlane5xx": 0,
+      "p50Ms": 3119.8,
+      "p95Ms": 60728.6,
+      "p99Ms": 66324,
+      "throughputPerSec": 1.69,
+      "correctnessPct": 98.47,
+      "errorBreakdown": {
+        "lucy_query|wrong|200|error": 3,
+        "lucy_query|upstreamDegraded|200|KTX upstream unavailable": 1
+      },
+      "passed": false
+    }
+  },
+  "verdictFields": {
+    "dataPlane5xx": 0,
+    "retentionPct": 102.98,
+    "singleTokenSuccessRate": 1,
+    "highestPassingStep": "C20",
+    "peakTreeRssMiB": 655.23,
+    "oomKilledBefore": false,
+    "oomKilledAfter": false,
+    "restartCountDelta": 0,
+    "hostLoad": {
+      "before": 6.31,
+      "after": 6.28,
+      "max": 9.06
+    },
+    "voidByHostLoad": false,
+    "sentinelExitCode": 1,
+    "thresholds": "forkA: step fail only on 5xx|wrong-fact|neterr; upstreamDegraded=FINDING; retentionPct>=90; singleToken=1; OOM=0; sentinel 0; void if hostLoad.max>10",
+    "criterionFork": "A"
+  },
+  "highestPassingStep": "C20",
+  "faultWindow": {
+    "step": "C20",
+    "calls": 242,
+    "correct": 226,
+    "wrong": 0,
+    "upstreamDegraded": 16,
+    "netErrors": 0,
+    "laneBusyRetryable": 0,
+    "http502": 0,
+    "http503": 0,
+    "http504": 0,
+    "dataPlane5xx": 0,
+    "p50Ms": 5015.6,
+    "p95Ms": 32019.9,
+    "p99Ms": 34881.7,
+    "throughputPerSec": 1.73,
+    "correctnessPct": 93.39,
+    "errorBreakdown": {
+      "lucy_query|upstreamDegraded|200|KTX upstream unavailable": 14,
+      "lucy_read_source|upstreamDegraded|200|KTX upstream unavailable": 2
+    },
+    "kill": {
+      "pidBefore": 5405,
+      "pidAfter": 6997,
+      "killedAt": "2026-12-08T04:56:02.328Z",
+      "recoveryMs": 5867,
+      "recovered": true
+    },
+    "controlPlanePressure": {
+      "previews": 290,
+      "agentLists": 420,
+      "status": {
+        "0": 102,
+        "200": 608
+      }
+    },
+    "healthyThroughputPerSec": 1.68,
+    "retentionPct": 102.98
+  },
+  "singleToken": {
+    "calls": 30,
+    "ok": 30,
+    "successRate": 1
+  },
+  "sentinel": {
+    "exitCode": 1,
+    "signal": null,
+    "verdict": "FAIL",
+    "violations": [
+      {
+        "rule": "http_availability",
+        "ts": "2026-12-08T04:53:43.999Z",
+        "detail": "livez=0 readyz=0(-) health=0 mcp=401"
+      },
+      {
+        "rule": "http_availability",
+        "ts": "2026-12-08T04:53:46.010Z",
+        "detail": "livez=0 readyz=0(-) health=0 mcp=401"
+      },
+      {
+        "rule": "unexpected_restart",
+        "ts": "2026-12-08T04:53:48.022Z",
+        "detail": "uptimeS 回退：475s -> 4s"
+      },
+      {
+        "rule": "event_loop_p99",
+        "ts": "2026-12-08T04:55:56.204Z",
+        "detail": "连续 3 轮 p99 > 250ms（当前 264.241ms）"
+      },
+      {
+        "rule": "login_availability",
+        "ts": "2026-12-08T04:56:02.229Z",
+        "detail": "status=0 error=fetch failed"
+      },
+      {
+        "rule": "http_availability",
+        "ts": "2026-12-08T04:56:04.399Z",
+        "detail": "livez=0 readyz=0(-) health=0 mcp=401"
+      },
+      {
+        "rule": "http_availability",
+        "ts": "2026-12-08T04:56:06.404Z",
+        "detail": "livez=0 readyz=0(-) health=0 mcp=401"
+      },
+      {
+        "rule": "unexpected_restart",
+        "ts": "2026-12-08T04:56:08.410Z",
+        "detail": "uptimeS 回退：138s -> 4s"
+      },
+      {
+        "rule": "event_loop_p99",
+        "ts": "2026-12-08T04:56:14.849Z",
+        "detail": "连续 3 轮 p99 > 250ms（当前 270.008ms）"
+      }
+    ],
+    "log": "/Users/zhangxingchen/Projects/project-lucy/inbox/hph-b3-docker-20261208/hws04/sentinel-hws04-hph06-4c4g-a6.jsonl",
+    "summary": "/Users/zhangxingchen/Projects/project-lucy/inbox/hph-b3-docker-20261208/hws04/sentinel-hws04-hph06-4c4g-a6-summary.json"
+  },
+  "finishedAt": "2026-12-08T04:58:25.634Z"
+}

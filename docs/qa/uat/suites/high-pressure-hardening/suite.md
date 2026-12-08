@@ -8,7 +8,7 @@
 | 合同回链 | [Spec](../../../../specs/lucy-20261207-high-pressure-hardening-spec.md) v0.1 `SC-01`–`SC-12`；[REQ-0213](../../../../backlog/entries/REQ-0213-high-pressure-hardening.md)；性能关联 [UAT-SUITE-MCP-INQUIRY-PERF](../mcp-inquiry-performance/suite.md)（`UAT-MIP`）；压测基线 [UAT-SUITE-HIGH-WATERMARK-503-504-STRESS](../high-watermark-503-504-stress/suite.md)；勾连 [e2e-ledger](../../../../governance/e2e-ledger.md) |
 | cases | [cases.md](cases.md) |
 | fixtures | [fixtures.md](fixtures.md) |
-| 跑次归档 | [runs/README.md](runs/README.md)；当前 [2026-12-07-621fa6aa-b2](runs/2026-12-07-621fa6aa-b2/report.md)（B2，总判定 NOT PASS）；上一跑次 [2026-12-07-f83fa719-b1](runs/2026-12-07-f83fa719-b1/report.md) |
+| 跑次归档 | [runs/README.md](runs/README.md)；当前 [2026-12-08-0dd5bb6a-b3-qw](runs/2026-12-08-0dd5bb6a-b3-qw/report.md)（B3 快赢，**PASS WITH FINDINGS**）；前次 [2026-12-07-621fa6aa-b2](runs/2026-12-07-621fa6aa-b2/report.md)；[2026-12-07-f83fa719-b1](runs/2026-12-07-f83fa719-b1/report.md) |
 
 ## 必做环境
 

@@ -6,6 +6,7 @@
 
 | 日期 | 跑次文件 | `gitSha` / 镜像摘要 | 覆盖批次 | 资源档 | 哨兵退出码 | 判定 |
 |---|---|---|---|---|---:|---|
+| 2026-12-08 | [2026-12-08-0dd5bb6a-b3-qw/report.md](2026-12-08-0dd5bb6a-b3-qw/report.md) | `0dd5bb6a`（`gitDirty=false`）／`sha256:09937de4…` | B3 快赢＋B1/B2 引用＋B4 不开工 | `target-3m` · `2C/4Gi`（HWS-04 临时 `4C/4Gi`） | 分项见报告（fork A 强杀豁免；pages `event_loop_max` FINDING） | **PASS WITH FINDINGS** |
 | 2026-12-07 | [2026-12-07-621fa6aa-b2/report.md](2026-12-07-621fa6aa-b2/report.md) | `621fa6aa`（`gitDirty=false`）／`sha256:fb3e65f6…` | B2：`HPH-07`／`HPH-08`＋`HWS-01`／`HWS-02`／`HWS-06` | `target-3m` 与 `target-10k` · `2C/4Gi` | `HWS-01`／`HWS-02`／`HPH-07` 通过轮为 `0`；`HWS-06` 哨兵 `0`，脚本总判定 FAIL | **NOT PASS** |
 | 2026-12-07 | [2026-12-07-f83fa719-b1/report.md](2026-12-07-f83fa719-b1/report.md) | `f83fa719`（`gitDirty=false`）／`sha256:c1fa8017…` | B1 全 6 项（`HPH-01/02/03/04/11/12`）＋`HPH-R0`＋`HWS-01/03` | `target-3m` · `2C/4Gi` | B1 分项全 `0`（写前对照 `HWS-01`=`1`） | **NOT PASS**（B1 覆盖 8/8 PASS；`HWS-01` 写前峰值 612.25 MiB） |
 
