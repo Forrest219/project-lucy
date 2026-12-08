@@ -209,6 +209,8 @@
     "perf:page-trend:writes": "node scripts/uat/page-trend/writes.mjs",
     "perf:page-trend:seed": "node scripts/uat/page-trend/seed.mjs",
     "uat:ctx-default:convert": "node scripts/uat/context-default-adoption-run.mjs convert"
+    ,
+    "uat:ctx-default:run": "node scripts/uat/context-default-adoption-run.mjs run"
   },
   "dependencies": {
     "better-sqlite3": "^12.11.1",

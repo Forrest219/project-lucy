@@ -41,7 +41,7 @@ export function prepare({ workDir, mcpUrl }) {
       lucy: {
         type: "http",
         url: mcpUrl,
-        headers: { Authorization: `Bearer \${env:${TOKEN_ENV}}` }
+        headers: { Authorization: `Bearer \${${TOKEN_ENV}}` }
       }
     }
   };
@@ -86,6 +86,9 @@ export function buildInvocation({
     env: {
       ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY ?? "",
       ANTHROPIC_AUTH_TOKEN: env.ANTHROPIC_AUTH_TOKEN ?? "",
+      // 本机 kscc 网关（Chat Completions 路由）不支持 `tool_stream` 参数时，
+      // 关闭产品自身的 fine-grained tool streaming（kscc 1.3.8 内置开关）。
+      KSCC_CODE_ENABLE_FINE_GRAINED_TOOL_STREAMING: env.KSCC_CODE_ENABLE_FINE_GRAINED_TOOL_STREAMING ?? "false",
       ...(credential ? { [credential.name]: credential.value } : {})
     }
   };

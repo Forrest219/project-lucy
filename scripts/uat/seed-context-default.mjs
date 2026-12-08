@@ -280,6 +280,16 @@ async function seed(argv) {
       }
       evidence.probes.wikiRead = await mcp.call(12, "wiki_read", { key: ids.wikiKey });
       evidence.probes.wikiMarker = evidence.probes.wikiRead.text.includes(marker);
+      const skillBodies = {};
+      for (const [depId, skillName] of [["skill:backlog-morning-check", ids.skillBacklog], ["skill:fulfilment-morning-brief", ids.skillReport]]) {
+        const read = await mcp.call(13, "lucy_skill_read", { skill_name: `lucy-skill://${ids.skillDomain}/${skillName}` });
+        skillBodies[depId] = read.text;
+      }
+      evidence.fingerprints = {
+        "wiki:effective-order": createHash("sha256").update(String(evidence.probes.wikiRead.text ?? "")).digest("hex"),
+        "skill:backlog-morning-check": createHash("sha256").update(String(skillBodies["skill:backlog-morning-check"] ?? "")).digest("hex"),
+        "skill:fulfilment-morning-brief": createHash("sha256").update(String(skillBodies["skill:fulfilment-morning-brief"] ?? "")).digest("hex")
+      };
     }
     step("probes", { ...evidence.probes, wikiRead: undefined, all: undefined });
   }
