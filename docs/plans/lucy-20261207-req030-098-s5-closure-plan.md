@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 执行编排 Plan / v0.4（Codex 复核 W-1…W-9 已修＋2026-12-08 委托人精简决议＋残留条款清理） |
 | 日期 / 功能编号 | 2026-12-08 / P1-77／REQ-030-098 |
-| 状态 | v0.4（对齐 [Spec v1.2](../specs/lucy-20261123-default-business-context-adoption-spec.md) 解耦修订；Codex 复核 W-1…W-9 已修＋2026-12-08 委托人精简决议落地）。**P0 出口已达成（2026-12-08）**：SC-08 快照与单测、B2 28/28、convert 离线回放、默认组＋05／06 夹具 seed/cleanup 全绿（`a792b8a4`／`0045f9ec`）、P0-7 开关默认落地（`adaac083`）、P0-4b run 链路 dry-run（[跑次](../qa/uat/suites/context-content/runs/2026-12-08-cursor-098-gb-run-dryrun.md)）、宿主冻结（[冻结清单](../qa/uat/suites/context-content/runs/2026-12-08-098-host-freeze.md)）、证据归档（[artifacts](../qa/uat/suites/context-content/runs/2026-12-08-artifacts/README.md)）。P1 正式 UAT 未开跑。 |
+| 状态 | v0.4（对齐 [Spec v1.2](../specs/lucy-20261123-default-business-context-adoption-spec.md) 解耦修订；Codex 复核 W-1…W-9 已修＋2026-12-08 委托人精简决议落地）。**P0 出口已达成；P1-1 冻结构建完成**：干净 worktree `b9ff8965`（gitDirty=false）→ 镜像 `1c6e6819f340` → **OrbStack 隔离栈**（`lucy-freeze`，WebUI 56176／MCP 58881）；真实 initialize 含 Business Context Adoption（env 未设＝产品默认 B）。详见 [P1-1 冻结记录](../qa/uat/suites/context-content/runs/2026-12-08-098-p1-freeze.md)。后续 P1-2 起（R0→SC-01→live→PERF→MIX）未执行。 |
 | 阶段 | **开发台 S4.1**｜测试台默认组 **NOT RUN**（[INDEX](../qa/uat/INDEX.md#默认使用业务上下文)） |
 | 授权边界 | 本文件只编排已有授权范围内的测程／夹具补齐与正式 UAT 执行顺序。P0-7 开关默认裁定已于 2026-12-08 由委托人裁定「默认开启」并落地（Spec v1.2③ 合同落地，`adaac083`）；正式 `UAT-CTX-DEFAULT-*` 的解锁条件＝**P0 出口**，不再要求 REQ-030-096 候选 A 的封存回执。G-B…G-F 按 2026-12-08 委托人「授权精简」决议执行（见下节）；精简不改 SC-01–08 证据要求。`scripts/uat/` 测程与夹具补齐在既有 2026-11-23 授权范围内。 |
 | 验收 | SC-01–08 逐项证据见本文「验收」小节；S5 准入以测试台必做项全过＋落盘跑次为准 |
