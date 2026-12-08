@@ -4,17 +4,17 @@
 |---|---|
 | 文档名称 | 角色详情概览轻量读取 Plan |
 | 文档类型 | Plan |
-| 版本 | v1.5 |
+| 版本 | v1.6 |
 | 撰写日期 | 2026-12-02 |
 | 撰写人 | Cursor Auto |
 | 委托人 | xingchen |
-| 基于材料 | [Spec](../specs/lucy-20261201-role-detail-overview-light-read-spec.md) v1.5；2026-12-02 评审意见 |
-| 适用范围 | 配对 Spec **v1.5 修订稿**。不代表可上线 |
+| 基于材料 | [Spec](../specs/lucy-20261201-role-detail-overview-light-read-spec.md) v1.6；2026-12-08 委托人书面裁定 |
+| 适用范围 | 配对 Spec **v1.6**。不代表可上线 |
 | 输出位置 | docs/plans/lucy-20261201-role-detail-overview-light-read-plan.md |
 | 稳定 ID | REQ-0151 |
-| 状态 | S4｜v1.5。步骤 8–10 已实现。步骤 12 UAT r3（2026-12-06）**FAIL**（ROL-06；ROL-08 已过）。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
-| 授权边界 | 配对 Spec 为 S4｜v1.5。开发授权已获得；同栈浏览器 UAT r3 已执行。收口与可上线仍未授权 |
-| 验收 | SC-01 至 SC-09（v1.5）。测试台 r3 **FAIL**（见 [rol-r3](../qa/uat/suites/role-overview-light/runs/2026-12-06-cursor-rol-r3/report.md)） |
+| 状态 | S5｜v1.6。功能合同已收口（2026-12-08）。步骤 12 以 r3 按 v1.6 重判 **PASS**（ROL-06 p50=836≤900；不复跑）。[收口](../reviews/2026-12-08-req0151-s5-closure-record.md)。≠ 可上线 |
+| 授权边界 | 配对 Spec 为 S5｜v1.6。2026-12-08 委托人书面裁定收口，不复跑。可上线仍未授权 |
+| 验收 | SC-01 至 SC-09（v1.6）。测试台 r3 按 v1.6 重判 **PASS**（见 [rol-r3](../qa/uat/suites/role-overview-light/runs/2026-12-06-cursor-rol-r3/report.md)） |
 
 ## 目标
 
@@ -73,7 +73,7 @@ Spec v1.5 的 SC-01–SC-09；套件 ROL-01–ROL-09。未跑完不得写成通�
 ## 完成定义
 
 - v1.3 完成定义仍成立。  
-- 主路径落稳 p50 ≤ 800ms；跑次含 p95／max 与尖峰归因。  
+- 主路径落稳 p50 ≤ 900ms（v1.6）；跑次含 p95／max 与尖峰归因。  
 - enrichment：调度门闩正确、自动、可机判骨架、SC-08d 预算；SC-09A／B 均过。  
 - 服务端（a）或（b）落地且 E2E `contextPolicyVersion` 不回归。
 
@@ -91,4 +91,4 @@ Spec v1.5 的 SC-01–SC-09；套件 ROL-01–ROL-09。未跑完不得写成通�
 - 路由：/admin/roles/:roleId
 - 视口：1920×1080
 - 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9、E10、E11、E12
-- 证据：未执行
+- 证据：docs/reviews/2026-12-08-req0151-s5-closure-record.md

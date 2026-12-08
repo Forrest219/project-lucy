@@ -8,9 +8,19 @@
 | 目标 Role | `demo_readonly`（本栈无 `uat_role_meta_search`）；SC-09B 对照 `chatbi-analyst` |
 | 指纹 | health `gitSha=ea4e8da5…`／`lucyVersion=0.40.0`／`ktx ready`；工作树可能 dirty；以镜像 digest D 为准 |
 | 合同 | Spec **v1.5**／套件 **v0.4** |
-| 套件总判 | **FAIL**（**ROL-06** 主路径落稳 p50=**836ms** ＞800）。**ROL-08** enrichment−primary p50=**251ms** ≤700（相对 r2 的 1439 **已过**）。其余 ROL-01–05／07／09 **PASS**。≠ Spec S5；≠ 功能合同收口；≠ 可上线 |
+| 套件总判 | **FAIL**（当时 Spec v1.5：**ROL-06** 主路径落稳 p50=**836ms** ＞800）。**ROL-08** enrichment−primary p50=**251ms** ≤700（相对 r2 的 1439 **已过**）。其余 ROL-01–05／07／09 **PASS**。实测数字不改。2026-12-08 按 Spec v1.6（p50≤900）重判见下方，现行测试台为 **PASS** |
 | 执行方 | Cursor tester（S-scale Phase 1 续跑） |
 | 证据 | 本目录 `summary.json` · `observations.jsonl` · `driver.mjs`／`driver.log` · `rol02-network.json` · `rol-09a-spa.json` · `rol-09b-server.json` · `rol07-mcp.json` · `rol06-08-round-*-network.json` · 截图 `rol01/03/05/08-*.png` |
+
+## 2026-12-08 收口重判
+
+委托人书面裁定：接受本跑次、不复跑。Spec v1.6 将 SC-06 硬门改为 p50 ≤ 900ms。本跑次 p50=836≤900，p95=909／max=918 仍只作分列记录。上表「套件总判」保留 v1.5 当时的 FAIL，样本不改写。现行判定以测试台 INDEX 与 [收口记录](../../../../../../reviews/2026-12-08-req0151-s5-closure-record.md) 为准。
+
+| 证据项 | 模式 | 浏览器耗时 | API 耗时 |
+|---|---|---|---|
+| WebUI 证据 | 前台 | 836 ms | 501 ms |
+
+浏览器耗时是 ROL-06 主路径落稳 p50（含 300ms 静窗，真实前台 Chromium 1920×1080）。API 耗时是同十轮主路径墙钟 p50：从关键 GET 发起到 `authorization-summary` 结束，由本目录已存 `rol06-08-round-*-network.json` 汇总，未新跑。
 
 ## 前置
 
