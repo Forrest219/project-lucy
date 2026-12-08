@@ -3,15 +3,15 @@
 | 字段 | 内容 |
 |---|---|
 | 文档类型 | 路线图／治理编排文档（不是功能 Spec，不授权实现） |
-| 版本 / 日期 | v0.13 / 2026-12-07 |
-| 状态 | 草案（v0.14，2026-12-08）：分析产物，不授权开发。v0.14：`REQ-0192` 按干净候选 r4 收口 S5（PASS WITH FINDINGS），移出在途，在途 22 行 → 21 行。v0.13 更正统计：`REQ-0162`／`0196`／`0115` 已 S5 收口（UAT PASS，证据落盘），不再计入在途，移入 §4.1；在途由 25 行更正为 22 行。自 v0.11 起：`REQ-0161` 升 S5（PASS WITH GAP，已合入 `e4d726af`）；`REQ-0191` SQLite [r4](../qa/uat/suites/sqlite-connection-full-loop/runs/2026-12-07-codex-sqlite-r4/report.md) 严格 PASS 升 S5，连接闸现行 **4/5**；`REQ-0197` Hive 已合入 `dd28cea5`（委托人明示准予，越过原纪律，记 D10）但仍 NOT RUN；新纳入 `REQ-0213` 高压加固（B1 已落地、未入范围单）；波次 1 余 `0171`／`0172`／`0173` 仍 FAIL（水位修复已入主干，`dcadf9a` 上 Gate A 主体通过、WRC-03 与追加负载未过）；`REQ-0162`／`0196`／`0115` 台账已 S5、待提交。分批建议与 §6 决策 D1–D10 待委托人裁定。≠ 开发授权；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 版本 / 日期 | v0.14.1 / 2026-12-08 |
+| 状态 | 草案（v0.14.1，2026-12-08）：分析产物，不授权开发。v0.14：`REQ-0192` 按干净候选 r4 收口 S5（PASS WITH FINDINGS），移出在途，在途 22 行 → 21 行。v0.13 更正统计：`REQ-0162`／`0196`／`0115` 已 S5 收口（UAT PASS，证据落盘），不再计入在途，移入 §4.1；在途由 25 行更正为 22 行。自 v0.11 起：`REQ-0161` 升 S5（PASS WITH GAP，已合入 `e4d726af`）；`REQ-0191` SQLite [r4](../qa/uat/suites/sqlite-connection-full-loop/runs/2026-12-07-codex-sqlite-r4/report.md) 严格 PASS 升 S5，连接闸现行 **4/5**；`REQ-0197` Hive 已合入 `dd28cea5`（委托人明示准予，越过原纪律，记 D10）但仍 NOT RUN；新纳入 `REQ-0213` 高压加固（B1 已落地、未入范围单）；波次 1 余 `0171`／`0172`／`0173` 仍 FAIL（水位修复已入主干，`dcadf9a` 上 Gate A 主体通过、WRC-03 与追加负载未过）；`REQ-0162`／`0196`／`0115` 台账已 S5、待提交。分批建议与 §6 决策 D1–D10 待委托人裁定。≠ 开发授权；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
 | 授权边界 | 本文件仅做依赖分析与分批编排，不替代单条需求的终稿确权、开发授权或 UAT 判定；不改任何 Spec 阶段码与常青池目标版本 |
-| 撰写人 | Cursor Agent（v0.1／v0.3／v0.5）；Antigravity（v0.2 审阅升级／v0.4／v0.8 进度刷新）；Cursor Agent（v0.9 状态对账／v0.10 依赖图改版／v0.11 阶段码与台账对账／v0.12 在途状态再对账） |
+| 撰写人 | Cursor Agent（v0.1／v0.3／v0.5／v0.9–v0.14）；Antigravity（v0.2 审阅升级／v0.4／v0.8 进度刷新） |
 | 委托人 | xingchen |
-| 基于材料 | [常青需求池](../backlog/README.md)（目标版本 `v0.40.0` 33 行）、[归档池](../backlog/archive.md)（`0123`/`030-110`/`030-102` 3 条 0.35 补证全部沉降）、[v0.40.0 范围单](../releases/v0.40.0-scope.md) v0.11（17 条统一收口清单，现余 `10/17` 未判）、各 Spec 头部「阶段」、[测试台 INDEX](../qa/uat/INDEX.md)、[数据库支持矩阵](../governance/database-support-matrix.md)、[0.40 核心方向](lucy-20261204-lucy-0-40-core-direction.md) §4.3／§5.5、[Roadmap Checklist](lucy-20261204-lucy-0-40-roadmap-progress-checklist.md)（`pm:gaps` 实时输出）、[G-SUITE 收口执行 Plan](../plans/lucy-20261206-g-suite-closure-execution-plan.md) D 步、[WRC01 修复 Plan](../plans/lucy-20261206-wrc01-agents-patch-rss-remediation-plan.md) v1.2、[0.35 遗留处置单](lucy-20261206-stalled-intermediate-stage-triage.md) 第 7 节、[REQ-0197 Plan](../plans/lucy-20261206-hive-connection-verified-full-loop-plan.md) v1.0、[REQ-0212 正文](../backlog/entries/REQ-0212-detail-query-needs-sync-index-guidance.md)、[作战进度板](lucy-20261203-s2-s3-s4-dependency-progress.md)、[WAL 灌数错题](../lessons/2026-12-06-gday0-uat-runbook-findings.md)、[SQLite Finding 2 诊断](../qa/uat/suites/sqlite-connection-full-loop/runs/2026-12-06-finding2-diagnosis.md)、[BTO r2 跑次](../qa/uat/suites/bulk-table-onboard/runs/2026-12-07-cursor-bto-r2/report.md)、[SQL Server r1 跑次](../qa/uat/suites/sqlserver-connection-full-loop/runs/2026-12-07-antigravity-mssql-r1/report.md)、[ClickHouse/DuckDB r1 跑次](../qa/uat/suites/analytical-connectors-full-loop/runs/2026-12-07-antigravity-ana-r1/report.md)、[QLA r3 跑次（未提交）](../qa/uat/suites/mcp-query-limit-user-autonomy/runs/2026-12-06-cursor-qla-r3/report.md)、[WRC Gate A v3c 复验](../qa/uat/suites/wide-role-cartesian-elimination/runs/2026-12-07-v3c-wrc-bind-narrow-cycle/report.md)、[PATCH 分段剖析](../qa/uat/suites/wide-role-cartesian-elimination/runs/2026-12-07-patch-stage-profile/report.md)、[REQ-0171 缺陷登记 D171-01…05](../backlog/entries/REQ-0171-control-data-plane-decoupling.md)；分支 `lucy-v0.40` @ `dd28cea5`（v0.12 对账）＋ 工作区未提交改动 ＋ 活跃工作树 `fix/control-plane-rss-watermark`（`39c2db18`）／`feat/req0171-wave4a`（`e62c2c0b`） |
+| 基于材料 | [常青需求池](../backlog/README.md)（目标版本 `v0.40.0` **34** 行，含新挂 `REQ-0215`；`REQ-0197` 已改挂 `v0.45.0`）、[归档池](../backlog/archive.md)（`0123`/`030-110`/`030-102` 3 条 0.35 补证全部沉降）、[v0.40.0 范围单](../releases/v0.40.0-scope.md)、各 Spec 头部「阶段／状态」、[测试台 INDEX](../qa/uat/INDEX.md)、[0.40 核心方向](lucy-20261204-lucy-0-40-core-direction.md)、[Roadmap Checklist](lucy-20261204-lucy-0-40-roadmap-progress-checklist.md)、[G-SUITE 收口 Plan](../plans/lucy-20261206-g-suite-closure-execution-plan.md)、[WRC01 修复 Plan v1.2](../plans/lucy-20261206-wrc01-agents-patch-rss-remediation-plan.md)、[REQ-0192 r4／收口](../qa/uat/suites/mcp-query-limit-user-autonomy/runs/2026-12-08-cursor-qla-r4/report.md)、活跃工作树（`feat/req0171-wave4a`、`feat/hph-b1-int` 等）、`lucy-v0.40 @ edc17877`（v0.14 对账；0192 r4 候选钉 `d24b6c2f`） |
 | 适用范围 | 0.40 锁仓前，把目标版本为 `v0.40.0` 的在途条目分批推进到 S5（或明确去向）的排期决策 |
 | 输出位置 | `docs/roadmap/lucy-20261206-v040-s5-batch-plan.md`；交互版 Canvas 副本 [`assets/lucy-20261206-v040-s5-batch-plan.canvas.tsx`](assets/lucy-20261206-v040-s5-batch-plan.canvas.tsx) |
-| 变更 | v0.14（2026-12-08）：`REQ-0192` r4（`d24b6c2f` `gitDirty=false`，接受 kscc）升 S5，移出 §4 在途表，计入 §4.1；在途 22 → 21。v0.13（2026-12-07 22:40）：① 更正统计：`REQ-0162`／`0196`／`0115` 为 S5（UAT PASS，证据已落盘，2026-12-07 收口），移出在途表与批 0，计入 §4.1；在途 25 行 → 22 行，批 0 仅余 `REQ-0192` 登记与三条台账提交（不计在途）。② 复核 `0171`／`0172`／`0173`：仓库现值仍为 S4／FAIL（Spec 头部与 INDEX 一致），本版未改判。v0.12（2026-12-07 22:01）：① 按 `lucy-v0.40 @ dd28cea5` 再对账：`REQ-0161` 升 S5（PASS WITH GAP）、`REQ-0191` 升 S5（r4 严格 PASS）、`REQ-0197` 合入主干（仍 NOT RUN）、`REQ-0213` 纳入（B1 落地，未入范围单）；`REQ-0172` 改按 `dcadf9a` 结果（Gate A 主体过、WRC-03 未过）；`REQ-0171` 改按 `750f43bc`（CDP-01 BLOCKED）；`REQ-0170` 改按 `55181`；`REQ-0202` Gate A 主体过、阶段 S3；`REQ-0148` 取证缺口 BLOCKED；② 水位分支 `39c2db18` 更正为已入主干（v0.11 误写为待合入）；③ 新增 D9（0213 范围与 B2 授权口径不一致）、D10（0197 越序合入追认）；D1 改写为现行剩余问题。v0.11（2026-12-07 11:40）：依赖图阶段码改为 Spec 头部原值；对账 `REQ-0115` 台账与雷达。v0.10（2026-12-07 11:32）：依赖图改版（Spec 编号首行、子项 `▸`、拆分合并框、状态图例）。v0.9（2026-12-07 11:29）：状态对账修订。v0.8（2026-12-07 10:15）：按 `61126d37` 全面对账刷新。v0.7 及以前见 git 历史。
+| 变更 | v0.14.1（2026-12-08）：依赖图补画 `REQ-0183`（P1，无上下游边，S4｜NOT PASS）。v0.14（2026-12-08）：① `REQ-0192` r4（`d24b6c2f` `gitDirty=false`，接受 kscc）升 S5，移出 §4 在途表，计入 §4.1；② `REQ-0197`（Hive）改挂 `v0.45.0`，连接闸现行 **4/4**，§4 不再列 0197；③ 条数对齐现值：池 34／S5 10／§4 **20** 行（不含未排入本表的 `REQ-0215`）。v0.13（2026-12-07 22:40）：① 更正统计：`REQ-0162`／`0196`／`0115` 为 S5（UAT PASS，证据已落盘，2026-12-07 收口），移出在途表与批 0，计入 §4.1；在途 25 行 → 22 行，批 0 仅余 `REQ-0192` 登记与三条台账提交（不计在途）。② 复核 `0171`／`0172`／`0173`：仓库现值仍为 S4／FAIL（Spec 头部与 INDEX 一致），本版未改判。v0.12（2026-12-07 22:01）：① 按 `lucy-v0.40 @ dd28cea5` 再对账：`REQ-0161` 升 S5（PASS WITH GAP）、`REQ-0191` 升 S5（r4 严格 PASS）、`REQ-0197` 合入主干（仍 NOT RUN）、`REQ-0213` 纳入（B1 落地，未入范围单）；`REQ-0172` 改按 `dcadf9a` 结果（Gate A 主体过、WRC-03 未过）；`REQ-0171` 改按 `750f43bc`（CDP-01 BLOCKED）；`REQ-0170` 改按 `55181`；`REQ-0202` Gate A 主体过、阶段 S3；`REQ-0148` 取证缺口 BLOCKED；② 水位分支 `39c2db18` 更正为已入主干（v0.11 误写为待合入）；③ 新增 D9（0213 范围与 B2 授权口径不一致）、D10（0197 越序合入追认）；D1 改写为现行剩余问题。v0.11（2026-12-07 11:40）：依赖图阶段码改为 Spec 头部原值；对账 `REQ-0115` 台账与雷达。v0.10（2026-12-07 11:32）：依赖图改版（Spec 编号首行、子项 `▸`、拆分合并框、状态图例）。v0.9（2026-12-07 11:29）：状态对账修订。v0.8（2026-12-07 10:15）：按 `61126d37` 全面对账刷新。v0.7 及以前见 git 历史。
 
 ## 概览
 
@@ -21,19 +21,19 @@
 - **`160e5945`（`fix/v040-b4-0162-target10k`）**：彻底排除 `target-10k` 2C/4Gi 冷启 `webui-replace`／`startup_deadline`／health flaky 与 `XL=0` 风险，且 `REQ-0162` `bto-r2` 在干净候选（`gitDirty=false`）上 `BTO-R0`＋`BTO-01..08` 全 9 项 **PASS**；
 - **`61126d37`（`feat/v040-p2-connectors-0196-0115`）**：`REQ-0196`（SQL Server）与 `REQ-0115`（ClickHouse／DuckDB）双套件在干净候选（`gitDirty=false`）上均拿到**严格 PASS**（零 Finding），并已将 3 类引擎在支持矩阵晋级 `verified`；工作区同时清理了 `data-sources.html` 对 Oracle／Athena 的过度承诺。
 
-按台账现值（2026-12-08，`lucy-v0.40 @ d24b6c2f`），`v0.40.0` 目标共 **34 行**：S5 精确 **10 行**（含 `0161`、`0191`、`0162`、`0196`、`0115`、`0192`），S5.func **5 行**（其中 `0148`、`030-091` 为缺证），其余 **19 行**在途。本计划 §4 列 **21 行** ＝ 19 在途 ＋ 2 条 S5.func 缺证；`0162`／`0196`／`0115`／`0192` 已 S5 收口，不计在途。新纳入的 `REQ-0213` 为伞形高压加固，B1 已落地。
+按台账现值（2026-12-08，`lucy-v0.40 @ edc17877`），`v0.40.0` 目标共 **34 行**：S5 精确 **10 行**（含 `0161`、`0191`、`0162`、`0196`、`0115`、`0192`），S5.func **5 行**（其中 `0148`、`030-091` 为缺证），其余 **19 行**在途（含尚未列入本表的 `REQ-0215`）。本计划 §4 列 **20 行** ＝ 18 在途 ＋ 2 条 S5.func 缺证；`0162`／`0196`／`0115`／`0192` 已 S5 收口，不计在途；`0197` 已改挂 `v0.45.0`。新纳入的 `REQ-0213` 为伞形高压加固，B1 已落地。
 
 结论有三点：
 
-1. **`0162`／`0196`／`0115` 已 S5 收口（UAT PASS，证据落盘），不再计在途；仅差台账提交。** 批 0 另需登记 `0192`。连接闸现行雷达 4/5，`GAP-CONN-PREMATURE` 已清零。
+1. **`0162`／`0196`／`0115`／`0192` 已 S5 收口，不再计在途。** 前三条仍差台账提交；`0192` 已按干净候选 r4（PASS WITH FINDINGS，接受 kscc）收口。连接闸现行 **4/4**（Hive 已移 `v0.45.0`），`GAP-CONN-PREMATURE` 已清零。
 2. **波次 1 仍是唯一核心大阻塞（余 3 条 FAIL）。** 水位修复 `39c2db18` 已入主干；`dcadf9a` 上 Gate A 主体（WRC-01／02）通过，但 WRC-03 缺权威证明、追加负载仍两次 RSS 替换；`0171`（CDP-01 注入面 BLOCKED）与 `0173` 仍 FAIL。`0161` 已 S5（PASS WITH GAP）。顺序不变：批 1 出口 → 批 2A（WRC → CDP → RWD）→ 批 2B。
 3. **连接闸 4/4 已全部严格 PASS（Hive 已移至 `v0.45.0`）。** 2026-12-08 委托人授权将 `REQ-0197`（Hive）移至 `v0.45.0` 上线，不再要求 `0.40` 上线；0.40 连接闸 4 类引擎（SQLite／SQL Server／ClickHouse／DuckDB）均已严格 PASS，`REQ-0190` 仅待文书闭口。
 
-各条现值以 Spec 头部和测试台 INDEX 为准，本文件是 2026-12-07 22:01（`lucy-v0.40 @ dd28cea5` ＋ 工作区未提交改动）的快照；条数与池口径依赖未提交工作区（`0162`／`0196`／`0115` 台账收口、`data-sources.html` 清理等）。
+各条现值以 Spec 头部和测试台 INDEX 为准，本文件是 2026-12-08（`lucy-v0.40 @ edc17877`；0192 r4 钉 `d24b6c2f`）的快照；`0162`／`0196`／`0115` 台账收口记录等仍有工作区未提交项。
 
 ## 1. 范围与口径
 
-- 范围：常青池目标版本 `v0.40.0` 在途条目（§4 列 21 行，含新纳入的 `REQ-0213`；已去掉已 S5 的 `REQ-0161`、`REQ-0191`、`REQ-0162`、`REQ-0196`、`REQ-0115`、`REQ-0192`）。0.35 补证 3 条已全部清账沉降归档，不再占名额。
+- 范围：常青池目标版本 `v0.40.0` 在途条目（§4 列 20 行，含新纳入的 `REQ-0213`；已去掉已 S5 的 `REQ-0161`、`REQ-0191`、`REQ-0162`、`REQ-0196`、`REQ-0115`、`REQ-0192`，以及改挂 `v0.45.0` 的 `REQ-0197`；`REQ-0215` 暂未排入本表）。0.35 补证 3 条已全部清账沉降归档，不再占名额。
 - 「推进到 S5」按 [DEVELOPMENT「开发台漏斗阶段码」](../governance/DEVELOPMENT.md) 的 S5 准入：测试台必做套件实测 PASS、PASS WITH GAP 或 PASS WITH FINDINGS，且 `runs/` 有落盘证据；工程门禁类可用单测或实测出口。
 - 核心闸口径比 S5 更严：连接闸只认严格 PASS（委托人 2026-12-06 确认）；体验闸要求 B 档（`target-10k`）真实前台浏览器复验；规模闸除 `REQ-0162` 现行 2k–5k 合同外，还要求 ≥8k 升档合同、后台进程有界、宽角色 ≥5,000 表达标与 `REQ-0202` 压测全套 PASS。
 - 0.40 准入纪律：波次 1 四条核心底座测试台未全绿前，禁止向非核心条目发放新的开发授权。已有开发授权的条目只复测，不受影响；若因安全缺陷须破例（如 `REQ-0183` G08），须委托人明示豁免。
@@ -76,9 +76,10 @@ flowchart LR
   N0191["REQ-0191<br/>SQLite 闭环<br/>S5｜PASS"]
   N0196["REQ-0196<br/>SQL Server 闭环<br/>S5*｜严格 PASS（未提交）"]
   N0115["REQ-0115<br/>ClickHouse／DuckDB<br/>S5*｜严格 PASS（未提交）"]
-  N0197["REQ-0197<br/>Hive 实机认证（已合入）<br/>S3｜NOT RUN"]
+  N0197["REQ-0197<br/>Hive（已改挂 v0.45.0）<br/>S3｜不挡 0.40"]
   N0213["REQ-0213<br/>高压稳定性加固（伞形）<br/>S3｜NOT PASS"]
   N0190["REQ-0190<br/>连接闸伞形总册<br/>S1｜由子项承载"]
+  N0183["REQ-0183<br/>MCP 明细 grain 诚实<br/>S4｜NOT PASS"]
 
   WR --> N0172
   WR --> N0171
@@ -121,7 +122,7 @@ flowchart LR
   N0191 --> N0190
   N0196 --> N0190
   N0115 --> N0190
-  N0197 --> N0190
+  N0197 -.-> N0190
   N0171 --> N0197
   N0197 -.-> N028
   N0171 -.-> N0213
@@ -133,9 +134,9 @@ flowchart LR
   classDef dev fill:#f3f4f6,stroke:#6b7280,color:#111
   classDef gate fill:#fff,stroke:#2563eb,stroke-width:2px,color:#111
   class K10,C10K,N0187,N0162,N0191,N0196,N0115,N0161 done
-  class N0172,N0171,N0173,N0143,N096,N082,N083,N084,N090,N0170 fail
-  class WR,AG,N0148,N098,N091,N099 test
-  class F07B,U8K,S02,R212,N0128,N028,N0202,N0197,N0190,N0213 dev
+  class N0172,N0171,N0173,N0143,N096,N082,N083,N084,N090,N0170,N0183 fail
+  class WR,AG,N0197,N0148,N098,N091,N099 test
+  class F07B,U8K,S02,R212,N0128,N028,N0202,N0190,N0213 dev
   class W1,UX gate
 ```
 
@@ -147,25 +148,25 @@ flowchart LR
 - **准入链**：波次 1 余 3 条（`0171`、`0172`、`0173`）全绿（批 2A 出口）→ 才能给 0128、030-028 发开发授权，也才能按现行口径开跑 0170 的 AOC。
 - **规模与体验链**：`target-10k` 冷启稳定性与 `XL=0` 风险已由 `160e5945` 根治（24s 就绪、`0× webui-replace`、`XL=12,000` 表），`REQ-0162` 现行 2k–5k 合同已完成 `bto-r2` 全 9 项 PASS 并合入主干、转批 0 文书收口；规模闸转绿仍须完成 ≥8k 升档合同（D4）、后台进程有界（0133/0134/0156 B 档）、`0172` 5k 宽角色复验与 `REQ-0202` 503／504 高水位压测全绿。`REQ-0202` 拆段推进：不抢批 1；批 1 过即紧贴批 2A 同镜像提前跑 Tier 1–2（`HWS-01..05`）早排雷，Tier 3（`HWS-06..07`）与整套 S5 关门落位批 4。体验闸在 `target-10k` 上用浏览器复验 10 锚点（强依赖 0143，波次 1 全绿为软依赖，冷启前置已畅通）。
 - **高压加固链（REQ-0213）**：B1 在候选分支 `feat/hph-b1-int`（`f83fa719`）落地，8/8 PASS；`HWS-01` 树峰值 612.25 MiB 待 B2 `D171-07` 闭环。B2–B4 是否授权见 D9；该项尚未入 v0.40.0 范围单。
-- **连接闸链**：0191、0196、0115、0197 → 0190。SQLite（0191 r4）、SQL Server、ClickHouse 与 DuckDB 已严格 PASS，连接闸现行 **4/5**。剩余 Hive：代码已于 `dd28cea5` 合入主干（委托人准予，D10），但仍 NOT RUN，其 UDS 代次依赖 `0171` 仍 FAIL。
-- **无上游依赖（不画进图）**：零前置 9 条已 9/9 全部清账。`REQ-0192` 已于 2026-12-08 按 r4 收口。当前仅余 `REQ-0183`（P1 等 D3 裁定）。
+- **连接闸链**：0191、0196、0115 → 0190。SQLite（0191 r4）、SQL Server、ClickHouse 与 DuckDB 已严格 PASS，连接闸现行 **4/4**。`REQ-0197`（Hive）已于 2026-12-08 改挂 `v0.45.0`（代码仍在主干 `dd28cea5`，不挡 0.40 连接闸）。
+- **无上游依赖（图中独立节点）**：零前置 9 条已 9/9 全部清账。`REQ-0192` 已于 2026-12-08 按 r4 收口。当前仅余 `REQ-0183`（P1 等 D3 裁定；已画入依赖图，无入边／出边）。
 
 ## 3. 分批计划
 
 | 批次 | 何时 | 内容 | 出口 |
 |---|---|---|---|
-| 批 0：文书收口与入池 | 立即执行（零开发） | ① **台账提交（不计在途）**：`REQ-0162`（`160e5945`）、`REQ-0196`／`REQ-0115`（`61126d37`）已 S5（UAT PASS，证据落盘），Spec 头部、池阶段与 INDEX 判定已在工作区同步；须提交这些改动及未提交的 S5 收口记录（`docs/reviews/2026-12-07-req0{115,161,162,196}-s5-closure-record.md`），并跑 `pm:gaps:sync`；② `REQ-0192` 已按 r4 收口（2026-12-08，PASS WITH FINDINGS），不再占批 0；③ `REQ-0162` 的 ≥8k 升档合同入池（D4）；`REQ-0183` G08 修复按 D3 裁定另行入池 | 在途 21 行；三条台账提交仍待落盘；`GAP-CONN-PREMATURE` 已清零（SQLite r4 PASS） |
+| 批 0：文书收口与入池 | 立即执行（零开发） | ① **台账提交（不计在途）**：`REQ-0162`（`160e5945`）、`REQ-0196`／`REQ-0115`（`61126d37`）已 S5（UAT PASS，证据落盘），须提交工作区台账／收口记录并跑 `pm:gaps:sync`；② **`REQ-0192` 已按 r4 收口**（2026-12-08，PASS WITH FINDINGS，干净候选 `d24b6c2f`，接受 kscc），不再占批 0；③ `REQ-0162` 的 ≥8k 升档合同入池（D4）；`REQ-0183` G08 修复按 D3 裁定另行入池 | 三条台账提交仍待落盘；`GAP-CONN-PREMATURE` 已清零；批 0 无在途行 |
 | 批 1：宽 Role 与控制面水位修复 | 基本完成，出口未过（水位分支 `39c2db18` 已入主干；`dcadf9a` 上 Gate A 主体通过，WRC-03 与追加负载未过） | `REQ-0172` v1.2 的 T5（`0c4fd4cf`）已合入；水位修复 `39c2db18`（V8 old-gen 预算、`ktx` 子进程收束、常驻 Manifest 共享、周期任务串行化）已在 `lucy-v0.40`。`dcadf9a` 独立候选：Gate A 五次冷启 24/24 写请求、窗口内零替换（WRC-01／02 PASS）；WRC-03 暖预览缺真实权威证明（BLOCKED）；追加负载仍两次 RSS 替换，待同编排对照。单次 PATCH 剖析（`2026-12-07-patch-stage-profile`）证实 11 遍读取解析（即 D171-07）。`feat/req0171-wave4a`（`e62c2c0b`）未入主干。按 D1 决定是否另确权 B 段摘要化 | Gate A 全绿（WRC-03 权威证明、追加负载不替换）；未过则按 D1 另确权 B 段摘要化（另确权） |
 | 批 2A：波次 1 四套核心统一重跑 | 批 1 出口后；同一干净候选（`gitDirty=0`），串行错峰 | 按 WAL 灌数错题的顺序初始化夹具（fresh 卷 → 先灌 legacy → 一次性 `stage-access-wal`），以 `.lucy-access` 计数复核就绪；依次跑 **WRC（0172）→ CDP（0171）→ RWD（0173）** 三套 G-SUITE。`REQ-0161`（LCR）已在统一候选 `e59f9994` 上 PASS WITH GAP 并升 S5，候选变更时才需重跑。全绿即宣告「波次 1 全绿」，立即解锁批 3／批 4，不被非核心复测拖住。**同镜像顺带提前开工 `REQ-0202` Tier 1–2（`HWS-01..05`）**，落盘首份 `runs/` 基线早排雷 | 3 条波次 1 余量（`0171`、`0172`、`0173`）全绿判 S5，并撤除 `0171`、`0173` 的「验证后置」标记；`REQ-0202` 取得 Tier 1–2 首份基线 |
 | 批 2B：同候选非核心复测 | 批 2A 同候选顺带执行（紧随 2A 后） | 复用批 2A 同一干净候选复测 9 条非核心：AWL（0143）、READ-RES（030-096，之后 030-098）、CORE-AVAILABILITY 五条（082／083／084／090／091）、SPX（0148 补证）。单条 FAIL 按处置单写明去向，不回滚波次 1 结论 | 9 条逐条判 S5 或写明去向 |
 | 批 3：R4 复测与准入解锁 | 批 2A 出口（即 R3 出口）后；不必等 2B | `REQ-0170` 的 AOC 属 R4、须另授权，按进度板「待 R3 出口后执行」（提前到只等 `0161` 须 D8 确认）；开跑需三样：LCR-07B 证据、AOC-12 SEED 具名接受（D6）、运行镜像对齐候选。`030-099` 随稳定候选具名接受基线并补 SOAK。`0128`、`030-028` 须等波次 1 全绿才能发开发授权（D7 建议现在改挂 0.45 减噪） | 0170、099 判 S5；两条 S1 有去向 |
 | 批 4：规模闸与体验闸 B 档 | 批 2A 之后（`target-10k` 冷启与 `0162` 2k–5k 均已落地） | `target-10k` 冷启与 `XL=0` 已由 `160e5945` 排雷，`0162` 现行合同转批 0 收口。本批聚焦两道闸终验：① **规模闸关门**：完成 ≥8k 升档合同（D4）、后台进程有界（0133/0134/0156 B 档）、`0172` 5k 宽角色复验，以及 **`REQ-0202` 终验关门**（补跑 Tier 3 `HWS-06..07` 并用锁仓候选复验 Tier 1–2，整套 `HWS-R0`／`01..07` 转 PASS 升 S5）；`REQ-0213` 高压加固 B2–B4 逐批确权后在此闸内闭环（B2 先行，见 D9）；② **体验闸关门**：在 `target-10k` 上用真实前台浏览器复验 10 个锚点（强依赖 0143；波次 1 全绿为软依赖） | 0202 判 S5；0213 B2 闭环 `HWS-01`；规模闸与体验闸全部转绿 |
 | P1：独立小项与 0.35 补证 | 近清零（已完成 8/9，余 1 条） | 0.35 补证（`0123`/`030-110`/`030-102`）已全部沉降归档，零前置 9 条全部清账。仅余 `REQ-0183` 待 D3 裁定（破例修 G08＋补齐 G05/G09/G10/F06，或判 FAIL 转 0.45） | 余 1 条按 D3 裁定收口或转 0.45 |
-| P2：连接闸 | 引擎实机 4/4 已全过（Hive 已移至 0.45） | SQL Server（0196）、ClickHouse／DuckDB（0115）已严格 PASS 并合入 `61126d37`；SQLite（0191）[r4](../qa/uat/suites/sqlite-connection-full-loop/runs/2026-12-07-codex-sqlite-r4/report.md) 严格 PASS。**`REQ-0197`（Hive）** 已于 2026-12-08 经委托人授权移至 `v0.45.0` 上线（不再要求 `0.40` 上线；`dd28cea5` 代码保留，正式 UAT 随 `0.45` 推进）。 | 核对 `GAP-DOC-OVERPROMISE` 清零后按总册条件闭口 `0190`，连接闸 4/4 |
+| P2：连接闸 | 引擎实机 4/4 已全过（Hive 已移至 0.45） | SQL Server（0196）、ClickHouse／DuckDB（0115）已严格 PASS 并合入 `61126d37`；SQLite（0191）[r4](../qa/uat/suites/sqlite-connection-full-loop/runs/2026-12-07-codex-sqlite-r4/report.md) 严格 PASS。**`REQ-0197`（Hive）** 已于 2026-12-08 经委托人授权移至 `v0.45.0`（不再要求 0.40 上线）。`REQ-0190` 仅待手册／文档提交后闭口 | `0190` 文书闭口（4/4 引擎已严格 PASS） |
 
-条数核对（台账剩余在途）：§4 表 21 行＝批 2A 3 行（`0172`、`0171`、`0173`）＋批 2B 9 行（`0143`、`030-096`、`098`、`082`、`083`、`084`、`090`、`091`、`0148`）＋批 3 4 行（`0170`、`099`、`0128`、`028`）＋批 4 2 行（`0202`、`0213`）＋P1 1 行（`0183`）＋P2 2 行（`0197`、`0190`）。0.35 补证 3 条已全部沉降归档。`0162`／`0196`／`0115`／`0192` 已 S5，不计在途。批 0 不再有在途行。
+条数核对（台账剩余在途）：§4 表 **20 行**＝批 2A 3 行（`0172`、`0171`、`0173`）＋批 2B 9 行（`0143`、`030-096`、`098`、`082`、`083`、`084`、`090`、`091`、`0148`）＋批 3 4 行（`0170`、`099`、`0128`、`028`）＋批 4 2 行（`0202`、`0213`）＋P1 1 行（`0183`）＋P2 1 行（`0190`）。0.35 补证 3 条已全部沉降归档。`0162`／`0196`／`0115`／`0192` 已 S5，不计在途；`0197` 已改挂 `v0.45.0`。批 0 不再有在途行。`REQ-0215`（Help Center）已挂 `v0.40.0` 但尚未排入本表。
 
-## 4. 逐条明细（剩余在途 21 条）
+## 4. 逐条明细（剩余在途 20 条）
 
 「工作类型」：文书＝只写记录／同步台账；补证＝补前台／分列计时等证据；重跑＝代码已在，复测即可；开发＝还要改代码；决策＝先要委托人裁定。
 
