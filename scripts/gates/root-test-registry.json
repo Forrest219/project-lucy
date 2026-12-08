@@ -94,6 +94,16 @@
       "reason": null
     },
     {
+      "path": "scripts/e2e/__tests__/adapter-kscc-ksxc.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none",
+      "command": "node --test scripts/e2e/__tests__/adapter-kscc-ksxc.test.mjs",
+      "gate": "k8s-static",
+      "gateCommand": "npm run test:e2e-harness",
+      "reason": null
+    },
+    {
       "path": "scripts/e2e/__tests__/answer-assertions.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
@@ -1064,6 +1074,16 @@
       "reason": null
     },
     {
+      "path": "scripts/runtime/patch-ktx-duckdb-json-safe-compat.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only under a temporary directory",
+      "command": "node --test scripts/runtime/patch-ktx-duckdb-json-safe-compat.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/runtime/patch-ktx-notion-client-cjs.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
@@ -1779,6 +1799,96 @@
       "environment": "deterministic",
       "sideEffects": "writes access configuration only under a temporary directory",
       "command": "node --test scripts/upgrade/migrate-implicit-sensitive-prefix.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/mip-admin-bootstrap.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes credential files only under a temporary directory",
+      "command": "node --test scripts/uat/__tests__/mip-admin-bootstrap.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/attachment-fetch.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "spawns a local mock gateway and writes downloads only under a temporary directory",
+      "command": "node --test scripts/uat/attachment-fetch.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/attachment-ref-contract-check.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads the tracked attachment fixture database",
+      "command": "node --test scripts/uat/attachment-ref-contract-check.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/attachment-ref-gateway.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "binds a local mock gateway on an ephemeral port",
+      "command": "node --test scripts/uat/attachment-ref-gateway.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/context-default-adoption-run.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads tracked adoption fixtures",
+      "command": "node --test scripts/uat/context-default-adoption-run.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/uat-read-res-09-matrix.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none",
+      "command": "node --test scripts/uat/uat-read-res-09-matrix.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/uat-read-res-09c-window.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none",
+      "command": "node --test scripts/uat/uat-read-res-09c-window.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/uat-read-res-09e-write-read.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none",
+      "command": "node --test scripts/uat/uat-read-res-09e-write-read.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/uat-read-res-10-boundary.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none",
+      "command": "node --test scripts/uat/uat-read-res-10-boundary.test.mjs",
       "gate": "workflow-contracts",
       "gateCommand": "npm run test:root-contracts",
       "reason": null
