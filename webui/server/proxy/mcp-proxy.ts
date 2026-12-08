@@ -2736,13 +2736,14 @@ function budgetExhaustedLineFor(visibleTools: ReadonlySet<string>, hideBegin: bo
 }
 
 /**
- * P1-77 候选 B。未设置 `LUCY_CONTEXT_ADOPTION_INSTRUCTIONS` 时为候选 A，不下发本节。
- * 仅 `1` 或 `true` 打开。事实源是 `data-qa-instructions.md`「业务上下文默认采用」。
+ * P1-77 候选 B（Spec v1.2③：产品默认即 B）。未设置 `LUCY_CONTEXT_ADOPTION_INSTRUCTIONS`
+ * 时下发本节；仅 `0` 或 `false` 关闭为候选 A（UAT A 侧显式关闭），`1`／`true` 显式打开。
+ * 事实源是 `data-qa-instructions.md`「业务上下文默认采用」。
  * 纯静态文本：握手内不做任何 Wiki／Skill 检索或正文读取。
  */
 export function contextAdoptionInstructionsEnabled(): boolean {
   const raw = String(process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS ?? "").trim().toLowerCase();
-  return raw === "1" || raw === "true";
+  return raw !== "0" && raw !== "false";
 }
 
 /** 候选 A 去掉 md 回退中的同主题中文节；候选 B 原样返回。 */

@@ -1156,29 +1156,32 @@ roles:
   });
 });
 
-describe("P1-77 候选 A：LUCY_CONTEXT_ADOPTION_INSTRUCTIONS 默认关闭", () => {
-  it("未设置时基础指引不含 Business Context Adoption，设为 1 或 true 时下发整段", async () => {
+describe("P1-77 候选 B：LUCY_CONTEXT_ADOPTION_INSTRUCTIONS 默认开启（Spec v1.2③）", () => {
+  it("未设置时基础指引下发整段；显式 0 或 false 才关闭为候选 A", async () => {
     const mcp = await import("../proxy/mcp-proxy");
+    const on = mcp.buildBasicInstructions();
+    expect(on).toContain(mcp.CONTEXT_ADOPTION_RULE_LINES.join("\n"));
+    expect(mcp.buildBasicInstructions()).toBe(on);
+
+    process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS = "0";
     const off = mcp.buildBasicInstructions();
     expect(off).not.toContain("## Business Context Adoption");
     expect(off).not.toContain("[C1a]");
-    expect(mcp.buildBasicInstructions()).toBe(off);
-
-    process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS = "1";
-    const on = mcp.buildBasicInstructions();
-    expect(on).toContain(mcp.CONTEXT_ADOPTION_RULE_LINES.join("\n"));
-    expect(on).not.toBe(off);
-
-    process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS = "true";
-    expect(mcp.buildBasicInstructions()).toBe(on);
+    expect(off).not.toBe(on);
 
     process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS = "false";
     expect(mcp.buildBasicInstructions()).toBe(off);
+
+    process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS = "true";
+    expect(mcp.buildBasicInstructions()).toBe(on);
 
     delete process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS;
     const { readFile } = await import("node:fs/promises");
     const md = await readFile(new URL("../../config/data-qa-instructions.md", import.meta.url), "utf8");
     expect(md).toContain("## 业务上下文默认采用");
+    expect(mcp.applyContextAdoptionMarkdown(md)).toBe(md);
+
+    process.env.LUCY_CONTEXT_ADOPTION_INSTRUCTIONS = "0";
     const fallbackOff = mcp.applyContextAdoptionMarkdown(md);
     expect(fallbackOff).not.toContain("## 业务上下文默认采用");
     expect(fallbackOff).not.toContain("[C1a]");
