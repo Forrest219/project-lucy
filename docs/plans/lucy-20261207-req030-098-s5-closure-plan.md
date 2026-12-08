@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 执行编排 Plan / v0.4（Codex 复核 W-1…W-9 已修＋2026-12-08 委托人精简决议＋残留条款清理） |
 | 日期 / 功能编号 | 2026-12-08 / P1-77／REQ-030-098 |
-| 状态 | v0.4（对齐 [Spec v1.2](../specs/lucy-20261123-default-business-context-adoption-spec.md) 解耦修订；Codex 复核 W-1…W-9 已修＋2026-12-08 委托人精简决议落地）。P0 完成：SC-08 六分支快照与单测、B2 判定器 28/28、采集器 convert 离线回放（kscc 判 02–04 FAIL／02E–04E PASS）、默认组夹具 seed/cleanup 全绿（`a792b8a4`）、P0-7 开关默认裁定落地（2026-12-08 委托人裁定「默认开启」，unset＝B，`0`/`false`＝A，`adaac083`）、P0-4b run 在线采集 dry-run 链路验证（[跑次](../qa/uat/suites/context-content/runs/2026-12-08-cursor-098-gb-run-dryrun.md)）。剩余（按精简口径）：`05`／`06` 夹具、宿主冻结物、证据归档。P1 正式 UAT 未开跑。 |
+| 状态 | v0.4（对齐 [Spec v1.2](../specs/lucy-20261123-default-business-context-adoption-spec.md) 解耦修订；Codex 复核 W-1…W-9 已修＋2026-12-08 委托人精简决议落地）。**P0 出口已达成（2026-12-08）**：SC-08 快照与单测、B2 28/28、convert 离线回放、默认组＋05／06 夹具 seed/cleanup 全绿（`a792b8a4`／`0045f9ec`）、P0-7 开关默认落地（`adaac083`）、P0-4b run 链路 dry-run（[跑次](../qa/uat/suites/context-content/runs/2026-12-08-cursor-098-gb-run-dryrun.md)）、宿主冻结（[冻结清单](../qa/uat/suites/context-content/runs/2026-12-08-098-host-freeze.md)）、证据归档（[artifacts](../qa/uat/suites/context-content/runs/2026-12-08-artifacts/README.md)）。P1 正式 UAT 未开跑。 |
 | 阶段 | **开发台 S4.1**｜测试台默认组 **NOT RUN**（[INDEX](../qa/uat/INDEX.md#默认使用业务上下文)） |
 | 授权边界 | 本文件只编排已有授权范围内的测程／夹具补齐与正式 UAT 执行顺序。P0-7 开关默认裁定已于 2026-12-08 由委托人裁定「默认开启」并落地（Spec v1.2③ 合同落地，`adaac083`）；正式 `UAT-CTX-DEFAULT-*` 的解锁条件＝**P0 出口**，不再要求 REQ-030-096 候选 A 的封存回执。G-B…G-F 按 2026-12-08 委托人「授权精简」决议执行（见下节）；精简不改 SC-01–08 证据要求。`scripts/uat/` 测程与夹具补齐在既有 2026-11-23 授权范围内。 |
 | 验收 | SC-01–08 逐项证据见本文「验收」小节；S5 准入以测试台必做项全过＋落盘跑次为准 |
@@ -37,8 +37,8 @@
 | ~~G-A~~ | ✅ **已裁定并落地（2026-12-08）**：委托人裁定「默认开启，给 agent 输入上下文」；`contextAdoptionInstructionsEnabled()` 语义翻转为 unset＝B、显式 `0`／`false`＝A；契约单测 33/33 pass，回执 `inbox/uat-ctx-default-2026-12-08/p07-switch-default-ruling.md` | 已解除 SC-01 冻结阻塞 | — |
 | ~~G-B~~ | ✅ **已实现并 dry-run 验证（2026-12-08）**：run wrapper（spawn 宿主 adapter stream-jsonl 直连 Proxy → 轨迹落盘 → 判定器 schema 回执）；审计关联＝事后对账（tool＋user_id＋用例时间窗，`access_log` 命中，规则随回执披露）；`npm run uat:ctx-default:run`；同时修复 convert 的 `answer{text}` schema 偏差与 kscc `${VAR}` 插值。链路证据见 [跑次](../qa/uat/suites/context-content/runs/2026-12-08-cursor-098-gb-run-dryrun.md) | 已解除正式跑次阻塞 | — |
 | ~~G-C~~ | ✅ **已完成（2026-12-08）**：05 独立 Source/角色（口径写入语义度量 `effective_order_count`；无 Wiki/Skill 工具通道）＋06 五态夹具（未命中/工具级无权限/读取失败 chmod 注入/冲突双页/Skill 缺失）＋分身份探针（05 effective＝3〔无日期窗〕、06 readFail isError＝true）；`expected-06.json` 生成。发布门根因（grain/measure 须声明源输出列）与 05 角色顺序问题已定位修复，见 [事故注记](../../../inbox/uat-ctx-default-2026-12-08/incident-gate-overlay-blocked.md) | seed 全绿（nonce `412bb34e`）＋cleanup 全 200 | — |
-| G-D | **宿主冻结物** → **精简实现**：并入 run 的 declarative 配置与跑次报告头部（adapter probe 自动生成），不另立文档 | P0-6 | ~0.25 天 |
-| G-E | **证据归档** → **精简实现**：仅归档六份 initialize 快照＋B2 判定 JSON＋P0-7 回执至 committed `runs/` 侧工件，INDEX 改指 committed 路径 | 台账可追溯性 | ~0.25 天 |
+| ~~G-D~~ | ✅ **已完成（2026-12-08）**：宿主冻结＋PERF／MIX 预登记见 [runs/2026-12-08-098-host-freeze.md](../qa/uat/suites/context-content/runs/2026-12-08-098-host-freeze.md)；ksxc adapter 增 `LUCY_E2E_KSXC_MODEL`→`-m` 钉模型 | — | — |
+| ~~G-E~~ | ✅ **已完成（2026-12-08）**：SC-08 快照＋B2 回执＋P0-7 回执＋回放回执＋expected-06＋事故注记归档至 [runs/2026-12-08-artifacts](../qa/uat/suites/context-content/runs/2026-12-08-artifacts/README.md)；INDEX 改指 committed 路径 | — | — |
 | G-F | **冻结构建前置** → **精简实现**：`git worktree` 从 HEAD 切干净 checkout 出构建（其他席位在途文件不受影响）；冻结指针记录 HEAD＋dirty 清单（仅记录，不作带 dirty 开跑许可） | P1-1 输入 | ~0.25 天 |
 
 ### 2026-12-08 精简决议（委托人授权）
@@ -79,13 +79,13 @@
 |---|---|---|---|---|
 | P0-1 | 口径对齐（台账统一 NOT RUN＋解耦去向） | 三处台账一致 | 0.5 天 | ✅ 完成 |
 | P0-2 | SC-08 工程取证（六分支注入快照＋单测＋lint 回执） | 单测 exit 0＋六份快照＋`lint:spec-docs`／`lint:terminology` 回执落盘 | 1 天 | ✅ 完成（G-E 归档待办） |
-| P0-2b | G-E 证据归档：SC-08 快照＋B2 判定 JSON＋P0-7 回执归档至 committed `runs/` 侧工件，INDEX 改指 committed 路径 | INDEX 无 gitignored 引用 | 0.25 天 | ⬜ G-E |
+| P0-2b | G-E 证据归档：SC-08 快照＋B2 判定 JSON＋P0-7 回执归档至 committed `runs/` 侧工件，INDEX 改指 committed 路径 | INDEX 无 gitignored 引用 | 0.25 天 | ✅ 完成 |
 | P0-3 | B2 判定器复核 | calibrate 28/28＋单测 27/27 回执 | 0.5 天 | ✅ 完成 |
 | P0-4a | 采集器 convert（离线回放） | 历史轨迹可复算判定 | 2 天 | ✅ 完成 |
 | P0-4b | 采集器 run（在线采集，精简＝wrapper＋事后对账） | 正式跑次一键采集＋对账规则披露；回执符合判定器 `cda-receipts/1`（`answer{text}`、同一单调时钟毫秒时间戳、显式 `plan.hosts`＝[kscc, ksxc]，覆写判定器旧默认） | 0.5–1 天 | ✅ 完成（dry-run 链路验证，见 [跑次](../qa/uat/suites/context-content/runs/2026-12-08-cursor-098-gb-run-dryrun.md)） |
 | P0-5a | 默认组夹具（合成表／语义／Wiki／双 Skill／探针／清理） | seed/cleanup 全绿回执 | 2–3 天 | ✅ 完成 |
 | P0-5b | `05` 独立角色＋Source、`06` 五类故障控制、分身份探针（各用例独立身份或重置代次，对表 [fixtures](../qa/uat/suites/context-content/fixtures.md) 身份隔离口径） | 05＋06 夹具与分身份探针全通；seed/cleanup 全绿 | ~0.5 天 | ✅ 完成 |
-| P0-6 | 宿主与时钟冻结（精简＝并入 run 配置与跑次报告头部） | 冻结物随跑次自动产出 | ~0.25 天 | ⬜ G-D |
+| P0-6 | 宿主与时钟冻结（精简＝并入 run 配置与跑次报告头部） | 冻结清单＋PERF／MIX 预登记落盘 | ~0.25 天 | ✅ 完成 |
 | P0-7 | A/B 开关默认裁定与落地（2026-12-08 委托人裁定「默认开启」） | 产品默认＝B 的事实核验回执 | 0.5 天 | ✅ 完成 |
 
 **P0 出口**：SC-08 与判定器工程证据齐；夹具与采集器一键复跑；开关默认与 Spec v1.2 一致；台账无漂移。**≠ UAT PASS**，不改变 `S4.1`。

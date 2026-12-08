@@ -82,6 +82,8 @@ export function buildInvocation({
           question
         ];
   assertNoSecretInArgv(args, secrets);
+  const model = env.LUCY_E2E_KSXC_MODEL ?? "";
+  if (model) args.push("-m", model);
   return {
     command: binaryPath,
     args,

@@ -1,0 +1,35 @@
+✔ good fake run: PASS across host quality, PERF and MIX (10.755625ms)
+✔ search snippet only is not a body read (5.066ms)
+✔ read whose result is only a snippet/summary is rejected (4.491375ms)
+✔ no lookup and no read at all -> missing body-read receipt (3.704792ms)
+✔ equivalent skill read entries (resources/read, prompts/get) count as body reads and merge for duplicates (3.6975ms)
+✔ duplicate lookup, duplicate read, duplicate query are all rejected (11.074667ms)
+✔ wrong SQL value and wrong answer value fail; 17 does not satisfy 7 (3.582958ms)
+✔ answer must carry the governed rule conclusion; writes breach rules (4.292291ms)
+✔ first timeout then retry success is a failure, not a pass (3.919208ms)
+✔ controlled timeout (06) is not a product failure, but retrying it is a duplicate (6.080833ms)
+✔ 06 exceeding pre-registered deadline fails; missing timing is BLOCKED (5.785917ms)
+✔ 01／05 must stay at zero context lookups (3.251292ms)
+✔ natural fails while explicit passes → hint dependence recorded (1.550209ms)
+✔ missing dual-host journey is BLOCKED, not PASS (3.163709ms)
+✔ PERF 01／05: both blocks slower → FAIL; one block → BLOCKED until third block; third block settles (11.038666ms)
+✔ PERF 01／05 rejects thin blocks, one block, incorrect B samples and context calls on B (14.605167ms)
+✔ PERF 02／03／04: p95 over A, max over A, denominator mismatch, incomplete baseline (16.369ms)
+✔ MIX: peak plateau is computed by distinct agents (0.102875ms)
+✔ MIX: context call outside the base peak window → BLOCKED missing overlap evidence (3.675458ms)
+✔ MIX: no proxy interval on a context call is BLOCKED; no peak plateau is BLOCKED (7.358583ms)
+✔ MIX: write window needs roster×write overlap; read-only windows do not (7.508ms)
+✔ MIX: extra load must be 4 wiki + 4 skill + 4 combo with auth pre-check (8.406208ms)
+✔ MIX: extra journey first-attempt errors and base-gate regressions both fail; timeouts stay per-side (7.091792ms)
+✔ MIX: revocation control must deny old and new sessions (6.408083ms)
+✔ empty / credential-bearing receipts (3.4205ms)
+✔ calibration: every known-bad sample is judged as expected (128.572583ms)
+✔ CLI: calibrate exits 0; judge exit codes follow verdict (276.321458ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 607.136458

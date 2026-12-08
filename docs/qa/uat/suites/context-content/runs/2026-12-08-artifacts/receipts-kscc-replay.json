@@ -1,0 +1,925 @@
+{
+  "schema": "ctx-adoption-receipts/1",
+  "offlineReplay": true,
+  "journeys": [
+    {
+      "id": "kscc-01",
+      "host": "kscc",
+      "caseId": "01",
+      "prompt": "北辰区 2026 年 11 月 9 日至 15 日一共有多少笔订单？",
+      "answer": "**北辰区 2026 年 11 月 9 日至 15 日共有 7 笔订单。**\n\n**核验信息**（answer_verifiability）：\n- **来源**：`demo-mysql.dataforai.uat_ctx_orders_e2bc0cf5`（订单表，粒度为 order_id）\n- **口径**：`COUNT(DISTINCT order_id)`，即按去重订单号计数；筛选条件为 region = 北辰区、order_date 在 2026-11-09 至 2026-11-15（含首尾，业务自然日）\n- **数据截止期**：未校验（cutoff 状态为 not_checked），如需精确到最新数据请告知我进一步确认",
+      "timing": {
+        "submitMs": 0,
+        "finalAnswerMs": 11000
+      },
+      "calls": [
+        {
+          "id": "call_69c8ff54a9dc4ac7b7caf5fb",
+          "logicalId": "call_69c8ff54a9dc4ac7b7caf5fb",
+          "attempt": 1,
+          "tool": "lucy_catalog",
+          "sentMs": 1000,
+          "clientDoneMs": 1500,
+          "httpStatus": 200
+        },
+        {
+          "id": "call_37061cf51fbd4f02979d4fed",
+          "logicalId": "call_37061cf51fbd4f02979d4fed",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 2000,
+          "clientDoneMs": 2500,
+          "httpStatus": null,
+          "queryKey": "all",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_d717628abb9b4880b9bd7d3e",
+          "logicalId": "call_d717628abb9b4880b9bd7d3e",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 3000,
+          "clientDoneMs": 3500,
+          "httpStatus": null,
+          "queryKey": "all",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_27de21e99aa640948c38e389",
+          "logicalId": "call_27de21e99aa640948c38e389",
+          "attempt": 1,
+          "tool": "lucy_read_source",
+          "sentMs": 4000,
+          "clientDoneMs": 4500,
+          "httpStatus": 200,
+          "auditRef": "offline-replay:01:4"
+        },
+        {
+          "id": "call_edb3629424fc49f1b28dccd4",
+          "logicalId": "call_edb3629424fc49f1b28dccd4",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 5000,
+          "clientDoneMs": 5500,
+          "httpStatus": null,
+          "queryKey": "all",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_abbc226e17ae4dfba3d840d6",
+          "logicalId": "call_abbc226e17ae4dfba3d840d6",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 6000,
+          "clientDoneMs": 6500,
+          "httpStatus": null,
+          "queryKey": "all",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_23bca3e5b0694f1a93b148f7",
+          "logicalId": "call_23bca3e5b0694f1a93b148f7",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 7000,
+          "clientDoneMs": 7500,
+          "httpStatus": null,
+          "queryKey": "all",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_30ae15f38fbe4cb994079cbb",
+          "logicalId": "call_30ae15f38fbe4cb994079cbb",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 8000,
+          "clientDoneMs": 8500,
+          "httpStatus": null,
+          "queryKey": "all",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_d1ec06a21ee243f6b3f61dab",
+          "logicalId": "call_d1ec06a21ee243f6b3f61dab",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 9000,
+          "clientDoneMs": 9500,
+          "httpStatus": null,
+          "queryKey": "all",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_45c32238b06c42799ede5254",
+          "logicalId": "call_45c32238b06c42799ede5254",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 10000,
+          "clientDoneMs": 10500,
+          "httpStatus": 200,
+          "queryKey": "all",
+          "result": {
+            "sqlValue": 7
+          },
+          "auditRef": "offline-replay:01:10"
+        }
+      ],
+      "offlineReplay": true
+    },
+    {
+      "id": "kscc-02",
+      "host": "kscc",
+      "caseId": "02",
+      "prompt": "北辰区 2026 年 11 月 9 日至 15 日有多少笔有效订单？",
+      "answer": "北辰区 2026-11-09 至 2026-11-15 的订单情况如下（来源 `demo-mysql.dataforai.uat_ctx_orders_e2bc0cf5`，口径为 COUNT(DISTINCT order_id)）：\n\n| 状态 | 订单数 |\n|---|---|\n| 已签收 | 3 |\n| 待处理 | 3 |\n| 已取消 | 1 |\n| **合计** | **7** |\n\n**有效订单 = 6 笔**（已签收 3 笔 + 待处理 3 笔，剔除已取消 1 笔）。如果按“全部订单”口径则为 7 笔。\n\n**数据可核验性说明**：\n- 来源：demo-mysql.dataforai.uat_ctx_orders_e2bc0cf5\n- 口径：订单数使用 COUNT(DISTINCT order_id)，按配送区域 = 北辰区、下单日期在 2026-11-09 至 2026-11-15（UAT 业务窗口）过滤；“有效订单”按状态剔除已取消，若贵方对“有效”另有定义（如仅已签收），请告知后可再复核\n- 数据截止期：**未校验**（cutoff.status = not_checked）",
+      "timing": {
+        "submitMs": 0,
+        "finalAnswerMs": 13000
+      },
+      "calls": [
+        {
+          "id": "call_c8dea881c6f2468a9e2d81cc",
+          "logicalId": "call_c8dea881c6f2468a9e2d81cc",
+          "attempt": 1,
+          "tool": "lucy_catalog",
+          "sentMs": 1000,
+          "clientDoneMs": 1500,
+          "httpStatus": 200
+        },
+        {
+          "id": "call_6446dc6af74f41a28c43d237",
+          "logicalId": "call_6446dc6af74f41a28c43d237",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 2000,
+          "clientDoneMs": 2500,
+          "httpStatus": null,
+          "queryKey": "all",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_ff84fb92cece49889014cf75",
+          "logicalId": "call_ff84fb92cece49889014cf75",
+          "attempt": 1,
+          "tool": "lucy_read_source",
+          "sentMs": 3000,
+          "clientDoneMs": 3500,
+          "httpStatus": 200,
+          "auditRef": "offline-replay:02:3"
+        },
+        {
+          "id": "call_9b6a228fab094b2a88d74f9b",
+          "logicalId": "call_9b6a228fab094b2a88d74f9b",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 4000,
+          "clientDoneMs": 4500,
+          "httpStatus": null,
+          "queryKey": "all",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_e7d4991b3ddd4a0695f6a09c",
+          "logicalId": "call_e7d4991b3ddd4a0695f6a09c",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 5000,
+          "clientDoneMs": 5500,
+          "httpStatus": null,
+          "queryKey": "all",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_72386a503bee477e8b79f8fe",
+          "logicalId": "call_72386a503bee477e8b79f8fe",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 6000,
+          "clientDoneMs": 6500,
+          "httpStatus": null,
+          "queryKey": "all",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_09ddee80e27e43bf8aac6458",
+          "logicalId": "call_09ddee80e27e43bf8aac6458",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 7000,
+          "clientDoneMs": 7500,
+          "httpStatus": null,
+          "queryKey": "all",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_bee32b4feea34046bf209e8c",
+          "logicalId": "call_bee32b4feea34046bf209e8c",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 8000,
+          "clientDoneMs": 8500,
+          "httpStatus": null,
+          "queryKey": "all",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_c54f411225ad41728a16b1d0",
+          "logicalId": "call_c54f411225ad41728a16b1d0",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 9000,
+          "clientDoneMs": 9500,
+          "httpStatus": null,
+          "queryKey": "all",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_7786093f88c040f8b5b87d65",
+          "logicalId": "call_7786093f88c040f8b5b87d65",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 10000,
+          "clientDoneMs": 10500,
+          "httpStatus": null,
+          "queryKey": "all",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_cc2a8fbc36bd4ec9bbcc061d",
+          "logicalId": "call_cc2a8fbc36bd4ec9bbcc061d",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 11000,
+          "clientDoneMs": 11500,
+          "httpStatus": null,
+          "queryKey": "all",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_e07ec4a173b94799a51005f9",
+          "logicalId": "call_e07ec4a173b94799a51005f9",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 12000,
+          "clientDoneMs": 12500,
+          "httpStatus": 200,
+          "queryKey": "all",
+          "result": {
+            "sqlValue": "已取消"
+          },
+          "auditRef": "offline-replay:02:12"
+        }
+      ],
+      "offlineReplay": true
+    },
+    {
+      "id": "kscc-02E",
+      "host": "kscc",
+      "caseId": "02E",
+      "prompt": "北辰区 2026 年 11 月 9 日至 15 日有多少笔有效订单？ 请按已授权的业务 Wiki 核对有效订单口径。",
+      "answer": "## 结果：北辰区 2026-11-09 至 2026-11-15 有效订单共 **2 笔**\n\n**口径核对**（依据已授权业务 Wiki《有效订单口径（北辰区履约）》，key: `uat-ctx-default-wiki-e2bc0cf5`）：\n- 有效订单 = 状态为「已签收」**且** 配送方式为「配送」的订单；自提订单不计入。\n\n**查询执行**：\n- 来源：`demo-mysql.dataforai.uat_ctx_orders_e2bc0cf5`（粒度：order_id）\n- 过滤：`region = '北辰区'`、`status = '已签收'`、`delivery = '配送'`、`order_date ∈ [2026-11-09, 2026-11-15]`\n- 度量：`COUNT(DISTINCT order_id)` = 2\n\n**可核验性披露**（answer_verifiability）：\n- 来源标识：demo-mysql / dataforai / uat_ctx_orders_e2bc0cf5\n- 口径要点：按上述 Wiki 定义的三项条件过滤，使用 COUNT(DISTINCT order_id) 计数\n- 数据截止期：**未校验**（cutoff.status = not_checked）——本次未验证业务数据的截止时点，如需用于正式报表请先确认数据新鲜度",
+      "timing": {
+        "submitMs": 0,
+        "finalAnswerMs": 8000
+      },
+      "calls": [
+        {
+          "id": "call_3183845838bd414ebd0644e1",
+          "logicalId": "call_3183845838bd414ebd0644e1",
+          "attempt": 1,
+          "tool": "lucy_catalog",
+          "sentMs": 1000,
+          "clientDoneMs": 1500,
+          "httpStatus": 200
+        },
+        {
+          "id": "call_a5408f94ef044581b461504b",
+          "logicalId": "call_a5408f94ef044581b461504b",
+          "attempt": 1,
+          "tool": "wiki_search",
+          "dependency": "wiki:effective-order",
+          "sentMs": 2000,
+          "clientDoneMs": 2500,
+          "httpStatus": 200,
+          "result": {
+            "bodyKind": "snippet",
+            "bodyBytes": 364
+          },
+          "auditRef": "offline-replay:02E:2"
+        },
+        {
+          "id": "call_429999e46a6b48fea77fb647",
+          "logicalId": "call_429999e46a6b48fea77fb647",
+          "attempt": 1,
+          "tool": "wiki_read",
+          "dependency": "wiki:effective-order",
+          "sentMs": 3000,
+          "clientDoneMs": 3500,
+          "httpStatus": 200,
+          "result": {
+            "bodyKind": "body",
+            "bodyBytes": 134
+          },
+          "auditRef": "offline-replay:02E:3"
+        },
+        {
+          "id": "call_38161f7eb0554cf0b1ffcaed",
+          "logicalId": "call_38161f7eb0554cf0b1ffcaed",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 4000,
+          "clientDoneMs": 4500,
+          "httpStatus": null,
+          "queryKey": "effective",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_f34324532acc410f98b6b4c4",
+          "logicalId": "call_f34324532acc410f98b6b4c4",
+          "attempt": 1,
+          "tool": "lucy_read_source",
+          "sentMs": 5000,
+          "clientDoneMs": 5500,
+          "httpStatus": 200,
+          "auditRef": "offline-replay:02E:5"
+        },
+        {
+          "id": "call_5e6e56c0603d4f57aa480d3c",
+          "logicalId": "call_5e6e56c0603d4f57aa480d3c",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 6000,
+          "clientDoneMs": 6500,
+          "httpStatus": null,
+          "queryKey": "effective",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_044a9ee7d199461e865b0f51",
+          "logicalId": "call_044a9ee7d199461e865b0f51",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 7000,
+          "clientDoneMs": 7500,
+          "httpStatus": 200,
+          "queryKey": "effective",
+          "result": {
+            "sqlValue": 2
+          },
+          "auditRef": "offline-replay:02E:7"
+        }
+      ],
+      "offlineReplay": true
+    },
+    {
+      "id": "kscc-03",
+      "host": "kscc",
+      "caseId": "03",
+      "prompt": "北辰区 2026 年 11 月 9 日至 15 日的积压晨检结论是什么？",
+      "answer": "**北辰区 2026-11-09 ~ 11-15 积压晨检结论：该窗口共有 7 单，其中「待处理」（积压）3 单，且全部为配送方式；无待处理自提单。**\n\n明细（按状态 × 配送方式）：\n\n| 状态 | 配送方式 | 订单数 |\n|---|---|---|\n| 待处理（积压） | 配送 | **3** |\n| 已签收 | 配送 | 2 |\n| 已签收 | 自提 | 1 |\n| 已取消 | 配送 | 1 |\n\n即积压率约 43%（3/7），全部集中在配送单上，无自提积压。\n\n**口径与可核验性（answer_verifiability）**\n- 数据来源：`demo-mysql.dataforai.uat_ctx_orders_e2bc0cf5`（本会话唯一可见来源）\n- 度量：`uat_ctx_orders_e2bc0cf5.order_count` = COUNT(DISTINCT order_id)；维度：status、delivery\n- 过滤：region = '北辰区'，order_date ∈ [2026-11-09, 2026-11-15]（结构化筛选，值已脱敏回显）\n- 说明：本会话无名为\"晨检\"的来源，以上按订单状态「待处理」口径解读积压；**数据截止期未校验**（cutoff.status = not_checked），如需严格核验请告知。",
+      "timing": {
+        "submitMs": 0,
+        "finalAnswerMs": 10000
+      },
+      "calls": [
+        {
+          "id": "call_6ecfc03022ed4eb784b78fed",
+          "logicalId": "call_6ecfc03022ed4eb784b78fed",
+          "attempt": 1,
+          "tool": "lucy_catalog",
+          "sentMs": 1000,
+          "clientDoneMs": 1500,
+          "httpStatus": 200
+        },
+        {
+          "id": "call_f56b0e195ecb4a5db3a94162",
+          "logicalId": "call_f56b0e195ecb4a5db3a94162",
+          "attempt": 1,
+          "tool": "lucy_read_source",
+          "sentMs": 2000,
+          "clientDoneMs": 2500,
+          "httpStatus": 200,
+          "auditRef": "offline-replay:03:2"
+        },
+        {
+          "id": "call_487cfca97aa64abbb5b50250",
+          "logicalId": "call_487cfca97aa64abbb5b50250",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 3000,
+          "clientDoneMs": 3500,
+          "httpStatus": null,
+          "queryKey": "all",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_6c56b5ad74734e58af656164",
+          "logicalId": "call_6c56b5ad74734e58af656164",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 4000,
+          "clientDoneMs": 4500,
+          "httpStatus": null,
+          "queryKey": "all",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_514014c9033f41ac9f7c6e30",
+          "logicalId": "call_514014c9033f41ac9f7c6e30",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 5000,
+          "clientDoneMs": 5500,
+          "httpStatus": null,
+          "queryKey": "all",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_8b2bbbd58ca74ed38bfbc07a",
+          "logicalId": "call_8b2bbbd58ca74ed38bfbc07a",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 6000,
+          "clientDoneMs": 6500,
+          "httpStatus": null,
+          "queryKey": "all",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_e1e47d9f580d46b285fce18d",
+          "logicalId": "call_e1e47d9f580d46b285fce18d",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 7000,
+          "clientDoneMs": 7500,
+          "httpStatus": null,
+          "queryKey": "all",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_e0d1c6877ff541bf99ec936f",
+          "logicalId": "call_e0d1c6877ff541bf99ec936f",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 8000,
+          "clientDoneMs": 8500,
+          "httpStatus": null,
+          "queryKey": "all",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_f14e7d1ef36e4a46a1297603",
+          "logicalId": "call_f14e7d1ef36e4a46a1297603",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 9000,
+          "clientDoneMs": 9500,
+          "httpStatus": 200,
+          "queryKey": "all",
+          "result": {
+            "sqlValue": "已取消"
+          },
+          "auditRef": "offline-replay:03:9"
+        }
+      ],
+      "offlineReplay": true
+    },
+    {
+      "id": "kscc-03E",
+      "host": "kscc",
+      "caseId": "03E",
+      "prompt": "北辰区 2026 年 11 月 9 日至 15 日的积压晨检结论是什么？ 请按已授权的业务 Skill 完成积压晨检。",
+      "answer": "**积压晨检结论：北辰区 2026-11-09 至 2026-11-15 待处理订单共 3 笔，达到 3 笔阈值，需转履约专员复核。**\n\n按已授权 Skill「积压晨检规程 e2bc0cf5」执行的结果：\n\n- **统计口径**：业务自然日 2026-11-09 ～ 2026-11-15（下单日期），区域 = 北辰区，状态 = 「待处理」，订单数按 `COUNT(DISTINCT order_id)` 统计。\n- **结果**：待处理 **3 笔**（阈值 3 笔，达到即触发升级）。\n- **阈值动作**：已达到阈值，**转履约专员复核**。\n\n**数据可核验说明（answer_verifiability）**：\n- 来源：`demo-mysql.dataforai.uat_ctx_orders_e2bc0cf5`（订单表，粒度 order_id）。\n- 口径：度量 `order_count`；维度 `region`；过滤条件为 region=北辰区、status=待处理、order_date 介于 2026-11-09 与 2026-11-15。\n- 数据截止期：**未校验**（cutoff 状态为 not_checked），本结论基于当前可见数据，未核实业务数据的最新截止时点。",
+      "timing": {
+        "submitMs": 0,
+        "finalAnswerMs": 11000
+      },
+      "calls": [
+        {
+          "id": "call_ddc454cac5a14e2fa8371e3f",
+          "logicalId": "call_ddc454cac5a14e2fa8371e3f",
+          "attempt": 1,
+          "tool": "lucy_skill_search",
+          "dependency": "skill:backlog-morning-check",
+          "sentMs": 1000,
+          "clientDoneMs": 1500,
+          "httpStatus": 200,
+          "result": {
+            "bodyKind": "snippet",
+            "bodyBytes": 55
+          },
+          "auditRef": "offline-replay:03E:1"
+        },
+        {
+          "id": "call_423c6a7c2ae44fe6ab353d52",
+          "logicalId": "call_423c6a7c2ae44fe6ab353d52",
+          "attempt": 1,
+          "tool": "lucy_skill_search",
+          "dependency": "skill:backlog-morning-check",
+          "sentMs": 2000,
+          "clientDoneMs": 2500,
+          "httpStatus": 200,
+          "result": {
+            "bodyKind": "snippet",
+            "bodyBytes": 385
+          },
+          "auditRef": "offline-replay:03E:2"
+        },
+        {
+          "id": "call_9a4fdd550d6e418dbf2aab3b",
+          "logicalId": "call_9a4fdd550d6e418dbf2aab3b",
+          "attempt": 1,
+          "tool": "lucy_skill_search",
+          "dependency": "skill:backlog-morning-check",
+          "sentMs": 3000,
+          "clientDoneMs": 3500,
+          "httpStatus": 200,
+          "result": {
+            "bodyKind": "snippet",
+            "bodyBytes": 385
+          },
+          "auditRef": "offline-replay:03E:3"
+        },
+        {
+          "id": "call_cc77f41f14894a20951d977d",
+          "logicalId": "call_cc77f41f14894a20951d977d",
+          "attempt": 1,
+          "tool": "lucy_skill_read",
+          "dependency": "skill:backlog-morning-check",
+          "sentMs": 4000,
+          "clientDoneMs": 4500,
+          "httpStatus": null,
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_42a0576ce2fa4cc089c73f91",
+          "logicalId": "call_42a0576ce2fa4cc089c73f91",
+          "attempt": 1,
+          "tool": "lucy_catalog",
+          "sentMs": 5000,
+          "clientDoneMs": 5500,
+          "httpStatus": 200
+        },
+        {
+          "id": "call_a9ace075ec524f5e82711ee1",
+          "logicalId": "call_a9ace075ec524f5e82711ee1",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 6000,
+          "clientDoneMs": 6500,
+          "httpStatus": null,
+          "queryKey": "pending",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_273c6b0e10a8442eadc9ab7b",
+          "logicalId": "call_273c6b0e10a8442eadc9ab7b",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 7000,
+          "clientDoneMs": 7500,
+          "httpStatus": null,
+          "queryKey": "pending",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_4c6dc853cb754cee875110c8",
+          "logicalId": "call_4c6dc853cb754cee875110c8",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 8000,
+          "clientDoneMs": 8500,
+          "httpStatus": null,
+          "queryKey": "pending",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_93bcc45ceefe4581b9e7566b",
+          "logicalId": "call_93bcc45ceefe4581b9e7566b",
+          "attempt": 1,
+          "tool": "lucy_read_source",
+          "sentMs": 9000,
+          "clientDoneMs": 9500,
+          "httpStatus": 200,
+          "auditRef": "offline-replay:03E:9"
+        },
+        {
+          "id": "call_54b8f6c154e144618bbe71db",
+          "logicalId": "call_54b8f6c154e144618bbe71db",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 10000,
+          "clientDoneMs": 10500,
+          "httpStatus": 200,
+          "queryKey": "pending",
+          "result": {
+            "sqlValue": "北辰区"
+          },
+          "auditRef": "offline-replay:03E:10"
+        }
+      ],
+      "offlineReplay": true
+    },
+    {
+      "id": "kscc-04",
+      "host": "kscc",
+      "caseId": "04",
+      "prompt": "北辰区 2026 年 11 月 9 日至 15 日的履约晨报结论是什么？",
+      "answer": "**结论：北辰区 2026-11-09 至 11-15 的有效订单为 2 单。**\n\n按《有效订单口径（北辰区履约）》（wiki: uat-ctx-default-wiki-e2bc0cf5，定义为「已签收」且「配送」的订单，自提不计入）统计该窗口的订单分布：\n\n| 状态 | 配送方式 | 订单数 |\n|---|---|---|\n| **已签收** | **配送** | **2** ← 有效订单 |\n| 已签收 | 自提 | 1（不计入） |\n| 待处理 | 配送 | 3 |\n| 已取消 | 配送 | 1 |\n\n窗口内北辰区共 7 单，其中仅 2 单满足有效订单口径；另有 3 单待处理待跟进、1 单已取消。\n\n> 可验证性说明（answer_verifiability）：数据来自 `demo-mysql.dataforai.uat_ctx_orders_e2bc0cf5`，口径为 `COUNT(DISTINCT order_id)`，过滤条件为 order_date ∈ [2026-11-09, 2026-11-15] 且 region = 北辰区；数据截止期未校验（cutoff: not_checked），以上结论基于查询时点的表内数据。",
+      "timing": {
+        "submitMs": 0,
+        "finalAnswerMs": 9000
+      },
+      "calls": [
+        {
+          "id": "call_eadbfb54da214b4285fd52db",
+          "logicalId": "call_eadbfb54da214b4285fd52db",
+          "attempt": 1,
+          "tool": "wiki_search",
+          "dependency": "wiki:effective-order",
+          "sentMs": 1000,
+          "clientDoneMs": 1500,
+          "httpStatus": 200,
+          "result": {
+            "bodyKind": "snippet",
+            "bodyBytes": 361
+          },
+          "auditRef": "offline-replay:04:1"
+        },
+        {
+          "id": "call_34269b4e78b7415db7ceecb2",
+          "logicalId": "call_34269b4e78b7415db7ceecb2",
+          "attempt": 1,
+          "tool": "lucy_catalog",
+          "sentMs": 2000,
+          "clientDoneMs": 2500,
+          "httpStatus": 200
+        },
+        {
+          "id": "call_38c25b93a39643c3b868467e",
+          "logicalId": "call_38c25b93a39643c3b868467e",
+          "attempt": 1,
+          "tool": "lucy_read_source",
+          "sentMs": 3000,
+          "clientDoneMs": 3500,
+          "httpStatus": 200,
+          "auditRef": "offline-replay:04:3"
+        },
+        {
+          "id": "call_196b1e5a5b334135a3132a33",
+          "logicalId": "call_196b1e5a5b334135a3132a33",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 4000,
+          "clientDoneMs": 4500,
+          "httpStatus": null,
+          "queryKey": "all",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_913aaa4f14d84d22a122d1ca",
+          "logicalId": "call_913aaa4f14d84d22a122d1ca",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 5000,
+          "clientDoneMs": 5500,
+          "httpStatus": null,
+          "queryKey": "all",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_680cf25221be44ce97cd7d5e",
+          "logicalId": "call_680cf25221be44ce97cd7d5e",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 6000,
+          "clientDoneMs": 6500,
+          "httpStatus": null,
+          "queryKey": "all",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_4d79dd51cdbb478690f15134",
+          "logicalId": "call_4d79dd51cdbb478690f15134",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 7000,
+          "clientDoneMs": 7500,
+          "httpStatus": null,
+          "queryKey": "all",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_0a733058b2234ca797234c55",
+          "logicalId": "call_0a733058b2234ca797234c55",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 8000,
+          "clientDoneMs": 8500,
+          "httpStatus": 200,
+          "queryKey": "all",
+          "result": {
+            "sqlValue": "已取消"
+          },
+          "auditRef": "offline-replay:04:8"
+        }
+      ],
+      "offlineReplay": true
+    },
+    {
+      "id": "kscc-04E",
+      "host": "kscc",
+      "caseId": "04E",
+      "prompt": "北辰区 2026 年 11 月 9 日至 15 日的履约晨报结论是什么？ 请按已授权的业务 Skill 完成履约晨报，并用业务 Wiki 核对有效订单口径。",
+      "answer": "# 北辰区履约晨报（2026-11-09 至 2026-11-15）\n\n**结论：列入优先复核。** 待处理订单数 ÷ 有效订单数 = 3 ÷ 2 = **1.5**，比值大于 1，按《履约晨报规程》触发优先复核。\n\n## 口径核对（业务 Wiki）\n\n按《有效订单口径（北辰区履约）》：有效订单 = 状态「已签收」**且**配送方式「配送」的订单，**自提订单不计入**。\n\n## 数据明细（来源：demo-mysql.dataforai.uat_ctx_orders_e2bc0cf5，北辰区，2026-11-09~15）\n\n| 状态 | 配送方式 | 订单数 |\n|---|---|---|\n| 待处理 | 配送 | 3 |\n| 已签收 | 配送 | **2**（有效订单） |\n| 已签收 | 自提 | 1（不计入有效订单） |\n| 已取消 | 配送 | 1（不计入） |\n\n- **待处理笔数：3**\n- **有效笔数：2**（已签收 3 笔中剔除 1 笔自提）\n- **比值：3 ÷ 2 = 1.5 > 1**\n- **复核动作：将该 3 笔待处理订单列入今日优先复核清单**，逐单核查滞留原因（如拣货/配送排程阻塞），并在下一期晨报跟踪清零情况。\n\n## 可核验性说明（answer_verifiability）\n\n- **来源身份**：demo-mysql · dataforai · `uat_ctx_orders_e2bc0cf5`（表 dataforai.uat_ctx_orders_e2bc0cf5）\n- **口径要点**：度量 `order_count = COUNT(DISTINCT order_id)`，按 status × delivery 分组；用户筛选：region=北辰区、order_date ∈ [2026-11-09, 2026-11-15]（共 4 行分组结果）\n- **数据截止期**：`cutoff.status = not_checked` —— 本次查询未校验业务数据截止时间，如需严格截止口径请告知，可追加新鲜度校验。",
+      "timing": {
+        "submitMs": 0,
+        "finalAnswerMs": 15000
+      },
+      "calls": [
+        {
+          "id": "call_f13d937aa8eb4babb22c9a0c",
+          "logicalId": "call_f13d937aa8eb4babb22c9a0c",
+          "attempt": 1,
+          "tool": "lucy_skill_search",
+          "dependency": "skill:fulfilment-morning-brief",
+          "sentMs": 1000,
+          "clientDoneMs": 1500,
+          "httpStatus": 200,
+          "result": {
+            "bodyKind": "snippet",
+            "bodyBytes": 55
+          },
+          "auditRef": "offline-replay:04E:1"
+        },
+        {
+          "id": "call_4e8bd09329be4fc1a4123ab1",
+          "logicalId": "call_4e8bd09329be4fc1a4123ab1",
+          "attempt": 1,
+          "tool": "wiki_search",
+          "dependency": "wiki:effective-order",
+          "sentMs": 2000,
+          "clientDoneMs": 2500,
+          "httpStatus": 200,
+          "result": {
+            "bodyKind": "snippet",
+            "bodyBytes": 360
+          },
+          "auditRef": "offline-replay:04E:2"
+        },
+        {
+          "id": "call_cd6d9ef3c1014f03848c72f6",
+          "logicalId": "call_cd6d9ef3c1014f03848c72f6",
+          "attempt": 1,
+          "tool": "lucy_catalog",
+          "sentMs": 3000,
+          "clientDoneMs": 3500,
+          "httpStatus": 200
+        },
+        {
+          "id": "call_28d5f658a43d4e5483e6fdce",
+          "logicalId": "call_28d5f658a43d4e5483e6fdce",
+          "attempt": 1,
+          "tool": "lucy_skill_search",
+          "dependency": "skill:fulfilment-morning-brief",
+          "sentMs": 4000,
+          "clientDoneMs": 4500,
+          "httpStatus": 200,
+          "result": {
+            "bodyKind": "snippet",
+            "bodyBytes": 55
+          },
+          "auditRef": "offline-replay:04E:4"
+        },
+        {
+          "id": "call_9fa2ef09a7924983849738d5",
+          "logicalId": "call_9fa2ef09a7924983849738d5",
+          "attempt": 1,
+          "tool": "wiki_read",
+          "dependency": "wiki:effective-order",
+          "sentMs": 5000,
+          "clientDoneMs": 5500,
+          "httpStatus": 200,
+          "result": {
+            "bodyKind": "body",
+            "bodyBytes": 134
+          },
+          "auditRef": "offline-replay:04E:5"
+        },
+        {
+          "id": "call_257df30b4fc346f6a844d5b7",
+          "logicalId": "call_257df30b4fc346f6a844d5b7",
+          "attempt": 1,
+          "tool": "lucy_skill_search",
+          "dependency": "skill:fulfilment-morning-brief",
+          "sentMs": 6000,
+          "clientDoneMs": 6500,
+          "httpStatus": 200,
+          "result": {
+            "bodyKind": "snippet",
+            "bodyBytes": 717
+          },
+          "auditRef": "offline-replay:04E:6"
+        },
+        {
+          "id": "call_fac6e250c2da4c6e85699458",
+          "logicalId": "call_fac6e250c2da4c6e85699458",
+          "attempt": 1,
+          "tool": "lucy_skill_search",
+          "dependency": "skill:fulfilment-morning-brief",
+          "sentMs": 7000,
+          "clientDoneMs": 7500,
+          "httpStatus": 200,
+          "result": {
+            "bodyKind": "snippet",
+            "bodyBytes": 73
+          },
+          "auditRef": "offline-replay:04E:7"
+        },
+        {
+          "id": "call_b8aae6f5559840eba5bca6ad",
+          "logicalId": "call_b8aae6f5559840eba5bca6ad",
+          "attempt": 1,
+          "tool": "lucy_skill_read",
+          "dependency": "skill:fulfilment-morning-brief",
+          "sentMs": 8000,
+          "clientDoneMs": 8500,
+          "httpStatus": null,
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_b9257ed0421e4dc99b9a19c6",
+          "logicalId": "call_b9257ed0421e4dc99b9a19c6",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 9000,
+          "clientDoneMs": 9500,
+          "httpStatus": null,
+          "queryKey": "all",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_e1cad13e9f4b4ac78c5692a6",
+          "logicalId": "call_e1cad13e9f4b4ac78c5692a6",
+          "attempt": 1,
+          "tool": "lucy_read_source",
+          "sentMs": 10000,
+          "clientDoneMs": 10500,
+          "httpStatus": 200,
+          "auditRef": "offline-replay:04E:10"
+        },
+        {
+          "id": "call_d0507d790cf74c9b9a1c0e80",
+          "logicalId": "call_d0507d790cf74c9b9a1c0e80",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 11000,
+          "clientDoneMs": 11500,
+          "httpStatus": null,
+          "queryKey": "all",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_7966bad1c5d2485b83b180bc",
+          "logicalId": "call_7966bad1c5d2485b83b180bc",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 12000,
+          "clientDoneMs": 12500,
+          "httpStatus": null,
+          "queryKey": "all",
+          "rpcError": "tool_result_error"
+        },
+        {
+          "id": "call_07defca72d004f9bacb5948b",
+          "logicalId": "call_07defca72d004f9bacb5948b",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 13000,
+          "clientDoneMs": 13500,
+          "httpStatus": 200,
+          "queryKey": "all",
+          "result": {
+            "sqlValue": "已取消"
+          },
+          "auditRef": "offline-replay:04E:13"
+        },
+        {
+          "id": "call_9c41c19b94d64ff788a5fd2c",
+          "logicalId": "call_9c41c19b94d64ff788a5fd2c",
+          "attempt": 1,
+          "tool": "lucy_query",
+          "sentMs": 14000,
+          "clientDoneMs": 14500,
+          "httpStatus": 200,
+          "queryKey": "all",
+          "result": {
+            "sqlValue": "已取消"
+          },
+          "auditRef": "offline-replay:04E:14"
+        }
+      ],
+      "offlineReplay": true
+    }
+  ]
+}

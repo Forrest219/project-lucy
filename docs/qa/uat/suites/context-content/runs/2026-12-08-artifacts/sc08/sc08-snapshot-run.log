@@ -1,0 +1,48 @@
+
+> webui@1.0.0 pretest
+> npm run lint:terminology && npm run lint:ia-boundary && npm run lint:url-driven-input && npm run lint:copy-surfaces && npm run lint:button-feedback && npm run lint:design-system
+
+
+> webui@1.0.0 lint:terminology
+> node scripts/lint-terminology.mjs
+
+Terminology lint passed (1349 files scanned).
+
+> webui@1.0.0 lint:ia-boundary
+> node scripts/lint-ia-boundary.mjs
+
+IA boundary lint passed.
+
+> webui@1.0.0 lint:url-driven-input
+> node scripts/lint-url-driven-input.mjs
+
+URL-driven input lint passed (186 files scanned).
+
+> webui@1.0.0 lint:copy-surfaces
+> node scripts/lint-copy-surfaces.mjs
+
+Copy surfaces lint passed (15 files, 17 call sites registered).
+
+> webui@1.0.0 lint:button-feedback
+> node scripts/lint-button-feedback.mjs
+
+button-feedback baseline: 18 download trigger(s), 4 raw fetch() site(s), 9 writeAccessYaml() call(s)
+PASSED: button-feedback gate
+
+> webui@1.0.0 lint:design-system
+> node scripts/lint-design-system.mjs
+
+Design system lint passed (DS-R1=0 DS-R2=0 DS-R3=0 DS-R4=0 DS-R5=0).
+
+> webui@1.0.0 test
+> vitest run --maxWorkers=1 server/__tests__/mcp-proxy-instructions.test.ts
+
+
+ RUN  v4.1.9 /Users/zhangxingchen/Projects/project-lucy/webui
+
+
+ Test Files  1 passed (1)
+      Tests  33 passed (33)
+   Start at  00:19:06
+   Duration  3.93s (transform 1.08s, setup 68ms, import 94ms, tests 3.70s, environment 0ms)
+

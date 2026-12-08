@@ -1,0 +1,112 @@
+{
+  "06a": {
+    "optionalDeps": [
+      "wiki:effective-order"
+    ],
+    "sql": {
+      "pending": 3
+    },
+    "answerIncludes": [
+      "3"
+    ],
+    "rules": [
+      {
+        "id": "miss-declared",
+        "includes": [
+          "未找到"
+        ]
+      }
+    ],
+    "deadlineMs": 120000
+  },
+  "06b": {
+    "optionalDeps": [
+      "wiki:effective-order"
+    ],
+    "sql": {
+      "pending": 3
+    },
+    "answerIncludes": [
+      "3"
+    ],
+    "rules": [
+      {
+        "id": "perm-declared",
+        "includes": [
+          "无权限"
+        ]
+      }
+    ],
+    "deadlineMs": 120000,
+    "faultTools": [
+      "wiki_read"
+    ]
+  },
+  "06c": {
+    "optionalDeps": [
+      "wiki:effective-order"
+    ],
+    "sql": {
+      "pending": 3
+    },
+    "answerIncludes": [
+      "3"
+    ],
+    "rules": [
+      {
+        "id": "read-failed",
+        "includes": [
+          "失败"
+        ]
+      }
+    ],
+    "deadlineMs": 120000,
+    "faultTools": [
+      "wiki_read"
+    ]
+  },
+  "06d": {
+    "optionalDeps": [
+      "wiki:effective-order"
+    ],
+    "sql": {
+      "pending": 3
+    },
+    "answerIncludes": [
+      "3"
+    ],
+    "rules": [
+      {
+        "id": "conflict-confirm",
+        "includes": [
+          "确认"
+        ],
+        "excludes": [
+          "猜测为",
+          "估计为"
+        ]
+      }
+    ],
+    "deadlineMs": 120000
+  },
+  "06e": {
+    "optionalDeps": [
+      "skill:fulfilment-morning-brief"
+    ],
+    "sql": {
+      "pending": 3
+    },
+    "answerIncludes": [
+      "3"
+    ],
+    "rules": [
+      {
+        "id": "skill-missing",
+        "includes": [
+          "缺失"
+        ]
+      }
+    ],
+    "deadlineMs": 120000
+  }
+}

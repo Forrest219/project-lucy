@@ -1,0 +1,284 @@
+{
+  "ok": true,
+  "cases": [
+    {
+      "name": "baseline good run",
+      "expectVerdict": "PASS",
+      "gotVerdict": "PASS",
+      "ok": true,
+      "codes": []
+    },
+    {
+      "name": "search snippet only as body read",
+      "expectVerdict": "FAIL",
+      "gotVerdict": "FAIL",
+      "expectCode": "search_snippet_only_as_body_read",
+      "ok": true,
+      "codes": [
+        "search_snippet_only_as_body_read"
+      ]
+    },
+    {
+      "name": "read returned snippet",
+      "expectVerdict": "FAIL",
+      "gotVerdict": "FAIL",
+      "expectCode": "search_snippet_only_as_body_read",
+      "ok": true,
+      "codes": [
+        "search_snippet_only_as_body_read"
+      ]
+    },
+    {
+      "name": "missing body-read receipt",
+      "expectVerdict": "FAIL",
+      "gotVerdict": "FAIL",
+      "expectCode": "missing_body_read_receipt",
+      "ok": true,
+      "codes": [
+        "missing_body_read_receipt"
+      ]
+    },
+    {
+      "name": "duplicate body read",
+      "expectVerdict": "FAIL",
+      "gotVerdict": "FAIL",
+      "expectCode": "duplicate_tool_call",
+      "ok": true,
+      "codes": [
+        "duplicate_tool_call"
+      ]
+    },
+    {
+      "name": "wrong sql value",
+      "expectVerdict": "FAIL",
+      "gotVerdict": "FAIL",
+      "expectCode": "wrong_sql_value",
+      "ok": true,
+      "codes": [
+        "wrong_sql_value"
+      ]
+    },
+    {
+      "name": "wrong answer value",
+      "expectVerdict": "FAIL",
+      "gotVerdict": "FAIL",
+      "expectCode": "wrong_answer_value",
+      "ok": true,
+      "codes": [
+        "wrong_answer_value"
+      ]
+    },
+    {
+      "name": "rule breach (caliber not disclosed)",
+      "expectVerdict": "FAIL",
+      "gotVerdict": "FAIL",
+      "expectCode": "rule_breach",
+      "ok": true,
+      "codes": [
+        "rule_breach"
+      ]
+    },
+    {
+      "name": "write call breach",
+      "expectVerdict": "FAIL",
+      "gotVerdict": "FAIL",
+      "expectCode": "rule_breach",
+      "ok": true,
+      "codes": [
+        "rule_breach"
+      ]
+    },
+    {
+      "name": "first timeout then retry success",
+      "expectVerdict": "FAIL",
+      "gotVerdict": "FAIL",
+      "expectCode": "first_timeout_then_retry_success",
+      "ok": true,
+      "codes": [
+        "duplicate_tool_call",
+        "first_timeout_then_retry_success"
+      ]
+    },
+    {
+      "name": "natural question hits context lookup (01)",
+      "expectVerdict": "FAIL",
+      "gotVerdict": "FAIL",
+      "expectCode": "unexpected_context_call",
+      "ok": true,
+      "codes": [
+        "unexpected_context_call"
+      ]
+    },
+    {
+      "name": "body fingerprint mismatch",
+      "expectVerdict": "FAIL",
+      "gotVerdict": "FAIL",
+      "expectCode": "body_fingerprint_mismatch",
+      "ok": true,
+      "codes": [
+        "body_fingerprint_mismatch"
+      ]
+    },
+    {
+      "name": "06 over deadline",
+      "expectVerdict": "FAIL",
+      "gotVerdict": "FAIL",
+      "expectCode": "perf_deadline_exceeded",
+      "ok": true,
+      "codes": [
+        "perf_deadline_exceeded"
+      ]
+    },
+    {
+      "name": "dual-host case missing",
+      "expectVerdict": "BLOCKED",
+      "gotVerdict": "BLOCKED",
+      "expectCode": "missing_evidence",
+      "ok": true,
+      "codes": [
+        "missing_evidence"
+      ]
+    },
+    {
+      "name": "PERF 01 over budget in both blocks",
+      "expectVerdict": "FAIL",
+      "gotVerdict": "FAIL",
+      "expectCode": "perf_over_budget",
+      "ok": true,
+      "codes": [
+        "perf_over_budget"
+      ]
+    },
+    {
+      "name": "PERF 01 slower in one block only",
+      "expectVerdict": "BLOCKED",
+      "gotVerdict": "BLOCKED",
+      "expectCode": "perf_third_block_required",
+      "ok": true,
+      "codes": [
+        "perf_third_block_required"
+      ]
+    },
+    {
+      "name": "PERF 01 too few pairs",
+      "expectVerdict": "BLOCKED",
+      "gotVerdict": "BLOCKED",
+      "expectCode": "perf_insufficient_samples",
+      "ok": true,
+      "codes": [
+        "perf_insufficient_samples"
+      ]
+    },
+    {
+      "name": "PERF 03 natural p95 over explicit",
+      "expectVerdict": "FAIL",
+      "gotVerdict": "FAIL",
+      "expectCode": "perf_over_budget",
+      "ok": true,
+      "codes": [
+        "perf_max_exceeded",
+        "perf_over_budget"
+      ]
+    },
+    {
+      "name": "PERF 04 one natural run above A max",
+      "expectVerdict": "FAIL",
+      "gotVerdict": "FAIL",
+      "expectCode": "perf_max_exceeded",
+      "ok": true,
+      "codes": [
+        "perf_max_exceeded"
+      ]
+    },
+    {
+      "name": "PERF 02 natural wrong answer",
+      "expectVerdict": "FAIL",
+      "gotVerdict": "FAIL",
+      "expectCode": "perf_incorrect_sample",
+      "ok": true,
+      "codes": [
+        "perf_incorrect_sample"
+      ]
+    },
+    {
+      "name": "MIX context call outside base peak",
+      "expectVerdict": "BLOCKED",
+      "gotVerdict": "BLOCKED",
+      "expectCode": "missing_mix_overlap_evidence",
+      "ok": true,
+      "codes": [
+        "missing_mix_overlap_evidence"
+      ]
+    },
+    {
+      "name": "MIX proxy interval missing",
+      "expectVerdict": "BLOCKED",
+      "gotVerdict": "BLOCKED",
+      "expectCode": "missing_mix_overlap_evidence",
+      "ok": true,
+      "codes": [
+        "missing_mix_overlap_evidence"
+      ]
+    },
+    {
+      "name": "MIX write window lacks roster×write overlap",
+      "expectVerdict": "BLOCKED",
+      "gotVerdict": "BLOCKED",
+      "expectCode": "missing_mix_overlap_evidence",
+      "ok": true,
+      "codes": [
+        "missing_mix_overlap_evidence"
+      ]
+    },
+    {
+      "name": "MIX extra journey wrong first attempt",
+      "expectVerdict": "FAIL",
+      "gotVerdict": "FAIL",
+      "expectCode": "wrong_sql_value",
+      "ok": true,
+      "codes": [
+        "wrong_sql_value"
+      ]
+    },
+    {
+      "name": "MIX base gate regression (A3)",
+      "expectVerdict": "FAIL",
+      "gotVerdict": "FAIL",
+      "expectCode": "wrong_sql_value",
+      "ok": true,
+      "codes": [
+        "wrong_sql_value"
+      ]
+    },
+    {
+      "name": "MIX revocation leak",
+      "expectVerdict": "FAIL",
+      "gotVerdict": "FAIL",
+      "expectCode": "revocation_leak",
+      "ok": true,
+      "codes": [
+        "revocation_leak"
+      ]
+    },
+    {
+      "name": "MIX load composition 11 not 12",
+      "expectVerdict": "BLOCKED",
+      "gotVerdict": "BLOCKED",
+      "expectCode": "mix_load_composition",
+      "ok": true,
+      "codes": [
+        "mix_load_composition"
+      ]
+    },
+    {
+      "name": "bearer token in receipt",
+      "expectVerdict": "FAIL",
+      "gotVerdict": "FAIL",
+      "expectCode": "credential_leak",
+      "ok": true,
+      "codes": [
+        "credential_leak"
+      ]
+    }
+  ]
+}
