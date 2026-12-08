@@ -1,8 +1,9 @@
 // KSXC CLI adapter (Codex-compatible CLI; transport=cli).
 // Native config: <workDir>/codex-home/config.toml with an MCP server that reads its Bearer token from an
 // environment variable (bearer_token_env_var). Non-interactive run: `ksxc exec`.
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import os from "node:os";
 import { TOKEN_ENV, assertNoSecretInArgv, probeCli } from "./_contract.mjs";
 
 export const product = "ksxc";
@@ -24,6 +25,13 @@ export function probe({ env, spawnSync, locate }) {
 export function prepare({ workDir, mcpUrl }) {
   const home = path.join(workDir, "ksxc-home");
   mkdirSync(home, { recursive: true });
+  // 产品原生登录态隔离：ksxc 从 CODEX_HOME/auth.json 读取登录凭据；隔离 home 时
+  // 复制本机既有登录态（非 UAT Token），不写入任何 Lucy 凭据。
+  try {
+    copyFileSync(path.join(os.homedir(), ".ksxc", "auth.json"), path.join(home, "auth.json"));
+  } catch {
+    // 无登录态时保持隔离 home；由真实调用暴露认证失败。
+  }
   const toml = [
     "# Generated for one E2E run. The Token is read from the environment, never stored here.",
     "[mcp_servers.lucy]",

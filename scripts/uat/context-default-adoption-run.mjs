@@ -275,6 +275,7 @@ async function runCaseOnce({ adapter, binaryPath, prepared, question, workDir, t
   const child = spawn(invocation.command, invocation.args, { cwd: invocation.cwd, env: { ...process.env, ...extraEnv, LUCY_E2E_TOKEN: token } });
   const lineTs = [];
   const lines = [];
+  let stderrTail = "";
   const start = performance.now();
   let timedOut = false;
   const timer = setTimeout(() => { timedOut = true; child.kill("SIGKILL"); }, timeoutMs);
@@ -291,11 +292,14 @@ async function runCaseOnce({ adapter, binaryPath, prepared, question, workDir, t
         lines.push(line);
       }
     });
+    // 必须持续消费 stderr，否则大输出会填满管道导致子进程阻塞（ksxc 会写大量提示）。
+    child.stderr.on("data", (chunk) => { stderrTail = (stderrTail + String(chunk)).slice(-80_000); });
     child.on("close", () => { clearTimeout(timer); resolve(); });
     child.on("error", () => { clearTimeout(timer); resolve(); });
   });
   const stdout = `${lines.join("\n")}\n`;
   if (outFile) writeFileSync(outFile, stdout);
+  if (outFile) writeFileSync(`${outFile.replace(/\.jsonl$/, "")}.stderr.log`, stderrTail);
   return { stdout, lineTs, wallMs: Math.round(performance.now() - start), timedOut, stdoutLines: lines.length };
 }
 
