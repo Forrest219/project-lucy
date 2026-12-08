@@ -8,12 +8,12 @@
 | 撰写日期 | 2026-12-02 |
 | 撰写人 | Cursor Auto |
 | 委托人 | xingchen |
-| 基于材料 | [Spec](../specs/lucy-20261201-role-detail-overview-light-read-spec.md) v1.6；2026-12-08 委托人书面裁定 |
+| 基于材料 | [Spec](../specs/lucy-20261201-role-detail-overview-light-read-spec.md) v1.6；2026-12-08 委托人批准 S5 |
 | 适用范围 | 配对 Spec **v1.6**。不代表可上线 |
 | 输出位置 | docs/plans/lucy-20261201-role-detail-overview-light-read-plan.md |
 | 稳定 ID | REQ-0151 |
-| 状态 | S5｜v1.6。功能合同已收口（2026-12-08）。步骤 12 以 r3 按 v1.6 重判 **PASS**（ROL-06 p50=836≤900；不复跑）。[收口](../reviews/2026-12-08-req0151-s5-closure-record.md)。≠ 可上线 |
-| 授权边界 | 配对 Spec 为 S5｜v1.6。2026-12-08 委托人书面裁定收口，不复跑。可上线仍未授权 |
+| 状态 | S5｜v1.6。功能合同已收口（2026-12-08）。步骤 12 以 r3 按 v1.6 重判 **PASS**（ROL-06 p50=836≤900；未新跑）。[收口](../reviews/2026-12-08-req0151-s5-closure-record.md) v1.1。≠ 可上线 |
+| 授权边界 | 配对 Spec 为 S5｜v1.6。2026-12-08 委托人批准 S5。可上线仍未授权 |
 | 验收 | SC-01 至 SC-09（v1.6）。测试台 r3 按 v1.6 重判 **PASS**（见 [rol-r3](../qa/uat/suites/role-overview-light/runs/2026-12-06-cursor-rol-r3/report.md)） |
 
 ## 目标
@@ -68,7 +68,7 @@
 
 ## 验收
 
-Spec v1.5 的 SC-01–SC-09；套件 ROL-01–ROL-09。未跑完不得写成通过。
+Spec v1.6 的 SC-01–SC-09；套件 ROL-01–ROL-09。2026-12-08 委托人批准 S5，r3 按 v1.6 重判 **PASS**（未新跑）。「未跑完不得写成通过」只约束当时未跑完的状态，已作废，不得当作现值。
 
 ## 完成定义
 

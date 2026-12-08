@@ -12,7 +12,7 @@
 | 关联 | [Spec](../../../../specs/lucy-20261201-role-detail-overview-light-read-spec.md) **v1.6** · [Plan](../../../../plans/lucy-20261201-role-detail-overview-light-read-plan.md) **v1.6** · [收口](../../../../reviews/2026-12-08-req0151-s5-closure-record.md) |
 | 环境 | 本机 Docker **规模档**（`uat:scale-baseline` 退出 0），连接数 **≥ 8**。正式 Role 可开概览。真实前台 Chrome 1920×1080。`primaryReady`／主路径落稳（含 p95／max）／`enrichmentReady`／`candidatesReady` 与接口分列。ROL-07 冒烟 MCP。lean／连接＜8 → **BLOCKED** |
 | 测试台 | [INDEX](../../INDEX.md)。最近跑次 [2026-12-06-cursor-rol-r3](runs/2026-12-06-cursor-rol-r3/report.md) |
-| 结果 | **PASS**（v1.6 收口重判：ROL-06 主路径落稳 p50=836≤900；ROL-08 enrichment−primary p50=251≤700；其余 PASS。2026-12-08 裁定不复跑。r3 文件内 v1.5 当时总判保留） |
+| 结果 | **PASS**（v1.6：ROL-06 主路径落稳 p50=836≤900；ROL-08 enrichment−primary p50=251≤700；其余 PASS。2026-12-08 委托人批准 S5，未新跑。r3 文件内 v1.5 当时 FAIL 已作废，不得当作现值） |
 
 ## 可判定定义（与 Spec v1.6 同文）
 
@@ -55,6 +55,6 @@
 |---|---|---|
 | [2026-12-01-cursor-rol-r1](runs/2026-12-01-cursor-rol-r1.md) | **FAIL**（旧 SC-06／v0.2） | 连接=12。旧 settle p50=1181；settleNoCtx≈724。无 ROL-08／09。≠ v1.5 |
 | [2026-12-02-cursor-rol-r2](runs/2026-12-02-cursor-rol-r2.md) | **FAIL**（v0.4／v1.5） | 连接=12；`gitSha=367827b8`／dirty。ROL-01–07／09 **PASS**；**ROL-08** enrichment−primary p50=1439＞700。主路径落稳 p50=790。SPA FE cache 5／5。MCP order_count=1000。≠ S5；≠ 可上线 |
-| [2026-12-06-cursor-rol-r3](runs/2026-12-06-cursor-rol-r3/report.md) | **PASS**（v0.5／v1.6 重判） | 连接=12；digest D `sha256:467d9230…a48c`。目标 Role=`demo_readonly`。当时 v1.5 总判 FAIL（落稳 p50=**836**＞800）。v1.6 门槛 900ms 下 **ROL-06 PASS**；**ROL-08** p50=**251**≤700；其余 PASS。实测数字未改。2026-12-08 不复跑 |
+| [2026-12-06-cursor-rol-r3](runs/2026-12-06-cursor-rol-r3/report.md) | **PASS**（v0.5／v1.6） | 连接=12；digest D `sha256:467d9230…a48c`。目标 Role=`demo_readonly`。v1.5 当时因落稳 p50=**836**＞800 记 FAIL，已作废，不得当作现值。v1.6 门槛 900ms 下 **ROL-06 PASS**；**ROL-08** p50=**251**≤700；其余 PASS。实测数字未改。2026-12-08 委托人批准 S5，未新跑 |
 
 登记不等于执行；r3 有实跑。
