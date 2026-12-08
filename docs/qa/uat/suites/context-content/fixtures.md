@@ -37,7 +37,7 @@ UAT context content canary question for skill retrieval
 
 ## 默认使用业务上下文夹具
 
-本组未来执行沿用上表的 Docker 与单 server 配置，但**双宿主按 [Spec v1.2 解耦修订⑤](../../../specs/lucy-20261123-default-business-context-adoption-spec.md) 覆写为本组专有口径**：宿主 A＝kscc CLI（adapter `scripts/e2e/adapters/kscc.mjs`）、宿主 B＝ksxc CLI（adapter `scripts/e2e/adapters/ksxc.mjs`）——上表「宿主 A＝Claude Code CLI／宿主 B＝Cursor Agent CLI」两行仅适用于上方「真读真用与 ACL」历史组，不约束本组。开跑前按 [全局规模基线](../../scale-baseline.md)执行 `npm run uat:scale-baseline`，核对适用维度达标。以下为叠加在基线上的合成业务数据与目标对象。
+本组未来执行沿用上表的 Docker 与单 server 配置，但**双宿主按 [Spec v1.2 解耦修订⑤](../../../../specs/lucy-20261123-default-business-context-adoption-spec.md) 覆写为本组专有口径**：宿主 A＝kscc CLI（adapter `scripts/e2e/adapters/kscc.mjs`）、宿主 B＝ksxc CLI（adapter `scripts/e2e/adapters/ksxc.mjs`）——上表「宿主 A＝Claude Code CLI／宿主 B＝Cursor Agent CLI」两行仅适用于上方「真读真用与 ACL」历史组，不约束本组。开跑前按 [全局规模基线](../../scale-baseline.md)执行 `npm run uat:scale-baseline`，核对适用维度达标。以下为叠加在基线上的合成业务数据与目标对象。
 
 | 夹具 | 内容 |
 |---|---|
