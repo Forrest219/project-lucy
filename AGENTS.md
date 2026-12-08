@@ -1,6 +1,6 @@
 # project-lucy Agent 开发入口
 
-本仓库的开发治理规则只以 [`docs/governance/DEVELOPMENT.md`](docs/governance/DEVELOPMENT.md) 为正文。本文件不复述第二套口径。功能闭口、发布取证、状态登记、**产品线执行总账（SOT）**、**端到端三台账**和新 Spec 的文件名，都见该文件「功能闭口与发布取证」。
+本仓库的开发治理规则只以 [`docs/governance/DEVELOPMENT.md`](docs/governance/DEVELOPMENT.md) 为正文。本文件不复述第二套口径。功能闭口、发布取证、状态登记、**产品线执行总账（SOT）**、**版本列车 Spec 容量**（切片 ≤5／全局 S4.* ≤3，只警报不阻断）、**端到端三台账**和新 Spec 的文件名，都见该文件「功能闭口与发布取证」。
 
 日常修复的验收、收口汇报及客户侧证据的适用范围，见 [DEVELOPMENT.md「产品侧修复收口」](docs/governance/DEVELOPMENT.md#产品侧修复收口)。
 

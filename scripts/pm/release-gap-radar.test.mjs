@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  GLOBAL_S4_WIP_LIMIT,
   RADAR_END,
   RADAR_START,
+  TRAIN_SPEC_CAPACITY,
   analyzeRelease,
   checkScopeHygiene,
   renderRadarMarkdown,
@@ -413,4 +415,128 @@ test("GAP-LEGACY-CLOSEOUT lists closeout-list entries that lack a judgement", ()
   });
   assert.equal(noList.legacyCloseout.total, 0);
   assert.equal(noList.gaps.some((g) => g.code === "GAP-LEGACY-CLOSEOUT"), false);
+});
+
+test("GAP-TRAIN-CAPACITY yellow when train has >5 independent Specs; boundary 5 stays quiet", () => {
+  const mkBacklog = (n) => {
+    const rows = [];
+    for (let i = 1; i <= n; i += 1) {
+      const req = `REQ-${9700 + i}`;
+      rows.push(
+        `| ${req} | — | 需求 | P1 | 容量${i} | S5｜ | v0.99.0 | [Spec](../specs/lucy-20261208-cap-${i}-spec.md) |`
+      );
+    }
+    return `
+| 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
+|---|---|---|---|---|---|---|---|
+${rows.join("\n")}
+| REQ-9799 | — | 需求 | P1 | 无Spec不计 | S5｜ | v0.99.0 | [正文](entries/REQ-9799.md) |
+| REQ-9798 | — | 需求 | P1 | 他车不计 | S5｜ | v0.45.0 | [Spec](../specs/lucy-20261208-other-spec.md) |
+`;
+  };
+  const scope = `
+## 本次发版阻断项
+
+| 稳定 ID | 波次／闸 | 类别 | 静态合同边界 |
+|---|---|---|---|
+| \`REQ-9701\` | 波次 1 | 底座 | cap |
+`;
+  const over = analyzeRelease({
+    version: "v0.99.0",
+    scopeText: scope,
+    releaseJsonText: JSON.stringify({ commit: "PENDING" }),
+    backlogTexts: [mkBacklog(6)],
+    indexText: "",
+    scopeVersions: ["v0.99.0", "v0.45.0"],
+    readSpec: () => "| 阶段 | S5 |\n| 状态 | S5｜功能合同已收口 |\n",
+  });
+  assert.equal(over.counts.trainSpecSlots, 6);
+  assert.equal(over.counts.trainSpecCapacity, TRAIN_SPEC_CAPACITY);
+  const gap = over.gaps.find((g) => g.code === "GAP-TRAIN-CAPACITY");
+  assert.ok(gap);
+  assert.equal(gap.severity, "YELLOW");
+  assert.match(gap.detail, /v0\.99\.1/);
+  assert.match(gap.detail, /REQ-9701/);
+  assert.doesNotMatch(gap.detail, /REQ-9799|REQ-9798/);
+  assert.equal(over.gaps.some((g) => g.code === "GAP-TRAIN-CAPACITY" && g.severity === "RED"), false);
+
+  const atLimit = analyzeRelease({
+    version: "v0.99.0",
+    scopeText: scope,
+    releaseJsonText: JSON.stringify({ commit: "PENDING" }),
+    backlogTexts: [mkBacklog(5)],
+    indexText: "",
+    scopeVersions: ["v0.99.0"],
+    readSpec: () => "| 阶段 | S5 |\n| 状态 | S5｜功能合同已收口 |\n",
+  });
+  assert.equal(atLimit.counts.trainSpecSlots, 5);
+  assert.equal(atLimit.gaps.some((g) => g.code === "GAP-TRAIN-CAPACITY"), false);
+});
+
+test("GAP-S4-WIP yellow when global S4.* with Spec >3; counts by stable ID not stage variants", () => {
+  const backlog = `
+| 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
+|---|---|---|---|---|---|---|---|
+| REQ-9801 | — | 需求 | P1 | S4甲 | S4｜ | v0.99.0 | [Spec](../specs/lucy-20261208-s4a-spec.md) |
+| REQ-9802 | — | 需求 | P1 | S4乙 | S4.1｜ | v0.45.0 | [Spec](../specs/lucy-20261208-s4b-spec.md) |
+| REQ-9803 | — | 需求 | P1 | S4丙 | S4.2｜ | — | [Spec](../specs/lucy-20261208-s4c-spec.md) |
+| REQ-9804 | — | 需求 | P1 | S4丁超限 | S4｜ | v0.99.0 | [Spec](../specs/lucy-20261208-s4d-spec.md) |
+| REQ-9805 | — | 需求 | P1 | S3不计 | S3｜ | v0.99.0 | [Spec](../specs/lucy-20261208-s3-spec.md) |
+| REQ-9806 | — | 需求 | P1 | 无Spec的S4不计 | S4｜ | v0.99.0 | [正文](entries/REQ-9806.md) |
+`;
+  const scope = `
+## 本次发版阻断项
+
+| 稳定 ID | 波次／闸 | 类别 | 静态合同边界 |
+|---|---|---|---|
+| \`REQ-9801\` | 波次 1 | 底座 | s4
+`;
+  const over = analyzeRelease({
+    version: "v0.99.0",
+    scopeText: scope,
+    releaseJsonText: JSON.stringify({ commit: "PENDING" }),
+    backlogTexts: [backlog],
+    indexText: "",
+    scopeVersions: ["v0.99.0", "v0.45.0"],
+    readSpec: (rel) => {
+      if (rel.includes("s3-spec")) return "| 阶段 | S3 |\n| 状态 | S3｜开发中 |\n";
+      if (rel.includes("s4b-spec")) return "| 阶段 | S4.1 |\n| 状态 | S4.1｜UAT |\n";
+      if (rel.includes("s4c-spec")) return "| 阶段 | S4.2 |\n| 状态 | S4.2｜返工 |\n";
+      return "| 阶段 | S4 |\n| 状态 | S4｜待验收 |\n";
+    },
+  });
+  assert.equal(over.counts.globalS4Wip, 4);
+  assert.equal(over.counts.globalS4WipLimit, GLOBAL_S4_WIP_LIMIT);
+  const gap = over.gaps.find((g) => g.code === "GAP-S4-WIP");
+  assert.ok(gap);
+  assert.equal(gap.severity, "YELLOW");
+  assert.match(gap.detail, /REQ-9801/);
+  assert.match(gap.detail, /REQ-9804/);
+  assert.doesNotMatch(gap.detail, /REQ-9805|REQ-9806/);
+
+  const atLimitBacklog = backlog.replace(
+    "| REQ-9804 | — | 需求 | P1 | S4丁超限 | S4｜ | v0.99.0 | [Spec](../specs/lucy-20261208-s4d-spec.md) |\n",
+    ""
+  );
+  const atLimit = analyzeRelease({
+    version: "v0.99.0",
+    scopeText: scope,
+    releaseJsonText: JSON.stringify({ commit: "PENDING" }),
+    backlogTexts: [atLimitBacklog],
+    indexText: "",
+    scopeVersions: ["v0.99.0", "v0.45.0"],
+    readSpec: (rel) => {
+      if (rel.includes("s3-spec")) return "| 阶段 | S3 |\n| 状态 | S3｜开发中 |\n";
+      if (rel.includes("s4b-spec")) return "| 阶段 | S4.1 |\n| 状态 | S4.1｜UAT |\n";
+      if (rel.includes("s4c-spec")) return "| 阶段 | S4.2 |\n| 状态 | S4.2｜返工 |\n";
+      return "| 阶段 | S4 |\n| 状态 | S4｜待验收 |\n";
+    },
+  });
+  assert.equal(atLimit.counts.globalS4Wip, 3);
+  assert.equal(atLimit.gaps.some((g) => g.code === "GAP-S4-WIP"), false);
+
+  const md = renderRadarMarkdown(over);
+  assert.equal(over.counts.trainSpecSlots, 3); // 9801／9804／9805 挂 v0.99.0 且有 Spec
+  assert.match(md, /列车 Spec 席位 \*\*3\/5\*\*/);
+  assert.match(md, /全局 S4\.\* WIP \*\*4\/3\*\*/);
 });

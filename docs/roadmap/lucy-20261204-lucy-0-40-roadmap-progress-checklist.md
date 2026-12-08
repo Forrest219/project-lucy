@@ -24,8 +24,8 @@
 ## 实时进度与验收快照
 
 <!-- PM-AUTO-RADAR:START -->
-> **实时聚合摘要（真源直读，零手工抄写）**：目标列车 `v0.40.0` · 锁仓 `commit=PENDING` · 核心完成判定＝**否** · 阻断项 `S5` 收口 **7/13** · 阻断项核心 UAT 全绿 **5/13** · 连接闸就绪 **4/4** · 活跃 Gap：**7 红 ／ 3 黄**。刷新命令：`npm run pm:gaps:sync`。
-> **全仓漏斗严格有序分布（`S0→S5`，证据强绑定）**：`S0` 草稿占位 **43**（不入分母）｜活跃分母 **158**（`S1` 39 → `S2` 3 → `S3` 3 → `S4.1` UAT进行中 2 ↔ `S4.2` FAIL返工 13 → `S5` 收口 **98**［UAT有证 **85**／工程或无套件 11／**证据缺口 2**］）｜发版门禁 Release Gate **3**。
+> **实时聚合摘要（真源直读，零手工抄写）**：目标列车 `v0.40.0` · 锁仓 `commit=PENDING` · 核心完成判定＝**否** · 阻断项 `S5` 收口 **8/13** · 阻断项核心 UAT 全绿 **5/13** · 连接闸就绪 **4/4** · 列车 Spec 席位 **32/5** · 全局 S4.* WIP **13/3**（只警报） · 活跃 Gap：**6 红 ／ 5 黄**。刷新命令：`npm run pm:gaps:sync`。
+> **全仓漏斗严格有序分布（`S0→S5`，证据强绑定）**：`S0` 草稿占位 **43**（不入分母）｜活跃分母 **158**（`S1` 39 → `S2` 3 → `S3` 2 → `S4.1` UAT进行中 2 ↔ `S4.2` FAIL返工 11 → `S5` 收口 **101**［UAT有证 **88**／工程或无套件 11／**证据缺口 2**］）｜发版门禁 Release Gate **3**。
 
 ### 1. 核心分母实时状态总表（波次 1–4 × 五道闸）
 
@@ -38,7 +38,7 @@
 | `REQ-0186` | 波次 2 · 规模闸 | 万表夹具 | S5（v1.0） | `UAT-SUITE-TARGET-10K-SCALE-BASELINE` → **PASS**（target-10k） | `[x]` 绿 | `target-10k` ensure/check 基建（发现 ≥10,000／启用 ≥8,000／宽角色 ≥5,000；2C/4Gi） |
 | `REQ-0162` | 波次 2 · 规模闸 | 启用写韧性 | S5（v1.0） | `UAT-SUITE-BULK-TABLE-ONBOARD` → **PASS**（target-10k） | `[x]` 绿 | 大批量选表读结构／Manifest／一次落盘写韧性（注：现合同上限 2k–5k，关闭 B 档 ≥8k 仍需升档合同与后台有界复验） |
 | `REQ-0202` | 波次 2 · 规模闸 | 503／504 压测基准 | S3（v1.0） | `UAT-SUITE-HIGH-WATERMARK-503-504-STRESS` → **NOT RUN**（target-10k） | `[ ]` **红** | 503／504 历史故障签名与高水位（`target-3m`／200–500 活跃 Agent 并发／`target-10k` 万表冷启与批量写）可复用压力测试基准与伴随哨兵硬门禁 |
-| `REQ-0213` | 波次 2 · 规模闸 | 高压加固 | S3（v0.3） | `UAT-SUITE-HIGH-PRESSURE-HARDENING` → **NOT PASS**（target-10k） | `[ ]` **红** | 503／504 故障族的工作量上限、准入与隔离（伞形，编排 12 项高压场景；与 `REQ-0202` 同闸） |
+| `REQ-0213` | 波次 2 · 规模闸 | 高压加固 | S5（v0.4） | `UAT-SUITE-HIGH-PRESSURE-HARDENING` → **PASS WITH FINDINGS**（target-10k） | `[ ]` **红** | 503／504 故障族的工作量上限、准入与隔离（伞形，编排 12 项高压场景；与 `REQ-0202` 同闸） |
 | `REQ-0187` | 波次 3 · 体验闸 | 常用面升档 | S5（v0.1） | `UAT-SUITE-B-TIER-JOURNEY-UX-REVALIDATION` → **PASS**（仅编排） | `[~]` 黄 | B 档治理＋运维观察＋发布／语义配置三面必过旅程总册与 `target-10k` 前置门禁（消费者浏览器跑次另计） |
 | `REQ-0190` | 波次 4 · 连接闸 | 数据连接总册 | S1（伞形总册，由子 Spec 承载） | 由引擎子项承载 | `[ ]` **红** | SQLite／ClickHouse／DuckDB／SQL Server 4 类连接达 `verified` 非独立 Spec 伞形总册（由 `0191`／`0115`／`0196` 三条子项全收口且 `data-sources.html` 消除非 `verified` 过度承诺时直接闭口；`REQ-0197` Hive 已于 2026-12-08 移至 `v0.45.0`） |
 | `REQ-0191` | 波次 4 · 连接闸 | SQLite 闭环 | S5（v0.3） | `UAT-SUITE-SQLITE-CONNECTION-FULL-LOOP` → **PASS**（lean） | `[x]` 绿 | SQLite 通用连接全链路闭环与 `verified` 认证（承接 `REQ-0190` W4-1：路径沙箱／强制只读／读结构／裸表名方案 A／冻结真值 Docker 实机＋前台浏览器） |
@@ -78,11 +78,12 @@
 | **红** | `GAP-UAT-RED` | `REQ-0173` | 波次 1 · 组合闸 开发台 S4→S4.2（WebUI/Docker/统一验证后置），测试台 `UAT-SUITE-RUNTIME-WORK-DEDUPLICATION` 现行判定 **FAIL** |
 | **红** | `GAP-SCALE-CEILING` | `REQ-0162` | 波次 2 · 规模闸 现行 Spec 合同上限仅 2,000–5,000 表，未覆盖 B 档硬水位 ≥8,000 启用表写韧性与后台有界复验 |
 | **红** | `GAP-UAT-UNRUN` | `REQ-0202` | 波次 2 · 规模闸 开发台 S3（v1.0），测试台 `UAT-SUITE-HIGH-WATERMARK-503-504-STRESS` 现为 **NOT RUN**（缺实机／前台浏览器验收证据） |
-| **红** | `GAP-UAT-RED` | `REQ-0213` | 波次 2 · 规模闸 开发台 S3，测试台 `UAT-SUITE-HIGH-PRESSURE-HARDENING` 现行判定 **NOT PASS** |
 | **黄** | `GAP-UX-ORCHESTRATION` | `REQ-0187` | 波次 3 · 体验闸 总册编排 preflight 已 PASS（开发台 S5），但不代表消费者页面在 B 档浏览器 PASS |
 | **红** | `GAP-UX-BTIER` | `波次 3 消费者旅程` | 三面 10/10 个代表锚点尚未在 `target-10k`（B 档）完成真实前台浏览器复验；且现行规模档已有红/黄灯：REQ-0143(FAIL) |
 | **黄** | `GAP-REL-LOCK` | `v0.40.0.json` | 发版锁仓 `commit=PENDING`，Release Gate（原 `S5.rel`）发布取证未开（核心分母收口前保持待定） |
 | **黄** | `GAP-LEGACY-CLOSEOUT` | `前序列车遗留收口（10/17 条未判定）` | 锁仓前须逐条判定（复测 PASS 记 S5；否则写明去向：降回 S4.x／S5.defer／S5.wont／改挂其它列车），不得无记录滑入下一列车。未判定：`REQ-030-082`（S4.2／FAIL）、`REQ-030-083`（S4.2／FAIL）、`REQ-030-084`（S4.2／FAIL）、`REQ-030-091`（S5 证据缺口：FAIL）、`REQ-030-099`（S4.1／SEED_ONLY）、`REQ-0143`（S4.2／FAIL）、`REQ-030-096`（S4.2／FAIL）、`REQ-030-098`（S4.1／NOT RUN）、`REQ-030-090`（S4.2／FAIL）、`REQ-0148`（S5 证据缺口：BLOCKED） |
+| **黄** | `GAP-TRAIN-CAPACITY` | `v0.40.0 列车 Spec 容量（32/5）` | 目标版本 `v0.40.0` 下有独立功能 Spec 的条目已 **32** 条（目标 ≤ 5）。建议收口或解绑后再开 `v0.40.1` 续航；只警报、不阻断。超额 ID：`REQ-0215`、`REQ-0213`、`REQ-0202`、`REQ-0196`、`REQ-0192`、`REQ-0191`、`REQ-0187`、`REQ-0186`、`REQ-0183`、`REQ-0173`、`REQ-0172`、`REQ-0171`、`REQ-0170`、`REQ-0167`、`REQ-0162`、`REQ-0161`、`REQ-0148`、`REQ-0143`、`REQ-0130`、`REQ-0129`、`REQ-0128`、`REQ-0115`、`REQ-030-101`、`REQ-030-099`、`REQ-030-098`、`REQ-030-096`、`REQ-030-090`、`REQ-030-091`、`REQ-030-082`、`REQ-030-083`、`REQ-030-084`、`REQ-030-028` |
+| **黄** | `GAP-S4-WIP` | `全局 S4.* 并行（13/3）` | 全仓处于 `S4`／`S4.1`／`S4.2` 且有独立 Spec 的条目已 **13** 条（目标 ≤ 3；按稳定 ID 计 1）。建议优先收口再扩并行；只警报、不阻断。在途 ID：`REQ-0173`、`REQ-0172`、`REQ-0171`、`REQ-0170`、`REQ-0143`、`REQ-030-099`、`REQ-030-098`、`REQ-030-096`、`REQ-030-090`、`REQ-030-089`、`REQ-030-082`、`REQ-030-083`、`REQ-030-084` |
 <!-- PM-AUTO-RADAR:END -->
 
 ## 完成定义

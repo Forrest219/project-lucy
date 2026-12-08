@@ -24,6 +24,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 export const RADAR_START = "<!-- PM-AUTO-RADAR:START -->";
 export const RADAR_END = "<!-- PM-AUTO-RADAR:END -->";
 
+/** 版本列车 Spec 容量目标水位（DEVELOPMENT「版本列车 Spec 容量」；只黄灯、不阻断）。 */
+export const TRAIN_SPEC_CAPACITY = 5;
+export const GLOBAL_S4_WIP_LIMIT = 3;
+
 const MUTABLE_SCOPE_PROSE_PATTERNS = [
   { re: /\bS[0-5](?:\.[a-z0-9]+)?\s*[｜|]/i, label: "阶段码散文（如 S1｜／S4｜）" },
   { re: /\bv\d+\.\d+(?:\.\d+)?-draft\b/i, label: "Spec 草案版本号（如 v0.2-draft）" },
@@ -291,6 +295,16 @@ function deriveEffectiveStage(stage, suites) {
 
 function formatStageLabel(stage, effectiveStage) {
   return effectiveStage && effectiveStage !== stage ? `${stage}→${effectiveStage}` : stage;
+}
+
+function suggestNextPatchVersion(version) {
+  const m = String(version ?? "").match(/^v(\d+)\.(\d+)\.(\d+)$/);
+  if (!m) return `${version}.x`;
+  return `v${m[1]}.${m[2]}.${Number(m[3]) + 1}`;
+}
+
+function isS4FamilyStage(code) {
+  return code === "S4" || code === "S4.1" || code === "S4.2";
 }
 
 export function analyzeRelease({
@@ -732,6 +746,41 @@ export function analyzeRelease({
     });
   }
 
+  // 版本列车 Spec 容量（只黄灯；按稳定 ID 计 1；独立 Spec＝inventoryPrimarySpecRels 非空）
+  const trainSpecIds = [];
+  const globalS4WipIds = [];
+  for (const [id, entry] of demand.entries()) {
+    const specRels = inventoryPrimarySpecRels(entry.links);
+    if (specRels.length === 0) continue;
+    const tv = stripCodeAndBold(entry.targetVersion ?? "");
+    if (tv === version) trainSpecIds.push(id);
+    const rawCode = inventoryStagePrefix(entry.stage) ?? "";
+    const specRaw = readSpec(specRels[0]);
+    const code = (specRaw ? parseHeaderMetadata(specRaw).stage : rawCode) || rawCode;
+    if (isS4FamilyStage(code)) globalS4WipIds.push(id);
+  }
+  if (trainSpecIds.length > TRAIN_SPEC_CAPACITY) {
+    const nextPatch = suggestNextPatchVersion(version);
+    gaps.push({
+      severity: "YELLOW",
+      code: "GAP-TRAIN-CAPACITY",
+      item: `${version} 列车 Spec 容量（${trainSpecIds.length}/${TRAIN_SPEC_CAPACITY}）`,
+      detail: `目标版本 \`${version}\` 下有独立功能 Spec 的条目已 **${trainSpecIds.length}** 条（目标 ≤ ${TRAIN_SPEC_CAPACITY}）。建议收口或解绑后再开 \`${nextPatch}\` 续航；只警报、不阻断。超额 ID：${trainSpecIds
+        .map((x) => `\`${x}\``)
+        .join("、")}`,
+    });
+  }
+  if (globalS4WipIds.length > GLOBAL_S4_WIP_LIMIT) {
+    gaps.push({
+      severity: "YELLOW",
+      code: "GAP-S4-WIP",
+      item: `全局 S4.* 并行（${globalS4WipIds.length}/${GLOBAL_S4_WIP_LIMIT}）`,
+      detail: `全仓处于 \`S4\`／\`S4.1\`／\`S4.2\` 且有独立 Spec 的条目已 **${globalS4WipIds.length}** 条（目标 ≤ ${GLOBAL_S4_WIP_LIMIT}；按稳定 ID 计 1）。建议优先收口再扩并行；只警报、不阻断。在途 ID：${globalS4WipIds
+        .map((x) => `\`${x}\``)
+        .join("、")}`,
+    });
+  }
+
   const activeFunnelTotal =
     funnel.S1 + funnel.S2 + funnel.S3 + funnel["S4.1"] + funnel["S4.2"] + funnel.S5;
 
@@ -752,6 +801,16 @@ export function analyzeRelease({
     gaps,
     s5EvidenceGaps,
     legacyCloseout,
+    trainCapacity: {
+      version,
+      ids: trainSpecIds,
+      limit: TRAIN_SPEC_CAPACITY,
+      nextPatch: suggestNextPatchVersion(version),
+    },
+    s4Wip: {
+      ids: globalS4WipIds,
+      limit: GLOBAL_S4_WIP_LIMIT,
+    },
     funnel: { ...funnel, activeTotal: activeFunnelTotal },
     counts: {
       blockersTotal: blockers.length,
@@ -759,6 +818,10 @@ export function analyzeRelease({
       blockersUatGreen: blockers.filter((b) => b.uatVerdict === "PASS" && !b.uatOrchestrationOnly).length,
       connectorsReady: connectors.filter((c) => c.ready).length,
       connectorsTotal: connectors.length,
+      trainSpecSlots: trainSpecIds.length,
+      trainSpecCapacity: TRAIN_SPEC_CAPACITY,
+      globalS4Wip: globalS4WipIds.length,
+      globalS4WipLimit: GLOBAL_S4_WIP_LIMIT,
       redGaps: redCount,
       yellowGaps: yellowCount,
     },
@@ -775,7 +838,11 @@ export function renderRadarMarkdown(report) {
   const lines = [];
   const { counts } = report;
 
-  lines.push(`> **实时聚合摘要（真源直读，零手工抄写）**：目标列车 \`${report.version}\` · 锁仓 \`commit=${report.releaseCommit}\` · 核心完成判定＝**${report.coreComplete ? "是" : "否"}** · 阻断项 \`S5\` 收口 **${counts.blockersS5}/${counts.blockersTotal}** · 阻断项核心 UAT 全绿 **${counts.blockersUatGreen}/${counts.blockersTotal}** · 连接闸就绪 **${counts.connectorsReady}/${counts.connectorsTotal}** · 活跃 Gap：**${counts.redGaps} 红 ／ ${counts.yellowGaps} 黄**。刷新命令：\`npm run pm:gaps:sync\`。`);
+  const trainSlots = counts.trainSpecSlots ?? report.trainCapacity?.ids?.length ?? "—";
+  const trainCap = counts.trainSpecCapacity ?? report.trainCapacity?.limit ?? TRAIN_SPEC_CAPACITY;
+  const s4Wip = counts.globalS4Wip ?? report.s4Wip?.ids?.length ?? "—";
+  const s4Limit = counts.globalS4WipLimit ?? report.s4Wip?.limit ?? GLOBAL_S4_WIP_LIMIT;
+  lines.push(`> **实时聚合摘要（真源直读，零手工抄写）**：目标列车 \`${report.version}\` · 锁仓 \`commit=${report.releaseCommit}\` · 核心完成判定＝**${report.coreComplete ? "是" : "否"}** · 阻断项 \`S5\` 收口 **${counts.blockersS5}/${counts.blockersTotal}** · 阻断项核心 UAT 全绿 **${counts.blockersUatGreen}/${counts.blockersTotal}** · 连接闸就绪 **${counts.connectorsReady}/${counts.connectorsTotal}** · 列车 Spec 席位 **${trainSlots}/${trainCap}** · 全局 S4.* WIP **${s4Wip}/${s4Limit}**（只警报） · 活跃 Gap：**${counts.redGaps} 红 ／ ${counts.yellowGaps} 黄**。刷新命令：\`npm run pm:gaps:sync\`。`);
   if (report.funnel) {
     const f = report.funnel;
     const gapNote = f.S5EvidenceGap ? `／**证据缺口 ${f.S5EvidenceGap}**` : "";
