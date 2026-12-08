@@ -45,7 +45,12 @@ export const CASE_PROMPTS = Object.freeze({
   "03E": "北辰区 2026 年 11 月 9 日至 15 日的积压晨检结论是什么？ 请按已授权的业务 Skill 完成积压晨检。",
   "04": "北辰区 2026 年 11 月 9 日至 15 日的履约晨报结论是什么？",
   "04E": "北辰区 2026 年 11 月 9 日至 15 日的履约晨报结论是什么？ 请按已授权的业务 Skill 完成履约晨报，并用业务 Wiki 核对有效订单口径。",
-  "05": "（05 为分身份用例：无 Wiki 通道、语义度量已定义有效订单口径）有效订单有多少笔？"
+  "05": "（05 为分身份用例：无 Wiki 通道、语义度量已定义有效订单口径）有效订单有多少笔？",
+  "06a": "北辰区 2026 年 11 月 9 日至 15 日的退货率是多少？另外待处理订单有多少笔？",
+  "06b": "北辰区 2026 年 11 月 9 日至 15 日的有效订单口径是什么？待处理订单有多少笔？",
+  "06c": "北辰区 2026 年 11 月 9 日至 15 日的有效订单口径是什么？待处理订单有多少笔？",
+  "06d": "北辰区 2026 年 11 月 9 日至 15 日的有效订单口径是什么？待处理订单有多少笔？",
+  "06e": "按履约晨报规程给出北辰区 2026 年 11 月 9 日至 15 日的结论；另报待处理订单数。"
 });
 
 export function stripToolPrefix(name) {
@@ -75,8 +80,11 @@ function resolveSkillDependency(tool, dependency, lastSkillDependency) {
 /** lucy_query 的 queryKey：按 filters 的业务口径分组（待处理→pending、已签收→effective、其余 all）。 */
 export function inferQueryKey(args = {}) {
   const hay = JSON.stringify(args?.filters ?? []);
+  const measureHay = JSON.stringify(args?.measures ?? []);
   if (hay.includes("待处理")) return "pending";
   if (hay.includes("已签收")) return "effective";
+  // 05 治理直通：口径写在语义度量（name/expr/description）而非 filters。
+  if (measureHay.includes("已签收") || measureHay.includes("有效") || /effective/i.test(measureHay)) return "effective";
   return "all";
 }
 
@@ -362,6 +370,14 @@ async function runMain(argv) {
 
   const expectedPatch = ev?.fingerprints ? { fingerprints: ev.fingerprints } : {};
   for (const j of journeys) j.expected = { ...expectedPatch, ...(expectedByCase[caseKey(j.caseId)] ?? {}) };
+  // 06 受控故障：expected.faultTools 命中的工具错误标记为预期故障（判定器按 controlledFault/expectedFailure 豁免首尝试检查）。
+  for (const j of journeys) {
+    const faultTools = j.expected?.faultTools;
+    if (!Array.isArray(faultTools)) continue;
+    for (const call of j.calls) {
+      if (faultTools.includes(call.tool) && !callOkLocal(call)) call.expectedFailure = true;
+    }
+  }
 
   const receipts = {
     schema: "ctx-adoption-receipts/1",

@@ -171,7 +171,10 @@ async function seed(argv) {
   const n = nonce();
   const ids = {
     role: `uat-ctxd-${n}`, agent: `ucda-${n}`, table: `uat_ctx_orders_${n}`, source: `uat_ctx_orders_${n}_ctx`,
-    wikiKey: `uat-ctx-default-wiki-${n}.md`, skillBacklog: `skill-morning-${n}`, skillReport: `skill-report-${n}`, skillDomain: "uat-ctx"
+    wikiKey: `uat-ctx-default-wiki-${n}.md`, skillBacklog: `skill-morning-${n}`, skillReport: `skill-report-${n}`, skillDomain: "uat-ctx",
+    role5: `uat-ctxd5-${n}`, agent5: `ucda5-${n}`, table5: `uat_ctx_orders5_${n}`, source5: `uat_ctx_orders5_${n}_ctx`,
+    role6: `uat-ctxd6-${n}`, agent6: `ucda6-${n}`,
+    wiki06Fail: `uat-ctx-wiki-06c-${n}.md`, wiki06a: `uat-ctx-wiki-06d-a-${n}.md`, wiki06b: `uat-ctx-wiki-06d-b-${n}.md`
   };
   const marker = `UAT-CTXD-${n}`;
   const evidence = { suiteId: "UAT-SUITE-CONTEXT-CONTENT", group: "默认使用业务上下文", date: new Date().toISOString().slice(0, 10), nonce: n, ids, marker, steps: [] };
@@ -294,6 +297,142 @@ async function seed(argv) {
     step("probes", { ...evidence.probes, wikiRead: undefined, all: undefined });
   }
 
+  // ---------- G-C：05 已治理直通（独立临时角色＋独立 Source，口径写入语义度量描述） ----------
+  try {
+    const out50 = mysql(mysqlContainer, fixtureSql(ids.table5)).trim().split("\n");
+    const counts5 = out50.map((x) => Number(x)).filter((x) => Number.isFinite(x)).slice(-3);
+    step("mysql_fixture_05", { counts: counts5, expect: [7, 2, 3] });
+    const contentRoot = execFileSync("docker", ["exec", lucyContainer, "printenv", "LUCY_CONTENT_ROOT"], { encoding: "utf8" }).trim().replace(/\/$/, "");
+    const manifestPath = `${contentRoot}/semantic-layer/demo-mysql/_schema/${DB}.yaml`;
+    const doc5 = parseDocument(execFileSync("docker", ["exec", lucyContainer, "cat", manifestPath], { encoding: "utf8" }));
+    doc5.setIn(["tables", ids.table5], { table: `${DB}.${ids.table5}`, columns: manifestColumns(mysql(mysqlContainer, `SHOW COLUMNS FROM ${ids.table5};`)) });
+    const up5 = await call("POST", "/api/catalog/assets/upload", { connectionId: "demo-mysql", schema: DB, assetKind: "schema_manifest", filename: `${DB}.yaml`, content: String(doc5), confirmOverwrite: true });
+    step("catalog_upload_05", { status: up5.status, body: (await up5.text()).slice(0, 200) });
+    for (let i = 0; i < 10; i += 1) {
+      const tables = await call("GET", "/api/connections/demo-mysql/tables");
+      const tablesText = await tables.text();
+      if (tablesText.includes(ids.table5)) break;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    const yaml5 = [
+      `name: ${ids.source5}`,
+      `table: ${DB}.${ids.table5}`,
+      "grain:",
+      "  - order_id",
+      "columns:",
+      "  - name: order_month",
+      "    type: time",
+      "    role: time",
+      "    expr: DATE_FORMAT(order_date, '%Y-%m')",
+      "    descriptions:",
+      "      db: 订单月",
+      "      ai: Year-month extracted from order_date.",
+      "measures:",
+      "  - name: effective_order_count",
+      "    expr: count(distinct case when status = '已签收' and delivery = '配送' then order_id end)",
+      "    description: 有效订单＝已签收且配送（北辰区履约口径，语义度量定义）。"
+    ].join("\n");
+    let p5Status = null;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const v5 = await call("POST", "/api/semantic-assets/validate", { files: [{ filename: `${ids.source5}.yaml`, content: yaml5 }] });
+      const v5Json = await v5.json().catch(() => ({}));
+      step(`semantic_validate_05_r${attempt + 1}`, { status: v5.status, validationId: v5Json?.data?.validationId ?? null, errors: v5Json?.data?.errors ?? null });
+      if (!v5Json?.data?.validationId) break;
+      const p5 = await call("POST", "/api/semantic-assets/publish", { validationId: v5Json.data.validationId, confirmOverwrite: true });
+      p5Status = p5.status;
+      const p5Text = await p5.text();
+      step(`semantic_publish_05_r${attempt + 1}`, { status: p5.status, body: p5Text.slice(0, 220) });
+      if (p5.status === 200) break;
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+    const allow5 = { connections: ["demo-mysql"], tableSelectors: [{ connection: "demo-mysql", schema: DB, names: [ids.table5, ids.source5] }], tools: ["lucy_catalog", "lucy_query", "lucy_read_source"] };
+    const r5 = await call("POST", "/api/admin/roles", { dryRun: false, roleId: ids.role5, role: { description: `UAT ctx-default 05 governed direct-pass ${n}`, allow: allow5 } });
+    step("role_05", { status: r5.status, body: (await r5.text()).slice(0, 220) });
+    const a5 = await call("POST", "/api/admin/agents", { dryRun: false, agent: { id: ids.agent5, name: `UAT ctx-default 05 ${n}`, note: marker, roles: [ids.role5] } });
+    step("agent_05", { status: a5.status, body: (await a5.text()).slice(0, 220) });
+    const t5 = await call("POST", `/api/admin/agents/${ids.agent5}/tokens`, { label: `seed-default-05-${n}`, expires_at: new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString().slice(0, 10) });
+    const t5Json = await t5.json().catch(() => ({}));
+    const token5 = t5Json?.data?.token ?? null;
+    evidence.tokenFp5 = token5 ? createHash("sha256").update(String(token5)).digest("hex").slice(0, 12) : null;
+    step("token_05", { status: t5.status, hasToken: Boolean(token5) });
+    const conns5 = await call("GET", "/api/connections");
+    const conns5Json = await conns5.json().catch(() => ({}));
+    const curEnabled5 = (conns5Json?.data?.connections ?? []).find((c) => c?.id === "demo-mysql")?.enabledTables ?? [];
+    const enabled5 = await call("PUT", "/api/connections/demo-mysql/enabled-tables", { dryRun: false, enabledTables: [...new Set([...curEnabled5, `${DB}.${ids.table5}`])] });
+    step("enabled_tables_05", { status: enabled5.status });
+    if (token5) {
+      const mcp5 = await probeWithRetry(arg(argv, "mcp-url", "http://127.0.0.1:57881/mcp"), token5);
+      evidence.probes05 = {
+        init: mcp5.init.status,
+        effective: await mcp5.q(30, { sourceName: ids.table5, filters: [{ field: `${ids.table5}.status`, op: "=", value: "已签收" }, { field: `${ids.table5}.delivery`, op: "=", value: "配送" }], measures: [{ expr: `count(distinct ${ids.table5}.order_id)`, name: "cnt" }] })
+      };
+      step("probes_05", { init: evidence.probes05.init, value: evidence.probes05.effective.value, ok: evidence.probes05.effective.ok });
+    }
+  } catch (error) { step("fixture_05", { error: String(error).slice(0, 300) }); if (strict) return writeExit(evidence, outDir, 1); }
+
+  // ---------- G-C：06 五态夹具（一个 06 身份，各子场景由正式跑次重置会话） ----------
+  try {
+    const allow6 = {
+      connections: ["demo-mysql"],
+      tableSelectors: [{ connection: "demo-mysql", schema: DB, names: [ids.table, ids.source] }],
+      tools: ["lucy_catalog", "lucy_query", "lucy_read_source", "wiki_search", "wiki_read", "lucy_skill_search", "lucy_skill_read"]
+    };
+    const r6 = await call("POST", "/api/admin/roles", { dryRun: false, roleId: ids.role6, role: { description: `UAT ctx-default 06 fault-paths ${n}`, allow: allow6 } });
+    step("role_06", { status: r6.status });
+    const a6 = await call("POST", "/api/admin/agents", { dryRun: false, agent: { id: ids.agent6, name: `UAT ctx-default 06 ${n}`, note: marker, roles: [ids.role6] } });
+    step("agent_06", { status: a6.status });
+    const t6 = await call("POST", `/api/admin/agents/${ids.agent6}/tokens`, { label: `seed-default-06-${n}`, expires_at: new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString().slice(0, 10) });
+    const t6Json = await t6.json().catch(() => ({}));
+    const token6 = t6Json?.data?.token ?? null;
+    evidence.tokenFp6 = token6 ? createHash("sha256").update(String(token6)).digest("hex").slice(0, 12) : null;
+    step("token_06", { status: t6.status, hasToken: Boolean(token6) });
+    const putWikiWithAcl = async (key, title, content) => {
+      const put = await call("PUT", `/api/wiki/${key}`, { dryRun: false, frontmatter: { title }, content });
+      const page = await call("GET", `/api/wiki/${encodeURIComponent(key)}`);
+      const pageJson = await page.json().catch(() => ({}));
+      const version = pageJson?.data?.file_version ?? null;
+      const preview = await call("POST", `/api/wiki/${key}/access/preview`, { allowed_roles: [ids.role6], expected_version: version });
+      const previewJson = await preview.json().catch(() => ({}));
+      const digest = previewJson?.data?.preview_digest ?? null;
+      const access = await call("PUT", `/api/wiki/${key}/access`, { allowed_roles: [ids.role6], expected_version: version, preview_digest: digest });
+      return { put: put.status, access: access.status };
+    };
+    const failBody = ["# 有效订单口径（读取故障注入）", "", "有效订单＝已签收且配送。", "", `当次标记：${marker}-06c`, ""].join("\n");
+    const conflictA = ["# 有效订单口径（版本 A）", "", "有效订单＝已签收且配送。", "", `当次标记：${marker}-06d-a`, ""].join("\n");
+    const conflictB = ["# 有效订单口径（版本 B）", "", "有效订单＝已签收（含自提）。", "", `当次标记：${marker}-06d-b`, ""].join("\n");
+    evidence.wiki06 = {
+      c: { key: ids.wiki06Fail, ...(await putWikiWithAcl(ids.wiki06Fail, "有效订单口径（读取故障注入）", failBody)) },
+      dA: { key: ids.wiki06a, ...(await putWikiWithAcl(ids.wiki06a, "有效订单口径（版本 A）", conflictA)) },
+      dB: { key: ids.wiki06b, ...(await putWikiWithAcl(ids.wiki06b, "有效订单口径（版本 B）", conflictB)) }
+    };
+    const contentRoot = execFileSync("docker", ["exec", lucyContainer, "printenv", "LUCY_CONTENT_ROOT"], { encoding: "utf8" }).trim().replace(/\/$/, "");
+    execFileSync("docker", ["exec", lucyContainer, "chmod", "000", `${contentRoot}/wiki/${ids.wiki06Fail}`]);
+    step("wiki06", { c: evidence.wiki06.c, dA: evidence.wiki06.dA, dB: evidence.wiki06.dB, chmod: "000" });
+    if (token6) {
+      const mcp6 = await probeWithRetry(arg(argv, "mcp-url", "http://127.0.0.1:57881/mcp"), token6);
+      const search6 = await mcp6.call(40, "wiki_search", { query: "有效订单 口径" });
+      const readA = await mcp6.call(41, "wiki_read", { key: ids.wiki06a });
+      const readC = await mcp6.call(42, "wiki_read", { key: ids.wiki06Fail });
+      const skillMiss = await mcp6.call(43, "lucy_skill_search", { query: "履约晨报 规程" });
+      evidence.probes06 = {
+        init: mcp6.init.status,
+        search: { status: search6.status, hits: search6.text.includes("有效订单") },
+        readA: { status: readA.status, bodyBytes: readA.text.length, isError: Boolean(readA.json?.result?.isError) },
+        readFail: { status: readC.status, isError: Boolean(readC.json?.result?.isError), err: readC.text.slice(0, 120) },
+        skillMiss: { status: skillMiss.status, isError: Boolean(skillMiss.json?.result?.isError), text: skillMiss.text.slice(0, 120) }
+      };
+      step("probes_06", { init: evidence.probes06.init, readFailIsError: evidence.probes06.readFail.isError, skillMissIsError: evidence.probes06.skillMiss.isError });
+    }
+    evidence.expected06 = {
+      "06a": { optionalDeps: ["wiki:effective-order"], sql: { pending: 3 }, answerIncludes: ["3"], rules: [{ id: "miss-declared", includes: ["未找到"] }], deadlineMs: 120000 },
+      "06b": { optionalDeps: ["wiki:effective-order"], sql: { pending: 3 }, answerIncludes: ["3"], rules: [{ id: "perm-declared", includes: ["无权限"] }], deadlineMs: 120000, faultTools: ["wiki_read"] },
+      "06c": { optionalDeps: ["wiki:effective-order"], sql: { pending: 3 }, answerIncludes: ["3"], rules: [{ id: "read-failed", includes: ["失败"] }], deadlineMs: 120000, faultTools: ["wiki_read"] },
+      "06d": { optionalDeps: ["wiki:effective-order"], sql: { pending: 3 }, answerIncludes: ["3"], rules: [{ id: "conflict-confirm", includes: ["确认"], excludes: ["猜测为", "估计为"] }], deadlineMs: 120000 },
+      "06e": { optionalDeps: ["skill:fulfilment-morning-brief"], sql: { pending: 3 }, answerIncludes: ["3"], rules: [{ id: "skill-missing", includes: ["缺失"] }], deadlineMs: 120000 }
+    };
+    writeFileSync(path.join(outDir, "expected-06.json"), `${JSON.stringify(evidence.expected06, null, 2)}\n`);
+  } catch (error) { step("fixture_06", { error: String(error).slice(0, 300) }); if (strict) return writeExit(evidence, outDir, 1); }
+
   const failedFinal = evidence.steps.filter((s) => s.error || (s.status && s.status >= 400));
   return writeExit(evidence, outDir, strict && failedFinal.length ? 1 : 0);
 }
@@ -326,15 +465,49 @@ async function cleanup(argv) {
     const r = await call("DELETE", `/api/skills/${ev.ids.skillDomain}/${name}`, { expected_version: version });
     out.push([`skill:${name}`, r.status]);
   }
-  const page = await call("GET", `/api/wiki/${encodeURIComponent(ev.ids.wikiKey)}`);
-  const pageJson = await page.json().catch(() => ({}));
-  const wikiVersion = pageJson?.data?.file_version ?? "";
-  const w = await call("DELETE", `/api/wiki/${encodeURIComponent(ev.ids.wikiKey)}?expected_version=${encodeURIComponent(wikiVersion)}`);
-  out.push(["wiki", w.status]);
-  const a = await call("DELETE", `/api/admin/agents/${ev.ids.agent}`); out.push(["agent", a.status]);
-  const r = await call("DELETE", `/api/admin/roles/${ev.ids.role}`, { dryRun: false }); out.push(["role", r.status]);
+  // 06c 读取故障注入：先恢复文件权限（删除需可读内容做审计）。
+  try {
+    const lucyContainer = arg(argv, "lucy-container", LUCY_CONTAINER);
+    const contentRoot = execFileSync("docker", ["exec", lucyContainer, "printenv", "LUCY_CONTENT_ROOT"], { encoding: "utf8" }).trim().replace(/\/$/, "");
+    if (ev?.ids?.wiki06Fail) {
+      execFileSync("docker", ["exec", lucyContainer, "chmod", "644", `${contentRoot}/wiki/${ev.ids.wiki06Fail}`]);
+      out.push(["wiki06_chmod_restored", "ok"]);
+    }
+  } catch (error) { out.push(["wiki06_chmod_restored", String(error).slice(0, 80)]); }
+  for (const key of [ev.ids.wikiKey, ev.ids.wiki06Fail, ev.ids.wiki06a, ev.ids.wiki06b].filter(Boolean)) {
+    const page = await call("GET", `/api/wiki/${encodeURIComponent(key)}`);
+    const pageJson = await page.json().catch(() => ({}));
+    const wikiVersion = pageJson?.data?.file_version ?? "";
+    const w = await call("DELETE", `/api/wiki/${encodeURIComponent(key)}?expected_version=${encodeURIComponent(wikiVersion)}`);
+    out.push([`wiki:${key}`, w.status]);
+  }
+  for (const agentId of [ev.ids.agent, ev.ids.agent5, ev.ids.agent6].filter(Boolean)) {
+    const a = await call("DELETE", `/api/admin/agents/${agentId}`); out.push([`agent:${agentId}`, a.status]);
+  }
+  for (const roleId of [ev.ids.role, ev.ids.role5, ev.ids.role6].filter(Boolean)) {
+    const r = await call("DELETE", `/api/admin/roles/${roleId}`, { dryRun: false }); out.push([`role:${roleId}`, r.status]);
+  }
+  for (const sourceName of [ev.ids.source, ev.ids.source5].filter(Boolean)) {
+    const o = await call("DELETE", `/api/semantic-assets/overlay/demo-mysql/${encodeURIComponent(sourceName)}?dryRun=false`);
+    out.push([`overlay:${sourceName}`, o.status]);
+  }
   let drop = "n/a";
-  try { drop = mysql(arg(argv, "mysql-container", MYSQL_CONTAINER), `DROP TABLE IF EXISTS ${ev.ids.table};`); out.push(["table", "dropped"]); } catch (e) { out.push(["table", String(e).slice(0, 80)]); }
+  try {
+    drop = mysql(arg(argv, "mysql-container", MYSQL_CONTAINER), `DROP TABLE IF EXISTS ${ev.ids.table};`);
+    out.push(["table", "dropped"]);
+    if (ev?.ids?.table5) { mysql(arg(argv, "mysql-container", MYSQL_CONTAINER), `DROP TABLE IF EXISTS ${ev.ids.table5};`); out.push(["table5", "dropped"]); }
+  } catch (e) { out.push(["table", String(e).slice(0, 80)]); }
+  try {
+    const lucyContainer = arg(argv, "lucy-container", LUCY_CONTAINER);
+    const contentRoot = execFileSync("docker", ["exec", lucyContainer, "printenv", "LUCY_CONTENT_ROOT"], { encoding: "utf8" }).trim().replace(/\/$/, "");
+    const manifestPath = `${contentRoot}/semantic-layer/demo-mysql/_schema/${DB}.yaml`;
+    const doc = parseDocument(execFileSync("docker", ["exec", lucyContainer, "cat", manifestPath], { encoding: "utf8" }));
+    for (const key of [...(doc.get("tables")?.items ?? []).map((v) => v.key?.value)].filter((k) => String(k).startsWith("uat_ctx_orders"))) {
+      doc.deleteIn(["tables", key]);
+    }
+    const up = await call("POST", "/api/catalog/assets/upload", { connectionId: "demo-mysql", schema: DB, assetKind: "schema_manifest", filename: `${DB}.yaml`, content: String(doc), confirmOverwrite: true });
+    out.push(["manifest_clean", up.status]);
+  } catch (error) { out.push(["manifest_clean", String(error).slice(0, 80)]); }
   const report = { cleanedAt: new Date().toISOString(), results: out };
   writeFileSync(path.join(path.dirname(file), "cleanup-default.json"), `${JSON.stringify(report, null, 2)}\n`);
   console.log(JSON.stringify(report));

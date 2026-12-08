@@ -36,7 +36,7 @@
 |---|---|---|---|
 | ~~G-A~~ | ✅ **已裁定并落地（2026-12-08）**：委托人裁定「默认开启，给 agent 输入上下文」；`contextAdoptionInstructionsEnabled()` 语义翻转为 unset＝B、显式 `0`／`false`＝A；契约单测 33/33 pass，回执 `inbox/uat-ctx-default-2026-12-08/p07-switch-default-ruling.md` | 已解除 SC-01 冻结阻塞 | — |
 | ~~G-B~~ | ✅ **已实现并 dry-run 验证（2026-12-08）**：run wrapper（spawn 宿主 adapter stream-jsonl 直连 Proxy → 轨迹落盘 → 判定器 schema 回执）；审计关联＝事后对账（tool＋user_id＋用例时间窗，`access_log` 命中，规则随回执披露）；`npm run uat:ctx-default:run`；同时修复 convert 的 `answer{text}` schema 偏差与 kscc `${VAR}` 插值。链路证据见 [跑次](../qa/uat/suites/context-content/runs/2026-12-08-cursor-098-gb-run-dryrun.md) | 已解除正式跑次阻塞 | — |
-| G-C | **`05`／`06` 夹具与分身份探针** → **精简实现**：复用 seed 既有 helper（独立 Source 走同一 overlay 通道）；`06` 五态中「未命中／无权限／重叠定义／Skill 缺失」为纯内容与 ACL 造物，「受控超时」按 [cases](../qa/uat/suites/context-content/cases.md)「正文读失败**或**受控超时」二选一选读失败分支 | P0-5 出口条件 | ~0.5 天 |
+| G-C | **`05`／`06` 夹具与分身份探针** → **06 已完成**（role6＋故障页＋chmod 注入＋探针：readFail isError＝true；`expected-06.json` 已生成）；**05 受阻**：语义发布门（table-bound overlay 的 grain 校验）在本环境对任何表（含 superstore 探针）持续 422，详见 [事故注记](../../../inbox/uat-ctx-default-2026-12-08/incident-gate-overlay-blocked.md)；待选：索引重建／enrichment 后 ingest／ad hoc 口径（需委托人确认） | P0-5 出口条件 | 05 待环境修复 |
 | G-D | **宿主冻结物** → **精简实现**：并入 run 的 declarative 配置与跑次报告头部（adapter probe 自动生成），不另立文档 | P0-6 | ~0.25 天 |
 | G-E | **证据归档** → **精简实现**：仅归档六份 initialize 快照＋B2 判定 JSON＋P0-7 回执至 committed `runs/` 侧工件，INDEX 改指 committed 路径 | 台账可追溯性 | ~0.25 天 |
 | G-F | **冻结构建前置** → **精简实现**：`git worktree` 从 HEAD 切干净 checkout 出构建（其他席位在途文件不受影响）；冻结指针记录 HEAD＋dirty 清单（仅记录，不作带 dirty 开跑许可） | P1-1 输入 | ~0.25 天 |
@@ -84,7 +84,7 @@
 | P0-4a | 采集器 convert（离线回放） | 历史轨迹可复算判定 | 2 天 | ✅ 完成 |
 | P0-4b | 采集器 run（在线采集，精简＝wrapper＋事后对账） | 正式跑次一键采集＋对账规则披露；回执符合判定器 `cda-receipts/1`（`answer{text}`、同一单调时钟毫秒时间戳、显式 `plan.hosts`＝[kscc, ksxc]，覆写判定器旧默认） | 0.5–1 天 | ✅ 完成（dry-run 链路验证，见 [跑次](../qa/uat/suites/context-content/runs/2026-12-08-cursor-098-gb-run-dryrun.md)） |
 | P0-5a | 默认组夹具（合成表／语义／Wiki／双 Skill／探针／清理） | seed/cleanup 全绿回执 | 2–3 天 | ✅ 完成 |
-| P0-5b | `05` 独立角色＋Source、`06` 五类故障控制、分身份探针（各用例独立身份或重置代次，对表 [fixtures](../qa/uat/suites/context-content/fixtures.md) 身份隔离口径） | 各身份探针可读正文标记 | ~0.5 天 | ⬜ G-C |
+| P0-5b | `05` 独立角色＋Source、`06` 五类故障控制、分身份探针（各用例独立身份或重置代次，对表 [fixtures](../qa/uat/suites/context-content/fixtures.md) 身份隔离口径） | 06 五态＋探针完成；05 待语义发布门修复（事故注记） | ~0.5 天（06 部分） | ◐ G-C（06 ✅／05 受阻） |
 | P0-6 | 宿主与时钟冻结（精简＝并入 run 配置与跑次报告头部） | 冻结物随跑次自动产出 | ~0.25 天 | ⬜ G-D |
 | P0-7 | A/B 开关默认裁定与落地（2026-12-08 委托人裁定「默认开启」） | 产品默认＝B 的事实核验回执 | 0.5 天 | ✅ 完成 |
 
