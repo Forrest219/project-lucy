@@ -29,6 +29,17 @@ import type { ContentPaths } from "./paths";
 
 const CONTENT_DIR_NAMES = ["semantic-layer", "wiki", "evals", "skills"] as const;
 
+/**
+ * REQ-0183 D-G8 — field-exposure ledgers are WebUI-serving state and must never
+ * enter the ktx sibling view (ktx 0.16 fails to compile the whole connection).
+ * The general mirror skips the `_exposure` dir; the publish-path targeted sync
+ * must apply the same rule or a ledger publish poisons the runtime compose.
+ */
+function isExposureLedgerRelPath(relPath: string): boolean {
+  const parts = relPath.split("/");
+  return parts[0] === "semantic-layer" && parts.some((part) => part === "_exposure");
+}
+
 export type ContentMirrorResult = {
   copied: number;
   skipped: number;
@@ -78,6 +89,14 @@ async function mirrorDir(srcDir: string, destDir: string, result: ContentMirrorR
     const srcAbs = path.join(srcDir, entry.name);
     const destAbs = path.join(destDir, entry.name);
     if (entry.isDirectory()) {
+      // REQ-0183 D-G8 — field-exposure ledgers are WebUI-serving state and
+      // must never enter the ktx sibling view: ktx 0.16 treats any yaml under
+      // semantic-layer/<conn>/ as an overlay candidate and fails to compile
+      // the whole connection. The content root keeps the ledger.
+      if (entry.name === "_exposure") {
+        result.skipped += 1;
+        continue;
+      }
       if (!(await isRealDir(srcAbs))) {
         result.skipped += 1;
         continue;
@@ -366,6 +385,10 @@ export async function syncVerifiedMirrorTargets(
   if (!surfaces) return result;
   const { contentRootReal, projectRootReal } = surfaces;
   for (const relPath of relPaths) {
+    if (isExposureLedgerRelPath(relPath)) {
+      result.skipped += 1;
+      continue;
+    }
     if (!isMirrorSafeRelPath(relPath)) {
       result.failed += 1;
       result.failures.push(relPath);
