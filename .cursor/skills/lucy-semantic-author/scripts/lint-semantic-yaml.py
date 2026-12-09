@@ -145,6 +145,7 @@ def lint_manifest_or_overlay(doc: object, path: Path, errors: list[str]) -> None
                         "Standalone sources must include physical columns for grain/measures, "
                         "or omit table: and use true Manifest overlay (not uploadable via WebUI)."
                     )
+                check_row_count_measure(doc, columns, path, errors)
                 grain = doc.get("grain") or []
                 if isinstance(grain, list):
                     col_names = {
@@ -170,6 +171,35 @@ def lint_manifest_or_overlay(doc: object, path: Path, errors: list[str]) -> None
     if isinstance(columns, list):
         for i, col in enumerate(columns):
             check_column(col, f"{path}: columns[{i}]", errors)
+
+
+def check_row_count_measure(doc: dict, columns: list, path: Path, errors: list[str]) -> None:
+    """REQ-0232 A: every standalone source declares a `row_count` measure (count(1)).
+
+    Skipped when a column named row_count already exists (name collision; list it in README).
+    """
+    col_names = {
+        str(c.get("name")).lower() for c in columns if isinstance(c, dict) and c.get("name")
+    }
+    if "row_count" in col_names:
+        return
+    measures = doc.get("measures") or []
+    found = None
+    if isinstance(measures, list):
+        for m in measures:
+            if isinstance(m, dict) and str(m.get("name", "")).lower() == "row_count":
+                found = m
+    if found is None:
+        errors.append(
+            f"{path}: standalone source must declare measure row_count "
+            "(expr: count(1), description starting with 「行数：」); "
+            "skip only if a column named row_count already exists and list it in README"
+        )
+        return
+    if "count(" not in str(found.get("expr", "")).lower().replace(" ", ""):
+        errors.append(f"{path}: measure row_count must use expr: count(1)")
+    if not str(found.get("description", "")).startswith("行数："):
+        errors.append(f"{path}: measure row_count description must start with 「行数：」")
 
 
 def lint_file(path: Path) -> list[str]:

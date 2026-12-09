@@ -213,3 +213,49 @@ lab 为本机隔离栈（`lucy-doris-sim`，Doris 2.0.14、Hive 4.0.0、单节�
 3. 放大器（未改，登记）：证据链第 8 步是**发布级全局**判定，而执行层拦截（第 9 步）已是逐源。一次含「仅写在 Manifest 的度量」的 reindex 会让该发布 `failed`（REQ-0148 SC-07 本意），并连带使**所有源**的明细被拒，直到下一次基线推进；绕行同 #7。是否收窄为逐源，属证据链语义变更，须另案裁定。
 4. 含纯描述变更的 reindex 会触发真实执行层重载（排空≤20 s、窗口≤60 s，窗内 503 `EXECUTION_RUNTIME_RELOADING`），选低并发时段的依据不变。
 5. **未证实、未取证**：overlay `columns` 里带 `expr` 的计算列在 KTX 里不可查（本次写法下重载后也不可见），疑为写法或能力边界，非 stale；不据此下结论。
+
+## 13. 行数度量注入（A）与计数提示（B）的真实客户端预验（2026-12-09 18:55，lab）
+
+真实客户端：仓库 `ksxc` 适配器（隔离 home，仅挂 Lucy MCP），连接 Doris 外部 Catalog 上的 Hive 分区表 `repro_part.detail_dt`（`dt` 分区，4 个分区共 26,500 行）。镜像为 P8 修复**之前**的 `project-lucy:demo`。原始输出在 `inbox/doris-lab/lucy-prep/runs/ab-rowcount/`（临时，非交付件）。
+
+| 状态 | 问题 | 工具调用／失败 | 耗时 | 结果 |
+|---|---|---|---|---|
+| S0 无度量 | 全表行数 | 12／6 | 47 s | 正确（26,500），多做 7 步自我验证 |
+| S0 | 按 dt 分区计数 | 8／5 | 34 s | 正确 |
+| S0 | dt=2026-12-06 行数 | 5／2 | 16 s | 正确（500） |
+| S1 声明 `row_count`＝`count(1)`（只写 grain＋measures） | 全表行数 | 5／1 | 12 s | 正确 |
+| S1 | 按 dt 分区计数 | 5／1 | 17 s | 正确 |
+| S1 | dt=2026-12-06 行数 | 4／1 | 13 s | 正确 |
+| S1 | dt=2026-12-06 前 5 行明细 | 3／0 | 13 s | 正确（明细路径不受度量影响） |
+| S2 技能形态（全部物理列＋grain＋`row_count`，描述含分区提示） | 全表行数／dt 行数 | 5／1、4／1 | 15 s、14 s | 正确；回答主动提示「分区表请带 dt」 |
+
+**结论**
+
+- A 通：声明 `row_count` 后失败调用从 2–6 次降到固定 1 次，耗时约减半到三分之二；明细不受影响；技能形态（全列＋度量）同样通过。S0 里 Agent 把 `row_count(detail_dt)`、`count(source)`、`count(detail_dt.*)` 全试了一遍，是 B 要消除的死路（Lucy 提示 `row_count(source)` 在无该度量时不可用）。
+- 声明了度量后每题仍固定失败 1 次：Agent 照 `lucy_read_source` 的未限定名写 `row_count`，被要求带来源前缀。这是 B 的第二个改进点（读源输出或提示直接给 `source.row_count`）。
+- B **未测**：尚无代码，只取得「现状死路」的真实客户端证据，以及 Agent 最终采用的有效形态 `count(source.列)`。
+- **未测**：大分区表上无分区条件的 `count(1)` 全表扫描代价（lab 最大分区 2 万行）；存量源批量加度量的重载与读回耗时；Manifest-only 表需新建独立源文件的成本。
+
+## 14. REQ-0232 B 真实性测试：新镜像上的真实客户端（2026-12-09 21:25，lab）
+
+**环境**：lab 栈 `lucy-doris-sim` 的 `lucy` 容器换成本次构建的 `project-lucy:req0232-lab`（`sha256:2130f9f1…`，冷构建约 10 分钟、仅改指令一行的暖重建 66 秒；日志 `inbox/doris-lab/lucy-prep/runs/req0232-build/`）。`/data/lucy` 原卷保留，端口 55178／57882 不变。**不覆盖共享标签 `project-lucy:demo`。** 构建用的工作区含其他会话未提交的改动（`BUILD_REVISION` 为 `…-dirty`），本测试只证明 B 及 P8 在该镜像上行为，不代表某个提交的可发布状态。真实客户端同 §13：`ksxc` + Doris 外部 Catalog 上的 Hive 分区表 `repro_part.detail_dt`（26,500 行）。
+
+**前后对比（同三问：全表行数／按 dt 分区计数／dt=2026-12-06 行数）**
+
+| 状态 | 版本 | 调用数 | 失败数 | 耗时 |
+|---|---|---|---|---|
+| S0 无度量 | 旧镜像（§13） | 12／8／5 | 6／5／2 | 47／34／16 s |
+| S0 无度量 | 新镜像（B 第一版：提示可执行） | 4／5／5 | 1／1／1 | 19／17／24 s |
+| S0 无度量 | 新镜像终版 | 4／4／4 | 1／1／1 | 21／20／16 s |
+| S1 声明 `row_count` | 新镜像（B 第一版） | 3（仅 Q1） | 0 | 14 s |
+| S1 声明 `row_count` | 新镜像终版（含数据问答指引一句） | 4／3／3 | 1／0／0 | 21／14／20 s |
+
+**逐项结论**
+
+- **B1 提示可执行（通过）**：S0 下 Agent 第一次仍写 `count(*)`（被拒 1 次），拿到提示后下一步直接用 `count(detail_dt.id)`，不再尝试 `row_count(detail_dt)`、`count(source)`、`count(detail_dt.*)`，也没有额外自我验证。直调 MCP：请求里恰有一个来源前缀（`detail_dt.dt`）时，提示里的示例填成 `count(detail_dt.<列>)` 与 `detail_dt.row_count`。
+- **B2 无前缀名称的拒绝（通过）**：直调 `measures:["row_count"]`，拒绝文本追加「字段与度量须带来源前缀，写成「来源.名称」，例如 detail_dt.<列> 或 detail_dt.<度量名>。」；真实客户端 S1 Q1 里 Agent 先写 `row_count` 被拒，下一步即 `detail_dt.row_count`。
+- **B3 数据问答指引（通过，运行时生效位置须注意）**：运行时 `initialize` 指令来自 `mcp-proxy.ts` 的 `staticCoreRuleLines` 代码镜像，不是直接读 `webui/config/data-qa-instructions.md`（该容器 `/api/health` 的 `dataQaInstructions.source` 为 `missing`）；两处都补了同一句，容器内 `initialize` 能查到新句。S1 终版 3 问中 2 问第一步就写 `detail_dt.row_count`。
+- **P8／P1 真实容器复核（通过）**：在新容器里两次「放入含度量的源文件 → 一次 reindex」后，`GET /api/semantic-assets/publish-authority` 为 `proven`，随后查询一步成功，不再需要第二次 reindex。`>100` 条 release 保留的真实容器长跑未测（仅进程内测试覆盖）。
+- **A 通过技能做成（门禁）**：`lucy-semantic-author` 新增「默认行数度量」约定，`lint-semantic-yaml.py` 对缺 `row_count` 的独立源报错、有同名列时放行；技能产物形态已在 §13 S2 真实客户端验证。
+
+**未测／边界**：大分区表无分区条件 `count(1)` 的扫描代价；存量源批量补度量的重载与读回耗时；Manifest-only 表需完整独立源文件；Agent 是否首次就写 `count(*)` 取决于模型，本测试每次仍出现 1 次，提示的作用是把它收敛成「失败 1 次→下一步成功」而非零失败；S0 最小失败数不再下降。

@@ -86,6 +86,7 @@
 - **拉数 vs 指标分析**：只要拿到表／维度数据，传 `dimensions` 和／或 `filters`／`segments` 即可，**不必**先编造业务 `measures`。Proxy 会把 source **grain** 并入 dimensions，并注入技术性 `_lucy_detail_count`，使结果保持行粒度（`detailMode.mode=grain_row_projection`）——这不是业务口径，也不是按用户维聚合的伪明细。仅当运维打开 `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1` 时才回退旧聚合投影。做指标分析时再传真实业务 `measures`。
 - 回退旧门禁（强制非空业务 measures）：环境变量 `LUCY_QUERY_REQUIRE_BUSINESS_MEASURES=1`。
 - `measures`（分析路径）使用 source-qualified 字符串，例如 `source.measure`；也可用 `{expr,name}` 临时聚合。
+- 计行数：不要写无来源的 `count(*)`／`count(1)`。来源已声明 `row_count` 度量时用 `source.row_count`；未声明时改用 `count(source.列)`（选主键或非空列）。度量名也必须带来源前缀，写成 `source.row_count`，不要只写 `row_count`。
 - `dimensions` / `order_by` 使用对象数组，例如 `[{ "field": "source.field" }]`，不要传字符串数组。
 - `filters` 可以使用字符串数组，也可以使用结构化对象数组，例如 `{ "field": "source.field", "op": "contains", "value": "<公司简称或关键词>" }`；Lucy Proxy 会把结构化对象转换为上游语义层可执行的 filter string。
 - 少数客户端可能把整个 `filters` 数组序列化成 JSON 字符串；Proxy 会严格恢复。不要主动生成这种形态；JSON 损坏会 fail closed。

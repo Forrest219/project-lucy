@@ -21,7 +21,7 @@ import {
   type SourceAlias,
   type VisibleSourceGrant
 } from "./source-ambiguity.js";
-import { compileBuiltinMeasure } from "./question-experience.js";
+import { compileBuiltinMeasure, rowCountRepairHint } from "./question-experience.js";
 
 // REQ-0173 T01 — re-export the deterministic scan counters so guard-level
 // tests assert indexed lookups without touching module internals.
@@ -279,6 +279,29 @@ function unqualifiedFields(record: Record<string, unknown>): Array<{ kind: "colu
 }
 
 /**
+ * REQ-0232 B — the one source qualified by `source.field` references in the request
+ * (dimensions / filters / order_by / measure expressions), or undefined when there is
+ * none or more than one. Used only to fill the repair example, never for routing.
+ */
+function uniqueQualifiedSource(record: Record<string, unknown>): string | undefined {
+  const found = new Set<string>();
+  const scan = (value: unknown) => {
+    if (typeof value !== "string") return;
+    for (const match of value.matchAll(/(?:^|[^\p{L}\p{N}_.])([\p{L}_][\p{L}\p{N}_]*)\.[\p{L}_][\p{L}\p{N}_]*/gu)) {
+      found.add(match[1]);
+    }
+  };
+  const fieldOf = (item: unknown) => (item && typeof item === "object" ? (item as { field?: unknown }).field : item);
+  for (const key of ["dimensions", "order_by", "orderBy"]) {
+    const items = record[key];
+    if (Array.isArray(items)) for (const item of items) scan(fieldOf(item));
+  }
+  const filters = record.filters;
+  for (const item of Array.isArray(filters) ? filters : filters ? [filters] : []) scan(fieldOf(item));
+  return found.size === 1 ? [...found][0] : undefined;
+}
+
+/**
  * `guardMeasures` 只产出「stop」判别（repair / reject 都映射成 stop + 修复提示），
  * 永远不返回 allow 分支 —— 返回类型因此收窄到 stop 变体，调用方可直接读
  * `reason` / `repair` / `failureDimension`。
@@ -309,7 +332,10 @@ function guardMeasures(
       completenessDenominator: itemDenominator ?? denominator
     });
     if (decision.action === "repair") {
-      return { action: "stop", reason: decision.reason, repair: decision.repair, failureDimension: "用法与语义" };
+      const repair = decision.reason === "count_without_source"
+        ? rowCountRepairHint(uniqueQualifiedSource(record))
+        : decision.repair;
+      return { action: "stop", reason: decision.reason, repair, failureDimension: "用法与语义" };
     }
     if (decision.action === "reject") {
       return { action: "stop", reason: decision.reason, repair: decision.message, failureDimension: "用法与语义" };

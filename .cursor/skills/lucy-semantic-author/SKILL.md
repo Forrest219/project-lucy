@@ -53,6 +53,7 @@ description: >-
 - [ ] 判 JOIN：仅事实→维 / 维→事实 / 1:1 才写 joins；事实↔事实期间对齐不写 joins
 - [ ] 写 Manifest：tables + columns + descriptions(中文) +（合法）joins
 - [ ] 写每个 overlay：name/table/grain/measures/segments（描述中文）
+- [ ] 每个 overlay 声明 `row_count` 度量（见下文「默认行数度量」）
 - [ ] 中文自检
 - [ ] 跑 scripts/lint-semantic-yaml.py（必须通过）
 ```
@@ -107,6 +108,23 @@ tables:
 - 日期：写清业务时区；**不要把样本日期写死为唯一口径**。
 - 跨表指标：单表算不清的，在表/字段中文描述里写清对齐键与公式，供 Wiki/Eval 引用。
 
+### 默认行数度量 `row_count`（REQ-0232）
+
+每个新生成的独立 source 文件都声明一条行数度量（做法同 Tableau 的 Number of Records），让 KTX 对「至少有一个度量」的要求恒成立，也让问数方有现成的计行数入口：
+
+```yaml
+measures:
+  - name: row_count
+    expr: count(1)
+    description: "行数：表记录数（count(1)），不是业务对象去重数；分区表必须带分区过滤。"
+```
+
+- 名称固定 `row_count`；`expr` 固定 `count(1)`；描述以「行数：」开头，写明这是记录数而非业务对象去重数。
+- 分区表（Hive／Doris 外表等）描述必须提醒带分区过滤，避免全表扫描。
+- 若同名度量或同名列 `row_count` 已存在：不新增，在 README 列出冲突表（lint 对已有同名列放行）。
+- 只用于新生成的文件；不批量改写已发布的 source（改度量会触发发布后的执行视图重载与回读）。
+- 其他度量（金额、人数等）仍按业务口径另写，`row_count` 不替代它们。
+
 ## 口径与勾稽（有业务材料时）
 
 从问答样例/Owner 说明抽取并写入中文描述：
@@ -137,6 +155,6 @@ tables:
 python3 .cursor/skills/lucy-semantic-author/scripts/lint-semantic-yaml.py <output_dir>
 ```
 
-- 退出码 `0`：可交付 / 可让用户上传。
+- 退出码 `0`：可交付 / 可让用户上传（含：每个独立 source 已声明 `row_count`）。
 - 退出码非 `0`：按报错修改 YAML，**禁止**带着非法 `relationship` 交付。
 - 有 Lucy 工程根且 connection 已就绪时，再跑 `ktx sl validate <source> --connection-id <conn>` 作增强校验。

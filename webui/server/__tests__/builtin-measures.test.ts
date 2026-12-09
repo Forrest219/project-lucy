@@ -1,7 +1,8 @@
 /**
  * WO-202610-13 T4 / SC-15 — 内建度量.
  *
- * `count(*)` without a source points at `row_count(source)`. Wrapping an
+ * `count(*)` without a source points at an executable form (REQ-0232 B: `count(来源.列)`
+ * or a declared `来源.row_count`, never the literal `row_count(source)`). Wrapping an
  * already aggregated published measure in `sum` never produces `sum(sum())`.
  * A completeness measure with no declared denominator is refused.
  */
@@ -12,7 +13,7 @@ import {
 } from "../proxy/question-experience.js";
 
 describe("built-in measure guardrails", () => {
-  it("points count(*) without a source at row_count(source)", () => {
+  it("points count(*) without a source at an executable count(来源.列) / 来源.row_count", () => {
     for (const measure of ["count(*)", "COUNT( * )", "count(1)", "COUNT(1)", "count *"]) {
       const decision = compileBuiltinMeasure({ measure });
       expect(decision.action).toBe("repair");
@@ -20,7 +21,7 @@ describe("built-in measure guardrails", () => {
       expect(decision.reason).toBe("count_without_source");
       expect(decision.repair).toBe(ROW_COUNT_MEASURE_HINT);
       expect(decision.repair).toContain("row_count");
-      expect(decision.repair).toContain("source");
+      expect(decision.repair).toContain("来源");
     }
   });
 

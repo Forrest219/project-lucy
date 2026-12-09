@@ -1750,8 +1750,30 @@ export function resolveResponseTruncated(input: {
   return { responseTruncated: 0 };
 }
 
-/** Spec 162 §7.8 / T4 — `count(*)` or `count(1)` with no source. */
-export const ROW_COUNT_MEASURE_HINT = "row_count(source)";
+/**
+ * Spec 162 §7.8 / T4 + REQ-0232 B — `count(*)` or `count(1)` with no source.
+ * Only forms that execute are named: `count(<来源>.<列>)` always works; `<来源>.row_count`
+ * works only where the source declares that measure, so it is conditional. The old
+ * literal `row_count(source)` is not a valid expression on any source.
+ */
+export function rowCountRepairHint(source?: string | null): string {
+  const name = source && source.trim() ? source.trim() : "<来源>";
+  return `无来源的 count(*) 不可用。请改用带来源前缀的聚合，例如 count(${name}.<列>)（选主键或非空列，count(列) 不计空值）；`
+    + `若 lucy_read_source 的 measures 里已有 row_count，直接用 ${name}.row_count。`;
+}
+
+export const ROW_COUNT_MEASURE_HINT = rowCountRepairHint();
+
+/**
+ * REQ-0232 B — `explicit_table_required:<empty>` is what an unqualified field or measure
+ * (`row_count` instead of `detail_dt.row_count`) runs into. Real-client runs hit it once per
+ * question. Says how to write the reference; empty for every other denial.
+ */
+export function qualifiedReferenceTip(reason: string, usableSources: readonly string[]): string {
+  if (reason !== "explicit_table_required:<empty>") return "";
+  const source = usableSources.find((name) => name.trim())?.trim() ?? "<来源>";
+  return `字段与度量须带来源前缀，写成「来源.名称」，例如 ${source}.<列> 或 ${source}.<度量名>。`;
+}
 
 const COUNT_WITHOUT_SOURCE = /^(?:count\s*\(\s*(?:\*|1)\s*\)|count\s+\*)$/i;
 const AGGREGATE_WRAPPER = /^(sum|avg|min|max|count)\s*\(\s*(.+?)\s*\)$/i;

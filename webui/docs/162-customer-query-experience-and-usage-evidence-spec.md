@@ -205,7 +205,7 @@ function repairHint(result, role):
   return { sources: visible.sources }
 ```
 
-`row_count(source)` 只有在真实工具 Schema、编译能力、对象存在性、当前主体可见性和可调用性均验证通过时才可进入提示；同名对象存在不构成可调用证明。无法验证时给事实性错误和可用候选，不给虚构函数。
+（REQ-0232 B，2026-12-09 起：`row_count(source)` 并非可调用函数，已不再作为提示文字；提示改为带来源前缀的 `count(来源.列)`，来源已声明 `row_count` 度量时给 `来源.row_count`。请求里恰有一个来源前缀时填入具体来源名；无来源时给占位。）`row_count(source)` 只有在真实工具 Schema、编译能力、对象存在性、当前主体可见性和可调用性均验证通过时才可进入提示；同名对象存在不构成可调用证明。无法验证时给事实性错误和可用候选，不给虚构函数。
 
 名单里出现 ACL 之外的名字即失败（SC-5、SC-14）。`lucy_read_source` 与 `lucy_query` 使用同一函数。列名同时来自 overlay yaml 和 `_schema/<schema>.yaml` 的 tables；SC-23 夹具应按 manifest 形状编写。
 
@@ -373,6 +373,8 @@ function compileMeasure(measure, source):
 | SC-22 | P2 | User-Agent `kscc-code/1.3.7 (cli)` 在 `client` 为空时解析出客户端与版本。无转发头时 `client_forwarded_for` 为空，`client_ip` 仍为对端 |
 | SC-23 | P2 | 歧义列的修复提示是 ACL 内的限定名。不生成自动 join。本条测试不依赖 SC-24 的门禁 |
 | SC-24 | P2 | `columns.0.type` 契约失败拒绝发布。豁免行含操作者、原因、到期时间；到期后发布再次失败。用户可见入口是工作台已有的 `validate-changed` 检查，不新增端点 |
+
+> **SC-15 / REQ-0232 B（2026-12-09）**：`count(*)` 无来源的修复提示不再含不存在的 `row_count(source)`，改为可执行的 `count(来源.列)`／`来源.row_count`；无来源前缀的字段或度量触发 `explicit_table_required:<empty>` 时，拒绝文本追加「字段与度量须带来源前缀，写成「来源.名称」」。测试见 `webui/server/__tests__/count-repair-hint.test.ts`；真实客户端验证见 `docs/reviews/2026-12-09-hive-partition-detail-field-investigation.md` §14。
 
 > **SC-4 的口径说明（2026-10-30）**：SC-4 按已结算数据处理时长判定。空闲时间不计入。历史审计行不按新口径重写。逐条记录见 [`docs/reviews/2026-10-30-question-budget-acceptance.md`](../../docs/reviews/2026-10-30-question-budget-acceptance.md)。
 

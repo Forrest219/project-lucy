@@ -184,6 +184,7 @@ import {
   type NextStep,
   registerPublishedVersion,
   repairHint,
+  qualifiedReferenceTip,
   buildRepairClosure,
   evaluateRepairTarget,
   resolveAppliedVersion,
@@ -2807,6 +2808,7 @@ export function staticCoreRuleLines(options: {
     "- Partial evidence still requires a final response. Give each subquestion an ok, no_data, unavailable, or partial status, plus period, batch/version, scenario, failure impact, and provenance.",
     "- When rows are missing, fields are NULL, a tool failed, or a value is inferred, qualify the answer with phrases such as 基于当前可查询数据 or 按累计差额推算; do not claim the data is complete or fully reconciled.",
     "- For `lucy_query`, use source-qualified semantic keys such as `source.measure`, `source.dimension`, and `source.segment`. Do not shorten them after an error; unqualified keys may be rejected by ACL before reaching the semantic layer.",
+    "- To count rows, never write `count(*)` / `count(1)` without a source. Use `source.row_count` when the source declares that measure; otherwise use `count(source.column)` on a primary-key or non-null column. Measure names need the source prefix too: `source.row_count`, not `row_count`.",
     "- For detail/row retrieval, `lucy_query` may omit business measures when `dimensions` and/or `filters`/`segments` are present; Lucy expands the source grain into dimensions and injects a technical `_lucy_detail_count` so results stay at row grain (REQ-0124). `_meta.lucy.detailMode.mode=grain_row_projection` discloses the adaptation (not a business caliber). Legacy aggregate technical projection requires `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1`. For metric analysis, pass real business measures.",
     "- In `lucy_query.measures`, use string semantic measure keys when the measure exists. Use `{expr,name}` objects only for ad hoc aggregate expressions.",
     "- In `lucy_query.dimensions` and `lucy_query.order_by`, use object entries such as `{field:\"source.field\"}`; do not use bare string arrays.",
@@ -6430,6 +6432,8 @@ async function buildDenialRepairPayload(
   if (allow.connections.length > 0) parts.push(`可用连接：${allow.connections.join("、")}。`);
   if (allow.sources.length > 0) parts.push(`可用来源：${allow.sources.join("、")}。`);
   if (hint) parts.push(hint);
+  const qualifiedTip = qualifiedReferenceTip(reason, allow.sources);
+  if (qualifiedTip) parts.push(qualifiedTip);
   return {
     text: parts.length > 0 ? ` ${parts.join(" ")}` : "",
     payload: {
