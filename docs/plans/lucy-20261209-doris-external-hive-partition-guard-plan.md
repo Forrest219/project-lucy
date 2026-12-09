@@ -1,0 +1,78 @@
+# Doris／SelectDB 外部 Catalog 上 Hive 分区表的分区元数据与分区谓词披露 Plan
+
+| 元数据 | 内容 |
+|---|---|
+| 文档类型 / 版本 | 分阶段实施计划／**v0.4** |
+| 日期 / 功能编号 | 2026-12-09／**REQ-0222**（P1，不入既有核心分母） |
+| 状态 | S2｜v0.4 终稿已确权（委托人 2026-12-09 明示「授权定稿」，无 Codex 终审；v0.4 三轮评审后未再复审）；未获开发授权；测试台 NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 授权边界 | 仅授权起草（委托人 2026-12-09）。**未获开发授权**，不得改运行代码；须终稿确权加委托人另发开发授权后方可开工。二期（`require`）不在本 Plan 范围，须另行修订 Spec 与 Plan。大体量与高分区基数夹具属基建，须另获授权 |
+| 验收 | Spec `SC-01`–`SC-10` |
+| 关联 | [Spec](../specs/lucy-20261209-doris-external-hive-partition-guard-spec.md) · [需求正文](../backlog/entries/REQ-0222-doris-external-catalog-hive-partition-guard.md) · [UAT](../qa/uat/suites/doris-external-hive-partition-guard/suite.md) · [11 月 Spike 证据评审](../reviews/2026-11-26-external-catalog-partition-bound-spike-evidence-review.md) · [REQ-0197](../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md) · [REQ-0217](../backlog/entries/REQ-0217-selectdb-hive-kerberos-repro-stack.md) |
+
+## 目标
+
+一期：让 mysql 类型连接通向 Doris／SelectDB 外部 Hive 表时，Lucy 能通过只读 `SHOW CREATE TABLE` 知道哪些表是分区表，经现有保存发布链进入 Manifest，并在连接级 `warn` 模式下披露分区表请求是否带分区谓词。不新增任何拒绝，不改 Hive 直连，不改 ACL 与行策略，不估算扫描代价。采集与披露启用分离，存量与新建连接默认 `off`。
+
+## 开工前置
+
+1. 终稿确权，并取得委托人对 `REQ-0222` 一期的**独立开发授权**；Spec／Plan／常青池阶段同步推进至 `S3`。
+2. 取得 OQ-5（配置入口、授权、生效与重启持久性）的委托人裁定；未裁定时模式切换臂记 BLOCKED。
+3. 开工前复核并冻结：① `webui/server/catalog-show.ts` 白名单新增 `SHOW CREATE TABLE` 的最小正则，确认不放开其他语句；② `schema-structure` 预览到保存发布的链路，以及查询读取 Manifest 的代次与缓存失效点；③ `schema-structure-batch.ts` 的批量调度，确定语句超时、总预算、并发上限与取消语义的**具体数值**（写入 Spec D5 与 SC-04）；④ 在 `tools/call` 处理器内用注入前快照（`originalUserFilters`）作为判定输入，确认其与规范化、回退分支的关系，并取得已授权同代来源的分区键；⑤ answer-verifiability 块的可选字段增补方式。
+4. 复核 `webui/server/hive/partition-profile.ts` 的三态与 `buildHivePartitionProfile` 接口，沿用有序对象数组；确认与 Hive 直连判定口径的差异按 Spec D7 记录，不声称复用其实现。
+5. 夹具：`REQ-0217` 补充范围的四分区外部表（单级分区）；另需两级分区表、非分区表、空分区表、非 Hive Catalog、权限不足账号、`SHOW CREATE TABLE` 失败与超时的受控场景；合成高分区基数夹具（T-H，空分区目录即可）由开发授权前冻结数量与执行责任；Iceberg／Hudi／Paimon 等不同表格式样本须在开发授权前补齐。
+6. 测试台已登记 `UAT-SUITE-DORIS-EXTERNAL-HIVE-PARTITION-GUARD`，`docs/governance/e2e-ledger.md` 已登记勾连。
+
+## 任务分解
+
+### Task 1：新增白名单与元数据采集（TDD）
+
+- **目标文件**：`webui/server/catalog-show.ts`、`webui/server/catalog-database.ts`、`webui/server/hive/partition-profile.ts`（复用）、`webui/server/__tests__/`。
+- 先写失败用例：单级、两级、非分区、空分区表、特殊字符、非 Hive Catalog、权限不足、失败、超时、无法解析、元数据不一致、`REFRESH CATALOG` 前后；白名单回归（`SHOW CREATE TABLE` 之外的语句仍被拒）。
+- 实现 `readPartitionProfile`；失败一律 `unknown` 且不阻塞读取表结构。覆盖 `SC-01`、`SC-02`。
+
+### Task 2：保存发布链与批量预算
+
+- **目标文件**：`webui/server/schema-structure-batch.ts`、相关保存发布与 Manifest 读取代码。
+- 候选 Manifest 携带 `partition_keys`；存量表须显式刷新；重新探测失败不覆盖旧证据；独立探测预算；批量读取总预算、并发、取消；高分区基数夹具上测元数据读取耗时。覆盖 `SC-03`、`SC-04`。
+
+### Task 3：`off`／`warn` 披露
+
+- **目标文件**：`webui/server/proxy/mcp-proxy.ts`、`webui/server/proxy/answer-verifiability.ts`、`docs/specs/lucy-20261107-answer-verifiability-spec.md`、`webui/server/__tests__/`。
+- 实现请求级保守判定（输入为行策略与明细规划改写之前的用户原始 `filters`）、`partitionScan` 可选字段与三载体投影、mysql 类型连接的目录投影裁剪（D10）；分区键名按身份可见且可过滤性过滤；`off` 无块。覆盖 `SC-05`、`SC-06`、`SC-07`、D10 目录工具回归。
+
+### Task 4：零退化与文档
+
+- 安全回归与 Hive 直连回归；独立调用记录断言 `warn` 请求的上游查询次数与改前相同；同步支持矩阵 §4.2 备注、`09-lucy-r1-mcp-tool-contract.md`、数据源手册。覆盖 `SC-08`、`SC-09`、`SC-10`。
+
+## 验证顺序（Day-0 优先）
+
+先跑 5～10 分钟的 Day-0：单级分区表采集、`SHOW CREATE TABLE` 失败降级为 `unknown`、`warn` 下带与不带 `dt` 的披露与成交、`off` 零变化、白名单回归；之后再跑多级、高分区基数、重启持久性与全量回归。长时间与高压用例排在第二梯队，不抢先、不代替 Day-0。
+
+## 浏览器验证
+
+不适用：一期表结构读取沿用既有预览与保存链，不改变用户可见 WebUI 表面。若实现中新增探测改变了 WebUI 现有加载、部分成功或错误表现，须撤回豁免并补真实前台浏览器与即时计时（Spec 交互合同豁免已写明该条件）。
+
+## 验收
+
+- 覆盖 Spec `SC-01`–`SC-10` 全部条款。
+- 定向 vitest、TypeScript 编译检查、`npm run lint:spec-docs`、`npm run lint:terminology` 全绿。
+- 本机 Docker 实机纯 MCP 实测；Hive 直连回归无退化。
+
+## 完成定义
+
+1. `SC-01`–`SC-10` 全部具备可复核命令输出或测试台跑次证据。
+2. 文档同步完成，无双真源矛盾；未把本条写成组合 `verified`；二期边界与 11 月 Spike 的承接写明。
+3. 静态与文档门禁全绿；收口记录落盘后再按治理流程推进阶段。本条收口不表示可上线，也不表示可开启 `require`。
+
+## 风险
+
+| 风险 | 影响 | 缓解措施 |
+|---|---|---|
+| 自动采集把大量存量表标成 `partitioned` | 若与披露绑定，风险面扩大 | 采集与披露启用分离；默认 `off`；一期无拒绝（Spike §5.1） |
+| 新增白名单放开了 `SHOW CREATE TABLE` 之外的语句 | 破坏只读探测边界 | 最小正则；SC-02 白名单回归 |
+| `REFRESH CATALOG` 未执行导致静默漏采 | 分区表被当作无证据 | 采集不自动刷新缓存，刷新由管理入口执行；无证据即 `unknown`，不当作 `unpartitioned` |
+| 批量读取在分区数极大或表数极多时拖慢整批 | 读取表结构变慢 | 总预算、并发上限与取消；超预算的表记 `unknown`；SC-04 高分区基数夹具 |
+| 请求级判定与 Hive 直连口径不同，被误认为同一实现 | 行为预期错位 | Spec D7 明文记录差异；不声称复用 |
+| 披露回显隐藏的分区键名 | 违反字段暴露边界 | 只回显可见且可过滤的字段；SC-06 隐藏键臂 |
+| Doris 版本差异导致 `SHOW CREATE TABLE` 输出格式不同 | 解析失败 | 仅 2.0.14 已验证；其他版本解析失败按 `unknown`，并在支持矩阵标明验证版本 |
+| 有人把本条收口当作二期 `require` 的授权 | 误开拒绝 | Spec 与 Plan 明文：二期须 H1／H2／H4 证据与委托人 Go 裁定后另行修订 |

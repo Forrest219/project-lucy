@@ -8,6 +8,8 @@
 
 | Suite | 总账 ID | 路径 | 必做环境 | 最近跑次 | 结果 |
 |---|---|---|---|---|---|
+| `UAT-SUITE-DORIS-EXTERNAL-HIVE-PARTITION-GUARD` | **REQ-0222** | [suites/doris-external-hive-partition-guard](suites/doris-external-hive-partition-guard/suite.md) | 隔离本机 Docker；Doris 外部 Catalog＋Hive 外部表；纯 MCP；合成高分区基数夹具为基建；含 SelectDB | — | **NOT RUN**（S2｜v0.4 终稿（一期）；终稿已确权（委托人明示）；未获开发授权。登记≠执行。≠ 功能合同收口；≠ 可上线） |
+| `UAT-SUITE-MCP-ROW-CAP-DISCLOSURE` | **REQ-0221** | [suites/mcp-row-cap-disclosure](suites/mcp-row-cap-disclosure/suite.md) | 隔离本机 Docker；纯 MCP；interactive＋integration 令牌；四分区外部表夹具；`ksxc` 载体 | — | **NOT RUN**（S2｜v0.4 终稿；终稿已确权（委托人明示）；未获开发授权。登记≠执行。≠ 功能合同收口；≠ 可上线） |
 | `UAT-SUITE-INQUIRY-QUESTION-CAPTURE` | **REQ-0218** | [suites/inquiry-question-capture](suites/inquiry-question-capture/suite.md) | 隔离本机 Docker（独立 compose 项目与卷）；真实纯 MCP＋本机真实宿主；挂 UAT-MIP 对比 | — | **NOT RUN**（S3｜v1.2 终稿已确权；开发授权已获得（目标列车 v0.45.0）；未获开发授权。登记≠执行。≠ 功能合同收口；≠ 可上线） |
 | `UAT-SUITE-LUCY-IO-FULL-RECORD` | **REQ-0219** | [suites/lucy-io-full-record](suites/lucy-io-full-record/suite.md) | 隔离本机 Docker（独立 compose 项目与卷，故障注入、时间列回填）；真实纯 MCP；挂 UAT-MIP 对比 | — | **NOT RUN**（S3｜v1.1 终稿已确权；开发授权已获得（目标列车 v0.45.0）；未获开发授权。登记≠执行。≠ 功能合同收口；≠ 可上线） |
 | `UAT-SUITE-AUDIT-INQUIRY-TRACE-UPGRADE` | **REQ-0220** | [suites/audit-inquiry-trace-upgrade](suites/audit-inquiry-trace-upgrade/suite.md) | 本机 Docker 规模档（与 UAT-SUITE-ADMIN-AUDIT-TURNS-FIRST-PAGE 同条件，故障点只在隔离栈）；前台 Chrome 1920×1080（浏览器与 API 分列计时）；并行纯 MCP | — | **NOT RUN**（S3｜v1.2 终稿已确权；开发授权已获得（目标列车 v0.45.0）；未获开发授权。登记≠执行。≠ 功能合同收口；≠ 可上线） |

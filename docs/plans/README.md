@@ -6,6 +6,8 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
+| [Doris／SelectDB 外部 Catalog 上 Hive 分区表的分区元数据与分区谓词披露 Plan](lucy-20261209-doris-external-hive-partition-guard-plan.md) | REQ-0222（P1，不入既有核心分母）。S2｜v0.4 终稿（一期）；终稿已确权（委托人明示）；未获开发授权；测试台 NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261209-doris-external-hive-partition-guard-spec.md) · [UAT](../qa/uat/suites/doris-external-hive-partition-guard/suite.md)。 |
+| [MCP 行数围栏披露与分批取数指引 Plan](lucy-20261209-mcp-row-cap-disclosure-plan.md) | REQ-0221（P1，不入既有核心分母）。S2｜v0.4 终稿；终稿已确权（委托人明示）；未获开发授权；测试台 NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261209-mcp-row-cap-disclosure-spec.md) · [UAT](../qa/uat/suites/mcp-row-cap-disclosure/suite.md)。 |
 | [问询原文与追问采集 Plan](lucy-20261209-inquiry-question-capture-plan.md) | REQ-0218（P1，`v0.45.0` 拟核心：问询追踪；范围取舍待定）。S3｜v1.2 终稿已确权；开发授权已获得（目标列车 v0.45.0）；未获开发授权；测试台 NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261209-inquiry-question-capture-spec.md) · [UAT](../qa/uat/suites/inquiry-question-capture/suite.md)。 |
 | [Lucy 输入输出完整留痕 Plan](lucy-20261209-lucy-io-full-record-plan.md) | REQ-0219（P1，`v0.45.0` 拟核心：问询追踪；范围取舍待定）。S3｜v1.1 终稿已确权；开发授权已获得（目标列车 v0.45.0）；未获开发授权；测试台 NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261209-lucy-io-full-record-spec.md) · [UAT](../qa/uat/suites/lucy-io-full-record/suite.md)。 |
 | [访问日志问询追踪升级 Plan](lucy-20261209-audit-inquiry-trace-upgrade-plan.md) | REQ-0220（P1，`v0.45.0` 拟核心：问询追踪；范围取舍待定）。S3｜v1.2 终稿已确权；开发授权已获得（目标列车 v0.45.0）；未获开发授权；测试台 NOT RUN；不改导航 IA。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261209-audit-inquiry-trace-upgrade-spec.md) · [UAT](../qa/uat/suites/audit-inquiry-trace-upgrade/suite.md)。 |

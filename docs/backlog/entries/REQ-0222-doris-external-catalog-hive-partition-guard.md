@@ -1,0 +1,41 @@
+# REQ-0222：Doris／SelectDB 外部 Catalog 上 Hive 分区表的分区元数据与分区谓词披露（守卫分期）
+
+| 元数据 | 内容 |
+|---|---|
+| 文档类型 | 常青需求池单条正文（一需一档）。**不是**功能 Spec，**不构成**开发授权 |
+| 稳定 ID | `REQ-0222` |
+| 类型 | `需求` |
+| 优先级 | `P1`（不入既有核心分母） |
+| 阶段 | `S2`（开立 Spec 后以 Spec 头部「阶段」格为唯一事实源） |
+| 目标版本 | 待委托人裁定 |
+| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。进入开发前须完成：Spec／Plan 评审 → 终稿确权 → 委托人另发开发授权。委托人 2026-12-09 授权起草 Spec／Plan／UAT 套件。**二期（`require` 拒绝）不在本条授权与出口范围** |
+
+## 来源与背景
+
+- 提出日期 / 来源：2026-12-09，[现场报告交叉验证记录](../../reviews/2026-12-09-hive-partition-detail-field-investigation.md) E7；承接 [2026-11-26 外部目录分区边界 Spike 证据评审](../../reviews/2026-11-26-external-catalog-partition-bound-spike-evidence-review.md)。
+- 现状：Lucy 的 Hive 直连类型（[REQ-0197](REQ-0197-hive-connection-verified-full-loop.md) 与 `webui/server/hive/`）对分区表有分区三态与谓词判定，`unknown` 不当作无分区。但客户现场的 `hive-1`／`hive-jd` 是 **mysql 类型连接通向 Doris／SelectDB 外部 Catalog**（`dialect: mysql`，两段表名），不走 Hive 直连路径，没有这层判定。
+- 实测（lab，Doris 2.0.14，四分区 26500 行，`gitSha 6d4df3de`）：不带分区谓词的明细和聚合都直接通过，Lucy 不知道该表是分区表，也不披露。11 月 Spike 已证：外部表的分区键只能靠 `SHOW CREATE TABLE`（`DESC` 不足），而该语句**不在** `catalog-show.ts` 白名单内——这是新需求；同一 Spike 评审结论是「不足以支撑 Go／No-Go，不建议现在立项硬门禁」，H1（痛点占比）、H2（剪枝行为，且客户 Doris 与客户 HMS 组合在 thrift 层有差异）、H4（软约束有效率）仍未取证。lab 的 E7 只证明现有路径可成交，**不能**证明硬拦截有净收益。
+- 风险：真实 Hive 大表上不带分区谓词的查询可能触发全分区扫描，拖慢 Doris 与其他用户。lab 数据量小，危害程度未量化。
+- 第一性原理关联：**主路径可用性优先**。合法的全分区查询不得被变成无逃生不可用，因此拒绝类约束不在一期，二期须先证据后裁定，并带同令牌同模式的纯 MCP 逃生。
+
+## 期望方向（非实现承诺）
+
+- **一期（本条范围）**：读取表结构时通过新增白名单的只读 `SHOW CREATE TABLE` 识别分区键，沿用 Hive 直连同款三态，经现有保存发布链进入 Manifest；连接级模式 `off`（缺省，存量与新建均是）与 `warn`（只披露，不拒绝）；披露放在已有的 `answer_verifiability` 块内（可选字段 `partitionScan`）。采集与披露启用分离，采集结果不等于启用。
+- **二期（不在本条出口）**：`require` 拒绝，须 H1／H2／H4 证据、大体量与高分区基数夹具上的量化、委托人 Go 裁定，并补「同令牌同模式不改变原查询语义的纯 MCP 逃生」后另行修订 Spec。
+
+## 非目标与边界
+
+- 不改变 Hive 直连类型（REQ-0197）的既有行为；不修改 Doris 与 KTX；不做逐查询的扫描代价估算；不改 ACL、行策略与字段暴露；一期不拒绝任何请求。
+- 不把本条写成「Doris 外部 Catalog 组合已 `verified`」，组合的支持边界登记候选归属 [REQ-0217](REQ-0217-selectdb-hive-kerberos-repro-stack.md)（其补充增量尚待委托人裁定）。
+- 11 月 Spike 的 H1／H2／H4 现场取证不由本条承接。
+
+## 2026-12-09 第二次现场回报补充
+
+- 现场印证：客户 `lucy_catalog` 返回体中 `partitionStatus`／`partitionKeys` 出现 0 次，`hive-jd` 的分区信息只存在于人写的 `read_source` 描述（「PARTITIONED BY dt string」），说明其 `hive-1`／`hive-jd` 是 mysql 类型连接而非 Hive 直连，本条前提成立；`hive-1` 的 `read_source` 只有「日期分区」描述而无分区键声明。
+- 本条范围、阶段划分与非目标不变。证据见 [交叉验证记录 §8](../../reviews/2026-12-09-hive-partition-detail-field-investigation.md) F7。
+
+## 关联
+
+- 常青需求池：[docs/backlog/README.md](../README.md)
+- 关联需求：[REQ-0197](REQ-0197-hive-connection-verified-full-loop.md) · [REQ-0217](REQ-0217-selectdb-hive-kerberos-repro-stack.md) · [REQ-0208](REQ-0208-mcp-workload-source-isolation.md)
+- 配对 Spec / Plan：[Spec](../../specs/lucy-20261209-doris-external-hive-partition-guard-spec.md) · [Plan](../../plans/lucy-20261209-doris-external-hive-partition-guard-plan.md) · [UAT](../../qa/uat/suites/doris-external-hive-partition-guard/suite.md)
