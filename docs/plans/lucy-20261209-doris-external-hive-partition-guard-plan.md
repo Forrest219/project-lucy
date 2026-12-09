@@ -4,10 +4,10 @@
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划／**v0.4** |
 | 日期 / 功能编号 | 2026-12-09／**REQ-0222**（P1，不入既有核心分母） |
-| 状态 | S3｜v0.4 终稿已确权（委托人 2026-12-09 明示「授权定稿」，无 Codex 终审）；开发授权已获得（委托人 2026-12-09 明示「授权使用 KSCC 完成 221、222 的开发」；KSCC 实施，Cursor 负责任务拆解、代码评审与最终验收；0222 仅限一期，二期 `require` 不在授权内）；测试台 NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 状态 | S3｜v0.4 终稿已确权；开发授权已获得（一期仅 `off`／`warn`）；测试台：**核心 PASS WITH FINDINGS**／**FUP NOT RUN**（2026-12-10 拆套）。**核心 UAT ≠ Spec 全量 SC 关闭；≠ 功能合同收口；≠ 可上线** |
 | 授权边界 | 委托人 2026-12-09 明示授权开发（KSCC 实施，Cursor 拆解／评审／验收）；终稿确权已具备。仅限本 Plan 任务；未列入的改动须另行授权。二期（`require`）不在本 Plan 范围，须另行修订 Spec 与 Plan。大体量与高分区基数夹具属基建，须另获授权 |
 | 验收 | Spec `SC-01`–`SC-10` |
-| 关联 | [Spec](../specs/lucy-20261209-doris-external-hive-partition-guard-spec.md) · [需求正文](../backlog/entries/REQ-0222-doris-external-catalog-hive-partition-guard.md) · [UAT](../qa/uat/suites/doris-external-hive-partition-guard/suite.md) · [11 月 Spike 证据评审](../reviews/2026-11-26-external-catalog-partition-bound-spike-evidence-review.md) · [REQ-0197](../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md) · [REQ-0217](../backlog/entries/REQ-0217-selectdb-hive-kerberos-repro-stack.md) |
+| 关联 | [Spec](../specs/lucy-20261209-doris-external-hive-partition-guard-spec.md) · [需求正文](../backlog/entries/REQ-0222-doris-external-catalog-hive-partition-guard.md) · [UAT 核心](../qa/uat/suites/doris-external-hive-partition-guard/suite.md) · [UAT FUP](../qa/uat/suites/doris-external-hive-partition-guard-fup/suite.md) · [11 月 Spike 证据评审](../reviews/2026-11-26-external-catalog-partition-bound-spike-evidence-review.md) · [REQ-0197](../specs/lucy-20261206-hive-connection-verified-full-loop-spec.md) · [REQ-0217](../backlog/entries/REQ-0217-selectdb-hive-kerberos-repro-stack.md) |
 
 ## 目标
 

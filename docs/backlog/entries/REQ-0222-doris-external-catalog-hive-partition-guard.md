@@ -38,4 +38,4 @@
 
 - 常青需求池：[docs/backlog/README.md](../README.md)
 - 关联需求：[REQ-0197](REQ-0197-hive-connection-verified-full-loop.md) · [REQ-0217](REQ-0217-selectdb-hive-kerberos-repro-stack.md) · [REQ-0208](REQ-0208-mcp-workload-source-isolation.md)
-- 配对 Spec / Plan：[Spec](../../specs/lucy-20261209-doris-external-hive-partition-guard-spec.md) · [Plan](../../plans/lucy-20261209-doris-external-hive-partition-guard-plan.md) · [UAT](../../qa/uat/suites/doris-external-hive-partition-guard/suite.md)
+- 配对 Spec / Plan：[Spec](../../specs/lucy-20261209-doris-external-hive-partition-guard-spec.md) · [Plan](../../plans/lucy-20261209-doris-external-hive-partition-guard-plan.md) · [UAT 核心](../../qa/uat/suites/doris-external-hive-partition-guard/suite.md) · [UAT FUP](../../qa/uat/suites/doris-external-hive-partition-guard-fup/suite.md)

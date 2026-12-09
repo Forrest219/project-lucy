@@ -1,0 +1,12 @@
+{
+  "rowCap": {
+    "requestedLimit": 10000,
+    "effectiveLimit": 10000,
+    "clamped": false,
+    "returnedRows": 5000,
+    "mayHaveMore": false,
+    "batchHint": null,
+    "batchHintUnavailable": null
+  },
+  "rows": 5000
+}

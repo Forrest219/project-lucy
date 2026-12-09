@@ -1,0 +1,13 @@
+{
+  "tools": [
+    "connection_list",
+    "lucy_catalog",
+    "lucy_continue_question",
+    "lucy_explain_query",
+    "lucy_freshness",
+    "lucy_query",
+    "lucy_read_source",
+    "wiki_read",
+    "wiki_search"
+  ]
+}
