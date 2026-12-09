@@ -1,0 +1,71 @@
+{
+  "partitionScan": {
+    "status": "filtered",
+    "mode": "filtered",
+    "keys": [
+      "dt"
+    ]
+  },
+  "carriers": {
+    "text": {
+      "requestedLimit": 100,
+      "effectiveLimit": 100,
+      "clamped": false,
+      "returnedRows": 100,
+      "mayHaveMore": true,
+      "batchHint": {
+        "field": "detail_dt.id",
+        "restart": "from_first_page_asc",
+        "limit": 1000
+      },
+      "batchHintUnavailable": null
+    },
+    "meta": {
+      "requestedLimit": 100,
+      "effectiveLimit": 100,
+      "clamped": false,
+      "returnedRows": 100,
+      "mayHaveMore": true,
+      "batchHint": {
+        "field": "detail_dt.id",
+        "restart": "from_first_page_asc",
+        "limit": 1000
+      },
+      "batchHintUnavailable": null
+    },
+    "structured": {
+      "requestedLimit": 100,
+      "effectiveLimit": 100,
+      "clamped": false,
+      "returnedRows": 100,
+      "mayHaveMore": true,
+      "batchHint": {
+        "field": "detail_dt.id",
+        "restart": "from_first_page_asc",
+        "limit": 1000
+      },
+      "batchHintUnavailable": null
+    },
+    "scanText": {
+      "status": "filtered",
+      "mode": "filtered",
+      "keys": [
+        "dt"
+      ]
+    },
+    "scanMeta": {
+      "status": "filtered",
+      "mode": "filtered",
+      "keys": [
+        "dt"
+      ]
+    },
+    "scanStructured": {
+      "status": "filtered",
+      "mode": "filtered",
+      "keys": [
+        "dt"
+      ]
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "cases": {
+    "RCD-08": "PASS",
+    "RCD-01-clamp": "PASS",
+    "RCD-01-compliant": "PASS",
+    "RCD-03-short": "PASS",
+    "RCD-02": "PASS",
+    "RCD-04-cursor": "PASS",
+    "RCD-04-desc": "PASS",
+    "PGD-06-unfiltered": "PASS",
+    "PGD-06-filtered": "PASS",
+    "PGD-07-shapes": "PARTIAL",
+    "catalog-detail_dt": "PASS",
+    "RCD-09-tools-list": "PASS(snapshot)",
+    "RCD-05-ksxc": "BLOCKED",
+    "RCD-06-P-C-P-N": "BLOCKED",
+    "RCD-07-P-W": "BLOCKED",
+    "PGD-01-T2-T0-TE": "BLOCKED",
+    "PGD-02-TN-TF": "BLOCKED",
+    "PGD-03-preview-upload": "BLOCKED",
+    "PGD-04-T-H": "BLOCKED",
+    "PGD-08-baseline-L": "BLOCKED"
+  },
+  "notes": [
+    "PGD-07 recorded raw shapes; judge unknown vs filtered per Spec against returned mode",
+    "MCP compat SKIPPED (LUCY_MCP_COMPAT=0)",
+    "Suite verdict must remain BLOCKED until all required cases PASS"
+  ],
+  "health": {
+    "ok": true,
+    "status": "ok",
+    "gitSha": "6d73688108015d644316bfc5efbd29744c6d6fc6",
+    "ktxReady": true
+  }
+}

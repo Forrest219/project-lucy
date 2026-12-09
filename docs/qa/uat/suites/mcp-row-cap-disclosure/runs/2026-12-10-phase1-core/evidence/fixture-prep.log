@@ -1,0 +1,9 @@
+partition_keys [{"name":"dt","position":0,"type":"string"}]
+id.pk true
+validate 200 true
+upload manifest 200 ok
+upload overlay 400 {"ok":false,"error":{"code":"ASSET_KIND_UNSUPPORTED","message":"不支持的 assetKind: overlay"},"data":{"validation":{"valid":false,"connectionId":"doris-hive-part","schema":"repro_part","assetKind":"schema_manifest","assetType":"schemaManifest","targetPath":"semantic-layer/doris-hive-part/_schema/repro_p
+reload 200
+reindex 200
+partition-guard 200 {"mode":"warn"}
+partition-guard get 200 {"mode":"warn"}

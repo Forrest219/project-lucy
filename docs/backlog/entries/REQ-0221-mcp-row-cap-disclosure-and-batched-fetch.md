@@ -42,4 +42,4 @@
 
 - 常青需求池：[docs/backlog/README.md](../README.md)
 - 关联需求：[REQ-0192](REQ-0192-mcp-query-limit-user-autonomy.md)（分档，已 S5）· [REQ-0183](REQ-0183-mcp-detail-grain-and-filter-ref-honesty.md)（明细颗粒度）· [REQ-0212](REQ-0212-detail-query-needs-sync-index-guidance.md)
-- 配对 Spec / Plan：[Spec](../../specs/lucy-20261209-mcp-row-cap-disclosure-spec.md) · [Plan](../../plans/lucy-20261209-mcp-row-cap-disclosure-plan.md) · [UAT](../../qa/uat/suites/mcp-row-cap-disclosure/suite.md)
+- 配对 Spec / Plan：[Spec](../../specs/lucy-20261209-mcp-row-cap-disclosure-spec.md) · [Plan](../../plans/lucy-20261209-mcp-row-cap-disclosure-plan.md) · [UAT 核心](../../qa/uat/suites/mcp-row-cap-disclosure/suite.md) · [UAT FUP](../../qa/uat/suites/mcp-row-cap-disclosure-fup/suite.md)

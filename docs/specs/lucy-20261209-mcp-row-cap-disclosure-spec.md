@@ -7,7 +7,7 @@
 | 日期 / 目标版本 | 2026-12-09／待委托人裁定 |
 | 功能编号 / 优先级 | **REQ-0221**／**P1（不入既有核心分母）** |
 | 阶段 | S3 |
-| 状态 | S3｜v0.4 终稿已确权（委托人 2026-12-09 明示「授权定稿」，无 Codex 终审）；开发授权已获得（委托人 2026-12-09 明示「授权使用 KSCC 完成 221、222 的开发」；KSCC 实施，Cursor 负责任务拆解、代码评审与最终验收；0222 仅限一期，二期 `require` 不在授权内）；测试台 NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 状态 | S3｜v0.4 终稿已确权（委托人 2026-12-09 明示「授权定稿」，无 Codex 终审）；开发授权已获得（委托人 2026-12-09；KSCC 实施，Cursor 拆解／评审／验收）；测试台：**核心套件 PASS WITH FINDINGS**／**FUP NOT RUN**（委托人 2026-12-10 批准拆套；[核心](../qa/uat/suites/mcp-row-cap-disclosure/suite.md)·[FUP](../qa/uat/suites/mcp-row-cap-disclosure-fup/suite.md)）。**核心 UAT ≠ Spec 全量 SC-01–10 关闭；≠ 功能合同收口；≠ 可上线** |
 | 需求来源 | 委托人 2026-12-09 授权起草；[现场报告交叉验证记录](../reviews/2026-12-09-hive-partition-detail-field-investigation.md)（客户 `v0.40.0` Q4、lab E6／E8）；[评审记录](../reviews/2026-12-09-rowcap-partition-guard-suite-codex-review.md) |
 | 实施主体 | 预期：`webui/server/proxy/answer-verifiability.ts`、`webui/server/proxy/mcp-proxy.ts`（含 `staticCoreRuleLines`）、`webui/server/proxy/query-limit-policy.ts`、`webui/config/data-qa-instructions.md`、`docs/specs/lucy-20261107-answer-verifiability-spec.md`（增补可选字段）、`webui/docs/09-lucy-r1-mcp-tool-contract.md`、`docs/user-guide/mcp-reference.html`（待开发授权后复核） |
 | 实施计划 | [Plan](../plans/lucy-20261209-mcp-row-cap-disclosure-plan.md) |

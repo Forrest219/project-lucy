@@ -1,0 +1,44 @@
+{
+  "api": {
+    "ok": true,
+    "data": {
+      "mode": "off"
+    }
+  },
+  "probe": {
+    "hasPartitionScan": false,
+    "rowCap": {
+      "requestedLimit": 5,
+      "effectiveLimit": 5,
+      "maxLimit": 1000,
+      "workloadClass": "interactive",
+      "clamped": false,
+      "returnedRows": 5,
+      "mayHaveMore": true,
+      "batchHint": {
+        "field": "detail_dt.id",
+        "order_by": [
+          {
+            "field": "detail_dt.id",
+            "direction": "asc"
+          }
+        ],
+        "next_filter": {
+          "field": "detail_dt.id",
+          "op": ">"
+        },
+        "limit": 1000,
+        "restart": "from_first_page_asc",
+        "note": "同一过滤下按该列升序从首屏重取；之后对该列加 > 上批末行原值。非该升序首批的当前页只作预览。游标取上批末行原值，不转换。"
+      }
+    },
+    "keys": [
+      "schema_version",
+      "sources",
+      "caliber",
+      "cutoff",
+      "rowCap",
+      "carriers"
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "rowCap": {
+    "requestedLimit": 1000,
+    "effectiveLimit": 1000,
+    "clamped": false,
+    "returnedRows": 1000,
+    "mayHaveMore": true,
+    "batchHint": {
+      "field": "detail_dt.id",
+      "restart": "from_first_page_asc",
+      "limit": 1000
+    },
+    "batchHintUnavailable": null
+  },
+  "first": 20261208005000,
+  "last": 20261208004001,
+  "restart": "from_first_page_asc"
+}

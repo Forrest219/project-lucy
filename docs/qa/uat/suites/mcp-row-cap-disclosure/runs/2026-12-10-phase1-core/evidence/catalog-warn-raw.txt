@@ -1,0 +1,21 @@
+initialize HTTP 200 38ms server={"name":"ktx","version":"0.16.0"}
+tools/list HTTP 200 29ms tools=connection_list,wiki_search,wiki_read,lucy_catalog,lucy_read_source,lucy_query,lucy_explain_query,lucy_freshness,lucy_continue_question
+tools/call lucy_catalog HTTP 200 22ms isError=false
+{
+  "connections": [
+    "doris-hive-part"
+  ],
+  "sources": [
+    {
+      "connectionId": "doris-hive-part",
+      "schema": "repro_part",
+      "sourceName": "detail_dt",
+      "table": "repro_part.detail_dt",
+      "description": null,
+      "descriptionState": "missing"
+    }
+  ],
+  "examples": [
+    "Call lucy_read_source with {\"connectionId\":\"doris-hive-part\",\"sourceName\":\"detail_dt\"} before choosing fields."
+  ]
+}

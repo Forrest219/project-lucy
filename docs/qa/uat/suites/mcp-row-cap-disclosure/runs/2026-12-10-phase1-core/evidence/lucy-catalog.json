@@ -1,0 +1,26 @@
+{
+  "connections": [
+    "doris-hive-part"
+  ],
+  "sources": [
+    {
+      "connectionId": "doris-hive-part",
+      "schema": "repro_part",
+      "sourceName": "detail_dt",
+      "table": "repro_part.detail_dt",
+      "description": null,
+      "descriptionState": "missing",
+      "partitionStatus": "partitioned",
+      "partitionKeys": [
+        {
+          "name": "dt",
+          "position": 0,
+          "type": "string"
+        }
+      ]
+    }
+  ],
+  "examples": [
+    "Call lucy_read_source with {\"connectionId\":\"doris-hive-part\",\"sourceName\":\"detail_dt\"} before choosing fields."
+  ]
+}

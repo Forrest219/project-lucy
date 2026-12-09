@@ -1,0 +1,87 @@
+{
+  "rowCap": {
+    "requestedLimit": 5000,
+    "effectiveLimit": 1000,
+    "clamped": true,
+    "returnedRows": 1000,
+    "mayHaveMore": true,
+    "batchHint": {
+      "field": "detail_dt.id",
+      "restart": "from_first_page_asc",
+      "limit": 1000
+    },
+    "batchHintUnavailable": null
+  },
+  "carriers": {
+    "text": {
+      "requestedLimit": 5000,
+      "effectiveLimit": 1000,
+      "clamped": true,
+      "returnedRows": 1000,
+      "mayHaveMore": true,
+      "batchHint": {
+        "field": "detail_dt.id",
+        "restart": "from_first_page_asc",
+        "limit": 1000
+      },
+      "batchHintUnavailable": null
+    },
+    "meta": {
+      "requestedLimit": 5000,
+      "effectiveLimit": 1000,
+      "clamped": true,
+      "returnedRows": 1000,
+      "mayHaveMore": true,
+      "batchHint": {
+        "field": "detail_dt.id",
+        "restart": "from_first_page_asc",
+        "limit": 1000
+      },
+      "batchHintUnavailable": null
+    },
+    "structured": {
+      "requestedLimit": 5000,
+      "effectiveLimit": 1000,
+      "clamped": true,
+      "returnedRows": 1000,
+      "mayHaveMore": true,
+      "batchHint": {
+        "field": "detail_dt.id",
+        "restart": "from_first_page_asc",
+        "limit": 1000
+      },
+      "batchHintUnavailable": null
+    },
+    "scanText": {
+      "status": "filtered",
+      "mode": "filtered",
+      "keys": [
+        "dt"
+      ]
+    },
+    "scanMeta": {
+      "status": "filtered",
+      "mode": "filtered",
+      "keys": [
+        "dt"
+      ]
+    },
+    "scanStructured": {
+      "status": "filtered",
+      "mode": "filtered",
+      "keys": [
+        "dt"
+      ]
+    }
+  },
+  "rows": 1000,
+  "partitionScan": {
+    "status": "filtered",
+    "mode": "filtered",
+    "keys": [
+      "dt"
+    ]
+  },
+  "firstId": 20261208000001,
+  "lastId": 20261208001000
+}
