@@ -220,7 +220,11 @@ function seedAll() {
   if (wikiRc !== 0) return wikiRc;
 
   console.log("[ensure-scale] seeding audit rows…");
-  return runNode("scripts/uat/seed-scale-audit-rows.mjs");
+  return runNode(
+    "scripts/uat/seed-scale-audit-rows.mjs",
+    {},
+    ["--container", LUCY, "--i-know-this-writes-container"],
+  );
 }
 
 function seedTarget3m() {

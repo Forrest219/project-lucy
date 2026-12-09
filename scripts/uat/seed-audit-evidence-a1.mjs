@@ -239,7 +239,8 @@ db.close();
 
 function ensureScaleAudit() {
   console.log("[seed-aec-a1] 审计行不足，调用 seed-scale-audit-rows.mjs …");
-  const r = spawnSync("node", ["scripts/uat/seed-scale-audit-rows.mjs"], {
+  const r = spawnSync("node", ["scripts/uat/seed-scale-audit-rows.mjs",
+    "--container", LUCY, "--i-know-this-writes-container"], {
     cwd: ROOT,
     env: { ...process.env, UAT_LUCY_CONTAINER: LUCY },
     stdio: "inherit",

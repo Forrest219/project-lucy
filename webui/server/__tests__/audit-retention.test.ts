@@ -13,6 +13,23 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SPAN_DERIVATION_VERSION } from "../proxy/audit-trace-span";
 import { allocateInquiryNo } from "../admin/audit-inquiry-serial";
 
+const journeyReadHook = vi.hoisted(() => ({
+  onRead: null as null | ((file: string) => Promise<void>)
+}));
+
+vi.mock("node:fs/promises", async () => {
+  const actual = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+  const actualReadFile = actual.readFile as (...args: any[]) => Promise<any>;
+  return {
+    ...actual,
+    readFile: async (file: any, options?: any) => {
+      const data = await actualReadFile(file, options);
+      if (journeyReadHook.onRead) await journeyReadHook.onRead(String(file));
+      return data;
+    }
+  };
+});
+
 const NOW = new Date("2026-12-09T12:00:00.000Z");
 const DAY = 86_400_000;
 const isoAgo = (days: number, offsetMs = 0) =>
@@ -54,6 +71,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  journeyReadHook.onRead = null;
   const { closeAuditDb } = await import("../proxy/audit");
   closeAuditDb();
   if (previousAuditDb === undefined) delete process.env.LUCY_AUDIT_DB;
@@ -311,6 +329,63 @@ describe("问询整组到期", () => {
     ]);
     expect(db.prepare(`SELECT COUNT(*) AS c FROM inferred_turn_access_logs`).get()).toEqual({ c: 0 });
   });
+
+  it("共享调用：仍有存活关联问询时保留，所有关联问询到期后才删除", async () => {
+    insertTurn("expired-a", isoAgo(366));
+    insertTurn("live-b", isoAgo(10));
+    const sharedWithLive = insertCall({
+      ts: isoAgo(366),
+      requestId: "shared-with-live",
+      lucyTurnId: "expired-a",
+      effectiveTurnId: "live-b"
+    });
+    insertTurn("expired-c", isoAgo(366));
+    insertTurn("expired-d", isoAgo(366));
+    insertCall({
+      ts: isoAgo(366),
+      requestId: "shared-all-expired",
+      lucyTurnId: "expired-c",
+      effectiveTurnId: "expired-d"
+    });
+
+    const result = await retention({ traceMaxRows: 500_000 });
+
+    expect(result.inquiriesDeleted).toBe(3);
+    expect(db.prepare(`SELECT request_id FROM access_log ORDER BY id`).all()).toEqual([
+      { request_id: "shared-with-live" }
+    ]);
+    expect(
+      db.prepare(`SELECT turn_id FROM conversation_turns ORDER BY turn_id`).all()
+    ).toEqual([{ turn_id: "live-b" }]);
+    expect(
+      db.prepare(`SELECT COUNT(*) AS c FROM access_log WHERE id = ?`).get(sharedWithLive)
+    ).toEqual({ c: 1 });
+  });
+
+  it("仅通过问询 ID 指向存活推断问询的调用不被当作无问询删除", async () => {
+    insertInferred({
+      id: "live-inferred",
+      startedAt: isoAgo(10),
+      endedAt: isoAgo(10),
+      updatedAt: isoAgo(10),
+      summary: "未上报问询原文"
+    });
+    insertCall({ ts: isoAgo(366), requestId: "legacy-effective", effectiveTurnId: "live-inferred" });
+    insertCall({ ts: isoAgo(366), requestId: "legacy-lucy", lucyTurnId: "live-inferred" });
+    insertCall({ ts: isoAgo(366), requestId: "legacy-original", originalTurnId: "live-inferred" });
+
+    const result = await retention({ traceMaxRows: 500_000 });
+
+    expect(result.unlinkedCallsDeleted).toBe(0);
+    expect(db.prepare(`SELECT request_id FROM access_log ORDER BY id`).all()).toEqual([
+      { request_id: "legacy-effective" },
+      { request_id: "legacy-lucy" },
+      { request_id: "legacy-original" }
+    ]);
+    expect(db.prepare(`SELECT inferred_turn_id FROM inferred_turns`).all()).toEqual([
+      { inferred_turn_id: "live-inferred" }
+    ]);
+  });
 });
 
 describe("逐表到期时钟", () => {
@@ -439,5 +514,39 @@ describe("选表旅程 D12a", () => {
     expect(expired.questionWrittenAt).toBeNull();
     const kept = JSON.parse(await readFile(recent, "utf8"));
     expect(kept.question).toBe("新原话");
+  });
+
+  it("读取后发生并发更新则放弃改写，不覆盖新状态", async () => {
+    const stateDir = path.join(root, "source-ambiguity");
+    await mkdir(path.join(stateDir, "journeys"), { recursive: true });
+    const raceFile = path.join(stateDir, "journeys", "journey-race.json");
+    const initial = {
+      scopeKey: "race",
+      generation: 1,
+      question: "旧原话",
+      questionWrittenAt: isoAgo(366),
+      updatedAt: isoAgo(10),
+      marker: "initial"
+    };
+    await writeFile(raceFile, JSON.stringify(initial), "utf8");
+    let injected = false;
+    journeyReadHook.onRead = async (file) => {
+      if (file !== raceFile || injected) return;
+      injected = true;
+      journeyReadHook.onRead = null;
+      await writeFile(
+        raceFile,
+        JSON.stringify({ ...initial, question: "并发新原话", marker: "concurrent" }),
+        "utf8"
+      );
+    };
+
+    const result = await retention({ journeyStateDir: stateDir, traceMaxRows: 500_000 });
+
+    expect(result.journeyRewritesSkipped).toBe(1);
+    expect(result.journeyQuestionsExpired).toBe(0);
+    const kept = JSON.parse(await readFile(raceFile, "utf8"));
+    expect(kept.question).toBe("并发新原话");
+    expect(kept.marker).toBe("concurrent");
   });
 });

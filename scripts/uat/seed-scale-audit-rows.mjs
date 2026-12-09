@@ -13,9 +13,10 @@
  * 机制：不停机——先 sqlite .backup() 在线一致性备份，再 WAL 并发灌库；
  * ops_calls／ops_call_tables 为视图即时可见，无需重启。
  *
- * 用法：node scripts/uat/seed-scale-audit-rows.mjs
- * 覆盖：UAT_LUCY_CONTAINER（compose-lucy-1）、UAT_WINDOW_ROWS（200000）、
- *       UAT_HISTORY_ROWS（800000）、LUCY_DEMO_WEBUI_HOST_PORT（55176）
+ * 用法（必须显式选择写入目标，默认拒绝）：
+ *   本地临时库：AUDIT_DB=/tmp/audit.sqlite node scripts/uat/seed-scale-audit-rows.mjs --local
+ *   指定容器：node scripts/uat/seed-scale-audit-rows.mjs --container <name> --i-know-this-writes-container
+ * 覆盖：UAT_WINDOW_ROWS（200000）、UAT_HISTORY_ROWS（800000）、LUCY_DEMO_WEBUI_HOST_PORT（55176）
  */
 import { execFileSync } from "node:child_process";
 import Database from "better-sqlite3";
@@ -24,12 +25,14 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-const LUCY = process.env.UAT_LUCY_CONTAINER || "compose-lucy-1";
 const CONTAINER_AUDIT_DB = "/data/lucy/.ktx-ui/audit.sqlite";
-const LOCAL = process.argv.includes("--local") || process.env.UAT_SEED_LOCAL === "1";
-const AUDIT_DB = LOCAL
-  ? (process.env.AUDIT_DB || process.env.LUCY_AUDIT_DB || "")
-  : CONTAINER_AUDIT_DB;
+const CONTAINER_WRITE_CONFIRM = "--i-know-this-writes-container";
+const USAGE = [
+  "用法：",
+  "  本地临时库：AUDIT_DB=/tmp/audit.sqlite node scripts/uat/seed-scale-audit-rows.mjs --local",
+  `  指定容器：node scripts/uat/seed-scale-audit-rows.mjs --container <name> ${CONTAINER_WRITE_CONFIRM}`,
+  "默认拒绝写入：缺少显式目标时不会执行任何写操作。"
+].join("\n");
 const WINDOW_ROWS = Number(process.env.UAT_WINDOW_ROWS || 200_000);
 const HISTORY_ROWS = Number(process.env.UAT_HISTORY_ROWS || 800_000);
 const OBLIGATION_DAYS = Number(process.env.UAT_OBLIGATION_DAYS || 365);
@@ -503,15 +506,15 @@ console.log(JSON.stringify({ total, window30: win.c, hottest30: hotCount.c, obli
 db.close();
 `;
 
-function ensureRunning() {
+function ensureRunning(container) {
   let running = false;
   try {
-    running = docker("inspect", "-f", "{{.State.Running}}", LUCY).toString().trim() === "true";
+    running = docker("inspect", "-f", "{{.State.Running}}", container).toString().trim() === "true";
   } catch {
     running = false;
   }
   if (running) return;
-  docker("start", LUCY);
+  docker("start", container);
   const deadline = Date.now() + 180_000;
   while (Date.now() < deadline) {
     try {
@@ -536,16 +539,9 @@ console.log("backed-up " + target);
 `;
 
 const CLEAN = process.argv.includes("--clean");
-const INSERTER_ENV = {
-  ...process.env,
-  AUDIT_DB,
-  UAT_SEED_LOCAL: LOCAL ? "1" : "0",
-  ...(CLEAN ? { UAT_SEED_CLEAN: "1" } : {}),
-  ...(process.env.UAT_SEED_CREATE_SCHEMA ? { UAT_SEED_CREATE_SCHEMA: process.env.UAT_SEED_CREATE_SCHEMA } : {})
-};
 
-function localVerify() {
-  const database = new Database(AUDIT_DB, { readonly: true, fileMustExist: true });
+function localVerify(auditDb) {
+  const database = new Database(auditDb, { readonly: true, fileMustExist: true });
   try {
     const total = database
       .prepare("SELECT COUNT(*) c FROM access_log WHERE request_id LIKE 'uat-scale-%'")
@@ -565,47 +561,78 @@ function localVerify() {
   }
 }
 
-function main() {
-  if (LOCAL && !AUDIT_DB) {
-    throw new Error("本地模式必须设置 AUDIT_DB（或 LUCY_AUDIT_DB）指向临时审计库");
+function resolveTarget() {
+  const args = process.argv.slice(2);
+  const local = args.includes("--local");
+  const confirmContainer = args.includes(CONTAINER_WRITE_CONFIRM);
+  const containerIndex = args.indexOf("--container");
+  const container = containerIndex >= 0 ? String(args[containerIndex + 1] || "") : "";
+  if (local) {
+    if (confirmContainer || container) {
+      throw new Error(`--local 与容器模式互斥。\n${USAGE}`);
+    }
+    const auditDb = process.env.AUDIT_DB || process.env.LUCY_AUDIT_DB || "";
+    if (!auditDb) {
+      throw new Error(`--local 必须设置 AUDIT_DB（或 LUCY_AUDIT_DB）指向临时审计库。\n${USAGE}`);
+    }
+    return { local: true, auditDb, container: null };
   }
+  if (confirmContainer || container) {
+    if (!confirmContainer || !container) {
+      throw new Error(`容器模式必须同时显式给出 --container <name> 与 ${CONTAINER_WRITE_CONFIRM}。\n${USAGE}`);
+    }
+    return { local: false, auditDb: CONTAINER_AUDIT_DB, container };
+  }
+  throw new Error(`默认拒绝写入容器：请显式选择目标后重试。\n${USAGE}`);
+}
+
+function main() {
+  const target = resolveTarget();
   console.log(`[seed-audit] 目标：窗内 ${WINDOW_ROWS}／全历史 ${HISTORY_ROWS}＋义务表 ${OBLIGATION_DAYS} 天`);
   const tmp = mkdtempSync(path.join(tmpdir(), "uat-seed-audit-"));
   const inserter = path.join(tmp, "inserter.js");
   writeFileSync(inserter, INSERTER_JS);
 
-  if (LOCAL) {
+  const inserterEnv = {
+    ...process.env,
+    AUDIT_DB: target.auditDb,
+    ...(CLEAN ? { UAT_SEED_CLEAN: "1" } : {}),
+    ...(process.env.UAT_SEED_CREATE_SCHEMA ? { UAT_SEED_CREATE_SCHEMA: process.env.UAT_SEED_CREATE_SCHEMA } : {})
+  };
+
+  if (target.local) {
     const modulePath = process.env.AUDIT_SQLITE_MODULE
       || path.join(process.cwd(), "node_modules", "better-sqlite3");
     execFileSync(process.execPath, [inserter], {
-      env: { ...INSERTER_ENV, AUDIT_SQLITE_MODULE: modulePath },
+      env: { ...inserterEnv, AUDIT_SQLITE_MODULE: modulePath },
       stdio: ["pipe", "pipe", "pipe"]
     });
-    const r = localVerify();
+    const r = localVerify(target.auditDb);
     console.log(`[seed-audit] 本地复核：调用行 ${r.total}／义务问询 ${r.obligation}／长入参 ${r.longInputBytes} 字节／宽表来源 ${r.wideSources}`);
     process.exit(0);
   }
 
-  ensureRunning();
+  const container = target.container;
+  ensureRunning(container);
 
   // 1) 一致性备份（容器运行态，不停止服务）
   const stamp = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 12);
   const backupJs = path.join(tmp, "backup.js");
   writeFileSync(backupJs, BACKUP_JS);
-  docker("cp", backupJs, `${LUCY}:/tmp/uat-audit-backup.js`);
-  execFileSync("docker", ["exec", "-e", `AUDIT_DB=${CONTAINER_AUDIT_DB}`, LUCY, "node",
+  docker("cp", backupJs, `${container}:/tmp/uat-audit-backup.js`);
+  execFileSync("docker", ["exec", "-e", `AUDIT_DB=${CONTAINER_AUDIT_DB}`, container, "node",
     "/tmp/uat-audit-backup.js", `${CONTAINER_AUDIT_DB}.bak-${stamp}`], { stdio: ["pipe", "pipe", "pipe"] });
   console.log(`[seed-audit] 已备份 ${CONTAINER_AUDIT_DB}.bak-${stamp}`);
 
   // 2) 灌库（WAL 并发读写；视图即时可见，无需重启）
-  docker("cp", inserter, `${LUCY}:/tmp/uat-audit-inserter.js`);
+  docker("cp", inserter, `${container}:/tmp/uat-audit-inserter.js`);
   console.log("[seed-audit] 开始灌库（约 1–3 分钟）…");
   const envArgs = [
     "-e", `AUDIT_DB=${CONTAINER_AUDIT_DB}`,
     ...(process.env.AUDIT_SQLITE_MODULE ? ["-e", `AUDIT_SQLITE_MODULE=${process.env.AUDIT_SQLITE_MODULE}`] : []),
     ...(CLEAN ? ["-e", "UAT_SEED_CLEAN=1"] : [])
   ];
-  const out = execFileSync("docker", ["exec", ...envArgs, LUCY,
+  const out = execFileSync("docker", ["exec", ...envArgs, container,
     "node", "/tmp/uat-audit-inserter.js"], { stdio: ["pipe", "pipe", "pipe"] }).toString();
   console.log(out.trim().split("\n").slice(-8).join("\n"));
 
@@ -625,7 +652,7 @@ function main() {
     "console.log(JSON.stringify({total,window30:win,activeAgents30d:agents,hottest30:hot,obligation,longInput,wide}));",
     "db.close();",
   ].join("");
-  const r = JSON.parse(execFileSync("docker", ["exec", "-e", `AUDIT_DB=${CONTAINER_AUDIT_DB}`, LUCY,
+  const r = JSON.parse(execFileSync("docker", ["exec", "-e", `AUDIT_DB=${CONTAINER_AUDIT_DB}`, container,
     "node", "-e", verifyJs], { stdio: ["pipe", "pipe", "pipe"] }).toString());
   console.log(`[seed-audit] 复核（视图口径）：窗内 ${r.window30}／全历史 ${r.total}／30天活跃 Agent ${r.activeAgents30d}／最热 Agent ${r.hottest30}／义务问询 ${r.obligation}／长入参 ${r.longInput} 字节／宽表来源 ${r.wide}`);
   const ok = r.window30 >= WINDOW_ROWS && r.total >= WINDOW_ROWS + HISTORY_ROWS && r.activeAgents30d >= 100;
@@ -635,4 +662,11 @@ function main() {
 
 const isDirectRun = process.argv[1]
   && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
-if (isDirectRun) main();
+if (isDirectRun) {
+  try {
+    main();
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : String(err));
+    process.exit(1);
+  }
+}

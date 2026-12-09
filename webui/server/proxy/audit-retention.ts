@@ -64,6 +64,7 @@ export interface AuditRetentionResult {
   maintenanceLogsDeleted: number;
   journeysDeleted: number;
   journeyQuestionsExpired: number;
+  journeyRewritesSkipped: number;
   traceEviction: {
     deletedTraceEvents: number;
     deletedEvidenceEvents: number;
@@ -199,16 +200,47 @@ function deleteInquiry(
   counts: { inquiriesDeleted: number; callsDeleted: number }
 ): void {
   const database = context.database;
+  const hasInferredTurns = tableExists(database, "inferred_turns");
   const inferredLinks = tableExists(database, "inferred_turn_access_logs")
-    ? `UNION SELECT access_log_id FROM inferred_turn_access_logs WHERE inferred_turn_id = ?`
+    ? `OR EXISTS (
+         SELECT 1 FROM inferred_turn_access_logs il
+         WHERE il.access_log_id = al.id AND il.inferred_turn_id = ?
+       )`
+    : "";
+  const liveReported = `NOT EXISTS (
+    SELECT 1 FROM conversation_turns ct
+    WHERE ct.turn_id IN (al.lucy_turn_id, al.effective_turn_id, al.original_turn_id)
+      AND ct.turn_id <> ?
+  )`;
+  const liveInferred = hasInferredTurns
+    ? `NOT EXISTS (
+         SELECT 1 FROM inferred_turns it
+         WHERE it.inferred_turn_id IN (al.lucy_turn_id, al.effective_turn_id, al.original_turn_id)
+           AND it.inferred_turn_id <> ?
+       )`
+    : "1 = 1";
+  const liveInferredLinks = hasInferredTurns && tableExists(database, "inferred_turn_access_logs")
+    ? `AND NOT EXISTS (
+         SELECT 1 FROM inferred_turn_access_logs il2
+         JOIN inferred_turns it2 ON it2.inferred_turn_id = il2.inferred_turn_id
+         WHERE il2.access_log_id = al.id AND il2.inferred_turn_id <> ?
+       )`
     : "";
   const args: Array<string> = [key, key, key];
   if (inferredLinks) args.push(key);
+  args.push(key);
+  if (hasInferredTurns) args.push(key);
+  if (liveInferredLinks) args.push(key);
   const callIds = database
     .prepare(`
-      SELECT id FROM access_log
-      WHERE lucy_turn_id = ? OR effective_turn_id = ? OR original_turn_id = ?
-      ${inferredLinks}
+      SELECT al.id FROM access_log al
+      WHERE (
+          al.lucy_turn_id = ? OR al.effective_turn_id = ? OR al.original_turn_id = ?
+          ${inferredLinks}
+        )
+        AND ${liveReported}
+        AND ${liveInferred}
+        ${liveInferredLinks}
     `)
     .all(...args)
     .map((row) => Number((row as { id: number }).id));
@@ -348,6 +380,14 @@ function phaseUnlinkedCalls(
   if (state.done) return false;
   let hasMore = false;
   let cursor = state.cursor == null ? 0 : Number(state.cursor);
+  const hasInferredTurns = tableExists(database, "inferred_turns");
+  const inferredUnlinked = (column: string, alias: string) =>
+    hasInferredTurns
+      ? `AND (
+          al.${column} IS NULL OR al.${column} = ''
+          OR NOT EXISTS (SELECT 1 FROM inferred_turns ${alias} WHERE ${alias}.inferred_turn_id = al.${column})
+        )`
+      : "";
 
   while (true) {
     if (shouldStop(context)) {
@@ -362,14 +402,17 @@ function phaseUnlinkedCalls(
             al.lucy_turn_id IS NULL OR al.lucy_turn_id = ''
             OR NOT EXISTS (SELECT 1 FROM conversation_turns ct WHERE ct.turn_id = al.lucy_turn_id)
           )
+          ${inferredUnlinked("lucy_turn_id", "it")}
           AND (
             al.effective_turn_id IS NULL OR al.effective_turn_id = ''
             OR NOT EXISTS (SELECT 1 FROM conversation_turns ct2 WHERE ct2.turn_id = al.effective_turn_id)
           )
+          ${inferredUnlinked("effective_turn_id", "it2")}
           AND (
             al.original_turn_id IS NULL OR al.original_turn_id = ''
             OR NOT EXISTS (SELECT 1 FROM conversation_turns ct3 WHERE ct3.turn_id = al.original_turn_id)
           )
+          ${inferredUnlinked("original_turn_id", "it3")}
           AND NOT EXISTS (
             SELECT 1 FROM inferred_turn_access_logs l
             JOIN inferred_turns it ON it.inferred_turn_id = l.inferred_turn_id
@@ -716,6 +759,21 @@ async function phaseJourneyFiles(
       const next = { ...journey, question: null, questionWrittenAt: null };
       const tmp = `${file}.tmp-${process.pid}-${Date.now()}`;
       await writeFile(tmp, JSON.stringify(next), "utf8");
+      let currentRaw: string;
+      try {
+        currentRaw = await readFile(file, "utf8");
+      } catch {
+        await rm(tmp, { force: true });
+        counts.journeyRewritesSkipped += 1;
+        bump(context, "journey_rewrites_skipped", 1);
+        continue;
+      }
+      if (currentRaw !== raw) {
+        await rm(tmp, { force: true });
+        counts.journeyRewritesSkipped += 1;
+        bump(context, "journey_rewrites_skipped", 1);
+        continue;
+      }
       await rename(tmp, file);
       counts.journeyQuestionsExpired += 1;
       bump(context, "journey_questions", 1);
@@ -797,6 +855,7 @@ export async function runAuditRetention(
     maintenanceLogsDeleted: 0,
     journeysDeleted: 0,
     journeyQuestionsExpired: 0,
+    journeyRewritesSkipped: 0,
     traceEviction: null,
     deletedByTable: context.deletedByTable,
     hasMore: false,

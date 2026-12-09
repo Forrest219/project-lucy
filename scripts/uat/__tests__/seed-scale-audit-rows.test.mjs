@@ -12,10 +12,9 @@ import { OBLIGATION_DDL } from "../seed-scale-audit-rows.mjs";
 const SCRIPT = fileURLToPath(new URL("../seed-scale-audit-rows.mjs", import.meta.url));
 
 function runSeed(dbPath, extra = {}) {
-  execFileSync(process.execPath, [SCRIPT], {
+  execFileSync(process.execPath, [SCRIPT, "--local"], {
     env: {
       ...process.env,
-      UAT_SEED_LOCAL: "1",
       AUDIT_DB: dbPath,
       UAT_WINDOW_ROWS: "10",
       UAT_HISTORY_ROWS: "10",
@@ -26,6 +25,39 @@ function runSeed(dbPath, extra = {}) {
     stdio: ["pipe", "pipe", "pipe"]
   });
 }
+
+test("缺少显式目标时拒绝执行且不触碰非 uat-scale- 行", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "lucy-seed-audit-refuse-"));
+  const dbPath = path.join(root, "audit.sqlite");
+  try {
+    const setup = new Database(dbPath);
+    setup.exec(OBLIGATION_DDL);
+    setup.prepare(
+      "INSERT INTO access_log (ts, user_id, tool, outcome, duration_ms, request_id) VALUES (?, 'real', 'lucy_query', 'ok', 1, 'real-keep')"
+    ).run(new Date().toISOString());
+    setup.close();
+
+    const env = { ...process.env, AUDIT_DB: dbPath };
+    delete env.UAT_SEED_LOCAL;
+    delete env.UAT_LUCY_CONTAINER;
+    assert.throws(
+      () => execFileSync(process.execPath, [SCRIPT], { env, stdio: ["pipe", "pipe", "pipe"] }),
+      (err) => {
+        assert.notEqual(err.status, 0);
+        assert.match(String(err.stderr), /默认拒绝写入容器/);
+        assert.match(String(err.stderr), /--local/);
+        return true;
+      }
+    );
+
+    const after = new Database(dbPath, { readonly: true });
+    assert.equal(after.prepare("SELECT COUNT(*) c FROM access_log WHERE request_id = 'real-keep'").get().c, 1);
+    assert.equal(after.prepare("SELECT COUNT(*) c FROM access_log WHERE request_id LIKE 'uat-scale-%'").get().c, 0);
+    after.close();
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 function counts(db) {
   const read = (sql) => db.prepare(sql).get().c;
