@@ -141,9 +141,9 @@ grep -c "lucy-starrocks-max-execution-compat" \
 
 | # | 冲突 | 涉及文档 | 处理建议 | 状态 |
 |---|---|---|---|---|
-| C1 | Oracle 在用户手册中记为「支持」，在目标清单中是 roadmap candidate | `docs/user-guide/data-sources.html` vs `docs/specs/lucy-platform-goal-checklist.md` | 用户手册改为「计划支持」或删除该行 | 未处理 |
+| C1 | Oracle 在用户手册中记为「支持」，在目标清单中是 roadmap candidate | `docs/user-guide/data-sources.html` vs `docs/specs/lucy-platform-goal-checklist.md` | 用户手册改为「计划支持」或删除该行 | ✅ 已处理（2026-12-09）：手册现记为「规划中，`roadmap`」 |
 | C2 | SQL Server 在用户手册中记为「支持」，原为 `experimental`（零实机证据） | 同上 | 已通过 `REQ-0196` 补齐隔离 Docker 冒烟与前台浏览器 UAT 晋级 `verified` | ✅ 已处理（2026-12-07） |
-| C3 | Athena 在用户手册中记为「支持」，实为 `experimental` | 同上 | 同上 | 未处理 |
+| C3 | Athena 在用户手册中记为「支持」，实为 `experimental` | 同上 | 同上 | ✅ 已处理（2026-12-09）：手册现记为「实验性，`experimental`」 |
 | C4 | Doris 在能力评分卡中记为「方案/契约层」，在 R1 计划中是默认目标源且有独立 evidence 流程 | `docs/specs/lucy-aicon-online-capability-scorecard.md` §5 vs `docs/specs/lucy-r1-controlled-data-service-plan.md` | 以 R1 计划为准（`gated`），评分卡改为引用本文 | 未处理 |
 | C5 | `version-matrix.md` §4 的 Database Matrix 原只覆盖 2 个 UI 类型，缺 StarRocks / Doris / SQL Server / Oracle / SQLite / Athena | `docs/governance/version-matrix.md` | 改为指向本文 §3 | ✅ 已处理（2026-10-21） |
 
