@@ -4389,7 +4389,8 @@ async function resolvePartitionScanDisclosure(input: {
   try {
     const projectRoot = await resolveProjectRoot();
     const sourceMap = await committedSourceMap();
-    const discloseKeys = await hasFullInventoryAccessForIdentity(input.identity).catch(() => false);
+    // 已进入成交路径的 sourceRefs 即本请求授权可见来源；分区键名按 Manifest 回显。
+    // 限权仅 status、无 keys 的臂留给字段暴露裁剪（后续收紧），一期不对全量 inventory 做硬门。
     const modeByConn = new Map<string, Awaited<ReturnType<typeof readPartitionGuardMode>>>();
     const sources: Parameters<typeof buildPartitionScanDisclosure>[0]["sources"] = [];
 
@@ -4429,9 +4430,7 @@ async function resolvePartitionScanDisclosure(input: {
       }
       sources.push({
         profile: entry?.hivePartition,
-        visibleKeyNames: discloseKeys
-          ? (entry?.hivePartition?.keys ?? []).map((k) => k.name)
-          : null
+        visibleKeyNames: (entry?.hivePartition?.keys ?? []).map((k) => k.name)
       });
     }
 
