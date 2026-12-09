@@ -208,6 +208,7 @@ describe("GET /api/admin/roles", () => {
       "kx_readonly",
       "lucy_admin",
       "lucy_config",
+      "lucy_ops_probe_reader",
       "lucy_ops_reader",
       "lucy_r1_exact_readonly",
       "superstore_readonly",
@@ -2113,6 +2114,83 @@ describe("Access Governance Gate — Role endpoints", () => {
       .expect(200);
     expect(res.body.data.written).toBe(true);
     expect(res.body.data.gate.decision).toBe("override_required");
+    await app.close();
+  });
+});
+
+// ─── REQ-0228 A1.4 — 探针角色模板（独立于 lucy_ops_reader；Owner 经既有 Role API 复制创建）─────
+
+const PROBE_ROLE_BODY = {
+  description: "运维探针只读",
+  allow: {
+    ops: [
+      { tools: ["lucy_ops_runtime_status"], asset_kinds: ["governance"], instance_scope: "read_only" },
+      { tools: ["lucy_ops_publish_status"], asset_kinds: ["publish"], instance_scope: "read_only" },
+      { tools: ["lucy_ops_connection_status"], asset_kinds: ["governance"], instance_scope: "read_only" },
+      { tools: ["lucy_ops_semantic_inventory"], asset_kinds: ["semantic"], instance_scope: "read_only" },
+      { tools: ["lucy_ops_skill_inventory"], asset_kinds: ["skill"], instance_scope: "read_only" }
+    ]
+  }
+};
+
+describe("REQ-0228 A1.4 — lucy_ops_probe_reader 模板", () => {
+  it("模板只含只读 grant，不含数据面键、不含 Wiki 清单；lucy_ops_reader 模板不变", () => {
+    expect(ROLE_TEMPLATES.lucy_ops_probe_reader?.allow).toEqual(PROBE_ROLE_BODY.allow);
+    const templateTools = (ROLE_TEMPLATES.lucy_ops_probe_reader?.allow?.ops ?? []).flatMap((grant) => grant.tools);
+    expect(templateTools).not.toContain("lucy_ops_wiki_inventory");
+    expect((ROLE_TEMPLATES.lucy_ops_probe_reader?.allow?.ops ?? []).every((grant) => grant.instance_scope === "read_only")).toBe(true);
+    expect(ROLE_TEMPLATES.lucy_ops_reader?.allow?.ops).toBeUndefined();
+  });
+
+  it("仅有模板不是正式角色：落盘前 yaml 无该角色；Owner 复制后才有正式角色且 grant 原样落盘", async () => {
+    expect(await readPersistedRoleAllow("lucy_ops_probe_reader")).toBeUndefined();
+    const app = buildServer();
+    await app.ready();
+    const applied = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_ops_probe_reader/copy",
+      payload: { dryRun: false, newRoleId: "probe_copy_1", role: PROBE_ROLE_BODY }
+    });
+    expect(applied.statusCode).toBe(200);
+    const persisted = await readPersistedRoleAllow("probe_copy_1");
+    expect(persisted?.allow).toEqual(PROBE_ROLE_BODY.allow);
+    expect(persisted?.allow !== undefined && "tools" in persisted.allow).toBe(false);
+    await app.close();
+  });
+
+  it("同名正式角色已存在 → 拒绝并反馈", async () => {
+    const app = buildServer();
+    await app.ready();
+    const first = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_ops_probe_reader/copy",
+      payload: { dryRun: false, newRoleId: "probe_copy_2", role: PROBE_ROLE_BODY }
+    });
+    expect(first.statusCode).toBe(200);
+    const second = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_ops_probe_reader/copy",
+      payload: { dryRun: false, newRoleId: "probe_copy_2", role: PROBE_ROLE_BODY }
+    });
+    expect(second.statusCode).toBeGreaterThanOrEqual(400);
+    expect(second.json().ok).toBe(false);
+    await app.close();
+  });
+
+  it("空 asset_kinds 的探针 grant 保存被拒", async () => {
+    const app = buildServer();
+    await app.ready();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles/lucy_ops_probe_reader/copy",
+      payload: {
+        dryRun: false,
+        newRoleId: "probe_bad",
+        role: { allow: { ops: [{ tools: ["lucy_ops_runtime_status"], asset_kinds: [], instance_scope: "read_only" }] } }
+      }
+    });
+    expect(res.statusCode).toBeGreaterThanOrEqual(400);
+    expect(await readPersistedRoleAllow("probe_bad")).toBeUndefined();
     await app.close();
   });
 });

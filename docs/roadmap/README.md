@@ -16,6 +16,8 @@
 
 | 文档 | 说明 |
 |---|---|
+| [平台运维可问题库（lucy-ops 升级盘点）](lucy-20261209-platform-ops-askable-question-bank.md) | **v1.2（2026-12-09）**：102 条；本流只做**数据统计**可问（保留 N-10／N-11）；能力探查／reindex 操作不管。Codex R1–R3。≠ Spec／开发授权。 |
+| [lucy-ops SQLite 缺陷／gap／优化计划](lucy-20261209-platform-ops-sqlite-gap-upgrade.md) | **v1.0（2026-12-09）**：对照定稿 100 问盘点 audit.sqlite 中 `ops_*` 与 `config_change_log`；缺陷／缺口矩阵／波次优化。≠ 开发授权。 |
 | [治理面统一架构合同（Agent／角色／令牌三页）](lucy-20261209-governance-plane-unified-architecture.md) | **v1.1（合同层 2026-12-09 Codex CLI 终审 r14 `READY WITH NITS`；v1.1 记 D5-F 执行）**：REQ-0171／0172／0173／0143 的共同上位约束——唯一所有者矩阵、差集登记表、统一准入、读写模型与反笛卡尔积规则、波次门禁；§12 设计附录待 W2／W3 开发授权前另行终审；承接项 D5-F 已执行。≠ 开发授权；≠ 可上线。 |
 | [v0.40.0 正式发版与 v0.41.0 开线切版](lucy-20261208-v040-release-and-v041-cutover.md) | **v1.0（2026-12-08 批准执行）**：发布点 `c74a61a6`＝客户包构建修订；下一活跃线 `lucy-v0.41`／`0.41.0`（不跳到 0.45）。≠ 核心完成；≠ 可上线。 |
 | [Lucy 0.45 UX/UI 统一与体验升档方向](lucy-20261207-lucy-0-45-ux-ui-unification.md) | **v0.1（S1 战略方向，不是功能 Spec，不授权实现）**：全量覆盖 7 分组／27 入口；保持现有视觉做精修；冻结现有 IA；只落盘不写代码。含四层工作流、六条旅程、全量控盘与容量风险。≠ 开发授权；≠ 可上线。 |

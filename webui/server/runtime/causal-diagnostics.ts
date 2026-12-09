@@ -369,6 +369,82 @@ export async function readCausalDiagnostics(query: CausalDiagnosticQuery = {}): 
   };
 }
 
+export type CausalReadV2Query = {
+  projectRoot?: string;
+  /** Exact match; passed explicitly, never inferred from the window. */
+  requestId?: string;
+  sinceMs?: number;
+  /** Inclusive upper bound. */
+  untilMs?: number;
+  limit: number;
+  nowMs?: number;
+};
+
+export type CausalReadV2Result =
+  | { status: "store_missing" }
+  | { status: "read_failed" }
+  | {
+      status: "ok";
+      entries: CausalDiagnosticEntry[];
+      rowsSkipped: number;
+      truncated: boolean;
+      /** Only present when the ring can prove where eviction cut off; the current ring cannot. */
+      evictionBoundaryMs?: number;
+    };
+
+function parseRowsCountingBad(raw: string): { rows: CausalDiagnosticEntry[]; skipped: number } {
+  const rows: CausalDiagnosticEntry[] = [];
+  let skipped = 0;
+  for (const rawLine of raw.split("\n")) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) continue;
+    try {
+      const obj = JSON.parse(trimmed) as Partial<CausalDiagnosticEntry> | null;
+      if (obj && typeof obj === "object" && typeof obj.tsMs === "number" && typeof obj.kind === "string") {
+        rows.push(obj as CausalDiagnosticEntry);
+        continue;
+      }
+    } catch {
+      // counted below
+    }
+    skipped += 1;
+  }
+  return { rows, skipped };
+}
+
+/**
+ * REQ-0228 B.2 — read-only port for `lucy_ops_diagnose`. Unlike `readCausalDiagnostics`
+ * (kept unchanged for the Admin route), it distinguishes a missing ring from a failed read,
+ * honours an `until` bound, counts corrupt rows and reports truncation. Never writes.
+ */
+export async function readCausalDiagnosticsV2(query: CausalReadV2Query): Promise<CausalReadV2Result> {
+  const limits = activeLimits();
+  let raw: string;
+  try {
+    raw = await readFile(await resolveRingFilePath(query.projectRoot), "utf8");
+  } catch (error) {
+    return (error as NodeJS.ErrnoException)?.code === "ENOENT" ? { status: "store_missing" } : { status: "read_failed" };
+  }
+  const { rows, skipped } = parseRowsCountingBad(raw);
+  const scanned = rows.length > limits.maxEntries ? rows.slice(rows.length - limits.maxEntries) : rows;
+  const lower = Math.max((query.nowMs ?? Date.now()) - limits.retentionMs, query.sinceMs ?? 0);
+  const upper = query.untilMs ?? Number.POSITIVE_INFINITY;
+  const matched = scanned
+    .filter((row) => row.tsMs >= lower && row.tsMs <= upper)
+    .filter((row) => query.requestId === undefined || row.requestId === query.requestId)
+    .sort((a, b) => b.tsMs - a.tsMs);
+  const limit =
+    Number.isFinite(query.limit) && query.limit >= 1
+      ? Math.floor(query.limit)
+      : CAUSAL_DIAGNOSTICS_MAX_ENTRIES;
+  return {
+    status: "ok",
+    entries: matched.slice(0, limit),
+    rowsSkipped: skipped,
+    truncated: scanned.length < rows.length || matched.length > limit
+  };
+}
+
 /** Test hook: await all queued async writes before asserting on disk. */
 export async function flushCausalDiagnosticsForTests(): Promise<void> {
   await writeTail;

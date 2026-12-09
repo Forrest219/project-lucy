@@ -213,6 +213,50 @@ export const ROLE_TEMPLATES: Record<string, RoleTemplate> = {
         }
       ]
     }
+  },
+  /**
+   * REQ-0228 A1.4 — 只读运维探针参考模板（独立于 `lucy_ops_reader`，后者不改）。
+   *
+   * 五条只读 grant（`instance_scope: read_only`）：`lucy_ops_runtime_status`／`lucy_ops_connection_status` 需 `governance`，
+   * `lucy_ops_publish_status` 需 `publish`，`lucy_ops_semantic_inventory` 需 `semantic`，`lucy_ops_skill_inventory` 需 `skill`。**模板不是正式角色**：Owner 须经既有 Role API
+   * （复制）创建同名或自选名的正式角色后才能绑定 Agent；不自动 ensure、不自动绑定、
+   * 不依赖统计连接。后续切片新增的探针由对应切片另行追加 grant。
+   */
+  lucy_ops_probe_reader: {
+    id: "lucy_ops_probe_reader",
+    description:
+      "运维探针只读能力包（授权角色，非站点角色）：经 allow.ops 只读查询实例运行状态、发布状态、连接状态，以及语义层／Skill 文件计数。不含 Wiki 页面清单（须显式追加 wiki 域授权）与任何数据面能力，不写配置。需由所有者复制为正式角色后绑定 Agent。",
+    allow: {
+      ops: [
+        {
+          tools: ["lucy_ops_runtime_status"],
+          asset_kinds: ["governance"],
+          instance_scope: "read_only"
+        },
+        {
+          tools: ["lucy_ops_publish_status"],
+          asset_kinds: ["publish"],
+          instance_scope: "read_only"
+        },
+        {
+          tools: ["lucy_ops_connection_status"],
+          asset_kinds: ["governance"],
+          instance_scope: "read_only"
+        },
+        {
+          tools: ["lucy_ops_semantic_inventory"],
+          asset_kinds: ["semantic"],
+          instance_scope: "read_only"
+        },
+        {
+          tools: ["lucy_ops_skill_inventory"],
+          asset_kinds: ["skill"],
+          instance_scope: "read_only"
+        }
+        // `lucy_ops_wiki_inventory` 刻意不在模板内：它按 D12 跨 ACL 披露页面键／目录，
+        // 须由 Owner 在复制出的正式角色里**显式**追加 wiki 域 grant。
+      ]
+    }
   }
 };
 

@@ -33,12 +33,24 @@ export const OPS_EVIDENCE_STOCK_DIGESTS: Readonly<Record<string, readonly string
     // 2026-11 可问治理面过渡稿（触发词仍含「僵尸授权」）；未入 stock 时 ensure 误判定制不升级。
     "5789f67c309da6f8777aef1c88a1ea2498a3ba1b02533d13ab5ae09f784686e9",
     // 2026-11-07 v1.2.0（「闲置授权」）— 演示种子口径修订前的当前模板。
-    "4421b61ea1317be9312d6409b67e2f8064481f6b6588de604a8a2715394b4bc3"
+    "4421b61ea1317be9312d6409b67e2f8064481f6b6588de604a8a2715394b4bc3",
+    // REQ-0228 A1.7 之前的当前模板（未含「混合问题与榜名」）。
+    "52e2e529c5fef19bb7e4f50e15b3539539c0d88ebca7473fde9e8c62173e092c",
+    // REQ-0228 A2 之前的当前模板（排除集与探针路由只含 A1 两个探针）。
+    "66721966dedb768c5cebfde7201a1ab8299d810bfc2222fe3d929f7d9e972c9c",
+    // REQ-0228 B 之前的当前模板（排除集与路由不含 lucy_ops_diagnose）。
+    "24120a8b6bf1b1071adccf1f6a009ba6ad4ac5b27840d9a0c428c9e5c858b2e1"
   ],
   "wiki/ops-questioning": [
     "a286bcda4a18f0f4af28691b7e4d75f4d9973d7bb22a86d9001235ecc3fff2fe",
     // 演示种子口径修订前的 Wiki（与 2026-11 Docker volume 一致）。
-    "d20b81b38c7eb62eefc3d3fbe3383e6adad1f17241557bd7701888ea8d53bb34"
+    "d20b81b38c7eb62eefc3d3fbe3383e6adad1f17241557bd7701888ea8d53bb34",
+    // REQ-0228 A1.7 之前的当前模板（未含「混合问题与榜名」）。
+    "a29722354b0fc819f03d57a287362dd061afe04ed968ac93145be57c70562a51",
+    // REQ-0228 A2 之前的当前模板。
+    "919765aa44bc88279b727617c767ee7b941bdc5c419e0bbedbf84754a5ee4541",
+    // REQ-0228 B 之前的当前模板。
+    "bfb8de18d73ee3810f06a09e2b5db5d51442749017524da8be1807bf4ac043d3"
   ]
 };
 

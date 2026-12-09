@@ -1,0 +1,449 @@
+{
+  "lucy_ops_runtime_status:{\"items\": [\"readiness\", \"version\", \"audit_coverage\"]}": {
+    "ms": 43,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"tool\": \"lucy_ops_runtime_status\",\n  \"checked_at\": \"2026-12-09T15:15:52.014Z\",\n  \"requested\": [\n    \"readiness\",\n    \"version\",\n    \"audit_coverage\"\n  ],\n  \"returned\": [\n    \"readiness\",\n    \"version\"\n  ],\n  \"items\": {\n    \"readiness\": {\n      \"read_state\": \"ok\",\n      \"finding\": \"normal\",\n      \"as_of\": \"2026-12-09T15:15:52.014Z\",\n      \"stale\": false,\n      \"source_kind\": \"live_process\",\n      \"checked_at\": \"2026-12-09T15:15:52.014Z\",\n      \"data\": {\n        \"ready\": true,\n        \"phase\": \"SERVING\"\n      }\n    },\n    \"version\": {\n      \"read_state\": \"ok\",\n      \"finding\": \"normal\",\n      \"as_of\": \"2026-12-09T15:15:52.014Z\",\n      \"stale\": false,\n      \"source_kind\": \"process_identity\",\n      \"checked_at\": \"2026-12-09T15:15:52.014Z\",\n      \"data\": {\n        \"git_sha\": \"eed5ae2468895870cca8c74dbbb82e34b1e492de\",\n        \"git_dirty\": true\n      }\n    },\n    \"audit_coverage\": {\n      \"read_state\": \"unready\",\n      \"reason\": [\n        \"scope_not_defined\"\n      ],\n      \"as_of\": null,\n      \"source_kind\": \"none\",\n      \"checked_at\": \"2026-12-09T15:15:52.014Z\",\n      \"coverage_status\": \"unknown\"\n    }\n  },\n  \"summary\": {\n    \"unready\": 1,\n    \"attention\": 0,\n    \"forbidden\": 0,\n    \"coverage_unknown\": 1\n  },\n  \"limits\": {\n    \"item_timeout_ms\": 5000,\n    \"deadline_ms\": 10000\n  }\n}"
+          }
+        ],
+        "data": {
+          "tool": "lucy_ops_runtime_status",
+          "checked_at": "2026-12-09T15:15:52.014Z",
+          "requested": [
+            "readiness",
+            "version",
+            "audit_coverage"
+          ],
+          "returned": [
+            "readiness",
+            "version"
+          ],
+          "items": {
+            "readiness": {
+              "read_state": "ok",
+              "finding": "normal",
+              "as_of": "2026-12-09T15:15:52.014Z",
+              "stale": false,
+              "source_kind": "live_process",
+              "checked_at": "2026-12-09T15:15:52.014Z",
+              "data": {
+                "ready": true,
+                "phase": "SERVING"
+              }
+            },
+            "version": {
+              "read_state": "ok",
+              "finding": "normal",
+              "as_of": "2026-12-09T15:15:52.014Z",
+              "stale": false,
+              "source_kind": "process_identity",
+              "checked_at": "2026-12-09T15:15:52.014Z",
+              "data": {
+                "git_sha": "eed5ae2468895870cca8c74dbbb82e34b1e492de",
+                "git_dirty": true
+              }
+            },
+            "audit_coverage": {
+              "read_state": "unready",
+              "reason": [
+                "scope_not_defined"
+              ],
+              "as_of": null,
+              "source_kind": "none",
+              "checked_at": "2026-12-09T15:15:52.014Z",
+              "coverage_status": "unknown"
+            }
+          },
+          "summary": {
+            "unready": 1,
+            "attention": 0,
+            "forbidden": 0,
+            "coverage_unknown": 1
+          },
+          "limits": {
+            "item_timeout_ms": 5000,
+            "deadline_ms": 10000
+          }
+        }
+      }
+    }
+  },
+  "lucy_ops_publish_status:{\"items\": [\"authority\", \"pending\"]}": {
+    "ms": 21,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "result": {
+        "isError": true,
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"code\": \"invalid_arguments\",\n  \"message\": \"入参无效\",\n  \"detail\": {\n    \"tool\": \"lucy_ops_publish_status\",\n    \"items\": [\n      \"publish_authority\",\n      \"pending_sync\",\n      \"catalog_reload\",\n      \"reindex\"\n    ]\n  }\n}"
+          }
+        ],
+        "data": {
+          "code": "invalid_arguments",
+          "message": "入参无效",
+          "detail": {
+            "tool": "lucy_ops_publish_status",
+            "items": [
+              "publish_authority",
+              "pending_sync",
+              "catalog_reload",
+              "reindex"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "lucy_ops_connection_status:{\"items\": [\"inventory\", \"last_test_result\", \"column_drift\"]}": {
+    "ms": 25,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 3,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"tool\": \"lucy_ops_connection_status\",\n  \"checked_at\": \"2026-12-09T15:15:52.058Z\",\n  \"requested\": [\n    \"inventory\",\n    \"last_test_result\",\n    \"column_drift\"\n  ],\n  \"returned\": [\n    \"inventory\"\n  ],\n  \"items\": {\n    \"inventory\": {\n      \"read_state\": \"ok\",\n      \"finding\": \"normal\",\n      \"as_of\": \"2026-12-09T15:15:52.059Z\",\n      \"stale\": false,\n      \"coverage_status\": \"observed\",\n      \"source_kind\": \"project_config\",\n      \"checked_at\": \"2026-12-09T15:15:52.058Z\",\n      \"data\": {\n        \"connections_total\": 2,\n        \"connections\": [\n          {\n            \"id\": \"demo-mysql\",\n            \"origin\": \"ktx\",\n            \"driver\": \"mysql\",\n            \"engine\": \"mysql\",\n            \"wire_protocol\": \"mysql\",\n            \"schemas_count\": 1,\n            \"enabled_tables_count\": 3,\n            \"discovered_tables_count\": 3\n          },\n          {\n            \"id\": \"lucy-ops\",\n            \"origin\": \"ktx\",\n            \"driver\": \"sqlite\",\n            \"engine\": \"sqlite\",\n            \"wire_protocol\": \"unknown\",\n            \"schemas_count\": 1,\n            \"enabled_tables_count\": 12,\n            \"discovered_tables_count\": 12\n          }\n        ]\n      }\n    },\n    \"last_test_result\": {\n      \"read_state\": \"unready\",\n      \"reason\": [\n        \"no_cached_result\"\n      ],\n      \"as_of\": null,\n      \"source_kind\": \"process_cache\",\n      \"checked_at\": \"2026-12-09T15:15:52.058Z\"\n    },\n    \"column_drift\": {\n      \"read_state\": \"unready\",\n      \"reason\": [\n        \"no_verified_cache\"\n      ],\n      \"as_of\": null,\n      \"source_kind\": \"persisted_cache\",\n      \"checked_at\": \"2026-12-09T15:15:52.058Z\",\n      \"coverage_status\": \"unknown\"\n    }\n  },\n  \"summary\": {\n    \"unready\": 2,\n    \"attention\": 0,\n    \"forbidden\": 0,\n    \"coverage_unknown\": 1\n  },\n  \"limits\": {\n    \"item_timeout_ms\": 5000,\n    \"deadline_ms\": 10000\n  }\n}"
+          }
+        ],
+        "data": {
+          "tool": "lucy_ops_connection_status",
+          "checked_at": "2026-12-09T15:15:52.058Z",
+          "requested": [
+            "inventory",
+            "last_test_result",
+            "column_drift"
+          ],
+          "returned": [
+            "inventory"
+          ],
+          "items": {
+            "inventory": {
+              "read_state": "ok",
+              "finding": "normal",
+              "as_of": "2026-12-09T15:15:52.059Z",
+              "stale": false,
+              "coverage_status": "observed",
+              "source_kind": "project_config",
+              "checked_at": "2026-12-09T15:15:52.058Z",
+              "data": {
+                "connections_total": 2,
+                "connections": [
+                  {
+                    "id": "demo-mysql",
+                    "origin": "ktx",
+                    "driver": "mysql",
+                    "engine": "mysql",
+                    "wire_protocol": "mysql",
+                    "schemas_count": 1,
+                    "enabled_tables_count": 3,
+                    "discovered_tables_count": 3
+                  },
+                  {
+                    "id": "lucy-ops",
+                    "origin": "ktx",
+                    "driver": "sqlite",
+                    "engine": "sqlite",
+                    "wire_protocol": "unknown",
+                    "schemas_count": 1,
+                    "enabled_tables_count": 12,
+                    "discovered_tables_count": 12
+                  }
+                ]
+              }
+            },
+            "last_test_result": {
+              "read_state": "unready",
+              "reason": [
+                "no_cached_result"
+              ],
+              "as_of": null,
+              "source_kind": "process_cache",
+              "checked_at": "2026-12-09T15:15:52.058Z"
+            },
+            "column_drift": {
+              "read_state": "unready",
+              "reason": [
+                "no_verified_cache"
+              ],
+              "as_of": null,
+              "source_kind": "persisted_cache",
+              "checked_at": "2026-12-09T15:15:52.058Z",
+              "coverage_status": "unknown"
+            }
+          },
+          "summary": {
+            "unready": 2,
+            "attention": 0,
+            "forbidden": 0,
+            "coverage_unknown": 1
+          },
+          "limits": {
+            "item_timeout_ms": 5000,
+            "deadline_ms": 10000
+          }
+        }
+      }
+    }
+  },
+  "lucy_ops_semantic_inventory:{\"items\": [\"counts\"]}": {
+    "ms": 16,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 4,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"tool\": \"lucy_ops_semantic_inventory\",\n  \"checked_at\": \"2026-12-09T15:15:52.082Z\",\n  \"requested\": [\n    \"counts\"\n  ],\n  \"returned\": [\n    \"counts\"\n  ],\n  \"items\": {\n    \"counts\": {\n      \"read_state\": \"ok\",\n      \"finding\": \"normal\",\n      \"as_of\": \"2026-12-09T15:15:52.083Z\",\n      \"stale\": false,\n      \"coverage_status\": \"observed\",\n      \"source_kind\": \"content_files\",\n      \"checked_at\": \"2026-12-09T15:15:52.082Z\",\n      \"data\": {\n        \"manifest_files\": 2,\n        \"overlay_files\": 13,\n        \"connection_dirs\": 2,\n        \"unreadable_dirs_count\": 0\n      }\n    }\n  },\n  \"summary\": {\n    \"unready\": 0,\n    \"attention\": 0,\n    \"forbidden\": 0,\n    \"coverage_unknown\": 0\n  },\n  \"limits\": {\n    \"item_timeout_ms\": 5000,\n    \"deadline_ms\": 10000\n  }\n}"
+          }
+        ],
+        "data": {
+          "tool": "lucy_ops_semantic_inventory",
+          "checked_at": "2026-12-09T15:15:52.082Z",
+          "requested": [
+            "counts"
+          ],
+          "returned": [
+            "counts"
+          ],
+          "items": {
+            "counts": {
+              "read_state": "ok",
+              "finding": "normal",
+              "as_of": "2026-12-09T15:15:52.083Z",
+              "stale": false,
+              "coverage_status": "observed",
+              "source_kind": "content_files",
+              "checked_at": "2026-12-09T15:15:52.082Z",
+              "data": {
+                "manifest_files": 2,
+                "overlay_files": 13,
+                "connection_dirs": 2,
+                "unreadable_dirs_count": 0
+              }
+            }
+          },
+          "summary": {
+            "unready": 0,
+            "attention": 0,
+            "forbidden": 0,
+            "coverage_unknown": 0
+          },
+          "limits": {
+            "item_timeout_ms": 5000,
+            "deadline_ms": 10000
+          }
+        }
+      }
+    }
+  },
+  "lucy_ops_skill_inventory:{\"items\": [\"counts\"]}": {
+    "ms": 17,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 5,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"tool\": \"lucy_ops_skill_inventory\",\n  \"checked_at\": \"2026-12-09T15:15:52.097Z\",\n  \"requested\": [\n    \"counts\"\n  ],\n  \"returned\": [\n    \"counts\"\n  ],\n  \"items\": {\n    \"counts\": {\n      \"read_state\": \"ok\",\n      \"finding\": \"normal\",\n      \"as_of\": \"2026-12-09T15:15:52.101Z\",\n      \"stale\": false,\n      \"coverage_status\": \"observed\",\n      \"source_kind\": \"content_files\",\n      \"checked_at\": \"2026-12-09T15:15:52.097Z\",\n      \"data\": {\n        \"skill_files\": 8,\n        \"non_skill_markdown_files\": 11,\n        \"unreadable_files_count\": 0,\n        \"unreadable_dirs_count\": 0\n      }\n    }\n  },\n  \"summary\": {\n    \"unready\": 0,\n    \"attention\": 0,\n    \"forbidden\": 0,\n    \"coverage_unknown\": 0\n  },\n  \"limits\": {\n    \"item_timeout_ms\": 5000,\n    \"deadline_ms\": 10000\n  }\n}"
+          }
+        ],
+        "data": {
+          "tool": "lucy_ops_skill_inventory",
+          "checked_at": "2026-12-09T15:15:52.097Z",
+          "requested": [
+            "counts"
+          ],
+          "returned": [
+            "counts"
+          ],
+          "items": {
+            "counts": {
+              "read_state": "ok",
+              "finding": "normal",
+              "as_of": "2026-12-09T15:15:52.101Z",
+              "stale": false,
+              "coverage_status": "observed",
+              "source_kind": "content_files",
+              "checked_at": "2026-12-09T15:15:52.097Z",
+              "data": {
+                "skill_files": 8,
+                "non_skill_markdown_files": 11,
+                "unreadable_files_count": 0,
+                "unreadable_dirs_count": 0
+              }
+            }
+          },
+          "summary": {
+            "unready": 0,
+            "attention": 0,
+            "forbidden": 0,
+            "coverage_unknown": 0
+          },
+          "limits": {
+            "item_timeout_ms": 5000,
+            "deadline_ms": 10000
+          }
+        }
+      }
+    }
+  },
+  "lucy_ops_wiki_inventory:{\"items\": [\"pages\"]}": {
+    "ms": 14,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 6,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"tool\": \"lucy_ops_wiki_inventory\",\n  \"checked_at\": \"2026-12-09T15:15:52.114Z\",\n  \"requested\": [\n    \"pages\"\n  ],\n  \"returned\": [\n    \"pages\"\n  ],\n  \"items\": {\n    \"pages\": {\n      \"read_state\": \"ok\",\n      \"finding\": \"normal\",\n      \"as_of\": \"2026-12-09T15:15:52.115Z\",\n      \"stale\": false,\n      \"coverage_status\": \"observed\",\n      \"source_kind\": \"content_files\",\n      \"checked_at\": \"2026-12-09T15:15:52.114Z\",\n      \"data\": {\n        \"total\": 2,\n        \"enumerated_count\": 2,\n        \"list_completeness\": \"complete\",\n        \"unreadable_dirs_count\": 0,\n        \"hold_projection\": \"ok\",\n        \"hold_store_present\": true,\n        \"rows_truncated\": false,\n        \"pages\": [\n          {\n            \"key\": \"global/demo-superstore.md\",\n            \"directory\": \"global\",\n            \"updated_at\": \"2026-12-09T15:14:44.628Z\",\n            \"acl_state\": \"roles\",\n            \"sl_refs_missing\": true,\n            \"held\": false\n          },\n          {\n            \"key\": \"lucy-ops/ops-questioning.md\",\n            \"directory\": \"lucy-ops\",\n            \"updated_at\": \"2026-12-09T15:14:45.767Z\",\n            \"acl_state\": \"roles\",\n            \"sl_refs_missing\": true,\n            \"held\": false\n          }\n        ]\n      }\n    }\n  },\n  \"summary\": {\n    \"unready\": 0,\n    \"attention\": 0,\n    \"forbidden\": 0,\n    \"coverage_unknown\": 0\n  },\n  \"limits\": {\n    \"item_timeout_ms\": 5000,\n    \"deadline_ms\": 10000\n  }\n}"
+          }
+        ],
+        "data": {
+          "tool": "lucy_ops_wiki_inventory",
+          "checked_at": "2026-12-09T15:15:52.114Z",
+          "requested": [
+            "pages"
+          ],
+          "returned": [
+            "pages"
+          ],
+          "items": {
+            "pages": {
+              "read_state": "ok",
+              "finding": "normal",
+              "as_of": "2026-12-09T15:15:52.115Z",
+              "stale": false,
+              "coverage_status": "observed",
+              "source_kind": "content_files",
+              "checked_at": "2026-12-09T15:15:52.114Z",
+              "data": {
+                "total": 2,
+                "enumerated_count": 2,
+                "list_completeness": "complete",
+                "unreadable_dirs_count": 0,
+                "hold_projection": "ok",
+                "hold_store_present": true,
+                "rows_truncated": false,
+                "pages": [
+                  {
+                    "key": "global/demo-superstore.md",
+                    "directory": "global",
+                    "updated_at": "2026-12-09T15:14:44.628Z",
+                    "acl_state": "roles",
+                    "sl_refs_missing": true,
+                    "held": false
+                  },
+                  {
+                    "key": "lucy-ops/ops-questioning.md",
+                    "directory": "lucy-ops",
+                    "updated_at": "2026-12-09T15:14:45.767Z",
+                    "acl_state": "roles",
+                    "sl_refs_missing": true,
+                    "held": false
+                  }
+                ]
+              }
+            }
+          },
+          "summary": {
+            "unready": 0,
+            "attention": 0,
+            "forbidden": 0,
+            "coverage_unknown": 0
+          },
+          "limits": {
+            "item_timeout_ms": 5000,
+            "deadline_ms": 10000
+          }
+        }
+      }
+    }
+  },
+  "lucy_ops_diagnose:{\"request_id\": \"nonexistent-req-uat\"}": {
+    "ms": 14,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 7,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"tool\": \"lucy_ops_diagnose\",\n  \"checked_at\": \"2026-12-09T15:15:52.129Z\",\n  \"requested\": [\n    \"causal_records\"\n  ],\n  \"returned\": [],\n  \"items\": {\n    \"causal_records\": {\n      \"read_state\": \"unready\",\n      \"reason\": [\n        \"store_missing\"\n      ],\n      \"as_of\": null,\n      \"source_kind\": \"live\",\n      \"checked_at\": \"2026-12-09T15:15:52.129Z\",\n      \"coverage_status\": \"unknown\"\n    }\n  },\n  \"summary\": {\n    \"unready\": 1,\n    \"attention\": 0,\n    \"forbidden\": 0,\n    \"coverage_unknown\": 1\n  },\n  \"limits\": {\n    \"max_window_ms\": 86400000,\n    \"max_entries\": 100,\n    \"item_timeout_ms\": 5000,\n    \"deadline_ms\": 10000\n  }\n}"
+          }
+        ],
+        "data": {
+          "tool": "lucy_ops_diagnose",
+          "checked_at": "2026-12-09T15:15:52.129Z",
+          "requested": [
+            "causal_records"
+          ],
+          "returned": [],
+          "items": {
+            "causal_records": {
+              "read_state": "unready",
+              "reason": [
+                "store_missing"
+              ],
+              "as_of": null,
+              "source_kind": "live",
+              "checked_at": "2026-12-09T15:15:52.129Z",
+              "coverage_status": "unknown"
+            }
+          },
+          "summary": {
+            "unready": 1,
+            "attention": 0,
+            "forbidden": 0,
+            "coverage_unknown": 1
+          },
+          "limits": {
+            "max_window_ms": 86400000,
+            "max_entries": 100,
+            "item_timeout_ms": 5000,
+            "deadline_ms": 10000
+          }
+        }
+      }
+    }
+  },
+  "lucy_ops_diagnose:{}": {
+    "ms": 24,
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 8,
+      "result": {
+        "isError": true,
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"code\": \"invalid_arguments\",\n  \"message\": \"入参无效\",\n  \"detail\": {\n    \"tool\": \"lucy_ops_diagnose\",\n    \"limits\": {\n      \"max_window_ms\": 86400000,\n      \"max_entries\": 100\n    }\n  }\n}"
+          }
+        ],
+        "data": {
+          "code": "invalid_arguments",
+          "message": "入参无效",
+          "detail": {
+            "tool": "lucy_ops_diagnose",
+            "limits": {
+              "max_window_ms": 86400000,
+              "max_entries": 100
+            }
+          }
+        }
+      }
+    }
+  },
+  "bare_tools_list": "HTTP Error 401: Unauthorized"
+}

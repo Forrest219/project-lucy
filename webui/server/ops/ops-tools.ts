@@ -49,6 +49,7 @@ import {
 import { invokeConceptReadTool, rejectConceptRootOverrides } from "./concepts-read.js";
 import type { OpsPlan } from "./ops-batch.js";
 import { loadPlanRow } from "./ops-idempotency.js";
+import { invokeProbeTool, probeDescriptors } from "./probes/registry.js";
 
 export const OPS_TOOL_CONNECTION_TABLES = "lucy_ops_connection_tables";
 export const OPS_TOOL_SOURCE_IMPORT = "lucy_ops_source_import";
@@ -241,7 +242,8 @@ export function opsToolDescriptors(): Array<{ name: string; description: string;
         required: ["concept_id", "binding_id"],
         additionalProperties: false
       }
-    }
+    },
+    ...probeDescriptors()
   ];
 }
 
@@ -603,6 +605,12 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
     return opsDeny(actorContext.code, actorContext.detail, actorContext.message);
   }
   const { actor, delegatedFrom, grants } = actorContext.context;
+
+  // REQ-0228 A1.0：只读探针按工具名路由到各自 handler；先过完整 grant（工具＋域），
+  // 拒绝结构化（稳定码＋工具名），不走下方概念处理器的文本拒绝。
+  if (spec.probe) {
+    return invokeProbeTool({ spec, grants, args: invocation.args, projectRoot: invocation.projectRoot });
+  }
 
   // 工具级授权：工具必须在某条 grant 的 `tools` 内。
   if (!opsToolsFromGrants(grants).has(invocation.toolName)) {

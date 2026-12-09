@@ -45,6 +45,11 @@ export interface OpsToolSpec {
   /** 是否写类。 */
   write: boolean;
   atomicity: OpsAtomicity;
+  /**
+   * REQ-0228 A1.0：只读运维探针（实例级、`write:false`）。探针的 `tools/list` 可见性与
+   * 调用授权必须同源判定——**工具名∈grant.tools 且域被覆盖**才列出（见 `matchOpsGrantForTarget`）。
+   */
+  probe?: boolean;
 }
 
 export const CONTROL_PLANE_TOOLS: readonly OpsToolSpec[] = [
@@ -132,6 +137,93 @@ export const CONTROL_PLANE_TOOLS: readonly OpsToolSpec[] = [
     ownerOnly: false,
     write: true,
     atomicity: "batch_all_or_nothing"
+  },
+  {
+    name: "lucy_ops_runtime_status",
+    title: "实例运行状态探针",
+    description:
+      "只读：实例就绪、版本、执行层 activation／verification 等活态状态（披露合同 ODC：逐项 read_state／finding／as_of）。" +
+      "只做 peek 读取，不探测 KTX、不访问客户库、不写文件。",
+    managedAssetKinds: ["governance"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: false,
+    atomicity: "batch_all_or_nothing",
+    probe: true
+  },
+  {
+    name: "lucy_ops_publish_status",
+    title: "发布状态探针",
+    description:
+      "只读：发布权威、同步待办总量、最近 catalog reload 结果（披露合同 ODC）。" +
+      "只做 peek 读取，不触发发布、reindex 或 reload。",
+    managedAssetKinds: ["publish"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: false,
+    atomicity: "batch_all_or_nothing",
+    probe: true
+  },
+  {
+    name: "lucy_ops_connection_status",
+    title: "连接状态探针",
+    description:
+      "只读：连接清单（白名单字段）、已启用／已发现表计数、最近一次已存连通结果与已验证缓存中的列漂移（披露合同 ODC）。只读缓存与配置，不触发连通测试、不访问客户库、不调用 KTX，不支持 on_demand。",
+    managedAssetKinds: ["governance"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: false,
+    atomicity: "batch_all_or_nothing",
+    probe: true
+  },
+  {
+    name: "lucy_ops_semantic_inventory",
+    title: "语义层库存探针",
+    description:
+      "只读：语义层 Manifest／overlay 文件计数（披露合同 ODC）。只数文件，不含名称、路径或内容。",
+    managedAssetKinds: ["semantic"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: false,
+    atomicity: "batch_all_or_nothing",
+    probe: true
+  },
+  {
+    name: "lucy_ops_skill_inventory",
+    title: "Skill 库存探针",
+    description:
+      "只读：Skill 文件计数（披露合同 ODC）。仅计数，不含名称、路径或正文。",
+    managedAssetKinds: ["skill"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: false,
+    atomicity: "batch_all_or_nothing",
+    probe: true
+  },
+  {
+    name: "lucy_ops_wiki_inventory",
+    title: "Wiki 库存探针",
+    description:
+      "只读：Wiki 页面清单（页面键、目录、更新时间、ACL 状态类别、sl_refs 缺失、冻结标记；披露合同 ODC）。含调用者无权读取的页与冻结页，绝无正文、不含角色名；仅随显式 wiki 域授权。",
+    managedAssetKinds: ["wiki"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: false,
+    atomicity: "batch_all_or_nothing",
+    probe: true
+  },
+  {
+    name: "lucy_ops_diagnose",
+    title: "因果诊断记录查询",
+    description:
+      "只读：按 request_id 或有上下界的 time_window 查询实例因果诊断记录（披露合同 ODC）。每行只含 kind、faultDomain、ts、requestId；" +
+      "无记录为 no_entries_observed＋coverage unknown，不产出「不存在」；不写文件、不触发探测。",
+    managedAssetKinds: ["governance"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: false,
+    atomicity: "batch_all_or_nothing",
+    probe: true
   }
 ];
 

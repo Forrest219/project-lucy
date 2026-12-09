@@ -26,7 +26,12 @@ function record(input: unknown): input is Record<string, unknown> {
   return Boolean(input && typeof input === "object" && !Array.isArray(input));
 }
 
-function unavailable(args: Record<string, unknown>): OpsEnvelope {
+function unavailable(args: Record<string, unknown>, toolName?: string): OpsEnvelope {
+  // REQ-0228 A1.2 L3：只读探针的控制面不可用用独立稳定码（可重试），不复用写者码，
+  // 客户端据此呈现「暂不可用，可重试」，不得当作 forbidden 或空数据。
+  if (toolName !== undefined && getOpsToolSpec(toolName)?.probe === true) {
+    return opsDeny("control_plane_unavailable", { retryable: true }, "控制面暂不可用，请稍后重试。");
+  }
   const key = typeof args.idempotency_key === "string" && args.idempotency_key.length <= 256
     ? args.idempotency_key : undefined;
   return opsDeny("ACCESS_CONTROL_WRITER_UNAVAILABLE", {
@@ -46,7 +51,7 @@ export function forwardControlTool(client: Pick<UdsIpcClient, "call">) {
     } catch {
       // Losing the response is ambiguous. The original key is the replay handle.
     }
-    return unavailable(args);
+    return unavailable(args, toolName);
   };
 }
 
@@ -83,16 +88,16 @@ export function createControlToolHandlers(input: {
         try {
           resolved = await input.authority(tokenHash);
         } catch {
-          return unavailable(args);
+          return unavailable(args, toolName);
         }
-        if (signal.aborted) return unavailable(args);
+        if (signal.aborted) return unavailable(args, toolName);
         if (!resolved.ok) {
-          return resolved.reason === "unavailable" ? unavailable(args) : opsDeny("ops_actor_unconfirmed");
+          return resolved.reason === "unavailable" ? unavailable(args, toolName) : opsDeny("ops_actor_unconfirmed");
         }
         if (resolved.userId !== userId) return opsDeny("ops_actor_unconfirmed");
-        if (writeExcluded) return unavailable(args);
+        if (writeExcluded) return unavailable(args, toolName);
         // 精确活跃证明缺失 → 只阻断写；授权读路径照常 dispatch。
-        if (spec.write && !resolved.writeActiveProof) return unavailable(args);
+        if (spec.write && !resolved.writeActiveProof) return unavailable(args, toolName);
         return input.dispatch({
           toolName,
           userId: resolved.userId,
@@ -102,9 +107,9 @@ export function createControlToolHandlers(input: {
         });
       }
       const verifiedUserId = await input.authenticate(tokenHash);
-      if (signal.aborted) return unavailable(args);
+      if (signal.aborted) return unavailable(args, toolName);
       if (verifiedUserId !== userId) return opsDeny("ops_actor_unconfirmed");
-      if (writeExcluded) return unavailable(args);
+      if (writeExcluded) return unavailable(args, toolName);
       return input.dispatch({ toolName, userId: verifiedUserId, projectRoot: input.projectRoot, args });
     }
   };

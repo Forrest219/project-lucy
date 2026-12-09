@@ -6,6 +6,7 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
+| [平台运维可观测与操控面实施计划](lucy-20261209-ops-observability-control-surface-plan.md) | REQ-0228。S5｜功能合同已收口（首批 A1／A2／B＋UAT PASS WITH FINDINGS）；A3／C 另行授权；≠ 可上线。 |
 | [中英双语检索召回 Plan](lucy-20261209-bilingual-retrieval-recall-plan.md) | REQ-0227（P0，不入既有核心分母）。S5｜v0.1；UAT PASS WITH GAP 已收口（2026-12-09，[收口记录](../reviews/2026-12-09-req0227-s5-closure-record.md)）。委托人明示授权推进并授权独立分支开发与功能测试；补丁与测试台跑次已合入 `lucy-v0.41`（源自 `feat/req0227-bilingual-retrieval`）；测试台 **PASS WITH GAP**：BRR-06 智能体端到端收益未证明（委托人已接受）、Skill 检索面缺口转 REQ-0234、万表档不跑、E2 取消、OQ-6 维持现状；仅覆盖中英检索召回范围。≠ 可上线。[Spec](../specs/lucy-20261209-bilingual-retrieval-recall-spec.md) · [UAT](../qa/uat/suites/bilingual-retrieval-recall/suite.md) |
 | [夹具选档与万表复用引导](lucy-20261209-fixture-tier-reuse-guidance-plan.md) | 治理优化（不入产品核心分母）。S5｜v1.0 文档已落地（2026-12-09）；委托人已批准执行；仅改 UAT／DEVELOPMENT／AGENTS／既有 cursor rules 短指针；零运行代码；水位 SOT＝[`scale-baseline.md` §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)。≠ 可上线。 |
 | [发布权威可观测与恢复 Plan](lucy-20261209-publish-authority-observability-and-recovery-plan.md) | REQ-0225（P0 事故修复；不入既有核心分母）。**S5**｜v1.0 功能合同已收口（2026-12-09）；测试台 PASS。[Spec](../specs/lucy-20261209-publish-authority-observability-and-recovery-spec.md) · [UAT](../qa/uat/suites/publish-authority-observability-and-recovery/suite.md) · [收口](../reviews/2026-12-09-req0225-s5-closure-record.md)。≠ 可上线。 |

@@ -75,6 +75,13 @@ export const CONTROL_PLANE_TOOL_NAMES = [
   "lucy_ops_concept_scan",
   "lucy_ops_concept_set_canonical",
   "lucy_ops_concept_reject",
+  "lucy_ops_runtime_status",
+  "lucy_ops_publish_status",
+  "lucy_ops_connection_status",
+  "lucy_ops_semantic_inventory",
+  "lucy_ops_skill_inventory",
+  "lucy_ops_wiki_inventory",
+  "lucy_ops_diagnose",
 ] as const;
 
 // ─── Types ───────────────────────────────────────────────────────────────────

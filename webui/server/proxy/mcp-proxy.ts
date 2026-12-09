@@ -93,6 +93,7 @@ import { matchedActivePublishWriteStages } from "../publish-coordinator.js";
 // 工具名单与描述来自 `ops/control-plane.ts`（单一事实源）。
 import { isControlPlaneTool } from "../ops/control-plane.js";
 import { invokeOpsTool, opsToolDescriptors } from "../ops/ops-tools.js";
+import { isProbeToolName } from "../ops/probes/registry.js";
 import { WAVE_A_OPS_WRITE_TOOL_NAMES } from "../ops/ops-grants.js";
 import type { ControlToolInvocation } from "../runtime/control-tool-channel.js";
 import type { OpsEnvelope } from "../ops/ops-envelope.js";
@@ -1595,6 +1596,21 @@ function lucyReportTemplateTool() {
       additionalProperties: false
     }
   };
+}
+
+/** REQ-0228 A1.0：探针 ACL 拒绝（`ops_not_granted:<tool>`／`ops_grant_unmatched:<tool>`）的结构化载荷。 */
+function probeAclDenialData(toolName: string, reason: string): Record<string, unknown> | null {
+  if (!isProbeToolName(toolName)) return null;
+  for (const code of ["ops_not_granted", "ops_grant_unmatched"] as const) {
+    if (reason === `${code}:${toolName}`) {
+      return {
+        code,
+        message: code === "ops_not_granted" ? "该探针未被授权" : "工具已授权，但授权域未覆盖该探针",
+        detail: { tool: toolName }
+      };
+    }
+  }
+  return null;
 }
 
 // Local tools the proxy serves itself (never forwarded to KTX). Each is only injected
@@ -3220,6 +3236,10 @@ const OPS_NO_EFFECT_DENIAL_CODES = new Set<string>([
   "ops_plan_id_required",
   "ops_confirm_digest_required",
   "ops_grant_unmatched",
+  // REQ-0228 A1：只读探针的拒绝／不可用从不产生效果。
+  "ops_not_granted",
+  "invalid_arguments",
+  "control_plane_unavailable",
   "ops_owner_delegation_required",
   "ops_target_unresolvable",
   "ops_plan_not_found",
@@ -6526,6 +6546,9 @@ async function buildDenialRepairPayload(
         ? await unknownToolGuidance(identity, toolName)
         : null;
       const repeatText = tracked.repeated ? ` ${REPEAT_REJECTION_HINT}` : "";
+      // REQ-0228 A1.0 / Spec §2.1 L1：探针的授权拒绝结构化（稳定码＋工具名），形状与
+      // 控制面信封错误一致（`{code,message,detail:{tool}}`），客户端不靠文本匹配。
+      const probeDenialData = probeAclDenialData(toolName, errorMsg);
       const namedTableDenial = errorMsg.startsWith("explicit_table_required:") && errorMsg !== "explicit_table_required:<empty>";
       // REQ-0148 — 问数面拦截的用户可见文案（术语已登记：新口径尚未装载到问数面）。
       const semanticStaleDenial = errorMsg === SEMANTIC_EXECUTION_STALE_REASON;
@@ -6540,7 +6563,7 @@ async function buildDenialRepairPayload(
         result: {
           isError: true,
           content: [{ type: "text", text: visibleDenial }],
-          ...(denial ? { data: denial.payload } : unknownTool ? { data: unknownTool.payload } : {})
+          ...(denial ? { data: denial.payload } : unknownTool ? { data: unknownTool.payload } : probeDenialData ? { data: probeDenialData } : {})
         }
       });
       res.writeHead(200, { "content-type": "application/json" });
@@ -10050,7 +10073,9 @@ export function buildProxy(options: BuildProxyOptions = {}) {
   }
   const identifyBearer = dataPlane ? dataPlane.identifyBearer : identifyRequestDetailed;
   const invokeControlPlaneTool: (invocation: ControlToolInvocation) => Promise<OpsEnvelope> = dataPlane
-    ? dataPlane.invokeControlPlaneTool ?? (async () => opsDeny(
+    ? dataPlane.invokeControlPlaneTool ?? (async ({ toolName }: ControlToolInvocation) => isProbeToolName(toolName)
+      ? opsDeny("control_plane_unavailable", { retryable: true }, "控制面暂不可用，请稍后重试。")
+      : opsDeny(
         "ACCESS_CONTROL_WRITER_UNAVAILABLE", { retryable: true }, "配置写入暂不可用，请在服务恢复后重试。"
       ))
     : invokeOpsTool;

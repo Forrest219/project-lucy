@@ -66,6 +66,7 @@ import {
 // 那两个文件不依赖 acl.ts，导入不会形成循环。
 import {
   CONTROL_PLANE_TOOL_NAMES,
+  getOpsToolSpec,
   isControlPlaneTool
 } from "../ops/control-plane.js";
 import { collectOpsGrants, normalizeOpsGrant, type OpsGrant } from "../ops/ops-grants.js";
@@ -319,7 +320,12 @@ function roleOpsToolNames(role: { allow?: { ops?: unknown } } | undefined): stri
   for (const grant of roleOpsGrants(role)) {
     for (const tool of grant.tools) {
       // 只有登记在案的控制面工具才算授予；未知工具名一律忽略（fail-closed）。
-      if (isControlPlaneTool(tool)) names.add(tool);
+      if (!isControlPlaneTool(tool)) continue;
+      // REQ-0228 A1.0：只读探针的 `tools/list` 可见性与调用授权同一判定——工具名∈该条
+      // grant.tools **且**域被同一条 grant 覆盖才算授予（与 `matchOpsGrantForTarget` 同口径）。
+      const spec = getOpsToolSpec(tool);
+      if (spec?.probe && !spec.managedAssetKinds.every((kind) => grant.asset_kinds.includes(kind))) continue;
+      names.add(tool);
     }
   }
   return [...names].sort();
@@ -5717,7 +5723,10 @@ export async function authorizeAndRewrite(
     if (!resolved.ok) return { allowed: false, reason: resolved.reason };
     const opsTools = resolved.permissions.opsTools ?? [];
     if (!opsTools.includes(toolName)) {
-      return { allowed: false, reason: `ops_not_granted:${toolName}` };
+      // REQ-0228 A1.0：探针「工具已列入 grant 但域未覆盖」与「无工具授权」分码（Spec §2.1 L1）。
+      const listedInGrant = getOpsToolSpec(toolName)?.probe === true &&
+        (resolved.permissions.opsGrants ?? []).some((grant) => grant.tools.includes(toolName));
+      return { allowed: false, reason: `${listedInGrant ? "ops_grant_unmatched" : "ops_not_granted"}:${toolName}` };
     }
     return allow();
   }

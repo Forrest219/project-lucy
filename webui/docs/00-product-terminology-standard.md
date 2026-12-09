@@ -590,6 +590,7 @@ Connection (连接)
 | Last MCP Access | 最近 MCP 访问 | 最近访问时间 | 最近业务使用（混用） | 全历史最后一条 access_log；协议请求也会更新；Spec 189 保持不变。名册主表不展示，对象详情抽屉展示 |
 | Last Business Use | 最近业务使用 | 最近业务调用 | 最近访问时间（混用） | Spec 189：全历史最后一次**默认用量业务调用**；协议事件与默认视图排除的评测探针不更新；可以早于「最近 MCP 访问」 |
 | Default Usage Call | 默认用量业务调用 | 业务调用（技术口径） | 全部 access_log、协议请求、原始非协议调用 | Spec 189：非协议业务工具调用或受权限保护内容读取，且不是 Spec 162 定义的默认视图排除评测探针；**技术口径**，不新增卡片标题 |
+| Usage Board Excluding Control-plane Calls | 不含控制面调用榜 | 去除运维调用的用量榜 | 业务用量（默认榜）、纯业务榜 | REQ-0228：在**默认用量业务调用**之上再按 `CONTROL_PLANE_TOOLS` 显式工具名集合排除（不用 `LIKE`）；「业务用量」仍指默认榜且**包含**控制面调用，须在答复里披露；来源无法区分时答「不可算」，不用 W1 聚合代替 |
 | Business Active Token | 近 N 业务活跃 Token | 业务活跃 Token（叙述） | 近 N 使用过的凭据、可用 Token、仅发生握手的 Token | Spec 189：当前配置 Token 中，窗口内至少有 1 次默认用量业务调用的 Token |
 | Real Question Count | 近 N 真实问询 | 真实问询 | 近 N 业务调用量、近 N 调用量（作本卡标题）；真实问询覆盖率 | 窗口内已落库原文问询，按问询 ID 去重。来源只认 `reported_tool` 与历史 `reported`。见 `docs/specs/lucy-20261030-access-grade-and-daily-question-kpi-spec.md` |
 | Unreported Query Session | 近 N 未上报查数会话 | 未上报查数会话 | 未上报调用量；把它加进真实问询 | 窗口内有查数、且该会话从未落下原文问询的去重会话 |

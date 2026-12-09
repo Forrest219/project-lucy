@@ -160,7 +160,7 @@ const ACL_EXTRA_REASONS = new Set([
   "context_role_required", "field_exposure_unavailable", "constraints_source_not_in_capability",
   "row_policy_requires_wrapped_tool", "row_policy_upstream_unproven", "access_config_unreadable"
 ]);
-const ACL_EXTRA_PREFIXES = ["ops_not_granted:", "role_resolution_failed", "source_map_compile_failed:", "row_policy_"];
+const ACL_EXTRA_PREFIXES = ["ops_not_granted:", "ops_grant_unmatched:", "role_resolution_failed", "source_map_compile_failed:", "row_policy_"];
 const GATE_REASONS = new Set(["source_ambiguity_gate", "caliber_binding_unresolved", "caliber_binding_violation", "semantic_execution_stale"]);
 const AUDIT_UNAVAILABLE_REASONS = new Set(["audit_unavailable", "security_store_unavailable"]);
 const EXECUTION_UNAVAILABLE_REASONS = new Set([

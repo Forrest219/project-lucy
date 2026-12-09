@@ -12,7 +12,7 @@ import { addTiming, registerEntryPerformanceTiming, withRequestTiming } from "./
 import { displayGenerations, onDisplayGenerationChange, withDisplayWriteBarrier } from "./display-generation";
 import { withKtxYamlWriteLock } from "./ktx-yaml-write-lock";
 import { parseProbePurpose, ProbeScheduler, type ProbeTiming } from "./background-probes";
-import { automaticProbeFallback, displayBudgetFor, rememberProbeResult, replyIfDegradedRead } from "./display-http";
+import { automaticProbeFallback, displayBudgetFor, markProbeCacheOwner, rememberProbeResult, replyIfDegradedRead } from "./display-http";
 import {
   getDisplaySnapshot,
   prewarmDisplaySnapshots,
@@ -1085,6 +1085,7 @@ export function buildServer(options: {
 } = {}) {
   assertStartupPolicy(); // invalid mode, Chart-mode override or insecure customer cookie refuses to start
   const app = Fastify({ logger: true });
+  markProbeCacheOwner(); // REQ-0228 A2: this process owns the in-memory last-probe results.
   if (options.splitReadOnlyTest) {
     app.addHook("onRequest", (request, reply, done) => {
       if (request.method !== "GET" && request.method !== "HEAD" && request.url.startsWith("/api/admin/")) {

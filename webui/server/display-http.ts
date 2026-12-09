@@ -107,6 +107,30 @@ export function resetProbeFallbackForTests(): void {
   lastProbeResults.clear();
 }
 
+// REQ-0228 A2 — read-only view of the latest remembered probe result for the ops probe.
+// The map is process-local: only the process that serves the Admin probe routes
+// (`buildServer`) owns it, so every other process must report `cache_not_reachable`
+// instead of a misleading "no result".
+let probeCacheOwner = false;
+
+/** Called once by the process that registers the Admin probe routes. */
+export function markProbeCacheOwner(): void {
+  probeCacheOwner = true;
+}
+
+export function isProbeCacheOwner(): boolean {
+  return probeCacheOwner;
+}
+
+/** Latest completed probe result without any side effect (no refresh, no eviction). */
+export function peekProbeResult(
+  kind: ProbeKindName,
+  projectRoot: string,
+  connId: string
+): { data: unknown; at: number; generation: number } | null {
+  return lastProbeResults.get(probeKey(kind, projectRoot, connId)) ?? null;
+}
+
 function isProbeQueueRefusal(error: unknown): boolean {
   const code = (error as { code?: unknown } | null)?.code;
   return code === PROBE_QUEUE_FULL || code === "PROBE_QUEUE_TIMEOUT";

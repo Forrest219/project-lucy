@@ -349,3 +349,29 @@ defaults:
     expect(dispatch).not.toHaveBeenCalled();
   });
 });
+
+describe("REQ-0228 A1.2 L3 探针的控制面不可用码", () => {
+  const probe = { ...read, toolName: "lucy_ops_runtime_status" };
+
+  it("传输丢失 → 探针得到稳定码 control_plane_unavailable（可重试，非 forbidden、非空数据）；写工具码不变", async () => {
+    const broken = forwardControlTool({ call: async () => { throw new Error("socket closed"); } });
+    await expect(broken(probe)).resolves.toEqual({
+      ok: false,
+      error: { code: "control_plane_unavailable", message: expect.any(String), detail: { retryable: true } }
+    });
+    await expect(broken(write)).resolves.toMatchObject({ error: { code: "ACCESS_CONTROL_WRITER_UNAVAILABLE" } });
+    // 概念只读工具不改（既有基线）。
+    await expect(broken(read)).resolves.toMatchObject({ error: { code: "ACCESS_CONTROL_WRITER_UNAVAILABLE" } });
+  });
+
+  it("控制面侧权威不可用 → 探针同样返回 control_plane_unavailable；其它分支不变", async () => {
+    const authority = vi.fn(async (): Promise<ControlToolAuthorityResolution> => ({ ok: false, reason: "unavailable" }));
+    const dispatch = vi.fn(async () => opsOk({}));
+    await withPeer({ projectRoot, excludeWrites: false, authenticate: async () => "a", authority, dispatch }, async (client) => {
+      const forward = forwardControlTool(client);
+      await expect(forward(probe)).resolves.toMatchObject({ error: { code: "control_plane_unavailable", detail: { retryable: true } } });
+      await expect(forward(read)).resolves.toMatchObject({ error: { code: "ACCESS_CONTROL_WRITER_UNAVAILABLE" } });
+      expect(dispatch).not.toHaveBeenCalled();
+    });
+  });
+});
