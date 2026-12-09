@@ -703,10 +703,10 @@ Protected terms（DOM 需 `translate="no"` + `notranslate`）：`Agent`、`Token
 | Reported turn | 已上报问询 | — | reported turn | 来源 badge |
 | Inferred turn | 推断问询 | — | 推断问题（无来源标注） | 来源 badge |
 | Inquiry Kind | 问询种类 | — | 第三种来源 badge、把种类写进来源筛选 | 问询记录行级三值：真实问询／未上报问询／会话访问。与来源徽章正交。见 `docs/specs/lucy-20261102-audit-inquiry-kind-spec.md` |
-| Follow-up Inquiry | 追问 | 子问题、续问（作主称） | 宿主以 `followUp=true` 声明、指向同会话前序问询的问询 |
-| Unspecified Relation | 关系未声明 | 推断追问、疑似追问 | 有同会话前序问询、宿主未声明是否追问 |
-| Access Class | 接入类别 | 来源类型（已用于问询来源筛选）、调用来源（已用于调用流水）、客户端类型 | 交互式／集成／探针；改造前记录为「未分类」；调用级与问询级分别判定 |
-| Capture Path | 采集路径 | 第三种来源 badge | 已上报问询的原文经 begin 还是经主工具参数提交；来源徽章仍为已上报问询 |
+| Follow-up Inquiry | 追问 | — | 子问题、续问（作主称） | 宿主以 `followUp=true` 声明、指向同会话前序问询的问询 |
+| Unspecified Relation | 关系未声明 | — | 推断追问、疑似追问 | 有同会话前序问询、宿主未声明是否追问 |
+| Access Class | 接入类别 | — | 来源类型（已用于问询来源筛选）、调用来源（已用于调用流水）、客户端类型 | 交互式／集成／探针；改造前记录为「未分类」；调用级与问询级分别判定 |
+| Capture Path | 采集路径 | — | 第三种来源 badge | 已上报问询的原文经 begin 还是经主工具参数提交；来源徽章仍为已上报问询 |
 | Real Inquiry | 真实问询 | — | 把未上报问询或会话访问标成真实问询 | 已落库原文问询。与「近 N 真实问询」同义，单位是问询行 |
 | Unreported Inquiry | 未上报问询 | — | 未上报查数（作种类主称）、断言发生查数 | 没有已登记原文且不是会话访问的推断问询。摘要仍是「未上报问询原文」。是否查数看访问等级 |
 | Session Visit | 会话访问 | — | 第三种来源 badge、把 User-Agent 写成客户端名 | 问询种类的一值。管理列表以问询种类为准；库存摘要仍可以「会话建立：」开头。来源徽章仍是推断问询。Spec 172／`lucy-20261102-audit-inquiry-kind` |
