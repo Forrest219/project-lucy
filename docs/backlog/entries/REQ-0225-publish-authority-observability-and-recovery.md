@@ -5,10 +5,12 @@
 | 文档类型 | 常青需求池单条正文（一需一档）。**不是**功能 Spec，**不构成**开发授权 |
 | 稳定 ID | `REQ-0225` |
 | 类型 | `事故修复` |
-| 优先级 | `P0`（事故修复候选；不入既有核心分母；优先级待委托人裁定） |
-| 阶段 | `S0`（尚无独立 Spec；开立 Spec 后以 Spec 头部「阶段」格为唯一事实源） |
+| 优先级 | `P0`（事故修复；不入既有核心分母） |
+| 阶段 | `S5`（以主 Spec 头部「阶段」格为唯一事实源；常青池仅同码镜像） |
 | 目标版本 | 待委托人裁定 |
-| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权；登记为事故修复候选 ≠ 事故修复授权**。委托人 2026-12-09 裁定：P1–P3、P6–P7 并入本条，按「事故修复候选」登记，**不授权开发**。**同日稍后**委托人明示「完成产品缺口的补齐，再次复现能够顺利通关」，按**事故修复授权**解读，范围限 P1／P2（随 P1 收口）／P3（只读）／P6／P7 及下列 P8；P4／P5 不在此授权内（属 REQ-0212） |
+| 主 Spec | [lucy-20261209-publish-authority-observability-and-recovery-spec.md](../../specs/lucy-20261209-publish-authority-observability-and-recovery-spec.md) |
+| 测试台 | [UAT-SUITE-PUBLISH-AUTHORITY-OBSERVABILITY](../../qa/uat/suites/publish-authority-observability-and-recovery/suite.md)（INDEX **PASS**）· [收口](../../reviews/2026-12-09-req0225-s5-closure-record.md) |
+| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权；登记为事故修复候选 ≠ 事故修复授权**。委托人 2026-12-09 裁定：P1–P3、P6–P7 并入本条，按「事故修复候选」登记，**不授权开发**。**同日稍后**委托人明示「完成产品缺口的补齐，再次复现能够顺利通关」，按**事故修复授权**解读，范围限 P1／P2（随 P1 收口）／P3（只读）／P6／P7 及下列 P8；P4／P5 不在此授权内（属 REQ-0212）。**同日再后**补齐 Spec／Plan／UAT 并完成 Day-0 PASS，阶段推进至 `S5` |
 
 ## 来源与背景
 
@@ -27,7 +29,7 @@
 - **P7 影响范围核对**：基线内容快照缺失时，不再报「表语义文件无法解析」，给出可操作的原因，并为被阻断者提供受控的逃生路径说明。
 - 与 [REQ-0212](REQ-0212-detail-query-needs-sync-index-guidance.md) 的分工：本条拥有**发布权威本身的保护、判定与管理侧可见性**；REQ-0212 保留**面向 Agent 的拒绝文案与 `next_step`／`retryable` 的诚实性（P4）和管理侧「问数侧发布权威未证明」提示（P5）中与 Agent 引导相关的部分**。P5 中与基线／权威判定直接相关的展示，归属待 Spec 评审时与 REQ-0212 对齐。
 
-- **P8 手动重建索引补齐执行层状态**（实现中发现）：手动重建索引在「无度量／描述变化」时不写 `semanticExecutionStatus`；若该次记录的 `files` 触及 `semantic-layer/`，发布权威判 `execution_view_unconfirmed`，即**重建索引后明细仍不可用**。口径与正式发布（REQ-0183）一致：无度量／描述变化则写 `confirmed`。
+- **P8 手动重建索引补齐执行层状态**（实现中发现）：手动重建索引在「无度量／描述变化」时不写 `semanticExecutionStatus`；若该次记录的 `files` 触及 `semantic-layer/`，发布权威判 `execution_view_unconfirmed`，即**重建索引后明细仍不可用**。口径与正式发布（REQ-0183）一致：无度量／描述变化则写 `confirmed`。**lab 已在真实容器复现并实测绕行**（再点一次待发布为空的同步索引即恢复；KTX 无度量不是阻断因素），见[交叉验证记录 §12](../../reviews/2026-12-09-hive-partition-detail-field-investigation.md)。**已登记未改**：证据链第 8 步为发布级全局判定，单源 Manifest 度量失败会连带全部源明细被拒，收窄为逐源须另案裁定。
 
 ## 实施记录（2026-12-09，运行代码已改，未提交）
 
@@ -40,7 +42,9 @@
 | P7 | 基线快照缺失时报「历史快照已缺失」并指向「全量重建索引」；仍阻断提交 | `publish-impact.test.ts` P7 |
 | P8 | 手动重建索引无度量／描述变化时写 `semanticExecutionStatus=confirmed` | `api.semantic-assets.reindex.test.ts`（grain-only 导入 → 权威 proven） |
 
-**未做／NOT RUN**：真实容器镜像重建与 lab 端到端；WebUI 前台浏览器与计时（本批无前端源码改动，只改服务端与文案；P3 无 UI 入口）；启动期自检横幅（P3 的界面形态，待 Spec）；REQ-0225 Spec／UAT 套件未建，不得写 UAT PASS。
+**套件／收口（2026-12-09）**：主 Spec／Plan／UAT 已登记；Day-0 跑次 **PASS**；开发台 **S5**；[收口记录](../../reviews/2026-12-09-req0225-s5-closure-record.md)。提交 `ae11df4f`。
+
+**仍不在本条出口**：启动期自检横幅／P3 管理侧 UI；WebUI 浏览器臂（本批无前端改动）；客户现网运维恢复。≠ 可上线。
 
 ## 非目标与边界
 
@@ -52,5 +56,6 @@
 ## 关联
 
 - 常青需求池：[docs/backlog/README.md](../README.md)
-- 相关需求：[REQ-0212](REQ-0212-detail-query-needs-sync-index-guidance.md) · [REQ-0183](REQ-0183-mcp-detail-grain-and-filter-ref-honesty.md) · [REQ-0216](REQ-0216-mcp-upstream-unavailable-during-concurrency-probe.md)
-- 证据：[交叉验证记录 §8–§11](../../reviews/2026-12-09-hive-partition-detail-field-investigation.md)
+- 主 Spec／Plan／UAT：[Spec](../../specs/lucy-20261209-publish-authority-observability-and-recovery-spec.md) · [Plan](../../plans/lucy-20261209-publish-authority-observability-and-recovery-plan.md) · [UAT](../../qa/uat/suites/publish-authority-observability-and-recovery/suite.md) · [e2e-ledger](../../governance/e2e-ledger.md)
+- 相关需求：[REQ-0212](REQ-0212-detail-query-needs-sync-index-guidance.md) · [REQ-0183](REQ-0183-mcp-detail-grain-and-filter-ref-honesty.md) · [REQ-0228](REQ-0228-ops-observability-and-control-surface.md) · [REQ-0216](REQ-0216-mcp-upstream-unavailable-during-concurrency-probe.md)
+- 证据：[交叉验证记录 §8–§12](../../reviews/2026-12-09-hive-partition-detail-field-investigation.md)

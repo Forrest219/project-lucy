@@ -1,0 +1,33 @@
+{
+  "reindex": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "id": "idx_20261209_130534_414_a6982c78",
+        "force": false,
+        "startedAt": "2026-12-09T13:05:33.317Z",
+        "finishedAt": "2026-12-09T13:05:34.412Z",
+        "reindex": {
+          "ok": true,
+          "exitCode": 0,
+          "stdout": "reindex\tscopes=3\tscanned=26\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=91\n",
+          "stderr": "Project: /data/lucy\nEmbeddings: not configured — indexing lexical only\nwiki/global\tscanned=11\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=6\nsl/demo-mysql\tscanned=3\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=22\nsl/lucy-ops\tscanned=12\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=58\n"
+        },
+        "pendingDigest": "7f762af9e23738c76d07a32a58ca8d283130e818f88ff991dda4ef8aca2504d6",
+        "baselineState": "ready",
+        "baselineGeneration": 2
+      }
+    }
+  },
+  "authority": {
+    "status": 200,
+    "json": {
+      "ok": true,
+      "data": {
+        "state": "proven",
+        "generation": 2
+      }
+    }
+  }
+}

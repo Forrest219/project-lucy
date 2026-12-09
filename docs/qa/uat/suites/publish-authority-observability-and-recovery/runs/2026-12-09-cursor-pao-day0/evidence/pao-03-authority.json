@@ -1,0 +1,10 @@
+{
+  "status": 200,
+  "json": {
+    "ok": true,
+    "data": {
+      "state": "proven",
+      "generation": 1
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "idx_20261209_130533_298_bc99357f",
+  "createdAt": "2026-12-09T13:05:32.192Z",
+  "actor": "brruat",
+  "status": "published",
+  "trigger": "webui_manual_reindex",
+  "connectionIds": [],
+  "files": [],
+  "changedSources": [],
+  "validation": {
+    "ok": true,
+    "results": []
+  },
+  "reindex": {
+    "ok": true,
+    "exitCode": 0,
+    "stdout": "reindex\tscopes=3\tscanned=26\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=73\n",
+    "stderr": "Project: /data/lucy\nEmbeddings: not configured — indexing lexical only\nwiki/global\tscanned=11\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=6\nsl/demo-mysql\tscanned=3\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=18\nsl/lucy-ops\tscanned=12\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=44\n"
+  },
+  "activationStatus": "confirmed",
+  "semanticExecutionStatus": "confirmed"
+}

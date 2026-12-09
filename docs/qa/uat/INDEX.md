@@ -8,6 +8,7 @@
 
 | Suite | 总账 ID | 路径 | 必做环境 | 最近跑次 | 结果 |
 |---|---|---|---|---|---|
+| `UAT-SUITE-PUBLISH-AUTHORITY-OBSERVABILITY` | **REQ-0225** | [suites/publish-authority-observability-and-recovery](suites/publish-authority-observability-and-recovery/suite.md) | 本机 Docker lean（非 split 隔离栈）；真实 HTTP API；纯 MCP 明细臂；无浏览器必做臂 | [2026-12-09-cursor-pao-day0](suites/publish-authority-observability-and-recovery/runs/2026-12-09-cursor-pao-day0/report.md) | **PASS**（S5｜PAO-R0／01–08 全 PASS；[收口](../../reviews/2026-12-09-req0225-s5-closure-record.md)。≠ 可上线） |
 | `UAT-SUITE-DORIS-EXTERNAL-HIVE-PARTITION-GUARD` | **REQ-0222** | [suites/doris-external-hive-partition-guard](suites/doris-external-hive-partition-guard/suite.md) | 隔离本机 Docker；Doris 外部 Catalog＋Hive 外部表；纯 MCP；合成高分区基数夹具为基建；含 SelectDB | — | **NOT RUN**（S3｜v0.4 终稿（一期）；终稿已确权（委托人明示）；开发授权已获得（委托人 2026-12-09，KSCC 实施）。登记≠执行。≠ 功能合同收口；≠ 可上线） |
 | `UAT-SUITE-MCP-ROW-CAP-DISCLOSURE` | **REQ-0221** | [suites/mcp-row-cap-disclosure](suites/mcp-row-cap-disclosure/suite.md) | 隔离本机 Docker；纯 MCP；interactive＋integration 令牌；四分区外部表夹具；`ksxc` 载体 | — | **NOT RUN**（S3｜v0.4 终稿；终稿已确权（委托人明示）；开发授权已获得（委托人 2026-12-09，KSCC 实施）。登记≠执行。≠ 功能合同收口；≠ 可上线） |
 | `UAT-SUITE-INQUIRY-QUESTION-CAPTURE` | **REQ-0218** | [suites/inquiry-question-capture](suites/inquiry-question-capture/suite.md) | 隔离本机 Docker（独立 compose 项目与卷）；真实纯 MCP＋本机真实宿主；挂 UAT-MIP 对比 | — | **NOT RUN**（S3｜v1.2 终稿已确权；开发授权已获得（目标列车 v0.45.0）；未获开发授权。登记≠执行。≠ 功能合同收口；≠ 可上线） |

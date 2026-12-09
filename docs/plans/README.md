@@ -6,6 +6,7 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
+| [发布权威可观测与恢复 Plan](lucy-20261209-publish-authority-observability-and-recovery-plan.md) | REQ-0225（P0 事故修复；不入既有核心分母）。**S5**｜v1.0 功能合同已收口（2026-12-09）；测试台 PASS。[Spec](../specs/lucy-20261209-publish-authority-observability-and-recovery-spec.md) · [UAT](../qa/uat/suites/publish-authority-observability-and-recovery/suite.md) · [收口](../reviews/2026-12-09-req0225-s5-closure-record.md)。≠ 可上线。 |
 | [Doris／SelectDB 外部 Catalog 上 Hive 分区表的分区元数据与分区谓词披露 Plan](lucy-20261209-doris-external-hive-partition-guard-plan.md) | REQ-0222（P1，不入既有核心分母）。S3｜v0.4 终稿（一期）；终稿已确权（委托人明示）；开发授权已获得（委托人 2026-12-09，KSCC 实施）；测试台 NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261209-doris-external-hive-partition-guard-spec.md) · [UAT](../qa/uat/suites/doris-external-hive-partition-guard/suite.md)。 |
 | [MCP 行数围栏披露与分批取数指引 Plan](lucy-20261209-mcp-row-cap-disclosure-plan.md) | REQ-0221（P1，不入既有核心分母）。S3｜v0.4 终稿；终稿已确权（委托人明示）；开发授权已获得（委托人 2026-12-09，KSCC 实施）；测试台 NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261209-mcp-row-cap-disclosure-spec.md) · [UAT](../qa/uat/suites/mcp-row-cap-disclosure/suite.md)。 |
 | [问询原文与追问采集 Plan](lucy-20261209-inquiry-question-capture-plan.md) | REQ-0218（P1，`v0.45.0` 拟核心：问询追踪；范围取舍待定）。S3｜v1.2 终稿已确权；开发授权已获得（目标列车 v0.45.0）；未获开发授权；测试台 NOT RUN。≠ 功能合同收口；≠ UAT PASS；≠ 可上线。[Spec](../specs/lucy-20261209-inquiry-question-capture-spec.md) · [UAT](../qa/uat/suites/inquiry-question-capture/suite.md)。 |

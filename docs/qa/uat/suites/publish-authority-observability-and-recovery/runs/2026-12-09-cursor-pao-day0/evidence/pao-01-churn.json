@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "baseId": "idx_20261209_130534_414_a6982c78",
+  "before": 2,
+  "after": 101,
+  "hasBaseline": true,
+  "protectedExtras": 1,
+  "wouldEvictWithoutProtection": true
+}

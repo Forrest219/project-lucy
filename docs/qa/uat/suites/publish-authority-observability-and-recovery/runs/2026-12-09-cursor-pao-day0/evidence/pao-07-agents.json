@@ -1,0 +1,345 @@
+{
+  "status": 200,
+  "json": {
+    "ok": true,
+    "data": {
+      "agents": [
+        {
+          "id": "demo_agent",
+          "name": "Demo Agent",
+          "note": "Demo 烟测账号，请勿用于生产。",
+          "enabled": true,
+          "roles": [
+            "demo_readonly"
+          ],
+          "role": "demo_readonly",
+          "legacyWildcard": false,
+          "credentialSummary": {
+            "state": "ok",
+            "configured": 1,
+            "available": 1,
+            "evaluatedAt": null
+          },
+          "permissionSummary": {
+            "state": "ok",
+            "sourceCount": 3,
+            "connectionCount": 1,
+            "toolCount": 11,
+            "capabilityCount": 9,
+            "snapshotHash": "24bcb74a4c14d6d3dd08b1a8114235fb524f8a56d90b998c3e713de6a4f3ff2f",
+            "sourceMapVersion": "bb0f011a48e80af5"
+          },
+          "permissionWarnings": [],
+          "stats": {
+            "callsLast7d": 0,
+            "businessCallsLast7d": 0,
+            "protocolCallsLast7d": 0,
+            "usageCallsLast7d": 0,
+            "evalProbeCallsLast7d": 0,
+            "deniedLast7d": 0,
+            "activeTokensLast7d": 0,
+            "usedCredentialsLast7d": 0,
+            "configuredTokens": 1,
+            "availableTokens": 1,
+            "credentialMetricsState": "ok",
+            "topTables": [],
+            "metricsState": "ok",
+            "windowStart": "2026-12-02T13:05:34.545Z",
+            "windowEnd": "2026-12-09T13:05:34.545Z"
+          }
+        },
+        {
+          "id": "demo_ops",
+          "name": "演示运维问数",
+          "note": "Demo 运维问数账号，请勿用于生产。",
+          "enabled": true,
+          "roles": [
+            "lucy_ops_reader"
+          ],
+          "role": "lucy_ops_reader",
+          "legacyWildcard": false,
+          "credentialSummary": {
+            "state": "ok",
+            "configured": 1,
+            "available": 1,
+            "evaluatedAt": null
+          },
+          "permissionSummary": {
+            "state": "ok",
+            "sourceCount": 12,
+            "connectionCount": 1,
+            "toolCount": 12,
+            "capabilityCount": 48,
+            "snapshotHash": "18c83f43168cc0df2ddc4b93de5de949e8932e24e781f3ee54270da2c5733384",
+            "sourceMapVersion": "bb0f011a48e80af5"
+          },
+          "permissionWarnings": [],
+          "stats": {
+            "callsLast7d": 0,
+            "businessCallsLast7d": 0,
+            "protocolCallsLast7d": 0,
+            "usageCallsLast7d": 0,
+            "evalProbeCallsLast7d": 0,
+            "deniedLast7d": 0,
+            "activeTokensLast7d": 0,
+            "usedCredentialsLast7d": 0,
+            "configuredTokens": 1,
+            "availableTokens": 1,
+            "credentialMetricsState": "ok",
+            "topTables": [],
+            "metricsState": "ok",
+            "windowStart": "2026-12-02T13:05:34.545Z",
+            "windowEnd": "2026-12-09T13:05:34.545Z"
+          }
+        },
+        {
+          "id": "demo_config",
+          "name": "演示配置运维",
+          "note": "Demo 配置运维账号，请勿用于生产。",
+          "enabled": true,
+          "roles": [
+            "lucy_config"
+          ],
+          "role": "lucy_config",
+          "legacyWildcard": false,
+          "credentialSummary": {
+            "state": "ok",
+            "configured": 0,
+            "available": 0,
+            "evaluatedAt": null
+          },
+          "permissionSummary": {
+            "state": "ok",
+            "sourceCount": 0,
+            "connectionCount": 0,
+            "toolCount": 0,
+            "capabilityCount": 0,
+            "snapshotHash": "892c93242f083a2ae28d67939c815f3da9234af5fb79f44673b6dd6615402d1f",
+            "sourceMapVersion": "bb0f011a48e80af5"
+          },
+          "permissionWarnings": [],
+          "stats": {
+            "callsLast7d": 0,
+            "businessCallsLast7d": 0,
+            "protocolCallsLast7d": 0,
+            "usageCallsLast7d": 0,
+            "evalProbeCallsLast7d": 0,
+            "deniedLast7d": 0,
+            "activeTokensLast7d": 0,
+            "usedCredentialsLast7d": 0,
+            "configuredTokens": 0,
+            "availableTokens": 0,
+            "credentialMetricsState": "ok",
+            "topTables": [],
+            "metricsState": "ok",
+            "windowStart": "2026-12-02T13:05:34.545Z",
+            "windowEnd": "2026-12-09T13:05:34.545Z"
+          }
+        },
+        {
+          "id": "brr_uat_zh",
+          "name": "BRR UAT",
+          "enabled": true,
+          "roles": [
+            "demo_readonly"
+          ],
+          "role": "demo_readonly",
+          "createdAt": "2026-12-09T11:08:42.754Z",
+          "configUpdatedAt": "2026-12-09T11:09:15.127Z",
+          "legacyWildcard": false,
+          "credentialSummary": {
+            "state": "ok",
+            "configured": 3,
+            "available": 3,
+            "evaluatedAt": null
+          },
+          "permissionSummary": {
+            "state": "ok",
+            "sourceCount": 3,
+            "connectionCount": 1,
+            "toolCount": 11,
+            "capabilityCount": 9,
+            "snapshotHash": "24bcb74a4c14d6d3dd08b1a8114235fb524f8a56d90b998c3e713de6a4f3ff2f",
+            "sourceMapVersion": "bb0f011a48e80af5"
+          },
+          "permissionWarnings": [],
+          "stats": {
+            "callsLast7d": 772,
+            "businessCallsLast7d": 683,
+            "protocolCallsLast7d": 89,
+            "usageCallsLast7d": 683,
+            "evalProbeCallsLast7d": 0,
+            "deniedLast7d": 7,
+            "lastSeen": "2026-12-09T11:50:59.388Z",
+            "lastBusinessSeen": "2026-12-09T11:50:59.388Z",
+            "activeTokensLast7d": 2,
+            "usedCredentialsLast7d": 2,
+            "configuredTokens": 3,
+            "availableTokens": 3,
+            "credentialMetricsState": "ok",
+            "topTables": [
+              {
+                "table": "dataforai.superstore_orders",
+                "calls": 21
+              }
+            ],
+            "metricsState": "ok",
+            "windowStart": "2026-12-02T13:05:34.545Z",
+            "windowEnd": "2026-12-09T13:05:34.545Z"
+          }
+        },
+        {
+          "id": "brr_uat_restricted",
+          "name": "BRR restricted",
+          "enabled": true,
+          "roles": [
+            "brr_restricted"
+          ],
+          "role": "brr_restricted",
+          "createdAt": "2026-12-09T11:11:22.185Z",
+          "configUpdatedAt": "2026-12-09T11:11:22.214Z",
+          "legacyWildcard": false,
+          "credentialSummary": {
+            "state": "ok",
+            "configured": 1,
+            "available": 1,
+            "evaluatedAt": null
+          },
+          "permissionSummary": {
+            "state": "ok",
+            "sourceCount": 0,
+            "connectionCount": 1,
+            "toolCount": 2,
+            "capabilityCount": 0,
+            "snapshotHash": "e07dba0c8bea6cff80869301aa432ca5c17ff6400d6ecaef1ba2f486a205c782",
+            "sourceMapVersion": "bb0f011a48e80af5"
+          },
+          "permissionWarnings": [],
+          "stats": {
+            "callsLast7d": 8,
+            "businessCallsLast7d": 6,
+            "protocolCallsLast7d": 2,
+            "usageCallsLast7d": 6,
+            "evalProbeCallsLast7d": 0,
+            "deniedLast7d": 6,
+            "lastSeen": "2026-12-09T11:11:35.378Z",
+            "lastBusinessSeen": "2026-12-09T11:11:35.378Z",
+            "activeTokensLast7d": 1,
+            "usedCredentialsLast7d": 1,
+            "configuredTokens": 1,
+            "availableTokens": 1,
+            "credentialMetricsState": "ok",
+            "topTables": [],
+            "metricsState": "ok",
+            "windowStart": "2026-12-02T13:05:34.545Z",
+            "windowEnd": "2026-12-09T13:05:34.545Z"
+          }
+        },
+        {
+          "id": "brr_uat_nopage",
+          "name": "BRR restricted",
+          "enabled": true,
+          "roles": [
+            "brr_nopage"
+          ],
+          "role": "brr_nopage",
+          "createdAt": "2026-12-09T11:11:34.299Z",
+          "configUpdatedAt": "2026-12-09T11:11:34.356Z",
+          "legacyWildcard": false,
+          "credentialSummary": {
+            "state": "ok",
+            "configured": 1,
+            "available": 1,
+            "evaluatedAt": null
+          },
+          "permissionSummary": {
+            "state": "ok",
+            "sourceCount": 0,
+            "connectionCount": 1,
+            "toolCount": 6,
+            "capabilityCount": 0,
+            "snapshotHash": "f0f7e9256d33c0e9c1bbf97ab7d7e6b051c185bcb98a497530645ef0d43f3ef9",
+            "sourceMapVersion": "bb0f011a48e80af5"
+          },
+          "permissionWarnings": [],
+          "stats": {
+            "callsLast7d": 8,
+            "businessCallsLast7d": 6,
+            "protocolCallsLast7d": 2,
+            "usageCallsLast7d": 6,
+            "evalProbeCallsLast7d": 0,
+            "deniedLast7d": 0,
+            "lastSeen": "2026-12-09T11:11:35.202Z",
+            "lastBusinessSeen": "2026-12-09T11:11:35.202Z",
+            "activeTokensLast7d": 1,
+            "usedCredentialsLast7d": 1,
+            "configuredTokens": 1,
+            "availableTokens": 1,
+            "credentialMetricsState": "ok",
+            "topTables": [],
+            "metricsState": "ok",
+            "windowStart": "2026-12-02T13:05:34.545Z",
+            "windowEnd": "2026-12-09T13:05:34.545Z"
+          }
+        }
+      ],
+      "page": {
+        "page": 1,
+        "pageSize": 50,
+        "total": 6
+      },
+      "version": "1796814694371-323afa946103c29b",
+      "summary": {
+        "agentCount": 6,
+        "enabledAgentCount": 6,
+        "activeAgentCountLast7d": 3,
+        "businessActiveAgentCountLast7d": 3,
+        "configuredTokenCount": 7,
+        "availableTokenCount": 7,
+        "activeTokenCountLast7d": 4,
+        "usedCredentialCountLast7d": 4,
+        "usedCredentialState": "ok",
+        "callsLast7d": 788,
+        "businessCallsLast7d": 695,
+        "protocolCallsLast7d": 93,
+        "usageCallsLast7d": 695,
+        "evalProbeCallsLast7d": 0,
+        "usageActiveAgentCountLast7d": 3,
+        "deniedLast7d": 13,
+        "metricsState": "ok",
+        "auditCompleteness": {
+          "state": "ok",
+          "scope": "current_process",
+          "observedSince": "2026-12-09T11:30:28.977Z",
+          "pendingWrites": 0,
+          "failedWrites": 0,
+          "successfulWrites": 434,
+          "lastSuccessfulWriteAt": "2026-12-09T11:50:59.399Z",
+          "ledger": {
+            "state": "ok",
+            "failedAppends": 0,
+            "lastSuccessAt": "2026-12-09T11:51:03.386Z"
+          },
+          "projection": {
+            "complete": true,
+            "cursor": 3494,
+            "latestSeq": 3494,
+            "lag": 0,
+            "delayMs": 0,
+            "checkedAt": "2026-12-09T13:05:32.010Z"
+          }
+        },
+        "windowStart": "2026-12-02T13:05:34.545Z",
+        "windowEnd": "2026-12-09T13:05:34.545Z",
+        "range": "7d"
+      },
+      "meta": {
+        "snapshotVersion": "8b3ff96c3d1c5a73",
+        "generatedAt": "2026-12-09T13:05:34.610Z",
+        "statisticsAsOf": "2026-12-09T13:05:34.545Z",
+        "permissionsState": "ok",
+        "runtimeConsistency": "matched"
+      }
+    }
+  }
+}
