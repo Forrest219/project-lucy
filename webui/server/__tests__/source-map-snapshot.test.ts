@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, stat, utimes, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -50,7 +50,7 @@ function legacyDigest(
     .slice(0, 16);
 }
 
-describe("loadSourceMapSnapshot fingerprint reuse (REQ-0173)", () => {
+describe("loadSourceMapSnapshot fresh rebuild (REQ-0173)", () => {
   beforeEach(async () => {
     previousContentRoot = process.env.LUCY_CONTENT_ROOT;
     contentRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-srcmap-"));
@@ -73,7 +73,7 @@ describe("loadSourceMapSnapshot fingerprint reuse (REQ-0173)", () => {
     expect(state!.version).toBe(legacyDigest(state!.forward));
   });
 
-  it("reuses the compiled map when the manifest tree fingerprint is unchanged", async () => {
+  it("fresh always rebuilds from disk (size/mtime is not authoritative)", async () => {
     await writeManifest("conn_a", "main", { alpha: "db.main.alpha" });
     const first = await loadSourceMapSnapshot({ fresh: true });
     expect(first.forward.size).toBe(1);
@@ -81,7 +81,27 @@ describe("loadSourceMapSnapshot fingerprint reuse (REQ-0173)", () => {
 
     const second = await loadSourceMapSnapshot({ fresh: true });
     expect(second.version).toBe(first.version);
-    expect(readEntryPerfCounters().sourceMapBuilds).toBe(1);
+    expect(readEntryPerfCounters().sourceMapBuilds).toBe(2);
+  });
+
+  it("fresh sees a same-size edit even when mtime is restored", async () => {
+    await writeManifest("conn_a", "main", { alpha: "db.main.alpha" });
+    const file = path.join(contentRoot, "semantic-layer", "conn_a", "_schema", "main.yaml");
+    const fixedSeconds = 1_700_000_000;
+    await utimes(file, fixedSeconds, fixedSeconds);
+    const before = await stat(file);
+    const first = await loadSourceMapSnapshot({ fresh: true });
+    expect([...first.forward.values()].map((e) => e.physicalTable)).toEqual(["db.main.alpha"]);
+
+    await writeManifest("conn_a", "main", { alpha: "db.main.omega" });
+    await utimes(file, fixedSeconds, fixedSeconds);
+    const after = await stat(file);
+    expect(after.size).toBe(before.size);
+    expect(after.mtimeMs).toBe(before.mtimeMs);
+
+    const second = await loadSourceMapSnapshot({ fresh: true });
+    expect([...second.forward.values()].map((e) => e.physicalTable)).toEqual(["db.main.omega"]);
+    expect(second.version).not.toBe(first.version);
   });
 
   it("rebuilds when a manifest file is added", async () => {

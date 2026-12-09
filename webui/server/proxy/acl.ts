@@ -1,7 +1,7 @@
 import { buildHivePartitionProfile, unknownPartitionProfile, type HivePartitionProfile } from "../hive/partition-profile.js";
 import { createHash } from "node:crypto";
 import { AsyncLocalStorage } from "node:async_hooks";
-import { readFile, stat } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { glob } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
@@ -380,8 +380,6 @@ let sourceMapState: SourceMapState = {
   loadedAt: 0
 };
 const SOURCE_MAP_TTL = 60_000;
-/** 现役 sourceMap 对应的 manifest 树指纹；null 表示未建立（下次现取时重建并登记）。 */
-let sourceMapFingerprint: string | null = null;
 
 interface SchemaYaml {
   tables?: Record<string, { table?: string; partition_keys?: unknown }>;
@@ -414,29 +412,7 @@ async function loadSourceMap(options: { fresh?: boolean } = {}): Promise<SourceM
     return sourceMapState;
   }
   sourceMapState = built;
-  sourceMapFingerprint = await manifestFingerprint();
   return sourceMapState;
-}
-
-/**
- * REQ-0173 — manifest 树指纹（相对路径｜size｜mtimeMs 排序后哈希）。
- * 与 {@link buildSourceMapFromDisk} 同源 glob；失败返回 null（视为不匹配）。
- */
-async function manifestFingerprint(): Promise<string | null> {
-  try {
-    const paths = await loadContentPaths();
-    const semanticLayerDir = paths.semanticLayer;
-    const rows: string[] = [];
-    for await (const entry of glob("**/_schema/*.yaml", { cwd: semanticLayerDir })) {
-      const info = await stat(path.join(semanticLayerDir, entry)).catch(() => null);
-      if (!info) return null;
-      rows.push(`${entry}|${info.size}|${info.mtimeMs}`);
-    }
-    rows.sort((a, b) => a.localeCompare(b));
-    return createHash("sha256").update(rows.join("\n")).digest("hex");
-  } catch {
-    return null;
-  }
 }
 
 /**
@@ -3196,15 +3172,6 @@ export async function currentSourceMapCompileError(options: { fresh?: boolean; s
  * P0-1 —— 读取 sourceMap 快照。调用方可在一次装载里复用同一份，避免重复重建。
  */
 export async function loadSourceMapSnapshot(options: { fresh?: boolean } = {}): Promise<SourceMapState> {
-  // REQ-0173 — 现取去重：manifest 树指纹未变时复用现役编译（ops 提交窗持
-  // D/P/C/L 锁，锁内 manifest 不可变；指纹含 size/mtime，覆盖外部漂移检测）。
-  if (options.fresh && sourceMapState.forward.size > 0 && sourceMapFingerprint !== null) {
-    const current = await manifestFingerprint();
-    if (current !== null && current === sourceMapFingerprint) {
-      sourceMapState = { ...sourceMapState, loadedAt: Date.now() };
-      return sourceMapState;
-    }
-  }
   return loadSourceMap(options);
 }
 
