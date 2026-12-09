@@ -383,29 +383,26 @@ describe("proxy audit log", () => {
     }
   });
 
-  it("truncates valid Lucy error details longer than 500 chars", async () => {
-    // A valid Lucy code that passes the gatekeeper but is longer than 500 chars gets truncated.
+  it("replaces over-long diagnostic text even when every token is a registered code", async () => {
+    // 闭集语法限制总长 ≤512 与词数 ≤12：超限整体替换，不再走截断路径。
     const { writeLog } = await import("../proxy/audit");
-    // Build a valid Lucy code format: registered prefix + `;` + more registered parts
-    // that total > 500 chars (no trailing semicolons)
-    const longValidDetail = ("policy_scope_unverified;" + "allowed;".repeat(80)).slice(0, -1); // > 500 chars, all valid parts
-
+    const longDetail = "policy_scope_unverified;" + "allowed;".repeat(80);
     await writeLog({
       ts: new Date().toISOString(),
       userId: "audit-test",
       tool: "sl_query",
       outcome: "denied",
-      errorDetail: longValidDetail,
+      errorDetail: longDetail,
       durationMs: 1,
       requestId: "audit-long-valid-error"
     });
-
     const db = new Database(auditDbPath, { readonly: true });
     try {
-      const row = db.prepare("SELECT error_detail FROM access_log WHERE request_id = ?").get("audit-long-valid-error") as { error_detail: string };
-      // Should be truncated by truncateErrorDetail (not replaced by gatekeeper)
-      expect(row.error_detail.length).toBeLessThanOrEqual(500);
-      expect(row.error_detail).toContain("<truncated sha256:");
+      const row = db
+        .prepare("SELECT error_detail, error_detail_replaced FROM access_log WHERE request_id = ?")
+        .get("audit-long-valid-error") as { error_detail: string; error_detail_replaced: number };
+      expect(row.error_detail).toMatch(/^\[external_text bytes=\d+ sha256=[0-9a-f]{64}\]$/);
+      expect(row.error_detail_replaced).toBe(1);
     } finally {
       db.close();
     }

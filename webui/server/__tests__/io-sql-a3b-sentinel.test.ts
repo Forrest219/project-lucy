@@ -61,7 +61,7 @@ defaults:
   deny_tools: []
 `;
 
-type FakeUpstreamMode = "ok" | "sentinel_error" | "sse_sentinel" | "ok_then_sentinel";
+type FakeUpstreamMode = "ok" | "sentinel_error" | "sse_sentinel" | "ok_then_sentinel" | "json_garbage" | "socket_destroy";
 
 function createFakeUpstream(mode: FakeUpstreamMode): Server {
   return createServer((req: IncomingMessage, res) => {
@@ -82,6 +82,11 @@ function createFakeUpstream(mode: FakeUpstreamMode): Server {
         return;
       }
 
+      if (mode === "socket_destroy" && method !== "initialize") {
+        res.socket?.destroy(new Error(`driver failure ${SENTINEL}`));
+        return;
+      }
+
       res.writeHead(200, {
         "content-type": mode === "sse_sentinel" ? "text/event-stream" : "application/json",
         ...(method === "initialize" ? { "mcp-session-id": SESSION_ID } : {})
@@ -97,6 +102,10 @@ function createFakeUpstream(mode: FakeUpstreamMode): Server {
               content: [{ type: "text", text: `Database error: table not found (${SENTINEL})` }]
             }
           }));
+          break;
+        case "json_garbage":
+          // 非 SSE 的非法 JSON 体：JSON.parse 的错误消息可能引用该片段
+          res.end(`{"jsonrpc":"2.0","id":${JSON.stringify(id)},"result":{"content":[{"text":"${SENTINEL}" BROKEN`);
           break;
         case "sse_sentinel":
           // 返回 SSE，但 data 是含哨兵的非 JSON → 触发 lucy_result_meta_failed
@@ -246,6 +255,14 @@ describe("REQ-0219 A3c — sanitizeAuditDiagnosticText 兜底表驱动", () => {
     { input: `upstream_text: "quoted ${SENTINEL}"`, desc: "quoted text" },
     { input: `unknown_lucy_code:${SENTINEL}`, desc: "unregistered prefix" },
     { input: `path/to/resource/${SENTINEL}`, desc: "path fragment" },
+    { input: "upstream_status=500;secret_token_abc123", desc: "later segment must also be closed-set" },
+    { input: "upstream_unavailable:connect_ECONNREFUSED_10.0.3.7", desc: "registered prefix + hostname/ip tail" },
+    { input: `request_body_too_large:${SENTINEL}`, desc: "registered prefix + alnum external tail" },
+    { input: "AUDIT_UNAVAILABLE:internal-db-host-01", desc: "registered prefix + hostname tail" },
+    { input: `policy_scope_unverified=${"a".repeat(63)}`, desc: "value that looks like but is not a sha256" },
+    { input: "upstream_status=500\nsecret", desc: "newline injection" },
+    { input: Array.from({ length: 13 }, () => "allowed").join(";"), desc: "more than 12 tokens" },
+    { input: "x".repeat(600), desc: "over-long unregistered text" },
   ];
 
   for (const { input, desc } of PASS_CASES) {
@@ -418,73 +435,98 @@ describe("REQ-0219 A3c P1-3 — real proxy 哨兵测试", () => {
     }
   });
 
-  it("同一问询第二次调用：第一次错误含哨兵 → 第二次 error_detail 无哨兵", async () => {
-    // 第一次：上游返回含哨兵的 isError
-    // 第二次：同一连接正常请求，但 filters 含哨兵（input 类保留）
-    // 验证第二次 error_detail 不含哨兵
-    const env = await setupEnv("ok");
-
-    // 先发第一次（哨兵在 upstream error 里）
-    // 切换到哨兵上游
-    const sentinelUpstream = createFakeUpstream("sentinel_error");
-    await new Promise<void>((resolve) => sentinelUpstream.listen(0, "127.0.0.1", () => resolve()));
-    process.env.LUCY_PROXY_UPSTREAM_PORT = String((sentinelUpstream.address() as AddressInfo).port);
-
+  it("同一问询第二次调用：输入哨兵只留在输入列，错误文本列无哨兵且为占位", async () => {
+    const env = await setupEnv("sentinel_error");
     const proxy = await startProxy();
     try {
-      const req1 = "a3c-second-call-first";
-      await fetch(`http://127.0.0.1:${proxy.port}/mcp`, {
-        method: "POST",
-        headers: headers(),
-        body: JSON.stringify({
-          jsonrpc: "2.0", id: req1,
-          method: "tools/call",
-          params: { name: "lucy_query", arguments: { connectionId: CONNECTION, measures: [`${CONNECTION}.superstore_orders.count`] } }
-        })
-      });
-      const row1 = await waitForRow("SELECT * FROM access_log WHERE request_id = ?", [req1], env.auditDbPath);
-      // 第一次的 error_detail 应为占位
-      expect(row1.error_detail as string).toMatch(PLACEHOLDER_RE);
-      expect(allTextValues(row1)).not.toContain(SENTINEL);
-
-      // 切回正常上游
-      process.env.LUCY_PROXY_UPSTREAM_PORT = String((env.upstream.address() as AddressInfo).port);
-
-      // 第二次：在 filters 中带哨兵（input 类，可保留），上游返回 ok
-      const req2 = "a3c-second-call-second";
-      const resp2 = await fetch(`http://127.0.0.1:${proxy.port}/mcp`, {
-        method: "POST",
-        headers: headers(),
-        body: JSON.stringify({
-          jsonrpc: "2.0", id: req2,
-          method: "tools/call",
-          params: {
-            name: "lucy_query",
-            arguments: {
-              connectionId: CONNECTION,
-              measures: [`${CONNECTION}.superstore_orders.count`],
-              filters: [{ field: `${CONNECTION}.superstore_orders.region`, op: "eq", value: SENTINEL }]
+      const call = async (reqId: string, filterValue: string) => {
+        const resp = await fetch(`http://127.0.0.1:${proxy.port}/mcp`, {
+          method: "POST",
+          headers: headers(),
+          body: JSON.stringify({
+            jsonrpc: "2.0", id: reqId,
+            method: "tools/call",
+            params: {
+              name: "lucy_query",
+              arguments: {
+                connectionId: CONNECTION,
+                measures: [`${CONNECTION}.superstore_orders.count`],
+                filters: [{ field: `${CONNECTION}.superstore_orders.region`, op: "eq", value: filterValue }]
+              }
             }
-          }
-        })
-      });
-      expect(resp2.status).toBe(200);
-      const row2 = await waitForRow("SELECT * FROM access_log WHERE request_id = ?", [req2], env.auditDbPath);
-      // 第二次：error_detail 不含哨兵（无论是否有错误）
-      // input 类字段（args_exec）可含哨兵；output 类（error_detail 等）不得含哨兵
-      expect(String(row2.error_detail ?? "")).not.toContain(SENTINEL);
-      if (row2.error_detail !== null) {
-        expect(row2.error_detail as string).toMatch(PLACEHOLDER_RE);
+          })
+        });
+        expect(resp.status).toBe(200);
+        return waitForRow("SELECT * FROM access_log WHERE request_id = ?", [reqId], env.auditDbPath);
+      };
+      const row1 = await call("a3c-second-first", "first-input");
+      const row2 = await call("a3c-second-second", SENTINEL);
+      for (const row of [row1, row2]) {
+        expect(row.error_detail as string).toMatch(PLACEHOLDER_RE);
+        expect(row.error_detail_replaced).toBe(1);
+      }
+      // 输入类列按 Spec 原样保留输入取值（证明测试确实把哨兵送进了请求）
+      expect(String(row2.args_exec)).toContain(SENTINEL);
+      // 错误／原因／摘要类列绝不含哨兵（上游错误体里的哨兵串是另一个值，见首个用例）
+      for (const column of ["error_detail", "sql_missing_reason", "generated_sql"]) {
+        expect(String(row2[column] ?? "")).not.toContain(SENTINEL);
       }
     } finally {
-      await new Promise<void>((resolve) => sentinelUpstream.close(() => resolve()));
-      process.env.LUCY_PROXY_UPSTREAM_PORT = String((env.upstream.address() as AddressInfo).port);
       await proxy.close();
       await teardownEnv(env);
     }
   });
 
-  it("trace_events 存在行数 > 0 且不含哨兵", async () => {
+  it("上游返回非法 JSON 体（片段含哨兵）：错误列为占位，任意列无哨兵", async () => {
+    const env = await setupEnv("json_garbage");
+    const proxy = await startProxy();
+    try {
+      const reqId = "a3c-json-garbage";
+      await fetch(`http://127.0.0.1:${proxy.port}/mcp`, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({
+          jsonrpc: "2.0", id: reqId,
+          method: "tools/call",
+          params: { name: "lucy_query", arguments: { connectionId: CONNECTION, measures: [`${CONNECTION}.superstore_orders.count`] } }
+        })
+      }).catch(() => undefined);
+      const row = await waitForRow("SELECT * FROM access_log WHERE request_id = ?", [reqId], env.auditDbPath);
+      expect(typeof row.error_detail).toBe("string");
+      expect(row.error_detail as string).toMatch(/^[A-Za-z0-9_]+[:=;A-Za-z0-9_\[\] =]*$/);
+      expect(allTextValues(row)).not.toContain(SENTINEL);
+    } finally {
+      await proxy.close();
+      await teardownEnv(env);
+    }
+  });
+
+  it("上游中途销毁连接（错误消息含哨兵）：错误列不含哨兵，attempts.reason 受控", async () => {
+    const env = await setupEnv("socket_destroy");
+    const proxy = await startProxy();
+    try {
+      const reqId = "a3c-socket-destroy";
+      await fetch(`http://127.0.0.1:${proxy.port}/mcp`, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({
+          jsonrpc: "2.0", id: reqId,
+          method: "tools/call",
+          params: { name: "lucy_query", arguments: { connectionId: CONNECTION, measures: [`${CONNECTION}.superstore_orders.count`] } }
+        })
+      }).catch(() => undefined);
+      const row = await waitForRow("SELECT * FROM access_log WHERE request_id = ?", [reqId], env.auditDbPath);
+      expect(typeof row.error_detail).toBe("string");
+      expect((row.error_detail as string).length).toBeGreaterThan(0);
+      expect(allTextValues(row)).not.toContain(SENTINEL);
+      expect(allTextValues(row)).not.toMatch(/socket hang up|ECONNRESET /);
+    } finally {
+      await proxy.close();
+      await teardownEnv(env);
+    }
+  });
+
+  it("trace_events／evidence_events 有行且全库全表无哨兵（不吞错误、不依赖条件）", async () => {
     const env = await setupEnv("sentinel_error");
     const proxy = await startProxy();
     try {
@@ -499,54 +541,73 @@ describe("REQ-0219 A3c P1-3 — real proxy 哨兵测试", () => {
         })
       });
       await waitForRow("SELECT * FROM access_log WHERE request_id = ?", [reqId], env.auditDbPath);
-      // 等 trace_events 写入
-      await new Promise((resolve) => setTimeout(resolve, 400));
+      let traceRows = 0;
+      for (let attempt = 0; attempt < 100 && traceRows === 0; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        const probe = new Database(env.auditDbPath, { readonly: true });
+        try {
+          traceRows = (probe.prepare("SELECT COUNT(*) AS n FROM trace_events").get() as { n: number }).n;
+        } finally {
+          probe.close();
+        }
+      }
+      expect(traceRows).toBeGreaterThan(0);
 
       const db = new Database(env.auditDbPath, { readonly: true });
       try {
-        // trace_events 可能有行
-        const tables = (db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all() as Array<{ name: string }>).map((r) => r.name);
-        // Check trace_events if present
-        if (tables.includes("trace_events")) {
-          const count = (db.prepare("SELECT COUNT(*) AS n FROM trace_events").get() as { n: number }).n;
-          // 有行时才断言不含哨兵
-          if (count > 0) {
-            const cols = (db.prepare("PRAGMA table_info(trace_events)").all() as Array<{ name: string; type: string }>)
-              .filter((c) => c.type.toUpperCase() === "TEXT" || c.type === "")
-              .map((c) => c.name);
-            if (cols.length > 0) {
-              const colList = cols.map((c) => `COALESCE(CAST("${c}" AS TEXT), '')`).join(" || ' ' || ");
-              const rows = db.prepare(`SELECT ${colList} AS all_text FROM trace_events`).all() as Array<{ all_text: string }>;
-              for (const row of rows) {
-                expect(row.all_text).not.toContain(SENTINEL);
-              }
-            }
-          }
-        }
-
-        // access_log 一定有行
-        const accessCount = (db.prepare("SELECT COUNT(*) AS n FROM access_log").get() as { n: number }).n;
-        expect(accessCount).toBeGreaterThan(0);
-
-        // 全表扫描
+        const tables = (db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all() as Array<{ name: string }>).map((r) => r.name);
+        expect(tables).toContain("trace_events");
+        expect(tables).toContain("access_log");
+        let scannedRows = 0;
         for (const table of tables) {
-          const cols = (db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string; type: string }>)
-            .filter((c) => c.type.toUpperCase() === "TEXT" || c.type === "")
-            .map((c) => c.name);
+          const cols = (db.prepare(`PRAGMA table_info("${table}")`).all() as Array<{ name: string }>).map((c) => c.name);
           if (cols.length === 0) continue;
           const colList = cols.map((c) => `COALESCE(CAST("${c}" AS TEXT), '')`).join(" || ' ' || ");
-          const rows = db.prepare(`SELECT ${colList} AS all_text FROM ${table}`).all() as Array<{ all_text: string }>;
+          const rows = db.prepare(`SELECT ${colList} AS all_text FROM "${table}"`).all() as Array<{ all_text: string }>;
+          scannedRows += rows.length;
           for (const row of rows) {
-            if (row.all_text.includes(SENTINEL)) {
-              throw new Error(`Sentinel found in table '${table}': ${row.all_text.slice(0, 200)}`);
-            }
+            // 第二问询类输入列（args_exec 等）不在本用例：本用例请求体不含哨兵
+            expect(row.all_text, `哨兵泄漏到表 ${table}`).not.toContain(SENTINEL);
           }
         }
+        expect(scannedRows).toBeGreaterThan(traceRows);
       } finally {
         db.close();
       }
     } finally {
       await proxy.close();
+      await teardownEnv(env);
+    }
+  });
+
+  it("writeLog 兜底覆盖外部文本列：error_detail／sql_missing_reason／attempts.reason（decision_reason／compiler_reason 为 Lucy 内部原因，不走闸门）", async () => {
+    const env = await setupEnv("ok");
+    try {
+      const { writeLog } = await import("../proxy/audit");
+      await writeLog({
+        ts: new Date().toISOString(),
+        userId: "gate-user",
+        tool: "lucy_query",
+        outcome: "error",
+        durationMs: 1,
+        requestId: "a3c-gate-all-columns",
+        errorDetail: `Driver exploded: ${SENTINEL}`,
+        decisionReason: `denied because ${SENTINEL}`,
+        compilerReason: `manifest_unreadable:/srv/path/${SENTINEL}`,
+        sqlMissingReason: `weird ${SENTINEL}`,
+        attempts: [{ target: "KTX", via: "direct", result: "failed_before_send", reason: `connect ECONNREFUSED 10.0.0.1 ${SENTINEL}` }]
+      } as Parameters<typeof writeLog>[0]);
+      const row = await waitForRow("SELECT * FROM access_log WHERE request_id = ?", ["a3c-gate-all-columns"], env.auditDbPath);
+      for (const column of ["error_detail", "sql_missing_reason"]) {
+        expect(row[column] as string, column).toMatch(PLACEHOLDER_RE);
+      }
+      expect(String(row.attempts)).toMatch(/\[external_text bytes=\d+ sha256=[0-9a-f]{64}\]/);
+      expect(row.decision_reason).toBe(`denied because ${SENTINEL}`);
+      for (const column of ["error_detail", "attempts", "sql_missing_reason"]) {
+        expect(String(row[column]), column).not.toContain(SENTINEL);
+      }
+      expect(row.error_detail_replaced).toBe(1);
+    } finally {
       await teardownEnv(env);
     }
   });

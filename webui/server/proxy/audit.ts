@@ -11,6 +11,7 @@ import {
   containsExternalTextPlaceholder,
   INQUIRY_QUESTION_STORAGE_MAX_CODEPOINTS,
   sanitizeAuditDiagnosticText,
+  type SanitizedDiagnosticResult,
   sanitizeAttemptReasons,
   scrubArgsSummaryJson,
   storeQuestionPreviewEnabled
@@ -1456,8 +1457,18 @@ export async function writeLog(entry: AccessLogEntry): Promise<number> {
   });
   // REQ-0219 §2.1 兜底 — 最后一道关：对诊断文本列统一过滤。
   // 只放行「Lucy 固定码」形态；其余替换为受控占位并置 error_detail_replaced=1。
-  const sanitizedErrorDetail = sanitizeAuditDiagnosticText(entry.errorDetail);
-  const sanitizedDecisionReason = sanitizeAuditDiagnosticText(entry.decisionReason);
+  // 拒绝路径里 error_detail 与 decision_reason 是同一条 Lucy 内部原因（含策略编译全文、角色标识）；
+  // 仅当两列逐字相同才豁免。上游文本从不写入 decision_reason，故不会借此绕过。
+  const errorDetailIsLucyDecision = typeof entry.errorDetail === "string"
+    && entry.errorDetail !== ""
+    && entry.errorDetail === entry.decisionReason;
+  const sanitizedErrorDetail: SanitizedDiagnosticResult = errorDetailIsLucyDecision
+    ? { text: entry.errorDetail, replaced: false }
+    : sanitizeAuditDiagnosticText(entry.errorDetail);
+  // decision_reason／compiler_reason 由 Lucy 内部路径生成（含策略编译全文，Spec 178 契约），不是外部文本，不走外部文本闸门。
+  const sanitizedDecisionReason: SanitizedDiagnosticResult = { text: entry.decisionReason, replaced: false };
+  const sanitizedCompilerReason: SanitizedDiagnosticResult = { text: entry.compilerReason, replaced: false };
+  const sanitizedSqlMissingReason = sanitizeAuditDiagnosticText(entry.sqlMissingReason);
   const rawAttempts = entry.attempts ?? [];
   const sanitizedAttempts = rawAttempts.length > 0
     ? sanitizeAttemptReasons(rawAttempts as Array<Record<string, unknown>>)
@@ -1469,6 +1480,8 @@ export async function writeLog(entry: AccessLogEntry): Promise<number> {
   const anyReplaced = entry.errorDetailReplaced === true
     || sanitizedErrorDetail.replaced
     || sanitizedDecisionReason.replaced
+    || sanitizedCompilerReason.replaced
+    || sanitizedSqlMissingReason.replaced
     || sanitizedAttempts.replaced
     || sourceAlreadyReplaced;
   const rowParams = {
@@ -1535,7 +1548,7 @@ export async function writeLog(entry: AccessLogEntry): Promise<number> {
     skillAction: entry.skillAction ?? null,
     skillRolesAllowed: entry.skillRolesAllowed ? JSON.stringify(entry.skillRolesAllowed) : null,
     matchedRoleId: entry.matchedRoleId ?? null,
-    compilerReason: entry.compilerReason ?? null,
+    compilerReason: sanitizedCompilerReason.text ?? null,
     failureDimension: entry.failureDimension ?? null,
     appliedVersion: entry.appliedVersion ?? null,
     appliedBusinessDate: entry.appliedBusinessDate ?? null,
@@ -1599,7 +1612,7 @@ export async function writeLog(entry: AccessLogEntry): Promise<number> {
     inferenceRuleVersion: entry.inferenceRuleVersion ?? null,
     // ─── REQ-0219 D8 §2.2 — SQL 三字段（不进 CSV）────────────────────────
     sqlText: entry.sqlText ?? null,
-    sqlMissingReason: entry.sqlMissingReason ?? null,
+    sqlMissingReason: sanitizedSqlMissingReason.text ?? null,
     sqlSent: entry.sqlSent ?? null,
     sqlExec: entry.sqlExec ?? null,
     // ─── REQ-0219 §2.1 — 输出摘要白名单（兜底保证一致）─────────────────

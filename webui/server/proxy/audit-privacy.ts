@@ -412,45 +412,95 @@ export const LUCY_FIXED_CODE_PREFIXES: ReadonlySet<string> = new Set([
   "origin_not_allowed",
   // 修复提示
   "repairHint",
+  // 恢复与审计库
+  "recovery_state_unprovable", "recovery_verification_failed", "recovery_failed",
+  "unterminated_row_policy_intents", "list_unterminated_failed", "append_recovery_failed",
+  "audit_db_open_failed", "audit_db_configure_failed",
+  // 行策略与目录能力
+  "row_policy_catalog_unavailable", "row_policy_catalog_capability_unknown",
+  "catalog_capability_not_proven",
+  // 清单／覆盖层／旅程（取值走 `=`，不带路径或库错误文本）
+  "manifest_unreadable", "manifest_invalid", "overlay_unreadable", "overlay_invalid",
+  "journey_io", "read_failed", "role_resolution_failed",
+  // SQL 缺失原因（SqlMissingReason）
+  "position_not_verified", "tool_not_applicable", "buffer_overflow", "hive_sql_from_args",
+  "upstream_no_sql",
+  // 容量
+  "query_concurrency_exceeded",
+  // 决策原因与子码（已有测试登记的 Lucy 固定取值）
+  "tools_list_filtered", "instructions_basic", "deadline", "capacity_full", "stale_proof",
+  "build_failed", "query_shape_required", "question_budget_concurrency_exceeded",
+  "catalog_capacity_full", "role_not_granted", "source_timeout", "bad_role",
+  "meta_concurrency_exceeded", "begin_not_available", "definition_or_generation_unavailable",
+  // 工具名（作为 `invalid_arguments:<tool>:…` 的子码）
+  "lucy_query", "lucy_read_source", "lucy_catalog", "lucy_explain_query", "lucy_freshness",
+  "lucy_begin_question", "lucy_continue_question", "wiki_search", "wiki_read",
 ]);
 
 /**
- * REQ-0219 §2.1 兜底正则：「Lucy 固定码」形态的诊断文本。
- *
- * 允许格式：`PREFIX[:=SHORT_VAL]?[PLACEHOLDER]?(;ANOTHER_PART)*`
- * - PREFIX: `[A-Za-z0-9_]+`（已登记前缀）
- * - SHORT_VAL: `[:=][A-Za-z0-9_.\-]{0,64}`（可选，短结构化值）
- * - PLACEHOLDER: `\[external_text bytes=\d+ sha256=[0-9a-f]{64}\]`（可选，受控占位）
- * - 可用 `;` 分隔多个 PART
- *
- * 不允许：空格、引号、花括号、换行、斜杠、中文等自由文本字符。
+ * REQ-0219 §2.1 兜底语法（闭集）：诊断文本只能由下列「词」按 `:` 或 `;` 连接，
+ * 每个词都必须属于闭集，任何自由文本（主机名、IP、路径、令牌片段、库错误句子）
+ * 即使只含字母数字也不通过：
+ * - `[external_text bytes=N sha256=H]` 受控占位
+ * - 已登记的 Lucy 固定码（`LUCY_FIXED_CODE_PREFIXES`）
+ * - `固定码=取值`，取值只能是 ≤6 位数字、已登记固定码、Node errno 白名单或 64 位十六进制
+ * - ≤6 位纯数字、Node errno 白名单（如 `ECONNREFUSED`）
+ * 第一个词必须是已登记固定码；总长 ≤512、词数 ≤12。
  */
-// Allows: `prefix[:=short_val][:short_val2]?[external_text placeholder]?`
-// The double-colon form handles compound codes like
-// `upstream_session_required:upstream_status=400:[external_text...]`
-const LUCY_DIAGNOSTIC_ALLOWED_PART_RE =
-  /^[A-Za-z0-9_]+(?:[:=][A-Za-z0-9_.\-=]{0,64})?(?::[A-Za-z0-9_.\-=]{0,64})?(?:\[external_text bytes=\d+ sha256=[0-9a-f]{64}\])?$/;
+const EXTERNAL_PLACEHOLDER_TOKEN_RE = /^\[external_text bytes=\d+ sha256=[0-9a-f]{64}\]$/;
+const DIAGNOSTIC_VALUE_ERRNO: ReadonlySet<string> = new Set([
+  "ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "ENOTFOUND", "EPIPE", "EHOSTUNREACH",
+  "ENETUNREACH", "EAI_AGAIN", "ECONNABORTED"
+]);
+/** `key=value` 里的结构化键（容量等固定诊断字段）；值仍必须是闭集。 */
+const DIAGNOSTIC_KEYS: ReadonlySet<string> = new Set(["active", "max", "scope", "retry_after_ms"]);
+/** 仅作为 `key=value` 取值的 Lucy 枚举（如容量舱壁范围）。 */
+const DIAGNOSTIC_VALUE_ENUM: ReadonlySet<string> = new Set(["token", "global", "workload"]);
+const DIAGNOSTIC_MAX_LENGTH = 512;
+const DIAGNOSTIC_MAX_TOKENS = 12;
 
 const EXTERNAL_TEXT_MARKER = "[external_text bytes=";
 
+function isClosedDiagnosticValue(value: string): boolean {
+  return /^\d{1,6}$/.test(value)
+    || /^[0-9a-f]{64}$/.test(value)
+    || LUCY_FIXED_CODE_PREFIXES.has(value)
+    || DIAGNOSTIC_VALUE_ENUM.has(value)
+    || DIAGNOSTIC_VALUE_ERRNO.has(value);
+}
+
+function isClosedDiagnosticToken(token: string): boolean {
+  if (EXTERNAL_PLACEHOLDER_TOKEN_RE.test(token)) return true;
+  if (LUCY_FIXED_CODE_PREFIXES.has(token) || DIAGNOSTIC_VALUE_ERRNO.has(token)) return true;
+  if (/^\d{1,6}$/.test(token)) return true;
+  const eq = token.indexOf("=");
+  if (eq <= 0) return false;
+  const key = token.slice(0, eq);
+  return (LUCY_FIXED_CODE_PREFIXES.has(key) || DIAGNOSTIC_KEYS.has(key))
+    && isClosedDiagnosticValue(token.slice(eq + 1));
+}
+
+/** 占位里含 `=` 与空格，先摘出占位再按分隔符切词。 */
+function tokenizeDiagnosticText(text: string): string[] {
+  const placeholders: string[] = [];
+  const masked = text.replace(/\[external_text bytes=\d+ sha256=[0-9a-f]{64}\]/g, (match) => {
+    placeholders.push(match);
+    return `\u0000${placeholders.length - 1}\u0000`;
+  });
+  return masked
+    .split(/[;:]/)
+    .map((token) => token.replace(/\u0000(\d+)\u0000/g, (_m, index: string) => placeholders[Number(index)] ?? ""));
+}
+
 function isAllowedDiagnosticText(text: string): boolean {
   if (!text) return true;
-  const parts = text.split(";");
-  if (!parts.length) return false;
-  // Check the prefix of the first part against registered codes
-  const firstPart = parts[0];
-  const colonIdx = firstPart.indexOf(":");
-  const eqIdx = firstPart.indexOf("=");
-  const sepIdx =
-    colonIdx >= 0 && eqIdx >= 0
-      ? Math.min(colonIdx, eqIdx)
-      : colonIdx >= 0
-        ? colonIdx
-        : eqIdx;
-  const prefix = sepIdx >= 0 ? firstPart.slice(0, sepIdx) : firstPart;
-  if (!LUCY_FIXED_CODE_PREFIXES.has(prefix)) return false;
-  // All parts must match the structural regex
-  return parts.every((p) => LUCY_DIAGNOSTIC_ALLOWED_PART_RE.test(p));
+  if (text.length > DIAGNOSTIC_MAX_LENGTH) return false;
+  const tokens = tokenizeDiagnosticText(text.replace(/;\s+/g, ";"));
+  if (tokens.length === 0 || tokens.length > DIAGNOSTIC_MAX_TOKENS) return false;
+  const first = tokens[0] ?? "";
+  const firstCode = first.includes("=") ? first.slice(0, first.indexOf("=")) : first;
+  if (!LUCY_FIXED_CODE_PREFIXES.has(firstCode)) return false;
+  return tokens.every(isClosedDiagnosticToken);
 }
 
 /** True when the text already contains a `[external_text ...]` placeholder from a prior replacement. */
