@@ -198,6 +198,8 @@ V8 参数只限制老生代堆，RSS 阈值由监督器执行。须同时记录�
 
 **现状缺口（2026-12-09 实测；合同上文不变）：** 工作树 `decideRSS`（`scripts/runtime/lucy-supervisor/supervisor/budget.go`）对 ≥ `640 MiB` **单次采样即 `Replace`**，未见「连续 2 次」计数与「启动宽限 ≤ 90 s」实现；暂停／替换事件 `Detail` 仅含 `rssTreeBytes`／`procs`，无逐进程分解。W1a KScc 10 路同窗：`budget_admission_pause`（586.1 MiB，procs=3）后约 2.5 s 单次采样触发 `budget_rss_replace`（655.4 MiB，procs=4）。同日 1 秒按进程采样（`target-3m`／`2C/4Gi`，镜像 `92806a4e`）将树成员定为：主进程（中位约 343／峰值约 435 MiB）、常驻 esbuild（约 19 MiB）、诊断采集器短命子进程（约 99 MiB，约每 10 s）、`ktx admin runtime status` 短命子进程（约 110 MiB，约每 60 s）。最坏瞬时叠加可越过 576／640；触发为概率事件（同水位另两轮 10 路可 0 次新 `budget_*`）。修复归 **RWD-FUP-07**（补齐连续采样与宽限；后台辅助进程串行化；事件带 `procBreakdown`≤16），**不提高** 576／640 阈值。验收见 [RWD cases RWD-09 第 4 步](../qa/uat/suites/runtime-work-deduplication/cases.md#rwd-09-整份文档读路径去重sc-09-读路径分项)。
 
+**实施记录（2026-12-10）：** 上述缺口已在工作树实现（连续 2 次采样替换、90 s 启动宽限只暂停、`procBreakdown`≤16、诊断采集与 ktx 刷新单槽互斥且不再强制并行 fork），Go 单测与 `target-3m` 初步实测见 [W1a 报告 FUP-07](../qa/uat/suites/runtime-work-deduplication/runs/2026-12-09-w1a-v11/report.md)；576／640 阈值未变；本条不改阶段与状态行，未提交、未收口。
+
 ### 6. 统一准入（v1.1，本条为唯一所有者；承接 REQ-0213 SC-03）
 
 现状三套池子互不协调：REQ-030-083 的重任务许可（`runtime/heavy-work-capacity.ts:11-19`，总运行 2）；REQ-0213 的交互重型通道（只在分支上，`lucy-20261207-high-pressure-hardening-spec.md:120`）；576 MiB 暂停对治理读一律返回 429（`webui/server/index.ts:1108-1120`）。REQ-0213 SC-03 的交互重活通道（运行 2、等待 8、等待上限 5 秒）并入下表重型读类；其暂停覆盖逐字承接：split 剖面 576 MiB `controlAdmissionPaused` 期间，除既有治理 GET 外，对重治理 POST／变更（`preview-row-policy`、`setup-wizard`、`.../preview`、`SPLIT_WAL_ROLE_DESCRIPTION_WRITE`、`SPLIT_WAL_MUTATIONS`）同样返回 `429 WORKLOAD_CAPACITY_BUSY`＋`Retry-After`，不拦登录／引导、`access-write-status` 查询、探针与纯 MCP 数据面。
