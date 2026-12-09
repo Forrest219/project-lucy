@@ -451,6 +451,9 @@ export const CONVERSATION_TURN_CAPTURE_COLUMNS = [
  * REQ-0218 D8 — 登记请求记录（每次登记含归并都写一条；有效 30 分钟）。
  *
  * 同会话同 JSON-RPC 请求 ID 由主键去重；同键不同签名视为请求 ID 复用，由写入路径覆盖。
+ *
+ * 活动时间热路径按 `result_inquiry_id` 读最近登记时间，故需要
+ * `(result_inquiry_id, created_at)` 索引；`created_at` 单列索引保留给过期清理。
  */
 export const INQUIRY_REGISTRATION_REQUESTS_DDL = `
   CREATE TABLE IF NOT EXISTS inquiry_registration_requests (
@@ -462,6 +465,8 @@ export const INQUIRY_REGISTRATION_REQUESTS_DDL = `
     PRIMARY KEY(session_key, request_id)
   );
   CREATE INDEX IF NOT EXISTS idx_irr_created_at ON inquiry_registration_requests(created_at);
+  CREATE INDEX IF NOT EXISTS idx_irr_result_inquiry
+    ON inquiry_registration_requests(result_inquiry_id, created_at);
 `;
 
 /**
@@ -2726,20 +2731,27 @@ function normalizeInquiryRequestId(value: string | number | null | undefined): s
 /**
  * REQ-0218 D8/D13 — 请求签名：
  * - 隐私开关打开：工具、采集路径、比较键与 `followUp` 的哈希；
- * - 关闭：工具、采集路径、`followUp` 与原文码点长度的哈希（接受同长度原文视为重试）。
+ * - 关闭：工具、采集路径、`followUp` 与原文码点长度的哈希（接受同长度原文视为重试）；
+ * - 无原文时（如仅登记 begin）签名纳入 `intentSummary`，避免宿主复用请求 ID 时被误判为重试。
  */
 function inquiryRequestSignature(input: {
   tool: string;
   capturePath: "begin" | "param";
   text?: string;
+  intentSummary?: string;
   followUp?: boolean;
   previewEnabled: boolean;
 }): string {
   const followKey = input.followUp === undefined ? null : input.followUp;
+  const intentKey = input.text === undefined
+    ? (typeof input.intentSummary === "string" && input.intentSummary.trim()
+        ? input.intentSummary.trim()
+        : null)
+    : null;
   const canonical = input.previewEnabled && input.text !== undefined
     ? ["compare", input.tool, input.capturePath, inquiryCompareKey(input.text), followKey]
     : ["length", input.tool, input.capturePath,
-        input.text === undefined ? -1 : Array.from(input.text).length, followKey];
+        input.text === undefined ? -1 : Array.from(input.text).length, followKey, intentKey];
   return createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
 }
 
@@ -2831,6 +2843,7 @@ export async function registerInquiry(input: RegisterInquiryInput): Promise<Regi
     tool: input.tool,
     capturePath: input.capturePath,
     text: input.text,
+    intentSummary: input.intentSummary,
     followUp: input.followUp,
     previewEnabled
   });
@@ -2894,7 +2907,14 @@ export async function registerInquiry(input: RegisterInquiryInput): Promise<Regi
   };
 
   if (!sessionId) {
-    return { inquiry: insert(), merged: false, sessionMissing: true, replayed: false };
+    // 无会话没有归并判定，但序号分配与插入仍须同一写事务提交。
+    const single = database.transaction((): RegisterInquiryResult => ({
+      inquiry: insert(),
+      merged: false,
+      sessionMissing: true,
+      replayed: false
+    }));
+    return single.immediate();
   }
 
   const sessionKey = inquirySessionKey({ userId: input.userId, tokenHashPrefix, sessionId });
@@ -2932,6 +2952,7 @@ export async function registerInquiry(input: RegisterInquiryInput): Promise<Regi
       && compareKey !== null
       && current.compareKey === compareKey
     ) {
+      let inquiry = current;
       if (requestId) {
         saveInquiryRequestRecord(database, {
           sessionKey,
@@ -2940,8 +2961,10 @@ export async function registerInquiry(input: RegisterInquiryInput): Promise<Regi
           resultInquiryId: current.turnId,
           createdAt: createdIso
         });
+        // 请求记录也是活动时间；返回值与库内 MAX(created_at) 现值保持一致。
+        inquiry = { ...current, lastActivityAt: newerIso(current.lastActivityAt, createdIso) };
       }
-      return { inquiry: current, merged: true, sessionMissing: false, replayed: false };
+      return { inquiry, merged: true, sessionMissing: false, replayed: false };
     }
 
     const inquiry = insert();

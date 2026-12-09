@@ -189,6 +189,7 @@ describe("proxy audit log", () => {
           .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'inquiry_registration_requests'")
           .all() as Array<{ name: string }>;
         expect(registrationIndexes.map((index) => index.name)).toContain("idx_irr_created_at");
+        expect(registrationIndexes.map((index) => index.name)).toContain("idx_irr_result_inquiry");
 
         const freshTurn = database.prepare(`
           SELECT capture_path, question_text, inquiry_access_class

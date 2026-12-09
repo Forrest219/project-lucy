@@ -117,6 +117,13 @@ describe("REQ-0218 D8 — 归并与请求记录", () => {
     expect(second.inquiry.turnId).toBe("lucy_rec_t04_a");
     expect(second.inquiry.compareKey).toBe(first.inquiry.compareKey);
     expect(first.inquiry.compareKey).not.toBeNull();
+    // 归并也写请求记录，返回值须与库内活动时间现值一致。
+    const mergedActivity = readRow<{ ts: string }>(
+      `SELECT MAX(created_at) AS ts FROM inquiry_registration_requests WHERE result_inquiry_id = ?`,
+      "lucy_rec_t04_a"
+    );
+    expect(second.inquiry.lastActivityAt).toBe(mergedActivity?.ts);
+    expect(second.inquiry.lastActivityAt).toBe(new Date(NOW + 1000).toISOString());
 
     const turns = readRows<Record<string, unknown>>(
       `SELECT turn_id, compare_key, relation, prev_inquiry_id FROM conversation_turns ORDER BY created_at`
@@ -300,6 +307,97 @@ describe("REQ-0218 D8 — 归并与请求记录", () => {
     )) {
       expect(row.prev_inquiry_id).not.toBe(row.turn_id);
     }
+  });
+});
+
+describe("REQ-0218 T04b — 宿主重试、begin 签名与无会话事务", () => {
+  it("同一请求 ID 同签名并发只写一条请求记录并返回同一问询", async () => {
+    const results = await Promise.all(
+      Array.from({ length: 3 }, () => audit.registerInquiry(baseInput({
+        text: "同一重试",
+        rpcRequestId: "same-retry",
+        correlationKey: `lucy_rec_t04_same_${Math.random()}`
+      })))
+    );
+    expect(new Set(results.map((result) => result.inquiry.turnId)).size).toBe(1);
+    expect(readRows(`SELECT turn_id FROM conversation_turns`)).toHaveLength(1);
+    expect(readRows(`SELECT request_id FROM inquiry_registration_requests`)).toHaveLength(1);
+  });
+
+  it("仅登记 begin 无原文时纳入 intentSummary，不把复用请求 ID 的不同意图误判为重试", async () => {
+    const first = await audit.registerInquiry(baseInput({
+      capturePath: "begin",
+      tool: "lucy_begin_question",
+      intentSummary: "查销售额",
+      rpcRequestId: "begin-reuse",
+      correlationKey: "lucy_rec_t04_begin_1"
+    }));
+    const reused = await audit.registerInquiry(baseInput({
+      capturePath: "begin",
+      tool: "lucy_begin_question",
+      intentSummary: "查库存",
+      rpcRequestId: "begin-reuse",
+      correlationKey: "lucy_rec_t04_begin_2",
+      now: NOW + 1000
+    }));
+    const retry = await audit.registerInquiry(baseInput({
+      capturePath: "begin",
+      tool: "lucy_begin_question",
+      intentSummary: "查库存",
+      rpcRequestId: "begin-reuse",
+      correlationKey: "lucy_rec_t04_begin_3",
+      now: NOW + 2000
+    }));
+
+    expect(first).toMatchObject({ replayed: false, merged: false });
+    expect(reused).toMatchObject({ replayed: false, merged: false, inquiry: { turnId: "lucy_rec_t04_begin_2" } });
+    expect(retry).toMatchObject({ replayed: true, inquiry: { turnId: "lucy_rec_t04_begin_2" } });
+    expect(readRows(`SELECT turn_id FROM conversation_turns`)).toHaveLength(2);
+
+    const record = readRow<Record<string, unknown>>(
+      `SELECT result_inquiry_id FROM inquiry_registration_requests WHERE request_id = ?`,
+      "begin-reuse"
+    );
+    expect(record).toEqual({ result_inquiry_id: "lucy_rec_t04_begin_2" });
+  });
+
+  it("无会话登记不写请求记录，每次分配独立序号", async () => {
+    const first = await audit.registerInquiry(baseInput({
+      sessionId: null,
+      text: "无会话问题",
+      rpcRequestId: "no-session-1",
+      correlationKey: "lucy_rec_t04_no_session_1"
+    }));
+    const second = await audit.registerInquiry(baseInput({
+      sessionId: null,
+      text: "无会话问题",
+      rpcRequestId: "no-session-2",
+      correlationKey: "lucy_rec_t04_no_session_2",
+      now: NOW + 1000
+    }));
+
+    expect(first).toMatchObject({ sessionMissing: true, merged: false });
+    expect(second).toMatchObject({ sessionMissing: true, merged: false });
+    expect(first.inquiry.inquiryNo).not.toBe(second.inquiry.inquiryNo);
+    expect(readRows(`SELECT request_id FROM inquiry_registration_requests`)).toHaveLength(0);
+  });
+});
+
+describe("REQ-0218 T04b — 活动时间热路径索引", () => {
+  it("按 result_inquiry_id 读最近登记时间的子查询使用专用索引", async () => {
+    await audit.registerInquiry(baseInput({
+      text: "索引探针",
+      rpcRequestId: "index-probe",
+      correlationKey: "lucy_rec_t04_index_probe"
+    }));
+
+    const plan = readRows<{ detail: string }>(
+      `EXPLAIN QUERY PLAN
+       SELECT MAX(r.created_at) FROM inquiry_registration_requests r
+       WHERE r.result_inquiry_id = ?`,
+      "lucy_rec_t04_index_probe"
+    );
+    expect(plan.map((row) => row.detail).join("\n")).toContain("idx_irr_result_inquiry");
   });
 });
 
